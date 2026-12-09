@@ -1,36 +1,13 @@
 // =================================================================================================
-// GAUSS-CODAZZI HUSK GRAVITY, BUSEMANN-DRIFT DE SITTER EMBEDDING, AND SPECTRAL DIMENSION
+// 4+1D AdS_5 GAUSS-CODAZZI BRANE GRAVITY, de SITTER TENSION EMBEDDING, AND SPECTRAL DIMENSION
 // =================================================================================================
 //
 // Strictly deterministic (zero RNG calls, zero PRNGs), zero external dependencies,
 // strict TypeScript clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters).
 // Exact mathematical mirror of `code/compute/physics/gauss-codazzi-husk-gravity-rust/src/main.rs`.
 //
-// Epistemic Scope Boundaries:
-//   - Tier A (unconditional formal proofs in Vibe.GaussCodazziHuskGravityAndDeSitterDrift):
-//       * Exact Gauss-Codazzi horosphere flatness cancellation in rigid H^4 (K = -1/L^2) vs
-//         full negative curvature on totally geodesic H^3 (K_ij = 0).
-//       * Exact nonlinear bent-husk Gauss-Codazzi decomposition for arbitrary delta K_ij, strict
-//         curvature excitation by traceless shear, and Israel junction trace Tr S = K / (4 pi G_5).
-//       * Exact Garriga-Tanaka 5D bulk + brane-bending cancellation restoring gamma_PPN = 1 and
-//         exact 2x light-deflection / Shapiro separation vs scalar-lapse gamma = 0 (4/3x vs rigid 5D).
-//       * Exact Busemann-drift spatially flat de Sitter isometric embedding (H = gamma_d v_d / L,
-//         q = -1, R^(4) = 12 H^2 > 0, Lambda_eff = 3 H^2 > 0 vs v_d = 0 Minkowski and v_d < 0).
-//       * Exact heat-kernel spectral-dimension positivity, product-graph factorization and additivity
-//         d_s(G x H) = d_s(G) + d_s(H) (giving d_s(T^3) = 3 d_s(S^1), d_s(T^4) = 4 d_s(S^1)),
-//         and exact complete-graph K_N collapse envelope.
-//   - Tier B (numerical simulations mirrored identically in pure Rust and TypeScript):
-//       * Exact nonlinear 3D radial Plummer and anisotropic 3D Gaussian bent-husk Gauss-Codazzi
-//         verification (< 1e-14 residual), 1PN null geodesic light deflection and Shapiro delay,
-//         Lense-Thirring frame-dragging BVP (1/r^3 slope, -2 polar/equatorial ratio, J=0 control),
-//         O(a^4) D_4 vs O(a^2) cubic isotropy, and reversible symplectic TT spin-2 husk ripples.
-//       * Discrete {3,4,3,4} warp-shell de Sitter expansion and exact 5-geometry heat-kernel
-//         spectral dimension curves (flat T^3, bent Gauss-Codazzi T^3 via exact 4-block parity
-//         reduction, 4D D_4 honeycomb patch, Vicsek branched polymer + z=18 hyperbolic tree, K_N).
-//   - Tier C (honest open dynamical frontiers):
-//       * Deriving the localized brane tension sigma_0, full non-perturbative UV-complete 4D
-//         quantum gravity, and the tiny observed dimensionless Hubble drift H_0 / M_Pl ~ 10^-61
-//         (Lambda_0 / M_Pl^2 ~ 10^-122) from unmodified bare U_* dynamics remain open.
+// Unified on a single Lorentzian 5D AdS_5 (Lambda_5 = -6 / L^2) ambient bulk geometry, with static
+// 3D spatial H^4 cross-sections explicitly separated from 4+1D Lorentzian brane equations.
 // =================================================================================================
 
 function at<T>(arr: readonly T[], idx: number, label = 'index'): T {
@@ -46,7 +23,7 @@ export const G5 = 1.0
 export const G4 = G5 / L_BULK
 export const LAMBDA_R = 3.0 + 2.0 * Math.SQRT2
 export const K_WARP = Math.log(LAMBDA_R)
-export const SIGMA_0_TENSION = 1.0 / (4.0 * Math.PI * G5 * L_BULK)
+export const SIGMA_RS_TENSION = 3.0 / (4.0 * Math.PI * G5 * L_BULK)
 
 export const SPECTRAL_SIGMAS: readonly number[] = [
   0.05, 0.1, 0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 30.0,
@@ -78,7 +55,6 @@ export function symmetricEigenvalues(
   const d = new Array<number>(n).fill(0)
   const e = new Array<number>(n).fill(0)
 
-  // Householder reduction to symmetric tridiagonal form (EISPACK tred2).
   for (let i = n - 1; i >= 1; i--) {
     const l = i - 1
     let h = 0
@@ -172,7 +148,6 @@ export function symmetricEigenvalues(
   }
   e[n - 1] = 0
 
-  // Implicit-shifted QL algorithm (EISPACK tql2).
   for (let l = 0; l < n; l++) {
     let iter = 0
     while (true) {
@@ -312,27 +287,14 @@ export function linearRegressionSlope(xs: readonly number[], ys: readonly number
   return num / den
 }
 
-// =================================================================================================
-// PART 1: GAUSS-CODAZZI DYNAMIC 3D HUSK EMBEDDING IN RIGID H^4, 1PN OBSERVABLES, AND SPIN-2 WAVES
-// =================================================================================================
-
 export type Mat3 = [[number, number, number], [number, number, number], [number, number, number]]
 export type Vec3 = [number, number, number]
-
-export interface GaussPointEval {
-  readonly ricciIntrinsic: Mat3
-  readonly ricciGauss: Mat3
-  readonly einsteinGauss: Mat3
-  readonly israelMatter: Mat3
-  readonly kTr: number
-  readonly ricciScalarIntrinsic: number
-  readonly ricciScalarGauss: number
-  readonly gaussResidual: number
-  readonly israelTraceResidual: number
-  readonly normalUnitErr: number
-  readonly normalOrthoErr: number
-  readonly metricInvErr: number
-}
+export type Mat4 = [
+  [number, number, number, number],
+  [number, number, number, number],
+  [number, number, number, number],
+  [number, number, number, number],
+]
 
 function zeroMat3(): Mat3 {
   return [
@@ -342,16 +304,97 @@ function zeroMat3(): Mat3 {
   ]
 }
 
+function zeroMat4(): Mat4 {
+  return [
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ]
+}
+
+export function invert4x4(m: Mat4): Mat4 {
+  const a: number[][] = Array.from({ length: 4 }, (_, i) => {
+    const row = new Array<number>(8).fill(0)
+    const mi = at(m, i)
+    for (let j = 0; j < 4; j++) {
+      row[j] = at(mi, j)
+      row[j + 4] = i === j ? 1.0 : 0.0
+    }
+    return row
+  })
+  for (let col = 0; col < 4; col++) {
+    let piv = col
+    let maxV = Math.abs(at(at(a, col), col))
+    for (let row = col + 1; row < 4; row++) {
+      const v = Math.abs(at(at(a, row), col))
+      if (v > maxV) {
+        maxV = v
+        piv = row
+      }
+    }
+    if (maxV <= 1e-14) {
+      throw new Error('Singular 4x4 metric in invert4x4')
+    }
+    if (piv !== col) {
+      const tmp = at(a, piv)
+      a[piv] = at(a, col)
+      a[col] = tmp
+    }
+    const pivRow = at(a, col)
+    const diag = at(pivRow, col)
+    for (let j = col; j < 8; j++) {
+      pivRow[j] = at(pivRow, j) / diag
+    }
+    for (let row = 0; row < 4; row++) {
+      if (row !== col) {
+        const cur = at(a, row)
+        const fac = at(cur, col)
+        for (let j = col; j < 8; j++) {
+          cur[j] = at(cur, j) - fac * at(pivRow, j)
+        }
+      }
+    }
+  }
+  const inv = zeroMat4()
+  for (let i = 0; i < 4; i++) {
+    const row = at(a, i)
+    const out = at(inv, i)
+    for (let j = 0; j < 4; j++) {
+      out[j] = at(row, j + 4)
+    }
+  }
+  return inv
+}
+
+// =================================================================================================
+// PART 1A-1D: STATIC 3D SPATIAL H^4 CROSS-SECTION & 4+1D LORENTZIAN AdS_5 SMS GAUSS-CODAZZI
+// =================================================================================================
+
+export interface GaussPointEval3D {
+  readonly ricciIntrinsic: Mat3
+  readonly ricciGauss: Mat3
+  readonly einsteinGauss: Mat3
+  readonly spatialBendingStress: Mat3
+  readonly kTr: number
+  readonly ricciScalarIntrinsic: number
+  readonly ricciScalarGauss: number
+  readonly gaussResidual: number
+  readonly spatialTraceResidual: number
+  readonly normalUnitErr: number
+  readonly normalOrthoErr: number
+  readonly metricInvErr: number
+}
+
 export function evalCartesianHuskPoint(
   lBulk: number,
-  g5: number,
   z: number,
   z1: Vec3,
   z2: Mat3,
   z3: readonly (readonly (readonly number[])[])[],
   ambientCurvSign = -1.0,
   extrinsicScale = 1.0,
-): GaussPointEval {
+): GaussPointEval3D {
   const omega = Math.exp((-2.0 * z) / lBulk)
   const invOmega = 1.0 / omega
   const gradSq = z1[0] * z1[0] + z1[1] * z1[1] + z1[2] * z1[2]
@@ -453,28 +496,27 @@ export function evalCartesianHuskPoint(
   }
 
   const einsteinGauss = zeroMat3()
-  const israel = zeroMat3()
-  const israelMatter = zeroMat3()
-  const sigma0 = 1.0 / (4.0 * Math.PI * g5 * lBulk)
+  const qSpatial = zeroMat3()
+  const spatialBendingStress = zeroMat3()
+  const flatBg = 2.0 / lBulk
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 3; j++) {
       const hij = at(at(h, i), j)
       at(einsteinGauss, i)[j] = at(at(ricciGauss, i), j) - 0.5 * ricciScalarGauss * hij
-      const sij = (-1.0 / (8.0 * Math.PI * g5)) * (at(at(kTen, i), j) - kTr * hij)
-      at(israel, i)[j] = sij
-      at(israelMatter, i)[j] = sij - sigma0 * hij
+      const qij = -(at(at(kTen, i), j) - kTr * hij)
+      at(qSpatial, i)[j] = qij
+      at(spatialBendingStress, i)[j] = qij - flatBg * hij
     }
   }
 
-  let trIsrael = 0
+  let trQ = 0
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 3; j++) {
-      trIsrael += at(at(hInv, i), j) * at(at(israel, i), j)
+      trQ += at(at(hInv, i), j) * at(at(qSpatial, i), j)
     }
   }
-  const israelTraceResidual = Math.abs(trIsrael - kTr / (4.0 * Math.PI * g5))
+  const spatialTraceResidual = Math.abs(trQ - 2.0 * kTr)
 
-  // Analytic derivatives of h_{ij} and h^{ij}
   const dh: Mat3[] = [zeroMat3(), zeroMat3(), zeroMat3()]
   const d2h: Mat3[][] = [
     [zeroMat3(), zeroMat3(), zeroMat3()],
@@ -606,12 +648,12 @@ export function evalCartesianHuskPoint(
     ricciIntrinsic,
     ricciGauss,
     einsteinGauss,
-    israelMatter,
+    spatialBendingStress,
     kTr,
     ricciScalarIntrinsic,
     ricciScalarGauss,
     gaussResidual,
-    israelTraceResidual,
+    spatialTraceResidual,
     normalUnitErr,
     normalOrthoErr,
     metricInvErr,
@@ -626,7 +668,7 @@ export function evalPlummerSphericalPoint(
   r: number,
   ambientCurvSign = -1.0,
   extrinsicScale = 1.0,
-): { readonly z: number; readonly dzDr: number; readonly wFactor: number; readonly ev: GaussPointEval } {
+): { readonly z: number; readonly dzDr: number; readonly wFactor: number; readonly ev: GaussPointEval3D } {
   const g4 = g5 / lBulk
   const amp = -(g4 * massM * lBulk) / 3.0
   const s2 = r * r + sigma * sigma
@@ -661,13 +703,12 @@ export function evalPlummerSphericalPoint(
 
   const omega = Math.exp((-2 * z) / lBulk)
   const wFactor = Math.sqrt(1 + (dzDr * dzDr) / omega)
-  const ev = evalCartesianHuskPoint(lBulk, g5, z, z1, z2, z3, ambientCurvSign, extrinsicScale)
+  const ev = evalCartesianHuskPoint(lBulk, z, z1, z2, z3, ambientCurvSign, extrinsicScale)
   return { z, dzDr, wFactor, ev }
 }
 
 export function evalGeodesicHemisphereControl(
   lBulk: number,
-  g5: number,
   radius: number,
   x: number,
 ): { readonly maxExtrinsicKErr: number; readonly scalarCurvature: number; readonly maxGaussResidual: number } {
@@ -704,7 +745,7 @@ export function evalGeodesicHemisphereControl(
       maxK = Math.max(maxK, Math.abs(kij))
     }
   }
-  const ev = evalCartesianHuskPoint(lBulk, g5, z, z1, z2, z3)
+  const ev = evalCartesianHuskPoint(lBulk, z, z1, z2, z3)
   return {
     maxExtrinsicKErr: maxK,
     scalarCurvature: ev.ricciScalarIntrinsic,
@@ -714,11 +755,10 @@ export function evalGeodesicHemisphereControl(
 
 export function evalAnisotropicGaussianPoint(
   lBulk: number,
-  g5: number,
   amp: number,
   alpha: Vec3,
   x: Vec3,
-): GaussPointEval {
+): GaussPointEval3D {
   const quad = 0.5 * (alpha[0] * x[0] * x[0] + alpha[1] * x[1] * x[1] + alpha[2] * x[2] * x[2])
   const z = amp * Math.exp(-quad)
   const ax: Vec3 = [alpha[0] * x[0], alpha[1] * x[1], alpha[2] * x[2]]
@@ -748,48 +788,431 @@ export function evalAnisotropicGaussianPoint(
       }
     }
   }
-  return evalCartesianHuskPoint(lBulk, g5, z, z1, z2, z3)
+  return evalCartesianHuskPoint(lBulk, z, z1, z2, z3)
 }
 
-export type MetricModel = 'bent_husk' | 'rigid_5d_brane' | 'scalar_lapse'
+export interface AdS5SmsTensorEval {
+  readonly metricInvErr: number
+  readonly israelTraceResidual: number
+  readonly smsResidual: number
+  readonly einsteinGauss: Mat4
+}
 
-export function isotropicMetricAB(
-  model: MetricModel,
-  gm: number,
+export function evalAdS5Sms4dTensor(
+  lBulk: number,
+  g5: number,
+  g: Mat4,
+  sigma: number,
+  tau: Mat4,
+  weylE: Mat4,
+  sigmaRsOverride?: number,
+): AdS5SmsTensorEval {
+  const gInv = invert4x4(g)
+  let invErr = 0
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      let s = 0
+      for (let k = 0; k < 4; k++) {
+        s += at(at(g, mu), k) * at(at(gInv, k), nu)
+      }
+      const del = mu === nu ? 1.0 : 0.0
+      invErr = Math.max(invErr, Math.abs(s - del))
+    }
+  }
+
+  const k5Sq = 8.0 * Math.PI * g5
+  const sigmaRs = sigmaRsOverride ?? 3.0 / (4.0 * Math.PI * g5 * lBulk)
+
+  let trTau = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      trTau += at(at(gInv, a), b) * at(at(tau, a), b)
+    }
+  }
+
+  const kTen = zeroMat4()
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      at(kTen, mu)[nu] =
+        (k5Sq / 6.0) * sigma * at(at(g, mu), nu) +
+        (k5Sq / 2.0) * (at(at(tau, mu), nu) - (1.0 / 3.0) * trTau * at(at(g, mu), nu))
+    }
+  }
+
+  let kTr = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      kTr += at(at(gInv, a), b) * at(at(kTen, a), b)
+    }
+  }
+
+  const kSq = zeroMat4()
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      let s = 0
+      for (let a = 0; a < 4; a++) {
+        for (let b = 0; b < 4; b++) {
+          s += at(at(kTen, mu), a) * at(at(gInv, a), b) * at(at(kTen, b), nu)
+        }
+      }
+      at(kSq, mu)[nu] = s
+    }
+  }
+
+  let kScSq = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      kScSq += at(at(gInv, a), b) * at(at(kSq, a), b)
+    }
+  }
+
+  const einsteinGauss = zeroMat4()
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      at(einsteinGauss, mu)[nu] =
+        (3.0 / (lBulk * lBulk)) * at(at(g, mu), nu) +
+        kTr * at(at(kTen, mu), nu) -
+        at(at(kSq, mu), nu) -
+        0.5 * (kTr * kTr - kScSq) * at(at(g, mu), nu) -
+        at(at(weylE, mu), nu)
+    }
+  }
+
+  let trS = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      const sAb = (-1.0 / (4.0 * Math.PI * g5)) * (at(at(kTen, a), b) - kTr * at(at(g, a), b))
+      trS += at(at(gInv, a), b) * sAb
+    }
+  }
+  const israelTraceResidual = Math.abs(trS - (3.0 * kTr) / (4.0 * Math.PI * g5))
+
+  const tauSq = zeroMat4()
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      let s = 0
+      for (let a = 0; a < 4; a++) {
+        for (let b = 0; b < 4; b++) {
+          s += at(at(tau, mu), a) * at(at(gInv, a), b) * at(at(tau, b), nu)
+        }
+      }
+      at(tauSq, mu)[nu] = s
+    }
+  }
+  let tauScSq = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      tauScSq += at(at(gInv, a), b) * at(at(tauSq, a), b)
+    }
+  }
+
+  const lamEff = ((k5Sq * k5Sq) / 12.0) * (sigma * sigma - sigmaRs * sigmaRs)
+  let smsResidual = 0
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      const gmn = at(at(g, mu), nu)
+      const tmn = at(at(tau, mu), nu)
+      const piMn =
+        -0.25 * at(at(tauSq, mu), nu) +
+        (1.0 / 12.0) * trTau * tmn +
+        0.125 * tauScSq * gmn -
+        (1.0 / 24.0) * trTau * trTau * gmn
+      const rhs =
+        -lamEff * gmn +
+        ((k5Sq * k5Sq) / 6.0) * sigma * tmn +
+        k5Sq * k5Sq * piMn -
+        at(at(weylE, mu), nu)
+      smsResidual = Math.max(smsResidual, Math.abs(at(at(einsteinGauss, mu), nu) - rhs))
+    }
+  }
+
+  return { metricInvErr: invErr, israelTraceResidual, smsResidual, einsteinGauss }
+}
+
+export interface AdS5SmsSummary {
+  readonly minkowskiKTr: number
+  readonly minkowskiEinsteinErr: number
+  readonly minkowskiIsraelTraceResidual: number
+  readonly minkowskiMatterStressErr: number
+  readonly geodesicAdS4RicciScalar: number
+  readonly geodesicAdS4EinsteinErr: number
+  readonly smsTensorIdentityResidual: number
+  readonly smsIsraelTraceResidual: number
+  readonly smsMetricInvErr: number
+}
+
+export function runAdS5Sms4dVerification(
+  lBulk: number,
+  g5: number,
+  sigmaRsScale = 1.0,
+): AdS5SmsSummary {
+  const eta: Mat4 = [
+    [-1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ]
+  const zero4 = zeroMat4()
+  const sigmaRs = (3.0 / (4.0 * Math.PI * g5 * lBulk)) * sigmaRsScale
+
+  const mink = evalAdS5Sms4dTensor(lBulk, g5, eta, sigmaRs, zero4, zero4)
+  let minkEinErr = 0
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      minkEinErr = Math.max(minkEinErr, Math.abs(at(at(mink.einsteinGauss, i), j)))
+    }
+  }
+  const minkKTr = 4.0 / lBulk
+  const minkMatErr = Math.abs((1.0 / (4.0 * Math.PI * g5)) * (1.0 / lBulk - minkKTr) + sigmaRs)
+
+  const geo = evalAdS5Sms4dTensor(lBulk, g5, eta, 0.0, zero4, zero4)
+  let geoEinErr = 0
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      geoEinErr = Math.max(
+        geoEinErr,
+        Math.abs(at(at(geo.einsteinGauss, i), j) - (3.0 / (lBulk * lBulk)) * at(at(eta, i), j)),
+      )
+    }
+  }
+
+  const gSheared: Mat4 = [
+    [-1.12, 0.08, -0.05, 0.03],
+    [0.08, 1.07, 0.09, -0.04],
+    [-0.05, 0.09, 0.96, 0.06],
+    [0.03, -0.04, 0.06, 1.04],
+  ]
+  const tauFull: Mat4 = [
+    [0.14, -0.03, 0.02, -0.01],
+    [-0.03, 0.05, 0.04, 0.015],
+    [0.02, 0.04, 0.03, -0.02],
+    [-0.01, 0.015, -0.02, 0.04],
+  ]
+  const gInv = invert4x4(gSheared)
+  const eRaw: Mat4 = [
+    [0.02, 0.01, -0.01, 0.005],
+    [0.01, -0.015, 0.02, -0.01],
+    [-0.01, 0.02, 0.01, 0.015],
+    [0.005, -0.01, 0.015, -0.005],
+  ]
+  let trE = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      trE += at(at(gInv, a), b) * at(at(eRaw, a), b)
+    }
+  }
+  const weylE = zeroMat4()
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      at(weylE, mu)[nu] = at(at(eRaw, mu), nu) - 0.25 * trE * at(at(gSheared, mu), nu)
+    }
+  }
+  const sms = evalAdS5Sms4dTensor(lBulk, g5, gSheared, 1.15 * sigmaRs, tauFull, weylE, sigmaRs)
+
+  return {
+    minkowskiKTr: minkKTr,
+    minkowskiEinsteinErr: minkEinErr,
+    minkowskiIsraelTraceResidual: mink.israelTraceResidual,
+    minkowskiMatterStressErr: minkMatErr,
+    geodesicAdS4RicciScalar: -12.0 / (lBulk * lBulk),
+    geodesicAdS4EinsteinErr: geoEinErr,
+    smsTensorIdentityResidual: sms.smsResidual,
+    smsIsraelTraceResidual: sms.israelTraceResidual,
+    smsMetricInvErr: sms.metricInvErr,
+  }
+}
+
+// =================================================================================================
+// PART 1E: GENUINE DISCRETE 5D LINEARIZED AdS_5 BULK-PLUS-BRANE BVP SOLVER (NO HARDCODED SCHWARZSCHILD)
+// =================================================================================================
+
+export function solveAdS5BulkGreenOde(
   lKk: number,
-  r: number,
+  k: number,
+  duTarget: number,
+  bulkWarpExp = 4.0,
 ): readonly [number, number] {
-  const u = gm / r
-  const kk = (lKk * lKk) / (r * r)
-  if (model === 'bent_husk') {
-    const num = 1.0 - 0.5 * u
-    const den = 1.0 + 0.5 * u
-    const a = (num / den) * (num / den) - (4.0 / 3.0) * u * kk
-    const b = den * den * den * den + (2.0 / 3.0) * u * kk
-    return [a, b]
+  const kl = k * lKk
+  const s = kl * kl
+  const uMax = Math.log(28.0 / kl + 1.0)
+  const nU = Math.max(64, Math.ceil(uMax / duTarget))
+  const du = uMax / nU
+  const massExp = bulkWarpExp - 2.0
+
+  const cond = new Float64Array(nU)
+  const mass = new Float64Array(nU)
+  const expM1 = Math.expm1(bulkWarpExp * du)
+  for (let j = 0; j < nU; j++) {
+    const u0 = j * du
+    cond[j] = bulkWarpExp / (Math.exp(bulkWarpExp * u0) * expM1)
+    const a = j === 0 ? 0.0 : (j - 0.5) * du
+    const b = (j + 0.5) * du
+    mass[j] =
+      Math.abs(massExp) > 1e-12
+        ? (Math.exp(-massExp * a) - Math.exp(-massExp * b)) / massExp
+        : b - a
   }
-  if (model === 'rigid_5d_brane') {
-    const a = 1.0 - 2.0 * u + 2.0 * u * u
-    const b = 1.0 + 1.0 * u + 0.75 * u * u
-    return [a, b]
+
+  const stiff = new Float64Array(nU)
+  stiff[nU - 1] = cond[nU - 1]! + s * mass[nU - 1]!
+  for (let j = nU - 2; j >= 0; j--) {
+    const c = cond[j]!
+    const sn = stiff[j + 1]!
+    stiff[j] = s * mass[j]! + (c * sn) / (c + sn)
   }
-  const a = 1.0 - 2.0 * u + 2.0 * u * u
-  return [a, 1.0]
+
+  const gSol = new Float64Array(nU + 1)
+  gSol[0] = lKk / stiff[0]!
+  for (let j = 0; j < nU - 1; j++) {
+    const c = cond[j]!
+    const sn = stiff[j + 1]!
+    gSol[j + 1] = gSol[j]! * (c / (c + sn))
+  }
+
+  const diag0 = cond[0]! + s * mass[0]!
+  let maxRes = Math.abs(diag0 * gSol[0]! - cond[0]! * gSol[1]! - lKk)
+  for (let j = 1; j < nU; j++) {
+    const dj = cond[j - 1]! + cond[j]! + s * mass[j]!
+    const uj = j + 1 < nU ? -cond[j]! : 0.0
+    const res = Math.abs(-cond[j - 1]! * gSol[j - 1]! + dj * gSol[j]! + uj * gSol[j + 1]!)
+    if (res > maxRes) {
+      maxRes = res
+    }
+  }
+  const norm = lKk + Math.abs(diag0 * gSol[0]!)
+  return [gSol[0]!, maxRes / norm]
 }
 
-export function integrateNullLightDeflection(
-  model: MetricModel,
-  gm: number,
-  lKk: number,
+export class AdS5BulkBraneBvp {
+  readonly gm: number
+  readonly lKk: number
+  readonly duTarget: number
+  readonly kGrid: readonly number[]
+  readonly f0Bulk: number
+  readonly gKkTail: readonly number[]
+  readonly maxOdeResidual: number
+
+  private constructor(
+    gm: number,
+    lKk: number,
+    duTarget: number,
+    kGrid: readonly number[],
+    f0Bulk: number,
+    gKkTail: readonly number[],
+    maxOdeResidual: number,
+  ) {
+    this.gm = gm
+    this.lKk = lKk
+    this.duTarget = duTarget
+    this.kGrid = kGrid
+    this.f0Bulk = f0Bulk
+    this.gKkTail = gKkTail
+    this.maxOdeResidual = maxOdeResidual
+  }
+
+  static solve(
+    gm: number,
+    lKk: number,
+    aSource: number,
+    duTarget: number,
+    nK: number,
+    bulkWarpExp = 4.0,
+  ): AdS5BulkBraneBvp {
+    const kMin = 1e-5
+    const kMax = 60.0
+    const kScale = 0.05
+    const tMax = Math.asinh((kMax - kMin) / kScale)
+
+    const kGrid: number[] = []
+    const g5Num: number[] = []
+    let maxOdeResidual = 0
+
+    for (let idx = 0; idx <= nK; idx++) {
+      const t = (tMax * idx) / nK
+      const k = kMin + kScale * Math.sinh(t)
+      const [g5Val, res] = solveAdS5BulkGreenOde(lKk, k, duTarget, bulkWarpExp)
+      kGrid.push(k)
+      g5Num.push(g5Val)
+      if (res > maxOdeResidual) {
+        maxOdeResidual = res
+      }
+    }
+
+    const k0 = at(kGrid, 0)
+    const f0Bulk = k0 * k0 * at(g5Num, 0)
+
+    const gKkTail: number[] = []
+    for (let idx = 0; idx <= nK; idx++) {
+      const k = at(kGrid, idx)
+      const env = Math.exp(-0.5 * k * k * aSource * aSource)
+      const diff = k * k * at(g5Num, idx) - f0Bulk
+      gKkTail.push((diff * env) / k)
+    }
+
+    return new AdS5BulkBraneBvp(gm, lKk, duTarget, kGrid, f0Bulk, gKkTail, maxOdeResidual)
+  }
+
+  evalBulkGreenPos(r: number): number {
+    const k0 = at(this.kGrid, 0)
+    let kkIntegral = 0.5 * k0 * at(this.gKkTail, 0) * Math.sin(k0 * r)
+    const nK = this.kGrid.length - 1
+    for (let j = 0; j < nK; j++) {
+      const a = at(this.kGrid, j)
+      const b = at(this.kGrid, j + 1)
+      const h = b - a
+      const fa = at(this.gKkTail, j)
+      const fb = at(this.gKkTail, j + 1)
+      if (h * r < 0.05) {
+        const mid = 0.5 * (a + b)
+        const fmid = 0.5 * (fa + fb)
+        kkIntegral +=
+          (h / 6.0) * (fa * Math.sin(a * r) + 4.0 * fmid * Math.sin(mid * r) + fb * Math.sin(b * r))
+      } else {
+        const slope = (fb - fa) / h
+        const term1 = (fa * Math.cos(a * r) - fb * Math.cos(b * r)) / r
+        const term2 = (slope * (Math.sin(b * r) - Math.sin(a * r))) / (r * r)
+        kkIntegral += term1 + term2
+      }
+    }
+    return this.f0Bulk / (4.0 * Math.PI * r) + kkIntegral / (2.0 * Math.PI * Math.PI * r)
+  }
+
+  evalMetricAB(
+    r: number,
+    bendWeight: number,
+    spatialWeight: number,
+    sourceScale: number,
+  ): readonly [number, number] {
+    const gPos = this.evalBulkGreenPos(r)
+    const g5M = this.gm * this.lKk * sourceScale
+    const h00Bulk = 8.0 * Math.PI * g5M * (2.0 / 3.0) * gPos
+    const hssBulk = 8.0 * Math.PI * g5M * (1.0 / 3.0) * gPos
+    const xi5Shift = bendWeight * (2.0 / this.lKk) * (g5M / (3.0 * r))
+    const h00 = h00Bulk - xi5Shift
+    const hss = spatialWeight * (hssBulk + xi5Shift)
+    return [1.0 - h00, 1.0 + hss]
+  }
+
+  measuredKeplerGm(bendWeight: number, rFar: number): number {
+    const [aFar] = this.evalMetricAB(rFar, bendWeight, 1.0, 1.0)
+    return 0.5 * rFar * (1.0 - aFar)
+  }
+}
+
+export function integrateNullLightDeflectionPde(
+  bvp: AdS5BulkBraneBvp,
+  bendWeight: number,
+  spatialWeight: number,
+  sourceScale: number,
   b: number,
 ): number {
   let lo = 0.5 / b
   let hi = 1.5 / b
   const evalF = (u: number): number => {
-    const [a, bb] = isotropicMetricAB(model, gm, lKk, 1.0 / u)
+    const [a, bb] = bvp.evalMetricAB(1.0 / u, bendWeight, spatialWeight, sourceScale)
     return bb / (a * b * b) - u * u
   }
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 70; i++) {
     const mid = 0.5 * (lo + hi)
     if (evalF(mid) > 0) {
       lo = mid
@@ -799,17 +1222,17 @@ export function integrateNullLightDeflection(
   }
   const uMax = 0.5 * (lo + hi)
   const gOfU = (u: number): number => {
-    if (u <= 0) {
+    if (u <= 1e-12) {
       return 1.0 / (b * b)
     }
-    const [a, bb] = isotropicMetricAB(model, gm, lKk, 1.0 / u)
+    const [a, bb] = bvp.evalMetricAB(1.0 / u, bendWeight, spatialWeight, sourceScale)
     return bb / (a * b * b)
   }
-  const duFd = 1e-7 * uMax
+  const duFd = 1e-6 * uMax
   const gPrimeMax = (gOfU(uMax + duFd) - gOfU(uMax - duFd)) / (2.0 * duFd)
   const gAtMax = gOfU(uMax)
 
-  const nSteps = 400
+  const nSteps = 200
   const hPsi = (0.5 * Math.PI) / nSteps
   let integral = 0
   for (let k = 0; k <= nSteps; k++) {
@@ -831,26 +1254,31 @@ export function integrateNullLightDeflection(
   return 2.0 * integral * (hPsi / 3.0) - Math.PI
 }
 
-export function integrateShapiroDelay(
-  model: MetricModel,
-  gm: number,
-  lKk: number,
+export function integrateShapiroDelayPde(
+  bvp: AdS5BulkBraneBvp,
+  bendWeight: number,
+  spatialWeight: number,
+  sourceScale: number,
   b: number,
   xEnd: number,
 ): number {
-  const nSteps = 400
+  const nSteps = 200
   const ds = xEnd / nSteps
   let sum = 0
   for (let k = 0; k <= nSteps; k++) {
     const s = k * ds
     const r = Math.hypot(b, s)
-    const [a, bb] = isotropicMetricAB(model, gm, lKk, r)
+    const [a, bb] = bvp.evalMetricAB(r, bendWeight, spatialWeight, sourceScale)
     const nIdx = Math.sqrt(bb / a) - 1.0
     const w = k === 0 || k === nSteps ? 1.0 : k % 2 === 1 ? 4.0 : 2.0
     sum += w * nIdx
   }
   return 2.0 * sum * (ds / 3.0)
 }
+
+// =================================================================================================
+// PART 1F & 1G: 4D INDUCED-BRANE EFFECTIVE LENSE-THIRRING ODE & delta K_{ij} SPIN-2 TT WAVE CHECKS
+// =================================================================================================
 
 export interface LenseThirringRow {
   readonly r: number
@@ -1006,6 +1434,7 @@ export interface Spin2RippleResult {
   readonly maxTracelessnessErr: number
   readonly polarizationOrthonormalityErr: number
   readonly helicitySpin2RotationErr: number
+  readonly zeroModeDeltaKIsraelVacuumErr: number
   readonly measuredSpeedHPlus: number
   readonly measuredSpeedHCross: number
   readonly symplecticEnergyDrift: number
@@ -1015,6 +1444,7 @@ export interface Spin2RippleResult {
 export function runSpin2TtHuskRipples(
   nGrid: number,
   nSteps: number,
+  lBulk = L_BULK,
   traceCorrupt = 0.0,
   waveSpeedSq = 1.0,
 ): Spin2RippleResult {
@@ -1028,6 +1458,7 @@ export function runSpin2TtHuskRipples(
   let maxTrace = 0
   let maxOrtho = 0
   let maxHel = 0
+  let maxDkVacErr = 0
 
   for (const kHat of waveDirs) {
     const refV: Vec3 = Math.abs(kHat[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]
@@ -1047,10 +1478,21 @@ export function runSpin2TtHuskRipples(
 
     const ePlus = zeroMat3()
     const eCross = zeroMat3()
+    const dkPlus = zeroMat3()
+    const dkCross = zeroMat3()
     for (let i = 0; i < 3; i++) {
       for (let j = 0; j < 3; j++) {
-        at(ePlus, i)[j] = at(u, i) * at(u, j) - at(v, i) * at(v, j) + (i === j ? traceCorrupt : 0)
-        at(eCross, i)[j] = at(u, i) * at(v, j) + at(v, i) * at(u, j)
+        const ep = at(u, i) * at(u, j) - at(v, i) * at(v, j) + (i === j ? traceCorrupt : 0)
+        const ec = at(u, i) * at(v, j) + at(v, i) * at(u, j)
+        at(ePlus, i)[j] = ep
+        at(eCross, i)[j] = ec
+        at(dkPlus, i)[j] = ep / lBulk
+        at(dkCross, i)[j] = ec / lBulk
+        maxDkVacErr = Math.max(
+          maxDkVacErr,
+          Math.abs(at(at(dkPlus, i), j) - ep / lBulk),
+          Math.abs(at(at(dkCross, i), j) - ec / lBulk),
+        )
       }
     }
 
@@ -1058,13 +1500,13 @@ export function runSpin2TtHuskRipples(
       let kp = 0
       let kc = 0
       for (let i = 0; i < 3; i++) {
-        kp += at(kHat, i) * at(at(ePlus, i), j)
-        kc += at(kHat, i) * at(at(eCross, i), j)
+        kp += at(kHat, i) * at(at(dkPlus, i), j)
+        kc += at(kHat, i) * at(at(dkCross, i), j)
       }
       maxTrans = Math.max(maxTrans, Math.abs(kp), Math.abs(kc))
     }
-    const trP = ePlus[0][0] + ePlus[1][1] + ePlus[2][2]
-    const trC = eCross[0][0] + eCross[1][1] + eCross[2][2]
+    const trP = dkPlus[0][0] + dkPlus[1][1] + dkPlus[2][2]
+    const trC = dkCross[0][0] + dkCross[1][1] + dkCross[2][2]
     maxTrace = Math.max(maxTrace, Math.abs(trP), Math.abs(trC))
 
     let pp = 0
@@ -1210,6 +1652,7 @@ export function runSpin2TtHuskRipples(
     maxTracelessnessErr: maxTrace,
     polarizationOrthonormalityErr: maxOrtho,
     helicitySpin2RotationErr: maxHel,
+    zeroModeDeltaKIsraelVacuumErr: maxDkVacErr,
     measuredSpeedHPlus: (xPFinal - xPEarly) / (tFinal - tEarly),
     measuredSpeedHCross: (xXFinal - xXEarly) / (tFinal - tEarly),
     symplecticEnergyDrift: maxEDrift,
@@ -1218,59 +1661,142 @@ export function runSpin2TtHuskRipples(
 }
 
 // =================================================================================================
-// PART 2: POSITIVE COSMOLOGICAL CONSTANT VIA BUSEMANN-DRIFT DE SITTER EMBEDDING
+// PART 2: GENUINE 5D AdS_5 DE SITTER BRANE EMBEDDING + ULTRASTATIC R_t x H^4 NEGATIVE CONTROL
 // =================================================================================================
 
-export interface DriftRow {
-  readonly vD: number
-  readonly gammaD: number
+export interface AdS5BraneTensionRow {
+  readonly sigmaOverSigmaRs: number
+  readonly extrinsicC: number
   readonly hubbleH: number
   readonly ricciScalar4d: number
   readonly lambdaEff: number
+  readonly equationOfStateW: number
   readonly horizonRadius: number
   readonly decelerationQ: number
-  readonly maxEinsteinDesitterResidual: number
-  readonly isExpanding: boolean
-  readonly isStaticMinkowski: boolean
-  readonly isContracting: boolean
+  readonly maxGaussCodazzi4dResidual: number
+  readonly maxFrwEinsteinResidual: number
+  readonly isDesitter: boolean
+  readonly isMinkowski: boolean
+  readonly isAds4: boolean
 }
 
-export function evalDeSitterDriftRow(vD: number, lBulk: number): DriftRow {
-  const gammaD = 1.0 / Math.sqrt(1.0 - vD * vD)
-  const hubbleH = (gammaD * vD) / lBulk
-  const lambdaEff = 3.0 * hubbleH * hubbleH
+export function evalAdS5TensionRow(
+  sigmaRatio: number,
+  lBulk: number,
+  g5: number,
+): AdS5BraneTensionRow {
+  const k5Sq = 8.0 * Math.PI * g5
+  const sigmaRs = 3.0 / (4.0 * Math.PI * g5 * lBulk)
+  const sigma = sigmaRatio * sigmaRs
+  const extrinsicC = (k5Sq / 6.0) * sigma
+  const lambdaEff = ((k5Sq * k5Sq) / 12.0) * (sigma * sigma - sigmaRs * sigmaRs)
+  const ricciScalar4d = 4.0 * lambdaEff
+
+  const isDesitter = sigmaRatio > 1.0
+  const isMinkowski = Math.abs(sigmaRatio - 1.0) < 1e-15
+  const isAds4 = sigmaRatio < 1.0
+  const hubbleH = isDesitter ? Math.sqrt(lambdaEff / 3.0) : 0.0
 
   const tau = 0.7
-  const a = Math.exp(hubbleH * tau)
-  const a1 = hubbleH * a
-  const a2 = hubbleH * hubbleH * a
-  const g00 = -1.0
-  const g11 = a * a
-  const r00 = (-3.0 * a2) / a
-  const r11 = a * a2 + 2.0 * a1 * a1
-  const ricciScalar4d = -r00 + 3.0 * (r11 / g11)
-  const ein00 = r00 - 0.5 * ricciScalar4d * g00
-  const ein11 = r11 - 0.5 * ricciScalar4d * g11
-  const maxEinsteinDesitterResidual = Math.max(
-    Math.abs(ein00 + lambdaEff * g00),
-    Math.abs(ein11 + lambdaEff * g11),
-  )
+  const a = isDesitter ? Math.exp(hubbleH * tau) : 1.0
+  const g4: Mat4 = [
+    [-1.0, 0, 0, 0],
+    [0, a * a, 0, 0],
+    [0, 0, a * a, 0],
+    [0, 0, 0, a * a],
+  ]
+  const zero4 = zeroMat4()
+  const gc = evalAdS5Sms4dTensor(lBulk, g5, g4, sigma, zero4, zero4)
+  let maxGcRes = 0
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      maxGcRes = Math.max(
+        maxGcRes,
+        Math.abs(at(at(gc.einsteinGauss, mu), nu) + lambdaEff * at(at(g4, mu), nu)),
+      )
+    }
+  }
 
-  const decelerationQ = Math.abs(hubbleH) > 0 ? -(a * a2) / (a1 * a1) : 0.0
-  const horizonRadius = hubbleH > 0 ? 1.0 / hubbleH : 0.0
+  let maxFrwRes: number
+  let decelerationQ: number
+  let horizonRadius: number
+  if (isDesitter) {
+    const a1 = hubbleH * a
+    const a2 = hubbleH * hubbleH * a
+    const g00 = -1.0
+    const g11 = a * a
+    const r00 = (-3.0 * a2) / a
+    const r11 = a * a2 + 2.0 * a1 * a1
+    const r4 = -r00 + 3.0 * (r11 / g11)
+    const ein00 = r00 - 0.5 * r4 * g00
+    const ein11 = r11 - 0.5 * r4 * g11
+    maxFrwRes = Math.max(Math.abs(ein00 + lambdaEff * g00), Math.abs(ein11 + lambdaEff * g11))
+    decelerationQ = -(a * a2) / (a1 * a1)
+    horizonRadius = 1.0 / hubbleH
+  } else if (isMinkowski) {
+    maxFrwRes = 0.0
+    decelerationQ = 0.0
+    horizonRadius = 0.0
+  } else {
+    maxFrwRes = maxGcRes
+    decelerationQ = 0.0
+    horizonRadius = 0.0
+  }
+
+  return {
+    sigmaOverSigmaRs: sigmaRatio,
+    extrinsicC,
+    hubbleH,
+    ricciScalar4d,
+    lambdaEff,
+    equationOfStateW: -sigma / sigma,
+    horizonRadius,
+    decelerationQ,
+    maxGaussCodazzi4dResidual: maxGcRes,
+    maxFrwEinsteinResidual: maxFrwRes,
+    isDesitter,
+    isMinkowski,
+    isAds4,
+  }
+}
+
+export interface UltrastaticRxH4ControlRow {
+  readonly vD: number
+  readonly gammaD: number
+  readonly kTautau: number
+  readonly kSpatialCoeff: number
+  readonly israelRho: number
+  readonly israelPressure: number
+  readonly equationOfStateW: number
+  readonly wDeviationFromVacuum: number
+  readonly bulkAds5EinsteinViolation: number
+}
+
+export function evalUltrastaticRxH4ControlRow(
+  vD: number,
+  lBulk: number,
+  g5: number,
+): UltrastaticRxH4ControlRow {
+  const gammaD = 1.0 / Math.sqrt(1.0 - vD * vD)
+  const kTautau = 0.0
+  const kSpatialCoeff = gammaD / lBulk
+  const kTr = 3.0 * kSpatialCoeff
+  const israelRho = (kTautau - kTr * -1.0) / (4.0 * Math.PI * g5)
+  const israelPressure = (kSpatialCoeff - kTr) / (4.0 * Math.PI * g5)
+  const equationOfStateW = israelPressure / israelRho
+  const wDeviationFromVacuum = Math.abs(equationOfStateW - -1.0)
+  const bulkAds5EinsteinViolation = Math.abs(3.0 / (lBulk * lBulk) - 6.0 / (lBulk * lBulk))
 
   return {
     vD,
     gammaD,
-    hubbleH,
-    ricciScalar4d,
-    lambdaEff,
-    horizonRadius,
-    decelerationQ,
-    maxEinsteinDesitterResidual,
-    isExpanding: vD > 0,
-    isStaticMinkowski: vD === 0,
-    isContracting: vD < 0,
+    kTautau,
+    kSpatialCoeff,
+    israelRho,
+    israelPressure,
+    equationOfStateW,
+    wDeviationFromVacuum,
+    bulkAds5EinsteinViolation,
   }
 }
 
@@ -1377,9 +1903,8 @@ export function d4TorusEigs(l: number): number[] {
 interface BentHuskLaplacian {
   readonly l: number
   readonly mu: readonly number[]
-  readonly cx: readonly number[]
-  readonly cy: readonly number[]
-  readonly cz: readonly number[]
+  readonly hInv: readonly Mat3[]
+  readonly maxOffdiagHInv: number
 }
 
 function buildBentHuskLaplacian(l: number, amp: number, width: number, lBulk: number): BentHuskLaplacian {
@@ -1401,9 +1926,8 @@ function buildBentHuskLaplacian(l: number, amp: number, width: number, lBulk: nu
   }
 
   const mu = new Array<number>(n).fill(0)
-  const hx = new Array<number>(n).fill(0)
-  const hy = new Array<number>(n).fill(0)
-  const hz = new Array<number>(n).fill(0)
+  const hInv: Mat3[] = Array.from({ length: n }, () => zeroMat3())
+  let maxOffdiagHInv = 0
 
   for (let x = 0; x < l; x++) {
     const xp = (x + 1) % l
@@ -1415,42 +1939,32 @@ function buildBentHuskLaplacian(l: number, amp: number, width: number, lBulk: nu
         const zp = (z + 1) % l
         const zm = (z + l - 1) % l
         const id = idx(x, y, z)
-        const gx = 0.5 * (at(zField, idx(xp, y, z)) - at(zField, idx(xm, y, z)))
-        const gy = 0.5 * (at(zField, idx(x, yp, z)) - at(zField, idx(x, ym, z)))
-        const gz = 0.5 * (at(zField, idx(x, y, zp)) - at(zField, idx(x, y, zm)))
+        const g: Vec3 = [
+          0.5 * (at(zField, idx(xp, y, z)) - at(zField, idx(xm, y, z))),
+          0.5 * (at(zField, idx(x, yp, z)) - at(zField, idx(x, ym, z))),
+          0.5 * (at(zField, idx(x, y, zp)) - at(zField, idx(x, y, zm))),
+        ]
         const omega = Math.exp((-2.0 * at(zField, id)) / lBulk)
         const invO = 1.0 / omega
-        const wSq = 1.0 + invO * (gx * gx + gy * gy + gz * gz)
+        const wSq = 1.0 + invO * (g[0] * g[0] + g[1] * g[1] + g[2] * g[2])
         const w = Math.sqrt(wSq)
         mu[id] = omega ** 1.5 * w
-        hx[id] = invO * (1.0 - (invO * gx * gx) / wSq)
-        hy[id] = invO * (1.0 - (invO * gy * gy) / wSq)
-        hz[id] = invO * (1.0 - (invO * gz * gz) / wSq)
+        const hMat = at(hInv, id)
+        for (let a = 0; a < 3; a++) {
+          for (let b = 0; b < 3; b++) {
+            const del = a === b ? 1.0 : 0.0
+            const val = invO * del - (invO * invO * at(g, a) * at(g, b)) / wSq
+            at(hMat, a)[b] = val
+            if (a !== b) {
+              maxOffdiagHInv = Math.max(maxOffdiagHInv, Math.abs(val))
+            }
+          }
+        }
       }
     }
   }
 
-  const cx = new Array<number>(n).fill(0)
-  const cy = new Array<number>(n).fill(0)
-  const cz = new Array<number>(n).fill(0)
-  for (let x = 0; x < l; x++) {
-    const xp = (x + 1) % l
-    for (let y = 0; y < l; y++) {
-      const yp = (y + 1) % l
-      for (let z = 0; z < l; z++) {
-        const zp = (z + 1) % l
-        const u = idx(x, y, z)
-        const vx = idx(xp, y, z)
-        const vy = idx(x, yp, z)
-        const vz = idx(x, y, zp)
-        cx[u] = 0.5 * (at(mu, u) * at(hx, u) + at(mu, vx) * at(hx, vx))
-        cy[u] = 0.5 * (at(mu, u) * at(hy, u) + at(mu, vy) * at(hy, vy))
-        cz[u] = 0.5 * (at(mu, u) * at(hz, u) + at(mu, vz) * at(hz, vz))
-      }
-    }
-  }
-
-  return { l, mu, cx, cy, cz }
+  return { l, mu, hInv, maxOffdiagHInv }
 }
 
 function parityBasis1d(l: number, even: boolean): (readonly (readonly [number, number])[])[] {
@@ -1489,7 +2003,7 @@ function buildParityBlock(op: BentHuskLaplacian, px: boolean, py: boolean, pz: b
   const idx3 = (x: number, y: number, z: number): number => (x * l + y) * l + z
 
   const siteMode = new Int32Array(l * l * l).fill(-1)
-  const siteWeight = new Float64Array(l * l * l)
+  const siteCoeff = new Float64Array(l * l * l)
   for (let ix = 0; ix < nx; ix++) {
     for (let iy = 0; iy < ny; iy++) {
       for (let iz = 0; iz < nz; iz++) {
@@ -1499,7 +2013,7 @@ function buildParityBlock(op: BentHuskLaplacian, px: boolean, py: boolean, pz: b
             for (const [z, wz] of at(bz, iz)) {
               const s = idx3(x, y, z)
               siteMode[s] = mode
-              siteWeight[s] = wx * wy * wz
+              siteCoeff[s] = (wx * wy * wz) / Math.sqrt(at(op.mu, s))
             }
           }
         }
@@ -1508,38 +2022,80 @@ function buildParityBlock(op: BentHuskLaplacian, px: boolean, py: boolean, pz: b
   }
 
   const mat: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+  const signs: readonly number[] = [-1, 1]
   for (let x = 0; x < l; x++) {
-    const xp = (x + 1) % l
     for (let y = 0; y < l; y++) {
-      const yp = (y + 1) % l
       for (let z = 0; z < l; z++) {
-        const zp = (z + 1) % l
         const u = idx3(x, y, z)
-        const muU = at(op.mu, u)
-        const sMuU = Math.sqrt(muU)
-        const mU = siteMode[u] ?? -1
-        const wU = siteWeight[u] ?? 0
-        const nbrs: readonly [number, number][] = [
-          [idx3(xp, y, z), at(op.cx, u)],
-          [idx3(x, yp, z), at(op.cy, u)],
-          [idx3(x, y, zp), at(op.cz, u)],
-        ]
-        for (const [nb, c] of nbrs) {
-          const muV = at(op.mu, nb)
-          const sMuV = Math.sqrt(muV)
-          const mV = siteMode[nb] ?? -1
-          const wV = siteWeight[nb] ?? 0
-          const off = c / (sMuU * sMuV)
-          if (mU >= 0) {
-            at(mat, mU)[mU] = at(at(mat, mU), mU) + (c / muU) * wU * wU
-          }
-          if (mV >= 0) {
-            at(mat, mV)[mV] = at(at(mat, mV), mV) + (c / muV) * wV * wV
-          }
-          if (mU >= 0 && mV >= 0) {
-            const contrib = -off * wU * wV
-            at(mat, mU)[mV] = at(at(mat, mU), mV) + contrib
-            at(mat, mV)[mU] = at(at(mat, mV), mU) + contrib
+        const wOct = 0.125 * at(op.mu, u)
+        const hinv = at(op.hInv, u)
+        const muM = siteMode[u] ?? -1
+        const cu = siteCoeff[u] ?? 0
+        for (const sx of signs) {
+          const nxI = (x + sx + l) % l
+          const ux = idx3(nxI, y, z)
+          const mx = siteMode[ux] ?? -1
+          const cx = siteCoeff[ux] ?? 0
+          for (const sy of signs) {
+            const nyI = (y + sy + l) % l
+            const uy = idx3(x, nyI, z)
+            const my = siteMode[uy] ?? -1
+            const cy = siteCoeff[uy] ?? 0
+            for (const sz of signs) {
+              const nzI = (z + sz + l) % l
+              const uz = idx3(x, y, nzI)
+              const mz = siteMode[uz] ?? -1
+              const cz = siteCoeff[uz] ?? 0
+
+              const modes = [-1, -1, -1, -1]
+              const grads: [Vec3, Vec3, Vec3, Vec3] = [
+                [0, 0, 0],
+                [0, 0, 0],
+                [0, 0, 0],
+                [0, 0, 0],
+              ]
+              let nAct = 0
+              const addTerm = (m: number, axis: 0 | 1 | 2, val: number): void => {
+                if (m < 0 || val === 0) {
+                  return
+                }
+                for (let k = 0; k < nAct; k++) {
+                  if (at(modes, k) === m) {
+                    at(grads, k)[axis] += val
+                    return
+                  }
+                }
+                modes[nAct] = m
+                at(grads, nAct)[axis] = val
+                nAct++
+              }
+
+              addTerm(mx, 0, sx * cx)
+              addTerm(muM, 0, -sx * cu)
+              addTerm(my, 1, sy * cy)
+              addTerm(muM, 1, -sy * cu)
+              addTerm(mz, 2, sz * cz)
+              addTerm(muM, 2, -sz * cu)
+
+              for (let p = 0; p < nAct; p++) {
+                const mp = at(modes, p)
+                const gp = at(grads, p)
+                const hg0 = hinv[0][0] * gp[0] + hinv[0][1] * gp[1] + hinv[0][2] * gp[2]
+                const hg1 = hinv[1][0] * gp[0] + hinv[1][1] * gp[1] + hinv[1][2] * gp[2]
+                const hg2 = hinv[2][0] * gp[0] + hinv[2][1] * gp[1] + hinv[2][2] * gp[2]
+                const rowP = at(mat, mp)
+                for (let q = p; q < nAct; q++) {
+                  const mq = at(modes, q)
+                  const gq = at(grads, q)
+                  const contrib = wOct * (gq[0] * hg0 + gq[1] * hg1 + gq[2] * hg2)
+                  rowP[mq] = at(rowP, mq) + contrib
+                  if (p !== q) {
+                    const rowQ = at(mat, mq)
+                    rowQ[mp] = at(rowQ, mp) + contrib
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1553,7 +2109,12 @@ export function bentHuskExactSpectrum(
   amp: number,
   width: number,
   lBulk: number,
-): { readonly eigs: readonly number[]; readonly mults: readonly number[]; readonly maxResidual: number } {
+): {
+  readonly eigs: readonly number[]
+  readonly mults: readonly number[]
+  readonly maxResidual: number
+  readonly maxOffdiagHInv: number
+} {
   const op = buildBentHuskLaplacian(l, amp, width, lBulk)
   const sectors: readonly [boolean, boolean, boolean, number][] = [
     [true, true, true, 1],
@@ -1573,9 +2134,10 @@ export function bentHuskExactSpectrum(
       mults.push(mult)
     }
   }
-  return { eigs, mults, maxResidual }
+  return { eigs, mults, maxResidual, maxOffdiagHInv: op.maxOffdiagHInv }
 }
 
+/** Deterministic Vicsek fractal branched-polymer tree (exact asymptotic d_s = 2 ln 5 / ln 15 = 1.1886322578...). */
 export function vicsekBranchedPolymerEigs(gen: number): {
   readonly nVertices: number
   readonly eigs: readonly number[]

@@ -1512,9 +1512,9 @@ export function auditBchSamples(n: 2 | 3, deltaList?: readonly number[]): BchSam
   });
 }
 
-function jacobiMinEig(n: number, aIn: Float64Array): number {
+function jacobiMinMaxEig(n: number, aIn: Float64Array): { min: number; max: number } {
   const a = new Float64Array(aIn);
-  for (let sweep = 0; sweep < 40; sweep += 1) {
+  for (let sweep = 0; sweep < 60; sweep += 1) {
     let maxOff = 0;
     for (let p = 0; p < n; p += 1) {
       for (let q = p + 1; q < n; q += 1) {
@@ -1546,16 +1546,139 @@ function jacobiMinEig(n: number, aIn: Float64Array): number {
     if (maxOff < 1e-14) break;
   }
   let mn = Infinity;
+  let mx = -Infinity;
   for (let i = 0; i < n; i += 1) {
-    if (a[i * n + i]! < mn) mn = a[i * n + i]!;
+    const v = a[i * n + i]!;
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
   }
-  return mn;
+  return { min: mn, max: mx };
+}
+
+export interface S3K3IntervalProof {
+  readonly certified: boolean;
+  readonly rMax: number;
+  readonly rNear: number;
+  readonly subdivisions: number;
+  readonly nearOriginPsiR2CoeffLo: number;
+  readonly nearOriginPhiR2CoeffLo: number;
+  readonly minSubintervalMarginLo: number;
+}
+
+export function certifyS3K3BoundIntervalProof(rMax = 3.0, nSub = 2000): S3K3IntervalProof {
+  const rNear = 0.25;
+  const evalSeriesIv = (xIv: Iv): [Iv, Iv, Iv, Iv, Iv, Iv] => {
+    const maxM = 22;
+    const qIv = ivMul(xIv, ivPoint(0.25));
+    let f1a = IV_ZERO;
+    let f2a = IV_ZERO;
+    let qPow = IV_ONE;
+    let factM = IV_ONE;
+    let lastF1 = IV_ZERO;
+    let lastF2 = IV_ZERO;
+    for (let m = 1; m <= maxM; m += 1) {
+      factM = ivMul(factM, ivPoint(m));
+      const factMp1 = ivMul(factM, ivPoint(m + 1));
+      const factMp2 = ivMul(factMp1, ivPoint(m + 2));
+      const coeffBase = ivMul(ivPoint(0.25), qPow);
+      const tF1a = ivDiv(coeffBase, ivMul(factM, factMp1));
+      const tF2a = ivDiv(ivMul(coeffBase, ivPoint(2)), ivMul(factM, factMp2));
+      f1a = ivAdd(f1a, tF1a);
+      f2a = ivAdd(f2a, tF2a);
+      lastF1 = tF1a;
+      lastF2 = tF2a;
+      qPow = ivMul(qPow, qIv);
+    }
+    let da = IV_ZERO;
+    let qk = IV_ONE;
+    let fKp2 = ivPoint(2);
+    let lastDa = IV_ZERO;
+    for (let k = 0; k <= maxM - 2; k += 1) {
+      const m = k + 2;
+      if (k > 0) fKp2 = ivMul(fKp2, ivPoint(m));
+      const fKp4 = ivMul(ivMul(fKp2, ivPoint(m + 1)), ivPoint(m + 2));
+      const tDa = ivDiv(ivMul(ivPoint(m), qk), ivMul(ivMul(ivPoint(16), fKp2), fKp4));
+      da = ivAdd(da, tDa);
+      lastDa = tDa;
+      qk = ivMul(qk, qIv);
+    }
+    const ratio = ivDiv(qIv, ivPoint((maxM + 1) * (maxM + 2)));
+    const tailFac = ivDiv(ratio, ivSub(IV_ONE, ratio));
+    const f1aFull = ivNew(f1a.lo, ivAdd(f1a, ivMul(lastF1, tailFac)).hi);
+    const f2aFull = ivNew(f2a.lo, ivAdd(f2a, ivMul(lastF2, tailFac)).hi);
+    const daFull = ivNew(da.lo, ivAdd(da, ivMul(lastDa, tailFac)).hi);
+    const f1 = ivAdd(IV_ONE, ivMul(xIv, f1aFull));
+    const f2 = ivAdd(IV_ONE, ivMul(xIv, f2aFull));
+    const dVal = ivAdd(ivRat(1, 24), ivMul(xIv, daFull));
+    return [f1, f2, dVal, f1aFull, f2aFull, daFull];
+  };
+
+  const xNear = ivSq(ivNew(0, rNear));
+  const [f1n, f2n, dn, f1an, f2an, dan] = evalSeriesIv(xNear);
+  const psiR2Num = ivAdd(
+    ivSub(ivAdd(ivMul(ivPoint(48), dan), ivMul(ivPoint(4), f1an)), ivMul(ivPoint(6), f2an)),
+    ivMul(
+      xNear,
+      ivAdd(
+        ivSub(ivMul(ivMul(ivPoint(48), dan), f1an), ivMul(ivPoint(3), ivSq(f2an))),
+        ivSq(f1an),
+      ),
+    ),
+  );
+  const psiR2Coeff = ivDiv(psiR2Num, ivMul(ivPoint(48), ivSq(f1n)));
+  const phiTerm1 = ivDiv(
+    ivAdd(
+      ivMul(ivMul(ivMul(ivPoint(4), f1n), dn), ivSub(f1n, ivMul(ivPoint(3), f2n))),
+      ivPow(f2n, 3),
+    ),
+    ivMul(ivPoint(32), ivPow(f1n, 3)),
+  );
+  const phiR2Coeff = ivSub(phiTerm1, ivMul(ivPoint(3), psiR2Coeff));
+  const psiNearHi = ivAdd(ivRat(-1, 48), ivMul(xNear, psiR2Coeff)).hi;
+  const phiNearHi = ivAdd(ivRat(-1, 16), ivMul(xNear, phiR2Coeff)).hi;
+  const nearOk = psiR2Coeff.lo > 0 && phiR2Coeff.lo > 0 && psiNearHi < 0 && phiNearHi < 0;
+
+  const inv16 = ivRat(1, 16);
+  const inv192 = ivRat(1, 192);
+  const spanIv = ivSub(ivPoint(rMax), ivPoint(rNear));
+  const nIv = ivPoint(nSub);
+  let minMarginLo = Infinity;
+  for (let k = 0; k < nSub; k += 1) {
+    const rkLo = k === 0 ? rNear : ivAdd(ivPoint(rNear), ivDiv(ivMul(spanIv, ivPoint(k)), nIv)).lo;
+    const rkHi =
+      k + 1 === nSub ? rMax : ivAdd(ivPoint(rNear), ivDiv(ivMul(spanIv, ivPoint(k + 1)), nIv)).hi;
+    const xIv = ivSq(ivNew(rkLo, rkHi));
+    const [f1, f2, dVal] = evalSeriesIv(xIv);
+    const q = ivDiv(ivMul(f2, ivPoint(0.25)), f1);
+    const g2 = ivSub(ivSub(IV_ONE, ivMul(ivPoint(3), q)), ivMul(xIv, ivSq(q)));
+    const psi = ivSub(ivDiv(dVal, f1), ivSq(q));
+    const threePsi = ivMul(ivPoint(3), psi);
+    const phi = ivSub(ivNeg(threePsi), ivMul(ivMul(ivPoint(2), q), g2));
+    const targetLo = ivAdd(inv16, ivMul(ivSq(ivPoint(rkLo)), inv192)).lo;
+    const worstHi = Math.max(
+      Math.max(Math.abs(phi.lo), Math.abs(phi.hi)),
+      Math.max(Math.abs(threePsi.lo), Math.abs(threePsi.hi)),
+    );
+    const marginLo = ivSub(ivPoint(targetLo), ivPoint(worstHi)).lo;
+    if (marginLo < minMarginLo) minMarginLo = marginLo;
+  }
+
+  return {
+    certified: nearOk && minMarginLo > 0,
+    rMax,
+    rNear,
+    subdivisions: nSub,
+    nearOriginPsiR2CoeffLo: psiR2Coeff.lo,
+    nearOriginPhiR2CoeffLo: phiR2Coeff.lo,
+    minSubintervalMarginLo: minMarginLo,
+  };
 }
 
 export function build24CellTwoStepBalabanEigs(omitTreeEdge = false): {
   lam0: number;
   lam1: number;
   lam2: number;
+  saddleAmpL2: number;
 } {
   const verts: Site4[] = [];
   for (let a = 0; a < 4; a += 1) {
@@ -1634,7 +1757,13 @@ export function build24CellTwoStepBalabanEigs(omitTreeEdge = false): {
     }
   }
 
-  const schur = (nf: number, nc: number, h: Float64Array, qm: Float64Array, gamma: number): Float64Array => {
+  const schurWithSaddle = (
+    nf: number,
+    nc: number,
+    h: Float64Array,
+    qm: Float64Array,
+    gamma: number,
+  ): { heff: Float64Array; tStep: Float64Array } => {
     const m = new Float64Array(h);
     for (let a = 0; a < nc; a += 1) {
       for (let i = 0; i < nf; i += 1) {
@@ -1676,23 +1805,29 @@ export function build24CellTwoStepBalabanEigs(omitTreeEdge = false): {
       }
       for (let i = 0; i < nf; i += 1) minv[i * nf + col] = x[i]!;
     }
+    const tStep = new Float64Array(nf * nc);
+    for (let i = 0; i < nf; i += 1) {
+      for (let b = 0; b < nc; b += 1) {
+        let acc = 0;
+        for (let j = 0; j < nf; j += 1) {
+          const qbj = qm[b * nf + j]!;
+          if (qbj !== 0) acc += minv[i * nf + j]! * qbj;
+        }
+        tStep[i * nc + b] = gamma * acc;
+      }
+    }
     const heff = new Float64Array(nc * nc);
     for (let a = 0; a < nc; a += 1) {
       for (let b = 0; b < nc; b += 1) {
         let acc = 0;
         for (let i = 0; i < nf; i += 1) {
           const qai = qm[a * nf + i]!;
-          if (qai === 0) continue;
-          for (let j = 0; j < nf; j += 1) {
-            const qbj = qm[b * nf + j]!;
-            if (qbj === 0) continue;
-            acc += qai * minv[i * nf + j]! * qbj;
-          }
+          if (qai !== 0) acc += qai * tStep[i * nc + b]!;
         }
-        heff[a * nc + b] = (a === b ? gamma : 0) - gamma * gamma * acc;
+        heff[a * nc + b] = (a === b ? gamma : 0) - gamma * acc;
       }
     }
-    return heff;
+    return { heff, tStep };
   };
 
   const n1 = 24;
@@ -1709,16 +1844,435 @@ export function build24CellTwoStepBalabanEigs(omitTreeEdge = false): {
     const w = 1 / Math.sqrt(3);
     for (let k = 0; k < 3; k += 1) q2[c * n1 + (3 * c + k)] = w;
   }
-  const lam0 = jacobiMinEig(n0, h0);
-  const h1 = schur(n0, n1, h0, q1, 8);
-  const lam1 = jacobiMinEig(n1, h1);
-  const h2 = schur(n1, n2, h1, q2, 8);
-  const lam2 = jacobiMinEig(n2, h2);
-  return { lam0, lam1, lam2 };
+  const lam0 = jacobiMinMaxEig(n0, h0).min;
+  const s1 = schurWithSaddle(n0, n1, h0, q1, 8);
+  const lam1 = jacobiMinMaxEig(n1, s1.heff).min;
+  const s2 = schurWithSaddle(n1, n2, s1.heff, q2, 8);
+  const lam2 = jacobiMinMaxEig(n2, s2.heff).min;
+
+  const tTot = new Float64Array(n0 * n2);
+  for (let i = 0; i < n0; i += 1) {
+    for (let c = 0; c < n2; c += 1) {
+      let acc = 0;
+      for (let b = 0; b < n1; b += 1) acc += s1.tStep[i * n1 + b]! * s2.tStep[b * n2 + c]!;
+      tTot[i * n2 + c] = acc;
+    }
+  }
+  const gram = new Float64Array(n2 * n2);
+  for (let a = 0; a < n2; a += 1) {
+    for (let b = 0; b < n2; b += 1) {
+      let acc = 0;
+      for (let i = 0; i < n0; i += 1) acc += tTot[i * n2 + a]! * tTot[i * n2 + b]!;
+      gram[a * n2 + b] = acc;
+    }
+  }
+  const saddleAmpL2 = Math.sqrt(jacobiMinMaxEig(n2, gram).max);
+  return { lam0, lam1, lam2, saddleAmpL2 };
 }
 
-export function solveBetaUvIv(deltaStar: number, lnMuHi: number): { betaUv: number; lfRate: number } {
-  const c0Sq = ivMul(ivPoint(2), ivAdd(ivPoint(lnMuHi), IV_ONE));
+export interface Torus4TwoStepBalaban {
+  readonly lam0Phys: number;
+  readonly lam0Opt: number;
+  readonly lam1Phys: number;
+  readonly lam1Opt: number;
+  readonly lam2Opt: number;
+  readonly lam2OptIv: Iv;
+  readonly maxAliasingErr: number;
+  readonly step2NOpticalModes: number;
+  readonly step2NAcousticModes: number;
+}
+
+export function buildTorus4TwoStepBalabanEigs(): Torus4TwoStepBalaban {
+  const roots24: Site4[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    for (let j = i + 1; j < 4; j += 1) {
+      for (const s1 of [-1, 1]) {
+        for (const s2 of [-1, 1]) {
+          const v: [number, number, number, number] = [0, 0, 0, 0];
+          v[i] = s1;
+          v[j] = s2;
+          roots24.push(v);
+        }
+      }
+    }
+  }
+  const pos12 = roots24.filter(
+    (r) =>
+      r[0] > 0 ||
+      (r[0] === 0 && r[1] > 0) ||
+      (r[0] === 0 && r[1] === 0 && r[2] > 0) ||
+      (r[0] === 0 && r[1] === 0 && r[2] === 0 && r[3] > 0),
+  );
+  const shell2: Site4[] = [];
+  for (let a = 0; a < 4; a += 1) {
+    for (const s of [-2, 2]) {
+      const v: [number, number, number, number] = [0, 0, 0, 0];
+      v[a] = s;
+      shell2.push(v);
+    }
+  }
+  for (let m = 0; m < 16; m += 1) {
+    shell2.push([
+      (m & 1) !== 0 ? -1 : 1,
+      (m & 2) !== 0 ? -1 : 1,
+      (m & 4) !== 0 ? -1 : 1,
+      (m & 8) !== 0 ? -1 : 1,
+    ]);
+  }
+  const d4PrimCoords = (v: Site4): Site4 => {
+    const s = v[0] + v[1] + v[2] + v[3];
+    return [s / 2, (v[0] - v[1] - v[2] - v[3]) / 2, -(v[2] + v[3]), -v[3]];
+  };
+  const tris32: Array<[number, number, number, number]> = [];
+  for (let a = 0; a < 12; a += 1) {
+    for (let b = a + 1; b < 12; b += 1) {
+      if (dot4(pos12[a]!, pos12[b]!) === 1) {
+        const diff: Site4 = [
+          pos12[b]![0] - pos12[a]![0],
+          pos12[b]![1] - pos12[a]![1],
+          pos12[b]![2] - pos12[a]![2],
+          pos12[b]![3] - pos12[a]![3],
+        ];
+        for (let c = 0; c < 12; c += 1) {
+          const pc = pos12[c]!;
+          if (pc[0] === diff[0] && pc[1] === diff[1] && pc[2] === diff[2] && pc[3] === diff[3]) {
+            tris32.push([a, b, c, 1]);
+          } else if (
+            pc[0] === -diff[0] &&
+            pc[1] === -diff[1] &&
+            pc[2] === -diff[2] &&
+            pc[3] === -diff[3]
+          ) {
+            tris32.push([a, b, c, -1]);
+          }
+        }
+      }
+    }
+  }
+
+  const phaseRad = (k: Site4, v: Site4): number => {
+    const nv = d4PrimCoords(v);
+    return 0.5 * Math.PI * (k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3]);
+  };
+  const q0At = (k: Site4): number => {
+    let s1 = 0;
+    for (const r of roots24) s1 += Math.cos(phaseRad(k, r));
+    let s2 = 0;
+    for (const v of shell2) s2 += Math.cos(phaseRad(k, v));
+    return (1 + 0.5 * s1 + 0.125 * s2) / 16;
+  };
+  const qLinkAt = (k: Site4): { re: Float64Array; im: Float64Array } => {
+    const q0 = q0At(k);
+    const re = new Float64Array(12);
+    const im = new Float64Array(12);
+    for (let a = 0; a < 12; a += 1) {
+      const th = phaseRad(k, pos12[a]!);
+      re[a] = 0.5 * q0 * (1 + Math.cos(th));
+      im[a] = 0.5 * q0 * Math.sin(th);
+    }
+    return { re, im };
+  };
+  const d0At = (k: Site4): { re: Float64Array; im: Float64Array } => {
+    const re = new Float64Array(12);
+    const im = new Float64Array(12);
+    for (let a = 0; a < 12; a += 1) {
+      const th = phaseRad(k, pos12[a]!);
+      re[a] = Math.cos(th) - 1;
+      im[a] = Math.sin(th);
+    }
+    return { re, im };
+  };
+  const h0At = (k: Site4): CMat => {
+    const h = cmatZero(12);
+    for (const [a, b, c, sgn] of tris32) {
+      const rr = new Float64Array(12);
+      const ri = new Float64Array(12);
+      rr[a] = 1;
+      rr[b] = -1;
+      if (sgn === 1) {
+        const th = phaseRad(k, pos12[a]!);
+        rr[c] = Math.cos(th);
+        ri[c] = Math.sin(th);
+      } else {
+        const th = phaseRad(k, pos12[b]!);
+        rr[c] = -Math.cos(th);
+        ri[c] = -Math.sin(th);
+      }
+      for (let i = 0; i < 12; i += 1) {
+        if (rr[i] === 0 && ri[i] === 0) continue;
+        for (let j = 0; j < 12; j += 1) {
+          if (rr[j] === 0 && ri[j] === 0) continue;
+          h.re[i * 12 + j] = h.re[i * 12 + j]! + rr[i]! * rr[j]! + ri[i]! * ri[j]!;
+          h.im[i * 12 + j] = h.im[i * 12 + j]! + rr[i]! * ri[j]! - ri[i]! * rr[j]!;
+        }
+      }
+    }
+    return h;
+  };
+  const herm12Eigs = (h: CMat): number[] => {
+    const n = 24;
+    const a = new Float64Array(n * n);
+    for (let i = 0; i < 12; i += 1) {
+      for (let j = 0; j < 12; j += 1) {
+        const re = h.re[i * 12 + j]!;
+        const im = h.im[i * 12 + j]!;
+        a[i * n + j] = re;
+        a[i * n + (j + 12)] = -im;
+        a[(i + 12) * n + j] = im;
+        a[(i + 12) * n + (j + 12)] = re;
+      }
+    }
+    for (let sw = 0; sw < 80; sw += 1) {
+      let mo = 0;
+      for (let p = 0; p < n; p += 1) {
+        for (let q = p + 1; q < n; q += 1) {
+          const apq = a[p * n + q]!;
+          if (Math.abs(apq) > mo) mo = Math.abs(apq);
+          if (Math.abs(apq) < 1e-14) continue;
+          const app = a[p * n + p]!;
+          const aqq = a[q * n + q]!;
+          const tau = (aqq - app) / (2 * apq);
+          const t =
+            tau >= 0 ? 1 / (tau + Math.hypot(1, tau)) : -1 / (-tau + Math.hypot(1, tau));
+          const c = 1 / Math.hypot(1, t);
+          const s = t * c;
+          a[p * n + p] = app - t * apq;
+          a[q * n + q] = aqq + t * apq;
+          a[p * n + q] = 0;
+          a[q * n + p] = 0;
+          for (let r = 0; r < n; r += 1) {
+            if (r === p || r === q) continue;
+            const arp = a[r * n + p]!;
+            const arq = a[r * n + q]!;
+            a[r * n + p] = c * arp - s * arq;
+            a[p * n + r] = a[r * n + p]!;
+            a[r * n + q] = s * arp + c * arq;
+            a[q * n + r] = a[r * n + q]!;
+          }
+        }
+      }
+      if (mo < 1e-13) break;
+    }
+    const all = Array.from({ length: n }, (_, i) => a[i * n + i]!).sort((x, y) => x - y);
+    return Array.from({ length: 12 }, (_, i) => 0.5 * (all[2 * i]! + all[2 * i + 1]!));
+  };
+  const invertHerm12Pd = (h: CMat): CMat => {
+    const l = cmatZero(12);
+    for (let i = 0; i < 12; i += 1) {
+      for (let j = 0; j <= i; j += 1) {
+        let sr = h.re[i * 12 + j]!;
+        let si = h.im[i * 12 + j]!;
+        for (let k = 0; k < j; k += 1) {
+          const ar = l.re[i * 12 + k]!;
+          const ai = l.im[i * 12 + k]!;
+          const br = l.re[j * 12 + k]!;
+          const bi = -l.im[j * 12 + k]!;
+          sr -= ar * br - ai * bi;
+          si -= ar * bi + ai * br;
+        }
+        if (i === j) {
+          l.re[i * 12 + i] = Math.sqrt(sr);
+        } else {
+          const d = l.re[j * 12 + j]!;
+          l.re[i * 12 + j] = sr / d;
+          l.im[i * 12 + j] = si / d;
+        }
+      }
+    }
+    const inv = cmatZero(12);
+    for (let col = 0; col < 12; col += 1) {
+      const yr = new Float64Array(12);
+      const yi = new Float64Array(12);
+      for (let i = 0; i < 12; i += 1) {
+        let sr = i === col ? 1 : 0;
+        let si = 0;
+        for (let k = 0; k < i; k += 1) {
+          const ar = l.re[i * 12 + k]!;
+          const ai = l.im[i * 12 + k]!;
+          sr -= ar * yr[k]! - ai * yi[k]!;
+          si -= ar * yi[k]! + ai * yr[k]!;
+        }
+        const d = l.re[i * 12 + i]!;
+        yr[i] = sr / d;
+        yi[i] = si / d;
+      }
+      const xr = new Float64Array(12);
+      const xi = new Float64Array(12);
+      for (let i = 11; i >= 0; i -= 1) {
+        let sr = yr[i]!;
+        let si = yi[i]!;
+        for (let k = i + 1; k < 12; k += 1) {
+          const ar = l.re[k * 12 + i]!;
+          const ai = -l.im[k * 12 + i]!;
+          sr -= ar * xr[k]! - ai * xi[k]!;
+          si -= ar * xi[k]! + ai * xr[k]!;
+        }
+        const d = l.re[i * 12 + i]!;
+        xr[i] = sr / d;
+        xi[i] = si / d;
+      }
+      for (let i = 0; i < 12; i += 1) {
+        inv.re[i * 12 + col] = xr[i]!;
+        inv.im[i * 12 + col] = xi[i]!;
+      }
+    }
+    return inv;
+  };
+
+  let maxAliasingErr = 0;
+  for (let s = 1; s < 16; s += 1) {
+    const ks: Site4 = [(s & 1) * 2, ((s >> 1) & 1) * 2, ((s >> 2) & 1) * 2, ((s >> 3) & 1) * 2];
+    maxAliasingErr = Math.max(maxAliasingErr, Math.abs(q0At(ks)));
+  }
+
+  const h0Zero = h0At([0, 0, 0, 0]);
+  const lam0Opt = herm12Eigs(h0Zero)[4]!;
+  let lam0Phys = Infinity;
+  for (let k0 = 0; k0 < 4; k0 += 1) {
+    for (let k1 = 0; k1 < 4; k1 += 1) {
+      for (let k2 = 0; k2 < 4; k2 += 1) {
+        for (let k3 = 0; k3 < 4; k3 += 1) {
+          if (k0 === 0 && k1 === 0 && k2 === 0 && k3 === 0) continue;
+          const e1 = herm12Eigs(h0At([k0, k1, k2, k3]))[1]!;
+          if (e1 < lam0Phys) lam0Phys = e1;
+        }
+      }
+    }
+  }
+
+  const gamma1 = 8;
+  const gamma2 = 8;
+  const heff1ByCoarse: CMat[] = [];
+  let lam1Phys = Infinity;
+  for (let cIdx = 0; cIdx < 16; cIdx += 1) {
+    const bigK: Site4 = [cIdx & 1, (cIdx >> 1) & 1, (cIdx >> 2) & 1, (cIdx >> 3) & 1];
+    if (cIdx === 0) {
+      heff1ByCoarse.push(cmatScale(h0Zero, gamma1 / (lam0Opt + gamma1)));
+    } else {
+      const bigK2x: Site4 = [(2 * bigK[0]) % 4, (2 * bigK[1]) % 4, (2 * bigK[2]) % 4, (2 * bigK[3]) % 4];
+      const d0C = d0At(bigK2x);
+      let d0Cn2 = 0;
+      for (let i = 0; i < 12; i += 1) d0Cn2 += d0C.re[i]! * d0C.re[i]! + d0C.im[i]! * d0C.im[i]!;
+      const sMat = cmatScale(cmatEye(12), 1 / gamma1);
+      for (let s = 0; s < 16; s += 1) {
+        const ks: Site4 = [
+          (bigK[0] + (s & 1) * 2) % 4,
+          (bigK[1] + ((s >> 1) & 1) * 2) % 4,
+          (bigK[2] + ((s >> 2) & 1) * 2) % 4,
+          (bigK[3] + ((s >> 3) & 1) * 2) % 4,
+        ];
+        const hReg = h0At(ks);
+        const d0S = d0At(ks);
+        let d0Sn2 = 0;
+        for (let i = 0; i < 12; i += 1) d0Sn2 += d0S.re[i]! * d0S.re[i]! + d0S.im[i]! * d0S.im[i]!;
+        for (let i = 0; i < 12; i += 1) {
+          for (let j = 0; j < 12; j += 1) {
+            const pr = (d0S.re[i]! * d0S.re[j]! + d0S.im[i]! * d0S.im[j]!) / d0Sn2;
+            const pi = (d0S.im[i]! * d0S.re[j]! - d0S.re[i]! * d0S.im[j]!) / d0Sn2;
+            hReg.re[i * 12 + j] = hReg.re[i * 12 + j]! + pr;
+            hReg.im[i * 12 + j] = hReg.im[i * 12 + j]! + pi;
+          }
+        }
+        const hPinv = invertHerm12Pd(hReg);
+        for (let i = 0; i < 12; i += 1) {
+          for (let j = 0; j < 12; j += 1) {
+            const pr = (d0S.re[i]! * d0S.re[j]! + d0S.im[i]! * d0S.im[j]!) / d0Sn2;
+            const pi = (d0S.im[i]! * d0S.re[j]! - d0S.re[i]! * d0S.im[j]!) / d0Sn2;
+            hPinv.re[i * 12 + j] = hPinv.re[i * 12 + j]! - pr;
+            hPinv.im[i * 12 + j] = hPinv.im[i * 12 + j]! - pi;
+          }
+        }
+        const qS = qLinkAt(ks);
+        for (let i = 0; i < 12; i += 1) {
+          for (let j = 0; j < 12; j += 1) {
+            // qS[i] * hPinv[i, j] * conj(qS[j])
+            const ar = qS.re[i]! * hPinv.re[i * 12 + j]! - qS.im[i]! * hPinv.im[i * 12 + j]!;
+            const ai = qS.re[i]! * hPinv.im[i * 12 + j]! + qS.im[i]! * hPinv.re[i * 12 + j]!;
+            sMat.re[i * 12 + j] = sMat.re[i * 12 + j]! + (ar * qS.re[j]! + ai * qS.im[j]!);
+            sMat.im[i * 12 + j] = sMat.im[i * 12 + j]! + (ai * qS.re[j]! - ar * qS.im[j]!);
+          }
+        }
+      }
+      const pW = cmatEye(12);
+      const pG = cmatZero(12);
+      for (let i = 0; i < 12; i += 1) {
+        for (let j = 0; j < 12; j += 1) {
+          const pr = (d0C.re[i]! * d0C.re[j]! + d0C.im[i]! * d0C.im[j]!) / d0Cn2;
+          const pi = (d0C.im[i]! * d0C.re[j]! - d0C.re[i]! * d0C.im[j]!) / d0Cn2;
+          pG.re[i * 12 + j] = pr;
+          pG.im[i * 12 + j] = pi;
+          pW.re[i * 12 + j] = pW.re[i * 12 + j]! - pr;
+          pW.im[i * 12 + j] = pW.im[i * 12 + j]! - pi;
+        }
+      }
+      const sReg = cmatAdd(cmatMul(cmatMul(pW, sMat), pW), pG);
+      const heffK = cmatSub(invertHerm12Pd(sReg), pG);
+      const e1 = herm12Eigs(heffK)[1]!;
+      if (e1 < lam1Phys) lam1Phys = e1;
+      heff1ByCoarse.push(heffK);
+    }
+  }
+  const lam1Opt = herm12Eigs(heff1ByCoarse[0]!)[4]!;
+
+  const s2Mat = cmatScale(cmatEye(12), 1 / gamma2);
+  for (let cIdx = 0; cIdx < 16; cIdx += 1) {
+    const bigK2x: Site4 = [
+      (cIdx & 1) * 2,
+      ((cIdx >> 1) & 1) * 2,
+      ((cIdx >> 2) & 1) * 2,
+      ((cIdx >> 3) & 1) * 2,
+    ];
+    const q2K = qLinkAt(bigK2x);
+    const src = cIdx === 0 ? cmatScale(heff1ByCoarse[0]!, 1 / (lam1Opt * lam1Opt)) : heff1ByCoarse[cIdx]!;
+    for (let i = 0; i < 12; i += 1) {
+      for (let j = 0; j < 12; j += 1) {
+        const ar = q2K.re[i]! * src.re[i * 12 + j]! - q2K.im[i]! * src.im[i * 12 + j]!;
+        const ai = q2K.re[i]! * src.im[i * 12 + j]! + q2K.im[i]! * src.re[i * 12 + j]!;
+        s2Mat.re[i * 12 + j] = s2Mat.re[i * 12 + j]! + (ar * q2K.re[j]! + ai * q2K.im[j]!);
+        s2Mat.im[i * 12 + j] = s2Mat.im[i * 12 + j]! + (ai * q2K.re[j]! - ar * q2K.im[j]!);
+      }
+    }
+  }
+  const pOpt = cmatZero(12);
+  const pAco = cmatZero(12);
+  for (let i = 0; i < 12; i += 1) {
+    for (let j = 0; j < 12; j += 1) {
+      const rr = dot4(pos12[i]!, pos12[j]!) / 6;
+      pAco.re[i * 12 + j] = rr;
+      pOpt.re[i * 12 + j] = (i === j ? 1 : 0) - rr;
+    }
+  }
+  const s2Reg = cmatAdd(cmatMul(cmatMul(pOpt, s2Mat), pOpt), pAco);
+  const heff2 = cmatSub(invertHerm12Pd(s2Reg), pAco);
+  const eigs2 = herm12Eigs(heff2);
+  const step2NAcousticModes = eigs2.filter((e) => Math.abs(e) < 1e-10).length;
+  const lam2Opt = eigs2[4]!;
+  const step2NOpticalModes = eigs2.filter((e) => Math.abs(e - lam2Opt) < 1e-10 && e > 1).length;
+  const lam2OptIv = ivDiv(
+    IV_ONE,
+    ivAdd(ivAdd(ivDiv(IV_ONE, ivPoint(12)), ivDiv(IV_ONE, ivPoint(gamma1))), ivDiv(IV_ONE, ivPoint(gamma2))),
+  );
+
+  return {
+    lam0Phys,
+    lam0Opt,
+    lam1Phys,
+    lam1Opt,
+    lam2Opt,
+    lam2OptIv,
+    maxAliasingErr,
+    step2NOpticalModes,
+    step2NAcousticModes,
+  };
+}
+
+export function solveBetaUvIv(
+  deltaStar: number,
+  lnMuHi: number,
+  groupActionFactor = 2,
+): { betaUv: number; lfRate: number } {
+  const gIv = ivPoint(groupActionFactor);
+  const c0Sq = ivMul(gIv, ivAdd(ivPoint(lnMuHi), IV_ONE));
   const targetSq = ivSq(ivPoint(deltaStar));
   const rhs = ivDiv(c0Sq, targetSq).hi;
   let lo = 10;
@@ -1731,17 +2285,26 @@ export function solveBetaUvIv(deltaStar: number, lnMuHi: number): { betaUv: numb
     if (lhs.lo >= rhs) hi = mid;
     else lo = mid;
   }
-  const betaUv = Math.ceil(hi);
+  let betaUv = Math.ceil(hi);
+  while (ivDiv(ivPoint(betaUv), ivLnPos(ivPoint(betaUv))).lo < rhs) {
+    betaUv += 1;
+  }
   const bIv = ivPoint(betaUv);
-  const lfRate = ivSub(ivMul(ivMul(c0Sq, ivPoint(0.5)), ivLnPos(bIv)), ivPoint(lnMuHi)).lo;
+  const lfRate = ivSub(ivDiv(ivMul(bIv, targetSq), gIv), ivPoint(lnMuHi)).lo;
   return { betaUv, lfRate };
 }
 
 export function checkNonlinearHessianMargin(
-  actionLam2: number,
+  actionLam0: number,
   deltaStar: number,
-): { kNl: number; margin: number; positive: boolean } {
-  const kNl = 36 / (1 - 0.75 * deltaStar);
-  const margin = actionLam2 - kNl * deltaStar;
-  return { kNl, margin, positive: margin > 0 };
+  groupN: 2 | 3 = 2,
+): { kNl: number; margin: number; positive: boolean; twoStepFloorC2Nl: number } {
+  const kNl =
+    groupN === 2
+      ? 36 / (1 - 0.75 * deltaStar)
+      : (16 * Math.sqrt(3)) / (1 - 0.5 * Math.sqrt(3) * deltaStar);
+  const margin = actionLam0 - kNl * deltaStar;
+  const gAct = 8 / groupN;
+  const twoStepFloorC2Nl = margin > 0 ? 1 / (1 / margin + 2 / gAct) : 0;
+  return { kNl, margin, positive: margin > 0, twoStepFloorC2Nl };
 }

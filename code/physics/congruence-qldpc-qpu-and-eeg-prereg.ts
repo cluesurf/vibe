@@ -240,7 +240,10 @@ export function vonNeumannEntropy(vals: ArrayLike<number>): number {
     const x = vals[i]!
     if (x > 1e-14) s -= x * Math.log(x)
   }
-  return s
+  if (s < -1e-14) {
+    throw new Error(`von Neumann entropy negative beyond numerical tolerance: ${s}`)
+  }
+  return Math.max(0, s)
 }
 
 // ============================================================================
@@ -2892,34 +2895,155 @@ export function buildNeuralCovariance(
   return cov
 }
 
+function makeFftTwiddles(n: number): readonly [Float64Array, Float64Array] {
+  const half = n >> 1
+  const cosTab = new Float64Array(half)
+  const sinTab = new Float64Array(half)
+  const twoPiOverN = (2 * Math.PI) / n
+  for (let k = 0; k < half; k++) {
+    const ang = twoPiOverN * k
+    cosTab[k] = Math.cos(ang)
+    sinTab[k] = Math.sin(ang)
+  }
+  return [cosTab, sinTab]
+}
+
+function fftRadix2(
+  re: Float64Array,
+  im: Float64Array,
+  cosTab: Float64Array,
+  sinTab: Float64Array,
+  inverse: boolean,
+): void {
+  const n = re.length
+  let j = 0
+  for (let i = 1; i < n; i++) {
+    let bit = n >> 1
+    while ((j & bit) !== 0) {
+      j ^= bit
+      bit >>= 1
+    }
+    j ^= bit
+    if (i < j) {
+      const tr = re[i]!
+      re[i] = re[j]!
+      re[j] = tr
+      const ti = im[i]!
+      im[i] = im[j]!
+      im[j] = ti
+    }
+  }
+  for (let half = 1; half < n; half <<= 1) {
+    const len = half << 1
+    const step = n / len
+    for (let i = 0; i < n; i += len) {
+      for (let k = 0; k < half; k++) {
+        const tw = k * step
+        const wr = cosTab[tw]!
+        const wi = inverse ? sinTab[tw]! : -sinTab[tw]!
+        const idx1 = i + k
+        const idx2 = idx1 + half
+        const ur = re[idx1]!
+        const ui = im[idx1]!
+        const r2 = re[idx2]!
+        const i2 = im[idx2]!
+        const vr = r2 * wr - i2 * wi
+        const vi = r2 * wi + i2 * wr
+        re[idx1] = ur + vr
+        im[idx1] = ui + vi
+        re[idx2] = ur - vr
+        im[idx2] = ui - vi
+      }
+    }
+  }
+  if (inverse) {
+    const invN = 1 / n
+    for (let k = 0; k < n; k++) {
+      re[k] = re[k]! * invN
+      im[k] = im[k]! * invN
+    }
+  }
+}
+
+function argsortFloat64Into(vals: Float64Array, idx: Int32Array, tmp: Int32Array): void {
+  const n = vals.length
+  for (let i = 0; i < n; i++) idx[i] = i
+  for (let width = 1; width < n; width <<= 1) {
+    for (let left = 0; left < n; left += 2 * width) {
+      const mid = Math.min(left + width, n)
+      const right = Math.min(left + 2 * width, n)
+      let i = left
+      let j = mid
+      let k = left
+      while (i < mid && j < right) {
+        const ia = idx[i]!
+        const ib = idx[j]!
+        const va = vals[ia]!
+        const vb = vals[ib]!
+        if (va < vb || (va === vb && ia < ib)) {
+          tmp[k++] = ia
+          i++
+        } else {
+          tmp[k++] = ib
+          j++
+        }
+      }
+      while (i < mid) tmp[k++] = idx[i++]!
+      while (j < right) tmp[k++] = idx[j++]!
+    }
+    idx.set(tmp)
+  }
+}
+
+function erfcApprox(x: number): number {
+  const ax = Math.abs(x)
+  const t = 1 / (1 + 0.5 * ax)
+  const poly =
+    t *
+    Math.exp(
+      -ax * ax -
+        1.26551223 +
+        t *
+          (1.00002368 +
+            t *
+              (0.37409196 +
+                t *
+                  (0.09678418 +
+                    t *
+                      (-0.18628806 +
+                        t *
+                          (0.27886807 +
+                            t *
+                              (-1.13520398 +
+                                t *
+                                  (1.48851587 +
+                                    t * (-0.82215223 + t * 0.17087277)))))))),
+    )
+  return x >= 0 ? poly : 2 - poly
+}
+
 export function synthesizeDeterministicEpochs(
   cov: Float64Array,
   p: number,
   tSamples: number,
+  seedBase = 0xee600001n,
 ): Float64Array[] {
+  if (tSamples % 2 !== 0) throw new Error('tSamples must be even')
   const l = choleskyLower(cov, p)
   if (l === null) throw new Error('Phantom cov must be strictly PD')
-  const nModes = 32
   const pi = Math.PI
-  const scale = Math.sqrt(2 / nModes)
-  const phases = Array.from({ length: p }, (_, k) => {
-    const rng = DetRng.fromStream(0xee600001n, BigInt(k))
-    const arr = new Float64Array(nModes)
-    for (let m = 0; m < nModes; m++) arr[m] = 2 * pi * rng.nextUnit()
-    return arr
-  })
-  const z = Array.from({ length: tSamples }, (_, t) => {
-    const row = new Float64Array(p)
-    for (let k = 0; k < p; k++) {
-      let acc = 0
-      const ph = at(phases, k)
-      for (let m = 0; m < nModes; m++) {
-        acc += Math.cos((2 * pi * (m + 1) * t) / tSamples + ph[m]!)
-      }
-      row[k] = scale * acc
+  const z = Array.from({ length: tSamples }, () => new Float64Array(p))
+  for (let k = 0; k < p; k++) {
+    const rng = DetRng.fromStream(seedBase, BigInt(k))
+    for (let pair = 0; pair < tSamples / 2; pair++) {
+      const u1 = rng.nextUnit() * (1 - 1e-12) + 1e-12
+      const u2 = rng.nextUnit()
+      const r = Math.sqrt(-2 * Math.log(u1))
+      const theta = 2 * pi * u2
+      at(z, 2 * pair)[k] = r * Math.cos(theta)
+      at(z, 2 * pair + 1)[k] = r * Math.sin(theta)
     }
-    return row
-  })
+  }
   return Array.from({ length: tSamples }, (_, t) => {
     const row = new Float64Array(p)
     const zt = at(z, t)
@@ -2930,6 +3054,22 @@ export function synthesizeDeterministicEpochs(
     }
     return row
   })
+}
+
+function wholeBrainUnity(cov: Float64Array, capacityNorm: number): number {
+  const bInt = exactMinBipartitionMI(cov, 10, [0, 1, 2, 3, 4, 5, 6, 7])
+  const eExt = gaussianMI(cov, 10, [0, 1, 2, 3, 4, 5, 6, 7], [8, 9])
+  return Math.max(0, Math.min(1, (bInt - eExt) / capacityNorm))
+}
+
+function hemiAvgUnity(cov: Float64Array, capacityNorm: number): number {
+  const bL = exactMinBipartitionMI(cov, 10, [0, 1, 2, 3])
+  const eL = gaussianMI(cov, 10, [0, 1, 2, 3], [4, 5, 6, 7, 8, 9])
+  const uL = Math.max(0, Math.min(1, (bL - eL) / capacityNorm))
+  const bR = exactMinBipartitionMI(cov, 10, [4, 5, 6, 7])
+  const eR = gaussianMI(cov, 10, [4, 5, 6, 7], [0, 1, 2, 3, 8, 9])
+  const uR = Math.max(0, Math.min(1, (bR - eR) / capacityNorm))
+  return 0.5 * (uL + uR)
 }
 
 export interface EegStateAudit {
@@ -3092,12 +3232,306 @@ export function evalCallosotomyAblation(
   })
 }
 
+export interface PageTrendResult {
+  readonly nSubjects: number
+  readonly kLevels: number
+  readonly sedationLStat: number
+  readonly nullMean: number
+  readonly nullStd: number
+  readonly sedationZScore: number
+  readonly sedationPExact: number
+  readonly sedationPNorm: number
+  readonly sedationPassesP001: boolean
+  readonly flatNullLStat: number
+  readonly flatNullZScore: number
+  readonly flatNullPExact: number
+  readonly flatNullPassesNoFalsePositive: boolean
+}
+
+function pageLStatK3(subjectRows: readonly (readonly [number, number, number])[]): number {
+  let lStat = 0
+  for (const row of subjectRows) {
+    const ranks = [0, 0, 0]
+    for (let j = 0; j < 3; j++) {
+      let less = 0
+      let equal = 0
+      for (let m = 0; m < 3; m++) {
+        if (row[m]! < row[j]! - 1e-15) less++
+        else if (Math.abs(row[m]! - row[j]!) <= 1e-15) equal++
+      }
+      ranks[j] = less + 0.5 * (equal + 1)
+    }
+    lStat += 1 * ranks[0]! + 2 * ranks[1]! + 3 * ranks[2]!
+  }
+  return lStat
+}
+
+function pageExactPValueK3(nSubjects: number, lObs: number): number {
+  const maxSum = 14 * nSubjects
+  let dp = new Float64Array(maxSum + 1)
+  dp[0] = 1
+  const stepWeights: readonly (readonly [number, number])[] = [
+    [10, 1],
+    [11, 2],
+    [13, 2],
+    [14, 1],
+  ]
+  for (let sIdx = 0; sIdx < nSubjects; sIdx++) {
+    const next = new Float64Array(maxSum + 1)
+    for (let s = 0; s <= maxSum; s++) {
+      const cur = dp[s]!
+      if (cur === 0) continue
+      for (const [delta, mult] of stepWeights) {
+        next[s + delta] = next[s + delta]! + cur * mult
+      }
+    }
+    dp = next
+  }
+  const threshold = Math.max(0, Math.ceil(lObs - 1e-12))
+  let tail = 0
+  let total = 0
+  for (let s = 0; s <= maxSum; s++) {
+    const v = dp[s]!
+    total += v
+    if (s >= threshold) tail += v
+  }
+  return tail / total
+}
+
+export function evalPageTrendTest(
+  awakeTrue: Float64Array,
+  mildTrue: Float64Array,
+  modTrue: Float64Array,
+  tSamples: number,
+  capacityNorm: number,
+  nSubjects = 12,
+  options: { readonly reverseOrderMutant?: boolean } = {},
+): PageTrendResult {
+  const k = 3
+  const sedRows: (readonly [number, number, number])[] = []
+  const flatRows: (readonly [number, number, number])[] = []
+  for (let s = 0; s < nSubjects; s++) {
+    const baseS = (0x9a6e0000n + BigInt(s) * 16n) & MASK64
+    const sMo = synthesizeDeterministicEpochs(modTrue, 10, tSamples, baseS + 1n)
+    const sMi = synthesizeDeterministicEpochs(mildTrue, 10, tSamples, baseS + 2n)
+    const sAw = synthesizeDeterministicEpochs(awakeTrue, 10, tSamples, baseS + 3n)
+    const [cMo] = ledoitWolfShrinkage(sMo)
+    const [cMi] = ledoitWolfShrinkage(sMi)
+    const [cAw] = ledoitWolfShrinkage(sAw)
+    const uMo = wholeBrainUnity(cMo, capacityNorm)
+    const uMi = wholeBrainUnity(cMi, capacityNorm)
+    const uAw = wholeBrainUnity(cAw, capacityNorm)
+    sedRows.push(options.reverseOrderMutant ? [uAw, uMi, uMo] : [uMo, uMi, uAw])
+
+    const f1 = synthesizeDeterministicEpochs(awakeTrue, 10, tSamples, baseS + 9n)
+    const f2 = synthesizeDeterministicEpochs(awakeTrue, 10, tSamples, baseS + 10n)
+    const f3 = synthesizeDeterministicEpochs(awakeTrue, 10, tSamples, baseS + 11n)
+    const [cf1] = ledoitWolfShrinkage(f1)
+    const [cf2] = ledoitWolfShrinkage(f2)
+    const [cf3] = ledoitWolfShrinkage(f3)
+    flatRows.push([
+      wholeBrainUnity(cf1, capacityNorm),
+      wholeBrainUnity(cf2, capacityNorm),
+      wholeBrainUnity(cf3, capacityNorm),
+    ])
+  }
+  const nullMean = (nSubjects * k * (k + 1) * (k + 1)) / 4
+  const nullVar = (nSubjects * k * k * (k + 1) * (k + 1) * (k - 1)) / 144
+  const nullStd = Math.sqrt(nullVar)
+
+  const sedL = pageLStatK3(sedRows)
+  const sedZ = (sedL - nullMean) / nullStd
+  const sedPExact = pageExactPValueK3(nSubjects, sedL)
+  const sedPNorm = 0.5 * erfcApprox(sedZ / Math.SQRT2)
+
+  const flatL = pageLStatK3(flatRows)
+  const flatZ = (flatL - nullMean) / nullStd
+  const flatPExact = pageExactPValueK3(nSubjects, flatL)
+
+  return {
+    nSubjects,
+    kLevels: k,
+    sedationLStat: sedL,
+    nullMean,
+    nullStd,
+    sedationZScore: sedZ,
+    sedationPExact: sedPExact,
+    sedationPNorm: sedPNorm,
+    sedationPassesP001: sedPExact < 0.01 && sedPNorm < 0.01,
+    flatNullLStat: flatL,
+    flatNullZScore: flatZ,
+    flatNullPExact: flatPExact,
+    flatNullPassesNoFalsePositive: flatPExact > 0.05,
+  }
+}
+
 export interface EegNegativeControls {
+  readonly iaaftSurrogateCount: number
+  readonly iaaftIters: number
+  readonly iaaftNyquistBins: number
+  readonly iaaftMaxSpectrumRelErr: number
+  readonly iaaftMaxMarginalErr: number
   readonly phaseScrambledUAwake: number
+  readonly iaaftUAwakeP95: number
+  readonly iaaftUAwakeMax: number
+  readonly iaaftUAwakePValue: number
   readonly phaseScrambledUModerate: number
+  readonly iaaftUModerateMax: number
+  readonly channelShuffleCount: number
+  readonly channelShuffledWholeUMean: number
+  readonly channelShuffledWholeUP95: number
+  readonly channelShuffledWholeUMax: number
+  readonly channelShuffledWholePValue: number
   readonly channelShuffledHemiUAvg: number
+  readonly channelShuffledHemiUMax: number
   readonly rawUnCsdSmudgedInterMi: number
   readonly csdDeconvolvedInterMi: number
+}
+
+function evalIaaftEnsemble(
+  samples: readonly Float64Array[],
+  nSurrogates: number,
+  iaaftIters: number,
+  seedBase: bigint,
+  capacityNorm: number,
+  obsUWhole: number,
+  disableScramble: boolean,
+): readonly [number, number, number, number, number, number] {
+  const t = samples.length
+  const p = at(samples, 0).length
+  const half = t >> 1
+  const [cosTab, sinTab] = makeFftTwiddles(t)
+
+  const sortedCh = Array.from({ length: p }, () => new Float64Array(t))
+  const targetMag = Array.from({ length: p }, () => new Float64Array(half + 1))
+  const targetDc = new Float64Array(p)
+  const targetNyq = new Float64Array(p)
+  const re = new Float64Array(t)
+  const im = new Float64Array(t)
+  const idx = new Int32Array(t)
+  const tmp = new Int32Array(t)
+  const colBuf = new Float64Array(t)
+
+  for (let c = 0; c < p; c++) {
+    for (let r = 0; r < t; r++) {
+      const v = at(samples, r)[c]!
+      colBuf[r] = v
+      re[r] = v
+      im[r] = 0
+    }
+    argsortFloat64Into(colBuf, idx, tmp)
+    const sc = at(sortedCh, c)
+    for (let r = 0; r < t; r++) sc[r] = colBuf[idx[r]!]!
+    fftRadix2(re, im, cosTab, sinTab, false)
+    targetDc[c] = re[0]!
+    targetNyq[c] = re[half]!
+    const tm = at(targetMag, c)
+    for (let k = 0; k <= half; k++) tm[k] = Math.hypot(re[k]!, im[k]!)
+  }
+
+  let maxSpecRelErr = 0
+  let maxMarginalErr = 0
+  const uVals = new Float64Array(nSurrogates)
+  const surrSamples = Array.from({ length: t }, () => new Float64Array(p))
+  const rankBuf = new Float64Array(t)
+  const verifyRe = new Float64Array(t)
+  const verifyIm = new Float64Array(t)
+
+  for (let s = 0; s < nSurrogates; s++) {
+    if (disableScramble) {
+      for (let r = 0; r < t; r++) at(surrSamples, r).set(at(samples, r))
+    } else {
+      for (let c = 0; c < p; c++) {
+        const rng = DetRng.fromStream(seedBase, BigInt(s * p + c))
+        const sc = at(sortedCh, c)
+        const tm = at(targetMag, c)
+        re[0] = targetDc[c]!
+        im[0] = 0
+        re[half] = targetNyq[c]!
+        im[half] = 0
+        for (let k = 1; k < half; k++) {
+          const phi = 2 * Math.PI * rng.nextUnit()
+          const mag = tm[k]!
+          const cr = mag * Math.cos(phi)
+          const ci = mag * Math.sin(phi)
+          re[k] = cr
+          im[k] = ci
+          re[t - k] = cr
+          im[t - k] = -ci
+        }
+        fftRadix2(re, im, cosTab, sinTab, true)
+
+        for (let iter = 0; iter < iaaftIters; iter++) {
+          argsortFloat64Into(re, idx, tmp)
+          for (let rank = 0; rank < t; rank++) rankBuf[idx[rank]!] = sc[rank]!
+          re.set(rankBuf)
+          im.fill(0)
+          fftRadix2(re, im, cosTab, sinTab, false)
+          re[0] = targetDc[c]!
+          im[0] = 0
+          re[half] = targetNyq[c]!
+          im[half] = 0
+          for (let k = 1; k < half; k++) {
+            const rk = re[k]!
+            const ik = im[k]!
+            const cur = Math.sqrt(rk * rk + ik * ik)
+            const mag = tm[k]!
+            let cr: number
+            let ci: number
+            if (cur > 1e-15) {
+              const scale = mag / cur
+              cr = rk * scale
+              ci = ik * scale
+            } else {
+              cr = mag
+              ci = 0
+            }
+            re[k] = cr
+            im[k] = ci
+            re[t - k] = cr
+            im[t - k] = -ci
+          }
+          fftRadix2(re, im, cosTab, sinTab, true)
+        }
+
+        if (s === 0) {
+          argsortFloat64Into(rankBuf, idx, tmp)
+          for (let r = 0; r < t; r++) {
+            const diff = Math.abs(rankBuf[idx[r]!]! - sc[r]!)
+            if (diff > maxMarginalErr) maxMarginalErr = diff
+          }
+          verifyRe.set(re)
+          verifyIm.fill(0)
+          fftRadix2(verifyRe, verifyIm, cosTab, sinTab, false)
+          for (let k = 0; k <= half; k++) {
+            const got = Math.hypot(verifyRe[k]!, verifyIm[k]!)
+            const want = tm[k]!
+            const rel = Math.abs(got - want) / (want + 1e-12)
+            if (rel > maxSpecRelErr) maxSpecRelErr = rel
+          }
+        }
+
+        for (let r = 0; r < t; r++) at(surrSamples, r)[c] = re[r]!
+      }
+    }
+    const [covSurr] = ledoitWolfShrinkage(surrSamples)
+    uVals[s] = wholeBrainUnity(covSurr, capacityNorm)
+  }
+
+  let sum = 0
+  let geCount = 0
+  for (let s = 0; s < nSurrogates; s++) {
+    const u = uVals[s]!
+    sum += u
+    if (u >= obsUWhole - 1e-12) geCount++
+  }
+  const mean = sum / nSurrogates
+  const pValue = (1 + geCount) / (nSurrogates + 1)
+  const sortedU = Array.from(uVals).sort((a, b) => a - b)
+  const p95Idx = Math.min(nSurrogates - 1, Math.floor(0.95 * (nSurrogates - 1)))
+  const p95 = sortedU[p95Idx]!
+  const maxU = sortedU[nSurrogates - 1]!
+  return [mean, p95, maxU, pValue, maxSpecRelErr, maxMarginalErr]
 }
 
 export function evalEegNegativeControls(
@@ -3105,54 +3539,69 @@ export function evalEegNegativeControls(
   moderateSamples: readonly Float64Array[],
   awakeCov: Float64Array,
   capacityNorm: number,
+  obsUAwake: number,
+  nSurrogates = 100,
+  nShuffles = 100,
   options: { readonly disableScrambleMutant?: boolean } = {},
 ): EegNegativeControls {
   const p = 10
   const t = awakeSamples.length
-  const scramble = (data: readonly Float64Array[]): Float64Array[] => {
-    if (options.disableScrambleMutant) return data.map(r => Float64Array.from(r))
-    const pi = Math.PI
-    const maxF = Math.min(32, Math.floor(t / 2) - 1)
-    const out = Array.from({ length: t }, () => new Float64Array(p))
-    for (let c = 0; c < p; c++) {
-      const rng = DetRng.fromStream(0x5c8ab1e0n, BigInt(c))
-      const amps = new Float64Array(maxF)
-      const newPh = new Float64Array(maxF)
-      for (let m = 0; m < maxF; m++) {
-        const f = m + 1
-        let re = 0
-        let im = 0
-        for (let row = 0; row < t; row++) {
-          const ang = (2 * pi * f * row) / t
-          const v = at(data, row)[c]!
-          re += v * Math.cos(ang)
-          im -= v * Math.sin(ang)
-        }
-        amps[m] = (2 / t) * Math.hypot(re, im)
-        newPh[m] = 2 * pi * rng.nextUnit()
-      }
-      for (let row = 0; row < t; row++) {
-        let acc = 0
-        for (let m = 0; m < maxF; m++) {
-          acc += amps[m]! * Math.cos((2 * pi * (m + 1) * row) / t + newPh[m]!)
-        }
-        at(out, row)[c] = acc
-      }
-    }
-    return out
-  }
-  const [covScrAw] = ledoitWolfShrinkage(scramble(awakeSamples))
-  const [covScrMo] = ledoitWolfShrinkage(scramble(moderateSamples))
-  const uScrAw = auditEegCovariance('scr_aw', covScrAw, 0, capacityNorm).uWhole
-  const uScrMo = auditEegCovariance('scr_mo', covScrMo, 0, capacityNorm).uWhole
+  const iaaftIters = 10
+  const disable = Boolean(options.disableScrambleMutant)
 
-  const perm = [0, 8, 4, 5, 9, 1, 6, 2, 3, 7]
+  const [awMean, awP95, awMax, awPVal, specErrAw, margErrAw] = evalIaaftEnsemble(
+    awakeSamples,
+    nSurrogates,
+    iaaftIters,
+    0x5c8ab1e0n,
+    capacityNorm,
+    obsUAwake,
+    disable,
+  )
+  const [moMean, _moP95, moMax, _moPVal, specErrMo, margErrMo] = evalIaaftEnsemble(
+    moderateSamples,
+    nSurrogates,
+    iaaftIters,
+    0x5c8ab2e0n,
+    capacityNorm,
+    obsUAwake,
+    disable,
+  )
+  void _moP95
+  void _moPVal
+
+  const shufWhole = new Float64Array(nShuffles)
+  const shufHemi = new Float64Array(nShuffles)
   const covShuf = new Float64Array(p * p)
-  for (let i = 0; i < p; i++) {
-    for (let j = 0; j < p; j++) covShuf[i * p + j] = awakeCov[perm[i]! * p + perm[j]!]!
+  for (let s = 0; s < nShuffles; s++) {
+    const rng = DetRng.fromStream(0x540ff1e0n, BigInt(s))
+    const perm = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    for (let i = p - 1; i >= 1; i--) {
+      const j = Number(rng.nextU64() % BigInt(i + 1))
+      const tmpV = perm[i]!
+      perm[i] = perm[j]!
+      perm[j] = tmpV
+    }
+    for (let i = 0; i < p; i++) {
+      for (let j = 0; j < p; j++) covShuf[i * p + j] = awakeCov[perm[i]! * p + perm[j]!]!
+    }
+    shufWhole[s] = wholeBrainUnity(covShuf, capacityNorm)
+    shufHemi[s] = hemiAvgUnity(covShuf, capacityNorm)
   }
-  const shuf = auditEegCovariance('shuf', covShuf, 0, capacityNorm)
-  const uShufHemi = 0.5 * (shuf.uLeft + shuf.uRight)
+  let shufWholeSum = 0
+  let shufGe = 0
+  let shufHemiSum = 0
+  let shufHemiMax = 0
+  for (let s = 0; s < nShuffles; s++) {
+    const w = shufWhole[s]!
+    shufWholeSum += w
+    if (w >= obsUAwake - 1e-12) shufGe++
+    const h = shufHemi[s]!
+    shufHemiSum += h
+    if (h > shufHemiMax) shufHemiMax = h
+  }
+  const shufWholeSorted = Array.from(shufWhole).sort((a, b) => a - b)
+  const shufP95Idx = Math.min(nShuffles - 1, Math.floor(0.95 * (nShuffles - 1)))
 
   const splitCov = buildNeuralCovariance(0.65, 0.0, 0.05, 0.05)
   const mVol = new Float64Array(p * p)
@@ -3183,9 +3632,24 @@ export function evalEegNegativeControls(
     }
   }
   return {
-    phaseScrambledUAwake: uScrAw,
-    phaseScrambledUModerate: uScrMo,
-    channelShuffledHemiUAvg: uShufHemi,
+    iaaftSurrogateCount: nSurrogates,
+    iaaftIters,
+    iaaftNyquistBins: t >> 1,
+    iaaftMaxSpectrumRelErr: Math.max(specErrAw, specErrMo),
+    iaaftMaxMarginalErr: Math.max(margErrAw, margErrMo),
+    phaseScrambledUAwake: awMean,
+    iaaftUAwakeP95: awP95,
+    iaaftUAwakeMax: awMax,
+    iaaftUAwakePValue: awPVal,
+    phaseScrambledUModerate: moMean,
+    iaaftUModerateMax: moMax,
+    channelShuffleCount: nShuffles,
+    channelShuffledWholeUMean: shufWholeSum / nShuffles,
+    channelShuffledWholeUP95: shufWholeSorted[shufP95Idx]!,
+    channelShuffledWholeUMax: shufWholeSorted[nShuffles - 1]!,
+    channelShuffledWholePValue: (1 + shufGe) / (nShuffles + 1),
+    channelShuffledHemiUAvg: shufHemiSum / nShuffles,
+    channelShuffledHemiUMax: shufHemiMax,
     rawUnCsdSmudgedInterMi: gaussianMI(smudged, p, [0, 1, 2, 3], [4, 5, 6, 7]),
     csdDeconvolvedInterMi: gaussianMI(splitCov, p, [0, 1, 2, 3], [4, 5, 6, 7]),
   }
@@ -3207,6 +3671,7 @@ export interface FullPipelineSummary {
   readonly capacityNormAwake: number
   readonly eegStates: readonly EegStateAudit[]
   readonly callosotomyRows: readonly CallosotomyRow[]
+  readonly pageTrend: PageTrendResult
   readonly eegNegControls: EegNegativeControls
 }
 
@@ -3246,11 +3711,18 @@ export function runFullPipelineTS(smoke: boolean): FullPipelineSummary {
   const qpuBudgets = evalQpuSubmissionBudgets()
 
   const preregSpecSha256 = sha256Hex(preregManifestCanonicalJson())
-  const tSamples = smoke ? 256 : 512
-  const awakeSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.72, 0.56, 0.08, 0.06), 10, tSamples)
-  const mildSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.64, 0.36, 0.12, 0.06), 10, tSamples)
-  const modSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.56, 0.12, 0.18, 0.05), 10, tSamples)
-  const recSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.70, 0.48, 0.09, 0.06), 10, tSamples)
+  const tSamples = smoke ? 512 : 2048
+  const nSurrogates = smoke ? 20 : 100
+  const nShuffles = smoke ? 20 : 100
+  const awakeTrue = buildNeuralCovariance(0.72, 0.56, 0.08, 0.06)
+  const mildTrue = buildNeuralCovariance(0.64, 0.36, 0.12, 0.06)
+  const modTrue = buildNeuralCovariance(0.56, 0.12, 0.18, 0.05)
+  const recTrue = buildNeuralCovariance(0.70, 0.48, 0.09, 0.06)
+
+  const awakeSamp = synthesizeDeterministicEpochs(awakeTrue, 10, tSamples, 0xee600001n)
+  const mildSamp = synthesizeDeterministicEpochs(mildTrue, 10, tSamples, 0xee600002n)
+  const modSamp = synthesizeDeterministicEpochs(modTrue, 10, tSamples, 0xee600003n)
+  const recSamp = synthesizeDeterministicEpochs(recTrue, 10, tSamples, 0xee600004n)
 
   const [covAw, dAw] = ledoitWolfShrinkage(awakeSamp)
   const [covMi, dMi] = ledoitWolfShrinkage(mildSamp)
@@ -3265,7 +3737,16 @@ export function runFullPipelineTS(smoke: boolean): FullPipelineSummary {
     auditEegCovariance('recovery', covRe, dRe, capacityNormAwake),
   ]
   const callosotomyRows = evalCallosotomyAblation(covAw, capacityNormAwake)
-  const eegNegControls = evalEegNegativeControls(awakeSamp, modSamp, covAw, capacityNormAwake)
+  const pageTrend = evalPageTrendTest(awakeTrue, mildTrue, modTrue, tSamples, capacityNormAwake, 12)
+  const eegNegControls = evalEegNegativeControls(
+    awakeSamp,
+    modSamp,
+    covAw,
+    capacityNormAwake,
+    eegStates[0]!.uWhole,
+    nSurrogates,
+    nShuffles,
+  )
 
   return {
     towerRungs,
@@ -3283,6 +3764,7 @@ export function runFullPipelineTS(smoke: boolean): FullPipelineSummary {
     capacityNormAwake,
     eegStates,
     callosotomyRows,
+    pageTrend,
     eegNegControls,
   }
 }

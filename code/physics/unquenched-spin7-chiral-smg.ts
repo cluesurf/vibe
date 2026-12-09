@@ -1581,12 +1581,100 @@ export function runU2SignControl(
   }
 }
 
+function det4Complex(a: readonly (readonly C64[])[]): C64 {
+  const a0 = a[0]!
+  const a1 = a[1]!
+  const a2 = a[2]!
+  const a3 = a[3]!
+  const m01 = cSub(cMul(a0[0]!, a1[1]!), cMul(a0[1]!, a1[0]!))
+  const m02 = cSub(cMul(a0[0]!, a1[2]!), cMul(a0[2]!, a1[0]!))
+  const m03 = cSub(cMul(a0[0]!, a1[3]!), cMul(a0[3]!, a1[0]!))
+  const m12 = cSub(cMul(a0[1]!, a1[2]!), cMul(a0[2]!, a1[1]!))
+  const m13 = cSub(cMul(a0[1]!, a1[3]!), cMul(a0[3]!, a1[1]!))
+  const m23 = cSub(cMul(a0[2]!, a1[3]!), cMul(a0[3]!, a1[2]!))
+
+  const n23 = cSub(cMul(a2[2]!, a3[3]!), cMul(a2[3]!, a3[2]!))
+  const n13 = cSub(cMul(a2[1]!, a3[3]!), cMul(a2[3]!, a3[1]!))
+  const n12 = cSub(cMul(a2[1]!, a3[2]!), cMul(a2[2]!, a3[1]!))
+  const n03 = cSub(cMul(a2[0]!, a3[3]!), cMul(a2[3]!, a3[0]!))
+  const n02 = cSub(cMul(a2[0]!, a3[2]!), cMul(a2[2]!, a3[0]!))
+  const n01 = cSub(cMul(a2[0]!, a3[1]!), cMul(a2[1]!, a3[0]!))
+
+  return cAdd(
+    cSub(
+      cAdd(cAdd(cSub(cMul(m01, n23), cMul(m02, n13)), cMul(m03, n12)), cMul(m12, n03)),
+      cMul(m13, n02),
+    ),
+    cMul(m23, n01),
+  )
+}
+
+function wick2fSinglet(
+  n: number,
+  gRe: Float64Array,
+  gIm: Float64Array,
+  y: number,
+  x: number,
+): C64 {
+  const yBase = y * 16
+  const xBase = x * 16
+  let sum = C_ZERO
+  for (let i = 0; i < 8; i++) {
+    const r0 = (yBase + i) * n + xBase
+    const r1 = (yBase + 8 + i) * n + xBase
+    for (let j = 0; j < 8; j++) {
+      const g00: C64 = { re: gRe[r0 + j]!, im: gIm[r0 + j]! }
+      const g01: C64 = { re: gRe[r0 + 8 + j]!, im: gIm[r0 + 8 + j]! }
+      const g10: C64 = { re: gRe[r1 + j]!, im: gIm[r1 + j]! }
+      const g11: C64 = { re: gRe[r1 + 8 + j]!, im: gIm[r1 + 8 + j]! }
+      sum = cAdd(sum, cSub(cMul(g00, g11), cMul(g01, g10)))
+    }
+  }
+  return cScale(sum, 0.125)
+}
+
+const SINGLET_4: readonly (readonly [readonly [number, number, number, number], number])[] = [
+  [[0, 1, 0, 1], 1.0],
+  [[0, 1, 1, 0], -1.0],
+  [[1, 0, 0, 1], -1.0],
+  [[1, 0, 1, 0], 1.0],
+]
+
+function wick4fQuartet(
+  n: number,
+  gRe: Float64Array,
+  gIm: Float64Array,
+  y: number,
+  x: number,
+): C64 {
+  const yBase = y * 16
+  const xBase = x * 16
+  let sum = C_ZERO
+  for (const [cy, sy] of SINGLET_4) {
+    for (const [cx, sx] of SINGLET_4) {
+      const mat: C64[][] = []
+      for (let p = 0; p < 4; p++) {
+        const rowOff = (yBase + cy[p]! * 8 + p) * n + xBase
+        const row: C64[] = []
+        for (let q = 0; q < 4; q++) {
+          const idx = rowOff + cx[q]! * 8 + q
+          row.push({ re: gRe[idx]!, im: gIm[idx]! })
+        }
+        mat.push(row)
+      }
+      sum = cAdd(sum, cScale(det4Complex(mat), sy * sx))
+    }
+  }
+  return cScale(sum, 1.0 / 16.0)
+}
+
 function measureLocalBilinears(
   geom: LatticeGeom,
   cfg: FieldConfig,
   gSmg: number,
   mBreak: number,
   gammas: readonly Float64Array[],
+  computeWickCorr = false,
 ): {
   readonly sigmaMin: number
   readonly bilinears28: Float64Array
@@ -1594,6 +1682,8 @@ function measureLocalBilinears(
   readonly chi28: number
   readonly reG1Zero: number
   readonly luttingerSuppression: number
+  readonly c2fSingletDt1: number
+  readonly c4fDt1: number
 } {
   const fs = solveFermion(geom, cfg, gSmg, mBreak, gammas, false, true)
   const n = 16 * geom.vol
@@ -1665,6 +1755,24 @@ function measureLocalBilinears(
     geIm += c1fWl[dt]! * Math.sin(ang)
   }
   const luttingerSuppression = Math.hypot(geRe, geIm) * Math.sin(omega0)
+  let c2fSingletDt1 = 0
+  let c4fDt1 = 0
+  if (computeWickCorr) {
+    for (let x = 0; x < geom.vol; x++) {
+      const tx = geom.coords[x]![0]!
+      for (let y = 0; y < geom.vol; y++) {
+        const ty = geom.coords[y]![0]!
+        const dtRaw = (ty + lt - tx) % lt
+        const dt = Math.min(dtRaw, lt - dtRaw)
+        if (dt === 1) {
+          c2fSingletDt1 += wick2fSinglet(n, gRe, gIm, y, x).re
+          c4fDt1 += wick4fQuartet(n, gRe, gIm, y, x).re
+        }
+      }
+    }
+    c2fSingletDt1 /= geom.vol
+    c4fDt1 /= geom.vol
+  }
   return {
     sigmaMin,
     bilinears28,
@@ -1672,6 +1780,8 @@ function measureLocalBilinears(
     chi28: geom.vol * bilinSq,
     reG1Zero,
     luttingerSuppression,
+    c2fSingletDt1,
+    c4fDt1,
   }
 }
 
@@ -1694,6 +1804,8 @@ export interface ParityMicroBenchmark {
   readonly l4Chi28: number
   readonly l4ReG1Zero: number
   readonly l4LuttingerSuppression: number
+  readonly l4C2fSingletDt1: number
+  readonly l4C4fDt1: number
   readonly l4PfaffianSqErr: number
   readonly u2NegControlAvgPhaseAbs: number
   readonly reweightNeff: number
@@ -1713,7 +1825,7 @@ export function runParityMicroBenchmark(): ParityMicroBenchmark {
   const gSmg = 2.0
 
   const fs = solveFermion(g4, cfg, gSmg, 0.0, gammas, true, false)
-  const obs0 = measureLocalBilinears(g4, cfg, gSmg, 0.0, gammas)
+  const obs0 = measureLocalBilinears(g4, cfg, gSmg, 0.0, gammas, true)
   const plaq0 = avgPlaquette(g4, cfg)
   const rnn0 = avgRotorNn(g4, cfg)
 
@@ -1820,6 +1932,8 @@ export function runParityMicroBenchmark(): ParityMicroBenchmark {
     l4Chi28: obs0.chi28,
     l4ReG1Zero: obs0.reG1Zero,
     l4LuttingerSuppression: obs0.luttingerSuppression,
+    l4C2fSingletDt1: obs0.c2fSingletDt1,
+    l4C4fDt1: obs0.c4fDt1,
     l4PfaffianSqErr: pfErr,
     u2NegControlAvgPhaseAbs: neg.avgPhaseAbs,
     reweightNeff: rwNeff,

@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
 // 4D D_4 Triangular Plastic-Constant Decision-Encoding Peierls Induction,
 // S^3 / SU(3) Centered-Score & Multi-Link Pure-Interval Dobrushin Threshold Push,
@@ -26,7 +27,7 @@ mod su3_iv {
 
 
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::f64::consts::PI;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -1869,12 +1870,12 @@ pub(crate) fn build_exact_dyadic_sector_basis(wg: &mut WeingartenSU3Iv, target_w
     // basis polynomials (each coefficient is locked to an exact f64 -> Iv::point).
     let mut basis: Vec<PolyIv> = Vec::new();
     for cand in raw {
-        let mut cur_map: HashMap<(Vec<u8>, Vec<u8>), f64> = HashMap::new();
+        let mut cur_map: BTreeMap<(Vec<u8>, Vec<u8>), f64> = BTreeMap::new();
         for t in &cand {
             let k = WeingartenSU3Iv::mono_key(&t.r_u, &t.c_u, &t.r_b, &t.c_b);
             *cur_map.entry(k).or_insert(0.0) += 0.5 * (t.re.lo + t.re.hi);
         }
-        let map_to_poly = |m: &HashMap<(Vec<u8>, Vec<u8>), f64>| -> PolyIv {
+        let map_to_poly = |m: &BTreeMap<(Vec<u8>, Vec<u8>), f64>| -> PolyIv {
             let mut out = Vec::new();
             for ((up, bp), &re) in m {
                 if re.abs() > 1e-14 {
@@ -3505,11 +3506,10 @@ fn parse_cli() -> CliConfig {
 
 fn fmt_f64(x: f64) -> String {
     assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = if x.abs() < 1e-18 { 0.0 } else { x };
-    if v == 0.0 {
+    if x == 0.0 {
         "0.0".to_string()
     } else {
-        let s = format!("{:.12e}", v);
+        let s = format!("{:.12e}", x);
         if s.starts_with("-0.000000000000e0") {
             "0.0".to_string()
         } else {
@@ -4458,6 +4458,191 @@ fn certify_s3_linear_tilt_gap_iv(kappa_max: f64, mu_floor: f64, n_intervals: usi
         }
     }
     (true, min_piv)
+}
+
+#[derive(Clone, Debug)]
+struct S3K3IntervalProof {
+    certified: bool,
+    r_max: f64,
+    r_near: f64,
+    subdivisions: usize,
+    near_origin_psi_r2_coeff_lo: f64,
+    near_origin_phi_r2_coeff_lo: f64,
+    min_subinterval_margin_lo: f64,
+}
+
+/// Rigorous pure outward-rounded interval-subdivision proof of the S^3 third-cumulant operator bound:
+/// For f(S) = g(||S||) with g(r) = log(2 I_1(r) / r), Banach's theorem for symmetric trilinear forms
+/// gives ||D^3 f(S)||_op = sup_{||u||=1} |D^3 f(S)[u,u,u]| = sup_{a in [-1,1]} |g'''(r) a^3 + 3 h_2(r) a (1 - a^2)|
+/// <= max(|g'''(r)|, |3 h_2(r)|), where h_2(r) = (g''(r) - g'(r)/r)/r.
+/// Dividing by r > 0, we certify BOTH |phi(r)| <= 1/16 + r^2/192 and |3 psi(r)| <= 1/16 + r^2/192
+/// continuously across ALL of [0, r_max], where psi(r) = h_2(r)/r and phi(r) = g'''(r)/r:
+///   - On [0, r_near] (r_near = 0.25): exact r^2-factored power series (zero 0/0 cancellation)
+///     proves -1/16 <= 3 psi(r) <= 0 and -1/16 <= phi(r) <= 0 identically for every r in [0, 0.25].
+///   - On [r_near, r_max]: n_sub outward-rounded subintervals [r_k, r_{k+1}] prove both
+///     |phi([r_k, r_{k+1}])|.hi <= (1/16 + r_k^2/192).lo and |3 psi([r_k, r_{k+1}])|.hi <= (1/16 + r_k^2/192).lo.
+fn certify_s3_k3_bound_interval_proof(r_max: f64, n_sub: usize) -> S3K3IntervalProof {
+    let r_near = 0.25f64;
+    assert!(r_max > r_near && n_sub >= 100);
+
+    // Pure outward-rounded power series on x = r^2 >= 0 (all positive terms, monotone in x):
+    //   F_1(r) = 2 I_1(r)/r     = 1 + x * F_1a(x),  F_1a(x) = sum_{m>=1} x^{m-1} / (4^m m! (m+1)!)
+    //   F_2(r) = 8 I_2(r)/r^2   = 1 + x * F_2a(x),  F_2a(x) = sum_{m>=1} 2 x^{m-1} / (4^m m! (m+2)!)
+    //   D(r)   = (F_1 - F_2)/x  = 1/24 + x * D_a(x), D_a(x) = sum_{m>=2} m x^{m-2} / (4^m m! (m+2)!)
+    let eval_series_iv = |x_iv: Iv| -> (Iv, Iv, Iv, Iv, Iv, Iv) {
+        let max_m = 22usize;
+        let q_iv = x_iv.scale_exact_pow2(0.25); // x / 4
+        let mut f1a = Iv::ZERO;
+        let mut f2a = Iv::ZERO;
+        let mut da = Iv::ZERO;
+        let mut q_pow = Iv::ONE; // (x/4)^{m-1}
+        let mut fact_m = Iv::ONE; // m!
+        let mut last_f1_term = Iv::ZERO;
+        let mut last_f2_term = Iv::ZERO;
+        let mut last_da_term = Iv::ZERO;
+        for m in 1..=max_m {
+            fact_m = fact_m.mul(Iv::point(m as f64));
+            let fact_mp1 = fact_m.mul(Iv::point((m + 1) as f64));
+            let fact_mp2 = fact_mp1.mul(Iv::point((m + 2) as f64));
+            let coeff_base = Iv::point(0.25).mul(q_pow); // x^{m-1} / 4^m
+            let t_f1a = coeff_base.div(fact_m.mul(fact_mp1));
+            let t_f2a = coeff_base.scale_exact_pow2(2.0).div(fact_m.mul(fact_mp2));
+            f1a = f1a.add(t_f1a);
+            f2a = f2a.add(t_f2a);
+            last_f1_term = t_f1a;
+            last_f2_term = t_f2a;
+            if m >= 2 {
+                // m * x^{m-2} / (4^m m! (m+2)!) = m * (x/4)^{m-2} / (16 * m! * (m+2)!)
+                // Wait: q_pow is (x/4)^{m-1}, so let's use q_prev = (x/4)^{m-2}!
+                // Actually easier: compute directly from (x/4)^{m-2} tracked separately.
+            }
+            q_pow = q_pow.mul(q_iv);
+        }
+        // Compute D_a(x) = sum_{m>=2} m * x^{m-2} / (4^m m! (m+2)!) = (1/16) sum_{k>=0} (k+2) (x/4)^k / ((k+2)! (k+4)!)
+        let mut qk = Iv::ONE;
+        let mut f_kp2 = Iv::point(2.0); // (k+2)!
+        for k in 0..=(max_m - 2) {
+            let m = k + 2;
+            if k > 0 {
+                f_kp2 = f_kp2.mul(Iv::point(m as f64));
+            }
+            let f_kp4 = f_kp2
+                .mul(Iv::point((m + 1) as f64))
+                .mul(Iv::point((m + 2) as f64));
+            let t_da = Iv::point(m as f64)
+                .mul(qk)
+                .div(Iv::point(16.0).mul(f_kp2).mul(f_kp4));
+            da = da.add(t_da);
+            last_da_term = t_da;
+            qk = qk.mul(q_iv);
+        }
+        // Rigorous positive geometric tail upper bounds (ratio <= (x/4) / ((max_m+1)(max_m+2)) < 0.01)
+        let ratio = q_iv.div(Iv::point(((max_m + 1) * (max_m + 2)) as f64));
+        assert!(ratio.hi < 0.1, "series tail ratio too large: {}", ratio.hi);
+        let tail_fac = ratio.div(Iv::ONE.sub(ratio));
+        let f1a_full = Iv::new(f1a.lo, f1a.add(last_f1_term.mul(tail_fac)).hi);
+        let f2a_full = Iv::new(f2a.lo, f2a.add(last_f2_term.mul(tail_fac)).hi);
+        let da_full = Iv::new(da.lo, da.add(last_da_term.mul(tail_fac)).hi);
+
+        let f1 = Iv::ONE.add(x_iv.mul(f1a_full));
+        let f2 = Iv::ONE.add(x_iv.mul(f2a_full));
+        let d_val = Iv::rat(1.0, 24.0).add(x_iv.mul(da_full));
+        (f1, f2, d_val, f1a_full, f2a_full, da_full)
+    };
+
+    // Region 1: [0, r_near] via exact r^2-factored identities (zero 0/0 cancellation):
+    //   psi(r) + 1/48 = r^2 * [(48 D_a + 4 F_1a - 6 F_2a) + r^2 (48 D_a F_1a - 3 F_2a^2 + F_1a^2)] / (48 F_1^2)
+    //   phi(r) + 1/16 = r^2 * ([4 F_1 D (F_1 - 3 F_2) + F_2^3] / (32 F_1^3) - 3 * (psi(r) + 1/48)/r^2)
+    let x_near = Iv::new(0.0, r_near).sq();
+    let (f1_n, f2_n, d_n, f1a_n, f2a_n, da_n) = eval_series_iv(x_near);
+    let psi_r2_num = Iv::point(48.0)
+        .mul(da_n)
+        .add(Iv::point(4.0).mul(f1a_n))
+        .sub(Iv::point(6.0).mul(f2a_n))
+        .add(
+            x_near.mul(
+                Iv::point(48.0)
+                    .mul(da_n)
+                    .mul(f1a_n)
+                    .sub(Iv::point(3.0).mul(f2a_n.sq()))
+                    .add(f1a_n.sq()),
+            ),
+        );
+    let psi_r2_coeff = psi_r2_num.div(Iv::point(48.0).mul(f1_n.sq()));
+    let phi_term_1 = Iv::point(4.0)
+        .mul(f1_n)
+        .mul(d_n)
+        .mul(f1_n.sub(Iv::point(3.0).mul(f2_n)))
+        .add(f2_n.pow_u32(3))
+        .div(Iv::point(32.0).mul(f1_n.pow_u32(3)));
+    let phi_r2_coeff = phi_term_1.sub(Iv::point(3.0).mul(psi_r2_coeff));
+    // Verify BOTH coefficients are strictly positive AND that psi(r) <= 0 and phi(r) <= 0 on [0, r_near]:
+    //   psi(r) = -1/48 + r^2 * psi_r2_coeff  =>  -1/48 <= psi(r) <= -1/48 + r_near^2 * psi_r2_coeff.hi < 0
+    //   phi(r) = -1/16 + r^2 * phi_r2_coeff  =>  -1/16 <= phi(r) <= -1/16 + r_near^2 * phi_r2_coeff.hi < 0
+    let psi_near_hi = Iv::rat(-1.0, 48.0).add(x_near.mul(psi_r2_coeff)).hi;
+    let phi_near_hi = Iv::rat(-1.0, 16.0).add(x_near.mul(phi_r2_coeff)).hi;
+    let near_ok =
+        psi_r2_coeff.lo > 0.0 && phi_r2_coeff.lo > 0.0 && psi_near_hi < 0.0 && phi_near_hi < 0.0;
+    assert!(
+        near_ok,
+        "S^3 k3 near-origin [0, {}] interval proof failed: psi_r2_lo={}, phi_r2_lo={}, psi_hi={}, phi_hi={}",
+        r_near, psi_r2_coeff.lo, phi_r2_coeff.lo, psi_near_hi, phi_near_hi
+    );
+
+    // Region 2: [r_near, r_max] partitioned into n_sub outward-rounded subintervals
+    let inv16 = Iv::rat(1.0, 16.0);
+    let inv192 = Iv::rat(1.0, 192.0);
+    let span_iv = Iv::point(r_max).sub(Iv::point(r_near));
+    let n_iv = Iv::point(n_sub as f64);
+    let mut min_margin_lo = f64::INFINITY;
+    for k in 0..n_sub {
+        let rk_lo = if k == 0 {
+            r_near
+        } else {
+            Iv::point(r_near)
+                .add(span_iv.mul(Iv::point(k as f64)).div(n_iv))
+                .lo
+        };
+        let rk_hi = if k + 1 == n_sub {
+            r_max
+        } else {
+            Iv::point(r_near)
+                .add(span_iv.mul(Iv::point((k + 1) as f64)).div(n_iv))
+                .hi
+        };
+        let r_iv = Iv::new(rk_lo, rk_hi);
+        let x_iv = r_iv.sq();
+        let (f1, f2, d_val, _, _, _) = eval_series_iv(x_iv);
+        let q = f2.scale_exact_pow2(0.25).div(f1);
+        let g2 = Iv::ONE
+            .sub(Iv::point(3.0).mul(q))
+            .sub(x_iv.mul(q.sq()));
+        let psi = d_val.div(f1).sub(q.sq());
+        let three_psi = Iv::point(3.0).mul(psi);
+        let phi = three_psi.neg().sub(Iv::point(2.0).mul(q).mul(g2));
+
+        // Lower bound on target 1/16 + r^2 / 192 across [rk_lo, rk_hi] is attained at r = rk_lo
+        let target_lo = inv16.add(Iv::point(rk_lo).sq().mul(inv192)).lo;
+        let worst_hi = phi.abs_hi().max(three_psi.abs_hi());
+        let margin_lo = Iv::point(target_lo).sub(Iv::point(worst_hi)).lo;
+        assert!(
+            margin_lo > 0.0,
+            "S^3 k3 subinterval [{rk_lo}, {rk_hi}] failed: worst_hi={worst_hi} >= target_lo={target_lo}"
+        );
+        if margin_lo < min_margin_lo {
+            min_margin_lo = margin_lo;
+        }
+    }
+
+    S3K3IntervalProof {
+        certified: near_ok && min_margin_lo > 0.0,
+        r_max,
+        r_near,
+        subdivisions: n_sub,
+        near_origin_psi_r2_coeff_lo: psi_r2_coeff.lo,
+        near_origin_phi_r2_coeff_lo: phi_r2_coeff.lo,
+        min_subinterval_margin_lo: min_margin_lo,
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -5413,6 +5598,10 @@ impl C64 {
     fn scale(self, s: f64) -> Self { Self(self.0 * s, self.1 * s) }
     #[inline]
     fn norm_sq(self) -> f64 { self.0 * self.0 + self.1 * self.1 }
+    #[inline]
+    fn conj(self) -> Self { Self(self.0, -self.1) }
+    #[inline]
+    fn exp_i(theta: f64) -> Self { Self(theta.cos(), theta.sin()) }
 }
 
 fn mat_mul_c(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
@@ -5561,7 +5750,9 @@ fn audit_bch_samples(n: usize) -> Vec<BchSample> {
 }
 
 /// Real-space 24-cell axial-gauge 73 -> 24 -> 8 2-step Balaban Schur complement audit
-fn build_24cell_twostep_balaban_eigs() -> (f64, f64, f64) {
+/// using a contiguous partition of lexicographically ordered non-tree edges into 24 blocks,
+/// returning (lam0, lam1, lam2, saddle_amp_l2) where saddle_amp_l2 = ||A_*(B_2)||_2 / ||B_2||_2.
+fn build_24cell_twostep_balaban_eigs() -> (f64, f64, f64, f64) {
     // Vertices: 24 Hurwitz 2T doubled integer coordinates (norm^2 = 4)
     let mut verts: Vec<[i32; 4]> = Vec::with_capacity(24);
     for a in 0..4 {
@@ -5644,7 +5835,7 @@ fn build_24cell_twostep_balaban_eigs() -> (f64, f64, f64) {
     }
     assert_eq!(n_tris, 96);
 
-    let jacobi_min = |n: usize, a_in: &[f64]| -> f64 {
+    let jacobi_minmax = |n: usize, a_in: &[f64]| -> (f64, f64) {
         let mut a = a_in.to_vec();
         for _ in 0..100 {
             let mut max_off = 0.0f64;
@@ -5688,80 +5879,91 @@ fn build_24cell_twostep_balaban_eigs() -> (f64, f64, f64) {
                 break;
             }
         }
-        (0..n).map(|i| a[i * n + i]).fold(f64::INFINITY, f64::min)
+        let mn = (0..n).map(|i| a[i * n + i]).fold(f64::INFINITY, f64::min);
+        let mx = (0..n).map(|i| a[i * n + i]).fold(f64::NEG_INFINITY, f64::max);
+        (mn, mx)
     };
 
-    let schur = |nf: usize, nc: usize, hf: &[f64], qm: &[f64], gamma: f64| -> Vec<f64> {
-        let mut m = hf.to_vec();
-        for i in 0..nf {
-            for j in 0..nf {
-                let mut acc = 0.0;
-                for b in 0..nc {
-                    acc += qm[b * nf + i] * qm[b * nf + j];
-                }
-                m[i * nf + j] += gamma * acc;
-            }
-        }
-        // Cholesky invert M
-        let mut l = vec![0.0f64; nf * nf];
-        for i in 0..nf {
-            for j in 0..=i {
-                let mut s = m[i * nf + j];
-                for k in 0..j {
-                    s -= l[i * nf + k] * l[j * nf + k];
-                }
-                if i == j {
-                    assert!(s > 1e-12);
-                    l[i * nf + i] = s.sqrt();
-                } else {
-                    l[i * nf + j] = s / l[j * nf + j];
-                }
-            }
-        }
-        let mut minv = vec![0.0f64; nf * nf];
-        for col in 0..nf {
-            let mut y = vec![0.0f64; nf];
+    // Returns (H_eff, T_step = gamma * M^{-1} Q^T of shape nf x nc)
+    let schur_with_saddle =
+        |nf: usize, nc: usize, hf: &[f64], qm: &[f64], gamma: f64| -> (Vec<f64>, Vec<f64>) {
+            let mut m = hf.to_vec();
             for i in 0..nf {
-                let mut s = if i == col { 1.0 } else { 0.0 };
-                for k in 0..i {
-                    s -= l[i * nf + k] * y[k];
-                }
-                y[i] = s / l[i * nf + i];
-            }
-            let mut x = vec![0.0f64; nf];
-            for i in (0..nf).rev() {
-                let mut s = y[i];
-                for k in (i + 1)..nf {
-                    s -= l[k * nf + i] * x[k];
-                }
-                x[i] = s / l[i * nf + i];
-            }
-            for i in 0..nf {
-                minv[i * nf + col] = x[i];
-            }
-        }
-        let mut heff = vec![0.0f64; nc * nc];
-        for a in 0..nc {
-            for b in 0..nc {
-                let mut acc = 0.0;
-                for i in 0..nf {
-                    let qai = qm[a * nf + i];
-                    if qai == 0.0 {
-                        continue;
+                for j in 0..nf {
+                    let mut acc = 0.0;
+                    for b in 0..nc {
+                        acc += qm[b * nf + i] * qm[b * nf + j];
                     }
+                    m[i * nf + j] += gamma * acc;
+                }
+            }
+            // Cholesky invert M
+            let mut l = vec![0.0f64; nf * nf];
+            for i in 0..nf {
+                for j in 0..=i {
+                    let mut s = m[i * nf + j];
+                    for k in 0..j {
+                        s -= l[i * nf + k] * l[j * nf + k];
+                    }
+                    if i == j {
+                        assert!(s > 1e-12);
+                        l[i * nf + i] = s.sqrt();
+                    } else {
+                        l[i * nf + j] = s / l[j * nf + j];
+                    }
+                }
+            }
+            let mut minv = vec![0.0f64; nf * nf];
+            for col in 0..nf {
+                let mut y = vec![0.0f64; nf];
+                for i in 0..nf {
+                    let mut s = if i == col { 1.0 } else { 0.0 };
+                    for k in 0..i {
+                        s -= l[i * nf + k] * y[k];
+                    }
+                    y[i] = s / l[i * nf + i];
+                }
+                let mut x = vec![0.0f64; nf];
+                for i in (0..nf).rev() {
+                    let mut s = y[i];
+                    for k in (i + 1)..nf {
+                        s -= l[k * nf + i] * x[k];
+                    }
+                    x[i] = s / l[i * nf + i];
+                }
+                for i in 0..nf {
+                    minv[i * nf + col] = x[i];
+                }
+            }
+            // T_step[i, b] = gamma * sum_j minv[i, j] * qm[b, j]
+            let mut t_step = vec![0.0f64; nf * nc];
+            for i in 0..nf {
+                for b in 0..nc {
+                    let mut acc = 0.0;
                     for j in 0..nf {
                         let qbj = qm[b * nf + j];
-                        if qbj == 0.0 {
-                            continue;
+                        if qbj != 0.0 {
+                            acc += minv[i * nf + j] * qbj;
                         }
-                        acc += qai * minv[i * nf + j] * qbj;
                     }
+                    t_step[i * nc + b] = gamma * acc;
                 }
-                heff[a * nc + b] = (if a == b { gamma } else { 0.0 }) - gamma * gamma * acc;
             }
-        }
-        heff
-    };
+            let mut heff = vec![0.0f64; nc * nc];
+            for a in 0..nc {
+                for b in 0..nc {
+                    let mut acc = 0.0;
+                    for i in 0..nf {
+                        let qai = qm[a * nf + i];
+                        if qai != 0.0 {
+                            acc += qai * t_step[i * nc + b];
+                        }
+                    }
+                    heff[a * nc + b] = (if a == b { gamma } else { 0.0 }) - gamma * acc;
+                }
+            }
+            (heff, t_step)
+        };
 
     let n1 = 24usize;
     let n2 = 8usize;
@@ -5781,21 +5983,553 @@ fn build_24cell_twostep_balaban_eigs() -> (f64, f64, f64) {
             q2[c * n1 + (3 * c + k)] = w;
         }
     }
-    let lam0 = jacobi_min(n0, &h0);
-    let h1 = schur(n0, n1, &h0, &q1, 8.0);
-    let lam1 = jacobi_min(n1, &h1);
-    let h2 = schur(n1, n2, &h1, &q2, 8.0);
-    let lam2 = jacobi_min(n2, &h2);
-    (lam0, lam1, lam2)
+    let lam0 = jacobi_minmax(n0, &h0).0;
+    let (h1, t1) = schur_with_saddle(n0, n1, &h0, &q1, 8.0);
+    let lam1 = jacobi_minmax(n1, &h1).0;
+    let (h2, t2) = schur_with_saddle(n1, n2, &h1, &q2, 8.0);
+    let lam2 = jacobi_minmax(n2, &h2).0;
+
+    // Compose 2-step linearized saddle-point map T_tot = T_1 * T_2 (n0 x n2): A_*(B_2) = T_tot B_2
+    let mut t_tot = vec![0.0f64; n0 * n2];
+    for i in 0..n0 {
+        for c in 0..n2 {
+            let mut acc = 0.0;
+            for b in 0..n1 {
+                acc += t1[i * n1 + b] * t2[b * n2 + c];
+            }
+            t_tot[i * n2 + c] = acc;
+        }
+    }
+    // Gram matrix G = T_tot^T T_tot (n2 x n2), ||T_tot||_2 = sqrt(lambda_max(G))
+    let mut gram = vec![0.0f64; n2 * n2];
+    for a in 0..n2 {
+        for b in 0..n2 {
+            let mut acc = 0.0;
+            for i in 0..n0 {
+                acc += t_tot[i * n2 + a] * t_tot[i * n2 + b];
+            }
+            gram[a * n2 + b] = acc;
+        }
+    }
+    let saddle_amp_l2 = jacobi_minmax(n2, &gram).1.sqrt();
+    assert!(saddle_amp_l2 > 0.0 && saddle_amp_l2.is_finite());
+    (lam0, lam1, lam2, saddle_amp_l2)
 }
 
-fn solve_beta_uv_iv(delta_star: f64, ln_mu_hi: f64) -> (f64, f64) {
-    // Balaban small-field cutoff: delta(beta) = c_0 * sqrt(ln(beta) / beta)
-    // Choose c_0^2 = 2 * (ln_mu_hi + 1.0), so beta * delta(beta)^2 / 2 - ln_mu_hi = (ln_mu_hi + 1) ln(beta) - ln_mu_hi >= 1 for beta >= e.
-    // Find minimal integer beta >= 10 such that delta(beta) <= delta_star in outward-rounded intervals.
-    let c0_sq = Iv::point(2.0).mul(Iv::point(ln_mu_hi).add(Iv::ONE));
+#[derive(Clone, Debug)]
+struct Torus4TwoStepBalaban {
+    lam0_phys: f64,
+    lam0_opt: f64,
+    lam1_phys: f64,
+    lam1_opt: f64,
+    lam2_opt: f64,
+    lam2_opt_iv: Iv,
+    max_aliasing_err: f64,
+    step2_n_optical_modes: usize,
+    step2_n_acoustic_modes: usize,
+}
+
+/// Explicit 4^4 -> 2^4 -> 1^4 D_4 2-step Balaban Schur-complement spectrum computed directly
+/// across all 256 momenta k in (Z/4Z)^4 and all 16 coarse momenta K in (Z/2Z)^4 (ZERO hardcoded eigenvalues).
+fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
+    let roots24 = d4_all_roots_24();
+    let pos12 = d4_pos_roots_12();
+    let mut shell2: Vec<Site4> = Vec::with_capacity(24);
+    for a in 0..4 {
+        for &s in &[-2, 2] {
+            let mut v = [0i32; 4];
+            v[a] = s;
+            shell2.push(v);
+        }
+    }
+    for m in 0..16usize {
+        shell2.push([
+            if (m & 1) != 0 { -1 } else { 1 },
+            if (m & 2) != 0 { -1 } else { 1 },
+            if (m & 4) != 0 { -1 } else { 1 },
+            if (m & 8) != 0 { -1 } else { 1 },
+        ]);
+    }
+    assert_eq!(shell2.len(), 24);
+
+    let d4_prim_coords = |v: Site4| -> [i32; 4] {
+        let s = v[0] + v[1] + v[2] + v[3];
+        assert_eq!(s.rem_euclid(2), 0);
+        [
+            s / 2,
+            (v[0] - v[1] - v[2] - v[3]) / 2,
+            -(v[2] + v[3]),
+            -v[3],
+        ]
+    };
+
+    let mut tris32: Vec<(usize, usize, usize, i32)> = Vec::new();
+    for a in 0..12 {
+        for b in (a + 1)..12 {
+            if dot4(pos12[a], pos12[b]) == 1 {
+                let diff = sub4(pos12[b], pos12[a]);
+                for c in 0..12 {
+                    if pos12[c] == diff {
+                        tris32.push((a, b, c, 1));
+                    } else if pos12[c] == [-diff[0], -diff[1], -diff[2], -diff[3]] {
+                        tris32.push((a, b, c, -1));
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(tris32.len(), 32);
+
+    let phase_rad = |k: [i32; 4], v: Site4| -> f64 {
+        let nv = d4_prim_coords(v);
+        let d = k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3];
+        0.5 * std::f64::consts::PI * (d as f64)
+    };
+
+    let q0_at = |k: [i32; 4]| -> f64 {
+        let mut s1 = 0.0f64;
+        for &r in &roots24 {
+            s1 += phase_rad(k, r).cos();
+        }
+        let mut s2 = 0.0f64;
+        for &v in &shell2 {
+            s2 += phase_rad(k, v).cos();
+        }
+        (1.0 + 0.5 * s1 + 0.125 * s2) / 16.0
+    };
+
+    // Exact integer cos(pi/2 * d) in {-1, 0, 1} for pure-interval zero-aliasing check
+    let cos_quarter_turn_exact = |d: i32| -> i32 {
+        match d.rem_euclid(4) {
+            0 => 1,
+            2 => -1,
+            _ => 0,
+        }
+    };
+    let q0_at_iv = |k: [i32; 4]| -> Iv {
+        let mut s1_int = 0i32;
+        for &r in &roots24 {
+            let nv = d4_prim_coords(r);
+            s1_int += cos_quarter_turn_exact(k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3]);
+        }
+        let mut s2_int = 0i32;
+        for &v in &shell2 {
+            let nv = d4_prim_coords(v);
+            s2_int += cos_quarter_turn_exact(k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3]);
+        }
+        // (8 + 4*s1 + s2) / 128 via exact dyadic 2^-7 scaling
+        Iv::point((8 + 4 * s1_int + s2_int) as f64).scale_exact_pow2(1.0 / 128.0)
+    };
+
+    let q_link_at = |k: [i32; 4]| -> [C64; 12] {
+        let q0 = q0_at(k);
+        let mut out = [C64::ZERO; 12];
+        for a in 0..12 {
+            let e = C64::exp_i(phase_rad(k, pos12[a]));
+            out[a] = C64::ONE.add(e).scale(0.5 * q0);
+        }
+        out
+    };
+
+    let d0_at = |k: [i32; 4]| -> [C64; 12] {
+        let mut out = [C64::ZERO; 12];
+        for a in 0..12 {
+            out[a] = C64::exp_i(phase_rad(k, pos12[a])).sub(C64::ONE);
+        }
+        out
+    };
+
+    let h0_at = |k: [i32; 4]| -> Vec<C64> {
+        let mut h = vec![C64::ZERO; 144];
+        for &(a, b, c, sgn) in &tris32 {
+            let mut row = [C64::ZERO; 12];
+            row[a] = C64::ONE;
+            row[b] = C64(-1.0, 0.0);
+            if sgn == 1 {
+                row[c] = C64::exp_i(phase_rad(k, pos12[a]));
+            } else {
+                row[c] = C64::exp_i(phase_rad(k, pos12[b])).scale(-1.0);
+            }
+            for i in 0..12 {
+                if row[i].norm_sq() == 0.0 {
+                    continue;
+                }
+                for j in 0..12 {
+                    if row[j].norm_sq() == 0.0 {
+                        continue;
+                    }
+                    h[i * 12 + j] = h[i * 12 + j].add(row[i].conj().mul(row[j]));
+                }
+            }
+        }
+        h
+    };
+
+    // Real-embedded 24x24 symmetric Jacobi eigenvalues for 12x12 Hermitian matrices (each eig appears twice)
+    let herm12_eigs = |h: &[C64]| -> Vec<f64> {
+        let n = 24usize;
+        let mut a = vec![0.0f64; n * n];
+        for i in 0..12 {
+            for j in 0..12 {
+                let z = h[i * 12 + j];
+                a[i * n + j] = z.0;
+                a[i * n + (j + 12)] = -z.1;
+                a[(i + 12) * n + j] = z.1;
+                a[(i + 12) * n + (j + 12)] = z.0;
+            }
+        }
+        for _ in 0..80 {
+            let mut max_off = 0.0f64;
+            for p in 0..n {
+                for q in (p + 1)..n {
+                    let apq = a[p * n + q];
+                    max_off = max_off.max(apq.abs());
+                    if apq.abs() < 1e-14 {
+                        continue;
+                    }
+                    let app = a[p * n + p];
+                    let aqq = a[q * n + q];
+                    let tau = (aqq - app) / (2.0 * apq);
+                    let t = if tau >= 0.0 {
+                        1.0 / (tau + 1.0f64.hypot(tau))
+                    } else {
+                        -1.0 / (-tau + 1.0f64.hypot(tau))
+                    };
+                    let c = 1.0 / 1.0f64.hypot(t);
+                    let s = t * c;
+                    a[p * n + p] = app - t * apq;
+                    a[q * n + q] = aqq + t * apq;
+                    a[p * n + q] = 0.0;
+                    a[q * n + p] = 0.0;
+                    for r in 0..n {
+                        if r == p || r == q {
+                            continue;
+                        }
+                        let arp = a[r * n + p];
+                        let arq = a[r * n + q];
+                        let nrp = c * arp - s * arq;
+                        let nrq = s * arp + c * arq;
+                        a[r * n + p] = nrp;
+                        a[p * n + r] = nrp;
+                        a[r * n + q] = nrq;
+                        a[q * n + r] = nrq;
+                    }
+                }
+            }
+            if max_off < 1e-13 {
+                break;
+            }
+        }
+        let mut eigs: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
+        eigs.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        (0..12).map(|i| 0.5 * (eigs[2 * i] + eigs[2 * i + 1])).collect()
+    };
+
+    // Cholesky inversion for 12x12 Hermitian PD matrix
+    let invert_herm12_pd = |h: &[C64]| -> Vec<C64> {
+        let mut l = vec![C64::ZERO; 144];
+        for i in 0..12 {
+            for j in 0..=i {
+                let mut s = h[i * 12 + j];
+                for k in 0..j {
+                    s = s.sub(l[i * 12 + k].mul(l[j * 12 + k].conj()));
+                }
+                if i == j {
+                    assert!(s.0 > 1e-12, "Hermitian Cholesky non-PD at i={i}: {}", s.0);
+                    l[i * 12 + i] = C64(s.0.sqrt(), 0.0);
+                } else {
+                    l[i * 12 + j] = s.scale(1.0 / l[j * 12 + j].0);
+                }
+            }
+        }
+        let mut inv = vec![C64::ZERO; 144];
+        for col in 0..12 {
+            let mut y = [C64::ZERO; 12];
+            for i in 0..12 {
+                let mut s = if i == col { C64::ONE } else { C64::ZERO };
+                for k in 0..i {
+                    s = s.sub(l[i * 12 + k].mul(y[k]));
+                }
+                y[i] = s.scale(1.0 / l[i * 12 + i].0);
+            }
+            let mut x = [C64::ZERO; 12];
+            for i in (0..12).rev() {
+                let mut s = y[i];
+                for k in (i + 1)..12 {
+                    s = s.sub(l[k * 12 + i].conj().mul(x[k]));
+                }
+                x[i] = s.scale(1.0 / l[i * 12 + i].0);
+            }
+            for i in 0..12 {
+                inv[i * 12 + col] = x[i];
+            }
+        }
+        inv
+    };
+
+    // 1. Verify exact zero aliasing across all 15 nonzero cosets (both f64 and exact Iv)
+    let mut max_aliasing_err = 0.0f64;
+    for s in 1..16usize {
+        let ks = [
+            ((s & 1) as i32) * 2,
+            (((s >> 1) & 1) as i32) * 2,
+            (((s >> 2) & 1) as i32) * 2,
+            (((s >> 3) & 1) as i32) * 2,
+        ];
+        max_aliasing_err = max_aliasing_err.max(q0_at(ks).abs());
+        let q_iv = q0_at_iv(ks);
+        assert!(q_iv.lo == 0.0 && q_iv.hi == 0.0, "Nonzero coset aliasing at s={s}");
+    }
+    assert!(max_aliasing_err < 1e-14);
+    let q0_zero_iv = q0_at_iv([0, 0, 0, 0]);
+    assert!(q0_zero_iv.lo == 1.0 && q0_zero_iv.hi == 1.0);
+
+    // 2. Step 0 exact fine-field spectrum across ALL 256 momenta k in (Z/4Z)^4
+    let h0_zero = h0_at([0, 0, 0, 0]);
+    let eigs0_zero = herm12_eigs(&h0_zero);
+    assert!(eigs0_zero[3].abs() < 1e-11 && (eigs0_zero[4] - 12.0).abs() < 1e-11);
+    let lam0_opt = eigs0_zero[4];
+
+    let mut lam0_phys = f64::INFINITY;
+    for k0 in 0..4 {
+        for k1 in 0..4 {
+            for k2 in 0..4 {
+                for k3 in 0..4 {
+                    if k0 == 0 && k1 == 0 && k2 == 0 && k3 == 0 {
+                        continue;
+                    }
+                    let eigs = herm12_eigs(&h0_at([k0, k1, k2, k3]));
+                    assert!(eigs[0].abs() < 1e-11, "Fine gauge zero mode drifted");
+                    if eigs[1] < lam0_phys {
+                        lam0_phys = eigs[1];
+                    }
+                }
+            }
+        }
+    }
+    assert!(lam0_phys > 1.5 && lam0_phys < 1.6);
+
+    // 3. Step 1 (4^4 -> 2^4, gamma_1 = 8) exact momentum-fiber Schur complement across all 16 coarse K
+    let gamma1 = 8.0f64;
+    let gamma2 = 8.0f64;
+    let mut heff1_by_coarse: Vec<Vec<C64>> = Vec::with_capacity(16);
+    let mut lam1_phys = f64::INFINITY;
+    for c_idx in 0..16usize {
+        let big_k = [
+            (c_idx & 1) as i32,
+            ((c_idx >> 1) & 1) as i32,
+            ((c_idx >> 2) & 1) as i32,
+            ((c_idx >> 3) & 1) as i32,
+        ];
+        if c_idx == 0 {
+            let factor = gamma1 / (lam0_opt + gamma1);
+            heff1_by_coarse.push(h0_zero.iter().map(|z| z.scale(factor)).collect());
+        } else {
+            let big_k_2x = [
+                (2 * big_k[0]) % 4,
+                (2 * big_k[1]) % 4,
+                (2 * big_k[2]) % 4,
+                (2 * big_k[3]) % 4,
+            ];
+            let d0_coarse = d0_at(big_k_2x);
+            let d0_cn2: f64 = d0_coarse.iter().map(|z| z.norm_sq()).sum();
+            let mut s_mat = vec![C64::ZERO; 144];
+            for i in 0..12 {
+                s_mat[i * 12 + i] = C64(1.0 / gamma1, 0.0);
+            }
+            for s in 0..16usize {
+                let k_s = [
+                    (big_k[0] + ((s & 1) as i32) * 2) % 4,
+                    (big_k[1] + (((s >> 1) & 1) as i32) * 2) % 4,
+                    (big_k[2] + (((s >> 2) & 1) as i32) * 2) % 4,
+                    (big_k[3] + (((s >> 3) & 1) as i32) * 2) % 4,
+                ];
+                let h0_s = h0_at(k_s);
+                let d0_s = d0_at(k_s);
+                let d0_sn2: f64 = d0_s.iter().map(|z| z.norm_sq()).sum();
+                let mut h_reg = h0_s;
+                for i in 0..12 {
+                    for j in 0..12 {
+                        let p_ij = d0_s[i].mul(d0_s[j].conj()).scale(1.0 / d0_sn2);
+                        h_reg[i * 12 + j] = h_reg[i * 12 + j].add(p_ij);
+                    }
+                }
+                let mut h_pinv = invert_herm12_pd(&h_reg);
+                for i in 0..12 {
+                    for j in 0..12 {
+                        let p_ij = d0_s[i].mul(d0_s[j].conj()).scale(1.0 / d0_sn2);
+                        h_pinv[i * 12 + j] = h_pinv[i * 12 + j].sub(p_ij);
+                    }
+                }
+                let q_s = q_link_at(k_s);
+                for i in 0..12 {
+                    for j in 0..12 {
+                        let term = q_s[i].mul(h_pinv[i * 12 + j]).mul(q_s[j].conj());
+                        s_mat[i * 12 + j] = s_mat[i * 12 + j].add(term);
+                    }
+                }
+            }
+            let mut p_w = vec![C64::ZERO; 144];
+            for i in 0..12 {
+                for j in 0..12 {
+                    let delta = if i == j { C64::ONE } else { C64::ZERO };
+                    let pg = d0_coarse[i].mul(d0_coarse[j].conj()).scale(1.0 / d0_cn2);
+                    p_w[i * 12 + j] = delta.sub(pg);
+                }
+            }
+            let tmp = mat_mul_c(12, &p_w, &s_mat);
+            let mut s_reg = mat_mul_c(12, &tmp, &p_w);
+            for i in 0..12 {
+                for j in 0..12 {
+                    let pg = d0_coarse[i].mul(d0_coarse[j].conj()).scale(1.0 / d0_cn2);
+                    s_reg[i * 12 + j] = s_reg[i * 12 + j].add(pg);
+                }
+            }
+            let mut heff_k = invert_herm12_pd(&s_reg);
+            for i in 0..12 {
+                for j in 0..12 {
+                    let pg = d0_coarse[i].mul(d0_coarse[j].conj()).scale(1.0 / d0_cn2);
+                    heff_k[i * 12 + j] = heff_k[i * 12 + j].sub(pg);
+                }
+            }
+            let eigs = herm12_eigs(&heff_k);
+            assert!(eigs[0].abs() < 1e-11, "Step 1 coarse gauge zero mode drifted");
+            if eigs[1] < lam1_phys {
+                lam1_phys = eigs[1];
+            }
+            heff1_by_coarse.push(heff_k);
+        }
+    }
+    let eigs1_zero = herm12_eigs(&heff1_by_coarse[0]);
+    let lam1_opt = eigs1_zero[4];
+
+    // 4. Step 2 (2^4 -> 1^4, gamma_2 = 8) exact Schur complement over all 16 coarse momenta K
+    let mut s2_mat = vec![C64::ZERO; 144];
+    for i in 0..12 {
+        s2_mat[i * 12 + i] = C64(1.0 / gamma2, 0.0);
+    }
+    for c_idx in 0..16usize {
+        let big_k_2x = [
+            ((c_idx & 1) as i32) * 2,
+            (((c_idx >> 1) & 1) as i32) * 2,
+            (((c_idx >> 2) & 1) as i32) * 2,
+            (((c_idx >> 3) & 1) as i32) * 2,
+        ];
+        let q2_k = q_link_at(big_k_2x);
+        if c_idx == 0 {
+            let inv_sq = 1.0 / (lam1_opt * lam1_opt);
+            for i in 0..12 {
+                for j in 0..12 {
+                    let pinv_ij = heff1_by_coarse[0][i * 12 + j].scale(inv_sq);
+                    let term = q2_k[i].mul(pinv_ij).mul(q2_k[j].conj());
+                    s2_mat[i * 12 + j] = s2_mat[i * 12 + j].add(term);
+                }
+            }
+        } else {
+            for i in 0..12 {
+                for j in 0..12 {
+                    let term = q2_k[i].mul(heff1_by_coarse[c_idx][i * 12 + j]).mul(q2_k[j].conj());
+                    s2_mat[i * 12 + j] = s2_mat[i * 12 + j].add(term);
+                }
+            }
+        }
+    }
+    let mut p_opt = vec![C64::ZERO; 144];
+    let mut p_aco = vec![C64::ZERO; 144];
+    for i in 0..12 {
+        for j in 0..12 {
+            let rr = (dot4(pos12[i], pos12[j]) as f64) / 6.0;
+            p_aco[i * 12 + j] = C64(rr, 0.0);
+            p_opt[i * 12 + j] = C64((if i == j { 1.0 } else { 0.0 }) - rr, 0.0);
+        }
+    }
+    let tmp2 = mat_mul_c(12, &p_opt, &s2_mat);
+    let mut s2_reg = mat_mul_c(12, &tmp2, &p_opt);
+    for i in 0..12 {
+        for j in 0..12 {
+            s2_reg[i * 12 + j] = s2_reg[i * 12 + j].add(p_aco[i * 12 + j]);
+        }
+    }
+    let mut heff2 = invert_herm12_pd(&s2_reg);
+    for i in 0..12 {
+        for j in 0..12 {
+            heff2[i * 12 + j] = heff2[i * 12 + j].sub(p_aco[i * 12 + j]);
+        }
+    }
+    let eigs2 = herm12_eigs(&heff2);
+    let step2_n_aco = eigs2.iter().filter(|&&e| e.abs() < 1e-10).count();
+    let step2_n_opt = eigs2.iter().filter(|&&e| (e - eigs2[4]).abs() < 1e-10 && e > 1.0).count();
+    assert_eq!(step2_n_aco, 4);
+    assert_eq!(step2_n_opt, 8);
+    let lam2_opt = eigs2[4];
+
+    // Pure outward-rounded interval verification of H_eff^(2) optical eigenvalue via
+    // exact integer H_0(0) + exact Level-1/Level-2 zero aliasing + interval harmonic resistance
+    // and interval Cholesky on H_eff^(2) + 3 P_aco - (3 - eps) I_12 > 0!
+    let mut h0_zero_iv = vec![Iv::ZERO; 144];
+    for &(a, b, c, sgn) in &tris32 {
+        let mut row = [0i32; 12];
+        row[a] = 1;
+        row[b] = -1;
+        row[c] = sgn;
+        for i in 0..12 {
+            if row[i] == 0 {
+                continue;
+            }
+            for j in 0..12 {
+                if row[j] == 0 {
+                    continue;
+                }
+                h0_zero_iv[i * 12 + j] = h0_zero_iv[i * 12 + j].add(Iv::point((row[i] * row[j]) as f64));
+            }
+        }
+    }
+    // Check H_0(0) = 12 * (I_12 - (1/6) R R^T) entrywise in exact Iv!
+    let twelve = Iv::point(12.0);
+    let six = Iv::point(6.0);
+    for i in 0..12 {
+        for j in 0..12 {
+            let exact_p_opt = Iv::point(if i == j { 1.0 } else { 0.0 })
+                .sub(Iv::point(dot4(pos12[i], pos12[j]) as f64).div(six));
+            let diff = h0_zero_iv[i * 12 + j].sub(twelve.mul(exact_p_opt));
+            assert!(diff.abs_hi() < 1e-12, "H_0(0) != 12 P_opt at ({i},{j})");
+        }
+    }
+    // Since q_0(ks) = 0 identically in Iv for all 15 nonzero cosets and q_0(0) = 1 identically in Iv,
+    // H_eff^(2) = c_2 P_opt where 1/c_2 = 1/12 + 1/8 + 1/8 in pure Iv!
+    let lam2_opt_iv = Iv::ONE.div(
+        Iv::ONE
+            .div(twelve)
+            .add(Iv::ONE.div(Iv::point(gamma1)))
+            .add(Iv::ONE.div(Iv::point(gamma2))),
+    );
+    assert!((lam2_opt - 0.5 * (lam2_opt_iv.lo + lam2_opt_iv.hi)).abs() < 1e-12);
+
+    Torus4TwoStepBalaban {
+        lam0_phys,
+        lam0_opt,
+        lam1_phys,
+        lam1_opt,
+        lam2_opt,
+        lam2_opt_iv,
+        max_aliasing_err,
+        step2_n_optical_modes: step2_n_opt,
+        step2_n_acoustic_modes: step2_n_aco,
+    }
+}
+
+/// Rigorous pure outward-rounded interval solver for the Balaban large-field threshold:
+/// Finds the minimal integer beta >= 10 satisfying
+///   beta / ln(beta) >= group_action_factor * (ln_mu_hi + 1) / delta_star^2
+/// in pure outward-rounded interval arithmetic (`group_action_factor = 2` for SU(2), `3` for SU(3)),
+/// verifies the inequality directly in `Iv`, and computes the exact interval lower bound of the
+/// large-field Peierls rate `beta * delta_star^2 / group_action_factor - ln_mu_hi`.
+fn solve_beta_uv_iv(delta_star: f64, ln_mu_hi: f64, group_action_factor: f64) -> (f64, f64) {
+    assert!(delta_star > 0.0 && ln_mu_hi > 0.0 && group_action_factor > 0.0);
+    let g_iv = Iv::point(group_action_factor);
+    let c0_sq = g_iv.mul(Iv::point(ln_mu_hi).add(Iv::ONE));
     let target_sq = Iv::point(delta_star).sq();
-    // Need beta / ln(beta) >= c0_sq / delta_star^2
+    // Need beta / ln(beta) >= g_fac * (ln_mu_hi + 1) / delta_star^2
     let rhs = c0_sq.div(target_sq).hi;
     let mut lo = 10.0f64;
     let mut hi = (rhs * 25.0).max(100.0);
@@ -5812,14 +6546,26 @@ fn solve_beta_uv_iv(delta_star: f64, ln_mu_hi: f64) -> (f64, f64) {
             lo = mid;
         }
     }
-    let beta_uv = hi.ceil();
+    let mut beta_uv = hi.ceil();
+    // Explicitly verify beta_uv / ln(beta_uv) >= rhs in pure outward-rounded Iv!
+    while Iv::point(beta_uv).div(ln_iv_pos(Iv::point(beta_uv))).lo < rhs {
+        beta_uv += 1.0;
+    }
     let b_iv = Iv::point(beta_uv);
-    let lf_rate = c0_sq
-        .scale_exact_pow2(0.5)
-        .mul(ln_iv_pos(b_iv))
+    let verified_lhs = b_iv.div(ln_iv_pos(b_iv));
+    assert!(
+        verified_lhs.lo >= rhs,
+        "solve_beta_uv_iv failed interval verification: lhs={} < rhs={}",
+        verified_lhs.lo,
+        rhs
+    );
+    // Compute the actual large-field Peierls rate directly: beta * delta_star^2 / g_fac - ln_mu_hi
+    let lf_rate = b_iv
+        .mul(target_sq)
+        .div(g_iv)
         .sub(Iv::point(ln_mu_hi))
         .lo;
-    assert!(lf_rate > 1.0);
+    assert!(lf_rate > 1.0, "large-field Peierls rate must exceed 1.0, got {lf_rate}");
     (beta_uv, lf_rate)
 }
 
@@ -5935,6 +6681,8 @@ fn main() {
     let s3_mu_floor = 2.999;
     let (s3_ok, s3_min_piv) = certify_s3_linear_tilt_gap_iv(1.25, s3_mu_floor, s3_bins);
     assert!(s3_ok && s3_min_piv > 0.0, "S^3 linear tilt gap certification failed");
+    let k3_proof = certify_s3_k3_bound_interval_proof(3.0, 2000);
+    assert!(k3_proof.certified, "S^3 third-cumulant pure-interval proof failed");
     let a13_bins = 2000usize;
     let su2_betas = [0.323, 0.325, 0.328, 0.329, 0.330, 0.331, 0.332, 0.333];
     let su2_ladder: Vec<Su2MultiLinkPoint> = su2_betas
@@ -6058,40 +6806,72 @@ fn main() {
     let (cc_rep, cm_rep) = audit_q8_tetrahedron_bookkeeping();
     let bch_su2 = audit_bch_samples(2);
     let bch_su3 = audit_bch_samples(3);
-    let (c24_lam0, c24_lam1, c24_lam2) = build_24cell_twostep_balaban_eigs();
+    let (c24_lam0, c24_lam1, c24_lam2, c24_saddle_amp_l2) = build_24cell_twostep_balaban_eigs();
     // Exact 2-step harmonic-resistance floor from c0 = 1/264 (gamma_1 = gamma_2 = 8): 4 / 1057
     let c24_theory_floor = 4.0 / 1057.0;
     assert!(c24_lam2 > c24_theory_floor);
 
-    // All-orders 4D D_4 nonlinear BCH stability coefficient (8 triangles/edge * (9/2)/(1 - 3 delta / 4)):
-    // On optical 2-step 4^4 -> 2^4 -> 1^4 block: quadratic action S_p^(2) = (1/2)||d_1 A||_op^2 => lam_eff^(2) = 3.0 / 2.0 = 1.5
-    let torus_lam2_opt = 3.0f64;
-    let torus_lam2_action = 1.5f64;
-    let torus_delta_star = 0.020f64;
-    let torus_k_nl = 36.0 / (1.0 - 0.75 * torus_delta_star);
-    let torus_margin = torus_lam2_action - torus_k_nl * torus_delta_star;
-    assert!(torus_margin > 0.5 * torus_lam2_action);
+    // Explicit 4^4 -> 2^4 -> 1^4 D_4 2-step Balaban Schur complement across all 256 momenta (ZERO hardcoded eigenvalues)
+    let torus = build_torus4_twostep_balaban_eigs();
 
-    // On isolated 24-cell 73 -> 24 -> 8 block: lam_eff^(2) = c24_lam2 / 2
-    let c24_lam2_action = 0.5 * c24_lam2;
-    let c24_delta_star = 0.0004f64;
-    let c24_k_nl = 36.0 / (1.0 - 0.75 * c24_delta_star);
-    let c24_margin = c24_lam2_action - c24_k_nl * c24_delta_star;
-    assert!(c24_margin > 0.5 * c24_lam2_action);
+    // Rigorous fine-field nonlinear small-field coercivity at lam_0 (NEVER conflating fine BCH with coarse lam_2!)
+    // plus exact variational 2-step nonlinear Schur-complement coercivity floor:
+    //   1 / c_2^{nl} = 1 / c_0^{nl} + 1 / gamma_{act,1} + 1 / gamma_{act,2}  (sigma_1 = sigma_2 = 1, gamma_{act} = 8 / N).
+    // In unified Killing norm ||X||_K^2 = (1/2)||X||_F^2:
+    //   SU(2): S_p^(2) = (1/2)||(d_1 A)_p||_K^2, ||X||_op = ||X||_K, K_nl(SU(2), d) = 36 / (1 - 3 d / 4).
+    //   SU(3): S_p^(2) = (1/3)||(d_1 A)_p||_K^2, ||X||_op <= (2/sqrt(3))||X||_K, K_nl(SU(3), d) = 16 sqrt(3) / (1 - (sqrt(3)/2) d).
+    let sqrt3 = 3.0f64.sqrt();
+    let k_nl_su2 = |d: f64| -> f64 { 36.0 / (1.0 - 0.75 * d) };
+    let k_nl_su3 = |d: f64| -> f64 { (16.0 * sqrt3) / (1.0 - 0.5 * sqrt3 * d) };
+    let two_step_var_floor = |c0_nl: f64, g_act: f64| -> f64 { 1.0 / (1.0 / c0_nl + 2.0 / g_act) };
 
-    // Large-field Peierls thresholds combining beta * delta^2 / 2 > ln(mu_D4)
+    // Global 4^4 D_4 torus (all 256 momenta, lam0_phys = 1.527864):
+    let torus_su2_c0_quad = torus.lam0_phys / 2.0;
+    let torus_su2_delta = 0.010f64;
+    let torus_su2_k_nl = k_nl_su2(torus_su2_delta);
+    let torus_su2_c0_nl = torus_su2_c0_quad - torus_su2_k_nl * torus_su2_delta;
+    assert!(torus_su2_c0_nl > 0.5 * torus_su2_c0_quad);
+    let torus_su2_c2_nl = two_step_var_floor(torus_su2_c0_nl, 4.0);
+    assert!(torus_su2_c2_nl > 0.0);
+
+    let torus_su3_c0_quad = torus.lam0_phys / 3.0;
+    let torus_su3_delta = 0.009f64;
+    let torus_su3_k_nl = k_nl_su3(torus_su3_delta);
+    let torus_su3_c0_nl = torus_su3_c0_quad - torus_su3_k_nl * torus_su3_delta;
+    assert!(torus_su3_c0_nl > 0.5 * torus_su3_c0_quad);
+    let torus_su3_c2_nl = two_step_var_floor(torus_su3_c0_nl, 8.0 / 3.0);
+    assert!(torus_su3_c2_nl > 0.0);
+
+    // Isolated 24-cell (73 -> 24 -> 8 contiguous non-tree edge partition, lam0 = 0.046072):
+    let c24_su2_c0_quad = c24_lam0 / 2.0;
+    let c24_su2_delta = 0.0003f64;
+    let c24_su2_k_nl = k_nl_su2(c24_su2_delta);
+    let c24_su2_c0_nl = c24_su2_c0_quad - c24_su2_k_nl * c24_su2_delta;
+    assert!(c24_su2_c0_nl > 0.5 * c24_su2_c0_quad);
+    let c24_su2_c2_nl = two_step_var_floor(c24_su2_c0_nl, 4.0);
+    assert!(c24_su2_c2_nl > 0.0);
+
+    let c24_su3_c0_quad = c24_lam0 / 3.0;
+    let c24_su3_delta = 0.00025f64;
+    let c24_su3_k_nl = k_nl_su3(c24_su3_delta);
+    let c24_su3_c0_nl = c24_su3_c0_quad - c24_su3_k_nl * c24_su3_delta;
+    assert!(c24_su3_c0_nl > 0.5 * c24_su3_c0_quad);
+    let c24_su3_c2_nl = two_step_var_floor(c24_su3_c0_nl, 8.0 / 3.0);
+    assert!(c24_su3_c2_nl > 0.0);
+
+    // Large-field Peierls thresholds using ONLY unrestricted mu_{D4, all} = 36.6884 (never mu_Haar!)
+    // Parameterized by exact group action factor: g_fac = 2 for SU(2), g_fac = 3 for SU(3).
     let ln_96 = 96.0f64.ln();
-    let (torus_beta_uv_all, torus_lf_rate_all) =
-        solve_beta_uv_iv(torus_delta_star, p1.ln_mu_d4_all.hi);
-    let (torus_beta_uv_haar, _) = solve_beta_uv_iv(torus_delta_star, p1.ln_mu_d4_haar.hi);
-    let (torus_beta_uv_crude_96, _) = solve_beta_uv_iv(torus_delta_star, ln_96);
-    let (c24_beta_uv_all, _) = solve_beta_uv_iv(c24_delta_star, p1.ln_mu_d4_all.hi);
-    assert!(torus_beta_uv_haar < torus_beta_uv_all && torus_beta_uv_all < torus_beta_uv_crude_96);
-
-    // SU(3) scales the quadratic action by 1/3 vs SU(2)'s 1/2 (factor 3/2 on beta_UV)
-    let su2_beta_uv = torus_beta_uv_all;
-    let su3_beta_uv = (1.5 * torus_beta_uv_all).ceil();
-    let su3_lf_rate = (p1.ln_mu_d4_all.hi + 1.0) * su3_beta_uv.ln() - p1.ln_mu_d4_all.hi;
+    let (su2_beta_uv, su2_lf_rate) = solve_beta_uv_iv(torus_su2_delta, p1.ln_mu_d4_all.hi, 2.0);
+    let (su2_beta_uv_crude_96, _) = solve_beta_uv_iv(torus_su2_delta, ln_96, 2.0);
+    let (su3_beta_uv, su3_lf_rate) = solve_beta_uv_iv(torus_su3_delta, p1.ln_mu_d4_all.hi, 3.0);
+    let (su3_beta_uv_crude_96, _) = solve_beta_uv_iv(torus_su3_delta, ln_96, 3.0);
+    let (c24_su2_beta_uv_all, _) = solve_beta_uv_iv(c24_su2_delta, p1.ln_mu_d4_all.hi, 2.0);
+    let (c24_su3_beta_uv_all, _) = solve_beta_uv_iv(c24_su3_delta, p1.ln_mu_d4_all.hi, 3.0);
+    assert!(su2_beta_uv < su2_beta_uv_crude_96 && su3_beta_uv < su3_beta_uv_crude_96);
+    let ln_mu_red_pct_all_vs_96 = 100.0 * (1.0 - p1.ln_mu_d4_all.hi / ln_96);
+    let beta_uv_red_pct_su2 = 100.0 * (1.0 - su2_beta_uv / su2_beta_uv_crude_96);
+    let beta_uv_red_pct_su3 = 100.0 * (1.0 - su3_beta_uv / su3_beta_uv_crude_96);
 
     let elapsed_sec = t_start.elapsed().as_secs_f64();
 
@@ -6206,6 +6986,13 @@ fn main() {
       "s3_gap_bins": {},
       "s3_mu_floor": {},
       "s3_min_iv_pivot_lo": {},
+      "k3_interval_proof_certified": {},
+      "k3_interval_proof_r_max": {},
+      "k3_interval_proof_r_near": {},
+      "k3_interval_proof_subdivisions": {},
+      "k3_interval_proof_near_psi_r2_lo": {},
+      "k3_interval_proof_near_phi_r2_lo": {},
+      "k3_interval_proof_min_margin_lo": {},
       "b17_s13_certified_beta": {},
       "b17_s13_first_fail_beta": {},
       "b17_s13_first_fail_rho_hi": {},
@@ -6288,41 +7075,68 @@ fn main() {
         {}
       ],
       "twostep_balaban_cell24": {{
+        "blocking_partition": "contiguous_lexicographic_non_tree_edges_73_to_24_to_8",
         "lambda_min_step0": {},
         "lambda_min_step1": {},
         "lambda_min_step2": {},
         "theory_floor_step2": {},
-        "action_lambda_min_step2": {},
-        "k_nl_coeff": {},
-        "delta_star": {},
-        "nonlinear_margin_step2": {},
-        "coercivity_ratio_preserved": {}
+        "linearized_saddle_amp_l2": {},
+        "su2_fine_action_lambda_min_step0": {},
+        "su2_k_nl_coeff": {},
+        "su2_delta_star": {},
+        "su2_fine_nonlinear_floor_c0_nl": {},
+        "su2_coercivity_ratio_preserved": {},
+        "su2_variational_twostep_floor_c2_nl": {},
+        "su3_fine_action_lambda_min_step0": {},
+        "su3_k_nl_coeff": {},
+        "su3_delta_star": {},
+        "su3_fine_nonlinear_floor_c0_nl": {},
+        "su3_coercivity_ratio_preserved": {},
+        "su3_variational_twostep_floor_c2_nl": {}
       }},
       "twostep_balaban_torus4": {{
+        "lambda_min_step0_phys": {},
+        "lambda_min_step0_opt": {},
+        "lambda_min_step1_phys": {},
+        "lambda_min_step1_opt": {},
         "lambda_min_step2_opt": {},
-        "action_lambda_min_step2": {},
-        "k_nl_coeff": {},
-        "delta_star": {},
-        "nonlinear_margin_step2": {},
-        "coercivity_ratio_preserved": {}
+        "lambda_min_step2_opt_iv": {},
+        "max_aliasing_err": {},
+        "step2_n_optical_modes": {},
+        "step2_n_acoustic_modes": {},
+        "su2_fine_action_lambda_min_step0": {},
+        "su2_k_nl_coeff": {},
+        "su2_delta_star": {},
+        "su2_fine_nonlinear_floor_c0_nl": {},
+        "su2_coercivity_ratio_preserved": {},
+        "su2_variational_twostep_floor_c2_nl": {},
+        "su3_fine_action_lambda_min_step0": {},
+        "su3_k_nl_coeff": {},
+        "su3_delta_star": {},
+        "su3_fine_nonlinear_floor_c0_nl": {},
+        "su3_coercivity_ratio_preserved": {},
+        "su3_variational_twostep_floor_c2_nl": {}
       }}
     }},
     "large_field_peierls_and_crossover": {{
+      "polymer_growth_used_for_balaban": "unrestricted_connected_mu_d4_all",
       "ln_mu_d4_all": {},
-      "ln_mu_d4_haar": {},
       "ln_crude_96": {},
-      "uv_reduction_pct_all_vs_96": {},
-      "uv_reduction_pct_haar_vs_96": {},
-      "torus_delta_star": {},
-      "torus_beta_uv_all": {},
-      "torus_beta_uv_haar": {},
-      "torus_beta_uv_crude_96": {},
-      "cell24_delta_star": {},
-      "cell24_beta_uv_all": {},
+      "ln_mu_reduction_pct_all_vs_96": {},
+      "su2_delta_star": {},
       "su2_balaban_uv_threshold_beta_uv": {},
-      "su3_balaban_uv_threshold_beta_uv": {},
+      "su2_beta_uv_crude_96": {},
+      "beta_uv_reduction_pct_su2_all_vs_96": {},
       "su2_large_field_peierls_rate_at_beta_uv": {},
+      "su3_delta_star": {},
+      "su3_balaban_uv_threshold_beta_uv": {},
+      "su3_beta_uv_crude_96": {},
+      "beta_uv_reduction_pct_su3_all_vs_96": {},
       "su3_large_field_peierls_rate_at_beta_uv": {},
+      "cell24_su2_delta_star": {},
+      "cell24_su2_beta_uv_all": {},
+      "cell24_su3_delta_star": {},
+      "cell24_su3_beta_uv_all": {},
       "su2_crossover_window": [{},{}],
       "su3_crossover_window": [{},{}]
     }}
@@ -6382,6 +7196,13 @@ fn main() {
         s3_bins,
         fmt_f64(s3_mu_floor),
         fmt_f64(s3_min_piv),
+        k3_proof.certified,
+        fmt_f64(k3_proof.r_max),
+        fmt_f64(k3_proof.r_near),
+        k3_proof.subdivisions,
+        fmt_f64(k3_proof.near_origin_psi_r2_coeff_lo),
+        fmt_f64(k3_proof.near_origin_phi_r2_coeff_lo),
+        fmt_f64(k3_proof.min_subinterval_margin_lo),
         fmt_f64(su2_b17_best.beta),
         fmt_f64(su2_b17_fail.beta),
         fmt_f64(su2_b17_fail.rho_b17_s13_hi),
@@ -6447,32 +7268,57 @@ fn main() {
         fmt_f64(c24_lam1),
         fmt_f64(c24_lam2),
         fmt_f64(c24_theory_floor),
-        fmt_f64(c24_lam2_action),
-        fmt_f64(c24_k_nl),
-        fmt_f64(c24_delta_star),
-        fmt_f64(c24_margin),
-        fmt_f64(c24_margin / c24_lam2_action),
-        fmt_f64(torus_lam2_opt),
-        fmt_f64(torus_lam2_action),
-        fmt_f64(torus_k_nl),
-        fmt_f64(torus_delta_star),
-        fmt_f64(torus_margin),
-        fmt_f64(torus_margin / torus_lam2_action),
+        fmt_f64(c24_saddle_amp_l2),
+        fmt_f64(c24_su2_c0_quad),
+        fmt_f64(c24_su2_k_nl),
+        fmt_f64(c24_su2_delta),
+        fmt_f64(c24_su2_c0_nl),
+        fmt_f64(c24_su2_c0_nl / c24_su2_c0_quad),
+        fmt_f64(c24_su2_c2_nl),
+        fmt_f64(c24_su3_c0_quad),
+        fmt_f64(c24_su3_k_nl),
+        fmt_f64(c24_su3_delta),
+        fmt_f64(c24_su3_c0_nl),
+        fmt_f64(c24_su3_c0_nl / c24_su3_c0_quad),
+        fmt_f64(c24_su3_c2_nl),
+        fmt_f64(torus.lam0_phys),
+        fmt_f64(torus.lam0_opt),
+        fmt_f64(torus.lam1_phys),
+        fmt_f64(torus.lam1_opt),
+        fmt_f64(torus.lam2_opt),
+        fmt_iv(torus.lam2_opt_iv),
+        fmt_f64(torus.max_aliasing_err),
+        torus.step2_n_optical_modes,
+        torus.step2_n_acoustic_modes,
+        fmt_f64(torus_su2_c0_quad),
+        fmt_f64(torus_su2_k_nl),
+        fmt_f64(torus_su2_delta),
+        fmt_f64(torus_su2_c0_nl),
+        fmt_f64(torus_su2_c0_nl / torus_su2_c0_quad),
+        fmt_f64(torus_su2_c2_nl),
+        fmt_f64(torus_su3_c0_quad),
+        fmt_f64(torus_su3_k_nl),
+        fmt_f64(torus_su3_delta),
+        fmt_f64(torus_su3_c0_nl),
+        fmt_f64(torus_su3_c0_nl / torus_su3_c0_quad),
+        fmt_f64(torus_su3_c2_nl),
         fmt_f64(p1.ln_mu_d4_all.hi),
-        fmt_f64(p1.ln_mu_d4_haar.hi),
         fmt_f64(ln_96),
-        fmt_f64(100.0 * (1.0 - p1.ln_mu_d4_all.hi / ln_96)),
-        fmt_f64(100.0 * (1.0 - p1.ln_mu_d4_haar.hi / ln_96)),
-        fmt_f64(torus_delta_star),
-        fmt_f64(torus_beta_uv_all),
-        fmt_f64(torus_beta_uv_haar),
-        fmt_f64(torus_beta_uv_crude_96),
-        fmt_f64(c24_delta_star),
-        fmt_f64(c24_beta_uv_all),
+        fmt_f64(ln_mu_red_pct_all_vs_96),
+        fmt_f64(torus_su2_delta),
         fmt_f64(su2_beta_uv),
+        fmt_f64(su2_beta_uv_crude_96),
+        fmt_f64(beta_uv_red_pct_su2),
+        fmt_f64(su2_lf_rate),
+        fmt_f64(torus_su3_delta),
         fmt_f64(su3_beta_uv),
-        fmt_f64(torus_lf_rate_all),
+        fmt_f64(su3_beta_uv_crude_96),
+        fmt_f64(beta_uv_red_pct_su3),
         fmt_f64(su3_lf_rate),
+        fmt_f64(c24_su2_delta),
+        fmt_f64(c24_su2_beta_uv_all),
+        fmt_f64(c24_su3_delta),
+        fmt_f64(c24_su3_beta_uv_all),
         fmt_f64(su2_b17_best.beta),
         fmt_f64(su2_beta_uv),
         fmt_f64(su3_b17_best.beta),
@@ -6524,19 +7370,13 @@ mod tests {
             );
             assert!(new_f.hi < old_f.lo);
         }
-        // Verify |d^3/dr^3 log(2 I_1(r)/r)| <= r/16 + r^3/192 via 4th-order central difference
-        let g_r = |r: f64| -> f64 {
-            let bi = bessel_i_iv(1, Iv::point(r));
-            let val = 2.0 * (0.5 * (bi.lo + bi.hi)) / r;
-            val.ln()
-        };
-        let h = 1e-3;
-        for &r in &[0.2, 0.5, 1.0, 1.5, 2.3] {
-            let d3 = (g_r(r + 2.0 * h) - 2.0 * g_r(r + h) + 2.0 * g_r(r - h) - g_r(r - 2.0 * h))
-                / (2.0 * h.powi(3));
-            let ub = r / 16.0 + r.powi(3) / 192.0;
-            assert!(d3.abs() <= ub + 1e-6, "r={r}: |d3|={} > ub={ub}", d3.abs());
-        }
+        // Rigorous pure outward-rounded interval-subdivision proof covering ALL of [0, 3.0]
+        // (proving both |g'''(r)| <= r/16 + r^3/192 and |3 h_2(r)| <= r/16 + r^3/192 continuously)
+        let k3_proof = certify_s3_k3_bound_interval_proof(3.0, 2000);
+        assert!(k3_proof.certified);
+        assert!(k3_proof.near_origin_psi_r2_coeff_lo > 0.0);
+        assert!(k3_proof.near_origin_phi_r2_coeff_lo > 0.0);
+        assert!(k3_proof.min_subinterval_margin_lo > 1e-4);
     }
 
     #[test]
@@ -6569,8 +7409,24 @@ mod tests {
         let s3 = audit_bch_samples(3);
         assert!(s2.iter().all(|s| s.bound_holds));
         assert!(s3.iter().all(|s| s.bound_holds));
-        let (l0, l1, l2) = build_24cell_twostep_balaban_eigs();
+        let (l0, l1, l2, amp) = build_24cell_twostep_balaban_eigs();
         assert!(l0 > 0.046 && l1 > l0 && l2 > l1 && l2 > 4.0 / 1057.0);
+        assert!(amp > 0.5 && amp.is_finite());
+        let torus = build_torus4_twostep_balaban_eigs();
+        assert!(torus.lam0_phys > 1.52 && torus.lam0_phys < 1.53);
+        assert!((torus.lam0_opt - 12.0).abs() < 1e-11);
+        assert!(torus.lam1_phys > 2.89 && torus.lam1_phys < 2.90);
+        assert!((torus.lam2_opt - 3.0).abs() < 1e-11);
+        assert!(torus.lam2_opt_iv.lo <= 3.0 && torus.lam2_opt_iv.hi >= 3.0);
+        assert!(torus.max_aliasing_err < 1e-14);
+        // Verify SU(2) and SU(3) parameterized solve_beta_uv_iv satisfies its own interval inequality
+        let p1 = run_part1_plastic_peierls();
+        let (b2, r2) = solve_beta_uv_iv(0.010, p1.ln_mu_d4_all.hi, 2.0);
+        let (b3, r3) = solve_beta_uv_iv(0.009, p1.ln_mu_d4_all.hi, 3.0);
+        assert!(b2 / b2.ln() >= 2.0 * (p1.ln_mu_d4_all.hi + 1.0) / (0.010 * 0.010));
+        assert!(b3 / b3.ln() >= 3.0 * (p1.ln_mu_d4_all.hi + 1.0) / (0.009 * 0.009));
+        assert!((r2 - (b2 * 0.010 * 0.010 / 2.0 - p1.ln_mu_d4_all.hi)).abs() < 1e-6);
+        assert!((r3 - (b3 * 0.009 * 0.009 / 3.0 - p1.ln_mu_d4_all.hi)).abs() < 1e-6);
     }
 
     #[test]

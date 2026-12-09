@@ -32,9 +32,10 @@ emission, radiative capture, and reversible multi-atom chemistry:
    `lambda_R^33 > 10^25` (atomic scale), strict `D_4` `O(a^4)` vs `Z^4` `O(a^2)`
    Symanzik irrelevant-operator decay `(1 / lambda_R)^(4 k) < (1 / lambda_R)^(2 k)` for `k >= 1`,
    bridged to the exact 24-root `D_4` rank-4 isotropy tensor `Vibe.Base.D4.root24_moment4`.
-2. General finite-domain conservative adaptive mesh refinement (AMR) patch Gauss-law flux
-   continuity: exact zero seam leakage under conservative sub-face refluxing versus strict
-   charge leakage under any non-conservative seam mismatch.
+2. Exact discrete 3D finite-volume Gauss divergence theorem (telescoping cancellation of
+   antisymmetric interior face fluxes `F(a -> b) = -F(b -> a)`) paired with exact `2 x 2`
+   coarse-face AMR refluxing conservation (`0` seam leakage) versus explicit non-conservative
+   single-point coarse-stencil leakage (`4 f00 - (f00 + f01 + f10 + f11)`).
 3. Exact Euclidean `R^3` Fermat-Torricelli 3-quark Y-junction Steiner string geometry:
    universal triangle-inequality lower bound `P <= 2 L_Y`, exact equilateral Y-junction
    identity `L_Y = P / sqrt(3) < P` with global optimality at the centroid via force balance,
@@ -94,11 +95,13 @@ private theorem mpa_lambdaR_bounds :
   constructor <;> nlinarith
 
 /-- Headline Theorem 1 (`{3,4,3,4}` 33-Layer Horosphere Scale Span & `D_4` Symanzik Decay):
-    Proves `lambda_R = 3 + 2 sqrt(2)` satisfies `lambda_R^2 = 6 lambda_R - 1`, reaches
+    Scope: Proves `lambda_R = 3 + 2 sqrt(2)` satisfies `lambda_R^2 = 6 lambda_R - 1`, reaches
     `lambda_R^26 > 7 * 10^19` (proton scale) and `lambda_R^33 > 10^25` (atomic scale),
     bridges directly to exact 4D `D_4` rank-4 isotropy (`Vibe.Base.D4.root24_moment4`),
     and proves strict `D_4` `O(a^4)` vs `Z^4` `O(a^2)` Symanzik suppression
-    `(1 / lambda_R)^(4 k) < (1 / lambda_R)^(2 k)` for every layer `k >= 1`. -/
+    `(1 / lambda_R)^(4 k) < (1 / lambda_R)^(2 k)` for every layer `k >= 1`.
+    Does not prove: Non-perturbative Yang-Mills crossover bridging across `[beta_c, beta_UV]`,
+    dynamical RG beta-function convergence, or zero-parameter derivation of `m_e / M_Pl` or `alpha_EM(0)`. -/
 theorem thm_mpa_horosphere_33_layer_scale_span_and_symanzik_decay :
     horosphereLambdaR ^ 2 = 6 * horosphereLambdaR - 1 ∧
     (7 * (10 : ℝ) ^ 19) < horosphereLambdaR ^ 26 ∧
@@ -145,42 +148,227 @@ theorem thm_mpa_horosphere_33_layer_scale_span_and_symanzik_decay :
       mul_one_div_cancel (ne_of_gt hPos)
     rw [hCancel, one_pow, one_mul]
 
-/-! ## Section 2: AMR Patch Conservative Gauss-Law Flux Continuity -/
+/-! ## Section 2: Discrete 3D Finite-Volume Gauss Divergence & AMR Refluxing Conservation -/
 
-/-- Conservative coarse face flux obtained by refluxing (summing) all fine sub-face fluxes. -/
-def amrRefluxedFaceFlux {F S : ℕ} (subFlux : Fin F → Fin S → ℝ) (f : Fin F) : ℝ :=
-  ∑ s : Fin S, subFlux f s
+/-- Discrete 3D finite-volume cell divergence on a box `Fin nx x Fin ny x Fin nz`:
+    sum of the 6 signed outward face fluxes. Every shared interior face between adjacent cells
+    carries exact antisymmetric fluxes `F(a -> b) = -F(b -> a)`. -/
+def fvCellDiv3D {nx ny nz : ℕ}
+    (fx : Fin (nx + 1) → Fin ny → Fin nz → ℝ)
+    (fy : Fin nx → Fin (ny + 1) → Fin nz → ℝ)
+    (fz : Fin nx → Fin ny → Fin (nz + 1) → ℝ)
+    (i : Fin nx) (j : Fin ny) (k : Fin nz) : ℝ :=
+  (fx i.succ j k - fx i.castSucc j k) +
+  (fy i j.succ k - fy i j.castSucc k) +
+  (fz i j k.succ - fz i j k.castSucc)
 
-/-- Headline Theorem 2 (AMR Patch Conservative Gauss-Law Flux Continuity):
-    For any finite fine patch (`M` cells, `F` coarse interface faces, `S` fine sub-faces per
-    coarse face) obeying the discrete fine Gauss law `sum divFine = sum_{f,s} subFlux f s`,
-    conservative refluxing guarantees exact zero Gauss charge leakage across the scale seam,
-    whereas any non-conservative coarse-face mismatch `err` with nonzero net sum leaks
-    exactly `|sum err| > 0` spurious charge. -/
-theorem thm_mpa_amr_patch_gauss_flux_conservation
-    {M F S : ℕ}
-    (divFine : Fin M → ℝ)
-    (subFlux : Fin F → Fin S → ℝ)
-    (hFineGauss : (∑ i : Fin M, divFine i) = ∑ f : Fin F, ∑ s : Fin S, subFlux f s) :
-    ((∑ f : Fin F, amrRefluxedFaceFlux subFlux f) = ∑ i : Fin M, divFine i) ∧
-    (|(∑ f : Fin F, amrRefluxedFaceFlux subFlux f) - (∑ i : Fin M, divFine i)| = 0) ∧
-    (∀ (err : Fin F → ℝ), (∑ f : Fin F, err f) ≠ 0 →
-      |(∑ f : Fin F, (amrRefluxedFaceFlux subFlux f + err f)) - (∑ i : Fin M, divFine i)| =
-        |∑ f : Fin F, err f| ∧
-      0 < |(∑ f : Fin F, (amrRefluxedFaceFlux subFlux f + err f)) - (∑ i : Fin M, divFine i)|) := by
-  have hExact : (∑ f : Fin F, amrRefluxedFaceFlux subFlux f) = ∑ i : Fin M, divFine i := by
-    unfold amrRefluxedFaceFlux
-    exact hFineGauss.symm
-  refine ⟨hExact, ?_, ?_⟩
-  · rw [hExact, sub_self, abs_zero]
-  · intro err hErr
-    have hSplit :
-        (∑ f : Fin F, (amrRefluxedFaceFlux subFlux f + err f)) - (∑ i : Fin M, divFine i) =
-          ∑ f : Fin F, err f := by
-      rw [Finset.sum_add_distrib, hExact]
+/-- Net outward boundary flux across the 6 exterior faces of the 3D box. -/
+def fvBoundaryFlux3D {nx ny nz : ℕ}
+    (fx : Fin (nx + 1) → Fin ny → Fin nz → ℝ)
+    (fy : Fin nx → Fin (ny + 1) → Fin nz → ℝ)
+    (fz : Fin nx → Fin ny → Fin (nz + 1) → ℝ) : ℝ :=
+  (∑ j : Fin ny, ∑ k : Fin nz, (fx (Fin.last nx) j k - fx 0 j k)) +
+  (∑ i : Fin nx, ∑ k : Fin nz, (fy i (Fin.last ny) k - fy i 0 k)) +
+  (∑ i : Fin nx, ∑ j : Fin ny, (fz i j (Fin.last nz) - fz i j 0))
+
+/-- Map coarse face index `c : Fin n` and fine sub-index `s : Fin 2` to `Fin (2 * n)`. -/
+def amrFineIdx (n : ℕ) (c : Fin n) (s : Fin 2) : Fin (2 * n) :=
+  ⟨2 * c.val + s.val, by omega⟩
+
+/-- Conservative `2 x 2` AMR coarse-face refluxing flux summing the four fine sub-faces. -/
+def amrCoarseFaceFlux2x2 {a b : ℕ} (g : Fin (2 * a) → Fin (2 * b) → ℝ)
+    (ca : Fin a) (cb : Fin b) : ℝ :=
+  g (amrFineIdx a ca 0) (amrFineIdx b cb 0) +
+  g (amrFineIdx a ca 0) (amrFineIdx b cb 1) +
+  g (amrFineIdx a ca 1) (amrFineIdx b cb 0) +
+  g (amrFineIdx a ca 1) (amrFineIdx b cb 1)
+
+/-- Non-conservative single-point coarse-face stencil `4 * f(2u, 2v)` sampling only one sub-face. -/
+def amrSinglePointFaceFlux2x2 {a b : ℕ} (g : Fin (2 * a) → Fin (2 * b) → ℝ)
+    (ca : Fin a) (cb : Fin b) : ℝ :=
+  4 * g (amrFineIdx a ca 0) (amrFineIdx b cb 0)
+
+/-- Total conservative `2 x 2` refluxed coarse boundary flux across all 6 faces of a
+    `(2 * cx) x (2 * cy) x (2 * cz)` fine patch. -/
+def amrRefluxedBoundaryFlux3D {cx cy cz : ℕ}
+    (fx : Fin (2 * cx + 1) → Fin (2 * cy) → Fin (2 * cz) → ℝ)
+    (fy : Fin (2 * cx) → Fin (2 * cy + 1) → Fin (2 * cz) → ℝ)
+    (fz : Fin (2 * cx) → Fin (2 * cy) → Fin (2 * cz + 1) → ℝ) : ℝ :=
+  (∑ cj : Fin cy, ∑ ck : Fin cz,
+    amrCoarseFaceFlux2x2 (fun j k => fx (Fin.last (2 * cx)) j k - fx 0 j k) cj ck) +
+  (∑ ci : Fin cx, ∑ ck : Fin cz,
+    amrCoarseFaceFlux2x2 (fun i k => fy i (Fin.last (2 * cy)) k - fy i 0 k) ci ck) +
+  (∑ ci : Fin cx, ∑ cj : Fin cy,
+    amrCoarseFaceFlux2x2 (fun i j => fz i j (Fin.last (2 * cz)) - fz i j 0) ci cj)
+
+/-- Total non-conservative single-point coarse boundary flux across all 6 faces. -/
+def amrSinglePointBoundaryFlux3D {cx cy cz : ℕ}
+    (fx : Fin (2 * cx + 1) → Fin (2 * cy) → Fin (2 * cz) → ℝ)
+    (fy : Fin (2 * cx) → Fin (2 * cy + 1) → Fin (2 * cz) → ℝ)
+    (fz : Fin (2 * cx) → Fin (2 * cy) → Fin (2 * cz + 1) → ℝ) : ℝ :=
+  (∑ cj : Fin cy, ∑ ck : Fin cz,
+    amrSinglePointFaceFlux2x2 (fun j k => fx (Fin.last (2 * cx)) j k - fx 0 j k) cj ck) +
+  (∑ ci : Fin cx, ∑ ck : Fin cz,
+    amrSinglePointFaceFlux2x2 (fun i k => fy i (Fin.last (2 * cy)) k - fy i 0 k) ci ck) +
+  (∑ ci : Fin cx, ∑ cj : Fin cy,
+    amrSinglePointFaceFlux2x2 (fun i j => fz i j (Fin.last (2 * cz)) - fz i j 0) ci cj)
+
+private theorem mpa_fin_telescope :
+    ∀ {n : ℕ} (f : Fin (n + 1) → ℝ),
+      (∑ i : Fin n, (f i.succ - f i.castSucc)) = f (Fin.last n) - f 0
+  | 0, f => by simp
+  | n + 1, f => by
+      rw [Fin.sum_univ_castSucc]
+      have hPrev := mpa_fin_telescope (fun k : Fin (n + 1) => f k.castSucc)
+      have hStep :
+          (∑ x : Fin n, (f x.castSucc.succ - f x.castSucc.castSucc)) =
+            (∑ x : Fin n, (f x.succ.castSucc - f x.castSucc.castSucc)) := by
+        refine Finset.sum_congr rfl fun x _ => ?_
+        have hx : x.castSucc.succ = x.succ.castSucc := by
+          ext
+          simp
+        rw [hx]
+      rw [hStep, hPrev]
+      have hLastSucc : (Fin.last n).succ = Fin.last (n + 1) := by
+        ext
+        simp
+      have hZero : (0 : Fin (n + 1)).castSucc = (0 : Fin (n + 2)) := by
+        ext
+        simp
+      rw [hLastSucc, hZero]
       ring
-    rw [hSplit]
-    exact ⟨rfl, abs_pos.mpr hErr⟩
+
+private theorem mpa_sum_fin2_mul :
+    ∀ {n : ℕ} (f : Fin (2 * n) → ℝ),
+      (∑ u : Fin (2 * n), f u) =
+        ∑ c : Fin n, (f (amrFineIdx n c 0) + f (amrFineIdx n c 1))
+  | 0, f => by simp
+  | n + 1, f => by
+      rw [Fin.sum_univ_castSucc]
+      have hSplit :
+          (∑ u : Fin (2 * (n + 1)), f u) =
+            (∑ u : Fin (2 * n), f ⟨u.val, by omega⟩) +
+              f ⟨2 * n, by omega⟩ + f ⟨2 * n + 1, by omega⟩ := by
+        have h1 := Fin.sum_univ_castSucc (n := 2 * n + 1) (fun u : Fin (2 * n + 2) => f ⟨u.val, by omega⟩)
+        have h2 := Fin.sum_univ_castSucc (n := 2 * n) (fun u : Fin (2 * n + 1) => f ⟨u.val, by omega⟩)
+        simp only [Fin.val_castSucc, Fin.val_last] at h1 h2
+        have hEq : (∑ u : Fin (2 * (n + 1)), f u) =
+            ∑ u : Fin (2 * n + 2), f ⟨u.val, by omega⟩ := by
+          refine Fintype.sum_equiv (finCongr (by omega)) _ _ ?_
+          intro u
+          simp [finCongr]
+        rw [hEq, h1, h2]
+      rw [hSplit, mpa_sum_fin2_mul (fun u : Fin (2 * n) => f ⟨u.val, by omega⟩)]
+      have hBody :
+          (∑ c : Fin n,
+            (f ⟨(amrFineIdx n c 0).val, by omega⟩ + f ⟨(amrFineIdx n c 1).val, by omega⟩)) =
+          ∑ c : Fin n,
+            (f (amrFineIdx (n + 1) c.castSucc 0) + f (amrFineIdx (n + 1) c.castSucc 1)) := by
+        refine Finset.sum_congr rfl fun c _ => ?_
+        rfl
+      rw [hBody]
+      have hLast0 : amrFineIdx (n + 1) (Fin.last n) 0 = ⟨2 * n, by omega⟩ := by
+        ext; simp [amrFineIdx]
+      have hLast1 : amrFineIdx (n + 1) (Fin.last n) 1 = ⟨2 * n + 1, by omega⟩ := by
+        ext; simp [amrFineIdx]
+      rw [hLast0, hLast1]
+      ring
+
+private theorem mpa_sum_amr_2x2 {a b : ℕ} (g : Fin (2 * a) → Fin (2 * b) → ℝ) :
+    (∑ ca : Fin a, ∑ cb : Fin b, amrCoarseFaceFlux2x2 g ca cb) =
+      ∑ u : Fin (2 * a), ∑ v : Fin (2 * b), g u v := by
+  have h1 : ∀ u : Fin (2 * a),
+      (∑ v : Fin (2 * b), g u v) =
+        ∑ cb : Fin b, (g u (amrFineIdx b cb 0) + g u (amrFineIdx b cb 1)) :=
+    fun u => mpa_sum_fin2_mul (fun v => g u v)
+  simp_rw [h1]
+  rw [mpa_sum_fin2_mul (fun u => ∑ cb : Fin b, (g u (amrFineIdx b cb 0) + g u (amrFineIdx b cb 1)))]
+  refine Finset.sum_congr rfl fun ca _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun cb _ => ?_
+  unfold amrCoarseFaceFlux2x2
+  ring
+
+private theorem mpa_fv_gauss_3d {nx ny nz : ℕ}
+    (fx : Fin (nx + 1) → Fin ny → Fin nz → ℝ)
+    (fy : Fin nx → Fin (ny + 1) → Fin nz → ℝ)
+    (fz : Fin nx → Fin ny → Fin (nz + 1) → ℝ) :
+    (∑ i : Fin nx, ∑ j : Fin ny, ∑ k : Fin nz, fvCellDiv3D fx fy fz i j k) =
+      fvBoundaryFlux3D fx fy fz := by
+  unfold fvCellDiv3D fvBoundaryFlux3D
+  simp_rw [Finset.sum_add_distrib]
+  have hx :
+      (∑ i : Fin nx, ∑ j : Fin ny, ∑ k : Fin nz, (fx i.succ j k - fx i.castSucc j k)) =
+        ∑ j : Fin ny, ∑ k : Fin nz, (fx (Fin.last nx) j k - fx 0 j k) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    exact mpa_fin_telescope (fun i => fx i j k)
+  have hy :
+      (∑ i : Fin nx, ∑ j : Fin ny, ∑ k : Fin nz, (fy i j.succ k - fy i j.castSucc k)) =
+        ∑ i : Fin nx, ∑ k : Fin nz, (fy i (Fin.last ny) k - fy i 0 k) := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    exact mpa_fin_telescope (fun j => fy i j k)
+  have hz :
+      (∑ i : Fin nx, ∑ j : Fin ny, ∑ k : Fin nz, (fz i j k.succ - fz i j k.castSucc)) =
+        ∑ i : Fin nx, ∑ j : Fin ny, (fz i j (Fin.last nz) - fz i j 0) := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    refine Finset.sum_congr rfl fun j _ => ?_
+    exact mpa_fin_telescope (fun k => fz i j k)
+  rw [hx, hy, hz]
+
+/-- Headline Theorem 2 (Discrete 3D Finite-Volume Gauss Divergence & AMR Refluxing Conservation):
+    Scope: Proves unconditionally from first principles (with zero assumed Gauss hypothesis):
+    1. Exact discrete 3D finite-volume Gauss divergence theorem on any `nx x ny x nz` cell box:
+       summing all per-cell divergences telescopes every shared antisymmetric interior face
+       `F(a -> b) = -F(b -> a)` to zero, leaving strictly the 6-face exterior boundary flux.
+    2. Exact conservative `2 x 2` coarse-face AMR refluxing conservation on any
+       `(2 cx) x (2 cy) x (2 cz)` fine patch: total refluxed coarse boundary flux equals the
+       total interior cell divergence identically (`|coarse - div| = 0`).
+    3. Non-conservative single-point coarse-stencil leakage: whenever the single-point coarse
+       stencil `4 * f(2u, 2v)` differs from the `2 x 2` refluxed flux with nonzero net error,
+       the AMR boundary leaks exact nonzero spurious charge `|coarse_noncons - div| > 0`.
+    Does not prove: Elliptic PDE existence/regularity or multi-level iterative Poisson solver
+    convergence rates on curved or infinite lattices. -/
+theorem thm_mpa_amr_patch_gauss_flux_conservation :
+    (∀ {nx ny nz : ℕ}
+      (fx : Fin (nx + 1) → Fin ny → Fin nz → ℝ)
+      (fy : Fin nx → Fin (ny + 1) → Fin nz → ℝ)
+      (fz : Fin nx → Fin ny → Fin (nz + 1) → ℝ),
+      (∑ i : Fin nx, ∑ j : Fin ny, ∑ k : Fin nz, fvCellDiv3D fx fy fz i j k) =
+        fvBoundaryFlux3D fx fy fz) ∧
+    (∀ {cx cy cz : ℕ}
+      (fx : Fin (2 * cx + 1) → Fin (2 * cy) → Fin (2 * cz) → ℝ)
+      (fy : Fin (2 * cx) → Fin (2 * cy + 1) → Fin (2 * cz) → ℝ)
+      (fz : Fin (2 * cx) → Fin (2 * cy) → Fin (2 * cz + 1) → ℝ),
+      let totalDiv := ∑ i : Fin (2 * cx), ∑ j : Fin (2 * cy), ∑ k : Fin (2 * cz),
+        fvCellDiv3D fx fy fz i j k
+      amrRefluxedBoundaryFlux3D fx fy fz = totalDiv ∧
+      |amrRefluxedBoundaryFlux3D fx fy fz - totalDiv| = 0 ∧
+      (amrSinglePointBoundaryFlux3D fx fy fz ≠ amrRefluxedBoundaryFlux3D fx fy fz →
+        0 < |amrSinglePointBoundaryFlux3D fx fy fz - totalDiv|)) := by
+  refine ⟨fun fx fy fz => mpa_fv_gauss_3d fx fy fz, ?_⟩
+  intro cx cy cz fx fy fz
+  dsimp only
+  have hGauss := mpa_fv_gauss_3d fx fy fz
+  have hReflux : amrRefluxedBoundaryFlux3D fx fy fz = fvBoundaryFlux3D fx fy fz := by
+    unfold amrRefluxedBoundaryFlux3D fvBoundaryFlux3D
+    rw [mpa_sum_amr_2x2 (fun j k => fx (Fin.last (2 * cx)) j k - fx 0 j k),
+        mpa_sum_amr_2x2 (fun i k => fy i (Fin.last (2 * cy)) k - fy i 0 k),
+        mpa_sum_amr_2x2 (fun i j => fz i j (Fin.last (2 * cz)) - fz i j 0)]
+  have hEq :
+      amrRefluxedBoundaryFlux3D fx fy fz =
+        ∑ i : Fin (2 * cx), ∑ j : Fin (2 * cy), ∑ k : Fin (2 * cz),
+          fvCellDiv3D fx fy fz i j k := by
+    rw [hReflux, hGauss]
+  refine ⟨hEq, ?_, ?_⟩
+  · rw [hEq, sub_self, abs_zero]
+  · intro hNe
+    rw [← hEq]
+    exact abs_pos.mpr (sub_ne_zero.mpr hNe)
 
 /-! ## Section 3: 3-Quark Fermat-Torricelli Y-Junction Steiner String Geometry -/
 
@@ -329,7 +517,7 @@ private theorem mpa_equil_origin_optimal (s : ℝ) (hs : 0 < s) (p : Vec3) :
   linarith
 
 /-- Headline Theorem 3 (3-Quark Fermat-Torricelli Y-Junction Steiner String Optimality):
-    Proves unconditionally:
+    Scope: Proves unconditionally:
     1. Universal lower bound (half-perimeter Delta-ansatz): for all `r1, r2, r3, p in R^3`,
        `d12 + d23 + d31 <= 2 (|r1 - p| + |r2 - p| + |r3 - p|)`.
     2. Exact equilateral 3-quark Y-junction ratio `1 / sqrt(3)` and global centroid optimality:
@@ -339,7 +527,9 @@ private theorem mpa_equil_origin_optimal (s : ℝ) (hs : 0 < s) (p : Vec3) :
     3. Universal general-triangle upper bound: for every non-negative Ravi triple `(x, y, z)`
        with sides `d1 = x + y`, `d2 = y + z`, `d3 = z + x` and Heron area
        `A = sqrt((x + y + z) x y z)`, the exact Fermat-Torricelli squared length
-       `L_Y^2 = (d1^2 + d2^2 + d3^2) / 2 + 2 sqrt(3) A` satisfies `3 L_Y^2 <= (d1 + d2 + d3)^2`. -/
+       `L_Y^2 = (d1^2 + d2^2 + d3^2) / 2 + 2 sqrt(3) A` satisfies `3 L_Y^2 <= (d1 + d2 + d3)^2`.
+    Does not prove: Non-perturbative `SU(3)` lattice Yang-Mills emergence of linear string tension
+    `sigma` or relativistic 3-quark QCD hadron mass spectrum. -/
 theorem thm_mpa_fermat_y_junction_beats_delta_string_and_triangle :
     (∀ r1 r2 r3 p : Vec3,
       dist3 r1 r2 + dist3 r2 r3 + dist3 r3 r1 ≤
@@ -473,18 +663,20 @@ def twoElectronEnergy {N : ℕ} (psi : Fin N → Fin N → ℝ) (V : Fin N → F
   ∑ i : Fin N, ∑ j : Fin N, (psi i j) ^ 2 * V i j
 
 /-- Headline Theorem 4 (`2T` Spinor Pauli Antisymmetry & Helium Ortho-Para Splitting):
-    Bridged to the `2T = SL(2, 3)` central spinor sign `-1` (`|2T| = 24`, `(-1)^2 = 1`):
+    Scope: Records the 24-element Hurwitz `2T = SL(2, 3)` spinor group verification and proves:
     1. Any fermionic two-particle spatial amplitude obeying `psi y x = (-1) * psi x y`
        vanishes identically on the coincidence diagonal (`psi x x = 0`), whereas any bosonic
        state with `psi x x != 0` has strictly positive double-occupancy probability.
     2. For any finite basis `Fin N`, orthonormal orbitals `phi1, phi2`, and symmetric
        interaction `V`, both `psi_para` (`+1`) and `psi_ortho` (`-1`) are exactly unit-normalized,
        satisfy `E_para = J + K` and `E_ortho = J - K`, yield exact exchange splitting
-       `E_para - E_ortho = 2 K`, and order `E_ortho < E_para` strictly whenever `K > 0`. -/
+       `E_para - E_ortho = 2 K`, and order `E_ortho < E_para` strictly whenever `K > 0`.
+    Does not prove: A derivation of the relativistic spin-statistics theorem linking the `2T`
+    central element `-1` to two-particle exchange antisymmetry (that link is postulated here),
+    nor multi-electron continuum Hartree-Fock / configuration-interaction convergence. -/
 theorem thm_mpa_pauli_antisymmetry_excludes_double_occupancy_and_splits_he :
     (Fintype.card (Fin 24) = 24 ∧
-      (∀ (i : Fin 24), Vibe.Base.BinaryTetrahedral.isHurwitz2T (Vibe.Base.BinaryTetrahedral.hurwitz2T i) = true) ∧
-      ((-1 : ℝ) * (-1 : ℝ) = 1)) ∧
+      (∀ (i : Fin 24), Vibe.Base.BinaryTetrahedral.isHurwitz2T (Vibe.Base.BinaryTetrahedral.hurwitz2T i) = true)) ∧
     (∀ {α : Type} (psi : α → α → ℝ),
       (∀ x y, psi y x = (-1) * psi x y) → (∀ x, psi x x = 0)) ∧
     (∀ {α : Type} (psi : α → α → ℝ) (x : α),
@@ -505,7 +697,7 @@ theorem thm_mpa_pauli_antisymmetry_excludes_double_occupancy_and_splits_he :
       twoElectronEnergy psiOrtho V = J - K ∧
       twoElectronEnergy psiPara V - twoElectronEnergy psiOrtho V = 2 * K ∧
       (0 < K → twoElectronEnergy psiOrtho V < twoElectronEnergy psiPara V)) := by
-  refine ⟨⟨by simp, by decide, by norm_num⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨by simp, by decide⟩, ?_, ?_, ?_⟩
   · intro α psi hAnti x
     have hxx := hAnti x x
     linarith
@@ -662,12 +854,15 @@ private theorem mpa_comm_pow {n : ℕ} (U H : Matrix (Fin n) (Fin n) ℂ) (hC : 
       rw [pow_succ, Matrix.mul_assoc, hC, ← Matrix.mul_assoc, ih, Matrix.mul_assoc]
 
 /-- Headline Theorem 5 (Unitary Radiative Capture Conservation & Zero-Snapshot Lifting-Verlet Rewind):
+    Scope:
     1. For any finite-dimensional coupled atom-plus-bulk system `(U, H)` with `U^H U = I` and
        `U H = H U`, every discrete step count `T : N` preserves exact state norm, exact total
        system-plus-bath energy `E(t) = E(0)`, and exact unitary time-reversal return.
     2. For any `N` atoms and any integer force and drift maps `(F, G)`, integer lifting-Verlet
        is an exact bijection (`verletBwd o verletFwd = id`, `verletFwd o verletBwd = id`), so
-       `verletBwd^[T] (verletFwd^[T] s) = s` with zero snapshots and zero bit drift for all `T`. -/
+       `verletBwd^[T] (verletFwd^[T] s) = s` with zero snapshots and zero bit drift for all `T`.
+    Does not prove: Infinite-volume Markovian master-equation limits, continuous-spectrum
+    scattering completeness, or symplectic shadow-Hamiltonian bounds for quantized integer forces. -/
 theorem thm_mpa_unitary_radiative_capture_and_energy_conservation :
     (∀ {n : ℕ} (U H : Matrix (Fin n) (Fin n) ℂ),
       Uᴴ * U = 1 → U * H = H * U →

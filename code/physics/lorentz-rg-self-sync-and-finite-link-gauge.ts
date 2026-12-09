@@ -19,10 +19,80 @@ export const CRAB_NEBULA_BOUND = 1.0e-15
 const PI = Math.PI
 const SQRT2 = Math.SQRT2
 const SQRT3 = Math.sqrt(3)
-const SQRT6 = Math.sqrt(6)
+const PHI_GOLD = 0.5 * (1 + Math.sqrt(5))
 
 // =================================================================================================
-// PART 1: COUPLED 4D D4 GAUGE-YUKAWA LORENTZ RG FIXED-POINT FLOW
+// DETERMINISTIC CYCLIC JACOBI SYMMETRIC EIGENSOLVER (ZERO EXTERNAL DEPENDENCIES)
+// =================================================================================================
+
+export function jacobiSymEigen(aIn: readonly (readonly number[])[]): {
+  readonly values: readonly number[]
+  readonly vectors: readonly (readonly number[])[]
+} {
+  const n = aIn.length
+  const a: number[][] = aIn.map((row) => [...row])
+  const v: number[][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+  )
+  for (let sweep = 0; sweep < 120; sweep += 1) {
+    let maxOff = 0
+    for (let p = 0; p < n; p += 1) {
+      for (let q = p + 1; q < n; q += 1) {
+        const apq = Math.abs(a[p]![q]!)
+        if (apq > maxOff) maxOff = apq
+      }
+    }
+    if (maxOff < 1e-15) break
+    for (let p = 0; p < n; p += 1) {
+      for (let q = p + 1; q < n; q += 1) {
+        const apq = a[p]![q]!
+        if (Math.abs(apq) < 1e-16) continue
+        const diff = a[q]![q]! - a[p]![p]!
+        let t: number
+        if (Math.abs(diff) < 1e-30) {
+          t = apq >= 0 ? 1 : -1
+        } else {
+          const tau = diff / (2 * apq)
+          t =
+            tau >= 0
+              ? 1 / (tau + Math.sqrt(1 + tau * tau))
+              : -1 / (-tau + Math.sqrt(1 + tau * tau))
+        }
+        const c = 1 / Math.sqrt(1 + t * t)
+        const s = t * c
+        const app = a[p]![p]!
+        const aqq = a[q]![q]!
+        a[p]![p] = app - t * apq
+        a[q]![q] = aqq + t * apq
+        a[p]![q] = 0
+        a[q]![p] = 0
+        for (let r = 0; r < n; r += 1) {
+          if (r !== p && r !== q) {
+            const arp = a[r]![p]!
+            const arq = a[r]![q]!
+            a[r]![p] = c * arp - s * arq
+            a[p]![r] = a[r]![p]!
+            a[r]![q] = s * arp + c * arq
+            a[q]![r] = a[r]![q]!
+          }
+        }
+        for (let r = 0; r < n; r += 1) {
+          const vrp = v[r]![p]!
+          const vrq = v[r]![q]!
+          v[r]![p] = c * vrp - s * vrq
+          v[r]![q] = s * vrp + c * vrq
+        }
+      }
+    }
+  }
+  const idx = Array.from({ length: n }, (_, i) => i).sort((i, j) => a[i]![i]! - a[j]![j]!)
+  const values = idx.map((orig) => a[orig]![orig]!)
+  const vectors = Array.from({ length: n }, (_, row) => idx.map((orig) => v[row]![orig]!))
+  return { values, vectors }
+}
+
+// =================================================================================================
+// PART 1: EXACT 1-LOOP QED, QCD, AND 9-SPECIES GAUGE-INVARIANT STANDARD MODEL LORENTZ RG FLOW
 // =================================================================================================
 
 export interface SmCouplings {
@@ -40,16 +110,14 @@ export function smCouplingsAtMz(): SmCouplings {
   return { g1, g2, g3, yt: YT_MZ }
 }
 
-export function smESq(c: SmCouplings): number {
-  const gy2 = 0.6 * c.g1 * c.g1
-  const g22 = c.g2 * c.g2
-  return (g22 * gy2) / (g22 + gy2)
+export function smGySq(c: SmCouplings): number {
+  return 0.6 * c.g1 * c.g1
 }
 
-export function smSin2Tw(c: SmCouplings): number {
-  const gy2 = 0.6 * c.g1 * c.g1
+export function smESq(c: SmCouplings): number {
+  const gy2 = smGySq(c)
   const g22 = c.g2 * c.g2
-  return gy2 / (g22 + gy2)
+  return (g22 * gy2) / (g22 + gy2)
 }
 
 function addCouplings(a: SmCouplings, b: SmCouplings, h: number): SmCouplings {
@@ -99,63 +167,104 @@ function rk4StepCouplings(c: SmCouplings, h: number): SmCouplings {
   }
 }
 
+// Exact 1-loop pure QED (N_f = 1): mu d(c_f - c_gamma)/dmu = +(e^2 / (2 pi^2)) (c_f - c_gamma)
 export function gammaQed(c: SmCouplings): number {
-  return smESq(c) / (3 * PI * PI)
+  return smESq(c) / (2 * PI * PI)
 }
 
+// Exact 1-loop pure QCD (N_f = 6, C_F = 4/3, T_F = 1/2): +(2 C_F + T_F N_f) g_3^2 / (6 pi^2)
 export function gammaQcd(c: SmCouplings): number {
   const cf = 4 / 3
   const tfNf = 3
-  return (((2 / 3) * cf + (1 / 3) * tfNf) * c.g3 * c.g3) / (3 * PI * PI)
+  return ((2 * cf + tfNf) * c.g3 * c.g3) / (6 * PI * PI)
 }
 
-export type Mat4 = readonly [
-  readonly [number, number, number, number],
-  readonly [number, number, number, number],
-  readonly [number, number, number, number],
-  readonly [number, number, number, number],
+export type Vec9 = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
 ]
 
-export type Vec4 = readonly [number, number, number, number]
+export type Mat9 = readonly [Vec9, Vec9, Vec9, Vec9, Vec9, Vec9, Vec9, Vec9, Vec9]
 
-export function gammaLvMatrix(c: SmCouplings, signFlip = 1): Mat4 {
-  const inv3pi2 = 1 / (3 * PI * PI)
-  const e2 = smESq(c)
-  const g2Sq = c.g2 * c.g2
+export const SM9_PI_WEIGHTS: Vec9 = [4.5, 2.25, 2.25, 1.5, 0.75, 1 / 3, 8, 3, 1]
+export const SM9_INIT_C0: Vec9 = [1.0, 0.8, 0.6, -0.5, -0.7, 0.4, 0.0, 0.25, -0.25]
+
+function toVec9(arr: readonly number[]): Vec9 {
+  return [
+    arr[0]!,
+    arr[1]!,
+    arr[2]!,
+    arr[3]!,
+    arr[4]!,
+    arr[5]!,
+    arr[6]!,
+    arr[7]!,
+    arr[8]!,
+  ]
+}
+
+export function gammaLvMatrix9(c: SmCouplings, signFlip = 1): Mat9 {
+  const pi2 = PI * PI
   const g3Sq = c.g3 * c.g3
+  const g2Sq = c.g2 * c.g2
+  const gySq = smGySq(c)
   const ytSq = c.yt * c.yt
-  const s2w = smSin2Tw(c)
 
-  const cf = 4 / 3
-  const tfNf = 3
-  const qqAvgSq = 5 / 18
-  const ncNgenQsum = 5
-  const ngenQl = 3
+  const w: number[][] = Array.from({ length: 9 }, () => new Array<number>(9).fill(0))
 
-  const w: [number, number, number, number][] = [
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-  ]
-  w[0]![2] = (2 / 3) * cf * g3Sq * inv3pi2
-  w[2]![0] = (1 / 3) * tfNf * g3Sq * inv3pi2
-  w[0]![3] = ((2 / 3) * qqAvgSq * e2 + 0.25 * ytSq * s2w) * inv3pi2
-  w[3]![0] = (1 / 3) * ncNgenQsum * e2 * inv3pi2
-  w[1]![3] = (2 / 3) * e2 * inv3pi2
-  w[3]![1] = (1 / 3) * ngenQl * e2 * inv3pi2
-  w[0]![1] = (1 / 6) * 0.75 * g2Sq * inv3pi2
-  w[1]![0] = (1 / 6) * 3 * 0.75 * g2Sq * inv3pi2
+  // 1. Weyl fermion -> gauge boson: C_2(R) g_A^2 / (3 pi^2)
+  w[0]![6] = ((4 / 3) * g3Sq) / (3 * pi2)
+  w[0]![7] = ((3 / 4) * g2Sq) / (3 * pi2)
+  w[0]![8] = ((1 / 36) * gySq) / (3 * pi2)
+  w[1]![6] = ((4 / 3) * g3Sq) / (3 * pi2)
+  w[1]![8] = ((4 / 9) * gySq) / (3 * pi2)
+  w[2]![6] = ((4 / 3) * g3Sq) / (3 * pi2)
+  w[2]![8] = ((1 / 9) * gySq) / (3 * pi2)
+  w[3]![7] = ((3 / 4) * g2Sq) / (3 * pi2)
+  w[3]![8] = ((1 / 4) * gySq) / (3 * pi2)
+  w[4]![8] = gySq / (3 * pi2)
 
-  const m: [number, number, number, number][] = [
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-  ]
-  for (let i = 0; i < 4; i += 1) {
+  // 2. Complex scalar Higgs -> gauge boson: C_2(R_H) g_A^2 / (4 pi^2)
+  w[5]![7] = ((3 / 4) * g2Sq) / (4 * pi2)
+  w[5]![8] = ((1 / 4) * gySq) / (4 * pi2)
+
+  // 3. Gauge boson -> Weyl fermions (N_g = 3, N_c = 3)
+  w[6]![0] = (3 * g3Sq) / (12 * pi2)
+  w[6]![1] = (1.5 * g3Sq) / (12 * pi2)
+  w[6]![2] = (1.5 * g3Sq) / (12 * pi2)
+
+  w[7]![0] = (4.5 * g2Sq) / (12 * pi2)
+  w[7]![3] = (1.5 * g2Sq) / (12 * pi2)
+
+  w[8]![0] = (0.5 * gySq) / (12 * pi2)
+  w[8]![1] = (4 * gySq) / (12 * pi2)
+  w[8]![2] = gySq / (12 * pi2)
+  w[8]![3] = (1.5 * gySq) / (12 * pi2)
+  w[8]![4] = (3 * gySq) / (12 * pi2)
+
+  // 4. Gauge boson -> Complex scalar Higgs
+  w[7]![5] = (0.5 * g2Sq) / (24 * pi2)
+  w[8]![5] = (0.5 * gySq) / (24 * pi2)
+
+  // 5. Top Yukawa y_t coupling ONLY (Q, u) <-> H (zero direct q-l or q-B Yukawa entries)
+  w[5]![0] = (3 * ytSq) / (16 * pi2)
+  w[5]![1] = (3 * ytSq) / (16 * pi2)
+  w[0]![5] = ytSq / (3 * 24 * pi2)
+  w[0]![1] = ytSq / (3 * 48 * pi2)
+  w[1]![5] = (2 * ytSq) / (3 * 24 * pi2)
+  w[1]![0] = (2 * ytSq) / (3 * 48 * pi2)
+
+  const m: number[][] = Array.from({ length: 9 }, () => new Array<number>(9).fill(0))
+  for (let i = 0; i < 9; i += 1) {
     let diag = 0
-    for (let j = 0; j < 4; j += 1) {
+    for (let j = 0; j < 9; j += 1) {
       if (i !== j) {
         m[i]![j] = -signFlip * w[i]![j]!
         diag += signFlip * w[i]![j]!
@@ -163,47 +272,50 @@ export function gammaLvMatrix(c: SmCouplings, signFlip = 1): Mat4 {
     }
     m[i]![i] = diag
   }
-  return [m[0]!, m[1]!, m[2]!, m[3]!]
-}
-
-export function mat4Vec(m: Mat4, v: Vec4): Vec4 {
   return [
-    m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2] + m[0][3] * v[3],
-    m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2] + m[1][3] * v[3],
-    m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2] + m[2][3] * v[3],
-    m[3][0] * v[0] + m[3][1] * v[1] + m[3][2] * v[2] + m[3][3] * v[3],
+    toVec9(m[0]!),
+    toVec9(m[1]!),
+    toVec9(m[2]!),
+    toVec9(m[3]!),
+    toVec9(m[4]!),
+    toVec9(m[5]!),
+    toVec9(m[6]!),
+    toVec9(m[7]!),
+    toVec9(m[8]!),
   ]
 }
 
-export function gammaLvEigenvalues(m: Mat4): Vec4 {
-  const a00 = m[0][0] - m[3][0]
-  const a01 = m[0][1] - m[3][1]
-  const a02 = m[0][2] - m[3][2]
-  const a10 = m[1][0] - m[3][0]
-  const a11 = m[1][1] - m[3][1]
-  const a12 = m[1][2] - m[3][2]
-  const a20 = m[2][0] - m[3][0]
-  const a21 = m[2][1] - m[3][1]
-  const a22 = m[2][2] - m[3][2]
+export function mat9Vec(m: Mat9, v: Vec9): Vec9 {
+  const out = new Array<number>(9).fill(0)
+  for (let i = 0; i < 9; i += 1) {
+    let acc = 0
+    for (let j = 0; j < 9; j += 1) {
+      acc += m[i]![j]! * v[j]!
+    }
+    out[i] = acc
+  }
+  return toVec9(out)
+}
 
-  const c2 = a00 + a11 + a22
-  const c1 = a00 * a11 - a01 * a10 + (a00 * a22 - a02 * a20) + (a11 * a22 - a12 * a21)
-  const c0 =
-    a00 * (a11 * a22 - a12 * a21) -
-    a01 * (a10 * a22 - a12 * a20) +
-    a02 * (a10 * a21 - a11 * a20)
+export function detailedBalanceMaxErr9(m: Mat9): number {
+  let err = 0
+  for (let i = 0; i < 9; i += 1) {
+    for (let j = i + 1; j < 9; j += 1) {
+      const lhs = SM9_PI_WEIGHTS[i]! * -m[i]![j]!
+      const rhs = SM9_PI_WEIGHTS[j]! * -m[j]![i]!
+      err = Math.max(err, Math.abs(lhs - rhs))
+    }
+  }
+  return err
+}
 
-  const p = c1 - (c2 * c2) / 3
-  const q = (-2 * c2 * c2 * c2) / 27 + (c2 * c1) / 3 - c0
-  const r = Math.sqrt(Math.max(0, -p / 3))
-  const cosArg = r > 0 ? Math.acos(Math.max(-1, Math.min(1, -q / (2 * r * r * r)))) : 0
-  const eigs = [
-    0,
-    c2 / 3 + 2 * r * Math.cos(cosArg / 3),
-    c2 / 3 + 2 * r * Math.cos((cosArg + 2 * PI) / 3),
-    c2 / 3 + 2 * r * Math.cos((cosArg + 4 * PI) / 3),
-  ].sort((x, y) => x - y)
-  return [eigs[0]!, eigs[1]!, eigs[2]!, eigs[3]!]
+export function gammaLvEigenvalues9(m: Mat9): Vec9 {
+  const sq = SM9_PI_WEIGHTS.map((p) => Math.sqrt(p))
+  const s: number[][] = Array.from({ length: 9 }, (_, i) =>
+    Array.from({ length: 9 }, (_, j) => (sq[i]! * m[i]![j]!) / sq[j]!),
+  )
+  const { values } = jacobiSymEigen(s)
+  return toVec9(values)
 }
 
 interface RgState {
@@ -212,17 +324,17 @@ interface RgState {
   readonly dcQedRep: number
   readonly dcQcd: number
   readonly dcQcdRep: number
-  readonly smC: Vec4
-  readonly smCRep: Vec4
+  readonly smC: Vec9
+  readonly smCRep: Vec9
 }
 
 function rgRhs(s: RgState, signFactor: number): RgState {
   const dc = smBeta(s.c)
   const gq = signFactor * gammaQed(s.c)
   const gc = signFactor * gammaQcd(s.c)
-  const m = gammaLvMatrix(s.c, signFactor)
-  const dsm = mat4Vec(m, s.smC)
-  const dsmR = mat4Vec(m, s.smCRep)
+  const m = gammaLvMatrix9(s.c, signFactor)
+  const dsm = mat9Vec(m, s.smC)
+  const dsmR = mat9Vec(m, s.smCRep)
   return {
     c: dc,
     dcQed: gq * s.dcQed,
@@ -230,7 +342,7 @@ function rgRhs(s: RgState, signFactor: number): RgState {
     dcQcd: gc * s.dcQcd,
     dcQcdRep: -gc * s.dcQcdRep,
     smC: dsm,
-    smCRep: [-dsmR[0], -dsmR[1], -dsmR[2], -dsmR[3]],
+    smCRep: toVec9(dsmR.map((x) => -x)),
   }
 }
 
@@ -241,18 +353,8 @@ function rgAddScaled(a: RgState, b: RgState, h: number): RgState {
     dcQedRep: a.dcQedRep + h * b.dcQedRep,
     dcQcd: a.dcQcd + h * b.dcQcd,
     dcQcdRep: a.dcQcdRep + h * b.dcQcdRep,
-    smC: [
-      a.smC[0] + h * b.smC[0],
-      a.smC[1] + h * b.smC[1],
-      a.smC[2] + h * b.smC[2],
-      a.smC[3] + h * b.smC[3],
-    ],
-    smCRep: [
-      a.smCRep[0] + h * b.smCRep[0],
-      a.smCRep[1] + h * b.smCRep[1],
-      a.smCRep[2] + h * b.smCRep[2],
-      a.smCRep[3] + h * b.smCRep[3],
-    ],
+    smC: toVec9(a.smC.map((x, i) => x + h * b.smC[i]!)),
+    smCRep: toVec9(a.smCRep.map((x, i) => x + h * b.smCRep[i]!)),
   }
 }
 
@@ -269,8 +371,8 @@ function integrateRgDownward(
     dcQedRep: 1,
     dcQcd: 1,
     dcQcdRep: 1,
-    smC: [1, -0.5, 0, 0.25],
-    smCRep: [1, -0.5, 0, 0.25],
+    smC: SM9_INIT_C0,
+    smCRep: SM9_INIT_C0,
   }
   for (let step = 0; step < steps; step += 1) {
     const k1 = rgRhs(s, signFactor)
@@ -290,28 +392,29 @@ function integrateRgDownward(
       dcQcd: s.dcQcd + (h / 6) * (k1.dcQcd + 2 * k2.dcQcd + 2 * k3.dcQcd + k4.dcQcd),
       dcQcdRep:
         s.dcQcdRep + (h / 6) * (k1.dcQcdRep + 2 * k2.dcQcdRep + 2 * k3.dcQcdRep + k4.dcQcdRep),
-      smC: [
-        s.smC[0] + (h / 6) * (k1.smC[0] + 2 * k2.smC[0] + 2 * k3.smC[0] + k4.smC[0]),
-        s.smC[1] + (h / 6) * (k1.smC[1] + 2 * k2.smC[1] + 2 * k3.smC[1] + k4.smC[1]),
-        s.smC[2] + (h / 6) * (k1.smC[2] + 2 * k2.smC[2] + 2 * k3.smC[2] + k4.smC[2]),
-        s.smC[3] + (h / 6) * (k1.smC[3] + 2 * k2.smC[3] + 2 * k3.smC[3] + k4.smC[3]),
-      ],
-      smCRep: [
-        s.smCRep[0] + (h / 6) * (k1.smCRep[0] + 2 * k2.smCRep[0] + 2 * k3.smCRep[0] + k4.smCRep[0]),
-        s.smCRep[1] + (h / 6) * (k1.smCRep[1] + 2 * k2.smCRep[1] + 2 * k3.smCRep[1] + k4.smCRep[1]),
-        s.smCRep[2] + (h / 6) * (k1.smCRep[2] + 2 * k2.smCRep[2] + 2 * k3.smCRep[2] + k4.smCRep[2]),
-        s.smCRep[3] + (h / 6) * (k1.smCRep[3] + 2 * k2.smCRep[3] + 2 * k3.smCRep[3] + k4.smCRep[3]),
-      ],
+      smC: toVec9(
+        s.smC.map((x, i) => x + (h / 6) * (k1.smC[i]! + 2 * k2.smC[i]! + 2 * k3.smC[i]! + k4.smC[i]!)),
+      ),
+      smCRep: toVec9(
+        s.smCRep.map(
+          (x, i) =>
+            x + (h / 6) * (k1.smCRep[i]! + 2 * k2.smCRep[i]! + 2 * k3.smCRep[i]! + k4.smCRep[i]!),
+        ),
+      ),
     }
   }
   return s
 }
 
-function diffL2Norm(v: Vec4): number {
-  const mean = 0.25 * (v[0] + v[1] + v[2] + v[3])
-  return Math.sqrt(
-    (v[0] - mean) ** 2 + (v[1] - mean) ** 2 + (v[2] - mean) ** 2 + (v[3] - mean) ** 2,
-  )
+function diffL2Norm9(v: Vec9): number {
+  const mean = v.reduce((a, b) => a + b, 0) / 9
+  return Math.sqrt(v.reduce((acc, x) => acc + (x - mean) ** 2, 0))
+}
+
+function diffPiNorm9(v: Vec9): number {
+  const wSum = SM9_PI_WEIGHTS.reduce((a, b) => a + b, 0)
+  const mean = v.reduce((acc, x, i) => acc + SM9_PI_WEIGHTS[i]! * x, 0) / wSum
+  return Math.sqrt(v.reduce((acc, x, i) => acc + SM9_PI_WEIGHTS[i]! * (x - mean) ** 2, 0))
 }
 
 export interface LivePart1Summary {
@@ -321,6 +424,7 @@ export interface LivePart1Summary {
   readonly cPl: SmCouplings
   readonly rk4StepHalvingMaxErr: number
   readonly wardShiftNullMaxErr: number
+  readonly detailedBalanceMaxErr: number
   readonly qedGammaMz: number
   readonly qedGammaMpl: number
   readonly qedIrRatio: number
@@ -329,16 +433,20 @@ export interface LivePart1Summary {
   readonly qcdGammaMpl: number
   readonly qcdIrRatio: number
   readonly qcdRepulsiveRatio: number
-  readonly smEigsMz: Vec4
-  readonly smEigsMpl: Vec4
+  readonly smEigsMz: Vec9
+  readonly smEigsMpl: Vec9
   readonly smIrCqCg: number
-  readonly smIrClCgamma: number
-  readonly smIrCgCgamma: number
+  readonly smIrCeCb: number
+  readonly smIrCgCb: number
+  readonly smIrChCq: number
   readonly smIrL2Ratio: number
+  readonly smIrPiNormRatio: number
   readonly smRepCqCg: number
-  readonly smRepClCgamma: number
-  readonly smRepCgCgamma: number
+  readonly smRepCeCb: number
+  readonly smRepCgCb: number
+  readonly smRepChCq: number
   readonly smRepL2Ratio: number
+  readonly smRepPiNormRatio: number
   readonly uvResidualNeededForCrab: number
 }
 
@@ -360,33 +468,40 @@ export function runLivePart1Audit(signFactor = 1): LivePart1Summary {
   stepErr = Math.max(stepErr, Math.abs(s1.dcQedRep - s2.dcQedRep))
   stepErr = Math.max(stepErr, Math.abs(s1.dcQcdRep - s2.dcQcdRep))
   stepErr = Math.max(stepErr, Math.abs(s1.c.g3 - cMz.g3))
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 9; i += 1) {
     stepErr = Math.max(stepErr, Math.abs(s1.smC[i]! - s2.smC[i]!))
   }
 
-  const mMz = gammaLvMatrix(cMz, signFactor)
-  const mPl = gammaLvMatrix(cPl, signFactor)
-  const shiftMz = mat4Vec(mMz, [1, 1, 1, 1])
-  const shiftPl = mat4Vec(mPl, [1, 1, 1, 1])
+  const mMz = gammaLvMatrix9(cMz, signFactor)
+  const mPl = gammaLvMatrix9(cPl, signFactor)
+  const ones: Vec9 = [1, 1, 1, 1, 1, 1, 1, 1, 1]
+  const shiftMz = mat9Vec(mMz, ones)
+  const shiftPl = mat9Vec(mPl, ones)
   let wardErr = 0
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 9; i += 1) {
     wardErr = Math.max(wardErr, Math.abs(shiftMz[i]!), Math.abs(shiftPl[i]!))
   }
+  const dbErr = Math.max(detailedBalanceMaxErr9(mMz), detailedBalanceMaxErr9(mPl))
 
-  const c0: Vec4 = [1, -0.5, 0, 0.25]
-  const norm0 = diffL2Norm(c0)
+  const c0 = SM9_INIT_C0
+  const norm0 = diffL2Norm9(c0)
+  const piNorm0 = diffPiNorm9(c0)
 
-  const smIrCqCg = Math.abs(s1.smC[0] - s1.smC[2]) / Math.abs(c0[0] - c0[2])
-  const smIrClCgamma = Math.abs(s1.smC[1] - s1.smC[3]) / Math.abs(c0[1] - c0[3])
-  const smIrCgCgamma = Math.abs(s1.smC[2] - s1.smC[3]) / Math.abs(c0[2] - c0[3])
-  const smIrL2Ratio = diffL2Norm(s1.smC) / norm0
+  const smIrCqCg = Math.abs(s1.smC[0] - s1.smC[6]) / Math.abs(c0[0] - c0[6])
+  const smIrCeCb = Math.abs(s1.smC[4] - s1.smC[8]) / Math.abs(c0[4] - c0[8])
+  const smIrCgCb = Math.abs(s1.smC[6] - s1.smC[8]) / Math.abs(c0[6] - c0[8])
+  const smIrChCq = Math.abs(s1.smC[5] - s1.smC[0]) / Math.abs(c0[5] - c0[0])
+  const smIrL2Ratio = diffL2Norm9(s1.smC) / norm0
+  const smIrPiNormRatio = diffPiNorm9(s1.smC) / piNorm0
 
-  const smRepCqCg = Math.abs(s1.smCRep[0] - s1.smCRep[2]) / Math.abs(c0[0] - c0[2])
-  const smRepClCgamma = Math.abs(s1.smCRep[1] - s1.smCRep[3]) / Math.abs(c0[1] - c0[3])
-  const smRepCgCgamma = Math.abs(s1.smCRep[2] - s1.smCRep[3]) / Math.abs(c0[2] - c0[3])
-  const smRepL2Ratio = diffL2Norm(s1.smCRep) / norm0
+  const smRepCqCg = Math.abs(s1.smCRep[0] - s1.smCRep[6]) / Math.abs(c0[0] - c0[6])
+  const smRepCeCb = Math.abs(s1.smCRep[4] - s1.smCRep[8]) / Math.abs(c0[4] - c0[8])
+  const smRepCgCb = Math.abs(s1.smCRep[6] - s1.smCRep[8]) / Math.abs(c0[6] - c0[8])
+  const smRepChCq = Math.abs(s1.smCRep[5] - s1.smCRep[0]) / Math.abs(c0[5] - c0[0])
+  const smRepL2Ratio = diffL2Norm9(s1.smCRep) / norm0
+  const smRepPiNormRatio = diffPiNorm9(s1.smCRep) / piNorm0
 
-  const slowest = Math.max(Math.abs(s1.dcQed), smIrClCgamma, smIrCgCgamma)
+  const slowest = Math.max(Math.abs(s1.dcQed), smIrPiNormRatio, smIrL2Ratio)
   return {
     tIr,
     rk4Steps,
@@ -394,6 +509,7 @@ export function runLivePart1Audit(signFactor = 1): LivePart1Summary {
     cPl,
     rk4StepHalvingMaxErr: stepErr,
     wardShiftNullMaxErr: wardErr,
+    detailedBalanceMaxErr: dbErr,
     qedGammaMz: signFactor * gammaQed(cMz),
     qedGammaMpl: signFactor * gammaQed(cPl),
     qedIrRatio: Math.abs(s1.dcQed),
@@ -402,22 +518,26 @@ export function runLivePart1Audit(signFactor = 1): LivePart1Summary {
     qcdGammaMpl: signFactor * gammaQcd(cPl),
     qcdIrRatio: Math.abs(s1.dcQcd),
     qcdRepulsiveRatio: Math.abs(s1.dcQcdRep),
-    smEigsMz: gammaLvEigenvalues(mMz),
-    smEigsMpl: gammaLvEigenvalues(mPl),
+    smEigsMz: gammaLvEigenvalues9(mMz),
+    smEigsMpl: gammaLvEigenvalues9(mPl),
     smIrCqCg,
-    smIrClCgamma,
-    smIrCgCgamma,
+    smIrCeCb,
+    smIrCgCb,
+    smIrChCq,
     smIrL2Ratio,
+    smIrPiNormRatio,
     smRepCqCg,
-    smRepClCgamma,
-    smRepCgCgamma,
+    smRepCeCb,
+    smRepCgCb,
+    smRepChCq,
     smRepL2Ratio,
+    smRepPiNormRatio,
     uvResidualNeededForCrab: CRAB_NEBULA_BOUND / slowest,
   }
 }
 
 // =================================================================================================
-// PART 2A: SELF-SYNCHRONIZING LOCAL A4 CLOCKS ON D4 + TASK 2 H_ISO24 BALLISTIC EVALUATOR
+// PART 2A: SELF-SYNCHRONIZING LOCAL A4 CLOCKS ON D4 + H_ISO24 BALLISTIC EVALUATOR
 // =================================================================================================
 
 type Mat4I = readonly [

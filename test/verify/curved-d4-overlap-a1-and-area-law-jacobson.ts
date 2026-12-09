@@ -164,6 +164,7 @@ function assertPart1Parity(
   assertClose(ts.qHatSq, rs.qHatSq, tol, 'Part1 qHatSq')
   assertClose(ts.rBar, rs.rBar, tol, 'Part1 rBar')
   assertClose(ts.maxSpin4UnitarityErr, rs.maxSpin4UnitarityErr, tol, 'Part1 maxSpin4UnitarityErr')
+  assertClose(ts.maxSo4OrthogonalityErr, rs.maxSo4OrthogonalityErr, tol, 'Part1 maxSo4OrthogonalityErr')
   assertClose(ts.maxPlaquetteHolonomyDev, rs.maxPlaquetteHolonomyDev, tol, 'Part1 plaquetteDev')
   assertClose(ts.maxGinspargWilsonErr, rs.maxGinspargWilsonErr, tol, 'Part1 maxGinspargWilsonErr')
   assertClose(ts.maxChiralLrParityErr, rs.maxChiralLrParityErr, tol, 'Part1 maxChiralLrParityErr')
@@ -210,12 +211,54 @@ function assertPart1Parity(
     tol,
     'IR wilsonNaiveWeight',
   )
+  assertClose(
+    ts.irHeatKernelBenchmark.vectorLaplacianWeight,
+    rs.irHeatKernelBenchmark.vectorLaplacianWeight,
+    tol,
+    'IR vectorLaplacianWeight',
+  )
+  assertClose(
+    ts.irHeatKernelBenchmark.vectorHodgeWeight,
+    rs.irHeatKernelBenchmark.vectorHodgeWeight,
+    tol,
+    'IR vectorHodgeWeight',
+  )
+  assertClose(
+    ts.irHeatKernelBenchmark.vectorGhostSubtractedWeight,
+    rs.irHeatKernelBenchmark.vectorGhostSubtractedWeight,
+    tol,
+    'IR vectorGhostSubtractedWeight',
+  )
 
   assertClose(
     ts.uvEffectiveActionBenchmark.i0Scalar,
     rs.uvEffectiveActionBenchmark.i0Scalar,
     tol,
     'UV i0Scalar',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.denomCont,
+    rs.uvEffectiveActionBenchmark.denomCont,
+    tol,
+    'UV denomCont',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.a0Uv,
+    rs.uvEffectiveActionBenchmark.a0Uv,
+    tol,
+    'UV a0Uv',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.uvDiscretizationSuppression,
+    rs.uvEffectiveActionBenchmark.uvDiscretizationSuppression,
+    tol,
+    'UV uvDiscretizationSuppression',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.uvDenominatorRatio,
+    rs.uvEffectiveActionBenchmark.uvDenominatorRatio,
+    tol,
+    'UV uvDenominatorRatio',
   )
   assertClose(
     ts.uvEffectiveActionBenchmark.scalarMinimalWeight,
@@ -236,10 +279,34 @@ function assertPart1Parity(
     'UV spinorLaplacianWeight',
   )
   assertClose(
+    ts.uvEffectiveActionBenchmark.spinorLaplacianRatioToA0,
+    rs.uvEffectiveActionBenchmark.spinorLaplacianRatioToA0,
+    tol,
+    'UV spinorLaplacianRatioToA0',
+  )
+  assertClose(
     ts.uvEffectiveActionBenchmark.wilsonNaiveWeight,
     rs.uvEffectiveActionBenchmark.wilsonNaiveWeight,
     tol,
     'UV wilsonNaiveWeight',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.vectorLaplacianWeight,
+    rs.uvEffectiveActionBenchmark.vectorLaplacianWeight,
+    tol,
+    'UV vectorLaplacianWeight',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.vectorHodgeWeight,
+    rs.uvEffectiveActionBenchmark.vectorHodgeWeight,
+    tol,
+    'UV vectorHodgeWeight',
+  )
+  assertClose(
+    ts.uvEffectiveActionBenchmark.vectorGhostSubtractedWeight,
+    rs.uvEffectiveActionBenchmark.vectorGhostSubtractedWeight,
+    tol,
+    'UV vectorGhostSubtractedWeight',
   )
 
   assert(ts.m0Scan.length === rs.m0Scan.length, 'Part1 m0Scan length match')
@@ -251,6 +318,7 @@ function assertPart1Parity(
     assertClose(tr.wWeylIrHk, rr.wWeylIrHk, tol, `${tag} wWeylIrHk`)
     assertClose(tr.wWeylUv, rr.wWeylUv, tol, `${tag} wWeylUv`)
     assertClose(tr.wGeomUv, rr.wGeomUv, tol, `${tag} wGeomUv`)
+    assertClose(tr.wGeomUvInA0, rr.wGeomUvInA0, tol, `${tag} wGeomUvInA0`)
     assertClose(tr.rLichUv, rr.rLichUv, tol, `${tag} rLichUv`)
     assertClose(tr.rLichExtUv, rr.rLichExtUv, tol, `${tag} rLichExtUv`)
     assertClose(tr.smNeff, rr.smNeff, tol, `${tag} smNeff`)
@@ -261,14 +329,32 @@ function assertPart1Parity(
     assert(tr.spin10N0Min === rr.spin10N0Min, `${tag} spin10N0Min match`)
     assert(tr.spin10_220hAttractive === rr.spin10_220hAttractive, `${tag} spin10_220hAttractive match`)
     assert(tr.spin10_307hAttractive === rr.spin10_307hAttractive, `${tag} spin10_307hAttractive match`)
+    assertClose(tr.smNeffLatUv, rr.smNeffLatUv, tol, `${tag} smNeffLatUv`)
+    assert(tr.smN0MinLatUv === rr.smN0MinLatUv, `${tag} smN0MinLatUv match`)
+    assertClose(tr.spin10Neff220HLatUv, rr.spin10Neff220HLatUv, tol, `${tag} spin10Neff220HLatUv`)
+    assertClose(tr.spin10Neff307HLatUv, rr.spin10Neff307HLatUv, tol, `${tag} spin10Neff307HLatUv`)
+    assert(tr.spin10N0MinLatUv === rr.spin10N0MinLatUv, `${tag} spin10N0MinLatUv match`)
+    assertClose(tr.smNeffIrHk, rr.smNeffIrHk, tol * 10, `${tag} smNeffIrHk`)
+    assertClose(tr.spin10Neff220HIrHk, rr.spin10Neff220HIrHk, tol * 10, `${tag} spin10Neff220HIrHk`)
+    assertClose(tr.spin10Neff307HIrHk, rr.spin10Neff307HIrHk, tol * 10, `${tag} spin10Neff307HIrHk`)
   }
   assert(ts.allM0RepulsiveForSm === rs.allM0RepulsiveForSm, 'allM0RepulsiveForSm match')
-  assert(ts.allM0RepulsiveForSpin10_220h === rs.allM0RepulsiveForSpin10_220h, 'allM0RepulsiveForSpin10_220h match')
+  assert(
+    ts.spin10_220hAttractiveM0Count === rs.spin10_220hAttractiveM0Count,
+    'spin10_220hAttractiveM0Count match',
+  )
+  assert(
+    ts.spin10_220hRepulsiveAtM0Eq1 === rs.spin10_220hRepulsiveAtM0Eq1,
+    'spin10_220hRepulsiveAtM0Eq1 match',
+  )
   assert(
     ts.spin10_307hAttractiveM0Count === rs.spin10_307hAttractiveM0Count,
     'spin10_307hAttractiveM0Count match',
   )
-  assert(ts.spin10_307hRepulsiveAtM0Eq1 === rs.spin10_307hRepulsiveAtM0Eq1, 'spin10_307hRepulsiveAtM0Eq1 match')
+  assert(
+    ts.allM0RepulsiveForBareLatUv === rs.allM0RepulsiveForBareLatUv,
+    'allM0RepulsiveForBareLatUv match',
+  )
 }
 
 function assertModularStateParity(
@@ -318,6 +404,7 @@ async function main(): Promise<void> {
   assert(p1.l0 === (ALLOW_SMOKE ? 6 : 8) && p1.lPerp === (ALLOW_SMOKE ? 6 : 8), 'Part1 grid size')
   assert(p1.qHatSq > 0 && p1.rBar < 0, 'Unimodular curved background has negative average Ricci scalar')
   assert(p1.maxSpin4UnitarityErr < 1e-13, `Spin(4) unitarity err=${p1.maxSpin4UnitarityErr}`)
+  assert(p1.maxSo4OrthogonalityErr < 1e-13, `SO(4) orthogonality err=${p1.maxSo4OrthogonalityErr}`)
   assert(p1.maxPlaquetteHolonomyDev > 1e-3, `Non-trivial Spin(4) plaquette curvature=${p1.maxPlaquetteHolonomyDev}`)
   assert(p1.maxGinspargWilsonErr < 1e-12, `Curved Ginsparg-Wilson err=${p1.maxGinspargWilsonErr}`)
   assert(p1.maxChiralLrParityErr < 1e-12, `Curved chiral L/R parity err=${p1.maxChiralLrParityErr}`)
@@ -328,7 +415,7 @@ async function main(): Promise<void> {
     `Low-mode Lichnerowicz ratio=${p1.lowModeLichnerowiczRatio}`,
   )
 
-  // IR heat-kernel benchmarks
+  // IR heat-kernel benchmarks (calibrated against continuum a_1(R))
   assertClose(p1.irHeatKernelBenchmark.scalarMinimalWeight, 1.0, 1e-12, 'IR scalarMinimalWeight == 1')
   const confTol = ALLOW_SMOKE ? 0.12 : 0.02
   assert(
@@ -340,49 +427,92 @@ async function main(): Promise<void> {
       p1.irHeatKernelBenchmark.spinorLaplacianWeight < -1.90,
     `IR spinor Laplacian weight=${p1.irHeatKernelBenchmark.spinorLaplacianWeight}`,
   )
-
-  // UV effective-action benchmarks
-  assertClose(p1.uvEffectiveActionBenchmark.scalarMinimalWeight, 1.0, 1e-12, 'UV scalarMinimalWeight == 1')
   assert(
-    Math.abs(p1.uvEffectiveActionBenchmark.spinorLaplacianWeight - -2.0) < (ALLOW_SMOKE ? 0.06 : 0.02),
-    `UV spinor Laplacian weight=${p1.uvEffectiveActionBenchmark.spinorLaplacianWeight} near -2.0`,
+    p1.irHeatKernelBenchmark.vectorLaplacianWeight > 3.8 &&
+      p1.irHeatKernelBenchmark.vectorLaplacianWeight < 4.9,
+    `IR vector Laplacian weight=${p1.irHeatKernelBenchmark.vectorLaplacianWeight}`,
   )
   assert(
-    p1.uvEffectiveActionBenchmark.wilsonNaiveWeight > -0.50 &&
-      p1.uvEffectiveActionBenchmark.wilsonNaiveWeight < -0.10,
-    `Naive Wilson-Dirac UV weight=${p1.uvEffectiveActionBenchmark.wilsonNaiveWeight}`,
+    p1.irHeatKernelBenchmark.vectorGhostSubtractedWeight > -4.3 &&
+      p1.irHeatKernelBenchmark.vectorGhostSubtractedWeight < -3.0,
+    `IR ghost-subtracted Hodge vector weight=${p1.irHeatKernelBenchmark.vectorGhostSubtractedWeight}`,
   )
 
-  // Exact m_0 scan decomposition & candid Sakharov sign analysis
+  // Consistently `-I_0 / 6`-normalized UV effective-action benchmarks (ZERO unit mixing)
+  const uv = p1.uvEffectiveActionBenchmark
+  assertClose(uv.denomCont, -uv.i0Scalar / 6, 1e-12, 'UV denomCont == -I_0/6')
+  assertClose(uv.uvDiscretizationSuppression, uv.a0Uv / uv.denomCont, 1e-12, 'UV suppression == a0Uv/denomCont')
+  assertClose(uv.uvDenominatorRatio, uv.denomCont / uv.a0Uv, 1e-12, 'UV ratio == denomCont/a0Uv')
+  assertClose(uv.scalarMinimalWeight, uv.uvDiscretizationSuppression, 1e-12, 'UV scalarMinimalWeight in -I_0/6 units')
+  assert(
+    Math.abs(uv.scalarMinimalWeight - uv.scalarConformalWeight - 1.0) < 5e-4,
+    `UV conformal shift w_min - w_conf = ${(uv.scalarMinimalWeight - uv.scalarConformalWeight).toFixed(6)} near 1.0`,
+  )
+  assert(
+    Math.abs(uv.spinorLaplacianRatioToA0 - -2.0) < (ALLOW_SMOKE ? 0.06 : 0.02),
+    `UV spinor Laplacian ratio to a0Uv = ${uv.spinorLaplacianRatioToA0} near -2.0`,
+  )
+  assertClose(
+    uv.spinorLaplacianWeight * uv.uvDenominatorRatio,
+    uv.spinorLaplacianRatioToA0,
+    1e-12,
+    'UV spinorLaplacian consistent -I_0/6 vs a0Uv units',
+  )
+  assert(
+    uv.vectorLaplacianWeight > 0.9 && uv.vectorLaplacianWeight < 1.3,
+    `UV vector Laplacian weight in -I_0/6 units=${uv.vectorLaplacianWeight}`,
+  )
+  assert(
+    uv.vectorGhostSubtractedWeight > -6.0 && uv.vectorGhostSubtractedWeight < -5.0,
+    `UV ghost-subtracted Hodge vector weight in -I_0/6 units=${uv.vectorGhostSubtractedWeight}`,
+  )
+
+  // Exact m_0 scan decomposition & candid Sakharov sign analysis (zero unit-mixing)
   assert(p1.m0Scan.length === 6, 'Six m0 values scanned')
-  let prevWGeom = 0
   let prevWWeyl = 0
   for (let i = 0; i < p1.m0Scan.length; i++) {
     const row: OverlapM0Row = at(p1.m0Scan, i)
     assertClose(row.wWeylUv, row.wGeomUv + 3 * row.rLichUv, 1e-12, `m0=${row.m0} w_Weyl = w_geom + 3 r_lich`)
+    assertClose(
+      row.wGeomUvInA0,
+      row.wGeomUv * uv.uvDenominatorRatio,
+      1e-12,
+      `m0=${row.m0} consistent unit scaling wGeomUvInA0 == wGeomUv * ratio`,
+    )
+    assert(row.wGeomUv > 0.3 && row.wGeomUv < 1.0, `m0=${row.m0} consistent wGeomUv > 0 (${row.wGeomUv})`)
     assertClose(row.smNeff, 4 + 45 * row.wWeylUv - 48, 1e-10, `m0=${row.m0} smNeff`)
     assert(row.smN0Min === Math.ceil(48 - 45 * row.wWeylUv), `m0=${row.m0} smN0Min`)
     assert(row.smAttractive === (row.smNeff > 0) && !row.smAttractive, `m0=${row.m0} SM repulsive`)
     assertClose(row.spin10Neff220H, 220 + 48 * row.wWeylUv - 180, 1e-10, `m0=${row.m0} spin10Neff220H`)
     assertClose(row.spin10Neff307H, 307 + 48 * row.wWeylUv - 180, 1e-10, `m0=${row.m0} spin10Neff307H`)
     assert(row.spin10N0Min === Math.ceil(180 - 48 * row.wWeylUv), `m0=${row.m0} spin10N0Min`)
-    assert(!row.spin10_220hAttractive, `m0=${row.m0} Spin(10) 220_H repulsive`)
+    assertClose(
+      row.spin10Neff220HLatUv,
+      220 * uv.scalarMinimalWeight + 48 * row.wWeylUv + 45 * uv.vectorGhostSubtractedWeight,
+      1e-10,
+      `m0=${row.m0} bare lattice-UV 220_H`,
+    )
+    assertClose(
+      row.spin10Neff307HLatUv,
+      307 * uv.scalarMinimalWeight + 48 * row.wWeylUv + 45 * uv.vectorGhostSubtractedWeight,
+      1e-10,
+      `m0=${row.m0} bare lattice-UV 307_H`,
+    )
     if (i > 0) {
-      assert(row.wGeomUv < prevWGeom, `wGeomUv runs monotonically more negative at m0=${row.m0}`)
       assert(row.wWeylUv < prevWWeyl, `wWeylUv runs monotonically more negative at m0=${row.m0}`)
     }
-    prevWGeom = row.wGeomUv
     prevWWeyl = row.wWeylUv
   }
   assert(p1.allM0RepulsiveForSm, 'SM repulsive across all m0')
-  assert(p1.allM0RepulsiveForSpin10_220h, 'Spin(10) 220_H repulsive across all m0')
-  assert(p1.spin10_307hAttractiveM0Count === 3, 'Spin(10) 307_H attractive only for m0 <= 0.75')
-  assert(p1.spin10_307hRepulsiveAtM0Eq1, 'Spin(10) 307_H repulsive at m0 = 1.0')
+  assert(p1.spin10_220hAttractiveM0Count === 3, 'Spin(10) 220_H attractive at m0 <= 0.75 under -I_0/6 normalization')
+  assert(p1.spin10_220hRepulsiveAtM0Eq1, 'Spin(10) 220_H repulsive at m0 = 1.0 under -I_0/6 normalization')
+  assert(p1.spin10_307hAttractiveM0Count === 6, 'Spin(10) 307_H attractive across all m0 <= 1.50 under -I_0/6 normalization')
+  assert(p1.allM0RepulsiveForBareLatUv, 'All models repulsive under bare unrenormalized curved-D4 lattice UV')
   const rowM1 = at(p1.m0Scan, 3)
   logGate(
     'CDO-1',
-    'Direct Curved 4D D_4 Neuberger Overlap a_1(R) Extraction & Candid N_{0,min} Audit',
-    `GW=${p1.maxGinspargWilsonErr.toExponential(2)}, conf_IR=${p1.irHeatKernelBenchmark.scalarConformalWeight.toFixed(4)}, spinLap_UV=${p1.uvEffectiveActionBenchmark.spinorLaplacianWeight.toFixed(4)}, m0=1: w_Weyl=${rowM1.wWeylUv.toFixed(4)} (w_geom=${rowM1.wGeomUv.toFixed(4)}, 3*r_lich=${(3 * rowM1.rLichUv).toFixed(4)}), Spin10 N_{0,min}=${rowM1.spin10N0Min}`,
+    'Direct Curved 4D D_4 Neuberger Overlap a_1(R) Extraction (Consistent -I_0/6 & Hodge Vector)',
+    `GW=${p1.maxGinspargWilsonErr.toExponential(2)}, conf_IR=${p1.irHeatKernelBenchmark.scalarConformalWeight.toFixed(4)}, w_vec_IR=${p1.irHeatKernelBenchmark.vectorGhostSubtractedWeight.toFixed(4)}, a0/denom=${uv.uvDiscretizationSuppression.toFixed(4)}, w_vec_UV=${uv.vectorGhostSubtractedWeight.toFixed(4)}, m0=1: w_Weyl=${rowM1.wWeylUv.toFixed(4)} (w_geom=${rowM1.wGeomUv.toFixed(4)}, 3*r_lich=${(3 * rowM1.rLichUv).toFixed(4)}), 220H=${rowM1.spin10Neff220H.toFixed(2)}, 307H=${rowM1.spin10Neff307H.toFixed(2)}`,
     t1,
   )
 
@@ -464,6 +594,7 @@ async function main(): Promise<void> {
 
   const rustMainSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust crate forbids unsafe_code')
+  assert(rustMainSrc.includes('#![deny(warnings)]'), 'Rust crate denies warnings')
   assert(!/\bunsafe\s*\{/.test(rustMainSrc), 'Rust crate has zero unsafe blocks')
 
   const rustPrimaryPath = ALLOW_SMOKE ? RUST_SMOKE_JSON : RUST_FULL_JSON
@@ -550,6 +681,12 @@ async function main(): Promise<void> {
     publicTheorems.length === 5 && expectedTheorems.every((t) => publicTheorems.includes(t)),
     `Lean declares exact 5 headline theorems (got ${publicTheorems.join(', ')})`,
   )
+  assert(
+    leanCode.includes('M : Fin d → Fin d → ℝ') &&
+      leanCode.includes('hMCol') &&
+      leanCode.includes('hMRow'),
+    'Lean Theorem 4 proves non-commutative quantum Klein inequality via doubly stochastic overlap M_{ab}',
+  )
 
   // Open-source private-path / leak scan + zero Math.random scan
   const privateRules: readonly RegExp[] = [
@@ -632,13 +769,18 @@ async function main(): Promise<void> {
     },
     {
       id: 'CDO-M05',
-      name: 'spin10_220h_and_307h_at_m0_1_reject_attractive_gravity',
-      description: 'Live curved D_4 overlap at m0 = 1.0 rejects attractive G_eff > 0 for SM, Spin(10) 220_H, and 307_H',
+      name: 'uv_denominator_unit_mixing_bug_rejected',
+      description:
+        'Dividing aoUv by suppressed a0Uv while subtracting 3*rLichUv normalized by -I_0/6 breaks unit scaling (wGeomUv*ratio == wGeomUvInA0) and flips wGeomUv and Spin(10) signs',
       run: () => {
-        const live = runCurvedD4OverlapAudit('smoke')
-        const r1 = at(live.m0Scan, 3)
+        const bad = runCurvedD4OverlapAudit('smoke', { injectUnitMixingBug: true })
+        const r1 = at(bad.m0Scan, 3)
+        const ratio = bad.uvEffectiveActionBenchmark.uvDenominatorRatio
         assertMutantRejected(
-          () => r1.smNeff > 0 || r1.spin10Neff220H > 0 || r1.spin10Neff307H > 0,
+          () =>
+            Math.abs(r1.wGeomUv * ratio - r1.wGeomUvInA0) < 1e-6 &&
+            r1.wGeomUv > 0 &&
+            r1.spin10_307hAttractive,
           'CDO-M05',
         )
       },

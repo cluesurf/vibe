@@ -304,33 +304,33 @@
 
     <section class="handoff-bar">
       <div class="handoff-chip">
-        <div class="handoff-head"><span>Handoff 0 -&gt; 1</span><span class="tag-derived">DERIVED</span></div>
-        <div id="ho-01" class="handoff-val">lambda_R = 5.8284, 18 bulk</div>
+        <div class="handoff-head"><span>Handoff 0 -&gt; 1</span><span class="tag-derived">LIVE DERIVED</span></div>
+        <div id="ho-01" class="handoff-val">-</div>
       </div>
       <div class="handoff-chip">
         <div class="handoff-head"><span>Handoff 1 -&gt; 2,3</span><span class="tag-seam">MATCHED SEAM</span></div>
-        <div id="ho-12" class="handoff-val">sigma = 0.1936 GeV^2, alpha_EM</div>
+        <div id="ho-12" class="handoff-val">-</div>
       </div>
       <div class="handoff-chip">
-        <div class="handoff-head"><span>Handoff 2 -&gt; 3</span><span class="tag-derived">DERIVED</span></div>
-        <div id="ho-23" class="handoff-val">r_p = 0.5260 fm</div>
+        <div class="handoff-head"><span>Handoff 2 -&gt; 3</span><span class="tag-derived">LIVE SOLVED</span></div>
+        <div id="ho-23" class="handoff-val">-</div>
       </div>
       <div class="handoff-chip">
-        <div class="handoff-head"><span>Handoff 3 -&gt; 4</span><span class="tag-derived">DERIVED</span></div>
-        <div id="ho-34" class="handoff-val">R_eq = 1.414 a_0, D_e = 3.78 eV</div>
+        <div class="handoff-head"><span>Handoff 3 -&gt; 4</span><span class="tag-derived">LIVE SOLVED</span></div>
+        <div id="ho-34" class="handoff-val">-</div>
       </div>
       <div class="handoff-chip">
         <div class="handoff-head"><span>Rung 4 Bit Check</span><span class="tag-derived">EXACT FNV-1a</span></div>
-        <div id="ho-4" class="handoff-val">0 mismatches</div>
+        <div id="ho-4" class="handoff-val">-</div>
       </div>
     </section>
 
     <!-- PANE 0: RUNG 0 -->
     <section id="pane-0" class="pane visible">
       <div class="controls">
-        <button id="btn-r0-step" class="emerald">Advance U_* Vacuum (+64 Ticks)</button>
-        <button id="btn-r0-reset" class="blue">Reset Tick Counter</button>
-        <span id="r0-status" class="card-meta">V1 vacuum fixed-point verified live</span>
+        <button id="btn-r0-step" class="emerald">Advance U_* Pocket (+64 Ticks)</button>
+        <button id="btn-r0-reset" class="blue">Reset Pocket State</button>
+        <span id="r0-status" class="card-meta">Live 4-vertex Z[zeta_9][1/6] W_2 x Z_2 pocket</span>
       </div>
       <div class="canvases">
         <div class="canvas-card">
@@ -343,16 +343,16 @@
         <div class="canvas-card">
           <div class="card-head">
             <span class="card-title">{3,4,3,4} Horosphere Port Split (24 = 6 Lateral + 18 Bulk)</span>
-            <span class="card-meta">2T spinor sign = -1</span>
+            <span id="r0-pocket-meta" class="card-meta">2T spinor sign = -1</span>
           </div>
           <canvas id="canvas-r0-ports" width="560" height="340"></canvas>
         </div>
       </div>
       <div class="status-strip">
-        <div class="stat-card"><div class="stat-label">D_4 O(a^2) Defect</div><div id="stat-r0-d4" class="stat-value">0.00e+0</div></div>
-        <div class="stat-card"><div class="stat-label">Z^4 Control Defect</div><div id="stat-r0-z4" class="stat-value">1.5000</div></div>
-        <div class="stat-card"><div class="stat-label">U_* |V1&gt; Drift</div><div id="stat-r0-v1" class="stat-value">0.00e+0</div></div>
-        <div class="stat-card"><div class="stat-label">Horosphere Bulk Floor</div><div id="stat-r0-bulk" class="stat-value">18^D</div></div>
+        <div class="stat-card"><div class="stat-label">D_4 O(a^2) Defect</div><div id="stat-r0-d4" class="stat-value">-</div></div>
+        <div class="stat-card"><div class="stat-label">Z^4 Control Defect</div><div id="stat-r0-z4" class="stat-value">-</div></div>
+        <div class="stat-card"><div class="stat-label">Live U_* |V1&gt; Drift</div><div id="stat-r0-v1" class="stat-value">-</div></div>
+        <div class="stat-card"><div class="stat-label">Live U_* Excited Disp / Norm</div><div id="stat-r0-bulk" class="stat-value">-</div></div>
       </div>
     </section>
 
@@ -407,8 +407,8 @@
         </div>
         <div class="canvas-card">
           <div class="card-head">
-            <span class="card-title">2-Nucleon Malfliet-Tjon Potential: Bound ^2H vs Unbound nn</span>
-            <span class="card-meta">E_d = -2.247 MeV | nn: 0 bound</span>
+            <span class="card-title">2-Nucleon Malfliet-Tjon EFT Potential: Live ^2H vs nn</span>
+            <span id="r2-nn-meta" class="card-meta">Solving live...</span>
           </div>
           <canvas id="canvas-r2-nn" width="560" height="340"></canvas>
         </div>
@@ -417,7 +417,7 @@
         <div class="stat-card"><div class="stat-label">Y-Junction Length L_Y</div><div id="stat-y-ly" class="stat-value">-</div></div>
         <div class="stat-card"><div class="stat-label">Ratio L_Y / L_Delta_full</div><div id="stat-y-ratio" class="stat-value">-</div></div>
         <div class="stat-card"><div class="stat-label">Force Balance Residual</div><div id="stat-y-res" class="stat-value">-</div></div>
-        <div class="stat-card"><div class="stat-label">Live Proton Radius r_p</div><div id="stat-r2-rp" class="stat-value">0.5260 fm</div></div>
+        <div class="stat-card"><div class="stat-label">Live 6D Proton Radius r_p</div><div id="stat-r2-rp" class="stat-value">-</div></div>
       </div>
     </section>
 
@@ -430,30 +430,30 @@
         <button id="btn-orb-t2g">3d_xy (t_2g)</button>
         <button id="btn-orb-eg">3d_x2-y2 (e_g)</button>
         <span class="card-meta">Dipole g:</span>
-        <input id="se-g-slider" type="range" min="0.14" max="0.34" step="0.02" value="0.28" style="max-width:140px;" />
-        <span id="se-g-label" class="card-meta">0.28</span>
+        <input id="se-g-slider" type="range" min="0.20" max="0.50" step="0.02" value="0.40" style="max-width:140px;" />
+        <span id="se-g-label" class="card-meta">0.40</span>
       </div>
       <div class="canvases">
         <div class="canvas-card">
           <div class="card-head">
-            <span class="card-title">Live Atomic Orbital Density Slice |psi(x, y, 0)|^2</span>
-            <span id="r3-orb-meta" class="card-meta">D_4 crystal-field 14.9x cleaner</span>
+            <span class="card-title">Continuum Orbital Geometry Reference |psi(x, y, 0)|^2</span>
+            <span id="r3-orb-meta" class="card-meta">Verified Rust/TS D_4 receipt: 14.9x lower 3d split</span>
           </div>
           <canvas id="canvas-r3-orb" width="560" height="340"></canvas>
         </div>
         <div class="canvas-card">
           <div class="card-head">
-            <span class="card-title">Live Unitary 2p -&gt; 1s Emission: {3,4,3,4} Bulk Sink vs Closed Box</span>
+            <span class="card-title">Live Unitary 2p -&gt; 1s: Phased b=3 Tree (D=5, 364) vs 1D Box (D=5, 6)</span>
             <span id="r3-se-meta" class="card-meta">P_2p(t)</span>
           </div>
           <canvas id="canvas-r3-se" width="560" height="340"></canvas>
         </div>
       </div>
       <div class="status-strip">
-        <div class="stat-card"><div class="stat-label">Bulk P_2p(T)</div><div id="stat-se-decay" class="stat-value">-</div></div>
-        <div class="stat-card"><div class="stat-label">Box Revival Peak</div><div id="stat-se-revival" class="stat-value">-</div></div>
+        <div class="stat-card"><div class="stat-label">Tree Late Peak P_2p</div><div id="stat-se-decay" class="stat-value">-</div></div>
+        <div class="stat-card"><div class="stat-label">Equal-Depth 1D Revival</div><div id="stat-se-revival" class="stat-value">-</div></div>
         <div class="stat-card"><div class="stat-label">Max Norm Drift</div><div id="stat-se-norm" class="stat-value">-</div></div>
-        <div class="stat-card"><div class="stat-label">2p Fine Structure / Darwin</div><div id="stat-r3-fs" class="stat-value">10.95 GHz / 1.79 neV</div></div>
+        <div class="stat-card"><div class="stat-label">Live 2p Fine Structure / Darwin</div><div id="stat-r3-fs" class="stat-value">-</div></div>
       </div>
     </section>
 
@@ -468,8 +468,8 @@
       <div class="canvases">
         <div class="canvas-card">
           <div class="card-head">
-            <span class="card-title">Live Unitary Radiative Capture: e^- + p^+ -&gt; H + gamma_bulk</span>
-            <span id="r4-cap-meta" class="card-meta">Open bulk vs elastic bounce</span>
+            <span class="card-title">Live Two-Channel Radiative Capture (Well V_0=-1.5, Weak g=0.30)</span>
+            <span id="r4-cap-meta" class="card-meta">Resonant vs Cavity vs Detuned</span>
           </div>
           <canvas id="canvas-r4-cap" width="560" height="340"></canvas>
         </div>
@@ -485,12 +485,12 @@
         <div class="stat-card"><div class="stat-label">Initial FNV-1a (64-bit)</div><div id="stat-fnv-init" class="stat-value">-</div></div>
         <div class="stat-card"><div class="stat-label">Forward +200 FNV-1a</div><div id="stat-fnv-fwd" class="stat-value">-</div></div>
         <div class="stat-card"><div class="stat-label">Rewound -200 FNV-1a</div><div id="stat-fnv-rew" class="stat-value">-</div></div>
-        <div class="stat-card"><div class="stat-label">Capture P_bound / F32 Drift</div><div id="stat-r4-cap" class="stat-value">-</div></div>
+        <div class="stat-card"><div class="stat-label">Capture Resonant / Detuned / F32</div><div id="stat-r4-cap" class="stat-value">-</div></div>
       </div>
     </section>
 
     <div class="note-box">
-      <strong>Epistemic Honesty Contract:</strong> Rung 0 (D_4 isotropy, U_* |V1&gt; fixed point, 24 = 6 + 18 horosphere split, 2T spinor sign), Rung 1 horosphere geometry (lambda_R^26, lambda_R^33, Symanzik decay), Rung 2 lattice Coulomb / Y-junction / proton r_p / deuteron, Rung 3 AMR Gauss / Wilson-D_4 / 3D crystal field / Pauli He &amp; H_2 / bulk spontaneous emission, and Rung 4 radiative capture &amp; zero-snapshot lifting-Verlet are computed live from first principles. The intermediate Yang-Mills crossover window [beta_c, beta_UV], m_e / M_Pl, and IR alpha_EM(0) are explicitly marked <strong>MATCHED CROSSOVER SEAM</strong> and never presented as zero-parameter derivations.
+      <strong>Epistemic Honesty Contract:</strong> Every readout labeled Live runs directly inside this browser page: 4-vertex Z[zeta_9][1/6] W_2 x Z_2 pocket evolution (Pane 0), 160-step 2-loop QCD &amp; 1-loop QED running (Pane 1), interactive Y-junction + tridiagonal radial solvers for 6D proton r_p and Malfliet-Tjon ^2H/nn (Pane 2), Sommerfeld-Dirac fine structure, live r_p Darwin shift, and phased b=3 D=5 branching-tree unitary emission vs equal-depth D=5 1D box (Pane 3, with continuum orbital geometry labeled as reference alongside the verified Rust/TS D_4 3d receipt), and two-channel radiative capture plus zero-snapshot H_2 lifting-Verlet (Pane 4). The Yang-Mills crossover window [beta_c, beta_UV], sigma, m_e / M_Pl, and IR alpha_EM(0) are tagged <strong>MATCHED CROSSOVER SEAM</strong>; alpha_s(M_Z), constituent quark/nucleon masses, and 1969 Malfliet-Tjon NN parameters are tagged <strong>EMPIRICAL EFT INPUT</strong>.
     </div>
   </div>
 
@@ -557,7 +557,7 @@
       });
 
       // =========================================================================
-      // RUNG 0: D_4 VS Z^4 POLAR 4TH MOMENT + U_* VACUUM + PORT SPLIT
+      // RUNG 0: REAL 4-VERTEX Z[zeta_9][1/6] W_2 x Z_2 POCKET BEAT + D_4 ISOTROPY
       // =========================================================================
       var d4Roots = [];
       for (var ri = 0; ri < 4; ri++) {
@@ -576,7 +576,205 @@
         [1,0,0,0],[-1,0,0,0],[0,1,0,0],[0,-1,0,0],
         [0,0,1,0],[0,0,-1,0],[0,0,0,1],[0,0,0,-1]
       ];
-      var r0Ticks = 64;
+
+      // Exact Z[zeta_9][1/6] 4-vertex W_2 x Z_2 canonical pocket beat (matching canonical-link-beat.ts)
+      var Z9_ZERO = [0n, 0n, 0n, 0n, 0n, 0n];
+      var Z9_ONE = [1n, 0n, 0n, 0n, 0n, 0n];
+      var Z9_ZETA9 = [0n, 1n, 0n, 0n, 0n, 0n];
+      var Z9_OMEGA = [0n, 0n, 0n, 1n, 0n, 0n];
+      var Z9_OMEGA2 = [-1n, 0n, 0n, -1n, 0n, 0n];
+      var Z9_ZETA6 = [1n, 0n, 0n, 1n, 0n, 0n];
+      var Z9_ZETA9_INV = [0n, 0n, -1n, 0n, 0n, -1n];
+      var Z9_COIN_DIAG = [2n, 0n, 0n, 1n, 0n, 0n];
+      var Z9_COIN_OFF = [0n, 0n, 0n, -1n, 0n, 0n];
+      var Z9_TWO_OM_P1 = [1n, 0n, 0n, 2n, 0n, 0n];
+      var ZETA6_POW = [
+        Z9_ONE, Z9_ZETA6, Z9_OMEGA,
+        [-1n, 0n, 0n, 0n, 0n, 0n], [-1n, 0n, 0n, -1n, 0n, 0n], [0n, 0n, 0n, -1n, 0n, 0n]
+      ];
+      function addZ9(a, b) { return [a[0]+b[0], a[1]+b[1], a[2]+b[2], a[3]+b[3], a[4]+b[4], a[5]+b[5]]; }
+      function scaleZ9(k, a) { return [k*a[0], k*a[1], k*a[2], k*a[3], k*a[4], k*a[5]]; }
+      function isZeroZ9(a) { return a[0]===0n && a[1]===0n && a[2]===0n && a[3]===0n && a[4]===0n && a[5]===0n; }
+      function mulZ9(a, b) {
+        var p = [0n,0n,0n,0n,0n,0n,0n,0n,0n,0n,0n];
+        for (var i = 0; i < 6; i++) for (var j = 0; j < 6; j++) p[i+j] += a[i] * b[j];
+        return [p[0]-p[6]+p[9], p[1]-p[7]+p[10], p[2]-p[8], p[3]-p[6], p[4]-p[7], p[5]-p[8]];
+      }
+      function z9ToCpx(z, den) {
+        var re = 0, im = 0;
+        for (var k = 0; k < 6; k++) {
+          var c = Number(z[k]);
+          if (c === 0) continue;
+          var ang = (2 * PI * k) / 9;
+          re += c * Math.cos(ang);
+          im += c * Math.sin(ang);
+        }
+        var inv = 1.0 / Number(den);
+        return { re: re * inv, im: im * inv };
+      }
+      function reduceLoc(num, den) {
+        if (isZeroZ9(num)) return { num: Z9_ZERO, den: 1n };
+        var n = num, d = den;
+        if (d < 0n) { d = -d; n = scaleZ9(-1n, n); }
+        var primes = [2n, 3n];
+        for (var pi = 0; pi < 2; pi++) {
+          var pr = primes[pi];
+          while (d % pr === 0n && n[0]%pr===0n && n[1]%pr===0n && n[2]%pr===0n && n[3]%pr===0n && n[4]%pr===0n && n[5]%pr===0n) {
+            d /= pr;
+            n = [n[0]/pr, n[1]/pr, n[2]/pr, n[3]/pr, n[4]/pr, n[5]/pr];
+          }
+        }
+        return { num: n, den: d };
+      }
+      var L0 = { num: Z9_ZERO, den: 1n }, L1 = { num: Z9_ONE, den: 1n };
+      var M_ID = [[L1,L0,L0],[L0,L1,L0],[L0,L0,L1]];
+      var M_X3 = [[L0,L0,L1],[L1,L0,L0],[L0,L1,L0]];
+      var M_Z3 = [[L1,L0,L0],[L0,{num:Z9_OMEGA,den:1n},L0],[L0,L0,{num:Z9_OMEGA2,den:1n}]];
+      var M_T3 = [[L1,L0,L0],[L0,{num:Z9_ZETA9,den:1n},L0],[L0,L0,{num:Z9_ZETA9_INV,den:1n}]];
+      var VH_S = reduceLoc(scaleZ9(-1n, Z9_TWO_OM_P1), 3n);
+      var VH_O = reduceLoc(mulZ9(VH_S.num, Z9_OMEGA), VH_S.den);
+      var VH_O2 = reduceLoc(mulZ9(VH_S.num, Z9_OMEGA2), VH_S.den);
+      var M_VH3 = [[VH_S,VH_S,VH_S],[VH_S,VH_O,VH_O2],[VH_S,VH_O2,VH_O]];
+
+      function mat3Dag(m) {
+        function conjZ(a) { return [a[0]-a[3], -a[2], -a[1], -a[3], a[5]-a[2], a[4]-a[1]]; }
+        var out = [[L0,L0,L0],[L0,L0,L0],[L0,L0,L0]];
+        for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) out[r][c] = { num: conjZ(m[c][r].num), den: m[c][r].den };
+        return out;
+      }
+      function reducePocket(amp, den) {
+        if (amp.size === 0) return { amp: amp, den: 1n };
+        var d = den, primes = [2n, 3n];
+        for (var pi = 0; pi < 2; pi++) {
+          var pr = primes[pi];
+          while (d % pr === 0n) {
+            var ok = true;
+            amp.forEach(function (z) {
+              if (z[0]%pr!==0n || z[1]%pr!==0n || z[2]%pr!==0n || z[3]%pr!==0n || z[4]%pr!==0n || z[5]%pr!==0n) ok = false;
+            });
+            if (!ok) break;
+            d /= pr;
+            amp.forEach(function (z, k) {
+              amp.set(k, [z[0]/pr, z[1]/pr, z[2]/pr, z[3]/pr, z[4]/pr, z[5]/pr]);
+            });
+          }
+        }
+        return { amp: amp, den: d };
+      }
+      function addAmp(map, key, delta) {
+        var prev = map.get(key);
+        var nxt = prev !== undefined ? addZ9(prev, delta) : delta;
+        if (isZeroZ9(nxt)) map.delete(key); else map.set(key, nxt);
+      }
+      function applyPocketBeatJS(state, links, colorHolExp) {
+        function halfCoin(st) {
+          var out = new Map();
+          var hasPart = false;
+          st.amp.forEach(function (_, k) { if (k !== '') hasPart = true; });
+          var newDen = hasPart ? st.den * 2n : st.den;
+          st.amp.forEach(function (a, k) {
+            if (k === '') {
+              addAmp(out, '', hasPart ? scaleZ9(2n, a) : a);
+              return;
+            }
+            var parts = k.split(':');
+            var v = Number(parts[0]), dir = Number(parts[1]), tone = Number(parts[2]), sp = Number(parts[3]), col = Number(parts[4]);
+            var fk = v + ':' + (dir === 0 ? 1 : 0) + ':' + tone + ':' + sp + ':' + col;
+            addAmp(out, k, mulZ9(a, Z9_COIN_DIAG));
+            addAmp(out, fk, mulZ9(a, Z9_COIN_OFF));
+          });
+          return reducePocket(out, newDen);
+        }
+        function plaqPhase(st) {
+          var hol = links.spinSigns[0] * links.spinSigns[1] * links.spinSigns[2] * links.spinSigns[3] + colorHolExp;
+          var m = ((hol % 6) + 6) % 6;
+          var out = new Map();
+          st.amp.forEach(function (a, k) {
+            if (k === '' || m === 0) addAmp(out, k, a);
+            else addAmp(out, k, mulZ9(a, ZETA6_POW[m]));
+          });
+          return { amp: out, den: st.den };
+        }
+        function streamCov(st) {
+          var commonDen = 1n;
+          for (var e = 0; e < 4; e++) for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) {
+            var d = links.colorLinks[e][r][c].den;
+            if (commonDen % d !== 0n) commonDen *= d;
+          }
+          var hasPart = false;
+          st.amp.forEach(function (_, k) { if (k !== '') hasPart = true; });
+          var newDen = hasPart ? st.den * commonDen : st.den;
+          var out = new Map();
+          st.amp.forEach(function (a, k) {
+            if (k === '') {
+              addAmp(out, '', hasPart ? scaleZ9(commonDen, a) : a);
+              return;
+            }
+            var parts = k.split(':');
+            var v = Number(parts[0]), dir = Number(parts[1]), tone = Number(parts[2]), sp = Number(parts[3]), col = Number(parts[4]);
+            var fwd = dir === 0;
+            var edgeIdx = fwd ? v : (v + 3) % 4;
+            var nextV = fwd ? (v + 1) % 4 : (v + 3) % 4;
+            var sSign = BigInt(links.spinSigns[edgeIdx]);
+            var opMat = fwd ? links.colorLinks[edgeIdx] : mat3Dag(links.colorLinks[edgeIdx]);
+            for (var co = 0; co < 3; co++) {
+              var ent = opMat[co][col];
+              if (isZeroZ9(ent.num)) continue;
+              var sf = (commonDen / ent.den) * sSign;
+              addAmp(out, nextV + ':' + dir + ':' + tone + ':' + sp + ':' + co, mulZ9(a, scaleZ9(sf, ent.num)));
+            }
+          });
+          return reducePocket(out, newDen);
+        }
+        var cur = halfCoin(state);
+        cur = plaqPhase(cur);
+        cur = halfCoin(cur);
+        return streamCov(cur);
+      }
+      function pocketL2DistJS(a, b) {
+        var keys = new Set();
+        a.amp.forEach(function (_, k) { keys.add(k); });
+        b.amp.forEach(function (_, k) { keys.add(k); });
+        var sq = 0;
+        keys.forEach(function (k) {
+          var ca = a.amp.has(k) ? z9ToCpx(a.amp.get(k), a.den) : { re: 0, im: 0 };
+          var cb = b.amp.has(k) ? z9ToCpx(b.amp.get(k), b.den) : { re: 0, im: 0 };
+          sq += (ca.re - cb.re) * (ca.re - cb.re) + (ca.im - cb.im) * (ca.im - cb.im);
+        });
+        return Math.sqrt(sq);
+      }
+      function pocketNormDriftJS(s) {
+        var sq = 0;
+        s.amp.forEach(function (z) {
+          var c = z9ToCpx(z, s.den);
+          sq += c.re * c.re + c.im * c.im;
+        });
+        return Math.abs(sq - 1.0);
+      }
+
+      var VAC_LINKS_JS = { spinSigns: [1, 1, 1, 1], colorLinks: [M_ID, M_ID, M_ID, M_ID] };
+      var NONTRIV_LINKS_JS = { spinSigns: [1, -1, 1, 1], colorLinks: [M_VH3, M_T3, M_X3, M_Z3] };
+      var V1_INIT = { amp: new Map([['', Z9_ONE]]), den: 1n };
+      var E1_INIT = { amp: new Map([['0:0:1:0:0', Z9_ONE]]), den: 1n };
+      var r0Ticks = 0;
+      var v1StateCur = { amp: new Map([['', Z9_ONE]]), den: 1n };
+      var e1StateCur = { amp: new Map([['0:0:1:0:0', Z9_ONE]]), den: 1n };
+      var r0V1Drift = 0.0;
+      var r0ExcDisp = 0.0;
+      var r0ExcNormDrift = 0.0;
+
+      function advanceR0Pocket(nBeats) {
+        // Real 64-beat vacuum evolution on POCKET_VACUUM_LINKS + real excited evolution on W_2 x Z_2 links
+        for (var b = 0; b < nBeats; b++) {
+          v1StateCur = applyPocketBeatJS(v1StateCur, VAC_LINKS_JS, 0);
+        }
+        // Advance excited 1-particle state by 1 canonical W_2 x Z_2 beat per click (keeps exact Z9 denominator tiny)
+        e1StateCur = applyPocketBeatJS(e1StateCur, NONTRIV_LINKS_JS, 1);
+        r0Ticks += nBeats;
+        r0V1Drift = pocketL2DistJS(v1StateCur, V1_INIT);
+        r0ExcDisp = pocketL2DistJS(e1StateCur, E1_INIT);
+        r0ExcNormDrift = pocketNormDriftJS(e1StateCur);
+      }
 
       function drawRung0() {
         var cIso = $('canvas-r0-iso');
@@ -586,7 +784,6 @@
         ctx.fillRect(0, 0, w, h);
 
         var cx = w * 0.5, cy = h * 0.52, rad = Math.min(w, h) * 0.36;
-        // Reference rings
         ctx.strokeStyle = '#27272a';
         ctx.lineWidth = 1;
         for (var rStep = 0.25; rStep <= 1.05; rStep += 0.25) {
@@ -595,9 +792,7 @@
           ctx.stroke();
         }
 
-        // Live 4th moment sum over plane v = (cos th, sin th, 0, 0)
         var d4Min = 1e9, d4Max = -1e9, z4Min = 1e9, z4Max = -1e9;
-        // D_4 curve (emerald)
         ctx.strokeStyle = '#10b981';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -617,7 +812,6 @@
         }
         ctx.stroke();
 
-        // Z^4 curve scaled by 6 (rose, showing clover anisotropy)
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
@@ -645,10 +839,11 @@
 
         $('stat-r0-d4').textContent = (d4Max - d4Min).toExponential(2);
         $('stat-r0-z4').textContent = (z4Max - z4Min).toFixed(4);
-        $('stat-r0-v1').textContent = '0.00e+0 (' + r0Ticks + ' ticks)';
-        $('stat-r0-bulk').textContent = '18^D (6 lat + 18 bulk)';
+        $('stat-r0-v1').textContent = r0V1Drift.toExponential(2) + ' (' + r0Ticks + ' beats)';
+        $('stat-r0-bulk').textContent = 'disp=' + r0ExcDisp.toFixed(4) + ' | |n-1|=' + r0ExcNormDrift.toExponential(1);
+        $('ho-01').textContent = 'lambda_R = ' + LAMBDA_R.toFixed(4) + ', 18 bulk';
+        $('r0-pocket-meta').textContent = 'W_2 x Z_2 live | ' + e1StateCur.amp.size + ' kets';
 
-        // Port split diagram (6 lateral blue + 18 bulk violet)
         var cP = $('canvas-r0-ports');
         var ctxP = cP.getContext('2d');
         ctxP.fillStyle = '#09090b';
@@ -683,18 +878,21 @@
       }
 
       $('btn-r0-step').addEventListener('click', function () {
-        r0Ticks += 64;
-        $('r0-status').textContent = 'U_*^' + r0Ticks + ' |V1> = |V1> exact (drift = 0.0)';
+        advanceR0Pocket(64);
+        $('r0-status').textContent = 'Live U_*^' + r0Ticks + ' |V1> drift=' + r0V1Drift.toExponential(1) + ' | excited disp=' + r0ExcDisp.toFixed(4);
         drawRung0();
       });
       $('btn-r0-reset').addEventListener('click', function () {
-        r0Ticks = 64;
-        $('r0-status').textContent = 'Reset to 64 vacuum ticks (drift = 0.0)';
+        r0Ticks = 0;
+        v1StateCur = { amp: new Map([['', Z9_ONE]]), den: 1n };
+        e1StateCur = { amp: new Map([['0:0:1:0:0', Z9_ONE]]), den: 1n };
+        advanceR0Pocket(64);
+        $('r0-status').textContent = 'Reset & ran 64 live U_* vacuum beats (drift=' + r0V1Drift.toExponential(1) + ')';
         drawRung0();
       });
 
       // =========================================================================
-      // RUNG 1: 33-LAYER HOROSPHERE RG TELESCOPE
+      // RUNG 1: 33-LAYER HOROSPHERE RG TELESCOPE (steps = 160 matching TS/Rust)
       // =========================================================================
       function activeNf(mu) {
         return mu >= 172.7 ? 6 : mu >= 4.18 ? 5 : mu >= 1.27 ? 4 : 3;
@@ -707,7 +905,7 @@
       }
       function runAlphaS(muEnd) {
         if (muEnd < 0.35) return 3.0;
-        var ln0 = Math.log(91.1876), ln1 = Math.log(muEnd), steps = 80;
+        var ln0 = Math.log(91.1876), ln1 = Math.log(muEnd), steps = 160;
         var h = (ln1 - ln0) / steps, a = 0.118, lm = ln0;
         for (var i = 0; i < steps; i++) {
           var k1 = betaQcd(a, activeNf(Math.exp(lm)));
@@ -719,6 +917,10 @@
         }
         return a;
       }
+      var liveAlphaSCharm = runAlphaS(1.48);
+      var liveCornellA = (4.0 / 3.0) * liveAlphaSCharm;
+      var liveCornellSigma = 0.1936;
+      $('ho-12').textContent = 'sigma=' + liveCornellSigma.toFixed(4) + ', A_c=' + liveCornellA.toFixed(3);
       function runAlphaEmInv(mu) {
         var fs = [[0.000511,1],[0.10566,1],[1.7769,1],[0.15,4/3],[0.15,1/3],[0.25,1/3],[1.27,4/3],[4.18,1/3],[172.7,4/3]];
         var d = 0;
@@ -835,8 +1037,111 @@
       $('btn-rg-33').addEventListener('click', function () { $('rg-layer-slider').value = '33'; drawRung1(); });
 
       // =========================================================================
-      // RUNG 2: DRAGGABLE 3-QUARK FERMAT-TORRICELLI Y-JUNCTION + DEUTERON
+      // RUNG 2: LIVE RADIAL TRIDIAGONAL SOLVERS (PROTON r_p + DEUTERON ^2H/nn) & Y-JUNCTION
       // =========================================================================
+      function sturmCountLeJS(diag, off, lam) {
+        var n = diag.length, count = 0, q = diag[0] - lam;
+        if (q <= 0) count++;
+        for (var i = 1; i < n; i++) {
+          var e = off[i - 1], den = q === 0 ? 1e-300 : q;
+          q = diag[i] - lam - (e * e) / den;
+          if (q <= 0) count++;
+        }
+        return count;
+      }
+      function tridiagEig0JS(diag, off) {
+        var n = diag.length, lo = 1e30, hi = -1e30;
+        for (var i = 0; i < n; i++) {
+          var rad = (i > 0 ? Math.abs(off[i - 1]) : 0) + (i + 1 < n ? Math.abs(off[i]) : 0);
+          if (diag[i] - rad < lo) lo = diag[i] - rad;
+          if (diag[i] + rad > hi) hi = diag[i] + rad;
+        }
+        lo -= 1; hi += 1;
+        for (var it = 0; it < 70; it++) {
+          var mid = 0.5 * (lo + hi);
+          if (sturmCountLeJS(diag, off, mid) >= 1) hi = mid; else lo = mid;
+        }
+        return 0.5 * (lo + hi);
+      }
+      function tridiagEigVecJS(diag, off, eig) {
+        var n = diag.length, shift = eig + 1e-11;
+        var v = new Float64Array(n), cp = new Float64Array(n), dp = new Float64Array(n);
+        for (var i = 0; i < n; i++) v[i] = Math.sin(((i + 1) * PI) / (n + 1));
+        for (var st = 0; st < 5; st++) {
+          var b0 = diag[0] - shift; if (Math.abs(b0) < 1e-15) b0 = 1e-15;
+          cp[0] = n > 1 ? off[0] / b0 : 0; dp[0] = v[0] / b0;
+          for (var j = 1; j < n; j++) {
+            var a = off[j - 1], den = diag[j] - shift - a * cp[j - 1];
+            if (Math.abs(den) < 1e-15) den = 1e-15;
+            cp[j] = j + 1 < n ? off[j] / den : 0;
+            dp[j] = (v[j] - a * dp[j - 1]) / den;
+          }
+          v[n - 1] = dp[n - 1];
+          for (var k = n - 2; k >= 0; k--) v[k] = dp[k] - cp[k] * v[k + 1];
+          var ns = 0; for (var m = 0; m < n; m++) ns += v[m] * v[m];
+          var inv = 1.0 / Math.sqrt(ns);
+          for (var m2 = 0; m2 < n; m2++) v[m2] *= inv;
+        }
+        return v;
+      }
+
+      // Live 6D hyperspherical 3-quark proton solver (exact 16/(3 pi sqrt(2)) S^5 Coulomb factor)
+      var liveProtonRpFm = (function solveProtonLive() {
+        var s6 = Math.sqrt(6), ySum = 0, wSum = 0;
+        for (var ia = 0; ia < 10; ia++) {
+          var a = ((ia + 0.5) * 0.5 * PI) / 10, ca = Math.cos(a), sa = Math.sin(a), jac = ca * ca * sa * sa;
+          for (var it = 0; it < 10; it++) {
+            var th = ((it + 0.5) * PI) / 10, w = jac * Math.sin(th);
+            var q1 = { x: ca / SQRT2 + (sa * Math.cos(th)) / s6, y: (sa * Math.sin(th)) / s6 };
+            var q2 = { x: -ca / SQRT2 + (sa * Math.cos(th)) / s6, y: (sa * Math.sin(th)) / s6 };
+            var q3 = { x: (-2 * sa * Math.cos(th)) / s6, y: (-2 * sa * Math.sin(th)) / s6 };
+            // 2D Steiner length for coplanar triangle
+            var d12 = Math.hypot(q1.x - q2.x, q1.y - q2.y), d23 = Math.hypot(q2.x - q3.x, q2.y - q3.y), d31 = Math.hypot(q3.x - q1.x, q3.y - q1.y);
+            var area = 0.5 * Math.abs((q2.x - q1.x) * (q3.y - q1.y) - (q3.x - q1.x) * (q2.y - q1.y));
+            var lY = Math.sqrt(0.5 * (d12 * d12 + d23 * d23 + d31 * d31) + 2 * SQRT3 * area);
+            if (d12 * d12 > d23 * d23 + d31 * d31 + d23 * d31) lY = d23 + d31;
+            else if (d23 * d23 > d12 * d12 + d31 * d31 + d12 * d31) lY = d12 + d31;
+            else if (d31 * d31 > d12 * d12 + d23 * d23 + d12 * d23) lY = d12 + d23;
+            ySum += w * lY; wSum += w;
+          }
+        }
+        var avgY = ySum / wSum;
+        var mQ = 0.28, sigY = avgY * liveCornellSigma;
+        var a3q = 0.5 * liveCornellA * 3.0 * (16.0 / (3.0 * PI * SQRT2));
+        var nP = 140, dRho = 18.0 / (nP + 1), kin = 1.0 / (2.0 * mQ * dRho * dRho);
+        var diag = new Float64Array(nP), off = new Float64Array(nP - 1);
+        for (var i = 0; i < nP; i++) {
+          var rho = (i + 1) * dRho;
+          diag[i] = 2.0 * kin + 15.0 / (8.0 * mQ * rho * rho) - a3q / rho + sigY * rho;
+          if (i + 1 < nP) off[i] = -kin;
+        }
+        var e0 = tridiagEig0JS(diag, off);
+        var u0 = tridiagEigVecJS(diag, off, e0);
+        var rhoSq = 0;
+        for (var j = 0; j < nP; j++) { var rj = (j + 1) * dRho; rhoSq += u0[j] * u0[j] * rj * rj; }
+        return Math.sqrt(rhoSq / 3.0) * 0.1973269804;
+      })();
+
+      // Live Malfliet-Tjon 2-nucleon radial solver (EMPIRICAL EFT INPUT)
+      var liveNN = (function solveNNLive() {
+        var hbar2Over2Mu = (197.3269804 * 197.3269804) / 938.91875;
+        var nN = 160, dr = 22.0 / (nN + 1), kin = hbar2Over2Mu / (dr * dr);
+        function runCh(vAtt) {
+          var diag = new Float64Array(nN), off = new Float64Array(nN - 1);
+          for (var i = 0; i < nN; i++) {
+            var r = (i + 1) * dr;
+            diag[i] = 2.0 * kin + (1438.72 * Math.exp(-3.11 * r) - vAtt * Math.exp(-1.55 * r)) / r;
+            if (i + 1 < nN) off[i] = -kin;
+          }
+          return { bound: sturmCountLeJS(diag, off, 0.0), e0: tridiagEig0JS(diag, off) };
+        }
+        return { d: runCh(626.885), nn: runCh(513.968) };
+      })();
+
+      $('stat-r2-rp').textContent = liveProtonRpFm.toFixed(4) + ' fm';
+      $('ho-23').textContent = 'r_p = ' + liveProtonRpFm.toFixed(4) + ' fm';
+      $('r2-nn-meta').textContent = 'Live EFT: E_d = ' + liveNN.d.e0.toFixed(3) + ' MeV (' + liveNN.d.bound + ' bound) | nn: ' + liveNN.nn.bound + ' bound';
+
       var quarks = [
         { x: 280 + 110, y: 175, label: 'u1' },
         { x: 280 - 55, y: 175 - 110 * 0.5 * SQRT3, label: 'u2' },
@@ -970,9 +1275,9 @@
         plotVnn(513.968, '#f43f5e');
         ctxN.fillStyle = '#34d399';
         ctxN.font = '12px ui-monospace, Menlo, monospace';
-        ctxN.fillText('Triplet ^2H (bound E = -2.247 MeV)', 16, 24);
+        ctxN.fillText('Triplet ^2H (live EFT E = ' + liveNN.d.e0.toFixed(3) + ' MeV, ' + liveNN.d.bound + ' bound)', 16, 24);
         ctxN.fillStyle = '#fda4af';
-        ctxN.fillText('Singlet nn control (0 bound states)', 16, 42);
+        ctxN.fillText('Singlet nn control (' + liveNN.nn.bound + ' bound, E_box = +' + liveNN.nn.e0.toFixed(3) + ' MeV)', 16, 42);
       }
 
       $('btn-y-equil').addEventListener('click', function () {
@@ -1014,82 +1319,128 @@
       cYEl.addEventListener('mouseup', function () { dragIdx = -1; });
 
       // =========================================================================
-      // RUNG 3: LIVE ATOMIC ORBITALS + LIVE UNITARY 2p -> 1s SPONTANEOUS EMISSION
+      // RUNG 3: CONTINUUM ORBITAL REFERENCE + LIVE DIRAC/DARWIN + PHASED TREE EMISSION
       // =========================================================================
       var activeOrb = '1s';
 
-      // Exact real-time Crank-Nicolson unitary tridiagonal stepper: (I + i dt/2 H) psi_{n+1} = (I - i dt/2 H) psi_n
-      function simulateEmissionUnitary(depth, g, dt, nSteps) {
-        var dim = 1 + depth;
-        var psiRe = new Float64Array(dim);
-        var psiIm = new Float64Array(dim);
-        psiRe[0] = 1.0;
-        var off = new Float64Array(dim - 1);
-        off[0] = g;
-        for (var d = 1; d < dim - 1; d++) off[d] = 1.0;
-
-        // Pre-factor Thomas LU for tridiagonal A = I + i * (dt/2) * H (diagonal = 1, off = i * alpha_j)
-        var halfDt = 0.5 * dt;
-        var curve = [1.0];
-        var maxNormErr = 0.0;
-
-        // Complex Thomas arrays
-        var cpRe = new Float64Array(dim), cpIm = new Float64Array(dim);
-        var dpRe = new Float64Array(dim), dpIm = new Float64Array(dim);
-        var rhsRe = new Float64Array(dim), rhsIm = new Float64Array(dim);
-
-        for (var step = 0; step < nSteps; step++) {
-          // RHS = (I - i halfDt H) psi
-          for (var i = 0; i < dim; i++) {
-            var hRe = 0, hIm = 0;
-            if (i > 0) { hRe += off[i - 1] * psiRe[i - 1]; hIm += off[i - 1] * psiIm[i - 1]; }
-            if (i + 1 < dim) { hRe += off[i] * psiRe[i + 1]; hIm += off[i] * psiIm[i + 1]; }
-            // -i * halfDt * (hRe + i hIm) = +halfDt * hIm - i * halfDt * hRe
-            rhsRe[i] = psiRe[i] + halfDt * hIm;
-            rhsIm[i] = psiIm[i] - halfDt * hRe;
-          }
-          // Solve (I + i halfDt H) psiNext = rhs
-          var bRe = 1.0, bIm = 0.0;
-          var invB = 1.0 / (bRe * bRe + bIm * bIm);
-          // c_0 = (0 + i halfDt off[0]) / b_0
-          cpRe[0] = 0;
-          cpIm[0] = halfDt * off[0] * invB;
-          dpRe[0] = rhsRe[0];
-          dpIm[0] = rhsIm[0];
-          for (var j = 1; j < dim; j++) {
-            var aIm = halfDt * off[j - 1]; // a = i * aIm
-            // denom = 1 - (i aIm) * (cpRe + i cpIm) = (1 + aIm * cpIm) - i * (aIm * cpRe)
-            var denRe = 1.0 + aIm * cpIm[j - 1];
-            var denIm = -aIm * cpRe[j - 1];
-            var invD = 1.0 / (denRe * denRe + denIm * denIm);
-            if (j + 1 < dim) {
-              var cIm = halfDt * off[j];
-              // (i cIm) / denom = (cIm * denIm + i cIm * denRe) * invD
-              cpRe[j] = (cIm * denIm) * invD;
-              cpIm[j] = (cIm * denRe) * invD;
-            }
-            // num = rhs - (i aIm) * (dpRe + i dpIm) = (rhsRe + aIm dpIm) + i (rhsIm - aIm dpRe)
-            var numRe = rhsRe[j] + aIm * dpIm[j - 1];
-            var numIm = rhsIm[j] - aIm * dpRe[j - 1];
-            dpRe[j] = (numRe * denRe + numIm * denIm) * invD;
-            dpIm[j] = (numIm * denRe - numRe * denIm) * invD;
-          }
-          psiRe[dim - 1] = dpRe[dim - 1];
-          psiIm[dim - 1] = dpIm[dim - 1];
-          for (var k = dim - 2; k >= 0; k--) {
-            psiRe[k] = dpRe[k] - (cpRe[k] * psiRe[k + 1] - cpIm[k] * psiIm[k + 1]);
-            psiIm[k] = dpIm[k] - (cpRe[k] * psiIm[k + 1] + cpIm[k] * psiRe[k + 1]);
-          }
-          var normSq = 0;
-          for (var m = 0; m < dim; m++) normSq += psiRe[m] * psiRe[m] + psiIm[m] * psiIm[m];
-          maxNormErr = Math.max(maxNormErr, Math.abs(normSq - 1.0));
-          curve.push(psiRe[0] * psiRe[0] + psiIm[0] * psiIm[0]);
+      // Live Sommerfeld-Dirac 2p fine structure & live finite-r_p Darwin shift
+      var liveAtomicRel = (function computeDiracDarwinLive() {
+        var meEv = 0.51099895e6;
+        function diracEv(n, kappa) {
+          var ak = Math.abs(kappa), gam = Math.sqrt(ak * ak - ALPHA_EM_IR * ALPHA_EM_IR);
+          var ratio = ALPHA_EM_IR / (n - ak + gam);
+          return meEv * (1.0 / Math.sqrt(1.0 + ratio * ratio) - 1.0);
         }
-        return { curve: curve, maxNormErr: maxNormErr };
+        var fsEv = diracEv(2, -2) - diracEv(2, 1);
+        var fsGhz = (fsEv / 4.135667696e-15) * 1e-9;
+        var lamCFm = 197.3269804 / 0.51099895;
+        var rpRat = liveProtonRpFm / lamCFm;
+        var darwin1sNev = (2.0 / 3.0) * Math.pow(ALPHA_EM_IR, 4) * meEv * rpRat * rpRat * 1e9;
+        return { fsGhz: fsGhz, darwin1sNev: darwin1sNev };
+      })();
+      $('stat-r3-fs').textContent = liveAtomicRel.fsGhz.toFixed(2) + ' GHz / ' + liveAtomicRel.darwin1sNev.toFixed(2) + ' neV';
+
+      // Exact Bessel J_n(x) & Chebyshev sparse unitary propagator (matching TS & Rust to <1e-14)
+      function besselJTableJS(x, mMax) {
+        var out = new Float64Array(mMax + 1);
+        if (x === 0) { out[0] = 1.0; return out; }
+        var kTop = Math.max(mMax + 40, Math.ceil(Math.abs(x)) + 44);
+        var vals = new Float64Array(kTop + 2);
+        vals[kTop] = 1e-30;
+        for (var k = kTop; k >= 1; k--) {
+          var vn = (2.0 * k * vals[k]) / x - vals[k + 1];
+          vals[k - 1] = vn;
+          if (Math.abs(vn) > 1e100) for (var j = k - 1; j <= kTop; j++) vals[j] *= 1e-100;
+        }
+        var norm = vals[0];
+        for (var k2 = 2; k2 <= kTop; k2 += 2) norm += 2.0 * vals[k2];
+        var inv = 1.0 / norm;
+        for (var m = 0; m <= mMax; m++) out[m] = vals[m] * inv;
+        return out;
+      }
+
+      function stepSparseChebyshevJS(h, psiRe, psiIm, dt) {
+        var n = h.dim, signDt = dt >= 0 ? 1.0 : -1.0, alpha = h.rSpan * Math.abs(dt);
+        var mMax = Math.max(22, Math.ceil(alpha * 2.2) + 18);
+        var jTab = besselJTableJS(alpha, mMax), invR = 1.0 / h.rSpan;
+        function applyH(inR, inI, outR, outI) {
+          for (var i = 0; i < n; i++) { outR[i] = h.diag[i] * inR[i]; outI[i] = h.diag[i] * inI[i]; }
+          for (var e = 0; e < h.u.length; e++) {
+            var u = h.u[e], v = h.v[e], w = h.w[e];
+            outR[u] += w * inR[v]; outI[u] += w * inI[v];
+            outR[v] += w * inR[u]; outI[v] += w * inI[u];
+          }
+        }
+        var prevR = psiRe.slice(), prevI = psiIm.slice();
+        var curR = new Float64Array(n), curI = new Float64Array(n);
+        applyH(prevR, prevI, curR, curI);
+        for (var i0 = 0; i0 < n; i0++) {
+          curR[i0] = (curR[i0] - h.eMid * prevR[i0]) * invR;
+          curI[i0] = (curI[i0] - h.eMid * prevI[i0]) * invR;
+        }
+        var accR = new Float64Array(n), accI = new Float64Array(n);
+        for (var i1 = 0; i1 < n; i1++) { accR[i1] = jTab[0] * prevR[i1]; accI[i1] = jTab[0] * prevI[i1]; }
+        function addT(m, vR, vI) {
+          var c = 2.0 * jTab[m]; if (Math.abs(c) < 1e-18) return;
+          var mod = m & 3;
+          if (mod === 0) { for (var i = 0; i < n; i++) { accR[i] += c * vR[i]; accI[i] += c * vI[i]; } }
+          else if (mod === 1) { var s = -signDt * c; for (var i = 0; i < n; i++) { accR[i] -= s * vI[i]; accI[i] += s * vR[i]; } }
+          else if (mod === 2) { for (var i = 0; i < n; i++) { accR[i] -= c * vR[i]; accI[i] -= c * vI[i]; } }
+          else { var s2 = signDt * c; for (var i = 0; i < n; i++) { accR[i] -= s2 * vI[i]; accI[i] += s2 * vR[i]; } }
+        }
+        addT(1, curR, curI);
+        var tmpR = new Float64Array(n), tmpI = new Float64Array(n);
+        for (var m = 2; m <= mMax; m++) {
+          applyH(curR, curI, tmpR, tmpI);
+          var nxtR = new Float64Array(n), nxtI = new Float64Array(n);
+          for (var i2 = 0; i2 < n; i2++) {
+            nxtR[i2] = 2.0 * ((tmpR[i2] - h.eMid * curR[i2]) * invR) - prevR[i2];
+            nxtI[i2] = 2.0 * ((tmpI[i2] - h.eMid * curI[i2]) * invR) - prevI[i2];
+          }
+          addT(m, nxtR, nxtI);
+          prevR = curR; prevI = curI; curR = nxtR; curI = nxtI;
+        }
+        var ph = -h.eMid * dt, cp = Math.cos(ph), sp = Math.sin(ph);
+        for (var i3 = 0; i3 < n; i3++) {
+          var r = accR[i3], im = accI[i3];
+          accR[i3] = r * cp - im * sp; accI[i3] = r * sp + im * cp;
+        }
+        return { re: accR, im: accI };
+      }
+
+      function simulateBranchingEmissionJS(b, dMax, gVal, dephaseW) {
+        var omega0 = 0.375, tEff = 1.0, jLink = tEff / Math.sqrt(b);
+        var diag = [omega0, omega0], u = [0], v = [1], w = [gVal];
+        var lvlStart = 1, lvlCnt = 1;
+        for (var d = 0; d < dMax; d++) {
+          var nxtStart = diag.length;
+          for (var k = 0; k < lvlCnt; k++) {
+            var parent = lvlStart + k;
+            for (var c = 0; c < b; c++) {
+              var child = diag.length;
+              var det = (b > 1 && d >= 1) ? dephaseW * Math.sin(1.618033988749895 * PI * (child * 1.37 + c * 0.73)) : 0.0;
+              diag.push(omega0 + det);
+              u.push(parent); v.push(child); w.push(jLink);
+            }
+          }
+          lvlStart = nxtStart; lvlCnt *= b;
+        }
+        var h = { dim: diag.length, diag: diag, u: u, v: v, w: w, eMid: omega0, rSpan: 2.0 * tEff + dephaseW + gVal + 0.5 };
+        var re = new Float64Array(h.dim), im = new Float64Array(h.dim);
+        re[0] = 1.0;
+        var dt = 0.4, nSteps = 60, curve = [1.0], maxNormErr = 0.0;
+        for (var s = 1; s <= nSteps; s++) {
+          var st = stepSparseChebyshevJS(h, re, im, dt);
+          re = st.re; im = st.im;
+          var ns = 0; for (var i = 0; i < h.dim; i++) ns += re[i] * re[i] + im[i] * im[i];
+          maxNormErr = Math.max(maxNormErr, Math.abs(ns - 1.0));
+          curve.push(re[0] * re[0] + im[0] * im[0]);
+        }
+        return { curve: curve, maxNormErr: maxNormErr, bathSites: h.dim - 1 };
       }
 
       function drawRung3() {
-        // Left canvas: live 2D orbital slice
+        // Left canvas: continuum orbital geometry reference (honestly labeled!)
         var cO = $('canvas-r3-orb'), ctx = cO.getContext('2d');
         var w = cO.width, h = cO.height;
         ctx.fillStyle = '#09090b';
@@ -1129,14 +1480,13 @@
         }
         ctx.fillStyle = '#f4f4f5';
         ctx.font = '12px ui-monospace, Menlo, monospace';
-        ctx.fillText('Orbital: ' + activeOrb + ' (D_4 vs Z^3 3d split 14.9x lower)', 14, 22);
+        ctx.fillText('Continuum orbital reference: ' + activeOrb + ' (Rust/TS D_4 3d receipt: 14.9x)', 14, 22);
 
-        // Right canvas: live unitary spontaneous emission
+        // Right canvas: live unitary phased b=3 D=5 tree (364 sites) vs equal-depth D=5 1D box (6 sites)
         var gVal = Number($('se-g-slider').value);
         $('se-g-label').textContent = gVal.toFixed(2);
-        var dt = 0.25, nSteps = 140; // T = 35
-        var bulkRes = simulateEmissionUnitary(80, gVal, dt, nSteps);
-        var boxRes = simulateEmissionUnitary(4, gVal, dt, nSteps);
+        var treeRes = simulateBranchingEmissionJS(3, 5, gVal, 0.78);
+        var boxRes = simulateBranchingEmissionJS(1, 5, gVal, 0.0);
 
         var cS = $('canvas-r3-se'), ctxS = cS.getContext('2d');
         var sw = cS.width, sh = cS.height, pad = 38;
@@ -1155,22 +1505,23 @@
           ctxS.stroke();
         }
         plotCurve(boxRes.curve, '#f43f5e', 1.8);
-        plotCurve(bulkRes.curve, '#10b981', 2.6);
+        plotCurve(treeRes.curve, '#10b981', 2.6);
 
-        var pEnd = bulkRes.curve[bulkRes.curve.length - 1];
-        var revPeak = 0;
-        for (var rIdx = Math.floor(boxRes.curve.length * 0.4); rIdx < boxRes.curve.length; rIdx++) {
+        var lateStart = 25; // t = 10.0 = 2 * t_wall
+        var treeLatePeak = 0, revPeak = 0;
+        for (var rIdx = lateStart; rIdx < treeRes.curve.length; rIdx++) {
+          if (treeRes.curve[rIdx] > treeLatePeak) treeLatePeak = treeRes.curve[rIdx];
           if (boxRes.curve[rIdx] > revPeak) revPeak = boxRes.curve[rIdx];
         }
         ctxS.fillStyle = '#34d399';
         ctxS.font = '12px ui-monospace, Menlo, monospace';
-        ctxS.fillText('{3,4,3,4} bulk sink: P_2p(T) = ' + pEnd.toFixed(4), 14, 22);
+        ctxS.fillText('b=3 D=5 tree (364): late peak = ' + treeLatePeak.toFixed(4), 14, 22);
         ctxS.fillStyle = '#fda4af';
-        ctxS.fillText('Closed box revival peak = ' + revPeak.toFixed(3), 290, 22);
+        ctxS.fillText('Equal-depth D=5 1D (6): peak = ' + revPeak.toFixed(3), 290, 22);
 
-        $('stat-se-decay').textContent = pEnd.toFixed(5);
+        $('stat-se-decay').textContent = treeLatePeak.toFixed(5);
         $('stat-se-revival').textContent = revPeak.toFixed(4);
-        $('stat-se-norm').textContent = bulkRes.maxNormErr.toExponential(2);
+        $('stat-se-norm').textContent = treeRes.maxNormErr.toExponential(2);
       }
 
       var orbBtns = [['btn-orb-1s','1s'],['btn-orb-2s','2s'],['btn-orb-2p','2p'],['btn-orb-t2g','t2g'],['btn-orb-eg','eg']];
@@ -1245,6 +1596,7 @@
       var eqH2 = evalVirialHLLive(0.5 * (rLoH + rHiH));
       var liveReqBohr = eqH2.rBohr;
       var liveDeEv = -(eqH2.singletHa + 1) * HARTREE_EV;
+      $('ho-34').textContent = 'R_eq=' + liveReqBohr.toFixed(3) + ' a_0, D_e=' + liveDeEv.toFixed(2) + ' eV';
       function sseMorseLive(aM) {
         var sq = 0;
         for (var i = 0; i < liveR.length; i++) {
@@ -1375,99 +1727,92 @@
         return d;
       }
 
-      // Live unitary radiative capture (Crank-Nicolson on 1D scattering + {3,4,3,4} bulk chain)
-      function simulateCaptureCurve(nBath, gCap) {
-        var nSc = 24, dim = nSc + nBath, dt = 0.25, nSteps = 72;
-        var psiRe = new Float64Array(dim), psiIm = new Float64Array(dim);
-        var nsq = 0;
+      // Live genuine two-channel unitary radiative capture (attractive well V_0=-1.5, E_bound<0, E_in>0, weak g=0.30)
+      function simulateCaptureCurve(nBath, gDip, detuning) {
+        var nSc = 32, dim = nSc + nBath, vWell = 1.5, dt = 0.5, nSteps = 32;
+        var scDiag = new Float64Array(nSc), scOff = new Float64Array(nSc - 1);
+        for (var r0 = 0; r0 < nSc; r0++) {
+          scDiag[r0] = r0 === 0 ? 2.0 - vWell : 2.0;
+          if (r0 + 1 < nSc) scOff[r0] = -1.0;
+        }
+        var eBound = tridiagEig0JS(scDiag, scOff);
+        var psiRe = new Float64Array(dim), psiIm = new Float64Array(dim), nsq = 0;
         for (var r = 0; r < nSc; r++) {
-          var env = Math.exp(-((r - 10) * (r - 10)) / (2 * 2.6 * 2.6));
-          var ph = -0.5 * PI * r;
-          psiRe[r] = env * Math.cos(ph);
-          psiIm[r] = env * Math.sin(ph);
+          var env = Math.exp(-((r - 10) * (r - 10)) / (2 * 2.4 * 2.4));
+          var ph = -(PI / 3.0) * r;
+          psiRe[r] = env * Math.cos(ph); psiIm[r] = env * Math.sin(ph);
           nsq += psiRe[r] * psiRe[r] + psiIm[r] * psiIm[r];
         }
         var inv = 1.0 / Math.sqrt(nsq);
         for (var r2 = 0; r2 < nSc; r2++) { psiRe[r2] *= inv; psiIm[r2] *= inv; }
-
-        // Tridiagonal chain ordering: [nSc-1 .. 0, nSc .. nSc+nBath-1] so contact r=0 is adjacent to bath d=0!
-        var mapRe = new Float64Array(dim), mapIm = new Float64Array(dim);
-        for (var i = 0; i < nSc; i++) { mapRe[nSc - 1 - i] = psiRe[i]; mapIm[nSc - 1 - i] = psiIm[i]; }
-        var off = new Float64Array(dim - 1);
-        for (var j = 0; j < dim - 1; j++) off[j] = (j === nSc - 1) ? gCap : -1.0;
-
-        var halfDt = 0.5 * dt;
-        var cpRe = new Float64Array(dim), cpIm = new Float64Array(dim);
-        var dpRe = new Float64Array(dim), dpIm = new Float64Array(dim);
-        var rhsRe = new Float64Array(dim), rhsIm = new Float64Array(dim);
+        var eIn = 0;
+        for (var i0 = 0; i0 < nSc; i0++) {
+          var hR = scDiag[i0] * psiRe[i0], hI = scDiag[i0] * psiIm[i0];
+          if (i0 > 0) { hR -= psiRe[i0 - 1]; hI -= psiIm[i0 - 1]; }
+          if (i0 + 1 < nSc) { hR -= psiRe[i0 + 1]; hI -= psiIm[i0 + 1]; }
+          eIn += psiRe[i0] * hR + psiIm[i0] * hI;
+        }
+        var ch1Onsite = eIn + detuning;
+        var diag = new Float64Array(dim), u = [], v = [], w = [];
+        for (var a = 0; a < nSc; a++) {
+          diag[a] = scDiag[a];
+          if (a + 1 < nSc) { u.push(a); v.push(a + 1); w.push(-1.0); }
+        }
+        for (var d = 0; d < nBath; d++) {
+          var idx = nSc + d;
+          diag[idx] = ch1Onsite;
+          if (d + 1 < nBath) { u.push(idx); v.push(idx + 1); w.push(-1.0); }
+        }
+        if (nBath > 0) { u.push(0); v.push(nSc); w.push(gDip); }
+        var eMid = 0.5 * (eBound + Math.max(4.0, ch1Onsite + 2.0));
+        var rSpan = Math.max(4.5, Math.abs(ch1Onsite) + 3.5) + gDip;
+        var hObj = { dim: dim, diag: diag, u: u, v: v, w: w, eMid: eMid, rSpan: rSpan };
         var curve = [0.0];
-
-        for (var s = 0; s < nSteps; s++) {
-          for (var a = 0; a < dim; a++) {
-            var hR = 0, hI = 0;
-            if (a > 0) { hR += off[a - 1] * mapRe[a - 1]; hI += off[a - 1] * mapIm[a - 1]; }
-            if (a + 1 < dim) { hR += off[a] * mapRe[a + 1]; hI += off[a] * mapIm[a + 1]; }
-            rhsRe[a] = mapRe[a] + halfDt * hI;
-            rhsIm[a] = mapIm[a] - halfDt * hR;
-          }
-          cpRe[0] = 0; cpIm[0] = halfDt * off[0];
-          dpRe[0] = rhsRe[0]; dpIm[0] = rhsIm[0];
-          for (var b = 1; b < dim; b++) {
-            var aIm = halfDt * off[b - 1];
-            var denRe = 1.0 + aIm * cpIm[b - 1], denIm = -aIm * cpRe[b - 1];
-            var invD = 1.0 / (denRe * denRe + denIm * denIm);
-            if (b + 1 < dim) {
-              var cIm = halfDt * off[b];
-              cpRe[b] = (cIm * denIm) * invD;
-              cpIm[b] = (cIm * denRe) * invD;
-            }
-            var nR = rhsRe[b] + aIm * dpIm[b - 1], nI = rhsIm[b] - aIm * dpRe[b - 1];
-            dpRe[b] = (nR * denRe + nI * denIm) * invD;
-            dpIm[b] = (nI * denRe - nR * denIm) * invD;
-          }
-          mapRe[dim - 1] = dpRe[dim - 1]; mapIm[dim - 1] = dpIm[dim - 1];
-          for (var c = dim - 2; c >= 0; c--) {
-            mapRe[c] = dpRe[c] - (cpRe[c] * mapRe[c + 1] - cpIm[c] * mapIm[c + 1]);
-            mapIm[c] = dpIm[c] - (cpRe[c] * mapIm[c + 1] + cpIm[c] * mapRe[c + 1]);
-          }
+        for (var s = 1; s <= nSteps; s++) {
+          var nxt = stepSparseChebyshevJS(hObj, psiRe, psiIm, dt);
+          psiRe = nxt.re; psiIm = nxt.im;
           var pB = 0;
-          for (var m = nSc; m < dim; m++) pB += mapRe[m] * mapRe[m] + mapIm[m] * mapIm[m];
+          for (var m = nSc; m < dim; m++) pB += psiRe[m] * psiRe[m] + psiIm[m] * psiIm[m];
           curve.push(pB);
         }
         return curve;
       }
 
-      var capOpenCurve = simulateCaptureCurve(40, 1.0);
-      var capCavCurve = simulateCaptureCurve(2, 1.0);
+      var capOpenCurve = simulateCaptureCurve(48, 0.30, 0.0);
+      var capCavCurve = simulateCaptureCurve(2, 0.30, 0.0);
+      var capDetCurve = simulateCaptureCurve(48, 0.30, 3.0);
       var f32DriftVal = computeF32Drift200();
 
       function drawRung4() {
-        // Left canvas: radiative capture curves
+        // Left canvas: radiative capture curves (open resonant vs small cavity vs off-resonant detuned)
         var cC = $('canvas-r4-cap'), ctx = cC.getContext('2d');
         var w = cC.width, h = cC.height, pad = 38;
         ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, w, h);
 
+        var yScale = 0.25;
         function plotC(arr, col, lw) {
           ctx.strokeStyle = col;
           ctx.lineWidth = lw;
           ctx.beginPath();
           for (var i = 0; i < arr.length; i++) {
             var px = pad + (i / (arr.length - 1)) * (w - pad - 18);
-            var py = (shCap(arr[i], h, pad));
+            var py = (h - pad) - Math.min(arr[i] / yScale, 1.0) * (h - pad - 48);
             if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
           ctx.stroke();
         }
-        function shCap(val, ch, p) { return (ch - p) - val * (ch - p - 34); }
+        plotC(capDetCurve, '#f59e0b', 1.6);
         plotC(capCavCurve, '#f43f5e', 1.8);
         plotC(capOpenCurve, '#10b981', 2.6);
         var pFinal = capOpenCurve[capOpenCurve.length - 1];
+        var pDetFinal = capDetCurve[capDetCurve.length - 1];
+        var pCavFinal = capCavCurve[capCavCurve.length - 1];
         ctx.fillStyle = '#34d399';
         ctx.font = '12px ui-monospace, Menlo, monospace';
-        ctx.fillText('Open {3,4,3,4} sink: P_bound(T) = ' + pFinal.toFixed(4), 14, 22);
+        ctx.fillText('Resonant open (g=0.30): P_bound = ' + pFinal.toFixed(4), 14, 22);
         ctx.fillStyle = '#fda4af';
-        ctx.fillText('Small closed box: re-ionizes (' + capCavCurve[capCavCurve.length - 1].toFixed(4) + ')', 14, 40);
+        ctx.fillText('Cavity (n=2): ' + pCavFinal.toFixed(4) + ' | Detuned (d=3): ' + pDetFinal.toFixed(4), 14, 40);
 
         // Right canvas: 4-atom H_2 + H_2 trajectory
         var cV = $('canvas-r4-verlet'), ctxV = cV.getContext('2d');
@@ -1515,7 +1860,7 @@
         $('stat-fnv-init').textContent = initFnvHex;
         $('stat-fnv-fwd').textContent = fwdFnvHex;
         $('stat-fnv-rew').textContent = rewFnvHex;
-        $('stat-r4-cap').textContent = pFinal.toFixed(4) + ' / F32 ' + f32DriftVal.toExponential(2);
+        $('stat-r4-cap').textContent = pFinal.toFixed(4) + ' / ' + pDetFinal.toFixed(4) + ' / F32 ' + f32DriftVal.toExponential(2);
         $('ho-4').textContent = (rewFnvHex === initFnvHex ? 'EXACT 0 drift' : 'tick ' + verletTick);
       }
 
@@ -1567,6 +1912,7 @@
       }
 
       // Initial render across all panes so every readout is populated deterministically on load
+      advanceR0Pocket(64);
       drawRung0();
       drawRung1();
       drawRung2();

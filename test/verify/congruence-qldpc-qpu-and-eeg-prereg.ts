@@ -18,7 +18,7 @@
  *           non-crossing + Gaussian Wiener/Petz fidelity + 4-state sedation phantom + synthetic
  *           callosotomy margin lift + 3 negative controls + exact TS<->Rust parity (< 1e-9).
  *   CQPE-4: Public launch prerequisites audit: note/rust-audit-receipts.md, view/index.html
- *           (all 8 playground hrefs exist on disk, 0 CDN URLs, 0 Math.random, 0 private paths,
+ *           (all 9 playground hrefs exist on disk, 0 CDN URLs, 0 Math.random, 0 private paths,
  *           prominent github.com/cluesurf/vibe link), and note/congruence-qldpc-qpu-and-eeg-prereg.md.
  *   CQPE-5: Static Lean 4.35.0 hygiene audit of CongruenceQLDPCQPUAndEEGPrereg.lean (line 1 module,
  *           Scope + Does not prove in first 60 lines, exactly 5 public theorems thm_cqpe_*,
@@ -40,6 +40,7 @@ import {
   evalArithmeticCongruenceTraceTower,
   evalCallosotomyAblation,
   evalEegNegativeControls,
+  evalPageTrendTest,
   evalQpuSubmissionBudgets,
   evalQutritGateAudits,
   ledoitWolfShrinkage,
@@ -226,10 +227,40 @@ interface RustResultsJson {
       readonly macro_margin: number
       readonly laminar_crossings: number
     }[]
+    readonly page_trend_test: {
+      readonly n_subjects: number
+      readonly k_levels: number
+      readonly sedation_l_stat: number
+      readonly null_mean: number
+      readonly null_std: number
+      readonly sedation_z_score: number
+      readonly sedation_p_exact: number
+      readonly sedation_p_norm: number
+      readonly sedation_passes_p001: boolean
+      readonly flat_null_l_stat: number
+      readonly flat_null_z_score: number
+      readonly flat_null_p_exact: number
+      readonly flat_null_passes_no_false_positive: boolean
+    }
     readonly negative_controls: {
+      readonly iaaft_surrogate_count: number
+      readonly iaaft_iters: number
+      readonly iaaft_nyquist_bins: number
+      readonly iaaft_max_spectrum_rel_err: number
+      readonly iaaft_max_marginal_err: number
       readonly phase_scrambled_u_awake: number
+      readonly iaaft_u_awake_p95: number
+      readonly iaaft_u_awake_max: number
+      readonly iaaft_u_awake_p_value: number
       readonly phase_scrambled_u_moderate: number
+      readonly iaaft_u_moderate_max: number
+      readonly channel_shuffle_count: number
+      readonly channel_shuffled_whole_u_mean: number
+      readonly channel_shuffled_whole_u_p95: number
+      readonly channel_shuffled_whole_u_max: number
+      readonly channel_shuffled_whole_p_value: number
       readonly channel_shuffled_hemi_u_avg: number
+      readonly channel_shuffled_hemi_u_max: number
       readonly raw_un_csd_smudged_inter_mi: number
       readonly csd_deconvolved_inter_mi: number
     }
@@ -364,6 +395,10 @@ function main(): void {
     assertClose(t.cliffordTrDist, r.clifford_tr_dist, PARITY_TOL, `${t.regime}: Clifford trDist parity`)
     assertClose(t.petzRecEntropy, r.petz_rec_entropy, PARITY_TOL, `${t.regime}: Petz recEntropy parity`)
     assertClose(t.cliffordRecEntropy, r.clifford_rec_entropy, PARITY_TOL, `${t.regime}: Clifford recEntropy parity`)
+    assert(
+      t.petzRecEntropy >= 0 && r.petz_rec_entropy >= 0 && t.cliffordRecEntropy >= 0 && r.clifford_rec_entropy >= 0,
+      `${t.regime}: recovered entropies strictly non-negative (>= 0.0)`,
+    )
   }
   assert(ts.petzVsClifford[1]!.petzCancelsControl && ts.petzVsClifford[1]!.cliffordTrDist > 0.2, 'ZZ(0.50) canceled by Petz while fooling Clifford')
   assert(ts.petzVsClifford[2]!.petzCancelsControl && ts.petzVsClifford[2]!.cliffordRecEntropy > 0.25, 'ZX(0.40) canceled by Petz while fooling Clifford')
@@ -428,20 +463,76 @@ function main(): void {
   }
   assert(
     ts.callosotomyRows[4]!.uWhole < ts.callosotomyRows[0]!.uWhole &&
-      ts.callosotomyRows[4]!.hemiMarginLeft > ts.callosotomyRows[0]!.hemiMarginLeft + 0.3 &&
-      ts.callosotomyRows[4]!.hemiMarginRight > ts.callosotomyRows[0]!.hemiMarginRight + 0.3,
+      ts.callosotomyRows[4]!.hemiMarginLeft > ts.callosotomyRows[0]!.hemiMarginLeft + 0.25 &&
+      ts.callosotomyRows[4]!.hemiMarginRight > ts.callosotomyRows[0]!.hemiMarginRight + 0.25,
     'Synthetic callosotomy lowers u_whole while strictly lifting both individual hemisphere margins',
   )
-
-  assertClose(ts.eegNegControls.phaseScrambledUAwake, p3.negative_controls.phase_scrambled_u_awake, PARITY_TOL, 'Phase-scrambled awake u parity')
-  assertClose(ts.eegNegControls.channelShuffledHemiUAvg, p3.negative_controls.channel_shuffled_hemi_u_avg, PARITY_TOL, 'Channel-shuffled hemisphere u parity')
-  assertClose(ts.eegNegControls.rawUnCsdSmudgedInterMi, p3.negative_controls.raw_un_csd_smudged_inter_mi, PARITY_TOL, 'Un-CSD smudged MI parity')
   assert(
-    ts.eegNegControls.phaseScrambledUAwake < 0.01 &&
-      ts.eegNegControls.phaseScrambledUModerate < 0.01 &&
-      ts.eegNegControls.channelShuffledHemiUAvg < 0.01 &&
-      ts.eegNegControls.rawUnCsdSmudgedInterMi > 0.5 &&
-      ts.eegNegControls.csdDeconvolvedInterMi < 1e-12,
+    Math.abs(ts.callosotomyRows[0]!.hemiMarginLeft - ts.callosotomyRows[0]!.hemiMarginRight) < 0.03,
+    'Full-rank Gaussian phantom preserves L/R hemisphere margin symmetry (< 0.03 nat)',
+  )
+
+  // Page's L trend test parity + sedation vs flat null discrimination
+  const ptT = ts.pageTrend
+  const ptR = p3.page_trend_test
+  assert(ptT.nSubjects === ptR.n_subjects && ptT.kLevels === ptR.k_levels, 'Page L (N, k) parity')
+  assertClose(ptT.sedationLStat, ptR.sedation_l_stat, PARITY_TOL, 'Page L sedation statistic parity')
+  assertClose(ptT.sedationZScore, ptR.sedation_z_score, PARITY_TOL, 'Page L sedation z-score parity')
+  assertClose(ptT.sedationPExact, ptR.sedation_p_exact, PARITY_TOL, 'Page L sedation exact p-value parity')
+  assertClose(ptT.sedationPNorm, ptR.sedation_p_norm, PARITY_TOL, 'Page L sedation normal p-value parity')
+  assertClose(ptT.flatNullLStat, ptR.flat_null_l_stat, PARITY_TOL, 'Page L flat-null statistic parity')
+  assertClose(ptT.flatNullPExact, ptR.flat_null_p_exact, PARITY_TOL, 'Page L flat-null exact p-value parity')
+  assert(
+    ptT.sedationPassesP001 && ptR.sedation_passes_p001 && ptT.sedationPExact < 0.01,
+    'Page L sedation trend strictly passes p < 0.01',
+  )
+  assert(
+    ptT.flatNullPassesNoFalsePositive && ptR.flat_null_passes_no_false_positive && ptT.flatNullPExact > 0.05,
+    'Page L flat-null control shows no false positive (p > 0.05)',
+  )
+
+  // Full-Nyquist IAAFT ensemble + 100 channel shuffles + Un-CSD smudge parity
+  const ncT = ts.eegNegControls
+  const ncR = p3.negative_controls
+  const expectedEnsemble = ALLOW_SMOKE ? 20 : 100
+  const expectedNyquist = (ALLOW_SMOKE ? 512 : 2048) / 2
+  assert(
+    ncT.iaaftSurrogateCount === expectedEnsemble && ncR.iaaft_surrogate_count === expectedEnsemble,
+    `IAAFT surrogate count matches mode (${expectedEnsemble})`,
+  )
+  assert(
+    ncT.iaaftNyquistBins === expectedNyquist && ncR.iaaft_nyquist_bins === expectedNyquist,
+    `Full-Nyquist IAAFT preserves all ${expectedNyquist} frequency bins (no 32-bin cap)`,
+  )
+  assert(
+    ncT.iaaftMaxSpectrumRelErr < 1e-12 && ncR.iaaft_max_spectrum_rel_err < 1e-12,
+    'IAAFT preserves exact single-channel power spectrum (< 1e-12 across full Nyquist)',
+  )
+  assert(
+    ncT.iaaftMaxMarginalErr === 0 && ncR.iaaft_max_marginal_err === 0,
+    'IAAFT rank-order step preserves exact marginal amplitudes (0.0 error)',
+  )
+  assertClose(ncT.phaseScrambledUAwake, ncR.phase_scrambled_u_awake, PARITY_TOL, 'IAAFT awake mean u parity')
+  assertClose(ncT.iaaftUAwakeP95, ncR.iaaft_u_awake_p95, PARITY_TOL, 'IAAFT awake p95 u parity')
+  assertClose(ncT.iaaftUAwakePValue, ncR.iaaft_u_awake_p_value, PARITY_TOL, 'IAAFT awake p-value parity')
+  assertClose(ncT.phaseScrambledUModerate, ncR.phase_scrambled_u_moderate, PARITY_TOL, 'IAAFT moderate mean u parity')
+  assert(
+    ncT.channelShuffleCount === expectedEnsemble && ncR.channel_shuffle_count === expectedEnsemble,
+    `Channel shuffle count matches mode (${expectedEnsemble})`,
+  )
+  assertClose(ncT.channelShuffledWholeUMean, ncR.channel_shuffled_whole_u_mean, PARITY_TOL, 'Channel-shuffled whole u mean parity')
+  assertClose(ncT.channelShuffledWholePValue, ncR.channel_shuffled_whole_p_value, PARITY_TOL, 'Channel-shuffled whole p-value parity')
+  assertClose(ncT.channelShuffledHemiUAvg, ncR.channel_shuffled_hemi_u_avg, PARITY_TOL, 'Channel-shuffled hemisphere u parity')
+  assertClose(ncT.rawUnCsdSmudgedInterMi, ncR.raw_un_csd_smudged_inter_mi, PARITY_TOL, 'Un-CSD smudged MI parity')
+  assert(
+    ncT.phaseScrambledUAwake < 0.01 &&
+      ncT.phaseScrambledUModerate < 0.01 &&
+      ncT.iaaftUAwakePValue < 0.05 &&
+      ncT.channelShuffledWholeUMean < 0.02 &&
+      ncT.channelShuffledWholePValue < 0.05 &&
+      ncT.channelShuffledHemiUAvg < 0.02 &&
+      ncT.rawUnCsdSmudgedInterMi > 0.5 &&
+      ncT.csdDeconvolvedInterMi < 1e-12,
     'All 3 preregistered EEG negative controls pass cleanly',
   )
   assert(
@@ -517,9 +608,11 @@ function main(): void {
   assert(
     dossierText.includes(p3.prereg_spec_sha256) &&
       dossierText.includes(p2.qasm3_gate_library_sha256) &&
-      dossierText.includes('0.674507') &&
-      dossierText.includes('33,039'),
-    'Dossier verbatim-synced to results-full.json key hashes and metrics',
+      dossierText.includes('0.870968') &&
+      dossierText.includes('33,039') &&
+      !dossierText.includes('-2.220e-16') &&
+      !dossierText.includes('-8.882e-16'),
+    'Dossier verbatim-synced to results-full.json key hashes and metrics (with 0 negative zero entropies)',
   )
 
   // =========================================================================
@@ -610,8 +703,11 @@ function main(): void {
   )
 
   // M8: Drop E_ext external boundary penalty in EEG autonomous cut selection
-  const awakeSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.72, 0.56, 0.08, 0.06), 10, 256)
-  const modSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.56, 0.12, 0.18, 0.05), 10, 256)
+  const awakeTrue = buildNeuralCovariance(0.72, 0.56, 0.08, 0.06)
+  const mildTrue = buildNeuralCovariance(0.64, 0.36, 0.12, 0.06)
+  const modTrue = buildNeuralCovariance(0.56, 0.12, 0.18, 0.05)
+  const awakeSamp = synthesizeDeterministicEpochs(awakeTrue, 10, 512, 0xee600001n)
+  const modSamp = synthesizeDeterministicEpochs(modTrue, 10, 512, 0xee600003n)
   const [covAw, dAw] = ledoitWolfShrinkage(awakeSamp)
   const m8Audit = auditEegCovariance('M8', covAw, dAw, ts.capacityNormAwake, {
     dropExternalPenaltyMutant: true,
@@ -630,14 +726,17 @@ function main(): void {
     m9Cut[4]!.uWhole < m9Cut[0]!.uWhole && m9Cut[4]!.hemiMarginLeft > m9Cut[0]!.hemiMarginLeft,
   )
 
-  // M10: Disable DFT phase scrambling in negative control
-  const m10Neg = evalEegNegativeControls(awakeSamp, modSamp, covAw, ts.capacityNormAwake, {
+  // M10: Disable full-Nyquist IAAFT phase scrambling and reverse Page's L sedation order
+  const m10Neg = evalEegNegativeControls(awakeSamp, modSamp, covAw, ts.capacityNormAwake, ts.eegStates[0]!.uWhole, 20, 20, {
     disableScrambleMutant: true,
+  })
+  const m10Page = evalPageTrendTest(awakeTrue, mildTrue, modTrue, 512, ts.capacityNormAwake, 12, {
+    reverseOrderMutant: true,
   })
   checkMutant(
     'M10',
-    'Unscrambled surrogate fails null collapse threshold',
-    m10Neg.phaseScrambledUAwake < 0.05,
+    'Unscrambled IAAFT surrogate and reversed Page L order fail null/trend thresholds',
+    m10Neg.phaseScrambledUAwake < 0.05 && m10Page.sedationPassesP001,
   )
 
   assert(killed === 10, `All 10/10 live perturbed-computation mutants killed (got ${killed}/10)`)

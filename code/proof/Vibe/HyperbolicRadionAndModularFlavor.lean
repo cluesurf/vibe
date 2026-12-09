@@ -39,7 +39,8 @@ exact `O(1)` logarithmic naturalness sensitivity `R * (dx_*/dR) / x_* = 1 / log(
 `det M_nu(i) = 0`, and `M_nu(i)^3 = 18 (2 - sqrt 3) c^2 M_nu(i)` (`(0, m, m)` degeneracy); and
 (5) exact `tau = omega` `Z_3^{ST}` commutation `[H_e(omega), H_nu(omega)] = 0` and
 `[H_u(omega), H_d(omega)] = 0`, exact `(9/4, 9/4, 9)` neutrino spectrum degeneracy, `|U_{e3}| = 0`
-orthogonality, `N_dof = N_obs - N_params` predictive identifiability, and Kähler rescaling shifts.
+orthogonality, `Z_3^{ST}` symmetry breaking by any non-universal diagonal Kähler metric, and
+Kähler mass-ratio unidentifiability / rescaling shifts.
 Does not prove: Zero-free-parameter derivation of `k_EW = 19` without a Goldberger-Wise `(eps_Phi, v_0 / v_k)`
 pair, convergent analytic `q`-series evaluation inside Lean (verified to `< 1e-13` in companion
 Rust/TS), dynamical modulus stabilization of `tau`, or UV control of the Kähler potential (Tier C).
@@ -1119,10 +1120,12 @@ private theorem hrmf_H0_spectral :
        (forcing `m_1 = m_2 = (1/2) m_3`, `Δm²_21 = 0`!).
     4. Exact Reactor-Angle Orthogonality: any eigenvector `u` of `ρ_{ST}` with eigenvalue `1` or `ω`
        is strictly orthogonal to the `ω²`-eigenvector `hrmfYVecOmega` (`dotProduct (star Y(ω)) u = 0`).
-    5. Exact `N_dof = N_obs - N_params` Identifiability and Chen-Ramos-Ratz Kähler Shift:
-       `N_obs - N_params > 0 ↔ N_params < N_obs` (`N_params ≥ N_obs → N_obs - N_params ≤ 0`), and
-       diagonal Kähler metric renormalization `diag(z_1, z_2)` with `z_1 ≠ z_2 > 0` strictly alters
-       physical mass-squared ratios `(m_1^2 / z_1) / (m_2^2 / z_2) ≠ m_1^2 / m_2^2`. -/
+    5. Exact Kähler Symmetry-Breaking and Chen-Ramos-Ratz Mass-Ratio Unidentifiability:
+       any diagonal Kähler metric `K = diag(z_1, z_2, z_3)` preserving `ρ_{ST}ᴴ K ρ_{ST} = K`
+       must be strictly universal (`z_1 = z_2 = z_3`); conversely, unconstrained positive diagonal
+       Kähler normalizations `(z_1, z_2)` can steer `(m_1^2 / z_1) / (m_2^2 / z_2)` to any target
+       ratio `r > 0`, and every non-universal choice `z_1 ≠ z_2 > 0` strictly alters physical
+       mass-squared ratios `(m_1^2 / z_1) / (m_2^2 / z_2) ≠ m_1^2 / m_2^2`. -/
 theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
     (∀ (a : Fin 3 → ℝ) (c : ℂ),
       let ST := hrmfRhoS * hrmfRhoT
@@ -1145,9 +1148,12 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
     (∀ u : Fin 3 → ℂ,
       ((hrmfRhoS * hrmfRhoT) *ᵥ u = u ∨ (hrmfRhoS * hrmfRhoT) *ᵥ u = omegaC • u) →
       dotProduct (star hrmfYVecOmega) u = 0) ∧
-    ((∀ nParams nObs : ℤ,
-        (0 < nObs - nParams ↔ nParams < nObs) ∧
-        (nObs ≤ nParams → nObs - nParams ≤ 0)) ∧
+    ((∀ z1 z2 z3 : ℂ,
+        let ST := hrmfRhoS * hrmfRhoT
+        let K := Matrix.diagonal (![z1, z2, z3])
+        STᴴ * K * ST = K → z1 = z2 ∧ z2 = z3) ∧
+      (∀ m1 m2 r : ℝ, 0 < m1 → 0 < m2 → 0 < r →
+        ∃ z1 z2 : ℝ, 0 < z1 ∧ 0 < z2 ∧ (m1 ^ 2 / z1) / (m2 ^ 2 / z2) = r) ∧
       (∀ m1 m2 z1 z2 : ℝ, 0 < m1 → 0 < m2 → 0 < z1 → 0 < z2 → z1 ≠ z2 →
         (m1 ^ 2 / z1) / (m2 ^ 2 / z2) ≠ m1 ^ 2 / m2 ^ 2)) := by
   have hDiagDagDiag :
@@ -1372,9 +1378,37 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
       have hFac : (omegaC2 - omegaC) * dotProduct (star hrmfYVecOmega) u = 0 := by
         linear_combination -hDirect
       exact (mul_eq_zero.mp hFac).resolve_left hOmNeW
-  · refine ⟨?_, ?_⟩
-    · intro nParams nObs
-      exact ⟨by omega, by omega⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro z1 z2 z3
+      dsimp only
+      intro hInv
+      rw [hrmf_ST_dag_mat, hrmf_ST_mat] at hInv
+      have h00 := congrFun (congrFun hInv 0) 0
+      have h11 := congrFun (congrFun hInv 1) 1
+      simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_three] at h00 h11
+      have hOmProd : omegaC2 * omegaC = 1 := by
+        rw [omegaC2_eq]; ring_nf; simp only [hrmf_omegaC_sq_eq]; ring
+      have hEq0 : 2 * z1 - z2 - z3 = 0 := by
+        linear_combination -(9 / 4 : ℂ) * h00
+      have hEq1 : 2 * z2 - z1 - z3 = 0 := by
+        have h11' : (4 : ℂ) / 9 * z1 + (1 : ℂ) / 9 * z2 + (4 : ℂ) / 9 * z3 = z2 := by
+          linear_combination h11 -
+            ((4 : ℂ) / 9 * z1 + (1 : ℂ) / 9 * z2 + (4 : ℂ) / 9 * z3) * hOmProd
+        linear_combination -(9 / 4 : ℂ) * h11'
+      have h12 : z1 = z2 := by
+        have hDiff : (3 : ℂ) * (z1 - z2) = 0 := by linear_combination hEq0 - hEq1
+        have hSub : z1 - z2 = 0 := (mul_eq_zero.mp hDiff).resolve_left (by norm_num)
+        exact sub_eq_zero.mp hSub
+      have h23 : z2 = z3 := by
+        have hSub : z2 - z3 = 0 := by linear_combination hEq1 + h12
+        exact sub_eq_zero.mp hSub
+      exact ⟨h12, h23⟩
+    · intro m1 m2 r hm1 hm2 hr
+      refine ⟨m1 ^ 2 / r, m2 ^ 2, by positivity, by positivity, ?_⟩
+      have hm1Sq : m1 ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hm1)
+      have hm2Sq : m2 ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hm2)
+      have hrNe : r ≠ 0 := ne_of_gt hr
+      field_simp [hm1Sq, hm2Sq, hrNe]
     · intro m1 m2 z1 z2 hm1 hm2 hz1 hz2 hne hEq
       have hm1Sq : m1 ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hm1)
       have hm2Sq : m2 ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hm2)

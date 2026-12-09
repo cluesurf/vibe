@@ -7,6 +7,10 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Vibe.CuspGrowth
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -26,20 +30,19 @@ KK gravity IR convergence, and spatial `O^+(4,1)` vs spacetime `SO^+(3,1)` symme
    `0 < r < 1` solving `r + r^{-1} = 2 c` with `|psi(D)| <= r^D |psi(0)|` and finite geometric tail
    vs propagating bulk continuum band `m_bulk <= E <= m_bulk + 4 J` with constant-amplitude waves).
 2. Exact `24 = 6 + 18` horosphere port split (`6` lateral `{4,3,4}` + `18` outward `{3,4,3,4}`) and
-   unconditional `N_D >= 18^D` exterior shell growth bridged to `Vibe.CuspGrowth`, exact 3D-husk plus
-   radial-bulk unitary flux continuity, and exact frequency-selective energy-gap confinement criterion
-   (sub-gap matter trapped while UV husk modes drain into the bulk band, vs un-gapped `m_bulk = 0`
-   leakage).
+   unconditional `N_D >= 18^D` exterior shell growth bridged to `Vibe.CuspGrowth`, exact 3D periodic
+   telescoping lateral flux cancellation on `Z_L^3`, exact `L^2` norm conservation of a concrete
+   `2 x 2` unitary husk-bulk beam-splitter step, and exact frequency-selective confinement criterion.
 3. Exact `{3,4,3,4}` warp identity `lambda_R = 3 + 2 sqrt 2`, `lambda_R + lambda_R^{-1} - 2 = 4`,
    exact warped zero-mode normalizability `HasSum (fun z => (lambda_R^2)^{-z}) (lambda_R^2 / (lambda_R^2 - 1))`
    contrasted against divergent un-warped flat sums, plus exact discrete Jackiw-Rebbi chiral zero-mode
    annihilation `Q phi_0 = 0` with `+1` chirality `gamma_5 (phi_0, 0) = +(phi_0, 0)`.
 4. Exact Yukawa KK-tower static potential `1/r` and force `1/r^2` IR convergence brackets
    `0 <= r |V(r)| - phi_0^2 <= C * exp(-m_{KK,1} r)` for every finite positive KK spectrum.
-5. Exact algebraic signature, determinant, and stabilizer separation between spatial `O^+(4,1)`
-   (`diag(+1,+1,+1,+1,-1)` on 5D spatial `H^4` ambient coordinates) and physical 3+1D husk Lorentz
-   `SO^+(3,1)` (`diag(-1,+1,+1,+1)` on `(t, x_1, x_2, x_3)` fixing radial `x_4`), including exact
-   `SO^+(3,1)` light-cone and massive KK mass-shell invariance and explicit metric-conflation failure.
+5. Explicit `5 x 5` matrix signature, determinant (`det R_5 = -1`, `det Lambda_5 = 1`), and radial
+   stabilizer (`Lambda_5 *v e_5 = e_5`) separation between spatial `O^+(4,1)` (`eta_{4,1}` trace `3`)
+   and physical 3+1D husk Lorentz `SO^+(3,1)` (`eta_{1,3}` trace `2`), plus light-cone, KK mass-shell,
+   and explicit metric-conflation failure.
 
 Does not prove: Dynamical derivation of the radial bulk-gap or domain-wall kink potential from the
 unmodified 0-link bare evolution operator `U_0` without an explicit radial warp or kink coupling,
@@ -217,32 +220,132 @@ theorem thm_hcl_evanescent_bulk_reflection_and_band_trichotomy :
       ring
     · exact Real.cos_sq_add_sin_sq (q * (D : ℝ))
 
-/-! ## Section 2: `24 = 6 + 18` Horosphere Flux Continuity & Selective Confinement Criterion -/
+/-! ## Section 2: `24 = 6 + 18` Horosphere Periodic Flux Telescoping & Unitary Beam-Splitter Conservation -/
 
-/-- Exact discrete 3D lateral divergence on any finite periodic/closed horosphere `Fin V`. -/
-def discreteDiv3D {V : Nat} (flux : Fin V → Fin V → ℝ) (x : Fin V) : ℝ :=
-  ∑ y : Fin V, (flux x y - flux y x)
+/-- Modular predecessor bijection `x |-> (x - 1) mod L` on a periodic axis `Fin L` (`L >= 1`). -/
+def predMod (L : Nat) [NeZero L] : Fin L ≃ Fin L where
+  toFun x := ⟨(x.val + L - 1) % L, Nat.mod_lt _ (NeZero.pos L)⟩
+  invFun x := ⟨(x.val + 1) % L, Nat.mod_lt _ (NeZero.pos L)⟩
+  left_inv x := by
+    apply Fin.ext
+    dsimp only
+    have hPos : 0 < L := NeZero.pos L
+    have hLt : x.val < L := x.isLt
+    by_cases hx : x.val = 0
+    · simp only [hx, Nat.zero_add]
+      have h1 : (L - 1) % L = L - 1 := Nat.mod_eq_of_lt (by omega)
+      rw [h1]
+      have h2 : L - 1 + 1 = L := by omega
+      rw [h2, Nat.mod_self]
+    · have h1 : (x.val + L - 1) % L = x.val - 1 := by
+        have hEq : x.val + L - 1 = (x.val - 1) + L := by omega
+        rw [hEq, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      rw [h1]
+      have h2 : x.val - 1 + 1 = x.val := by omega
+      rw [h2, Nat.mod_eq_of_lt hLt]
+  right_inv x := by
+    apply Fin.ext
+    dsimp only
+    have hPos : 0 < L := NeZero.pos L
+    have hLt : x.val < L := x.isLt
+    by_cases hx : x.val + 1 = L
+    · rw [hx, Nat.mod_self]
+      have h1 : (0 + L - 1) % L = L - 1 := by
+        rw [Nat.zero_add]
+        exact Nat.mod_eq_of_lt (by omega)
+      rw [h1]
+      omega
+    · have hLt1 : x.val + 1 < L := by omega
+      rw [Nat.mod_eq_of_lt hLt1]
+      have hEq : x.val + 1 + L - 1 = x.val + L := by omega
+      rw [hEq, Nat.add_mod_right, Nat.mod_eq_of_lt hLt]
+
+/-- Exact 3D periodic finite-difference lateral flux divergence on `Z_L^3`:
+    `div_3 J(x,y,z) = (J_x(x,y,z) - J_x(x-1,y,z)) + (J_y(x,y,z) - J_y(x,y-1,z)) + (J_z(x,y,z) - J_z(x,y,z-1))`. -/
+def div3DPeriodic {L : Nat} [NeZero L]
+    (Jx Jy Jz : Fin L → Fin L → Fin L → ℝ) (x y z : Fin L) : ℝ :=
+  (Jx x y z - Jx (predMod L x) y z) +
+  (Jy x y z - Jy x (predMod L y) z) +
+  (Jz x y z - Jz x y (predMod L z))
+
+/-- Concrete `2 x 2` unitary husk-bulk beam-splitter transfer step
+    `(psi_h', psi_b') = [[cos theta, -i sin theta], [-i sin theta, cos theta]] (psi_h, psi_b)`
+    written in real and imaginary components `(rh, ih, rb, ib)`. -/
+noncomputable def beamSplitterStep (θ rh ih rb ib : ℝ) : ℝ × ℝ × ℝ × ℝ :=
+  (Real.cos θ * rh + Real.sin θ * ib,
+   Real.cos θ * ih - Real.sin θ * rb,
+   Real.cos θ * rb + Real.sin θ * ih,
+   Real.cos θ * ib - Real.sin θ * rh)
+
+/-- Local `L^2` probability density of the husk component `|psi_h|^2 = rh^2 + ih^2`. -/
+def huskProb (s : ℝ × ℝ × ℝ × ℝ) : ℝ :=
+  s.1 ^ 2 + s.2.1 ^ 2
+
+/-- Local `L^2` probability density of the bulk component `|psi_b|^2 = rb^2 + ib^2`. -/
+def bulkProb (s : ℝ × ℝ × ℝ × ℝ) : ℝ :=
+  s.2.2.1 ^ 2 + s.2.2.2 ^ 2
 
 /-- Exact 3D `{4,3,4}` cubic horosphere lateral Bloch dispersion
     `eps_husk(kx, ky, kz) = 2 * jLat * (3 - cos kx - cos ky - cos kz)`. -/
 noncomputable def huskCubicBand (jLat kx ky kz : ℝ) : ℝ :=
   2 * jLat * (3 - Real.cos kx - Real.cos ky - Real.cos kz)
 
-private theorem hcl_div3D_sum_zero {V : Nat} (flux : Fin V → Fin V → ℝ) :
-    (∑ x : Fin V, discreteDiv3D flux x) = 0 := by
-  unfold discreteDiv3D
-  simp_rw [Finset.sum_sub_distrib]
-  have hSwap : (∑ x : Fin V, ∑ y : Fin V, flux y x) = ∑ x : Fin V, ∑ y : Fin V, flux x y :=
-    Finset.sum_comm
-  rw [hSwap, sub_self]
+private theorem hcl_sum_pred_sub_zero {L : Nat} [NeZero L] (f : Fin L → ℝ) :
+    (∑ i : Fin L, (f i - f (predMod L i))) = 0 := by
+  rw [Finset.sum_sub_distrib]
+  have hReindex : (∑ i : Fin L, f (predMod L i)) = ∑ i : Fin L, f i :=
+    Equiv.sum_comp (predMod L) f
+  rw [hReindex, sub_self]
 
-/-- Headline Theorem 2 (`24 = 6 + 18` Horosphere Port Split, Unitary Flux Continuity, and
-    Frequency-Selective Confinement Energy-Gap Criterion):
+private theorem hcl_div3DPeriodic_sum_zero {L : Nat} [NeZero L]
+    (Jx Jy Jz : Fin L → Fin L → Fin L → ℝ) :
+    (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L, div3DPeriodic Jx Jy Jz x y z) = 0 := by
+  unfold div3DPeriodic
+  simp_rw [Finset.sum_add_distrib]
+  have hX : (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L, (Jx x y z - Jx (predMod L x) y z)) = 0 := by
+    rw [Finset.sum_comm]
+    have hSwap :
+        (∑ y : Fin L, ∑ x : Fin L, ∑ z : Fin L, (Jx x y z - Jx (predMod L x) y z)) =
+        ∑ y : Fin L, ∑ z : Fin L, ∑ x : Fin L, (Jx x y z - Jx (predMod L x) y z) := by
+      refine Finset.sum_congr rfl fun y _ => Finset.sum_comm
+    rw [hSwap]
+    refine Finset.sum_eq_zero fun y _ => Finset.sum_eq_zero fun z _ => ?_
+    exact hcl_sum_pred_sub_zero (fun x => Jx x y z)
+  have hY : (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L, (Jy x y z - Jy x (predMod L y) z)) = 0 := by
+    refine Finset.sum_eq_zero fun x _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun z _ => ?_
+    exact hcl_sum_pred_sub_zero (fun y => Jy x y z)
+  have hZ : (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L, (Jz x y z - Jz x y (predMod L z))) = 0 := by
+    refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
+    exact hcl_sum_pred_sub_zero (fun z => Jz x y z)
+  rw [hX, hY, hZ]
+  ring
+
+private theorem hcl_beamSplitter_unitary (θ rh ih rb ib : ℝ) :
+    let s' := beamSplitterStep θ rh ih rb ib
+    huskProb s' + bulkProb s' = (rh ^ 2 + ih ^ 2) + (rb ^ 2 + ib ^ 2) := by
+  dsimp only [beamSplitterStep, huskProb, bulkProb]
+  have hId : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
+  calc
+    ((Real.cos θ * rh + Real.sin θ * ib) ^ 2 + (Real.cos θ * ih - Real.sin θ * rb) ^ 2) +
+        ((Real.cos θ * rb + Real.sin θ * ih) ^ 2 + (Real.cos θ * ib - Real.sin θ * rh) ^ 2)
+        = (Real.cos θ ^ 2 + Real.sin θ ^ 2) * ((rh ^ 2 + ih ^ 2) + (rb ^ 2 + ib ^ 2)) := by ring
+    _ = 1 * ((rh ^ 2 + ih ^ 2) + (rb ^ 2 + ib ^ 2)) := by rw [hId]
+    _ = (rh ^ 2 + ih ^ 2) + (rb ^ 2 + ib ^ 2) := by ring
+
+/-- Headline Theorem 2 (`24 = 6 + 18` Horosphere Port Split, Exact Periodic 3D Flux Telescoping,
+    Unitary Beam-Splitter `L^2` Conservation, and Frequency-Selective Confinement Criterion):
     1. Bridged unconditionally to `Vibe.CuspGrowth`: the 24 facets of `{3,4,3,4}` split `6 + 18`
        into `6` lateral `{4,3,4}` husk ports and `18` outward `{3,4,3,4}` bulk ports, with
        `Vibe.cuspShell D >= 18^D` for every depth `D : Nat`.
-    2. Exact local and global 3D-husk plus radial-bulk unitary flux continuity on any `Fin V`.
-    3. Exact 3D `{4,3,4}` husk Bloch bandwidth `0 <= huskCubicBand jLat kx ky kz <= 12 * jLat`,
+    2. Exact periodic 3D lateral flux telescoping on `Z_L^3`: for EVERY lattice side `L >= 1` and
+       EVERY periodic 3D lateral current field `(Jx, Jy, Jz)`,
+       `sum_{x, y, z in Fin L} div3DPeriodic Jx Jy Jz x y z = 0`.
+    3. Exact `L^2` norm conservation of the concrete `2 x 2` unitary husk-bulk beam-splitter step
+       `U_theta = [[cos theta, -i sin theta], [-i sin theta, cos theta]]` on every site and summed
+       globally over `Z_L^3` with any periodic lateral current divergence.
+    4. Exact 3D `{4,3,4}` husk Bloch bandwidth `0 <= huskCubicBand jLat kx ky kz <= 12 * jLat`,
        achieving `0` at `(0,0,0)` and `12 * jLat` at `(pi, pi, pi)`:
        - Whenever `m0 < mBulk` and `mBulk <= m0 + 12 * jLat <= mBulk + 4 * J`, low-energy matter
          at `(0,0,0)` sits strictly below the bulk gap (evanescent confinement by Theorem 1) while
@@ -253,13 +356,19 @@ theorem thm_hcl_horosphere_port_split_and_selective_confinement :
     (((List.finRange 24).filter Vibe.isLayerFacet).length = 6 ∧
      ((List.finRange 24).filter (fun a => !(Vibe.isLayerFacet a))).length = 18 ∧
      (∀ D : Nat, Vibe.cuspShell D ≥ 18 ^ D)) ∧
-    (∀ {V : Nat} (flux : Fin V → Fin V → ℝ)
-       (nHusk nShift nHuskNext nBulk nBulkNext : Fin V → ℝ),
-       (∀ x : Fin V, nShift x - nHusk x = -discreteDiv3D flux x) →
-       (∀ x : Fin V, nHuskNext x + nBulkNext x = nShift x + nBulk x) →
-       (∀ x : Fin V, (nHuskNext x - nHusk x) + discreteDiv3D flux x + (nBulkNext x - nBulk x) = 0) ∧
-       ((∑ x : Fin V, nHuskNext x) + (∑ x : Fin V, nBulkNext x) =
-          (∑ x : Fin V, nHusk x) + (∑ x : Fin V, nBulk x))) ∧
+    (∀ {L : Nat} [NeZero L] (Jx Jy Jz : Fin L → Fin L → Fin L → ℝ),
+       (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L, div3DPeriodic Jx Jy Jz x y z) = 0) ∧
+    ((∀ θ rh ih rb ib : ℝ,
+       let s' := beamSplitterStep θ rh ih rb ib
+       huskProb s' + bulkProb s' = (rh ^ 2 + ih ^ 2) + (rb ^ 2 + ib ^ 2)) ∧
+     (∀ {L : Nat} [NeZero L]
+       (Jx Jy Jz θ rh ih rb ib : Fin L → Fin L → Fin L → ℝ),
+       (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L,
+         (huskProb (beamSplitterStep (θ x y z) (rh x y z) (ih x y z) (rb x y z) (ib x y z)) -
+           div3DPeriodic Jx Jy Jz x y z +
+          bulkProb (beamSplitterStep (θ x y z) (rh x y z) (ih x y z) (rb x y z) (ib x y z)))) =
+       (∑ x : Fin L, ∑ y : Fin L, ∑ z : Fin L,
+         ((rh x y z ^ 2 + ih x y z ^ 2) + (rb x y z ^ 2 + ib x y z ^ 2))))) ∧
     (∀ (jLat kx ky kz : ℝ), 0 < jLat →
        0 ≤ huskCubicBand jLat kx ky kz ∧
        huskCubicBand jLat kx ky kz ≤ 12 * jLat ∧
@@ -277,20 +386,24 @@ theorem thm_hcl_horosphere_port_split_and_selective_confinement :
     rfl
   have hBulkLen : ((List.finRange 24).filter (fun a => !(Vibe.isLayerFacet a))).length = 18 := by
     decide
-  refine ⟨⟨hLatLen, hBulkLen, Vibe.thm_unconditional_cusp_shell_exp⟩, ?_, ?_, ?_⟩
-  · intro V flux nHusk nShift nHuskNext nBulk nBulkNext hLat hCouple
-    have hLocal : ∀ x : Fin V,
-        (nHuskNext x - nHusk x) + discreteDiv3D flux x + (nBulkNext x - nBulk x) = 0 := by
-      intro x
-      linarith [hLat x, hCouple x]
-    have hSum :
-        (∑ x : Fin V, ((nHuskNext x - nHusk x) + discreteDiv3D flux x + (nBulkNext x - nBulk x))) = 0 := by
-      simp_rw [hLocal]
-      simp
-    have hDivZero := hcl_div3D_sum_zero flux
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-        Finset.sum_sub_distrib, hDivZero] at hSum
-    exact ⟨hLocal, by linarith⟩
+  refine ⟨⟨hLatLen, hBulkLen, Vibe.thm_unconditional_cusp_shell_exp⟩, ?_, ⟨?_, ?_⟩, ?_, ?_⟩
+  · intro L _ Jx Jy Jz
+    exact hcl_div3DPeriodic_sum_zero Jx Jy Jz
+  · intro θ rh ih rb ib
+    exact hcl_beamSplitter_unitary θ rh ih rb ib
+  · intro L _ Jx Jy Jz θ rh ih rb ib
+    have hRew : ∀ x y z : Fin L,
+        huskProb (beamSplitterStep (θ x y z) (rh x y z) (ih x y z) (rb x y z) (ib x y z)) -
+          div3DPeriodic Jx Jy Jz x y z +
+        bulkProb (beamSplitterStep (θ x y z) (rh x y z) (ih x y z) (rb x y z) (ib x y z)) =
+        ((rh x y z ^ 2 + ih x y z ^ 2) + (rb x y z ^ 2 + ib x y z ^ 2)) -
+          div3DPeriodic Jx Jy Jz x y z := by
+      intro x y z
+      have hU := hcl_beamSplitter_unitary (θ x y z) (rh x y z) (ih x y z) (rb x y z) (ib x y z)
+      dsimp only at hU
+      linarith
+    simp_rw [hRew, Finset.sum_sub_distrib]
+    rw [hcl_div3DPeriodic_sum_zero Jx Jy Jz, sub_zero]
   · intro jLat kx ky kz hj
     unfold huskCubicBand
     have hx1 : -1 ≤ Real.cos kx := Real.neg_one_le_cos kx
@@ -516,7 +629,7 @@ theorem thm_hcl_yukawa_kk_tower_ir_newton_convergence :
     rw [← hSumW]
     exact hPotUpper
 
-/-! ## Section 5: Algebraic Signature & Stabilizer Separation of Spatial `O^+(4,1)` vs Spacetime `SO^+(3,1)` -/
+/-! ## Section 5: Explicit `5 x 5` Matrix Signature, Determinant, & Stabilizer Separation of `O^+(4,1)` vs `SO^+(3,1)` -/
 
 /-- Spatial `H^4` ambient quadratic form `Q_{4,1}(x) = x_1^2 + x_2^2 + x_3^2 + x_4^2 - x_5^2`
     (metric signature `(4, 1)`, diagonal `(+1, +1, +1, +1, -1)`). -/
@@ -528,10 +641,41 @@ def quadForm41 (x1 x2 x3 x4 x5 : ℝ) : ℝ :=
 def quadForm13 (t x1 x2 x3 : ℝ) : ℝ :=
   -(t ^ 2) + x1 ^ 2 + x2 ^ 2 + x3 ^ 2
 
-/-- Spatial `O^+(4,1)` radial hyperbolic warp transformation in the `(x_4, x_5)` plane
-    fixing the 3D husk coordinates `(x_1, x_2, x_3)` pointwise. -/
-noncomputable def radialWarpO41 (ξ x1 x2 x3 x4 x5 : ℝ) : ℝ × ℝ × ℝ × ℝ × ℝ :=
-  (x1, x2, x3, Real.cosh ξ * x4 + Real.sinh ξ * x5, Real.sinh ξ * x4 + Real.cosh ξ * x5)
+/-- Spatial `5 x 5` metric `eta_{4,1} = diag(+1, +1, +1, +1, -1)` on ambient `H^4` coordinates. -/
+def eta41Mat : Matrix (Fin 5) (Fin 5) ℝ :=
+  Matrix.diagonal ![1, 1, 1, 1, -1]
+
+/-- Physical `4 x 4` husk Minkowski metric `eta_{1,3} = diag(-1, +1, +1, +1)` on `(t, x_1, x_2, x_3)`. -/
+def eta13Mat : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.diagonal ![-1, 1, 1, 1]
+
+/-- Embedded `5 x 5` spacetime-plus-radial metric `eta_5 = diag(-1, +1, +1, +1, +1)` on `(t, x_1, x_2, x_3, y)`. -/
+def eta5BlockMat : Matrix (Fin 5) (Fin 5) ℝ :=
+  Matrix.diagonal ![-1, 1, 1, 1, 1]
+
+/-- Explicit `5 x 5` spatial reflection matrix `R_5 = diag(-1, +1, +1, +1, +1)` in `O^+(4,1)` with `det = -1`. -/
+def refl41Mat : Matrix (Fin 5) (Fin 5) ℝ :=
+  Matrix.diagonal ![-1, 1, 1, 1, 1]
+
+/-- Explicit `5 x 5` spatial `O^+(4,1)` radial hyperbolic warp matrix in the `(x_4, x_5)` plane. -/
+noncomputable def warp41Mat (ξ : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
+  !![1, 0, 0, 0, 0;
+     0, 1, 0, 0, 0;
+     0, 0, 1, 0, 0;
+     0, 0, 0, Real.cosh ξ, Real.sinh ξ;
+     0, 0, 0, Real.sinh ξ, Real.cosh ξ]
+
+/-- Explicit `5 x 5` block `SO^+(3,1)` boost matrix acting on `(t, x_1, x_2, x_3)` and fixing radial `e_5`. -/
+noncomputable def boost5Mat (φ : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
+  !![Real.cosh φ, Real.sinh φ, 0, 0, 0;
+     Real.sinh φ, Real.cosh φ, 0, 0, 0;
+     0, 0, 1, 0, 0;
+     0, 0, 0, 1, 0;
+     0, 0, 0, 0, 1]
+
+/-- Radial bulk basis vector `e_5 = (0, 0, 0, 0, 1)` in `(t, x_1, x_2, x_3, y)` coordinates. -/
+def e5Vec : Fin 5 → ℝ :=
+  ![0, 0, 0, 0, 1]
 
 /-- Physical 3+1D husk Lorentz `SO^+(3,1)` boost in the `(t, x_1)` plane preserving
     `(x_2, x_3)` and fixing the radial bulk coordinate `x_4`. -/
@@ -557,37 +701,158 @@ private theorem hcl_sinh_ne_zero {x : ℝ} (hx : x ≠ 0) : Real.sinh x ≠ 0 :=
   have hArg : x = -x := Real.exp_injective hEq
   exact hx (by linarith)
 
-/-- Headline Theorem 5 (Algebraic Signature and Stabilizer Separation of Spatial `O^+(4,1)`
-    vs Spacetime `SO^+(3,1)`):
-    1. Signature invariant separation: `trace(diag(1,1,1,1,-1)) = 3 != 2 = trace(diag(-1,1,1,1))`.
-    2. Spatial `O^+(4,1)` action: for every rapidity `xi : R`, `radialWarpO41 xi` preserves
-       `quadForm41` identically with positive sheet `cosh xi >= 1`, and spatial reflection
-       `x1 |-> -x1` preserves `quadForm41` with determinant `-1` (so `O^+(4,1) != SO^+(4,1)`).
-    3. Exact spatial stabilizer fixing radial `x_4` and sheet `x_5`: if a transformation preserves
-       `quadForm41` and keeps `x4' = x4` and `x5' = x5`, it preserves the strictly positive-definite
-       3D Euclidean husk norm `x1'^2 + x2'^2 + x3'^2 = x1^2 + x2^2 + x3^2`.
-    4. Physical 3+1D husk Lorentz `SO^+(3,1)` action: for every boost rapidity `phi : R`,
-       `huskBoostSO31 phi` preserves `quadForm13` identically (`det = cosh^2 phi - sinh^2 phi = 1`,
-       orthochronous `cosh phi >= 1`), preserves the 3+1D causal light cone `quadForm13 = 0`, and
-       preserves the massive KK dispersion invariant `omega^2 - |k|^2 = m^2` identically.
+private theorem hcl_trace_eta41 : Matrix.trace eta41Mat = 3 := by
+  simp only [Matrix.trace, Matrix.diag, eta41Mat, Matrix.diagonal_apply_eq, Fin.sum_univ_five]
+  norm_num
+
+private theorem hcl_trace_eta13 : Matrix.trace eta13Mat = 2 := by
+  simp only [Matrix.trace, Matrix.diag, eta13Mat, Matrix.diagonal_apply_eq, Fin.sum_univ_four]
+  norm_num
+
+private theorem hcl_refl41_isometry :
+    refl41Mat.transpose * eta41Mat * refl41Mat = eta41Mat := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [refl41Mat, eta41Mat, Matrix.mul_apply, Fin.sum_univ_five]
+
+private theorem hcl_refl41_det : Matrix.det refl41Mat = -1 := by
+  unfold refl41Mat
+  rw [Matrix.det_diagonal]
+  simp [Fin.prod_univ_five]
+
+private theorem hcl_warp41_isometry (ξ : ℝ) :
+    (warp41Mat ξ).transpose * eta41Mat * warp41Mat ξ = eta41Mat := by
+  have hId : Real.cosh ξ ^ 2 - Real.sinh ξ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq ξ
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [warp41Mat, eta41Mat, Matrix.mul_apply, Fin.sum_univ_five] <;>
+    nlinarith [hId]
+
+private theorem hcl_warp41_det (ξ : ℝ) : Matrix.det (warp41Mat ξ) = 1 := by
+  have hId : Real.cosh ξ ^ 2 - Real.sinh ξ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq ξ
+  have hSub4 :
+      (warp41Mat ξ).submatrix Fin.succ (Fin.succAbove 0) =
+        !![1, 0, 0, 0;
+           0, 1, 0, 0;
+           0, 0, Real.cosh ξ, Real.sinh ξ;
+           0, 0, Real.sinh ξ, Real.cosh ξ] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [warp41Mat]
+  have hSub3 :
+      (!![1, 0, 0, 0;
+          0, 1, 0, 0;
+          0, 0, Real.cosh ξ, Real.sinh ξ;
+          0, 0, Real.sinh ξ, Real.cosh ξ] : Matrix (Fin 4) (Fin 4) ℝ).submatrix Fin.succ (Fin.succAbove 0) =
+        !![1, 0, 0;
+           0, Real.cosh ξ, Real.sinh ξ;
+           0, Real.sinh ξ, Real.cosh ξ] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  have hW00 : warp41Mat ξ 0 0 = 1 := rfl
+  have hW01 : warp41Mat ξ 0 1 = 0 := rfl
+  have hW02 : warp41Mat ξ 0 2 = 0 := rfl
+  have hW03 : warp41Mat ξ 0 3 = 0 := rfl
+  have hW04 : warp41Mat ξ 0 4 = 0 := rfl
+  rw [Matrix.det_succ_row_zero, Fin.sum_univ_five]
+  rw [hW00, hW01, hW02, hW03, hW04]
+  simp only [Fin.val_zero, pow_zero, one_mul, mul_zero, zero_mul, add_zero]
+  rw [hSub4, Matrix.det_succ_row_zero, Fin.sum_univ_four]
+  have hM00 : (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, Real.cosh ξ, Real.sinh ξ; 0, 0, Real.sinh ξ, Real.cosh ξ] : Matrix (Fin 4) (Fin 4) ℝ) 0 0 = 1 := rfl
+  have hM01 : (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, Real.cosh ξ, Real.sinh ξ; 0, 0, Real.sinh ξ, Real.cosh ξ] : Matrix (Fin 4) (Fin 4) ℝ) 0 1 = 0 := rfl
+  have hM02 : (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, Real.cosh ξ, Real.sinh ξ; 0, 0, Real.sinh ξ, Real.cosh ξ] : Matrix (Fin 4) (Fin 4) ℝ) 0 2 = 0 := rfl
+  have hM03 : (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, Real.cosh ξ, Real.sinh ξ; 0, 0, Real.sinh ξ, Real.cosh ξ] : Matrix (Fin 4) (Fin 4) ℝ) 0 3 = 0 := rfl
+  rw [hM00, hM01, hM02, hM03]
+  simp only [Fin.val_zero, pow_zero, one_mul, mul_zero, zero_mul, add_zero]
+  rw [hSub3, Matrix.det_fin_three]
+  simp
+  nlinarith [hId]
+
+private theorem hcl_boost5_isometry (φ : ℝ) :
+    (boost5Mat φ).transpose * eta5BlockMat * boost5Mat φ = eta5BlockMat := by
+  have hId : Real.cosh φ ^ 2 - Real.sinh φ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq φ
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [boost5Mat, eta5BlockMat, Matrix.mul_apply, Fin.sum_univ_five] <;>
+    nlinarith [hId]
+
+private theorem hcl_boost5_det (φ : ℝ) : Matrix.det (boost5Mat φ) = 1 := by
+  have hId : Real.cosh φ ^ 2 - Real.sinh φ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq φ
+  have hSub0 :
+      (boost5Mat φ).submatrix Fin.succ (Fin.succAbove 0) =
+        !![Real.cosh φ, 0, 0, 0;
+           0, 1, 0, 0;
+           0, 0, 1, 0;
+           0, 0, 0, 1] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [boost5Mat]
+  have hSub1 :
+      (boost5Mat φ).submatrix Fin.succ (Fin.succAbove 1) =
+        !![Real.sinh φ, 0, 0, 0;
+           0, 1, 0, 0;
+           0, 0, 1, 0;
+           0, 0, 0, 1] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [boost5Mat, Fin.succAbove]
+  have hDetDiag4 : ∀ a : ℝ,
+      Matrix.det (!![a, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℝ) = a := by
+    intro a
+    have hEq :
+        (!![a, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℝ) =
+          Matrix.diagonal ![a, 1, 1, 1] := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp
+    rw [hEq, Matrix.det_diagonal]
+    simp [Fin.prod_univ_four]
+  have hB00 : boost5Mat φ 0 0 = Real.cosh φ := rfl
+  have hB01 : boost5Mat φ 0 1 = Real.sinh φ := rfl
+  have hB02 : boost5Mat φ 0 2 = 0 := rfl
+  have hB03 : boost5Mat φ 0 3 = 0 := rfl
+  have hB04 : boost5Mat φ 0 4 = 0 := rfl
+  rw [Matrix.det_succ_row_zero, Fin.sum_univ_five]
+  rw [hB00, hB01, hB02, hB03, hB04]
+  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_mul, neg_mul, mul_zero, zero_mul,
+    add_zero]
+  rw [hSub0, hSub1, hDetDiag4, hDetDiag4]
+  nlinarith [hId]
+
+private theorem hcl_boost5_fixes_e5 (φ : ℝ) :
+    Matrix.mulVec (boost5Mat φ) e5Vec = e5Vec := by
+  ext i
+  fin_cases i <;>
+    simp [boost5Mat, e5Vec, Matrix.mulVec, dotProduct, Fin.sum_univ_five]
+
+/-- Headline Theorem 5 (Explicit `5 x 5` Matrix Signature, Determinant, and Stabilizer Separation
+    of Spatial `O^+(4,1)` vs Spacetime `SO^+(3,1)`):
+    1. Matrix metric trace separation directly from `eta41Mat` and `eta13Mat`:
+       `Matrix.trace eta41Mat = 3`, `Matrix.trace eta13Mat = 2`, `Matrix.trace eta41Mat != Matrix.trace eta13Mat`.
+    2. Explicit `5 x 5` `O^+(4,1)` reflection `refl41Mat` and radial hyperbolic warp `warp41Mat xi`:
+       `refl41Mat^T * eta41Mat * refl41Mat = eta41Mat` with **`Matrix.det refl41Mat = -1`** (so
+       `O^+(4,1) != SO^+(4,1)`), and `(warp41Mat xi)^T * eta41Mat * warp41Mat xi = eta41Mat` with
+       `Matrix.det (warp41Mat xi) = 1` and positive sheet `1 <= (warp41Mat xi) 4 4`.
+    3. Exact spatial stabilizer fixing radial `x_4` and sheet `x_5`: preserving `quadForm41` while
+       fixing `x_4, x_5` preserves the strictly positive-definite 3D Euclidean norm `x1^2 + x2^2 + x3^2`.
+    4. Explicit `5 x 5` block `SO^+(3,1)` boost `boost5Mat phi`: preserves `eta5BlockMat` identically,
+       has `Matrix.det (boost5Mat phi) = 1`, is orthochronous (`1 <= (boost5Mat phi) 0 0`), fixes
+       the radial bulk basis vector `e5Vec = (0,0,0,0,1)` identically (`boost5Mat phi *v e5Vec = e5Vec`),
+       preserves the 3+1D causal light cone `quadForm13 = 0`, and preserves massive KK mass shells
+       `omega^2 - |k|^2 = m^2`.
     5. Explicit non-conflation witness: applying a nontrivial `(x_4, x_5)` hyperbolic boost (`xi != 0`)
        directly to the two positive-signature spatial slots `(x_2, x_3)` of `quadForm13` violates
-       `quadForm13` (`Q_{1,3}(0, 0, cosh xi, sinh xi) = cosh^2 xi + sinh^2 xi > 1 = Q_{1,3}(0, 0, 1, 0)`). -/
+       `quadForm13`. -/
 theorem thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation :
-    ((1 : ℝ) + 1 + 1 + 1 + (-1) = 3 ∧ (-1 : ℝ) + 1 + 1 + 1 = 2 ∧ (3 : ℝ) ≠ 2) ∧
-    (∀ ξ x1 x2 x3 x4 x5 : ℝ,
-       let w := radialWarpO41 ξ x1 x2 x3 x4 x5
-       quadForm41 w.1 w.2.1 w.2.2.1 w.2.2.2.1 w.2.2.2.2 = quadForm41 x1 x2 x3 x4 x5 ∧
-       1 ≤ Real.cosh ξ ∧
-       quadForm41 (-x1) x2 x3 x4 x5 = quadForm41 x1 x2 x3 x4 x5) ∧
+    (Matrix.trace eta41Mat = 3 ∧ Matrix.trace eta13Mat = 2 ∧
+       Matrix.trace eta41Mat ≠ Matrix.trace eta13Mat) ∧
+    (refl41Mat.transpose * eta41Mat * refl41Mat = eta41Mat ∧ Matrix.det refl41Mat = -1) ∧
+    (∀ ξ : ℝ,
+       (warp41Mat ξ).transpose * eta41Mat * warp41Mat ξ = eta41Mat ∧
+       Matrix.det (warp41Mat ξ) = 1 ∧
+       1 ≤ warp41Mat ξ 4 4) ∧
     (∀ x1 x2 x3 x4 x5 y1 y2 y3 : ℝ,
        quadForm41 y1 y2 y3 x4 x5 = quadForm41 x1 x2 x3 x4 x5 →
        y1 ^ 2 + y2 ^ 2 + y3 ^ 2 = x1 ^ 2 + x2 ^ 2 + x3 ^ 2) ∧
+    (∀ φ : ℝ,
+       (boost5Mat φ).transpose * eta5BlockMat * boost5Mat φ = eta5BlockMat ∧
+       Matrix.det (boost5Mat φ) = 1 ∧
+       1 ≤ boost5Mat φ 0 0 ∧
+       Matrix.mulVec (boost5Mat φ) e5Vec = e5Vec) ∧
     (∀ φ t x1 x2 x3 : ℝ,
        let u := huskBoostSO31 φ t x1 x2 x3
        quadForm13 u.1 u.2.1 u.2.2.1 u.2.2.2 = quadForm13 t x1 x2 x3 ∧
-       Real.cosh φ ^ 2 - Real.sinh φ ^ 2 = 1 ∧
-       1 ≤ Real.cosh φ ∧
        (quadForm13 t x1 x2 x3 = 0 → quadForm13 u.1 u.2.1 u.2.2.1 u.2.2.2 = 0)) ∧
     (∀ φ ω kx ky kz m : ℝ,
        ω ^ 2 - (kx ^ 2 + ky ^ 2 + kz ^ 2) = m ^ 2 →
@@ -595,22 +860,17 @@ theorem thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation :
        p.1 ^ 2 - (p.2.1 ^ 2 + p.2.2.1 ^ 2 + p.2.2.2 ^ 2) = m ^ 2) ∧
     (∀ ξ : ℝ, ξ ≠ 0 →
        quadForm13 0 0 (Real.cosh ξ) (Real.sinh ξ) ≠ quadForm13 0 0 1 0) := by
-  refine ⟨⟨by norm_num, by norm_num, by norm_num⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · intro ξ x1 x2 x3 x4 x5
-    dsimp only [radialWarpO41, quadForm41]
-    have hId : Real.cosh ξ ^ 2 - Real.sinh ξ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq ξ
-    refine ⟨?_, hcl_one_le_cosh ξ, by ring⟩
-    calc
-      x1 ^ 2 + x2 ^ 2 + x3 ^ 2 +
-          (Real.cosh ξ * x4 + Real.sinh ξ * x5) ^ 2 -
-          (Real.sinh ξ * x4 + Real.cosh ξ * x5) ^ 2
-          = x1 ^ 2 + x2 ^ 2 + x3 ^ 2 +
-              (Real.cosh ξ ^ 2 - Real.sinh ξ ^ 2) * (x4 ^ 2 - x5 ^ 2) := by ring
-      _ = x1 ^ 2 + x2 ^ 2 + x3 ^ 2 + 1 * (x4 ^ 2 - x5 ^ 2) := by rw [hId]
-      _ = x1 ^ 2 + x2 ^ 2 + x3 ^ 2 + x4 ^ 2 - x5 ^ 2 := by ring
+  refine ⟨⟨hcl_trace_eta41, hcl_trace_eta13, by rw [hcl_trace_eta41, hcl_trace_eta13]; norm_num⟩,
+          ⟨hcl_refl41_isometry, hcl_refl41_det⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro ξ
+    refine ⟨hcl_warp41_isometry ξ, hcl_warp41_det ξ, ?_⟩
+    simpa [warp41Mat] using hcl_one_le_cosh ξ
   · intro x1 x2 x3 x4 x5 y1 y2 y3 hEq
     unfold quadForm41 at hEq
     linarith
+  · intro φ
+    refine ⟨hcl_boost5_isometry φ, hcl_boost5_det φ, ?_, hcl_boost5_fixes_e5 φ⟩
+    simpa [boost5Mat] using hcl_one_le_cosh φ
   · intro φ t x1 x2 x3
     dsimp only [huskBoostSO31, quadForm13]
     have hId : Real.cosh φ ^ 2 - Real.sinh φ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq φ
@@ -625,7 +885,7 @@ theorem thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation :
                 ring
         _ = 1 * (-(t ^ 2) + x1 ^ 2) + x2 ^ 2 + x3 ^ 2 := by rw [hId]
         _ = -(t ^ 2) + x1 ^ 2 + x2 ^ 2 + x3 ^ 2 := by ring
-    exact ⟨hInv, hId, hcl_one_le_cosh φ, fun h0 => by rw [hInv, h0]⟩
+    exact ⟨hInv, fun h0 => by rw [hInv, h0]⟩
   · intro φ ω kx ky kz m hShell
     dsimp only [huskBoostSO31]
     have hId : Real.cosh φ ^ 2 - Real.sinh φ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq φ

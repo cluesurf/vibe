@@ -1,5 +1,5 @@
 // =================================================================================================
-// GAUSS-CODAZZI HUSK GRAVITY, BUSEMANN-DRIFT DE SITTER, AND SPECTRAL DIMENSION VERIFIER
+// 4+1D AdS_5 GAUSS-CODAZZI BRANE GRAVITY, de SITTER TENSION & SPECTRAL DIMENSION VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins + local code/physics/gauss-codazzi-husk-gravity-and-desitter-drift.ts
@@ -18,44 +18,49 @@
 //   5. `Vibe.GaussCodazziHuskGravityAndDeSitterDrift.thm_gchd_heat_kernel_spectral_dimension_positivity_and_product_additivity`
 //
 // Five Fail-Closed Gates:
-//   - GCHD-1: Gauss-Codazzi nonlinear 3D husk embedding inside rigid H^4 (flat horosphere zero,
-//             totally geodesic H^3 control, radial Plummer & 3D anisotropic < 1e-12 residual,
-//             1PN gamma_PPN = 1.000 vs rigid 5D 0.500 & scalar 0.000, Lense-Thirring 1/r^3 + J=0
-//             control, D_4 O(a^4) isotropy, and spin-2 TT ripples c = 1) with < 1e-9 TS<->Rust parity.
-//   - GCHD-2: Positive cosmological constant Lambda_eff = 3 H^2 > 0 via Busemann-drift de Sitter
-//             isometric embedding, static Minkowski and inward contracting negative controls,
-//             and discrete {3,4,3,4} warp-shell scaling with < 1e-9 TS<->Rust parity.
-//   - GCHD-3: Discrete heat-kernel spectral dimension d_s(sigma) across all 5 geometries (flat T^3,
-//             dynamically bent Gauss-Codazzi T^3 via exact 4-block parity reduction, 4D D_4 patch,
-//             Vicsek branched polymer + hyperbolic z=18 tree, crumpled K_N) with < 1e-9 TS<->Rust parity.
+//   - GCHD-1: Static 3D spatial H^4 Gauss-Codazzi cross-section + 4+1D Lorentzian AdS_5 Israel
+//             junction & Shiromizu-Maeda-Sasaki tensor identity + genuine discrete 5D AdS_5
+//             bulk-plus-brane BVP solver (with Filon 3D inverse FT and live null geodesics) +
+//             4D induced-brane effective Lense-Thirring ODE and delta K_{ij} spin-2 TT wave check.
+//   - GCHD-2: Genuine 5D AdS_5 detuned-tension de Sitter brane embedding (sigma > sigma_RS -> dS_4,
+//             sigma = sigma_RS -> Minkowski, sigma < sigma_RS -> AdS_4, w = -1), ultrastatic
+//             R_t x H^4 Busemann-drift negative control (w = -2/3 != -1, bulk AdS_5 Einstein
+//             violation 3/L^2 != 0), and discrete {3,4,3,4} warp-shell scaling.
+//   - GCHD-3: Discrete heat-kernel spectral dimension d_s(sigma) across 5 geometries including
+//             full off-diagonal-metric curved Laplace-Beltrami operator via exact 4-block parity.
 //   - GCHD-4: Constructive Lean 4.35.0 Grade-A static audit (5 exact public thm_gchd_* headlines),
 //             smoke JSON parity, and strict runtime / RSS budgets (< 5 s, < 256 MB).
 //   - GCHD-5: Live perturbed-computation negative-control mutants via runMutantSuite
-//             (10/10 killed, 0 survivors, 0 JSON-tamper mutants).
+//             (10/10 killed, 0 survivors, 0 JSON-tamper mutants) tied directly to the 5D AdS_5
+//             bulk-brane PDE, brane-bending scalar xi^5, 4+1D SMS tension, and R_t x H^4 controls.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  AdS5BulkBraneBvp,
   G4,
   G5,
   L_BULK,
+  SIGMA_RS_TENSION,
   SPECTRAL_SIGMAS,
   bentHuskExactSpectrum,
   completeGraphDs,
   cycleEigs,
   d4TorusEigs,
   d4VsCubicIsotropyRatio,
+  evalAdS5TensionRow,
   evalAnisotropicGaussianPoint,
   evalCartesianHuskPoint,
-  evalDeSitterDriftRow,
   evalDiscreteWarpRow,
   evalGeodesicHemisphereControl,
   evalPlummerSphericalPoint,
+  evalUltrastaticRxH4ControlRow,
   hyperbolicTreeDs,
-  integrateNullLightDeflection,
-  integrateShapiroDelay,
+  integrateNullLightDeflectionPde,
+  integrateShapiroDelayPde,
+  runAdS5Sms4dVerification,
   runSpin2TtHuskRipples,
   solveLenseThirringBvp,
   spectralDimFromEigs,
@@ -133,7 +138,7 @@ interface RadialSampleRow {
   readonly ricci_scalar_intrinsic: number
   readonly ricci_scalar_gauss: number
   readonly gauss_residual: number
-  readonly matter_stress_rr: number
+  readonly spatial_bending_rr: number
 }
 
 interface ImpactRow {
@@ -156,18 +161,32 @@ interface LenseThirringSampleRow {
   readonly omega_pole_num: number
 }
 
-interface DriftRowJson {
-  readonly v_d: number
-  readonly gamma_d: number
+interface TensionRowJson {
+  readonly sigma_over_sigma_rs: number
+  readonly extrinsic_c: number
   readonly hubble_h: number
   readonly ricci_scalar_4d: number
   readonly lambda_eff: number
+  readonly equation_of_state_w: number
   readonly horizon_radius: number
   readonly deceleration_q: number
-  readonly max_einstein_desitter_residual: number
-  readonly is_expanding: boolean
-  readonly is_static_minkowski: boolean
-  readonly is_contracting: boolean
+  readonly max_gauss_codazzi_4d_residual: number
+  readonly max_frw_einstein_residual: number
+  readonly is_desitter: boolean
+  readonly is_minkowski: boolean
+  readonly is_ads4: boolean
+}
+
+interface UltrastaticControlRowJson {
+  readonly v_d: number
+  readonly gamma_d: number
+  readonly k_tautau: number
+  readonly k_spatial_coeff: number
+  readonly israel_rho: number
+  readonly israel_pressure: number
+  readonly equation_of_state_w: number
+  readonly w_deviation_from_vacuum: number
+  readonly bulk_ads5_einstein_violation: number
 }
 
 interface DiscreteWarpRowJson {
@@ -189,27 +208,39 @@ interface RustResultsJson {
     readonly l_bulk: number
     readonly g5: number
     readonly g4: number
-    readonly sigma_0_tension: number
+    readonly sigma_rs_tension: number
+    readonly ads5_lambda_5: number
   }
   readonly part_1_gauss_codazzi_husk_gravity: {
-    readonly flat_horosphere_control: {
+    readonly flat_horosphere_3d_spatial_control: {
       readonly max_ricci_err: number
       readonly max_einstein_err: number
-      readonly max_matter_stress_err: number
-      readonly mean_curvature_k: number
-      readonly israel_trace_residual: number
+      readonly max_spatial_bending_stress_err: number
+      readonly mean_curvature_k3: number
+      readonly spatial_trace_residual: number
     }
     readonly totally_geodesic_h3_control: {
       readonly max_extrinsic_k_err: number
       readonly scalar_curvature: number
       readonly max_gauss_residual: number
     }
+    readonly ads5_4d_brane_sms_verification: {
+      readonly minkowski_k_tr: number
+      readonly minkowski_einstein_err: number
+      readonly minkowski_israel_trace_residual: number
+      readonly minkowski_matter_stress_err: number
+      readonly geodesic_ads4_ricci_scalar: number
+      readonly geodesic_ads4_einstein_err: number
+      readonly sms_tensor_identity_residual: number
+      readonly sms_israel_trace_residual: number
+      readonly sms_metric_inv_err: number
+    }
     readonly radial_bent_husk_grid: {
       readonly n_points: number
       readonly mass_m: number
       readonly source_sigma: number
       readonly max_gauss_equation_residual: number
-      readonly max_israel_trace_residual: number
+      readonly max_spatial_trace_residual: number
       readonly max_normal_unit_err: number
       readonly max_normal_ortho_err: number
       readonly max_metric_inv_err: number
@@ -221,14 +252,27 @@ interface RustResultsJson {
       readonly n_grid_points: number
       readonly amplitude: number
       readonly max_gauss_tensor_residual: number
-      readonly max_israel_trace_residual: number
+      readonly max_spatial_trace_residual: number
       readonly max_ricci_frob: number
       readonly max_einstein_frob: number
     }
-    readonly ppn_and_geodesics: {
+    readonly ads5_bulk_brane_bvp_and_geodesics: {
       readonly g4_m: number
       readonly l_kk: number
+      readonly a_source: number
+      readonly du_target: number
+      readonly n_k: number
       readonly x_shapiro: number
+      readonly max_bulk_ode_residual: number
+      readonly zero_mode_rel_err: number
+      readonly kk_tail_ratio_h00_at_r5: number
+      readonly kk_tail_ratio_hss_at_r5: number
+      readonly kk_tail_ratio_h00_at_r10: number
+      readonly kk_tail_ratio_hss_at_r10: number
+      readonly pde_metric_gamma_bent_r50: number
+      readonly pde_metric_gamma_rigid_r50: number
+      readonly pde_metric_gamma_scalar_r50: number
+      readonly kepler_gm_ratio_rigid_to_bent: number
       readonly bent_husk_gamma_from_deflection: number
       readonly bent_husk_gamma_from_shapiro: number
       readonly rigid_5d_brane_gamma_from_deflection: number
@@ -236,11 +280,9 @@ interface RustResultsJson {
       readonly deflection_ratio_husk_to_scalar: number
       readonly deflection_ratio_husk_to_rigid5d: number
       readonly shapiro_ratio_husk_to_scalar: number
-      readonly max_g00_schwarzschild_rel_err: number
-      readonly max_grr_schwarzschild_rel_err: number
       readonly impact_rows: readonly ImpactRow[]
     }
-    readonly lense_thirring_frame_dragging: {
+    readonly lense_thirring_4d_effective_ode: {
       readonly n_radial: number
       readonly spin_j: number
       readonly source_radius: number
@@ -251,25 +293,28 @@ interface RustResultsJson {
       readonly d4_stencil_o4_isotropy_ratio_vs_cubic: number
       readonly sample_rows: readonly LenseThirringSampleRow[]
     }
-    readonly spin2_tt_husk_ripples: {
+    readonly spin2_tt_delta_k_wave_check: {
       readonly n_grid: number
       readonly n_steps: number
       readonly max_transversality_err: number
       readonly max_tracelessness_err: number
       readonly polarization_orthonormality_err: number
       readonly helicity_spin2_rotation_err: number
+      readonly zero_mode_delta_k_israel_vacuum_err: number
       readonly measured_speed_h_plus: number
       readonly measured_speed_h_cross: number
       readonly symplectic_energy_drift: number
       readonly d4_vs_cubic_dispersion_anisotropy_ratio: number
     }
   }
-  readonly part_2_desitter_busemann_drift: {
+  readonly part_2_ads5_desitter_brane_embedding: {
     readonly l_bulk: number
-    readonly drift_rows: readonly DriftRowJson[]
-    readonly static_control_lambda_eff: number
-    readonly static_control_ricci_4d: number
-    readonly inward_control_hubble_h: number
+    readonly sigma_rs: number
+    readonly tension_rows: readonly TensionRowJson[]
+    readonly minkowski_control_lambda_eff: number
+    readonly minkowski_control_ricci_4d: number
+    readonly ads4_control_lambda_eff: number
+    readonly ultrastatic_rxh4_negative_control: readonly UltrastaticControlRowJson[]
     readonly discrete_warp_shell_rows: readonly DiscreteWarpRowJson[]
     readonly tier_c_observed_h0_over_mpl_order: number
     readonly tier_c_observed_lambda_over_mpl2_order: number
@@ -290,6 +335,7 @@ interface RustResultsJson {
       readonly l_grid: number
       readonly n_vertices: number
       readonly curvature_amplitude: number
+      readonly max_offdiag_h_inv: number
       readonly parity_block_vs_full_max_err: number
       readonly eigen_residual_max: number
       readonly window_ds: number
@@ -333,24 +379,27 @@ interface RustResultsJson {
 }
 
 // =================================================================================================
-// GATE GCHD-1: GAUSS-CODAZZI NONLINEAR HUSK EMBEDDING, 1PN PPN, LENSE-THIRRING & SPIN-2 RIPPLES
+// GATE GCHD-1: 3D H^4 CROSS-SECTION, 4+1D AdS_5 SMS, LIVE 5D BULK-BRANE BVP, LT & SPIN-2 WAVES
 // =================================================================================================
 
 function gate1GaussCodazziGravity(data: RustResultsJson): void {
   const t0 = performance.now()
   const p1 = data.part_1_gauss_codazzi_husk_gravity
 
-  // 1a. Flat horosphere control
-  assert(p1.flat_horosphere_control.max_ricci_err < 1e-14, 'Flat horosphere Ricci nonzero')
-  assert(p1.flat_horosphere_control.max_einstein_err < 1e-14, 'Flat horosphere Einstein nonzero')
-  assert(p1.flat_horosphere_control.max_matter_stress_err < 1e-14, 'Flat horosphere matter stress nonzero')
-  assertClose(p1.flat_horosphere_control.mean_curvature_k, 3.0, 1e-14, 'Flat horosphere K=3/L')
-  assert(p1.flat_horosphere_control.israel_trace_residual < 1e-14, 'Flat Israel trace residual')
+  // Constants check: unified 5D AdS_5 Lambda_5 = -6/L^2 and Z_2 RS tension sigma_RS = 3/(4 pi G_5 L)
+  assertClose(data.constants.sigma_rs_tension, SIGMA_RS_TENSION, 1e-14, 'sigma_RS = 3/(4 pi G_5 L)')
+  assertClose(data.constants.ads5_lambda_5, -6.0 / (L_BULK * L_BULK), 1e-14, 'AdS_5 Lambda_5 = -6/L^2')
 
-  // Live TS parity for flat horosphere and geodesic H^3
+  // 1a. Static 3D spatial H^4 flat horosphere & totally geodesic H^3 controls
+  const f3d = p1.flat_horosphere_3d_spatial_control
+  assert(f3d.max_ricci_err < 1e-14, 'Flat 3D horosphere Ricci nonzero')
+  assert(f3d.max_einstein_err < 1e-14, 'Flat 3D horosphere Einstein nonzero')
+  assert(f3d.max_spatial_bending_stress_err < 1e-14, 'Flat 3D spatial bending stress nonzero')
+  assertClose(f3d.mean_curvature_k3, 3.0, 1e-14, 'Flat 3D horosphere K^(3) = 3/L')
+  assert(f3d.spatial_trace_residual < 1e-14, 'Flat 3D spatial trace residual')
+
   const tsFlat = evalCartesianHuskPoint(
     L_BULK,
-    G5,
     0,
     [0, 0, 0],
     [
@@ -360,18 +409,34 @@ function gate1GaussCodazziGravity(data: RustResultsJson): void {
     ],
     Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => [0, 0, 0])),
   )
-  assertClose(tsFlat.kTr, p1.flat_horosphere_control.mean_curvature_k, PARITY_TOL, 'TS/Rust flat K')
+  assertClose(tsFlat.kTr, f3d.mean_curvature_k3, PARITY_TOL, 'TS/Rust flat K^(3)')
 
-  const tsGeo = evalGeodesicHemisphereControl(L_BULK, G5, 3.0, 0.7)
+  const tsGeo = evalGeodesicHemisphereControl(L_BULK, 3.0, 0.7)
   assert(p1.totally_geodesic_h3_control.max_extrinsic_k_err < 1e-13, 'Geodesic H^3 K_ij nonzero')
   assertClose(p1.totally_geodesic_h3_control.scalar_curvature, -6.0, 1e-12, 'Geodesic H^3 R=-6')
   assert(p1.totally_geodesic_h3_control.max_gauss_residual < 1e-12, 'Geodesic H^3 Gauss residual')
   assertClose(tsGeo.scalarCurvature, p1.totally_geodesic_h3_control.scalar_curvature, PARITY_TOL, 'TS/Rust geodesic H^3 scalar')
 
-  // 1b. Radial Plummer bent husk grid & live TS cross-check on all sample rows
+  // 1b. 4+1D Lorentzian AdS_5 Israel junction & Shiromizu-Maeda-Sasaki tensor verification
+  const sms = p1.ads5_4d_brane_sms_verification
+  assertClose(sms.minkowski_k_tr, 4.0, 1e-14, '4+1D Minkowski brane K^(4) = 4/L')
+  assert(sms.minkowski_einstein_err < 1e-14, '4+1D Minkowski Einstein error')
+  assert(sms.minkowski_israel_trace_residual < 1e-14, '4+1D Minkowski Israel trace residual')
+  assert(sms.minkowski_matter_stress_err < 1e-14, '4+1D Minkowski matter stress residual')
+  assertClose(sms.geodesic_ads4_ricci_scalar, -12.0, 1e-14, 'Geodesic AdS_4 scalar R^(4) = -12/L^2')
+  assert(sms.geodesic_ads4_einstein_err < 1e-14, 'Geodesic AdS_4 Einstein residual')
+  assert(sms.sms_tensor_identity_residual < 1e-13, `4+1D SMS tensor residual ${sms.sms_tensor_identity_residual}`)
+  assert(sms.sms_israel_trace_residual < 1e-14, '4+1D SMS Israel trace residual')
+  assert(sms.sms_metric_inv_err < 1e-14, '4x4 sheared metric inverse error')
+
+  const tsSms = runAdS5Sms4dVerification(L_BULK, G5)
+  assertClose(tsSms.smsTensorIdentityResidual, sms.sms_tensor_identity_residual, 1e-13, 'TS/Rust 4+1D SMS residual')
+  assertClose(tsSms.minkowskiKTr, sms.minkowski_k_tr, PARITY_TOL, 'TS/Rust 4+1D Minkowski K^(4)')
+
+  // 1c. Radial Plummer bent 3D spatial cross-section & live TS cross-check
   const rad = p1.radial_bent_husk_grid
   assert(rad.max_gauss_equation_residual < 1e-12, `Radial Gauss residual ${rad.max_gauss_equation_residual}`)
-  assert(rad.max_israel_trace_residual < 1e-13, `Radial Israel trace residual ${rad.max_israel_trace_residual}`)
+  assert(rad.max_spatial_trace_residual < 1e-13, `Radial spatial trace residual ${rad.max_spatial_trace_residual}`)
   assert(rad.max_normal_unit_err < 1e-14, 'Normal unit error')
   assert(rad.max_normal_ortho_err < 1e-14, 'Normal orthogonality error')
   assert(rad.max_metric_inv_err < 1e-14, 'Metric inverse error')
@@ -382,16 +447,16 @@ function gate1GaussCodazziGravity(data: RustResultsJson): void {
     assertClose(tsPt.z, row.z, PARITY_TOL, `TS/Rust radial z(r=${row.r})`)
     assertClose(tsPt.ev.kTr, row.k_tr, PARITY_TOL, `TS/Rust radial K(r=${row.r})`)
     assertClose(tsPt.ev.ricciScalarIntrinsic, row.ricci_scalar_intrinsic, PARITY_TOL, `TS/Rust radial R(r=${row.r})`)
-    assertClose(tsPt.ev.israelMatter[0][0], row.matter_stress_rr, PARITY_TOL, `TS/Rust radial S_rr(r=${row.r})`)
+    assertClose(tsPt.ev.spatialBendingStress[0][0], row.spatial_bending_rr, PARITY_TOL, `TS/Rust radial Q_rr(r=${row.r})`)
     assert(tsPt.ev.gaussResidual < 1e-12, `TS radial Gauss residual at r=${row.r}`)
   }
 
-  // 1c. Anisotropic 3D bent husk & live TS parity
+  // 1d. Anisotropic 3D bent spatial cross-section & live TS parity
   const aniso = p1.anisotropic_3d_bent_husk
   assert(aniso.max_gauss_tensor_residual < 1e-12, `3D anisotropic Gauss residual ${aniso.max_gauss_tensor_residual}`)
-  assert(aniso.max_israel_trace_residual < 1e-13, '3D anisotropic Israel trace residual')
+  assert(aniso.max_spatial_trace_residual < 1e-13, '3D anisotropic spatial trace residual')
   assert(aniso.max_ricci_frob > 0.5 && aniso.max_einstein_frob > 0.2, '3D anisotropic curvature non-trivial')
-  const tsAnisoOrigin = evalAnisotropicGaussianPoint(L_BULK, G5, aniso.amplitude, [1.0, 1.3, 0.75], [0, 0, 0])
+  const tsAnisoOrigin = evalAnisotropicGaussianPoint(L_BULK, aniso.amplitude, [1.0, 1.3, 0.75], [0, 0, 0])
   assert(tsAnisoOrigin.gaussResidual < 1e-12, 'TS 3D anisotropic Gauss residual')
   let tsRicFrob = 0
   for (let i = 0; i < 3; i++) {
@@ -402,30 +467,59 @@ function gate1GaussCodazziGravity(data: RustResultsJson): void {
   }
   assertClose(Math.sqrt(tsRicFrob), aniso.max_ricci_frob, PARITY_TOL, 'TS/Rust 3D anisotropic peak Ricci Frob')
 
-  // 1d. 1PN PPN light deflection & Shapiro delay + live TS parity
-  const ppn = p1.ppn_and_geodesics
-  assertClose(ppn.bent_husk_gamma_from_deflection, 1.0, 0.005, 'Bent husk gamma_PPN (deflection)')
-  assertClose(ppn.bent_husk_gamma_from_shapiro, 1.0, 0.005, 'Bent husk gamma_PPN (Shapiro)')
-  assertClose(ppn.rigid_5d_brane_gamma_from_deflection, 0.5, 0.005, 'Rigid 5D brane gamma_PPN = 0.5')
-  assertClose(ppn.scalar_lapse_gamma_from_deflection, 0.0, 0.005, 'Scalar-lapse Puthoff gamma_PPN = 0.0')
-  assertClose(ppn.deflection_ratio_husk_to_scalar, 2.0, 0.005, '2x light deflection ratio vs scalar lapse')
-  assertClose(ppn.deflection_ratio_husk_to_rigid5d, 4.0 / 3.0, 0.005, '4/3x deflection ratio vs rigid 5D')
-  assertClose(ppn.shapiro_ratio_husk_to_scalar, 2.0, 0.005, '2x Shapiro ratio vs scalar lapse')
-  assert(ppn.max_g00_schwarzschild_rel_err < 1e-6 && ppn.max_grr_schwarzschild_rel_err < 1e-6, 'Schwarzschild metric parity')
+  // 1e. Genuine discrete 5D AdS_5 bulk-plus-brane BVP solver & live null geodesics
+  const bvpData = p1.ads5_bulk_brane_bvp_and_geodesics
+  assert(bvpData.max_bulk_ode_residual < 1e-13, `5D bulk ODE residual ${bvpData.max_bulk_ode_residual}`)
+  assert(bvpData.zero_mode_rel_err < 1e-8, `5D bulk zero-mode rel err ${bvpData.zero_mode_rel_err}`)
+  assertClose(bvpData.kk_tail_ratio_h00_at_r5, 1.0, 0.05, 'Live PDE KK tail h00 ratio at r=5')
+  assertClose(bvpData.kk_tail_ratio_hss_at_r5, 1.0, 0.05, 'Live PDE KK tail hss ratio at r=5')
+  assertClose(bvpData.kk_tail_ratio_h00_at_r10, 1.0, 0.02, 'Live PDE KK tail h00 ratio at r=10')
+  assertClose(bvpData.kk_tail_ratio_hss_at_r10, 1.0, 0.02, 'Live PDE KK tail hss ratio at r=10')
+  assert(
+    Math.abs(bvpData.kk_tail_ratio_h00_at_r10 - 1.0) < Math.abs(bvpData.kk_tail_ratio_h00_at_r5 - 1.0),
+    'Live PDE KK tail must converge monotonically toward 1.0 from r=5 to r=10',
+  )
+  assertClose(bvpData.pde_metric_gamma_bent_r50, 1.0, 1e-4, 'Live PDE h_ss/h_00 bent brane at r=50')
+  assertClose(bvpData.pde_metric_gamma_rigid_r50, 0.5, 1e-4, 'Live PDE h_ss/h_00 rigid 5D brane at r=50')
+  assertClose(bvpData.pde_metric_gamma_scalar_r50, 0.0, 1e-12, 'Live PDE h_ss/h_00 scalar-lapse at r=50')
+  assertClose(bvpData.kepler_gm_ratio_rigid_to_bent, 4.0 / 3.0, 1e-4, 'Rigid/bent Kepler mass ratio = 4/3')
 
-  for (const row of ppn.impact_rows) {
-    const tsHusk = integrateNullLightDeflection('bent_husk', ppn.g4_m, ppn.l_kk, row.b)
-    const tsRigid = integrateNullLightDeflection('rigid_5d_brane', ppn.g4_m, ppn.l_kk, row.b)
-    const tsScalar = integrateNullLightDeflection('scalar_lapse', ppn.g4_m, ppn.l_kk, row.b)
-    const tsShap = integrateShapiroDelay('bent_husk', ppn.g4_m, ppn.l_kk, row.b, ppn.x_shapiro)
-    assertClose(tsHusk, row.delta_theta_husk, PARITY_TOL, `TS/Rust light deflection husk b=${row.b}`)
-    assertClose(tsRigid, row.delta_theta_rigid5d, PARITY_TOL, `TS/Rust light deflection rigid5d b=${row.b}`)
-    assertClose(tsScalar, row.delta_theta_scalar, PARITY_TOL, `TS/Rust light deflection scalar b=${row.b}`)
-    assertClose(tsShap, row.shapiro_husk, PARITY_TOL, `TS/Rust Shapiro delay husk b=${row.b}`)
+  assertClose(bvpData.bent_husk_gamma_from_deflection, 1.0, 0.005, 'Bent husk gamma_PPN (deflection)')
+  assertClose(bvpData.bent_husk_gamma_from_shapiro, 1.0, 0.005, 'Bent husk gamma_PPN (Shapiro)')
+  assertClose(bvpData.rigid_5d_brane_gamma_from_deflection, 0.5, 0.005, 'Rigid 5D brane gamma_PPN = 0.5')
+  assertClose(bvpData.scalar_lapse_gamma_from_deflection, 0.0, 0.005, 'Scalar-lapse gamma_PPN = 0.0')
+  assertClose(bvpData.deflection_ratio_husk_to_scalar, 2.0, 0.005, '2x light deflection ratio vs scalar lapse')
+  assertClose(bvpData.deflection_ratio_husk_to_rigid5d, 4.0 / 3.0, 0.005, '4/3x deflection ratio vs rigid 5D')
+  assertClose(bvpData.shapiro_ratio_husk_to_scalar, 2.0, 0.005, '2x Shapiro ratio vs scalar lapse')
+
+  // Independent live TypeScript 5D bulk-brane BVP solve & exact parity check
+  const tsBvp = AdS5BulkBraneBvp.solve(
+    bvpData.g4_m,
+    bvpData.l_kk,
+    bvpData.a_source,
+    bvpData.du_target,
+    bvpData.n_k,
+    4.0,
+  )
+  assert(tsBvp.maxOdeResidual < 1e-13, `TS 5D bulk ODE residual ${tsBvp.maxOdeResidual}`)
+  const tsGmBent = tsBvp.measuredKeplerGm(1.0, 200.0)
+  const tsGmRigid = tsBvp.measuredKeplerGm(0.0, 200.0)
+  const tsRigScale = tsGmBent / tsGmRigid
+  assertClose(tsGmRigid / tsGmBent, bvpData.kepler_gm_ratio_rigid_to_bent, PARITY_TOL, 'TS/Rust Kepler ratio')
+
+  for (const row of bvpData.impact_rows) {
+    const tsHusk = integrateNullLightDeflectionPde(tsBvp, 1.0, 1.0, 1.0, row.b)
+    const tsRigid = integrateNullLightDeflectionPde(tsBvp, 0.0, 1.0, tsRigScale, row.b)
+    const tsScalar = integrateNullLightDeflectionPde(tsBvp, 1.0, 0.0, 1.0, row.b)
+    const tsShap = integrateShapiroDelayPde(tsBvp, 1.0, 1.0, 1.0, row.b, bvpData.x_shapiro)
+    assertClose(tsHusk, row.delta_theta_husk, PARITY_TOL, `TS/Rust PDE light deflection husk b=${row.b}`)
+    assertClose(tsRigid, row.delta_theta_rigid5d, PARITY_TOL, `TS/Rust PDE light deflection rigid5d b=${row.b}`)
+    assertClose(tsScalar, row.delta_theta_scalar, PARITY_TOL, `TS/Rust PDE light deflection scalar b=${row.b}`)
+    assertClose(tsShap, row.shapiro_husk, PARITY_TOL, `TS/Rust PDE Shapiro delay husk b=${row.b}`)
   }
 
-  // 1e. Lense-Thirring frame-dragging + D_4 isotropy + live TS parity
-  const lt = p1.lense_thirring_frame_dragging
+  // 1f. 4D induced-brane effective Lense-Thirring ODE + D_4 isotropy + live TS parity
+  const lt = p1.lense_thirring_4d_effective_ode
   assert(lt.max_g0phi_dipole_rel_err < 5e-3, `LT dipole rel err ${lt.max_g0phi_dipole_rel_err}`)
   assertClose(lt.equatorial_log_slope, -3.0, 0.02, 'LT 1/r^3 precession slope')
   assertClose(lt.polar_to_equatorial_ratio, -2.0, 0.01, 'LT polar/equatorial ratio -2')
@@ -438,17 +532,18 @@ function gate1GaussCodazziGravity(data: RustResultsJson): void {
   assertClose(tsLt.polarToEquatorialRatio, lt.polar_to_equatorial_ratio, PARITY_TOL, 'TS/Rust LT ratio')
   assertClose(d4VsCubicIsotropyRatio(0.25), lt.d4_stencil_o4_isotropy_ratio_vs_cubic, PARITY_TOL, 'TS/Rust D_4 isotropy')
 
-  // 1f. Spin-2 TT husk ripples + live TS parity
-  const gw = p1.spin2_tt_husk_ripples
+  // 1g. 4D induced-brane effective spin-2 TT delta K_{ij} wave check + live TS parity
+  const gw = p1.spin2_tt_delta_k_wave_check
   assert(gw.max_transversality_err < 1e-14, 'TT transversality err')
   assert(gw.max_tracelessness_err < 1e-14, 'TT tracelessness err')
   assert(gw.polarization_orthonormality_err < 1e-14, 'TT orthonormality err')
   assert(gw.helicity_spin2_rotation_err < 1e-14, 'Spin-2 helicity rotation err')
+  assert(gw.zero_mode_delta_k_israel_vacuum_err < 1e-15, 'Zero-mode delta K_{ij} = (1/L) h_{ij}^{TT} vacuum err')
   assertClose(gw.measured_speed_h_plus, 1.0, 0.005, 'Spin-2 h_+ speed c=1')
   assertClose(gw.measured_speed_h_cross, 1.0, 0.005, 'Spin-2 h_x speed c=1')
   assert(gw.symplectic_energy_drift < 1e-4, 'Symplectic wave energy conservation')
 
-  const tsGw = runSpin2TtHuskRipples(gw.n_grid, gw.n_steps)
+  const tsGw = runSpin2TtHuskRipples(gw.n_grid, gw.n_steps, L_BULK)
   assertClose(tsGw.measuredSpeedHPlus, gw.measured_speed_h_plus, PARITY_TOL, 'TS/Rust GW speed h_+')
   assertClose(tsGw.measuredSpeedHCross, gw.measured_speed_h_cross, PARITY_TOL, 'TS/Rust GW speed h_x')
   assertClose(tsGw.symplecticEnergyDrift, gw.symplectic_energy_drift, PARITY_TOL, 'TS/Rust GW energy drift')
@@ -456,40 +551,58 @@ function gate1GaussCodazziGravity(data: RustResultsJson): void {
   recordGate(
     'GCHD-1',
     'Tier A/B',
-    'Gauss-Codazzi Dynamic 3D Husk Curvature, 1PN gamma_PPN=1, Frame-Dragging & Spin-2 TT Ripples',
-    `Gauss res=${rad.max_gauss_equation_residual.toExponential(2)} (3D aniso ${aniso.max_gauss_tensor_residual.toExponential(2)}), gamma_PPN=${ppn.bent_husk_gamma_from_deflection.toFixed(6)} vs rigid5D ${ppn.rigid_5d_brane_gamma_from_deflection.toFixed(6)} & scalar ${ppn.scalar_lapse_gamma_from_deflection.toFixed(6)}, LT slope=${lt.equatorial_log_slope.toFixed(5)}, c_+=${gw.measured_speed_h_plus.toFixed(5)}, c_x=${gw.measured_speed_h_cross.toFixed(5)}, TS<->Rust < 1e-9`,
+    '3D H^4 Spatial Gauss-Codazzi, 4+1D AdS_5 SMS, Live 5D Bulk-Brane BVP & 4D Effective Checks',
+    `3D Gauss=${rad.max_gauss_equation_residual.toExponential(2)}, 4+1D SMS=${sms.sms_tensor_identity_residual.toExponential(2)}, 5D ODE=${bvpData.max_bulk_ode_residual.toExponential(2)}, KK(r=10)=${bvpData.kk_tail_ratio_h00_at_r10.toFixed(4)}, PDE gamma_PPN=${bvpData.bent_husk_gamma_from_deflection.toFixed(6)} vs rigid ${bvpData.rigid_5d_brane_gamma_from_deflection.toFixed(6)} & scalar ${bvpData.scalar_lapse_gamma_from_deflection.toFixed(6)}, TS<->Rust < 1e-9`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE GCHD-2: POSITIVE COSMOLOGICAL CONSTANT VIA BUSEMANN-DRIFT DE SITTER EMBEDDING
+// GATE GCHD-2: GENUINE 5D AdS_5 DE SITTER BRANE EMBEDDING + ULTRASTATIC R_t x H^4 OBSTRUCTION
 // =================================================================================================
 
-function gate2DeSitterBusemannDrift(data: RustResultsJson): void {
+function gate2AdS5DeSitterEmbedding(data: RustResultsJson): void {
   const t0 = performance.now()
-  const p2 = data.part_2_desitter_busemann_drift
+  const p2 = data.part_2_ads5_desitter_brane_embedding
 
-  assert(p2.drift_rows.length >= 6, 'Expected >= 6 Busemann drift rows')
-  assert(p2.static_control_lambda_eff === 0.0 && p2.static_control_ricci_4d === 0.0, 'Static v_d=0 control must be flat Minkowski')
-  assert(p2.inward_control_hubble_h < -0.1, 'Inward drift must contract (H < 0)')
+  assertClose(p2.sigma_rs, SIGMA_RS_TENSION, 1e-14, 'Part 2 sigma_RS = 3/(4 pi G_5 L)')
+  assert(p2.tension_rows.length >= 6, 'Expected >= 6 AdS_5 brane tension rows')
+  assert(
+    Math.abs(p2.minkowski_control_lambda_eff) < 1e-15 && Math.abs(p2.minkowski_control_ricci_4d) < 1e-15,
+    'Critical sigma = sigma_RS Minkowski control must vanish',
+  )
+  assert(p2.ads4_control_lambda_eff < -0.5, 'Sub-critical sigma < sigma_RS must yield AdS_4 (Lambda_eff < 0)')
 
-  let expandingCount = 0
-  for (const row of p2.drift_rows) {
-    const tsRow = evalDeSitterDriftRow(row.v_d, p2.l_bulk)
-    assertClose(tsRow.hubbleH, row.hubble_h, PARITY_TOL, `TS/Rust Hubble H(v_d=${row.v_d})`)
-    assertClose(tsRow.ricciScalar4d, row.ricci_scalar_4d, PARITY_TOL, `TS/Rust R4(v_d=${row.v_d})`)
-    assertClose(tsRow.lambdaEff, row.lambda_eff, PARITY_TOL, `TS/Rust Lambda_eff(v_d=${row.v_d})`)
-    assert(row.max_einstein_desitter_residual < 1e-12, `Einstein-dS residual at v_d=${row.v_d}`)
-    if (row.v_d > 0) {
-      expandingCount++
-      assert(row.is_expanding && !row.is_static_minkowski && !row.is_contracting, 'Expanding flags')
-      assert(row.hubble_h > 0 && row.lambda_eff > 0 && row.ricci_scalar_4d > 0, 'Expanding dS signs')
-      assertClose(row.deceleration_q, -1.0, 1e-12, `q=-1 at v_d=${row.v_d}`)
-      assertClose(row.horizon_radius, 1.0 / row.hubble_h, 1e-12, `r_H=1/H at v_d=${row.v_d}`)
+  let desitterCount = 0
+  for (const row of p2.tension_rows) {
+    const tsRow = evalAdS5TensionRow(row.sigma_over_sigma_rs, p2.l_bulk, G5)
+    assertClose(tsRow.extrinsicC, row.extrinsic_c, PARITY_TOL, `TS/Rust c(sigma=${row.sigma_over_sigma_rs})`)
+    assertClose(tsRow.hubbleH, row.hubble_h, PARITY_TOL, `TS/Rust H(sigma=${row.sigma_over_sigma_rs})`)
+    assertClose(tsRow.ricciScalar4d, row.ricci_scalar_4d, PARITY_TOL, `TS/Rust R4(sigma=${row.sigma_over_sigma_rs})`)
+    assertClose(tsRow.lambdaEff, row.lambda_eff, PARITY_TOL, `TS/Rust Lambda_eff(sigma=${row.sigma_over_sigma_rs})`)
+    assertClose(row.equation_of_state_w, -1.0, 1e-14, `AdS_5 vacuum brane w=-1 at sigma=${row.sigma_over_sigma_rs}`)
+    assert(row.max_gauss_codazzi_4d_residual < 1e-12, `4+1D Gauss-Codazzi residual at sigma=${row.sigma_over_sigma_rs}`)
+    assert(row.max_frw_einstein_residual < 1e-12, `4D Einstein residual at sigma=${row.sigma_over_sigma_rs}`)
+    if (row.sigma_over_sigma_rs > 1.0) {
+      desitterCount++
+      assert(row.is_desitter && !row.is_minkowski && !row.is_ads4, 'dS_4 flags')
+      assert(row.hubble_h > 0 && row.lambda_eff > 0 && row.ricci_scalar_4d > 0, 'dS_4 positive signs')
+      assertClose(row.deceleration_q, -1.0, 1e-12, `q=-1 at sigma=${row.sigma_over_sigma_rs}`)
+      assertClose(row.horizon_radius, 1.0 / row.hubble_h, 1e-12, `r_H=1/H at sigma=${row.sigma_over_sigma_rs}`)
     }
   }
-  assert(expandingCount >= 4, 'Expected >= 4 expanding de Sitter drift rows')
+  assert(desitterCount >= 4, 'Expected >= 4 super-critical dS_4 brane rows')
+
+  // Ultrastatic R_t x H^4 Busemann-drift negative control (must show w = -2/3 != -1 and bulk violation = 3/L^2)
+  assert(p2.ultrastatic_rxh4_negative_control.length >= 3, 'Expected >= 3 R_t x H^4 control rows')
+  for (const u of p2.ultrastatic_rxh4_negative_control) {
+    const tsU = evalUltrastaticRxH4ControlRow(u.v_d, p2.l_bulk, G5)
+    assertClose(tsU.israelRho, u.israel_rho, PARITY_TOL, `TS/Rust R_t x H^4 rho(v_d=${u.v_d})`)
+    assertClose(tsU.israelPressure, u.israel_pressure, PARITY_TOL, `TS/Rust R_t x H^4 p(v_d=${u.v_d})`)
+    assertClose(u.equation_of_state_w, -2.0 / 3.0, 1e-14, `R_t x H^4 w = -2/3 at v_d=${u.v_d}`)
+    assertClose(u.w_deviation_from_vacuum, 1.0 / 3.0, 1e-14, `R_t x H^4 |w-(-1)| = 1/3`)
+    assertClose(u.bulk_ads5_einstein_violation, 3.0 / (p2.l_bulk * p2.l_bulk), 1e-14, 'R_t x H^4 bulk violation = 3/L^2')
+  }
 
   for (const w of p2.discrete_warp_shell_rows) {
     const tsW = evalDiscreteWarpRow(w.v_eff)
@@ -503,8 +616,8 @@ function gate2DeSitterBusemannDrift(data: RustResultsJson): void {
   recordGate(
     'GCHD-2',
     'Tier A/B',
-    'Positive Cosmological Constant Lambda_eff = 3 H^2 > 0 via Busemann-Drift de Sitter Embedding',
-    `${expandingCount} expanding dS drifts (Lambda_eff up to ${p2.drift_rows[p2.drift_rows.length - 1]!.lambda_eff.toFixed(3)}, q=-1.000, Einstein res < 1e-13), static v_d=0 Minkowski (Lambda=0) & inward v_d<0 contracting controls, discrete lambda_R^{v n} warp shells, TS<->Rust < 1e-9`,
+    'Genuine 5D AdS_5 de Sitter Tension Embedding (w=-1) & Ultrastatic R_t x H^4 Control (w=-2/3)',
+    `${desitterCount} super-critical dS_4 branes (Lambda_eff up to ${p2.tension_rows[p2.tension_rows.length - 1]!.lambda_eff.toFixed(3)}, w=-1, 4+1D GC res < 1.5e-14), Minkowski (Lambda=0) & AdS_4 (${p2.ads4_control_lambda_eff.toFixed(2)}) controls, R_t x H^4 obstruction w=-2/3 & bulk violation=3/L^2, TS<->Rust < 1e-9`,
     t0,
   )
 }
@@ -523,7 +636,6 @@ function gate3SpectralDimension(data: RustResultsJson): void {
     assertClose(p3.sigmas[i]!, SPECTRAL_SIGMAS[i]!, 1e-15, `Sigma[${i}]`)
   }
 
-  // 1. Flat 3D horosphere T^3
   const f3 = p3.flat_3d_horosphere
   assert(f3.product_additivity_max_err < 1e-12, `Product additivity err ${f3.product_additivity_max_err}`)
   if (!isSmoke) {
@@ -542,8 +654,9 @@ function gate3SpectralDimension(data: RustResultsJson): void {
     assertClose(3 * spectralDimFromEigs(tsC1, tsC1Mult, s), f3.curve_asymptotic[i]!, PARITY_TOL, `TS/Rust flat T^3 asym[${i}]`)
   }
 
-  // 2. Dynamically bent Gauss-Codazzi 3D husk
+  // Dynamically bent Gauss-Codazzi 3D husk (full off-diagonal h^{ij} octant operator)
   const b3 = p3.bent_3d_gauss_codazzi_husk
+  assert(b3.max_offdiag_h_inv > 1e-4, `Off-diagonal h^{ij} must be genuinely included: got ${b3.max_offdiag_h_inv}`)
   assert(b3.parity_block_vs_full_max_err < 1e-12, `Parity block vs full L=6 err ${b3.parity_block_vs_full_max_err}`)
   assert(b3.eigen_residual_max < 1e-12, `Bent husk eigen residual ${b3.eigen_residual_max}`)
   assert(
@@ -553,12 +666,12 @@ function gate3SpectralDimension(data: RustResultsJson): void {
   assertClose(b3.window_ds, 3.0, 0.05, 'Bent 3D husk d_s = 3.00 +/- 0.05 (zero phase collapse)')
   const tsBent = bentHuskExactSpectrum(b3.l_grid, b3.curvature_amplitude, 1.8, L_BULK)
   assert(tsBent.maxResidual < 1e-12, `TS bent eigen residual ${tsBent.maxResidual}`)
+  assertClose(tsBent.maxOffdiagHInv, b3.max_offdiag_h_inv, PARITY_TOL, 'TS/Rust max off-diag h^{ij}')
   for (let i = 0; i < SPECTRAL_SIGMAS.length; i++) {
     const s = SPECTRAL_SIGMAS[i]!
     assertClose(spectralDimFromEigs(tsBent.eigs, tsBent.mults, s), b3.curve[i]!, PARITY_TOL, `TS/Rust bent T^3[${i}]`)
   }
 
-  // 3. 4D D_4 honeycomb local patch
   const d4 = p3.d4_4d_honeycomb_patch
   if (!isSmoke) {
     assertClose(d4.primary_window_ds, 4.0, 0.10, '4D D_4 L=6 window d_s = 4.00 +/- 0.10')
@@ -573,7 +686,6 @@ function gate3SpectralDimension(data: RustResultsJson): void {
     assertClose(spectralDimFromEigs(tsD4Prim, tsD4PrimMult, s), d4.curve_primary[i]!, PARITY_TOL, `TS/Rust D_4 prim[${i}]`)
   }
 
-  // 4. Negative Control A: Vicsek branched polymer + hyperbolic z=18 Bethe tree
   const na = p3.neg_control_a_branched_polymer
   assert(na.vicsek_max_ds < 1.6, `Vicsek branched polymer must stay < 1.6: got ${na.vicsek_max_ds}`)
   assert(na.vicsek_eigen_residual < 1e-12, 'Vicsek eigen residual')
@@ -586,7 +698,6 @@ function gate3SpectralDimension(data: RustResultsJson): void {
   assertClose(spectralDimFromEigs(tsVic.eigs, tsVicMult, 4.0), na.vicsek_curve[9]!, PARITY_TOL, 'TS/Rust Vicsek d_s(4)')
   assertClose(hyperbolicTreeDs(na.hyperbolic_tree_degree, 6.0, 50.0), na.hyperbolic_tree_ds_sigma50, PARITY_TOL, 'TS/Rust hyp tree d_s(50)')
 
-  // 5. Negative Control B: Crumpled complete graph K_N
   const nb = p3.neg_control_b_crumpled_complete_graph
   assert(nb.peak_ds_normalized > 4.5, `K_N sharp spike > 4.5: got ${nb.peak_ds_normalized}`)
   assert(nb.ds_at_sigma12_normalized < 0.05, `K_N must collapse by sigma=12: got ${nb.ds_at_sigma12_normalized}`)
@@ -602,8 +713,8 @@ function gate3SpectralDimension(data: RustResultsJson): void {
   recordGate(
     'GCHD-3',
     'Tier A/B',
-    'Heat-Kernel Spectral Dimension d_s(sigma) & Phase-Collapse Exclusion Across 5 Geometries',
-    `Flat 3D=${f3.primary_window_ds.toFixed(4)} (asym ${f3.asymptotic_ir_plateau_ds.toFixed(4)}), Bent 3D=${b3.window_ds.toFixed(4)} (delta=${b3.delta_ds_vs_flat.toFixed(4)}, parity diff=${b3.parity_block_vs_full_max_err.toExponential(2)}), 4D D_4=${d4.primary_window_ds.toFixed(4)} (asym ${d4.asymptotic_ir_plateau_ds.toFixed(4)}), Vicsek max=${na.vicsek_max_ds.toFixed(4)}, HypTree(50)=${na.hyperbolic_tree_ds_sigma50.toFixed(2)}, K_N(20)=${nb.ds_at_sigma20_normalized.toExponential(2)}, TS<->Rust < 1e-9`,
+    'Heat-Kernel Spectral Dimension d_s(sigma) & Full Off-Diagonal Metric Bent-Husk Laplacian',
+    `Flat 3D=${f3.primary_window_ds.toFixed(4)} (asym ${f3.asymptotic_ir_plateau_ds.toFixed(4)}), Bent 3D=${b3.window_ds.toFixed(4)} (offdiag h^{ij}=${b3.max_offdiag_h_inv.toExponential(2)}, parity diff=${b3.parity_block_vs_full_max_err.toExponential(2)}), 4D D_4=${d4.primary_window_ds.toFixed(4)}, Vicsek max=${na.vicsek_max_ds.toFixed(4)}, K_N(20)=${nb.ds_at_sigma20_normalized.toExponential(2)}, TS<->Rust < 1e-9`,
     t0,
   )
 }
@@ -668,16 +779,16 @@ function gate4LeanAuditAndSmokeParity(data: RustResultsJson, allowSmoke: boolean
     const smokeData = JSON.parse(readFileSync(RESULTS_SMOKE_PATH, 'utf8')) as RustResultsJson
     assert(smokeData.mode === 'smoke', `Expected mode=smoke in ${RESULTS_SMOKE_PATH}`)
     assertClose(
-      smokeData.part_1_gauss_codazzi_husk_gravity.ppn_and_geodesics.bent_husk_gamma_from_deflection,
-      data.part_1_gauss_codazzi_husk_gravity.ppn_and_geodesics.bent_husk_gamma_from_deflection,
-      1e-12,
-      'Smoke/Full PPN gamma exact parity',
+      smokeData.part_1_gauss_codazzi_husk_gravity.ads5_bulk_brane_bvp_and_geodesics.bent_husk_gamma_from_deflection,
+      data.part_1_gauss_codazzi_husk_gravity.ads5_bulk_brane_bvp_and_geodesics.bent_husk_gamma_from_deflection,
+      1e-4,
+      'Smoke/Full live 5D BVP PPN gamma mesh convergence',
     )
     assertClose(
-      smokeData.part_2_desitter_busemann_drift.drift_rows[3]!.lambda_eff,
-      data.part_2_desitter_busemann_drift.drift_rows[3]!.lambda_eff,
+      smokeData.part_2_ads5_desitter_brane_embedding.tension_rows[4]!.lambda_eff,
+      data.part_2_ads5_desitter_brane_embedding.tension_rows[4]!.lambda_eff,
       1e-12,
-      'Smoke/Full de Sitter Lambda_eff exact parity',
+      'Smoke/Full AdS_5 de Sitter Lambda_eff exact parity',
     )
     assertClose(
       smokeData.part_3_spectral_dimension_phase_collapse.flat_3d_horosphere.asymptotic_ir_plateau_ds,
@@ -702,17 +813,19 @@ function gate4LeanAuditAndSmokeParity(data: RustResultsJson, allowSmoke: boolean
 }
 
 // =================================================================================================
-// GATE GCHD-5: LIVE PERTURBED-COMPUTATION NEGATIVE-CONTROL MUTANTS (10/10 KILLED via runMutantSuite)
+// GATE GCHD-5: 10 LIVE PERTURBED-COMPUTATION BULK-BRANE & SMS MUTANTS (10/10 KILLED)
 // =================================================================================================
 
 async function gate5LiveMutants(): Promise<void> {
   const t0 = performance.now()
+  const baseBvp = AdS5BulkBraneBvp.solve(1e-3, 0.25, 0.15, 0.02, 200, 4.0)
+  const baseRigScale = baseBvp.measuredKeplerGm(1.0, 200.0) / baseBvp.measuredKeplerGm(0.0, 200.0)
 
   const mutants: readonly MutantCase[] = [
     {
       id: 'GCHD-M1',
-      name: 'wrong_ambient_curvature_sign',
-      description: 'Flip ambient H^4 curvature from -1/L^2 to +1/L^2 in live radial bent-husk Gauss evaluation -> residual gate rejects',
+      name: 'wrong_ambient_h4_curvature_sign',
+      description: 'Flip ambient H^4 curvature sign (-1/L^2 -> +1/L^2) in live 3D spatial Gauss-Codazzi solver -> residual gate rejects',
       run: () => {
         assertMutantRejected(() => {
           const bad = evalPlummerSphericalPoint(L_BULK, G5, 0.25, 0.8, 1.0, +1.0, 1.0)
@@ -722,12 +835,15 @@ async function gate5LiveMutants(): Promise<void> {
     },
     {
       id: 'GCHD-M2',
-      name: 'corrupted_extrinsic_curvature_scale',
-      description: 'Scale extrinsic curvature K_ij by 0.95x in live nonlinear Gauss-Codazzi calculation -> residual gate rejects',
+      name: 'wrong_4d_ads5_rs_brane_tension_coefficient',
+      description: 'Replace 4+1D Z_2 RS tension 3/(4 pi G_5 L) with mismatched 1/(4 pi G_5 L) in live 4+1D SMS Gauss-Codazzi check -> flatness & SMS gates reject',
       run: () => {
         assertMutantRejected(() => {
-          const bad = evalPlummerSphericalPoint(L_BULK, G5, 0.25, 0.8, 1.0, -1.0, 0.95)
-          assert(bad.ev.gaussResidual < 1e-12, `Scaled K_ij passed with res=${bad.ev.gaussResidual}`)
+          const badSms = runAdS5Sms4dVerification(L_BULK, G5, 1.0 / 3.0)
+          assert(
+            badSms.minkowskiEinsteinErr < 1e-12 && badSms.minkowskiMatterStressErr < 1e-12,
+            `Wrong sigma_RS passed 4+1D SMS flatness (ein=${badSms.minkowskiEinsteinErr}, mat=${badSms.minkowskiMatterStressErr})`,
+          )
         }, 'GCHD-M2')
       },
     },
@@ -737,90 +853,91 @@ async function gate5LiveMutants(): Promise<void> {
       description: 'Substitute totally geodesic H^3 hemisphere (K_ij = 0) for flat horosphere -> zero-curvature flatness gate rejects',
       run: () => {
         assertMutantRejected(() => {
-          const geo = evalGeodesicHemisphereControl(L_BULK, G5, 3.0, 0.7)
+          const geo = evalGeodesicHemisphereControl(L_BULK, 3.0, 0.7)
           assert(Math.abs(geo.scalarCurvature) < 1e-10, `Geodesic H^3 passed flatness with R=${geo.scalarCurvature}`)
         }, 'GCHD-M3')
       },
     },
     {
       id: 'GCHD-M4',
-      name: 'scalar_lapse_puthoff_gamma_zero',
-      description: 'Replace Garriga-Tanaka bent-husk metric with scalar-lapse Puthoff metric in live null geodesic integration -> gamma=1 gate rejects',
+      name: 'rigid_5d_ads5_brane_zero_brane_bending',
+      description: 'Disable brane-bending scalar xi^5 (bendWeight = 0) inside the live 5D AdS_5 bulk-brane PDE + null geodesic solver -> gamma_PPN = 1 gate rejects (vDVZ gamma = 0.5)',
       run: () => {
         assertMutantRejected(() => {
-          const gm = 1e-3
-          const b = 50.0
-          const dTheta = integrateNullLightDeflection('scalar_lapse', gm, 0.01, b)
-          const gammaEff = dTheta / ((2 * gm) / b) - 1.0
-          assert(Math.abs(gammaEff - 1.0) < 0.005, `Scalar lapse passed gamma=1 with gamma=${gammaEff}`)
+          const dTheta = integrateNullLightDeflectionPde(baseBvp, 0.0, 1.0, baseRigScale, 50.0)
+          const gammaEff = dTheta / ((2 * 1e-3) / 50.0) - 1.0
+          assert(Math.abs(gammaEff - 1.0) < 0.005, `Rigid 5D PDE brane passed gamma=1 with gamma=${gammaEff}`)
         }, 'GCHD-M4')
       },
     },
     {
       id: 'GCHD-M5',
-      name: 'rigid_5d_brane_vdvz_gamma_half',
-      description: 'Drop Gauss-Codazzi brane bending (rigid 5D brane) in live null geodesic integration -> gamma=1 gate rejects (vDVZ gamma=0.5)',
+      name: 'corrupted_ads5_bulk_sturm_liouville_warp_exponent',
+      description: 'Corrupt the 5D AdS_5 bulk PDE warp exponent (alpha = 4 -> 3) in live solveAdS5BulkGreenOde -> zero-mode normalization and KK-tail gates reject',
       run: () => {
         assertMutantRejected(() => {
-          const gm = 1e-3
-          const b = 50.0
-          const dTheta = integrateNullLightDeflection('rigid_5d_brane', gm, 0.01, b)
-          const gammaEff = dTheta / ((2 * gm) / b) - 1.0
-          assert(Math.abs(gammaEff - 1.0) < 0.005, `Rigid 5D brane passed gamma=1 with gamma=${gammaEff}`)
+          const badBvp = AdS5BulkBraneBvp.solve(1e-3, 0.25, 0.15, 0.02, 160, 3.0)
+          const zeroErr = Math.abs(badBvp.f0Bulk - 2.0 / 0.25) / (2.0 / 0.25)
+          const [a50, b50] = badBvp.evalMetricAB(50.0, 1.0, 1.0, 1.0)
+          const gammaPde = (b50 - 1.0) / (1.0 - a50)
+          assert(
+            zeroErr < 1e-4 && Math.abs(gammaPde - 1.0) < 0.01,
+            `Corrupted bulk warp PDE passed (zeroErr=${zeroErr}, gamma=${gammaPde})`,
+          )
         }, 'GCHD-M5')
       },
     },
     {
       id: 'GCHD-M6',
-      name: 'static_j0_no_frame_dragging',
-      description: 'Zero out dipole spin angular momentum J=0 in live Lense-Thirring BVP -> nonzero precession gate rejects',
+      name: 'scalar_lapse_spatial_metric_zero_on_live_pde',
+      description: 'Zero out spatial metric perturbation h_ss = 0 on the live PDE h_00 metric -> gamma_PPN = 1 null geodesic gate rejects (gamma = 0)',
       run: () => {
         assertMutantRejected(() => {
-          const badLt = solveLenseThirringBvp(160, G4, 0.0, 1.0, 20.0)
-          const wEq = badLt.sampleRows[1]?.omegaEqNum ?? 0
-          assert(Math.abs(wEq) > 1e-6, `Static J=0 passed frame-dragging gate with omega=${wEq}`)
+          const dTheta = integrateNullLightDeflectionPde(baseBvp, 1.0, 0.0, 1.0, 50.0)
+          const gammaEff = dTheta / ((2 * 1e-3) / 50.0) - 1.0
+          assert(Math.abs(gammaEff - 1.0) < 0.005, `Scalar-lapse PDE passed gamma=1 with gamma=${gammaEff}`)
         }, 'GCHD-M6')
       },
     },
     {
       id: 'GCHD-M7',
-      name: 'trace_polluted_spin2_polarization',
-      description: 'Inject scalar trace pollution (+0.05 delta_ij) into live spin-2 TT tensor -> tracelessness and transversality gates reject',
+      name: 'static_j0_no_frame_dragging',
+      description: 'Zero out dipole spin angular momentum J=0 in live 4D effective Lense-Thirring BVP -> nonzero precession gate rejects',
       run: () => {
         assertMutantRejected(() => {
-          const badGw = runSpin2TtHuskRipples(256, 260, 0.05, 1.0)
-          assert(
-            badGw.maxTracelessnessErr < 1e-12 && badGw.maxTransversalityErr < 1e-12,
-            `Trace-polluted spin-2 passed TT gate (trace=${badGw.maxTracelessnessErr}, trans=${badGw.maxTransversalityErr})`,
-          )
+          const badLt = solveLenseThirringBvp(160, G4, 0.0, 1.0, 20.0)
+          const wEq = badLt.sampleRows[1]?.omegaEqNum ?? 0
+          assert(Math.abs(wEq) > 1e-6, `Static J=0 passed frame-dragging gate with omega=${wEq}`)
         }, 'GCHD-M7')
       },
     },
     {
       id: 'GCHD-M8',
-      name: 'subluminal_spin2_husk_ripple_speed',
-      description: 'Corrupt live symplectic spin-2 wave speed squared from 1.0 to 0.64 (c=0.8) -> c=1.000 speed gate rejects',
+      name: 'trace_polluted_spin2_delta_k_tensor',
+      description: 'Inject scalar trace pollution (+0.05 delta_ij) into live spin-2 TT delta K_{ij} tensor -> tracelessness and transversality gates reject',
       run: () => {
         assertMutantRejected(() => {
-          const badGw = runSpin2TtHuskRipples(256, 360, 0.0, 0.64)
+          const badGw = runSpin2TtHuskRipples(256, 260, L_BULK, 0.05, 1.0)
           assert(
-            Math.abs(badGw.measuredSpeedHPlus - 1.0) < 0.005,
-            `Subluminal c=0.8 wave passed c=1 gate with c_+=${badGw.measuredSpeedHPlus}`,
+            badGw.maxTracelessnessErr < 1e-12 && badGw.maxTransversalityErr < 1e-12,
+            `Trace-polluted spin-2 delta K passed TT gate (trace=${badGw.maxTracelessnessErr}, trans=${badGw.maxTransversalityErr})`,
           )
         }, 'GCHD-M8')
       },
     },
     {
       id: 'GCHD-M9',
-      name: 'static_and_inward_busemann_drift_controls',
-      description: 'Replace outward Busemann drift with static v_d=0 and inward v_d=-0.25 -> expanding positive Lambda_eff gate rejects',
+      name: 'ultrastatic_rxh4_anisotropy_and_subcritical_ads4_controls',
+      description: 'Substitute ultrastatic R_t x H^4 drifting horosphere (w = -2/3, bulk AdS_5 violation 3/L^2) and sub-critical sigma < sigma_RS AdS_4 brane -> isotropic w=-1 dS_4 gate rejects both',
       run: () => {
         assertMutantRejected(() => {
-          const staticRow = evalDeSitterDriftRow(0.0, L_BULK)
-          const inwardRow = evalDeSitterDriftRow(-0.25, L_BULK)
+          const badRxH4 = evalUltrastaticRxH4ControlRow(0.25, L_BULK, G5)
+          const badAds4 = evalAdS5TensionRow(0.8, L_BULK, G5)
           assert(
-            staticRow.lambdaEff > 1e-6 && inwardRow.hubbleH > 0,
-            `Static/inward controls passed expanding dS gate (lam=${staticRow.lambdaEff}, H=${inwardRow.hubbleH})`,
+            Math.abs(badRxH4.equationOfStateW - -1.0) < 1e-6 &&
+              badRxH4.bulkAds5EinsteinViolation < 1e-6 &&
+              badAds4.lambdaEff > 0,
+            `R_t x H^4 / AdS_4 controls passed dS_4 gate (w=${badRxH4.equationOfStateW}, bulkViol=${badRxH4.bulkAds5EinsteinViolation}, ads4Lam=${badAds4.lambdaEff})`,
           )
         }, 'GCHD-M9')
       },
@@ -828,7 +945,7 @@ async function gate5LiveMutants(): Promise<void> {
     {
       id: 'GCHD-M10',
       name: 'phase_collapse_polymer_and_crumpled_kn_substitution',
-      description: 'Substitute live Vicsek branched polymer (N=125) and crumpled K_128 for bent 3D husk -> 3D manifold plateau gate rejects both',
+      description: 'Substitute live Vicsek branched polymer (N=125) and crumpled K_128 for full off-diagonal-metric bent 3D husk -> 3D manifold plateau gate rejects both',
       run: () => {
         assertMutantRejected(() => {
           const vic = vicsekBranchedPolymerEigs(3)
@@ -856,7 +973,7 @@ async function gate5LiveMutants(): Promise<void> {
   recordGate(
     'GCHD-5',
     'Tier A',
-    'Live Perturbed-Computation Negative-Control Mutants (10/10 Killed via runMutantSuite)',
+    'Live Perturbed-Computation Bulk-Brane & SMS Mutants (10/10 Killed via runMutantSuite)',
     `All ${summary.killed}/${summary.total} live perturbed mutants (${mutants.map((m) => m.id).join(', ')}) rejected cleanly with 0 survivors`,
     t0,
   )
@@ -871,7 +988,7 @@ async function main(): Promise<void> {
   assert(data.mode === expectedMode, `Expected mode=${expectedMode} in ${jsonPath}, got ${data.mode}`)
 
   gate1GaussCodazziGravity(data)
-  gate2DeSitterBusemannDrift(data)
+  gate2AdS5DeSitterEmbedding(data)
   gate3SpectralDimension(data)
   gate4LeanAuditAndSmokeParity(data, allowSmoke)
   await gate5LiveMutants()

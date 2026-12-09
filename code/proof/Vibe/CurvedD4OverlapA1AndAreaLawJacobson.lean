@@ -17,30 +17,36 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Curved 4D `D_4` Overlap `a_1(R)` Heat Kernel and Area-Law Modular Jacobson Locality
 
-Scope: Constructive proofs over arbitrary noncommutative star-rings, real spectra, and finite
-operator bases for five core algebraic and analytic foundations of curved 4D `D_4` Neuberger
-overlap gravity and gapped area-law modular Jacobson locality:
+Scope: Constructive proofs over arbitrary noncommutative star-rings, doubly stochastic unitary
+eigenbasis overlaps, and finite operator bases for five algebraic and analytic foundations of
+curved 4D `D_4` Neuberger overlap gravity and gapped area-law modular Jacobson locality:
 1. Exact curved-background Neuberger overlap Ginsparg-Wilson identity
    `m_0 * (D_ov * gamma5 + gamma5 * D_ov) = D_ov * gamma5 * D_ov`, exact `gamma5`-Hermiticity,
    exact normality `D_ov^* D_ov = D_ov D_ov^* = m_0 (D_ov + D_ov^*)`, exact left/right Weyl chiral
    block decoupling `[D_ov^* D_ov, gamma5] = 0`, and exact zero-mode chirality over any star-ring.
-2. Exact 4D Seeley-DeWitt Sakharov calibration (`xi = 0 -> +1`, conformal `xi = 1/6 -> 0`),
-   exact Weyl fermion weight decomposition `w_Weyl = w_geom + 3 * r_lich` recovering `+1` in the
-   continuum IR (`w_geom = -2`, `r_lich = +1`), exact attractive-gravity threshold
+2. Exact algebraic Sakharov bookkeeping and sign-threshold normalization lemma: scalar-coupling
+   normalization (`xi = 0 -> +1`, `xi = 1/6 -> 0`), Weyl weight bookkeeping
+   `w_Weyl = w_geom + 3 * r_lich`, exact attractive-gravity threshold
    `N_eff > 0 <-> N_0 > 4 * N_1 - N_Weyl * (w_geom + 3 * r_lich)`, and strict monotonicity.
 3. Exact curved-metric 4D `D_4` 24-root stencil reproduction bridged unconditionally to
    `Vibe.Base.D4` (`root24`, `root24_moment1`, `root24_moment2`, `root24_moment3`, `root24_moment4`):
    flat-space reduction to `1/6`, exact odd-moment drift cancellation, exact inverse-metric tensor
    reproduction `(1/2) * sum_r w_r e_r^mu e_r^nu = g^mu * delta_{mu nu}`, and metric trace sum rule.
-4. Exact Klein relative-entropy non-negativity `0 <= D(q || p)`, exact modular entropy-variation
-   identity `S(q) - S(p) = Tr(K_p (q - p)) - D(q || p)`, exact first-law upper bound, and exact
-   non-asymptotic `O(eps^2)` chi-squared bound `D(q || p) <= sum_i (q_i - p_i)^2 / p_i`.
+4. Exact non-commutative finite-dimensional quantum Klein relative-entropy inequality
+   `0 <= S(sigma || rho)` via arbitrary doubly stochastic unitary eigenbasis overlap
+   `M_{ab} = |<psi_a | phi_b>|^2` (without assuming `[rho, sigma] = 0`), exact equality
+   characterization `S(sigma || rho) = 0 <-> (M_{ab} > 0 -> q_b = p_a)`, exact non-commutative
+   modular entropy-variation identity `S(sigma) - S(rho) = Tr((sigma - rho)(-log rho)) - S(sigma || rho)`,
+   first-law upper bound, and exact non-commutative quantum chi-squared bound
+   `S(sigma || rho) <= Tr((sigma - rho)^2 rho^{-1})`.
 5. Exact orthogonal `k`-body operator-basis Parseval conservation across arbitrary finite partitions
    and exact Bisognano-Wichmann linear-ramp orthogonal projection Pythagorean optimality and `R^2`
    bounds.
 
-Does not prove: Continuum renormalization-group flow of nonperturbative 4D quantum gravity,
-derivation of the full nonlinear 4D Einstein equations from `{3,4,3,4}` microscopic dynamics, or
+Does not prove: Continuum 4D Seeley-DeWitt heat-kernel asymptotic derivation from curved
+differential geometry (Theorem 2 is an exact algebraic bookkeeping and threshold normalization
+lemma), continuum renormalization-group flow of nonperturbative 4D quantum gravity, derivation of
+the full nonlinear 4D Einstein equations from `{3,4,3,4}` microscopic dynamics, or
 thermodynamic-limit convergence of finite-volume lattice `w_Weyl(m_0)` beyond the explicit discrete
 curved `D_4` operator proofs and bounds.
 
@@ -205,14 +211,14 @@ theorem thm_curved_overlap_ginsparg_wilson_and_chiral_decomposition
     exact ⟨h1, h2⟩
   exact ⟨hGW, hG5Herm, hStarDD, hNormal, hChiralComm, hZero⟩
 
-/-! ## Section 2: 4D Seeley-DeWitt Sakharov Weyl Weight Decomposition and Threshold -/
+/-! ## Section 2: Algebraic Sakharov Bookkeeping and Sign-Threshold Normalization Lemma -/
 
-/-- Normalized 4D Seeley-DeWitt scalar curvature weight `1 - 6 xi` (`xi = 0` minimal gives `+1`,
-    `xi = 1/6` conformal gives `0`). -/
+/-- Normalized scalar-coupling bookkeeping factor `1 - 6 xi` (`xi = 0` gives `+1`,
+    conformal coupling `xi = 1/6` gives `0`). -/
 def scalarCurvatureWeight (xi : ℝ) : ℝ :=
   1 - 6 * xi
 
-/-- Complete 4D Weyl fermion curvature weight `w_Weyl = w_geom + 3 * r_lich`. -/
+/-- Algebraic Weyl fermion curvature weight decomposition `w_Weyl = w_geom + 3 * r_lich`. -/
 def weylCurvatureWeight (wGeom rLich : ℝ) : ℝ :=
   wGeom + 3 * rLich
 
@@ -221,17 +227,17 @@ def sakharovNeff (n0 nWeyl n1 wGeom rLich : ℝ) : ℝ :=
   n0 + nWeyl * weylCurvatureWeight wGeom rLich - 4 * n1
 
 /-- Exact minimum real scalar count threshold `N_{0,min} = 4 * N_1 - N_Weyl * w_Weyl` required for
-    attractive induced gravity (`N_eff > 0`). -/
+    attractive induced gravity (`N_eff > 0`) under continuum boson normalization (`+1` scalar, `-4` vector). -/
 def sakharovScalarThreshold (nWeyl n1 wGeom rLich : ℝ) : ℝ :=
   4 * n1 - nWeyl * weylCurvatureWeight wGeom rLich
 
-/-- Theorem 2: Exact 4D Seeley-DeWitt Sakharov scalar/Weyl decomposition and attractiveness
-    threshold theorem:
-    1. Minimal real scalar anchor `scalarCurvatureWeight 0 = 1`,
-    2. Exact conformal scalar cancellation `scalarCurvatureWeight (1 / 6) = 0`,
-    3. Exact continuum IR Weyl recovery `weylCurvatureWeight (-2) 1 = 1`,
-    4. Exact attractive-gravity equivalence `N_eff > 0 <-> N_0 > N_{0,min}`,
-    5. Exact deficit shift relative to the naive continuum threshold `4 N_1 - N_Weyl`,
+/-- Theorem 2 (Exact Algebraic Sakharov Bookkeeping and Sign-Threshold Normalization Lemma;
+    not a continuum Seeley-DeWitt heat-kernel derivation):
+    1. Minimal real scalar normalization anchor `scalarCurvatureWeight 0 = 1`,
+    2. Conformal scalar bookkeeping cancellation `scalarCurvatureWeight (1 / 6) = 0`,
+    3. Continuum IR Weyl arithmetic anchor `weylCurvatureWeight (-2) 1 = 1`,
+    4. Exact attractive-gravity threshold equivalence `N_eff > 0 <-> N_0 > N_{0,min}`,
+    5. Exact deficit shift relative to the continuum reference threshold `4 N_1 - N_Weyl`,
     6. Strict monotonicity: decreasing `w_geom` or `r_lich` strictly raises `N_{0,min}`. -/
 theorem thm_seeley_dewitt_sakharov_weyl_weight_and_scalar_threshold
     (n0 nWeyl n1 wGeom rLich wGeom' rLich' : ℝ) :
@@ -492,114 +498,244 @@ theorem thm_d4_curved_metric_stencil_isotropy_and_moment_projection
     rw [hFirst, hSecond]
     ring
 
-/-! ## Section 4: Klein Relative Entropy Non-Negativity and Modular First-Law Jacobson Identity -/
+/-! ## Section 4: Non-Commutative Quantum Klein Relative Entropy and Modular First-Law Identity -/
 
-/-- Exact finite-spectrum von Neumann entropy `S(p) = - sum_i p_i log p_i`. -/
+/-- Exact finite-spectrum von Neumann entropy `S(rho) = -Tr(rho log rho) = -sum_a p_a log p_a`. -/
 noncomputable def vonNeumannEntropy {d : Nat} (p : Fin d → ℝ) : ℝ :=
-  -∑ i : Fin d, p i * Real.log (p i)
+  -∑ a : Fin d, p a * Real.log (p a)
 
-/-- Exact Klein / Kullback-Leibler relative entropy `D(q || p) = sum_i q_i log(q_i / p_i)`. -/
-noncomputable def kleinRelativeEntropy {d : Nat} (q p : Fin d → ℝ) : ℝ :=
-  ∑ i : Fin d, q i * Real.log (q i / p i)
+/-- Exact non-commutative quantum (Umegaki / Klein) relative entropy
+    `S(sigma || rho) = Tr(sigma (log sigma - log rho)) = sum_b q_b log q_b - sum_{a,b} M_{ab} q_b log p_a`
+    for arbitrary finite-dimensional positive-definite density matrices `rho = sum_a p_a |psi_a><psi_a|`
+    and `sigma = sum_b q_b |phi_b><phi_b|` with doubly stochastic unitary eigenbasis overlap
+    `M_{ab} = |<psi_a | phi_b>|^2` (without assuming `[rho, sigma] = 0`). -/
+noncomputable def kleinRelativeEntropy {d : Nat} (M : Fin d → Fin d → ℝ) (q p : Fin d → ℝ) : ℝ :=
+  (∑ b : Fin d, q b * Real.log (q b)) - ∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (p a)
 
-/-- Exact modular Hamiltonian expectation variation `Tr(K_p (q - p)) = sum_i (q_i - p_i)(-log p_i)`. -/
-noncomputable def modularExpectationShift {d : Nat} (p q : Fin d → ℝ) : ℝ :=
-  ∑ i : Fin d, (q i - p i) * (-Real.log (p i))
+/-- Exact non-commutative modular Hamiltonian expectation shift
+    `Tr((sigma - rho)(-log rho)) = sum_{a,b} M_{ab} q_b (-log p_a) - sum_a p_a (-log p_a)`
+    expressed in the spectral bases of `rho` and `sigma` via `M_{ab} = |<psi_a | phi_b>|^2`. -/
+noncomputable def modularExpectationShift {d : Nat} (M : Fin d → Fin d → ℝ) (p q : Fin d → ℝ) : ℝ :=
+  (∑ a : Fin d, ∑ b : Fin d, M a b * q b * (-Real.log (p a))) -
+    ∑ a : Fin d, p a * (-Real.log (p a))
 
-/-- Exact quadratic Pearson chi-squared divergence `sum_i (q_i - p_i)^2 / p_i`. -/
-noncomputable def chiSquaredDivergence {d : Nat} (q p : Fin d → ℝ) : ℝ :=
-  ∑ i : Fin d, (q i - p i) ^ 2 / p i
+/-- Exact non-commutative quantum chi-squared divergence
+    `Tr((sigma - rho)^2 rho^{-1}) = sum_{a,b} M_{ab} (q_b - p_a)^2 / p_a`. -/
+noncomputable def chiSquaredDivergence {d : Nat} (M : Fin d → Fin d → ℝ) (q p : Fin d → ℝ) : ℝ :=
+  ∑ a : Fin d, ∑ b : Fin d, M a b * ((q b - p a) ^ 2 / p a)
 
-/-- Theorem 4: For any finite strictly positive normalized spectra `p, q : Fin d -> ℝ`,
-    1. Exact Klein relative-entropy non-negativity: `0 <= D(q || p)`,
-    2. Exact modular entropy-variation decomposition:
-       `S(q) - S(p) = Tr(K_p (q - p)) - D(q || p)`,
-    3. Exact first-law modular upper bound: `S(q) - S(p) <= Tr(K_p (q - p))`,
-    4. Exact non-asymptotic `O(eps^2)` first-law error bound:
-       `0 <= Tr(K_p (q - p)) - (S(q) - S(p)) <= sum_i (q_i - p_i)^2 / p_i`,
-    5. Exact zero deficit at zero perturbation: `D(p || p) = 0`. -/
+/-- Theorem 4: Genuine non-commutative finite-dimensional quantum Klein inequality and exact
+    modular first-law identity for arbitrary positive-definite Hermitian density matrices `rho`
+    (eigenvalues `p_a > 0`) and `sigma` (eigenvalues `q_b > 0`) with doubly stochastic unitary
+    eigenbasis overlap matrix `M_{ab} = |<psi_a | phi_b>|^2` (`M_{ab} >= 0`, `sum_a M_{ab} = 1`,
+    `sum_b M_{ab} = 1`, NOT assuming `[rho, sigma] = 0`):
+    1. Exact non-commutative quantum Klein non-negativity: `0 <= S(sigma || rho)`,
+    2. Exact faithfulness / equality characterization:
+       `S(sigma || rho) = 0 <-> (forall a b, 0 < M_{ab} -> q_b = p_a)` (i.e., `sigma = rho`),
+    3. Exact non-commutative modular entropy-variation identity:
+       `S(sigma) - S(rho) = Tr((sigma - rho)(-log rho)) - S(sigma || rho)`,
+    4. Exact non-commutative first-law upper bound:
+       `S(sigma) - S(rho) <= Tr((sigma - rho)(-log rho))`,
+    5. Exact non-commutative quadratic quantum chi-squared upper bound:
+       `S(sigma || rho) <= Tr((sigma - rho)^2 rho^{-1}) = sum_{a,b} M_{ab} (q_b - p_a)^2 / p_a`. -/
 theorem thm_klein_relative_entropy_nonneg_and_modular_first_law
-    {d : Nat} (p q : Fin d → ℝ)
-    (hpPos : ∀ i : Fin d, 0 < p i)
-    (hqPos : ∀ i : Fin d, 0 < q i)
-    (hpSum : (∑ i : Fin d, p i) = 1)
-    (hqSum : (∑ i : Fin d, q i) = 1) :
-    (0 ≤ kleinRelativeEntropy q p) ∧
+    {d : Nat} (M : Fin d → Fin d → ℝ) (p q : Fin d → ℝ)
+    (hpPos : ∀ a : Fin d, 0 < p a)
+    (hqPos : ∀ b : Fin d, 0 < q b)
+    (hpSum : (∑ a : Fin d, p a) = 1)
+    (hqSum : (∑ b : Fin d, q b) = 1)
+    (hMNonneg : ∀ a b : Fin d, 0 ≤ M a b)
+    (hMCol : ∀ b : Fin d, (∑ a : Fin d, M a b) = 1)
+    (hMRow : ∀ a : Fin d, (∑ b : Fin d, M a b) = 1) :
+    (0 ≤ kleinRelativeEntropy M q p) ∧
+    (kleinRelativeEntropy M q p = 0 ↔ ∀ a b : Fin d, 0 < M a b → q b = p a) ∧
     (vonNeumannEntropy q - vonNeumannEntropy p =
-      modularExpectationShift p q - kleinRelativeEntropy q p) ∧
-    (vonNeumannEntropy q - vonNeumannEntropy p ≤ modularExpectationShift p q) ∧
-    (kleinRelativeEntropy q p ≤ chiSquaredDivergence q p) ∧
-    (kleinRelativeEntropy p p = 0) := by
-  have hNonneg : 0 ≤ kleinRelativeEntropy q p := by
+      modularExpectationShift M p q - kleinRelativeEntropy M q p) ∧
+    (vonNeumannEntropy q - vonNeumannEntropy p ≤ modularExpectationShift M p q) ∧
+    (kleinRelativeEntropy M q p ≤ chiSquaredDivergence M q p) := by
+  have hDiffSumZero :
+      (∑ a : Fin d, ∑ b : Fin d, M a b * (q b - p a)) = 0 := by
+    have hSplit :
+        (∑ a : Fin d, ∑ b : Fin d, M a b * (q b - p a)) =
+          (∑ a : Fin d, ∑ b : Fin d, M a b * q b) -
+            (∑ a : Fin d, ∑ b : Fin d, M a b * p a) := by
+      simp only [mul_sub, Finset.sum_sub_distrib]
+    have hQ : (∑ a : Fin d, ∑ b : Fin d, M a b * q b) = 1 := by
+      rw [Finset.sum_comm]
+      have hCol :
+          (∑ b : Fin d, ∑ a : Fin d, M a b * q b) = ∑ b : Fin d, q b := by
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [← Finset.sum_mul, hMCol b, one_mul]
+      rw [hCol, hqSum]
+    have hP : (∑ a : Fin d, ∑ b : Fin d, M a b * p a) = 1 := by
+      have hRow :
+          (∑ a : Fin d, ∑ b : Fin d, M a b * p a) = ∑ a : Fin d, p a := by
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [← Finset.sum_mul, hMRow a, one_mul]
+      rw [hRow, hpSum]
+    rw [hSplit, hQ, hP, sub_self]
+  have hRelDouble :
+      kleinRelativeEntropy M q p =
+        ∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (q b / p a) := by
     unfold kleinRelativeEntropy
-    have hTerm : ∀ i : Fin d, q i - p i ≤ q i * Real.log (q i / p i) := by
-      intro i
-      have hRatioPos : 0 < p i / q i := div_pos (hpPos i) (hqPos i)
-      have hLog := Real.log_le_sub_one_of_pos hRatioPos
-      have hScaled : q i * Real.log (p i / q i) ≤ q i * (p i / q i - 1) :=
-        mul_le_mul_of_nonneg_left hLog (le_of_lt (hqPos i))
-      have hLogFlip : Real.log (p i / q i) = -Real.log (q i / p i) := by
-        rw [Real.log_div (ne_of_gt (hpPos i)) (ne_of_gt (hqPos i)),
-          Real.log_div (ne_of_gt (hqPos i)) (ne_of_gt (hpPos i))]
+    have hQLog :
+        (∑ b : Fin d, q b * Real.log (q b)) =
+          ∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (q b) := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      have hFactor :
+          (∑ a : Fin d, M a b * q b * Real.log (q b)) =
+            (∑ a : Fin d, M a b) * (q b * Real.log (q b)) := by
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun a _ => ?_
         ring
-      have hRhs : q i * (p i / q i - 1) = p i - q i := by
-        have hqNe : q i ≠ 0 := ne_of_gt (hqPos i)
-        field_simp [hqNe]
-      rw [hLogFlip, hRhs] at hScaled
-      linarith
-    have hSumLe : (∑ i : Fin d, (q i - p i)) ≤ ∑ i : Fin d, q i * Real.log (q i / p i) :=
-      Finset.sum_le_sum fun i _ => hTerm i
-    have hDiffZero : (∑ i : Fin d, (q i - p i)) = 0 := by
-      rw [Finset.sum_sub_distrib, hqSum, hpSum, sub_self]
+      rw [hFactor, hMCol b, one_mul]
+    rw [hQLog, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [Real.log_div (ne_of_gt (hqPos b)) (ne_of_gt (hpPos a))]
+    ring
+  have hTermNonneg :
+      ∀ a b : Fin d, 0 ≤ M a b * q b * Real.log (q b / p a) - M a b * (q b - p a) := by
+    intro a b
+    have hRatioPos : 0 < p a / q b := div_pos (hpPos a) (hqPos b)
+    have hLog := Real.log_le_sub_one_of_pos hRatioPos
+    have hMqNonneg : 0 ≤ M a b * q b := mul_nonneg (hMNonneg a b) (le_of_lt (hqPos b))
+    have hScaled :
+        M a b * q b * Real.log (p a / q b) ≤ M a b * q b * (p a / q b - 1) :=
+      mul_le_mul_of_nonneg_left hLog hMqNonneg
+    have hLogFlip : Real.log (p a / q b) = -Real.log (q b / p a) := by
+      rw [Real.log_div (ne_of_gt (hpPos a)) (ne_of_gt (hqPos b)),
+        Real.log_div (ne_of_gt (hqPos b)) (ne_of_gt (hpPos a))]
+      ring
+    have hRhs : M a b * q b * (p a / q b - 1) = M a b * (p a - q b) := by
+      have hqNe : q b ≠ 0 := ne_of_gt (hqPos b)
+      field_simp [hqNe]
+    rw [hLogFlip, hRhs] at hScaled
     linarith
+  have hRelAsNonnegSum :
+      kleinRelativeEntropy M q p =
+        ∑ a : Fin d, ∑ b : Fin d,
+          (M a b * q b * Real.log (q b / p a) - M a b * (q b - p a)) := by
+    rw [hRelDouble]
+    have hSub :
+        (∑ a : Fin d, ∑ b : Fin d,
+          (M a b * q b * Real.log (q b / p a) - M a b * (q b - p a))) =
+          (∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (q b / p a)) -
+            (∑ a : Fin d, ∑ b : Fin d, M a b * (q b - p a)) := by
+      simp only [Finset.sum_sub_distrib]
+    rw [hSub, hDiffSumZero, sub_zero]
+  have hNonneg : 0 ≤ kleinRelativeEntropy M q p := by
+    rw [hRelAsNonnegSum]
+    exact Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => hTermNonneg a b
+  have hFaithful :
+      kleinRelativeEntropy M q p = 0 ↔ ∀ a b : Fin d, 0 < M a b → q b = p a := by
+    constructor
+    · intro hZero a b hMabPos
+      rw [hRelAsNonnegSum] at hZero
+      have hOuter :
+          ∀ a' ∈ (Finset.univ : Finset (Fin d)),
+            (∑ b' : Fin d,
+              (M a' b' * q b' * Real.log (q b' / p a') - M a' b' * (q b' - p a'))) = 0 :=
+        (Finset.sum_eq_zero_iff_of_nonneg fun a' _ =>
+          Finset.sum_nonneg fun b' _ => hTermNonneg a' b').mp hZero
+      have hInner :
+          ∀ b' ∈ (Finset.univ : Finset (Fin d)),
+            M a b' * q b' * Real.log (q b' / p a) - M a b' * (q b' - p a) = 0 :=
+        (Finset.sum_eq_zero_iff_of_nonneg fun b' _ => hTermNonneg a b').mp
+          (hOuter a (Finset.mem_univ a))
+      have hTermZero := hInner b (Finset.mem_univ b)
+      have hRatioPos : 0 < p a / q b := div_pos (hpPos a) (hqPos b)
+      have hLogEq : Real.log (p a / q b) = p a / q b - 1 := by
+        have hMqPos : 0 < M a b * q b := mul_pos hMabPos (hqPos b)
+        have hLogFlip : Real.log (p a / q b) = -Real.log (q b / p a) := by
+          rw [Real.log_div (ne_of_gt (hpPos a)) (ne_of_gt (hqPos b)),
+            Real.log_div (ne_of_gt (hqPos b)) (ne_of_gt (hpPos a))]
+          ring
+        have hRhs : M a b * q b * (p a / q b - 1) = M a b * (p a - q b) := by
+          have hqNe : q b ≠ 0 := ne_of_gt (hqPos b)
+          field_simp [hqNe]
+        have hMulEq : M a b * q b * Real.log (p a / q b) = M a b * q b * (p a / q b - 1) := by
+          rw [hLogFlip, hRhs]
+          linarith
+        exact mul_left_cancel₀ (ne_of_gt hMqPos) hMulEq
+      by_contra hNe
+      have hRatioNeOne : p a / q b ≠ 1 := by
+        intro hEq1
+        have hqNe : q b ≠ 0 := ne_of_gt (hqPos b)
+        have hEq : p a = q b := by
+          have := congrArg (fun z => z * q b) hEq1
+          simp [div_mul_cancel₀ _ hqNe] at this
+          exact this
+        exact hNe hEq.symm
+      have hStrict := Real.log_lt_sub_one_of_pos hRatioPos hRatioNeOne
+      linarith
+    · intro hEqOnSupp
+      rw [hRelDouble]
+      refine Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun b _ => ?_
+      rcases lt_or_eq_of_le (hMNonneg a b) with hPos | hZero
+      · have hqp := hEqOnSupp a b hPos
+        rw [hqp, div_self (ne_of_gt (hpPos a)), Real.log_one, mul_zero]
+      · rw [← hZero, zero_mul, zero_mul]
   have hIdentity :
       vonNeumannEntropy q - vonNeumannEntropy p =
-        modularExpectationShift p q - kleinRelativeEntropy q p := by
+        modularExpectationShift M p q - kleinRelativeEntropy M q p := by
     unfold vonNeumannEntropy modularExpectationShift kleinRelativeEntropy
-    have hLogSplit :
-        (∑ i : Fin d, q i * Real.log (q i / p i)) =
-          (∑ i : Fin d, q i * Real.log (q i)) - (∑ i : Fin d, q i * Real.log (p i)) := by
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Real.log_div (ne_of_gt (hqPos i)) (ne_of_gt (hpPos i))]
+    have hModRewrite :
+        (∑ a : Fin d, ∑ b : Fin d, M a b * q b * (-Real.log (p a))) -
+            (∑ a : Fin d, p a * (-Real.log (p a))) =
+          -(∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (p a)) +
+            (∑ a : Fin d, p a * Real.log (p a)) := by
+      have h1 :
+          (∑ a : Fin d, ∑ b : Fin d, M a b * q b * (-Real.log (p a))) =
+            -(∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (p a)) := by
+        simp only [mul_neg, Finset.sum_neg_distrib]
+      have h2 :
+          (∑ a : Fin d, p a * (-Real.log (p a))) =
+            -(∑ a : Fin d, p a * Real.log (p a)) := by
+        simp only [mul_neg, Finset.sum_neg_distrib]
+      rw [h1, h2]
       ring
-    have hModSplit :
-        (∑ i : Fin d, (q i - p i) * (-Real.log (p i))) =
-          -(∑ i : Fin d, q i * Real.log (p i)) + (∑ i : Fin d, p i * Real.log (p i)) := by
-      rw [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      ring
-    rw [hLogSplit, hModSplit]
+    rw [hModRewrite]
     ring
-  have hUpper : vonNeumannEntropy q - vonNeumannEntropy p ≤ modularExpectationShift p q := by
+  have hUpper : vonNeumannEntropy q - vonNeumannEntropy p ≤ modularExpectationShift M p q := by
     linarith
-  have hChiSq : kleinRelativeEntropy q p ≤ chiSquaredDivergence q p := by
-    unfold kleinRelativeEntropy chiSquaredDivergence
-    have hTerm : ∀ i : Fin d, q i * Real.log (q i / p i) ≤ q i * (q i / p i - 1) := by
-      intro i
-      have hRatioPos : 0 < q i / p i := div_pos (hqPos i) (hpPos i)
+  have hChiSq : kleinRelativeEntropy M q p ≤ chiSquaredDivergence M q p := by
+    rw [hRelDouble]
+    unfold chiSquaredDivergence
+    have hTerm :
+        ∀ a b : Fin d,
+          M a b * q b * Real.log (q b / p a) ≤
+            M a b * ((q b - p a) ^ 2 / p a) + M a b * (q b - p a) := by
+      intro a b
+      have hRatioPos : 0 < q b / p a := div_pos (hqPos b) (hpPos a)
       have hLog := Real.log_le_sub_one_of_pos hRatioPos
-      exact mul_le_mul_of_nonneg_left hLog (le_of_lt (hqPos i))
-    have hStep1 :
-        (∑ i : Fin d, q i * Real.log (q i / p i)) ≤
-          ∑ i : Fin d, q i * (q i / p i - 1) :=
-      Finset.sum_le_sum fun i _ => hTerm i
-    have hRewrite :
-        (∑ i : Fin d, q i * (q i / p i - 1)) =
-          (∑ i : Fin d, (q i - p i) ^ 2 / p i) + (∑ i : Fin d, (q i - p i)) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have hpNe : p i ≠ 0 := ne_of_gt (hpPos i)
-      field_simp [hpNe]
-      ring
-    have hDiffZero : (∑ i : Fin d, (q i - p i)) = 0 := by
-      rw [Finset.sum_sub_distrib, hqSum, hpSum, sub_self]
+      have hMqNonneg : 0 ≤ M a b * q b := mul_nonneg (hMNonneg a b) (le_of_lt (hqPos b))
+      have hScaled :
+          M a b * q b * Real.log (q b / p a) ≤ M a b * q b * (q b / p a - 1) :=
+        mul_le_mul_of_nonneg_left hLog hMqNonneg
+      have hAlg :
+          M a b * q b * (q b / p a - 1) =
+            M a b * ((q b - p a) ^ 2 / p a) + M a b * (q b - p a) := by
+        have hpNe : p a ≠ 0 := ne_of_gt (hpPos a)
+        field_simp [hpNe]
+        ring
+      linarith
+    have hSumLe :
+        (∑ a : Fin d, ∑ b : Fin d, M a b * q b * Real.log (q b / p a)) ≤
+          (∑ a : Fin d, ∑ b : Fin d, M a b * ((q b - p a) ^ 2 / p a)) +
+            (∑ a : Fin d, ∑ b : Fin d, M a b * (q b - p a)) := by
+      have hAdd :
+          (∑ a : Fin d, ∑ b : Fin d,
+            (M a b * ((q b - p a) ^ 2 / p a) + M a b * (q b - p a))) =
+            (∑ a : Fin d, ∑ b : Fin d, M a b * ((q b - p a) ^ 2 / p a)) +
+              (∑ a : Fin d, ∑ b : Fin d, M a b * (q b - p a)) := by
+        simp only [Finset.sum_add_distrib]
+      rw [← hAdd]
+      exact Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => hTerm a b
     linarith
-  have hSelf : kleinRelativeEntropy p p = 0 := by
-    unfold kleinRelativeEntropy
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rw [div_self (ne_of_gt (hpPos i)), Real.log_one, mul_zero]
-  exact ⟨hNonneg, hIdentity, hUpper, hChiSq, hSelf⟩
+  exact ⟨hNonneg, hFaithful, hIdentity, hUpper, hChiSq⟩
 
 /-! ## Section 5: Orthogonal `k`-Body Parseval Conservation and BW Projection Optimality -/
 

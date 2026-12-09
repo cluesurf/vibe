@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 // =================================================================================================
 // UNQUENCHED DYNAMICAL-FERMION SU(2) x Spin(7) CHIRAL-MIRROR SYMMETRIC MASS GENERATION (SMG) ENGINE
 // =================================================================================================
@@ -19,8 +20,10 @@
 //      (verified against central finite differences to < 1e-8 and exact time-reversibility < 1e-11).
 //   5. Quenched vs unquenched sweeps across g_SMG in {0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0} and
 //      beta in {1.0, 2.0, 4.0} on L = 4 and L = 6, measuring all 28/28 Majorana bilinears,
-//      susceptibility chi_28, mirror gap m_mirror, sigma_min(M), composite 3f/4f gaps m_3f, m_4f,
-//      Luttinger-zero signature |Re G_1(0)|, and determinant backreaction shifts.
+//      susceptibility chi_28, Madras-Sokal integrated autocorrelation times tau_int and N_eff,
+//      mirror gap m_mirror, sigma_min(M), strictly gauge-invariant phase-coherent Wick-contracted
+//      2f singlet (m_2f_singlet) and 4f quartet (m_4f) correlators, Luttinger-zero signature
+//      |Re G_1(0)|, and determinant backreaction shifts.
 //   6. Exact determinant-reweighting cross-checks vs independent unquenched HMC at L = 4 and 2x2x2.
 //   7. Two explicit Golterman-Shamir symmetry-breaking positive controls (ferromagnetic rotor
 //      hopping kappa_rotor = 4.0 > kappa_c with O(V) chi_28 scaling, and explicit Majorana mass
@@ -1830,7 +1833,7 @@ fn hmc_trajectory(
 }
 
 // =================================================================================================
-// 6. OBSERVABLES: 28 BILINEARS, CHI_28, SIGMA_MIN, M_MIRROR, M_3F, M_4F, LUTTINGER ZERO
+// 6. OBSERVABLES: 28 BILINEARS, CHI_28, TAU_INT, SIGMA_MIN, M_MIRROR, M_2F_SINGLET, M_4F, LUTTINGER
 // =================================================================================================
 
 #[derive(Clone, Debug)]
@@ -1846,7 +1849,7 @@ struct ConfigObs {
     re_g1_zero: f64,
     luttinger_suppression: f64,
     c2f: Vec<f64>,
-    c3f: Vec<f64>,
+    c2f_singlet: Vec<f64>,
     c4f: Vec<f64>,
 }
 
@@ -1923,37 +1926,87 @@ fn compute_sigma_min_from_inv(n: usize, g_re: &[f64], g_im: &[f64]) -> f64 {
     1.0 / max_sv_sq.sqrt()
 }
 
-/// Diquark SU(2)-singlet Wick contraction `D_{ab}(y, x) = Tr_2(eps^T G^(a,a)^T eps G^(b,b) - eps^T G^(a,b)^T eps G^(b,a))`.
+/// Exact `4 x 4` complex determinant via Laplace expansion in `2 x 2` minors (all `4! = 24`
+/// Grassmann Wick permutations with exact Fermi signs).
 #[inline]
-fn diquark_contraction(
-    n: usize,
-    g_re: &[f64],
-    g_im: &[f64],
-    y: usize,
-    x: usize,
-    fa: usize,
-    fb: usize,
-) -> C64 {
-    let get = |c1: usize, f1: usize, c2: usize, f2: usize| -> C64 {
-        let idx = (y * 16 + c1 * 8 + f1) * n + (x * 16 + c2 * 8 + f2);
-        C64::new(g_re[idx], g_im[idx])
-    };
-    // For 2x2 matrices A, B: Tr(eps^T A^T eps B) = A00 B11 + A11 B00 - A01 B10 - A10 B01
-    let pair_det = |f1: usize, f2: usize, f3: usize, f4: usize| -> C64 {
-        let a00 = get(0, f1, 0, f2);
-        let a01 = get(0, f1, 1, f2);
-        let a10 = get(1, f1, 0, f2);
-        let a11 = get(1, f1, 1, f2);
-        let b00 = get(0, f3, 0, f4);
-        let b01 = get(0, f3, 1, f4);
-        let b10 = get(1, f3, 0, f4);
-        let b11 = get(1, f3, 1, f4);
-        a00.mul(b11)
-            .add(a11.mul(b00))
-            .sub(a01.mul(b10))
-            .sub(a10.mul(b01))
-    };
-    pair_det(fa, fa, fb, fb).sub(pair_det(fa, fb, fb, fa))
+fn det4_complex(a: &[[C64; 4]; 4]) -> C64 {
+    let m01 = a[0][0].mul(a[1][1]).sub(a[0][1].mul(a[1][0]));
+    let m02 = a[0][0].mul(a[1][2]).sub(a[0][2].mul(a[1][0]));
+    let m03 = a[0][0].mul(a[1][3]).sub(a[0][3].mul(a[1][0]));
+    let m12 = a[0][1].mul(a[1][2]).sub(a[0][2].mul(a[1][1]));
+    let m13 = a[0][1].mul(a[1][3]).sub(a[0][3].mul(a[1][1]));
+    let m23 = a[0][2].mul(a[1][3]).sub(a[0][3].mul(a[1][2]));
+
+    let n23 = a[2][2].mul(a[3][3]).sub(a[2][3].mul(a[3][2]));
+    let n13 = a[2][1].mul(a[3][3]).sub(a[2][3].mul(a[3][1]));
+    let n12 = a[2][1].mul(a[3][2]).sub(a[2][2].mul(a[3][1]));
+    let n03 = a[2][0].mul(a[3][3]).sub(a[2][3].mul(a[3][0]));
+    let n02 = a[2][0].mul(a[3][2]).sub(a[2][2].mul(a[3][0]));
+    let n01 = a[2][0].mul(a[3][1]).sub(a[2][1].mul(a[3][0]));
+
+    m01.mul(n23)
+        .sub(m02.mul(n13))
+        .add(m03.mul(n12))
+        .add(m12.mul(n03))
+        .sub(m13.mul(n02))
+        .add(m23.mul(n01))
+}
+
+/// Strictly `SU(2) x Spin(7)` gauge-and-flavor singlet, phase-coherent Wick contraction for the
+/// `2`-fermion scalar diquark `O_2f(x) = (1/2) sum_{i=0}^7 eps_{ab} psi_{x,a,i} psi_{x,b,i}`:
+/// `W_2f(y, x) = (1/8) sum_{i,j=0}^7 det_{2x2}[G^{(i,j)}(y, x)]`.
+/// Strictly real and non-negative on every `(U, phi)` configuration by exact `SU(2)` Kramers
+/// invariance, obeying Pauli-Gursey `SU(2)` diquark-meson degeneracy `W_2f = (1/16) ||G(y, x)||_F^2`.
+#[inline]
+fn wick_2f_singlet(n: usize, g_re: &[f64], g_im: &[f64], y: usize, x: usize) -> C64 {
+    let y_base = y * 16;
+    let x_base = x * 16;
+    let mut sum = C64::ZERO;
+    for i in 0..8 {
+        let r0 = (y_base + i) * n + x_base;
+        let r1 = (y_base + 8 + i) * n + x_base;
+        for j in 0..8 {
+            let g00 = C64::new(g_re[r0 + j], g_im[r0 + j]);
+            let g01 = C64::new(g_re[r0 + 8 + j], g_im[r0 + 8 + j]);
+            let g10 = C64::new(g_re[r1 + j], g_im[r1 + j]);
+            let g11 = C64::new(g_re[r1 + 8 + j], g_im[r1 + 8 + j]);
+            sum = sum.add(g00.mul(g11).sub(g01.mul(g10)));
+        }
+    }
+    sum.scale(0.125)
+}
+
+/// Strictly `SU(2)` gauge-invariant, full phase-coherent Wick contraction for the `4`-fermion
+/// Cayley-quadruple singlet operator `O_4f(x) = (1/4) eps_{ab} eps_{cd} psi_{x,a,0} psi_{x,b,1} psi_{x,c,2} psi_{x,d,3}`:
+/// `W_4f(y, x) = (1/16) sum_{a,b,c,d} sum_{a',b',c',d'} eps_{ab} eps_{cd} eps_{a'b'} eps_{c'd'} det_{4x4}[G(y, c_p, p; x, c'_q, q)]`.
+/// Sums all `4! = 24` direct and exchange Wick contractions coherently with exact Fermi signs and
+/// is strictly real on every `(U, phi)` configuration by exact `SU(2)` Kramers invariance.
+#[inline]
+fn wick_4f_quartet(n: usize, g_re: &[f64], g_im: &[f64], y: usize, x: usize) -> C64 {
+    const SINGLET_4: [([usize; 4], f64); 4] = [
+        ([0, 1, 0, 1], 1.0),
+        ([0, 1, 1, 0], -1.0),
+        ([1, 0, 0, 1], -1.0),
+        ([1, 0, 1, 0], 1.0),
+    ];
+    let y_base = y * 16;
+    let x_base = x * 16;
+    let mut sum = C64::ZERO;
+    for &(cy, sy) in &SINGLET_4 {
+        for &(cx, sx) in &SINGLET_4 {
+            let mut a = [[C64::ZERO; 4]; 4];
+            for p in 0..4 {
+                let row = (y_base + cy[p] * 8 + p) * n + x_base;
+                for q in 0..4 {
+                    let idx = row + cx[q] * 8 + q;
+                    a[p][q] = C64::new(g_re[idx], g_im[idx]);
+                }
+            }
+            let d4 = det4_complex(&a);
+            sum = sum.add(d4.scale(sy * sx));
+        }
+    }
+    sum.scale(1.0 / 16.0)
 }
 
 fn measure_config(
@@ -2017,11 +2070,12 @@ fn measure_config(
     }
     let re_g1_zero = re_g1_sum / (16.0 * geom.vol as f64);
 
-    // Temporal correlators: C_2f(t), C_3f(t), C_4f(t), and Wilson-line C_1f(t) for Luttinger-zero G_E(omega_0)
+    // Temporal correlators: gauge-invariant C_2f(t) meson, phase-coherent Wick C_2f_singlet(t),
+    // full 4x4-determinant phase-coherent Wick C_4f(t), and Wilson-line C_1f(t) for Luttinger zero
     let lt = geom.dims[0];
     let half_t = lt / 2;
     let mut c2f = vec![0.0_f64; half_t + 1];
-    let mut c3f = vec![0.0_f64; half_t + 1];
+    let mut c2f_singlet = vec![0.0_f64; half_t + 1];
     let mut c4f = vec![0.0_f64; half_t + 1];
     let mut c1f_wl = vec![0.0_f64; lt];
 
@@ -2061,7 +2115,8 @@ fn measure_config(
     }
     let luttinger_suppression = ge_re.hypot(ge_im) * omega0.sin();
 
-    // Spatial-summed gauge-invariant 2f, 3f (Fano triple 1,2,3), and 4f (Cayley 0,1,2,3) correlators
+    // Spatial-summed strictly gauge-invariant phase-coherent 2f meson, 2f singlet diquark, and 4f quartet
+    // Summed coherently (signed, NEVER taking per-pair magnitudes) over all (x, y) and all HMC configs.
     let mut counts = vec![0usize; half_t + 1];
     for x in 0..geom.vol {
         let tx = geom.coords[x][0];
@@ -2069,7 +2124,7 @@ fn measure_config(
             let ty = geom.coords[y][0];
             let dt_raw = (ty + lt - tx) % lt;
             let dt = dt_raw.min(lt - dt_raw);
-            // 2f Frobenius squared ||G(y, x)||_F^2
+            // 2f gauge-invariant meson Tr(G(y, x) G(y, x)^dag)
             let mut f2 = 0.0_f64;
             for r in 0..16 {
                 let row = (y * 16 + r) * n + x * 16;
@@ -2081,21 +2136,13 @@ fn measure_config(
             }
             c2f[dt] += f2;
 
-            // 3f SU(2)-doublet Wick contraction on Fano triple (1, 2, 3)
-            let d23 = diquark_contraction(n, g_re, g_im, y, x, 2, 3);
-            let mut p3_n2 = 0.0_f64;
-            for c1 in 0..2 {
-                for c2 in 0..2 {
-                    let idx = (y * 16 + c1 * 8 + 1) * n + (x * 16 + c2 * 8 + 1);
-                    let prod = C64::new(g_re[idx], g_im[idx]).mul(d23);
-                    p3_n2 += prod.norm_sq();
-                }
-            }
-            c3f[dt] += p3_n2.sqrt();
+            // Phase-coherent gauge-invariant 2f SU(2)-singlet diquark (flavors 0, 1)
+            let w2 = wick_2f_singlet(n, g_re, g_im, y, x);
+            c2f_singlet[dt] += w2.re;
 
-            // 4f SU(2)-singlet Cayley quadruple (0, 1, 2, 3)
-            let d01 = diquark_contraction(n, g_re, g_im, y, x, 0, 1);
-            c4f[dt] += d01.mul(d23).abs();
+            // Phase-coherent gauge-invariant 4f SU(2)-singlet quartet (flavors 0, 1, 2, 3, full det_{4x4})
+            let w4 = wick_4f_quartet(n, g_re, g_im, y, x);
+            c4f[dt] += w4.re;
 
             counts[dt] += 1;
         }
@@ -2104,7 +2151,7 @@ fn measure_config(
         if counts[dt] > 0 {
             let inv = 1.0 / (geom.vol as f64);
             c2f[dt] *= inv;
-            c3f[dt] *= inv;
+            c2f_singlet[dt] *= inv;
             c4f[dt] *= inv;
         }
     }
@@ -2121,7 +2168,7 @@ fn measure_config(
         re_g1_zero,
         luttinger_suppression,
         c2f,
-        c3f,
+        c2f_singlet,
         c4f,
     }
 }
@@ -2142,8 +2189,8 @@ fn solve_cosh_mass(c_a: f64, c_b: f64, t_a: usize, t_b: usize, lt: usize) -> f64
         return ratio.ln();
     }
     let mut lo = 0.0_f64;
-    let mut hi = 14.0_f64;
-    for _ in 0..50 {
+    let mut hi = 16.0_f64;
+    for _ in 0..56 {
         let mid = 0.5 * (lo + hi);
         let val = (mid * da).cosh() / (mid * db).cosh();
         if val < ratio {
@@ -2155,14 +2202,60 @@ fn solve_cosh_mass(c_a: f64, c_b: f64, t_a: usize, t_b: usize, lt: usize) -> f64
     0.5 * (lo + hi)
 }
 
+/// Extracts effective mass from ensemble-averaged temporal correlator `corr[0..=L_t/2]`.
+/// For `L_t >= 6` (`corr.len() >= 4`), uses same-parity staggered time slices `(t_a = 1, t_b = 3)`
+/// so staggered even-odd temporal parity oscillations do not produce artificial masses at `g = 0`.
 fn extract_corr_mass(corr: &[f64], lt: usize) -> f64 {
-    if corr.len() >= 3 && corr[1] > 1e-24 && corr[2] > 1e-24 && corr[1] > corr[2] {
+    if lt >= 6 && corr.len() >= 4 && corr[1] > 1e-24 && corr[3] > 1e-24 {
+        if corr[1] > corr[3] {
+            solve_cosh_mass(corr[1], corr[3], 1, 3, lt)
+        } else {
+            0.0
+        }
+    } else if corr.len() >= 3 && corr[1] > 1e-24 && corr[2] > 1e-24 && corr[1] > corr[2] {
         solve_cosh_mass(corr[1], corr[2], 1, 2, lt)
     } else if corr.len() >= 2 && corr[0] > 1e-24 && corr[1] > 1e-24 && corr[0] > corr[1] {
         solve_cosh_mass(corr[0], corr[1], 0, 1, lt)
     } else {
         0.0
     }
+}
+
+/// Madras-Sokal automatic-windowing integrated autocorrelation time `tau_int` (`c = 5.0`),
+/// effective independent sample count `N_eff = N / (2 tau_int)`, and autocorrelation-corrected
+/// standard error `sqrt(2 tau_int Var / (N - 1))`.
+fn madras_sokal_tau_int(vals: &[f64]) -> (f64, f64, f64) {
+    let n = vals.len();
+    if n < 4 {
+        return (0.5, n as f64, 0.0);
+    }
+    let nf = n as f64;
+    let mean = vals.iter().sum::<f64>() / nf;
+    let c0 = vals.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / nf;
+    if c0 <= 1e-30 {
+        return (0.5, nf, 0.0);
+    }
+    let max_lag = (n / 3).max(1);
+    let mut tau = 0.5_f64;
+    for lag in 1..=max_lag {
+        let m = n - lag;
+        let mut cov = 0.0_f64;
+        for i in 0..m {
+            cov += (vals[i] - mean) * (vals[i + lag] - mean);
+        }
+        let rho = (cov / (m as f64)) / c0;
+        if lag > 1 && rho <= 0.0 && (lag as f64) >= 5.0 * tau.max(0.5) {
+            break;
+        }
+        tau += rho;
+        if (lag as f64) >= 5.0 * tau.max(0.5) {
+            break;
+        }
+    }
+    let tau_int = tau.max(0.5);
+    let n_eff = (nf / (2.0 * tau_int)).clamp(1.0, nf);
+    let err_ms = (2.0 * tau_int * c0 / ((n - 1) as f64)).sqrt();
+    (tau_int, n_eff, err_ms)
 }
 
 /// Blocked jackknife mean and standard error for a scalar series.
@@ -2187,7 +2280,15 @@ fn jackknife_scalar(vals: &[f64], n_blocks: usize) -> (f64, f64) {
     (mean, var.sqrt())
 }
 
-/// Blocked jackknife effective mass for a vector-valued correlator.
+/// Conservative scalar estimate combining blocked jackknife with Madras-Sokal `tau_int`-scaled error.
+fn scalar_stats_with_tau(vals: &[f64], n_blocks: usize) -> (f64, f64, f64, f64) {
+    let (mean, err_jk) = jackknife_scalar(vals, n_blocks);
+    let (tau_int, n_eff, err_ms) = madras_sokal_tau_int(vals);
+    let err = err_jk.max(err_ms);
+    (mean, err, tau_int, n_eff)
+}
+
+/// Blocked jackknife effective mass for a vector-valued correlator (averaged BEFORE mass extraction).
 fn jackknife_corr_mass(corrs: &[Vec<f64>], lt: usize, n_blocks: usize, scale: f64) -> (f64, f64) {
     let n = corrs.len();
     let m = corrs[0].len();
@@ -2235,6 +2336,7 @@ fn jackknife_corr_mass(corrs: &[Vec<f64>], lt: usize, n_blocks: usize, scale: f6
 
 #[derive(Clone, Debug)]
 struct EnsembleStats {
+    n_meas: usize,
     plaquette: f64,
     plaquette_err: f64,
     rotor_nn: f64,
@@ -2246,8 +2348,8 @@ struct EnsembleStats {
     sigma_min_err: f64,
     m_mirror: f64,
     m_mirror_err: f64,
-    m_3f: f64,
-    m_3f_err: f64,
+    m_2f_singlet: f64,
+    m_2f_singlet_err: f64,
     m_4f: f64,
     m_4f_err: f64,
     max_abs_bilinear_28: f64,
@@ -2255,6 +2357,11 @@ struct EnsembleStats {
     rms_bilinear_28: f64,
     chi_28: f64,
     chi_28_err: f64,
+    tau_int_chi_28: f64,
+    n_eff_chi_28: f64,
+    tau_int_bilinear_max: f64,
+    tau_int_bilinear_mean: f64,
+    n_eff_bilinear_min: f64,
     re_g1_zero: f64,
     re_g1_zero_err: f64,
     luttinger_suppression: f64,
@@ -2313,39 +2420,46 @@ fn run_hmc_ensemble(
     let reg1s: Vec<f64> = obs.iter().map(|o| o.re_g1_zero).collect();
     let lutts: Vec<f64> = obs.iter().map(|o| o.luttinger_suppression).collect();
     let c2fs: Vec<Vec<f64>> = obs.iter().map(|o| o.c2f.clone()).collect();
-    let c3fs: Vec<Vec<f64>> = obs.iter().map(|o| o.c3f.clone()).collect();
+    let c2f_sings: Vec<Vec<f64>> = obs.iter().map(|o| o.c2f_singlet.clone()).collect();
     let c4fs: Vec<Vec<f64>> = obs.iter().map(|o| o.c4f.clone()).collect();
 
-    let (plaquette, plaquette_err) = jackknife_scalar(&plaqs, n_blocks);
-    let (rotor_nn, rotor_nn_err) = jackknife_scalar(&rnns, n_blocks);
-    let (rotor_mag, _) = jackknife_scalar(&rmags, n_blocks);
-    let (chi_phi, chi_phi_err) = jackknife_scalar(&chi_phis, n_blocks);
-    let (sigma_min, sigma_min_err) = jackknife_scalar(&sigmas, n_blocks);
-    let (chi_28, chi_28_err) = jackknife_scalar(&chi_28s, n_blocks);
-    let (re_g1_zero, re_g1_zero_err) = jackknife_scalar(&reg1s, n_blocks);
-    let (luttinger_suppression, _) = jackknife_scalar(&lutts, n_blocks);
+    let (plaquette, plaquette_err, _, _) = scalar_stats_with_tau(&plaqs, n_blocks);
+    let (rotor_nn, rotor_nn_err, _, _) = scalar_stats_with_tau(&rnns, n_blocks);
+    let (rotor_mag, _, _, _) = scalar_stats_with_tau(&rmags, n_blocks);
+    let (chi_phi, chi_phi_err, _, _) = scalar_stats_with_tau(&chi_phis, n_blocks);
+    let (sigma_min, sigma_min_err, _, _) = scalar_stats_with_tau(&sigmas, n_blocks);
+    let (chi_28, chi_28_err, tau_int_chi_28, n_eff_chi_28) = scalar_stats_with_tau(&chi_28s, n_blocks);
+    let (re_g1_zero, re_g1_zero_err, _, _) = scalar_stats_with_tau(&reg1s, n_blocks);
+    let (luttinger_suppression, _, _, _) = scalar_stats_with_tau(&lutts, n_blocks);
 
     let lt = geom.dims[0];
     let (m_mirror, m_mirror_err) = jackknife_corr_mass(&c2fs, lt, n_blocks, 0.5);
-    let (m_3f, m_3f_err) = jackknife_corr_mass(&c3fs, lt, n_blocks, 1.0);
+    let (m_2f_singlet, m_2f_singlet_err) = jackknife_corr_mass(&c2f_sings, lt, n_blocks, 1.0);
     let (m_4f, m_4f_err) = jackknife_corr_mass(&c4fs, lt, n_blocks, 1.0);
 
     let mut bilinears_mean = [0.0_f64; 28];
     let mut max_abs_bilinear_28 = 0.0_f64;
     let mut max_bilinear_z_score = 0.0_f64;
     let mut rms_sq = 0.0_f64;
+    let mut tau_int_bilinear_max = 0.5_f64;
+    let mut tau_int_bilinear_sum = 0.0_f64;
+    let mut n_eff_bilinear_min = n_meas as f64;
     for ch in 0..28 {
         let series: Vec<f64> = obs.iter().map(|o| o.bilinears_28[ch]).collect();
-        let (m, e) = jackknife_scalar(&series, n_blocks);
+        let (m, e, tau_b, neff_b) = scalar_stats_with_tau(&series, n_blocks);
         bilinears_mean[ch] = m;
         max_abs_bilinear_28 = max_abs_bilinear_28.max(m.abs());
         if e > 1e-14 {
             max_bilinear_z_score = max_bilinear_z_score.max(m.abs() / e);
         }
         rms_sq += m * m;
+        tau_int_bilinear_max = tau_int_bilinear_max.max(tau_b);
+        tau_int_bilinear_sum += tau_b;
+        n_eff_bilinear_min = n_eff_bilinear_min.min(neff_b);
     }
 
     let stats = EnsembleStats {
+        n_meas,
         plaquette,
         plaquette_err,
         rotor_nn,
@@ -2357,8 +2471,8 @@ fn run_hmc_ensemble(
         sigma_min_err,
         m_mirror,
         m_mirror_err,
-        m_3f,
-        m_3f_err,
+        m_2f_singlet,
+        m_2f_singlet_err,
         m_4f,
         m_4f_err,
         max_abs_bilinear_28,
@@ -2366,6 +2480,11 @@ fn run_hmc_ensemble(
         rms_bilinear_28: rms_sq.sqrt(),
         chi_28,
         chi_28_err,
+        tau_int_chi_28,
+        n_eff_chi_28,
+        tau_int_bilinear_max,
+        tau_int_bilinear_mean: tau_int_bilinear_sum / 28.0,
+        n_eff_bilinear_min,
         re_g1_zero,
         re_g1_zero_err,
         luttinger_suppression,
@@ -2816,6 +2935,8 @@ struct ParityMicroBenchmark {
     l4_chi_28: f64,
     l4_re_g1_zero: f64,
     l4_luttinger_suppression: f64,
+    l4_c2f_singlet_dt1: f64,
+    l4_c4f_dt1: f64,
     l4_pfaffian_sq_err: f64,
     u2_neg_control_avg_phase_abs: f64,
     reweight_n_eff: f64,
@@ -2955,6 +3076,8 @@ fn run_parity_micro_benchmark(gammas: &[[[f64; 8]; 8]; 7]) -> ParityMicroBenchma
         l4_chi_28: (g4.vol as f64) * obs0.bilin_sq_sum,
         l4_re_g1_zero: obs0.re_g1_zero,
         l4_luttinger_suppression: obs0.luttinger_suppression,
+        l4_c2f_singlet_dt1: obs0.c2f_singlet[1],
+        l4_c4f_dt1: obs0.c4f[1],
         l4_pfaffian_sq_err: pf_err,
         u2_neg_control_avg_phase_abs: neg_ctrl.avg_phase_abs,
         reweight_n_eff: rw_neff,
@@ -3045,7 +3168,8 @@ fn fmt_f64(x: f64) -> String {
 fn json_stats(s: &EnsembleStats) -> String {
     let b_arr: Vec<String> = s.bilinears_mean.iter().map(|&v| fmt_f64(v)).collect();
     format!(
-        "{{\"plaquette\":{},\"plaquetteErr\":{},\"rotorNn\":{},\"rotorNnErr\":{},\"rotorMag\":{},\"chiPhi\":{},\"chiPhiErr\":{},\"sigmaMin\":{},\"sigmaMinErr\":{},\"mMirror\":{},\"mMirrorErr\":{},\"m3f\":{},\"m3fErr\":{},\"m4f\":{},\"m4fErr\":{},\"maxAbsBilinear28\":{},\"maxBilinearZScore\":{},\"rmsBilinear28\":{},\"chi28\":{},\"chi28Err\":{},\"reG1Zero\":{},\"reG1ZeroErr\":{},\"luttingerSuppression\":{},\"acceptRate\":{},\"meanAbsDh\":{},\"bilinearsMean\":[{}]}}",
+        "{{\"nMeas\":{},\"plaquette\":{},\"plaquetteErr\":{},\"rotorNn\":{},\"rotorNnErr\":{},\"rotorMag\":{},\"chiPhi\":{},\"chiPhiErr\":{},\"sigmaMin\":{},\"sigmaMinErr\":{},\"mMirror\":{},\"mMirrorErr\":{},\"m2fSinglet\":{},\"m2fSingletErr\":{},\"m4f\":{},\"m4fErr\":{},\"maxAbsBilinear28\":{},\"maxBilinearZScore\":{},\"rmsBilinear28\":{},\"chi28\":{},\"chi28Err\":{},\"tauIntChi28\":{},\"nEffChi28\":{},\"tauIntBilinearMax\":{},\"tauIntBilinearMean\":{},\"nEffBilinearMin\":{},\"reG1Zero\":{},\"reG1ZeroErr\":{},\"luttingerSuppression\":{},\"acceptRate\":{},\"meanAbsDh\":{},\"bilinearsMean\":[{}]}}",
+        s.n_meas,
         fmt_f64(s.plaquette),
         fmt_f64(s.plaquette_err),
         fmt_f64(s.rotor_nn),
@@ -3057,8 +3181,8 @@ fn json_stats(s: &EnsembleStats) -> String {
         fmt_f64(s.sigma_min_err),
         fmt_f64(s.m_mirror),
         fmt_f64(s.m_mirror_err),
-        fmt_f64(s.m_3f),
-        fmt_f64(s.m_3f_err),
+        fmt_f64(s.m_2f_singlet),
+        fmt_f64(s.m_2f_singlet_err),
         fmt_f64(s.m_4f),
         fmt_f64(s.m_4f_err),
         fmt_f64(s.max_abs_bilinear_28),
@@ -3066,6 +3190,11 @@ fn json_stats(s: &EnsembleStats) -> String {
         fmt_f64(s.rms_bilinear_28),
         fmt_f64(s.chi_28),
         fmt_f64(s.chi_28_err),
+        fmt_f64(s.tau_int_chi_28),
+        fmt_f64(s.n_eff_chi_28),
+        fmt_f64(s.tau_int_bilinear_max),
+        fmt_f64(s.tau_int_bilinear_mean),
+        fmt_f64(s.n_eff_bilinear_min),
         fmt_f64(s.re_g1_zero),
         fmt_f64(s.re_g1_zero_err),
         fmt_f64(s.luttinger_suppression),
@@ -3140,7 +3269,7 @@ fn json_reweight(r: &ReweightCrossCheck) -> String {
 
 fn json_parity(p: &ParityMicroBenchmark) -> String {
     format!(
-        "{{\"l4Seed\":{},\"l4Beta\":{},\"l4Gsmg\":{},\"l4LogDet\":{},\"l4DetPhaseSin\":{},\"l4Plaquette\":{},\"l4RotorNn\":{},\"l4SigmaMin\":{},\"l4GaugeForceNorm\":{},\"l4RotorForceNorm\":{},\"l4AfterStepPlaquette\":{},\"l4AfterStepRotorNn\":{},\"l4AfterStepDeltaH\":{},\"l4ReversibilityErr\":{},\"l4MaxBilinear\":{},\"l4Chi28\":{},\"l4ReG1Zero\":{},\"l4LuttingerSuppression\":{},\"l4PfaffianSqErr\":{},\"u2NegControlAvgPhaseAbs\":{},\"reweightNeff\":{},\"reweightPlaquette\":{},\"reweightRotorNn\":{},\"gsExplicitBreakActive4Min\":{},\"gsExplicitBreakOrth24Max\":{}}}",
+        "{{\"l4Seed\":{},\"l4Beta\":{},\"l4Gsmg\":{},\"l4LogDet\":{},\"l4DetPhaseSin\":{},\"l4Plaquette\":{},\"l4RotorNn\":{},\"l4SigmaMin\":{},\"l4GaugeForceNorm\":{},\"l4RotorForceNorm\":{},\"l4AfterStepPlaquette\":{},\"l4AfterStepRotorNn\":{},\"l4AfterStepDeltaH\":{},\"l4ReversibilityErr\":{},\"l4MaxBilinear\":{},\"l4Chi28\":{},\"l4ReG1Zero\":{},\"l4LuttingerSuppression\":{},\"l4C2fSingletDt1\":{},\"l4C4fDt1\":{},\"l4PfaffianSqErr\":{},\"u2NegControlAvgPhaseAbs\":{},\"reweightNeff\":{},\"reweightPlaquette\":{},\"reweightRotorNn\":{},\"gsExplicitBreakActive4Min\":{},\"gsExplicitBreakOrth24Max\":{}}}",
         p.l4_seed,
         fmt_f64(p.l4_beta),
         fmt_f64(p.l4_g_smg),
@@ -3159,6 +3288,8 @@ fn json_parity(p: &ParityMicroBenchmark) -> String {
         fmt_f64(p.l4_chi_28),
         fmt_f64(p.l4_re_g1_zero),
         fmt_f64(p.l4_luttinger_suppression),
+        fmt_f64(p.l4_c2f_singlet_dt1),
+        fmt_f64(p.l4_c4f_dt1),
         fmt_f64(p.l4_pfaffian_sq_err),
         fmt_f64(p.u2_neg_control_avg_phase_abs),
         fmt_f64(p.reweight_n_eff),
@@ -3279,14 +3410,14 @@ fn main() {
     };
 
     let (l4_therm, l4_meas, l4_skip, l4_steps, l4_blocks) = if smoke {
-        (8, 12, 1, 5, 4)
+        (8, 16, 1, 5, 4)
     } else {
-        (36, 80, 2, 6, 8)
+        (48, 160, 3, 7, 16)
     };
     let (l6_therm, l6_meas, l6_skip, l6_steps, l6_blocks) = if smoke {
-        (3, 6, 1, 4, 3)
+        (3, 8, 1, 4, 4)
     } else {
-        (24, 48, 2, 5, 6)
+        (32, 96, 3, 6, 12)
     };
 
     // Build task specs for 2x2x2, L=4, L=6
@@ -3456,11 +3587,12 @@ fn main() {
     });
 
     // 6. Golterman-Shamir Spontaneous & Explicit Symmetry-Breaking Positive Controls (parallelized)
-    let gs_l4_therm = if smoke { 8 } else { 36 };
-    let gs_l4_meas = if smoke { 12 } else { 80 };
-    let gs_l6_therm = if smoke { 8 } else { 24 };
-    let gs_l6_meas = if smoke { 10 } else { 48 };
-    let gs_l6_skip = if smoke { 1 } else { 2 };
+    let gs_l4_therm = if smoke { 8 } else { 48 };
+    let gs_l4_meas = if smoke { 16 } else { 160 };
+    let gs_l4_skip = if smoke { 1 } else { 3 };
+    let gs_l6_therm = if smoke { 6 } else { 32 };
+    let gs_l6_meas = if smoke { 8 } else { 96 };
+    let gs_l6_skip = if smoke { 1 } else { 3 };
     let gs_higgs_l6_dt = if smoke { 0.042 } else { 0.055 };
 
     let (
@@ -3476,42 +3608,42 @@ fn main() {
         let h1 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8001, gs_l4_therm, gs_l4_meas, 2, 6, 0.06, l4_blocks, true).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8001, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.06, l4_blocks, true).0
         });
         let h2 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8002, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, gs_higgs_l6_dt, l6_blocks, true).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8002, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, gs_higgs_l6_dt, l6_blocks, true).0
         });
         let h3 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8003, gs_l4_therm, gs_l4_meas, 2, 6, 0.06, l4_blocks, true).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8003, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.06, l4_blocks, true).0
         });
         let h4 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8004, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, gs_higgs_l6_dt, l6_blocks, true).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8004, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, gs_higgs_l6_dt, l6_blocks, true).0
         });
         let h5 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8005, gs_l4_therm, gs_l4_meas, 2, 6, 0.085, l4_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8005, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.085, l4_blocks, false).0
         });
         let h6 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8006, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, 0.075, l6_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8006, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, 0.075, l6_blocks, false).0
         });
         let h7 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8007, gs_l4_therm, gs_l4_meas, 2, 6, 0.075, l4_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8007, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.075, l4_blocks, false).0
         });
         let h8 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8008, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, 0.07, l6_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8008, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, 0.07, l6_blocks, false).0
         });
         (
             h1.join().expect("gs1"),
@@ -3688,5 +3820,93 @@ mod tests {
         let neg = run_det_sign_audit(&g3, "2x2x2", &gammas, 24, 1.0, 0.45, 0.55, 0x5556);
         assert!(neg.max_imag_ratio > 0.5);
         assert!(neg.avg_phase_abs < 0.7);
+    }
+
+    #[test]
+    fn test_wick_2f_and_4f_gauge_invariance_kramers_reality_and_free_limit() {
+        let gammas = build_oct_gammas();
+        let g3 = LatticeGeom::new(&[2, 2, 2]);
+        let mut rng = SplitMix64::new(0x7771);
+        let cfg = FieldConfig::sample_stream(&g3, &mut rng);
+
+        // Apply arbitrary local SU(2) gauge transformation V_x: U_{x,mu} -> V_x U_{x,mu} V_{x+mu}^dag
+        let mut v_site = Vec::with_capacity(g3.vol);
+        for _ in 0..g3.vol {
+            v_site.push(Quat::sample_stream(&mut rng));
+        }
+        let mut cfg_gt = cfg.clone();
+        for x in 0..g3.vol {
+            for mu in 0..g3.ndim {
+                let y = g3.fwd[x][mu];
+                let idx = g3.link_idx(x, mu);
+                cfg_gt.links[idx] = v_site[x].mul(cfg.links[idx]).mul(v_site[y].conj()).normalize();
+            }
+        }
+
+        let fs1 = solve_fermion(&g3, &cfg, 2.0, 0.0, &gammas, false, true);
+        let fs2 = solve_fermion(&g3, &cfg_gt, 2.0, 0.0, &gammas, false, true);
+        let n = 16 * g3.vol;
+        let mut max_w2_im = 0.0_f64;
+        let mut max_w4_im = 0.0_f64;
+        let mut max_w2_gt = 0.0_f64;
+        let mut max_w4_gt = 0.0_f64;
+        let mut max_pg_err = 0.0_f64;
+        for x in 0..g3.vol {
+            for y in 0..g3.vol {
+                let a2 = wick_2f_singlet(n, &fs1.full_inv_re, &fs1.full_inv_im, y, x);
+                let b2 = wick_2f_singlet(n, &fs2.full_inv_re, &fs2.full_inv_im, y, x);
+                let a4 = wick_4f_quartet(n, &fs1.full_inv_re, &fs1.full_inv_im, y, x);
+                let b4 = wick_4f_quartet(n, &fs2.full_inv_re, &fs2.full_inv_im, y, x);
+                let mut f2 = 0.0_f64;
+                for r in 0..16 {
+                    let row = (y * 16 + r) * n + x * 16;
+                    for c in 0..16 {
+                        let gr = fs1.full_inv_re[row + c];
+                        let gi = fs1.full_inv_im[row + c];
+                        f2 += gr * gr + gi * gi;
+                    }
+                }
+                max_pg_err = max_pg_err.max((a2.re - f2 / 16.0).abs());
+                max_w2_im = max_w2_im.max(a2.im.abs());
+                max_w4_im = max_w4_im.max(a4.im.abs());
+                max_w2_gt = max_w2_gt.max((a2.re - b2.re).abs());
+                max_w4_gt = max_w4_gt.max((a4.re - b4.re).abs());
+            }
+        }
+        assert!(max_pg_err < 1e-12, "Pauli-Gursey degeneracy err={max_pg_err}");
+        assert!(max_w2_im < 1e-12, "wick_2f_singlet imag={max_w2_im}");
+        assert!(max_w4_im < 1e-12, "wick_4f_quartet imag={max_w4_im}");
+        assert!(max_w2_gt < 1e-12, "wick_2f_singlet gauge diff={max_w2_gt}");
+        assert!(max_w4_gt < 1e-12, "wick_4f_quartet gauge diff={max_w4_gt}");
+
+        // Free massless lattice (U = I, g = 0) on 6x6: same-parity C(1) vs C(3) yields small free threshold, NOT 5.28
+        let g6 = LatticeGeom::new(&[6, 6]);
+        let free_cfg = FieldConfig::cold_aligned(&g6);
+        let obs_free = measure_config(&g6, &free_cfg, 0.0, 0.0, &gammas);
+        let m2_free = extract_corr_mass(&obs_free.c2f_singlet, 6);
+        let m4_free = extract_corr_mass(&obs_free.c4f, 6);
+        assert!(m2_free < 0.8, "free 6x6 m_2f_singlet={m2_free}");
+        assert!(m4_free < 1.2, "free 6x6 m_4f={m4_free}");
+    }
+
+    #[test]
+    fn test_madras_sokal_tau_int() {
+        // Synthetic AR(1) x_{t+1} = 0.5 x_t + eps_t has exact asymptotic tau_int = 1.5
+        let mut rng = SplitMix64::new(0x8881);
+        let mut white = Vec::with_capacity(400);
+        let mut ar1 = Vec::with_capacity(400);
+        let mut cur = 0.0_f64;
+        for _ in 0..400 {
+            let e = rng.next_normal();
+            white.push(e);
+            cur = 0.5 * cur + e;
+            ar1.push(cur);
+        }
+        let (tau_w, neff_w, _) = madras_sokal_tau_int(&white);
+        let (tau_a, neff_a, _) = madras_sokal_tau_int(&ar1);
+        assert!(tau_w >= 0.5 && tau_w < 1.0, "white tau_int={tau_w}");
+        assert!(neff_w > 200.0 && neff_w <= 400.0, "white neff={neff_w}");
+        assert!(tau_a > 1.1 && tau_a < 2.2, "AR(1) tau_int={tau_a}");
+        assert!(neff_a < neff_w, "AR(1) neff={neff_a} should be < white neff={neff_w}");
     }
 }

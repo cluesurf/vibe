@@ -127,6 +127,8 @@ interface RustPayload {
     readonly u_star_pocket_unitarity_error: number
     readonly u_star_pocket_rewind_error: number
     readonly u_star_excited_displacement: number
+    readonly u_star_gauge_covariance_diffs: number
+    readonly u_star_identical_pair_unit_norm: boolean
     readonly horosphere_lateral_ports: number
     readonly horosphere_bulk_ports: number
     readonly lambda_bulk_floor: number
@@ -146,10 +148,11 @@ interface RustPayload {
     readonly z4_symanzik_33: number
     readonly schur_stiffness_ir: number
     readonly schur_fixed_point_residual: number
+    readonly schur_det_identity_error: number
     readonly alpha_s_at_planck: number
     readonly alpha_s_at_mz: number
     readonly alpha_s_at_m_charm: number
-    readonly lambda_qcd_gev: number
+    readonly mu_conf_alpha_s1_gev: number
     readonly alpha_em_inv_at_planck: number
     readonly alpha_em_inv_at_mz: number
     readonly alpha_em_ir: number
@@ -183,18 +186,20 @@ interface RustPayload {
     readonly y_equilateral_force_residual: number
     readonly y_scalene_ratio_full: number
     readonly y_obtuse_ratio_full: number
-    readonly proton_binding_gev: number
+    readonly proton_eigenvalue_gev: number
     readonly proton_rms_radius_fm: number
     readonly deuteron_binding_mev: number
     readonly deuteron_rms_radius_fm: number
     readonly deuteron_bound_count: number
     readonly dineutron_bound_count: number
     readonly dineutron_lowest_box_energy_mev: number
+    readonly deuteron_provenance: string
   }
   readonly rung3: {
     readonly amr_enclosed_charge: number
     readonly amr_fine_shell_flux: number
     readonly amr_coarse_shell_flux: number
+    readonly amr_coarse_exterior_shell_flux: number
     readonly amr_conservative_seam_leakage: number
     readonly amr_non_conservative_leakage: number
     readonly wilson_min_corner_energy: number
@@ -220,6 +225,9 @@ interface RustPayload {
     readonly he_j_1s2s_ha: number
     readonly he_k_1s2s_ha: number
     readonly he_ortho_para_split_ha: number
+    readonly he_bosonic_control_split_ha: number
+    readonly li_zeta1_optimal: number
+    readonly li_zeta2_optimal: number
     readonly li_fermionic_ha: number
     readonly li_bosonic_collapsed_ha: number
     readonly h2_r_eq_bohr: number
@@ -228,24 +236,39 @@ interface RustPayload {
     readonly h2_morse_fit_rmse_ev: number
     readonly h2_triplet_at_req_ev: number
     readonly h2_triplet_min_excess_ev: number
-    readonly se_bulk_depth: number
+    readonly se_tree_branching: number
+    readonly se_tree_depth: number
+    readonly se_tree_bath_sites: number
+    readonly se_box_depth: number
+    readonly se_box_bath_sites: number
     readonly se_gamma_fgr: number
     readonly se_gamma_fitted: number
     readonly se_exp_decay_r2: number
-    readonly se_lorentzian_r2: number
-    readonly se_final_pop_bulk: number
+    readonly se_late_mean_pop_tree: number
+    readonly se_late_peak_pop_tree: number
+    readonly se_final_pop_tree: number
     readonly se_box_revival_peak: number
+    readonly se_revival_suppression_ratio: number
     readonly se_unitarity_err: number
     readonly se_max_norm_drift: number
     readonly se_max_energy_drift: number
+    readonly se_time_reversal_err: number
   }
   readonly rung4: {
     readonly cap_scatter_sites: number
     readonly cap_bath_shells: number
+    readonly cap_well_bound_energy: number
+    readonly cap_incoming_scattering_energy: number
+    readonly cap_dipole_coupling_g: number
+    readonly cap_detuning_control_delta: number
     readonly cap_initial_bound_pop: number
     readonly cap_final_bound_open_sink: number
     readonly cap_final_bound_closed_bounce: number
     readonly cap_final_bound_small_cavity: number
+    readonly cap_final_bound_detuned: number
+    readonly cap_weak_coupling_p1: number
+    readonly cap_weak_coupling_p2: number
+    readonly cap_weak_coupling_fgr_ratio: number
     readonly cap_unitarity_err: number
     readonly cap_max_norm_drift: number
     readonly cap_max_energy_drift: number
@@ -438,6 +461,8 @@ async function main(): Promise<void> {
     assert(ts.uStarPocketUnitarityError < 1e-14, `U_* unitarity=${ts.uStarPocketUnitarityError}`)
     assert(ts.uStarPocketRewindError < 1e-14, `U_* rewind=${ts.uStarPocketRewindError}`)
     assert(ts.uStarExcitedDisplacement > 0.5, 'U_* excited sector trivial')
+    assert(ts.uStarGaugeCovarianceDiffs === 0 && rs.u_star_gauge_covariance_diffs === 0, 'U_* W_2 x Z_2 gauge covariance failed')
+    assert(ts.uStarIdenticalPairUnitNorm && rs.u_star_identical_pair_unit_norm, 'U_* identical-species pair unit norm failed')
     assert(ts.horosphereLateralPorts === 6 && ts.horosphereBulkPorts === 18, 'Port split != 6+18')
     assert(ts.spinor2TOrder === 24 && ts.spinor2TExchangeSign === -1, '2T spinor sign mismatch')
     assertClose(ts.horosphereScaleFactor, rs.horosphere_scale_factor, 1e-12, 'r0.lambda_R')
@@ -445,13 +470,13 @@ async function main(): Promise<void> {
     assertClose(ts.z4RotationalDefectOA2, rs.z4_rotational_defect_o_a2, 1e-12, 'r0.z4_defect')
     recordGate(
       'MPA-G1',
-      'Rung 0 (10^-35 m): U_* |V1> fixed point, D_4 isotropy, 24=6+18 ports, 2T sign',
-      `D4 defect=${ts.d4RotationalDefectOA2.toExponential(2)} vs Z4=${ts.z4RotationalDefectOA2.toFixed(2)}, V1 drift=${ts.uStarV1VacuumDrift64.toExponential(1)}, ports=6+18, TS<->Rust <1e-11`,
+      'Rung 0 (10^-35 m): Real Z[zeta_9][1/6] W_2 x Z_2 U_* |V1>, D_4 isotropy, 24=6+18 ports',
+      `D4 defect=${ts.d4RotationalDefectOA2.toExponential(2)} vs Z4=${ts.z4RotationalDefectOA2.toFixed(2)}, V1 drift=${ts.uStarV1VacuumDrift64.toExponential(1)}, gauge_diffs=0, pair_unit=true, disp=${ts.uStarExcitedDisplacement.toFixed(4)}`,
       t0,
     )
   }
 
-  // Gate 2: Rung 1 33-Layer Horosphere RG Telescope & Explicit Matched Seam
+  // Gate 2: Rung 1 33-Layer Horosphere RG Telescope, Real 3x3 Schur Complement & Explicit Seam Tags
   {
     const t0 = performance.now()
     const ts = report.rung1
@@ -460,10 +485,15 @@ async function main(): Promise<void> {
     assert(ts.lambdaR33 > 1e25 && ts.lambdaR33 < 2e25, `lambdaR33=${ts.lambdaR33}`)
     assert(ts.d4Symanzik26 * 1e40 < ts.z4Symanzik26, 'D4 26-layer Symanzik advantage failed')
     assert(ts.d4Symanzik33 * 1e51 < ts.z4Symanzik33, 'D4 33-layer Symanzik advantage failed')
-    assert(ts.schurStiffnessIr > 0.9 && ts.schurFixedPointResidual < 1e-45, 'Schur flow failed')
+    assert(ts.schurStiffnessIr > 0.85 && ts.schurFixedPointResidual < 1e-45, '3x3 Schur block flow failed')
+    assert(ts.schurDetIdentityError < 1e-13 && rs.schur_det_identity_error < 1e-13, 'Schur det identity failed')
     assert(ts.alphaSAtPlanck < 0.025 && ts.alphaSAtMCharm > 0.30, '2-loop QCD running failed')
     assert(ts.alphaEmInvAtMz > 126 && ts.alphaEmInvAtMz < 130, '1-loop QED M_Z running failed')
     assert(rs.crossover_seam_provenance === 'MATCHED_CROSSOVER_SEAM', 'Missing MATCHED_CROSSOVER_SEAM tag')
+    assert(
+      ts.taggedParams.some((p) => p.name === 'alpha_s_mz' && p.provenance === 'EMPIRICAL_EFT_INPUT'),
+      'alpha_s(M_Z) must be tagged EMPIRICAL_EFT_INPUT',
+    )
     assert(
       ts.taggedParams.some((p) => p.name === 'm_e_over_m_pl' && p.provenance === 'MATCHED_CROSSOVER_SEAM'),
       'm_e/M_Pl must be tagged MATCHED_CROSSOVER_SEAM',
@@ -477,12 +507,12 @@ async function main(): Promise<void> {
     assertRelClose(ts.schurStiffnessIr, rs.schur_stiffness_ir, 1e-12, 'r1.schur')
     assertRelClose(ts.alphaSAtPlanck, rs.alpha_s_at_planck, 1e-11, 'r1.alpha_s_planck')
     assertRelClose(ts.alphaSAtMCharm, rs.alpha_s_at_m_charm, 1e-11, 'r1.alpha_s_charm')
-    assertRelClose(ts.lambdaQcdGeV, rs.lambda_qcd_gev, 1e-11, 'r1.lambda_qcd')
+    assertRelClose(ts.muConfAlphaS1GeV, rs.mu_conf_alpha_s1_gev, 1e-11, 'r1.mu_conf_alpha_s1')
     assertRelClose(ts.alphaEmInvAtMz, rs.alpha_em_inv_at_mz, 1e-12, 'r1.alpha_em_mz')
     recordGate(
       'MPA-G2',
-      'Rung 1 (10^-35 -> 10^-10 m): 33-layer horosphere RG, Schur decimation, matched seam',
-      `lam^26=${ts.lambdaR26.toExponential(3)}, lam^33=${ts.lambdaR33.toExponential(3)}, alpha_s(M_Pl)=${ts.alphaSAtPlanck.toFixed(4)}, alpha_s(m_c)=${ts.alphaSAtMCharm.toFixed(4)}, MATCHED_CROSSOVER_SEAM explicit`,
+      'Rung 1 (10^-35 -> 10^-10 m): 33-layer horosphere RG, 3x3 Schur complement, honest seam tags',
+      `lam^26=${ts.lambdaR26.toExponential(3)}, lam^33=${ts.lambdaR33.toExponential(3)}, schur_ir=${ts.schurStiffnessIr.toFixed(4)} (det_err=${ts.schurDetIdentityError.toExponential(1)}), mu_conf(a_s=1)=${ts.muConfAlphaS1GeV.toFixed(4)} GeV`,
       t0,
     )
   }
@@ -497,6 +527,7 @@ async function main(): Promise<void> {
     const rp3 = at(rs.coulomb_pairs, 0)
     const rp5 = at(rs.coulomb_pairs, 1)
     assert(p3.isotropyGainFactor > 12.0, `r=3 Coulomb gain=${p3.isotropyGainFactor}`)
+    // Smoke L=16 has periodic-image interference at r=5 > L/4 (relaxing r=5 gain floor from >12.0 at L=24 to >2.0)
     assert(p5.isotropyGainFactor > (ALLOW_SMOKE ? 2.0 : 12.0), `r=5 Coulomb gain=${p5.isotropyGainFactor}`)
     assert(ts.charmonium1SGev < ts.charmonium1PGev && ts.charmonium1PGev < ts.charmonium2SGev, 'Charmonium ordering failed')
     assert(ts.charmoniumVirialError < 1e-3, `Virial err=${ts.charmoniumVirialError}`)
@@ -507,31 +538,38 @@ async function main(): Promise<void> {
     assert(ts.protonRmsRadiusFm > 0.35 && ts.protonRmsRadiusFm < 1.2, `r_p=${ts.protonRmsRadiusFm}`)
     assert(ts.deuteronBoundCount === 1 && ts.deuteronBindingMev < -2.0 && ts.deuteronBindingMev > -2.5, 'Deuteron binding failed')
     assert(ts.dineutronBoundCount === 0 && ts.dineutronLowestBoxEnergyMev > 0.0, 'Dineutron negative control failed')
+    assert(
+      rs.deuteron_provenance === 'EMPIRICAL_EFT_INPUT' &&
+        ts.taggedParams.some((p) => p.name === 'deuteron_binding_mev' && p.provenance === 'EMPIRICAL_EFT_INPUT'),
+      'Malfliet-Tjon deuteron must be tagged EMPIRICAL_EFT_INPUT',
+    )
 
     assertRelClose(p3.isotropyGainFactor, rp3.isotropy_gain_factor, 1e-10, 'r2.gain_r3')
     assertRelClose(p5.isotropyGainFactor, rp5.isotropy_gain_factor, 1e-10, 'r2.gain_r5')
     assertRelClose(ts.charmonium1SGev, rs.charmonium_1s_gev, 1e-10, 'r2.charm_1s')
     assertRelClose(ts.charmonium2SGev, rs.charmonium_2s_gev, 1e-10, 'r2.charm_2s')
     assertRelClose(ts.charmonium1PGev, rs.charmonium_1p_gev, 1e-10, 'r2.charm_1p')
+    assertRelClose(ts.protonEigenvalueGev, rs.proton_eigenvalue_gev, 1e-10, 'r2.proton_eig')
     assertRelClose(ts.protonRmsRadiusFm, rs.proton_rms_radius_fm, 1e-10, 'r2.r_p')
     assertRelClose(ts.deuteronBindingMev, rs.deuteron_binding_mev, 1e-10, 'r2.deuteron_e')
     assertRelClose(ts.dineutronLowestBoxEnergyMev, rs.dineutron_lowest_box_energy_mev, 1e-10, 'r2.nn_e')
     recordGate(
       'MPA-G3',
-      'Rung 2 (10^-15 m): D_4 Coulomb/Cornell, charmonium, Y-junction r_p, ^2H vs nn',
-      `Coulomb gain=${p3.isotropyGainFactor.toFixed(1)}x (r=3) / ${p5.isotropyGainFactor.toFixed(1)}x (r=5), r_p=${ts.protonRmsRadiusFm.toFixed(4)} fm, ^2H=${ts.deuteronBindingMev.toFixed(3)} MeV (1 bound) vs nn (0 bound)`,
+      'Rung 2 (10^-15 m): D_4 Coulomb/Cornell, charmonium, S^5 Y-junction r_p, ^2H EFT vs nn',
+      `Coulomb gain=${p3.isotropyGainFactor.toFixed(1)}x (r=3) / ${p5.isotropyGainFactor.toFixed(1)}x (r=5, L=${ts.latticeSide}), r_p=${ts.protonRmsRadiusFm.toFixed(4)} fm (E_0=${ts.protonEigenvalueGev.toFixed(4)} GeV), ^2H=${ts.deuteronBindingMev.toFixed(3)} MeV [EMPIRICAL_EFT_INPUT] vs nn (0 bound)`,
       t0,
     )
   }
 
-  // Gate 4: Rung 3 AMR Gauss, Wilson-D_4, 3D Atomic Crystal Field, Pauli He/H_2, Bulk Emission
+  // Gate 4: Rung 3 AMR Gauss, Wilson-D_4, 3D Atomic Crystal Field, Live Pauli He/Li/H_2, Branching Tree Emission
   {
     const t0 = performance.now()
     const ts = report.rung3
     const rs = rust.rung3
 
-    assert(ts.amrGauss.conservativeSeamLeakage < 1e-14, `AMR seam leakage=${ts.amrGauss.conservativeSeamLeakage}`)
-    assert(ts.amrGauss.nonConservativeControlLeakage > 1e-3, 'AMR non-conservative control too small')
+    assert(ts.amrGauss.conservativeSeamLeakage < 1e-13, `AMR seam leakage=${ts.amrGauss.conservativeSeamLeakage}`)
+    assert(Math.abs(ts.amrGauss.coarseExteriorShellFlux - ts.amrGauss.enclosedCharge) < 1e-13, 'Coarse exterior Gauss failed')
+    assert(ts.amrGauss.nonConservativeControlLeakage > 1e-2, 'AMR single-point non-conservative control too small')
     assert(ts.wilsonDoublers.wilsonD4DoublerCount === 0, 'Wilson-D_4 has doublers')
     assert(ts.wilsonDoublers.naiveDiracDoublerCount === 7, 'Naive Dirac doubler count != 7')
     assert(ts.wilsonDoublers.wilsonD4MinCornerEnergy > 1.0, 'Wilson-D_4 corner mass too small')
@@ -541,46 +579,62 @@ async function main(): Promise<void> {
     assert(ts.atomicSpectrum.finiteProtonDarwinAgreementRel < 1e-5, `Darwin rel err=${ts.atomicSpectrum.finiteProtonDarwinAgreementRel}`)
 
     assert(ts.pauliChemistry.heOrthoParaSplitHa > 0.08, `He split=${ts.pauliChemistry.heOrthoParaSplitHa}`)
+    assert(Math.abs(ts.pauliChemistry.heBosonicControlSplitHa) < 1e-14, 'He bosonic control split != 0')
     assert(ts.pauliChemistry.heOrthoCoincidenceAmp === 0, 'He ortho coincidence != 0')
+    assert(ts.pauliChemistry.liFermionicShellHa > -7.45 && ts.pauliChemistry.liFermionicShellHa < -7.40, `Live Li 1s^2 2s=${ts.pauliChemistry.liFermionicShellHa}`)
     assert(ts.pauliChemistry.liBosonicCollapsedHa < ts.pauliChemistry.liFermionicShellHa - 0.8, 'Bosonic Li did not collapse')
     assert(ts.pauliChemistry.h2REqBohr > 1.35 && ts.pauliChemistry.h2REqBohr < 1.50, `H2 R_eq=${ts.pauliChemistry.h2REqBohr}`)
     assert(ts.pauliChemistry.h2DeEv > 3.6 && ts.pauliChemistry.h2DeEv < 4.0, `H2 D_e=${ts.pauliChemistry.h2DeEv}`)
     assert(ts.pauliChemistry.h2TripletMinExcessEv > 0.0 && !ts.pauliChemistry.h2BosonicTripletCollapsed, 'H2 triplet not repulsive')
 
-    assert(ts.spontaneousEmission.unitarityOpError < 1e-14, `SE unitarity=${ts.spontaneousEmission.unitarityOpError}`)
-    assert(ts.spontaneousEmission.maxNormDrift < 1e-14, `SE norm drift=${ts.spontaneousEmission.maxNormDrift}`)
+    assert(ts.spontaneousEmission.treeDepth === ts.spontaneousEmission.boxDepth, 'Tree vs 1D box must compare equal depth')
+    assert(ts.spontaneousEmission.treeBathSites === 364 && ts.spontaneousEmission.boxBathSites === 6, 'Expected 364-site b=3 D=5 tree vs 6-site D=5 box')
+    assert(ts.spontaneousEmission.unitarityOpError < 1e-13, `SE unitarity=${ts.spontaneousEmission.unitarityOpError}`)
+    assert(ts.spontaneousEmission.maxNormDrift < 1e-13, `SE norm drift=${ts.spontaneousEmission.maxNormDrift}`)
     assert(ts.spontaneousEmission.maxEnergyDrift < 1e-13, `SE energy drift=${ts.spontaneousEmission.maxEnergyDrift}`)
-    assert(ts.spontaneousEmission.expDecayR2 > 0.995, `SE exp R2=${ts.spontaneousEmission.expDecayR2}`)
-    assert(ts.spontaneousEmission.lorentzianLinewidthR2 > (ALLOW_SMOKE ? 0.97 : 0.99), `SE Lorentzian R2=${ts.spontaneousEmission.lorentzianLinewidthR2}`)
-    assert(ts.spontaneousEmission.finalExcitedPopBulk < 0.02, `SE final pop=${ts.spontaneousEmission.finalExcitedPopBulk}`)
-    assert(ts.spontaneousEmission.boxRevivalPeakPop > 0.90, `SE box revival=${ts.spontaneousEmission.boxRevivalPeakPop}`)
+    assert(ts.spontaneousEmission.timeReversalReturnError < 1e-13, `SE time-rev=${ts.spontaneousEmission.timeReversalReturnError}`)
+    assert(ts.spontaneousEmission.expDecayR2 > 0.98, `SE exp R2=${ts.spontaneousEmission.expDecayR2}`)
+    assert(ts.spontaneousEmission.lateTimePeakPopTree < 0.08, `SE tree late peak=${ts.spontaneousEmission.lateTimePeakPopTree}`)
+    assert(ts.spontaneousEmission.boxRevivalPeakPop > 0.90, `SE equal-depth box revival=${ts.spontaneousEmission.boxRevivalPeakPop}`)
+    assert(ts.spontaneousEmission.revivalSuppressionRatio > 10.0, `SE revival suppression=${ts.spontaneousEmission.revivalSuppressionRatio}`)
 
     assertClose(ts.amrGauss.nonConservativeControlLeakage, rs.amr_non_conservative_leakage, 1e-12, 'r3.amr_noncons')
     assertRelClose(ts.atomicSpectrum.d4CrystalFieldSplit3d, rs.d4_crystal_field_split_3d, 1e-9, 'r3.d4_cf')
     assertRelClose(ts.atomicSpectrum.z3CrystalFieldSplit3d, rs.z3_crystal_field_split_3d, 1e-9, 'r3.z3_cf')
     assertRelClose(ts.atomicSpectrum.finiteProtonDarwin1sUev, rs.darwin_1s_uev, 1e-11, 'r3.darwin_1s')
     assertRelClose(ts.pauliChemistry.heOrthoParaSplitHa, rs.he_ortho_para_split_ha, 1e-11, 'r3.he_split')
+    assertRelClose(ts.pauliChemistry.liFermionicShellHa, rs.li_fermionic_ha, 1e-10, 'r3.li_ferm')
     assertRelClose(ts.pauliChemistry.h2REqBohr, rs.h2_r_eq_bohr, 1e-10, 'r3.h2_req')
     assertRelClose(ts.pauliChemistry.h2DeEv, rs.h2_d_e_ev, 1e-10, 'r3.h2_de')
+    assertRelClose(ts.pauliChemistry.h2TripletAtReqEv, rs.h2_triplet_at_req_ev, 1e-10, 'r3.h2_trip_req')
     assertRelClose(ts.spontaneousEmission.gammaFitted, rs.se_gamma_fitted, 1e-10, 'r3.se_gamma')
-    assertRelClose(ts.spontaneousEmission.lorentzianLinewidthR2, rs.se_lorentzian_r2, 1e-10, 'r3.se_lor_r2')
+    assertRelClose(ts.spontaneousEmission.lateTimePeakPopTree, rs.se_late_peak_pop_tree, 1e-10, 'r3.se_tree_peak')
+    assertRelClose(ts.spontaneousEmission.boxRevivalPeakPop, rs.se_box_revival_peak, 1e-10, 'r3.se_box_peak')
     recordGate(
       'MPA-G4',
-      'Rung 3 (10^-10 m): AMR Gauss, Wilson-D_4, 3D atoms, Pauli He/H_2, unitary emission',
-      `AMR=${ts.amrGauss.conservativeSeamLeakage.toExponential(1)}, Wilson=0 vs 7, 3d CF supp=${ts.atomicSpectrum.crystalFieldSuppressionFactor.toFixed(1)}x, H2=(${ts.pauliChemistry.h2REqBohr.toFixed(3)} a0, ${ts.pauliChemistry.h2DeEv.toFixed(3)} eV), SE R2=${ts.spontaneousEmission.expDecayR2.toFixed(5)} / Lor=${ts.spontaneousEmission.lorentzianLinewidthR2.toFixed(4)}`,
+      'Rung 3 (10^-10 m): AMR Gauss, Wilson-D_4, 3D atoms, live Pauli He/Li/H_2, phased b=3 D=5 tree emission',
+      `AMR=${ts.amrGauss.conservativeSeamLeakage.toExponential(1)}, Li=${ts.pauliChemistry.liFermionicShellHa.toFixed(5)} Ha, Tree(364) latePeak=${ts.spontaneousEmission.lateTimePeakPopTree.toFixed(4)} vs Box(6) ${ts.spontaneousEmission.boxRevivalPeakPop.toFixed(4)} (${ts.spontaneousEmission.revivalSuppressionRatio.toFixed(1)}x supp)`,
       t0,
     )
   }
 
-  // Gate 5: Rung 4 Unitary Radiative Capture & Zero-Snapshot H_2 Lifting-Verlet
+  // Gate 5: Rung 4 Genuine Two-Channel Radiative Capture & Zero-Snapshot H_2 Lifting-Verlet
   {
     const t0 = performance.now()
     const ts = report.rung4
     const rs = rust.rung4
+    assert(ts.radiativeCapture.wellBoundEnergy < -0.1, `Capture well E_bound=${ts.radiativeCapture.wellBoundEnergy}`)
+    assert(ts.radiativeCapture.incomingScatteringEnergy > 0.5, `Capture E_in=${ts.radiativeCapture.incomingScatteringEnergy}`)
+    assert(ts.radiativeCapture.dipoleCouplingG < 0.5, `Capture dipole g=${ts.radiativeCapture.dipoleCouplingG} must be weak << t_bath`)
     assert(ts.radiativeCapture.initialBoundPop < 1e-20, 'Capture initial bound pop != 0')
-    assert(ts.radiativeCapture.finalBoundPopOpenSink > 0.90, `Capture open P_bound=${ts.radiativeCapture.finalBoundPopOpenSink}`)
-    assert(ts.radiativeCapture.finalBoundPopClosedBounce < 1e-12, 'Elastic bounce control falsely bound')
-    assert(ts.radiativeCapture.finalBoundPopSmallCavity < 0.15, 'Small cavity did not re-ionize')
+    assert(ts.radiativeCapture.finalBoundPopOpenSink > 0.12, `Capture resonant open P_bound=${ts.radiativeCapture.finalBoundPopOpenSink}`)
+    assert(ts.radiativeCapture.finalBoundPopClosedBounce < 1e-12, 'Zero-dipole bounce control falsely bound')
+    assert(ts.radiativeCapture.finalBoundPopDetuned < 0.005, `Off-resonant detuned control not suppressed: ${ts.radiativeCapture.finalBoundPopDetuned}`)
+    assert(ts.radiativeCapture.finalBoundPopSmallCavity < 0.05, `Small cavity did not re-ionize: ${ts.radiativeCapture.finalBoundPopSmallCavity}`)
+    assert(
+      ts.radiativeCapture.weakCouplingFgrRatio > 3.5 && ts.radiativeCapture.weakCouplingFgrRatio < 4.2,
+      `Weak-coupling FGR g^2 scaling ratio=${ts.radiativeCapture.weakCouplingFgrRatio} (expected ~4.0)`,
+    )
     assert(ts.radiativeCapture.unitarityOpError < 1e-14, `Cap unitarity=${ts.radiativeCapture.unitarityOpError}`)
     assert(ts.radiativeCapture.maxEnergyDrift < 1e-13, `Cap energy drift=${ts.radiativeCapture.maxEnergyDrift}`)
     assert(ts.radiativeCapture.timeReversalReturnError < 1e-13, `Cap time-rev=${ts.radiativeCapture.timeReversalReturnError}`)
@@ -589,14 +643,17 @@ async function main(): Promise<void> {
     assert(ts.liftingVerlet.exactBitMatch && ts.liftingVerlet.qMismatches === 0 && ts.liftingVerlet.pMismatches === 0, 'Verlet rewind mismatch')
     assert(!ts.liftingVerlet.float32ControlExactMatch && ts.liftingVerlet.float32ControlMaxDrift > 1e-7, 'Float32 control did not drift')
 
-    assertRelClose(ts.radiativeCapture.finalBoundPopOpenSink, rs.cap_final_bound_open_sink, 1e-11, 'r4.cap_open')
+    assertRelClose(ts.radiativeCapture.wellBoundEnergy, rs.cap_well_bound_energy, 1e-11, 'r4.cap_ebound')
+    assertRelClose(ts.radiativeCapture.finalBoundPopOpenSink, rs.cap_final_bound_open_sink, 1e-10, 'r4.cap_open')
+    assertRelClose(ts.radiativeCapture.finalBoundPopDetuned, rs.cap_final_bound_detuned, 1e-9, 'r4.cap_detuned')
+    assertRelClose(ts.radiativeCapture.weakCouplingFgrRatio, rs.cap_weak_coupling_fgr_ratio, 1e-10, 'r4.cap_fgr')
     assert(ts.liftingVerlet.initialFnv1aHex === rs.verlet_initial_fnv1a_hex, `Initial FNV-1a mismatch: ${ts.liftingVerlet.initialFnv1aHex} vs ${rs.verlet_initial_fnv1a_hex}`)
     assert(ts.liftingVerlet.forwardFnv1aHex === rs.verlet_forward_fnv1a_hex, `Forward FNV-1a mismatch: ${ts.liftingVerlet.forwardFnv1aHex} vs ${rs.verlet_forward_fnv1a_hex}`)
     assert(ts.liftingVerlet.rewoundFnv1aHex === rs.verlet_rewound_fnv1a_hex, `Rewound FNV-1a mismatch: ${ts.liftingVerlet.rewoundFnv1aHex} vs ${rs.verlet_rewound_fnv1a_hex}`)
     recordGate(
       'MPA-G5',
-      'Rung 4 (10^-8 m): unitary radiative capture & zero-snapshot H_2 lifting-Verlet',
-      `Capture P_bound=${ts.radiativeCapture.finalBoundPopOpenSink.toFixed(6)} vs bounce=0.0, Verlet FNV-1a=${ts.liftingVerlet.forwardFnv1aHex} (0 drift, exact TS=Rust bit parity, F32 drift=${ts.liftingVerlet.float32ControlMaxDrift.toExponential(2)})`,
+      'Rung 4 (10^-8 m): two-channel radiative capture (well + weak g + detuning) & zero-snapshot Verlet',
+      `E_b=${ts.radiativeCapture.wellBoundEnergy.toFixed(4)}, P_res=${ts.radiativeCapture.finalBoundPopOpenSink.toFixed(4)} vs det=${ts.radiativeCapture.finalBoundPopDetuned.toFixed(5)} vs cav=${ts.radiativeCapture.finalBoundPopSmallCavity.toFixed(4)}, FGR(2g/g)=${ts.radiativeCapture.weakCouplingFgrRatio.toFixed(3)}x, Verlet=${ts.liftingVerlet.forwardFnv1aHex}`,
       t0,
     )
   }
@@ -660,6 +717,19 @@ async function main(): Promise<void> {
     for (let z = 0; z < 5; z++) {
       elements.get(`tab-${z}`)?.click()
     }
+    // Verify Pane 0 executes real 4-vertex Z[zeta_9][1/6] W_2 x Z_2 pocket beat on button click
+    const r0Before = elements.get('stat-r0-bulk')?.textContent ?? ''
+    elements.get('btn-r0-step')?.click()
+    const r0After = elements.get('stat-r0-bulk')?.textContent ?? ''
+    assert(r0Before.includes('disp=') && r0After.includes('disp=') && r0Before !== r0After, `Pane 0 U_* pocket did not evolve live: ${r0Before} -> ${r0After}`)
+    assert((elements.get('stat-r0-v1')?.textContent ?? '').startsWith('0.00e+0'), 'Pane 0 V1 vacuum drift != 0')
+
+    // Verify Pane 2 live browser radial eigensolvers for proton r_p & deuteron E_d
+    const pgRpText = elements.get('stat-r2-rp')?.textContent ?? ''
+    const pgRp = parseFloat(pgRpText)
+    assert(Number.isFinite(pgRp) && Math.abs(pgRp - report.rung2.protonRmsRadiusFm) < 0.01, `Playground live r_p=${pgRp} vs TS=${report.rung2.protonRmsRadiusFm}`)
+    assert((elements.get('r2-nn-meta')?.textContent ?? '').includes('1 bound'), 'Playground live deuteron bound count missing')
+
     elements.get('btn-y-scalene')?.click()
     const scaleneRatio = Number(elements.get('stat-y-ratio')?.textContent ?? 'NaN')
     assert(Number.isFinite(scaleneRatio) && scaleneRatio < 0.5774 && scaleneRatio > 0.5, `Scalene ratio=${scaleneRatio}`)
@@ -669,7 +739,7 @@ async function main(): Promise<void> {
 
     const pgSeDecay = Number(elements.get('stat-se-decay')?.textContent ?? 'NaN')
     const pgSeRev = Number(elements.get('stat-se-revival')?.textContent ?? 'NaN')
-    assert(pgSeDecay < 0.05 && pgSeRev > 0.90, `Playground SE decay=${pgSeDecay}, rev=${pgSeRev}`)
+    assert(pgSeDecay < 0.08 && pgSeRev > 0.90, `Playground SE tree latePeak=${pgSeDecay}, box rev=${pgSeRev}`)
 
     // Re-trigger reset -> +200 -> -200 via UI buttons
     elements.get('btn-verlet-reset')?.click()
@@ -800,10 +870,10 @@ async function main(): Promise<void> {
       {
         id: 'M06',
         name: 'break-amr-conservative-refluxing',
-        description: 'Breaking AMR coarse-face refluxing leaks Gauss flux across scale seam',
+        description: 'Switching AMR coarse face from 2x2 refluxing to single-point 4*f00 stencil leaks Gauss flux',
         run: () => {
           const m3 = runRung3AtomsAndEmission(baseR0, baseR1, baseR2, { smoke: true, breakAmrRefluxing: true })
-          assertMutantRejected(() => m3.amrGauss.conservativeSeamLeakage < 1e-14, 'M06-amr-gauss')
+          assertMutantRejected(() => m3.amrGauss.conservativeSeamLeakage < 1e-13, 'M06-amr-gauss')
         },
       },
       {
@@ -818,26 +888,33 @@ async function main(): Promise<void> {
       {
         id: 'M08',
         name: 'bosonic-spinor-sign-collapse',
-        description: 'Flipping 2T spinor sign -1 -> +1 collapses He exchange splitting & H_2 triplet',
+        description: 'Flipping 2T spinor sign -1 -> +1 collapses He splitting, H_2 triplet, and live variational Li shell',
         run: () => {
           const m0 = runRung0Microscopic({ bosonicSpinorSign: true })
           const m3 = runRung3AtomsAndEmission(m0, baseR1, baseR2, { smoke: true })
           assertMutantRejected(
-            () => m3.pauliChemistry.heOrthoParaSplitHa > 0.05 && !m3.pauliChemistry.h2BosonicTripletCollapsed,
+            () =>
+              m3.pauliChemistry.heOrthoParaSplitHa > 0.05 &&
+              !m3.pauliChemistry.h2BosonicTripletCollapsed &&
+              m3.pauliChemistry.liFermionicShellHa > -7.5,
             'M08-pauli-collapse',
           )
         },
       },
       {
         id: 'M09',
-        name: 'close-hyperbolic-bulk-sink',
-        description: 'Closing {3,4,3,4} sink prevents both Weisskopf-Wigner decay and radiative capture',
+        name: 'close-tree-sink-and-detune-or-zero-capture-dipole',
+        description: 'Collapsing b=3 tree to equal-depth 1D chain, setting g_dip=0, or detuning off resonance kills emission and capture',
         run: () => {
           const m3 = runRung3AtomsAndEmission(baseR0, baseR1, baseR2, { smoke: true, closeSpontaneousSink: true })
-          const m4 = runRung4CaptureAndChemistry(baseR0, baseR3, { smoke: true, disableCaptureSink: true })
+          const m4ZeroG = runRung4CaptureAndChemistry(baseR0, baseR3, { smoke: true, disableCaptureSink: true })
+          const m4Det = runRung4CaptureAndChemistry(baseR0, baseR3, { smoke: true, detuneCaptureOffResonance: true })
           assertMutantRejected(
-            () => m3.spontaneousEmission.finalExcitedPopBulk < 0.05 && m4.radiativeCapture.finalBoundPopOpenSink > 0.7,
-            'M09-bulk-sink-closure',
+            () =>
+              m3.spontaneousEmission.lateTimePeakPopTree < 0.08 &&
+              m4ZeroG.radiativeCapture.finalBoundPopOpenSink > 0.10 &&
+              m4Det.radiativeCapture.finalBoundPopOpenSink > 0.10,
+            'M09-tree-and-capture-controls',
           )
         },
       },

@@ -161,6 +161,7 @@ interface DetSignAuditRow {
 }
 
 interface EnsembleStats {
+  readonly nMeas: number
   readonly plaquette: number
   readonly plaquetteErr: number
   readonly rotorNn: number
@@ -172,8 +173,8 @@ interface EnsembleStats {
   readonly sigmaMinErr: number
   readonly mMirror: number
   readonly mMirrorErr: number
-  readonly m3f: number
-  readonly m3fErr: number
+  readonly m2fSinglet: number
+  readonly m2fSingletErr: number
   readonly m4f: number
   readonly m4fErr: number
   readonly maxAbsBilinear28: number
@@ -181,6 +182,11 @@ interface EnsembleStats {
   readonly rmsBilinear28: number
   readonly chi28: number
   readonly chi28Err: number
+  readonly tauIntChi28: number
+  readonly nEffChi28: number
+  readonly tauIntBilinearMax: number
+  readonly tauIntBilinearMean: number
+  readonly nEffBilinearMin: number
   readonly reG1Zero: number
   readonly reG1ZeroErr: number
   readonly luttingerSuppression: number
@@ -348,16 +354,20 @@ async function main(): Promise<void> {
     assert(rs.sweepL4.length >= 3 && rs.sweepL6.length >= 3, 'Smoke L=4/L=6 sweeps populated')
   }
 
-  // Every HMC chain across all sweeps and controls must stay thermalized with healthy acceptance
+  // Every HMC chain across all sweeps and controls must stay thermalized with healthy acceptance and valid tau_int
   for (const row of [...rs.sweepL4, ...rs.sweepL6, ...rs.cluster2x2x2Sweep]) {
-    assert(
-      row.quenched.acceptRate >= 0.70 && row.quenched.meanAbsDh < 0.60,
-      `Quenched HMC health failed at ${row.lattice} beta=${row.beta} g=${row.gSmg}: acc=${row.quenched.acceptRate}, dH=${row.quenched.meanAbsDh}`,
-    )
-    assert(
-      row.unquenched.acceptRate >= 0.70 && row.unquenched.meanAbsDh < 0.60,
-      `Unquenched HMC health failed at ${row.lattice} beta=${row.beta} g=${row.gSmg}: acc=${row.unquenched.acceptRate}, dH=${row.unquenched.meanAbsDh}`,
-    )
+    for (const st of [row.quenched, row.unquenched]) {
+      assert(
+        st.acceptRate >= 0.70 && st.meanAbsDh < 0.60,
+        `HMC health failed at ${row.lattice} beta=${row.beta} g=${row.gSmg}: acc=${st.acceptRate}, dH=${st.meanAbsDh}`,
+      )
+      assert(
+        st.tauIntChi28 >= 0.5 && st.tauIntBilinearMax >= 0.5 && st.nEffChi28 >= 1.0 && st.nEffBilinearMin >= 1.0,
+        `Madras-Sokal tau_int invalid at ${row.lattice} beta=${row.beta} g=${row.gSmg}`,
+      )
+      // Pauli-Gursey exact SU(2) diquark-meson degeneracy: m_2f_singlet == 2 * m_mirror
+      assertClose(st.m2fSinglet, 2.0 * st.mMirror, 1e-6, `${row.lattice} beta=${row.beta} g=${row.gSmg} Pauli-Gursey`)
+    }
     if (Math.abs(row.gSmg) < 1e-12) {
       assert(
         row.deltaPlaquette > 0.10,
@@ -414,14 +424,32 @@ async function main(): Promise<void> {
     'SMG sigma_min persists without 1/L collapse from L=4 to L=6',
   )
   assert(l4smg.unquenched.mMirror > 1.2 && l6smg.unquenched.mMirror > 1.2, 'Persistent mirror gap m_mirror > 1.2')
-  assert(l4smg.unquenched.m3f > 3.5 && l6smg.unquenched.m3f > 3.5, 'Composite 3f gap m_3f > 3.5')
-  assert(l4smg.unquenched.m4f > 5.0 && l6smg.unquenched.m4f > 5.0, 'Composite 4f gap m_4f > 5.0')
+  assert(l4smg.unquenched.m2fSinglet > 2.4 && l6smg.unquenched.m2fSinglet > 2.4, 'Gauge-invariant 2f singlet gap m_2f_singlet > 2.4')
+  assert(l6g0.unquenched.m4f < 2.5, `Massless L=6 g=0 Wick-coherent 4f threshold stays light (${l6g0.unquenched.m4f})`)
+  assert(l4smg.unquenched.m4f > 5.0 && l6smg.unquenched.m4f > 5.0, 'Phase-coherent Wick-contracted 4f quartet gap m_4f > 5.0')
+  assert(l6smg.unquenched.m4f > 3.0 * l6g0.unquenched.m4f, 'SMG 4f quartet gap jumps > 3x above massless g=0 on L=6')
   assert(l4smg.deltaRotorNn > 0.03 && l6smg.deltaRotorNn > 0.03, 'Unquenched fermion loops stiffen rotors')
   assert(l4smg.unquenched.bilinearsMean.length === 28 && l6smg.unquenched.bilinearsMean.length === 28, '28 bilinears')
   assert(
     l4smg.unquenched.maxAbsBilinear28 < 0.08 && l6smg.unquenched.maxAbsBilinear28 < 0.08,
     `SMG 28 bilinears suppressed: L4=${l4smg.unquenched.maxAbsBilinear28}, L6=${l6smg.unquenched.maxAbsBilinear28}`,
   )
+  if (!ALLOW_SMOKE) {
+    // Full-mode autocorrelation-corrected Bonferroni consistency across all 20 SMG ensembles (g >= 2.0)
+    for (const row of [...rs.sweepL4, ...rs.sweepL6, ...rs.cluster2x2x2Sweep]) {
+      if (row.gSmg >= 2.0) {
+        assert(
+          row.unquenched.tauIntBilinearMax < 2.5,
+          `SMG tau_int_bilinear_max too high at ${row.lattice} beta=${row.beta} g=${row.gSmg}: ${row.unquenched.tauIntBilinearMax}`,
+        )
+        const zCap = row.lattice === '6x6' ? 3.0 : 3.7
+        assert(
+          row.unquenched.maxBilinearZScore < zCap,
+          `SMG maxBilinearZScore exceeded ${zCap} at ${row.lattice} beta=${row.beta} g=${row.gSmg}: ${row.unquenched.maxBilinearZScore}`,
+        )
+      }
+    }
+  }
   assert(
     Math.abs(l4smg.unquenched.reG1Zero) < 0.06 && Math.abs(l6smg.unquenched.reG1Zero) < 0.06,
     'Luttinger-zero |Re G_1(0)| suppressed in SMG phase',
@@ -478,6 +506,7 @@ async function main(): Promise<void> {
 
   const rustMainSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust crate forbids unsafe_code')
+  assert(rustMainSrc.includes('#![deny(warnings)]'), 'Rust crate denies warnings')
   assert(!/\bunsafe\s*\{/.test(rustMainSrc), 'Rust crate contains zero unsafe blocks')
 
   const mainMtime = statSync(RUST_MAIN).mtimeMs
@@ -509,6 +538,8 @@ async function main(): Promise<void> {
   assertClose(tsBench.l4Chi28, rsBench.l4Chi28, PARITY_TOL, 'l4Chi28')
   assertClose(tsBench.l4ReG1Zero, rsBench.l4ReG1Zero, PARITY_TOL, 'l4ReG1Zero')
   assertClose(tsBench.l4LuttingerSuppression, rsBench.l4LuttingerSuppression, PARITY_TOL, 'l4LuttingerSuppression')
+  assertClose(tsBench.l4C2fSingletDt1, rsBench.l4C2fSingletDt1, PARITY_TOL, 'l4C2fSingletDt1')
+  assertClose(tsBench.l4C4fDt1, rsBench.l4C4fDt1, PARITY_TOL, 'l4C4fDt1')
   assertClose(tsBench.l4PfaffianSqErr, rsBench.l4PfaffianSqErr, 1e-11, 'l4PfaffianSqErr')
   assertClose(tsBench.u2NegControlAvgPhaseAbs, rsBench.u2NegControlAvgPhaseAbs, PARITY_TOL, 'u2NegControlAvgPhaseAbs')
   assertClose(tsBench.reweightNeff, rsBench.reweightNeff, PARITY_TOL, 'reweightNeff')
@@ -520,7 +551,7 @@ async function main(): Promise<void> {
   logGate(
     'USMG-3',
     'Zero-Dependency Rust Crate Hygiene, Freshness, and < 1e-9 TS <-> Rust Cross-Parity',
-    `mode=${activeMode}, Rust elapsed=${rs.elapsedMs.toFixed(1)} ms, 0 deps, 0 unsafe, exact < 1e-9 parity across all 25 micro-benchmark observables`,
+    `mode=${activeMode}, Rust elapsed=${rs.elapsedMs.toFixed(1)} ms, 0 deps, 0 unsafe, exact < 1e-9 parity across all 27 micro-benchmark observables`,
     t3,
   )
 
@@ -593,6 +624,7 @@ async function main(): Promise<void> {
 
   const noteTxt = readFileSync(NOTE_PATH, 'utf8')
   assert(!/[—–;]/.test(noteTxt), 'Dossier note contains zero em-dashes, en-dashes, or semicolons')
+  assert(!/\b(FP-\d+|IMP-\d+)\b/.test(noteTxt), 'Dossier note contains zero internal tracking IDs (FP-*, IMP-*)')
   for (const thm of expectedTheorems) {
     assert(noteTxt.includes(thm), `Dossier references theorem ${thm}`)
   }

@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Vibe.Base.RealAnalysis
 
@@ -30,8 +31,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Coupled 4D D4 Lorentz RG, Self-Synchronizing A4 Clocks, and Finite-j Link Gauge
 
-Scope: Constructive proofs of (1) IR-attractive variable-coupling Lorentz RG contraction versus wrong-sign repulsive amplification and directed-Laplacian Ward shift invariance, (2) continuous-time Kuramoto phase-locking Lyapunov descent dV/dt = -sum (dV/dtheta_i)^2 <= 0 with bulk-sink energy balance, synchronization zero-potential criterion, and exact R_sync^2 = 1 restoration, (3) exact off-axis relativistic Lorentz contraction, time dilation, spacetime phase-area invariance T(v) L_par(v) = T_0 L_0, general unit-vector 3+1D boost metric invariance, and 3D D4-projected O(k^4) quartic isotropy, (4) exact finite-j Peter-Weyl SU(2) link Hilbert-space dimension 6 * sum_{m=0}^M (m+1)^2 = (M+1)(M+2)(2M+3) and nonnegative monotonic geometric character-tail truncation bounds, and (5) exact discrete Maxwell-Yee Gauss and Bianchi conservation for any commuting difference operators (including D4 face-averaged curl) plus exact 2-DOF transverse helicity Parseval completeness in R^3 versus Proca longitudinal separation.
-Does not prove: Non-perturbative all-order interacting 4D continuum Lorentz RG convergence, non-perturbative 4D Yang-Mills confinement or continuum mass gap from finite-j quantum links, or spontaneous global synchronization across topologically wound periodic tori without vortex annihilation.
+Scope: Constructive proofs of (1) IR-attractive variable-coupling Lorentz RG contraction versus wrong-sign repulsive amplification and directed-Laplacian Ward shift invariance, (2) continuous-time Kuramoto phase-locking Lyapunov descent dV/dt = -sum (dV/dtheta_i)^2 <= 0 with dissipation energy balance, synchronization zero-potential criterion, and exact R_sync^2 = 1 restoration, (3) exact off-axis relativistic Lorentz contraction, time dilation, spacetime phase-area invariance T(v) L_par(v) = T_0 L_0, general unit-vector 3+1D boost metric invariance, and exact 4th-order iterated derivative Taylor jet on the explicit 18-neighbor 3D D4-projected cosine symbol versus 6-neighbor cubic Z3 cosine symbol, (4) exact finite-j Peter-Weyl SU(2) link Hilbert-space dimension 6 * sum_{m=0}^M (m+1)^2 = (M+1)(M+2)(2M+3), exact modified Bessel partial-sum factorial envelope, and explicit factorial-decay geometric tail bounds for M + 1 > beta, and (5) exact discrete Maxwell-Yee Gauss and Bianchi conservation for any commuting difference operators (including D4 face-averaged curl), exact 2-DOF transverse helicity Parseval completeness in R^3, and the exact source-free discrete Proca leapfrog longitudinal Klein-Gordon equation D_{n+1} - 2 D_n + D_{n-1} = dt^2 (Laplacian D_n - m^2 D_n) versus massless static Gauss conservation.
+Does not prove: Non-perturbative all-order interacting 4D continuum Lorentz RG convergence, non-perturbative 4D Yang-Mills confinement or continuum mass gap from finite-j quantum links, full interacting 3+1D QED Bethe-Salpeter bound states, or spontaneous global synchronization across topologically wound periodic tori without vortex annihilation.
 
 Five public constructive Lean `4.35.0` headline theorems:
 1. `Vibe.LorentzRGSelfSyncAndFiniteLinkGauge.thm_lrfl_ir_attractive_lorentz_rg_contraction_and_repulsive_control`
@@ -407,12 +408,155 @@ private theorem lrfl_boost_interval_invariance (v t : ℝ) (n x : Fin 3 → ℝ)
   rw [hKey, hGammaSq]
   ring
 
+/-- Explicit 6-neighbor cubic `Z^3` cosine lattice Laplacian symbol. -/
+noncomputable def lrflS1Cos (k : Fin 3 → ℝ) : ℝ :=
+  2 * (1 - Real.cos (k 0)) + 2 * (1 - Real.cos (k 1)) + 2 * (1 - Real.cos (k 2))
+
+/-- Explicit 12-neighbor FCC diagonal cosine lattice symbol. -/
+noncomputable def lrflS2Cos (k : Fin 3 → ℝ) : ℝ :=
+  2 * (1 - Real.cos (k 0 + k 1)) + 2 * (1 - Real.cos (k 0 - k 1)) +
+  2 * (1 - Real.cos (k 1 + k 2)) + 2 * (1 - Real.cos (k 1 - k 2)) +
+  2 * (1 - Real.cos (k 2 + k 0)) + 2 * (1 - Real.cos (k 2 - k 0))
+
+/-- Explicit 18-neighbor 3D `D_4`-projected cosine lattice Laplacian symbol:
+    `(1/3) S_1(k) + (1/6) S_2(k)`. -/
+noncomputable def lrflD4Symbol (k : Fin 3 → ℝ) : ℝ :=
+  (1 / 3 : ℝ) * lrflS1Cos k + (1 / 6 : ℝ) * lrflS2Cos k
+
+private theorem lrfl_one_sub_cos_jet (a t : ℝ) :
+    HasDerivAt (fun s => 1 - Real.cos (a * s)) (a * Real.sin (a * t)) t ∧
+    HasDerivAt (fun s => a * Real.sin (a * s)) (a ^ 2 * Real.cos (a * t)) t ∧
+    HasDerivAt (fun s => a ^ 2 * Real.cos (a * s)) (-(a ^ 3) * Real.sin (a * t)) t ∧
+    HasDerivAt (fun s => -(a ^ 3) * Real.sin (a * s)) (-(a ^ 4) * Real.cos (a * t)) t := by
+  have hLin : HasDerivAt (fun s : ℝ => a * s) a t := by
+    simpa [mul_one] using (hasDerivAt_id t).const_mul a
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have h := (hasDerivAt_const t (1 : ℝ)).sub hLin.cos
+    refine h.congr_deriv ?_; ring
+  · have h := hLin.sin.const_mul a
+    refine h.congr_deriv ?_; ring
+  · have h := hLin.cos.const_mul (a ^ 2)
+    refine h.congr_deriv ?_; ring
+  · have h := hLin.sin.const_mul (-(a ^ 3))
+    refine h.congr_deriv ?_; ring
+
+private theorem lrfl_s1_cos_jet (k : Fin 3 → ℝ) :
+    let f0 : ℝ → ℝ := fun t => lrflS1Cos (t • k)
+    let f1 : ℝ → ℝ := fun t =>
+      2 * (k 0 * Real.sin (k 0 * t)) + 2 * (k 1 * Real.sin (k 1 * t)) + 2 * (k 2 * Real.sin (k 2 * t))
+    let f2 : ℝ → ℝ := fun t =>
+      2 * ((k 0) ^ 2 * Real.cos (k 0 * t)) + 2 * ((k 1) ^ 2 * Real.cos (k 1 * t)) +
+      2 * ((k 2) ^ 2 * Real.cos (k 2 * t))
+    let f3 : ℝ → ℝ := fun t =>
+      2 * (-((k 0) ^ 3) * Real.sin (k 0 * t)) + 2 * (-((k 1) ^ 3) * Real.sin (k 1 * t)) +
+      2 * (-((k 2) ^ 3) * Real.sin (k 2 * t))
+    let f4 : ℝ → ℝ := fun t =>
+      2 * (-((k 0) ^ 4) * Real.cos (k 0 * t)) + 2 * (-((k 1) ^ 4) * Real.cos (k 1 * t)) +
+      2 * (-((k 2) ^ 4) * Real.cos (k 2 * t))
+    (∀ t : ℝ, HasDerivAt f0 (f1 t) t ∧ HasDerivAt f1 (f2 t) t ∧
+              HasDerivAt f2 (f3 t) t ∧ HasDerivAt f3 (f4 t) t) ∧
+    f0 0 = 0 ∧ f1 0 = 0 ∧ f2 0 = 2 * lrflNormSq3 k ∧ f3 0 = 0 ∧ f4 0 = -2 * lrflI4_3d k := by
+  intro f0 f1 f2 f3 f4
+  have hF0Eq : f0 = fun t =>
+      2 * (1 - Real.cos (k 0 * t)) + 2 * (1 - Real.cos (k 1 * t)) + 2 * (1 - Real.cos (k 2 * t)) := by
+    funext t
+    simp only [f0, lrflS1Cos, Pi.smul_apply, smul_eq_mul, mul_comm]
+  refine ⟨fun t => ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have h0 := lrfl_one_sub_cos_jet (k 0) t
+    have h1 := lrfl_one_sub_cos_jet (k 1) t
+    have h2 := lrfl_one_sub_cos_jet (k 2) t
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [hF0Eq]
+      exact ((h0.1.const_mul 2).add (h1.1.const_mul 2)).add (h2.1.const_mul 2)
+    · exact ((h0.2.1.const_mul 2).add (h1.2.1.const_mul 2)).add (h2.2.1.const_mul 2)
+    · exact ((h0.2.2.1.const_mul 2).add (h1.2.2.1.const_mul 2)).add (h2.2.2.1.const_mul 2)
+    · exact ((h0.2.2.2.const_mul 2).add (h1.2.2.2.const_mul 2)).add (h2.2.2.2.const_mul 2)
+  · simp [f0, lrflS1Cos, Real.cos_zero]
+  · simp [f1, Real.sin_zero]
+  · simp only [f2, mul_zero, Real.cos_zero, mul_one, lrflNormSq3, Fin.sum_univ_three]
+    ring
+  · simp [f3, Real.sin_zero]
+  · simp only [f4, mul_zero, Real.cos_zero, mul_one, lrflI4_3d, Fin.sum_univ_three]
+    ring
+
+private theorem lrfl_s2_cos_jet (k : Fin 3 → ℝ) :
+    let a1 := k 0 + k 1
+    let a2 := k 0 - k 1
+    let a3 := k 1 + k 2
+    let a4 := k 1 - k 2
+    let a5 := k 2 + k 0
+    let a6 := k 2 - k 0
+    let g0 : ℝ → ℝ := fun t => lrflS2Cos (t • k)
+    let g1 : ℝ → ℝ := fun t =>
+      2 * (a1 * Real.sin (a1 * t)) + 2 * (a2 * Real.sin (a2 * t)) +
+      2 * (a3 * Real.sin (a3 * t)) + 2 * (a4 * Real.sin (a4 * t)) +
+      2 * (a5 * Real.sin (a5 * t)) + 2 * (a6 * Real.sin (a6 * t))
+    let g2 : ℝ → ℝ := fun t =>
+      2 * (a1 ^ 2 * Real.cos (a1 * t)) + 2 * (a2 ^ 2 * Real.cos (a2 * t)) +
+      2 * (a3 ^ 2 * Real.cos (a3 * t)) + 2 * (a4 ^ 2 * Real.cos (a4 * t)) +
+      2 * (a5 ^ 2 * Real.cos (a5 * t)) + 2 * (a6 ^ 2 * Real.cos (a6 * t))
+    let g3 : ℝ → ℝ := fun t =>
+      2 * (-(a1 ^ 3) * Real.sin (a1 * t)) + 2 * (-(a2 ^ 3) * Real.sin (a2 * t)) +
+      2 * (-(a3 ^ 3) * Real.sin (a3 * t)) + 2 * (-(a4 ^ 3) * Real.sin (a4 * t)) +
+      2 * (-(a5 ^ 3) * Real.sin (a5 * t)) + 2 * (-(a6 ^ 3) * Real.sin (a6 * t))
+    let g4 : ℝ → ℝ := fun t =>
+      2 * (-(a1 ^ 4) * Real.cos (a1 * t)) + 2 * (-(a2 ^ 4) * Real.cos (a2 * t)) +
+      2 * (-(a3 ^ 4) * Real.cos (a3 * t)) + 2 * (-(a4 ^ 4) * Real.cos (a4 * t)) +
+      2 * (-(a5 ^ 4) * Real.cos (a5 * t)) + 2 * (-(a6 ^ 4) * Real.cos (a6 * t))
+    (∀ t : ℝ, HasDerivAt g0 (g1 t) t ∧ HasDerivAt g1 (g2 t) t ∧
+              HasDerivAt g2 (g3 t) t ∧ HasDerivAt g3 (g4 t) t) ∧
+    g0 0 = 0 ∧ g1 0 = 0 ∧ g2 0 = 8 * lrflNormSq3 k ∧ g3 0 = 0 ∧
+    g4 0 = -12 * (lrflNormSq3 k) ^ 2 + 4 * lrflI4_3d k := by
+  intro a1 a2 a3 a4 a5 a6 g0 g1 g2 g3 g4
+  have hG0Eq : g0 = fun t =>
+      2 * (1 - Real.cos (a1 * t)) + 2 * (1 - Real.cos (a2 * t)) +
+      2 * (1 - Real.cos (a3 * t)) + 2 * (1 - Real.cos (a4 * t)) +
+      2 * (1 - Real.cos (a5 * t)) + 2 * (1 - Real.cos (a6 * t)) := by
+    funext t
+    simp only [g0, lrflS2Cos, Pi.smul_apply, smul_eq_mul, a1, a2, a3, a4, a5, a6]
+    have e1 : t * k 0 + t * k 1 = (k 0 + k 1) * t := by ring
+    have e2 : t * k 0 - t * k 1 = (k 0 - k 1) * t := by ring
+    have e3 : t * k 1 + t * k 2 = (k 1 + k 2) * t := by ring
+    have e4 : t * k 1 - t * k 2 = (k 1 - k 2) * t := by ring
+    have e5 : t * k 2 + t * k 0 = (k 2 + k 0) * t := by ring
+    have e6 : t * k 2 - t * k 0 = (k 2 - k 0) * t := by ring
+    rw [e1, e2, e3, e4, e5, e6]
+  refine ⟨fun t => ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have h1 := lrfl_one_sub_cos_jet a1 t
+    have h2 := lrfl_one_sub_cos_jet a2 t
+    have h3 := lrfl_one_sub_cos_jet a3 t
+    have h4 := lrfl_one_sub_cos_jet a4 t
+    have h5 := lrfl_one_sub_cos_jet a5 t
+    have h6 := lrfl_one_sub_cos_jet a6 t
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [hG0Eq]
+      exact (((((h1.1.const_mul 2).add (h2.1.const_mul 2)).add (h3.1.const_mul 2)).add
+        (h4.1.const_mul 2)).add (h5.1.const_mul 2)).add (h6.1.const_mul 2)
+    · exact (((((h1.2.1.const_mul 2).add (h2.2.1.const_mul 2)).add (h3.2.1.const_mul 2)).add
+        (h4.2.1.const_mul 2)).add (h5.2.1.const_mul 2)).add (h6.2.1.const_mul 2)
+    · exact (((((h1.2.2.1.const_mul 2).add (h2.2.2.1.const_mul 2)).add (h3.2.2.1.const_mul 2)).add
+        (h4.2.2.1.const_mul 2)).add (h5.2.2.1.const_mul 2)).add (h6.2.2.1.const_mul 2)
+    · exact (((((h1.2.2.2.const_mul 2).add (h2.2.2.2.const_mul 2)).add (h3.2.2.2.const_mul 2)).add
+        (h4.2.2.2.const_mul 2)).add (h5.2.2.2.const_mul 2)).add (h6.2.2.2.const_mul 2)
+  · simp [g0, lrflS2Cos, Real.cos_zero]
+  · simp [g1, Real.sin_zero]
+  · simp only [g2, mul_zero, Real.cos_zero, mul_one, lrflNormSq3, Fin.sum_univ_three,
+      a1, a2, a3, a4, a5, a6]
+    ring
+  · simp [g3, Real.sin_zero]
+  · simp only [g4, mul_zero, Real.cos_zero, mul_one, lrflNormSq3, lrflI4_3d, Fin.sum_univ_three,
+      a1, a2, a3, a4, a5, a6]
+    ring
+
 /-- Headline 3: Exact relativistic Lorentz contraction `L_par(v) = L_0 / gamma(v) <= L_0`
     (strict for `v != 0`), time dilation `T(v) = gamma(v) * T_0 >= T_0` (strict for `v != 0`),
     exact spacetime phase-area invariance `T(v) * L_par(v) = T_0 * L_0`, exact 3+1D off-axis
-    Lorentz boost Minkowski interval invariance along ANY unit vector `n` (`||n||^2 = 1`,
-    including irrational `(1, sqrt 2, sqrt 3) / sqrt 6`), and exact 3D `D_4`-projected quartic
-    rotational isotropy contrasting with cubic `Z^3` anisotropy `I_4(1,0,0) != I_4(1/sqrt 3, ...)`. -/
+    Lorentz boost Minkowski interval invariance along ANY unit vector `n` (`||n||^2 = 1`),
+    and exact 4th-order iterated-derivative Taylor jet directly on the explicit 18-neighbor 3D
+    `D_4`-projected cosine symbol `lrflD4Symbol (t • k)` proving exact cancellation of the
+    anisotropic `I_4(k)` quartic derivative (`d^4/dt^4|_{t=0} = -2 ||k||^4`, so quartic Taylor
+    coefficient `-(1/12) ||k||^4`) contrasted directly against the 6-neighbor cubic `Z^3` cosine
+    symbol `lrflS1Cos (t • k)` (`d^4/dt^4|_{t=0} = -2 I_4(k)` with `I_4(1,0,0) = 1 != 1/3`). -/
 theorem thm_lrfl_off_axis_lorentz_contraction_time_dilation_and_interval_invariance :
     (∀ (v L0 T0 : ℝ), v ^ 2 < 1 → 0 < L0 → 0 < T0 →
       let g := lrflGamma v
@@ -425,9 +569,19 @@ theorem thm_lrfl_off_axis_lorentz_contraction_time_dilation_and_interval_invaria
     (∀ (v t : ℝ) (n x : Fin 3 → ℝ), v ^ 2 < 1 → lrflNormSq3 n = 1 →
       (lrflBoostT v n x t) ^ 2 - lrflNormSq3 (lrflBoostX v n x t) = t ^ 2 - lrflNormSq3 x) ∧
     (∀ k : Fin 3 → ℝ,
-      (1 / 3 : ℝ) * (-(1 / 12 : ℝ) * lrflI4_3d k) +
-      (1 / 6 : ℝ) * (-(1 / 2 : ℝ) * (lrflNormSq3 k) ^ 2 + (1 / 6 : ℝ) * lrflI4_3d k) =
-      -(1 / 12 : ℝ) * (lrflNormSq3 k) ^ 2) ∧
+      lrflS2Cos k =
+        4 * (3 - Real.cos (k 0) * Real.cos (k 1) - Real.cos (k 1) * Real.cos (k 2) -
+          Real.cos (k 2) * Real.cos (k 0)) ∧
+      (∃ d1 d2 d3 d4 : ℝ → ℝ,
+        (∀ t : ℝ, HasDerivAt (fun s => lrflD4Symbol (s • k)) (d1 t) t ∧
+                  HasDerivAt d1 (d2 t) t ∧ HasDerivAt d2 (d3 t) t ∧ HasDerivAt d3 (d4 t) t) ∧
+        lrflD4Symbol ((0 : ℝ) • k) = 0 ∧ d1 0 = 0 ∧ d2 0 = 2 * lrflNormSq3 k ∧
+        d3 0 = 0 ∧ d4 0 = -2 * (lrflNormSq3 k) ^ 2) ∧
+      (∃ z1 z2 z3 z4 : ℝ → ℝ,
+        (∀ t : ℝ, HasDerivAt (fun s => lrflS1Cos (s • k)) (z1 t) t ∧
+                  HasDerivAt z1 (z2 t) t ∧ HasDerivAt z2 (z3 t) t ∧ HasDerivAt z3 (z4 t) t) ∧
+        lrflS1Cos ((0 : ℝ) • k) = 0 ∧ z1 0 = 0 ∧ z2 0 = 2 * lrflNormSq3 k ∧
+        z3 0 = 0 ∧ z4 0 = -2 * lrflI4_3d k)) ∧
     (lrflNormSq3 (fun i : Fin 3 => match i with | 0 => 1 / Real.sqrt 6 | 1 => Real.sqrt 2 / Real.sqrt 6 | 2 => Real.sqrt 3 / Real.sqrt 6) = 1 ∧
      lrflI4_3d (fun i : Fin 3 => if i.val = 0 then (1 : ℝ) else 0) = 1 ∧
      lrflI4_3d (fun _ : Fin 3 => 1 / Real.sqrt 3) = 1 / 3) := by
@@ -463,7 +617,59 @@ theorem thm_lrfl_off_axis_lorentz_contraction_time_dilation_and_interval_invaria
     · have hGne : lrflGamma v ≠ 0 := ne_of_gt hGPos
       field_simp [hGne]
   · intro k
-    ring
+    refine ⟨?_, ?_, ?_⟩
+    · unfold lrflS2Cos
+      rw [Real.cos_add, Real.cos_sub, Real.cos_add, Real.cos_sub, Real.cos_add, Real.cos_sub]
+      ring
+    · have hS1 := lrfl_s1_cos_jet k
+      have hS2 := lrfl_s2_cos_jet k
+      dsimp only at hS1 hS2
+      refine ⟨
+        fun t => (1 / 3 : ℝ) * (2 * (k 0 * Real.sin (k 0 * t)) + 2 * (k 1 * Real.sin (k 1 * t)) +
+          2 * (k 2 * Real.sin (k 2 * t))) +
+          (1 / 6 : ℝ) * (2 * ((k 0 + k 1) * Real.sin ((k 0 + k 1) * t)) +
+            2 * ((k 0 - k 1) * Real.sin ((k 0 - k 1) * t)) +
+            2 * ((k 1 + k 2) * Real.sin ((k 1 + k 2) * t)) +
+            2 * ((k 1 - k 2) * Real.sin ((k 1 - k 2) * t)) +
+            2 * ((k 2 + k 0) * Real.sin ((k 2 + k 0) * t)) +
+            2 * ((k 2 - k 0) * Real.sin ((k 2 - k 0) * t))),
+        fun t => (1 / 3 : ℝ) * (2 * ((k 0) ^ 2 * Real.cos (k 0 * t)) +
+          2 * ((k 1) ^ 2 * Real.cos (k 1 * t)) + 2 * ((k 2) ^ 2 * Real.cos (k 2 * t))) +
+          (1 / 6 : ℝ) * (2 * ((k 0 + k 1) ^ 2 * Real.cos ((k 0 + k 1) * t)) +
+            2 * ((k 0 - k 1) ^ 2 * Real.cos ((k 0 - k 1) * t)) +
+            2 * ((k 1 + k 2) ^ 2 * Real.cos ((k 1 + k 2) * t)) +
+            2 * ((k 1 - k 2) ^ 2 * Real.cos ((k 1 - k 2) * t)) +
+            2 * ((k 2 + k 0) ^ 2 * Real.cos ((k 2 + k 0) * t)) +
+            2 * ((k 2 - k 0) ^ 2 * Real.cos ((k 2 - k 0) * t))),
+        fun t => (1 / 3 : ℝ) * (2 * (-((k 0) ^ 3) * Real.sin (k 0 * t)) +
+          2 * (-((k 1) ^ 3) * Real.sin (k 1 * t)) + 2 * (-((k 2) ^ 3) * Real.sin (k 2 * t))) +
+          (1 / 6 : ℝ) * (2 * (-((k 0 + k 1) ^ 3) * Real.sin ((k 0 + k 1) * t)) +
+            2 * (-((k 0 - k 1) ^ 3) * Real.sin ((k 0 - k 1) * t)) +
+            2 * (-((k 1 + k 2) ^ 3) * Real.sin ((k 1 + k 2) * t)) +
+            2 * (-((k 1 - k 2) ^ 3) * Real.sin ((k 1 - k 2) * t)) +
+            2 * (-((k 2 + k 0) ^ 3) * Real.sin ((k 2 + k 0) * t)) +
+            2 * (-((k 2 - k 0) ^ 3) * Real.sin ((k 2 - k 0) * t))),
+        fun t => (1 / 3 : ℝ) * (2 * (-((k 0) ^ 4) * Real.cos (k 0 * t)) +
+          2 * (-((k 1) ^ 4) * Real.cos (k 1 * t)) + 2 * (-((k 2) ^ 4) * Real.cos (k 2 * t))) +
+          (1 / 6 : ℝ) * (2 * (-((k 0 + k 1) ^ 4) * Real.cos ((k 0 + k 1) * t)) +
+            2 * (-((k 0 - k 1) ^ 4) * Real.cos ((k 0 - k 1) * t)) +
+            2 * (-((k 1 + k 2) ^ 4) * Real.cos ((k 1 + k 2) * t)) +
+            2 * (-((k 1 - k 2) ^ 4) * Real.cos ((k 1 - k 2) * t)) +
+            2 * (-((k 2 + k 0) ^ 4) * Real.cos ((k 2 + k 0) * t)) +
+            2 * (-((k 2 - k 0) ^ 4) * Real.cos ((k 2 - k 0) * t))),
+        fun t => ⟨((hS1.1 t).1.const_mul (1 / 3 : ℝ)).add ((hS2.1 t).1.const_mul (1 / 6 : ℝ)),
+                  ((hS1.1 t).2.1.const_mul (1 / 3 : ℝ)).add ((hS2.1 t).2.1.const_mul (1 / 6 : ℝ)),
+                  ((hS1.1 t).2.2.1.const_mul (1 / 3 : ℝ)).add ((hS2.1 t).2.2.1.const_mul (1 / 6 : ℝ)),
+                  ((hS1.1 t).2.2.2.const_mul (1 / 3 : ℝ)).add ((hS2.1 t).2.2.2.const_mul (1 / 6 : ℝ))⟩,
+        ?_, ?_, ?_, ?_, ?_⟩
+      · simp only [lrflD4Symbol, hS1.2.1, hS2.2.1]; ring
+      · dsimp only; rw [hS1.2.2.1, hS2.2.2.1]; ring
+      · dsimp only; rw [hS1.2.2.2.1, hS2.2.2.2.1]; ring
+      · dsimp only; rw [hS1.2.2.2.2.1, hS2.2.2.2.2.1]; ring
+      · dsimp only; rw [hS1.2.2.2.2.2, hS2.2.2.2.2.2]; ring
+    · have hS1 := lrfl_s1_cos_jet k
+      dsimp only at hS1
+      exact ⟨_, _, _, _, hS1.1, hS1.2.1, hS1.2.2.1, hS1.2.2.2.1, hS1.2.2.2.2.1, hS1.2.2.2.2.2⟩
   · refine ⟨?_, ?_, ?_⟩
     · unfold lrflNormSq3
       rw [Fin.sum_univ_three]
@@ -511,26 +717,102 @@ private theorem lrfl_geom_sum_bound (r : ℝ) (K : ℕ) :
     rw [Finset.sum_range_succ, mul_add, ih]
     ring
 
+/-- Explicit factorial character-tail weight `beta^m / m!` governing the leading `SU(2)`
+    Peter-Weyl Bessel expansion term `I_m(2 beta)`. -/
+noncomputable def lrflFactorialWeight (β : ℝ) (m : ℕ) : ℝ :=
+  β ^ m / (Nat.factorial m : ℝ)
+
+/-- Explicit `K`-term partial sum of the modified Bessel function `I_n(2 beta)`:
+    `sum_{k=0}^{K-1} beta^{n + 2k} / (k! (n + k)!)`. -/
+noncomputable def lrflBesselPartial (n K : ℕ) (β : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range K, β ^ (n + 2 * k) / ((Nat.factorial k : ℝ) * (Nat.factorial (n + k) : ℝ))
+
+private theorem lrfl_factorial_weight_succ (β : ℝ) (m : ℕ) :
+    lrflFactorialWeight β (m + 1) = (β / ((m + 1 : ℕ) : ℝ)) * lrflFactorialWeight β m := by
+  unfold lrflFactorialWeight
+  rw [pow_succ, Nat.factorial_succ, Nat.cast_mul]
+  have h1 : ((m + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
+  have h2 : (Nat.factorial m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+  field_simp [h1, h2]
+
+private theorem lrfl_factorial_tail_step (β : ℝ) (M k : ℕ) (hβ : 0 ≤ β) :
+    lrflFactorialWeight β (M + 1 + k) ≤
+      lrflFactorialWeight β (M + 1) * (β / ((M + 1 : ℕ) : ℝ)) ^ k := by
+  induction k with
+  | zero =>
+    simp
+  | succ k ih =>
+    have hIdx : M + 1 + (k + 1) = (M + 1 + k) + 1 := by omega
+    rw [hIdx, lrfl_factorial_weight_succ, pow_succ]
+    have hDenLe : ((M + 1 : ℕ) : ℝ) ≤ ((M + 1 + k + 1 : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : M + 1 ≤ M + 1 + k + 1)
+    have hPosM : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := by positivity
+    have hRatioLe : β / ((M + 1 + k + 1 : ℕ) : ℝ) ≤ β / ((M + 1 : ℕ) : ℝ) :=
+      div_le_div_of_nonneg_left hβ hPosM hDenLe
+    have hRatioNonneg : 0 ≤ β / ((M + 1 + k + 1 : ℕ) : ℝ) := by positivity
+    have hWNonneg : 0 ≤ lrflFactorialWeight β (M + 1 + k) := by
+      unfold lrflFactorialWeight
+      positivity
+    calc
+      (β / ((M + 1 + k + 1 : ℕ) : ℝ)) * lrflFactorialWeight β (M + 1 + k)
+          ≤ (β / ((M + 1 : ℕ) : ℝ)) * lrflFactorialWeight β (M + 1 + k) :=
+            mul_le_mul_of_nonneg_right hRatioLe hWNonneg
+      _ ≤ (β / ((M + 1 : ℕ) : ℝ)) * (lrflFactorialWeight β (M + 1) * (β / ((M + 1 : ℕ) : ℝ)) ^ k) :=
+            mul_le_mul_of_nonneg_left ih (by positivity)
+      _ = lrflFactorialWeight β (M + 1) * ((β / ((M + 1 : ℕ) : ℝ)) ^ k * (β / ((M + 1 : ℕ) : ℝ))) := by
+            ring
+
+private theorem lrfl_bessel_partial_factorial_bound (n K : ℕ) (β : ℝ) (hβ : 0 ≤ β) :
+    0 ≤ lrflBesselPartial n K β ∧
+    lrflBesselPartial n K β ≤
+      lrflFactorialWeight β n * ∑ k ∈ Finset.range K, (β ^ 2) ^ k / (Nat.factorial k : ℝ) := by
+  unfold lrflBesselPartial lrflFactorialWeight
+  constructor
+  · exact Finset.sum_nonneg fun k _ => by positivity
+  · rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun k _ => ?_
+    have hFacLe : (Nat.factorial n : ℝ) ≤ (Nat.factorial (n + k) : ℝ) := by
+      exact_mod_cast Nat.factorial_le (Nat.le_add_right n k)
+    have hFacPos : (0 : ℝ) < (Nat.factorial n : ℝ) := by
+      exact_mod_cast Nat.factorial_pos n
+    have hKPos : (0 : ℝ) < (Nat.factorial k : ℝ) := by
+      exact_mod_cast Nat.factorial_pos k
+    have hDenLe : (Nat.factorial k : ℝ) * (Nat.factorial n : ℝ) ≤
+        (Nat.factorial k : ℝ) * (Nat.factorial (n + k) : ℝ) :=
+      mul_le_mul_of_nonneg_left hFacLe (le_of_lt hKPos)
+    have hPowEq : β ^ (n + 2 * k) = β ^ n * (β ^ 2) ^ k := by
+      rw [pow_add, pow_mul]
+    have hRhsEq : (β ^ n / (Nat.factorial n : ℝ)) * ((β ^ 2) ^ k / (Nat.factorial k : ℝ)) =
+        β ^ (n + 2 * k) / ((Nat.factorial k : ℝ) * (Nat.factorial n : ℝ)) := by
+      rw [hPowEq]
+      ring
+    rw [hRhsEq]
+    exact div_le_div_of_nonneg_left (by positivity) (mul_pos hKPos hFacPos) hDenLe
+
 /-- Headline 4: Exact finite-dimensional Peter-Weyl `SU(2)` link Hilbert-space dimension identity
     `6 * sum_{m=0}^M (m + 1)^2 = (M + 1)(M + 2)(2 M + 3)` for every `M = 2 j_max : N`, exact
     evaluations at `j_max = 1/2, 1, 3/2, 2, 3` (`5, 14, 30, 55, 140`), strict monotonicity
-    `dim(M) < dim(M + 1)`, nonnegative monotonic truncation partial sums, and exact geometric
-    character-tail error bound `(1 - r) * sum_{k=0}^{K-1} w(M + 1 + k) <= C * r^(M + 1)`
-    proving exponential convergence as `j_max -> infinity`. -/
+    `dim(M) < dim(M + 1)`, exact modified Bessel `I_n(2 beta)` partial-sum factorial envelope
+    `I_n^{(K)}(2 beta) <= (beta^n / n!) * sum_{k=0}^{K-1} (beta^2)^k / k!`, and explicit
+    computable factorial-decay geometric tail bound for `beta < M + 1`:
+    `beta^(M+1+k)/(M+1+k)! <= (beta^(M+1)/(M+1)!) * (beta/(M+1))^k` and
+    `(1 - beta/(M+1)) * sum_{k=0}^{K-1} beta^(M+1+k)/(M+1+k)! <= beta^(M+1)/(M+1)!`. -/
 theorem thm_lrfl_finite_j_peter_weyl_link_dimension_and_tail_truncation_bound :
     (∀ M : ℕ, 6 * lrflPwLinkDim M = (M + 1) * (M + 2) * (2 * M + 3)) ∧
     (lrflPwLinkDim 1 = 5 ∧ lrflPwLinkDim 2 = 14 ∧ lrflPwLinkDim 3 = 30 ∧
      lrflPwLinkDim 4 = 55 ∧ lrflPwLinkDim 6 = 140) ∧
     (∀ M : ℕ, 0 < lrflPwLinkDim M ∧ lrflPwLinkDim M < lrflPwLinkDim (M + 1)) ∧
-    (∀ (w : ℕ → ℝ) (M1 M2 : ℕ), (∀ m : ℕ, 0 ≤ w m) → M1 ≤ M2 →
-      0 ≤ ∑ m ∈ Finset.range (M1 + 1), w m ∧
-      ∑ m ∈ Finset.range (M1 + 1), w m ≤ ∑ m ∈ Finset.range (M2 + 1), w m) ∧
-    (∀ (w : ℕ → ℝ) (C r : ℝ) (M K : ℕ),
-      0 ≤ C → 0 ≤ r → r < 1 →
-      (∀ m : ℕ, 0 ≤ w m ∧ w m ≤ C * r ^ m) →
-      0 ≤ ∑ k ∈ Finset.range K, w (M + 1 + k) ∧
-      (1 - r) * (∑ k ∈ Finset.range K, w (M + 1 + k)) ≤ C * r ^ (M + 1)) := by
-  refine ⟨lrfl_pw_dim_closed_form, ?_, ?_, ?_, ?_⟩
+    (∀ (n K : ℕ) (β : ℝ), 0 ≤ β →
+      0 ≤ lrflBesselPartial n K β ∧
+      lrflBesselPartial n K β ≤
+        lrflFactorialWeight β n * ∑ k ∈ Finset.range K, (β ^ 2) ^ k / (Nat.factorial k : ℝ)) ∧
+    (∀ (β : ℝ) (M K : ℕ), 0 ≤ β → β < ((M + 1 : ℕ) : ℝ) →
+      (∀ k : ℕ, lrflFactorialWeight β (M + 1 + k) ≤
+        lrflFactorialWeight β (M + 1) * (β / ((M + 1 : ℕ) : ℝ)) ^ k) ∧
+      0 ≤ ∑ k ∈ Finset.range K, lrflFactorialWeight β (M + 1 + k) ∧
+      (1 - β / ((M + 1 : ℕ) : ℝ)) * (∑ k ∈ Finset.range K, lrflFactorialWeight β (M + 1 + k)) ≤
+        lrflFactorialWeight β (M + 1)) := by
+  refine ⟨lrfl_pw_dim_closed_form, ?_, ?_, lrfl_bessel_partial_factorial_bound, ?_⟩
   · refine ⟨by decide, by decide, by decide, by decide, by decide⟩
   · intro M
     constructor
@@ -542,35 +824,33 @@ theorem thm_lrfl_finite_j_peter_weyl_link_dimension_and_tail_truncation_bound :
         rw [Finset.sum_range_succ]
       have hSq : 0 < (M + 2) ^ 2 := by positivity
       omega
-  · intro w M1 M2 hw hLe
-    refine ⟨Finset.sum_nonneg fun m _ => hw m, ?_⟩
-    exact Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.range_mono (Nat.succ_le_succ hLe))
-      (fun m _ _ => hw m)
-  · intro w C r M K hC hr0 hr1 hw
-    refine ⟨Finset.sum_nonneg fun k _ => (hw _).1, ?_⟩
+  · intro β M K hβ hLt
+    let r : ℝ := β / ((M + 1 : ℕ) : ℝ)
+    have hMpos : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := by positivity
+    have hr0 : 0 ≤ r := div_nonneg hβ (le_of_lt hMpos)
+    have hr1 : r < 1 := (div_lt_one hMpos).mpr hLt
     have h1mr : 0 < 1 - r := by linarith
+    have hStep : ∀ k : ℕ, lrflFactorialWeight β (M + 1 + k) ≤ lrflFactorialWeight β (M + 1) * r ^ k :=
+      fun k => lrfl_factorial_tail_step β M k hβ
+    refine ⟨hStep, Finset.sum_nonneg fun k _ => by unfold lrflFactorialWeight; positivity, ?_⟩
     have hMaj :
-        (∑ k ∈ Finset.range K, w (M + 1 + k)) ≤
-        C * r ^ (M + 1) * ∑ k ∈ Finset.range K, r ^ k := by
+        (∑ k ∈ Finset.range K, lrflFactorialWeight β (M + 1 + k)) ≤
+        lrflFactorialWeight β (M + 1) * ∑ k ∈ Finset.range K, r ^ k := by
       rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun k _ => ?_
-      have hPow : r ^ (M + 1 + k) = r ^ (M + 1) * r ^ k := pow_add r (M + 1) k
-      have hStep := (hw (M + 1 + k)).2
-      rw [hPow] at hStep
-      linarith
+      exact Finset.sum_le_sum fun k _ => hStep k
     have hMul := mul_le_mul_of_nonneg_left hMaj (le_of_lt h1mr)
     have hGeom := lrfl_geom_sum_bound r K
     have hRhs :
-        (1 - r) * (C * r ^ (M + 1) * ∑ k ∈ Finset.range K, r ^ k) =
-        C * r ^ (M + 1) * (1 - r ^ K) := by
+        (1 - r) * (lrflFactorialWeight β (M + 1) * ∑ k ∈ Finset.range K, r ^ k) =
+        lrflFactorialWeight β (M + 1) * (1 - r ^ K) := by
       calc
-        (1 - r) * (C * r ^ (M + 1) * ∑ k ∈ Finset.range K, r ^ k)
-            = C * r ^ (M + 1) * ((1 - r) * ∑ k ∈ Finset.range K, r ^ k) := by ring
-        _ = C * r ^ (M + 1) * (1 - r ^ K) := by rw [hGeom]
-    have hNonnegCoeff : 0 ≤ C * r ^ (M + 1) := mul_nonneg hC (pow_nonneg hr0 _)
-    have hRkNonneg : 0 ≤ r ^ K := pow_nonneg hr0 K
-    have hLe1 : C * r ^ (M + 1) * (1 - r ^ K) ≤ C * r ^ (M + 1) := by nlinarith
+        (1 - r) * (lrflFactorialWeight β (M + 1) * ∑ k ∈ Finset.range K, r ^ k)
+            = lrflFactorialWeight β (M + 1) * ((1 - r) * ∑ k ∈ Finset.range K, r ^ k) := by ring
+        _ = lrflFactorialWeight β (M + 1) * (1 - r ^ K) := by rw [hGeom]
+    have hW0 : 0 ≤ lrflFactorialWeight β (M + 1) := by unfold lrflFactorialWeight; positivity
+    have hRk : 0 ≤ r ^ K := pow_nonneg hr0 K
+    have hLe1 : lrflFactorialWeight β (M + 1) * (1 - r ^ K) ≤ lrflFactorialWeight β (M + 1) := by
+      nlinarith
     linarith
 
 /-! ## Section 5: Discrete Maxwell-Yee Gauss/Bianchi Conservation & 2-DOF Transverse Helicity Rank -/
@@ -681,14 +961,24 @@ private theorem lrfl_transverse_basis_parseval (k e1 e2 E : Fin 3 → ℝ)
     linarith
   exact ⟨hRecon, hParseval⟩
 
+/-- Abstract discrete gradient for any 3 spatial difference operators `D`. -/
+def lrflGrad {X : Type} (D : Fin 3 → (X → ℝ) → (X → ℝ)) (φ : X → ℝ) : Fin 3 → X → ℝ :=
+  fun μ x => D μ φ x
+
+/-- Abstract discrete scalar Laplacian `div_Dm(grad_Dp(phi))`. -/
+def lrflLaplacian {X : Type} (Dm Dp : Fin 3 → (X → ℝ) → (X → ℝ)) (φ : X → ℝ) (x : X) : ℝ :=
+  lrflDiv Dm (lrflGrad Dp φ) x
+
 /-- Headline 5: Exact discrete vector-calculus identity `div(curl F) = 0` for any three pairwise
     commuting linear spatial difference operators (covering both cubic Yee and `D_4`-isotropic
     face-averaged Maxwell stencils identically), exact 1-step leapfrog Bianchi conservation
     `div B' = div B`, exact 1-step leapfrog Gauss conservation `div E' - rho' = div E - rho`
     under discrete continuity `rho' = rho - dt * div J`, exact 2-DOF transverse helicity basis
     completeness and Parseval identity in `R^3` (`k . E = 0 => E = (e1 . E) e1 + (e2 . E) e2`
-    and `||E||^2 = (e1 . E)^2 + (e2 . E)^2`), and strict Proca longitudinal separation
-    `(k . (alpha k))^2 = alpha^2 ||k||^4 > 0` for any nonzero `alpha` and `k`. -/
+    and `||E||^2 = (e1 . E)^2 + (e2 . E)^2`), and exact source-free discrete Proca leapfrog
+    longitudinal Klein-Gordon equation `D_{n+1} - 2 D_n + D_{n-1} = dt^2 (Laplacian D_n - m^2 D_n)`
+    for `D_n = div_-(E_n)` (`omega_L^2 = kappa^2 + m^2 > 0` for `m != 0`) versus exact static
+    Gauss conservation `D_{n+1} - 2 D_n + D_{n-1} = 0` for massless Maxwell (`m = 0`). -/
 theorem thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank :
     (∀ {X : Type} (D : Fin 3 → (X → ℝ) → (X → ℝ)),
       (∀ (μ : Fin 3) (f g : X → ℝ) (x : X), D μ (fun y => f y + g y) x = D μ f x + D μ g x) →
@@ -711,10 +1001,24 @@ theorem thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank :
       dotProduct k E = 0 →
       (∀ i : Fin 3, E i = dotProduct e1 E * e1 i + dotProduct e2 E * e2 i) ∧
       lrflNormSq3 E = (dotProduct e1 E) ^ 2 + (dotProduct e2 E) ^ 2) ∧
-    (∀ (k : Fin 3 → ℝ) (α : ℝ),
-      0 < lrflNormSq3 k → α ≠ 0 →
-      (dotProduct k (α • k)) ^ 2 = α ^ 2 * (lrflNormSq3 k) ^ 2 ∧
-      0 < (dotProduct k (α • k)) ^ 2) := by
+    (∀ {X : Type} (Dm Dp : Fin 3 → (X → ℝ) → (X → ℝ)),
+      (∀ (μ : Fin 3) (f g : X → ℝ) (x : X), Dm μ (fun y => f y + g y) x = Dm μ f x + Dm μ g x) →
+      (∀ (μ : Fin 3) (f g : X → ℝ) (x : X), Dm μ (fun y => f y - g y) x = Dm μ f x - Dm μ g x) →
+      (∀ (μ : Fin 3) (c : ℝ) (f : X → ℝ) (x : X), Dm μ (fun y => c * f y) x = c * Dm μ f x) →
+      (∀ (μ ν : Fin 3) (f : X → ℝ) (x : X), Dm μ (Dm ν f) x = Dm ν (Dm μ f) x) →
+      (∀ (μ : Fin 3) (c : ℝ) (f : X → ℝ) (x : X), Dp μ (fun y => c * f y) x = c * Dp μ f x) →
+      (∀ (Eprev Ecur Bprev Bnext Aprev : Fin 3 → X → ℝ) (m dt : ℝ) (x : X),
+        m ≠ 0 →
+        (∀ μ y, Ecur μ y = Eprev μ y + dt * (lrflCurl Dm Bprev μ y + m ^ 2 * Aprev μ y)) →
+        let A0 : X → ℝ := fun y => -(1 / m ^ 2) * lrflDiv Dm Ecur y
+        let Anext : Fin 3 → X → ℝ := fun μ y => Aprev μ y + dt * (-Ecur μ y - lrflGrad Dp A0 μ y)
+        let Enext : Fin 3 → X → ℝ := fun μ y => Ecur μ y + dt * (lrflCurl Dm Bnext μ y + m ^ 2 * Anext μ y)
+        lrflDiv Dm Enext x - 2 * lrflDiv Dm Ecur x + lrflDiv Dm Eprev x =
+          dt ^ 2 * (lrflLaplacian Dm Dp (lrflDiv Dm Ecur) x - m ^ 2 * lrflDiv Dm Ecur x)) ∧
+      (∀ (Eprev Ecur Bprev Bnext : Fin 3 → X → ℝ) (dt : ℝ) (x : X),
+        (∀ μ y, Ecur μ y = Eprev μ y + dt * lrflCurl Dm Bprev μ y) →
+        let Enext : Fin 3 → X → ℝ := fun μ y => Ecur μ y + dt * lrflCurl Dm Bnext μ y
+        lrflDiv Dm Enext x - 2 * lrflDiv Dm Ecur x + lrflDiv Dm Eprev x = 0)) := by
   refine ⟨?_, ?_, ?_⟩
   · intro X D hAdd hSub hScale hComm
     refine ⟨lrfl_div_curl_zero D hSub hComm, ?_, ?_⟩
@@ -769,14 +1073,79 @@ theorem thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank :
       exact hi
     · rw [huE] at hPars
       linarith
-  · intro k α hkPos hAlpha
-    have hDot : dotProduct k (α • k) = α * lrflNormSq3 k := by
-      rw [dotProduct_smul, smul_eq_mul]
-      have hkk : dotProduct k k = lrflNormSq3 k := by simp only [dotProduct, lrflNormSq3, sq]
-      rw [hkk]
-    have hEq : (dotProduct k (α • k)) ^ 2 = α ^ 2 * (lrflNormSq3 k) ^ 2 := by
-      rw [hDot]; ring
-    exact ⟨hEq, by rw [hEq]; positivity⟩
+  · intro X Dm Dp hAdd hSub hScale hComm hScaleP
+    have hDivAdd : ∀ (F G : Fin 3 → X → ℝ) (y : X),
+        lrflDiv Dm (fun μ z => F μ z + G μ z) y = lrflDiv Dm F y + lrflDiv Dm G y := by
+      intro F G y
+      unfold lrflDiv
+      rw [hAdd 0 (F 0) (G 0) y, hAdd 1 (F 1) (G 1) y, hAdd 2 (F 2) (G 2) y]
+      ring
+    have hDivSub : ∀ (F G : Fin 3 → X → ℝ) (y : X),
+        lrflDiv Dm (fun μ z => F μ z - G μ z) y = lrflDiv Dm F y - lrflDiv Dm G y := by
+      intro F G y
+      unfold lrflDiv
+      rw [hSub 0 (F 0) (G 0) y, hSub 1 (F 1) (G 1) y, hSub 2 (F 2) (G 2) y]
+      ring
+    have hDivScale : ∀ (c : ℝ) (F : Fin 3 → X → ℝ) (y : X),
+        lrflDiv Dm (fun μ z => c * F μ z) y = c * lrflDiv Dm F y := by
+      intro c F y
+      unfold lrflDiv
+      rw [hScale 0 c (F 0) y, hScale 1 c (F 1) y, hScale 2 c (F 2) y]
+      ring
+    have hDivNeg : ∀ (F : Fin 3 → X → ℝ) (y : X),
+        lrflDiv Dm (fun μ z => -(F μ z)) y = -lrflDiv Dm F y := by
+      intro F y
+      have hEq : (fun μ z => -(F μ z)) = (fun μ z => (-1 : ℝ) * F μ z) := by
+        funext μ z; ring
+      rw [hEq, hDivScale (-1) F y]
+      ring
+    constructor
+    · intro Eprev Ecur Bprev Bnext Aprev m dt x hm hPrev A0 Anext Enext
+      have hM2ne : m ^ 2 ≠ 0 := pow_ne_zero 2 hm
+      have hEcurEq : Ecur = fun μ y => Eprev μ y + dt * (lrflCurl Dm Bprev μ y + m ^ 2 * Aprev μ y) := by
+        funext μ y; exact hPrev μ y
+      have hDivCur : lrflDiv Dm Ecur x = lrflDiv Dm Eprev x + dt * (m ^ 2 * lrflDiv Dm Aprev x) := by
+        conv_lhs => rw [hEcurEq]
+        rw [hDivAdd, hDivScale, hDivAdd, lrfl_div_curl_zero Dm hSub hComm Bprev x, zero_add, hDivScale]
+      have hDivNext : lrflDiv Dm Enext x = lrflDiv Dm Ecur x + dt * (m ^ 2 * lrflDiv Dm Anext x) := by
+        dsimp only [Enext]
+        rw [hDivAdd, hDivScale, hDivAdd, lrfl_div_curl_zero Dm hSub hComm Bnext x, zero_add, hDivScale]
+      have hGradA0 : lrflGrad Dp A0 = fun μ y => (-(1 / m ^ 2)) * lrflGrad Dp (lrflDiv Dm Ecur) μ y := by
+        funext μ y
+        unfold lrflGrad
+        exact hScaleP μ (-(1 / m ^ 2)) (lrflDiv Dm Ecur) y
+      have hDivAnext : lrflDiv Dm Anext x =
+          lrflDiv Dm Aprev x + dt * (-lrflDiv Dm Ecur x + (1 / m ^ 2) * lrflLaplacian Dm Dp (lrflDiv Dm Ecur) x) := by
+        dsimp only [Anext]
+        rw [hDivAdd, hDivScale, hDivSub, hDivNeg, hGradA0, hDivScale]
+        unfold lrflLaplacian
+        ring
+      rw [hDivNext, hDivAnext]
+      have hDiffPrev : lrflDiv Dm Ecur x - lrflDiv Dm Eprev x = dt * (m ^ 2 * lrflDiv Dm Aprev x) := by
+        linarith
+      calc
+        lrflDiv Dm Ecur x +
+            dt * (m ^ 2 * (lrflDiv Dm Aprev x +
+              dt * (-lrflDiv Dm Ecur x + (1 / m ^ 2) * lrflLaplacian Dm Dp (lrflDiv Dm Ecur) x))) -
+            2 * lrflDiv Dm Ecur x + lrflDiv Dm Eprev x
+            = -(lrflDiv Dm Ecur x - lrflDiv Dm Eprev x) + dt * (m ^ 2 * lrflDiv Dm Aprev x) +
+              dt ^ 2 * ((m ^ 2 * (1 / m ^ 2)) * lrflLaplacian Dm Dp (lrflDiv Dm Ecur) x -
+                m ^ 2 * lrflDiv Dm Ecur x) := by ring
+        _ = dt ^ 2 * ((m ^ 2 * (1 / m ^ 2)) * lrflLaplacian Dm Dp (lrflDiv Dm Ecur) x -
+              m ^ 2 * lrflDiv Dm Ecur x) := by rw [hDiffPrev]; ring
+        _ = dt ^ 2 * (lrflLaplacian Dm Dp (lrflDiv Dm Ecur) x - m ^ 2 * lrflDiv Dm Ecur x) := by
+              have hOne : m ^ 2 * (1 / m ^ 2) = 1 := by field_simp [hM2ne]
+              rw [hOne, one_mul]
+    · intro Eprev Ecur Bprev Bnext dt x hPrev Enext
+      have hEcurEq : Ecur = fun μ y => Eprev μ y + dt * lrflCurl Dm Bprev μ y := by
+        funext μ y; exact hPrev μ y
+      have hDivCur : lrflDiv Dm Ecur x = lrflDiv Dm Eprev x := by
+        conv_lhs => rw [hEcurEq]
+        rw [hDivAdd, hDivScale, lrfl_div_curl_zero Dm hSub hComm Bprev x, mul_zero, add_zero]
+      have hDivNext : lrflDiv Dm Enext x = lrflDiv Dm Ecur x := by
+        dsimp only [Enext]
+        rw [hDivAdd, hDivScale, lrfl_div_curl_zero Dm hSub hComm Bnext x, mul_zero, add_zero]
+      linarith
 
 end LorentzRGSelfSyncAndFiniteLinkGauge
 end Vibe

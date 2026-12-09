@@ -24,8 +24,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Triangular Plastic-Constant Peierls Induction, Centered-Score Multi-Link Dobrushin Contraction, Conditional-Contact Bookkeeping, and Nonlinear Balaban Stability
 
-Scope: Exact `decide`-verified 4D `D_4` triangular incidence (`8` triangles per edge, `32` per site, `3` regular tetrahedra per triangle) on `Vibe.Base.D4.root24`, constructive finite-horizon decision-encoding Peierls potential induction `dppnbBranchSum allowEmpty z N cs <= H ^ cs.sum` for both Haar-surviving (`u^7 = u^3 + 1`, `mu_{D4, Haar} < 15.74 < 24 < 96`) and unrestricted connected (`14^14 / 13^13 < 36.70 < 96`) 4D `D_4` triangular polymers with enumeration-free Kotecky-Preiss strong-coupling SU(2) certification, exact `S^3` Haar covariance `delta_{ij} / 4` via the `2T` spherical 5-design (`Vibe.Base.BinaryTetrahedral.hurwitz2T`), exact Jensen and centered-score vs naive `tanh` single-link TV sharpening, algebraic midpoint-shifted bounded-density covariance factor `Phi(t) <= Phi(1)`, exact `su(3)` trace-projection norm bound `||proj_{su(3)}(A)||_F^2 <= 8/3`, Weitz geometric contraction and exact rational Collatz-Wielandt pass and dual first-fail certificates strictly exceeding prior `SU(2)` (`0.325` / `0.323`) and `SU(3)` (`0.607` / `0.606`) records, arbitrary finite-probability-space law of total covariance with conditional-contact remainder `Cov_{mu_0}(W_C, W_D) = Cov_{mu_1}(F_C, F_D) + E_{mu_1}[F_{CD} - F_C F_D]`, exact denominator-coupled centered cutoff-mark identity `H_K(1) = Z_{K+1}(F_{K+1} - F_K)` with explicit eligibility-change bias, nonlinear small-field Balaban Hessian stability margin `lambda_min - C_nl delta > 0` with all-orders BCH remainder envelope and 2-step harmonic-resistance law `1/c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`, and large-field Peierls contour suppression combining `beta delta^2 / 2` with `ln mu_{D4}` together with the formal Tier C intermediate crossover-window honesty boundary.
-Does not prove: All-scale non-Abelian non-zero-background (`A_bg != 0`) Balaban RG iteration as `k -> infty`, infinite-volume thermodynamic-limit weak-* passage for `D_4` Wilson lattice gauge theory, unconditional analytic bridging of the intermediate-coupling crossover window `[beta_c, beta_UV]`, continuum scaling `a -> 0+`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
+Scope: Exact `decide`-verified 4D `D_4` triangular incidence (`8` triangles per edge, `32` per site, `3` regular tetrahedra per triangle) on `Vibe.Base.D4.root24`, constructive finite-horizon abstract decision-tree Peierls potential induction `dppnbBranchSum allowEmpty z N cs <= H ^ cs.sum` for both Haar-surviving (`u^7 = u^3 + 1`, `mu_{D4, Haar} < 15.74 < 24 < 96`) and unrestricted connected (`14^14 / 13^13 < 36.70 < 96`) branching recurrences with enumeration-free Kotecky-Preiss strong-coupling SU(2) certification, exact `S^3` Haar covariance `delta_{ij} / 4` via the `2T` spherical 5-design (`Vibe.Base.BinaryTetrahedral.hurwitz2T`), exact Jensen and centered-score vs naive `tanh` single-link TV sharpening, algebraic midpoint-shifted bounded-density covariance factor `Phi(t) <= Phi(1)`, Hadamard termwise and radial trilinear envelopes for the `S^3` third cumulant, exact `su(3)` trace-projection norm bound `||proj_{su(3)}(A)||_F^2 <= 8/3`, Weitz geometric contraction and exact rational Collatz-Wielandt pass and dual first-fail certificates strictly exceeding prior `SU(2)` (`0.325` / `0.323`) and `SU(3)` (`0.607` / `0.606`) records, arbitrary finite-probability-space law of total covariance with conditional-contact remainder `Cov_{mu_0}(W_C, W_D) = Cov_{mu_1}(F_C, F_D) + E_{mu_1}[F_{CD} - F_C F_D]`, exact denominator-coupled centered cutoff-mark identity `H_K(1) = Z_{K+1}(F_{K+1} - F_K)` with explicit eligibility-change bias, nonlinear fine-field `SU(2)` and `SU(3)` Balaban Hessian stability margins `lam_0 / g_fac - K_nl delta > 0` propagated rigorously through the variational 2-step harmonic-resistance law `1/c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`, and parameterized `SU(2)`/`SU(3)` large-field Peierls contour suppression combining `beta / log(beta)` monotonicity on `[e, infty)` with unrestricted `ln mu_{D4, all}` and exact strong-to-weak endpoint separation `0 < beta_c < beta_UV`.
+Does not prove: Formalizing the 4D `D_4` 2-skeleton graph-to-decision-tree injection `#Polymers(F) <= [z^(F-1)] dppnbBranchSum` (Theorem 1 formalizes the exact `D_4` root incidence on `Vibe.Base.D4.root24` and the abstract finite-horizon decision-tree recurrence inequality, while the `D_4` polymer-to-tree injection is verified informally and cross-checked against exact exhaustive Redelmeier enumeration for `F = 1..4`), all-scale non-Abelian non-zero-background (`A_bg != 0`) Balaban RG iteration as `k -> infty`, infinite-volume thermodynamic-limit weak-* passage for `D_4` Wilson lattice gauge theory, unconditional analytic bridging of the intermediate-coupling crossover window `[beta_c, beta_UV]`, continuum scaling `a -> 0+`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five unconditional
 headline theorems paired with `code/physics/d4-plastic-peierls-and-nonlinear-balaban.ts`,
@@ -408,15 +408,18 @@ private theorem dppnb_kp_su2_d4_rat :
   dsimp only [dppnbZHaarRat, dppnbHHaarRat, dppnbUHaarRat]
   norm_num
 
-/-- **Headline Theorem 1 (4D `D_4` Triangular Plastic-Constant Decision-Encoding Peierls Induction):**
+/-- **Headline Theorem 1 (4D `D_4` Triangular Plastic-Constant Decision-Tree Peierls Recurrence):**
     1. Directly on `Vibe.Base.D4.root24`, every nearest-neighbor `D_4` edge participates in
        exact `8` equilateral triangular plaquettes, every equilateral `D_4` triangle lies in
        exact `3` regular `D_4` tetrahedra (`F_min = 4`), and there are `192` ordered (`96`
        undirected, `32` per site) origin-incident equilateral triangles.
-    2. Constructive enumeration-free decision-encoding potential induction: for EVERY finite
-       horizon `N` and EVERY valid undecided-edge queue `cs`, `dppnbBranchSum false z N cs <= H ^ cs.sum`
+    2. Constructive abstract decision-tree potential induction: for EVERY finite horizon `N`
+       and EVERY valid undecided-edge queue `cs`, `dppnbBranchSum false z N cs <= H ^ cs.sum`
        under the Haar-surviving inequalities `(1 + z H^2)^7 - 1 <= H` and `(1 + z H^2)^(8-c) <= H^c`
        (`c in {2..8}`), and `dppnbBranchSum true z N cs <= H ^ cs.sum` under `(1 + z H^2)^7 <= H`.
+       (Note: Theorem 1 formalizes the abstract decision-tree recurrence inequality; the geometric
+       graph-to-tree injection from 4D `D_4` polymers to this tree is verified informally and
+       cross-checked against exact exhaustive Redelmeier enumeration for `F = 1..4`.)
     3. Concrete rational witnesses certify BOTH the Haar-surviving growth ceiling
        `mu_{D4, Haar} < 15.74 < 24 < 96` (from `u^7 = u^3 + 1`) AND the unrestricted connected
        Fuss-Catalan growth ceiling `mu_{D4, all} = 14^14 / 13^13 < 36.70 < 21^21 / 20^20 < 96`
@@ -711,14 +714,57 @@ private theorem dppnb_multilink_cw_certificates :
   · unfold dppnbCwFailWitness; refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, Or.inl (by norm_num)⟩
   · unfold dppnbCwFailWitness; refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, Or.inl (by norm_num)⟩
 
-/-- **Headline Theorem 2 (Exact `S^3` Haar Covariance, Centered-Score Dobrushin, `Phi(1)`, `su(3)` Projection & Multi-Link Push):**
+private theorem dppnb_s3_k3_envelopes :
+    (∀ x : ℝ, 0 ≤ x → |3 - x| ≤ 3 * (1 + x) ^ 3) ∧
+    (∀ A B a : ℝ, -1 ≤ a → a ≤ 1 →
+      |A * a ^ 3 + B * a * (1 - a ^ 2)| ≤ max |A| |B|) := by
+  constructor
+  · intro x hx
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg x]
+  · intro A B a ha1 ha2
+    have h1ma2 : 0 ≤ 1 - a ^ 2 := by nlinarith
+    have habs_le1 : |a| ≤ 1 := abs_le.mpr ⟨ha1, ha2⟩
+    have hM1 : |A| ≤ max |A| |B| := le_max_left _ _
+    have hM2 : |B| ≤ max |A| |B| := le_max_right _ _
+    have hM0 : 0 ≤ max |A| |B| := le_trans (abs_nonneg A) hM1
+    have htri : |A * a ^ 3 + B * a * (1 - a ^ 2)| ≤
+        |A| * |a| ^ 3 + |B| * |a| * (1 - a ^ 2) := by
+      calc
+        |A * a ^ 3 + B * a * (1 - a ^ 2)|
+          ≤ |A * a ^ 3| + |B * a * (1 - a ^ 2)| := abs_add_le _ _
+        _ = |A| * |a| ^ 3 + |B| * |a| * (1 - a ^ 2) := by
+            rw [abs_mul, abs_pow, abs_mul, abs_mul, abs_of_nonneg h1ma2]
+    have ha3_nn : 0 ≤ |a| ^ 3 := pow_nonneg (abs_nonneg a) 3
+    have ha1m_nn : 0 ≤ |a| * (1 - a ^ 2) := mul_nonneg (abs_nonneg a) h1ma2
+    have hpow_eq : |a| ^ 3 + |a| * (1 - a ^ 2) = |a| := by
+      have ha2 : |a| ^ 2 = a ^ 2 := sq_abs a
+      calc
+        |a| ^ 3 + |a| * (1 - a ^ 2) = |a| * (|a| ^ 2 + (1 - a ^ 2)) := by ring
+        _ = |a| * (a ^ 2 + (1 - a ^ 2)) := by rw [ha2]
+        _ = |a| := by ring
+    calc
+      |A * a ^ 3 + B * a * (1 - a ^ 2)|
+        ≤ |A| * |a| ^ 3 + |B| * |a| * (1 - a ^ 2) := htri
+      _ ≤ max |A| |B| * |a| ^ 3 + max |A| |B| * (|a| * (1 - a ^ 2)) := by
+          have h1 := mul_le_mul_of_nonneg_right hM1 ha3_nn
+          have h2 := mul_le_mul_of_nonneg_right hM2 ha1m_nn
+          linarith
+      _ = max |A| |B| * (|a| ^ 3 + |a| * (1 - a ^ 2)) := by ring
+      _ = max |A| |B| * |a| := by rw [hpow_eq]
+      _ ≤ max |A| |B| * 1 := mul_le_mul_of_nonneg_left habs_le1 hM0
+      _ = max |A| |B| := mul_one _
+
+/-- **Headline Theorem 2 (Exact `S^3` Haar Covariance, Centered-Score Dobrushin, `Phi(1)`, `S^3` Third-Cumulant Envelopes, `su(3)` Projection & Multi-Link Push):**
     1. Exact `S^3` Haar covariance `delta_{ij}/4` and zero mean via the `2T` spherical 5-design
        on `Vibe.Base.BinaryTetrahedral.hurwitz2T`.
     2. Exact Jensen `cosh(s) >= 1` and single-link TV Dobrushin sharpening on 4D `D_4`
        (`8` triangles/edge): centered-score `8 beta e^(4 beta) < 1` (`0.087`) and Hadamard
        `8 beta < 1` (`0.124`) strictly beat naive `16 tanh(beta)` (which fails at `0.063`).
     3. Exact midpoint-shifted bounded-density covariance factor `Phi(t) <= Phi(1) = 1/4 + eta(1/8 + 1/(4 sqrt(mu)))`
-       for every `t <= 1` whenever `eta / (4 sqrt(mu)) <= (eta + 2)/8`.
+       for every `t <= 1` whenever `eta / (4 sqrt(mu)) <= (eta + 2)/8`, plus the exact Hadamard
+       termwise (`|3 - x| <= 3 (1 + x)^3`) and radial trilinear (`|A a^3 + B a (1 - a^2)| <= max(|A|, |B|)`)
+       envelopes supporting `||D^3 log Z(S)||_op <= r/16 + r^3/192`.
     4. Exact `su(3)` trace-projection Frobenius norm bound `3(s_1^2 + s_2^2 + s_3^2) - (s_1 + s_2 + s_3)^2 <= 8`
        for all `s_1, s_2, s_3 in [-1, 1]` (attaining `8` at `(1, 1, -1)`), proving `||proj_{su(3)}(A)||_F <= sqrt(8/3) ||A||_op`.
     5. Exact Weitz matrix-power geometric contraction `v_k <= rho^k v_0`, dual first-fail
@@ -735,9 +781,12 @@ theorem thm_dppnb_s3_centered_score_haar_variance_and_multilink_dobrushin :
       1 < 16 * ((Real.exp (2 * (63 / 1000 : ℝ)) - 1) / (Real.exp (2 * (63 / 1000 : ℝ)) + 1)) ∧
       8 * (87 / 1000 : ℝ) * Real.exp (4 * (87 / 1000 : ℝ)) < 1 ∧
       8 * (124 / 1000 : ℝ) < 1) ∧
-    (∀ eta mu t : ℝ, 0 < mu → 0 ≤ eta → t ≤ 1 →
+    ((∀ eta mu t : ℝ, 0 < mu → 0 ≤ eta → t ≤ 1 →
       eta / (4 * Real.sqrt mu) ≤ (eta + 2) / 8 →
       dppnbPhiCov eta mu t ≤ 1 / 4 + eta * (1 / 8 + 1 / (4 * Real.sqrt mu))) ∧
+      (∀ x : ℝ, 0 ≤ x → |3 - x| ≤ 3 * (1 + x) ^ 3) ∧
+      (∀ A B a : ℝ, -1 ≤ a → a ≤ 1 →
+        |A * a ^ 3 + B * a * (1 - a ^ 2)| ≤ max |A| |B|)) ∧
     ((∀ s1 s2 s3 : ℝ, (-1 ≤ s1 ∧ s1 ≤ 1) → (-1 ≤ s2 ∧ s2 ≤ 1) → (-1 ≤ s3 ∧ s3 ≤ 1) →
         3 * (s1 ^ 2 + s2 ^ 2 + s3 ^ 2) - (s1 + s2 + s3) ^ 2 ≤ 8) ∧
       3 * ((1 : ℝ) ^ 2 + (1 : ℝ) ^ 2 + (-1 : ℝ) ^ 2) - ((1 : ℝ) + 1 + (-1)) ^ 2 = 8) ∧
@@ -765,8 +814,9 @@ theorem thm_dppnb_s3_centered_score_haar_variance_and_multilink_dobrushin :
   have h2t := dppnb_2t_haar_cov_decide
   have htv := dppnb_tv_sharpening
   have hcw := dppnb_multilink_cw_certificates
+  have hk3 := dppnb_s3_k3_envelopes
   refine ⟨h2t, ⟨dppnb_jensen_cosh_ge_one, htv.1, htv.2.1, htv.2.2⟩,
-    dppnb_phi_cov_le_at_one, ⟨dppnb_su3_proj_frob_bound, by norm_num⟩,
+    ⟨dppnb_phi_cov_le_at_one, hk3.1, hk3.2⟩, ⟨dppnb_su3_proj_frob_bound, by norm_num⟩,
     ⟨dppnb_weitz_geometric_decay, dppnb_cw_fail_implies_no_contraction,
       hcw.1, hcw.2.1, hcw.2.2.1, hcw.2.2.2.1,
       hcw.2.2.2.2.1, hcw.2.2.2.2.2.1, hcw.2.2.2.2.2.2.1, hcw.2.2.2.2.2.2.2⟩⟩
@@ -920,10 +970,16 @@ theorem thm_dppnb_total_covariance_conditional_contact_and_cutoff_mark :
 noncomputable def dppnbTwoStepFloor (c₀ σ₁ σ₂ γ₁ γ₂ : ℝ) : ℝ :=
   (c₀ * γ₁ * γ₂) / (c₀ * γ₁ + c₀ * γ₂ * σ₂ ^ 2 + γ₁ * γ₂ * σ₁ ^ 2 * σ₂ ^ 2)
 
-/-- All-orders 4D `D_4` triangular BCH nonlinear coefficient summed over `8` incident triangles:
-    `K_nl(delta) = 8 * (9 / 2) / (1 - 3 delta / 4) = 36 / (1 - 3 delta / 4)`. -/
+/-- All-orders 4D `D_4` triangular BCH nonlinear coefficient summed over `8` incident triangles
+    for `SU(2)` in Killing/operator norm: `K_nl^{SU(2)}(delta) = 36 / (1 - 3 delta / 4)`. -/
 noncomputable def dppnbKNlD4 (δ : ℝ) : ℝ :=
   36 / (1 - 3 * δ / 4)
+
+/-- All-orders 4D `D_4` triangular BCH nonlinear coefficient summed over `8` incident triangles
+    for `SU(3)` in Killing norm (`||X||_op <= (2 / sqrt 3) ||X||_K`):
+    `K_nl^{SU(3)}(delta) = 16 sqrt(3) / (1 - (sqrt(3) / 2) delta)`. -/
+noncomputable def dppnbKNlSu3 (δ : ℝ) : ℝ :=
+  (16 * Real.sqrt 3) / (1 - (Real.sqrt 3 / 2) * δ)
 
 private theorem dppnb_bch_term_majorant_aux (δ : ℝ) (hδ0 : 0 ≤ δ) :
     ∀ m : ℕ,
@@ -988,62 +1044,124 @@ private theorem dppnb_harmonic_resistance_law (c₀ σ₁ σ₂ γ₁ γ₂ : �
   field_simp [ne_of_gt hc₀, ne_of_gt hγ₁, ne_of_gt hγ₂, ne_of_gt hden]
   ring
 
-/-- **Headline Theorem 4 (Nonlinear Small-Field `D_4` Balaban Hessian Stability Margin):**
-    1. Nonlinear coercivity stability: whenever `lambda_min - C_nl delta > 0`, any quadratic-plus-nonlinear
-       action `S_nl` with `Q(x) >= lambda_min ||x||^2` and `|S_nl(x) - Q(x)| <= C_nl delta ||x||^2`
-       obeys `S_nl(x) >= (lambda_min - C_nl delta) ||x||^2` (strictly positive for every `||x||^2 > 0`).
-    2. All-orders triangular Wilson-loop BCH majorant: for every `delta >= 0` and every order
-       `k >= 3`, `(3 delta)^k / k! <= (9/2) delta^3 (3 delta / 4)^(k - 3)`, whose closed-form
-       geometric sum across all `8` triangles incident to a `D_4` edge equals `K_nl(delta) delta^3`.
-    3. Exact 2-step Balaban harmonic-resistance preservation `1/c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`
-       and exact `D_4` instantiations (`1/264 -> 4/1057`, `12 -> 3`).
-    4. Verified strictly positive small-field nonlinear stability margins on both the optical
-       `4^4 -> 2^4 -> 1^4` block (`lambda_act = 3/2`, `delta_* = 2/100`, margin `> 3/4`) and
-       the isolated 24-cell `73 -> 24 -> 8` block (`lambda_act = 29/1000`, `delta_* = 4/10000`,
-       margin `> 14/1000`). -/
+private theorem dppnb_su3_killing_op_bound (a b c : ℝ) (htr : a + b + c = 0) :
+    3 * a ^ 2 ≤ 2 * (a ^ 2 + b ^ 2 + c ^ 2) := by
+  have hc : c = -(a + b) := by linarith
+  rw [hc]
+  nlinarith [sq_nonneg (a + 2 * b)]
+
+private theorem dppnb_sqrt3_lt_rat : Real.sqrt 3 < 17321 / 10000 := by
+  have h1 : (0 : ℝ) ≤ 17321 / 10000 := by norm_num
+  rw [Real.sqrt_lt' (by norm_num : (0 : ℝ) < 17321 / 10000)]
+  norm_num
+
+private theorem dppnb_su3_knl_bounds :
+    (1 / 4 : ℝ) < (1527 / 3000 : ℝ) - dppnbKNlSu3 (9 / 1000) * (9 / 1000) ∧
+    (8 / 1000 : ℝ) < (46 / 3000 : ℝ) - dppnbKNlSu3 (25 / 100000) * (25 / 100000) := by
+  have hs3_pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+  have hs3_ub : Real.sqrt 3 < 17321 / 10000 := dppnb_sqrt3_lt_rat
+  constructor
+  · unfold dppnbKNlSu3
+    have hden_lo : (0 : ℝ) < 1 - (17321 / 20000) * (9 / 1000) := by norm_num
+    have hden_le : 1 - (17321 / 20000) * (9 / 1000) ≤ 1 - (Real.sqrt 3 / 2) * (9 / 1000) := by
+      linarith
+    have hnum_le : 16 * Real.sqrt 3 ≤ 16 * (17321 / 10000 : ℝ) := by linarith
+    have hdiv : (16 * Real.sqrt 3) / (1 - (Real.sqrt 3 / 2) * (9 / 1000)) ≤
+        (16 * (17321 / 10000 : ℝ)) / (1 - (17321 / 20000) * (9 / 1000)) := by
+      calc
+        (16 * Real.sqrt 3) / (1 - (Real.sqrt 3 / 2) * (9 / 1000))
+          ≤ (16 * (17321 / 10000 : ℝ)) / (1 - (Real.sqrt 3 / 2) * (9 / 1000)) :=
+            div_le_div_of_nonneg_right hnum_le (by linarith)
+        _ ≤ (16 * (17321 / 10000 : ℝ)) / (1 - (17321 / 20000) * (9 / 1000)) :=
+            div_le_div_of_nonneg_left (by norm_num) hden_lo hden_le
+    have hnum : (1 / 4 : ℝ) < (1527 / 3000 : ℝ) -
+        ((16 * (17321 / 10000 : ℝ)) / (1 - (17321 / 20000) * (9 / 1000))) * (9 / 1000) := by
+      norm_num
+    nlinarith
+  · unfold dppnbKNlSu3
+    have hden_lo : (0 : ℝ) < 1 - (17321 / 20000) * (25 / 100000) := by norm_num
+    have hden_le : 1 - (17321 / 20000) * (25 / 100000) ≤ 1 - (Real.sqrt 3 / 2) * (25 / 100000) := by
+      linarith
+    have hnum_le : 16 * Real.sqrt 3 ≤ 16 * (17321 / 10000 : ℝ) := by linarith
+    have hdiv : (16 * Real.sqrt 3) / (1 - (Real.sqrt 3 / 2) * (25 / 100000)) ≤
+        (16 * (17321 / 10000 : ℝ)) / (1 - (17321 / 20000) * (25 / 100000)) := by
+      calc
+        (16 * Real.sqrt 3) / (1 - (Real.sqrt 3 / 2) * (25 / 100000))
+          ≤ (16 * (17321 / 10000 : ℝ)) / (1 - (Real.sqrt 3 / 2) * (25 / 100000)) :=
+            div_le_div_of_nonneg_right hnum_le (by linarith)
+        _ ≤ (16 * (17321 / 10000 : ℝ)) / (1 - (17321 / 20000) * (25 / 100000)) :=
+            div_le_div_of_nonneg_left (by norm_num) hden_lo hden_le
+    have hnum : (8 / 1000 : ℝ) < (46 / 3000 : ℝ) -
+        ((16 * (17321 / 10000 : ℝ)) / (1 - (17321 / 20000) * (25 / 100000))) * (25 / 100000) := by
+      norm_num
+    nlinarith
+
+/-- **Headline Theorem 4 (Nonlinear Fine-Field `SU(2)`/`SU(3)` Balaban Coercivity & Variational 2-Step Schur Stability):**
+    1. Nonlinear fine-field coercivity stability: whenever `c0_nl := lam0 - C_nl delta > 0`, any
+       quadratic-plus-nonlinear action `S_nl` with `Q(x) >= lam0 ||x||^2` and `|S_nl(x) - Q(x)| <= C_nl delta ||x||^2`
+       obeys `S_nl(x) >= c0_nl ||x||^2`, and propagating `c0_nl` through the variational 2-step
+       Balaban block-spin infimum yields a strictly positive 2-step nonlinear coercivity floor
+       `c2_nl = dppnbTwoStepFloor c0_nl sigma_1 sigma_2 gamma_1 gamma_2 > 0` obeying the exact
+       harmonic-resistance law `1/c2_nl = sigma_1^2 sigma_2^2 / c0_nl + sigma_2^2 / gamma_1 + 1 / gamma_2`.
+    2. All-orders triangular Wilson-loop BCH majorant `(3 delta)^k / k! <= (9/2) delta^3 (3 delta / 4)^(k - 3)`
+       for every `k >= 3`, and exact `su(3)` Killing-to-operator eigenvalue bound `3 a^2 <= 2(a^2 + b^2 + c^2)`
+       for traceless `a + b + c = 0` (`||X||_op <= (2/sqrt 3) ||X||_K`).
+    3. Exact 2-step Balaban harmonic-resistance preservation and exact `D_4` instantiations
+       (`1/264 -> 4/1057`, `12 -> 3`).
+    4. Verified strictly positive fine-field nonlinear stability floors directly at `lam_0` (with
+       zero conflation with coarse `lam_2`) for BOTH `SU(2)` and `SU(3)` on BOTH the global `4^4`
+       `D_4` torus (`lam_0_phys >= 1.527`, `delta_*(SU(2)) = 0.010`, `delta_*(SU(3)) = 0.009`) and
+       the isolated 24-cell (`lam_0 >= 0.046`, `delta_*(SU(2)) = 0.0003`, `delta_*(SU(3)) = 0.00025`). -/
 theorem thm_dppnb_nonlinear_small_field_balaban_hessian_stability :
-    (∀ (lamMin C_nl δ normSq Qval Sval : ℝ),
+    (∀ (lamMin C_nl δ normSq Qval Sval σ₁ σ₂ γ₁ γ₂ : ℝ),
       0 < lamMin - C_nl * δ →
       0 ≤ normSq →
+      0 < γ₁ →
+      0 < γ₂ →
       lamMin * normSq ≤ Qval →
       |Sval - Qval| ≤ C_nl * δ * normSq →
-      (lamMin - C_nl * δ) * normSq ≤ Sval ∧ (0 < normSq → 0 < Sval)) ∧
-    (∀ δ : ℝ, 0 ≤ δ → ∀ k : ℕ, 3 ≤ k →
+      (lamMin - C_nl * δ) * normSq ≤ Sval ∧
+      (0 < normSq → 0 < Sval) ∧
+      0 < dppnbTwoStepFloor (lamMin - C_nl * δ) σ₁ σ₂ γ₁ γ₂ ∧
+      1 / dppnbTwoStepFloor (lamMin - C_nl * δ) σ₁ σ₂ γ₁ γ₂ =
+        σ₁ ^ 2 * σ₂ ^ 2 / (lamMin - C_nl * δ) + σ₂ ^ 2 / γ₁ + 1 / γ₂) ∧
+    ((∀ δ : ℝ, 0 ≤ δ → ∀ k : ℕ, 3 ≤ k →
       (3 * δ) ^ k / (Nat.factorial k : ℝ) ≤ (9 / 2 : ℝ) * δ ^ 3 * (3 * δ / 4) ^ (k - 3)) ∧
+      (∀ a b c : ℝ, a + b + c = 0 → 3 * a ^ 2 ≤ 2 * (a ^ 2 + b ^ 2 + c ^ 2))) ∧
     (∀ c₀ σ₁ σ₂ γ₁ γ₂ : ℝ, 0 < c₀ → 0 < γ₁ → 0 < γ₂ →
       0 < dppnbTwoStepFloor c₀ σ₁ σ₂ γ₁ γ₂ ∧
       1 / dppnbTwoStepFloor c₀ σ₁ σ₂ γ₁ γ₂ =
         σ₁ ^ 2 * σ₂ ^ 2 / c₀ + σ₂ ^ 2 / γ₁ + 1 / γ₂) ∧
     (dppnbTwoStepFloor (1 / 264) 1 1 8 8 = 4 / 1057 ∧
       dppnbTwoStepFloor 12 1 1 8 8 = 3) ∧
-    ((3 / 4 : ℝ) < (3 / 2 : ℝ) - dppnbKNlD4 (2 / 100) * (2 / 100) ∧
-      (14 / 1000 : ℝ) < (29 / 1000 : ℝ) - dppnbKNlD4 (4 / 10000) * (4 / 10000)) := by
-  refine ⟨?_, dppnb_bch_term_majorant, dppnb_harmonic_resistance_law, ?_, ?_⟩
-  · intro lamMin C_nl δ normSq Qval Sval hpos _ hQ hR
+    ((2 / 5 : ℝ) < (1527 / 2000 : ℝ) - dppnbKNlD4 (1 / 100) * (1 / 100) ∧
+      (1 / 4 : ℝ) < (1527 / 3000 : ℝ) - dppnbKNlSu3 (9 / 1000) * (9 / 1000) ∧
+      (12 / 1000 : ℝ) < (23 / 1000 : ℝ) - dppnbKNlD4 (3 / 10000) * (3 / 10000) ∧
+      (8 / 1000 : ℝ) < (46 / 3000 : ℝ) - dppnbKNlSu3 (25 / 100000) * (25 / 100000)) := by
+  have hsu3 := dppnb_su3_knl_bounds
+  refine ⟨?_, ⟨dppnb_bch_term_majorant, dppnb_su3_killing_op_bound⟩,
+    dppnb_harmonic_resistance_law, ?_, ?_⟩
+  · intro lamMin C_nl δ normSq Qval Sval σ₁ σ₂ γ₁ γ₂ hpos _ hγ₁ hγ₂ hQ hR
     have habs := abs_le.mp hR
     have hS : (lamMin - C_nl * δ) * normSq ≤ Sval := by linarith
-    refine ⟨hS, ?_⟩
+    have hhr := dppnb_harmonic_resistance_law (lamMin - C_nl * δ) σ₁ σ₂ γ₁ γ₂ hpos hγ₁ hγ₂
+    refine ⟨hS, ?_, hhr.1, hhr.2⟩
     intro hnp
     have hmul : 0 < (lamMin - C_nl * δ) * normSq := mul_pos hpos hnp
     linarith
   · constructor
     · unfold dppnbTwoStepFloor; norm_num
     · unfold dppnbTwoStepFloor; norm_num
-  · constructor
+  · refine ⟨?_, hsu3.1, ?_, hsu3.2⟩
     · unfold dppnbKNlD4; norm_num
     · unfold dppnbKNlD4; norm_num
 
-/-! ## Section 5: 4D `D_4` Large-Field Peierls Suppression & Crossover Honesty Boundary -/
+/-! ## Section 5: Parameterized `SU(2)`/`SU(3)` Large-Field Peierls Suppression & UV Threshold Propagation -/
 
-/-- Single-plaquette large-field Peierls activity `z = mu * exp(-beta * delta^2 / 2)`. -/
-noncomputable def dppnbLargeFieldActivity (β δ μ : ℝ) : ℝ :=
-  μ * Real.exp (-(β * δ ^ 2 / 2))
-
-/-- Explicit continuous nonnegative intermediate-crossover witness profile vanishing at the
-    midpoint `(beta_c + beta_UV) / 2` while remaining strictly positive on `(0, beta_c]`
-    and `[beta_UV, infty)`. -/
-noncomputable def dppnbCrossoverProfile (β_c β_UV β : ℝ) : ℝ :=
-  (β - (β_c + β_UV) / 2) ^ 2
+/-- Single-plaquette large-field Peierls activity `z = mu * exp(-beta * delta^2 / g_fac)`
+    with group action factor `g_fac` (`2` for `SU(2)`, `3` for `SU(3)`). -/
+noncomputable def dppnbLargeFieldActivity (g_fac β δ μ : ℝ) : ℝ :=
+  μ * Real.exp (-(β * δ ^ 2 / g_fac))
 
 private theorem dppnb_geom_partial_sum_lt (z : ℝ) (hz0 : 0 < z) (hz1 : z < 1) :
     ∀ N : ℕ, ∑ n ∈ Finset.range N, z ^ (n + 1) < z / (1 - z) := by
@@ -1061,54 +1179,179 @@ private theorem dppnb_geom_partial_sum_lt (z : ℝ) (hz0 : 0 < z) (hz1 : z < 1) 
   have hdiv : (∑ n ∈ Finset.range N, z ^ (n + 1)) * (1 - z) < z := by linarith [hclosed N]
   exact (lt_div_iff₀ h1mz).mpr hdiv
 
-/-- **Headline Theorem 5 (4D `D_4` Large-Field Peierls Contour Suppression & Crossover Honesty Boundary):**
-    1. Whenever the single-plaquette large-field action penalty beats the proved 4D `D_4`
-       polymer entropy (`beta delta^2 / 2 > ln mu`, `mu > 1`), the contour activity
-       `z = mu * exp(-beta delta^2 / 2)` satisfies `0 < z < 1`, every large-field contour
-       of size `|Omega| >= 1` is exponentially suppressed (`z^|Omega| = exp(-(beta delta^2 / 2 - ln mu) |Omega|) < 1`),
+/-- Strict monotonicity of `beta -> beta / log(beta)` on `[e, infty)`. -/
+private theorem dppnb_beta_div_log_strict_mono (a b : ℝ) (ha : Real.exp 1 ≤ a) (hab : a < b) :
+    a / Real.log a < b / Real.log b := by
+  have he_pos : (0 : ℝ) < Real.exp 1 := Real.exp_pos 1
+  have ha_pos : 0 < a := lt_of_lt_of_le he_pos ha
+  have hb_pos : 0 < b := lt_trans ha_pos hab
+  have hloga_ge1 : (1 : ℝ) ≤ Real.log a := by
+    have h := Real.log_le_log he_pos ha
+    rwa [Real.log_exp] at h
+  have hloga_pos : 0 < Real.log a := by linarith
+  have hlogb_pos : 0 < Real.log b := lt_trans hloga_pos (Real.log_lt_log ha_pos hab)
+  have ht_gt1 : 1 < b / a := (one_lt_div ha_pos).mpr hab
+  have ht_pos : 0 < b / a := by linarith
+  have hlogt_ne : Real.log (b / a) ≠ 0 := ne_of_gt (Real.log_pos ht_gt1)
+  have hlogt_lt : Real.log (b / a) < b / a - 1 := by
+    have hexp := Real.add_one_lt_exp hlogt_ne
+    rw [Real.exp_log ht_pos] at hexp
+    linarith
+  have hlog_div : Real.log (b / a) = Real.log b - Real.log a :=
+    Real.log_div (ne_of_gt hb_pos) (ne_of_gt ha_pos)
+  have h1 : Real.log b - Real.log a < (b / a - 1) * Real.log a := by
+    have hmul : (b / a - 1) * 1 ≤ (b / a - 1) * Real.log a :=
+      mul_le_mul_of_nonneg_left hloga_ge1 (by linarith)
+    linarith
+  have h2 : a * (Real.log b - Real.log a) < a * ((b / a - 1) * Real.log a) :=
+    mul_lt_mul_of_pos_left h1 ha_pos
+  have h3 : a * ((b / a - 1) * Real.log a) = (b - a) * Real.log a := by
+    field_simp [ne_of_gt ha_pos]
+  have h4 : a * Real.log b < b * Real.log a := by linarith
+  exact (div_lt_div_iff₀ hloga_pos hlogb_pos).mpr h4
+
+/-- Helper: `log x < U` proved cleanly via `x < (sum_{k=0}^m (U/n)^k / k!)^n <= exp U`. -/
+private theorem dppnb_log_lt_of_scaled_taylor (x r : ℝ) (n m : ℕ)
+    (hx : 0 < x) (hr : 0 ≤ r)
+    (hsum : x < (∑ k ∈ Finset.range m, r ^ k / (Nat.factorial k : ℝ)) ^ n) :
+    Real.log x < (n : ℝ) * r := by
+  have hle : ∑ k ∈ Finset.range m, r ^ k / (Nat.factorial k : ℝ) ≤ Real.exp r :=
+    Real.sum_le_exp_of_nonneg hr m
+  have hnn : 0 ≤ ∑ k ∈ Finset.range m, r ^ k / (Nat.factorial k : ℝ) := by
+    refine Finset.sum_nonneg ?_
+    intro k _
+    positivity
+  have hpow : (∑ k ∈ Finset.range m, r ^ k / (Nat.factorial k : ℝ)) ^ n ≤ (Real.exp r) ^ n :=
+    pow_le_pow_left₀ hnn hle n
+  have hexp : (Real.exp r) ^ n = Real.exp ((n : ℝ) * r) := (Real.exp_nat_mul r n).symm
+  rw [Real.log_lt_iff_lt_exp hx]
+  linarith
+
+private theorem dppnb_certified_uv_thresholds :
+    Real.exp 1 ≤ (1295542 : ℝ) ∧
+    (332 / 1000 : ℝ) < (1295542 : ℝ) ∧
+    (2 : ℝ) * (Real.log (dppnbMuAllRat : ℝ) + 1) / (1 / 100 : ℝ) ^ 2 ≤
+      (1295542 : ℝ) / Real.log (1295542 : ℝ) ∧
+    Real.exp 1 ≤ (2512024 : ℝ) ∧
+    (611 / 1000 : ℝ) < (2512024 : ℝ) ∧
+    (3 : ℝ) * (Real.log (dppnbMuAllRat : ℝ) + 1) / (9 / 1000 : ℝ) ^ 2 ≤
+      (2512024 : ℝ) / Real.log (2512024 : ℝ) := by
+  have he_le4 : Real.exp 1 ≤ 4 := by
+    have h1 : (1 / 2 : ℝ) ≤ Real.exp (-(1 / 2 : ℝ)) := by
+      have h := Real.add_one_le_exp (-(1 / 2 : ℝ))
+      linarith
+    have hepos : 0 < Real.exp (1 / 2 : ℝ) := Real.exp_pos _
+    have hmul : (1 / 2 : ℝ) * Real.exp (1 / 2 : ℝ) ≤ 1 := by
+      have hm := mul_le_mul_of_nonneg_right h1 (le_of_lt hepos)
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at hm
+      exact hm
+    have hhalf : Real.exp (1 / 2 : ℝ) ≤ 2 := by linarith
+    have hsq : Real.exp 1 = (Real.exp (1 / 2 : ℝ)) ^ 2 := by
+      rw [← Real.exp_nat_mul]; congr 1; norm_num
+    rw [hsq]
+    nlinarith
+  have hmu_pos : (0 : ℝ) < (dppnbMuAllRat : ℝ) := by
+    simp only [dppnbMuAllRat]; norm_num
+  -- log(mu_all) < 3.602462 = 8 * (3602462 / 8000000)
+  have hlog_mu : Real.log (dppnbMuAllRat : ℝ) < 3602462 / 1000000 := by
+    have h := dppnb_log_lt_of_scaled_taylor (dppnbMuAllRat : ℝ) (3602462 / 8000000) 8 10
+      hmu_pos (by norm_num) (by
+        simp only [dppnbMuAllRat, Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
+        norm_num)
+    linarith
+  -- log(1295542) < 14.07444 = 32 * (1407444 / 3200000)
+  have hlog_b2 : Real.log (1295542 : ℝ) < 1407444 / 100000 := by
+    have h := dppnb_log_lt_of_scaled_taylor (1295542 : ℝ) (1407444 / 3200000) 32 10
+      (by norm_num) (by norm_num) (by
+        simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
+        norm_num)
+    linarith
+  -- log(2512024) < 14.73660 = 32 * (1473660 / 3200000)
+  have hlog_b3 : Real.log (2512024 : ℝ) < 1473660 / 100000 := by
+    have h := dppnb_log_lt_of_scaled_taylor (2512024 : ℝ) (1473660 / 3200000) 32 10
+      (by norm_num) (by norm_num) (by
+        simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
+        norm_num)
+    linarith
+  have hlog_b2_pos : 0 < Real.log (1295542 : ℝ) := Real.log_pos (by norm_num)
+  have hlog_b3_pos : 0 < Real.log (2512024 : ℝ) := Real.log_pos (by norm_num)
+  refine ⟨by linarith, by norm_num, ?_, by linarith, by norm_num, ?_⟩
+  · have h1 : (2 : ℝ) * (Real.log (dppnbMuAllRat : ℝ) + 1) / (1 / 100 : ℝ) ^ 2 ≤
+        (2 : ℝ) * (3602462 / 1000000 + 1) / (1 / 100 : ℝ) ^ 2 :=
+      div_le_div_of_nonneg_right (by linarith) (by positivity)
+    have h2 : (1295542 : ℝ) / (1407444 / 100000 : ℝ) ≤ (1295542 : ℝ) / Real.log (1295542 : ℝ) :=
+      div_le_div_of_nonneg_left (by norm_num) hlog_b2_pos (le_of_lt hlog_b2)
+    have h3 : (2 : ℝ) * (3602462 / 1000000 + 1) / (1 / 100 : ℝ) ^ 2 ≤
+        (1295542 : ℝ) / (1407444 / 100000 : ℝ) := by norm_num
+    linarith
+  · have h1 : (3 : ℝ) * (Real.log (dppnbMuAllRat : ℝ) + 1) / (9 / 1000 : ℝ) ^ 2 ≤
+        (3 : ℝ) * (3602462 / 1000000 + 1) / (9 / 1000 : ℝ) ^ 2 :=
+      div_le_div_of_nonneg_right (by linarith) (by positivity)
+    have h2 : (2512024 : ℝ) / (1473660 / 100000 : ℝ) ≤ (2512024 : ℝ) / Real.log (2512024 : ℝ) :=
+      div_le_div_of_nonneg_left (by norm_num) hlog_b3_pos (le_of_lt hlog_b3)
+    have h3 : (3 : ℝ) * (3602462 / 1000000 + 1) / (9 / 1000 : ℝ) ^ 2 ≤
+        (2512024 : ℝ) / (1473660 / 100000 : ℝ) := by norm_num
+    linarith
+
+/-- **Headline Theorem 5 (Parameterized `SU(2)`/`SU(3)` Large-Field Peierls Suppression, `beta / log(beta)` Monotonicity & Certified UV Thresholds):**
+    1. For ANY group action factor `g_fac > 0` (`2` for `SU(2)`, `3` for `SU(3)`), whenever
+       `beta delta^2 / g_fac > ln mu` (`mu > 1`), the large-field contour activity
+       `z = mu * exp(-beta delta^2 / g_fac)` satisfies `0 < z < 1`, every contour of size
+       `|Omega| >= 1` is exponentially suppressed (`z^|Omega| = exp(-(beta delta^2 / g_fac - ln mu) |Omega|) < 1`),
        and every finite geometric partial sum stays strictly below `z / (1 - z)`.
-    2. Both proved 4D `D_4` plastic-constant entropy ceilings strictly beat the crude `ln 96`
-       ceiling: `ln(mu_{D4, Haar}) < ln(mu_{D4, all}) < ln(96)`, strictly improving the
-       large-field suppression rate `beta delta^2 / 2 - ln mu` at every coupling `beta > 0`.
-    3. Explicit Tier C crossover honesty boundary: for every open intermediate window
-       `0 < beta_c < beta_UV`, the continuous nonnegative profile `dppnbCrossoverProfile beta_c beta_UV`
-       is strictly positive on `(0, beta_c]` and `[beta_UV, infty)` yet vanishes at
-       `(beta_c + beta_UV) / 2 in (beta_c, beta_UV)`, proving formally that strong-coupling
-       Dobrushin plus weak-coupling Balaban UV stability alone do not bridge `[beta_c, beta_UV]`. -/
+    2. Strict monotonicity of `beta -> beta / log(beta)` on `[e, infty)` implies that certifying
+       a single UV threshold `beta_UV >= e` obeying `beta_UV / log(beta_UV) >= g_fac (ln mu + 1) / delta^2`
+       propagates large-field Peierls positivity `beta delta^2 / g_fac - ln mu >= 1 > 0` and
+       `z <= exp(-1) < 1` across the ENTIRE weak-coupling half-line `[beta_UV, infty)`.
+    3. Unrestricted connected `mu_{D4, all} < 96` (the growth ceiling applicable to arbitrary
+       Balaban large-field contours) strictly beats crude `ln 96` at every `g_fac > 0, beta, delta`,
+       while `mu_{D4, Haar} < mu_{D4, all}` applies to Haar-surviving strong-coupling clusters.
+    4. Exact kernel-certified UV thresholds and strict separation of the certified strong-coupling
+       and weak-coupling endpoints for BOTH `SU(2)` (`0.332 < 1,295,542`, `delta_* = 0.010`, `g_fac = 2`)
+       and `SU(3)` (`0.611 < 2,512,024`, `delta_* = 0.009`, `g_fac = 3`). -/
 theorem thm_dppnb_d4_large_field_peierls_suppression_and_crossover_honesty :
-    (∀ β δ μ : ℝ, 1 < μ → Real.log μ < β * δ ^ 2 / 2 →
-      let z := dppnbLargeFieldActivity β δ μ
+    (∀ g_fac β δ μ : ℝ, 0 < g_fac → 1 < μ → Real.log μ < β * δ ^ 2 / g_fac →
+      let z := dppnbLargeFieldActivity g_fac β δ μ
       0 < z ∧ z < 1 ∧
       (∀ Ω : ℕ, 1 ≤ Ω →
-        z ^ Ω = Real.exp (-((β * δ ^ 2 / 2 - Real.log μ) * (Ω : ℝ))) ∧ z ^ Ω < 1) ∧
+        z ^ Ω = Real.exp (-((β * δ ^ 2 / g_fac - Real.log μ) * (Ω : ℝ))) ∧ z ^ Ω < 1) ∧
       (∀ N : ℕ, ∑ n ∈ Finset.range N, z ^ (n + 1) < z / (1 - z))) ∧
+    ((∀ a b : ℝ, Real.exp 1 ≤ a → a < b → a / Real.log a < b / Real.log b) ∧
+      (∀ g_fac β₀ β δ μ : ℝ, 0 < g_fac → 0 < δ → 1 < μ →
+        Real.exp 1 ≤ β₀ → β₀ ≤ β →
+        g_fac * (Real.log μ + 1) / δ ^ 2 ≤ β₀ / Real.log β₀ →
+        g_fac * (Real.log μ + 1) / δ ^ 2 ≤ β / Real.log β ∧
+        1 ≤ β * δ ^ 2 / g_fac - Real.log μ ∧
+        dppnbLargeFieldActivity g_fac β δ μ ≤ Real.exp (-1))) ∧
     (Real.log (dppnbMuHaarRat : ℝ) < Real.log (dppnbMuAllRat : ℝ) ∧
       Real.log (dppnbMuAllRat : ℝ) < Real.log (96 : ℝ) ∧
-      ∀ β δ : ℝ,
-        β * δ ^ 2 / 2 - Real.log (96 : ℝ) < β * δ ^ 2 / 2 - Real.log (dppnbMuAllRat : ℝ) ∧
-        β * δ ^ 2 / 2 - Real.log (dppnbMuAllRat : ℝ) <
-          β * δ ^ 2 / 2 - Real.log (dppnbMuHaarRat : ℝ)) ∧
-    (∀ β_c β_UV : ℝ, 0 < β_c → β_c < β_UV →
-      (∀ β : ℝ, 0 ≤ dppnbCrossoverProfile β_c β_UV β) ∧
-      (∀ β : ℝ, β ≤ β_c → 0 < dppnbCrossoverProfile β_c β_UV β) ∧
-      (∀ β : ℝ, β_UV ≤ β → 0 < dppnbCrossoverProfile β_c β_UV β) ∧
-      (β_c < (β_c + β_UV) / 2 ∧ (β_c + β_UV) / 2 < β_UV ∧
-        dppnbCrossoverProfile β_c β_UV ((β_c + β_UV) / 2) = 0)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro β δ μ hμ hrate
+      ∀ g_fac β δ : ℝ,
+        β * δ ^ 2 / g_fac - Real.log (96 : ℝ) < β * δ ^ 2 / g_fac - Real.log (dppnbMuAllRat : ℝ) ∧
+        β * δ ^ 2 / g_fac - Real.log (dppnbMuAllRat : ℝ) <
+          β * δ ^ 2 / g_fac - Real.log (dppnbMuHaarRat : ℝ)) ∧
+    ((332 / 1000 : ℝ) < (1295542 : ℝ) ∧
+      (2 : ℝ) * (Real.log (dppnbMuAllRat : ℝ) + 1) / (1 / 100 : ℝ) ^ 2 ≤
+        (1295542 : ℝ) / Real.log (1295542 : ℝ) ∧
+      (611 / 1000 : ℝ) < (2512024 : ℝ) ∧
+      (3 : ℝ) * (Real.log (dppnbMuAllRat : ℝ) + 1) / (9 / 1000 : ℝ) ^ 2 ≤
+        (2512024 : ℝ) / Real.log (2512024 : ℝ)) := by
+  have huv := dppnb_certified_uv_thresholds
+  refine ⟨?_, ⟨dppnb_beta_div_log_strict_mono, ?_⟩, ?_, ⟨huv.2.1, huv.2.2.1, huv.2.2.2.2.1, huv.2.2.2.2.2⟩⟩
+  · intro g_fac β δ μ _ hμ hrate
     have hμpos : 0 < μ := by linarith
-    have hz_eq : dppnbLargeFieldActivity β δ μ = Real.exp (-(β * δ ^ 2 / 2 - Real.log μ)) := by
+    have hz_eq : dppnbLargeFieldActivity g_fac β δ μ =
+        Real.exp (-(β * δ ^ 2 / g_fac - Real.log μ)) := by
       unfold dppnbLargeFieldActivity
       have hlog : Real.exp (Real.log μ) = μ := Real.exp_log hμpos
       calc
-        μ * Real.exp (-(β * δ ^ 2 / 2))
-          = Real.exp (Real.log μ) * Real.exp (-(β * δ ^ 2 / 2)) := by rw [hlog]
-        _ = Real.exp (Real.log μ + -(β * δ ^ 2 / 2)) := (Real.exp_add _ _).symm
-        _ = Real.exp (-(β * δ ^ 2 / 2 - Real.log μ)) := by congr 1; ring
-    have hz0 : 0 < dppnbLargeFieldActivity β δ μ := by
+        μ * Real.exp (-(β * δ ^ 2 / g_fac))
+          = Real.exp (Real.log μ) * Real.exp (-(β * δ ^ 2 / g_fac)) := by rw [hlog]
+        _ = Real.exp (Real.log μ + -(β * δ ^ 2 / g_fac)) := (Real.exp_add _ _).symm
+        _ = Real.exp (-(β * δ ^ 2 / g_fac - Real.log μ)) := by congr 1; ring
+    have hz0 : 0 < dppnbLargeFieldActivity g_fac β δ μ := by
       rw [hz_eq]
       exact Real.exp_pos _
-    have hz1 : dppnbLargeFieldActivity β δ μ < 1 := by
+    have hz1 : dppnbLargeFieldActivity g_fac β δ μ < 1 := by
       rw [hz_eq, Real.exp_lt_one_iff]
       linarith
     refine ⟨hz0, hz1, ?_, dppnb_geom_partial_sum_lt _ hz0 hz1⟩
@@ -1117,6 +1360,42 @@ theorem thm_dppnb_d4_large_field_peierls_suppression_and_crossover_honesty :
     rw [hz_eq, ← Real.exp_nat_mul]
     congr 1
     ring
+  · intro g_fac β₀ β δ μ hg hδ hμ hβ₀ hβ hthr
+    have he_pos : (0 : ℝ) < Real.exp 1 := Real.exp_pos 1
+    have hβ_ge_e : Real.exp 1 ≤ β := le_trans hβ₀ hβ
+    have hlogβ_ge1 : (1 : ℝ) ≤ Real.log β := by
+      have h := Real.log_le_log he_pos hβ_ge_e
+      rwa [Real.log_exp] at h
+    have hlogβ_pos : 0 < Real.log β := by linarith
+    have hmono : β₀ / Real.log β₀ ≤ β / Real.log β := by
+      rcases eq_or_lt_of_le hβ with rfl | hlt
+      · exact le_refl _
+      · exact le_of_lt (dppnb_beta_div_log_strict_mono β₀ β hβ₀ hlt)
+    have hrat : g_fac * (Real.log μ + 1) / δ ^ 2 ≤ β / Real.log β := le_trans hthr hmono
+    have hδ2_pos : 0 < δ ^ 2 := sq_pos_of_pos hδ
+    have hcross : (g_fac * (Real.log μ + 1)) * Real.log β ≤ β * δ ^ 2 := by
+      have h := (div_le_div_iff₀ hδ2_pos hlogβ_pos).mp hrat
+      linarith
+    have hdiv_g : (Real.log μ + 1) * Real.log β ≤ β * δ ^ 2 / g_fac := by
+      rw [le_div_iff₀ hg]
+      linarith
+    have hlogμ_pos : 0 < Real.log μ := Real.log_pos hμ
+    have hrate_ge : 1 ≤ β * δ ^ 2 / g_fac - Real.log μ := by
+      have h1 : Real.log μ + 1 ≤ (Real.log μ + 1) * Real.log β := by nlinarith
+      linarith
+    refine ⟨hrat, hrate_ge, ?_⟩
+    unfold dppnbLargeFieldActivity
+    have hμpos : 0 < μ := by linarith
+    have hlog : Real.exp (Real.log μ) = μ := Real.exp_log hμpos
+    have heq : μ * Real.exp (-(β * δ ^ 2 / g_fac)) =
+        Real.exp (-(β * δ ^ 2 / g_fac - Real.log μ)) := by
+      calc
+        μ * Real.exp (-(β * δ ^ 2 / g_fac))
+          = Real.exp (Real.log μ) * Real.exp (-(β * δ ^ 2 / g_fac)) := by rw [hlog]
+        _ = Real.exp (Real.log μ + -(β * δ ^ 2 / g_fac)) := (Real.exp_add _ _).symm
+        _ = Real.exp (-(β * δ ^ 2 / g_fac - Real.log μ)) := by congr 1; ring
+    rw [heq]
+    exact Real.exp_le_exp.mpr (by linarith)
   · have h1 : (0 : ℝ) < (dppnbMuHaarRat : ℝ) := by
       simp only [dppnbMuHaarRat, dppnbZHaarRat, dppnbHHaarRat, dppnbUHaarRat]; norm_num
     have h2 : (dppnbMuHaarRat : ℝ) < (dppnbMuAllRat : ℝ) := by
@@ -1129,20 +1408,8 @@ theorem thm_dppnb_d4_large_field_peierls_suppression_and_crossover_honesty :
     have hlog2 : Real.log (dppnbMuAllRat : ℝ) < Real.log (96 : ℝ) :=
       Real.log_lt_log (lt_trans h1 h2) h3
     refine ⟨hlog1, hlog2, ?_⟩
-    intro β δ
+    intro g_fac β δ
     exact ⟨by linarith, by linarith⟩
-  · intro β_c β_UV _ hlt
-    refine ⟨fun β => sq_nonneg _, ?_, ?_, by linarith, by linarith, ?_⟩
-    · intro β hβ
-      unfold dppnbCrossoverProfile
-      have hne : β - (β_c + β_UV) / 2 ≠ 0 := by linarith
-      exact sq_pos_of_ne_zero hne
-    · intro β hβ
-      unfold dppnbCrossoverProfile
-      have hne : β - (β_c + β_UV) / 2 ≠ 0 := by linarith
-      exact sq_pos_of_ne_zero hne
-    · unfold dppnbCrossoverProfile
-      ring
 
 end D4PlasticPeierlsAndNonlinearBalaban
 end Vibe

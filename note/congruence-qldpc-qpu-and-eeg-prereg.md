@@ -73,9 +73,9 @@ Exact microscopic 2-qubit Pauli enumeration reproduces Lean Theorem 3 identicall
 
 | Perturbation Regime | Petz Trace Distance | Fixed-Clifford Trace Distance | Petz Recovered Entropy | Clifford Recovered Entropy | Control Canceled by Petz |
 | --- | --- | --- | --- | --- | --- |
-| `stabilizer_baseline` | `1.665e-16` | `1.665e-16` | `-2.220e-16` | `-2.220e-16` | Yes |
-| `coherent_zz_050_crosscut` | `1.665e-16` | `0.240830` | `-2.220e-16` | `0.249007` | Yes |
-| `coherent_zx_040_kept` | `3.886e-16` | `0.068937` | `-8.882e-16` | `0.296633` | Yes |
+| `stabilizer_baseline` | `1.665e-16` | `1.665e-16` | `0.000e0` | `0.000e0` | Yes |
+| `coherent_zz_050_crosscut` | `1.665e-16` | `0.240830` | `0.000e0` | `0.249007` | Yes |
+| `coherent_zx_040_kept` | `3.886e-16` | `0.068937` | `0.000e0` | `0.296633` | Yes |
 | `bare_u_magic_d10_crosscut` | `0.033224` | `0.313115` | `0.134582` | `0.421301` | No (genuine bulk signal) |
 
 ### 2.3 `[[11, 1, 5]]_3` Golay Distillation, Hoeffding Shot Budgets, and Hard Dollar-Spend Guardrails
@@ -88,32 +88,33 @@ Exact microscopic 2-qubit Pauli enumeration reproduces Lean Theorem 3 identicall
 
 ## Part 3: Preregistered `$0` Open-Data Human EEG / ECoG Unity-Boundary Pipeline
 
-The frozen preregistration manifest targeting Cambridge Propofol EEG (`10.17863/CAM.68959`) and OpenNeuro PRIOS intracranial ECoG (`ds004370`) carries deterministic SHA-256 `759660b6cd38e374d726e2bfa3a3df3a36204af1d803d1b54e89cabfee6056d9`. Before ingesting any real human recording, the exact Ledoit-Wolf shrinkage, Cholesky SSA/CMI, exhaustive bipartition cut, laminar non-crossing, and Gaussian Wiener/Petz recovery pipeline is validated on deterministic `512`-sample neural covariance phantoms (`capacity_norm_awake = 0.441068`).
+The frozen preregistration manifest targeting Cambridge Propofol EEG (`10.17863/CAM.68959`) and OpenNeuro PRIOS intracranial ECoG (`ds004370`) carries deterministic SHA-256 `759660b6cd38e374d726e2bfa3a3df3a36204af1d803d1b54e89cabfee6056d9`. Before ingesting any real human recording, the exact Ledoit-Wolf shrinkage, Cholesky SSA/CMI, exhaustive bipartition cut, laminar non-crossing, Gaussian Wiener/Petz recovery, Page's `L` trend test, `100`-surrogate full-Nyquist IAAFT (`0..=T/2`, zero harmonic cap), and `100` deterministic Fisher-Yates channel-shuffle routines are validated on full-rank i.i.d. deterministic Box-Muller `2,048`-sample neural covariance phantoms (`fs = 204.8 Hz` over a `10 s` epoch, Nyquist `102.4 Hz > 80 Hz`, `capacity_norm_awake = 0.328931`).
 
 ### 3.1 Four-State Propofol Sedation Phantom (`awake -> mild -> moderate -> recovery`)
 
 | State | Shrinkage `delta*` | Min SSA CMI | `B_int` (Whole) | `E_ext` (Whole) | Graded Unity `u_whole` | Laminar Crossings | No-Penalty Crossings | Blanket `I(I:E|B)` | Wiener `F_root` | Petz `exp(-I/2)` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `baseline_awake` | `0.010999` | `9.666e-3` | `0.441068` | `0.143565` | `0.674507` | `0` | `22,051` | `0.074277` | `0.998712` | `0.963543` |
-| `mild_sedation` | `0.016054` | `1.190e-2` | `0.260218` | `0.166157` | `0.213256` | `0` | `1,982` | `0.085717` | `0.998326` | `0.958047` |
-| `moderate_sedation` | `0.024612` | `1.676e-2` | `0.164661` | `0.204712` | `0.000000` | `0` | `61` | `0.105347` | `0.997698` | `0.948690` |
-| `recovery` | `0.012471` | `1.010e-2` | `0.348904` | `0.148684` | `0.453945` | `0` | `15,924` | `0.077846` | `0.998591` | `0.961825` |
+| `baseline_awake` | `0.003038` | `9.305e-3` | `0.328931` | `0.042443` | `0.870968` | `0` | `23,310` | `0.029353` | `0.999889` | `0.985431` |
+| `mild_sedation` | `0.004160` | `5.123e-3` | `0.118866` | `0.053923` | `0.197439` | `0` | `60` | `0.030881` | `0.999864` | `0.984678` |
+| `moderate_sedation` | `0.006488` | `2.608e-3` | `0.024385` | `0.084815` | `0.000000` | `0` | `60` | `0.046704` | `0.999708` | `0.976919` |
+| `recovery` | `0.003144` | `1.183e-2` | `0.230806` | `0.036126` | `0.591859` | `0` | `19,075` | `0.022467` | `0.999930` | `0.988830` |
 
 ### 3.2 Synthetic Callosotomy Ablation (`Sigma_LR -> (1 - p) Sigma_LR`)
 
 | Cut Fraction `p_cut` | `u_whole` | Whole-Brain `macro_margin` | Left Hemisphere Margin | Right Hemisphere Margin | Laminar Crossings |
 | --- | --- | --- | --- | --- | --- |
-| `0.00` | `0.674507` | `+0.297504` | `+0.016137` | `-0.070305` | `0` |
-| `0.25` | `0.174205` | `+0.076836` | `+0.241888` | `+0.155446` | `0` |
-| `0.50` | `0.000000` | `-0.054008` | `+0.366829` | `+0.280387` | `0` |
-| `0.75` | `0.000000` | `-0.129094` | `+0.428407` | `+0.341965` | `0` |
-| `1.00` | `0.000000` | `-0.161637` | `+0.439133` | `+0.352691` | `0` |
+| `0.00` | `0.870968` | `+0.286488` | `+0.180518` | `+0.167035` | `0` |
+| `0.25` | `0.356610` | `+0.117300` | `+0.352258` | `+0.338776` | `0` |
+| `0.50` | `0.072445` | `+0.023829` | `+0.446898` | `+0.433415` | `0` |
+| `0.75` | `0.000000` | `-0.024913` | `+0.496271` | `+0.482788` | `0` |
+| `1.00` | `0.000000` | `-0.040097` | `+0.511794` | `+0.498311` | `0` |
 
-### 3.3 Three Preregistered Negative Controls
+### 3.3 Preregistered Page's `L` Trend Test and Three Negative Controls
 
-1. **DFT Phase-Scrambled Surrogates:** Both awake and moderate graded unity collapse to `0.000000` (`phase_scrambled_u_awake = 0.000000`, `phase_scrambled_u_moderate = 0.000000`) while preserving exact single-channel power spectra.
-2. **Spatial Channel-Label Shuffle:** Permuting channels across hemispheres and external references collapses hemisphere unity to `0.000000` (`channel_shuffled_hemi_u_avg = 0.000000`).
-3. **Un-CSD Scalp Volume-Conduction Smudge Audit:** Midline current spread inflates inter-hemispheric mutual information on a truly split-hemisphere baseline from `0.000000` (CSD-deconvolved) to `1.182973` nats (raw un-CSD), confirming why spherical-spline CSD is mandatory on scalp EEG (`10.17863/CAM.68959`) and why intracranial ECoG (`ds004370`) serves as the spatial-localization control.
+1. **Page's `L` Ordered Sedation Trend Test (`N = 12` phantom subjects, `k = 3` levels `moderate < mild < awake`):** Under the null, `mu_L = 144.0` and `sigma_L = 4.898979`. On the sedation phantom, `L = 168.0`, `z_L = +4.898979`, exact permutation `p_exact = 4.5939e-10 < 0.01`, and normal-approximation `p_norm = 4.8168e-7 < 0.01` (`sedation_passes_p001 = true`). On the matched flat null control (three independent draws from identical awake covariance), `L = 144.0`, `z_L = 0.000000`, and `p_exact = 0.5401 > 0.05` (`flat_null_passes_no_false_positive = true`).
+2. **100-Surrogate Full-Nyquist IAAFT (`10` Schreiber-Schmitz iterations, `1,024` Nyquist bins up to `102.4 Hz`, zero harmonic truncation):** Single-channel full-Nyquist power spectrum is preserved to `6.022e-14 < 1e-12` and rank-order marginal amplitude error is identically `0.0`. Across all `100` surrogates, awake graded unity collapses to `mean = 0.000000`, `p95 = 0.000000`, `max = 0.000000`, and exact permutation `p = 1/101 = 0.009901 < 0.01` (`moderate`: `mean = 0.000000`, `max = 0.000000`).
+3. **100 Deterministic Spatial Channel-Label Shuffles:** Across `100` Fisher-Yates permutations of all `10` channels, whole-brain graded unity collapses to `mean = 0.000000`, `p95 = 0.000000`, `max = 0.000000`, and `p = 1/101 = 0.009901 < 0.01`, while shuffled hemisphere unity averages `0.008027 < 0.01`.
+4. **Un-CSD Scalp Volume-Conduction Smudge Audit:** Midline current spread inflates inter-hemispheric mutual information on a truly split-hemisphere baseline from `0.000000` (CSD-deconvolved) to `1.182973` nats (raw un-CSD), confirming why spherical-spline CSD is mandatory on scalp EEG (`10.17863/CAM.68959`) and why intracranial ECoG (`ds004370`) serves as the spatial-localization control.
 
 ### 3.4 Epistemic Boundary (Part 3)
 

@@ -84,6 +84,7 @@ const RUST_MAIN_PATH = resolve(RUST_DIR, 'src/main.rs')
 const RESULTS_FULL_PATH = resolve(RUST_DIR, 'results-full.json')
 const RESULTS_SMOKE_PATH = resolve(RUST_DIR, 'results-smoke.json')
 const LEAN_MODULE_PATH = resolve(REPO_ROOT, 'code/proof/Vibe/HyperbolicRadionAndModularFlavor.lean')
+const DOSSIER_PATH = resolve(REPO_ROOT, 'note/hyperbolic-radion-and-modular-flavor.md')
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -661,6 +662,15 @@ function gate4CrateLeanAndSmokeParity(activeData: RustResultsJson): void {
       1e-12,
       'smoke_vs_full.y1_i',
     )
+    // Pin verbatim dossier sync on worst-case GW relative error
+    assert(existsSync(DOSSIER_PATH), `Missing dossier: ${DOSSIER_PATH}`)
+    const dossierText = readFileSync(DOSSIER_PATH, 'utf8')
+    const expectedGwRelStr = (activeData.part1_radion.gw_grid_summary.max_closed_form_rel_err * 1e15).toFixed(4)
+    assert(
+      dossierText.includes(`${expectedGwRelStr} × 10⁻¹⁵`),
+      `Dossier max_closed_form_rel_err out of sync with results-full.json (expected ${expectedGwRelStr} × 10⁻¹⁵)`,
+    )
+    assert(!dossierText.includes('3.2727 × 10⁻¹⁵'), 'Dossier still contains stale non-maximal GW error 3.2727 × 10⁻¹⁵')
   }
 
   // Lean 4.35.0 Grade-A static audit

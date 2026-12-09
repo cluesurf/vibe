@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 // =================================================================================================
 // DIRECT CURVED-BACKGROUND 4D D_4 NEUBERGER OVERLAP a_1(R) HEAT-KERNEL & EFFECTIVE-ACTION ENGINE
 // + GAPPED AREA-LAW GROUND-STATE MODULAR LOCALITY FOR JACOBSON dQ = T dS
@@ -584,6 +585,86 @@ fn build_curved_spinor_ops(
     (lap, dslash, max_unit_err)
 }
 
+/// Exact SO(4) vector parallel transporter `U_vec = exp(A)` matching `Spin(4)` rotation angles
+/// `theta_1 = 2 a_1 = bp * dx_1 * exp(+beta_mid)` and `theta_2 = 2 a_2 = -bp * dx_2 * exp(-beta_mid)`.
+fn so4_transporter(t1: f64, t2: f64) -> [[f64; 4]; 4] {
+    let theta = (t1 * t1 + t2 * t2).sqrt();
+    let s = if theta < 1e-12 {
+        1.0 - theta * theta / 6.0
+    } else {
+        theta.sin() / theta
+    };
+    let c1 = if theta < 1e-12 {
+        0.5 - theta * theta / 24.0
+    } else {
+        (1.0 - theta.cos()) / (theta * theta)
+    };
+    [
+        [1.0 - c1 * (t1 * t1 + t2 * t2), -s * t1, -s * t2, 0.0],
+        [s * t1, 1.0 - c1 * t1 * t1, -c1 * t1 * t2, 0.0],
+        [s * t2, -c1 * t1 * t2, 1.0 - c1 * t2 * t2, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+}
+
+/// Build the curved 4D `D_4` 4-component covariant vector Laplacian `-nabla_vec^2` and the
+/// `a_1(R)` Hodge-de Rham 1-form Laplacian `Delta_Hodge = -nabla_vec^2 + diag(r_lat, 0, 0, 0)`
+/// on the exact same unimodular curved `D_4` background (dropping the `O(eps q^2)` traceless
+/// `+/- beta''` Ricci components whose square enters `a_2(R_{mu nu}^2) = O(eps^2 q^4)` at finite `L_0`).
+fn build_curved_vector_ops(
+    prof: &CurvedProfile,
+    roots: &[D4Root; 24],
+    k: [f64; 3],
+) -> (Vec<C64>, Vec<C64>, f64) {
+    let l0 = prof.l0;
+    let n = 4 * l0;
+    let mut vec_lap = vec![C64::zero(); n * n];
+    let mut max_orth_err = 0.0_f64;
+
+    for x0 in 0..l0 {
+        for r in roots {
+            let (b_mid, bp, y0) = prof.link_beta_and_deriv(x0, r.dx[0]);
+            let w = plane_weight(b_mid, r.plane_a, r.plane_b);
+            let kdot = k[0] * (r.dx[1] as f64) + k[1] * (r.dx[2] as f64) + k[2] * (r.dx[3] as f64);
+            let phase = C64::cis(kdot);
+            let t1 = bp * (r.dx[1] as f64) * b_mid.exp();
+            let t2 = -bp * (r.dx[2] as f64) * (-b_mid).exp();
+            let u_vec = so4_transporter(t1, t2);
+
+            if x0 == 0 {
+                let mut o_err = 0.0_f64;
+                for i in 0..4 {
+                    for j in 0..4 {
+                        let mut s = 0.0;
+                        for m in 0..4 {
+                            s += u_vec[m][i] * u_vec[m][j];
+                        }
+                        let target = if i == j { 1.0 } else { 0.0 };
+                        o_err = o_err.max((s - target).abs());
+                    }
+                }
+                max_orth_err = max_orth_err.max(o_err);
+            }
+
+            for a in 0..4 {
+                let ra = 4 * x0 + a;
+                vec_lap[ra * n + ra].re += w;
+                for b in 0..4 {
+                    let cb = 4 * y0 + b;
+                    vec_lap[ra * n + cb] = vec_lap[ra * n + cb].sub(phase.scale(w * u_vec[a][b]));
+                }
+            }
+        }
+    }
+
+    let mut vec_hodge = vec_lap.clone();
+    for x0 in 0..l0 {
+        let r0 = 4 * x0;
+        vec_hodge[r0 * n + r0].re += prof.r_lat[x0];
+    }
+    (vec_lap, vec_hodge, max_orth_err)
+}
+
 #[derive(Clone, Default)]
 struct SpectralAcc {
     tr_ln: f64,
@@ -601,6 +682,23 @@ impl SpectralAcc {
             s_hk += (-t_ir * lam).exp();
             if idx >= skip_first {
                 let shifted = lam + mu_sq;
+                s_ln += shifted.ln();
+                s_inv += 1.0 / shifted;
+            }
+        }
+        self.tr_ln += w * s_ln;
+        self.hk_ir += w * s_hk;
+        self.tr_inv += w * s_inv;
+    }
+
+    fn add_slice_signed(&mut self, evals: &[f64], w: f64, mu_sq: f64, t_ir: f64, skip_first: usize) {
+        let mut s_ln = 0.0;
+        let mut s_hk = 0.0;
+        let mut s_inv = 0.0;
+        for (idx, &ev) in evals.iter().enumerate() {
+            s_hk += (-t_ir * ev).exp();
+            if idx >= skip_first {
+                let shifted = (ev + mu_sq).max(1e-30);
                 s_ln += shifted.ln();
                 s_inv += 1.0 / shifted;
             }
@@ -725,9 +823,12 @@ struct CurvedEvalBundle {
     scalar_conf: SpectralAcc,
     spin_lap: SpectralAcc,
     wilson_naive: SpectralAcc,
+    vec_lap: SpectralAcc,
+    vec_hodge: SpectralAcc,
     overlap: Vec<SpectralAcc>,
     max_gw_err: f64,
     max_spin_unit_err: f64,
+    max_so4_orth_err: f64,
     max_lr_parity_err: f64,
     max_plaq_dev: f64,
 }
@@ -781,9 +882,12 @@ fn evaluate_curved_background(
     let mut sc = SpectralAcc::default();
     let mut sl = SpectralAcc::default();
     let mut wn = SpectralAcc::default();
+    let mut vl = SpectralAcc::default();
+    let mut vh = SpectralAcc::default();
     let mut ov = vec![SpectralAcc::default(); m0_vals.len()];
     let mut max_gw_err = 0.0_f64;
     let mut max_spin_unit_err = 0.0_f64;
+    let mut max_so4_orth_err = 0.0_f64;
     let mut max_lr_parity_err = 0.0_f64;
 
     for i1 in 0..=half {
@@ -807,6 +911,13 @@ fn evaluate_curved_background(
                 let (evc, _) = sym_jacobi(&build_curved_scalar(&prof, &roots, k, 1.0 / 6.0), l0);
                 s0.add_slice(&ev0, w, mu_sq, t_ir, if is_k0 { 1 } else { 0 });
                 sc.add_slice(&evc, w, mu_sq, t_ir, if is_k0 { 1 } else { 0 });
+
+                let (vec_lap_m, vec_hodge_m, so4_err) = build_curved_vector_ops(&prof, &roots, k);
+                max_so4_orth_err = max_so4_orth_err.max(so4_err);
+                let (ev_vl, _) = hermitian_jacobi(&vec_lap_m, n_spin);
+                let (ev_vh, _) = hermitian_jacobi(&vec_hodge_m, n_spin);
+                vl.add_slice_signed(&ev_vl, w, mu_sq, t_ir, if is_k0 { 4 } else { 0 });
+                vh.add_slice_signed(&ev_vh, w, mu_sq, t_ir, if is_k0 { 4 } else { 0 });
 
                 let (lap, dsl, su_err) = build_curved_spinor_ops(&prof, &roots, &gam, k);
                 max_spin_unit_err = max_spin_unit_err.max(su_err);
@@ -966,6 +1077,8 @@ fn evaluate_curved_background(
     sc.scale(norm_s);
     sl.scale(norm_s);
     wn.scale(norm_s);
+    vl.scale(norm_s);
+    vh.scale(norm_s);
     for o in &mut ov {
         o.scale(norm_s);
     }
@@ -975,9 +1088,12 @@ fn evaluate_curved_background(
         scalar_conf: sc,
         spin_lap: sl,
         wilson_naive: wn,
+        vec_lap: vl,
+        vec_hodge: vh,
         overlap: ov,
         max_gw_err,
         max_spin_unit_err,
+        max_so4_orth_err,
         max_lr_parity_err,
         max_plaq_dev,
     }
@@ -1125,6 +1241,7 @@ struct OverlapM0Row {
     w_weyl_ir_hk: f64,
     w_weyl_uv: f64,
     w_geom_uv: f64,
+    w_geom_uv_in_a0: f64,
     r_lich_uv: f64,
     r_lich_ext_uv: f64,
     sm_neff: f64,
@@ -1135,6 +1252,14 @@ struct OverlapM0Row {
     spin10_n0_min: i64,
     spin10_220h_attractive: bool,
     spin10_307h_attractive: bool,
+    sm_neff_lat_uv: f64,
+    sm_n0_min_lat_uv: i64,
+    spin10_neff_220h_lat_uv: f64,
+    spin10_neff_307h_lat_uv: f64,
+    spin10_n0_min_lat_uv: i64,
+    sm_neff_ir_hk: f64,
+    spin10_neff_220h_ir_hk: f64,
+    spin10_neff_307h_ir_hk: f64,
 }
 
 struct Part1Result {
@@ -1146,6 +1271,7 @@ struct Part1Result {
     q_hat_sq: f64,
     r_bar: f64,
     max_spin4_unitarity_err: f64,
+    max_so4_orthogonality_err: f64,
     max_plaquette_holonomy_dev: f64,
     max_ginsparg_wilson_err: f64,
     max_chiral_lr_parity_err: f64,
@@ -1155,15 +1281,28 @@ struct Part1Result {
     ir_scalar_conf_weight: f64,
     ir_spinor_lap_weight: f64,
     ir_wilson_naive_weight: f64,
+    ir_vector_lap_weight: f64,
+    ir_vector_hodge_weight: f64,
+    ir_vector_ghost_sub_weight: f64,
     uv_i0_scalar: f64,
+    uv_denom_cont: f64,
+    uv_a0_coeff: f64,
+    uv_discretization_suppression: f64,
+    uv_denominator_ratio: f64,
+    uv_scalar_min_weight: f64,
     uv_scalar_conf_weight: f64,
     uv_spinor_lap_weight: f64,
+    uv_spinor_lap_ratio_to_a0: f64,
     uv_wilson_naive_weight: f64,
+    uv_vector_lap_weight: f64,
+    uv_vector_hodge_weight: f64,
+    uv_vector_ghost_sub_weight: f64,
     m0_scan: Vec<OverlapM0Row>,
     all_m0_repulsive_for_sm: bool,
-    all_m0_repulsive_for_spin10_220h: bool,
+    spin10_220h_attractive_m0_count: usize,
+    spin10_220h_repulsive_at_m0_eq_1: bool,
     spin10_307h_attractive_m0_count: usize,
-    spin10_307h_repulsive_at_m0_eq_1: bool,
+    all_m0_repulsive_for_bare_lat_uv: bool,
 }
 
 fn run_part1(is_smoke: bool) -> Part1Result {
@@ -1188,13 +1327,15 @@ fn run_part1(is_smoke: bool) -> Part1Result {
     let analytic_vs_matrix_parity_err = (an_s0.tr_ln - mat_c.scalar_min.tr_ln)
         .abs()
         .max((an_sl.tr_ln - mat_c.spin_lap.tr_ln).abs())
+        .max((an_sl.tr_ln - mat_c.vec_lap.tr_ln).abs())
         .max((an_ov[0].tr_ln - mat_c.overlap[0].tr_ln).abs());
 
     // Flat-space negative control (eps = 0 at n_wave = 1 vs analytic flat space on L0=4, Lp=4)
-    let (an_f0, _, _, an_fov) = evaluate_const_analytic(4, 4, 0.0, &m0_chk, mu_sq, t_ir);
+    let (an_f0, an_fsl, _, an_fov) = evaluate_const_analytic(4, 4, 0.0, &m0_chk, mu_sq, t_ir);
     let mat_f0 = evaluate_curved_background(4, 4, 0.0, 1, &m0_chk, mu_sq, t_ir);
     let flat_space_negative_control_diff = (an_f0.tr_ln - mat_f0.scalar_min.tr_ln)
         .abs()
+        .max((an_fsl.tr_ln - mat_f0.vec_hodge.tr_ln).abs())
         .max((an_fov[0].tr_ln - mat_f0.overlap[0].tr_ln).abs());
 
     let low_mode_lichnerowicz_ratio = measure_low_mode_lichnerowicz_ratio();
@@ -1203,37 +1344,81 @@ fn run_part1(is_smoke: bool) -> Part1Result {
     let ac_hk = extract_a1_coeff(v.scalar_conf.hk_ir, c_s0.hk_ir, f_s0.hk_ir, eps, q2);
     let al_hk = extract_a1_coeff(v.spin_lap.hk_ir, c_sl.hk_ir, f_sl.hk_ir, eps, q2);
     let aw_hk = extract_a1_coeff(v.wilson_naive.hk_ir, c_wn.hk_ir, f_wn.hk_ir, eps, q2);
+    let avl_hk = extract_a1_coeff(v.vec_lap.hk_ir, c_sl.hk_ir, f_sl.hk_ir, eps, q2);
+    let avh_hk = extract_a1_coeff(v.vec_hodge.hk_ir, c_sl.hk_ir, f_sl.hk_ir, eps, q2);
 
     let a0_uv = extract_a1_coeff(v.scalar_min.tr_ln, c_s0.tr_ln, f_s0.tr_ln, eps, q2);
     let ac_uv = extract_a1_coeff(v.scalar_conf.tr_ln, c_s0.tr_ln, f_s0.tr_ln, eps, q2);
     let al_uv = extract_a1_coeff(v.spin_lap.tr_ln, c_sl.tr_ln, f_sl.tr_ln, eps, q2);
     let aw_uv = extract_a1_coeff(v.wilson_naive.tr_ln, c_wn.tr_ln, f_wn.tr_ln, eps, q2);
+    let avl_uv = extract_a1_coeff(v.vec_lap.tr_ln, c_sl.tr_ln, f_sl.tr_ln, eps, q2);
+    let avh_uv = extract_a1_coeff(v.vec_hodge.tr_ln, c_sl.tr_ln, f_sl.tr_ln, eps, q2);
 
     let (uv_i0_scalar, r_lich_vec) = compute_bz_overlap_r_lich(l0, l_perp, &m0_vals, mu_sq);
+
+    // Consistent universal UV denominator `denom_cont = -I_0 / 6`, matching the conformal scalar
+    // shift `+I_0 / 6` and the Lichnerowicz term `3 * r_lich = (-0.5 * K_lich) / (-I_0 / 6)`.
+    let uv_denom_cont = -uv_i0_scalar / 6.0;
+    let uv_discretization_suppression = a0_uv / uv_denom_cont;
+    let uv_denominator_ratio = uv_denom_cont / a0_uv;
+    let uv_scalar_min_weight = a0_uv / uv_denom_cont;
+    let uv_scalar_conf_weight = ac_uv / uv_denom_cont;
+    let uv_spinor_lap_weight = -0.5 * al_uv / uv_denom_cont;
+    let uv_spinor_lap_ratio_to_a0 = -0.5 * al_uv / a0_uv;
+    let uv_wilson_naive_weight = -0.5 * aw_uv / uv_denom_cont;
+    let uv_vector_lap_weight = avl_uv / uv_denom_cont;
+    let uv_vector_hodge_weight = avh_uv / uv_denom_cont;
+    let uv_vector_ghost_sub_weight = (avh_uv - 2.0 * a0_uv) / uv_denom_cont;
+
+    let ir_vector_lap_weight = avl_hk / a0_hk;
+    let ir_vector_hodge_weight = avh_hk / a0_hk;
+    let ir_vector_ghost_sub_weight = (avh_hk - 2.0 * a0_hk) / a0_hk;
 
     let mut m0_scan = Vec::with_capacity(m0_vals.len());
     for (j, &m0) in m0_vals.iter().enumerate() {
         let ao_hk = extract_a1_coeff(v.overlap[j].hk_ir, c_ov[j].hk_ir, f_ov[j].hk_ir, eps, q2);
         let ao_uv = extract_a1_coeff(v.overlap[j].tr_ln, c_ov[j].tr_ln, f_ov[j].tr_ln, eps, q2);
         let w_weyl_ir_hk = -0.5 * ao_hk / a0_hk;
-        let w_weyl_uv = -0.5 * ao_uv / a0_uv;
+        let w_weyl_uv = -0.5 * ao_uv / uv_denom_cont;
         let r_lich_uv = r_lich_vec[j];
         let r_lich_ext_uv = (f_ov[j].tr_inv / 4.0) / f_s0.tr_inv;
         let w_geom_uv = w_weyl_uv - 3.0 * r_lich_uv;
+        let w_geom_uv_in_a0 = (-0.5 * ao_uv / a0_uv) - 3.0 * r_lich_uv * uv_denominator_ratio;
 
-        // Standard Model (N_0 = 4 real Higgs, N_Weyl = 45, N_1 = 12)
+        // 1. Consistent `-I_0 / 6`-normalized UV `w_Weyl` with continuum boson weights (+1 scalar, -4 vector)
         let sm_neff = 4.0 + 45.0 * w_weyl_uv - 4.0 * 12.0;
         let sm_n0_min = (4.0 * 12.0 - 45.0 * w_weyl_uv).ceil() as i64;
-        // Spin(10) minimal (N_Weyl = 48, N_1 = 45)
         let spin10_neff_220h = 220.0 + 48.0 * w_weyl_uv - 4.0 * 45.0;
         let spin10_neff_307h = 307.0 + 48.0 * w_weyl_uv - 4.0 * 45.0;
         let spin10_n0_min = (4.0 * 45.0 - 48.0 * w_weyl_uv).ceil() as i64;
+
+        // 2. Directly measured bare curved-`D_4` lattice-UV `Tr ln` (all species in `-I_0 / 6` units)
+        let sm_neff_lat_uv =
+            4.0 * uv_scalar_min_weight + 45.0 * w_weyl_uv + 12.0 * uv_vector_ghost_sub_weight;
+        let sm_n0_min_lat_uv = ((-45.0 * w_weyl_uv - 12.0 * uv_vector_ghost_sub_weight)
+            / uv_scalar_min_weight)
+            .ceil() as i64;
+        let spin10_neff_220h_lat_uv =
+            220.0 * uv_scalar_min_weight + 48.0 * w_weyl_uv + 45.0 * uv_vector_ghost_sub_weight;
+        let spin10_neff_307h_lat_uv =
+            307.0 * uv_scalar_min_weight + 48.0 * w_weyl_uv + 45.0 * uv_vector_ghost_sub_weight;
+        let spin10_n0_min_lat_uv = ((-48.0 * w_weyl_uv - 45.0 * uv_vector_ghost_sub_weight)
+            / uv_scalar_min_weight)
+            .ceil() as i64;
+
+        // 3. Directly measured calibrated IR heat-kernel `a_1(R)` (all species in `a0_hk` units)
+        let sm_neff_ir_hk = 4.0 + 45.0 * w_weyl_ir_hk + 12.0 * ir_vector_ghost_sub_weight;
+        let spin10_neff_220h_ir_hk =
+            220.0 + 48.0 * w_weyl_ir_hk + 45.0 * ir_vector_ghost_sub_weight;
+        let spin10_neff_307h_ir_hk =
+            307.0 + 48.0 * w_weyl_ir_hk + 45.0 * ir_vector_ghost_sub_weight;
 
         m0_scan.push(OverlapM0Row {
             m0,
             w_weyl_ir_hk,
             w_weyl_uv,
             w_geom_uv,
+            w_geom_uv_in_a0,
             r_lich_uv,
             r_lich_ext_uv,
             sm_neff,
@@ -1244,17 +1429,30 @@ fn run_part1(is_smoke: bool) -> Part1Result {
             spin10_n0_min,
             spin10_220h_attractive: spin10_neff_220h > 0.0,
             spin10_307h_attractive: spin10_neff_307h > 0.0,
+            sm_neff_lat_uv,
+            sm_n0_min_lat_uv,
+            spin10_neff_220h_lat_uv,
+            spin10_neff_307h_lat_uv,
+            spin10_n0_min_lat_uv,
+            sm_neff_ir_hk,
+            spin10_neff_220h_ir_hk,
+            spin10_neff_307h_ir_hk,
         });
     }
 
     let all_m0_repulsive_for_sm = m0_scan.iter().all(|r| !r.sm_attractive);
-    let all_m0_repulsive_for_spin10_220h = m0_scan.iter().all(|r| !r.spin10_220h_attractive);
-    let spin10_307h_attractive_m0_count = m0_scan.iter().filter(|r| r.spin10_307h_attractive).count();
-    let spin10_307h_repulsive_at_m0_eq_1 = m0_scan
+    let spin10_220h_attractive_m0_count =
+        m0_scan.iter().filter(|r| r.spin10_220h_attractive).count();
+    let spin10_220h_repulsive_at_m0_eq_1 = m0_scan
         .iter()
         .find(|r| (r.m0 - 1.0).abs() < 1e-12)
-        .map(|r| !r.spin10_307h_attractive)
+        .map(|r| !r.spin10_220h_attractive)
         .unwrap_or(false);
+    let spin10_307h_attractive_m0_count =
+        m0_scan.iter().filter(|r| r.spin10_307h_attractive).count();
+    let all_m0_repulsive_for_bare_lat_uv = m0_scan.iter().all(|r| {
+        r.sm_neff_lat_uv < 0.0 && r.spin10_neff_220h_lat_uv < 0.0 && r.spin10_neff_307h_lat_uv < 0.0
+    });
 
     Part1Result {
         l0,
@@ -1265,6 +1463,7 @@ fn run_part1(is_smoke: bool) -> Part1Result {
         q_hat_sq: q2,
         r_bar: prof.r_avg,
         max_spin4_unitarity_err: v.max_spin_unit_err,
+        max_so4_orthogonality_err: v.max_so4_orth_err,
         max_plaquette_holonomy_dev: v.max_plaq_dev,
         max_ginsparg_wilson_err: v.max_gw_err,
         max_chiral_lr_parity_err: v.max_lr_parity_err,
@@ -1274,15 +1473,28 @@ fn run_part1(is_smoke: bool) -> Part1Result {
         ir_scalar_conf_weight: ac_hk / a0_hk,
         ir_spinor_lap_weight: -0.5 * al_hk / a0_hk,
         ir_wilson_naive_weight: -0.5 * aw_hk / a0_hk,
+        ir_vector_lap_weight,
+        ir_vector_hodge_weight,
+        ir_vector_ghost_sub_weight,
         uv_i0_scalar,
-        uv_scalar_conf_weight: ac_uv / a0_uv,
-        uv_spinor_lap_weight: -0.5 * al_uv / a0_uv,
-        uv_wilson_naive_weight: -0.5 * aw_uv / a0_uv,
+        uv_denom_cont,
+        uv_a0_coeff: a0_uv,
+        uv_discretization_suppression,
+        uv_denominator_ratio,
+        uv_scalar_min_weight,
+        uv_scalar_conf_weight,
+        uv_spinor_lap_weight,
+        uv_spinor_lap_ratio_to_a0,
+        uv_wilson_naive_weight,
+        uv_vector_lap_weight,
+        uv_vector_hodge_weight,
+        uv_vector_ghost_sub_weight,
         m0_scan,
         all_m0_repulsive_for_sm,
-        all_m0_repulsive_for_spin10_220h,
+        spin10_220h_attractive_m0_count,
+        spin10_220h_repulsive_at_m0_eq_1,
         spin10_307h_attractive_m0_count,
-        spin10_307h_repulsive_at_m0_eq_1,
+        all_m0_repulsive_for_bare_lat_uv,
     }
 }
 
@@ -2213,6 +2425,7 @@ fn serialize_full_json(
                     "        \"wWeylIrHk\": {w_weyl_ir_hk},\n",
                     "        \"wWeylUv\": {w_weyl_uv},\n",
                     "        \"wGeomUv\": {w_geom_uv},\n",
+                    "        \"wGeomUvInA0\": {w_geom_uv_in_a0},\n",
                     "        \"rLichUv\": {r_lich_uv},\n",
                     "        \"rLichExtUv\": {r_lich_ext_uv},\n",
                     "        \"smNeff\": {sm_neff},\n",
@@ -2222,13 +2435,22 @@ fn serialize_full_json(
                     "        \"spin10Neff307H\": {spin10_neff_307h},\n",
                     "        \"spin10N0Min\": {spin10_n0_min},\n",
                     "        \"spin10_220hAttractive\": {spin10_220h_attractive},\n",
-                    "        \"spin10_307hAttractive\": {spin10_307h_attractive}\n",
+                    "        \"spin10_307hAttractive\": {spin10_307h_attractive},\n",
+                    "        \"smNeffLatUv\": {sm_neff_lat_uv},\n",
+                    "        \"smN0MinLatUv\": {sm_n0_min_lat_uv},\n",
+                    "        \"spin10Neff220HLatUv\": {spin10_neff_220h_lat_uv},\n",
+                    "        \"spin10Neff307HLatUv\": {spin10_neff_307h_lat_uv},\n",
+                    "        \"spin10N0MinLatUv\": {spin10_n0_min_lat_uv},\n",
+                    "        \"smNeffIrHk\": {sm_neff_ir_hk},\n",
+                    "        \"spin10Neff220HIrHk\": {spin10_neff_220h_ir_hk},\n",
+                    "        \"spin10Neff307HIrHk\": {spin10_neff_307h_ir_hk}\n",
                     "      }}"
                 ),
                 m0 = fmt_f64(r.m0),
                 w_weyl_ir_hk = fmt_f64(r.w_weyl_ir_hk),
                 w_weyl_uv = fmt_f64(r.w_weyl_uv),
                 w_geom_uv = fmt_f64(r.w_geom_uv),
+                w_geom_uv_in_a0 = fmt_f64(r.w_geom_uv_in_a0),
                 r_lich_uv = fmt_f64(r.r_lich_uv),
                 r_lich_ext_uv = fmt_f64(r.r_lich_ext_uv),
                 sm_neff = fmt_f64(r.sm_neff),
@@ -2239,6 +2461,14 @@ fn serialize_full_json(
                 spin10_n0_min = r.spin10_n0_min,
                 spin10_220h_attractive = r.spin10_220h_attractive,
                 spin10_307h_attractive = r.spin10_307h_attractive,
+                sm_neff_lat_uv = fmt_f64(r.sm_neff_lat_uv),
+                sm_n0_min_lat_uv = r.sm_n0_min_lat_uv,
+                spin10_neff_220h_lat_uv = fmt_f64(r.spin10_neff_220h_lat_uv),
+                spin10_neff_307h_lat_uv = fmt_f64(r.spin10_neff_307h_lat_uv),
+                spin10_n0_min_lat_uv = r.spin10_n0_min_lat_uv,
+                sm_neff_ir_hk = fmt_f64(r.sm_neff_ir_hk),
+                spin10_neff_220h_ir_hk = fmt_f64(r.spin10_neff_220h_ir_hk),
+                spin10_neff_307h_ir_hk = fmt_f64(r.spin10_neff_307h_ir_hk),
             )
         })
         .collect();
@@ -2266,6 +2496,7 @@ fn serialize_full_json(
             "    \"qHatSq\": {q_hat_sq},\n",
             "    \"rBar\": {r_bar},\n",
             "    \"maxSpin4UnitarityErr\": {max_spin4_unitarity_err},\n",
+            "    \"maxSo4OrthogonalityErr\": {max_so4_orthogonality_err},\n",
             "    \"maxPlaquetteHolonomyDev\": {max_plaquette_holonomy_dev},\n",
             "    \"maxGinspargWilsonErr\": {max_ginsparg_wilson_err},\n",
             "    \"maxChiralLrParityErr\": {max_chiral_lr_parity_err},\n",
@@ -2277,23 +2508,35 @@ fn serialize_full_json(
             "      \"scalarMinimalWeight\": 1.0,\n",
             "      \"scalarConformalWeight\": {ir_scalar_conf_weight},\n",
             "      \"spinorLaplacianWeight\": {ir_spinor_lap_weight},\n",
-            "      \"wilsonNaiveWeight\": {ir_wilson_naive_weight}\n",
+            "      \"wilsonNaiveWeight\": {ir_wilson_naive_weight},\n",
+            "      \"vectorLaplacianWeight\": {ir_vector_lap_weight},\n",
+            "      \"vectorHodgeWeight\": {ir_vector_hodge_weight},\n",
+            "      \"vectorGhostSubtractedWeight\": {ir_vector_ghost_sub_weight}\n",
             "    }},\n",
             "    \"uvEffectiveActionBenchmark\": {{\n",
             "      \"muSq\": {mu_sq},\n",
             "      \"i0Scalar\": {uv_i0_scalar},\n",
-            "      \"scalarMinimalWeight\": 1.0,\n",
+            "      \"denomCont\": {uv_denom_cont},\n",
+            "      \"a0Uv\": {uv_a0_coeff},\n",
+            "      \"uvDiscretizationSuppression\": {uv_discretization_suppression},\n",
+            "      \"uvDenominatorRatio\": {uv_denominator_ratio},\n",
+            "      \"scalarMinimalWeight\": {uv_scalar_min_weight},\n",
             "      \"scalarConformalWeight\": {uv_scalar_conf_weight},\n",
             "      \"spinorLaplacianWeight\": {uv_spinor_lap_weight},\n",
-            "      \"wilsonNaiveWeight\": {uv_wilson_naive_weight}\n",
+            "      \"spinorLaplacianRatioToA0\": {uv_spinor_lap_ratio_to_a0},\n",
+            "      \"wilsonNaiveWeight\": {uv_wilson_naive_weight},\n",
+            "      \"vectorLaplacianWeight\": {uv_vector_lap_weight},\n",
+            "      \"vectorHodgeWeight\": {uv_vector_hodge_weight},\n",
+            "      \"vectorGhostSubtractedWeight\": {uv_vector_ghost_sub_weight}\n",
             "    }},\n",
             "    \"m0Scan\": [\n",
             "{m0_scan}\n",
             "    ],\n",
             "    \"allM0RepulsiveForSm\": {all_m0_repulsive_for_sm},\n",
-            "    \"allM0RepulsiveForSpin10_220h\": {all_m0_repulsive_for_spin10_220h},\n",
+            "    \"spin10_220hAttractiveM0Count\": {spin10_220h_attractive_m0_count},\n",
+            "    \"spin10_220hRepulsiveAtM0Eq1\": {spin10_220h_repulsive_at_m0_eq_1},\n",
             "    \"spin10_307hAttractiveM0Count\": {spin10_307h_attractive_m0_count},\n",
-            "    \"spin10_307hRepulsiveAtM0Eq1\": {spin10_307h_repulsive_at_m0_eq_1}\n",
+            "    \"allM0RepulsiveForBareLatUv\": {all_m0_repulsive_for_bare_lat_uv}\n",
             "  }},\n",
             "  \"part2AreaLawModular\": {{\n",
             "    \"eigFloor\": {eig_floor},\n",
@@ -2335,6 +2578,7 @@ fn serialize_full_json(
         q_hat_sq = fmt_f64(p1.q_hat_sq),
         r_bar = fmt_f64(p1.r_bar),
         max_spin4_unitarity_err = fmt_f64(p1.max_spin4_unitarity_err),
+        max_so4_orthogonality_err = fmt_f64(p1.max_so4_orthogonality_err),
         max_plaquette_holonomy_dev = fmt_f64(p1.max_plaquette_holonomy_dev),
         max_ginsparg_wilson_err = fmt_f64(p1.max_ginsparg_wilson_err),
         max_chiral_lr_parity_err = fmt_f64(p1.max_chiral_lr_parity_err),
@@ -2344,15 +2588,28 @@ fn serialize_full_json(
         ir_scalar_conf_weight = fmt_f64(p1.ir_scalar_conf_weight),
         ir_spinor_lap_weight = fmt_f64(p1.ir_spinor_lap_weight),
         ir_wilson_naive_weight = fmt_f64(p1.ir_wilson_naive_weight),
+        ir_vector_lap_weight = fmt_f64(p1.ir_vector_lap_weight),
+        ir_vector_hodge_weight = fmt_f64(p1.ir_vector_hodge_weight),
+        ir_vector_ghost_sub_weight = fmt_f64(p1.ir_vector_ghost_sub_weight),
         uv_i0_scalar = fmt_f64(p1.uv_i0_scalar),
+        uv_denom_cont = fmt_f64(p1.uv_denom_cont),
+        uv_a0_coeff = fmt_f64(p1.uv_a0_coeff),
+        uv_discretization_suppression = fmt_f64(p1.uv_discretization_suppression),
+        uv_denominator_ratio = fmt_f64(p1.uv_denominator_ratio),
+        uv_scalar_min_weight = fmt_f64(p1.uv_scalar_min_weight),
         uv_scalar_conf_weight = fmt_f64(p1.uv_scalar_conf_weight),
         uv_spinor_lap_weight = fmt_f64(p1.uv_spinor_lap_weight),
+        uv_spinor_lap_ratio_to_a0 = fmt_f64(p1.uv_spinor_lap_ratio_to_a0),
         uv_wilson_naive_weight = fmt_f64(p1.uv_wilson_naive_weight),
+        uv_vector_lap_weight = fmt_f64(p1.uv_vector_lap_weight),
+        uv_vector_hodge_weight = fmt_f64(p1.uv_vector_hodge_weight),
+        uv_vector_ghost_sub_weight = fmt_f64(p1.uv_vector_ghost_sub_weight),
         m0_scan = m0_rows.join(",\n"),
         all_m0_repulsive_for_sm = p1.all_m0_repulsive_for_sm,
-        all_m0_repulsive_for_spin10_220h = p1.all_m0_repulsive_for_spin10_220h,
+        spin10_220h_attractive_m0_count = p1.spin10_220h_attractive_m0_count,
+        spin10_220h_repulsive_at_m0_eq_1 = p1.spin10_220h_repulsive_at_m0_eq_1,
         spin10_307h_attractive_m0_count = p1.spin10_307h_attractive_m0_count,
-        spin10_307h_repulsive_at_m0_eq_1 = p1.spin10_307h_repulsive_at_m0_eq_1,
+        all_m0_repulsive_for_bare_lat_uv = p1.all_m0_repulsive_for_bare_lat_uv,
         eig_floor = fmt_f64(eig_floor),
         eps_pert = fmt_f64(eps_pert),
         q_sweep = q_items.join(",\n"),
@@ -2410,22 +2667,34 @@ fn main() {
         out_name
     );
     println!(
-        "  Part 1 (L0={}, Lp={}): GW={:.2e}, Spin4={:.2e}, LR={:.2e}, LichRatio={:.4}, HK(conf={:+.4}, spinlap={:+.4}), UV(spinlap={:+.4}, wilson={:+.4})",
+        "  Part 1 (L0={}, Lp={}): GW={:.2e}, Spin4={:.2e}, SO4={:.2e}, LR={:.2e}, LichRatio={:.4}, HK(conf={:+.4}, spinlap={:+.4}, w_vec={:+.4}), UV[-I0/6](a0/denom={:+.4}, spinlap={:+.4}, w_vec={:+.4})",
         p1.l0,
         p1.l_perp,
         p1.max_ginsparg_wilson_err,
         p1.max_spin4_unitarity_err,
+        p1.max_so4_orthogonality_err,
         p1.max_chiral_lr_parity_err,
         p1.low_mode_lichnerowicz_ratio,
         p1.ir_scalar_conf_weight,
         p1.ir_spinor_lap_weight,
+        p1.ir_vector_ghost_sub_weight,
+        p1.uv_discretization_suppression,
         p1.uv_spinor_lap_weight,
-        p1.uv_wilson_naive_weight
+        p1.uv_vector_ghost_sub_weight
     );
     for r in &p1.m0_scan {
         println!(
-            "    m0={:.2}: w_Weyl={:+.4} (w_geom={:+.4} + 3*r_lich={:+.4}) | SM N0min={} | Spin10 N0min={} (220H={:+.1}, 307H={:+.1})",
-            r.m0, r.w_weyl_uv, r.w_geom_uv, 3.0 * r.r_lich_uv, r.sm_n0_min, r.spin10_n0_min, r.spin10_neff_220h, r.spin10_neff_307h
+            "    m0={:.2}: w_Weyl[-I0/6]={:+.4} (w_geom={:+.4} + 3*r_lich={:+.4}, w_geom[a0]={:+.4}) | cont-boson(SM={:+.1}, 220H={:+.1}, 307H={:+.1}) | lat-UV(220H={:+.1}, 307H={:+.1})",
+            r.m0,
+            r.w_weyl_uv,
+            r.w_geom_uv,
+            3.0 * r.r_lich_uv,
+            r.w_geom_uv_in_a0,
+            r.sm_neff,
+            r.spin10_neff_220h,
+            r.spin10_neff_307h,
+            r.spin10_neff_220h_lat_uv,
+            r.spin10_neff_307h_lat_uv
         );
     }
     println!(
@@ -2529,7 +2798,30 @@ mod tests {
         let curv = evaluate_curved_background(4, 4, 0.03, 1, &m0s, 0.005, 1.2);
         assert!(curv.max_gw_err < 1e-12);
         assert!(curv.max_lr_parity_err < 1e-12);
+        assert!(curv.max_so4_orth_err < 1e-14);
         assert!(curv.max_plaq_dev > 1e-4);
+
+        // Verify exact SO(4) orthogonality and consistent `-I_0 / 6` UV unit scaling in smoke mode
+        let u_vec = so4_transporter(0.37, -0.29);
+        for i in 0..4 {
+            for j in 0..4 {
+                let mut s = 0.0;
+                for k in 0..4 {
+                    s += u_vec[k][i] * u_vec[k][j];
+                }
+                let t = if i == j { 1.0 } else { 0.0 };
+                assert!((s - t).abs() < 1e-14);
+            }
+        }
+        let p1 = run_part1(true);
+        assert!(
+            ((p1.uv_scalar_min_weight - p1.uv_scalar_conf_weight) - 1.0).abs() < 5e-4,
+            "Conformal shift in -I_0/6 units must be 1.0 up to O(eps^2) = 4e-4"
+        );
+        for r in &p1.m0_scan {
+            assert!((r.w_weyl_uv - (r.w_geom_uv + 3.0 * r.r_lich_uv)).abs() < 1e-12);
+            assert!((r.w_geom_uv_in_a0 - r.w_geom_uv * p1.uv_denominator_ratio).abs() < 1e-12);
+        }
     }
 
     #[test]

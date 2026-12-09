@@ -616,6 +616,85 @@ function buildCurvedSpinorOps(
   return { lapRe, lapIm, dslRe, dslIm, maxUnitErr }
 }
 
+export function so4Transporter(t1: number, t2: number): readonly (readonly number[])[] {
+  const theta = Math.hypot(t1, t2)
+  const s = theta < 1e-12 ? 1 - (theta * theta) / 6 : Math.sin(theta) / theta
+  const c1 = theta < 1e-12 ? 0.5 - (theta * theta) / 24 : (1 - Math.cos(theta)) / (theta * theta)
+  return [
+    [1 - c1 * (t1 * t1 + t2 * t2), -s * t1, -s * t2, 0],
+    [s * t1, 1 - c1 * t1 * t1, -c1 * t1 * t2, 0],
+    [s * t2, -c1 * t1 * t2, 1 - c1 * t2 * t2, 0],
+    [0, 0, 0, 1],
+  ]
+}
+
+function buildCurvedVectorOps(
+  prof: CurvedProfile,
+  k: readonly [number, number, number],
+  opts: SpinorOpsOptions = {},
+): {
+  readonly lapRe: Float64Array
+  readonly lapIm: Float64Array
+  readonly hodgeRe: Float64Array
+  readonly hodgeIm: Float64Array
+  readonly maxOrthErr: number
+} {
+  const spinScale = opts.spinConnectionScale ?? 1.0
+  const l0 = prof.l0
+  const n = 4 * l0
+  const lapRe = new Float64Array(n * n)
+  const lapIm = new Float64Array(n * n)
+  let maxOrthErr = 0
+
+  for (let x0 = 0; x0 < l0; x0++) {
+    for (const r of D4_ROOTS) {
+      const { bMid, bp, y0 } = linkBetaAndDeriv(prof, x0, r.dx[0])
+      const w = planeWeight(bMid, r.planeA, r.planeB)
+      const kdot = k[0] * r.dx[1] + k[1] * r.dx[2] + k[2] * r.dx[3]
+      const cr = Math.cos(kdot)
+      const ci = Math.sin(kdot)
+      const t1 = spinScale * bp * r.dx[1] * Math.exp(bMid)
+      const t2 = -spinScale * bp * r.dx[2] * Math.exp(-bMid)
+      const uVec = so4Transporter(t1, t2)
+
+      if (x0 === 0) {
+        let oErr = 0
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            let s = 0
+            for (let m = 0; m < 4; m++) {
+              s += uVec[m]![i]! * uVec[m]![j]!
+            }
+            const target = i === j ? 1 : 0
+            oErr = Math.max(oErr, Math.abs(s - target))
+          }
+        }
+        if (oErr > maxOrthErr) maxOrthErr = oErr
+      }
+
+      for (let a = 0; a < 4; a++) {
+        const ra = 4 * x0 + a
+        lapRe[ra * n + ra] = lapRe[ra * n + ra]! + w
+        for (let b = 0; b < 4; b++) {
+          const cb = 4 * y0 + b
+          const idx = ra * n + cb
+          const wt = w * uVec[a]![b]!
+          lapRe[idx] = lapRe[idx]! - wt * cr
+          lapIm[idx] = lapIm[idx]! - wt * ci
+        }
+      }
+    }
+  }
+
+  const hodgeRe = new Float64Array(lapRe)
+  const hodgeIm = new Float64Array(lapIm)
+  for (let x0 = 0; x0 < l0; x0++) {
+    const r0 = 4 * x0
+    hodgeRe[r0 * n + r0] = hodgeRe[r0 * n + r0]! + prof.rLat[x0]!
+  }
+  return { lapRe, lapIm, hodgeRe, hodgeIm, maxOrthErr }
+}
+
 interface SpectralAcc {
   trLn: number
   hkIr: number
@@ -642,6 +721,31 @@ function accAddSlice(
     sHk += Math.exp(-tIr * lam)
     if (i >= skipFirst) {
       const shifted = lam + muSq
+      sLn += Math.log(shifted)
+      sInv += 1 / shifted
+    }
+  }
+  acc.trLn += w * sLn
+  acc.hkIr += w * sHk
+  acc.trInv += w * sInv
+}
+
+function accAddSliceSigned(
+  acc: SpectralAcc,
+  evals: readonly number[],
+  w: number,
+  muSq: number,
+  tIr: number,
+  skipFirst: number,
+): void {
+  let sLn = 0
+  let sHk = 0
+  let sInv = 0
+  for (let i = 0; i < evals.length; i++) {
+    const ev = evals[i]!
+    sHk += Math.exp(-tIr * ev)
+    if (i >= skipFirst) {
+      const shifted = Math.max(1e-30, ev + muSq)
       sLn += Math.log(shifted)
       sInv += 1 / shifted
     }
@@ -772,6 +876,7 @@ export interface CurvedEvalOptions {
   readonly xiConformal?: number
   readonly spinConnectionScale?: number
   readonly corruptOverlapSign?: boolean
+  readonly injectUnitMixingBug?: boolean
 }
 
 function evaluateCurvedBackground(
@@ -788,9 +893,12 @@ function evaluateCurvedBackground(
   readonly scalarConf: SpectralAcc
   readonly spinLap: SpectralAcc
   readonly wilsonNaive: SpectralAcc
+  readonly vecLap: SpectralAcc
+  readonly vecHodge: SpectralAcc
   readonly overlap: readonly SpectralAcc[]
   readonly maxGwErr: number
   readonly maxSpinUnitErr: number
+  readonly maxSo4OrthErr: number
   readonly maxLrParityErr: number
   readonly maxPlaqDev: number
 } {
@@ -831,9 +939,12 @@ function evaluateCurvedBackground(
   const sc = makeAcc()
   const sl = makeAcc()
   const wn = makeAcc()
+  const vl = makeAcc()
+  const vh = makeAcc()
   const ov = m0Vals.map(() => makeAcc())
   let maxGwErr = 0
   let maxSpinUnitErr = 0
+  let maxSo4OrthErr = 0
   let maxLrParityErr = 0
 
   for (let i1 = 0; i1 <= half; i1++) {
@@ -858,6 +969,19 @@ function evaluateCurvedBackground(
         const evc = symJacobi(buildCurvedScalar(prof, k, xiConf), l0).eigenvalues
         accAddSlice(s0, ev0, w, muSq, tIr, isK0 ? 1 : 0)
         accAddSlice(sc, evc, w, muSq, tIr, isK0 ? 1 : 0)
+
+        const {
+          lapRe: vLapRe,
+          lapIm: vLapIm,
+          hodgeRe: vHodgeRe,
+          hodgeIm: vHodgeIm,
+          maxOrthErr,
+        } = buildCurvedVectorOps(prof, k, { spinConnectionScale: spinScale })
+        if (maxOrthErr > maxSo4OrthErr) maxSo4OrthErr = maxOrthErr
+        const evVl = hermitianJacobi(vLapRe, vLapIm, nSpin).eigenvalues
+        const evVh = hermitianJacobi(vHodgeRe, vHodgeIm, nSpin).eigenvalues
+        accAddSliceSigned(vl, evVl, w, muSq, tIr, isK0 ? 4 : 0)
+        accAddSliceSigned(vh, evVh, w, muSq, tIr, isK0 ? 4 : 0)
 
         const { lapRe, lapIm, dslRe, dslIm, maxUnitErr } = buildCurvedSpinorOps(prof, k, {
           spinConnectionScale: spinScale,
@@ -1043,6 +1167,8 @@ function evaluateCurvedBackground(
   accScale(sc, normS)
   accScale(sl, normS)
   accScale(wn, normS)
+  accScale(vl, normS)
+  accScale(vh, normS)
   for (const o of ov) accScale(o, normS)
 
   return {
@@ -1050,9 +1176,12 @@ function evaluateCurvedBackground(
     scalarConf: sc,
     spinLap: sl,
     wilsonNaive: wn,
+    vecLap: vl,
+    vecHodge: vh,
     overlap: ov,
     maxGwErr,
     maxSpinUnitErr,
+    maxSo4OrthErr,
     maxLrParityErr,
     maxPlaqDev,
   }
@@ -1211,6 +1340,7 @@ export interface OverlapM0Row {
   readonly wWeylIrHk: number
   readonly wWeylUv: number
   readonly wGeomUv: number
+  readonly wGeomUvInA0: number
   readonly rLichUv: number
   readonly rLichExtUv: number
   readonly smNeff: number
@@ -1221,6 +1351,14 @@ export interface OverlapM0Row {
   readonly spin10N0Min: number
   readonly spin10_220hAttractive: boolean
   readonly spin10_307hAttractive: boolean
+  readonly smNeffLatUv: number
+  readonly smN0MinLatUv: number
+  readonly spin10Neff220HLatUv: number
+  readonly spin10Neff307HLatUv: number
+  readonly spin10N0MinLatUv: number
+  readonly smNeffIrHk: number
+  readonly spin10Neff220HIrHk: number
+  readonly spin10Neff307HIrHk: number
 }
 
 export interface Part1CurvedD4OverlapReport {
@@ -1232,6 +1370,7 @@ export interface Part1CurvedD4OverlapReport {
   readonly qHatSq: number
   readonly rBar: number
   readonly maxSpin4UnitarityErr: number
+  readonly maxSo4OrthogonalityErr: number
   readonly maxPlaquetteHolonomyDev: number
   readonly maxGinspargWilsonErr: number
   readonly maxChiralLrParityErr: number
@@ -1244,20 +1383,32 @@ export interface Part1CurvedD4OverlapReport {
     readonly scalarConformalWeight: number
     readonly spinorLaplacianWeight: number
     readonly wilsonNaiveWeight: number
+    readonly vectorLaplacianWeight: number
+    readonly vectorHodgeWeight: number
+    readonly vectorGhostSubtractedWeight: number
   }
   readonly uvEffectiveActionBenchmark: {
     readonly muSq: number
     readonly i0Scalar: number
+    readonly denomCont: number
+    readonly a0Uv: number
+    readonly uvDiscretizationSuppression: number
+    readonly uvDenominatorRatio: number
     readonly scalarMinimalWeight: number
     readonly scalarConformalWeight: number
     readonly spinorLaplacianWeight: number
+    readonly spinorLaplacianRatioToA0: number
     readonly wilsonNaiveWeight: number
+    readonly vectorLaplacianWeight: number
+    readonly vectorHodgeWeight: number
+    readonly vectorGhostSubtractedWeight: number
   }
   readonly m0Scan: readonly OverlapM0Row[]
   readonly allM0RepulsiveForSm: boolean
-  readonly allM0RepulsiveForSpin10_220h: boolean
+  readonly spin10_220hAttractiveM0Count: number
+  readonly spin10_220hRepulsiveAtM0Eq1: boolean
   readonly spin10_307hAttractiveM0Count: number
-  readonly spin10_307hRepulsiveAtM0Eq1: boolean
+  readonly allM0RepulsiveForBareLatUv: boolean
 }
 
 export function runCurvedD4OverlapAudit(
@@ -1284,6 +1435,7 @@ export function runCurvedD4OverlapAudit(
   const analyticVsMatrixParityErr = Math.max(
     Math.abs(anC.s0.trLn - matC.scalarMin.trLn),
     Math.abs(anC.sl.trLn - matC.spinLap.trLn),
+    Math.abs(anC.sl.trLn - matC.vecLap.trLn),
     Math.abs(at(anC.ov, 0).trLn - at(matC.overlap, 0).trLn),
   )
 
@@ -1291,6 +1443,7 @@ export function runCurvedD4OverlapAudit(
   const matF = evaluateCurvedBackground(4, 4, 0, 1, m0Chk, muSq, tIr, opts)
   const flatSpaceNegativeControlDiff = Math.max(
     Math.abs(anF.s0.trLn - matF.scalarMin.trLn),
+    Math.abs(anF.sl.trLn - matF.vecHodge.trLn),
     Math.abs(at(anF.ov, 0).trLn - at(matF.overlap, 0).trLn),
   )
 
@@ -1300,13 +1453,37 @@ export function runCurvedD4OverlapAudit(
   const acHk = extractA1Coeff(v.scalarConf.hkIr, c.s0.hkIr, f.s0.hkIr, eps, q2)
   const alHk = extractA1Coeff(v.spinLap.hkIr, c.sl.hkIr, f.sl.hkIr, eps, q2)
   const awHk = extractA1Coeff(v.wilsonNaive.hkIr, c.wn.hkIr, f.wn.hkIr, eps, q2)
+  const avlHk = extractA1Coeff(v.vecLap.hkIr, c.sl.hkIr, f.sl.hkIr, eps, q2)
+  const avhHk = extractA1Coeff(v.vecHodge.hkIr, c.sl.hkIr, f.sl.hkIr, eps, q2)
 
   const a0Uv = extractA1Coeff(v.scalarMin.trLn, c.s0.trLn, f.s0.trLn, eps, q2)
   const acUv = extractA1Coeff(v.scalarConf.trLn, c.s0.trLn, f.s0.trLn, eps, q2)
   const alUv = extractA1Coeff(v.spinLap.trLn, c.sl.trLn, f.sl.trLn, eps, q2)
   const awUv = extractA1Coeff(v.wilsonNaive.trLn, c.wn.trLn, f.wn.trLn, eps, q2)
+  const avlUv = extractA1Coeff(v.vecLap.trLn, c.sl.trLn, f.sl.trLn, eps, q2)
+  const avhUv = extractA1Coeff(v.vecHodge.trLn, c.sl.trLn, f.sl.trLn, eps, q2)
 
   const { i0: uvI0Scalar, rLich } = computeBzOverlapRLich(l0, lPerp, m0Vals, muSq)
+
+  // Consistent universal UV denominator `denomCont = -I_0 / 6`, matching the conformal scalar
+  // shift `+I_0 / 6` and the Lichnerowicz term `3 * rLich = (-0.5 * K_lich) / (-I_0 / 6)`.
+  const denomCont = -uvI0Scalar / 6
+  const uvDiscretizationSuppression = a0Uv / denomCont
+  const uvDenominatorRatio = denomCont / a0Uv
+  const uvScalarMinWeight = a0Uv / denomCont
+  const uvScalarConfWeight = acUv / denomCont
+  const uvSpinorLapWeight = (-0.5 * alUv) / denomCont
+  const uvSpinorLapRatioToA0 = (-0.5 * alUv) / a0Uv
+  const uvWilsonNaiveWeight = (-0.5 * awUv) / denomCont
+  const uvVectorLapWeight = avlUv / denomCont
+  const uvVectorHodgeWeight = avhUv / denomCont
+  const uvVectorGhostSubWeight = (avhUv - 2 * a0Uv) / denomCont
+
+  const irVectorLapWeight = avlHk / a0Hk
+  const irVectorHodgeWeight = avhHk / a0Hk
+  const irVectorGhostSubWeight = (avhHk - 2 * a0Hk) / a0Hk
+
+  const injectUnitMix = opts.injectUnitMixingBug ?? false
 
   const m0Scan: OverlapM0Row[] = []
   for (let j = 0; j < m0Vals.length; j++) {
@@ -1326,10 +1503,11 @@ export function runCurvedD4OverlapAudit(
       q2,
     )
     const wWeylIrHk = (-0.5 * aoHk) / a0Hk
-    const wWeylUv = (-0.5 * aoUv) / a0Uv
+    const wWeylUv = injectUnitMix ? (-0.5 * aoUv) / a0Uv : (-0.5 * aoUv) / denomCont
     const rLichUv = at(rLich, j)
     const rLichExtUv = at(f.ov, j).trInv / 4 / f.s0.trInv
     const wGeomUv = wWeylUv - 3 * rLichUv
+    const wGeomUvInA0 = (-0.5 * aoUv) / a0Uv - 3 * rLichUv * uvDenominatorRatio
 
     const smNeff = 4 + 45 * wWeylUv - 48
     const smN0Min = Math.ceil(48 - 45 * wWeylUv)
@@ -1337,11 +1515,28 @@ export function runCurvedD4OverlapAudit(
     const spin10Neff307H = 307 + 48 * wWeylUv - 180
     const spin10N0Min = Math.ceil(180 - 48 * wWeylUv)
 
+    const smNeffLatUv = 4 * uvScalarMinWeight + 45 * wWeylUv + 12 * uvVectorGhostSubWeight
+    const smN0MinLatUv = Math.ceil(
+      (-45 * wWeylUv - 12 * uvVectorGhostSubWeight) / uvScalarMinWeight,
+    )
+    const spin10Neff220HLatUv =
+      220 * uvScalarMinWeight + 48 * wWeylUv + 45 * uvVectorGhostSubWeight
+    const spin10Neff307HLatUv =
+      307 * uvScalarMinWeight + 48 * wWeylUv + 45 * uvVectorGhostSubWeight
+    const spin10N0MinLatUv = Math.ceil(
+      (-48 * wWeylUv - 45 * uvVectorGhostSubWeight) / uvScalarMinWeight,
+    )
+
+    const smNeffIrHk = 4 + 45 * wWeylIrHk + 12 * irVectorGhostSubWeight
+    const spin10Neff220HIrHk = 220 + 48 * wWeylIrHk + 45 * irVectorGhostSubWeight
+    const spin10Neff307HIrHk = 307 + 48 * wWeylIrHk + 45 * irVectorGhostSubWeight
+
     m0Scan.push({
       m0,
       wWeylIrHk,
       wWeylUv,
       wGeomUv,
+      wGeomUvInA0,
       rLichUv,
       rLichExtUv,
       smNeff,
@@ -1352,6 +1547,14 @@ export function runCurvedD4OverlapAudit(
       spin10N0Min,
       spin10_220hAttractive: spin10Neff220H > 0,
       spin10_307hAttractive: spin10Neff307H > 0,
+      smNeffLatUv,
+      smN0MinLatUv,
+      spin10Neff220HLatUv,
+      spin10Neff307HLatUv,
+      spin10N0MinLatUv,
+      smNeffIrHk,
+      spin10Neff220HIrHk,
+      spin10Neff307HIrHk,
     })
   }
 
@@ -1364,6 +1567,7 @@ export function runCurvedD4OverlapAudit(
     qHatSq: q2,
     rBar: prof.rAvg,
     maxSpin4UnitarityErr: v.maxSpinUnitErr,
+    maxSo4OrthogonalityErr: v.maxSo4OrthErr,
     maxPlaquetteHolonomyDev: v.maxPlaqDev,
     maxGinspargWilsonErr: v.maxGwErr,
     maxChiralLrParityErr: v.maxLrParityErr,
@@ -1376,20 +1580,36 @@ export function runCurvedD4OverlapAudit(
       scalarConformalWeight: acHk / a0Hk,
       spinorLaplacianWeight: (-0.5 * alHk) / a0Hk,
       wilsonNaiveWeight: (-0.5 * awHk) / a0Hk,
+      vectorLaplacianWeight: irVectorLapWeight,
+      vectorHodgeWeight: irVectorHodgeWeight,
+      vectorGhostSubtractedWeight: irVectorGhostSubWeight,
     },
     uvEffectiveActionBenchmark: {
       muSq,
       i0Scalar: uvI0Scalar,
-      scalarMinimalWeight: 1.0,
-      scalarConformalWeight: acUv / a0Uv,
-      spinorLaplacianWeight: (-0.5 * alUv) / a0Uv,
-      wilsonNaiveWeight: (-0.5 * awUv) / a0Uv,
+      denomCont,
+      a0Uv,
+      uvDiscretizationSuppression,
+      uvDenominatorRatio,
+      scalarMinimalWeight: uvScalarMinWeight,
+      scalarConformalWeight: uvScalarConfWeight,
+      spinorLaplacianWeight: uvSpinorLapWeight,
+      spinorLaplacianRatioToA0: uvSpinorLapRatioToA0,
+      wilsonNaiveWeight: uvWilsonNaiveWeight,
+      vectorLaplacianWeight: uvVectorLapWeight,
+      vectorHodgeWeight: uvVectorHodgeWeight,
+      vectorGhostSubtractedWeight: uvVectorGhostSubWeight,
     },
     m0Scan,
     allM0RepulsiveForSm: m0Scan.every((r) => !r.smAttractive),
-    allM0RepulsiveForSpin10_220h: m0Scan.every((r) => !r.spin10_220hAttractive),
+    spin10_220hAttractiveM0Count: m0Scan.filter((r) => r.spin10_220hAttractive).length,
+    spin10_220hRepulsiveAtM0Eq1: !(
+      m0Scan.find((r) => Math.abs(r.m0 - 1.0) < 1e-12)?.spin10_220hAttractive ?? true
+    ),
     spin10_307hAttractiveM0Count: m0Scan.filter((r) => r.spin10_307hAttractive).length,
-    spin10_307hRepulsiveAtM0Eq1: !(m0Scan.find((r) => Math.abs(r.m0 - 1.0) < 1e-12)?.spin10_307hAttractive ?? true),
+    allM0RepulsiveForBareLatUv: m0Scan.every(
+      (r) => r.smNeffLatUv < 0 && r.spin10Neff220HLatUv < 0 && r.spin10Neff307HLatUv < 0,
+    ),
   }
 }
 

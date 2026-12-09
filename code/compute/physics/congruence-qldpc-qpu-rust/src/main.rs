@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::env;
@@ -260,7 +261,11 @@ fn von_neumann_entropy(vals: &[f64]) -> f64 {
             s -= x * x.ln();
         }
     }
-    s
+    assert!(
+        s >= -1e-14,
+        "von Neumann entropy negative beyond numerical tolerance: {s}"
+    );
+    s.max(0.0)
 }
 
 // =================================================================================================
@@ -2297,30 +2302,6 @@ fn eval_6qubit_petz_vs_clifford_mimicry() -> Vec<PetzMimicryRow> {
     }
     let apply_2qutrit = |st: &[Cpx; 27], q_a: usize, q_b: usize, u9: &[Cpx; 81]| -> [Cpx; 27] {
         let mut out = [Cpx::ZERO; 27];
-        let pow3 = [9usize, 3, 1];
-        for idx in 0..27 {
-            let d = [idx / 9, (idx / 3) % 3, idx % 3];
-            let col = 3 * d[q_a] + d[q_b];
-            let amp = st[idx];
-            if amp.norm_sq() == 0.0 {
-                continue;
-            }
-            for ra in 0..3 {
-                for rb in 0..3 {
-                    let row = 3 * ra + rb;
-                    let uval = u9[row * 9 + col];
-                    if uval.norm_sq() == 0.0 {
-                        continue;
-                    }
-                    let nidx = idx
-                        + (ra as isize - d[q_a] as isize) as usize * pow3[q_a]
-                        + (rb as isize - d[q_b] as isize) as usize * pow3[q_b];
-                    let _ = nidx;
-                }
-            }
-        }
-        // Clean explicit loop over the 3-qutrit basis
-        out.fill(Cpx::ZERO);
         for d0 in 0..3 {
             for d1 in 0..3 {
                 for d2 in 0..3 {
@@ -2805,31 +2786,158 @@ fn build_neural_covariance(
     cov
 }
 
-fn synthesize_deterministic_epochs(cov: &[f64], p: usize, t_samples: usize) -> Vec<Vec<f64>> {
-    // Strictly deterministic broadband multi-harmonic Gaussian-like epochs mapped through Cholesky L:
-    // uses 32 non-aliasing Fourier modes per latent channel with deterministic SplitMix64 phases so
-    // per-channel spectra are broadband and exact DFT phase-scrambling destroys cross-channel phase!
-    let l = cholesky_lower(cov, p).expect("Phantom cov must be strictly PD");
-    let n_modes = 32usize;
-    let pi = std::f64::consts::PI;
-    let scale = (2.0 / (n_modes as f64)).sqrt();
-    let mut phases = vec![vec![0.0f64; n_modes]; p];
-    for k in 0..p {
-        let mut rng = DetRng::from_stream(0xEE60_0001, k as u64);
-        for m in 0..n_modes {
-            phases[k][m] = 2.0 * pi * rng.next_unit();
+fn make_fft_twiddles(n: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut cos_tab = vec![0.0f64; n / 2];
+    let mut sin_tab = vec![0.0f64; n / 2];
+    let two_pi_over_n = 2.0 * std::f64::consts::PI / (n as f64);
+    for k in 0..(n / 2) {
+        let ang = two_pi_over_n * (k as f64);
+        cos_tab[k] = ang.cos();
+        sin_tab[k] = ang.sin();
+    }
+    (cos_tab, sin_tab)
+}
+
+fn fft_radix2(re: &mut [f64], im: &mut [f64], cos_tab: &[f64], sin_tab: &[f64], inverse: bool) {
+    let n = re.len();
+    debug_assert!(n.is_power_of_two() && im.len() == n);
+    // Bit-reversal permutation
+    let mut j = 0usize;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while (j & bit) != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j ^= bit;
+        if i < j {
+            re.swap(i, j);
+            im.swap(i, j);
         }
     }
-    let mut z = vec![vec![0.0f64; p]; t_samples];
-    for t in 0..t_samples {
-        let tf = t as f64;
-        for k in 0..p {
-            let mut acc = 0.0f64;
-            for m in 0..n_modes {
-                let freq = (m + 1) as f64;
-                acc += (2.0 * pi * freq * tf / (t_samples as f64) + phases[k][m]).cos();
+    // Iterative Cooley-Tukey butterflies
+    let mut half = 1usize;
+    while half < n {
+        let len = half << 1;
+        let step = n / len;
+        let mut i = 0usize;
+        while i < n {
+            for k in 0..half {
+                let tw = k * step;
+                let wr = cos_tab[tw];
+                let wi = if inverse { sin_tab[tw] } else { -sin_tab[tw] };
+                let idx1 = i + k;
+                let idx2 = idx1 + half;
+                let ur = re[idx1];
+                let ui = im[idx1];
+                let vr = re[idx2] * wr - im[idx2] * wi;
+                let vi = re[idx2] * wi + im[idx2] * wr;
+                re[idx1] = ur + vr;
+                im[idx1] = ui + vi;
+                re[idx2] = ur - vr;
+                im[idx2] = ui - vi;
             }
-            z[t][k] = scale * acc;
+            i += len;
+        }
+        half = len;
+    }
+    if inverse {
+        let inv_n = 1.0 / (n as f64);
+        for k in 0..n {
+            re[k] *= inv_n;
+            im[k] *= inv_n;
+        }
+    }
+}
+
+fn argsort_f64_into(vals: &[f64], idx: &mut [usize], tmp: &mut [usize]) {
+    let n = vals.len();
+    for i in 0..n {
+        idx[i] = i;
+    }
+    let mut width = 1usize;
+    while width < n {
+        let mut left = 0usize;
+        while left < n {
+            let mid = (left + width).min(n);
+            let right = (left + 2 * width).min(n);
+            let mut i = left;
+            let mut j = mid;
+            let mut k = left;
+            while i < mid && j < right {
+                let ia = idx[i];
+                let ib = idx[j];
+                let va = vals[ia];
+                let vb = vals[ib];
+                if va < vb || (va == vb && ia < ib) {
+                    tmp[k] = ia;
+                    i += 1;
+                } else {
+                    tmp[k] = ib;
+                    j += 1;
+                }
+                k += 1;
+            }
+            while i < mid {
+                tmp[k] = idx[i];
+                i += 1;
+                k += 1;
+            }
+            while j < right {
+                tmp[k] = idx[j];
+                j += 1;
+                k += 1;
+            }
+            left += 2 * width;
+        }
+        idx.copy_from_slice(tmp);
+        width <<= 1;
+    }
+}
+
+fn erfc_approx(x: f64) -> f64 {
+    let ax = x.abs();
+    let t = 1.0 / (1.0 + 0.5 * ax);
+    let poly = t
+        * (-ax * ax - 1.265_512_23
+            + t * (1.000_023_68
+                + t * (0.374_091_96
+                    + t * (0.096_784_18
+                        + t * (-0.186_288_06
+                            + t * (0.278_868_07
+                                + t * (-1.135_203_98
+                                    + t * (1.488_515_87
+                                        + t * (-0.822_152_23 + t * 0.170_872_77)))))))))
+            .exp();
+    if x >= 0.0 {
+        poly
+    } else {
+        2.0 - poly
+    }
+}
+
+fn synthesize_deterministic_epochs(
+    cov: &[f64],
+    p: usize,
+    t_samples: usize,
+    seed_base: u64,
+) -> Vec<Vec<f64>> {
+    // Strictly deterministic full-rank i.i.d. Box-Muller Gaussian epochs mapped through Cholesky L:
+    // true effective sample size equals t_samples (matching Ledoit-Wolf 1/T^2 shrinkage exactly)
+    // with broadband flat spectrum across all Nyquist bins 0..=t_samples/2!
+    assert!(t_samples % 2 == 0, "t_samples must be even");
+    let l = cholesky_lower(cov, p).expect("Phantom cov must be strictly PD");
+    let pi = std::f64::consts::PI;
+    let mut z = vec![vec![0.0f64; p]; t_samples];
+    for k in 0..p {
+        let mut rng = DetRng::from_stream(seed_base, k as u64);
+        for pair in 0..(t_samples / 2) {
+            let u1 = rng.next_unit() * (1.0 - 1e-12) + 1e-12;
+            let u2 = rng.next_unit();
+            let r = (-2.0 * u1.ln()).sqrt();
+            let theta = 2.0 * pi * u2;
+            z[2 * pair][k] = r * theta.cos();
+            z[2 * pair + 1][k] = r * theta.sin();
         }
     }
     let mut x = vec![vec![0.0f64; p]; t_samples];
@@ -2843,6 +2951,24 @@ fn synthesize_deterministic_epochs(cov: &[f64], p: usize, t_samples: usize) -> V
         }
     }
     x
+}
+
+fn whole_brain_unity(cov: &[f64], capacity_norm: f64) -> f64 {
+    let p = 10usize;
+    let b_int = exact_min_bipartition_mi(cov, p, &[0, 1, 2, 3, 4, 5, 6, 7]);
+    let e_ext = gaussian_mi(cov, p, &[0, 1, 2, 3, 4, 5, 6, 7], &[8, 9]);
+    ((b_int - e_ext) / capacity_norm).clamp(0.0, 1.0)
+}
+
+fn hemi_avg_unity(cov: &[f64], capacity_norm: f64) -> f64 {
+    let p = 10usize;
+    let b_l = exact_min_bipartition_mi(cov, p, &[0, 1, 2, 3]);
+    let e_l = gaussian_mi(cov, p, &[0, 1, 2, 3], &[4, 5, 6, 7, 8, 9]);
+    let u_l = ((b_l - e_l) / capacity_norm).clamp(0.0, 1.0);
+    let b_r = exact_min_bipartition_mi(cov, p, &[4, 5, 6, 7]);
+    let e_r = gaussian_mi(cov, p, &[4, 5, 6, 7], &[0, 1, 2, 3, 8, 9]);
+    let u_r = ((b_r - e_r) / capacity_norm).clamp(0.0, 1.0);
+    0.5 * (u_l + u_r)
 }
 
 struct EegStateAudit {
@@ -2990,63 +3116,375 @@ fn eval_callosotomy_ablation(base_cov: &[f64], capacity_norm: f64) -> Vec<Callos
     rows
 }
 
+struct PageTrendResult {
+    n_subjects: usize,
+    k_levels: usize,
+    sedation_l_stat: f64,
+    null_mean: f64,
+    null_std: f64,
+    sedation_z_score: f64,
+    sedation_p_exact: f64,
+    sedation_p_norm: f64,
+    sedation_passes_p001: bool,
+    flat_null_l_stat: f64,
+    flat_null_z_score: f64,
+    flat_null_p_exact: f64,
+    flat_null_passes_no_false_positive: bool,
+}
+
+fn page_l_stat_k3(subject_rows: &[[f64; 3]]) -> f64 {
+    // Ranks each subject's 3 ordered conditions (moderate, mild, awake) with average mid-ranks for ties.
+    let mut l_stat = 0.0f64;
+    for row in subject_rows {
+        let mut ranks = [0.0f64; 3];
+        for j in 0..3 {
+            let mut less = 0usize;
+            let mut equal = 0usize;
+            for m in 0..3 {
+                if row[m] < row[j] - 1e-15 {
+                    less += 1;
+                } else if (row[m] - row[j]).abs() <= 1e-15 {
+                    equal += 1;
+                }
+            }
+            ranks[j] = (less as f64) + 0.5 * ((equal + 1) as f64);
+        }
+        l_stat += 1.0 * ranks[0] + 2.0 * ranks[1] + 3.0 * ranks[2];
+    }
+    l_stat
+}
+
+fn page_exact_p_value_k3(n_subjects: usize, l_obs: f64) -> f64 {
+    // Exact discrete null distribution for k=3: each subject independently contributes
+    // L_i in {10: 1/6, 11: 2/6, 13: 2/6, 14: 1/6}. Total permutations = 6^n_subjects.
+    let max_sum = 14 * n_subjects;
+    let mut dp = vec![0u64; max_sum + 1];
+    dp[0] = 1;
+    let step_weights: [(usize, u64); 4] = [(10, 1), (11, 2), (13, 2), (14, 1)];
+    for _ in 0..n_subjects {
+        let mut next = vec![0u64; max_sum + 1];
+        for s in 0..=max_sum {
+            let cur = dp[s];
+            if cur == 0 {
+                continue;
+            }
+            for &(delta, mult) in &step_weights {
+                next[s + delta] += cur * mult;
+            }
+        }
+        dp = next;
+    }
+    let threshold = (l_obs - 1e-12).ceil().max(0.0) as usize;
+    let tail: u64 = dp.iter().skip(threshold.min(max_sum + 1)).sum();
+    let total: u64 = dp.iter().sum();
+    (tail as f64) / (total as f64)
+}
+
+fn eval_page_trend_test(
+    awake_true: &[f64],
+    mild_true: &[f64],
+    mod_true: &[f64],
+    t_samples: usize,
+    capacity_norm: f64,
+    n_subjects: usize,
+) -> PageTrendResult {
+    let k = 3usize;
+    let mut sed_rows = Vec::with_capacity(n_subjects);
+    let mut flat_rows = Vec::with_capacity(n_subjects);
+    for s in 0..n_subjects {
+        let base_s = 0x9A6E_0000u64.wrapping_add((s as u64).wrapping_mul(16));
+        let s_mo = synthesize_deterministic_epochs(mod_true, 10, t_samples, base_s + 1);
+        let s_mi = synthesize_deterministic_epochs(mild_true, 10, t_samples, base_s + 2);
+        let s_aw = synthesize_deterministic_epochs(awake_true, 10, t_samples, base_s + 3);
+        let (c_mo, _) = ledoit_wolf_shrinkage(&s_mo);
+        let (c_mi, _) = ledoit_wolf_shrinkage(&s_mi);
+        let (c_aw, _) = ledoit_wolf_shrinkage(&s_aw);
+        sed_rows.push([
+            whole_brain_unity(&c_mo, capacity_norm),
+            whole_brain_unity(&c_mi, capacity_norm),
+            whole_brain_unity(&c_aw, capacity_norm),
+        ]);
+
+        // Flat null control: all 3 conditions drawn independently from identical awake covariance
+        let f_1 = synthesize_deterministic_epochs(awake_true, 10, t_samples, base_s + 9);
+        let f_2 = synthesize_deterministic_epochs(awake_true, 10, t_samples, base_s + 10);
+        let f_3 = synthesize_deterministic_epochs(awake_true, 10, t_samples, base_s + 11);
+        let (cf_1, _) = ledoit_wolf_shrinkage(&f_1);
+        let (cf_2, _) = ledoit_wolf_shrinkage(&f_2);
+        let (cf_3, _) = ledoit_wolf_shrinkage(&f_3);
+        flat_rows.push([
+            whole_brain_unity(&cf_1, capacity_norm),
+            whole_brain_unity(&cf_2, capacity_norm),
+            whole_brain_unity(&cf_3, capacity_norm),
+        ]);
+    }
+    let nf = n_subjects as f64;
+    let kf = k as f64;
+    let null_mean = nf * kf * (kf + 1.0) * (kf + 1.0) / 4.0;
+    let null_var = nf * kf * kf * (kf + 1.0) * (kf + 1.0) * (kf - 1.0) / 144.0;
+    let null_std = null_var.sqrt();
+
+    let sed_l = page_l_stat_k3(&sed_rows);
+    let sed_z = (sed_l - null_mean) / null_std;
+    let sed_p_exact = page_exact_p_value_k3(n_subjects, sed_l);
+    let sed_p_norm = 0.5 * erfc_approx(sed_z / std::f64::consts::SQRT_2);
+
+    let flat_l = page_l_stat_k3(&flat_rows);
+    let flat_z = (flat_l - null_mean) / null_std;
+    let flat_p_exact = page_exact_p_value_k3(n_subjects, flat_l);
+
+    PageTrendResult {
+        n_subjects,
+        k_levels: k,
+        sedation_l_stat: sed_l,
+        null_mean,
+        null_std,
+        sedation_z_score: sed_z,
+        sedation_p_exact: sed_p_exact,
+        sedation_p_norm: sed_p_norm,
+        sedation_passes_p001: sed_p_exact < 0.01 && sed_p_norm < 0.01,
+        flat_null_l_stat: flat_l,
+        flat_null_z_score: flat_z,
+        flat_null_p_exact: flat_p_exact,
+        flat_null_passes_no_false_positive: flat_p_exact > 0.05,
+    }
+}
+
+struct EegNegativeControlsResult {
+    iaaft_surrogate_count: usize,
+    iaaft_iters: usize,
+    iaaft_nyquist_bins: usize,
+    iaaft_max_spectrum_rel_err: f64,
+    iaaft_max_marginal_err: f64,
+    phase_scrambled_u_awake: f64,
+    iaaft_u_awake_p95: f64,
+    iaaft_u_awake_max: f64,
+    iaaft_u_awake_p_value: f64,
+    phase_scrambled_u_moderate: f64,
+    iaaft_u_moderate_max: f64,
+    channel_shuffle_count: usize,
+    channel_shuffled_whole_u_mean: f64,
+    channel_shuffled_whole_u_p95: f64,
+    channel_shuffled_whole_u_max: f64,
+    channel_shuffled_whole_p_value: f64,
+    channel_shuffled_hemi_u_avg: f64,
+    channel_shuffled_hemi_u_max: f64,
+    raw_un_csd_smudged_inter_mi: f64,
+    csd_deconvolved_inter_mi: f64,
+}
+
+fn eval_iaaft_ensemble(
+    samples: &[Vec<f64>],
+    n_surrogates: usize,
+    iaaft_iters: usize,
+    seed_base: u64,
+    capacity_norm: f64,
+    obs_u_whole: f64,
+) -> (f64, f64, f64, f64, f64, f64) {
+    // Full-Nyquist (bins 0..=T/2) Schreiber-Schmitz IAAFT ensemble using fast radix-2 FFT.
+    // Returns (mean_u, p95_u, max_u, p_value, max_spec_rel_err, max_marginal_err).
+    let t = samples.len();
+    let p = samples[0].len();
+    let half = t / 2;
+    let (cos_tab, sin_tab) = make_fft_twiddles(t);
+
+    // Precompute per-channel sorted marginals and exact full-Nyquist DFT magnitudes |X_c(k)|
+    let mut sorted_ch = vec![vec![0.0f64; t]; p];
+    let mut target_mag = vec![vec![0.0f64; half + 1]; p];
+    let mut target_dc = vec![0.0f64; p];
+    let mut target_nyq = vec![0.0f64; p];
+    let mut re = vec![0.0f64; t];
+    let mut im = vec![0.0f64; t];
+    let mut idx = vec![0usize; t];
+    let mut tmp = vec![0usize; t];
+    let mut col_buf = vec![0.0f64; t];
+    for c in 0..p {
+        for r in 0..t {
+            let v = samples[r][c];
+            col_buf[r] = v;
+            re[r] = v;
+            im[r] = 0.0;
+        }
+        argsort_f64_into(&col_buf, &mut idx, &mut tmp);
+        for r in 0..t {
+            sorted_ch[c][r] = col_buf[idx[r]];
+        }
+        fft_radix2(&mut re, &mut im, &cos_tab, &sin_tab, false);
+        target_dc[c] = re[0];
+        target_nyq[c] = re[half];
+        for k in 0..=half {
+            target_mag[c][k] = re[k].hypot(im[k]);
+        }
+    }
+
+    let mut max_spec_rel_err = 0.0f64;
+    let mut max_marginal_err = 0.0f64;
+    let mut u_vals = Vec::with_capacity(n_surrogates);
+    let mut surr_samples = vec![vec![0.0f64; p]; t];
+    let mut rank_buf = vec![0.0f64; t];
+    let mut verify_re = vec![0.0f64; t];
+    let mut verify_im = vec![0.0f64; t];
+
+    for s in 0..n_surrogates {
+        for c in 0..p {
+            let mut rng = DetRng::from_stream(seed_base, (s * p + c) as u64);
+            // Initialize full-Nyquist phase-randomized spectrum across all bins 1..half
+            re[0] = target_dc[c];
+            im[0] = 0.0;
+            re[half] = target_nyq[c];
+            im[half] = 0.0;
+            for k in 1..half {
+                let phi = 2.0 * std::f64::consts::PI * rng.next_unit();
+                let mag = target_mag[c][k];
+                let cr = mag * phi.cos();
+                let ci = mag * phi.sin();
+                re[k] = cr;
+                im[k] = ci;
+                re[t - k] = cr;
+                im[t - k] = -ci;
+            }
+            fft_radix2(&mut re, &mut im, &cos_tab, &sin_tab, true);
+
+            // Schreiber-Schmitz IAAFT iterations: alternating exact rank-order marginal restoration
+            // and exact full-Nyquist spectral amplitude projection.
+            for _iter in 0..iaaft_iters {
+                argsort_f64_into(&re, &mut idx, &mut tmp);
+                for rank in 0..t {
+                    rank_buf[idx[rank]] = sorted_ch[c][rank];
+                }
+                for r in 0..t {
+                    re[r] = rank_buf[r];
+                    im[r] = 0.0;
+                }
+                fft_radix2(&mut re, &mut im, &cos_tab, &sin_tab, false);
+                re[0] = target_dc[c];
+                im[0] = 0.0;
+                re[half] = target_nyq[c];
+                im[half] = 0.0;
+                for k in 1..half {
+                    let cur = re[k].hypot(im[k]);
+                    let mag = target_mag[c][k];
+                    let (cr, ci) = if cur > 1e-15 {
+                        (re[k] * (mag / cur), im[k] * (mag / cur))
+                    } else {
+                        (mag, 0.0)
+                    };
+                    re[k] = cr;
+                    im[k] = ci;
+                    re[t - k] = cr;
+                    im[t - k] = -ci;
+                }
+                fft_radix2(&mut re, &mut im, &cos_tab, &sin_tab, true);
+            }
+
+            if s == 0 {
+                // Verify exact marginal preservation on the rank-restored step (= 0.0)
+                argsort_f64_into(&rank_buf, &mut idx, &mut tmp);
+                for r in 0..t {
+                    let diff = (rank_buf[idx[r]] - sorted_ch[c][r]).abs();
+                    if diff > max_marginal_err {
+                        max_marginal_err = diff;
+                    }
+                }
+                // Verify exact full-Nyquist spectrum preservation on the spectral-projected output (< 1e-12)
+                for r in 0..t {
+                    verify_re[r] = re[r];
+                    verify_im[r] = 0.0;
+                }
+                fft_radix2(&mut verify_re, &mut verify_im, &cos_tab, &sin_tab, false);
+                for k in 0..=half {
+                    let got = verify_re[k].hypot(verify_im[k]);
+                    let want = target_mag[c][k];
+                    let rel = (got - want).abs() / (want + 1e-12);
+                    if rel > max_spec_rel_err {
+                        max_spec_rel_err = rel;
+                    }
+                }
+            }
+
+            for r in 0..t {
+                surr_samples[r][c] = re[r];
+            }
+        }
+        let (cov_surr, _) = ledoit_wolf_shrinkage(&surr_samples);
+        u_vals.push(whole_brain_unity(&cov_surr, capacity_norm));
+    }
+
+    let mean = u_vals.iter().sum::<f64>() / (n_surrogates as f64);
+    let mut ge_count = 0usize;
+    for &u in &u_vals {
+        if u >= obs_u_whole - 1e-12 {
+            ge_count += 1;
+        }
+    }
+    let p_value = ((1 + ge_count) as f64) / ((n_surrogates + 1) as f64);
+    u_vals.sort_by(|a, b| a.total_cmp(b));
+    let p95_idx = ((0.95 * ((n_surrogates - 1) as f64)).floor() as usize).min(n_surrogates - 1);
+    let p95 = u_vals[p95_idx];
+    let max_u = u_vals[n_surrogates - 1];
+    (mean, p95, max_u, p_value, max_spec_rel_err, max_marginal_err)
+}
+
 fn eval_eeg_negative_controls(
     awake_samples: &[Vec<f64>],
     moderate_samples: &[Vec<f64>],
     awake_cov: &[f64],
     capacity_norm: f64,
-) -> (f64, f64, f64, f64, f64) {
+    obs_u_awake: f64,
+    n_surrogates: usize,
+    n_shuffles: usize,
+) -> EegNegativeControlsResult {
     let p = 10usize;
     let t = awake_samples.len();
-    // 1. Exact DFT phase-randomized surrogate (IAAFT step): preserves each channel's exact power
-    //    spectrum |X_c(f)| across active bins f=1..=32 while randomizing phases independently per (c, f).
-    let scramble = |data: &[Vec<f64>]| -> Vec<Vec<f64>> {
-        let pi = std::f64::consts::PI;
-        let max_f = 32usize.min(t / 2 - 1);
-        let mut out = vec![vec![0.0f64; p]; t];
-        for c in 0..p {
-            let mut rng = DetRng::from_stream(0x5C8A_B1E0, c as u64);
-            let mut amps = vec![0.0f64; max_f];
-            let mut new_ph = vec![0.0f64; max_f];
-            for m in 0..max_f {
-                let f = (m + 1) as f64;
-                let mut re = 0.0f64;
-                let mut im = 0.0f64;
-                for row in 0..t {
-                    let ang = 2.0 * pi * f * (row as f64) / (t as f64);
-                    let v = data[row][c];
-                    re += v * ang.cos();
-                    im -= v * ang.sin();
-                }
-                amps[m] = (2.0 / (t as f64)) * re.hypot(im);
-                new_ph[m] = 2.0 * pi * rng.next_unit();
-            }
-            for row in 0..t {
-                let mut acc = 0.0f64;
-                for m in 0..max_f {
-                    let f = (m + 1) as f64;
-                    acc += amps[m] * (2.0 * pi * f * (row as f64) / (t as f64) + new_ph[m]).cos();
-                }
-                out[row][c] = acc;
-            }
-        }
-        out
-    };
-    let (cov_scr_aw, _) = ledoit_wolf_shrinkage(&scramble(awake_samples));
-    let (cov_scr_mod, _) = ledoit_wolf_shrinkage(&scramble(moderate_samples));
-    let u_scr_awake = audit_eeg_covariance("scr_aw", &cov_scr_aw, 0.0, capacity_norm).u_whole;
-    let u_scr_mod = audit_eeg_covariance("scr_mod", &cov_scr_mod, 0.0, capacity_norm).u_whole;
+    let iaaft_iters = 10usize;
 
-    // 2. Spatial channel-label shuffle across hemispheres & environment: permute {0..9}
-    let perm = [0usize, 8, 4, 5, 9, 1, 6, 2, 3, 7];
+    // 1. Full-Nyquist IAAFT surrogate ensemble (preserves all frequency bins 0..=T/2)
+    let (aw_mean, aw_p95, aw_max, aw_pval, spec_err_aw, marg_err_aw) = eval_iaaft_ensemble(
+        awake_samples,
+        n_surrogates,
+        iaaft_iters,
+        0x5C8A_B1E0,
+        capacity_norm,
+        obs_u_awake,
+    );
+    let (mo_mean, _mo_p95, mo_max, _mo_pval, spec_err_mo, marg_err_mo) = eval_iaaft_ensemble(
+        moderate_samples,
+        n_surrogates,
+        iaaft_iters,
+        0x5C8A_B2E0,
+        capacity_norm,
+        obs_u_awake,
+    );
+
+    // 2. Deterministic Fisher-Yates spatial channel-label shuffles across all 10 channels
+    let mut shuf_whole = Vec::with_capacity(n_shuffles);
+    let mut shuf_hemi = Vec::with_capacity(n_shuffles);
     let mut cov_shuf = vec![0.0f64; p * p];
-    for i in 0..p {
-        for j in 0..p {
-            cov_shuf[i * p + j] = awake_cov[perm[i] * p + perm[j]];
+    for s in 0..n_shuffles {
+        let mut rng = DetRng::from_stream(0x540F_F1E0, s as u64);
+        let mut perm = [0usize, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        for i in (1..p).rev() {
+            let j = (rng.next_u64() as usize) % (i + 1);
+            perm.swap(i, j);
         }
+        for i in 0..p {
+            for j in 0..p {
+                cov_shuf[i * p + j] = awake_cov[perm[i] * p + perm[j]];
+            }
+        }
+        shuf_whole.push(whole_brain_unity(&cov_shuf, capacity_norm));
+        shuf_hemi.push(hemi_avg_unity(&cov_shuf, capacity_norm));
     }
-    let shuf_audit = audit_eeg_covariance("shuf", &cov_shuf, 0.0, capacity_norm);
-    let u_shuf_hemi_avg = 0.5 * (shuf_audit.u_left + shuf_audit.u_right);
+    let shuf_whole_mean = shuf_whole.iter().sum::<f64>() / (n_shuffles as f64);
+    let shuf_ge = shuf_whole.iter().filter(|&&u| u >= obs_u_awake - 1e-12).count();
+    let shuf_whole_pval = ((1 + shuf_ge) as f64) / ((n_shuffles + 1) as f64);
+    shuf_whole.sort_by(|a, b| a.total_cmp(b));
+    let shuf_p95_idx = ((0.95 * ((n_shuffles - 1) as f64)).floor() as usize).min(n_shuffles - 1);
+    let shuf_whole_p95 = shuf_whole[shuf_p95_idx];
+    let shuf_whole_max = shuf_whole[n_shuffles - 1];
+
+    let shuf_hemi_mean = shuf_hemi.iter().sum::<f64>() / (n_shuffles as f64);
+    let shuf_hemi_max = shuf_hemi.iter().copied().fold(0.0f64, f64::max);
 
     // 3. Un-CSD scalp volume-conduction smudge test on a split-hemisphere baseline (true inter_hemi = 0)
     let split_cov = build_neural_covariance(0.65, 0.0, 0.05, 0.05);
@@ -3054,12 +3492,10 @@ fn eval_eeg_negative_controls(
     for i in 0..p {
         m_vol[i * p + i] = 1.0;
     }
-    // Volume conduction mixes neighboring scalp sensors across the midline (channels 2,3 <-> 4,5)
     for &(a, b) in &[(2usize, 4usize), (3, 5), (2, 5), (3, 4)] {
         m_vol[a * p + b] = 0.30;
         m_vol[b * p + a] = 0.30;
     }
-    // Smudged covariance = M_vol * split_cov * M_vol^T
     let mut tmp = vec![0.0f64; p * p];
     for i in 0..p {
         for j in 0..p {
@@ -3081,9 +3517,30 @@ fn eval_eeg_negative_controls(
         }
     }
     let raw_inter_mi = gaussian_mi(&smudged, p, &[0, 1, 2, 3], &[4, 5, 6, 7]);
-    // CSD inverse de-mixing restores M_vol^{-1} * smudged * M_vol^{-T} = split_cov
     let csd_inter_mi = gaussian_mi(&split_cov, p, &[0, 1, 2, 3], &[4, 5, 6, 7]);
-    (u_scr_awake, u_scr_mod, u_shuf_hemi_avg, raw_inter_mi, csd_inter_mi)
+
+    EegNegativeControlsResult {
+        iaaft_surrogate_count: n_surrogates,
+        iaaft_iters,
+        iaaft_nyquist_bins: t / 2,
+        iaaft_max_spectrum_rel_err: spec_err_aw.max(spec_err_mo),
+        iaaft_max_marginal_err: marg_err_aw.max(marg_err_mo),
+        phase_scrambled_u_awake: aw_mean,
+        iaaft_u_awake_p95: aw_p95,
+        iaaft_u_awake_max: aw_max,
+        iaaft_u_awake_p_value: aw_pval,
+        phase_scrambled_u_moderate: mo_mean,
+        iaaft_u_moderate_max: mo_max,
+        channel_shuffle_count: n_shuffles,
+        channel_shuffled_whole_u_mean: shuf_whole_mean,
+        channel_shuffled_whole_u_p95: shuf_whole_p95,
+        channel_shuffled_whole_u_max: shuf_whole_max,
+        channel_shuffled_whole_p_value: shuf_whole_pval,
+        channel_shuffled_hemi_u_avg: shuf_hemi_mean,
+        channel_shuffled_hemi_u_max: shuf_hemi_max,
+        raw_un_csd_smudged_inter_mi: raw_inter_mi,
+        csd_deconvolved_inter_mi: csd_inter_mi,
+    }
 }
 
 fn prereg_manifest_canonical_json() -> String {
@@ -3140,16 +3597,18 @@ fn run_pipeline(smoke: bool) -> String {
     // Part 3: Preregistered EEG/ECoG Unity-Boundary Pipeline
     let prereg_json = prereg_manifest_canonical_json();
     let prereg_sha256 = sha256_hex(prereg_json.as_bytes());
-    let t_samples = if smoke { 256 } else { 512 };
+    let t_samples = if smoke { 512 } else { 2048 };
+    let n_surrogates = if smoke { 20 } else { 100 };
+    let n_shuffles = if smoke { 20 } else { 100 };
     let awake_true = build_neural_covariance(0.72, 0.56, 0.08, 0.06);
     let mild_true = build_neural_covariance(0.64, 0.36, 0.12, 0.06);
     let mod_true = build_neural_covariance(0.56, 0.12, 0.18, 0.05);
     let rec_true = build_neural_covariance(0.70, 0.48, 0.09, 0.06);
 
-    let awake_samp = synthesize_deterministic_epochs(&awake_true, 10, t_samples);
-    let mild_samp = synthesize_deterministic_epochs(&mild_true, 10, t_samples);
-    let mod_samp = synthesize_deterministic_epochs(&mod_true, 10, t_samples);
-    let rec_samp = synthesize_deterministic_epochs(&rec_true, 10, t_samples);
+    let awake_samp = synthesize_deterministic_epochs(&awake_true, 10, t_samples, 0xEE60_0001);
+    let mild_samp = synthesize_deterministic_epochs(&mild_true, 10, t_samples, 0xEE60_0002);
+    let mod_samp = synthesize_deterministic_epochs(&mod_true, 10, t_samples, 0xEE60_0003);
+    let rec_samp = synthesize_deterministic_epochs(&rec_true, 10, t_samples, 0xEE60_0004);
 
     let (cov_aw, d_aw) = ledoit_wolf_shrinkage(&awake_samp);
     let (cov_mi, d_mi) = ledoit_wolf_shrinkage(&mild_samp);
@@ -3165,8 +3624,16 @@ fn run_pipeline(smoke: bool) -> String {
         audit_eeg_covariance("recovery", &cov_re, d_re, cap_norm),
     ];
     let callosotomy_rows = eval_callosotomy_ablation(&cov_aw, cap_norm);
-    let (u_scr_aw, u_scr_mo, u_shuf_hemi, raw_inter_mi, csd_inter_mi) =
-        eval_eeg_negative_controls(&awake_samp, &mod_samp, &cov_aw, cap_norm);
+    let page_trend = eval_page_trend_test(&awake_true, &mild_true, &mod_true, t_samples, cap_norm, 12);
+    let neg_ctrl = eval_eeg_negative_controls(
+        &awake_samp,
+        &mod_samp,
+        &cov_aw,
+        cap_norm,
+        eeg_states[0].u_whole,
+        n_surrogates,
+        n_shuffles,
+    );
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mode_str = if smoke { "smoke" } else { "full" };
@@ -3304,7 +3771,23 @@ fn run_pipeline(smoke: bool) -> String {
     }
     j.push_str("    ],\n");
     j.push_str(&format!(
-        "    \"negative_controls\": {{\"phase_scrambled_u_awake\": {u_scr_aw:.12}, \"phase_scrambled_u_moderate\": {u_scr_mo:.12}, \"channel_shuffled_hemi_u_avg\": {u_shuf_hemi:.12}, \"raw_un_csd_smudged_inter_mi\": {raw_inter_mi:.12}, \"csd_deconvolved_inter_mi\": {csd_inter_mi:.12}}},\n"
+        "    \"page_trend_test\": {{\"n_subjects\": {}, \"k_levels\": {}, \"sedation_l_stat\": {:.6}, \"null_mean\": {:.6}, \"null_std\": {:.12}, \"sedation_z_score\": {:.12}, \"sedation_p_exact\": {:.15e}, \"sedation_p_norm\": {:.15e}, \"sedation_passes_p001\": {}, \"flat_null_l_stat\": {:.6}, \"flat_null_z_score\": {:.12}, \"flat_null_p_exact\": {:.15e}, \"flat_null_passes_no_false_positive\": {}}},\n",
+        page_trend.n_subjects, page_trend.k_levels, page_trend.sedation_l_stat, page_trend.null_mean,
+        page_trend.null_std, page_trend.sedation_z_score, page_trend.sedation_p_exact, page_trend.sedation_p_norm,
+        page_trend.sedation_passes_p001, page_trend.flat_null_l_stat, page_trend.flat_null_z_score,
+        page_trend.flat_null_p_exact, page_trend.flat_null_passes_no_false_positive
+    ));
+    j.push_str(&format!(
+        "    \"negative_controls\": {{\"iaaft_surrogate_count\": {}, \"iaaft_iters\": {}, \"iaaft_nyquist_bins\": {}, \"iaaft_max_spectrum_rel_err\": {:.15e}, \"iaaft_max_marginal_err\": {:.15e}, \"phase_scrambled_u_awake\": {:.12}, \"iaaft_u_awake_p95\": {:.12}, \"iaaft_u_awake_max\": {:.12}, \"iaaft_u_awake_p_value\": {:.12}, \"phase_scrambled_u_moderate\": {:.12}, \"iaaft_u_moderate_max\": {:.12}, \"channel_shuffle_count\": {}, \"channel_shuffled_whole_u_mean\": {:.12}, \"channel_shuffled_whole_u_p95\": {:.12}, \"channel_shuffled_whole_u_max\": {:.12}, \"channel_shuffled_whole_p_value\": {:.12}, \"channel_shuffled_hemi_u_avg\": {:.12}, \"channel_shuffled_hemi_u_max\": {:.12}, \"raw_un_csd_smudged_inter_mi\": {:.12}, \"csd_deconvolved_inter_mi\": {:.12}}},\n",
+        neg_ctrl.iaaft_surrogate_count, neg_ctrl.iaaft_iters, neg_ctrl.iaaft_nyquist_bins,
+        neg_ctrl.iaaft_max_spectrum_rel_err, neg_ctrl.iaaft_max_marginal_err,
+        neg_ctrl.phase_scrambled_u_awake, neg_ctrl.iaaft_u_awake_p95, neg_ctrl.iaaft_u_awake_max,
+        neg_ctrl.iaaft_u_awake_p_value, neg_ctrl.phase_scrambled_u_moderate, neg_ctrl.iaaft_u_moderate_max,
+        neg_ctrl.channel_shuffle_count, neg_ctrl.channel_shuffled_whole_u_mean,
+        neg_ctrl.channel_shuffled_whole_u_p95, neg_ctrl.channel_shuffled_whole_u_max,
+        neg_ctrl.channel_shuffled_whole_p_value, neg_ctrl.channel_shuffled_hemi_u_avg,
+        neg_ctrl.channel_shuffled_hemi_u_max, neg_ctrl.raw_un_csd_smudged_inter_mi,
+        neg_ctrl.csd_deconvolved_inter_mi
     ));
     j.push_str("    \"epistemic_boundaries\": {\n");
     j.push_str("      \"phantom_estimator_frozen_and_validated\": true,\n");
@@ -3434,10 +3917,10 @@ mod tests {
         let mi = build_neural_covariance(0.64, 0.36, 0.12, 0.06);
         let mo = build_neural_covariance(0.56, 0.12, 0.18, 0.05);
         let re = build_neural_covariance(0.70, 0.48, 0.09, 0.06);
-        let s_aw = synthesize_deterministic_epochs(&aw, 10, 256);
-        let s_mi = synthesize_deterministic_epochs(&mi, 10, 256);
-        let s_mo = synthesize_deterministic_epochs(&mo, 10, 256);
-        let s_re = synthesize_deterministic_epochs(&re, 10, 256);
+        let s_aw = synthesize_deterministic_epochs(&aw, 10, 512, 0xEE60_0001);
+        let s_mi = synthesize_deterministic_epochs(&mi, 10, 512, 0xEE60_0002);
+        let s_mo = synthesize_deterministic_epochs(&mo, 10, 512, 0xEE60_0003);
+        let s_re = synthesize_deterministic_epochs(&re, 10, 512, 0xEE60_0004);
         let (c_aw, d_aw) = ledoit_wolf_shrinkage(&s_aw);
         let (c_mi, d_mi) = ledoit_wolf_shrinkage(&s_mi);
         let (c_mo, d_mo) = ledoit_wolf_shrinkage(&s_mo);
@@ -3462,10 +3945,17 @@ mod tests {
         assert!(cut[4].hemi_margin_left > cut[0].hemi_margin_left);
         assert!(cut[4].hemi_margin_right > cut[0].hemi_margin_right);
 
-        let (u_scr_aw, u_scr_mo, u_shuf, raw_mi, csd_mi) =
-            eval_eeg_negative_controls(&s_aw, &s_mo, &c_aw, cap);
-        assert!(u_scr_aw < 0.05 && u_scr_mo < 0.05);
-        assert!(u_shuf < 0.05);
-        assert!(raw_mi > 0.10 && csd_mi.abs() < 1e-12);
+        let page = eval_page_trend_test(&aw, &mi, &mo, 512, cap, 12);
+        assert!(page.sedation_passes_p001 && page.sedation_p_exact < 0.01);
+        assert!(page.flat_null_passes_no_false_positive && page.flat_null_p_exact > 0.05);
+
+        let neg = eval_eeg_negative_controls(&s_aw, &s_mo, &c_aw, cap, a_aw.u_whole, 20, 20);
+        assert_eq!(neg.iaaft_nyquist_bins, 256);
+        assert!(neg.iaaft_max_spectrum_rel_err < 1e-12);
+        assert!(neg.iaaft_max_marginal_err == 0.0);
+        assert!(neg.phase_scrambled_u_awake < 0.05 && neg.phase_scrambled_u_moderate < 0.05);
+        assert!(neg.iaaft_u_awake_p_value < 0.05);
+        assert!(neg.channel_shuffled_hemi_u_avg < 0.05);
+        assert!(neg.raw_un_csd_smudged_inter_mi > 0.10 && neg.csd_deconvolved_inter_mi.abs() < 1e-12);
     }
 }

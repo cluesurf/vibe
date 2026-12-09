@@ -22,6 +22,8 @@ import {
   auditSingleLinkTvComparison,
   auditSu3ProjBound2D,
   build24CellTwoStepBalabanEigs,
+  buildTorus4TwoStepBalabanEigs,
+  certifyS3K3BoundIntervalProof,
   checkNonlinearHessianMargin,
   encloseD4PlasticRootIv,
   evaluateSu2SharpenedIv,
@@ -235,6 +237,13 @@ interface RustResults {
       s3_gap_bins: number;
       s3_mu_floor: number;
       s3_min_iv_pivot_lo: number;
+      k3_interval_proof_certified: boolean;
+      k3_interval_proof_r_max: number;
+      k3_interval_proof_r_near: number;
+      k3_interval_proof_subdivisions: number;
+      k3_interval_proof_near_psi_r2_lo: number;
+      k3_interval_proof_near_phi_r2_lo: number;
+      k3_interval_proof_min_margin_lo: number;
       b17_s13_certified_beta: number;
       b17_s13_first_fail_beta: number;
       b17_s13_first_fail_rho_hi: number;
@@ -322,41 +331,68 @@ interface RustResults {
         bound_holds: boolean;
       }>;
       twostep_balaban_cell24: {
+        blocking_partition: string;
         lambda_min_step0: number;
         lambda_min_step1: number;
         lambda_min_step2: number;
         theory_floor_step2: number;
-        action_lambda_min_step2: number;
-        k_nl_coeff: number;
-        delta_star: number;
-        nonlinear_margin_step2: number;
-        coercivity_ratio_preserved: number;
+        linearized_saddle_amp_l2: number;
+        su2_fine_action_lambda_min_step0: number;
+        su2_k_nl_coeff: number;
+        su2_delta_star: number;
+        su2_fine_nonlinear_floor_c0_nl: number;
+        su2_coercivity_ratio_preserved: number;
+        su2_variational_twostep_floor_c2_nl: number;
+        su3_fine_action_lambda_min_step0: number;
+        su3_k_nl_coeff: number;
+        su3_delta_star: number;
+        su3_fine_nonlinear_floor_c0_nl: number;
+        su3_coercivity_ratio_preserved: number;
+        su3_variational_twostep_floor_c2_nl: number;
       };
       twostep_balaban_torus4: {
+        lambda_min_step0_phys: number;
+        lambda_min_step0_opt: number;
+        lambda_min_step1_phys: number;
+        lambda_min_step1_opt: number;
         lambda_min_step2_opt: number;
-        action_lambda_min_step2: number;
-        k_nl_coeff: number;
-        delta_star: number;
-        nonlinear_margin_step2: number;
-        coercivity_ratio_preserved: number;
+        lambda_min_step2_opt_iv: [number, number];
+        max_aliasing_err: number;
+        step2_n_optical_modes: number;
+        step2_n_acoustic_modes: number;
+        su2_fine_action_lambda_min_step0: number;
+        su2_k_nl_coeff: number;
+        su2_delta_star: number;
+        su2_fine_nonlinear_floor_c0_nl: number;
+        su2_coercivity_ratio_preserved: number;
+        su2_variational_twostep_floor_c2_nl: number;
+        su3_fine_action_lambda_min_step0: number;
+        su3_k_nl_coeff: number;
+        su3_delta_star: number;
+        su3_fine_nonlinear_floor_c0_nl: number;
+        su3_coercivity_ratio_preserved: number;
+        su3_variational_twostep_floor_c2_nl: number;
       };
     };
     large_field_peierls_and_crossover: {
+      polymer_growth_used_for_balaban: string;
       ln_mu_d4_all: number;
-      ln_mu_d4_haar: number;
       ln_crude_96: number;
-      uv_reduction_pct_all_vs_96: number;
-      uv_reduction_pct_haar_vs_96: number;
-      torus_delta_star: number;
-      torus_beta_uv_all: number;
-      torus_beta_uv_haar: number;
-      torus_beta_uv_crude_96: number;
-      cell24_delta_star: number;
-      cell24_beta_uv_all: number;
+      ln_mu_reduction_pct_all_vs_96: number;
+      su2_delta_star: number;
       su2_balaban_uv_threshold_beta_uv: number;
-      su3_balaban_uv_threshold_beta_uv: number;
+      su2_beta_uv_crude_96: number;
+      beta_uv_reduction_pct_su2_all_vs_96: number;
       su2_large_field_peierls_rate_at_beta_uv: number;
+      su3_delta_star: number;
+      su3_balaban_uv_threshold_beta_uv: number;
+      su3_beta_uv_crude_96: number;
+      beta_uv_reduction_pct_su3_all_vs_96: number;
       su3_large_field_peierls_rate_at_beta_uv: number;
+      cell24_su2_delta_star: number;
+      cell24_su2_beta_uv_all: number;
+      cell24_su3_delta_star: number;
+      cell24_su3_beta_uv_all: number;
       su2_crossover_window: [number, number];
       su3_crossover_window: [number, number];
     };
@@ -472,6 +508,13 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
 
   const rsu2 = rust.part2_centered_score_and_multilink.su2_multilink;
   assert(rsu2.s3_min_iv_pivot_lo > 0, 'S^3 gap Cholesky pivot > 0');
+  assert(rsu2.k3_interval_proof_certified === true, 'S^3 k3 pure-interval proof certified');
+  assert(rsu2.k3_interval_proof_r_max >= 3.0 && rsu2.k3_interval_proof_subdivisions >= 2000, 'S^3 k3 proof domain');
+  assert(rsu2.k3_interval_proof_min_margin_lo > 1e-4, 'S^3 k3 proof positive subinterval margin');
+  const tsK3 = certifyS3K3BoundIntervalProof(rsu2.k3_interval_proof_r_max, rsu2.k3_interval_proof_subdivisions);
+  assert(tsK3.certified, 'TS S^3 k3 pure-interval proof certified');
+  assertClose(tsK3.minSubintervalMarginLo, rsu2.k3_interval_proof_min_margin_lo, 1e-9, 'k3_min_margin');
+  assertClose(tsK3.nearOriginPhiR2CoeffLo, rsu2.k3_interval_proof_near_phi_r2_lo, 1e-9, 'k3_near_phi_r2');
   assert(rsu2.b17_s13_certified_beta > rsu2.prior_record_b17_s13, 'SU(2) B_17+S_13 beats 0.325');
   assert(rsu2.b25_s13_certified_beta > rsu2.prior_record_b25_s13, 'SU(2) B_25+S_13 beats 0.323');
   assert(rsu2.b17_s13_best.rho_b17_s13_hi < 1 && rsu2.b17_s13_best.b17_s13_certified, 'SU(2) B_17+S_13 pass');
@@ -606,6 +649,8 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
   assertClose(contact.covCoarse, rcc.cov_coarse, 1e-12, 'cov_coarse');
   assertClose(contact.expHCd, rcc.exp_conditional_contact_h_cd, 1e-12, 'exp_h_cd');
   assert(contact.identityResidual < 1e-13 && rcc.identity_residual < 1e-13, 'total cov residual < 1e-13');
+  assertClose(contact.identityResidual, rcc.identity_residual, 1e-18, 'total cov residual exact parity');
+  assert(rcc.identity_residual > 0, 'total cov residual preserves 8.67e-19 without subnormal clamp');
   assert(contact.contactIsNonzero && rcc.contact_is_nonzero, 'conditional contact nonzero');
 
   assert(cutoffMark.eligibleKCount === rcm.eligible_k_count, 'eligible_k_count');
@@ -654,24 +699,97 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
   assertClose(c24.lam0, rc24.lambda_min_step0, 1e-11, 'c24 lam0');
   assertClose(c24.lam1, rc24.lambda_min_step1, 1e-11, 'c24 lam1');
   assertClose(c24.lam2, rc24.lambda_min_step2, 1e-11, 'c24 lam2');
+  assertClose(c24.saddleAmpL2, rc24.linearized_saddle_amp_l2, 1e-10, 'c24 saddle amp L2');
   assert(c24.lam0 < c24.lam1 && c24.lam1 < c24.lam2 && c24.lam2 > 4 / 1057, 'c24 monotone > 4/1057');
-  assert(rc24.nonlinear_margin_step2 > 0 && rc24.coercivity_ratio_preserved > 0.5, 'c24 nonlinear margin > 50%');
   assert(
-    rbch.twostep_balaban_torus4.nonlinear_margin_step2 > 0 &&
-      rbch.twostep_balaban_torus4.coercivity_ratio_preserved > 0.5,
-    'torus4 nonlinear margin > 50%',
+    rc24.blocking_partition === 'contiguous_lexicographic_non_tree_edges_73_to_24_to_8',
+    'c24 blocking label accurate',
   );
+  const c24Su2 = checkNonlinearHessianMargin(c24.lam0 / 2, rc24.su2_delta_star, 2);
+  const c24Su3 = checkNonlinearHessianMargin(c24.lam0 / 3, rc24.su3_delta_star, 3);
+  assertClose(c24Su2.margin, rc24.su2_fine_nonlinear_floor_c0_nl, 1e-11, 'c24 su2 c0_nl');
+  assertClose(c24Su2.twoStepFloorC2Nl, rc24.su2_variational_twostep_floor_c2_nl, 1e-11, 'c24 su2 c2_nl');
+  assertClose(c24Su3.margin, rc24.su3_fine_nonlinear_floor_c0_nl, 1e-11, 'c24 su3 c0_nl');
+  assertClose(c24Su3.twoStepFloorC2Nl, rc24.su3_variational_twostep_floor_c2_nl, 1e-11, 'c24 su3 c2_nl');
+  assert(rc24.su2_coercivity_ratio_preserved > 0.5 && rc24.su3_coercivity_ratio_preserved > 0.5, 'c24 >50%');
+
+  // Explicit 4^4 -> 2^4 -> 1^4 D_4 torus 2-step Schur complement (ZERO hardcoded eigenvalues!)
+  const torus = buildTorus4TwoStepBalabanEigs();
+  const rtor = rbch.twostep_balaban_torus4;
+  assertClose(torus.lam0Phys, rtor.lambda_min_step0_phys, 1e-11, 'torus lam0_phys');
+  assertClose(torus.lam0Opt, rtor.lambda_min_step0_opt, 1e-11, 'torus lam0_opt');
+  assertClose(torus.lam1Phys, rtor.lambda_min_step1_phys, 1e-10, 'torus lam1_phys');
+  assertClose(torus.lam1Opt, rtor.lambda_min_step1_opt, 1e-11, 'torus lam1_opt');
+  assertClose(torus.lam2Opt, rtor.lambda_min_step2_opt, 1e-11, 'torus lam2_opt');
+  assert(rtor.lambda_min_step2_opt_iv[0] <= 3.0 && rtor.lambda_min_step2_opt_iv[1] >= 3.0, 'torus lam2_opt_iv');
+  assert(torus.maxAliasingErr < 1e-14 && rtor.max_aliasing_err < 1e-14, 'torus zero aliasing');
+  assert(rtor.step2_n_optical_modes === 8 && rtor.step2_n_acoustic_modes === 4, 'torus 8 opt + 4 aco');
+  const torSu2 = checkNonlinearHessianMargin(torus.lam0Phys / 2, rtor.su2_delta_star, 2);
+  const torSu3 = checkNonlinearHessianMargin(torus.lam0Phys / 3, rtor.su3_delta_star, 3);
+  assertClose(torSu2.margin, rtor.su2_fine_nonlinear_floor_c0_nl, 1e-11, 'torus su2 c0_nl');
+  assertClose(torSu2.twoStepFloorC2Nl, rtor.su2_variational_twostep_floor_c2_nl, 1e-11, 'torus su2 c2_nl');
+  assertClose(torSu3.margin, rtor.su3_fine_nonlinear_floor_c0_nl, 1e-11, 'torus su3 c0_nl');
+  assertClose(torSu3.twoStepFloorC2Nl, rtor.su3_variational_twostep_floor_c2_nl, 1e-11, 'torus su3 c2_nl');
+  assert(rtor.su2_coercivity_ratio_preserved > 0.5 && rtor.su3_coercivity_ratio_preserved > 0.5, 'torus >50%');
 
   const lf = rust.part3_nonlinear_balaban_and_bookkeeping.large_field_peierls_and_crossover;
+  assert(
+    lf.polymer_growth_used_for_balaban === 'unrestricted_connected_mu_d4_all',
+    'Balaban large-field must use mu_all only',
+  );
   const p1 = runPart1PlasticPeierls();
-  const uvAll = solveBetaUvIv(lf.torus_delta_star, p1.all.lnMuD4All.hi);
-  const uvHaar = solveBetaUvIv(lf.torus_delta_star, p1.haar.lnMuD4Haar.hi);
-  const uv96 = solveBetaUvIv(lf.torus_delta_star, Math.log(96));
-  assertClose(uvAll.betaUv, lf.torus_beta_uv_all, 1e-12, 'torus_beta_uv_all');
-  assertClose(uvHaar.betaUv, lf.torus_beta_uv_haar, 1e-12, 'torus_beta_uv_haar');
-  assertClose(uv96.betaUv, lf.torus_beta_uv_crude_96, 1e-12, 'torus_beta_uv_crude_96');
-  assert(uvHaar.betaUv < uvAll.betaUv && uvAll.betaUv < uv96.betaUv, 'UV beta strictly reduced vs ln(96)');
-  assert(lf.su2_large_field_peierls_rate_at_beta_uv > 1 && lf.su3_large_field_peierls_rate_at_beta_uv > 1, 'LF rate > 1');
+  const uvSu2All = solveBetaUvIv(lf.su2_delta_star, p1.all.lnMuD4All.hi, 2);
+  const uvSu296 = solveBetaUvIv(lf.su2_delta_star, Math.log(96), 2);
+  const uvSu3All = solveBetaUvIv(lf.su3_delta_star, p1.all.lnMuD4All.hi, 3);
+  const uvSu396 = solveBetaUvIv(lf.su3_delta_star, Math.log(96), 3);
+  assertClose(uvSu2All.betaUv, lf.su2_balaban_uv_threshold_beta_uv, 1e-12, 'su2_beta_uv');
+  assertClose(uvSu296.betaUv, lf.su2_beta_uv_crude_96, 1e-12, 'su2_beta_uv_crude_96');
+  assertClose(uvSu3All.betaUv, lf.su3_balaban_uv_threshold_beta_uv, 1e-12, 'su3_beta_uv');
+  assertClose(uvSu396.betaUv, lf.su3_beta_uv_crude_96, 1e-12, 'su3_beta_uv_crude_96');
+  assertClose(uvSu2All.lfRate, lf.su2_large_field_peierls_rate_at_beta_uv, 1e-9, 'su2_lf_rate');
+  assertClose(uvSu3All.lfRate, lf.su3_large_field_peierls_rate_at_beta_uv, 1e-9, 'su3_lf_rate');
+  // Direct independent check of SU(2) and SU(3) beta / ln(beta) >= g_fac * (ln_mu_all + 1) / delta_*^2
+  assert(
+    lf.su2_balaban_uv_threshold_beta_uv / Math.log(lf.su2_balaban_uv_threshold_beta_uv) >=
+      (2 * (p1.all.lnMuD4All.hi + 1)) / (lf.su2_delta_star * lf.su2_delta_star),
+    'SU(2) beta_UV directly satisfies its own inequality',
+  );
+  assert(
+    lf.su3_balaban_uv_threshold_beta_uv / Math.log(lf.su3_balaban_uv_threshold_beta_uv) >=
+      (3 * (p1.all.lnMuD4All.hi + 1)) / (lf.su3_delta_star * lf.su3_delta_star),
+    'SU(3) beta_UV directly satisfies its own inequality',
+  );
+  assertClose(
+    lf.su2_large_field_peierls_rate_at_beta_uv,
+    (lf.su2_balaban_uv_threshold_beta_uv * lf.su2_delta_star * lf.su2_delta_star) / 2 - p1.all.lnMuD4All.hi,
+    1e-7,
+    'SU(2) Peierls rate formula',
+  );
+  assertClose(
+    lf.su3_large_field_peierls_rate_at_beta_uv,
+    (lf.su3_balaban_uv_threshold_beta_uv * lf.su3_delta_star * lf.su3_delta_star) / 3 - p1.all.lnMuD4All.hi,
+    1e-7,
+    'SU(3) Peierls rate formula',
+  );
+  assertClose(
+    lf.ln_mu_reduction_pct_all_vs_96,
+    100 * (1 - p1.all.lnMuD4All.hi / Math.log(96)),
+    1e-9,
+    'ln_mu_reduction_pct',
+  );
+  assertClose(
+    lf.beta_uv_reduction_pct_su2_all_vs_96,
+    100 * (1 - uvSu2All.betaUv / uvSu296.betaUv),
+    1e-9,
+    'beta_uv_reduction_pct_su2',
+  );
+  assertClose(
+    lf.beta_uv_reduction_pct_su3_all_vs_96,
+    100 * (1 - uvSu3All.betaUv / uvSu396.betaUv),
+    1e-9,
+    'beta_uv_reduction_pct_su3',
+  );
+  assert(uvSu2All.betaUv < uvSu296.betaUv && uvSu3All.betaUv < uvSu396.betaUv, 'UV beta reduced vs ln(96)');
   assert(lf.su2_crossover_window[0] < lf.su2_crossover_window[1], 'SU(2) crossover window ordered');
   assert(lf.su3_crossover_window[0] < lf.su3_crossover_window[1], 'SU(3) crossover window ordered');
 
@@ -689,7 +807,7 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
     'DPPNB-5',
     'Nonlinear BCH small-field stability, 2-step Balaban & large-field Peierls UV reduction',
     true,
-    `c24 lam=${c24.lam0.toFixed(4)}->${c24.lam1.toFixed(4)}->${c24.lam2.toFixed(4)} (margin ${rc24.nonlinear_margin_step2.toFixed(4)}), torus beta_UV=${uvAll.betaUv} (Haar ${uvHaar.betaUv} vs crude96 ${uv96.betaUv}), Tier C open=[${lf.su2_crossover_window[0]}, ${lf.su2_crossover_window[1]}] / [${lf.su3_crossover_window[0]}, ${lf.su3_crossover_window[1]}]`,
+    `c24 lam=${c24.lam0.toFixed(4)}->${c24.lam1.toFixed(4)}->${c24.lam2.toFixed(4)} (amp=${c24.saddleAmpL2.toFixed(4)}), torus lam0_phys=${torus.lam0Phys.toFixed(4)} lam2_opt=${torus.lam2Opt.toFixed(1)}, beta_UV SU(2)=${uvSu2All.betaUv} (-${lf.beta_uv_reduction_pct_su2_all_vs_96.toFixed(2)}%) / SU(3)=${uvSu3All.betaUv} (-${lf.beta_uv_reduction_pct_su3_all_vs_96.toFixed(2)}%)`,
     t0,
   );
 }
@@ -928,19 +1046,20 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
     },
     {
       id: 'M9',
-      desc: 'Inflate small-field radius delta_* from 0.020 to 0.050 on 4^4 -> 2^4 -> 1^4 block',
+      desc: 'Inflate small-field radius delta_* from 0.010 to 0.030 on 4^4 torus fine-field SU(2) coercivity',
       run: () => {
-        const m = checkNonlinearHessianMargin(1.5, 0.05);
+        const m = checkNonlinearHessianMargin(0.763932, 0.03, 2);
         return !m.positive && m.margin < 0;
       },
     },
     {
       id: 'M10',
-      desc: 'Evaluate large-field Peierls activity below beta_UV (beta = 10, delta = 0.020)',
+      desc: 'Evaluate large-field Peierls activity below beta_UV (beta = 10, delta = 0.010, SU(2) & SU(3))',
       run: () => {
         const p1 = runPart1PlasticPeierls();
-        const rate = 10 * 0.02 * 0.02 * 0.5 - p1.all.lnMuD4All.hi;
-        return rate < 0 && Math.exp(-rate) > 1;
+        const r2 = (10 * 0.01 * 0.01) / 2 - p1.all.lnMuD4All.hi;
+        const r3 = (10 * 0.009 * 0.009) / 3 - p1.all.lnMuD4All.hi;
+        return r2 < 0 && Math.exp(-r2) > 1 && r3 < 0 && Math.exp(-r3) > 1;
       },
     },
   ];

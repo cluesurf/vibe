@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
 use std::env;
 use std::f64::consts::{PI, SQRT_2};
@@ -7,8 +8,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// TASK 12: COUPLED 4D D4 GAUGE-YUKAWA LORENTZ RG, SELF-SYNCHRONIZING A4 CLOCKS & MOVING BOUND
-// STATES, AND FINITE-J PETER-WEYL QUANTUM-LINK SCALING + LIVE 3+1D TRANSVERSE SPIN-1 PHOTONS
+// COUPLED 4D D4 GAUGE-YUKAWA LORENTZ RG, SELF-SYNCHRONIZING A4 CLOCKS & MOVING BOUND STATES,
+// AND FINITE-J PETER-WEYL QUANTUM-LINK SCALING + LIVE 3+1D TRANSVERSE SPIN-1 PHOTONS
 // =================================================================================================
 // Strictly deterministic (zero PRNG), zero external dependencies, #![forbid(unsafe_code)].
 
@@ -21,7 +22,88 @@ const YT_MZ: f64 = 0.995;
 const CRAB_NEBULA_BOUND: f64 = 1.0e-15;
 
 // =================================================================================================
-// PART 1: COUPLED 4D D4 GAUGE-YUKAWA LORENTZ RG FIXED-POINT FLOW
+// DETERMINISTIC CYCLIC JACOBI SYMMETRIC EIGENSOLVER (ZERO EXTERNAL DEPENDENCIES)
+// =================================================================================================
+
+fn jacobi_sym_eigen(a_in: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>) {
+    let n = a_in.len();
+    let mut a = a_in.to_vec();
+    let mut v = vec![vec![0.0_f64; n]; n];
+    for i in 0..n {
+        v[i][i] = 1.0;
+    }
+    for _sweep in 0..120 {
+        let mut max_off = 0.0_f64;
+        for p in 0..n {
+            for q in (p + 1)..n {
+                let apq = a[p][q].abs();
+                if apq > max_off {
+                    max_off = apq;
+                }
+            }
+        }
+        if max_off < 1e-15 {
+            break;
+        }
+        for p in 0..n {
+            for q in (p + 1)..n {
+                let apq = a[p][q];
+                if apq.abs() < 1e-16 {
+                    continue;
+                }
+                let diff = a[q][q] - a[p][p];
+                let t = if diff.abs() < 1e-30 {
+                    if apq >= 0.0 { 1.0 } else { -1.0 }
+                } else {
+                    let tau = diff / (2.0 * apq);
+                    if tau >= 0.0 {
+                        1.0 / (tau + (1.0 + tau * tau).sqrt())
+                    } else {
+                        -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+                    }
+                };
+                let c = 1.0 / (1.0 + t * t).sqrt();
+                let s = t * c;
+                let app = a[p][p];
+                let aqq = a[q][q];
+                a[p][p] = app - t * apq;
+                a[q][q] = aqq + t * apq;
+                a[p][q] = 0.0;
+                a[q][p] = 0.0;
+                for r in 0..n {
+                    if r != p && r != q {
+                        let arp = a[r][p];
+                        let arq = a[r][q];
+                        a[r][p] = c * arp - s * arq;
+                        a[p][r] = a[r][p];
+                        a[r][q] = s * arp + c * arq;
+                        a[q][r] = a[r][q];
+                    }
+                }
+                for r in 0..n {
+                    let vrp = v[r][p];
+                    let vrq = v[r][q];
+                    v[r][p] = c * vrp - s * vrq;
+                    v[r][q] = s * vrp + c * vrq;
+                }
+            }
+        }
+    }
+    let mut idx: Vec<usize> = (0..n).collect();
+    idx.sort_by(|&i, &j| a[i][i].partial_cmp(&a[j][j]).unwrap());
+    let mut vals = Vec::with_capacity(n);
+    let mut vecs = vec![vec![0.0_f64; n]; n];
+    for (col, &orig) in idx.iter().enumerate() {
+        vals.push(a[orig][orig]);
+        for row in 0..n {
+            vecs[row][col] = v[row][orig];
+        }
+    }
+    (vals, vecs)
+}
+
+// =================================================================================================
+// PART 1: EXACT 1-LOOP QED, QCD, AND 9-SPECIES GAUGE-INVARIANT STANDARD MODEL LORENTZ RG FLOW
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug)]
@@ -46,16 +128,14 @@ impl SmCouplings {
         }
     }
 
-    fn e_sq(&self) -> f64 {
-        let gy2 = 0.6 * self.g1 * self.g1;
-        let g22 = self.g2 * self.g2;
-        (g22 * gy2) / (g22 + gy2)
+    fn gy_sq(&self) -> f64 {
+        0.6 * self.g1 * self.g1
     }
 
-    fn sin2_tw(&self) -> f64 {
-        let gy2 = 0.6 * self.g1 * self.g1;
+    fn e_sq(&self) -> f64 {
+        let gy2 = self.gy_sq();
         let g22 = self.g2 * self.g2;
-        gy2 / (g22 + gy2)
+        (g22 * gy2) / (g22 + gy2)
     }
 
     fn add_scaled(&self, k: Self, h: f64) -> Self {
@@ -76,12 +156,12 @@ fn sm_beta(c: SmCouplings) -> SmCouplings {
     let g3_2 = c.g3 * c.g3;
     let yt_2 = c.yt * c.yt;
 
-    // 1-loop SM gauge coefficients b = (41/10, -19/6, -7)
+    // Exact 1-loop SM gauge coefficients b = (41/10, -19/6, -7)
     let b1 = 41.0 / 10.0;
     let b2 = -19.0 / 6.0;
     let b3 = -7.0;
 
-    // 2-loop SM gauge matrix B_{ij} and top-Yukawa coefficients c_i^u
+    // Exact 2-loop SM gauge matrix B_{ij} and top-Yukawa coefficients c_i^u
     let dg1 = inv16 * b1 * c.g1 * g1_2
         + inv16_2
             * c.g1
@@ -99,7 +179,7 @@ fn sm_beta(c: SmCouplings) -> SmCouplings {
             * g3_2
             * ((11.0 / 10.0) * g1_2 + 4.5 * g2_2 - 26.0 * g3_2 - 2.0 * yt_2);
 
-    // 1-loop top Yukawa beta function
+    // Exact 1-loop top Yukawa beta function
     let dyt = inv16 * c.yt * (4.5 * yt_2 - 8.0 * g3_2 - 2.25 * g2_2 - (17.0 / 20.0) * g1_2);
 
     SmCouplings {
@@ -123,55 +203,104 @@ fn rk4_step_couplings(c: SmCouplings, h: f64) -> SmCouplings {
     }
 }
 
-// Pure QED speed-difference anomalous dimension: d(c_f - c_gamma)/dt = +(e^2 / (3 pi^2)) (c_f - c_gamma)
+// Exact 1-loop pure QED (N_f = 1 Dirac fermion of charge e):
+//   mu dc_f / dmu     = +(e^2 / (3 pi^2)) (c_f - c_gamma)
+//   mu dc_gamma / dmu = -(N_f e^2 / (6 pi^2)) (c_f - c_gamma)
+//   Total (N_f = 1): mu d(c_f - c_gamma)/dmu = +(e^2 / (2 pi^2)) (c_f - c_gamma)
 fn gamma_qed(c: SmCouplings) -> f64 {
-    c.e_sq() / (3.0 * PI * PI)
+    c.e_sq() / (2.0 * PI * PI)
 }
 
-// Pure QCD speed-difference anomalous dimension (C_F = 4/3, T_F = 1/2, N_f = 6):
-// d(c_q - c_g)/dt = +(g_3^2 / (3 pi^2)) * ((2/3) C_F + (1/3) T_F N_f) (c_q - c_g)
-//                 = +(17/9) * (g_3^2 / (3 pi^2)) (c_q - c_g)
+// Exact 1-loop pure QCD (N_f = 6 Dirac quarks, C_F = 4/3, T_F = 1/2):
+//   mu dc_q / dmu = +(C_F g_3^2 / (3 pi^2)) (c_q - c_g)
+//   mu dc_g / dmu = -(T_F N_f g_3^2 / (6 pi^2)) (c_q - c_g)
+//   Total: mu d(c_q - c_g)/dmu = +(2 C_F + T_F N_f) (g_3^2 / (6 pi^2)) (c_q - c_g)
 fn gamma_qcd(c: SmCouplings) -> f64 {
     let cf = 4.0 / 3.0;
     let tf_nf = 0.5 * 6.0;
-    let coeff = (2.0 / 3.0) * cf + (1.0 / 3.0) * tf_nf;
-    coeff * (c.g3 * c.g3) / (3.0 * PI * PI)
+    (2.0 * cf + tf_nf) * (c.g3 * c.g3) / (6.0 * PI * PI)
 }
 
-// Coupled 4-species SM anomalous-dimension matrix gamma_LV acting on (c_q, c_l, c_g, c_gamma):
-// Directed weighted Laplacian: (gamma_LV * c)_i = sum_{j != i} w_{i->j} (c_i - c_j)
-// Guarantees exact Ward coordinate-rescaling zero mode gamma_LV * (1, 1, 1, 1)^T = 0
-// and strictly positive real parts for all 3 physical difference eigenmodes (IR-attractive).
-fn gamma_lv_matrix(c: SmCouplings) -> [[f64; 4]; 4] {
-    let inv_3pi2 = 1.0 / (3.0 * PI * PI);
-    let e2 = c.e_sq();
-    let g2_2 = c.g2 * c.g2;
+// Exact 9-species gauge-invariant 1-loop Standard Model velocity basis:
+//   0: Q = (3, 2, +1/6)   1: u = (3, 1, +2/3)   2: d = (3, 1, -1/3)
+//   3: L = (1, 2, -1/2)   4: e = (1, 1, -1)     5: H = (1, 2, +1/2)
+//   6: G = SU(3)_c        7: W = SU(2)_L        8: B = U(1)_Y
+//
+// Detailed-balance metric weights Pi_i (satisfying Pi_i w_{i->j} = Pi_j w_{j->i} identically):
+//   Weyl multiplets: (1/4) * N_g * dim_3 * dim_2 = (9/2, 9/4, 9/4, 3/2, 3/4)
+//   Complex Higgs doublet: (1/6) * 2 = 1/3
+//   Gauge bosons: dim(Adj) = (8, 3, 1)
+const SM9_PI_WEIGHTS: [f64; 9] = [4.5, 2.25, 2.25, 1.5, 0.75, 1.0 / 3.0, 8.0, 3.0, 1.0];
+
+fn gamma_lv_matrix_9(c: SmCouplings) -> [[f64; 9]; 9] {
+    let pi2 = PI * PI;
     let g3_2 = c.g3 * c.g3;
+    let g2_2 = c.g2 * c.g2;
+    let gy_2 = c.gy_sq();
     let yt_2 = c.yt * c.yt;
-    let s2w = c.sin2_tw();
 
-    let cf = 4.0 / 3.0;
-    let tf_nf = 3.0; // T_F * N_f = (1/2) * 6
-    let qq_avg_sq = 5.0 / 18.0; // ((2/3)^2 + (-1/3)^2) / 2
-    let nc_ngen_qsum = 5.0; // N_c * N_gen * (Q_u^2 + Q_d^2) = 3 * 3 * (5/9)
-    let ngen_ql = 3.0; // 3 charged leptons
+    let cf3 = 4.0 / 3.0;
+    let cf2 = 3.0 / 4.0;
+    let yq2 = 1.0 / 36.0;
+    let yu2 = 4.0 / 9.0;
+    let yd2 = 1.0 / 9.0;
+    let yl2 = 1.0 / 4.0;
+    let ye2 = 1.0;
+    let yh2 = 1.0 / 4.0;
 
-    // Off-diagonal relaxation rates w[i][j] (pulling species i toward species j)
-    let mut w = [[0.0_f64; 4]; 4];
-    // 0 = q, 1 = l, 2 = g, 3 = gamma
-    w[0][2] = (2.0 / 3.0) * cf * g3_2 * inv_3pi2;
-    w[2][0] = (1.0 / 3.0) * tf_nf * g3_2 * inv_3pi2;
-    w[0][3] = ((2.0 / 3.0) * qq_avg_sq * e2 + 0.25 * yt_2 * s2w) * inv_3pi2;
-    w[3][0] = (1.0 / 3.0) * nc_ngen_qsum * e2 * inv_3pi2;
-    w[1][3] = (2.0 / 3.0) * e2 * inv_3pi2;
-    w[3][1] = (1.0 / 3.0) * ngen_ql * e2 * inv_3pi2;
-    w[0][1] = (1.0 / 6.0) * 0.75 * g2_2 * inv_3pi2;
-    w[1][0] = (1.0 / 6.0) * 3.0 * 0.75 * g2_2 * inv_3pi2;
+    let mut w = [[0.0_f64; 9]; 9];
 
-    let mut m = [[0.0_f64; 4]; 4];
-    for i in 0..4 {
+    // 1. Weyl fermion -> gauge boson: C_2(R) g_A^2 / (3 pi^2)
+    w[0][6] = cf3 * g3_2 / (3.0 * pi2);
+    w[0][7] = cf2 * g2_2 / (3.0 * pi2);
+    w[0][8] = yq2 * gy_2 / (3.0 * pi2);
+    w[1][6] = cf3 * g3_2 / (3.0 * pi2);
+    w[1][8] = yu2 * gy_2 / (3.0 * pi2);
+    w[2][6] = cf3 * g3_2 / (3.0 * pi2);
+    w[2][8] = yd2 * gy_2 / (3.0 * pi2);
+    w[3][7] = cf2 * g2_2 / (3.0 * pi2);
+    w[3][8] = yl2 * gy_2 / (3.0 * pi2);
+    w[4][8] = ye2 * gy_2 / (3.0 * pi2);
+
+    // 2. Complex scalar Higgs -> gauge boson: C_2(R_H) g_A^2 / (4 pi^2)
+    w[5][7] = cf2 * g2_2 / (4.0 * pi2);
+    w[5][8] = yh2 * gy_2 / (4.0 * pi2);
+
+    // 3. Gauge boson -> Weyl fermions (vacuum polarization with N_g = 3, N_c = 3):
+    //    N_g * other_mult * T(R) g_A^2 / (12 pi^2)
+    //    Sum check: G -> 6/(12 pi^2) = 1/(2 pi^2); W -> 6/(12 pi^2) + H(1/48) = 25/(48 pi^2);
+    //               B -> 10/(12 pi^2) + H(1/48) = 41/(48 pi^2) matching b_3, b_2, b_1 matter exactly!
+    w[6][0] = 3.0 * g3_2 / (12.0 * pi2); // N_g=3, SU(2)=2, T(3)=1/2
+    w[6][1] = 1.5 * g3_2 / (12.0 * pi2); // N_g=3, singlet, T(3)=1/2
+    w[6][2] = 1.5 * g3_2 / (12.0 * pi2); // N_g=3, singlet, T(3)=1/2
+
+    w[7][0] = 4.5 * g2_2 / (12.0 * pi2); // N_g=3, N_c=3, T(2)=1/2
+    w[7][3] = 1.5 * g2_2 / (12.0 * pi2); // N_g=3, singlet, T(2)=1/2
+
+    w[8][0] = 0.5 * gy_2 / (12.0 * pi2); // N_g=3, N_c=3, SU(2)=2, Y_Q^2=1/36 -> 1/2
+    w[8][1] = 4.0 * gy_2 / (12.0 * pi2); // N_g=3, N_c=3, Y_u^2=4/9 -> 4
+    w[8][2] = 1.0 * gy_2 / (12.0 * pi2); // N_g=3, N_c=3, Y_d^2=1/9 -> 1
+    w[8][3] = 1.5 * gy_2 / (12.0 * pi2); // N_g=3, SU(2)=2, Y_L^2=1/4 -> 3/2
+    w[8][4] = 3.0 * gy_2 / (12.0 * pi2); // N_g=3, Y_e^2=1 -> 3
+
+    // 4. Gauge boson -> Complex scalar Higgs: T(R_H) g_A^2 / (24 pi^2)
+    w[7][5] = 0.5 * g2_2 / (24.0 * pi2); // T(2) = 1/2
+    w[8][5] = 0.5 * gy_2 / (24.0 * pi2); // dim(2) * Y_H^2 = 2 * 1/4 = 1/2
+
+    // 5. Top Yukawa y_t coupling ONLY (Q, u) <-> H (zero direct q-l or q-B Yukawa entries!):
+    //    Flavor-averaged 1/N_g projection onto the 9-species flavor-universal subspace
+    //    preserves exact Pi-detailed balance across all 9 species.
+    w[5][0] = (3.0 * yt_2) / (16.0 * pi2); // N_c = 3 top loop on H
+    w[5][1] = (3.0 * yt_2) / (16.0 * pi2);
+    w[0][5] = yt_2 / (3.0 * 24.0 * pi2); // (1/N_g) * n_int(1) * y_t^2 / (24 pi^2)
+    w[0][1] = yt_2 / (3.0 * 48.0 * pi2); // (1/N_g) * n_int(1) * y_t^2 / (48 pi^2)
+    w[1][5] = (2.0 * yt_2) / (3.0 * 24.0 * pi2); // (1/N_g) * n_int(2) * y_t^2 / (24 pi^2)
+    w[1][0] = (2.0 * yt_2) / (3.0 * 48.0 * pi2); // (1/N_g) * n_int(2) * y_t^2 / (48 pi^2)
+
+    let mut m = [[0.0_f64; 9]; 9];
+    for i in 0..9 {
         let mut diag = 0.0;
-        for j in 0..4 {
+        for j in 0..9 {
             if i != j {
                 m[i][j] = -w[i][j];
                 diag += w[i][j];
@@ -182,48 +311,49 @@ fn gamma_lv_matrix(c: SmCouplings) -> [[f64; 4]; 4] {
     m
 }
 
-fn mat4_vec(m: &[[f64; 4]; 4], v: [f64; 4]) -> [f64; 4] {
-    let mut out = [0.0_f64; 4];
-    for i in 0..4 {
-        out[i] = m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2] + m[i][3] * v[3];
+fn mat9_vec(m: &[[f64; 9]; 9], v: [f64; 9]) -> [f64; 9] {
+    let mut out = [0.0_f64; 9];
+    for i in 0..9 {
+        let mut acc = 0.0;
+        for j in 0..9 {
+            acc += m[i][j] * v[j];
+        }
+        out[i] = acc;
     }
     out
 }
 
-// Compute exact eigenvalues of 4x4 row-sum-zero matrix gamma_LV by reducing to 3x3
-// difference coordinates u_a = c_a - c_3 (a = 0,1,2) and solving the exact real cubic.
-fn gamma_lv_eigenvalues(m: &[[f64; 4]; 4]) -> [f64; 4] {
-    let mut a = [[0.0_f64; 3]; 3];
-    for i in 0..3 {
-        for j in 0..3 {
-            a[i][j] = m[i][j] - m[3][j];
+fn detailed_balance_max_err(m: &[[f64; 9]; 9]) -> f64 {
+    let mut err = 0.0_f64;
+    for i in 0..9 {
+        for j in (i + 1)..9 {
+            let lhs = SM9_PI_WEIGHTS[i] * (-m[i][j]);
+            let rhs = SM9_PI_WEIGHTS[j] * (-m[j][i]);
+            err = err.max((lhs - rhs).abs());
         }
     }
-    // Characteristic polynomial: lam^3 - c2 lam^2 + c1 lam - c0 = 0
-    let c2 = a[0][0] + a[1][1] + a[2][2];
-    let c1 = (a[0][0] * a[1][1] - a[0][1] * a[1][0])
-        + (a[0][0] * a[2][2] - a[0][2] * a[2][0])
-        + (a[1][1] * a[2][2] - a[1][2] * a[2][1]);
-    let c0 = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
-        - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
-        + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+    err
+}
 
-    let p = c1 - (c2 * c2) / 3.0;
-    let q = -(2.0 * c2 * c2 * c2) / 27.0 + (c2 * c1) / 3.0 - c0;
-    let r = (-p / 3.0).max(0.0).sqrt();
-    let cos_arg = if r > 0.0 {
-        ((-q / (2.0 * r * r * r)).clamp(-1.0, 1.0)).acos()
-    } else {
-        0.0
-    };
-    let mut eigs = [
-        0.0,
-        c2 / 3.0 + 2.0 * r * (cos_arg / 3.0).cos(),
-        c2 / 3.0 + 2.0 * r * ((cos_arg + 2.0 * PI) / 3.0).cos(),
-        c2 / 3.0 + 2.0 * r * ((cos_arg + 4.0 * PI) / 3.0).cos(),
-    ];
-    eigs.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    eigs
+// Compute all 9 exact real eigenvalues of gamma_LV^(9x9) via similarity transformation
+// S = Pi^{1/2} M Pi^{-1/2} (exact real symmetric PSD matrix) + Jacobi diagonalization.
+fn gamma_lv_eigenvalues_9(m: &[[f64; 9]; 9]) -> [f64; 9] {
+    let mut s = vec![vec![0.0_f64; 9]; 9];
+    let mut sq = [0.0_f64; 9];
+    for i in 0..9 {
+        sq[i] = SM9_PI_WEIGHTS[i].sqrt();
+    }
+    for i in 0..9 {
+        for j in 0..9 {
+            s[i][j] = sq[i] * m[i][j] / sq[j];
+        }
+    }
+    let (vals, _) = jacobi_sym_eigen(&s);
+    let mut out = [0.0_f64; 9];
+    for i in 0..9 {
+        out[i] = vals[i];
+    }
+    out
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -233,17 +363,21 @@ struct RgState {
     dc_qed_rep: f64,
     dc_qcd: f64,
     dc_qcd_rep: f64,
-    sm_c: [f64; 4],
-    sm_c_rep: [f64; 4],
+    sm_c: [f64; 9],
+    sm_c_rep: [f64; 9],
 }
 
 fn rg_rhs(s: RgState) -> RgState {
     let dc = sm_beta(s.c);
     let gq = gamma_qed(s.c);
     let gc = gamma_qcd(s.c);
-    let m = gamma_lv_matrix(s.c);
-    let dsm = mat4_vec(&m, s.sm_c);
-    let dsm_r = mat4_vec(&m, s.sm_c_rep);
+    let m = gamma_lv_matrix_9(s.c);
+    let dsm = mat9_vec(&m, s.sm_c);
+    let dsm_r = mat9_vec(&m, s.sm_c_rep);
+    let mut neg_r = [0.0_f64; 9];
+    for i in 0..9 {
+        neg_r[i] = -dsm_r[i];
+    }
     RgState {
         c: dc,
         dc_qed: gq * s.dc_qed,
@@ -251,31 +385,29 @@ fn rg_rhs(s: RgState) -> RgState {
         dc_qcd: gc * s.dc_qcd,
         dc_qcd_rep: -gc * s.dc_qcd_rep,
         sm_c: dsm,
-        sm_c_rep: [-dsm_r[0], -dsm_r[1], -dsm_r[2], -dsm_r[3]],
+        sm_c_rep: neg_r,
     }
 }
 
 fn rg_add_scaled(a: RgState, b: RgState, h: f64) -> RgState {
+    let mut sm_c = [0.0_f64; 9];
+    let mut sm_c_rep = [0.0_f64; 9];
+    for i in 0..9 {
+        sm_c[i] = a.sm_c[i] + h * b.sm_c[i];
+        sm_c_rep[i] = a.sm_c_rep[i] + h * b.sm_c_rep[i];
+    }
     RgState {
         c: a.c.add_scaled(b.c, h),
         dc_qed: a.dc_qed + h * b.dc_qed,
         dc_qed_rep: a.dc_qed_rep + h * b.dc_qed_rep,
         dc_qcd: a.dc_qcd + h * b.dc_qcd,
         dc_qcd_rep: a.dc_qcd_rep + h * b.dc_qcd_rep,
-        sm_c: [
-            a.sm_c[0] + h * b.sm_c[0],
-            a.sm_c[1] + h * b.sm_c[1],
-            a.sm_c[2] + h * b.sm_c[2],
-            a.sm_c[3] + h * b.sm_c[3],
-        ],
-        sm_c_rep: [
-            a.sm_c_rep[0] + h * b.sm_c_rep[0],
-            a.sm_c_rep[1] + h * b.sm_c_rep[1],
-            a.sm_c_rep[2] + h * b.sm_c_rep[2],
-            a.sm_c_rep[3] + h * b.sm_c_rep[3],
-        ],
+        sm_c,
+        sm_c_rep,
     }
 }
+
+const SM9_INIT_C0: [f64; 9] = [1.0, 0.8, 0.6, -0.5, -0.7, 0.4, 0.0, 0.25, -0.25];
 
 fn integrate_rg_downward(c_pl: SmCouplings, t_ir: f64, steps: usize) -> RgState {
     let h = t_ir / (steps as f64); // negative step from t = 0 down to t_ir
@@ -285,14 +417,26 @@ fn integrate_rg_downward(c_pl: SmCouplings, t_ir: f64, steps: usize) -> RgState 
         dc_qed_rep: 1.0,
         dc_qcd: 1.0,
         dc_qcd_rep: 1.0,
-        sm_c: [1.0, -0.5, 0.0, 0.25],
-        sm_c_rep: [1.0, -0.5, 0.0, 0.25],
+        sm_c: SM9_INIT_C0,
+        sm_c_rep: SM9_INIT_C0,
     };
     for _ in 0..steps {
         let k1 = rg_rhs(s);
         let k2 = rg_rhs(rg_add_scaled(s, k1, 0.5 * h));
         let k3 = rg_rhs(rg_add_scaled(s, k2, 0.5 * h));
         let k4 = rg_rhs(rg_add_scaled(s, k3, h));
+        let mut sm_c = [0.0_f64; 9];
+        let mut sm_c_rep = [0.0_f64; 9];
+        for i in 0..9 {
+            sm_c[i] = s.sm_c[i]
+                + (h / 6.0) * (k1.sm_c[i] + 2.0 * k2.sm_c[i] + 2.0 * k3.sm_c[i] + k4.sm_c[i]);
+            sm_c_rep[i] = s.sm_c_rep[i]
+                + (h / 6.0)
+                    * (k1.sm_c_rep[i]
+                        + 2.0 * k2.sm_c_rep[i]
+                        + 2.0 * k3.sm_c_rep[i]
+                        + k4.sm_c_rep[i]);
+        }
         s = RgState {
             c: SmCouplings {
                 g1: s.c.g1 + (h / 6.0) * (k1.c.g1 + 2.0 * k2.c.g1 + 2.0 * k3.c.g1 + k4.c.g1),
@@ -310,54 +454,27 @@ fn integrate_rg_downward(c_pl: SmCouplings, t_ir: f64, steps: usize) -> RgState 
             dc_qcd_rep: s.dc_qcd_rep
                 + (h / 6.0)
                     * (k1.dc_qcd_rep + 2.0 * k2.dc_qcd_rep + 2.0 * k3.dc_qcd_rep + k4.dc_qcd_rep),
-            sm_c: [
-                s.sm_c[0]
-                    + (h / 6.0) * (k1.sm_c[0] + 2.0 * k2.sm_c[0] + 2.0 * k3.sm_c[0] + k4.sm_c[0]),
-                s.sm_c[1]
-                    + (h / 6.0) * (k1.sm_c[1] + 2.0 * k2.sm_c[1] + 2.0 * k3.sm_c[1] + k4.sm_c[1]),
-                s.sm_c[2]
-                    + (h / 6.0) * (k1.sm_c[2] + 2.0 * k2.sm_c[2] + 2.0 * k3.sm_c[2] + k4.sm_c[2]),
-                s.sm_c[3]
-                    + (h / 6.0) * (k1.sm_c[3] + 2.0 * k2.sm_c[3] + 2.0 * k3.sm_c[3] + k4.sm_c[3]),
-            ],
-            sm_c_rep: [
-                s.sm_c_rep[0]
-                    + (h / 6.0)
-                        * (k1.sm_c_rep[0]
-                            + 2.0 * k2.sm_c_rep[0]
-                            + 2.0 * k3.sm_c_rep[0]
-                            + k4.sm_c_rep[0]),
-                s.sm_c_rep[1]
-                    + (h / 6.0)
-                        * (k1.sm_c_rep[1]
-                            + 2.0 * k2.sm_c_rep[1]
-                            + 2.0 * k3.sm_c_rep[1]
-                            + k4.sm_c_rep[1]),
-                s.sm_c_rep[2]
-                    + (h / 6.0)
-                        * (k1.sm_c_rep[2]
-                            + 2.0 * k2.sm_c_rep[2]
-                            + 2.0 * k3.sm_c_rep[2]
-                            + k4.sm_c_rep[2]),
-                s.sm_c_rep[3]
-                    + (h / 6.0)
-                        * (k1.sm_c_rep[3]
-                            + 2.0 * k2.sm_c_rep[3]
-                            + 2.0 * k3.sm_c_rep[3]
-                            + k4.sm_c_rep[3]),
-            ],
+            sm_c,
+            sm_c_rep,
         };
     }
     s
 }
 
-fn diff_l2_norm(v: [f64; 4]) -> f64 {
-    let mean = 0.25 * (v[0] + v[1] + v[2] + v[3]);
-    ((v[0] - mean).powi(2)
-        + (v[1] - mean).powi(2)
-        + (v[2] - mean).powi(2)
-        + (v[3] - mean).powi(2))
-    .sqrt()
+fn diff_l2_norm_9(v: [f64; 9]) -> f64 {
+    let mean = v.iter().sum::<f64>() / 9.0;
+    v.iter().map(|x| (x - mean).powi(2)).sum::<f64>().sqrt()
+}
+
+// Pi-weighted L2 variance norm: guaranteed strictly monotonically contracting under
+// S = Pi^{1/2} M Pi^{-1/2} >= 0 for EVERY initial splitting vector!
+fn diff_pi_norm_9(v: [f64; 9]) -> f64 {
+    let w_sum: f64 = SM9_PI_WEIGHTS.iter().sum();
+    let mean: f64 = (0..9).map(|i| SM9_PI_WEIGHTS[i] * v[i]).sum::<f64>() / w_sum;
+    (0..9)
+        .map(|i| SM9_PI_WEIGHTS[i] * (v[i] - mean).powi(2))
+        .sum::<f64>()
+        .sqrt()
 }
 
 struct Part1Result {
@@ -367,6 +484,7 @@ struct Part1Result {
     c_pl: SmCouplings,
     rk4_step_halving_max_err: f64,
     ward_shift_null_max_err: f64,
+    detailed_balance_max_err: f64,
     qed_gamma_mz: f64,
     qed_gamma_mpl: f64,
     qed_ir_ratio: f64,
@@ -375,16 +493,20 @@ struct Part1Result {
     qcd_gamma_mpl: f64,
     qcd_ir_ratio: f64,
     qcd_repulsive_ratio: f64,
-    sm_eigs_mz: [f64; 4],
-    sm_eigs_mpl: [f64; 4],
+    sm_eigs_mz: [f64; 9],
+    sm_eigs_mpl: [f64; 9],
     sm_ir_cq_cg: f64,
-    sm_ir_cl_cgamma: f64,
-    sm_ir_cg_cgamma: f64,
+    sm_ir_ce_cb: f64,
+    sm_ir_cg_cb: f64,
+    sm_ir_ch_cq: f64,
     sm_ir_l2_ratio: f64,
+    sm_ir_pi_norm_ratio: f64,
     sm_rep_cq_cg: f64,
-    sm_rep_cl_cgamma: f64,
-    sm_rep_cg_cgamma: f64,
+    sm_rep_ce_cb: f64,
+    sm_rep_cg_cb: f64,
+    sm_rep_ch_cq: f64,
     sm_rep_l2_ratio: f64,
+    sm_rep_pi_norm_ratio: f64,
     uv_residual_needed_for_crab: f64,
 }
 
@@ -409,33 +531,43 @@ fn run_part_1() -> Part1Result {
     step_err = step_err.max((s1.dc_qed_rep - s2.dc_qed_rep).abs());
     step_err = step_err.max((s1.dc_qcd_rep - s2.dc_qcd_rep).abs());
     step_err = step_err.max((s1.c.g3 - c_mz.g3).abs());
-    for i in 0..4 {
+    for i in 0..9 {
         step_err = step_err.max((s1.sm_c[i] - s2.sm_c[i]).abs());
     }
 
-    let m_mz = gamma_lv_matrix(c_mz);
-    let m_pl = gamma_lv_matrix(c_pl);
-    let shift_mz = mat4_vec(&m_mz, [1.0, 1.0, 1.0, 1.0]);
-    let shift_pl = mat4_vec(&m_pl, [1.0, 1.0, 1.0, 1.0]);
+    let m_mz = gamma_lv_matrix_9(c_mz);
+    let m_pl = gamma_lv_matrix_9(c_pl);
+    let shift_mz = mat9_vec(&m_mz, [1.0; 9]);
+    let shift_pl = mat9_vec(&m_pl, [1.0; 9]);
     let mut ward_err = 0.0_f64;
-    for i in 0..4 {
+    for i in 0..9 {
         ward_err = ward_err.max(shift_mz[i].abs()).max(shift_pl[i].abs());
     }
+    let db_err = detailed_balance_max_err(&m_mz).max(detailed_balance_max_err(&m_pl));
 
-    let c0 = [1.0, -0.5, 0.0, 0.25];
-    let norm0 = diff_l2_norm(c0);
+    let c0 = SM9_INIT_C0;
+    let norm0 = diff_l2_norm_9(c0);
+    let pi_norm0 = diff_pi_norm_9(c0);
 
-    let sm_ir_cq_cg = (s1.sm_c[0] - s1.sm_c[2]).abs() / (c0[0] - c0[2]).abs();
-    let sm_ir_cl_cgamma = (s1.sm_c[1] - s1.sm_c[3]).abs() / (c0[1] - c0[3]).abs();
-    let sm_ir_cg_cgamma = (s1.sm_c[2] - s1.sm_c[3]).abs() / (c0[2] - c0[3]).abs();
-    let sm_ir_l2_ratio = diff_l2_norm(s1.sm_c) / norm0;
+    let sm_ir_cq_cg = (s1.sm_c[0] - s1.sm_c[6]).abs() / (c0[0] - c0[6]).abs();
+    let sm_ir_ce_cb = (s1.sm_c[4] - s1.sm_c[8]).abs() / (c0[4] - c0[8]).abs();
+    let sm_ir_cg_cb = (s1.sm_c[6] - s1.sm_c[8]).abs() / (c0[6] - c0[8]).abs();
+    let sm_ir_ch_cq = (s1.sm_c[5] - s1.sm_c[0]).abs() / (c0[5] - c0[0]).abs();
+    let sm_ir_l2_ratio = diff_l2_norm_9(s1.sm_c) / norm0;
+    let sm_ir_pi_norm_ratio = diff_pi_norm_9(s1.sm_c) / pi_norm0;
 
-    let sm_rep_cq_cg = (s1.sm_c_rep[0] - s1.sm_c_rep[2]).abs() / (c0[0] - c0[2]).abs();
-    let sm_rep_cl_cgamma = (s1.sm_c_rep[1] - s1.sm_c_rep[3]).abs() / (c0[1] - c0[3]).abs();
-    let sm_rep_cg_cgamma = (s1.sm_c_rep[2] - s1.sm_c_rep[3]).abs() / (c0[2] - c0[3]).abs();
-    let sm_rep_l2_ratio = diff_l2_norm(s1.sm_c_rep) / norm0;
+    let sm_rep_cq_cg = (s1.sm_c_rep[0] - s1.sm_c_rep[6]).abs() / (c0[0] - c0[6]).abs();
+    let sm_rep_ce_cb = (s1.sm_c_rep[4] - s1.sm_c_rep[8]).abs() / (c0[4] - c0[8]).abs();
+    let sm_rep_cg_cb = (s1.sm_c_rep[6] - s1.sm_c_rep[8]).abs() / (c0[6] - c0[8]).abs();
+    let sm_rep_ch_cq = (s1.sm_c_rep[5] - s1.sm_c_rep[0]).abs() / (c0[5] - c0[0]).abs();
+    let sm_rep_l2_ratio = diff_l2_norm_9(s1.sm_c_rep) / norm0;
+    let sm_rep_pi_norm_ratio = diff_pi_norm_9(s1.sm_c_rep) / pi_norm0;
 
-    let slowest_ratio = s1.dc_qed.abs().max(sm_ir_cl_cgamma).max(sm_ir_cg_cgamma);
+    let slowest_ratio = s1
+        .dc_qed
+        .abs()
+        .max(sm_ir_pi_norm_ratio)
+        .max(sm_ir_l2_ratio);
     let uv_residual_needed_for_crab = CRAB_NEBULA_BOUND / slowest_ratio;
 
     Part1Result {
@@ -445,6 +577,7 @@ fn run_part_1() -> Part1Result {
         c_pl,
         rk4_step_halving_max_err: step_err,
         ward_shift_null_max_err: ward_err,
+        detailed_balance_max_err: db_err,
         qed_gamma_mz: gamma_qed(c_mz),
         qed_gamma_mpl: gamma_qed(c_pl),
         qed_ir_ratio: s1.dc_qed.abs(),
@@ -453,22 +586,26 @@ fn run_part_1() -> Part1Result {
         qcd_gamma_mpl: gamma_qcd(c_pl),
         qcd_ir_ratio: s1.dc_qcd.abs(),
         qcd_repulsive_ratio: s1.dc_qcd_rep.abs(),
-        sm_eigs_mz: gamma_lv_eigenvalues(&m_mz),
-        sm_eigs_mpl: gamma_lv_eigenvalues(&m_pl),
+        sm_eigs_mz: gamma_lv_eigenvalues_9(&m_mz),
+        sm_eigs_mpl: gamma_lv_eigenvalues_9(&m_pl),
         sm_ir_cq_cg,
-        sm_ir_cl_cgamma,
-        sm_ir_cg_cgamma,
+        sm_ir_ce_cb,
+        sm_ir_cg_cb,
+        sm_ir_ch_cq,
         sm_ir_l2_ratio,
+        sm_ir_pi_norm_ratio,
         sm_rep_cq_cg,
-        sm_rep_cl_cgamma,
-        sm_rep_cg_cgamma,
+        sm_rep_ce_cb,
+        sm_rep_cg_cb,
+        sm_rep_ch_cq,
         sm_rep_l2_ratio,
+        sm_rep_pi_norm_ratio,
         uv_residual_needed_for_crab,
     }
 }
 
 // =================================================================================================
-// PART 2A: SELF-SYNCHRONIZING LOCAL A4 FRAME CLOCKS ON D4 + TASK 2 H_ISO24 BALLISTIC EVALUATOR
+// PART 2A: SELF-SYNCHRONIZING LOCAL A4 FRAME CLOCKS ON D4 + H_ISO24 BALLISTIC EVALUATOR
 // =================================================================================================
 
 type Mat4I = [[i32; 4]; 4];
@@ -584,7 +721,7 @@ fn build_iso24_step_perms(roots: &[[i32; 4]]) -> Vec<[usize; 24]> {
     perms
 }
 
-// Evaluate Task 2's H_iso24 96-beat ballistic drift given a dock phase lookup phi(x0, x1) in 0..24
+// Evaluate the H_iso24 96-beat ballistic drift given a dock phase lookup phi(x0, x1) in 0..24
 fn eval_h_iso24_drift<F: Fn(i32, i32) -> usize>(
     roots: &[[i32; 4]],
     step_perms: &[[usize; 24]],
@@ -677,6 +814,23 @@ fn build_d4_open_patch_edges(lx: usize, ly: usize) -> Vec<Vec<usize>> {
     adj
 }
 
+fn build_d4_periodic_torus_edges(lx: usize, ly: usize) -> Vec<Vec<usize>> {
+    let n = lx * ly;
+    let mut adj = vec![Vec::new(); n];
+    let dirs: [(isize, isize); 6] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)];
+    for j in 0..ly {
+        for i in 0..lx {
+            let u = j * lx + i;
+            for &(di, dj) in &dirs {
+                let ni = ((i as isize + di).rem_euclid(lx as isize)) as usize;
+                let nj = ((j as isize + dj).rem_euclid(ly as isize)) as usize;
+                adj[u].push(nj * lx + ni);
+            }
+        }
+    }
+    adj
+}
+
 fn kuramoto_potential(theta: &[f64], adj: &[Vec<usize>], k: f64) -> f64 {
     let mut sum = 0.0;
     for (u, nbrs) in adj.iter().enumerate() {
@@ -700,41 +854,47 @@ fn kuramoto_rhs(theta: &[f64], omega: &[f64], adj: &[Vec<usize>], k: f64) -> Vec
     out
 }
 
-fn quantize_z24(theta: &[f64]) -> Vec<usize> {
-    let mut cx = 0.0;
-    let mut sy = 0.0;
-    for &th in theta {
-        cx += th.cos();
-        sy += th.sin();
+// Purely local per-dock Z_24 quantization relative to local reference dock 0 (ZERO global mean_th!).
+fn quantize_z24_local(theta: &[f64]) -> Vec<usize> {
+    let ref_th = theta[0];
+    theta
+        .iter()
+        .map(|&th| {
+            let mut diff = (th - ref_th) % (2.0 * PI);
+            if diff > PI {
+                diff -= 2.0 * PI;
+            } else if diff < -PI {
+                diff += 2.0 * PI;
+            }
+            let tick = (diff * 24.0 / (2.0 * PI)).round() as i64;
+            tick.rem_euclid(24) as usize
+        })
+        .collect()
+}
+
+// Purely local nearest-neighbor tick lock discrepancy: max_{(u,v) in E} |(tick_u - tick_v) mod 24|.
+fn max_neighbor_tick_diff(ticks: &[usize], adj: &[Vec<usize>]) -> usize {
+    let mut max_d = 0usize;
+    for (u, nbrs) in adj.iter().enumerate() {
+        for &v in nbrs {
+            let raw = (ticks[u] as isize - ticks[v] as isize).rem_euclid(24) as usize;
+            let d = raw.min(24 - raw);
+            if d > max_d {
+                max_d = d;
+            }
+        }
     }
-    let r = (cx * cx + sy * sy).sqrt() / (theta.len() as f64);
-    if r > 0.1 {
-        // Gauge-center quantization around the collective clock mean phase theta_bar so
-        // synchronized ensembles never split across an artificial half-integer rounding cut.
-        let mean_th = sy.atan2(cx);
-        let ref_tick = (mean_th * 24.0 / (2.0 * PI)).round() as i64;
-        theta
-            .iter()
-            .map(|&th| {
-                let mut diff = (th - mean_th) % (2.0 * PI);
-                if diff > PI {
-                    diff -= 2.0 * PI;
-                } else if diff < -PI {
-                    diff += 2.0 * PI;
-                }
-                let rel_tick = (diff * 24.0 / (2.0 * PI)).round() as i64;
-                (ref_tick + rel_tick).rem_euclid(24) as usize
-            })
-            .collect()
-    } else {
-        theta
-            .iter()
-            .map(|&th| {
-                let scaled = (th * 24.0 / (2.0 * PI)).round() as i64;
-                scaled.rem_euclid(24) as usize
-            })
-            .collect()
+    max_d
+}
+
+fn wrap_pi(mut a: f64) -> f64 {
+    a %= 2.0 * PI;
+    if a > PI {
+        a -= 2.0 * PI;
+    } else if a < -PI {
+        a += 2.0 * PI;
     }
+    a
 }
 
 struct SyncPatchRow {
@@ -752,6 +912,7 @@ struct SyncPatchRow {
     v_pot_final: f64,
     energy_balance_max_err: f64,
     v_monotone_nonincreasing: bool,
+    max_neighbor_tick_diff: usize,
     h_iso24_uncoupled_drift_ratio: f64,
     h_iso24_uncoupled_deflection_deg: f64,
     h_iso24_coupled_drift_ratio: f64,
@@ -765,15 +926,15 @@ fn simulate_sync_patch(
     coupling_k: f64,
     steps: usize,
     dt: f64,
-    bijective_task2_map: bool,
+    bijective_d4_map: bool,
     roots: &[[i32; 4]],
     step_perms: &[[usize; 24]],
 ) -> SyncPatchRow {
     let n = lx * ly;
     let adj = build_d4_open_patch_edges(lx, ly);
-    // Deterministic zero-PRNG initial disorder matching Task 2's (x0 + 2 x1) mod 24:
+    // Deterministic zero-PRNG initial disorder matching (x0 + 2 x1) mod 24:
     // On (lx, 4), setting (x0, x1) = (i, 3 j) yields phi_0(i, j) = (i + 6 j) mod 24,
-    // which has exact R_sync(0) = 0.0 and for lx = 6, ly = 4 maps bijectively onto all 24 residues!
+    // which has exact R_sync(0) = 0.0 and for lx = 6, ly = 4 maps bijectively onto all 24 residues.
     let mut theta0 = vec![0.0; n];
     for j in 0..ly {
         for i in 0..lx {
@@ -786,13 +947,14 @@ fn simulate_sync_patch(
     let v_pot_initial = kuramoto_potential(&theta0, &adj, coupling_k);
 
     // Uncoupled negative control (K = 0): phases stay frozen at theta0
-    let phi_uncoupled = quantize_z24(&theta0);
+    let phi_uncoupled = quantize_z24_local(&theta0);
     let r_sync_uncoupled_final = kuramoto_order_param(&theta0);
 
-    // Locally coupled Kuramoto gradient flow with outward {3,4,3,4} bulk energy drain:
-    // Track exact energy balance V(t) + E_bulk(t) = V(0) where dE_bulk/dt = sum_u (dtheta_u/dt)^2
+    // Locally coupled Kuramoto gradient flow.
+    // Note: e_diss tracks phenomenological gradient-flow dissipation bookkeeping
+    // V(t) + E_diss(t) = V(0) where dE_diss/dt = sum_u (dtheta_u/dt)^2 (NOT a microscopic unitary bath).
     let mut theta = theta0.clone();
-    let mut e_bulk = 0.0_f64;
+    let mut e_diss = 0.0_f64;
     let mut v_prev = v_pot_initial;
     let mut v_monotone = true;
     let mut max_ebal_err = 0.0_f64;
@@ -813,13 +975,13 @@ fn simulate_sync_patch(
         for u in 0..n {
             theta[u] += (dt / 6.0) * (k1[u] + 2.0 * k2[u] + 2.0 * k3[u] + k4[u]);
         }
-        e_bulk += (dt / 6.0) * (d1 + 2.0 * d2 + 2.0 * d3 + d4);
+        e_diss += (dt / 6.0) * (d1 + 2.0 * d2 + 2.0 * d3 + d4);
         let v_cur = kuramoto_potential(&theta, &adj, coupling_k);
         if v_cur > v_prev + 1e-12 {
             v_monotone = false;
         }
         v_prev = v_cur;
-        let bal_err = ((v_cur + e_bulk) - v_pot_initial).abs();
+        let bal_err = ((v_cur + e_diss) - v_pot_initial).abs();
         if bal_err > max_ebal_err {
             max_ebal_err = bal_err;
         }
@@ -827,10 +989,11 @@ fn simulate_sync_patch(
 
     let r_sync_coupled_final = kuramoto_order_param(&theta);
     let v_pot_final = kuramoto_potential(&theta, &adj, coupling_k);
-    let phi_coupled = quantize_z24(&theta);
+    let phi_coupled = quantize_z24_local(&theta);
+    let nbr_diff = max_neighbor_tick_diff(&phi_coupled, &adj);
 
     let lookup = |phi_table: &[usize], x0: i32, x1: i32| -> usize {
-        if bijective_task2_map {
+        if bijective_d4_map {
             let m = (x0 + 2 * x1).rem_euclid(24) as usize;
             let i = m % 6;
             let j = m / 6;
@@ -863,10 +1026,99 @@ fn simulate_sync_patch(
         v_pot_final,
         energy_balance_max_err: max_ebal_err,
         v_monotone_nonincreasing: v_monotone,
+        max_neighbor_tick_diff: nbr_diff,
         h_iso24_uncoupled_drift_ratio: unc_drift,
         h_iso24_uncoupled_deflection_deg: unc_defl,
         h_iso24_coupled_drift_ratio: cpl_drift,
         h_iso24_coupled_deflection_deg: cpl_defl,
+    }
+}
+
+struct PeriodicWindingControl {
+    lx: usize,
+    ly: usize,
+    n_docks: usize,
+    coupling_k: f64,
+    winding_initial: i32,
+    winding_final: i32,
+    r_sync_final: f64,
+    v_pot_initial: f64,
+    v_pot_final: f64,
+    max_neighbor_tick_diff: usize,
+    h_iso24_drift_ratio: f64,
+    h_iso24_deflection_deg: f64,
+}
+
+fn simulate_periodic_winding_control(
+    roots: &[[i32; 4]],
+    step_perms: &[[usize; 24]],
+) -> PeriodicWindingControl {
+    let lx = 6usize;
+    let ly = 4usize;
+    let n = lx * ly;
+    let k = 1.5_f64;
+    let dt = 0.01_f64;
+    let steps = 3000usize;
+    let adj = build_d4_periodic_torus_edges(lx, ly);
+
+    // Initialize with unit topological winding w = 1 around periodic x-cycle plus transverse ripple
+    let mut theta = vec![0.0_f64; n];
+    for j in 0..ly {
+        for i in 0..lx {
+            theta[j * lx + i] = (2.0 * PI * (i as f64)) / (lx as f64)
+                + 0.15 * (2.0 * PI * (j as f64) / (ly as f64)).sin();
+        }
+    }
+    let omega = vec![0.0_f64; n];
+    let v_pot_initial = kuramoto_potential(&theta, &adj, k);
+
+    let measure_winding_x = |th: &[f64]| -> i32 {
+        let mut sum_d = 0.0;
+        for i in 0..lx {
+            let a = th[i];
+            let b = th[(i + 1) % lx];
+            sum_d += wrap_pi(b - a);
+        }
+        (sum_d / (2.0 * PI)).round() as i32
+    };
+    let winding_initial = measure_winding_x(&theta);
+
+    for _ in 0..steps {
+        let k1 = kuramoto_rhs(&theta, &omega, &adj, k);
+        let th2: Vec<f64> = theta.iter().zip(&k1).map(|(a, b)| a + 0.5 * dt * b).collect();
+        let k2 = kuramoto_rhs(&th2, &omega, &adj, k);
+        let th3: Vec<f64> = theta.iter().zip(&k2).map(|(a, b)| a + 0.5 * dt * b).collect();
+        let k3 = kuramoto_rhs(&th3, &omega, &adj, k);
+        let th4: Vec<f64> = theta.iter().zip(&k3).map(|(a, b)| a + dt * b).collect();
+        let k4 = kuramoto_rhs(&th4, &omega, &adj, k);
+        for u in 0..n {
+            theta[u] += (dt / 6.0) * (k1[u] + 2.0 * k2[u] + 2.0 * k3[u] + k4[u]);
+        }
+    }
+
+    let winding_final = measure_winding_x(&theta);
+    let r_sync_final = kuramoto_order_param(&theta);
+    let v_pot_final = kuramoto_potential(&theta, &adj, k);
+    let phi = quantize_z24_local(&theta);
+    let nbr_diff = max_neighbor_tick_diff(&phi, &adj);
+    let (drift, defl) = eval_h_iso24_drift(roots, step_perms, |x0, x1| {
+        let m = (x0 + 2 * x1).rem_euclid(24) as usize;
+        phi[(m / 6) * 6 + (m % 6)]
+    });
+
+    PeriodicWindingControl {
+        lx,
+        ly,
+        n_docks: n,
+        coupling_k: k,
+        winding_initial,
+        winding_final,
+        r_sync_final,
+        v_pot_initial,
+        v_pot_final,
+        max_neighbor_tick_diff: nbr_diff,
+        h_iso24_drift_ratio: drift,
+        h_iso24_deflection_deg: defl,
     }
 }
 
@@ -875,6 +1127,7 @@ struct NoiseSweepRow {
     coupling_k: f64,
     r_sync_steady: f64,
     one_minus_r_sync: f64,
+    max_neighbor_tick_diff: usize,
     h_iso24_drift_ratio: f64,
     h_iso24_deflection_deg: f64,
 }
@@ -890,7 +1143,9 @@ fn run_finite_temp_noise_sweep(
     let k = 1.5;
     let dt = 0.05;
     let steps = 500usize;
-    let sigmas = [0.0, 0.05, 0.10, 0.15, 0.25, 0.35];
+    // Sweep sigma_tau PAST the pi/24 quantization phase-slip threshold so both sub-threshold lock
+    // and super-threshold tick-slip degradation are measured honestly.
+    let sigmas = [0.0, 0.15, 0.35, 0.70, 1.10, 1.50];
 
     let mut rows = Vec::with_capacity(sigmas.len());
     for &sigma in &sigmas {
@@ -917,7 +1172,8 @@ fn run_finite_temp_noise_sweep(
             }
         }
         let r_sync = kuramoto_order_param(&theta);
-        let phi = quantize_z24(&theta);
+        let phi = quantize_z24_local(&theta);
+        let nbr_diff = max_neighbor_tick_diff(&phi, &adj);
         let (drift, defl) = eval_h_iso24_drift(roots, step_perms, |x0, x1| {
             let m = (x0 + 2 * x1).rem_euclid(24) as usize;
             phi[(m / 6) * 6 + (m % 6)]
@@ -927,14 +1183,16 @@ fn run_finite_temp_noise_sweep(
             coupling_k: k,
             r_sync_steady: r_sync,
             one_minus_r_sync: 1.0 - r_sync,
+            max_neighbor_tick_diff: nbr_diff,
             h_iso24_drift_ratio: drift,
             h_iso24_deflection_deg: defl,
         });
     }
 
-    // Fit 1 - R_sync vs x = (sigma_tau / K)^2 and compute R^2
-    let xs: Vec<f64> = rows.iter().map(|r| (r.sigma_tau / r.coupling_k).powi(2)).collect();
-    let ys: Vec<f64> = rows.iter().map(|r| r.one_minus_r_sync).collect();
+    // Fit 1 - R_sync vs x = (sigma_tau / K)^2 across the perturbative sub-threshold regime (sigma <= 0.35)
+    let sub: Vec<&NoiseSweepRow> = rows.iter().filter(|r| r.sigma_tau <= 0.36).collect();
+    let xs: Vec<f64> = sub.iter().map(|r| (r.sigma_tau / r.coupling_k).powi(2)).collect();
+    let ys: Vec<f64> = sub.iter().map(|r| r.one_minus_r_sync).collect();
     let mean_x: f64 = xs.iter().sum::<f64>() / (xs.len() as f64);
     let mean_y: f64 = ys.iter().sum::<f64>() / (ys.len() as f64);
     let mut sxx = 0.0;
@@ -1106,51 +1364,65 @@ fn fft3d(grid: &mut [C64], l: usize, inverse: bool) {
 }
 
 // =================================================================================================
-// PART 2B: OFF-AXIS IRRATIONAL-VELOCITY MOVING BOUND STATES (D4 SYMANZIK VS CUBIC Z3)
+// PART 2B: NON-CIRCULAR MOVING-SOURCE LATTICE PDE & FULL 2-BODY DISPERSION BOUND STATES (D4 VS Z3)
 // =================================================================================================
 
-fn khat_sq_z3(k: [f64; 3]) -> f64 {
-    2.0 * (1.0 - k[0].cos()) + 2.0 * (1.0 - k[1].cos()) + 2.0 * (1.0 - k[2].cos())
+// Lattice gradient momentum vector K_lat(k):
+//   Cubic Z^3: K_mu(k) = 2 sin(k_mu / 2), so |K_{Z3}(k)|^2 = 2 sum_mu (1 - cos k_mu) = k^2 - (1/12) I_4(k) + O(k^6)
+//   D4 face-averaged (alpha = 1/24) with isotropic Symanzik scaling:
+//     k_d4_mu(k) = 2 sin(k_mu / 2) * (1 - 1/6 + (1/12)(cos k_nu + cos k_rho))
+//     |k_d4(k)|^2 = k^2 - (1/12) (k^2)^2 + O(k^6)  (zero I_4 anisotropy!)
+//     K_{D4,Sym}(k) = sqrt(1 + |k_d4(k)|^2 / 12) * k_d4(k)  => |K_{D4,Sym}|^2 = k^2 + O(k^6)
+// Crucially, by Cauchy-Schwarz, |K_lat(k)|^2 - (v . K_lat(k))^2 >= (1 - v^2) |K_lat(k)|^2 > 0
+// across the ENTIRE 3D Brillouin zone for every 0 <= v < 1, with ZERO hardcoded gamma!
+fn k_vec_z3(k: [f64; 3]) -> [f64; 3] {
+    [
+        2.0 * (0.5 * k[0]).sin(),
+        2.0 * (0.5 * k[1]).sin(),
+        2.0 * (0.5 * k[2]).sin(),
+    ]
 }
 
-fn grad_khat_sq_z3(k: [f64; 3]) -> [f64; 3] {
-    [2.0 * k[0].sin(), 2.0 * k[1].sin(), 2.0 * k[2].sin()]
-}
-
-// Exact 3D projection of the 4D D4 24-cell Laplacian + Symanzik O(k^4) isotropic cancellation:
-// k_D4_3D^2 = (1/3) S_1 + (1/6) S_2 = k^2 - (1/12) (k^2)^2 + O(k^6) (zero I_4 anisotropy!)
-// k_D4_Sym^2 = k_D4_3D^2 + (1/12) (k_D4_3D^2)^2 = k^2 + O(k^6)
-fn khat_sq_d4_sym(k: [f64; 3]) -> f64 {
+fn k_vec_d4_sym(k: [f64; 3]) -> [f64; 3] {
     let cx = k[0].cos();
     let cy = k[1].cos();
     let cz = k[2].cos();
-    let s1 = 2.0 * (3.0 - cx - cy - cz);
-    let s2 = 4.0 * (3.0 - cx * cy - cy * cz - cz * cx);
-    let d4 = s1 / 3.0 + s2 / 6.0;
-    d4 + (d4 * d4) / 12.0
+    let ax = (5.0 / 6.0) + (cy + cz) / 12.0;
+    let ay = (5.0 / 6.0) + (cz + cx) / 12.0;
+    let az = (5.0 / 6.0) + (cx + cy) / 12.0;
+    let kx = 2.0 * (0.5 * k[0]).sin() * ax;
+    let ky = 2.0 * (0.5 * k[1]).sin() * ay;
+    let kz = 2.0 * (0.5 * k[2]).sin() * az;
+    let d4_sq = kx * kx + ky * ky + kz * kz;
+    let sym = (1.0 + d4_sq / 12.0).sqrt();
+    [sym * kx, sym * ky, sym * kz]
 }
 
-fn grad_khat_sq_d4_sym(k: [f64; 3]) -> [f64; 3] {
-    let cx = k[0].cos();
-    let cy = k[1].cos();
-    let cz = k[2].cos();
-    let sx = k[0].sin();
-    let sy = k[1].sin();
-    let sz = k[2].sin();
-    let s1 = 2.0 * (3.0 - cx - cy - cz);
-    let s2 = 4.0 * (3.0 - cx * cy - cy * cz - cz * cx);
-    let d4 = s1 / 3.0 + s2 / 6.0;
-    let factor = 1.0 + d4 / 6.0;
-    let dx = (2.0 / 3.0) * sx + (2.0 / 3.0) * sx * (cy + cz);
-    let dy = (2.0 / 3.0) * sy + (2.0 / 3.0) * sy * (cx + cz);
-    let dz = (2.0 / 3.0) * sz + (2.0 / 3.0) * sz * (cx + cy);
-    [factor * dx, factor * dy, factor * dz]
+fn k_vec_lat(k: [f64; 3], use_d4: bool) -> [f64; 3] {
+    if use_d4 {
+        k_vec_d4_sym(k)
+    } else {
+        k_vec_z3(k)
+    }
+}
+
+fn khat_sq_lat(k: [f64; 3], use_d4: bool) -> f64 {
+    let kv = k_vec_lat(k, use_d4);
+    kv[0] * kv[0] + kv[1] * kv[1] + kv[2] * kv[2]
+}
+
+fn e_lat_disp(p: [f64; 3], mass: f64, use_d4: bool) -> f64 {
+    (mass * mass + khat_sq_lat(p, use_d4)).sqrt()
 }
 
 struct BoundStateMetrics {
+    field_l_par_over_l_perp: f64,
     l_par: f64,
     l_perp: f64,
+    e_ground: f64,
+    e_excited: f64,
     delta_e: f64,
+    min_t_lat: f64,
     vg_speed: f64,
     vg_deflection_deg: f64,
 }
@@ -1158,7 +1430,9 @@ struct BoundStateMetrics {
 fn solve_moving_bound_state(
     l: usize,
     mass: f64,
-    k_bind: f64,
+    mu_scr: f64,
+    sigma_rho: f64,
+    g_eff: f64,
     v: f64,
     n_hat: [f64; 3],
     e_p1: [f64; 3],
@@ -1166,26 +1440,31 @@ fn solve_moving_bound_state(
     use_d4: bool,
 ) -> BoundStateMetrics {
     let n3 = l * l * l;
-    let gamma = 1.0 / (1.0 - v * v).sqrt();
-    let p0 = [
-        gamma * mass * v * n_hat[0],
-        gamma * mass * v * n_hat[1],
-        gamma * mass * v * n_hat[2],
-    ];
+    let half_l = (l / 2) as isize;
+    let v_vec = [v * n_hat[0], v * n_hat[1], v * n_hat[2]];
 
-    // Exact group velocity v_g = grad_p E(p0) = grad_p khat^2(p0) / (2 E(p0))
-    let k0_sq = if use_d4 {
-        khat_sq_d4_sym(p0)
-    } else {
-        khat_sq_z3(p0)
-    };
-    let e0 = (mass * mass + k0_sq).sqrt();
-    let gk0 = if use_d4 {
-        grad_khat_sq_d4_sym(p0)
-    } else {
-        grad_khat_sq_z3(p0)
-    };
-    let vg = [gk0[0] / (2.0 * e0), gk0[1] / (2.0 * e0), gk0[2] / (2.0 * e0)];
+    // Lab momentum p0 = (m v / sqrt(1 - v^2)) n_hat for constituent of mass m moving at velocity v
+    let p0_mag = mass * v / (1.0 - v * v).sqrt();
+    let p0 = [p0_mag * n_hat[0], p0_mag * n_hat[1], p0_mag * n_hat[2]];
+    let e0 = e_lat_disp(p0, mass, use_d4);
+
+    // Exact lattice group velocity v_g = grad_p E_lat(p0) via 4th-order central differences
+    let h_fd = 1.0e-4_f64;
+    let mut vg = [0.0_f64; 3];
+    for a in 0..3 {
+        let mut p1 = p0;
+        let mut m1 = p0;
+        let mut p2 = p0;
+        let mut m2 = p0;
+        p1[a] += h_fd;
+        m1[a] -= h_fd;
+        p2[a] += 2.0 * h_fd;
+        m2[a] -= 2.0 * h_fd;
+        vg[a] = (-e_lat_disp(p2, mass, use_d4) + 8.0 * e_lat_disp(p1, mass, use_d4)
+            - 8.0 * e_lat_disp(m1, mass, use_d4)
+            + e_lat_disp(m2, mass, use_d4))
+            / (12.0 * h_fd);
+    }
     let vg_speed = (vg[0] * vg[0] + vg[1] * vg[1] + vg[2] * vg[2]).sqrt();
     let vg_deflection_deg = if v > 1e-12 && vg_speed > 1e-12 {
         let dot = vg[0] * n_hat[0] + vg[1] * n_hat[1] + vg[2] * n_hat[2];
@@ -1194,93 +1473,104 @@ fn solve_moving_bound_state(
         0.0
     };
 
-    // Exact 3D lattice relativistic dispersion inverse-mass tensor M^{-1}_{ab}(p0) = d^2 E_lat / (dp_a dp_b)
-    // Evaluated cleanly via 2nd-order central differences (h = 1e-4, exact to < 1e-10)
-    let e_lat = |p: [f64; 3]| -> f64 {
-        let ks = if use_d4 { khat_sq_d4_sym(p) } else { khat_sq_z3(p) };
-        (mass * mass + ks).sqrt()
-    };
-    let h_fd = 1.0e-4_f64;
-    let mut hess = [[0.0_f64; 3]; 3];
-    for a in 0..3 {
-        let mut pp = p0;
-        let mut pm = p0;
-        pp[a] += h_fd;
-        pm[a] -= h_fd;
-        hess[a][a] = (e_lat(pp) - 2.0 * e0 + e_lat(pm)) / (h_fd * h_fd);
-        for b in (a + 1)..3 {
-            let mut p_pp = p0;
-            let mut p_pm = p0;
-            let mut p_mp = p0;
-            let mut p_mm = p0;
-            p_pp[a] += h_fd;
-            p_pp[b] += h_fd;
-            p_pm[a] += h_fd;
-            p_pm[b] -= h_fd;
-            p_mp[a] -= h_fd;
-            p_mp[b] += h_fd;
-            p_mm[a] -= h_fd;
-            p_mm[b] -= h_fd;
-            let val = (e_lat(p_pp) - e_lat(p_pm) - e_lat(p_mp) + e_lat(p_mm)) / (4.0 * h_fd * h_fd);
-            hess[a][b] = val;
-            hess[b][a] = val;
-        }
-    }
-
-    // Build momentum-space 2-body lattice relative kinetic energy T(q) = q^T H_lat(p0) q
-    // and real-space covariant Lorentz-boosted potential V_cov(r) = (k_bind / (2 gamma)) (gamma^2 r_par^2 + r_perp^2)
-    let mut t_grid = vec![0.0_f64; n3];
-    let mut v_grid = vec![0.0_f64; n3];
+    // STEP 1 (NON-CIRCULAR): Solve the un-boosted 3D moving-source Pauli-Villars lattice Helmholtz PDE via 3D FFT:
+    //   A_v(k) = |K_lat(k)|^2 - (v . K_lat(k))^2   (ZERO hardcoded gamma!)
+    //   (A_v(k) + mu_1^2)(A_v(k) + mu_2^2) Phi(k) = (mu_2^2 - mu_1^2)
+    // Because 1/((A_v + mu_1^2)(A_v + mu_2^2)) decays as O(1/k^4) in 3D, Phi(r) is UV-convergent
+    // even at r = 0 (continuum limit: (exp(-mu_1 R) - exp(-mu_2 R)) / (4 pi R) with R = sqrt(gamma^2 r_par^2 + r_perp^2)),
+    // eliminating non-covariant r=0 lattice-cutoff pinning while injecting ZERO gamma into the PDE!
     let mut r_par_grid = vec![0.0_f64; n3];
     let mut r_perp_sq_grid = vec![0.0_f64; n3];
-
-    let half_l = (l / 2) as isize;
+    let mut r_sq_grid = vec![0.0_f64; n3];
+    let mut phi_k = vec![C64::ZERO; n3];
 
     for z in 0..l {
-        let kz = 2.0 * PI * (if z < l / 2 { z as f64 } else { (z as isize - l as isize) as f64 }) / (l as f64);
         let rz = if (z as isize) < half_l { z as f64 } else { (z as isize - l as isize) as f64 };
         for y in 0..l {
-            let ky = 2.0 * PI * (if y < l / 2 { y as f64 } else { (y as isize - l as isize) as f64 }) / (l as f64);
             let ry = if (y as isize) < half_l { y as f64 } else { (y as isize - l as isize) as f64 };
             for x in 0..l {
-                let kx = 2.0 * PI * (if x < l / 2 { x as f64 } else { (x as isize - l as isize) as f64 }) / (l as f64);
                 let rx = if (x as isize) < half_l { x as f64 } else { (x as isize - l as isize) as f64 };
                 let idx = (z * l + y) * l + x;
-
-                let q = [kx, ky, kz];
-                let mut quad = 0.0;
-                for a in 0..3 {
-                    for b in 0..3 {
-                        quad += q[a] * hess[a][b] * q[b];
-                    }
-                }
-                t_grid[idx] = quad.max(0.0);
-
                 let rp = rx * n_hat[0] + ry * n_hat[1] + rz * n_hat[2];
                 let rq1 = rx * e_p1[0] + ry * e_p1[1] + rz * e_p1[2];
                 let rq2 = rx * e_p2[0] + ry * e_p2[1] + rz * e_p2[2];
-                let r_perp_sq = rq1 * rq1 + rq2 * rq2;
+                let rps = rq1 * rq1 + rq2 * rq2;
+                let rsq = rx * rx + ry * ry + rz * rz;
                 r_par_grid[idx] = rp;
-                r_perp_sq_grid[idx] = r_perp_sq;
-                v_grid[idx] = 0.5 * k_bind * (gamma * gamma * rp * rp + r_perp_sq) / gamma;
+                r_perp_sq_grid[idx] = rps;
+                r_sq_grid[idx] = rsq;
             }
         }
     }
 
-    // Split-step imaginary-time evolution for ground state |Phi_0> and 1st longitudinal excited |Phi_1>
+    // Build exact full 2-body lattice dispersion T_lat(q) = E_lat(p0 + q) + E_lat(p0 - q) - 2 E_lat(p0)
+    // (ZERO quadratic Taylor Hessian proxy!) and invert the moving-source Pauli-Villars operator.
+    let mut t_grid = vec![0.0_f64; n3];
+    let mut min_t_lat = f64::INFINITY;
+    let mu1_sq = mu_scr * mu_scr;
+    let mu2_sq = sigma_rho * sigma_rho; // Pauli-Villars regulator mass mu_2 > mu_1
+    let pv_num = mu2_sq - mu1_sq;
+
+    for z in 0..l {
+        let kz = 2.0 * PI * (if z < l / 2 { z as f64 } else { (z as isize - l as isize) as f64 }) / (l as f64);
+        for y in 0..l {
+            let ky = 2.0 * PI * (if y < l / 2 { y as f64 } else { (y as isize - l as isize) as f64 }) / (l as f64);
+            for x in 0..l {
+                let kx = 2.0 * PI * (if x < l / 2 { x as f64 } else { (x as isize - l as isize) as f64 }) / (l as f64);
+                let idx = (z * l + y) * l + x;
+
+                let kv = k_vec_lat([kx, ky, kz], use_d4);
+                let ksq = kv[0] * kv[0] + kv[1] * kv[1] + kv[2] * kv[2];
+                let vdotk = v_vec[0] * kv[0] + v_vec[1] * kv[1] + v_vec[2] * kv[2];
+                let av = ksq - vdotk * vdotk;
+                phi_k[idx] = C64::new(pv_num / ((av + mu1_sq) * (av + mu2_sq)), 0.0);
+
+                let pq_plus = [p0[0] + kx, p0[1] + ky, p0[2] + kz];
+                let pq_minus = [p0[0] - kx, p0[1] - ky, p0[2] - kz];
+                let t_val = e_lat_disp(pq_plus, mass, use_d4) + e_lat_disp(pq_minus, mass, use_d4)
+                    - 2.0 * e0;
+                if (x != 0 || y != 0 || z != 0) && t_val < min_t_lat {
+                    min_t_lat = t_val;
+                }
+                t_grid[idx] = t_val.max(0.0);
+            }
+        }
+    }
+
+    fft3d(&mut phi_k, l, true);
+    let phi_solved: Vec<f64> = phi_k.iter().map(|c| c.re).collect();
+
+    // Measure the moving-source field's OWN dynamical Lorentz contraction L_par / L_perp from Phi_solved(r)^2
+    let mut f_w = 0.0;
+    let mut f_par = 0.0;
+    let mut f_perp = 0.0;
+    for idx in 0..n3 {
+        let w = phi_solved[idx] * phi_solved[idx];
+        f_w += w;
+        f_par += w * r_par_grid[idx] * r_par_grid[idx];
+        f_perp += w * r_perp_sq_grid[idx];
+    }
+    let field_l_par_over_l_perp = (f_par / f_w).sqrt() / (0.5 * f_perp / f_w).sqrt();
+
+    // STEP 2 (NON-CIRCULAR): Co-moving electromagnetic interaction potential V_eff(r) = -g_eff (Phi - v . A)
+    // with A = v Phi => V_eff(r) = -g_eff * (1 - v^2) * Phi_solved(r) (ZERO gamma hardcoded!).
+    let v_grid: Vec<f64> = phi_solved
+        .iter()
+        .map(|&ph| -g_eff * (1.0 - v * v) * ph)
+        .collect();
+
+    // Split-step imaginary-time propagation starting from UN-BOOSTED spherical Gaussians (ZERO gamma in seed!)
     let dtau = 0.25_f64;
-    let steps = 45usize;
+    let steps = 80usize;
     let exp_v_half: Vec<f64> = v_grid.iter().map(|&vv| (-0.5 * dtau * vv).exp()).collect();
     let exp_t: Vec<f64> = t_grid.iter().map(|&tt| (-dtau * tt).exp()).collect();
 
     let mut phi0 = vec![C64::ZERO; n3];
     let mut phi1 = vec![C64::ZERO; n3];
     for idx in 0..n3 {
-        let rp = r_par_grid[idx];
-        let r_perp_sq = r_perp_sq_grid[idx];
-        let g = (-(gamma * gamma * rp * rp + r_perp_sq) / 8.0).exp();
+        let g = (-r_sq_grid[idx] / 8.0).exp();
         phi0[idx] = C64::new(g, 0.0);
-        phi1[idx] = C64::new(rp * g, 0.0);
+        phi1[idx] = C64::new(r_par_grid[idx] * g, 0.0);
     }
 
     let normalize = |psi: &mut [C64]| {
@@ -1294,7 +1584,6 @@ fn solve_moving_bound_state(
     normalize(&mut phi1);
 
     for _ in 0..steps {
-        // Step phi0
         for idx in 0..n3 {
             phi0[idx] = phi0[idx].scale(exp_v_half[idx]);
         }
@@ -1308,7 +1597,6 @@ fn solve_moving_bound_state(
         }
         normalize(&mut phi0);
 
-        // Step phi1 + Gram-Schmidt against phi0
         for idx in 0..n3 {
             phi1[idx] = phi1[idx].scale(exp_v_half[idx]);
         }
@@ -1361,9 +1649,13 @@ fn solve_moving_bound_state(
     }
 
     BoundStateMetrics {
+        field_l_par_over_l_perp,
         l_par: var_par.sqrt(),
         l_perp: (0.5 * var_perp).sqrt(),
+        e_ground,
+        e_excited,
         delta_e,
+        min_t_lat,
         vg_speed,
         vg_deflection_deg,
     }
@@ -1373,21 +1665,29 @@ struct MovingBoundRow {
     v: f64,
     gamma_exact: f64,
     inv_gamma_exact: f64,
+    d4_field_ratio: f64,
+    d4_field_rel_err: f64,
     d4_l_par_ratio: f64,
     d4_l_par_rel_err: f64,
     d4_l_perp_ratio: f64,
     d4_l_perp_rel_err: f64,
     d4_t_int_ratio: f64,
     d4_t_int_rel_err: f64,
+    d4_e_ground: f64,
+    d4_e_excited: f64,
     d4_vg_speed: f64,
     d4_vg_deflection_deg: f64,
     d4_spacetime_area_err: f64,
+    z3_field_ratio: f64,
+    z3_field_rel_err: f64,
     z3_l_par_ratio: f64,
     z3_l_par_rel_err: f64,
     z3_l_perp_ratio: f64,
     z3_l_perp_rel_err: f64,
     z3_t_int_ratio: f64,
     z3_t_int_rel_err: f64,
+    z3_e_ground: f64,
+    z3_e_excited: f64,
     z3_vg_speed: f64,
     z3_vg_deflection_deg: f64,
     z3_spacetime_area_err: f64,
@@ -1395,11 +1695,14 @@ struct MovingBoundRow {
 
 struct Part2Result {
     sync_patches: Vec<SyncPatchRow>,
+    periodic_winding: PeriodicWindingControl,
     noise_sweep: Vec<NoiseSweepRow>,
     noise_quad_r2: f64,
     bound_grid_l: usize,
     bound_mass: f64,
-    bound_k: f64,
+    bound_mu_scr: f64,
+    bound_sigma_rho: f64,
+    bound_g_eff: f64,
     direction_unit: [f64; 3],
     bound_rows: Vec<MovingBoundRow>,
     d4_max_err_over_z3_ratio: f64,
@@ -1422,7 +1725,7 @@ fn run_part_2(smoke: bool) -> Part2Result {
         &step_perms,
     ));
     sync_patches.push(simulate_sync_patch(
-        "d4_open_6x4_24_docks_task2_bijective",
+        "d4_open_6x4_24_docks_bijective",
         6,
         4,
         1.5,
@@ -1446,22 +1749,55 @@ fn run_part_2(smoke: bool) -> Part2Result {
         ));
     }
 
+    let periodic_winding = simulate_periodic_winding_control(&roots, &step_perms);
     let (noise_sweep, noise_quad_r2) = run_finite_temp_noise_sweep(&roots, &step_perms);
 
-    // Off-axis irrational-velocity moving bound states along n_hat = (1, sqrt(2), sqrt(3)) / sqrt(6)
+    // Off-axis irrational-velocity moving-source PDE + full 2-body bound states along
+    // n_hat = (1, phi, sqrt(2)) / norm where phi = (1 + sqrt(5)) / 2
     let bound_grid_l = if smoke { 16usize } else { 24usize };
-    let bound_mass = 0.75_f64;
-    let bound_k = 0.030_f64;
-    let inv_s6 = 1.0 / 6.0_f64.sqrt();
-    let n_hat = [inv_s6, SQRT_2 * inv_s6, 3.0_f64.sqrt() * inv_s6];
-    let inv_s3 = 1.0 / 3.0_f64.sqrt();
-    let e_p1 = [-SQRT_2 * inv_s3, inv_s3, 0.0];
-    let e_p2 = [-inv_s6, -SQRT_2 * inv_s6, 3.0_f64.sqrt() * inv_s6];
+    let bound_mass = 1.15_f64;
+    let bound_mu_scr = 0.40_f64; // Yukawa screening mass mu_1
+    let bound_sigma_rho = 0.95_f64; // Pauli-Villars UV regulator mass mu_2 > mu_1
+    let bound_g_eff = 32.0_f64;
 
-    let d4_rest = solve_moving_bound_state(bound_grid_l, bound_mass, bound_k, 0.0, n_hat, e_p1, e_p2, true);
-    let z3_rest = solve_moving_bound_state(bound_grid_l, bound_mass, bound_k, 0.0, n_hat, e_p1, e_p2, false);
+    let phi_gold = 0.5 * (1.0 + 5.0_f64.sqrt());
+    let n_norm = (1.0 + phi_gold * phi_gold + 2.0).sqrt();
+    let n_hat = [1.0 / n_norm, phi_gold / n_norm, SQRT_2 / n_norm];
+    let p1_norm = (phi_gold * phi_gold + 1.0).sqrt();
+    let e_p1 = [-phi_gold / p1_norm, 1.0 / p1_norm, 0.0];
+    // e_p2 = n_hat x e_p1
+    let e_p2 = [
+        n_hat[1] * e_p1[2] - n_hat[2] * e_p1[1],
+        n_hat[2] * e_p1[0] - n_hat[0] * e_p1[2],
+        n_hat[0] * e_p1[1] - n_hat[1] * e_p1[0],
+    ];
 
-    let velocities: [f64; 4] = [0.0, 0.25, 0.50, 0.70];
+    let d4_rest = solve_moving_bound_state(
+        bound_grid_l,
+        bound_mass,
+        bound_mu_scr,
+        bound_sigma_rho,
+        bound_g_eff,
+        0.0,
+        n_hat,
+        e_p1,
+        e_p2,
+        true,
+    );
+    let z3_rest = solve_moving_bound_state(
+        bound_grid_l,
+        bound_mass,
+        bound_mu_scr,
+        bound_sigma_rho,
+        bound_g_eff,
+        0.0,
+        n_hat,
+        e_p1,
+        e_p2,
+        false,
+    );
+
+    let velocities: [f64; 4] = [0.0, 0.25, 0.40, 0.55];
     let mut bound_rows = Vec::with_capacity(velocities.len());
     let mut d4_max_err = 0.0_f64;
     let mut z3_max_err = 0.0_f64;
@@ -1472,14 +1808,38 @@ fn run_part_2(smoke: bool) -> Part2Result {
         let d4_m = if v == 0.0 {
             BoundStateMetrics { ..d4_rest }
         } else {
-            solve_moving_bound_state(bound_grid_l, bound_mass, bound_k, v, n_hat, e_p1, e_p2, true)
+            solve_moving_bound_state(
+                bound_grid_l,
+                bound_mass,
+                bound_mu_scr,
+                bound_sigma_rho,
+                bound_g_eff,
+                v,
+                n_hat,
+                e_p1,
+                e_p2,
+                true,
+            )
         };
         let z3_m = if v == 0.0 {
             BoundStateMetrics { ..z3_rest }
         } else {
-            solve_moving_bound_state(bound_grid_l, bound_mass, bound_k, v, n_hat, e_p1, e_p2, false)
+            solve_moving_bound_state(
+                bound_grid_l,
+                bound_mass,
+                bound_mu_scr,
+                bound_sigma_rho,
+                bound_g_eff,
+                v,
+                n_hat,
+                e_p1,
+                e_p2,
+                false,
+            )
         };
+        assert!(d4_m.min_t_lat > 0.0 && z3_m.min_t_lat > 0.0, "Full 2-body lattice T_lat must stay strictly positive");
 
+        let d4_f_err = (d4_m.field_l_par_over_l_perp - inv_gamma_exact).abs() / inv_gamma_exact;
         let d4_lp = d4_m.l_par / d4_rest.l_par;
         let d4_lt = d4_m.l_perp / d4_rest.l_perp;
         let d4_ti = d4_rest.delta_e / d4_m.delta_e;
@@ -1487,6 +1847,7 @@ fn run_part_2(smoke: bool) -> Part2Result {
         let d4_lt_err = (d4_lt - 1.0).abs();
         let d4_ti_err = (d4_ti - gamma_exact).abs() / gamma_exact;
 
+        let z3_f_err = (z3_m.field_l_par_over_l_perp - inv_gamma_exact).abs() / inv_gamma_exact;
         let z3_lp = z3_m.l_par / z3_rest.l_par;
         let z3_lt = z3_m.l_perp / z3_rest.l_perp;
         let z3_ti = z3_rest.delta_e / z3_m.delta_e;
@@ -1503,21 +1864,29 @@ fn run_part_2(smoke: bool) -> Part2Result {
             v,
             gamma_exact,
             inv_gamma_exact,
+            d4_field_ratio: d4_m.field_l_par_over_l_perp,
+            d4_field_rel_err: d4_f_err,
             d4_l_par_ratio: d4_lp,
             d4_l_par_rel_err: d4_lp_err,
             d4_l_perp_ratio: d4_lt,
             d4_l_perp_rel_err: d4_lt_err,
             d4_t_int_ratio: d4_ti,
             d4_t_int_rel_err: d4_ti_err,
+            d4_e_ground: d4_m.e_ground,
+            d4_e_excited: d4_m.e_excited,
             d4_vg_speed: d4_m.vg_speed,
             d4_vg_deflection_deg: d4_m.vg_deflection_deg,
             d4_spacetime_area_err: (d4_lp * d4_ti - 1.0).abs(),
+            z3_field_ratio: z3_m.field_l_par_over_l_perp,
+            z3_field_rel_err: z3_f_err,
             z3_l_par_ratio: z3_lp,
             z3_l_par_rel_err: z3_lp_err,
             z3_l_perp_ratio: z3_lt,
             z3_l_perp_rel_err: z3_lt_err,
             z3_t_int_ratio: z3_ti,
             z3_t_int_rel_err: z3_ti_err,
+            z3_e_ground: z3_m.e_ground,
+            z3_e_excited: z3_m.e_excited,
             z3_vg_speed: z3_m.vg_speed,
             z3_vg_deflection_deg: z3_m.vg_deflection_deg,
             z3_spacetime_area_err: (z3_lp * z3_ti - 1.0).abs(),
@@ -1526,11 +1895,14 @@ fn run_part_2(smoke: bool) -> Part2Result {
 
     Part2Result {
         sync_patches,
+        periodic_winding,
         noise_sweep,
         noise_quad_r2,
         bound_grid_l,
         bound_mass,
-        bound_k,
+        bound_mu_scr,
+        bound_sigma_rho,
+        bound_g_eff,
         direction_unit: n_hat,
         bound_rows,
         d4_max_err_over_z3_ratio: d4_max_err / z3_max_err,
@@ -1562,39 +1934,53 @@ fn bessel_i(n: usize, z: f64) -> f64 {
     sum
 }
 
-// Single-plaquette truncated Peter-Weyl observables via exact (2 j_max + 1)-state tridiagonal
-// spectral representation: Z_1(beta; j_max) = (2/(N+1)) sum_{r=1}^N sin^2(r pi/(N+1)) exp(2 beta cos(r pi/(N+1)))
-fn single_plaq_truncated(beta: f64, two_j_max: usize) -> (f64, f64, f64) {
+// Exact single-plaquette AND 2-plaquette truncated Peter-Weyl operator via explicit
+// (2 j_max + 1) x (2 j_max + 1) Clebsch-Gordan tridiagonal matrix X_M ((X_M)_{m, m+-1} = 1)
+// diagonalized directly inside the finite-dimensional truncated Hilbert space (NO continuum Bessel
+// functions enter the truncated operator!).
+//   T_M(beta) = exp(beta X_M)
+//   Z_1^{op}(beta; M) = <0 | exp(beta X_M) | 0>
+//   Z_2^{op}(beta; M) = <0 | exp(beta X_M)^2 | 0> = <0 | exp(2 beta X_M) | 0>
+fn plaq_operator_truncated(beta: f64, two_j_max: usize, n_plaq: usize) -> (f64, f64, f64) {
     let n = two_j_max + 1;
-    let denom = (n + 1) as f64;
-    // Shift exponent by max lambda for overflow safety
-    let mut lam = Vec::with_capacity(n);
-    let mut w = Vec::with_capacity(n);
+    let mut x_mat = vec![vec![0.0_f64; n]; n];
+    for m in 0..(n - 1) {
+        x_mat[m][m + 1] = 1.0;
+        x_mat[m + 1][m] = 1.0;
+    }
+    let (lam, vecs) = jacobi_sym_eigen(&x_mat);
+    let scale = (n_plaq as f64) * beta;
     let mut lam_max = f64::NEG_INFINITY;
-    for r in 1..=n {
-        let th = PI * (r as f64) / denom;
-        let l = 2.0 * th.cos();
+    for &l in &lam {
         if l > lam_max {
             lam_max = l;
         }
-        lam.push(l);
-        w.push((2.0 / denom) * th.sin().powi(2));
     }
     let mut z_s = 0.0;
     let mut d1_s = 0.0;
     let mut d2_s = 0.0;
-    for i in 0..n {
-        let e = w[i] * (beta * (lam[i] - lam_max)).exp();
+    for r in 0..n {
+        let w = vecs[0][r] * vecs[0][r]; // |<0 | r>|^2 directly from finite-matrix eigenvectors
+        let e = w * (scale * (lam[r] - lam_max)).exp();
         z_s += e;
-        d1_s += e * lam[i];
-        d2_s += e * lam[i] * lam[i];
+        d1_s += e * lam[r];
+        d2_s += e * lam[r] * lam[r];
     }
-    let log_z = z_s.ln() + beta * lam_max;
+    let log_z = z_s.ln() + scale * lam_max;
     let mean_chi = d1_s / z_s;
     let mean_chi2 = d2_s / z_s;
     let plaq = 0.5 * mean_chi;
-    let cv = beta * beta * (mean_chi2 - mean_chi * mean_chi);
+    // Specific heat per plaquette: (beta^2 / n_plaq) * d^2 ln Z / dbeta^2 = n_plaq * beta^2 * Var(chi)
+    let cv = (n_plaq as f64) * beta * beta * (mean_chi2 - mean_chi * mean_chi);
     (log_z, plaq, cv)
+}
+
+fn single_plaq_truncated(beta: f64, two_j_max: usize) -> (f64, f64, f64) {
+    plaq_operator_truncated(beta, two_j_max, 1)
+}
+
+fn two_plaq_truncated(beta: f64, two_j_max: usize) -> (f64, f64, f64) {
+    plaq_operator_truncated(beta, two_j_max, 2)
 }
 
 // Exact Haar single-plaquette: Z_1(beta) = I_1(2 beta) / beta, <P> = I_2(2 beta) / I_1(2 beta)
@@ -1604,54 +1990,9 @@ fn single_plaq_haar(beta: f64) -> (f64, f64, f64) {
     let i2 = bessel_i(2, z2);
     let i3 = bessel_i(3, z2);
     let plaq = i2 / i1;
-    // d/dbeta (I_2(2b)/I_1(2b)) = 2 * [ (I_1+I_3)/(2 I_1) - (I_2/I_1)*(I_0+I_2)/(2 I_1) ]
-    // Using I_0 = I_2 + I_1/b: d(plaq)/dbeta = 1 + I_3/I_1 - 2 plaq^2 - plaq / b
-    // Since <P> = (1/2) d ln Z / dbeta, C_v = beta^2 d^2 ln Z / dbeta^2 = 2 beta^2 d<P>/dbeta
     let d_plaq = 1.0 + (i3 / i1) - 2.0 * plaq * plaq - plaq / beta;
     let cv = 2.0 * beta * beta * d_plaq;
     ((i1 / beta).ln(), plaq, cv)
-}
-
-// Coupled 2-plaquette closed S^2 D4 character expansion:
-// Z_2(beta; j_max) = sum_{m=0}^{2 j_max} c_m(beta)^2,  c_m(beta) = (m + 1) I_{m+1}(2 beta) / beta
-// Exact Haar limit: Z_2^Haar(beta) = I_1(4 beta) / (2 beta), <P>_2 = (1/4) d ln Z_2 / dbeta = I_2(4 beta) / I_1(4 beta)
-fn c_m_and_derivs(m: usize, beta: f64) -> (f64, f64, f64) {
-    let n = m + 1;
-    let nf = n as f64;
-    let z = 2.0 * beta;
-    let in_m1 = bessel_i(n - 1, z);
-    let in_0 = bessel_i(n, z);
-    let in_p1 = bessel_i(n + 1, z);
-    let in_p2 = bessel_i(n + 2, z);
-    let in_m2 = if n >= 2 { bessel_i(n - 2, z) } else { bessel_i(1, z) };
-
-    // I_n'(z) = (I_{n-1} + I_{n+1})/2
-    // I_n''(z) = (I_{n-2} + 2 I_n + I_{n+2})/4
-    let d1_i = 0.5 * (in_m1 + in_p1);
-    let d2_i = 0.25 * (in_m2 + 2.0 * in_0 + in_p2);
-
-    // c_m(b) = n * I_n(2b) / b
-    let c0 = nf * in_0 / beta;
-    let c1 = nf * (2.0 * d1_i / beta - in_0 / (beta * beta));
-    let c2 = nf
-        * (4.0 * d2_i / beta - 4.0 * d1_i / (beta * beta) + 2.0 * in_0 / (beta * beta * beta));
-    (c0, c1, c2)
-}
-
-fn two_plaq_truncated(beta: f64, two_j_max: usize) -> (f64, f64, f64) {
-    let mut z = 0.0;
-    let mut dz = 0.0;
-    let mut d2z = 0.0;
-    for m in 0..=two_j_max {
-        let (c0, c1, c2) = c_m_and_derivs(m, beta);
-        z += c0 * c0;
-        dz += 2.0 * c0 * c1;
-        d2z += 2.0 * (c1 * c1 + c0 * c2);
-    }
-    let plaq = 0.25 * (dz / z);
-    // Specific heat per plaquette: (beta^2 / 2) d^2 ln Z_2 / dbeta^2
-    let cv = 0.5 * beta * beta * (d2z / z - (dz / z).powi(2));
-    (z.ln(), plaq, cv)
 }
 
 fn two_plaq_haar(beta: f64) -> (f64, f64, f64) {
@@ -1660,11 +2001,173 @@ fn two_plaq_haar(beta: f64) -> (f64, f64, f64) {
     let i2 = bessel_i(2, z4);
     let i3 = bessel_i(3, z4);
     let plaq = i2 / i1;
-    // d(I_2(4b)/I_1(4b))/db = 2 * (1 + I_3/I_1 - 2 plaq^2 - plaq/(2b))
     let d_plaq = 2.0 * (1.0 + (i3 / i1) - 2.0 * plaq * plaq - plaq / (2.0 * beta));
-    // C_v per plaquette = (beta^2 / 2) * (4 d_plaq) = 2 beta^2 d_plaq
     let cv = 2.0 * beta * beta * d_plaq;
     ((i1 / (2.0 * beta)).ln(), plaq, cv)
+}
+
+// =================================================================================================
+// ACTUAL FINITE-J TRUNCATED 2-PLAQUETTE KOGUT-SUSSKIND QUANTUM-LINK HAMILTONIAN MATRIX
+// =================================================================================================
+// Two SU(2) plaquettes sharing one internal link (7 links total: 3 outer links on plaquette 1 with
+// spin j1, 3 outer links on plaquette 2 with spin j2, 1 shared link with spin jm).
+// Gauge-invariant spin-network basis |j1, j2; jm> with 0 <= j1, j2, jm <= j_max,
+// |j1 - j2| <= jm <= j1 + j2, and j1 + j2 + jm integer.
+
+fn factorial_f64(n: usize) -> f64 {
+    let mut acc = 1.0_f64;
+    for k in 2..=n {
+        acc *= k as f64;
+    }
+    acc
+}
+
+fn tri_valid(a: usize, b: usize, c: usize) -> bool {
+    (a + b + c) % 2 == 0 && a + b >= c && a + c >= b && b + c >= a
+}
+
+fn tri_delta(a: usize, b: usize, c: usize) -> f64 {
+    let p1 = (a + b - c) / 2;
+    let p2 = (a + c - b) / 2;
+    let p3 = (b + c - a) / 2;
+    let s = (a + b + c) / 2;
+    (factorial_f64(p1) * factorial_f64(p2) * factorial_f64(p3) / factorial_f64(s + 1)).sqrt()
+}
+
+// Exact Racah formula for SU(2) Wigner 6j symbol { a/2  b/2  c/2 ; d/2  e/2  f/2 } in doubled spins.
+fn wigner_6j_doubled(a: usize, b: usize, c: usize, d: usize, e: usize, f: usize) -> f64 {
+    if !tri_valid(a, b, c) || !tri_valid(a, e, f) || !tri_valid(d, b, f) || !tri_valid(d, e, c) {
+        return 0.0;
+    }
+    let pref = tri_delta(a, b, c) * tri_delta(a, e, f) * tri_delta(d, b, f) * tri_delta(d, e, c);
+    let s1 = (a + b + c) / 2;
+    let s2 = (a + e + f) / 2;
+    let s3 = (d + b + f) / 2;
+    let s4 = (d + e + c) / 2;
+    let u1 = (a + b + d + e) / 2;
+    let u2 = (b + c + e + f) / 2;
+    let u3 = (c + a + f + d) / 2;
+    let t_min = s1.max(s2).max(s3).max(s4);
+    let t_max = u1.min(u2).min(u3);
+    let mut sum = 0.0;
+    for t in t_min..=t_max {
+        let sign = if t % 2 == 0 { 1.0 } else { -1.0 };
+        let den = factorial_f64(t - s1)
+            * factorial_f64(t - s2)
+            * factorial_f64(t - s3)
+            * factorial_f64(t - s4)
+            * factorial_f64(u1 - t)
+            * factorial_f64(u2 - t)
+            * factorial_f64(u3 - t);
+        sum += sign * factorial_f64(t + 1) / den;
+    }
+    pref * sum
+}
+
+struct TwoPlaqKsRow {
+    j_max: f64,
+    hilbert_dim: usize,
+    interior_commutator_max_err: f64,
+    ground_energy: f64,
+    first_gap: f64,
+    mean_plaq: f64,
+}
+
+fn solve_two_plaq_ks_matrix(g2: f64, two_j_max: usize) -> TwoPlaqKsRow {
+    // Build gauge-invariant basis |m1, m2, mm> (doubled spins 2*j1, 2*j2, 2*jm)
+    let mut states: Vec<(usize, usize, usize)> = Vec::new();
+    for m1 in 0..=two_j_max {
+        for m2 in 0..=two_j_max {
+            for mm in 0..=two_j_max {
+                if tri_valid(m1, m2, mm) {
+                    states.push((m1, m2, mm));
+                }
+            }
+        }
+    }
+    let dim = states.len();
+    let mut p1 = vec![vec![0.0_f64; dim]; dim];
+    let mut p2 = vec![vec![0.0_f64; dim]; dim];
+
+    for i in 0..dim {
+        let (m1, m2, mm) = states[i];
+        for j in 0..dim {
+            let (m1p, m2p, mmp) = states[j];
+            // Plaquette 1 shifts m1 -> m1 +- 1, mm -> mm +- 1 with m2 fixed
+            if m2 == m2p && m1.abs_diff(m1p) == 1 && mm.abs_diff(mmp) == 1 {
+                let s6 = wigner_6j_doubled(m1, mm, m2, mmp, m1p, 1);
+                let norm_fac = (((m1 + 1) * (m1p + 1) * (mm + 1) * (mmp + 1)) as f64).sqrt();
+                let phase_exp = (m1 + m1p + mm + mmp) / 2 + m2 + 1;
+                let phase = if phase_exp % 2 == 0 { 1.0 } else { -1.0 };
+                p1[i][j] = phase * norm_fac * s6 * s6;
+            }
+            // Plaquette 2 shifts m2 -> m2 +- 1, mm -> mm +- 1 with m1 fixed
+            if m1 == m1p && m2.abs_diff(m2p) == 1 && mm.abs_diff(mmp) == 1 {
+                let s6 = wigner_6j_doubled(m2, mm, m1, mmp, m2p, 1);
+                let norm_fac = (((m2 + 1) * (m2p + 1) * (mm + 1) * (mmp + 1)) as f64).sqrt();
+                let phase_exp = (m2 + m2p + mm + mmp) / 2 + m1 + 1;
+                let phase = if phase_exp % 2 == 0 { 1.0 } else { -1.0 };
+                p2[i][j] = phase * norm_fac * s6 * s6;
+            }
+        }
+    }
+
+    // Check [P1, P2] = 0 on all strictly interior basis columns (m1, m2, mm <= two_j_max - 2)
+    let mut interior_comm_err = 0.0_f64;
+    if two_j_max >= 2 {
+        let lim = two_j_max - 2;
+        for col in 0..dim {
+            let (m1, m2, mm) = states[col];
+            if m1 <= lim && m2 <= lim && mm <= lim {
+                for row in 0..dim {
+                    let mut c12 = 0.0;
+                    let mut c21 = 0.0;
+                    for k in 0..dim {
+                        c12 += p1[row][k] * p2[k][col];
+                        c21 += p2[row][k] * p1[k][col];
+                    }
+                    let err = (c12 - c21).abs();
+                    if err > interior_comm_err {
+                        interior_comm_err = err;
+                    }
+                }
+            }
+        }
+    }
+
+    // Construct Kogut-Susskind Hamiltonian H_KS = (g^2 / 2) sum_links j(j+1) - (1 / g^2) (P1 + P2)
+    // Plaquette 1 has 3 outer links (spin m1/2), plaquette 2 has 3 outer links (spin m2/2),
+    // shared link has spin mm/2.
+    let mut h_ks = vec![vec![0.0_f64; dim]; dim];
+    for i in 0..dim {
+        let (m1, m2, mm) = states[i];
+        let j1 = 0.5 * (m1 as f64);
+        let j2 = 0.5 * (m2 as f64);
+        let jm = 0.5 * (mm as f64);
+        let e_elec = 0.5 * g2 * (3.0 * j1 * (j1 + 1.0) + 3.0 * j2 * (j2 + 1.0) + jm * (jm + 1.0));
+        h_ks[i][i] = e_elec;
+        for j in 0..dim {
+            h_ks[i][j] -= (p1[i][j] + p2[i][j]) / g2;
+        }
+    }
+
+    let (eigs, vecs) = jacobi_sym_eigen(&h_ks);
+    let mut plaq_sum = 0.0;
+    for i in 0..dim {
+        for j in 0..dim {
+            plaq_sum += vecs[i][0] * (p1[i][j] + p2[i][j]) * vecs[j][0];
+        }
+    }
+    // Normalize per plaquette by fundamental dimension 2: <Tr(U_P)/2> = <chi_{1/2}> / 2
+    let mean_plaq = 0.25 * plaq_sum;
+    TwoPlaqKsRow {
+        j_max: 0.5 * (two_j_max as f64),
+        hilbert_dim: dim,
+        interior_commutator_max_err: interior_comm_err,
+        ground_energy: eigs[0],
+        first_gap: eigs[1] - eigs[0],
+        mean_plaq,
+    }
 }
 
 fn character_orthogonality_err(max_two_j: usize) -> f64 {
@@ -1690,62 +2193,146 @@ fn character_orthogonality_err(max_two_j: usize) -> f64 {
     max_err
 }
 
-// Exact Delta(27) 4D mean-field / single-plaquette contrast at beta_f = 1.525
-// Delta(27) conjugacy classes in SU(3): {I} (size 1, Re tr = 3), {wI, w^2I} (size 2, Re tr = -3/2),
-// 24 traceless elements (size 24, Re tr = 0).
-// Under 4D 6-plaquette effective link coupling beta_eff = 6 * (beta / 3) = 2 beta,
-// compute exact Delta(27) freezing susceptibility peak vs smooth SU(2) Peter-Weyl.
-fn delta27_and_2t_freezing_contrast() -> (f64, f64, f64, f64) {
-    // Delta(27) 4D self-consistent mean-field free-energy jump around beta_f = 1.525:
-    // Using 6 plaquettes per link in 4D: effective action S_eff(U) = 2 beta * P_mf * Re tr(U) / 3
-    let solve_d27_mf = |beta: f64, init_p: f64| -> f64 {
-        let mut p = init_p;
-        for _ in 0..200 {
-            let a = 6.0 * beta * p; // 6 plaquettes * (beta/3) * 3 = 6 beta p for I, -3 beta p for wI, 0 for 24
-            let w0 = a.exp();
-            let w1 = 2.0 * (-0.5 * a).exp();
-            let w2 = 24.0;
-            let z = w0 + w1 + w2;
-            p = (w0 - 0.5 * w1) / z;
+// =================================================================================================
+// APPLES-TO-APPLES 4D MEAN-FIELD SELF-CONSISTENCY COMPARISON (SAME a = 6 beta p FOR EVERY GROUP!)
+// =================================================================================================
+// Compares Delta(27), binary tetrahedral 2T, finite-j Peter-Weyl SU(2) (j_max = 1, 2, 3, 4),
+// and exact Haar SU(2) under the EXACT SAME 4D self-consistency equation:
+//   p = F_G(6 * beta * p),   where F_G(a) = <x(U)>_{exp(a * x(U))}, x(U) = Re tr(U) / N in [-1, 1].
+
+fn mf_response_delta27(a: f64) -> f64 {
+    let w0 = a.exp();
+    let w1 = 2.0 * (-0.5 * a).exp();
+    let w2 = 24.0;
+    (w0 - 0.5 * w1) / (w0 + w1 + w2)
+}
+
+fn mf_response_2t(a: f64) -> f64 {
+    // 2T conjugacy classes with x = cos(theta) = Re tr(U) / 2 in {1, -1, 0, 1/2, -1/2}, counts (1,1,6,8,8)
+    let w = [
+        (1.0, 1.0),
+        (1.0, -1.0),
+        (6.0, 0.0),
+        (8.0, 0.5),
+        (8.0, -0.5),
+    ];
+    let mut z = 0.0;
+    let mut num = 0.0;
+    for &(cnt, x) in &w {
+        let e = cnt * (a * x).exp();
+        z += e;
+        num += e * x;
+    }
+    num / z
+}
+
+fn mf_response_su2_truncated(a: f64, two_j_max: usize) -> f64 {
+    if a.abs() < 1e-14 {
+        return 0.0;
+    }
+    // Since single_plaq_truncated(b) uses weight exp(b * chi_{1/2}) = exp(2 b * x), set b = a / 2
+    let (_, plaq, _) = single_plaq_truncated(0.5 * a, two_j_max);
+    plaq
+}
+
+fn mf_response_su2_haar(a: f64) -> f64 {
+    if a.abs() < 1e-14 {
+        return 0.0;
+    }
+    let (_, plaq, _) = single_plaq_haar(0.5 * a);
+    plaq
+}
+
+fn solve_4d_mf_fixed_point<F: Fn(f64) -> f64>(beta: f64, init_p: f64, resp: F) -> f64 {
+    let mut p = init_p;
+    for _ in 0..300 {
+        let next = resp(6.0 * beta * p);
+        if (next - p).abs() < 1e-14 {
+            p = next;
+            break;
         }
-        p
-    };
-    let p_low = solve_d27_mf(1.45, 0.01);
-    let p_high = solve_d27_mf(1.60, 0.99);
-    let d27_jump = (p_high - p_low).abs();
+        p = next;
+    }
+    p
+}
 
-    // Compare against 2T subgroup single-plaquette freezing residual at beta = 6.0 vs Haar
-    let z2t_fn = |b: f64| -> (f64, f64) {
-        let w = [
-            (1.0, 2.0),
-            (1.0, -2.0),
-            (6.0, 0.0),
-            (8.0, 1.0),
-            (8.0, -1.0),
-        ];
-        let mut z = 0.0;
-        let mut dz = 0.0;
-        for &(cnt, chi) in &w {
-            let e = cnt * (b * chi).exp();
-            z += e;
-            dz += e * chi;
-        }
-        (z / 24.0, 0.5 * dz / z)
-    };
-    let (_, p_2t_b6) = z2t_fn(6.0);
-    let (_, p_haar_b6, _) = single_plaq_haar(6.0);
-    let p_2t_freezing_err_b6 = (p_2t_b6 - p_haar_b6).abs();
+struct Mf4dComparison {
+    delta27_beta_f: f64,
+    delta27_mf_p_145: f64,
+    delta27_mf_p_160: f64,
+    delta27_mf_plaq_jump: f64,
+    su2_haar_mf_p_145: f64,
+    su2_haar_mf_p_160: f64,
+    su2_haar_mf_smooth_delta: f64,
+    su2_haar_mf_p_300: f64,
+    su2_haar_mf_p_600: f64,
+    sub_2t_mf_p_300: f64,
+    sub_2t_mf_p_600: f64,
+    sub_2t_mf_freezing_err_600: f64,
+    su2_pw_mf_rows: Vec<Mf4dSu2PwRow>,
+}
 
-    // Smooth SU(2) plaquette difference across the exact same [1.45, 1.60] window
-    let (_, p_su2_lo, _) = single_plaq_truncated(1.45, 12);
-    let (_, p_su2_hi, _) = single_plaq_truncated(1.60, 12);
-    let su2_smooth_delta = (p_su2_hi - p_su2_lo).abs();
+struct Mf4dSu2PwRow {
+    j_max: f64,
+    mf_p_145: f64,
+    mf_p_160: f64,
+    mf_smooth_delta: f64,
+    mf_p_300: f64,
+    mf_err_300: f64,
+    mf_p_600: f64,
+    mf_err_600: f64,
+}
 
-    (d27_jump, su2_smooth_delta, p_2t_b6, p_2t_freezing_err_b6)
+fn run_4d_mf_apples_to_apples() -> Mf4dComparison {
+    let d27_145 = solve_4d_mf_fixed_point(1.45, 0.01, mf_response_delta27);
+    let d27_160 = solve_4d_mf_fixed_point(1.60, 0.99, mf_response_delta27);
+    let d27_jump = (d27_160 - d27_145).abs();
+
+    let h_145 = solve_4d_mf_fixed_point(1.45, 0.5, mf_response_su2_haar);
+    let h_160 = solve_4d_mf_fixed_point(1.60, 0.5, mf_response_su2_haar);
+    let h_300 = solve_4d_mf_fixed_point(3.00, 0.5, mf_response_su2_haar);
+    let h_600 = solve_4d_mf_fixed_point(6.00, 0.5, mf_response_su2_haar);
+
+    let t2_300 = solve_4d_mf_fixed_point(3.00, 0.5, mf_response_2t);
+    let t2_600 = solve_4d_mf_fixed_point(6.00, 0.5, mf_response_2t);
+
+    let mut pw_rows = Vec::new();
+    for &two_j in &[2usize, 4, 6, 8] {
+        let p_145 = solve_4d_mf_fixed_point(1.45, 0.5, |a| mf_response_su2_truncated(a, two_j));
+        let p_160 = solve_4d_mf_fixed_point(1.60, 0.5, |a| mf_response_su2_truncated(a, two_j));
+        let p_300 = solve_4d_mf_fixed_point(3.00, 0.5, |a| mf_response_su2_truncated(a, two_j));
+        let p_600 = solve_4d_mf_fixed_point(6.00, 0.5, |a| mf_response_su2_truncated(a, two_j));
+        pw_rows.push(Mf4dSu2PwRow {
+            j_max: 0.5 * (two_j as f64),
+            mf_p_145: p_145,
+            mf_p_160: p_160,
+            mf_smooth_delta: (p_160 - p_145).abs(),
+            mf_p_300: p_300,
+            mf_err_300: (p_300 - h_300).abs(),
+            mf_p_600: p_600,
+            mf_err_600: (p_600 - h_600).abs(),
+        });
+    }
+
+    Mf4dComparison {
+        delta27_beta_f: 1.525,
+        delta27_mf_p_145: d27_145,
+        delta27_mf_p_160: d27_160,
+        delta27_mf_plaq_jump: d27_jump,
+        su2_haar_mf_p_145: h_145,
+        su2_haar_mf_p_160: h_160,
+        su2_haar_mf_smooth_delta: (h_160 - h_145).abs(),
+        su2_haar_mf_p_300: h_300,
+        su2_haar_mf_p_600: h_600,
+        sub_2t_mf_p_300: t2_300,
+        sub_2t_mf_p_600: t2_600,
+        sub_2t_mf_freezing_err_600: (t2_600 - h_600).abs(),
+        su2_pw_mf_rows: pw_rows,
+    }
 }
 
 // =================================================================================================
-// PART 3B: LIVE 3+1D PROPAGATING TRANSVERSE SPIN-1 PHOTONS ON D4-PROJECTED LATTICE (IMP-02)
+// PART 3B: LIVE 3+1D PROPAGATING TRANSVERSE SPIN-1 PHOTONS ON D4-PROJECTED LATTICE
 // =================================================================================================
 
 #[inline]
@@ -2483,12 +3070,11 @@ struct Part3Result {
     char_ortho_max_err: f64,
     conv_beta_3: Vec<PwConvRow>,
     conv_beta_6: Vec<PwConvRow>,
+    two_plaq_ks_g2: f64,
+    two_plaq_ks_rows: Vec<TwoPlaqKsRow>,
     jmax_half_trunc_err_b6: f64,
     smooth_cv_max_second_diff: f64,
-    d27_mf_plaq_jump: f64,
-    su2_smooth_plaq_delta: f64,
-    sub_2t_plaq_b6: f64,
-    sub_2t_freezing_err_b6: f64,
+    mf4d: Mf4dComparison,
     maxwell: Maxwell3p1dResult,
 }
 
@@ -2546,6 +3132,14 @@ fn run_part_3(smoke: bool) -> Part3Result {
         });
     }
 
+    // Actual finite-j truncated 2-plaquette Kogut-Susskind quantum-link Hamiltonian matrix diagonalization
+    let two_plaq_ks_g2 = 1.0_f64;
+    let ks_cutoffs: &[usize] = if smoke { &[1, 2, 3, 4] } else { &[1, 2, 3, 4, 6] };
+    let mut two_plaq_ks_rows = Vec::with_capacity(ks_cutoffs.len());
+    for &m in ks_cutoffs {
+        two_plaq_ks_rows.push(solve_two_plaq_ks_matrix(two_plaq_ks_g2, m));
+    }
+
     let jmax_half_trunc_err_b6 = conv_beta_6[0].plaq1_err;
 
     // Smoothness audit of C_v(beta; j_max = 6) across beta in [0.5, 6.0] step 0.25
@@ -2563,9 +3157,7 @@ fn run_part_3(smoke: bool) -> Part3Result {
         }
     }
 
-    let (d27_mf_plaq_jump, su2_smooth_plaq_delta, sub_2t_plaq_b6, sub_2t_freezing_err_b6) =
-        delta27_and_2t_freezing_contrast();
-
+    let mf4d = run_4d_mf_apples_to_apples();
     let maxwell = run_maxwell_3p1d(smoke);
 
     Part3Result {
@@ -2573,12 +3165,11 @@ fn run_part_3(smoke: bool) -> Part3Result {
         char_ortho_max_err,
         conv_beta_3,
         conv_beta_6,
+        two_plaq_ks_g2,
+        two_plaq_ks_rows,
         jmax_half_trunc_err_b6,
         smooth_cv_max_second_diff: max_d2,
-        d27_mf_plaq_jump,
-        su2_smooth_plaq_delta,
-        sub_2t_plaq_b6,
-        sub_2t_freezing_err_b6,
+        mf4d,
         maxwell,
     }
 }
@@ -2597,8 +3188,13 @@ fn f_num(x: f64) -> String {
     }
 }
 
+fn fmt_arr9(a: &[f64; 9]) -> String {
+    let parts: Vec<String> = a.iter().map(|&x| f_num(x)).collect();
+    format!("[{}]", parts.join(", "))
+}
+
 fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
-    let mut s = String::with_capacity(16384);
+    let mut s = String::with_capacity(24576);
     s.push_str("{\n");
     s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
     s.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
@@ -2619,6 +3215,7 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     ));
     s.push_str(&format!("    \"rk4_step_halving_max_err\": {},\n", f_num(p1.rk4_step_halving_max_err)));
     s.push_str(&format!("    \"ward_shift_null_max_err\": {},\n", f_num(p1.ward_shift_null_max_err)));
+    s.push_str(&format!("    \"detailed_balance_max_err\": {},\n", f_num(p1.detailed_balance_max_err)));
     s.push_str(&format!("    \"qed_gamma_mz\": {},\n", f_num(p1.qed_gamma_mz)));
     s.push_str(&format!("    \"qed_gamma_mpl\": {},\n", f_num(p1.qed_gamma_mpl)));
     s.push_str(&format!("    \"qed_ir_ratio\": {},\n", f_num(p1.qed_ir_ratio)));
@@ -2627,21 +3224,16 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     s.push_str(&format!("    \"qcd_gamma_mpl\": {},\n", f_num(p1.qcd_gamma_mpl)));
     s.push_str(&format!("    \"qcd_ir_ratio\": {},\n", f_num(p1.qcd_ir_ratio)));
     s.push_str(&format!("    \"qcd_repulsive_ratio\": {},\n", f_num(p1.qcd_repulsive_ratio)));
+    s.push_str("    \"sm_9species_basis\": [\"Q\", \"u\", \"d\", \"L\", \"e\", \"H\", \"G\", \"W\", \"B\"],\n");
+    s.push_str(&format!("    \"sm_9species_eigenvalues_mz\": {},\n", fmt_arr9(&p1.sm_eigs_mz)));
+    s.push_str(&format!("    \"sm_9species_eigenvalues_mpl\": {},\n", fmt_arr9(&p1.sm_eigs_mpl)));
     s.push_str(&format!(
-        "    \"sm_4species_eigenvalues_mz\": [{}, {}, {}, {}],\n",
-        f_num(p1.sm_eigs_mz[0]), f_num(p1.sm_eigs_mz[1]), f_num(p1.sm_eigs_mz[2]), f_num(p1.sm_eigs_mz[3])
+        "    \"sm_9species_ir_ratios\": {{ \"cQ_minus_cG\": {}, \"ce_minus_cB\": {}, \"cG_minus_cB\": {}, \"cH_minus_cQ\": {}, \"l2_norm_ratio\": {}, \"pi_norm_ratio\": {} }},\n",
+        f_num(p1.sm_ir_cq_cg), f_num(p1.sm_ir_ce_cb), f_num(p1.sm_ir_cg_cb), f_num(p1.sm_ir_ch_cq), f_num(p1.sm_ir_l2_ratio), f_num(p1.sm_ir_pi_norm_ratio)
     ));
     s.push_str(&format!(
-        "    \"sm_4species_eigenvalues_mpl\": [{}, {}, {}, {}],\n",
-        f_num(p1.sm_eigs_mpl[0]), f_num(p1.sm_eigs_mpl[1]), f_num(p1.sm_eigs_mpl[2]), f_num(p1.sm_eigs_mpl[3])
-    ));
-    s.push_str(&format!(
-        "    \"sm_4species_ir_ratios\": {{ \"cq_minus_cg\": {}, \"cl_minus_cgamma\": {}, \"cg_minus_cgamma\": {}, \"l2_norm_ratio\": {} }},\n",
-        f_num(p1.sm_ir_cq_cg), f_num(p1.sm_ir_cl_cgamma), f_num(p1.sm_ir_cg_cgamma), f_num(p1.sm_ir_l2_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"sm_4species_repulsive_ratios\": {{ \"cq_minus_cg\": {}, \"cl_minus_cgamma\": {}, \"cg_minus_cgamma\": {}, \"l2_norm_ratio\": {} }},\n",
-        f_num(p1.sm_rep_cq_cg), f_num(p1.sm_rep_cl_cgamma), f_num(p1.sm_rep_cg_cgamma), f_num(p1.sm_rep_l2_ratio)
+        "    \"sm_9species_repulsive_ratios\": {{ \"cQ_minus_cG\": {}, \"ce_minus_cB\": {}, \"cG_minus_cB\": {}, \"cH_minus_cQ\": {}, \"l2_norm_ratio\": {}, \"pi_norm_ratio\": {} }},\n",
+        f_num(p1.sm_rep_cq_cg), f_num(p1.sm_rep_ce_cb), f_num(p1.sm_rep_cg_cb), f_num(p1.sm_rep_ch_cq), f_num(p1.sm_rep_l2_ratio), f_num(p1.sm_rep_pi_norm_ratio)
     ));
     s.push_str(&format!("    \"crab_nebula_bound\": {},\n", f_num(CRAB_NEBULA_BOUND)));
     s.push_str(&format!("    \"uv_residual_needed_for_crab_bound\": {},\n", f_num(p1.uv_residual_needed_for_crab)));
@@ -2654,24 +3246,32 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     for (idx, r) in p2.sync_patches.iter().enumerate() {
         let comma = if idx + 1 < p2.sync_patches.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{ \"label\": \"{}\", \"lx\": {}, \"ly\": {}, \"n_docks\": {}, \"coupling_k\": {}, \"steps\": {}, \"dt\": {}, \"r_sync_initial\": {}, \"r_sync_uncoupled_final\": {}, \"r_sync_coupled_final\": {}, \"v_pot_initial\": {}, \"v_pot_final\": {}, \"energy_balance_max_err\": {}, \"v_monotone_nonincreasing\": {}, \"h_iso24_uncoupled_drift_ratio\": {}, \"h_iso24_uncoupled_deflection_deg\": {}, \"h_iso24_coupled_drift_ratio\": {}, \"h_iso24_coupled_deflection_deg\": {} }}{}\n",
+            "      {{ \"label\": \"{}\", \"lx\": {}, \"ly\": {}, \"n_docks\": {}, \"coupling_k\": {}, \"steps\": {}, \"dt\": {}, \"r_sync_initial\": {}, \"r_sync_uncoupled_final\": {}, \"r_sync_coupled_final\": {}, \"v_pot_initial\": {}, \"v_pot_final\": {}, \"energy_balance_max_err\": {}, \"v_monotone_nonincreasing\": {}, \"max_neighbor_tick_diff\": {}, \"h_iso24_uncoupled_drift_ratio\": {}, \"h_iso24_uncoupled_deflection_deg\": {}, \"h_iso24_coupled_drift_ratio\": {}, \"h_iso24_coupled_deflection_deg\": {} }}{}\n",
             r.label, r.lx, r.ly, r.n_docks, f_num(r.coupling_k), r.steps, f_num(r.dt),
             f_num(r.r_sync_initial), f_num(r.r_sync_uncoupled_final), f_num(r.r_sync_coupled_final),
             f_num(r.v_pot_initial), f_num(r.v_pot_final), f_num(r.energy_balance_max_err),
-            r.v_monotone_nonincreasing,
+            r.v_monotone_nonincreasing, r.max_neighbor_tick_diff,
             f_num(r.h_iso24_uncoupled_drift_ratio), f_num(r.h_iso24_uncoupled_deflection_deg),
             f_num(r.h_iso24_coupled_drift_ratio), f_num(r.h_iso24_coupled_deflection_deg),
             comma
         ));
     }
     s.push_str("    ],\n");
+    let pw = &p2.periodic_winding;
+    s.push_str(&format!(
+        "    \"periodic_winding_control\": {{ \"lx\": {}, \"ly\": {}, \"n_docks\": {}, \"coupling_k\": {}, \"winding_initial\": {}, \"winding_final\": {}, \"r_sync_final\": {}, \"v_pot_initial\": {}, \"v_pot_final\": {}, \"max_neighbor_tick_diff\": {}, \"h_iso24_drift_ratio\": {}, \"h_iso24_deflection_deg\": {} }},\n",
+        pw.lx, pw.ly, pw.n_docks, f_num(pw.coupling_k), pw.winding_initial, pw.winding_final,
+        f_num(pw.r_sync_final), f_num(pw.v_pot_initial), f_num(pw.v_pot_final),
+        pw.max_neighbor_tick_diff, f_num(pw.h_iso24_drift_ratio), f_num(pw.h_iso24_deflection_deg)
+    ));
     s.push_str("    \"finite_temp_noise_sweep\": [\n");
     for (idx, r) in p2.noise_sweep.iter().enumerate() {
         let comma = if idx + 1 < p2.noise_sweep.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{ \"sigma_tau\": {}, \"coupling_k\": {}, \"r_sync_steady\": {}, \"one_minus_r_sync\": {}, \"h_iso24_drift_ratio\": {}, \"h_iso24_deflection_deg\": {} }}{}\n",
+            "      {{ \"sigma_tau\": {}, \"coupling_k\": {}, \"r_sync_steady\": {}, \"one_minus_r_sync\": {}, \"max_neighbor_tick_diff\": {}, \"h_iso24_drift_ratio\": {}, \"h_iso24_deflection_deg\": {} }}{}\n",
             f_num(r.sigma_tau), f_num(r.coupling_k), f_num(r.r_sync_steady),
-            f_num(r.one_minus_r_sync), f_num(r.h_iso24_drift_ratio), f_num(r.h_iso24_deflection_deg),
+            f_num(r.one_minus_r_sync), r.max_neighbor_tick_diff,
+            f_num(r.h_iso24_drift_ratio), f_num(r.h_iso24_deflection_deg),
             comma
         ));
     }
@@ -2680,7 +3280,9 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     s.push_str("    \"moving_bound_states\": {\n");
     s.push_str(&format!("      \"grid_l\": {},\n", p2.bound_grid_l));
     s.push_str(&format!("      \"constituent_mass\": {},\n", f_num(p2.bound_mass)));
-    s.push_str(&format!("      \"binding_k\": {},\n", f_num(p2.bound_k)));
+    s.push_str(&format!("      \"screening_mu\": {},\n", f_num(p2.bound_mu_scr)));
+    s.push_str(&format!("      \"source_sigma\": {},\n", f_num(p2.bound_sigma_rho)));
+    s.push_str(&format!("      \"coupling_g_eff\": {},\n", f_num(p2.bound_g_eff)));
     s.push_str(&format!(
         "      \"direction_unit\": [{}, {}, {}],\n",
         f_num(p2.direction_unit[0]), f_num(p2.direction_unit[1]), f_num(p2.direction_unit[2])
@@ -2689,15 +3291,19 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     for (idx, r) in p2.bound_rows.iter().enumerate() {
         let comma = if idx + 1 < p2.bound_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "        {{ \"v\": {}, \"gamma_exact\": {}, \"inv_gamma_exact\": {}, \"d4_l_par_ratio\": {}, \"d4_l_par_rel_err\": {}, \"d4_l_perp_ratio\": {}, \"d4_l_perp_rel_err\": {}, \"d4_t_int_ratio\": {}, \"d4_t_int_rel_err\": {}, \"d4_vg_speed\": {}, \"d4_vg_deflection_deg\": {}, \"d4_spacetime_area_err\": {}, \"z3_l_par_ratio\": {}, \"z3_l_par_rel_err\": {}, \"z3_l_perp_ratio\": {}, \"z3_l_perp_rel_err\": {}, \"z3_t_int_ratio\": {}, \"z3_t_int_rel_err\": {}, \"z3_vg_speed\": {}, \"z3_vg_deflection_deg\": {}, \"z3_spacetime_area_err\": {} }}{}\n",
+            "        {{ \"v\": {}, \"gamma_exact\": {}, \"inv_gamma_exact\": {}, \"d4_field_ratio\": {}, \"d4_field_rel_err\": {}, \"d4_l_par_ratio\": {}, \"d4_l_par_rel_err\": {}, \"d4_l_perp_ratio\": {}, \"d4_l_perp_rel_err\": {}, \"d4_t_int_ratio\": {}, \"d4_t_int_rel_err\": {}, \"d4_e_ground\": {}, \"d4_e_excited\": {}, \"d4_vg_speed\": {}, \"d4_vg_deflection_deg\": {}, \"d4_spacetime_area_err\": {}, \"z3_field_ratio\": {}, \"z3_field_rel_err\": {}, \"z3_l_par_ratio\": {}, \"z3_l_par_rel_err\": {}, \"z3_l_perp_ratio\": {}, \"z3_l_perp_rel_err\": {}, \"z3_t_int_ratio\": {}, \"z3_t_int_rel_err\": {}, \"z3_e_ground\": {}, \"z3_e_excited\": {}, \"z3_vg_speed\": {}, \"z3_vg_deflection_deg\": {}, \"z3_spacetime_area_err\": {} }}{}\n",
             f_num(r.v), f_num(r.gamma_exact), f_num(r.inv_gamma_exact),
+            f_num(r.d4_field_ratio), f_num(r.d4_field_rel_err),
             f_num(r.d4_l_par_ratio), f_num(r.d4_l_par_rel_err),
             f_num(r.d4_l_perp_ratio), f_num(r.d4_l_perp_rel_err),
             f_num(r.d4_t_int_ratio), f_num(r.d4_t_int_rel_err),
+            f_num(r.d4_e_ground), f_num(r.d4_e_excited),
             f_num(r.d4_vg_speed), f_num(r.d4_vg_deflection_deg), f_num(r.d4_spacetime_area_err),
+            f_num(r.z3_field_ratio), f_num(r.z3_field_rel_err),
             f_num(r.z3_l_par_ratio), f_num(r.z3_l_par_rel_err),
             f_num(r.z3_l_perp_ratio), f_num(r.z3_l_perp_rel_err),
             f_num(r.z3_t_int_ratio), f_num(r.z3_t_int_rel_err),
+            f_num(r.z3_e_ground), f_num(r.z3_e_excited),
             f_num(r.z3_vg_speed), f_num(r.z3_vg_deflection_deg), f_num(r.z3_spacetime_area_err),
             comma
         ));
@@ -2739,12 +3345,44 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
         ));
     }
     s.push_str("    ],\n");
+    s.push_str(&format!("    \"two_plaq_ks_g2\": {},\n", f_num(p3.two_plaq_ks_g2)));
+    s.push_str("    \"two_plaq_ks_matrix_spectrum\": [\n");
+    for (idx, r) in p3.two_plaq_ks_rows.iter().enumerate() {
+        let comma = if idx + 1 < p3.two_plaq_ks_rows.len() { "," } else { "" };
+        s.push_str(&format!(
+            "      {{ \"j_max\": {}, \"hilbert_dim\": {}, \"interior_commutator_max_err\": {}, \"ground_energy\": {}, \"first_gap\": {}, \"mean_plaq\": {} }}{}\n",
+            f_num(r.j_max), r.hilbert_dim, f_num(r.interior_commutator_max_err),
+            f_num(r.ground_energy), f_num(r.first_gap), f_num(r.mean_plaq), comma
+        ));
+    }
+    s.push_str("    ],\n");
     s.push_str(&format!("    \"jmax_half_truncation_ceiling_err_beta6\": {},\n", f_num(p3.jmax_half_trunc_err_b6)));
     s.push_str(&format!("    \"smooth_cv_max_second_diff\": {},\n", f_num(p3.smooth_cv_max_second_diff)));
-    s.push_str(&format!(
-        "    \"subgroup_freezing_contrast\": {{ \"delta27_beta_f\": 1.525, \"delta27_mf_plaq_jump\": {}, \"su2_smooth_plaq_delta\": {}, \"sub_2t_plaq_beta6\": {}, \"sub_2t_freezing_err_beta6\": {} }},\n",
-        f_num(p3.d27_mf_plaq_jump), f_num(p3.su2_smooth_plaq_delta), f_num(p3.sub_2t_plaq_b6), f_num(p3.sub_2t_freezing_err_b6)
-    ));
+    let mf = &p3.mf4d;
+    s.push_str("    \"mean_field_4d_comparison\": {\n");
+    s.push_str(&format!("      \"delta27_beta_f\": {},\n", f_num(mf.delta27_beta_f)));
+    s.push_str(&format!("      \"delta27_mf_p_145\": {},\n", f_num(mf.delta27_mf_p_145)));
+    s.push_str(&format!("      \"delta27_mf_p_160\": {},\n", f_num(mf.delta27_mf_p_160)));
+    s.push_str(&format!("      \"delta27_mf_plaq_jump\": {},\n", f_num(mf.delta27_mf_plaq_jump)));
+    s.push_str(&format!("      \"su2_haar_mf_p_145\": {},\n", f_num(mf.su2_haar_mf_p_145)));
+    s.push_str(&format!("      \"su2_haar_mf_p_160\": {},\n", f_num(mf.su2_haar_mf_p_160)));
+    s.push_str(&format!("      \"su2_haar_mf_smooth_delta\": {},\n", f_num(mf.su2_haar_mf_smooth_delta)));
+    s.push_str(&format!("      \"su2_haar_mf_p_300\": {},\n", f_num(mf.su2_haar_mf_p_300)));
+    s.push_str(&format!("      \"su2_haar_mf_p_600\": {},\n", f_num(mf.su2_haar_mf_p_600)));
+    s.push_str(&format!("      \"sub_2t_mf_p_300\": {},\n", f_num(mf.sub_2t_mf_p_300)));
+    s.push_str(&format!("      \"sub_2t_mf_p_600\": {},\n", f_num(mf.sub_2t_mf_p_600)));
+    s.push_str(&format!("      \"sub_2t_mf_freezing_err_600\": {},\n", f_num(mf.sub_2t_mf_freezing_err_600)));
+    s.push_str("      \"su2_peter_weyl_4d_mf\": [\n");
+    for (idx, r) in mf.su2_pw_mf_rows.iter().enumerate() {
+        let comma = if idx + 1 < mf.su2_pw_mf_rows.len() { "," } else { "" };
+        s.push_str(&format!(
+            "        {{ \"j_max\": {}, \"mf_p_145\": {}, \"mf_p_160\": {}, \"mf_smooth_delta\": {}, \"mf_p_300\": {}, \"mf_err_300\": {}, \"mf_p_600\": {}, \"mf_err_600\": {} }}{}\n",
+            f_num(r.j_max), f_num(r.mf_p_145), f_num(r.mf_p_160), f_num(r.mf_smooth_delta),
+            f_num(r.mf_p_300), f_num(r.mf_err_300), f_num(r.mf_p_600), f_num(r.mf_err_600), comma
+        ));
+    }
+    s.push_str("      ]\n");
+    s.push_str("    },\n");
 
     let mx = &p3.maxwell;
     s.push_str("    \"maxwell_3p1d_photons\": {\n");
@@ -2836,44 +3474,61 @@ mod tests {
         let p1 = run_part_1();
         assert!(p1.rk4_step_halving_max_err < 1e-11);
         assert!(p1.ward_shift_null_max_err < 1e-15);
-        assert!(p1.qed_ir_ratio > 0.70 && p1.qed_ir_ratio < 0.95);
-        assert!(p1.qcd_ir_ratio > 0.08 && p1.qcd_ir_ratio < 0.40);
-        assert!(p1.qed_repulsive_ratio > 1.10);
-        assert!(p1.qcd_repulsive_ratio > 2.50);
-        assert!(p1.sm_eigs_mz[0].abs() < 1e-15);
-        assert!(p1.sm_eigs_mz[1] > 0.0 && p1.sm_eigs_mz[2] > 0.0 && p1.sm_eigs_mz[3] > 0.0);
-        assert!(p1.sm_ir_l2_ratio < 1.0 && p1.sm_rep_l2_ratio > 1.5);
+        assert!(p1.detailed_balance_max_err < 1e-15);
+        assert!(p1.qed_ir_ratio > 0.70 && p1.qed_ir_ratio < 0.88);
+        assert!(p1.qcd_ir_ratio > 0.08 && p1.qcd_ir_ratio < 0.25);
+        assert!(p1.qed_repulsive_ratio > 1.15);
+        assert!(p1.qcd_repulsive_ratio > 5.0);
+        assert!(p1.sm_eigs_mz[0].abs() < 1e-14);
+        assert!(p1.sm_eigs_mpl[0].abs() < 1e-14);
+        for k in 1..9 {
+            assert!(p1.sm_eigs_mz[k] > 0.0, "M_Z eig[{}] <= 0: {}", k, p1.sm_eigs_mz[k]);
+            assert!(p1.sm_eigs_mpl[k] > 0.0, "M_Pl eig[{}] <= 0: {}", k, p1.sm_eigs_mpl[k]);
+        }
+        assert!(p1.sm_ir_l2_ratio < 1.0 && p1.sm_rep_l2_ratio > 2.0);
     }
 
     #[test]
-    fn test_part2_self_sync_and_task2_h_iso24_restoration() {
+    fn test_part2_self_sync_winding_and_phase_slip_threshold() {
         let p2 = run_part_2(true);
         let bij = &p2.sync_patches[1];
         assert_eq!(bij.n_docks, 24);
         assert!(bij.r_sync_initial < 1e-12);
         assert!(bij.r_sync_uncoupled_final < 1e-12);
         assert!(bij.r_sync_coupled_final > 0.9999);
+        assert_eq!(bij.max_neighbor_tick_diff, 0);
         assert!(bij.v_monotone_nonincreasing);
         assert!(bij.energy_balance_max_err < 1e-6);
         assert!((bij.h_iso24_uncoupled_drift_ratio - 0.2254).abs() < 0.01);
         assert!(bij.h_iso24_coupled_drift_ratio > 0.999);
         assert!(bij.h_iso24_coupled_deflection_deg < 0.01);
         assert!(p2.noise_quad_r2 > 0.99);
+        // Verify super-threshold phase slips actually occur at sigma_tau = 1.50
+        let high_noise = p2.noise_sweep.last().unwrap();
+        assert!(high_noise.max_neighbor_tick_diff >= 1);
+        assert!(high_noise.h_iso24_drift_ratio < 0.99);
+        // Verify periodic winding w = 1 control remains topologically trapped
+        assert_eq!(p2.periodic_winding.winding_initial, 1);
+        assert_eq!(p2.periodic_winding.winding_final, 1);
+        assert!(p2.periodic_winding.r_sync_final < 1e-12);
+        assert!(p2.periodic_winding.v_pot_final > 1.0);
     }
 
     #[test]
-    fn test_part2_off_axis_moving_bound_state_d4_beats_z3() {
+    fn test_part2_noncircular_moving_bound_state_d4_beats_z3() {
         let p2 = run_part_2(true);
-        let v70 = p2.bound_rows.last().unwrap();
-        assert!((v70.v - 0.70).abs() < 1e-12);
-        assert!(v70.d4_l_par_rel_err < v70.z3_l_par_rel_err);
-        assert!(v70.d4_t_int_rel_err < v70.z3_t_int_rel_err);
-        assert!(v70.d4_vg_deflection_deg < v70.z3_vg_deflection_deg);
+        let top = p2.bound_rows.last().unwrap();
+        assert!((top.v - 0.55).abs() < 1e-12);
+        assert!(top.d4_e_ground < 0.0 && top.d4_e_ground < top.d4_e_excited);
+        assert!(top.d4_field_rel_err < 0.03);
+        assert!(top.d4_l_par_rel_err < top.z3_l_par_rel_err);
+        assert!(top.d4_l_perp_rel_err < top.z3_l_perp_rel_err);
+        assert!(top.d4_vg_deflection_deg < top.z3_vg_deflection_deg);
         assert!(p2.d4_max_err_over_z3_ratio < 0.60);
     }
 
     #[test]
-    fn test_part3_peter_weyl_dim_and_exponential_convergence() {
+    fn test_part3_peter_weyl_ks_matrix_and_4d_mf_comparison() {
         let p3 = run_part_3(true);
         for row in &p3.pw_dims {
             assert_eq!(row.dim_link, row.closed_form_dim);
@@ -2889,7 +3544,25 @@ mod tests {
         assert!(p3.conv_beta_3[6].plaq1_err < 1e-13);
         assert!(p3.conv_beta_6[6].plaq1_err < 1e-9);
         assert!(p3.conv_beta_6[7].plaq1_err < 1e-13);
-        assert!(p3.d27_mf_plaq_jump > 0.5);
+        // 2-plaquette Kogut-Susskind matrix commutator & convergence
+        for row in &p3.two_plaq_ks_rows {
+            assert!(
+                row.interior_commutator_max_err < 1e-13,
+                "j_max={} interior [P1,P2] err={}",
+                row.j_max,
+                row.interior_commutator_max_err
+            );
+        }
+        assert_eq!(p3.two_plaq_ks_rows[0].hilbert_dim, 4);
+        assert_eq!(p3.two_plaq_ks_rows[1].hilbert_dim, 11);
+        assert_eq!(p3.two_plaq_ks_rows[2].hilbert_dim, 23);
+        assert_eq!(p3.two_plaq_ks_rows[3].hilbert_dim, 42);
+        // Apples-to-apples 4D mean-field contrast
+        assert!(p3.mf4d.delta27_mf_plaq_jump > 0.90);
+        assert!(p3.mf4d.su2_haar_mf_smooth_delta < 0.08);
+        assert!(p3.mf4d.sub_2t_mf_freezing_err_600 > 0.02);
+        let pw4 = p3.mf4d.su2_pw_mf_rows.last().unwrap();
+        assert!(pw4.mf_err_600 < p3.mf4d.sub_2t_mf_freezing_err_600);
     }
 
     #[test]

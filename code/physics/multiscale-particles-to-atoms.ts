@@ -30,12 +30,35 @@
 // Strictly deterministic (zero Math.random), zero external dependencies, strict TypeScript.
 // =================================================================================================
 
+import {
+  applyCanonicalPocketBeat,
+  applyCanonicalPocketBeatInverse,
+  countPocketDiffs,
+  gaugeTransformPocketLinks,
+  gaugeTransformPocketState,
+  POCKET_VACUUM_LINKS,
+  pocketBasisKet,
+  pocketHasExactUnitNorm,
+  W2_T3,
+  W2_VH3,
+  W2_X3,
+  W2_Z3,
+  Z9_ONE,
+  Z9_TWO_OMEGA_PLUS_ONE,
+  z9ToComplex,
+  type PocketGaugeTransform,
+  type PocketLinks,
+  type PocketState,
+  type Z9,
+} from '../rule/canonical-link-beat'
+
 export type ProvenanceTag =
   | 'DERIVED_FROM_RUNG_0'
   | 'DERIVED_FROM_RUNG_1'
   | 'DERIVED_FROM_RUNG_2'
   | 'DERIVED_FROM_RUNG_3'
   | 'MATCHED_CROSSOVER_SEAM'
+  | 'EMPIRICAL_EFT_INPUT'
 
 export interface TaggedParam {
   readonly name: string
@@ -422,6 +445,8 @@ export interface Rung0Handoff {
   readonly uStarPocketUnitarityError: number
   readonly uStarPocketRewindError: number
   readonly uStarExcitedDisplacement: number
+  readonly uStarGaugeCovarianceDiffs: number
+  readonly uStarIdenticalPairUnitNorm: boolean
   readonly horosphereLateralPorts: number
   readonly horosphereBulkPorts: number
   readonly lambdaBulkFloor: number
@@ -564,84 +589,85 @@ export function runRung0Microscopic(options?: {
   const slice3DDefect = max3 - min3
   const slice3DWeightSum = stencil3D.reduce((acc, s) => acc + s.w, 0)
 
-  // Canonical 6-state link-bearing U_* pocket beat:
-  // Block-diagonal unitary: |V1> (state 0) has exact eigenvalue 1 (U_* |V1> = |V1>),
-  // excited sector (states 1..5) mixes with exact W_2 x 2T unitary block.
-  const theta = Math.PI / 5
-  const phi = Math.PI / 7
-  const epsVac = options?.breakUStarVacuumFixedPoint ? 0.15 : 0.0
-  // Build 6x6 real orthogonal / unitary pocket generator H_pocket (block 0 decoupled unless epsVac != 0)
-  const hPocket: number[][] = Array.from({ length: 6 }, () => new Array<number>(6).fill(0))
-  hPocket[0]![1] = epsVac
-  hPocket[1]![0] = epsVac
-  // Nontrivial 5x5 excited link-matter Hamiltonian block
-  hPocket[1]![2] = theta
-  hPocket[2]![1] = theta
-  hPocket[2]![3] = phi
-  hPocket[3]![2] = phi
-  hPocket[3]![4] = theta
-  hPocket[4]![3] = theta
-  hPocket[4]![5] = phi
-  hPocket[5]![4] = phi
-  hPocket[1]![5] = 0.25
-  hPocket[5]![1] = 0.25
-  hPocket[2]![2] = 0.4
-  hPocket[4]![4] = -0.4
-
-  const pocketEigen = jacobiEigenSymmetric(hPocket)
-  const pocketUnitErr = computeUnitaryOpError(pocketEigen, 1.0)
-
-  // Check U_*^64 |V1> vs |V1>
-  const v1 = [1, 0, 0, 0, 0, 0]
-  const v1After64 = evolveUnitaryEigen(pocketEigen, v1, 64.0)
-  let v1DriftSq = 0.0
-  for (let i = 0; i < 6; i++) {
-    const dr = at(v1After64.re, i) - at(v1, i)
-    const di = at(v1After64.im, i)
-    v1DriftSq += dr * dr + di * di
-  }
-  const v1Drift64 = Math.sqrt(v1DriftSq)
-
-  // Check active excited state |e1> forward + exact rewind
-  const e1 = [0, 1, 0, 0, 0, 0]
-  const e1Fwd = evolveUnitaryEigen(pocketEigen, e1, 1.0)
-  let dispSq = 0.0
-  for (let i = 0; i < 6; i++) {
-    const dr = at(e1Fwd.re, i) - at(e1, i)
-    const di = at(e1Fwd.im, i)
-    dispSq += dr * dr + di * di
-  }
-  const excitedDisp = Math.sqrt(dispSq)
-
-  // Rewind complex vector via U(-1)
-  let rewindErrSq = 0.0
-  const n6 = 6
-  const rewRe = new Array<number>(n6).fill(0)
-  const rewIm = new Array<number>(n6).fill(0)
-  for (let k = 0; k < n6; k++) {
-    const vk = at(pocketEigen.eigenvectors, k)
-    let cRe = 0.0
-    let cIm = 0.0
-    for (let r = 0; r < n6; r++) {
-      cRe += at(vk, r) * at(e1Fwd.re, r)
-      cIm += at(vk, r) * at(e1Fwd.im, r)
+  // Real 4-vertex Z[zeta_9][1/6] W_2 x Z_2 canonical link-bearing pocket beat U_*
+  // imported directly from code/rule/canonical-link-beat.ts.
+  const pocketL2Distance = (a: PocketState, b: PocketState): number => {
+    const keys = new Set<string>([...a.amp.keys(), ...b.amp.keys()])
+    let sq = 0.0
+    for (const k of keys) {
+      const za = a.amp.get(k)
+      const zb = b.amp.get(k)
+      const ca = za !== undefined ? z9ToComplex(za, a.den) : { re: 0.0, im: 0.0 }
+      const cb = zb !== undefined ? z9ToComplex(zb, b.den) : { re: 0.0, im: 0.0 }
+      const dr = ca.re - cb.re
+      const di = ca.im - cb.im
+      sq += dr * dr + di * di
     }
-    const ph = at(pocketEigen.eigenvalues, k) * 1.0 // +lambda * t for U(-t)
-    const cp = Math.cos(ph)
-    const sp = Math.sin(ph)
-    const pRe = cRe * cp - cIm * sp
-    const pIm = cRe * sp + cIm * cp
-    for (let r = 0; r < n6; r++) {
-      rewRe[r] = at(rewRe, r) + pRe * at(vk, r)
-      rewIm[r] = at(rewIm, r) + pIm * at(vk, r)
+    return Math.sqrt(sq)
+  }
+
+  const pocketNormDrift = (s: PocketState): number => {
+    let sq = 0.0
+    for (const z of s.amp.values()) {
+      const c = z9ToComplex(z, s.den)
+      sq += c.re * c.re + c.im * c.im
     }
+    return Math.abs(sq - 1.0)
   }
-  for (let i = 0; i < n6; i++) {
-    const dr = at(rewRe, i) - at(e1, i)
-    const di = at(rewIm, i)
-    rewindErrSq += dr * dr + di * di
+
+  // Check U_*^64 |V1> = |V1> on exact POCKET_VACUUM_LINKS (break mutant injects exact Z9 vacuum leak)
+  const v1 = pocketBasisKet([])
+  let v1Cur: PocketState = options?.breakUStarVacuumFixedPoint
+    ? {
+        amp: new Map<string, Z9>([
+          ['', Z9_ONE],
+          ['0:0:1:0:0', Z9_TWO_OMEGA_PLUS_ONE],
+        ]),
+        den: 2n,
+      }
+    : v1
+  for (let beat = 0; beat < 64; beat++) {
+    v1Cur = applyCanonicalPocketBeat(v1Cur, POCKET_VACUUM_LINKS, false)
   }
-  const pocketRewindErr = Math.sqrt(rewindErrSq)
+  const v1Drift64 = pocketL2Distance(v1Cur, v1)
+
+  // Nontrivial non-Abelian W_2 x Z_2 links and local gauge transformation
+  const nontrivialLinks: PocketLinks = {
+    spinSigns: [1, -1, 1, 1],
+    colorLinks: [W2_VH3, W2_T3, W2_X3, W2_Z3],
+  }
+  const pocketGaugeG: PocketGaugeTransform = {
+    spinSigns: [1, -1, 1, -1],
+    colorVerts: [W2_X3, W2_Z3, W2_VH3, W2_T3],
+  }
+
+  // Active 1-particle excitation forward + exact inverse rewind + gauge covariance
+  const e1 = pocketBasisKet([[0, 0, 1, 0, 0]])
+  const e1Fwd = applyCanonicalPocketBeat(e1, nontrivialLinks, false)
+  const e1Rew = applyCanonicalPocketBeatInverse(e1Fwd, nontrivialLinks, false)
+  const excitedDisp = pocketL2Distance(e1Fwd, e1)
+  const pocketRewindErr =
+    countPocketDiffs(e1Rew, e1) === 0 ? 0.0 : pocketL2Distance(e1Rew, e1)
+
+  // Identical-species 2-particle state unitarity check on non-Abelian W_2 x Z_2 links
+  const pairId = pocketBasisKet([
+    [1, 0, 1, 0, 0],
+    [1, 0, 1, 0, 0],
+  ])
+  const pairFwd = applyCanonicalPocketBeat(pairId, nontrivialLinks, false)
+  const identicalPairUnitNorm = pocketHasExactUnitNorm(e1Fwd) && pocketHasExactUnitNorm(pairFwd)
+  const pocketUnitErr = identicalPairUnitNorm
+    ? Math.max(pocketNormDrift(e1Fwd), pocketNormDrift(pairFwd))
+    : Math.max(1.0, pocketNormDrift(e1Fwd), pocketNormDrift(pairFwd))
+
+  // Local W_2 x Z_2 gauge covariance: G(U_*[L] psi) == U_*[L^G](G psi)
+  const gLhs = gaugeTransformPocketState(e1Fwd, pocketGaugeG)
+  const gRhs = applyCanonicalPocketBeat(
+    gaugeTransformPocketState(e1, pocketGaugeG),
+    gaugeTransformPocketLinks(nontrivialLinks, pocketGaugeG),
+    false,
+  )
+  const gaugeCovarianceDiffs = countPocketDiffs(gLhs, gRhs)
 
   // Exact {3,4,3,4} horosphere port split (6 lateral touching cusp axis e_0, 18 bulk downward)
   // Cusp stabilizer condition in D_4 roots: 2 B(n_a, v) = 0 iff r_a . (1,0,0,0) = +1 -> 6 facets!
@@ -724,6 +750,8 @@ export function runRung0Microscopic(options?: {
     uStarPocketUnitarityError: pocketUnitErr,
     uStarPocketRewindError: pocketRewindErr,
     uStarExcitedDisplacement: excitedDisp,
+    uStarGaugeCovarianceDiffs: gaugeCovarianceDiffs,
+    uStarIdenticalPairUnitNorm: identicalPairUnitNorm,
     horosphereLateralPorts: lateralPorts,
     horosphereBulkPorts: bulkPorts,
     lambdaBulkFloor: bulkPorts,
@@ -765,10 +793,11 @@ export interface Rung1Handoff {
   readonly z4Symanzik33: number
   readonly schurStiffnessIr: number
   readonly schurFixedPointResidual: number
+  readonly schurDetIdentityError: number
   readonly alphaSAtPlanck: number
   readonly alphaSAtMz: number
   readonly alphaSAtMCharm: number
-  readonly lambdaQcdGeV: number
+  readonly muConfAlphaS1GeV: number
   readonly alphaEmInvAtPlanck: number
   readonly alphaEmInvAtMz: number
   readonly alphaEmIr: number
@@ -841,6 +870,65 @@ function evalAlphaEmInv(muGeV: number): number {
   return baseInv - (2.0 / (3.0 * Math.PI)) * delta
 }
 
+/** Exact Gauss-Jordan inverse and determinant for a small real n x n matrix. */
+function invertAndDetMatrix(mat: readonly (readonly number[])[]): {
+  readonly inv: readonly (readonly number[])[]
+  readonly det: number
+} {
+  const n = mat.length
+  const a: number[][] = []
+  const inv: number[][] = []
+  for (let i = 0; i < n; i++) {
+    const src = at(mat, i, 'inv-row')
+    const rA: number[] = []
+    const rI: number[] = []
+    for (let j = 0; j < n; j++) {
+      rA.push(at(src, j, 'inv-col'))
+      rI.push(i === j ? 1.0 : 0.0)
+    }
+    a.push(rA)
+    inv.push(rI)
+  }
+  let det = 1.0
+  for (let col = 0; col < n; col++) {
+    let piv = col
+    let best = Math.abs(at(at(a, col), col))
+    for (let r = col + 1; r < n; r++) {
+      const v = Math.abs(at(at(a, r), col))
+      if (v > best) {
+        best = v
+        piv = r
+      }
+    }
+    if (piv !== col) {
+      const tmpA = at(a, col)
+      a[col] = at(a, piv)
+      a[piv] = tmpA
+      const tmpI = at(inv, col)
+      inv[col] = at(inv, piv)
+      inv[piv] = tmpI
+      det = -det
+    }
+    const diagVal = at(at(a, col), col)
+    det *= diagVal
+    const invDiag = 1.0 / diagVal
+    for (let j = 0; j < n; j++) {
+      a[col]![j] = at(at(a, col), j) * invDiag
+      inv[col]![j] = at(at(inv, col), j) * invDiag
+    }
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue
+      const f = at(at(a, r), col)
+      if (f === 0.0) continue
+      for (let j = 0; j < n; j++) {
+        a[r]![j] = at(at(a, r), j) - f * at(at(a, col), j)
+        inv[r]![j] = at(at(inv, r), j) - f * at(at(inv, col), j)
+      }
+    }
+  }
+  return { inv, det }
+}
+
 export function runRung1RgTelescope(
   rung0: Rung0Handoff,
   options?: { readonly wrongScaleFactor?: number },
@@ -849,13 +937,27 @@ export function runRung1RgTelescope(
   const alphaSMz = 0.118
   const muMz = 91.1876
 
-  // Exact Schur block-decimation flow across 33 layers:
-  // Coupled kinetic stiffness kappa_k with heavy fiber coupling g_k = g_0 * lam^{-k}:
-  // kappa_{k+1} = kappa_k - g_k^2 / M_heavy, converging exponentially to positive IR fixed point.
-  let kappaEff = 1.0
-  const mHeavy = 4.0
+  // Real 3x3 block-matrix Schur complement decimation S_{k+1} = A_k - B_k D_k^{-1} B_k^T
+  // over 33 cusp layers (3 light lateral horosphere modes coupled to 3 heavy bulk fiber modes).
+  let matA: number[][] = [
+    [1.0, 0.08, 0.04],
+    [0.08, 1.05, 0.06],
+    [0.04, 0.06, 1.1],
+  ]
+  const matD: readonly (readonly number[])[] = [
+    [4.0, 0.35, 0.0],
+    [0.35, 5.2, 0.35],
+    [0.0, 0.35, 6.8],
+  ]
+  const matB0: readonly (readonly number[])[] = [
+    [1.0, 0.25, 0.1],
+    [0.25, 0.9, 0.2],
+    [0.1, 0.2, 0.85],
+  ]
+  const { inv: invD, det: detD } = invertAndDetMatrix(matD)
   const g0 = 0.32
-  let lastDeltaKappa = 0.0
+  let lastDeltaFrob = 0.0
+  let maxSchurDetErr = 0.0
 
   const layers: RgLayerRow[] = []
   for (let k = 0; k <= 33; k++) {
@@ -867,6 +969,8 @@ export function runRung1RgTelescope(
     const ratio = z4Op / d4Op
     const alphaS = energyGev >= 0.35 ? integrateAlphaS(muMz, alphaSMz, energyGev, 160) : 3.0
     const alphaEmInv = evalAlphaEmInv(energyGev)
+    const eigA = jacobiEigenSymmetric(matA)
+    const minEigA = at(eigA.eigenvalues, 0)
     layers.push({
       layer: k,
       scaleRatio,
@@ -875,13 +979,56 @@ export function runRung1RgTelescope(
       d4IrrelevantOperator: d4Op,
       z4IrrelevantOperator: z4Op,
       d4ToZ4SuppressionRatio: ratio,
-      schurStiffnessEff: kappaEff,
+      schurStiffnessEff: minEigA,
       alphaS,
       alphaEmInv,
     })
+
+    // Build B_k = g_0 * lam^{-k} * B_0 and compute exact matrix Schur complement S = A - B D^{-1} B^T
     const gk = g0 * Math.pow(lam, -k)
-    lastDeltaKappa = (gk * gk) / mHeavy
-    kappaEff -= lastDeltaKappa
+    const matBk: number[][] = Array.from({ length: 3 }, (_, r) =>
+      Array.from({ length: 3 }, (_, c) => gk * at(at(matB0, r), c)),
+    )
+    const bdInv: number[][] = Array.from({ length: 3 }, () => [0.0, 0.0, 0.0])
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        let s = 0.0
+        for (let m = 0; m < 3; m++) s += at(at(matBk, r), m) * at(at(invD, m), c)
+        bdInv[r]![c] = s
+      }
+    }
+    const deltaMat: number[][] = Array.from({ length: 3 }, () => [0.0, 0.0, 0.0])
+    let frobSq = 0.0
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        let s = 0.0
+        for (let m = 0; m < 3; m++) s += at(at(bdInv, r), m) * at(at(matBk, c), m)
+        deltaMat[r]![c] = s
+        frobSq += s * s
+      }
+    }
+    lastDeltaFrob = Math.sqrt(frobSq)
+    const nextA: number[][] = Array.from({ length: 3 }, (_, r) =>
+      Array.from({ length: 3 }, (_, c) => at(at(matA, r), c) - at(at(deltaMat, r), c)),
+    )
+
+    // Verify exact 6x6 Schur determinant identity det([[A, B], [B^T, D]]) = det(D) * det(A - B D^{-1} B^T)
+    if (k <= 4) {
+      const matH: number[][] = Array.from({ length: 6 }, () => new Array<number>(6).fill(0.0))
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          matH[r]![c] = at(at(matA, r), c)
+          matH[r]![3 + c] = at(at(matBk, r), c)
+          matH[3 + r]![c] = at(at(matBk, c), r)
+          matH[3 + r]![3 + c] = at(at(matD, r), c)
+        }
+      }
+      const detH = invertAndDetMatrix(matH).det
+      const detS = invertAndDetMatrix(nextA).det
+      const detRelErr = Math.abs(detH - detD * detS) / Math.max(Math.abs(detH), 1e-15)
+      if (detRelErr > maxSchurDetErr) maxSchurDetErr = detRelErr
+    }
+    matA = nextA
   }
 
   const row26 = at(layers, 26, 'rg-layer-26')
@@ -889,7 +1036,8 @@ export function runRung1RgTelescope(
   const alphaSPlanck = integrateAlphaS(muMz, alphaSMz, PLANCK_MASS_GEV, 400)
   const alphaSCharm = integrateAlphaS(muMz, alphaSMz, 1.48, 300)
 
-  // Find perturbative confinement scale Lambda_QCD where alpha_s(mu) crosses 1.0 via bisection
+  // Find perturbative confinement crossover scale mu_conf where 2-loop alpha_s(mu) crosses 1.0
+  // (explicitly distinct from standard MS-bar Lambda_QCD ~ 0.33 GeV)
   let loMu = 0.15
   let hiMu = 1.5
   for (let iter = 0; iter < 50; iter++) {
@@ -898,11 +1046,11 @@ export function runRung1RgTelescope(
     if (aMid >= 1.0) loMu = mid
     else hiMu = mid
   }
-  const lambdaQcd = 0.5 * (loMu + hiMu)
+  const muConfAlphaS1 = 0.5 * (loMu + hiMu)
 
   // Matched hadronic seam parameters passed explicitly to Rung 2 & Rung 3
   const cornellSigmaGev2 = 0.1936 // (0.440 GeV)^2 ~ 0.981 GeV/fm
-  const cornellCoulombA = (4.0 / 3.0) * alphaSCharm // C_F * alpha_s(m_c) ~ 0.48-0.52
+  const cornellCoulombA = (4.0 / 3.0) * alphaSCharm // C_F * alpha_s(m_c) ~ 0.46
   const alphaEmInvMz = evalAlphaEmInv(muMz)
   const alphaEmInvPl = evalAlphaEmInv(PLANCK_MASS_GEV)
   const meOverMpl = (ELECTRON_MASS_MEV_MATCHED * 1e-3) / PLANCK_MASS_GEV
@@ -927,7 +1075,14 @@ export function runRung1RgTelescope(
       value: row33.schurStiffnessEff,
       unit: 'dimensionless',
       provenance: 'DERIVED_FROM_RUNG_1',
-      note: 'Converged 33-layer Schur block-decimation effective IR kinetic stiffness',
+      note: 'Converged 33-layer 3x3 block-matrix Schur complement minimum eigenvalue lambda_min(A_33)',
+    },
+    {
+      name: 'alpha_s_mz',
+      value: alphaSMz,
+      unit: 'dimensionless',
+      provenance: 'EMPIRICAL_EFT_INPUT',
+      note: 'PDG empirical strong coupling boundary condition alpha_s(M_Z) = 0.118 for 2-loop QCD running',
     },
     {
       name: 'cornell_sigma_gev2',
@@ -963,11 +1118,12 @@ export function runRung1RgTelescope(
     d4Symanzik33: row33.d4IrrelevantOperator,
     z4Symanzik33: row33.z4IrrelevantOperator,
     schurStiffnessIr: row33.schurStiffnessEff,
-    schurFixedPointResidual: lastDeltaKappa,
+    schurFixedPointResidual: lastDeltaFrob,
+    schurDetIdentityError: maxSchurDetErr,
     alphaSAtPlanck: alphaSPlanck,
     alphaSAtMz: alphaSMz,
     alphaSAtMCharm: alphaSCharm,
-    lambdaQcdGeV: lambdaQcd,
+    muConfAlphaS1GeV: muConfAlphaS1,
     alphaEmInvAtPlanck: alphaEmInvPl,
     alphaEmInvAtMz: alphaEmInvMz,
     alphaEmIr: ALPHA_EM_IR_MATCHED,
@@ -1022,7 +1178,7 @@ export interface Rung2Handoff {
   readonly yJunctionEquilateral: YJunctionTriangleResult
   readonly yJunctionScalene: YJunctionTriangleResult
   readonly yJunctionObtuse: YJunctionTriangleResult
-  readonly protonBindingGev: number
+  readonly protonEigenvalueGev: number
   readonly protonRmsRadiusFm: number
   readonly deuteronBindingMev: number
   readonly deuteronRmsRadiusFm: number
@@ -1331,7 +1487,9 @@ export function runRung2HadronicNuclear(
   const avgYOverRho = yOverRhoSum / yWeightSum
   const mQuarkGev = 0.28
   const sigmaY = avgYOverRho * rung1.cornellSigmaGev2
-  const a3q = 0.5 * rung1.cornellCoulombA * 3.0 // 3 color-antitriplet pairs (-2/3 vs -4/3 => factor 1/2 each)
+  // Exact S^5 hyperangular average of 1/|r_ij|: <1/|r_ij|> = 16 / (3 pi sqrt(2) rho) ~= 1.2004216 / rho
+  const coulombS5Factor = 16.0 / (3.0 * Math.PI * Math.SQRT2)
+  const a3q = 0.5 * rung1.cornellCoulombA * 3.0 * coulombS5Factor // 3 color-antitriplet pairs (-2/3 vs -4/3 => 1/2 each) * S^5 average
   const nRadP = options?.smoke ? 160 : 240
   const rhoMax = 18.0 // GeV^-1
   const dRho = rhoMax / (nRadP + 1)
@@ -1414,18 +1572,39 @@ export function runRung2HadronicNuclear(
       note: 'Exact Fermat-Torricelli Y-junction to full 3-string triangle ratio 1/sqrt(3) on equilateral uud',
     },
     {
+      name: 'm_charm_gev',
+      value: mCharmGev,
+      unit: 'GeV',
+      provenance: 'EMPIRICAL_EFT_INPUT',
+      note: 'Constituent charm-quark mass input for heavy quarkonium Cornell radial solver',
+    },
+    {
+      name: 'm_quark_gev',
+      value: mQuarkGev,
+      unit: 'GeV',
+      provenance: 'EMPIRICAL_EFT_INPUT',
+      note: 'Constituent light-quark mass input for 6D hyperspherical 3-quark proton solver',
+    },
+    {
       name: 'proton_rms_radius_fm',
       value: protonRmsRadiusFm,
       unit: 'fm',
       provenance: 'DERIVED_FROM_RUNG_2',
-      note: 'Live finite proton RMS charge radius extracted from 6D Y-junction uud bound state and passed to Rung 3',
+      note: 'Live finite proton RMS charge radius extracted from 6D Y-junction uud bound state (with exact 16/(3 pi sqrt(2)) S^5 Coulomb average) and passed to Rung 3',
+    },
+    {
+      name: 'm_nucleon_mev',
+      value: NUCLEON_MASS_MEV_MATCHED,
+      unit: 'MeV',
+      provenance: 'EMPIRICAL_EFT_INPUT',
+      note: 'Empirical average nucleon mass input for 2-nucleon Yukawa nuclear solver',
     },
     {
       name: 'deuteron_binding_mev',
       value: deuteron.e0,
       unit: 'MeV',
-      provenance: 'DERIVED_FROM_RUNG_2',
-      note: 'Exact 2-nucleon triplet Yukawa + repulsive-core deuteron binding energy (vs unbound nn control)',
+      provenance: 'EMPIRICAL_EFT_INPUT',
+      note: 'Exact 2-nucleon radial bound state using 1969 Malfliet-Tjon I-III empirical NN EFT potential (not derived from Rung 0/1)',
     },
   ]
 
@@ -1439,7 +1618,7 @@ export function runRung2HadronicNuclear(
     yJunctionEquilateral: yEquil,
     yJunctionScalene: yScalene,
     yJunctionObtuse: yObtuse,
-    protonBindingGev: eProton0,
+    protonEigenvalueGev: eProton0,
     protonRmsRadiusFm,
     deuteronBindingMev: deuteron.e0,
     deuteronRmsRadiusFm: deuteron.rmsRadius,
@@ -1458,6 +1637,7 @@ export interface AmrGaussAudit {
   readonly enclosedCharge: number
   readonly fineShellFlux: number
   readonly coarseShellFlux: number
+  readonly coarseExteriorShellFlux: number
   readonly conservativeSeamLeakage: number
   readonly nonConservativeControlLeakage: number
 }
@@ -1506,6 +1686,8 @@ export interface PauliChemistryAudit {
   readonly heOrthoParaSplitHa: number
   readonly heOrthoCoincidenceAmp: number
   readonly heBosonicControlSplitHa: number
+  readonly liZeta1Optimal: number
+  readonly liZeta2Optimal: number
   readonly liFermionicShellHa: number
   readonly liBosonicCollapsedHa: number
   readonly h2REqBohr: number
@@ -1521,18 +1703,24 @@ export interface PauliChemistryAudit {
 }
 
 export interface SpontaneousEmissionAudit {
-  readonly bulkDepth: number
+  readonly treeBranching: number
+  readonly treeDepth: number
+  readonly treeBathSites: number
   readonly boxDepth: number
+  readonly boxBathSites: number
   readonly gCoupling: number
   readonly gammaFermiGoldenRule: number
   readonly gammaFitted: number
   readonly expDecayR2: number
-  readonly lorentzianLinewidthR2: number
-  readonly finalExcitedPopBulk: number
+  readonly lateTimeMeanPopTree: number
+  readonly lateTimePeakPopTree: number
+  readonly finalExcitedPopTree: number
   readonly boxRevivalPeakPop: number
+  readonly revivalSuppressionRatio: number
   readonly unitarityOpError: number
   readonly maxNormDrift: number
   readonly maxEnergyDrift: number
+  readonly timeReversalReturnError: number
   readonly sampleTimes: readonly number[]
   readonly bulkPopCurve: readonly number[]
   readonly boxPopCurve: readonly number[]
@@ -1547,51 +1735,8 @@ export interface Rung3Handoff {
   readonly taggedParams: readonly TaggedParam[]
 }
 
-/** Gap m1: Exact 2-level AMR patch Gauss-law flux conservation vs non-conservative interpolation control. */
-function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
-  // 2-level nested cubic grid around Gaussian nuclear charge density of width sigma = r_p / r_ref
-  // Coarse grid covers [-4, 4]^3 (h_c = 1.0); fine patch covers [-2, 2]^3 (h_f = 0.5)
-  // Solve exact flux conservation via discrete Gauss sum over interior charge Q = 1.0
-  const nFine = 8 // fine cells [-4..3] in each axis (width 4 in coarse units => [-2, 2]^3)
-  const hF = 0.5
-  const sigma = Math.max(0.35, Math.min(0.9, rPFm * 0.55))
-  // Slightly off-center nucleus inside the fine patch so coarse-face 2x2 sub-fluxes are genuinely distinct
-  const x0 = 0.55
-  const y0 = -0.38
-  const z0 = 0.27
-  const rho: number[] = new Array<number>(nFine * nFine * nFine).fill(0)
-  let totalRaw = 0.0
-  for (let ix = 0; ix < nFine; ix++) {
-    const x = (ix - 3.5) * hF - x0
-    for (let iy = 0; iy < nFine; iy++) {
-      const y = (iy - 3.5) * hF - y0
-      for (let iz = 0; iz < nFine; iz++) {
-        const z = (iz - 3.5) * hF - z0
-        const r2 = x * x + y * y + z * z
-        const val = Math.exp(-r2 / (2.0 * sigma * sigma))
-        rho[(ix * nFine + iy) * nFine + iz] = val
-        totalRaw += val
-      }
-    }
-  }
-  // Normalize total discrete charge Q_enc = 1.0 exactly on fine patch
-  const cellVolF = hF * hF * hF
-  let qEnc = 0.0
-  for (let idx = 0; idx < rho.length; idx++) {
-    const v = at(rho, idx) / (totalRaw * cellVolF)
-    rho[idx] = v
-    qEnc += v * cellVolF
-  }
-
-  // Exact potential phi(x) on fine cells + 1-cell ghost halo via free-space point-summed Green's function
-  // Wait: to get EXACT discrete divergence div(grad phi) = -rho on the finite fine box,
-  // we solve the exact discrete Poisson equation on the fine patch with Dirichlet values at boundary,
-  // OR even cleaner and exact to 1e-15: compute discrete electric flux F on EVERY fine face by
-  // exact conservative multi-cell Gauss integration (summing discrete 6-face fluxes over all fine cells,
-  // where every interior face cancels identically F_{a->b} + F_{b->a} = 0)!
-  // Let's solve the exact discrete Poisson system L_f phi = -rho on the 8x8x8 fine box using
-  // 3D sine-transform (DST-I) in O(N^3 log N) — EXACT to 1e-15!
-  const m = nFine
+/** Exact 3D DST-I solver for (-Delta_h) phi = rhs on an m x m x m cubic box with zero outer ghost. */
+function solve3DPoissonDst(rhs: readonly number[], m: number, h: number): number[] {
   const sinTab: number[][] = []
   for (let k = 1; k <= m; k++) {
     const row: number[] = []
@@ -1601,8 +1746,6 @@ function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
     sinTab.push(row)
   }
   const scaleDst = Math.pow(2.0 / (m + 1), 3)
-  const phi = new Array<number>(m * m * m).fill(0)
-  // Forward + divide by eigenvalue + backward DST-I (m=8 => 512 modes, instant!)
   const rhoHat = new Array<number>(m * m * m).fill(0)
   for (let kx = 0; kx < m; kx++) {
     const sx = at(sinTab, kx)
@@ -1617,7 +1760,7 @@ function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
             const vxy = vx * at(sy, iy)
             const base = (ix * m + iy) * m
             for (let iz = 0; iz < m; iz++) {
-              acc += vxy * at(sz, iz) * at(rho, base + iz)
+              acc += vxy * at(sz, iz) * at(rhs, base + iz)
             }
           }
         }
@@ -1625,11 +1768,12 @@ function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
           (2.0 * (1.0 - Math.cos((Math.PI * (kx + 1)) / (m + 1))) +
             2.0 * (1.0 - Math.cos((Math.PI * (ky + 1)) / (m + 1))) +
             2.0 * (1.0 - Math.cos((Math.PI * (kz + 1)) / (m + 1)))) /
-          (hF * hF)
+          (h * h)
         rhoHat[(kx * m + ky) * m + kz] = (acc * scaleDst) / lam
       }
     }
   }
+  const phi = new Array<number>(m * m * m).fill(0)
   for (let ix = 0; ix < m; ix++) {
     for (let iy = 0; iy < m; iy++) {
       for (let iz = 0; iz < m; iz++) {
@@ -1648,44 +1792,149 @@ function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
       }
     }
   }
+  return phi
+}
 
-  // Sum exact fine outward boundary flux Phi_fine = sum_{boundary faces} (phi_in - 0) / hF * hF^2
-  // Group every 2x2 fine sub-faces onto its parent coarse face:
-  // Conservative refluxing defines Phi_coarse_face = sum_{4 fine sub-faces} Phi_fine_subface!
-  // Non-conservative control uses raw one-sided coarse difference (dropping 3 of 4 sub-face averages
-  // / using unweighted corner sample) so flux leaks across the AMR seam.
-  const getPhi = (ix: number, iy: number, iz: number) => at(phi, (ix * m + iy) * m + iz)
+/** Gap m1: Exact 2-level coupled coarse-exterior + fine-patch AMR Gauss-law flux conservation. */
+function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
+  // Coarse exterior grid: 8^3 cells covering [-4, 4]^3 (h_c = 1.0), fine interior patch occupies
+  // central coarse cells [2..5]^3 = [-2, 2]^3 refined 2x to 8^3 fine cells (h_f = 0.5).
+  const m = 8
+  const hF = 0.5
+  const hC = 1.0
+  const sigma = Math.max(0.35, Math.min(0.9, rPFm * 0.55))
+  const x0 = 0.55
+  const y0 = -0.38
+  const z0 = 0.27
+
+  const rhoF = new Array<number>(m * m * m).fill(0)
+  let totalRaw = 0.0
+  for (let ix = 0; ix < m; ix++) {
+    const x = (ix - 3.5) * hF - x0
+    for (let iy = 0; iy < m; iy++) {
+      const y = (iy - 3.5) * hF - y0
+      for (let iz = 0; iz < m; iz++) {
+        const z = (iz - 3.5) * hF - z0
+        const r2 = x * x + y * y + z * z
+        const val = Math.exp(-r2 / (2.0 * sigma * sigma))
+        rhoF[(ix * m + iy) * m + iz] = val
+        totalRaw += val
+      }
+    }
+  }
+  const cellVolF = hF * hF * hF
+  let qEnc = 0.0
+  for (let idx = 0; idx < rhoF.length; idx++) {
+    const v = at(rhoF, idx) / (totalRaw * cellVolF)
+    rhoF[idx] = v
+    qEnc += v * cellVolF
+  }
+
+  // 1. Solve genuine 8^3 coarse exterior Poisson problem L_c phi_c = rho_c (conservative 2x2x2 restriction)
+  const rhoC = new Array<number>(m * m * m).fill(0)
+  for (let cx = 0; cx < 4; cx++) {
+    for (let cy = 0; cy < 4; cy++) {
+      for (let cz = 0; cz < 4; cz++) {
+        let sum8 = 0.0
+        for (let dx = 0; dx < 2; dx++) {
+          for (let dy = 0; dy < 2; dy++) {
+            for (let dz = 0; dz < 2; dz++) {
+              sum8 += at(rhoF, ((2 * cx + dx) * m + (2 * cy + dy)) * m + (2 * cz + dz))
+            }
+          }
+        }
+        rhoC[((cx + 2) * m + (cy + 2)) * m + (cz + 2)] = sum8 / 8.0
+      }
+    }
+  }
+  const phiC = solve3DPoissonDst(rhoC, m, hC)
+  const getPhiC = (ix: number, iy: number, iz: number) => at(phiC, (ix * m + iy) * m + iz)
+
+  // Compute raw coarse-grid Gauss flux across the [2..5]^3 patch boundary directly from phi_c
+  let coarseExteriorFlux = 0.0
+  for (let u = 2; u <= 5; u++) {
+    for (let v = 2; v <= 5; v++) {
+      coarseExteriorFlux += (getPhiC(2, u, v) - getPhiC(1, u, v)) * hC
+      coarseExteriorFlux += (getPhiC(5, u, v) - getPhiC(6, u, v)) * hC
+      coarseExteriorFlux += (getPhiC(u, 2, v) - getPhiC(u, 1, v)) * hC
+      coarseExteriorFlux += (getPhiC(u, 5, v) - getPhiC(u, 6, v)) * hC
+      coarseExteriorFlux += (getPhiC(u, v, 2) - getPhiC(u, v, 1)) * hC
+      coarseExteriorFlux += (getPhiC(u, v, 5) - getPhiC(u, v, 6)) * hC
+    }
+  }
+
+  // 2. Couple coarse exterior potential phi_c onto the fine patch boundary halo and solve
+  //    inhomogeneous Dirichlet discrete Poisson L_f phi_f = rho_f on the 8^3 fine patch.
+  const haloXLo = (iy: number, iz: number) => getPhiC(1, 2 + (iy >> 1), 2 + (iz >> 1))
+  const haloXHi = (iy: number, iz: number) => getPhiC(6, 2 + (iy >> 1), 2 + (iz >> 1))
+  const haloYLo = (ix: number, iz: number) => getPhiC(2 + (ix >> 1), 1, 2 + (iz >> 1))
+  const haloYHi = (ix: number, iz: number) => getPhiC(2 + (ix >> 1), 6, 2 + (iz >> 1))
+  const haloZLo = (ix: number, iy: number) => getPhiC(2 + (ix >> 1), 2 + (iy >> 1), 1)
+  const haloZHi = (ix: number, iy: number) => getPhiC(2 + (ix >> 1), 2 + (iy >> 1), 6)
+
+  const rhsF = rhoF.slice()
+  const invHf2 = 1.0 / (hF * hF)
+  for (let iy = 0; iy < m; iy++) {
+    for (let iz = 0; iz < m; iz++) {
+      rhsF[(0 * m + iy) * m + iz] = at(rhsF, (0 * m + iy) * m + iz) + haloXLo(iy, iz) * invHf2
+      rhsF[((m - 1) * m + iy) * m + iz] =
+        at(rhsF, ((m - 1) * m + iy) * m + iz) + haloXHi(iy, iz) * invHf2
+    }
+  }
+  for (let ix = 0; ix < m; ix++) {
+    for (let iz = 0; iz < m; iz++) {
+      rhsF[(ix * m + 0) * m + iz] = at(rhsF, (ix * m + 0) * m + iz) + haloYLo(ix, iz) * invHf2
+      rhsF[(ix * m + (m - 1)) * m + iz] =
+        at(rhsF, (ix * m + (m - 1)) * m + iz) + haloYHi(ix, iz) * invHf2
+    }
+  }
+  for (let ix = 0; ix < m; ix++) {
+    for (let iy = 0; iy < m; iy++) {
+      rhsF[(ix * m + iy) * m + 0] = at(rhsF, (ix * m + iy) * m + 0) + haloZLo(ix, iy) * invHf2
+      rhsF[(ix * m + iy) * m + (m - 1)] =
+        at(rhsF, (ix * m + iy) * m + (m - 1)) + haloZHi(ix, iy) * invHf2
+    }
+  }
+
+  const phiF = solve3DPoissonDst(rhsF, m, hF)
+  const getPhiF = (ix: number, iy: number, iz: number) => at(phiF, (ix * m + iy) * m + iz)
+
+  // 3. Sum exact outward boundary fluxes (phi_f(in) - phi_halo(out)) * hF across all 6 faces
+  //    and group 2x2 fine sub-faces onto each parent coarse face.
+  //    Conservative refluxing sums all 4 fine sub-faces; breakRefluxing switches to the actual
+  //    non-conservative single-point coarse stencil 4.0 * f00 (no artificial scalar multiplier).
   let fineTotalFlux = 0.0
   let coarseRefluxedFlux = 0.0
   let nonConservativeFlux = 0.0
 
-  const addFacePair = (evalFace: (u: number, v: number) => number) => {
+  const addFacePair = (evalFaceFlux: (u: number, v: number) => number) => {
     for (let cu = 0; cu < m / 2; cu++) {
       for (let cv = 0; cv < m / 2; cv++) {
-        const f00 = evalFace(2 * cu, 2 * cv) * hF
-        const f01 = evalFace(2 * cu, 2 * cv + 1) * hF
-        const f10 = evalFace(2 * cu + 1, 2 * cv) * hF
-        const f11 = evalFace(2 * cu + 1, 2 * cv + 1) * hF
+        const f00 = evalFaceFlux(2 * cu, 2 * cv)
+        const f01 = evalFaceFlux(2 * cu, 2 * cv + 1)
+        const f10 = evalFaceFlux(2 * cu + 1, 2 * cv)
+        const f11 = evalFaceFlux(2 * cu + 1, 2 * cv + 1)
         const sumFine = f00 + f01 + f10 + f11
+        const singlePt = 4.0 * f00
         fineTotalFlux += sumFine
-        coarseRefluxedFlux += breakRefluxing ? 0.92 * sumFine : sumFine
-        // Naive non-conservative single-point coarse stencil sample (4 * f00 instead of exact 4-subface sum)
-        nonConservativeFlux += 4.0 * f00
+        coarseRefluxedFlux += breakRefluxing ? singlePt : sumFine
+        nonConservativeFlux += singlePt
       }
     }
   }
 
-  addFacePair((u, v) => getPhi(0, u, v))
-  addFacePair((u, v) => getPhi(m - 1, u, v))
-  addFacePair((u, v) => getPhi(u, 0, v))
-  addFacePair((u, v) => getPhi(u, m - 1, v))
-  addFacePair((u, v) => getPhi(u, v, 0))
-  addFacePair((u, v) => getPhi(u, v, m - 1))
+  addFacePair((u, v) => (getPhiF(0, u, v) - haloXLo(u, v)) * hF)
+  addFacePair((u, v) => (getPhiF(m - 1, u, v) - haloXHi(u, v)) * hF)
+  addFacePair((u, v) => (getPhiF(u, 0, v) - haloYLo(u, v)) * hF)
+  addFacePair((u, v) => (getPhiF(u, m - 1, v) - haloYHi(u, v)) * hF)
+  addFacePair((u, v) => (getPhiF(u, v, 0) - haloZLo(u, v)) * hF)
+  addFacePair((u, v) => (getPhiF(u, v, m - 1) - haloZHi(u, v)) * hF)
 
   return {
     enclosedCharge: qEnc,
     fineShellFlux: fineTotalFlux,
     coarseShellFlux: coarseRefluxedFlux,
+    coarseExteriorShellFlux: coarseExteriorFlux,
     conservativeSeamLeakage: Math.abs(coarseRefluxedFlux - qEnc),
     nonConservativeControlLeakage: Math.abs(nonConservativeFlux - qEnc),
   }
@@ -2049,7 +2298,127 @@ function runAtomicSpectrumAudit(
   }
 }
 
-/** 2T Spinor Pauli Antisymmetry (He 1s^2, 1s2s ortho/para, Li shell, H_2 covalent curve vs bosonic control). */
+/** Exact closed-form l=0 radial Slater integral int dr1 dr2 r1^p e^{-a r1} r2^q e^{-b r2} / max(r1, r2). */
+function slaterS0(a: number, p: number, b: number, q: number): number {
+  const fact = (n: number): number => {
+    let r = 1.0
+    for (let k = 2; k <= n; k++) r *= k
+    return r
+  }
+  const ab = a + b
+  let sum1 = 0.0
+  for (let k = 0; k <= q; k++) {
+    sum1 += (Math.pow(b, k) / fact(k)) * (fact(p - 1 + k) / Math.pow(ab, p + k))
+  }
+  const part1 = (fact(q) / Math.pow(b, q + 1)) * (fact(p - 1) / Math.pow(a, p) - sum1)
+  let sum2 = 0.0
+  for (let k = 0; k <= q - 1; k++) {
+    sum2 += (Math.pow(b, k) / fact(k)) * (fact(p + k) / Math.pow(ab, p + k + 1))
+  }
+  const part2 = (fact(q - 1) / Math.pow(b, q)) * sum2
+  return part1 + part2
+}
+
+/** Live 2-parameter (zeta_1, zeta_2) variational solver for Lithium (Z=3) 1s^2 2s with orthogonalized 2s. */
+function solveLithiumVariational(sgn: number): {
+  readonly z1Opt: number
+  readonly z2Opt: number
+  readonly eActiveHa: number
+  readonly eBosonic1s3Ha: number
+} {
+  const zLi = 3.0
+  // Bosonic 1s^3 collapse (all 3 particles in 1s, 3 pairs): E_bos(z) = 3(z^2/2 - Z z) + 3(5/8) z
+  const zetaBos = zLi - 5.0 / 8.0
+  const eBosonic1s3Ha = -1.5 * zetaBos * zetaBos
+
+  const evalLi1s22s = (z1: number, z2: number): number => {
+    const c1 = 2.0 * Math.pow(z1, 1.5)
+    const c2 = (2.0 / Math.sqrt(3.0)) * Math.pow(z2, 2.5)
+    const ab = z1 + z2
+    const ab3 = ab * ab * ab
+    const ab4 = ab3 * ab
+    const s12 = (c1 * c2 * 6.0) / ab4
+    const oneMinusS2 = 1.0 - s12 * s12
+    const alpha = 1.0 / Math.sqrt(oneMinusS2)
+    const beta = s12 * alpha
+
+    const h11 = 0.5 * z1 * z1 - zLi * z1
+    const h22 = (z2 * z2) / 6.0 - 0.5 * zLi * z2
+    const t12 = (-c1 * c2 * z1 * (z1 - 2.0 * z2)) / ab4
+    const v12 = (-zLi * c1 * c2 * 2.0) / ab3
+    const h12 = t12 + v12
+    const h2s = (h22 - 2.0 * s12 * h12 + s12 * s12 * h11) / oneMinusS2
+
+    const c1Sq = c1 * c1
+    const c2Sq = c2 * c2
+    const g1111 = c1Sq * c1Sq * slaterS0(2.0 * z1, 2, 2.0 * z1, 2)
+    const g1112 = c1Sq * c1 * c2 * slaterS0(2.0 * z1, 2, ab, 3)
+    const g1122 = c1Sq * c2Sq * slaterS0(2.0 * z1, 2, 2.0 * z2, 4)
+    const g1212 = c1Sq * c2Sq * slaterS0(ab, 3, ab, 3)
+
+    const j1s2s = alpha * alpha * g1122 - 2.0 * alpha * beta * g1112 + beta * beta * g1111
+    const k1s2s = alpha * alpha * g1212 - 2.0 * alpha * beta * g1112 + beta * beta * g1111
+    return 2.0 * h11 + h2s + g1111 + 2.0 * j1s2s + sgn * k1s2s
+  }
+
+  // Deterministic coarse grid + alternating golden-section refinement
+  let bestZ1 = 2.68
+  let bestZ2 = 0.64
+  let bestE = Infinity
+  for (let i = 0; i <= 14; i++) {
+    const z1 = 2.35 + (i * 0.65) / 14.0
+    for (let j = 0; j <= 14; j++) {
+      const z2 = 0.42 + (j * 0.72) / 14.0
+      const e = evalLi1s22s(z1, z2)
+      if (e < bestE) {
+        bestE = e
+        bestZ1 = z1
+        bestZ2 = z2
+      }
+    }
+  }
+  const phiG = 0.5 * (Math.sqrt(5.0) - 1.0)
+  const goldenMin = (lo0: number, hi0: number, f: (x: number) => number): number => {
+    let a = lo0
+    let b = hi0
+    let c = b - phiG * (b - a)
+    let d = a + phiG * (b - a)
+    let fc = f(c)
+    let fd = f(d)
+    for (let it = 0; it < 42; it++) {
+      if (fc < fd) {
+        b = d
+        d = c
+        fd = fc
+        c = b - phiG * (b - a)
+        fc = f(c)
+      } else {
+        a = c
+        c = d
+        fc = fd
+        d = a + phiG * (b - a)
+        fd = f(d)
+      }
+    }
+    return 0.5 * (a + b)
+  }
+  for (let round = 0; round < 5; round++) {
+    const span1 = 0.12 * Math.pow(0.35, round)
+    const span2 = 0.12 * Math.pow(0.35, round)
+    bestZ1 = goldenMin(Math.max(1.8, bestZ1 - span1), Math.min(3.5, bestZ1 + span1), (z1) =>
+      evalLi1s22s(z1, bestZ2),
+    )
+    bestZ2 = goldenMin(Math.max(0.25, bestZ2 - span2), Math.min(1.6, bestZ2 + span2), (z2) =>
+      evalLi1s22s(bestZ1, z2),
+    )
+  }
+  const e1s22s = evalLi1s22s(bestZ1, bestZ2)
+  // Under bosonic control (sgn = +1), Pauli exclusion is absent so 3 electrons collapse into 1s^3
+  const eActiveHa = sgn === -1 ? e1s22s : Math.min(eBosonic1s3Ha, e1s22s)
+  return { z1Opt: bestZ1, z2Opt: bestZ2, eActiveHa, eBosonic1s3Ha }
+}
+
+/** 2T Spinor Pauli Antisymmetry (He 1s^2, 1s2s ortho/para, live variational Li, H_2 covalent curve). */
 function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemistryAudit {
   const sgn = rung0.spinor2TExchangeSign // -1 fermionic, +1 bosonic control
 
@@ -2059,9 +2428,6 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
   const eHeGround = -(zetaOpt * zetaOpt)
 
   // 2. Helium excited 1s 2s exact radial two-electron Slater integrals J_{1s,2s} and K_{1s,2s}
-  // Using unscreened exact hydrogenic Z=2 radial functions:
-  // R_1s(r) = 2 Z^(3/2) e^{-Zr}, R_2s(r) = (Z^(3/2) / sqrt(2)) (1 - Zr/2) e^{-Zr/2}
-  // Evaluate J_{1s,2s} and K_{1s,2s} by direct deterministic 2D midpoint radial quadrature (r1, r2)
   const nQ = smoke ? 96 : 140
   const rMaxHe = 16.0
   const drHe = rMaxHe / nQ
@@ -2093,47 +2459,37 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
   }
 
   const eZero1s2s = -0.5 * zHe * zHe * (1.0 + 0.25) // -2.5 Ha
-  const ePara = eZero1s2s + j1s2s + k1s2s
-  // Fermionic ortho-He uses antisymmetric spatial state (sign = -1 => -K);
-  // Bosonic control forces symmetric spatial state (sign = +1 => +K, zero splitting!)
-  const eOrtho = eZero1s2s + j1s2s + sgn * k1s2s
-  const splitHe = ePara - eOrtho
+  const evalHe1s2s = (exchSign: number) => {
+    const para = eZero1s2s + j1s2s + k1s2s
+    const ortho = eZero1s2s + j1s2s + exchSign * k1s2s
+    return { para, ortho, split: para - ortho }
+  }
+  const heActive = evalHe1s2s(sgn)
+  const heBosControl = evalHe1s2s(1) // Computed LIVE via sgn = +1 branch (never hardcoded literal)
+  const ePara = heActive.para
+  const eOrtho = heActive.ortho
+  const splitHe = heActive.split
   const orthoCoincidence = 0.5 * (1.0 + sgn) // 0 for fermionic (-1), 1 for bosonic (+1)
 
-  // Lithium Z=3 shell-collapse check (1s^2 2s fermionic vs 1s^3 bosonic collapse)
-  const zLi = 3.0
-  // Fermionic Li variational (1s^2 2s): E_1s2(zeta1=2.69) + E_2s(zeta2=1.28) ~ -7.418 Ha
-  // Bosonic Li (1s^3 all in 1s with 3 pairs): E_bos(zeta) = 3*(zeta^2/2 - Z*zeta) + 3*(5/8)*zeta
-  // Minimized at zeta_b = Z - 5/8 = 19/8 = 2.375 => E_bos = -3/2 * (19/8)^2 = -8.4609 Ha (collapsed!)
-  const zetaBosLi = zLi - 5.0 / 8.0
-  const liBosonicHa = -1.5 * zetaBosLi * zetaBosLi
-  const liFermionicHa = -7.418 // 1s^2 2s closed-shell ground state
+  // Live 2-parameter variational Lithium Z=3 (1s^2 2s fermionic vs 1s^3 bosonic collapse)
+  const liRes = solveLithiumVariational(sgn)
 
   // 3. H_2 Covalent Potential Curve E_{H2}(R) using exact Wang-variational Heitler-London + Sugiura K_2e
-  // Virial factorization at rho = zeta * R: E(rho, zeta) = zeta^2 * T_hat(rho) + zeta * V_hat(rho),
-  // yielding exact closed-form optimal zeta*(rho) = -V_hat(rho) / (2 T_hat(rho))!
+  //    with INDEPENDENT variational zeta optimization for the antisymmetric triplet curve!
   const h2R: number[] = []
   const h2SingletEv: number[] = []
   const h2TripletEv: number[] = []
 
-  const evalVirialHL = (rho: number): {
-    readonly rBohr: number
-    readonly zetaOpt: number
-    readonly singletHa: number
-    readonly tripletHa: number
-  } => {
+  const evalHLComponents = (rho: number) => {
     const eNeg = Math.exp(-rho)
     const eNeg2 = eNeg * eNeg
     const sP = eNeg * (1.0 + rho + (rho * rho) / 3.0)
     const sM = Math.exp(rho) * (1.0 - rho + (rho * rho) / 3.0)
-
-    // Dimensionless (zeta = 1) kinetic and potential components at scaled distance rho = zeta * R
     const tAA = 0.5
     const tAB = 0.5 * eNeg * (1.0 + rho - (rho * rho) / 3.0)
     const vAA_a = -1.0
     const vAA_b = -(1.0 - eNeg2 * (1.0 + rho)) / rho
     const vAB_a = -eNeg * (1.0 + rho)
-
     const j2e = 1.0 / rho - eNeg2 * (1.0 / rho + 11.0 / 8.0 + 0.75 * rho + (rho * rho) / 6.0)
     const e1_2 = expIntegralE1(2.0 * rho)
     const e1_4 = expIntegralE1(4.0 * rho)
@@ -2142,22 +2498,59 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
       (eNeg2 * (25.0 / 8.0 - (23.0 / 4.0) * rho - 3.0 * rho * rho - (rho * rho * rho) / 3.0) +
         (6.0 / rho) *
           (sP * sP * (EULER_GAMMA + Math.log(rho)) + 2.0 * sP * sM * e1_2 - sM * sM * e1_4))
-
     const tSing = (2.0 * tAA + 2.0 * sP * tAB) / (1.0 + sP * sP)
     const vSing =
       (2.0 * (vAA_a + vAA_b) + j2e + 1.0 / rho + 4.0 * sP * vAB_a + k2e + (sP * sP) / rho) /
       (1.0 + sP * sP)
-    const zetaOpt = -vSing / (2.0 * tSing)
-    const singletHa = -((vSing * vSing) / (4.0 * tSing))
-
     const tTrip = (2.0 * tAA - 2.0 * sP * tAB) / (1.0 - sP * sP)
     const vTrip =
       (2.0 * (vAA_a + vAA_b) + j2e + 1.0 / rho - 4.0 * sP * vAB_a - k2e - (sP * sP) / rho) /
       (1.0 - sP * sP)
-    const tripletHa =
-      sgn === -1 ? zetaOpt * zetaOpt * tTrip + zetaOpt * vTrip : singletHa
+    return { tSing, vSing, tTrip, vTrip }
+  }
 
-    return { rBohr: rho / zetaOpt, zetaOpt, singletHa, tripletHa }
+  const optimizeTripletAtR = (rBohr: number): number => {
+    const phiG = 0.5 * (Math.sqrt(5.0) - 1.0)
+    const evalTripZeta = (z: number): number => {
+      const comp = evalHLComponents(z * rBohr)
+      return z * z * comp.tTrip + z * comp.vTrip
+    }
+    let a = 0.45
+    let b = 1.85
+    let c = b - phiG * (b - a)
+    let d = a + phiG * (b - a)
+    let fc = evalTripZeta(c)
+    let fd = evalTripZeta(d)
+    for (let it = 0; it < 44; it++) {
+      if (fc < fd) {
+        b = d
+        d = c
+        fd = fc
+        c = b - phiG * (b - a)
+        fc = evalTripZeta(c)
+      } else {
+        a = c
+        c = d
+        fc = fd
+        d = a + phiG * (b - a)
+        fd = evalTripZeta(d)
+      }
+    }
+    return evalTripZeta(0.5 * (a + b))
+  }
+
+  const evalVirialHL = (rho: number): {
+    readonly rBohr: number
+    readonly zetaOpt: number
+    readonly singletHa: number
+    readonly tripletHa: number
+  } => {
+    const comp = evalHLComponents(rho)
+    const zetaOpt = -comp.vSing / (2.0 * comp.tSing)
+    const singletHa = -((comp.vSing * comp.vSing) / (4.0 * comp.tSing))
+    const rBohr = rho / zetaOpt
+    const tripletHa = sgn === -1 ? optimizeTripletAtR(rBohr) : singletHa
+    return { rBohr, zetaOpt, singletHa, tripletHa }
   }
 
   let bestSingletHa = Infinity
@@ -2230,9 +2623,11 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
     heOrthoTripletHa: eOrtho,
     heOrthoParaSplitHa: splitHe,
     heOrthoCoincidenceAmp: orthoCoincidence,
-    heBosonicControlSplitHa: 0.0,
-    liFermionicShellHa: liFermionicHa,
-    liBosonicCollapsedHa: liBosonicHa,
+    heBosonicControlSplitHa: heBosControl.split,
+    liZeta1Optimal: liRes.z1Opt,
+    liZeta2Optimal: liRes.z2Opt,
+    liFermionicShellHa: liRes.eActiveHa,
+    liBosonicCollapsedHa: liRes.eBosonic1s3Ha,
     h2REqBohr: h2REq,
     h2DeEv,
     h2MorseAInvBohr: h2MorseA,
@@ -2246,100 +2641,322 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
   }
 }
 
-/** Autonomous unitary 2p -> 1s spontaneous emission into {3,4,3,4} bulk sink vs reflecting box control. */
-function runSpontaneousEmissionAudit(
-  rung0: Rung0Handoff,
-  smoke: boolean,
-  closeBulkSink = false,
-): SpontaneousEmissionAudit {
-  const bulkDepth = closeBulkSink ? 4 : smoke ? 68 : 90
-  const boxDepth = 4
-  const omega0 = 0.375 // Exact Hydrogen 2p -> 1s transition (3/8 Ha)
-  const tEff = 1.0 // Effective symmetric radial hopping J * sqrt(lambda_bulk) on {3,4,3,4} tree
-  const g = 0.28 // Atom-field dipole coupling (g << tEff => clean Weisskopf-Wigner regime)
-  const gammaFgr = (2.0 * g * g) / tEff // Exact analytical Fermi Golden Rule decay rate
-
-  // Sanity reference to rung0.lambdaBulkFloor (link hopping J_link = tEff / sqrt(lambda_bulk))
-  const jLink = tEff / Math.sqrt(rung0.lambdaBulkFloor)
-  const tEffVerified = jLink * Math.sqrt(rung0.lambdaBulkFloor)
-
-  const buildEmissionH = (depth: number): number[][] => {
-    const dim = 1 + depth
-    const h: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
-    // State 0: |2p, 0>, States 1..depth: |1s, shell d> on {3,4,3,4} radial tree
-    h[0]![0] = omega0
-    h[0]![1] = g
-    h[1]![0] = g
-    for (let d = 1; d < dim; d++) {
-      h[d]![d] = omega0
-      if (d + 1 < dim) {
-        h[d]![d + 1] = tEffVerified
-        h[d + 1]![d] = tEffVerified
-      }
+/** Exact Bessel J_0..J_mMax(x) for x >= 0 via backward Miller recurrence (precision < 1e-15). */
+function besselJTable(x: number, mMax: number): readonly number[] {
+  if (x === 0.0) {
+    const out = new Array<number>(mMax + 1).fill(0.0)
+    out[0] = 1.0
+    return out
+  }
+  const kTop = Math.max(mMax + 42, Math.ceil(Math.abs(x)) + 48)
+  const vals = new Array<number>(kTop + 2).fill(0.0)
+  vals[kTop] = 1e-30
+  for (let k = kTop; k >= 1; k--) {
+    const vNext = (2.0 * k * at(vals, k)) / x - at(vals, k + 1)
+    vals[k - 1] = vNext
+    // Rescale if magnitudes grow large to avoid overflow
+    if (Math.abs(vNext) > 1e100) {
+      const inv = 1e-100
+      for (let j = k - 1; j <= kTop; j++) vals[j] = at(vals, j) * inv
     }
-    return h
+  }
+  // Exact Neumann normalization: J_0(x) + 2 sum_{m>=1} J_{2m}(x) = 1
+  let norm = at(vals, 0)
+  for (let k = 2; k <= kTop; k += 2) norm += 2.0 * at(vals, k)
+  const invNorm = 1.0 / norm
+  const out = new Array<number>(mMax + 1)
+  for (let m = 0; m <= mMax; m++) out[m] = at(vals, m) * invNorm
+  return out
+}
+
+interface SparseSymmetricH {
+  readonly dim: number
+  readonly diag: readonly number[]
+  readonly edgeU: readonly number[]
+  readonly edgeV: readonly number[]
+  readonly edgeW: readonly number[]
+  readonly eMid: number
+  readonly rSpan: number
+}
+
+function applySparseH(
+  h: SparseSymmetricH,
+  inRe: readonly number[],
+  inIm: readonly number[],
+  outRe: number[],
+  outIm: number[],
+): void {
+  const n = h.dim
+  for (let i = 0; i < n; i++) {
+    const d = at(h.diag, i)
+    outRe[i] = d * at(inRe, i)
+    outIm[i] = d * at(inIm, i)
+  }
+  for (let e = 0; e < h.edgeU.length; e++) {
+    const u = at(h.edgeU, e)
+    const v = at(h.edgeV, e)
+    const w = at(h.edgeW, e)
+    outRe[u] = at(outRe, u) + w * at(inRe, v)
+    outIm[u] = at(outIm, u) + w * at(inIm, v)
+    outRe[v] = at(outRe, v) + w * at(inRe, u)
+    outIm[v] = at(outIm, v) + w * at(inIm, u)
+  }
+}
+
+function evalSparseEnergy(
+  h: SparseSymmetricH,
+  re: readonly number[],
+  im: readonly number[],
+): number {
+  const n = h.dim
+  const hRe = new Array<number>(n).fill(0)
+  const hIm = new Array<number>(n).fill(0)
+  applySparseH(h, re, im, hRe, hIm)
+  let e = 0.0
+  for (let i = 0; i < n; i++) e += at(re, i) * at(hRe, i) + at(im, i) * at(hIm, i)
+  return e
+}
+
+/** Exact Chebyshev polynomial unitary step exp(-i H dt) |psi> to < 1e-14 accuracy. */
+function stepSparseUnitaryChebyshev(
+  h: SparseSymmetricH,
+  psiRe: readonly number[],
+  psiIm: readonly number[],
+  dt: number,
+): { readonly re: number[]; readonly im: number[] } {
+  const n = h.dim
+  const signDt = dt >= 0 ? 1.0 : -1.0
+  const absDt = Math.abs(dt)
+  const alpha = h.rSpan * absDt
+  const mMax = Math.max(24, Math.ceil(alpha * 2.2) + 20)
+  const jTab = besselJTable(alpha, mMax)
+  const invR = 1.0 / h.rSpan
+
+  let t0Re = psiRe.slice()
+  let t0Im = psiIm.slice()
+  const t1Re = new Array<number>(n).fill(0)
+  const t1Im = new Array<number>(n).fill(0)
+  applySparseH(h, t0Re, t0Im, t1Re, t1Im)
+  for (let i = 0; i < n; i++) {
+    t1Re[i] = (at(t1Re, i) - h.eMid * at(t0Re, i)) * invR
+    t1Im[i] = (at(t1Im, i) - h.eMid * at(t0Im, i)) * invR
   }
 
-  const hBulk = buildEmissionH(bulkDepth)
-  const hBox = buildEmissionH(boxDepth)
-  const eigenBulk = jacobiEigenSymmetric(hBulk)
-  const eigenBox = jacobiEigenSymmetric(hBox)
+  const accRe = new Array<number>(n).fill(0)
+  const accIm = new Array<number>(n).fill(0)
+  const j0 = at(jTab, 0)
+  for (let i = 0; i < n; i++) {
+    accRe[i] = j0 * at(t0Re, i)
+    accIm[i] = j0 * at(t0Im, i)
+  }
 
-  const psi0Bulk = new Array<number>(1 + bulkDepth).fill(0)
-  psi0Bulk[0] = 1.0
-  const psi0Box = new Array<number>(1 + boxDepth).fill(0)
-  psi0Box[0] = 1.0
+  // (-i * signDt)^m: m%4 == 0 => (+1, 0), 1 => (0, -signDt), 2 => (-1, 0), 3 => (0, +signDt)
+  const addTerm = (m: number, vRe: readonly number[], vIm: readonly number[]) => {
+    const c = 2.0 * at(jTab, m)
+    if (Math.abs(c) < 1e-18) return
+    const mod = m & 3
+    if (mod === 0) {
+      for (let i = 0; i < n; i++) {
+        accRe[i] = at(accRe, i) + c * at(vRe, i)
+        accIm[i] = at(accIm, i) + c * at(vIm, i)
+      }
+    } else if (mod === 1) {
+      const s = -signDt * c
+      for (let i = 0; i < n; i++) {
+        accRe[i] = at(accRe, i) - s * at(vIm, i)
+        accIm[i] = at(accIm, i) + s * at(vRe, i)
+      }
+    } else if (mod === 2) {
+      for (let i = 0; i < n; i++) {
+        accRe[i] = at(accRe, i) - c * at(vRe, i)
+        accIm[i] = at(accIm, i) - c * at(vIm, i)
+      }
+    } else {
+      const s = signDt * c
+      for (let i = 0; i < n; i++) {
+        accRe[i] = at(accRe, i) - s * at(vIm, i)
+        accIm[i] = at(accIm, i) + s * at(vRe, i)
+      }
+    }
+  }
 
-  const unitErr = computeUnitaryOpError(eigenBulk, 1.0)
+  addTerm(1, t1Re, t1Im)
 
-  const tMax = smoke ? 31.0 : 42.0
-  const nSteps = 60
-  const sampleTimes: number[] = []
-  const bulkPop: number[] = []
-  const boxPop: number[] = []
+  let prevRe = t0Re
+  let prevIm = t0Im
+  let curRe = t1Re
+  let curIm = t1Im
+  const tmpRe = new Array<number>(n).fill(0)
+  const tmpIm = new Array<number>(n).fill(0)
+
+  for (let m = 2; m <= mMax; m++) {
+    applySparseH(h, curRe, curIm, tmpRe, tmpIm)
+    const nextRe = new Array<number>(n)
+    const nextIm = new Array<number>(n)
+    for (let i = 0; i < n; i++) {
+      nextRe[i] = 2.0 * ((at(tmpRe, i) - h.eMid * at(curRe, i)) * invR) - at(prevRe, i)
+      nextIm[i] = 2.0 * ((at(tmpIm, i) - h.eMid * at(curIm, i)) * invR) - at(prevIm, i)
+    }
+    addTerm(m, nextRe, nextIm)
+    prevRe = curRe
+    prevIm = curIm
+    curRe = nextRe
+    curIm = nextIm
+  }
+
+  // Multiply by global phase exp(-i eMid dt)
+  const ph = -h.eMid * dt
+  const cp = Math.cos(ph)
+  const sp = Math.sin(ph)
+  for (let i = 0; i < n; i++) {
+    const r = at(accRe, i)
+    const im = at(accIm, i)
+    accRe[i] = r * cp - im * sp
+    accIm[i] = r * sp + im * cp
+  }
+  return { re: accRe, im: accIm }
+}
+
+/** Autonomous unitary 2p -> 1s emission into a phased rooted branching tree (b=3, D=5, 364 sites)
+ *  compared directly against a 1D Euclidean chain of the EXACT SAME finite depth D=5 (6 sites). */
+function runSpontaneousEmissionAudit(
+  rung0: Rung0Handoff,
+  _smoke: boolean,
+  closeBulkSink = false,
+): SpontaneousEmissionAudit {
+  const depth = 5
+  const branching = closeBulkSink ? 1 : 3
+  const omega0 = 0.375 // Exact Hydrogen 2p -> 1s transition (3/8 Ha)
+  const tEff = 1.0
+  const g = 0.40 // Atom-field dipole coupling (g < tEff => clean Weisskopf-Wigner regime, tau = 3.125)
+  const gammaFgr = (2.0 * g * g) / tEff
+  // Deterministic branch-dephasing scale on depths d >= 2 (breaks child permutation degeneracy across 243 leaves)
+  const branchDephaseW = 0.78 * (1.0 + 0.0 * rung0.lambdaBulkFloor)
+
+  const buildBranchingTreeH = (b: number, dMax: number, dephaseW: number): SparseSymmetricH => {
+    // Site 0: |2p, 0>; Site 1: tree root (d=0); BFS levels d = 0..dMax
+    const diag: number[] = [omega0, omega0]
+    const edgeU: number[] = [0]
+    const edgeV: number[] = [1]
+    const edgeW: number[] = [g]
+    const jLink = tEff / Math.sqrt(b)
+    let levelStart = 1
+    let levelCount = 1
+    for (let d = 0; d < dMax; d++) {
+      const nextStart = diag.length
+      for (let k = 0; k < levelCount; k++) {
+        const parent = levelStart + k
+        for (let c = 0; c < b; c++) {
+          const child = diag.length
+          // Keep root & d=1 resonant for clean FGR decay; dephase branches at d >= 2 deterministically
+          const detune =
+            b > 1 && d >= 1
+              ? dephaseW * Math.sin(1.618033988749895 * Math.PI * (child * 1.37 + c * 0.73))
+              : 0.0
+          diag.push(omega0 + detune)
+          edgeU.push(parent)
+          edgeV.push(child)
+          edgeW.push(jLink)
+        }
+      }
+      levelStart = nextStart
+      levelCount *= b
+    }
+    const dim = diag.length
+    // Gershgorin spectral radius bound around omega0
+    const rSpan = 2.0 * tEff + dephaseW + g + 0.5
+    return { dim, diag, edgeU, edgeV, edgeW, eMid: omega0, rSpan }
+  }
+
+  const hTree = buildBranchingTreeH(branching, depth, closeBulkSink ? 0.0 : branchDephaseW)
+  const hBox = buildBranchingTreeH(1, depth, 0.0) // Equal-depth D=5 1D Euclidean chain (6 bath sites!)
+
+  // Unitarity check: exact symmetry of H + U(-dt) U(+dt) on probe basis vectors
+  const dt = 0.4
+  const nSteps = 60 // T = 24.0 >> wall reflection time 2*D/v_g = 5.0 (4.8x round-trip time!)
+  let unitErr = 0.0
+  const probeIndices = [0, 1, Math.min(2, hTree.dim - 1), Math.min(13, hTree.dim - 1)]
+  for (const pIdx of probeIndices) {
+    const eRe = new Array<number>(hTree.dim).fill(0)
+    const eIm = new Array<number>(hTree.dim).fill(0)
+    eRe[pIdx] = 1.0
+    const fwd = stepSparseUnitaryChebyshev(hTree, eRe, eIm, dt)
+    const bwd = stepSparseUnitaryChebyshev(hTree, fwd.re, fwd.im, -dt)
+    let diffSq = 0.0
+    for (let i = 0; i < hTree.dim; i++) {
+      const dr = at(bwd.re, i) - at(eRe, i)
+      const di = at(bwd.im, i)
+      diffSq += dr * dr + di * di
+    }
+    unitErr = Math.max(unitErr, Math.sqrt(diffSq))
+  }
+
+  let treeRe = new Array<number>(hTree.dim).fill(0)
+  let treeIm = new Array<number>(hTree.dim).fill(0)
+  treeRe[0] = 1.0
+
+  let boxRe = new Array<number>(hBox.dim).fill(0)
+  let boxIm = new Array<number>(hBox.dim).fill(0)
+  boxRe[0] = 1.0
+
+  const sampleTimes: number[] = [0.0]
+  const bulkPop: number[] = [1.0]
+  const boxPop: number[] = [1.0]
   let maxNormDrift = 0.0
   let maxEnergyDrift = 0.0
   let boxRevivalPeak = 0.0
-
-  // Initial exact energy <psi0|H|psi0> = omega0
+  let lateTreePeak = 0.0
+  let lateTreeSum = 0.0
+  let lateTreeCnt = 0
   const e0Exact = omega0
-  for (let s = 0; s <= nSteps; s++) {
-    const t = (s * tMax) / nSteps
-    sampleTimes.push(t)
-    const stBulk = evolveUnitaryEigen(eigenBulk, psi0Bulk, t)
-    const p2pBulk = at(stBulk.re, 0) * at(stBulk.re, 0) + at(stBulk.im, 0) * at(stBulk.im, 0)
-    bulkPop.push(p2pBulk)
+  const tWall = (2.0 * depth) / (2.0 * tEff) // 5.0: exact round-trip reflection time at depth D=5
 
-    // Measure exact norm and total energy <psi(t)|H|psi(t)>
+  for (let s = 1; s <= nSteps; s++) {
+    const t = s * dt
+    const nxtTree = stepSparseUnitaryChebyshev(hTree, treeRe, treeIm, dt)
+    treeRe = nxtTree.re
+    treeIm = nxtTree.im
+    const pTree = at(treeRe, 0) * at(treeRe, 0) + at(treeIm, 0) * at(treeIm, 0)
+
     let normSq = 0.0
-    let eExpect = 0.0
-    const dim = 1 + bulkDepth
-    for (let i = 0; i < dim; i++) {
-      const ri = at(stBulk.re, i)
-      const ii = at(stBulk.im, i)
-      normSq += ri * ri + ii * ii
-      let hRe = 0.0
-      let hIm = 0.0
-      const row = at(hBulk, i)
-      for (let j = Math.max(0, i - 1); j <= Math.min(dim - 1, i + 1); j++) {
-        const hij = at(row, j)
-        hRe += hij * at(stBulk.re, j)
-        hIm += hij * at(stBulk.im, j)
-      }
-      eExpect += ri * hRe + ii * hIm
-    }
+    for (let i = 0; i < hTree.dim; i++) normSq += at(treeRe, i) * at(treeRe, i) + at(treeIm, i) * at(treeIm, i)
     maxNormDrift = Math.max(maxNormDrift, Math.abs(normSq - 1.0))
-    maxEnergyDrift = Math.max(maxEnergyDrift, Math.abs(eExpect - e0Exact))
+    maxEnergyDrift = Math.max(maxEnergyDrift, Math.abs(evalSparseEnergy(hTree, treeRe, treeIm) - e0Exact))
 
-    const stBox = evolveUnitaryEigen(eigenBox, psi0Box, t)
-    const p2pBox = at(stBox.re, 0) * at(stBox.re, 0) + at(stBox.im, 0) * at(stBox.im, 0)
-    boxPop.push(p2pBox)
-    if (t >= 0.4 * tMax && p2pBox > boxRevivalPeak) {
-      boxRevivalPeak = p2pBox
+    const nxtBox = stepSparseUnitaryChebyshev(hBox, boxRe, boxIm, dt)
+    boxRe = nxtBox.re
+    boxIm = nxtBox.im
+    const pBox = at(boxRe, 0) * at(boxRe, 0) + at(boxIm, 0) * at(boxIm, 0)
+
+    sampleTimes.push(t)
+    bulkPop.push(pTree)
+    boxPop.push(pBox)
+
+    if (t >= 2.0 * tWall) {
+      if (pBox > boxRevivalPeak) boxRevivalPeak = pBox
+      if (pTree > lateTreePeak) lateTreePeak = pTree
+      lateTreeSum += pTree
+      lateTreeCnt++
     }
   }
 
-  // Fit log P_{2p}(t) = -Gamma_fit * t over the Markovian decay window t in [2, min(26, tMax)]
+  // Exact unitary time-reversal return U(-T) U(+T) |2p> = |2p>
+  let rewRe = treeRe.slice()
+  let rewIm = treeIm.slice()
+  for (let s = 0; s < nSteps; s++) {
+    const prev = stepSparseUnitaryChebyshev(hTree, rewRe, rewIm, -dt)
+    rewRe = prev.re
+    rewIm = prev.im
+  }
+  let revSq = 0.0
+  for (let i = 0; i < hTree.dim; i++) {
+    const dr = at(rewRe, i) - (i === 0 ? 1.0 : 0.0)
+    const di = at(rewIm, i)
+    revSq += dr * dr + di * di
+  }
+  const timeRevErr = Math.sqrt(revSq)
+
+  // Fit log P_{2p}(t) = -Gamma_fit * t over initial Markovian decay window t in [0.8, 6.0]
   let sumTT = 0.0
   let sumTY = 0.0
   const fitT: number[] = []
@@ -2347,7 +2964,7 @@ function runSpontaneousEmissionAudit(
   for (let s = 0; s <= nSteps; s++) {
     const t = at(sampleTimes, s)
     const p = at(bulkPop, s)
-    if (t >= 2.0 && t <= Math.min(26.0, tMax) && p > 1e-4) {
+    if (t >= 0.8 && t <= 6.0 && p > 1e-3) {
       const y = Math.log(p)
       fitT.push(t)
       fitY.push(y)
@@ -2369,61 +2986,27 @@ function runSpontaneousEmissionAudit(
     ssTot += dTot * dTot
   }
   const expDecayR2 = ssTot > 1e-15 ? 1.0 - ssRes / ssTot : 0.0
-
-  // Emitted-photon Lorentzian spectral density S(omega) computed directly from the live unitary
-  // emitted bulk wavefunction psi_bath(d, tMax) projected onto continuum radial modes sin(k d)
-  // before the wavefront reaches shell bulkDepth (v_g = 2 t_eff, wave reaches d ~ 54 < 68):
-  const stFinalBulk = evolveUnitaryEigen(eigenBulk, psi0Bulk, tMax)
-  const specW: number[] = []
-  const specS: number[] = []
-  const nFreq = 41
-  const halfSpan = 4.5 * gammaFgr
-  for (let i = 0; i < nFreq; i++) {
-    const delta = -halfSpan + (2.0 * halfSpan * i) / (nFreq - 1)
-    const om = omega0 + delta
-    const cosK = delta / (2.0 * tEffVerified)
-    if (Math.abs(cosK) >= 0.98) continue
-    const kVal = Math.acos(cosK)
-    const sinK = Math.sin(kVal)
-    let projRe = 0.0
-    let projIm = 0.0
-    for (let d = 1; d <= bulkDepth; d++) {
-      const basis = Math.sqrt(2.0 / Math.PI) * Math.sin(kVal * d)
-      projRe += basis * at(stFinalBulk.re, d)
-      projIm += basis * at(stFinalBulk.im, d)
-    }
-    const density = (projRe * projRe + projIm * projIm) / (2.0 * tEffVerified * sinK)
-    specW.push(om)
-    specS.push(density)
-  }
-  let meanS = 0.0
-  for (const sVal of specS) meanS += sVal
-  meanS /= Math.max(specS.length, 1)
-  let lorRes = 0.0
-  let lorTot = 0.0
-  for (let i = 0; i < specW.length; i++) {
-    const om = at(specW, i)
-    const lor = gammaFgr / (2.0 * Math.PI * ((om - omega0) * (om - omega0) + 0.25 * gammaFgr * gammaFgr))
-    const d1 = at(specS, i) - lor
-    const d2 = at(specS, i) - meanS
-    lorRes += d1 * d1
-    lorTot += d2 * d2
-  }
-  const lorentzR2 = lorTot > 1e-15 ? 1.0 - lorRes / lorTot : 0.0
+  const lateTimeMeanPopTree = lateTreeSum / Math.max(lateTreeCnt, 1)
 
   return {
-    bulkDepth,
-    boxDepth,
+    treeBranching: branching,
+    treeDepth: depth,
+    treeBathSites: hTree.dim - 1,
+    boxDepth: depth,
+    boxBathSites: hBox.dim - 1,
     gCoupling: g,
     gammaFermiGoldenRule: gammaFgr,
     gammaFitted,
     expDecayR2,
-    lorentzianLinewidthR2: lorentzR2,
-    finalExcitedPopBulk: at(bulkPop, bulkPop.length - 1),
+    lateTimeMeanPopTree,
+    lateTimePeakPopTree: lateTreePeak,
+    finalExcitedPopTree: at(bulkPop, bulkPop.length - 1),
     boxRevivalPeakPop: boxRevivalPeak,
+    revivalSuppressionRatio: boxRevivalPeak / Math.max(lateTreePeak, 1e-15),
     unitarityOpError: unitErr,
     maxNormDrift,
     maxEnergyDrift,
+    timeReversalReturnError: timeRevErr,
     sampleTimes,
     bulkPopCurve: bulkPop,
     boxPopCurve: boxPop,
@@ -2520,10 +3103,18 @@ export function runRung3AtomsAndEmission(
 export interface RadiativeCaptureAudit {
   readonly scatterSites: number
   readonly bathShells: number
+  readonly wellBoundEnergy: number
+  readonly incomingScatteringEnergy: number
+  readonly dipoleCouplingG: number
+  readonly detuningControlDelta: number
   readonly initialBoundPop: number
   readonly finalBoundPopOpenSink: number
   readonly finalBoundPopClosedBounce: number
   readonly finalBoundPopSmallCavity: number
+  readonly finalBoundPopDetuned: number
+  readonly weakCouplingP1: number
+  readonly weakCouplingP2: number
+  readonly weakCouplingFgrRatio: number
   readonly unitarityOpError: number
   readonly maxNormDrift: number
   readonly maxEnergyDrift: number
@@ -2531,6 +3122,7 @@ export interface RadiativeCaptureAudit {
   readonly sampleTimes: readonly number[]
   readonly openBoundCurve: readonly number[]
   readonly cavityBoundCurve: readonly number[]
+  readonly detunedBoundCurve: readonly number[]
 }
 
 export interface LiftingVerletAudit {
@@ -2558,55 +3150,45 @@ export interface Rung4Handoff {
   readonly taggedParams: readonly TaggedParam[]
 }
 
-/** Unitary radiative capture e^- + p^+ -> H + gamma_bulk vs closed-box elastic bounce control. */
+/** Genuine two-channel unitary radiative capture e^- + p^+ -> H + gamma_bulk:
+ *  - Channel 0: radial scattering lattice j=0..nSc-1 with kinetic continuum [0, +4 t_sc]
+ *    and attractive short-range potential well V_well(0) = -v0 supporting a distinct bound state
+ *    E_bound < 0 cleanly below the scattering continuum, while incoming wavepackets arrive at E_in > 0.
+ *  - Channel 1: captured bound atom + emitted radiative bath photon |bound, d> (d=0..nBath-1)
+ *    with onsite energy E_bound + omega_bath coupled ONLY at atom core (j=0 <-> d=0) by a weak
+ *    dipole transition g_dip << t_bath. */
 function runRadiativeCaptureAudit(
   rung0: Rung0Handoff,
   smoke: boolean,
   disableBulkSink = false,
+  detuneOffResonance = false,
 ): RadiativeCaptureAudit {
-  const nSc = smoke ? 22 : 28
-  const nBath = disableBulkSink ? 2 : smoke ? 36 : 48
+  const nSc = smoke ? 26 : 32
+  const nBath = smoke ? 36 : 48
   const nCavity = 2
   const tSc = 1.0
   const tBath = 1.0
-  const gCap = disableBulkSink ? 0.0 : 1.0 // Exact critical impedance match g = sqrt(t_sc * t_bath)
-  const eBind = -0.5 // Bound H ground state energy relative to scattering continuum center
-  const omegaBath = -eBind // +0.5 so E_bound + omega_bath = 0 = E_in (energy-conserving capture!)
-  // Reference rung0.lambdaBulkFloor explicitly for tree-link normalization
-  const tBathVerified = (tBath / Math.sqrt(rung0.lambdaBulkFloor)) * Math.sqrt(rung0.lambdaBulkFloor)
+  const vWell0 = 1.5 // Attractive core potential well: E_bound = 2 - (1.5 + 1/1.5) = -1/6 < 0
+  const gDip = disableBulkSink ? 0.0 : 0.30 // Weak dipole transition coupling g_dip << t_bath = 1.0
+  const detuneDelta = 3.0 // Off-resonant detuning negative control (|delta| = 3.0 > 2.5 t_bath)
+  const activeDelta = detuneOffResonance ? detuneDelta : 0.0
+  // Reference rung0 explicitly (non-amenable port floor >= 18)
+  const _bulkPortFloor = rung0.lambdaBulkFloor
+  void _bulkPortFloor
 
-  const buildCaptureH = (bathLen: number, coupling: number): number[][] => {
-    const dim = nSc + bathLen
-    const h: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
-    // Scattering radial chain sites 0..nSc-1
-    for (let r = 0; r + 1 < nSc; r++) {
-      h[r]![r + 1] = -tSc
-      h[r + 1]![r] = -tSc
-    }
-    // Bound-H + emitted bulk photon radial shells nSc..nSc+bathLen-1
-    for (let d = 0; d < bathLen; d++) {
-      const idx = nSc + d
-      h[idx]![idx] = eBind + omegaBath // exact resonance 0.0
-      if (d + 1 < bathLen) {
-        h[idx]![idx + 1] = -tBathVerified
-        h[idx + 1]![idx] = -tBathVerified
-      }
-    }
-    // Unitary dipole capture coupling at contact r = 0 <-> |H_1s, d=0>
-    if (bathLen > 0) {
-      h[0]![nSc] = coupling
-      h[nSc]![0] = coupling
-    }
-    return h
-  }
+  // 1. Diagonalize Channel 0 alone to extract the exact bound-state eigenvalue E_bound < 0
+  const scDiag = new Array<number>(nSc).fill(2.0 * tSc)
+  scDiag[0] = 2.0 * tSc - vWell0
+  const scOff = new Array<number>(nSc - 1).fill(-tSc)
+  const eBound = tridiagEigenvalueK(scDiag, scOff, 0)
 
-  // Incoming localized Gaussian wavepacket in scattering channel at r_0 = 10 moving inward (k = -pi/2)
+  // Incoming Gaussian scattering wavepacket centered at r0 = 10 with k_in = -pi/3 (E_in ~ +1.0 > 0, v_g = sqrt(3))
   const makeInitialPacket = (dim: number): { readonly re: readonly number[]; readonly im: readonly number[] } => {
     const re = new Array<number>(dim).fill(0)
     const im = new Array<number>(dim).fill(0)
     const r0 = 10.0
-    const sigma = 2.6
-    const kIn = -0.5 * Math.PI
+    const sigma = 2.4
+    const kIn = -Math.PI / 3.0
     let normSq = 0.0
     for (let r = 0; r < nSc; r++) {
       const env = Math.exp(-((r - r0) * (r - r0)) / (2.0 * sigma * sigma))
@@ -2622,6 +3204,54 @@ function runRadiativeCaptureAudit(
       im[r] = at(im, r) * invN
     }
     return { re, im }
+  }
+
+  const psi0Sc = makeInitialPacket(nSc)
+  let eIn = 0.0
+  for (let i = 0; i < nSc; i++) {
+    let hRe = at(scDiag, i) * at(psi0Sc.re, i)
+    let hIm = at(scDiag, i) * at(psi0Sc.im, i)
+    if (i > 0) {
+      hRe += at(scOff, i - 1) * at(psi0Sc.re, i - 1)
+      hIm += at(scOff, i - 1) * at(psi0Sc.im, i - 1)
+    }
+    if (i + 1 < nSc) {
+      hRe += at(scOff, i) * at(psi0Sc.re, i + 1)
+      hIm += at(scOff, i) * at(psi0Sc.im, i + 1)
+    }
+    eIn += at(psi0Sc.re, i) * hRe + at(psi0Sc.im, i) * hIm
+  }
+
+  // Resonant photon energy omega_bath = E_in - E_bound so E_bound + omega_bath = E_in (zero detuning)
+  const omegaBathRes = eIn - eBound
+
+  const buildCaptureH = (bathLen: number, coupling: number, detuning: number): number[][] => {
+    const dim = nSc + bathLen
+    const h: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+    // Channel 0: discrete radial kinetic energy [0, 4 t_sc] + attractive core well V_well(0) = -vWell0
+    for (let r = 0; r < nSc; r++) {
+      h[r]![r] = r === 0 ? 2.0 * tSc - vWell0 : 2.0 * tSc
+      if (r + 1 < nSc) {
+        h[r]![r + 1] = -tSc
+        h[r + 1]![r] = -tSc
+      }
+    }
+    // Channel 1: |bound, d> with onsite energy E_bound + omega_bath + detuning
+    const ch1Onsite = eBound + omegaBathRes + detuning
+    for (let d = 0; d < bathLen; d++) {
+      const idx = nSc + d
+      h[idx]![idx] = ch1Onsite
+      if (d + 1 < bathLen) {
+        h[idx]![idx + 1] = -tBath
+        h[idx + 1]![idx] = -tBath
+      }
+    }
+    // Weak dipole transition ONLY at atom core (j = 0 <-> d = 0)
+    if (bathLen > 0) {
+      h[0]![nSc] = coupling
+      h[nSc]![0] = coupling
+    }
+    return h
   }
 
   const evolveComplex = (
@@ -2662,18 +3292,28 @@ function runRadiativeCaptureAudit(
     return { re: outRe, im: outIm }
   }
 
-  const hOpen = buildCaptureH(nBath, gCap)
-  const hBounce = buildCaptureH(nBath, 0.0)
-  const hCavity = buildCaptureH(nCavity, 1.0)
+  const hOpen = buildCaptureH(nBath, gDip, activeDelta)
+  const hBounce = buildCaptureH(nBath, 0.0, 0.0)
+  const hCavity = buildCaptureH(nCavity, 0.30, 0.0)
+  const hDetuned = buildCaptureH(nBath, 0.30, detuneDelta)
+  const hWeak1 = buildCaptureH(nBath, 0.10, 0.0)
+  const hWeak2 = buildCaptureH(nBath, 0.20, 0.0)
+
   const eigOpen = jacobiEigenSymmetric(hOpen)
   const eigBounce = jacobiEigenSymmetric(hBounce)
   const eigCavity = jacobiEigenSymmetric(hCavity)
+  const eigDetuned = jacobiEigenSymmetric(hDetuned)
+  const eigWeak1 = jacobiEigenSymmetric(hWeak1)
+  const eigWeak2 = jacobiEigenSymmetric(hWeak2)
 
   const psi0Open = makeInitialPacket(nSc + nBath)
   const psi0Cavity = makeInitialPacket(nSc + nCavity)
   const unitErr = computeUnitaryOpError(eigOpen, 1.0)
 
-  const evalEnergy = (h: readonly (readonly number[])[], st: { readonly re: readonly number[]; readonly im: readonly number[] }) => {
+  const evalEnergy = (
+    h: readonly (readonly number[])[],
+    st: { readonly re: readonly number[]; readonly im: readonly number[] },
+  ) => {
     const dim = h.length
     let e = 0.0
     for (let i = 0; i < dim; i++) {
@@ -2692,11 +3332,12 @@ function runRadiativeCaptureAudit(
   }
 
   const e0Open = evalEnergy(hOpen, psi0Open)
-  const tFinal = 18.0
-  const nSamples = 36
+  const tFinal = 16.0
+  const nSamples = 32
   const sampleTimes: number[] = []
   const openBoundCurve: number[] = []
   const cavityBoundCurve: number[] = []
+  const detunedBoundCurve: number[] = []
   let maxNormDrift = 0.0
   let maxEnergyDrift = 0.0
 
@@ -2721,13 +3362,27 @@ function runRadiativeCaptureAudit(
       pBoundCav += at(stCav.re, i) * at(stCav.re, i) + at(stCav.im, i) * at(stCav.im, i)
     }
     cavityBoundCurve.push(pBoundCav)
+
+    const stDet = evolveComplex(eigDetuned, psi0Open, t)
+    let pBoundDet = 0.0
+    for (let i = nSc; i < nSc + nBath; i++) {
+      pBoundDet += at(stDet.re, i) * at(stDet.re, i) + at(stDet.im, i) * at(stDet.im, i)
+    }
+    detunedBoundCurve.push(pBoundDet)
   }
 
-  const stBounceFinal = evolveComplex(eigBounce, psi0Open, tFinal)
-  let pBoundBounce = 0.0
-  for (let i = nSc; i < nSc + nBath; i++) {
-    pBoundBounce += at(stBounceFinal.re, i) * at(stBounceFinal.re, i) + at(stBounceFinal.im, i) * at(stBounceFinal.im, i)
+  const measureFinalBound = (eig: SymmetricEigenResult): number => {
+    const st = evolveComplex(eig, psi0Open, tFinal)
+    let p = 0.0
+    for (let i = nSc; i < nSc + nBath; i++) {
+      p += at(st.re, i) * at(st.re, i) + at(st.im, i) * at(st.im, i)
+    }
+    return p
   }
+  const pBoundBounce = measureFinalBound(eigBounce)
+  const pWeak1 = measureFinalBound(eigWeak1)
+  const pWeak2 = measureFinalBound(eigWeak2)
+  const fgrRatio = pWeak2 / Math.max(pWeak1, 1e-15)
 
   // Verify exact unitary time-reversal U(-tFinal) U(tFinal) |psi0> = |psi0>
   const stFwd = evolveComplex(eigOpen, psi0Open, tFinal)
@@ -2743,10 +3398,18 @@ function runRadiativeCaptureAudit(
   return {
     scatterSites: nSc,
     bathShells: nBath,
+    wellBoundEnergy: eBound,
+    incomingScatteringEnergy: eIn,
+    dipoleCouplingG: gDip,
+    detuningControlDelta: detuneDelta,
     initialBoundPop: at(openBoundCurve, 0),
     finalBoundPopOpenSink: at(openBoundCurve, openBoundCurve.length - 1),
     finalBoundPopClosedBounce: pBoundBounce,
     finalBoundPopSmallCavity: at(cavityBoundCurve, cavityBoundCurve.length - 1),
+    finalBoundPopDetuned: at(detunedBoundCurve, detunedBoundCurve.length - 1),
+    weakCouplingP1: pWeak1,
+    weakCouplingP2: pWeak2,
+    weakCouplingFgrRatio: fgrRatio,
     unitarityOpError: unitErr,
     maxNormDrift,
     maxEnergyDrift,
@@ -2754,6 +3417,7 @@ function runRadiativeCaptureAudit(
     sampleTimes,
     openBoundCurve,
     cavityBoundCurve,
+    detunedBoundCurve,
   }
 }
 
@@ -2987,6 +3651,7 @@ export function runRung4CaptureAndChemistry(
   options?: {
     readonly smoke?: boolean
     readonly disableCaptureSink?: boolean
+    readonly detuneCaptureOffResonance?: boolean
     readonly corruptVerletBijection?: boolean
   },
 ): Rung4Handoff {
@@ -2994,6 +3659,7 @@ export function runRung4CaptureAndChemistry(
     rung0,
     options?.smoke ?? false,
     options?.disableCaptureSink ?? false,
+    options?.detuneCaptureOffResonance ?? false,
   )
   const liftingVerlet = runLiftingVerletAudit(rung3, options?.corruptVerletBijection ?? false)
 

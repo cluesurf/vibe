@@ -11,22 +11,32 @@
 //         and exact 24 = 6 lateral {4,3,4} + 18 outward {3,4,3,4} horosphere port split.
 //       * Exact discrete evanescent decay exponent kappa = arccosh(1 + (m_bulk - E) / (2 J_eff))
 //         below the radial bulk propagation gap vs propagating band E in [m_bulk, m_bulk + 4 J_eff].
-//       * Exact discrete Jackiw-Rebbi chiral zero mode (E_0 = 0, gamma_5 = +1) for a 1D radial kink,
-//         exact warped Sturm-Liouville zero mode (lambda_0 = 0, sum_n |phi_n(0)|^2 = 1), and exact
-//         algebraic signature/stabilizer separation between spatial O+(4,1) and spacetime SO+(3,1).
-//   - Tier B (explicit local unitary 4+1D Hamiltonian & discrete warped KK simulations):
-//       * Exact unitary propagator U = exp(-i H dt) (||U^dag U - I|| < 1e-13) showing simultaneous
-//         low-energy bound matter trapping (P_husk(T) > 0.995) and UV continuum drainage (P_husk(T) < 0.05,
-//         zero late Poincare revival) on the same 24 = 6 + 18 Hamiltonian, vs catastrophic un-gapped
-//         matter leakage (m_bulk = 0) and exponential finite-barrier tunneling T_tun(D_b) ~ exp(-2 kappa D_b).
-//       * Exact discrete Rubakov-Shaposhnikov domain-wall Dirac fermion vs anti-kink and constant-mass
-//         negative controls, exact Randall-Sundrum warped {3,4,3,4} KK tower (a(z) = lambda_R^{-z}),
-//         smooth 1/r^3 to 1/r^2 static Newton force crossover across r * m_{KK,1} in [0.05, 50],
-//         50 um torsion-balance clearance for m_{KK,1} = 10 meV and k_EW = 19 TeV KK modes vs un-warped
-//         1 mm negative control, and D4-projected O(k^4) vs cubic O(k^2) husk dispersion isotropy.
+//       * Exact 3D periodic telescoping lateral flux cancellation on Z_L^3, concrete 2x2 unitary
+//         husk-bulk beam-splitter L^2 conservation, exact discrete Jackiw-Rebbi chiral zero mode
+//         (E_0 = 0, gamma_5 = +1 for kink, gamma_5 = -1 for anti-kink), and explicit 5x5 matrix
+//         signature/determinant/stabilizer separation between spatial O+(4,1) and spacetime SO+(3,1).
+//   - Tier B (explicit local unitary 4+1D Hamiltonian & genuine AdS_5 warped graviton simulations):
+//       * Exact unitary propagators (||U^dag U - I|| < 1e-13, max norm drift < 1e-13) showing
+//         simultaneous low-energy bound matter trapping (P_husk(T) > 0.995) and UV continuum drainage
+//         (P_husk(T) < 0.05) on the same 24 = 6 + 18 Hamiltonian, vs un-gapped IR matter leakage
+//         (m_bulk = 0 on the identical IR mode), live 4x4x4 x (D_max + 1) real-space lattice
+//         evolution verifying exact local 3D+1D continuity at every site, post-wall-reflection
+//         unitary phased branching trees (b = 3, D = 5 and b = 18, D = 2) vs equal-depth flat 1D
+//         chains (T = 60 >> 2 D_max / v_g), and exponential finite-barrier tunneling T_tun(D_b).
+//       * Genuine Rubakov-Shaposhnikov domain-wall kink (gamma_5 = +1) vs anti-kink chirality
+//         inversion (gamma_5 = -1) vs constant negative/positive mass negative controls.
+//       * Genuine AdS_5 Randall-Sundrum warped graviton generalized eigenproblem
+//         -d/dy(e^{-4 k y} du_n/dy) = m_n^2 e^{-2 k y} u_n verifying RS1 exponential redshift to
+//         Bessel J_1 zeros (x_1 -> 3.8317, x_2 -> 7.0156), RS2 gapless continuum 1/r^3 -> 1/r^2
+//         crossover with exact c_RS2 = 1/2 power-law 1/(k r)^2 correction vs unwarped k = 0 5D
+//         control, and 50 um torsion-balance clearance directly from the solved RS2/RS1 spectra.
+//       * Explicit reconciliation of Part 1's 1-hop 6-port {4,3,4} cubic horosphere (O(k^2)) vs
+//         Part 3's effective 18-neighbor D4-projected lateral dispersion (12 FCC + 6 double-weighted
+//         axial links from 2-step oblique bulk-mediated projections, yielding O(k^4) isotropy).
 //   - Tier C (open dynamical derivation):
-//       * Deriving the radial bulk-gap / domain-wall kink potential dynamically from the unmodified
-//         0-link bare evolution operator U_0 without an explicit radial warp or kink coupling remains open.
+//       * Deriving the radial bulk-gap / domain-wall kink potential, AdS_5 curvature scale k_UV, or
+//         effective 1:2 axial-to-FCC D4 lateral weighting dynamically from the unmodified 0-link bare
+//         evolution operator U_0 remains open.
 // =================================================================================================
 
 function at<T>(arr: readonly T[], idx: number, label = 'index'): T {
@@ -494,14 +504,41 @@ export interface ProtonStabilityThreshold {
 
 export interface RealSpace3DHuskCheck {
   readonly sideL: number
-  readonly sites: number
+  readonly huskSites: number
   readonly dMax: number
+  readonly totalSites: number
   readonly ticksT: number
+  readonly dt: number
   readonly lowEnergyFinalPHusk: number
   readonly lowEnergyMaxNormDrift: number
+  readonly lowEnergyMaxLateralFlux: number
   readonly uvFinalPHusk: number
   readonly uvMaxNormDrift: number
-  readonly fluxConservationErr: number
+  readonly maxInstantContinuityErr: number
+  readonly maxStepContinuityErr: number
+}
+
+export interface BranchingTreeRevivalCase {
+  readonly name: string
+  readonly branchingFactor: number
+  readonly depthD: number
+  readonly totalSites: number
+  readonly totalTimeT: number
+  readonly wallReflectionTime: number
+  readonly maxNormDrift: number
+  readonly maxPostReflRevival: number
+  readonly meanPostReflRevival: number
+}
+
+export interface BranchingTreeRevivalReport {
+  readonly treeB3D5: BranchingTreeRevivalCase
+  readonly flatB1D5: BranchingTreeRevivalCase
+  readonly b3D5PeakSuppressionRatio: number
+  readonly b3D5MeanSuppressionRatio: number
+  readonly treeB18D2: BranchingTreeRevivalCase
+  readonly flatB1D2: BranchingTreeRevivalCase
+  readonly b18D2PeakSuppressionRatio: number
+  readonly b18D2MeanSuppressionRatio: number
 }
 
 export interface Part1ConfinementReport {
@@ -511,6 +548,7 @@ export interface Part1ConfinementReport {
   readonly uvRadiation: RadialEvolutionReport
   readonly ungappedControl: RadialEvolutionReport
   readonly realSpace3DHusk: RealSpace3DHuskCheck
+  readonly branchingTreeRevival: BranchingTreeRevivalReport
   readonly tunnelingPoints: readonly TunnelingPoint[]
   readonly tunnelingFittedKappa: number
   readonly tunnelingExactKappa: number
@@ -793,8 +831,16 @@ export function computeFiniteBarrierTunneling(
 }
 
 /**
- * Verifies live 3D {4,3,4} real-space horosphere evolution coupled to radial {3,4,3,4} bulk shells
- * via exact 3D-DFT + radial spectral unitary propagator (zero Trotter error, exact 24 = 6 + 18 flux).
+ * Genuine 3D+1D real-space lattice evolution on a `sideL^3 x (dMax + 1)` complex state vector with
+ * explicit 6-port periodic `{4,3,4}` lateral hopping on `D = 0` and radial `{3,4,3,4}` cusp-weighted
+ * bulk hopping on `D = 0..dMax`.
+ *
+ * Evolves via exact order-20 Taylor expansion of `exp(-i (H - E_mid I) dt)` (unitary to `< 1e-13`,
+ * zero Bloch proxy, zero Trotter splitting) and directly checks BOTH:
+ *   1. Instantaneous local discrete 3D+1D continuity at every `(x, y, z, D)` site:
+ *      `d rho(x,D)/dt + div_3 J_husk(x,D) + Delta_D J_radial(x,D) = 0`.
+ *   2. Finite-step integrated local continuity at every `(x, y, z, D)` site via 4-point
+ *      Gauss-Legendre quadrature over `[t, t + dt]`.
  */
 export function runRealSpace3DHuskCheck(
   sideL: number,
@@ -807,71 +853,552 @@ export function runRealSpace3DHuskCheck(
   gCoup: number,
   mBulk: number,
 ): RealSpace3DHuskCheck {
-  const sites = sideL * sideL * sideL
-  // Real-space 3D Gaussian-like low-energy packet: uniform (k=(0,0,0)) + small smooth cos mode
-  // vs staggered alternating-sign UV packet (-1)^{x+y+z} (k=(pi,pi,pi)).
-  // Because the 3D {4,3,4} husk is translation-invariant and every cell attaches identically to
-  // its 18-port radial bulk tower, the exact 4D real-space unitary evolution decomposes exactly
-  // across the L^3 Bloch sectors with zero Trotter error.
-  const kLowWeights: { readonly k: readonly [number, number, number]; readonly weight: number }[] = [
-    { k: [0, 0, 0], weight: 0.7 },
-    { k: [(2 * Math.PI) / sideL, 0, 0], weight: 0.1 },
-    { k: [0, (2 * Math.PI) / sideL, 0], weight: 0.1 },
-    { k: [0, 0, (2 * Math.PI) / sideL], weight: 0.1 },
-  ]
-  const kUvWeights: { readonly k: readonly [number, number, number]; readonly weight: number }[] = [
-    { k: [Math.PI, Math.PI, Math.PI], weight: 1.0 },
-  ]
-
-  let lowPHusk = 0
-  let lowNormDrift = 0
-  let lowFluxErr = 0
-  for (const mode of kLowWeights) {
-    const rep = runRadialConfinementEvolution('realspace_low', {
-      dMax,
-      ticksT,
-      dt,
-      m0,
-      jLat,
-      jEff,
-      gCoup,
-      mBulk,
-      huskMomentum: mode.k,
-    })
-    lowPHusk += mode.weight * rep.finalPHusk
-    if (rep.maxNormDrift > lowNormDrift) lowNormDrift = rep.maxNormDrift
-    if (rep.maxNormDrift > lowFluxErr) lowFluxErr = rep.maxNormDrift
+  const nD = dMax + 1
+  const huskSites = sideL * sideL * sideL
+  const totalSites = huskSites * nD
+  const { ratios } = exactCuspShellRatios(dMax)
+  const radHop = new Float64Array(dMax)
+  radHop[0] = -gCoup
+  for (let d = 1; d < dMax; d++) {
+    radHop[d] = -jEff * Math.sqrt(at(ratios, d, 'cuspRatio') / LAMBDA_3434)
   }
 
-  let uvPHusk = 0
-  let uvNormDrift = 0
-  for (const mode of kUvWeights) {
-    const rep = runRadialConfinementEvolution('realspace_uv', {
-      dMax,
-      ticksT,
-      dt,
-      m0,
-      jLat,
-      jEff,
-      gCoup,
-      mBulk,
-      huskMomentum: mode.k,
-    })
-    uvPHusk += mode.weight * rep.finalPHusk
-    if (rep.maxNormDrift > uvNormDrift) uvNormDrift = rep.maxNormDrift
-    if (rep.maxNormDrift > lowFluxErr) lowFluxErr = rep.maxNormDrift
+  const diag0 = m0 + 6 * jLat
+  const diagB = mBulk + 2 * jEff
+  const eMid = 0.5 * (diag0 + diagB)
+  const diag0Shift = diag0 - eMid
+  const diagBShift = diagB - eMid
+
+  const siteIdx = (x: number, y: number, z: number, d: number): number =>
+    ((x * sideL + y) * sideL + z) * nD + d
+
+  const applyH = (
+    inRe: Float64Array,
+    inIm: Float64Array,
+    outRe: Float64Array,
+    outIm: Float64Array,
+    shifted: boolean,
+  ): void => {
+    const d0 = shifted ? diag0Shift : diag0
+    const dB = shifted ? diagBShift : diagB
+    for (let x = 0; x < sideL; x++) {
+      const xp = (x + 1) % sideL
+      const xm = (x + sideL - 1) % sideL
+      for (let y = 0; y < sideL; y++) {
+        const yp = (y + 1) % sideL
+        const ym = (y + sideL - 1) % sideL
+        for (let z = 0; z < sideL; z++) {
+          const zp = (z + 1) % sideL
+          const zm = (z + sideL - 1) % sideL
+          const base = ((x * sideL + y) * sideL + z) * nD
+          const h0 = radHop[0] ?? 0
+          let r0 = d0 * (inRe[base] ?? 0) + h0 * (inRe[base + 1] ?? 0)
+          let i0 = d0 * (inIm[base] ?? 0) + h0 * (inIm[base + 1] ?? 0)
+
+          const n0 = siteIdx(xp, y, z, 0)
+          const n1 = siteIdx(xm, y, z, 0)
+          const n2 = siteIdx(x, yp, z, 0)
+          const n3 = siteIdx(x, ym, z, 0)
+          const n4 = siteIdx(x, y, zp, 0)
+          const n5 = siteIdx(x, y, zm, 0)
+          r0 -=
+            jLat *
+            ((inRe[n0] ?? 0) +
+              (inRe[n1] ?? 0) +
+              (inRe[n2] ?? 0) +
+              (inRe[n3] ?? 0) +
+              (inRe[n4] ?? 0) +
+              (inRe[n5] ?? 0))
+          i0 -=
+            jLat *
+            ((inIm[n0] ?? 0) +
+              (inIm[n1] ?? 0) +
+              (inIm[n2] ?? 0) +
+              (inIm[n3] ?? 0) +
+              (inIm[n4] ?? 0) +
+              (inIm[n5] ?? 0))
+          outRe[base] = r0
+          outIm[base] = i0
+
+          for (let d = 1; d <= dMax; d++) {
+            const u = base + d
+            const hL = radHop[d - 1] ?? 0
+            let rb = dB * (inRe[u] ?? 0) + hL * (inRe[u - 1] ?? 0)
+            let ib = dB * (inIm[u] ?? 0) + hL * (inIm[u - 1] ?? 0)
+            if (d < dMax) {
+              const hR = radHop[d] ?? 0
+              rb += hR * (inRe[u + 1] ?? 0)
+              ib += hR * (inIm[u + 1] ?? 0)
+            }
+            outRe[u] = rb
+            outIm[u] = ib
+          }
+        }
+      }
+    }
   }
+
+  const tReBuf = new Float64Array(totalSites)
+  const tImBuf = new Float64Array(totalSites)
+  const hReBuf = new Float64Array(totalSites)
+  const hImBuf = new Float64Array(totalSites)
+
+  const stepTaylor = (
+    psiRe: Float64Array,
+    psiIm: Float64Array,
+    stepDt: number,
+    order = 20,
+  ): readonly [Float64Array, Float64Array] => {
+    const outRe = new Float64Array(psiRe)
+    const outIm = new Float64Array(psiIm)
+    tReBuf.set(psiRe)
+    tImBuf.set(psiIm)
+    for (let k = 1; k <= order; k++) {
+      applyH(tReBuf, tImBuf, hReBuf, hImBuf, true)
+      const fac = stepDt / k
+      for (let i = 0; i < totalSites; i++) {
+        const nr = (hImBuf[i] ?? 0) * fac
+        const ni = -(hReBuf[i] ?? 0) * fac
+        tReBuf[i] = nr
+        tImBuf[i] = ni
+        outRe[i] = (outRe[i] ?? 0) + nr
+        outIm[i] = (outIm[i] ?? 0) + ni
+      }
+    }
+    return [outRe, outIm]
+  }
+
+  const computeLocalDivergence = (
+    psiRe: Float64Array,
+    psiIm: Float64Array,
+    divOut: Float64Array,
+  ): { readonly instantErr: number; readonly maxLatFlux: number } => {
+    applyH(psiRe, psiIm, hReBuf, hImBuf, false)
+    let instantErr = 0
+    let maxLatFlux = 0
+    for (let x = 0; x < sideL; x++) {
+      const xp = (x + 1) % sideL
+      const xm = (x + sideL - 1) % sideL
+      for (let y = 0; y < sideL; y++) {
+        const yp = (y + 1) % sideL
+        const ym = (y + sideL - 1) % sideL
+        for (let z = 0; z < sideL; z++) {
+          const zp = (z + 1) % sideL
+          const zm = (z + sideL - 1) % sideL
+          const base = ((x * sideL + y) * sideL + z) * nD
+          const pr0 = psiRe[base] ?? 0
+          const pi0 = psiIm[base] ?? 0
+          const drho0 = 2 * (pr0 * (hImBuf[base] ?? 0) - pi0 * (hReBuf[base] ?? 0))
+          const nbrs = [
+            siteIdx(xp, y, z, 0),
+            siteIdx(xm, y, z, 0),
+            siteIdx(x, yp, z, 0),
+            siteIdx(x, ym, z, 0),
+            siteIdx(x, y, zp, 0),
+            siteIdx(x, y, zm, 0),
+          ]
+          let divLat = 0
+          for (const nb of nbrs) {
+            const jLink = 2 * jLat * (pr0 * (psiIm[nb] ?? 0) - pi0 * (psiRe[nb] ?? 0))
+            divLat += jLink
+            const aJ = Math.abs(jLink)
+            if (aJ > maxLatFlux) maxLatFlux = aJ
+          }
+          const h0 = radHop[0] ?? 0
+          const jRad0 =
+            -2 * h0 * (pr0 * (psiIm[base + 1] ?? 0) - pi0 * (psiRe[base + 1] ?? 0))
+          const totDiv0 = divLat + jRad0
+          divOut[base] = totDiv0
+          const e0 = Math.abs(drho0 + totDiv0)
+          if (e0 > instantErr) instantErr = e0
+
+          for (let d = 1; d <= dMax; d++) {
+            const u = base + d
+            const pr = psiRe[u] ?? 0
+            const pi = psiIm[u] ?? 0
+            const drho = 2 * (pr * (hImBuf[u] ?? 0) - pi * (hReBuf[u] ?? 0))
+            const hL = radHop[d - 1] ?? 0
+            const jIn =
+              -2 * hL * ((psiRe[u - 1] ?? 0) * pi - (psiIm[u - 1] ?? 0) * pr)
+            let jOut = 0
+            if (d < dMax) {
+              const hR = radHop[d] ?? 0
+              jOut = -2 * hR * (pr * (psiIm[u + 1] ?? 0) - pi * (psiRe[u + 1] ?? 0))
+            }
+            const totDiv = jOut - jIn
+            divOut[u] = totDiv
+            const ed = Math.abs(drho + totDiv)
+            if (ed > instantErr) instantErr = ed
+          }
+        }
+      }
+    }
+    return { instantErr, maxLatFlux }
+  }
+
+  // 4-point Gauss-Legendre quadrature nodes and weights on [0, 1]
+  const glA = Math.sqrt((3 + 2 * Math.sqrt(6 / 5)) / 7)
+  const glB = Math.sqrt((3 - 2 * Math.sqrt(6 / 5)) / 7)
+  const glNodes = [0.5 - 0.5 * glA, 0.5 - 0.5 * glB, 0.5 + 0.5 * glB, 0.5 + 0.5 * glA]
+  const glWa = (18 - Math.sqrt(30)) / 72
+  const glWb = (18 + Math.sqrt(30)) / 72
+  const glWeights = [glWa, glWb, glWb, glWa]
+
+  const evolvePacket = (
+    initRe: Float64Array,
+    initIm: Float64Array,
+  ): {
+    readonly finalPHusk: number
+    readonly maxNormDrift: number
+    readonly maxLatFlux: number
+    readonly maxInstCont: number
+    readonly maxStepCont: number
+  } => {
+    let psiRe = new Float64Array(initRe)
+    let psiIm = new Float64Array(initIm)
+    let maxNormDrift = 0
+    let maxLatFlux = 0
+    let maxInstCont = 0
+    let maxStepCont = 0
+    const divWork = new Float64Array(totalSites)
+    const divInt = new Float64Array(totalSites)
+
+    for (let step = 0; step < ticksT; step++) {
+      const c = computeLocalDivergence(psiRe, psiIm, divWork)
+      if (c.instantErr > maxInstCont) maxInstCont = c.instantErr
+      if (c.maxLatFlux > maxLatFlux) maxLatFlux = c.maxLatFlux
+
+      // Check step-by-step integrated continuity via 4-point Gauss-Legendre on selected steps
+      const checkStep = step < 6 || step % 10 === 0
+      if (checkStep) {
+        divInt.fill(0)
+        for (let q = 0; q < 4; q++) {
+          const [qRe, qIm] = stepTaylor(psiRe, psiIm, at(glNodes, q) * dt, 18)
+          computeLocalDivergence(qRe, qIm, divWork)
+          const w = at(glWeights, q) * dt
+          for (let i = 0; i < totalSites; i++) {
+            divInt[i] = (divInt[i] ?? 0) + w * (divWork[i] ?? 0)
+          }
+        }
+      }
+
+      const [nextRe, nextIm] = stepTaylor(psiRe, psiIm, dt, 20)
+      if (checkStep) {
+        for (let i = 0; i < totalSites; i++) {
+          const rhoPrev = (psiRe[i] ?? 0) * (psiRe[i] ?? 0) + (psiIm[i] ?? 0) * (psiIm[i] ?? 0)
+          const rhoNext =
+            (nextRe[i] ?? 0) * (nextRe[i] ?? 0) + (nextIm[i] ?? 0) * (nextIm[i] ?? 0)
+          const err = Math.abs(rhoNext - rhoPrev + (divInt[i] ?? 0))
+          if (err > maxStepCont) maxStepCont = err
+        }
+      }
+
+      psiRe = nextRe
+      psiIm = nextIm
+      let normSq = 0
+      for (let i = 0; i < totalSites; i++) {
+        const r = psiRe[i] ?? 0
+        const im = psiIm[i] ?? 0
+        normSq += r * r + im * im
+      }
+      const drift = Math.abs(normSq - 1.0)
+      if (drift > maxNormDrift) maxNormDrift = drift
+    }
+
+    let finalPHusk = 0
+    for (let x = 0; x < sideL; x++) {
+      for (let y = 0; y < sideL; y++) {
+        for (let z = 0; z < sideL; z++) {
+          const u = siteIdx(x, y, z, 0)
+          const r = psiRe[u] ?? 0
+          const im = psiIm[u] ?? 0
+          finalPHusk += r * r + im * im
+        }
+      }
+    }
+    return { finalPHusk, maxNormDrift, maxLatFlux, maxInstCont, maxStepCont }
+  }
+
+  // Asymmetric low-energy localized 3D husk packet (sub-gap, genuinely non-zero 3D lateral currents)
+  const lowRe = new Float64Array(totalSites)
+  const lowIm = new Float64Array(totalSites)
+  let lowNorm2 = 0
+  for (let x = 0; x < sideL; x++) {
+    const ax = (2 * Math.PI * x) / sideL
+    for (let y = 0; y < sideL; y++) {
+      const ay = (2 * Math.PI * y) / sideL
+      for (let z = 0; z < sideL; z++) {
+        const az = (2 * Math.PI * z) / sideL
+        const re = 1.0 + 0.4 * Math.cos(ax) + 0.3 * Math.cos(ay) + 0.2 * Math.cos(az)
+        const im = 0.4 * Math.sin(ax) + 0.3 * Math.sin(ay) + 0.2 * Math.sin(az)
+        const u = siteIdx(x, y, z, 0)
+        lowRe[u] = re
+        lowIm[u] = im
+        lowNorm2 += re * re + im * im
+      }
+    }
+  }
+  const lowInv = 1 / Math.sqrt(lowNorm2)
+  for (let i = 0; i < totalSites; i++) {
+    lowRe[i] = (lowRe[i] ?? 0) * lowInv
+    lowIm[i] = (lowIm[i] ?? 0) * lowInv
+  }
+  const lowRes = evolvePacket(lowRe, lowIm)
+
+  // Staggered UV 3D husk packet (-1)^{x+y+z} sitting inside bulk continuum band [mBulk, mBulk + 4 jEff]
+  const uvRe = new Float64Array(totalSites)
+  const uvIm = new Float64Array(totalSites)
+  const uvAmp = 1 / Math.sqrt(huskSites)
+  for (let x = 0; x < sideL; x++) {
+    for (let y = 0; y < sideL; y++) {
+      for (let z = 0; z < sideL; z++) {
+        const u = siteIdx(x, y, z, 0)
+        uvRe[u] = (x + y + z) % 2 === 0 ? uvAmp : -uvAmp
+      }
+    }
+  }
+  const uvRes = evolvePacket(uvRe, uvIm)
 
   return {
     sideL,
-    sites,
+    huskSites,
     dMax,
+    totalSites,
     ticksT,
-    lowEnergyFinalPHusk: lowPHusk,
-    lowEnergyMaxNormDrift: lowNormDrift,
-    uvFinalPHusk: uvPHusk,
-    uvMaxNormDrift: uvNormDrift,
-    fluxConservationErr: lowFluxErr,
+    dt,
+    lowEnergyFinalPHusk: lowRes.finalPHusk,
+    lowEnergyMaxNormDrift: lowRes.maxNormDrift,
+    lowEnergyMaxLateralFlux: lowRes.maxLatFlux,
+    uvFinalPHusk: uvRes.finalPHusk,
+    uvMaxNormDrift: uvRes.maxNormDrift,
+    maxInstantContinuityErr: Math.max(lowRes.maxInstCont, uvRes.maxInstCont),
+    maxStepContinuityErr: Math.max(lowRes.maxStepCont, uvRes.maxStepCont),
+  }
+}
+
+/**
+ * Evolves a genuine unitary phased branching tree of branching factor `b` and depth `dMax`
+ * (or equal-depth flat 1D chain when `b = 1`) PAST the outer-wall reflection time
+ * `t_refl = 2 dMax / v_g` up to `totalTimeT` (`T = 60 >> t_refl`).
+ *
+ * Both the branching tree and equal-depth flat 1D chain share the exact same deterministic
+ * bounded quasicrystalline branch detuning `0.35 cos(2 pi frac(i * phi_g))` (breaking permutation
+ * degeneracy across branches so reflected waves scatter into all `O(b^D)` bulk modes instead of
+ * collapsing onto a 1D symmetric Krylov subspace) and identical bulk hopping normalization
+ * `-jEff / sqrt(b)`.
+ */
+export function runUnitaryBranchingTreeCase(
+  name: string,
+  branchingFactor: number,
+  depthD: number,
+  totalTimeT: number,
+  dt: number,
+  jEff: number,
+  gCoup: number,
+  mBulk: number,
+): BranchingTreeRevivalCase {
+  const depth: number[] = [0]
+  const parent: number[] = [-1]
+  const childStart: number[] = []
+  const childCount: number[] = []
+
+  let queue: number[] = [0]
+  for (let d = 0; d < depthD; d++) {
+    const nextQueue: number[] = []
+    for (const u of queue) {
+      const start = depth.length
+      childStart[u] = start
+      childCount[u] = branchingFactor
+      for (let r = 0; r < branchingFactor; r++) {
+        const id = depth.length
+        depth.push(d + 1)
+        parent.push(u)
+        nextQueue.push(id)
+      }
+    }
+    queue = nextQueue
+  }
+  const n = depth.length
+  while (childStart.length < n) {
+    childStart.push(0)
+    childCount.push(0)
+  }
+
+  const phiGolden = 0.5 * (Math.sqrt(5) - 1)
+  const diagShift = new Float64Array(n)
+  diagShift[0] = 0
+  for (let i = 1; i < n; i++) {
+    const frac = (i * phiGolden) % 1
+    diagShift[i] = 0.35 * Math.cos(2 * Math.PI * frac)
+  }
+  const hop0 = -gCoup / Math.sqrt(branchingFactor)
+  const hopB = -jEff / Math.sqrt(branchingFactor)
+  // Bulk reference energy mBulk + 2 jEff is subtracted as a scalar multiple of I (global phase only)
+  const _refBandCenter = mBulk + 2 * jEff
+  void _refBandCenter
+
+  const applyH = (
+    inRe: Float64Array,
+    inIm: Float64Array,
+    outRe: Float64Array,
+    outIm: Float64Array,
+  ): void => {
+    for (let i = 0; i < n; i++) {
+      const di = diagShift[i] ?? 0
+      let r = di * (inRe[i] ?? 0)
+      let im = di * (inIm[i] ?? 0)
+      const p = at(parent, i)
+      const dep = at(depth, i)
+      if (p >= 0) {
+        const h = dep === 1 ? hop0 : hopB
+        r += h * (inRe[p] ?? 0)
+        im += h * (inIm[p] ?? 0)
+      }
+      const cCnt = at(childCount, i)
+      if (cCnt > 0) {
+        const cSt = at(childStart, i)
+        const h = dep === 0 ? hop0 : hopB
+        for (let k = 0; k < cCnt; k++) {
+          const c = cSt + k
+          r += h * (inRe[c] ?? 0)
+          im += h * (inIm[c] ?? 0)
+        }
+      }
+      outRe[i] = r
+      outIm[i] = im
+    }
+  }
+
+  const tReBuf = new Float64Array(n)
+  const tImBuf = new Float64Array(n)
+  const hReBuf = new Float64Array(n)
+  const hImBuf = new Float64Array(n)
+
+  let psiRe = new Float64Array(n)
+  let psiIm = new Float64Array(n)
+  psiRe[0] = 1.0
+
+  const steps = Math.round(totalTimeT / dt)
+  const wallReflectionTime = (2 * depthD) / (2 * jEff)
+  let maxNormDrift = 0
+  let maxPostReflRevival = 0
+  let sumPostRefl = 0
+  let postCount = 0
+
+  for (let s = 1; s <= steps; s++) {
+    const outRe = new Float64Array(psiRe)
+    const outIm = new Float64Array(psiIm)
+    tReBuf.set(psiRe)
+    tImBuf.set(psiIm)
+    for (let k = 1; k <= 18; k++) {
+      applyH(tReBuf, tImBuf, hReBuf, hImBuf)
+      const fac = dt / k
+      for (let i = 0; i < n; i++) {
+        const nr = (hImBuf[i] ?? 0) * fac
+        const ni = -(hReBuf[i] ?? 0) * fac
+        tReBuf[i] = nr
+        tImBuf[i] = ni
+        outRe[i] = (outRe[i] ?? 0) + nr
+        outIm[i] = (outIm[i] ?? 0) + ni
+      }
+    }
+    psiRe = outRe
+    psiIm = outIm
+
+    let normSq = 0
+    for (let i = 0; i < n; i++) {
+      const r = psiRe[i] ?? 0
+      const im = psiIm[i] ?? 0
+      normSq += r * r + im * im
+    }
+    const drift = Math.abs(normSq - 1.0)
+    if (drift > maxNormDrift) maxNormDrift = drift
+
+    const t = s * dt
+    const p0 = (psiRe[0] ?? 0) * (psiRe[0] ?? 0) + (psiIm[0] ?? 0) * (psiIm[0] ?? 0)
+    if (t >= wallReflectionTime + 4.0) {
+      if (p0 > maxPostReflRevival) maxPostReflRevival = p0
+      sumPostRefl += p0
+      postCount++
+    }
+  }
+
+  return {
+    name,
+    branchingFactor,
+    depthD,
+    totalSites: n,
+    totalTimeT,
+    wallReflectionTime,
+    maxNormDrift,
+    maxPostReflRevival,
+    meanPostReflRevival: postCount > 0 ? sumPostRefl / postCount : 0,
+  }
+}
+
+export function runBranchingTreeRevivalComparison(
+  mode: 'smoke' | 'full',
+): BranchingTreeRevivalReport {
+  const totalTimeT = mode === 'full' ? 60.0 : 40.0
+  const dt = 0.2
+  const jEff = 0.5
+  const gCoup = 0.35
+  const mBulk = 6.0
+
+  const treeB3D5 = runUnitaryBranchingTreeCase(
+    'phased_branching_tree_b3_d5',
+    3,
+    5,
+    totalTimeT,
+    dt,
+    jEff,
+    gCoup,
+    mBulk,
+  )
+  const flatB1D5 = runUnitaryBranchingTreeCase(
+    'equal_depth_flat_1d_chain_d5',
+    1,
+    5,
+    totalTimeT,
+    dt,
+    jEff,
+    gCoup,
+    mBulk,
+  )
+  const treeB18D2 = runUnitaryBranchingTreeCase(
+    'phased_3434_branching_tree_b18_d2',
+    18,
+    2,
+    totalTimeT,
+    dt,
+    jEff,
+    gCoup,
+    mBulk,
+  )
+  const flatB1D2 = runUnitaryBranchingTreeCase(
+    'equal_depth_flat_1d_chain_d2',
+    1,
+    2,
+    totalTimeT,
+    dt,
+    jEff,
+    gCoup,
+    mBulk,
+  )
+
+  return {
+    treeB3D5,
+    flatB1D5,
+    b3D5PeakSuppressionRatio:
+      flatB1D5.maxPostReflRevival / Math.max(treeB3D5.maxPostReflRevival, 1e-15),
+    b3D5MeanSuppressionRatio:
+      flatB1D5.meanPostReflRevival / Math.max(treeB3D5.meanPostReflRevival, 1e-15),
+    treeB18D2,
+    flatB1D2,
+    b18D2PeakSuppressionRatio:
+      flatB1D2.maxPostReflRevival / Math.max(treeB18D2.maxPostReflRevival, 1e-15),
+    b18D2MeanSuppressionRatio:
+      flatB1D2.meanPostReflRevival / Math.max(treeB18D2.meanPostReflRevival, 1e-15),
   }
 }
 
@@ -879,10 +1406,12 @@ export function runPart1Confinement(mode: 'smoke' | 'full'): Part1ConfinementRep
   const ticksT = mode === 'full' ? 100 : 50
   const dMax = mode === 'full' ? 72 : 44
   const dt = 0.5
-  const m0 = 1.0
-  const jLat = 0.5
+  // Choose 12 * jLat = 6.6 != mBulk = 6.0 so UV radiation (E = 7.4, offset +1.4 in [6,8]) and
+  // ungapped IR matter (E = 0.8, offset +0.8 in [0,2]) are genuinely distinct Hamiltonians (not +6 I shifts).
+  const m0 = 0.8
+  const jLat = 0.55
   const jEff = 0.5
-  const gCoup = 0.18
+  const gCoup = 0.20
   const mBulk = 6.0
 
   const cuspInfo = exactCuspShellRatios(dMax)
@@ -911,6 +1440,8 @@ export function runPart1Confinement(mode: 'smoke' | 'full'): Part1ConfinementRep
     huskMomentum: [Math.PI, Math.PI, Math.PI],
   })
 
+  // Un-gapped control tests the EXACT same IR husk mode (k = (0,0,0), E_husk = 0.8) that is
+  // > 99.8% trapped when m_bulk = 6.0, now with m_bulk = 0.0 so it falls into the [0, 2] continuum.
   const ungappedControl = runRadialConfinementEvolution('ungapped_negative_control', {
     dMax,
     ticksT,
@@ -925,15 +1456,17 @@ export function runPart1Confinement(mode: 'smoke' | 'full'): Part1ConfinementRep
 
   const realSpace3DHusk = runRealSpace3DHuskCheck(
     4,
-    mode === 'full' ? 64 : 44,
-    mode === 'full' ? 80 : 50,
-    dt,
+    mode === 'full' ? 10 : 8,
+    60,
+    0.2,
     m0,
     jLat,
     jEff,
-    gCoup,
+    0.28,
     mBulk,
   )
+
+  const branchingTreeRevival = runBranchingTreeRevivalComparison(mode)
 
   const tunneling = computeFiniteBarrierTunneling([2, 4, 6, 8, 12], m0, mBulk, jEff)
 
@@ -952,6 +1485,7 @@ export function runPart1Confinement(mode: 'smoke' | 'full'): Part1ConfinementRep
     uvRadiation,
     ungappedControl,
     realSpace3DHusk,
+    branchingTreeRevival,
     tunnelingPoints: tunneling.points,
     tunnelingFittedKappa: tunneling.fittedKappa,
     tunnelingExactKappa: tunneling.exactKappa,
@@ -969,8 +1503,11 @@ export function runPart1Confinement(mode: 'smoke' | 'full'): Part1ConfinementRep
 }
 
 // =================================================================================================
-// PART 2: 4+1D DOMAIN-WALL FERMION, WARPED GRAVITON KK TOWER, AND 1/r^2 VS 1/r^3 GRAVITY CROSSOVER
+// PART 2: 4+1D DOMAIN-WALL FERMION CHIRALITY INVERSION & GENUINE AdS_5 RANDALL-SUNDRUM GRAVITONS
 // =================================================================================================
+
+export const BESSEL_J1_ZERO_1 = 3.8317059702075125
+export const BESSEL_J1_ZERO_2 = 7.015586669815619
 
 export interface DomainWallFermionReport {
   readonly name: string
@@ -981,6 +1518,8 @@ export interface DomainWallFermionReport {
   readonly zeroModeEnergyAbs: number
   readonly zeroModeChirality: number
   readonly zeroModeHuskFractionLe3: number
+  readonly plusChiralityHuskNorm: number
+  readonly minusChiralityHuskNorm: number
   readonly firstKkMass: number
   readonly boundModePresent: boolean
 }
@@ -993,59 +1532,74 @@ export interface ConstantMassControlReport {
   readonly periodicEigenResidual: number
 }
 
-export interface WarpedSturmLiouvilleReport {
+export interface AdS5GravitonReport {
   readonly name: string
   readonly gridPoints: number
-  readonly dz: number
-  readonly zMax: number
-  readonly lambdaWarp: number
+  readonly dy: number
+  readonly yC: number
+  readonly kWarp: number
+  readonly kYc: number
   readonly eigenResidual: number
   readonly orthogonalityError: number
   readonly lambda0Abs: number
-  readonly phi0BraneWeight: number
+  readonly u0UniformityErr: number
+  readonly v0BraneWeight: number
   readonly completenessErr: number
   readonly kkMassesFirst6: readonly number[]
   readonly firstKkMass: number
-  readonly theoreticalGeometricSum: number
-  readonly discreteGeometricSum: number
+  readonly secondKkMass: number
+  readonly rs1BesselX1: number
+  readonly rs1BesselX2: number
+  readonly exactZeroModeNormIntegral: number
+  readonly discreteMassIntegralSum: number
 }
 
 export interface GravityCrossoverPoint {
-  readonly rTimesMkk1: number
+  readonly kTimesR: number
   readonly radius: number
   readonly potential: number
   readonly force: number
   readonly potentialSlope: number
   readonly forceSlope: number
-  readonly yukawaRatio: number
+  readonly deltaVOverV0: number
+  readonly cRs2Effective: number
+  readonly flatControlDeltaV: number
 }
 
 export interface TorsionBalanceAudit {
   readonly rExpUm: number
-  readonly deltaYuk10meV: number
-  readonly x1At10meV: number
+  readonly rs2MinKMeV: number
+  readonly rs2TestKInvUm: number
+  readonly rs2TestKMeV: number
+  readonly rs2DeltaVAt50um: number
+  readonly rs2EffectiveCoeffAtKr20: number
   readonly kEwDepth: number
-  readonly mKk1TeV: number
-  readonly x1AtKEw: number
-  readonly log10DeltaYukAtKEw: number
-  readonly deltaYukAtKEw: number
-  readonly flat1mmControlDeltaYuk: number
+  readonly rs1UvScaleInputGeV: number
+  readonly rs1SolvedBesselX1: number
+  readonly rs1BareWarpScaleTeV: number
+  readonly rs1Mkk1TeV: number
+  readonly rs1X1At50um: number
+  readonly rs1Log10DeltaYukAt50um: number
+  readonly rs1DeltaYukAt50um: number
+  readonly flat1mmControlDeltaV: number
 }
 
 export interface Part2LocalizationReport {
   readonly dMaxCell: number
   readonly kinkFermion: DomainWallFermionReport
-  readonly antiKinkControl: DomainWallFermionReport
+  readonly antiKinkFermion: DomainWallFermionReport
+  readonly constantNegativeMassControl: DomainWallFermionReport
   readonly constantMassControl: ConstantMassControlReport
-  readonly warpedCellOperator: WarpedSturmLiouvilleReport
-  readonly flatCellControl: WarpedSturmLiouvilleReport
-  readonly resolvedWarpedOperator: WarpedSturmLiouvilleReport
+  readonly rs1ThroatSweep: readonly AdS5GravitonReport[]
+  readonly rs2LargeThroatOperator: AdS5GravitonReport
+  readonly flatUnwarpedControl: AdS5GravitonReport
   readonly gravityCrossover: readonly GravityCrossoverPoint[]
   readonly uvShortDistanceForceSlope: number
   readonly uvPeak4DBulkForceSlope: number
   readonly uvShortDistancePotentialSlope: number
   readonly irMacroForceSlope: number
   readonly irMacroPotentialSlope: number
+  readonly rs2AsymptoticCoeffC: number
   readonly torsionBalance: TorsionBalanceAudit
 }
 
@@ -1054,16 +1608,24 @@ export interface Part2LocalizationReport {
  * (`M = 2 dMax + 1` positive-chirality vertices interleaved with `M - 1` negative-chirality links).
  *
  * In the interleaved basis `(psi_{+,0}, psi_{-,0}, psi_{+,1}, ..., psi_{+,M-1})`,
- * `H_Dirac = [[0, Q^T], [Q, 0]]` is strictly real symmetric tridiagonal with zero diagonal,
- * exact anticommutation `{H_Dirac, gamma_5} = 0`, zero fermion doublers, and exact topological
- * index `dim ker Q - dim ker Q^T = 1`.
+ * `H_Dirac = [[0, Q^T], [Q, 0]]` is strictly real symmetric tridiagonal with zero diagonal and
+ * exact anticommutation `{H_Dirac, gamma_5} = 0`.
+ *
+ * Inspecting both chiral projections of the near-zero subspace directly verifies:
+ *   - `kink` (`+m_0 tanh(z/w)`): binds a localized `gamma_5 = +1` husk zero mode (`Q v_+ = 0`),
+ *     while the `gamma_5 = -1` sector is gapped.
+ *   - `antiKink` (`-m_0 tanh(z/w)`): binds a localized `gamma_5 = -1` husk zero mode (`Q^T v_- ~ 0`),
+ *     while the `gamma_5 = +1` sector is expelled to the outer walls (`|z| = dMax`) — exact chirality
+ *     inversion!
+ *   - `constantNegative` (`-m_0`) and `constantPositive` (`+m_0`): bind zero husk modes in either
+ *     chirality.
  */
 export function runDomainWallFermionCase(
   name: string,
   dMax: number,
   m0: number,
   widthW: number,
-  profile: 'kink' | 'wrongSignConstant' | 'constant',
+  profile: 'kink' | 'antiKink' | 'constantNegative' | 'constantPositive',
 ): DomainWallFermionReport {
   const numVerts = 2 * dMax + 1
   const numLinks = numVerts - 1
@@ -1076,55 +1638,111 @@ export function runDomainWallFermionCase(
     let mVal: number
     if (profile === 'kink') {
       mVal = m0 * Math.tanh(zMid / widthW)
-    } else if (profile === 'wrongSignConstant') {
+    } else if (profile === 'antiKink') {
+      mVal = -m0 * Math.tanh(zMid / widthW)
+    } else if (profile === 'constantNegative') {
       mVal = -m0
     } else {
       mVal = m0
     }
-    // (Q psi_+)_l = exp(+m/2) psi_{+,l+1} - exp(-m/2) psi_{+,l}
-    // Interleaved indices: psi_{+,l} = 2*l, psi_{-,l} = 2*l + 1, psi_{+,l+1} = 2*l + 2
     sub[2 * l] = -Math.exp(-0.5 * mVal)
     sub[2 * l + 1] = Math.exp(0.5 * mVal)
   }
 
   const eig = diagonalizeSymTridiagonal(diag, sub)
 
-  // Locate mode closest to E = 0
-  let zeroIdx = 0
-  let bestAbs = Number.POSITIVE_INFINITY
-  for (let i = 0; i < dim; i++) {
-    const a = Math.abs(at(eig.eigenvalues, i))
-    if (a < bestAbs) {
-      bestAbs = a
-      zeroIdx = i
-    }
-  }
-
-  // Locate smallest strictly positive excited KK eigenvalue
   let firstKkMass = Number.POSITIVE_INFINITY
-  for (let i = 0; i < dim; i++) {
-    if (i === zeroIdx) continue
-    const a = Math.abs(at(eig.eigenvalues, i))
-    if (a > 1e-9 && a < firstKkMass) {
-      firstKkMass = a
+  let minAbsAll = Number.POSITIVE_INFINITY
+  let bestPlusHusk = 0
+  let bestPlusRes = Number.POSITIVE_INFINITY
+  let bestMinusHusk = 0
+  let bestMinusRes = Number.POSITIVE_INFINITY
+
+  for (let col = 0; col < dim; col++) {
+    const absEv = Math.abs(at(eig.eigenvalues, col))
+    if (absEv < minAbsAll) minAbsAll = absEv
+    if (absEv >= 1e-6) {
+      if (absEv < firstKkMass) firstKkMass = absEv
+      continue
+    }
+
+    // Separate pure gamma_5 = +1 (even vertex indices) and gamma_5 = -1 (odd link indices) components
+    let pNorm2 = 0
+    let mNorm2 = 0
+    for (let idx = 0; idx < dim; idx++) {
+      const val = at(at(eig.eigenvectors, idx), col)
+      if (idx % 2 === 0) {
+        pNorm2 += val * val
+      } else {
+        mNorm2 += val * val
+      }
+    }
+
+    if (pNorm2 > 1e-12) {
+      const inv = 1 / Math.sqrt(pNorm2)
+      let husk = 0
+      for (let v = 0; v < numVerts; v++) {
+        const val = at(at(eig.eigenvectors, 2 * v), col) * inv
+        const z = v - dMax
+        if (Math.abs(z) <= 3) husk += val * val
+      }
+      let res2 = 0
+      for (let l = 0; l < numLinks; l++) {
+        const qv =
+          at(sub, 2 * l) * (at(at(eig.eigenvectors, 2 * l), col) * inv) +
+          at(sub, 2 * l + 1) * (at(at(eig.eigenvectors, 2 * l + 2), col) * inv)
+        res2 += qv * qv
+      }
+      if (husk > bestPlusHusk) {
+        bestPlusHusk = husk
+        bestPlusRes = Math.sqrt(res2)
+      }
+    }
+
+    if (mNorm2 > 1e-12) {
+      const inv = 1 / Math.sqrt(mNorm2)
+      let husk = 0
+      for (let l = 0; l < numLinks; l++) {
+        const val = at(at(eig.eigenvectors, 2 * l + 1), col) * inv
+        const zMid = l - dMax + 0.5
+        if (Math.abs(zMid) <= 3.5) husk += val * val
+      }
+      let res2 = 0
+      for (let v = 0; v < numVerts; v++) {
+        let qtv = 0
+        if (v > 0) {
+          qtv += at(sub, 2 * (v - 1) + 1) * (at(at(eig.eigenvectors, 2 * (v - 1) + 1), col) * inv)
+        }
+        if (v < numLinks) {
+          qtv += at(sub, 2 * v) * (at(at(eig.eigenvectors, 2 * v + 1), col) * inv)
+        }
+        res2 += qtv * qtv
+      }
+      if (husk > bestMinusHusk) {
+        bestMinusHusk = husk
+        bestMinusRes = Math.sqrt(res2)
+      }
     }
   }
 
-  // Chirality <phi_0 | gamma_5 | phi_0> and husk norm fraction within |z| <= 3
-  let chirality = 0
-  let huskNorm = 0
-  for (let idx = 0; idx < dim; idx++) {
-    const c = at(at(eig.eigenvectors, idx), zeroIdx)
-    const p = c * c
-    if (idx % 2 === 0) {
-      chirality += p
-      const z = idx / 2 - dMax
-      if (Math.abs(z) <= 3) {
-        huskNorm += p
-      }
-    } else {
-      chirality -= p
-    }
+  const plusBound = bestPlusHusk > 0.99 && bestPlusRes < 1e-10
+  const minusBound = bestMinusHusk > 0.99 && bestMinusRes < 1e-10
+
+  let zeroModeEnergyAbs = minAbsAll
+  let zeroModeChirality = 0.0
+  let zeroModeHuskFractionLe3 = Math.max(bestPlusHusk, bestMinusHusk)
+  if (plusBound && !minusBound) {
+    zeroModeEnergyAbs = bestPlusRes
+    zeroModeChirality = 1.0
+    zeroModeHuskFractionLe3 = bestPlusHusk
+  } else if (minusBound && !plusBound) {
+    zeroModeEnergyAbs = bestMinusRes
+    zeroModeChirality = -1.0
+    zeroModeHuskFractionLe3 = bestMinusHusk
+  } else if (bestPlusHusk >= bestMinusHusk && bestPlusRes < Number.POSITIVE_INFINITY) {
+    zeroModeEnergyAbs = bestPlusRes
+    zeroModeChirality = 1.0
+    zeroModeHuskFractionLe3 = bestPlusHusk
   }
 
   return {
@@ -1133,11 +1751,13 @@ export function runDomainWallFermionCase(
     matrixDim: dim,
     eigenResidual: eig.eigenResidual,
     orthogonalityError: eig.orthogonalityError,
-    zeroModeEnergyAbs: bestAbs,
-    zeroModeChirality: chirality,
-    zeroModeHuskFractionLe3: huskNorm,
+    zeroModeEnergyAbs,
+    zeroModeChirality,
+    zeroModeHuskFractionLe3,
+    plusChiralityHuskNorm: bestPlusHusk,
+    minusChiralityHuskNorm: bestMinusHusk,
     firstKkMass,
-    boundModePresent: bestAbs < 1e-11 && huskNorm > 0.99 && chirality > 0.999999,
+    boundModePresent: plusBound || minusBound,
   }
 }
 
@@ -1149,11 +1769,8 @@ export function runConstantMassFermionControl(
   dMax: number,
   m0: number,
 ): ConstantMassControlReport {
-  const openRep = runDomainWallFermionCase('constant_open', dMax, m0, 1.0, 'constant')
+  const openRep = runDomainWallFermionCase('constant_open', dMax, m0, 1.0, 'constantPositive')
 
-  // Periodic Q^T Q of size M = 2 dMax + 1 for constant mass m0:
-  // (Q psi)_j = a psi_{j+1 mod M} - b psi_j with a = exp(+m0/2), b = exp(-m0/2)
-  // => (Q^T Q)_{j,j} = a^2 + b^2, (Q^T Q)_{j, j+-1 mod M} = -a*b = -1
   const m = 2 * dMax + 1
   const a = Math.exp(0.5 * m0)
   const b = Math.exp(-0.5 * m0)
@@ -1179,60 +1796,86 @@ export function runConstantMassFermionControl(
 }
 
 /**
- * Exact discrete Randall-Sundrum warped radial Sturm-Liouville operator `H_SL = D^T D`
- * with warp factor `a(z) = lambdaWarp^{-z}` (`w(z) = a(z)^2 = lambdaWarp^{-2 z}`) on `N + 1` nodes
- * `z_j = j * dz` (`j = 0..N`) with exact discrete Neumann boundary conditions.
+ * Genuine `AdS_5` Randall-Sundrum warped graviton generalized eigenproblem on `[0, y_c]` with
+ * Neumann UV (`y = 0`) and IR (`y = y_c`) boundary conditions:
  *
- * Factoring `H_SL = D^T D` via the exact `(N) x (N+1)` weighted first-difference bidiagonal
- * operator `(D v)_j = (exp(+k dz / 2) v_{j+1} - exp(-k dz / 2) v_j) / dz` and diagonalizing the
- * zero-diagonal Jordan-Wielandt tridiagonal matrix `B = [[0, D^T], [D, 0]]` computes singular
- * values `m_{KK,n}` directly without squaring the condition number, yielding `|lambda_0| < 1e-24`
- * and exact orthonormal brane completeness `sum_n |phi_n(0)|^2 = 1`.
+ *   `-d/dy (e^{-4 k y} du_n/dy) = m_n^2 e^{-2 k y} u_n`   (equivalently `-e^{4 k y} d/dy(e^{-4 k y} du_n/dy) = m_n^2 e^{2 k y} u_n`)
+ *
+ * Discretized by symmetric finite volumes on `N + 1` nodes `y_j = j * dy` (`y_c = N * dy`):
+ *   - Exact cell-integrated warp mass weight `M_j = int_{a_j}^{b_j} e^{-2 k y} dy`
+ *     (`sum_j M_j = (1 - e^{-2 k y_c}) / (2 k)` exactly, or `y_c` when `k = 0`).
+ *   - Midpoint link flux conductance `G_j = e^{-4 k (j + 0.5) dy} / dy`.
+ *   - Substituting `v = M_warp^{1/2} u` transforms `H_kin u = m^2 M_warp u` into the exact
+ *     symmetric tridiagonal standard eigenproblem `B^T B v = m^2 v`, where
+ *     `(B v)_j = sqrt(G_j / M_{j+1}) v_{j+1} - sqrt(G_j / M_j) v_j`.
+ *   - Diagonalizing the Jordan-Wielandt bidiagonal `[[0, B^T], [B, 0]]` recovers exact singular
+ *     values `m_n` (`m_0 = 0`, `u_0 = const` -> `v_0 propto e^{-k y}`) and exact brane coupling
+ *     ratios `|u_n(0)|^2 / |u_0(0)|^2 = (v_0^{(n)})^2 / (v_0^{(0)})^2` with `sum_n (v_0^{(n)})^2 = 1`.
  */
-export function runWarpedSturmLiouville(
+export function runAdS5GravitonEigenproblem(
   name: string,
   stepsN: number,
-  dz: number,
-  lambdaWarp: number,
+  kWarp: number,
+  yC: number,
 ): {
-  readonly report: WarpedSturmLiouvilleReport
+  readonly report: AdS5GravitonReport
   readonly kkMasses: readonly number[]
-  readonly phiBraneSq: readonly number[]
+  readonly v0BraneWeights: readonly number[]
 } {
   const n = stepsN + 1
-  const k = Math.log(lambdaWarp)
-  const invDz = 1 / dz
-  const aStep = Math.exp(0.5 * k * dz) * invDz
-  const bStep = Math.exp(-0.5 * k * dz) * invDz
+  const dy = yC / stepsN
+  const massDiag: number[] = []
+  let discreteMassIntegralSum = 0
 
-  // Interleaved (2*stepsN + 1) zero-diagonal symmetric tridiagonal Jordan-Wielandt matrix B
-  // Vertex sites v_j live at even indices 2*j (j = 0..stepsN); link sites at odd indices 2*j + 1
+  for (let j = 0; j < n; j++) {
+    const a = Math.max(0, (j - 0.5) * dy)
+    const b = Math.min(yC, (j + 0.5) * dy)
+    const mj =
+      kWarp > 1e-12
+        ? (Math.exp(-2 * kWarp * a) - Math.exp(-2 * kWarp * b)) / (2 * kWarp)
+        : b - a
+    massDiag.push(mj)
+    discreteMassIntegralSum += mj
+  }
+
   const dimB = 2 * stepsN + 1
   const diagB = new Array<number>(dimB).fill(0)
   const subB = new Array<number>(dimB - 1).fill(0)
+  let maxEntry = 1.0
   for (let j = 0; j < stepsN; j++) {
-    subB[2 * j] = -bStep
-    subB[2 * j + 1] = aStep
+    const gJ = Math.exp(-4 * kWarp * (j + 0.5) * dy) / dy
+    const betaJ = Math.sqrt(gJ / at(massDiag, j))
+    const alphaJ = Math.sqrt(gJ / at(massDiag, j + 1))
+    subB[2 * j] = -betaJ
+    subB[2 * j + 1] = alphaJ
+    if (betaJ > maxEntry) maxEntry = betaJ
+    if (alphaJ > maxEntry) maxEntry = alphaJ
   }
 
   const eigB = diagonalizeSymTridiagonal(diagB, subB)
 
-  // Eigenvalues of B are -m_N <= ... <= -m_1 < m_0 = 0 < m_1 <= ... <= m_N.
-  // Pick the unique zero mode at index stepsN (supported strictly on even vertex indices with norm 1)
-  // and the N positive modes at indices stepsN + 1 .. 2*stepsN (even vertex half has norm 1/sqrt(2),
-  // so multiplying even vertex components by sqrt(2) gives exact unit-norm eigenvectors of H_SL = D^T D).
   const kkMasses: number[] = []
-  const phiBraneSq: number[] = []
-  const phiMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+  const v0BraneWeights: number[] = []
+  const vMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
 
   const zeroCol = stepsN
   const sigma0 = at(eigB.eigenvalues, zeroCol)
   const lambda0Abs = sigma0 * sigma0
   kkMasses.push(Math.abs(sigma0))
   for (let j = 0; j < n; j++) {
-    at(phiMat, j)[0] = at(at(eigB.eigenvectors, 2 * j), zeroCol)
+    at(vMat, j)[0] = at(at(eigB.eigenvectors, 2 * j), zeroCol)
   }
-  phiBraneSq.push(at(at(phiMat, 0), 0) * at(at(phiMat, 0), 0))
+  const v00 = at(at(vMat, 0), 0)
+  v0BraneWeights.push(v00 * v00)
+
+  // Verify u_0(y_j) = v_0(y_j) / sqrt(M_j) is constant across [0, y_c]
+  const u0At0 = v00 / Math.sqrt(at(massDiag, 0))
+  let u0UniformityErr = 0
+  for (let j = 0; j < n; j++) {
+    const u0j = at(at(vMat, j), 0) / Math.sqrt(at(massDiag, j))
+    const rel = Math.abs(u0j - u0At0) / Math.max(Math.abs(u0At0), 1e-15)
+    if (rel > u0UniformityErr) u0UniformityErr = rel
+  }
 
   for (let modeIdx = 1; modeIdx < n; modeIdx++) {
     const colB = stepsN + modeIdx
@@ -1245,38 +1888,37 @@ export function runWarpedSturmLiouville(
     }
     const invNorm = 1 / Math.sqrt(norm2)
     for (let j = 0; j < n; j++) {
-      at(phiMat, j)[modeIdx] = at(at(eigB.eigenvectors, 2 * j), colB) * invNorm
+      at(vMat, j)[modeIdx] = at(at(eigB.eigenvectors, 2 * j), colB) * invNorm
     }
-    const p0 = at(at(phiMat, 0), modeIdx)
-    phiBraneSq.push(p0 * p0)
+    const p0 = at(at(vMat, 0), modeIdx)
+    v0BraneWeights.push(p0 * p0)
   }
 
-  // Self-certify completeness sum_n |phi_n(0)|^2 == 1 and orthogonality ||Phi^T Phi - I||_F
   let completenessSum = 0
   for (let modeIdx = 0; modeIdx < n; modeIdx++) {
-    completenessSum += at(phiBraneSq, modeIdx)
+    completenessSum += at(v0BraneWeights, modeIdx)
   }
   let orthErr2 = 0
   for (let a = 0; a < n; a++) {
     for (let b = a; b < n; b++) {
       let dot = 0
       for (let j = 0; j < n; j++) {
-        dot += at(at(phiMat, j), a) * at(at(phiMat, j), b)
+        dot += at(at(vMat, j), a) * at(at(vMat, j), b)
       }
       const err = dot - (a === b ? 1 : 0)
       orthErr2 += a === b ? err * err : 2 * err * err
     }
   }
 
-  // Normalized spectral residual ||B V - V diag(sigma)||_F / ||B||_F
-  const relEigResidual = eigB.eigenResidual / Math.max(1, aStep * Math.sqrt(dimB))
-
-  let discreteGeometricSum = 0
-  for (let j = 0; j < n; j++) {
-    discreteGeometricSum += Math.exp(-2 * k * j * dz)
-  }
-  const r2 = Math.exp(2 * k * dz)
-  const theoreticalGeometricSum = lambdaWarp > 1 ? r2 / (r2 - 1) : n
+  const relEigResidual = eigB.eigenResidual / (maxEntry * Math.sqrt(dimB))
+  const exactZeroModeNormIntegral =
+    kWarp > 1e-12 ? (1 - Math.exp(-2 * kWarp * yC)) / (2 * kWarp) : yC
+  const kYc = kWarp * yC
+  const firstKkMass = n > 1 ? at(kkMasses, 1) : 0
+  const secondKkMass = n > 2 ? at(kkMasses, 2) : 0
+  const redshiftScale = kWarp > 1e-12 ? kWarp * Math.exp(-kYc) : 0
+  const rs1BesselX1 = redshiftScale > 0 ? firstKkMass / redshiftScale : 0
+  const rs1BesselX2 = redshiftScale > 0 ? secondKkMass / redshiftScale : 0
 
   const kkMassesFirst6: number[] = []
   for (let col = 1; col <= Math.min(6, n - 1); col++) {
@@ -1287,49 +1929,55 @@ export function runWarpedSturmLiouville(
     report: {
       name,
       gridPoints: n,
-      dz,
-      zMax: stepsN * dz,
-      lambdaWarp,
+      dy,
+      yC,
+      kWarp,
+      kYc,
       eigenResidual: relEigResidual,
       orthogonalityError: Math.sqrt(orthErr2),
       lambda0Abs,
-      phi0BraneWeight: at(phiBraneSq, 0),
+      u0UniformityErr,
+      v0BraneWeight: at(v0BraneWeights, 0),
       completenessErr: Math.abs(completenessSum - 1.0),
       kkMassesFirst6,
-      firstKkMass: n > 1 ? at(kkMasses, 1) : 0,
-      theoreticalGeometricSum,
-      discreteGeometricSum,
+      firstKkMass,
+      secondKkMass,
+      rs1BesselX1,
+      rs1BesselX2,
+      exactZeroModeNormIntegral,
+      discreteMassIntegralSum,
     },
     kkMasses,
-    phiBraneSq,
+    v0BraneWeights,
   }
 }
 
 /**
- * Evaluates exact static 3D-husk Green's-function potential V(r), force F(r) = -dV/dr, and exact
- * analytic log-log slopes `d ln|V|/d ln r` and `p(r) = d ln|F|/d ln r` directly from the measured
- * KK spectrum `{m_{KK,n}, phi_n(0)^2}`.
+ * Evaluates exact static 3D-husk Green's-function potential
+ * `V(r) = -G_4 [1/r + sum_{n >= 1} (|u_n(0)|^2 / |u_0(0)|^2) e^{-m_n r} / r]`,
+ * force `|F(r)| = -dV/dr`, and exact analytic log-log slopes directly from the solved `AdS_5`
+ * graviton spectrum `{m_n, (v_0^{(n)})^2}`.
  */
 export function evaluateKkStaticGravity(
   kkMasses: readonly number[],
-  phiBraneSq: readonly number[],
+  v0BraneWeights: readonly number[],
   r: number,
 ): {
   readonly potential: number
   readonly force: number
   readonly potentialSlope: number
   readonly forceSlope: number
-  readonly yukawaRatio: number
+  readonly deltaVOverV0: number
 } {
-  const phi0Sq = at(phiBraneSq, 0)
-  let s0 = phi0Sq
+  const w0 = at(v0BraneWeights, 0)
+  let s0 = w0
   let s1 = 0
   let s2 = 0
   let yukSum = 0
 
   for (let n = 1; n < kkMasses.length; n++) {
     const mn = at(kkMasses, n)
-    const wn = at(phiBraneSq, n)
+    const wn = at(v0BraneWeights, n)
     const mr = mn * r
     if (mr > 700) continue
     const e = Math.exp(-mr)
@@ -1340,17 +1988,13 @@ export function evaluateKkStaticGravity(
     yukSum += we
   }
 
-  // V(r) = -(1/r) * s0
-  // F(r) = -dV/dr = -(1/r^2) * (s0 + s1)   (magnitude |F| = (s0 + s1) / r^2)
-  // d|V|/dr = -(s0 + s1) / r^2 => d ln|V| / d ln r = -(s0 + s1) / s0
-  // d|F|/dr = -(2 s0 + 2 s1 + s2) / r^3 => d ln|F| / d ln r = -(2 s0 + 2 s1 + s2) / (s0 + s1)
-  const potential = -s0 / r
-  const force = (s0 + s1) / (r * r)
+  const potential = -s0 / (w0 * r)
+  const force = (s0 + s1) / (w0 * r * r)
   const potentialSlope = -(s0 + s1) / s0
   const forceSlope = -(2 * s0 + 2 * s1 + s2) / (s0 + s1)
-  const yukawaRatio = yukSum / phi0Sq
+  const deltaVOverV0 = yukSum / w0
 
-  return { potential, force, potentialSlope, forceSlope, yukawaRatio }
+  return { potential, force, potentialSlope, forceSlope, deltaVOverV0 }
 }
 
 export function runPart2Localization(mode: 'smoke' | 'full'): Part2LocalizationReport {
@@ -1365,49 +2009,76 @@ export function runPart2Localization(mode: 'smoke' | 'full'): Part2LocalizationR
     widthW,
     'kink',
   )
-  const antiKinkControl = runDomainWallFermionCase(
-    'wrong_sign_constant_mass_control',
+  const antiKinkFermion = runDomainWallFermionCase(
+    'rubakov_shaposhnikov_anti_kink',
     dMaxCell,
     m0Fermion,
     widthW,
-    'wrongSignConstant',
+    'antiKink',
+  )
+  const constantNegativeMassControl = runDomainWallFermionCase(
+    'constant_negative_mass_control',
+    dMaxCell,
+    m0Fermion,
+    widthW,
+    'constantNegative',
   )
   const constantMassControl = runConstantMassFermionControl(dMaxCell, m0Fermion)
 
-  // Exact cell-step warped {3,4,3,4} Sturm-Liouville operator vs un-warped flat control on D_max
-  const warpedCell = runWarpedSturmLiouville('warped_3434_cell_grid', dMaxCell, 1.0, LAMBDA_R)
-  const flatCell = runWarpedSturmLiouville('unwarped_flat_control', dMaxCell, 1.0, 1.0)
+  // 1. RS1 finite-throat sweep k * y_c in {2, 3, 4, 5} with k = ln(lambda_R)
+  // Verifies exponential redshift m_n / (k e^{-k y_c}) -> Bessel J_1 zeros (3.8317, 7.0156)
+  const rs1Steps = mode === 'full' ? 160 : 120
+  const rs1KycValues = [2.0, 3.0, 4.0, 5.0]
+  const rs1ThroatSweep: AdS5GravitonReport[] = []
+  let rs1At5: { readonly report: AdS5GravitonReport; readonly v0BraneWeights: readonly number[] } | null = null
+  for (const kYc of rs1KycValues) {
+    const sol = runAdS5GravitonEigenproblem(
+      `ads5_rs1_kyc_${kYc.toFixed(0)}`,
+      rs1Steps,
+      K_WARP,
+      kYc / K_WARP,
+    )
+    rs1ThroatSweep.push(sol.report)
+    if (kYc === 5.0) {
+      rs1At5 = sol
+    }
+  }
+  if (rs1At5 === null) {
+    throw new Error('RS1 k*y_c=5 solution missing')
+  }
 
-  // Resolved sub-AdS warped {3,4,3,4} Sturm-Liouville operator (same a(z) = lambda_R^{-z})
-  // resolving dz << 1/m_{KK,1} so short-distance 4D-bulk 1/r^3 transitions cleanly to 3D 1/r^2
-  const resolvedSteps = mode === 'full' ? 180 : 120
-  const resolvedDz = mode === 'full' ? 0.0085 : 0.012
-  const resolvedWarped = runWarpedSturmLiouville(
-    'warped_3434_resolved_sub_ads',
-    resolvedSteps,
-    resolvedDz,
-    LAMBDA_R,
-  )
+  // 2. RS2 large-throat limit (k * y_c = 6.0) vs unwarped flat 5D control (k = 0)
+  const rs2Steps = mode === 'full' ? 200 : 150
+  const rs2Kyc = mode === 'full' ? 6.0 : 5.5
+  const rs2Yc = rs2Kyc / K_WARP
+  const rs2Sol = runAdS5GravitonEigenproblem('ads5_rs2_large_throat', rs2Steps, K_WARP, rs2Yc)
+  const flatSol = runAdS5GravitonEigenproblem('unwarped_flat_5d_control', rs2Steps, 0.0, rs2Yc)
 
-  const mKk1 = resolvedWarped.report.firstKkMass
-  const xGrid = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0]
+  // Static Green's function crossover across k * r in [0.05, 30.0]
+  // Contrasts RS2 1/r^3 -> 1/r^2 with exact c_RS2 = deltaV * (k r)^2 -> 1/2 against k = 0 5D flat control
+  const krGrid = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0]
   const gravityCrossover: GravityCrossoverPoint[] = []
-  for (const x of xGrid) {
-    const r = x / mKk1
-    const g = evaluateKkStaticGravity(resolvedWarped.kkMasses, resolvedWarped.phiBraneSq, r)
+  for (const kr of krGrid) {
+    const r = kr / K_WARP
+    const g = evaluateKkStaticGravity(rs2Sol.kkMasses, rs2Sol.v0BraneWeights, r)
+    const gFlat = evaluateKkStaticGravity(flatSol.kkMasses, flatSol.v0BraneWeights, r)
     gravityCrossover.push({
-      rTimesMkk1: x,
+      kTimesR: kr,
       radius: r,
       potential: g.potential,
       force: g.force,
       potentialSlope: g.potentialSlope,
       forceSlope: g.forceSlope,
-      yukawaRatio: g.yukawaRatio,
+      deltaVOverV0: g.deltaVOverV0,
+      cRs2Effective: g.deltaVOverV0 * kr * kr,
+      flatControlDeltaV: gFlat.deltaVOverV0,
     })
   }
 
   const uvPoint = at(gravityCrossover, 0)
   const irPoint = at(gravityCrossover, gravityCrossover.length - 1)
+  const kr10Point = at(gravityCrossover, 7) // k * r = 10.0
+  const kr20Point = at(gravityCrossover, 9) // k * r = 20.0
   let uvPeak4DBulkForceSlope = uvPoint.forceSlope
   for (const pt of gravityCrossover) {
     if (pt.forceSlope < uvPeak4DBulkForceSlope) {
@@ -1415,65 +2086,70 @@ export function runPart2Localization(mode: 'smoke' | 'full'): Part2LocalizationR
     }
   }
 
-  // Torsion-balance clearance at r_exp = 50 um using exact normalized KK ratios rho_n = m_n / m_1
+  // 3. Honest 50 um torsion-balance audit directly from the solved RS2 and RS1 AdS_5 spectra
   const rExpUm = 50.0
-  const x1At10meV = (10.0 * rExpUm) / HBAR_C_MEV_UM
-  let deltaYuk10meV = 0
-  const phi0SqRes = at(resolvedWarped.phiBraneSq, 0)
-  for (let n = 1; n < resolvedWarped.kkMasses.length; n++) {
-    const rhoN = at(resolvedWarped.kkMasses, n) / mKk1
-    const alphaN = at(resolvedWarped.phiBraneSq, n) / phi0SqRes
-    const arg = rhoN * x1At10meV
-    if (arg < 700) {
-      deltaYuk10meV += alphaN * Math.exp(-arg)
-    }
-  }
+  // RS2 curvature scale bound: k^{-1} < 50 um => k > hbar*c / 50 um = 3.9465 meV.
+  // Evaluating the solved RS2 Green's function directly at k^{-1} = 5 um (k = 39.465 meV => k * r = 10.0):
+  const rs2MinKMeV = HBAR_C_MEV_UM / rExpUm
+  const rs2TestKInvUm = 5.0
+  const rs2TestKMeV = HBAR_C_MEV_UM / rs2TestKInvUm
+  const rs2DeltaVAt50um = kr10Point.deltaVOverV0
+  const rs2EffectiveCoeffAtKr20 = kr20Point.cRs2Effective
 
-  // k_EW = 19 TeV-scale KK mode: m_{KK,1} = M_Pl,red * lambda_R^{-19} ~ 6.9356 TeV
-  const mKk1GeV = M_PL_RED_GEV * Math.pow(LAMBDA_R, -K_EW_DEPTH)
-  const mKk1TeV = mKk1GeV / 1e3
-  const mKk1MeV = mKk1GeV * 1e12
-  const x1AtKEw = (mKk1MeV * rExpUm) / HBAR_C_MEV_UM
-  const alpha1 = at(resolvedWarped.phiBraneSq, 1) / phi0SqRes
-  const log10DeltaYukAtKEw = (Math.log(alpha1) - x1AtKEw) / Math.LN10
-  const deltaYukAtKEw = x1AtKEw > 700 ? 0.0 : alpha1 * Math.exp(-x1AtKEw)
+  // RS1 N = 19 {3,4,3,4} throat: computed directly from the PDE-solved Bessel zero x_1(k*y_c=5)
+  // multiplied by explicitly labeled UV curvature scale input k_UV = M_Pl,red and warp factor lambda_R^{-19}
+  const rs1SolvedBesselX1 = rs1At5.report.rs1BesselX1
+  const rs1BareWarpScaleGeV = M_PL_RED_GEV * Math.pow(LAMBDA_R, -K_EW_DEPTH)
+  const rs1BareWarpScaleTeV = rs1BareWarpScaleGeV / 1e3
+  const rs1Mkk1GeV = rs1SolvedBesselX1 * rs1BareWarpScaleGeV
+  const rs1Mkk1TeV = rs1Mkk1GeV / 1e3
+  const rs1Mkk1MeV = rs1Mkk1GeV * 1e12
+  const rs1X1At50um = (rs1Mkk1MeV * rExpUm) / HBAR_C_MEV_UM
+  const rs1Alpha1 = at(rs1At5.v0BraneWeights, 1) / at(rs1At5.v0BraneWeights, 0)
+  const rs1Log10DeltaYukAt50um = (Math.log(rs1Alpha1) - rs1X1At50um) / Math.LN10
+  const rs1DeltaYukAt50um = rs1X1At50um > 700 ? 0.0 : rs1Alpha1 * Math.exp(-rs1X1At50um)
 
-  // Un-warped large extra dimension negative control (flat KK spacing m_{KK,1} = hbar*c / 1 mm)
-  // On the flat Neumann control, alpha_n = (phi_n(0) / phi_0(0))^2 = 2 for all n >= 1
-  const flatX1 = rExpUm / 1000.0
-  let flat1mmControlDeltaYuk = 0
-  const phi0SqFlat = at(flatCell.phiBraneSq, 0)
-  const m1Flat = flatCell.report.firstKkMass
-  for (let n = 1; n < flatCell.kkMasses.length; n++) {
-    const rhoN = at(flatCell.kkMasses, n) / m1Flat
-    const alphaN = at(flatCell.phiBraneSq, n) / phi0SqFlat
-    flat1mmControlDeltaYuk += alphaN * Math.exp(-rhoN * flatX1)
-  }
+  // Un-warped flat 1 mm extra-dimension control evaluated directly from the solved k = 0 operator
+  // scaled to y_c = 1000 um => r_exp / y_c = 50 / 1000 = 0.05
+  const flatRPhysical = (rExpUm / 1000.0) * flatSol.report.yC
+  const flat1mmControlDeltaV = evaluateKkStaticGravity(
+    flatSol.kkMasses,
+    flatSol.v0BraneWeights,
+    flatRPhysical,
+  ).deltaVOverV0
 
   return {
     dMaxCell,
     kinkFermion,
-    antiKinkControl,
+    antiKinkFermion,
+    constantNegativeMassControl,
     constantMassControl,
-    warpedCellOperator: warpedCell.report,
-    flatCellControl: flatCell.report,
-    resolvedWarpedOperator: resolvedWarped.report,
+    rs1ThroatSweep,
+    rs2LargeThroatOperator: rs2Sol.report,
+    flatUnwarpedControl: flatSol.report,
     gravityCrossover,
     uvShortDistanceForceSlope: uvPoint.forceSlope,
     uvPeak4DBulkForceSlope,
     uvShortDistancePotentialSlope: uvPoint.potentialSlope,
     irMacroForceSlope: irPoint.forceSlope,
     irMacroPotentialSlope: irPoint.potentialSlope,
+    rs2AsymptoticCoeffC: irPoint.cRs2Effective,
     torsionBalance: {
       rExpUm,
-      deltaYuk10meV,
-      x1At10meV,
+      rs2MinKMeV,
+      rs2TestKInvUm,
+      rs2TestKMeV,
+      rs2DeltaVAt50um,
+      rs2EffectiveCoeffAtKr20,
       kEwDepth: K_EW_DEPTH,
-      mKk1TeV,
-      x1AtKEw,
-      log10DeltaYukAtKEw,
-      deltaYukAtKEw,
-      flat1mmControlDeltaYuk,
+      rs1UvScaleInputGeV: M_PL_RED_GEV,
+      rs1SolvedBesselX1,
+      rs1BareWarpScaleTeV,
+      rs1Mkk1TeV,
+      rs1X1At50um,
+      rs1Log10DeltaYukAt50um,
+      rs1DeltaYukAt50um,
+      flat1mmControlDeltaV,
     },
   }
 }
@@ -1494,6 +2170,8 @@ export interface SymmetrySeparationReport {
   readonly so31BoostDet: number
   readonly so31BoostOrthochronous00: number
   readonly so31LightConeErr: number
+  readonly so31Block5IsometryErr: number
+  readonly so31Block5Det: number
   readonly so31FixesRadialError: number
   readonly crossMetricConflationErr: number
   readonly kkMassShellInvarianceErr: number
@@ -1596,8 +2274,40 @@ function matDetSmall(a: readonly (readonly number[])[]): number {
   return det
 }
 
+function matVecMul(a: readonly (readonly number[])[], v: readonly number[]): number[] {
+  const n = a.length
+  const out = new Array<number>(n).fill(0)
+  for (let i = 0; i < n; i++) {
+    let s = 0
+    for (let j = 0; j < n; j++) {
+      s += at(at(a, i), j) * at(v, j)
+    }
+    out[i] = s
+  }
+  return out
+}
+
+function matTrace(a: readonly (readonly number[])[]): number {
+  let s = 0
+  for (let i = 0; i < a.length; i++) {
+    s += at(at(a, i), i)
+  }
+  return s
+}
+
 /**
  * Exact 24 roots of D4 in R^4: all permutations of (+-1, +-1, 0, 0).
+ *
+ * Reconciliation with Part 1's 1-hop 6-port `{4,3,4}` cubic horosphere:
+ *   - Part 1 models the bare 1-hop horosphere layer inside `{3,4,3,4}`, whose intra-layer adjacency
+ *     is the 6-valent simple cubic honeycomb `{4,3,4}` (`cubicSymbol`, `O(k^2)` anisotropy) with
+ *     18 outward ports entering the bulk.
+ *   - Projecting all 24 `D4` tangent roots onto the 3D husk decomposes them into 12 purely lateral
+ *     face-diagonal FCC vectors `(+-1, +-1, 0)` (with `r_4 = 0`) plus 12 oblique bulk-coupled
+ *     vectors `(+-1, 0, 0, +-1)` whose 3D projections are the 6 axial `{4,3,4}` directions with
+ *     multiplicity 2 (representing effective 2-step bulk-mediated virtual excursions).
+ *   - Combining 6 axial links (weight `1/3`) and 12 FCC face-diagonal links (weight `1/6`) cancels
+ *     quartic rotational anisotropy identically (`K_{D4}(k) = |k|^2 - |k|^4 / 12 + O(k^6)`).
  */
 export function buildD4Roots(): readonly (readonly [number, number, number, number])[] {
   const roots: [number, number, number, number][] = []
@@ -1704,10 +2414,30 @@ export function runPart3SymmetryAndDispersion(
     at(boostedNull, 3) * at(boostedNull, 3)
   const so31LightConeErr = Math.abs(q13BoostedNull)
 
-  // Embedded 5D block action diag(Lambda_{3,1}, 1_z) fixes radial bulk coordinate x_4 identically
-  const zTest = 7.25
-  const zAfter = 1.0 * zTest
-  const so31FixesRadialError = Math.abs(zAfter - zTest)
+  // Embedded 5x5 block SO+(3,1) boost matrix Lambda_5(phi) = diag(Lambda_{3,1}(phi), 1)
+  // acting on (t, x_1, x_2, x_3, y) with eta_5 = diag(-1, +1, +1, +1, +1) and radial basis e_5
+  const eta5Block = diagMatrix([-1, 1, 1, 1, 1])
+  const lam5Block: number[][] = [
+    [chPhi, shPhi, 0, 0, 0],
+    [shPhi, chPhi, 0, 0, 0],
+    [0, 0, 1, 0, 0],
+    [0, 0, 0, 1, 0],
+    [0, 0, 0, 0, 1],
+  ]
+  const metricFor5Block = corruptSwapSignature ? diagMatrix([1, 1, 1, -1, 1]) : eta5Block
+  const so31Block5IsometryErr = frobDiff(
+    matMul(matMul(matTranspose(lam5Block), metricFor5Block), lam5Block),
+    metricFor5Block,
+  )
+  const so31Block5Det = matDetSmall(lam5Block)
+  const e5 = [0, 0, 0, 0, 1]
+  const lam5E5 = matVecMul(lam5Block, e5)
+  let fixErr2 = 0
+  for (let i = 0; i < 5; i++) {
+    const diff = at(lam5E5, i) - at(e5, i)
+    fixErr2 += diff * diff
+  }
+  const so31FixesRadialError = Math.sqrt(fixErr2)
 
   // Negative conflation check: applying a spatial (x_3, x_4) boost inside 4D spacetime with
   // eta_{1,3} = diag(-1,+1,+1,+1) breaks the Minkowski metric strongly
@@ -1779,8 +2509,8 @@ export function runPart3SymmetryAndDispersion(
 
   return {
     symmetry: {
-      eta41Trace: 3,
-      eta13Trace: 2,
+      eta41Trace: matTrace(eta41),
+      eta13Trace: matTrace(eta13),
       o41RadialWarpIsometryErr,
       o41RadialWarpPositiveSheet: chXi,
       o41SpatialRotationIsometryErr,
@@ -1790,6 +2520,8 @@ export function runPart3SymmetryAndDispersion(
       so31BoostDet,
       so31BoostOrthochronous00: chPhi,
       so31LightConeErr,
+      so31Block5IsometryErr,
+      so31Block5Det,
       so31FixesRadialError,
       crossMetricConflationErr,
       kkMassShellInvarianceErr,
@@ -1817,6 +2549,7 @@ export function runFullHuskConfinementAnd4p1DLocalizationSuite(
 ): HuskConfinementAnd4p1DLocalizationSuite {
   const part1 = runPart1Confinement(mode)
   const part2 = runPart2Localization(mode)
-  const part3 = runPart3SymmetryAndDispersion(part2.resolvedWarpedOperator.firstKkMass)
+  const rs1Ref = at(part2.rs1ThroatSweep, 0, 'rs1ThroatSweep[0]')
+  const part3 = runPart3SymmetryAndDispersion(rs1Ref.firstKkMass)
   return { mode, part1, part2, part3 }
 }

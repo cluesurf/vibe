@@ -26,31 +26,26 @@ import Mathlib.Tactic.Ring
 Scope: Five constructive algebraic, statistical, and symplectic theorems pairing with the
 unquenched `SU(2) x Spin(7)` lattice HMC engine (`code/compute/physics/unquenched-spin7-smg-rust/`)
 and independent TypeScript cross-parity verifier (`test/verify/unquenched-spin7-chiral-smg.ts`):
-(1) Exact complex paired-determinant positivity `det(M^H M) = |det M|^2 >= 0` for every finite
-complex matrix `M`, exact `SU(2)` pseudo-real quaternionic Kramers reality `J U^* (-J) = U` and
-`det(U) >= 0`, universal Kramers orthogonality `v^H J v^* = 0` for every real antisymmetric `J`,
-and explicit `U(2)` phase-twist sign-problem negative control;
+(1) General `2n x 2n` quaternionic Kramers symmetry (`J_{2n}^T = -J_{2n}`, `J_{2n}^2 = -I_{2n}`,
+universal Kramers orthogonality `v^H J_{2n} v^* = 0`, norm preservation, involution `K^2 = -I`,
+exact conjugate-eigenvalue pairing `J_{2n} M^* = M J_{2n} -> M v = lam v -> M (J_{2n} v^*) = lam^* (J_{2n} v^*)`,
+paired-spectrum determinant product `∏_k (lam_k lam_k^*) in R_{>= 0}`), exact `det(M^H M) = |det M|^2 >= 0`,
+exact `2 x 2` `SU(2)` quaternion determinant `|a|^2 + |b|^2 >= 0`, and `U(2)` sign-problem negative control;
 (2) Exact `Spin(7)` `Cl(0, 7)` octonion Clifford algebra `{Gamma_m, Gamma_n} = -2 delta_{mn} I_8`,
 exact `S^7` Yukawa orthogonality `Phi(phi)^T Phi(phi) = ||phi||^2 I_8`, exact `28 = C(8, 2)`
-Majorana bilinear vanishing under the `Z_2^3` sign-flip subgroup, and explicit Golterman-Shamir
-symmetry-breaking contrast;
-(3) Exact unquenched determinant-reweighting identity, observable range preservation, exact
-covariance backreaction formula `avgUnq w O - avgQ O = covQ O w / avgQ w`, and Cauchy-Schwarz
-effective sample size ceiling `0 < N_eff <= N`;
-(4) Exact `n`-dimensional symplectic Velocity-Verlet / leapfrog time-reversibility for arbitrary
-force fields and arbitrary step counts `k`, exact unit Jacobian determinant `det J = 1`, exact
-`2 x 2` symplectic 2-form preservation `J^T Omega J = Omega`, and exact `S^7` Riemannian geodesic
-norm, tangency, and kinetic-energy conservation;
-(5) Exact Luttinger-zero self-energy pole identities in both Minkowski (`G_M(omega) = omega / (omega^2 - Delta^2)`)
-and Euclidean Matsubara (`G_E(omega) = -i omega / (omega^2 + Delta^2)`) conventions, exact two-pole
-gap `± Delta` with `G(0) = 0` and `Re G_E(omega) = 0`, contrasted against a symmetry-breaking
-Dirac/Higgs bilinear mass `Re G_mass(0) = 1 / m != 0`.
+Majorana bilinear vanishing under the `Z_2^3` sign-flip subgroup, and Golterman-Shamir contrast;
+(3) Exact unquenched determinant-reweighting identity, observable bounds, covariance backreaction
+`avgUnq w O - avgQ O = covQ O w / avgQ w`, and Cauchy-Schwarz `0 < N_eff <= N`;
+(4) Exact `n`-dimensional symplectic leapfrog time-reversibility for arbitrary `F` and step count `k`,
+unit Jacobian `det J = 1`, `2 x 2` symplectic 2-form invariance, and `S^7` geodesic conservation;
+(5) Exact Minkowski (`Sigma_M(omega) = +Delta^2 / omega`, `G_M(omega) = omega / (omega^2 - Delta^2)`)
+and Euclidean Matsubara Luttinger-zero pole-zero identities contrasted with bilinear mass `Re G_mass(0) = 1 / m`.
 
-Does not prove: Infinite-volume (`L -> infinity`) and continuum (`a -> 0+`) existence of a
-non-Abelian `3+1D` chiral lattice gauge theory, non-perturbative dynamical exclusion of all
-gauged composite mirror bound states in the 4D continuum limit, or resolution of continuous
-`SU(2)_L` bulk domain-wall chirality obstructions (finite `L = 4, 6` and `2x2x2` unquenched audits
-leave the 3+1D continuum limit open).
+Does not prove: Algebraic-multiplicity parity for general defective non-diagonalizable `2n x 2n`
+Jordan blocks (cited from standard quaternionic linear algebra and verified numerically via
+`|Im det M|` and `Re det M >= 0` across every HMC configuration), infinite-volume (`L -> infinity`)
+or continuum (`a -> 0+`) existence of 3+1D non-Abelian chiral lattice gauge theory, or dynamical
+3+1D composite mirror bound-state decoupling.
 
 Five public headline theorems:
 1. `Vibe.UnquenchedSpin7ChiralSMG.thm_usmg_kramers_determinant_nonneg_and_paired_positivity`
@@ -75,13 +70,29 @@ open scoped Matrix
 def su2J : Matrix (Fin 2) (Fin 2) ℂ :=
   !![0, 1; -1, 0]
 
+/-- General `2n x 2n` symplectic block Kramers matrix `J_{2n} = I_n ⊗ (i sigma_2)`. -/
+def sympBlockJ (n : ℕ) : Matrix (Fin n × Fin 2) (Fin n × Fin 2) ℂ :=
+  Matrix.of fun p q => if p.1 = q.1 then su2J p.2 q.2 else 0
+
 /-- Quaternionic `2 x 2` matrix `U(a0, a1, a2, a3) = a0 I_2 + i (a1 sigma_1 + a2 sigma_2 + a3 sigma_3)`. -/
 def su2Quat (a0 a1 a2 a3 : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![⟨a0, a3⟩, ⟨a2, a1⟩; ⟨-a2, a1⟩, ⟨a0, -a3⟩]
 
-/-- Complex-conjugate entrywise map on a finite matrix. -/
-def matConj {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+/-- Complex-conjugate entrywise map on any finite square matrix. -/
+def matConjIdx {ι : Type*} (M : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
   M.map star
+
+/-- Complex-conjugate entrywise map on an `n x n` matrix. -/
+def matConj {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+  matConjIdx M
+
+/-- Anti-unitary `2n`-dimensional Kramers partner `K(v) = J_{2n} v^*`. -/
+def kramersPartner {n : ℕ} (v : Fin n × Fin 2 → ℂ) : Fin n × Fin 2 → ℂ :=
+  sympBlockJ n *ᵥ (fun p => star (v p))
+
+/-- Determinant product of `n` Kramers-paired complex eigenvalues `∏_k (lam_k * lam_k^*)`. -/
+def kramersPairedDet {n : ℕ} (eigs : Fin n → ℂ) : ℂ :=
+  ∏ k : Fin n, (eigs k * star (eigs k))
 
 /-- Explicit sign-problem negative-control matrix `i I_2 in U(2) \ SU(2)` with `det = -1 < 0`. -/
 def u2SignControl : Matrix (Fin 2) (Fin 2) ℂ :=
@@ -95,9 +106,145 @@ private theorem complex_star_mul_self (z : ℂ) :
   · simp [Complex.mul_im]
     ring
 
+private theorem complex_mul_star_self (z : ℂ) :
+    z * star z = ⟨z.re ^ 2 + z.im ^ 2, 0⟩ := by
+  rw [mul_comm, complex_star_mul_self]
+
 private theorem det_conjTranspose_eq_star {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) :
     Mᴴ.det = star M.det := by
   rw [Matrix.det_conjTranspose]
+
+private theorem sympBlockJ_transpose (n : ℕ) : (sympBlockJ n)ᵀ = -sympBlockJ n := by
+  ext p q
+  rcases p with ⟨p1, p2⟩
+  rcases q with ⟨q1, q2⟩
+  simp only [Matrix.transpose_apply, Matrix.neg_apply, sympBlockJ, Matrix.of_apply]
+  by_cases h : q1 = p1
+  · subst h
+    fin_cases p2 <;> fin_cases q2 <;> simp [su2J]
+  · have h' : p1 ≠ q1 := fun he => h he.symm
+    simp [h, h']
+
+private theorem sympBlockJ_sq (n : ℕ) :
+    sympBlockJ n * sympBlockJ n = -(1 : Matrix (Fin n × Fin 2) (Fin n × Fin 2) ℂ) := by
+  ext p q
+  rcases p with ⟨p1, p2⟩
+  rcases q with ⟨q1, q2⟩
+  simp only [Matrix.mul_apply, Matrix.neg_apply, Matrix.one_apply, sympBlockJ, Matrix.of_apply,
+    Fintype.sum_prod_type]
+  by_cases h : p1 = q1
+  · subst h
+    have hOuter : (∑ r1 : Fin n, ∑ r2 : Fin 2,
+        (if p1 = r1 then su2J p2 r2 else 0) * (if r1 = p1 then su2J r2 q2 else 0)) =
+        ∑ r2 : Fin 2, su2J p2 r2 * su2J r2 q2 := by
+      rw [Finset.sum_eq_single p1]
+      · simp
+      · intro r1 _ hne
+        have hne' : p1 ≠ r1 := fun he => hne he.symm
+        simp [hne, hne']
+      · intro hAbs
+        exact absurd (Finset.mem_univ p1) hAbs
+    rw [hOuter]
+    fin_cases p2 <;> fin_cases q2 <;> simp [su2J, Fin.sum_univ_two]
+  · have hZero : (∑ r1 : Fin n, ∑ r2 : Fin 2,
+        (if p1 = r1 then su2J p2 r2 else 0) * (if r1 = q1 then su2J r2 q2 else 0)) = 0 := by
+      refine Finset.sum_eq_zero fun r1 _ => Finset.sum_eq_zero fun r2 _ => ?_
+      by_cases h1 : p1 = r1
+      · subst h1
+        simp [h]
+      · simp [h1]
+    rw [hZero]
+    have hNe : (p1, p2) ≠ (q1, q2) := fun he => h (congrArg Prod.fst he)
+    simp [hNe]
+
+private theorem kramersPartner_zero {n : ℕ} (v : Fin n × Fin 2 → ℂ) (k : Fin n) :
+    kramersPartner v (k, 0) = star (v (k, 1)) := by
+  unfold kramersPartner
+  simp only [Matrix.mulVec, dotProduct, sympBlockJ, Matrix.of_apply, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single k]
+  · simp [su2J, Fin.sum_univ_two]
+  · intro r1 _ hne
+    have hne' : k ≠ r1 := fun he => hne he.symm
+    simp [hne']
+  · intro hAbs
+    exact absurd (Finset.mem_univ k) hAbs
+
+private theorem kramersPartner_one {n : ℕ} (v : Fin n × Fin 2 → ℂ) (k : Fin n) :
+    kramersPartner v (k, 1) = -star (v (k, 0)) := by
+  unfold kramersPartner
+  simp only [Matrix.mulVec, dotProduct, sympBlockJ, Matrix.of_apply, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single k]
+  · simp [su2J, Fin.sum_univ_two]
+  · intro r1 _ hne
+    have hne' : k ≠ r1 := fun he => hne he.symm
+    simp [hne']
+  · intro hAbs
+    exact absurd (Finset.mem_univ k) hAbs
+
+private theorem kramersPartner_orth {n : ℕ} (v : Fin n × Fin 2 → ℂ) :
+    (∑ p : Fin n × Fin 2, star (v p) * kramersPartner v p) = 0 := by
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  rw [Fin.sum_univ_two, kramersPartner_zero, kramersPartner_one]
+  ring
+
+private theorem kramersPartner_involution {n : ℕ} (v : Fin n × Fin 2 → ℂ) :
+    kramersPartner (kramersPartner v) = -v := by
+  funext p
+  rcases p with ⟨k, j⟩
+  fin_cases j
+  · simp [kramersPartner_zero, kramersPartner_one]
+  · simp [kramersPartner_zero, kramersPartner_one]
+
+private theorem kramersPartner_norm_sq {n : ℕ} (v : Fin n × Fin 2 → ℂ) :
+    (∑ p : Fin n × Fin 2, (star (kramersPartner v p) * kramersPartner v p).re) =
+      (∑ p : Fin n × Fin 2, (star (v p) * v p).re) := by
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Fin.sum_univ_two, Fin.sum_univ_two, kramersPartner_zero, kramersPartner_one]
+  simp only [star_neg, star_star, neg_mul, mul_neg, neg_neg]
+  rw [mul_comm (v (k, 1)) (star (v (k, 1))), mul_comm (v (k, 0)) (star (v (k, 0)))]
+  ring
+
+private theorem matConjIdx_mulVec {ι : Type*} [Fintype ι]
+    (M : Matrix ι ι ℂ) (v : ι → ℂ) :
+    matConjIdx M *ᵥ (fun q => star (v q)) = fun p => star ((M *ᵥ v) p) := by
+  funext p
+  simp only [Matrix.mulVec, dotProduct, matConjIdx, Matrix.map_apply]
+  rw [star_sum]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [star_mul']
+
+private theorem kramers_eigenpair_2n {n : ℕ}
+    (M : Matrix (Fin n × Fin 2) (Fin n × Fin 2) ℂ)
+    (v : Fin n × Fin 2 → ℂ) (lam : ℂ)
+    (hKramers : sympBlockJ n * matConjIdx M = M * sympBlockJ n)
+    (hEig : M *ᵥ v = lam • v) :
+    M *ᵥ kramersPartner v = (star lam) • kramersPartner v := by
+  calc
+    M *ᵥ kramersPartner v
+        = M *ᵥ (sympBlockJ n *ᵥ (fun q => star (v q))) := rfl
+    _ = (M * sympBlockJ n) *ᵥ (fun q => star (v q)) := by rw [Matrix.mulVec_mulVec]
+    _ = (sympBlockJ n * matConjIdx M) *ᵥ (fun q => star (v q)) := by rw [← hKramers]
+    _ = sympBlockJ n *ᵥ (matConjIdx M *ᵥ (fun q => star (v q))) := by rw [Matrix.mulVec_mulVec]
+    _ = sympBlockJ n *ᵥ (fun p => star ((M *ᵥ v) p)) := by rw [matConjIdx_mulVec]
+    _ = sympBlockJ n *ᵥ (fun p => star ((lam • v) p)) := by rw [hEig]
+    _ = sympBlockJ n *ᵥ ((star lam) • (fun p => star (v p))) := by
+          congr 1
+          funext p
+          simp only [Pi.smul_apply, smul_eq_mul, star_mul']
+    _ = (star lam) • (sympBlockJ n *ᵥ (fun p => star (v p))) := by rw [Matrix.mulVec_smul]
+    _ = (star lam) • kramersPartner v := rfl
+
+private theorem kramersPairedDet_eq_ofReal {n : ℕ} (eigs : Fin n → ℂ) :
+    kramersPairedDet eigs = ((∏ k : Fin n, ((eigs k).re ^ 2 + (eigs k).im ^ 2) : ℝ) : ℂ) := by
+  unfold kramersPairedDet
+  have hTerm : ∀ k : Fin n, eigs k * star (eigs k) = (((eigs k).re ^ 2 + (eigs k).im ^ 2 : ℝ) : ℂ) := by
+    intro k
+    rw [complex_mul_star_self]
+    rfl
+  simp_rw [hTerm]
+  rw [Complex.ofReal_prod]
 
 private theorem kramers_antisym_orthogonality {n : ℕ}
     (J : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℂ) (hAnti : Jᵀ = -J) :
@@ -124,17 +271,37 @@ private theorem kramers_antisym_orthogonality {n : ℕ}
       _ = 0 := by ring
   exact (mul_eq_zero.mp hTwo).resolve_left (by norm_num)
 
-/-- Headline Theorem 1: Exact paired determinant non-negativity `det(M^H M) = |det M|^2 >= 0`
-    for every `n x n` complex matrix `M`, exact `SU(2)` quaternionic Kramers invariance
-    `J U^* (-J) = U` with `det(U) = a0^2 + a1^2 + a2^2 + a3^2 >= 0`, universal Kramers
-    orthogonality `v^H J v^* = 0` for every real antisymmetric `J`, and explicit `U(2)`
-    sign-problem negative control where `det(i I_2) = -1 < 0` and Kramers reality fails. -/
+/-- Headline Theorem 1: General `2n x 2n` quaternionic Kramers symmetry (`J_{2n}^T = -J_{2n}`,
+    `J_{2n}^2 = -I_{2n}`, universal Kramers orthogonality `v^H J_{2n} v^* = 0`, involution
+    `K(K(v)) = -v`, norm preservation, exact conjugate-eigenvalue pairing
+    `M (J_{2n} v^*) = lam^* (J_{2n} v^*)` for any `J_{2n} M^* = M J_{2n}`, and exact
+    non-negativity of any `2n`-eigenvalue Kramers-paired determinant product `∏_k (lam_k lam_k^*)`),
+    paired with exact `det(M^H M) = |det M|^2 >= 0`, exact `2 x 2` `SU(2)` quaternion determinant
+    positivity, general real antisymmetric orthogonality, and the explicit `U(2)` sign-problem
+    negative control where `det(i I_2) = -1 < 0` and Kramers reality fails. -/
 theorem thm_usmg_kramers_determinant_nonneg_and_paired_positivity :
+    (∀ (n : ℕ),
+      (sympBlockJ n)ᵀ = -sympBlockJ n ∧
+      sympBlockJ n * sympBlockJ n = -(1 : Matrix (Fin n × Fin 2) (Fin n × Fin 2) ℂ)) ∧
+    (∀ (n : ℕ) (v : Fin n × Fin 2 → ℂ),
+      (∑ p : Fin n × Fin 2, star (v p) * kramersPartner v p) = 0 ∧
+      kramersPartner (kramersPartner v) = -v ∧
+      (∑ p : Fin n × Fin 2, (star (kramersPartner v p) * kramersPartner v p).re) =
+        (∑ p : Fin n × Fin 2, (star (v p) * v p).re)) ∧
+    (∀ (n : ℕ) (M : Matrix (Fin n × Fin 2) (Fin n × Fin 2) ℂ)
+      (v : Fin n × Fin 2 → ℂ) (lam : ℂ),
+      sympBlockJ n * matConjIdx M = M * sympBlockJ n →
+      M *ᵥ v = lam • v →
+      M *ᵥ kramersPartner v = (star lam) • kramersPartner v ∧
+      (∑ p : Fin n × Fin 2, star (v p) * kramersPartner v p) = 0) ∧
+    (∀ (n : ℕ) (eigs : Fin n → ℂ),
+      (kramersPairedDet eigs).re = ∏ k : Fin n, ((eigs k).re ^ 2 + (eigs k).im ^ 2) ∧
+      0 ≤ (kramersPairedDet eigs).re ∧
+      (kramersPairedDet eigs).im = 0) ∧
     (∀ (n : ℕ) (M : Matrix (Fin n) (Fin n) ℂ),
       ((Mᴴ * M).det).re = M.det.re ^ 2 + M.det.im ^ 2 ∧
       0 ≤ ((Mᴴ * M).det).re ∧
       ((Mᴴ * M).det).im = 0) ∧
-    (su2Jᵀ = -su2J ∧ su2J * su2J = -1) ∧
     (∀ a0 a1 a2 a3 : ℝ,
       su2J * matConj (su2Quat a0 a1 a2 a3) * (-su2J) = su2Quat a0 a1 a2 a3 ∧
       ((su2Quat a0 a1 a2 a3).det).re = a0 ^ 2 + a1 ^ 2 + a2 ^ 2 + a3 ^ 2 ∧
@@ -145,7 +312,20 @@ theorem thm_usmg_kramers_determinant_nonneg_and_paired_positivity :
       (∑ i : Fin n, ∑ j : Fin n, star (v i) * (J i j : ℂ) * star (v j)) = 0) ∧
     ((u2SignControl.det).re = -1 ∧
       su2J * matConj u2SignControl * (-su2J) ≠ u2SignControl) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n
+    exact ⟨sympBlockJ_transpose n, sympBlockJ_sq n⟩
+  · intro n v
+    exact ⟨kramersPartner_orth v, kramersPartner_involution v, kramersPartner_norm_sq v⟩
+  · intro n M v lam hKramers hEig
+    exact ⟨kramers_eigenpair_2n M v lam hKramers hEig, kramersPartner_orth v⟩
+  · intro n eigs
+    have hDet := kramersPairedDet_eq_ofReal eigs
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hDet, Complex.ofReal_re]
+    · rw [hDet, Complex.ofReal_re]
+      exact Finset.prod_nonneg fun k _ => by positivity
+    · rw [hDet, Complex.ofReal_im]
   · intro n M
     have hDet : (Mᴴ * M).det = ⟨M.det.re ^ 2 + M.det.im ^ 2, 0⟩ := by
       rw [Matrix.det_mul, det_conjTranspose_eq_star, complex_star_mul_self]
@@ -155,17 +335,11 @@ theorem thm_usmg_kramers_determinant_nonneg_and_paired_positivity :
       dsimp
       positivity
     · rw [hDet]
-  · refine ⟨?_, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j <;> simp [su2J]
-    · ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [su2J, Matrix.mul_apply, Fin.sum_univ_two]
   · intro a0 a1 a2 a3
     refine ⟨?_, ?_, ?_, ?_⟩
     · ext i j
       fin_cases i <;> fin_cases j <;>
-        (simp [su2J, matConj, su2Quat, Matrix.mul_apply, Matrix.vecMul, dotProduct,
+        (simp [su2J, matConj, matConjIdx, su2Quat, Matrix.mul_apply, Matrix.vecMul, dotProduct,
           Fin.sum_univ_two]; apply Complex.ext <;> simp)
     · rw [Matrix.det_fin_two]
       simp [su2Quat, Complex.mul_re, Complex.sub_re]
@@ -183,7 +357,7 @@ theorem thm_usmg_kramers_determinant_nonneg_and_paired_positivity :
       simp [u2SignControl, Complex.mul_re]
     · intro hEq
       have h00 := congrFun (congrFun hEq 0) 0
-      simp [su2J, matConj, u2SignControl, Matrix.mul_apply, Matrix.vecMul, dotProduct,
+      simp [su2J, matConj, matConjIdx, u2SignControl, Matrix.mul_apply, Matrix.vecMul, dotProduct,
         Fin.sum_univ_two] at h00
       have hIm := congrArg Complex.im h00
       norm_num at hIm
