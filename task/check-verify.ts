@@ -313,6 +313,18 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/dynamical-entanglement-and-er-epr.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/fault-tolerant-hyperbolic-qutrit-computer.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/covariant-multiloop-lorentz-protection.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/canonical-link-base.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/noncyclic-lorentz-chromatic-odometer.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/quantum-darwinism-and-nonamenable-kms.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/curved-d4-overlap-a1-and-area-law-jacobson.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-plastic-peierls-and-nonlinear-balaban.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/unquenched-spin7-chiral-smg.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/hyperbolic-radion-and-modular-flavor.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/congruence-qldpc-qpu-and-eeg-prereg.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/multiscale-particles-to-atoms.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/husk-confinement-and-4p1d-localization.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/gauss-codazzi-husk-gravity-and-desitter-drift.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/lorentz-rg-self-sync-and-finite-link-gauge.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

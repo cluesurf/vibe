@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -114,6 +114,54 @@
     "./hardware/fault-tolerant-hyperbolic-qutrit-computer": {
       "types": "./host/code/hardware/fault-tolerant-hyperbolic-qutrit-computer.d.ts",
       "import": "./host/code/hardware/fault-tolerant-hyperbolic-qutrit-computer.js"
+    },
+    "./rule/canonical-link-beat": {
+      "types": "./host/code/rule/canonical-link-beat.d.ts",
+      "import": "./host/code/rule/canonical-link-beat.js"
+    },
+    "./physics/noncyclic-lorentz-chromatic-odometer": {
+      "types": "./host/code/physics/noncyclic-lorentz-chromatic-odometer.d.ts",
+      "import": "./host/code/physics/noncyclic-lorentz-chromatic-odometer.js"
+    },
+    "./physics/quantum-darwinism-and-nonamenable-kms": {
+      "types": "./host/code/physics/quantum-darwinism-and-nonamenable-kms.d.ts",
+      "import": "./host/code/physics/quantum-darwinism-and-nonamenable-kms.js"
+    },
+    "./physics/curved-d4-overlap-a1-and-area-law-jacobson": {
+      "types": "./host/code/physics/curved-d4-overlap-a1-and-area-law-jacobson.d.ts",
+      "import": "./host/code/physics/curved-d4-overlap-a1-and-area-law-jacobson.js"
+    },
+    "./physics/d4-plastic-peierls-and-nonlinear-balaban": {
+      "types": "./host/code/physics/d4-plastic-peierls-and-nonlinear-balaban.d.ts",
+      "import": "./host/code/physics/d4-plastic-peierls-and-nonlinear-balaban.js"
+    },
+    "./physics/unquenched-spin7-chiral-smg": {
+      "types": "./host/code/physics/unquenched-spin7-chiral-smg.d.ts",
+      "import": "./host/code/physics/unquenched-spin7-chiral-smg.js"
+    },
+    "./physics/hyperbolic-radion-and-modular-flavor": {
+      "types": "./host/code/physics/hyperbolic-radion-and-modular-flavor.d.ts",
+      "import": "./host/code/physics/hyperbolic-radion-and-modular-flavor.js"
+    },
+    "./physics/congruence-qldpc-qpu-and-eeg-prereg": {
+      "types": "./host/code/physics/congruence-qldpc-qpu-and-eeg-prereg.d.ts",
+      "import": "./host/code/physics/congruence-qldpc-qpu-and-eeg-prereg.js"
+    },
+    "./physics/multiscale-particles-to-atoms": {
+      "types": "./host/code/physics/multiscale-particles-to-atoms.d.ts",
+      "import": "./host/code/physics/multiscale-particles-to-atoms.js"
+    },
+    "./physics/husk-confinement-and-4p1d-localization": {
+      "types": "./host/code/physics/husk-confinement-and-4p1d-localization.d.ts",
+      "import": "./host/code/physics/husk-confinement-and-4p1d-localization.js"
+    },
+    "./physics/gauss-codazzi-husk-gravity-and-desitter-drift": {
+      "types": "./host/code/physics/gauss-codazzi-husk-gravity-and-desitter-drift.d.ts",
+      "import": "./host/code/physics/gauss-codazzi-husk-gravity-and-desitter-drift.js"
+    },
+    "./physics/lorentz-rg-self-sync-and-finite-link-gauge": {
+      "types": "./host/code/physics/lorentz-rg-self-sync-and-finite-link-gauge.d.ts",
+      "import": "./host/code/physics/lorentz-rg-self-sync-and-finite-link-gauge.js"
     }
   },
   "files": [
