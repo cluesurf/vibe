@@ -2820,7 +2820,7 @@ function stepSparseUnitaryChebyshev(
 /** Autonomous unitary 2p -> 1s emission into a phased rooted branching tree (b=3, D=5, 364 sites)
  *  compared directly against a 1D Euclidean chain of the EXACT SAME finite depth D=5 (6 sites). */
 function runSpontaneousEmissionAudit(
-  rung0: Rung0Handoff,
+  _rung0: Rung0Handoff,
   _smoke: boolean,
   closeBulkSink = false,
 ): SpontaneousEmissionAudit {
@@ -2831,7 +2831,7 @@ function runSpontaneousEmissionAudit(
   const g = 0.40 // Atom-field dipole coupling (g < tEff => clean Weisskopf-Wigner regime, tau = 3.125)
   const gammaFgr = (2.0 * g * g) / tEff
   // Deterministic branch-dephasing scale on depths d >= 2 (breaks child permutation degeneracy across 243 leaves)
-  const branchDephaseW = 0.78 * (1.0 + 0.0 * rung0.lambdaBulkFloor)
+  const branchDephaseW = 0.78
 
   const buildBranchingTreeH = (b: number, dMax: number, dephaseW: number): SparseSymmetricH => {
     // Site 0: |2p, 0>; Site 1: tree root (d=0); BFS levels d = 0..dMax
@@ -3669,7 +3669,7 @@ export function runRung4CaptureAndChemistry(
       value: radiativeCapture.finalBoundPopOpenSink,
       unit: 'probability',
       provenance: 'DERIVED_FROM_RUNG_3',
-      note: 'Final bound H probability after unitary e^- + p^+ -> H + gamma_bulk capture into {3,4,3,4} sink',
+      note: 'Final bound-state probability after two-channel unitary radiative capture from scattering continuum into the attractive core well plus 48-site radiative bath',
     },
     {
       name: 'lifting_verlet_bit_mismatches',

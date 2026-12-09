@@ -17,7 +17,7 @@
 //           Luttinger-zero signatures, and both Golterman-Shamir SSB positive controls (ferromagnetic
 //           kappa_rotor = 4.0 O(V) chi_28 scaling + pinned contrast, and explicit m_break = 0.6).
 //   USMG-3: Zero-dependency Rust crate hygiene (#![forbid(unsafe_code)], empty [dependencies]),
-//           JSON artifact freshness, and < 1e-9 TS <-> Rust cross-language parity across 25 fields.
+//           JSON artifact freshness, and < 1e-9 TS <-> Rust cross-language parity across 27 micro-benchmark observables.
 //   USMG-4: Constructive Lean 4.35.0 Grade-A static hygiene (exact 5 public headline theorems),
 //           open-source private-leak scan, and dossier punctuation & verbatim sync audit.
 //   USMG-5: 10/10 live perturbed-computation negative-control mutants killed via runMutantSuite

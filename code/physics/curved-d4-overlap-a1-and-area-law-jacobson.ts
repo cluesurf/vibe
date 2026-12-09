@@ -12,7 +12,7 @@
 //         unitary parallel transporters U_spin(x, y) on the 4D D_4 lattice.
 //       * Exact curved-background Ginsparg-Wilson relation D_ov gamma_5 + gamma_5 D_ov = (1/m0) D_ov gamma_5 D_ov
 //         and chiral block decoupling [D_ov^dag D_ov, gamma_5] = 0.
-//       * Exact 4D Seeley-DeWitt Sakharov decomposition w_Weyl = w_geom + 3 r_lich and exact N_{0,min} threshold.
+//       * Algebraic Sakharov bookkeeping and threshold normalization lemma (w_Weyl = w_geom + 3 r_lich and exact N_{0,min} threshold).
 //       * Exact orthogonal Pauli (256) and Gell-Mann (729) Parseval decomposition conservation and
 //         exact first-law modular Jacobson identity dS_A = Tr(K_A d rho_A) + O(eps^2).
 //   - Tier B (explicit finite-lattice curved D_4 overlap & gapped many-body lattice evaluations):

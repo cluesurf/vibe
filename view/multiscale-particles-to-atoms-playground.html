@@ -757,6 +757,7 @@
       var V1_INIT = { amp: new Map([['', Z9_ONE]]), den: 1n };
       var E1_INIT = { amp: new Map([['0:0:1:0:0', Z9_ONE]]), den: 1n };
       var r0Ticks = 0;
+      var r0ExcBeats = 0;
       var v1StateCur = { amp: new Map([['', Z9_ONE]]), den: 1n };
       var e1StateCur = { amp: new Map([['0:0:1:0:0', Z9_ONE]]), den: 1n };
       var r0V1Drift = 0.0;
@@ -771,6 +772,7 @@
         // Advance excited 1-particle state by 1 canonical W_2 x Z_2 beat per click (keeps exact Z9 denominator tiny)
         e1StateCur = applyPocketBeatJS(e1StateCur, NONTRIV_LINKS_JS, 1);
         r0Ticks += nBeats;
+        r0ExcBeats += 1;
         r0V1Drift = pocketL2DistJS(v1StateCur, V1_INIT);
         r0ExcDisp = pocketL2DistJS(e1StateCur, E1_INIT);
         r0ExcNormDrift = pocketNormDriftJS(e1StateCur);
@@ -842,7 +844,7 @@
         $('stat-r0-v1').textContent = r0V1Drift.toExponential(2) + ' (' + r0Ticks + ' beats)';
         $('stat-r0-bulk').textContent = 'disp=' + r0ExcDisp.toFixed(4) + ' | |n-1|=' + r0ExcNormDrift.toExponential(1);
         $('ho-01').textContent = 'lambda_R = ' + LAMBDA_R.toFixed(4) + ', 18 bulk';
-        $('r0-pocket-meta').textContent = 'W_2 x Z_2 live | ' + e1StateCur.amp.size + ' kets';
+        $('r0-pocket-meta').textContent = 'W_2 x Z_2 live (U_*^' + r0ExcBeats + ') | ' + e1StateCur.amp.size + ' kets';
 
         var cP = $('canvas-r0-ports');
         var ctxP = cP.getContext('2d');
@@ -879,15 +881,16 @@
 
       $('btn-r0-step').addEventListener('click', function () {
         advanceR0Pocket(64);
-        $('r0-status').textContent = 'Live U_*^' + r0Ticks + ' |V1> drift=' + r0V1Drift.toExponential(1) + ' | excited disp=' + r0ExcDisp.toFixed(4);
+        $('r0-status').textContent = 'Live |V1> U_*^' + r0Ticks + ' drift=' + r0V1Drift.toExponential(1) + ' | excited U_*^' + r0ExcBeats + ' disp=' + r0ExcDisp.toFixed(4);
         drawRung0();
       });
       $('btn-r0-reset').addEventListener('click', function () {
         r0Ticks = 0;
+        r0ExcBeats = 0;
         v1StateCur = { amp: new Map([['', Z9_ONE]]), den: 1n };
         e1StateCur = { amp: new Map([['0:0:1:0:0', Z9_ONE]]), den: 1n };
         advanceR0Pocket(64);
-        $('r0-status').textContent = 'Reset & ran 64 live U_* vacuum beats (drift=' + r0V1Drift.toExponential(1) + ')';
+        $('r0-status').textContent = 'Reset & ran ' + r0Ticks + ' |V1> beats (drift=' + r0V1Drift.toExponential(1) + ') | excited U_*^' + r0ExcBeats + ' disp=' + r0ExcDisp.toFixed(4);
         drawRung0();
       });
 
