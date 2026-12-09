@@ -332,6 +332,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/unified-u-star-microscopic-composites.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/real-human-eeg-unity-boundary-audit.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/asymptotic-qldpc-and-nonamenable-thermodynamics.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/ym-all-scale-balaban-and-continuum-trajectory.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/nonabelian-luscher-measure-and-chiral-smg-scaling.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/nonspherical-bssn-eprl-backreaction-and-heat-kernel-rg.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/dynamical-moduli-stabilization-and-overconstrained-flavor.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/renormalized-u-star-ttn-and-multiscale-atoms.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

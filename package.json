@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.16.0",
+  "version": "2.17.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -190,6 +190,34 @@
     "./physics/asymptotic-qldpc-and-nonamenable-thermodynamics": {
       "types": "./host/code/physics/asymptotic-qldpc-and-nonamenable-thermodynamics.d.ts",
       "import": "./host/code/physics/asymptotic-qldpc-and-nonamenable-thermodynamics.js"
+    },
+    "./physics/ym-all-scale-balaban-and-continuum-trajectory": {
+      "types": "./host/code/physics/ym-all-scale-balaban-and-continuum-trajectory.d.ts",
+      "import": "./host/code/physics/ym-all-scale-balaban-and-continuum-trajectory.js"
+    },
+    "./physics/nonabelian-luscher-measure-and-chiral-smg-scaling": {
+      "types": "./host/code/physics/nonabelian-luscher-measure-and-chiral-smg-scaling.d.ts",
+      "import": "./host/code/physics/nonabelian-luscher-measure-and-chiral-smg-scaling.js"
+    },
+    "./physics/nonspherical-bssn-eprl-backreaction-and-heat-kernel-rg": {
+      "types": "./host/code/physics/nonspherical-bssn-eprl-backreaction-and-heat-kernel-rg.d.ts",
+      "import": "./host/code/physics/nonspherical-bssn-eprl-backreaction-and-heat-kernel-rg.js"
+    },
+    "./physics/dynamical-moduli-stabilization-and-overconstrained-flavor": {
+      "types": "./host/code/physics/dynamical-moduli-stabilization-and-overconstrained-flavor.d.ts",
+      "import": "./host/code/physics/dynamical-moduli-stabilization-and-overconstrained-flavor.js"
+    },
+    "./physics/renormalized-u-star-ttn-and-multiscale-atoms": {
+      "types": "./host/code/physics/renormalized-u-star-ttn-and-multiscale-atoms.d.ts",
+      "import": "./host/code/physics/renormalized-u-star-ttn-and-multiscale-atoms.js"
+    },
+    "./physics/polynomial-distance-4d-qldpc-and-loopy-3434-kms": {
+      "types": "./host/code/physics/polynomial-distance-4d-qldpc-and-loopy-3434-kms.d.ts",
+      "import": "./host/code/physics/polynomial-distance-4d-qldpc-and-loopy-3434-kms.js"
+    },
+    "./physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit": {
+      "types": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.d.ts",
+      "import": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.js"
     }
   },
   "files": [
