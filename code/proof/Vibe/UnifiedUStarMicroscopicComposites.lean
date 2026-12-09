@@ -167,22 +167,19 @@ private theorem uumc_quark_hop_preserves_gauss (xq xqb x : Fin 4) (e : Fin 4 →
   dsimp only
   by_cases h1 : x = xq
   · subst h1
-    rw [ite_eq_left (by intro h; exact absurd rfl h),
-      ite_eq_right (by intro h; exact absurd h (uumc_ring_prev_ne_self x)),
-      ite_eq_right (by intro h; exact absurd h (uumc_ring_ne_succ x)),
-      ite_eq_left (by intro h; exact absurd rfl h)]
+    have hP : (⟨(x.val + 3) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) ≠ x := uumc_ring_prev_ne_self x
+    have hS : x ≠ ⟨(x.val + 1) % 4, Nat.mod_lt _ (by decide)⟩ := uumc_ring_ne_succ x
+    simp only [↓reduceIte, hP, hS]
     exact uumc_z3_hop_sub_out _ _ _
   · by_cases h2 : x = ⟨(xq.val + 1) % 4, Nat.mod_lt _ (by decide)⟩
     · subst h2
-      rw [ite_eq_right (by intro h; exact absurd h h1),
-        ite_eq_left (by intro h; exact absurd (uumc_ring_prev_succ xq) h),
-        ite_eq_left (by intro h; exact absurd rfl h),
-        ite_eq_right (by intro h; exact absurd h h1)]
+      have hP : (⟨(((xq.val + 1) % 4) + 3) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = xq :=
+        uumc_ring_prev_succ xq
+      simp only [↓reduceIte, h1, hP]
       exact uumc_z3_hop_sub_in _ _ _
-    · rw [ite_eq_right (by intro h; exact absurd h h1),
-        ite_eq_right (by intro h; exact absurd h (uumc_ring_prev_ne_of_ne_succ x xq h2)),
-        ite_eq_right (by intro h; exact absurd h h2),
-        ite_eq_right (by intro h; exact absurd h h1)]
+    · have hP : (⟨(x.val + 3) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) ≠ xq :=
+        uumc_ring_prev_ne_of_ne_succ x xq h2
+      simp only [↓reduceIte, h1, h2, hP]
 
 private theorem uumc_antiquark_hop_preserves_gauss (xq xqb x : Fin 4) (e : Fin 4 → Fin 3) :
     uumcGaussRing xq ⟨(xqb.val + 1) % 4, Nat.mod_lt _ (by decide)⟩ (uumcAntiquarkHopLinks xqb e) x =
@@ -191,22 +188,19 @@ private theorem uumc_antiquark_hop_preserves_gauss (xq xqb x : Fin 4) (e : Fin 4
   dsimp only
   by_cases h1 : x = xqb
   · subst h1
-    rw [ite_eq_left (by intro h; exact absurd rfl h),
-      ite_eq_right (by intro h; exact absurd h (uumc_ring_prev_ne_self x)),
-      ite_eq_right (by intro h; exact absurd h (uumc_ring_ne_succ x)),
-      ite_eq_left (by intro h; exact absurd rfl h)]
+    have hP : (⟨(x.val + 3) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) ≠ x := uumc_ring_prev_ne_self x
+    have hS : x ≠ ⟨(x.val + 1) % 4, Nat.mod_lt _ (by decide)⟩ := uumc_ring_ne_succ x
+    simp only [↓reduceIte, hP, hS]
     exact uumc_z3_hop_add_out _ _ _
   · by_cases h2 : x = ⟨(xqb.val + 1) % 4, Nat.mod_lt _ (by decide)⟩
     · subst h2
-      rw [ite_eq_right (by intro h; exact absurd h h1),
-        ite_eq_left (by intro h; exact absurd (uumc_ring_prev_succ xqb) h),
-        ite_eq_left (by intro h; exact absurd rfl h),
-        ite_eq_right (by intro h; exact absurd h h1)]
+      have hP : (⟨(((xqb.val + 1) % 4) + 3) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = xqb :=
+        uumc_ring_prev_succ xqb
+      simp only [↓reduceIte, h1, hP]
       exact uumc_z3_hop_add_in _ _ _
-    · rw [ite_eq_right (by intro h; exact absurd h h1),
-        ite_eq_right (by intro h; exact absurd h (uumc_ring_prev_ne_of_ne_succ x xqb h2)),
-        ite_eq_right (by intro h; exact absurd h h2),
-        ite_eq_right (by intro h; exact absurd h h1)]
+    · have hP : (⟨(x.val + 3) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) ≠ xqb :=
+        uumc_ring_prev_ne_of_ne_succ x xqb h2
+      simp only [↓reduceIte, h1, h2, hP]
 
 private theorem uumc_plaquette_preserves_gauss (xq xqb x : Fin 4) (e : Fin 4 → Fin 3) :
     uumcGaussRing xq xqb (uumcPlaquetteShift e) x = uumcGaussRing xq xqb e x := by

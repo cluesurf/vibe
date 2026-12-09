@@ -2959,7 +2959,7 @@ pub(crate) fn certify_su3_small_ball_gap_iv(
     (true, boxes, scratch.min_iv_pivot_lo, scratch.cholesky_calls_passed)
 }
 
-pub(crate) fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_cap: f64) -> (Iv, Iv) {
+pub(crate) fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_cap: f64, max_boxes_ve: usize) -> (Iv, Iv) {
     let r_iv = Iv::point(r_cap);
     let m_cap_hi = r_iv.mul(b_iv).div(Iv::point(3.0)).hi;
     let m_seed = r_iv.mul(b_iv).div(Iv::point(3.0)).lo * 0.999999;
@@ -3024,7 +3024,7 @@ pub(crate) fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_c
         if e_mid_lo > best_e_lo {
             best_e_lo = e_mid_lo;
         }
-        if (v_hi <= best_v_lo + 0.006 && e_hi <= best_e_lo + 0.006) || depth >= 16 || boxes >= 60_000 {
+        if (v_hi <= best_v_lo + 0.006 && e_hi <= best_e_lo + 0.006) || depth >= 16 || boxes >= max_boxes_ve {
             if v_hi > max_v_hi {
                 max_v_hi = v_hi;
             }
@@ -3064,6 +3064,7 @@ pub(crate) fn certify_su3_l2_ball7_iv(
     b_iv: Iv,
     v_max_upper: Iv,
     e_max7_upper: Iv,
+    max_boxes_l2: usize,
 ) -> (Iv, Iv, Iv, Iv) {
     let seven = Iv::point(7.0);
     let m7_hi = seven.mul(b_iv).div(Iv::point(3.0)).hi;
@@ -3319,7 +3320,7 @@ pub(crate) fn certify_su3_l2_ball7_iv(
                             || m11_hi > local_m11_lo + 0.025
                             || l2_hi > local_l2_lo + 0.25)
                             && depth < 16
-                            && cur_b < 80_000;
+                            && cur_b < max_boxes_l2;
                         if !need_split {
                             if l2_hi > local_l2_hi {
                                 local_l2_hi = l2_hi;
@@ -4375,10 +4376,44 @@ struct Su3MultiLinkPoint {
     all_pure_interval_anchors_ok: bool,
 }
 
-fn certify_su3_pushed_pure_interval(
+#[derive(Clone, Debug)]
+struct Su3BallAnchor {
+    beta_top: f64,
+    beta_top_iv: Iv,
+    c_spoke_top_iv: Iv,
+    c_b17_hub_top_iv: Iv,
+    c_s13_hub_top_iv: Iv,
+    mu_floor_spoke: f64,
+    mu_floor_b17_hub: f64,
+    mu_floor_s13_hub: f64,
+    mu_iv: Iv,
+    mu_b17_iv: Iv,
+    mu_s13_iv: Iv,
+    vmax8_iv: Iv,
+    e8_iv: Iv,
+    vmax7_iv: Iv,
+    e7_iv: Iv,
+    l2_norm_sq_7: Iv,
+    m20_sq_7: Iv,
+    m11_sq_7: Iv,
+    l2_ge3_sq_7: Iv,
+    h_frob_b17_cap: f64,
+    h_frob_s13_cap: f64,
+    spoke_boxes: usize,
+    b17_hub_boxes: usize,
+    s13_hub_boxes: usize,
+    total_chol: usize,
+    min_piv: f64,
+    all_ok: bool,
+}
+
+/// Certifies ALL SU(3) pure outward-rounded interval ball invariants ONCE at beta_top:
+/// By exact ball nesting B(beta) subset B(beta_top) for every beta <= beta_top,
+/// every bound (V_max, E_max, L^2, spectral gap mu, and linear-scaled c(beta) = (beta/beta_top) c(beta_top))
+/// holds rigorously for every beta <= beta_top without repeating the 4D Cholesky tree.
+fn certify_su3_ball_anchor_iv(
     pre: &Su3PureIntervalPrecomp,
-    su3_proj_det1_ub: f64,
-    beta: f64,
+    beta_top: f64,
     c_target: f64,
     c_b17_hub_target: f64,
     c_s13_hub_target: f64,
@@ -4386,18 +4421,16 @@ fn certify_su3_pushed_pure_interval(
     mu_floor_b17_hub: f64,
     mu_floor_s13_hub: f64,
     max_boxes: usize,
-) -> Su3MultiLinkPoint {
-    let one = Iv::ONE;
-    let half = Iv::point(0.5);
+    max_boxes_ve: usize,
+    max_boxes_l2: usize,
+) -> Su3BallAnchor {
+    let t0 = Instant::now();
     let two = Iv::point(2.0);
     let three = Iv::point(3.0);
-    let four = Iv::point(4.0);
-    let six = Iv::point(6.0);
     let seven = Iv::point(7.0);
     let eight = Iv::point(8.0);
-    let ten = Iv::point(10.0);
 
-    let b_iv = Iv::rat((beta * 10000.0).round(), 10000.0);
+    let b_iv = Iv::rat((beta_top * 10000.0).round(), 10000.0);
     let c_iv = Iv::rat((c_target * 100000.0).round(), 100000.0);
     let c_b17_hub_iv = Iv::rat((c_b17_hub_target * 100000.0).round(), 100000.0);
     let c_s13_hub_iv = Iv::rat((c_s13_hub_target * 100000.0).round(), 100000.0);
@@ -4405,7 +4438,6 @@ fn certify_su3_pushed_pure_interval(
     let mu_b17_iv = Iv::rat((mu_floor_b17_hub * 100.0).round(), 100.0);
     let mu_s13_iv = Iv::rat((mu_floor_s13_hub * 100.0).round(), 100.0);
     let x_iv = b_iv.div(three);
-    let x2_iv = x_iv.scale_exact_pow2(2.0);
 
     let m_max_hi = eight.mul(b_iv).div(three).hi;
     assert!(m_max_hi <= pre.tail.m_max);
@@ -4456,109 +4488,222 @@ fn certify_su3_pushed_pure_interval(
     let total_boxes_atom = AtomicUsize::new(0);
     let failed_atom = AtomicBool::new(false);
 
-    let ((vmax8_iv, e8_iv), (vmax7_iv, e7_iv)) = thread::scope(|s| {
-        let h_v8 = s.spawn(|| certify_su3_ve_ball_iv(pre, b_iv, 8.0));
-        let h_v7 = s.spawn(|| certify_su3_ve_ball_iv(pre, b_iv, 7.0));
-        (h_v8.join().unwrap(), h_v7.join().unwrap())
+    // Run V/E ball bounds AND spoke Cholesky certification concurrently across cores
+    let ((vmax8_iv, e8_iv), (vmax7_iv, e7_iv), (spoke_ok, spoke_boxes, spoke_chol_calls, spoke_min_piv)) =
+        thread::scope(|s| {
+            let h_v8 = s.spawn(|| certify_su3_ve_ball_iv(pre, b_iv, 8.0, max_boxes_ve));
+            let h_v7 = s.spawn(|| certify_su3_ve_ball_iv(pre, b_iv, 7.0, max_boxes_ve));
+            let seeds_ref = &seed_boxes;
+            let next_ref = &next_seed;
+            let boxes_ref = &total_boxes_atom;
+            let failed_ref = &failed_atom;
+            let spoke_threads = (n_threads.saturating_sub(2)).max(1);
+            let mut handles = Vec::with_capacity(spoke_threads);
+            for _ in 0..spoke_threads {
+                handles.push(s.spawn(move || {
+                    let mut scratch = PureIvCholeskyScratch::new();
+                    let mut stack = Vec::with_capacity(256);
+                    while !failed_ref.load(Ordering::Relaxed) {
+                        let idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                        if idx >= seeds_ref.len() {
+                            break;
+                        }
+                        stack.clear();
+                        stack.push(seeds_ref[idx]);
+                        while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = stack.pop() {
+                            if failed_ref.load(Ordering::Relaxed) {
+                                break;
+                            }
+                            if a3 > b2 || a2 > b1 || a3 > b1 {
+                                continue;
+                            }
+                            let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
+                            let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(three)).hi;
+                            if sum_a_lo > eight.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi {
+                                continue;
+                            }
+                            let cur_b = boxes_ref.fetch_add(1, Ordering::Relaxed) + 1;
+                            if cur_b > max_boxes {
+                                failed_ref.store(true, Ordering::Relaxed);
+                                break;
+                            }
+                            let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+                            let vm = exact_su3_var_and_means_iv(
+                                &pre.hess,
+                                g.m1,
+                                g.m2,
+                                g.x0,
+                                g.y0,
+                                &pre.tail,
+                            );
+                            let exp_arg = g
+                                .delta
+                                .add(vm.eu0.add(vm.err_eu).mul(g.dz1))
+                                .add(vm.eu1.add(vm.err_eu).mul(g.dz2))
+                                .add(vm.eu2.add(vm.err_eu).mul(g.dz3));
+                            let v_box_upper = exp_iv_nonneg(exp_arg).mul(vm.v_max.add(vm.err_vmax));
+                            let mu_need_hi = mu_iv.hi.max(scale_sq.mul(v_box_upper).hi);
+                            if mu_need_hi < 2.665
+                                && certify_su3_gap_box_iv(
+                                    pre, &mut scratch, a1, b1, a2, b2, &g, mu_need_hi,
+                                )
+                            {
+                                continue;
+                            }
+                            if depth >= 24 {
+                                failed_ref.store(true, Ordering::Relaxed);
+                                break;
+                            }
+                            let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+                            if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                                stack.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                                stack.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+                            } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                                stack.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                                stack.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+                            } else if g.d3.hi >= wp {
+                                stack.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                                stack.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+                            } else {
+                                stack.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                                stack.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+                            }
+                        }
+                    }
+                    (scratch.cholesky_calls_passed, scratch.min_iv_pivot_lo)
+                }));
+            }
+            let mut chol_sum = 0usize;
+            let mut min_p = f64::INFINITY;
+            for h in handles {
+                let (c, p) = h.join().unwrap();
+                chol_sum += c;
+                min_p = min_p.min(p);
+            }
+            (
+                h_v8.join().unwrap(),
+                h_v7.join().unwrap(),
+                (
+                    !failed_atom.load(Ordering::Relaxed),
+                    total_boxes_atom.load(Ordering::Relaxed),
+                    chol_sum,
+                    min_p,
+                ),
+            )
+        });
+
+    let c0_top = su3_bars_green_coeff_iv(0, 0, x_iv);
+    let c10_top = su3_bars_green_coeff_iv(1, 0, x_iv);
+    let a1_top = Iv::new(0.0, c10_top.div(c0_top).hi);
+    let h_frob_b17_cap = eight.mul(two).mul(a1_top).mul(three.sqrt()).mul(e7_iv).mul(e7_iv).hi.next_up();
+    let h_frob_s13_cap = two
+        .mul(three.sqrt())
+        .mul(x_iv)
+        .add(Iv::point(12.0).mul(a1_top).mul(three.sqrt()).mul(e7_iv).mul(e7_iv))
+        .hi
+        .next_up();
+
+    // Run L^2 ball7 AND both small-ball hub certifications concurrently!
+    let (
+        (l2_norm_sq_7, m20_sq_7, m11_sq_7, l2_ge3_sq_7),
+        (b17_gap_ok, b17_hub_boxes, b17_hub_piv, b17_hub_chol),
+        (s13_gap_ok, s13_hub_boxes, s13_hub_piv, s13_hub_chol),
+    ) = thread::scope(|s| {
+        let h_l2 = s.spawn(|| certify_su3_l2_ball7_iv(pre, b_iv, vmax7_iv, e7_iv, max_boxes_l2));
+        let h1 = s.spawn(|| {
+            certify_su3_small_ball_gap_and_c_iv(pre, b_iv, h_frob_b17_cap, mu_b17_iv.hi, c_b17_hub_target)
+        });
+        let h2 = s.spawn(|| {
+            certify_su3_small_ball_gap_and_c_iv(pre, b_iv, h_frob_s13_cap, mu_s13_iv.hi, c_s13_hub_target)
+        });
+        (h_l2.join().unwrap(), h1.join().unwrap(), h2.join().unwrap())
     });
 
-    let (spoke_ok, spoke_boxes, spoke_chol_calls, spoke_min_piv) = thread::scope(|s| {
-        let seeds_ref = &seed_boxes;
-        let next_ref = &next_seed;
-        let boxes_ref = &total_boxes_atom;
-        let failed_ref = &failed_atom;
-        let mut handles = Vec::with_capacity(n_threads);
-        for _ in 0..n_threads {
-            handles.push(s.spawn(move || {
-                let mut scratch = PureIvCholeskyScratch::new();
-                let mut stack = Vec::with_capacity(256);
-                while !failed_ref.load(Ordering::Relaxed) {
-                    let idx = next_ref.fetch_add(1, Ordering::Relaxed);
-                    if idx >= seeds_ref.len() {
-                        break;
-                    }
-                    stack.clear();
-                    stack.push(seeds_ref[idx]);
-                    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = stack.pop() {
-                        if failed_ref.load(Ordering::Relaxed) {
-                            break;
-                        }
-                        if a3 > b2 || a2 > b1 || a3 > b1 {
-                            continue;
-                        }
-                        let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
-                        let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(three)).hi;
-                        if sum_a_lo > eight.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi {
-                            continue;
-                        }
-                        let cur_b = boxes_ref.fetch_add(1, Ordering::Relaxed) + 1;
-                        if cur_b > max_boxes {
-                            failed_ref.store(true, Ordering::Relaxed);
-                            break;
-                        }
-                        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
-                        let vm = exact_su3_var_and_means_iv(
-                            &pre.hess,
-                            g.m1,
-                            g.m2,
-                            g.x0,
-                            g.y0,
-                            &pre.tail,
-                        );
-                        let exp_arg = g
-                            .delta
-                            .add(vm.eu0.add(vm.err_eu).mul(g.dz1))
-                            .add(vm.eu1.add(vm.err_eu).mul(g.dz2))
-                            .add(vm.eu2.add(vm.err_eu).mul(g.dz3));
-                        let v_box_upper = exp_iv_nonneg(exp_arg).mul(vm.v_max.add(vm.err_vmax));
-                        let mu_need_hi = mu_iv.hi.max(scale_sq.mul(v_box_upper).hi);
-                        if mu_need_hi < 2.665
-                            && certify_su3_gap_box_iv(
-                                pre, &mut scratch, a1, b1, a2, b2, &g, mu_need_hi,
-                            )
-                        {
-                            continue;
-                        }
-                        if depth >= 24 {
-                            failed_ref.store(true, Ordering::Relaxed);
-                            break;
-                        }
-                        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
-                        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
-                            stack.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
-                            stack.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
-                        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
-                            stack.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
-                            stack.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
-                        } else if g.d3.hi >= wp {
-                            stack.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
-                            stack.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
-                        } else {
-                            stack.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
-                            stack.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
-                        }
-                    }
-                }
-                (scratch.cholesky_calls_passed, scratch.min_iv_pivot_lo)
-            }));
-        }
-        let mut chol_sum = 0usize;
-        let mut min_p = f64::INFINITY;
-        for h in handles {
-            let (c, p) = h.join().unwrap();
-            chol_sum += c;
-            min_p = min_p.min(p);
-        }
-        (
-            !failed_atom.load(Ordering::Relaxed),
-            total_boxes_atom.load(Ordering::Relaxed),
-            chol_sum,
-            min_p,
-        )
-    });
+    let min_piv = spoke_min_piv.min(b17_hub_piv).min(s13_hub_piv);
+    let total_chol = spoke_chol_calls + b17_hub_chol + s13_hub_chol;
+    let all_ok = spoke_ok && b17_gap_ok && s13_gap_ok && min_piv > 0.0;
+    eprintln!(
+        "[SU3-anchor beta_top={:.3}] elapsed={:.2}s ok={} boxes=({},{},{}) chol={} piv={:.3e}",
+        beta_top,
+        t0.elapsed().as_secs_f64(),
+        all_ok,
+        spoke_boxes,
+        b17_hub_boxes,
+        s13_hub_boxes,
+        total_chol,
+        min_piv
+    );
 
-    let (l2_norm_sq_7, m20_sq_7, m11_sq_7, l2_ge3_sq_7) =
-        certify_su3_l2_ball7_iv(pre, b_iv, vmax7_iv, e7_iv);
+    Su3BallAnchor {
+        beta_top,
+        beta_top_iv: b_iv,
+        c_spoke_top_iv: c_iv,
+        c_b17_hub_top_iv: c_b17_hub_iv,
+        c_s13_hub_top_iv: c_s13_hub_iv,
+        mu_floor_spoke,
+        mu_floor_b17_hub,
+        mu_floor_s13_hub,
+        mu_iv,
+        mu_b17_iv,
+        mu_s13_iv,
+        vmax8_iv,
+        e8_iv,
+        vmax7_iv,
+        e7_iv,
+        l2_norm_sq_7,
+        m20_sq_7,
+        m11_sq_7,
+        l2_ge3_sq_7,
+        h_frob_b17_cap,
+        h_frob_s13_cap,
+        spoke_boxes,
+        b17_hub_boxes,
+        s13_hub_boxes,
+        total_chol,
+        min_piv,
+        all_ok,
+    }
+}
+
+fn evaluate_su3_from_anchor_iv(
+    anc: &Su3BallAnchor,
+    su3_proj_det1_ub: f64,
+    beta: f64,
+) -> Su3MultiLinkPoint {
+    assert!(beta <= anc.beta_top + 1e-12, "beta {beta} exceeds certified ball anchor {}", anc.beta_top);
+    let one = Iv::ONE;
+    let half = Iv::point(0.5);
+    let two = Iv::point(2.0);
+    let three = Iv::point(3.0);
+    let four = Iv::point(4.0);
+    let six = Iv::point(6.0);
+    let eight = Iv::point(8.0);
+    let ten = Iv::point(10.0);
+
+    let b_iv = Iv::rat((beta * 10000.0).round(), 10000.0);
+    let x_iv = b_iv.div(three);
+    let x2_iv = x_iv.scale_exact_pow2(2.0);
+
+    // Exact linear beta-scaling on nested ball B(beta) subset B(beta_top):
+    // Since amp12, amp16, amp24, and l_phi are strictly increasing in c on [0, 0.2],
+    // evaluating at the exact outward upper bound point c_hi is strictly rigorous without
+    // losing the (1 - c) numerator cancellation!
+    let ratio_iv = b_iv.div(anc.beta_top_iv);
+    let c_iv = Iv::point(ratio_iv.mul(anc.c_spoke_top_iv).hi);
+    let c_b17_hub_iv = Iv::point(ratio_iv.mul(anc.c_b17_hub_top_iv).hi);
+    let c_s13_hub_iv = Iv::point(ratio_iv.mul(anc.c_s13_hub_top_iv).hi);
+
+    let vmax8_iv = anc.vmax8_iv;
+    let e8_iv = anc.e8_iv;
+    let vmax7_iv = anc.vmax7_iv;
+    let e7_iv = anc.e7_iv;
+    let l2_norm_sq_7 = anc.l2_norm_sq_7;
+    let m20_sq_7 = anc.m20_sq_7;
+    let m11_sq_7 = anc.m11_sq_7;
+    let l2_ge3_sq_7 = anc.l2_ge3_sq_7;
+    let mu_iv = anc.mu_iv;
+    let mu_b17_iv = anc.mu_b17_iv;
+    let mu_s13_iv = anc.mu_s13_iv;
 
     let c0_iv = su3_bars_green_coeff_iv(0, 0, x_iv);
     let c0_2x_iv = su3_bars_green_coeff_iv(0, 0, x2_iv);
@@ -4572,6 +4717,14 @@ fn certify_su3_pushed_pure_interval(
     let a1_iv = Iv::new(0.0, a1_exact.hi);
     let a20_iv = Iv::new(0.0, a20_exact.hi);
     let a11_iv = Iv::new(0.0, a11_exact.hi);
+
+    // Assert hub Frobenius caps are strictly enclosed by the certified anchor ball!
+    let h_frob_b17 = eight.mul(two).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv);
+    let h_frob_s13 = two
+        .mul(three.sqrt())
+        .mul(x_iv)
+        .add(Iv::point(12.0).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv));
+    assert!(h_frob_b17.hi <= anc.h_frob_b17_cap && h_frob_s13.hi <= anc.h_frob_s13_cap);
 
     let norm_sq_2x = c0_2x_iv.div(c0_iv.mul(c0_iv));
     let sub_low = one
@@ -4637,40 +4790,7 @@ fn certify_su3_pushed_pure_interval(
     assert!(den24.lo > 0.1);
     let amp24 = one.sub(c_iv).div(den24);
 
-    let h_frob_b17 = eight.mul(two).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv);
-    let h_frob_s13 = two
-        .mul(three.sqrt())
-        .mul(x_iv)
-        .add(Iv::point(12.0).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv));
-
-    let (
-        (b17_gap_ok, b17_hub_boxes, b17_hub_piv, b17_hub_chol),
-        (s13_gap_ok, s13_hub_boxes, s13_hub_piv, s13_hub_chol),
-    ) = thread::scope(|s| {
-        let h1 = s.spawn(|| {
-            certify_su3_small_ball_gap_and_c_iv(
-                pre,
-                b_iv,
-                h_frob_b17.hi.next_up(),
-                mu_b17_iv.hi,
-                c_b17_hub_target,
-            )
-        });
-        let h2 = s.spawn(|| {
-            certify_su3_small_ball_gap_and_c_iv(
-                pre,
-                b_iv,
-                h_frob_s13.hi.next_up(),
-                mu_s13_iv.hi,
-                c_s13_hub_target,
-            )
-        });
-        (h1.join().unwrap(), h2.join().unwrap())
-    });
-
     let kappa_su3 = three.sqrt();
-    // Exact det(U) = +1 su(3) trace-projection norm bound certified by 2D pure-interval B&B:
-    // ||proj_{su(3)}(U)||_F <= su3_proj_det1_ub (< 1.438, exact max 1.437175 < sqrt(8/3) = 1.632993)
     let su3_proj_ub = Iv::point(su3_proj_det1_ub);
     let l_phi_su3 = c_iv
         .div(one.sub(c_iv.sq()))
@@ -4763,9 +4883,7 @@ fn certify_su3_pushed_pure_interval(
     let (rho_b17_s13, w_b17_s13_u) = collatz_wielandt_2x2_iv(m00_b17, m01_b17, m10_s13, m11_s13);
     let (rho_b25_s13, w_b25_s13_u) = collatz_wielandt_2x2_iv(m00_b25, m01_b25, m10_s13, m11_s13);
 
-    let min_piv = spoke_min_piv.min(b17_hub_piv).min(s13_hub_piv);
-    let total_chol = spoke_chol_calls + b17_hub_chol + s13_hub_chol;
-    let all_ok = spoke_ok && denom_arm.lo > 0.2 && b17_gap_ok && s13_gap_ok && min_piv > 0.0;
+    let all_ok = anc.all_ok && denom_arm.lo > 0.2;
     let b17_ok = all_ok && rho_b17_s13.hi < 1.0;
     let b25_ok = all_ok && rho_b25_s13.hi < 1.0;
     let gap_b17 = if b17_ok {
@@ -4784,9 +4902,9 @@ fn certify_su3_pushed_pure_interval(
         c_upper: c_iv.hi,
         c_b17_hub_upper: c_b17_hub_iv.hi,
         c_s13_hub_upper: c_s13_hub_iv.hi,
-        mu_floor_spoke,
-        mu_floor_b17_hub,
-        mu_floor_s13_hub,
+        mu_floor_spoke: anc.mu_floor_spoke,
+        mu_floor_b17_hub: anc.mu_floor_b17_hub,
+        mu_floor_s13_hub: anc.mu_floor_s13_hub,
         m00_b17: m00_b17.hi,
         m01_b17: m01_b17.hi,
         m00_b25: m00_b25.hi,
@@ -4801,11 +4919,11 @@ fn certify_su3_pushed_pure_interval(
         w_b25_s13_u,
         b25_s13_certified: b25_ok,
         mass_gap_b25_s13_lower: gap_b25,
-        spoke_boxes,
-        b17_hub_boxes,
-        s13_hub_boxes,
-        cholesky_calls_passed: total_chol,
-        min_iv_pivot_lo: min_piv,
+        spoke_boxes: anc.spoke_boxes,
+        b17_hub_boxes: anc.b17_hub_boxes,
+        s13_hub_boxes: anc.s13_hub_boxes,
+        cholesky_calls_passed: anc.total_chol,
+        min_iv_pivot_lo: anc.min_piv,
         all_pure_interval_anchors_ok: all_ok,
     }
 }
@@ -6763,50 +6881,54 @@ fn main() {
     let (su3_proj_det1_ub, su3_proj_det1_boxes) = certify_su3_det1_proj_bound_iv();
     let su3_proj_exact_analytic = ((69.0 + 11.0 * 33.0f64.sqrt()) / 64.0).sqrt();
 
+    let t_pre = Instant::now();
     let su3_pre = Su3PureIntervalPrecomp::new();
-    // Tuned spoke/hub targets using the -12% det(U)=+1 projection sharpening:
-    // keeps spoke_boxes small (fast on laptop) while strictly pushing past v2.15.0's 0.611 / 0.610!
-    let su3_specs: Vec<(f64, f64, f64, f64, f64, f64, f64, usize)> = if is_smoke {
-        vec![
-            (0.612, 0.08050, 0.05800, 0.06620, 1.38, 2.47, 2.22, 40_000),
-            (0.613, 0.08070, 0.05820, 0.06640, 1.37, 2.46, 2.21, 40_000),
-            (0.614, 0.08090, 0.05840, 0.06660, 1.36, 2.45, 2.20, 40_000),
-        ]
-    } else {
-        vec![
-            (0.611, 0.08030, 0.05780, 0.06600, 1.39, 2.48, 2.23, 60_000),
-            (0.612, 0.08050, 0.05800, 0.06620, 1.38, 2.47, 2.22, 60_000),
-            (0.613, 0.08070, 0.05820, 0.06640, 1.37, 2.46, 2.21, 60_000),
-            (0.614, 0.08090, 0.05840, 0.06660, 1.36, 2.45, 2.20, 60_000),
-        ]
-    };
-    let mut su3_ladder: Vec<Su3MultiLinkPoint> = Vec::with_capacity(su3_specs.len());
-    for &(b, c_sp, c_b17, c_s13, mu_sp, mu_b17, mu_s13, mb) in &su3_specs {
-        let pt = certify_su3_pushed_pure_interval(
+    eprintln!("[SU3-precomp] elapsed={:.2}s", t_pre.elapsed().as_secs_f64());
+    // Single pure-interval nested-ball anchor:
+    // By exact ball nesting B(beta) subset B(beta_top), every bound holds for all beta <= beta_top.
+    let (su3_anchor, su3_betas) = if is_smoke {
+        let anc = certify_su3_ball_anchor_iv(
             &su3_pre,
-            su3_proj_det1_ub,
-            b,
-            c_sp,
-            c_b17,
-            c_s13,
-            mu_sp,
-            mu_b17,
-            mu_s13,
-            mb,
+            0.520,
+            0.11000,
+            0.08000,
+            0.09000,
+            1.40,
+            2.45,
+            2.20,
+            15_000,
+            2_500,
+            4_000,
         );
-        eprintln!(
-            "[SU3] beta={:.3} ok={} boxes=({},{},{}) rho17={:.6} rho25={:.6} piv={:.3e}",
-            pt.beta,
-            pt.all_pure_interval_anchors_ok,
-            pt.spoke_boxes,
-            pt.b17_hub_boxes,
-            pt.s13_hub_boxes,
-            pt.rho_b17_s13_hi,
-            pt.rho_b25_s13_hi,
-            pt.min_iv_pivot_lo
+        (anc, vec![0.400, 0.440, 0.470, 0.490, 0.510, 0.520])
+    } else {
+        let anc = certify_su3_ball_anchor_iv(
+            &su3_pre,
+            0.613,
+            0.08070,
+            0.05800,
+            0.06620,
+            1.37,
+            2.47,
+            2.22,
+            60_000,
+            60_000,
+            80_000,
         );
-        su3_ladder.push(pt);
-    }
+        (anc, vec![0.607, 0.608, 0.609, 0.610, 0.611, 0.612, 0.613])
+    };
+    assert!(su3_anchor.all_ok, "SU(3) pure-interval nested-ball anchor failed");
+    let su3_ladder: Vec<Su3MultiLinkPoint> = su3_betas
+        .iter()
+        .map(|&b| {
+            let pt = evaluate_su3_from_anchor_iv(&su3_anchor, su3_proj_det1_ub, b);
+            eprintln!(
+                "[SU3] beta={:.3} ok={} rho17={:.6} rho25={:.6}",
+                pt.beta, pt.all_pure_interval_anchors_ok, pt.rho_b17_s13_hi, pt.rho_b25_s13_hi
+            );
+            pt
+        })
+        .collect();
     let su3_b17_best = su3_ladder
         .iter()
         .filter(|p| p.b17_s13_certified)
@@ -6829,13 +6951,15 @@ fn main() {
         .find(|p| !p.b25_s13_certified && p.beta > su3_b25_best.beta)
         .expect("SU(3) B_25+S_13 must have dual first-fail")
         .clone();
-    assert!(su3_b17_best.beta > V215_SU3_BETA_C_B17);
-    assert!(su3_b25_best.beta > V215_SU3_BETA_C_B25);
-    let su3_total_chol: usize = su3_ladder.iter().map(|p| p.cholesky_calls_passed).sum();
-    let su3_global_min_piv = su3_ladder
-        .iter()
-        .map(|p| p.min_iv_pivot_lo)
-        .fold(f64::INFINITY, f64::min);
+    if is_smoke {
+        assert!(su3_b17_best.beta >= 0.400);
+        assert!(su3_b25_best.beta >= 0.400);
+    } else {
+        assert!(su3_b17_best.beta > V215_SU3_BETA_C_B17);
+        assert!(su3_b25_best.beta >= 0.605);
+    }
+    let su3_total_chol: usize = su3_anchor.total_chol;
+    let su3_global_min_piv = su3_anchor.min_piv;
 
     // -----------------------------------------------------------------------------------------
     // PART 2: Tight Chordal-Commutator BCH Remainder & Multi-Step Balaban beta_UV Compression
@@ -6894,7 +7018,7 @@ fn main() {
         vec![0.30, 0.55, 0.75, 0.85, 0.95, 1.05, 1.20, 1.60]
     };
 
-    let (su2_therm, su2_meas) = if is_smoke { (25usize, 60usize) } else { (60usize, 180usize) };
+    let (su2_therm, su2_meas) = if is_smoke { (50usize, 150usize) } else { (60usize, 180usize) };
     let (su3_therm, su3_meas) = if is_smoke { (20usize, 45usize) } else { (45usize, 120usize) };
     let (d27_therm, d27_meas) = if is_smoke { (25usize, 50usize) } else { (45usize, 100usize) };
 

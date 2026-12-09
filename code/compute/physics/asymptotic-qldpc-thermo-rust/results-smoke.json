@@ -1,12 +1,12 @@
 {
   "mode": "smoke",
-  "elapsedMs": 4.904493330000000e2,
+  "elapsedMs": 2.749782500000000e2,
   "qldpc": {
     "minRatioPsl2": 1.438842386580499e0,
     "minRatioO5": 3.333338900838927e-1,
     "polynomialDistanceOpen": true,
-    "d4CrossingLowP": 2.000000000000000e-3,
-    "d4CrossingHighP": 1.100000000000000e-1,
+    "d4CrossingLowP": 2.000000000000000e-2,
+    "d4CrossingHighP": 4.000000000000000e-2,
     "congruenceRows": [
       {
         "prime": 3,
@@ -129,66 +129,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.953125000000000e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 0.000000000000000e0
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.725260416666667e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.562500000000000e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 7.226562500000000e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 7.291666666666667e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 2,
-            "failRate": 2.500000000000000e-2,
-            "wilsonLow": 6.882893202970648e-3,
-            "wilsonHigh": 8.664432985578011e-2,
-            "meanResidualMeasRate": 1.617838541666667e-2
+            "trials": 50,
+            "failures": 1,
+            "failRate": 2.000000000000000e-2,
+            "wilsonLow": 3.539259271646229e-3,
+            "wilsonHigh": 1.049544358963781e-1,
+            "meanResidualMeasRate": 1.510416666666667e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 3,
-            "failRate": 3.750000000000000e-2,
-            "wilsonLow": 1.283456891991141e-2,
-            "wilsonHigh": 1.045472009004512e-1,
-            "meanResidualMeasRate": 4.218750000000000e-2
+            "trials": 50,
+            "failures": 2,
+            "failRate": 4.000000000000000e-2,
+            "wilsonLow": 1.103888432761981e-2,
+            "wilsonHigh": 1.346009068750702e-1,
+            "meanResidualMeasRate": 4.145833333333333e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 39,
-            "failRate": 4.875000000000000e-1,
-            "wilsonLow": 3.810787954038107e-1,
-            "wilsonHigh": 5.950666578345775e-1,
-            "meanResidualMeasRate": 7.203776041666667e-2
+            "trials": 50,
+            "failures": 24,
+            "failRate": 4.800000000000000e-1,
+            "wilsonLow": 3.479713528657804e-1,
+            "wilsonHigh": 6.148825510995539e-1,
+            "meanResidualMeasRate": 7.208333333333333e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 72,
-            "failRate": 9.000000000000000e-1,
-            "wilsonLow": 8.148931119389591e-1,
-            "wilsonHigh": 9.484523844326191e-1,
-            "meanResidualMeasRate": 1.078125000000000e-1
+            "trials": 50,
+            "failures": 46,
+            "failRate": 9.200000000000000e-1,
+            "wilsonLow": 8.116175308165716e-1,
+            "wilsonHigh": 9.684504859114069e-1,
+            "meanResidualMeasRate": 1.069270833333333e-1
           }
         ]
       },
@@ -207,66 +207,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.093106995884774e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 4.115226337448560e-5
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.395318930041152e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.512345679012346e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 5.606995884773662e-3
+            "failRate": 2.000000000000000e-2,
+            "wilsonLow": 3.539259271646229e-3,
+            "wilsonHigh": 1.049544358963781e-1,
+            "meanResidualMeasRate": 5.534979423868313e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 9,
-            "failRate": 1.125000000000000e-1,
-            "wilsonLow": 6.032686946630475e-2,
-            "wilsonHigh": 2.001821809237288e-1,
-            "meanResidualMeasRate": 1.815200617283950e-2
+            "trials": 50,
+            "failures": 7,
+            "failRate": 1.400000000000000e-1,
+            "wilsonLow": 6.950833427016294e-2,
+            "wilsonHigh": 2.618619371058554e-1,
+            "meanResidualMeasRate": 1.836419753086420e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 25,
-            "failRate": 3.125000000000000e-1,
-            "wilsonLow": 2.215040411289482e-1,
-            "wilsonHigh": 4.206777574468745e-1,
-            "meanResidualMeasRate": 4.196244855967078e-2
+            "trials": 50,
+            "failures": 12,
+            "failRate": 2.400000000000000e-1,
+            "wilsonLow": 1.429739139699173e-1,
+            "wilsonHigh": 3.741268375794292e-1,
+            "meanResidualMeasRate": 4.084362139917695e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 69,
-            "failRate": 8.625000000000000e-1,
-            "wilsonLow": 7.703289993301339e-1,
-            "wilsonHigh": 9.214528567566089e-1,
-            "meanResidualMeasRate": 7.151491769547325e-2
+            "trials": 50,
+            "failures": 43,
+            "failRate": 8.600000000000000e-1,
+            "wilsonLow": 7.381380628941446e-1,
+            "wilsonHigh": 9.304916657298371e-1,
+            "meanResidualMeasRate": 7.081275720164609e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 80,
+            "trials": 50,
+            "failures": 50,
             "failRate": 1.000000000000000e0,
-            "wilsonLow": 9.541818704644729e-1,
+            "wilsonLow": 9.286524008666412e-1,
             "wilsonHigh": 1.000000000000000e0,
-            "meanResidualMeasRate": 1.074588477366255e-1
+            "meanResidualMeasRate": 1.065020576131687e-1
           }
         ]
       },
@@ -285,66 +285,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 3.031412760416667e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 2.897135416666667e-4
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
-            "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 1.578776041666667e-3
+            "trials": 50,
+            "failures": 0,
+            "failRate": 0.000000000000000e0,
+            "wilsonLow": 0.000000000000000e0,
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.409505208333333e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 6.087239583333333e-3
+            "failRate": 2.000000000000000e-2,
+            "wilsonLow": 3.539259271646229e-3,
+            "wilsonHigh": 1.049544358963781e-1,
+            "meanResidualMeasRate": 6.477864583333334e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 7,
-            "failRate": 8.749999999999999e-2,
-            "wilsonLow": 4.303200178205986e-2,
-            "wilsonHigh": 1.697679550847500e-1,
-            "meanResidualMeasRate": 1.764729817708333e-2
+            "trials": 50,
+            "failures": 5,
+            "failRate": 1.000000000000000e-1,
+            "wilsonLow": 4.347576493189043e-2,
+            "wilsonHigh": 2.136023143747965e-1,
+            "meanResidualMeasRate": 1.770182291666667e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 49,
-            "failRate": 6.125000000000000e-1,
-            "wilsonLow": 5.029365721075572e-1,
-            "wilsonHigh": 7.117543487469493e-1,
-            "meanResidualMeasRate": 4.178466796875000e-2
+            "trials": 50,
+            "failures": 30,
+            "failRate": 6.000000000000000e-1,
+            "wilsonLow": 4.618143774758936e-1,
+            "wilsonHigh": 7.239161026974346e-1,
+            "meanResidualMeasRate": 4.278320312500000e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 80,
+            "trials": 50,
+            "failures": 50,
             "failRate": 1.000000000000000e0,
-            "wilsonLow": 9.541818704644729e-1,
+            "wilsonLow": 9.286524008666412e-1,
             "wilsonHigh": 1.000000000000000e0,
-            "meanResidualMeasRate": 7.284138997395834e-2
+            "meanResidualMeasRate": 7.251627604166666e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 80,
+            "trials": 50,
+            "failures": 50,
             "failRate": 1.000000000000000e0,
-            "wilsonLow": 9.541818704644729e-1,
+            "wilsonLow": 9.286524008666412e-1,
             "wilsonHigh": 1.000000000000000e0,
-            "meanResidualMeasRate": 1.074178059895833e-1
+            "meanResidualMeasRate": 1.075944010416667e-1
           }
         ]
       },
@@ -363,66 +363,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
+            "wilsonHigh": 7.134759913335871e-2,
             "meanResidualMeasRate": 3.125000000000000e-3
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.562500000000000e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.250000000000000e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 4.296875000000000e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 5.000000000000000e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 1.308593750000000e-2
+            "trials": 50,
+            "failures": 0,
+            "failRate": 0.000000000000000e0,
+            "wilsonLow": 0.000000000000000e0,
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.343750000000000e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 5,
-            "failRate": 6.250000000000000e-2,
-            "wilsonLow": 2.698937567084200e-2,
-            "wilsonHigh": 1.381014876727442e-1,
-            "meanResidualMeasRate": 3.105468750000000e-2
+            "trials": 50,
+            "failures": 4,
+            "failRate": 8.000000000000000e-2,
+            "wilsonLow": 3.154951408859298e-2,
+            "wilsonHigh": 1.883824691834283e-1,
+            "meanResidualMeasRate": 3.031250000000000e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 27,
-            "failRate": 3.375000000000000e-1,
-            "wilsonLow": 2.434561260808160e-1,
-            "wilsonHigh": 4.464347660182303e-1,
-            "meanResidualMeasRate": 6.367187500000000e-2
+            "trials": 50,
+            "failures": 15,
+            "failRate": 3.000000000000000e-1,
+            "wilsonLow": 1.910355350088095e-1,
+            "wilsonHigh": 4.375035046445341e-1,
+            "meanResidualMeasRate": 6.187500000000000e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 53,
-            "failRate": 6.625000000000000e-1,
-            "wilsonLow": 5.535652339817697e-1,
-            "wilsonHigh": 7.565438739191840e-1,
-            "meanResidualMeasRate": 1.253906250000000e-1
+            "trials": 50,
+            "failures": 33,
+            "failRate": 6.600000000000000e-1,
+            "wilsonLow": 5.215382605023260e-1,
+            "wilsonHigh": 7.756305077749992e-1,
+            "meanResidualMeasRate": 1.168750000000000e-1
           }
         ]
       },
@@ -441,66 +441,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 2.314814814814815e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 3.703703703703704e-4
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.350308641975309e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.543209876543210e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.388888888888889e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.913580246913580e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 4,
-            "failRate": 5.000000000000000e-2,
-            "wilsonLow": 1.961355453554427e-2,
-            "wilsonHigh": 1.216227620464301e-1,
-            "meanResidualMeasRate": 7.330246913580247e-3
+            "trials": 50,
+            "failures": 3,
+            "failRate": 6.000000000000000e-2,
+            "wilsonLow": 2.061497034897396e-2,
+            "wilsonHigh": 1.621709168883817e-1,
+            "meanResidualMeasRate": 7.222222222222222e-3
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 5,
-            "failRate": 6.250000000000000e-2,
-            "wilsonLow": 2.698937567084200e-2,
-            "wilsonHigh": 1.381014876727442e-1,
-            "meanResidualMeasRate": 2.708333333333333e-2
+            "trials": 50,
+            "failures": 2,
+            "failRate": 4.000000000000000e-2,
+            "wilsonLow": 1.103888432761981e-2,
+            "wilsonHigh": 1.346009068750702e-1,
+            "meanResidualMeasRate": 2.691358024691358e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 41,
-            "failRate": 5.125000000000000e-1,
-            "wilsonLow": 4.049333421654225e-1,
-            "wilsonHigh": 6.189212045961893e-1,
-            "meanResidualMeasRate": 5.937500000000000e-2
+            "trials": 50,
+            "failures": 24,
+            "failRate": 4.800000000000000e-1,
+            "wilsonLow": 3.479713528657804e-1,
+            "wilsonHigh": 6.148825510995539e-1,
+            "meanResidualMeasRate": 5.932098765432098e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 74,
-            "failRate": 9.250000000000000e-1,
-            "wilsonLow": 8.458798391878071e-1,
-            "wilsonHigh": 9.651747507069948e-1,
-            "meanResidualMeasRate": 1.044367283950617e-1
+            "trials": 50,
+            "failures": 46,
+            "failRate": 9.200000000000000e-1,
+            "wilsonLow": 8.116175308165716e-1,
+            "wilsonHigh": 9.684504859114069e-1,
+            "meanResidualMeasRate": 1.015432098765432e-1
           }
         ]
       },
@@ -519,66 +519,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 9.765625000000001e-5
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 7.812500000000000e-5
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 4.882812500000000e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 6.250000000000000e-4
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 2.062988281250000e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.523437500000000e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 2,
-            "failRate": 2.500000000000000e-2,
-            "wilsonLow": 6.882893202970648e-3,
-            "wilsonHigh": 8.664432985578011e-2,
-            "meanResidualMeasRate": 6.884765625000000e-3
+            "trials": 50,
+            "failures": 0,
+            "failRate": 0.000000000000000e0,
+            "wilsonLow": 0.000000000000000e0,
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 5.761718750000000e-3
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 15,
-            "failRate": 1.875000000000000e-1,
-            "wilsonLow": 1.170531046697732e-1,
-            "wilsonHigh": 2.865832262899312e-1,
-            "meanResidualMeasRate": 2.664794921875000e-2
+            "trials": 50,
+            "failures": 6,
+            "failRate": 1.200000000000000e-1,
+            "wilsonLow": 5.617600150932274e-2,
+            "wilsonHigh": 2.380481738320299e-1,
+            "meanResidualMeasRate": 2.505859375000000e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 65,
-            "failRate": 8.125000000000000e-1,
-            "wilsonLow": 7.134167737100688e-1,
-            "wilsonHigh": 8.829468953302267e-1,
-            "meanResidualMeasRate": 6.130371093750000e-2
+            "trials": 50,
+            "failures": 39,
+            "failRate": 7.800000000000000e-1,
+            "wilsonLow": 6.475845041874633e-1,
+            "wilsonHigh": 8.724608402978558e-1,
+            "meanResidualMeasRate": 6.128906250000000e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 80,
+            "trials": 50,
+            "failures": 50,
             "failRate": 1.000000000000000e0,
-            "wilsonLow": 9.541818704644729e-1,
+            "wilsonLow": 9.286524008666412e-1,
             "wilsonHigh": 1.000000000000000e0,
-            "meanResidualMeasRate": 1.085937500000000e-1
+            "meanResidualMeasRate": 1.089648437500000e-1
           }
         ]
       },
@@ -597,66 +597,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 4.882812500000000e-5
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 7.812500000000000e-5
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 3.540039062500000e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 7.812500000000000e-5
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.586914062500000e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.699218750000000e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 2,
-            "failRate": 2.500000000000000e-2,
-            "wilsonLow": 6.882893202970648e-3,
-            "wilsonHigh": 8.664432985578011e-2,
-            "meanResidualMeasRate": 5.993652343750000e-3
+            "failRate": 4.000000000000000e-2,
+            "wilsonLow": 1.103888432761981e-2,
+            "wilsonHigh": 1.346009068750702e-1,
+            "meanResidualMeasRate": 5.781250000000000e-3
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 22,
-            "failRate": 2.750000000000000e-1,
-            "wilsonLow": 1.891775718808419e-1,
-            "wilsonHigh": 3.814405864101452e-1,
-            "meanResidualMeasRate": 2.586669921875000e-2
+            "trials": 50,
+            "failures": 10,
+            "failRate": 2.000000000000000e-1,
+            "wilsonLow": 1.124375001577611e-1,
+            "wilsonHigh": 3.303710593222541e-1,
+            "meanResidualMeasRate": 2.394531250000000e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 74,
-            "failRate": 9.250000000000000e-1,
-            "wilsonLow": 8.458798391878071e-1,
-            "wilsonHigh": 9.651747507069948e-1,
-            "meanResidualMeasRate": 6.271972656249999e-2
+            "trials": 50,
+            "failures": 48,
+            "failRate": 9.600000000000000e-1,
+            "wilsonLow": 8.653990931249297e-1,
+            "wilsonHigh": 9.889611156723802e-1,
+            "meanResidualMeasRate": 6.306640625000000e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 80,
+            "trials": 50,
+            "failures": 50,
             "failRate": 1.000000000000000e0,
-            "wilsonLow": 9.541818704644729e-1,
+            "wilsonLow": 9.286524008666412e-1,
             "wilsonHigh": 1.000000000000000e0,
-            "meanResidualMeasRate": 1.103637695312500e-1
+            "meanResidualMeasRate": 1.074023437500000e-1
           }
         ]
       },
@@ -675,66 +675,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
+            "wilsonHigh": 7.134759913335871e-2,
             "meanResidualMeasRate": 0.000000000000000e0
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
+            "wilsonHigh": 7.134759913335871e-2,
             "meanResidualMeasRate": 0.000000000000000e0
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 3,
-            "failRate": 3.750000000000000e-2,
-            "wilsonLow": 1.283456891991141e-2,
-            "wilsonHigh": 1.045472009004512e-1,
-            "meanResidualMeasRate": 6.250000000000000e-3
+            "failRate": 6.000000000000000e-2,
+            "wilsonLow": 2.061497034897396e-2,
+            "wilsonHigh": 1.621709168883817e-1,
+            "meanResidualMeasRate": 0.000000000000000e0
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
-            "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 2.187500000000000e-2
+            "trials": 50,
+            "failures": 0,
+            "failRate": 0.000000000000000e0,
+            "wilsonLow": 0.000000000000000e0,
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 2.500000000000000e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 4,
-            "failRate": 5.000000000000000e-2,
-            "wilsonLow": 1.961355453554427e-2,
-            "wilsonHigh": 1.216227620464301e-1,
-            "meanResidualMeasRate": 4.375000000000000e-2
+            "trials": 50,
+            "failures": 2,
+            "failRate": 4.000000000000000e-2,
+            "wilsonLow": 1.103888432761981e-2,
+            "wilsonHigh": 1.346009068750702e-1,
+            "meanResidualMeasRate": 5.000000000000000e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 15,
-            "failRate": 1.875000000000000e-1,
-            "wilsonLow": 1.170531046697732e-1,
-            "wilsonHigh": 2.865832262899312e-1,
-            "meanResidualMeasRate": 4.375000000000000e-2
+            "trials": 50,
+            "failures": 7,
+            "failRate": 1.400000000000000e-1,
+            "wilsonLow": 6.950833427016294e-2,
+            "wilsonHigh": 2.618619371058554e-1,
+            "meanResidualMeasRate": 5.500000000000000e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 14,
-            "failRate": 1.750000000000000e-1,
-            "wilsonLow": 1.072063644097793e-1,
-            "wilsonHigh": 2.725754197883133e-1,
-            "meanResidualMeasRate": 6.875000000000001e-2
+            "trials": 50,
+            "failures": 7,
+            "failRate": 1.400000000000000e-1,
+            "wilsonLow": 6.950833427016294e-2,
+            "wilsonHigh": 2.618619371058554e-1,
+            "meanResidualMeasRate": 5.500000000000000e-2
           }
         ]
       },
@@ -753,65 +753,65 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 5.555555555555556e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 8.888888888888889e-3
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 4.166666666666667e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 2.222222222222222e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
-            "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 4.166666666666667e-3
+            "trials": 50,
+            "failures": 0,
+            "failRate": 0.000000000000000e0,
+            "wilsonLow": 0.000000000000000e0,
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 4.444444444444444e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 1.388888888888889e-2
+            "failRate": 2.000000000000000e-2,
+            "wilsonLow": 3.539259271646229e-3,
+            "wilsonHigh": 1.049544358963781e-1,
+            "meanResidualMeasRate": 1.111111111111111e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 7,
-            "failRate": 8.749999999999999e-2,
-            "wilsonLow": 4.303200178205986e-2,
-            "wilsonHigh": 1.697679550847500e-1,
-            "meanResidualMeasRate": 2.916666666666667e-2
+            "trials": 50,
+            "failures": 6,
+            "failRate": 1.200000000000000e-1,
+            "wilsonLow": 5.617600150932274e-2,
+            "wilsonHigh": 2.380481738320299e-1,
+            "meanResidualMeasRate": 2.222222222222222e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 19,
-            "failRate": 2.375000000000000e-1,
-            "wilsonLow": 1.576467286677462e-1,
-            "wilsonHigh": 3.414077893384055e-1,
-            "meanResidualMeasRate": 5.972222222222223e-2
+            "trials": 50,
+            "failures": 11,
+            "failRate": 2.200000000000000e-1,
+            "wilsonLow": 1.275391597021442e-1,
+            "wilsonHigh": 3.524154958125367e-1,
+            "meanResidualMeasRate": 6.222222222222222e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 33,
-            "failRate": 4.125000000000000e-1,
-            "wilsonLow": 3.110585761276188e-1,
-            "wilsonHigh": 5.219595965410985e-1,
+            "trials": 50,
+            "failures": 19,
+            "failRate": 3.800000000000000e-1,
+            "wilsonLow": 2.586278931019360e-1,
+            "wilsonHigh": 5.184955306900703e-1,
             "meanResidualMeasRate": 7.777777777777778e-2
           }
         ]
@@ -831,66 +831,66 @@
         "points": [
           {
             "pNoise": 2.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 1.562500000000000e-3
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 2.500000000000000e-3
           },
           {
             "pNoise": 5.000000000000000e-3,
-            "trials": 80,
+            "trials": 50,
             "failures": 0,
             "failRate": 0.000000000000000e0,
             "wilsonLow": 0.000000000000000e0,
-            "wilsonHigh": 4.581812953552711e-2,
-            "meanResidualMeasRate": 7.812500000000000e-4
+            "wilsonHigh": 7.134759913335871e-2,
+            "meanResidualMeasRate": 1.250000000000000e-3
           },
           {
             "pNoise": 1.000000000000000e-2,
-            "trials": 80,
-            "failures": 2,
-            "failRate": 2.500000000000000e-2,
-            "wilsonLow": 6.882893202970648e-3,
-            "wilsonHigh": 8.664432985578011e-2,
-            "meanResidualMeasRate": 7.812500000000000e-3
+            "trials": 50,
+            "failures": 1,
+            "failRate": 2.000000000000000e-2,
+            "wilsonLow": 3.539259271646229e-3,
+            "wilsonHigh": 1.049544358963781e-1,
+            "meanResidualMeasRate": 8.750000000000001e-3
           },
           {
             "pNoise": 2.000000000000000e-2,
-            "trials": 80,
+            "trials": 50,
             "failures": 1,
-            "failRate": 1.250000000000000e-2,
-            "wilsonLow": 2.209975520452268e-3,
-            "wilsonHigh": 6.746270077668666e-2,
-            "meanResidualMeasRate": 7.812500000000000e-3
+            "failRate": 2.000000000000000e-2,
+            "wilsonLow": 3.539259271646229e-3,
+            "wilsonHigh": 1.049544358963781e-1,
+            "meanResidualMeasRate": 1.125000000000000e-2
           },
           {
             "pNoise": 4.000000000000000e-2,
-            "trials": 80,
-            "failures": 9,
-            "failRate": 1.125000000000000e-1,
-            "wilsonLow": 6.032686946630475e-2,
-            "wilsonHigh": 2.001821809237288e-1,
-            "meanResidualMeasRate": 2.031250000000000e-2
+            "trials": 50,
+            "failures": 7,
+            "failRate": 1.400000000000000e-1,
+            "wilsonLow": 6.950833427016294e-2,
+            "wilsonHigh": 2.618619371058554e-1,
+            "meanResidualMeasRate": 1.875000000000000e-2
           },
           {
             "pNoise": 7.000000000000001e-2,
-            "trials": 80,
-            "failures": 29,
-            "failRate": 3.625000000000000e-1,
-            "wilsonLow": 2.657079306444916e-1,
-            "wilsonHigh": 4.718920549777784e-1,
-            "meanResidualMeasRate": 5.078125000000000e-2
+            "trials": 50,
+            "failures": 18,
+            "failRate": 3.600000000000000e-1,
+            "wilsonLow": 2.413874965184674e-1,
+            "wilsonHigh": 4.985898312388731e-1,
+            "meanResidualMeasRate": 5.500000000000000e-2
           },
           {
             "pNoise": 1.100000000000000e-1,
-            "trials": 80,
-            "failures": 38,
-            "failRate": 4.750000000000000e-1,
-            "wilsonLow": 3.692473329740757e-1,
-            "wilsonHigh": 5.830435735027006e-1,
-            "meanResidualMeasRate": 7.187499999999999e-2
+            "trials": 50,
+            "failures": 24,
+            "failRate": 4.800000000000000e-1,
+            "wilsonLow": 3.479713528657804e-1,
+            "wilsonHigh": 6.148825510995539e-1,
+            "meanResidualMeasRate": 6.250000000000000e-2
           }
         ]
       }

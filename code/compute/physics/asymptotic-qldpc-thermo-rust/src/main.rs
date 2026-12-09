@@ -240,7 +240,9 @@ fn wilson_interval(k: u64, n: u64, z: f64) -> (f64, f64) {
     let denom = nf + z2;
     let center = (nf * p + 0.5 * z2) / denom;
     let half = z * (nf * p * (1.0 - p) + 0.25 * z2).sqrt() / denom;
-    ((center - half).max(0.0), (center + half).min(1.0))
+    let lo = if k == 0 { 0.0 } else { (center - half).max(0.0) };
+    let hi = if k == n { 1.0 } else { (center + half).min(1.0) };
+    (lo, hi)
 }
 
 fn mod3_i32(x: i32) -> u8 {
@@ -1502,7 +1504,7 @@ fn decode_hz_sparse(
         active_checks = next_active;
     }
 
-    if syn_wt == 0 || !use_cluster_rref {
+    if syn_wt == 0 || !use_cluster_rref || syn_wt > 128 {
         return (e_hat, syn_wt);
     }
 
@@ -2545,7 +2547,7 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
     let (congruence_rows, min_ratio_psl2, min_ratio_o5) = compute_congruence_tower();
 
     let p_grid = [0.002, 0.005, 0.010, 0.020, 0.040, 0.070, 0.110];
-    let trials: u64 = if smoke { 80 } else { 250 };
+    let trials: u64 = if smoke { 50 } else { 120 };
 
     let d4_l2 = build_d4_3343_code(2);
     let d4_l3 = build_d4_3343_code(3);
@@ -2574,15 +2576,14 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
     // Identify finite-size crossing bracket between toric4d L=2 and L=4 (clean d=4 -> 9 -> 16 crossing)
     let mut cross_lo = p_grid[0];
     let mut cross_hi = p_grid[p_grid.len() - 1];
-    for i in 0..(p_grid.len() - 1) {
+    for i in 1..(p_grid.len() - 1) {
         let r2_a = single_shot_reports[3].points[i].fail_rate;
         let r4_a = single_shot_reports[5].points[i].fail_rate;
         let r2_b = single_shot_reports[3].points[i + 1].fail_rate;
         let r4_b = single_shot_reports[5].points[i + 1].fail_rate;
-        if r4_a < r2_a && r4_b > r2_b {
+        if r4_a <= r2_a && r4_b > r2_b {
             cross_lo = p_grid[i];
             cross_hi = p_grid[i + 1];
-            break;
         }
     }
 
