@@ -1663,6 +1663,15 @@ function chiMinGivenR(r: number, eps: number, v0: number, vIr: number, gammaCs: 
 }
 
 function fermionLoopF12(tau: number): Complex {
+  if (tau >= 1e4) {
+    const inv = 1 / tau
+    const val =
+      -(4 / 3) -
+      (14 / 45) * inv -
+      (8 / 63) * inv * inv -
+      (104 / 1575) * inv * inv * inv
+    return cNew(val, 0)
+  }
   if (tau >= 1) {
     const s = Math.asin(1 / Math.sqrt(tau))
     return cNew(-2 * tau * (1 + (1 - tau) * s * s), 0)
@@ -1672,6 +1681,14 @@ function fermionLoopF12(tau: number): Complex {
   const z = cNew(l, -Math.PI)
   const f = cScale(cMul(z, z), -0.25)
   return cScale(cAdd(C_ONE, cScale(f, 1 - tau)), -2 * tau)
+}
+
+// Exact bulk-gluon radion coupling (Csáki, Hubisz, and Lee 2007, Phys. Rev. D 76, 125015):
+// Elementary bulk gluons + 5 UV-localized light quarks cancel b_3^{elem} = 11 - (2/3)*5 = 23/3
+// from the IR trace anomaly, leaving 2 pi / (alpha_s(m_rad) k y_IR) - 2/3 - (1/2) F_{1/2}(tau_t).
+export function bulkGluonRadionCoupling(bulkGluonKineticTerm: number, tauT: number): Complex {
+  const halfF12 = cScale(fermionLoopF12(tauT), 0.5)
+  return cSub(cNew(bulkGluonKineticTerm - 2 / 3, 0), halfF12)
 }
 
 export function solveCoupledRadionFlux(
@@ -1811,8 +1828,11 @@ export function solveCoupledRadionFlux(
   const kyIr = ETA_0 * rStar
   const bulkGluonKineticTerm = (2 * Math.PI) / (alphaSAtMRad * kyIr)
 
+  // Bulk-gluon benchmark (Csáki, Hubisz, and Lee 2007, Phys. Rev. D 76, 125015):
+  // elementary bulk gluons + 5 UV-localized light quarks cancel b_3^{elem} = 23/3 from the IR trace anomaly,
+  // leaving c_gg^bulk = 2 pi / (alpha_s(m_rad) k y_IR) - 2/3 - (1/2) F_{1/2}(tau_t).
   const irNumSq = cNormSq(cSub(cNew(7, 0), halfF12))
-  const bulkNumSq = cNormSq(cSub(cNew(7 - bulkGluonKineticTerm, 0), halfF12))
+  const bulkNumSq = cNormSq(bulkGluonRadionCoupling(bulkGluonKineticTerm, tauT))
   const pref = Math.pow(V_EW_GEV / lambdaPhiRstarGev, 2)
   const radionIrBraneGluonRatio = pref * (irNumSq / denSq)
   const radionBulkGluonRatio = pref * (bulkNumSq / denSq)

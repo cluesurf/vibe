@@ -1895,6 +1895,14 @@ fn chi_min_given_r(r: f64, eps: f64, v0: f64, v_ir: f64, gamma_cs: f64) -> f64 {
 
 /// Exact heavy-quark 1-loop form factor F_{1/2}(tau) = -2 tau [1 + (1 - tau) f(tau)]
 fn fermion_loop_f12(tau: f64) -> C {
+    if tau >= 1.0e4 {
+        let inv = 1.0 / tau;
+        let val = -(4.0 / 3.0)
+            - (14.0 / 45.0) * inv
+            - (8.0 / 63.0) * inv * inv
+            - (104.0 / 1575.0) * inv * inv * inv;
+        return C::from_re(val);
+    }
     if tau >= 1.0 {
         let s = (1.0 / tau.sqrt()).asin();
         let f = s * s;
@@ -1907,6 +1915,17 @@ fn fermion_loop_f12(tau: f64) -> C {
         let inner = C::ONE.add(f.scale(1.0 - tau));
         inner.scale(-2.0 * tau)
     }
+}
+
+/// Exact bulk-gluon radion coupling (Csáki, Hubisz, and Lee 2007, Phys. Rev. D 76, 125015):
+/// Elementary bulk gluons + 5 UV-localized light quarks cancel b_3^{elem} = 11 - (2/3)*5 = 23/3
+/// between UV and IR running, leaving only the tree-level bulk kinetic coupling
+/// +2 pi / (alpha_s(m_rad) k y_IR) plus the IR-localized composite Dirac top contribution
+/// b_3^{IR,top} - (1/2) F_{1/2}(tau_t) with b_3^{IR,top} = b_3^{(6)} - b_3^{elem} = 7 - 23/3 = -2/3.
+/// As tau_t -> infinity, -(1/2) F_{1/2}(tau_t) -> +2/3 cancels -2/3 identically.
+fn bulk_gluon_radion_coupling(bulk_gluon_kinetic_term: f64, tau_t: f64) -> C {
+    let half_f12 = fermion_loop_f12(tau_t).scale(0.5);
+    C::from_re(bulk_gluon_kinetic_term - 2.0 / 3.0).sub(half_f12)
 }
 
 fn solve_coupled_radion_flux(
@@ -2047,8 +2066,10 @@ fn solve_coupled_radion_flux(
         * (lambda_ir_19_gev / M_TOP_GEV).ln();
 
     // Radion gluon-fusion production cross-section evaluated self-consistently at (m_rad_rstar, Lambda_phi(r_*)):
-    // 1. IR-brane-localized gluon benchmark: c_gg^IR = b_3 - (1/2) F_{1/2}(tau_t)
-    // 2. Bulk-gluon benchmark (Csaki-Huby-Terning 2007): c_gg^bulk = b_3 - (1/2) F_{1/2}(tau_t) - 2 pi / (alpha_s(m_rad) * k y_IR)
+    // 1. IR-brane-localized gluon benchmark: c_gg^IR = b_3^{(6)} - (1/2) F_{1/2}(tau_t) = 7 - (1/2) F_{1/2}(tau_t)
+    // 2. Bulk-gluon benchmark (Csáki, Hubisz, and Lee 2007, Phys. Rev. D 76, 125015):
+    //    elementary bulk gluons and 5 UV-localized light quarks cancel b_3^{elem} = 23/3 from the IR trace anomaly,
+    //    leaving c_gg^bulk = 2 pi / (alpha_s(m_rad) k y_IR) - 2/3 - (1/2) F_{1/2}(tau_t)
     let tau_t = (4.0 * M_TOP_GEV * M_TOP_GEV) / (m_rad_rstar_gev * m_rad_rstar_gev).max(1.0);
     let half_f12 = fermion_loop_f12(tau_t).scale(0.5);
     let den_sq = half_f12.norm_sq().max(1e-30);
@@ -2058,9 +2079,7 @@ fn solve_coupled_radion_flux(
 
     let b3 = C::from_re(7.0);
     let ir_num_sq = b3.sub(half_f12).norm_sq();
-    let bulk_num_sq = C::from_re(7.0 - bulk_gluon_kinetic_term)
-        .sub(half_f12)
-        .norm_sq();
+    let bulk_num_sq = bulk_gluon_radion_coupling(bulk_gluon_kinetic_term, tau_t).norm_sq();
     let pref = (V_EW_GEV / lambda_phi_rstar_gev).powi(2);
     let radion_ir_brane_gluon_ratio = pref * (ir_num_sq / den_sq);
     let radion_bulk_gluon_ratio = pref * (bulk_num_sq / den_sq);
@@ -2844,5 +2863,22 @@ mod tests {
             / (2.0 * h);
         assert!((gr - fd_r).abs() / gr.abs().max(1.0) < 1e-7);
         assert!((gc - fd_c).abs() / gc.abs().max(1.0) < 1e-7);
+    }
+
+    #[test]
+    fn test_bulk_gluon_heavy_top_decoupling() {
+        let sol = solve_coupled_radion_flux(9, 4, 2, GAMMA_CS_BENCHMARK);
+        let k_term = sol.bulk_gluon_kinetic_term;
+        // Exact Csáki, Hubisz, and Lee (2007) heavy-top decoupling check:
+        // As tau_t -> infinity, -(1/2) F_{1/2}(tau_t) -> +2/3 cancels b_3^{IR,top} = 7 - 23/3 = -2/3
+        // identically, leaving purely 2 pi / (alpha_s(m_rad) k y_IR).
+        let c_heavy = bulk_gluon_radion_coupling(k_term, 1.0e14);
+        assert!((c_heavy.re - k_term).abs() < 1e-12);
+        assert!(c_heavy.im.abs() < 1e-12);
+        // Also verify smooth continuity of the large-tau asymptotic branch at tau = 1e4
+        let s = (1.0 / 1.0e4_f64.sqrt()).asin();
+        let direct = -2.0 * 1.0e4 * (1.0 + (1.0 - 1.0e4) * s * s);
+        let asymp = fermion_loop_f12(1.0e4).re;
+        assert!((direct - asymp).abs() < 1e-10);
     }
 }

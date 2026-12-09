@@ -2,7 +2,7 @@
 
 This dossier documents the live dynamical `SL(2, Z)`-invariant moduli stabilization potential `V(tau)`, the honestly counted overconstrained `A_4`-covariant charged-lepton and Type-I seesaw neutrino predictions at the dynamically stabilized modulus `tau_*`, the shared-modulus overconstrained quark audit, and the coupled two-field Goldberger-Wise and bulk Chern-Simons stabilization of the discrete `{3,4,3,4}` Pell shell `k*_tot = 19` with electroweak and collider falsifiability bounds.
 
-All numerical results below are synced verbatim against `code/compute/physics/dynamical-moduli-flavor-rust/results-full.json` (release wall time `238.397708 ms`) and cross-checked to `< 1e-9` parity by the independent TypeScript implementation in `code/physics/dynamical-moduli-stabilization-and-overconstrained-flavor.ts`.
+All numerical results below are synced verbatim against `code/compute/physics/dynamical-moduli-flavor-rust/results-full.json` (release wall time `200.903000 ms`) and cross-checked to `< 1e-9` parity by the independent TypeScript implementation in `code/physics/dynamical-moduli-stabilization-and-overconstrained-flavor.ts`.
 
 ## Dynamical Moduli Stabilization Potential
 
@@ -83,7 +83,7 @@ For the canonical coprime triple `(n_UV, n_IR, m_bulk) = (9, 4, 2)`:
 - First Kaluza-Klein excitations at `k = 19`: KK gluon `m_{g,KK,1} = 16992.084049400837 GeV`, KK graviton `m_{G,KK,1} = 26574.967305451846 GeV`
 - Electroweak oblique parameters at `k = 19`: `S_tree = 0.023756729382` (`+0.64 sigma` from PDG `-0.04 +/- 0.10`), non-custodial `T_tree = 0.086247587526`, custodial `T_cust = 0.000090349576`
 - Collider falsifiability evaluated self-consistently at `m_rad(r_*) = 384.53 GeV` (`alpha_s(m_rad) = 0.098565553756`, LHC HXSWG YR4 SM heavy Higgs `gg -> H` benchmarks `9969.240822285718 fb` at `14 TeV` and `230242.818482624774 fb` at `100 TeV`):
-  - Bulk-gluon benchmark with Csaki-Huby-Terning (2007) kinetic coupling `-2 pi / (alpha_s k y_IR) = -1.901772244459` (ratio `0.006240016187`): `sigma_bulk_gluon(gg -> phi) = 62.208224104009 fb` at HL-LHC (`14 TeV`, `3 ab^-1`) and `1436.718914291585 fb` at FCC-hh (`100 TeV`, `30 ab^-1`)
+  - Bulk-gluon benchmark following Csáki, Hubisz, and Lee (2007), `Phys. Rev. D 76, 125015`: elementary bulk gluons and five UV-localized light quarks cancel `b_3^{elem} = 11 - (2/3) * 5 = 23/3` from the IR trace anomaly, leaving the tree-level bulk kinetic coupling `2 pi / (alpha_s(m_rad) k y_IR) = 1.901772244459` plus the IR-localized composite Dirac top contribution `b_3^{IR,top} - (1/2) F_{1/2}(tau_t) = -2/3 - (1/2) F_{1/2}(tau_t)`, which cancels identically in the heavy-top decoupling limit `tau_t -> infinity` (`-2/3 + 2/3 = 0`). At `m_rad(r_*) = 384.53 GeV` this gives coupling ratio `0.000919891495` (`11.5x` suppression below the IR-brane benchmark), yielding `sigma_bulk_gluon(gg -> phi) = 9.170619841090 fb` at HL-LHC (`14 TeV`, `3 ab^-1`) and `211.798410439147 fb` at FCC-hh (`100 TeV`, `30 ab^-1`)
   - IR-brane-localized gluon benchmark without bulk kinetic subtraction (ratio `0.010605114097`): `sigma_ir_brane_gluon(gg -> phi) = 105.724936385287 fb` at HL-LHC (`14 TeV`) and `2441.751360126498 fb` at FCC-hh (`100 TeV`)
   - Meanwhile `m_{g,KK,1} = 16.99 TeV` lies beyond HL-LHC kinematic reach and squarely inside FCC-hh `5 sigma` discovery reach (`20` to `24 TeV`) and `m_{G,KK,1} = 26.57 TeV` sits inside FCC-hh `95% CL` reach (`22` to `28 TeV`)
 

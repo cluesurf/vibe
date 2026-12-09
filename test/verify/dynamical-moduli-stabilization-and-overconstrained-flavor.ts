@@ -28,6 +28,7 @@ import {
   buildMe,
   buildMnu,
   buildMr,
+  bulkGluonRadionCoupling,
   cAdd,
   cDiv,
   cNeg,
@@ -441,7 +442,16 @@ async function main(): Promise<void> {
   assert(rRad.m_kk_graviton_gev > 26570 && rRad.m_kk_graviton_gev < 28000, 'KK graviton inside FCC-hh 95% CL window')
   assert(rRad.s_tree > 0 && rRad.s_tree < 0.025, 'EWPT S_tree in (0, 0.025)')
   assert(rRad.t_custodial > 0 && rRad.t_custodial < 1e-3, 'Custodial T < 1e-3')
-  assert(rRad.bulk_gluon_kinetic_term > 1.0 && rRad.bulk_gluon_kinetic_term < 3.5, 'Csaki-Huby-Terning bulk-gluon kinetic coupling 2 pi / (alpha_s k y_IR) active')
+  assert(
+    rRad.bulk_gluon_kinetic_term > 1.0 && rRad.bulk_gluon_kinetic_term < 3.5,
+    'Csáki, Hubisz, and Lee (2007) bulk-gluon kinetic coupling 2 pi / (alpha_s k y_IR) active',
+  )
+  const heavyTopBulkCoupling = bulkGluonRadionCoupling(tRad.bulkGluonKineticTerm, 1e14)
+  assert(
+    Math.abs(heavyTopBulkCoupling.re - tRad.bulkGluonKineticTerm) < 1e-12 &&
+      Math.abs(heavyTopBulkCoupling.im) < 1e-12,
+    'Csáki, Hubisz, and Lee (2007) heavy-top decoupling: c_gg^bulk(tau_t -> inf) = 2 pi / (alpha_s k y_IR)',
+  )
   assert(
     rRad.sigma_bulk_gluon_hllhc_fb > 1.0 &&
       rRad.sigma_bulk_gluon_hllhc_fb < rRad.sigma_ir_brane_gluon_hllhc_fb,
@@ -467,7 +477,9 @@ async function main(): Promise<void> {
   assertClose(tRad.sTree, rRad.s_tree, 1e-9, 'TS vs Rust S_tree')
   assertClose(tRad.bulkGluonKineticTerm, rRad.bulk_gluon_kinetic_term, 1e-9, 'TS vs Rust bulk_gluon_kinetic_term')
   assertClose(tRad.sigmaBulkGluonHllhcFb, rRad.sigma_bulk_gluon_hllhc_fb, 1e-9, 'TS vs Rust sigma_bulk_gluon HL-LHC')
+  assertClose(tRad.sigmaBulkGluonFcchhFb, rRad.sigma_bulk_gluon_fcchh_fb, 1e-9, 'TS vs Rust sigma_bulk_gluon FCC-hh')
   assertClose(tRad.sigmaIrBraneGluonHllhcFb, rRad.sigma_ir_brane_gluon_hllhc_fb, 1e-9, 'TS vs Rust sigma_ir_brane_gluon HL-LHC')
+  assertClose(tRad.sigmaIrBraneGluonFcchhFb, rRad.sigma_ir_brane_gluon_fcchh_fb, 1e-9, 'TS vs Rust sigma_ir_brane_gluon FCC-hh')
   console.log(`  [PASS] DMOF-3: Part 3 coupled 2-field k*_tot=19 (triple (9,4,2), r_*=${rRad.r_star.toFixed(4)}, m_rad(r_*)=${rRad.m_rad_rstar_gev.toFixed(1)} GeV, sigma_HL bulk=${rRad.sigma_bulk_gluon_hllhc_fb.toFixed(2)} fb vs IR=${rRad.sigma_ir_brane_gluon_hllhc_fb.toFixed(2)} fb, coprime=${rP3.k19_lock_count_distinct_coprime}/${rP3.k19_lock_count_raw}), TS/Rust < 1e-9`)
 
   // --------------------------------------------------------------------------
@@ -504,7 +516,9 @@ async function main(): Promise<void> {
     rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.lambda_ir_rstar_gev.toFixed(12),
     rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.lambda_ir_19_gev.toFixed(12),
     rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.sigma_bulk_gluon_hllhc_fb.toFixed(12),
+    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.sigma_bulk_gluon_fcchh_fb.toFixed(12),
     rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.sigma_ir_brane_gluon_hllhc_fb.toFixed(12),
+    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.sigma_ir_brane_gluon_fcchh_fb.toFixed(12),
     'thm_dmof_sugra_scalar_potential_sl2z_invariance',
     'thm_dmof_a4_bilinear_st_covariance_and_seesaw',
     'thm_dmof_overconstrained_dof_and_cp_conj_symmetry',
@@ -535,6 +549,7 @@ async function main(): Promise<void> {
   assert(top60.includes('Scope:'), 'Lean file top 60 lines must declare Scope:')
   assert(top60.includes('Does not prove:'), 'Lean file top 60 lines must declare Does not prove:')
   assert(leanSrc.includes('set_option autoImplicit false'), 'Lean file must set autoImplicit false')
+  assert(!leanSrc.includes('have _ :='), 'Lean file must not hide proved obligations behind `have _ :=`')
 
   const publicTheorems = [...leanSrc.matchAll(/^public theorem (thm_dmof_[a-z0-9_]+)/gm)].map(
     (m) => m[1]!,

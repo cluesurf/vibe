@@ -42,8 +42,10 @@ and coupled two-field radion-flux stabilization at the discrete `{3,4,3,4}` shel
    `M^2 = J^{-T} H J^{-1}`.
 5. Exact `{3,4,3,4}` Pell `k = 19` collider and electroweak oblique bounds (`m_{g,KK,1}` strictly
    above the 14 TeV HL-LHC kinematic threshold and inside the 20 TeV FCC-hh discovery window,
-   `m_{G,KK,1}` inside the 28 TeV FCC-hh reach, `0 < S_tree < 0.025`, and exact 1-loop QCD trace
-   anomaly heavy-top matching `b_3^(6) - (1/2) * (-4/3) = 23/3 = b_3^(5)`).
+   `m_{G,KK,1}` inside the 28 TeV FCC-hh reach, `0 < S_tree < 0.025`, exact 1-loop QCD trace
+   anomaly heavy-top matching `b_3^(6) - (1/2) * (-4/3) = 23/3 = b_3^(5)`, and exact bulk-gluon
+   heavy-top decoupling `b_3^(6) - b_3^elem - (1/2) * (-4/3) = 7 - 23/3 + 2/3 = 0` following
+   Csáki, Hubisz, and Lee 2007, Phys. Rev. D 76, 125015).
 
 Does not prove: Zero-free-parameter derivation of Standard Model Yukawa couplings from bare
 geometry (`zero_free_param_sm_yukawas = false`), zero-free-parameter derivation of `k = 19`
@@ -362,30 +364,40 @@ private theorem a4P1_and_P1pp_cov :
       simp [a4P1pp, rho3TInv, Matrix.mul_apply, Fin.sum_univ_three]
     linear_combination -omegaA4 * hc
 
-/-- Theorem 2: Exact `A_4` generator algebra, bilinear `S`/`T` covariance for all four Yukawa
-    contractions (`M_S`, `M_A`, `P_1`, `P_{1''}`), and exact Type-I seesaw covariance for any
-    invertible representation matrix `R` and automorphy factors `lambda_D, lambda_R`. -/
+/-- Theorem 2: Exact `A_4` generator algebra, all eight bilinear `S` and `T` matrix covariance
+    equations for the four Yukawa contractions (`M_S`, `M_A`, `P_1`, `P_{1''}`), and exact Type-I
+    seesaw covariance for any invertible representation matrix `R` and automorphy factors
+    `lambda_D, lambda_R`. -/
 public theorem thm_dmof_a4_bilinear_st_covariance_and_seesaw
     (y1 y2 y3 lambdaD lambdaR : Complex) (hlamR : lambdaR ≠ 0)
     (MD MRInv R RInv : Matrix (Fin 3) (Fin 3) Complex)
     (hR : R * RInv = 1) (hRT : RInvᵀ * Rᵀ = 1) :
+    let y1' := (-(1 / 3 : Complex)) * y1 + (2 / 3 : Complex) * y2 + (2 / 3 : Complex) * y3
+    let y2' := (2 / 3 : Complex) * y1 + (-(1 / 3 : Complex)) * y2 + (2 / 3 : Complex) * y3
+    let y3' := (2 / 3 : Complex) * y1 + (2 / 3 : Complex) * y2 + (-(1 / 3 : Complex)) * y3
     rho3S * rho3S = 1 ∧
     rho3T * rho3T * rho3T = 1 ∧
     (rho3S * rho3T) * (rho3S * rho3T) * (rho3S * rho3T) = 1 ∧
     rho3TInv * rho3T = 1 ∧
+    a4MS y1' y2' y3' = rho3Sᵀ * a4MS y1 y2 y3 * rho3S ∧
     a4MS y1 (omegaA4 * y2) (omegaA4 ^ 2 * y3) = rho3TInvᵀ * a4MS y1 y2 y3 * rho3TInv ∧
+    a4MA y1' y2' y3' = rho3Sᵀ * a4MA y1 y2 y3 * rho3S ∧
     a4MA y1 (omegaA4 * y2) (omegaA4 ^ 2 * y3) = rho3TInvᵀ * a4MA y1 y2 y3 * rho3TInv ∧
     a4P1 = rho3Sᵀ * a4P1 * rho3S ∧
+    a4P1 = rho3TInvᵀ * a4P1 * rho3TInv ∧
+    a4P1pp = rho3Sᵀ * a4P1pp * rho3S ∧
     omegaA4 • a4P1pp = rho3TInvᵀ * a4P1pp * rho3TInv ∧
+    lambdaR * lambdaR⁻¹ = 1 ∧
     -((lambdaD • (Rᵀ * MD * R))ᵀ * (lambdaR⁻¹ • (RInv * MRInv * RInvᵀ)) *
         (lambdaD • (Rᵀ * MD * R))) =
       (lambdaD ^ 2 * lambdaR⁻¹) • (Rᵀ * (-(MDᵀ * MRInv * MD)) * R) := by
+  intro y1' y2' y3'
   have hp := a4P1_and_P1pp_cov
-  have _ := a4MS_cov_S y1 y2 y3
-  have _ := a4MA_cov_S y1 y2 y3
-  have _ := hlamR
-  refine ⟨rho3S_sq, rho3T_cube, rho3ST_cube, rho3T_inv_mul, a4MS_cov_T y1 y2 y3,
-    a4MA_cov_T y1 y2 y3, hp.1, hp.2.2.2, ?_⟩
+  refine ⟨rho3S_sq, rho3T_cube, rho3ST_cube, rho3T_inv_mul,
+    a4MS_cov_S y1 y2 y3, a4MS_cov_T y1 y2 y3,
+    a4MA_cov_S y1 y2 y3, a4MA_cov_T y1 y2 y3,
+    hp.1, hp.2.1, hp.2.2.1, hp.2.2.2,
+    mul_inv_cancel₀ hlamR, ?_⟩
   simp only [Matrix.transpose_smul, Matrix.transpose_mul, Matrix.transpose_transpose,
     Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
   have hL : R * (RInv * (MRInv * (RInvᵀ * (Rᵀ * (MD * R))))) = MRInv * (MD * R) := by
@@ -545,7 +557,9 @@ public theorem thm_dmof_coupled_radion_flux_elimination_and_stability
 
 /-- Theorem 5: Exact collider falsifiability and electroweak oblique bounds at the locked
     `{3,4,3,4}` shell `k = 19` (`Lambda_IR in (6935, 6936) GeV`), together with the exact 1-loop
-    QCD trace-anomaly heavy-top matching identity `b_3^(6) - (1/2) * (-4/3) = 23/3 = b_3^(5)`. -/
+    QCD trace-anomaly heavy-top matching identity `b_3^(6) - (1/2) * (-4/3) = 23/3 = b_3^(5)` and
+    the Csáki, Hubisz, and Lee (2007) bulk-gluon heavy-top decoupling identity
+    `b_3^(6) - b_3^elem - (1/2) * (-4/3) = 7 - 23/3 + 2/3 = 0`. -/
 public theorem thm_dmof_k19_collider_and_ewpt_bounds
     (lamIR j1 piApprox : Real)
     (hLamLo : 6935 < lamIR) (hLamHi : lamIR < 6936)
@@ -558,12 +572,13 @@ public theorem thm_dmof_k19_collider_and_ewpt_bounds
     14000 < mGluon ∧ mGluon < 20000 ∧
     26570 < mGrav ∧ mGrav < 28000 ∧
     0 < sTree ∧ sTree < (25 : Real) / 1000 ∧
-    (7 : Real) - (1 / 2 : Real) * (-(4 / 3 : Real)) = (11 : Real) - (2 / 3 : Real) * 5 := by
+    (7 : Real) - (1 / 2 : Real) * (-(4 / 3 : Real)) = (11 : Real) - (2 / 3 : Real) * 5 ∧
+    (7 : Real) - (23 : Real) / 3 - (1 / 2 : Real) * (-(4 : Real) / 3) = 0 := by
   intro vEW mGluon mGrav sTree
   have hLamPos : lamIR > 0 := by linarith
   have hLamSqLo : (6935 : Real) ^ 2 < lamIR ^ 2 := by nlinarith
   have hPiPos : piApprox > 0 := by linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · dsimp only [mGluon]; linarith
   · dsimp only [mGluon]; linarith
   · dsimp only [mGrav]; nlinarith
@@ -573,6 +588,7 @@ public theorem thm_dmof_k19_collider_and_ewpt_bounds
   · dsimp only [sTree, vEW]
     rw [div_lt_iff₀ (sq_pos_of_pos hLamPos)]
     nlinarith
+  · norm_num
   · norm_num
 
 end DynamicalModuliAndOverconstrainedFlavor

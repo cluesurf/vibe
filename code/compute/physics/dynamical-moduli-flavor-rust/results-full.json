@@ -1,6 +1,6 @@
 {
   "mode": "full",
-  "wall_ms": 238.397708000000,
+  "wall_ms": 200.903000000000,
   "part1_dynamical_moduli": {
     "canonical_exponents": [2, 0],
     "ads_vacuum_requires_uplift": true,
@@ -182,10 +182,10 @@
       "bulk_gluon_kinetic_term": 1.901772244459,
       "sm_ggh_hllhc_fb": 9969.240822285718,
       "sm_ggh_fcchh_fb": 230242.818482624774,
-      "radion_bulk_gluon_ratio": 0.006240016187,
+      "radion_bulk_gluon_ratio": 0.000919891495,
       "radion_ir_brane_gluon_ratio": 0.010605114097,
-      "sigma_bulk_gluon_hllhc_fb": 62.208224104009,
-      "sigma_bulk_gluon_fcchh_fb": 1436.718914291585,
+      "sigma_bulk_gluon_hllhc_fb": 9.170619841090,
+      "sigma_bulk_gluon_fcchh_fb": 211.798410439147,
       "sigma_ir_brane_gluon_hllhc_fb": 105.724936385287,
       "sigma_ir_brane_gluon_fcchh_fb": 2441.751360126498,
       "hllhc_radion_testable": true,
