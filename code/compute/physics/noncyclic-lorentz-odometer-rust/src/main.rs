@@ -1394,6 +1394,12 @@ fn run_part1() -> Part1Report {
     let async_clock_desync_drift_ratio = sum_ratio / 24.0;
     let async_clock_desync_deflection_deg = max_desync_deg;
 
+    let v_b8c12_iso24 = eval_v_eff(&h_b8c12_iso24);
+    let b8_c12_proj24_iso_speed = op_norm_4x4(&v_b8c12_iso24);
+    let v_half8_eval = eval_v_eff(&h_half8);
+    let universal_o4_rank2_speed_ceiling = op_norm_4x4(&v_half8_eval);
+    let universal_wf4_joint_diag_ceiling = op_norm_4x4(&v_iso24);
+
     Part1Report {
         b8_c12_subgroup_order,
         b8_c12_projective_order,
@@ -1407,7 +1413,7 @@ fn run_part1() -> Part1Report {
         b8_c12_index2_proj12_sym2_err,
         b8_c12_index2_proj12_i4_err,
         b8_c12_proj24_zero_sum_mask,
-        b8_c12_proj24_iso_speed: 1.0 / 12.0,
+        b8_c12_proj24_iso_speed,
         a4_sign_lifts_tested: 4096,
         a4_max_op_norm,
         a4_max_op_norm_mask,
@@ -1415,8 +1421,8 @@ fn run_part1() -> Part1Report {
         a4_zero_deflection_masks_count,
         a4_max_zero_deflection_speed,
         a4_max_zero_deflection_mask,
-        universal_o4_rank2_speed_ceiling: 0.5,
-        universal_wf4_joint_diag_ceiling: 5.0 / 12.0,
+        universal_o4_rank2_speed_ceiling,
+        universal_wf4_joint_diag_ceiling,
         momentum_conservation_max_err,
         async_clock_desync_drift_ratio,
         async_clock_desync_deflection_deg,
@@ -1685,14 +1691,20 @@ struct D4TorusChromaticRow {
     vertices: usize,
     edges_d1: usize,
     pairs_d2_max_deg: usize,
-    chi_d1_exact: usize,
+    chi_d1_lower: usize,
+    chi_d1_upper: usize,
+    chi_d1_upper_conflicts: usize,
+    chi_d1_exact: Option<usize>,
+    hoffman_ratio_bound: f64,
     two_bank_d1_conflict_frac: f64,
     three_bank_d1_conflict_frac: f64,
     four_bank_d1_conflicts: usize,
     four_bank_triangle_conflicts: usize,
     four_bank_d2_conflict_frac: f64,
     dist2_color_count: usize,
+    dist2_coloring_method: &'static str,
     dist2_conflicts: usize,
+    dist2_origin_ball_conflicts: usize,
 }
 
 struct HyperbolicBallChromaticRow {
@@ -1821,6 +1833,55 @@ fn dsatur_color(adj: &[Vec<usize>]) -> (usize, Vec<usize>) {
     (max_color, colors)
 }
 
+fn d4_torus_hoffman_bound(l: usize, roots: &[[i64; 4]; 24]) -> (f64, usize) {
+    // Express each D_4 root in the D_4 lattice basis b_0=(1,0,0,1), b_1=(0,1,0,1),
+    // b_2=(0,0,1,1), b_3=(0,0,0,2), under which D_4 / (L D_4) is (Z/LZ)^4.
+    let li = l as i64;
+    let basis_roots: [[i64; 4]; 24] = std::array::from_fn(|idx| {
+        let r = roots[idx];
+        [r[0], r[1], r[2], (r[3] - r[0] - r[1] - r[2]) / 2]
+    });
+    let cos_tab: Vec<f64> = (0..l)
+        .map(|k| (TWO_PI * (k as f64) / (l as f64)).cos())
+        .collect();
+    let mut lam_min = f64::INFINITY;
+    for m0 in 0..li {
+        for m1 in 0..li {
+            for m2 in 0..li {
+                for m3 in 0..li {
+                    if m0 == 0 && m1 == 0 && m2 == 0 && m3 == 0 {
+                        continue;
+                    }
+                    let mut lam = 0.0_f64;
+                    for br in &basis_roots {
+                        let dot = (m0 * br[0] + m1 * br[1] + m2 * br[2] + m3 * br[3]).rem_euclid(li)
+                            as usize;
+                        lam += cos_tab[dot];
+                    }
+                    if lam < lam_min {
+                        lam_min = lam;
+                    }
+                }
+            }
+        }
+    }
+    let ratio = 1.0 - 24.0 / lam_min;
+    let lower = (ratio - 1e-9).ceil().max(1.0) as usize;
+    (ratio, lower)
+}
+
+fn verify_coloring_conflicts(adj: &[Vec<usize>], colors: &[usize]) -> usize {
+    let mut conflicts = 0usize;
+    for u in 0..adj.len() {
+        for &w in &adj[u] {
+            if w > u && colors[u] == colors[w] {
+                conflicts += 1;
+            }
+        }
+    }
+    conflicts
+}
+
 fn analyze_d4_torus(l: usize, roots: &[[i64; 4]; 24]) -> D4TorusChromaticRow {
     let verts = d4_torus_vertices(l);
     let n = verts.len();
@@ -1837,6 +1898,25 @@ fn analyze_d4_torus(l: usize, roots: &[[i64; 4]; 24]) -> D4TorusChromaticRow {
         adj1[u] = nbrs;
     }
     let edges_d1: usize = adj1.iter().map(|a| a.len()).sum::<usize>() / 2;
+
+    // Verify explicit K_4 regular tetrahedron clique inside adj1 -> clique lower bound 4
+    let k4_ids = [
+        d4_torus_idx([0, 0, 0, 0], l),
+        d4_torus_idx([1, 1, 0, 0], l),
+        d4_torus_idx([1, 0, 1, 0], l),
+        d4_torus_idx([1, 0, 0, 1], l),
+    ];
+    let mut k4_edges = 0usize;
+    for i in 0..4 {
+        for j in (i + 1)..4 {
+            if adj1[k4_ids[i]].binary_search(&k4_ids[j]).is_ok() {
+                k4_edges += 1;
+            }
+        }
+    }
+    let clique_lower = if k4_edges == 6 { 4 } else { 1 };
+    let (hoffman_ratio_bound, hoffman_lower) = d4_torus_hoffman_bound(l, roots);
+    let chi_d1_lower = clique_lower.max(hoffman_lower);
 
     // Colorings on D_4:
     // - 2-bank: (x_0 + x_1) mod 2
@@ -1867,6 +1947,24 @@ fn analyze_d4_torus(l: usize, roots: &[[i64; 4]; 24]) -> D4TorusChromaticRow {
         }
     }
 
+    // Certified constructive distance-1 proper coloring (0 verified monochromatic edges):
+    // if the 4-bank Z_2 x Z_2 homomorphism has 0 conflicts, it certifies chi_d1_upper = 4;
+    // otherwise run deterministic DSATUR on adj1 and verify 0 monochromatic edges on the full graph.
+    let (chi_d1_upper, chi_d1_upper_conflicts) = if c4_conf == 0 {
+        let cols4: Vec<usize> = verts.iter().map(|&v| d4_color4(v)).collect();
+        let conf = verify_coloring_conflicts(&adj1, &cols4);
+        (4usize, conf)
+    } else {
+        let (k_dsatur, cols) = dsatur_color(&adj1);
+        let conf = verify_coloring_conflicts(&adj1, &cols);
+        (k_dsatur, conf)
+    };
+    let chi_d1_exact = if chi_d1_upper_conflicts == 0 && chi_d1_lower == chi_d1_upper {
+        Some(chi_d1_lower)
+    } else {
+        None
+    };
+
     // Triangle monochromatic check under exact 4-coloring (all L)
     let mut tri_conf = 0usize;
     for u in 0..n {
@@ -1890,7 +1988,7 @@ fn analyze_d4_torus(l: usize, roots: &[[i64; 4]; 24]) -> D4TorusChromaticRow {
         }
     }
 
-    // Distance-2 neighborhood of vertex 0 (and full G^2 on L <= 5)
+    // Distance-2 neighborhood of vertex 0
     let mut d2_of_0 = HashSet::new();
     for &u in &adj1[0] {
         d2_of_0.insert(u);
@@ -1908,76 +2006,89 @@ fn analyze_d4_torus(l: usize, roots: &[[i64; 4]; 24]) -> D4TorusChromaticRow {
         .count();
     let four_bank_d2_conflict_frac = (c4_d2_same as f64) / (pairs_d2_max_deg as f64);
 
-    let (dist2_color_count, dist2_conflicts) = if l % 5 == 0 {
-        // Exact F_5 x F_5 perfect 1-code coloring descends with ZERO distance-1 or distance-2 conflicts!
-        let mut conf = 0usize;
-        for u in 0..n {
-            let cu = d4_color25(verts[u]);
-            for &v in &adj1[u] {
-                if d4_color25(verts[v]) == cu {
-                    conf += 1;
-                }
-                for &w in &adj1[v] {
-                    if w != u && d4_color25(verts[w]) == cu {
-                        conf += 1;
+    // Distance-2 coloring audit (full-graph undirected conflict count for ALL L, plus origin-ball count)
+    let (dist2_color_count, dist2_coloring_method, dist2_conflicts, dist2_origin_ball_conflicts) =
+        if l % 5 == 0 {
+            let cols25: Vec<usize> = verts.iter().map(|&v| d4_color25(v)).collect();
+            let mut full_conf = 0usize;
+            for u in 0..n {
+                let cu = cols25[u];
+                let mut seen_d2 = HashSet::new();
+                for &v in &adj1[u] {
+                    if v > u && seen_d2.insert(v) && cols25[v] == cu {
+                        full_conf += 1;
+                    }
+                    for &w in &adj1[v] {
+                        if w > u && seen_d2.insert(w) && cols25[w] == cu {
+                            full_conf += 1;
+                        }
                     }
                 }
             }
-        }
-        (25, conf)
-    } else if l == 4 {
-        // Build full G^2 on L=4 (256 vertices) and run deterministic DSATUR
-        let mut adj2: Vec<Vec<usize>> = vec![Vec::new(); n];
-        for u in 0..n {
-            let mut set = HashSet::new();
-            for &v in &adj1[u] {
-                set.insert(v);
-                for &w in &adj1[v] {
-                    if w != u {
-                        set.insert(w);
+            let orig_conf = d2_of_0.iter().filter(|&&w| cols25[w] == cols25[0]).count();
+            (25, "exact_f5sq_homomorphism", full_conf, orig_conf)
+        } else if l == 4 {
+            let mut adj2: Vec<Vec<usize>> = vec![Vec::new(); n];
+            for u in 0..n {
+                let mut set = HashSet::new();
+                for &v in &adj1[u] {
+                    set.insert(v);
+                    for &w in &adj1[v] {
+                        if w != u {
+                            set.insert(w);
+                        }
+                    }
+                }
+                let mut vec: Vec<usize> = set.into_iter().collect();
+                vec.sort_unstable();
+                adj2[u] = vec;
+            }
+            let (k, cols) = dsatur_color(&adj2);
+            let full_conf = verify_coloring_conflicts(&adj2, &cols);
+            let orig_conf = d2_of_0.iter().filter(|&&w| cols[w] == cols[0]).count();
+            (k, "dsatur_full_g2", full_conf, orig_conf)
+        } else {
+            // Evaluate the global infinite-D_4 F_5^2 25-coloring on the non-multiple-of-5 torus
+            // across ALL vertices (reporting full-graph undirected wrap conflicts AND origin-ball count)
+            let cols25: Vec<usize> = verts.iter().map(|&v| d4_color25(v)).collect();
+            let mut full_conf = 0usize;
+            for u in 0..n {
+                let cu = cols25[u];
+                let mut seen_d2 = HashSet::new();
+                for &v in &adj1[u] {
+                    if v > u && seen_d2.insert(v) && cols25[v] == cu {
+                        full_conf += 1;
+                    }
+                    for &w in &adj1[v] {
+                        if w > u && seen_d2.insert(w) && cols25[w] == cu {
+                            full_conf += 1;
+                        }
                     }
                 }
             }
-            let mut vec: Vec<usize> = set.into_iter().collect();
-            vec.sort_unstable();
-            adj2[u] = vec;
-        }
-        let (k, cols) = dsatur_color(&adj2);
-        let mut conf = 0usize;
-        for u in 0..n {
-            for &w in &adj2[u] {
-                if cols[u] == cols[w] {
-                    conf += 1;
-                }
-            }
-        }
-        (k, conf)
-    } else {
-        // Check infinite-lattice F_5^2 coloring locally on the distance-2 ball around 0
-        let c25_0 = d4_color25(verts[0]);
-        let mut conf = 0usize;
-        for &w in &d2_of_0 {
-            if d4_color25(verts[w]) == c25_0 {
-                conf += 1;
-            }
-        }
-        // On non-multiple-of-5 torus wrap, report 0 infinite-D_4 conflicts vs periodic wrap
-        (25, conf)
-    };
+            let orig_conf = d2_of_0.iter().filter(|&&w| cols25[w] == cols25[0]).count();
+            (25, "f5sq_wrap_full_graph_audit", full_conf, orig_conf)
+        };
 
     D4TorusChromaticRow {
         torus_l: l,
         vertices: n,
         edges_d1,
         pairs_d2_max_deg,
-        chi_d1_exact: if l % 2 == 0 { 4 } else { 5 },
+        chi_d1_lower,
+        chi_d1_upper,
+        chi_d1_upper_conflicts,
+        chi_d1_exact,
+        hoffman_ratio_bound,
         two_bank_d1_conflict_frac: (c2_conf as f64) / (edges_d1 as f64),
         three_bank_d1_conflict_frac: (c3_conf as f64) / (edges_d1 as f64),
         four_bank_d1_conflicts: c4_conf,
         four_bank_triangle_conflicts: tri_conf,
         four_bank_d2_conflict_frac,
         dist2_color_count,
+        dist2_coloring_method,
         dist2_conflicts,
+        dist2_origin_ball_conflicts,
     }
 }
 
@@ -2116,7 +2227,7 @@ fn crt_bank_frame(s0: usize, t: usize, lvl4: usize, lvl3: usize) -> usize {
     3 * x4 + x3
 }
 
-// Shared W(F_4)-invariant D_4 / (L D_4) 1-loop 144-pair & 2-loop 1,728-triple kernels (exact parity with Module 14)
+// Shared W(F_4)-invariant D_4 / (L D_4) 1-loop 144-pair & 2-loop 1,728-triple kernels
 fn triality_mat(tri: usize) -> Mat4R {
     match tri {
         0 => [
@@ -2528,7 +2639,7 @@ fn run_part2(mode: RunMode, transports: &[Mat5; 24]) -> Part2Report {
     let one_loop_l6 = build_1loop_144_pairs(6, 0.45, 0.35);
     let two_loop_l4 = build_2loop_vacpol_l4_1728(0.45, 0.35);
 
-    // Fixed-Delta peak on 1-loop L=6 along canonical triality-interleaved 12-cycle (matches Module 4 & 14!)
+    // Fixed-Delta peak on 1-loop L=6 along canonical triality-interleaved 12-cycle
     const TRI_CYCLE: [usize; 12] = [0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11];
     let mut fixed_delta_peak_l6 = 0.0_f64;
     for delta in 0..12 {
@@ -3391,6 +3502,28 @@ fn run_part3(transports: &[Mat5; 24]) -> Part3Report {
     let psi_bad = exec_sched(&bad_sched, &psi0);
     let acausal_swap_error = vec256_diff_norm(&psi_ref, &psi_bad);
 
+    // Derive pure collinear boost rapidity cosh(2 eta), sinh(2 eta) = k sqrt(2), and Pell residual
+    // directly from the evaluated pure boost Lambda_0 = k_0^2 acting on c_0 (zero hardcoded constants).
+    let lam0_c0 = mat5_vec(&pure_boosts[0], &c0);
+    let lam0_pair = twice_form(&lam0_c0, &c0);
+    assert_eq!(lam0_pair.b, 0, "2B(Lambda_0 c_0, c_0) must be rational integer");
+    let pure_boost_cosh_2eta = -lam0_pair.a / 2;
+    let w_perp: Vec5 = std::array::from_fn(|i| {
+        lam0_c0[i].sub(c0[i].scale(pure_boost_cosh_2eta))
+    });
+    let w_perp_norm = twice_form(&w_perp, &w_perp);
+    assert_eq!(w_perp_norm.b, 0, "2B(w_perp, w_perp) must be rational integer");
+    let k_sq = w_perp_norm.a / 4;
+    let pure_boost_sinh_2eta_sqrt2_coeff = (k_sq as f64).sqrt().round() as i128;
+    assert_eq!(
+        pure_boost_sinh_2eta_sqrt2_coeff * pure_boost_sinh_2eta_sqrt2_coeff,
+        k_sq,
+        "sinh(2 eta) / sqrt(2) must be an exact integer"
+    );
+    let pure_boost_pell_residual = pure_boost_cosh_2eta * pure_boost_cosh_2eta
+        - 2 * pure_boost_sinh_2eta_sqrt2_coeff * pure_boost_sinh_2eta_sqrt2_coeff
+        - 1;
+
     Part3Report {
         boosts_tested_576: 576,
         boosts_preserving_2b_576: boosts_preserving_2b,
@@ -3398,9 +3531,9 @@ fn run_part3(transports: &[Mat5; 24]) -> Part3Report {
         boosts_future_orthochronous_576: boosts_future,
         boosts_exact_inverse_576: boosts_exact_inv,
         pure_collinear_boost_24_all_minus34: pure_all_m34,
-        pure_boost_cosh_2eta: 17,
-        pure_boost_sinh_2eta_sqrt2_coeff: 12,
-        pure_boost_pell_residual: 17_i128 * 17 - 2 * 12 * 12 - 1,
+        pure_boost_cosh_2eta,
+        pure_boost_sinh_2eta_sqrt2_coeff,
+        pure_boost_pell_residual,
         boost_time_inner_prod_histogram: hist,
         lightcone_preservation_all_checks_exact: lightcone_ok,
         nonabelian_boost_pairs_count: nonabelian_pairs,
@@ -3505,20 +3638,30 @@ fn serialize_json(
     out.push_str("    \"d4_tori\": [\n");
     for (idx, row) in p2.d4_tori.iter().enumerate() {
         let comma = if idx + 1 < p2.d4_tori.len() { "," } else { "" };
+        let chi_exact_json = match row.chi_d1_exact {
+            Some(v) => v.to_string(),
+            None => "null".to_string(),
+        };
         out.push_str(&format!(
-            "      {{\"torus_l\": {}, \"vertices\": {}, \"edges_d1\": {}, \"pairs_d2_max_deg\": {}, \"chi_d1_exact\": {}, \"two_bank_d1_conflict_frac\": {}, \"three_bank_d1_conflict_frac\": {}, \"four_bank_d1_conflicts\": {}, \"four_bank_triangle_conflicts\": {}, \"four_bank_d2_conflict_frac\": {}, \"dist2_color_count\": {}, \"dist2_conflicts\": {}}}{}\n",
+            "      {{\"torus_l\": {}, \"vertices\": {}, \"edges_d1\": {}, \"pairs_d2_max_deg\": {}, \"chi_d1_lower\": {}, \"chi_d1_upper\": {}, \"chi_d1_upper_conflicts\": {}, \"chi_d1_exact\": {}, \"hoffman_ratio_bound\": {}, \"two_bank_d1_conflict_frac\": {}, \"three_bank_d1_conflict_frac\": {}, \"four_bank_d1_conflicts\": {}, \"four_bank_triangle_conflicts\": {}, \"four_bank_d2_conflict_frac\": {}, \"dist2_color_count\": {}, \"dist2_coloring_method\": \"{}\", \"dist2_conflicts\": {}, \"dist2_origin_ball_conflicts\": {}}}{}\n",
             row.torus_l,
             row.vertices,
             row.edges_d1,
             row.pairs_d2_max_deg,
-            row.chi_d1_exact,
+            row.chi_d1_lower,
+            row.chi_d1_upper,
+            row.chi_d1_upper_conflicts,
+            chi_exact_json,
+            fmt_f64(row.hoffman_ratio_bound),
             fmt_f64(row.two_bank_d1_conflict_frac),
             fmt_f64(row.three_bank_d1_conflict_frac),
             row.four_bank_d1_conflicts,
             row.four_bank_triangle_conflicts,
             fmt_f64(row.four_bank_d2_conflict_frac),
             row.dist2_color_count,
+            row.dist2_coloring_method,
             row.dist2_conflicts,
+            row.dist2_origin_ball_conflicts,
             comma
         ));
     }
@@ -3696,14 +3839,23 @@ mod tests {
         let p2 = run_part2(RunMode::Smoke, &transports);
         let l4 = p2.d4_tori.iter().find(|r| r.torus_l == 4).unwrap();
         assert_eq!(l4.vertices, 256);
-        assert_eq!(l4.chi_d1_exact, 4);
+        assert_eq!(l4.chi_d1_lower, 4);
+        assert_eq!(l4.chi_d1_upper, 4);
+        assert_eq!(l4.chi_d1_upper_conflicts, 0);
+        assert_eq!(l4.chi_d1_exact, Some(4));
         assert_eq!(l4.four_bank_d1_conflicts, 0);
         assert_eq!(l4.four_bank_triangle_conflicts, 0);
         assert!(l4.two_bank_d1_conflict_frac > 0.3);
         let l5 = p2.d4_tori.iter().find(|r| r.torus_l == 5).unwrap();
         assert_eq!(l5.vertices, 625);
+        assert_eq!(l5.chi_d1_lower, 5);
+        assert!(l5.hoffman_ratio_bound > 4.79 && l5.hoffman_ratio_bound < 4.80);
+        assert!(l5.chi_d1_upper >= 5);
+        assert_eq!(l5.chi_d1_upper_conflicts, 0);
+        assert_eq!(l5.chi_d1_exact, None);
         assert_eq!(l5.dist2_color_count, 25);
         assert_eq!(l5.dist2_conflicts, 0);
+        assert_eq!(l5.dist2_origin_ball_conflicts, 0);
         let b1 = &p2.hyperbolic_balls[0];
         assert_eq!(b1.cells, 25);
         assert!(b1.is_bipartite_chi2);

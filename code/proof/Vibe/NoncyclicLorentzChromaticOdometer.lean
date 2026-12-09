@@ -28,18 +28,26 @@ Scope: Formalizes five constructive mathematical closures extending
 (1) sign-lift invariance of quadratic `Sym^2` and quartic `I_4` averages under `H_t -> eps_t H_t`
 (`eps_t^2 = 1`), the universal `O(4)` rank-2 Cauchy-Schwarz ballistic speed ceiling `||V_eff||_op <= 1/2`
 (tightly saturated by the length-8 half-integer Hurwitz word `V_eff = (1/2) I_4`), the sharp `W(F_4)`
-joint rank-2 plus rank-4 diagonal velocity ceiling `|(V_eff)_{00}| <= 5/12` via the exact pointwise
-short-root identity `|x| = 1/3 + x^2 - (1/3) q`, and constructive sign-lifted `2T` escapes from
-cyclotron trapping at length 12 (`V_eff = (1/3) I_4`) and length 24 (`V_eff = (5/12) I_4`);
+joint rank-2 plus rank-4 diagonal velocity ceiling `|(V_eff)_{mu,mu}| <= 5/12` proved directly on
+all `W(F_4)` short-root-preserving orthogonal matrices `nlcoIsWF4Matrix` via the derived 5-point
+short-root dichotomy `|x| = 1/3 + x^2 - (1/3) q`, and constructive sign-lifted `2T` escapes from
+cyclotron trapping at length 12 (`V_eff = (1/3) I_4`) and length 24 (`V_eff = (5/12) I_4`,
+explicitly inhabiting `nlcoIsWF4Matrix`);
 (2) exact global chromatic numbers `chi(D_4) = 4` (via `K_4` tetrahedron lower bound and periodic
 `Z_2 x Z_2` homomorphism), `chi_2(D_4) = 25` (via `K_25` 1-ball clique lower bound and exact
-perfect 1-code `F_5 x F_5` distance-2 homomorphism), and `{3,4,3,4}` distance-2 clique lower bound
-`chi_2({3,4,3,4}) >= 25` alongside bipartite `det(k_a) = -1` and even Coxeter `s_4`-relation parity;
+perfect 1-code `F_5 x F_5` distance-2 homomorphism), `{3,4,3,4}` distance-2 clique lower bound
+`chi_2({3,4,3,4}) >= 25`, and exact `{3,4,3,4}` bipartiteness `chi({3,4,3,4}) = 2` via the
+formalized `[3,4,3,4]` Coxeter `s_4`-parity homomorphism `nlcoS4WordSign` (invariant under all
+defining `[3,4,3,4]` Coxeter relations, trivial on the cell stabilizer `W(F_4) = <s_0,s_1,s_2,s_3>`,
+sign-flipping across every dual edge `w h s_4`, and paired with exact `5 x 5` `Z[sqrt(2)]`
+Coxeter generator relations `(s_i s_j)^{m_{ij}} = I_5`);
 (3) CRT-reversed prime-power compressed local unitary odometers `(36, 48)` (`3x` compression below
 `144`) and `(324, 432, 576, 768)` (`27x` compression below `20,736`) proving unconditional exact
-bijections `Fin 144 ≃ Fin 12 x Fin 12` and `Fin 20736 ≃ Fin 12^4` across ALL asynchronous offsets
-with exact `144`-fold pairwise marginals on all 6 color pairs, paired with exact prime-power
-divisibility (`144 | lcm`) and the odd-`q` single-level 2-adic parity obstruction;
+bijections `Fin 144 ≃ Fin 12 x Fin 12` and `Fin 20736 ≃ Fin 12^4` across ALL asynchronous offsets,
+exact fiber-counting divisibility on actual pairwise-uniform periodic `Fin 12` schedules
+(`144 | lcm`, `16 | M1 v 16 | M2`, `9 | M1 v 9 | M2`, unconditionally ruling out exact zero-error
+pairwise uniformity for any coprime-to-12 period pair `(12 * p1, 12 * p2)`), and the exact
+`3^{k-1}x` compression identity plus distinct-level carry-odometer `3 * 4^k` period lower bound;
 (4) symbolic tensor-product spacelike commutation `(A (x) I)(I (x) B) = (I (x) B)(A (x) I)`,
 general Mazurkiewicz / Tomonaga-Schwinger causal-diamond foliation invariance for all permutations
 preserving dependent-pair order, concrete rival flat-vs-boosted diamond schedules, and exact
@@ -51,9 +59,11 @@ Pell equation `17^2 - 2 * 12^2 = 1`, closed 4-cell `{3,4,3,4}` square `(k_0 k_{o
 and non-abelian discrete Thomas-Wigner precession `k_0^2 k_4^2 != k_4^2 k_0^2`).
 Does not prove: Non-perturbative all-order continuum renormalization-group convergence in 4D QFT,
 asynchronous multi-dock ballistic coherence of 0-bit spatial port words without a synchronized
-Floquet clock modulo L (explicitly bounded in companion Rust/TS audits), exact polynomial-period
-zero-error 25-bank distance-2 odometers (obstructed by the Galois-cyclotomic 12^k lower bound),
-or continuous `SO^+(3,1)` UV symmetry on a fixed discrete lattice.
+Floquet clock modulo L (explicitly bounded in companion Rust/TS audits), an unconditional
+Galois-cyclotomic lower bound over arbitrary non-carry periodic `Fin 12` schedules (only the
+exact fiber-counting divisibility obstruction on pairwise-uniform `Fin 12` schedules and the
+distinct-level carry-odometer `3 * 4^k` bound are proved in Lean), or continuous `SO^+(3,1)` UV
+symmetry on a fixed discrete lattice.
 
 Five public constructive Lean `4.35.0` headline theorems:
 1. `Vibe.NoncyclicLorentzChromaticOdometer.thm_nlco_noncyclic_sign_lift_ballistic_escape_and_speed_ceilings`
@@ -177,6 +187,141 @@ private theorem nlco_o4_rank2_speed_ceiling {L : ℕ} (hL : 0 < L)
     field_simp [hLne]
   linarith
 
+/-- Standard coordinate basis vector `e_μ : Fin 4 -> ℝ`. -/
+def nlcoBasis4 (μ : Fin 4) : Fin 4 → ℝ := fun ν => if ν = μ then 1 else 0
+
+/-- Exact 24 `F_4` short roots (`D_4^*` dual roots of squared norm `1`):
+    the `8` Type-A signed axis vectors `±e_k` and `16` Type-B half-integer vectors `(±1/2)^4`. -/
+def nlcoIsF4ShortRoot (v : Fin 4 → ℝ) : Prop :=
+  (∃ (s : ℝ) (k : Fin 4), (s = 1 ∨ s = -1) ∧ ∀ ν : Fin 4, v ν = if ν = k then s else 0) ∨
+  (∀ ν : Fin 4, v ν = 1 / 2 ∨ v ν = -(1 / 2))
+
+/-- Exact membership in the 24-cell Weyl group `W(F_4)`: orthogonal `4 x 4` matrices preserving the
+    24-element `F_4` short-root system. -/
+def nlcoIsWF4Matrix (R : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
+  Rᵀ * R = 1 ∧ ∀ v : Fin 4 → ℝ, nlcoIsF4ShortRoot v → nlcoIsF4ShortRoot (R *ᵥ v)
+
+/-- Explicit doubled-integer enumeration of all 24 `F_4` short roots (`2 v in Z^4`). -/
+def nlcoShortRootInt2 (a : Fin 24) (i : Fin 4) : ℤ :=
+  if a.val < 4 then
+    if i.val = a.val then 2 else 0
+  else if a.val < 8 then
+    if i.val = a.val - 4 then -2 else 0
+  else
+    let m := a.val - 8
+    if (m / (2 ^ i.val)) % 2 = 0 then 1 else -1
+
+private theorem nlco_basis4_is_short_root (μ : Fin 4) : nlcoIsF4ShortRoot (nlcoBasis4 μ) :=
+  Or.inl ⟨1, μ, Or.inl rfl, fun _ => rfl⟩
+
+private theorem nlco_mulVec_basis4 (R : Matrix (Fin 4) (Fin 4) ℝ) (μ ν : Fin 4) :
+    (R *ᵥ nlcoBasis4 μ) ν = R ν μ := by
+  simp [Matrix.mulVec, dotProduct, nlcoBasis4]
+
+private theorem nlco_short_root_of_int2 (a : Fin 24) :
+    nlcoIsF4ShortRoot (fun i : Fin 4 => (nlcoShortRootInt2 a i : ℝ) / 2) := by
+  by_cases h4 : a.val < 4
+  · refine Or.inl ⟨1, ⟨a.val, h4⟩, Or.inl rfl, fun ν => ?_⟩
+    unfold nlcoShortRootInt2
+    simp only [h4, ↓reduceIte]
+    by_cases hEq : ν = ⟨a.val, h4⟩
+    · subst hEq; simp
+    · have hNe : ν.val ≠ a.val := fun h => hEq (Fin.ext h)
+      simp [hEq, hNe]
+  · by_cases h8 : a.val < 8
+    · refine Or.inl ⟨-1, ⟨a.val - 4, by omega⟩, Or.inr rfl, fun ν => ?_⟩
+      unfold nlcoShortRootInt2
+      simp only [h4, h8, ↓reduceIte]
+      by_cases hEq : ν = ⟨a.val - 4, by omega⟩
+      · subst hEq; simp
+      · have hNe : ν.val ≠ a.val - 4 := fun h => hEq (Fin.ext h)
+        simp [hEq, hNe]
+    · refine Or.inr fun ν => ?_
+      unfold nlcoShortRootInt2
+      simp only [h4, h8, ↓reduceIte]
+      split_ifs
+      · left; norm_num
+      · right; norm_num
+
+private theorem nlco_short_root_to_int2 (v : Fin 4 → ℝ) (hv : nlcoIsF4ShortRoot v) :
+    ∃ a : Fin 24, ∀ i : Fin 4, v i = (nlcoShortRootInt2 a i : ℝ) / 2 := by
+  rcases hv with ⟨s, k, hs | hs, hvec⟩ | hhalf
+  · refine ⟨⟨k.val, by have := k.isLt; omega⟩, fun i => ?_⟩
+    rw [hvec i, hs]
+    unfold nlcoShortRootInt2
+    have hk : k.val < 4 := k.isLt
+    simp only [hk, ↓reduceIte]
+    by_cases hi : i = k
+    · subst hi; simp
+    · have hne : i.val ≠ k.val := fun h => hi (Fin.ext h)
+      simp [hi, hne]
+  · refine ⟨⟨k.val + 4, by have := k.isLt; omega⟩, fun i => ?_⟩
+    rw [hvec i, hs]
+    unfold nlcoShortRootInt2
+    have hk : ¬ k.val + 4 < 4 := by omega
+    have hk8 : k.val + 4 < 8 := by have := k.isLt; omega
+    simp only [hk, hk8, ↓reduceIte, Nat.add_sub_cancel]
+    by_cases hi : i = k
+    · subst hi; simp
+    · have hne : i.val ≠ k.val := fun h => hi (Fin.ext h)
+      simp [hi, hne]
+  · rcases hhalf 0 with h0 | h0 <;>
+    rcases hhalf 1 with h1 | h1 <;>
+    rcases hhalf 2 with h2 | h2 <;>
+    rcases hhalf 3 with h3 | h3
+    · refine ⟨⟨8, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨16, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨12, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨20, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨10, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨18, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨14, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨22, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨9, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨17, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨13, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨21, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨11, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨19, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨15, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+    · refine ⟨⟨23, by decide⟩, fun i => by fin_cases i <;> norm_num [nlcoShortRootInt2, h0, h1, h2, h3]⟩
+
+private theorem nlco_wf4_col_dichotomy (R : Matrix (Fin 4) (Fin 4) ℝ)
+    (hR : nlcoIsWF4Matrix R) (μ : Fin 4) :
+    (acqbI4 (R *ᵥ nlcoBasis4 μ) = 1 ∧ (R μ μ = 1 ∨ R μ μ = -1 ∨ R μ μ = 0)) ∨
+    (acqbI4 (R *ᵥ nlcoBasis4 μ) = 1 / 4 ∧ (R μ μ = 1 / 2 ∨ R μ μ = -(1 / 2))) := by
+  have hCol : nlcoIsF4ShortRoot (R *ᵥ nlcoBasis4 μ) := hR.2 _ (nlco_basis4_is_short_root μ)
+  rcases hCol with ⟨s, k, hs, hv⟩ | hhalf
+  · left
+    constructor
+    · unfold acqbI4
+      have hTerm : ∀ ν : Fin 4, ((R *ᵥ nlcoBasis4 μ) ν) ^ 4 = if ν = k then (1 : ℝ) else 0 := by
+        intro ν
+        rw [hv ν]
+        split_ifs
+        · rcases hs with rfl | rfl <;> norm_num
+        · norm_num
+      simp_rw [hTerm]
+      simp
+    · have hDiag : R μ μ = if μ = k then s else 0 := by
+        rw [← nlco_mulVec_basis4 R μ μ, hv μ]
+      rw [hDiag]
+      split_ifs
+      · rcases hs with rfl | rfl
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
+  · right
+    constructor
+    · unfold acqbI4
+      have hTerm : ∀ ν : Fin 4, ((R *ᵥ nlcoBasis4 μ) ν) ^ 4 = (1 / 16 : ℝ) := by
+        intro ν
+        rcases hhalf ν with h | h <;> rw [h] <;> norm_num
+      simp_rw [hTerm]
+      norm_num
+    · rw [← nlco_mulVec_basis4 R μ μ]
+      exact hhalf μ
+
 private theorem nlco_wf4_joint_diag_ceiling {L : ℕ} (hL : 0 < L)
     (x q : Fin L → ℝ)
     (hDich : ∀ t : Fin L,
@@ -220,6 +365,20 @@ private theorem nlco_wf4_joint_diag_ceiling {L : ℕ} (hL : 0 < L)
     have hEq : (1 / (L : ℝ)) * ((5 / 12 : ℝ) * (L : ℝ)) = 5 / 12 := by
       field_simp [hLne]
     linarith
+
+private theorem nlco_wf4_matrix_joint_diag_ceiling {L : ℕ} (hL : 0 < L)
+    (H : Fin L → Matrix (Fin 4) (Fin 4) ℝ)
+    (hWF4 : ∀ t : Fin L, nlcoIsWF4Matrix (H t))
+    (μ : Fin 4)
+    (hRank2 : (∑ t : Fin L, (H t μ μ) ^ 2) = (L : ℝ) / 4)
+    (hRank4 : (∑ t : Fin L, acqbI4 (H t *ᵥ nlcoBasis4 μ)) = (L : ℝ) / 2) :
+    -(5 / 12 : ℝ) ≤ ((1 / (L : ℝ)) • ∑ t : Fin L, H t) μ μ ∧
+    ((1 / (L : ℝ)) • ∑ t : Fin L, H t) μ μ ≤ 5 / 12 := by
+  have hEntry : ((1 / (L : ℝ)) • ∑ t : Fin L, H t) μ μ = (1 / (L : ℝ)) * ∑ t : Fin L, H t μ μ := by
+    simp [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul]
+  rw [hEntry]
+  exact nlco_wf4_joint_diag_ceiling hL (fun t => H t μ μ) (fun t => acqbI4 (H t *ᵥ nlcoBasis4 μ))
+    (fun t => nlco_wf4_col_dichotomy (H t) (hWF4 t) μ) hRank2 hRank4
 
 private theorem nlco_frameVec_eq_half_int2 (f : Fin 12) (i : Fin 4) :
     acqbFrameVec f i = (cmlpFrameVecInt2 f i : ℝ) / 2 := by
@@ -582,16 +741,116 @@ private theorem nlco_iso24_props :
     rw [hEq, hZ]
     split_ifs <;> norm_num
 
+private theorem nlco_hurwitz_int2_orth :
+    ∀ (f : Fin 12) (i j : Fin 4),
+      (∑ k : Fin 4, cmlpHurwitzInt2 f k i * cmlpHurwitzInt2 f k j) =
+        if i = j then (4 : ℤ) else 0 := by
+  decide
+
+private theorem nlco_hurwitz_int2_preserves_short_roots :
+    ∀ (f : Fin 12) (a : Fin 24),
+      ∃ b : Fin 24, ∀ i : Fin 4,
+        (∑ j : Fin 4, cmlpHurwitzInt2 f i j * nlcoShortRootInt2 a j) =
+          2 * nlcoShortRootInt2 b i := by
+  decide
+
+private theorem nlco_hurwitz_is_wf4 (f : Fin 12) : nlcoIsWF4Matrix (cmlpHurwitzMat f) := by
+  constructor
+  · ext i j
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    have hZ : ((∑ k : Fin 4, cmlpHurwitzInt2 f k i * cmlpHurwitzInt2 f k j : ℤ) : ℝ) =
+        if i = j then (4 : ℝ) else 0 := by
+      have hz := nlco_hurwitz_int2_orth f i j
+      split_ifs with h
+      · have hI : (if i = j then (4 : ℤ) else 0) = 4 := by simp [h]
+        rw [hI] at hz
+        exact_mod_cast hz
+      · have hI : (if i = j then (4 : ℤ) else 0) = 0 := by simp [h]
+        rw [hI] at hz
+        exact_mod_cast hz
+    have hEq :
+        (∑ k : Fin 4, (cmlpHurwitzMat f)ᵀ i k * cmlpHurwitzMat f k j) =
+          ((∑ k : Fin 4, cmlpHurwitzInt2 f k i * cmlpHurwitzInt2 f k j : ℤ) : ℝ) * (1 / 4 : ℝ) := by
+      push_cast
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      simp only [Matrix.transpose_apply, nlco_hurwitz_eq_half_int2]
+      ring
+    rw [hEq, hZ]
+    split_ifs <;> norm_num
+  · intro v hv
+    rcases nlco_short_root_to_int2 v hv with ⟨a, ha⟩
+    rcases nlco_hurwitz_int2_preserves_short_roots f a with ⟨b, hb⟩
+    have hVec : cmlpHurwitzMat f *ᵥ v = fun i : Fin 4 => (nlcoShortRootInt2 b i : ℝ) / 2 := by
+      funext i
+      simp only [Matrix.mulVec, dotProduct]
+      have hSum :
+          (∑ j : Fin 4, cmlpHurwitzMat f i j * v j) =
+            ((∑ j : Fin 4, cmlpHurwitzInt2 f i j * nlcoShortRootInt2 a j : ℤ) : ℝ) * (1 / 4 : ℝ) := by
+        push_cast
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [nlco_hurwitz_eq_half_int2, ha j]
+        ring
+      rw [hSum, hb i]
+      push_cast
+      ring
+    rw [hVec]
+    exact nlco_short_root_of_int2 b
+
+private theorem nlco_neg_short_root {v : Fin 4 → ℝ} (hv : nlcoIsF4ShortRoot v) :
+    nlcoIsF4ShortRoot (-v) := by
+  rcases hv with ⟨s, k, hs, hvec⟩ | hhalf
+  · refine Or.inl ⟨-s, k, ?_, fun ν => ?_⟩
+    · rcases hs with rfl | rfl
+      · right; rfl
+      · left; norm_num
+    · simp only [Pi.neg_apply, hvec ν]
+      split_ifs <;> simp
+  · refine Or.inr fun ν => ?_
+    rcases hhalf ν with h | h
+    · right; simp [h]
+    · left; simp [h]
+
+private theorem nlco_neg_is_wf4 {R : Matrix (Fin 4) (Fin 4) ℝ} (hR : nlcoIsWF4Matrix R) :
+    nlcoIsWF4Matrix (-R) := by
+  constructor
+  · rw [Matrix.transpose_neg, Matrix.neg_mul, Matrix.mul_neg, neg_neg]
+    exact hR.1
+  · intro v hv
+    rw [Matrix.neg_mulVec]
+    exact nlco_neg_short_root (hR.2 v hv)
+
+private theorem nlco_words_are_wf4 :
+    (∀ t : Fin 8, nlcoIsWF4Matrix (nlcoHalf8Mat t)) ∧
+    (∀ f : Fin 12, nlcoIsWF4Matrix (nlcoIso12Mat f)) ∧
+    (∀ t : Fin 24, nlcoIsWF4Matrix (nlcoIso24Mat t)) := by
+  refine ⟨fun t => nlco_hurwitz_is_wf4 ⟨t.val + 4, by omega⟩, fun f => ?_, fun t => ?_⟩
+  · unfold nlcoIso12Mat
+    split_ifs
+    · exact nlco_neg_is_wf4 (nlco_hurwitz_is_wf4 f)
+    · exact nlco_hurwitz_is_wf4 f
+  · unfold nlcoIso24Mat
+    split_ifs with h
+    · exact nlco_hurwitz_is_wf4 ⟨t.val, h⟩
+    · dsimp only
+      split_ifs
+      · exact nlco_neg_is_wf4 (nlco_hurwitz_is_wf4 ⟨t.val - 12, by omega⟩)
+      · exact nlco_hurwitz_is_wf4 ⟨t.val - 12, by omega⟩
+
 /-- Headline Theorem 1 (Non-Cyclic Sign-Lift Ballistic Escape & Exact Universal Speed Ceilings):
     1. Sign-lift invariance: for EVERY `4 x 4` matrix `R`, symmetric tensor `T`, vector `k`, and
        sign `ε` (`ε^2 = 1`), both `(ε • R) T (ε • R)^T = R T R^T` and `I_4((ε • R) k) = I_4(R k)`.
     2. Universal `O(4)` rank-2 Cauchy-Schwarz speed ceiling (`<= 1 / 2`): for ANY finite sequence
        `H : Fin L -> M_4(R)` (`L > 0`) satisfying rank-2 isotropy on `(u, v)`, the net drift matrix
        `V = (1 / L) ∑ H_t` obeys `(v · V u)^2 <= (1 / 4) |v|^2 |u|^2`.
-    3. Sharp `W(F_4)` joint rank-2 + rank-4 diagonal ceiling (`<= 5 / 12`): for ANY finite sequence
-       obeying the `F_4` short-root dichotomy and simultaneous rank-2 + rank-4 isotropy,
-       `-(5 / 12) <= (1 / L) ∑ x_t <= 5 / 12`.
-    4. Exact saturating constructions inside `2T subset W(F_4)^+`:
+    3. Sharp `W(F_4)` joint rank-2 + rank-4 diagonal ceiling (`<= 5 / 12`) proved directly on ALL
+       actual `W(F_4)` matrices `nlcoIsWF4Matrix` (orthogonal matrices preserving the 24 `F_4` short
+       roots): the 5-point short-root dichotomy `(H_t μ μ, I_4(H_t e_μ))` is derived from
+       `nlcoIsWF4Matrix (H t)`, forcing `-(5 / 12) <= ((1 / L) ∑ H_t) μ μ <= 5 / 12` under
+       simultaneous rank-2 + rank-4 isotropy on `e_μ`.
+    4. Exact saturating constructions inside `2T subset W(F_4)^+` (each proved to inhabit
+       `nlcoIsWF4Matrix`):
        - Length-8 half-integer Hurwitz `nlcoHalf8Mat`: kills ALL symmetric `4 x 4` tensors and
          saturates `V_eff = (1 / 2) I_4` (leaving rank-4 `I_4` nonzero).
        - Length-12 sign-lifted `nlcoIso12Mat`: kills ALL symmetric `4 x 4` tensors AND rank-4 `I_4`
@@ -607,26 +866,28 @@ theorem thm_nlco_noncyclic_sign_lift_ballistic_escape_and_speed_ceilings :
         ((L : ℝ) / 4) * (acqbNormSq4 v * acqbNormSq4 u) →
       (dotProduct v (((1 / (L : ℝ)) • ∑ t : Fin L, H t) *ᵥ u)) ^ 2 ≤
         (1 / 4 : ℝ) * (acqbNormSq4 v * acqbNormSq4 u)) ∧
-    (∀ {L : ℕ} (_ : 0 < L) (x q : Fin L → ℝ),
-      (∀ t : Fin L,
-        (q t = 1 ∧ (x t = 1 ∨ x t = -1 ∨ x t = 0)) ∨
-        (q t = 1 / 4 ∧ (x t = 1 / 2 ∨ x t = -(1 / 2)))) →
-      (∑ t : Fin L, (x t) ^ 2) = (L : ℝ) / 4 →
-      (∑ t : Fin L, q t) = (L : ℝ) / 2 →
-      -(5 / 12 : ℝ) ≤ (1 / (L : ℝ)) * (∑ t : Fin L, x t) ∧
-      (1 / (L : ℝ)) * (∑ t : Fin L, x t) ≤ 5 / 12) ∧
-    ((∀ T : Matrix (Fin 4) (Fin 4) ℝ, Tᵀ = T →
+    (∀ {L : ℕ} (_ : 0 < L) (H : Fin L → Matrix (Fin 4) (Fin 4) ℝ),
+      (∀ t : Fin L, nlcoIsWF4Matrix (H t)) →
+      ∀ μ : Fin 4,
+        (∑ t : Fin L, (H t μ μ) ^ 2) = (L : ℝ) / 4 →
+        (∑ t : Fin L, acqbI4 (H t *ᵥ nlcoBasis4 μ)) = (L : ℝ) / 2 →
+        -(5 / 12 : ℝ) ≤ ((1 / (L : ℝ)) • ∑ t : Fin L, H t) μ μ ∧
+        ((1 / (L : ℝ)) • ∑ t : Fin L, H t) μ μ ≤ 5 / 12) ∧
+    ((∀ t : Fin 8, nlcoIsWF4Matrix (nlcoHalf8Mat t)) ∧
+      (∀ T : Matrix (Fin 4) (Fin 4) ℝ, Tᵀ = T →
         (1 / 8 : ℝ) • (∑ t : Fin 8, nlcoHalf8Mat t * T * (nlcoHalf8Mat t)ᵀ) =
           (Matrix.trace T / 4) • (1 : Matrix (Fin 4) (Fin 4) ℝ)) ∧
       ((1 / 8 : ℝ) • (∑ t : Fin 8, nlcoHalf8Mat t) = (1 / 2 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ))) ∧
-    ((∀ T : Matrix (Fin 4) (Fin 4) ℝ, Tᵀ = T →
+    ((∀ f : Fin 12, nlcoIsWF4Matrix (nlcoIso12Mat f)) ∧
+      (∀ T : Matrix (Fin 4) (Fin 4) ℝ, Tᵀ = T →
         (1 / 12 : ℝ) • (∑ f : Fin 12, nlcoIso12Mat f * T * (nlcoIso12Mat f)ᵀ) =
           (Matrix.trace T / 4) • (1 : Matrix (Fin 4) (Fin 4) ℝ)) ∧
       (∀ k : Fin 4 → ℝ,
         (1 / 12 : ℝ) * (∑ f : Fin 12, acqbI4 (nlcoIso12Mat f *ᵥ k)) =
           (1 / 2 : ℝ) * (acqbNormSq4 k) ^ 2) ∧
       ((1 / 12 : ℝ) • (∑ f : Fin 12, nlcoIso12Mat f) = (1 / 3 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ))) ∧
-    ((∀ T : Matrix (Fin 4) (Fin 4) ℝ, Tᵀ = T →
+    ((∀ t : Fin 24, nlcoIsWF4Matrix (nlcoIso24Mat t)) ∧
+      (∀ T : Matrix (Fin 4) (Fin 4) ℝ, Tᵀ = T →
         (1 / 24 : ℝ) • (∑ t : Fin 24, nlcoIso24Mat t * T * (nlcoIso24Mat t)ᵀ) =
           (Matrix.trace T / 4) • (1 : Matrix (Fin 4) (Fin 4) ℝ)) ∧
       (∀ k : Fin 4 → ℝ,
@@ -635,10 +896,10 @@ theorem thm_nlco_noncyclic_sign_lift_ballistic_escape_and_speed_ceilings :
       ((1 / 24 : ℝ) • (∑ t : Fin 24, nlcoIso24Mat t) = (5 / 12 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ))) :=
   ⟨fun R T k ε hε => ⟨nlco_sign_lift_sym2 R T ε hε, nlco_sign_lift_i4 R k ε hε⟩,
    fun hL H u v hIso => nlco_o4_rank2_speed_ceiling hL H u v hIso,
-   fun hL x q hD hR2 hR4 => nlco_wf4_joint_diag_ceiling hL x q hD hR2 hR4,
-   nlco_half8_sym2_and_drift,
-   nlco_iso12_props,
-   nlco_iso24_props⟩
+   fun hL H hWF4 μ hR2 hR4 => nlco_wf4_matrix_joint_diag_ceiling hL H hWF4 μ hR2 hR4,
+   ⟨nlco_words_are_wf4.1, nlco_half8_sym2_and_drift.1, nlco_half8_sym2_and_drift.2⟩,
+   ⟨nlco_words_are_wf4.2.1, nlco_iso12_props.1, nlco_iso12_props.2.1, nlco_iso12_props.2.2⟩,
+   ⟨nlco_words_are_wf4.2.2, nlco_iso24_props.1, nlco_iso24_props.2.1, nlco_iso24_props.2.2⟩⟩
 
 /-! ## Section 2: Exact Global Chromatic Numbers chi(D_4) = 4, chi_2(D_4) = 25, chi_2({3,4,3,4}) >= 25 -/
 
@@ -758,8 +1019,148 @@ private theorem nlco_pigeonhole_fin {m n : ℕ} (hLt : n < m) (f : Fin m → Fin
   simp only [Fintype.card_fin] at hCard
   omega
 
-/-- Headline Theorem 2 (Exact Chromatic Numbers `chi(D_4) = 4`, `chi_2(D_4) = 25`, and
-    `{3,4,3,4}` Distance-2 Clique Lower Bound `>= 25` + Bipartite Parity):
+/-- Exact Coxeter exponent matrix `m_{ij}` of the `[3,4,3,4]` hyperbolic Coxeter group. -/
+def nlcoCoxeterM (i j : Fin 5) : ℕ :=
+  if i = j then 1
+  else if (i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 0) then 3
+  else if (i.val = 1 ∧ j.val = 2) ∨ (i.val = 2 ∧ j.val = 1) then 4
+  else if (i.val = 2 ∧ j.val = 3) ∨ (i.val = 3 ∧ j.val = 2) then 3
+  else if (i.val = 3 ∧ j.val = 4) ∨ (i.val = 4 ∧ j.val = 3) then 4
+  else 2
+
+/-- Defining Coxeter relator word `(s_i s_j)^{m_{ij}}` of length `2 * m_{ij}`. -/
+def nlcoCoxeterRelatorWord (i j : Fin 5) : List (Fin 5) :=
+  (List.replicate (nlcoCoxeterM i j) [i, j]).flatten
+
+/-- Generator `s_4`-parity character: `χ(s_0..s_3) = +1`, `χ(s_4) = -1`. -/
+def nlcoS4GenSign (i : Fin 5) : ℤ :=
+  if i.val = 4 then -1 else 1
+
+/-- Multiplicative `s_4`-parity homomorphism `χ : W([3,4,3,4]) -> {+1, -1}` on Coxeter words. -/
+def nlcoS4WordSign : List (Fin 5) → ℤ
+  | [] => 1
+  | g :: gs => nlcoS4GenSign g * nlcoS4WordSign gs
+
+/-- Exact `5 x 5` matrix power over `Z[sqrt(2)]`. -/
+def nlcoMat5Pow (M : Mat5) : ℕ → Mat5
+  | 0 => mat5Id
+  | n + 1 => mat5Mul M (nlcoMat5Pow M n)
+
+private theorem nlco_s4_word_sign_append (u v : List (Fin 5)) :
+    nlcoS4WordSign (u ++ v) = nlcoS4WordSign u * nlcoS4WordSign v := by
+  induction u with
+  | nil => simp [nlcoS4WordSign]
+  | cons g gs ih =>
+    simp only [List.cons_append, nlcoS4WordSign, ih]
+    ring
+
+private theorem nlco_s4_word_sign_unit (w : List (Fin 5)) :
+    nlcoS4WordSign w = 1 ∨ nlcoS4WordSign w = -1 := by
+  induction w with
+  | nil => left; rfl
+  | cons g gs ih =>
+    simp only [nlcoS4WordSign, nlcoS4GenSign]
+    split_ifs <;> rcases ih with h | h <;> rw [h] <;> [right; left; left; right] <;> norm_num
+
+private theorem nlco_s4_word_sign_relators :
+    ∀ i j : Fin 5, nlcoS4WordSign (nlcoCoxeterRelatorWord i j) = 1 := by
+  decide
+
+private theorem nlco_s4_word_sign_wf4 (h : List (Fin 5)) (hIn : ∀ g ∈ h, g.val < 4) :
+    nlcoS4WordSign h = 1 := by
+  induction h with
+  | nil => rfl
+  | cons g gs ih =>
+    have hg : g.val < 4 := hIn g (List.mem_cons_self)
+    have hgs : ∀ x ∈ gs, x.val < 4 := fun x hx => hIn x (List.mem_cons_of_mem g hx)
+    simp only [nlcoS4WordSign, nlcoS4GenSign, show g.val ≠ 4 by omega, ↓reduceIte, one_mul]
+    exact ih hgs
+
+private theorem nlco_s4_word_sign_edge_flip (w h : List (Fin 5)) (hIn : ∀ g ∈ h, g.val < 4) :
+    nlcoS4WordSign (w ++ h ++ [⟨4, by decide⟩]) = -(nlcoS4WordSign w) ∧
+    nlcoS4WordSign (w ++ h ++ [⟨4, by decide⟩]) ≠ nlcoS4WordSign w := by
+  have hEq : nlcoS4WordSign (w ++ h ++ [⟨4, by decide⟩]) = -(nlcoS4WordSign w) := by
+    rw [nlco_s4_word_sign_append, nlco_s4_word_sign_append, nlco_s4_word_sign_wf4 h hIn]
+    simp [nlcoS4WordSign, nlcoS4GenSign]
+  refine ⟨hEq, ?_⟩
+  rw [hEq]
+  rcases nlco_s4_word_sign_unit w with hw | hw <;> rw [hw] <;> norm_num
+
+private def nlcoSimpleReflVec (i : Fin 5) (v : Vec5) : Vec5 :=
+  fun r =>
+    if r = i then
+      ZSqrt2.sub (v i) (dot5 (twiceGramVecFast (unitVec5 i)) v)
+    else v r
+
+private def nlcoVecPow (f : Vec5 → Vec5) : ℕ → Vec5 → Vec5
+  | 0, v => v
+  | n + 1, v => f (nlcoVecPow f n v)
+
+private theorem nlco_simpleRefl_vec_eq (i : Fin 5) (v : Vec5) :
+    mat5Vec (simpleRefl i) v = nlcoSimpleReflVec i v := by
+  have hFast : mat5Vec twiceGram (unitVec5 i) = twiceGramVecFast (unitVec5 i) :=
+    mat5Vec_twiceGram_eq_fast (unitVec5 i)
+  funext r
+  unfold simpleRefl reflectionIn nlcoSimpleReflVec
+  rw [mat5Vec_eq_mulVec, hFast]
+  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, unitVec5, mat5Id, dot5_eq_dot]
+  have hSub : ∀ x y : ZSqrt2, ZSqrt2.sub x y = x - y := fun _ _ => rfl
+  have hMul : ∀ x y : ZSqrt2, ZSqrt2.mul x y = x * y := fun _ _ => rfl
+  have hOne : ZSqrt2.one = 1 := rfl
+  have hZero : ZSqrt2.zero = 0 := rfl
+  simp only [hSub, hMul, hOne, hZero]
+  by_cases hri : r = i
+  · subst hri
+    simp only [↓reduceIte, one_mul, sub_mul, Finset.sum_sub_distrib, ite_mul, zero_mul,
+      Finset.sum_ite_eq, Finset.mem_univ]
+  · simp only [hri, ↓reduceIte, zero_mul, sub_zero, ite_mul, one_mul,
+      Finset.sum_ite_eq, Finset.mem_univ]
+
+private theorem nlco_mat5Mul_vec (A B : Mat5) (v : Vec5) :
+    mat5Vec (mat5Mul A B) v = mat5Vec A (mat5Vec B v) := by
+  rw [mat5Vec_eq_mulVec, toMat5_mul, ← Matrix.mulVec_mulVec, ← mat5Vec_eq_mulVec, ← mat5Vec_eq_mulVec]
+
+private theorem nlco_mat5Pow_vec (M : Mat5) (n : ℕ) (v : Vec5) :
+    mat5Vec (nlcoMat5Pow M n) v = nlcoVecPow (mat5Vec M) n v := by
+  induction n with
+  | zero =>
+    change mat5Vec mat5Id v = v
+    rw [mat5Vec_eq_mulVec, toMat5_id, Matrix.one_mulVec]
+  | succ n ih =>
+    simp only [nlcoMat5Pow, nlcoVecPow, nlco_mat5Mul_vec, ih]
+
+private theorem nlco_mat5_eq_id_of_basis (M : Mat5)
+    (h : ∀ k : Fin 5, mat5Vec M (unitVec5 k) = unitVec5 k) : M = mat5Id := by
+  funext r c
+  have hc := congrFun (h c) r
+  rw [mat5Vec_eq_mulVec] at hc
+  have hOne : ZSqrt2.one = 1 := rfl
+  have hZero : ZSqrt2.zero = 0 := rfl
+  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, unitVec5, mat5Id, hOne, hZero,
+    mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hc ⊢
+  exact hc
+
+private theorem nlco_coxeter_simple_refl_vec_decide :
+    ∀ (i j k r : Fin 5),
+      nlcoVecPow (fun v => nlcoSimpleReflVec i (nlcoSimpleReflVec j v))
+        (nlcoCoxeterM i j) (unitVec5 k) r = unitVec5 k r := by
+  decide
+
+private theorem nlco_coxeter_simple_refl_relations (i j : Fin 5) :
+    nlcoMat5Pow (mat5Mul (simpleRefl i) (simpleRefl j)) (nlcoCoxeterM i j) = mat5Id := by
+  apply nlco_mat5_eq_id_of_basis
+  intro k
+  rw [nlco_mat5Pow_vec]
+  have hStep : mat5Vec (mat5Mul (simpleRefl i) (simpleRefl j)) =
+      fun v => nlcoSimpleReflVec i (nlcoSimpleReflVec j v) := by
+    funext v
+    rw [nlco_mat5Mul_vec, nlco_simpleRefl_vec_eq, nlco_simpleRefl_vec_eq]
+  rw [hStep]
+  funext r
+  exact nlco_coxeter_simple_refl_vec_decide i j k r
+
+/-- Headline Theorem 2 (Exact Chromatic Numbers `chi(D_4) = 4`, `chi_2(D_4) = 25`,
+    `{3,4,3,4}` Distance-2 Clique Lower Bound `>= 25`, and Exact `{3,4,3,4}` Bipartiteness `chi = 2`):
     1. `chi(D_4) = 4`:
        - `nlcoD4K4` is a `K_4` tetrahedron in `D_4` (all 6 distinct pairs have squared distance `2`),
          ruling out every 3-coloring (`∀ f : Fin 4 -> Fin 3, ∃ i ≠ j, f i = f j`).
@@ -770,12 +1171,16 @@ private theorem nlco_pigeonhole_fin {m n : ℕ} (hLt : n < m) (f : Fin m → Fin
        - `nlcoD4Color25 : D_4 -> F_5 x F_5` properly 25-colors ALL distance-1 edges (`c(x + r_a) ≠ c(x)`)
          AND ALL distance-2 pairs (`oppSlot a ≠ b -> c(x + r_a + r_b) ≠ c(x)`) globally on `D_4`,
          descending periodically to `D_4 / (5 k D_4)`.
-    3. `{3,4,3,4}` distance-2 clique lower bound `>= 25` & bipartite parity:
+    3. `{3,4,3,4}` distance-2 clique lower bound `>= 25` & exact Coxeter bipartiteness `chi = 2`:
        - All 25 cell centers of `B_1(c_0)` in `{3,4,3,4}` are strictly distinct and all 24 neighbors
          lie at `2 B(k_a c_0, c_0) = -6` (forming a `K_25` clique in `G^2({3,4,3,4})`), ruling out
          any distance-2 coloring with `< 25` colors.
-       - Every facet transport `k_a` has `det(k_a) = -1` and all `[3,4,3,4]` `s_4`-Coxeter relation
-         exponents `(2, 2, 2, 2, 4)` are even, certifying exact `Z_2` bipartiteness (`chi = 2`). -/
+       - The `[3,4,3,4]` Coxeter `s_4`-parity homomorphism `nlcoS4WordSign` (`χ(s_0..s_3) = +1`,
+         `χ(s_4) = -1`) evaluates to `+1` on ALL 25 defining Coxeter relators `(s_i s_j)^{m_{ij}}`,
+         is trivial on the cell stabilizer `W(F_4) = <s_0,s_1,s_2,s_3>` (so it descends to cells
+         `W([3,4,3,4]) / W(F_4)`), and strictly flips sign across every dual edge `w h s_4`
+         (certifying exact `chi({3,4,3,4}) = 2`), paired with exact `5 x 5` `Z[sqrt(2)]`
+         realization `(simpleRefl i * simpleRefl j)^{m_{ij}} = I_5`. -/
 theorem thm_nlco_exact_chromatic_numbers_d4_and_3434_distance2 :
     ((∀ i j : Fin 4, i ≠ j →
         (∑ m : Fin 4, (nlcoD4K4 i m - nlcoD4K4 j m) ^ 2) = 2) ∧
@@ -793,10 +1198,18 @@ theorem thm_nlco_exact_chromatic_numbers_d4_and_3434_distance2 :
         nlcoD4Color25 (fun m => x m + 5 * k * u m) = nlcoD4Color25 x)) ∧
     (Function.Injective nlco3434Ball1Center ∧
       (∀ a : Fin 24, twiceForm (mat5Vec (transport a) baseCenter) baseCenter = ZSqrt2.ofInt (-6)) ∧
-      (∀ a : Fin 24, mat5Det (transport a) = ZSqrt2.ofInt (-1)) ∧
-      (2 % 2 = 0 ∧ 4 % 2 = 0)) := by
+      (∀ u v : List (Fin 5), nlcoS4WordSign (u ++ v) = nlcoS4WordSign u * nlcoS4WordSign v) ∧
+      (∀ i j : Fin 5, nlcoS4WordSign (nlcoCoxeterRelatorWord i j) = 1) ∧
+      (∀ h : List (Fin 5), (∀ g ∈ h, g.val < 4) → nlcoS4WordSign h = 1) ∧
+      (∀ w h : List (Fin 5), (∀ g ∈ h, g.val < 4) →
+        nlcoS4WordSign (w ++ h ++ [⟨4, by decide⟩]) = -(nlcoS4WordSign w) ∧
+        nlcoS4WordSign (w ++ h ++ [⟨4, by decide⟩]) ≠ nlcoS4WordSign w) ∧
+      (∀ i j : Fin 5,
+        nlcoMat5Pow (mat5Mul (simpleRefl i) (simpleRefl j)) (nlcoCoxeterM i j) = mat5Id)) := by
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨nlco_3434_ball1_distinct,
-    thm_coxeter_transport_preserves_lorentz.2, thm_coxeter_transport_det_neg_one, by decide⟩⟩
+    thm_coxeter_transport_preserves_lorentz.2, nlco_s4_word_sign_append,
+    nlco_s4_word_sign_relators, nlco_s4_word_sign_wf4, nlco_s4_word_sign_edge_flip,
+    nlco_coxeter_simple_refl_relations⟩⟩
   · decide
   · intro f; exact nlco_pigeonhole_fin (by decide) f
   · intro x a hEq
@@ -1308,7 +1721,114 @@ private theorem nlco_prime_pow_dvd_lcm {p k : ℕ} (hp : Nat.Prime p) :
         exact dvd_mul_of_dvd_right hDvd _
       exact hCop.dvd_of_dvd_mul_left hProd
 
-/-- Headline Theorem 3 (CRT-Reversed Compressed Chromatic Odometers & Prime-Power Obstruction):
+/-- Exact pairwise uniformity of two periodic `Fin 12` schedules `(f1, f2)` of positive periods
+    `(M1, M2)`: over one joint cycle `L = lcm(M1, M2)`, every ordered pair `(a, b) : Fin 12 × Fin 12`
+    is visited the exact same positive number `q` of times. -/
+def nlcoPairwiseUniform12 {M1 M2 : ℕ} (hM1 : 0 < M1) (hM2 : 0 < M2)
+    (f1 : Fin M1 → Fin 12) (f2 : Fin M2 → Fin 12) : Prop :=
+  ∃ q : ℕ, 0 < q ∧ ∀ a b : Fin 12,
+    (Finset.univ.filter fun t : Fin (Nat.lcm M1 M2) =>
+      f1 ⟨t.val % M1, Nat.mod_lt _ hM1⟩ = a ∧
+      f2 ⟨t.val % M2, Nat.mod_lt _ hM2⟩ = b).card = q
+
+private theorem nlco_pairwise_uniform_divisibility {M1 M2 : ℕ} (hM1 : 0 < M1) (hM2 : 0 < M2)
+    (f1 : Fin M1 → Fin 12) (f2 : Fin M2 → Fin 12)
+    (hUni : nlcoPairwiseUniform12 hM1 hM2 f1 f2) :
+    144 ∣ Nat.lcm M1 M2 ∧ (16 ∣ M1 ∨ 16 ∣ M2) ∧ (9 ∣ M1 ∨ 9 ∣ M2) := by
+  rcases hUni with ⟨q, _, hFiber⟩
+  let pairOf : Fin (Nat.lcm M1 M2) → Fin 12 × Fin 12 :=
+    fun t => (f1 ⟨t.val % M1, Nat.mod_lt _ hM1⟩, f2 ⟨t.val % M2, Nat.mod_lt _ hM2⟩)
+  have hPart :
+      (Finset.univ : Finset (Fin (Nat.lcm M1 M2))).card =
+        ∑ p : Fin 12 × Fin 12,
+          (Finset.univ.filter fun t : Fin (Nat.lcm M1 M2) => pairOf t = p).card := by
+    exact Finset.card_eq_sum_card_fiberwise fun t _ => Finset.mem_univ (pairOf t)
+  have hEach : ∀ p : Fin 12 × Fin 12,
+      (Finset.univ.filter fun t : Fin (Nat.lcm M1 M2) => pairOf t = p).card = q := by
+    rintro ⟨a, b⟩
+    have hPred :
+        (Finset.univ.filter fun t : Fin (Nat.lcm M1 M2) => pairOf t = (a, b)) =
+        (Finset.univ.filter fun t : Fin (Nat.lcm M1 M2) =>
+          f1 ⟨t.val % M1, Nat.mod_lt _ hM1⟩ = a ∧ f2 ⟨t.val % M2, Nat.mod_lt _ hM2⟩ = b) := by
+      ext t
+      simp [pairOf, Prod.ext_iff]
+    rw [hPred]
+    exact hFiber a b
+  simp_rw [hEach, Finset.sum_const, Finset.card_univ, Fintype.card_fin, Fintype.card_prod,
+    Fintype.card_fin, smul_eq_mul] at hPart
+  have hLcmEq : Nat.lcm M1 M2 = 144 * q := by
+    have h12 : 12 * 12 = 144 := by decide
+    rw [h12] at hPart
+    exact hPart
+  have h144 : 144 ∣ Nat.lcm M1 M2 := ⟨q, hLcmEq⟩
+  have h16 : 2 ^ 4 ∣ Nat.lcm M1 M2 := dvd_trans (by decide : 2 ^ 4 ∣ 144) h144
+  have h9 : 3 ^ 2 ∣ Nat.lcm M1 M2 := dvd_trans (by decide : 3 ^ 2 ∣ 144) h144
+  refine ⟨h144, ?_, ?_⟩
+  · simpa using nlco_prime_pow_dvd_lcm Nat.prime_two h16
+  · simpa using nlco_prime_pow_dvd_lcm Nat.prime_three h9
+
+private theorem nlco_coprime12_no_pairwise_uniform {p1 p2 : ℕ}
+    (hp1 : 0 < p1) (hp2 : 0 < p2)
+    (hCop1 : Nat.Coprime p1 12) (hCop2 : Nat.Coprime p2 12)
+    (f1 : Fin (12 * p1) → Fin 12) (f2 : Fin (12 * p2) → Fin 12) :
+    ¬ nlcoPairwiseUniform12 (Nat.mul_pos (by decide) hp1) (Nat.mul_pos (by decide) hp2) f1 f2 := by
+  intro hUni
+  have hDiv := (nlco_pairwise_uniform_divisibility _ _ f1 f2 hUni).2.1
+  have hNo : ∀ p : ℕ, Nat.Coprime p 12 → ¬ (16 ∣ 12 * p) := by
+    intro p hCop h16
+    rcases h16 with ⟨m, hm⟩
+    have h2p : 2 ∣ p := by omega
+    have h212 : 2 ∣ 12 := by decide
+    have h2g : 2 ∣ Nat.gcd p 12 := Nat.dvd_gcd h2p h212
+    rw [hCop.gcd_eq_one] at h2g
+    omega
+  rcases hDiv with h1 | h2
+  · exact hNo p1 hCop1 h1
+  · exact hNo p2 hCop2 h2
+
+private theorem nlco_crt_compression_identity (k : ℕ) (hk : 1 ≤ k) :
+    3 * 4 ^ k * 3 ^ (k - 1) = 12 ^ k := by
+  have h12 : (12 : ℕ) = 4 * 3 := by decide
+  rw [h12, mul_pow]
+  have hPow : 3 * 3 ^ (k - 1) = 3 ^ k := by
+    cases k with
+    | zero => omega
+    | succ m =>
+      simp only [Nat.add_sub_cancel, pow_succ']
+  calc
+    3 * 4 ^ k * 3 ^ (k - 1) = 4 ^ k * (3 * 3 ^ (k - 1)) := by ring
+    _ = 4 ^ k * 3 ^ k := by rw [hPow]
+
+private theorem nlco_carry_odometer_period_lower_bound {k : ℕ} (hk : 1 ≤ k)
+    (a b : Fin k → ℕ) (hInj : Function.Injective a)
+    (ha : ∀ i : Fin k, 1 ≤ a i) (hb : ∀ i : Fin k, 1 ≤ b i) :
+    ∃ i : Fin k, 3 * 4 ^ k ≤ 4 ^ (a i) * 3 ^ (b i) := by
+  have hExists : ∃ i : Fin k, k ≤ a i := by
+    by_contra hAll
+    have hLt : ∀ i : Fin k, a i < k := fun i => Nat.lt_of_not_ge fun hge => hAll ⟨i, hge⟩
+    let g : Fin k → Fin (k - 1) := fun i => ⟨a i - 1, by have := ha i; have := hLt i; omega⟩
+    have hgInj : Function.Injective g := by
+      intro i j hij
+      have hVal : a i - 1 = a j - 1 := congrArg Fin.val hij
+      have hi := ha i
+      have hj := ha j
+      exact hInj (by omega)
+    have hCard := Fintype.card_le_of_injective g hgInj
+    simp only [Fintype.card_fin] at hCard
+    omega
+  rcases hExists with ⟨i, hi⟩
+  refine ⟨i, ?_⟩
+  have h4 : 4 ^ k ≤ 4 ^ (a i) := Nat.pow_le_pow_right (by decide) hi
+  have h3 : 3 ≤ 3 ^ (b i) := by
+    calc
+      3 = 3 ^ 1 := by decide
+      _ ≤ 3 ^ (b i) := Nat.pow_le_pow_right (by decide) (hb i)
+  calc
+    3 * 4 ^ k = 4 ^ k * 3 := by ring
+    _ ≤ 4 ^ (a i) * 3 ^ (b i) := Nat.mul_le_mul h4 h3
+
+/-- Headline Theorem 3 (CRT-Reversed Compressed Chromatic Odometers, Schedule Divisibility
+    Obstruction & Distinct-Level Carry-Odometer Lower Bound):
     1. Compressed 2-bank CRT odometer `(36, 48)` (`3x` compression below `144`): for EVERY
        asynchronous offset `(s0 : Fin 36, s1 : Fin 48)`, `t |-> (Bank0 t, Bank1 t)` is a strict
        bijection `Fin 144 ≃ Fin 12 × Fin 12`, collapsing every 2-vertex tensor sum exactly.
@@ -1317,10 +1837,13 @@ private theorem nlco_prime_pow_dvd_lcm {p k : ℕ} (hp : Nat.Prime p) :
        `t |-> (Bank0 t, Bank1 t, Bank2 t, Bank3 t)` is a strict bijection `Fin 20736 ≃ Fin 12^4`,
        collapsing every 4-vertex `K_4` tensor sum identically and giving exact `144`-fold pairwise
        uniformity on all color pairs (decoupling every `D_4` nearest-neighbor bond and triangle).
-    3. Exact Galois-cyclotomic prime-power obstruction ingredients: any exact pairwise-uniform
-       `Fin 12 x Fin 12` pair of periods `(M1, M2)` with `144 * q = lcm(M1, M2)` must satisfy
-       `(16 | M1 ∨ 16 | M2)` and `(9 | M1 ∨ 9 | M2)`, and no odd quotient `q` can satisfy the
-       single-level 2-adic character cancellation identity `4 (a + b) = 2 q`. -/
+    3. Exact fiber-counting divisibility on actual periodic `Fin 12` schedules: ANY pairwise-uniform
+       periodic pair `(f1 : Fin M1 -> Fin 12, f2 : Fin M2 -> Fin 12)` obeys `144 | lcm(M1, M2)`,
+       `(16 | M1 ∨ 16 | M2)`, and `(9 | M1 ∨ 9 | M2)`, unconditionally ruling out exact zero-error
+       pairwise uniformity for EVERY coprime-to-12 period pair `(12 * p1, 12 * p2)` (such as the
+       25-bank coprime staircase `p_i == +-1 mod 12`).
+    4. Exact `3^{k-1}x` CRT compression identity `3 * 4^k * 3^{k-1} = 12^k` and distinct-level
+       carry-odometer period lower bound `3 * 4^k` (giving `3 * 4^25` for `k = 25` banks). -/
 theorem thm_nlco_compressed_crt_chromatic_odometer_and_galois_bound :
     ((∀ (s0 : Fin 36) (s1 : Fin 48),
         Function.Bijective (fun t : Fin 144 => (nlcoCrt2Bank0 s0 t.val, nlcoCrt2Bank1 s1 t.val))) ∧
@@ -1336,10 +1859,20 @@ theorem thm_nlco_compressed_crt_chromatic_odometer_and_galois_bound :
           T (nlcoCrt4Bank0 s0 t.val) (nlcoCrt4Bank1 s1 t.val)
             (nlcoCrt4Bank2 s2 t.val) (nlcoCrt4Bank3 s3 t.val)) =
           ∑ a : Fin 12, ∑ b : Fin 12, ∑ c : Fin 12, ∑ d : Fin 12, T a b c d)) ∧
-    ((∀ (M1 M2 q : ℕ), 144 * q = Nat.lcm M1 M2 →
-        144 ∣ Nat.lcm M1 M2 ∧ (16 ∣ M1 ∨ 16 ∣ M2) ∧ (9 ∣ M1 ∨ 9 ∣ M2)) ∧
-      (∀ (a b q : ℕ), q % 2 = 1 → 4 * (a + b) ≠ 2 * q)) := by
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+    ((∀ {M1 M2 : ℕ} (hM1 : 0 < M1) (hM2 : 0 < M2)
+        (f1 : Fin M1 → Fin 12) (f2 : Fin M2 → Fin 12),
+        nlcoPairwiseUniform12 hM1 hM2 f1 f2 →
+          144 ∣ Nat.lcm M1 M2 ∧ (16 ∣ M1 ∨ 16 ∣ M2) ∧ (9 ∣ M1 ∨ 9 ∣ M2)) ∧
+      (∀ {p1 p2 : ℕ} (hp1 : 0 < p1) (hp2 : 0 < p2),
+        Nat.Coprime p1 12 → Nat.Coprime p2 12 →
+        ∀ (f1 : Fin (12 * p1) → Fin 12) (f2 : Fin (12 * p2) → Fin 12),
+          ¬ nlcoPairwiseUniform12 (Nat.mul_pos (by decide) hp1) (Nat.mul_pos (by decide) hp2) f1 f2) ∧
+      (∀ k : ℕ, 1 ≤ k → 3 * 4 ^ k * 3 ^ (k - 1) = 12 ^ k) ∧
+      (∀ {k : ℕ}, 1 ≤ k → ∀ (a b : Fin k → ℕ),
+        Function.Injective a → (∀ i : Fin k, 1 ≤ a i) → (∀ i : Fin k, 1 ≤ b i) →
+        ∃ i : Fin k, 3 * 4 ^ k ≤ 4 ^ (a i) * 3 ^ (b i))) := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_, nlco_crt_compression_identity,
+    fun hk a b hInj ha hb => nlco_carry_odometer_period_lower_bound hk a b hInj ha hb⟩⟩
   · intro s0 s1
     have hEq : (fun t : Fin 144 => (nlcoCrt2Bank0 s0 t.val, nlcoCrt2Bank1 s1 t.val)) =
         nlcoCrt2Bijection s0 s1 := funext fun t => (nlco_crt2_bijection_eq s0 s1 t).symm
@@ -1380,14 +1913,10 @@ theorem thm_nlco_compressed_crt_chromatic_odometer_and_galois_bound :
       exact Equiv.sum_comp (nlcoCrt4Bijection s0 s1 s2 s3) (fun p => T p.1 p.2.1 p.2.2.1 p.2.2.2)
     rw [hComp, Fintype.sum_prod_type]
     simp_rw [Fintype.sum_prod_type]
-  · intro M1 M2 q hEq
-    have h144 : 144 ∣ Nat.lcm M1 M2 := ⟨q, hEq.symm⟩
-    have h16 : 2 ^ 4 ∣ Nat.lcm M1 M2 := dvd_trans (by decide : 2 ^ 4 ∣ 144) h144
-    have h9 : 3 ^ 2 ∣ Nat.lcm M1 M2 := dvd_trans (by decide : 3 ^ 2 ∣ 144) h144
-    refine ⟨h144, ?_, ?_⟩
-    · simpa using nlco_prime_pow_dvd_lcm Nat.prime_two h16
-    · simpa using nlco_prime_pow_dvd_lcm Nat.prime_three h9
-  · intro a b q hOdd; omega
+  · intro M1 M2 hM1 hM2 f1 f2 hUni
+    exact nlco_pairwise_uniform_divisibility hM1 hM2 f1 f2 hUni
+  · intro p1 p2 hp1 hp2 hCop1 hCop2 f1 f2
+    exact nlco_coprime12_no_pairwise_uniform hp1 hp2 hCop1 hCop2 f1 f2
 
 /-! ## Section 4: Spacelike Commutation, Foliation-Free Causal Diamonds & Boost Conjugacy -/
 

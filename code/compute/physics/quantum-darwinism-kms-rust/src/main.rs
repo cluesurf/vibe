@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
 use std::env;
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -884,6 +885,8 @@ fn run_qutrit_darwinism_case(branches_m: usize) -> DarwinismRegime {
 struct KmsBetaReport {
     beta: f64,
     transitions_checked: usize,
+    partition_func_mat_exp_diff: f64,
+    max_rho_eig_off_diag: f64,
     max_spectral_kms_rel_err: f64,
     max_quantum_fdt_rel_err: f64,
     max_time_domain_kms_err: f64,
@@ -903,25 +906,47 @@ struct SurvivalReport {
     steps_t: usize,
     theta0: f64,
     theta_bulk: f64,
-    d_max_deep: usize,
-    d_max_wall: usize,
-    box1d_len: usize,
+    tree_branching_b: usize,
+    tree_depth_d_max: usize,
+    tree_sites: usize,
+    tree_wall_depth: usize,
+    tree_wall_sites: usize,
+    cusp_tree_branching_b: usize,
+    cusp_tree_depth: usize,
+    cusp_tree_sites: usize,
     box3d_side: usize,
     cusp_shell_counts: Vec<u64>,
     cusp_branching_ge18: bool,
-    deep_norm_drift: f64,
-    wall_norm_drift: f64,
-    box1d_norm_drift: f64,
+    cf_radial_spectral_radius: f64,
+    line_radial_spectral_radius: f64,
+    cf_to_line_spectral_ratio: f64,
+    cf_radial_eigen_residual: f64,
+    tree_norm_drift: f64,
+    line_equal_depth_norm_drift: f64,
+    tree_coherent_norm_drift: f64,
+    tree_wall_norm_drift: f64,
+    cusp_tree_norm_drift: f64,
+    line_cusp_depth_norm_drift: f64,
     box3d_norm_drift: f64,
-    deep_final_p0: f64,
-    deep_max_late_revival: f64,
-    wall_pre_horizon_max_diff: f64,
-    wall_first_diff_tick: i64,
-    wall_post_horizon_max_diff: f64,
-    wall_incoherent_per_site_dilution: f64,
-    box1d_pre_horizon_max_diff: f64,
-    box1d_max_late_p0: f64,
-    box1d_max_revival_step: f64,
+    tree_final_p0: f64,
+    tree_mean_late_p0: f64,
+    tree_max_late_p0: f64,
+    line_equal_depth_final_p0: f64,
+    line_equal_depth_mean_late_p0: f64,
+    line_equal_depth_max_late_p0: f64,
+    line_equal_depth_max_revival_step: f64,
+    peak_suppression_ratio_d5: f64,
+    mean_suppression_ratio_d5: f64,
+    tree_coherent_vs_line_coherent_max_diff: f64,
+    tree_coherent_max_late_p0: f64,
+    tree_wall_pre_horizon_max_diff: f64,
+    tree_wall_first_diff_tick: i64,
+    tree_wall_post_horizon_max_diff: f64,
+    cusp_tree_max_late_p0: f64,
+    cusp_tree_mean_late_p0: f64,
+    line_cusp_depth_max_late_p0: f64,
+    line_cusp_depth_mean_late_p0: f64,
+    cusp_peak_suppression_ratio_d2: f64,
     box3d_final_p0: f64,
     box3d_max_late_p0: f64,
     box3d_max_revival_step: f64,
@@ -998,23 +1023,81 @@ fn mat_mul_c(a: &[Vec<C64>], b: &[Vec<C64>]) -> Vec<Vec<C64>> {
     out
 }
 
-fn mat_exp_minus_i(h: &[Vec<C64>], tau: f64) -> Vec<Vec<C64>> {
-    let eig = diagonalize_hermitian(h, 120);
-    let n = h.len();
+fn mat_trace_c(a: &[Vec<C64>]) -> C64 {
+    let mut acc = C_ZERO;
+    for (i, row) in a.iter().enumerate() {
+        acc = c_add(acc, row[i]);
+    }
+    acc
+}
+
+fn mat_scale_c(z: C64, a: &[Vec<C64>]) -> Vec<Vec<C64>> {
+    let n = a.len();
     let mut out = vec![vec![C_ZERO; n]; n];
     for i in 0..n {
         for j in 0..n {
-            let mut acc = C_ZERO;
-            for k in 0..n {
-                let phase = c_exp_i(-tau * eig.eigenvalues[k]);
-                let vik = eig.eigenvectors[i][k];
-                let vjk_conj = c_conj(eig.eigenvectors[j][k]);
-                acc = c_add(acc, c_mul(c_mul(vik, phase), vjk_conj));
-            }
-            out[i][j] = acc;
+            out[i][j] = c_mul(z, a[i][j]);
         }
     }
     out
+}
+
+fn mat_dagger_c(a: &[Vec<C64>]) -> Vec<Vec<C64>> {
+    let n = a.len();
+    let mut out = vec![vec![C_ZERO; n]; n];
+    for i in 0..n {
+        for j in 0..n {
+            out[i][j] = c_conj(a[j][i]);
+        }
+    }
+    out
+}
+
+fn mat_exp_c(m: &[Vec<C64>]) -> Vec<Vec<C64>> {
+    let n = m.len();
+    let mut norm_sq = 0.0_f64;
+    for row in m.iter().take(n) {
+        for &val in row.iter().take(n) {
+            norm_sq += c_abs_sq(val);
+        }
+    }
+    let norm_f = norm_sq.sqrt();
+    let mut s = 0usize;
+    let mut denom = 1.0_f64;
+    while norm_f / denom > 0.25 {
+        s += 1;
+        denom *= 2.0;
+    }
+    let inv_denom = 1.0 / denom;
+    let mut x = vec![vec![C_ZERO; n]; n];
+    let mut result = vec![vec![C_ZERO; n]; n];
+    let mut term = vec![vec![C_ZERO; n]; n];
+    for i in 0..n {
+        result[i][i] = C_ONE;
+        term[i][i] = C_ONE;
+        for j in 0..n {
+            x[i][j] = c_scale(inv_denom, m[i][j]);
+        }
+    }
+    for k in 1..=18 {
+        let prod = mat_mul_c(&term, &x);
+        let inv_k = 1.0 / (k as f64);
+        for i in 0..n {
+            for j in 0..n {
+                let scaled = c_scale(inv_k, prod[i][j]);
+                term[i][j] = scaled;
+                result[i][j] = c_add(result[i][j], scaled);
+            }
+        }
+    }
+    for _ in 0..s {
+        result = mat_mul_c(&result, &result);
+    }
+    result
+}
+
+fn mat_exp_minus_i(h: &[Vec<C64>], tau: f64) -> Vec<Vec<C64>> {
+    mat_exp_c(&mat_scale_c(C64 { re: 0.0, im: -tau }, h))
 }
 
 fn matrix_unitary_error_n(u: &[Vec<C64>]) -> f64 {
@@ -1043,14 +1126,36 @@ fn exact_cusp_shell_counts(max_d: usize) -> Vec<u64> {
     out
 }
 
-fn run_staggered_chain_survival(
+fn run_branching_tree_survival(
+    branching_b: usize,
     d_max: usize,
     steps_t: usize,
     theta0: f64,
     theta_bulk: f64,
-) -> (Vec<f64>, f64) {
-    let len = d_max + 1;
-    let mut psi = vec![C_ZERO; len];
+    phase_mix_strength: f64,
+) -> (usize, Vec<f64>, f64) {
+    let mut shell_start = Vec::with_capacity(d_max + 1);
+    let mut shell_size = Vec::with_capacity(d_max + 1);
+    shell_start.push(0usize);
+    shell_size.push(1usize);
+    for d in 1..=d_max {
+        let prev_start = shell_start[d - 1];
+        let prev_size = shell_size[d - 1];
+        shell_start.push(prev_start + prev_size);
+        shell_size.push(prev_size * branching_b);
+    }
+    let sites = shell_start[d_max] + shell_size[d_max];
+
+    let mut phase_exp = vec![C_ONE; sites];
+    if phase_mix_strength != 0.0 {
+        for (x, slot) in phase_exp.iter_mut().enumerate().skip(1) {
+            let hash_int = (x * 37 + (x % 13) * (x % 17) * 11) % 101;
+            let phi = phase_mix_strength * 2.0 * PI * ((hash_int as f64) / 101.0);
+            *slot = c_exp_i(phi);
+        }
+    }
+
+    let mut psi = vec![C_ZERO; sites];
     psi[0] = C_ONE;
     let mut p0_series = Vec::with_capacity(steps_t + 1);
     p0_series.push(1.0);
@@ -1060,22 +1165,43 @@ fn run_staggered_chain_survival(
     let s0 = theta0.sin();
     let cb = theta_bulk.cos();
     let sb = theta_bulk.sin();
+    let inv_sqrt_b = 1.0 / (branching_b as f64).sqrt();
 
     for t in 0..steps_t {
-        let mut x = t % 2;
-        while x + 1 < len {
-            let (c, s) = if x == 0 { (c0, s0) } else { (cb, sb) };
-            let a = psi[x];
-            let b = psi[x + 1];
-            psi[x] = C64 {
-                re: c * a.re + s * b.im,
-                im: c * a.im - s * b.re,
-            };
-            psi[x + 1] = C64 {
-                re: c * b.re + s * a.im,
-                im: c * b.im - s * a.re,
-            };
-            x += 2;
+        let mut d = t % 2;
+        while d < d_max {
+            let (c, s) = if d == 0 { (c0, s0) } else { (cb, sb) };
+            let p_start = shell_start[d];
+            let p_count = shell_size[d];
+            let c_start = shell_start[d + 1];
+            for loc in 0..p_count {
+                let u = p_start + loc;
+                let c_base = c_start + loc * branching_b;
+                let mut w = C_ZERO;
+                for j in 0..branching_b {
+                    w = c_add(w, c_scale(inv_sqrt_b, psi[c_base + j]));
+                }
+                let a = psi[u];
+                let new_a = C64 {
+                    re: c * a.re + s * w.im,
+                    im: c * a.im - s * w.re,
+                };
+                let new_w = C64 {
+                    re: c * w.re + s * a.im,
+                    im: c * w.im - s * a.re,
+                };
+                let delta_w = c_sub(new_w, w);
+                psi[u] = new_a;
+                for j in 0..branching_b {
+                    psi[c_base + j] = c_add(psi[c_base + j], c_scale(inv_sqrt_b, delta_w));
+                }
+            }
+            d += 2;
+        }
+        if phase_mix_strength != 0.0 {
+            for x in 1..sites {
+                psi[x] = c_mul(phase_exp[x], psi[x]);
+            }
         }
         let drift = (state_norm_sq(&psi) - 1.0).abs();
         if drift > max_norm_drift {
@@ -1084,7 +1210,36 @@ fn run_staggered_chain_survival(
         p0_series.push(c_abs_sq(psi[0]));
     }
 
-    (p0_series, max_norm_drift)
+    (sites, p0_series, max_norm_drift)
+}
+
+fn audit_cartier_foata_radial_adjacency(d_max: usize) -> (f64, f64, f64, f64) {
+    let shells = exact_cusp_shell_counts(d_max);
+    let n = d_max + 1;
+    let mut h_cf = vec![vec![C_ZERO; n]; n];
+    let mut h_1d = vec![vec![C_ZERO; n]; n];
+    for d in 0..d_max {
+        let w = ((shells[d + 1] as f64) / (shells[d] as f64)).sqrt();
+        h_cf[d][d + 1] = C64 { re: w, im: 0.0 };
+        h_cf[d + 1][d] = C64 { re: w, im: 0.0 };
+        h_1d[d][d + 1] = C_ONE;
+        h_1d[d + 1][d] = C_ONE;
+    }
+    let eig_cf = diagonalize_hermitian(&h_cf, 120);
+    let eig_1d = diagonalize_hermitian(&h_1d, 120);
+    let mut cf_rad = 0.0_f64;
+    let mut line_rad = 0.0_f64;
+    for &e in &eig_cf.eigenvalues {
+        if e.abs() > cf_rad {
+            cf_rad = e.abs();
+        }
+    }
+    for &e in &eig_1d.eigenvalues {
+        if e.abs() > line_rad {
+            line_rad = e.abs();
+        }
+    }
+    (cf_rad, line_rad, cf_rad / line_rad, eig_cf.eigen_residual)
 }
 
 fn run_reflecting_3d_box_survival(side: usize, steps_t: usize, theta0: f64) -> (Vec<f64>, f64) {
@@ -1181,7 +1336,7 @@ fn run_reflecting_3d_box_survival(side: usize, steps_t: usize, theta0: f64) -> (
     (p0_series, max_norm_drift)
 }
 
-fn run_kms_suite(betas: &[f64]) -> KmsSuite {
+fn run_kms_suite(betas: &[f64], non_gibbs_perturb_eps: f64) -> KmsSuite {
     let n = 16usize;
     let h_a = build_four_qubit_spin_hamiltonian(
         [0.7, 0.45, -0.35, 0.55],
@@ -1329,6 +1484,7 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
         }
     }
 
+    let v_a_dag = mat_dagger_c(&eig_a.eigenvectors);
     let mut beta_reports = Vec::with_capacity(betas.len());
     for &beta in betas {
         let mut z_a = 0.0_f64;
@@ -1340,12 +1496,51 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
             z_b_sym += (-beta * eig_b_sym.eigenvalues[i]).exp();
         }
 
+        // Computational-basis Gibbs matrix rho_beta = exp(-beta H_A) / Tr(exp(-beta H_A))
+        let exp_neg_beta_h = mat_exp_c(&mat_scale_c(C64 { re: -beta, im: 0.0 }, &h_a));
+        let z_mat = mat_trace_c(&exp_neg_beta_h).re;
+        let partition_func_mat_exp_diff = (z_mat - z_a).abs() / z_a;
+        let inv_z_mat = 1.0 / z_mat;
+        let mut rho = vec![vec![C_ZERO; n]; n];
+        for i in 0..n {
+            for j in 0..n {
+                let g = c_scale(inv_z_mat, exp_neg_beta_h[i][j]);
+                if non_gibbs_perturb_eps <= 0.0 {
+                    rho[i][j] = g;
+                } else {
+                    let base = c_scale(1.0 - non_gibbs_perturb_eps, g);
+                    rho[i][j] = if i == 0 && j == 0 {
+                        C64 {
+                            re: base.re + non_gibbs_perturb_eps,
+                            im: base.im,
+                        }
+                    } else {
+                        base
+                    };
+                }
+            }
+        }
+
+        let rho_eig = mat_mul_c(&mat_mul_c(&v_a_dag, &rho), &eig_a.eigenvectors);
+        let mut max_rho_eig_off_diag = 0.0_f64;
+        for i in 0..n {
+            for j in 0..n {
+                if i == j {
+                    continue;
+                }
+                let off = c_abs(rho_eig[i][j]);
+                if off > max_rho_eig_off_diag {
+                    max_rho_eig_off_diag = off;
+                }
+            }
+        }
+
         let mut transitions_checked = 0usize;
         let mut max_spectral_kms_rel_err = 0.0_f64;
         let mut max_quantum_fdt_rel_err = 0.0_f64;
         for i in 0..n {
             let ei = eig_a.eigenvalues[i];
-            let pi = (-beta * ei).exp() / z_a;
+            let pi = rho_eig[i][i].re;
             for j in 0..n {
                 let ej = eig_a.eigenvalues[j];
                 let omega = ej - ei;
@@ -1354,7 +1549,7 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
                     continue;
                 }
                 transitions_checked += 1;
-                let pj = (-beta * ej).exp() / z_a;
+                let pj = rho_eig[j][j].re;
                 let g_gt = pi * w;
                 let g_lt = pj * w;
                 let ratio = g_gt / g_lt;
@@ -1365,7 +1560,11 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
                 }
                 let s_sym = 0.5 * (g_gt + g_lt);
                 let chi_im = 0.5 * (g_gt - g_lt);
-                let fdt_actual = s_sym / chi_im;
+                let fdt_actual = if chi_im.abs() > 1e-15 {
+                    s_sym / chi_im
+                } else {
+                    f64::INFINITY
+                };
                 let fdt_expected = 1.0 / (0.5 * beta * omega).tanh();
                 let fdt_err = (fdt_actual - fdt_expected).abs() / fdt_expected;
                 if fdt_err > max_quantum_fdt_rel_err {
@@ -1374,26 +1573,24 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
             }
         }
 
+        // True computational-basis complex matrix-exponential KMS analytic continuation:
+        //   C_>(t - i beta) = Tr(rho * exp((beta + i t) H) * A * exp((-beta - i t) H) * A)
+        //   C_<(t)          = Tr(rho * A * exp(i t H) * A * exp(-i t H))
         let mut max_time_domain_kms_err = 0.0_f64;
         for k in 0..=10 {
             let t = 0.5 * (k as f64);
-            let mut c_gt_shifted = C_ZERO;
-            let mut c_lt = C_ZERO;
-            for i in 0..n {
-                let ei = eig_a.eigenvalues[i];
-                for j in 0..n {
-                    let ej = eig_a.eigenvalues[j];
-                    let w = a_eig_weight[i][j];
-                    if w <= 1e-15 {
-                        continue;
-                    }
-                    let osc = c_exp_i((ei - ej) * t);
-                    let shift_factor = (-beta * ei + beta * (ei - ej)).exp() / z_a;
-                    let lt_factor = (-beta * ej).exp() / z_a;
-                    c_gt_shifted = c_add(c_gt_shifted, c_scale(shift_factor * w, osc));
-                    c_lt = c_add(c_lt, c_scale(lt_factor * w, osc));
-                }
-            }
+            let u_real_fwd = mat_exp_c(&mat_scale_c(C64 { re: 0.0, im: t }, &h_a));
+            let u_real_inv = mat_exp_c(&mat_scale_c(C64 { re: 0.0, im: -t }, &h_a));
+            let u_shift_fwd = mat_exp_c(&mat_scale_c(C64 { re: beta, im: t }, &h_a));
+            let u_shift_inv = mat_exp_c(&mat_scale_c(C64 { re: -beta, im: -t }, &h_a));
+
+            let rho_u_shift_fwd = mat_mul_c(&rho, &u_shift_fwd);
+            let a_u_shift_inv_a = mat_mul_c(&a_mat, &mat_mul_c(&u_shift_inv, &a_mat));
+            let c_gt_shifted = mat_trace_c(&mat_mul_c(&rho_u_shift_fwd, &a_u_shift_inv_a));
+
+            let a_real_t = mat_mul_c(&mat_mul_c(&u_real_fwd, &a_mat), &u_real_inv);
+            let c_lt = mat_trace_c(&mat_mul_c(&mat_mul_c(&rho, &a_mat), &a_real_t));
+
             let err = c_abs(c_sub(c_gt_shifted, c_lt));
             if err > max_time_domain_kms_err {
                 max_time_domain_kms_err = err;
@@ -1454,6 +1651,8 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
         beta_reports.push(KmsBetaReport {
             beta,
             transitions_checked,
+            partition_func_mat_exp_diff,
+            max_rho_eig_off_diag,
             max_spectral_kms_rel_err,
             max_quantum_fdt_rel_err,
             max_time_domain_kms_err,
@@ -1471,11 +1670,13 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
     }
 
     let steps_t = 60usize;
-    let theta0 = 0.35_f64;
+    let theta0 = 0.65_f64;
     let theta_bulk = 0.44 * PI;
-    let d_max_deep = 40usize;
-    let d_max_wall = 15usize;
-    let box1d_len = 10usize;
+    let tree_branching_b = 3usize;
+    let tree_depth_d_max = 5usize;
+    let tree_wall_depth = 3usize;
+    let cusp_tree_branching_b = 18usize;
+    let cusp_tree_depth = 2usize;
     let box3d_side = 5usize;
 
     let cusp_shell_counts = exact_cusp_shell_counts(6);
@@ -1483,63 +1684,110 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
         .windows(2)
         .all(|w| w[1] >= 18 * w[0]);
 
-    let (deep_p0, deep_norm_drift) =
-        run_staggered_chain_survival(d_max_deep, steps_t, theta0, theta_bulk);
-    let (wall_p0, wall_norm_drift) =
-        run_staggered_chain_survival(d_max_wall, steps_t, theta0, theta_bulk);
-    let (box1d_p0, box1d_norm_drift) =
-        run_staggered_chain_survival(box1d_len, steps_t, theta0, theta_bulk);
-    let (box3d_p0, box3d_norm_drift) = run_reflecting_3d_box_survival(box3d_side, steps_t, theta0);
+    let (cf_radial_spectral_radius, line_radial_spectral_radius, cf_to_line_spectral_ratio, cf_radial_eigen_residual) =
+        audit_cartier_foata_radial_adjacency(tree_depth_d_max);
 
-    let mut deep_max_late_revival = 0.0_f64;
-    for t in 20..=steps_t {
-        let inc = deep_p0[t] - deep_p0[t - 1];
-        if inc > deep_max_late_revival {
-            deep_max_late_revival = inc;
+    let (tree_sites, tree_p0, tree_norm_drift) =
+        run_branching_tree_survival(tree_branching_b, tree_depth_d_max, steps_t, theta0, theta_bulk, 1.0);
+    let (_, line_eq_p0, line_equal_depth_norm_drift) =
+        run_branching_tree_survival(1, tree_depth_d_max, steps_t, theta0, theta_bulk, 1.0);
+    let (_, tree_coh_p0, tree_coherent_norm_drift) =
+        run_branching_tree_survival(tree_branching_b, tree_depth_d_max, steps_t, theta0, theta_bulk, 0.0);
+    let (_, line_coh_p0, _) =
+        run_branching_tree_survival(1, tree_depth_d_max, steps_t, theta0, theta_bulk, 0.0);
+    let (tree_wall_sites, tree_wall_p0, tree_wall_norm_drift) =
+        run_branching_tree_survival(tree_branching_b, tree_wall_depth, steps_t, theta0, theta_bulk, 1.0);
+
+    let (cusp_tree_sites, cusp_tree_p0, cusp_tree_norm_drift) =
+        run_branching_tree_survival(cusp_tree_branching_b, cusp_tree_depth, steps_t, theta0, theta_bulk, 1.0);
+    let (_, line_cusp_p0, line_cusp_depth_norm_drift) =
+        run_branching_tree_survival(1, cusp_tree_depth, steps_t, theta0, theta_bulk, 1.0);
+
+    let (box3d_p0, box3d_norm_drift) = run_reflecting_3d_box_survival(box3d_side, steps_t, 0.35);
+
+    let late_start = 24usize;
+    let late_count = (steps_t - late_start + 1) as f64;
+    let mut tree_sum_late = 0.0_f64;
+    let mut tree_max_late_p0 = 0.0_f64;
+    let mut line_sum_late = 0.0_f64;
+    let mut line_equal_depth_max_late_p0 = 0.0_f64;
+    let mut line_equal_depth_max_revival_step = 0.0_f64;
+    let mut tree_coherent_max_late_p0 = 0.0_f64;
+    for t in late_start..=steps_t {
+        let tv = tree_p0[t];
+        tree_sum_late += tv;
+        if tv > tree_max_late_p0 {
+            tree_max_late_p0 = tv;
+        }
+        let lv = line_eq_p0[t];
+        line_sum_late += lv;
+        if lv > line_equal_depth_max_late_p0 {
+            line_equal_depth_max_late_p0 = lv;
+        }
+        let l_inc = lv - line_eq_p0[t - 1];
+        if l_inc > line_equal_depth_max_revival_step {
+            line_equal_depth_max_revival_step = l_inc;
+        }
+        let cv = tree_coh_p0[t];
+        if cv > tree_coherent_max_late_p0 {
+            tree_coherent_max_late_p0 = cv;
         }
     }
+    let tree_mean_late_p0 = tree_sum_late / late_count;
+    let line_equal_depth_mean_late_p0 = line_sum_late / late_count;
+    let peak_suppression_ratio_d5 = line_equal_depth_max_late_p0 / tree_max_late_p0;
+    let mean_suppression_ratio_d5 = line_equal_depth_mean_late_p0 / tree_mean_late_p0;
 
-    let mut wall_pre_horizon_max_diff = 0.0_f64;
-    for t in 0..(2 * d_max_wall) {
-        let diff = (wall_p0[t] - deep_p0[t]).abs();
-        if diff > wall_pre_horizon_max_diff {
-            wall_pre_horizon_max_diff = diff;
-        }
-    }
-    let mut wall_first_diff_tick = -1i64;
-    let mut wall_post_horizon_max_diff = 0.0_f64;
+    let mut tree_coherent_vs_line_coherent_max_diff = 0.0_f64;
     for t in 0..=steps_t {
-        let diff = (wall_p0[t] - deep_p0[t]).abs();
-        if wall_first_diff_tick == -1 && diff > 1e-12 {
-            wall_first_diff_tick = t as i64;
-        }
-        if t >= 2 * d_max_wall && diff > wall_post_horizon_max_diff {
-            wall_post_horizon_max_diff = diff;
+        let diff = (tree_coh_p0[t] - line_coh_p0[t]).abs();
+        if diff > tree_coherent_vs_line_coherent_max_diff {
+            tree_coherent_vs_line_coherent_max_diff = diff;
         }
     }
 
-    let mut box1d_pre_horizon_max_diff = 0.0_f64;
-    for t in 0..(2 * box1d_len) {
-        let diff = (box1d_p0[t] - deep_p0[t]).abs();
-        if diff > box1d_pre_horizon_max_diff {
-            box1d_pre_horizon_max_diff = diff;
+    let mut tree_wall_pre_horizon_max_diff = 0.0_f64;
+    for t in 0..=(2 * tree_wall_depth) {
+        let diff = (tree_wall_p0[t] - tree_p0[t]).abs();
+        if diff > tree_wall_pre_horizon_max_diff {
+            tree_wall_pre_horizon_max_diff = diff;
         }
     }
-    let mut box1d_max_late_p0 = 0.0_f64;
-    let mut box1d_max_revival_step = 0.0_f64;
-    for t in 20..=steps_t {
-        if box1d_p0[t] > box1d_max_late_p0 {
-            box1d_max_late_p0 = box1d_p0[t];
+    let mut tree_wall_first_diff_tick = -1i64;
+    let mut tree_wall_post_horizon_max_diff = 0.0_f64;
+    for t in 0..=steps_t {
+        let diff = (tree_wall_p0[t] - tree_p0[t]).abs();
+        if tree_wall_first_diff_tick == -1 && diff > 1e-12 {
+            tree_wall_first_diff_tick = t as i64;
         }
-        let inc = box1d_p0[t] - box1d_p0[t - 1];
-        if inc > box1d_max_revival_step {
-            box1d_max_revival_step = inc;
+        if t >= 2 * tree_wall_depth && diff > tree_wall_post_horizon_max_diff {
+            tree_wall_post_horizon_max_diff = diff;
         }
     }
+
+    let mut cusp_tree_max_late_p0 = 0.0_f64;
+    let mut cusp_tree_sum_late = 0.0_f64;
+    let mut line_cusp_depth_max_late_p0 = 0.0_f64;
+    let mut line_cusp_depth_sum_late = 0.0_f64;
+    for t in late_start..=steps_t {
+        let cv = cusp_tree_p0[t];
+        cusp_tree_sum_late += cv;
+        if cv > cusp_tree_max_late_p0 {
+            cusp_tree_max_late_p0 = cv;
+        }
+        let lv = line_cusp_p0[t];
+        line_cusp_depth_sum_late += lv;
+        if lv > line_cusp_depth_max_late_p0 {
+            line_cusp_depth_max_late_p0 = lv;
+        }
+    }
+    let cusp_tree_mean_late_p0 = cusp_tree_sum_late / late_count;
+    let line_cusp_depth_mean_late_p0 = line_cusp_depth_sum_late / late_count;
+    let cusp_peak_suppression_ratio_d2 = line_cusp_depth_max_late_p0 / cusp_tree_max_late_p0;
 
     let mut box3d_max_late_p0 = 0.0_f64;
     let mut box3d_max_revival_step = 0.0_f64;
-    for t in 20..=steps_t {
+    for t in late_start..=steps_t {
         if box3d_p0[t] > box3d_max_late_p0 {
             box3d_max_late_p0 = box3d_p0[t];
         }
@@ -1560,25 +1808,47 @@ fn run_kms_suite(betas: &[f64]) -> KmsSuite {
             steps_t,
             theta0,
             theta_bulk,
-            d_max_deep,
-            d_max_wall,
-            box1d_len,
+            tree_branching_b,
+            tree_depth_d_max,
+            tree_sites,
+            tree_wall_depth,
+            tree_wall_sites,
+            cusp_tree_branching_b,
+            cusp_tree_depth,
+            cusp_tree_sites,
             box3d_side,
             cusp_shell_counts,
             cusp_branching_ge18,
-            deep_norm_drift,
-            wall_norm_drift,
-            box1d_norm_drift,
+            cf_radial_spectral_radius,
+            line_radial_spectral_radius,
+            cf_to_line_spectral_ratio,
+            cf_radial_eigen_residual,
+            tree_norm_drift,
+            line_equal_depth_norm_drift,
+            tree_coherent_norm_drift,
+            tree_wall_norm_drift,
+            cusp_tree_norm_drift,
+            line_cusp_depth_norm_drift,
             box3d_norm_drift,
-            deep_final_p0: deep_p0[steps_t],
-            deep_max_late_revival,
-            wall_pre_horizon_max_diff,
-            wall_first_diff_tick,
-            wall_post_horizon_max_diff,
-            wall_incoherent_per_site_dilution: 18.0_f64.powi(-(d_max_wall as i32)),
-            box1d_pre_horizon_max_diff,
-            box1d_max_late_p0,
-            box1d_max_revival_step,
+            tree_final_p0: tree_p0[steps_t],
+            tree_mean_late_p0,
+            tree_max_late_p0,
+            line_equal_depth_final_p0: line_eq_p0[steps_t],
+            line_equal_depth_mean_late_p0,
+            line_equal_depth_max_late_p0,
+            line_equal_depth_max_revival_step,
+            peak_suppression_ratio_d5,
+            mean_suppression_ratio_d5,
+            tree_coherent_vs_line_coherent_max_diff,
+            tree_coherent_max_late_p0,
+            tree_wall_pre_horizon_max_diff,
+            tree_wall_first_diff_tick,
+            tree_wall_post_horizon_max_diff,
+            cusp_tree_max_late_p0,
+            cusp_tree_mean_late_p0,
+            line_cusp_depth_max_late_p0,
+            line_cusp_depth_mean_late_p0,
+            cusp_peak_suppression_ratio_d2,
             box3d_final_p0: box3d_p0[steps_t],
             box3d_max_late_p0,
             box3d_max_revival_step,
@@ -1944,9 +2214,11 @@ fn json_darwinism_regime(r: &DarwinismRegime) -> String {
 
 fn json_kms_beta(b: &KmsBetaReport) -> String {
     format!(
-        "{{\"beta\":{},\"transitionsChecked\":{},\"maxSpectralKmsRelErr\":{},\"maxQuantumFdtRelErr\":{},\"maxTimeDomainKmsErr\":{},\"asymDeltaF\":{},\"asymMeanWork\":{},\"asymEntropyProduction\":{},\"asymJarzynskiLhs\":{},\"asymJarzynskiRhs\":{},\"asymJarzynskiErr\":{},\"asymCrooksMaxRelErr\":{},\"symJarzynskiLhs\":{},\"symJarzynskiErr\":{},\"symCrooksMaxRelErr\":{}}}",
+        "{{\"beta\":{},\"transitionsChecked\":{},\"partitionFuncMatExpDiff\":{},\"maxRhoEigOffDiag\":{},\"maxSpectralKmsRelErr\":{},\"maxQuantumFdtRelErr\":{},\"maxTimeDomainKmsErr\":{},\"asymDeltaF\":{},\"asymMeanWork\":{},\"asymEntropyProduction\":{},\"asymJarzynskiLhs\":{},\"asymJarzynskiRhs\":{},\"asymJarzynskiErr\":{},\"asymCrooksMaxRelErr\":{},\"symJarzynskiLhs\":{},\"symJarzynskiErr\":{},\"symCrooksMaxRelErr\":{}}}",
         fmt_f(b.beta),
         b.transitions_checked,
+        fmt_f(b.partition_func_mat_exp_diff),
+        fmt_f(b.max_rho_eig_off_diag),
         fmt_f(b.max_spectral_kms_rel_err),
         fmt_f(b.max_quantum_fdt_rel_err),
         fmt_f(b.max_time_domain_kms_err),
@@ -2061,7 +2333,7 @@ fn run_suite_and_serialize(mode: &str) -> String {
     } else {
         vec![0.5, 1.0]
     };
-    let kms = run_kms_suite(&betas);
+    let kms = run_kms_suite(&betas, 0.0);
 
     let side_l = if is_full { 6 } else { 4 };
     let bulk_depth_d_max = 24usize;
@@ -2103,9 +2375,60 @@ fn run_suite_and_serialize(mode: &str) -> String {
         .iter()
         .map(|v| v.to_string())
         .collect();
+    let s = &kms.survival;
+    let survival_json = format!(
+        "{{\"stepsT\":{},\"theta0\":{},\"thetaBulk\":{},\"treeBranchingB\":{},\"treeDepthDMax\":{},\"treeSites\":{},\"treeWallDepth\":{},\"treeWallSites\":{},\"cuspTreeBranchingB\":{},\"cuspTreeDepth\":{},\"cuspTreeSites\":{},\"box3DSide\":{},\"cuspShellCounts\":[{}],\"cuspBranchingGe18\":{},\"cfRadialSpectralRadius\":{},\"lineRadialSpectralRadius\":{},\"cfToLineSpectralRatio\":{},\"cfRadialEigenResidual\":{},\"treeNormDrift\":{},\"lineEqualDepthNormDrift\":{},\"treeCoherentNormDrift\":{},\"treeWallNormDrift\":{},\"cuspTreeNormDrift\":{},\"lineCuspDepthNormDrift\":{},\"box3DNormDrift\":{},\"treeFinalP0\":{},\"treeMeanLateP0\":{},\"treeMaxLateP0\":{},\"lineEqualDepthFinalP0\":{},\"lineEqualDepthMeanLateP0\":{},\"lineEqualDepthMaxLateP0\":{},\"lineEqualDepthMaxRevivalStep\":{},\"peakSuppressionRatioD5\":{},\"meanSuppressionRatioD5\":{},\"treeCoherentVsLineCoherentMaxDiff\":{},\"treeCoherentMaxLateP0\":{},\"treeWallPreHorizonMaxDiff\":{},\"treeWallFirstDiffTick\":{},\"treeWallPostHorizonMaxDiff\":{},\"cuspTreeMaxLateP0\":{},\"cuspTreeMeanLateP0\":{},\"lineCuspDepthMaxLateP0\":{},\"lineCuspDepthMeanLateP0\":{},\"cuspPeakSuppressionRatioD2\":{},\"box3DFinalP0\":{},\"box3DMaxLateP0\":{},\"box3DMaxRevivalStep\":{}}}",
+        s.steps_t,
+        fmt_f(s.theta0),
+        fmt_f(s.theta_bulk),
+        s.tree_branching_b,
+        s.tree_depth_d_max,
+        s.tree_sites,
+        s.tree_wall_depth,
+        s.tree_wall_sites,
+        s.cusp_tree_branching_b,
+        s.cusp_tree_depth,
+        s.cusp_tree_sites,
+        s.box3d_side,
+        shells_json.join(","),
+        s.cusp_branching_ge18,
+        fmt_f(s.cf_radial_spectral_radius),
+        fmt_f(s.line_radial_spectral_radius),
+        fmt_f(s.cf_to_line_spectral_ratio),
+        fmt_f(s.cf_radial_eigen_residual),
+        fmt_f(s.tree_norm_drift),
+        fmt_f(s.line_equal_depth_norm_drift),
+        fmt_f(s.tree_coherent_norm_drift),
+        fmt_f(s.tree_wall_norm_drift),
+        fmt_f(s.cusp_tree_norm_drift),
+        fmt_f(s.line_cusp_depth_norm_drift),
+        fmt_f(s.box3d_norm_drift),
+        fmt_f(s.tree_final_p0),
+        fmt_f(s.tree_mean_late_p0),
+        fmt_f(s.tree_max_late_p0),
+        fmt_f(s.line_equal_depth_final_p0),
+        fmt_f(s.line_equal_depth_mean_late_p0),
+        fmt_f(s.line_equal_depth_max_late_p0),
+        fmt_f(s.line_equal_depth_max_revival_step),
+        fmt_f(s.peak_suppression_ratio_d5),
+        fmt_f(s.mean_suppression_ratio_d5),
+        fmt_f(s.tree_coherent_vs_line_coherent_max_diff),
+        fmt_f(s.tree_coherent_max_late_p0),
+        fmt_f(s.tree_wall_pre_horizon_max_diff),
+        s.tree_wall_first_diff_tick,
+        fmt_f(s.tree_wall_post_horizon_max_diff),
+        fmt_f(s.cusp_tree_max_late_p0),
+        fmt_f(s.cusp_tree_mean_late_p0),
+        fmt_f(s.line_cusp_depth_max_late_p0),
+        fmt_f(s.line_cusp_depth_mean_late_p0),
+        fmt_f(s.cusp_peak_suppression_ratio_d2),
+        fmt_f(s.box3d_final_p0),
+        fmt_f(s.box3d_max_late_p0),
+        fmt_f(s.box3d_max_revival_step),
+    );
 
     format!(
-        "{{\n  \"mode\": \"{mode}\",\n  \"elapsedMs\": {:.3},\n  \"darwinism\": {{\n    \"qubitIdeal\": {},\n    \"qutritIdeal\": {},\n    \"imperfectThetaSweep\": [{}],\n    \"crosstalkSweep\": [{}],\n    \"scrambledControl\": {}\n  }},\n  \"kms\": {{\n    \"hamiltonianDim\": {},\n    \"eigenResidualA\": {},\n    \"eigenResidualB\": {},\n    \"quenchUnitaryErr\": {},\n    \"timeReversalOverlapErr\": {},\n    \"betaReports\": [{}],\n    \"survival\": {{\"stepsT\":{},\"theta0\":{},\"thetaBulk\":{},\"dMaxDeep\":{},\"dMaxWall\":{},\"box1DLen\":{},\"box3DSide\":{},\"cuspShellCounts\":[{}],\"cuspBranchingGe18\":{},\"deepNormDrift\":{},\"wallNormDrift\":{},\"box1DNormDrift\":{},\"box3DNormDrift\":{},\"deepFinalP0\":{},\"deepMaxLateRevival\":{},\"wallPreHorizonMaxDiff\":{},\"wallFirstDiffTick\":{},\"wallPostHorizonMaxDiff\":{},\"wallIncoherentPerSiteDilution\":{},\"box1DPreHorizonMaxDiff\":{},\"box1DMaxLateP0\":{},\"box1DMaxRevivalStep\":{},\"box3DFinalP0\":{},\"box3DMaxLateP0\":{},\"box3DMaxRevivalStep\":{}}}\n  }},\n  \"huskClosure\": {{\n    \"sideL\": {},\n    \"bulkDepthDMax\": {},\n    \"beatsT\": {},\n    \"outwardSink\": {},\n    \"weakBackscatter\": {},\n    \"strongBackflow\": {}\n  }}\n}}\n",
+        "{{\n  \"mode\": \"{mode}\",\n  \"elapsedMs\": {:.3},\n  \"darwinism\": {{\n    \"qubitIdeal\": {},\n    \"qutritIdeal\": {},\n    \"imperfectThetaSweep\": [{}],\n    \"crosstalkSweep\": [{}],\n    \"scrambledControl\": {}\n  }},\n  \"kms\": {{\n    \"hamiltonianDim\": {},\n    \"eigenResidualA\": {},\n    \"eigenResidualB\": {},\n    \"quenchUnitaryErr\": {},\n    \"timeReversalOverlapErr\": {},\n    \"betaReports\": [{}],\n    \"survival\": {}\n  }},\n  \"huskClosure\": {{\n    \"sideL\": {},\n    \"bulkDepthDMax\": {},\n    \"beatsT\": {},\n    \"outwardSink\": {},\n    \"weakBackscatter\": {},\n    \"strongBackflow\": {}\n  }}\n}}\n",
         elapsed_ms,
         json_darwinism_regime(&qubit_ideal),
         json_darwinism_regime(&qutrit_ideal),
@@ -2118,31 +2441,7 @@ fn run_suite_and_serialize(mode: &str) -> String {
         fmt_f(kms.quench_unitary_err),
         fmt_f(kms.time_reversal_overlap_err),
         beta_json.join(","),
-        kms.survival.steps_t,
-        fmt_f(kms.survival.theta0),
-        fmt_f(kms.survival.theta_bulk),
-        kms.survival.d_max_deep,
-        kms.survival.d_max_wall,
-        kms.survival.box1d_len,
-        kms.survival.box3d_side,
-        shells_json.join(","),
-        kms.survival.cusp_branching_ge18,
-        fmt_f(kms.survival.deep_norm_drift),
-        fmt_f(kms.survival.wall_norm_drift),
-        fmt_f(kms.survival.box1d_norm_drift),
-        fmt_f(kms.survival.box3d_norm_drift),
-        fmt_f(kms.survival.deep_final_p0),
-        fmt_f(kms.survival.deep_max_late_revival),
-        fmt_f(kms.survival.wall_pre_horizon_max_diff),
-        kms.survival.wall_first_diff_tick,
-        fmt_f(kms.survival.wall_post_horizon_max_diff),
-        fmt_f(kms.survival.wall_incoherent_per_site_dilution),
-        fmt_f(kms.survival.box1d_pre_horizon_max_diff),
-        fmt_f(kms.survival.box1d_max_late_p0),
-        fmt_f(kms.survival.box1d_max_revival_step),
-        fmt_f(kms.survival.box3d_final_p0),
-        fmt_f(kms.survival.box3d_max_late_p0),
-        fmt_f(kms.survival.box3d_max_revival_step),
+        survival_json,
         side_l,
         bulk_depth_d_max,
         beats_t,
@@ -2233,13 +2532,15 @@ mod tests {
 
     #[test]
     fn test_kms_fdt_crooks_jarzynski_and_wall_horizon() {
-        let kms = run_kms_suite(&[0.5, 1.0, 2.0]);
+        let kms = run_kms_suite(&[0.5, 1.0, 2.0], 0.0);
         assert!(kms.eigen_residual_a < 1e-12);
         assert!(kms.eigen_residual_b < 1e-12);
         assert!(kms.quench_unitary_err < 1e-12);
         assert!(kms.time_reversal_overlap_err < 1e-12);
         for b in &kms.beta_reports {
             assert!(b.transitions_checked >= 20);
+            assert!(b.partition_func_mat_exp_diff < 1e-12);
+            assert!(b.max_rho_eig_off_diag < 1e-12);
             assert!(b.max_spectral_kms_rel_err < 1e-12);
             assert!(b.max_quantum_fdt_rel_err < 1e-12);
             assert!(b.max_time_domain_kms_err < 1e-12);
@@ -2249,14 +2550,31 @@ mod tests {
             assert!(b.sym_jarzynski_err < 1e-12);
             assert!(b.sym_crooks_max_rel_err < 1e-12);
         }
-        assert!(kms.survival.cusp_branching_ge18);
-        assert!(kms.survival.deep_norm_drift < 1e-13);
-        assert!(kms.survival.wall_pre_horizon_max_diff < 1e-14);
-        assert!(kms.survival.wall_first_diff_tick >= 2 * kms.survival.d_max_wall as i64);
-        assert_eq!(kms.survival.wall_first_diff_tick, 31);
-        assert!(kms.survival.wall_post_horizon_max_diff > 0.02);
-        assert!(kms.survival.box1d_max_late_p0 > 0.2);
-        assert!(kms.survival.box3d_max_late_p0 > 0.05);
+        // Perturbed non-Gibbs density matrix must fail both spectral and matrix-exponential KMS
+        let non_gibbs = run_kms_suite(&[1.0], 0.25);
+        assert!(non_gibbs.beta_reports[0].max_rho_eig_off_diag > 0.01);
+        assert!(non_gibbs.beta_reports[0].max_spectral_kms_rel_err > 0.5);
+        assert!(non_gibbs.beta_reports[0].max_time_domain_kms_err > 0.05);
+
+        let s = &kms.survival;
+        assert!(s.cusp_branching_ge18);
+        assert_eq!(s.tree_sites, 364);
+        assert_eq!(s.tree_wall_sites, 40);
+        assert_eq!(s.cusp_tree_sites, 343);
+        assert!(s.cf_to_line_spectral_ratio > 4.2);
+        assert!(s.cf_radial_eigen_residual < 1e-12);
+        assert!(s.tree_norm_drift < 1e-13);
+        assert!(s.line_equal_depth_norm_drift < 1e-13);
+        assert!(s.tree_coherent_norm_drift < 1e-13);
+        assert!(s.cusp_tree_norm_drift < 1e-13);
+        assert!(s.tree_coherent_vs_line_coherent_max_diff < 1e-13);
+        assert!(s.tree_wall_pre_horizon_max_diff < 1e-14);
+        assert!(s.tree_wall_first_diff_tick >= 2 * s.tree_wall_depth as i64);
+        assert!(s.tree_wall_post_horizon_max_diff > 1e-3);
+        assert!(s.peak_suppression_ratio_d5 > 10.0);
+        assert!(s.mean_suppression_ratio_d5 > 10.0);
+        assert!(s.cusp_peak_suppression_ratio_d2 > 10.0);
+        assert!(s.box3d_max_late_p0 > 0.05);
     }
 
     #[test]

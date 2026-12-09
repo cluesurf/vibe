@@ -1,6 +1,6 @@
 {
   "mode": "full",
-  "wall_ms": 118.231,
+  "wall_ms": 141.956,
   "part_1_noncyclic_words_and_sign_lifts": {
     "b8_c12_subgroup_order": 48,
     "b8_c12_projective_order": 24,
@@ -23,7 +23,7 @@
     "a4_max_zero_deflection_speed": 3.3333333333333331e-1,
     "a4_max_zero_deflection_mask": 16,
     "universal_o4_rank2_speed_ceiling": 5.0000000000000000e-1,
-    "universal_wf4_joint_diag_ceiling": 4.1666666666666669e-1,
+    "universal_wf4_joint_diag_ceiling": 4.1666666666666652e-1,
     "momentum_conservation_max_err": 1.3877787807814457e-17,
     "async_clock_desync_drift_ratio": 2.2539509789407705e-1,
     "async_clock_desync_deflection_deg": 1.6297613381500423e2,
@@ -39,10 +39,10 @@
   },
   "part_2_chromatic_numbers_and_compressed_odometers": {
     "d4_tori": [
-      {"torus_l": 4, "vertices": 256, "edges_d1": 3072, "pairs_d2_max_deg": 156, "chi_d1_exact": 4, "two_bank_d1_conflict_frac": 3.3333333333333331e-1, "three_bank_d1_conflict_frac": 3.9062500000000000e-1, "four_bank_d1_conflicts": 0, "four_bank_triangle_conflicts": 0, "four_bank_d2_conflict_frac": 2.3076923076923078e-1, "dist2_color_count": 72, "dist2_conflicts": 0},
-      {"torus_l": 5, "vertices": 625, "edges_d1": 7500, "pairs_d2_max_deg": 168, "chi_d1_exact": 5, "two_bank_d1_conflict_frac": 4.1333333333333333e-1, "three_bank_d1_conflict_frac": 2.5000000000000000e-1, "four_bank_d1_conflicts": 900, "four_bank_triangle_conflicts": 5920, "four_bank_d2_conflict_frac": 3.0357142857142855e-1, "dist2_color_count": 25, "dist2_conflicts": 0},
-      {"torus_l": 6, "vertices": 1296, "edges_d1": 15552, "pairs_d2_max_deg": 168, "chi_d1_exact": 4, "two_bank_d1_conflict_frac": 3.3333333333333331e-1, "three_bank_d1_conflict_frac": 2.5000000000000000e-1, "four_bank_d1_conflicts": 0, "four_bank_triangle_conflicts": 0, "four_bank_d2_conflict_frac": 2.8571428571428570e-1, "dist2_color_count": 25, "dist2_conflicts": 12},
-      {"torus_l": 8, "vertices": 4096, "edges_d1": 49152, "pairs_d2_max_deg": 168, "chi_d1_exact": 4, "two_bank_d1_conflict_frac": 3.3333333333333331e-1, "three_bank_d1_conflict_frac": 2.5000000000000000e-1, "four_bank_d1_conflicts": 0, "four_bank_triangle_conflicts": 0, "four_bank_d2_conflict_frac": 2.8571428571428570e-1, "dist2_color_count": 25, "dist2_conflicts": 6}
+      {"torus_l": 4, "vertices": 256, "edges_d1": 3072, "pairs_d2_max_deg": 156, "chi_d1_lower": 4, "chi_d1_upper": 4, "chi_d1_upper_conflicts": 0, "chi_d1_exact": 4, "hoffman_ratio_bound": 4.0000000000000000e0, "two_bank_d1_conflict_frac": 3.3333333333333331e-1, "three_bank_d1_conflict_frac": 3.9062500000000000e-1, "four_bank_d1_conflicts": 0, "four_bank_triangle_conflicts": 0, "four_bank_d2_conflict_frac": 2.3076923076923078e-1, "dist2_color_count": 72, "dist2_coloring_method": "dsatur_full_g2", "dist2_conflicts": 0, "dist2_origin_ball_conflicts": 0},
+      {"torus_l": 5, "vertices": 625, "edges_d1": 7500, "pairs_d2_max_deg": 168, "chi_d1_lower": 5, "chi_d1_upper": 12, "chi_d1_upper_conflicts": 0, "chi_d1_exact": null, "hoffman_ratio_bound": 4.7937239001691907e0, "two_bank_d1_conflict_frac": 4.1333333333333333e-1, "three_bank_d1_conflict_frac": 2.5000000000000000e-1, "four_bank_d1_conflicts": 900, "four_bank_triangle_conflicts": 5920, "four_bank_d2_conflict_frac": 3.0357142857142855e-1, "dist2_color_count": 25, "dist2_coloring_method": "exact_f5sq_homomorphism", "dist2_conflicts": 0, "dist2_origin_ball_conflicts": 0},
+      {"torus_l": 6, "vertices": 1296, "edges_d1": 15552, "pairs_d2_max_deg": 168, "chi_d1_lower": 4, "chi_d1_upper": 4, "chi_d1_upper_conflicts": 0, "chi_d1_exact": 4, "hoffman_ratio_bound": 4.0000000000000000e0, "two_bank_d1_conflict_frac": 3.3333333333333331e-1, "three_bank_d1_conflict_frac": 2.5000000000000000e-1, "four_bank_d1_conflicts": 0, "four_bank_triangle_conflicts": 0, "four_bank_d2_conflict_frac": 2.8571428571428570e-1, "dist2_color_count": 25, "dist2_coloring_method": "f5sq_wrap_full_graph_audit", "dist2_conflicts": 1672, "dist2_origin_ball_conflicts": 12},
+      {"torus_l": 8, "vertices": 4096, "edges_d1": 49152, "pairs_d2_max_deg": 168, "chi_d1_lower": 4, "chi_d1_upper": 4, "chi_d1_upper_conflicts": 0, "chi_d1_exact": 4, "hoffman_ratio_bound": 4.0000000000000000e0, "two_bank_d1_conflict_frac": 3.3333333333333331e-1, "three_bank_d1_conflict_frac": 2.5000000000000000e-1, "four_bank_d1_conflicts": 0, "four_bank_triangle_conflicts": 0, "four_bank_d2_conflict_frac": 2.8571428571428570e-1, "dist2_color_count": 25, "dist2_coloring_method": "f5sq_wrap_full_graph_audit", "dist2_conflicts": 3588, "dist2_origin_ball_conflicts": 6}
     ],
     "hyperbolic_balls": [
       {"radius": 1, "cells": 25, "edges_d1": 24, "is_bipartite_chi2": true, "triangles_count": 0, "g2_clique_lower_bound": 25, "g2_max_degree": 24, "g2_dsatur_colors": 25, "g2_conflicts": 0},

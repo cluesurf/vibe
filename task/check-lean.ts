@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1490
+const MIN_HEADLINE_THEOREM_COUNT = 1550
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1771,6 +1771,78 @@ const REQUIRED_THEOREMS = [
   'thm_cmlp_three_bank_1728_odometer_bijection',
   'thm_cmlp_all_order_wf4_orbit_annihilates_rank2_quadrupole',
   'thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction',
+  // Vibe.CanonicalLinkBase (5 headline)
+  'thm_clb_spinor_sign_link_resolves_odd_3k_obstruction',
+  'thm_clb_ustar_gauge_covariant_unitarity_and_v1_vacuum_fixed_point',
+  'thm_clb_loop_nucleation_threshold_and_persistence_bound',
+  'thm_clb_cyclotomic_w2_and_lps_link_invertibility_and_freezing_escape',
+  'thm_clb_nonregression_zero_link_u0_obstructions_intact',
+  // Vibe.NoncyclicLorentzChromaticOdometer (5 headline)
+  'thm_nlco_noncyclic_sign_lift_ballistic_escape_and_speed_ceilings',
+  'thm_nlco_exact_chromatic_numbers_d4_and_3434_distance2',
+  'thm_nlco_compressed_crt_chromatic_odometer_and_galois_bound',
+  'thm_nlco_foliation_free_causal_diamond_commutation_and_invariance',
+  'thm_nlco_o41_zsqrt2_discrete_boost_form_and_lightcone_covariance',
+  // Vibe.QuantumDarwinismAndNonamenableKMS (5 headline)
+  'thm_qdk_pointer_branching_reduced_density_redundancy',
+  'thm_qdk_pure_state_darwinism_conservation_and_plateau',
+  'thm_qdk_discrete_kms_ratio_and_jarzynski_crooks',
+  'thm_qdk_nonamenable_shell_growth_and_wall_return_bound',
+  'thm_qdk_horosphere_port_split_and_unitary_flux_continuity',
+  // Vibe.CurvedD4OverlapA1AndAreaLawJacobson (5 headline)
+  'thm_curved_overlap_ginsparg_wilson_and_chiral_decomposition',
+  'thm_seeley_dewitt_sakharov_weyl_weight_and_scalar_threshold',
+  'thm_d4_curved_metric_stencil_isotropy_and_moment_projection',
+  'thm_klein_relative_entropy_nonneg_and_modular_first_law',
+  'thm_orthogonal_kbody_parseval_and_bw_projection_optimality',
+  // Vibe.D4PlasticPeierlsAndNonlinearBalaban (5 headline)
+  'thm_dppnb_d4_triangular_plastic_peierls_induction',
+  'thm_dppnb_s3_centered_score_haar_variance_and_multilink_dobrushin',
+  'thm_dppnb_total_covariance_conditional_contact_and_cutoff_mark',
+  'thm_dppnb_nonlinear_small_field_balaban_hessian_stability',
+  'thm_dppnb_d4_large_field_peierls_suppression_and_crossover_honesty',
+  // Vibe.UnquenchedSpin7ChiralSMG (5 headline)
+  'thm_usmg_kramers_determinant_nonneg_and_paired_positivity',
+  'thm_usmg_spin7_28_bilinear_symmetry_cancellation',
+  'thm_usmg_unquenched_reweighting_and_covariance_backreaction',
+  'thm_usmg_symplectic_leapfrog_reversibility_and_volume_preservation',
+  'thm_usmg_luttinger_zero_and_two_pole_gap',
+  // Vibe.HyperbolicRadionAndModularFlavor (5 headline)
+  'thm_hrmf_discrete_casimir_tridiagonal_monotone_runaway',
+  'thm_hrmf_discrete_gw_action_and_negative_controls',
+  'thm_hrmf_gw_stabilization_optimum_and_naturalness',
+  'thm_hrmf_a4_fixed_point_tau_i_obstructions',
+  'thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability',
+  // Vibe.CongruenceQLDPCQPUAndEEGPrereg (5 headline)
+  'thm_cqpe_congruence_euler_rate_and_dual_cocycle_orthogonality',
+  'thm_cqpe_principal_congruence_trace_lower_bound_and_systole',
+  'thm_cqpe_zero_leakage_qutrit_embedding_and_hoeffding_budget',
+  'thm_cqpe_ssa_laminarity_and_gaussian_petz_recovery_bound',
+  'thm_cqpe_split_brain_callosotomy_margin_lift_and_graded_unity',
+  // Vibe.MultiscaleParticlesToAtoms (5 headline)
+  'thm_mpa_horosphere_33_layer_scale_span_and_symanzik_decay',
+  'thm_mpa_amr_patch_gauss_flux_conservation',
+  'thm_mpa_fermat_y_junction_beats_delta_string_and_triangle',
+  'thm_mpa_pauli_antisymmetry_excludes_double_occupancy_and_splits_he',
+  'thm_mpa_unitary_radiative_capture_and_energy_conservation',
+  // Vibe.HuskConfinementAnd4p1DLocalization (5 headline)
+  'thm_hcl_evanescent_bulk_reflection_and_band_trichotomy',
+  'thm_hcl_horosphere_port_split_and_selective_confinement',
+  'thm_hcl_warped_zero_mode_and_jackiw_rebbi_normalizability',
+  'thm_hcl_yukawa_kk_tower_ir_newton_convergence',
+  'thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation',
+  // Vibe.GaussCodazziHuskGravityAndDeSitterDrift (5 headline)
+  'thm_gchd_horosphere_gauss_codazzi_flatness_cancellation',
+  'thm_gchd_bent_husk_extrinsic_gauss_codazzi_and_israel_trace',
+  'thm_gchd_ppn_gamma_one_and_light_deflection_separation',
+  'thm_gchd_busemann_drift_desitter_isometric_embedding',
+  'thm_gchd_heat_kernel_spectral_dimension_positivity_and_product_additivity',
+  // Vibe.LorentzRGSelfSyncAndFiniteLinkGauge (5 headline)
+  'thm_lrfl_ir_attractive_lorentz_rg_contraction_and_repulsive_control',
+  'thm_lrfl_kuramoto_phase_locking_lyapunov_descent_and_sync_restoration',
+  'thm_lrfl_off_axis_lorentz_contraction_time_dilation_and_interval_invariance',
+  'thm_lrfl_finite_j_peter_weyl_link_dimension_and_tail_truncation_bound',
+  'thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

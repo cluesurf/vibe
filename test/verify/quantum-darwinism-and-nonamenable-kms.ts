@@ -10,15 +10,19 @@
 // Gates:
 //   QDK-1: Autonomous unitary Quantum Darwinism (qubit d_S=2 M=6 & qutrit d_S=3 M=4 plateaus,
 //          imperfect theta degradation, inter-branch crosstalk, deterministic U_scram negative control).
-//   QDK-2: Exact discrete KMS spectral ratio, quantum FDT, time-domain continuation C_>(t-i beta)=C_<(t),
-//          and finite-bath unitary quench Jarzynski-Crooks theorems (both DeltaF != 0 & DeltaF = 0).
-//   QDK-3: Real-time survival dynamics on {3,4,3,4} 18-branching bath (D_max=40) vs D_wall=15
-//          causal horizon (t_return >= 2 D_max) vs matched reflecting 1D and 3D boxes.
-//   QDK-4: Dynamic 3D {4,3,4} horosphere column-sum husk closure (24 = 6 lateral + 18 transverse),
-//          exact local continuity & global norm conservation, gamma_eff fit, and non-Markovian residual.
-//   QDK-5: Zero-dependency Rust crate hygiene + < 1e-10 TS <-> Rust numerical cross-parity.
-//   QDK-6: Constructive Lean 4.35.0 Grade-A static hygiene (5 public thm_qdk_* headlines) +
-//          open-source private-path/leak audit across all module artifacts.
+//   QDK-2: Exact computational-basis complex matrix-exponential KMS continuation C_>(t-i beta)=C_<(t),
+//          spectral KMS ratio, quantum FDT, and finite-bath unitary quench Jarzynski-Crooks theorems.
+//   QDK-3: Real-time survival on rooted non-amenable branching trees (b=3 D_max=5, b=18 D_max=2) and
+//          exact Cartier-Foata {3,4,3,4} shell-weighted radial adjacency vs equal-depth 1D Euclidean
+//          lines past wall reflection (T > 2 D_max), coherent s-wave control, causal tree wall
+//          horizon (t_return >= 2 D_wall), and 3D reflecting box.
+//   QDK-4: Dynamic 3D {4,3,4} horosphere column-sum husk closure (18 transverse ports reduced to one
+//          effective symmetric radial bulk channel per 3D site), exact local continuity & global norm
+//          conservation, gamma_eff fit, and non-Markovian residual.
+//   QDK-5: Zero-dependency Rust crate hygiene (#![forbid(unsafe_code)], #![deny(warnings)]) +
+//          < 1e-10 TS <-> Rust numerical cross-parity.
+//   QDK-6: Constructive Lean 4.35.0 Grade-A static hygiene (5 public thm_qdk_* headlines, each with
+//          explicit Scope: and Does not prove:) + open-source private-path/leak audit.
 //   QDK-7: 10/10 live perturbed-computation negative-control mutants killed via runMutantSuite.
 // =================================================================================================
 
@@ -27,11 +31,11 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   auditKmsAndJarzynskiCrooks,
+  runBranchingTreeSurvival,
   runFullQuantumDarwinismAndKmsSuite,
   runHorosphereHuskClosureRegime,
   runQubitDarwinismCase,
   runQutritDarwinismCase,
-  runStaggeredChainSurvival,
   type DarwinismRegimeReport,
   type HuskClosureRegimeReport,
   type QuantumDarwinismAndKmsFullSuite,
@@ -302,9 +306,14 @@ async function main(): Promise<void> {
   assert(kms.betaReports.length >= 2, 'Multiple beta temperatures audited')
   for (const b of kms.betaReports) {
     assert(b.transitionsChecked >= 100, `beta=${b.beta} transitions=${b.transitionsChecked}`)
+    assert(
+      b.partitionFuncMatExpDiff < 1e-12,
+      `beta=${b.beta} Tr(exp(-beta H)) vs Z_eig diff=${b.partitionFuncMatExpDiff}`,
+    )
+    assert(b.maxRhoEigOffDiag < 1e-12, `beta=${b.beta} Gibbs rho off-diag=${b.maxRhoEigOffDiag}`)
     assert(b.maxSpectralKmsRelErr < 1e-12, `beta=${b.beta} spectral KMS err=${b.maxSpectralKmsRelErr}`)
     assert(b.maxQuantumFdtRelErr < 1e-12, `beta=${b.beta} quantum FDT err=${b.maxQuantumFdtRelErr}`)
-    assert(b.maxTimeDomainKmsErr < 1e-12, `beta=${b.beta} time-domain KMS err=${b.maxTimeDomainKmsErr}`)
+    assert(b.maxTimeDomainKmsErr < 1e-12, `beta=${b.beta} matrix-exp KMS err=${b.maxTimeDomainKmsErr}`)
     assert(b.asymJarzynskiErr < 1e-12, `beta=${b.beta} asym Jarzynski err=${b.asymJarzynskiErr}`)
     assert(b.asymCrooksMaxRelErr < 1e-11, `beta=${b.beta} asym Crooks err=${b.asymCrooksMaxRelErr}`)
     assert(b.asymEntropyProduction > 0.01, `beta=${b.beta} positive entropy production`)
@@ -314,34 +323,58 @@ async function main(): Promise<void> {
   const b1 = at(kms.betaReports, 1)
   logGate(
     'QDK-2',
-    'Exact Discrete KMS Condition, Quantum FDT, and Finite-Bath Jarzynski-Crooks Quenches',
-    `dim=${kms.hamiltonianDim}, beta=1: KMS=${b1.maxSpectralKmsRelErr.toExponential(2)}, FDT=${b1.maxQuantumFdtRelErr.toExponential(2)}, Jarz=${b1.asymJarzynskiErr.toExponential(2)}, Crooks=${b1.asymCrooksMaxRelErr.toExponential(2)}, Sigma=${b1.asymEntropyProduction.toFixed(4)}`,
+    'Exact Computational-Basis Matrix-Exponential KMS, Quantum FDT, and Jarzynski-Crooks Quenches',
+    `dim=${kms.hamiltonianDim}, beta=1: matExpKMS=${b1.maxTimeDomainKmsErr.toExponential(2)}, specKMS=${b1.maxSpectralKmsRelErr.toExponential(2)}, FDT=${b1.maxQuantumFdtRelErr.toExponential(2)}, Jarz=${b1.asymJarzynskiErr.toExponential(2)}, Crooks=${b1.asymCrooksMaxRelErr.toExponential(2)}, Sigma=${b1.asymEntropyProduction.toFixed(4)}`,
     t2,
   )
 
   // ===============================================================================================
-  // GATE 3: REAL-TIME SURVIVAL ON {3,4,3,4} NON-AMENABLE BATH VS WALL HORIZON & 1D/3D BOXES
+  // GATE 3: REAL-TIME SURVIVAL ON ROOTED NON-AMENABLE BRANCHING TREES VS EQUAL-DEPTH 1D LINES
   // ===============================================================================================
   const t3 = performance.now()
   const surv = kms.survival
   assert(surv.cuspBranchingGe18, '{3,4,3,4} cusp shell branching N_{D+1} >= 18 N_D')
-  assert(surv.deepNormDrift < 1e-13 && surv.wallNormDrift < 1e-13, 'Staggered chain unitarity')
-  assert(surv.box1DNormDrift < 1e-13 && surv.box3DNormDrift < 1e-13, '1D/3D box unitarity')
-  assert(surv.deepFinalP0 < 0.03, `Deep {3,4,3,4} bath relaxes to P0=${surv.deepFinalP0}`)
-  assert(surv.deepMaxLateRevival <= 1e-14, `Deep bath monotone over t in [20,60] (${surv.deepMaxLateRevival})`)
-  assert(surv.wallPreHorizonMaxDiff < 1e-14, `Exact pre-horizon equality (${surv.wallPreHorizonMaxDiff})`)
+  assert(surv.treeSites === 364 && surv.treeWallSites === 40 && surv.cuspTreeSites === 343, 'Exact tree site counts')
+  assert(surv.cfToLineSpectralRatio > 4.2, `Cartier-Foata radial spectral ratio=${surv.cfToLineSpectralRatio}`)
+  assert(surv.cfRadialEigenResidual < 1e-12, `Cartier-Foata radial Jacobi residual=${surv.cfRadialEigenResidual}`)
   assert(
-    surv.wallFirstDiffTick >= 2 * surv.dMaxWall && surv.wallFirstDiffTick === 31,
-    `Exact wall causal return tick=${surv.wallFirstDiffTick} >= 2*${surv.dMaxWall}`,
+    surv.treeNormDrift < 1e-13 &&
+      surv.lineEqualDepthNormDrift < 1e-13 &&
+      surv.treeCoherentNormDrift < 1e-13 &&
+      surv.treeWallNormDrift < 1e-13 &&
+      surv.cuspTreeNormDrift < 1e-13 &&
+      surv.lineCuspDepthNormDrift < 1e-13 &&
+      surv.box3DNormDrift < 1e-13,
+    'All branching tree, equal-depth 1D line, and 3D box evolutions strictly unitary',
   )
-  assert(surv.wallPostHorizonMaxDiff > 0.3, `Wall reflection revival visible (${surv.wallPostHorizonMaxDiff})`)
-  assert(surv.box1DPreHorizonMaxDiff < 1e-14, '1D box matches deep bath prior to 2*L_box')
-  assert(surv.box1DMaxLateP0 > 0.8 && surv.box1DMaxRevivalStep > 0.1, '1D reflecting box sharp revivals')
+  assert(surv.treeMaxLateP0 < 0.05 && surv.treeMeanLateP0 < 0.02, `b=3 D=5 tree suppresses revivals (max=${surv.treeMaxLateP0}, mean=${surv.treeMeanLateP0})`)
+  assert(
+    surv.lineEqualDepthMaxLateP0 > 0.75 && surv.lineEqualDepthMaxRevivalStep > 0.2,
+    `Equal-depth D=5 1D line revives sharply (max=${surv.lineEqualDepthMaxLateP0})`,
+  )
+  assert(
+    surv.peakSuppressionRatioD5 > 15.0 && surv.meanSuppressionRatioD5 > 15.0,
+    `Equal-depth D=5 tree suppresses revivals > 15x (peak=${surv.peakSuppressionRatioD5.toFixed(2)}x, mean=${surv.meanSuppressionRatioD5.toFixed(2)}x)`,
+  )
+  assert(
+    surv.treeCoherentVsLineCoherentMaxDiff < 1e-13 && surv.treeCoherentMaxLateP0 > 0.7,
+    `Zero-phase coherent s-wave tree collapses identically to 1D line (diff=${surv.treeCoherentVsLineCoherentMaxDiff}, peak=${surv.treeCoherentMaxLateP0})`,
+  )
+  assert(surv.treeWallPreHorizonMaxDiff < 1e-14, `Exact pre-horizon tree equality (${surv.treeWallPreHorizonMaxDiff})`)
+  assert(
+    surv.treeWallFirstDiffTick >= 2 * surv.treeWallDepth && surv.treeWallFirstDiffTick === 7,
+    `Exact tree wall causal return tick=${surv.treeWallFirstDiffTick} >= 2*${surv.treeWallDepth}`,
+  )
+  assert(surv.treeWallPostHorizonMaxDiff > 0.1, `Tree wall echo visible past 2*D_wall (${surv.treeWallPostHorizonMaxDiff})`)
+  assert(
+    surv.cuspPeakSuppressionRatioD2 > 25.0,
+    `Literal b=18 cusp tree at D=2 suppresses revivals > 25x vs D=2 1D line (${surv.cuspPeakSuppressionRatioD2.toFixed(2)}x)`,
+  )
   assert(surv.box3DMaxLateP0 > 0.8 && surv.box3DMaxRevivalStep > 0.15, '3D 5x5x5 box sharp revivals')
   logGate(
     'QDK-3',
-    'Non-Amenable {3,4,3,4} Bath Relaxation vs t_wall >= 2 D_max Horizon and 1D/3D Reflecting Boxes',
-    `deep P0(60)=${surv.deepFinalP0.toFixed(5)} (revival=${surv.deepMaxLateRevival}), D_wall=15 firstDiff=${surv.wallFirstDiffTick} (postDiff=${surv.wallPostHorizonMaxDiff.toFixed(3)}), 1D box peak=${surv.box1DMaxLateP0.toFixed(3)}, 3D box peak=${surv.box3DMaxLateP0.toFixed(3)}`,
+    'Non-Amenable Branching Trees & Cartier-Foata Radial Adjacency vs Equal-Depth 1D Lines and 3D Box',
+    `D=5 b=3(364) vs b=1(6): peak ${surv.treeMaxLateP0.toFixed(4)} vs ${surv.lineEqualDepthMaxLateP0.toFixed(4)} (${surv.peakSuppressionRatioD5.toFixed(1)}x), mean ${surv.meanSuppressionRatioD5.toFixed(1)}x; D=2 b=18(343) vs b=1(3): ${surv.cuspPeakSuppressionRatioD2.toFixed(1)}x; CF/1D rho=${surv.cfToLineSpectralRatio.toFixed(3)}; D_wall=3 firstDiff=${surv.treeWallFirstDiffTick}`,
     t3,
   )
 
@@ -395,6 +428,7 @@ async function main(): Promise<void> {
   assert(depsMatch !== null && depsMatch[1]!.trim() === '', 'Rust Cargo.toml has empty [dependencies]')
   const rustSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
+  assert(rustSrc.includes('#![deny(warnings)]'), 'Rust denies warnings')
   assert(!/\bunsafe\s*\{/.test(rustSrc), 'Rust contains 0 unsafe blocks')
 
   const primaryRustPath = ALLOW_SMOKE ? RUST_SMOKE_JSON : RUST_FULL_JSON
@@ -439,21 +473,28 @@ async function main(): Promise<void> {
   for (let i = 0; i < suite.kms.betaReports.length; i++) {
     const tb = at(suite.kms.betaReports, i)
     const rb = at(rustPrimary.kms.betaReports, i)
+    assertClose(tb.partitionFuncMatExpDiff, rb.partitionFuncMatExpDiff, PARITY_TOL, `KMS beta=${tb.beta} Z diff`)
+    assertClose(tb.maxTimeDomainKmsErr, rb.maxTimeDomainKmsErr, PARITY_TOL, `KMS beta=${tb.beta} matExp KMS`)
     assertClose(tb.asymDeltaF, rb.asymDeltaF, PARITY_TOL, `KMS beta=${tb.beta} DeltaF`)
     assertClose(tb.asymMeanWork, rb.asymMeanWork, PARITY_TOL, `KMS beta=${tb.beta} MeanWork`)
     assertClose(tb.asymJarzynskiLhs, rb.asymJarzynskiLhs, PARITY_TOL, `KMS beta=${tb.beta} Jarz`)
     assertClose(tb.symJarzynskiLhs, rb.symJarzynskiLhs, PARITY_TOL, `KMS beta=${tb.beta} symJarz`)
   }
-  assertClose(suite.kms.survival.deepFinalP0, rustPrimary.kms.survival.deepFinalP0, PARITY_TOL, 'deepFinalP0')
-  assertClose(
-    suite.kms.survival.wallPostHorizonMaxDiff,
-    rustPrimary.kms.survival.wallPostHorizonMaxDiff,
-    PARITY_TOL,
-    'wallPostHorizonMaxDiff',
-  )
-  assert(suite.kms.survival.wallFirstDiffTick === rustPrimary.kms.survival.wallFirstDiffTick, 'wallFirstDiffTick')
-  assertClose(suite.kms.survival.box1DMaxLateP0, rustPrimary.kms.survival.box1DMaxLateP0, PARITY_TOL, 'box1DMaxLateP0')
-  assertClose(suite.kms.survival.box3DMaxLateP0, rustPrimary.kms.survival.box3DMaxLateP0, PARITY_TOL, 'box3DMaxLateP0')
+  const rsSurv = rustPrimary.kms.survival
+  assertClose(surv.cfRadialSpectralRadius, rsSurv.cfRadialSpectralRadius, PARITY_TOL, 'cfRadialSpectralRadius')
+  assertClose(surv.cfToLineSpectralRatio, rsSurv.cfToLineSpectralRatio, PARITY_TOL, 'cfToLineSpectralRatio')
+  assertClose(surv.treeFinalP0, rsSurv.treeFinalP0, PARITY_TOL, 'treeFinalP0')
+  assertClose(surv.treeMeanLateP0, rsSurv.treeMeanLateP0, PARITY_TOL, 'treeMeanLateP0')
+  assertClose(surv.treeMaxLateP0, rsSurv.treeMaxLateP0, PARITY_TOL, 'treeMaxLateP0')
+  assertClose(surv.lineEqualDepthMaxLateP0, rsSurv.lineEqualDepthMaxLateP0, PARITY_TOL, 'lineEqualDepthMaxLateP0')
+  assertClose(surv.peakSuppressionRatioD5, rsSurv.peakSuppressionRatioD5, PARITY_TOL, 'peakSuppressionRatioD5')
+  assertClose(surv.meanSuppressionRatioD5, rsSurv.meanSuppressionRatioD5, PARITY_TOL, 'meanSuppressionRatioD5')
+  assertClose(surv.treeCoherentMaxLateP0, rsSurv.treeCoherentMaxLateP0, PARITY_TOL, 'treeCoherentMaxLateP0')
+  assert(surv.treeWallFirstDiffTick === rsSurv.treeWallFirstDiffTick, 'treeWallFirstDiffTick')
+  assertClose(surv.treeWallPostHorizonMaxDiff, rsSurv.treeWallPostHorizonMaxDiff, PARITY_TOL, 'treeWallPostHorizonMaxDiff')
+  assertClose(surv.cuspTreeMaxLateP0, rsSurv.cuspTreeMaxLateP0, PARITY_TOL, 'cuspTreeMaxLateP0')
+  assertClose(surv.cuspPeakSuppressionRatioD2, rsSurv.cuspPeakSuppressionRatioD2, PARITY_TOL, 'cuspPeakSuppressionRatioD2')
+  assertClose(surv.box3DMaxLateP0, rsSurv.box3DMaxLateP0, PARITY_TOL, 'box3DMaxLateP0')
 
   assertHuskParity(suite.huskClosure.outwardSink, rustPrimary.huskClosure.outwardSink, PARITY_TOL, 'outwardSink')
   assertHuskParity(
@@ -469,7 +510,7 @@ async function main(): Promise<void> {
     const rustSmoke = JSON.parse(readFileSync(RUST_SMOKE_JSON, 'utf8')) as RustJson
     assert(rustSmoke.mode === 'smoke' && rustSmoke.elapsedMs < 3000, 'Rust smoke JSON valid & fast')
     assertClose(rustSmoke.darwinism.qubitIdeal.redundancyRDelta, 6.0, 1e-12, 'Smoke qubit R_delta == 6')
-    assertClose(rustSmoke.kms.survival.deepFinalP0, rustPrimary.kms.survival.deepFinalP0, 1e-12, 'Smoke/full survival match')
+    assertClose(rustSmoke.kms.survival.treeMaxLateP0, rsSurv.treeMaxLateP0, 1e-12, 'Smoke/full tree survival match')
   }
 
   logGate(
@@ -519,6 +560,13 @@ async function main(): Promise<void> {
   assert(
     publicTheorems.length === 5 && expectedTheorems.every((t) => publicTheorems.includes(t)),
     `Lean declares exact 5 headline theorems (got ${publicTheorems.join(', ')})`,
+  )
+  // Verify every public thm_qdk_* declaration carries explicit Scope: and Does not prove: clauses
+  const scopeCount = (leanRaw.match(/\bScope:/g) ?? []).length
+  const doesNotProveCount = (leanRaw.match(/\bDoes not prove:/g) ?? []).length
+  assert(
+    scopeCount >= 6 && doesNotProveCount >= 6,
+    `Lean module header + all 5 thm_qdk_* docstrings include Scope: (${scopeCount}) and Does not prove: (${doesNotProveCount})`,
   )
 
   // Open-source private-path / leak scan + zero Math.random scan
@@ -631,13 +679,14 @@ async function main(): Promise<void> {
     },
     {
       id: 'QDK-M05',
-      name: 'wrong_sign_kms_factor_violates_kms_and_continuation',
-      description: 'Flipping KMS thermal sign beta -> -beta violates spectral KMS and imaginary-time continuation',
+      name: 'non_gibbs_density_matrix_violates_matrix_exp_kms',
+      description: 'Perturbing rho_beta -> 0.75 rho_beta + 0.25 |0><0| violates both spectral and matrix-exponential KMS',
       run: () => {
-        const res = auditKmsAndJarzynskiCrooks([1.0], false, true)
+        const res = auditKmsAndJarzynskiCrooks([1.0], false, 0.25)
         const b = at(res.betaReports, 0)
+        assertNumericMutantRejected(b.maxRhoEigOffDiag, 0, 1e-3, 'QDK-M05-offdiag')
         assertNumericMutantRejected(b.maxSpectralKmsRelErr, 0, 1e-3, 'QDK-M05-spectral')
-        assertNumericMutantRejected(b.maxTimeDomainKmsErr, 0, 1e-3, 'QDK-M05-timedomain')
+        assertNumericMutantRejected(b.maxTimeDomainKmsErr, 0, 1e-3, 'QDK-M05-matexp-kms')
       },
     },
     {
@@ -645,7 +694,7 @@ async function main(): Promise<void> {
       name: 'non_unitary_quench_violates_jarzynski_and_crooks',
       description: 'Non-unitary damping on quench U_F breaks unitarity, Jarzynski equality, and Crooks ratio',
       run: () => {
-        const res = auditKmsAndJarzynskiCrooks([1.0], true, false)
+        const res = auditKmsAndJarzynskiCrooks([1.0], true, 0)
         const b = at(res.betaReports, 0)
         assertNumericMutantRejected(res.quenchUnitaryErr, 0, 1e-4, 'QDK-M06-unitarity')
         assertNumericMutantRejected(b.asymJarzynskiErr, 0, 1e-4, 'QDK-M06-jarzynski')
@@ -653,31 +702,30 @@ async function main(): Promise<void> {
     },
     {
       id: 'QDK-M07',
-      name: 'shallow_1d_reflecting_box_revives_sharply',
-      description: 'Replacing deep {3,4,3,4} bath with L=10 reflecting 1D box triggers sharp Poincare revivals',
+      name: 'tree_collapse_to_1d_at_equal_depth_restores_revivals',
+      description: 'Collapsing non-amenable branching b=3 -> b=1 at identical depth D_max=5 restores sharp revivals',
       run: () => {
-        const box = runStaggeredChainSurvival(10, 60, 0.35, 0.44 * Math.PI)
+        const lineEq = runBranchingTreeSurvival(1, 5, 60, 0.65, 0.44 * Math.PI, 1.0)
         let maxLate = 0
-        for (let t = 20; t <= 60; t++) {
-          const v = at(box.p0Series, t)
+        for (let t = 24; t <= 60; t++) {
+          const v = at(lineEq.p0Series, t)
           if (v > maxLate) maxLate = v
         }
-        assertMutantRejected(() => maxLate < 0.25, 'QDK-M07')
+        assertMutantRejected(() => maxLate < 0.1, 'QDK-M07')
       },
     },
     {
       id: 'QDK-M08',
-      name: 'truncated_depth15_wall_reflects_after_2dmax',
-      description: 'Finite depth truncation D_max=15 reflects wave back to probe after t_wall = 2 D_max',
+      name: 'zero_phase_mixing_on_tree_restores_swave_wall_revivals',
+      description: 'Disabling transverse site phase mixing on b=3 D_max=5 tree collapses back to coherent 1D revivals',
       run: () => {
-        const deep = runStaggeredChainSurvival(40, 60, 0.35, 0.44 * Math.PI)
-        const wall = runStaggeredChainSurvival(15, 60, 0.35, 0.44 * Math.PI)
-        let postDiff = 0
-        for (let t = 30; t <= 60; t++) {
-          const d = Math.abs(at(wall.p0Series, t) - at(deep.p0Series, t))
-          if (d > postDiff) postDiff = d
+        const treeCoh = runBranchingTreeSurvival(3, 5, 60, 0.65, 0.44 * Math.PI, 0.0)
+        let maxLate = 0
+        for (let t = 24; t <= 60; t++) {
+          const v = at(treeCoh.p0Series, t)
+          if (v > maxLate) maxLate = v
         }
-        assertNumericMutantRejected(postDiff, 0, 0.05, 'QDK-M08')
+        assertMutantRejected(() => maxLate < 0.1, 'QDK-M08')
       },
     },
     {

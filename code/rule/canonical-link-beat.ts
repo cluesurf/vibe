@@ -8,19 +8,27 @@
 //   1. Exact BigInt cyclotomic ring Z[zeta_9][1/6] (mod z^6 + z^3 + 1 = 0), exact finite-gate
 //      W_2 = <X_3, Z_3, V_H, T_3> subset SU(3) color-link generators, and exact 2T = SL(2, 3)
 //      spinor-sign link fiber {+1, -1} resolving the proved 0-link 3^k odd spinor obstruction.
-//   2. Exact BigInt Z[zeta_9][1/6] canonical link-bearing finite-pocket beat U_*:
-//      exact reversibility (0n drift), exact V1 quiescent vacuum fixed point U_*|V1> = |V1>,
-//      exact local W_2 x 2T gauge covariance [G_x, U_*] = 0 (3 on tone +1, 3-bar on tone -1),
-//      exact C, P, T, CP, CPT symmetries in the symmetric core (Phi_odd = 0), and exact T, CP, CPT
-//      with controlled C and P breaking when Phi_odd != 0.
+//   2. Exact BigInt Z[zeta_9][1/6] canonical link-bearing finite-pocket beat U_* on ordered
+//      multi-particle tensor states H_1^{\otimes N}: exact reversibility (0n drift), exact unitarity
+//      ||U_* psi||^2 = 1 on ALL multi-particle states including identical-species pairs, exact V1
+//      quiescent vacuum fixed point U_*|V1> = |V1>, exact local W_2 x Z(2T) = W_2 x Z_2 gauge
+//      covariance [G_x, U_*] = 0 (3 on tone +1, 3-bar on tone -1, spin-plus-color plaquette
+//      holonomy), exact 4-cycle translation covariance, exact C, P, T, CP, CPT symmetries in the
+//      symmetric core (Phi_odd = 0), and exact T, CP, CPT with controlled C and P breaking when
+//      Phi_odd != 0. (Full 24-element non-Abelian 2T = SL(2, 3) SU(2) spinor covariance is
+//      verified in the complex octahedral U_* verifier.)
 //   3. Exact f64 octahedral (V=6, E=12, F=8) covariant gauge checks for Delta(27) x 2T, W_2 x 2T,
 //      LPS(S_5) x 2T, and LPS(S_13) x 2T vs broken-link negative control, harmonized (beta / 3)
-//      analytic Delta(27) character expansion, and exact {3,4,3,4} B_2 (481 docks) 0-link U_0 control.
-//   4. Genuine cold-vacuum flux-loop nucleation on the exact 27-state Gauss-invariant (div E = 0 mod 3)
-//      tetrahedral Z_3 closed-loop gauge sector coupled unitarily to boundary energy injection and an
-//      open radiative wake continuum (P_loop(0) = 0.0 identically, U_*|V1> = |V1> exact at T = 0,
-//      energetic barrier below E_thr = 3 alpha sigma_E, sustained >= 40-beat loop persistence above
-//      E_thr with zero external QEC, closed-cavity reflection control, unconfined alpha = 0 control,
+//      analytic Delta(27) character expansion, and exact un-truncated {3,4,3,4} B_2 + geodesic-ray
+//      0-link bare-U_0 negative control matching bare-beat.ts (slot-preserving stream, c(2) = 0.75,
+//      exact unitarity norm = 1.0, late-time dispersion over t = 0..40).
+//   4. Reduced-channel cold-vacuum flux-loop nucleation on the exact 27-state Gauss-invariant
+//      (div E = 0 mod 3) tetrahedral Z_3 closed-loop gauge sector coupled unitarily via a
+//      V1-preserving active-sector magnetic operator and resonant L = 3 loop injector to boundary
+//      energy injection and an open radiative wake ladder (R_open = 96, t = 0..120, P_loop(0) = 0,
+//      U_*|V1> = |V1> exact at T = 0, energetic barrier below E_thr = 3 alpha sigma_E, sustained
+//      loop lock-in above E_thr with zero external QEC, closed-cavity reflection control,
+//      unconfined alpha = 0 controls at both E_in = 6.0 and band-matched E_in = omega_rad = 2.0,
 //      and exact 27-state Arrhenius thermal-quench nucleation + cold-quench survival).
 //   5. Effective confining radial flux-string scan + exact Cayley energy-conserving unitary check,
 //      matched linear O(p_0^1) sustained C-odd valence cycle vs bare U_0 and Phi_odd = 0 controls,
@@ -29,6 +37,7 @@
 export const CLB_R_MAX = 60
 export const CLB_N_BEATS = 40
 export const CLB_NUC_BEATS = 60
+export const CLB_NUC_EXTENDED_BEATS = 120
 export const CLB_KAPPA_PORTAL = 0.55
 export const CLB_KAPPA_BULK = 1.15
 export const CLB_BETA_MIX = 0.45
@@ -41,7 +50,7 @@ export const CLB_NUC_OMEGA_RAD = 2.0
 export const CLB_NUC_KAPPA_RAD = 0.7
 export const CLB_NUC_G_NUC = 0.35
 export const CLB_NUC_G_MAG = 0.14
-export const CLB_NUC_R_OPEN = 64
+export const CLB_NUC_R_OPEN = 96
 export const CLB_NUC_R_CLOSED = 2
 
 const PI = Math.PI
@@ -449,17 +458,26 @@ export function verifySpinorSignResolution(): SpinorSignExactVerification {
 //
 // Oriented 4-vertex closed-plaquette pocket: V = {0, 1, 2, 3}, oriented edges
 //   e0 = (0 -> 1), e1 = (1 -> 2), e2 = (2 -> 3), e3 = (3 -> 0).
+// Multi-particle states live in the ordered tensor product H_1^{\otimes N} (preserving exact
+// Z[zeta_9][1/6] arithmetic with zero sqrt(2) irrationalities and strict unitarity ||U_* psi||^2 = 1
+// on every N-particle basis state, including identical-species pairs).
 // Matter excitations carry (v, dir, tone in {-1, +1}, spin in {0, 1}, color in {0, 1, 2}):
 //   tone = +1 transforms in fundamental 3 (transported by U_e),
 //   tone = -1 transforms in antifundamental 3-bar (transported by U_e^*).
-// Edge links carry spinor sign s_e in {-1, +1} and exact color matrix U_e in W_2 subset SU(3).
+// Edge links carry central Z(2T) = Z_2 spinor sign s_e in {-1, +1} and exact non-Abelian color
+// matrix U_e in W_2 = <X_3, Z_3, V_H, T_3> subset SU(3). (Full 24-element 2T = SL(2, 3) SU(2)
+// spinor covariance is verified in the complex octahedral U_* verifier.)
 //
 // Palindromic beat:
 //   U_*[links] = S_cov[links] o U_Phi o D o M_plaq[links] o D o U_Phi
 // where:
+//   - M_plaq[links] depends on both spinor holonomy prod_e s_e and gauge-invariant color holonomy
+//     Re Tr(U_3 U_2 U_1 U_0), while fixing |V1> = [] identically.
+//   - U_Phi is strictly 4-cycle translation-invariant, permutation-invariant, and gauge-invariant
+//     (2-body oriented separation chi = sum_{i<j} s(v_i, v_j) (tone_i - tone_j) / 2).
 //   - U_*|V1> = |V1> identically (0n drift) on the neutral quiescent vacuum |V1> = ([], id links)
-//   - U_*^dag U_* = I identically (0n drift)
-//   - G(g, sigma) o U_*[links] = U_*[links^G] o G(g, sigma) identically (0n drift)
+//   - U_*^dag U_* = I identically (0n drift) on all single- and multi-particle states
+//   - G(g, sigma) o U_*[links] = U_*[links^G] o G(g, sigma) identically (0n drift, W_2 x Z_2)
 //   - Symmetric core (phiOddActive = false): exact C, P, T, CP, CPT (0n diff on all 5)
 //   - Chiral mode (phiOddActive = true): exact T, CP, CPT (0n diff) with C and P breaking (> 0)
 
@@ -491,15 +509,10 @@ export const POCKET_VACUUM_LINKS: PocketLinks = {
   colorLinks: [MAT3_Z9_ID, MAT3_Z9_ID, MAT3_Z9_ID, MAT3_Z9_ID],
 }
 
+// Ordered tensor-product basis encoding on H_1^{\otimes N} (no unweighted multiset collapse).
 export function encodePocketConfig(vibes: readonly PocketVibe[]): string {
   if (vibes.length === 0) return ''
-  return [...vibes]
-    .sort(
-      (a, b) =>
-        a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4],
-    )
-    .map((v) => `${v[0]}:${v[1]}:${v[2]}:${v[3]}:${v[4]}`)
-    .join('|')
+  return vibes.map((v) => `${v[0]}:${v[1]}:${v[2]}:${v[3]}:${v[4]}`).join('|')
 }
 
 export function decodePocketConfig(key: string): PocketVibe[] {
@@ -576,6 +589,10 @@ function pocketPhaseZeta6(amp: Z9, exp: number): Z9 {
   return m === 0 ? amp : mulZ9(amp, ZETA6_POWERS[m]!)
 }
 
+// Strictly 4-cycle translation-invariant, permutation-invariant, gauge-invariant 2-body chiral phase:
+//   chi(vibes) = sum_{i < j} s(v_i, v_j) * ((tone_i - tone_j) / 2),
+// where s(u, v) = +1 if (v - u) mod 4 == 1, -1 if (v - u) mod 4 == 3, 0 otherwise.
+// Silent on |V1> and 1-body states; flips sign under C and P while preserving T, CP, and CPT.
 function applyPocketChiralPhase(
   state: PocketState,
   phiOddActive: boolean,
@@ -586,9 +603,16 @@ function applyPocketChiralPhase(
   for (const [key, amp] of state.amp) {
     const vibes = decodePocketConfig(key)
     let chi = 0
-    for (const [v, , tone] of vibes) {
-      const parityPos = v === 1 ? 1 : v === 3 ? -1 : 0
-      chi += tone * parityPos
+    for (let i = 0; i < vibes.length; i += 1) {
+      const [vi, , ti] = vibes[i]!
+      for (let j = i + 1; j < vibes.length; j += 1) {
+        const [vj, , tj] = vibes[j]!
+        const step = (vj - vi + 4) % 4
+        const sgn = step === 1 ? 1 : step === 3 ? -1 : 0
+        if (sgn !== 0 && ti !== tj) {
+          chi += sgn * ((ti - tj) / 2)
+        }
+      }
     }
     const signed = dag ? -chi : chi
     addPocketAmp(out, key, pocketPhaseZeta6(amp, signed))
@@ -627,13 +651,42 @@ function applyPocketHalfCoinD(state: PocketState, dag: boolean): PocketState {
   return reducePocketState(out, totalDen)
 }
 
-function applyPocketPlaquettePhase(
+// Exact gauge-invariant, C/P/T/translation-invariant color-plaquette holonomy class from
+// W_color = U_3 U_2 U_1 U_0 in W_2 subset SU(3) via exact Wilson defect 6 - 2 Re Tr(W_color):
+//   0 for flat holonomy W_color = I_3,
+//   2 for nontrivial Z_3 center holonomy W_color = omega^{+-1} I_3 (defect = 9),
+//   1 for non-Abelian W_2 plaquette curvature (W_color not in Z_3).
+export function pocketColorHolonomyExp(links: PocketLinks): number {
+  const w = mat3Z9Mul(
+    mat3Z9Mul(links.colorLinks[3], links.colorLinks[2]),
+    mat3Z9Mul(links.colorLinks[1], links.colorLinks[0]),
+  )
+  const tr = mat3Z9Trace(w)
+  const twiceRe = addZ9Loc(tr, conjZ9Loc(tr))
+  const defect = subZ9Loc(z9Loc([6n, 0n, 0n, 0n, 0n, 0n]), twiceRe)
+  if (isZeroZ9(defect.num)) return 0
+  if (
+    defect.den === 1n &&
+    defect.num[0] === 9n &&
+    defect.num[1] === 0n &&
+    defect.num[2] === 0n &&
+    defect.num[3] === 0n &&
+    defect.num[4] === 0n &&
+    defect.num[5] === 0n
+  ) {
+    return 2
+  }
+  return 1
+}
+
+export function applyPocketPlaquettePhase(
   state: PocketState,
   links: PocketLinks,
   dag: boolean,
 ): PocketState {
   const holSign =
     links.spinSigns[0] * links.spinSigns[1] * links.spinSigns[2] * links.spinSigns[3]
+  const totalExp = holSign + pocketColorHolonomyExp(links)
   const out = new Map<string, Z9>()
   for (const [key, amp] of state.amp) {
     const vibes = decodePocketConfig(key)
@@ -641,7 +694,7 @@ function applyPocketPlaquettePhase(
       // Exact V1 quiescent vacuum fixed point: zero phase shift on empty vacuum
       addPocketAmp(out, key, amp)
     } else {
-      const exp = dag ? -holSign : holSign
+      const exp = dag ? -totalExp : totalExp
       addPocketAmp(out, key, pocketPhaseZeta6(amp, exp))
     }
   }
@@ -889,11 +942,49 @@ function pocketApplyT(
   return [pocketApplyConjK(shifted), pocketConjLinks(links)]
 }
 
+export function pocketTranslateLinks(links: PocketLinks): PocketLinks {
+  return {
+    spinSigns: [
+      links.spinSigns[3],
+      links.spinSigns[0],
+      links.spinSigns[1],
+      links.spinSigns[2],
+    ],
+    colorLinks: [
+      links.colorLinks[3],
+      links.colorLinks[0],
+      links.colorLinks[1],
+      links.colorLinks[2],
+    ],
+  }
+}
+
+function pocketTranslateState(state: PocketState): PocketState {
+  const out = new Map<string, Z9>()
+  for (const [key, amp] of state.amp) {
+    const mapped: PocketVibe[] = decodePocketConfig(key).map(
+      ([v, dir, tone, spin, color]) =>
+        [((v + 1) % 4) as 0 | 1 | 2 | 3, dir, tone, spin, color] as const,
+    )
+    addPocketAmp(out, encodePocketConfig(mapped), amp)
+  }
+  return { amp: out, den: state.den }
+}
+
 export interface ExactPocketAuditResult {
   readonly v1FixedDiff: number
   readonly v1UnitNorm: boolean
   readonly rev3BeatDiff: number
   readonly rev3BeatNormOk: boolean
+  readonly identicalDistinctSlotUnitNorm: boolean
+  readonly identicalDistinctSlotRevDiff: number
+  readonly identicalSameSlotUnitNorm: boolean
+  readonly identicalSameSlotRevDiff: number
+  readonly identicalW2UnitNorm: boolean
+  readonly identicalW2RevDiff: number
+  readonly identicalW2GaugeCovDiff: number
+  readonly plaquetteColorHolonomyDiff: number
+  readonly translationCovDiff: number
   readonly gaugeCovDiff: number
   readonly brokenLinkGaugeDiff: number
   readonly symCDiff: number
@@ -943,26 +1034,66 @@ export function runExactPocketUStarAudit(): ExactPocketAuditResult {
     (v1Next.den === 1n ? 0 : 1)
   const v1UnitNorm = pocketHasExactUnitNorm(v1Next) && pocketHasExactUnitNorm(v1ChiralNext)
 
-  // 2. Exact 3-beat reversibility and unit norm (0n drift)
+  // 2. Exact 3-beat reversibility and unit norm (0n drift) on single, distinguishable, and
+  //    identical-species 2-particle tensor states (including W_2-mixed identical pairs).
   const seedPos = pocketBasisKet([[1, 0, 1, 0, 1]])
   const seedNeg = pocketBasisKet([[1, 0, -1, 1, 2]])
   const seedPair = pocketBasisKet([
     [1, 0, 1, 0, 0],
     [2, 1, -1, 1, 2],
   ])
-  let cur = seedPair
-  let normOk = true
-  for (let t = 0; t < 3; t += 1) {
-    cur = applyCanonicalPocketBeat(cur, links, true)
-    if (!pocketHasExactUnitNorm(cur)) normOk = false
-  }
-  for (let t = 0; t < 3; t += 1) {
-    cur = applyCanonicalPocketBeatInverse(cur, links, true)
-    if (!pocketHasExactUnitNorm(cur)) normOk = false
-  }
-  const rev3BeatDiff = countPocketDiffs(cur, seedPair)
+  const seedIdentDistinct = pocketBasisKet([
+    [1, 0, 1, 0, 0],
+    [1, 1, 1, 0, 0],
+  ])
+  const seedIdentSame = pocketBasisKet([
+    [1, 0, 1, 0, 0],
+    [1, 0, 1, 0, 0],
+  ])
 
-  // 3. Exact local W_2 x 2T gauge covariance [G_x, U_*] = 0 vs broken-link control
+  const checkReversible = (
+    seed: PocketState,
+    runLinks: PocketLinks,
+    beats: number,
+    phiOdd: boolean,
+  ): readonly [boolean, number] => {
+    let cur = seed
+    let ok = true
+    for (let t = 0; t < beats; t += 1) {
+      cur = applyCanonicalPocketBeat(cur, runLinks, phiOdd)
+      if (!pocketHasExactUnitNorm(cur)) ok = false
+    }
+    for (let t = 0; t < beats; t += 1) {
+      cur = applyCanonicalPocketBeatInverse(cur, runLinks, phiOdd)
+      if (!pocketHasExactUnitNorm(cur)) ok = false
+    }
+    return [ok, countPocketDiffs(cur, seed)]
+  }
+
+  const [rev3BeatNormOk, rev3BeatDiff] = checkReversible(seedPair, links, 3, true)
+  const [idDistVacOk, idDistVacDiff] = checkReversible(seedIdentDistinct, POCKET_VACUUM_LINKS, 2, false)
+  const [idSameVacOk, idSameVacDiff] = checkReversible(seedIdentSame, POCKET_VACUUM_LINKS, 2, false)
+  const [idDistW2Ok, idDistW2Diff] = checkReversible(seedIdentDistinct, links, 2, true)
+  const [idSameW2Ok, idSameW2Diff] = checkReversible(seedIdentSame, links, 2, true)
+
+  const identicalDistinctSlotUnitNorm = idDistVacOk
+  const identicalDistinctSlotRevDiff = idDistVacDiff
+  const identicalSameSlotUnitNorm = idSameVacOk
+  const identicalSameSlotRevDiff = idSameVacDiff
+  const identicalW2UnitNorm = idDistW2Ok && idSameW2Ok
+  const identicalW2RevDiff = idDistW2Diff + idSameW2Diff
+
+  // Verify genuine color-holonomy sensitivity in applyPocketPlaquettePhase
+  const flatColorSameSpin: PocketLinks = {
+    spinSigns: links.spinSigns,
+    colorLinks: [MAT3_Z9_ID, MAT3_Z9_ID, MAT3_Z9_ID, MAT3_Z9_ID],
+  }
+  const plaquetteColorHolonomyDiff = countPocketDiffs(
+    applyPocketPlaquettePhase(seedPos, links, false),
+    applyPocketPlaquettePhase(seedPos, flatColorSameSpin, false),
+  )
+
+  // 3. Exact local W_2 x Z(2T) = W_2 x Z_2 gauge covariance [G_x, U_*] = 0 vs broken-link control
   const gaugedLinks = gaugeTransformPocketLinks(links, gauge)
   let gaugeCovDiff = 0
   let brokenLinkGaugeDiff = 0
@@ -974,9 +1105,24 @@ export function runExactPocketUStarAudit(): ExactPocketAuditResult {
     const brokenLhs = applyCanonicalPocketBeat(gaugeTransformPocketState(st, gauge), links, true)
     brokenLinkGaugeDiff += countPocketDiffs(brokenLhs, rhs)
   }
+  let identicalW2GaugeCovDiff = 0
+  for (const st of [seedIdentDistinct, seedIdentSame]) {
+    const lhs = applyCanonicalPocketBeat(gaugeTransformPocketState(st, gauge), gaugedLinks, true)
+    const rhs = gaugeTransformPocketState(applyCanonicalPocketBeat(st, links, true), gauge)
+    identicalW2GaugeCovDiff += countPocketDiffs(lhs, rhs)
+  }
+
+  // Exact 4-cycle translation covariance (with Phi_odd active)
+  const transLinks = pocketTranslateLinks(links)
+  let translationCovDiff = 0
+  for (const st of [seedPos, seedNeg, seedPair]) {
+    const lhs = applyCanonicalPocketBeat(pocketTranslateState(st), transLinks, true)
+    const rhs = pocketTranslateState(applyCanonicalPocketBeat(st, links, true))
+    translationCovDiff += countPocketDiffs(lhs, rhs)
+  }
 
   // 4. Exact C, P, T, CP, CPT symmetries in symmetric core (phiOdd = false) and chiral mode (true)
-  const symStates = [seedPos, seedNeg]
+  const symStates = [seedPos, seedNeg, seedPair]
   let symCDiff = 0
   let symPDiff = 0
   let symTDiff = 0
@@ -1018,7 +1164,7 @@ export function runExactPocketUStarAudit(): ExactPocketAuditResult {
       applyCanonicalPocketBeatInverse(cptSt, linksCPT, false),
     )
 
-    // Chiral mode (phiOdd = true): T, CP, CPT exact; C and P broken
+    // Chiral mode (phiOdd = true): T, CP, CPT exact; C and P broken on 2-body chiral pairs
     const [tUstC, linksTC] = pocketApplyT(applyCanonicalPocketBeat(st, links, true), links)
     chiralTDiff += countPocketDiffs(tUstC, applyCanonicalPocketBeatInverse(tSt, linksTC, true))
     chiralCpDiff += countPocketDiffs(
@@ -1044,7 +1190,16 @@ export function runExactPocketUStarAudit(): ExactPocketAuditResult {
     v1FixedDiff,
     v1UnitNorm,
     rev3BeatDiff,
-    rev3BeatNormOk: normOk,
+    rev3BeatNormOk,
+    identicalDistinctSlotUnitNorm,
+    identicalDistinctSlotRevDiff,
+    identicalSameSlotUnitNorm,
+    identicalSameSlotRevDiff,
+    identicalW2UnitNorm,
+    identicalW2RevDiff,
+    identicalW2GaugeCovDiff,
+    plaquetteColorHolonomyDiff,
+    translationCovDiff,
     gaugeCovDiff,
     brokenLinkGaugeDiff,
     symCDiff,
@@ -1955,36 +2110,73 @@ export function buildBallB2Coxeter(): BallB2Coxeter {
 export interface BareU0ControlResult {
   readonly nDocksB2: number
   readonly shellsB2: readonly [number, number, number]
+  readonly cT1: number
   readonly cT2: number
+  readonly cT4: number
   readonly cT40: number
   readonly cMean1To40: number
+  readonly escapedRGt2T40: number
+  readonly maxNormErr: number
   readonly vOddLinAbsMean1To40: number
   readonly slotCFlipMaxErr: number
 }
 
-export function runBareU0NegativeControl(ball: BallB2Coxeter): BareU0ControlResult {
+// Exact 1-vibe bare U_0 = S o D^2 walk matching `code/rule/bare-beat.ts` line for line:
+//   - exact D^2 = C coin (keep = (1 + omega)/2, flip = (1 - omega)/2; NO bogus 1-particle M_pair),
+//   - exact slot-preserving antipodal stream [stepDock(dock, slot), slot] (NO oppSlot flip-flop),
+//   - exact {3,4,3,4} B_2 (481 docks, r <= 2) extended along the 24 pairwise-disjoint infinite
+//     antipodal geodesic rays (r = 3..40) so 1-vibe evolution over t = 0..40 is 100% unitary
+//     (zero boundary truncation, norm = 1.0 identically, exact match with bare-beat.ts).
+// Set `corruptFlipFlopSlotShift = true` ONLY in Mutant M01 to test the inverted flip-flop bug.
+export function runBareU0NegativeControl(
+  ball: BallB2Coxeter,
+  corruptFlipFlopSlotShift = false,
+): BareU0ControlResult {
   const keepRe = 0.25
   const keepIm = 0.25 * SQRT3
   const flipRe = 0.75
   const flipIm = -0.25 * SQRT3
-  const hopRe = (Math.cos(PI / 9) - 1) / 12
-  const hopIm = Math.sin(PI / 9) / 12
-  const dim = ball.nDocks * 24
+
+  // Extend B_2 (481 docks) with the 24 pairwise-disjoint geodesic ray tails r = 3..CLB_N_BEATS
+  const tailLen = CLB_N_BEATS - 2
+  const totalNodes = ball.nDocks + 24 * tailLen
+  const extNeighbors: Int32Array[] = new Array<Int32Array>(totalNodes)
+  for (let d = 0; d < ball.nDocks; d += 1) {
+    extNeighbors[d] = new Int32Array(ball.neighbors[d]!)
+  }
+  for (let d = ball.nDocks; d < totalNodes; d += 1) {
+    extNeighbors[d] = new Int32Array(24).fill(-1)
+  }
+  const tailNode = (s: number, r: number): number => ball.nDocks + s * tailLen + (r - 3)
+  for (let s = 0; s < 24; s += 1) {
+    const opp = ball.oppSlot[s]!
+    const d1 = ball.neighbors[0]![s]!
+    const d2 = ball.neighbors[d1]![s]!
+    const n3 = tailNode(s, 3)
+    extNeighbors[d2]![s] = n3
+    extNeighbors[n3]![opp] = d2
+    for (let r = 3; r < CLB_N_BEATS; r += 1) {
+      const cur = tailNode(s, r)
+      const nxt = tailNode(s, r + 1)
+      extNeighbors[cur]![s] = nxt
+      extNeighbors[nxt]![opp] = cur
+    }
+  }
+
+  const dim = totalNodes * 24
 
   const evolve = (
     slots: readonly [number, number, number, number],
-  ): readonly [number[], number[]] => {
+  ): readonly [number[], number[], number, number] => {
     const stRe = new Float64Array(dim)
     const stIm = new Float64Array(dim)
     for (const sl of slots) stRe[sl] = 0.5
     const coinRe = new Float64Array(dim)
     const coinIm = new Float64Array(dim)
-    const mpRe = new Float64Array(dim)
-    const mpIm = new Float64Array(dim)
     const nxtRe = new Float64Array(dim)
     const nxtIm = new Float64Array(dim)
 
-    const measure = (): readonly [number, number] => {
+    const measure = (): readonly [number, number, number, number] => {
       let pPos = 0
       let pNeg = 0
       for (let s = 0; s < 24; s += 1) {
@@ -1992,16 +2184,31 @@ export function runBareU0NegativeControl(ball: BallB2Coxeter): BareU0ControlResu
         if (s < ball.oppSlot[s]!) pPos += w
         else pNeg += w
       }
-      return [pPos + pNeg, pPos - pNeg]
+      let norm = 0
+      let pOutsideB2 = 0
+      for (let d = 0; d < totalNodes; d += 1) {
+        const off = d * 24
+        let dProb = 0
+        for (let s = 0; s < 24; s += 1) {
+          dProb += stRe[off + s]! * stRe[off + s]! + stIm[off + s]! * stIm[off + s]!
+        }
+        norm += dProb
+        if (d >= ball.nDocks) pOutsideB2 += dProb
+      }
+      return [pPos + pNeg, pPos - pNeg, norm, pOutsideB2]
     }
+
     const cHist: number[] = []
     const vHist: number[] = []
+    let maxNormErr = 0
+    let escapedT40 = 0
     const m0 = measure()
     cHist.push(m0[0])
     vHist.push(m0[1])
+    maxNormErr = Math.max(maxNormErr, Math.abs(m0[2] - 1))
 
     for (let t = 1; t <= CLB_N_BEATS; t += 1) {
-      for (let d = 0; d < ball.nDocks; d += 1) {
+      for (let d = 0; d < totalNodes; d += 1) {
         const off = d * 24
         for (let s = 0; s < 24; s += 1) {
           const o = ball.oppSlot[s]!
@@ -2013,40 +2220,19 @@ export function runBareU0NegativeControl(ball: BallB2Coxeter): BareU0ControlResu
           coinIm[off + s] = aRe * keepIm + aIm * keepRe + (bRe * flipIm + bIm * flipRe)
         }
       }
-      mpRe.set(coinRe)
-      mpIm.set(coinIm)
-      let lpRe = 0
-      let lpIm = 0
-      let lnRe = 0
-      let lnIm = 0
-      for (let s = 0; s < 24; s += 1) {
-        if (s < ball.oppSlot[s]!) {
-          lpRe += coinRe[s]!
-          lpIm += coinIm[s]!
-        } else {
-          lnRe += coinRe[s]!
-          lnIm += coinIm[s]!
-        }
-      }
-      for (let s = 0; s < 24; s += 1) {
-        const isPos = s < ball.oppSlot[s]!
-        const lRe = isPos ? lpRe : lnRe
-        const lIm = isPos ? lpIm : lnIm
-        mpRe[s] = coinRe[s]! + (lRe * hopRe - lIm * hopIm)
-        mpIm[s] = coinIm[s]! + (lRe * hopIm + lIm * hopRe)
-      }
       nxtRe.fill(0)
       nxtIm.fill(0)
-      for (let d = 0; d < ball.nDocks; d += 1) {
+      for (let d = 0; d < totalNodes; d += 1) {
         const off = d * 24
-        const nbs = ball.neighbors[d]!
+        const nbs = extNeighbors[d]!
         for (let s = 0; s < 24; s += 1) {
-          const aRe = mpRe[off + s]!
-          const aIm = mpIm[off + s]!
+          const aRe = coinRe[off + s]!
+          const aIm = coinIm[off + s]!
           if (aRe === 0 && aIm === 0) continue
           const nb = nbs[s]!
           if (nb >= 0) {
-            const dst = nb * 24 + ball.oppSlot[s]!
+            const dstSlot = corruptFlipFlopSlotShift ? ball.oppSlot[s]! : s
+            const dst = nb * 24 + dstSlot
             nxtRe[dst] = nxtRe[dst]! + aRe
             nxtIm[dst] = nxtIm[dst]! + aIm
           }
@@ -2057,18 +2243,20 @@ export function runBareU0NegativeControl(ball: BallB2Coxeter): BareU0ControlResu
       const mt = measure()
       cHist.push(mt[0])
       vHist.push(mt[1])
+      maxNormErr = Math.max(maxNormErr, Math.abs(mt[2] - 1))
+      if (t === CLB_N_BEATS) escapedT40 = mt[3]
     }
-    return [cHist, vHist]
+    return [cHist, vHist, maxNormErr, escapedT40]
   }
 
-  const [cHist, vPos] = evolve(ball.chiralSlots)
+  const [cHist, vPos, normPos, escapedT40] = evolve(ball.chiralSlots)
   const oppSlots: readonly [number, number, number, number] = [
     ball.oppSlot[ball.chiralSlots[0]]!,
     ball.oppSlot[ball.chiralSlots[1]]!,
     ball.oppSlot[ball.chiralSlots[2]]!,
     ball.oppSlot[ball.chiralSlots[3]]!,
   ]
-  const [, vNeg] = evolve(oppSlots)
+  const [, vNeg, normNeg] = evolve(oppSlots)
   let flipErr = 0
   let cSum = 0
   let vAbsSum = 0
@@ -2082,9 +2270,13 @@ export function runBareU0NegativeControl(ball: BallB2Coxeter): BareU0ControlResu
   return {
     nDocksB2: ball.nDocks,
     shellsB2: ball.shells,
+    cT1: cHist[1]!,
     cT2: cHist[2]!,
+    cT4: cHist[4]!,
     cT40: cHist[CLB_N_BEATS]!,
     cMean1To40: cSum / CLB_N_BEATS,
+    escapedRGt2T40: escapedT40,
+    maxNormErr: Math.max(normPos, normNeg),
     vOddLinAbsMean1To40: vAbsSum / CLB_N_BEATS,
     slotCFlipMaxErr: flipErr,
   }
@@ -2229,10 +2421,13 @@ function applyCycle3Gate(
   im[i2] = oIm + (dRe * m2 + dIm * r2)
 }
 
+// Reduced-channel resonant L = 3 loop injector:
 // Exact unitary coupling between |g=0, q=1, w=0> and the symmetric L=3 loop + emitted wake
 // |L3_sym, q=0, w=1> = (1/sqrt(8)) sum_{g in L3} |g, q=0, w=1>:
 //   U_nuc(theta) = exp(-i theta (|A><B| + |B><A|))
-// acts as identity on the 7-dim orthogonal complement inside L3 and on |V1> = |g=0, q=0, w=0>.
+// Note: This is an explicit reduced-channel toy injector (coupled to a V1-preserving active-sector
+// magnetic operator in applyMagActive that skips (q=0, w=0) so U_*|V1> = |V1> holds identically,
+// rather than an unconstrained local Kogut-Susskind magnetic term acting directly on |E=0>).
 function applyNucInjectorGate(
   re: Float64Array,
   im: Float64Array,
@@ -2384,12 +2579,16 @@ export interface NucleationTrajectoryResult {
   readonly pLoopT20: number
   readonly pLoopT40: number
   readonly pLoopT60: number
+  readonly pLoopT120: number
   readonly pLoopMean20To60: number
   readonly pLoopMin20To60: number
+  readonly pLoopMean20To120: number
+  readonly pLoopMin20To120: number
   readonly pLoopMax1To60: number
   readonly pLen3Mean20To60: number
   readonly pLen45Mean20To60: number
   readonly radEscapedRGe4T60: number
+  readonly radEscapedRGe4T120: number
   readonly maxNormErr: number
   readonly roundtripInvErr: number
 }
@@ -2423,6 +2622,7 @@ export function runColdVacuumNucleationTrajectory(
   const pLen45Hist: number[] = []
   let maxNormErr = 0
   let radEscapedT60 = 0
+  let radEscapedT120 = 0
 
   const sample = (t: number): void => {
     let norm = 0
@@ -2449,12 +2649,13 @@ export function runColdVacuumNucleationTrajectory(
     pLen3Hist.push(pLen3)
     pLen45Hist.push(pLen45)
     if (t === CLB_NUC_BEATS) radEscapedT60 = pRadFar
+    if (t === CLB_NUC_EXTENDED_BEATS) radEscapedT120 = pRadFar
   }
 
   sample(0)
   const substeps = 4
   const dt = 1 / substeps
-  for (let t = 1; t <= CLB_NUC_BEATS; t += 1) {
+  for (let t = 1; t <= CLB_NUC_EXTENDED_BEATS; t += 1) {
     for (let s = 0; s < substeps; s += 1) {
       applyNucleationSubstep(
         re,
@@ -2476,7 +2677,7 @@ export function runColdVacuumNucleationTrajectory(
 
   const revRe = new Float64Array(re)
   const revIm = new Float64Array(im)
-  for (let t = 0; t < CLB_NUC_BEATS * substeps; t += 1) {
+  for (let t = 0; t < CLB_NUC_EXTENDED_BEATS * substeps; t += 1) {
     applyNucleationSubstep(
       revRe,
       revIm,
@@ -2499,21 +2700,31 @@ export function runColdVacuumNucleationTrajectory(
     invErrSq += dr * dr + di * di
   }
 
-  let sumLoop = 0
-  let minLoop = 1
+  let sumLoop60 = 0
+  let minLoop60 = 1
+  let sumLoop120 = 0
+  let minLoop120 = 1
   let sumLen3 = 0
   let sumLen45 = 0
-  let maxLoopAll = 0
-  for (let t = 1; t <= CLB_NUC_BEATS; t += 1) {
-    maxLoopAll = Math.max(maxLoopAll, pLoopHist[t]!)
+  let maxLoop60 = 0
+  for (let t = 1; t <= CLB_NUC_EXTENDED_BEATS; t += 1) {
+    const v = pLoopHist[t]!
+    if (t <= CLB_NUC_BEATS) {
+      maxLoop60 = Math.max(maxLoop60, v)
+      if (t >= 20) {
+        sumLoop60 += v
+        minLoop60 = Math.min(minLoop60, v)
+        sumLen3 += pLen3Hist[t]!
+        sumLen45 += pLen45Hist[t]!
+      }
+    }
     if (t >= 20) {
-      sumLoop += pLoopHist[t]!
-      minLoop = Math.min(minLoop, pLoopHist[t]!)
-      sumLen3 += pLen3Hist[t]!
-      sumLen45 += pLen45Hist[t]!
+      sumLoop120 += v
+      minLoop120 = Math.min(minLoop120, v)
     }
   }
-  const winCount = CLB_NUC_BEATS - 20 + 1
+  const winCount60 = CLB_NUC_BEATS - 20 + 1
+  const winCount120 = CLB_NUC_EXTENDED_BEATS - 20 + 1
   const eThr = 3 * alpha * CLB_SIGMA_E_SU3
   return {
     label,
@@ -2528,12 +2739,16 @@ export function runColdVacuumNucleationTrajectory(
     pLoopT20: pLoopHist[20]!,
     pLoopT40: pLoopHist[40]!,
     pLoopT60: pLoopHist[60]!,
-    pLoopMean20To60: sumLoop / winCount,
-    pLoopMin20To60: minLoop,
-    pLoopMax1To60: maxLoopAll,
-    pLen3Mean20To60: sumLen3 / winCount,
-    pLen45Mean20To60: sumLen45 / winCount,
+    pLoopT120: pLoopHist[120]!,
+    pLoopMean20To60: sumLoop60 / winCount60,
+    pLoopMin20To60: minLoop60,
+    pLoopMean20To120: sumLoop120 / winCount120,
+    pLoopMin20To120: minLoop120,
+    pLoopMax1To60: maxLoop60,
+    pLen3Mean20To60: sumLen3 / winCount60,
+    pLen45Mean20To60: sumLen45 / winCount60,
     radEscapedRGe4T60: radEscapedT60,
+    radEscapedRGe4T120: radEscapedT120,
     maxNormErr,
     roundtripInvErr: Math.sqrt(invErrSq),
   }

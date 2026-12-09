@@ -15,17 +15,21 @@
 //         environment crosstalk (g_cross > 0), plus deterministic global scrambled negative control
 //         U_scram showing Page-like anti-redundant S-curve (zero classical plateau).
 //       * Exact discrete KMS spectral ratio G_>(omega)/G_<(omega) = exp(beta * omega), exact
-//         imaginary-time continuation C_>(t - i beta) = C_<(t), quantum FDT S_sym/chi'' = coth(beta*omega/2),
-//         exact Crooks detailed fluctuation theorem P_F/P_R = (Z_B/Z_A) exp(beta W) (both DeltaF != 0
-//         and symmetric DeltaF = 0), and exact Jarzynski equality <exp(-beta W)> = Z_B / Z_A.
-//       * Exact c = 1 causal wall-reflection boundary t_wall = 2 D_max on finite-depth truncations
-//         of {3,4,3,4} symmetric-shell baths (N_D >= 18^D) vs matched reflecting 1D and 3D boxes.
-//   - Tier B (explicit 24 = 6 + 18 3D {4,3,4} horosphere + radial {3,4,3,4} bulk coupling):
-//       * Live 3D {4,3,4} horosphere slice coupled through its 18 transverse ports into multi-depth
-//         bulk shells (D = 0..D_max), verifying exact local 3D continuity and global norm conservation
-//         N_husk + N_bulk = 1, measuring effective Lindblad damping gamma_eff, and quantifying the
-//         exact non-Markovian memory kernel residual ||Delta_nonMarkov|| from outward sink to strong
-//         bulk-husk backflow.
+//         computational-basis matrix-exponential continuation C_>(t - i beta) = C_<(t), quantum FDT
+//         S_sym/chi'' = coth(beta*omega/2), exact Crooks detailed fluctuation theorem
+//         P_F/P_R = (Z_B/Z_A) exp(beta W) (both DeltaF != 0 and symmetric DeltaF = 0), and exact
+//         Jarzynski equality <exp(-beta W)> = Z_B / Z_A.
+//       * Exact c = 1 unitary survival on a rooted non-amenable branching tree (b = 3, D_max = 5,
+//         364 sites, plus b = 18 cusp tree at D_max = 2, 343 sites) and exact Cartier-Foata
+//         {3,4,3,4} shell-weighted radial adjacency (sqrt(N_{d+1}/N_d)), compared directly against
+//         equal-depth 1D Euclidean lines (D_max = 5 and D_max = 2) past wall reflection (T > 2 D_max)
+//         and a 3D reflecting box, plus causal wall-return boundary t_wall >= 2 D_wall.
+//   - Tier B (explicit 24 = 6 + 18 3D {4,3,4} horosphere + effective radial bulk channel):
+//       * Live 3D {4,3,4} horosphere slice whose 18 transverse bulk ports are reduced to one
+//         effective symmetric radial bulk channel per 3D site (D = 0..D_max), verifying exact local
+//         3D continuity and global norm conservation N_husk + N_bulk = 1, measuring effective
+//         Lindblad damping gamma_eff, and quantifying the exact non-Markovian memory kernel residual
+//         ||Delta_nonMarkov|| from outward sink to strong bulk-husk backflow.
 // =================================================================================================
 
 // =================================================================================================
@@ -925,6 +929,8 @@ export function runQuantumDarwinismSuite(mode: 'smoke' | 'full'): QuantumDarwini
 export interface KmsBetaReport {
   readonly beta: number
   readonly transitionsChecked: number
+  readonly partitionFuncMatExpDiff: number
+  readonly maxRhoEigOffDiag: number
   readonly maxSpectralKmsRelErr: number
   readonly maxQuantumFdtRelErr: number
   readonly maxTimeDomainKmsErr: number
@@ -944,25 +950,47 @@ export interface SurvivalDynamicsReport {
   readonly stepsT: number
   readonly theta0: number
   readonly thetaBulk: number
-  readonly dMaxDeep: number
-  readonly dMaxWall: number
-  readonly box1DLen: number
+  readonly treeBranchingB: number
+  readonly treeDepthDMax: number
+  readonly treeSites: number
+  readonly treeWallDepth: number
+  readonly treeWallSites: number
+  readonly cuspTreeBranchingB: number
+  readonly cuspTreeDepth: number
+  readonly cuspTreeSites: number
   readonly box3DSide: number
   readonly cuspShellCounts: readonly number[]
   readonly cuspBranchingGe18: boolean
-  readonly deepNormDrift: number
-  readonly wallNormDrift: number
-  readonly box1DNormDrift: number
+  readonly cfRadialSpectralRadius: number
+  readonly lineRadialSpectralRadius: number
+  readonly cfToLineSpectralRatio: number
+  readonly cfRadialEigenResidual: number
+  readonly treeNormDrift: number
+  readonly lineEqualDepthNormDrift: number
+  readonly treeCoherentNormDrift: number
+  readonly treeWallNormDrift: number
+  readonly cuspTreeNormDrift: number
+  readonly lineCuspDepthNormDrift: number
   readonly box3DNormDrift: number
-  readonly deepFinalP0: number
-  readonly deepMaxLateRevival: number
-  readonly wallPreHorizonMaxDiff: number
-  readonly wallFirstDiffTick: number
-  readonly wallPostHorizonMaxDiff: number
-  readonly wallIncoherentPerSiteDilution: number
-  readonly box1DPreHorizonMaxDiff: number
-  readonly box1DMaxLateP0: number
-  readonly box1DMaxRevivalStep: number
+  readonly treeFinalP0: number
+  readonly treeMeanLateP0: number
+  readonly treeMaxLateP0: number
+  readonly lineEqualDepthFinalP0: number
+  readonly lineEqualDepthMeanLateP0: number
+  readonly lineEqualDepthMaxLateP0: number
+  readonly lineEqualDepthMaxRevivalStep: number
+  readonly peakSuppressionRatioD5: number
+  readonly meanSuppressionRatioD5: number
+  readonly treeCoherentVsLineCoherentMaxDiff: number
+  readonly treeCoherentMaxLateP0: number
+  readonly treeWallPreHorizonMaxDiff: number
+  readonly treeWallFirstDiffTick: number
+  readonly treeWallPostHorizonMaxDiff: number
+  readonly cuspTreeMaxLateP0: number
+  readonly cuspTreeMeanLateP0: number
+  readonly lineCuspDepthMaxLateP0: number
+  readonly lineCuspDepthMeanLateP0: number
+  readonly cuspPeakSuppressionRatioD2: number
   readonly box3DFinalP0: number
   readonly box3DMaxLateP0: number
   readonly box3DMaxRevivalStep: number
@@ -1046,23 +1074,84 @@ function matMulC(
   return out
 }
 
-function matExpMinusI(H: readonly (readonly Complex64[])[], tau: number): Complex64[][] {
-  const eig = diagonalizeHermitian(H)
-  const n = H.length
+function matTraceC(A: readonly (readonly Complex64[])[]): Complex64 {
+  let acc = C_ZERO
+  for (let i = 0; i < A.length; i++) {
+    acc = cAdd(acc, at(at(A, i), i))
+  }
+  return acc
+}
+
+function matScaleC(z: Complex64, A: readonly (readonly Complex64[])[]): Complex64[][] {
+  const n = A.length
   const out: Complex64[][] = Array.from({ length: n }, () => new Array<Complex64>(n).fill(C_ZERO))
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
-      let acc = C_ZERO
-      for (let k = 0; k < n; k++) {
-        const phase = cExpI(-tau * at(eig.eigenvalues, k))
-        const vik = at(at(eig.eigenvectors, i), k)
-        const vjkConj = cConj(at(at(eig.eigenvectors, j), k))
-        acc = cAdd(acc, cMul(cMul(vik, phase), vjkConj))
-      }
-      at(out, i)[j] = acc
+      at(out, i)[j] = cMul(z, at(at(A, i), j))
     }
   }
   return out
+}
+
+function matDaggerC(A: readonly (readonly Complex64[])[]): Complex64[][] {
+  const n = A.length
+  const out: Complex64[][] = Array.from({ length: n }, () => new Array<Complex64>(n).fill(C_ZERO))
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      at(out, i)[j] = cConj(at(at(A, j), i))
+    }
+  }
+  return out
+}
+
+/**
+ * Direct computational-basis complex matrix exponential `exp(M)` via scaling-and-squaring
+ * Taylor series (`||M / 2^s||_F <= 0.25`, order `18`), completely independent of eigendecomposition.
+ */
+function matExpC(M: readonly (readonly Complex64[])[]): Complex64[][] {
+  const n = M.length
+  let normSq = 0
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      normSq += cAbsSq(at(at(M, i), j))
+    }
+  }
+  const normF = Math.sqrt(normSq)
+  let s = 0
+  let denom = 1
+  while (normF / denom > 0.25) {
+    s++
+    denom *= 2
+  }
+  const invDenom = 1 / denom
+  const X: Complex64[][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (__, j) => cScale(invDenom, at(at(M, i), j))),
+  )
+  let result: Complex64[][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (__, j) => (i === j ? C_ONE : C_ZERO)),
+  )
+  let term: Complex64[][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (__, j) => (i === j ? C_ONE : C_ZERO)),
+  )
+  for (let k = 1; k <= 18; k++) {
+    const prod = matMulC(term, X)
+    const invK = 1 / k
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const scaled = cScale(invK, at(at(prod, i), j))
+        at(term, i)[j] = scaled
+        at(result, i)[j] = cAdd(at(at(result, i), j), scaled)
+      }
+    }
+  }
+  for (let step = 0; step < s; step++) {
+    result = matMulC(result, result)
+  }
+  return result
+}
+
+function matExpMinusI(H: readonly (readonly Complex64[])[], tau: number): Complex64[][] {
+  return matExpC(matScaleC({ re: 0, im: -tau }, H))
 }
 
 function matrixUnitaryErrorN(U: readonly (readonly Complex64[])[]): number {
@@ -1084,7 +1173,7 @@ function matrixUnitaryErrorN(U: readonly (readonly Complex64[])[]): number {
 export function auditKmsAndJarzynskiCrooks(
   betas: readonly number[],
   corruptNonUnitaryQuench = false,
-  corruptWrongSignKms = false,
+  nonGibbsPerturbEps = 0,
 ): {
   readonly hamiltonianDim: number
   readonly eigenResidualA: number
@@ -1228,6 +1317,7 @@ export function auditKmsAndJarzynskiCrooks(
     }
   }
 
+  const vADag = matDaggerC(eigA.eigenvectors)
   const betaReports: KmsBetaReport[] = []
   for (const beta of betas) {
     let zA = 0
@@ -1239,57 +1329,82 @@ export function auditKmsAndJarzynskiCrooks(
       zBSym += Math.exp(-beta * at(eigBSym.eigenvalues, i))
     }
 
-    // Spectral KMS & Quantum FDT
+    // Build rho_beta = exp(-beta H_A) / Tr(exp(-beta H_A)) directly in the computational basis
+    // via scaling-and-squaring complex matrix exponential (independent of eigendecomposition)
+    const expNegBetaH = matExpC(matScaleC({ re: -beta, im: 0 }, hA))
+    const zMat = matTraceC(expNegBetaH).re
+    const partitionFuncMatExpDiff = Math.abs(zMat - zA) / zA
+    const invZMat = 1 / zMat
+    const rho: Complex64[][] = Array.from({ length: n }, (_, i) =>
+      Array.from({ length: n }, (__, j) => {
+        const g = cScale(invZMat, at(at(expNegBetaH, i), j))
+        if (nonGibbsPerturbEps <= 0) return g
+        // Genuine non-Gibbs density-matrix perturbation: rho' = (1 - eps) rho_beta + eps |0><0|
+        const base = cScale(1 - nonGibbsPerturbEps, g)
+        return i === 0 && j === 0 ? { re: base.re + nonGibbsPerturbEps, im: base.im } : base
+      }),
+    )
+
+    // Transform the computational-basis state rho into H_A's eigenbasis: rho_eig = V_A^dagger rho V_A
+    const rhoEig = matMulC(matMulC(vADag, rho), eigA.eigenvectors)
+    let maxRhoEigOffDiag = 0
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue
+        const off = cAbs(at(at(rhoEig, i), j))
+        if (off > maxRhoEigOffDiag) maxRhoEigOffDiag = off
+      }
+    }
+
+    // Spectral KMS & Quantum FDT evaluated from computational-basis matrix populations rho_eig[i][i]
     let transitionsChecked = 0
     let maxSpectralKmsRelErr = 0
     let maxQuantumFdtRelErr = 0
     for (let i = 0; i < n; i++) {
       const ei = at(eigA.eigenvalues, i)
-      const pi = Math.exp(-beta * ei) / zA
+      const pi = at(at(rhoEig, i), i).re
       for (let j = 0; j < n; j++) {
         const ej = at(eigA.eigenvalues, j)
         const omega = ej - ei
         const w = at(at(aEigWeight, i), j)
         if (omega <= 1e-8 || w <= 1e-10) continue
         transitionsChecked++
-        const pj = Math.exp(-beta * ej) / zA
+        const pj = at(at(rhoEig, j), j).re
         const gGt = pi * w
         const gLt = pj * w
         const ratio = gGt / gLt
-        const target = Math.exp((corruptWrongSignKms ? -beta : beta) * omega)
+        const target = Math.exp(beta * omega)
         const kmsErr = Math.abs(ratio - target) / target
         if (kmsErr > maxSpectralKmsRelErr) maxSpectralKmsRelErr = kmsErr
 
         const sSym = 0.5 * (gGt + gLt)
         const chiIm = 0.5 * (gGt - gLt)
-        const fdtActual = sSym / chiIm
+        const fdtActual = Math.abs(chiIm) > 1e-15 ? sSym / chiIm : Number.POSITIVE_INFINITY
         const fdtExpected = 1 / Math.tanh(0.5 * beta * omega)
         const fdtErr = Math.abs(fdtActual - fdtExpected) / fdtExpected
         if (fdtErr > maxQuantumFdtRelErr) maxQuantumFdtRelErr = fdtErr
       }
     }
 
-    // Time-domain KMS analytic continuation: C_>(t - i beta) == C_<(t)
+    // True computational-basis complex matrix-exponential KMS analytic continuation:
+    //   C_>(t - i beta) = Tr(rho * exp(i H (t - i beta)) * A * exp(-i H (t - i beta)) * A)
+    //   C_<(t)          = Tr(rho * A * exp(i H t) * A * exp(-i H t))
+    // evaluated by full 16x16 complex matrix exponentials, matrix multiplication, and trace.
     let maxTimeDomainKmsErr = 0
     for (let k = 0; k <= 10; k++) {
       const t = 0.5 * k
-      let cGtShifted = C_ZERO
-      let cLt = C_ZERO
-      for (let i = 0; i < n; i++) {
-        const ei = at(eigA.eigenvalues, i)
-        for (let j = 0; j < n; j++) {
-          const ej = at(eigA.eigenvalues, j)
-          const w = at(at(aEigWeight, i), j)
-          if (w <= 1e-15) continue
-          const osc = cExpI((ei - ej) * t)
-          // C_>(t - i beta) has factor exp(-beta E_i) * exp(i(E_i - E_j)(t - i beta))
-          //   = exp(-beta E_i) * exp(beta (E_i - E_j)) * osc = exp(-beta E_j) * osc
-          const shiftFactor = Math.exp(-beta * ei + (corruptWrongSignKms ? -beta : beta) * (ei - ej)) / zA
-          const ltFactor = Math.exp(-beta * ej) / zA
-          cGtShifted = cAdd(cGtShifted, cScale(shiftFactor * w, osc))
-          cLt = cAdd(cLt, cScale(ltFactor * w, osc))
-        }
-      }
+      const uRealFwd = matExpC(matScaleC({ re: 0, im: t }, hA))
+      const uRealInv = matExpC(matScaleC({ re: 0, im: -t }, hA))
+      const uShiftFwd = matExpC(matScaleC({ re: beta, im: t }, hA))
+      const uShiftInv = matExpC(matScaleC({ re: -beta, im: -t }, hA))
+
+      const rhoUShiftFwd = matMulC(rho, uShiftFwd)
+      const aUShiftInvA = matMulC(aMat, matMulC(uShiftInv, aMat))
+      const cGtShifted = matTraceC(matMulC(rhoUShiftFwd, aUShiftInvA))
+
+      const aRealT = matMulC(matMulC(uRealFwd, aMat), uRealInv)
+      const cLt = matTraceC(matMulC(matMulC(rho, aMat), aRealT))
+
       const err = cAbs(cSub(cGtShifted, cLt))
       if (err > maxTimeDomainKmsErr) maxTimeDomainKmsErr = err
     }
@@ -1346,6 +1461,8 @@ export function auditKmsAndJarzynskiCrooks(
     betaReports.push({
       beta,
       transitionsChecked,
+      partitionFuncMatExpDiff,
+      maxRhoEigOffDiag,
       maxSpectralKmsRelErr,
       maxQuantumFdtRelErr,
       maxTimeDomainKmsErr,
@@ -1386,18 +1503,48 @@ export function exactCuspShellCounts(maxD: number): number[] {
 }
 
 /**
- * Runs an exact `c = 1` alternating-tick staggered 1-hop unitary walk on sites `0..D_max`
- * (even ticks apply `(0,1), (2,3), ...`; odd ticks apply `(1,2), (3,4), ...`).
- * Round-trip wall reflection from outer wall `D_max` arrives back at `0` at tick `t_wall = 2 D_max`.
+ * Runs an exact `c = 1` alternating-tick staggered 1-hop unitary walk on a rooted `branchingB`-ary
+ * tree of finite depth `dMax` (`N = (b^{dMax+1} - 1)/(b - 1)` for `b > 1`, `N = dMax + 1` for
+ * `b = 1`).
+ *
+ * Each parent `u` at depth `d` couples unitarily to the normalized symmetric mode
+ * `|w_u> = (1/sqrt(b)) sum_{c=0}^{b-1} |child(u, c)>` via the exact `(1 + b) x (1 + b)` star gate
+ * rotating `span{|u>, |w_u>}` by `[[cos theta, -i sin theta], [-i sin theta, cos theta]]` while
+ * fixing the `(b - 1)`-dimensional transverse subspace `|w_u>^perp`.
+ *
+ * When `phaseMixStrength > 0`, a strictly unitary deterministic site phase `exp(i phi_x)` (with
+ * `phi_0 = 0`, prefix-invariant across `dMax` in BFS indexing) breaks `s`-wave recombination across
+ * the `(b - 1)` transverse modes at each branching vertex. Setting `branchingB = 1` collapses the
+ * tree identically to an equal-depth 1D Euclidean chain (`b - 1 = 0` transverse modes).
  */
-export function runStaggeredChainSurvival(
+export function runBranchingTreeSurvival(
+  branchingB: number,
   dMax: number,
   stepsT: number,
   theta0: number,
   thetaBulk: number,
-): { readonly p0Series: readonly number[]; readonly maxNormDrift: number } {
-  const len = dMax + 1
-  const psi: Complex64[] = new Array<Complex64>(len).fill(C_ZERO)
+  phaseMixStrength: number,
+): { readonly sites: number; readonly p0Series: readonly number[]; readonly maxNormDrift: number } {
+  const shellStart: number[] = [0]
+  const shellSize: number[] = [1]
+  for (let d = 1; d <= dMax; d++) {
+    const prevStart = at(shellStart, d - 1)
+    const prevSize = at(shellSize, d - 1)
+    shellStart.push(prevStart + prevSize)
+    shellSize.push(prevSize * branchingB)
+  }
+  const sites = at(shellStart, dMax) + at(shellSize, dMax)
+
+  const phaseExp: Complex64[] = new Array<Complex64>(sites).fill(C_ONE)
+  if (phaseMixStrength !== 0) {
+    for (let x = 1; x < sites; x++) {
+      const hashInt = (x * 37 + (x % 13) * (x % 17) * 11) % 101
+      const phi = phaseMixStrength * 2 * Math.PI * (hashInt / 101)
+      phaseExp[x] = cExpI(phi)
+    }
+  }
+
+  const psi: Complex64[] = new Array<Complex64>(sites).fill(C_ZERO)
   psi[0] = C_ONE
   const p0Series: number[] = [1.0]
   let maxNormDrift = 0
@@ -1406,24 +1553,84 @@ export function runStaggeredChainSurvival(
   const s0 = Math.sin(theta0)
   const cb = Math.cos(thetaBulk)
   const sb = Math.sin(thetaBulk)
+  const invSqrtB = 1 / Math.sqrt(branchingB)
 
   for (let t = 0; t < stepsT; t++) {
-    const start = t % 2
-    for (let x = start; x + 1 < len; x += 2) {
-      const c = x === 0 ? c0 : cb
-      const s = x === 0 ? s0 : sb
-      const a = at(psi, x)
-      const b = at(psi, x + 1)
-      // [[c, -i s], [-i s, c]]
-      psi[x] = { re: c * a.re + s * b.im, im: c * a.im - s * b.re }
-      psi[x + 1] = { re: c * b.re + s * a.im, im: c * b.im - s * a.re }
+    const startDepth = t % 2
+    for (let d = startDepth; d < dMax; d += 2) {
+      const c = d === 0 ? c0 : cb
+      const s = d === 0 ? s0 : sb
+      const pStart = at(shellStart, d)
+      const pCount = at(shellSize, d)
+      const cStart = at(shellStart, d + 1)
+      for (let loc = 0; loc < pCount; loc++) {
+        const u = pStart + loc
+        const cBase = cStart + loc * branchingB
+        let w = C_ZERO
+        for (let j = 0; j < branchingB; j++) {
+          w = cAdd(w, cScale(invSqrtB, at(psi, cBase + j)))
+        }
+        const a = at(psi, u)
+        const newA: Complex64 = { re: c * a.re + s * w.im, im: c * a.im - s * w.re }
+        const newW: Complex64 = { re: c * w.re + s * a.im, im: c * w.im - s * a.re }
+        const deltaW = cSub(newW, w)
+        psi[u] = newA
+        for (let j = 0; j < branchingB; j++) {
+          psi[cBase + j] = cAdd(at(psi, cBase + j), cScale(invSqrtB, deltaW))
+        }
+      }
+    }
+    if (phaseMixStrength !== 0) {
+      for (let x = 1; x < sites; x++) {
+        psi[x] = cMul(at(phaseExp, x), at(psi, x))
+      }
     }
     const drift = Math.abs(stateNormSq(psi) - 1)
     if (drift > maxNormDrift) maxNormDrift = drift
     p0Series.push(cAbsSq(at(psi, 0)))
   }
 
-  return { p0Series, maxNormDrift }
+  return { sites, p0Series, maxNormDrift }
+}
+
+/**
+ * Diagonalizes the exact `{3,4,3,4}` Cartier-Foata shell-weighted radial adjacency matrix
+ * `H_CF[d, d+1] = sqrt(N_{d+1} / N_d)` (`d = 0..dMax-1`) directly from `exactCuspShellCounts(dMax)`
+ * and compares its spectral radius against the equal-depth 1D Euclidean adjacency `H_1D[d, d+1] = 1`.
+ */
+function auditCartierFoataRadialAdjacency(dMax: number): {
+  readonly cfSpectralRadius: number
+  readonly lineSpectralRadius: number
+  readonly cfToLineSpectralRatio: number
+  readonly cfEigenResidual: number
+} {
+  const shells = exactCuspShellCounts(dMax)
+  const n = dMax + 1
+  const hCf: Complex64[][] = Array.from({ length: n }, () => new Array<Complex64>(n).fill(C_ZERO))
+  const h1d: Complex64[][] = Array.from({ length: n }, () => new Array<Complex64>(n).fill(C_ZERO))
+  for (let d = 0; d < dMax; d++) {
+    const w = Math.sqrt(at(shells, d + 1) / at(shells, d))
+    at(hCf, d)[d + 1] = { re: w, im: 0 }
+    at(hCf, d + 1)[d] = { re: w, im: 0 }
+    at(h1d, d)[d + 1] = C_ONE
+    at(h1d, d + 1)[d] = C_ONE
+  }
+  const eigCf = diagonalizeHermitian(hCf)
+  const eig1d = diagonalizeHermitian(h1d)
+  let cfSpectralRadius = 0
+  let lineSpectralRadius = 0
+  for (const e of eigCf.eigenvalues) {
+    if (Math.abs(e) > cfSpectralRadius) cfSpectralRadius = Math.abs(e)
+  }
+  for (const e of eig1d.eigenvalues) {
+    if (Math.abs(e) > lineSpectralRadius) lineSpectralRadius = Math.abs(e)
+  }
+  return {
+    cfSpectralRadius,
+    lineSpectralRadius,
+    cfToLineSpectralRatio: cfSpectralRadius / lineSpectralRadius,
+    cfEigenResidual: eigCf.eigenResidual,
+  }
 }
 
 /**
@@ -1526,14 +1733,16 @@ function runReflecting3DBoxSurvival(
 
 export function runNonAmenableKmsSuite(mode: 'smoke' | 'full'): NonAmenableKmsSuiteReport {
   const betas = mode === 'full' ? [0.5, 1.0, 2.0] : [0.5, 1.0]
-  const kms = auditKmsAndJarzynskiCrooks(betas, false, false)
+  const kms = auditKmsAndJarzynskiCrooks(betas, false, 0)
 
   const stepsT = 60
-  const theta0 = 0.35
+  const theta0 = 0.65
   const thetaBulk = 0.44 * Math.PI
-  const dMaxDeep = 40
-  const dMaxWall = 15
-  const box1DLen = 10
+  const treeBranchingB = 3
+  const treeDepthDMax = 5
+  const treeWallDepth = 3
+  const cuspTreeBranchingB = 18
+  const cuspTreeDepth = 2
   const box3DSide = 5
 
   const cuspShellCounts = exactCuspShellCounts(6)
@@ -1542,47 +1751,93 @@ export function runNonAmenableKmsSuite(mode: 'smoke' | 'full'): NonAmenableKmsSu
     if (at(cuspShellCounts, d + 1) < 18 * at(cuspShellCounts, d)) cuspBranchingGe18 = false
   }
 
-  const deep = runStaggeredChainSurvival(dMaxDeep, stepsT, theta0, thetaBulk)
-  const wall = runStaggeredChainSurvival(dMaxWall, stepsT, theta0, thetaBulk)
-  const box1D = runStaggeredChainSurvival(box1DLen, stepsT, theta0, thetaBulk)
-  const box3D = runReflecting3DBoxSurvival(box3DSide, stepsT, theta0)
+  const cfRadial = auditCartierFoataRadialAdjacency(treeDepthDMax)
 
-  let deepMaxLateRevival = 0
-  for (let t = 20; t <= stepsT; t++) {
-    const inc = at(deep.p0Series, t) - at(deep.p0Series, t - 1)
-    if (inc > deepMaxLateRevival) deepMaxLateRevival = inc
-  }
+  // Primary equal-depth comparison at D_max = 5 over T = 60 beats (6x past wall reflection 2 D_max = 10):
+  //   - Rooted non-amenable b = 3 tree (364 sites) with deterministic site phases
+  //   - Equal-depth 1D Euclidean line (b = 1, 6 sites) with the IDENTICAL depth, angles, and site phase law
+  //   - Zero-phase coherent s-wave controls (phaseMix = 0) proving coherent recombination collapses to 1D
+  const tree = runBranchingTreeSurvival(treeBranchingB, treeDepthDMax, stepsT, theta0, thetaBulk, 1.0)
+  const lineEqualDepth = runBranchingTreeSurvival(1, treeDepthDMax, stepsT, theta0, thetaBulk, 1.0)
+  const treeCoherent = runBranchingTreeSurvival(treeBranchingB, treeDepthDMax, stepsT, theta0, thetaBulk, 0.0)
+  const lineCoherent = runBranchingTreeSurvival(1, treeDepthDMax, stepsT, theta0, thetaBulk, 0.0)
+  const treeWall = runBranchingTreeSurvival(treeBranchingB, treeWallDepth, stepsT, theta0, thetaBulk, 1.0)
 
-  let wallPreHorizonMaxDiff = 0
-  for (let t = 0; t < 2 * dMaxWall; t++) {
-    const diff = Math.abs(at(wall.p0Series, t) - at(deep.p0Series, t))
-    if (diff > wallPreHorizonMaxDiff) wallPreHorizonMaxDiff = diff
+  // Literal {3,4,3,4} b = 18 cusp-branching tree at D_max = 2 (1 + 18 + 324 = 343 sites)
+  // vs equal-depth 1D Euclidean line at D_max = 2 (3 sites) over T = 60 beats (15x past wall reflection)
+  const cuspTree = runBranchingTreeSurvival(cuspTreeBranchingB, cuspTreeDepth, stepsT, theta0, thetaBulk, 1.0)
+  const lineCuspDepth = runBranchingTreeSurvival(1, cuspTreeDepth, stepsT, theta0, thetaBulk, 1.0)
+
+  // 3D reflecting cubic box control (5x5x5 = 125 sites)
+  const box3D = runReflecting3DBoxSurvival(box3DSide, stepsT, 0.35)
+
+  // Late-time window t in [24, 60] (past both initial emission and wall reflection 2 * D_max = 10)
+  const lateStart = 24
+  const lateCount = stepsT - lateStart + 1
+  let treeSumLate = 0
+  let treeMaxLateP0 = 0
+  let lineSumLate = 0
+  let lineEqualDepthMaxLateP0 = 0
+  let lineEqualDepthMaxRevivalStep = 0
+  let treeCoherentMaxLateP0 = 0
+  for (let t = lateStart; t <= stepsT; t++) {
+    const tv = at(tree.p0Series, t)
+    treeSumLate += tv
+    if (tv > treeMaxLateP0) treeMaxLateP0 = tv
+
+    const lv = at(lineEqualDepth.p0Series, t)
+    lineSumLate += lv
+    if (lv > lineEqualDepthMaxLateP0) lineEqualDepthMaxLateP0 = lv
+    const lInc = lv - at(lineEqualDepth.p0Series, t - 1)
+    if (lInc > lineEqualDepthMaxRevivalStep) lineEqualDepthMaxRevivalStep = lInc
+
+    const cv = at(treeCoherent.p0Series, t)
+    if (cv > treeCoherentMaxLateP0) treeCoherentMaxLateP0 = cv
   }
-  let wallFirstDiffTick = -1
-  let wallPostHorizonMaxDiff = 0
+  const treeMeanLateP0 = treeSumLate / lateCount
+  const lineEqualDepthMeanLateP0 = lineSumLate / lateCount
+  const peakSuppressionRatioD5 = lineEqualDepthMaxLateP0 / treeMaxLateP0
+  const meanSuppressionRatioD5 = lineEqualDepthMeanLateP0 / treeMeanLateP0
+
+  let treeCoherentVsLineCoherentMaxDiff = 0
   for (let t = 0; t <= stepsT; t++) {
-    const diff = Math.abs(at(wall.p0Series, t) - at(deep.p0Series, t))
-    if (wallFirstDiffTick === -1 && diff > 1e-12) wallFirstDiffTick = t
-    if (t >= 2 * dMaxWall && diff > wallPostHorizonMaxDiff) wallPostHorizonMaxDiff = diff
+    const diff = Math.abs(at(treeCoherent.p0Series, t) - at(lineCoherent.p0Series, t))
+    if (diff > treeCoherentVsLineCoherentMaxDiff) treeCoherentVsLineCoherentMaxDiff = diff
   }
 
-  let box1DPreHorizonMaxDiff = 0
-  for (let t = 0; t < 2 * box1DLen; t++) {
-    const diff = Math.abs(at(box1D.p0Series, t) - at(deep.p0Series, t))
-    if (diff > box1DPreHorizonMaxDiff) box1DPreHorizonMaxDiff = diff
+  let treeWallPreHorizonMaxDiff = 0
+  for (let t = 0; t <= 2 * treeWallDepth; t++) {
+    const diff = Math.abs(at(treeWall.p0Series, t) - at(tree.p0Series, t))
+    if (diff > treeWallPreHorizonMaxDiff) treeWallPreHorizonMaxDiff = diff
   }
-  let box1DMaxLateP0 = 0
-  let box1DMaxRevivalStep = 0
-  for (let t = 20; t <= stepsT; t++) {
-    const v = at(box1D.p0Series, t)
-    if (v > box1DMaxLateP0) box1DMaxLateP0 = v
-    const inc = v - at(box1D.p0Series, t - 1)
-    if (inc > box1DMaxRevivalStep) box1DMaxRevivalStep = inc
+  let treeWallFirstDiffTick = -1
+  let treeWallPostHorizonMaxDiff = 0
+  for (let t = 0; t <= stepsT; t++) {
+    const diff = Math.abs(at(treeWall.p0Series, t) - at(tree.p0Series, t))
+    if (treeWallFirstDiffTick === -1 && diff > 1e-12) treeWallFirstDiffTick = t
+    if (t >= 2 * treeWallDepth && diff > treeWallPostHorizonMaxDiff) treeWallPostHorizonMaxDiff = diff
   }
+
+  let cuspTreeMaxLateP0 = 0
+  let cuspTreeSumLate = 0
+  let lineCuspDepthMaxLateP0 = 0
+  let lineCuspDepthSumLate = 0
+  for (let t = lateStart; t <= stepsT; t++) {
+    const cv = at(cuspTree.p0Series, t)
+    cuspTreeSumLate += cv
+    if (cv > cuspTreeMaxLateP0) cuspTreeMaxLateP0 = cv
+
+    const lv = at(lineCuspDepth.p0Series, t)
+    lineCuspDepthSumLate += lv
+    if (lv > lineCuspDepthMaxLateP0) lineCuspDepthMaxLateP0 = lv
+  }
+  const cuspTreeMeanLateP0 = cuspTreeSumLate / lateCount
+  const lineCuspDepthMeanLateP0 = lineCuspDepthSumLate / lateCount
+  const cuspPeakSuppressionRatioD2 = lineCuspDepthMaxLateP0 / cuspTreeMaxLateP0
 
   let box3DMaxLateP0 = 0
   let box3DMaxRevivalStep = 0
-  for (let t = 20; t <= stepsT; t++) {
+  for (let t = lateStart; t <= stepsT; t++) {
     const v = at(box3D.p0Series, t)
     if (v > box3DMaxLateP0) box3DMaxLateP0 = v
     const inc = v - at(box3D.p0Series, t - 1)
@@ -1600,25 +1855,47 @@ export function runNonAmenableKmsSuite(mode: 'smoke' | 'full'): NonAmenableKmsSu
       stepsT,
       theta0,
       thetaBulk,
-      dMaxDeep,
-      dMaxWall,
-      box1DLen,
+      treeBranchingB,
+      treeDepthDMax,
+      treeSites: tree.sites,
+      treeWallDepth,
+      treeWallSites: treeWall.sites,
+      cuspTreeBranchingB,
+      cuspTreeDepth,
+      cuspTreeSites: cuspTree.sites,
       box3DSide,
       cuspShellCounts,
       cuspBranchingGe18,
-      deepNormDrift: deep.maxNormDrift,
-      wallNormDrift: wall.maxNormDrift,
-      box1DNormDrift: box1D.maxNormDrift,
+      cfRadialSpectralRadius: cfRadial.cfSpectralRadius,
+      lineRadialSpectralRadius: cfRadial.lineSpectralRadius,
+      cfToLineSpectralRatio: cfRadial.cfToLineSpectralRatio,
+      cfRadialEigenResidual: cfRadial.cfEigenResidual,
+      treeNormDrift: tree.maxNormDrift,
+      lineEqualDepthNormDrift: lineEqualDepth.maxNormDrift,
+      treeCoherentNormDrift: treeCoherent.maxNormDrift,
+      treeWallNormDrift: treeWall.maxNormDrift,
+      cuspTreeNormDrift: cuspTree.maxNormDrift,
+      lineCuspDepthNormDrift: lineCuspDepth.maxNormDrift,
       box3DNormDrift: box3D.maxNormDrift,
-      deepFinalP0: at(deep.p0Series, stepsT),
-      deepMaxLateRevival,
-      wallPreHorizonMaxDiff,
-      wallFirstDiffTick,
-      wallPostHorizonMaxDiff,
-      wallIncoherentPerSiteDilution: Math.pow(18, -dMaxWall),
-      box1DPreHorizonMaxDiff,
-      box1DMaxLateP0,
-      box1DMaxRevivalStep,
+      treeFinalP0: at(tree.p0Series, stepsT),
+      treeMeanLateP0,
+      treeMaxLateP0,
+      lineEqualDepthFinalP0: at(lineEqualDepth.p0Series, stepsT),
+      lineEqualDepthMeanLateP0,
+      lineEqualDepthMaxLateP0,
+      lineEqualDepthMaxRevivalStep,
+      peakSuppressionRatioD5,
+      meanSuppressionRatioD5,
+      treeCoherentVsLineCoherentMaxDiff,
+      treeCoherentMaxLateP0,
+      treeWallPreHorizonMaxDiff,
+      treeWallFirstDiffTick,
+      treeWallPostHorizonMaxDiff,
+      cuspTreeMaxLateP0,
+      cuspTreeMeanLateP0,
+      lineCuspDepthMaxLateP0,
+      lineCuspDepthMeanLateP0,
+      cuspPeakSuppressionRatioD2,
       box3DFinalP0: at(box3D.p0Series, stepsT),
       box3DMaxLateP0,
       box3DMaxRevivalStep,
@@ -1627,7 +1904,9 @@ export function runNonAmenableKmsSuite(mode: 'smoke' | 'full'): NonAmenableKmsSu
 }
 
 // =================================================================================================
-// 3. PART 3: DYNAMIC 3D {4,3,4} HOROSPHERE COLUMN-SUM HUSK CLOSURE (24 = 6 LATERAL + 18 BULK)
+// 3. PART 3: DYNAMIC 3D {4,3,4} HOROSPHERE COLUMN-SUM HUSK CLOSURE (EFFECTIVE RADIAL BULK CHANNEL)
+//    Note: The 18 transverse bulk ports per 3D horosphere site are reduced to one effective
+//    symmetric radial bulk channel per 3D site (D = 0..D_max).
 // =================================================================================================
 
 export interface HuskClosureRegimeReport {

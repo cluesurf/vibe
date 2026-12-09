@@ -545,6 +545,7 @@ export function verifyCrt2BankAll1728(): { readonly tested: number; readonly pas
 
 export function verifyCrt4BankOffsets(
   offsets: readonly (readonly [number, number, number, number])[],
+  dropBank1Carry = false,
 ): {
   readonly tested: number
   readonly passed: number
@@ -560,7 +561,9 @@ export function verifyCrt4BankOffsets(
     const triples = Array.from({ length: 4 }, () => new Uint16Array(1728))
     for (let t = 0; t < 20736; t += 1) {
       const b0 = crtBankFrame(s0, t, 1, 4)
-      const b1 = crtBankFrame(s1, t, 2, 3)
+      const b1 = dropBank1Carry
+        ? 3 * (((s1 + t) % 432) % 4) + phiBase(((s1 + t) % 432) % 27, 3, 3)
+        : crtBankFrame(s1, t, 2, 3)
       const b2 = crtBankFrame(s2, t, 3, 2)
       const b3 = crtBankFrame(s3, t, 4, 1)
       const idx = ((b0 * 12 + b1) * 12 + b2) * 12 + b3
@@ -583,7 +586,254 @@ export function verifyCrt4BankOffsets(
   return { tested: offsets.length, passed, all6PairsExact144, all4TriplesExact12 }
 }
 
-export function verifyD4ChromaticLive(): {
+function gcdInt(a: number, b: number): number {
+  let x = Math.abs(a)
+  let y = Math.abs(b)
+  while (y !== 0) {
+    const r = x % y
+    x = y
+    y = r
+  }
+  return x
+}
+
+function dsaturColorGraph(adj: readonly (readonly number[])[]): {
+  readonly colorCount: number
+  readonly colors: readonly number[]
+} {
+  const n = adj.length
+  const colors = new Int32Array(n).fill(-1)
+  const sat: Set<number>[] = Array.from({ length: n }, () => new Set<number>())
+  let maxColor = 0
+  for (let step = 0; step < n; step += 1) {
+    let bestU = -1
+    let bestSat = -1
+    let bestDeg = -1
+    for (let u = 0; u < n; u += 1) {
+      if (colors[u]! >= 0) continue
+      const s = sat[u]!.size
+      const d = adj[u]!.length
+      if (bestU < 0 || s > bestSat || (s === bestSat && d > bestDeg)) {
+        bestU = u
+        bestSat = s
+        bestDeg = d
+      }
+    }
+    let c = 0
+    while (sat[bestU]!.has(c)) c += 1
+    colors[bestU] = c
+    if (c + 1 > maxColor) maxColor = c + 1
+    for (const v of adj[bestU]!) {
+      if (colors[v]! < 0) sat[v]!.add(c)
+    }
+  }
+  return { colorCount: maxColor, colors: Array.from(colors) }
+}
+
+export interface D4TorusChromaticAudit {
+  readonly torusL: number
+  readonly vertices: number
+  readonly edgesD1: number
+  readonly k4CliqueEdges: number
+  readonly hoffmanRatioBound: number
+  readonly chiD1Lower: number
+  readonly chiD1Upper: number
+  readonly chiD1UpperConflicts: number
+  readonly chiD1Exact: number | null
+  readonly colorFnConflicts: number
+}
+
+export function auditD4TorusChromatic(
+  l: number,
+  colorFn: (v: readonly [number, number, number, number]) => number = d4Color4,
+): D4TorusChromaticAudit {
+  const roots = buildD4Roots()
+  const verts: [number, number, number, number][] = []
+  for (let x0 = 0; x0 < l; x0 += 1) {
+    for (let x1 = 0; x1 < l; x1 += 1) {
+      for (let x2 = 0; x2 < l; x2 += 1) {
+        const par = (x0 + x1 + x2) & 1
+        for (let m3 = 0; m3 < l; m3 += 1) {
+          verts.push([x0, x1, x2, 2 * m3 + par])
+        }
+      }
+    }
+  }
+  const n = verts.length
+  const torusIdx = (v: readonly [number, number, number, number]): number => {
+    const q0 = Math.floor(v[0] / l)
+    const r0 = v[0] - l * q0
+    const q1 = Math.floor(v[1] / l)
+    const r1 = v[1] - l * q1
+    const q2 = Math.floor(v[2] / l)
+    const r2 = v[2] - l * q2
+    const adj3 = v[3] - l * (q0 + q1 + q2)
+    const mod2L = 2 * l
+    const r3 = ((adj3 % mod2L) + mod2L) % mod2L
+    return ((r0 * l + r1) * l + r2) * l + (r3 >> 1)
+  }
+
+  const adj1: number[][] = Array.from({ length: n }, () => [])
+  let degSum = 0
+  for (let u = 0; u < n; u += 1) {
+    const v = verts[u]!
+    const nbrSet = new Set<number>()
+    for (const r of roots) {
+      nbrSet.add(torusIdx([v[0] + r[0], v[1] + r[1], v[2] + r[2], v[3] + r[3]]))
+    }
+    const sorted = Array.from(nbrSet).sort((a, b) => a - b)
+    adj1[u] = sorted
+    degSum += sorted.length
+  }
+  const edgesD1 = degSum / 2
+
+  const k4Ids = [
+    torusIdx([0, 0, 0, 0]),
+    torusIdx([1, 1, 0, 0]),
+    torusIdx([1, 0, 1, 0]),
+    torusIdx([1, 0, 0, 1]),
+  ]
+  let k4CliqueEdges = 0
+  for (let i = 0; i < 4; i += 1) {
+    for (let j = i + 1; j < 4; j += 1) {
+      if (adj1[k4Ids[i]!]!.includes(k4Ids[j]!)) k4CliqueEdges += 1
+    }
+  }
+
+  // Exact Hoffman spectral ratio bound over all L^4 - 1 nontrivial dual characters
+  const basisRoots = roots.map(
+    (r): readonly [number, number, number, number] => [
+      r[0],
+      r[1],
+      r[2],
+      (r[3] - r[0] - r[1] - r[2]) / 2,
+    ],
+  )
+  const cosTab = Array.from({ length: l }, (_, k) => Math.cos((TWO_PI * k) / l))
+  let lamMin = Number.POSITIVE_INFINITY
+  for (let m0 = 0; m0 < l; m0 += 1) {
+    for (let m1 = 0; m1 < l; m1 += 1) {
+      for (let m2 = 0; m2 < l; m2 += 1) {
+        for (let m3 = 0; m3 < l; m3 += 1) {
+          if (m0 === 0 && m1 === 0 && m2 === 0 && m3 === 0) continue
+          let lam = 0
+          for (const br of basisRoots) {
+            const dot = (((m0 * br[0] + m1 * br[1] + m2 * br[2] + m3 * br[3]) % l) + l) % l
+            lam += cosTab[dot]!
+          }
+          if (lam < lamMin) lamMin = lam
+        }
+      }
+    }
+  }
+  const hoffmanRatioBound = 1 - 24 / lamMin
+  const hoffmanLower = Math.max(1, Math.ceil(hoffmanRatioBound - 1e-9))
+  const chiD1Lower = Math.max(k4CliqueEdges === 6 ? 4 : 1, hoffmanLower)
+
+  const countConflicts = (cols: readonly number[]): number => {
+    let conf = 0
+    for (let u = 0; u < n; u += 1) {
+      const cu = cols[u]!
+      for (const w of adj1[u]!) {
+        if (w > u && cols[w]! === cu) conf += 1
+      }
+    }
+    return conf
+  }
+
+  const customCols = verts.map((v) => colorFn(v))
+  const colorFnConflicts = countConflicts(customCols)
+  const cols4 = verts.map((v) => d4Color4(v))
+  const conf4 = countConflicts(cols4)
+  let chiD1Upper: number
+  let chiD1UpperConflicts: number
+  if (conf4 === 0) {
+    chiD1Upper = 4
+    chiD1UpperConflicts = 0
+  } else {
+    const ds = dsaturColorGraph(adj1)
+    chiD1Upper = ds.colorCount
+    chiD1UpperConflicts = countConflicts(ds.colors)
+  }
+  const chiD1Exact = chiD1UpperConflicts === 0 && chiD1Lower === chiD1Upper ? chiD1Lower : null
+
+  return {
+    torusL: l,
+    vertices: n,
+    edgesD1,
+    k4CliqueEdges,
+    hoffmanRatioBound,
+    chiD1Lower,
+    chiD1Upper,
+    chiD1UpperConflicts,
+    chiD1Exact,
+    colorFnConflicts,
+  }
+}
+
+export function evalCoprimeStaircaseMaxPairDev(
+  periods: readonly number[] = PRIMES_25_MOD12,
+): {
+  readonly pairsTested: number
+  readonly maxPairDev: number
+  readonly theoryBound: number
+} {
+  const hists = periods.map((p) => {
+    const h = Array.from({ length: 12 }, () => new Array<number>(12).fill(0))
+    for (let a = 0; a < 12; a += 1) {
+      for (let u = a * p; u < (a + 1) * p; u += 1) {
+        h[a]![u % 12] = h[a]![u % 12]! + 1
+      }
+    }
+    return h
+  })
+  let maxPairDev = 0
+  let pairsTested = 0
+  for (let i = 0; i < periods.length; i += 1) {
+    for (let j = i + 1; j < periods.length; j += 1) {
+      pairsTested += 1
+      const pi = periods[i]!
+      const pj = periods[j]!
+      const g = gcdInt(pi, pj)
+      if (g === 1) {
+        const lIj = 12 * pi * pj
+        for (let delta = 0; delta < 12; delta += 1) {
+          for (let a = 0; a < 12; a += 1) {
+            for (let b = 0; b < 12; b += 1) {
+              let cnt = 0
+              for (let r = 0; r < 12; r += 1) {
+                cnt += hists[i]![a]![(r + delta) % 12]! * hists[j]![b]![r]!
+              }
+              const dev = Math.abs(cnt / lIj - 1 / 144)
+              if (dev > maxPairDev) maxPairDev = dev
+            }
+          }
+        }
+      } else {
+        const mI = 12 * pi
+        const mJ = 12 * pj
+        const lIj = (mI / gcdInt(mI, mJ)) * mJ
+        const counts = new Uint32Array(144)
+        for (let t = 0; t < lIj; t += 1) {
+          const a = Math.floor((t % mI) / pi)
+          const b = Math.floor((t % mJ) / pj)
+          counts[a * 12 + b] = counts[a * 12 + b]! + 1
+        }
+        for (let k = 0; k < 144; k += 1) {
+          const dev = Math.abs(counts[k]! / lIj - 1 / 144)
+          if (dev > maxPairDev) maxPairDev = dev
+        }
+      }
+    }
+  }
+  const theoryBound =
+    periods.length >= 2 ? 11 / (144 * periods[0]! * periods[1]!) : 0
+  return { pairsTested, maxPairDev, theoryBound }
+}
+
+export function verifyD4ChromaticLive(
+  color25Fn: (v: readonly [number, number, number, number]) => number = d4Color25,
+): {
   readonly k4CliqueEdges: number
   readonly color4RootConflicts: number
   readonly color25Ball1Distinct: number
@@ -610,10 +860,11 @@ export function verifyD4ChromaticLive(): {
   }
 
   let color4RootConflicts = 0
-  const seen25 = new Set<number>([d4Color25([0, 0, 0, 0])])
+  const originC25 = color25Fn([0, 0, 0, 0])
+  const seen25 = new Set<number>([originC25])
   for (const r of roots) {
     if (d4Color4(r) === d4Color4([0, 0, 0, 0])) color4RootConflicts += 1
-    seen25.add(d4Color25(r))
+    seen25.add(color25Fn(r))
   }
 
   let color25Dist2Conflicts = 0
@@ -626,45 +877,18 @@ export function verifyD4ChromaticLive(): {
         r1[3] + r2[3],
       ]
       if (s[0] === 0 && s[1] === 0 && s[2] === 0 && s[3] === 0) continue
-      if (d4Color25(s) === 0) color25Dist2Conflicts += 1
+      if (color25Fn(s) === originC25) color25Dist2Conflicts += 1
     }
   }
 
-  const hists = PRIMES_25_MOD12.map((p) => {
-    const h = Array.from({ length: 12 }, () => new Array<number>(12).fill(0))
-    for (let a = 0; a < 12; a += 1) {
-      for (let u = a * p; u < (a + 1) * p; u += 1) {
-        h[a]![u % 12] = h[a]![u % 12]! + 1
-      }
-    }
-    return h
-  })
-  let coprime25MaxPairDev = 0
-  for (let i = 0; i < 25; i += 1) {
-    for (let j = i + 1; j < 25; j += 1) {
-      const lIj = 12 * PRIMES_25_MOD12[i]! * PRIMES_25_MOD12[j]!
-      for (let delta = 0; delta < 12; delta += 1) {
-        for (let a = 0; a < 12; a += 1) {
-          for (let b = 0; b < 12; b += 1) {
-            let cnt = 0
-            for (let r = 0; r < 12; r += 1) {
-              cnt += hists[i]![a]![(r + delta) % 12]! * hists[j]![b]![r]!
-            }
-            const dev = Math.abs(cnt / lIj - 1 / 144)
-            if (dev > coprime25MaxPairDev) coprime25MaxPairDev = dev
-          }
-        }
-      }
-    }
-  }
-  const coprime25TheoryBound = 11 / (144 * PRIMES_25_MOD12[0]! * PRIMES_25_MOD12[1]!)
+  const stair = evalCoprimeStaircaseMaxPairDev(PRIMES_25_MOD12)
   return {
     k4CliqueEdges,
     color4RootConflicts,
     color25Ball1Distinct: seen25.size,
     color25Dist2Conflicts,
-    coprime25MaxPairDev,
-    coprime25TheoryBound,
+    coprime25MaxPairDev: stair.maxPairDev,
+    coprime25TheoryBound: stair.theoryBound,
   }
 }
 
