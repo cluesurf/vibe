@@ -1048,7 +1048,7 @@ impl Ads5BulkBraneBvp {
         // 5D bulk-projected metric perturbations h^{(5D)}_{mu nu} = 8 pi G_5 (T_{mu nu} - (1/3) T eta_{mu nu}) G_5(r)
         let h00_bulk = 8.0 * PI * g5_m * (2.0 / 3.0) * g_pos;
         let hss_bulk = 8.0 * PI * g5_m * (1.0 / 3.0) * g_pos;
-        // Numerical momentum-space brane-bending scalar xi^5(k) = (4 pi G_5 / 3) rho_hat(k) / k^2
+        // Exact 3D inverse FT of the brane-bending scalar xi^5(k) = (4 pi G_5 / 3) rho_hat(k) / k^2
         // => (2 / L) xi^5(r) = (2 / L) * (G_5 M) / (3 r) = (2 / 3) (G_4 M / r).
         let xi5_shift = bend_weight * (2.0 / self.l_kk) * (g5_m / (3.0 * r));
 

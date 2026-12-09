@@ -27,7 +27,7 @@ mod su3_iv {
 
 
 
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::f64::consts::PI;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -1478,7 +1478,7 @@ pub(crate) fn wg3_val_iv(p: usize, cyc: &[usize]) -> Iv {
 pub(crate) struct WeingartenSU3Iv {
     pub(crate) perms: Vec<Vec<Vec<usize>>>,
     pub(crate) perm_diff_wg: Vec<Vec<Iv>>,
-    pub(crate) cache: HashMap<(Vec<u8>, Vec<u8>), Iv>,
+    pub(crate) cache: BTreeMap<(Vec<u8>, Vec<u8>), Iv>,
 }
 
 impl WeingartenSU3Iv {
@@ -1511,7 +1511,7 @@ impl WeingartenSU3Iv {
         Self {
             perms,
             perm_diff_wg,
-            cache: HashMap::new(),
+            cache: BTreeMap::new(),
         }
     }
 
@@ -1649,7 +1649,7 @@ pub(crate) struct MonoIv {
 pub(crate) type PolyIv = Vec<MonoIv>;
 
 pub(crate) fn simplify_poly_iv(terms: Vec<MonoIv>) -> PolyIv {
-    let mut map: HashMap<(Vec<u8>, Vec<u8>), Iv> = HashMap::new();
+    let mut map: BTreeMap<(Vec<u8>, Vec<u8>), Iv> = BTreeMap::new();
     for t in terms {
         if t.re.is_zero() {
             continue;
@@ -1838,7 +1838,7 @@ pub(crate) fn build_exact_dyadic_sector_basis(wg: &mut WeingartenSU3Iv, target_w
             }
         }
     }
-    let mut seen: HashSet<(Vec<u8>, Vec<u8>)> = HashSet::new();
+    let mut seen: BTreeSet<(Vec<u8>, Vec<u8>)> = BTreeSet::new();
     let mut try_push = |r_u: Vec<u8>, c_u: Vec<u8>, r_b: Vec<u8>, c_b: Vec<u8>| {
         if w_of(&r_u, &c_u, &r_b, &c_b) != target_w {
             return;
@@ -4536,13 +4536,22 @@ fn certify_s3_k3_bound_interval_proof(r_max: f64, n_sub: usize) -> S3K3IntervalP
             last_da_term = t_da;
             qk = qk.mul(q_iv);
         }
-        // Rigorous positive geometric tail upper bounds (ratio <= (x/4) / ((max_m+1)(max_m+2)) < 0.01)
+        // Rigorous positive geometric tail upper bounds:
+        //   F_1a, F_2a: t_{m+1}/t_m <= (x/4) / ((max_m+1)(max_m+2)) < 0.1
+        //   D_a:        t_{m+1}/t_m = (x/4) / (m(m+3)) <= (x/4) / (max_m(max_m+3)) < 0.1
         let ratio = q_iv.div(Iv::point(((max_m + 1) * (max_m + 2)) as f64));
-        assert!(ratio.hi < 0.1, "series tail ratio too large: {}", ratio.hi);
+        let ratio_da = q_iv.div(Iv::point((max_m * (max_m + 3)) as f64));
+        assert!(
+            ratio.hi < 0.1 && ratio_da.hi < 0.1,
+            "series tail ratio too large: {}, {}",
+            ratio.hi,
+            ratio_da.hi
+        );
         let tail_fac = ratio.div(Iv::ONE.sub(ratio));
+        let tail_fac_da = ratio_da.div(Iv::ONE.sub(ratio_da));
         let f1a_full = Iv::new(f1a.lo, f1a.add(last_f1_term.mul(tail_fac)).hi);
         let f2a_full = Iv::new(f2a.lo, f2a.add(last_f2_term.mul(tail_fac)).hi);
-        let da_full = Iv::new(da.lo, da.add(last_da_term.mul(tail_fac)).hi);
+        let da_full = Iv::new(da.lo, da.add(last_da_term.mul(tail_fac_da)).hi);
 
         let f1 = Iv::ONE.add(x_iv.mul(f1a_full));
         let f2 = Iv::ONE.add(x_iv.mul(f2a_full));
@@ -6426,12 +6435,14 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
                 }
             }
         } else {
-            for i in 0..12 {
-                for j in 0..12 {
-                    let term = q2_k[i].mul(heff1_by_coarse[c_idx][i * 12 + j]).mul(q2_k[j].conj());
-                    s2_mat[i * 12 + j] = s2_mat[i * 12 + j].add(term);
-                }
-            }
+            let q2_norm_sq: f64 = q2_k.iter().map(|z| z.norm_sq()).sum();
+            assert!(
+                q2_norm_sq < 1e-24,
+                "Step 2 aliasing must vanish on nonzero coset c_idx={}: ||q2||^2={}",
+                c_idx,
+                q2_norm_sq
+            );
+            continue;
         }
     }
     let mut p_opt = vec![C64::ZERO; 144];

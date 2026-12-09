@@ -191,6 +191,13 @@ DEFAULT_RUST_CRATES=(
   "husk-confinement-4p1d-rust"
   "gauss-codazzi-husk-gravity-rust"
   "lorentz-rg-finite-link-rust"
+  "yang-mills-crossover-balaban-rust"
+  "chiral-overlap-luscher-smg-rust"
+  "dynamical-husk-backreaction-rust"
+  "parameter-free-yukawa-k19-rust"
+  "unified-u-star-composites-rust"
+  "real-human-eeg-unity-rust"
+  "asymptotic-qldpc-thermo-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -218,8 +225,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 163
-                 zero-dependency Rust crates (161 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 170
+                 zero-dependency Rust crates (168 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

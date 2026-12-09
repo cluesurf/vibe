@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "elapsedMs": 4.446737791000000e3,
+  "elapsedMs": 4.706252208000001e3,
   "determinismNote": "Strictly deterministic fixed-seed SplitMix64 trajectory stream with Box-Muller Gaussian momentum refreshment for symplectic HMC on SU(2) x S^7, cross-checked against exact determinant reweighting on identical ensembles.",
   "octonionAlgebraCheck": {"maxAntisymErr": 0.0, "maxCliffordErr": 0.0, "maxYukawaOrthErr": 1.110223024625157e-16},
   "determinantSignAudit": {

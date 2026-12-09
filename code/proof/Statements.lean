@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,550` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,585` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2546,7 +2546,70 @@ private def manifest_LorentzRGSelfSyncAndFiniteLinkGauge : List Unit := [
   checkHeadline (@Vibe.LorentzRGSelfSyncAndFiniteLinkGauge.thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank)
 ]
 
-/-- Complete `1,550`-theorem manifest aggregator summing ALL `245` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.YangMillsCrossoverAndTightBalaban` (5 headline theorems). -/
+private def manifest_YangMillsCrossoverAndTightBalaban : List Unit := [
+  checkHeadline (@Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_su3_det1_projection_and_s3_gradient_sharpening),
+  checkHeadline (@Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_strong_coupling_collatz_wielandt_push_and_dual_fail),
+  checkHeadline (@Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_exact_chordal_commutator_coercivity_and_optimal_eps),
+  checkHeadline (@Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_tight_balaban_twostep_schur_and_uv_compression),
+  checkHeadline (@Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_detailed_balance_crossover_and_delta27_gap)
+]
+
+/-- `Vibe.ChiralOverlapLuscherAndGaugedSMG` (5 headline theorems). -/
+private def manifest_ChiralOverlapLuscherAndGaugedSMG : List Unit := [
+  checkHeadline (@Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_overlap_ginsparg_wilson_and_luscher_chiral_algebra),
+  checkHeadline (@Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_atiyah_singer_index_trace_and_mode_pairing),
+  checkHeadline (@Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_luscher_berry_curvature_antisymmetry_reality_and_anomaly_cancellation),
+  checkHeadline (@Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_gauged_su2_kramers_positivity_and_wilson_plaquette_invariance),
+  checkHeadline (@Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_gauged_symplectic_hmc_reversibility_and_smg_bilinear_protection)
+]
+
+/-- `Vibe.DynamicalHuskBackreactionAndQuadrupoleGW` (5 headline theorems). -/
+private def manifest_DynamicalHuskBackreactionAndQuadrupoleGW : List Unit := [
+  checkHeadline (@Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_ekg_misner_sharp_hamiltonian_and_lapse_collapse),
+  checkHeadline (@Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_ekg_bianchi_momentum_constraint_compatibility),
+  checkHeadline (@Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_quadrupole_tt_projector_and_einstein_luminosity),
+  checkHeadline (@Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_d4_symanzik_stencil_isotropy_vs_cubic_z3),
+  checkHeadline (@Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_ads5_sms_friedmann_raychaudhuri_and_uv_crossover)
+]
+
+/-- `Vibe.ParameterFreeYukawaAndK19Bounds` (5 headline theorems). -/
+private def manifest_ParameterFreeYukawaAndK19Bounds : List Unit := [
+  checkHeadline (@Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_fixed_point_yukawa_rank_collapse_and_degeneracy),
+  checkHeadline (@Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_cp_fixed_point_jarlskog_vanishing),
+  checkHeadline (@Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_koide_two_thirds_identity),
+  checkHeadline (@Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_modular_departure_hierarchy_scaling),
+  checkHeadline (@Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_pell_lambda_r_k19_unique_bracket)
+]
+
+/-- `Vibe.UnifiedUStarMicroscopicComposites` (5 headline theorems). -/
+private def manifest_UnifiedUStarMicroscopicComposites : List Unit := [
+  checkHeadline (@Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_z3_link_matter_gauss_commutation_and_string_tension),
+  checkHeadline (@Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_d4_3d_stencil_rank4_isotropy_and_gauss_poisson_uniqueness),
+  checkHeadline (@Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_two_fermion_pauli_exchange_splitting_and_bosonic_collapse),
+  checkHeadline (@Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_microscopic_dipole_tree_unitarity_and_exponential_bath_growth),
+  checkHeadline (@Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_2d_plaquette_ks_exact_curl_gauss_c_odd_null_and_scale_ceiling)
+]
+
+/-- `Vibe.RealHumanEEGUnityBoundaryAudit` (5 headline theorems). -/
+private def manifest_RealHumanEEGUnityBoundaryAudit : List Unit := [
+  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_gaussian_mi_nonneg_and_scale_invariance),
+  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_gaussian_petz_wiener_fidelity_bound),
+  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_laminar_noncrossing_and_bipartition_symmetry.{0, 0}),
+  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_page_trend_and_wilcoxon_null_moments),
+  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_volume_conduction_mixing_inflation)
+]
+
+/-- `Vibe.AsymptoticQLDPCAndNonamenableThermodynamics` (5 headline theorems). -/
+private def manifest_AsymptoticQLDPCAndNonamenableThermodynamics : List Unit := [
+  checkHeadline (@Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_congruence_trace_systole_lower_bound),
+  checkHeadline (@Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_bethe_uniqueness_vs_reconstruction_ordering),
+  checkHeadline (@Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_husk_bulk_landauer_keeping_budget),
+  checkHeadline (@Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_wilson_interval_and_threshold_crossing),
+  checkHeadline (@Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_pointer_fragment_cmi_monotonicity_and_no_signaling)
+]
+
+/-- Complete `1,585`-theorem manifest aggregator summing ALL `252` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2792,4 +2855,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_MultiscaleParticlesToAtoms.length +
   manifest_HuskConfinementAnd4p1DLocalization.length +
   manifest_GaussCodazziHuskGravityAndDeSitterDrift.length +
-  manifest_LorentzRGSelfSyncAndFiniteLinkGauge.length
+  manifest_LorentzRGSelfSyncAndFiniteLinkGauge.length +
+  manifest_YangMillsCrossoverAndTightBalaban.length +
+  manifest_ChiralOverlapLuscherAndGaugedSMG.length +
+  manifest_DynamicalHuskBackreactionAndQuadrupoleGW.length +
+  manifest_ParameterFreeYukawaAndK19Bounds.length +
+  manifest_UnifiedUStarMicroscopicComposites.length +
+  manifest_RealHumanEEGUnityBoundaryAudit.length +
+  manifest_AsymptoticQLDPCAndNonamenableThermodynamics.length

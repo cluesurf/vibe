@@ -1187,6 +1187,8 @@ export class AdS5BulkBraneBvp {
     const g5M = this.gm * this.lKk * sourceScale
     const h00Bulk = 8.0 * Math.PI * g5M * (2.0 / 3.0) * gPos
     const hssBulk = 8.0 * Math.PI * g5M * (1.0 / 3.0) * gPos
+    // Exact 3D inverse FT of the brane-bending scalar xi^5(k) = (4 pi G_5 / 3) rho_hat(k) / k^2
+    // => (2 / L) xi^5(r) = (2 / L) * (G_5 M) / (3 r) = (2 / 3) (G_4 M / r).
     const xi5Shift = bendWeight * (2.0 / this.lKk) * (g5M / (3.0 * r))
     const h00 = h00Bulk - xi5Shift
     const hss = spatialWeight * (hssBulk + xi5Shift)

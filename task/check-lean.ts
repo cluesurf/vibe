@@ -1843,6 +1843,48 @@ const REQUIRED_THEOREMS = [
   'thm_lrfl_off_axis_lorentz_contraction_time_dilation_and_interval_invariance',
   'thm_lrfl_finite_j_peter_weyl_link_dimension_and_tail_truncation_bound',
   'thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank',
+  // Vibe.YangMillsCrossoverAndTightBalaban (5 headline)
+  'thm_ymcb_su3_det1_projection_and_s3_gradient_sharpening',
+  'thm_ymcb_strong_coupling_collatz_wielandt_push_and_dual_fail',
+  'thm_ymcb_exact_chordal_commutator_coercivity_and_optimal_eps',
+  'thm_ymcb_tight_balaban_twostep_schur_and_uv_compression',
+  'thm_ymcb_detailed_balance_crossover_and_delta27_gap',
+  // Vibe.ChiralOverlapLuscherAndGaugedSMG (5 headline)
+  'thm_colg_overlap_ginsparg_wilson_and_luscher_chiral_algebra',
+  'thm_colg_atiyah_singer_index_trace_and_mode_pairing',
+  'thm_colg_luscher_berry_curvature_antisymmetry_reality_and_anomaly_cancellation',
+  'thm_colg_gauged_su2_kramers_positivity_and_wilson_plaquette_invariance',
+  'thm_colg_gauged_symplectic_hmc_reversibility_and_smg_bilinear_protection',
+  // Vibe.DynamicalHuskBackreactionAndQuadrupoleGW (5 headline)
+  'thm_dhbg_ekg_misner_sharp_hamiltonian_and_lapse_collapse',
+  'thm_dhbg_ekg_bianchi_momentum_constraint_compatibility',
+  'thm_dhbg_quadrupole_tt_projector_and_einstein_luminosity',
+  'thm_dhbg_d4_symanzik_stencil_isotropy_vs_cubic_z3',
+  'thm_dhbg_ads5_sms_friedmann_raychaudhuri_and_uv_crossover',
+  // Vibe.ParameterFreeYukawaAndK19Bounds (5 headline)
+  'thm_pfyk_fixed_point_yukawa_rank_collapse_and_degeneracy',
+  'thm_pfyk_cp_fixed_point_jarlskog_vanishing',
+  'thm_pfyk_koide_two_thirds_identity',
+  'thm_pfyk_modular_departure_hierarchy_scaling',
+  'thm_pfyk_pell_lambda_r_k19_unique_bracket',
+  // Vibe.UnifiedUStarMicroscopicComposites (5 headline)
+  'thm_uumc_z3_link_matter_gauss_commutation_and_string_tension',
+  'thm_uumc_d4_3d_stencil_rank4_isotropy_and_gauss_poisson_uniqueness',
+  'thm_uumc_two_fermion_pauli_exchange_splitting_and_bosonic_collapse',
+  'thm_uumc_microscopic_dipole_tree_unitarity_and_exponential_bath_growth',
+  'thm_uumc_2d_plaquette_ks_exact_curl_gauss_c_odd_null_and_scale_ceiling',
+  // Vibe.RealHumanEEGUnityBoundaryAudit (5 headline)
+  'thm_rheg_gaussian_mi_nonneg_and_scale_invariance',
+  'thm_rheg_gaussian_petz_wiener_fidelity_bound',
+  'thm_rheg_laminar_noncrossing_and_bipartition_symmetry',
+  'thm_rheg_page_trend_and_wilcoxon_null_moments',
+  'thm_rheg_volume_conduction_mixing_inflation',
+  // Vibe.AsymptoticQLDPCAndNonamenableThermodynamics (5 headline)
+  'thm_aqnt_congruence_trace_systole_lower_bound',
+  'thm_aqnt_bethe_uniqueness_vs_reconstruction_ordering',
+  'thm_aqnt_husk_bulk_landauer_keeping_budget',
+  'thm_aqnt_wilson_interval_and_threshold_crossing',
+  'thm_aqnt_pointer_fragment_cmi_monotonicity_and_no_signaling',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
