@@ -277,6 +277,12 @@ import Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor
 import Vibe.ManyBodyTensorProductTTNAnd3DAtoms
 import Vibe.YMWindowCompressionAndCurvedABgBalaban
 import Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP
+import Vibe.YM16To1CoarseBlockFPGhostAndWindowPush
+import Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap
+import Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure
+import Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF
+import Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking
+import Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -522,6 +528,12 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.ManyBodyTensorProductTTNAnd3DAtoms`: Exponential `3^N` Hilbert vs TTN parameter separation, variational Rayleigh-Ritz and Temple-Weinstein lower bound, Schmidt entanglement positivity vs product zero, 2-electron FCI dimensions and Hund exchange splitting, and 3D `D_4` isotropy invariance of Coulomb and two-electron integrals
 - `Vibe.YMWindowCompressionAndCurvedABgBalaban`: Simplicial Haar-polymer Kotecky-Preiss strong-coupling duality (`N_Haar(4) = 3, N_Haar(5) = 0`), uniform-in-volume continuous-BZ curved-background `A_bg != 0` covariant Hessian Weyl floor, exact all-orders unitary-isometry Duhamel `F_1`-absorption `beta_UV` compression, 2-loop asymptotic-freedom step-scaling shift, and compressed window Tier C honesty
 - `Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP`: Multi-dimensional `Z_3` Gauss commutation and dynamical-link `U_*` confining bag gap, 4D `24 = 6 + 18` column-sum unitary continuity, spontaneous `A_4` clock synchronization Lyapunov descent and jitter floor, bipolar CCEP common-mode rejection and artifact masking, and exact Wilcoxon and Mann-Whitney null moments
+- `Vibe.YM16To1CoarseBlockFPGhostAndWindowPush`: Exact `16`-to-`1` `D_4 / (2 D_4)` spatial/dual coset partition and curved-block Weyl coercivity, Hermitian 1-loop background-field Faddeev-Popov Gribov gap and Slavnov-Taylor BRST `10/3 + 1/3 = 11/3` decomposition, Frobenius/Killing large-field Peierls barrier and ghost action bound, FP-included `beta_UV` (`493/332` single-scale, `1,626` `ln beta`-penalized `SU(2)`; `857/597` single-scale, `2,595` `ln beta`-penalized `SU(3)`) alongside `L^4` Hölder KP (`0.054`/`0.075`) and pure-`Iv` `SU(2) 0.346` / `SU(3) 0.635` strong-coupling records, and candid Clay Tier C honesty
+- `Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap`: Exact `SL(2, C)` multiplicative/inverse closure with quadratic 24D thimble cancellation and Lorentzian 2-simplex rapidity composition, hyperboloidal `scri^+` characteristic factorization and discrete Strand SBP Bondi energy monotonicity, non-conformal `Spin(4)` vierbein Ginsparg-Wilson identity, unimodular `det(diag(1,1,e^{2 phi},e^{-2 phi})) = 1` multi-wavenumber Weyl/Ricci separation, and constructive UV countermodel independence
+- `Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure`: Exact SM16 gauge and mixed-gravitational anomaly cancellation, gauge-invariant additive Lüscher Berry curvature and Chern quantization, 4D Kramers quaternion determinant positivity and Euclidean leapfrog reversibility, finite-size `O(1)` SMG vs `O(V)` Higgs susceptibility separation, and infinite-volume continuum chiral gauge Tier C honesty
+- `Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF`: Two-sided Sipser-Spielman coboundary expansion and box-supported `B_2`-slice Campbell-Quintavalle single-shot soundness, exact `O^+(5, F_7)` opposite-pair trace `-1 mod 7` and `8` commuting ridges (`Delta_plaq = 24`), pure-kernel `KeyTree` `8,857`-vertex `B_3` injectivity and `6`-cycle freeness on `O^+(5, F_{11})`, and kernel-chained `U_4` Benjamini-Schramm + Babson-Benjamini-Grimmett loopy `{3,4,3,4}` FK-free/LRO pinch (`< 2.40` Ising, `< 5.21` Potts-3)
+- `Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking`: Exponential `3^N` Hilbert vs `N * 3 * chi^2` MPO/TTN memory gap at `N = 24`, constructive Rayleigh-Ritz/Weinstein/Kato-Temple spectral brackets, `A_4` `Sym^2_0(R^4)` annihilation with explicit Hermitian coupled block recoil operator `beuaRecoilOp` and dark-state zero mode, exact all-time unitary reversal with closed-box Poincaré no-go, and bare-`U_0` frame-diagonal quadrupole conservation (`Tr(Q(t)^2) = 3/2`) plus `forall N >= 170, 3^N * 8 > 10^80`
+- `Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit`: Exact `2^J`-quotiented Bousso-Polchinski `M_640` flux spacing below `10^{-122}` at `J = 256, q <= 1/24` contrasted against `J = 128, q = 1/24`, `2T = SL(2, 3)` modular Yukawa parameter rigidity and `(4, 8)`/`(6, 6)` `dof = 1` accounting, Pell `k = 19` (`M_Pl_red`) vs `k = 20` (`M_Pl`) Diophantine sensitivity, Stouffer/O'Brien-Fleming familywise control with exact Stage-1 finite-sample Wilcoxon floors, and constructive countermodel independence of all four Tier C boundaries
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
