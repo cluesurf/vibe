@@ -1055,15 +1055,15 @@ export function simulateOpenQasm3QutritUnitary(
     for (let binRow = 0; binRow < dim4; binRow++) {
       if (isCompBin[binRow] === 0) {
         const amp = Math.hypot(colRe[binRow]!, colIm[binRow]!)
-        if (amp > maxLeakageAmplitude) maxLeakageAmplitude = amp
+        if (!Number.isFinite(amp) || amp > maxLeakageAmplitude) maxLeakageAmplitude = amp
       }
     }
     // Check entrywise computational equivalence against exact Z[zeta_9][1/6] matrix
     for (let r3 = 0; r3 < dim3; r3++) {
       const binRow = at(compToBin, r3)
-      const want = nToComplex(at(at(expectedNinthMatrix, r3), c3))
-      const err = Math.hypot(colRe[binRow]! - want.re, colIm[binRow]! - want.im)
-      if (err > maxComputationalEntryError) maxComputationalEntryError = err
+      const [wantRe, wantIm] = nToComplex(at(at(expectedNinthMatrix, r3), c3))
+      const err = Math.hypot(colRe[binRow]! - wantRe, colIm[binRow]! - wantIm)
+      if (!Number.isFinite(err) || err > maxComputationalEntryError) maxComputationalEntryError = err
     }
   }
 
@@ -1073,8 +1073,12 @@ export function simulateOpenQasm3QutritUnitary(
     maxUnitaryError,
     maxLeakageAmplitude,
     maxComputationalEntryError,
-    exactUnitaryEquivalent: maxUnitaryError < 1e-10 && maxComputationalEntryError < 1e-10,
-    zeroLeakage: maxLeakageAmplitude < 1e-12,
+    exactUnitaryEquivalent:
+      Number.isFinite(maxUnitaryError) &&
+      Number.isFinite(maxComputationalEntryError) &&
+      maxUnitaryError < 1e-10 &&
+      maxComputationalEntryError < 1e-10,
+    zeroLeakage: Number.isFinite(maxLeakageAmplitude) && maxLeakageAmplitude < 1e-12,
   }
 }
 

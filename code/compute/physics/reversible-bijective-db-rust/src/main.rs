@@ -198,6 +198,15 @@ fn sum3_sub_word(a: &Word24, b: &Word24) -> Word24 {
 }
 
 #[inline]
+fn sum3_neg_word(a: &Word24) -> Word24 {
+    let mut out = [0i8; TERNARY_SLOTS];
+    for i in 0..TERNARY_SLOTS {
+        out[i] = sum3_neg_trit(a[i]);
+    }
+    out
+}
+
+#[inline]
 fn encode_ternary_field(word: &mut Word24, offset: usize, width: usize, mut val: u16) {
     for i in 0..width {
         let d = (val % 3) as i8;
@@ -1579,13 +1588,15 @@ struct WakeDBResult {
     total_wake_packed_48bit_bytes: usize,
     total_wake_rust_struct_bytes: usize,
     xor_wal_bytes_per_tx: usize,
+    xor_wal_packed_bytes_per_tx: usize,
     xor_wal_total_bytes: usize,
+    xor_wal_packed_total_bytes: usize,
     xor_wal_all_scrubs_exact: bool,
     xor_wal_total_bit_drift: usize,
     xor_wal_commit_ms: f64,
     xor_wal_scrub_tour_ms: f64,
     wake_logical_vs_xor_wal_ratio: f64,
-    wake_packed_vs_xor_wal_ratio: f64,
+    wake_packed_vs_xor_wal_packed_ratio: f64,
     full_snapshot_total_bytes: usize,
     storage_compression_vs_snapshots: f64,
     irreversible_overwrite_collisions: usize,
@@ -1843,8 +1854,10 @@ fn run_wakedb_benchmark(n_slots: usize, n_tx: usize, scrub_tour: &[usize]) -> Wa
     let total_wake_bytes = n_tx * wake_bytes_per_tx;
     let total_wake_packed_48bit_bytes = n_tx * wake_packed_48bit_bytes_per_tx;
     let total_wake_rust_struct_bytes = n_tx * rust_wake_record_struct_bytes;
-    let xor_wal_bytes_per_tx = TERNARY_SLOTS + 8; // 24 B XOR delta + 8 B slot/tick header
+    let xor_wal_bytes_per_tx = TERNARY_SLOTS + 8; // 24 B unpacked XOR delta + 8 B slot/tick header
+    let xor_wal_packed_bytes_per_tx = 6 + 8; // 6 B 48-bit packed XOR delta + 8 B slot/tick header
     let xor_wal_total_bytes = n_tx * xor_wal_bytes_per_tx;
+    let xor_wal_packed_total_bytes = n_tx * xor_wal_packed_bytes_per_tx;
     let full_snapshot_total_bytes = n_tx * n_slots * TERNARY_SLOTS;
 
     WakeDBResult {
@@ -1871,14 +1884,16 @@ fn run_wakedb_benchmark(n_slots: usize, n_tx: usize, scrub_tour: &[usize]) -> Wa
         total_wake_packed_48bit_bytes,
         total_wake_rust_struct_bytes,
         xor_wal_bytes_per_tx,
+        xor_wal_packed_bytes_per_tx,
         xor_wal_total_bytes,
+        xor_wal_packed_total_bytes,
         xor_wal_all_scrubs_exact,
         xor_wal_total_bit_drift,
         xor_wal_commit_ms,
         xor_wal_scrub_tour_ms,
         wake_logical_vs_xor_wal_ratio: (total_wake_bytes as f64) / (xor_wal_total_bytes as f64),
-        wake_packed_vs_xor_wal_ratio: (total_wake_packed_48bit_bytes as f64)
-            / (xor_wal_total_bytes as f64),
+        wake_packed_vs_xor_wal_packed_ratio: (total_wake_packed_48bit_bytes as f64)
+            / (xor_wal_packed_total_bytes as f64),
         full_snapshot_total_bytes,
         storage_compression_vs_snapshots: (full_snapshot_total_bytes as f64)
             / (total_wake_bytes as f64),
@@ -2038,13 +2053,19 @@ fn unpack_wake_slots_to_regs(slots: &[Word24; 2]) -> [i64; 8] {
     regs
 }
 
-/// Exclusive register-lock coordinator coupling `BijectiveFSM` directly onto a 2-slot `WakeDB` log.
+struct ActiveSagaEntry {
+    steps: Vec<Vec<MicroOp>>,
+    saga_deltas: Vec<(usize, Word24)>,
+}
+
+/// Exclusive register-lock coordinator coupling `BijectiveFSM` directly onto an append-only 2-slot `WakeDB` log.
 struct LockedSagaCoordinator {
     regs: [i64; 8],
+    init_wake_slots: [Word24; 2],
     wake_slots: [Word24; 2],
     wake_log: Vec<(usize, Word24)>,
     reg_owner: [Option<u32>; 8],
-    active_steps: HashMap<u32, (Vec<Vec<MicroOp>>, usize)>,
+    active_steps: HashMap<u32, ActiveSagaEntry>,
 }
 
 impl LockedSagaCoordinator {
@@ -2052,6 +2073,7 @@ impl LockedSagaCoordinator {
         let wake_slots = pack_regs_to_wake_slots(&init);
         Self {
             regs: init,
+            init_wake_slots: wake_slots,
             wake_slots,
             wake_log: Vec::new(),
             reg_owner: [None; 8],
@@ -2059,8 +2081,19 @@ impl LockedSagaCoordinator {
         }
     }
 
+    fn wake_log_replay_matches(&self) -> bool {
+        let mut replayed = self.init_wake_slots;
+        for &(slot, ref delta) in &self.wake_log {
+            replayed[slot] = sum3_add_word(&replayed[slot], delta);
+        }
+        replayed == self.wake_slots
+    }
+
     fn begin_saga(&mut self, saga_id: u32, touched_regs: &[usize]) -> Result<(), &'static str> {
         for &r in touched_regs {
+            if r >= 8 {
+                return Err("register_out_of_bounds");
+            }
             if let Some(owner) = self.reg_owner[r] {
                 if owner != saga_id {
                     return Err("register_lock_conflict");
@@ -2072,11 +2105,17 @@ impl LockedSagaCoordinator {
         }
         self.active_steps
             .entry(saga_id)
-            .or_insert_with(|| (Vec::new(), self.wake_log.len()));
+            .or_insert_with(|| ActiveSagaEntry {
+                steps: Vec::new(),
+                saga_deltas: Vec::new(),
+            });
         Ok(())
     }
 
     fn execute_step(&mut self, saga_id: u32, step: &[MicroOp]) -> Result<(), &'static str> {
+        if !self.active_steps.contains_key(&saga_id) {
+            return Err("saga_not_active");
+        }
         for &op in step {
             let needed: Vec<usize> = match op {
                 MicroOp::AddMod { reg, .. }
@@ -2086,7 +2125,7 @@ impl LockedSagaCoordinator {
                 MicroOp::CtrlAddMod { ctrl, target, .. } => vec![ctrl, target],
             };
             for r in needed {
-                if self.reg_owner[r] != Some(saga_id) {
+                if r >= 8 || self.reg_owner[r] != Some(saga_id) {
                     return Err("register_lock_conflict");
                 }
             }
@@ -2094,43 +2133,63 @@ impl LockedSagaCoordinator {
         for &op in step {
             apply_micro_op(&mut self.regs, op);
         }
-        // Commit 2-slot WakeDB SUM_3 delta for exact coupled time-travel rollback
+        // Commit 2-slot WakeDB SUM_3 delta to append-only global log and per-saga delta list
         let next_slots = pack_regs_to_wake_slots(&self.regs);
+        let entry = self
+            .active_steps
+            .get_mut(&saga_id)
+            .expect("active saga verified");
         for s in 0..2 {
             let delta = sum3_sub_word(&next_slots[s], &self.wake_slots[s]);
             self.wake_slots[s] = sum3_add_word(&self.wake_slots[s], &delta);
             self.wake_log.push((s, delta));
+            entry.saga_deltas.push((s, delta));
         }
-        self.active_steps
-            .get_mut(&saga_id)
-            .expect("saga begun")
-            .0
-            .push(step.to_vec());
+        entry.steps.push(step.to_vec());
         Ok(())
     }
 
-    /// Abort saga via algebraic `invert_micro_op` AND coupled `WakeDB` `SUM_3` rewind, asserting parity.
-    fn abort_saga(&mut self, saga_id: u32) -> bool {
-        let (steps, wake_start_tick) = self
-            .active_steps
-            .remove(&saga_id)
-            .expect("active saga present");
-        for step in steps.iter().rev() {
-            for &op in step.iter().rev() {
-                apply_micro_op(&mut self.regs, invert_micro_op(op));
-            }
+    /// Commit an active saga, verifying WakeDB register and log replay parity, and release its exclusive locks.
+    fn commit_saga(&mut self, saga_id: u32) -> bool {
+        if !self.active_steps.contains_key(&saga_id) {
+            return false;
         }
-        while self.wake_log.len() > wake_start_tick {
-            let (slot, delta) = self.wake_log.pop().expect("nonempty wake log");
-            self.wake_slots[slot] = sum3_sub_word(&self.wake_slots[slot], &delta);
+        let parity_ok = unpack_wake_slots_to_regs(&self.wake_slots) == self.regs
+            && self.wake_log_replay_matches();
+        if !parity_ok {
+            return false;
         }
-        let wake_restored = unpack_wake_slots_to_regs(&self.wake_slots);
+        self.active_steps.remove(&saga_id);
         for owner in &mut self.reg_owner {
             if *owner == Some(saga_id) {
                 *owner = None;
             }
         }
-        wake_restored == self.regs
+        true
+    }
+
+    /// Abort saga via algebraic `invert_micro_op` AND per-saga `SUM_3` compensating deltas on the append-only `WakeDB` log.
+    fn abort_saga(&mut self, saga_id: u32) -> bool {
+        let entry = match self.active_steps.remove(&saga_id) {
+            Some(e) => e,
+            None => return false,
+        };
+        for step in entry.steps.iter().rev() {
+            for &op in step.iter().rev() {
+                apply_micro_op(&mut self.regs, invert_micro_op(op));
+            }
+        }
+        for &(slot, ref delta) in entry.saga_deltas.iter().rev() {
+            self.wake_slots[slot] = sum3_sub_word(&self.wake_slots[slot], delta);
+            let neg_delta = sum3_neg_word(delta);
+            self.wake_log.push((slot, neg_delta));
+        }
+        for owner in &mut self.reg_owner {
+            if *owner == Some(saga_id) {
+                *owner = None;
+            }
+        }
+        unpack_wake_slots_to_regs(&self.wake_slots) == self.regs && self.wake_log_replay_matches()
     }
 }
 
@@ -2228,8 +2287,106 @@ struct BijectiveFsmResult {
     locked_interleaved_reg6_after_abort: i64,
     locked_interleaved_exact_restored: bool,
     unlocked_interleaved_reg6_corrupted: i64,
+    disjoint_overlap_conflict_rejected: bool,
+    disjoint_overlap_abort1_parity_ok: bool,
+    disjoint_overlap_commit2_releases_locks: bool,
+    disjoint_overlap_wake_log_entries: usize,
+    disjoint_overlap_final_regs: [i64; 8],
     overwrite_negative_control_distinct_inputs: usize,
     overwrite_negative_control_collisions: usize,
+}
+
+struct DisjointOverlapAudit {
+    conflict_rejected: bool,
+    abort1_parity_ok: bool,
+    commit2_releases_locks: bool,
+    wake_log_entries: usize,
+    final_regs: [i64; 8],
+}
+
+fn run_overlapping_disjoint_saga_audit() -> DisjointOverlapAudit {
+    let init: [i64; 8] = [100, 10, 300, 20, 50, 0, 15, 0];
+    let reserve_step = [
+        MicroOp::AddMod {
+            reg: 0,
+            delta: mod_pos(-10, SAGA_MOD),
+        },
+        MicroOp::AddMod {
+            reg: 1,
+            delta: mod_pos(10, SAGA_MOD),
+        },
+    ];
+    let pay_step = [
+        MicroOp::AddMod {
+            reg: 2,
+            delta: mod_pos(-25, SAGA_MOD),
+        },
+        MicroOp::AddMod {
+            reg: 3,
+            delta: mod_pos(25, SAGA_MOD),
+        },
+    ];
+    let mut coord = LockedSagaCoordinator::new(init);
+
+    let s1_ok = coord.begin_saga(1, &[0, 1]).is_ok()
+        && coord.execute_step(1, &reserve_step).is_ok()
+        && coord.regs == [90, 20, 300, 20, 50, 0, 15, 0];
+    let s2_ok = coord.begin_saga(2, &[2, 3]).is_ok()
+        && coord.execute_step(2, &pay_step).is_ok()
+        && coord.regs == [90, 20, 275, 45, 50, 0, 15, 0];
+    let wake_len_before_abort = coord.wake_log.len();
+
+    // Overlapping contention check across both active sagas
+    let conflict_rejected = coord.begin_saga(3, &[1, 2]).is_err();
+
+    // Abort Saga 1 while Saga 2 remains active: WakeDB parity, append-only log, and selective lock release
+    let abort1_ok = coord.abort_saga(1);
+    let expected_after_abort1: [i64; 8] = [100, 10, 275, 45, 50, 0, 15, 0];
+    let locks_after_abort1_ok = coord.reg_owner[0].is_none()
+        && coord.reg_owner[1].is_none()
+        && coord.reg_owner[2] == Some(2)
+        && coord.reg_owner[3] == Some(2);
+    let wake_append_only_ok =
+        coord.wake_log.len() > wake_len_before_abort && coord.wake_log_replay_matches();
+    let regs_after_abort1_ok = coord.regs == expected_after_abort1
+        && unpack_wake_slots_to_regs(&coord.wake_slots) == expected_after_abort1;
+
+    // Released [0, 1] can immediately be acquired and committed by Saga 3 without disturbing Saga 2
+    let s3_cycle_ok = coord.begin_saga(3, &[0, 1]).is_ok()
+        && coord.commit_saga(3)
+        && coord.reg_owner[0].is_none()
+        && coord.reg_owner[1].is_none()
+        && coord.reg_owner[2] == Some(2)
+        && coord.reg_owner[3] == Some(2);
+    let abort1_parity_ok = s1_ok
+        && s2_ok
+        && abort1_ok
+        && locks_after_abort1_ok
+        && wake_append_only_ok
+        && regs_after_abort1_ok
+        && s3_cycle_ok;
+
+    // Commit Saga 2 -> releases [2, 3], preserves exact state & replay parity, allows Saga 4 on [2, 3]
+    let commit2_ok = coord.commit_saga(2);
+    let locks_after_commit2_ok = coord.reg_owner.iter().all(|o| o.is_none());
+    let regs_after_commit2_ok = coord.regs == expected_after_abort1
+        && unpack_wake_slots_to_regs(&coord.wake_slots) == expected_after_abort1
+        && coord.wake_log_replay_matches();
+    let s4_cycle_ok = coord.begin_saga(4, &[2, 3]).is_ok()
+        && coord.commit_saga(4)
+        && coord.reg_owner.iter().all(|o| o.is_none())
+        && !coord.commit_saga(2)
+        && !coord.abort_saga(1);
+    let commit2_releases_locks =
+        commit2_ok && locks_after_commit2_ok && regs_after_commit2_ok && s4_cycle_ok;
+
+    DisjointOverlapAudit {
+        conflict_rejected,
+        abort1_parity_ok,
+        commit2_releases_locks,
+        wake_log_entries: coord.wake_log.len(),
+        final_regs: coord.regs,
+    }
 }
 
 fn run_bijective_fsm_benchmark(n_orders: usize) -> BijectiveFsmResult {
@@ -2350,16 +2507,25 @@ fn run_bijective_fsm_benchmark(n_orders: usize) -> BijectiveFsmResult {
     let locked_interleaved_reg6_after_abort = locked_coord.regs[6];
     let mut locked_interleaved_exact_restored =
         locked_wake_ok && locked_coord.regs == shared_init && locked_interleaved_reg6_after_abort == 0;
-    // After Saga A aborts and releases locks, Saga B acquires locks and runs + aborts cleanly
+    // After Saga A aborts and releases locks, Saga B acquires locks, runs + aborts cleanly,
+    // then commits cleanly via commit_saga releasing all register locks.
     if locked_coord.begin_saga(2, &[0, 1, 7]).is_ok()
         && locked_coord.execute_step(2, &saga_b[0]).is_ok()
     {
         let b_wake_ok = locked_coord.abort_saga(2);
+        let b_restored = b_wake_ok && locked_coord.regs == shared_init;
+        let b_commit_ok = locked_coord.begin_saga(3, &[0, 1, 7]).is_ok()
+            && locked_coord.execute_step(3, &saga_b[0]).is_ok()
+            && locked_coord.commit_saga(3)
+            && locked_coord.reg_owner.iter().all(|o| o.is_none());
         locked_interleaved_exact_restored =
-            locked_interleaved_exact_restored && b_wake_ok && locked_coord.regs == shared_init;
+            locked_interleaved_exact_restored && b_restored && b_commit_ok;
     } else {
         locked_interleaved_exact_restored = false;
     }
+
+    // 3. Overlapping disjoint-register sagas + commit_saga lock release audit (M-R2-1)
+    let disjoint_overlap = run_overlapping_disjoint_saga_audit();
 
     // Non-injective overwrite negative control (m5): apply overwrite_escrow to 16 distinct pre-states
     let mut seen_pre: HashSet<[i64; 8]> = HashSet::new();
@@ -2390,13 +2556,21 @@ fn run_bijective_fsm_benchmark(n_orders: usize) -> BijectiveFsmResult {
             && domain_guard_rejects_underflow
             && step4_swap_observable
             && locked_interleaved_conflict_rejected
-            && locked_interleaved_exact_restored,
+            && locked_interleaved_exact_restored
+            && disjoint_overlap.conflict_rejected
+            && disjoint_overlap.abort1_parity_ok
+            && disjoint_overlap.commit2_releases_locks,
         domain_guard_rejects_underflow,
         step4_swap_observable,
         locked_interleaved_conflict_rejected,
         locked_interleaved_reg6_after_abort,
         locked_interleaved_exact_restored,
         unlocked_interleaved_reg6_corrupted,
+        disjoint_overlap_conflict_rejected: disjoint_overlap.conflict_rejected,
+        disjoint_overlap_abort1_parity_ok: disjoint_overlap.abort1_parity_ok,
+        disjoint_overlap_commit2_releases_locks: disjoint_overlap.commit2_releases_locks,
+        disjoint_overlap_wake_log_entries: disjoint_overlap.wake_log_entries,
+        disjoint_overlap_final_regs: disjoint_overlap.final_regs,
         overwrite_negative_control_distinct_inputs: seen_pre.len(),
         overwrite_negative_control_collisions: collisions,
     }
@@ -2570,6 +2744,11 @@ fn main() {
         .iter()
         .map(|v| v.to_string())
         .collect();
+    let disjoint_final_regs_str: Vec<String> = fsm
+        .disjoint_overlap_final_regs
+        .iter()
+        .map(|v| v.to_string())
+        .collect();
 
     let json = format!(
         concat!(
@@ -2646,13 +2825,15 @@ fn main() {
             "    \"total_wake_packed_48bit_bytes\": {},\n",
             "    \"total_wake_rust_struct_bytes\": {},\n",
             "    \"xor_wal_bytes_per_tx\": {},\n",
+            "    \"xor_wal_packed_bytes_per_tx\": {},\n",
             "    \"xor_wal_total_bytes\": {},\n",
+            "    \"xor_wal_packed_total_bytes\": {},\n",
             "    \"xor_wal_all_scrubs_exact\": {},\n",
             "    \"xor_wal_total_bit_drift\": {},\n",
             "    \"xor_wal_commit_ms\": {:.3},\n",
             "    \"xor_wal_scrub_tour_ms\": {:.3},\n",
             "    \"wake_logical_vs_xor_wal_ratio\": {:.4},\n",
-            "    \"wake_packed_vs_xor_wal_ratio\": {:.4},\n",
+            "    \"wake_packed_vs_xor_wal_packed_ratio\": {:.4},\n",
             "    \"full_snapshot_total_bytes\": {},\n",
             "    \"storage_compression_vs_snapshots\": {:.2},\n",
             "    \"irreversible_overwrite_collisions\": {},\n",
@@ -2681,6 +2862,11 @@ fn main() {
             "    \"locked_interleaved_reg6_after_abort\": {},\n",
             "    \"locked_interleaved_exact_restored\": {},\n",
             "    \"unlocked_interleaved_reg6_corrupted\": {},\n",
+            "    \"disjoint_overlap_conflict_rejected\": {},\n",
+            "    \"disjoint_overlap_abort1_parity_ok\": {},\n",
+            "    \"disjoint_overlap_commit2_releases_locks\": {},\n",
+            "    \"disjoint_overlap_wake_log_entries\": {},\n",
+            "    \"disjoint_overlap_final_regs\": [{}],\n",
             "    \"overwrite_negative_control_distinct_inputs\": {},\n",
             "    \"overwrite_negative_control_collisions\": {}\n",
             "  }}\n",
@@ -2750,13 +2936,15 @@ fn main() {
         wakedb.total_wake_packed_48bit_bytes,
         wakedb.total_wake_rust_struct_bytes,
         wakedb.xor_wal_bytes_per_tx,
+        wakedb.xor_wal_packed_bytes_per_tx,
         wakedb.xor_wal_total_bytes,
+        wakedb.xor_wal_packed_total_bytes,
         wakedb.xor_wal_all_scrubs_exact,
         wakedb.xor_wal_total_bit_drift,
         wakedb.xor_wal_commit_ms,
         wakedb.xor_wal_scrub_tour_ms,
         wakedb.wake_logical_vs_xor_wal_ratio,
-        wakedb.wake_packed_vs_xor_wal_ratio,
+        wakedb.wake_packed_vs_xor_wal_packed_ratio,
         wakedb.full_snapshot_total_bytes,
         wakedb.storage_compression_vs_snapshots,
         wakedb.irreversible_overwrite_collisions,
@@ -2781,6 +2969,11 @@ fn main() {
         fsm.locked_interleaved_reg6_after_abort,
         fsm.locked_interleaved_exact_restored,
         fsm.unlocked_interleaved_reg6_corrupted,
+        fsm.disjoint_overlap_conflict_rejected,
+        fsm.disjoint_overlap_abort1_parity_ok,
+        fsm.disjoint_overlap_commit2_releases_locks,
+        fsm.disjoint_overlap_wake_log_entries,
+        disjoint_final_regs_str.join(", "),
         fsm.overwrite_negative_control_distinct_inputs,
         fsm.overwrite_negative_control_collisions
     );
@@ -2829,22 +3022,26 @@ fn main() {
         datalog.egraph_scaled_asclog_sweeps_executed
     );
     println!(
-        "  WakeDB (T={}, cusp_alloc={:.2}ms, apply={:.2}ms, struct={}B, xor_wal=32B exact={}, cusp_verified={}, drift={})",
+        "  WakeDB (T={}, cusp_alloc={:.2}ms, apply={:.2}ms, struct={}B, xor_wal=32B/14B ratio={:.4}x/{:.4}x exact={}, cusp_verified={}, drift={})",
         wakedb.n_transactions,
         wakedb.cusp_alloc_ms,
         wakedb.tx_apply_ms,
         wakedb.rust_wake_record_struct_bytes,
+        wakedb.wake_logical_vs_xor_wal_ratio,
+        wakedb.wake_packed_vs_xor_wal_packed_ratio,
         wakedb.xor_wal_all_scrubs_exact,
         wakedb.cusp_records_verified_during_scrub,
         wakedb.total_bit_drift
     );
     println!(
-        "  BijectiveFSM (rollbacks={}/{}, wake_coupled={}, locked_reg6={}, unlocked_corrupted={}, guard={}, swap4={})",
+        "  BijectiveFSM (rollbacks={}/{}, wake_coupled={}, locked_reg6={}, unlocked_corrupted={}, disjoint_abort_ok={}, disjoint_commit_ok={}, guard={}, swap4={})",
         fsm.exact_rollbacks,
         fsm.total_rollbacks_tested,
         fsm.wakedb_coupled_rollbacks_exact,
         fsm.locked_interleaved_reg6_after_abort,
         fsm.unlocked_interleaved_reg6_corrupted,
+        fsm.disjoint_overlap_abort1_parity_ok,
+        fsm.disjoint_overlap_commit2_releases_locks,
         fsm.domain_guard_rejects_underflow,
         fsm.step4_swap_observable
     );
@@ -2959,6 +3156,10 @@ mod tests {
         assert!(r.xor_wal_all_scrubs_exact);
         assert_eq!(r.xor_wal_total_bit_drift, 0);
         assert_eq!(r.xor_wal_bytes_per_tx, 32);
+        assert_eq!(r.xor_wal_packed_bytes_per_tx, 14);
+        assert_eq!(r.xor_wal_packed_total_bytes, 400 * 14);
+        assert!((r.wake_logical_vs_xor_wal_ratio - 1.125).abs() < 1e-9);
+        assert!((r.wake_packed_vs_xor_wal_packed_ratio - (18.0 / 14.0)).abs() < 1e-9);
         assert!(r.rust_wake_record_struct_bytes >= 96);
         assert!(r.tx_commit_ms >= r.cusp_alloc_ms);
         assert!(r.irreversible_overwrite_collisions > 0);
@@ -2980,7 +3181,89 @@ mod tests {
         assert_eq!(r.locked_interleaved_reg6_after_abort, 0);
         assert!(r.locked_interleaved_exact_restored);
         assert_eq!(r.unlocked_interleaved_reg6_corrupted, 724);
+        assert!(r.disjoint_overlap_conflict_rejected);
+        assert!(r.disjoint_overlap_abort1_parity_ok);
+        assert!(r.disjoint_overlap_commit2_releases_locks);
+        assert_eq!(r.disjoint_overlap_wake_log_entries, 6);
+        assert_eq!(r.disjoint_overlap_final_regs, [100, 10, 275, 45, 50, 0, 15, 0]);
         assert_eq!(r.overwrite_negative_control_distinct_inputs, 16);
         assert_eq!(r.overwrite_negative_control_collisions, 15);
+    }
+
+    #[test]
+    fn test_locked_saga_coordinator_overlapping_disjoint_abort_and_commit_release() {
+        let init: [i64; 8] = [100, 10, 300, 20, 50, 0, 15, 0];
+        let reserve = [
+            MicroOp::AddMod {
+                reg: 0,
+                delta: mod_pos(-10, SAGA_MOD),
+            },
+            MicroOp::AddMod {
+                reg: 1,
+                delta: mod_pos(10, SAGA_MOD),
+            },
+        ];
+        let pay = [
+            MicroOp::AddMod {
+                reg: 2,
+                delta: mod_pos(-25, SAGA_MOD),
+            },
+            MicroOp::AddMod {
+                reg: 3,
+                delta: mod_pos(25, SAGA_MOD),
+            },
+        ];
+        let mut coord = LockedSagaCoordinator::new(init);
+
+        assert!(coord.begin_saga(1, &[0, 1]).is_ok());
+        assert!(coord.execute_step(1, &reserve).is_ok());
+        assert_eq!(coord.regs, [90, 20, 300, 20, 50, 0, 15, 0]);
+
+        assert!(coord.begin_saga(2, &[2, 3]).is_ok());
+        assert!(coord.execute_step(2, &pay).is_ok());
+        assert_eq!(coord.regs, [90, 20, 275, 45, 50, 0, 15, 0]);
+        assert_eq!(coord.wake_log.len(), 4);
+
+        // Contention across both active sagas must be rejected
+        assert!(coord.begin_saga(3, &[1, 2]).is_err());
+
+        // Abort Saga 1 while Saga 2 stays active
+        assert!(coord.abort_saga(1));
+        assert_eq!(coord.regs, [100, 10, 275, 45, 50, 0, 15, 0]);
+        assert_eq!(
+            unpack_wake_slots_to_regs(&coord.wake_slots),
+            [100, 10, 275, 45, 50, 0, 15, 0]
+        );
+        assert!(coord.wake_log_replay_matches());
+        assert_eq!(coord.wake_log.len(), 6);
+        assert_eq!(coord.reg_owner[0], None);
+        assert_eq!(coord.reg_owner[1], None);
+        assert_eq!(coord.reg_owner[2], Some(2));
+        assert_eq!(coord.reg_owner[3], Some(2));
+
+        // Saga 3 acquires released [0, 1] and commits cleanly
+        assert!(coord.begin_saga(3, &[0, 1]).is_ok());
+        assert!(coord.commit_saga(3));
+        assert_eq!(coord.reg_owner[0], None);
+        assert_eq!(coord.reg_owner[1], None);
+        assert_eq!(coord.reg_owner[2], Some(2));
+        assert_eq!(coord.reg_owner[3], Some(2));
+
+        // Saga 2 commits and releases [2, 3] cleanly
+        assert!(coord.commit_saga(2));
+        assert_eq!(coord.reg_owner, [None; 8]);
+        assert_eq!(coord.regs, [100, 10, 275, 45, 50, 0, 15, 0]);
+        assert_eq!(
+            unpack_wake_slots_to_regs(&coord.wake_slots),
+            [100, 10, 275, 45, 50, 0, 15, 0]
+        );
+        assert!(coord.wake_log_replay_matches());
+
+        // Subsequent Saga 4 acquires [2, 3] cleanly
+        assert!(coord.begin_saga(4, &[2, 3]).is_ok());
+        assert!(coord.commit_saga(4));
+        assert_eq!(coord.reg_owner, [None; 8]);
+        assert!(!coord.commit_saga(2));
+        assert!(!coord.abort_saga(1));
     }
 }

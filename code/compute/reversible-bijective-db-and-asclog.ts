@@ -1426,11 +1426,13 @@ export interface WakeDBBenchmarkReport {
   readonly totalWakeBytes: number
   readonly totalWakePacked48BitBytes: number
   readonly xorWalBytesPerTx: number
+  readonly xorWalPackedBytesPerTx: number
   readonly xorWalTotalBytes: number
+  readonly xorWalPackedTotalBytes: number
   readonly xorWalAllScrubsExact: boolean
   readonly xorWalTotalBitDrift: number
   readonly wakeLogicalVsXorWalRatio: number
-  readonly wakePackedVsXorWalRatio: number
+  readonly wakePackedVsXorWalPackedRatio: number
   readonly fullSnapshotTotalBytes: number
   readonly storageCompressionVsSnapshots: number
   readonly irreversibleOverwriteCollisions: number
@@ -1860,7 +1862,9 @@ export function runWakeDBBenchmark(
   const totalWakeBytes = nTransactions * wakeBytesPerTx
   const totalWakePacked48BitBytes = nTransactions * wakePacked48BitBytesPerTx
   const xorWalBytesPerTx = TERNARY_SLOTS + 8
+  const xorWalPackedBytesPerTx = 6 + 8
   const xorWalTotalBytes = nTransactions * xorWalBytesPerTx
+  const xorWalPackedTotalBytes = nTransactions * xorWalPackedBytesPerTx
   const fullSnapshotTotalBytes = nTransactions * nSlots * TERNARY_SLOTS
 
   return {
@@ -1880,12 +1884,14 @@ export function runWakeDBBenchmark(
     totalWakeBytes,
     totalWakePacked48BitBytes,
     xorWalBytesPerTx,
+    xorWalPackedBytesPerTx,
     xorWalTotalBytes,
+    xorWalPackedTotalBytes,
     xorWalAllScrubsExact,
     xorWalTotalBitDrift,
     wakeLogicalVsXorWalRatio: xorWalTotalBytes > 0 ? totalWakeBytes / xorWalTotalBytes : 1,
-    wakePackedVsXorWalRatio:
-      xorWalTotalBytes > 0 ? totalWakePacked48BitBytes / xorWalTotalBytes : 1,
+    wakePackedVsXorWalPackedRatio:
+      xorWalPackedTotalBytes > 0 ? totalWakePacked48BitBytes / xorWalPackedTotalBytes : 1,
     fullSnapshotTotalBytes,
     storageCompressionVsSnapshots:
       totalWakeBytes > 0 ? fullSnapshotTotalBytes / totalWakeBytes : 1,
@@ -1958,6 +1964,11 @@ export interface BijectiveFsmBenchmarkReport {
   readonly lockedInterleavedReg6AfterAbort: number
   readonly lockedInterleavedExactRestored: boolean
   readonly unlockedInterleavedReg6Corrupted: number
+  readonly disjointOverlapConflictRejected: boolean
+  readonly disjointOverlapAbort1ParityOk: boolean
+  readonly disjointOverlapCommit2ReleasesLocks: boolean
+  readonly disjointOverlapWakeLogEntries: number
+  readonly disjointOverlapFinalRegs: readonly number[]
   readonly overwriteNegativeControlDistinctInputs: number
   readonly overwriteNegativeControlCollisions: number
 }
@@ -2010,25 +2021,62 @@ export function unpackWakeSlotsToRegs(slots: readonly [Int8Array, Int8Array]): n
   return regs
 }
 
-/** Exclusive register-lock coordinator coupling BijectiveFSM directly onto a 2-slot WakeDB log. */
+/** Exclusive register-lock coordinator coupling BijectiveFSM directly onto an append-only 2-slot WakeDB log. */
 export class LockedSagaCoordinator {
   regs: number[]
+  private readonly initWakeSlots: [Int8Array, Int8Array]
   private wakeSlots: [Int8Array, Int8Array]
   private readonly wakeLog: Array<{ readonly slot: 0 | 1; readonly delta: Int8Array }> = []
   private readonly regOwner: Array<number | null> = new Array<number | null>(8).fill(null)
   private readonly activeSteps = new Map<
     number,
-    { readonly steps: ReversibleSagaStep[]; readonly wakeStartTick: number }
+    {
+      readonly steps: ReversibleSagaStep[]
+      readonly sagaDeltas: Array<{ readonly slot: 0 | 1; readonly delta: Int8Array }>
+    }
   >()
 
   constructor(initRegs: readonly number[]) {
     this.regs = initRegs.slice()
-    this.wakeSlots = packRegsToWakeSlots(this.regs)
+    const packed = packRegsToWakeSlots(this.regs)
+    this.initWakeSlots = [cloneWord24(packed[0]), cloneWord24(packed[1])]
+    this.wakeSlots = [cloneWord24(packed[0]), cloneWord24(packed[1])]
+  }
+
+  get wakeLogLength(): number {
+    return this.wakeLog.length
+  }
+
+  lockOwner(reg: number): number | null {
+    return at(this.regOwner, reg, 'regOwner')
+  }
+
+  allLocksReleased(): boolean {
+    return this.regOwner.every((o) => o === null)
+  }
+
+  wakeSlotsSnapshot(): [Int8Array, Int8Array] {
+    return [cloneWord24(this.wakeSlots[0]), cloneWord24(this.wakeSlots[1])]
+  }
+
+  wakeLogReplayMatches(): boolean {
+    const replayed: [Int8Array, Int8Array] = [
+      cloneWord24(this.initWakeSlots[0]),
+      cloneWord24(this.initWakeSlots[1]),
+    ]
+    for (let i = 0; i < this.wakeLog.length; i++) {
+      const rec = at(this.wakeLog, i, 'wakeLog')
+      replayed[rec.slot] = sum3AddWord(replayed[rec.slot], rec.delta)
+    }
+    return (
+      words24Equal(replayed[0], this.wakeSlots[0]) && words24Equal(replayed[1], this.wakeSlots[1])
+    )
   }
 
   beginSaga(sagaId: number, touchedRegs: readonly number[]): boolean {
     for (let i = 0; i < touchedRegs.length; i++) {
       const r = at(touchedRegs, i)
+      if (r < 0 || r >= 8) return false
       const owner = at(this.regOwner, r)
       if (owner !== null && owner !== sagaId) {
         return false
@@ -2038,12 +2086,14 @@ export class LockedSagaCoordinator {
       this.regOwner[at(touchedRegs, i)] = sagaId
     }
     if (!this.activeSteps.has(sagaId)) {
-      this.activeSteps.set(sagaId, { steps: [], wakeStartTick: this.wakeLog.length })
+      this.activeSteps.set(sagaId, { steps: [], sagaDeltas: [] })
     }
     return true
   }
 
   executeStep(sagaId: number, step: ReversibleSagaStep): boolean {
+    const entry = this.activeSteps.get(sagaId)
+    if (!entry) return false
     for (let i = 0; i < step.ops.length; i++) {
       const op = at(step.ops, i)
       const needed: number[] =
@@ -2053,7 +2103,8 @@ export class LockedSagaCoordinator {
             ? [op.ctrlReg, op.targetReg]
             : [op.reg]
       for (let j = 0; j < needed.length; j++) {
-        if (at(this.regOwner, at(needed, j)) !== sagaId) {
+        const r = at(needed, j)
+        if (r < 0 || r >= 8 || at(this.regOwner, r) !== sagaId) {
           return false
         }
       }
@@ -2065,17 +2116,30 @@ export class LockedSagaCoordinator {
       const delta = sum3SubWord(nextSlots[s], this.wakeSlots[s])
       this.wakeSlots[s] = sum3AddWord(this.wakeSlots[s], delta)
       this.wakeLog.push({ slot: s, delta })
+      entry.sagaDeltas.push({ slot: s, delta })
     }
-    const entry = this.activeSteps.get(sagaId)
-    if (!entry) return false
     entry.steps.push(step)
     return true
   }
 
-  /** Abort saga via algebraic invertMicroOp AND coupled WakeDB SUM_3 rewind, returning parity. */
+  /** Commit an active saga, asserting WakeDB register and log replay parity, and release its locks. */
+  commitSaga(sagaId: number): boolean {
+    if (!this.activeSteps.has(sagaId)) return false
+    const wakeRegs = unpackWakeSlotsToRegs(this.wakeSlots)
+    const parityOk =
+      wakeRegs.every((v, idx) => v === at(this.regs, idx)) && this.wakeLogReplayMatches()
+    if (!parityOk) return false
+    this.activeSteps.delete(sagaId)
+    for (let r = 0; r < 8; r++) {
+      if (this.regOwner[r] === sagaId) this.regOwner[r] = null
+    }
+    return true
+  }
+
+  /** Abort saga via algebraic invertMicroOp AND per-saga compensating SUM_3 deltas on append-only WakeDB log. */
   abortSaga(sagaId: number, options: BijectiveFsmOptions = {}): boolean {
     const entry = this.activeSteps.get(sagaId)
-    if (!entry) throw new Error(`No active saga ${sagaId}`)
+    if (!entry) return false
     this.activeSteps.delete(sagaId)
 
     let state: SagaState = { regs: this.regs }
@@ -2084,16 +2148,18 @@ export class LockedSagaCoordinator {
     }
     this.regs = state.regs
 
-    while (this.wakeLog.length > entry.wakeStartTick) {
-      const rec = this.wakeLog.pop()
-      if (!rec) break
+    // Subtract ONLY this saga's own SUM_3 deltas (Abelian on disjoint locked slices)
+    // and append compensating negated deltas to the append-only wakeLog.
+    for (let i = entry.sagaDeltas.length - 1; i >= 0; i--) {
+      const rec = at(entry.sagaDeltas, i, 'sagaDeltas')
       this.wakeSlots[rec.slot] = sum3SubWord(this.wakeSlots[rec.slot], rec.delta)
+      this.wakeLog.push({ slot: rec.slot, delta: sum3NegWord(rec.delta) })
     }
     const wakeRestored = unpackWakeSlotsToRegs(this.wakeSlots)
     for (let r = 0; r < 8; r++) {
       if (this.regOwner[r] === sagaId) this.regOwner[r] = null
     }
-    return wakeRestored.every((v, idx) => v === at(this.regs, idx))
+    return wakeRestored.every((v, idx) => v === at(this.regs, idx)) && this.wakeLogReplayMatches()
   }
 }
 
@@ -2282,6 +2348,107 @@ export function buildCommerceSaga(
   ]
 }
 
+export interface DisjointOverlapSagaAudit {
+  readonly conflictRejected: boolean
+  readonly abort1ParityOk: boolean
+  readonly commit2ReleasesLocks: boolean
+  readonly wakeLogEntries: number
+  readonly finalRegs: readonly number[]
+}
+
+function regsEqual(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, idx) => v === at(b, idx))
+}
+
+/**
+ * Live overlapping disjoint-register saga test (M-R2-1): verifies per-saga SUM_3 abort on an
+ * append-only WakeDB log while another disjoint saga stays active, plus commitSaga lock release.
+ */
+export function runOverlappingDisjointSagaAudit(): DisjointOverlapSagaAudit {
+  const init = [100, 10, 300, 20, 50, 0, 15, 0]
+  const reserveStep: ReversibleSagaStep = {
+    name: 'reserve_0_1',
+    ops: [
+      { kind: 'add_mod', reg: 0, delta: modPos(-10, SAGA_MOD) },
+      { kind: 'add_mod', reg: 1, delta: modPos(10, SAGA_MOD) },
+    ],
+  }
+  const payStep: ReversibleSagaStep = {
+    name: 'pay_2_3',
+    ops: [
+      { kind: 'add_mod', reg: 2, delta: modPos(-25, SAGA_MOD) },
+      { kind: 'add_mod', reg: 3, delta: modPos(25, SAGA_MOD) },
+    ],
+  }
+  const coord = new LockedSagaCoordinator(init)
+
+  const s1Ok =
+    coord.beginSaga(1, [0, 1]) &&
+    coord.executeStep(1, reserveStep) &&
+    regsEqual(coord.regs, [90, 20, 300, 20, 50, 0, 15, 0])
+  const s2Ok =
+    coord.beginSaga(2, [2, 3]) &&
+    coord.executeStep(2, payStep) &&
+    regsEqual(coord.regs, [90, 20, 275, 45, 50, 0, 15, 0])
+  const wakeLenBeforeAbort = coord.wakeLogLength
+
+  // Contention check overlapping both active sagas
+  const conflictRejected = !coord.beginSaga(3, [1, 2])
+
+  // Abort Saga 1 while Saga 2 stays active
+  const abort1Ok = coord.abortSaga(1)
+  const expectedAfterAbort1 = [100, 10, 275, 45, 50, 0, 15, 0]
+  const locksAfterAbort1Ok =
+    coord.lockOwner(0) === null &&
+    coord.lockOwner(1) === null &&
+    coord.lockOwner(2) === 2 &&
+    coord.lockOwner(3) === 2
+  const wakeAppendOnlyOk = coord.wakeLogLength > wakeLenBeforeAbort && coord.wakeLogReplayMatches()
+  const regsAfterAbort1Ok =
+    regsEqual(coord.regs, expectedAfterAbort1) &&
+    regsEqual(unpackWakeSlotsToRegs(coord.wakeSlotsSnapshot()), expectedAfterAbort1)
+
+  // Released [0, 1] can immediately be acquired and committed by Saga 3 while Saga 2 holds [2, 3]
+  const s3CycleOk =
+    coord.beginSaga(3, [0, 1]) &&
+    coord.commitSaga(3) &&
+    coord.lockOwner(0) === null &&
+    coord.lockOwner(1) === null &&
+    coord.lockOwner(2) === 2 &&
+    coord.lockOwner(3) === 2
+
+  const abort1ParityOk =
+    s1Ok &&
+    s2Ok &&
+    abort1Ok &&
+    locksAfterAbort1Ok &&
+    wakeAppendOnlyOk &&
+    regsAfterAbort1Ok &&
+    s3CycleOk
+
+  // Commit Saga 2 -> releases [2, 3], preserves exact state & replay parity, allows Saga 4 on [2, 3]
+  const commit2Ok = coord.commitSaga(2)
+  const locksAfterCommit2Ok = coord.allLocksReleased()
+  const regsAfterCommit2Ok =
+    regsEqual(coord.regs, expectedAfterAbort1) &&
+    regsEqual(unpackWakeSlotsToRegs(coord.wakeSlotsSnapshot()), expectedAfterAbort1) &&
+    coord.wakeLogReplayMatches()
+  const s4CycleOk =
+    coord.beginSaga(4, [2, 3]) &&
+    coord.commitSaga(4) &&
+    coord.allLocksReleased() &&
+    !coord.commitSaga(2) &&
+    !coord.abortSaga(1)
+
+  return {
+    conflictRejected,
+    abort1ParityOk,
+    commit2ReleasesLocks: commit2Ok && locksAfterCommit2Ok && regsAfterCommit2Ok && s4CycleOk,
+    wakeLogEntries: coord.wakeLogLength,
+    finalRegs: coord.regs.slice(),
+  }
+}
+
 export function runBijectiveFsmBenchmark(
   nOrders = 64,
   options: BijectiveFsmOptions = {},
@@ -2390,13 +2557,20 @@ export function runBijectiveFsmBenchmark(
     lockedCoord.regs.every((v, idx) => v === at(sharedInit, idx))
   if (lockedCoord.beginSaga(2, [0, 1, 7]) && lockedCoord.executeStep(2, at(sagaB, 0))) {
     const bWakeOk = lockedCoord.abortSaga(2, options)
-    lockedInterleavedExactRestored =
-      lockedInterleavedExactRestored &&
-      bWakeOk &&
-      lockedCoord.regs.every((v, idx) => v === at(sharedInit, idx))
+    const bRestored =
+      bWakeOk && lockedCoord.regs.every((v, idx) => v === at(sharedInit, idx))
+    const bCommitOk =
+      lockedCoord.beginSaga(3, [0, 1, 7]) &&
+      lockedCoord.executeStep(3, at(sagaB, 0)) &&
+      lockedCoord.commitSaga(3) &&
+      lockedCoord.allLocksReleased()
+    lockedInterleavedExactRestored = lockedInterleavedExactRestored && bRestored && bCommitOk
   } else {
     lockedInterleavedExactRestored = false
   }
+
+  // 3. Overlapping disjoint-register sagas + commitSaga lock release audit (M-R2-1)
+  const disjointOverlap = runOverlappingDisjointSagaAudit()
 
   // Real non-injective overwrite negative control (m5): apply overwriteEscrow to 16 distinct pre-states
   const preStates = new Set<string>()
@@ -2431,13 +2605,21 @@ export function runBijectiveFsmBenchmark(
       domainGuardRejectsUnderflow &&
       step4SwapObservable &&
       lockedInterleavedConflictRejected &&
-      lockedInterleavedExactRestored,
+      lockedInterleavedExactRestored &&
+      disjointOverlap.conflictRejected &&
+      disjointOverlap.abort1ParityOk &&
+      disjointOverlap.commit2ReleasesLocks,
     domainGuardRejectsUnderflow,
     step4SwapObservable,
     lockedInterleavedConflictRejected,
     lockedInterleavedReg6AfterAbort,
     lockedInterleavedExactRestored,
     unlockedInterleavedReg6Corrupted,
+    disjointOverlapConflictRejected: disjointOverlap.conflictRejected,
+    disjointOverlapAbort1ParityOk: disjointOverlap.abort1ParityOk,
+    disjointOverlapCommit2ReleasesLocks: disjointOverlap.commit2ReleasesLocks,
+    disjointOverlapWakeLogEntries: disjointOverlap.wakeLogEntries,
+    disjointOverlapFinalRegs: disjointOverlap.finalRegs,
     overwriteNegativeControlDistinctInputs: preStates.size,
     overwriteNegativeControlCollisions: collisions,
   }

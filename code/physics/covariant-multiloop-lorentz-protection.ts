@@ -6,15 +6,24 @@
 // Directly mirrors the zero-dependency Rust engine (`code/compute/physics/covariant-multiloop-lorentz-rust/`)
 // and the five constructive Lean 4.35.0 headline theorems in
 // `code/proof/Vibe/CovariantMultiloopLorentzProtection.lean`:
-//   1. Discrete W(F_4) conjugacy (U_f = G^f U_0 G^{-f} and Hurwitz 2T/{+-1} spinor conjugacy) and
-//      the discrete Z_12 Ward identity protecting eps = 0 against equivariant perturbations.
+//   1. Exact non-abelian A_4 = 2T / {+-1} regular-representation Ward identity
+//      (W_g = L_g (x) V_g for all 12 g in A_4 with true Dirac-basis Spin(4) spinor lift V_g
+//      satisfying ||V_g H_f V_g^dag - H_{g*f}||_F < 1e-14 across all 144 pairs) protecting eps = 0
+//      against A_4-commuting perturbations, with cyclic C_12 separated onto its true C_12^f e_0
+//      axes (exact 1/12 quadrupole matching Pillar 4).
 //   2. Purely local unitary odometers (12 / 144 and 12 / 144 / 1,728) annihilating single-bond
-//      and 3-bank cross-dock phase-lock across all asynchronous offsets with zero spatial disorder.
-//   3. All-order 2T/{+-1} Schur-Hurwitz rank-2 projection, explicit 2-loop interacting rainbow
-//      self-energy on D_4 / (L D_4), and cyclic O(a^2) vs palindromic O(a^3) BCH scaling.
-//   4. Exact |V_1> bare-vacuum period-1 obstruction vs zero-extra-bit W(F_4)^+ bare-dock twists
-//      U_B8 = B_8 o U (rank-2 zero, 0 extra bits) and U_C12 = C_12 o U (order 12 on 24 roots,
-//      order 6 on 12 lines, exact rank-4 quartic isotropy, 9x rank-2 drop) over exact Z[zeta_9][1/6].
+//      and 3-bank cross-dock phase-lock across all asynchronous offsets with zero spatial disorder
+//      (noting that periodic 2/3-bank coloring still phase-locks same-bank distance >= 2 pairs).
+//   3. All-order 2T/{+-1} Schur-Hurwitz rank-2 projection, explicit 2-loop interacting boson
+//      vacuum-polarization insertion (Pi_b(k) on D_c(k)^2) and overlapping sunset on D_4 / (L D_4),
+//      and cyclic O(a^2) vs palindromic O(a^3) BCH scaling.
+//   4. 0D single-dock port-symmetry audit (|V_1> bare-vacuum period-1 obstruction, complete
+//      1,152-element W(F_4) census, B_8 / C_12 over exact Z[zeta_9][1/6]) plus constructive proof
+//      of BOTH multi-dock obstructions retracting any 0-bit multi-dock lattice Crab claim:
+//      (i) ballistic cyclotron trapping (sum_{t=0}^7 B_8^t = 0, sum_{t=0}^{11} C_12^t = 0 -> 0
+//          net drift across all 24 D_4 root ports vs 96 sqrt(2) for an internal frame register),
+//      (ii) B_8 off-diagonal symmetric tensor failure on T_01 = e_0 e_1^T + e_1 e_0^T (Frob^2 = 1/2
+//          vs 0 under the 12-state A_4 internal register).
 // =================================================================================================
 
 import {
@@ -198,14 +207,162 @@ export function hurwitzLeftMat(u: readonly [number, number, number, number]): Ma
   ]
 }
 
-export function hurwitzSpinorUnitary(u: readonly [number, number, number, number]): Mat4C {
+function quatSu2(u: readonly [number, number, number, number]): readonly [readonly [C64, C64], readonly [C64, C64]] {
   const [a, b, c, d] = u
-  const s = mat4cId()
-  s[0]![0] = { re: a, im: d }
-  s[0]![1] = { re: b, im: c }
-  s[1]![0] = { re: -b, im: c }
-  s[1]![1] = { re: a, im: -d }
-  return s
+  return [
+    [{ re: a, im: -d }, { re: -c, im: -b }],
+    [{ re: c, im: -b }, { re: a, im: d }],
+  ]
+}
+
+export function weylToDiracMat4(): Mat4C {
+  const s = Math.SQRT1_2
+  const m = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C_ZERO))
+  for (let i = 0; i < 2; i += 1) {
+    m[i]![i] = { re: s, im: 0 }
+    m[i]![i + 2] = { re: s, im: 0 }
+    m[i + 2]![i] = { re: s, im: 0 }
+    m[i + 2]![i + 2] = { re: -s, im: 0 }
+  }
+  return m
+}
+
+export function diracEuclideanGammas(): readonly Mat4C[] {
+  const uWd = weylToDiracMat4()
+  const basis: readonly (readonly [number, number, number, number])[] = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ]
+  return basis.map((e) => {
+    const q = quatSu2(e)
+    const gw = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C_ZERO))
+    for (let i = 0; i < 2; i += 1) {
+      for (let j = 0; j < 2; j += 1) {
+        gw[i]![j + 2] = q[i]![j]!
+        gw[i + 2]![j] = cConj(q[j]![i]!)
+      }
+    }
+    return mat4cConj(uWd, gw)
+  })
+}
+
+/** Unrotated Weyl-basis spinor diag(Q(u), I_2) kept solely as a negative-control mutant target. */
+export function hurwitzWeylSpinorUnitary(u: readonly [number, number, number, number]): Mat4C {
+  const q = quatSu2(u)
+  const w = mat4cId()
+  w[0]![0] = q[0]![0]
+  w[0]![1] = q[0]![1]
+  w[1]![0] = q[1]![0]
+  w[1]![1] = q[1]![1]
+  return w
+}
+
+/** True Dirac-basis Spin(4) unitary spinor lift V_u = U_{W->D} diag(Q(u), I_2) U_{W->D}^dag. */
+export function hurwitzDiracSpinorUnitary(u: readonly [number, number, number, number]): Mat4C {
+  return mat4cConj(weylToDiracMat4(), hurwitzWeylSpinorUnitary(u))
+}
+
+export function a4MulSign(g: number, f: number): { readonly prod: number; readonly sign: number } {
+  const ug = FRAME_AXES_12[g]!
+  const uf = FRAME_AXES_12[f]!
+  const p: readonly [number, number, number, number] = [
+    ug[0] * uf[0] - ug[1] * uf[1] - ug[2] * uf[2] - ug[3] * uf[3],
+    ug[0] * uf[1] + ug[1] * uf[0] + ug[2] * uf[3] - ug[3] * uf[2],
+    ug[0] * uf[2] - ug[1] * uf[3] + ug[2] * uf[0] + ug[3] * uf[1],
+    ug[0] * uf[3] + ug[1] * uf[2] - ug[2] * uf[1] + ug[3] * uf[0],
+  ]
+  for (let h = 0; h < 12; h += 1) {
+    const uh = FRAME_AXES_12[h]!
+    let dPos = 0
+    let dNeg = 0
+    for (let i = 0; i < 4; i += 1) {
+      dPos += Math.abs(p[i]! - uh[i]!)
+      dNeg += Math.abs(p[i]! + uh[i]!)
+    }
+    if (dPos < 1e-12) return { prod: h, sign: 1 }
+    if (dNeg < 1e-12) return { prod: h, sign: -1 }
+  }
+  throw new Error(`Hurwitz product (${g}, ${f}) must lie in +-FRAME_AXES_12`)
+}
+
+export function buildA4CovariantDiracHamiltonian(
+  cMat: Mat4R,
+  frameIdx: number,
+  m0: number,
+  gSq: number,
+  gammasD: readonly Mat4C[],
+): Mat4C {
+  const rF = hurwitzLeftMat(FRAME_AXES_12[frameIdx]!)
+  const k0: readonly [number, number, number, number] = [1.0, 0.3, -0.2, 0.15]
+  const s0: readonly [number, number, number, number] = [0.2, 0.7, 0.4, -0.5]
+  const kf = mat4rVec(rF, k0)
+  const sf = mat4rVec(rF, s0)
+  const cKf = mat4rVec(cMat, kf)
+  const cSf = mat4rVec(cMat, sf)
+  const scalarCorr = kf[0] * cKf[0] + kf[1] * cKf[1] + kf[2] * cKf[2] + kf[3] * cKf[3]
+  const massTerm = m0 * (1 + gSq * scalarCorr)
+  const sEff: readonly [number, number, number, number] = [
+    sf[0] + gSq * cSf[0],
+    sf[1] + gSq * cSf[1],
+    sf[2] + gSq * cSf[2],
+    sf[3] + gSq * cSf[3],
+  ]
+  const h: Mat4C = Array.from({ length: 4 }, (_, i) =>
+    Array.from({ length: 4 }, (__, j) => (i === j ? { re: massTerm, im: 0 } : C_ZERO)),
+  )
+  for (let mu = 0; mu < 4; mu += 1) {
+    for (let nu = 0; nu < 4; nu += 1) {
+      if (mu === nu) continue
+      const coeff = 0.5 * kf[mu]! * sEff[nu]!
+      const comm = mat4cSub(
+        mat4cMul(gammasD[mu]!, gammasD[nu]!),
+        mat4cMul(gammasD[nu]!, gammasD[mu]!),
+      )
+      for (let r = 0; r < 4; r += 1) {
+        for (let c = 0; c < 4; c += 1) {
+          const ic = cMul({ re: 0, im: coeff }, comm[r]![c]!)
+          h[r]![c] = cAdd(h[r]![c]!, ic)
+        }
+      }
+    }
+  }
+  return h
+}
+
+export function buildA4RegularSym48(
+  g: number,
+  vG: Mat4C,
+  a4Table: readonly (readonly number[])[],
+): C64[][] {
+  const w: C64[][] = Array.from({ length: 48 }, () => Array.from({ length: 48 }, () => C_ZERO))
+  for (let f = 0; f < 12; f += 1) {
+    const gf = a4Table[g]![f]!
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        w[gf * 4 + r]![f * 4 + c] = vG[r]![c]!
+      }
+    }
+  }
+  return w
+}
+
+export function evalTracelessQuadOnAxes(
+  weights: readonly number[],
+  axes: readonly (readonly [number, number, number, number])[],
+): { readonly spread: number; readonly frobSq: number } {
+  const m: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+  for (let f = 0; f < weights.length; f += 1) {
+    const u = axes[f]!
+    const wf = weights[f]!
+    for (let i = 0; i < 4; i += 1) {
+      for (let j = 0; j < 4; j += 1) {
+        m[i]![j] = m[i]![j]! + wf * u[i]! * u[j]!
+      }
+    }
+  }
+  return tracelessSym4SpreadAndFrob(m)
 }
 
 export function denseMul(a: readonly (readonly C64[])[], b: readonly (readonly C64[])[]): C64[][] {
@@ -266,78 +423,170 @@ export function buildBlockDiag48(blocks: readonly Mat4C[]): C64[][] {
 }
 
 // =================================================================================================
-// PILLAR 1: DISCRETE CONJUGACY & Z_12 WARD IDENTITY LIVE AUDIT
+// PILLAR 1: NON-ABELIAN A_4 REGULAR-REPRESENTATION WARD IDENTITY & DIRAC-BASIS SPIN(4) LIFT
 // =================================================================================================
 
 export interface LiveWardResult {
-  readonly gOrder12Err: number
-  readonly s12U48CommutatorErr: number
-  readonly maxIsospectralTraceErr: number
-  readonly equivariantCommErr: number
-  readonly equivariantEpsEff: number
-  readonly equivariantQuadFrobSq: number
-  readonly breakingCommErr: number
-  readonly breakingEpsEff: number
-  readonly breakingQuadFrobSq: number
+  readonly a4GroupMulMaxErr: number
+  readonly a4IsNonAbelian: boolean
+  readonly a4MaxElementOrder: number
+  readonly a4SpinorMaxUnitarityErr: number
+  readonly a4DiracCliffordIntertwinerErr: number
+  readonly a4DistinctHamiltoniansMinSep: number
+  readonly a4DiracSpinorConj144Err: number
+  readonly a4RegHCommutatorErr: number
+  readonly a4RegUCommutatorErr: number
+  readonly a4MaxIsospectralTraceErr: number
+  readonly a4EquivariantCommErr: number
+  readonly a4EquivariantEpsEff: number
+  readonly a4EquivariantQuadFrobSq: number
+  readonly a4BreakingCommErr: number
+  readonly a4BreakingEpsEff: number
+  readonly a4BreakingQuadFrobSq: number
+  readonly c12CyclicOrder12Err: number
+  readonly c12CyclicS12U48CommutatorErr: number
+  readonly c12CyclicTrueOrbitQuadFrobSq: number
 }
 
 export function runPillar1WardAudit(
-  c0Mat: Mat4R,
+  cFrames: readonly Mat4R[],
   lambdaEquiv = 0.05,
   epsBreak = 1e-2,
   m0 = 0.45,
   gSq = G_SQ_QED,
 ): LiveWardResult {
   const aStep = 0.04
-  const h0 = buildFrameDiracHamiltonian({ deltaCOverG2: 0, cMat: c0Mat }, [0.12, 0.05, -0.03], m0, gSq)
-  const u0 = mat4cExpMinusI(h0, aStep)
-  const gMat = mat4rToC(f4CoxeterMat12())
-  const gOrder12Err = mat4cFrob(mat4cSub(mat4cPow(gMat, 12), mat4cId()))
+  const gammasD = diracEuclideanGammas()
+  const uWd = weylToDiracMat4()
 
-  const gPows: Mat4C[] = [mat4cId()]
-  for (let f = 1; f < 12; f += 1) {
-    gPows.push(mat4cMul(gPows[f - 1]!, gMat))
-  }
-  const hConj: Mat4C[] = []
-  const uConj: Mat4C[] = []
-  const trU0 = [1, 2, 3, 4].map((k) => mat4cTrace(mat4cPow(u0, k)))
-  let maxIso = 0
-  for (let f = 0; f < 12; f += 1) {
-    hConj.push(mat4cConj(gPows[f]!, h0))
-    const uf = mat4cConj(gPows[f]!, u0)
-    uConj.push(uf)
-    for (let k = 1; k <= 4; k += 1) {
-      const diff = cSub(mat4cTrace(mat4cPow(uf, k)), trU0[k - 1]!)
-      const mag = Math.sqrt(cNormSq(diff))
-      if (mag > maxIso) maxIso = mag
+  const rMats = FRAME_AXES_12.map((u) => hurwitzLeftMat(u))
+  const a4Table: number[][] = Array.from({ length: 12 }, () => new Array<number>(12).fill(0))
+  let a4GroupMulMaxErr = 0
+  for (let g = 0; g < 12; g += 1) {
+    for (let f = 0; f < 12; f += 1) {
+      const { prod, sign } = a4MulSign(g, f)
+      a4Table[g]![f] = prod
+      const pm = mat4rMul(rMats[g]!, rMats[f]!)
+      let f2 = 0
+      for (let i = 0; i < 4; i += 1) {
+        for (let j = 0; j < 4; j += 1) {
+          const d = pm[i]![j]! - sign * rMats[prod]![i]![j]!
+          f2 += d * d
+        }
+      }
+      const err = Math.sqrt(f2)
+      if (err > a4GroupMulMaxErr) a4GroupMulMaxErr = err
     }
   }
-  const u48 = buildUnitary48(uConj, 1)
-  const uErrs = denseUnitarityErrors(u48)
-  if (uErrs.leftErr > 1e-12) {
-    throw new Error(`Conjugated U48 unitarity check failed: ${uErrs.leftErr}`)
-  }
-  const s12 = buildS12Operator48(gMat)
-  const s12U48CommutatorErr = denseCommutatorFrob(s12, u48)
 
-  const dh0: Mat4C = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C_ZERO))
-  dh0[0]![0] = { re: 0.41, im: 0 }
-  dh0[1]![1] = { re: -0.17, im: 0 }
-  dh0[2]![2] = { re: 0.29, im: 0 }
-  dh0[3]![3] = { re: -0.53, im: 0 }
-  dh0[0]![1] = { re: 0.13, im: -0.07 }
-  dh0[1]![0] = cConj(dh0[0]![1]!)
-  dh0[2]![3] = { re: -0.11, im: 0.19 }
-  dh0[3]![2] = cConj(dh0[2]![3]!)
+  let a4IsNonAbelian = false
+  for (let g = 0; g < 12; g += 1) {
+    for (let h = 0; h < 12; h += 1) {
+      if (a4Table[g]![h] !== a4Table[h]![g]) a4IsNonAbelian = true
+    }
+  }
+  let a4MaxElementOrder = 1
+  for (let g = 0; g < 12; g += 1) {
+    let cur = g
+    let ord = 1
+    while (cur !== 0) {
+      cur = a4Table[g]![cur]!
+      ord += 1
+    }
+    if (ord > a4MaxElementOrder) a4MaxElementOrder = ord
+  }
+
+  const vMats = FRAME_AXES_12.map((u) => hurwitzDiracSpinorUnitary(u))
+  let a4SpinorMaxUnitarityErr = 0
+  let a4DiracCliffordIntertwinerErr = 0
+  for (let g = 0; g < 12; g += 1) {
+    const ue = mat4cFrob(mat4cSub(mat4cMul(mat4cDag(vMats[g]!), vMats[g]!), mat4cId()))
+    if (ue > a4SpinorMaxUnitarityErr) a4SpinorMaxUnitarityErr = ue
+    for (let nu = 0; nu < 4; nu += 1) {
+      const lhs = mat4cConj(vMats[g]!, gammasD[nu]!)
+      const rhs: Mat4C = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C_ZERO))
+      for (let mu = 0; mu < 4; mu += 1) {
+        const coeff = rMats[g]![mu]![nu]!
+        for (let r = 0; r < 4; r += 1) {
+          for (let c = 0; c < 4; c += 1) {
+            rhs[r]![c] = cAdd(rhs[r]![c]!, cScale(gammasD[mu]![r]![c]!, coeff))
+          }
+        }
+      }
+      const ce = mat4cFrob(mat4cSub(lhs, rhs))
+      if (ce > a4DiracCliffordIntertwinerErr) a4DiracCliffordIntertwinerErr = ce
+    }
+  }
+
+  const hFrames = Array.from({ length: 12 }, (_, f) =>
+    buildA4CovariantDiracHamiltonian(cFrames[f]!, f, m0, gSq, gammasD),
+  )
+  const uFrames = hFrames.map((hf) => mat4cExpMinusI(hf, aStep))
+
+  let a4DistinctHamiltoniansMinSep = Number.POSITIVE_INFINITY
+  const trU0 = [1, 2, 3, 4].map((k) => mat4cTrace(mat4cPow(uFrames[0]!, k)))
+  let a4MaxIsospectralTraceErr = 0
+  for (let f = 0; f < 12; f += 1) {
+    for (let fp = f + 1; fp < 12; fp += 1) {
+      const sep = mat4cFrob(mat4cSub(hFrames[f]!, hFrames[fp]!))
+      if (sep < a4DistinctHamiltoniansMinSep) a4DistinctHamiltoniansMinSep = sep
+    }
+    for (let k = 1; k <= 4; k += 1) {
+      const diff = cSub(mat4cTrace(mat4cPow(uFrames[f]!, k)), trU0[k - 1]!)
+      const mag = Math.sqrt(cNormSq(diff))
+      if (mag > a4MaxIsospectralTraceErr) a4MaxIsospectralTraceErr = mag
+    }
+  }
+
+  let a4DiracSpinorConj144Err = 0
+  for (let g = 0; g < 12; g += 1) {
+    for (let f = 0; f < 12; f += 1) {
+      const gf = a4Table[g]![f]!
+      const err = mat4cFrob(mat4cSub(mat4cConj(vMats[g]!, hFrames[f]!), hFrames[gf]!))
+      if (err > a4DiracSpinorConj144Err) a4DiracSpinorConj144Err = err
+    }
+  }
+
+  const hReg = buildBlockDiag48(hFrames)
+  const uReg = buildBlockDiag48(uFrames)
+  const uErrs = denseUnitarityErrors(uReg)
+  if (uErrs.leftErr > 1e-12) {
+    throw new Error(`A_4 regular U_reg unitarity check failed: ${uErrs.leftErr}`)
+  }
+  const wOps = Array.from({ length: 12 }, (_, g) => buildA4RegularSym48(g, vMats[g]!, a4Table))
+  let a4RegHCommutatorErr = 0
+  let a4RegUCommutatorErr = 0
+  for (let g = 0; g < 12; g += 1) {
+    const ch = denseCommutatorFrob(wOps[g]!, hReg)
+    if (ch > a4RegHCommutatorErr) a4RegHCommutatorErr = ch
+    const cu = denseCommutatorFrob(wOps[g]!, uReg)
+    if (cu > a4RegUCommutatorErr) a4RegUCommutatorErr = cu
+  }
+
+  const dh0Weyl: Mat4C = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C_ZERO))
+  dh0Weyl[0]![0] = { re: 0.41, im: 0 }
+  dh0Weyl[1]![1] = { re: -0.17, im: 0 }
+  dh0Weyl[2]![2] = { re: 0.29, im: 0 }
+  dh0Weyl[3]![3] = { re: -0.53, im: 0 }
+  dh0Weyl[0]![1] = { re: 0.13, im: -0.07 }
+  dh0Weyl[1]![0] = cConj(dh0Weyl[0]![1]!)
+  dh0Weyl[2]![3] = { re: -0.11, im: 0.19 }
+  dh0Weyl[3]![2] = cConj(dh0Weyl[2]![3]!)
+  const dh0 = mat4cConj(uWd, dh0Weyl)
 
   const eqBlocks: Mat4C[] = []
   const eqRates: number[] = []
   for (let f = 0; f < 12; f += 1) {
-    const df = mat4cConj(gPows[f]!, dh0).map((row) => row.map((v) => cScale(v, lambdaEquiv)))
+    const df = mat4cConj(vMats[f]!, dh0).map((row) => row.map((v) => cScale(v, lambdaEquiv)))
     eqBlocks.push(df)
-    eqRates.push(mat4cFrob(mat4cAdd(hConj[f]!, df)))
+    eqRates.push(mat4cFrob(mat4cAdd(hFrames[f]!, df)))
   }
-  const eqComm = denseCommutatorFrob(s12, buildBlockDiag48(eqBlocks))
+  const dhEq48 = buildBlockDiag48(eqBlocks)
+  let eqComm = 0
+  for (let g = 0; g < 12; g += 1) {
+    const cg = denseCommutatorFrob(wOps[g]!, dhEq48)
+    if (cg > eqComm) eqComm = cg
+  }
   const eqSum = eqRates.reduce((a, b) => a + b, 0)
   const eqW = eqRates.map((r) => r / eqSum)
   const eqQuad = evalTracelessQuadTensor4(eqW)
@@ -346,25 +595,62 @@ export function runPillar1WardAudit(
   const brRates: number[] = []
   for (let f = 0; f < 12; f += 1) {
     const sc = f === 0 ? 12 * epsBreak : -(12 / 11) * epsBreak
-    const df = hConj[f]!.map((row) => row.map((v) => cScale(v, sc)))
+    const df = hFrames[f]!.map((row) => row.map((v) => cScale(v, sc)))
     brBlocks.push(df)
-    brRates.push(mat4cFrob(mat4cAdd(hConj[f]!, df)))
+    brRates.push(mat4cFrob(mat4cAdd(hFrames[f]!, df)))
   }
-  const brComm = denseCommutatorFrob(s12, buildBlockDiag48(brBlocks))
+  const dhBr48 = buildBlockDiag48(brBlocks)
+  let brComm = 0
+  for (let g = 0; g < 12; g += 1) {
+    const cg = denseCommutatorFrob(wOps[g]!, dhBr48)
+    if (cg > brComm) brComm = cg
+  }
   const brSum = brRates.reduce((a, b) => a + b, 0)
   const brW = brRates.map((r) => r / brSum)
   const brQuad = evalTracelessQuadTensor4(brW)
 
+  // Separated cyclic C_12 orbit evaluated strictly on its true C_12^f e_0 axes (exact 1/12)
+  const c12Real = f4CoxeterMat12()
+  const gC12 = mat4rToC(c12Real)
+  const c12CyclicOrder12Err = mat4cFrob(mat4cSub(mat4cPow(gC12, 12), mat4cId()))
+  const gPows: Mat4C[] = [mat4cId()]
+  for (let f = 1; f < 12; f += 1) gPows.push(mat4cMul(gPows[f - 1]!, gC12))
+  const uC12Blocks = gPows.map((gp) => mat4cConj(gp, uFrames[0]!))
+  const u48C12 = buildUnitary48(uC12Blocks, 1)
+  const s12 = buildS12Operator48(gC12)
+  const c12CyclicS12U48CommutatorErr = denseCommutatorFrob(s12, u48C12)
+  const c12Axes: [number, number, number, number][] = []
+  const c12Rates: number[] = []
+  let vAx: [number, number, number, number] = [1, 0, 0, 0]
+  for (let f = 0; f < 12; f += 1) {
+    c12Axes.push(vAx)
+    vAx = mat4rVec(c12Real, vAx)
+    c12Rates.push(mat4cFrob(mat4cConj(gPows[f]!, hFrames[0]!)))
+  }
+  const c12Sum = c12Rates.reduce((a, b) => a + b, 0)
+  const wC12 = c12Rates.map((r) => r / c12Sum)
+  const c12CyclicTrueOrbitQuadFrobSq = evalTracelessQuadOnAxes(wC12, c12Axes).frobSq
+
   return {
-    gOrder12Err,
-    s12U48CommutatorErr,
-    maxIsospectralTraceErr: maxIso,
-    equivariantCommErr: eqComm,
-    equivariantEpsEff: Math.abs(eqW[0]! - 1 / 12),
-    equivariantQuadFrobSq: eqQuad.frobSq,
-    breakingCommErr: brComm,
-    breakingEpsEff: Math.abs(brW[0]! - 1 / 12),
-    breakingQuadFrobSq: brQuad.frobSq,
+    a4GroupMulMaxErr,
+    a4IsNonAbelian,
+    a4MaxElementOrder,
+    a4SpinorMaxUnitarityErr,
+    a4DiracCliffordIntertwinerErr,
+    a4DistinctHamiltoniansMinSep,
+    a4DiracSpinorConj144Err,
+    a4RegHCommutatorErr,
+    a4RegUCommutatorErr,
+    a4MaxIsospectralTraceErr,
+    a4EquivariantCommErr: eqComm,
+    a4EquivariantEpsEff: Math.abs(eqW[0]! - 1 / 12),
+    a4EquivariantQuadFrobSq: eqQuad.frobSq,
+    a4BreakingCommErr: brComm,
+    a4BreakingEpsEff: Math.abs(brW[0]! - 1 / 12),
+    a4BreakingQuadFrobSq: brQuad.frobSq,
+    c12CyclicOrder12Err,
+    c12CyclicS12U48CommutatorErr,
+    c12CyclicTrueOrbitQuadFrobSq,
   }
 }
 
@@ -522,7 +808,8 @@ function evalLapJet2(
   return { lap, g, h }
 }
 
-export function evalLiveTwoLoopRainbowL4(
+/** Exact 2-loop boson vacuum-polarization insertion (Pi_b(k) on D_c(k)^2) on D_4 / (4 D_4). */
+export function evalLiveTwoLoopBosonVacPolL4(
   m0 = 0.45,
   mPh = 0.35,
 ): {
@@ -783,7 +1070,7 @@ export function evalBchScalingSweep(
 }
 
 // =================================================================================================
-// PILLAR 4: ZERO-EXTRA-BIT BARE-DOCK TWISTS (B_8 & C_12) & |V_1> OBSTRUCTION
+// PILLAR 4: 0D SINGLE-DOCK TWISTS, MULTI-DOCK CYCLOTRON TRAPPING & B_8 OFF-DIAGONAL OBSTRUCTION
 // =================================================================================================
 
 export function buildD4Roots(): readonly (readonly [number, number, number, number])[] {
@@ -850,7 +1137,21 @@ export interface LiveBareTwistSummary {
   readonly c12Rank2E0FrobSq: number
   readonly c12Rank4MaxErr: number
   readonly b8Rank2E0FrobSq: number
-  readonly b8OneLoopDcOverG2: number
+  readonly b8ExternalDiagOneLoopDcOverG2: number
+  readonly b8SumPowersFrob: number
+  readonly c12SumPowersFrob: number
+  readonly b8Cyclotron24PortsMaxNetDisp8: number
+  readonly b8Cyclotron24PortsMaxNetDisp96: number
+  readonly b8Cyclotron24PortsMaxExcursion: number
+  readonly c12Cyclotron24PortsMaxNetDisp12: number
+  readonly c12Cyclotron24PortsMaxNetDisp96: number
+  readonly c12Cyclotron24PortsMaxExcursion: number
+  readonly internalRegisterBallisticDisp96: number
+  readonly b8OffdiagT01FrobSq: number
+  readonly b8OffdiagT01Spread: number
+  readonly a4OffdiagT01FrobSq: number
+  readonly a4OffdiagT01Spread: number
+  readonly zeroBitMultidockCrabResolved: boolean
 }
 
 export function runBareTwistLiveCheck(c0Mat: Mat4R): LiveBareTwistSummary {
@@ -865,14 +1166,23 @@ export function runBareTwistLiveCheck(c0Mat: Mat4R): LiveBareTwistSummary {
   const b8Antipodes = pB8.every((img, s) => pB8[opp[s]!]! === opp[img]!)
 
   const c12Avg: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+  const c12Sum: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
   let v: [number, number, number, number] = [1, 0, 0, 0]
+  let cPow = mat4rId()
   for (let t = 0; t < 12; t += 1) {
     for (let i = 0; i < 4; i += 1) {
-      for (let j = 0; j < 4; j += 1) c12Avg[i]![j] = c12Avg[i]![j]! + (v[i]! * v[j]!) / 12
+      for (let j = 0; j < 4; j += 1) {
+        c12Avg[i]![j] = c12Avg[i]![j]! + (v[i]! * v[j]!) / 12
+        c12Sum[i]![j] = c12Sum[i]![j]! + cPow[i]![j]!
+      }
     }
     v = mat4rVec(c12, v)
+    cPow = mat4rMul(c12, cPow)
   }
   const c12Rank2E0FrobSq = tracelessSym4SpreadAndFrob(c12Avg).frobSq
+  const c12SumPowersFrob = Math.sqrt(
+    c12Sum.reduce((acc, row) => acc + row.reduce((a, x) => a + x * x, 0), 0),
+  )
 
   const testK: readonly [number, number, number, number] = [0.7, -1.1, 0.3, 1.9]
   const n2 = testK[0] ** 2 + testK[1] ** 2 + testK[2] ** 2 + testK[3] ** 2
@@ -886,6 +1196,7 @@ export function runBareTwistLiveCheck(c0Mat: Mat4R): LiveBareTwistSummary {
 
   const b8Avg: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
   const b8CAvg: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+  const b8Sum: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
   let pPow = mat4rId()
   for (let t = 0; t < 8; t += 1) {
     const col0 = [pPow[0]![0]!, pPow[1]![0]!, pPow[2]![0]!, pPow[3]![0]!]
@@ -894,12 +1205,72 @@ export function runBareTwistLiveCheck(c0Mat: Mat4R): LiveBareTwistSummary {
       for (let j = 0; j < 4; j += 1) {
         b8Avg[i]![j] = b8Avg[i]![j]! + (col0[i]! * col0[j]!) / 8
         b8CAvg[i]![j] = b8CAvg[i]![j]! + rc[i]![j]! / 8
+        b8Sum[i]![j] = b8Sum[i]![j]! + pPow[i]![j]!
       }
     }
     pPow = mat4rMul(b8, pPow)
   }
   const b8Rank2E0FrobSq = tracelessSym4SpreadAndFrob(b8Avg).frobSq
-  const b8OneLoopDcOverG2 = tracelessSym4SpreadAndFrob(b8CAvg).spread
+  const b8ExternalDiagOneLoopDcOverG2 = tracelessSym4SpreadAndFrob(b8CAvg).spread
+  const b8SumPowersFrob = Math.sqrt(
+    b8Sum.reduce((acc, row) => acc + row.reduce((a, x) => a + x * x, 0), 0),
+  )
+
+  const runBallisticWalk = (
+    perm: readonly number[],
+    period: number,
+  ): { readonly dispPeriod: number; readonly disp96: number; readonly maxExc: number } => {
+    let dispPeriod = 0
+    let disp96 = 0
+    let maxExc = 0
+    for (let s0 = 0; s0 < 24; s0 += 1) {
+      const x = [0, 0, 0, 0]
+      let slot = s0
+      for (let step = 1; step <= 96; step += 1) {
+        const r = roots[slot]!
+        x[0] = x[0]! + r[0]
+        x[1] = x[1]! + r[1]
+        x[2] = x[2]! + r[2]
+        x[3] = x[3]! + r[3]
+        const dist = Math.hypot(x[0]!, x[1]!, x[2]!, x[3]!)
+        if (dist > maxExc) maxExc = dist
+        if (step === period && dist > dispPeriod) dispPeriod = dist
+        if (step === 96 && dist > disp96) disp96 = dist
+        slot = perm[slot]!
+      }
+    }
+    return { dispPeriod, disp96, maxExc }
+  }
+  const wB8 = runBallisticWalk(pB8, 8)
+  const wC12 = runBallisticWalk(pC12, 12)
+  const wReg = runBallisticWalk(Array.from({ length: 24 }, (_, i) => i), 12)
+
+  // Off-diagonal symmetric tensor T_01 = e_0 e_1^T + e_1 e_0^T: B_8 leaves 1/2 vs A_4 leaves 0
+  const t01: Mat4R = [
+    [0, 1, 0, 0],
+    [1, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ]
+  const b8T01Avg: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+  let b8P = mat4rId()
+  for (let t = 0; t < 8; t += 1) {
+    const rt = mat4rConj(b8P, t01)
+    for (let i = 0; i < 4; i += 1) {
+      for (let j = 0; j < 4; j += 1) b8T01Avg[i]![j] = b8T01Avg[i]![j]! + rt[i]![j]! / 8
+    }
+    b8P = mat4rMul(b8, b8P)
+  }
+  const b8Offdiag = tracelessSym4SpreadAndFrob(b8T01Avg)
+
+  const a4T01Avg: Mat4R = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+  for (let f = 0; f < 12; f += 1) {
+    const rt = mat4rConj(hurwitzLeftMat(FRAME_AXES_12[f]!), t01)
+    for (let i = 0; i < 4; i += 1) {
+      for (let j = 0; j < 4; j += 1) a4T01Avg[i]![j] = a4T01Avg[i]![j]! + rt[i]![j]! / 12
+    }
+  }
+  const a4Offdiag = tracelessSym4SpreadAndFrob(a4T01Avg)
 
   return {
     c12RootOrder: permOrder24(pC12),
@@ -909,6 +1280,20 @@ export function runBareTwistLiveCheck(c0Mat: Mat4R): LiveBareTwistSummary {
     c12Rank2E0FrobSq,
     c12Rank4MaxErr,
     b8Rank2E0FrobSq,
-    b8OneLoopDcOverG2,
+    b8ExternalDiagOneLoopDcOverG2,
+    b8SumPowersFrob,
+    c12SumPowersFrob,
+    b8Cyclotron24PortsMaxNetDisp8: wB8.dispPeriod,
+    b8Cyclotron24PortsMaxNetDisp96: wB8.disp96,
+    b8Cyclotron24PortsMaxExcursion: wB8.maxExc,
+    c12Cyclotron24PortsMaxNetDisp12: wC12.dispPeriod,
+    c12Cyclotron24PortsMaxNetDisp96: wC12.disp96,
+    c12Cyclotron24PortsMaxExcursion: wC12.maxExc,
+    internalRegisterBallisticDisp96: wReg.disp96,
+    b8OffdiagT01FrobSq: b8Offdiag.frobSq,
+    b8OffdiagT01Spread: b8Offdiag.spread,
+    a4OffdiagT01FrobSq: a4Offdiag.frobSq,
+    a4OffdiagT01Spread: a4Offdiag.spread,
+    zeroBitMultidockCrabResolved: false,
   }
 }

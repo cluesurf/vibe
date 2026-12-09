@@ -17,16 +17,19 @@
 //   5. `Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction`
 //
 // Six Fail-Closed Gates:
-//   - CMLP-1: Pillar 1 (discrete W(F_4) conjugacy, isospectrality, Z_12 & A_4 Ward identity
-//             eps_eff = 0 vs symmetry-breaking (108/121) eps^2 floor, live TS parity).
+//   - CMLP-1: Pillar 1 (exact non-abelian A_4 regular-representation Ward identity W_g = L_g (x) V_g,
+//             144-pair Dirac-basis Spin(4) covariance < 1e-14, A_4-equivariant eps_eff = 0 vs
+//             symmetry-breaking (108/121) eps^2 floor, separated cyclic C_12 true-orbit 1/12
+//             quadrupole, live TS parity).
 //   - CMLP-2: Pillar 2 (12/144 & 12/144/1,728 local unitary odometers across all 1,728 offsets,
 //             L=6 & L=8 144-pair single-bond phase-lock annihilation > 10^12x, live TS parity).
-//   - CMLP-3: Pillar 3 (all-order 2T/{+-1} Sym^2 projection, explicit 2-loop rainbow at L=4 & L=6,
-//             explicit 2-loop overlapping sunset at L=4, cyclic O(a^2) vs palindromic O(a^3) BCH
-//             scaling slopes, live TS parity).
+//   - CMLP-3: Pillar 3 (all-order 2T/{+-1} Sym^2 projection, explicit 2-loop boson vacuum-polarization
+//             insertion at L=4 & L=6, explicit 2-loop overlapping sunset at L=4, cyclic O(a^2) vs
+//             palindromic O(a^3) BCH scaling slopes, live TS parity).
 //   - CMLP-4: Pillar 4 (complete 1,152-element W(F_4) audit, |V_1> period-1 vacuum obstruction,
-//             zero-extra-bit B_8 rank-2 zero & C_12 order-12 rank-4 quartic zero on live 24-slot
-//             Z[zeta_9][1/6] dock states, live TS parity).
+//             0D single-dock B_8 & C_12 Z[zeta_9][1/6] port-symmetry audit, PLUS live proof of
+//             multi-dock cyclotron trapping and B_8 off-diagonal T_01 = 0.5 obstruction retracting
+//             any 0-bit multi-dock lattice Crab claim, live TS parity).
 //   - CMLP-5: Constructive Lean 4.35.0 Grade-A static audit (exact 5 public thm_cmlp_* headlines,
 //             0 banned tokens, candid Scope/Does-not-prove docstrings), smoke JSON parity, and
 //             runtime / RSS budgets.
@@ -38,29 +41,26 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  a4MulSign,
   bankAFrame,
   bankBFrame,
-  bankCFrame,
-  buildD4Roots,
+  buildA4CovariantDiracHamiltonian,
+  diracEuclideanGammas,
   evalBchScalingSweep,
-  evalLiveTwoLoopRainbowL4,
-  f4CoxeterMat12,
+  evalLiveTwoLoopBosonVacPolL4,
   hurwitzLeftMat,
+  hurwitzWeylSpinorUnitary,
+  mat4cConj,
   mat4cFrob,
   mat4cId,
   mat4cMul,
-  mat4cPow,
   mat4cSub,
   mat4rConj,
-  mat4rToC,
-  permOrder24,
-  rootPermFromMat,
   runBareTwistLiveCheck,
   runPillar1WardAudit,
   verifyAllOrderHurwitzSym2,
   verifyThreeBankOdometerOffsets,
   verifyTwoBankOdometerAll1728,
-  wf4B8Mat,
 } from '../../code/physics/covariant-multiloop-lorentz-protection'
 import {
   FRAME_AXES_12,
@@ -161,7 +161,7 @@ interface OdometerBondReport {
   readonly odometer_suppression_ratio: number
 }
 
-interface TwoLoopRainbowReport {
+interface TwoLoopBosonVacPolReport {
   readonly torus_l: number
   readonly single_frame_wf4_sym_err: number
   readonly fixed_single_frame_dc_over_g4: number
@@ -196,14 +196,25 @@ interface RustResultsJson {
   readonly wall_ms: number
   readonly crab_limit_sync: number
   readonly pillar_1_equal_rate_ward_protection: {
-    readonly g_order12_err: number
-    readonly g_unitarity_err: number
-    readonly u48_conj_unitarity_err: number
-    readonly s12_u48_commutator_err: number
-    readonly max_isospectral_trace_err: number
+    readonly a4_group_mul_max_err: number
+    readonly a4_is_nonabelian: boolean
+    readonly a4_max_element_order: number
     readonly a4_spinor_max_unitarity_err: number
-    readonly a4_spinor_max_isospectral_err: number
+    readonly a4_dirac_clifford_intertwiner_err: number
+    readonly a4_hamiltonian_max_hermiticity_err: number
+    readonly a4_distinct_hamiltonians_min_sep: number
+    readonly a4_dirac_spinor_conj_144_err: number
+    readonly a4_reg_w_max_unitarity_err: number
+    readonly a4_u_reg_unitarity_err: number
+    readonly a4_reg_h_commutator_err: number
+    readonly a4_reg_u_commutator_err: number
+    readonly a4_max_isospectral_trace_err: number
     readonly a4_c_frame_conjugacy_err: number
+    readonly c12_cyclic_order12_err: number
+    readonly c12_cyclic_unitarity_err: number
+    readonly c12_cyclic_s12_u48_commutator_err: number
+    readonly c12_cyclic_weight_spread: number
+    readonly c12_cyclic_true_orbit_quad_frob_sq: number
     readonly ward_rows: readonly WardPerturbRow[]
   }
   readonly pillar_2_single_bond_odometer: {
@@ -217,8 +228,8 @@ interface RustResultsJson {
   }
   readonly pillar_3_multiloop_and_bch: {
     readonly all_order_10basis_sym2_max_err: number
-    readonly rainbow_l4: TwoLoopRainbowReport
-    readonly rainbow_l6: TwoLoopRainbowReport | null
+    readonly boson_vacpol_l4: TwoLoopBosonVacPolReport
+    readonly boson_vacpol_l6: TwoLoopBosonVacPolReport | null
     readonly sunset_l4: TwoLoopSunsetReport
     readonly bch_cyclic_unitary_slope: number
     readonly bch_palindromic_unitary_slope: number
@@ -248,8 +259,23 @@ interface RustResultsJson {
     readonly b8_line_order: number
     readonly b8_preserves_antipodes: boolean
     readonly b8_rank2_e0_frob_sq: number
-    readonly b8_1loop_l8_dc_over_g2: number
+    readonly bare_fixed_1loop_l8_dc_over_g2: number
+    readonly b8_external_diag_1loop_l8_dc_over_g2: number
     readonly b8_rank4_quartic_err: number
+    readonly b8_sum_powers_frob: number
+    readonly c12_sum_powers_frob: number
+    readonly b8_cyclotron_24ports_max_net_disp_8: number
+    readonly b8_cyclotron_24ports_max_net_disp_96: number
+    readonly b8_cyclotron_24ports_max_excursion: number
+    readonly c12_cyclotron_24ports_max_net_disp_12: number
+    readonly c12_cyclotron_24ports_max_net_disp_96: number
+    readonly c12_cyclotron_24ports_max_excursion: number
+    readonly internal_register_ballistic_disp_96: number
+    readonly b8_offdiag_t01_frob_sq: number
+    readonly b8_offdiag_t01_spread: number
+    readonly a4_offdiag_t01_frob_sq: number
+    readonly a4_offdiag_t01_spread: number
+    readonly zero_bit_multidock_crab_resolved: boolean
     readonly v1_bare_period1_fixed_12beats: boolean
     readonly v1_b8_fixed_12beats: boolean
     readonly v1_c12_fixed_12beats: boolean
@@ -262,21 +288,48 @@ interface RustResultsJson {
 }
 
 // =================================================================================================
-// GATE CMLP-1: PILLAR 1 — DISCRETE W(F_4) CONJUGACY & Z_12 / A_4 WARD IDENTITY
+// GATE CMLP-1: PILLAR 1 — NON-ABELIAN A_4 REGULAR-REPRESENTATION WARD IDENTITY & DIRAC SPIN(4)
 // =================================================================================================
 
-function gate1WardProtection(data: RustResultsJson, liveC0L6: number[][]): void {
+function gate1WardProtection(data: RustResultsJson, liveCFramesL6: readonly number[][][]): void {
   const t0 = performance.now()
   const p1 = data.pillar_1_equal_rate_ward_protection
 
-  assert(p1.g_order12_err < 1e-14, `G^12 - I error too high: ${p1.g_order12_err}`)
-  assert(p1.g_unitarity_err < 1e-14, `G unitarity error: ${p1.g_unitarity_err}`)
-  assert(p1.u48_conj_unitarity_err < 1e-14, `Conjugated U48 unitarity error: ${p1.u48_conj_unitarity_err}`)
-  assert(p1.s12_u48_commutator_err < 1e-14, `[S12, U48] commutator error: ${p1.s12_u48_commutator_err}`)
-  assert(p1.max_isospectral_trace_err < 1e-14, `Isospectral trace error: ${p1.max_isospectral_trace_err}`)
-  assert(p1.a4_spinor_max_unitarity_err < 1e-14, `A4 spinor unitarity error: ${p1.a4_spinor_max_unitarity_err}`)
-  assert(p1.a4_spinor_max_isospectral_err < 1e-14, `A4 spinor isospectral error: ${p1.a4_spinor_max_isospectral_err}`)
-  assert(p1.a4_c_frame_conjugacy_err < 1e-13, `A4 C^(f) conjugacy error: ${p1.a4_c_frame_conjugacy_err}`)
+  assert(p1.a4_group_mul_max_err < 1e-14, `A_4 group law error: ${p1.a4_group_mul_max_err}`)
+  assert(p1.a4_is_nonabelian, 'A_4 must be strictly non-abelian')
+  assert(p1.a4_max_element_order === 3, `A_4 max element order must be 3, got ${p1.a4_max_element_order}`)
+  assert(p1.a4_spinor_max_unitarity_err < 1e-14, `A_4 Dirac spinor unitarity error: ${p1.a4_spinor_max_unitarity_err}`)
+  assert(
+    p1.a4_dirac_clifford_intertwiner_err < 1e-14,
+    `Dirac Clifford intertwiner error: ${p1.a4_dirac_clifford_intertwiner_err}`,
+  )
+  assert(p1.a4_hamiltonian_max_hermiticity_err < 1e-14, `H_f Hermiticity error: ${p1.a4_hamiltonian_max_hermiticity_err}`)
+  assert(
+    p1.a4_distinct_hamiltonians_min_sep > 0.1,
+    `12 A_4 Hamiltonians must be distinct, min sep=${p1.a4_distinct_hamiltonians_min_sep}`,
+  )
+  assert(
+    p1.a4_dirac_spinor_conj_144_err < 1e-14,
+    `144-pair Dirac Spin(4) covariance error: ${p1.a4_dirac_spinor_conj_144_err}`,
+  )
+  assert(p1.a4_reg_w_max_unitarity_err < 1e-14, `W_g unitarity error: ${p1.a4_reg_w_max_unitarity_err}`)
+  assert(p1.a4_u_reg_unitarity_err < 1e-14, `U_reg unitarity error: ${p1.a4_u_reg_unitarity_err}`)
+  assert(p1.a4_reg_h_commutator_err < 1e-14, `[W_g, H_reg] commutator error: ${p1.a4_reg_h_commutator_err}`)
+  assert(p1.a4_reg_u_commutator_err < 1e-14, `[W_g, U_reg] commutator error: ${p1.a4_reg_u_commutator_err}`)
+  assert(p1.a4_max_isospectral_trace_err < 1e-14, `Isospectral trace error: ${p1.a4_max_isospectral_trace_err}`)
+  assert(p1.a4_c_frame_conjugacy_err < 1e-13, `A_4 C^(f) conjugacy error: ${p1.a4_c_frame_conjugacy_err}`)
+
+  // Separated cyclic C_12 check on its true C_12^f e_0 axes (must match Pillar 4 exact 1/12)
+  assert(p1.c12_cyclic_order12_err < 1e-14, `C_12^12 - I error: ${p1.c12_cyclic_order12_err}`)
+  assert(p1.c12_cyclic_unitarity_err < 1e-14, `C_12 unitarity error: ${p1.c12_cyclic_unitarity_err}`)
+  assert(p1.c12_cyclic_s12_u48_commutator_err < 1e-14, `[S12, U48_C12] error: ${p1.c12_cyclic_s12_u48_commutator_err}`)
+  assert(p1.c12_cyclic_weight_spread < 1e-14, `C_12 equal-weight spread: ${p1.c12_cyclic_weight_spread}`)
+  assertClose(
+    p1.c12_cyclic_true_orbit_quad_frob_sq,
+    1 / 12,
+    1e-12,
+    'Separated cyclic C_12 true-orbit quadrupole = 1/12',
+  )
 
   assert(p1.ward_rows.length === 6, `Expected 6 Ward rows, got ${p1.ward_rows.length}`)
   const eqRows = p1.ward_rows.filter((r) => r.equivariant)
@@ -290,7 +343,7 @@ function gate1WardProtection(data: RustResultsJson, liveC0L6: number[][]): void 
     assert(r.dc_alpha < 1e-15, `${r.label} dc_alpha=${r.dc_alpha}`)
   }
   for (const r of brRows) {
-    assert(r.commutator_err > 1e-4, `${r.label} must break [S12, dH]=0`)
+    assert(r.commutator_err > 1e-4, `${r.label} must break [W_g, dH]=0`)
     assertClose(r.eps_eff, r.strength, 1e-10, `${r.label} eps_eff`)
     assertClose(r.theory_bias_floor, (108 / 121) * r.strength * r.strength, 1e-12, `${r.label} theory floor`)
     const rel = Math.abs(r.quad_frob_sq - r.theory_bias_floor) / r.theory_bias_floor
@@ -299,17 +352,32 @@ function gate1WardProtection(data: RustResultsJson, liveC0L6: number[][]): void 
   }
 
   // Independent live TS cross-check
-  const liveWard = runPillar1WardAudit(liveC0L6, 0.05, 1e-2)
-  assert(liveWard.gOrder12Err < 1e-14 && liveWard.s12U48CommutatorErr < 1e-14, 'Live TS [S12, U48]=0 failed')
-  assert(liveWard.equivariantCommErr < 1e-14 && liveWard.equivariantEpsEff < 1e-15, 'Live TS equivariant Ward failed')
-  assert(liveWard.breakingCommErr > 0.1, 'Live TS symmetry breaking must violate [S12, dH]=0')
-  assertClose(liveWard.breakingQuadFrobSq, (108 / 121) * 1e-4, 1e-12, 'Live TS breaking (108/121) eps^2 floor')
+  const liveWard = runPillar1WardAudit(liveCFramesL6, 0.05, 1e-2)
+  assert(
+    liveWard.a4GroupMulMaxErr < 1e-14 &&
+      liveWard.a4IsNonAbelian &&
+      liveWard.a4MaxElementOrder === 3 &&
+      liveWard.a4DiracCliffordIntertwinerErr < 1e-14 &&
+      liveWard.a4DiracSpinorConj144Err < 1e-14 &&
+      liveWard.a4RegHCommutatorErr < 1e-14 &&
+      liveWard.a4RegUCommutatorErr < 1e-14,
+    `Live TS A_4 regular-rep Dirac Spin(4) check failed: 144err=${liveWard.a4DiracSpinorConj144Err}`,
+  )
+  assert(
+    liveWard.a4EquivariantCommErr < 1e-14 &&
+      liveWard.a4EquivariantEpsEff < 1e-15 &&
+      liveWard.a4EquivariantQuadFrobSq < 1e-30,
+    'Live TS A_4 equivariant Ward failed',
+  )
+  assert(liveWard.a4BreakingCommErr > 0.1, 'Live TS symmetry breaking must violate [W_g, dH]=0')
+  assertClose(liveWard.a4BreakingQuadFrobSq, (108 / 121) * 1e-4, 1e-12, 'Live TS breaking (108/121) eps^2 floor')
+  assertClose(liveWard.c12CyclicTrueOrbitQuadFrobSq, 1 / 12, 1e-12, 'Live TS C_12 true-orbit quad = 1/12')
 
   recordGate(
     'CMLP-1',
     'Tier A/B',
-    'Discrete W(F_4) Conjugacy Equal-Rate Protection & Z_12 / A_4 Ward Identity',
-    `[S12,U48]=${p1.s12_u48_commutator_err.toExponential(2)}, iso=${p1.max_isospectral_trace_err.toExponential(2)}, A4 C^(f) err=${p1.a4_c_frame_conjugacy_err.toExponential(2)}; 3 Z12-equivariant perturbations give eps_eff<3e-17 & dc_alpha=0 vs 3 breaking controls matching exact (108/121) eps^2 floor`,
+    'Non-Abelian A_4 Regular-Representation Ward Identity & 144-Pair Dirac Spin(4) Covariance',
+    `144-pair Dirac Spin(4) err=${p1.a4_dirac_spinor_conj_144_err.toExponential(2)}, [W_g,H_reg]=${p1.a4_reg_h_commutator_err.toExponential(2)}, [W_g,U_reg]=${p1.a4_reg_u_commutator_err.toExponential(2)}, iso=${p1.a4_max_isospectral_trace_err.toExponential(2)}; 3 A4-equivariant rows give eps_eff<3e-17 vs 3 breaking controls matching (108/121) eps^2; separated C_12 true-orbit quad=${p1.c12_cyclic_true_orbit_quad_frob_sq.toFixed(6)} (=1/12)`,
     t0,
   )
 }
@@ -374,7 +442,7 @@ function gate2SingleBondOdometer(data: RustResultsJson): void {
 }
 
 // =================================================================================================
-// GATE CMLP-3: PILLAR 3 — ALL-ORDER W(F_4), EXPLICIT 2-LOOP RAINBOW & SUNSET, AND BCH SCALING
+// GATE CMLP-3: PILLAR 3 — ALL-ORDER W(F_4), 2-LOOP BOSON VAC-POL & SUNSET, AND BCH SCALING
 // =================================================================================================
 
 function gate3MultiloopAndBch(data: RustResultsJson, liveCFramesL6: readonly number[][][]): void {
@@ -387,11 +455,11 @@ function gate3MultiloopAndBch(data: RustResultsJson, liveCFramesL6: readonly num
   )
   assert(verifyAllOrderHurwitzSym2() < 1e-14, 'Live TS all-order Hurwitz Sym^2 projection failed')
 
-  // Check L=4 and L=6 2-loop rainbow
-  assert(p3.rainbow_l6 !== null, 'Full JSON must include L=6 2-loop rainbow report')
+  // Check L=4 and L=6 2-loop boson vacuum-polarization insertion
+  assert(p3.boson_vacpol_l6 !== null, 'Full JSON must include L=6 2-loop boson vacuum-polarization report')
   for (const [label, r] of [
-    ['rainbow-L4', p3.rainbow_l4],
-    ['rainbow-L6', p3.rainbow_l6],
+    ['boson-vacpol-L4', p3.boson_vacpol_l4],
+    ['boson-vacpol-L6', p3.boson_vacpol_l6],
   ] as const) {
     assert(r.single_frame_wf4_sym_err < 1e-13, `${label} W(F4) symmetry err=${r.single_frame_wf4_sym_err}`)
     assert(r.fixed_single_frame_dc_over_g4 > 1e-4, `${label} fixed frame must have nonzero O(a^2) 2-loop splitting`)
@@ -412,16 +480,16 @@ function gate3MultiloopAndBch(data: RustResultsJson, liveCFramesL6: readonly num
   assert(sun.fixed_offset_3bank_max_dc_over_g4 > 1e-5, `sunset-L4 fixed-offset 3-bank expected >1e-5`)
   assert(sun.odometer_3bank_1728_dc_over_g4 < 1e-15, `sunset-L4 3-bank 1728 odometer must vanish`)
 
-  // Independent live TS cross-check on L=4 2-loop rainbow!
-  const liveRainL4 = evalLiveTwoLoopRainbowL4(0.45, 0.35)
+  // Independent live TS cross-check on L=4 2-loop boson vacuum-polarization insertion!
+  const liveVacPolL4 = evalLiveTwoLoopBosonVacPolL4(0.45, 0.35)
   assertClose(
-    liveRainL4.fixedSingleFrameDcOverG4,
-    p3.rainbow_l4.fixed_single_frame_dc_over_g4,
+    liveVacPolL4.fixedSingleFrameDcOverG4,
+    p3.boson_vacpol_l4.fixed_single_frame_dc_over_g4,
     1e-11,
-    'TS/Rust L=4 2-loop rainbow fixed splitting parity',
+    'TS/Rust L=4 2-loop boson vacuum-polarization fixed splitting parity',
   )
-  assert(liveRainL4.singleSite12CycleDcOverG4 < 1e-15, 'Live TS L=4 rainbow single-site 12-cycle must vanish')
-  assert(liveRainL4.odometer3BankDcOverG4 < 1e-15, 'Live TS L=4 rainbow 3-bank odometer must vanish')
+  assert(liveVacPolL4.singleSite12CycleDcOverG4 < 1e-15, 'Live TS L=4 boson vac-pol single-site 12-cycle must vanish')
+  assert(liveVacPolL4.odometer3BankDcOverG4 < 1e-15, 'Live TS L=4 boson vac-pol 3-bank odometer must vanish')
 
   // BCH scaling slopes: cyclic O(a^2) (~2.0) vs palindromic O(a^3) (~3.0), generator O(a) vs O(a^2)
   assert(p3.bch_rows.length === 4, 'Expected 4 BCH scaling step sizes')
@@ -449,14 +517,14 @@ function gate3MultiloopAndBch(data: RustResultsJson, liveCFramesL6: readonly num
   recordGate(
     'CMLP-3',
     'Tier A/B',
-    'All-Order W(F_4) Averaging, Explicit 2-Loop Rainbow/Sunset (L=4,6) & Palindromic BCH Scaling',
-    `Sym^2 10-basis err=0; rain-L4/L6 fixed=${p3.rainbow_l4.fixed_single_frame_dc_over_g4.toExponential(2)}/${p3.rainbow_l6.fixed_single_frame_dc_over_g4.toExponential(2)} -> 3-bank odo<5e-18; sun-L4 fixed=${sun.fixed_single_frame_dc_over_g4.toExponential(2)} -> odo=${sun.odometer_3bank_1728_dc_over_g4.toExponential(2)}; BCH unitary slopes cyc=${p3.bch_cyclic_unitary_slope.toFixed(2)} vs pal=${p3.bch_palindromic_unitary_slope.toFixed(2)}`,
+    'All-Order W(F_4) Averaging, 2-Loop Boson Vac-Pol & Sunset (L=4,6) & Palindromic BCH Scaling',
+    `Sym^2 10-basis err=0; vacpol-L4/L6 fixed=${p3.boson_vacpol_l4.fixed_single_frame_dc_over_g4.toExponential(2)}/${p3.boson_vacpol_l6.fixed_single_frame_dc_over_g4.toExponential(2)} -> 3-bank odo<5e-18; sun-L4 fixed=${sun.fixed_single_frame_dc_over_g4.toExponential(2)} -> odo=${sun.odometer_3bank_1728_dc_over_g4.toExponential(2)}; BCH unitary slopes cyc=${p3.bch_cyclic_unitary_slope.toFixed(2)} vs pal=${p3.bch_palindromic_unitary_slope.toFixed(2)}`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE CMLP-4: PILLAR 4 — COMPLETE W(F_4) AUDIT, |V_1> OBSTRUCTION & ZERO-EXTRA-BIT TWISTS
+// GATE CMLP-4: PILLAR 4 — 0D DOCK TWISTS, MULTI-DOCK CYCLOTRON TRAPPING & OFF-DIAGONAL OBSTRUCTION
 // =================================================================================================
 
 function gate4BareRuleOriginAndTwists(data: RustResultsJson, liveC0L6: number[][]): void {
@@ -474,10 +542,10 @@ function gate4BareRuleOriginAndTwists(data: RustResultsJson, liveC0L6: number[][
   )
   assert(
     p4.wf4_count_order8_proper_zero_rank2 === 144,
-    'W(F_4)^+ has 144 order-8 proper twists annihilating rank-2 quadrupole',
+    'W(F_4)^+ has 144 order-8 proper twists annihilating diagonal rank-2 quadrupole',
   )
 
-  // C_12 exact properties
+  // C_12 exact 0D single-dock & external diagonal orbit properties
   assert(
     p4.c12_root_order === 12 && p4.c12_line_order === 6 && p4.c12_preserves_antipodes,
     'C_12 must have root order 12, line order 6, preserving antipodes',
@@ -486,17 +554,56 @@ function gate4BareRuleOriginAndTwists(data: RustResultsJson, liveC0L6: number[][
   assertClose(p4.c12_rank2_reduction_factor, 9.0, 1e-10, 'C_12 rank-2 reduction = 9x')
   assert(p4.c12_rank4_quartic_max_err < 1e-14, `C_12 rank-4 quartic err=${p4.c12_rank4_quartic_max_err}`)
 
-  // B_8 exact properties
+  // B_8 exact 0D single-dock & external diagonal orbit properties (exact Module-4 D4/(8 D4) BZ parity!)
   assert(
     p4.b8_root_order === 8 && p4.b8_line_order === 4 && p4.b8_preserves_antipodes,
     'B_8 must have root order 8, line order 4, preserving antipodes',
   )
   assert(p4.b8_rank2_e0_frob_sq < 1e-28, `B_8 rank-2 Frob^2=${p4.b8_rank2_e0_frob_sq}`)
-  assert(p4.b8_1loop_l8_dc_over_g2 < 1e-15, `B_8 L=8 1-loop |dc/g^2|=${p4.b8_1loop_l8_dc_over_g2}`)
+  assertClose(
+    p4.bare_fixed_1loop_l8_dc_over_g2,
+    0.012920109356,
+    1e-11,
+    'Exact D4/(8 D4) bare single-frame 1-loop splitting parity with Module 4',
+  )
+  assert(
+    p4.b8_external_diag_1loop_l8_dc_over_g2 < 1e-15,
+    `B_8 external diagonal L=8 1-loop |dc/g^2|=${p4.b8_external_diag_1loop_l8_dc_over_g2}`,
+  )
   assert(p4.b8_rank4_quartic_err > 0.01, 'B_8 must candidly leave nonzero rank-4 quartic anisotropy')
 
-  // Bare |V_1> obstruction & live 24-slot Z[zeta_9][1/6] dock verification
-  assert(p4.extra_hilbert_bits === 0, 'Zero extra Hilbert bits required for bare-dock twists')
+  // Multi-dock Obstruction 1: Ballistic Cyclotron Trapping on D_4 lattice
+  assert(p4.b8_sum_powers_frob < 1e-14 && p4.c12_sum_powers_frob < 1e-14, 'Sum of B_8 and C_12 powers must be 0')
+  assert(
+    p4.b8_cyclotron_24ports_max_net_disp_8 < 1e-14 &&
+      p4.b8_cyclotron_24ports_max_net_disp_96 < 1e-14 &&
+      p4.b8_cyclotron_24ports_max_excursion > 1.0,
+    'B_8 multi-dock walk must trap all 24 ballistic ports in closed loops with 0 net drift',
+  )
+  assert(
+    p4.c12_cyclotron_24ports_max_net_disp_12 < 1e-14 &&
+      p4.c12_cyclotron_24ports_max_net_disp_96 < 1e-14 &&
+      p4.c12_cyclotron_24ports_max_excursion > 1.0,
+    'C_12 multi-dock walk must trap all 24 ballistic ports in closed loops with 0 net drift',
+  )
+  assertClose(
+    p4.internal_register_ballistic_disp_96,
+    96 * Math.SQRT2,
+    1e-10,
+    'Internal register preserves ballistic 96 * sqrt(2) transport',
+  )
+
+  // Multi-dock Obstruction 2: Off-diagonal symmetric tensor T_01 failure of B_8 vs A_4
+  assertClose(p4.b8_offdiag_t01_frob_sq, 0.5, 1e-12, 'B_8 off-diagonal T_01 Frob^2 = 1/2')
+  assertClose(p4.b8_offdiag_t01_spread, Math.SQRT2 / 2, 1e-12, 'B_8 off-diagonal T_01 spread = sqrt(2)/2')
+  assert(p4.a4_offdiag_t01_frob_sq < 1e-28 && p4.a4_offdiag_t01_spread < 1e-14, 'A_4 internal register kills T_01')
+  assert(
+    p4.zero_bit_multidock_crab_resolved === false,
+    '0-bit multi-dock lattice Crab claim must remain explicitly retracted (false)',
+  )
+
+  // Bare |V_1> obstruction & live 0D 24-slot Z[zeta_9][1/6] dock verification
+  assert(p4.extra_hilbert_bits === 0, '0D single-dock twist uses 0 extra Hilbert bits')
   assert(
     p4.v1_bare_period1_fixed_12beats && p4.v1_b8_fixed_12beats && p4.v1_c12_fixed_12beats,
     '|V_1> must remain period-1 fixed under U, U_B8, and U_C12',
@@ -506,7 +613,7 @@ function gate4BareRuleOriginAndTwists(data: RustResultsJson, liveC0L6: number[][
       p4.dock_b8_2vibe_unitary_reversible_q_ok &&
       p4.dock_c12_1vibe_unitary_reversible_q_ok &&
       p4.dock_c12_2vibe_unitary_reversible_q_ok,
-    'Live 24-slot Z[zeta_9][1/6] trajectories under U_B8 and U_C12 must preserve unitarity, reversal, and Q',
+    'Live 0D 24-slot Z[zeta_9][1/6] trajectories under U_B8 and U_C12 must preserve unitarity, reversal, and Q',
   )
 
   // Live TS parity check
@@ -518,16 +625,23 @@ function gate4BareRuleOriginAndTwists(data: RustResultsJson, liveC0L6: number[][
       liveTwist.b8PreservesAntipodes &&
       liveTwist.c12Rank4MaxErr < 1e-14 &&
       liveTwist.b8Rank2E0FrobSq < 1e-28 &&
-      liveTwist.b8OneLoopDcOverG2 < 1e-15,
-    'Live TS bare-dock twist parity failed',
+      liveTwist.b8ExternalDiagOneLoopDcOverG2 < 1e-15 &&
+      liveTwist.b8SumPowersFrob < 1e-14 &&
+      liveTwist.c12SumPowersFrob < 1e-14 &&
+      liveTwist.b8Cyclotron24PortsMaxNetDisp96 < 1e-14 &&
+      liveTwist.c12Cyclotron24PortsMaxNetDisp96 < 1e-14 &&
+      liveTwist.a4OffdiagT01FrobSq < 1e-28 &&
+      liveTwist.zeroBitMultidockCrabResolved === false,
+    'Live TS bare-dock twist & multi-dock obstruction parity failed',
   )
   assertClose(liveTwist.c12Rank2E0FrobSq, 1 / 12, 1e-12, 'Live TS C_12 rank-2 Frob^2 = 1/12')
+  assertClose(liveTwist.b8OffdiagT01FrobSq, 0.5, 1e-12, 'Live TS B_8 off-diagonal T_01 Frob^2 = 1/2')
 
   recordGate(
     'CMLP-4',
     'Tier A/B',
-    'Bare-Rule Origin: |V_1> Vacuum Obstruction, 1,152-Element W(F_4) Audit & Zero-Bit Twists',
-    `|W(F4)|=1152 (0 single 12-line cycles, 96 ord-12 C12 kill rank-4 I4 to 1.1e-16 & cut rank-2 9x to 1/12; 144 ord-8 B8 kill rank-2 L8 1-loop to ${p4.b8_1loop_l8_dc_over_g2.toExponential(2)} with 0 extra bits); |V1> fixed & all 4 Z[zeta_9][1/6] dock trajectories unitary/reversible`,
+    '0D Single-Dock W(F_4) Audit & Multi-Dock Obstructions (Cyclotron Trapping + B_8 T_01 Failure)',
+    `|W(F4)|=1152, L8_fix=${p4.bare_fixed_1loop_l8_dc_over_g2.toExponential(4)}; 0D twists keep |V1> fixed & unitary; multi-dock traps 24/24 ports (B8/C12 drift=0 vs reg=${p4.internal_register_ballistic_disp_96.toFixed(2)}) & B8 leaves T01 Frob^2=0.5 vs A4=0 (0-bit multi-dock retracted)`,
     t0,
   )
 }
@@ -659,10 +773,10 @@ function gate5LeanAuditAndSmokeParity(fullData: RustResultsJson): void {
     'Smoke/Full L=8 fixed-Delta parity',
   )
   assertClose(
-    smokeData.pillar_3_multiloop_and_bch.rainbow_l4.fixed_single_frame_dc_over_g4,
-    fullData.pillar_3_multiloop_and_bch.rainbow_l4.fixed_single_frame_dc_over_g4,
+    smokeData.pillar_3_multiloop_and_bch.boson_vacpol_l4.fixed_single_frame_dc_over_g4,
+    fullData.pillar_3_multiloop_and_bch.boson_vacpol_l4.fixed_single_frame_dc_over_g4,
     1e-12,
-    'Smoke/Full L=4 2-loop rainbow parity',
+    'Smoke/Full L=4 2-loop boson vacuum-polarization parity',
   )
 
   const wallMs = performance.now() - START_MS
@@ -690,24 +804,35 @@ async function gate6LiveMutants(liveCFramesL6: readonly number[][][]): Promise<v
   const mutants: readonly MutantCase[] = [
     {
       id: 'CMLP-M1',
-      name: 'z12_symmetry_breaking_bias',
-      description: 'Inject eps=1e-4 static bias breaking [S12, dH]=0 -> Ward protection eps_eff<1e-12 rejects',
+      name: 'a4_symmetry_breaking_bias',
+      description: 'Inject eps=1e-4 static bias breaking [W_g, dH]=0 -> A_4 Ward protection eps_eff<1e-12 rejects',
       run: () => {
         assertMutantRejected(() => {
-          const res = runPillar1WardAudit(c0, 0.05, 1e-4)
-          assert(res.breakingCommErr < 1e-12 && res.breakingEpsEff < 1e-12, `Breaking eps_eff=${res.breakingEpsEff}`)
+          const res = runPillar1WardAudit(liveCFramesL6, 0.05, 1e-4)
+          assert(res.a4BreakingCommErr < 1e-12 && res.a4BreakingEpsEff < 1e-12, `Breaking eps_eff=${res.a4BreakingEpsEff}`)
         }, 'CMLP-M1')
       },
     },
     {
       id: 'CMLP-M2',
-      name: 'non_unitary_conjugator_g',
-      description: 'Scale G = 1.05 * C_12 breaking G^12 = I -> order-12 unitary conjugacy rejects',
+      name: 'weyl_spinor_on_dirac_basis_mismatch',
+      description: 'Substitute unrotated Weyl-basis spinor diag(Q(u_g), I_2) onto Dirac-basis H_f -> 144-pair covariance < 1e-14 rejects',
       run: () => {
         assertMutantRejected(() => {
-          const gBad = mat4rToC(f4CoxeterMat12().map((r) => r.map((v) => v * 1.05)))
-          const err = mat4cFrob(mat4cSub(mat4cPow(gBad, 12), mat4cId()))
-          assert(err < 1e-12, `Scaled G^12 err=${err}`)
+          const gammasD = diracEuclideanGammas()
+          const hFrames = Array.from({ length: 12 }, (_, f) =>
+            buildA4CovariantDiracHamiltonian(liveCFramesL6[f]!, f, 0.45, G_SQ_QED, gammasD),
+          )
+          const badV = FRAME_AXES_12.map((u) => hurwitzWeylSpinorUnitary(u))
+          let maxErr = 0
+          for (let g = 0; g < 12; g += 1) {
+            for (let f = 0; f < 12; f += 1) {
+              const gf = a4MulSign(g, f).prod
+              const err = mat4cFrob(mat4cSub(mat4cConj(badV[g]!, hFrames[f]!), hFrames[gf]!))
+              if (err > maxErr) maxErr = err
+            }
+          }
+          assert(maxErr < 1e-14, `Broken Weyl-on-Dirac spinor lift left 144-pair error=${maxErr}`)
         }, 'CMLP-M2')
       },
     },
@@ -788,12 +913,12 @@ async function gate6LiveMutants(liveCFramesL6: readonly number[][][]): Promise<v
     },
     {
       id: 'CMLP-M7',
-      name: 'two_loop_fixed_frame_no_averaging',
-      description: 'Use fixed single frame on 2-loop L=4 rainbow self-energy -> 2-loop isotropy <1e-12 rejects',
+      name: 'two_loop_boson_vacpol_fixed_frame_no_averaging',
+      description: 'Use fixed single frame on 2-loop L=4 boson vacuum-polarization insertion -> 2-loop isotropy <1e-12 rejects',
       run: () => {
         assertMutantRejected(() => {
-          const rain = evalLiveTwoLoopRainbowL4(0.45, 0.35)
-          assert(rain.fixedSingleFrameDcOverG4 < 1e-12, `Fixed 2-loop rainbow |dc/g^4|=${rain.fixedSingleFrameDcOverG4}`)
+          const vp = evalLiveTwoLoopBosonVacPolL4(0.45, 0.35)
+          assert(vp.fixedSingleFrameDcOverG4 < 1e-12, `Fixed 2-loop boson vac-pol |dc/g^4|=${vp.fixedSingleFrameDcOverG4}`)
         }, 'CMLP-M7')
       },
     },
@@ -840,27 +965,26 @@ async function gate6LiveMutants(liveCFramesL6: readonly number[][][]): Promise<v
     },
     {
       id: 'CMLP-M9',
-      name: 'coxeter_c12_substituted_for_b8_rank2',
-      description: 'Require C_12 alone to give zero rank-2 quadrupole -> exact 1/12 Coxeter eigenplane floor rejects',
+      name: 'b8_offdiag_t01_claimed_isotropic',
+      description: 'Require B_8 orbit average to annihilate off-diagonal symmetric tensor T_01 = e_0 e_1^T + e_1 e_0^T -> exact 0.5 Frob^2 obstruction rejects',
       run: () => {
         assertMutantRejected(() => {
           const check = runBareTwistLiveCheck(c0)
-          assert(check.c12Rank2E0FrobSq < 1e-12, `C_12 rank-2 Frob^2=${check.c12Rank2E0FrobSq}`)
+          assert(check.b8OffdiagT01FrobSq < 1e-12, `B_8 off-diagonal T_01 Frob^2=${check.b8OffdiagT01FrobSq}`)
         }, 'CMLP-M9')
       },
     },
     {
       id: 'CMLP-M10',
-      name: 'corrupted_b8_sign_flip_order4',
-      description: 'Flip B_8[0][3] from -1 to +1 (det=-1, order 4 instead of 8) -> proper order-8 W(F_4)^+ check rejects',
+      name: 'b8_multidock_claimed_ballistic_transport',
+      description: 'Require multi-dock D_4 lattice walk under B_8 port twist to propagate ballistically > 10.0 over 96 beats -> exact 0.0 cyclotron trapping rejects',
       run: () => {
         assertMutantRejected(() => {
-          const roots = buildD4Roots()
-          const badB = wf4B8Mat().map((r) => [...r])
-          badB[0]![3] = 1
-          const perm = rootPermFromMat(badB, roots)
-          const ord = permOrder24(perm)
-          assert(ord === 8, `Corrupted B_8 had order ${ord} != 8`)
+          const check = runBareTwistLiveCheck(c0)
+          assert(
+            check.b8Cyclotron24PortsMaxNetDisp96 > 10.0,
+            `B_8 multi-dock cyclotron trapped all 24 ports at net disp=${check.b8Cyclotron24PortsMaxNetDisp96}`,
+          )
         }, 'CMLP-M10')
       },
     },
@@ -876,7 +1000,7 @@ async function gate6LiveMutants(liveCFramesL6: readonly number[][][]): Promise<v
     'CMLP-6',
     'Tier A',
     'Live Perturbed-Computation Negative-Control Mutants (10/10 Killed via runMutantSuite)',
-    `10/10 live mutants killed, 0 survivors (CMLP-M1..CMLP-M10 covering Z12 Ward, G unitarity, 2-bank/3-bank odometers, Hurwitz Sym^2, 2-loop rainbow, palindromic BCH, C12 eigenplane boundary, and B8 order-8 integrity)`,
+    `10/10 live mutants killed, 0 survivors (CMLP-M1..CMLP-M10 covering A4 Ward, Weyl-on-Dirac spinor mismatch, 2-bank/3-bank odometers, Hurwitz Sym^2, 2-loop boson vac-pol, palindromic BCH, B8 off-diagonal T_01 obstruction, and B8 multi-dock cyclotron trapping)`,
     t0,
   )
 }
@@ -894,7 +1018,7 @@ async function main(): Promise<void> {
   const liveCFramesL6 = liveTensorsL6.map((t) => t.cMat)
   const liveC0L6 = liveCFramesL6[0]!
 
-  gate1WardProtection(fullData, liveC0L6)
+  gate1WardProtection(fullData, liveCFramesL6)
   gate2SingleBondOdometer(fullData)
   gate3MultiloopAndBch(fullData, liveCFramesL6)
   gate4BareRuleOriginAndTwists(fullData, liveC0L6)
