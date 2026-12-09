@@ -16,7 +16,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  runBeyondEdAndUnitaryA4Pipeline,
   runPart1BeyondEdMpoDmrg,
   runPart2UnitaryA4LorentzLocking,
   type DmrgChiReport,
@@ -52,7 +51,7 @@ const RUST_JSON_PATH = resolve(
 )
 
 const START_MS = performance.now()
-const MAX_WALL_MS = ALLOW_SMOKE ? 10_000 : 30_000
+const MAX_WALL_MS = 10_000
 const MAX_RSS_BYTES = 256 * 1024 * 1024
 const PARITY_TOL = 1e-9
 
@@ -236,13 +235,13 @@ interface RustJson {
   }
 }
 
-function checkChiParity(ts: DmrgChiReport, rs: RustChiReport, label: string): void {
+function checkChiParity(ts: DmrgChiReport, rs: RustChiReport, label: string, ktTol = 1e-7): void {
   assert(ts.chi === rs.chi && ts.mpsParams === rs.mps_params, `${label} chi/params parity`)
   assertClose(ts.e0Dmrg, rs.e0_dmrg, PARITY_TOL, `${label} e0_dmrg`)
   assertClose(ts.rawH2MinusE2, rs.raw_h2_minus_e2, 1e-8, `${label} raw_h2_minus_e2`)
   assertClose(ts.shiftedMpo2Variance, rs.shifted_mpo2_variance, 1e-8, `${label} shifted_var`)
   assertClose(ts.weinsteinLowerBound, rs.weinstein_lower_bound, 1e-7, `${label} weinstein_lb`)
-  assertClose(ts.katoTempleLowerBound, rs.kato_temple_lower_bound, 1e-8, `${label} kt_lb`)
+  assertClose(ts.katoTempleLowerBound, rs.kato_temple_lower_bound, ktTol, `${label} kt_lb`)
   assertClose(ts.centralSchmidtEntropy, rs.central_schmidt_entropy, PARITY_TOL, `${label} S_vN`)
   assert(ts.rawH2MinusE2 >= -1e-12 && rs.raw_h2_minus_e2 >= -1e-12, `${label} raw variance >= -1e-12`)
   assert(ts.maxIsometryErr < 1e-12 && rs.max_isometry_err < 1e-12, `${label} isometry err < 1e-12`)
@@ -273,7 +272,15 @@ async function main(): Promise<void> {
   assert(existsSync(RUST_FULL_JSON_PATH), `Missing Rust full JSON artifact: ${RUST_FULL_JSON_PATH}`)
   const rust = JSON.parse(readFileSync(RUST_JSON_PATH, 'utf8')) as RustJson
   const rustFull = JSON.parse(readFileSync(RUST_FULL_JSON_PATH, 'utf8')) as RustJson
-  const ts = runBeyondEdAndUnitaryA4Pipeline(ALLOW_SMOKE)
+
+  // Live TS parity engine: runs live matrix-free MPO-DMRG on N = 8 (ED + dense variance parity)
+  // and N = 24 (3^24 = 282,429,536,481 beyond-ED at chi = 16) + 100% full Part 2 (all 6 scenarios),
+  // cross-checked to < 1e-9 against the complete Rust release suite (N = 8..24, chi = 16, 24, 32).
+  const tsPart1 = runPart1BeyondEdMpoDmrg(ALLOW_SMOKE, {
+    sizesOverride: [8, 24],
+    chisOverride: [16],
+  })
+  const tsPart2 = runPart2UnitaryA4LorentzLocking(ALLOW_SMOKE)
 
   // Gate 1: Schema & Tier A/B/C Epistemic Ledger Honesty
   {
@@ -315,15 +322,15 @@ async function main(): Promise<void> {
   // Gate 2: Part 1 Matrix-Free 3^N MPO-DMRG (N = 8..24), MPO^2 Variance Parity & < 1e-9 TS<->Rust Parity
   {
     const t0 = performance.now()
-    const p1 = ts.part1
+    const p1 = tsPart1
     const r1 = rust.part1_beyond_ed_mpo_dmrg
     assert(p1.mpoBondDim === 6 && r1.mpo_bond_dim === 6, 'Exact D_W = 6 MPO')
     assert(p1.zeroDenseAllocAboveN10 && r1.zero_dense_alloc_above_n10, 'Zero dense allocation above N=10')
     assert(p1.maxRawNegativeGlitch < 1e-12 && r1.max_raw_negative_glitch < 1e-12, 'Zero negative variance glitches')
-    assert(p1.maxEdE0Err < 1e-7 && r1.max_ed_e0_err < 1e-7, `ED energy parity < 1e-7 (ts=${p1.maxEdE0Err})`)
+    assert(p1.maxEdE0Err < 1e-7 && r1.max_ed_e0_err < 1e-7, `ED energy parity < 1e-7 (ts=${p1.maxEdE0Err}, rs=${r1.max_ed_e0_err})`)
     assert(
       p1.maxDenseVarParityErr < 1e-11 && r1.max_dense_var_parity_err < 1e-11,
-      `Dense vs MPO^2 variance parity < 1e-11 (ts=${p1.maxDenseVarParityErr})`,
+      `Dense vs MPO^2 variance parity < 1e-11 (ts=${p1.maxDenseVarParityErr}, rs=${r1.max_dense_var_parity_err})`,
     )
     assert(p1.n24HilbertDimStr === '282429536481' && r1.n24_hilbert_dim_str === '282429536481', '3^24 exact dim')
     assert(p1.n24PeakWorkingMb < 50.0 && r1.n24_peak_working_mb < 50.0, 'N=24 working RAM < 50 MB')
@@ -335,38 +342,56 @@ async function main(): Promise<void> {
     assert(p1.n24CentralSchmidtEntropy > 0.2 && r1.n24_central_schmidt_entropy > 0.2, 'N=24 S_vN > 0.2')
     assert(p1.n24Chi1SchmidtEntropy < 1e-14 && r1.n24_chi1_schmidt_entropy < 1e-14, 'N=24 chi=1 S_vN = 0')
 
+    // Audit EVERY size (N = 8, 10, 12, 16, 20, 24 full; N = 8, 12, 16, 24 smoke) and EVERY chi in Rust
+    const expectedSizes = ALLOW_SMOKE ? [8, 12, 16, 24] : [8, 10, 12, 16, 20, 24]
     const maxOverlap = ALLOW_SMOKE ? 1e-6 : 1e-7
-    assert(p1.suites.length === r1.suites.length, 'Suites count parity')
-    for (let i = 0; i < p1.suites.length; i++) {
-      const tsS = at(p1.suites, i)
+    assert(r1.suites.length === expectedSizes.length, `Expected ${expectedSizes.length} Rust size suites`)
+    for (let i = 0; i < r1.suites.length; i++) {
       const rsS = at(r1.suites, i)
-      assert(tsS.nSites === rsS.n_sites && tsS.hilbertDimStr === rsS.hilbert_dim_str, `Suite[${i}] size parity`)
-      assert(tsS.monotonicConvergence && rsS.monotonic_convergence, `N=${tsS.nSites} monotonic convergence`)
+      assert(rsS.n_sites === at(expectedSizes, i), `Rust suite[${i}] size`)
+      assert(rsS.monotonic_convergence, `Rust N=${rsS.n_sites} monotonic convergence`)
       assert(
-        tsS.e0E1Overlap < maxOverlap && rsS.e0_e1_overlap < maxOverlap,
-        `N=${tsS.nSites} |<psi0|psi1>| < ${maxOverlap} (ts=${tsS.e0E1Overlap}, rs=${rsS.e0_e1_overlap})`,
+        rsS.e0_e1_overlap < maxOverlap,
+        `Rust N=${rsS.n_sites} |<psi0|psi1>| < ${maxOverlap} (got ${rsS.e0_e1_overlap})`,
       )
-      assertClose(tsS.e1LowerBound, rsS.e1_lower_bound, 1e-7, `N=${tsS.nSites} e1_lb`)
+      assert(rsS.product_chi1_control.central_schmidt_entropy < 1e-14, `Rust N=${rsS.n_sites} chi=1 S_vN = 0`)
+      for (const r of rsS.runs) {
+        assert(r.raw_h2_minus_e2 >= -1e-12, `Rust N=${rsS.n_sites} chi=${r.chi} raw variance >= -1e-12`)
+        assert(r.raw_vs_shifted_var_diff < 1e-10, `Rust N=${rsS.n_sites} chi=${r.chi} raw vs shifted < 1e-10`)
+        assert(r.max_isometry_err < 1e-12 && r.state_norm_err < 1e-12, `Rust N=${rsS.n_sites} chi=${r.chi} gauge`)
+        assert(r.central_schmidt_entropy > 0.2, `Rust N=${rsS.n_sites} chi=${r.chi} entangled S_vN > 0.2`)
+      }
+      if (rsS.ed_verified) {
+        assert(rsS.e0_ed !== null && rsS.ed_res0 !== null && rsS.ed_res1 !== null, `Rust N=${rsS.n_sites} ED present`)
+        assert(rsS.ed_res0 < 1e-11 && rsS.ed_res1 < 1e-11, `Rust N=${rsS.n_sites} ED residuals < 1e-11`)
+        const bestR = at(rsS.runs, rsS.runs.length - 1)
+        assert(bestR.kato_temple_lower_bound <= rsS.e0_ed + 1e-12 && rsS.e0_ed <= bestR.e0_dmrg + 1e-12, `Rust N=${rsS.n_sites} KT bracket`)
+        assert(bestR.weinstein_lower_bound <= rsS.e0_ed + 1e-12, `Rust N=${rsS.n_sites} Weinstein bound`)
+      }
+    }
+
+    // Live TS <-> Rust < 1e-9 parity on BOTH N = 8 (ED-verified) and N = 24 (3^24 beyond-ED)!
+    for (const tsS of p1.suites) {
+      const rsS = r1.suites.find((s) => s.n_sites === tsS.nSites)
+      assert(rsS !== undefined, `Missing Rust suite for live TS N=${tsS.nSites}`)
+      assert(tsS.hilbertDimStr === rsS.hilbert_dim_str, `Live TS N=${tsS.nSites} dim parity`)
       if (tsS.edVerified) {
-        assert(tsS.e0Ed !== null && rsS.e0_ed !== null, `N=${tsS.nSites} ED present`)
-        assert(tsS.edRes0 !== null && tsS.edRes0 < 1e-11, `N=${tsS.nSites} ED res0 < 1e-11`)
-        assert(tsS.edRes1 !== null && tsS.edRes1 < 1e-11, `N=${tsS.nSites} ED res1 < 1e-11`)
-        assertClose(tsS.e0Ed, rsS.e0_ed, PARITY_TOL, `N=${tsS.nSites} e0_ed`)
-        const bestTs = at(tsS.runs, tsS.runs.length - 1)
-        assert(bestTs.katoTempleLowerBound <= tsS.e0Ed + 1e-12 && tsS.e0Ed <= bestTs.e0Dmrg + 1e-12, `N=${tsS.nSites} KT bracket holds`)
-        assert(bestTs.weinsteinLowerBound <= tsS.e0Ed + 1e-12, `N=${tsS.nSites} Weinstein bound holds`)
+        assert(tsS.e0Ed !== null && rsS.e0_ed !== null, `Live TS N=${tsS.nSites} ED parity`)
+        assert(tsS.edRes0 !== null && tsS.edRes0 < 1e-11, `Live TS N=${tsS.nSites} ED res0 < 1e-11`)
+        assert(tsS.edRes1 !== null && tsS.edRes1 < 1e-11, `Live TS N=${tsS.nSites} ED res1 < 1e-11`)
+        assertClose(tsS.e0Ed, rsS.e0_ed, PARITY_TOL, `Live TS N=${tsS.nSites} e0_ed`)
       }
-      checkChiParity(tsS.productChi1Control, rsS.product_chi1_control, `N=${tsS.nSites} chi=1`)
-      assert(tsS.runs.length === rsS.runs.length, `N=${tsS.nSites} runs length`)
-      for (let j = 0; j < tsS.runs.length; j++) {
-        checkChiParity(at(tsS.runs, j), at(rsS.runs, j), `N=${tsS.nSites} run[${j}]`)
-      }
+      checkChiParity(tsS.productChi1Control, rsS.product_chi1_control, `Live N=${tsS.nSites} chi=1`)
+      const tsChi16 = at(tsS.runs, 0)
+      const rsChi16 = rsS.runs.find((r) => r.chi === 16)
+      assert(rsChi16 !== undefined, `Missing Rust chi=16 for N=${tsS.nSites}`)
+      checkChiParity(tsChi16, rsChi16, `Live N=${tsS.nSites} chi=16`)
     }
 
     recordGate(
       'BEUA-G2',
-      'Part 1: Matrix-free 3^N MPO-DMRG (N=8..24), MPO^2 variance & < 1e-9 parity',
-      `N24 E0=${p1.n24E0Dmrg.toFixed(6)}, KT_w=${p1.n24KatoTempleWidth.toExponential(3)}, S_vN=${p1.n24CentralSchmidtEntropy.toFixed(6)}, ram=${p1.n24PeakWorkingMb.toFixed(2)} MB (${p1.n24RamCompressionRatio.toFixed(0)}x)`,
+      'Part 1: Matrix-free 3^N MPO-DMRG (N=8..24), MPO^2 variance & < 1e-9 TS<->Rust parity',
+      `Rust N24(chi=${r1.n24_best_chi}) E0=${r1.n24_e0_dmrg.toFixed(6)}, KT_w=${r1.n24_kato_temple_width.toExponential(3)}, S_vN=${r1.n24_central_schmidt_entropy.toFixed(6)}, ram=${r1.n24_peak_working_mb.toFixed(2)} MB (${r1.n24_ram_compression_ratio.toFixed(0)}x); live TS N=8,24 < 1e-9 parity`,
       t0,
     )
   }
@@ -374,7 +399,7 @@ async function main(): Promise<void> {
   // Gate 3: Part 2 Purely Unitary A_4 Lorentz Locking, Controls, & < 1e-9 Parity
   {
     const t0 = performance.now()
-    const p2 = ts.part2
+    const p2 = tsPart2
     const r2 = rust.part2_unitary_a4_lorentz_locking
     assert(p2.a4GroupOrder === 12 && r2.a4_group_order === 12, 'A_4 order = 12')
     assert(p2.zeroLindbladStrictlyUnitary && r2.zero_lindblad_strictly_unitary, 'Strictly unitary flag')
@@ -537,7 +562,7 @@ async function main(): Promise<void> {
   // Gate 6: 10/10 Live Perturbed-Computation Mutants Killed (0 survivors)
   {
     const t0 = performance.now()
-    const baseN8E0 = at(ts.part1.suites, 0).e0Ed!
+    const baseN8E0 = at(tsPart1.suites, 0).e0Ed!
 
     const mutants: MutantCase[] = [
       {

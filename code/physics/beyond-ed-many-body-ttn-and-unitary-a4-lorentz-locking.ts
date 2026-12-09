@@ -1024,12 +1024,14 @@ function applyTwoSiteHeff(
 
   a2.fill(0.0, 0, scratchLen)
   const s2r = 3 * chiR
-  for (const blk of mpo) {
+  for (let bIdx = 0; bIdx < mpo.length; bIdx++) {
+    const blk = mpo[bIdx]!
     const srcW = blk.wl * tStride
     const dstM = blk.wr * tStride
+    const mat = blk.mat
     for (let sp1 = 0; sp1 < 3; sp1++) {
       for (let s1 = 0; s1 < 3; s1++) {
-        const wval = blk.mat[sp1 * 3 + s1] as number
+        const wval = mat[sp1 * 3 + s1] as number
         if (wval === 0.0) continue
         for (let apl = 0; apl < chiL; apl++) {
           const sOff = srcW + apl * blockSr + s1 * s2r
@@ -1043,12 +1045,14 @@ function applyTwoSiteHeff(
   }
 
   a3.fill(0.0, 0, scratchLen)
-  for (const blk of mpo) {
+  for (let bIdx = 0; bIdx < mpo.length; bIdx++) {
+    const blk = mpo[bIdx]!
     const srcM = blk.wl * tStride
     const dstW = blk.wr * tStride
+    const mat = blk.mat
     for (let sp2 = 0; sp2 < 3; sp2++) {
       for (let s2 = 0; s2 < 3; s2++) {
-        const wval = blk.mat[sp2 * 3 + s2] as number
+        const wval = mat[sp2 * 3 + s2] as number
         if (wval === 0.0) continue
         for (let apl = 0; apl < chiL; apl++) {
           const baseS = srcM + apl * blockSr

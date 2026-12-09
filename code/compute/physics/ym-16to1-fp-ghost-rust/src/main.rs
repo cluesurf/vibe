@@ -783,21 +783,23 @@ fn check_hfeyn_shifted_box_iv(
     herm12_cholesky_pd_iv(&mre, &mim)
 }
 
-/// Pure-Iv lower bound on |u_0(k)|^2 = |(1/16) sum_{j=0..15} exp(i k . Delta_j)|^2 over a 4D box k_iv,
-/// using centered mean-value enclosure for both Re(u_0) and Im(u_0) (100% rigorous).
-fn eval_u0_sq_lo_box_iv(offsets: &[Site4; 16], k_iv: &[Iv; 4]) -> f64 {
-    let mut k_mid = [Iv::ZERO; 4];
+/// Pure-Iv enclosure [lo, hi] of |u_alpha(k)|^2 = |(1/16) sum_{j=0..15} exp(i (k + s_alpha) . Delta_j)|^2
+/// over a 4D box k_iv, using centered mean-value enclosure for both Re and Im (100% rigorous).
+fn eval_u_sq_box_iv(offsets: &[Site4; 16], k_iv: &[Iv; 4], shift_halfpi: Site4) -> Iv {
+    let half_pi = pi_iv().scale_exact_pow2(0.5);
+    let mut p_mid = [Iv::ZERO; 4];
     let mut k_rad = [0.0f64; 4];
     for mu in 0..4 {
         let m = 0.5 * (k_iv[mu].lo + k_iv[mu].hi);
-        k_mid[mu] = Iv::point(m);
+        let sh = Iv::point(shift_halfpi[mu] as f64).mul(half_pi);
+        p_mid[mu] = Iv::point(m).add(sh);
         k_rad[mu] = (k_iv[mu].hi - m).max(m - k_iv[mu].lo).next_up();
     }
     let mut re_mid = Iv::ZERO;
     let mut im_mid = Iv::ZERO;
     let mut lip_sum = 0.0f64;
     for &d in offsets {
-        let ph = dot_iv_site(&k_mid, d);
+        let ph = dot_iv_site(&p_mid, d);
         re_mid = re_mid.add(cos_iv_any(ph));
         im_mid = im_mid.add(sin_iv_any(ph));
         let dp = Iv::point((d[0].abs() as f64) * k_rad[0])
@@ -811,18 +813,25 @@ fn eval_u0_sq_lo_box_iv(offsets: &[Site4; 16], k_iv: &[Iv; 4]) -> f64 {
     let pad = Iv::point(lip_sum).mul(inv16);
     let re_iv = re_mid.mul(inv16).add(Iv::new(-pad.hi, pad.hi));
     let im_iv = im_mid.mul(inv16).add(Iv::new(-pad.hi, pad.hi));
-    re_iv.sq().add(im_iv.sq()).lo.max(0.0)
+    let sq = re_iv.sq().add(im_iv.sq());
+    Iv::new(sq.lo.max(0.0), sq.hi.min(1.0))
+}
+
+fn eval_u0_sq_lo_box_iv(offsets: &[Site4; 16], k_iv: &[Iv; 4]) -> f64 {
+    eval_u_sq_box_iv(offsets, k_iv, [0, 0, 0, 0]).lo
 }
 
 /// Certifies H_Feyn(p) >= c_target * I_12 across the B_4-invariant shell
-///   { p in B_true(D_4) : max_mu |p_mu| >= cut_inf OR sum_mu |p_mu| >= cut_l1 }
+///   { p in B_true(D_4) : (max_mu |p_mu| >= cut_inf OR sum_mu |p_mu| >= cut_l1) AND |p|_2^2 >= cut_r2 }
 /// using full order-384 B_4 symmetry (0 <= p_0 <= p_1 <= p_2 <= p_3 <= pi, sum p <= 2 pi).
+#[allow(clippy::too_many_arguments)]
 fn certify_b4_outer_shell_hfeyn_iv(
     pos12: &[Site4; 12],
     tris32: &[(usize, usize, usize, i32)],
     alpha_f: f64,
     cut_inf: f64,
     cut_l1: f64,
+    cut_r2: f64,
     c_target: f64,
     max_boxes: usize,
 ) -> (bool, usize, usize, f64) {
@@ -843,6 +852,16 @@ fn certify_b4_outer_shell_hfeyn_iv(
             .lo;
         if sum_lo > two_pi_hi {
             return true;
+        }
+        if cut_r2 > 0.0 {
+            let r2_hi = Iv::point(hi[0]).sq()
+                .add(Iv::point(hi[1]).sq())
+                .add(Iv::point(hi[2]).sq())
+                .add(Iv::point(hi[3]).sq())
+                .hi;
+            if r2_hi < cut_r2 {
+                return true;
+            }
         }
         // Strictly inside the excluded inner cell {p_3 < cut_inf AND sum p < cut_l1}
         let sum_hi = Iv::point(hi[0])
@@ -1120,49 +1139,92 @@ fn certify_continuous_bz_alias16_iv(
     let offsets = b16_block_offsets();
     let shifts = alias_shifts_16_halfpi();
     let pi_v = pi_iv();
-    let half_pi_lo = pi_v.scale_exact_pow2(0.5).lo;
-    let half_pi_hi = pi_v.scale_exact_pow2(0.5).hi;
+    let half_pi = pi_v.scale_exact_pow2(0.5);
+    let half_pi_lo = half_pi.lo;
+    let half_pi_hi = half_pi.hi;
+    let two_pi = pi_v.scale_exact_pow2(2.0);
     let pi_lo = pi_v.lo;
     let pi_hi = pi_v.hi;
-    let deep_cut_inf = Iv::rat(65.0, 100.0).mul(pi_v).lo; // 0.65 pi -> covers all nonzero aliases for |k|_inf <= 0.35 pi & |k|_1 <= 0.70 pi
-    let deep_cut_l1 = Iv::rat(130.0, 100.0).mul(pi_v).lo;
-    let inner_safe_inf = Iv::rat(35.0, 100.0).mul(pi_v).lo;
-    let inner_safe_l1 = Iv::rat(70.0, 100.0).mul(pi_v).lo;
 
-    // Step 1A: Certify H_Feyn(p) >= c_outer on 100% of Omega_outer = B_true(D_4) \ int(B_true(2 D_4))
-    //          AND H_Feyn(p) >= c_deep on 100% of Omega_deep (order-384 B_4 symmetry!)
+    // Step 1A: Certify B_4 order-384 ladder of concentric Euclidean shells in B_true(D_4):
+    //   - Shell 1 (Omega_outer): H_Feyn(p) >= c_outer_target (> c_alias_target)
+    //   - Shell 2 (r^2 >= 2.75): H_Feyn(p) >= 1.58 (also self-certifies |k|^2 >= 2.75 in B_true(2 D_4)!)
+    //   - Shell 3 (r^2 >= 3.20): H_Feyn(p) >= 1.82
+    //   - Shell 4 (r^2 >= 3.90): H_Feyn(p) >= 2.15
+    //   - Shell 5 (r^2 >= 5.20): H_Feyn(p) >= 2.65
+    let r_uv2 = 2.75f64;
     let (outer_ok, outer_boxes, _outer_chol, outer_min_piv) = certify_b4_outer_shell_hfeyn_iv(
-        &pos12,
-        &tris32,
-        alpha_f,
-        half_pi_lo,
-        pi_lo,
-        c_outer_target,
-        max_boxes_outer,
+        &pos12, &tris32, alpha_f, half_pi_lo, pi_lo, 0.0, c_outer_target, max_boxes_outer,
     );
-    let (deep_ok, deep_boxes, _deep_chol, deep_min_piv) = certify_b4_outer_shell_hfeyn_iv(
-        &pos12,
-        &tris32,
-        alpha_f,
-        deep_cut_inf,
-        deep_cut_l1,
-        c_deep_target,
-        max_boxes_outer,
+    let (s2_ok, s2_boxes, _, s2_piv) = certify_b4_outer_shell_hfeyn_iv(
+        &pos12, &tris32, alpha_f, 0.0, 0.0, 2.75, 1.58, max_boxes_outer,
     );
+    let (s3_ok, s3_boxes, _, s3_piv) = certify_b4_outer_shell_hfeyn_iv(
+        &pos12, &tris32, alpha_f, 0.0, 0.0, 3.20, 1.82, max_boxes_outer,
+    );
+    let (s4_ok, s4_boxes, _, s4_piv) = certify_b4_outer_shell_hfeyn_iv(
+        &pos12, &tris32, alpha_f, 0.0, 0.0, 3.90, 2.15, max_boxes_outer,
+    );
+    let (s5_ok, s5_boxes, _, s5_piv) = certify_b4_outer_shell_hfeyn_iv(
+        &pos12, &tris32, alpha_f, 0.0, 0.0, 5.20, 2.65, max_boxes_outer,
+    );
+    let deep_ok = s2_ok && s3_ok && s4_ok && s5_ok;
+    let deep_boxes = s2_boxes + s3_boxes + s4_boxes + s5_boxes;
+    let deep_min_piv = s2_piv.min(s3_piv).min(s4_piv).min(s5_piv);
     assert!(
         outer_ok && deep_ok,
-        "Outer/deep shell H_Feyn cert failed: outer=({outer_ok},{outer_boxes}) deep=({deep_ok},{deep_boxes})"
+        "B_4 shell ladder failed: outer={outer_ok} s2={s2_ok} s3={s3_ok} s4={s4_ok} s5={s5_ok}"
     );
     let m_outer_iv = Iv::point(c_outer_target).sub(Iv::point(c_alias_target));
-    let m_deep_iv = Iv::point(c_deep_target).sub(Iv::point(c_alias_target));
-    assert!(m_outer_iv.lo > 0.0 && m_deep_iv.lo > 0.0);
+    let m_s2_lo = Iv::point(1.58).sub(Iv::point(c_alias_target)).lo;
+    let m_s3_lo = Iv::point(1.82).sub(Iv::point(c_alias_target)).lo;
+    let m_s4_lo = Iv::point(2.15).sub(Iv::point(c_alias_target)).lo;
+    let m_s5_lo = Iv::point(2.65).sub(Iv::point(c_alias_target)).lo;
+    assert!(m_outer_iv.lo > 0.0 && m_s2_lo > 0.0 && m_s5_lo > 0.0);
+    let _ = c_deep_target;
 
-    // Step 1B: Branch-and-bound over 100% of B_true(2 D_4) / {+-1}:
-    //   k_0 in [0, pi/2], k_1, k_2, k_3 in [-pi/2, pi/2], |k_0| + |k_1| + |k_2| + |k_3| <= pi.
+    // Helper: exact O(1) pure-Iv lower bound on dist(p, 2 pi D_4^*)^2!
+    // Since 2 pi D_4^* = (2 pi Z)^4 union (2 pi Z + pi)^4 is a union of two Cartesian grids,
+    //   dist(p, 2 pi D_4^*)^2 = min(sum_mu dist(p_mu, 2 pi Z)^2, sum_mu dist(p_mu - pi, 2 pi Z)^2),
+    // with ZERO boundary-straddling artifacts on the faces of B_true(D_4)!
+    let dist_1d_mod_2pi_lo = |x: Iv| -> f64 {
+        let mid = 0.5 * (x.lo + x.hi);
+        let n0 = (mid / (2.0 * PI)).round();
+        let mut best = f64::INFINITY;
+        for dn in [-1.0f64, 0.0, 1.0] {
+            let g = Iv::point(n0 + dn).mul(two_pi);
+            let d = x.sub(g);
+            let a_lo = if d.lo <= 0.0 && d.hi >= 0.0 {
+                0.0
+            } else {
+                d.lo.abs().min(d.hi.abs())
+            };
+            if a_lo < best {
+                best = a_lo;
+            }
+        }
+        best
+    };
+    let reduce_mod_d4_dual_norm2_lo = |k_iv: &[Iv; 4], shift: Site4| -> f64 {
+        let mut d2_even = Iv::ZERO;
+        let mut d2_odd = Iv::ZERO;
+        for mu in 0..4 {
+            let raw = k_iv[mu].add(Iv::point(shift[mu] as f64).mul(half_pi));
+            let de = dist_1d_mod_2pi_lo(raw);
+            let do_ = dist_1d_mod_2pi_lo(raw.sub(pi_v));
+            d2_even = d2_even.add(Iv::point(de).sq());
+            d2_odd = d2_odd.add(Iv::point(do_).sq());
+        }
+        d2_even.lo.min(d2_odd.lo)
+    };
+
+    // Step 1B: Branch-and-bound over ONLY the inner ball |k|^2 < r_uv2 inside B_true(2 D_4) / {+-1}!
+    // Every box with |k|_lo^2 >= r_uv2 is ALREADY certified by Shell UV + Shell 1!
     let c_iv = Iv::rat((c_alias_target * 1_000_000.0).round(), 1_000_000.0);
     let gamma_iv = Iv::point(gamma_f);
-    let outside_half_bz = |lo: &[f64; 4], hi: &[f64; 4]| -> bool {
+    let outside_inner_ball = |lo: &[f64; 4], hi: &[f64; 4]| -> bool {
         let mut min_abs_sum = 0.0f64;
+        let mut min_r2 = 0.0f64;
         for d in 0..4 {
             let a = if lo[d] <= 0.0 && hi[d] >= 0.0 {
                 0.0
@@ -1170,19 +1232,9 @@ fn certify_continuous_bz_alias16_iv(
                 lo[d].abs().min(hi[d].abs())
             };
             min_abs_sum = Iv::point(min_abs_sum).add(Iv::point(a)).lo;
+            min_r2 = Iv::point(min_r2).add(Iv::point(a).sq()).lo;
         }
-        min_abs_sum > pi_hi
-    };
-    let in_inner_deep_zone = |lo: &[f64; 4], hi: &[f64; 4]| -> bool {
-        let mut max_abs_sum = 0.0f64;
-        for d in 0..4 {
-            let m = lo[d].abs().max(hi[d].abs());
-            if m > inner_safe_inf {
-                return false;
-            }
-            max_abs_sum = Iv::point(max_abs_sum).add(Iv::point(m)).hi;
-        }
-        max_abs_sum <= inner_safe_l1
+        min_abs_sum > pi_hi || min_r2 >= r_uv2
     };
 
     let mut seeds: Vec<([f64; 4], [f64; 4], usize)> = vec![(
@@ -1193,7 +1245,7 @@ fn certify_continuous_bz_alias16_iv(
     for _ in 0..7 {
         let mut next = Vec::with_capacity(seeds.len() * 2);
         for (lo, hi, depth) in seeds {
-            if outside_half_bz(&lo, &hi) {
+            if outside_inner_ball(&lo, &hi) {
                 continue;
             }
             let mut best_dim = 0usize;
@@ -1242,7 +1294,7 @@ fn certify_continuous_bz_alias16_iv(
                     stack.clear();
                     stack.push(seeds_ref[idx]);
                     while let Some((lo, hi, depth)) = stack.pop() {
-                        if failed.load(Ordering::Relaxed) || outside_half_bz(&lo, &hi) {
+                        if failed.load(Ordering::Relaxed) || outside_inner_ball(&lo, &hi) {
                             continue;
                         }
                         if visited.fetch_add(1, Ordering::Relaxed) + 1 > max_boxes_bz {
@@ -1255,7 +1307,7 @@ fn certify_continuous_bz_alias16_iv(
                             Iv::new(lo[2], hi[2]),
                             Iv::new(lo[3], hi[3]),
                         ];
-                        // Fast UV path: H_Feyn(k) >= c_alias_target directly (since gamma u u^* >= 0 and all alpha>=1 >= c_outer > c_alias)
+                        // Fast UV path: H_Feyn(k) >= c_alias_target directly
                         if let Some(piv) = check_hfeyn_shifted_box_iv(&pos12, &tris32, &k_iv, alpha_f, 0.0, c_iv) {
                             uv_fast.fetch_add(1, Ordering::Relaxed);
                             if piv < local_piv {
@@ -1263,21 +1315,66 @@ fn certify_continuous_bz_alias16_iv(
                             }
                             continue;
                         }
-                        // Exact Schur-Woodbury reduction:
-                        //   gamma_eff_lo = gamma * |u_0|_lo^2 / (1 + (gamma / m_alias) * (1 - |u_0|_lo^2))
+                        // Exact O(1)-per-alias Schur-Woodbury reduction using the certified B_4 Euclidean shell ladder,
+                        // with targeted single-alias 12x12 Cholesky refinement only when depth >= 12 and r2_lo < 2.75!
                         let u0_sq_lo = eval_u0_sq_lo_box_iv(&offsets, &k_iv);
                         if u0_sq_lo > 0.0 {
-                            let m_alias_lo = if in_inner_deep_zone(&lo, &hi) {
-                                m_deep_iv.lo
-                            } else {
-                                m_outer_iv.lo
-                            };
+                            let mut g1_sum_hi = 0.0f64;
+                            let mut min_m_al = f64::INFINITY;
+                            for al in 1..16 {
+                                let r2_lo = reduce_mod_d4_dual_norm2_lo(&k_iv, shifts[al]);
+                                let mut m_al = if r2_lo >= 5.20 {
+                                    m_s5_lo
+                                } else if r2_lo >= 3.90 {
+                                    m_s4_lo
+                                } else if r2_lo >= 3.20 {
+                                    m_s3_lo
+                                } else if r2_lo >= 2.75 {
+                                    m_s2_lo
+                                } else {
+                                    m_outer_iv.lo
+                                };
+                                if depth >= 12 && r2_lo < 2.75 {
+                                    let p_al_iv = [
+                                        k_iv[0].add(Iv::point(shifts[al][0] as f64).mul(half_pi)),
+                                        k_iv[1].add(Iv::point(shifts[al][1] as f64).mul(half_pi)),
+                                        k_iv[2].add(Iv::point(shifts[al][2] as f64).mul(half_pi)),
+                                        k_iv[3].add(Iv::point(shifts[al][3] as f64).mul(half_pi)),
+                                    ];
+                                    for &m_try in &[0.30f64, 0.20, 0.14, 0.09, 0.06] {
+                                        if m_try <= m_al {
+                                            break;
+                                        }
+                                        if check_hfeyn_shifted_box_iv(
+                                            &pos12,
+                                            &tris32,
+                                            &p_al_iv,
+                                            alpha_f,
+                                            0.0,
+                                            c_iv.add(Iv::point(m_try)),
+                                        )
+                                        .is_some()
+                                        {
+                                            m_al = m_try;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if m_al < min_m_al {
+                                    min_m_al = m_al;
+                                }
+                                let ua_sq_hi = eval_u_sq_box_iv(&offsets, &k_iv, shifts[al]).hi;
+                                if ua_sq_hi > 0.0 {
+                                    g1_sum_hi = Iv::point(g1_sum_hi).add(Iv::point(ua_sq_hi).div(Iv::point(m_al))).hi;
+                                }
+                            }
+                            // Also valid universal bound (1 - u0_sq_lo) / min_m_al (tighter when box is wide!)
                             let u0_iv = Iv::point(u0_sq_lo);
-                            let one_m_u0 = Iv::ONE.sub(u0_iv).clamp_nonneg();
-                            let denom = Iv::ONE.add(gamma_iv.div(Iv::point(m_alias_lo)).mul(one_m_u0));
+                            let univ_g1_hi = Iv::ONE.sub(u0_iv).clamp_nonneg().div(Iv::point(min_m_al)).hi;
+                            let best_g1_hi = g1_sum_hi.min(univ_g1_hi);
+                            let denom = Iv::ONE.add(gamma_iv.mul(Iv::point(best_g1_hi)));
                             let g_eff_lo = gamma_iv.mul(u0_iv).div(denom).lo;
                             if g_eff_lo > c_iv.hi {
-                                // Pure IR diagonal dominance: H_Feyn(k) >= 0 so gamma_eff_lo > c_alias_target suffices!
                                 schur_ok.fetch_add(1, Ordering::Relaxed);
                                 let marg = g_eff_lo - c_iv.hi;
                                 if marg < local_piv {

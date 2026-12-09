@@ -20,8 +20,45 @@ use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
+
+/// Zero-dependency bounded P-core worker pool executing `f(idx)` for `idx in 0..n_items`
+/// across at most `max_workers` threads and returning results in deterministic index order.
+fn run_pool<T: Send, F: Fn(usize) -> T + Sync>(max_workers: usize, n_items: usize, f: F) -> Vec<T> {
+    if n_items == 0 {
+        return Vec::new();
+    }
+    let n_workers = max_workers.max(1).min(n_items);
+    let next_idx = AtomicUsize::new(0);
+    let next_ref = &next_idx;
+    let f_ref = &f;
+    let chunks: Vec<Vec<(usize, T)>> = thread::scope(|sc| {
+        let mut hs = Vec::with_capacity(n_workers);
+        for _ in 0..n_workers {
+            hs.push(sc.spawn(move || {
+                let mut local = Vec::new();
+                loop {
+                    let idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                    if idx >= n_items {
+                        break;
+                    }
+                    local.push((idx, f_ref(idx)));
+                }
+                local
+            }));
+        }
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let mut slots: Vec<Option<T>> = (0..n_items).map(|_| None).collect();
+    for ch in chunks {
+        for (idx, val) in ch {
+            slots[idx] = Some(val);
+        }
+    }
+    slots.into_iter().map(|o| o.unwrap()).collect()
+}
 
 // =================================================================================================
 // 1. DETERMINISTIC SPLITMIX64, COMPLEX, QUATERNION SU(2), AND LINEAR ALGEBRA PRIMITIVES
@@ -936,14 +973,18 @@ fn tridiag_ql(d: &mut [f64], e_in: &[f64], z_t: &mut [f64], n: usize, need_vecs:
     }
 }
 
-/// Exact complex Hermitian eigensolver via Householder tridiagonalization + diagonal phase gauge
-/// + implicit QL (`A V = V diag(E)`, sorted ascending). Column `k` is at `vecs[k*n..(k+1)*n]`.
+/// Exact complex Hermitian eigensolver via upper-triangle Householder tridiagonalization +
+/// diagonal phase gauge + implicit QL (`A V = V diag(E)`, sorted ascending).
+/// Column `k` is at `vecs[k*n..(k+1)*n]`.
 fn hermitian_eig(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
     let mut ar = vec![0.0_f64; n * n];
     let mut ai = vec![0.0_f64; n * n];
-    for i in 0..(n * n) {
-        ar[i] = mat[i].re;
-        ai[i] = mat[i].im;
+    for i in 0..n {
+        let off = i * n;
+        for j in i..n {
+            ar[off + j] = mat[off + j].re;
+            ai[off + j] = mat[off + j].im;
+        }
     }
     let mut betas = vec![0.0_f64; n];
     let mut sub_r = vec![0.0_f64; n];
@@ -954,48 +995,65 @@ fn hermitian_eig(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
     let mut ui = vec![0.0_f64; n];
 
     for k in 0..n.saturating_sub(2) {
+        let k1 = k + 1;
+        let m = n - k1;
+        let k_row = k * n + k1;
         let mut sigma = 0.0_f64;
-        for j in (k + 1)..n {
-            let xr = ar[j * n + k];
-            let xi = ai[j * n + k];
+        for t in 0..m {
+            let xr = ar[k_row + t];
+            let xi = -ai[k_row + t];
             sigma += xr * xr + xi * xi;
         }
         if sigma <= 1e-30 {
             betas[k] = 0.0;
-            sub_r[k + 1] = 0.0;
-            sub_i[k + 1] = 0.0;
+            sub_r[k1] = 0.0;
+            sub_i[k1] = 0.0;
             continue;
         }
         let norm = sigma.sqrt();
-        let x0r = ar[(k + 1) * n + k];
-        let x0i = ai[(k + 1) * n + k];
+        let x0r = ar[k_row];
+        let x0i = -ai[k_row];
         let r0 = x0r.hypot(x0i);
         let om_r = if r0 > 0.0 { x0r / r0 } else { 1.0 };
         let om_i = if r0 > 0.0 { x0i / r0 } else { 0.0 };
-        let m = n - k - 1;
         ur[0] = (r0 + norm) * om_r;
         ui[0] = (r0 + norm) * om_i;
         for t in 1..m {
-            ur[t] = ar[(k + 1 + t) * n + k];
-            ui[t] = ai[(k + 1 + t) * n + k];
+            ur[t] = ar[k_row + t];
+            ui[t] = -ai[k_row + t];
         }
         let beta = 1.0 / (norm * (norm + r0));
         betas[k] = beta;
 
         for i in 0..m {
-            let row_off = (k + 1 + i) * n + (k + 1);
-            let mut sr = 0.0_f64;
-            let mut si = 0.0_f64;
-            for j in 0..m {
-                let ajr = ar[row_off + j];
-                let aji = ai[row_off + j];
+            pr[i] = 0.0;
+            pi[i] = 0.0;
+        }
+        for i in 0..m {
+            let row_off = (k1 + i) * n + k1;
+            let uir = ur[i];
+            let uii = ui[i];
+            let diag = ar[row_off + i];
+            let mut sr = diag * uir;
+            let mut si = diag * uii;
+            let ar_row = &ar[row_off..row_off + m];
+            let ai_row = &ai[row_off..row_off + m];
+            for j in (i + 1)..m {
+                let ajr = ar_row[j];
+                let aji = ai_row[j];
                 let ujr = ur[j];
                 let uji = ui[j];
                 sr += ajr * ujr - aji * uji;
                 si += ajr * uji + aji * ujr;
+                pr[j] += ajr * uir + aji * uii;
+                pi[j] += ajr * uii - aji * uir;
             }
-            pr[i] = beta * sr;
-            pi[i] = beta * si;
+            pr[i] += sr;
+            pi[i] += si;
+        }
+        for i in 0..m {
+            pr[i] *= beta;
+            pi[i] *= beta;
         }
         let mut u_dot_p = 0.0_f64;
         for i in 0..m {
@@ -1007,38 +1065,34 @@ fn hermitian_eig(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
             pi[i] -= alpha * ui[i];
         }
         for i in 0..m {
-            let row_off = (k + 1 + i) * n + (k + 1);
+            let row_off = (k1 + i) * n + k1;
             let uir = ur[i];
             let uii = ui[i];
             let qir = pr[i];
             let qii = pi[i];
             ar[row_off + i] -= 2.0 * (uir * qir + uii * qii);
             ai[row_off + i] = 0.0;
+            let ar_row = &mut ar[row_off..row_off + m];
+            let ai_row = &mut ai[row_off..row_off + m];
             for j in (i + 1)..m {
                 let ujr = ur[j];
                 let uji = ui[j];
                 let qjr = pr[j];
                 let qji = pi[j];
-                let nr = ar[row_off + j] - (uir * qjr + uii * qji + qir * ujr + qii * uji);
-                let ni = ai[row_off + j] - (uii * qjr - uir * qji + qii * ujr - qir * uji);
-                ar[row_off + j] = nr;
-                ai[row_off + j] = ni;
-                let col_row = (k + 1 + j) * n + (k + 1 + i);
-                ar[col_row] = nr;
-                ai[col_row] = -ni;
+                ar_row[j] -= uir * qjr + uii * qji + qir * ujr + qii * uji;
+                ai_row[j] -= uii * qjr - uir * qji + qii * ujr - qir * uji;
             }
         }
-        sub_r[k + 1] = -norm * om_r;
-        sub_i[k + 1] = -norm * om_i;
-        let k_row = k * n + (k + 1);
+        sub_r[k1] = -norm * om_r;
+        sub_i[k1] = -norm * om_i;
         for t in 0..m {
             ar[k_row + t] = ur[t];
             ai[k_row + t] = ui[t];
         }
     }
     if n >= 2 {
-        sub_r[n - 1] = ar[(n - 1) * n + (n - 2)];
-        sub_i[n - 1] = ai[(n - 1) * n + (n - 2)];
+        sub_r[n - 1] = ar[(n - 2) * n + (n - 1)];
+        sub_i[n - 1] = -ai[(n - 2) * n + (n - 1)];
     }
 
     let mut d = vec![0.0_f64; n];
@@ -1092,25 +1146,29 @@ fn hermitian_eig(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
         let k1 = k + 1;
         let m = n - k1;
         let u_off = k * n + k1;
+        let ur_s = &ar[u_off..u_off + m];
+        let ui_s = &ai[u_off..u_off + m];
         for c in 0..n {
             let c_off = c * n + k1;
+            let vr_c = &mut vr[c_off..c_off + m];
+            let vi_c = &mut vi[c_off..c_off + m];
             let mut wr = 0.0_f64;
             let mut wi = 0.0_f64;
             for i in 0..m {
-                let uir = ar[u_off + i];
-                let uii = ai[u_off + i];
-                let vrc = vr[c_off + i];
-                let vic = vi[c_off + i];
+                let uir = ur_s[i];
+                let uii = ui_s[i];
+                let vrc = vr_c[i];
+                let vic = vi_c[i];
                 wr += uir * vrc + uii * vic;
                 wi += uir * vic - uii * vrc;
             }
             wr *= beta;
             wi *= beta;
             for i in 0..m {
-                let uir = ar[u_off + i];
-                let uii = ai[u_off + i];
-                vr[c_off + i] -= uir * wr - uii * wi;
-                vi[c_off + i] -= uir * wi + uii * wr;
+                let uir = ur_s[i];
+                let uii = ui_s[i];
+                vr_c[i] -= uir * wr - uii * wi;
+                vi_c[i] -= uir * wi + uii * wr;
             }
         }
     }
@@ -1130,41 +1188,58 @@ fn hermitian_eig(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
     (vals, vecs)
 }
 
-fn real_symmetric_eig(mat: &[f64], n: usize, need_vecs: bool) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat.to_vec();
-    let mut u_store: Vec<Vec<f64>> = Vec::with_capacity(n);
+/// Upper-triangle-only real symmetric eigensolver returning all `n` sorted eigenvalues and
+/// the first `vec_limit` sorted eigenvectors (`vec_limit <= n`), eliminating `O(n^3)` transpose copies.
+fn real_symmetric_eig_partial(mat: &[f64], n: usize, vec_limit: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut a = vec![0.0_f64; n * n];
+    for i in 0..n {
+        let off = i * n;
+        a[off + i..off + n].copy_from_slice(&mat[off + i..off + n]);
+    }
     let mut betas = vec![0.0_f64; n];
+    let mut e = vec![0.0_f64; n];
     let mut p = vec![0.0_f64; n];
+    let mut u = vec![0.0_f64; n];
     for k in 0..n.saturating_sub(2) {
+        let k1 = k + 1;
+        let m = n - k1;
+        let k_row = k * n + k1;
         let mut sigma = 0.0_f64;
-        for j in (k + 1)..n {
-            let x = a[j * n + k];
+        for t in 0..m {
+            let x = a[k_row + t];
             sigma += x * x;
         }
         if sigma <= 1e-30 {
-            u_store.push(Vec::new());
             betas[k] = 0.0;
+            e[k1] = 0.0;
             continue;
         }
         let norm = sigma.sqrt();
-        let x0 = a[(k + 1) * n + k];
+        let x0 = a[k_row];
         let sgn = if x0 >= 0.0 { 1.0 } else { -1.0 };
-        let m = n - k - 1;
-        let mut u = vec![0.0_f64; m];
         u[0] = x0 + sgn * norm;
         for t in 1..m {
-            u[t] = a[(k + 1 + t) * n + k];
+            u[t] = a[k_row + t];
         }
         let beta = 1.0 / (norm * (norm + x0.abs()));
         betas[k] = beta;
         for i in 0..m {
-            let row_off = (k + 1 + i) * n + (k + 1);
+            p[i] = 0.0;
+        }
+        for i in 0..m {
+            let row_off = (k1 + i) * n + k1;
             let row = &a[row_off..row_off + m];
-            let mut s = 0.0_f64;
-            for j in 0..m {
-                s += row[j] * u[j];
+            let ui = u[i];
+            let mut s = row[i] * ui;
+            for j in (i + 1)..m {
+                let aij = row[j];
+                s += aij * u[j];
+                p[j] += aij * ui;
             }
-            p[i] = beta * s;
+            p[i] += s;
+        }
+        for i in 0..m {
+            p[i] *= beta;
         }
         let mut u_dot_p = 0.0_f64;
         for i in 0..m {
@@ -1175,7 +1250,7 @@ fn real_symmetric_eig(mat: &[f64], n: usize, need_vecs: bool) -> (Vec<f64>, Vec<
             p[i] -= alpha * u[i];
         }
         for i in 0..m {
-            let row_off = (k + 1 + i) * n + (k + 1);
+            let row_off = (k1 + i) * n + k1;
             let ui = u[i];
             let qi = p[i];
             let row = &mut a[row_off..row_off + m];
@@ -1183,25 +1258,19 @@ fn real_symmetric_eig(mat: &[f64], n: usize, need_vecs: bool) -> (Vec<f64>, Vec<
                 row[j] -= ui * p[j] + qi * u[j];
             }
         }
-        for i in 0..m {
-            let r_i = (k + 1 + i) * n + (k + 1);
-            for j in (i + 1)..m {
-                a[(k + 1 + j) * n + (k + 1 + i)] = a[r_i + j];
-            }
+        e[k1] = -sgn * norm;
+        for t in 0..m {
+            a[k_row + t] = u[t];
         }
-        a[(k + 1) * n + k] = -sgn * norm;
-        a[k * n + (k + 1)] = -sgn * norm;
-        u_store.push(u);
+    }
+    if n >= 2 {
+        e[n - 1] = a[(n - 2) * n + (n - 1)];
     }
     let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-    if n > 0 {
-        d[0] = a[0];
-    }
-    for i in 1..n {
+    for i in 0..n {
         d[i] = a[i * n + i];
-        e[i] = a[i * n + (i - 1)];
     }
+    let need_vecs = vec_limit > 0;
     let mut z_t = if need_vecs {
         let mut z = vec![0.0_f64; n * n];
         for i in 0..n {
@@ -1212,36 +1281,37 @@ fn real_symmetric_eig(mat: &[f64], n: usize, need_vecs: bool) -> (Vec<f64>, Vec<
         Vec::new()
     };
     tridiag_ql(&mut d, &e, &mut z_t, n, need_vecs);
-    if need_vecs {
-        for k in (0..u_store.len()).rev() {
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
+    let mut vals = vec![0.0_f64; n];
+    for (k, &idx) in order.iter().enumerate() {
+        vals[k] = d[idx];
+    }
+    let k_out = vec_limit.min(n);
+    let mut vecs = if k_out > 0 { vec![0.0_f64; k_out * n] } else { Vec::new() };
+    if k_out > 0 {
+        for (k, &idx) in order.iter().take(k_out).enumerate() {
+            vecs[k * n..(k + 1) * n].copy_from_slice(&z_t[idx * n..(idx + 1) * n]);
+        }
+        for k in (0..n.saturating_sub(2)).rev() {
             let beta = betas[k];
             if beta == 0.0 {
                 continue;
             }
-            let u = &u_store[k];
-            let m = u.len();
             let k1 = k + 1;
-            for c in 0..n {
-                let c_off = c * n + k1;
+            let m = n - k1;
+            let u_s = &a[k * n + k1..k * n + n];
+            for c in 0..k_out {
+                let v_c = &mut vecs[c * n + k1..c * n + n];
                 let mut dot = 0.0_f64;
                 for i in 0..m {
-                    dot += u[i] * z_t[c_off + i];
+                    dot += u_s[i] * v_c[i];
                 }
                 let sc = beta * dot;
                 for i in 0..m {
-                    z_t[c_off + i] -= sc * u[i];
+                    v_c[i] -= sc * u_s[i];
                 }
             }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
-    let mut vals = vec![0.0_f64; n];
-    let mut vecs = if need_vecs { vec![0.0_f64; n * n] } else { Vec::new() };
-    for (k, &idx) in order.iter().enumerate() {
-        vals[k] = d[idx];
-        if need_vecs {
-            vecs[k * n..(k + 1) * n].copy_from_slice(&z_t[idx * n..(idx + 1) * n]);
         }
     }
     (vals, vecs)
@@ -2305,6 +2375,942 @@ fn hmc_step_4d(
     (accept, dh.abs(), dets_checked, neg_det)
 }
 
+// -------------------------------------------------------------------------------------------------
+// EXACT MATRIX-FREE QUATERNION SCHUR RHMC FOR LARGE 4D VOLUMES (V = 64, 128)
+// -------------------------------------------------------------------------------------------------
+// Partition function identity for quaternionic S_H (nq = 4 V, H = S_H^dag S_H positive-definite):
+//   \int_{H^{nq}} d^{4 nq} chi exp(-1/2 <chi, H^{-1/2} chi>_R) = (2 pi)^{2 nq} det_C(Phi(S_H))
+// Uses exact AGM Zolotarev N=15 minimax poles for x^{-1/2} (< 2e-13 relative error on [0.15, 100]),
+// exact reorthogonalized real-symmetric Lanczos for heatbath chi = H^{+1/4} eta (< 1e-11), and
+// Jegerlehner real-scalar multi-shift CG (tol = 1e-13) with exact quaternion Schur force + exact
+// Quaternion LU determinant check at every trajectory endpoint.
+
+#[derive(Clone, Debug)]
+struct ZolotarevInvSqrt {
+    alphas: Vec<f64>,
+    betas: Vec<f64>,
+    a_min: f64,
+    b_max: f64,
+}
+
+fn agm_elliptic_k_and_sn_cn_dn(k: f64, u: f64) -> (f64, f64, f64, f64) {
+    let kp = (1.0 - k * k).max(0.0).sqrt();
+    let mut a = vec![1.0_f64];
+    let mut b = vec![kp];
+    let mut c = vec![k];
+    while *c.last().unwrap() > 1e-15 && a.len() < 40 {
+        let an = *a.last().unwrap();
+        let bn = *b.last().unwrap();
+        a.push(0.5 * (an + bn));
+        b.push((an * bn).sqrt());
+        c.push(0.5 * (an - bn));
+    }
+    let n = a.len() - 1;
+    let k_full = 0.5 * PI / a[n];
+    let mut phi = ((1_u64 << n) as f64) * a[n] * u;
+    for j in (1..=n).rev() {
+        let arg = ((c[j] / a[j]) * phi.sin()).clamp(-1.0, 1.0);
+        phi = 0.5 * (phi + arg.asin());
+    }
+    let sn = phi.sin();
+    let cn = phi.cos();
+    let dn = (1.0 - k * k * sn * sn).max(0.0).sqrt();
+    (k_full, sn, cn, dn)
+}
+
+impl ZolotarevInvSqrt {
+    fn new(a_min: f64, b_max: f64, n_poles: usize) -> Self {
+        let k = (1.0 - a_min / b_max).sqrt();
+        let (k_full, _, _, _) = agm_elliptic_k_and_sn_cn_dn(k, 0.0);
+        let mut c_vals = Vec::with_capacity(2 * n_poles);
+        for l in 1..(2 * n_poles) {
+            let u = (l as f64) * k_full / ((2 * n_poles) as f64);
+            let (_, sn, cn, _) = agm_elliptic_k_and_sn_cn_dn(k, u);
+            c_vals.push((cn * cn) / (sn * sn));
+        }
+        let mut poles_y = Vec::with_capacity(n_poles);
+        let mut zeros_y = Vec::with_capacity(n_poles - 1);
+        for j in 0..n_poles {
+            poles_y.push(c_vals[2 * j]);
+            if j + 1 < n_poles {
+                zeros_y.push(c_vals[2 * j + 1]);
+            }
+        }
+        let mut w_y = Vec::with_capacity(n_poles);
+        for j in 0..n_poles {
+            let pj = poles_y[j];
+            let mut num = 1.0_f64;
+            for &zm in &zeros_y {
+                num *= zm - pj;
+            }
+            let mut den = 1.0_f64;
+            for (i, &pi) in poles_y.iter().enumerate() {
+                if i != j {
+                    den *= pi - pj;
+                }
+            }
+            w_y.push(num / den);
+        }
+        let eval_q = |y: f64| -> f64 {
+            let mut acc = 0.0_f64;
+            for j in 0..n_poles {
+                acc += w_y[j] / (y + poles_y[j]);
+            }
+            acc
+        };
+        let m_min = eval_q(1.0);
+        let (_, _, _, dn1) = agm_elliptic_k_and_sn_cn_dn(k, k_full / ((2 * n_poles) as f64));
+        let y1 = dn1 * dn1;
+        let m_max = y1.sqrt() * eval_q(y1);
+        let d_norm = 2.0 / (m_min + m_max);
+        let mut pairs: Vec<(f64, f64)> = (0..n_poles)
+            .map(|j| (b_max * poles_y[j], b_max.sqrt() * d_norm * w_y[j]))
+            .collect();
+        pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let betas = pairs.iter().map(|p| p.0).collect();
+        let alphas = pairs.iter().map(|p| p.1).collect();
+        Self { alphas, betas, a_min, b_max }
+    }
+
+    #[cfg(test)]
+    fn eval_scalar(&self, x: f64) -> f64 {
+        let mut s = 0.0_f64;
+        for j in 0..self.alphas.len() {
+            s += self.alphas[j] / (x + self.betas[j]);
+        }
+        s
+    }
+}
+
+struct SchurSparse4D {
+    nh: usize,
+    nq: usize,
+    a_odd: Vec<[[f64; 8]; 8]>,
+    a_even_inv: Vec<[[f64; 8]; 8]>,
+    keo_by_e: Vec<[(usize, Quat); 8]>,
+    koe_by_e: Vec<[(usize, Quat); 8]>,
+    log_det_ee: f64,
+}
+
+fn build_schur_sparse_4d(
+    lat: &SmgLattice4D,
+    cfg: &Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+) -> SchurSparse4D {
+    let nh = lat.n_half;
+    let nq = 8 * nh;
+    let mut a_even_inv = Vec::with_capacity(nh);
+    let mut log_det_ee = 0.0_f64;
+    for &xe in &lat.evens {
+        let (inv, la) =
+            invert_site_yukawa_clifford(&cfg.rotors[xe], lat.eps_tbl[xe], p.g_smg, p.m_break, gammas);
+        a_even_inv.push(inv);
+        log_det_ee += la;
+    }
+    let mut a_odd = Vec::with_capacity(nh);
+    for &xo in &lat.odds {
+        a_odd.push(build_site_yukawa(&cfg.rotors[xo], lat.eps_tbl[xo], p.g_smg, p.m_break, gammas));
+    }
+    let mut keo_by_e = vec![[(0_usize, Quat::ZERO); 8]; nh];
+    let mut koe_by_e = vec![[(0_usize, Quat::ZERO); 8]; nh];
+    for (ie, &xe) in lat.evens.iter().enumerate() {
+        for mu in 0..4 {
+            let eta_e = lat.eta_tbl[xe][mu];
+            let yo_f = lat.fwd_site[xe][mu];
+            let bc_f = lat.fwd_bc[xe][mu];
+            let io_f = lat.local[yo_f];
+            let coef_f = 0.5 * eta_e * bc_f;
+            let u_f = cfg.links[lat.link_idx(xe, mu)];
+            keo_by_e[ie][2 * mu] = (io_f, u_f.scale(coef_f));
+            koe_by_e[ie][2 * mu] = (io_f, u_f.conj().scale(-coef_f));
+
+            let yo_b = lat.bwd_site[xe][mu];
+            let bc_b = lat.bwd_bc[xe][mu];
+            let io_b = lat.local[yo_b];
+            let eta_b = lat.eta_tbl[yo_b][mu];
+            let coef_b = 0.5 * eta_b * bc_b;
+            let u_b = cfg.links[lat.link_idx(yo_b, mu)];
+            keo_by_e[ie][2 * mu + 1] = (io_b, u_b.conj().scale(-coef_b));
+            koe_by_e[ie][2 * mu + 1] = (io_b, u_b.scale(coef_b));
+        }
+    }
+    SchurSparse4D { nh, nq, a_odd, a_even_inv, keo_by_e, koe_by_e, log_det_ee }
+}
+
+impl SchurSparse4D {
+    fn apply_schur(&self, x: &[Quat], out: &mut [Quat]) {
+        for io in 0..self.nh {
+            let a = &self.a_odd[io];
+            let base = io * 8;
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let v = a[f1][f2];
+                    if v != 0.0 {
+                        acc = acc.add(x[base + f2].scale(v));
+                    }
+                }
+                out[base + f1] = acc;
+            }
+        }
+        let mut u = [Quat::ZERO; 8];
+        for ie in 0..self.nh {
+            let mut tmp = [Quat::ZERO; 8];
+            for &(io, q_eo) in &self.keo_by_e[ie] {
+                let base = io * 8;
+                for f in 0..8 {
+                    tmp[f] = tmp[f].add(q_eo.mul(x[base + f]));
+                }
+            }
+            let ainv = &self.a_even_inv[ie];
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let v = ainv[f1][f2];
+                    if v != 0.0 {
+                        acc = acc.add(tmp[f2].scale(v));
+                    }
+                }
+                u[f1] = acc;
+            }
+            for &(io, q_oe) in &self.koe_by_e[ie] {
+                let base = io * 8;
+                for f in 0..8 {
+                    let p = q_oe.mul(u[f]);
+                    out[base + f] = Quat {
+                        a0: out[base + f].a0 - p.a0,
+                        a1: out[base + f].a1 - p.a1,
+                        a2: out[base + f].a2 - p.a2,
+                        a3: out[base + f].a3 - p.a3,
+                    };
+                }
+            }
+        }
+    }
+
+    fn apply_schur_dag(&self, y: &[Quat], out: &mut [Quat]) {
+        for io in 0..self.nh {
+            let a = &self.a_odd[io];
+            let base = io * 8;
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let v = a[f2][f1];
+                    if v != 0.0 {
+                        acc = acc.add(y[base + f2].scale(v));
+                    }
+                }
+                out[base + f1] = acc;
+            }
+        }
+        let mut v_e = [Quat::ZERO; 8];
+        for ie in 0..self.nh {
+            let mut tmp = [Quat::ZERO; 8];
+            for &(io, q_oe) in &self.koe_by_e[ie] {
+                let qc = q_oe.conj();
+                let base = io * 8;
+                for f in 0..8 {
+                    tmp[f] = tmp[f].add(qc.mul(y[base + f]));
+                }
+            }
+            let ainv = &self.a_even_inv[ie];
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let v = ainv[f2][f1];
+                    if v != 0.0 {
+                        acc = acc.add(tmp[f2].scale(v));
+                    }
+                }
+                v_e[f1] = acc;
+            }
+            for &(io, q_eo) in &self.keo_by_e[ie] {
+                let qc = q_eo.conj();
+                let base = io * 8;
+                for f in 0..8 {
+                    let p = qc.mul(v_e[f]);
+                    out[base + f] = Quat {
+                        a0: out[base + f].a0 - p.a0,
+                        a1: out[base + f].a1 - p.a1,
+                        a2: out[base + f].a2 - p.a2,
+                        a3: out[base + f].a3 - p.a3,
+                    };
+                }
+            }
+        }
+    }
+
+    fn apply_h(&self, x: &[Quat], work: &mut [Quat], out: &mut [Quat]) {
+        self.apply_schur(x, work);
+        self.apply_schur_dag(work, out);
+    }
+}
+
+#[inline]
+fn qvec_dot_real(a: &[Quat], b: &[Quat]) -> f64 {
+    let mut s = 0.0_f64;
+    for i in 0..a.len() {
+        s += a[i].a0 * b[i].a0 + a[i].a1 * b[i].a1 + a[i].a2 * b[i].a2 + a[i].a3 * b[i].a3;
+    }
+    s
+}
+
+/// Exact reorthogonalized real-symmetric Lanczos evaluation of `chi = H^{+1/4} eta`
+/// for `H = S_H^dag S_H`, returning `(chi, lam_min_est, lam_max_est)`.
+fn lanczos_h_quarter_apply(op: &SchurSparse4D, eta: &[Quat], max_steps: usize) -> (Vec<Quat>, f64, f64) {
+    let n = op.nq;
+    let m_cap = max_steps.min(4 * n).max(8);
+    let eta_norm = qvec_dot_real(eta, eta).sqrt();
+    if eta_norm < 1e-30 {
+        return (vec![Quat::ZERO; n], 1.0, 1.0);
+    }
+    let mut q_basis: Vec<Vec<Quat>> = Vec::with_capacity(m_cap);
+    let mut q0 = vec![Quat::ZERO; n];
+    let inv_n = 1.0 / eta_norm;
+    for i in 0..n {
+        q0[i] = eta[i].scale(inv_n);
+    }
+    q_basis.push(q0);
+    let mut alpha = Vec::with_capacity(m_cap);
+    let mut beta = Vec::with_capacity(m_cap);
+    let mut work = vec![Quat::ZERO; n];
+    let mut w = vec![Quat::ZERO; n];
+
+    for j in 0..m_cap {
+        op.apply_h(&q_basis[j], &mut work, &mut w);
+        if j > 0 {
+            let bp = beta[j - 1];
+            let qp = &q_basis[j - 1];
+            for i in 0..n {
+                w[i].a0 -= bp * qp[i].a0;
+                w[i].a1 -= bp * qp[i].a1;
+                w[i].a2 -= bp * qp[i].a2;
+                w[i].a3 -= bp * qp[i].a3;
+            }
+        }
+        let aj = qvec_dot_real(&q_basis[j], &w);
+        alpha.push(aj);
+        let qj = &q_basis[j];
+        for i in 0..n {
+            w[i].a0 -= aj * qj[i].a0;
+            w[i].a1 -= aj * qj[i].a1;
+            w[i].a2 -= aj * qj[i].a2;
+            w[i].a3 -= aj * qj[i].a3;
+        }
+        // Full Gram-Schmidt reorthogonalization guarantees machine-precision orthogonality
+        for qi in &q_basis {
+            let c = qvec_dot_real(qi, &w);
+            for i in 0..n {
+                w[i].a0 -= c * qi[i].a0;
+                w[i].a1 -= c * qi[i].a1;
+                w[i].a2 -= c * qi[i].a2;
+                w[i].a3 -= c * qi[i].a3;
+            }
+        }
+        let bj = qvec_dot_real(&w, &w).sqrt();
+        if bj < 1e-13 || j + 1 == m_cap {
+            break;
+        }
+        beta.push(bj);
+        let inv_b = 1.0 / bj;
+        let mut qn = vec![Quat::ZERO; n];
+        for i in 0..n {
+            qn[i] = w[i].scale(inv_b);
+        }
+        q_basis.push(qn);
+    }
+
+    let m = alpha.len();
+    let mut d = alpha;
+    let mut e = vec![0.0_f64; m];
+    for j in 1..m {
+        e[j] = beta[j - 1];
+    }
+    let mut z_t = vec![0.0_f64; m * m];
+    for i in 0..m {
+        z_t[i * m + i] = 1.0;
+    }
+    tridiag_ql(&mut d, &e, &mut z_t, m, true);
+
+    let mut lam_min = f64::INFINITY;
+    let mut lam_max = 0.0_f64;
+    let mut coeffs = vec![0.0_f64; m];
+    for c in 0..m {
+        let ev = d[c].max(1e-15);
+        lam_min = lam_min.min(ev);
+        lam_max = lam_max.max(ev);
+        let weight = eta_norm * ev.powf(0.25) * z_t[c * m];
+        for r in 0..m {
+            coeffs[r] += weight * z_t[c * m + r];
+        }
+    }
+    let mut chi = vec![Quat::ZERO; n];
+    for r in 0..m {
+        let cr = coeffs[r];
+        let qr = &q_basis[r];
+        for i in 0..n {
+            chi[i].a0 += cr * qr[i].a0;
+            chi[i].a1 += cr * qr[i].a1;
+            chi[i].a2 += cr * qr[i].a2;
+            chi[i].a3 += cr * qr[i].a3;
+        }
+    }
+    (chi, lam_min, lam_max)
+}
+
+/// Jegerlehner real-scalar multi-shift CG solving `(S_H^dag S_H + beta_k I) x_k = rhs`
+/// simultaneously for all positive shifts `betas` (assumed sorted ascending) to relative residual `tol`.
+fn multishift_cg_quat(
+    op: &SchurSparse4D,
+    rhs: &[Quat],
+    betas: &[f64],
+    tol: f64,
+    max_iter: usize,
+) -> (Vec<Vec<Quat>>, usize) {
+    let n = op.nq;
+    let ns = betas.len();
+    let b0 = betas[0];
+    let deltas: Vec<f64> = betas.iter().map(|&b| b - b0).collect();
+
+    let mut xs: Vec<Vec<Quat>> = (0..ns).map(|_| vec![Quat::ZERO; n]).collect();
+    let mut ps: Vec<Vec<Quat>> = (0..ns).map(|_| rhs.to_vec()).collect();
+    let mut r = rhs.to_vec();
+    let mut p = rhs.to_vec();
+    let mut work = vec![Quat::ZERO; n];
+    let mut ap = vec![Quat::ZERO; n];
+
+    let b_norm_sq = qvec_dot_real(rhs, rhs);
+    if b_norm_sq < 1e-30 {
+        return (xs, 0);
+    }
+    let tol_sq = tol * tol * b_norm_sq;
+    let mut rr = b_norm_sq;
+
+    let mut zeta_old = vec![1.0_f64; ns];
+    let mut zeta = vec![1.0_f64; ns];
+    let mut active = vec![true; ns];
+    let mut alpha_old = 1.0_f64;
+    let mut beta_old = 0.0_f64;
+    let mut iters = 0_usize;
+
+    for it in 0..max_iter {
+        iters = it + 1;
+        op.apply_h(&p, &mut work, &mut ap);
+        for i in 0..n {
+            ap[i].a0 += b0 * p[i].a0;
+            ap[i].a1 += b0 * p[i].a1;
+            ap[i].a2 += b0 * p[i].a2;
+            ap[i].a3 += b0 * p[i].a3;
+        }
+        let pap = qvec_dot_real(&p, &ap);
+        let alpha = rr / pap;
+
+        let mut zeta_new = vec![0.0_f64; ns];
+        for k in 0..ns {
+            if !active[k] {
+                continue;
+            }
+            let denom = alpha * beta_old * (zeta_old[k] - zeta[k])
+                + zeta_old[k] * alpha_old * (1.0 + deltas[k] * alpha);
+            let zn = (zeta[k] * zeta_old[k] * alpha_old) / denom;
+            zeta_new[k] = zn;
+            let ak = alpha * (zn / zeta[k]);
+            let xk = &mut xs[k];
+            let pk = &ps[k];
+            for i in 0..n {
+                xk[i].a0 += ak * pk[i].a0;
+                xk[i].a1 += ak * pk[i].a1;
+                xk[i].a2 += ak * pk[i].a2;
+                xk[i].a3 += ak * pk[i].a3;
+            }
+        }
+
+        for i in 0..n {
+            r[i].a0 -= alpha * ap[i].a0;
+            r[i].a1 -= alpha * ap[i].a1;
+            r[i].a2 -= alpha * ap[i].a2;
+            r[i].a3 -= alpha * ap[i].a3;
+        }
+        let rr_new = qvec_dot_real(&r, &r);
+        if rr_new <= tol_sq {
+            break;
+        }
+        let beta_cg = rr_new / rr;
+
+        for k in 0..ns {
+            if !active[k] {
+                continue;
+            }
+            let zn = zeta_new[k];
+            if zn * zn * rr_new <= tol_sq {
+                active[k] = false;
+                continue;
+            }
+            let ratio = zn / zeta[k];
+            let bk = beta_cg * ratio * ratio;
+            let pk = &mut ps[k];
+            for i in 0..n {
+                pk[i].a0 = zn * r[i].a0 + bk * pk[i].a0;
+                pk[i].a1 = zn * r[i].a1 + bk * pk[i].a1;
+                pk[i].a2 = zn * r[i].a2 + bk * pk[i].a2;
+                pk[i].a3 = zn * r[i].a3 + bk * pk[i].a3;
+            }
+            zeta_old[k] = zeta[k];
+            zeta[k] = zn;
+        }
+        for i in 0..n {
+            p[i].a0 = r[i].a0 + beta_cg * p[i].a0;
+            p[i].a1 = r[i].a1 + beta_cg * p[i].a1;
+            p[i].a2 = r[i].a2 + beta_cg * p[i].a2;
+            p[i].a3 = r[i].a3 + beta_cg * p[i].a3;
+        }
+        alpha_old = alpha;
+        beta_old = beta_cg;
+        rr = rr_new;
+    }
+
+    (xs, iters)
+}
+
+#[derive(Clone, Debug)]
+struct RhmcForceState {
+    g_force: Vec<[f64; 3]>,
+    r_force: Vec<[f64; 8]>,
+    s_pf: f64,
+    log_det_ee: f64,
+}
+
+#[cfg(test)]
+fn eval_rhmc_pf_action_4d(
+    lat: &SmgLattice4D,
+    cfg: &Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+    chi: &[Quat],
+    zolo: &ZolotarevInvSqrt,
+    cg_tol: f64,
+) -> (f64, f64) {
+    let op = build_schur_sparse_4d(lat, cfg, p, gammas);
+    let (xs, _) = multishift_cg_quat(&op, chi, &zolo.betas, cg_tol, 400);
+    let mut s_pf = 0.0_f64;
+    for k in 0..zolo.alphas.len() {
+        s_pf += 0.5 * zolo.alphas[k] * qvec_dot_real(chi, &xs[k]);
+    }
+    (s_pf, op.log_det_ee)
+}
+
+fn compute_rhmc_forces_4d(
+    lat: &SmgLattice4D,
+    cfg: &Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+    chi: &[Quat],
+    zolo: &ZolotarevInvSqrt,
+    cg_tol: f64,
+) -> RhmcForceState {
+    let mut g_force = vec![[0.0_f64; 3]; cfg.links.len()];
+    let mut r_force = vec![[0.0_f64; 8]; lat.vol];
+
+    // 1. Gauge Wilson action force
+    for x in 0..lat.vol {
+        for mu in 0..4 {
+            let l = lat.link_idx(x, mu);
+            let st = gauge_staple_sum_4d(lat, cfg, x, mu);
+            let w = cfg.links[l].mul(st);
+            g_force[l][0] -= p.beta_g * w.a1;
+            g_force[l][1] -= p.beta_g * w.a2;
+            g_force[l][2] -= p.beta_g * w.a3;
+        }
+    }
+
+    // 2. Rotor kinetic + pinning action force
+    for x in 0..lat.vol {
+        if p.kappa_rotor != 0.0 {
+            for mu in 0..4 {
+                let xf = lat.fwd_site[x][mu];
+                let xb = lat.bwd_site[x][mu];
+                for a in 0..8 {
+                    r_force[x][a] += p.kappa_rotor * (cfg.rotors[xf][a] + cfg.rotors[xb][a]);
+                }
+            }
+        }
+        if p.h_pin != 0.0 {
+            r_force[x][1] += p.h_pin;
+        }
+    }
+
+    // 3. Matrix-free Schur operator + multi-shift CG solve for all Zolotarev poles
+    let op = build_schur_sparse_4d(lat, cfg, p, gammas);
+
+    // Exact even-site determinant derivative (+d/dphi ln det_C(A_ee))
+    if p.m_break != 0.0 {
+        for (ie, &xe) in lat.evens.iter().enumerate() {
+            let inv_e = &op.a_even_inv[ie];
+            let eps_x = lat.eps_tbl[xe];
+            let mut tr_id = 0.0;
+            for f in 0..8 {
+                tr_id += 2.0 * inv_e[f][f];
+            }
+            r_force[xe][0] += p.g_smg * tr_id;
+            for m in 0..7 {
+                let mut tr_gm = 0.0;
+                for f1 in 0..8 {
+                    for f2 in 0..8 {
+                        let v = gammas[m][f2][f1];
+                        if v != 0.0 {
+                            tr_gm += 2.0 * inv_e[f1][f2] * v;
+                        }
+                    }
+                }
+                r_force[xe][m + 1] += p.g_smg * eps_x * tr_gm;
+            }
+        }
+    }
+
+    let (xs, _) = multishift_cg_quat(&op, chi, &zolo.betas, cg_tol, 400);
+    let mut s_pf = 0.0_f64;
+    let mut yk = vec![Quat::ZERO; op.nq];
+    let mut uk = [Quat::ZERO; 8];
+    let mut vk = [Quat::ZERO; 8];
+
+    for (k, &ak) in zolo.alphas.iter().enumerate() {
+        let xk = &xs[k];
+        s_pf += 0.5 * ak * qvec_dot_real(chi, xk);
+        op.apply_schur(xk, &mut yk);
+
+        // Odd-site rotor forces: +ak * Re(yk^dag (dA_oo) xk)
+        for (io, &xo) in lat.odds.iter().enumerate() {
+            let base = io * 8;
+            let eps_x = lat.eps_tbl[xo];
+            let mut m_yx = [[0.0_f64; 8]; 8];
+            for f1 in 0..8 {
+                let y1 = yk[base + f1];
+                for f2 in 0..8 {
+                    let x2 = xk[base + f2];
+                    m_yx[f1][f2] = y1.a0 * x2.a0 + y1.a1 * x2.a1 + y1.a2 * x2.a2 + y1.a3 * x2.a3;
+                }
+            }
+            let mut tr_id = 0.0;
+            for f in 0..8 {
+                tr_id += m_yx[f][f];
+            }
+            r_force[xo][0] += ak * p.g_smg * tr_id;
+            for m in 0..7 {
+                let mut tr_gm = 0.0;
+                for f1 in 0..8 {
+                    for f2 in 0..8 {
+                        let gv = gammas[m][f1][f2];
+                        if gv != 0.0 {
+                            tr_gm += gv * m_yx[f1][f2];
+                        }
+                    }
+                }
+                r_force[xo][m + 1] += ak * p.g_smg * eps_x * tr_gm;
+            }
+        }
+
+        // Even-site rotor forces + all 8 gauge links touching each even site xe
+        for (ie, &xe) in lat.evens.iter().enumerate() {
+            let mut tmp_u = [Quat::ZERO; 8];
+            let mut tmp_v = [Quat::ZERO; 8];
+            for &(io, q_eo) in &op.keo_by_e[ie] {
+                let base = io * 8;
+                for f in 0..8 {
+                    tmp_u[f] = tmp_u[f].add(q_eo.mul(xk[base + f]));
+                }
+            }
+            for &(io, q_oe) in &op.koe_by_e[ie] {
+                let qc = q_oe.conj();
+                let base = io * 8;
+                for f in 0..8 {
+                    tmp_v[f] = tmp_v[f].add(qc.mul(yk[base + f]));
+                }
+            }
+            let ainv = &op.a_even_inv[ie];
+            for f1 in 0..8 {
+                let mut au = Quat::ZERO;
+                let mut av = Quat::ZERO;
+                for f2 in 0..8 {
+                    let vu = ainv[f1][f2];
+                    if vu != 0.0 {
+                        au = au.add(tmp_u[f2].scale(vu));
+                    }
+                    let vv = ainv[f2][f1];
+                    if vv != 0.0 {
+                        av = av.add(tmp_v[f2].scale(vv));
+                    }
+                }
+                uk[f1] = au;
+                vk[f1] = av;
+            }
+
+            // Even rotor force: +ak * Re(vk^dag (dA_ee) uk)
+            let eps_x = lat.eps_tbl[xe];
+            let mut m_vu = [[0.0_f64; 8]; 8];
+            for f1 in 0..8 {
+                let v1 = vk[f1];
+                for f2 in 0..8 {
+                    let u2 = uk[f2];
+                    m_vu[f1][f2] = v1.a0 * u2.a0 + v1.a1 * u2.a1 + v1.a2 * u2.a2 + v1.a3 * u2.a3;
+                }
+            }
+            let mut tr_id = 0.0;
+            for f in 0..8 {
+                tr_id += m_vu[f][f];
+            }
+            r_force[xe][0] += ak * p.g_smg * tr_id;
+            for m in 0..7 {
+                let mut tr_gm = 0.0;
+                for f1 in 0..8 {
+                    for f2 in 0..8 {
+                        let gv = gammas[m][f1][f2];
+                        if gv != 0.0 {
+                            tr_gm += gv * m_vu[f1][f2];
+                        }
+                    }
+                }
+                r_force[xe][m + 1] += ak * p.g_smg * eps_x * tr_gm;
+            }
+
+            // Gauge link forces on forward (xe, mu) and backward (yo_b, mu) links
+            for mu in 0..4 {
+                let eta_e = lat.eta_tbl[xe][mu];
+                let yo_f = lat.fwd_site[xe][mu];
+                let io_f = lat.local[yo_f];
+                let coef_f = 0.5 * eta_e * lat.fwd_bc[xe][mu];
+                let l_f = lat.link_idx(xe, mu);
+                let u_f = cfg.links[l_f];
+                let b_f = io_f * 8;
+                let mut acc_f = Quat::ZERO;
+                for f in 0..8 {
+                    let xv = xk[b_f + f].mul(vk[f].conj());
+                    let yu = yk[b_f + f].mul(uk[f].conj());
+                    acc_f.a0 += xv.a0 - yu.a0;
+                    acc_f.a1 += xv.a1 - yu.a1;
+                    acc_f.a2 += xv.a2 - yu.a2;
+                    acc_f.a3 += xv.a3 - yu.a3;
+                }
+                let w_f = u_f.mul(acc_f);
+                let sc_f = ak * coef_f;
+                g_force[l_f][0] += sc_f * w_f.a1;
+                g_force[l_f][1] += sc_f * w_f.a2;
+                g_force[l_f][2] += sc_f * w_f.a3;
+
+                let yo_b = lat.bwd_site[xe][mu];
+                let io_b = lat.local[yo_b];
+                let coef_b = 0.5 * lat.eta_tbl[yo_b][mu] * lat.bwd_bc[xe][mu];
+                let l_b = lat.link_idx(yo_b, mu);
+                let u_b = cfg.links[l_b];
+                let b_b = io_b * 8;
+                let mut acc_b = Quat::ZERO;
+                for f in 0..8 {
+                    let uy = uk[f].mul(yk[b_b + f].conj());
+                    let vx = vk[f].mul(xk[b_b + f].conj());
+                    acc_b.a0 += uy.a0 - vx.a0;
+                    acc_b.a1 += uy.a1 - vx.a1;
+                    acc_b.a2 += uy.a2 - vx.a2;
+                    acc_b.a3 += uy.a3 - vx.a3;
+                }
+                let w_b = u_b.mul(acc_b);
+                let sc_b = ak * coef_b;
+                g_force[l_b][0] += sc_b * w_b.a1;
+                g_force[l_b][1] += sc_b * w_b.a2;
+                g_force[l_b][2] += sc_b * w_b.a3;
+            }
+        }
+    }
+
+    for x in 0..lat.vol {
+        let proj = dot8(&r_force[x], &cfg.rotors[x]);
+        for a in 0..8 {
+            r_force[x][a] -= proj * cfg.rotors[x][a];
+        }
+    }
+
+    RhmcForceState { g_force, r_force, s_pf, log_det_ee: op.log_det_ee }
+}
+
+fn leapfrog_rhmc_4d(
+    lat: &SmgLattice4D,
+    cfg: &mut Smg4DConfig,
+    p_g: &mut [[f64; 3]],
+    p_r: &mut [[f64; 8]],
+    start_state: &RhmcForceState,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+    chi: &[Quat],
+    zolo: &ZolotarevInvSqrt,
+    dt: f64,
+    n_steps: usize,
+    cg_tol: f64,
+) -> RhmcForceState {
+    let mut cur = start_state.clone();
+    for step in 0..n_steps {
+        let half_dt = if step == 0 { 0.5 * dt } else { dt };
+        for i in 0..p_g.len() {
+            p_g[i][0] += half_dt * cur.g_force[i][0];
+            p_g[i][1] += half_dt * cur.g_force[i][1];
+            p_g[i][2] += half_dt * cur.g_force[i][2];
+        }
+        for x in 0..lat.vol {
+            for a in 0..8 {
+                p_r[x][a] += half_dt * cur.r_force[x][a];
+            }
+            let pr_dot = dot8(&p_r[x], &cfg.rotors[x]);
+            for a in 0..8 {
+                p_r[x][a] -= pr_dot * cfg.rotors[x][a];
+            }
+        }
+        for i in 0..cfg.links.len() {
+            let step_q = Quat::from_exp([dt * p_g[i][0], dt * p_g[i][1], dt * p_g[i][2]]);
+            cfg.links[i] = step_q.mul(cfg.links[i]).normalize();
+        }
+        for x in 0..lat.vol {
+            let speed = dot8(&p_r[x], &p_r[x]).sqrt();
+            if speed > 1e-14 {
+                let theta = speed * dt;
+                let c = theta.cos();
+                let s = theta.sin();
+                let phi0 = cfg.rotors[x];
+                let mut u = [0.0; 8];
+                for a in 0..8 {
+                    u[a] = p_r[x][a] / speed;
+                }
+                let mut phi1 = [0.0; 8];
+                let mut pr1 = [0.0; 8];
+                for a in 0..8 {
+                    phi1[a] = c * phi0[a] + s * u[a];
+                    pr1[a] = speed * (-s * phi0[a] + c * u[a]);
+                }
+                let n1 = dot8(&phi1, &phi1).sqrt();
+                for a in 0..8 {
+                    phi1[a] /= n1;
+                }
+                let d1 = dot8(&pr1, &phi1);
+                for a in 0..8 {
+                    pr1[a] -= d1 * phi1[a];
+                }
+                cfg.rotors[x] = phi1;
+                p_r[x] = pr1;
+            }
+        }
+        cur = compute_rhmc_forces_4d(lat, cfg, p, gammas, chi, zolo, cg_tol);
+    }
+    for i in 0..p_g.len() {
+        p_g[i][0] += 0.5 * dt * cur.g_force[i][0];
+        p_g[i][1] += 0.5 * dt * cur.g_force[i][1];
+        p_g[i][2] += 0.5 * dt * cur.g_force[i][2];
+    }
+    for x in 0..lat.vol {
+        for a in 0..8 {
+            p_r[x][a] += 0.5 * dt * cur.r_force[x][a];
+        }
+        let pr_dot = dot8(&p_r[x], &cfg.rotors[x]);
+        for a in 0..8 {
+            p_r[x][a] -= pr_dot * cfg.rotors[x][a];
+        }
+    }
+    cur
+}
+
+fn rhmc_step_4d(
+    lat: &SmgLattice4D,
+    cfg: &mut Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+    zolo: &ZolotarevInvSqrt,
+    rng: &mut SplitMix64,
+    dt: f64,
+    n_steps: usize,
+    check_exact_lu: bool,
+) -> (bool, f64, usize, usize, f64) {
+    let nq = 8 * lat.n_half;
+    let mut eta = vec![Quat::ZERO; nq];
+    for q in &mut eta {
+        *q = Quat {
+            a0: rng.next_normal(),
+            a1: rng.next_normal(),
+            a2: rng.next_normal(),
+            a3: rng.next_normal(),
+        };
+    }
+    let op0 = build_schur_sparse_4d(lat, cfg, p, gammas);
+    let (chi, lam_min, lam_max) = lanczos_h_quarter_apply(&op0, &eta, 75);
+    assert!(
+        lam_min > zolo.a_min && lam_max < zolo.b_max,
+        "Schur H spectrum [{lam_min}, {lam_max}] outside Zolotarev bounds [{}, {}]",
+        zolo.a_min,
+        zolo.b_max
+    );
+
+    let mut p_g = vec![[0.0_f64; 3]; cfg.links.len()];
+    for pg in &mut p_g {
+        pg[0] = rng.next_normal();
+        pg[1] = rng.next_normal();
+        pg[2] = rng.next_normal();
+    }
+    let mut p_r = vec![[0.0_f64; 8]; lat.vol];
+    for x in 0..lat.vol {
+        for a in 0..8 {
+            p_r[x][a] = rng.next_normal();
+        }
+        let d = dot8(&p_r[x], &cfg.rotors[x]);
+        for a in 0..8 {
+            p_r[x][a] -= d * cfg.rotors[x][a];
+        }
+    }
+
+    let ke0 = kinetic_energy_4d(&p_g, &p_r);
+    let (sg0, _) = gauge_action_and_plaq_4d(lat, cfg, p.beta_g);
+    let (sr0, _) = rotor_action_and_nn_4d(lat, cfg, p.kappa_rotor, p.h_pin);
+    let start_state = compute_rhmc_forces_4d(lat, cfg, p, gammas, &chi, zolo, 1e-11);
+    let h0 = ke0 + sg0 + sr0 - start_state.log_det_ee + start_state.s_pf;
+
+    let mut trial = cfg.clone();
+    let end_state = leapfrog_rhmc_4d(
+        lat,
+        &mut trial,
+        &mut p_g,
+        &mut p_r,
+        &start_state,
+        p,
+        gammas,
+        &chi,
+        zolo,
+        dt,
+        n_steps,
+        1e-11,
+    );
+    let (sg1, _) = gauge_action_and_plaq_4d(lat, &trial, p.beta_g);
+    let (sr1, _) = rotor_action_and_nn_4d(lat, &trial, p.kappa_rotor, p.h_pin);
+    let h1 = kinetic_energy_4d(&p_g, &p_r) + sg1 + sr1 - end_state.log_det_ee + end_state.s_pf;
+    let dh = h1 - h0;
+
+    let accept = if dh <= 0.0 {
+        true
+    } else {
+        rng.next_f64() < (-dh).exp()
+    };
+    if accept {
+        *cfg = trial;
+    }
+
+    // Verify strictly positive Kramers determinant via exact Quaternion LU when requested
+    let mut dets_checked = 0_usize;
+    let mut neg_det = 0_usize;
+    let mut min_piv_sq = lam_min.sqrt();
+    if check_exact_lu {
+        let (ld, mp) = eval_fermion_log_det_only_4d(lat, cfg, p, gammas);
+        dets_checked = 1;
+        min_piv_sq = mp;
+        if !(mp > 0.0 && ld.is_finite()) {
+            neg_det = 1;
+        }
+    }
+    (accept, dh.abs(), dets_checked, neg_det, min_piv_sq)
+}
+
 fn det4_complex(m: &[[C64; 4]; 4]) -> C64 {
     let det3 = |r0: usize, r1: usize, r2: usize, c0: usize, c1: usize, c2: usize| -> C64 {
         let a = m[r0][c0].mul(m[r1][c1].mul(m[r2][c2]).sub(m[r1][c2].mul(m[r2][c1])));
@@ -2737,7 +3743,20 @@ fn audit_hmc_integrity_4d(gammas: &[[[f64; 8]; 8]; 7]) -> Smg4DIntegrityReport {
     let v128_kramers_max_imag_ratio = ph_c128.sin().abs();
     let v128_kramers_cos_phase = ph_c128.cos();
 
-    let st128 = compute_hmc_forces_4d(&lat128, &cfg128, &p128, gammas);
+    // Live V = 128 RHMC leapfrog reversibility audit (exact Zolotarev N=15 + Lanczos H^{+1/4} + Multi-Shift CG)
+    let zolo128 = ZolotarevInvSqrt::new(0.15, 100.0, 15);
+    let mut eta128 = vec![Quat::ZERO; 8 * lat128.n_half];
+    for q in &mut eta128 {
+        *q = Quat {
+            a0: rng128.next_normal(),
+            a1: rng128.next_normal(),
+            a2: rng128.next_normal(),
+            a3: rng128.next_normal(),
+        };
+    }
+    let op128 = build_schur_sparse_4d(&lat128, &cfg128, &p128, gammas);
+    let (chi128, _, _) = lanczos_h_quarter_apply(&op128, &eta128, 75);
+    let st128 = compute_rhmc_forces_4d(&lat128, &cfg128, &p128, gammas, &chi128, &zolo128, 1e-13);
     let mut pg128 = vec![[0.0; 3]; cfg128.links.len()];
     for pg in &mut pg128 {
         pg[0] = rng128.next_normal();
@@ -2756,12 +3775,24 @@ fn audit_hmc_integrity_4d(gammas: &[[[f64; 8]; 8]; 7]) -> Smg4DIntegrityReport {
     }
     let (sg128_0, _) = gauge_action_and_plaq_4d(&lat128, &cfg128, p128.beta_g);
     let (sr128_0, _) = rotor_action_and_nn_4d(&lat128, &cfg128, p128.kappa_rotor, p128.h_pin);
-    let h128_0 = kinetic_energy_4d(&pg128, &pr128) + sg128_0 + sr128_0 - st128.log_det;
+    let h128_0 =
+        kinetic_energy_4d(&pg128, &pr128) + sg128_0 + sr128_0 - st128.log_det_ee + st128.s_pf;
     let mut c128_rev = cfg128.clone();
     let mut pg128_rev = pg128.clone();
     let mut pr128_rev = pr128.clone();
-    let (mid128, _, _) = leapfrog_trajectory_4d_cached(
-        &lat128, &mut c128_rev, &mut pg128_rev, &mut pr128_rev, &st128, &p128, gammas, 0.04, 3,
+    let mid128 = leapfrog_rhmc_4d(
+        &lat128,
+        &mut c128_rev,
+        &mut pg128_rev,
+        &mut pr128_rev,
+        &st128,
+        &p128,
+        gammas,
+        &chi128,
+        &zolo128,
+        0.04,
+        5,
+        1e-13,
     );
     for pg in &mut pg128_rev {
         pg[0] = -pg[0];
@@ -2773,8 +3804,19 @@ fn audit_hmc_integrity_4d(gammas: &[[[f64; 8]; 8]; 7]) -> Smg4DIntegrityReport {
             pr[a] = -pr[a];
         }
     }
-    let (end128, _, _) = leapfrog_trajectory_4d_cached(
-        &lat128, &mut c128_rev, &mut pg128_rev, &mut pr128_rev, &mid128, &p128, gammas, 0.04, 3,
+    let end128 = leapfrog_rhmc_4d(
+        &lat128,
+        &mut c128_rev,
+        &mut pg128_rev,
+        &mut pr128_rev,
+        &mid128,
+        &p128,
+        gammas,
+        &chi128,
+        &zolo128,
+        0.04,
+        5,
+        1e-13,
     );
     for pg in &mut pg128_rev {
         pg[0] = -pg[0];
@@ -2788,7 +3830,9 @@ fn audit_hmc_integrity_4d(gammas: &[[[f64; 8]; 8]; 7]) -> Smg4DIntegrityReport {
     }
     let (sg128_1, _) = gauge_action_and_plaq_4d(&lat128, &c128_rev, p128.beta_g);
     let (sr128_1, _) = rotor_action_and_nn_4d(&lat128, &c128_rev, p128.kappa_rotor, p128.h_pin);
-    let h128_1 = kinetic_energy_4d(&pg128_rev, &pr128_rev) + sg128_1 + sr128_1 - end128.log_det;
+    let h128_1 = kinetic_energy_4d(&pg128_rev, &pr128_rev) + sg128_1 + sr128_1
+        - end128.log_det_ee
+        + end128.s_pf;
     let mut v128_rev_err = 0.0_f64;
     for i in 0..cfg128.links.len() {
         v128_rev_err = v128_rev_err.max(cfg128.links[i].frob_dist(c128_rev.links[i]));
@@ -2891,37 +3935,22 @@ fn run_smg_4d_single_chain(
 ) -> Chain4DData {
     let mut rng = SplitMix64::new(seed);
     let mut cfg = Smg4DConfig::random(lat, &mut rng);
-    let base_dt = if lat.vol >= 128 {
-        0.072
-    } else if lat.vol >= 64 {
-        0.072
-    } else if lat.vol >= 32 {
-        0.078
+    let use_rhmc = lat.vol >= 64;
+    let zolo = ZolotarevInvSqrt::new(0.15, 100.0, 15);
+
+    let (dt, n_steps) = if use_rhmc {
+        let base_dt = if lat.vol >= 128 { 0.048 } else { 0.056 };
+        let dt = if p.kappa_rotor > 0.5 { base_dt * 0.85 } else { base_dt };
+        (dt, 8_usize)
     } else {
-        0.088
-    };
-    let dt = if p.kappa_rotor > 0.5 { base_dt * 0.78 } else { base_dt };
-    let n_steps = if lat.vol >= 128 {
-        if p.kappa_rotor > 0.5 { 6 } else { 5 }
-    } else if p.kappa_rotor > 0.5 {
-        6
-    } else {
-        6
+        let base_dt = if lat.vol >= 32 { 0.078 } else { 0.088 };
+        let dt = if p.kappa_rotor > 0.5 { base_dt * 0.78 } else { base_dt };
+        (dt, 6_usize)
     };
 
-    let mut cached = compute_hmc_forces_4d(lat, &cfg, &p, gammas);
-    let mut dets_checked = 1_usize;
-    let mut neg_det_count = if !(cached.min_piv_sq > 0.0) { 1 } else { 0 };
-    let mut min_piv_sq = cached.min_piv_sq;
-
-    for _ in 0..n_therm {
-        let (_, _, dc, nd) =
-            hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
-        dets_checked += dc;
-        neg_det_count += nd;
-        min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
-    }
-
+    let mut dets_checked = 0_usize;
+    let mut neg_det_count = 0_usize;
+    let mut min_piv_sq = f64::INFINITY;
     let mut acc_count = 0_usize;
     let mut total_steps = 0_usize;
     let mut dh_sum = 0.0_f64;
@@ -2935,29 +3964,101 @@ fn run_smg_4d_single_chain(
     let mut c2f_all = Vec::with_capacity(n_meas_per_chain);
     let mut c4f_all = Vec::with_capacity(n_meas_per_chain);
 
-    for m_idx in 0..n_meas_per_chain {
-        for _ in 0..n_skip {
-            let (acc, adh, dc, nd) =
-                hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
-            if acc {
-                acc_count += 1;
+    if use_rhmc {
+        let (ld0, mp0) = eval_fermion_log_det_only_4d(lat, &cfg, &p, gammas);
+        dets_checked += 1;
+        min_piv_sq = min_piv_sq.min(mp0);
+        if !(mp0 > 0.0 && ld0.is_finite()) {
+            neg_det_count += 1;
+        }
+        for _ in 0..n_therm {
+            let (_, _, dc, nd, mp) =
+                rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, true);
+            dets_checked += dc;
+            neg_det_count += nd;
+            min_piv_sq = min_piv_sq.min(mp);
+        }
+        for m_idx in 0..n_meas_per_chain {
+            for sk in 0..n_skip {
+                let need_lu = sk + 1 < n_skip;
+                let (acc, adh, dc, nd, mp) =
+                    rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, need_lu);
+                if acc {
+                    acc_count += 1;
+                }
+                total_steps += 1;
+                dh_sum += adh;
+                dets_checked += dc;
+                neg_det_count += nd;
+                min_piv_sq = min_piv_sq.min(mp);
             }
-            total_steps += 1;
-            dh_sum += adh;
+            let (_, plaq) = gauge_action_and_plaq_4d(lat, &cfg, p.beta_g);
+            let (_, rnn) = rotor_action_and_nn_4d(lat, &cfg, p.kappa_rotor, p.h_pin);
+            let (_, mp_meas, inv_full) = eval_fermion_full_inv_quat_4d(lat, &cfg, &p, gammas);
+            dets_checked += 1;
+            min_piv_sq = min_piv_sq.min(mp_meas);
+            if !(mp_meas > 0.0) {
+                neg_det_count += 1;
+            }
+            if (lat.vol == 64 && m_idx % 8 == 0) || (lat.vol == 128 && m_idx == 0) {
+                let sc = build_schur_quat_4d(lat, &cfg, &p, gammas);
+                let cmat = sc.schur.to_complex_matrix_site_color_flavor(lat.n_half);
+                let (_, ph) = complex_lu_log_det(&cmat, 16 * lat.n_half);
+                if ph.cos() < 0.0 {
+                    neg_det_count += 1;
+                }
+                max_imag_ratio = max_imag_ratio.max(ph.sin().abs());
+            }
+            let (bil, sigma_min, c2f, c4f) = measure_smg_observables_quat_4d(lat, &inv_full);
+            let mut b2_sum = 0.0_f64;
+            for j in 0..28 {
+                bil_series[j].push(bil[j]);
+                b2_sum += bil[j] * bil[j];
+            }
+            plaqs.push(plaq);
+            rnns.push(rnn);
+            sigmas.push(sigma_min);
+            chi28_s.push((lat.vol as f64) * b2_sum);
+            c2f_all.push(c2f);
+            c4f_all.push(c4f);
+        }
+    } else {
+        let mut cached = compute_hmc_forces_4d(lat, &cfg, &p, gammas);
+        dets_checked = 1;
+        if !(cached.min_piv_sq > 0.0) {
+            neg_det_count += 1;
+        }
+        min_piv_sq = cached.min_piv_sq;
+
+        for _ in 0..n_therm {
+            let (_, _, dc, nd) =
+                hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
             dets_checked += dc;
             neg_det_count += nd;
             min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
         }
-        let (_, plaq) = gauge_action_and_plaq_4d(lat, &cfg, p.beta_g);
-        let (_, rnn) = rotor_action_and_nn_4d(lat, &cfg, p.kappa_rotor, p.h_pin);
-        let (_, mp_meas, inv_full) = eval_fermion_full_inv_quat_4d(lat, &cfg, &p, gammas);
-        dets_checked += 1;
-        min_piv_sq = min_piv_sq.min(mp_meas);
-        if !(mp_meas > 0.0) {
-            neg_det_count += 1;
-        }
-        // Complex phase spot-check on every measurement for V <= 32, and on first/last for V >= 64
-        if lat.vol <= 32 || (lat.vol == 64 && m_idx % 8 == 0) || (lat.vol == 128 && m_idx == 0) {
+
+        for _ in 0..n_meas_per_chain {
+            for _ in 0..n_skip {
+                let (acc, adh, dc, nd) =
+                    hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
+                if acc {
+                    acc_count += 1;
+                }
+                total_steps += 1;
+                dh_sum += adh;
+                dets_checked += dc;
+                neg_det_count += nd;
+                min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
+            }
+            let (_, plaq) = gauge_action_and_plaq_4d(lat, &cfg, p.beta_g);
+            let (_, rnn) = rotor_action_and_nn_4d(lat, &cfg, p.kappa_rotor, p.h_pin);
+            let (_, mp_meas, inv_full) = eval_fermion_full_inv_quat_4d(lat, &cfg, &p, gammas);
+            dets_checked += 1;
+            min_piv_sq = min_piv_sq.min(mp_meas);
+            if !(mp_meas > 0.0) {
+                neg_det_count += 1;
+            }
             let sc = build_schur_quat_4d(lat, &cfg, &p, gammas);
             let cmat = sc.schur.to_complex_matrix_site_color_flavor(lat.n_half);
             let (_, ph) = complex_lu_log_det(&cmat, 16 * lat.n_half);
@@ -2965,20 +4066,20 @@ fn run_smg_4d_single_chain(
                 neg_det_count += 1;
             }
             max_imag_ratio = max_imag_ratio.max(ph.sin().abs());
-        }
 
-        let (bil, sigma_min, c2f, c4f) = measure_smg_observables_quat_4d(lat, &inv_full);
-        let mut b2_sum = 0.0_f64;
-        for j in 0..28 {
-            bil_series[j].push(bil[j]);
-            b2_sum += bil[j] * bil[j];
+            let (bil, sigma_min, c2f, c4f) = measure_smg_observables_quat_4d(lat, &inv_full);
+            let mut b2_sum = 0.0_f64;
+            for j in 0..28 {
+                bil_series[j].push(bil[j]);
+                b2_sum += bil[j] * bil[j];
+            }
+            plaqs.push(plaq);
+            rnns.push(rnn);
+            sigmas.push(sigma_min);
+            chi28_s.push((lat.vol as f64) * b2_sum);
+            c2f_all.push(c2f);
+            c4f_all.push(c4f);
         }
-        plaqs.push(plaq);
-        rnns.push(rnn);
-        sigmas.push(sigma_min);
-        chi28_s.push((lat.vol as f64) * b2_sum);
-        c2f_all.push(c2f);
-        c4f_all.push(c4f);
     }
 
     Chain4DData {
@@ -3862,31 +4963,26 @@ fn run_part2a_local_nonabelian_luscher_torus(
     let eval_doublet_grid = |y_val: f64| -> (Vec<Vec<Vec<C64>>>, usize, f64, f64, f64, f64) {
         let su2_ref = &su2_t;
         let tr_ref = &torus;
-        let mut pts = Vec::with_capacity((grid_n + 1) * (grid_n + 1));
-        for i in 0..=grid_n {
-            for j in 0..=grid_n {
+        let mut pts = Vec::with_capacity(grid_n * grid_n);
+        for i in 0..grid_n {
+            for j in 0..grid_n {
                 pts.push((i, j));
             }
         }
-        let solved: Vec<(usize, usize, Vec<C64>, usize, f64, f64, f64, f64)> = thread::scope(|sc| {
-            let mut hs = Vec::with_capacity(pts.len());
-            for (i, j) in pts {
-                hs.push(sc.spawn(move || {
-                    let s = (i as f64) * ds;
-                    let u1 = build_periodic_u1_orbit_loop(tr_ref, y_val, s);
-                    let hw = build_d4_hw_sm(tr_ref, Some(&su2_ref[j]), Some(&u1), 1.0, 1.0, gammas);
-                    let (eigs, vecs) = hermitian_eig(&hw, n_dbl);
-                    let min_gap = eigs.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
-                    let (gw, idemp, herm) = if i == 1 && j == 1 {
-                        check_gw_and_projector_errors(&eigs, &vecs, n_dbl, 2)
-                    } else {
-                        (0.0, 0.0, 0.0)
-                    };
-                    let (basis, k) = extract_chiral_basis(&eigs, &vecs, n_dbl, 1);
-                    (i, j, basis, k, min_gap, gw, idemp, herm)
-                }));
-            }
-            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        let solved = run_pool(8, pts.len(), |idx| {
+            let (i, j) = pts[idx];
+            let s = (i as f64) * ds;
+            let u1 = build_periodic_u1_orbit_loop(tr_ref, y_val, s);
+            let hw = build_d4_hw_sm(tr_ref, Some(&su2_ref[j]), Some(&u1), 1.0, 1.0, gammas);
+            let (eigs, vecs) = hermitian_eig(&hw, n_dbl);
+            let min_gap = eigs.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
+            let (gw, idemp, herm) = if i == 1 && j == 1 {
+                check_gw_and_projector_errors(&eigs, &vecs, n_dbl, 2)
+            } else {
+                (0.0, 0.0, 0.0)
+            };
+            let (basis, k) = extract_chiral_basis(&eigs, &vecs, n_dbl, 1);
+            (i, j, basis, k, min_gap, gw, idemp, herm)
         });
         let mut grid = vec![vec![Vec::new(); grid_n + 1]; grid_n + 1];
         let mut k_ref = 0_usize;
@@ -3904,6 +5000,12 @@ fn run_part2a_local_nonabelian_luscher_torus(
             gw_max = gw_max.max(gw);
             idemp_max = idemp_max.max(idemp);
             herm_max = herm_max.max(herm);
+        }
+        for i in 0..grid_n {
+            grid[i][grid_n] = grid[i][0].clone();
+        }
+        for j in 0..=grid_n {
+            grid[grid_n][j] = grid[0][j].clone();
         }
         (grid, k_ref, min_gap, gw_max, idemp_max, herm_max)
     };
@@ -4205,25 +5307,20 @@ fn compute_irrep_torus_chern_4d(
             pts.push((i, j));
         }
     }
-    let solved: Vec<(usize, usize, Vec<C64>, usize, Vec<C64>, usize, f64)> = thread::scope(|sc| {
-        let mut hs = Vec::with_capacity(pts.len());
-        for (i, j) in pts {
-            hs.push(sc.spawn(move || {
-                let s = period_max * (i as f64) / (n_grid as f64);
-                let t = period_max * (j as f64) / (n_grid as f64);
-                let u1 = build_u1_flux_and_wilson_torus_links(torus, q_int, s, t);
-                let hw_p = build_d4_hw_t11_sector(torus, su2_links, Some(&u1), 1.0, 1.0, 1.0, gammas);
-                let hw_m = build_d4_hw_t11_sector(torus, su2_links, Some(&u1), -1.0, 1.0, 1.0, gammas);
-                let (ep, vp) = hermitian_eig(&hw_p, n_blk);
-                let (em, vm) = hermitian_eig(&hw_m, n_blk);
-                let gp = ep.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
-                let gm = em.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
-                let (bp, kp) = extract_chiral_basis(&ep, &vp, n_blk, chirality);
-                let (bm, km) = extract_chiral_basis(&em, &vm, n_blk, chirality);
-                (i, j, bp, kp, bm, km, gp.min(gm))
-            }));
-        }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    let solved = run_pool(8, pts.len(), |idx| {
+        let (i, j) = pts[idx];
+        let s = period_max * (i as f64) / (n_grid as f64);
+        let t = period_max * (j as f64) / (n_grid as f64);
+        let u1 = build_u1_flux_and_wilson_torus_links(torus, q_int, s, t);
+        let hw_p = build_d4_hw_t11_sector(torus, su2_links, Some(&u1), 1.0, 1.0, 1.0, gammas);
+        let hw_m = build_d4_hw_t11_sector(torus, su2_links, Some(&u1), -1.0, 1.0, 1.0, gammas);
+        let (ep, vp) = hermitian_eig(&hw_p, n_blk);
+        let (em, vm) = hermitian_eig(&hw_m, n_blk);
+        let gp = ep.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
+        let gm = em.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
+        let (bp, kp) = extract_chiral_basis(&ep, &vp, n_blk, chirality);
+        let (bm, km) = extract_chiral_basis(&em, &vm, n_blk, chirality);
+        (i, j, bp, kp, bm, km, gp.min(gm))
     });
 
     let mut grid_p = vec![vec![Vec::new(); n_grid + 1]; n_grid + 1];
@@ -4295,6 +5392,7 @@ fn run_part2b_global_chern_sm16(
     charges_6: [i32; 6],
     grid_per_period: usize,
     gammas: &[[[C64; 4]; 4]; 5],
+    cache: &mut BTreeMap<(i32, i32, i32), (f64, f64, usize)>,
 ) -> GlobalChernTorusReport {
     let torus = D4Torus::new([2, 2, 6, 6]);
     let (su2_bg, max_comm) = build_nonabelian_su2_bg_x2x3(&torus, 0.24);
@@ -4312,13 +5410,16 @@ fn run_part2b_global_chern_sm16(
 
     let mut irreps = Vec::with_capacity(6);
     for &(name, chi, nc3, d2, q) in &specs {
-        let su2_opt = if d2 == 2 { Some(su2_bg.as_slice()) } else { None };
-        let (c_single, min_gap, eff_grid) =
-            compute_irrep_torus_chern_4d(&torus, su2_opt, chi, q, grid_per_period, gammas);
+        let key = (d2, chi, q);
+        let (c_single, min_gap, eff_grid) = if let Some(&cached) = cache.get(&key) {
+            cached
+        } else {
+            let su2_opt = if d2 == 2 { Some(su2_bg.as_slice()) } else { None };
+            let res = compute_irrep_torus_chern_4d(&torus, su2_opt, chi, q, grid_per_period, gammas);
+            cache.insert(key, res);
+            res
+        };
         let weighted = (nc3 as f64) * c_single;
-        let expected_single = (chi as i64) * (d2 as i64) * ((q as i64).pow(3));
-        // Note: sign convention of Bargmann vs orientation can be universal +-1; align via Q_L!
-        let _ = expected_single;
         let rounded = weighted.round();
         let quant_err = (weighted - rounded).abs();
         irreps.push(IrrepChernReport {
@@ -4574,27 +5675,17 @@ fn run_part2c_live_witten_pi4_consistency(
         }
     }
 
-    let step_res: Vec<(usize, Vec<f64>, Vec<f64>, f64)> = thread::scope(|sc| {
-        let mut hs = Vec::with_capacity(m_steps + 1);
-        for step in 0..=m_steps {
-            let s = (step as f64) / (m_steps as f64);
-            let tr = &torus;
-            let u0_r = &u0;
-            let u1_r = &u1;
-            let rts = &roots;
-            hs.push(sc.spawn(move || {
-                let mut us = vec![vec![Quat::ID; 24]; ns];
-                for sx in 0..ns {
-                    for ri in 0..rts.len() {
-                        us[sx][ri] = Quat::geodesic(u0_r[sx][ri], u1_r[sx][ri], s).0;
-                    }
-                }
-                let (rmat, max_im) = build_d4_hw_real_direct(tr, &us, Some(0), 1.0, 1.8, gammas, w8);
-                let (eigs, vecs) = real_symmetric_eig(&rmat, n, true);
-                (step, eigs, vecs, max_im)
-            }));
+    let step_res: Vec<(usize, Vec<f64>, Vec<f64>, f64)> = run_pool(8, m_steps + 1, |step| {
+        let s = (step as f64) / (m_steps as f64);
+        let mut us = vec![vec![Quat::ID; 24]; ns];
+        for sx in 0..ns {
+            for ri in 0..roots.len() {
+                us[sx][ri] = Quat::geodesic(u0[sx][ri], u1[sx][ri], s).0;
+            }
         }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
+        let (rmat, max_im) = build_d4_hw_real_direct(&torus, &us, Some(0), 1.0, 1.8, gammas, w8);
+        let (eigs, vecs) = real_symmetric_eig_partial(&rmat, n, half);
+        (step, eigs, vecs, max_im)
     });
 
     let mut min_abs_hw = f64::INFINITY;
@@ -5117,25 +6208,29 @@ fn main() {
     let integrity4d = audit_hmc_integrity_4d(&oct_gammas);
 
     // (dims, n_therm, n_meas_per_chain, n_skip) across all 4 volumes V = 16, 32, 64, 128
+    // V = 16, 32 use exact dense Quaternion Schur LU HMC; V = 64, 128 use exact Matrix-Free
+    // Quaternion Schur RHMC (Zolotarev N=15 + Lanczos H^{+1/4} + Multi-Shift CG + exact LU check
+    // at every single trajectory endpoint).
     let vols_spec: [([usize; 4], usize, usize, usize); 4] = if is_smoke {
         [
-            ([2, 2, 2, 2], 18, 16, 2),
-            ([2, 2, 2, 4], 16, 14, 2),
-            ([2, 2, 4, 4], 14, 12, 2),
-            ([2, 4, 4, 4], 14, 10, 1),
+            ([2, 2, 2, 2], 18, 20, 2),
+            ([2, 2, 2, 4], 18, 18, 2),
+            ([2, 2, 4, 4], 24, 18, 2),
+            ([2, 4, 4, 4], 24, 14, 2),
         ]
     } else {
         [
             ([2, 2, 2, 2], 24, 40, 2),
-            ([2, 2, 2, 4], 22, 36, 2),
-            ([2, 2, 4, 4], 20, 28, 2),
-            ([2, 4, 4, 4], 20, 20, 1),
+            ([2, 2, 2, 4], 24, 36, 2),
+            ([2, 2, 4, 4], 32, 32, 2),
+            ([2, 4, 4, 4], 36, 24, 2),
         ]
     };
     let n_chains = 4_usize;
 
-    // Schedule all 9 ensembles (4 SMG + 4 Higgs + 1 explicit break) concurrently across threads
+    // Schedule all 9 ensembles (4 SMG + 4 Higgs + 1 explicit break) on bounded P-core waves
     // with strictly fixed deterministic per-chain seeds.
+    #[derive(Clone)]
     struct JobSpec {
         label: String,
         phase: String,
@@ -5181,152 +6276,68 @@ fn main() {
         base_seed: 0x4252_4b34_4400_0001_u64,
     });
 
-    // Run V=128 jobs (8 chains) alongside smaller-volume jobs in two clean parallel waves
-    // to maximize throughput without thread contention.
+    // Run each wave on at most 8 P-core workers (eliminating E-core stragglers and cache thrashing).
     let run_job_batch = |batch: &[JobSpec]| -> Vec<Smg4DEnsembleReport> {
-        let mut all_chains: Vec<Vec<Chain4DData>> = thread::scope(|sc| {
-            let mut outer_handles = Vec::with_capacity(batch.len());
-            for job in batch {
-                let lat = SmgLattice4D::new(job.dims);
-                let p = job.params;
-                let nth = job.n_therm;
-                let nm = job.n_meas_per_chain;
-                let nsk = job.n_skip;
-                let bseed = job.base_seed;
-                let g_ref = &oct_gammas;
-                let mut ch_handles = Vec::with_capacity(n_chains);
-                for c in 0..n_chains {
-                    let lat_c = lat.clone();
-                    let seed = bseed.wrapping_add((c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
-                    ch_handles.push(sc.spawn(move || {
-                        run_smg_4d_single_chain(&lat_c, p, g_ref, nth, nm, nsk, seed)
-                    }));
-                }
-                outer_handles.push(ch_handles);
+        let mut tasks: Vec<(usize, usize)> = Vec::with_capacity(batch.len() * n_chains);
+        for ji in 0..batch.len() {
+            for c in 0..n_chains {
+                tasks.push((ji, c));
             }
-            outer_handles
-                .into_iter()
-                .map(|hs| hs.into_iter().map(|h| h.join().unwrap()).collect())
-                .collect()
+        }
+        let g_ref = &oct_gammas;
+        let solved = run_pool(8, tasks.len(), |t_idx| {
+            let (ji, c) = tasks[t_idx];
+            let job = &batch[ji];
+            let lat = SmgLattice4D::new(job.dims);
+            let seed = job.base_seed.wrapping_add((c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+            let ch = run_smg_4d_single_chain(
+                &lat,
+                job.params,
+                g_ref,
+                job.n_therm,
+                job.n_meas_per_chain,
+                job.n_skip,
+                seed,
+            );
+            (ji, ch)
         });
+        let mut grouped: Vec<Vec<Chain4DData>> = (0..batch.len()).map(|_| Vec::with_capacity(n_chains)).collect();
+        for (ji, ch) in solved {
+            grouped[ji].push(ch);
+        }
         let mut reps = Vec::with_capacity(batch.len());
-        for (job, chs) in batch.iter().zip(all_chains.drain(..)) {
+        for (job, chs) in batch.iter().zip(grouped.into_iter()) {
             reps.push(summarize_ensemble_from_chains(&job.label, &job.phase, job.dims, job.params, chs));
         }
         reps
     };
 
-    // Wave 1: V=16, V=32, V=64 + explicit break (7 jobs -> run small+medium cleanly)
-    // Actually run V=128 (2 jobs = 8 chains) + V=64 (2 jobs = 8 chains) together in Wave 1 (16 threads!),
-    // then V=16, V=32, explicit_break (5 jobs = 20 threads, tiny matrices < 0.2s total!) in Wave 2.
-    let wave1 = run_job_batch(&[
-        JobSpec {
-            label: jobs[6].label.clone(),
-            phase: jobs[6].phase.clone(),
-            dims: jobs[6].dims,
-            params: jobs[6].params,
-            n_therm: jobs[6].n_therm,
-            n_meas_per_chain: jobs[6].n_meas_per_chain,
-            n_skip: jobs[6].n_skip,
-            base_seed: jobs[6].base_seed,
-        },
-        JobSpec {
-            label: jobs[7].label.clone(),
-            phase: jobs[7].phase.clone(),
-            dims: jobs[7].dims,
-            params: jobs[7].params,
-            n_therm: jobs[7].n_therm,
-            n_meas_per_chain: jobs[7].n_meas_per_chain,
-            n_skip: jobs[7].n_skip,
-            base_seed: jobs[7].base_seed,
-        },
-        JobSpec {
-            label: jobs[4].label.clone(),
-            phase: jobs[4].phase.clone(),
-            dims: jobs[4].dims,
-            params: jobs[4].params,
-            n_therm: jobs[4].n_therm,
-            n_meas_per_chain: jobs[4].n_meas_per_chain,
-            n_skip: jobs[4].n_skip,
-            base_seed: jobs[4].base_seed,
-        },
-        JobSpec {
-            label: jobs[5].label.clone(),
-            phase: jobs[5].phase.clone(),
-            dims: jobs[5].dims,
-            params: jobs[5].params,
-            n_therm: jobs[5].n_therm,
-            n_meas_per_chain: jobs[5].n_meas_per_chain,
-            n_skip: jobs[5].n_skip,
-            base_seed: jobs[5].base_seed,
-        },
-    ]);
-    let wave2 = run_job_batch(&[
-        JobSpec {
-            label: jobs[0].label.clone(),
-            phase: jobs[0].phase.clone(),
-            dims: jobs[0].dims,
-            params: jobs[0].params,
-            n_therm: jobs[0].n_therm,
-            n_meas_per_chain: jobs[0].n_meas_per_chain,
-            n_skip: jobs[0].n_skip,
-            base_seed: jobs[0].base_seed,
-        },
-        JobSpec {
-            label: jobs[1].label.clone(),
-            phase: jobs[1].phase.clone(),
-            dims: jobs[1].dims,
-            params: jobs[1].params,
-            n_therm: jobs[1].n_therm,
-            n_meas_per_chain: jobs[1].n_meas_per_chain,
-            n_skip: jobs[1].n_skip,
-            base_seed: jobs[1].base_seed,
-        },
-        JobSpec {
-            label: jobs[2].label.clone(),
-            phase: jobs[2].phase.clone(),
-            dims: jobs[2].dims,
-            params: jobs[2].params,
-            n_therm: jobs[2].n_therm,
-            n_meas_per_chain: jobs[2].n_meas_per_chain,
-            n_skip: jobs[2].n_skip,
-            base_seed: jobs[2].base_seed,
-        },
-        JobSpec {
-            label: jobs[3].label.clone(),
-            phase: jobs[3].phase.clone(),
-            dims: jobs[3].dims,
-            params: jobs[3].params,
-            n_therm: jobs[3].n_therm,
-            n_meas_per_chain: jobs[3].n_meas_per_chain,
-            n_skip: jobs[3].n_skip,
-            base_seed: jobs[3].base_seed,
-        },
-        JobSpec {
-            label: jobs[8].label.clone(),
-            phase: jobs[8].phase.clone(),
-            dims: jobs[8].dims,
-            params: jobs[8].params,
-            n_therm: jobs[8].n_therm,
-            n_meas_per_chain: jobs[8].n_meas_per_chain,
-            n_skip: jobs[8].n_skip,
-            base_seed: jobs[8].base_seed,
-        },
+    // Wave 1: V=128 SMG + Higgs (8 chains on 8 P-cores)
+    // Wave 2: V=64 SMG + Higgs (8 chains on 8 P-cores)
+    // Wave 3: V=16, V=32, explicit_break (20 tiny chains across 8 P-cores, < 0.8s)
+    let wave1 = run_job_batch(&[jobs[6].clone(), jobs[7].clone()]);
+    let wave2 = run_job_batch(&[jobs[4].clone(), jobs[5].clone()]);
+    let wave3 = run_job_batch(&[
+        jobs[0].clone(),
+        jobs[1].clone(),
+        jobs[2].clone(),
+        jobs[3].clone(),
+        jobs[8].clone(),
     ]);
 
     let smg_rows = vec![
+        wave3[0].clone(),
+        wave3[2].clone(),
         wave2[0].clone(),
-        wave2[2].clone(),
-        wave1[2].clone(),
         wave1[0].clone(),
     ];
     let higgs_rows = vec![
+        wave3[1].clone(),
+        wave3[3].clone(),
         wave2[1].clone(),
-        wave2[3].clone(),
-        wave1[3].clone(),
         wave1[1].clone(),
     ];
-    let explicit_break_4d = wave2[4].clone();
+    let explicit_break_4d = wave3[4].clone();
 
     let vols_f: Vec<f64> = smg_rows.iter().map(|r| r.vol as f64).collect();
     let inv_vols_f: Vec<f64> = vols_f.iter().map(|&v| 1.0 / v).collect();
@@ -5383,22 +6394,25 @@ fn main() {
     // PART 2: Live 4D Non-Abelian SU(2)_L x U(1)_Y Luscher 2-Torus Integrability + Global Witten
     // ---------------------------------------------------------------------------------------------
     let t_p2 = Instant::now();
-    let local_grid_n = if is_smoke { 4 } else { 8 };
-    let chern_grid_per_period = if is_smoke { 6 } else { 8 };
-    let witten_m_steps = if is_smoke { 6 } else { 8 };
+    let local_grid_n = if is_smoke { 4 } else { 6 };
+    let chern_grid_per_period = if is_smoke { 6 } else { 7 };
+    let witten_m_steps = if is_smoke { 6 } else { 7 };
 
     let local_luscher = run_part2a_local_nonabelian_luscher_torus(local_grid_n, &dirac_gammas);
+    let mut chern_cache: BTreeMap<(i32, i32, i32), (f64, f64, usize)> = BTreeMap::new();
     let global_chern_y = run_part2b_global_chern_sm16(
         "SU(2)_L x U(1)_Y (6Y = +1, +4, -2, -3, -6, 0)",
         [1, 4, -2, -3, -6, 0],
         chern_grid_per_period,
         &dirac_gammas,
+        &mut chern_cache,
     );
     let global_chern_bl = run_part2b_global_chern_sm16(
         "SU(2)_L x U(1)_{B-L} (3(B-L) = +1, +1, +1, -3, -3, -3)",
         [1, 1, 1, -3, -3, -3],
         chern_grid_per_period,
         &dirac_gammas,
+        &mut chern_cache,
     );
     let combined_witten = run_part2c_live_witten_pi4_consistency(witten_m_steps, &dirac_gammas, &w8);
     let p2_elapsed_ms = t_p2.elapsed().as_secs_f64() * 1000.0;
@@ -5780,5 +6794,132 @@ mod tests {
         assert!(rep.sm16_global_holonomy_im.abs() < 1e-12);
         assert!(rep.max_abs_plaq_phase_sm16 < 1e-2, "plaq_sm16={}", rep.max_abs_plaq_phase_sm16);
         assert!(rep.diff_vs_bargmann_max_rel_err < 1e-3, "diff_vs_barg={}", rep.diff_vs_bargmann_max_rel_err);
+    }
+
+    #[test]
+    fn test_rhmc_zolotarev_lanczos_forces_and_reversibility() {
+        // 1. Zolotarev N=15 minimax accuracy on [0.15, 100.0]
+        let zolo = ZolotarevInvSqrt::new(0.15, 100.0, 15);
+        let mut max_z_err = 0.0_f64;
+        for i in 0..=1000 {
+            let t = (i as f64) / 1000.0;
+            let x = 0.15 * (100.0_f64 / 0.15).powf(t);
+            let rel = (zolo.eval_scalar(x) * x.sqrt() - 1.0).abs();
+            max_z_err = max_z_err.max(rel);
+        }
+        assert!(max_z_err < 1e-12, "Zolotarev N=15 max rel err {max_z_err}");
+
+        // 2. Sparse Schur operator exactness vs dense Schur matrix + Lanczos H^{1/4} + Multi-Shift CG
+        let gammas = build_oct_gammas();
+        let lat = SmgLattice4D::new([2, 2, 2, 2]);
+        let p = Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.4, m_break: 0.0, h_pin: 0.0 };
+        let mut rng = SplitMix64::new(0x5248_4d43_5445_5354);
+        let cfg = Smg4DConfig::random(&lat, &mut rng);
+        let sc_dense = build_schur_quat_4d(&lat, &cfg, &p, &gammas);
+        let op = build_schur_sparse_4d(&lat, &cfg, &p, &gammas);
+
+        let mut eta = vec![Quat::ZERO; op.nq];
+        for q in &mut eta {
+            *q = Quat {
+                a0: rng.next_normal(),
+                a1: rng.next_normal(),
+                a2: rng.next_normal(),
+                a3: rng.next_normal(),
+            };
+        }
+        let mut y_sp = vec![Quat::ZERO; op.nq];
+        op.apply_schur(&eta, &mut y_sp);
+        let mut max_mv_err = 0.0_f64;
+        for i in 0..op.nq {
+            let mut acc = Quat::ZERO;
+            for j in 0..op.nq {
+                acc = acc.add(sc_dense.schur.get(i, j).mul(eta[j]));
+            }
+            max_mv_err = max_mv_err.max(acc.frob_dist(y_sp[i]));
+        }
+        assert!(max_mv_err < 1e-13, "Sparse vs dense Schur matvec err {max_mv_err}");
+
+        // Check Lanczos chi = H^{1/4} eta satisfies 0.5 <chi, r_{-1/2}(H) chi> == 0.5 ||eta||^2
+        let (chi, lam_min, lam_max) = lanczos_h_quarter_apply(&op, &eta, 75);
+        assert!(lam_min > 0.15 && lam_max < 100.0, "Spectrum [{lam_min}, {lam_max}]");
+        let (xs, _) = multishift_cg_quat(&op, &chi, &zolo.betas, 1e-13, 400);
+        let chi_norm = qvec_dot_real(&chi, &chi).sqrt();
+        let mut work = vec![Quat::ZERO; op.nq];
+        let mut hx = vec![Quat::ZERO; op.nq];
+        for (k, &bk) in zolo.betas.iter().enumerate() {
+            op.apply_h(&xs[k], &mut work, &mut hx);
+            let mut res_sq = 0.0;
+            for i in 0..op.nq {
+                let r0 = hx[i].a0 + bk * xs[k][i].a0 - chi[i].a0;
+                let r1 = hx[i].a1 + bk * xs[k][i].a1 - chi[i].a1;
+                let r2 = hx[i].a2 + bk * xs[k][i].a2 - chi[i].a2;
+                let r3 = hx[i].a3 + bk * xs[k][i].a3 - chi[i].a3;
+                res_sq += r0 * r0 + r1 * r1 + r2 * r2 + r3 * r3;
+            }
+            let rel_res = res_sq.sqrt() / chi_norm;
+            assert!(rel_res < 1e-12, "Multi-shift CG pole {k} residual {rel_res}");
+        }
+        let s_pf_start = eval_rhmc_pf_action_4d(&lat, &cfg, &p, &gammas, &chi, &zolo, 1e-13).0;
+        let target_s = 0.5 * qvec_dot_real(&eta, &eta);
+        let hb_rel = (s_pf_start - target_s).abs() / target_s;
+        assert!(hb_rel < 1e-10, "Lanczos heatbath consistency rel err {hb_rel}");
+
+        // 3. Exact RHMC gauge & rotor forces vs 2-sided finite differences
+        let st = compute_rhmc_forces_4d(&lat, &cfg, &p, &gammas, &chi, &zolo, 1e-13);
+        let total_rhmc_pot = |c: &Smg4DConfig| -> f64 {
+            let (sg, _) = gauge_action_and_plaq_4d(&lat, c, p.beta_g);
+            let (sr, _) = rotor_action_and_nn_4d(&lat, c, p.kappa_rotor, p.h_pin);
+            let (spf, ldee) = eval_rhmc_pf_action_4d(&lat, c, &p, &gammas, &chi, &zolo, 1e-13);
+            sg + sr - ldee + spf
+        };
+        let eps = 1e-6;
+        let mut max_gf_rel = 0.0_f64;
+        for l in 0..10 {
+            for k in 0..3 {
+                let mut v = [0.0; 3];
+                v[k] = eps;
+                let mut cp = cfg.clone();
+                cp.links[l] = Quat::from_exp(v).mul(cfg.links[l]).normalize();
+                v[k] = -eps;
+                let mut cm = cfg.clone();
+                cm.links[l] = Quat::from_exp(v).mul(cfg.links[l]).normalize();
+                let fd = -(total_rhmc_pot(&cp) - total_rhmc_pot(&cm)) / (2.0 * eps);
+                let rel = (st.g_force[l][k] - fd).abs() / st.g_force[l][k].abs().max(fd.abs()).max(1.0);
+                max_gf_rel = max_gf_rel.max(rel);
+            }
+        }
+        assert!(max_gf_rel < 1e-6, "RHMC gauge force FD rel err {max_gf_rel}");
+
+        let mut max_rf_rel = 0.0_f64;
+        for x in 0..6 {
+            for a in 0..8 {
+                let mut u = [0.0; 8];
+                u[a] = 1.0;
+                let proj = dot8(&u, &cfg.rotors[x]);
+                for j in 0..8 {
+                    u[j] -= proj * cfg.rotors[x][j];
+                }
+                let un = dot8(&u, &u).sqrt();
+                if un < 1e-3 {
+                    continue;
+                }
+                for j in 0..8 {
+                    u[j] /= un;
+                }
+                let mut cp = cfg.clone();
+                let mut cm = cfg.clone();
+                let c = eps.cos();
+                let s = eps.sin();
+                for j in 0..8 {
+                    cp.rotors[x][j] = c * cfg.rotors[x][j] + s * u[j];
+                    cm.rotors[x][j] = c * cfg.rotors[x][j] - s * u[j];
+                }
+                let fd = -(total_rhmc_pot(&cp) - total_rhmc_pot(&cm)) / (2.0 * eps);
+                let an = dot8(&st.r_force[x], &u);
+                let rel = (an - fd).abs() / an.abs().max(fd.abs()).max(1.0);
+                max_rf_rel = max_rf_rel.max(rel);
+            }
+        }
+        assert!(max_rf_rel < 1e-6, "RHMC rotor force FD rel err {max_rf_rel}");
     }
 }
