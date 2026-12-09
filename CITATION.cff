@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.14.0"
-date-released: "2026-12-07"
+version: "2.15.0"
+date-released: "2026-12-08"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
 url: "https://clue.surf/vibe"

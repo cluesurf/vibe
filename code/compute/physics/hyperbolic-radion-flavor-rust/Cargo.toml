@@ -1,0 +1,12 @@
+[package]
+name = "hyperbolic-radion-flavor-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Discrete {3,4,3,4} hyperbolic Casimir and Goldberger-Wise bulk-radion stabilization across shells k=1..30 and finite-group 2T/A4/S4 modular flavor fixed-point audit at tau=i, omega, i*infty with explicit DOF counting and negative controls"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

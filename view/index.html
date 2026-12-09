@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vibe Reversible 4D Computing Playgrounds</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      margin: 8px 0 0;
+      max-width: 680px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .repo-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .repo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .repo-link:hover {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--emerald);
+    }
+    .repo-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 18px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .card:hover {
+      border-color: var(--violet);
+      background: #2c2c31;
+    }
+    .card-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 650;
+      color: var(--heading);
+      line-height: 1.3;
+    }
+    .tag {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .tag-emerald { border-color: rgba(16, 185, 129, 0.45); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .tag-violet { border-color: rgba(139, 92, 246, 0.45); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .tag-blue { border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+    .tag-rose { border-color: rgba(244, 63, 94, 0.45); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+    .card-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #323238;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .file-path {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .launch-label {
+      color: #c4b5fd;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    footer a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Vibe Reversible 4D Computing Playgrounds</h1>
+        <p class="sub">Zero-dependency browser simulations paired with Lean 4 proofs and deterministic Rust kernels for reversible D4 waves, Coxeter CRDTs, hyperbolic interaction nets, qutrit ZX circuits, and 24-port honeycomb automata.</p>
+      </div>
+      <div class="repo-box">
+        <a class="repo-link" href="https://github.com/cluesurf/vibe" target="_blank" rel="noopener noreferrer">github.com/cluesurf/vibe</a>
+        <div class="repo-meta">Standalone HTML · Zero CDN · Deterministic</div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <a class="card" href="d4-rollback-wave-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Zero-Snapshot D4 Rollback Wave Engine</h2>
+            <span class="tag tag-emerald">Integer Wave</span>
+          </div>
+          <p class="card-desc">Run 200 integer wave steps forward and back with zero stored snapshots and zero drift against a Float32 control while canceling cubic diamond distortion.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">d4-rollback-wave-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="coxeter-crdt-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">CoxeterCRDT Offline Tree Sync</h2>
+            <span class="tag tag-violet">CRDT</span>
+          </div>
+          <p class="card-desc">Edit two offline replicas with concurrent cyclic moves and subtree grafts then converge deterministically with zero cycles and zero physical slot relocations.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">coxeter-crdt-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="vibenet-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">VibeNet AHIN Term-Graph IDE</h2>
+            <span class="tag tag-blue">Interaction Net</span>
+          </div>
+          <p class="card-desc">Execute parallel hyperbolic interaction-net reductions with exact reversible time travel and deterministic step-by-step graph inspection.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">vibenet-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="qutrit-zx-holographic-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Qutrit ZX and 24-Cell Erasure Sandbox</h2>
+            <span class="tag tag-violet">Qutrit QEC</span>
+          </div>
+          <p class="card-desc">Compress ternary phase polynomials over exact ninth-cyclotomic arithmetic and test holographic erasure recovery on the 24-cell qutrit code.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">qutrit-zx-holographic-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="bulk-husk-navigation-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Bulk-to-Husk Navigation Lab</h2>
+            <span class="tag tag-blue">{3,4,3,4} Mesh</span>
+          </div>
+          <p class="card-desc">Navigate horosphere coordinates and hyperbolic bulk depth across the 24-cell honeycomb with live boundary-to-bulk coupling diagnostics.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">bulk-husk-navigation-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="entanglement-er-epr-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Entanglement and ER=EPR Bulk-Chord Lab</h2>
+            <span class="tag tag-emerald">Holography</span>
+          </div>
+          <p class="card-desc">Track dynamical boundary entanglement, minimal bulk-chord cuts, and Petz recovery channels across reversible hyperbolic time steps.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">entanglement-er-epr-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="multiscale-particles-to-atoms-playground.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Multiscale Particles to Atoms Lab</h2>
+            <span class="tag tag-emerald">5-Zoom Physics</span>
+          </div>
+          <p class="card-desc">Zoom across 25 orders of magnitude from U* 24-cell ticks and 33-layer horosphere RG to a draggable 3-quark proton Y-junction, D4 Dirac-Coulomb orbitals, and zero-snapshot H2 dynamics.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">multiscale-particles-to-atoms-playground.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="multiscale-zoom.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Multiscale Connected-Fabric Microscope</h2>
+            <span class="tag tag-blue">QCA Zoom</span>
+          </div>
+          <p class="card-desc">Inspect coupled {3,4,3,4} automaton dynamics continuously from individual 24-port local blocks up to coarse-grained macroscopic wave fronts.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">multiscale-zoom.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+
+      <a class="card" href="reversible-pulse-sim.html">
+        <div class="card-top">
+          <div class="card-head">
+            <h2 class="card-title">Reversible 24-Port D4 Pulse Computer</h2>
+            <span class="tag tag-rose">24-Port Gate</span>
+          </div>
+          <p class="card-desc">Simulate collision-based ternary pulse logic across 24-port D4 junctions with exact time-reversal playback and conserved port flow.</p>
+        </div>
+        <div class="card-foot">
+          <span class="file-path">reversible-pulse-sim.html</span>
+          <span class="launch-label">Open -&gt;</span>
+        </div>
+      </a>
+    </main>
+
+    <footer>
+      <span>Every browser demo runs offline with zero external scripts. The mathematics and code stand on their own without requiring any philosophical postulate.</span>
+      <span><a href="https://github.com/cluesurf/vibe" target="_blank" rel="noopener noreferrer">https://github.com/cluesurf/vibe</a></span>
+    </footer>
+  </div>
+</body>
+</html>
