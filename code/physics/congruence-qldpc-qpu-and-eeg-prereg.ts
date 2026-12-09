@@ -31,11 +31,23 @@ export function splitmix64Mix(zIn: bigint): bigint {
   return (z ^ (z >> 31n)) & MASK64
 }
 
+const GOLDEN_HI = 0x9e3779b9
+const GOLDEN_LO = 0x7f4a7c15
+const MUL1_HI = 0xbf58476d
+const MUL1_LO = 0x1ce4e5b9
+const MUL2_HI = 0x94d049bb
+const MUL2_LO = 0x133111eb
+
 export class DetRng {
-  private state: bigint
+  private sHi: number
+  private sLo: number
+  private outHi = 0
+  private outLo = 0
 
   private constructor(state: bigint) {
-    this.state = state & MASK64
+    const s = state & MASK64
+    this.sHi = Number((s >> 32n) & 0xffffffffn) >>> 0
+    this.sLo = Number(s & 0xffffffffn) >>> 0
   }
 
   static fromStream(baseSeed: bigint, streamId: bigint): DetRng {
@@ -45,17 +57,68 @@ export class DetRng {
     return new DetRng(splitmix64Mix(baseSeed ^ inner))
   }
 
+  private step64(): void {
+    const lo = (this.sLo + GOLDEN_LO) >>> 0
+    const hi = (this.sHi + GOLDEN_HI + (lo < this.sLo ? 1 : 0)) >>> 0
+    this.sHi = hi
+    this.sLo = lo
+
+    // Exact 64-bit SplitMix64 finalizer in 32-bit unsigned limbs (zero BigInt heap churn)
+    let zLo = (lo ^ ((lo >>> 30) | (hi << 2))) >>> 0
+    let zHi = (hi ^ (hi >>> 30)) >>> 0
+    // z *= MUL1
+    {
+      const a0 = zLo & 0xffff
+      const a1 = zLo >>> 16
+      const b0 = MUL1_LO & 0xffff
+      const b1 = MUL1_LO >>> 16
+      const p00 = a0 * b0
+      const p01 = a0 * b1
+      const p10 = a1 * b0
+      const p11 = a1 * b1
+      const mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+      const nLo = ((p00 & 0xffff) | ((mid & 0xffff) << 16)) >>> 0
+      const carry = (mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11
+      const nHi = (carry + Math.imul(zHi, MUL1_LO) + Math.imul(zLo, MUL1_HI)) >>> 0
+      zHi = nHi
+      zLo = nLo
+    }
+    zLo = (zLo ^ ((zLo >>> 27) | (zHi << 5))) >>> 0
+    zHi = (zHi ^ (zHi >>> 27)) >>> 0
+    // z *= MUL2
+    {
+      const a0 = zLo & 0xffff
+      const a1 = zLo >>> 16
+      const b0 = MUL2_LO & 0xffff
+      const b1 = MUL2_LO >>> 16
+      const p00 = a0 * b0
+      const p01 = a0 * b1
+      const p10 = a1 * b0
+      const p11 = a1 * b1
+      const mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+      const nLo = ((p00 & 0xffff) | ((mid & 0xffff) << 16)) >>> 0
+      const carry = (mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11
+      const nHi = (carry + Math.imul(zHi, MUL2_LO) + Math.imul(zLo, MUL2_HI)) >>> 0
+      zHi = nHi
+      zLo = nLo
+    }
+    this.outLo = (zLo ^ ((zLo >>> 31) | (zHi << 1))) >>> 0
+    this.outHi = (zHi ^ (zHi >>> 31)) >>> 0
+  }
+
   nextU64(): bigint {
-    this.state = (this.state + GOLDEN64) & MASK64
-    return splitmix64Mix(this.state)
+    this.step64()
+    return (BigInt(this.outHi) << 32n) | BigInt(this.outLo)
   }
 
   nextUnit(): number {
-    return Number(this.nextU64() >> 11n) * INV_2POW53
+    this.step64()
+    return (this.outHi * 2097152 + (this.outLo >>> 11)) * INV_2POW53
   }
 
   sampleTritNz(): number {
-    return (this.nextU64() & 1n) === 0n ? 1 : 2
+    this.step64()
+    return (this.outLo & 1) === 0 ? 1 : 2
   }
 }
 
@@ -758,36 +821,104 @@ export interface Product4DCodeAudit {
   readonly lxPacked: readonly Int32Array[]
 }
 
-function sparseMulDefectsZ(
-  aRows: readonly (readonly SparseEntry[])[],
-  bCols: readonly (readonly SparseEntry[])[],
-): readonly [number, number] {
-  const aCols = new Map<number, SparseEntry[]>()
-  for (let r = 0; r < aRows.length; r++) {
-    for (const { idx: c, val } of at(aRows, r)) {
-      let list = aCols.get(c)
-      if (list === undefined) {
-        list = []
-        aCols.set(c, list)
-      }
-      list.push({ idx: r, val })
+interface PackedCsr {
+  readonly off: Int32Array
+  readonly data: Int32Array
+}
+
+function transposePackedCsr(src: PackedCsr, nInner: number): PackedCsr {
+  const nOuter = src.off.length - 1
+  const deg = new Int32Array(nInner)
+  const srcData = src.data
+  for (let p = 0; p < srcData.length; p++) {
+    const c = srcData[p]! >>> 2
+    deg[c] = deg[c]! + 1
+  }
+  const off = new Int32Array(nInner + 1)
+  for (let c = 0; c < nInner; c++) off[c + 1] = off[c]! + deg[c]!
+  const cur = Int32Array.from(off)
+  const data = new Int32Array(srcData.length)
+  for (let r = 0; r < nOuter; r++) {
+    const start = src.off[r]!
+    const end = src.off[r + 1]!
+    for (let p = start; p < end; p++) {
+      const e = srcData[p]!
+      const c = e >>> 2
+      const pos = cur[c]!
+      cur[c] = pos + 1
+      data[pos] = (r << 2) | (e & 3)
     }
   }
+  return { off, data }
+}
+
+function csrMaxLen(csr: PackedCsr): number {
+  let best = 0
+  const n = csr.off.length - 1
+  for (let i = 0; i < n; i++) {
+    const len = csr.off[i + 1]! - csr.off[i]!
+    if (len > best) best = len
+  }
+  return best
+}
+
+function unpackCsrToSparse(csr: PackedCsr): SparseEntry[][] {
+  const n = csr.off.length - 1
+  const out: SparseEntry[][] = new Array(n)
+  for (let i = 0; i < n; i++) {
+    const start = csr.off[i]!
+    const end = csr.off[i + 1]!
+    const row: SparseEntry[] = new Array(end - start)
+    for (let p = start; p < end; p++) {
+      const e = csr.data[p]!
+      row[p - start] = { idx: e >>> 2, val: e & 3 }
+    }
+    out[i] = row
+  }
+  return out
+}
+
+function csrMulDefectsZ(
+  aRows: PackedCsr,
+  bCols: PackedCsr,
+  nMid: number,
+): readonly [number, number] {
+  const nRows = aRows.off.length - 1
+  const aCols = transposePackedCsr(aRows, nMid)
   let zDef = 0
   let gDef = 0
-  const acc = new Map<number, number>()
-  for (const col of bCols) {
-    acc.clear()
-    for (const { idx: mid, val: bv } of col) {
-      const entries = aCols.get(mid)
-      if (entries === undefined) continue
-      for (const { idx: r, val: av } of entries) {
-        acc.set(r, (acc.get(r) ?? 0) + av * bv)
+  const acc = new Int32Array(nRows)
+  const seen = new Uint8Array(nRows)
+  const touched = new Int32Array(nRows)
+  const nBCols = bCols.off.length - 1
+  for (let ci = 0; ci < nBCols; ci++) {
+    let nt = 0
+    const bStart = bCols.off[ci]!
+    const bEnd = bCols.off[ci + 1]!
+    for (let j = bStart; j < bEnd; j++) {
+      const be = bCols.data[j]!
+      const mid = be >>> 2
+      const bSign = (be & 3) === 2 ? -1 : 1
+      const aStart = aCols.off[mid]!
+      const aEnd = aCols.off[mid + 1]!
+      for (let p = aStart; p < aEnd; p++) {
+        const ae = aCols.data[p]!
+        const r = ae >>> 2
+        const aSign = (ae & 3) === 2 ? -1 : 1
+        if (seen[r] === 0) {
+          seen[r] = 1
+          touched[nt++] = r
+        }
+        acc[r] = acc[r]! + aSign * bSign
       }
     }
-    for (const val of acc.values()) {
+    for (let i = 0; i < nt; i++) {
+      const r = touched[i]!
+      const val = acc[r]!
       if (val !== 0) zDef++
       if (mod3(val) !== 0) gDef++
+      acc[r] = 0
+      seen[r] = 0
     }
   }
   return [zDef, gDef]
@@ -829,93 +960,182 @@ export function buildProduct4DCode(
   const d2aCols = colsOf(sa.d2, fa)
   const d1bCols = colsOf(sb.d1, eb)
   const d2bCols = colsOf(sb.d2, fb)
+  const codeOf = (s: number): number => (s < 0 ? 2 : 1)
 
-  const d1Rows: SparseEntry[][] = Array.from({ length: f0 }, () => [])
+  // Build d1Cols (f1 cols) -> transpose to d1Rows (f0 rows) in flat Int32Array CSR
+  const d1ColDeg = new Int32Array(f1)
   for (let e = 0; e < ea; e++) {
-    for (const { idx: v, val: s } of at(d1aCols, e)) {
-      for (let w = 0; w < vb; w++) at(d1Rows, v * vb + w).push({ idx: e * vb + w, val: s })
+    const len = at(d1aCols, e).length
+    for (let w = 0; w < vb; w++) d1ColDeg[e * vb + w] = len
+  }
+  for (let v = 0; v < va; v++) {
+    for (let e = 0; e < eb; e++) d1ColDeg[f1a + v * eb + e] = at(d1bCols, e).length
+  }
+  const d1ColOff = new Int32Array(f1 + 1)
+  for (let c = 0; c < f1; c++) d1ColOff[c + 1] = d1ColOff[c]! + d1ColDeg[c]!
+  const d1ColData = new Int32Array(d1ColOff[f1]!)
+  for (let e = 0; e < ea; e++) {
+    const colA = at(d1aCols, e)
+    for (let w = 0; w < vb; w++) {
+      let pos = d1ColOff[e * vb + w]!
+      for (let i = 0; i < colA.length; i++) {
+        const ae = colA[i]!
+        d1ColData[pos++] = ((ae.idx * vb + w) << 2) | codeOf(ae.val)
+      }
     }
   }
   for (let v = 0; v < va; v++) {
     for (let e = 0; e < eb; e++) {
-      for (const { idx: w, val: s } of at(d1bCols, e)) {
-        at(d1Rows, v * vb + w).push({ idx: f1a + v * eb + e, val: s })
+      const colB = at(d1bCols, e)
+      let pos = d1ColOff[f1a + v * eb + e]!
+      for (let i = 0; i < colB.length; i++) {
+        const be = colB[i]!
+        d1ColData[pos++] = ((v * vb + be.idx) << 2) | codeOf(be.val)
       }
     }
   }
+  const d1ColsCsr: PackedCsr = { off: d1ColOff, data: d1ColData }
+  const d1RowsCsr = transposePackedCsr(d1ColsCsr, f0)
 
-  const d2Cols: SparseEntry[][] = Array.from({ length: f2 }, () => [])
+  // Build d2Cols (f2 cols) -> transpose to d2Rows (f1 rows)
+  const d2ColDeg = new Int32Array(f2)
   for (let f = 0; f < fa; f++) {
+    const len = at(d2aCols, f).length
+    for (let w = 0; w < vb; w++) d2ColDeg[f * vb + w] = len
+  }
+  for (let e1 = 0; e1 < ea; e1++) {
+    const l1 = at(d1aCols, e1).length
+    for (let e2 = 0; e2 < eb; e2++) d2ColDeg[f2a + e1 * eb + e2] = l1 + at(d1bCols, e2).length
+  }
+  for (let v = 0; v < va; v++) {
+    for (let f = 0; f < fb; f++) d2ColDeg[f2a + f2b + v * fb + f] = at(d2bCols, f).length
+  }
+  const d2ColOff = new Int32Array(f2 + 1)
+  for (let c = 0; c < f2; c++) d2ColOff[c + 1] = d2ColOff[c]! + d2ColDeg[c]!
+  const d2ColData = new Int32Array(d2ColOff[f2]!)
+  for (let f = 0; f < fa; f++) {
+    const colA = at(d2aCols, f)
     for (let w = 0; w < vb; w++) {
-      const c2 = f * vb + w
-      for (const { idx: e, val: s } of at(d2aCols, f)) at(d2Cols, c2).push({ idx: e * vb + w, val: s })
+      let pos = d2ColOff[f * vb + w]!
+      for (let i = 0; i < colA.length; i++) {
+        const ae = colA[i]!
+        d2ColData[pos++] = ((ae.idx * vb + w) << 2) | codeOf(ae.val)
+      }
     }
   }
   for (let e1 = 0; e1 < ea; e1++) {
+    const colA = at(d1aCols, e1)
     for (let e2 = 0; e2 < eb; e2++) {
-      const c2 = f2a + e1 * eb + e2
-      for (const { idx: v, val: s } of at(d1aCols, e1)) at(d2Cols, c2).push({ idx: f1a + v * eb + e2, val: s })
-      for (const { idx: w, val: s } of at(d1bCols, e2)) at(d2Cols, c2).push({ idx: e1 * vb + w, val: -s })
+      const colB = at(d1bCols, e2)
+      let pos = d2ColOff[f2a + e1 * eb + e2]!
+      for (let i = 0; i < colA.length; i++) {
+        const ae = colA[i]!
+        d2ColData[pos++] = ((f1a + ae.idx * eb + e2) << 2) | codeOf(ae.val)
+      }
+      for (let i = 0; i < colB.length; i++) {
+        const be = colB[i]!
+        d2ColData[pos++] = ((e1 * vb + be.idx) << 2) | codeOf(-be.val)
+      }
     }
   }
   for (let v = 0; v < va; v++) {
     for (let f = 0; f < fb; f++) {
-      const c2 = f2a + f2b + v * fb + f
-      for (const { idx: e, val: s } of at(d2bCols, f)) at(d2Cols, c2).push({ idx: f1a + v * eb + e, val: s })
+      const colB = at(d2bCols, f)
+      let pos = d2ColOff[f2a + f2b + v * fb + f]!
+      for (let i = 0; i < colB.length; i++) {
+        const be = colB[i]!
+        d2ColData[pos++] = ((f1a + v * eb + be.idx) << 2) | codeOf(be.val)
+      }
     }
   }
-  const d2Rows: SparseEntry[][] = Array.from({ length: f1 }, () => [])
-  for (let c = 0; c < f2; c++) {
-    for (const { idx: r, val: s } of at(d2Cols, c)) at(d2Rows, r).push({ idx: c, val: s })
-  }
+  const d2ColsCsr: PackedCsr = { off: d2ColOff, data: d2ColData }
+  const d2RowsCsr = transposePackedCsr(d2ColsCsr, f1)
 
-  const d3Cols: SparseEntry[][] = Array.from({ length: f3 }, () => [])
+  // Build d3Cols (f3 cols) -> transpose to d3Rows (f2 rows)
+  const d3ColDeg = new Int32Array(f3)
   for (let f = 0; f < fa; f++) {
+    const lf = at(d2aCols, f).length
+    for (let e2 = 0; e2 < eb; e2++) d3ColDeg[f * eb + e2] = lf + at(d1bCols, e2).length
+  }
+  for (let e1 = 0; e1 < ea; e1++) {
+    const le = at(d1aCols, e1).length
+    for (let f = 0; f < fb; f++) d3ColDeg[f3a + e1 * fb + f] = le + at(d2bCols, f).length
+  }
+  const d3ColOff = new Int32Array(f3 + 1)
+  for (let c = 0; c < f3; c++) d3ColOff[c + 1] = d3ColOff[c]! + d3ColDeg[c]!
+  const d3ColData = new Int32Array(d3ColOff[f3]!)
+  for (let f = 0; f < fa; f++) {
+    const colA = at(d2aCols, f)
     for (let e2 = 0; e2 < eb; e2++) {
-      const c3 = f * eb + e2
-      for (const { idx: e1, val: s } of at(d2aCols, f)) at(d3Cols, c3).push({ idx: f2a + e1 * eb + e2, val: s })
-      for (const { idx: w, val: s } of at(d1bCols, e2)) at(d3Cols, c3).push({ idx: f * vb + w, val: s })
+      const colB = at(d1bCols, e2)
+      let pos = d3ColOff[f * eb + e2]!
+      for (let i = 0; i < colA.length; i++) {
+        const ae = colA[i]!
+        d3ColData[pos++] = ((f2a + ae.idx * eb + e2) << 2) | codeOf(ae.val)
+      }
+      for (let i = 0; i < colB.length; i++) {
+        const be = colB[i]!
+        d3ColData[pos++] = ((f * vb + be.idx) << 2) | codeOf(be.val)
+      }
     }
   }
   for (let e1 = 0; e1 < ea; e1++) {
+    const colA = at(d1aCols, e1)
     for (let f = 0; f < fb; f++) {
-      const c3 = f3a + e1 * fb + f
-      for (const { idx: v, val: s } of at(d1aCols, e1)) at(d3Cols, c3).push({ idx: f2a + f2b + v * fb + f, val: s })
-      for (const { idx: e2, val: s } of at(d2bCols, f)) at(d3Cols, c3).push({ idx: f2a + e1 * eb + e2, val: -s })
+      const colB = at(d2bCols, f)
+      let pos = d3ColOff[f3a + e1 * fb + f]!
+      for (let i = 0; i < colA.length; i++) {
+        const ae = colA[i]!
+        d3ColData[pos++] = ((f2a + f2b + ae.idx * fb + f) << 2) | codeOf(ae.val)
+      }
+      for (let i = 0; i < colB.length; i++) {
+        const be = colB[i]!
+        d3ColData[pos++] = ((f2a + e1 * eb + be.idx) << 2) | codeOf(-be.val)
+      }
     }
   }
+  const d3ColsCsr: PackedCsr = { off: d3ColOff, data: d3ColData }
+  const d3RowsCsr = transposePackedCsr(d3ColsCsr, f2)
 
-  const d4Cols: SparseEntry[][] = Array.from({ length: f4 }, () => [])
+  // Build d4Cols (f4 cols)
+  const d4ColDeg = new Int32Array(f4)
   for (let f1i = 0; f1i < fa; f1i++) {
+    const l1 = at(d2aCols, f1i).length
+    for (let f2i = 0; f2i < fb; f2i++) d4ColDeg[f1i * fb + f2i] = l1 + at(d2bCols, f2i).length
+  }
+  const d4ColOff = new Int32Array(f4 + 1)
+  for (let c = 0; c < f4; c++) d4ColOff[c + 1] = d4ColOff[c]! + d4ColDeg[c]!
+  const d4ColData = new Int32Array(d4ColOff[f4]!)
+  for (let f1i = 0; f1i < fa; f1i++) {
+    const colA = at(d2aCols, f1i)
     for (let f2i = 0; f2i < fb; f2i++) {
-      const c4 = f1i * fb + f2i
-      for (const { idx: e1, val: s } of at(d2aCols, f1i)) at(d4Cols, c4).push({ idx: f3a + e1 * fb + f2i, val: s })
-      for (const { idx: e2, val: s } of at(d2bCols, f2i)) at(d4Cols, c4).push({ idx: f1i * eb + e2, val: s })
+      const colB = at(d2bCols, f2i)
+      let pos = d4ColOff[f1i * fb + f2i]!
+      for (let i = 0; i < colA.length; i++) {
+        const ae = colA[i]!
+        d4ColData[pos++] = ((f3a + ae.idx * fb + f2i) << 2) | codeOf(ae.val)
+      }
+      for (let i = 0; i < colB.length; i++) {
+        const be = colB[i]!
+        d4ColData[pos++] = ((f1i * eb + be.idx) << 2) | codeOf(be.val)
+      }
     }
   }
-  const d3Rows: SparseEntry[][] = Array.from({ length: f2 }, () => [])
-  for (let c = 0; c < f3; c++) {
-    for (const { idx: r, val: s } of at(d3Cols, c)) at(d3Rows, r).push({ idx: c, val: s })
-  }
+  const d4ColsCsr: PackedCsr = { off: d4ColOff, data: d4ColData }
 
-  const [z12, g12] = sparseMulDefectsZ(d1Rows, d2Cols)
-  const [z23, g23] = sparseMulDefectsZ(d2Rows, d3Cols)
-  const [z34, g34] = sparseMulDefectsZ(d3Rows, d4Cols)
+  const [z12, g12] = csrMulDefectsZ(d1RowsCsr, d2ColsCsr, f1)
+  const [z23, g23] = csrMulDefectsZ(d2RowsCsr, d3ColsCsr, f2)
+  const [z34, g34] = csrMulDefectsZ(d3RowsCsr, d4ColsCsr, f3)
 
-  const toMod3 = (rows: readonly (readonly SparseEntry[])[]): SparseEntry[][] =>
-    rows.map(row => row.map(e => ({ idx: e.idx, val: mod3(e.val) })).filter(e => e.val !== 0))
-  const mxRows = toMod3(d1Rows)
-  const hxRows = toMod3(d2Rows)
-  const hzRows = toMod3(d3Cols)
-  const mzRows = toMod3(d4Cols)
+  const hxMaxWt = csrMaxLen(d2RowsCsr)
+  const hzMaxWt = csrMaxLen(d3ColsCsr)
+  const mxMaxWt = csrMaxLen(d1RowsCsr)
+  const mzMaxWt = csrMaxLen(d4ColsCsr)
 
-  const maxLen = (rows: readonly (readonly SparseEntry[])[]): number =>
-    rows.reduce((m, r) => (r.length > m ? r.length : m), 0)
-
+  const retainDecoder = options.retainDecoderData ?? f2 <= 4000
   const k = 2 + sa.b1 * sb.b1
-  const hxCols = colsOf(hxRows, f2)
-  const hzCols = colsOf(hzRows, f2)
-  const mxCols = colsOf(mxRows, f1)
+  const hxColsCsr = d2ColsCsr
+  const hzColsCsr = d3RowsCsr
 
   const packNz = (arr: Uint8Array): Int32Array => {
     let cnt = 0
@@ -981,7 +1201,6 @@ export function buildProduct4DCode(
 
   // Optional live mutant: confuse primal 2-cycles L_Z for dual 2-cocycles L_X
   const useDualForLx = !options.swapDualForPrimalMutant
-  const retainDecoder = options.retainDecoderData ?? f2 <= 4000
 
   const accHx = new Int32Array(f1)
   const touchedHx = new Int32Array(f1)
@@ -991,7 +1210,7 @@ export function buildProduct4DCode(
   const touchedPair = new Int32Array(k)
 
   const countMatVecDefects = (
-    matCols: readonly (readonly SparseEntry[])[],
+    matCols: PackedCsr,
     buf: Int32Array,
     len: number,
     acc: Int32Array,
@@ -1002,12 +1221,13 @@ export function buildProduct4DCode(
       const packed = buf[t]!
       const idx = packed >>> 2
       const val = packed & 3
-      const col = at(matCols, idx)
-      for (let ci = 0; ci < col.length; ci++) {
-        const entry = col[ci]!
-        const r = entry.idx
+      const start = matCols.off[idx]!
+      const end = matCols.off[idx + 1]!
+      for (let p = start; p < end; p++) {
+        const entry = matCols.data[p]!
+        const r = entry >>> 2
         if (acc[r] === 0) touched[nt++] = r
-        acc[r] = acc[r]! + val * entry.val
+        acc[r] = acc[r]! + val * (entry & 3)
       }
     }
     let def = 0
@@ -1025,7 +1245,7 @@ export function buildProduct4DCode(
   const lxColDeg = new Int32Array(f2)
   const lxPackedRetained: Int32Array[] = []
   forEachLogical(useDualForLx, (_rowIdx, buf, len) => {
-    hzLxDefects += countMatVecDefects(hzCols, buf, len, accHz, touchedHz)
+    hzLxDefects += countMatVecDefects(hzColsCsr, buf, len, accHz, touchedHz)
     totalLxNnz += len
     for (let t = 0; t < len; t++) {
       const idx = buf[t]! >>> 2
@@ -1056,8 +1276,8 @@ export function buildProduct4DCode(
   let sympDefects = 0
   let diagOnes = 0
   forEachLogical(false, (a, buf, len) => {
-    hxLzDefects += countMatVecDefects(hxCols, buf, len, accHx, touchedHx)
-    primalVsDualHzLzNonzero += countMatVecDefects(hzCols, buf, len, accHz, touchedHz)
+    hxLzDefects += countMatVecDefects(hxColsCsr, buf, len, accHx, touchedHx)
+    primalVsDualHzLzNonzero += countMatVecDefects(hzColsCsr, buf, len, accHz, touchedHz)
     let np = 0
     for (let t = 0; t < len; t++) {
       const packed = buf[t]!
@@ -1095,10 +1315,10 @@ export function buildProduct4DCode(
     n: f2,
     k,
     rate: k / f2,
-    hxMaxWt: maxLen(hxRows),
-    hzMaxWt: maxLen(hzRows),
-    mxMaxWt: maxLen(mxRows),
-    mzMaxWt: maxLen(mzRows),
+    hxMaxWt,
+    hzMaxWt,
+    mxMaxWt,
+    mzMaxWt,
     zChainDefects: [z12, z23, z34],
     gf3ChainDefects: [g12, g23, g34],
     hxLzDefects,
@@ -1109,10 +1329,10 @@ export function buildProduct4DCode(
     dzKunnethExact: Math.min(fa, fb, sa.sys1Exact * sb.sys1Exact),
     dxKunnethExact: Math.min(va, vb, sa.cosys1Exact * sb.cosys1Exact),
     commutatorWt4Trap: sa.commutatorClosesWt4 || sb.commutatorClosesWt4,
-    mxRows: retainDecoder ? mxRows : [],
-    hxRows: retainDecoder ? hxRows : [],
-    hxCols: retainDecoder ? hxCols : [],
-    mxCols: retainDecoder ? mxCols : [],
+    mxRows: retainDecoder ? unpackCsrToSparse(d1RowsCsr) : [],
+    hxRows: retainDecoder ? unpackCsrToSparse(d2RowsCsr) : [],
+    hxCols: retainDecoder ? unpackCsrToSparse(d2ColsCsr) : [],
+    mxCols: retainDecoder ? unpackCsrToSparse(d1ColsCsr) : [],
     lxPacked: lxPackedRetained,
   }
 }
@@ -1201,16 +1421,18 @@ export interface SingleShotRoundRow {
   readonly metaViolationsAfterRepair: number
 }
 
-function greedyGf3Decode(
+function greedyGf3DecodeInPlace(
   cols: readonly (readonly SparseEntry[])[],
   syndrome: Uint8Array,
   maxIters: number,
-): readonly [Uint8Array, number] {
+  sWork: Uint8Array,
+  corrOut: Uint8Array,
+): number {
   const nVars = cols.length
-  const s = Uint8Array.from(syndrome)
-  const corr = new Uint8Array(nVars)
+  sWork.set(syndrome)
+  corrOut.fill(0)
   let curWt = 0
-  for (let i = 0; i < s.length; i++) if (s[i]! !== 0) curWt++
+  for (let i = 0; i < sWork.length; i++) if (sWork[i]! !== 0) curWt++
 
   for (let it = 0; it < maxIters; it++) {
     if (curWt === 0) break
@@ -1220,8 +1442,8 @@ function greedyGf3Decode(
     for (let v = 0; v < nVars; v++) {
       const col = at(cols, v)
       let active = false
-      for (const e of col) {
-        if (s[e.idx]! !== 0) {
+      for (let i = 0; i < col.length; i++) {
+        if (sWork[col[i]!.idx]! !== 0) {
           active = true
           break
         }
@@ -1229,9 +1451,11 @@ function greedyGf3Decode(
       if (!active) continue
       for (let delta = 1; delta <= 2; delta++) {
         let gain = 0
-        for (const e of col) {
-          const oldNz = s[e.idx]! !== 0
-          const nv = (s[e.idx]! + 3 - ((e.val * delta) % 3)) % 3
+        for (let i = 0; i < col.length; i++) {
+          const e = col[i]!
+          const oldVal = sWork[e.idx]!
+          const oldNz = oldVal !== 0
+          const nv = (oldVal + 3 - ((e.val * delta) % 3)) % 3
           const newNz = nv !== 0
           if (oldNz && !newNz) gain++
           else if (!oldNz && newNz) gain--
@@ -1244,35 +1468,97 @@ function greedyGf3Decode(
       }
     }
     if (bestGain <= 0 || bestVar < 0) break
-    corr[bestVar] = (corr[bestVar]! + bestVal) % 3
-    for (const e of at(cols, bestVar)) {
-      s[e.idx] = (s[e.idx]! + 3 - ((e.val * bestVal) % 3)) % 3
+    corrOut[bestVar] = (corrOut[bestVar]! + bestVal) % 3
+    const bestCol = at(cols, bestVar)
+    for (let i = 0; i < bestCol.length; i++) {
+      const e = bestCol[i]!
+      sWork[e.idx] = (sWork[e.idx]! + 3 - ((e.val * bestVal) % 3)) % 3
     }
     curWt -= bestGain
   }
-  return [corr, curWt]
+  return curWt
 }
 
-function graphIncidenceBfsDecode(
+interface GraphBfsWorkspace {
+  readonly nVerts: number
+  readonly adjOff: Int32Array
+  readonly adjNbr: Int32Array
+  readonly adjEdge: Int32Array
+  readonly adjSu: Uint8Array
+  readonly adjSv: Uint8Array
+  readonly s: Uint8Array
+  readonly corr: Uint8Array
+  readonly dist: Int32Array
+  readonly parU: Int32Array
+  readonly parE: Int32Array
+  readonly parSu: Uint8Array
+  readonly parSv: Uint8Array
+  readonly queue: Int32Array
+}
+
+function buildGraphBfsWorkspace(
   nVerts: number,
   cols: readonly (readonly SparseEntry[])[],
-  syndrome: Uint8Array,
-): readonly [Uint8Array, number] {
+): GraphBfsWorkspace {
   const nEdges = cols.length
-  const adj: [number, number, number, number][][] = Array.from({ length: nVerts }, () => [])
+  const deg = new Int32Array(nVerts)
+  let total = 0
+  for (let e = 0; e < nEdges; e++) {
+    const col = at(cols, e)
+    if (col.length === 2) {
+      deg[col[0]!.idx] = deg[col[0]!.idx]! + 1
+      deg[col[1]!.idx] = deg[col[1]!.idx]! + 1
+      total += 2
+    }
+  }
+  const adjOff = new Int32Array(nVerts + 1)
+  for (let v = 0; v < nVerts; v++) adjOff[v + 1] = adjOff[v]! + deg[v]!
+  const cur = Int32Array.from(adjOff)
+  const adjNbr = new Int32Array(total)
+  const adjEdge = new Int32Array(total)
+  const adjSu = new Uint8Array(total)
+  const adjSv = new Uint8Array(total)
   for (let e = 0; e < nEdges; e++) {
     const col = at(cols, e)
     if (col.length === 2) {
       const a = col[0]!
       const b = col[1]!
-      at(adj, a.idx).push([b.idx, e, a.val, b.val])
-      at(adj, b.idx).push([a.idx, e, b.val, a.val])
+      const pa = cur[a.idx]!
+      cur[a.idx] = pa + 1
+      adjNbr[pa] = b.idx
+      adjEdge[pa] = e
+      adjSu[pa] = a.val
+      adjSv[pa] = b.val
+      const pb = cur[b.idx]!
+      cur[b.idx] = pb + 1
+      adjNbr[pb] = a.idx
+      adjEdge[pb] = e
+      adjSu[pb] = b.val
+      adjSv[pb] = a.val
     }
   }
-  const s = Uint8Array.from(syndrome)
-  const corr = new Uint8Array(nEdges)
-  const dist = new Int32Array(nVerts)
-  const parent: ([number, number, number, number] | null)[] = new Array(nVerts)
+  return {
+    nVerts,
+    adjOff,
+    adjNbr,
+    adjEdge,
+    adjSu,
+    adjSv,
+    s: new Uint8Array(nVerts),
+    corr: new Uint8Array(nEdges),
+    dist: new Int32Array(nVerts),
+    parU: new Int32Array(nVerts),
+    parE: new Int32Array(nVerts),
+    parSu: new Uint8Array(nVerts),
+    parSv: new Uint8Array(nVerts),
+    queue: new Int32Array(nVerts),
+  }
+}
+
+function graphIncidenceBfsDecodeInPlace(ws: GraphBfsWorkspace, syndrome: Uint8Array): number {
+  const { nVerts, adjOff, adjNbr, adjEdge, adjSu, adjSv, s, corr, dist, parU, parE, parSu, parSv, queue } = ws
+  s.set(syndrome)
+  corr.fill(0)
 
   for (let round = 0; round < nVerts * 2; round++) {
     let src = -1
@@ -1284,13 +1570,14 @@ function graphIncidenceBfsDecode(
     }
     if (src < 0) break
     dist.fill(-1)
-    parent.fill(null)
     dist[src] = 0
-    const queue: number[] = [src]
+    queue[0] = src
+    let qHead = 0
+    let qTail = 1
     let target = -1
     let fallback = -1
-    for (let qi = 0; qi < queue.length; qi++) {
-      const u = queue[qi]!
+    while (qHead < qTail) {
+      const u = queue[qHead++]!
       if (u !== src && s[u]! !== 0) {
         if ((s[u]! + s[src]!) % 3 === 0) {
           target = u
@@ -1299,11 +1586,17 @@ function graphIncidenceBfsDecode(
           fallback = u
         }
       }
-      for (const [nxt, e, su, sv] of at(adj, u)) {
+      const start = adjOff[u]!
+      const end = adjOff[u + 1]!
+      for (let p = start; p < end; p++) {
+        const nxt = adjNbr[p]!
         if (dist[nxt]! < 0) {
           dist[nxt] = dist[u]! + 1
-          parent[nxt] = [u, e, su, sv]
-          queue.push(nxt)
+          parU[nxt] = u
+          parE[nxt] = adjEdge[p]!
+          parSu[nxt] = adjSu[p]!
+          parSv[nxt] = adjSv[p]!
+          queue[qTail++] = nxt
         }
       }
     }
@@ -1312,7 +1605,10 @@ function graphIncidenceBfsDecode(
     const charge = s[src]!
     let cur = dst
     while (cur !== src) {
-      const [prev, e, suPrev, svCur] = parent[cur]!
+      const prev = parU[cur]!
+      const e = parE[cur]!
+      const suPrev = parSu[cur]!
+      const svCur = parSv[cur]!
       const delta = (charge * suPrev) % 3
       corr[e] = (corr[e]! + delta) % 3
       s[prev] = (s[prev]! + 3 - ((suPrev * delta) % 3)) % 3
@@ -1322,7 +1618,7 @@ function graphIncidenceBfsDecode(
   }
   let rem = 0
   for (let i = 0; i < nVerts; i++) if (s[i]! !== 0) rem++
-  return [corr, rem]
+  return rem
 }
 
 export function eval4DSingleShot(
@@ -1337,56 +1633,65 @@ export function eval4DSingleShot(
   const n = code.n
   const mX = code.hxRows.length
   const mMeta = code.mxRows.length
+  const bfsWs = buildGraphBfsWorkspace(mMeta, code.mxCols)
+  const eZ = new Uint8Array(n)
+  const sObs = new Uint8Array(mX)
+  const sHat = new Uint8Array(mX)
+  const sigma = new Uint8Array(mMeta)
+  const sFinal = new Uint8Array(mX)
+  const greedyS = new Uint8Array(mX)
+  const greedyCorr = new Uint8Array(n)
   let fails = 0
   let totalResSyn = 0
   let totalMetaViol = 0
 
   for (let tr = 0; tr < trials; tr++) {
     const rng = DetRng.fromStream(baseSeed, BigInt(rounds) * 100000n + BigInt(tr))
-    const eZ = new Uint8Array(n)
+    eZ.fill(0)
     for (let r = 0; r < rounds; r++) {
       for (let q = 0; q < n; q++) {
         if (pData > 0 && rng.nextUnit() < pData) {
           eZ[q] = (eZ[q]! + rng.sampleTritNz()) % 3
         }
       }
-      const sObs = new Uint8Array(mX)
       for (let c = 0; c < mX; c++) {
         let acc = 0
-        for (const e of at(code.hxRows, c)) acc += e.val * eZ[e.idx]!
+        const row = at(code.hxRows, c)
+        for (let i = 0; i < row.length; i++) acc += row[i]!.val * eZ[row[i]!.idx]!
         let sv = acc % 3
         if (pMeas > 0 && rng.nextUnit() < pMeas) sv = (sv + rng.sampleTritNz()) % 3
         sObs[c] = sv
       }
-      const sHat = Uint8Array.from(sObs)
+      sHat.set(sObs)
       if (!options.disableMetaRepairMutant) {
-        const sigma = new Uint8Array(mMeta)
         for (let mv = 0; mv < mMeta; mv++) {
           let acc = 0
-          for (const e of at(code.mxRows, mv)) acc += e.val * sObs[e.idx]!
+          const row = at(code.mxRows, mv)
+          for (let i = 0; i < row.length; i++) acc += row[i]!.val * sObs[row[i]!.idx]!
           sigma[mv] = acc % 3
         }
-        const [mHat, metaRem] = graphIncidenceBfsDecode(mMeta, code.mxCols, sigma)
+        const metaRem = graphIncidenceBfsDecodeInPlace(bfsWs, sigma)
         totalMetaViol += metaRem
-        for (let c = 0; c < mX; c++) sHat[c] = (sObs[c]! + 3 - mHat[c]!) % 3
+        for (let c = 0; c < mX; c++) sHat[c] = (sObs[c]! + 3 - bfsWs.corr[c]!) % 3
       } else {
         for (let mv = 0; mv < mMeta; mv++) {
           let acc = 0
-          for (const e of at(code.mxRows, mv)) acc += e.val * sObs[e.idx]!
+          const row = at(code.mxRows, mv)
+          for (let i = 0; i < row.length; i++) acc += row[i]!.val * sObs[row[i]!.idx]!
           if (acc % 3 !== 0) totalMetaViol++
         }
       }
-      const [eHat] = greedyGf3Decode(code.hxCols, sHat, 120)
-      for (let q = 0; q < n; q++) eZ[q] = (eZ[q]! + 3 - eHat[q]!) % 3
+      greedyGf3DecodeInPlace(code.hxCols, sHat, 120, greedyS, greedyCorr)
+      for (let q = 0; q < n; q++) eZ[q] = (eZ[q]! + 3 - greedyCorr[q]!) % 3
     }
-    const sFinal = new Uint8Array(mX)
     for (let c = 0; c < mX; c++) {
       let acc = 0
-      for (const e of at(code.hxRows, c)) acc += e.val * eZ[e.idx]!
+      const row = at(code.hxRows, c)
+      for (let i = 0; i < row.length; i++) acc += row[i]!.val * eZ[row[i]!.idx]!
       sFinal[c] = acc % 3
     }
-    const [eFin, resWt] = greedyGf3Decode(code.hxCols, sFinal, 160)
-    for (let q = 0; q < n; q++) eZ[q] = (eZ[q]! + 3 - eFin[q]!) % 3
+    const resWt = greedyGf3DecodeInPlace(code.hxCols, sFinal, 160, greedyS, greedyCorr)
+    for (let q = 0; q < n; q++) eZ[q] = (eZ[q]! + 3 - greedyCorr[q]!) % 3
     totalResSyn += resWt
     let logErr = resWt > 0
     if (!logErr) {
@@ -1452,16 +1757,19 @@ export function eval2DToricControl(
     Array.from({ length: l }, (_, i) => ({ idx: 2 * i + 1, val: 1 })),
     Array.from({ length: l }, (_, i) => ({ idx: 2 * (i * l), val: 1 })),
   ]
+  const bfsWs = buildGraphBfsWorkspace(nV, hxCols)
+  const eZ = new Uint8Array(nE)
+  const sObs = new Uint8Array(nV)
+  const sFinal = new Uint8Array(nV)
   let fails = 0
   let totalResSyn = 0
   for (let tr = 0; tr < trials; tr++) {
     const rng = DetRng.fromStream(baseSeed, BigInt(rounds) * 100000n + BigInt(tr))
-    const eZ = new Uint8Array(nE)
+    eZ.fill(0)
     for (let r = 0; r < rounds; r++) {
       for (let q = 0; q < nE; q++) {
         if (pData > 0 && rng.nextUnit() < pData) eZ[q] = (eZ[q]! + rng.sampleTritNz()) % 3
       }
-      const sObs = new Uint8Array(nV)
       for (let v = 0; v < nV; v++) {
         let acc = 0
         for (const e of at(hxRows, v)) acc += e.val * eZ[e.idx]!
@@ -1469,17 +1777,16 @@ export function eval2DToricControl(
         if (pMeas > 0 && rng.nextUnit() < pMeas) sv = (sv + rng.sampleTritNz()) % 3
         sObs[v] = sv
       }
-      const [eHat] = graphIncidenceBfsDecode(nV, hxCols, sObs)
-      for (let q = 0; q < nE; q++) eZ[q] = (eZ[q]! + 3 - eHat[q]!) % 3
+      graphIncidenceBfsDecodeInPlace(bfsWs, sObs)
+      for (let q = 0; q < nE; q++) eZ[q] = (eZ[q]! + 3 - bfsWs.corr[q]!) % 3
     }
-    const sFinal = new Uint8Array(nV)
     for (let v = 0; v < nV; v++) {
       let acc = 0
       for (const e of at(hxRows, v)) acc += e.val * eZ[e.idx]!
       sFinal[v] = acc % 3
     }
-    const [eFin, resWt] = graphIncidenceBfsDecode(nV, hxCols, sFinal)
-    for (let q = 0; q < nE; q++) eZ[q] = (eZ[q]! + 3 - eFin[q]!) % 3
+    const resWt = graphIncidenceBfsDecodeInPlace(bfsWs, sFinal)
+    for (let q = 0; q < nE; q++) eZ[q] = (eZ[q]! + 3 - bfsWs.corr[q]!) % 3
     totalResSyn += resWt
     let logErr = resWt > 0
     if (!logErr) {
@@ -2358,13 +2665,28 @@ function submatrix(cov: Float64Array, p: number, idx: readonly number[]): Float6
   return out
 }
 
+const LOGDET_CHOL_SCRATCH = new Float64Array(100)
+
 function logDetPd(cov: Float64Array, p: number, idx: readonly number[]): number {
-  if (idx.length === 0) return 0
   const m = idx.length
-  const l = choleskyLower(submatrix(cov, p, idx), m)
-  if (l === null) throw new Error('Covariance submatrix must be strictly PD')
+  if (m === 0) return 0
+  const l = m <= 10 ? LOGDET_CHOL_SCRATCH : new Float64Array(m * m)
   let sum = 0
-  for (let i = 0; i < m; i++) sum += Math.log(l[i * m + i]!)
+  for (let i = 0; i < m; i++) {
+    const ri = idx[i]! * p
+    for (let j = 0; j <= i; j++) {
+      let s = cov[ri + idx[j]!]!
+      for (let k = 0; k < j; k++) s -= l[i * m + k]! * l[j * m + k]!
+      if (i === j) {
+        if (s <= 1e-15) throw new Error('Covariance submatrix must be strictly PD')
+        const diag = Math.sqrt(s)
+        l[i * m + i] = diag
+        sum += Math.log(diag)
+      } else {
+        l[i * m + j] = s / l[j * m + j]!
+      }
+    }
+  }
   return 2 * sum
 }
 
