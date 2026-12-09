@@ -253,6 +253,13 @@ import Vibe.MultiscaleParticlesToAtoms
 import Vibe.HuskConfinementAnd4p1DLocalization
 import Vibe.GaussCodazziHuskGravityAndDeSitterDrift
 import Vibe.LorentzRGSelfSyncAndFiniteLinkGauge
+import Vibe.YangMillsCrossoverAndTightBalaban
+import Vibe.ChiralOverlapLuscherAndGaugedSMG
+import Vibe.DynamicalHuskBackreactionAndQuadrupoleGW
+import Vibe.ParameterFreeYukawaAndK19Bounds
+import Vibe.UnifiedUStarMicroscopicComposites
+import Vibe.RealHumanEEGUnityBoundaryAudit
+import Vibe.AsymptoticQLDPCAndNonamenableThermodynamics
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -474,6 +481,13 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.HuskConfinementAnd4p1DLocalization`: Frequency-selective `24 = 6 + 18` evanescent bulk reflection and band trichotomy, horosphere port-split confinement criterion, warped `{3,4,3,4}` and Jackiw-Rebbi zero-mode normalizability, Yukawa KK-tower `1/r` IR Newton convergence, and strict algebraic separation between spatial `O^+(4,1)` and spacetime `SO^+(3,1)`
 - `Vibe.GaussCodazziHuskGravityAndDeSitterDrift`: Exact Gauss-Codazzi horosphere flatness cancellation inside `H^4`, bent-husk extrinsic curvature and Israel trace identity, 1PN `γ_PPN = 1` vs scalar-lapse light-deflection separation, Busemann-drift flat `k = 0` de Sitter isometric embedding (`Λ_eff = 3 H^2 > 0`), and heat-kernel spectral-dimension positivity and product-graph additivity
 - `Vibe.LorentzRGSelfSyncAndFiniteLinkGauge`: IR-attractive gauge-Yukawa Lorentz RG contraction vs repulsive control, Kuramoto phase-locking Lyapunov descent restoring synchronized clock order, off-axis Lorentz contraction and time-dilation interval invariance, finite-`j` Peter-Weyl `SU(2)` link Hilbert dimension and tail bound, and discrete 3+1D Maxwell Gauss-Bianchi conservation and transverse helicity rank
+- `Vibe.YangMillsCrossoverAndTightBalaban`: Exact `det(U) = +1` `su(3)` trace-projection Frobenius sharpening and `S^3` spherical gradient, pure-interval strong-coupling Collatz-Wielandt push (`SU(2) 0.335`, `SU(3) 0.612`) with dual fail, exact chordal-commutator BCH coercivity and optimal `eps_*`, tight 2-step `D_4` Balaban UV compression (`327.7x` `SU(2)`, `351.1x` `SU(3)`), and detailed-balance crossover vs `Delta(27)` gap
+- `Vibe.ChiralOverlapLuscherAndGaugedSMG`: Live 4D `D_4` Neuberger overlap Ginsparg-Wilson and Lüscher modified chiral algebra, exact Atiyah-Singer index trace and mode pairing, Lüscher chiral measure Berry curvature antisymmetry and anomaly cancellation for `3-4-5-0` and 16-Weyl SM hypercharge vs anomalous controls, gauged `SU(2)` Kramers positivity and Wilson plaquette invariance, and symplectic HMC reversibility with SMG bilinear protection
+- `Vibe.DynamicalHuskBackreactionAndQuadrupoleGW`: Live 3+1D spherical nonlinear Einstein-Klein-Gordon Misner-Sharp Hamiltonian conservation and lapse collapse, contracted Bianchi momentum-constraint compatibility, TT quadrupole projector and Einstein luminosity positivity vs breathing null, 3D `D_4`-Symanzik stencil isotropy vs cubic `Z^3`, and 5D `AdS_5` SMS quadratic Friedmann-Raychaudhuri UV-to-GR crossover
+- `Vibe.ParameterFreeYukawaAndK19Bounds`: Symmetry-forced zero-parameter `SL(2, Z)` orbifold fixed-point Yukawa rank collapse and degeneracy no-go, exact `CP`-symmetric fixed-point Jarlskog vanishing `J_CP = 0`, exact `Z_3` circulant Koide `Q = 2/3` algebraic identity, exact `1 : |u| : |u|^2` near-`omega` modular departure scaling, and exact Pell `lambda_R = 3 + 2 sqrt(2)` bracket isolating `k = 19`
+- `Vibe.UnifiedUStarMicroscopicComposites`: Exact `Z_3` link-matter Gauss commutation `[H, G_x] = 0` and linear electric link-string tension, 3D `D_4` stencil rank-4 isotropy and discrete Gauss Poisson uniqueness, two-fermion Pauli exchange singlet-vs-triplet splitting and bosonic collapse, microscopic dipole tree unitarity and exponential bath growth, and unconstrained 2D `2 x 2` plaquette Kogut-Susskind exact curl Gauss law, `C`-odd null, and Planck-to-Bohr scale ceiling
+- `Vibe.RealHumanEEGUnityBoundaryAudit`: Exact Gaussian Cholesky mutual-information nonnegativity and diagonal scale invariance, Gaussian Petz/Wiener recovery fidelity lower bound `F_root >= exp(-I/2)`, laminar non-crossing penalty and bipartition symmetry, exact Page `L` and Wilcoxon null moments, and 2-hemisphere scalp volume-conduction mixing inflation theorem
+- `Vibe.AsymptoticQLDPCAndNonamenableThermodynamics`: Principal congruence matrix-trace systolic lower bound `|tr(M)| >= p^2 - 2` forcing logarithmic `Omega(log n)` growth, non-amenable Bethe-tree uniqueness vs reconstruction ordering `beta_u < beta_SG` (`b >= 2`), exact `24 = 6 + 18` husk-vs-bulk Landauer keeping budget vs Euclidean `O(1/R)` saturation, Wilson binomial interval monotonicity and threshold crossing, and `U_*` pointer-fragment conditional mutual information monotonicity and no-signaling
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

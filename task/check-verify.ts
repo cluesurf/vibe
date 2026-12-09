@@ -325,6 +325,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/husk-confinement-and-4p1d-localization.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/gauss-codazzi-husk-gravity-and-desitter-drift.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/lorentz-rg-self-sync-and-finite-link-gauge.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/yang-mills-crossover-and-tight-balaban.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-overlap-luscher-measure-and-gauged-smg.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/dynamical-husk-backreaction-and-quadrupole-gw.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/parameter-free-yukawa-and-k19-bounds.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/unified-u-star-microscopic-composites.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/real-human-eeg-unity-boundary-audit.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/asymptotic-qldpc-and-nonamenable-thermodynamics.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
