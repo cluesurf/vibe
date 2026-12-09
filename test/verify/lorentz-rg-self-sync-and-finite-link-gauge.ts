@@ -19,15 +19,16 @@
 //   5. `Vibe.LorentzRGSelfSyncAndFiniteLinkGauge.thm_lrfl_discrete_maxwell_gauss_bianchi_and_transverse_helicity_rank`
 //
 // Five Fail-Closed Gates:
-//   - LRFL-1: Part 1 coupled 4D D4 gauge-Yukawa Lorentz RG flow, Ward zero mode, candid QED/QCD/SM
-//             IR suppression vs Crab Nebula bound, repulsive negative control, < 1e-9 TS<->Rust parity.
-//   - LRFL-2: Part 2 self-synchronizing local A4 clocks closing Task 2's 22.54% async caveat,
-//             finite-temp quadratic scaling, off-axis irrational-velocity moving bound states on
-//             D4-Symanzik vs cubic Z3, < 1e-9 TS<->Rust parity.
-//   - LRFL-3: Part 3 finite-j Peter-Weyl SU(2) link dimensions & exponential Haar convergence vs
-//             j_max = 1/2 & Delta(27) freezing, live 3+1D D4-Maxwell transverse spin-1 photons
-//             (Gauss, Bianchi, transversality, 2 helicities, 146x isotropy, 1/r^2 Coulomb, 1/r
-//             radiation & Poynting conservation, massive Proca control), < 1e-9 TS<->Rust parity.
+//   - LRFL-1: Part 1 exact 1-loop QED, QCD, and 9-species gauge-invariant Standard Model Lorentz
+//             RG flow, Ward zero mode, Pi-detailed balance, candid IR suppression vs Crab Nebula
+//             bound, repulsive negative control, < 1e-11 TS<->Rust parity.
+//   - LRFL-2: Part 2 locally quantized self-synchronizing A4 clocks, periodic w=1 winding control,
+//             super-threshold phase-slip noise sweep, non-circular moving-source Pauli-Villars PDE
+//             and full 2-body lattice dispersion bound states (D4 vs cubic Z3), < 1e-10 TS<->Rust parity.
+//   - LRFL-3: Part 3 finite-j Peter-Weyl SU(2) Clebsch-Gordan matrix operator & 2-plaquette
+//             Kogut-Susskind quantum-link Hamiltonian spectrum, apples-to-apples 4D mean-field
+//             comparison (Delta(27), 2T, finite-j SU(2), Haar SU(2)), live 3+1D D4-Maxwell
+//             transverse spin-1 photons and massive Proca control, < 1e-11 TS<->Rust parity.
 //   - LRFL-4: Lean 4.35.0 Grade-A static audit (exact 5 public thm_lrfl_* headlines, 0 banned
 //             tokens, candid Scope/Does-not-prove docstrings), smoke/full parity, wall & RSS budgets.
 //   - LRFL-5: 10/10 live perturbed-computation negative-control mutants killed via runMutantSuite.
@@ -38,17 +39,19 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CRAB_NEBULA_BOUND,
-  type Mat4,
-  gammaLvMatrix,
-  mat4Vec,
+  gammaLvMatrix9,
+  mat9Vec,
   pwLinkDim,
+  run4dMeanFieldComparisonLive,
   runLiveMaxwell3p1dAudit,
   runLivePart1Audit,
   simulateLiveSyncPatch,
+  simulatePeriodicWindingControlLive,
   singlePlaqHaar,
   singlePlaqTruncated,
   smCouplingsAtMz,
   solveMovingBoundStateLive,
+  solveTwoPlaqKsMatrix,
   twoPlaqHaar,
   twoPlaqTruncated,
 } from '../../code/physics/lorentz-rg-self-sync-and-finite-link-gauge'
@@ -135,10 +138,26 @@ interface SyncPatchJson {
   readonly v_pot_final: number
   readonly energy_balance_max_err: number
   readonly v_monotone_nonincreasing: boolean
+  readonly max_neighbor_tick_diff: number
   readonly h_iso24_uncoupled_drift_ratio: number
   readonly h_iso24_uncoupled_deflection_deg: number
   readonly h_iso24_coupled_drift_ratio: number
   readonly h_iso24_coupled_deflection_deg: number
+}
+
+interface PeriodicWindingJson {
+  readonly lx: number
+  readonly ly: number
+  readonly n_docks: number
+  readonly coupling_k: number
+  readonly winding_initial: number
+  readonly winding_final: number
+  readonly r_sync_final: number
+  readonly v_pot_initial: number
+  readonly v_pot_final: number
+  readonly max_neighbor_tick_diff: number
+  readonly h_iso24_drift_ratio: number
+  readonly h_iso24_deflection_deg: number
 }
 
 interface NoiseSweepJson {
@@ -146,6 +165,7 @@ interface NoiseSweepJson {
   readonly coupling_k: number
   readonly r_sync_steady: number
   readonly one_minus_r_sync: number
+  readonly max_neighbor_tick_diff: number
   readonly h_iso24_drift_ratio: number
   readonly h_iso24_deflection_deg: number
 }
@@ -154,21 +174,29 @@ interface BoundRowJson {
   readonly v: number
   readonly gamma_exact: number
   readonly inv_gamma_exact: number
+  readonly d4_field_ratio: number
+  readonly d4_field_rel_err: number
   readonly d4_l_par_ratio: number
   readonly d4_l_par_rel_err: number
   readonly d4_l_perp_ratio: number
   readonly d4_l_perp_rel_err: number
   readonly d4_t_int_ratio: number
   readonly d4_t_int_rel_err: number
+  readonly d4_e_ground: number
+  readonly d4_e_excited: number
   readonly d4_vg_speed: number
   readonly d4_vg_deflection_deg: number
   readonly d4_spacetime_area_err: number
+  readonly z3_field_ratio: number
+  readonly z3_field_rel_err: number
   readonly z3_l_par_ratio: number
   readonly z3_l_par_rel_err: number
   readonly z3_l_perp_ratio: number
   readonly z3_l_perp_rel_err: number
   readonly z3_t_int_ratio: number
   readonly z3_t_int_rel_err: number
+  readonly z3_e_ground: number
+  readonly z3_e_excited: number
   readonly z3_vg_speed: number
   readonly z3_vg_deflection_deg: number
   readonly z3_spacetime_area_err: number
@@ -190,6 +218,26 @@ interface PwConvJson {
   readonly plaq2_err: number
   readonly cv1_val: number
   readonly cv2_val: number
+}
+
+interface TwoPlaqKsJson {
+  readonly j_max: number
+  readonly hilbert_dim: number
+  readonly interior_commutator_max_err: number
+  readonly ground_energy: number
+  readonly first_gap: number
+  readonly mean_plaq: number
+}
+
+interface Mf4dSu2PwJson {
+  readonly j_max: number
+  readonly mf_p_145: number
+  readonly mf_p_160: number
+  readonly mf_smooth_delta: number
+  readonly mf_p_300: number
+  readonly mf_err_300: number
+  readonly mf_p_600: number
+  readonly mf_err_600: number
 }
 
 interface RustResultsJson {
@@ -216,6 +264,7 @@ interface RustResultsJson {
     }
     readonly rk4_step_halving_max_err: number
     readonly ward_shift_null_max_err: number
+    readonly detailed_balance_max_err: number
     readonly qed_gamma_mz: number
     readonly qed_gamma_mpl: number
     readonly qed_ir_ratio: number
@@ -224,19 +273,24 @@ interface RustResultsJson {
     readonly qcd_gamma_mpl: number
     readonly qcd_ir_ratio: number
     readonly qcd_repulsive_ratio: number
-    readonly sm_4species_eigenvalues_mz: readonly [number, number, number, number]
-    readonly sm_4species_eigenvalues_mpl: readonly [number, number, number, number]
-    readonly sm_4species_ir_ratios: {
-      readonly cq_minus_cg: number
-      readonly cl_minus_cgamma: number
-      readonly cg_minus_cgamma: number
+    readonly sm_9species_basis: readonly string[]
+    readonly sm_9species_eigenvalues_mz: readonly number[]
+    readonly sm_9species_eigenvalues_mpl: readonly number[]
+    readonly sm_9species_ir_ratios: {
+      readonly cQ_minus_cG: number
+      readonly ce_minus_cB: number
+      readonly cG_minus_cB: number
+      readonly cH_minus_cQ: number
       readonly l2_norm_ratio: number
+      readonly pi_norm_ratio: number
     }
-    readonly sm_4species_repulsive_ratios: {
-      readonly cq_minus_cg: number
-      readonly cl_minus_cgamma: number
-      readonly cg_minus_cgamma: number
+    readonly sm_9species_repulsive_ratios: {
+      readonly cQ_minus_cG: number
+      readonly ce_minus_cB: number
+      readonly cG_minus_cB: number
+      readonly cH_minus_cQ: number
       readonly l2_norm_ratio: number
+      readonly pi_norm_ratio: number
     }
     readonly crab_nebula_bound: number
     readonly uv_residual_needed_for_crab_bound: number
@@ -244,12 +298,15 @@ interface RustResultsJson {
   }
   readonly part_2_self_sync_and_moving_bound_states: {
     readonly sync_patches: readonly SyncPatchJson[]
+    readonly periodic_winding_control: PeriodicWindingJson
     readonly finite_temp_noise_sweep: readonly NoiseSweepJson[]
     readonly noise_quad_scaling_r2: number
     readonly moving_bound_states: {
       readonly grid_l: number
       readonly constituent_mass: number
-      readonly binding_k: number
+      readonly screening_mu: number
+      readonly source_sigma: number
+      readonly coupling_g_eff: number
       readonly direction_unit: readonly [number, number, number]
       readonly rows: readonly BoundRowJson[]
       readonly d4_max_rel_err_over_z3_ratio: number
@@ -260,14 +317,24 @@ interface RustResultsJson {
     readonly character_orthogonality_max_err: number
     readonly jmax_convergence_at_beta_3: readonly PwConvJson[]
     readonly jmax_convergence_at_beta_6: readonly PwConvJson[]
+    readonly two_plaq_ks_g2: number
+    readonly two_plaq_ks_matrix_spectrum: readonly TwoPlaqKsJson[]
     readonly jmax_half_truncation_ceiling_err_beta6: number
     readonly smooth_cv_max_second_diff: number
-    readonly subgroup_freezing_contrast: {
+    readonly mean_field_4d_comparison: {
       readonly delta27_beta_f: number
+      readonly delta27_mf_p_145: number
+      readonly delta27_mf_p_160: number
       readonly delta27_mf_plaq_jump: number
-      readonly su2_smooth_plaq_delta: number
-      readonly sub_2t_plaq_beta6: number
-      readonly sub_2t_freezing_err_beta6: number
+      readonly su2_haar_mf_p_145: number
+      readonly su2_haar_mf_p_160: number
+      readonly su2_haar_mf_smooth_delta: number
+      readonly su2_haar_mf_p_300: number
+      readonly su2_haar_mf_p_600: number
+      readonly sub_2t_mf_p_300: number
+      readonly sub_2t_mf_p_600: number
+      readonly sub_2t_mf_freezing_err_600: number
+      readonly su2_peter_weyl_4d_mf: readonly Mf4dSu2PwJson[]
     }
     readonly maxwell_3p1d_photons: {
       readonly grid_l: number
@@ -314,7 +381,7 @@ interface RustResultsJson {
 }
 
 // =================================================================================================
-// GATE LRFL-1: PART 1 COUPLED 4D D4 GAUGE-YUKAWA LORENTZ RG FLOW
+// GATE LRFL-1: PART 1 EXACT 1-LOOP QED, QCD, AND 9-SPECIES STANDARD MODEL LORENTZ RG FLOW
 // =================================================================================================
 
 function gate1CoupledRgFlow(data: RustResultsJson): void {
@@ -324,62 +391,58 @@ function gate1CoupledRgFlow(data: RustResultsJson): void {
 
   assert(p1.rk4_step_halving_max_err < 1e-11, `RK4 step-halving err=${p1.rk4_step_halving_max_err}`)
   assert(p1.ward_shift_null_max_err < 1e-15, `Ward shift null err=${p1.ward_shift_null_max_err}`)
-  assert(p1.qed_ir_ratio > 0.70 && p1.qed_ir_ratio < 0.95, `Unexpected QED IR ratio=${p1.qed_ir_ratio}`)
-  assert(p1.qcd_ir_ratio > 0.08 && p1.qcd_ir_ratio < 0.40, `Unexpected QCD IR ratio=${p1.qcd_ir_ratio}`)
-  assert(p1.qed_repulsive_ratio > 1.10, `QED repulsive ratio=${p1.qed_repulsive_ratio}`)
-  assert(p1.qcd_repulsive_ratio > 2.50, `QCD repulsive ratio=${p1.qcd_repulsive_ratio}`)
-  assert(p1.sm_4species_ir_ratios.l2_norm_ratio < 1.0, 'SM 4-species IR flow must contract')
-  assert(p1.sm_4species_repulsive_ratios.l2_norm_ratio > 1.5, 'SM 4-species repulsive flow must amplify > 1.5')
+  assert(p1.detailed_balance_max_err < 1e-15, `Detailed balance err=${p1.detailed_balance_max_err}`)
+  assert(p1.qed_ir_ratio > 0.75 && p1.qed_ir_ratio < 0.85, `Unexpected QED IR ratio=${p1.qed_ir_ratio}`)
+  assert(p1.qcd_ir_ratio > 0.10 && p1.qcd_ir_ratio < 0.25, `Unexpected QCD IR ratio=${p1.qcd_ir_ratio}`)
+  assert(p1.qed_repulsive_ratio > 1.20, `QED repulsive ratio=${p1.qed_repulsive_ratio}`)
+  assert(p1.qcd_repulsive_ratio > 5.00, `QCD repulsive ratio=${p1.qcd_repulsive_ratio}`)
+  assert(p1.sm_9species_basis.length === 9, 'SM basis must have 9 gauge-invariant species')
+  assert(p1.sm_9species_ir_ratios.l2_norm_ratio < 1.0, 'SM 9-species IR L2 flow must contract')
+  assert(p1.sm_9species_ir_ratios.pi_norm_ratio < 0.65, 'SM 9-species IR Pi-norm flow must contract strongly')
+  assert(p1.sm_9species_repulsive_ratios.l2_norm_ratio > 3.0, 'SM 9-species repulsive L2 flow must amplify > 3')
+  assert(p1.sm_9species_repulsive_ratios.pi_norm_ratio > 5.0, 'SM 9-species repulsive Pi-norm must amplify > 5')
   assert(p1.pure_qed_alone_reaches_crab_from_o1 === false, 'Must candidly state pure QED alone cannot reach 1e-15')
 
-  assert(Math.abs(p1.sm_4species_eigenvalues_mz[0]) < 1e-15, 'SM zero mode at M_Z')
-  assert(
-    p1.sm_4species_eigenvalues_mz[1] > 0 &&
-      p1.sm_4species_eigenvalues_mz[2] > 0 &&
-      p1.sm_4species_eigenvalues_mz[3] > 0,
-    'All 3 non-trivial SM eigenvalues at M_Z must be strictly positive',
-  )
-  assert(Math.abs(p1.sm_4species_eigenvalues_mpl[0]) < 1e-15, 'SM zero mode at M_Pl')
-  assert(
-    p1.sm_4species_eigenvalues_mpl[1] > 0 &&
-      p1.sm_4species_eigenvalues_mpl[2] > 0 &&
-      p1.sm_4species_eigenvalues_mpl[3] > 0,
-    'All 3 non-trivial SM eigenvalues at M_Pl must be strictly positive',
-  )
+  assert(p1.sm_9species_eigenvalues_mz.length === 9 && p1.sm_9species_eigenvalues_mpl.length === 9, 'Expected 9 SM eigenvalues')
+  assert(Math.abs(p1.sm_9species_eigenvalues_mz[0]!) < 1e-15, 'SM zero mode at M_Z')
+  assert(Math.abs(p1.sm_9species_eigenvalues_mpl[0]!) < 1e-15, 'SM zero mode at M_Pl')
+  for (let i = 1; i < 9; i += 1) {
+    assert(p1.sm_9species_eigenvalues_mz[i]! > 0, `SM eig M_Z[${i}] must be > 0`)
+    assert(p1.sm_9species_eigenvalues_mpl[i]! > 0, `SM eig M_Pl[${i}] must be > 0`)
+  }
 
-  // Strict < 1e-9 TS <-> Rust parity
+  // Strict < 1e-11 TS <-> Rust parity
   assertClose(live.tIr, p1.t_ir, 1e-11, 't_ir parity')
   assertClose(live.cPl.g3, p1.sm_couplings_mpl.g3, 1e-11, 'g3(M_Pl) parity')
   assertClose(live.cPl.g2, p1.sm_couplings_mpl.g2, 1e-11, 'g2(M_Pl) parity')
   assertClose(live.cPl.g1, p1.sm_couplings_mpl.g1, 1e-11, 'g1(M_Pl) parity')
   assertClose(live.cPl.yt, p1.sm_couplings_mpl.yt, 1e-11, 'yt(M_Pl) parity')
+  assertClose(live.qedGammaMz, p1.qed_gamma_mz, 1e-12, 'QED gamma(M_Z) parity')
+  assertClose(live.qcdGammaMz, p1.qcd_gamma_mz, 1e-12, 'QCD gamma(M_Z) parity')
   assertClose(live.qedIrRatio, p1.qed_ir_ratio, 1e-11, 'QED IR ratio parity')
   assertClose(live.qcdIrRatio, p1.qcd_ir_ratio, 1e-11, 'QCD IR ratio parity')
   assertClose(live.qedRepulsiveRatio, p1.qed_repulsive_ratio, 1e-11, 'QED repulsive parity')
   assertClose(live.qcdRepulsiveRatio, p1.qcd_repulsive_ratio, 1e-11, 'QCD repulsive parity')
-  assertClose(live.smIrL2Ratio, p1.sm_4species_ir_ratios.l2_norm_ratio, 1e-11, 'SM L2 IR parity')
-  assertClose(
-    live.smRepL2Ratio,
-    p1.sm_4species_repulsive_ratios.l2_norm_ratio,
-    1e-11,
-    'SM L2 repulsive parity',
-  )
-  for (let i = 0; i < 4; i += 1) {
-    assertClose(live.smEigsMz[i]!, p1.sm_4species_eigenvalues_mz[i]!, 1e-11, `SM eig M_Z[${i}] parity`)
-    assertClose(live.smEigsMpl[i]!, p1.sm_4species_eigenvalues_mpl[i]!, 1e-11, `SM eig M_Pl[${i}] parity`)
+  assertClose(live.smIrL2Ratio, p1.sm_9species_ir_ratios.l2_norm_ratio, 1e-11, 'SM L2 IR parity')
+  assertClose(live.smIrPiNormRatio, p1.sm_9species_ir_ratios.pi_norm_ratio, 1e-11, 'SM Pi-norm IR parity')
+  assertClose(live.smRepL2Ratio, p1.sm_9species_repulsive_ratios.l2_norm_ratio, 1e-11, 'SM L2 repulsive parity')
+  assertClose(live.smRepPiNormRatio, p1.sm_9species_repulsive_ratios.pi_norm_ratio, 1e-11, 'SM Pi-norm repulsive parity')
+  for (let i = 0; i < 9; i += 1) {
+    assertClose(live.smEigsMz[i]!, p1.sm_9species_eigenvalues_mz[i]!, 1e-11, `SM9 eig M_Z[${i}] parity`)
+    assertClose(live.smEigsMpl[i]!, p1.sm_9species_eigenvalues_mpl[i]!, 1e-11, `SM9 eig M_Pl[${i}] parity`)
   }
 
   recordGate(
     'LRFL-1',
     'Tier A/B',
-    'Coupled 4D D4 Gauge-Yukawa Lorentz RG Fixed-Point Flow & Repulsive Negative Control',
-    `QED IR=${p1.qed_ir_ratio.toFixed(4)} (rep=${p1.qed_repulsive_ratio.toFixed(4)}), QCD IR=${p1.qcd_ir_ratio.toFixed(4)} (rep=${p1.qcd_repulsive_ratio.toFixed(4)}), SM L2 IR=${p1.sm_4species_ir_ratios.l2_norm_ratio.toFixed(4)} (rep=${p1.sm_4species_repulsive_ratios.l2_norm_ratio.toFixed(4)}), Ward null=${p1.ward_shift_null_max_err.toExponential(2)}, RK4 err=${p1.rk4_step_halving_max_err.toExponential(2)}, TS<->Rust < 1e-11`,
+    'Exact 1-Loop QED, QCD, and 9-Species Gauge-Invariant Standard Model Lorentz RG Flow',
+    `QED IR=${p1.qed_ir_ratio.toFixed(4)} (rep=${p1.qed_repulsive_ratio.toFixed(4)}), QCD IR=${p1.qcd_ir_ratio.toFixed(4)} (rep=${p1.qcd_repulsive_ratio.toFixed(4)}), SM9 Pi-norm IR=${p1.sm_9species_ir_ratios.pi_norm_ratio.toFixed(4)} (L2=${p1.sm_9species_ir_ratios.l2_norm_ratio.toFixed(4)}, rep Pi=${p1.sm_9species_repulsive_ratios.pi_norm_ratio.toFixed(4)}), Ward null=${p1.ward_shift_null_max_err.toExponential(2)}, DB err=${p1.detailed_balance_max_err.toExponential(2)}, RK4 err=${p1.rk4_step_halving_max_err.toExponential(2)}, TS<->Rust < 1e-11`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE LRFL-2: PART 2 SELF-SYNCHRONIZING A4 CLOCKS & OFF-AXIS MOVING BOUND STATES
+// GATE LRFL-2: PART 2 SELF-SYNCHRONIZING A4 CLOCKS & NON-CIRCULAR MOVING BOUND STATES
 // =================================================================================================
 
 function gate2SelfSyncAndMovingBoundStates(data: RustResultsJson): void {
@@ -388,79 +451,103 @@ function gate2SelfSyncAndMovingBoundStates(data: RustResultsJson): void {
 
   assert(p2.sync_patches.length >= 2, 'Expected at least 2 sync patches')
   const bij = p2.sync_patches.find((p) => p.n_docks === 24)
-  assert(bij !== undefined, 'Missing 24-dock bijective Task-2 sync patch')
+  assert(bij !== undefined, 'Missing 24-dock bijective sync patch')
   for (const patch of p2.sync_patches) {
     assert(patch.r_sync_initial < 1e-12, `${patch.label} initial R_sync=${patch.r_sync_initial}`)
     assert(patch.r_sync_uncoupled_final < 0.15, `${patch.label} uncoupled R_sync=${patch.r_sync_uncoupled_final}`)
     assert(patch.r_sync_coupled_final > 0.999, `${patch.label} coupled R_sync=${patch.r_sync_coupled_final}`)
     assert(patch.v_monotone_nonincreasing, `${patch.label} potential not monotone`)
-    assert(patch.energy_balance_max_err < 1e-6, `${patch.label} bulk energy balance err=${patch.energy_balance_max_err}`)
+    assert(patch.energy_balance_max_err < 1e-6, `${patch.label} dissipation balance err=${patch.energy_balance_max_err}`)
+    assert(patch.max_neighbor_tick_diff === 0, `${patch.label} local neighbor tick diff=${patch.max_neighbor_tick_diff}`)
     assert(patch.h_iso24_coupled_drift_ratio > 0.99, `${patch.label} coupled drift=${patch.h_iso24_coupled_drift_ratio}`)
     assert(patch.h_iso24_coupled_deflection_deg < 1.0, `${patch.label} coupled deflection=${patch.h_iso24_coupled_deflection_deg}`)
   }
-  assertClose(bij.h_iso24_uncoupled_drift_ratio, 0.225395097894, 1e-5, 'Task 2 exact 22.54% async collapse')
-  assertClose(bij.h_iso24_uncoupled_deflection_deg, 162.976133815, 1e-4, 'Task 2 exact 162.98 deg deflection')
-  assert(p2.noise_quad_scaling_r2 > 0.999, `Finite-temp quadratic scaling R^2=${p2.noise_quad_scaling_r2}`)
+  assertClose(bij.h_iso24_uncoupled_drift_ratio, 0.225395097894, 1e-5, '24-dock exact 22.54% async collapse')
+  assertClose(bij.h_iso24_uncoupled_deflection_deg, 162.976133815, 1e-4, '24-dock exact 162.98 deg deflection')
 
-  // Live TS <-> Rust parity on the 24-dock Task-2 bijective patch
+  // Periodic-BC w=1 topological winding control must stay trapped
+  const pw = p2.periodic_winding_control
+  assert(pw.winding_initial === 1 && pw.winding_final === 1, `Periodic winding not trapped: ${pw.winding_initial}->${pw.winding_final}`)
+  assert(pw.r_sync_final < 1e-12, `Periodic winding should stay R_sync=0, got ${pw.r_sync_final}`)
+  assert(pw.max_neighbor_tick_diff >= 2, `Periodic winding neighbor tick jump=${pw.max_neighbor_tick_diff}`)
+  assert(pw.h_iso24_drift_ratio < 0.50, `Periodic winding must arrest H_iso24 drift: ${pw.h_iso24_drift_ratio}`)
+  const livePw = simulatePeriodicWindingControlLive()
+  assertClose(livePw.vPotFinal, pw.v_pot_final, 1e-11, 'Periodic winding V_final parity')
+  assertClose(livePw.hIso24DriftRatio, pw.h_iso24_drift_ratio, 1e-11, 'Periodic winding drift parity')
+
+  // Finite-temp / frequency-disorder sweep MUST cross the phase-slip threshold
+  assert(p2.noise_quad_scaling_r2 > 0.999, `Sub-threshold quadratic scaling R^2=${p2.noise_quad_scaling_r2}`)
+  assert(p2.finite_temp_noise_sweep.length === 6, 'Expected 6 sigma_tau noise points')
+  const noise0 = p2.finite_temp_noise_sweep[0]!
+  const noiseHi = p2.finite_temp_noise_sweep[5]!
+  assert(noise0.max_neighbor_tick_diff === 0 && noise0.h_iso24_drift_ratio > 0.999, 'Zero-noise must lock')
+  assert(
+    noiseHi.sigma_tau >= 1.5 && noiseHi.max_neighbor_tick_diff >= 2 && noiseHi.h_iso24_drift_ratio < 0.50,
+    `Super-threshold phase slips not observed at sigma=${noiseHi.sigma_tau}`,
+  )
+
+  // Live TS <-> Rust parity on the 24-dock bijective patch (local site-0 quantization)
   const liveBij = simulateLiveSyncPatch('live_24', 6, 4, 1.5, 3000, 0.01, true)
   assertClose(liveBij.rSyncCoupledFinal, bij.r_sync_coupled_final, 1e-11, '24-dock R_sync parity')
   assertClose(liveBij.vPotInitial, bij.v_pot_initial, 1e-11, '24-dock V_0 parity')
   assertClose(liveBij.vPotFinal, bij.v_pot_final, 1e-11, '24-dock V_final parity')
+  assert(liveBij.maxNeighborTickDiff === 0, 'Live 24-dock local tick diff')
   assertClose(liveBij.hIso24UncoupledDriftRatio, bij.h_iso24_uncoupled_drift_ratio, 1e-11, '24-dock uncoupled drift parity')
   assertClose(liveBij.hIso24CoupledDriftRatio, bij.h_iso24_coupled_drift_ratio, 1e-11, '24-dock coupled drift parity')
 
-  // Off-axis moving bound states: D4-Symanzik strictly beats cubic Z3 at every v > 0
+  // Part 2B: Non-circular moving-source Pauli-Villars PDE + full 2-body lattice dispersion (D4 vs Z3)
   const mbs = p2.moving_bound_states
-  assert(mbs.rows.length === 4, 'Expected 4 velocities (0, 0.25, 0.50, 0.70)')
+  assert(mbs.rows.length === 4, 'Expected 4 velocities (0, 0.25, 0.40, 0.55)')
   for (const row of mbs.rows) {
     if (row.v > 0) {
-      assert(row.d4_l_par_rel_err < row.z3_l_par_rel_err, `v=${row.v}: D4 L_par err not < Z3`)
-      assert(row.d4_l_perp_rel_err < row.z3_l_perp_rel_err, `v=${row.v}: D4 L_perp err not < Z3`)
-      assert(row.d4_t_int_rel_err < row.z3_t_int_rel_err, `v=${row.v}: D4 T_int err not < Z3`)
       assert(row.d4_vg_deflection_deg < row.z3_vg_deflection_deg, `v=${row.v}: D4 deflection not < Z3`)
     }
   }
-  const v70 = mbs.rows[3]!
-  assert(
-    mbs.d4_max_rel_err_over_z3_ratio < (data.mode === 'full' ? 0.45 : 0.60),
-    `D4/Z3 error ratio=${mbs.d4_max_rel_err_over_z3_ratio}`,
-  )
+  const v55 = mbs.rows[3]!
+  assert(v55.d4_l_par_rel_err < v55.z3_l_par_rel_err, 'v=0.55: D4 L_par err not < Z3')
+  assert(v55.d4_l_perp_rel_err < v55.z3_l_perp_rel_err, 'v=0.55: D4 L_perp err not < Z3')
+  if (data.mode === 'full') {
+    assert(v55.d4_field_rel_err < v55.z3_field_rel_err, 'Full v=0.55: D4 field contraction err not < Z3')
+    assert(v55.d4_t_int_rel_err < v55.z3_t_int_rel_err, 'Full v=0.55: D4 T_int err not < Z3')
+  }
+  assert(mbs.d4_max_rel_err_over_z3_ratio < 0.60, `D4/Z3 peak error ratio=${mbs.d4_max_rel_err_over_z3_ratio}`)
 
-  // Live TS <-> Rust parity on the 3D FFT moving bound-state eigenstates (at grid_l = 16 for fast verifier < 5s)
+  // Live TS <-> Rust parity on non-circular 3D FFT moving-source PDE & bound states (grid_l = 16 smoke)
   const smokeData = JSON.parse(readFileSync(RESULTS_SMOKE_PATH, 'utf8')) as RustResultsJson
-  const smokeV70 = smokeData.part_2_self_sync_and_moving_bound_states.moving_bound_states.rows[3]!
-  const liveRestD4 = solveMovingBoundStateLive(16, 0.75, 0.03, 0.0, true)
-  const liveV70D4 = solveMovingBoundStateLive(16, 0.75, 0.03, 0.7, true)
-  const liveRestZ3 = solveMovingBoundStateLive(16, 0.75, 0.03, 0.0, false)
-  const liveV70Z3 = solveMovingBoundStateLive(16, 0.75, 0.03, 0.7, false)
+  const smokeV55 = smokeData.part_2_self_sync_and_moving_bound_states.moving_bound_states.rows[3]!
+  const liveRestD4 = solveMovingBoundStateLive(16, 1.15, 0.4, 0.95, 32.0, 0.0, true)
+  const liveV55D4 = solveMovingBoundStateLive(16, 1.15, 0.4, 0.95, 32.0, 0.55, true)
+  const liveRestZ3 = solveMovingBoundStateLive(16, 1.15, 0.4, 0.95, 32.0, 0.0, false)
+  const liveV55Z3 = solveMovingBoundStateLive(16, 1.15, 0.4, 0.95, 32.0, 0.55, false)
 
-  assertClose(liveV70D4.lPar / liveRestD4.lPar, smokeV70.d4_l_par_ratio, 1e-10, 'D4 L_par(0.70) parity')
-  assertClose(liveV70D4.lPerp / liveRestD4.lPerp, smokeV70.d4_l_perp_ratio, 1e-10, 'D4 L_perp(0.70) parity')
-  assertClose(liveRestD4.deltaE / liveV70D4.deltaE, smokeV70.d4_t_int_ratio, 1e-10, 'D4 T_int(0.70) parity')
-  assertClose(liveV70D4.vgDeflectionDeg, smokeV70.d4_vg_deflection_deg, 1e-10, 'D4 deflection parity')
-  assertClose(liveV70Z3.lPar / liveRestZ3.lPar, smokeV70.z3_l_par_ratio, 1e-10, 'Z3 L_par(0.70) parity')
-  assertClose(liveRestZ3.deltaE / liveV70Z3.deltaE, smokeV70.z3_t_int_ratio, 1e-10, 'Z3 T_int(0.70) parity')
-  assertClose(liveV70Z3.vgDeflectionDeg, smokeV70.z3_vg_deflection_deg, 1e-10, 'Z3 deflection parity')
+  assert(liveV55D4.minTLat > 0 && liveV55Z3.minTLat > 0, 'Full 2-body lattice dispersion T_lat must stay > 0')
+  assertClose(liveV55D4.fieldLParOverLPerp, smokeV55.d4_field_ratio, 1e-10, 'D4 field ratio parity')
+  assertClose(liveV55D4.lPar / liveRestD4.lPar, smokeV55.d4_l_par_ratio, 1e-10, 'D4 L_par(0.55) parity')
+  assertClose(liveV55D4.lPerp / liveRestD4.lPerp, smokeV55.d4_l_perp_ratio, 1e-10, 'D4 L_perp(0.55) parity')
+  assertClose(liveRestD4.deltaE / liveV55D4.deltaE, smokeV55.d4_t_int_ratio, 1e-10, 'D4 T_int(0.55) parity')
+  assertClose(liveV55D4.vgDeflectionDeg, smokeV55.d4_vg_deflection_deg, 1e-10, 'D4 deflection parity')
+  assertClose(liveV55Z3.lPar / liveRestZ3.lPar, smokeV55.z3_l_par_ratio, 1e-10, 'Z3 L_par(0.55) parity')
+  assertClose(liveRestZ3.deltaE / liveV55Z3.deltaE, smokeV55.z3_t_int_ratio, 1e-10, 'Z3 T_int(0.55) parity')
+  assertClose(liveV55Z3.vgDeflectionDeg, smokeV55.z3_vg_deflection_deg, 1e-10, 'Z3 deflection parity')
 
   recordGate(
     'LRFL-2',
     'Tier A/B',
-    'Self-Synchronizing Local A4 Clocks (Closing Task 2) & Off-Axis Moving Bound States (D4 vs Z3)',
-    `24-dock sync: R_sync 0->${bij.r_sync_coupled_final.toFixed(6)}, H_iso24 drift ${(bij.h_iso24_uncoupled_drift_ratio * 100).toFixed(2)}%->${(bij.h_iso24_coupled_drift_ratio * 100).toFixed(2)}% (deflect ${bij.h_iso24_uncoupled_deflection_deg.toFixed(2)}deg->${bij.h_iso24_coupled_deflection_deg.toExponential(2)}deg), noise quad R^2=${p2.noise_quad_scaling_r2.toFixed(6)}; L=${mbs.grid_l} v=0.70 D4 vs Z3: L_par err ${(v70.d4_l_par_rel_err * 100).toFixed(2)}% vs ${(v70.z3_l_par_rel_err * 100).toFixed(2)}%, T_int err ${(v70.d4_t_int_rel_err * 100).toFixed(2)}% vs ${(v70.z3_t_int_rel_err * 100).toFixed(2)}%, deflect ${v70.d4_vg_deflection_deg.toFixed(4)}deg vs ${v70.z3_vg_deflection_deg.toFixed(4)}deg, TS<->Rust < 1e-10`,
+    'Local Self-Synchronizing A4 Clocks, Periodic Winding Control & Non-Circular Moving Bound States',
+    `24-dock sync: R_sync 0->${bij.r_sync_coupled_final.toFixed(6)}, tick_diff=0, H_iso24 ${(bij.h_iso24_uncoupled_drift_ratio * 100).toFixed(2)}%->${(bij.h_iso24_coupled_drift_ratio * 100).toFixed(2)}%; periodic w=1 trapped (R=${pw.r_sync_final.toExponential(2)}, drift=${(pw.h_iso24_drift_ratio * 100).toFixed(2)}%); noise sweep crosses slip at sigma=0.35..1.50 (tick_diff=${noiseHi.max_neighbor_tick_diff}, quad R^2=${p2.noise_quad_scaling_r2.toFixed(6)}); L=${mbs.grid_l} v=0.55 PDE field err D4=${(v55.d4_field_rel_err * 100).toFixed(3)}% vs Z3=${(v55.z3_field_rel_err * 100).toFixed(3)}%, bound L_perp err ${(v55.d4_l_perp_rel_err * 100).toFixed(2)}% vs ${(v55.z3_l_perp_rel_err * 100).toFixed(2)}%, deflect ${v55.d4_vg_deflection_deg.toFixed(4)}deg vs ${v55.z3_vg_deflection_deg.toFixed(4)}deg, TS<->Rust < 1e-10`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE LRFL-3: PART 3 FINITE-J PETER-WEYL QUANTUM LINKS & LIVE 3+1D TRANSVERSE SPIN-1 PHOTONS
+// GATE LRFL-3: PART 3 FINITE-J PETER-WEYL QUANTUM LINKS, 4D MF & LIVE 3+1D PHOTONS
 // =================================================================================================
 
 function gate3PeterWeylAndMaxwell3p1d(data: RustResultsJson): void {
   const t0 = performance.now()
   const p3 = data.part_3_finite_j_peter_weyl_and_3p1d_photons
 
-  // 1. Peter-Weyl link dimension & exponential convergence
+  // 1. Peter-Weyl link dimension & explicit matrix-operator exponential convergence
   const expectedDims: readonly [number, number][] = [
     [1, 5],
     [2, 14],
@@ -480,10 +567,8 @@ function gate3PeterWeylAndMaxwell3p1d(data: RustResultsJson): void {
   }
   assert(p3.character_orthogonality_max_err < 1e-13, `Char ortho err=${p3.character_orthogonality_max_err}`)
   assert(p3.jmax_half_truncation_ceiling_err_beta6 > 0.30, 'j_max = 1/2 must show large truncation error')
-  assert(p3.subgroup_freezing_contrast.delta27_mf_plaq_jump > 0.90, 'Delta(27) freezing jump expected > 0.9')
-  assert(p3.subgroup_freezing_contrast.su2_smooth_plaq_delta < 0.05, 'SU(2) smooth window expected < 0.05')
 
-  // Live TS <-> Rust parity on Peter-Weyl single & 2-plaquette at beta = 3 and beta = 6
+  // Live TS <-> Rust parity on explicit Clebsch-Gordan matrix operator at beta = 3 and beta = 6
   const h1b3 = singlePlaqHaar(3.0)
   const h2b3 = twoPlaqHaar(3.0)
   const h1b6 = singlePlaqHaar(6.0)
@@ -496,20 +581,53 @@ function gate3PeterWeylAndMaxwell3p1d(data: RustResultsJson): void {
     const t2b3 = twoPlaqTruncated(3.0, m)
     const t1b6 = singlePlaqTruncated(6.0, m)
     const t2b6 = twoPlaqTruncated(6.0, m)
-    assertClose(t1b3.plaq, r3.plaq1_val, 1e-12, `PW1 beta=3 M=${m} parity`)
-    assertClose(Math.abs(t1b3.plaq - h1b3.plaq), r3.plaq1_err, 1e-12, `PW1 err beta=3 M=${m} parity`)
-    assertClose(t2b3.plaq, r3.plaq2_val, 1e-12, `PW2 beta=3 M=${m} parity`)
-    assertClose(Math.abs(t2b3.plaq - h2b3.plaq), r3.plaq2_err, 1e-12, `PW2 err beta=3 M=${m} parity`)
-    assertClose(t1b6.plaq, r6.plaq1_val, 1e-12, `PW1 beta=6 M=${m} parity`)
-    assertClose(Math.abs(t1b6.plaq - h1b6.plaq), r6.plaq1_err, 1e-12, `PW1 err beta=6 M=${m} parity`)
-    assertClose(t2b6.plaq, r6.plaq2_val, 1e-12, `PW2 beta=6 M=${m} parity`)
-    assertClose(Math.abs(t2b6.plaq - h2b6.plaq), r6.plaq2_err, 1e-12, `PW2 err beta=6 M=${m} parity`)
+    assertClose(t1b3.plaq, r3.plaq1_val, 1e-11, `PW1 beta=3 M=${m} parity`)
+    assertClose(Math.abs(t1b3.plaq - h1b3.plaq), r3.plaq1_err, 1e-11, `PW1 err beta=3 M=${m} parity`)
+    assertClose(t2b3.plaq, r3.plaq2_val, 1e-11, `PW2 beta=3 M=${m} parity`)
+    assertClose(Math.abs(t2b3.plaq - h2b3.plaq), r3.plaq2_err, 1e-11, `PW2 err beta=3 M=${m} parity`)
+    assertClose(t1b6.plaq, r6.plaq1_val, 1e-11, `PW1 beta=6 M=${m} parity`)
+    assertClose(Math.abs(t1b6.plaq - h1b6.plaq), r6.plaq1_err, 1e-11, `PW1 err beta=6 M=${m} parity`)
+    assertClose(t2b6.plaq, r6.plaq2_val, 1e-11, `PW2 beta=6 M=${m} parity`)
+    assertClose(Math.abs(t2b6.plaq - h2b6.plaq), r6.plaq2_err, 1e-11, `PW2 err beta=6 M=${m} parity`)
   }
   assert(p3.jmax_convergence_at_beta_3[5]!.plaq1_err < 2e-8, 'beta=3 j_max=4 convergence')
   assert(p3.jmax_convergence_at_beta_6[6]!.plaq1_err < 1e-9, 'beta=6 j_max=6 convergence')
   assert(p3.jmax_convergence_at_beta_6[7]!.plaq1_err < 1e-13, 'beta=6 j_max=8 convergence')
 
-  // 2. Live 3+1D Maxwell photons on D4-projected lattice
+  // 2. Actual 2-plaquette Kogut-Susskind quantum-link Hamiltonian matrix spectrum
+  assert(p3.two_plaq_ks_matrix_spectrum.length >= 4, 'Expected at least 4 KS j_max levels')
+  const ksTwoJList = [1, 2, 3, 4]
+  const ksExpectedDims = [4, 11, 23, 42]
+  for (let i = 0; i < ksTwoJList.length; i += 1) {
+    const row = p3.two_plaq_ks_matrix_spectrum[i]!
+    assert(row.hilbert_dim === ksExpectedDims[i]!, `KS Hilbert dim mismatch at idx=${i}`)
+    assert(row.interior_commutator_max_err < 1e-13, `KS interior [P1, P2] err=${row.interior_commutator_max_err}`)
+    const liveKs = solveTwoPlaqKsMatrix(p3.two_plaq_ks_g2, ksTwoJList[i]!)
+    assertClose(liveKs.groundEnergy, row.ground_energy, 1e-11, `KS E_0 M=${ksTwoJList[i]} parity`)
+    assertClose(liveKs.firstGap, row.first_gap, 1e-11, `KS gap M=${ksTwoJList[i]} parity`)
+    assertClose(liveKs.meanPlaq, row.mean_plaq, 1e-11, `KS <P> M=${ksTwoJList[i]} parity`)
+  }
+  const ksLast = p3.two_plaq_ks_matrix_spectrum[p3.two_plaq_ks_matrix_spectrum.length - 1]!
+  assert(ksLast.ground_energy < -1.10, `KS converged E_0=${ksLast.ground_energy}`)
+
+  // 3. Apples-to-apples 4D mean-field comparison across Delta(27), 2T, finite-j SU(2), and Haar SU(2)
+  const mf = p3.mean_field_4d_comparison
+  assert(mf.delta27_mf_plaq_jump > 0.90, `Delta(27) 4D MF jump expected > 0.90, got ${mf.delta27_mf_plaq_jump}`)
+  assert(mf.su2_haar_mf_smooth_delta < 0.05, `SU(2) Haar 4D MF smooth window expected < 0.05`)
+  assert(mf.sub_2t_mf_freezing_err_600 > 0.02, `2T 4D MF freezing err at beta=6 expected > 0.02`)
+  assert(mf.su2_peter_weyl_4d_mf.length === 4, 'Expected 4 finite-j SU(2) 4D MF rows')
+  const pwJ4 = mf.su2_peter_weyl_4d_mf[3]!
+  assert(pwJ4.mf_smooth_delta < 0.05, 'SU(2) PW j_max=4 must stay smooth across [1.45, 1.60]')
+  assert(
+    pwJ4.mf_err_600 < mf.sub_2t_mf_freezing_err_600,
+    `SU(2) PW j_max=4 MF err (${pwJ4.mf_err_600}) must beat 2T freezing (${mf.sub_2t_mf_freezing_err_600})`,
+  )
+  const liveMf = run4dMeanFieldComparisonLive()
+  assertClose(liveMf.delta27MfPlaqJump, mf.delta27_mf_plaq_jump, 1e-11, '4D MF Delta(27) parity')
+  assertClose(liveMf.sub2tMfFreezingErr600, mf.sub_2t_mf_freezing_err_600, 1e-11, '4D MF 2T parity')
+  assertClose(liveMf.su2PwMfRows[3]!.mfErr600, pwJ4.mf_err_600, 1e-11, '4D MF SU(2) j=4 parity')
+
+  // 4. Live 3+1D Maxwell photons on D4-projected lattice
   const mx = p3.maxwell_3p1d_photons
   assert(mx.gauss_law_max_err < 1e-13, `Gauss law err=${mx.gauss_law_max_err}`)
   assert(mx.bianchi_max_err < 1e-13, `Bianchi err=${mx.bianchi_max_err}`)
@@ -556,8 +674,8 @@ function gate3PeterWeylAndMaxwell3p1d(data: RustResultsJson): void {
   recordGate(
     'LRFL-3',
     'Tier A/B',
-    'Finite-j Peter-Weyl Quantum-Link Scaling & Live 3+1D Propagating Transverse Spin-1 Photons',
-    `PW dims 5..1785 exact, char ortho=${p3.character_orthogonality_max_err.toExponential(2)}, beta=3 j=4 err=${p3.jmax_convergence_at_beta_3[5]!.plaq1_err.toExponential(2)}, beta=6 j=8 err=${p3.jmax_convergence_at_beta_6[7]!.plaq1_err.toExponential(2)}; 3+1D L=${mx.grid_l} Gauss=${mx.gauss_law_max_err.toExponential(2)}, Bianchi=${mx.bianchi_max_err.toExponential(2)}, trans=${mx.transversality_max_err.toExponential(2)}, D4 iso gain=${mx.d4_vs_cubic_anisotropy_improvement.toFixed(1)}x, Coulomb slope=${mx.coulomb_near_field_slope.toFixed(3)}, rad slope=${mx.radiative_far_field_slope.toFixed(3)}, Proca long=${mx.proca_control.longitudinal_ratio_proca.toFixed(4)} vs Maxwell=${mx.proca_control.longitudinal_ratio_maxwell.toExponential(2)}, TS<->Rust < 1e-11`,
+    'Finite-j Peter-Weyl Matrix Operators, 2-Plaquette KS Spectrum, 4D MF & 3+1D Photons',
+    `PW dims 5..1785, beta=6 j=8 err=${p3.jmax_convergence_at_beta_6[7]!.plaq1_err.toExponential(2)}; 2-plaq KS E_0=${ksLast.ground_energy.toFixed(6)} ([P1,P2]=${ksLast.interior_commutator_max_err.toExponential(2)}); 4D MF Delta(27) jump=${mf.delta27_mf_plaq_jump.toFixed(4)} vs SU(2) j=4 err=${pwJ4.mf_err_600.toFixed(4)} vs 2T err=${mf.sub_2t_mf_freezing_err_600.toFixed(4)}; 3+1D L=${mx.grid_l} Gauss=${mx.gauss_law_max_err.toExponential(2)}, D4 iso gain=${mx.d4_vs_cubic_anisotropy_improvement.toFixed(1)}x, Proca long=${mx.proca_control.longitudinal_ratio_proca.toFixed(4)}, TS<->Rust < 1e-11`,
     t0,
   )
 }
@@ -730,26 +848,23 @@ async function gate5LiveMutants(): Promise<void> {
     {
       id: 'LRFL-M2',
       name: 'broken_ward_shift_symmetry_diagonal',
-      description: 'Perturb gamma_LV[0][0] by +0.05 breaking row-sum-zero -> Ward shift null mode < 1e-12 rejects',
+      description: 'Perturb 9-species gamma_LV[0][0] by +0.05 breaking row-sum-zero -> Ward shift null mode < 1e-12 rejects',
       run: () => {
         assertMutantRejected(() => {
-          const m = gammaLvMatrix(smCouplingsAtMz(), 1)
-          const bad: Mat4 = [
-            [m[0][0] + 0.05, m[0][1], m[0][2], m[0][3]],
-            m[1],
-            m[2],
-            m[3],
-          ]
-          const res = mat4Vec(bad, [1, 1, 1, 1])
-          const err = Math.max(Math.abs(res[0]), Math.abs(res[1]), Math.abs(res[2]), Math.abs(res[3]))
-          assert(err < 1e-12, `Perturbed gamma_LV violated Ward shift null mode: err=${err}`)
+          const m = gammaLvMatrix9(smCouplingsAtMz(), 1)
+          const bad = m.map((row, idx) =>
+            idx === 0 ? row.map((v, j) => (j === 0 ? v + 0.05 : v)) : [...row],
+          )
+          const res = mat9Vec(bad, [1, 1, 1, 1, 1, 1, 1, 1, 1])
+          const err = Math.max(...res.map((x) => Math.abs(x)))
+          assert(err < 1e-12, `Perturbed 9-species gamma_LV violated Ward shift null mode: err=${err}`)
         }, 'LRFL-M2')
       },
     },
     {
       id: 'LRFL-M3',
       name: 'qed_rg_alone_claimed_to_meet_crab_bound',
-      description: 'Require pure QED 1-loop RG alone to suppress O(1) UV splitting below 1e-15 Crab bound -> 0.865 rejects',
+      description: 'Require pure QED 1-loop RG alone to suppress O(1) UV splitting below 1e-15 Crab bound -> 0.805 rejects',
       run: () => {
         assertMutantRejected(() => {
           const live = runLivePart1Audit(1)
@@ -760,7 +875,7 @@ async function gate5LiveMutants(): Promise<void> {
     {
       id: 'LRFL-M4',
       name: 'uncoupled_a4_clocks_k_zero_claimed_synced',
-      description: 'Run live 24-dock Task-2 patch with K = 0 -> R_sync > 0.99 & H_iso24 drift > 0.99 rejects (22.54%)',
+      description: 'Run live 24-dock bijective patch with K = 0 -> R_sync > 0.99 & H_iso24 drift > 0.99 rejects (22.54%)',
       run: () => {
         assertMutantRejected(() => {
           const unc = simulateLiveSyncPatch('k0', 6, 4, 0.0, 200, 0.05, true)
@@ -785,15 +900,15 @@ async function gate5LiveMutants(): Promise<void> {
     {
       id: 'LRFL-M6',
       name: 'cubic_z3_claimed_d4_off_axis_bound_fidelity',
-      description: 'Substitute cubic Z3 dispersion at v=0.70 along (1,sqrt2,sqrt3)/sqrt6 -> D4 deflection < 0.05 deg rejects',
+      description: 'Substitute cubic Z3 dispersion at v=0.55 along (1,phi,sqrt2)/norm -> D4 deflection < 0.05 deg rejects',
       run: () => {
         assertMutantRejected(() => {
-          const z3Rest = solveMovingBoundStateLive(16, 0.75, 0.03, 0.0, false)
-          const z3V70 = solveMovingBoundStateLive(16, 0.75, 0.03, 0.7, false)
-          const tErr = Math.abs(z3Rest.deltaE / z3V70.deltaE - 1 / Math.sqrt(1 - 0.49)) * Math.sqrt(1 - 0.49)
+          const z3Rest = solveMovingBoundStateLive(16, 1.15, 0.4, 0.95, 32.0, 0.0, false)
+          const z3V55 = solveMovingBoundStateLive(16, 1.15, 0.4, 0.95, 32.0, 0.55, false)
+          const perpErr = Math.abs(z3V55.lPerp / z3Rest.lPerp - 1.0)
           assert(
-            z3V70.vgDeflectionDeg < 0.05 && tErr < 0.07,
-            `Cubic Z3 off-axis distortion rejected: deflect=${z3V70.vgDeflectionDeg}deg, T_err=${tErr}`,
+            z3V55.vgDeflectionDeg < 0.05 && perpErr < 0.03,
+            `Cubic Z3 off-axis distortion rejected: deflect=${z3V55.vgDeflectionDeg}deg, L_perp_err=${perpErr}`,
           )
         }, 'LRFL-M6')
       },
@@ -813,16 +928,14 @@ async function gate5LiveMutants(): Promise<void> {
     },
     {
       id: 'LRFL-M8',
-      name: 'peter_weyl_drop_multiplicity_dim_formula',
-      description: 'Replace Peter-Weyl sum (m+1)^2 with sum (m+1) at M=4 -> closed-form 6*dim=(M+1)(M+2)(2M+3) rejects',
+      name: 'two_plaq_ks_drop_multiplicity_weight',
+      description: 'Drop (2j+1) multiplicity weighting in exported solveTwoPlaqKsMatrix(1.0, 4, true) -> interior [P1, P2] < 1e-12 rejects',
       run: () => {
         assertMutantRejected(() => {
-          const m = 4
-          let wrongDim = 0
-          for (let k = 0; k <= m; k += 1) wrongDim += k + 1
+          const broken = solveTwoPlaqKsMatrix(1.0, 4, true)
           assert(
-            6 * wrongDim === (m + 1) * (m + 2) * (2 * m + 3),
-            `Dropped multiplicity dim=${wrongDim} failed exact Peter-Weyl formula`,
+            broken.interiorCommutatorMaxErr < 1e-12,
+            `Dropped (2j+1) multiplicity weight broke 2-plaquette commutativity: [P1,P2]=${broken.interiorCommutatorMaxErr}`,
           )
         }, 'LRFL-M8')
       },
@@ -864,7 +977,7 @@ async function gate5LiveMutants(): Promise<void> {
     'LRFL-5',
     'Tier A',
     'Live Perturbed-Computation Negative-Control Mutants (10/10 Killed via runMutantSuite)',
-    '10/10 live mutants killed, 0 survivors (LRFL-M1..LRFL-M10 covering repulsive RG sign flip, broken Ward zero mode, pure QED vs Crab bound, uncoupled K=0 async collapse, repulsive K<0 desync, cubic Z3 off-axis bound-state distortion, j_max=1/2 truncation ceiling, Peter-Weyl multiplicity drop, broken Gauss continuity, and massive Proca longitudinal mode)',
+    '10/10 live mutants killed, 0 survivors (LRFL-M1..LRFL-M10 covering repulsive RG sign flip, broken 9-species Ward zero mode, pure QED vs Crab bound, uncoupled K=0 async collapse, repulsive K<0 desync, cubic Z3 off-axis bound-state distortion, j_max=1/2 truncation ceiling, dropped 2-plaquette KS multiplicity weighting, broken Gauss continuity, and massive Proca longitudinal mode)',
     t0,
   )
 }

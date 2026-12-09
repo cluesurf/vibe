@@ -739,6 +739,29 @@ function buildD4OpenPatchEdges(lx: number, ly: number): number[][] {
   return adj
 }
 
+function buildD4PeriodicTorusEdges(lx: number, ly: number): number[][] {
+  const adj: number[][] = Array.from({ length: lx * ly }, () => [])
+  const dirs: readonly (readonly [number, number])[] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [1, -1],
+    [-1, 1],
+  ]
+  for (let j = 0; j < ly; j += 1) {
+    for (let i = 0; i < lx; i += 1) {
+      const u = j * lx + i
+      for (const [di, dj] of dirs) {
+        const ni = modPos(i + di, lx)
+        const nj = modPos(j + dj, ly)
+        adj[u]!.push(nj * lx + ni)
+      }
+    }
+  }
+  return adj
+}
+
 function kuramotoPotential(theta: readonly number[], adj: readonly (readonly number[])[], k: number): number {
   let sum = 0
   for (let u = 0; u < adj.length; u += 1) {
@@ -769,26 +792,36 @@ function kuramotoRhs(
   return out
 }
 
-function quantizeZ24(theta: readonly number[]): number[] {
-  let cx = 0
-  let sy = 0
-  for (const th of theta) {
-    cx += Math.cos(th)
-    sy += Math.sin(th)
+function wrapPi(aIn: number): number {
+  let a = aIn % (2 * PI)
+  if (a > PI) a -= 2 * PI
+  else if (a < -PI) a += 2 * PI
+  return a
+}
+
+// Purely local per-dock Z_24 quantization relative to local reference dock 0 (ZERO global mean_th!).
+export function quantizeZ24Local(theta: readonly number[]): number[] {
+  const refTh = theta[0]!
+  return theta.map((th) => {
+    const diff = wrapPi(th - refTh)
+    const tick = Math.round((diff * 24) / (2 * PI))
+    return modPos(tick, 24)
+  })
+}
+
+export function maxNeighborTickDiff(
+  ticks: readonly number[],
+  adj: readonly (readonly number[])[],
+): number {
+  let maxD = 0
+  for (let u = 0; u < adj.length; u += 1) {
+    for (const v of adj[u]!) {
+      const raw = modPos(ticks[u]! - ticks[v]!, 24)
+      const d = Math.min(raw, 24 - raw)
+      if (d > maxD) maxD = d
+    }
   }
-  const r = Math.hypot(cx, sy) / theta.length
-  if (r > 0.1) {
-    const meanTh = Math.atan2(sy, cx)
-    const refTick = Math.round((meanTh * 24) / (2 * PI))
-    return theta.map((th) => {
-      let diff = (th - meanTh) % (2 * PI)
-      if (diff > PI) diff -= 2 * PI
-      else if (diff < -PI) diff += 2 * PI
-      const relTick = Math.round((diff * 24) / (2 * PI))
-      return modPos(refTick + relTick, 24)
-    })
-  }
-  return theta.map((th) => modPos(Math.round((th * 24) / (2 * PI)), 24))
+  return maxD
 }
 
 export interface LiveSyncPatchSummary {
@@ -801,6 +834,7 @@ export interface LiveSyncPatchSummary {
   readonly vPotFinal: number
   readonly energyBalanceMaxErr: number
   readonly vMonotoneNonincreasing: boolean
+  readonly maxNeighborTickDiff: number
   readonly hIso24UncoupledDriftRatio: number
   readonly hIso24UncoupledDeflectionDeg: number
   readonly hIso24CoupledDriftRatio: number
@@ -814,7 +848,7 @@ export function simulateLiveSyncPatch(
   couplingK: number,
   steps: number,
   dt: number,
-  bijectiveTask2Map: boolean,
+  bijectiveD4Map: boolean,
 ): LiveSyncPatchSummary {
   const roots = buildD4Roots()
   const stepPerms = buildIso24StepPerms(roots)
@@ -829,10 +863,12 @@ export function simulateLiveSyncPatch(
   const omega = new Array<number>(n).fill(0)
   const rSyncInitial = kuramotoOrderParam(theta0)
   const vPotInitial = kuramotoPotential(theta0, adj, couplingK)
-  const phiUncoupled = quantizeZ24(theta0)
+  const phiUncoupled = quantizeZ24Local(theta0)
 
+  // Note: eDiss tracks phenomenological gradient-flow dissipation bookkeeping
+  // V(t) + E_diss(t) = V(0) where dE_diss/dt = sum_u (dtheta_u/dt)^2 (NOT a unitary bath).
   const theta = [...theta0]
-  let eBulk = 0
+  let eDiss = 0
   let vPrev = vPotInitial
   let vMonotone = true
   let maxEbalErr = 0
@@ -853,21 +889,22 @@ export function simulateLiveSyncPatch(
     for (let u = 0; u < n; u += 1) {
       theta[u] = theta[u]! + (dt / 6) * (k1[u]! + 2 * k2[u]! + 2 * k3[u]! + k4[u]!)
     }
-    eBulk += (dt / 6) * (d1 + 2 * d2 + 2 * d3 + d4)
+    eDiss += (dt / 6) * (d1 + 2 * d2 + 2 * d3 + d4)
     const vCur = kuramotoPotential(theta, adj, couplingK)
     if (vCur > vPrev + 1e-12) vMonotone = false
     vPrev = vCur
-    const balErr = Math.abs(vCur + eBulk - vPotInitial)
+    const balErr = Math.abs(vCur + eDiss - vPotInitial)
     if (balErr > maxEbalErr) maxEbalErr = balErr
   }
 
   const rSyncCoupledFinal = kuramotoOrderParam(theta)
   const vPotFinal = kuramotoPotential(theta, adj, couplingK)
-  const phiCoupled = quantizeZ24(theta)
+  const phiCoupled = quantizeZ24Local(theta)
+  const nbrDiff = maxNeighborTickDiff(phiCoupled, adj)
 
   const lookup = (table: readonly number[], x0: number, x1: number): number => {
     const m = modPos(x0 + 2 * x1, 24)
-    if (bijectiveTask2Map) {
+    if (bijectiveD4Map) {
       const i = m % 6
       const j = Math.floor(m / 6)
       return table[j * 6 + i]!
@@ -890,10 +927,94 @@ export function simulateLiveSyncPatch(
     vPotFinal,
     energyBalanceMaxErr: maxEbalErr,
     vMonotoneNonincreasing: vMonotone,
+    maxNeighborTickDiff: nbrDiff,
     hIso24UncoupledDriftRatio: unc.driftRatio,
     hIso24UncoupledDeflectionDeg: unc.maxDeflectDeg,
     hIso24CoupledDriftRatio: cpl.driftRatio,
     hIso24CoupledDeflectionDeg: cpl.maxDeflectDeg,
+  }
+}
+
+export interface LivePeriodicWindingControl {
+  readonly lx: number
+  readonly ly: number
+  readonly nDocks: number
+  readonly couplingK: number
+  readonly windingInitial: number
+  readonly windingFinal: number
+  readonly rSyncFinal: number
+  readonly vPotInitial: number
+  readonly vPotFinal: number
+  readonly maxNeighborTickDiff: number
+  readonly hIso24DriftRatio: number
+  readonly hIso24DeflectionDeg: number
+}
+
+export function simulatePeriodicWindingControlLive(): LivePeriodicWindingControl {
+  const roots = buildD4Roots()
+  const stepPerms = buildIso24StepPerms(roots)
+  const lx = 6
+  const ly = 4
+  const n = lx * ly
+  const k = 1.5
+  const dt = 0.01
+  const steps = 3000
+  const adj = buildD4PeriodicTorusEdges(lx, ly)
+
+  const theta = new Array<number>(n)
+  for (let j = 0; j < ly; j += 1) {
+    for (let i = 0; i < lx; i += 1) {
+      theta[j * lx + i] = (2 * PI * i) / lx + 0.15 * Math.sin((2 * PI * j) / ly)
+    }
+  }
+  const omega = new Array<number>(n).fill(0)
+  const vPotInitial = kuramotoPotential(theta, adj, k)
+
+  const measureWindingX = (th: readonly number[]): number => {
+    let sumD = 0
+    for (let i = 0; i < lx; i += 1) {
+      sumD += wrapPi(th[(i + 1) % lx]! - th[i]!)
+    }
+    return Math.round(sumD / (2 * PI))
+  }
+  const windingInitial = measureWindingX(theta)
+
+  for (let s = 0; s < steps; s += 1) {
+    const k1 = kuramotoRhs(theta, omega, adj, k)
+    const th2 = theta.map((a, u) => a + 0.5 * dt * k1[u]!)
+    const k2 = kuramotoRhs(th2, omega, adj, k)
+    const th3 = theta.map((a, u) => a + 0.5 * dt * k2[u]!)
+    const k3 = kuramotoRhs(th3, omega, adj, k)
+    const th4 = theta.map((a, u) => a + dt * k3[u]!)
+    const k4 = kuramotoRhs(th4, omega, adj, k)
+    for (let u = 0; u < n; u += 1) {
+      theta[u] = theta[u]! + (dt / 6) * (k1[u]! + 2 * k2[u]! + 2 * k3[u]! + k4[u]!)
+    }
+  }
+
+  const windingFinal = measureWindingX(theta)
+  const rSyncFinal = kuramotoOrderParam(theta)
+  const vPotFinal = kuramotoPotential(theta, adj, k)
+  const phi = quantizeZ24Local(theta)
+  const nbrDiff = maxNeighborTickDiff(phi, adj)
+  const drift = evalHIso24Drift(roots, stepPerms, (x0, x1) => {
+    const m = modPos(x0 + 2 * x1, 24)
+    return phi[Math.floor(m / 6) * 6 + (m % 6)]!
+  })
+
+  return {
+    lx,
+    ly,
+    nDocks: n,
+    couplingK: k,
+    windingInitial,
+    windingFinal,
+    rSyncFinal,
+    vPotInitial,
+    vPotFinal,
+    maxNeighborTickDiff: nbrDiff,
+    hIso24DriftRatio: drift.driftRatio,
+    hIso24DeflectionDeg: drift.maxDeflectDeg,
   }
 }
 
@@ -1070,27 +1191,46 @@ export function fft3d(re: Float64Array, im: Float64Array, l: number, inverse: bo
 }
 
 // =================================================================================================
-// PART 2B: OFF-AXIS IRRATIONAL-VELOCITY MOVING BOUND STATES (D4 SYMANZIK VS CUBIC Z3)
+// PART 2B: NON-CIRCULAR MOVING-SOURCE LATTICE PDE & FULL 2-BODY DISPERSION BOUND STATES (D4 VS Z3)
 // =================================================================================================
 
-export function khatSqZ3(kx: number, ky: number, kz: number): number {
-  return 2 * (1 - Math.cos(kx)) + 2 * (1 - Math.cos(ky)) + 2 * (1 - Math.cos(kz))
+export function kVecZ3(kx: number, ky: number, kz: number): readonly [number, number, number] {
+  return [2 * Math.sin(0.5 * kx), 2 * Math.sin(0.5 * ky), 2 * Math.sin(0.5 * kz)]
 }
 
-export function khatSqD4Sym(kx: number, ky: number, kz: number): number {
+export function kVecD4Sym(kx: number, ky: number, kz: number): readonly [number, number, number] {
   const cx = Math.cos(kx)
   const cy = Math.cos(ky)
   const cz = Math.cos(kz)
-  const s1 = 2 * (3 - cx - cy - cz)
-  const s2 = 4 * (3 - cx * cy - cy * cz - cz * cx)
-  const d4 = s1 / 3 + s2 / 6
-  return d4 + (d4 * d4) / 12
+  const ax = 5 / 6 + (cy + cz) / 12
+  const ay = 5 / 6 + (cz + cx) / 12
+  const az = 5 / 6 + (cx + cy) / 12
+  const vx = 2 * Math.sin(0.5 * kx) * ax
+  const vy = 2 * Math.sin(0.5 * ky) * ay
+  const vz = 2 * Math.sin(0.5 * kz) * az
+  const d4Sq = vx * vx + vy * vy + vz * vz
+  const sym = Math.sqrt(1 + d4Sq / 12)
+  return [sym * vx, sym * vy, sym * vz]
+}
+
+export function khatSqZ3(kx: number, ky: number, kz: number): number {
+  const [vx, vy, vz] = kVecZ3(kx, ky, kz)
+  return vx * vx + vy * vy + vz * vz
+}
+
+export function khatSqD4Sym(kx: number, ky: number, kz: number): number {
+  const [vx, vy, vz] = kVecD4Sym(kx, ky, kz)
+  return vx * vx + vy * vy + vz * vz
 }
 
 export interface LiveBoundStateMetrics {
+  readonly fieldLParOverLPerp: number
   readonly lPar: number
   readonly lPerp: number
+  readonly eGround: number
+  readonly eExcited: number
   readonly deltaE: number
+  readonly minTLat: number
   readonly vgSpeed: number
   readonly vgDeflectionDeg: number
 }
@@ -1098,136 +1238,132 @@ export interface LiveBoundStateMetrics {
 export function solveMovingBoundStateLive(
   l: number,
   mass: number,
-  kBind: number,
+  muScr: number,
+  muReg: number,
+  gEff: number,
   v: number,
   useD4: boolean,
 ): LiveBoundStateMetrics {
   const n3 = l * l * l
-  const invS6 = 1 / SQRT6
-  const invS3 = 1 / SQRT3
-  const nHat: readonly [number, number, number] = [invS6, SQRT2 * invS6, SQRT3 * invS6]
-  const eP1: readonly [number, number, number] = [-SQRT2 * invS3, invS3, 0]
-  const eP2: readonly [number, number, number] = [-invS6, -SQRT2 * invS6, SQRT3 * invS6]
+  const nNorm = Math.sqrt(1 + PHI_GOLD * PHI_GOLD + 2)
+  const nHat: readonly [number, number, number] = [1 / nNorm, PHI_GOLD / nNorm, SQRT2 / nNorm]
+  const p1Norm = Math.sqrt(PHI_GOLD * PHI_GOLD + 1)
+  const eP1: readonly [number, number, number] = [-PHI_GOLD / p1Norm, 1 / p1Norm, 0]
+  const eP2: readonly [number, number, number] = [
+    nHat[1] * eP1[2] - nHat[2] * eP1[1],
+    nHat[2] * eP1[0] - nHat[0] * eP1[2],
+    nHat[0] * eP1[1] - nHat[1] * eP1[0],
+  ]
 
-  const gamma = 1 / Math.sqrt(1 - v * v)
-  const p0: [number, number, number] = [
-    gamma * mass * v * nHat[0],
-    gamma * mass * v * nHat[1],
-    gamma * mass * v * nHat[2],
+  const vVec: readonly [number, number, number] = [v * nHat[0], v * nHat[1], v * nHat[2]]
+  const p0Mag = (mass * v) / Math.sqrt(1 - v * v)
+  const p0: readonly [number, number, number] = [
+    p0Mag * nHat[0],
+    p0Mag * nHat[1],
+    p0Mag * nHat[2],
   ]
 
   const eLat = (px: number, py: number, pz: number): number =>
     Math.sqrt(mass * mass + (useD4 ? khatSqD4Sym(px, py, pz) : khatSqZ3(px, py, pz)))
   const e0 = eLat(p0[0], p0[1], p0[2])
 
-  // Exact analytic group velocity
-  let gkx: number
-  let gky: number
-  let gkz: number
-  if (useD4) {
-    const cx = Math.cos(p0[0])
-    const cy = Math.cos(p0[1])
-    const cz = Math.cos(p0[2])
-    const sx = Math.sin(p0[0])
-    const sy = Math.sin(p0[1])
-    const sz = Math.sin(p0[2])
-    const s1 = 2 * (3 - cx - cy - cz)
-    const s2 = 4 * (3 - cx * cy - cy * cz - cz * cx)
-    const d4 = s1 / 3 + s2 / 6
-    const fac = 1 + d4 / 6
-    gkx = fac * ((2 / 3) * sx + (2 / 3) * sx * (cy + cz))
-    gky = fac * ((2 / 3) * sy + (2 / 3) * sy * (cx + cz))
-    gkz = fac * ((2 / 3) * sz + (2 / 3) * sz * (cx + cy))
-  } else {
-    gkx = 2 * Math.sin(p0[0])
-    gky = 2 * Math.sin(p0[1])
-    gkz = 2 * Math.sin(p0[2])
+  const hFd = 1e-4
+  const vg: [number, number, number] = [0, 0, 0]
+  for (let a = 0; a < 3; a += 1) {
+    const p1: [number, number, number] = [p0[0], p0[1], p0[2]]
+    const m1: [number, number, number] = [p0[0], p0[1], p0[2]]
+    const p2: [number, number, number] = [p0[0], p0[1], p0[2]]
+    const m2: [number, number, number] = [p0[0], p0[1], p0[2]]
+    p1[a] = p1[a]! + hFd
+    m1[a] = m1[a]! - hFd
+    p2[a] = p2[a]! + 2 * hFd
+    m2[a] = m2[a]! - 2 * hFd
+    vg[a] =
+      (-eLat(p2[0], p2[1], p2[2]) +
+        8 * eLat(p1[0], p1[1], p1[2]) -
+        8 * eLat(m1[0], m1[1], m1[2]) +
+        eLat(m2[0], m2[1], m2[2])) /
+      (12 * hFd)
   }
-  const vgx = gkx / (2 * e0)
-  const vgy = gky / (2 * e0)
-  const vgz = gkz / (2 * e0)
-  const vgSpeed = Math.hypot(vgx, vgy, vgz)
+  const vgSpeed = Math.hypot(vg[0], vg[1], vg[2])
   let vgDeflectionDeg = 0
   if (v > 1e-12 && vgSpeed > 1e-12) {
-    const dot = vgx * nHat[0] + vgy * nHat[1] + vgz * nHat[2]
+    const dot = vg[0] * nHat[0] + vg[1] * nHat[1] + vg[2] * nHat[2]
     vgDeflectionDeg = (Math.acos(Math.max(-1, Math.min(1, dot / vgSpeed))) * 180) / PI
   }
 
-  // Exact lattice dispersion Hessian H_{ab}(p0) = d^2 E_lat / (dp_a dp_b)
-  const hFd = 1e-4
-  const hess: [number, number, number][] = [
-    [0, 0, 0],
-    [0, 0, 0],
-    [0, 0, 0],
-  ]
-  for (let a = 0; a < 3; a += 1) {
-    const pp: [number, number, number] = [p0[0], p0[1], p0[2]]
-    const pm: [number, number, number] = [p0[0], p0[1], p0[2]]
-    pp[a] = pp[a]! + hFd
-    pm[a] = pm[a]! - hFd
-    hess[a]![a] = (eLat(pp[0], pp[1], pp[2]) - 2 * e0 + eLat(pm[0], pm[1], pm[2])) / (hFd * hFd)
-    for (let b = a + 1; b < 3; b += 1) {
-      const ppp: [number, number, number] = [p0[0], p0[1], p0[2]]
-      const ppm: [number, number, number] = [p0[0], p0[1], p0[2]]
-      const pmp: [number, number, number] = [p0[0], p0[1], p0[2]]
-      const pmm: [number, number, number] = [p0[0], p0[1], p0[2]]
-      ppp[a] = ppp[a]! + hFd
-      ppp[b] = ppp[b]! + hFd
-      ppm[a] = ppm[a]! + hFd
-      ppm[b] = ppm[b]! - hFd
-      pmp[a] = pmp[a]! - hFd
-      pmp[b] = pmp[b]! + hFd
-      pmm[a] = pmm[a]! - hFd
-      pmm[b] = pmm[b]! - hFd
-      const val =
-        (eLat(ppp[0], ppp[1], ppp[2]) -
-          eLat(ppm[0], ppm[1], ppm[2]) -
-          eLat(pmp[0], pmp[1], pmp[2]) +
-          eLat(pmm[0], pmm[1], pmm[2])) /
-        (4 * hFd * hFd)
-      hess[a]![b] = val
-      hess[b]![a] = val
-    }
-  }
-
-  const tGrid = new Float64Array(n3)
-  const vGrid = new Float64Array(n3)
   const rParGrid = new Float64Array(n3)
   const rPerpSqGrid = new Float64Array(n3)
+  const rSqGrid = new Float64Array(n3)
+  const tGrid = new Float64Array(n3)
+  const phiKRe = new Float64Array(n3)
+  const phiKIm = new Float64Array(n3)
   const halfL = l / 2
+  const mu1Sq = muScr * muScr
+  const mu2Sq = muReg * muReg
+  const pvNum = mu2Sq - mu1Sq
+  let minTLat = Number.POSITIVE_INFINITY
 
   for (let z = 0; z < l; z += 1) {
-    const kz = (2 * PI * (z < halfL ? z : z - l)) / l
     const rz = z < halfL ? z : z - l
+    const kz = (2 * PI * rz) / l
     for (let y = 0; y < l; y += 1) {
-      const ky = (2 * PI * (y < halfL ? y : y - l)) / l
       const ry = y < halfL ? y : y - l
+      const ky = (2 * PI * ry) / l
       for (let x = 0; x < l; x += 1) {
-        const kx = (2 * PI * (x < halfL ? x : x - l)) / l
         const rx = x < halfL ? x : x - l
+        const kx = (2 * PI * rx) / l
         const idx = (z * l + y) * l + x
-        const q0 = kx
-        const q1 = ky
-        const q2 = kz
-        const quad =
-          q0 * (hess[0]![0]! * q0 + hess[0]![1]! * q1 + hess[0]![2]! * q2) +
-          q1 * (hess[1]![0]! * q0 + hess[1]![1]! * q1 + hess[1]![2]! * q2) +
-          q2 * (hess[2]![0]! * q0 + hess[2]![1]! * q1 + hess[2]![2]! * q2)
-        tGrid[idx] = Math.max(0, quad)
 
         const rp = rx * nHat[0] + ry * nHat[1] + rz * nHat[2]
         const rq1 = rx * eP1[0] + ry * eP1[1] + rz * eP1[2]
         const rq2 = rx * eP2[0] + ry * eP2[1] + rz * eP2[2]
-        const rps = rq1 * rq1 + rq2 * rq2
         rParGrid[idx] = rp
-        rPerpSqGrid[idx] = rps
-        vGrid[idx] = (0.5 * kBind * (gamma * gamma * rp * rp + rps)) / gamma
+        rPerpSqGrid[idx] = rq1 * rq1 + rq2 * rq2
+        rSqGrid[idx] = rx * rx + ry * ry + rz * rz
+
+        // Un-boosted moving-source Pauli-Villars lattice Helmholtz operator (ZERO hardcoded gamma!)
+        const kv = useD4 ? kVecD4Sym(kx, ky, kz) : kVecZ3(kx, ky, kz)
+        const ksq = kv[0] * kv[0] + kv[1] * kv[1] + kv[2] * kv[2]
+        const vdotk = vVec[0] * kv[0] + vVec[1] * kv[1] + vVec[2] * kv[2]
+        const av = ksq - vdotk * vdotk
+        phiKRe[idx] = pvNum / ((av + mu1Sq) * (av + mu2Sq))
+
+        // Exact full 2-body lattice dispersion (ZERO Taylor Hessian proxy!)
+        const tVal =
+          eLat(p0[0] + kx, p0[1] + ky, p0[2] + kz) +
+          eLat(p0[0] - kx, p0[1] - ky, p0[2] - kz) -
+          2 * e0
+        if ((x !== 0 || y !== 0 || z !== 0) && tVal < minTLat) {
+          minTLat = tVal
+        }
+        tGrid[idx] = Math.max(0, tVal)
       }
     }
   }
 
+  fft3d(phiKRe, phiKIm, l, true)
+
+  let fW = 0
+  let fPar = 0
+  let fPerp = 0
+  for (let idx = 0; idx < n3; idx += 1) {
+    const w = phiKRe[idx]! * phiKRe[idx]!
+    fW += w
+    fPar += w * rParGrid[idx]! * rParGrid[idx]!
+    fPerp += w * rPerpSqGrid[idx]!
+  }
+  const fieldLParOverLPerp = Math.sqrt(fPar / fW) / Math.sqrt((0.5 * fPerp) / fW)
+
+  // Co-moving interaction potential V_eff(r) = -g_eff * (1 - v^2) * Phi_solved(r)
+  const vGrid = new Float64Array(n3)
+  const oneMinusV2 = 1 - v * v
+  for (let idx = 0; idx < n3; idx += 1) {
+    vGrid[idx] = -gEff * oneMinusV2 * phiKRe[idx]!
+  }
+
   const dtau = 0.25
-  const steps = 45
+  const steps = 80
   const expVHalf = new Float64Array(n3)
   const expT = new Float64Array(n3)
   const p0Re = new Float64Array(n3)
@@ -1237,10 +1373,10 @@ export function solveMovingBoundStateLive(
   for (let i = 0; i < n3; i += 1) {
     expVHalf[i] = Math.exp(-0.5 * dtau * vGrid[i]!)
     expT[i] = Math.exp(-dtau * tGrid[i]!)
-    const rp = rParGrid[i]!
-    const g = Math.exp(-(gamma * gamma * rp * rp + rPerpSqGrid[i]!) / 8)
+    // Un-boosted spherical Gaussian seed (ZERO gamma in seed!)
+    const g = Math.exp(-rSqGrid[i]! / 8)
     p0Re[i] = g
-    p1Re[i] = rp * g
+    p1Re[i] = rParGrid[i]! * g
   }
 
   const normalize = (re: Float64Array, im: Float64Array): void => {
@@ -1311,7 +1447,9 @@ export function solveMovingBoundStateLive(
     return ev + et
   }
 
-  const deltaE = energyOf(p1Re, p1Im) - energyOf(p0Re, p0Im)
+  const eGround = energyOf(p0Re, p0Im)
+  const eExcited = energyOf(p1Re, p1Im)
+  const deltaE = eExcited - eGround
   let varPar = 0
   let varPerp = 0
   for (let i = 0; i < n3; i += 1) {
@@ -1321,9 +1459,13 @@ export function solveMovingBoundStateLive(
   }
 
   return {
+    fieldLParOverLPerp,
     lPar: Math.sqrt(varPar),
     lPerp: Math.sqrt(0.5 * varPerp),
+    eGround,
+    eExcited,
     deltaE,
+    minTLat,
     vgSpeed,
     vgDeflectionDeg,
   }
@@ -1357,38 +1499,49 @@ export function pwLinkDim(twoJMax: number): number {
   return acc
 }
 
-export function singlePlaqTruncated(
+// Explicit (2 j_max + 1) x (2 j_max + 1) Clebsch-Gordan tridiagonal matrix X_M
+// diagonalized directly inside the finite-dimensional truncated Hilbert space (NO Bessel in operator).
+export function plaqOperatorTruncated(
   beta: number,
   twoJMax: number,
+  nPlaq: number,
 ): { readonly logZ: number; readonly plaq: number; readonly cv: number } {
   const n = twoJMax + 1
-  const denom = n + 1
-  const lam = new Array<number>(n)
-  const w = new Array<number>(n)
+  const xMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+  for (let m = 0; m < n - 1; m += 1) {
+    xMat[m]![m + 1] = 1
+    xMat[m + 1]![m] = 1
+  }
+  const { values: lam, vectors: vecs } = jacobiSymEigen(xMat)
+  const scale = nPlaq * beta
   let lamMax = Number.NEGATIVE_INFINITY
-  for (let r = 1; r <= n; r += 1) {
-    const th = (PI * r) / denom
-    const lVal = 2 * Math.cos(th)
-    if (lVal > lamMax) lamMax = lVal
-    lam[r - 1] = lVal
-    w[r - 1] = (2 / denom) * Math.sin(th) ** 2
+  for (const l of lam) {
+    if (l > lamMax) lamMax = l
   }
   let zS = 0
   let d1S = 0
   let d2S = 0
-  for (let i = 0; i < n; i += 1) {
-    const e = w[i]! * Math.exp(beta * (lam[i]! - lamMax))
+  for (let r = 0; r < n; r += 1) {
+    const w = vecs[0]![r]! * vecs[0]![r]!
+    const e = w * Math.exp(scale * (lam[r]! - lamMax))
     zS += e
-    d1S += e * lam[i]!
-    d2S += e * lam[i]! * lam[i]!
+    d1S += e * lam[r]!
+    d2S += e * lam[r]! * lam[r]!
   }
   const meanChi = d1S / zS
   const meanChi2 = d2S / zS
   return {
-    logZ: Math.log(zS) + beta * lamMax,
+    logZ: Math.log(zS) + scale * lamMax,
     plaq: 0.5 * meanChi,
-    cv: beta * beta * (meanChi2 - meanChi * meanChi),
+    cv: nPlaq * beta * beta * (meanChi2 - meanChi * meanChi),
   }
+}
+
+export function singlePlaqTruncated(
+  beta: number,
+  twoJMax: number,
+): { readonly logZ: number; readonly plaq: number; readonly cv: number } {
+  return plaqOperatorTruncated(beta, twoJMax, 1)
 }
 
 export function singlePlaqHaar(beta: number): {
@@ -1409,31 +1562,7 @@ export function twoPlaqTruncated(
   beta: number,
   twoJMax: number,
 ): { readonly logZ: number; readonly plaq: number; readonly cv: number } {
-  let z = 0
-  let dz = 0
-  let d2z = 0
-  const z2 = 2 * beta
-  for (let m = 0; m <= twoJMax; m += 1) {
-    const n = m + 1
-    const inM1 = besselI(n - 1, z2)
-    const in0 = besselI(n, z2)
-    const inP1 = besselI(n + 1, z2)
-    const inP2 = besselI(n + 2, z2)
-    const inM2 = n >= 2 ? besselI(n - 2, z2) : besselI(1, z2)
-    const d1I = 0.5 * (inM1 + inP1)
-    const d2I = 0.25 * (inM2 + 2 * in0 + inP2)
-    const c0 = (n * in0) / beta
-    const c1 = n * ((2 * d1I) / beta - in0 / (beta * beta))
-    const c2 = n * ((4 * d2I) / beta - (4 * d1I) / (beta * beta) + (2 * in0) / (beta * beta * beta))
-    z += c0 * c0
-    dz += 2 * c0 * c1
-    d2z += 2 * (c1 * c1 + c0 * c2)
-  }
-  return {
-    logZ: Math.log(z),
-    plaq: 0.25 * (dz / z),
-    cv: 0.5 * beta * beta * (d2z / z - (dz / z) ** 2),
-  }
+  return plaqOperatorTruncated(beta, twoJMax, 2)
 }
 
 export function twoPlaqHaar(beta: number): {
@@ -1448,6 +1577,285 @@ export function twoPlaqHaar(beta: number): {
   const plaq = i2 / i1
   const dPlaq = 2 * (1 + i3 / i1 - 2 * plaq * plaq - plaq / (2 * beta))
   return { logZ: Math.log(i1 / (2 * beta)), plaq, cv: 2 * beta * beta * dPlaq }
+}
+
+function factorialF64(n: number): number {
+  let acc = 1
+  for (let k = 2; k <= n; k += 1) acc *= k
+  return acc
+}
+
+function triValid(a: number, b: number, c: number): boolean {
+  return (a + b + c) % 2 === 0 && a + b >= c && a + c >= b && b + c >= a
+}
+
+function triDelta(a: number, b: number, c: number): number {
+  const p1 = (a + b - c) / 2
+  const p2 = (a + c - b) / 2
+  const p3 = (b + c - a) / 2
+  const s = (a + b + c) / 2
+  return Math.sqrt((factorialF64(p1) * factorialF64(p2) * factorialF64(p3)) / factorialF64(s + 1))
+}
+
+export function wigner6jDoubled(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  e: number,
+  f: number,
+): number {
+  if (!triValid(a, b, c) || !triValid(a, e, f) || !triValid(d, b, f) || !triValid(d, e, c)) {
+    return 0
+  }
+  const pref = triDelta(a, b, c) * triDelta(a, e, f) * triDelta(d, b, f) * triDelta(d, e, c)
+  const s1 = (a + b + c) / 2
+  const s2 = (a + e + f) / 2
+  const s3 = (d + b + f) / 2
+  const s4 = (d + e + c) / 2
+  const u1 = (a + b + d + e) / 2
+  const u2 = (b + c + e + f) / 2
+  const u3 = (c + a + f + d) / 2
+  const tMin = Math.max(s1, s2, s3, s4)
+  const tMax = Math.min(u1, u2, u3)
+  let sum = 0
+  for (let t = tMin; t <= tMax; t += 1) {
+    const sign = t % 2 === 0 ? 1 : -1
+    const den =
+      factorialF64(t - s1) *
+      factorialF64(t - s2) *
+      factorialF64(t - s3) *
+      factorialF64(t - s4) *
+      factorialF64(u1 - t) *
+      factorialF64(u2 - t) *
+      factorialF64(u3 - t)
+    sum += (sign * factorialF64(t + 1)) / den
+  }
+  return pref * sum
+}
+
+export interface LiveTwoPlaqKsRow {
+  readonly jMax: number
+  readonly hilbertDim: number
+  readonly interiorCommutatorMaxErr: number
+  readonly groundEnergy: number
+  readonly firstGap: number
+  readonly meanPlaq: number
+}
+
+// Actual finite-j truncated 2-plaquette Kogut-Susskind quantum-link Hamiltonian matrix
+// on gauge-invariant spin-network basis |j1, j2; jm>. Setting `dropMultiplicityWeight = true`
+// drops the (2j+1) multiplicity weighting inside the Wigner 6j plaquette matrix element
+// (breaking Biedenharn-Elliott [P1, P2] = 0 commutativity; used for live mutation testing).
+export function solveTwoPlaqKsMatrix(
+  g2: number,
+  twoJMax: number,
+  dropMultiplicityWeight = false,
+): LiveTwoPlaqKsRow {
+  const states: [number, number, number][] = []
+  for (let m1 = 0; m1 <= twoJMax; m1 += 1) {
+    for (let m2 = 0; m2 <= twoJMax; m2 += 1) {
+      for (let mm = 0; mm <= twoJMax; mm += 1) {
+        if (triValid(m1, m2, mm)) {
+          states.push([m1, m2, mm])
+        }
+      }
+    }
+  }
+  const dim = states.length
+  const p1: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+  const p2: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+
+  for (let i = 0; i < dim; i += 1) {
+    const [m1, m2, mm] = states[i]!
+    for (let j = 0; j < dim; j += 1) {
+      const [m1p, m2p, mmp] = states[j]!
+      if (m2 === m2p && Math.abs(m1 - m1p) === 1 && Math.abs(mm - mmp) === 1) {
+        const s6 = wigner6jDoubled(m1, mm, m2, mmp, m1p, 1)
+        const normFac = dropMultiplicityWeight
+          ? 1
+          : Math.sqrt((m1 + 1) * (m1p + 1) * (mm + 1) * (mmp + 1))
+        const phaseExp = (m1 + m1p + mm + mmp) / 2 + m2 + 1
+        const phase = phaseExp % 2 === 0 ? 1 : -1
+        p1[i]![j] = phase * normFac * s6 * s6
+      }
+      if (m1 === m1p && Math.abs(m2 - m2p) === 1 && Math.abs(mm - mmp) === 1) {
+        const s6 = wigner6jDoubled(m2, mm, m1, mmp, m2p, 1)
+        const normFac = dropMultiplicityWeight
+          ? 1
+          : Math.sqrt((m2 + 1) * (m2p + 1) * (mm + 1) * (mmp + 1))
+        const phaseExp = (m2 + m2p + mm + mmp) / 2 + m1 + 1
+        const phase = phaseExp % 2 === 0 ? 1 : -1
+        p2[i]![j] = phase * normFac * s6 * s6
+      }
+    }
+  }
+
+  let interiorCommErr = 0
+  if (twoJMax >= 2) {
+    const lim = twoJMax - 2
+    for (let col = 0; col < dim; col += 1) {
+      const [m1, m2, mm] = states[col]!
+      if (m1 <= lim && m2 <= lim && mm <= lim) {
+        for (let row = 0; row < dim; row += 1) {
+          let c12 = 0
+          let c21 = 0
+          for (let k = 0; k < dim; k += 1) {
+            c12 += p1[row]![k]! * p2[k]![col]!
+            c21 += p2[row]![k]! * p1[k]![col]!
+          }
+          const err = Math.abs(c12 - c21)
+          if (err > interiorCommErr) interiorCommErr = err
+        }
+      }
+    }
+  }
+
+  const hKs: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+  for (let i = 0; i < dim; i += 1) {
+    const [m1, m2, mm] = states[i]!
+    const j1 = 0.5 * m1
+    const j2 = 0.5 * m2
+    const jm = 0.5 * mm
+    hKs[i]![i] = 0.5 * g2 * (3 * j1 * (j1 + 1) + 3 * j2 * (j2 + 1) + jm * (jm + 1))
+    for (let j = 0; j < dim; j += 1) {
+      hKs[i]![j] = hKs[i]![j]! - (p1[i]![j]! + p2[i]![j]!) / g2
+    }
+  }
+
+  const { values: eigs, vectors: vecs } = jacobiSymEigen(hKs)
+  let plaqSum = 0
+  for (let i = 0; i < dim; i += 1) {
+    for (let j = 0; j < dim; j += 1) {
+      plaqSum += vecs[i]![0]! * (p1[i]![j]! + p2[i]![j]!) * vecs[j]![0]!
+    }
+  }
+  return {
+    jMax: 0.5 * twoJMax,
+    hilbertDim: dim,
+    interiorCommutatorMaxErr: interiorCommErr,
+    groundEnergy: eigs[0]!,
+    firstGap: eigs[1]! - eigs[0]!,
+    meanPlaq: 0.25 * plaqSum,
+  }
+}
+
+function mfResponseDelta27(a: number): number {
+  const w0 = Math.exp(a)
+  const w1 = 2 * Math.exp(-0.5 * a)
+  const w2 = 24
+  return (w0 - 0.5 * w1) / (w0 + w1 + w2)
+}
+
+function mfResponse2T(a: number): number {
+  const w: readonly (readonly [number, number])[] = [
+    [1, 1],
+    [1, -1],
+    [6, 0],
+    [8, 0.5],
+    [8, -0.5],
+  ]
+  let z = 0
+  let num = 0
+  for (const [cnt, x] of w) {
+    const e = cnt * Math.exp(a * x)
+    z += e
+    num += e * x
+  }
+  return num / z
+}
+
+function mfResponseSu2Truncated(a: number, twoJMax: number): number {
+  if (Math.abs(a) < 1e-14) return 0
+  return singlePlaqTruncated(0.5 * a, twoJMax).plaq
+}
+
+function mfResponseSu2Haar(a: number): number {
+  if (Math.abs(a) < 1e-14) return 0
+  return singlePlaqHaar(0.5 * a).plaq
+}
+
+function solve4dMfFixedPoint(beta: number, initP: number, resp: (a: number) => number): number {
+  let p = initP
+  for (let it = 0; it < 300; it += 1) {
+    const next = resp(6 * beta * p)
+    if (Math.abs(next - p) < 1e-14) {
+      p = next
+      break
+    }
+    p = next
+  }
+  return p
+}
+
+export interface LiveMf4dSu2PwRow {
+  readonly jMax: number
+  readonly mfP145: number
+  readonly mfP160: number
+  readonly mfSmoothDelta: number
+  readonly mfP300: number
+  readonly mfErr300: number
+  readonly mfP600: number
+  readonly mfErr600: number
+}
+
+export interface LiveMf4dComparison {
+  readonly delta27MfP145: number
+  readonly delta27MfP160: number
+  readonly delta27MfPlaqJump: number
+  readonly su2HaarMfP145: number
+  readonly su2HaarMfP160: number
+  readonly su2HaarMfSmoothDelta: number
+  readonly su2HaarMfP300: number
+  readonly su2HaarMfP600: number
+  readonly sub2tMfP300: number
+  readonly sub2tMfP600: number
+  readonly sub2tMfFreezingErr600: number
+  readonly su2PwMfRows: readonly LiveMf4dSu2PwRow[]
+}
+
+export function run4dMeanFieldComparisonLive(): LiveMf4dComparison {
+  const d27_145 = solve4dMfFixedPoint(1.45, 0.01, mfResponseDelta27)
+  const d27_160 = solve4dMfFixedPoint(1.6, 0.99, mfResponseDelta27)
+  const h_145 = solve4dMfFixedPoint(1.45, 0.5, mfResponseSu2Haar)
+  const h_160 = solve4dMfFixedPoint(1.6, 0.5, mfResponseSu2Haar)
+  const h_300 = solve4dMfFixedPoint(3.0, 0.5, mfResponseSu2Haar)
+  const h_600 = solve4dMfFixedPoint(6.0, 0.5, mfResponseSu2Haar)
+  const t2_300 = solve4dMfFixedPoint(3.0, 0.5, mfResponse2T)
+  const t2_600 = solve4dMfFixedPoint(6.0, 0.5, mfResponse2T)
+
+  const su2PwMfRows: LiveMf4dSu2PwRow[] = []
+  for (const twoJ of [2, 4, 6, 8]) {
+    const p145 = solve4dMfFixedPoint(1.45, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
+    const p160 = solve4dMfFixedPoint(1.6, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
+    const p300 = solve4dMfFixedPoint(3.0, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
+    const p600 = solve4dMfFixedPoint(6.0, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
+    su2PwMfRows.push({
+      jMax: 0.5 * twoJ,
+      mfP145: p145,
+      mfP160: p160,
+      mfSmoothDelta: Math.abs(p160 - p145),
+      mfP300: p300,
+      mfErr300: Math.abs(p300 - h_300),
+      mfP600: p600,
+      mfErr600: Math.abs(p600 - h_600),
+    })
+  }
+
+  return {
+    delta27MfP145: d27_145,
+    delta27MfP160: d27_160,
+    delta27MfPlaqJump: Math.abs(d27_160 - d27_145),
+    su2HaarMfP145: h_145,
+    su2HaarMfP160: h_160,
+    su2HaarMfSmoothDelta: Math.abs(h_160 - h_145),
+    su2HaarMfP300: h_300,
+    su2HaarMfP600: h_600,
+    sub2tMfP300: t2_300,
+    sub2tMfP600: t2_600,
+    sub2tMfFreezingErr600: Math.abs(t2_600 - h_600),
+    su2PwMfRows,
+  }
 }
 
 // =================================================================================================
