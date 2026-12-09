@@ -16,18 +16,23 @@ struct DecoderStats {
   syndrome_weight: atomic<u32>,
 }
 
+// Bind-group split respects W3C WebGPU default maxStorageBuffersPerShaderStage = 8:
+//   - compute_gf3_syndrome binds @group(0) + @group(1): 6 referenced storage buffers (<= 7 bound)
+//   - small_set_flip_gf3_step binds @group(0) + @group(2): 7 referenced storage buffers (<= 7 bound)
 @group(0) @binding(0) var<uniform> params: DecoderParams;
-@group(0) @binding(1) var<storage, read> row_ptr: array<u32>;
-@group(0) @binding(2) var<storage, read> row_col_idx: array<u32>;
-@group(0) @binding(3) var<storage, read> row_col_val: array<u32>;
-@group(0) @binding(4) var<storage, read> col_ptr: array<u32>;
-@group(0) @binding(5) var<storage, read> col_row_idx: array<u32>;
-@group(0) @binding(6) var<storage, read> col_row_val: array<u32>;
-@group(0) @binding(7) var<storage, read> color_of: array<u32>;
-@group(0) @binding(8) var<storage, read> state_in: array<u32>;
-@group(0) @binding(9) var<storage, read_write> syndrome: array<u32>;
-@group(0) @binding(10) var<storage, read_write> corr_out: array<u32>;
-@group(0) @binding(11) var<storage, read_write> stats: DecoderStats;
+@group(0) @binding(1) var<storage, read_write> syndrome: array<u32>;
+@group(0) @binding(2) var<storage, read_write> corr_out: array<u32>;
+@group(0) @binding(3) var<storage, read_write> stats: DecoderStats;
+
+@group(1) @binding(0) var<storage, read> row_ptr: array<u32>;
+@group(1) @binding(1) var<storage, read> row_col_idx: array<u32>;
+@group(1) @binding(2) var<storage, read> row_col_val: array<u32>;
+@group(1) @binding(3) var<storage, read> state_in: array<u32>;
+
+@group(2) @binding(0) var<storage, read> col_ptr: array<u32>;
+@group(2) @binding(1) var<storage, read> col_row_idx: array<u32>;
+@group(2) @binding(2) var<storage, read> col_row_val: array<u32>;
+@group(2) @binding(3) var<storage, read> color_of: array<u32>;
 
 fn sub_mod3(a: u32, b: u32) -> u32 {
   return (a + 3u - (b % 3u)) % 3u;

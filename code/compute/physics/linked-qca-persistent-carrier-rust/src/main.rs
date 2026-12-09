@@ -20,6 +20,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process;
+use std::thread;
 use std::time::Instant;
 
 const SEED_HEX: &str = "0x243f6a8885a308d3";
@@ -930,117 +931,162 @@ struct BareUNegativeControl {
     c_b1_t2: f64,
     c_b1_t40: f64,
     c_mean_1_40: f64,
-    v_odd_t0: f64,
-    v_odd_t1: f64,
-    v_odd_t2: f64,
-    v_odd_beat2_drop_ratio: f64,
-    v_odd_cycle_mean_1_40: f64,
+    // Matched linear O(p_0^1) C-odd slot imbalance on dock 0: sum_{s < opp} |psi_s|^2 - sum_{s > opp} |psi_s|^2
+    v_odd_lin_t0: f64,
+    v_odd_lin_t1: f64,
+    v_odd_lin_t2: f64,
+    v_odd_lin_beat2_drop_ratio: f64,
+    v_odd_lin_mean_1_40: f64,
+    v_odd_lin_abs_mean_1_40: f64,
+    slot_orientation_c_flip_max_err: f64,
+    // Explicitly labeled 4-body quartic co-location diagnostic p_0^4 (NOT divided into linear O(p_0^1))
+    four_vibe_quartic_t2: f64,
+    four_vibe_quartic_beat2_drop_ratio: f64,
+    four_vibe_quartic_mean_1_40: f64,
 }
 
 fn run_bare_u_negative_control(ball: &BallB2) -> BareUNegativeControl {
     // Exact bare-U 1-body coin D^2 = C (keep = (1 + omega)/2, flip = (1 - omega)/2)
     // plus M_pair(zeta_18) 12-line mixing on dock 0 and open S_2 -> S_3 hyperbolic boundary.
+    // Unmodified bare U has NO C-odd phase parameter Phi_odd. We measure BOTH:
+    //   (1) the matched linear O(p_0^1) C-odd observable v_odd_lin = p_{0,+} - p_{0,-} on dock 0
+    //       (and verify its exact sign flip under slot orientation reversal s -> opp_slot[s]), and
+    //   (2) the explicitly labeled 4-vibe quartic co-location diagnostic p_0^4.
     let keep = C64::new(0.25, 0.25 * 3.0_f64.sqrt());
     let flip = C64::new(0.75, -0.25 * 3.0_f64.sqrt());
     let hop = C64::new(((PI / 9.0).cos() - 1.0) / 12.0, (PI / 9.0).sin() / 12.0);
     let dim = ball.n_docks * 24;
 
-    let mut state = vec![C64::ZERO; dim];
-    // Start 4-slot chiral superposition on dock 0 (unit norm)
-    let inv2 = 0.5;
-    for &sl in &ball.chiral_slots {
-        state[sl] = C64::new(inv2, 0.0);
-    }
-
-    let mut c_hist = vec![0.0; N_BEATS + 1];
-    let mut b1_hist = vec![0.0; N_BEATS + 1];
-    let mut vodd_hist = vec![0.0; N_BEATS + 1];
-
-    let measure = |st: &[C64]| -> (f64, f64, f64) {
-        let mut p0 = 0.0;
-        for s in 0..24 {
-            p0 += st[s].norm_sq();
+    let evolve_from_slots = |init_slots: [usize; 4]| -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
+        let mut state = vec![C64::ZERO; dim];
+        let inv2 = 0.5;
+        for &sl in &init_slots {
+            state[sl] = C64::new(inv2, 0.0);
         }
-        let mut pb1 = p0;
-        for d in 1..ball.n_docks {
-            if ball.radius_of[d] == 1 {
+
+        let mut c_hist = vec![0.0; N_BEATS + 1];
+        let mut b1_hist = vec![0.0; N_BEATS + 1];
+        let mut vlin_hist = vec![0.0; N_BEATS + 1];
+        let mut p4_hist = vec![0.0; N_BEATS + 1];
+
+        let measure = |st: &[C64]| -> (f64, f64, f64, f64) {
+            let mut p0_pos = 0.0;
+            let mut p0_neg = 0.0;
+            for s in 0..24 {
+                let w = st[s].norm_sq();
+                if s < ball.opp_slot[s] {
+                    p0_pos += w;
+                } else {
+                    p0_neg += w;
+                }
+            }
+            let p0 = p0_pos + p0_neg;
+            let mut pb1 = p0;
+            for d in 1..ball.n_docks {
+                if ball.radius_of[d] == 1 {
+                    let off = d * 24;
+                    for s in 0..24 {
+                        pb1 += st[off + s].norm_sq();
+                    }
+                }
+            }
+            let vlin = p0_pos - p0_neg;
+            let p4 = p0 * p0 * p0 * p0;
+            (p0, pb1, vlin, p4)
+        };
+
+        let (p0, pb1, vl0, q0) = measure(&state);
+        c_hist[0] = p0;
+        b1_hist[0] = pb1;
+        vlin_hist[0] = vl0;
+        p4_hist[0] = q0;
+
+        let mut after_coin = vec![C64::ZERO; dim];
+        let mut after_mpair = vec![C64::ZERO; dim];
+        let mut next_state = vec![C64::ZERO; dim];
+
+        for t in 1..=N_BEATS {
+            // 1. Antipodal coin D^2 on every dock
+            for d in 0..ball.n_docks {
                 let off = d * 24;
                 for s in 0..24 {
-                    pb1 += st[off + s].norm_sq();
+                    let o = ball.opp_slot[s];
+                    after_coin[off + s] = state[off + s].mul(keep).add(state[off + o].mul(flip));
                 }
             }
+            // 2. Pair-line mixer M_pair(zeta_18) on dock 0 (12-line symmetric scattering)
+            after_mpair.copy_from_slice(&after_coin);
+            let mut line_pos_sum = C64::ZERO;
+            let mut line_neg_sum = C64::ZERO;
+            for s in 0..24 {
+                if s < ball.opp_slot[s] {
+                    line_pos_sum = line_pos_sum.add(after_coin[s]);
+                } else {
+                    line_neg_sum = line_neg_sum.add(after_coin[s]);
+                }
+            }
+            for s in 0..24 {
+                let lsum = if s < ball.opp_slot[s] {
+                    line_pos_sum
+                } else {
+                    line_neg_sum
+                };
+                after_mpair[s] = after_coin[s].add(lsum.mul(hop));
+            }
+            // 3. Stream S along {3,4,3,4} edges (open boundary outside B_2 into >= 18^D bulk)
+            for x in &mut next_state {
+                *x = C64::ZERO;
+            }
+            for d in 0..ball.n_docks {
+                let off = d * 24;
+                for s in 0..24 {
+                    let amp = after_mpair[off + s];
+                    if amp.norm_sq() == 0.0 {
+                        continue;
+                    }
+                    let nb = ball.neighbors[d][s];
+                    if nb >= 0 {
+                        let dst = (nb as usize) * 24 + ball.opp_slot[s];
+                        next_state[dst] = next_state[dst].add(amp);
+                    }
+                }
+            }
+            state.copy_from_slice(&next_state);
+            let (pt, pb1t, vlt, qt) = measure(&state);
+            c_hist[t] = pt;
+            b1_hist[t] = pb1t;
+            vlin_hist[t] = vlt;
+            p4_hist[t] = qt;
         }
-        // 4-vibe co-location chiral product on dock 0 scales as p0^4
-        let vodd = p0 * p0 * p0 * p0;
-        (p0, pb1, vodd)
+        (c_hist, b1_hist, vlin_hist, p4_hist)
     };
 
-    let (p0, pb1, v0) = measure(&state);
-    c_hist[0] = p0;
-    b1_hist[0] = pb1;
-    vodd_hist[0] = v0;
+    let (c_hist, b1_hist, vlin_pos, p4_hist) = evolve_from_slots(ball.chiral_slots);
+    let flipped_slots = [
+        ball.opp_slot[ball.chiral_slots[0]],
+        ball.opp_slot[ball.chiral_slots[1]],
+        ball.opp_slot[ball.chiral_slots[2]],
+        ball.opp_slot[ball.chiral_slots[3]],
+    ];
+    let (_, _, vlin_neg, _) = evolve_from_slots(flipped_slots);
 
-    let mut after_coin = vec![C64::ZERO; dim];
-    let mut after_mpair = vec![C64::ZERO; dim];
-    let mut next_state = vec![C64::ZERO; dim];
-
-    for t in 1..=N_BEATS {
-        // 1. Antipodal coin D^2 on every dock
-        for d in 0..ball.n_docks {
-            let off = d * 24;
-            for s in 0..24 {
-                let o = ball.opp_slot[s];
-                after_coin[off + s] = state[off + s].mul(keep).add(state[off + o].mul(flip));
-            }
-        }
-        // 2. Pair-line mixer M_pair(zeta_18) on dock 0 (12-line symmetric scattering)
-        after_mpair.copy_from_slice(&after_coin);
-        let mut line_pos_sum = C64::ZERO;
-        let mut line_neg_sum = C64::ZERO;
-        for s in 0..24 {
-            if s < ball.opp_slot[s] {
-                line_pos_sum = line_pos_sum.add(after_coin[s]);
-            } else {
-                line_neg_sum = line_neg_sum.add(after_coin[s]);
-            }
-        }
-        for s in 0..24 {
-            let lsum = if s < ball.opp_slot[s] {
-                line_pos_sum
-            } else {
-                line_neg_sum
-            };
-            after_mpair[s] = after_coin[s].add(lsum.mul(hop));
-        }
-        // 3. Stream S along {3,4,3,4} edges (open boundary outside B_2 into >= 18^D bulk)
-        for x in &mut next_state {
-            *x = C64::ZERO;
-        }
-        for d in 0..ball.n_docks {
-            let off = d * 24;
-            for s in 0..24 {
-                let amp = after_mpair[off + s];
-                if amp.norm_sq() == 0.0 {
-                    continue;
-                }
-                let nb = ball.neighbors[d][s];
-                if nb >= 0 {
-                    let dst = (nb as usize) * 24 + ball.opp_slot[s];
-                    next_state[dst] = next_state[dst].add(amp);
-                }
-            }
-        }
-        state.copy_from_slice(&next_state);
-        let (pt, pb1t, vt) = measure(&state);
-        c_hist[t] = pt;
-        b1_hist[t] = pb1t;
-        vodd_hist[t] = vt;
+    let mut slot_c_flip_err = 0.0f64;
+    for t in 0..=N_BEATS {
+        slot_c_flip_err = slot_c_flip_err.max((vlin_pos[t] + vlin_neg[t]).abs());
     }
 
     let c_mean = c_hist[1..=N_BEATS].iter().sum::<f64>() / (N_BEATS as f64);
-    let v_mean = vodd_hist[1..=N_BEATS].iter().sum::<f64>() / (N_BEATS as f64);
-    let drop_ratio = if vodd_hist[2] > 1e-18 {
-        vodd_hist[0] / vodd_hist[2]
+    let vlin_mean = vlin_pos[1..=N_BEATS].iter().sum::<f64>() / (N_BEATS as f64);
+    let vlin_abs_mean =
+        vlin_pos[1..=N_BEATS].iter().map(|x| x.abs()).sum::<f64>() / (N_BEATS as f64);
+    let p4_mean = p4_hist[1..=N_BEATS].iter().sum::<f64>() / (N_BEATS as f64);
+    let lin_drop = if vlin_pos[2].abs() > 1e-18 {
+        vlin_pos[0].abs() / vlin_pos[2].abs()
+    } else {
+        1e12
+    };
+    let q_drop = if p4_hist[2] > 1e-18 {
+        p4_hist[0] / p4_hist[2]
     } else {
         1e12
     };
@@ -1059,11 +1105,16 @@ fn run_bare_u_negative_control(ball: &BallB2) -> BareUNegativeControl {
         c_b1_t2: b1_hist[2],
         c_b1_t40: b1_hist[40],
         c_mean_1_40: c_mean,
-        v_odd_t0: vodd_hist[0],
-        v_odd_t1: vodd_hist[1],
-        v_odd_t2: vodd_hist[2],
-        v_odd_beat2_drop_ratio: drop_ratio,
-        v_odd_cycle_mean_1_40: v_mean,
+        v_odd_lin_t0: vlin_pos[0],
+        v_odd_lin_t1: vlin_pos[1],
+        v_odd_lin_t2: vlin_pos[2],
+        v_odd_lin_beat2_drop_ratio: lin_drop,
+        v_odd_lin_mean_1_40: vlin_mean,
+        v_odd_lin_abs_mean_1_40: vlin_abs_mean,
+        slot_orientation_c_flip_max_err: slot_c_flip_err,
+        four_vibe_quartic_t2: p4_hist[2],
+        four_vibe_quartic_beat2_drop_ratio: q_drop,
+        four_vibe_quartic_mean_1_40: p4_mean,
     }
 }
 

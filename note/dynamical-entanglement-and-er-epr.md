@@ -19,20 +19,20 @@ The analysis separates three epistemic tiers without blending them.
 
 ## Three-Regime 3D and 4D Dynamical Bell Transport
 
-An entangled pair (qubit Bell `|Φ⁺⟩`, Eberhard tilted `|ψ_r⟩` at `r = 0.25`, maximally entangled qutrit `|Φ₃⁺⟩`, or `CGLMP₃`-optimal tilted qutrit `|ψ_γ⟩` with `γ = (√11 − √3) / 2 ≈ 0.7923`) is created locally at the origin and evolved strictly unitarily by `1`-hop local QCA beats on both a `15 × 5 × 5` 3D `{4,3,4}` lattice (`375` sites, `6` ports/site, `2R = 10` hops separation) and a radius-`4` 4D `D₄` lattice (`1,681` sites, `24` ports/site, `2R = 8` hops separation). Spin branches carry nonzero transverse leakage detuning (`θ_leak = 0.055 + s × 0.018` rad) and spin-link phase dispersion (`0.012` rad/hop), so arrival efficiency `η` and visibility `V_dyn` are measured directly from the evolved wavefunctions inside spacelike-separated detector windows `W_A` and `W_B`.
+An entangled pair (qubit Bell `|Φ⁺⟩`, Eberhard tilted `|ψ_r⟩` at `r = 0.25`, maximally entangled qutrit `|Φ₃⁺⟩`, or `CGLMP₃`-optimal tilted qutrit `|ψ_γ⟩` with `γ = (√11 − √3) / 2 ≈ 0.7923`) is created locally at the origin and evolved strictly unitarily by `1`-hop local QCA beats on both a `15 × 5 × 5` 3D `{4,3,4}` lattice (`375` sites, `6` ports/site, `2R = 10` hops separation) and a radius-`4` 4D `D₄` lattice (`1,681` sites, `24` ports/site, `2R = 8` hops separation). Spin branches carry nonzero transverse leakage detuning (`θ_leak = 0.055 + s × 0.018` rad) and spin-link phase dispersion (`0.012` rad/hop), so arrival efficiency `η`, exact spatial-window joint arrival weights (`p_both, p_onlyA, p_onlyB, p_none` without assuming `p_both ≈ η_A η_B`), and visibility `V_dyn` are measured directly from the evolved wavefunctions inside spacelike-separated detector windows `W_A` and `W_B`.
 
-Exhaustive deterministic enumeration confirms the exact classical local hidden variable ceiling `≤ 2` across all `16` CHSH strategies and all `81` qutrit `CGLMP₃` strategies (`thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall`).
+Exhaustive deterministic enumeration confirms the exact classical local hidden variable ceiling `≤ 2` across all `16` CHSH strategies and all `81` qutrit `CGLMP₃` strategies, while the closed-form Eberhard POVM functional agrees with exact `4 × 4` quantum POVM evaluation to `< 10⁻¹²` across both guided regimes and the near-threshold tilted window `r = 0.1, η = 0.70, V = 1` (`J = +0.000176 > 0`, `thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall`).
 
 | Lattice and Regime | Arrival `η` | Dynamic `V` | `CHSH S_ZX` | `CHSH S_XY` | Eberhard `J` | `CGLMP₃` Max | `CGLMP₃` Tilt | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Bare `U` 12-line isotropic (`η = 1/12`) | `0.0833` | `1.0000` | `1.7002` | `1.7002` | `−0.00874` | `1.7005` | `1.7008` | Fail (dilution wall) |
-| Bare `U` 24-port isotropic (`η = 1/24`) | `0.0417` | `1.0000` | `1.8417` | `1.8417` | `−0.00464` | `1.8418` | `1.8419` | Fail (dilution wall) |
+| Bare `U` 12-line isotropic (`η = 1/12`) | `0.0833` | `1.0000` | `1.7002` | `1.7002` | `−0.01071` | `1.7005` | `1.7008` | Fail (dilution wall) |
+| Bare `U` 24-port isotropic (`η = 1/24`) | `0.0417` | `1.0000` | `1.8417` | `1.8417` | `−0.00569` | `1.8418` | `1.8419` | Fail (dilution wall) |
 | 3D `{4,3,4}` unguided Grover walk (`2R = 10`) | `0.0065` | `1.0000` | `1.9742` | `1.9742` | `−0.00093` | `1.9742` | `1.9742` | Fail (unguided) |
-| 3D `{4,3,4}` guided flux tube (`2R = 10`, Tier B) | `0.9793` | `0.9928` | `2.7045` | `2.6939` | `+0.04445` | `2.7245` | `2.7673` | Pass (all Bell gates) |
-| 3D `{4,3,4}` dephased control (`V = 0.25`) | `0.9793` | `0.2482` | `1.6946` | `0.6741` | `−0.03732` | `0.6817` | `0.6924` | Fail (dephased) |
+| 3D `{4,3,4}` guided flux tube (`2R = 10`, Tier B) | `0.9793` | `0.9928` | `2.6854` | `2.6940` | `+0.04325` | `2.7246` | `2.7674` | Pass (all Bell gates) |
+| 3D `{4,3,4}` dephased control (`V = 0.25`) | `0.9793` | `0.2482` | `1.6755` | `0.6742` | `−0.03852` | `0.6818` | `0.6925` | Fail (dephased) |
 | 4D `D₄` unguided 24-port Grover walk (`2R = 8`) | `0.0247` | `1.0000` | `1.9041` | `1.9041` | `−0.00346` | `1.9041` | `1.9041` | Fail (unguided) |
-| 4D `D₄` guided flux tube (`2R = 8`, Tier B) | `0.9834` | `0.9954` | `2.7302` | `2.7233` | `+0.04568` | `2.7591` | `2.8016` | Pass (all Bell gates) |
-| 4D `D₄` dephased control (`V = 0.25`) | `0.9834` | `0.2488` | `1.7091` | `0.6812` | `−0.03699` | `0.6902` | `0.7008` | Fail (dephased) |
+| 4D `D₄` guided flux tube (`2R = 8`, Tier B) | `0.9834` | `0.9954` | `2.7148` | `2.7234` | `+0.04472` | `2.7592` | `2.8017` | Pass (all Bell gates) |
+| 4D `D₄` dephased control (`V = 0.25`) | `0.9834` | `0.2488` | `1.6937` | `0.6813` | `−0.03795` | `0.6902` | `0.7008` | Fail (dephased) |
 
 Across every 3D and 4D run, global unitarity holds to `< 1.8 × 10⁻¹⁴`, local analyzer unitarity holds to `8.65 × 10⁻¹⁶`, and amplitude outside the `1`-hop `c = 1` causal light cone is identically `0.0`.
 
@@ -63,7 +63,7 @@ To splice an `O(log R)` bulk chord across distant stations `(A, B)` that never i
 
 ## Exact Cyclotomic Qutrit Protocols and Multipartite Monogamy
 
-All qutrit communication, multipartite entanglement, and no-signaling invariants are verified identically in `BigInt` TypeScript, `i128` Rust (`7.86 ms` full runtime), and Lean `4.35.0`:
+All qutrit communication, multipartite entanglement, and no-signaling invariants are verified identically in `BigInt` TypeScript, `i128` Rust (`7.08 ms` full runtime), and Lean `4.35.0`:
 
 | Protocol or Invariant | Exact Algebraic / Measured Verification | Lean Theorem |
 | --- | --- | --- |
@@ -71,9 +71,9 @@ All qutrit communication, multipartite entanglement, and no-signaling invariants
 | Uncorrected Teleportation Control | `∑_{m,n} |ϕ_{m,n}⟩⟨ϕ_{m,n}| = I₃ / 3` identically (zero FTL state transfer) | `thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap` |
 | Qutrit Superdense Coding (`9/9` pairs) | Exact `9×9` `U_Bell ∈ ℤ[ζ₉][1/6]`, `9/9` exact orthogonal decoding from `1` qutrit | Verified in TS, Rust, and mutated suite |
 | 4-Qutrit `AME(4, 3)` State | `(1/3) ∑_{i,j} |i, j, i+j, i+2j⟩`: exact unit norm and `I₉ / 9` (`2 log₂ 3 = 3.1699` bits) on all `3/3` balanced 2-vs-2 cuts | `thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy` |
-| CKW 3-Qubit Tangle Monogamy | Exact identity `τ(A:B) + τ(A:C) + τ₃ = τ(A:BC)` on Acin canonical form, `GHZ` (`τ₃ = 1`), `W` (`4/9 + 4/9 = 8/9`), `181`-point sweep `min slack = 0` | `thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy` |
+| CKW 3-Qubit Tangle Monogamy | Derived directly from the `8`-amplitude Acin pure state via `2×2` `4 det(ρ_A)`, explicit `4×4` Wootters matrix `M = ρ (σ_y ⊗ σ_y) ρ (σ_y ⊗ σ_y)`, and Cayley hyperdeterminant `τ₃` (`GHZ`, `W`, `181`-point sweep `min slack = 0`) | `thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy` |
 | Partial-Trace No-Signaling | Universal `Tr_A((U_A ⊗ I) ρ (U_A† ⊗ I)) = Tr_A(ρ)` over any commutative star-ring with `0` drift across `12` exact `ℤ[ζ₉][1/6]` gates and `2.22 × 10⁻¹⁶` across `360` float64 angles | `thm_deer_partial_trace_no_signaling_exact` |
 
 ## Verification Summary
 
-Running `test/verify/dynamical-entanglement-and-er-epr.ts` executes all `8` fail-closed gates (`TS` physics, `O^+(4,1; ℤ)` bulk chords, exact `ℤ[ζ₉][1/6]` protocols, `AME(4, 3)` + CKW + no-signaling, Rust smoke/full `< 10⁻¹²` parity, zero-CDN HTML playground `vm.Script` validation, Lean `4.35.0` static hygiene + open-source leak check, and `10/10` live perturbed-computation negative-control mutants killed via `runMutantSuite`).
+Running `test/verify/dynamical-entanglement-and-er-epr.ts` executes all `8` fail-closed gates (`TS` physics + exact `< 10⁻¹²` Eberhard POVM check, `O^+(4,1; ℤ)` bulk chords, exact `ℤ[ζ₉][1/6]` protocols, `AME(4, 3)` + CKW + no-signaling, Rust smoke/full `< 10⁻¹²` parity, zero-CDN HTML playground live `vm.Script` + mock DOM execution across all four regimes with exact curve-to-card parity and zero static lookup tables, Lean `4.35.0` static hygiene + open-source leak check, and `10/10` live perturbed-computation negative-control mutants killed via `runMutantSuite`).

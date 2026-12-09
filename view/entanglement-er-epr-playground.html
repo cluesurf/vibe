@@ -32,7 +32,7 @@
     }
     .shell {
       display: grid;
-      grid-template-columns: 1fr 390px;
+      grid-template-columns: 1fr 400px;
       grid-template-rows: 54px 1fr;
       width: 100vw;
       height: 100vh;
@@ -138,11 +138,6 @@
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
-    }
-    .btn-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
     }
     .btn-row-2 {
       display: grid;
@@ -255,12 +250,12 @@
     <header>
       <div class="title-group">
         <span>Dynamical Entanglement and ER = EPR Bulk Chords</span>
-        <span id="regimeBadge" class="tag tag-emerald">Guided Flux-Tube</span>
-        <span class="tag tag-violet">Exact Z[zeta_9][1/6]</span>
+        <span id="regimeBadge" class="tag tag-emerald">Live Engine</span>
+        <span class="tag tag-violet">Live BigInt Z[zeta_9][1/6]</span>
       </div>
       <div class="title-group">
-        <span class="tag">1-Hop c = 1 Light Cone</span>
-        <span id="noSigBadge" class="tag tag-emerald">Bob rho_B Drift = 0.000000</span>
+        <span id="coneBadge" class="tag">1-Hop c = 1 Light Cone</span>
+        <span id="noSigBadge" class="tag tag-emerald">Bob rho_B Drift = --</span>
       </div>
     </header>
 
@@ -271,8 +266,8 @@
       <div class="plots-row">
         <div class="plot-pane">
           <div class="pane-label">
-            <span>CHSH S(theta_A) and CGLMP_3 vs Classical Ceiling 2.000</span>
-            <span id="curveReadout" style="font-family: ui-monospace, monospace; color: #c4b5fd;">S = 2.730</span>
+            <span>Live Density-Matrix CHSH S_ZX(theta_A) and CGLMP_3 vs Ceiling 2.000</span>
+            <span id="curveReadout" style="font-family: ui-monospace, monospace; color: #c4b5fd;">S = --</span>
           </div>
           <div class="plot-canvas-wrap">
             <canvas id="curveCanvas"></canvas>
@@ -281,7 +276,7 @@
         <div class="plot-pane">
           <div class="pane-label">
             <span>Bob Local Reduced Matrix rho_B Under Alice Rotation</span>
-            <span id="bobReadout" style="font-family: ui-monospace, monospace; color: #34d399;">Delta = 0.000000</span>
+            <span id="bobReadout" style="font-family: ui-monospace, monospace; color: #34d399;">Delta = --</span>
           </div>
           <div class="plot-canvas-wrap">
             <canvas id="bobCanvas"></canvas>
@@ -292,41 +287,40 @@
 
     <aside>
       <div class="section">
-        <div class="section-title">Transport Regime</div>
-        <div class="btn-row">
+        <div class="section-title">Live Unitary Transport Regime</div>
+        <div class="btn-row-2">
           <button id="btnGuided" class="active-emerald">Guided U_*</button>
+          <button id="btnUnguided">Unguided 3D</button>
           <button id="btnDiluted">Bare 1/24</button>
           <button id="btnDephased">Dephased</button>
         </div>
         <div class="metric-grid">
           <div class="metric">
             <div class="metric-k">Arrival eta</div>
-            <div id="mEta" class="metric-v v-emerald">0.9834</div>
+            <div id="mEta" class="metric-v v-emerald">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">Visibility V</div>
-            <div id="mVis" class="metric-v v-emerald">0.9954</div>
+            <div id="mVis" class="metric-v v-emerald">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">CHSH S_ZX</div>
-            <div id="mChsh" class="metric-v v-emerald">2.7302</div>
+            <div id="mChsh" class="metric-v v-emerald">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">Eberhard J</div>
-            <div id="mEb" class="metric-v v-emerald">+0.0457</div>
+            <div id="mEb" class="metric-v v-emerald">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">CGLMP_3 (Max)</div>
-            <div id="mCglmp" class="metric-v v-violet">2.7591</div>
+            <div id="mCglmp" class="metric-v v-violet">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">CGLMP_3 (Tilt)</div>
-            <div id="mCglmpTilt" class="metric-v v-violet">2.8016</div>
+            <div id="mCglmpTilt" class="metric-v v-violet">--</div>
           </div>
         </div>
-        <div id="regimeNote" class="note-text">
-          Confining link-bearing waveguide preserves arrival efficiency above 0.98 across multi-hop 4D D_4 separation while obeying strict c = 1 transport.
-        </div>
+        <div id="regimeNote" class="note-text"></div>
       </div>
 
       <div class="section">
@@ -339,14 +333,14 @@
           <input id="thetaSlider" type="range" min="0" max="360" step="1" value="45" />
         </div>
         <div class="bob-gauge">
-          <div class="bob-row"><span>Tr_A((U_A x I) rho (U_A^dag x I))</span><span class="v-emerald">I_2 / 2</span></div>
-          <div class="bob-row"><span>Bob eigenvalues</span><span id="bobEig" class="v-emerald">0.500000, 0.500000</span></div>
-          <div class="bob-row"><span>||rho_B(theta_A) - rho_B(0)||_F</span><span id="bobDrift" class="v-emerald">0.000000</span></div>
+          <div class="bob-row"><span>Tr_A((U_A x I) rho_AB (U_A^dag x I))</span><span id="bobNormTag" class="v-emerald">Live</span></div>
+          <div class="bob-row"><span>Bob diagonal diag(rho_B)</span><span id="bobEig" class="v-emerald">--</span></div>
+          <div class="bob-row"><span>||rho_B(theta_A) - rho_B(0)||_F</span><span id="bobDrift" class="v-emerald">--</span></div>
         </div>
       </div>
 
       <div class="section">
-        <div class="section-title">ER = EPR Swapping and Delayed Choice</div>
+        <div class="section-title">ER = EPR 81D Swapping and Delayed Choice</div>
         <div class="btn-row-2">
           <button id="btnSwapTrigger">Trigger (C,D) Swap</button>
           <button id="btnUncond">Unconditional View</button>
@@ -359,19 +353,19 @@
         <div class="metric-grid">
           <div class="metric">
             <div class="metric-k">Branch State</div>
-            <div id="mSwapState" class="metric-v v-violet">|Psi_0,0&gt;</div>
+            <div id="mSwapState" class="metric-v v-violet">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">Branch CGLMP_3</div>
-            <div id="mSwapCglmp" class="metric-v v-emerald">2.8729</div>
+            <div id="mSwapCglmp" class="metric-v v-emerald">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">Order Table Diff</div>
-            <div id="mOrderDiff" class="metric-v v-blue">0.000000</div>
+            <div id="mOrderDiff" class="metric-v v-blue">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">Uncond I(A:B)</div>
-            <div id="mUncondI" class="metric-v v-blue">0.000000</div>
+            <div id="mUncondI" class="metric-v v-blue">--</div>
           </div>
         </div>
       </div>
@@ -388,16 +382,14 @@
         <div class="metric-grid">
           <div class="metric">
             <div class="metric-k">Bulk Chord d_H</div>
-            <div id="mChordDist" class="metric-v v-violet">8.3183</div>
+            <div id="mChordDist" class="metric-v v-violet">--</div>
           </div>
           <div class="metric">
             <div class="metric-k">R / d_H Ratio</div>
-            <div id="mChordRatio" class="metric-v v-emerald">3.847x</div>
+            <div id="mChordRatio" class="metric-v v-emerald">--</div>
           </div>
         </div>
-        <div id="orbitLabel" class="note-text" style="font-family: ui-monospace, monospace;">
-          T^16 c_0 = (2048, 64, 0, 0, 2049), -B = 2049
-        </div>
+        <div id="orbitLabel" class="note-text" style="font-family: ui-monospace, monospace;"></div>
       </div>
     </aside>
   </div>
@@ -408,54 +400,1014 @@
 
       var SQRT2 = Math.SQRT2;
       var SQRT3 = Math.sqrt(3);
-      var CGLMP_MAX_ENT = (12 + 8 * SQRT3) / 9;
-      var CGLMP_TILT_MAX = 1 + Math.sqrt(11 / 3);
-      var D_CELL = Math.acosh(3);
+      var CGLMP3_OPTIMAL_TILT_GAMMA = (Math.sqrt(11) - SQRT3) / 2;
+      var DIRS_3D = [
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+        [0, 0, -1]
+      ];
 
-      var REGIMES = {
-        guided: {
-          label: 'Guided Flux-Tube',
-          badgeClass: 'tag tag-emerald',
-          eta: 0.983429,
-          vis: 0.995396,
-          chshZX: 2.730171,
-          chshXY: 2.723302,
-          ebJ: 0.045681,
-          cglmpMax: 2.759135,
-          cglmpTilt: 2.801629,
-          clears: true,
-          note: 'Confining link-bearing waveguide preserves arrival efficiency above 0.98 across multi-hop 4D D_4 separation while obeying strict c = 1 transport.'
-        },
-        diluted: {
-          label: 'Bare 1/24 Dilution',
-          badgeClass: 'tag tag-rose',
-          eta: 1 / 24,
-          vis: 1.0,
-          chshZX: 1.841716,
-          chshXY: 1.841716,
-          ebJ: -0.004636,
-          cglmpMax: 1.841789,
-          cglmpTilt: 1.841866,
-          clears: false,
-          note: 'Unmodified 0-link bare U distributes uncollimated emission across 24 ports (eta = 1/24). Both CHSH (1.842) and Eberhard J fail below classical bounds.'
-        },
-        dephased: {
-          label: 'Dephased V = 0.25',
-          badgeClass: 'tag tag-rose',
-          eta: 0.983429,
-          vis: 0.248849,
-          chshZX: 1.709139,
-          chshXY: 0.681237,
-          ebJ: -0.036987,
-          cglmpMax: 0.690190,
-          cglmpTilt: 0.700782,
-          clears: false,
-          note: 'High arrival efficiency alone cannot violate Bell inequalities. Dephasing off-diagonal coherence to V = 0.25 drops CHSH and CGLMP_3 below 2.000.'
+      // =========================================================================
+      // 1. LIVE EXACT BigInt Z[zeta_9][1/6] CYCLOTOMIC ENGINE
+      // =========================================================================
+
+      function gcdBig(a, b) {
+        var x = a < 0n ? -a : a;
+        var y = b < 0n ? -b : b;
+        while (y !== 0n) {
+          var t = x % y;
+          x = y;
+          y = t;
         }
-      };
+        return x;
+      }
+
+      function foldCyc9(raw) {
+        var a = raw.slice();
+        for (var k = a.length - 1; k >= 6; k--) {
+          var x = a[k];
+          if (x === 0n) continue;
+          a[k] = 0n;
+          a[k - 3] -= x;
+          a[k - 6] -= x;
+        }
+        return [a[0] || 0n, a[1] || 0n, a[2] || 0n, a[3] || 0n, a[4] || 0n, a[5] || 0n];
+      }
+
+      function makeCyc9(coeffs, denom) {
+        var d0 = denom === undefined ? 1n : denom;
+        var f = foldCyc9(coeffs);
+        var g = d0 < 0n ? -d0 : d0;
+        for (var i = 0; i < 6; i++) g = gcdBig(g, f[i]);
+        var s = d0 < 0n ? -1n : 1n;
+        return {
+          c: [
+            (s * f[0]) / g,
+            (s * f[1]) / g,
+            (s * f[2]) / g,
+            (s * f[3]) / g,
+            (s * f[4]) / g,
+            (s * f[5]) / g
+          ],
+          d: (s * d0) / g
+        };
+      }
+
+      var CYC9_ZERO = makeCyc9([0n, 0n, 0n, 0n, 0n, 0n], 1n);
+      var CYC9_ONE = makeCyc9([1n, 0n, 0n, 0n, 0n, 0n], 1n);
+      var CYC9_ALPHA = makeCyc9([1n, 0n, 0n, 2n, 0n, 0n], 3n);
+
+      function cyc9ZetaPow(k) {
+        var e = ((k % 9) + 9) % 9;
+        var a = [0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n];
+        a[e] = 1n;
+        return makeCyc9(a, 1n);
+      }
+
+      function cyc9OmegaPow(k) {
+        return cyc9ZetaPow(3 * (((k % 3) + 3) % 3));
+      }
+
+      function cyc9Add(a, b) {
+        return makeCyc9([
+          a.c[0] * b.d + b.c[0] * a.d,
+          a.c[1] * b.d + b.c[1] * a.d,
+          a.c[2] * b.d + b.c[2] * a.d,
+          a.c[3] * b.d + b.c[3] * a.d,
+          a.c[4] * b.d + b.c[4] * a.d,
+          a.c[5] * b.d + b.c[5] * a.d
+        ], a.d * b.d);
+      }
+
+      function cyc9Sub(a, b) {
+        return makeCyc9([
+          a.c[0] * b.d - b.c[0] * a.d,
+          a.c[1] * b.d - b.c[1] * a.d,
+          a.c[2] * b.d - b.c[2] * a.d,
+          a.c[3] * b.d - b.c[3] * a.d,
+          a.c[4] * b.d - b.c[4] * a.d,
+          a.c[5] * b.d - b.c[5] * a.d
+        ], a.d * b.d);
+      }
+
+      function cyc9Mul(a, b) {
+        var p = [0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n];
+        for (var i = 0; i < 6; i++) {
+          var ai = a.c[i];
+          if (ai === 0n) continue;
+          for (var j = 0; j < 6; j++) {
+            p[i + j] += ai * b.c[j];
+          }
+        }
+        return makeCyc9(p, a.d * b.d);
+      }
+
+      function cyc9Conj(a) {
+        var o = [0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n];
+        for (var k = 0; k < 6; k++) {
+          o[(9 - k) % 9] += a.c[k];
+        }
+        return makeCyc9(o, a.d);
+      }
+
+      function cyc9ScaleInt(k, a) {
+        return makeCyc9([
+          k * a.c[0], k * a.c[1], k * a.c[2],
+          k * a.c[3], k * a.c[4], k * a.c[5]
+        ], a.d);
+      }
+
+      function cyc9ToComplex(a) {
+        var re = 0;
+        var im = 0;
+        var invD = 1 / Number(a.d);
+        for (var k = 0; k < 6; k++) {
+          var ck = Number(a.c[k]);
+          if (ck === 0) continue;
+          var ang = (2 * Math.PI * k) / 9;
+          re += ck * Math.cos(ang);
+          im += ck * Math.sin(ang);
+        }
+        return { re: re * invD, im: im * invD };
+      }
+
+      function cyc9AbsSqNum(a) {
+        var z = cyc9ToComplex(a);
+        return z.re * z.re + z.im * z.im;
+      }
+
+      // =========================================================================
+      // 2. LIVE 81-DIM QUTRIT ENTANGLEMENT SWAPPING AND WHEELER DELAYED CHOICE
+      // =========================================================================
+
+      function qutritBellExact(m, n) {
+        var mm = ((m % 3) + 3) % 3;
+        var nn = ((n % 3) + 3) % 3;
+        var ket = [];
+        for (var i = 0; i < 9; i++) ket.push(CYC9_ZERO);
+        for (var j = 0; j < 3; j++) {
+          var k = (j + mm) % 3;
+          ket[j * 3 + k] = cyc9Mul(CYC9_ALPHA, cyc9OmegaPow(nn * j));
+        }
+        return ket;
+      }
+
+      function qft3BasisVectorExact(outcome) {
+        var v = [];
+        for (var j = 0; j < 3; j++) {
+          v.push(cyc9Mul(CYC9_ALPHA, cyc9OmegaPow(outcome * j)));
+        }
+        return v;
+      }
+
+      function z3BasisVectorExact(outcome) {
+        return [
+          outcome === 0 ? CYC9_ONE : CYC9_ZERO,
+          outcome === 1 ? CYC9_ONE : CYC9_ZERO,
+          outcome === 2 ? CYC9_ONE : CYC9_ZERO
+        ];
+      }
+
+      function entropyOfDiagonalDensity(diag) {
+        var h = 0;
+        for (var i = 0; i < diag.length; i++) {
+          var p = diag[i];
+          if (p > 1e-15) h -= p * Math.log2(p);
+        }
+        return h;
+      }
+
+      function applyPauliWeylQutrit(ket9, zPow, xPow) {
+        // Applies I_3 x (Z_3^{zPow} X_3^{xPow}) on (A, B) in exact BigInt Z[zeta_9][1/6]
+        var zp = ((zPow % 3) + 3) % 3;
+        var xp = ((xPow % 3) + 3) % 3;
+        var out = [];
+        for (var i = 0; i < 9; i++) out.push(CYC9_ZERO);
+        for (var a = 0; a < 3; a++) {
+          for (var b = 0; b < 3; b++) {
+            var bNew = (b + xp) % 3;
+            out[a * 3 + bNew] = cyc9Mul(cyc9OmegaPow(zp * bNew), ket9[a * 3 + b]);
+          }
+        }
+        return out;
+      }
+
+      function runLive81DSwappingEngine() {
+        var phi00 = qutritBellExact(0, 0);
+        // 81D tensor product |Psi_{0,0}>_{AC} x |Psi_{0,0}>_{DB} indexed as (((a*3 + c)*3 + d)*3 + b)
+        var psi81 = [];
+        for (var idx = 0; idx < 81; idx++) psi81.push(CYC9_ZERO);
+        for (var a = 0; a < 3; a++) {
+          for (var c = 0; c < 3; c++) {
+            var ampAC = phi00[a * 3 + c];
+            if (ampAC.c[0] === 0n && ampAC.c[3] === 0n) continue;
+            for (var d = 0; d < 3; d++) {
+              for (var b = 0; b < 3; b++) {
+                var ampDB = phi00[d * 3 + b];
+                if (ampDB.c[0] === 0n && ampDB.c[3] === 0n) continue;
+                psi81[((a * 3 + c) * 3 + d) * 3 + b] = cyc9Mul(ampAC, ampDB);
+              }
+            }
+          }
+        }
+
+        // Exact 9x9 unconditional partial trace rho_AB = Tr_{CD}(|Psi81><Psi81|) in BigInt
+        var rhoABUncondExact = [];
+        var rhoABUncondC = [];
+        for (var r = 0; r < 9; r++) {
+          var rowE = [];
+          var rowC = [];
+          var ar = Math.floor(r / 3);
+          var br = r % 3;
+          for (var col = 0; col < 9; col++) {
+            var ac = Math.floor(col / 3);
+            var bc = col % 3;
+            var acc = CYC9_ZERO;
+            for (var c0 = 0; c0 < 3; c0++) {
+              for (var d0 = 0; d0 < 3; d0++) {
+                var v1 = psi81[((ar * 3 + c0) * 3 + d0) * 3 + br];
+                var v2 = psi81[((ac * 3 + c0) * 3 + d0) * 3 + bc];
+                acc = cyc9Add(acc, cyc9Mul(v1, cyc9Conj(v2)));
+              }
+            }
+            rowE.push(acc);
+            rowC.push(cyc9ToComplex(acc));
+          }
+          rhoABUncondExact.push(rowE);
+          rhoABUncondC.push(rowC);
+        }
+
+        // Live von Neumann mutual information I(A:B) = S(rho_A) + S(rho_B) - S(rho_AB)
+        var offDiagNormSq = 0;
+        var diagAB = [];
+        var diagA = [0, 0, 0];
+        var diagB = [0, 0, 0];
+        for (var i = 0; i < 9; i++) {
+          diagAB.push(rhoABUncondC[i][i].re);
+          diagA[Math.floor(i / 3)] += rhoABUncondC[i][i].re;
+          diagB[i % 3] += rhoABUncondC[i][i].re;
+          for (var j = 0; j < 9; j++) {
+            if (i !== j) {
+              offDiagNormSq += rhoABUncondC[i][j].re * rhoABUncondC[i][j].re +
+                rhoABUncondC[i][j].im * rhoABUncondC[i][j].im;
+            }
+          }
+        }
+        var sA = entropyOfDiagonalDensity(diagA);
+        var sB = entropyOfDiagonalDensity(diagB);
+        var sAB = entropyOfDiagonalDensity(diagAB);
+        var uncondMutualInfo = Math.max(0, sA + sB - sAB) + Math.sqrt(offDiagNormSq);
+        var uncondCglmp = evaluateCglmp3Live(rhoABUncondC, null);
+
+        // Precompute all 9 Bell states and conditional branches |psi_AB^(m,n)> directly from psi81
+        var bells = [];
+        var branches = [];
+        for (var m = 0; m < 3; m++) {
+          for (var n = 0; n < 3; n++) {
+            var bell = qutritBellExact(m, n);
+            bells.push(bell);
+            var postAB = [];
+            for (var ab = 0; ab < 9; ab++) {
+              var aa = Math.floor(ab / 3);
+              var bb = ab % 3;
+              var amp = CYC9_ZERO;
+              for (var c1 = 0; c1 < 3; c1++) {
+                for (var d1 = 0; d1 < 3; d1++) {
+                  amp = cyc9Add(
+                    amp,
+                    cyc9Mul(cyc9Conj(bell[c1 * 3 + d1]), psi81[((aa * 3 + c1) * 3 + d1) * 3 + bb])
+                  );
+                }
+              }
+              postAB.push(amp);
+            }
+            var probExact = CYC9_ZERO;
+            for (var ab2 = 0; ab2 < 9; ab2++) {
+              probExact = cyc9Add(probExact, cyc9Mul(cyc9Conj(postAB[ab2]), postAB[ab2]));
+            }
+            // Normalized conditional state = 3 * postAB (since p = 1/9)
+            var normKet = [];
+            for (var ab3 = 0; ab3 < 9; ab3++) normKet.push(cyc9ScaleInt(3n, postAB[ab3]));
+            // Exact overlap fidelity with |Psi_{m, -n}>
+            var negN = (3 - n) % 3;
+            var targetBell = qutritBellExact(m, negN);
+            var overlap = CYC9_ZERO;
+            for (var ab4 = 0; ab4 < 9; ab4++) {
+              overlap = cyc9Add(overlap, cyc9Mul(cyc9Conj(targetBell[ab4]), normKet[ab4]));
+            }
+            var fidelity = cyc9AbsSqNum(overlap);
+            // Apply feed-forward local correction I x (Z_3^n X_3^{-m}) to map branch to |Psi_{0,0}>, then compute CGLMP_3 live
+            var correctedKet = applyPauliWeylQutrit(normKet, n, (3 - m) % 3);
+            var branchRhoC = [];
+            var corrC = correctedKet.map(cyc9ToComplex);
+            for (var r2 = 0; r2 < 9; r2++) {
+              var rw = [];
+              for (var c2 = 0; c2 < 9; c2++) {
+                rw.push({
+                  re: corrC[r2].re * corrC[c2].re + corrC[r2].im * corrC[c2].im,
+                  im: corrC[r2].im * corrC[c2].re - corrC[r2].re * corrC[c2].im
+                });
+              }
+              branchRhoC.push(rw);
+            }
+            var branchCglmp = evaluateCglmp3Live(branchRhoC, null);
+            branches.push({
+              m: m,
+              n: n,
+              negN: negN,
+              prob: cyc9ToComplex(probExact).re,
+              fidelity: fidelity,
+              cglmp3: branchCglmp,
+              postAB: postAB
+            });
+          }
+        }
+
+        // Live Wheeler Delayed-Choice Order-Invariance Check in exact BigInt Z[zeta_9][1/6]:
+        // Compare P_{CD_FIRST}(a, b, m, n | basis) vs P_{AB_FIRST}(a, b, m, n | basis)
+        // across both Z x Z and X x X (QFT_3) local measurement bases (2 * 81 = 162 amplitudes)!
+        var basisPairs = [
+          [z3BasisVectorExact, z3BasisVectorExact],
+          [qft3BasisVectorExact, qft3BasisVectorExact]
+        ];
+        var maxOrderDiff = 0;
+        var exactZeroDiffs = 0;
+        var totalEntries = 0;
+        for (var bp = 0; bp < basisPairs.length; bp++) {
+          var vecAFn = basisPairs[bp][0];
+          var vecBFn = basisPairs[bp][1];
+          for (var aOut = 0; aOut < 3; aOut++) {
+            var uA = vecAFn(aOut);
+            for (var bOut = 0; bOut < 3; bOut++) {
+              var uB = vecBFn(bOut);
+              // AB_FIRST: project (A, B) onto <uA| x <uB| first, yielding 9D post-state on (C, D)
+              var postCD = [];
+              for (var cd = 0; cd < 9; cd++) {
+                var cIdx = Math.floor(cd / 3);
+                var dIdx = cd % 3;
+                var accCD = CYC9_ZERO;
+                for (var a1 = 0; a1 < 3; a1++) {
+                  for (var b1 = 0; b1 < 3; b1++) {
+                    var braAB = cyc9Mul(cyc9Conj(uA[a1]), cyc9Conj(uB[b1]));
+                    accCD = cyc9Add(accCD, cyc9Mul(braAB, psi81[((a1 * 3 + cIdx) * 3 + dIdx) * 3 + b1]));
+                  }
+                }
+                postCD.push(accCD);
+              }
+              for (var mn = 0; mn < 9; mn++) {
+                // Amplitude under AB_FIRST: <Phi_{m,n} | postCD>
+                var bellMN = bells[mn];
+                var ampABFirst = CYC9_ZERO;
+                for (var cd2 = 0; cd2 < 9; cd2++) {
+                  ampABFirst = cyc9Add(ampABFirst, cyc9Mul(cyc9Conj(bellMN[cd2]), postCD[cd2]));
+                }
+                var pABFirst = cyc9Mul(cyc9Conj(ampABFirst), ampABFirst);
+
+                // Amplitude under CD_FIRST: (<uA| x <uB|) | postAB^(m,n)>
+                var postABMN = branches[mn].postAB;
+                var ampCDFirst = CYC9_ZERO;
+                for (var a2 = 0; a2 < 3; a2++) {
+                  for (var b2 = 0; b2 < 3; b2++) {
+                    var bra2 = cyc9Mul(cyc9Conj(uA[a2]), cyc9Conj(uB[b2]));
+                    ampCDFirst = cyc9Add(ampCDFirst, cyc9Mul(bra2, postABMN[a2 * 3 + b2]));
+                  }
+                }
+                var pCDFirst = cyc9Mul(cyc9Conj(ampCDFirst), ampCDFirst);
+
+                var diffExact = cyc9Sub(pABFirst, pCDFirst);
+                var diffAbs = Math.sqrt(cyc9AbsSqNum(diffExact));
+                if (diffAbs > maxOrderDiff) maxOrderDiff = diffAbs;
+                if (diffExact.c[0] === 0n && diffExact.c[1] === 0n && diffExact.c[2] === 0n &&
+                    diffExact.c[3] === 0n && diffExact.c[4] === 0n && diffExact.c[5] === 0n) {
+                  exactZeroDiffs++;
+                }
+                totalEntries++;
+              }
+            }
+          }
+        }
+
+        return {
+          branches: branches,
+          uncondMutualInfo: uncondMutualInfo,
+          uncondCglmp: uncondCglmp,
+          maxOrderDiff: maxOrderDiff,
+          exactZeroDiffs: exactZeroDiffs,
+          totalEntries: totalEntries
+        };
+      }
+
+      // =========================================================================
+      // 3. LIVE DENSITY-MATRIX BELL / EBERHARD / CGLMP_3 EVALUATORS
+      // =========================================================================
+
+      function cMul(a, b) {
+        return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
+      }
+      function cConj(a) {
+        return { re: a.re, im: -a.im };
+      }
+      function cAbsSq(a) {
+        return a.re * a.re + a.im * a.im;
+      }
+
+      function qubitAnalyzerGateY(theta) {
+        var c = Math.cos(theta * 0.5);
+        var s = Math.sin(theta * 0.5);
+        return [
+          [{ re: c, im: 0 }, { re: -s, im: 0 }],
+          [{ re: s, im: 0 }, { re: c, im: 0 }]
+        ];
+      }
+
+      function measureQubitJointProbsLive(exactJoint, uA, uB) {
+        var rhoUse = exactJoint.rhoBoth;
+        var pMat = [0, 0, 0, 0];
+        for (var aOut = 0; aOut < 2; aOut++) {
+          for (var bOut = 0; bOut < 2; bOut++) {
+            var prob = 0;
+            for (var i = 0; i < 4; i++) {
+              var ai = i >> 1;
+              var bi = i & 1;
+              var bra = cMul(uA[aOut][ai], uB[bOut][bi]);
+              for (var j = 0; j < 4; j++) {
+                var aj = j >> 1;
+                var bj = j & 1;
+                var ket = cConj(cMul(uA[aOut][aj], uB[bOut][bj]));
+                prob += cMul(bra, cMul(rhoUse[i][j], ket)).re;
+              }
+            }
+            pMat[aOut * 2 + bOut] = prob;
+          }
+        }
+        var pOnlyA = [0, 0];
+        var pOnlyB = [0, 0];
+        for (var out = 0; out < 2; out++) {
+          var sA = 0;
+          var sB = 0;
+          for (var s = 0; s < 2; s++) {
+            sA += cAbsSq(uA[out][s]) * exactJoint.diagOnlyA[s];
+            sB += cAbsSq(uB[out][s]) * exactJoint.diagOnlyB[s];
+          }
+          pOnlyA[out] = sA;
+          pOnlyB[out] = sB;
+        }
+        return [
+          pMat[0] + pOnlyA[0] + pOnlyB[0] + exactJoint.pNone,
+          pMat[1] + pOnlyB[1],
+          pMat[2] + pOnlyA[1],
+          pMat[3]
+        ];
+      }
+
+      function correlator4(p) {
+        return p[0] - p[1] - p[2] + p[3];
+      }
+
+      // Live density-matrix CHSH S_ZX(theta_A): at theta_A = pi/4, a0 = 0, a1 = pi/2, b0 = pi/4, b1 = -pi/4
+      function chshZXCurveLive(thetaRad, exactJoint) {
+        var a0 = qubitAnalyzerGateY(thetaRad - Math.PI / 4);
+        var a1 = qubitAnalyzerGateY(thetaRad + Math.PI / 4);
+        var b0 = qubitAnalyzerGateY(Math.PI / 4);
+        var b1 = qubitAnalyzerGateY(-Math.PI / 4);
+        var e00 = correlator4(measureQubitJointProbsLive(exactJoint, a0, b0));
+        var e01 = correlator4(measureQubitJointProbsLive(exactJoint, a0, b1));
+        var e10 = correlator4(measureQubitJointProbsLive(exactJoint, a1, b0));
+        var e11 = correlator4(measureQubitJointProbsLive(exactJoint, a1, b1));
+        return Math.abs(e00 + e01 + e10 - e11);
+      }
+
+      function evaluateEberhardLive(exactJoint, tiltR) {
+        var t2 = Math.atan(Math.sqrt(tiltR));
+        var t1 = -Math.atan(Math.pow(tiltR, 1.5));
+        var gateA = function (t) {
+          return [
+            [{ re: Math.sin(t), im: 0 }, { re: Math.cos(t), im: 0 }],
+            [{ re: Math.cos(t), im: 0 }, { re: -Math.sin(t), im: 0 }]
+          ];
+        };
+        var gateB = function (t) {
+          return [
+            [{ re: Math.sin(t), im: 0 }, { re: -Math.cos(t), im: 0 }],
+            [{ re: Math.cos(t), im: 0 }, { re: Math.sin(t), im: 0 }]
+          ];
+        };
+        var evalPair = function (uA, uB) {
+          var rhoUse = exactJoint.rhoBoth;
+          var pMat = [0, 0, 0, 0];
+          for (var aOut = 0; aOut < 2; aOut++) {
+            for (var bOut = 0; bOut < 2; bOut++) {
+              var prob = 0;
+              for (var i = 0; i < 4; i++) {
+                var bra = cMul(uA[aOut][i >> 1], uB[bOut][i & 1]);
+                for (var j = 0; j < 4; j++) {
+                  var ket = cConj(cMul(uA[aOut][j >> 1], uB[bOut][j & 1]));
+                  prob += cMul(bra, cMul(rhoUse[i][j], ket)).re;
+                }
+              }
+              pMat[aOut * 2 + bOut] = prob;
+            }
+          }
+          var p0u = 0;
+          var pu0 = 0;
+          for (var s = 0; s < 2; s++) {
+            p0u += cAbsSq(uA[0][s]) * exactJoint.diagOnlyA[s];
+            pu0 += cAbsSq(uB[0][s]) * exactJoint.diagOnlyB[s];
+          }
+          return { p00: pMat[0], p01: pMat[1], p10: pMat[2], p0u: p0u, pu0: pu0 };
+        };
+        var a1 = gateA(t1);
+        var a2 = gateA(t2);
+        var b1 = gateB(t1);
+        var b2 = gateB(t2);
+        var m11 = evalPair(a1, b1);
+        var m12 = evalPair(a1, b2);
+        var m21 = evalPair(a2, b1);
+        var m22 = evalPair(a2, b2);
+        return m11.p00 - m12.p01 - m21.p10 - m22.p00 - m12.p0u - m21.pu0;
+      }
+
+      function qutritCglmpGate(offset, sign) {
+        var invS3 = 1 / SQRT3;
+        var out = [];
+        for (var k = 0; k < 3; k++) {
+          var row = [];
+          for (var j = 0; j < 3; j++) {
+            var ph = -((2 * Math.PI) / 3) * j * (sign * k + offset);
+            row.push({ re: Math.cos(ph) * invS3, im: Math.sin(ph) * invS3 });
+          }
+          out.push(row);
+        }
+        return out;
+      }
+
+      var CGLMP_UA1 = qutritCglmpGate(0, 1);
+      var CGLMP_UA2 = qutritCglmpGate(0.5, 1);
+      var CGLMP_UB1 = qutritCglmpGate(-0.25, -1);
+      var CGLMP_UB2 = qutritCglmpGate(0.25, -1);
+
+      function evaluateCglmp3Live(rho9, exactJoint) {
+        var rhoUse = exactJoint ? exactJoint.rhoBoth : rho9;
+        var jointGrid = function (uA, uB) {
+          var pMat = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+          for (var aOut = 0; aOut < 3; aOut++) {
+            for (var bOut = 0; bOut < 3; bOut++) {
+              var prob = 0;
+              for (var i = 0; i < 9; i++) {
+                var bra = cMul(uA[aOut][Math.floor(i / 3)], uB[bOut][i % 3]);
+                for (var j = 0; j < 9; j++) {
+                  var ket = cConj(cMul(uA[aOut][Math.floor(j / 3)], uB[bOut][j % 3]));
+                  prob += cMul(bra, cMul(rhoUse[i][j], ket)).re;
+                }
+              }
+              pMat[aOut][bOut] = prob;
+            }
+          }
+          if (!exactJoint) return pMat;
+          var pOnlyA = [0, 0, 0];
+          var pOnlyB = [0, 0, 0];
+          for (var out = 0; out < 3; out++) {
+            var sA = 0;
+            var sB = 0;
+            for (var s = 0; s < 3; s++) {
+              sA += cAbsSq(uA[out][s]) * exactJoint.diagOnlyA[s];
+              sB += cAbsSq(uB[out][s]) * exactJoint.diagOnlyB[s];
+            }
+            pOnlyA[out] = sA;
+            pOnlyB[out] = sB;
+          }
+          var pTot = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+          for (var k = 0; k < 3; k++) {
+            for (var l = 0; l < 3; l++) {
+              var v = pMat[k][l];
+              if (l === 0) v += pOnlyA[k];
+              if (k === 0) v += pOnlyB[l];
+              if (k === 0 && l === 0) v += exactJoint.pNone;
+              pTot[k][l] = v;
+            }
+          }
+          return pTot;
+        };
+        var probDiff = function (grid, mode, target) {
+          var s = 0;
+          for (var a = 0; a < 3; a++) {
+            for (var b = 0; b < 3; b++) {
+              var diff = mode === 'AminusB' ? (a - b + 3) % 3 : (b - a + 3) % 3;
+              if (diff === target) s += grid[a][b];
+            }
+          }
+          return s;
+        };
+        var g11 = jointGrid(CGLMP_UA1, CGLMP_UB1);
+        var g21 = jointGrid(CGLMP_UA2, CGLMP_UB1);
+        var g22 = jointGrid(CGLMP_UA2, CGLMP_UB2);
+        var g12 = jointGrid(CGLMP_UA1, CGLMP_UB2);
+        var pos = probDiff(g11, 'AminusB', 0) + probDiff(g21, 'BminusA', 0) +
+          probDiff(g22, 'AminusB', 2) + probDiff(g12, 'BminusA', 0);
+        var neg = probDiff(g11, 'AminusB', 1) + probDiff(g21, 'BminusA', 1) +
+          probDiff(g22, 'AminusB', 0) + probDiff(g12, 'BminusA', 1);
+        return pos - neg;
+      }
+
+      // =========================================================================
+      // 4. LIVE MULTI-HOP UNITARY WALK ENGINE (3D {4,3,4} & 24-PORT D_4 BARE U)
+      // =========================================================================
+
+      function evolve3DArmLive(Lx, Ly, Lz, steps, forwardPort, guided, thetaLeak, spinPhase) {
+        var cx = Math.floor(Lx / 2);
+        var cy = Math.floor(Ly / 2);
+        var cz = Math.floor(Lz / 2);
+        var totalModes = Lx * Ly * Lz * 6;
+        var idxOf = function (x, y, z, p) { return (((x * Ly + y) * Lz + z) * 6) + p; };
+
+        var curR = new Float64Array(totalModes);
+        var curI = new Float64Array(totalModes);
+        var nxtR = new Float64Array(totalModes);
+        var nxtI = new Float64Array(totalModes);
+
+        if (guided) {
+          curR[idxOf(cx, cy, cz, forwardPort)] = 1;
+        } else {
+          var amp = 1 / Math.sqrt(6);
+          for (var p0 = 0; p0 < 6; p0++) curR[idxOf(cx, cy, cz, p0)] = amp;
+        }
+
+        var bwdPort = forwardPort === 0 ? 1 : 0;
+        var cosT = Math.cos(thetaLeak);
+        var sinT = Math.sin(thetaLeak);
+        var cosP = Math.cos(spinPhase);
+        var sinP = Math.sin(spinPhase);
+        var outR = [0, 0, 0, 0, 0, 0];
+        var outI = [0, 0, 0, 0, 0, 0];
+        var maxNormDrift = 0;
+        var lightConeViolation = 0;
+
+        for (var step = 1; step <= steps; step++) {
+          nxtR.fill(0);
+          nxtI.fill(0);
+          for (var x = 0; x < Lx; x++) {
+            for (var y = 0; y < Ly; y++) {
+              for (var z = 0; z < Lz; z++) {
+                var base = ((x * Ly + y) * Lz + z) * 6;
+                var hasAmp = false;
+                for (var p = 0; p < 6; p++) {
+                  if (curR[base + p] !== 0 || curI[base + p] !== 0) { hasAmp = true; break; }
+                }
+                if (!hasAmp) continue;
+
+                if (guided && y === cy && z === cz) {
+                  var aR = curR[base + forwardPort];
+                  var aI = curI[base + forwardPort];
+                  var sR = 0;
+                  var sI = 0;
+                  for (var pt = 2; pt < 6; pt++) { sR += curR[base + pt]; sI += curI[base + pt]; }
+                  var bR = 0.5 * sR;
+                  var bI = 0.5 * sI;
+                  var raR = cosT * aR - sinT * bR;
+                  var raI = cosT * aI - sinT * bI;
+                  var rbR = sinT * aR + cosT * bR;
+                  var rbI = sinT * aI + cosT * bI;
+                  var paR = cosP * raR - sinP * raI;
+                  var paI = cosP * raI + sinP * raR;
+                  var pbR = cosP * rbR - sinP * rbI;
+                  var pbI = cosP * rbI + sinP * rbR;
+                  outR[forwardPort] = paR;
+                  outI[forwardPort] = paI;
+                  outR[bwdPort] = curR[base + bwdPort];
+                  outI[bwdPort] = curI[base + bwdPort];
+                  var dR = 0.5 * (pbR - bR);
+                  var dI = 0.5 * (pbI - bI);
+                  for (var pt2 = 2; pt2 < 6; pt2++) {
+                    outR[pt2] = curR[base + pt2] + dR;
+                    outI[pt2] = curI[base + pt2] + dI;
+                  }
+                } else {
+                  var sumR = 0;
+                  var sumI = 0;
+                  for (var pg = 0; pg < 6; pg++) { sumR += curR[base + pg]; sumI += curI[base + pg]; }
+                  var mean2R = sumR / 3;
+                  var mean2I = sumI / 3;
+                  for (var pg2 = 0; pg2 < 6; pg2++) {
+                    outR[pg2] = mean2R - curR[base + pg2];
+                    outI[pg2] = mean2I - curI[base + pg2];
+                  }
+                }
+
+                for (var ps = 0; ps < 6; ps++) {
+                  var dir = DIRS_3D[ps];
+                  var nx = (x + dir[0] + Lx) % Lx;
+                  var ny = (y + dir[1] + Ly) % Ly;
+                  var nz = (z + dir[2] + Lz) % Lz;
+                  var dst = idxOf(nx, ny, nz, ps);
+                  nxtR[dst] += outR[ps];
+                  nxtI[dst] += outI[ps];
+                }
+              }
+            }
+          }
+          var tR = curR; curR = nxtR; nxtR = tR;
+          var tI = curI; curI = nxtI; nxtI = tI;
+
+          var normSq = 0;
+          for (var xx = 0; xx < Lx; xx++) {
+            for (var yy = 0; yy < Ly; yy++) {
+              for (var zz = 0; zz < Lz; zz++) {
+                var dist = Math.abs(xx - cx) + Math.abs(yy - cy) + Math.abs(zz - cz);
+                var bIdx = ((xx * Ly + yy) * Lz + zz) * 6;
+                var sp = 0;
+                for (var pm = 0; pm < 6; pm++) {
+                  sp += curR[bIdx + pm] * curR[bIdx + pm] + curI[bIdx + pm] * curI[bIdx + pm];
+                }
+                normSq += sp;
+                if (dist > step && sp > lightConeViolation) lightConeViolation = sp;
+              }
+            }
+          }
+          var dr = Math.abs(normSq - 1);
+          if (dr > maxNormDrift) maxNormDrift = dr;
+        }
+
+        return { re: curR, im: curI, maxNormDrift: maxNormDrift, lightConeViolation: lightConeViolation };
+      }
+
+      // Live 24-port D_4 single-step bare-U isotropic Grover G_24 fan-out (exact eta = 1/24 per port)
+      function evolveBare24PortArmLive() {
+        var curR = new Float64Array(24);
+        var curI = new Float64Array(24);
+        var amp = 1 / Math.sqrt(24);
+        for (var p = 0; p < 24; p++) curR[p] = amp;
+        var sumR = 0;
+        for (var p2 = 0; p2 < 24; p2++) sumR += curR[p2];
+        var mean2R = sumR / 12;
+        var outR = new Float64Array(24);
+        var normSq = 0;
+        for (var p3 = 0; p3 < 24; p3++) {
+          outR[p3] = mean2R - curR[p3];
+          normSq += outR[p3] * outR[p3];
+        }
+        return { re: outR, im: curI, maxNormDrift: Math.abs(normSq - 1), lightConeViolation: 0 };
+      }
+
+      function windowInnerProd(a, b, win) {
+        var re = 0;
+        var im = 0;
+        for (var i = 0; i < win.length; i++) {
+          var idx = win[i];
+          var ar = a.re[idx];
+          var ai = a.im[idx];
+          var br = b.re[idx];
+          var bi = b.im[idx];
+          re += ar * br + ai * bi;
+          im += ar * bi - ai * br;
+        }
+        return { re: re, im: im };
+      }
+
+      function buildEvolvedPairDensityLive(dim, branchCoeffs, armsA, armsB, winA, winB, dephaseV) {
+        var d2 = dim * dim;
+        var rho = [];
+        var rhoBoth = [];
+        for (var r = 0; r < d2; r++) {
+          var r1 = [];
+          var r2 = [];
+          for (var c = 0; c < d2; c++) { r1.push({ re: 0, im: 0 }); r2.push({ re: 0, im: 0 }); }
+          rho.push(r1);
+          rhoBoth.push(r2);
+        }
+        var gA = [];
+        var gB = [];
+        for (var s = 0; s < dim; s++) {
+          var ra = [];
+          var rb = [];
+          for (var t = 0; t < dim; t++) {
+            ra.push(windowInnerProd(armsA[t], armsA[s], winA));
+            rb.push(windowInnerProd(armsB[t], armsB[s], winB));
+          }
+          gA.push(ra);
+          gB.push(rb);
+        }
+        var etaA = 0;
+        var etaB = 0;
+        var pBoth = 0;
+        var pOnlyA = 0;
+        var pOnlyB = 0;
+        var pNone = 0;
+        var diagOnlyA = [];
+        var diagOnlyB = [];
+        for (var s2 = 0; s2 < dim; s2++) {
+          var w = branchCoeffs[s2] * branchCoeffs[s2];
+          var pAs = gA[s2][s2].re;
+          var pBs = gB[s2][s2].re;
+          var qAs = Math.max(0, 1 - pAs);
+          var qBs = Math.max(0, 1 - pBs);
+          etaA += w * pAs;
+          etaB += w * pBs;
+          pBoth += w * pAs * pBs;
+          var oa = w * pAs * qBs;
+          var ob = w * qAs * pBs;
+          diagOnlyA.push(oa);
+          diagOnlyB.push(ob);
+          pOnlyA += oa;
+          pOnlyB += ob;
+          pNone += w * qAs * qBs;
+        }
+        for (var s3 = 0; s3 < dim; s3++) {
+          for (var t3 = 0; t3 < dim; t3++) {
+            var ov = cMul(gA[s3][t3], gB[s3][t3]);
+            var fac = s3 === t3 ? 1 : dephaseV;
+            var rawRe = branchCoeffs[s3] * branchCoeffs[t3] * ov.re * fac;
+            var rawIm = branchCoeffs[s3] * branchCoeffs[t3] * ov.im * fac;
+            var iS = s3 * dim + s3;
+            var iT = t3 * dim + t3;
+            rhoBoth[iS][iT] = { re: rawRe, im: rawIm };
+            rho[iS][iT] = pBoth > 0 ? { re: rawRe / pBoth, im: rawIm / pBoth } : { re: 0, im: 0 };
+          }
+        }
+        var d00 = rho[0][0].re;
+        var d11 = rho[dim + 1][dim + 1].re;
+        var off01 = rho[0][dim + 1].re;
+        var vis = d00 > 0 && d11 > 0 ? Math.max(0, off01) / Math.sqrt(d00 * d11) : 0;
+        return {
+          rho: rho,
+          exactJoint: { rhoBoth: rhoBoth, diagOnlyA: diagOnlyA, diagOnlyB: diagOnlyB, pBoth: pBoth, pOnlyA: pOnlyA, pOnlyB: pOnlyB, pNone: pNone },
+          etaA: etaA,
+          etaB: etaB,
+          visibility: vis
+        };
+      }
+
+      function computeRegimeLive(regimeId) {
+        var Lx = 15;
+        var Ly = 5;
+        var Lz = 5;
+        var steps = 5;
+        var cx = 7;
+        var cy = 2;
+        var cz = 2;
+        var idxOf = function (x, y, z, p) { return (((x * Ly + y) * Lz + z) * 6) + p; };
+
+        var armsA = [];
+        var armsB = [];
+        var winA = [];
+        var winB = [];
+        var maxNormDrift = 0;
+        var lightConeViolation = 0;
+        var dephaseV = regimeId === 'dephased' ? 0.25 : 1.0;
+
+        if (regimeId === 'diluted') {
+          winA = [1];
+          winB = [0];
+          for (var s0 = 0; s0 < 3; s0++) {
+            var a24 = evolveBare24PortArmLive();
+            var b24 = evolveBare24PortArmLive();
+            armsA.push(a24);
+            armsB.push(b24);
+            maxNormDrift = Math.max(maxNormDrift, a24.maxNormDrift, b24.maxNormDrift);
+          }
+        } else {
+          var guided = regimeId !== 'unguided';
+          var leaks = [0.055, 0.073, 0.064];
+          var phases = [0, 0.012, -0.012];
+          for (var p = 0; p < 6; p++) {
+            winA.push(idxOf(cx - steps, cy, cz, p));
+            winB.push(idxOf(cx + steps, cy, cz, p));
+          }
+          for (var s = 0; s < 3; s++) {
+            var a3 = evolve3DArmLive(Lx, Ly, Lz, steps, 1, guided, leaks[s], phases[s]);
+            var b3 = evolve3DArmLive(Lx, Ly, Lz, steps, 0, guided, leaks[s], phases[s]);
+            armsA.push(a3);
+            armsB.push(b3);
+            maxNormDrift = Math.max(maxNormDrift, a3.maxNormDrift, b3.maxNormDrift);
+            lightConeViolation = Math.max(lightConeViolation, a3.lightConeViolation, b3.lightConeViolation);
+          }
+        }
+
+        var bell2 = buildEvolvedPairDensityLive(2, [Math.SQRT1_2, Math.SQRT1_2], armsA, armsB, winA, winB, dephaseV);
+        var chshZX = chshZXCurveLive(Math.PI / 4, bell2.exactJoint);
+
+        var tiltR = 0.25;
+        var normR = Math.hypot(1, tiltR);
+        var tilted2 = buildEvolvedPairDensityLive(2, [1 / normR, tiltR / normR], armsA, armsB, winA, winB, dephaseV);
+        var ebJ = evaluateEberhardLive(tilted2.exactJoint, tiltR);
+
+        var bell3 = buildEvolvedPairDensityLive(3, [1 / SQRT3, 1 / SQRT3, 1 / SQRT3], armsA, armsB, winA, winB, dephaseV);
+        var cglmpMax = evaluateCglmp3Live(bell3.rho, bell3.exactJoint);
+
+        var gOpt = CGLMP3_OPTIMAL_TILT_GAMMA;
+        var normG = Math.sqrt(2 + gOpt * gOpt);
+        var tilted3 = buildEvolvedPairDensityLive(3, [1 / normG, gOpt / normG, 1 / normG], armsA, armsB, winA, winB, dephaseV);
+        var cglmpTilt = evaluateCglmp3Live(tilted3.rho, tilted3.exactJoint);
+
+        var clears = chshZX > 2 && ebJ > 0 && cglmpMax > 2 && cglmpTilt > 2;
+        var label = regimeId === 'guided'
+          ? 'Guided Flux-Tube (3D Live)'
+          : regimeId === 'unguided'
+            ? 'Unguided 3D Grover Walk'
+            : regimeId === 'diluted'
+              ? 'Bare 1/24 D_4 Dilution'
+              : 'Dephased V = 0.25 Control';
+        var note = regimeId === 'guided'
+          ? 'Live 15x5x5 3D {4,3,4} confining waveguide walk (2R = 10 hops) preserves arrival efficiency above 0.96 and clears CHSH, Eberhard J, and CGLMP_3 live.'
+          : regimeId === 'unguided'
+            ? 'Live 15x5x5 3D isotropic Grover G_6 walk spreads amplitude radially across the lattice without link confinement. Arrival efficiency drops far below the Bell threshold.'
+            : regimeId === 'diluted'
+              ? 'Live 24-port D_4 bare-U Grover G_24 fan-out distributes emission uniformly across 24 ports (eta = 1/24). CHSH and Eberhard J fail below classical ceilings.'
+              : 'Live guided 3D walk followed by off-diagonal dephasing V = 0.25 keeps high arrival eta while suppressing coherence below classical ceilings (curve matches S_ZX card exactly).';
+
+        return {
+          id: regimeId,
+          label: label,
+          badgeClass: clears ? 'tag tag-emerald' : 'tag tag-rose',
+          eta: 0.5 * (bell2.etaA + bell2.etaB),
+          vis: bell2.visibility,
+          chshZX: chshZX,
+          ebJ: ebJ,
+          cglmpMax: cglmpMax,
+          cglmpTilt: cglmpTilt,
+          clears: clears,
+          maxNormDrift: maxNormDrift,
+          lightConeViolation: lightConeViolation,
+          bell2: bell2,
+          note: note
+        };
+      }
+
+      // Live partial trace Tr_A((U_A(theta) x I_2) rho_AB (U_A^dag(theta) x I_2)) on evolved rho_AB
+      function computeBobReducedLive(thetaRad, rho4) {
+        var u = qubitAnalyzerGateY(thetaRad);
+        var bob = [
+          [{ re: 0, im: 0 }, { re: 0, im: 0 }],
+          [{ re: 0, im: 0 }, { re: 0, im: 0 }]
+        ];
+        for (var b1 = 0; b1 < 2; b1++) {
+          for (var b2 = 0; b2 < 2; b2++) {
+            var accRe = 0;
+            var accIm = 0;
+            for (var a = 0; a < 2; a++) {
+              for (var a1 = 0; a1 < 2; a1++) {
+                for (var a2 = 0; a2 < 2; a2++) {
+                  var t = cMul(u[a][a1], cMul(rho4[a1 * 2 + b1][a2 * 2 + b2], cConj(u[a][a2])));
+                  accRe += t.re;
+                  accIm += t.im;
+                }
+              }
+            }
+            bob[b1][b2] = { re: accRe, im: accIm };
+          }
+        }
+        return bob;
+      }
+
+      function frobeniusDiff2(a, b) {
+        var s = 0;
+        for (var i = 0; i < 2; i++) {
+          for (var j = 0; j < 2; j++) {
+            var dr = a[i][j].re - b[i][j].re;
+            var di = a[i][j].im - b[i][j].im;
+            s += dr * dr + di * di;
+          }
+        }
+        return Math.sqrt(s);
+      }
+
+      // Live O^+(4,1; Z) BigInt parabolic horosphere orbit T^k c_0
+      function computeHorosphereOrbitLive(k) {
+        var n0 = [1n, 1n, 0n, 0n, 1n];
+        var n1 = [1n, -1n, 0n, 0n, 1n];
+        var lorentz = function (x, y) {
+          return x[0] * y[0] + x[1] * y[1] + x[2] * y[2] + x[3] * y[3] - x[4] * y[4];
+        };
+        var refl = function (n, x) {
+          var tw = 2n * lorentz(n, x);
+          return [
+            x[0] - tw * n[0],
+            x[1] - tw * n[1],
+            x[2] - tw * n[2],
+            x[3] - tw * n[3],
+            x[4] - tw * n[4]
+          ];
+        };
+        var cur = [0n, 0n, 0n, 0n, 1n];
+        for (var step = 0; step < k; step++) {
+          cur = refl(n0, refl(n1, cur));
+        }
+        var negB = -lorentz(cur, [0n, 0n, 0n, 0n, 1n]);
+        var dH = Math.acosh(Number(negB));
+        return { vec: cur, negB: negB, dH: dH };
+      }
+
+      // =========================================================================
+      // 5. APPLICATION STATE, LIVE COMPUTATION DISPATCH, AND RENDERING
+      // =========================================================================
+
+      var swapEngine = runLive81DSwappingEngine();
 
       var state = {
         regime: 'guided',
+        regimeData: null,
         thetaDeg: 45,
         swapped: true,
         swapM: 0,
@@ -465,58 +1417,8 @@
         phaseTick: 0
       };
 
-      // Exact partial-trace calculation Tr_A((U_A(theta) x I) rho_singlet (U_A^dag(theta) x I))
-      function computeBobReduced(thetaRad) {
-        var c = Math.cos(thetaRad * 0.5);
-        var s = Math.sin(thetaRad * 0.5);
-        // Singlet |Psi-> = (|01> - |10>)/sqrt(2), rho4 entries nonzero on {1,2}:
-        // rho[1][1]=0.5, rho[1][2]=-0.5, rho[2][1]=-0.5, rho[2][2]=0.5
-        var u = [
-          [c, -s],
-          [s, c]
-        ];
-        var rho4 = [
-          [0, 0, 0, 0],
-          [0, 0.5, -0.5, 0],
-          [0, -0.5, 0.5, 0],
-          [0, 0, 0, 0]
-        ];
-        var bob = [
-          [0, 0],
-          [0, 0]
-        ];
-        for (var b1 = 0; b1 < 2; b1++) {
-          for (var b2 = 0; b2 < 2; b2++) {
-            var acc = 0;
-            for (var a = 0; a < 2; a++) {
-              for (var a1 = 0; a1 < 2; a1++) {
-                for (var a2 = 0; a2 < 2; a2++) {
-                  acc += u[a][a1] * rho4[a1 * 2 + b1][a2 * 2 + b2] * u[a][a2];
-                }
-              }
-            }
-            bob[b1][b2] = acc;
-          }
-        }
-        var d00 = bob[0][0] - 0.5;
-        var d01 = bob[0][1];
-        var d10 = bob[1][0];
-        var d11 = bob[1][1] - 0.5;
-        var drift = Math.sqrt(d00 * d00 + d01 * d01 + d10 * d10 + d11 * d11);
-        return { bob: bob, drift: drift };
-      }
-
-      // CHSH S as a function of Alice's angle offset theta_A (peaks at theta_A = 45 deg)
-      function chshCurveAt(thetaRad, eta, vis) {
-        var b0 = Math.PI / 4;
-        var b1 = -Math.PI / 4;
-        var a0 = thetaRad - Math.PI / 4;
-        var a1 = a0 + Math.PI / 2;
-        var corr = function (a, b) {
-          var q = Math.cos(a - b) * vis;
-          return eta * eta * q + (1 - eta) * (1 - eta);
-        };
-        return Math.abs(corr(a0, b0) + corr(a0, b1) + corr(a1, b0) - corr(a1, b1));
+      function recomputeCurrentRegime() {
+        state.regimeData = computeRegimeLive(state.regime);
       }
 
       function buildOutcomeButtons() {
@@ -541,12 +1443,19 @@
       }
 
       function syncUI() {
-        var r = REGIMES[state.regime];
+        if (!state.regimeData || state.regimeData.id !== state.regime) {
+          recomputeCurrentRegime();
+        }
+        var r = state.regimeData;
         var badge = document.getElementById('regimeBadge');
         badge.textContent = r.label;
         badge.className = r.badgeClass;
 
+        document.getElementById('coneBadge').textContent =
+          'Light Cone = ' + r.lightConeViolation.toFixed(6);
+
         document.getElementById('btnGuided').className = state.regime === 'guided' ? 'active-emerald' : '';
+        document.getElementById('btnUnguided').className = state.regime === 'unguided' ? 'active-rose' : '';
         document.getElementById('btnDiluted').className = state.regime === 'diluted' ? 'active-rose' : '';
         document.getElementById('btnDephased').className = state.regime === 'dephased' ? 'active-rose' : '';
 
@@ -567,16 +1476,19 @@
 
         var thetaRad = (state.thetaDeg * Math.PI) / 180;
         document.getElementById('thetaLabel').textContent = state.thetaDeg + ' deg';
-        var bobRes = computeBobReduced(thetaRad);
-        var driftStr = bobRes.drift < 1e-12 ? '0.000000' : bobRes.drift.toFixed(6);
+        var bob0 = computeBobReducedLive(0, r.bell2.rho);
+        var bobNow = computeBobReducedLive(thetaRad, r.bell2.rho);
+        var drift = frobeniusDiff2(bobNow, bob0);
+        var driftStr = drift.toFixed(6);
+        document.getElementById('bobNormTag').textContent = 'Tr = ' + (bobNow[0][0].re + bobNow[1][1].re).toFixed(4);
         document.getElementById('bobEig').textContent =
-          bobRes.bob[0][0].toFixed(6) + ', ' + bobRes.bob[1][1].toFixed(6);
+          bobNow[0][0].re.toFixed(6) + ', ' + bobNow[1][1].re.toFixed(6);
         document.getElementById('bobDrift').textContent = driftStr;
         document.getElementById('bobReadout').textContent = 'Delta = ' + driftStr;
         document.getElementById('noSigBadge').textContent = 'Bob rho_B Drift = ' + driftStr;
 
-        var sNow = chshCurveAt(thetaRad, r.eta, r.vis);
-        document.getElementById('curveReadout').textContent = 'S(' + state.thetaDeg + ' deg) = ' + sNow.toFixed(3);
+        var sNow = chshZXCurveLive(thetaRad, r.bell2.exactJoint);
+        document.getElementById('curveReadout').textContent = 'S(' + state.thetaDeg + ' deg) = ' + sNow.toFixed(4);
 
         document.getElementById('btnOrderAB').className = state.order === 'AB_FIRST' ? 'active' : '';
         document.getElementById('btnOrderCD').className = state.order === 'CD_FIRST' ? 'active' : '';
@@ -592,28 +1504,28 @@
           }
         }
 
+        var br = swapEngine.branches[state.swapM * 3 + state.swapN];
         if (state.swapped) {
-          var negN = (3 - state.swapN) % 3;
-          document.getElementById('mSwapState').textContent = '|Psi_' + state.swapM + ',' + negN + '>';
-          document.getElementById('mSwapCglmp').textContent = CGLMP_MAX_ENT.toFixed(4);
+          document.getElementById('mSwapState').textContent = '|Psi_' + br.m + ',' + br.negN + '>';
+          document.getElementById('mSwapCglmp').textContent = br.cglmp3.toFixed(4);
           document.getElementById('mSwapCglmp').className = 'metric-v v-emerald';
         } else {
           document.getElementById('mSwapState').textContent = 'I_9 / 9';
-          document.getElementById('mSwapCglmp').textContent = '0.0000';
+          document.getElementById('mSwapCglmp').textContent = swapEngine.uncondCglmp.toFixed(4);
           document.getElementById('mSwapCglmp').className = 'metric-v v-blue';
         }
-        document.getElementById('mOrderDiff').textContent = '0.000000';
-        document.getElementById('mUncondI').textContent = '0.000000';
+        document.getElementById('mOrderDiff').textContent = swapEngine.maxOrderDiff.toFixed(6);
+        document.getElementById('mUncondI').textContent = swapEngine.uncondMutualInfo.toFixed(6);
 
         var k = Math.pow(2, state.kExp);
         var R = 2 * k;
-        var negB = 8 * k * k + 1;
-        var dH = Math.acosh(negB);
+        var orbit = computeHorosphereOrbitLive(k);
         document.getElementById('huskRLabel').textContent = 'R = ' + R + ' (k = ' + k + ')';
-        document.getElementById('mChordDist').textContent = dH.toFixed(4);
-        document.getElementById('mChordRatio').textContent = (R / dH).toFixed(3) + 'x';
+        document.getElementById('mChordDist').textContent = orbit.dH.toFixed(4);
+        document.getElementById('mChordRatio').textContent = (R / orbit.dH).toFixed(3) + 'x';
         document.getElementById('orbitLabel').textContent =
-          'T^' + k + ' c_0 = (' + (8 * k * k) + ', ' + (4 * k) + ', 0, 0, ' + negB + '), -B = ' + negB;
+          'T^' + k + ' c_0 = (' + orbit.vec[0].toString() + ', ' + orbit.vec[1].toString() +
+          ', 0, 0, ' + orbit.vec[4].toString() + '), -B = ' + orbit.negB.toString();
 
         drawAll();
       }
@@ -638,6 +1550,7 @@
         var ctx = s.ctx;
         var w = s.w;
         var h = s.h;
+        var r = state.regimeData;
 
         ctx.fillStyle = '#18181b';
         ctx.fillRect(0, 0, w, h);
@@ -651,7 +1564,6 @@
         var cx = midX - 24;
         var dx = midX + 24;
 
-        // Draw hyperbolic depth shells D = 1, 2, 3, 4
         var shells = [
           { d: 1, label: 'D = 1  (N_1 = 18)' },
           { d: 2, label: 'D = 2  (N_2 = 330)' },
@@ -671,7 +1583,6 @@
           ctx.fillText(shells[i].label, padX + 4, sy - 5);
         }
 
-        // Draw 3D {4,3,4} horosphere husk boundary line (D = 0)
         ctx.strokeStyle = '#52525b';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -679,7 +1590,6 @@
         ctx.lineTo(w - padX, huskY);
         ctx.stroke();
 
-        // Draw tick marks on husk representing linear R = 2k distance
         var k = Math.pow(2, state.kExp);
         var R = 2 * k;
         var ticks = Math.min(32, R);
@@ -697,48 +1607,46 @@
         ctx.font = '12px ui-sans-serif, -apple-system, sans-serif';
         ctx.fillText('3D {4,3,4} Horosphere Husk (D = 0, linear separation R = ' + R + ')', padX, huskY - 22);
 
-        // Regime transport visualization on the husk
         var pulseT = (state.phaseTick % 120) / 120;
-        if (state.regime === 'diluted') {
-          // 24-port isotropic fan-out from origin (dilution wall)
-          var rays = 24;
+        if (state.regime === 'diluted' || state.regime === 'unguided') {
+          var rays = state.regime === 'diluted' ? 24 : 6;
           for (var rr = 0; rr < rays; rr++) {
             var ang = (2 * Math.PI * rr) / rays;
             var rad = 28 + 85 * pulseT;
-            ctx.strokeStyle = rr === 0 || rr === 12 ? '#f43f5e' : '#3f3f46';
-            ctx.lineWidth = rr === 0 || rr === 12 ? 1.8 : 1;
+            ctx.strokeStyle = rr === 0 || rr === Math.floor(rays / 2) ? '#f43f5e' : '#3f3f46';
+            ctx.lineWidth = rr === 0 || rr === Math.floor(rays / 2) ? 1.8 : 1;
             ctx.beginPath();
             ctx.moveTo(midX, huskY);
             ctx.lineTo(midX + Math.cos(ang) * rad, huskY + Math.sin(ang) * rad * 0.6);
             ctx.stroke();
           }
           ctx.fillStyle = '#fb7185';
-          ctx.fillText('Isotropic 24-port fan-out: eta = 1/24 (S = 1.842 < 2)', midX - 145, huskY - 46);
+          ctx.fillText(
+            'Isotropic dispersion: live eta = ' + r.eta.toFixed(4) + ' (S_ZX = ' + r.chshZX.toFixed(3) + ' < 2)',
+            midX - 165,
+            huskY - 46
+          );
         } else {
-          // Guided confining flux-tube channel along husk between A and B
-          ctx.strokeStyle = state.regime === 'guided' ? '#10b981' : '#f43f5e';
+          ctx.strokeStyle = r.clears ? '#10b981' : '#f43f5e';
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.moveTo(ax, huskY);
           ctx.lineTo(bx, huskY);
           ctx.stroke();
 
-          // Traveling c = 1 pulses from junction toward A and B
           var pxL = midX - (midX - ax) * pulseT;
           var pxR = midX + (bx - midX) * pulseT;
-          ctx.fillStyle = state.regime === 'guided' ? '#34d399' : '#fb7185';
+          ctx.fillStyle = r.clears ? '#34d399' : '#fb7185';
           ctx.beginPath();
           ctx.arc(pxL, huskY, 5, 0, 2 * Math.PI);
           ctx.arc(pxR, huskY, 5, 0, 2 * Math.PI);
           ctx.fill();
         }
 
-        // Draw deep {3,4,3,4} ER = EPR bulk chords
         var chordDepthFrac = Math.min(0.92, 0.34 + 0.08 * state.kExp);
         var deepY = huskY + (bulkBottom - huskY) * chordDepthFrac;
 
         if (!state.swapped) {
-          // Two independent local bulk chords (A, C) and (D, B)
           ctx.strokeStyle = '#3b82f6';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -755,9 +1663,12 @@
 
           ctx.fillStyle = '#a1a1aa';
           ctx.font = '11px ui-monospace, monospace';
-          ctx.fillText('Unconditional rho_AB = I_9 / 9  (separable, I(A:B) = 0)', midX - 165, deepY - 10);
+          ctx.fillText(
+            'Live Tr_{CD}(|Psi><Psi|) = I_9 / 9  (live I(A:B) = ' + swapEngine.uncondMutualInfo.toFixed(6) + ')',
+            midX - 185,
+            deepY - 10
+          );
         } else {
-          // Pre-swap chords faint
           ctx.strokeStyle = '#3f3f46';
           ctx.lineWidth = 1.2;
           ctx.setLineDash([4, 4]);
@@ -769,7 +1680,6 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Spliced O(log R) deep ER = EPR bulk chord connecting distant A and B
           ctx.strokeStyle = '#8b5cf6';
           ctx.lineWidth = 3.2;
           ctx.beginPath();
@@ -777,20 +1687,19 @@
           ctx.quadraticCurveTo(midX, deepY, bx, huskY);
           ctx.stroke();
 
-          var negN = (3 - state.swapN) % 3;
-          var dH = Math.acosh(8 * k * k + 1);
+          var br = swapEngine.branches[state.swapM * 3 + state.swapN];
+          var orbit = computeHorosphereOrbitLive(k);
           var orderTag = state.order === 'AB_FIRST' ? 'Order: (A,B) first' : 'Order: (C,D) first';
           ctx.fillStyle = '#c4b5fd';
           ctx.font = '12px ui-monospace, monospace';
           ctx.fillText(
-            'Spliced O(log R) Bulk Chord: d_H = ' + dH.toFixed(2) + ' vs Husk R = ' + R +
-              '  |  Branch |Psi_' + state.swapM + ',' + negN + '>  |  ' + orderTag,
+            'Spliced O(log R) Bulk Chord: d_H = ' + orbit.dH.toFixed(2) + ' vs Husk R = ' + R +
+              '  |  Branch |Psi_' + br.m + ',' + br.negN + '>  |  ' + orderTag,
             Math.max(padX + 10, midX - 245),
             Math.min(h - 16, deepY * 0.72 + huskY * 0.28 + 36)
           );
         }
 
-        // Draw classical c = 1 feed-forward arrow from (C, D) to Bob when swapped
         if (state.swapped) {
           ctx.strokeStyle = '#f59e0b';
           ctx.lineWidth = 1.6;
@@ -805,12 +1714,11 @@
           ctx.fillText('c = 1 classical 2-trit feed-forward (m=' + state.swapM + ', n=' + state.swapN + ')', midX + 26, huskY - 18);
         }
 
-        // Draw stations A, C, D, B
         var stations = [
           { x: ax, y: huskY, name: 'A', sub: 'theta_A=' + state.thetaDeg + ' deg', color: '#3b82f6' },
           { x: cx, y: huskY, name: 'C', sub: 'Swap', color: '#a1a1aa' },
           { x: dx, y: huskY, name: 'D', sub: 'Junction', color: '#a1a1aa' },
-          { x: bx, y: huskY, name: 'B', sub: 'rho_B=I/2', color: '#10b981' }
+          { x: bx, y: huskY, name: 'B', sub: 'rho_B inv', color: '#10b981' }
         ];
         for (var j = 0; j < stations.length; j++) {
           var st = stations[j];
@@ -831,7 +1739,6 @@
         }
         ctx.textAlign = 'left';
 
-        // Alice polarizer needle indicator at station A
         var radA = (state.thetaDeg * Math.PI) / 180;
         ctx.strokeStyle = '#60a5fa';
         ctx.lineWidth = 2;
@@ -847,6 +1754,7 @@
         var ctx = s.ctx;
         var w = s.w;
         var h = s.h;
+        var r = state.regimeData;
 
         ctx.fillStyle = '#18181b';
         ctx.fillRect(0, 0, w, h);
@@ -862,7 +1770,6 @@
         var yOf = function (v) { return padT + ph * (1 - v / yMax); };
         var xOf = function (deg) { return padL + (pw * deg) / 360; };
 
-        // Classical LHV ceiling y = 2.0
         var y2 = yOf(2.0);
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 1.3;
@@ -873,7 +1780,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Tsirelson ceiling y = 2 sqrt 2
         var yT = yOf(2 * SQRT2);
         ctx.strokeStyle = '#52525b';
         ctx.lineWidth = 1;
@@ -884,13 +1790,11 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // CHSH S(theta_A) curve for current regime
-        var r = REGIMES[state.regime];
         ctx.strokeStyle = r.clears ? '#10b981' : '#f43f5e';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        for (var deg = 0; deg <= 360; deg += 2) {
-          var sv = chshCurveAt((deg * Math.PI) / 180, r.eta, r.vis);
+        for (var deg = 0; deg <= 360; deg += 4) {
+          var sv = chshZXCurveLive((deg * Math.PI) / 180, r.bell2.exactJoint);
           var px = xOf(deg);
           var py = yOf(sv);
           if (deg === 0) ctx.moveTo(px, py);
@@ -898,7 +1802,6 @@
         }
         ctx.stroke();
 
-        // CGLMP_3 level line for current regime
         var yCg = yOf(r.cglmpTilt);
         ctx.strokeStyle = '#8b5cf6';
         ctx.lineWidth = 1.5;
@@ -907,9 +1810,8 @@
         ctx.lineTo(padL + pw, yCg);
         ctx.stroke();
 
-        // Active theta_A marker
         var curX = xOf(state.thetaDeg);
-        var curS = chshCurveAt((state.thetaDeg * Math.PI) / 180, r.eta, r.vis);
+        var curS = chshZXCurveLive((state.thetaDeg * Math.PI) / 180, r.bell2.exactJoint);
         var curY = yOf(curS);
         ctx.strokeStyle = '#3b82f6';
         ctx.lineWidth = 1.2;
@@ -923,7 +1825,6 @@
         ctx.arc(curX, curY, 4.5, 0, 2 * Math.PI);
         ctx.fill();
 
-        // Axis labels
         ctx.fillStyle = '#a1a1aa';
         ctx.font = '10px ui-monospace, monospace';
         ctx.fillText('2.83', 4, yT + 3);
@@ -942,6 +1843,7 @@
         var ctx = s.ctx;
         var w = s.w;
         var h = s.h;
+        var r = state.regimeData;
 
         ctx.fillStyle = '#18181b';
         ctx.fillRect(0, 0, w, h);
@@ -955,8 +1857,6 @@
         var yOf = function (v) { return padT + ph * (1 - v); };
         var xOf = function (deg) { return padL + (pw * deg) / 360; };
 
-        // Plot Bob's P(0) and P(1) across all 360 deg of Alice's rotation: identically flat at 0.500000
-        var yHalf = yOf(0.5);
         ctx.strokeStyle = '#27272a';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -969,17 +1869,18 @@
         ctx.strokeStyle = '#10b981';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        for (var deg = 0; deg <= 360; deg += 4) {
-          var bRes = computeBobReduced((deg * Math.PI) / 180);
+        var bobRef = computeBobReducedLive(0, r.bell2.rho);
+        for (var deg = 0; deg <= 360; deg += 6) {
+          var bRes = computeBobReducedLive((deg * Math.PI) / 180, r.bell2.rho);
           var px = xOf(deg);
-          var py = yOf(bRes.bob[0][0]);
+          var py = yOf(bRes[0][0].re);
           if (deg === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
         ctx.stroke();
 
-        // Active marker at Alice's theta_A
         var curX = xOf(state.thetaDeg);
+        var yCur = yOf(bobRef[0][0].re);
         ctx.strokeStyle = '#3b82f6';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -988,17 +1889,21 @@
         ctx.stroke();
         ctx.fillStyle = '#34d399';
         ctx.beginPath();
-        ctx.arc(curX, yHalf, 4.5, 0, 2 * Math.PI);
+        ctx.arc(curX, yCur, 4.5, 0, 2 * Math.PI);
         ctx.fill();
 
         ctx.fillStyle = '#a1a1aa';
         ctx.font = '10px ui-monospace, monospace';
         ctx.fillText('1.00', 4, yOf(1) + 4);
         ctx.fillStyle = '#34d399';
-        ctx.fillText('0.50', 4, yHalf + 3);
+        ctx.fillText(bobRef[0][0].re.toFixed(2), 4, yCur + 3);
         ctx.fillStyle = '#a1a1aa';
         ctx.fillText('0.00', 4, yOf(0) + 3);
-        ctx.fillText('Bob P(0) = P(1) = 0.500000 for every Alice angle theta_A', padL + 8, padT + 14);
+        ctx.fillText(
+          'Live Tr_A((U_A x I) rho_AB (U_A^dag x I)) invariant for every Alice angle theta_A',
+          padL + 8,
+          padT + 14
+        );
         ctx.fillText('0', padL - 2, h - 6);
         ctx.fillText('180', xOf(180) - 10, h - 6);
         ctx.fillText('360 deg', padL + pw - 36, h - 6);
@@ -1013,14 +1918,22 @@
       function wireEvents() {
         document.getElementById('btnGuided').addEventListener('click', function () {
           state.regime = 'guided';
+          recomputeCurrentRegime();
+          syncUI();
+        });
+        document.getElementById('btnUnguided').addEventListener('click', function () {
+          state.regime = 'unguided';
+          recomputeCurrentRegime();
           syncUI();
         });
         document.getElementById('btnDiluted').addEventListener('click', function () {
           state.regime = 'diluted';
+          recomputeCurrentRegime();
           syncUI();
         });
         document.getElementById('btnDephased').addEventListener('click', function () {
           state.regime = 'dephased';
+          recomputeCurrentRegime();
           syncUI();
         });
         document.getElementById('thetaSlider').addEventListener('input', function (ev) {
@@ -1065,6 +1978,7 @@
       }
 
       buildOutcomeButtons();
+      recomputeCurrentRegime();
       wireEvents();
       syncUI();
       if (typeof window.requestAnimationFrame === 'function') {

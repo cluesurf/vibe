@@ -1580,19 +1580,29 @@ export function auditNeubergerOverlap2D(
 
 export interface DomainWallSlabResult {
   readonly lSlab: number
+  readonly matrixDim: number
   readonly physicalModeEnergy: number
+  readonly physicalModeWall0Weight: number
   readonly physicalModeChirality: number
   readonly mirrorModeEnergy: number
   readonly wallToWallMixing: number
+  readonly zeroModeWall0Weight: number
+  readonly zeroModeAuxWeight: number
 }
 
+/**
+ * Single-particle effective Luttinger-pole auxiliary-site domain-wall slab proxy at FIXED
+ * odd matrix dimension `2 * lSlab + 1` across all `deltaMirror >= 0` (zero dimension-jump `if`
+ * branch). As `deltaMirror -> 0`, the bipartite `E = 0` mode continuously delocalizes onto
+ * `|aux>` (`zeroModeWall0Weight -> 0`, `zeroModeAuxWeight -> 1`) while physical-wall weight
+ * transfers smoothly to the vector-like `+-E_free` Dirac pair (`chi -> 0`, `mixing -> O(1)`).
+ */
 export function solveDomainWallSlab(
   lSlab: number,
   deltaMirror: number,
   m5 = 0.6,
 ): DomainWallSlabResult {
-  const hasAux = deltaMirror > 1e-12
-  const dim = hasAux ? 2 * lSlab + 1 : 2 * lSlab
+  const dim = 2 * lSlab + 1
   const h = new Array<number>(dim * dim).fill(0)
   const onSite = 1 - m5
   for (let s = 0; s < lSlab; s++) {
@@ -1606,13 +1616,24 @@ export function solveDomainWallSlab(
       h[ilNext * dim + ir] = -1
     }
   }
-  if (hasAux) {
-    const irMir = 2 * (lSlab - 1) + 1
-    const iAux = 2 * lSlab
-    h[irMir * dim + iAux] = deltaMirror
-    h[iAux * dim + irMir] = deltaMirror
-  }
+  const irMir = 2 * (lSlab - 1) + 1
+  const iAux = 2 * lSlab
+  h[irMir * dim + iAux] = deltaMirror
+  h[iAux * dim + irMir] = deltaMirror
+
   const { evals, evecs } = eigRealSym(dim, h)
+
+  let zeroK = 0
+  let zeroAbs = Number.POSITIVE_INFINITY
+  for (let k = 0; k < dim; k++) {
+    if (Math.abs(evals[k]!) < zeroAbs) {
+      zeroAbs = Math.abs(evals[k]!)
+      zeroK = k
+    }
+  }
+  const zeroModeWall0Weight = evecs[zeroK]! ** 2
+  const zeroModeAuxWeight = evecs[iAux * dim + zeroK]! ** 2
+
   let bestPhys = 0
   let bestW0 = -1
   for (let k = 0; k < dim; k++) {
@@ -1631,19 +1652,28 @@ export function solveDomainWallSlab(
     chiPhys += -wl + wr
     if (s === lSlab - 1) wMirLeak = wl + wr
   }
+  let maxWrMir = 0
+  for (let k = 0; k < dim; k++) {
+    const wrMir = evecs[irMir * dim + k]! ** 2
+    if (wrMir > maxWrMir) maxWrMir = wrMir
+  }
+  const wrThresh = Math.max(0.25 * maxWrMir, 1e-6)
   let mirE = Number.POSITIVE_INFINITY
   for (let k = 0; k < dim; k++) {
-    if (hasAux && k === bestPhys) continue
-    const wrMir = evecs[(2 * (lSlab - 1) + 1) * dim + k]! ** 2
-    if (wrMir > 0.15) mirE = Math.min(mirE, Math.abs(evals[k]!))
+    const wrMir = evecs[irMir * dim + k]! ** 2
+    if (wrMir >= wrThresh) mirE = Math.min(mirE, Math.abs(evals[k]!))
   }
   if (!Number.isFinite(mirE)) mirE = physE
   return {
     lSlab,
+    matrixDim: dim,
     physicalModeEnergy: physE,
+    physicalModeWall0Weight: bestW0,
     physicalModeChirality: chiPhys,
     mirrorModeEnergy: mirE,
-    wallToWallMixing: hasAux ? Math.sqrt(wMirLeak) : physE,
+    wallToWallMixing: Math.sqrt(wMirLeak),
+    zeroModeWall0Weight,
+    zeroModeAuxWeight,
   }
 }
 

@@ -2537,7 +2537,20 @@ fn run_part1(mode: RunMode) -> Part1Results {
     }
     assert_eq!(unique_q_perp.len(), 35);
 
-    let (points, gauge_cov_and_controls, full_bz_su2) = thread::scope(|s| {
+    let su3_off_sectors: Vec<[i32; 3]> = if mode == RunMode::Full {
+        vec![[0, 1, 3], [1, 1, 0], [1, 1, 1], [2, 0, 0], [2, 2, 2]]
+    } else {
+        vec![[0, 1, 3]]
+    };
+    let mut tasks_su3_multi: Vec<(&str, [i32; 4], [i32; 3], f64)> = Vec::new();
+    for &(lbl, mv) in &momenta {
+        for &qp in &su3_off_sectors {
+            tasks_su3_multi.push((lbl, mv, qp, 0.20));
+        }
+    }
+
+    let (points, su3_multisector_audits, q_perp_zero_sector_audits, gauge_cov_and_controls, full_bz_su2) =
+        thread::scope(|s| {
         let geom_ref = &geom;
         let su2_ref = &su2_tbl;
         let su3_ref = &su3_tbl;
@@ -2548,6 +2561,69 @@ fn run_part1(mode: RunMode) -> Part1Results {
         }
         for (lbl, mv, qp, eps) in tasks_su3 {
             h_pts.push(s.spawn(move || eval_momentum_point(geom_ref, su3_ref, lbl, mv, qp, eps)));
+        }
+
+        let mut h_su3_multi = Vec::new();
+        for (lbl, mv, qp, eps) in tasks_su3_multi {
+            h_su3_multi.push(
+                s.spawn(move || eval_momentum_point(geom_ref, su3_ref, lbl, mv, qp, eps)),
+            );
+        }
+
+        // Explicitly audit the excluded q_perp = (0, 0, 0) constant-transverse-momentum sector
+        // at flat (eps = 0) and curved (eps = 0.20) backgrounds for SU(2) and SU(3).
+        let mut h_q0 = Vec::new();
+        let q0_cases: [(&LieGroupTables, &str, [i32; 4], f64); 4] = [
+            (su2_ref, "k=(pi/2,pi/2,0,0)", [1, 1, 0, 0], 0.0),
+            (su2_ref, "k=(pi/2,pi/2,0,0)", [1, 1, 0, 0], 0.20),
+            (su3_ref, "k=(pi/2,pi/2,0,0)", [1, 1, 0, 0], 0.0),
+            (su3_ref, "k=(pi/2,pi/2,0,0)", [1, 1, 0, 0], 0.20),
+        ];
+        for (tbl_q0, lbl, mv, eps) in q0_cases {
+            h_q0.push(s.spawn(move || {
+                let d = tbl_q0.d;
+                let n0 = 48 * d;
+                let (links, _) = geom_ref.build_curved_momentum_links_iv(tbl_q0, mv, eps);
+                let (h0_iv, _, _, _, _) = geom_ref.assemble_bloch_hessian_iv(
+                    tbl_q0,
+                    mv,
+                    [0, 0, 0],
+                    &links,
+                    ALPHA_GF,
+                    true,
+                );
+                let h0_f: Vec<C64> = h0_iv
+                    .iter()
+                    .map(|z| C64::new(z.re.mid(), z.im.mid()))
+                    .collect();
+                let (min_eig, zero_cnt) = herm_min_eig_and_zero_count_f64(n0, &h0_f, 1e-9);
+                let mut ok = false;
+                let mut floor = 0.0f64;
+                if min_eig > 1e-5 {
+                    let mu0 = min_eig * 0.96;
+                    let mut h_sh = h0_iv.clone();
+                    let mu_iv = Iv::point(mu0);
+                    for i in 0..n0 {
+                        h_sh[i * n0 + i] = CIv::from_real(h_sh[i * n0 + i].re.sub(mu_iv));
+                    }
+                    if cholesky_herm_pd_iv(n0, &h_sh).is_some() {
+                        ok = true;
+                        floor = mu0;
+                    }
+                } else {
+                    ok = cholesky_herm_pd_iv(n0, &h0_iv).is_some();
+                }
+                QPerpZeroSectorReport {
+                    group: tbl_q0.group.name().to_string(),
+                    momentum_label: lbl.to_string(),
+                    epsilon: eps,
+                    q_perp: [0, 0, 0],
+                    step0_min_eig: min_eig,
+                    step0_zero_modes: zero_cnt,
+                    step0_iv_pd_ok: ok,
+                    step0_iv_certified_floor: floor,
+                }
+            }));
         }
 
         let mut h_cov = Vec::new();
@@ -2649,10 +2725,13 @@ fn run_part1(mode: RunMode) -> Part1Results {
         }
 
         let pts: Vec<MomentumPointReport> = h_pts.into_iter().map(|h| h.join().unwrap()).collect();
+        let su3_multi: Vec<MomentumPointReport> =
+            h_su3_multi.into_iter().map(|h| h.join().unwrap()).collect();
+        let q0s: Vec<QPerpZeroSectorReport> = h_q0.into_iter().map(|h| h.join().unwrap()).collect();
         let covs: Vec<MomentumGaugeCovReport> =
             h_cov.into_iter().map(|h| h.join().unwrap()).collect();
         let bzs: Vec<FullBzSu2SweepSummary> = h_bz.into_iter().map(|h| h.join().unwrap()).collect();
-        (pts, covs, bzs)
+        (pts, su3_multi, q0s, covs, bzs)
     });
 
     Part1Results {
@@ -2665,6 +2744,8 @@ fn run_part1(mode: RunMode) -> Part1Results {
         su3_step2_saddle_dim: (48 + 8 + 4) * 8,
         gershgorin_demo_lb_iv,
         points,
+        su3_multisector_audits,
+        q_perp_zero_sector_audits,
         full_bz_su2,
         gauge_cov_and_controls,
     }
@@ -2909,6 +2990,7 @@ fn audit_neuberger_overlap_2d(l: usize, q_charge: i32) -> OverlapZeroModeReport 
 #[derive(Clone, Debug)]
 struct DomainWallSlabPoint {
     l_slab: usize,
+    matrix_dim: usize,
     g_smg: f64,
     delta_mirror_input: f64,
     physical_mode_energy: f64,
@@ -2916,27 +2998,25 @@ struct DomainWallSlabPoint {
     physical_mode_chirality: f64,
     mirror_mode_energy: f64,
     wall_to_wall_mixing: f64,
+    zero_mode_wall0_weight: f64,
+    zero_mode_aux_weight: f64,
 }
 
-/// Exact 5th-dimension domain-wall slab (L_s in {4, 6, 8}) coupling physical wall s=0 (free)
-/// through bulk mass M_5 = 0.60 (decay rate rho = 1 - M_5 = 0.40, m_bulk = -ln(0.40) = 0.9163)
-/// to mirror wall s=L_s-1 carrying symmetric SMG gap Delta_mirror (via auxiliary mirror partner
-/// reproducing the exact Luttinger-zero self-energy Sigma(omega) = Delta_mirror^2 / omega!).
+/// Single-particle effective Luttinger-pole auxiliary-site domain-wall slab proxy (L_s in {4, 6, 8})
+/// coupling physical wall s=0 (free) through bulk mass M_5 = 0.60 (decay rate rho = 1 - M_5 = 0.40)
+/// to mirror wall s=L_s-1 coupled to one auxiliary site |aux> with strength delta_mirror (reproducing
+/// the single-particle Luttinger-zero self-energy Sigma_R(omega) = delta_mirror^2 / omega).
+///
+/// NOTE: This is a single-particle effective Luttinger-pole proxy (not a many-body 5D slab).
+/// Its matrix dimension is FIXED at odd dim = 2 * L_s + 1 for ALL delta_mirror >= 0 (no discontinuous
+/// dimension-dropping `if` branch). By Lieb's bipartite theorem (L_s + 1 A-sites vs L_s B-sites),
+/// an exact E = 0 mode exists for all delta_mirror >= 0 with v[2s] ~ rho^s, v[aux] = -v[0] rho^{L_s}/delta_mirror.
+/// As delta_mirror -> 0 continuously, that exact E = 0 mode delocalizes continuously onto |aux>
+/// (zero_mode_wall0_weight -> 0, zero_mode_aux_weight -> 1), while the physical-wall weight transfers
+/// smoothly to the +/-E_free vector-like Dirac pair (chi_phys -> 0, E_mirror -> E_free, mixing -> O(1)).
 fn solve_domain_wall_slab(l_s: usize, g_smg: f64, delta_mirror: f64) -> DomainWallSlabPoint {
     let m5 = 0.60f64;
-    // Basis: 2 * l_s domain-wall spinors (s, L/R) + 1 auxiliary symmetric mirror-pole mode chi_mirror
-    // (total dim = 2*l_s + 1 when delta_mirror > 0, or 2*l_s when delta_mirror == 0).
-    // Domain-wall 1D Hermitian Dirac Hamiltonian along 5th coordinate s = 0..l_s-1:
-    //   H_5D = sum_s (1 - m5) (|s, L><s, R| + h.c.) - sum_{s=0}^{l_s-2} (|s, R><s+1, L| + h.c.)
-    // Check zero-mode profile at L_s -> infinity:
-    //   Left mode at s=0: psi_L(s) = (1 - m5)^s, decays as 0.4^s toward s = L_s - 1!
-    //   Right mode at s=L_s-1: psi_R(s) = (1 - m5)^{L_s - 1 - s}, localized on mirror wall!
-    // Mirror-wall symmetric SMG coupling: couples ONLY |s=L_s-1, R> to auxiliary chiral-symmetric
-    // composite partner |aux> with strength Delta_mirror, generating exact self-energy
-    // Sigma_R(omega) = Delta_mirror^2 / omega (Luttinger zero at omega = 0, zero <psi_bar psi>!)
-    // while leaving |s=0, L> strictly massless up to exponential overlap (1 - m5)^{L_s}!
-    let has_aux = delta_mirror > 1e-12;
-    let dim = if has_aux { 2 * l_s + 1 } else { 2 * l_s };
+    let dim = 2 * l_s + 1;
     let mut h = vec![0.0f64; dim * dim];
     let on_site = 1.0 - m5;
     for s in 0..l_s {
@@ -2950,15 +3030,26 @@ fn solve_domain_wall_slab(l_s: usize, g_smg: f64, delta_mirror: f64) -> DomainWa
             h[il_next * dim + ir] = -1.0;
         }
     }
-    if has_aux {
-        let ir_mir = 2 * (l_s - 1) + 1;
-        let iaux = 2 * l_s;
-        h[ir_mir * dim + iaux] = delta_mirror;
-        h[iaux * dim + ir_mir] = delta_mirror;
-    }
+    let ir_mir = 2 * (l_s - 1) + 1;
+    let iaux = 2 * l_s;
+    h[ir_mir * dim + iaux] = delta_mirror;
+    h[iaux * dim + ir_mir] = delta_mirror;
 
     let (evals, evecs) = eig_real_sym(dim, &h);
-    // Find physical mode (smallest |E| with strongest weight on s=0, L)
+
+    // Track the exact E = 0 bipartite null mode continuously across all delta_mirror >= 0
+    let mut zero_k = 0usize;
+    let mut zero_abs = f64::INFINITY;
+    for k in 0..dim {
+        if evals[k].abs() < zero_abs {
+            zero_abs = evals[k].abs();
+            zero_k = k;
+        }
+    }
+    let zero_mode_wall0_weight = evecs[0 * dim + zero_k].powi(2);
+    let zero_mode_aux_weight = evecs[iaux * dim + zero_k].powi(2);
+
+    // Find physical-wall mode (strongest weight on s=0, L) uniformly across all delta_mirror >= 0
     let mut best_phys = 0usize;
     let mut best_w0 = -1.0f64;
     for k in 0..dim {
@@ -2979,30 +3070,30 @@ fn solve_domain_wall_slab(l_s: usize, g_smg: f64, delta_mirror: f64) -> DomainWa
             w_mir_leak = wl + wr;
         }
     }
-    // Mirror-wall mode energy: smallest |E| among modes localized on mirror wall (s = l_s - 1, R)
+    // Mirror-wall mode energy: smallest |E| among modes with substantial mirror-wall (s = l_s - 1, R) weight
+    let mut max_wr_mir = 0.0f64;
+    for k in 0..dim {
+        let wr_mir = evecs[ir_mir * dim + k].powi(2);
+        if wr_mir > max_wr_mir {
+            max_wr_mir = wr_mir;
+        }
+    }
+    let wr_thresh = (0.25 * max_wr_mir).max(1e-6);
     let mut mir_e = f64::INFINITY;
     for k in 0..dim {
-        if has_aux && k == best_phys {
-            continue;
-        }
-        let wr_mir = evecs[(2 * (l_s - 1) + 1) * dim + k].powi(2);
-        if wr_mir > 0.15 {
+        let wr_mir = evecs[ir_mir * dim + k].powi(2);
+        if wr_mir >= wr_thresh {
             mir_e = mir_e.min(evals[k].abs());
         }
     }
     if !mir_e.is_finite() {
         mir_e = phys_e;
     }
-    // Direct wall-to-wall overlap mixing: (1 - m5)^l_s scale measured from the free slab (g=0)
-    // and live mirror leakage amplitude sqrt(w_mir_leak) when g > 0!
-    let mixing = if has_aux {
-        w_mir_leak.sqrt()
-    } else {
-        phys_e
-    };
+    let mixing = w_mir_leak.sqrt();
 
     DomainWallSlabPoint {
         l_slab: l_s,
+        matrix_dim: dim,
         g_smg,
         delta_mirror_input: delta_mirror,
         physical_mode_energy: phys_e,
@@ -3010,6 +3101,8 @@ fn solve_domain_wall_slab(l_s: usize, g_smg: f64, delta_mirror: f64) -> DomainWa
         physical_mode_chirality: chi_phys,
         mirror_mode_energy: mir_e,
         wall_to_wall_mixing: mixing,
+        zero_mode_wall0_weight,
+        zero_mode_aux_weight,
     }
 }
 
@@ -4181,9 +4274,11 @@ fn aggregate_gauge_orbit(
 struct Part2Results {
     overlap_audits: Vec<OverlapZeroModeReport>,
     domain_wall_slabs: Vec<DomainWallSlabPoint>,
+    domain_wall_crossover_sweep: Vec<DomainWallSlabPoint>,
     mirror_sweeps: Vec<MirrorManyBodyRecord>,
     gauge_orbit_ensembles: Vec<GaugeOrbitEnsembleSummary>,
     yukawa_condensate_controls: Vec<MirrorManyBodyRecord>,
+    gs_3f_stable_controls: Vec<MirrorManyBodyRecord>,
     gs_3f_bound_state_controls: Vec<MirrorManyBodyRecord>,
     max_smg_condensate_all_l: f64,
     min_yukawa_condensate_all_l: f64,
@@ -4210,8 +4305,8 @@ fn run_part2(mode: RunMode) -> Part2Results {
         .collect();
 
     // 1. Exact Neuberger overlap D_ov on L = 4, 6, 8 (Q = 1 topological sector + Q = 0 control)
-    //    and main L = 4, 6, 8 many-body SMG sweeps in parallel!
-    let (overlap_audits, mirror_sweeps, yukawa_controls, gs_3f_controls, ensembles) =
+    //    and main L = 4, 6, 8 1D-ring atomic-regime (t_hop = 0.20) many-body SMG sweeps in parallel.
+    let (overlap_audits, mirror_sweeps, yukawa_controls, gs_3f_stable, gs_3f_controls, ensembles) =
         thread::scope(|s| {
             let tbl_ref = &tbl;
             let haar_ref = &haar_nodes;
@@ -4266,14 +4361,36 @@ fn run_part2(mode: RunMode) -> Part2Results {
                 }));
             }
 
-            // Golterman-Shamir Positive Control B: SU(2)-invariant synthetic 3f composite bound-state detector
-            // At g_SMG = 1.0, bare 3f excitation is ~29.73, so lambda_3f = 28.5 pulls Delta_3f cleanly into (0.4, 1.4) while Delta_1 ~ 13.8!
+            // Golterman-Shamir Positive Control B1 (Vacuum-Stable Regime):
+            // lambda_3f = 21.0 pulls Delta_3f cleanly below Delta_1 (~8.7 < 13.8, breaking Delta_3f > 2 Delta_1)
+            // while keeping ALL multi-fermion gaps strictly positive (Delta_5f > +3.5 > 0, no 2-bond clustering instability).
+            let mut h_3f_stable = Vec::new();
+            for &l in &l_list {
+                h_3f_stable.push(s.spawn(move || {
+                    solve_spin7_many_body_extended(
+                        tbl_ref,
+                        &format!("L{l}_GS3f_stable_lam=21.0"),
+                        l,
+                        1.0,
+                        t_hop,
+                        0.0,
+                        0.0,
+                        21.0,
+                        lanczos_steps,
+                        true,
+                    )
+                }));
+            }
+
+            // Golterman-Shamir Positive Control B2 (Over-Coupled Instability Boundary):
+            // lambda_3f = 28.5 > Delta_5f / 2 (~22.85) pulls Delta_3f near zero (~0.88..1.32, > 200x Lehmann peak)
+            // while driving Delta_5f < 0 (~ -11.01) via 2-bond (4,3,4) clustering, explicitly mapping the instability ceiling.
             let mut h_3f = Vec::new();
             for &l in &l_list {
                 h_3f.push(s.spawn(move || {
                     solve_spin7_many_body_extended(
                         tbl_ref,
-                        &format!("L{l}_GS3f_lam=28.5"),
+                        &format!("L{l}_GS3f_overcoupled_lam=28.5"),
                         l,
                         1.0,
                         t_hop,
@@ -4355,16 +4472,18 @@ fn run_part2(mode: RunMode) -> Part2Results {
                 h_sw.into_iter().map(|h| h.join().unwrap()).collect();
             let yuks: Vec<MirrorManyBodyRecord> =
                 h_yuk.into_iter().map(|h| h.join().unwrap()).collect();
+            let gs3_st: Vec<MirrorManyBodyRecord> =
+                h_3f_stable.into_iter().map(|h| h.join().unwrap()).collect();
             let gs3s: Vec<MirrorManyBodyRecord> =
                 h_3f.into_iter().map(|h| h.join().unwrap()).collect();
             let mut enss = Vec::new();
             for h in h_ens {
                 enss.extend(h.join().unwrap());
             }
-            (ovs, sws, yuks, gs3s, enss)
+            (ovs, sws, yuks, gs3_st, gs3s, enss)
         });
 
-    // Build coupled L_s = 4, 6, 8 domain-wall slabs using the measured many-body Delta_1(L, g_SMG)!
+    // Build coupled L_s = 4, 6, 8 single-particle Luttinger-pole auxiliary-site domain-wall proxies
     let mut domain_wall_slabs = Vec::new();
     for rec in &mirror_sweeps {
         domain_wall_slabs.push(solve_domain_wall_slab(
@@ -4372,6 +4491,15 @@ fn run_part2(mode: RunMode) -> Part2Results {
             rec.g_smg,
             rec.delta_1,
         ));
+    }
+
+    // Continuous delta_mirror -> 0 crossover sweep at FIXED matrix dimension 2 * L_s + 1
+    let mut domain_wall_crossover_sweep = Vec::new();
+    let crossover_deltas = [1.0, 0.5, 0.2, 0.05, 0.01, 0.001, 0.0];
+    for &ls in &[4usize, 8usize] {
+        for &dm in &crossover_deltas {
+            domain_wall_crossover_sweep.push(solve_domain_wall_slab(ls, dm / 14.0, dm));
+        }
     }
 
     let max_smg_condensate_all_l = mirror_sweeps
@@ -4387,9 +4515,11 @@ fn run_part2(mode: RunMode) -> Part2Results {
     Part2Results {
         overlap_audits,
         domain_wall_slabs,
+        domain_wall_crossover_sweep,
         mirror_sweeps,
         gauge_orbit_ensembles: ensembles,
         yukawa_condensate_controls: yukawa_controls,
+        gs_3f_stable_controls: gs_3f_stable,
         gs_3f_bound_state_controls: gs_3f_controls,
         max_smg_condensate_all_l,
         min_yukawa_condensate_all_l,
@@ -4421,6 +4551,8 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, p1: &Part1Results, p2: &Part2R
     s.push_str("  \"epistemic_boundaries\": {\n");
     s.push_str("    \"fp03_nonzero_k_curved_4pow4_torus_audited\": true,\n");
     s.push_str("    \"fp03_curved_acoustic_optical_mixing_audited\": true,\n");
+    s.push_str("    \"fp03_blocking_scope\": \"1d_longitudinal_slice_plus_root_group_fixed_q_perp\",\n");
+    s.push_str("    \"fp03_full_4d_transverse_folding_blocking_audited\": false,\n");
     s.push_str("    \"fp03_su2_dobrushin_strong_coupling_beta_max\": ");
     s.push_str(&fmt_f64(SU2_DOBRUSHIN_BETA_MAX));
     s.push_str(",\n");
@@ -4437,11 +4569,15 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, p1: &Part1Results, p2: &Part2R
     s.push_str("    \"infinite_volume_all_scale_nonlinear_balaban_rg_proved\": false,\n");
     s.push_str("    \"continuum_4d_ym_mass_gap_proved\": false,\n");
     s.push_str("    \"fp04_extended_l6_l8_audited\": true,\n");
+    s.push_str("    \"fp04_domain_wall_proxy_model\": \"single_particle_effective_luttinger_pole_auxiliary_site_ssh_proxy\",\n");
+    s.push_str("    \"fp04_many_body_geometry\": \"1d_periodic_ring_single_holonomy_theta_atomic_t0p20\",\n");
+    s.push_str("    \"fp04_kw_residual_scope\": \"ground_state_only\",\n");
     s.push_str("    \"infinite_volume_unquenched_continuum_chiral_lgt_proved\": false\n");
     s.push_str("  },\n");
 
     // Part 1
     s.push_str("  \"part1_curved_momentum_d4_rg\": {\n");
+    s.push_str("    \"blocking_scope\": \"1d_longitudinal_slice_plus_root_group_fixed_q_perp\",\n");
     s.push_str(&format!("    \"torus_sites\": {},\n", p1.torus_sites));
     s.push_str(&format!("    \"torus_edges\": {},\n", p1.torus_edges));
     s.push_str(&format!("    \"torus_plaquettes\": {},\n", p1.torus_plaquettes));
@@ -4460,29 +4596,52 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, p1: &Part1Results, p2: &Part2R
         fmt_f64(p1.gershgorin_demo_lb_iv)
     ));
 
-    s.push_str("    \"momentum_sweep\": [\n");
-    for (i, pt) in p1.points.iter().enumerate() {
-        let comma = if i + 1 < p1.points.len() { "," } else { "" };
+    let push_mom_list = |s: &mut String, key: &str, pts: &[MomentumPointReport]| {
+        s.push_str(&format!("    \"{key}\": [\n"));
+        for (i, pt) in pts.iter().enumerate() {
+            let comma = if i + 1 < pts.len() { "," } else { "" };
+            s.push_str(&format!(
+                "      {{\"group\": \"{}\", \"momentum\": \"{}\", \"m_vec\": [{},{},{},{}], \"q_perp\": [{},{},{}], \"epsilon\": {}, \"f_bg_max_hi\": {}, \"f_bg_spatial_variation\": {}, \"nonabelian_comm_norm\": {}, \"acoustic_optical_mixing_norm\": {}, \"step0_diag_min_eig\": {}, \"step0_iv_certified_floor\": {}, \"step0_iv_pd_ok\": {}, \"step2_diag_min_eig\": {}, \"step2_iv_certified_floor\": {}, \"step2_iv_min_pivot_lo\": {}, \"step2_iv_pd_ok\": {}, \"harmonic_theory_step2_floor\": {}, \"max_iv_entry_width\": {}}}{}\n",
+                pt.group,
+                pt.momentum_label,
+                pt.m_vec[0], pt.m_vec[1], pt.m_vec[2], pt.m_vec[3],
+                pt.q_perp[0], pt.q_perp[1], pt.q_perp[2],
+                fmt_f64(pt.epsilon),
+                fmt_f64(pt.f_bg_max_hi),
+                fmt_f64(pt.f_bg_spatial_variation),
+                fmt_f64(pt.nonabelian_comm_norm),
+                fmt_f64(pt.acoustic_optical_mixing_norm),
+                fmt_f64(pt.step0_diag_min_eig),
+                fmt_f64(pt.step0_iv_certified_floor),
+                pt.step0_iv_pd_ok,
+                fmt_f64(pt.step2_diag_min_eig),
+                fmt_f64(pt.step2_iv_certified_floor),
+                fmt_f64(pt.step2_iv_min_pivot_lo),
+                pt.step2_iv_pd_ok,
+                fmt_f64(pt.harmonic_theory_step2_floor),
+                fmt_f64(pt.max_iv_entry_width),
+                comma
+            ));
+        }
+        s.push_str("    ],\n");
+    };
+
+    push_mom_list(&mut s, "momentum_sweep", &p1.points);
+    push_mom_list(&mut s, "su3_multisector_audits", &p1.su3_multisector_audits);
+
+    s.push_str("    \"q_perp_zero_sector_audits\": [\n");
+    for (i, q0) in p1.q_perp_zero_sector_audits.iter().enumerate() {
+        let comma = if i + 1 < p1.q_perp_zero_sector_audits.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"group\": \"{}\", \"momentum\": \"{}\", \"m_vec\": [{},{},{},{}], \"q_perp\": [{},{},{}], \"epsilon\": {}, \"f_bg_max_hi\": {}, \"f_bg_spatial_variation\": {}, \"nonabelian_comm_norm\": {}, \"acoustic_optical_mixing_norm\": {}, \"step0_diag_min_eig\": {}, \"step0_iv_certified_floor\": {}, \"step0_iv_pd_ok\": {}, \"step2_diag_min_eig\": {}, \"step2_iv_certified_floor\": {}, \"step2_iv_min_pivot_lo\": {}, \"step2_iv_pd_ok\": {}, \"harmonic_theory_step2_floor\": {}, \"max_iv_entry_width\": {}}}{}\n",
-            pt.group,
-            pt.momentum_label,
-            pt.m_vec[0], pt.m_vec[1], pt.m_vec[2], pt.m_vec[3],
-            pt.q_perp[0], pt.q_perp[1], pt.q_perp[2],
-            fmt_f64(pt.epsilon),
-            fmt_f64(pt.f_bg_max_hi),
-            fmt_f64(pt.f_bg_spatial_variation),
-            fmt_f64(pt.nonabelian_comm_norm),
-            fmt_f64(pt.acoustic_optical_mixing_norm),
-            fmt_f64(pt.step0_diag_min_eig),
-            fmt_f64(pt.step0_iv_certified_floor),
-            pt.step0_iv_pd_ok,
-            fmt_f64(pt.step2_diag_min_eig),
-            fmt_f64(pt.step2_iv_certified_floor),
-            fmt_f64(pt.step2_iv_min_pivot_lo),
-            pt.step2_iv_pd_ok,
-            fmt_f64(pt.harmonic_theory_step2_floor),
-            fmt_f64(pt.max_iv_entry_width),
+            "      {{\"group\": \"{}\", \"momentum\": \"{}\", \"epsilon\": {}, \"q_perp\": [{},{},{}], \"step0_min_eig\": {}, \"step0_zero_modes\": {}, \"step0_iv_pd_ok\": {}, \"step0_iv_certified_floor\": {}}}{}\n",
+            q0.group,
+            q0.momentum_label,
+            fmt_f64(q0.epsilon),
+            q0.q_perp[0], q0.q_perp[1], q0.q_perp[2],
+            fmt_f64(q0.step0_min_eig),
+            q0.step0_zero_modes,
+            q0.step0_iv_pd_ok,
+            fmt_f64(q0.step0_iv_certified_floor),
             comma
         ));
     }
@@ -4533,6 +4692,10 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, p1: &Part1Results, p2: &Part2R
 
     // Part 2
     s.push_str("  \"part2_extended_chiral_mirrors\": {\n");
+    s.push_str("    \"domain_wall_proxy_model\": \"single_particle_effective_luttinger_pole_auxiliary_site_ssh_proxy\",\n");
+    s.push_str("    \"many_body_geometry\": \"1d_periodic_ring_single_holonomy_theta\",\n");
+    s.push_str("    \"many_body_hopping_t\": 0.2,\n");
+    s.push_str("    \"kw_residual_scope\": \"ground_state_only\",\n");
     s.push_str(&format!(
         "    \"max_smg_condensate_all_l\": {},\n",
         fmt_f64(p2.max_smg_condensate_all_l)
@@ -4560,23 +4723,35 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, p1: &Part1Results, p2: &Part2R
     }
     s.push_str("    ],\n");
 
-    s.push_str("    \"domain_wall_slabs\": [\n");
-    for (i, dw) in p2.domain_wall_slabs.iter().enumerate() {
-        let comma = if i + 1 < p2.domain_wall_slabs.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"l_slab\": {}, \"g_smg\": {}, \"delta_mirror_input\": {}, \"physical_mode_energy\": {}, \"physical_mode_wall0_weight\": {}, \"physical_mode_chirality\": {}, \"mirror_mode_energy\": {}, \"wall_to_wall_mixing\": {}}}{}\n",
-            dw.l_slab,
-            fmt_f64(dw.g_smg),
-            fmt_f64(dw.delta_mirror_input),
-            fmt_f64(dw.physical_mode_energy),
-            fmt_f64(dw.physical_mode_wall0_weight),
-            fmt_f64(dw.physical_mode_chirality),
-            fmt_f64(dw.mirror_mode_energy),
-            fmt_f64(dw.wall_to_wall_mixing),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
+    let push_dw_list = |s: &mut String, key: &str, list: &[DomainWallSlabPoint]| {
+        s.push_str(&format!("    \"{key}\": [\n"));
+        for (i, dw) in list.iter().enumerate() {
+            let comma = if i + 1 < list.len() { "," } else { "" };
+            s.push_str(&format!(
+                "      {{\"l_slab\": {}, \"matrix_dim\": {}, \"g_smg\": {}, \"delta_mirror_input\": {}, \"physical_mode_energy\": {}, \"physical_mode_wall0_weight\": {}, \"physical_mode_chirality\": {}, \"mirror_mode_energy\": {}, \"wall_to_wall_mixing\": {}, \"zero_mode_wall0_weight\": {}, \"zero_mode_aux_weight\": {}}}{}\n",
+                dw.l_slab,
+                dw.matrix_dim,
+                fmt_f64(dw.g_smg),
+                fmt_f64(dw.delta_mirror_input),
+                fmt_f64(dw.physical_mode_energy),
+                fmt_f64(dw.physical_mode_wall0_weight),
+                fmt_f64(dw.physical_mode_chirality),
+                fmt_f64(dw.mirror_mode_energy),
+                fmt_f64(dw.wall_to_wall_mixing),
+                fmt_f64(dw.zero_mode_wall0_weight),
+                fmt_f64(dw.zero_mode_aux_weight),
+                comma
+            ));
+        }
+        s.push_str("    ],\n");
+    };
+
+    push_dw_list(&mut s, "domain_wall_slabs", &p2.domain_wall_slabs);
+    push_dw_list(
+        &mut s,
+        "domain_wall_crossover_sweep",
+        &p2.domain_wall_crossover_sweep,
+    );
 
     let push_mirror_list = |s: &mut String, name: &str, list: &[MirrorManyBodyRecord], trailing: bool| {
         s.push_str(&format!("    \"{name}\": [\n"));
@@ -4615,6 +4790,12 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, p1: &Part1Results, p2: &Part2R
         &mut s,
         "yukawa_condensate_controls",
         &p2.yukawa_condensate_controls,
+        true,
+    );
+    push_mirror_list(
+        &mut s,
+        "gs_3f_stable_controls",
+        &p2.gs_3f_stable_controls,
         true,
     );
     push_mirror_list(
@@ -4966,17 +5147,33 @@ mod tests {
     }
 
     #[test]
-    fn test_domain_wall_exponential_decay_l4_l6_l8() {
+    fn test_domain_wall_exponential_decay_and_continuous_crossover() {
         let dw4 = solve_domain_wall_slab(4, 1.0, 13.8);
         let dw6 = solve_domain_wall_slab(6, 1.0, 13.8);
         let dw8 = solve_domain_wall_slab(8, 1.0, 13.8);
+        assert_eq!(dw4.matrix_dim, 9);
+        assert_eq!(dw6.matrix_dim, 13);
+        assert_eq!(dw8.matrix_dim, 17);
         assert!(dw4.wall_to_wall_mixing > dw6.wall_to_wall_mixing);
         assert!(dw6.wall_to_wall_mixing > dw8.wall_to_wall_mixing);
         assert!(dw8.wall_to_wall_mixing < 2e-3);
         assert!(dw8.mirror_mode_energy > 10.0);
         assert!(dw8.physical_mode_energy < 1e-3);
-        // g_smg = 0 control: mirror fails to decouple
+        // Continuous crossover at fixed dim = 2 * L_s + 1 = 9 as delta_mirror -> 0 (no dimension jump)
+        let deltas = [1.0, 0.5, 0.2, 0.05, 0.01, 0.001, 0.0];
+        let mut prev_w0 = 1.0;
+        for &dm in &deltas {
+            let pt = solve_domain_wall_slab(4, dm / 14.0, dm);
+            assert_eq!(pt.matrix_dim, 9);
+            assert!(pt.zero_mode_wall0_weight <= prev_w0 + 1e-12);
+            prev_w0 = pt.zero_mode_wall0_weight;
+        }
         let dw8_g0 = solve_domain_wall_slab(8, 0.0, 0.0);
+        assert_eq!(dw8_g0.matrix_dim, 17);
+        assert!(dw8_g0.zero_mode_wall0_weight < 1e-12);
+        assert!((dw8_g0.zero_mode_aux_weight - 1.0).abs() < 1e-12);
         assert!(dw8_g0.mirror_mode_energy < 1e-2);
+        assert!(dw8_g0.physical_mode_chirality.abs() < 1e-10);
+        assert!(dw8_g0.wall_to_wall_mixing > 0.5);
     }
 }

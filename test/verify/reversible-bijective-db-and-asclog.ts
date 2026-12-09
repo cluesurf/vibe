@@ -43,6 +43,7 @@ import {
   runAscEGraphBenchmark,
   runAscLogDatalogBenchmark,
   runBijectiveFsmBenchmark,
+  runScaledAscEGraphBenchmark,
   runWakeDBBenchmark,
   sum3AddTrit,
   sum3SubTrit,
@@ -116,18 +117,34 @@ interface MultiViewRow {
   readonly views_exact: number
   readonly secondary_indexes_asclog: number
   readonly secondary_indexes_btree: number
+  readonly sperner_indexes_btree: number
+  readonly sperner_views_exact: number
+  readonly sperner_exact_query_parity: boolean
   readonly asclog_tuple_bytes: number
+  readonly asclog_packed_48bit_bytes: number
+  readonly compact_col_bytes: number
+  readonly compact_primary_bytes: number
   readonly btree_secondary_index_entries: number
   readonly btree_total_logical_bytes: number
+  readonly sperner_secondary_index_entries: number
+  readonly sperner_total_logical_bytes: number
+  readonly sperner_compact_total_bytes: number
   readonly index_entry_amplification: number
+  readonly sperner_index_entry_amplification: number
   readonly storage_byte_amplification: number
+  readonly sperner_byte_amplification: number
+  readonly sperner_compact_byte_amplification: number
+  readonly sperner_compact_vs_packed48_amplification: number
   readonly asclog_total_matches: number
   readonly btree_total_matches: number
+  readonly sperner_total_matches: number
   readonly exact_query_parity: boolean
   readonly mixed_cmp_range_exact: boolean
   readonly asclog_cpu_scan_total_us: number
   readonly btree_lookup_total_us: number
+  readonly sperner_lookup_total_us: number
   readonly btree_index_build_ms: number
+  readonly sperner_index_build_ms: number
   readonly hyperbolic_round_trip_hops_per_view: number
   readonly resorts_performed: number
 }
@@ -141,6 +158,8 @@ interface DatalogAndEGraphJson {
   readonly triangles_naive_ref: number
   readonly semi_naive_rounds: number
   readonly naive_ref_rounds: number
+  readonly asclog_datalog_sweeps_executed: number
+  readonly asclog_datalog_words_scanned: number
   readonly reach_hash_semi_naive: string
   readonly reach_hash_naive_ref: string
   readonly triangle_hash_semi_naive: string
@@ -153,11 +172,21 @@ interface DatalogAndEGraphJson {
   readonly egraph_final_classes: number
   readonly egraph_rewrite_rounds: number
   readonly egraph_total_merges: number
+  readonly egraph_asclog_sweeps_executed: number
   readonly egraph_congruence_violations: number
   readonly egraph_denotation_violations: number
   readonly egraph_rebuild_idempotent: boolean
   readonly egraph_targets_proven: number
   readonly egraph_targets_total: number
+  readonly egraph_scaled_initial_nodes: number
+  readonly egraph_scaled_final_canonical_nodes: number
+  readonly egraph_scaled_final_classes: number
+  readonly egraph_scaled_asclog_sweeps_executed: number
+  readonly egraph_scaled_congruence_violations: number
+  readonly egraph_scaled_denotation_violations: number
+  readonly egraph_scaled_rebuild_idempotent: boolean
+  readonly egraph_scaled_targets_proven: number
+  readonly egraph_scaled_targets_total: number
 }
 
 interface ScrubStopJson {
@@ -183,15 +212,30 @@ interface WakeDBJson {
   readonly cusp_shell_counts: readonly number[]
   readonly all_cusp_centers_on_hyperboloid: boolean
   readonly all_cusp_centers_unique: boolean
+  readonly cusp_records_verified_during_scrub: number
   readonly all_scrubs_exact: boolean
   readonly total_bit_drift: number
   readonly total_row_drift: number
   readonly wake_bytes_per_tx: number
+  readonly wake_packed_48bit_bytes_per_tx: number
+  readonly rust_wake_record_struct_bytes: number
   readonly total_wake_bytes: number
+  readonly total_wake_packed_48bit_bytes: number
+  readonly total_wake_rust_struct_bytes: number
+  readonly xor_wal_bytes_per_tx: number
+  readonly xor_wal_total_bytes: number
+  readonly xor_wal_all_scrubs_exact: boolean
+  readonly xor_wal_total_bit_drift: number
+  readonly xor_wal_commit_ms: number
+  readonly xor_wal_scrub_tour_ms: number
+  readonly wake_logical_vs_xor_wal_ratio: number
+  readonly wake_packed_vs_xor_wal_ratio: number
   readonly full_snapshot_total_bytes: number
   readonly storage_compression_vs_snapshots: number
   readonly irreversible_overwrite_collisions: number
   readonly irreversible_exact_recoverable: boolean
+  readonly cusp_alloc_ms: number
+  readonly tx_apply_ms: number
   readonly tx_commit_ms: number
   readonly scrub_tour_ms: number
   readonly scrub_stops: readonly ScrubStopJson[]
@@ -202,14 +246,23 @@ interface BijectiveFsmJson {
   readonly n_steps_per_saga: number
   readonly total_rollbacks_tested: number
   readonly exact_rollbacks: number
+  readonly wakedb_coupled_rollbacks_exact: number
   readonly leaked_lock_count: number
   readonly residual_ancilla_count: number
   readonly hand_written_undo_handlers: number
   readonly all_rollbacks_exact: boolean
+  readonly domain_guard_rejects_underflow: boolean
+  readonly step4_swap_observable: boolean
+  readonly locked_interleaved_conflict_rejected: boolean
+  readonly locked_interleaved_reg6_after_abort: number
+  readonly locked_interleaved_exact_restored: boolean
+  readonly unlocked_interleaved_reg6_corrupted: number
+  readonly overwrite_negative_control_distinct_inputs: number
   readonly overwrite_negative_control_collisions: number
 }
 
 interface RustResultsJson {
+  readonly schema_version: string
   readonly mode: string
   readonly wall_ms: number
   readonly word_slots: number
@@ -220,11 +273,12 @@ interface RustResultsJson {
 }
 
 // =================================================================================================
-// GATE RBDA-1: ASCLOG 2^n - 2 MULTI-VIEW COMPLETENESS & INDEX AMPLIFICATION PARITY
+// GATE RBDA-1: ASCLOG 2^n - 2 MULTI-VIEW COMPLETENESS & SPERNER COMPOSITE B-TREE PARITY
 // =================================================================================================
 
 function gate1AscLogMultiView(full: RustResultsJson, smoke: RustResultsJson): void {
   const t0 = performance.now()
+  assert(full.schema_version === 'v2' && smoke.schema_version === 'v2', 'Expected schema_version v2')
   assert(full.word_slots === 24 && smoke.word_slots === 24, 'Expected 24-slot ternary words')
   assert(full.wall_ms < 4000, `Rust full benchmark exceeded 4 s budget: ${full.wall_ms} ms`)
   assert(full.part_a_asclog_multiview.length === 2, 'Expected 4-col and 6-col rows in full JSON')
@@ -233,17 +287,49 @@ function gate1AscLogMultiView(full: RustResultsJson, smoke: RustResultsJson): vo
   const r6Full = full.part_a_asclog_multiview[1]!
 
   assert(r4Full.n_cols === 4 && r4Full.n_tuples === 10000, 'Expected 4-col N=10,000 in full')
-  assert(r4Full.expected_views === 14 && r4Full.views_exact === 14, '4-col must match 14/14 views')
+  assert(
+    r4Full.expected_views === 14 &&
+      r4Full.views_exact === 14 &&
+      r4Full.sperner_views_exact === 14 &&
+      r4Full.sperner_exact_query_parity,
+    '4-col must match 14/14 views on both naive and Sperner B-trees',
+  )
   assert(r4Full.exact_query_parity && r4Full.mixed_cmp_range_exact, '4-col parity & range failed')
-  assert(r4Full.secondary_indexes_asclog === 0 && r4Full.secondary_indexes_btree === 14, '4-col index counts')
-  assert(r4Full.index_entry_amplification === 14 && r4Full.storage_byte_amplification > 10, '4-col amplification')
+  assert(
+    r4Full.secondary_indexes_asclog === 0 &&
+      r4Full.secondary_indexes_btree === 14 &&
+      r4Full.sperner_indexes_btree === 6,
+    '4-col index counts (0 AscLog, 6 Sperner, 14 naive)',
+  )
+  assert(
+    Math.abs(r4Full.sperner_byte_amplification - 6.0) < 1e-3 &&
+      Math.abs(r4Full.sperner_compact_byte_amplification - 8.0) < 1e-3 &&
+      r4Full.storage_byte_amplification > 10,
+    '4-col Sperner (6.00x logical / 8.00x compact u16) and naive amplification mismatch',
+  )
   assert(r4Full.resorts_performed === 0, 'AscLog must perform 0 re-sorts')
 
   assert(r6Full.n_cols === 6 && r6Full.n_tuples === 10000, 'Expected 6-col N=10,000 in full')
-  assert(r6Full.expected_views === 62 && r6Full.views_exact === 62, '6-col must match 62/62 views')
+  assert(
+    r6Full.expected_views === 62 &&
+      r6Full.views_exact === 62 &&
+      r6Full.sperner_views_exact === 62 &&
+      r6Full.sperner_exact_query_parity,
+    '6-col must match 62/62 views on both naive and Sperner B-trees',
+  )
   assert(r6Full.exact_query_parity && r6Full.mixed_cmp_range_exact, '6-col parity & range failed')
-  assert(r6Full.secondary_indexes_asclog === 0 && r6Full.secondary_indexes_btree === 62, '6-col index counts')
-  assert(r6Full.index_entry_amplification === 62 && r6Full.storage_byte_amplification > 42, '6-col amplification')
+  assert(
+    r6Full.secondary_indexes_asclog === 0 &&
+      r6Full.secondary_indexes_btree === 62 &&
+      r6Full.sperner_indexes_btree === 20,
+    '6-col index counts (0 AscLog, 20 Sperner, 62 naive)',
+  )
+  assert(
+    Math.abs(r6Full.sperner_byte_amplification - 428 / 24) < 1e-3 &&
+      Math.abs(r6Full.sperner_compact_byte_amplification - 167 / 6) < 1e-3 &&
+      r6Full.storage_byte_amplification > 42,
+    '6-col Sperner (17.83x logical / 27.83x compact u8) and naive amplification mismatch',
+  )
   assert(r6Full.resorts_performed === 0, 'AscLog must perform 0 re-sorts')
 
   // Live TS cross-language parity with Rust smoke (N = 1,000, identical SplitMix64 seeds)
@@ -255,10 +341,19 @@ function gate1AscLogMultiView(full: RustResultsJson, smoke: RustResultsJson): vo
     t4.insertRawTupleUnchecked(tup)
   }
   const ts4 = t4.auditAllSimultaneousViews(137)
-  assert(ts4.exactQueryParity && ts4.viewsExactMatch === 14, 'Live TS 4-col 14/14 view parity failed')
+  assert(
+    ts4.exactQueryParity &&
+      ts4.spernerExactQueryParity &&
+      ts4.viewsExactMatch === 14 &&
+      ts4.spernerIndexesBTree === 6,
+    'Live TS 4-col 14/14 view & Sperner 6-tree parity failed',
+  )
   assert(
     ts4.ascLogQueryTotalMatches === r4Smoke.asclog_total_matches &&
-      ts4.btreeTotalIndexEntryBytes === r4Smoke.btree_total_logical_bytes,
+      ts4.spernerQueryTotalMatches === r4Smoke.sperner_total_matches &&
+      ts4.btreeTotalIndexEntryBytes === r4Smoke.btree_total_logical_bytes &&
+      ts4.spernerTotalLogicalBytes === r4Smoke.sperner_total_logical_bytes &&
+      ts4.spernerCompactTotalBytes === r4Smoke.sperner_compact_total_bytes,
     `Live TS vs Rust smoke 4-col mismatch: matches ${ts4.ascLogQueryTotalMatches} vs ${r4Smoke.asclog_total_matches}`,
   )
 
@@ -267,24 +362,33 @@ function gate1AscLogMultiView(full: RustResultsJson, smoke: RustResultsJson): vo
     t6.insertRawTupleUnchecked(tup)
   }
   const ts6 = t6.auditAllSimultaneousViews(137)
-  assert(ts6.exactQueryParity && ts6.viewsExactMatch === 62, 'Live TS 6-col 62/62 view parity failed')
+  assert(
+    ts6.exactQueryParity &&
+      ts6.spernerExactQueryParity &&
+      ts6.viewsExactMatch === 62 &&
+      ts6.spernerIndexesBTree === 20,
+    'Live TS 6-col 62/62 view & Sperner 20-tree parity failed',
+  )
   assert(
     ts6.ascLogQueryTotalMatches === r6Smoke.asclog_total_matches &&
-      ts6.btreeTotalIndexEntryBytes === r6Smoke.btree_total_logical_bytes,
+      ts6.spernerQueryTotalMatches === r6Smoke.sperner_total_matches &&
+      ts6.btreeTotalIndexEntryBytes === r6Smoke.btree_total_logical_bytes &&
+      ts6.spernerTotalLogicalBytes === r6Smoke.sperner_total_logical_bytes &&
+      ts6.spernerCompactTotalBytes === r6Smoke.sperner_compact_total_bytes,
     `Live TS vs Rust smoke 6-col mismatch: matches ${ts6.ascLogQueryTotalMatches} vs ${r6Smoke.asclog_total_matches}`,
   )
 
   recordGate(
     'RBDA-1',
     'Tier A',
-    'AscLog 2^n - 2 Multi-View Completeness, Index Amplification & TS/Rust Parity',
-    `Rust full N=10,000: 4-col 14/14 exact (1x vs 14x idx / ${r4Full.storage_byte_amplification.toFixed(2)}x bytes), 6-col 62/62 exact (1x vs 62x idx / ${r6Full.storage_byte_amplification.toFixed(2)}x bytes), live TS exact match parity with Rust smoke (${ts4.ascLogQueryTotalMatches} & ${ts6.ascLogQueryTotalMatches} hits)`,
+    'AscLog 2^n - 2 Multi-View Completeness, Sperner Composite B-Tree Baseline & TS/Rust Parity',
+    `Rust full N=10,000: 4-col 14/14 exact (Sperner 6 trees ${r4Full.sperner_byte_amplification.toFixed(2)}x logical / ${r4Full.sperner_compact_byte_amplification.toFixed(2)}x u16, naive 14 trees ${r4Full.storage_byte_amplification.toFixed(2)}x), 6-col 62/62 exact (Sperner 20 trees ${r6Full.sperner_byte_amplification.toFixed(2)}x logical / ${r6Full.sperner_compact_byte_amplification.toFixed(2)}x u8, naive 62 trees ${r6Full.storage_byte_amplification.toFixed(2)}x), live TS=Rust exact parity`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE RBDA-2: SEMI-NAIVE ASCLOG DATALOG & EGGLOG CONGRUENCE CLOSURE
+// GATE RBDA-2: ASCLOG-DRIVEN SEMI-NAIVE DATALOG & WORD24 EGGLOG CONGRUENCE CLOSURE (19 & 146 NODES)
 // =================================================================================================
 
 function gate2DatalogAndEGraph(full: RustResultsJson, smoke: RustResultsJson): void {
@@ -293,23 +397,44 @@ function gate2DatalogAndEGraph(full: RustResultsJson, smoke: RustResultsJson): v
   const ds = smoke.part_b_datalog_and_egraph
 
   assert(df.exact_datalog_parity && df.fixpoint_idempotent, 'Rust full Datalog parity/idempotence failed')
+  assert(
+    df.asclog_datalog_sweeps_executed > 500 && df.asclog_datalog_words_scanned > 100000,
+    `Expected live AscLog masked sweeps during full Datalog, got sweeps=${df.asclog_datalog_sweeps_executed}`,
+  )
   assert(df.reach_count_semi_naive === df.reach_count_naive_ref && df.reach_count_semi_naive > df.n_edges, 'Rust full reach mismatch')
   assert(df.triangles_semi_naive === df.triangles_naive_ref && df.triangles_semi_naive > 0, 'Rust full triangle mismatch')
   assert(df.reach_hash_semi_naive === df.reach_hash_naive_ref, 'Rust full reach hash mismatch')
   assert(df.triangle_hash_semi_naive === df.triangle_hash_naive_ref, 'Rust full triangle hash mismatch')
   assert(
-    df.egraph_congruence_violations === 0 &&
+    df.egraph_asclog_sweeps_executed > 0 &&
+      df.egraph_congruence_violations === 0 &&
       df.egraph_denotation_violations === 0 &&
       df.egraph_rebuild_idempotent &&
       df.egraph_targets_proven === df.egraph_targets_total &&
       df.egraph_targets_total === 7,
-    'Rust full e-graph congruence/soundness failed',
+    'Rust full 19-node Word24 e-graph congruence/soundness failed',
+  )
+  assert(
+    df.egraph_scaled_initial_nodes >= 128 &&
+      df.egraph_scaled_asclog_sweeps_executed > 0 &&
+      df.egraph_scaled_congruence_violations === 0 &&
+      df.egraph_scaled_denotation_violations === 0 &&
+      df.egraph_scaled_rebuild_idempotent &&
+      df.egraph_scaled_targets_proven === df.egraph_scaled_targets_total &&
+      df.egraph_scaled_targets_total === 48,
+    'Rust full scaled 146-node Word24 e-graph failed',
   )
 
-  // Live TS Datalog + EGraph parity with Rust smoke (60 nodes, 150 edges, identical seed)
+  // Live TS Datalog + EGraph (19-node & scaled) parity with Rust smoke
   const edgesSmoke = generateDatalogGraph(60, 150, 0x4441_5441_4c4f_0009n)
   const tsDl = runAscLogDatalogBenchmark(60, edgesSmoke)
-  assert(tsDl.exactDatalogParity && tsDl.fixpointIdempotent, 'Live TS Datalog parity failed')
+  assert(
+    tsDl.exactDatalogParity &&
+      tsDl.fixpointIdempotent &&
+      tsDl.asclogDatalogSweepsExecuted > 100 &&
+      tsDl.asclogDatalogSweepsExecuted === ds.asclog_datalog_sweeps_executed,
+    `Live TS Datalog AscLog sweep/parity mismatch: sweeps=${tsDl.asclogDatalogSweepsExecuted} vs ${ds.asclog_datalog_sweeps_executed}`,
+  )
   assert(
     tsDl.reachHashSemiNaive === ds.reach_hash_semi_naive &&
       tsDl.triangleHashSemiNaive === ds.triangle_hash_semi_naive &&
@@ -320,26 +445,40 @@ function gate2DatalogAndEGraph(full: RustResultsJson, smoke: RustResultsJson): v
 
   const tsEg = runAscEGraphBenchmark()
   assert(
-    tsEg.congruenceViolations === 0 &&
+    tsEg.asclogSweepsExecuted > 0 &&
+      tsEg.congruenceViolations === 0 &&
       tsEg.denotationSoundnessViolations === 0 &&
       tsEg.rebuildFixpointIdempotent &&
       tsEg.targetEquivalencesProven === 7 &&
       tsEg.finalClasses === ds.egraph_final_classes &&
       tsEg.totalMerges === ds.egraph_total_merges,
-    'Live TS vs Rust e-graph parity failed',
+    'Live TS vs Rust 19-node e-graph parity failed',
+  )
+
+  const tsScaledEg = runScaledAscEGraphBenchmark(8)
+  assert(
+    tsScaledEg.asclogSweepsExecuted > 0 &&
+      tsScaledEg.initialNodes === ds.egraph_scaled_initial_nodes &&
+      tsScaledEg.finalClasses === ds.egraph_scaled_final_classes &&
+      tsScaledEg.congruenceViolations === 0 &&
+      tsScaledEg.denotationSoundnessViolations === 0 &&
+      tsScaledEg.rebuildFixpointIdempotent &&
+      tsScaledEg.targetEquivalencesProven === tsScaledEg.targetEquivalencesTotal &&
+      tsScaledEg.targetEquivalencesTotal === 24,
+    'Live TS vs Rust smoke scaled e-graph parity failed',
   )
 
   recordGate(
     'RBDA-2',
     'Tier A',
-    'Semi-Naive AscLog Datalog Fixpoint & egglog Congruence Closure Soundness',
-    `Rust full (${df.n_nodes} nodes, ${df.n_edges} edges -> ${df.reach_count_semi_naive} reach, ${df.triangles_semi_naive} triangles, hash ${df.reach_hash_semi_naive}) & live TS=Rust smoke exact hash parity (${tsDl.reachHashSemiNaive}), e-graph ${tsEg.initialClasses}->${tsEg.finalClasses} classes (0 congruence/denotation violations, 7/7 targets)`,
+    'AscLog-Driven Semi-Naive Datalog & Word24 egglog Congruence Closure (19-Node & 146-Node)',
+    `Rust full (${df.n_nodes} nodes, ${df.n_edges} edges -> ${df.reach_count_semi_naive} reach, ${df.triangles_semi_naive} tri, ${df.asclog_datalog_sweeps_executed} live AscLog sweeps) & TS=Rust smoke parity (${tsDl.asclogDatalogSweepsExecuted} sweeps, hash ${tsDl.reachHashSemiNaive}); Word24 e-graph 19-node (7/7) & 146-node (48/48, 0 violations)`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE RBDA-3: WAKEDB BIJECTIVE SUM_3 TIME-TRAVEL & OUTWARD {3,4,3,4} CUSP WAKE SINK
+// GATE RBDA-3: WAKEDB BIJECTIVE SUM_3 TIME-TRAVEL, LIVE CUSP VERIFICATION & XOR WAL BASELINE
 // =================================================================================================
 
 function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): void {
@@ -373,7 +512,6 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
       10000,
     'WakeDB op counts must sum to 10,000',
   )
-  // Exact {3,4,3,4} cusp shell counts 1, 18, 330, 6034 (plus 3618 at depth 4 = 10,000)
   assert(
     wf.cusp_shell_counts[0] === 1 &&
       wf.cusp_shell_counts[1] === 18 &&
@@ -382,10 +520,24 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
       wf.cusp_shell_counts[4] === 3618,
     `Unexpected {3,4,3,4} cusp shell counts: [${wf.cusp_shell_counts.join(', ')}]`,
   )
-  assert(wf.all_cusp_centers_on_hyperboloid && wf.all_cusp_centers_unique, 'WakeDB cusp centers invalid')
+  assert(
+    wf.all_cusp_centers_on_hyperboloid &&
+      wf.all_cusp_centers_unique &&
+      wf.cusp_records_verified_during_scrub > 40000,
+    'WakeDB live cusp checks during scrub failed',
+  )
   assert(
     wf.all_scrubs_exact && wf.total_bit_drift === 0 && wf.total_row_drift === 0,
     `WakeDB full scrub drift detected: bits=${wf.total_bit_drift}, rows=${wf.total_row_drift}`,
+  )
+  assert(
+    wf.xor_wal_bytes_per_tx === 32 &&
+      wf.xor_wal_all_scrubs_exact &&
+      wf.xor_wal_total_bit_drift === 0 &&
+      wf.rust_wake_record_struct_bytes >= 96 &&
+      wf.wake_packed_48bit_bytes_per_tx === 18 &&
+      wf.tx_commit_ms >= wf.cusp_alloc_ms,
+    'WakeDB honest struct sizing, cusp timing, or XOR WAL baseline gate failed',
   )
   assert(wf.scrub_stops.length === 8, `Expected 8 full scrub stops, got ${wf.scrub_stops.length}`)
   for (const s of wf.scrub_stops) {
@@ -393,13 +545,21 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
   }
   assert(
     wf.irreversible_overwrite_collisions > 0 && !wf.irreversible_exact_recoverable,
-    'Irreversible overwrite negative control must record destructive collisions',
+    'Irreversible overwrite negative control must record real mutable-table collisions',
   )
   assert(wf.storage_compression_vs_snapshots > 100, 'Expected >100x wake delta compression vs full snapshots')
 
   // Live TS WakeDB benchmark (1,000 tx, 128 slots) bit-for-bit FNV-1a parity with Rust smoke!
   const tsWake = runWakeDBBenchmark(128, 1000, [413, 0, 789, 1000, 137, 0, 1000])
-  assert(tsWake.allCuspCentersOnHyperboloid && tsWake.allCuspCentersUnique, 'Live TS WakeDB cusp geometry failed')
+  assert(
+    tsWake.allCuspCentersOnHyperboloid &&
+      tsWake.allCuspCentersUnique &&
+      tsWake.cuspRecordsVerifiedDuringScrub === ws.cusp_records_verified_during_scrub &&
+      tsWake.xorWalAllScrubsExact &&
+      tsWake.xorWalTotalBitDrift === 0 &&
+      tsWake.irreversibleOverwriteCollisions === ws.irreversible_overwrite_collisions,
+    'Live TS vs Rust smoke WakeDB cusp/XOR-WAL/shadow-overwrite parity failed',
+  )
   assert(tsWake.allScrubsExact && tsWake.totalBitDrift === 0 && tsWake.totalRowDrift === 0, 'Live TS WakeDB scrub failed')
   assert(tsWake.scrubStops.length === ws.scrub_stops.length, 'TS vs Rust smoke scrub stop count mismatch')
   for (let i = 0; i < tsWake.scrubStops.length; i++) {
@@ -414,14 +574,14 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
   recordGate(
     'RBDA-3',
     'Tier A',
-    'WakeDB Bijective SUM_3 Time-Travel Scrubbing & Outward {3,4,3,4} Cusp WakeRecords',
-    `Rust full T=10,000 (cusp shells [1,18,330,6034,3618], 100% 2B=-2 & unique, 8/8 arbitrary scrubs 0 drift, ${wf.storage_compression_vs_snapshots.toFixed(1)}x vs snapshots, ${wf.irreversible_overwrite_collisions} overwrite collisions) & live TS=Rust smoke exact hash parity across 7/7 stops`,
+    'WakeDB Bijective SUM_3 Time-Travel, Live Cusp Verification & Binary XOR WAL Baseline',
+    `Rust full T=10,000 (${wf.cusp_records_verified_during_scrub} live cusp checks, 8/8 scrubs 0 drift, commit=${wf.tx_commit_ms.toFixed(2)} ms incl ${wf.cusp_alloc_ms.toFixed(2)} ms cusp alloc, ${wf.wake_bytes_per_tx}B logical / ${wf.wake_packed_48bit_bytes_per_tx}B packed / ${wf.rust_wake_record_struct_bytes}B Rust struct vs ${wf.xor_wal_bytes_per_tx}B XOR WAL, ${wf.irreversible_overwrite_collisions} real mutable overwrites) & TS=Rust smoke exact parity`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE RBDA-4: BIJECTIVEFSM AUTOMATIC SAGA ROLLBACK (ZERO HAND-WRITTEN UNDO HANDLERS)
+// GATE RBDA-4: BIJECTIVEFSM AUTOMATIC SAGA ROLLBACK, WAKEDB COUPLING & LOCKED INTERLEAVING
 // =================================================================================================
 
 function gate4BijectiveFsmSagas(full: RustResultsJson, smoke: RustResultsJson): void {
@@ -433,31 +593,50 @@ function gate4BijectiveFsmSagas(full: RustResultsJson, smoke: RustResultsJson): 
   assert(
     ff.total_rollbacks_tested === 3000 &&
       ff.exact_rollbacks === 3000 &&
+      ff.wakedb_coupled_rollbacks_exact === 3000 &&
       ff.leaked_lock_count === 0 &&
       ff.residual_ancilla_count === 0 &&
       ff.hand_written_undo_handlers === 0 &&
+      ff.domain_guard_rejects_underflow &&
+      ff.step4_swap_observable &&
+      ff.locked_interleaved_conflict_rejected &&
+      ff.locked_interleaved_reg6_after_abort === 0 &&
+      ff.locked_interleaved_exact_restored &&
+      ff.unlocked_interleaved_reg6_corrupted === 724 &&
       ff.all_rollbacks_exact,
-    'Rust full BijectiveFSM rollback gate failed',
+    'Rust full BijectiveFSM rollback / WakeDB coupling / locked interleaving gate failed',
   )
-  assert(ff.overwrite_negative_control_collisions === 15, 'Expected 15 overwrite control collisions')
+  assert(
+    ff.overwrite_negative_control_distinct_inputs === 16 &&
+      ff.overwrite_negative_control_collisions === 15,
+    'Expected 16 distinct overwrite inputs collapsing with 15 collisions',
+  )
 
   const tsFsm = runBijectiveFsmBenchmark(64)
   assert(
     tsFsm.allRollbacksExact &&
       tsFsm.exactRollbacks === 384 &&
+      tsFsm.wakedbCoupledRollbacksExact === 384 &&
       tsFsm.exactRollbacks === fs.exact_rollbacks &&
       tsFsm.leakedLockCount === 0 &&
       tsFsm.residualAncillaCount === 0 &&
       tsFsm.handWrittenUndoHandlers === 0 &&
+      tsFsm.domainGuardRejectsUnderflow &&
+      tsFsm.step4SwapObservable &&
+      tsFsm.lockedInterleavedConflictRejected &&
+      tsFsm.lockedInterleavedReg6AfterAbort === 0 &&
+      tsFsm.lockedInterleavedExactRestored &&
+      tsFsm.unlockedInterleavedReg6Corrupted === 724 &&
+      tsFsm.overwriteNegativeControlDistinctInputs === 16 &&
       tsFsm.overwriteNegativeControlCollisions === 15,
-    'Live TS BijectiveFSM rollback gate failed',
+    'Live TS BijectiveFSM rollback / WakeDB coupling / locked interleaving gate failed',
   )
 
   recordGate(
     'RBDA-4',
     'Tier A',
-    'BijectiveFSM Reversible Workflow Sagas (Zero Hand-Written Undo Handlers)',
-    `Rust full ${ff.exact_rollbacks}/${ff.total_rollbacks_tested} & live TS ${tsFsm.exactRollbacks}/${tsFsm.totalRollbacksTested} exact automatic mid-flight rollbacks (0 leaked locks, 0 residual ancilla, 0 hand-written undo handlers, 15 overwrite control collisions)`,
+    'BijectiveFSM Reversible Sagas, WakeDB Coupling & Locked Interleaving Isolation',
+    `Rust full ${ff.exact_rollbacks}/${ff.total_rollbacks_tested} & TS ${tsFsm.exactRollbacks}/${tsFsm.totalRollbacksTested} WakeDB-coupled rollbacks (0 hand undo, domain guard + step-4 swap verified, locked interleaved reg[6]=0 vs unlocked corruption reg[6]=724, 16->1 overwrite control)`,
     t0,
   )
 }

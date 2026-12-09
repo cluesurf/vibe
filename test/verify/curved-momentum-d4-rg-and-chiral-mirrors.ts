@@ -186,8 +186,20 @@ interface RustOverlapAudit {
   readonly exact_index_tr_sgn: number
 }
 
+interface RustQPerpZeroSector {
+  readonly group: string
+  readonly momentum: string
+  readonly epsilon: number
+  readonly q_perp: readonly [number, number, number]
+  readonly step0_min_eig: number
+  readonly step0_zero_modes: number
+  readonly step0_iv_pd_ok: boolean
+  readonly step0_iv_certified_floor: number
+}
+
 interface RustDomainWallSlab {
   readonly l_slab: number
+  readonly matrix_dim: number
   readonly g_smg: number
   readonly delta_mirror_input: number
   readonly physical_mode_energy: number
@@ -195,6 +207,8 @@ interface RustDomainWallSlab {
   readonly physical_mode_chirality: number
   readonly mirror_mode_energy: number
   readonly wall_to_wall_mixing: number
+  readonly zero_mode_wall0_weight: number
+  readonly zero_mode_aux_weight: number
 }
 
 interface RustMirrorRecord {
@@ -245,6 +259,8 @@ interface RustJsonReport {
   readonly epistemic_boundaries: {
     readonly fp03_nonzero_k_curved_4pow4_torus_audited: boolean
     readonly fp03_curved_acoustic_optical_mixing_audited: boolean
+    readonly fp03_blocking_scope: string
+    readonly fp03_full_4d_transverse_folding_blocking_audited: boolean
     readonly fp03_su2_dobrushin_strong_coupling_beta_max: number
     readonly fp03_su2_uv_balaban_beta_min: number
     readonly fp03_su3_dobrushin_strong_coupling_beta_max: number
@@ -253,9 +269,13 @@ interface RustJsonReport {
     readonly infinite_volume_all_scale_nonlinear_balaban_rg_proved: boolean
     readonly continuum_4d_ym_mass_gap_proved: boolean
     readonly fp04_extended_l6_l8_audited: boolean
+    readonly fp04_domain_wall_proxy_model: string
+    readonly fp04_many_body_geometry: string
+    readonly fp04_kw_residual_scope: string
     readonly infinite_volume_unquenched_continuum_chiral_lgt_proved: boolean
   }
   readonly part1_curved_momentum_d4_rg: {
+    readonly blocking_scope: string
     readonly torus_sites: number
     readonly torus_edges: number
     readonly torus_plaquettes: number
@@ -265,16 +285,24 @@ interface RustJsonReport {
     readonly su3_step2_saddle_dim: number
     readonly gershgorin_demo_lb_iv: number
     readonly momentum_sweep: readonly RustMomentumPoint[]
+    readonly su3_multisector_audits: readonly RustMomentumPoint[]
+    readonly q_perp_zero_sector_audits: readonly RustQPerpZeroSector[]
     readonly full_bz_su2_sweeps: readonly RustFullBzSu2[]
     readonly gauge_covariance_and_broken_controls: readonly RustGaugeCov[]
   }
   readonly part2_extended_chiral_mirrors: {
+    readonly domain_wall_proxy_model: string
+    readonly many_body_geometry: string
+    readonly many_body_hopping_t: number
+    readonly kw_residual_scope: string
     readonly max_smg_condensate_all_l: number
     readonly min_yukawa_condensate_all_l: number
     readonly neuberger_overlap_audits: readonly RustOverlapAudit[]
     readonly domain_wall_slabs: readonly RustDomainWallSlab[]
+    readonly domain_wall_crossover_sweep: readonly RustDomainWallSlab[]
     readonly mirror_sweeps: readonly RustMirrorRecord[]
     readonly yukawa_condensate_controls: readonly RustMirrorRecord[]
+    readonly gs_3f_stable_controls: readonly RustMirrorRecord[]
     readonly gs_3f_bound_state_controls: readonly RustMirrorRecord[]
     readonly gauge_orbit_ensembles: readonly RustEnsemble[]
   }
@@ -309,7 +337,12 @@ async function main(): Promise<void> {
       assert(
         eb.fp03_nonzero_k_curved_4pow4_torus_audited === true &&
           eb.fp03_curved_acoustic_optical_mixing_audited === true &&
+          eb.fp03_blocking_scope === '1d_longitudinal_slice_plus_root_group_fixed_q_perp' &&
+          eb.fp03_full_4d_transverse_folding_blocking_audited === false &&
           eb.fp04_extended_l6_l8_audited === true &&
+          eb.fp04_domain_wall_proxy_model === 'single_particle_effective_luttinger_pole_auxiliary_site_ssh_proxy' &&
+          eb.fp04_many_body_geometry === '1d_periodic_ring_single_holonomy_theta_atomic_t0p20' &&
+          eb.fp04_kw_residual_scope === 'ground_state_only' &&
           Math.abs(eb.fp03_su2_dobrushin_strong_coupling_beta_max - CMRG_SU2_DOBRUSHIN_BETA_MAX) < 1e-9 &&
           Math.abs(eb.fp03_su2_uv_balaban_beta_min - CMRG_SU2_UV_BALABAN_BETA_MIN) < 1e-9 &&
           Math.abs(eb.fp03_su3_dobrushin_strong_coupling_beta_max - CMRG_SU3_DOBRUSHIN_BETA_MAX) < 1e-9 &&
@@ -432,6 +465,44 @@ async function main(): Promise<void> {
         )
       }
     }
+    // Audit SU(3) multi-sector off-(1,0,0) sweeps including worst SU(2) sector q_perp = (0,1,3)
+    assert(
+      p1.blocking_scope === '1d_longitudinal_slice_plus_root_group_fixed_q_perp' &&
+        p1.su3_multisector_audits.length === 15,
+      `Expected 15 SU(3) multi-sector audits, got ${p1.su3_multisector_audits.length}`,
+    )
+    let minSu3MultiStep2 = Number.POSITIVE_INFINITY
+    for (const pt of p1.su3_multisector_audits) {
+      assert(
+        pt.group === 'SU(3)' &&
+          pt.step0_iv_pd_ok &&
+          pt.step2_iv_pd_ok &&
+          pt.step0_iv_certified_floor > 1.3 &&
+          pt.step2_iv_certified_floor > 1.16 &&
+          pt.step2_iv_certified_floor > pt.harmonic_theory_step2_floor,
+        `SU(3) multi-sector audit failed on ${pt.momentum} q=${pt.q_perp.join(',')}`,
+      )
+      minSu3MultiStep2 = Math.min(minSu3MultiStep2, pt.step2_iv_certified_floor)
+    }
+    assert(
+      p1.q_perp_zero_sector_audits.length === 4,
+      `Expected 4 q_perp=(0,0,0) audits, got ${p1.q_perp_zero_sector_audits.length}`,
+    )
+    for (const q0 of p1.q_perp_zero_sector_audits) {
+      if (q0.epsilon === 0) {
+        const expZero = q0.group === 'SU(2)' ? 12 : 32
+        assert(
+          q0.step0_zero_modes === expZero && q0.step0_iv_pd_ok === false,
+          `q_perp=(0,0,0) flat zero modes mismatch on ${q0.group}`,
+        )
+      } else {
+        assert(
+          q0.step0_min_eig < -0.01 && q0.step0_iv_pd_ok === false,
+          `q_perp=(0,0,0) curved paramagnetic mode mismatch on ${q0.group}`,
+        )
+      }
+    }
+
     assert(p1.full_bz_su2_sweeps.length === 3, 'Expected 3 full-BZ SU(2) sweeps')
     for (const bz of p1.full_bz_su2_sweeps) {
       assert(
@@ -446,9 +517,9 @@ async function main(): Promise<void> {
 
     recordGate(
       'CMRG-2',
-      'Independent TS 180x180 pure-Iv 2-step Balaban saddle Cholesky & SU(2)/SU(3) 4^4 momentum parity',
+      'Independent TS 180x180 pure-Iv 2-step 1D-slice Balaban saddle Cholesky & SU(2)/SU(3) 4^4 parity',
       true,
-      `3/3 k!=0 sectors independently certified in TS 180x180 CIv Cholesky (F_bg parity ${maxFParity.toExponential(1)}); Rust 63/63 full-BZ SU(2) Step-2 >= 1.144, SU(3) 480x480 Step-2 >= 1.233`,
+      `3/3 k!=0 sectors independently certified in TS 180x180 CIv Cholesky (F_bg parity ${maxFParity.toExponential(1)}); Rust 63/63 SU(2) Step-2 >= 1.144, SU(3) 15-sector off-(1,0,0) Step-2 >= ${minSu3MultiStep2.toFixed(4)}, q_perp=(0,0,0) documented`,
       t0,
     )
   }
@@ -554,22 +625,45 @@ async function main(): Promise<void> {
       `TS Neuberger overlap mismatch: L4 gw=${tsOv4.gwIdentityErr}, L6 gw=${tsOv6.gwIdentityErr}`,
     )
 
-    // Independent TS domain-wall slab exponential mixing decay L_s = 4 -> 6 -> 8 vs g_SMG = 0
+    // Independent TS domain-wall proxy exponential decay L_s = 4 -> 6 -> 8 & continuous delta_mirror -> 0 crossover
     const tsDw4 = solveDomainWallSlab(4, 13.79801)
     const tsDw6 = solveDomainWallSlab(6, 13.798015)
     const tsDw8 = solveDomainWallSlab(8, 13.798018)
     const tsDw8G0 = solveDomainWallSlab(8, 0.0)
     assert(
-      tsDw4.wallToWallMixing > tsDw6.wallToWallMixing &&
+      tsDw4.matrixDim === 9 &&
+        tsDw6.matrixDim === 13 &&
+        tsDw8.matrixDim === 17 &&
+        tsDw8G0.matrixDim === 17 &&
+        tsDw4.wallToWallMixing > tsDw6.wallToWallMixing &&
         tsDw6.wallToWallMixing > tsDw8.wallToWallMixing &&
         tsDw8.wallToWallMixing < 2e-3 &&
         tsDw8.physicalModeEnergy < 1e-12 &&
         tsDw8.physicalModeChirality < -0.99999 &&
         tsDw8.mirrorModeEnergy > 13.5 &&
+        tsDw8G0.zeroModeWall0Weight < 1e-12 &&
+        Math.abs(tsDw8G0.zeroModeAuxWeight - 1.0) < 1e-12 &&
         tsDw8G0.mirrorModeEnergy < 1e-3 &&
+        tsDw8G0.wallToWallMixing > 0.5 &&
         Math.abs(tsDw8G0.physicalModeChirality) < 1e-10,
-      'TS domain-wall slab exponential decay or g=0 control mismatch',
+      'TS domain-wall proxy exponential decay or fixed-dim continuous g=0 control mismatch',
     )
+
+    // Verify fixed-dimension continuous delta_mirror -> 0 crossover sweep in Rust and TS parity
+    assert(
+      p2.domain_wall_proxy_model === 'single_particle_effective_luttinger_pole_auxiliary_site_ssh_proxy' &&
+        p2.domain_wall_crossover_sweep.length === 14,
+      `Expected 14 continuous crossover points, got ${p2.domain_wall_crossover_sweep.length}`,
+    )
+    for (const pt of p2.domain_wall_crossover_sweep) {
+      assert(pt.matrix_dim === 2 * pt.l_slab + 1, `Matrix dim jump detected at L_s=${pt.l_slab}`)
+      const tsPt = solveDomainWallSlab(pt.l_slab, pt.delta_mirror_input)
+      assert(
+        Math.abs(tsPt.zeroModeWall0Weight - pt.zero_mode_wall0_weight) < 1e-9 &&
+          Math.abs(tsPt.mirrorModeEnergy - pt.mirror_mode_energy) < 1e-8,
+        `TS/Rust crossover parity mismatch at L_s=${pt.l_slab} delta=${pt.delta_mirror_input}`,
+      )
+    }
 
     // Verify Rust slab table matches TS parity at g_SMG = 1.0 across L = 4, 6, 8
     for (const [l, tsDw] of [
@@ -580,6 +674,7 @@ async function main(): Promise<void> {
       const rDw = p2.domain_wall_slabs.find(d => d.l_slab === l && Math.abs(d.g_smg - 1.0) < 1e-9)
       assert(
         rDw !== undefined &&
+          rDw.matrix_dim === 2 * l + 1 &&
           Math.abs(rDw.wall_to_wall_mixing - tsDw.wallToWallMixing) < 1e-8 &&
           Math.abs(rDw.mirror_mode_energy - tsDw.mirrorModeEnergy) < 1e-5,
         `Domain-wall slab parity mismatch at L=${l}`,
@@ -588,9 +683,9 @@ async function main(): Promise<void> {
 
     recordGate(
       'CMRG-4',
-      'Exact Neuberger overlap D_ov (GW < 1e-13, Q=1 zero mode) & L_s = 4, 6, 8 domain-wall decay',
+      'Exact Neuberger overlap D_ov (GW < 1e-13, Q=1 zero mode) & fixed-dim L_s = 4, 6, 8 Luttinger-pole proxy',
       true,
-      `TS overlap L=4/6 GW=${tsOv4.gwIdentityErr.toExponential(1)}/${tsOv6.gwIdentityErr.toExponential(1)}, Q=1 chi=+1.000000; slab mixing 5.87e-2 -> 9.39e-3 -> 1.50e-3 (g=0 mirror collapses to 5.51e-4)`,
+      `TS overlap L=4/6 GW=${tsOv4.gwIdentityErr.toExponential(1)}/${tsOv6.gwIdentityErr.toExponential(1)}, Q=1 chi=+1.000000; fixed-dim proxy mixing 5.87e-2 -> 9.39e-3 -> 1.50e-3 & smooth delta_mirror -> 0 crossover verified (14/14 TS/Rust parity)`,
       t0,
     )
   }
@@ -629,13 +724,35 @@ async function main(): Promise<void> {
         `Yukawa control failure on ${y.label}`,
       )
     }
-    assert(p2.gs_3f_bound_state_controls.length === 3, 'Expected 3 GS 3f bound-state controls (L=4,6,8)')
+    // Check Golterman-Shamir vacuum-stable 3f bound-state controls (lambda_3f = 21.0: Delta_3f < Delta_1 AND Delta_5f > 0)
+    assert(p2.gs_3f_stable_controls.length === 3, 'Expected 3 vacuum-stable GS 3f controls (L=4,6,8)')
+    for (const c3s of p2.gs_3f_stable_controls) {
+      const base = p2.mirror_sweeps.find(r => r.l_sites === c3s.l_sites && Math.abs(r.g_smg - 1.0) < 1e-9)!
+      const jump = c3s.a_3f_zero / base.a_3f_zero
+      assert(
+        c3s.delta_1 > 13.5 &&
+          c3s.delta_3f > 8.5 &&
+          c3s.delta_3f < 9.0 &&
+          c3s.delta_3f < c3s.delta_1 &&
+          c3s.delta_5f > 3.5 &&
+          jump > 5.5 &&
+          c3s.max_28_bilinear_condensate < 1e-13,
+        `Vacuum-stable GS 3f positive control failure on ${c3s.label}: d3f=${c3s.delta_3f}, d5f=${c3s.delta_5f}`,
+      )
+    }
+
+    // Check over-coupled instability boundary (lambda_3f = 28.5 > Delta_5f / 2: Delta_3f ~ 0.88..1.32, Delta_5f < 0)
+    assert(p2.gs_3f_bound_state_controls.length === 3, 'Expected 3 over-coupled GS 3f boundary controls (L=4,6,8)')
     for (const c3 of p2.gs_3f_bound_state_controls) {
       const base = p2.mirror_sweeps.find(r => r.l_sites === c3.l_sites && Math.abs(r.g_smg - 1.0) < 1e-9)!
       const jump = c3.a_3f_zero / base.a_3f_zero
       assert(
-        c3.delta_1 > 13.5 && c3.delta_3f > 0.5 && c3.delta_3f < 1.5 && jump > 150,
-        `GS 3f positive control failure on ${c3.label}: d3f=${c3.delta_3f}, jump=${jump}`,
+        c3.delta_1 > 13.5 &&
+          c3.delta_3f > 0.5 &&
+          c3.delta_3f < 1.5 &&
+          c3.delta_5f < -10.0 &&
+          jump > 150,
+        `Over-coupled GS 3f boundary failure on ${c3.label}: d3f=${c3.delta_3f}, d5f=${c3.delta_5f}, jump=${jump}`,
       )
     }
 

@@ -322,14 +322,62 @@ export interface AscMultiViewAudit {
   readonly viewsExactMatch: number
   readonly secondaryIndexesAscLog: number
   readonly secondaryIndexesBTree: number
+  readonly spernerIndexesBTree: number
+  readonly spernerViewsExactMatch: number
+  readonly spernerExactQueryParity: boolean
   readonly ascLogTupleBytes: number
+  readonly ascLogPacked48BitBytes: number
+  readonly compactColBytes: number
+  readonly compactPrimaryBytes: number
   readonly btreeTotalIndexEntryBytes: number
+  readonly spernerTotalLogicalBytes: number
+  readonly spernerCompactTotalBytes: number
   readonly memoryAmplificationRatio: number
+  readonly spernerByteAmplification: number
+  readonly spernerCompactByteAmplification: number
+  readonly spernerCompactVsPacked48Amplification: number
   readonly ascLogQueryTotalMatches: number
   readonly btreeQueryTotalMatches: number
+  readonly spernerQueryTotalMatches: number
   readonly exactQueryParity: boolean
   readonly resortsPerformed: number
   readonly hyperbolicRoundTripHopsPerView: number
+}
+
+/**
+ * Constructive Greene-Kleitman symmetric chain decomposition of 2^{[nCols]} yielding exact
+ * C(nCols, floor(nCols / 2)) prefix-shared composite B-tree column orders covering every
+ * nonempty proper column subset (6 chains for n = 4, 20 chains for n = 6).
+ */
+export function greeneKleitmanChains(nCols: number): number[][] {
+  const chains: number[][] = []
+  const totalMasks = 1 << nCols
+  for (let mask = 0; mask < totalMasks; mask++) {
+    const baseCols: number[] = []
+    const zeroStack: number[] = []
+    let hasUnmatchedOne = false
+    for (let i = 0; i < nCols; i++) {
+      if (((mask >> i) & 1) === 1) {
+        baseCols.push(i)
+        if (zeroStack.length === 0) {
+          hasUnmatchedOne = true
+        } else {
+          zeroStack.pop()
+        }
+      } else {
+        zeroStack.push(i)
+      }
+    }
+    if (hasUnmatchedOne) continue
+    let cols: number[]
+    if (baseCols.length === 0) {
+      cols = zeroStack.slice(0, Math.max(0, zeroStack.length - 1))
+    } else {
+      cols = [...baseCols, ...zeroStack]
+    }
+    if (cols.length > 0) chains.push(cols)
+  }
+  return chains
 }
 
 /**
@@ -340,6 +388,8 @@ export class AscLogTable {
   readonly schema: AscSchema
   readonly words: Int8Array[] = []
   private readonly dedupKeys = new Set<string>()
+  sweepsExecuted = 0
+  wordsScanned = 0
 
   constructor(schema: AscSchema) {
     this.schema = schema
@@ -347,6 +397,11 @@ export class AscLogTable {
 
   get size(): number {
     return this.words.length
+  }
+
+  clear(): void {
+    this.words.length = 0
+    this.dedupKeys.clear()
   }
 
   encodeTuple(tuple: readonly number[]): Int8Array {
@@ -395,8 +450,10 @@ export class AscLogTable {
     if (query.ops.length !== this.schema.nCols || query.values.length !== this.schema.nCols) {
       throw new Error(`Query arity mismatch for ${this.schema.nCols}-col schema`)
     }
+    this.sweepsExecuted++
     const hits: number[] = []
     const wLen = this.words.length
+    this.wordsScanned += wLen
     const nCols = this.schema.nCols
     const width = this.schema.tritsPerCol
     for (let row = 0; row < wLen; row++) {
@@ -417,8 +474,9 @@ export class AscLogTable {
   }
 
   /**
-   * Materializes a full multi-index baseline containing all 2^n - 2 secondary sorted-key maps
-   * and audits 100% query parity and logical storage amplification against zero-index AscLog.
+   * Materializes BOTH the naive 2^n - 2 per-subset index baseline AND the Sperner/Dilworth-minimal
+   * C(n, floor(n/2)) prefix-shared composite B-tree cover (6 for n = 4, 20 for n = 6), auditing
+   * 100% query parity and logical + compact binary storage amplification against zero-index AscLog.
    */
   auditAllSimultaneousViews(
     probeTupleIndex: number,
@@ -430,7 +488,7 @@ export class AscLogTable {
     const decoded: number[][] = this.words.map((w) => this.decodeTuple(w))
     const probe = at(decoded, probeTupleIndex % Math.max(1, nTuples), 'probeTuple')
 
-    // Build all 2^n - 2 secondary key indexes (mapping composite key -> row IDs)
+    // 1. Naive 2^n - 2 secondary key indexes (no prefix sharing)
     const secondaryIndexes = new Map<number, Map<string, number[]>>()
     let totalIndexKeyBytes = 0
     for (let mask = 1; mask < (1 << nCols) - 1; mask++) {
@@ -453,16 +511,55 @@ export class AscLogTable {
         } else {
           bucket.push(r)
         }
-        // Logical key-column trits + 4-byte row pointer per index entry
         totalIndexKeyBytes += keyColsCount * this.schema.tritsPerCol + 4
       }
       secondaryIndexes.set(mask, idxMap)
     }
 
+    // 2. Sperner/Dilworth-minimal prefix-shared composite B-tree cover (sorted composite entries + binary-search range scan)
+    const compactColBytes = this.schema.tritsPerCol > 4 ? 2 : 1
+    const spernerChains = greeneKleitmanChains(nCols)
+    const spernerSortedTrees: Array<{
+      readonly cols: readonly number[]
+      readonly entries: readonly { readonly key: readonly number[]; readonly row: number }[]
+    }> = []
+    const maskToSperner = new Map<number, { readonly chainIdx: number; readonly prefixLen: number }>()
+    let spernerSecondaryLogicalBytes = 0
+    let spernerSecondaryCompactBytes = 0
+
+    for (let chainIdx = 0; chainIdx < spernerChains.length; chainIdx++) {
+      const cols = at(spernerChains, chainIdx, 'spernerChains')
+      const entries: Array<{ readonly key: readonly number[]; readonly row: number }> = []
+      for (let r = 0; r < nTuples; r++) {
+        const tup = at(decoded, r, 'decoded')
+        const key = cols.map((c) => at(tup, c, 'tup'))
+        entries.push({ key, row: r })
+        spernerSecondaryLogicalBytes += cols.length * this.schema.tritsPerCol + 4
+        spernerSecondaryCompactBytes += cols.length * compactColBytes + 4
+      }
+      entries.sort((a, b) => {
+        for (let k = 0; k < cols.length; k++) {
+          const diff = at(a.key, k) - at(b.key, k)
+          if (diff !== 0) return diff
+        }
+        return a.row - b.row
+      })
+      spernerSortedTrees.push({ cols, entries })
+      let prefixMask = 0
+      for (let p = 0; p < cols.length; p++) {
+        prefixMask |= 1 << at(cols, p)
+        if (!maskToSperner.has(prefixMask)) {
+          maskToSperner.set(prefixMask, { chainIdx, prefixLen: p + 1 })
+        }
+      }
+    }
+
     let viewsTested = 0
     let viewsExactMatch = 0
+    let spernerViewsExactMatch = 0
     let ascLogQueryTotalMatches = 0
     let btreeQueryTotalMatches = 0
+    let spernerQueryTotalMatches = 0
 
     for (let mask = 1; mask < (1 << nCols) - 1; mask++) {
       if (options?.corruptSkipMask !== undefined && mask === options.corruptSkipMask) {
@@ -499,8 +596,40 @@ export class AscLogTable {
       const ascHits = this.maskedCmpSweep({ ops, values: vals })
       const idxMap = secondaryIndexes.get(mask)
       const refHits = idxMap?.get(btreeKey) ?? []
+
+      // Left-prefix binary search range scan on the covering Sperner composite B-tree
+      const spPlan = maskToSperner.get(mask)
+      if (!spPlan) throw new Error(`Mask ${mask} missing from Greene-Kleitman Sperner cover`)
+      const spTree = at(spernerSortedTrees, spPlan.chainIdx, 'spernerSortedTrees')
+      const prefixVals: number[] = []
+      for (let p = 0; p < spPlan.prefixLen; p++) {
+        prefixVals.push(at(probe, at(spTree.cols, p), 'probe'))
+      }
+      const cmpPrefix = (entryKey: readonly number[]): number => {
+        for (let p = 0; p < spPlan.prefixLen; p++) {
+          const diff = at(entryKey, p) - at(prefixVals, p)
+          if (diff !== 0) return diff
+        }
+        return 0
+      }
+      let lo = 0
+      let hi = spTree.entries.length
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1
+        if (cmpPrefix(at(spTree.entries, mid).key) < 0) lo = mid + 1
+        else hi = mid
+      }
+      const spHits: number[] = []
+      for (let pos = lo; pos < spTree.entries.length; pos++) {
+        const ent = at(spTree.entries, pos)
+        if (cmpPrefix(ent.key) !== 0) break
+        spHits.push(ent.row)
+      }
+      spHits.sort((a, b) => a - b)
+
       ascLogQueryTotalMatches += ascHits.length
       btreeQueryTotalMatches += refHits.length
+      spernerQueryTotalMatches += spHits.length
 
       if (
         ascHits.length === refHits.length &&
@@ -508,11 +637,20 @@ export class AscLogTable {
       ) {
         viewsExactMatch++
       }
+      if (
+        ascHits.length === spHits.length &&
+        ascHits.every((v, idx) => v === at(spHits, idx, 'spHits'))
+      ) {
+        spernerViewsExactMatch++
+      }
     }
 
     const ascLogTupleBytes = nTuples * TERNARY_SLOTS
-    // Baseline holds primary tuples + all 2^n - 2 secondary index entries
+    const ascLogPacked48BitBytes = nTuples * 6
+    const compactPrimaryBytes = nTuples * nCols * compactColBytes
     const btreeTotalIndexEntryBytes = ascLogTupleBytes + totalIndexKeyBytes
+    const spernerTotalLogicalBytes = ascLogTupleBytes + spernerSecondaryLogicalBytes
+    const spernerCompactTotalBytes = compactPrimaryBytes + spernerSecondaryCompactBytes
     const hyperbolicRadius = nTuples <= 25 ? 1 : nTuples <= 481 ? 2 : nTuples <= 8857 ? 3 : 4
 
     return {
@@ -524,13 +662,32 @@ export class AscLogTable {
       viewsExactMatch,
       secondaryIndexesAscLog: 0,
       secondaryIndexesBTree: expectedViews,
+      spernerIndexesBTree: spernerSortedTrees.length,
+      spernerViewsExactMatch,
+      spernerExactQueryParity:
+        viewsTested === expectedViews && spernerViewsExactMatch === expectedViews,
       ascLogTupleBytes,
+      ascLogPacked48BitBytes,
+      compactColBytes,
+      compactPrimaryBytes,
       btreeTotalIndexEntryBytes,
+      spernerTotalLogicalBytes,
+      spernerCompactTotalBytes,
       memoryAmplificationRatio:
         ascLogTupleBytes > 0 ? btreeTotalIndexEntryBytes / ascLogTupleBytes : 1,
+      spernerByteAmplification:
+        ascLogTupleBytes > 0 ? spernerTotalLogicalBytes / ascLogTupleBytes : 1,
+      spernerCompactByteAmplification:
+        compactPrimaryBytes > 0 ? spernerCompactTotalBytes / compactPrimaryBytes : 1,
+      spernerCompactVsPacked48Amplification:
+        ascLogPacked48BitBytes > 0 ? spernerCompactTotalBytes / ascLogPacked48BitBytes : 1,
       ascLogQueryTotalMatches,
       btreeQueryTotalMatches,
-      exactQueryParity: viewsTested === expectedViews && viewsExactMatch === expectedViews,
+      spernerQueryTotalMatches,
+      exactQueryParity:
+        viewsTested === expectedViews &&
+        viewsExactMatch === expectedViews &&
+        spernerViewsExactMatch === expectedViews,
       resortsPerformed: 0,
       hyperbolicRoundTripHopsPerView: 2 * hyperbolicRadius,
     }
@@ -553,6 +710,8 @@ export interface DatalogBenchmarkResult {
   readonly trianglesCountNaiveRef: number
   readonly semiNaiveRounds: number
   readonly naiveRefRounds: number
+  readonly asclogDatalogSweepsExecuted: number
+  readonly asclogDatalogWordsScanned: number
   readonly reachHashSemiNaive: string
   readonly reachHashNaiveRef: string
   readonly triangleHashSemiNaive: string
@@ -567,8 +726,8 @@ const REL_TRI = 3
 
 /**
  * Evaluates recursive transitive closure `reach(x, y)` and 3-way triangle join `tri(a, b, c)`
- * directly on 24-trit AscLog tuples via semi-naive delta iteration, cross-checked 100% against
- * an independent naive full-relation fixed-point reference evaluator.
+ * strictly by executing masked `.cmp.` sweeps over 24-trit `AscLogTable` tuples (zero bypass
+ * adjacency maps), cross-checked 100% against an independent naive full-relation reference evaluator.
  */
 export function runAscLogDatalogBenchmark(
   nNodes: number,
@@ -579,8 +738,10 @@ export function runAscLogDatalogBenchmark(
     throw new Error(`nNodes=${nNodes} exceeds 6-trit capacity ${SCHEMA_4COL.maxColValue}`)
   }
 
-  // 1. Store EDB edges in 4-col 24-trit AscLog table: (REL_EDGE, u, v, 0)
-  const store = new AscLogTable(SCHEMA_4COL)
+  // 1. Store EDB edges exclusively in a live 4-col 24-trit AscLogTable: (REL_EDGE, u, v, 0)
+  const edgeTable = new AscLogTable(SCHEMA_4COL)
+  const reachTable = new AscLogTable(SCHEMA_4COL)
+  const triTable = new AscLogTable(SCHEMA_4COL)
   const cleanEdges: Array<readonly [number, number]> = []
   const edgeSet = new Set<number>()
   for (let i = 0; i < edges.length; i++) {
@@ -589,42 +750,27 @@ export function runAscLogDatalogBenchmark(
     if (edgeSet.has(key)) continue
     edgeSet.add(key)
     cleanEdges.push([u, v])
-    store.insertTuple([REL_EDGE, u, v, 0])
+    edgeTable.insertTuple([REL_EDGE, u, v, 0])
   }
 
-  // 2. Semi-naive transitive closure using masked .cmp. sweeps on AscLogTable
+  // 2. Semi-naive transitive closure driven strictly by AscLogTable.maskedCmpSweep on edgeTable
   const reachSet = new Set<number>()
   let deltaReach: Array<readonly [number, number]> = []
 
-  // Base rule: reach(x, y) :- edge(x, y)
-  const edgeRows = store.maskedCmpSweep({
+  // Base rule: reach(x, y) :- edge(x, y) via masked .cmp. sweep
+  const edgeRows = edgeTable.maskedCmpSweep({
     ops: [CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
     values: [REL_EDGE, 0, 0, 0],
   })
   for (let i = 0; i < edgeRows.length; i++) {
-    const tup = store.decodeTuple(at(store.words, at(edgeRows, i), 'edgeWord'))
+    const tup = edgeTable.decodeTuple(at(edgeTable.words, at(edgeRows, i), 'edgeWord'))
     const u = at(tup, 1)
     const v = at(tup, 2)
     const key = u * 1024 + v
     if (!reachSet.has(key)) {
       reachSet.add(key)
-      store.insertTuple([REL_REACH, u, v, 1])
+      reachTable.insertTuple([REL_REACH, u, v, 1])
       deltaReach.push([u, v])
-    }
-  }
-
-  // Group outgoing edges once from masked AscLog view for fast delta join
-  const outEdgesByU = new Map<number, number[]>()
-  for (let u = 0; u < nNodes; u++) {
-    const rowsU = store.maskedCmpSweep({
-      ops: [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC],
-      values: [REL_EDGE, u, 0, 0],
-    })
-    if (rowsU.length > 0) {
-      outEdgesByU.set(
-        u,
-        rowsU.map((r) => at(store.decodeTuple(at(store.words, r)), 2)),
-      )
     }
   }
 
@@ -637,58 +783,110 @@ export function runAscLogDatalogBenchmark(
     ) {
       break
     }
-    const nextDelta: Array<readonly [number, number]> = []
+    const byY = new Map<number, number[]>()
     for (let i = 0; i < deltaReach.length; i++) {
       const [x, y] = at(deltaReach, i, 'deltaReach')
-      const ys = outEdgesByU.get(y)
-      if (!ys) continue
-      for (let j = 0; j < ys.length; j++) {
-        const z = at(ys, j, 'ys')
-        const key = x * 1024 + z
-        if (!reachSet.has(key)) {
-          reachSet.add(key)
-          store.insertTuple([REL_REACH, x, z, semiNaiveRounds + 1])
-          nextDelta.push([x, z])
+      const bucket = byY.get(y)
+      if (bucket === undefined) byY.set(y, [x])
+      else bucket.push(x)
+    }
+    const nextDelta: Array<readonly [number, number]> = []
+    for (const [y, xs] of byY.entries()) {
+      // Live masked .cmp. sweep over packed 24-trit Word24 edge tuples
+      const matchRows = edgeTable.maskedCmpSweep({
+        ops: [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC],
+        values: [REL_EDGE, y, 0, 0],
+      })
+      for (let m = 0; m < matchRows.length; m++) {
+        const tup = edgeTable.decodeTuple(at(edgeTable.words, at(matchRows, m), 'edgeMatch'))
+        const z = at(tup, 2)
+        for (let xi = 0; xi < xs.length; xi++) {
+          const x = at(xs, xi, 'xs')
+          const key = x * 1024 + z
+          if (!reachSet.has(key)) {
+            reachSet.add(key)
+            reachTable.insertTuple([REL_REACH, x, z, (semiNaiveRounds + 1) % 729])
+            nextDelta.push([x, z])
+          }
         }
       }
     }
     deltaReach = nextDelta
   }
 
-  // Check fixed-point idempotence (one extra T step adds 0 new facts)
+  // Check fixed-point idempotence strictly via AscLog masked .cmp. sweeps
   let extraAdded = 0
-  for (const key of reachSet) {
-    const x = Math.floor(key / 1024)
-    const y = key % 1024
-    const ys = outEdgesByU.get(y)
-    if (!ys) continue
-    for (let j = 0; j < ys.length; j++) {
-      const z = at(ys, j)
-      if (!reachSet.has(x * 1024 + z)) extraAdded++
+  const reachByY = new Map<number, number[]>()
+  const allReachRows = reachTable.maskedCmpSweep({
+    ops: [CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
+    values: [REL_REACH, 0, 0, 0],
+  })
+  for (let i = 0; i < allReachRows.length; i++) {
+    const tup = reachTable.decodeTuple(at(reachTable.words, at(allReachRows, i), 'reachWord'))
+    const x = at(tup, 1)
+    const y = at(tup, 2)
+    const bucket = reachByY.get(y)
+    if (bucket === undefined) reachByY.set(y, [x])
+    else bucket.push(x)
+  }
+  for (const [y, xs] of reachByY.entries()) {
+    const matchRows = edgeTable.maskedCmpSweep({
+      ops: [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC],
+      values: [REL_EDGE, y, 0, 0],
+    })
+    for (let m = 0; m < matchRows.length; m++) {
+      const z = at(edgeTable.decodeTuple(at(edgeTable.words, at(matchRows, m))), 2)
+      for (let xi = 0; xi < xs.length; xi++) {
+        if (!reachSet.has(at(xs, xi) * 1024 + z)) extraAdded++
+      }
     }
   }
   const fixpointIdempotent = extraAdded === 0
 
-  // 3-way triangle join: tri(a, b, c) :- edge(a, b), edge(b, c), edge(a, c)
+  // 3-way triangle join executed strictly via masked .cmp. sweeps over edgeTable
   const triKeysSemiNaive: number[] = []
   const triSet = new Set<number>()
-  for (let i = 0; i < cleanEdges.length; i++) {
-    const [a, b] = at(cleanEdges, i)
-    const bOuts = outEdgesByU.get(b)
-    if (!bOuts) continue
-    for (let j = 0; j < bOuts.length; j++) {
-      const c = at(bOuts, j)
-      if (edgeSet.has(a * 1024 + c)) {
-        const tk = (a * 1024 + b) * 1024 + c
-        if (!triSet.has(tk)) {
-          triSet.add(tk)
-          triKeysSemiNaive.push(tk)
-          store.insertTuple([REL_TRI, a, b, c])
+  const edgesByB = new Map<number, number[]>()
+  const allEdgeRows = edgeTable.maskedCmpSweep({
+    ops: [CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
+    values: [REL_EDGE, 0, 0, 0],
+  })
+  for (let i = 0; i < allEdgeRows.length; i++) {
+    const tup = edgeTable.decodeTuple(at(edgeTable.words, at(allEdgeRows, i)))
+    const a = at(tup, 1)
+    const b = at(tup, 2)
+    const bucket = edgesByB.get(b)
+    if (bucket === undefined) edgesByB.set(b, [a])
+    else bucket.push(a)
+  }
+  for (const [b, aList] of edgesByB.entries()) {
+    const bcRows = edgeTable.maskedCmpSweep({
+      ops: [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC],
+      values: [REL_EDGE, b, 0, 0],
+    })
+    for (let j = 0; j < bcRows.length; j++) {
+      const c = at(edgeTable.decodeTuple(at(edgeTable.words, at(bcRows, j))), 2)
+      for (let ai = 0; ai < aList.length; ai++) {
+        const a = at(aList, ai)
+        const acRows = edgeTable.maskedCmpSweep({
+          ops: [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC],
+          values: [REL_EDGE, a, c, 0],
+        })
+        if (acRows.length > 0) {
+          const tk = (a * 1024 + b) * 1024 + c
+          if (!triSet.has(tk)) {
+            triSet.add(tk)
+            triKeysSemiNaive.push(tk)
+            triTable.insertTuple([REL_TRI, a, b, c])
+          }
         }
       }
     }
   }
   triKeysSemiNaive.sort((a, b) => a - b)
+
+  const asclogDatalogSweepsExecuted = edgeTable.sweepsExecuted + reachTable.sweepsExecuted
+  const asclogDatalogWordsScanned = edgeTable.wordsScanned + reachTable.wordsScanned
 
   // 3. Independent naive full-relation reference Datalog evaluator
   const naiveReach = new Set<number>(edgeSet)
@@ -741,6 +939,8 @@ export function runAscLogDatalogBenchmark(
     trianglesCountNaiveRef: triKeysNaive.length,
     semiNaiveRounds,
     naiveRefRounds,
+    asclogDatalogSweepsExecuted,
+    asclogDatalogWordsScanned,
     reachHashSemiNaive,
     reachHashNaiveRef,
     triangleHashSemiNaive,
@@ -750,7 +950,8 @@ export function runAscLogDatalogBenchmark(
       triangleHashSemiNaive === triangleHashNaiveRef &&
       reachSortedSemi.length === reachSortedNaive.length &&
       triKeysSemiNaive.length === triKeysNaive.length &&
-      fixpointIdempotent,
+      fixpointIdempotent &&
+      asclogDatalogSweepsExecuted > 0,
     fixpointIdempotent,
   }
 }
@@ -787,6 +988,7 @@ export interface EGraphAuditReport {
   readonly finalClasses: number
   readonly rewriteRounds: number
   readonly totalMerges: number
+  readonly asclogSweepsExecuted: number
   readonly congruenceViolations: number
   readonly denotationSoundnessViolations: number
   readonly rebuildFixpointIdempotent: boolean
@@ -795,17 +997,24 @@ export interface EGraphAuditReport {
 }
 
 /**
- * AscLog-backed e-graph storing (op, arg0, arg1, eclass) directly as 4-col 24-trit words
- * with deterministic min-ID union-find, algebraic rewrites, and exact congruence closure.
+ * AscLog-backed e-graph whose e-node relation lives EXCLUSIVELY as 4-col 24-trit `Word24` tuples
+ * `(op, arg0, arg1, eclass)` inside `AscLogTable` (zero shadow `nodes[]` copy), driven by
+ * `maskedCmpSweep` for both `rebuild()` and `saturate()`.
  */
 export class AscEGraph {
   private readonly parent: number[] = []
   private readonly denotation: number[] = []
-  private nodes: ENodeTuple[] = []
   private readonly table = new AscLogTable(SCHEMA_4COL)
+
+  get asclogSweepsExecuted(): number {
+    return this.table.sweepsExecuted
+  }
 
   private makeClass(denotValue: number): number {
     const id = this.parent.length
+    if (id >= SCHEMA_4COL.maxColValue) {
+      throw new Error(`AscEGraph 6-trit e-class capacity (${SCHEMA_4COL.maxColValue}) exceeded`)
+    }
     this.parent.push(id)
     this.denotation.push(denotValue)
     return id
@@ -838,17 +1047,13 @@ export class AscEGraph {
 
   addConst(val: number): number {
     const ec = this.makeClass(val)
-    const node: ENodeTuple = { op: EOP.CONST, arg0: val, arg1: 0, eclass: ec }
-    this.nodes.push(node)
-    this.table.insertTuple([node.op, node.arg0, node.arg1, node.eclass])
+    this.table.insertRawTupleUnchecked([EOP.CONST, val, 0, ec])
     return ec
   }
 
   addVar(varIdx: number, oracleVal: number): number {
     const ec = this.makeClass(oracleVal)
-    const node: ENodeTuple = { op: EOP.VAR, arg0: varIdx, arg1: 0, eclass: ec }
-    this.nodes.push(node)
-    this.table.insertTuple([node.op, node.arg0, node.arg1, node.eclass])
+    this.table.insertRawTupleUnchecked([EOP.VAR, varIdx, 0, ec])
     return ec
   }
 
@@ -857,10 +1062,18 @@ export class AscEGraph {
     const vb = at(this.denotation, this.find(b), 'denotB')
     const v = op === EOP.ADD ? va + vb : va * vb
     const ec = this.makeClass(v)
-    const node: ENodeTuple = { op, arg0: a, arg1: b, eclass: ec }
-    this.nodes.push(node)
-    this.table.insertTuple([node.op, node.arg0, node.arg1, node.eclass])
+    this.table.insertRawTupleUnchecked([op, a, b, ec])
     return ec
+  }
+
+  private decodeRow(rowIdx: number): ENodeTuple {
+    const tup = this.table.decodeTuple(at(this.table.words, rowIdx, 'egraph.table.words'))
+    return {
+      op: at(tup, 0) as EOpCode,
+      arg0: at(tup, 1),
+      arg1: at(tup, 2),
+      eclass: at(tup, 3),
+    }
   }
 
   private canonicalizeKey(n: ENodeTuple): string {
@@ -878,8 +1091,15 @@ export class AscEGraph {
       const deduped: ENodeTuple[] = []
       const seenFull = new Set<string>()
 
-      for (let i = 0; i < this.nodes.length; i++) {
-        const n = at(this.nodes, i, 'nodes')
+      // Sweep every packed Word24 e-node directly from AscLogTable
+      const allRows = this.table.maskedCmpSweep({
+        ops: [CMP_OP.DC, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
+        values: [0, 0, 0, 0],
+      })
+      const decoded = allRows.map((r) => this.decodeRow(r))
+
+      for (let i = 0; i < decoded.length; i++) {
+        const n = at(decoded, i, 'decoded')
         const cArg0 = n.op === EOP.CONST || n.op === EOP.VAR ? n.arg0 : this.find(n.arg0)
         const cArg1 = n.op === EOP.CONST || n.op === EOP.VAR ? n.arg1 : this.find(n.arg1)
         const cClass = this.find(n.eclass)
@@ -891,13 +1111,18 @@ export class AscEGraph {
         } else if (!skipCongruence && this.union(existing, cClass)) {
           mergesThisPass++
         }
-        const fullKey = `${k}=>${this.find(cClass)}`
+        const finalClass = this.find(cClass)
+        const fullKey = `${k}=>${finalClass}`
         if (!seenFull.has(fullKey)) {
           seenFull.add(fullKey)
-          deduped.push({ op: cn.op, arg0: cn.arg0, arg1: cn.arg1, eclass: this.find(cClass) })
+          deduped.push({ op: cn.op, arg0: cn.arg0, arg1: cn.arg1, eclass: finalClass })
         }
       }
-      this.nodes = deduped
+      this.table.clear()
+      for (let i = 0; i < deduped.length; i++) {
+        const d = at(deduped, i, 'deduped')
+        this.table.insertRawTupleUnchecked([d.op, d.arg0, d.arg1, d.eclass])
+      }
       totalMerges += mergesThisPass
       if (mergesThisPass === 0) break
     }
@@ -924,36 +1149,48 @@ export class AscEGraph {
       const zRep = this.find(zeroClass)
       const oRep = this.find(oneClass)
       let roundMerges = 0
-      const snapshot = this.nodes.slice()
+      const pendingSwaps: ENodeTuple[] = []
 
-      for (let i = 0; i < snapshot.length; i++) {
-        const n = at(snapshot, i, 'snapshot')
+      // Query ADD e-nodes strictly via AscLog masked .cmp. sweep (col 0 == EOP.ADD)
+      const addRows = this.table.maskedCmpSweep({
+        ops: [CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
+        values: [EOP.ADD, 0, 0, 0],
+      })
+      const addNodes = addRows.map((r) => this.decodeRow(r))
+      for (let i = 0; i < addNodes.length; i++) {
+        const n = at(addNodes, i, 'addNodes')
         const ec = this.find(n.eclass)
-        if (n.op === EOP.ADD) {
-          const a = this.find(n.arg0)
-          const b = this.find(n.arg1)
-          // Identity: x + 0 = x, 0 + x = x
-          if (b === zRep && this.union(ec, a)) roundMerges++
-          if (a === zRep && this.union(ec, b)) roundMerges++
-          // Commutativity: a + b = b + a (add swapped node into same eclass)
-          if (a !== b) {
-            const swapped: ENodeTuple = { op: EOP.ADD, arg0: b, arg1: a, eclass: ec }
-            this.nodes.push(swapped)
-          }
-        } else if (n.op === EOP.MUL) {
-          const a = this.find(n.arg0)
-          const b = this.find(n.arg1)
-          // Identity: x * 1 = x, 1 * x = x
-          if (b === oRep && this.union(ec, a)) roundMerges++
-          if (a === oRep && this.union(ec, b)) roundMerges++
-          // Absorption: x * 0 = 0, 0 * x = 0
-          if ((b === zRep || a === zRep) && this.union(ec, zRep)) roundMerges++
-          // Commutativity: a * b = b * a
-          if (a !== b) {
-            const swapped: ENodeTuple = { op: EOP.MUL, arg0: b, arg1: a, eclass: ec }
-            this.nodes.push(swapped)
-          }
+        const a = this.find(n.arg0)
+        const b = this.find(n.arg1)
+        if (b === zRep && this.union(ec, a)) roundMerges++
+        if (a === zRep && this.union(ec, b)) roundMerges++
+        if (a !== b) {
+          pendingSwaps.push({ op: EOP.ADD, arg0: b, arg1: a, eclass: ec })
         }
+      }
+
+      // Query MUL e-nodes strictly via AscLog masked .cmp. sweep (col 0 == EOP.MUL)
+      const mulRows = this.table.maskedCmpSweep({
+        ops: [CMP_OP.EQ, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
+        values: [EOP.MUL, 0, 0, 0],
+      })
+      const mulNodes = mulRows.map((r) => this.decodeRow(r))
+      for (let i = 0; i < mulNodes.length; i++) {
+        const n = at(mulNodes, i, 'mulNodes')
+        const ec = this.find(n.eclass)
+        const a = this.find(n.arg0)
+        const b = this.find(n.arg1)
+        if (b === oRep && this.union(ec, a)) roundMerges++
+        if (a === oRep && this.union(ec, b)) roundMerges++
+        if ((b === zRep || a === zRep) && this.union(ec, zRep)) roundMerges++
+        if (a !== b) {
+          pendingSwaps.push({ op: EOP.MUL, arg0: b, arg1: a, eclass: ec })
+        }
+      }
+
+      for (let i = 0; i < pendingSwaps.length; i++) {
+        const sw = at(pendingSwaps, i, 'pendingSwaps')
+        this.table.insertRawTupleUnchecked([sw.op, sw.arg0, sw.arg1, sw.eclass])
       }
 
       const congMerges = this.rebuild(Boolean(options?.corruptSkipCongruence))
@@ -967,8 +1204,12 @@ export class AscEGraph {
   countCongruenceViolations(): number {
     const seen = new Map<string, number>()
     let violations = 0
-    for (let i = 0; i < this.nodes.length; i++) {
-      const n = at(this.nodes, i, 'nodes')
+    const rows = this.table.maskedCmpSweep({
+      ops: [CMP_OP.DC, CMP_OP.DC, CMP_OP.DC, CMP_OP.DC],
+      values: [0, 0, 0, 0],
+    })
+    for (let i = 0; i < rows.length; i++) {
+      const n = this.decodeRow(at(rows, i))
       const k = this.canonicalizeKey(n)
       const c = this.find(n.eclass)
       const prev = seen.get(k)
@@ -1001,7 +1242,7 @@ export class AscEGraph {
   }
 
   canonicalNodeCount(): number {
-    return this.nodes.length
+    return this.table.size
   }
 }
 
@@ -1064,6 +1305,68 @@ export function runAscEGraphBenchmark(options?: EGraphOptions): EGraphAuditRepor
     finalClasses: eg.classCount(),
     rewriteRounds: rounds,
     totalMerges,
+    asclogSweepsExecuted: eg.asclogSweepsExecuted,
+    congruenceViolations: eg.countCongruenceViolations(),
+    denotationSoundnessViolations: eg.countDenotationViolations(),
+    rebuildFixpointIdempotent: postRebuildMerges === 0,
+    targetEquivalencesProven: proven,
+    targetEquivalencesTotal: targets.length,
+  }
+}
+
+/** Multi-scale programmatic algebraic e-graph benchmark backed exclusively by Word24 AscLogTable. */
+export function runScaledAscEGraphBenchmark(
+  nChains = 16,
+  options?: EGraphOptions,
+): EGraphAuditReport {
+  const eg = new AscEGraph()
+  const c0 = eg.addConst(0)
+  const c1 = eg.addConst(1)
+  const vars: number[] = []
+  for (let i = 0; i < nChains; i++) {
+    vars.push(eg.addVar(i, 3 * i + 7))
+  }
+
+  const targets: Array<readonly [number, number]> = []
+  for (let i = 0; i < nChains; i++) {
+    const vi = at(vars, i)
+    const vn = at(vars, (i + 1) % nChains)
+
+    const viPlus0 = eg.addOp(EOP.ADD, vi, c0)
+    const viSimp = eg.addOp(EOP.MUL, viPlus0, c1)
+    targets.push([viSimp, vi])
+
+    const viMul1 = eg.addOp(EOP.MUL, vi, c1)
+    const vnMul0 = eg.addOp(EOP.MUL, vn, c0)
+    const viZeroAdd = eg.addOp(EOP.ADD, viMul1, vnMul0)
+    targets.push([viZeroAdd, vi])
+
+    const vnMul1 = eg.addOp(EOP.MUL, vn, c1)
+    const lhsSum = eg.addOp(EOP.ADD, viPlus0, vnMul1)
+    const rhsSum = eg.addOp(EOP.ADD, vn, vi)
+    targets.push([lhsSum, rhsSum])
+  }
+
+  const initialNodes = eg.canonicalNodeCount()
+  const initialClasses = eg.classCount()
+
+  const { rounds, totalMerges } = eg.saturate(c0, c1, 12, options)
+  const postRebuildMerges = eg.rebuild(Boolean(options?.corruptSkipCongruence))
+
+  let proven = 0
+  for (let i = 0; i < targets.length; i++) {
+    const [a, b] = at(targets, i)
+    if (eg.find(a) === eg.find(b)) proven++
+  }
+
+  return {
+    initialNodes,
+    initialClasses,
+    finalCanonicalNodes: eg.canonicalNodeCount(),
+    finalClasses: eg.classCount(),
+    rewriteRounds: rounds,
+    totalMerges,
+    asclogSweepsExecuted: eg.asclogSweepsExecuted,
     congruenceViolations: eg.countCongruenceViolations(),
     denotationSoundnessViolations: eg.countDenotationViolations(),
     rebuildFixpointIdempotent: postRebuildMerges === 0,
@@ -1113,16 +1416,53 @@ export interface WakeDBBenchmarkReport {
   readonly cuspMaxDepth: number
   readonly allCuspCentersOnHyperboloid: boolean
   readonly allCuspCentersUnique: boolean
+  readonly cuspRecordsVerifiedDuringScrub: number
   readonly scrubStops: readonly WakeScrubStopReport[]
   readonly allScrubsExact: boolean
   readonly totalBitDrift: number
   readonly totalRowDrift: number
   readonly wakeBytesPerTx: number
+  readonly wakePacked48BitBytesPerTx: number
   readonly totalWakeBytes: number
+  readonly totalWakePacked48BitBytes: number
+  readonly xorWalBytesPerTx: number
+  readonly xorWalTotalBytes: number
+  readonly xorWalAllScrubsExact: boolean
+  readonly xorWalTotalBitDrift: number
+  readonly wakeLogicalVsXorWalRatio: number
+  readonly wakePackedVsXorWalRatio: number
   readonly fullSnapshotTotalBytes: number
   readonly storageCompressionVsSnapshots: number
   readonly irreversibleOverwriteCollisions: number
   readonly irreversibleExactRecoverable: boolean
+  readonly cuspAllocMs: number
+  readonly txApplyMs: number
+  readonly txCommitMs: number
+}
+
+function wordsEqual24(a: Int8Array, b: Int8Array): boolean {
+  for (let s = 0; s < TERNARY_SLOTS; s++) {
+    if (a[s] !== b[s]) return false
+  }
+  return true
+}
+
+function word24ToBytes24(w: Int8Array): Uint8Array {
+  const out = new Uint8Array(TERNARY_SLOTS)
+  for (let s = 0; s < TERNARY_SLOTS; s++) {
+    out[s] = (w[s] ?? 0) + 1
+  }
+  return out
+}
+
+function verifyWakeRecordCuspLive(rec: WakeRecord): boolean {
+  return (
+    twiceMinkowskiBig(rec.hyperboloidCenter, rec.hyperboloidCenter) === -2n &&
+    rec.twiceB === -2n &&
+    rec.hyperboloidCenter[4] >= 1n &&
+    rec.cuspDepth >= 1 &&
+    rec.cuspWord.length === rec.cuspDepth
+  )
 }
 
 /**
@@ -1136,12 +1476,16 @@ export class WakeDB {
   private readonly cuspPool: readonly OutwardCuspCoord[]
   private currentTick = 0
   private readonly options: WakeDBOptions
+  readonly cuspAllocMs: number
+  cuspRecordsVerifiedDuringScrub = 0
 
   constructor(nSlots: number, maxTransactions: number, options: WakeDBOptions = {}) {
     this.nSlots = nSlots
     this.options = options
     this.words = Array.from({ length: nSlots }, () => createZeroWord24())
+    const t0 = performance.now()
     const alloc = allocateOutwardCuspCoords(maxTransactions)
+    this.cuspAllocMs = performance.now() - t0
     this.cuspPool = alloc.coords
   }
 
@@ -1251,6 +1595,10 @@ export class WakeDB {
     }
     while (this.currentTick > targetTick) {
       const rec = at(this.wakes, this.currentTick - 1, 'wakes')
+      if (!verifyWakeRecordCuspLive(rec)) {
+        throw new Error(`Corrupted outward cusp record encountered during rewind at tick ${rec.tick}`)
+      }
+      this.cuspRecordsVerifiedDuringScrub++
       if (!this.options.corruptSkipRewindStep) {
         const cur = at(this.words, rec.slot, 'words')
         this.words[rec.slot] = sum3SubWord(cur, rec.delta)
@@ -1267,6 +1615,10 @@ export class WakeDB {
     }
     while (this.currentTick < targetTick) {
       const rec = at(this.wakes, this.currentTick, 'wakes')
+      if (!verifyWakeRecordCuspLive(rec)) {
+        throw new Error(`Corrupted outward cusp record encountered during replay at tick ${rec.tick}`)
+      }
+      this.cuspRecordsVerifiedDuringScrub++
       const cur = at(this.words, rec.slot, 'words')
       this.words[rec.slot] = sum3AddWord(cur, rec.delta)
       this.currentTick++
@@ -1305,8 +1657,9 @@ function diffWordArrays(
 
 /**
  * Runs a full WakeDB benchmark over `nTransactions` mixed put/update/delete/edge_add/edge_remove
- * mutations, verifying outward {3,4,3,4} cusp coordinates (2 B = -2, pairwise unique), arbitrary
- * multi-stop time-travel scrubbing with 0 drift, and an irreversible overwrite negative control.
+ * mutations, timing cusp allocation honestly inside commit time, checking outward cusp geometry
+ * live during scrubs, comparing against a fair O(T) binary XOR undo/redo WAL baseline, and
+ * measuring real mutable-table overwrite value destruction on a shadow array.
  */
 export function runWakeDBBenchmark(
   nSlots = 128,
@@ -1339,51 +1692,85 @@ export function runWakeDBBenchmark(
     edge_remove: 0,
   }
   const slotKind = new Uint8Array(nSlots) // 0=empty, 1=kv, 2=edge
+  const zeroWord = createZeroWord24()
+  const mutableShadowWords: Int8Array[] = Array.from({ length: nSlots }, () => createZeroWord24())
   let irreversibleOverwriteCollisions = 0
 
+  // Record exact transaction plan for live binary XOR WAL baseline parity
+  const txPlan: Array<{ readonly slot: number; readonly newWord: Int8Array; readonly opKind: WakeOpKind }> = []
   for (let t = 1; t <= nTransactions; t++) {
     const slot = rng.nextInt(nSlots)
     const curKind = slotKind[slot] ?? 0
     const choice = rng.nextInt(10)
+    const w = createZeroWord24()
+    let opKind: WakeOpKind
 
     if (curKind === 0) {
       if (choice < 6) {
-        db.putKV(slot, rng.nextInt(6561), rng.nextInt(6561), t)
+        encodeTernaryField(w, 0, 2, 1)
+        encodeTernaryField(w, 2, 8, rng.nextInt(6561))
+        encodeTernaryField(w, 10, 8, rng.nextInt(6561))
+        encodeTernaryField(w, 18, 6, t % 729)
         slotKind[slot] = 1
         opCounts.put++
+        opKind = 'put'
       } else {
-        db.addEdge(slot, rng.nextInt(512), rng.nextInt(512), rng.nextInt(729))
+        encodeTernaryField(w, 0, 2, 2)
+        encodeTernaryField(w, 2, 8, rng.nextInt(512))
+        encodeTernaryField(w, 10, 8, rng.nextInt(512))
+        encodeTernaryField(w, 18, 6, rng.nextInt(729))
         slotKind[slot] = 2
         opCounts.edge_add++
+        opKind = 'edge_add'
       }
     } else if (curKind === 1) {
       if (choice < 7) {
-        db.updateKV(slot, rng.nextInt(6561), rng.nextInt(6561), t)
+        encodeTernaryField(w, 0, 2, 1)
+        encodeTernaryField(w, 2, 8, rng.nextInt(6561))
+        encodeTernaryField(w, 10, 8, rng.nextInt(6561))
+        encodeTernaryField(w, 18, 6, t % 729)
         opCounts.update++
-        irreversibleOverwriteCollisions++
+        opKind = 'update'
       } else {
-        db.deleteSlot(slot)
         slotKind[slot] = 0
         opCounts.delete++
-        irreversibleOverwriteCollisions++
+        opKind = 'delete'
       }
     } else {
       if (choice < 5) {
-        db.addEdge(slot, rng.nextInt(512), rng.nextInt(512), rng.nextInt(729))
+        encodeTernaryField(w, 0, 2, 2)
+        encodeTernaryField(w, 2, 8, rng.nextInt(512))
+        encodeTernaryField(w, 10, 8, rng.nextInt(512))
+        encodeTernaryField(w, 18, 6, rng.nextInt(729))
         opCounts.edge_add++
-        irreversibleOverwriteCollisions++
+        opKind = 'edge_add'
       } else {
-        db.removeEdge(slot)
         slotKind[slot] = 0
         opCounts.edge_remove++
-        irreversibleOverwriteCollisions++
+        opKind = 'edge_remove'
       }
     }
+    txPlan.push({ slot, newWord: w, opKind })
+  }
 
+  const tApplyStart = performance.now()
+  for (let i = 0; i < txPlan.length; i++) {
+    const { slot, newWord, opKind } = at(txPlan, i, 'txPlan')
+    const t = i + 1
+    // Real mutable-table shadow overwrite check (m5)
+    const prevMutable = at(mutableShadowWords, slot, 'mutableShadowWords')
+    if (!wordsEqual24(prevMutable, zeroWord) && !wordsEqual24(prevMutable, newWord)) {
+      irreversibleOverwriteCollisions++
+    }
+    mutableShadowWords[slot] = cloneWord24(newWord)
+
+    db.commitWord(opKind, slot, newWord)
     if (checkpointSet.has(t)) {
       checkpoints.set(t, { hash: db.stateHash(), words: db.snapshotWords() })
     }
   }
+  const txApplyMs = performance.now() - tApplyStart
+  const txCommitMs = db.cuspAllocMs + txApplyMs
 
   // Verify outward cusp geometry on all committed WakeRecords
   let cuspMaxDepth = 0
@@ -1392,14 +1779,14 @@ export function runWakeDBBenchmark(
   for (let i = 0; i < db.wakeCount; i++) {
     const rec = db.getWakeRecord(i)
     if (rec.cuspDepth > cuspMaxDepth) cuspMaxDepth = rec.cuspDepth
-    if (rec.twiceB !== -2n || rec.hyperboloidCenter[4] < 1n) {
+    if (!verifyWakeRecordCuspLive(rec)) {
       allCuspCentersOnHyperboloid = false
     }
     centerKeys.add(vec5BigKey(rec.hyperboloidCenter))
   }
   const allCuspCentersUnique = centerKeys.size === db.wakeCount
 
-  // Arbitrary time-travel scrub tour
+  // Arbitrary time-travel scrub tour (with live cusp verification inside rewindTo/replayTo)
   const scrubStops: WakeScrubStopReport[] = []
   let totalBitDrift = 0
   let totalRowDrift = 0
@@ -1422,10 +1809,58 @@ export function runWakeDBBenchmark(
     })
   }
 
-  // Honest storage trade-off accounting:
-  // Each WakeRecord stores 24 trits delta + 8B tick/slot/op metadata + 4B cusp coord key = 36 bytes
+  // Fair O(T) binary XOR undo/redo WAL baseline on exact same stream and scrub tour (M13)
+  const xorWords: Uint8Array[] = Array.from({ length: nSlots }, () => new Uint8Array(TERNARY_SLOTS).fill(1))
+  const xorWal: Array<{ readonly slot: number; readonly delta: Uint8Array }> = []
+  for (let i = 0; i < txPlan.length; i++) {
+    const { slot, newWord } = at(txPlan, i, 'txPlan')
+    const curB = at(xorWords, slot, 'xorWords')
+    const newB = word24ToBytes24(newWord)
+    const delta = new Uint8Array(TERNARY_SLOTS)
+    for (let s = 0; s < TERNARY_SLOTS; s++) {
+      const d = (curB[s] ?? 0) ^ (newB[s] ?? 0)
+      delta[s] = d
+      curB[s] = (curB[s] ?? 0) ^ d
+    }
+    xorWal.push({ slot, delta })
+  }
+  let xorTick = nTransactions
+  let xorWalAllScrubsExact = true
+  let xorWalTotalBitDrift = 0
+  for (let i = 0; i < tour.length; i++) {
+    const target = at(tour, i, 'tour')
+    while (xorTick > target) {
+      const rec = at(xorWal, xorTick - 1, 'xorWal')
+      const curB = at(xorWords, rec.slot, 'xorWords')
+      for (let s = 0; s < TERNARY_SLOTS; s++) curB[s] = (curB[s] ?? 0) ^ (rec.delta[s] ?? 0)
+      xorTick--
+    }
+    while (xorTick < target) {
+      const rec = at(xorWal, xorTick, 'xorWal')
+      const curB = at(xorWords, rec.slot, 'xorWords')
+      for (let s = 0; s < TERNARY_SLOTS; s++) curB[s] = (curB[s] ?? 0) ^ (rec.delta[s] ?? 0)
+      xorTick++
+    }
+    const cp = checkpoints.get(target)
+    if (!cp) throw new Error(`Missing recorded checkpoint for tick ${target}`)
+    for (let row = 0; row < nSlots; row++) {
+      const xb = at(xorWords, row)
+      const eb = word24ToBytes24(at(cp.words, row))
+      for (let s = 0; s < TERNARY_SLOTS; s++) {
+        if (xb[s] !== eb[s]) {
+          xorWalTotalBitDrift++
+          xorWalAllScrubsExact = false
+        }
+      }
+    }
+  }
+
   const wakeBytesPerTx = TERNARY_SLOTS + 12
+  const wakePacked48BitBytesPerTx = 6 + 12
   const totalWakeBytes = nTransactions * wakeBytesPerTx
+  const totalWakePacked48BitBytes = nTransactions * wakePacked48BitBytesPerTx
+  const xorWalBytesPerTx = TERNARY_SLOTS + 8
+  const xorWalTotalBytes = nTransactions * xorWalBytesPerTx
   const fullSnapshotTotalBytes = nTransactions * nSlots * TERNARY_SLOTS
 
   return {
@@ -1435,17 +1870,30 @@ export function runWakeDBBenchmark(
     cuspMaxDepth,
     allCuspCentersOnHyperboloid,
     allCuspCentersUnique,
+    cuspRecordsVerifiedDuringScrub: db.cuspRecordsVerifiedDuringScrub,
     scrubStops,
     allScrubsExact: scrubStops.every((s) => s.exactMatch),
     totalBitDrift,
     totalRowDrift,
     wakeBytesPerTx,
+    wakePacked48BitBytesPerTx,
     totalWakeBytes,
+    totalWakePacked48BitBytes,
+    xorWalBytesPerTx,
+    xorWalTotalBytes,
+    xorWalAllScrubsExact,
+    xorWalTotalBitDrift,
+    wakeLogicalVsXorWalRatio: xorWalTotalBytes > 0 ? totalWakeBytes / xorWalTotalBytes : 1,
+    wakePackedVsXorWalRatio:
+      xorWalTotalBytes > 0 ? totalWakePacked48BitBytes / xorWalTotalBytes : 1,
     fullSnapshotTotalBytes,
     storageCompressionVsSnapshots:
       totalWakeBytes > 0 ? fullSnapshotTotalBytes / totalWakeBytes : 1,
     irreversibleOverwriteCollisions,
     irreversibleExactRecoverable: irreversibleOverwriteCollisions === 0,
+    cuspAllocMs: db.cuspAllocMs,
+    txApplyMs,
+    txCommitMs,
   }
 }
 
@@ -1499,11 +1947,161 @@ export interface BijectiveFsmBenchmarkReport {
   readonly nStepsPerSaga: number
   readonly totalRollbacksTested: number
   readonly exactRollbacks: number
+  readonly wakedbCoupledRollbacksExact: number
   readonly leakedLockCount: number
   readonly residualAncillaCount: number
   readonly handWrittenUndoHandlers: number
   readonly allRollbacksExact: boolean
+  readonly domainGuardRejectsUnderflow: boolean
+  readonly step4SwapObservable: boolean
+  readonly lockedInterleavedConflictRejected: boolean
+  readonly lockedInterleavedReg6AfterAbort: number
+  readonly lockedInterleavedExactRestored: boolean
+  readonly unlockedInterleavedReg6Corrupted: number
+  readonly overwriteNegativeControlDistinctInputs: number
   readonly overwriteNegativeControlCollisions: number
+}
+
+/** Fail-closed commerce domain guard preventing silent modular underflow/overflow on Z_729. */
+export function validateCommerceDomain(
+  initRegs: readonly number[],
+  qty: number,
+  price: number,
+  shipSlotDelta: number,
+): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  if (initRegs.length !== 8 || initRegs.some((v) => v < 0 || v >= SAGA_MOD)) {
+    return { ok: false, reason: 'initial_register_out_of_range' }
+  }
+  if (qty <= 0 || qty > at(initRegs, 0)) {
+    return { ok: false, reason: 'inventory_underflow' }
+  }
+  if (at(initRegs, 1) + qty >= SAGA_MOD) {
+    return { ok: false, reason: 'reserved_overflow' }
+  }
+  if (price <= 0 || price > at(initRegs, 2)) {
+    return { ok: false, reason: 'buyer_balance_underflow' }
+  }
+  if (at(initRegs, 3) + price >= SAGA_MOD || at(initRegs, 4) + price >= SAGA_MOD) {
+    return { ok: false, reason: 'escrow_or_merchant_overflow' }
+  }
+  if (shipSlotDelta <= 0 || at(initRegs, 6) + (at(initRegs, 1) + qty) + shipSlotDelta >= SAGA_MOD) {
+    return { ok: false, reason: 'shipment_slot_overflow' }
+  }
+  return { ok: true }
+}
+
+/** Pack 8 Z_729 commerce registers losslessly into two 24-trit WakeDB slots. */
+export function packRegsToWakeSlots(regs: readonly number[]): [Int8Array, Int8Array] {
+  const s0 = createZeroWord24()
+  const s1 = createZeroWord24()
+  for (let i = 0; i < 4; i++) {
+    encodeTernaryField(s0, i * 6, 6, modPos(at(regs, i), SAGA_MOD))
+    encodeTernaryField(s1, i * 6, 6, modPos(at(regs, i + 4), SAGA_MOD))
+  }
+  return [s0, s1]
+}
+
+export function unpackWakeSlotsToRegs(slots: readonly [Int8Array, Int8Array]): number[] {
+  const regs = new Array<number>(8)
+  for (let i = 0; i < 4; i++) {
+    regs[i] = decodeTernaryField(slots[0], i * 6, 6)
+    regs[i + 4] = decodeTernaryField(slots[1], i * 6, 6)
+  }
+  return regs
+}
+
+/** Exclusive register-lock coordinator coupling BijectiveFSM directly onto a 2-slot WakeDB log. */
+export class LockedSagaCoordinator {
+  regs: number[]
+  private wakeSlots: [Int8Array, Int8Array]
+  private readonly wakeLog: Array<{ readonly slot: 0 | 1; readonly delta: Int8Array }> = []
+  private readonly regOwner: Array<number | null> = new Array<number | null>(8).fill(null)
+  private readonly activeSteps = new Map<
+    number,
+    { readonly steps: ReversibleSagaStep[]; readonly wakeStartTick: number }
+  >()
+
+  constructor(initRegs: readonly number[]) {
+    this.regs = initRegs.slice()
+    this.wakeSlots = packRegsToWakeSlots(this.regs)
+  }
+
+  beginSaga(sagaId: number, touchedRegs: readonly number[]): boolean {
+    for (let i = 0; i < touchedRegs.length; i++) {
+      const r = at(touchedRegs, i)
+      const owner = at(this.regOwner, r)
+      if (owner !== null && owner !== sagaId) {
+        return false
+      }
+    }
+    for (let i = 0; i < touchedRegs.length; i++) {
+      this.regOwner[at(touchedRegs, i)] = sagaId
+    }
+    if (!this.activeSteps.has(sagaId)) {
+      this.activeSteps.set(sagaId, { steps: [], wakeStartTick: this.wakeLog.length })
+    }
+    return true
+  }
+
+  executeStep(sagaId: number, step: ReversibleSagaStep): boolean {
+    for (let i = 0; i < step.ops.length; i++) {
+      const op = at(step.ops, i)
+      const needed: number[] =
+        op.kind === 'swap_reg'
+          ? [op.regA, op.regB]
+          : op.kind === 'ctrl_add_mod'
+            ? [op.ctrlReg, op.targetReg]
+            : [op.reg]
+      for (let j = 0; j < needed.length; j++) {
+        if (at(this.regOwner, at(needed, j)) !== sagaId) {
+          return false
+        }
+      }
+    }
+    const nextState = applySagaStepForward({ regs: this.regs }, step)
+    this.regs = nextState.regs
+    const nextSlots = packRegsToWakeSlots(this.regs)
+    for (const s of [0, 1] as const) {
+      const delta = sum3SubWord(nextSlots[s], this.wakeSlots[s])
+      this.wakeSlots[s] = sum3AddWord(this.wakeSlots[s], delta)
+      this.wakeLog.push({ slot: s, delta })
+    }
+    const entry = this.activeSteps.get(sagaId)
+    if (!entry) return false
+    entry.steps.push(step)
+    return true
+  }
+
+  /** Abort saga via algebraic invertMicroOp AND coupled WakeDB SUM_3 rewind, returning parity. */
+  abortSaga(sagaId: number, options: BijectiveFsmOptions = {}): boolean {
+    const entry = this.activeSteps.get(sagaId)
+    if (!entry) throw new Error(`No active saga ${sagaId}`)
+    this.activeSteps.delete(sagaId)
+
+    let state: SagaState = { regs: this.regs }
+    for (let i = entry.steps.length - 1; i >= 0; i--) {
+      state = applySagaStepReverse(state, at(entry.steps, i), options)
+    }
+    this.regs = state.regs
+
+    while (this.wakeLog.length > entry.wakeStartTick) {
+      const rec = this.wakeLog.pop()
+      if (!rec) break
+      this.wakeSlots[rec.slot] = sum3SubWord(this.wakeSlots[rec.slot], rec.delta)
+    }
+    const wakeRestored = unpackWakeSlotsToRegs(this.wakeSlots)
+    for (let r = 0; r < 8; r++) {
+      if (this.regOwner[r] === sagaId) this.regOwner[r] = null
+    }
+    return wakeRestored.every((v, idx) => v === at(this.regs, idx))
+  }
+}
+
+/** Real non-injective escrow overwrite function used for the m5 negative control. */
+export function overwriteEscrow(state: readonly number[]): number[] {
+  const out = state.slice()
+  out[3] = 0
+  return out
 }
 
 function modPos(x: number, m: number): number {
@@ -1661,13 +2259,13 @@ export function buildCommerceSaga(
       ops: [
         { kind: 'sum3_xor', reg: 5, mask: 27 },
         { kind: 'swap_reg', regA: 3, regB: 4 },
-        { kind: 'swap_reg', regA: 3, regB: 4 },
-        { kind: 'ctrl_add_mod', ctrlReg: 3, targetReg: 7, scale: 1 },
+        { kind: 'ctrl_add_mod', ctrlReg: 4, targetReg: 7, scale: 1 },
       ],
     },
     {
       name: 'ledger_transfer',
       ops: [
+        { kind: 'swap_reg', regA: 3, regB: 4 },
         { kind: 'add_mod', reg: 3, delta: modPos(-price, SAGA_MOD) },
         { kind: 'add_mod', reg: 4, delta: modPos(price, SAGA_MOD) },
         { kind: 'sum3_xor', reg: 5, mask: 81 },
@@ -1692,8 +2290,11 @@ export function runBijectiveFsmBenchmark(
   const nStepsPerSaga = 6
   let totalRollbacksTested = 0
   let exactRollbacks = 0
+  let wakedbCoupledRollbacksExact = 0
   let leakedLockCount = 0
   let residualAncillaCount = 0
+  let step4SwapObservable = true
+  const allRegs = [0, 1, 2, 3, 4, 5, 6, 7]
 
   for (let o = 0; o < nOrders; o++) {
     const qty = 1 + rng.nextInt(15)
@@ -1711,37 +2312,101 @@ export function runBijectiveFsmBenchmark(
         0, // bennett_ancilla_tag
       ],
     }
+    const domainCheck = validateCommerceDomain(init.regs, qty, price, shipDelta)
+    if (!domainCheck.ok) {
+      throw new Error(`Commerce domain check failed: ${domainCheck.reason}`)
+    }
     const initHash = hashNumberList(init.regs)
     const steps = buildCommerceSaga(qty, price, shipDelta)
 
-    // Inject mid-flight failure at EVERY step k in {1..M}
+    if (o === 0) {
+      let probe = init
+      for (let i = 0; i < 3; i++) {
+        probe = applySagaStepForward(probe, at(steps, i))
+      }
+      const pre3 = at(probe.regs, 3)
+      const pre4 = at(probe.regs, 4)
+      probe = applySagaStepForward(probe, at(steps, 3))
+      step4SwapObservable = at(probe.regs, 3) === pre4 && at(probe.regs, 4) === pre3
+    }
+
+    // Inject mid-flight failure at EVERY step k in {1..M} under LockedSagaCoordinator + WakeDB coupling
     for (let failAfter = 1; failAfter <= nStepsPerSaga; failAfter++) {
       totalRollbacksTested++
-      let cur = init
+      const coord = new LockedSagaCoordinator(init.regs)
+      const sagaId = o * 8 + failAfter
+      if (!coord.beginSaga(sagaId, allRegs)) {
+        throw new Error('Isolated saga failed to acquire locks')
+      }
       for (let i = 0; i < failAfter; i++) {
-        cur = applySagaStepForward(cur, at(steps, i, 'steps'))
+        if (!coord.executeStep(sagaId, at(steps, i, 'steps'))) {
+          throw new Error('Isolated saga failed to execute step')
+        }
       }
-      // Automatic reverse rollback with zero hand-written undo handlers
-      for (let i = failAfter - 1; i >= 0; i--) {
-        cur = applySagaStepReverse(cur, at(steps, i, 'steps'), options)
-      }
-      const postHash = hashNumberList(cur.regs)
+      const wakeParity = coord.abortSaga(sagaId, options)
+      const postHash = hashNumberList(coord.regs)
       const exact =
         postHash === initHash &&
-        cur.regs.length === init.regs.length &&
-        cur.regs.every((v, idx) => v === at(init.regs, idx))
+        coord.regs.length === init.regs.length &&
+        coord.regs.every((v, idx) => v === at(init.regs, idx))
       if (exact) exactRollbacks++
-      if (at(cur.regs, 5) !== 0) leakedLockCount++
-      if (at(cur.regs, 7) !== 0) residualAncillaCount++
+      if (wakeParity && exact) wakedbCoupledRollbacksExact++
+      if (at(coord.regs, 5) !== 0) leakedLockCount++
+      if (at(coord.regs, 7) !== 0) residualAncillaCount++
     }
   }
 
-  // Negative control: non-injective overwrite collapses distinct pre-states into identical post-state
+  // Domain guard negative control
+  const underflowInit = [5, 0, 10, 0, 50, 0, 0, 0]
+  const domainGuardRejectsUnderflow =
+    !validateCommerceDomain(underflowInit, 20, 5, 1).ok &&
+    !validateCommerceDomain(underflowInit, 2, 50, 1).ok
+
+  // Live interleaved concurrent-saga audit (Chair V-A M12):
+  const sharedInit = [100, 0, 300, 0, 50, 0, 0, 0]
+  const sagaA = buildCommerceSaga(10, 20, 3)
+  const sagaB = buildCommerceSaga(5, 15, 2)
+
+  // 1. Unlocked negative control reproduces reg[6] = 724 corruption
+  let unlocked: SagaState = { regs: sharedInit.slice() }
+  unlocked = applySagaStepForward(unlocked, at(sagaA, 0))
+  unlocked = applySagaStepForward(unlocked, at(sagaA, 1))
+  unlocked = applySagaStepForward(unlocked, at(sagaB, 0))
+  unlocked = applySagaStepReverse(unlocked, at(sagaA, 1))
+  unlocked = applySagaStepReverse(unlocked, at(sagaA, 0))
+  const unlockedInterleavedReg6Corrupted = at(unlocked.regs, 6)
+
+  // 2. Locked isolated coordinator rejects conflicting Saga B until Saga A aborts -> reg[6] === 0
+  const lockedCoord = new LockedSagaCoordinator(sharedInit)
+  lockedCoord.beginSaga(1, [0, 1, 5, 6, 7])
+  lockedCoord.executeStep(1, at(sagaA, 0))
+  lockedCoord.executeStep(1, at(sagaA, 1))
+  const lockedInterleavedConflictRejected = !lockedCoord.beginSaga(2, [0, 1, 7])
+  const lockedWakeOk = lockedCoord.abortSaga(1, options)
+  const lockedInterleavedReg6AfterAbort = at(lockedCoord.regs, 6)
+  let lockedInterleavedExactRestored =
+    lockedWakeOk &&
+    lockedInterleavedReg6AfterAbort === 0 &&
+    lockedCoord.regs.every((v, idx) => v === at(sharedInit, idx))
+  if (lockedCoord.beginSaga(2, [0, 1, 7]) && lockedCoord.executeStep(2, at(sagaB, 0))) {
+    const bWakeOk = lockedCoord.abortSaga(2, options)
+    lockedInterleavedExactRestored =
+      lockedInterleavedExactRestored &&
+      bWakeOk &&
+      lockedCoord.regs.every((v, idx) => v === at(sharedInit, idx))
+  } else {
+    lockedInterleavedExactRestored = false
+  }
+
+  // Real non-injective overwrite negative control (m5): apply overwriteEscrow to 16 distinct pre-states
+  const preStates = new Set<string>()
   const postStates = new Set<string>()
   let collisions = 0
   for (let escrow = 0; escrow < 16; escrow++) {
-    const overwritten = [100, 5, 250, 0, 50, 0, 12, 0] // escrow wiped to 0 unconditionally
-    const key = overwritten.join(',')
+    const pre = [100, 5, 250, escrow, 50, 0, 12, 0]
+    preStates.add(pre.join(','))
+    const post = overwriteEscrow(pre)
+    const key = post.join(',')
     if (postStates.has(key)) {
       collisions++
     } else {
@@ -1754,13 +2419,26 @@ export function runBijectiveFsmBenchmark(
     nStepsPerSaga,
     totalRollbacksTested,
     exactRollbacks,
+    wakedbCoupledRollbacksExact,
     leakedLockCount,
     residualAncillaCount,
     handWrittenUndoHandlers: 0,
     allRollbacksExact:
       exactRollbacks === totalRollbacksTested &&
+      wakedbCoupledRollbacksExact === totalRollbacksTested &&
       leakedLockCount === 0 &&
-      residualAncillaCount === 0,
+      residualAncillaCount === 0 &&
+      domainGuardRejectsUnderflow &&
+      step4SwapObservable &&
+      lockedInterleavedConflictRejected &&
+      lockedInterleavedExactRestored,
+    domainGuardRejectsUnderflow,
+    step4SwapObservable,
+    lockedInterleavedConflictRejected,
+    lockedInterleavedReg6AfterAbort,
+    lockedInterleavedExactRestored,
+    unlockedInterleavedReg6Corrupted,
+    overwriteNegativeControlDistinctInputs: preStates.size,
     overwriteNegativeControlCollisions: collisions,
   }
 }

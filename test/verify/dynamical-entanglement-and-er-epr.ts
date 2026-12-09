@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Script } from 'node:vm'
+import { Script, createContext } from 'node:vm'
 import {
   CGLMP3_MAX_ENTANGLED,
   CGLMP3_QUANTUM_MAX,
@@ -33,10 +33,13 @@ import {
   cyc9Conj,
   cyc9Eq,
   cyc9Mul,
+  eberhardJAnalytic,
+  evaluateEberhardFromEvolvedState,
   lorentzForm5,
   reflect5,
   runDynamicalTransportBenchmark,
   runFullEntanglementAndErEprSuite,
+  type Complex64,
   type Vec5Big,
 } from '@/code/physics/dynamical-entanglement-and-er-epr'
 import {
@@ -101,6 +104,30 @@ async function main(): Promise<void> {
   assert(full.bareUDilution.eberhard12 < 0, 'Bare-U 1/12 Eberhard J < 0')
   assert(full.bareUDilution.eberhard24 < 0, 'Bare-U 1/24 Eberhard J < 0')
   assert(full.bareUDilution.cglmp3_12 < 2 && full.bareUDilution.cglmp3_24 < 2, 'Bare-U CGLMP_3 < 2')
+
+  // Exact closed-form Eberhard POVM identity check (< 1e-12 across guided, low-eta r=0.1, and 1/24)
+  for (const [eta, vis, r, expectPositive] of [
+    [0.9834, 0.9954, 0.25, true],
+    [0.70, 1.0, 0.10, true],
+    [1 / 24, 1.0, 0.25, false],
+    [0.9834, 0.25, 0.25, false],
+  ] as const) {
+    const z: Complex64 = { re: 0, im: 0 }
+    const norm2 = 1 + r * r
+    const rho: Complex64[][] = [
+      [{ re: 1 / norm2, im: 0 }, z, z, { re: (vis * r) / norm2, im: 0 }],
+      [z, z, z, z],
+      [z, z, z, z],
+      [{ re: (vis * r) / norm2, im: 0 }, z, z, { re: (r * r) / norm2, im: 0 }],
+    ]
+    const jPovm = evaluateEberhardFromEvolvedState(rho, eta, eta, r)
+    const jAnalytic = eberhardJAnalytic(eta, vis, r)
+    assertClose(jAnalytic, jPovm, 1e-12, `Exact Eberhard POVM parity eta=${eta} V=${vis} r=${r}`)
+    assert(
+      expectPositive ? jPovm > 0 : jPovm < 0,
+      `Eberhard sign eta=${eta} V=${vis} r=${r}: got ${jPovm}`,
+    )
+  }
 
   // Live 3D {4,3,4} & 4D D_4 three-regime verification
   for (const [label, ung, gui, dep] of [
@@ -244,11 +271,14 @@ async function main(): Promise<void> {
     assert(rj.lhvCeilings.chshMaxLhv === 2 && rj.lhvCeilings.cglmp3MaxLhv === 2, 'Rust LHV ceilings')
     assertClose(rj.bareUDilution.chsh12, full.bareUDilution.chsh12, 1e-12, 'Rust/TS bare 1/12 CHSH')
     assertClose(rj.bareUDilution.chsh24, full.bareUDilution.chsh24, 1e-12, 'Rust/TS bare 1/24 CHSH')
+    assertClose(rj.bareUDilution.eberhard24, full.bareUDilution.eberhard24, 1e-12, 'Rust/TS bare 1/24 Eberhard')
     assertClose(rj.transport3DGuided.arrivalEtaA, full.transport3DGuided.arrivalEtaA, 1e-12, 'Rust/TS 3D eta')
     assertClose(rj.transport3DGuided.chshZX, full.transport3DGuided.chshZX, 1e-12, 'Rust/TS 3D CHSH_ZX')
+    assertClose(rj.transport3DGuided.eberhardJ, full.transport3DGuided.eberhardJ, 1e-12, 'Rust/TS 3D Eberhard')
     assertClose(rj.transport3DGuided.cglmp3Tilted, full.transport3DGuided.cglmp3Tilted, 1e-12, 'Rust/TS 3D CGLMP3')
     assertClose(rj.transport4DGuided.arrivalEtaA, full.transport4DGuided.arrivalEtaA, 1e-12, 'Rust/TS 4D eta')
     assertClose(rj.transport4DGuided.chshZX, full.transport4DGuided.chshZX, 1e-12, 'Rust/TS 4D CHSH_ZX')
+    assertClose(rj.transport4DGuided.eberhardJ, full.transport4DGuided.eberhardJ, 1e-12, 'Rust/TS 4D Eberhard')
     assertClose(rj.transport4DGuided.cglmp3Tilted, full.transport4DGuided.cglmp3Tilted, 1e-12, 'Rust/TS 4D CGLMP3')
     assert(rj.teleportation.allNineBranchesExactRecovery === true, 'Rust teleportation 9/9')
     assert(rj.superdense.pairsDecodedExact === 9, 'Rust superdense 9/9')
@@ -266,7 +296,7 @@ async function main(): Promise<void> {
   )
 
   // ===============================================================================================
-  // GATE 6: STANDALONE ZERO-CDN BROWSER PLAYGROUND VALIDATION (vm.Script + HYGIENE)
+  // GATE 6: STANDALONE ZERO-CDN BROWSER PLAYGROUND LIVE EXECUTION (vm.Script + MOCK DOM + HYGIENE)
   // ===============================================================================================
   const t6 = performance.now()
   assert(existsSync(PLAYGROUND_PATH), 'Playground HTML exists')
@@ -274,21 +304,188 @@ async function main(): Promise<void> {
   assert(html.includes('#18181b'), 'Playground uses dark-zinc #18181b palette')
   assert(!/https?:\/\//i.test(html), 'Playground has ZERO external http(s) URLs')
   assert(!/Math\.random/.test(html), 'Playground has ZERO Math.random calls')
+  assert(!/\bREGIMES\b/.test(html), 'Playground has ZERO static REGIMES lookup table')
+  assert(!/'0\.000000'/.test(html) && !/"0\.000000"/.test(html), 'Playground has ZERO hardcoded 0.000000 literals')
   assert(html.includes('thetaSlider'), 'Playground has Alice polarizer angle slider')
   assert(html.includes('btnSwapTrigger'), 'Playground has live entanglement swap trigger')
   assert(html.includes('btnOrderAB') && html.includes('btnOrderCD'), 'Playground has delayed-choice order toggles')
-  assert(html.includes('btnDiluted') && html.includes('btnGuided'), 'Playground has 1/24 dilution vs guided toggles')
+  assert(
+    html.includes('btnGuided') &&
+      html.includes('btnUnguided') &&
+      html.includes('btnDiluted') &&
+      html.includes('btnDephased'),
+    'Playground has all 4 live regime toggles (guided, unguided, diluted, dephased)',
+  )
 
   const scriptMatches = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
   assert(scriptMatches.length >= 1, 'Playground contains inline <script>')
+
+  // Build real mock DOM + mock 2D canvas context to execute the playground LIVE
+  type Listener = (ev?: { target?: { value?: string } }) => void
+  interface MockEl {
+    id: string
+    textContent: string
+    className: string
+    innerHTML: string
+    value: string
+    width: number
+    height: number
+    children: MockEl[]
+    listeners: Record<string, Listener[]>
+    addEventListener: (ev: string, fn: Listener) => void
+    click: () => void
+    appendChild: (child: MockEl) => MockEl
+    getBoundingClientRect: () => { width: number; height: number }
+    getContext: () => Record<string, unknown>
+  }
+  const elements = new Map<string, MockEl>()
+  const makeMockCtx = (): Record<string, unknown> => ({
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: 'left',
+    setTransform: () => undefined,
+    fillRect: () => undefined,
+    beginPath: () => undefined,
+    moveTo: () => undefined,
+    lineTo: () => undefined,
+    quadraticCurveTo: () => undefined,
+    arc: () => undefined,
+    stroke: () => undefined,
+    fill: () => undefined,
+    setLineDash: () => undefined,
+    fillText: () => undefined,
+  })
+  const makeMockEl = (id = ''): MockEl => {
+    const el: MockEl = {
+      id,
+      textContent: '',
+      className: '',
+      innerHTML: '',
+      value: '45',
+      width: 600,
+      height: 300,
+      children: [],
+      listeners: {},
+      addEventListener(ev: string, fn: Listener) {
+        if (!this.listeners[ev]) this.listeners[ev] = []
+        this.listeners[ev]!.push(fn)
+      },
+      click() {
+        for (const fn of this.listeners['click'] ?? []) fn({})
+      },
+      appendChild(child: MockEl) {
+        this.children.push(child)
+        if (child.id) elements.set(child.id, child)
+        return child
+      },
+      getBoundingClientRect: () => ({ width: 600, height: 300 }),
+      getContext: makeMockCtx,
+    }
+    if (id) elements.set(id, el)
+    return el
+  }
+  const mockDocument = {
+    getElementById(id: string): MockEl {
+      let el = elements.get(id)
+      if (!el) el = makeMockEl(id)
+      return el
+    },
+    createElement(_tag: string): MockEl {
+      return makeMockEl('')
+    },
+  }
+  const mockWindow = {
+    devicePixelRatio: 1,
+    addEventListener: () => undefined,
+    requestAnimationFrame: undefined,
+  }
+  const vmCtx = createContext({
+    document: mockDocument,
+    window: mockWindow,
+    Math,
+    Number,
+    BigInt,
+    Float64Array,
+    Array,
+    Object,
+    String,
+    Boolean,
+  })
+
   for (let i = 0; i < scriptMatches.length; i++) {
     const code = scriptMatches[i]![1]!
-    new Script(code, { filename: `entanglement-er-epr-playground.inline.${i}.js` })
+    const script = new Script(code, { filename: `entanglement-er-epr-playground.inline.${i}.js` })
+    script.runInContext(vmCtx)
   }
+
+  // Test ALL 4 live regime buttons: check real numbers AND exact curve-vs-card parity at theta=45 deg!
+  const regimeChecks: readonly [string, boolean][] = [
+    ['btnGuided', true],
+    ['btnUnguided', false],
+    ['btnDiluted', false],
+    ['btnDephased', false],
+  ]
+  const regimeReports: string[] = []
+  for (const [btnId, expectClears] of regimeChecks) {
+    const tReg = performance.now()
+    mockDocument.getElementById(btnId).click()
+    const dtReg = performance.now() - tReg
+    assert(dtReg < 250, `Playground live ${btnId} ran in ${dtReg.toFixed(1)} ms >= 250 ms`)
+    const sCard = Number(mockDocument.getElementById('mChsh').textContent)
+    const ebCard = Number(mockDocument.getElementById('mEb').textContent)
+    const etaCard = Number(mockDocument.getElementById('mEta').textContent)
+    const curveTxt = mockDocument.getElementById('curveReadout').textContent
+    const curveMatch = curveTxt.match(/=\s*([0-9.]+)/)
+    assert(curveMatch !== null, `Playground ${btnId} curveReadout has number (${curveTxt})`)
+    const sCurve = Number(curveMatch[1])
+    assertClose(sCurve, sCard, 1e-4, `Playground ${btnId} curve S(45 deg) == mChsh card`)
+    if (expectClears) {
+      assert(sCard > 2.5 && ebCard > 0.03 && etaCard > 0.9, `Playground ${btnId} clears Bell live`)
+    } else {
+      assert(sCard < 2.0 && ebCard < 0, `Playground ${btnId} fails Bell live (S=${sCard}, J=${ebCard})`)
+    }
+    assert(
+      mockDocument.getElementById('bobDrift').textContent === '0.000000',
+      `Playground ${btnId} live Bob drift == 0.000000`,
+    )
+    regimeReports.push(`${btnId}:S=${sCard.toFixed(3)}`)
+  }
+
+  // Test live 81D BigInt entanglement swapping & Wheeler delayed-choice controls
+  mockDocument.getElementById('out_1_2').click()
+  assert(
+    mockDocument.getElementById('mSwapState').textContent === '|Psi_1,1>',
+    'Playground live swap branch (1,2) -> |Psi_1,1>',
+  )
+  assertClose(
+    Number(mockDocument.getElementById('mSwapCglmp').textContent),
+    CGLMP3_MAX_ENTANGLED,
+    1e-4,
+    'Playground live swapped CGLMP_3',
+  )
+  assert(
+    mockDocument.getElementById('mOrderDiff').textContent === '0.000000',
+    'Playground live 81D BigInt delayed-choice diff == 0.000000',
+  )
+  assert(
+    mockDocument.getElementById('mUncondI').textContent === '0.000000',
+    'Playground live 81D BigInt unconditional I(A:B) == 0.000000',
+  )
+  mockDocument.getElementById('btnUncond').click()
+  assert(
+    mockDocument.getElementById('mSwapState').textContent === 'I_9 / 9' &&
+      mockDocument.getElementById('mSwapCglmp').textContent === '0.0000',
+    'Playground live unconditional view rho_AB = I_9/9, CGLMP_3 = 0',
+  )
+  mockDocument.getElementById('btnOrderCD').click()
+  mockDocument.getElementById('btnOrderAB').click()
+
   logGate(
     'DEER-6',
-    'Standalone Zero-CDN Playground vm.Script Syntax and Hygiene Verification',
-    `${scriptMatches.length} inline <script> compiled cleanly via vm.Script, 0 external URLs, 0 Math.random`,
+    'Standalone Zero-CDN Playground Live vm.Script + Mock DOM Execution (0 Static Tables)',
+    `4/4 live regimes verified (${regimeReports.join(', ')}), curve == mChsh exact, live 81D BigInt swap & order-diff verified`,
     t6,
   )
 
