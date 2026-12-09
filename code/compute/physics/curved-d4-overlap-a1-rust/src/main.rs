@@ -1317,29 +1317,100 @@ fn entropy_from_eigs(evals: &[f64]) -> f64 {
     s
 }
 
-fn modular_hamiltonian_real(rho: &[f64], d: usize, eig_floor: f64) -> (Vec<f64>, usize, f64, f64, f64) {
-    let (evals, evecs) = sym_jacobi(rho, d);
-    let tr: f64 = evals.iter().sum();
-    let trace_err = (tr - 1.0).abs();
-    let entropy = entropy_from_eigs(&evals);
+/// One-sided Jacobi SVD of reshaped pure state `psi` (`d_a x d_b`), extracting exact Schmidt
+/// singular values `sigma_j` and left singular basis `U` without squaring the condition number
+/// via `rho_A = Psi Psi^T`. Thus `-log(lambda_j) = -2 log(sigma_j)` retains full precision down
+/// to `lambda_j ~ 1e-28`.
+fn modular_hamiltonian_from_psi_real(
+    psi: &[f64],
+    d_a: usize,
+    d_b: usize,
+    eig_floor: f64,
+) -> (Vec<f64>, usize, f64, f64, f64) {
+    let mut w = psi.to_vec();
+    let mut u = vec![0.0; d_a * d_a];
+    for i in 0..d_a {
+        u[i * d_a + i] = 1.0;
+    }
+    for _sweep in 0..60 {
+        let mut converged = true;
+        for p in 0..d_a {
+            for q in (p + 1)..d_a {
+                let mut a = 0.0;
+                let mut b = 0.0;
+                let mut c = 0.0;
+                let rp = p * d_b;
+                let rq = q * d_b;
+                for k in 0..d_b {
+                    let wp = w[rp + k];
+                    let wq = w[rq + k];
+                    a += wp * wp;
+                    b += wq * wq;
+                    c += wp * wq;
+                }
+                if c.abs() <= 1e-15 * (a * b).sqrt() {
+                    continue;
+                }
+                converged = false;
+                let tau = (b - a) / (2.0 * c);
+                let t = if tau >= 0.0 {
+                    1.0 / (tau + (1.0 + tau * tau).sqrt())
+                } else {
+                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+                };
+                let cs = 1.0 / (1.0 + t * t).sqrt();
+                let sn = t * cs;
+                for k in 0..d_b {
+                    let wp = w[rp + k];
+                    let wq = w[rq + k];
+                    w[rp + k] = cs * wp - sn * wq;
+                    w[rq + k] = sn * wp + cs * wq;
+                }
+                let cp = p * d_a;
+                let cq = q * d_a;
+                for i in 0..d_a {
+                    let up = u[cp + i];
+                    let uq = u[cq + i];
+                    u[cp + i] = cs * up - sn * uq;
+                    u[cq + i] = sn * up + cs * uq;
+                }
+            }
+        }
+        if converged {
+            break;
+        }
+    }
+    let mut tr = 0.0;
+    let mut entropy = 0.0;
     let mut active_rank = 0usize;
     let mut min_active = f64::INFINITY;
-    let mut k_mat = vec![0.0; d * d];
-    for j in 0..d {
-        let lam = evals[j];
-        if lam >= eig_floor {
+    let mut k_mat = vec![0.0; d_a * d_a];
+    for j in 0..d_a {
+        let mut norm2 = 0.0;
+        let rj = j * d_b;
+        for k in 0..d_b {
+            let v = w[rj + k];
+            norm2 += v * v;
+        }
+        tr += norm2;
+        let sigma = norm2.sqrt();
+        if norm2 > 1e-15 {
+            entropy -= norm2 * (2.0 * sigma.ln());
+        }
+        if norm2 >= eig_floor {
             active_rank += 1;
-            min_active = min_active.min(lam);
-            let w = -lam.ln();
-            let col = &evecs[j * d..(j + 1) * d];
-            for r in 0..d {
-                let vr = w * col[r];
-                for c in 0..d {
-                    k_mat[r * d + c] += vr * col[c];
+            min_active = min_active.min(norm2);
+            let weight = -2.0 * sigma.ln();
+            let col = &u[j * d_a..(j + 1) * d_a];
+            for r in 0..d_a {
+                let vr = weight * col[r];
+                for c in 0..d_a {
+                    k_mat[r * d_a + c] += vr * col[c];
                 }
             }
         }
     }
+    let trace_err = (tr - 1.0).abs();
     (k_mat, active_rank, min_active, entropy, trace_err)
 }
 
@@ -1816,7 +1887,7 @@ fn analyze_qubit_mass(m: f64, eig_floor: f64, eps_pert: f64) -> ModularStateRepo
     }
     let rho0 = reduced_density_matrix_real(&psi0, 16, 16);
     let (k_a, active_rank, min_active_eig, s_a, trace_err) =
-        modular_hamiltonian_real(&rho0, 16, eig_floor);
+        modular_hamiltonian_from_psi_real(&psi0, 16, 16, eig_floor);
     let (w5, parseval_err) = pauli_kbody_weights_4q(&k_a);
     let w_nonid = w5[1] + w5[2] + w5[3] + w5[4];
     let f_loc_12 = if w_nonid > 1e-30 { (w5[1] + w5[2]) / w_nonid } else { 0.0 };
@@ -1882,9 +1953,8 @@ fn analyze_qubit_chaotic(eig_floor: f64) -> ModularStateReport {
         let (ev, _) = sym_jacobi(&rho, da);
         area_ent.push(entropy_from_eigs(&ev));
     }
-    let rho0 = reduced_density_matrix_real(&psi, 16, 16);
     let (k_a, active_rank, min_active_eig, s_a, trace_err) =
-        modular_hamiltonian_real(&rho0, 16, eig_floor);
+        modular_hamiltonian_from_psi_real(&psi, 16, 16, eig_floor);
     let (w5, parseval_err) = pauli_kbody_weights_4q(&k_a);
     let w_nonid = w5[1] + w5[2] + w5[3] + w5[4];
     let f_loc_12 = if w_nonid > 1e-30 { (w5[1] + w5[2]) / w_nonid } else { 0.0 };
@@ -1936,7 +2006,7 @@ fn analyze_qutrit_mass(m: f64, eig_floor: f64, eps_pert: f64) -> ModularStateRep
     }
     let rho0 = reduced_density_matrix_real(&psi0, 27, 27);
     let (k_a, active_rank, min_active_eig, s_a, trace_err) =
-        modular_hamiltonian_real(&rho0, 27, eig_floor);
+        modular_hamiltonian_from_psi_real(&psi0, 27, 27, eig_floor);
     let (w4, parseval_err) = gell_mann_kbody_weights_3t(&k_a);
     let w_nonid = w4[1] + w4[2] + w4[3];
     let f_loc_12 = if w_nonid > 1e-30 { (w4[1] + w4[2]) / w_nonid } else { 0.0 };
@@ -2001,9 +2071,8 @@ fn analyze_qutrit_chaotic(eig_floor: f64) -> ModularStateReport {
         let (ev, _) = sym_jacobi(&rho, da);
         area_ent.push(entropy_from_eigs(&ev));
     }
-    let rho0 = reduced_density_matrix_real(&psi, 27, 27);
     let (k_a, active_rank, min_active_eig, s_a, trace_err) =
-        modular_hamiltonian_real(&rho0, 27, eig_floor);
+        modular_hamiltonian_from_psi_real(&psi, 27, 27, eig_floor);
     let (w4, parseval_err) = gell_mann_kbody_weights_3t(&k_a);
     let w_nonid = w4[1] + w4[2] + w4[3];
     let f_loc_12 = if w_nonid > 1e-30 { (w4[1] + w4[2]) / w_nonid } else { 0.0 };
