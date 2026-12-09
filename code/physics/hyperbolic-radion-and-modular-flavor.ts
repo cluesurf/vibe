@@ -353,7 +353,7 @@ export function tridiagSlabLogDet(
 
 export function casimirWarped4d(k: number, eta0: number, spec: CasimirSpeciesSpec): number {
   const { vRenUnit } = tridiagSlabLogDet(k, eta0, spec.nuEff)
-  const a4 = Math.pow(LAMBDA_R, -4 * k)
+  const a4 = Math.exp(-4 * eta0 * k)
   const loopFac = 1 / (16 * PI * PI)
   const cAsymp = (-spec.fermionSign * spec.dof) / (4 * (1 + spec.nuEff * spec.nuEff))
   const vRenSigned = spec.fermionSign * spec.dof * vRenUnit
@@ -425,7 +425,7 @@ export function evalDiscreteGw(
   const c0Tilde = nu * cothNe + 2
   const diag = 2 * nu * cothNe
 
-  const rhoMK = Math.pow(LAMBDA_R, -epsPhi * k)
+  const rhoMK = Math.exp(-epsPhi * eta0 * k)
   const deltaK = vk - v0 * rhoMK
 
   let psiFull: number[]
@@ -449,7 +449,7 @@ export function evalDiscreteGw(
   }
 
   const vIrBracket = eHat + 0.5 * epsPhi * deltaK * deltaK - 0.5 * epsPhi * vk * vk
-  const rK = Math.pow(LAMBDA_R, -4 * k)
+  const rK = Math.exp(-4 * eta0 * k)
   const deltaVGw = rK * vIrBracket
   const vUvConst = 0.5 * epsPhi * v0 * v0
 

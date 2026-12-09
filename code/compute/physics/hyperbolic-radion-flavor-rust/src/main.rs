@@ -468,7 +468,7 @@ fn tridiag_slab_log_det(k: usize, eta0: f64, nu_eff: f64) -> (f64, f64, f64) {
 /// V_Cas^{4D}(k; s) = a(k)^4 * [ (-1)^F n_s / (16 pi^2) * (-1 / (4 (1 + nu^2))) + (1 / (16 pi^2)) V_ren(k; s) ].
 fn casimir_warped_4d(k: usize, eta0: f64, spec: CasimirSpeciesSpec) -> f64 {
     let (_, _, v_ren_unit) = tridiag_slab_log_det(k, eta0, spec.nu_eff);
-    let a4 = LAMBDA_R.powi(-4 * (k as i32));
+    let a4 = (-4.0 * eta0 * (k as f64)).exp();
     let loop_fac = 1.0 / (16.0 * PI * PI);
     let c_asymp = -spec.fermion_sign * spec.dof / (4.0 * (1.0 + spec.nu_eff * spec.nu_eff));
     let v_ren_signed = spec.fermion_sign * spec.dof * v_ren_unit;
@@ -646,7 +646,7 @@ fn eval_discrete_gw(k: usize, eta0: f64, eps_phi: f64, v0: f64, vk: f64) -> GwEv
     let c0_tilde = nu * coth_ne + 2.0;
     let diag = 2.0 * nu * coth_ne;
 
-    let rho_m_k = LAMBDA_R.powf(-eps_phi * (k as f64));
+    let rho_m_k = (-eps_phi * eta0 * (k as f64)).exp();
     let delta_k = vk - v0 * rho_m_k;
 
     let (psi_full, bvp_res) = if k <= 1 {
@@ -671,7 +671,7 @@ fn eval_discrete_gw(k: usize, eta0: f64, eps_phi: f64, v0: f64, vk: f64) -> GwEv
     }
 
     let v_ir_bracket = e_hat + 0.5 * eps_phi * delta_k * delta_k - 0.5 * eps_phi * vk * vk;
-    let r_k = LAMBDA_R.powi(-4 * (k as i32));
+    let r_k = (-4.0 * eta0 * (k as f64)).exp();
     let delta_v_gw = r_k * v_ir_bracket;
     let v_uv_const = 0.5 * eps_phi * v0 * v0;
 

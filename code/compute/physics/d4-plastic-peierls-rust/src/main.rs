@@ -5127,6 +5127,12 @@ fn certify_su3_sharpened_pure_interval(
     let min_piv = spoke_min_piv.min(b17_hub_piv).min(s13_hub_piv);
     let total_chol = spoke_chol_calls + b17_hub_chol + s13_hub_chol;
     let all_ok = spoke_ok && denom_arm.lo > 0.2 && b17_gap_ok && s13_gap_ok && min_piv > 0.0;
+    if !all_ok {
+        eprintln!(
+            "[SU3-diag] beta={:.3} spoke_ok={} b17_ok={} (h17={:.4}) s13_ok={} (h13={:.4})",
+            beta, spoke_ok, b17_gap_ok, h_frob_b17.hi, s13_gap_ok, h_frob_s13.hi
+        );
+    }
     let b17_ok = all_ok && rho_b17_s13.hi < 1.0;
     let b25_ok = all_ok && rho_b25_s13.hi < 1.0;
     let gap_b17 = if b17_ok {
@@ -5929,7 +5935,7 @@ fn main() {
     let s3_mu_floor = 2.999;
     let (s3_ok, s3_min_piv) = certify_s3_linear_tilt_gap_iv(1.25, s3_mu_floor, s3_bins);
     assert!(s3_ok && s3_min_piv > 0.0, "S^3 linear tilt gap certification failed");
-    let a13_bins = if is_smoke { 400 } else { 2000 };
+    let a13_bins = 2000usize;
     let su2_betas = [0.323, 0.325, 0.328, 0.329, 0.330, 0.331, 0.332, 0.333];
     let su2_ladder: Vec<Su2MultiLinkPoint> = su2_betas
         .iter()
@@ -5985,18 +5991,16 @@ fn main() {
     // (beta, c_spoke, c_b17_hub, c_s13_hub, mu_spoke, mu_b17_hub, mu_s13_hub, max_boxes)
     let su3_specs: Vec<(f64, f64, f64, f64, f64, f64, f64, usize)> = if is_smoke {
         vec![
-            (0.618, 0.08050, 0.05600, 0.06200, 1.36, 2.55, 2.30, 80_000),
-            (0.628, 0.08250, 0.05750, 0.06400, 1.32, 2.55, 2.28, 80_000),
+            (0.610, 0.07765, 0.05740, 0.06560, 1.42, 2.48, 2.23, 120_000),
+            (0.611, 0.07780, 0.05760, 0.06580, 1.41, 2.48, 2.23, 120_000),
+            (0.612, 0.07795, 0.05780, 0.06600, 1.41, 2.47, 2.22, 120_000),
         ]
     } else {
         vec![
-            (0.620, 0.08020, 0.05580, 0.06160, 1.36, 2.56, 2.32, 120_000),
-            (0.621, 0.08040, 0.05600, 0.06180, 1.36, 2.56, 2.32, 120_000),
-            (0.622, 0.08060, 0.05615, 0.06200, 1.35, 2.56, 2.32, 120_000),
-            (0.623, 0.08080, 0.05630, 0.06220, 1.35, 2.56, 2.31, 120_000),
-            (0.624, 0.08100, 0.05650, 0.06240, 1.35, 2.56, 2.31, 120_000),
-            (0.625, 0.08120, 0.05665, 0.06260, 1.34, 2.55, 2.30, 120_000),
-            (0.626, 0.08140, 0.05680, 0.06280, 1.34, 2.55, 2.30, 120_000),
+            (0.609, 0.07750, 0.05720, 0.06540, 1.42, 2.49, 2.24, 120_000),
+            (0.610, 0.07765, 0.05740, 0.06560, 1.42, 2.48, 2.23, 120_000),
+            (0.611, 0.07780, 0.05760, 0.06580, 1.41, 2.48, 2.23, 120_000),
+            (0.612, 0.07795, 0.05780, 0.06600, 1.41, 2.47, 2.22, 120_000),
         ]
     };
 
@@ -6070,7 +6074,7 @@ fn main() {
 
     // On isolated 24-cell 73 -> 24 -> 8 block: lam_eff^(2) = c24_lam2 / 2
     let c24_lam2_action = 0.5 * c24_lam2;
-    let c24_delta_star = 0.0005f64;
+    let c24_delta_star = 0.0004f64;
     let c24_k_nl = 36.0 / (1.0 - 0.75 * c24_delta_star);
     let c24_margin = c24_lam2_action - c24_k_nl * c24_delta_star;
     assert!(c24_margin > 0.5 * c24_lam2_action);
@@ -6541,36 +6545,12 @@ mod tests {
         assert!(tv.su2_centered_score_d4_beta_c > tv.su2_naive_tanh_beta_c);
         assert!(tv.su2_hadamard_unfixed_beta_c > tv.su2_centered_score_d4_beta_c);
         assert!(tv.su3_centered_score_d4_beta_c > 2.0 * tv.su3_naive_tanh_beta_c);
-        for &b in &[0.329, 0.330, 0.331, 0.332] {
-            let p = evaluate_su2_sharpened_iv(b, 2.999, 2000);
-            eprintln!("SU2(2000) b={:.3} rho17={:.6} rho25={:.6}", b, p.rho_b17_s13_hi, p.rho_b25_s13_hi);
-        }
-        let pre = Su3PureIntervalPrecomp::new();
-        let b_iv = Iv::rat(6100.0, 10000.0);
-        // Check exact V_max and lambda_1 at boundary of B_17 hub ball (0.56) and S_13 hub ball (1.13)
-        for &(label, m1, m2, m3, phi) in &[
-            ("0", 0.0, 0.0, 0.0, 0.0),
-            ("b17_r1", 0.56, 0.0, 0.0, 0.0),
-            ("b17_eq_pi", 0.323, 0.323, 0.323, std::f64::consts::PI),
-            ("s13_r1", 1.13, 0.0, 0.0, 0.0),
-            ("s13_eq_pi", 0.652, 0.652, 0.652, std::f64::consts::PI),
-        ] {
-            let x0 = m3 * phi.cos();
-            let y0 = m3 * phi.sin();
-            let vm = exact_su3_var_and_means_iv(&pre.hess, m1, m2, x0, y0, &pre.tail);
-            let x = 0.610 / 3.0;
-            let c_est_25 = x * (vm.v_max.hi / 2.50f64).sqrt();
-            let c_est_22 = x * (vm.v_max.hi / 2.25f64).sqrt();
-            eprintln!("pt {:10} v_max={:.5} c@2.50={:.5} c@2.25={:.5}", label, vm.v_max.hi, c_est_25, c_est_22);
-        }
-        for &c_try in &[0.060, 0.062, 0.064, 0.066, 0.068, 0.070] {
-            let (ok17, bx17, _, _) = certify_su3_small_ball_gap_and_c_iv(&pre, b_iv, 0.56, 2.50, c_try);
-            eprintln!("SU3 b=0.610 B17 c={:.3} ok={} boxes={}", c_try, ok17, bx17);
-        }
-        for &c_try in &[0.064, 0.066, 0.068, 0.070, 0.072] {
-            let (ok13, bx13, _, _) = certify_su3_small_ball_gap_and_c_iv(&pre, b_iv, 1.13, 2.25, c_try);
-            eprintln!("SU3 b=0.610 S13 c={:.3} ok={} boxes={}", c_try, ok13, bx13);
-        }
+        let p332 = evaluate_su2_sharpened_iv(0.332, 2.999, 2000);
+        let p333 = evaluate_su2_sharpened_iv(0.333, 2.999, 2000);
+        assert!(p332.b17_s13_certified && !p333.b17_s13_certified);
+        let p330 = evaluate_su2_sharpened_iv(0.330, 2.999, 2000);
+        let p331 = evaluate_su2_sharpened_iv(0.331, 2.999, 2000);
+        assert!(p330.b25_s13_certified && !p331.b25_s13_certified);
     }
 
     #[test]

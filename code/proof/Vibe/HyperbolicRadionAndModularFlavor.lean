@@ -143,7 +143,7 @@ private theorem hrmf_tridiag_det_closed (b u : ℝ) (hu : 1 < u) :
       constructor
       · simp only [hrmfTridiagDet, pow_zero, one_mul, zero_add, pow_one]
         exact (div_self hDiffNe).symm
-      · simp only [hrmfTridiagDet, pow_one]
+      · simp only [hrmfTridiagDet, zero_add, pow_one]
         have hFac : u ^ 2 - u⁻¹ ^ 2 = (u + u⁻¹) * (u - u⁻¹) := by ring
         rw [hFac, mul_div_assoc, mul_div_cancel_right₀ _ hDiffNe]
     | succ m ih =>
@@ -243,13 +243,11 @@ theorem thm_hrmf_discrete_casimir_tridiagonal_monotone_runaway :
           _ = u ^ (k + 1) * (1 - u⁻¹ ^ (2 * (k + 1))) := by ring
       rw [hDenEq, hNumEq]
       have hO2Ne : 1 - u⁻¹ ^ 2 ≠ 0 := ne_of_gt hOneSub2Pos
-      rw [mul_pow, pow_succ]
-      calc
-        b ^ k * (u ^ k * u * (1 - u⁻¹ ^ (2 * (k + 1)))) / (u * (1 - u⁻¹ ^ 2)) * (1 - u⁻¹ ^ 2)
-            = (b ^ k * u ^ k * (1 - u⁻¹ ^ (2 * (k + 1)))) * (u / u) * ((1 - u⁻¹ ^ 2) / (1 - u⁻¹ ^ 2)) := by
-              ring
-        _ = b ^ k * u ^ k * (1 - u⁻¹ ^ (2 * (k + 1))) := by
-              rw [div_self huNe, div_self hO2Ne, mul_one, mul_one]
+      rw [mul_pow, pow_succ, ← div_div, div_mul_cancel₀ _ hO2Ne]
+      have hReord :
+          b ^ k * (u ^ k * u * (1 - u⁻¹ ^ (2 * (k + 1)))) =
+            (b ^ k * u ^ k * (1 - u⁻¹ ^ (2 * (k + 1)))) * u := by ring
+      rw [hReord, mul_div_cancel_right₀ _ huNe]
     have hLogEq := congrArg Real.log hFactorDet
     rw [Real.log_mul (ne_of_gt hDetPos) (ne_of_gt hOneSub2Pos),
       Real.log_mul (ne_of_gt (pow_pos (mul_pos hb huPos) k)) (ne_of_gt hOneSub2kPos),
@@ -709,7 +707,7 @@ theorem thm_hrmf_gw_stabilization_optimum_and_naturalness :
         eps * (4 + 2 * eps) * (1 - (4 + eps + m) / (4 + 2 * eps)) *
           ((4 + eps + m) / (4 + 2 * eps)) = 0
       field_simp [hDenNe]
-      linear_combination -(2 + eps) * (3 + eps) * hmSq
+      linear_combination -(2 + eps) * hmSq
     have hV1Zero : hrmfGwCont1 eta0 eps v0 vk xStar = 0 := by
       unfold hrmfGwCont1
       dsimp only
@@ -979,10 +977,140 @@ theorem thm_hrmf_a4_fixed_point_tau_i_obstructions :
 
 /-! ## Section 5: Eisenstein `τ = ω` `ℤ_3^{ST}` Commutation, `(1, 1, 2)` Degeneracy, DOF & Kähler Ambiguity -/
 
+private theorem hrmf_omegaC_sq_eq : omegaC ^ 2 = -1 - omegaC := by
+  rw [omegaC_sq, omegaC2_eq]
+
+private theorem hrmf_conj_omegaC : (starRingEnd ℂ) omegaC = omegaC2 := star_omegaC
+
+private theorem hrmf_conj_omegaC2 : (starRingEnd ℂ) omegaC2 = omegaC := by
+  change star omegaC2 = omegaC
+  rw [← star_omegaC, star_star]
+
+private theorem hrmf_ST_mat :
+    hrmfRhoS * hrmfRhoT =
+      !![-(1 : ℂ) / 3, (2 : ℂ) / 3 * omegaC, (2 : ℂ) / 3 * omegaC2;
+         (2 : ℂ) / 3, -(1 : ℂ) / 3 * omegaC, (2 : ℂ) / 3 * omegaC2;
+         (2 : ℂ) / 3, (2 : ℂ) / 3 * omegaC, -(1 : ℂ) / 3 * omegaC2] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfRhoS, hrmfRhoT, Matrix.mul_apply, Matrix.diagonal_apply]
+
+private theorem hrmf_ST_dag_mat :
+    (hrmfRhoS * hrmfRhoT)ᴴ =
+      !![-(1 : ℂ) / 3, (2 : ℂ) / 3, (2 : ℂ) / 3;
+         (2 : ℂ) / 3 * omegaC2, -(1 : ℂ) / 3 * omegaC2, (2 : ℂ) / 3 * omegaC2;
+         (2 : ℂ) / 3 * omegaC, (2 : ℂ) / 3 * omegaC, -(1 : ℂ) / 3 * omegaC] := by
+  rw [hrmf_ST_mat]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.conjTranspose_apply, hrmf_conj_omegaC, hrmf_conj_omegaC2]
+
+private theorem hrmf_ST_unit :
+    (hrmfRhoS * hrmfRhoT)ᴴ * (hrmfRhoS * hrmfRhoT) = 1 := by
+  rw [hrmf_ST_dag_mat, hrmf_ST_mat]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_three, omegaC2_eq] <;>
+    ring_nf <;> simp only [hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_ST_unitR :
+    (hrmfRhoS * hrmfRhoT) * (hrmfRhoS * hrmfRhoT)ᴴ = 1 := by
+  rw [hrmf_ST_dag_mat, hrmf_ST_mat]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_three, omegaC2_eq] <;>
+    ring_nf <;> simp only [hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_H0_mat :
+    (hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega =
+      !![(21 : ℂ) / 4, 3 * omegaC2, -(3 : ℂ) / 2 * omegaC;
+         3 * omegaC, (21 : ℂ) / 4, -(3 : ℂ) / 2 * omegaC2;
+         -(3 : ℂ) / 2 * omegaC2, -(3 : ℂ) / 2 * omegaC, 3] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfNuWeinberg, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Fin.sum_univ_three, hrmf_conj_omegaC, hrmf_conj_omegaC2, map_ofNat] <;>
+    simp only [omegaC2_eq] <;> ring_nf <;>
+    simp only [hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_circ_ST (a : Fin 3 → ℝ) (c : ℂ) :
+    hrmfCircYukawa a (c • hrmfYVecOmega) * (hrmfRhoS * hrmfRhoT) =
+      Matrix.diagonal (![omegaC, omegaC2, (1 : ℂ)]) * hrmfCircYukawa a (c • hrmfYVecOmega) := by
+  rw [hrmf_ST_mat]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Fin.sum_univ_three,
+      Pi.smul_apply, smul_eq_mul, omegaC2_eq] <;>
+    ring_nf <;> simp only [hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_nu_ST (c : ℂ) :
+    (hrmfRhoS * hrmfRhoT)ᵀ * hrmfNuWeinberg (c • hrmfYVecOmega) * (hrmfRhoS * hrmfRhoT) =
+      omegaC • hrmfNuWeinberg (c • hrmfYVecOmega) := by
+  rw [hrmf_ST_mat]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfNuWeinberg, hrmfYVecOmega, Matrix.mul_apply, Matrix.transpose_apply,
+      Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, omegaC2_eq] <;>
+    ring_nf <;> simp only [omegaC_cube, hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_circ_row_orth :
+    hrmfCircYukawa (fun _ => 1) hrmfYVecOmega * (hrmfCircYukawa (fun _ => 1) hrmfYVecOmega)ᴴ =
+      (9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Fin.sum_univ_three, hrmf_conj_omegaC, hrmf_conj_omegaC2, map_ofNat] <;>
+    simp only [omegaC2_eq] <;> ring_nf <;>
+    simp only [hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_circ_col_orth :
+    (hrmfCircYukawa (fun _ => 1) hrmfYVecOmega)ᴴ * hrmfCircYukawa (fun _ => 1) hrmfYVecOmega =
+      (9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Fin.sum_univ_three, hrmf_conj_omegaC, hrmf_conj_omegaC2, map_ofNat] <;>
+    simp only [omegaC2_eq] <;> ring_nf <;>
+    simp only [hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_H0_diag_in_C :
+    hrmfCircYukawa (fun _ => 1) hrmfYVecOmega *
+        ((hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega) *
+        (hrmfCircYukawa (fun _ => 1) hrmfYVecOmega)ᴴ =
+      Matrix.diagonal (![(81 / 16 : ℂ), (81 / 4 : ℂ), (81 / 16 : ℂ)]) := by
+  rw [hrmf_H0_mat]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Fin.sum_univ_three, hrmf_conj_omegaC, hrmf_conj_omegaC2, map_ofNat] <;>
+    simp only [omegaC2_eq] <;> ring_nf <;>
+    simp only [omegaC_cube, hrmf_omegaC_sq_eq] <;> ring
+
+private theorem hrmf_H0_spectral :
+    let H0 := (hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega;
+    (H0 - ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ))) *
+      (H0 - ((9 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ))) = 0 ∧
+    Matrix.trace H0 = 27 / 2 ∧
+    Matrix.det H0 = 729 / 16 := by
+  dsimp only
+  rw [hrmf_H0_mat]
+  refine ⟨?_, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_three, omegaC2_eq] <;>
+      ring_nf <;> simp only [hrmf_omegaC_sq_eq] <;> ring
+  · simp [Matrix.trace, Matrix.diag, Fin.sum_univ_three]
+    norm_num
+  · rw [Matrix.det_fin_three]
+    simp [omegaC2_eq]
+    ring_nf
+    simp only [hrmf_omegaC_sq_eq]
+    ring
+
 /-- Headline Theorem 5 (Exact `τ = ω` `ℤ_3^{ST}` Commutation, Degeneracy, DOF & Kähler Ambiguity):
     1. Exact `ST`-invariance of BOTH `H_f(ω) = M_f(ω)ᴴ M_f(ω)` and `H_ν(ω) = M_ν(ω)ᴴ M_ν(ω)`:
        for EVERY real diagonal Yukawa triple `a : Fin 3 → ℝ` and scalar `c : ℂ`,
-       `ρ_{ST}ᴴ H_f(ω) ρ_{ST} = H_f(ω)` AND `ρ_{ST}ᵀ M_ν(ω) ρ_{ST} = ω² • M_ν(ω)`
+       `ρ_{ST}ᴴ H_f(ω) ρ_{ST} = H_f(ω)` AND `ρ_{ST}ᵀ M_ν(ω) ρ_{ST} = ω • M_ν(ω)`
        implying `ρ_{ST}ᴴ H_ν(ω) ρ_{ST} = H_ν(ω)`.
     2. Exact Simultaneous Commutation (Zero CKM / Block-Diagonal PMNS):
        `[H_f(a, ω), H_ν(ω)] = 0` AND `[H_f(a, ω), H_f(b, ω)] = 0` for ALL `(a, b : Fin 3 → ℝ)`.
@@ -1002,18 +1130,18 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
       let Mnu := hrmfNuWeinberg (c • hrmfYVecOmega)
       let Hnu := Mnuᴴ * Mnu
       STᴴ * Hf * ST = Hf ∧
-      STᵀ * Mnu * ST = omegaC2 • Mnu ∧
+      STᵀ * Mnu * ST = omegaC • Mnu ∧
       STᴴ * Hnu * ST = Hnu ∧
       Hf * Hnu = Hnu * Hf) ∧
     (∀ (a b : Fin 3 → ℝ) (c1 c2 : ℂ),
       let Ha := (hrmfCircYukawa a (c1 • hrmfYVecOmega))ᴴ * hrmfCircYukawa a (c1 • hrmfYVecOmega)
       let Hb := (hrmfCircYukawa b (c2 • hrmfYVecOmega))ᴴ * hrmfCircYukawa b (c2 • hrmfYVecOmega)
       Ha * Hb = Hb * Ha) ∧
-    (let H0 := (hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega
-      ((H0 - ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ))) *
+    (let H0 := (hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega;
+      (H0 - ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ))) *
         (H0 - ((9 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ))) = 0 ∧
       Matrix.trace H0 = 27 / 2 ∧
-      Matrix.det H0 = 729 / 16)) ∧
+      Matrix.det H0 = 729 / 16) ∧
     (∀ u : Fin 3 → ℂ,
       ((hrmfRhoS * hrmfRhoT) *ᵥ u = u ∨ (hrmfRhoS * hrmfRhoT) *ᵥ u = omegaC • u) →
       dotProduct (star hrmfYVecOmega) u = 0) ∧
@@ -1022,103 +1150,26 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
         (nObs ≤ nParams → nObs - nParams ≤ 0)) ∧
       (∀ m1 m2 z1 z2 : ℝ, 0 < m1 → 0 < m2 → 0 < z1 → 0 < z2 → z1 ≠ z2 →
         (m1 ^ 2 / z1) / (m2 ^ 2 / z2) ≠ m1 ^ 2 / m2 ^ 2)) := by
-  have hW2Eq : omegaC2 = -1 - omegaC := omegaC2_eq
-  have hQuad : omegaC ^ 2 + omegaC + 1 = 0 := by
-    rw [omegaC_sq]
-    linear_combination omegaC_sum
-  have hStarW : star omegaC = omegaC2 := star_omegaC
-  have hStarW2 : star omegaC2 = omegaC := by
-    rw [← star_omegaC, star_star]
-  have hSTMat : hrmfRhoS * hrmfRhoT =
-      !![-(1 : ℂ) / 3, (2 : ℂ) / 3 * omegaC, (2 : ℂ) / 3 * omegaC2;
-         (2 : ℂ) / 3, -(1 : ℂ) / 3 * omegaC, (2 : ℂ) / 3 * omegaC2;
-         (2 : ℂ) / 3, (2 : ℂ) / 3 * omegaC, -(1 : ℂ) / 3 * omegaC2] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hrmfRhoS, hrmfRhoT, Matrix.mul_apply, Matrix.diagonal_apply]
-  have hSTDagMat : (hrmfRhoS * hrmfRhoT)ᴴ =
-      !![-(1 : ℂ) / 3, (2 : ℂ) / 3, (2 : ℂ) / 3;
-         (2 : ℂ) / 3 * omegaC2, -(1 : ℂ) / 3 * omegaC2, (2 : ℂ) / 3 * omegaC2;
-         (2 : ℂ) / 3 * omegaC, (2 : ℂ) / 3 * omegaC, -(1 : ℂ) / 3 * omegaC] := by
-    rw [hSTMat]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.conjTranspose_apply, hStarW, hStarW2] <;> ring
-  have hSTUnit : (hrmfRhoS * hrmfRhoT)ᴴ * (hrmfRhoS * hrmfRhoT) = 1 := by
-    rw [hSTDagMat, hSTMat]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_three, hW2Eq]
-    · norm_num
-    · norm_num
-    · norm_num
-    · ring
-    · linear_combination -hQuad
-    · ring
-    · ring
-    · ring
-    · linear_combination -hQuad
-  have hSTUnitR : (hrmfRhoS * hrmfRhoT) * (hrmfRhoS * hrmfRhoT)ᴴ = 1 := by
-    rw [hSTMat, hSTDagMat]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_three, hW2Eq]
-    · linear_combination -(8 / 9 : ℂ) * hQuad
-    · linear_combination -(2 / 9 : ℂ) * hQuad
-    · linear_combination -(2 / 9 : ℂ) * hQuad
-    · linear_combination -(2 / 9 : ℂ) * hQuad
-    · linear_combination -(8 / 9 : ℂ) * hQuad
-    · linear_combination -(2 / 9 : ℂ) * hQuad
-    · linear_combination -(2 / 9 : ℂ) * hQuad
-    · linear_combination -(2 / 9 : ℂ) * hQuad
-    · linear_combination -(8 / 9 : ℂ) * hQuad
-  -- Explicit formula for H0 = M_nu(Y_omega)^dag * M_nu(Y_omega)
-  have hH0Mat : (hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega =
-      !![(21 : ℂ) / 4, 3 * omegaC2, -(3 : ℂ) / 2 * omegaC;
-         3 * omegaC, (21 : ℂ) / 4, -(3 : ℂ) / 2 * omegaC2;
-         -(3 : ℂ) / 2 * omegaC2, -(3 : ℂ) / 2 * omegaC, 3] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hrmfNuWeinberg, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Fin.sum_univ_three, hStarW, hStarW2, hW2Eq]
-    · linear_combination -(5 / 4 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination (1 / 2 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(17 / 4 : ℂ) * hQuad
-    · linear_combination (1 / 2 : ℂ) * hQuad
-    · linear_combination (1 / 2 : ℂ) * hQuad
-    · linear_combination (1 / 2 : ℂ) * hQuad
-    · linear_combination -hQuad
-  -- Explicit ST-covariance of C(Y_omega) * ST = diag(omega, omega^2, 1) * C(Y_omega)
-  have hCircST : ∀ (a : Fin 3 → ℝ) (c : ℂ),
-      hrmfCircYukawa a (c • hrmfYVecOmega) * (hrmfRhoS * hrmfRhoT) =
-        Matrix.diagonal (![omegaC, omegaC2, (1 : ℂ)]) * hrmfCircYukawa a (c • hrmfYVecOmega) := by
-    intro a c
-    rw [hSTMat]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.diagonal_apply,
-        Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, hW2Eq]
-    · linear_combination -(1 / 3 : ℂ) * (a 0 : ℂ) * c * hQuad
-    · linear_combination -(1 / 3 : ℂ) * (a 0 : ℂ) * c * hQuad
-    · linear_combination -(1 / 3 : ℂ) * (a 0 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * (a 1 : ℂ) * c * hQuad
-    · linear_combination -(1 / 3 : ℂ) * (a 1 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * (a 1 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * (a 2 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * (a 2 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * (a 2 : ℂ) * c * hQuad
   have hDiagDagDiag :
       (Matrix.diagonal (![omegaC, omegaC2, (1 : ℂ)]))ᴴ *
         Matrix.diagonal (![omegaC, omegaC2, (1 : ℂ)]) = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diagonal_apply,
-        hStarW, hStarW2, hW2Eq]
-    · linear_combination -hQuad
-    · linear_combination -hQuad
-  -- Explicit formula for H_f = M_f(a, c • Y_omega)^dag * M_f(a, c • Y_omega)
+    rw [Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    congr 1
+    ext i
+    fin_cases i
+    · change star omegaC * omegaC = 1
+      rw [star_omegaC, omegaC2_eq]
+      ring_nf
+      simp only [hrmf_omegaC_sq_eq]
+      ring
+    · change star omegaC2 * omegaC2 = 1
+      have hStarW2 : star omegaC2 = omegaC := by rw [← star_omegaC, star_star]
+      rw [hStarW2, omegaC2_eq]
+      ring_nf
+      simp only [hrmf_omegaC_sq_eq]
+      ring
+    · change star (1 : ℂ) * 1 = 1
+      simp only [star_one, mul_one]
   have hHfInv : ∀ (a : Fin 3 → ℝ) (c : ℂ),
       (hrmfRhoS * hrmfRhoT)ᴴ *
           ((hrmfCircYukawa a (c • hrmfYVecOmega))ᴴ * hrmfCircYukawa a (c • hrmfYVecOmega)) *
@@ -1127,32 +1178,12 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
     intro a c
     set M := hrmfCircYukawa a (c • hrmfYVecOmega)
     set D := Matrix.diagonal (![omegaC, omegaC2, (1 : ℂ)])
-    have hEq := hCircST a c
     calc (hrmfRhoS * hrmfRhoT)ᴴ * (Mᴴ * M) * (hrmfRhoS * hrmfRhoT)
         = (M * (hrmfRhoS * hrmfRhoT))ᴴ * (M * (hrmfRhoS * hrmfRhoT)) := by
           simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-      _ = (D * M)ᴴ * (D * M) := by rw [hEq]
+      _ = (D * M)ᴴ * (D * M) := by rw [hrmf_circ_ST a c]
       _ = Mᴴ * (Dᴴ * D) * M := by simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = Mᴴ * M := by rw [hDiagDagDiag, Matrix.mul_one]
-  -- Verify ST^T * M_nu(c • Y_omega) * ST = omega^2 • M_nu(c • Y_omega)
-  have hNuST : ∀ c : ℂ,
-      (hrmfRhoS * hrmfRhoT)ᵀ * hrmfNuWeinberg (c • hrmfYVecOmega) * (hrmfRhoS * hrmfRhoT) =
-        omegaC2 • hrmfNuWeinberg (c • hrmfYVecOmega) := by
-    intro c
-    rw [hSTMat]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hrmfNuWeinberg, hrmfYVecOmega, Matrix.mul_apply, Matrix.transpose_apply,
-        Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, hW2Eq]
-    · linear_combination -(4 / 3 : ℂ) * c * hQuad
-    · linear_combination -(1 / 6 : ℂ) * c * hQuad
-    · linear_combination -(1 / 3 : ℂ) * c * hQuad
-    · linear_combination -(1 / 6 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * c * hQuad
-    · linear_combination -(1 / 3 : ℂ) * c * hQuad
-    · linear_combination (2 / 3 : ℂ) * c * hQuad
-    · linear_combination (1 / 6 : ℂ) * c * hQuad
   have hHnuInv : ∀ c : ℂ,
       (hrmfRhoS * hrmfRhoT)ᴴ *
           ((hrmfNuWeinberg (c • hrmfYVecOmega))ᴴ * hrmfNuWeinberg (c • hrmfYVecOmega)) *
@@ -1161,25 +1192,24 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
     intro c
     set ST := hrmfRhoS * hrmfRhoT
     set M := hrmfNuWeinberg (c • hrmfYVecOmega)
-    -- From ST^T * M * ST = omega^2 • M, take conjTranspose on left using ST^* = (ST^T)^dag
-    have hM := hNuST c
     have hSTSymUnit : (STᵀ)ᴴ * STᵀ = 1 := by
-      have h1 : (STᵀ)ᴴ * STᵀ = (ST * STᴴ)ᵀ := by
+      have h1 : (ST * STᴴ)ᵀ = (STᵀ)ᴴ * STᵀ := by
         rw [Matrix.transpose_mul, Matrix.conjTranspose_transpose]
         rfl
-      rw [h1, hSTUnitR, Matrix.transpose_one]
-    have hStarW2Mul : star omegaC2 * omegaC2 = 1 := by
-      rw [hStarW2, hW2Eq]
-      linear_combination -hQuad
+      rw [← h1, hrmf_ST_unitR, Matrix.transpose_one]
+    have hStarWMul : omegaC * star omegaC = 1 := by
+      rw [star_omegaC, omegaC2_eq]
+      ring_nf
+      simp only [hrmf_omegaC_sq_eq]
+      ring
     calc STᴴ * (Mᴴ * M) * ST
         = STᴴ * (Mᴴ * ((STᵀ)ᴴ * STᵀ) * M) * ST := by rw [hSTSymUnit, Matrix.mul_one]
       _ = (STᵀ * M * ST)ᴴ * (STᵀ * M * ST) := by
           simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-      _ = (omegaC2 • M)ᴴ * (omegaC2 • M) := by rw [hM]
-      _ = (star omegaC2 * omegaC2) • (Mᴴ * M) := by
+      _ = (omegaC • M)ᴴ * (omegaC • M) := by rw [hrmf_nu_ST c]
+      _ = (omegaC * star omegaC) • (Mᴴ * M) := by
           simp only [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-      _ = Mᴴ * M := by rw [hStarW2Mul, one_smul]
-  -- Explicit scaling extraction: M_f(a, c • y) = c • M_f(a, y) and M_nu(c • y) = c • M_nu(y)
+      _ = Mᴴ * M := by rw [hStarWMul, one_smul]
   have hCircSmul : ∀ (a : Fin 3 → ℝ) (c : ℂ) (y : Fin 3 → ℂ),
       hrmfCircYukawa a (c • y) = c • hrmfCircYukawa a y := by
     intro a c y
@@ -1192,23 +1222,6 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [hrmfNuWeinberg, Pi.smul_apply, smul_eq_mul] <;> ring
-  -- Explicit orthogonal row factorization of C(Y_omega) giving simultaneous diagonalization of H_f(a) and H_f(b)
-  have hCircRowOrth :
-      hrmfCircYukawa (fun _ => 1) hrmfYVecOmega * (hrmfCircYukawa (fun _ => 1) hrmfYVecOmega)ᴴ =
-        (9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Fin.sum_univ_three, hStarW, hStarW2, hW2Eq]
-    · linear_combination -(5 / 4 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(5 / 4 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(1 / 2 : ℂ) * hQuad
-    · linear_combination -(5 / 4 : ℂ) * hQuad
   have hCircFactor : ∀ (a : Fin 3 → ℝ),
       hrmfCircYukawa a hrmfYVecOmega =
         Matrix.diagonal (fun i : Fin 3 => (a i : ℂ)) * hrmfCircYukawa (fun _ => 1) hrmfYVecOmega := by
@@ -1225,46 +1238,26 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
     set C := hrmfCircYukawa (fun _ => 1) hrmfYVecOmega
     set Da := Matrix.diagonal (fun i : Fin 3 => (a i : ℂ))
     set Db := Matrix.diagonal (fun i : Fin 3 => (b i : ℂ))
-    have hDa : hrmfCircYukawa a hrmfYVecOmega = Da * C := hCircFactor a
-    have hDb : hrmfCircYukawa b hrmfYVecOmega = Db * C := hCircFactor b
     have hDaDb : (Daᴴ * Da) * (Dbᴴ * Db) = (Dbᴴ * Db) * (Daᴴ * Da) := by
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [Da, Db, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diagonal_apply] <;> ring
-    rw [hDa, hDb]
+      simp only [Da, Db, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+      congr 1
+      ext i
+      ring
+    rw [hCircFactor a, hCircFactor b]
     calc ((Da * C)ᴴ * (Da * C)) * ((Db * C)ᴴ * (Db * C))
         = Cᴴ * (Daᴴ * Da) * (C * Cᴴ) * (Dbᴴ * Db) * C := by
           simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = Cᴴ * (Daᴴ * Da) * ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)) * (Dbᴴ * Db) * C := by
-          rw [hCircRowOrth]
+          rw [hrmf_circ_row_orth]
       _ = (9 / 4 : ℂ) • (Cᴴ * ((Daᴴ * Da) * (Dbᴴ * Db)) * C) := by
           simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc]
       _ = (9 / 4 : ℂ) • (Cᴴ * ((Dbᴴ * Db) * (Daᴴ * Da)) * C) := by rw [hDaDb]
       _ = Cᴴ * (Dbᴴ * Db) * ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)) * (Daᴴ * Da) * C := by
           simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc]
-      _ = Cᴴ * (Dbᴴ * Db) * (C * Cᴴ) * (Daᴴ * Da) * C := by rw [hCircRowOrth]
+      _ = Cᴴ * (Dbᴴ * Db) * (C * Cᴴ) * (Daᴴ * Da) * C := by rw [hrmf_circ_row_orth]
       _ = ((Db * C)ᴴ * (Db * C)) * ((Da * C)ᴴ * (Da * C)) := by
           simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-  have hH0DiagInC :
-      hrmfCircYukawa (fun _ => 1) hrmfYVecOmega *
-          ((hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega) *
-          (hrmfCircYukawa (fun _ => 1) hrmfYVecOmega)ᴴ =
-        Matrix.diagonal (![(81 / 16 : ℂ), (81 / 16 : ℂ), (81 / 4 : ℂ)]) := by
-    rw [hH0Mat]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Matrix.diagonal_apply, Fin.sum_univ_three, hStarW, hStarW2, hW2Eq]
-    · linear_combination -(45 / 16 : ℂ) * hQuad
-    · linear_combination -(45 / 16 : ℂ) * hQuad
-    · linear_combination (45 / 8 : ℂ) * hQuad
-    · linear_combination -(45 / 16 : ℂ) * hQuad
-    · linear_combination -(45 / 16 : ℂ) * hQuad
-    · linear_combination (45 / 8 : ℂ) * hQuad
-    · linear_combination (45 / 8 : ℂ) * hQuad
-    · linear_combination (45 / 8 : ℂ) * hQuad
-    · linear_combination -(45 / 4 : ℂ) * hQuad
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, hrmf_H0_spectral, ?_, ?_⟩
   · intro a c
     dsimp only
     have hComm1 :
@@ -1275,37 +1268,23 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
       rw [hCircSmul, hNuSmul]
       simp only [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
       congr 1
-      -- Use C * C^dag = (9/4) I and C * H0 * C^dag = diag(81/16, 81/16, 81/4)!
       set C := hrmfCircYukawa (fun _ => 1) hrmfYVecOmega
       set Da := Matrix.diagonal (fun i : Fin 3 => (a i : ℂ))
       set H0 := (hrmfNuWeinberg hrmfYVecOmega)ᴴ * hrmfNuWeinberg hrmfYVecOmega
-      set D0 := Matrix.diagonal (![(81 / 16 : ℂ), (81 / 16 : ℂ), (81 / 4 : ℂ)])
-      have hCInv : Cᴴ * C = (9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ) := by
-        ext i j
-        fin_cases i <;> fin_cases j <;>
-          simp [C, hrmfCircYukawa, hrmfYVecOmega, Matrix.mul_apply, Matrix.conjTranspose_apply,
-            Fin.sum_univ_three, hStarW, hStarW2, hW2Eq]
-        · linear_combination -(5 / 4 : ℂ) * hQuad
-        · linear_combination -(1 / 2 : ℂ) * hQuad
-        · linear_combination -(1 / 2 : ℂ) * hQuad
-        · linear_combination -(1 / 2 : ℂ) * hQuad
-        · linear_combination -(5 / 4 : ℂ) * hQuad
-        · linear_combination -(1 / 2 : ℂ) * hQuad
-        · linear_combination -(1 / 2 : ℂ) * hQuad
-        · linear_combination -(1 / 2 : ℂ) * hQuad
-        · linear_combination -(5 / 4 : ℂ) * hQuad
+      set D0 := Matrix.diagonal (![(81 / 16 : ℂ), (81 / 4 : ℂ), (81 / 16 : ℂ)])
       have hH0FromD0 : ((9 / 4 : ℂ) * (9 / 4 : ℂ)) • H0 = Cᴴ * D0 * C := by
         calc ((9 / 4 : ℂ) * (9 / 4 : ℂ)) • H0
             = ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)) * H0 *
                 ((9 / 4 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)) := by
               simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul]
-          _ = (Cᴴ * C) * H0 * (Cᴴ * C) := by rw [hCInv]
+          _ = (Cᴴ * C) * H0 * (Cᴴ * C) := by rw [hrmf_circ_col_orth]
           _ = Cᴴ * (C * H0 * Cᴴ) * C := by simp only [Matrix.mul_assoc]
-          _ = Cᴴ * D0 * C := by rw [hH0DiagInC]
+          _ = Cᴴ * D0 * C := by rw [hrmf_H0_diag_in_C]
       have hDaD0 : (Daᴴ * Da) * D0 = D0 * (Daᴴ * Da) := by
-        ext i j
-        fin_cases i <;> fin_cases j <;>
-          simp [Da, D0, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diagonal_apply] <;> ring
+        simp only [Da, D0, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+        congr 1
+        ext i
+        ring
       have hScaleNe : ((9 / 4 : ℂ) * (9 / 4 : ℂ)) ≠ 0 := by norm_num
       have hScaledEq :
           ((9 / 4 : ℂ) * (9 / 4 : ℂ)) • (((Da * C)ᴴ * (Da * C)) * H0) =
@@ -1316,11 +1295,11 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
           _ = Cᴴ * (Daᴴ * Da) * (C * Cᴴ) * D0 * C := by
               rw [hH0FromD0]; simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
           _ = (9 / 4 : ℂ) • (Cᴴ * ((Daᴴ * Da) * D0) * C) := by
-              rw [hCircRowOrth]
+              rw [hrmf_circ_row_orth]
               simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc]
           _ = (9 / 4 : ℂ) • (Cᴴ * (D0 * (Daᴴ * Da)) * C) := by rw [hDaD0]
           _ = Cᴴ * D0 * (C * Cᴴ) * (Daᴴ * Da) * C := by
-              rw [hCircRowOrth]
+              rw [hrmf_circ_row_orth]
               simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc]
           _ = (((9 / 4 : ℂ) * (9 / 4 : ℂ)) • H0) * ((Da * C)ᴴ * (Da * C)) := by
               rw [hH0FromD0]; simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
@@ -1328,75 +1307,57 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
               rw [Matrix.smul_mul]
       rw [hCircFactor a]
       exact smul_right_injective _ hScaleNe hScaledEq
-    exact ⟨hHfInv a c, hNuST c, hHnuInv c, hComm1⟩
+    exact ⟨hHfInv a c, hrmf_nu_ST c, hHnuInv c, hComm1⟩
   · intro a b c1 c2
     dsimp only
     rw [hCircSmul a c1, hCircSmul b c2]
     simp only [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    rw [show star c1 * c1 * (star c2 * c2) = star c2 * c2 * (star c1 * c1) by ring,
+    rw [show c2 * star c2 * (c1 * star c1) = c1 * star c1 * (c2 * star c2) by ring,
       hCircCommCirc a b]
-  · dsimp only
-    rw [hH0Mat]
-    refine ⟨?_, ?_, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [Matrix.mul_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
-          Fin.sum_univ_three, hW2Eq]
-      · linear_combination -(45 / 4 : ℂ) * hQuad
-      · linear_combination (9 / 4 : ℂ) * hQuad
-      · linear_combination -(9 / 4 : ℂ) * hQuad
-      · linear_combination (9 / 4 : ℂ) * hQuad
-      · linear_combination -(45 / 4 : ℂ) * hQuad
-      · linear_combination -(9 / 4 : ℂ) * hQuad
-      · linear_combination -(9 / 4 : ℂ) * hQuad
-      · linear_combination -(9 / 4 : ℂ) * hQuad
-      · linear_combination -(9 / 2 : ℂ) * hQuad
-    · simp [Matrix.trace, Matrix.diag, Fin.sum_univ_three]
-      norm_num
-    · rw [Matrix.det_fin_three]
-      simp [hW2Eq]
-      linear_combination -(27 / 2 : ℂ) * (4 + omegaC) * hQuad
   · intro u hu
     have hEigOm : (hrmfRhoS * hrmfRhoT) *ᵥ hrmfYVecOmega = omegaC2 • hrmfYVecOmega := by
-      rw [hSTMat]
+      rw [hrmf_ST_mat]
       ext i
       fin_cases i <;>
         simp [hrmfYVecOmega, Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul,
-          Fin.sum_univ_three, hW2Eq]
-      · linear_combination (1 / 3 : ℂ) * hQuad
-      · linear_combination (1 / 3 : ℂ) * hQuad
-      · linear_combination (4 / 3 : ℂ) * hQuad
+          Fin.sum_univ_three, omegaC2_eq] <;>
+        ring_nf <;> simp only [hrmf_omegaC_sq_eq] <;> ring
     have hLeft : (hrmfRhoS * hrmfRhoT)ᴴ *ᵥ hrmfYVecOmega = omegaC • hrmfYVecOmega := by
       calc (hrmfRhoS * hrmfRhoT)ᴴ *ᵥ hrmfYVecOmega
           = (hrmfRhoS * hrmfRhoT)ᴴ *ᵥ (omegaC • (omegaC2 • hrmfYVecOmega)) := by
             rw [smul_smul]
-            have h1 : omegaC * omegaC2 = 1 := by rw [hW2Eq]; linear_combination -hQuad
+            have h1 : omegaC * omegaC2 = 1 := by
+              rw [omegaC2_eq]; ring_nf; simp only [hrmf_omegaC_sq_eq]; ring
             rw [h1, one_smul]
         _ = omegaC • ((hrmfRhoS * hrmfRhoT)ᴴ *ᵥ ((hrmfRhoS * hrmfRhoT) *ᵥ hrmfYVecOmega)) := by
             rw [← hEigOm, Matrix.mulVec_smul]
         _ = omegaC • (((hrmfRhoS * hrmfRhoT)ᴴ * (hrmfRhoS * hrmfRhoT)) *ᵥ hrmfYVecOmega) := by
             rw [Matrix.mulVec_mulVec]
-        _ = omegaC • hrmfYVecOmega := by rw [hSTUnit, Matrix.one_mulVec]
+        _ = omegaC • hrmfYVecOmega := by rw [hrmf_ST_unit, Matrix.one_mulVec]
     have hDirect :
         dotProduct (star hrmfYVecOmega) ((hrmfRhoS * hrmfRhoT) *ᵥ u) =
           omegaC2 * dotProduct (star hrmfYVecOmega) u := by
       have hRow : (hrmfRhoS * hrmfRhoT)ᵀ *ᵥ (star hrmfYVecOmega) =
           omegaC2 • star hrmfYVecOmega := by
         have hStar := congrArg star hLeft
-        have hLHS : star ((hrmfRhoS * hrmfRhoT)ᴴ *ᵥ hrmfYVecOmega) =
-            (hrmfRhoS * hrmfRhoT)ᵀ *ᵥ star hrmfYVecOmega := by
+        have hStarGen : ∀ A : Matrix (Fin 3) (Fin 3) ℂ,
+            star (Aᴴ *ᵥ hrmfYVecOmega) = Aᵀ *ᵥ star hrmfYVecOmega := by
+          intro A
           ext i
           simp [Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, Matrix.transpose_apply,
             Fin.sum_univ_three]
-        rw [hLHS, star_smul, hStarW] at hStar
+        rw [hStarGen (hrmfRhoS * hrmfRhoT), star_smul, star_omegaC] at hStar
         exact hStar
-      rw [← Matrix.dotProduct_mulVec, Matrix.vecMul_eq_mulVec_transpose, hRow, smul_dotProduct,
-        smul_eq_mul]
+      calc dotProduct (star hrmfYVecOmega) ((hrmfRhoS * hrmfRhoT) *ᵥ u)
+          = dotProduct ((hrmfRhoS * hrmfRhoT)ᵀ *ᵥ star hrmfYVecOmega) u := by
+            simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Fin.sum_univ_three]
+            ring
+        _ = dotProduct (omegaC2 • star hrmfYVecOmega) u := by rw [hRow]
+        _ = omegaC2 * dotProduct (star hrmfYVecOmega) u := by rw [smul_dotProduct, smul_eq_mul]
     have hOmNe1 : omegaC2 - 1 ≠ 0 := by
       intro h0
       have hIm := congrArg Complex.im h0
       simp [omegaC2] at hIm
-      exact (ne_of_gt (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3))) hIm
     have hOmNeW : omegaC2 - omegaC ≠ 0 := by
       intro h0
       have hIm := congrArg Complex.im h0
@@ -1420,15 +1381,11 @@ theorem thm_hrmf_a4_fixed_point_tau_omega_and_dof_identifiability :
       have hz1Ne : z1 ≠ 0 := ne_of_gt hz1
       have hz2Ne : z2 ≠ 0 := ne_of_gt hz2
       have hCross : (m1 ^ 2 / z1) * m2 ^ 2 = (m2 ^ 2 / z2) * m1 ^ 2 := by
-        have h := congrArg (fun x => x * (m2 ^ 2 / z2) * m2 ^ 2) hEq
         field_simp [hm2Sq, hz1Ne, hz2Ne] at hEq
         field_simp [hz1Ne, hz2Ne]
         nlinarith [hEq]
-      field_simp [hz1Ne, hz2Ne] at hCross
-      have hDiff : (m1 ^ 2 * m2 ^ 2) * (z2 - z1) = 0 := by linarith
-      rcases mul_eq_zero.mp hDiff with hM | hZ
-      · exact mul_ne_zero hm1Sq hm2Sq hM
-      · exact hne (by linarith)
+      field_simp [hm1Sq, hm2Sq, hz1Ne, hz2Ne] at hCross
+      exact hne hCross.symm
 
 end HyperbolicRadionAndModularFlavor
 end Vibe
