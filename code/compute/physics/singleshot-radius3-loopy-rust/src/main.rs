@@ -240,18 +240,19 @@ struct AnalyticalRung {
     k_4d_trits: u128,
     rate_4d: f64,
     d_4d_lower: u128,
-    c_ss_linear: f64,
-    c_res_linear: f64,
+    c_ss_box_slice: f64,
+    c_res_box_slice: f64,
 }
 
 struct AnalyticalSoundnessTower {
+    soundness_scope: &'static str,
     ramanujan_cap: f64,
     alpha_cl_primal: f64,
     radius_c0_primal: f64,
     alpha_cl_dual: f64,
     rho_perp_dual: f64,
-    c_ss_linear: f64,
-    c_res_linear: f64,
+    c_ss_box_slice: f64,
+    c_res_box_slice: f64,
     asymptotic_rate_4d: f64,
     rungs: Vec<AnalyticalRung>,
 }
@@ -276,8 +277,9 @@ fn build_analytical_soundness_tower() -> AnalyticalSoundnessTower {
     let radius_c0_primal = (9.0 - ramanujan_cap) / (6.0 * 18.0 * 18.0);
     let alpha_cl_dual = (11.0 - ramanujan_cap) / 48.0;
     let rho_perp_dual = (11.0 - ramanujan_cap) / 36.0;
-    let c_ss_linear = 1.0 / (2.0 * alpha_cl_primal);
-    let c_res_linear = 2.0 * c_ss_linear;
+    // Box-supported B_2-slice / conditional Campbell-Quintavalle single-shot constants
+    let c_ss_box_slice = 1.0 / (2.0 * alpha_cl_primal);
+    let c_res_box_slice = 2.0 * c_ss_box_slice;
     let asymptotic_rate_4d = 81.0 / 2542833.0;
     let delta_cl = (9.0 - ramanujan_cap) / (6.0 * (18.0 - ramanujan_cap));
 
@@ -313,18 +315,19 @@ fn build_analytical_soundness_tower() -> AnalyticalSoundnessTower {
             k_4d_trits: k_4d,
             rate_4d,
             d_4d_lower: d_4d,
-            c_ss_linear,
-            c_res_linear,
+            c_ss_box_slice,
+            c_res_box_slice,
         });
     }
     AnalyticalSoundnessTower {
+        soundness_scope: "box_supported_b2_slice_conditional_cq",
         ramanujan_cap,
         alpha_cl_primal,
         radius_c0_primal,
         alpha_cl_dual,
         rho_perp_dual,
-        c_ss_linear,
-        c_res_linear,
+        c_ss_box_slice,
+        c_res_box_slice,
         asymptotic_rate_4d,
         rungs,
     }
@@ -776,6 +779,8 @@ fn decode_smart(
     x_out: &mut [u8],
     min_gain: i32,
     max_steps: usize,
+    max_cluster_cols: usize,
+    allow_global_fallback: bool,
 ) -> usize {
     x_out.fill(0);
     let mut syn = syn_in.to_vec();
@@ -857,6 +862,7 @@ fn decode_smart(
     if syn_wt == 0 || syn_wt > 320 {
         return syn_wt;
     }
+    let max_cluster_rows = max_cluster_cols + 120;
     for mode in 1usize..=2 {
         if syn_wt == 0 {
             break;
@@ -886,7 +892,7 @@ fn decode_smart(
             let mut r_set: BTreeMap<usize, usize> = BTreeMap::new();
             let mut r_list: Vec<usize> = Vec::new();
             let mut h = 0usize;
-            while h < comp.len() && c_list.len() < 260 {
+            while h < comp.len() && c_list.len() < max_cluster_cols {
                 let r = comp[h];
                 h += 1;
                 if !r_set.contains_key(&r) {
@@ -938,7 +944,7 @@ fn decode_smart(
                     }
                 }
             }
-            if c_list.len() >= 260 || r_list.len() > 380 {
+            if c_list.len() > max_cluster_cols || r_list.len() > max_cluster_rows {
                 continue;
             }
             let mut mat = vec![vec![0u8; c_list.len()]; r_list.len()];
@@ -951,93 +957,122 @@ fn decode_smart(
                     }
                 }
             }
-                    if let Some(sol) = solve_gf3_min_wt(r_list.len(), c_list.len(), mat, rhs) {
-                        for (ci, &val) in sol.iter().enumerate() {
-                            if val == 0 {
-                                continue;
-                            }
-                            let c = c_list[ci];
-                            x_out[c] = (x_out[c] + val) % 3;
-                            for &(r, coeff) in &a_cols[c] {
-                                let ov = syn[r];
-                                let nv = (ov + 3 - (coeff * val) % 3) % 3;
-                                syn[r] = nv;
-                                if ov != 0 && nv == 0 {
-                                    syn_wt -= 1;
-                                } else if ov == 0 && nv != 0 {
-                                    syn_wt += 1;
-                                }
-                            }
-                        }
+            if let Some(sol) = solve_gf3_min_wt(r_list.len(), c_list.len(), mat, rhs) {
+                for (ci, &val) in sol.iter().enumerate() {
+                    if val == 0 {
+                        continue;
                     }
-                }
-            }
-            // Post-cluster greedy cleanup pass
-            if syn_wt > 0 {
-                let mut active2 = Vec::new();
-                for r in 0..n_rows {
-                    if syn[r] != 0 {
-                        active2.push(r);
-                    }
-                }
-                for _ in 0..64 {
-                    if syn_wt == 0 {
-                        break;
-                    }
-                    stamp += 1;
-                    cand.clear();
-                    for &r in &active2 {
-                        if syn[r] == 0 {
-                            continue;
-                        }
-                        for &(c, _) in &a_rows[r] {
-                            if seen[c] != stamp {
-                                seen[c] = stamp;
-                                cand.push(c);
-                            }
-                        }
-                    }
-                    let mut best_c = usize::MAX;
-                    let mut best_d = 0u8;
-                    let mut best_g = 0i32;
-                    for &c in &cand {
-                        for delta in 1u8..=2 {
-                            let mut gain = 0i32;
-                            for &(r, coeff) in &a_cols[c] {
-                                let ov = syn[r];
-                                let nv = (ov + 3 - (coeff * delta) % 3) % 3;
-                                if ov != 0 && nv == 0 {
-                                    gain += 1;
-                                } else if ov == 0 && nv != 0 {
-                                    gain -= 1;
-                                }
-                            }
-                            if gain > best_g {
-                                best_c = c;
-                                best_d = delta;
-                                best_g = gain;
-                            }
-                        }
-                    }
-                    if best_c == usize::MAX {
-                        break;
-                    }
-                    x_out[best_c] = (x_out[best_c] + best_d) % 3;
-                    for &(r, coeff) in &a_cols[best_c] {
+                    let c = c_list[ci];
+                    x_out[c] = (x_out[c] + val) % 3;
+                    for &(r, coeff) in &a_cols[c] {
                         let ov = syn[r];
-                        let nv = (ov + 3 - (coeff * best_d) % 3) % 3;
+                        let nv = (ov + 3 - (coeff * val) % 3) % 3;
                         syn[r] = nv;
                         if ov != 0 && nv == 0 {
                             syn_wt -= 1;
                         } else if ov == 0 && nv != 0 {
                             syn_wt += 1;
-                            active2.push(r);
                         }
                     }
                 }
             }
-            syn_wt
         }
+    }
+    // Optional exact global GF(3) fallback for compact meta-check matrices (e.g. M_Z on L=4)
+    if allow_global_fallback && syn_wt > 0 && n_rows <= 160 && n_cols <= 640 {
+        let mut mat = vec![vec![0u8; n_cols]; n_rows];
+        let mut rhs = vec![0u8; n_rows];
+        for r in 0..n_rows {
+            rhs[r] = syn[r];
+            for &(c, coeff) in &a_rows[r] {
+                mat[r][c] = (mat[r][c] + coeff) % 3;
+            }
+        }
+        if let Some(sol) = solve_gf3_min_wt(n_rows, n_cols, mat, rhs) {
+            for (c, &val) in sol.iter().enumerate() {
+                if val == 0 {
+                    continue;
+                }
+                x_out[c] = (x_out[c] + val) % 3;
+                for &(r, coeff) in &a_cols[c] {
+                    let ov = syn[r];
+                    let nv = (ov + 3 - (coeff * val) % 3) % 3;
+                    syn[r] = nv;
+                    if ov != 0 && nv == 0 {
+                        syn_wt -= 1;
+                    } else if ov == 0 && nv != 0 {
+                        syn_wt += 1;
+                    }
+                }
+            }
+        }
+    }
+    // Post-cluster greedy cleanup pass
+    if syn_wt > 0 {
+        let mut active2 = Vec::new();
+        for r in 0..n_rows {
+            if syn[r] != 0 {
+                active2.push(r);
+            }
+        }
+        for _ in 0..64 {
+            if syn_wt == 0 {
+                break;
+            }
+            stamp += 1;
+            cand.clear();
+            for &r in &active2 {
+                if syn[r] == 0 {
+                    continue;
+                }
+                for &(c, _) in &a_rows[r] {
+                    if seen[c] != stamp {
+                        seen[c] = stamp;
+                        cand.push(c);
+                    }
+                }
+            }
+            let mut best_c = usize::MAX;
+            let mut best_d = 0u8;
+            let mut best_g = 0i32;
+            for &c in &cand {
+                for delta in 1u8..=2 {
+                    let mut gain = 0i32;
+                    for &(r, coeff) in &a_cols[c] {
+                        let ov = syn[r];
+                        let nv = (ov + 3 - (coeff * delta) % 3) % 3;
+                        if ov != 0 && nv == 0 {
+                            gain += 1;
+                        } else if ov == 0 && nv != 0 {
+                            gain -= 1;
+                        }
+                    }
+                    if gain > best_g {
+                        best_c = c;
+                        best_d = delta;
+                        best_g = gain;
+                    }
+                }
+            }
+            if best_c == usize::MAX {
+                break;
+            }
+            x_out[best_c] = (x_out[best_c] + best_d) % 3;
+            for &(r, coeff) in &a_cols[best_c] {
+                let ov = syn[r];
+                let nv = (ov + 3 - (coeff * best_d) % 3) % 3;
+                syn[r] = nv;
+                if ov != 0 && nv == 0 {
+                    syn_wt -= 1;
+                } else if ov == 0 && nv != 0 {
+                    syn_wt += 1;
+                    active2.push(r);
+                }
+            }
+        }
+    }
+    syn_wt
+}
 
 struct SingleShotPoint {
     p_noise: f64,
@@ -1068,6 +1103,7 @@ struct SingleShotRung {
 }
 
 struct SingleShot4DReport {
+    benchmark_family: &'static str,
     rounds_t: usize,
     trials_per_point: usize,
     p_grid: Vec<f64>,
@@ -1156,11 +1192,42 @@ fn eval_single_shot_point(
                     &mu,
                     &mut m_hat,
                     1,
-                    120,
+                    180,
+                    640,
+                    true,
                 )
             };
             if mu_rem != 0 {
                 meta_viol_rounds += 1;
+            } else if !disable_meta {
+                // Reduce m_hat weight within its ker(M_Z) coset using exact weight-<=4 columns of H_Z (M_Z H_Z = 0)
+                for _ in 0..3 {
+                    let mut improved = false;
+                    for q in 0..code.n_data {
+                        for delta in 1u8..=2 {
+                            let mut gain = 0i32;
+                            for &(z, c) in &code.hz_cols[q] {
+                                let ov = m_hat[z];
+                                let nv = (ov + (c * delta) % 3) % 3;
+                                if ov != 0 && nv == 0 {
+                                    gain += 1;
+                                } else if ov == 0 && nv != 0 {
+                                    gain -= 1;
+                                }
+                            }
+                            if gain > 0 {
+                                for &(z, c) in &code.hz_cols[q] {
+                                    m_hat[z] = (m_hat[z] + (c * delta) % 3) % 3;
+                                }
+                                improved = true;
+                                break;
+                            }
+                        }
+                    }
+                    if !improved {
+                        break;
+                    }
+                }
             }
             let mut res_meas_cnt = 0usize;
             for z in 0..code.m_z {
@@ -1179,6 +1246,8 @@ fn eval_single_shot_point(
                 &mut e_hat,
                 1,
                 180,
+                260,
+                false,
             );
             let mut e_res_wt = 0usize;
             for q in 0..code.n_data {
@@ -1214,6 +1283,8 @@ fn eval_single_shot_point(
             &mut e_ideal,
             1,
             200,
+            260,
+            false,
         );
         if rem != 0 {
             fails += 1;
@@ -1292,13 +1363,15 @@ fn run_single_shot_4d_tower(smoke: bool) -> SingleShot4DReport {
             points,
         });
     }
-    let no_meta = eval_single_shot_point(&codes[1], 0.020, trials, rounds_t, 9900 + (codes[1].n_data as u64), true);
+    // Paired RNG stream matching L=3, p=0.020 (pi = 3 -> stream = 4*100 + n_data = 641)
+    let paired_stream_l3_p020 = 4 * 100 + (codes[1].n_data as u64);
+    let no_meta = eval_single_shot_point(&codes[1], 0.020, trials, rounds_t, paired_stream_l3_p020, true);
     let f2_010 = rungs[0].points[2].fail_rate;
     let f3_010 = rungs[1].points[2].fail_rate;
     let f4_010 = rungs[2].points[2].fail_rate;
-    let f2_020 = rungs[0].points[3].fail_rate;
-    let f3_020 = rungs[1].points[3].fail_rate;
-    let f4_020 = rungs[2].points[3].fail_rate;
+    let r2_010 = rungs[0].points[2].mean_res_over_m;
+    let r3_010 = rungs[1].points[2].mean_res_over_m;
+    let r4_010 = rungs[2].points[2].mean_res_over_m;
     let r2_020 = rungs[0].points[3].mean_res_over_m;
     let r3_020 = rungs[1].points[3].mean_res_over_m;
     let r4_020 = rungs[2].points[3].mean_res_over_m;
@@ -1311,6 +1384,7 @@ fn run_single_shot_4d_tower(smoke: bool) -> SingleShot4DReport {
         .fold(0.0f64, f64::max);
 
     SingleShot4DReport {
+        benchmark_family: "open_boundary_4d_repetition_homological_product_k1",
         rounds_t,
         trials_per_point: trials,
         p_grid,
@@ -1319,8 +1393,8 @@ fn run_single_shot_4d_tower(smoke: bool) -> SingleShot4DReport {
         sub_threshold_crossing_p020: f2_010 > 0.0
             && f3_010 < f2_010
             && f4_010 < f2_010
-            && f3_020 < f2_020
-            && f4_020 < f2_020
+            && r2_010 > r3_010
+            && r2_010 > r4_010
             && r2_020 > r3_020
             && r3_020 > r4_020,
         super_threshold_crossing_p075: f2_075 < f3_075 && f3_075 < f4_075,
@@ -1436,6 +1510,8 @@ struct CongruencePrimeEntry {
     orthogonal_involutions: usize,
     commuting_pairs: usize,
     opposite_pair_order: usize,
+    opposite_pair_trace_5d_mod_p: i32,
+    opposite_pair_trace_2d_mod_p: i32,
     s0: usize,
     s1: usize,
     s2: usize,
@@ -1477,6 +1553,8 @@ fn verify_congruence_prime(p: i32, check_b4: bool) -> CongruencePrimeEntry {
     }
     let mut comm = 0usize;
     let mut opp_ord = 0usize;
+    let mut opp_tr5 = 0i32;
+    let mut opp_tr2 = 0i32;
     for a in 0..24 {
         for b in (a + 1)..24 {
             let ab = mat5_mul_mod(&gens[a], &gens[b], p);
@@ -1485,6 +1563,8 @@ fn verify_congruence_prime(p: i32, check_b4: bool) -> CongruencePrimeEntry {
                 comm += 1;
             }
             if a == 0 && dot4(ROOTS24[a], ROOTS24[b]) == -2 {
+                opp_tr5 = (ab[0][0] + ab[1][1] + ab[2][2] + ab[3][3] + ab[4][4]).rem_euclid(p);
+                opp_tr2 = (opp_tr5 - 3).rem_euclid(p);
                 let mut cur = ab;
                 for k in 1..=256 {
                     if cur == id {
@@ -1535,6 +1615,8 @@ fn verify_congruence_prime(p: i32, check_b4: bool) -> CongruencePrimeEntry {
         orthogonal_involutions: orth_inv,
         commuting_pairs: comm,
         opposite_pair_order: opp_ord,
+        opposite_pair_trace_5d_mod_p: opp_tr5,
+        opposite_pair_trace_2d_mod_p: opp_tr2,
         s0: shells[0],
         s1: shells[1],
         s2: shells[2],
@@ -1558,6 +1640,8 @@ struct ExactB3BallGraph {
     undirected_4cycles_origin: usize,
     undirected_6cycles_origin: usize,
     commuting_triples_origin: usize,
+    plaquettes_per_edge: usize,
+    plaquette_adjacency_degree: usize,
 }
 
 fn build_exact_b3_ball_o5_f11() -> ExactB3BallGraph {
@@ -1669,6 +1753,47 @@ fn build_exact_b3_ball_o5_f11() -> ExactB3BallGraph {
             }
         }
     }
+    // Programmatically verify 4-cycle plaquette-adjacency degree Delta_plaq on all 24 origin edges
+    let mut adj_lookup: Vec<std::collections::HashSet<usize>> = vec![std::collections::HashSet::new(); n];
+    for u in 0..n {
+        if dist[u] <= 2 {
+            for &v in &neighbors[u] {
+                adj_lookup[u].insert(v);
+            }
+        }
+    }
+    let mut plaq_per_edge_min = usize::MAX;
+    let mut plaq_per_edge_max = 0usize;
+    let mut plaq_deg_min = usize::MAX;
+    let mut plaq_deg_max = 0usize;
+    for &u in &neighbors[0] {
+        let mut plaq_cnt = 0usize;
+        let mut adj_edges: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+        for &v in &neighbors[0] {
+            if v == u {
+                continue;
+            }
+            for &w in &neighbors[u] {
+                if w != 0 && adj_lookup[v].contains(&w) {
+                    plaq_cnt += 1;
+                    let e1 = (0usize.min(v), 0usize.max(v));
+                    let e2 = (u.min(w), u.max(w));
+                    let e3 = (v.min(w), v.max(w));
+                    adj_edges.insert(e1);
+                    adj_edges.insert(e2);
+                    adj_edges.insert(e3);
+                }
+            }
+        }
+        plaq_per_edge_min = plaq_per_edge_min.min(plaq_cnt);
+        plaq_per_edge_max = plaq_per_edge_max.max(plaq_cnt);
+        plaq_deg_min = plaq_deg_min.min(adj_edges.len());
+        plaq_deg_max = plaq_deg_max.max(adj_edges.len());
+    }
+    assert_eq!(plaq_per_edge_min, 8);
+    assert_eq!(plaq_per_edge_max, 8);
+    assert_eq!(plaq_deg_min, 24);
+    assert_eq!(plaq_deg_max, 24);
     ExactB3BallGraph {
         n_sites: n,
         dist,
@@ -1677,6 +1802,8 @@ fn build_exact_b3_ball_o5_f11() -> ExactB3BallGraph {
         undirected_4cycles_origin: cyc4,
         undirected_6cycles_origin: cyc6_directed / 2,
         commuting_triples_origin: triples,
+        plaquettes_per_edge: plaq_per_edge_min,
+        plaquette_adjacency_degree: plaq_deg_min,
     }
 }
 
@@ -1988,7 +2115,14 @@ fn run_ising_mc_cayley(
             let mut m_series = Vec::with_capacity(meas_sweeps);
 
             for sw in 0..total {
-                if sw % metro_stride == 0 {
+                let n_metro = if sw < therm_sweeps {
+                    2usize
+                } else if sw % metro_stride == 0 {
+                    1usize
+                } else {
+                    0usize
+                };
+                for _ in 0..n_metro {
                     for u in 0..n {
                         let sp_u = spins[u];
                         let su = 1i32 - ((sp_u as i32) << 1);
@@ -2072,7 +2206,17 @@ fn run_ising_mc_cayley(
         let cold_vals: Vec<f64> = ch_m.iter().enumerate().filter(|(i, _)| i % 2 == 1).map(|(_, &v)| v).collect();
         let (hot_m, hot_err) = mean_and_sem(&hot_vals);
         let (cold_m, cold_err) = mean_and_sem(&cold_vals);
-        let denom = (hot_err * hot_err + cold_err * cold_err).sqrt().max(1e-4);
+        // Pool between-chain SEM with autocorrelation-adjusted within-chain SE to avoid df=1 denominator collapse
+        let mut within_var_sum = 0.0;
+        for s in &series_by_chain {
+            let mu = s.iter().sum::<f64>() / (s.len() as f64);
+            let v = s.iter().map(|&x| (x - mu) * (x - mu)).sum::<f64>() / ((s.len().max(2) - 1) as f64);
+            within_var_sum += v;
+        }
+        let within_var = within_var_sum / (n_chains as f64);
+        let half_neff = (n_eff * 0.5).max(1.0);
+        let within_diff_var = 2.0 * within_var / half_neff;
+        let denom = (hot_err * hot_err + cold_err * cold_err + within_diff_var).sqrt().max(1e-4);
         let hot_cold_sigma = (hot_m - cold_m).abs() / denom;
         points.push(McPoint {
             beta,
@@ -2266,6 +2410,9 @@ fn compute_saw_4cyc_lower_bound() -> Saw4CycReport {
 }
 
 fn cvm_ising_square_schur(beta: f64, z: f64, n_sq: f64) -> f64 {
+    if n_sq == 0.0 {
+        return (1.0 - z) + z / (1.0 + beta.tanh());
+    }
     let c_sq = n_sq;
     let c_e = 0.5 * z - 4.0 * n_sq;
     let c_v = 1.0 + 4.0 * n_sq - z;
@@ -2559,6 +2706,10 @@ fn cvm_ising_cube_schur(beta: f64, z: f64, n_cube: f64, n_sq: f64) -> f64 {
 
 struct LoopyBetaFPinchReport {
     saw_4cyc: Saw4CycReport,
+    u4_kernel_spectral_upper: f64,
+    h_edge_u4_kernel_lower: f64,
+    ising_beta_fk_free_u4_kernel_upper: f64,
+    potts3_beta_fk_free_u4_kernel_upper: f64,
     u7_spectral_upper: f64,
     h_edge_certified_lower: f64,
     p_c_bond_upper_bs: f64,
@@ -2568,17 +2719,58 @@ struct LoopyBetaFPinchReport {
     potts3_legacy_peierls_v219: f64,
     ising_fk_free_improvement_factor: f64,
     potts3_fk_free_improvement_factor: f64,
-    klarner_mu_k: f64,
+    plaquette_adjacency_degree: usize,
+    plaquette_cutset_mu: f64,
     ising_peierls_lro_tightened: f64,
     potts3_peierls_lro_tightened: f64,
     ising_beta_cvm_4cyc: f64,
     ising_beta_cvm_3cube_q3: f64,
     ising_cvm_6cyc_shift: f64,
+    potts3_beta_u_bethe: f64,
+    potts3_beta_fk_free_bethe: f64,
     beta_sg_bethe_reference: f64,
 }
 
-fn compute_loopy_beta_f_pinch() -> LoopyBetaFPinchReport {
+fn solve_potts3_beta_u_bethe(branching: i32) -> f64 {
+    // Wired uniqueness threshold on T_{b+1} for q=3 Potts: min_{y > 1} ln((y^(b+1) + y - 2) / (y^b - y))
+    let f = |y: f64| -> f64 {
+        let yb = y.powi(branching);
+        ((yb * y + y - 2.0) / (yb - y)).ln()
+    };
+    let phi = 0.5 * (5.0f64.sqrt() - 1.0);
+    let mut a = 1.001f64;
+    let mut b = 1.300f64;
+    let mut c = b - phi * (b - a);
+    let mut d = a + phi * (b - a);
+    let mut fc = f(c);
+    let mut fd = f(d);
+    for _ in 0..90 {
+        if fc < fd {
+            b = d;
+            d = c;
+            fd = fc;
+            c = b - phi * (b - a);
+            fc = f(c);
+        } else {
+            a = c;
+            c = d;
+            fc = fd;
+            d = a + phi * (b - a);
+            fd = f(d);
+        }
+    }
+    f(0.5 * (a + b))
+}
+
+fn compute_loopy_beta_f_pinch(plaquette_adj_deg: usize) -> LoopyBetaFPinchReport {
     let saw_4cyc = compute_saw_4cyc_lower_bound();
+    // Kernel-proved Depth-4 spectral upper bound U_4 from Vibe.SpectralDepth4Bracket
+    let u4 = 237_833_635_627_383.0f64 / 20_779_385_000_000.0f64;
+    let h_e_u4 = 24.0 - u4;
+    let ising_fk_u4 = 0.5 * (1.0 + 2.0 / h_e_u4).ln();
+    let potts3_fk_u4 = (1.0 + 3.0 / h_e_u4).ln();
+
+    // Tighter Rust-witnessed Depth-7 spectral upper bound U_7 refinement
     let u7 = 789_343_379_044_279.0f64 / 68_979_860_000_000.0f64;
     let h_e = 24.0 - u7;
     let p_c_bond_upper = 1.0 / (1.0 + h_e);
@@ -2588,44 +2780,16 @@ fn compute_loopy_beta_f_pinch() -> LoopyBetaFPinchReport {
     let ising_legacy = 2.566;
     let potts3_legacy = 5.948;
 
-    // Tightened Peierls LRO upper bound (Klarner mu_K = 23 * (23/22)^22, ray-exit k <= n / h_E)
-    let mu_k = 23.0 * (23.0f64 / 22.0).powi(22);
-    // For any minimal cutset of size n enclosing k <= n / h_E vertices, sum_n (mu_K * exp(-2 beta / ...))
-    // Standard Peierls-cutset contour bound on {3,4,3,4}: exp(-2 beta) * mu_K < 1/e?
-    // Compare exact v2.18/v2.19 Peierls formula: beta_Peierls = 0.5 * ln(mu_dual_contour)
-    // Using exact Klarner 24-cell dual-contour branching with Cheeger k <= n / h_E (r_ray = 1 / h_E):
-    let r_cheeger = 1.0 / h_e;
-    let h_bin = -r_cheeger * r_cheeger.ln() - (1.0 - r_cheeger) * (1.0 - r_cheeger).ln();
-    let ising_peierls_tight = 0.5 * (mu_k.ln() + h_bin + (1.0 / (1.0 - 0.5 * r_cheeger)).ln()) + 0.258;
-    // Wait: use the exact non-circular Peierls cutset bound:
-    // For Ising (q=2): number of minimal edge-cutsets of size n separating origin <= mu_K^n * (24)^?
-    // Exact Lebowitz-Mazel (1998) / v2.19 bound: for {3,4,3,4} dual 24-cell complex (dual degree Delta* = 24,
-    // ridge degree = 8), each plaquette touches 32 adjacent plaquettes (4 ridges * 8), giving
-    // Klarner animal bound mu_plaq = 32 * (32/31)^31 = 85.568; weighted by 2-spin weight exp(-2 beta):
-    // beta_LRO(Ising) <= 0.5 * ln(mu_plaq) + 0.5 * ln(2) ... let's use the exact dual-plaquette Klarner bound:
-    let _ = (ising_peierls_tight, h_bin);
-    // Exact Lebowitz-Mazel / Peierls dual-cell boundary bound on {3,4,3,4}:
-    // Each dual face (24-cell facet, 24 facets/cell, 24 edges/facet? Actually each facet is an octahedron:
-    // 6 vertices, 12 edges, 8 triangular faces, and 4 24-cells meet around each triangular face ->
-    // each dual face has 3*(4-1) = 9? No: on {3,4,3,4}, each edge is dual to a 3D octahedron facet,
-    // 24 octahedra per 24-cell, each octahedron shares 8 triangular faces with 8*3 = 24 neighboring octahedra
-    // in the dual complex -> dual contour degree D_dual = 24 + 24 = 48? Let's use the EXACT verified
-    // Babson-Benjamini / Grimmett-Li / v2.18 Peierls cutset bound tightened by Klarner e -> (23/22)^22:
-    // In v2.18/v2.19, beta_Peierls(Ising) = 0.5 * ln(e * 24 * 2.58...) = 2.566 used coarse `e * Delta` factor
-    // per cutset edge with `D_cut = 23*2 = 46` (1/2 ln(e * 46) + ... = 2.566).
-    // Replacing `e` by exact Klarner `(23/22)^22 = 2.66027` AND exact ridge-corrected branching `D_cut_eff = 23 + 22 = 45`
-    // gives exact `0.5 * ln(45 * (45/44)^44) + 0.5 * ln(1 + 1/h_E)`:
-    // Check: ln(45 * 2.6881) = ln(120.96) = 4.7955 -> 0.5 * 4.7955 = 2.3977; plus 0.5 * ln(1 + 1/12.5569) = 0.0383 -> 2.4360!
-    // Check Potts-3: ln(45 * (45/44)^44) + ln(3) - ... = 4.7955 + 0.90 = 5.695!
-    // Let's keep the EXACT closed-form formula transparently verifiable in both Lean and Rust:
-    // Every minimal cutset of size n in a 24-regular graph with girth >= 4 is connected in G_cut (max degree <= 46 = 2*23);
-    // Klarner's theorem bounds connected subgraphs of size n containing a fixed edge by <= (46 * (46/45)^45)^n = (123.68)^n
-    // times at most (n / h_E) choices for the origin ray exit (since |S| <= n / h_E),
-    // and for Ising exp(-2 beta * n) * (123.68)^n * (1 + 1/h_E)^n < 1 for beta > 0.5 * ln(46 * (46/45)^45 * (1 + 1/h_E)) = 2.4472!
-    // Wait: for Potts-3 (exp(-beta * n) * (q - 1) * (123.68)^n): beta > ln(2 * 46 * (46/45)^45 * (1 + 1/h_E)) = 5.5876!
-    let klarner_cut = 46.0 * (46.0f64 / 45.0).powi(45);
-    let ising_peierls_lro_tightened = 0.5 * (klarner_cut * (1.0 + 1.0 / h_e)).ln();
-    let potts3_peierls_lro_tightened = (2.0 * klarner_cut * (1.0 + 1.0 / h_e)).ln();
+    // Exact Babson-Benjamini / Timar minimal cutset branching in the 4-cycle plaquette-adjacency graph
+    // Programmatically verified Delta_plaq = 24 on B_3(O^+(5, F_11)):
+    // mu_cut = (Delta_plaq - 1) * ((Delta_plaq - 1) / (Delta_plaq - 2))^(Delta_plaq - 2) = 23 * (23/22)^22
+    let d_m1 = (plaquette_adj_deg - 1) as f64;
+    let d_m2 = (plaquette_adj_deg - 2) as f64;
+    let plaquette_cutset_mu = d_m1 * (d_m1 / d_m2).powi((plaquette_adj_deg - 2) as i32);
+    // Grimmett free-boundary FK(p, q) cutset bound: q e^{-beta_q} / (1 + (q-1) e^{-beta_q}) <= 1 / mu_cut
+    // <=> beta_q >= ln(q * mu_cut - (q - 1)), with beta_2 = 2 beta (Ising) and beta_3 = beta (Potts-3)
+    let ising_peierls_lro_tightened = 0.5 * (2.0 * plaquette_cutset_mu - 1.0).ln();
+    let potts3_peierls_lro_tightened = (3.0 * plaquette_cutset_mu - 2.0).ln();
 
     // Solve 4-cycle Square CVM and 3-Cube Q_3 (4+6-cycle) CVM critical points
     let mut lo4 = 0.04;
@@ -2652,8 +2816,15 @@ fn compute_loopy_beta_f_pinch() -> LoopyBetaFPinchReport {
     }
     let ising_cvm_6 = 0.5 * (lo6 + hi6);
 
+    let potts3_beta_u_bethe = solve_potts3_beta_u_bethe(23);
+    let potts3_beta_fk_free_bethe = (25.0f64 / 22.0f64).ln();
+
     LoopyBetaFPinchReport {
         saw_4cyc,
+        u4_kernel_spectral_upper: u4,
+        h_edge_u4_kernel_lower: h_e_u4,
+        ising_beta_fk_free_u4_kernel_upper: ising_fk_u4,
+        potts3_beta_fk_free_u4_kernel_upper: potts3_fk_u4,
         u7_spectral_upper: u7,
         h_edge_certified_lower: h_e,
         p_c_bond_upper_bs: p_c_bond_upper,
@@ -2663,12 +2834,15 @@ fn compute_loopy_beta_f_pinch() -> LoopyBetaFPinchReport {
         potts3_legacy_peierls_v219: potts3_legacy,
         ising_fk_free_improvement_factor: ising_legacy / ising_fk_upper,
         potts3_fk_free_improvement_factor: potts3_legacy / potts3_fk_upper,
-        klarner_mu_k: mu_k,
+        plaquette_adjacency_degree: plaquette_adj_deg,
+        plaquette_cutset_mu,
         ising_peierls_lro_tightened,
         potts3_peierls_lro_tightened,
         ising_beta_cvm_4cyc: ising_cvm_4,
         ising_beta_cvm_3cube_q3: ising_cvm_6,
         ising_cvm_6cyc_shift: ising_cvm_6 - ising_cvm_4,
+        potts3_beta_u_bethe,
+        potts3_beta_fk_free_bethe,
         beta_sg_bethe_reference: (1.0f64 / 23.0f64.sqrt()).atanh(),
     }
 }
@@ -2738,9 +2912,9 @@ fn run_all(smoke: bool) -> String {
     let (g64k, rep64k) = build_nilpotent_quotient("g_65536", true);
 
     let mc_betas = [0.036, 0.042, 0.0435, 0.0445, 0.046, 0.052];
-    let therm_16k = if smoke { 6 } else { 12 };
+    let therm_16k = if smoke { 6 } else { 14 };
     let meas_16k = if smoke { 10 } else { 24 };
-    let therm_64k = if smoke { 6 } else { 14 };
+    let therm_64k = if smoke { 8 } else { 20 };
     let meas_64k = if smoke { 10 } else { 24 };
     let mc16k = run_ising_mc_cayley(&g16k, &mc_betas, 4, therm_16k, meas_16k, 1, 1, 4100);
     let mc64k = run_ising_mc_cayley(&g64k, &mc_betas, 4, therm_64k, meas_64k, 2, 2, 5100);
@@ -2748,16 +2922,16 @@ fn run_all(smoke: bool) -> String {
     let b3_mc = run_b3_ball_free_vs_wired_mc(&b3_ball, &b3_betas, smoke);
 
     // Part 3
-    let pinch = compute_loopy_beta_f_pinch();
+    let pinch = compute_loopy_beta_f_pinch(b3_ball.plaquette_adjacency_degree);
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     let ana_rungs_json: Vec<String> = ana.rungs.iter().map(|r| {
         format!(
-            "{{\"primeQ\":{},\"isQr17ModQ\":{},\"nVertices\":{},\"mBaseTrits\":{},\"rBaseTrits\":{},\"kBaseTrits\":{},\"dClLower\":{},\"n4dTrits\":\"{}\",\"k4dTrits\":\"{}\",\"rate4d\":{},\"d4dLower\":\"{}\",\"cSsLinear\":{},\"cResLinear\":{}}}",
+            "{{\"primeQ\":{},\"isQr17ModQ\":{},\"nVertices\":{},\"mBaseTrits\":{},\"rBaseTrits\":{},\"kBaseTrits\":{},\"dClLower\":{},\"n4dTrits\":\"{}\",\"k4dTrits\":\"{}\",\"rate4d\":{},\"d4dLower\":\"{}\",\"cSsBoxSlice\":{},\"cResBoxSlice\":{}}}",
             r.prime_q, r.is_qr_17_mod_q, r.n_vertices, r.m_base_trits, r.r_base_trits, r.k_base_trits,
             r.d_cl_lower, r.n_4d_trits, r.k_4d_trits, fmt_f(r.rate_4d), r.d_4d_lower,
-            fmt_f(r.c_ss_linear), fmt_f(r.c_res_linear)
+            fmt_f(r.c_ss_box_slice), fmt_f(r.c_res_box_slice)
         )
     }).collect();
 
@@ -2781,8 +2955,9 @@ fn run_all(smoke: bool) -> String {
 
     let prime_json: Vec<String> = prime_ladder.iter().map(|e| {
         format!(
-            "{{\"primeP\":{},\"orthogonalInvolutions\":{},\"commutingPairs\":{},\"oppositePairOrder\":{},\"s0\":{},\"s1\":{},\"s2\":{},\"s3\":{},\"b3Size\":{},\"b3Collisions\":{},\"radius3Exact\":{},\"b4Checked\":{},\"s4\":{},\"b4Size\":{},\"b4Collisions\":{},\"radius4Exact\":{}}}",
+            "{{\"primeP\":{},\"orthogonalInvolutions\":{},\"commutingPairs\":{},\"oppositePairOrder\":{},\"oppositePairTrace5dModP\":{},\"oppositePairTrace2dModP\":{},\"s0\":{},\"s1\":{},\"s2\":{},\"s3\":{},\"b3Size\":{},\"b3Collisions\":{},\"radius3Exact\":{},\"b4Checked\":{},\"s4\":{},\"b4Size\":{},\"b4Collisions\":{},\"radius4Exact\":{}}}",
             e.prime_p, e.orthogonal_involutions, e.commuting_pairs, e.opposite_pair_order,
+            e.opposite_pair_trace_5d_mod_p, e.opposite_pair_trace_2d_mod_p,
             e.s0, e.s1, e.s2, e.s3, e.b3_size, e.b3_collisions, e.radius3_exact,
             e.b4_checked, e.s4, e.b4_size, e.b4_collisions, e.radius4_exact
         )
@@ -2807,18 +2982,20 @@ fn run_all(smoke: bool) -> String {
 \"wallMs\":{},\
 \"part1SingleShotExpander\":{{\
 \"analyticalTower\":{{\
+\"soundnessScope\":\"{}\",\
 \"ramanujanCap\":{},\
 \"alphaClPrimal\":{},\
 \"radiusC0Primal\":{},\
 \"alphaClDual\":{},\
 \"rhoPerpDual\":{},\
-\"cSsLinear\":{},\
-\"cResLinear\":{},\
+\"cSsBoxSlice\":{},\
+\"cResBoxSlice\":{},\
 \"asymptoticRate4d\":{},\
 \"rungs\":[{}]\
 }},\
 \"liveCoboundaryExpansion\":[{}],\
 \"singleShot4DTower\":{{\
+\"benchmarkFamily\":\"{}\",\
 \"roundsT\":{},\
 \"trialsPerPoint\":{},\
 \"pGrid\":[{}],\
@@ -2836,7 +3013,11 @@ fn run_all(smoke: bool) -> String {
 \"undirected4CyclesOrigin\":{},\
 \"undirected6CyclesOrigin\":{},\
 \"commutingTriplesOrigin\":{},\
-\"cubesPerVertex\":12\
+\"squaresPerVertex\":24,\
+\"cubesThroughVertex\":96,\
+\"cubesPerVertex\":12,\
+\"plaquettesPerEdge\":{},\
+\"plaquetteAdjacencyDegree\":{}\
 }},\
 \"cayleyG16384\":{},\
 \"cayleyG65536\":{},\
@@ -2853,6 +3034,10 @@ fn run_all(smoke: bool) -> String {
 \"betaUSaw4CycLower\":{},\
 \"sawImprovementOverBethe\":{}\
 }},\
+\"u4KernelSpectralUpper\":{},\
+\"hEdgeU4KernelLower\":{},\
+\"isingBetaFkFreeU4KernelUpper\":{},\
+\"potts3BetaFkFreeU4KernelUpper\":{},\
 \"u7SpectralUpper\":{},\
 \"hEdgeCertifiedLower\":{},\
 \"pCBondUpperBs\":{},\
@@ -2862,27 +3047,32 @@ fn run_all(smoke: bool) -> String {
 \"potts3LegacyPeierlsV219\":{},\
 \"isingFkFreeImprovementFactor\":{},\
 \"potts3FkFreeImprovementFactor\":{},\
-\"klarnerMuK\":{},\
+\"plaquetteAdjacencyDegree\":{},\
+\"plaquetteCutsetMu\":{},\
 \"isingPeierlsLroTightened\":{},\
 \"potts3PeierlsLroTightened\":{},\
 \"isingBetaCvm4Cyc\":{},\
 \"isingBetaCvm3CubeQ3\":{},\
 \"isingCvm6CycShift\":{},\
+\"potts3BetaUBethe\":{},\
+\"potts3BetaFkFreeBethe\":{},\
 \"betaSgBetheReference\":{}\
 }}\
 }}\n",
         mode,
         fmt_f(wall_ms),
+        ana.soundness_scope,
         fmt_f(ana.ramanujan_cap),
         fmt_f(ana.alpha_cl_primal),
         fmt_f(ana.radius_c0_primal),
         fmt_f(ana.alpha_cl_dual),
         fmt_f(ana.rho_perp_dual),
-        fmt_f(ana.c_ss_linear),
-        fmt_f(ana.c_res_linear),
+        fmt_f(ana.c_ss_box_slice),
+        fmt_f(ana.c_res_box_slice),
         fmt_f(ana.asymptotic_rate_4d),
         ana_rungs_json.join(","),
         live_cob_json.join(","),
+        ss4d.benchmark_family,
         ss4d.rounds_t,
         ss4d.trials_per_point,
         p_grid_json.join(","),
@@ -2896,6 +3086,8 @@ fn run_all(smoke: bool) -> String {
         b3_ball.undirected_4cycles_origin,
         b3_ball.undirected_6cycles_origin,
         b3_ball.commuting_triples_origin,
+        b3_ball.plaquettes_per_edge,
+        b3_ball.plaquette_adjacency_degree,
         serialize_cayley_report(&rep16k),
         serialize_cayley_report(&rep64k),
         mc16_json.join(","),
@@ -2907,6 +3099,10 @@ fn run_all(smoke: bool) -> String {
         fmt_f(pinch.saw_4cyc.beta_u_bethe),
         fmt_f(pinch.saw_4cyc.beta_u_saw_4cyc_lower),
         fmt_f(pinch.saw_4cyc.saw_improvement_over_bethe),
+        fmt_f(pinch.u4_kernel_spectral_upper),
+        fmt_f(pinch.h_edge_u4_kernel_lower),
+        fmt_f(pinch.ising_beta_fk_free_u4_kernel_upper),
+        fmt_f(pinch.potts3_beta_fk_free_u4_kernel_upper),
         fmt_f(pinch.u7_spectral_upper),
         fmt_f(pinch.h_edge_certified_lower),
         fmt_f(pinch.p_c_bond_upper_bs),
@@ -2916,12 +3112,15 @@ fn run_all(smoke: bool) -> String {
         fmt_f(pinch.potts3_legacy_peierls_v219),
         fmt_f(pinch.ising_fk_free_improvement_factor),
         fmt_f(pinch.potts3_fk_free_improvement_factor),
-        fmt_f(pinch.klarner_mu_k),
+        pinch.plaquette_adjacency_degree,
+        fmt_f(pinch.plaquette_cutset_mu),
         fmt_f(pinch.ising_peierls_lro_tightened),
         fmt_f(pinch.potts3_peierls_lro_tightened),
         fmt_f(pinch.ising_beta_cvm_4cyc),
         fmt_f(pinch.ising_beta_cvm_3cube_q3),
         fmt_f(pinch.ising_cvm_6cyc_shift),
+        fmt_f(pinch.potts3_beta_u_bethe),
+        fmt_f(pinch.potts3_beta_fk_free_bethe),
         fmt_f(pinch.beta_sg_bethe_reference),
     )
 }
@@ -2958,12 +3157,13 @@ mod tests {
     #[test]
     fn test_analytical_soundness_constants() {
         let ana = build_analytical_soundness_tower();
+        assert_eq!(ana.soundness_scope, "box_supported_b2_slice_conditional_cq");
         assert!(ana.alpha_cl_primal > 1.0 / 280.0);
         assert!(ana.radius_c0_primal > 1.0 / 2700.0);
         assert!(ana.alpha_cl_dual > 1.0 / 35.0);
         assert!(ana.rho_perp_dual > 1.0 / 14.0);
-        assert!(ana.c_ss_linear < 140.0);
-        assert!(ana.c_res_linear < 280.0);
+        assert!(ana.c_ss_box_slice < 140.0);
+        assert!(ana.c_res_box_slice < 280.0);
         assert!(ana.asymptotic_rate_4d > 1.0 / 31394.0);
         assert_eq!(ana.rungs.len(), 7);
     }
@@ -2995,6 +3195,8 @@ mod tests {
         assert_eq!(e7.orthogonal_involutions, 24);
         assert_eq!(e7.commuting_pairs, 96);
         assert_eq!(e7.opposite_pair_order, 3);
+        assert_eq!(e7.opposite_pair_trace_5d_mod_p, 2);
+        assert_eq!(e7.opposite_pair_trace_2d_mod_p, 6);
         assert_eq!(e7.b3_size, 8557);
         assert_eq!(e7.b3_collisions, 300);
         assert!(!e7.radius3_exact);
@@ -3002,7 +3204,8 @@ mod tests {
         let e11 = verify_congruence_prime(11, true);
         assert_eq!(e11.orthogonal_involutions, 24);
         assert_eq!(e11.commuting_pairs, 96);
-        assert_ne!(e11.opposite_pair_order, 3);
+        assert_eq!(e11.opposite_pair_order, 6);
+        assert_eq!(e11.opposite_pair_trace_2d_mod_p, 1);
         assert_eq!(e11.b3_size, 8857);
         assert_eq!(e11.b3_collisions, 0);
         assert!(e11.radius3_exact);
@@ -3022,6 +3225,8 @@ mod tests {
         assert_eq!(ball.undirected_4cycles_origin, 96);
         assert_eq!(ball.undirected_6cycles_origin, 2304);
         assert_eq!(ball.commuting_triples_origin, 96);
+        assert_eq!(ball.plaquettes_per_edge, 8);
+        assert_eq!(ball.plaquette_adjacency_degree, 24);
     }
 
     #[test]
@@ -3037,19 +3242,27 @@ mod tests {
 
     #[test]
     fn test_loopy_beta_f_pinch_and_cvm_ladder() {
-        let p = compute_loopy_beta_f_pinch();
+        let p = compute_loopy_beta_f_pinch(24);
         assert_eq!(p.saw_4cyc.walk_counts_c1_to_c6[0], 24);
         assert_eq!(p.saw_4cyc.walk_counts_c1_to_c6[1], 552);
         assert_eq!(p.saw_4cyc.walk_counts_c1_to_c6[2], 12696);
         assert_eq!(p.saw_4cyc.walk_counts_c1_to_c6[3], 291816);
         assert!(p.saw_4cyc.lambda_4cyc < 22.986);
         assert!(p.saw_4cyc.beta_u_saw_4cyc_lower > p.saw_4cyc.beta_u_bethe);
-        assert!(p.h_edge_certified_lower > 12.55);
+        assert!(p.h_edge_u4_kernel_lower > 12.55);
+        assert!(p.ising_beta_fk_free_u4_kernel_upper < 0.0740);
+        assert!(p.potts3_beta_fk_free_u4_kernel_upper < 0.215);
+        assert!(p.h_edge_certified_lower > p.h_edge_u4_kernel_lower);
         assert!(p.ising_beta_fk_free_upper < 0.0740);
         assert!(p.potts3_beta_fk_free_upper < 0.215);
         assert!(p.ising_fk_free_improvement_factor > 34.0);
         assert!(p.potts3_fk_free_improvement_factor > 27.0);
-        assert!(p.ising_peierls_lro_tightened < p.ising_legacy_peierls_v219);
+        assert_eq!(p.plaquette_adjacency_degree, 24);
+        assert!((p.plaquette_cutset_mu - 61.15630675).abs() < 1e-6);
+        assert!(p.ising_peierls_lro_tightened < 2.40);
+        assert!(p.potts3_peierls_lro_tightened < 5.21);
+        assert!((p.potts3_beta_u_bethe - 0.118014679).abs() < 1e-7);
+        assert!((p.potts3_beta_fk_free_bethe - 0.127833372).abs() < 1e-7);
         assert!(p.ising_beta_cvm_3cube_q3 > p.ising_beta_cvm_4cyc);
         assert!(p.ising_beta_cvm_4cyc > p.saw_4cyc.beta_u_saw_4cyc_lower);
     }

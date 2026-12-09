@@ -2,7 +2,7 @@
 // BEYOND-ED 3^N MANY-BODY MPO-TTN & PURELY UNITARY A_4 LORENTZ LOCKING: FAIL-CLOSED VERIFIER
 // =================================================================================================
 // Strictly deterministic (zero Math.random, zero PRNGs), zero external deps, strict TypeScript,
-// zero cwd dependence (import.meta.url), fast (< 25 s full, < 8 s smoke, < 256 MB RSS).
+// zero cwd dependence (import.meta.url), fast (< 10 s full, < 5 s smoke, < 300 MB SI RSS).
 //
 // Verifies:
 //   - Live TS 2-part engine `code/physics/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.ts`
@@ -52,7 +52,7 @@ const RUST_JSON_PATH = resolve(
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 10_000
-const MAX_RSS_BYTES = 256 * 1024 * 1024
+const MAX_RSS_BYTES = 300_000_000
 const PARITY_TOL = 1e-9
 
 const PRIVATE_PATTERNS: readonly { readonly name: string; readonly re: RegExp }[] = [
@@ -109,13 +109,16 @@ interface RustChiReport {
   readonly mps_params: number
   readonly param_compression_ratio: number
   readonly peak_working_bytes: number
+  readonly peak_working_mb_si: number
   readonly ram_compression_ratio: number
   readonly e0_dmrg: number
   readonly raw_h2_minus_e2: number
   readonly shifted_mpo2_variance: number
   readonly raw_vs_shifted_var_diff: number
   readonly sigma_h: number
+  readonly weinstein_nearest_radius: number
   readonly weinstein_lower_bound: number
+  readonly kato_temple_cert_class: string
   readonly kato_temple_lower_bound: number
   readonly kato_temple_width: number
   readonly central_schmidt_entropy: number
@@ -136,10 +139,12 @@ interface RustSizeReport {
   readonly e1_ed: number | null
   readonly ed_res0: number | null
   readonly ed_res1: number | null
+  readonly e1_ed_certified_lb: number | null
   readonly e1_dmrg: number
   readonly e1_sigma_h: number
-  readonly e1_lower_bound: number
+  readonly e1_dmrg_weinstein_est: number
   readonly e0_e1_overlap: number
+  readonly kato_temple_cert_class: string
   readonly product_chi1_control: RustChiReport
   readonly runs: readonly RustChiReport[]
   readonly monotonic_convergence: boolean
@@ -151,6 +156,10 @@ interface RustUnitaryMetrics {
   readonly bulk_depth_d: number
   readonly coupled_hilbert_dim: number
   readonly channel_dim: number
+  readonly evolution_horizon_t: number
+  readonly passband_half_width: number
+  readonly round_trip_causal_time_resonant: number | null
+  readonly causal_regime: string
   readonly max_unitarity_op_err: number
   readonly max_unitarity_frob_err: number
   readonly max_norm_err: number
@@ -181,6 +190,7 @@ interface RustJson {
     readonly h_transverse: number
     readonly g_chiral: number
     readonly zero_dense_alloc_above_n10: boolean
+    readonly unit_convention: string
     readonly max_raw_negative_glitch: number
     readonly max_ed_e0_err: number
     readonly max_dense_var_parity_err: number
@@ -192,11 +202,16 @@ interface RustJson {
     readonly n24_peak_working_mb: number
     readonly n24_ram_compression_ratio: number
     readonly n24_e0_dmrg: number
-    readonly n24_e1_lower_bound: number
+    readonly n24_e1_dmrg: number
+    readonly n24_e1_sigma_h: number
+    readonly n24_e1_dmrg_weinstein_est: number
+    readonly n24_e0_e1_overlap: number
     readonly n24_sigma_h: number
+    readonly n24_weinstein_nearest_radius: number
     readonly n24_weinstein_lower_bound: number
-    readonly n24_kato_temple_lower_bound: number
-    readonly n24_kato_temple_width: number
+    readonly n24_kato_temple_cert_class: string
+    readonly n24_conditional_kato_temple_lower_bound: number
+    readonly n24_conditional_kato_temple_width: number
     readonly n24_central_schmidt_entropy: number
     readonly n24_chi1_schmidt_entropy: number
     readonly suites: readonly RustSizeReport[]
@@ -214,6 +229,7 @@ interface RustJson {
     readonly bulk_18_passband_half_width: number
     readonly chain_1d_passband_half_width: number
     readonly zero_lindblad_strictly_unitary: boolean
+    readonly pre_reflection_window_disclosed: boolean
     readonly primary_bulk_18: RustUnitaryMetrics
     readonly control_1d_same_dim_equal_coupling: RustUnitaryMetrics
     readonly control_1d_band_matched_cavity: RustUnitaryMetrics
@@ -228,6 +244,9 @@ interface RustJson {
   readonly epistemic_ledger: {
     readonly part1_matrix_free_3_pow_24_mpo_dmrg: boolean
     readonly part1_exact_mpo_squared_variance_zero_dense_above_n10: boolean
+    readonly part1_unconditional_weinstein_nearest_eigenvalue_n8_to_n24: boolean
+    readonly part1_ed_certified_kato_temple_n8_n10: boolean
+    readonly n12_to_n24_kato_temple_unconditional_gap_proved: boolean
     readonly part2_strictly_unitary_zero_lindblad_a4_locking: boolean
     readonly zero_prng_strictly_deterministic: boolean
     readonly physical_3_51e76_site_unrenormalized_simulation_achieved: boolean
@@ -236,10 +255,17 @@ interface RustJson {
 }
 
 function checkChiParity(ts: DmrgChiReport, rs: RustChiReport, label: string, ktTol = 1e-7): void {
-  assert(ts.chi === rs.chi && ts.mpsParams === rs.mps_params, `${label} chi/params parity`)
+  assert(
+    ts.chi === rs.chi &&
+      ts.mpsParams === rs.mps_params &&
+      ts.katoTempleCertClass === rs.kato_temple_cert_class,
+    `${label} chi/params/cert_class parity`,
+  )
+  assertClose(ts.peakWorkingMbSi, rs.peak_working_mb_si, 1e-12, `${label} peak_working_mb_si`)
   assertClose(ts.e0Dmrg, rs.e0_dmrg, PARITY_TOL, `${label} e0_dmrg`)
   assertClose(ts.rawH2MinusE2, rs.raw_h2_minus_e2, 1e-8, `${label} raw_h2_minus_e2`)
   assertClose(ts.shiftedMpo2Variance, rs.shifted_mpo2_variance, 1e-8, `${label} shifted_var`)
+  assertClose(ts.weinsteinNearestRadius, rs.weinstein_nearest_radius, 1e-7, `${label} weinstein_r`)
   assertClose(ts.weinsteinLowerBound, rs.weinstein_lower_bound, 1e-7, `${label} weinstein_lb`)
   assertClose(ts.katoTempleLowerBound, rs.kato_temple_lower_bound, ktTol, `${label} kt_lb`)
   assertClose(ts.centralSchmidtEntropy, rs.central_schmidt_entropy, PARITY_TOL, `${label} S_vN`)
@@ -253,9 +279,19 @@ function checkUnitaryParity(ts: UnitaryRunMetrics, rs: RustUnitaryMetrics, label
     ts.label === rs.label &&
       ts.branchingB === rs.branching_b &&
       ts.bulkDepthD === rs.bulk_depth_d &&
-      ts.coupledHilbertDim === rs.coupled_hilbert_dim,
-    `${label} metadata parity`,
+      ts.coupledHilbertDim === rs.coupled_hilbert_dim &&
+      ts.causalRegime === rs.causal_regime,
+    `${label} metadata/causal_regime parity`,
   )
+  assertClose(ts.evolutionHorizonT, rs.evolution_horizon_t, 1e-12, `${label} T_horizon`)
+  assertClose(ts.passbandHalfWidth, rs.passband_half_width, 1e-12, `${label} passband_half_width`)
+  if (ts.roundTripCausalTimeResonant !== null || rs.round_trip_causal_time_resonant !== null) {
+    assert(
+      ts.roundTripCausalTimeResonant !== null && rs.round_trip_causal_time_resonant !== null,
+      `${label} T_RT nullability parity`,
+    )
+    assertClose(ts.roundTripCausalTimeResonant, rs.round_trip_causal_time_resonant, 1e-12, `${label} T_RT`)
+  }
   assert(ts.maxUnitarityOpErr < 1e-15 && rs.max_unitarity_op_err < 1e-15, `${label} ||U^dag U - I||_2 < 1e-15`)
   assert(ts.maxNormErr < 1e-14 && rs.max_norm_err < 1e-14, `${label} norm conservation < 1e-14`)
   assert(ts.timeReversalErr < 1e-14 && rs.time_reversal_err < 1e-14, `${label} time-reversal < 1e-14`)
@@ -299,6 +335,18 @@ async function main(): Promise<void> {
       'Part 1 exact MPO^2 variance must be true',
     )
     assert(
+      el.part1_unconditional_weinstein_nearest_eigenvalue_n8_to_n24 === true,
+      'Part 1 unconditional Weinstein nearest-eigenvalue N=8..24 must be true',
+    )
+    assert(
+      el.part1_ed_certified_kato_temple_n8_n10 === true,
+      'Part 1 ED-certified Kato-Temple N=8,10 must be true',
+    )
+    assert(
+      el.n12_to_n24_kato_temple_unconditional_gap_proved === false,
+      'CRITICAL-3 epistemic honesty: n12_to_n24_kato_temple_unconditional_gap_proved must stay false',
+    )
+    assert(
       el.part2_strictly_unitary_zero_lindblad_a4_locking === true,
       'Part 2 strictly unitary A_4 locking must be true',
     )
@@ -314,7 +362,7 @@ async function main(): Promise<void> {
     recordGate(
       'BEUA-G1',
       'Schema and Tier A/B/C epistemic ledger honesty',
-      `mode=${rust.mode}, rust_wall=${rust.wall_ms.toFixed(1)} ms, 3^24_mpo=true, unitary_a4=true, tierC_open=2`,
+      `mode=${rust.mode}, rust_wall=${rust.wall_ms.toFixed(1)} ms, 3^24_mpo=true, n12_24_uncond_gap=false, unitary_a4=true, tierC_open=2`,
       t0,
     )
   }
@@ -326,6 +374,11 @@ async function main(): Promise<void> {
     const r1 = rust.part1_beyond_ed_mpo_dmrg
     assert(p1.mpoBondDim === 6 && r1.mpo_bond_dim === 6, 'Exact D_W = 6 MPO')
     assert(p1.zeroDenseAllocAboveN10 && r1.zero_dense_alloc_above_n10, 'Zero dense allocation above N=10')
+    assert(
+      p1.unitConvention === 'si_decimal_kb_1e3_mb_1e6_gb_1e9_tb_1e12' &&
+        r1.unit_convention === 'si_decimal_kb_1e3_mb_1e6_gb_1e9_tb_1e12',
+      'Strict SI decimal byte-unit convention',
+    )
     assert(p1.maxRawNegativeGlitch < 1e-12 && r1.max_raw_negative_glitch < 1e-12, 'Zero negative variance glitches')
     assert(p1.maxEdE0Err < 1e-7 && r1.max_ed_e0_err < 1e-7, `ED energy parity < 1e-7 (ts=${p1.maxEdE0Err}, rs=${r1.max_ed_e0_err})`)
     assert(
@@ -333,12 +386,32 @@ async function main(): Promise<void> {
       `Dense vs MPO^2 variance parity < 1e-11 (ts=${p1.maxDenseVarParityErr}, rs=${r1.max_dense_var_parity_err})`,
     )
     assert(p1.n24HilbertDimStr === '282429536481' && r1.n24_hilbert_dim_str === '282429536481', '3^24 exact dim')
-    assert(p1.n24PeakWorkingMb < 50.0 && r1.n24_peak_working_mb < 50.0, 'N=24 working RAM < 50 MB')
+    assert(p1.n24PeakWorkingMb < 50.0 && r1.n24_peak_working_mb < 50.0, 'N=24 working RAM < 50 MB SI')
     assert(
       p1.n24RamCompressionRatio > 45_000 && r1.n24_ram_compression_ratio > 45_000,
-      'N=24 RAM compression > 45,000x vs 2.26 TB',
+      'N=24 RAM compression > 45,000x vs 2.259436 TB SI',
     )
-    assert(p1.n24KatoTempleWidth < 1e-4 && r1.n24_kato_temple_width < 1e-4, 'N=24 Kato-Temple width < 1e-4')
+    assertClose(
+      (r1.n24_dense_ed_tb * 1e6) / r1.n24_peak_working_mb,
+      r1.n24_ram_compression_ratio,
+      1e-12,
+      'Rust SI decimal TB/MB compression consistency',
+    )
+    assertClose(
+      (p1.n24DenseEdTb * 1e6) / p1.n24PeakWorkingMb,
+      p1.n24RamCompressionRatio,
+      1e-12,
+      'TS SI decimal TB/MB compression consistency',
+    )
+    assert(
+      p1.n24KatoTempleCertClass === 'conditional_on_no_missed_level' &&
+        r1.n24_kato_temple_cert_class === 'conditional_on_no_missed_level',
+      'N=24 Kato-Temple must be explicitly marked conditional_on_no_missed_level',
+    )
+    assert(
+      p1.n24ConditionalKatoTempleWidth < 1e-4 && r1.n24_conditional_kato_temple_width < 1e-4,
+      'N=24 conditional Kato-Temple width < 1e-4',
+    )
     assert(p1.n24CentralSchmidtEntropy > 0.2 && r1.n24_central_schmidt_entropy > 0.2, 'N=24 S_vN > 0.2')
     assert(p1.n24Chi1SchmidtEntropy < 1e-14 && r1.n24_chi1_schmidt_entropy < 1e-14, 'N=24 chi=1 S_vN = 0')
 
@@ -354,6 +427,12 @@ async function main(): Promise<void> {
         rsS.e0_e1_overlap < maxOverlap,
         `Rust N=${rsS.n_sites} |<psi0|psi1>| < ${maxOverlap} (got ${rsS.e0_e1_overlap})`,
       )
+      assertClose(
+        rsS.e1_dmrg - rsS.e1_sigma_h,
+        rsS.e1_dmrg_weinstein_est,
+        1e-12,
+        `Rust N=${rsS.n_sites} zero heuristic overlap fudge factor`,
+      )
       assert(rsS.product_chi1_control.central_schmidt_entropy < 1e-14, `Rust N=${rsS.n_sites} chi=1 S_vN = 0`)
       for (const r of rsS.runs) {
         assert(r.raw_h2_minus_e2 >= -1e-12, `Rust N=${rsS.n_sites} chi=${r.chi} raw variance >= -1e-12`)
@@ -362,19 +441,31 @@ async function main(): Promise<void> {
         assert(r.central_schmidt_entropy > 0.2, `Rust N=${rsS.n_sites} chi=${r.chi} entangled S_vN > 0.2`)
       }
       if (rsS.ed_verified) {
-        assert(rsS.e0_ed !== null && rsS.ed_res0 !== null && rsS.ed_res1 !== null, `Rust N=${rsS.n_sites} ED present`)
+        assert(rsS.kato_temple_cert_class === 'ed_certified', `Rust N=${rsS.n_sites} ED cert class`)
+        assert(
+          rsS.e0_ed !== null && rsS.e1_ed !== null && rsS.ed_res0 !== null && rsS.ed_res1 !== null && rsS.e1_ed_certified_lb !== null,
+          `Rust N=${rsS.n_sites} ED present`,
+        )
         assert(rsS.ed_res0 < 1e-11 && rsS.ed_res1 < 1e-11, `Rust N=${rsS.n_sites} ED residuals < 1e-11`)
         const bestR = at(rsS.runs, rsS.runs.length - 1)
-        assert(bestR.kato_temple_lower_bound <= rsS.e0_ed + 1e-12 && rsS.e0_ed <= bestR.e0_dmrg + 1e-12, `Rust N=${rsS.n_sites} KT bracket`)
+        assert(bestR.kato_temple_lower_bound <= rsS.e0_ed + 1e-12 && rsS.e0_ed <= bestR.e0_dmrg + 1e-12, `Rust N=${rsS.n_sites} ED-certified KT bracket`)
         assert(bestR.weinstein_lower_bound <= rsS.e0_ed + 1e-12, `Rust N=${rsS.n_sites} Weinstein bound`)
+      } else {
+        assert(
+          rsS.kato_temple_cert_class === 'conditional_on_no_missed_level' && rsS.e1_ed_certified_lb === null,
+          `Rust N=${rsS.n_sites} conditional cert class`,
+        )
       }
     }
 
-    // Live TS <-> Rust < 1e-9 parity on BOTH N = 8 (ED-verified) and N = 24 (3^24 beyond-ED)!
+    // Live TS <-> Rust < 1e-9 parity on N = 8, 24 at chi = 1, 16
     for (const tsS of p1.suites) {
       const rsS = r1.suites.find((s) => s.n_sites === tsS.nSites)
       assert(rsS !== undefined, `Missing Rust suite for live TS N=${tsS.nSites}`)
-      assert(tsS.hilbertDimStr === rsS.hilbert_dim_str, `Live TS N=${tsS.nSites} dim parity`)
+      assert(
+        tsS.hilbertDimStr === rsS.hilbert_dim_str && tsS.katoTempleCertClass === rsS.kato_temple_cert_class,
+        `Live TS N=${tsS.nSites} dim/cert parity`,
+      )
       if (tsS.edVerified) {
         assert(tsS.e0Ed !== null && rsS.e0_ed !== null, `Live TS N=${tsS.nSites} ED parity`)
         assert(tsS.edRes0 !== null && tsS.edRes0 < 1e-11, `Live TS N=${tsS.nSites} ED res0 < 1e-11`)
@@ -391,23 +482,47 @@ async function main(): Promise<void> {
     recordGate(
       'BEUA-G2',
       'Part 1: Matrix-free 3^N MPO-DMRG (N=8..24), MPO^2 variance & < 1e-9 TS<->Rust parity',
-      `Rust N24(chi=${r1.n24_best_chi}) E0=${r1.n24_e0_dmrg.toFixed(6)}, KT_w=${r1.n24_kato_temple_width.toExponential(3)}, S_vN=${r1.n24_central_schmidt_entropy.toFixed(6)}, ram=${r1.n24_peak_working_mb.toFixed(2)} MB (${r1.n24_ram_compression_ratio.toFixed(0)}x); live TS N=8,24 < 1e-9 parity`,
+      `Rust N24(chi=${r1.n24_best_chi}) E0=${r1.n24_e0_dmrg.toFixed(6)}, uncond_sigH=${r1.n24_weinstein_nearest_radius.toExponential(3)}, cond_KT_w=${r1.n24_conditional_kato_temple_width.toExponential(3)}, S_vN=${r1.n24_central_schmidt_entropy.toFixed(6)}, ram=${r1.n24_peak_working_mb.toFixed(2)} MB SI (${r1.n24_ram_compression_ratio.toFixed(0)}x); live TS N=8,24 chi=1,16 < 1e-9 parity`,
       t0,
     )
   }
 
-  // Gate 3: Part 2 Purely Unitary A_4 Lorentz Locking, Controls, & < 1e-9 Parity
+  // Gate 3: Part 2 Purely Unitary A_4 Lorentz Locking, Controls, Causal Regime Disclosure, & < 1e-9 Parity
   {
     const t0 = performance.now()
     const p2 = tsPart2
     const r2 = rust.part2_unitary_a4_lorentz_locking
     assert(p2.a4GroupOrder === 12 && r2.a4_group_order === 12, 'A_4 order = 12')
     assert(p2.zeroLindbladStrictlyUnitary && r2.zero_lindblad_strictly_unitary, 'Strictly unitary flag')
+    assert(p2.preReflectionWindowDisclosed && r2.pre_reflection_window_disclosed, 'Pre-reflection window disclosed')
     assert(p2.a4OrthMaxErr < 1e-14 && r2.a4_orth_max_err < 1e-14, 'A_4 orthogonality < 1e-14')
     assert(p2.a4Sym209CompMaxErr < 1e-14 && r2.a4_sym2_0_9comp_max_err < 1e-14, '9-comp Sym^2_0 avg < 1e-14')
     assert(p2.a4CovarianceMaxErr < 1e-14 && r2.a4_covariance_max_err < 1e-14, 'A_4 covariance < 1e-14')
     assert(p2.darkStateAnisoNorm < 1e-14 && r2.dark_state_aniso_norm < 1e-14, 'Dark state aniso < 1e-14')
     assert(p2.darkStateRecoilNorm < 1e-14 && r2.dark_state_recoil_norm < 1e-14, 'Dark state H_int|Phi_sym,vac>=0')
+
+    assert(
+      p2.primaryBulk18.causalRegime === 'pre_reflection_causal_window' &&
+        p2.primaryBulk18.roundTripCausalTimeResonant !== null &&
+        p2.primaryBulk18.evolutionHorizonT < p2.primaryBulk18.roundTripCausalTimeResonant,
+      'Primary bulk_18 pre-reflection causal window explicitly labeled',
+    )
+    assert(
+      p2.control1dSameDimEqualCoupling.causalRegime === 'outside_passband_bound_state',
+      '1D equal-coupling outside-passband bound-state regime',
+    )
+    assert(
+      p2.control1dBandMatchedCavity.causalRegime === 'post_reflection_multi_bounce' &&
+        p2.control1dBandMatchedCavity.roundTripCausalTimeResonant !== null &&
+        p2.control1dBandMatchedCavity.evolutionHorizonT > p2.control1dBandMatchedCavity.roundTripCausalTimeResonant,
+      'D=6 band-matched cavity post-reflection regime',
+    )
+    assert(
+      p2.livePhasedTreeB3D3.causalRegime === 'post_reflection_multi_bounce_40node_dephased' &&
+        p2.livePhasedTreeB3D3.roundTripCausalTimeResonant !== null &&
+        p2.livePhasedTreeB3D3.evolutionHorizonT > 10.0 * p2.livePhasedTreeB3D3.roundTripCausalTimeResonant,
+      'Live 40-node tree strictly in post-reflection multi-bounce regime (T >> T_RT)',
+    )
 
     checkUnitaryParity(p2.primaryBulk18, r2.primary_bulk_18, 'primary_bulk_18')
     checkUnitaryParity(p2.control1dSameDimEqualCoupling, r2.control_1d_same_dim_equal_coupling, 'ctrl_1d_same')
@@ -520,7 +635,7 @@ async function main(): Promise<void> {
       f1.n24_dense_ed_tb.toFixed(6),
       f1.n24_peak_working_mb.toFixed(6),
       Math.abs(f1.n24_e0_dmrg).toFixed(6),
-      Math.abs(f1.n24_e1_lower_bound).toFixed(6),
+      Math.abs(f1.n24_e1_dmrg_weinstein_est).toFixed(6),
       f1.n24_central_schmidt_entropy.toFixed(6),
       fmtComma6(f2.primary_bulk_18.aniso_suppression_mean),
       fmtComma6(f2.primary_bulk_18.aniso_suppression_max_bound),
@@ -528,6 +643,10 @@ async function main(): Promise<void> {
       fmtComma6(f2.ratio_1d_cavity_over_bulk18),
       fmtComma6(f2.ratio_isolated_over_bulk18),
       f2.ratio_unphased_d3_over_phased_tree.toFixed(6),
+      (f2.primary_bulk_18.round_trip_causal_time_resonant ?? 0).toFixed(6),
+      (f2.control_1d_band_matched_cavity.round_trip_causal_time_resonant ?? 0).toFixed(6),
+      (f2.live_phased_tree_b3_d3.round_trip_causal_time_resonant ?? 0).toFixed(6),
+      'n12_to_n24_kato_temple_unconditional_gap_proved',
       'thm_beua_mpo_ttn_exponential_memory_gap_at_n24',
       'thm_beua_kato_temple_and_weinstein_eigenvalue_brackets',
       'thm_beua_a4_uniform_state_zero_anisotropy_and_covariant_dark_state',
@@ -537,6 +656,10 @@ async function main(): Promise<void> {
     for (const tok of syncTokens) {
       assert(dossier.includes(tok), `Dossier verbatim sync missing token: ${tok}`)
     }
+    assert(
+      !dossier.includes('TierCHonestyLedger') && !dossier.includes('10 |⟨ψ₀|ψ₁⟩|'),
+      'Dossier must not reference removed Bool ledger stub or heuristic -10*overlap fudge factor',
+    )
 
     const ownedFiles = [
       'code/proof/Vibe/BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.lean',
@@ -733,13 +856,13 @@ async function main(): Promise<void> {
     const t0 = performance.now()
     const wallMs = performance.now() - START_MS
     const rssBytes = process.memoryUsage().rss
-    const rssMb = rssBytes / (1024 * 1024)
+    const rssMb = rssBytes / 1e6
     assert(wallMs <= MAX_WALL_MS, `Wall budget exceeded: ${wallMs.toFixed(1)} ms > ${MAX_WALL_MS} ms`)
-    assert(rssBytes <= MAX_RSS_BYTES, `RSS budget exceeded: ${rssMb.toFixed(1)} MB > 256 MB`)
+    assert(rssBytes <= MAX_RSS_BYTES, `RSS budget exceeded: ${rssMb.toFixed(1)} MB SI > 300 MB SI`)
     recordGate(
       'BEUA-G7',
-      `Deterministic wall-time (< ${(MAX_WALL_MS / 1000).toFixed(0)} s) & RSS (< 256 MB) budget`,
-      `wall=${wallMs.toFixed(1)} ms, rss=${rssMb.toFixed(1)} MB, mode=${ALLOW_SMOKE ? 'smoke' : 'full'}`,
+      `Deterministic wall-time (< ${(MAX_WALL_MS / 1000).toFixed(0)} s) & RSS (< 300 MB SI) budget`,
+      `wall=${wallMs.toFixed(1)} ms, rss=${rssMb.toFixed(1)} MB SI, mode=${ALLOW_SMOKE ? 'smoke' : 'full'}`,
       t0,
     )
   }

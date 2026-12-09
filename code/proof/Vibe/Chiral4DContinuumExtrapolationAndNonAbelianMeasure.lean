@@ -21,32 +21,35 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: 4D Chiral Continuum Extrapolation Tower and Non-Abelian Luscher Measure Integrability
+# Vibe Theory: 4D Fixed-Coupling Finite-Volume SMG Scaling Tower and Non-Abelian Luscher Measure Integrability
 
 Scope: Five constructive algebraic, geometric, spectral, scaling, and epistemic-boundary theorems
-pairing with the 4-volume 4D (3+1D) dynamically gauged `SU(2) x Spin(7)` unquenched SMG HMC tower
+pairing with the fixed-coupling (`beta_g = 2.0`, `g_smg = 2.5`) 4-volume 4D (3+1D) dynamically
+gauged `SU(2) x Spin(7)` unquenched SMG HMC finite-volume (`1/V`) scaling tower
 (`V = 16 -> 32 -> 64 -> 128`) and 4D `D_4` non-Abelian `SU(2)_L x U(1)_Y` Luscher-Neuberger
 2-torus measure integrability engine (`code/compute/physics/chiral-4d-extrap-luscher-rust/`) and
 independent TypeScript verifier (`test/verify/chiral-4d-continuum-extrapolation-and-nonabelian-measure.ts`):
 (1) Exact cancellation of all six Standard Model 16-Weyl gauge and mixed gravitational anomaly
 polynomials (`SU(3)^3`, `SU(2)^2 U(1)_Y`, `SU(3)^2 U(1)_Y`, `U(1)_Y^3`, `grav^2 U(1)_Y`, and
-`pi_4(SU(2))` even doublet count `3 + 1 = 4`) plus `U(1)_{B-L}^3` and `grav^2 U(1)_{B-L}`,
-contrasted with nonzero anomaly failure whenever any chiral multiplet is dropped;
+`pi_4(SU(2))` even doublet count `8` Weyl components = `4` doublets) plus `U(1)_{B-L}^3` and
+`grav^2 U(1)_{B-L}`, contrasted with nonzero anomaly failure whenever any chiral multiplet is dropped;
 (2) Exact unitary gauge invariance, block-direct-sum additivity, and representation-weighted
 cancellation of the Luscher projector Berry curvature 2-form `F_L(P, d_s P, d_t P)`;
 (3) Exact nonnegative real determinant of any `2n x 2n` Kramers-paired quaternion Dirac matrix
-at arbitrary dimension `n` (instantiated for 4D volumes `V = 16, 32, 64, 128`) together with
-exact time-reversal involution of `N`-step symplectic leapfrog HMC;
+at arbitrary dimension `n` together with exact time-reversal involution of `N`-step flat-space
+Euclidean symplectic leapfrog HMC;
 (4) Exact asymptotic separation between `O(1)` symmetric-mass-generation susceptibility
 `c_0 + c_1 / V` and `O(V)` spontaneously broken Higgs susceptibility `a V + b`, paired with
-positive `1/V` extrapolated composite mass gap `m_inf > 0`;
-(5) Non-tautological Tier C epistemic independence separating finite-volume `V <= 128` 4D SMG
-and smooth 2-torus Luscher integrability from an analytic proof of infinite-volume continuum
-(`a -> 0+`) chiral gauge measure existence across all rough `SU(3) x SU(2) x U(1)` gauge orbits.
+positive `1/V` extrapolated composite mass gap `m_inf > 0` at fixed bare coupling;
+(5) Non-tautological Tier C epistemic independence separating fixed-coupling finite-volume
+`V <= 128` 4D SMG and smooth 2-torus Luscher integrability from an analytic proof of
+infinite-volume continuum (`a -> 0+`) chiral gauge measure existence across all rough
+`SU(3) x SU(2) x U(1)` gauge orbits.
 
-Does not prove: Existence of an infinite-volume (`V -> infinity`) or continuum (`a -> 0+`)
-3+1D non-Abelian chiral lattice gauge measure across all rough gauge orbits, nor non-perturbative
-locality of the Luscher measure current in the continuum limit (both remain candidly Tier C open).
+Does not prove: Existence of a continuum (`a -> 0+`) scaling limit or infinite-volume
+(`V -> infinity`) 3+1D non-Abelian chiral lattice gauge measure across all rough gauge orbits, nor
+non-perturbative locality of the Luscher measure current in the continuum limit (all remain
+candidly Tier C open).
 
 Five public headline theorems:
 1. `Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure.thm_c4cm_sm16_all_gauge_and_mixed_gravitational_anomaly_cancellation`
@@ -137,7 +140,6 @@ theorem thm_c4cm_sm16_all_gauge_and_mixed_gravitational_anomaly_cancellation :
      (∑ i : Fin 16, (sm16Y6 i) ^ 3) = 0 ∧
      (∑ i : Fin 16, sm16Y6 i) = 0 ∧
      (∑ i : Fin 16, sm16DoubletInd i) = 8 ∧
-     (3 + 1 : ℕ) = 4 ∧
      ((-1 : ℤ) ^ 4 = 1 ∧ (-1 : ℤ) ^ 12 = 1)) ∧
     ((∑ i : Fin 16, (sm16BL3 i) ^ 3) = 0 ∧
      (∑ i : Fin 16, sm16BL3 i) = 0 ∧
@@ -153,7 +155,7 @@ theorem thm_c4cm_sm16_all_gauge_and_mixed_gravitational_anomaly_cancellation :
       (∑ i : Fin 16, dropKeep m i * sm16Y6 i) ≠ 0 ∨
       (∑ i : Fin 16, dropKeep m i * (sm16BL3 i) ^ 3) ≠ 0) := by
   refine ⟨?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
   · intro m
     fin_cases m <;> decide
@@ -338,23 +340,23 @@ private theorem leapStep_reversible_iter {d : ℕ}
 /-- Headline Theorem 3: Every `2 x 2` Kramers quaternion block `Phi(q)` has strictly real
     nonnegative determinant `det(Phi(q)) = ||q||^2 >= 0`, every `2n x 2n` block-triangular
     quaternion LU determinant product `prod_{i : Fin n} ||u_i||^2` is strictly nonnegative
-    (and strictly positive when all pivots are nonzero, instantiated explicitly for the 4D Schur
-    dimensions `n = 64, 128, 256, 512` at volumes `V = 16, 32, 64, 128`), and every `N`-step
+    (and strictly positive when all pivots are nonzero), and every `N`-step flat Euclidean
     kick-drift-kick symplectic leapfrog trajectory obeys the exact time-reversal involution
     `R o Phi^N o R o Phi^N = id` for arbitrary dimension `d`, force field `F`, and step size `dt`.
 
     Scope: Universal over all `n, d, N : ℕ`, arbitrary quaternion pivot sequences, and arbitrary `F`.
-    Does not prove: Ergodicity or absence of floating-point rounding drift in finite-precision HMC. -/
+    Does not prove: Ergodicity, absence of floating-point rounding drift in finite-precision HMC, or
+    curved `SU(2)^{4V} x (S^7)^V` Lie-group and sphere geodesic leapfrog reversibility (`leapStep`
+    formalizes flat Euclidean `ℝ^d` kick-drift-kick leapfrog rather than curved-manifold exponentials). -/
 theorem thm_c4cm_4d_kramers_quaternion_det_positivity_and_hmc_reversibility :
     (∀ q : Quat, Matrix.det (quatToMat2 q) = (q.normSq : ℂ) ∧ 0 ≤ q.normSq) ∧
     (∀ (n : ℕ) (u : Fin n → Quat),
       0 ≤ ∏ i : Fin n, (u i).normSq ∧
       ((∀ i : Fin n, 0 < (u i).normSq) → 0 < ∏ i : Fin n, (u i).normSq)) ∧
-    ((4 * 16 = 64 ∧ 4 * 32 = 128 ∧ 4 * 64 = 256 ∧ 4 * 128 = 512)) ∧
     (∀ (d N : ℕ) (F : (Fin d → ℝ) → (Fin d → ℝ)) (dt : ℝ)
       (s : (Fin d → ℝ) × (Fin d → ℝ)),
       timeRev ((leapStep F dt)^[N] (timeRev ((leapStep F dt)^[N] s))) = s) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro q
     cases q with | mk a0 a1 a2 a3 =>
     constructor
@@ -370,7 +372,6 @@ theorem thm_c4cm_4d_kramers_quaternion_det_positivity_and_hmc_reversibility :
     · exact Finset.prod_nonneg (fun i _ => by unfold Quat.normSq; positivity)
     · intro hPos
       exact Finset.prod_pos (fun i _ => hPos i)
-  · norm_num
   · intro d N F dt s
     exact leapStep_reversible_iter F dt N s
 

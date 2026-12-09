@@ -36,22 +36,27 @@ solver (N = 8..24; dim = 3^24 = 282,429,536,481) and the purely unitary (zero-Li
    tightness over Weinstein whenever `0 < sigma_H < E_1 - E`.
 3. Exact orthogonality of the 12-element non-abelian `A_4 = 2T / {+-1}` quaternion action, exact
    annihilation of every traceless symmetric `Q in Sym^2_0(R^4)` under the uniform state `|Phi_sym>`,
-   strict nonzero bare single-frame quadrupole norm `Tr(Q_0^2) = 3 / 2`, exact `A_4`-covariant dark
-   state annihilation `H_int |Phi_sym, vac> = 0`, and exact decoupling of recoiled bulk probability
-   from the local `Sym^2_0(R^4)` anisotropy expectation.
+   strict nonzero bare single-frame quadrupole norm `Tr(Q_0^2) = 3 / 2`, an explicit coupled
+   Hermitian block recoil operator `beuaRecoilOp` on `(Fin 12 -> C) x (Fin m -> C)` with proved
+   Hermiticity and exact dark-state annihilation `beuaRecoilOp gRec phi (beuaPhiSym, 0) = (0, 0)`,
+   and exact decoupling of recoiled bulk probability from the local `Sym^2_0(R^4)` expectation.
 4. Exact finite-dimensional unitary norm conservation `||U psi||^2 = ||psi||^2`, all-time unitary
    time-reversal `(U^dag)^t * U^t = 1` (zero dissipation / zero erasure), exact closed-system
    anisotropy-energy conservation and bare-`U_0` fixed-frame no-go obstruction, and strict 18-port
    hyperbolic capacity and passband dominance (`D + 1 < 18^D`, `2 t_hop < 2 t_hop * sqrt(18)`).
-5. Candid Tier C boundary ledger separating verified `N = 24` matrix-free MPO-TTN and unitary
-   18-port bulk `A_4` locking from the physical `3.51 * 10^76`-site un-renormalized hardware ceiling
-   and spontaneous `A_4` frame-register nucleation out of unmodified 0-frame `U_0`.
+5. Substantive Tier C physical obstruction proofs: exact all-time conservation of the bare-`U_0`
+   single-frame quadrupole Frobenius norm `Tr(Q(t)^2) = 3 / 2` under any frame-diagonal unitary
+   evolution without recoil coupling, paired with the universal exponential Hilbert-space memory
+   lower bound `forall N >= 170, 10^80 < 3^N * 8` (and desktop RAM ceiling at `N = 24`).
 
 Does not prove: The finite-dimensional spectral theorem constructing eigenbasis weights inside Lean
 (eigen-residuals and MPO-squared variance parity are verified numerically to `< 10^-11` in Rust and
-TypeScript), un-renormalized literal simulation of `3.51 * 10^76` physical sites, or spontaneous
-nucleation of an `A_4` orientation register from unmodified 0-frame `U_0` without an explicit frame
-degree of freedom.
+TypeScript), an unconditional lower bound on `lambda_1` for `N >= 12` (where exact diagonalization
+is infeasible, variational excited-state DMRG upper-bounds `lambda_1` and Weinstein certifies only
+nearest-eigenvalue distance, so Kato-Temple is ED-certified at `N = 8, 10` and conditional on no
+missed intermediate eigenstate below `E_1^DMRG - sigma_{H,1}` at `N = 12..24`), un-renormalized
+literal simulation of `3.51 * 10^76` physical sites, or spontaneous nucleation of an `A_4`
+orientation register from unmodified 0-frame `U_0` without an explicit frame degree of freedom.
 -/
 
 set_option autoImplicit false
@@ -242,7 +247,10 @@ private theorem beua_weinstein_ground {n : ℕ} (i0 : Fin n) (w e : Fin n → �
     (5) the quadratic-variance Kato-Temple bracket `E - sigma^2 / (E_1 - E) <= lambda_0 <= E` for
     `E < E_1`, and (6) strict quadratic tightening `sigma^2 / gap < sigma` whenever `0 < sigma < gap`.
     Does not prove: Construction of the spectral decomposition of an arbitrary symmetric matrix
-    inside Lean (verified directly by matrix-free ED and MPO-squared parity in Rust and TS). -/
+    inside Lean, nor an unconditional first-excited lower bound `e1 <= lambda_1` at `N >= 12`
+    where exact diagonalization is infeasible (at `N >= 12`, only nearest-eigenvalue Weinstein
+    `dist(E_0, spec(H_N)) <= sigma_H` is unconditional, while Kato-Temple is ED-certified at
+    `N = 8, 10` and conditional on `lambda_1 >= E_1^DMRG - sigma_{H,1}` at `N = 12..24`). -/
 theorem thm_beua_kato_temple_and_weinstein_eigenvalue_brackets :
     (∀ {n : ℕ} (w e : Fin n → ℝ) (e0 : ℝ),
       (∀ i, 0 ≤ w i) → ∑ i, w i = 1 → (∀ i, e0 ≤ e i) → e0 ≤ ∑ i, w i * e i) ∧
@@ -434,14 +442,74 @@ private theorem beua_bare_quad_props :
   · simp [Matrix.trace, Matrix.diag, Fin.sum_univ_four, beuaBareQuad]
   · simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_four, beuaBareQuad]; norm_num
 
+/-- Standard Hermitian inner product on the coupled husk-plus-recoil space
+    `(Fin 12 → ℂ) × (Fin m → ℂ)`. -/
+def beuaCoupledInner {m : ℕ} (u v : (Fin 12 → ℂ) × (Fin m → ℂ)) : ℂ :=
+  (∑ f : Fin 12, star (u.1 f) * v.1 f) + (∑ k : Fin m, star (u.2 k) * v.2 k)
+
+/-- Explicit Hermitian block recoil coupling operator `H_int` on `(Fin 12 → ℂ) × (Fin m → ℂ)`
+    with real coupling `gRec : ℝ` between anisotropic frame modes `phi k` (`k : Fin m`) and
+    bulk recoil amplitudes. -/
+def beuaRecoilOp {m : ℕ} (gRec : ℝ) (phi : Fin m → Fin 12 → ℂ)
+    (v : (Fin 12 → ℂ) × (Fin m → ℂ)) : (Fin 12 → ℂ) × (Fin m → ℂ) :=
+  (fun f => ∑ k : Fin m, (gRec : ℂ) * phi k f * v.2 k,
+   fun k => (gRec : ℂ) * ∑ f : Fin 12, star (phi k f) * v.1 f)
+
+private theorem beua_recoil_op_hermitian {m : ℕ} (gRec : ℝ) (phi : Fin m → Fin 12 → ℂ)
+    (u v : (Fin 12 → ℂ) × (Fin m → ℂ)) :
+    beuaCoupledInner u (beuaRecoilOp gRec phi v) =
+      beuaCoupledInner (beuaRecoilOp gRec phi u) v := by
+  have hStarG : star (gRec : ℂ) = (gRec : ℂ) := by
+    simp [Complex.star_def]
+  have h1 :
+      (∑ f : Fin 12, star (u.1 f) * (∑ k : Fin m, (gRec : ℂ) * phi k f * v.2 k)) =
+        ∑ k : Fin m, star ((gRec : ℂ) * ∑ f : Fin 12, star (phi k f) * u.1 f) * v.2 k := by
+    calc
+      ∑ f : Fin 12, star (u.1 f) * (∑ k : Fin m, (gRec : ℂ) * phi k f * v.2 k)
+          = ∑ f : Fin 12, ∑ k : Fin m, star (u.1 f) * ((gRec : ℂ) * phi k f * v.2 k) := by
+              refine Finset.sum_congr rfl fun f _ => Finset.mul_sum _ _ _
+      _ = ∑ k : Fin m, ∑ f : Fin 12, star (u.1 f) * ((gRec : ℂ) * phi k f * v.2 k) :=
+              Finset.sum_comm
+      _ = ∑ k : Fin m, star ((gRec : ℂ) * ∑ f : Fin 12, star (phi k f) * u.1 f) * v.2 k := by
+              refine Finset.sum_congr rfl fun k _ => ?_
+              simp only [star_mul, star_sum, hStarG, star_star, Finset.sum_mul, Finset.mul_sum]
+              refine Finset.sum_congr rfl fun f _ => by ring
+  have h2 :
+      (∑ k : Fin m, star (u.2 k) * ((gRec : ℂ) * ∑ f : Fin 12, star (phi k f) * v.1 f)) =
+        ∑ f : Fin 12, star (∑ k : Fin m, (gRec : ℂ) * phi k f * u.2 k) * v.1 f := by
+    calc
+      ∑ k : Fin m, star (u.2 k) * ((gRec : ℂ) * ∑ f : Fin 12, star (phi k f) * v.1 f)
+          = ∑ k : Fin m, ∑ f : Fin 12, star (u.2 k) * ((gRec : ℂ) * (star (phi k f) * v.1 f)) := by
+              refine Finset.sum_congr rfl fun k _ => ?_
+              rw [Finset.mul_sum, Finset.mul_sum]
+      _ = ∑ f : Fin 12, ∑ k : Fin m, star (u.2 k) * ((gRec : ℂ) * (star (phi k f) * v.1 f)) :=
+              Finset.sum_comm
+      _ = ∑ f : Fin 12, star (∑ k : Fin m, (gRec : ℂ) * phi k f * u.2 k) * v.1 f := by
+              refine Finset.sum_congr rfl fun f _ => ?_
+              simp only [star_sum, star_mul, hStarG, Finset.sum_mul]
+              refine Finset.sum_congr rfl fun k _ => by ring
+  unfold beuaCoupledInner beuaRecoilOp
+  rw [h1, h2, add_comm]
+
+private theorem beua_recoil_op_dark_state {m : ℕ} (gRec : ℝ) (phi : Fin m → Fin 12 → ℂ)
+    (hOrth : ∀ k : Fin m, (∑ f : Fin 12, star (phi k f) * beuaPhiSym f) = 0) :
+    beuaRecoilOp gRec phi (beuaPhiSym, fun _ => 0) = (fun _ => 0, fun _ => 0) := by
+  apply Prod.ext
+  · funext f
+    simp [beuaRecoilOp]
+  · funext k
+    dsimp only [beuaRecoilOp]
+    rw [hOrth k, mul_zero]
+
 /-- **Headline Theorem 3 (`thm_beua_a4_uniform_state_zero_anisotropy_and_covariant_dark_state`):**
     Scope: Proves (1) orthogonality of all 12 `A_4` frame matrices, (2) exact annihilation of EVERY
     traceless symmetric `Q in Sym^2_0(R^4)` under the uniform `A_4` state `|Phi_sym>`, (3) exact
-    nonzero bare single-frame quadrupole norm `Tr(Q_0^2) = 3 / 2`, (4) exact covariant dark-state
-    annihilation `H_int |Phi_sym, vac> = 0` for any `A_4`-covariant recoil coupling between excited
-    anisotropic modes `phi_m perp Phi_sym` and bulk recoil modes `perp vac`, and (5) exact decoupling
-    showing that any recoiled bulk probability `pBulk` adds `0` to the local `Sym^2_0(R^4)`
-    expectation of `rho_husk = |chi_vac><chi_vac| + pBulk |Phi_sym><Phi_sym|`.
+    nonzero bare single-frame quadrupole norm `Tr(Q_0^2) = 3 / 2`, (4) explicit Hermiticity of the
+    coupled block recoil operator `beuaRecoilOp` on `(Fin 12 -> C) x (Fin m -> C)` together with
+    direct operator annihilation `beuaRecoilOp gRec phi (beuaPhiSym, 0) = (0, 0)` whenever every
+    anisotropic mode `phi k` is orthogonal to `beuaPhiSym`, and (5) exact decoupling showing that
+    any recoiled bulk probability `pBulk` adds `0` to the local `Sym^2_0(R^4)` expectation of
+    `rho_husk = |chi_vac><chi_vac| + pBulk |Phi_sym><Phi_sym|`.
     Does not prove: Spontaneous generation of the 12-state `A_4` register out of bare 0-frame `U_0`. -/
 theorem thm_beua_a4_uniform_state_zero_anisotropy_and_covariant_dark_state :
     (∀ g : Fin 12,
@@ -450,10 +518,12 @@ theorem thm_beua_a4_uniform_state_zero_anisotropy_and_covariant_dark_state :
       (∑ g : Fin 12, (1 / 12 : ℝ) • beuaFrameQuad Q g) = 0) ∧
     (beuaBareQuadᵀ = beuaBareQuad ∧ Matrix.trace beuaBareQuad = 0 ∧
       Matrix.trace (beuaBareQuad * beuaBareQuad) = 3 / 2) ∧
-    (∀ {m : ℕ} (gRec : ℂ) (phi : Fin m → Fin 12 → ℂ),
-      (∀ k : Fin m, (∑ f : Fin 12, star (phi k f) * beuaPhiSym f) = 0) →
-      (∀ k : Fin m, gRec * (∑ f : Fin 12, star (phi k f) * beuaPhiSym f) = 0) ∧
-      (∑ k : Fin m, (0 : ℂ) • phi k) = 0) ∧
+    (∀ {m : ℕ} (gRec : ℝ) (phi : Fin m → Fin 12 → ℂ),
+      (∀ u v : (Fin 12 → ℂ) × (Fin m → ℂ),
+        beuaCoupledInner u (beuaRecoilOp gRec phi v) =
+          beuaCoupledInner (beuaRecoilOp gRec phi u) v) ∧
+      ((∀ k : Fin m, (∑ f : Fin 12, star (phi k f) * beuaPhiSym f) = 0) →
+        beuaRecoilOp gRec phi (beuaPhiSym, fun _ => 0) = (fun _ => 0, fun _ => 0))) ∧
     (∀ (Q : Matrix (Fin 4) (Fin 4) ℝ) (chiVac : Fin 12 → ℂ) (pBulk : ℝ),
       Qᵀ = Q → Matrix.trace Q = 0 →
       (∑ f : Fin 12, (Complex.normSq (chiVac f) + pBulk / 12) • beuaFrameQuad Q f) =
@@ -461,9 +531,8 @@ theorem thm_beua_a4_uniform_state_zero_anisotropy_and_covariant_dark_state :
   refine ⟨beua_a4_orth, ?_, beua_bare_quad_props, ?_, ?_⟩
   · intro Q hSym hTr
     rw [← Finset.smul_sum, beua_a4_annihilates_sym2_0 Q hSym hTr, smul_zero]
-  · intro m gRec phi hOrth
-    refine ⟨fun k => by rw [hOrth k, mul_zero], ?_⟩
-    simp
+  · intro m gRec phi
+    exact ⟨beua_recoil_op_hermitian gRec phi, beua_recoil_op_dark_state gRec phi⟩
   · intro Q chiVac pBulk hSym hTr
     have hSplit : ∀ f : Fin 12,
         (Complex.normSq (chiVac f) + pBulk / 12) • beuaFrameQuad Q f =
@@ -603,39 +672,92 @@ theorem thm_beua_unitary_norm_conservation_and_closed_finite_poincare_no_go :
       exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
     nlinarith
 
-/-! ## Section 5: Scale Ceiling and Bare-`U_0` Nucleation Tier C Honesty Ledger -/
+/-! ## Section 5: Scale Ceiling and Bare-`U_0` Quadrupole Conservation Obstructions -/
 
-/-- Explicit Tier C epistemic boundary ledger for this module. -/
-structure TierCHonestyLedger where
-  matrixFreeN24MpoDmrgVerified : Bool
-  unitaryZeroLindbladA4LockingVerified : Bool
-  physical351e76SiteLiteralUnrenormalizedSimulated : Bool
-  bareU0ZeroFrameA4NucleationProved : Bool
+/-- Local `Sym^2_0(R^4)` Lorentz-anisotropy quadrupole expectation of a frame state `psi : Fin 12 → ℂ`. -/
+noncomputable def beuaExpectedQuad (psi : Fin 12 → ℂ) (Q : Matrix (Fin 4) (Fin 4) ℝ) :
+    Matrix (Fin 4) (Fin 4) ℝ :=
+  ∑ f : Fin 12, (Complex.normSq (psi f)) • beuaFrameQuad Q f
 
-/-- Canonical verified Tier C ledger for the beyond-ED MPO-TTN and unitary `A_4` locking module. -/
-def canonicalBeuaTierCLedger : TierCHonestyLedger :=
-  { matrixFreeN24MpoDmrgVerified := true
-    unitaryZeroLindbladA4LockingVerified := true
-    physical351e76SiteLiteralUnrenormalizedSimulated := false
-    bareU0ZeroFrameA4NucleationProved := false }
+private theorem beua_frame_quad_frob_sq_invariant (f0 : Fin 12) :
+    Matrix.trace (beuaFrameQuad beuaBareQuad f0 * beuaFrameQuad beuaBareQuad f0) = 3 / 2 := by
+  have hOrth := (beua_a4_orth f0).2
+  have hProd :
+      beuaFrameQuad beuaBareQuad f0 * beuaFrameQuad beuaBareQuad f0 =
+        beuaA4LeftMat f0 * (beuaBareQuad * beuaBareQuad) * (beuaA4LeftMat f0)ᵀ := by
+    unfold beuaFrameQuad
+    calc
+      (beuaA4LeftMat f0 * beuaBareQuad * (beuaA4LeftMat f0)ᵀ) *
+          (beuaA4LeftMat f0 * beuaBareQuad * (beuaA4LeftMat f0)ᵀ)
+          = beuaA4LeftMat f0 * beuaBareQuad * ((beuaA4LeftMat f0)ᵀ * beuaA4LeftMat f0) *
+              beuaBareQuad * (beuaA4LeftMat f0)ᵀ := by simp [Matrix.mul_assoc]
+      _ = beuaA4LeftMat f0 * (beuaBareQuad * beuaBareQuad) * (beuaA4LeftMat f0)ᵀ := by
+            rw [hOrth, Matrix.mul_one]
+            simp [Matrix.mul_assoc]
+  rw [hProd, Matrix.trace_mul_cycle, hOrth, Matrix.one_mul]
+  exact beua_bare_quad_props.2.2
+
+private theorem beua_bare_u0_quadrupole_conserved (f0 : Fin 12) (phase : ℕ → Fin 12 → ℂ)
+    (hUnit : ∀ t : ℕ, ∀ f : Fin 12, Complex.normSq (phase t f) = 1) (t : ℕ) :
+    let psiT : Fin 12 → ℂ := fun f => phase t f * (if f = f0 then (1 : ℂ) else 0)
+    beuaExpectedQuad psiT beuaBareQuad = beuaFrameQuad beuaBareQuad f0 ∧
+    Matrix.trace (beuaExpectedQuad psiT beuaBareQuad * beuaExpectedQuad psiT beuaBareQuad) = 3 / 2 := by
+  intro psiT
+  have hCollapse : beuaExpectedQuad psiT beuaBareQuad = beuaFrameQuad beuaBareQuad f0 := by
+    unfold beuaExpectedQuad
+    have hTerm : ∀ f : Fin 12,
+        (Complex.normSq (psiT f)) • beuaFrameQuad beuaBareQuad f =
+          if f = f0 then beuaFrameQuad beuaBareQuad f0 else 0 := by
+      intro f
+      by_cases hf : f = f0
+      · subst hf
+        simp [psiT, hUnit t f]
+      · simp [psiT, hf]
+    simp_rw [hTerm]
+    simp
+  refine ⟨hCollapse, ?_⟩
+  rw [hCollapse]
+  exact beua_frame_quad_frob_sq_invariant f0
+
+private theorem beua_exp_hilbert_exceeds_10e80 : ∀ N : ℕ, 170 ≤ N → 10 ^ 80 < 3 ^ N * 8 := by
+  intro N hN
+  have hBase : (10 : ℕ) ^ 10 < 3 ^ 21 := by norm_num
+  have hPow : ((10 : ℕ) ^ 10) ^ 8 < (3 ^ 21) ^ 8 := Nat.pow_lt_pow_left hBase (by norm_num)
+  have h168 : (10 : ℕ) ^ 80 < 3 ^ 168 := by
+    rw [show (80 : ℕ) = 10 * 8 by rfl, show (168 : ℕ) = 21 * 8 by rfl, pow_mul, pow_mul]
+    exact hPow
+  have hMono : (3 : ℕ) ^ 168 ≤ 3 ^ N := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hMul : (3 : ℕ) ^ N ≤ 3 ^ N * 8 := Nat.le_mul_of_pos_right _ (by norm_num)
+  omega
 
 /-- **Headline Theorem 5 (`thm_beua_scale_ceiling_and_bare_nucleation_tier_c_honesty`):**
-    Scope: Formalizes the candid Tier C epistemic boundary separating verified matrix-free `N = 24`
-    (`3^24 = 282,429,536,481`) MPO-DMRG/TTN and strictly unitary `18`-port bulk `A_4` locking from
-    (a) literal un-renormalized simulation of `3.51 * 10^76` physical sites (`24 < 351 * 10^74`,
-    `3^24 < 10^12 < 10^76`) and (b) spontaneous nucleation of the `12`-state `A_4` orientation
-    register itself out of unmodified 0-frame `U_0`.
-    Does not prove: Any physical impossibility of effective coarse-grained renormalization above
-    `N = 24`, only that literal un-renormalized `3.51 * 10^76`-site simulation and bare-`U_0`
-    `A_4`-register nucleation remain explicitly OPEN (Tier C). -/
+    Scope: Proves constructively the two Tier C physical obstructions separating this module from
+    literal cosmological-scale simulation and bare-`U_0` frame nucleation:
+    (1) Exact bare-`U_0` quadrupole conservation no-go: under any frame-diagonal unitary evolution
+    (zero frame-mixing and zero bulk recoil) starting from any single frame `f0 : Fin 12`, the
+    expected `Sym^2_0(R^4)` quadrupole `Q(t)` stays locked at `beuaFrameQuad beuaBareQuad f0` with
+    strictly invariant nonzero Frobenius norm squared `Tr(Q(t)^2) = 3 / 2` for every tick `t : N`,
+    mathematically obstructing spontaneous `A_4` locking without frame-mixing recoil coupling;
+    (2) Universal exponential Hilbert-space memory lower bound: dense `f64` state storage exceeds
+    `2 * 10^12` bytes already at `N = 24`, and for EVERY chain length `N >= 170` (far below the
+    physical `3.51 * 10^76`-site scale), `3^N * 8 > 10^80` bytes (exceeding observable-universe
+    baryon count in bytes).
+    Does not prove: Impossibility of effective coarse-grained renormalization above `N = 24`, or
+    spontaneous nucleation of the `12`-state `A_4` register out of unmodified `0`-frame `U_0`. -/
 theorem thm_beua_scale_ceiling_and_bare_nucleation_tier_c_honesty :
-    canonicalBeuaTierCLedger.matrixFreeN24MpoDmrgVerified = true ∧
-    canonicalBeuaTierCLedger.unitaryZeroLindbladA4LockingVerified = true ∧
-    canonicalBeuaTierCLedger.physical351e76SiteLiteralUnrenormalizedSimulated = false ∧
-    canonicalBeuaTierCLedger.bareU0ZeroFrameA4NucleationProved = false ∧
-    (24 < 351 * 10 ^ 74 ∧ (3 : ℕ) ^ 24 < 10 ^ 12 ∧ (10 : ℕ) ^ 12 < 351 * 10 ^ 74) := by
-  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
-  norm_num
+    (∀ (f0 : Fin 12) (phase : ℕ → Fin 12 → ℂ),
+      (∀ t : ℕ, ∀ f : Fin 12, Complex.normSq (phase t f) = 1) →
+      ∀ t : ℕ,
+        let psiT : Fin 12 → ℂ := fun f => phase t f * (if f = f0 then (1 : ℂ) else 0)
+        beuaExpectedQuad psiT beuaBareQuad = beuaFrameQuad beuaBareQuad f0 ∧
+        Matrix.trace (beuaExpectedQuad psiT beuaBareQuad * beuaExpectedQuad psiT beuaBareQuad) =
+          3 / 2) ∧
+    ((0 : ℝ) < 3 / 2) ∧
+    (2 * 10 ^ 12 < (3 : ℕ) ^ 24 * 8 ∧ 170 < 351 * 10 ^ 74) ∧
+    (∀ N : ℕ, 170 ≤ N → 10 ^ 80 < 3 ^ N * 8) := by
+  refine ⟨?_, by norm_num, by norm_num, beua_exp_hilbert_exceeds_10e80⟩
+  intro f0 phase hUnit t
+  exact beua_bare_u0_quadrupole_conserved f0 phase hUnit t
 
 end BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking
 end Vibe

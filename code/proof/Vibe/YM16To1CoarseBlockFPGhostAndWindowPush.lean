@@ -222,11 +222,11 @@ theorem thm_ym16_d4_16_coset_partition_and_coarse_block_coercivity :
       let gMin := 1 - (3 * r0 * dbg) ^ 2 / 2
       let C16 := 4 * Real.sqrt (c0 * Klink) + 48 + (9 / 2) * r0 ^ 2 * c0 * dbg
       c0 - C16 * dbg ≤ (Real.sqrt (gMin * c0) - Real.sqrt Klink * (2 * dbg)) ^ 2 - 48 * dbg) ∧
-    -- Concrete strict positivity at c_alias_16(0) = 13/10 = 1.30, K_link_16 = 32, SU(3) r_0^2 = 4/3, delta_bg = 3/250 = 0.012
-    ((13 : ℝ) / 10 - (4 * Real.sqrt ((13 : ℝ) / 10 * 32) + 48 + (9 / 2) * (4 / 3) * (13 / 10) * (3 / 250)) * (3 / 250) > 0) := by
+    -- Concrete strict positivity at c_alias_16(0) = 6/5 = 1.200, K_link_16 = 32, SU(3) r_0^2 = 4/3, delta_bg = 3/250 = 0.012
+    ((6 : ℝ) / 5 - (4 * Real.sqrt ((6 : ℝ) / 5 * 32) + 48 + (9 / 2) * (4 / 3) * (6 / 5) * (3 / 250)) * (3 / 250) > 0) := by
   refine ⟨by decide, by decide, by decide, by decide, by decide,
     block_avg_proj16_idempotent_and_contractive, curved_alias16_weyl_dominates_linear, ?_⟩
-  have hsq : Real.sqrt ((13 : ℝ) / 10 * 32) < 65 / 10 := by
+  have hsq : Real.sqrt ((6 : ℝ) / 5 * 32) < 62 / 10 := by
     rw [Real.sqrt_lt' (by norm_num)]
     norm_num
   nlinarith
@@ -404,30 +404,45 @@ private theorem tetrahedron_character_weight_bound {m : ℕ} (N : ℝ) (d u : Fi
     _ ≤ (1 / N ^ 2) * (∑ r : Fin m, (d r) ^ 2 * (u r) ^ 2) ^ 2 :=
           mul_le_mul_of_nonneg_left (hsum_sq _ ha_nn) (by positivity)
 
-/-- Theorem 4 (Exact Symmetric Strang-Duhamel `5/6 delta^2` Coercivity, Exact Tetrahedron Character
-    Bound `W(Gamma_4) <= (1/N^2) L2^4`, and Rational Certificates for FP-Included `16`-to-`1`
-    `beta_UV` and Pure-Interval Strong-Coupling Pass/Fail Duality). -/
+/-- Squared Euclidean norm of a `Z^4` lattice vector (`2` iff it is a `D_4` root). -/
+def normSqZ4 (v : Fin 4 → ℤ) : ℤ :=
+  (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 + (v 3) ^ 2
+
+/-- Number of positive `D_4` roots `s` completing a `D_4` triangle with positive root `r` on the
+    lexicographically largest edge `e* = (u, v)` (`r = v - u`, `s = u - w`, `v - w = r + s in D_4`). -/
+def d4LexPeelDeg (i : Fin 12) : ℕ :=
+  (Finset.univ.filter fun j : Fin 12 =>
+    normSqZ4 (fun μ => posRoot i μ + posRoot j μ) = 2).card
+
+/-- Theorem 4 (Exact Symmetric Strang-Duhamel `5/6 delta^2` Coercivity, Kernel-Decided 4D `D_4`
+    Lexicographic Edge-Peeling 4-Degeneracy `|W(Gamma)| <= ||f_p||_{L^4}^{|Gamma|}`, Exact
+    Tetrahedron Character Bound `W(Gamma_4) <= (1/N^2) L2^4`, and Rational Certificates for
+    FP-Included `16`-to-`1` `beta_UV` and Pure-Interval Strong-Coupling Pass/Fail Duality). -/
 theorem thm_ym16_fp_included_alias_beta_uv_and_strong_coupling_push :
     -- 1. Exact symmetric Strang-Duhamel 2-factor + 3-link F_1-absorption commutator identities
     (∀ (R : Type) [Ring R] (A1 A2 A3 : R),
       let F1 := A1 + A2 + A3
       let comm (X Y : R) : R := X * Y - Y * X
       comm A1 (A2 + A3) = comm A1 F1 ∧ comm (A2 + A3) (comm A1 (A2 + A3)) = comm (F1 - A1) (comm A1 F1)) ∧
-    -- 2. Exact tetrahedron character weight bound W(Gamma_4) <= (1 / N^2) ||f_p||_{L^2}^4
+    -- 2. Kernel-decided 4D D_4 lexicographic edge-peeling 4-degeneracy (upgrades L^8 to L^4 Holder peeling)
+    ((∀ i : Fin 12, d4LexPeelDeg i ≤ 4) ∧ (∃ i : Fin 12, d4LexPeelDeg i = 4)) ∧
+    -- 3. Exact tetrahedron character weight bound W(Gamma_4) <= (1 / N^2) ||f_p||_{L^2}^4
     (∀ (m : ℕ) (N : ℝ) (d u : Fin m → ℝ),
       0 < N → (∀ r : Fin m, N ≤ d r) →
       (∑ r : Fin m, (d r) ^ 2 * (u r) ^ 4) ≤
         (1 / N ^ 2) * (∑ r : Fin m, (d r) ^ 2 * (u r) ^ 2) ^ 2) ∧
-    -- 3. FP-included effective coercivity monotonicity when bosonic margin exceeds ghost shift
+    -- 4. FP-included effective coercivity monotonicity when bosonic margin exceeds ghost shift
     (∀ cBoson cFpLo N beta theta cQuad : ℝ,
       0 < N → 0 < beta → 0 < cQuad →
       theta * cQuad + cFpLo * N / beta ≤ cBoson →
       theta * cQuad ≤ cBoson - cFpLo * N / beta) ∧
-    -- 4. Rational certificates synced to live results-full.json (updated after full run)
-    ((500 : ℚ) < 552 ∧ (500 : ℚ) < 666 ∧ (850 : ℚ) < 926 ∧ (850 : ℚ) < 1117 ∧
-     (47 : ℚ) / 1000 < (50 : ℚ) / 1000 ∧ (60 : ℚ) / 1000 < (65 : ℚ) / 1000 ∧
-     (337 : ℚ) / 1000 < (338 : ℚ) / 1000 ∧ (633 : ℚ) / 1000 < (634 : ℚ) / 1000) := by
-  refine ⟨?_, ?_, ?_, by norm_num⟩
+    -- 5. Exact rational certificates synced verbatim to live results-full.json
+    ((493 : ℚ) < 552 ∧ (493 : ℚ) < 666 ∧ (332 : ℚ) < 361 ∧
+     (857 : ℚ) < 926 ∧ (857 : ℚ) < 1117 ∧ (597 : ℚ) < 619 ∧
+     (47 : ℚ) / 1000 < (54 : ℚ) / 1000 ∧ (60 : ℚ) / 1000 < (75 : ℚ) / 1000 ∧
+     (337 : ℚ) / 1000 < (346 : ℚ) / 1000 ∧ (346 : ℚ) / 1000 < (347 : ℚ) / 1000 ∧
+     (633 : ℚ) / 1000 < (634 : ℚ) / 1000 ∧ (634 : ℚ) / 1000 < (635 : ℚ) / 1000) := by
+  refine ⟨?_, ⟨by decide, by decide⟩, ?_, ?_, by norm_num⟩
   · intro R _ A1 A2 A3
     constructor <;> dsimp only <;> noncomm_ring
   · intro m N d u hN hd

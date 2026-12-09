@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::f64::consts::PI;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 pub(crate) const SCHUR_MAX_N: usize = 8;
 pub(crate) const SCHUR_MAX_Q: usize = 16;
@@ -2961,76 +2961,157 @@ pub(crate) fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_c
         }
     }
 
-    let mut queue: VecDeque<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> = VecDeque::new();
-    queue.push_back((0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, pi_hi, 0));
-    let mut max_v_hi = 1.0 / 6.0;
-    let mut max_e_hi = 0.0f64;
-    let mut boxes = 0usize;
-
     let deep_mode = max_boxes_ve >= 100_000;
     let max_depth = if deep_mode { 24usize } else { 16usize };
-    let ve_tol = if deep_mode { 0.015f64 } else { 0.006f64 };
-    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) =
-        if deep_mode { queue.pop_back() } else { queue.pop_front() }
-    {
-        if a3 > b2 || a2 > b1 || a3 > b1 {
-            continue;
-        }
-        let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
-        let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(Iv::point(3.0))).hi;
-        let prune_cap_hi = r_iv.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi;
-        if sum_a_lo > prune_cap_hi {
-            continue;
-        }
-        boxes += 1;
-        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
-        let vm = exact_su3_var_and_means_iv(&pre.hess, g.m1, g.m2, g.x0, g.y0, &pre.tail);
-        let exp_arg = g
-            .delta
-            .add(vm.eu0.add(vm.err_eu).mul(g.dz1))
-            .add(vm.eu1.add(vm.err_eu).mul(g.dz2))
-            .add(vm.eu2.add(vm.err_eu).mul(g.dz3));
-        let v_hi = exp_iv_nonneg(exp_arg).mul(vm.v_max.add(vm.err_vmax)).hi;
-        let e_mid_hi = vm.eu0.hi.max(vm.eu1.hi).max(vm.eu2.hi);
-        let e_mid_lo = vm.eu0.lo.max(vm.eu1.lo).max(vm.eu2.lo);
-        let e_hi = Iv::point(e_mid_hi)
-            .add(vm.err_eu)
-            .add(g.delta_f.mul(Iv::point(v_hi)))
-            .hi
-            .min(1.0);
-        if vm.v_max.lo > best_v_lo {
-            best_v_lo = vm.v_max.lo;
-        }
-        if e_mid_lo > best_e_lo {
-            best_e_lo = e_mid_lo;
-        }
-        if (v_hi <= best_v_lo + ve_tol && e_hi <= best_e_lo + ve_tol) || depth >= max_depth || boxes >= max_boxes_ve {
-            if v_hi > max_v_hi {
-                max_v_hi = v_hi;
+    let (v_tol, e_tol) = if !deep_mode {
+        (0.006f64, 0.006f64)
+    } else if r_cap > 7.5 {
+        (0.028f64, 0.040f64)
+    } else {
+        (0.0170f64, 0.0225f64)
+    };
+    let mut seeds: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
+        vec![(0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, pi_hi, 0)];
+    let seed_splits = if deep_mode { 6usize } else { 0usize };
+    for _ in 0..seed_splits {
+        let mut next = Vec::with_capacity(seeds.len() * 2);
+        for (a1, b1, a2, b2, a3, b3, ap, bp, depth) in seeds {
+            if a3 > b2 || a2 > b1 || a3 > b1 {
+                continue;
             }
-            if e_hi > max_e_hi {
-                max_e_hi = e_hi;
+            let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
+            let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(Iv::point(3.0))).hi;
+            if sum_a_lo > r_iv.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi {
+                continue;
             }
-            continue;
+            let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+            let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+            if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                next.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                next.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+            } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                next.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                next.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+            } else if g.d3.hi >= wp {
+                next.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                next.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+            } else {
+                next.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                next.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+            }
         }
-        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
-        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
-            queue.push_back((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
-            queue.push_back((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
-        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
-            queue.push_back((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
-            queue.push_back((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
-        } else if g.d3.hi >= wp {
-            queue.push_back((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
-            queue.push_back((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
-        } else {
-            queue.push_back((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
-            queue.push_back((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
-        }
+        seeds = next;
     }
+
+    let n_threads = if deep_mode {
+        thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(6)
+            .min(8)
+            .max(1)
+    } else {
+        1
+    };
+    let next_idx = AtomicUsize::new(0);
+    let total_boxes = AtomicUsize::new(0);
+    let seeds_ref = &seeds;
+
+    let (max_v_hi, max_e_hi) = thread::scope(|s| {
+        let mut handles = Vec::with_capacity(n_threads);
+        for _ in 0..n_threads {
+            handles.push(s.spawn(|| {
+                let mut local_v_lo = best_v_lo;
+                let mut local_e_lo = best_e_lo;
+                let mut local_v_hi = 1.0f64 / 6.0;
+                let mut local_e_hi = 0.0f64;
+                let mut queue: VecDeque<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
+                    VecDeque::with_capacity(256);
+                loop {
+                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                    if idx >= seeds_ref.len() {
+                        break;
+                    }
+                    queue.clear();
+                    queue.push_back(seeds_ref[idx]);
+                    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) =
+                        if deep_mode { queue.pop_back() } else { queue.pop_front() }
+                    {
+                        if a3 > b2 || a2 > b1 || a3 > b1 {
+                            continue;
+                        }
+                        let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
+                        let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(Iv::point(3.0))).hi;
+                        let prune_cap_hi = r_iv.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi;
+                        if sum_a_lo > prune_cap_hi {
+                            continue;
+                        }
+                        let cur_b = total_boxes.fetch_add(1, Ordering::Relaxed) + 1;
+                        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+                        let vm =
+                            exact_su3_var_and_means_iv(&pre.hess, g.m1, g.m2, g.x0, g.y0, &pre.tail);
+                        let exp_arg = g
+                            .delta
+                            .add(vm.eu0.add(vm.err_eu).mul(g.dz1))
+                            .add(vm.eu1.add(vm.err_eu).mul(g.dz2))
+                            .add(vm.eu2.add(vm.err_eu).mul(g.dz3));
+                        let v_hi = exp_iv_nonneg(exp_arg).mul(vm.v_max.add(vm.err_vmax)).hi;
+                        let e_mid_hi = vm.eu0.hi.max(vm.eu1.hi).max(vm.eu2.hi);
+                        let e_mid_lo = vm.eu0.lo.max(vm.eu1.lo).max(vm.eu2.lo);
+                        let e_hi = Iv::point(e_mid_hi)
+                            .add(vm.err_eu)
+                            .add(g.delta_f.mul(Iv::point(v_hi)))
+                            .hi
+                            .min(1.0);
+                        if vm.v_max.lo > local_v_lo {
+                            local_v_lo = vm.v_max.lo;
+                        }
+                        if e_mid_lo > local_e_lo {
+                            local_e_lo = e_mid_lo;
+                        }
+                        if (v_hi <= local_v_lo + v_tol && e_hi <= local_e_lo + e_tol)
+                            || depth >= max_depth
+                            || cur_b >= max_boxes_ve
+                        {
+                            if v_hi > local_v_hi {
+                                local_v_hi = v_hi;
+                            }
+                            if e_hi > local_e_hi {
+                                local_e_hi = e_hi;
+                            }
+                            continue;
+                        }
+                        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+                        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                            queue.push_back((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                            queue.push_back((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+                        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                            queue.push_back((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                            queue.push_back((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+                        } else if g.d3.hi >= wp {
+                            queue.push_back((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                            queue.push_back((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+                        } else {
+                            queue.push_back((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                            queue.push_back((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+                        }
+                    }
+                }
+                (local_v_hi, local_e_hi)
+            }));
+        }
+        let mut mv = 1.0f64 / 6.0;
+        let mut me = 0.0f64;
+        for h in handles {
+            let (v, e) = h.join().unwrap();
+            mv = mv.max(v);
+            me = me.max(e);
+        }
+        (mv, me)
+    });
     if std::env::var("NPOS_DEBUG").is_ok() {
         eprintln!(
-            "[VE r={r_cap}] boxes={boxes} best_v_lo={best_v_lo:.6} max_v_hi={max_v_hi:.6} best_e_lo={best_e_lo:.6} max_e_hi={max_e_hi:.6}"
+            "[VE r={r_cap}] boxes={} best_v_lo={best_v_lo:.6} max_v_hi={max_v_hi:.6} best_e_lo={best_e_lo:.6} max_e_hi={max_e_hi:.6}",
+            total_boxes.load(Ordering::Relaxed)
         );
     }
     (
@@ -3295,10 +3376,10 @@ pub(crate) fn certify_su3_l2_ball7_iv(
                             .hi
                             .max(0.0);
 
-                        let need_split = (ge3_hi > local_ge3_lo + 0.12
-                            || m20_hi > local_m20_lo + 0.025
-                            || m11_hi > local_m11_lo + 0.025
-                            || l2_hi > local_l2_lo + 0.25)
+                        let need_split = (ge3_hi > local_ge3_lo + 0.22
+                            || m20_hi > local_m20_lo + 0.045
+                            || m11_hi > local_m11_lo + 0.045
+                            || l2_hi > local_l2_lo + 0.45)
                             && depth < 16
                             && cur_b < max_boxes_l2;
                         if !need_split {
@@ -3381,54 +3462,129 @@ pub(crate) fn certify_su3_small_ball_gap_and_c_iv(
     let cap_hi = h_cap_frob.next_up();
     let cap_sq_hi = Iv::point(h_cap_frob).sq().hi;
     let pi_hi = pi_iv().hi;
-    let mut scratch = PureIvCholeskyScratch::new();
-    let mut stack: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
+
+    let mut seeds: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
         vec![(0.0, cap_hi, 0.0, cap_hi, 0.0, cap_hi, 0.0, pi_hi, 0)];
-    let mut boxes = 0usize;
-    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = stack.pop() {
-        if a3 > b2 || a2 > b1 || a3 > b1 {
-            continue;
+    for _ in 0..6 {
+        let mut next = Vec::with_capacity(seeds.len() * 2);
+        for (a1, b1, a2, b2, a3, b3, ap, bp, depth) in seeds {
+            if a3 > b2 || a2 > b1 || a3 > b1 {
+                continue;
+            }
+            let min_frob_sq_lo = Iv::point(a1).sq().add(Iv::point(a2).sq()).add(Iv::point(a3).sq()).lo;
+            if min_frob_sq_lo > cap_sq_hi {
+                continue;
+            }
+            let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+            let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+            if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                next.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                next.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+            } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                next.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                next.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+            } else if g.d3.hi >= wp {
+                next.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                next.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+            } else {
+                next.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                next.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+            }
         }
-        let min_frob_sq_lo = Iv::point(a1).sq().add(Iv::point(a2).sq()).add(Iv::point(a3).sq()).lo;
-        if min_frob_sq_lo > cap_sq_hi {
-            continue;
-        }
-        boxes += 1;
-        if boxes > 32_000 {
-            return (false, boxes, scratch.min_iv_pivot_lo, scratch.cholesky_calls_passed);
-        }
-        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
-        let vm = exact_su3_var_and_means_iv(&pre.hess, g.m1, g.m2, g.x0, g.y0, &pre.tail);
-        let exp_arg = g
-            .delta
-            .add(vm.eu0.add(vm.err_eu).mul(g.dz1))
-            .add(vm.eu1.add(vm.err_eu).mul(g.dz2))
-            .add(vm.eu2.add(vm.err_eu).mul(g.dz3));
-        let v_box_upper = exp_iv_nonneg(exp_arg).mul(vm.v_max.add(vm.err_vmax));
-        let mu_need_hi = mu_target.max(scale_sq.mul(v_box_upper).hi);
-        if mu_need_hi < 2.665
-            && certify_su3_gap_box_iv(pre, &mut scratch, a1, b1, a2, b2, &g, mu_need_hi)
-        {
-            continue;
-        }
-        if depth >= 20 {
-            return (false, boxes, scratch.min_iv_pivot_lo, scratch.cholesky_calls_passed);
-        }
-        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
-        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
-            stack.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
-            stack.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
-        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
-            stack.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
-            stack.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
-        } else if g.d3.hi >= wp {
-            stack.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
-            stack.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
-        } else {
-            stack.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
-            stack.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
-        }
+        seeds = next;
     }
-    (true, boxes, scratch.min_iv_pivot_lo, scratch.cholesky_calls_passed)
+
+    let n_threads = thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(8)
+        .min(12)
+        .max(1);
+    let next_idx = AtomicUsize::new(0);
+    let boxes_atom = AtomicUsize::new(0);
+    let failed = AtomicBool::new(false);
+    let seeds_ref = &seeds;
+
+    let (min_piv, total_chol) = thread::scope(|s| {
+        let mut handles = Vec::with_capacity(n_threads);
+        for _ in 0..n_threads {
+            handles.push(s.spawn(|| {
+                let mut scratch = PureIvCholeskyScratch::new();
+                let mut stack = Vec::with_capacity(256);
+                while !failed.load(Ordering::Relaxed) {
+                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                    if idx >= seeds_ref.len() {
+                        break;
+                    }
+                    stack.clear();
+                    stack.push(seeds_ref[idx]);
+                    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = stack.pop() {
+                        if failed.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        if a3 > b2 || a2 > b1 || a3 > b1 {
+                            continue;
+                        }
+                        let min_frob_sq_lo =
+                            Iv::point(a1).sq().add(Iv::point(a2).sq()).add(Iv::point(a3).sq()).lo;
+                        if min_frob_sq_lo > cap_sq_hi {
+                            continue;
+                        }
+                        if boxes_atom.fetch_add(1, Ordering::Relaxed) + 1 > 32_000 {
+                            failed.store(true, Ordering::Relaxed);
+                            break;
+                        }
+                        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+                        let vm =
+                            exact_su3_var_and_means_iv(&pre.hess, g.m1, g.m2, g.x0, g.y0, &pre.tail);
+                        let exp_arg = g
+                            .delta
+                            .add(vm.eu0.add(vm.err_eu).mul(g.dz1))
+                            .add(vm.eu1.add(vm.err_eu).mul(g.dz2))
+                            .add(vm.eu2.add(vm.err_eu).mul(g.dz3));
+                        let v_box_upper = exp_iv_nonneg(exp_arg).mul(vm.v_max.add(vm.err_vmax));
+                        let mu_need_hi = mu_target.max(scale_sq.mul(v_box_upper).hi);
+                        if mu_need_hi < 2.665
+                            && certify_su3_gap_box_iv(pre, &mut scratch, a1, b1, a2, b2, &g, mu_need_hi)
+                        {
+                            continue;
+                        }
+                        if depth >= 20 {
+                            failed.store(true, Ordering::Relaxed);
+                            break;
+                        }
+                        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+                        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                            stack.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                            stack.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+                        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                            stack.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                            stack.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+                        } else if g.d3.hi >= wp {
+                            stack.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                            stack.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+                        } else {
+                            stack.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                            stack.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+                        }
+                    }
+                }
+                (scratch.min_iv_pivot_lo, scratch.cholesky_calls_passed)
+            }));
+        }
+        let mut mp = f64::INFINITY;
+        let mut ch = 0usize;
+        for h in handles {
+            let (p, c) = h.join().unwrap();
+            mp = mp.min(p);
+            ch += c;
+        }
+        (mp, ch)
+    });
+    (
+        !failed.load(Ordering::Relaxed),
+        boxes_atom.load(Ordering::Relaxed),
+        min_piv,
+        total_chol,
+    )
 }
 

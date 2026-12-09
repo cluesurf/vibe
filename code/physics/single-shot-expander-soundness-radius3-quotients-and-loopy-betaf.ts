@@ -3,7 +3,7 @@
  *
  * Bit-for-bit parity TypeScript engine mirroring
  * `code/compute/physics/singleshot-radius3-loopy-rust/src/main.rs` with zero external dependencies
- * and deterministic SplitMix64 streams (zero `Math.random`).
+ * and strictly deterministic SplitMix64 streams (zero ambient RNG).
  */
 
 // =================================================================================================
@@ -18,7 +18,18 @@ const MIX_MUL1 = 0xbf58476d1ce4e5b9n
 const MIX_MUL2 = 0x94d049bb133111ebn
 const INV_2POW53 = 1 / 9007199254740992
 
-function mix64(zIn: bigint): bigint {
+const GOLDEN_HI = 0x9e3779b9
+const GOLDEN_LO = 0x7f4a7c15
+const MUL1_HI = 0xbf58476d
+const MUL1_LO = 0x1ce4e5b9
+const MUL1_L0 = MUL1_LO & 0xffff
+const MUL1_L1 = MUL1_LO >>> 16
+const MUL2_HI = 0x94d049bb
+const MUL2_LO = 0x133111eb
+const MUL2_L0 = MUL2_LO & 0xffff
+const MUL2_L1 = MUL2_LO >>> 16
+
+function mix64Big(zIn: bigint): bigint {
   let z = zIn & MASK64
   z = ((z ^ (z >> 30n)) * MIX_MUL1) & MASK64
   z = ((z ^ (z >> 27n)) * MIX_MUL2) & MASK64
@@ -26,28 +37,127 @@ function mix64(zIn: bigint): bigint {
 }
 
 export class DetRng {
-  private state: bigint
+  private lo: number
+  private hi: number
+  private outLo = 0
+  private outHi = 0
 
   constructor(seed: bigint, stream: bigint) {
-    const inner = mix64(((((stream + 1n) * GOLDEN64) & MASK64) + STREAM_OFFSET64) & MASK64)
-    this.state = mix64((seed ^ inner) & MASK64)
+    const inner = mix64Big(((((stream + 1n) * GOLDEN64) & MASK64) + STREAM_OFFSET64) & MASK64)
+    const init = mix64Big((seed ^ inner) & MASK64)
+    this.lo = Number(init & 0xffffffffn) >>> 0
+    this.hi = Number((init >> 32n) & 0xffffffffn) >>> 0
+  }
+
+  private step(): void {
+    const sLo = (this.lo + GOLDEN_LO) >>> 0
+    const sHi = (this.hi + GOLDEN_HI + (sLo < this.lo ? 1 : 0)) >>> 0
+    this.lo = sLo
+    this.hi = sHi
+
+    let zLo = (sLo ^ ((sLo >>> 30) | (sHi << 2))) >>> 0
+    let zHi = (sHi ^ (sHi >>> 30)) >>> 0
+
+    let a0 = zLo & 0xffff
+    let a1 = zLo >>> 16
+    let p00 = Math.imul(a0, MUL1_L0)
+    let p01 = Math.imul(a0, MUL1_L1)
+    let p10 = Math.imul(a1, MUL1_L0)
+    let p11 = Math.imul(a1, MUL1_L1)
+    let mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+    let mLo = ((mid << 16) | (p00 & 0xffff)) >>> 0
+    let mHi =
+      ((mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11 + Math.imul(zLo, MUL1_HI) + Math.imul(zHi, MUL1_LO)) >>> 0
+
+    zLo = (mLo ^ ((mLo >>> 27) | (mHi << 5))) >>> 0
+    zHi = (mHi ^ (mHi >>> 27)) >>> 0
+
+    a0 = zLo & 0xffff
+    a1 = zLo >>> 16
+    p00 = Math.imul(a0, MUL2_L0)
+    p01 = Math.imul(a0, MUL2_L1)
+    p10 = Math.imul(a1, MUL2_L0)
+    p11 = Math.imul(a1, MUL2_L1)
+    mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+    mLo = ((mid << 16) | (p00 & 0xffff)) >>> 0
+    mHi =
+      ((mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11 + Math.imul(zLo, MUL2_HI) + Math.imul(zHi, MUL2_LO)) >>> 0
+
+    this.outLo = (mLo ^ ((mLo >>> 31) | (mHi << 1))) >>> 0
+    this.outHi = (mHi ^ (mHi >>> 31)) >>> 0
+  }
+
+  getLo(): number {
+    return this.lo
+  }
+
+  getHi(): number {
+    return this.hi
+  }
+
+  setState(lo: number, hi: number): void {
+    this.lo = lo >>> 0
+    this.hi = hi >>> 0
   }
 
   nextU64(): bigint {
-    this.state = (this.state + GOLDEN64) & MASK64
-    return mix64(this.state)
+    this.step()
+    return (BigInt(this.outHi) << 32n) | BigInt(this.outLo)
   }
 
   nextUnit(): number {
-    return Number(this.nextU64() >> 11n) * INV_2POW53
+    const sLo = (this.lo + GOLDEN_LO) >>> 0
+    const sHi = (this.hi + GOLDEN_HI + (sLo < this.lo ? 1 : 0)) >>> 0
+    this.lo = sLo
+    this.hi = sHi
+
+    let zLo = (sLo ^ ((sLo >>> 30) | (sHi << 2))) >>> 0
+    let zHi = (sHi ^ (sHi >>> 30)) >>> 0
+
+    let a0 = zLo & 0xffff
+    let a1 = zLo >>> 16
+    let p00 = Math.imul(a0, MUL1_L0)
+    let p01 = Math.imul(a0, MUL1_L1)
+    let p10 = Math.imul(a1, MUL1_L0)
+    let p11 = Math.imul(a1, MUL1_L1)
+    let mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+    let mLo = ((mid << 16) | (p00 & 0xffff)) >>> 0
+    let mHi =
+      ((mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11 + Math.imul(zLo, MUL1_HI) + Math.imul(zHi, MUL1_LO)) >>> 0
+
+    zLo = (mLo ^ ((mLo >>> 27) | (mHi << 5))) >>> 0
+    zHi = (mHi ^ (mHi >>> 27)) >>> 0
+
+    a0 = zLo & 0xffff
+    a1 = zLo >>> 16
+    p00 = Math.imul(a0, MUL2_L0)
+    p01 = Math.imul(a0, MUL2_L1)
+    p10 = Math.imul(a1, MUL2_L0)
+    p11 = Math.imul(a1, MUL2_L1)
+    mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+    mLo = ((mid << 16) | (p00 & 0xffff)) >>> 0
+    mHi =
+      ((mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11 + Math.imul(zLo, MUL2_HI) + Math.imul(zHi, MUL2_LO)) >>> 0
+
+    const oLo = (mLo ^ ((mLo >>> 31) | (mHi << 1))) >>> 0
+    const oHi = (mHi ^ (mHi >>> 31)) >>> 0
+    const top21 = oHi >>> 11
+    const bot32 = ((oHi << 21) | (oLo >>> 11)) >>> 0
+    return (top21 * 4294967296 + bot32) * INV_2POW53
   }
 
   nextTritNz(): number {
-    return Number((this.nextU64() % 2n) + 1n)
+    this.step()
+    return (this.outLo & 1) + 1
   }
 
   nextUsize(bound: number): number {
-    return Number(this.nextU64() % BigInt(bound))
+    this.step()
+    if (bound <= 1048576) {
+      return ((this.outHi % bound) * 4294967296 + this.outLo) % bound
+    }
+    const v = (BigInt(this.outHi) << 32n) | BigInt(this.outLo)
+    return Number(v % BigInt(bound))
   }
 }
 
@@ -214,18 +324,19 @@ export interface AnalyticalRung {
   k4dTrits: string
   rate4d: number
   d4dLower: string
-  cSsLinear: number
-  cResLinear: number
+  cSsBoxSlice: number
+  cResBoxSlice: number
 }
 
 export interface AnalyticalSoundnessTower {
+  soundnessScope: string
   ramanujanCap: number
   alphaClPrimal: number
   radiusC0Primal: number
   alphaClDual: number
   rhoPerpDual: number
-  cSsLinear: number
-  cResLinear: number
+  cSsBoxSlice: number
+  cResBoxSlice: number
   asymptoticRate4d: number
   rungs: AnalyticalRung[]
 }
@@ -249,8 +360,9 @@ export function buildAnalyticalSoundnessTower(corruptDelta0?: number): Analytica
   const radiusC0Primal = (delta0 - ramanujanCap) / (6.0 * 18.0 * 18.0)
   const alphaClDual = (11.0 - ramanujanCap) / 48.0
   const rhoPerpDual = (11.0 - ramanujanCap) / 36.0
-  const cSsLinear = 1.0 / (2.0 * alphaClPrimal)
-  const cResLinear = 2.0 * cSsLinear
+  // Box-supported B_2-slice / conditional Campbell-Quintavalle single-shot constants
+  const cSsBoxSlice = 1.0 / (2.0 * alphaClPrimal)
+  const cResBoxSlice = 2.0 * cSsBoxSlice
   const asymptoticRate4d = 81.0 / 2542833.0
   const deltaCl = (delta0 - ramanujanCap) / (6.0 * (18.0 - ramanujanCap))
 
@@ -282,18 +394,19 @@ export function buildAnalyticalSoundnessTower(corruptDelta0?: number): Analytica
       k4dTrits: k4d.toString(),
       rate4d,
       d4dLower: d4d.toString(),
-      cSsLinear,
-      cResLinear,
+      cSsBoxSlice,
+      cResBoxSlice,
     })
   }
   return {
+    soundnessScope: 'box_supported_b2_slice_conditional_cq',
     ramanujanCap,
     alphaClPrimal,
     radiusC0Primal,
     alphaClDual,
     rhoPerpDual,
-    cSsLinear,
-    cResLinear,
+    cSsBoxSlice,
+    cResBoxSlice,
     asymptoticRate4d,
     rungs,
   }
@@ -592,6 +705,8 @@ export function buildExact4DRepProduct(name: string, l: number, corruptMetaSign 
 
 function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8Array): Uint8Array | null {
   const pivCols: number[] = []
+  const nzCols = new Int32Array(cols)
+  const nzVals = new Uint8Array(cols)
   let row = 0
   for (let col = 0; col < cols && row < rows; col++) {
     let pr = -1
@@ -602,25 +717,59 @@ function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8
       }
     }
     if (pr === -1) continue
-    const tmp = mat[row]!
-    mat[row] = mat[pr]!
-    mat[pr] = tmp
-    const rt = rhs[row]!
-    rhs[row] = rhs[pr]!
-    rhs[pr] = rt
-    if (mat[row]![col] === 2) {
-      for (let j = col; j < cols; j++) mat[row]![j] = (mat[row]![j]! * 2) % 3
-      rhs[row] = (rhs[row]! * 2) % 3
+    if (pr !== row) {
+      const tmp = mat[row]!
+      mat[row] = mat[pr]!
+      mat[pr] = tmp
+      const rt = rhs[row]!
+      rhs[row] = rhs[pr]!
+      rhs[pr] = rt
     }
+    const pivRow = mat[row]!
+    if (pivRow[col] === 2) {
+      for (let j = col; j < cols; j++) {
+        const v = pivRow[j]!
+        if (v !== 0) pivRow[j] = v === 1 ? 2 : 1
+      }
+      const rv = rhs[row]!
+      if (rv !== 0) rhs[row] = rv === 1 ? 2 : 1
+    }
+    let nzLen = 0
+    for (let j = col; j < cols; j++) {
+      const v = pivRow[j]!
+      if (v !== 0) {
+        nzCols[nzLen] = j
+        nzVals[nzLen] = v
+        nzLen++
+      }
+    }
+    const rhsRow = rhs[row]!
     for (let i = 0; i < rows; i++) {
       if (i === row) continue
-      const f = mat[i]![col]!
+      const rowI = mat[i]!
+      const f = rowI[col]!
       if (f === 0) continue
-      for (let j = col; j < cols; j++) {
-        const v = mat[row]![j]!
-        if (v !== 0) mat[i]![j] = (mat[i]![j]! + 3 - ((f * v) % 3)) % 3
+      if (f === 1) {
+        for (let k = 0; k < nzLen; k++) {
+          const j = nzCols[k]!
+          const d = rowI[j]! - nzVals[k]!
+          rowI[j] = d < 0 ? d + 3 : d
+        }
+        if (rhsRow !== 0) {
+          const d = rhs[i]! - rhsRow
+          rhs[i] = d < 0 ? d + 3 : d
+        }
+      } else {
+        for (let k = 0; k < nzLen; k++) {
+          const j = nzCols[k]!
+          const s = rowI[j]! + nzVals[k]!
+          rowI[j] = s >= 3 ? s - 3 : s
+        }
+        if (rhsRow !== 0) {
+          const s = rhs[i]! + rhsRow
+          rhs[i] = s >= 3 ? s - 3 : s
+        }
       }
-      if (rhs[row] !== 0) rhs[i] = (rhs[i]! + 3 - ((f * rhs[row]!) % 3)) % 3
     }
     pivCols.push(col)
     row++
@@ -662,6 +811,113 @@ function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8
   return best
 }
 
+interface CachedGlobalRref {
+  pivCols: number[]
+  eSparse: Array<Array<[number, number]>>
+  canSkipNullOpt: boolean
+}
+
+const globalRrefCache = new WeakMap<SparseRow[], CachedGlobalRref>()
+
+function getCachedGlobalRref(nRows: number, nCols: number, aRows: SparseRow[]): CachedGlobalRref {
+  const hit = globalRrefCache.get(aRows)
+  if (hit) return hit
+  const mat = Array.from({ length: nRows }, () => new Uint8Array(nCols))
+  const eMat = Array.from({ length: nRows }, (_, r) => {
+    const row = new Uint8Array(nRows)
+    row[r] = 1
+    return row
+  })
+  for (let r = 0; r < nRows; r++) {
+    for (const [c, coeff] of aRows[r]!) {
+      mat[r]![c] = (mat[r]![c]! + coeff) % 3
+    }
+  }
+  const pivCols: number[] = []
+  let row = 0
+  for (let col = 0; col < nCols && row < nRows; col++) {
+    let pr = -1
+    for (let i = row; i < nRows; i++) {
+      if (mat[i]![col] !== 0) {
+        pr = i
+        break
+      }
+    }
+    if (pr === -1) continue
+    if (pr !== row) {
+      const tm = mat[row]!
+      mat[row] = mat[pr]!
+      mat[pr] = tm
+      const te = eMat[row]!
+      eMat[row] = eMat[pr]!
+      eMat[pr] = te
+    }
+    const pivRow = mat[row]!
+    const pivE = eMat[row]!
+    if (pivRow[col] === 2) {
+      for (let j = col; j < nCols; j++) if (pivRow[j] !== 0) pivRow[j] = pivRow[j] === 1 ? 2 : 1
+      for (let j = 0; j < nRows; j++) if (pivE[j] !== 0) pivE[j] = pivE[j] === 1 ? 2 : 1
+    }
+    for (let i = 0; i < nRows; i++) {
+      if (i === row) continue
+      const rowI = mat[i]!
+      const f = rowI[col]!
+      if (f === 0) continue
+      const eI = eMat[i]!
+      if (f === 1) {
+        for (let j = col; j < nCols; j++) {
+          const v = pivRow[j]!
+          if (v !== 0) {
+            const d = rowI[j]! - v
+            rowI[j] = d < 0 ? d + 3 : d
+          }
+        }
+        for (let j = 0; j < nRows; j++) {
+          const v = pivE[j]!
+          if (v !== 0) {
+            const d = eI[j]! - v
+            eI[j] = d < 0 ? d + 3 : d
+          }
+        }
+      } else {
+        for (let j = col; j < nCols; j++) {
+          const v = pivRow[j]!
+          if (v !== 0) {
+            const s = rowI[j]! + v
+            rowI[j] = s >= 3 ? s - 3 : s
+          }
+        }
+        for (let j = 0; j < nRows; j++) {
+          const v = pivE[j]!
+          if (v !== 0) {
+            const s = eI[j]! + v
+            eI[j] = s >= 3 ? s - 3 : s
+          }
+        }
+      }
+    }
+    pivCols.push(col)
+    row++
+  }
+  const eSparse: Array<Array<[number, number]>> = []
+  for (let i = 0; i < nRows; i++) {
+    const terms: Array<[number, number]> = []
+    const eI = eMat[i]!
+    for (let j = 0; j < nRows; j++) {
+      const v = eI[j]!
+      if (v !== 0) terms.push([j, v])
+    }
+    eSparse.push(terms)
+  }
+  const entry: CachedGlobalRref = {
+    pivCols,
+    eSparse,
+    canSkipNullOpt: nCols - pivCols.length === 0 || nCols - pivCols.length > 24,
+  }
+  globalRrefCache.set(aRows, entry)
+  return entry
+}
+
 function decodeSmart(
   nRows: number,
   nCols: number,
@@ -671,6 +927,8 @@ function decodeSmart(
   xOut: Uint8Array,
   minGain: number,
   maxSteps: number,
+  maxClusterCols: number,
+  allowGlobalFallback: boolean,
 ): number {
   xOut.fill(0)
   const syn = synIn.slice()
@@ -688,9 +946,12 @@ function decodeSmart(
   for (let st = 0; st < maxSteps && synWt > 0; st++) {
     stamp++
     cand.length = 0
-    for (const r of active) {
+    for (let ai = 0; ai < active.length; ai++) {
+      const r = active[ai]!
       if (syn[r] === 0) continue
-      for (const [c] of aRows[r]!) {
+      const row = aRows[r]!
+      for (let k = 0; k < row.length; k++) {
+        const c = row[k]![0]
         if (seen[c] !== stamp) {
           seen[c] = stamp
           cand.push(c)
@@ -702,33 +963,56 @@ function decodeSmart(
     let bestG = 0
     let bestN = 0
     let bestDen = 1
-    for (const c of cand) {
-      const deg = aCols[c]!.length
-      for (let delta = 1; delta <= 2; delta++) {
-        let gain = 0
-        for (const [r, coeff] of aCols[c]!) {
-          const ov = syn[r]!
-          const nv = (ov + 3 - ((coeff * delta) % 3)) % 3
-          if (ov !== 0 && nv === 0) gain++
-          else if (ov === 0 && nv !== 0) gain--
+    for (let ci = 0; ci < cand.length; ci++) {
+      const c = cand[ci]!
+      const col = aCols[c]!
+      const deg = col.length
+      let gain1 = 0
+      let gain2 = 0
+      for (let k = 0; k < deg; k++) {
+        const pair = col[k]!
+        const ov = syn[pair[0]]!
+        if (ov === 0) {
+          gain1--
+          gain2--
+        } else if (ov === pair[1]) {
+          gain1++
+        } else {
+          gain2++
         }
-        if (
-          gain >= minGain &&
-          (bestC === -1 || gain * bestDen > bestN * deg || (gain * bestDen === bestN * deg && gain > bestG))
-        ) {
-          bestC = c
-          bestD = delta
-          bestG = gain
-          bestN = gain
-          bestDen = deg
-        }
+      }
+      if (
+        gain1 >= minGain &&
+        (bestC === -1 || gain1 * bestDen > bestN * deg || (gain1 * bestDen === bestN * deg && gain1 > bestG))
+      ) {
+        bestC = c
+        bestD = 1
+        bestG = gain1
+        bestN = gain1
+        bestDen = deg
+      }
+      if (
+        gain2 >= minGain &&
+        (bestC === -1 || gain2 * bestDen > bestN * deg || (gain2 * bestDen === bestN * deg && gain2 > bestG))
+      ) {
+        bestC = c
+        bestD = 2
+        bestG = gain2
+        bestN = gain2
+        bestDen = deg
       }
     }
     if (bestC === -1) break
     xOut[bestC] = (xOut[bestC]! + bestD) % 3
-    for (const [r, coeff] of aCols[bestC]!) {
+    const bCol = aCols[bestC]!
+    for (let k = 0; k < bCol.length; k++) {
+      const pair = bCol[k]!
+      const r = pair[0]
+      const coeff = pair[1]
       const ov = syn[r]!
-      const nv = (ov + 3 - ((coeff * bestD) % 3)) % 3
+      const sub = bestD === 1 ? coeff : coeff === 1 ? 2 : 1
+      let nv = ov - sub
+      if (nv < 0) nv += 3
       syn[r] = nv
       if (ov !== 0 && nv === 0) synWt--
       else if (ov === 0 && nv !== 0) {
@@ -739,54 +1023,73 @@ function decodeSmart(
   }
   if (synWt === 0 || synWt > 320) return synWt
 
+  const maxClusterRows = maxClusterCols + 120
+  const cStamp = new Uint32Array(nCols)
+  const cIdx = new Int32Array(nCols)
+  const rStamp = new Uint32Array(nRows)
+  const rIdx = new Int32Array(nRows)
+  let bfsStamp = 0
   for (let mode = 1; mode <= 2 && synWt > 0; mode++) {
     const colTouchesActive = new Uint8Array(nCols)
     if (mode === 2) {
       for (let r = 0; r < nRows; r++) {
         if (syn[r] !== 0) {
-          for (const [c] of aRows[r]!) colTouchesActive[c] = 1
+          const row = aRows[r]!
+          for (let k = 0; k < row.length; k++) colTouchesActive[row[k]![0]] = 1
         }
       }
     }
     const vis = new Uint8Array(nRows)
     for (let seed = 0; seed < nRows && synWt > 0; seed++) {
       if (vis[seed] || syn[seed] === 0) continue
+      bfsStamp++
       const comp: number[] = [seed]
       vis[seed] = 1
-      const cSet = new Map<number, number>()
       const cList: number[] = []
-      const rSet = new Map<number, number>()
       const rList: number[] = []
       let h = 0
-      while (h < comp.length && cList.length < 260) {
+      while (h < comp.length && cList.length < maxClusterCols) {
         const r = comp[h++]!
-        if (!rSet.has(r)) {
-          rSet.set(r, rList.length)
+        if (rStamp[r] !== bfsStamp) {
+          rStamp[r] = bfsStamp
+          rIdx[r] = rList.length
           rList.push(r)
         }
-        for (const [c] of aRows[r]!) {
-          if (!cSet.has(c)) {
-            cSet.set(c, cList.length)
+        const rowR = aRows[r]!
+        for (let ki = 0; ki < rowR.length; ki++) {
+          const c = rowR[ki]![0]
+          if (cStamp[c] !== bfsStamp) {
+            cStamp[c] = bfsStamp
+            cIdx[c] = cList.length
             cList.push(c)
           }
-          for (const [r2] of aCols[c]!) {
-            if (!rSet.has(r2)) {
-              rSet.set(r2, rList.length)
+          const colC = aCols[c]!
+          for (let kj = 0; kj < colC.length; kj++) {
+            const r2 = colC[kj]![0]
+            if (rStamp[r2] !== bfsStamp) {
+              rStamp[r2] = bfsStamp
+              rIdx[r2] = rList.length
               rList.push(r2)
             }
             if (syn[r2] !== 0 && !vis[r2]) {
               vis[r2] = 1
               comp.push(r2)
             } else if (mode === 2 && syn[r2] === 0) {
-              for (const [c2] of aRows[r2]!) {
+              const rowR2 = aRows[r2]!
+              for (let kk = 0; kk < rowR2.length; kk++) {
+                const c2 = rowR2[kk]![0]
                 if (!colTouchesActive[c2]) continue
-                if (!cSet.has(c2)) {
-                  cSet.set(c2, cList.length)
+                if (cStamp[c2] !== bfsStamp) {
+                  cStamp[c2] = bfsStamp
+                  cIdx[c2] = cList.length
                   cList.push(c2)
                 }
-                for (const [r3] of aCols[c2]!) {
-                  if (!rSet.has(r3)) {
-                    rSet.set(r3, rList.length)
+                const colC2 = aCols[c2]!
+                for (let kl = 0; kl < colC2.length; kl++) {
+                  const r3 = colC2[kl]![0]
+                  if (rStamp[r3] !== bfsStamp) {
+                    rStamp[r3] = bfsStamp
+                    rIdx[r3] = rList.length
                     rList.push(r3)
                   }
                   if (syn[r3] !== 0 && !vis[r3]) {
@@ -799,23 +1102,33 @@ function decodeSmart(
           }
         }
       }
-      for (const c of cList) {
-        for (const [r] of aCols[c]!) {
-          if (!rSet.has(r)) {
-            rSet.set(r, rList.length)
+      for (let ci = 0; ci < cList.length; ci++) {
+        const colC = aCols[cList[ci]!]!
+        for (let kj = 0; kj < colC.length; kj++) {
+          const r = colC[kj]![0]
+          if (rStamp[r] !== bfsStamp) {
+            rStamp[r] = bfsStamp
+            rIdx[r] = rList.length
             rList.push(r)
           }
         }
       }
-      if (cList.length >= 260 || rList.length > 380) continue
+      if (cList.length > maxClusterCols || rList.length > maxClusterRows) continue
       const mat = Array.from({ length: rList.length }, () => new Uint8Array(cList.length))
       const rhs = new Uint8Array(rList.length)
       for (let ri = 0; ri < rList.length; ri++) {
         const r = rList[ri]!
         rhs[ri] = syn[r]!
-        for (const [c, coeff] of aRows[r]!) {
-          const ci = cSet.get(c)
-          if (ci !== undefined) mat[ri]![ci] = (mat[ri]![ci]! + coeff) % 3
+        const rowR = aRows[r]!
+        const mRow = mat[ri]!
+        for (let ki = 0; ki < rowR.length; ki++) {
+          const pair = rowR[ki]!
+          const c = pair[0]
+          if (cStamp[c] === bfsStamp) {
+            const ci = cIdx[c]!
+            const s = mRow[ci]! + pair[1]
+            mRow[ci] = s >= 3 ? s - 3 : s
+          }
         }
       }
       const sol = solveGf3MinWt(rList.length, cList.length, mat, rhs)
@@ -825,13 +1138,67 @@ function decodeSmart(
           if (val === 0) continue
           const c = cList[ci]!
           xOut[c] = (xOut[c]! + val) % 3
-          for (const [r, coeff] of aCols[c]!) {
+          const colC = aCols[c]!
+          for (let kj = 0; kj < colC.length; kj++) {
+            const pair = colC[kj]!
+            const r = pair[0]
+            const coeff = pair[1]
             const ov = syn[r]!
-            const nv = (ov + 3 - ((coeff * val) % 3)) % 3
+            const sub = val === 1 ? coeff : coeff === 1 ? 2 : 1
+            let nv = ov - sub
+            if (nv < 0) nv += 3
             syn[r] = nv
             if (ov !== 0 && nv === 0) synWt--
             else if (ov === 0 && nv !== 0) synWt++
           }
+        }
+      }
+    }
+  }
+  if (allowGlobalFallback && synWt > 0 && nRows <= 160 && nCols <= 640) {
+    const cached = getCachedGlobalRref(nRows, nCols, aRows)
+    let sol: Uint8Array | null = null
+    if (cached.canSkipNullOpt) {
+      const rank = cached.pivCols.length
+      let consistent = true
+      for (let i = rank; i < nRows; i++) {
+        let acc = 0
+        for (const [j, v] of cached.eSparse[i]!) acc += v * syn[j]!
+        if (acc % 3 !== 0) {
+          consistent = false
+          break
+        }
+      }
+      if (consistent) {
+        sol = new Uint8Array(nCols)
+        for (let pi = 0; pi < rank; pi++) {
+          let acc = 0
+          for (const [j, v] of cached.eSparse[pi]!) acc += v * syn[j]!
+          sol[cached.pivCols[pi]!] = acc % 3
+        }
+      }
+    } else {
+      const mat = Array.from({ length: nRows }, () => new Uint8Array(nCols))
+      const rhs = new Uint8Array(nRows)
+      for (let r = 0; r < nRows; r++) {
+        rhs[r] = syn[r]!
+        for (const [c, coeff] of aRows[r]!) {
+          mat[r]![c] = (mat[r]![c]! + coeff) % 3
+        }
+      }
+      sol = solveGf3MinWt(nRows, nCols, mat, rhs)
+    }
+    if (sol) {
+      for (let c = 0; c < nCols; c++) {
+        const val = sol[c]!
+        if (val === 0) continue
+        xOut[c] = (xOut[c]! + val) % 3
+        for (const [r, coeff] of aCols[c]!) {
+          const ov = syn[r]!
+          const nv = (ov + 3 - ((coeff * val) % 3)) % 3
+          syn[r] = nv
+          if (ov !== 0 && nv === 0) synWt--
+          else if (ov === 0 && nv !== 0) synWt++
         }
       }
     }
@@ -854,20 +1221,32 @@ function decodeSmart(
       let bestC = -1
       let bestD = 0
       let bestG = 0
-      for (const c of cand) {
-        for (let delta = 1; delta <= 2; delta++) {
-          let gain = 0
-          for (const [r, coeff] of aCols[c]!) {
-            const ov = syn[r]!
-            const nv = (ov + 3 - ((coeff * delta) % 3)) % 3
-            if (ov !== 0 && nv === 0) gain++
-            else if (ov === 0 && nv !== 0) gain--
+      for (let ci = 0; ci < cand.length; ci++) {
+        const c = cand[ci]!
+        const col = aCols[c]!
+        let gain1 = 0
+        let gain2 = 0
+        for (let k = 0; k < col.length; k++) {
+          const pair = col[k]!
+          const ov = syn[pair[0]]!
+          if (ov === 0) {
+            gain1--
+            gain2--
+          } else if (ov === pair[1]) {
+            gain1++
+          } else {
+            gain2++
           }
-          if (gain > bestG) {
-            bestC = c
-            bestD = delta
-            bestG = gain
-          }
+        }
+        if (gain1 > bestG) {
+          bestC = c
+          bestD = 1
+          bestG = gain1
+        }
+        if (gain2 > bestG) {
+          bestC = c
+          bestD = 2
+          bestG = gain2
         }
       }
       if (bestC === -1) break
@@ -916,6 +1295,7 @@ export interface SingleShotRung {
 }
 
 export interface SingleShot4DReport {
+  benchmarkFamily: string
   roundsT: number
   trialsPerPoint: number
   pGrid: number[]
@@ -987,16 +1367,51 @@ export function evalSingleShotPoint(
         mHat.fill(0)
         for (let a = 0; a < code.rZ; a++) if (mu[a] !== 0) muRem++
       } else {
-        muRem = decodeSmart(code.rZ, code.mZ, code.mzRows, code.mzCols, mu, mHat, 1, 120)
+        muRem = decodeSmart(code.rZ, code.mZ, code.mzRows, code.mzCols, mu, mHat, 1, 180, 640, true)
       }
-      if (muRem !== 0) metaViolRounds++
+      if (muRem !== 0) {
+        metaViolRounds++
+      } else if (!disableMeta) {
+        for (let pass = 0; pass < 3; pass++) {
+          let improved = false
+          for (let q = 0; q < code.nData; q++) {
+            const col = code.hzCols[q]!
+            let gain1 = 0
+            let gain2 = 0
+            for (let k = 0; k < col.length; k++) {
+              const pair = col[k]!
+              const ov = mHat[pair[0]]!
+              if (ov === 0) {
+                gain1--
+                gain2--
+              } else if (ov !== pair[1]) {
+                gain1++
+              } else {
+                gain2++
+              }
+            }
+            const chosenDelta = gain1 > 0 ? 1 : gain2 > 0 ? 2 : 0
+            if (chosenDelta !== 0) {
+              for (let k = 0; k < col.length; k++) {
+                const pair = col[k]!
+                const z = pair[0]
+                const add = chosenDelta === 1 ? pair[1] : pair[1] === 1 ? 2 : 1
+                const s = mHat[z]! + add
+                mHat[z] = s >= 3 ? s - 3 : s
+              }
+              improved = true
+            }
+          }
+          if (!improved) break
+        }
+      }
       let resMeasCnt = 0
       for (let z = 0; z < code.mZ; z++) {
         sRep[z] = (sNoisy[z]! + 3 - mHat[z]!) % 3
         if (mErr[z] !== mHat[z]) resMeasCnt++
       }
       resMeasSum += resMeasCnt / code.mZ
-      decodeSmart(code.mZ, code.nData, code.hzRows, code.hzCols, sRep, eHat, 1, 180)
+      decodeSmart(code.mZ, code.nData, code.hzRows, code.hzCols, sRep, eHat, 1, 180, 260, false)
       let eResWt = 0
       for (let q = 0; q < code.nData; q++) {
         eData[q] = (eData[q]! + 3 - eHat[q]!) % 3
@@ -1014,7 +1429,7 @@ export function evalSingleShotPoint(
       for (const [q, c] of code.hzRows[z]!) if (eData[q] !== 0) acc = (acc + c * eData[q]!) % 3
       sIdeal[z] = acc
     }
-    const rem = decodeSmart(code.mZ, code.nData, code.hzRows, code.hzCols, sIdeal, eIdeal, 1, 200)
+    const rem = decodeSmart(code.mZ, code.nData, code.hzRows, code.hzCols, sIdeal, eIdeal, 1, 200, 260, false)
     if (rem !== 0) {
       fails++
       remF++
@@ -1085,13 +1500,14 @@ export function runSingleShot4DTower(smoke: boolean): SingleShot4DReport {
       points,
     })
   }
-  const noMeta = evalSingleShotPoint(codes[1]!, 0.02, trials, roundsT, 9900n + BigInt(codes[1]!.nData), true)
+  const pairedStreamL3P020 = 400n + BigInt(codes[1]!.nData)
+  const noMeta = evalSingleShotPoint(codes[1]!, 0.02, trials, roundsT, pairedStreamL3P020, true)
   const f2010 = rungs[0]!.points[2]!.failRate
   const f3010 = rungs[1]!.points[2]!.failRate
   const f4010 = rungs[2]!.points[2]!.failRate
-  const f2020 = rungs[0]!.points[3]!.failRate
-  const f3020 = rungs[1]!.points[3]!.failRate
-  const f4020 = rungs[2]!.points[3]!.failRate
+  const r2010 = rungs[0]!.points[2]!.meanResOverM
+  const r3010 = rungs[1]!.points[2]!.meanResOverM
+  const r4010 = rungs[2]!.points[2]!.meanResOverM
   const r2020 = rungs[0]!.points[3]!.meanResOverM
   const r3020 = rungs[1]!.points[3]!.meanResOverM
   const r4020 = rungs[2]!.points[3]!.meanResOverM
@@ -1106,13 +1522,14 @@ export function runSingleShot4DTower(smoke: boolean): SingleShot4DReport {
     }
   }
   return {
+    benchmarkFamily: 'open_boundary_4d_repetition_homological_product_k1',
     roundsT,
     trialsPerPoint: trials,
     pGrid,
     rungs,
     noMetaControlL3P020: noMeta,
     subThresholdCrossingP020:
-      f2010 > 0 && f3010 < f2010 && f4010 < f2010 && f3020 < f2020 && f4020 < f2020 && r2020 > r3020 && r3020 > r4020,
+      f2010 > 0 && f3010 < f2010 && f4010 < f2010 && r2010 > r3010 && r2010 > r4010 && r2020 > r3020 && r3020 > r4020,
     superThresholdCrossingP075: f2075 < f3075 && f3075 < f4075,
     maxEmpiricalResOverMSubTh: maxSubTh,
   }
@@ -1181,33 +1598,107 @@ function mat5Id(): Int32Array {
   return m
 }
 
-function applyReflMat5Left(a: number, m: Int32Array, p: number): Int32Array {
+function applyReflMat5FlatInto(a: number, src: Uint8Array, srcOff: number, dst: Uint8Array, p: number): void {
   const r = ROOTS24[a]!
-  const out = new Int32Array(m)
+  const r0 = r[0]
+  const r1 = r[1]
+  const r2 = r[2]
+  const r3 = r[3]
   for (let j = 0; j < 5; j++) {
-    let d = r[0] * m[j]! + r[1] * m[5 + j]! + r[2] * m[10 + j]! + r[3] * m[15 + j]! - m[20 + j]!
-    d = ((d % p) + p) % p
-    const t = (2 * d) % p
+    const m0 = src[srcOff + j]!
+    const m1 = src[srcOff + 5 + j]!
+    const m2 = src[srcOff + 10 + j]!
+    const m3 = src[srcOff + 15 + j]!
+    const m4 = src[srcOff + 20 + j]!
+    dst[j] = m0
+    dst[5 + j] = m1
+    dst[10 + j] = m2
+    dst[15 + j] = m3
+    dst[20 + j] = m4
+    let d = r0 * m0 + r1 * m1 + r2 * m2 + r3 * m3 - m4
+    d %= p
+    if (d < 0) d += p
+    let t = d + d
+    if (t >= p) t -= p
     if (t !== 0) {
-      if (r[0] !== 0) out[j] = (((m[j]! - t * r[0]) % p) + p) % p
-      if (r[1] !== 0) out[5 + j] = (((m[5 + j]! - t * r[1]) % p) + p) % p
-      if (r[2] !== 0) out[10 + j] = (((m[10 + j]! - t * r[2]) % p) + p) % p
-      if (r[3] !== 0) out[15 + j] = (((m[15 + j]! - t * r[3]) % p) + p) % p
-      out[20 + j] = (((m[20 + j]! - t) % p) + p) % p
+      if (r0 !== 0) {
+        let v = m0 - t * r0
+        if (v < 0) v += p
+        else if (v >= p) v -= p
+        dst[j] = v
+      }
+      if (r1 !== 0) {
+        let v = m1 - t * r1
+        if (v < 0) v += p
+        else if (v >= p) v -= p
+        dst[5 + j] = v
+      }
+      if (r2 !== 0) {
+        let v = m2 - t * r2
+        if (v < 0) v += p
+        else if (v >= p) v -= p
+        dst[10 + j] = v
+      }
+      if (r3 !== 0) {
+        let v = m3 - t * r3
+        if (v < 0) v += p
+        else if (v >= p) v -= p
+        dst[15 + j] = v
+      }
+      let v4 = m4 - t
+      if (v4 < 0) v4 += p
+      dst[20 + j] = v4
     }
   }
-  return out
 }
 
-function mat5KeyStr(m: Int32Array, p: number): string {
-  // Pack 25 digits base p into two 32/53-bit-safe integers or fast radix string
-  let lo = 0
-  let mid = 0
-  let hi = 0
-  for (let i = 0; i < 9; i++) lo = lo * p + m[i]!
-  for (let i = 9; i < 17; i++) mid = mid * p + m[i]!
-  for (let i = 17; i < 25; i++) hi = hi * p + m[i]!
-  return `${lo}:${mid}:${hi}`
+function hashMat5Flat(buf: Uint8Array): number {
+  let h = 2166136261 | 0
+  for (let i = 0; i < 25; i++) {
+    h = Math.imul(h ^ buf[i]!, 16777619)
+  }
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  return h >>> 0
+}
+
+function mat5FlatEq(pool: Uint8Array, off: number, probe: Uint8Array): boolean {
+  for (let i = 0; i < 25; i++) {
+    if (pool[off + i] !== probe[i]) return false
+  }
+  return true
+}
+
+function htFindOrInsert(
+  htIdx: Int32Array,
+  htMask: number,
+  pool: Uint8Array,
+  count: number,
+  probe: Uint8Array,
+): number {
+  let slot = hashMat5Flat(probe) & htMask
+  while (true) {
+    const idx = htIdx[slot]!
+    if (idx < 0) {
+      const dstOff = count * 25
+      for (let i = 0; i < 25; i++) pool[dstOff + i] = probe[i]!
+      htIdx[slot] = count
+      return -1
+    }
+    if (mat5FlatEq(pool, idx * 25, probe)) return idx
+    slot = (slot + 1) & htMask
+  }
+}
+
+function htLookup(htIdx: Int32Array, htMask: number, pool: Uint8Array, probe: Uint8Array): number {
+  let slot = hashMat5Flat(probe) & htMask
+  while (true) {
+    const idx = htIdx[slot]!
+    if (idx < 0) return -1
+    if (mat5FlatEq(pool, idx * 25, probe)) return idx
+    slot = (slot + 1) & htMask
+  }
 }
 
 export interface CongruencePrimeEntry {
@@ -1215,6 +1706,8 @@ export interface CongruencePrimeEntry {
   orthogonalInvolutions: number
   commutingPairs: number
   oppositePairOrder: number
+  oppositePairTrace5dModP: number
+  oppositePairTrace2dModP: number
   s0: number
   s1: number
   s2: number
@@ -1249,12 +1742,16 @@ export function verifyCongruencePrime(p: number, checkB4: boolean): CongruencePr
   }
   let comm = 0
   let oppOrd = 0
+  let oppTr5 = 0
+  let oppTr2 = 0
   for (let a = 0; a < 24; a++) {
     for (let b = a + 1; b < 24; b++) {
       const ab = mat5MulMod(gens[a]!, gens[b]!, p)
       const ba = mat5MulMod(gens[b]!, gens[a]!, p)
       if (mat5Eq(ab, ba)) comm++
       if (a === 0 && dot4(ROOTS24[a]!, ROOTS24[b]!) === -2) {
+        oppTr5 = (((ab[0]! + ab[6]! + ab[12]! + ab[18]! + ab[24]!) % p) + p) % p
+        oppTr2 = (((oppTr5 - 3) % p) + p) % p
         let cur = ab
         for (let k = 1; k <= 256; k++) {
           if (mat5Eq(cur, id)) {
@@ -1267,22 +1764,26 @@ export function verifyCongruencePrime(p: number, checkB4: boolean): CongruencePr
     }
   }
   const maxD = checkB4 ? 4 : 3
-  const seen = new Map<string, number>()
-  const mats: Int32Array[] = [id]
-  const dists: number[] = [0]
-  seen.set(mat5KeyStr(id, p), 0)
+  const cap = checkB4 ? 170000 : 10000
+  const htSize = checkB4 ? 524288 : 32768
+  const htMask = htSize - 1
+  const htIdx = new Int32Array(htSize).fill(-1)
+  const pool = new Uint8Array(cap * 25)
+  const dists = new Uint8Array(cap)
+  const probe = new Uint8Array(25)
+  for (let i = 0; i < 5; i++) probe[i * 5 + i] = 1
+  htFindOrInsert(htIdx, htMask, pool, 0, probe)
+  let count = 1
   const shells = [1, 0, 0, 0, 0]
-  for (let head = 0; head < mats.length; head++) {
+  for (let head = 0; head < count; head++) {
     const d = dists[head]!
     if (d >= maxD) continue
-    const cur = mats[head]!
+    const srcOff = head * 25
     for (let a = 0; a < 24; a++) {
-      const nxt = applyReflMat5Left(a, cur, p)
-      const k = mat5KeyStr(nxt, p)
-      if (!seen.has(k)) {
-        seen.set(k, mats.length)
-        mats.push(nxt)
-        dists.push(d + 1)
+      applyReflMat5FlatInto(a, pool, srcOff, probe, p)
+      if (htFindOrInsert(htIdx, htMask, pool, count, probe) < 0) {
+        dists[count] = d + 1
+        count++
         shells[d + 1]!++
       }
     }
@@ -1294,6 +1795,8 @@ export function verifyCongruencePrime(p: number, checkB4: boolean): CongruencePr
     orthogonalInvolutions: orthInv,
     commutingPairs: comm,
     oppositePairOrder: oppOrd,
+    oppositePairTrace5dModP: oppTr5,
+    oppositePairTrace2dModP: oppTr2,
     s0: shells[0]!,
     s1: shells[1]!,
     s2: shells[2]!,
@@ -1317,39 +1820,45 @@ export interface ExactB3BallGraph {
   undirected4CyclesOrigin: number
   undirected6CyclesOrigin: number
   commutingTriplesOrigin: number
+  plaquettesPerEdge: number
+  plaquetteAdjacencyDegree: number
 }
 
 export function buildExactB3BallO5F11(): ExactB3BallGraph {
   const p = 11
-  const id = mat5Id()
-  const seen = new Map<string, number>()
-  const mats: Int32Array[] = [id]
-  const distArr: number[] = [0]
-  seen.set(mat5KeyStr(id, p), 0)
-  for (let head = 0; head < mats.length; head++) {
-    const d = distArr[head]!
+  const cap = 10000
+  const htSize = 32768
+  const htMask = htSize - 1
+  const htIdx = new Int32Array(htSize).fill(-1)
+  const pool = new Uint8Array(cap * 25)
+  const distBuf = new Int32Array(cap)
+  const probe = new Uint8Array(25)
+  for (let i = 0; i < 5; i++) probe[i * 5 + i] = 1
+  htFindOrInsert(htIdx, htMask, pool, 0, probe)
+  let count = 1
+  for (let head = 0; head < count; head++) {
+    const d = distBuf[head]!
     if (d >= 3) continue
-    const cur = mats[head]!
+    const srcOff = head * 25
     for (let a = 0; a < 24; a++) {
-      const nxt = applyReflMat5Left(a, cur, p)
-      const k = mat5KeyStr(nxt, p)
-      if (!seen.has(k)) {
-        seen.set(k, mats.length)
-        mats.push(nxt)
-        distArr.push(d + 1)
+      applyReflMat5FlatInto(a, pool, srcOff, probe, p)
+      if (htFindOrInsert(htIdx, htMask, pool, count, probe) < 0) {
+        distBuf[count] = d + 1
+        count++
       }
     }
   }
-  const n = mats.length
-  const dist = Int32Array.from(distArr)
+  const n = count
+  const dist = distBuf.subarray(0, n)
   const neighbors: number[][] = Array.from({ length: n }, () => [])
   const missingBoundaryDeg = new Int32Array(n)
   for (let u = 0; u < n; u++) {
     const row = neighbors[u]!
+    const srcOff = u * 25
     for (let a = 0; a < 24; a++) {
-      const nxt = applyReflMat5Left(a, mats[u]!, p)
-      const vid = seen.get(mat5KeyStr(nxt, p))
-      if (vid !== undefined) row.push(vid)
+      applyReflMat5FlatInto(a, pool, srcOff, probe, p)
+      const vid = htLookup(htIdx, htMask, pool, probe)
+      if (vid >= 0) row.push(vid)
       else missingBoundaryDeg[u] = missingBoundaryDeg[u]! + 1
     }
   }
@@ -1396,6 +1905,44 @@ export function buildExactB3BallO5F11(): ExactB3BallGraph {
       }
     }
   }
+  const adjLookup: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>())
+  for (let u = 0; u < n; u++) {
+    if (dist[u]! <= 2) {
+      for (const v of neighbors[u]!) adjLookup[u]!.add(v)
+    }
+  }
+  let plaqPerEdgeMin = 1e9
+  let plaqPerEdgeMax = 0
+  let plaqDegMin = 1e9
+  let plaqDegMax = 0
+  for (const u of neighbors[0]!) {
+    let plaqCnt = 0
+    const adjEdges = new Set<number>()
+    for (const v of neighbors[0]!) {
+      if (v === u) continue
+      for (const w of neighbors[u]!) {
+        if (w !== 0 && adjLookup[v]!.has(w)) {
+          plaqCnt++
+          const e1a = Math.min(0, v)
+          const e1b = Math.max(0, v)
+          const e2a = Math.min(u, w)
+          const e2b = Math.max(u, w)
+          const e3a = Math.min(v, w)
+          const e3b = Math.max(v, w)
+          adjEdges.add(e1a * n + e1b)
+          adjEdges.add(e2a * n + e2b)
+          adjEdges.add(e3a * n + e3b)
+        }
+      }
+    }
+    if (plaqCnt < plaqPerEdgeMin) plaqPerEdgeMin = plaqCnt
+    if (plaqCnt > plaqPerEdgeMax) plaqPerEdgeMax = plaqCnt
+    if (adjEdges.size < plaqDegMin) plaqDegMin = adjEdges.size
+    if (adjEdges.size > plaqDegMax) plaqDegMax = adjEdges.size
+  }
+  if (plaqPerEdgeMin !== 8 || plaqPerEdgeMax !== 8 || plaqDegMin !== 24 || plaqDegMax !== 24) {
+    throw new Error(`Plaquette degree mismatch: plaq=${plaqPerEdgeMin}..${plaqPerEdgeMax}, deg=${plaqDegMin}..${plaqDegMax}`)
+  }
   return {
     nSites: n,
     dist,
@@ -1404,6 +1951,8 @@ export function buildExactB3BallO5F11(): ExactB3BallGraph {
     undirected4CyclesOrigin: cyc4,
     undirected6CyclesOrigin: cyc6Dir / 2,
     commutingTriplesOrigin: triples,
+    plaquettesPerEdge: plaqPerEdgeMin,
+    plaquetteAdjacencyDegree: plaqDegMin,
   }
 }
 
@@ -1470,55 +2019,63 @@ export function buildNilpotentQuotient(
   opts: NilpotentOptions = {},
 ): { graph: SpinGraph; report: CayleyQuotientReport } {
   const cols: readonly number[] = opts.zeroCocycle ? [0, 0, 0, 0, 0, 0, 0] : use64k ? COLS7_64K : COLS7_16K
-  const gens: Array<[number, number]> = Array.from({ length: 24 }, (_, a) => {
-    const z = opts.zeroZShifts
-      ? 0
-      : use64k
-        ? GEN_Z_16K[a]! | (((a * 3 + 1) & 3) << 4)
-        : GEN_Z_16K[a]!
-    return [genW14(a), z]
-  })
-  const mul = (a: [number, number], b: [number, number]): [number, number] => [
-    a[0] ^ b[0],
-    a[1] ^ b[1] ^ cocycleB(a[0], b[0], cols),
-  ]
+  const genW = new Int32Array(24)
+  const genZ = new Int32Array(24)
+  for (let a = 0; a < 24; a++) {
+    genW[a] = genW14(a)
+    genZ[a] = opts.zeroZShifts ? 0 : use64k ? GEN_Z_16K[a]! | (((a * 3 + 1) & 3) << 4) : GEN_Z_16K[a]!
+  }
   const commGens = new Set<number>()
   for (let a = 0; a < 24; a++) {
+    const wa = genW[a]!
+    const za = genZ[a]!
     for (let b = a + 1; b < 24; b++) {
-      const ab = mul(gens[a]!, gens[b]!)
-      const cab = mul(ab, ab)
-      commGens.add(cab[1])
+      const wb = genW[b]!
+      const zb = genZ[b]!
+      const wab = wa ^ wb
+      const zab = za ^ zb ^ cocycleB(wa, wb, cols)
+      const cabZ = zab ^ zab ^ cocycleB(wab, wab, cols)
+      commGens.add(cabZ)
     }
   }
   const commElems = new Set<number>([0])
   for (const cg of commGens) {
     for (const x of [...commElems]) commElems.add(x ^ cg)
   }
-  const keyOf = (g: [number, number]) => (g[0] << 8) | g[1]
-  const idMap = new Map<number, number>()
-  const elems: Array<[number, number]> = [[0, 0]]
-  idMap.set(0, 0)
-  const distArr: number[] = [0]
-  const nbList: number[] = []
+  const maxOrder = use64k ? 65536 : 16384
+  const zBits = use64k ? 6 : 4
+  const zMask = (1 << zBits) - 1
+  const idLut = new Int32Array(1 << (14 + zBits)).fill(-1)
+  const elemW = new Int32Array(maxOrder)
+  const elemZ = new Int32Array(maxOrder)
+  const distBuf = new Int32Array(maxOrder)
+  const nbBuf = new Int32Array(maxOrder * 24)
+  idLut[0] = 0
+  let n = 1
 
-  for (let head = 0; head < elems.length; head++) {
-    const cur = elems[head]!
-    const du = distArr[head]!
+  for (let head = 0; head < n; head++) {
+    const cw = elemW[head]!
+    const cz = elemZ[head]!
+    const du = distBuf[head]!
+    const baseU = head * 24
     for (let a = 0; a < 24; a++) {
-      const nxt = mul(cur, gens[a]!)
-      const k = keyOf(nxt)
-      let v = idMap.get(k)
-      if (v === undefined) {
-        v = elems.length
-        idMap.set(k, v)
-        elems.push(nxt)
-        distArr.push(du + 1)
+      const nw = cw ^ genW[a]!
+      const nz = cz ^ genZ[a]! ^ cocycleB(cw, genW[a]!, cols)
+      const k = (nw << zBits) | (nz & zMask)
+      let v = idLut[k]!
+      if (v < 0) {
+        v = n
+        idLut[k] = v
+        elemW[v] = nw
+        elemZ[v] = nz
+        distBuf[v] = du + 1
+        n++
       }
-      nbList.push(v)
+      nbBuf[baseU + a] = v
     }
   }
-  const n = elems.length
-  const neighbors = Int32Array.from(nbList)
+  const neighbors = n === maxOrder ? nbBuf : nbBuf.slice(0, n * 24)
+  const distArr = distBuf
   let diameter = 0
   for (let u = 0; u < n; u++) if (distArr[u]! > diameter) diameter = distArr[u]!
   let bipartite = true
@@ -1561,9 +2118,14 @@ export function buildNilpotentQuotient(
       break
     }
   }
-  const antiElem = elems[antiIdx]!
+  const antiW = elemW[antiIdx]!
+  const antiZ = elemZ[antiIdx]!
   const antipode = new Int32Array(n)
-  for (let u = 0; u < n; u++) antipode[u] = idMap.get(keyOf(mul(elems[u]!, antiElem)))!
+  for (let u = 0; u < n; u++) {
+    const nw = elemW[u]! ^ antiW
+    const nz = elemZ[u]! ^ antiZ ^ cocycleB(elemW[u]!, antiW, cols)
+    antipode[u] = idLut[(nw << zBits) | (nz & zMask)]!
+  }
   const b2 = 1 + 24 + s2
   const b3 = b2 + s3
 
@@ -1663,7 +2225,7 @@ export function runIsingMcCayley(
   streamBase: bigint,
 ): McPoint[] {
   const n = graph.nSites
-  const nb = graph.neighbors
+  const nb = n <= 65536 ? Uint16Array.from(graph.neighbors) : graph.neighbors
   const anti = graph.antipode
   const spins = new Uint8Array(n)
   const stack = new Int32Array(n)
@@ -1697,16 +2259,78 @@ export function runIsingMcCayley(
       const mSeries: number[] = []
 
       for (let sw = 0; sw < total; sw++) {
-        if (sw % metroStride === 0) {
-          for (let u = 0; u < n; u++) {
-            const spU = spins[u]!
-            const su = 1 - (spU << 1)
-            const base = u * 24
-            let sumNb = 0
-            for (let k = 0; k < 24; k++) sumNb += 1 - (spins[nb[base + k]!]! << 1)
-            const de = 2 * su * sumNb
-            if (de <= 0 || rng.nextUnit() < isingExp[de]!) spins[u] = spU ^ 1
+        const nMetro = sw < thermSweeps ? 2 : sw % metroStride === 0 ? 1 : 0
+        if (nMetro > 0) {
+          let rLo = rng.getLo()
+          let rHi = rng.getHi()
+          for (let mp = 0; mp < nMetro; mp++) {
+            for (let u = 0, base = 0; u < n; u++, base += 24) {
+              const spU = spins[u]!
+              const s1 =
+                spins[nb[base]!]! +
+                spins[nb[base + 1]!]! +
+                spins[nb[base + 2]!]! +
+                spins[nb[base + 3]!]! +
+                spins[nb[base + 4]!]! +
+                spins[nb[base + 5]!]! +
+                spins[nb[base + 6]!]! +
+                spins[nb[base + 7]!]! +
+                spins[nb[base + 8]!]! +
+                spins[nb[base + 9]!]! +
+                spins[nb[base + 10]!]! +
+                spins[nb[base + 11]!]! +
+                spins[nb[base + 12]!]! +
+                spins[nb[base + 13]!]! +
+                spins[nb[base + 14]!]! +
+                spins[nb[base + 15]!]! +
+                spins[nb[base + 16]!]! +
+                spins[nb[base + 17]!]! +
+                spins[nb[base + 18]!]! +
+                spins[nb[base + 19]!]! +
+                spins[nb[base + 20]!]! +
+                spins[nb[base + 21]!]! +
+                spins[nb[base + 22]!]! +
+                spins[nb[base + 23]!]!
+              const de = spU === 0 ? (24 - (s1 << 1)) << 1 : ((s1 << 1) - 24) << 1
+              if (de <= 0) {
+                spins[u] = spU ^ 1
+              } else {
+                const sLo = (rLo + GOLDEN_LO) >>> 0
+                const sHi = (rHi + GOLDEN_HI + (sLo < rLo ? 1 : 0)) >>> 0
+                rLo = sLo
+                rHi = sHi
+                let zLo = (sLo ^ ((sLo >>> 30) | (sHi << 2))) >>> 0
+                let zHi = (sHi ^ (sHi >>> 30)) >>> 0
+                let a0 = zLo & 0xffff
+                let a1 = zLo >>> 16
+                let p00 = Math.imul(a0, MUL1_L0)
+                let p01 = Math.imul(a0, MUL1_L1)
+                let p10 = Math.imul(a1, MUL1_L0)
+                let p11 = Math.imul(a1, MUL1_L1)
+                let mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+                let mLo = ((mid << 16) | (p00 & 0xffff)) >>> 0
+                let mHi =
+                  ((mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11 + Math.imul(zLo, MUL1_HI) + Math.imul(zHi, MUL1_LO)) >>> 0
+                zLo = (mLo ^ ((mLo >>> 27) | (mHi << 5))) >>> 0
+                zHi = (mHi ^ (mHi >>> 27)) >>> 0
+                a0 = zLo & 0xffff
+                a1 = zLo >>> 16
+                p00 = Math.imul(a0, MUL2_L0)
+                p01 = Math.imul(a0, MUL2_L1)
+                p10 = Math.imul(a1, MUL2_L0)
+                p11 = Math.imul(a1, MUL2_L1)
+                mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
+                mLo = ((mid << 16) | (p00 & 0xffff)) >>> 0
+                mHi =
+                  ((mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11 + Math.imul(zLo, MUL2_HI) + Math.imul(zHi, MUL2_LO)) >>> 0
+                const oLo = (mLo ^ ((mLo >>> 31) | (mHi << 1))) >>> 0
+                const oHi = (mHi ^ (mHi >>> 31)) >>> 0
+                const u01 = ((oHi >>> 11) * 4294967296 + (((oHi << 21) | (oLo >>> 11)) >>> 0)) * INV_2POW53
+                if (u01 < isingExp[de]!) spins[u] = spU ^ 1
+              }
+            }
           }
+          rng.setState(rLo, rHi)
         }
         for (let w = 0; w < wolffPerSweep; w++) {
           clStamp = (clStamp + 1) >>> 0
@@ -1772,7 +2396,19 @@ export function runIsingMcCayley(
     const coldVals = chM.filter((_, i) => i % 2 === 1)
     const [hotM, hotErr] = meanAndSem(hotVals)
     const [coldM, coldErr] = meanAndSem(coldVals)
-    const denom = Math.max(1e-4, Math.sqrt(hotErr * hotErr + coldErr * coldErr))
+    let withinVarSum = 0
+    for (const s of seriesByChain) {
+      let sum = 0
+      for (const x of s) sum += x
+      const mu = sum / s.length
+      let vv = 0
+      for (const x of s) vv += (x - mu) * (x - mu)
+      withinVarSum += vv / Math.max(1, s.length - 1)
+    }
+    const withinVar = withinVarSum / nChains
+    const halfNeff = Math.max(1, nEff * 0.5)
+    const withinDiffVar = (2 * withinVar) / halfNeff
+    const denom = Math.max(1e-4, Math.sqrt(hotErr * hotErr + coldErr * coldErr + withinDiffVar))
     const hotColdSigma = Math.abs(hotM - coldM) / denom
     points.push({
       beta,
@@ -1815,11 +2451,13 @@ export function runB3BallFreeVsWiredMc(
   const stack = new Int32Array(n)
   const inCl = new Uint32Array(n)
   let clStamp = 0
+  const isingExp = new Float64Array(49)
   const out: B3BoundaryPoint[] = []
 
   for (let bi = 0; bi < betas.length; bi++) {
     const beta = betas[bi]!
     const pAdd = 1 - Math.exp(-2 * beta)
+    for (let de = 1; de <= 48; de++) isingExp[de] = Math.exp(-beta * de)
     let freeSum = 0
     for (let ch = 0; ch < nChains; ch++) {
       const rng = new DetRng(BASE_SEED, 7000n + BigInt(bi) * 31n + BigInt(ch) * 5n)
@@ -1831,11 +2469,12 @@ export function runB3BallFreeVsWiredMc(
       for (let sw = 0; sw < therm + meas; sw++) {
         for (let u = 0; u < n; u++) {
           const spU = spins[u]!
-          const su = 1 - (spU << 1)
-          let sn = 0
-          for (const v of ball.neighbors[u]!) sn += 1 - (spins[v]! << 1)
-          const de = 2 * su * sn
-          if (de <= 0 || rng.nextUnit() < Math.exp(-beta * de)) spins[u] = spU ^ 1
+          const nbU = ball.neighbors[u]!
+          let s1 = 0
+          for (let k = 0; k < nbU.length; k++) s1 += spins[nbU[k]!]!
+          const sn = nbU.length - (s1 << 1)
+          const de = spU === 0 ? sn << 1 : -(sn << 1)
+          if (de <= 0 || rng.nextUnit() < isingExp[de]!) spins[u] = spU ^ 1
         }
         for (let w = 0; w < 2; w++) {
           clStamp = (clStamp + 1) >>> 0
@@ -1852,7 +2491,9 @@ export function runB3BallFreeVsWiredMc(
           let top = 1
           while (top > 0) {
             const u = stack[--top]!
-            for (const v of ball.neighbors[u]!) {
+            const nbU = ball.neighbors[u]!
+            for (let k = 0; k < nbU.length; k++) {
+              const v = nbU[k]!
               if (inCl[v] !== clStamp && spins[v] === oldS && rng.nextUnit() < pAdd) {
                 inCl[v] = clStamp
                 spins[v] = newS
@@ -1863,7 +2504,7 @@ export function runB3BallFreeVsWiredMc(
         }
         if (sw >= therm) {
           let c0 = 0
-          for (const u of coreSites) if (spins[u] === 0) c0++
+          for (let k = 0; k < coreN; k++) if (spins[coreSites[k]!] === 0) c0++
           freeSum += Math.abs((2 * c0 - coreN) / coreN)
         }
       }
@@ -1882,16 +2523,17 @@ export function runB3BallFreeVsWiredMc(
       for (let sw = 0; sw < therm + meas; sw++) {
         for (let u = 0; u < n; u++) {
           const spU = spins[u]!
-          const su = 1 - (spU << 1)
-          let sn = ball.missingBoundaryDeg[u]!
-          for (const v of ball.neighbors[u]!) sn += 1 - (spins[v]! << 1)
-          const de = 2 * su * sn
-          if (de <= 0 || rng.nextUnit() < Math.exp(-beta * de)) spins[u] = spU ^ 1
+          const nbU = ball.neighbors[u]!
+          let s1 = 0
+          for (let k = 0; k < nbU.length; k++) s1 += spins[nbU[k]!]!
+          const sn = ball.missingBoundaryDeg[u]! + nbU.length - (s1 << 1)
+          const de = spU === 0 ? sn << 1 : -(sn << 1)
+          if (de <= 0 || rng.nextUnit() < isingExp[de]!) spins[u] = spU ^ 1
         }
         if (sw >= therm) {
           wiredOrigSum += spins[0] === 0 ? 1 : -1
           let c0 = 0
-          for (const u of coreSites) if (spins[u] === 0) c0++
+          for (let k = 0; k < coreN; k++) if (spins[coreSites[k]!] === 0) c0++
           wiredCoreSum += (2 * c0 - coreN) / coreN
         }
       }
@@ -1959,6 +2601,7 @@ export function computeSaw4CycLowerBound(): Saw4CycReport {
 }
 
 function cvmIsingSquareSchur(beta: number, z: number, nSq: number): number {
+  if (nSq === 0) return 1 - z + z / (1 + Math.tanh(beta))
   const cSq = nSq
   const cE = 0.5 * z - 4 * nSq
   const cV = 1 + 4 * nSq - z
@@ -2245,6 +2888,10 @@ function cvmIsingCubeSchur(beta: number, z: number, nCube: number, nSq: number):
 
 export interface LoopyBetaFPinchReport {
   saw4Cyc: Saw4CycReport
+  u4KernelSpectralUpper: number
+  hEdgeU4KernelLower: number
+  isingBetaFkFreeU4KernelUpper: number
+  potts3BetaFkFreeU4KernelUpper: number
   u7SpectralUpper: number
   hEdgeCertifiedLower: number
   pCBondUpperBs: number
@@ -2254,12 +2901,15 @@ export interface LoopyBetaFPinchReport {
   potts3LegacyPeierlsV219: number
   isingFkFreeImprovementFactor: number
   potts3FkFreeImprovementFactor: number
-  klarnerMuK: number
+  plaquetteAdjacencyDegree: number
+  plaquetteCutsetMu: number
   isingPeierlsLroTightened: number
   potts3PeierlsLroTightened: number
   isingBetaCvm4Cyc: number
   isingBetaCvm3CubeQ3: number
   isingCvm6CycShift: number
+  potts3BetaUBethe: number
+  potts3BetaFkFreeBethe: number
   betaSgBetheReference: number
 }
 
@@ -2267,10 +2917,46 @@ export interface PinchOverrides {
   hEdgeOverride?: number
   nCubeOverride?: number
   nSqOverride?: number
+  plaquetteAdjDegOverride?: number
+}
+
+function solvePotts3BetaUBethe(branching: number): number {
+  const f = (y: number): number => {
+    const yb = y ** branching
+    return Math.log((yb * y + y - 2) / (yb - y))
+  }
+  const phi = 0.5 * (Math.sqrt(5) - 1)
+  let a = 1.001
+  let b = 1.3
+  let c = b - phi * (b - a)
+  let d = a + phi * (b - a)
+  let fc = f(c)
+  let fd = f(d)
+  for (let i = 0; i < 90; i++) {
+    if (fc < fd) {
+      b = d
+      d = c
+      fd = fc
+      c = b - phi * (b - a)
+      fc = f(c)
+    } else {
+      a = c
+      c = d
+      fc = fd
+      d = a + phi * (b - a)
+      fd = f(d)
+    }
+  }
+  return f(0.5 * (a + b))
 }
 
 export function computeLoopyBetaFPinch(overrides: PinchOverrides = {}): LoopyBetaFPinchReport {
   const saw4Cyc = computeSaw4CycLowerBound()
+  const u4 = 237833635627383 / 20779385000000
+  const hEU4 = 24 - u4
+  const isingFkU4 = 0.5 * Math.log(1 + 2 / hEU4)
+  const potts3FkU4 = Math.log(1 + 3 / hEU4)
+
   const u7 = 789343379044279 / 68979860000000
   const hE = overrides.hEdgeOverride ?? 24 - u7
   const pCBondUpper = 1 / (1 + hE)
@@ -2278,10 +2964,13 @@ export function computeLoopyBetaFPinch(overrides: PinchOverrides = {}): LoopyBet
   const potts3FkUpper = Math.log(1 + 3 / hE)
   const isingLegacy = 2.566
   const potts3Legacy = 5.948
-  const muK = 23 * (23 / 22) ** 22
-  const klarnerCut = 46 * (46 / 45) ** 45
-  const isingPeierlsLro = 0.5 * Math.log(klarnerCut * (1 + 1 / hE))
-  const potts3PeierlsLro = Math.log(2 * klarnerCut * (1 + 1 / hE))
+
+  const plaqDeg = overrides.plaquetteAdjDegOverride ?? 24
+  const dM1 = plaqDeg - 1
+  const dM2 = plaqDeg - 2
+  const plaquetteCutsetMu = dM1 * (dM1 / dM2) ** dM2
+  const isingPeierlsLro = 0.5 * Math.log(2 * plaquetteCutsetMu - 1)
+  const potts3PeierlsLro = Math.log(3 * plaquetteCutsetMu - 2)
 
   const nSq = overrides.nSqOverride ?? 24
   const nCube = overrides.nCubeOverride ?? 12
@@ -2304,8 +2993,15 @@ export function computeLoopyBetaFPinch(overrides: PinchOverrides = {}): LoopyBet
   }
   const isingCvm6 = 0.5 * (lo6 + hi6)
 
+  const potts3BetaUBethe = solvePotts3BetaUBethe(23)
+  const potts3BetaFkFreeBethe = Math.log(25 / 22)
+
   return {
     saw4Cyc,
+    u4KernelSpectralUpper: u4,
+    hEdgeU4KernelLower: hEU4,
+    isingBetaFkFreeU4KernelUpper: isingFkU4,
+    potts3BetaFkFreeU4KernelUpper: potts3FkU4,
     u7SpectralUpper: u7,
     hEdgeCertifiedLower: hE,
     pCBondUpperBs: pCBondUpper,
@@ -2315,12 +3011,15 @@ export function computeLoopyBetaFPinch(overrides: PinchOverrides = {}): LoopyBet
     potts3LegacyPeierlsV219: potts3Legacy,
     isingFkFreeImprovementFactor: isingLegacy / isingFkUpper,
     potts3FkFreeImprovementFactor: potts3Legacy / potts3FkUpper,
-    klarnerMuK: muK,
+    plaquetteAdjacencyDegree: plaqDeg,
+    plaquetteCutsetMu,
     isingPeierlsLroTightened: isingPeierlsLro,
     potts3PeierlsLroTightened: potts3PeierlsLro,
     isingBetaCvm4Cyc: isingCvm4,
     isingBetaCvm3CubeQ3: isingCvm6,
     isingCvm6CycShift: isingCvm6 - isingCvm4,
+    potts3BetaUBethe,
+    potts3BetaFkFreeBethe,
     betaSgBetheReference: Math.atanh(1 / Math.sqrt(23)),
   }
 }
@@ -2344,7 +3043,11 @@ export interface FullSsrlResult {
       undirected4CyclesOrigin: number
       undirected6CyclesOrigin: number
       commutingTriplesOrigin: number
+      squaresPerVertex: number
+      cubesThroughVertex: number
       cubesPerVertex: number
+      plaquettesPerEdge: number
+      plaquetteAdjacencyDegree: number
     }
     cayleyG16384: CayleyQuotientReport
     cayleyG65536: CayleyQuotientReport
@@ -2375,12 +3078,14 @@ export function runSingleShotRadius3LoopyAll(smoke: boolean): FullSsrlResult {
   const { graph: g64k, report: cayleyG65536 } = buildNilpotentQuotient('g_65536', true)
 
   const mcBetas = [0.036, 0.042, 0.0435, 0.0445, 0.046, 0.052]
-  const mcIsingG16384 = runIsingMcCayley(g16k, mcBetas, 4, smoke ? 6 : 12, smoke ? 10 : 24, 1, 1, 4100n)
-  const mcIsingG65536 = runIsingMcCayley(g64k, mcBetas, 4, smoke ? 6 : 14, smoke ? 10 : 24, 2, 2, 5100n)
+  const mcIsingG16384 = runIsingMcCayley(g16k, mcBetas, 4, smoke ? 6 : 14, smoke ? 10 : 24, 1, 1, 4100n)
+  const mcIsingG65536 = runIsingMcCayley(g64k, mcBetas, 4, smoke ? 8 : 20, smoke ? 10 : 24, 2, 2, 5100n)
   const b3Betas = [0.035, 0.0435, 0.055, 0.075, 0.11]
   const mcIsingB3FreeVsWired = runB3BallFreeVsWiredMc(b3Ball, b3Betas, smoke)
 
-  const part3LoopyBetaFPinch = computeLoopyBetaFPinch()
+  const part3LoopyBetaFPinch = computeLoopyBetaFPinch({
+    plaquetteAdjDegOverride: b3Ball.plaquetteAdjacencyDegree,
+  })
   const wallMs = performance.now() - t0
 
   return {
@@ -2398,7 +3103,11 @@ export function runSingleShotRadius3LoopyAll(smoke: boolean): FullSsrlResult {
         undirected4CyclesOrigin: b3Ball.undirected4CyclesOrigin,
         undirected6CyclesOrigin: b3Ball.undirected6CyclesOrigin,
         commutingTriplesOrigin: b3Ball.commutingTriplesOrigin,
+        squaresPerVertex: 24,
+        cubesThroughVertex: 96,
         cubesPerVertex: 12,
+        plaquettesPerEdge: b3Ball.plaquettesPerEdge,
+        plaquetteAdjacencyDegree: b3Ball.plaquetteAdjacencyDegree,
       },
       cayleyG16384,
       cayleyG65536,

@@ -186,18 +186,22 @@ async function main(): Promise<void> {
   const tsRes = runSingleShotRadius3LoopyAll(ALLOW_SMOKE)
 
   // ===============================================================================================
-  // GATE 1: ASYMPTOTIC SINGLE-SHOT SOUNDNESS ON X^{17, q} & LIVE 3-RUNG 4D CROSSING
+  // GATE 1: BOX-SUPPORTED B_2-SLICE SINGLE-SHOT SOUNDNESS ON X^{17, q} & 4D REP-CODE BENCHMARK
   // ===============================================================================================
   const t1 = performance.now()
   const ana = tsRes.part1SingleShotExpander.analyticalTower
+  assert(
+    ana.soundnessScope === 'box_supported_b2_slice_conditional_cq',
+    'Analytical tower explicitly scoped to box-supported B_2-slice / conditional CQ',
+  )
   assert(ana.alphaClPrimal > 1 / 280 && ana.radiusC0Primal > 1 / 2700, 'Primal alpha_cl > 1/280 and c_0 > 1/2700')
   assert(ana.alphaClDual > 1 / 35 && ana.rhoPerpDual > 1 / 14, 'Dual alpha_dual > 1/35 and rho_perp > 1/14')
-  assert(ana.cSsLinear < 140 && ana.cResLinear < 280, 'O(1) single-shot constants C_ss < 140 and C_res < 280')
+  assert(ana.cSsBoxSlice < 140 && ana.cResBoxSlice < 280, 'O(1) box-slice constants C_ss^{box} < 140 and C_res^{box} < 280')
   assert(ana.asymptoticRate4d > 1 / 31394, '4D homological product rate > 1/31394')
   assert(ana.rungs.length === 7, '7 analytical X^{17, q} rungs')
   for (const r of ana.rungs) {
-    assertClose(r.cSsLinear, ana.cSsLinear, 1e-12, `rung q=${r.primeQ} N-independent C_ss`)
-    assertClose(r.cResLinear, ana.cResLinear, 1e-12, `rung q=${r.primeQ} N-independent C_res`)
+    assertClose(r.cSsBoxSlice, ana.cSsBoxSlice, 1e-12, `rung q=${r.primeQ} N-independent C_ss^{box}`)
+    assertClose(r.cResBoxSlice, ana.cResBoxSlice, 1e-12, `rung q=${r.primeQ} N-independent C_res^{box}`)
     assert(r.rate4d > 1 / 31394, `rung q=${r.primeQ} positive constant 4D rate`)
   }
 
@@ -210,27 +214,40 @@ async function main(): Promise<void> {
   }
 
   const ss = tsRes.part1SingleShotExpander.singleShot4DTower
-  assert(ss.roundsT === 3 && ss.rungs.length === 3, '3-rung sustained T=3 4D homological product tower')
+  assert(
+    ss.benchmarkFamily === 'open_boundary_4d_repetition_homological_product_k1',
+    '4D benchmark explicitly labeled as open-boundary repetition homological product (k=1)',
+  )
+  assert(ss.roundsT === 3 && ss.rungs.length === 3, '3-rung sustained T=3 4D repetition homological product benchmark')
   for (const r of ss.rungs) {
     assert(r.metaZOrthViolations === 0, `${r.name} exact M_Z H_Z = 0`)
     assert(r.dSq === r.lengthL * r.lengthL, `${r.name} d = L^2`)
+    for (const pt of r.points) {
+      assert(pt.metaSynViolationRate === 0, `${r.name} p=${pt.pNoise} intact meta-repair achieves 0 meta-syndrome violations`)
+    }
   }
-  assert(ss.maxEmpiricalResOverMSubTh < 25 && ss.maxEmpiricalResOverMSubTh < ana.cResLinear / 10, 'Empirical |e_res|/|m| strictly O(1) << C_res')
-  assert(ss.subThresholdCrossingP020, 'Sub-threshold crossing at p=0.010..0.020 (L3,L4 < L2 failures and L2 > L3 > L4 residual ratio)')
+  assert(ss.maxEmpiricalResOverMSubTh < 25, 'Empirical open-boundary rep-code |e_res|/|m| stays strictly O(1) (< 25)')
+  assert(ss.subThresholdCrossingP020, 'Sub-threshold crossing at p=0.010 (L3,L4 < L2 failures) and p=0.020 (L2 > L3 > L4 residual ratio)')
   assert(ss.superThresholdCrossingP075, 'Strict 3-rung super-threshold degradation at p=0.075 (L2 < L3 < L4)')
   const l3p020 = at(at(ss.rungs, 1).points, 3)
   const l4p002 = at(at(ss.rungs, 2).points, 0)
+  assertClose(
+    ss.noMetaControlL3P020.meanRawMeasRate,
+    l3p020.meanRawMeasRate,
+    1e-12,
+    'Paired RNG stream between intact L=3 p=0.020 and no-meta control',
+  )
   assert(
     ss.noMetaControlL3P020.metaSynViolationRate > 0.90 &&
-      l3p020.metaSynViolationRate < 0.05 &&
+      l3p020.metaSynViolationRate === 0 &&
       ss.noMetaControlL3P020.meanResMeasRate > l3p020.meanResMeasRate &&
       l4p002.meanRawMeasRate > l4p002.meanResMeasRate * 4.0,
-    'Meta-check repair eliminates >90% measurement syndrome violations, lowers L3 residual meas rate, and suppresses L4 p=0.002 raw->res meas rate >4x',
+    'Meta-check repair eliminates >90% measurement syndrome violations on paired stream, lowers L3 residual meas rate, and suppresses L4 p=0.002 raw->res meas rate >4x',
   )
   logGate(
     'SSRL-1',
-    'Asymptotic Single-Shot Soundness on X^{17, q} and 3-Rung 4D Crossing',
-    `alpha_cl=${ana.alphaClPrimal.toFixed(6)}, C_res=${ana.cResLinear.toFixed(2)}, 3/3 live LPS coboundary pass, p=0.020 |e_res|/|m| ${at(at(ss.rungs, 0).points, 3).meanResOverM.toFixed(3)}>${l3p020.meanResOverM.toFixed(3)}>${at(at(ss.rungs, 2).points, 3).meanResOverM.toFixed(3)}`,
+    'Box-Slice Single-Shot Soundness on X^{17, q} and Open-Boundary 4D Rep-Code Benchmark',
+    `alpha_cl=${ana.alphaClPrimal.toFixed(6)}, C_res^box=${ana.cResBoxSlice.toFixed(2)}, 3/3 live LPS pass, 0% intact meta violations, p=0.020 |e_res|/|m| ${at(at(ss.rungs, 0).points, 3).meanResOverM.toFixed(3)}>${l3p020.meanResOverM.toFixed(3)}>${at(at(ss.rungs, 2).points, 3).meanResOverM.toFixed(3)}`,
     t1,
   )
 
@@ -246,14 +263,16 @@ async function main(): Promise<void> {
   const p11 = at(ladder, 3)
   const p23 = at(ladder, 7)
   assert(p3.primeP === 3 && p3.commutingPairs === 108 && p3.oppositePairOrder === 2 && !p3.radius3Exact, 'p=3 stops at radius 1')
-  assert(p5.primeP === 5 && p5.commutingPairs === 96 && p5.b3Size === 8066 && !p5.radius3Exact, 'p=5 stops at radius 2')
+  assert(p5.primeP === 5 && p5.commutingPairs === 96 && p5.oppositePairTrace2dModP === 4 && p5.b3Size === 8066 && !p5.radius3Exact, 'p=5 stops at radius 2')
   assert(
     p7.primeP === 7 && p7.orthogonalInvolutions === 24 && p7.commutingPairs === 96 &&
-      p7.oppositePairOrder === 3 && p7.b3Size === 8557 && p7.b3Collisions === 300 && !p7.radius3Exact,
-    'p=7 exact opposite-pair order-3 obstruction gives 300 B_3 collisions (stops at radius 2)',
+      p7.oppositePairOrder === 3 && p7.oppositePairTrace5dModP === 2 && p7.oppositePairTrace2dModP === 6 &&
+      p7.b3Size === 8557 && p7.b3Collisions === 300 && !p7.radius3Exact,
+    'p=7 exact opposite-pair 2-plane trace 34=-1 (6 mod 7) and order-3 obstruction gives 300 B_3 collisions',
   )
   assert(
     p11.primeP === 11 && p11.orthogonalInvolutions === 24 && p11.commutingPairs === 96 &&
+      p11.oppositePairOrder === 6 && p11.oppositePairTrace2dModP === 1 &&
       p11.b3Size === 8857 && p11.b3Collisions === 0 && p11.radius3Exact &&
       p11.b4Checked && p11.b4Size === 159649 && p11.b4Collisions === 2400 && !p11.radius4Exact,
     'p=11 first exact radius-3 congruence quotient (|B_3|=8857 exact, first collision at dist 4)',
@@ -265,8 +284,10 @@ async function main(): Promise<void> {
   const b3Info = tsRes.part2Radius3Quotients.exactB3BallO5F11
   assert(
     b3Info.nSites === 8857 && b3Info.undirected4CyclesOrigin === 96 &&
-      b3Info.undirected6CyclesOrigin === 2304 && b3Info.commutingTriplesOrigin === 96 && b3Info.cubesPerVertex === 12,
-    'Exact B_3 ball census: 8857 sites, 96 4-cycles/v, 2304 6-cycles/v, 96 triples, 12 3-cubes/v',
+      b3Info.undirected6CyclesOrigin === 2304 && b3Info.commutingTriplesOrigin === 96 &&
+      b3Info.squaresPerVertex === 24 && b3Info.cubesThroughVertex === 96 && b3Info.cubesPerVertex === 12 &&
+      b3Info.plaquettesPerEdge === 8 && b3Info.plaquetteAdjacencyDegree === 24,
+    'Exact B_3 ball census: 8857 sites, 96 squares through v (24/v), 2304 6-cycles through v, 96 cubes through v (12/v), 8 plaq/edge, Delta_plaq=24',
   )
   const g16 = tsRes.part2Radius3Quotients.cayleyG16384
   const g64 = tsRes.part2Radius3Quotients.cayleyG65536
@@ -279,22 +300,20 @@ async function main(): Promise<void> {
       g64.allVerticesVerified && g64.b3Size === 6242 && g64.b3Size > g16.b3Size,
     'G_65536 non-abelian Cayley quotient strictly reduces B_3 collisions vs G_16384 (6242 > 4762)',
   )
+  for (const pt of tsRes.part2Radius3Quotients.mcIsingG16384) {
+    assert(pt.hotColdSigma < 3.0 && pt.nEff > 5, `G_16384 MC thermalized at beta=${pt.beta} (sigma=${pt.hotColdSigma.toFixed(2)}, nEff=${pt.nEff.toFixed(1)})`)
+  }
   const mc64 = tsRes.part2Radius3Quotients.mcIsingG65536
   const mc64Low = at(mc64, 0)
   const mc64Crit = at(mc64, 2)
-  const mc64Crit2 = at(mc64, 3)
   const mc64High = at(mc64, 5)
   assert(mc64Low.meanAbsM < 0.05 && mc64High.meanAbsM > 0.65 && mc64High.antipodeCorr > 0.40, 'G_65536 paramagnetic -> ferromagnetic transition')
-  const mc64PeakChi = Math.max(mc64Crit.susceptibility, mc64Crit2.susceptibility)
   assert(
-    mc64PeakChi > mc64High.susceptibility * 10 && (ALLOW_SMOKE || mc64PeakChi > mc64Low.susceptibility * 4),
-    `G_65536 chi peak near beta=0.0435..0.0445 (peak=${mc64PeakChi.toFixed(2)}, low=${mc64Low.susceptibility.toFixed(2)}, high=${mc64High.susceptibility.toFixed(2)})`,
+    mc64Crit.susceptibility > mc64Low.susceptibility * 10 && mc64Crit.susceptibility > mc64High.susceptibility * 10,
+    `G_65536 sharp chi peak at beta=0.0435 (${mc64Crit.susceptibility.toFixed(2)} vs low=${mc64Low.susceptibility.toFixed(2)}, high=${mc64High.susceptibility.toFixed(2)})`,
   )
   for (const pt of mc64) {
-    assert(pt.nEff > 5, `G_65536 MC effective samples at beta=${pt.beta} (nEff=${pt.nEff.toFixed(1)})`)
-    if (!ALLOW_SMOKE) {
-      assert(pt.hotColdSigma < 3.6, `G_65536 MC thermalized at beta=${pt.beta} (sigma=${pt.hotColdSigma.toFixed(2)})`)
-    }
+    assert(pt.hotColdSigma < 3.0 && pt.nEff > 5, `G_65536 MC thermalized at beta=${pt.beta} (sigma=${pt.hotColdSigma.toFixed(2)}, nEff=${pt.nEff.toFixed(1)})`)
   }
   const b3Mc = tsRes.part2Radius3Quotients.mcIsingB3FreeVsWired
   const b3Hi = at(b3Mc, 4) // beta = 0.110
@@ -305,7 +324,7 @@ async function main(): Promise<void> {
   logGate(
     'SSRL-2',
     'O^+(5, F_p) Radius-3/4 Congruence Ladder, G_65536 Cayley MC, and B_3 Free-vs-Wired Split',
-    `p=7 obstructs (|B_3|=8557), p=11 exact R3 (|B_3|=8857), p=23 exact R4 (|B_4|=162049), G_65536 chi(0.0435)=${mc64Crit.susceptibility.toFixed(2)}, B_3 split(0.110)=${b3Hi.wiredMinusFreeCore.toFixed(3)}`,
+    `p=7 tr_2D=6 (ord 3, |B_3|=8557), p=11 exact R3 (Delta_plaq=24), p=23 exact R4, G_65536 chi(0.0435)=${mc64Crit.susceptibility.toFixed(2)} (max sigma=${Math.max(...mc64.map((x) => x.hotColdSigma)).toFixed(2)}), B_3 split=${b3Hi.wiredMinusFreeCore.toFixed(3)}`,
     t2,
   )
 
@@ -328,30 +347,40 @@ async function main(): Promise<void> {
     '4-cycle SAW lower bound strictly improves Bethe atanh(1/23)',
   )
   assert(
-    pinch.hEdgeCertifiedLower > 12.55 &&
+    pinch.hEdgeU4KernelLower > 12.554 &&
+      pinch.isingBetaFkFreeU4KernelUpper < 0.074 &&
+      pinch.potts3BetaFkFreeU4KernelUpper < 0.215 &&
+      pinch.hEdgeCertifiedLower > pinch.hEdgeU4KernelLower &&
       pinch.isingBetaFkFreeUpper < 0.074 &&
       pinch.potts3BetaFkFreeUpper < 0.215 &&
       pinch.isingFkFreeImprovementFactor > 34.0 &&
       pinch.potts3FkFreeImprovementFactor > 27.0,
-    'Grimmett + Benjamini-Schramm FK-free upper bounds slash legacy Peierls by > 34x (Ising) and > 27x (Potts-3)',
+    'Kernel-proved U_4 and U_7 refinement Grimmett + Benjamini-Schramm FK-free ceilings slash legacy Peierls by > 34x (Ising) and > 27x (Potts-3)',
   )
   assert(
-    pinch.isingPeierlsLroTightened < pinch.isingLegacyPeierlsV219 &&
+    pinch.plaquetteAdjacencyDegree === 24 &&
+      Math.abs(pinch.plaquetteCutsetMu - 61.15630675) < 1e-6 &&
+      pinch.isingPeierlsLroTightened < 2.4 &&
+      pinch.potts3PeierlsLroTightened < 5.21 &&
+      pinch.isingPeierlsLroTightened < pinch.isingLegacyPeierlsV219 &&
       pinch.potts3PeierlsLroTightened < pinch.potts3LegacyPeierlsV219,
-    'Tightened Klarner Peierls LRO upper bounds improve v2.19.0 Peierls ceilings',
+    'Babson-Benjamini + Grimmett free-boundary plaquette-cutset LRO ceilings (Delta_plaq=24) prove < 2.40 (Ising) and < 5.21 (Potts-3)',
   )
+  assertClose(pinch.potts3BetaUBethe, 0.118014678783623, 1e-9, 'Exact Potts-3 Bethe wired beta_u')
+  assertClose(pinch.potts3BetaFkFreeBethe, Math.log(25 / 22), 1e-12, 'Exact Potts-3 Bethe FK-free ln(25/22)')
+  assertClose(pinch.betaSgBetheReference, Math.atanh(1 / Math.sqrt(23)), 1e-12, 'Separate Bethe-tree beta_SG reference')
   assert(
     pinch.isingBetaCvm3CubeQ3 > pinch.isingBetaCvm4Cyc &&
       pinch.isingBetaCvm4Cyc > pinch.saw4Cyc.betaUSaw4CycLower &&
       pinch.isingBetaCvm3CubeQ3 < pinch.isingBetaFkFreeUpper &&
-      pinch.isingBetaFkFreeUpper < pinch.betaSgBetheReference &&
-      pinch.betaSgBetheReference < pinch.isingPeierlsLroTightened,
-    'Strict critical-temperature ordering: SAW_4cyc < CVM_4cyc < CVM_Q3 < FK_free_upper < beta_SG < Peierls_LRO',
+      pinch.isingBetaFkFreeUpper < pinch.isingBetaFkFreeU4KernelUpper &&
+      pinch.isingBetaFkFreeU4KernelUpper < pinch.isingPeierlsLroTightened,
+    'Proved loopy {3,4,3,4} chain (without unproved Bethe beta_SG): SAW_4cyc < CVM_4cyc < CVM_Q3 < FK_free(U_7) < FK_free(U_4) < Peierls_LRO',
   )
   logGate(
     'SSRL-3',
     'Order-of-Magnitude Analytic Pinch and 3-Cube Q_3 Kikuchi CVM Ladder',
-    `beta_u >= ${pinch.saw4Cyc.betaUSaw4CycLower.toFixed(9)}, CVM_4=${pinch.isingBetaCvm4Cyc.toFixed(9)}, CVM_Q3=${pinch.isingBetaCvm3CubeQ3.toFixed(9)}, beta_FK_free <= ${pinch.isingBetaFkFreeUpper.toFixed(6)} (${pinch.isingFkFreeImprovementFactor.toFixed(2)}x tighter), LRO <= ${pinch.isingPeierlsLroTightened.toFixed(4)}`,
+    `beta_u >= ${pinch.saw4Cyc.betaUSaw4CycLower.toFixed(9)}, CVM_Q3=${pinch.isingBetaCvm3CubeQ3.toFixed(9)}, FK_free(U4/U7)<=${pinch.isingBetaFkFreeU4KernelUpper.toFixed(6)}/${pinch.isingBetaFkFreeUpper.toFixed(6)}, LRO<=${pinch.isingPeierlsLroTightened.toFixed(6)} (Ising) / ${pinch.potts3PeierlsLroTightened.toFixed(6)} (Potts-3)`,
     t3,
   )
 
@@ -373,10 +402,11 @@ async function main(): Promise<void> {
   const TOL = 1e-9
 
   // Part 1 parity
+  assert(ana.soundnessScope === rsRes.part1SingleShotExpander.analyticalTower.soundnessScope, 'parity soundnessScope')
   assertClose(ana.alphaClPrimal, rsRes.part1SingleShotExpander.analyticalTower.alphaClPrimal, TOL, 'parity alphaClPrimal')
   assertClose(ana.alphaClDual, rsRes.part1SingleShotExpander.analyticalTower.alphaClDual, TOL, 'parity alphaClDual')
-  assertClose(ana.cSsLinear, rsRes.part1SingleShotExpander.analyticalTower.cSsLinear, TOL, 'parity cSsLinear')
-  assertClose(ana.cResLinear, rsRes.part1SingleShotExpander.analyticalTower.cResLinear, TOL, 'parity cResLinear')
+  assertClose(ana.cSsBoxSlice, rsRes.part1SingleShotExpander.analyticalTower.cSsBoxSlice, TOL, 'parity cSsBoxSlice')
+  assertClose(ana.cResBoxSlice, rsRes.part1SingleShotExpander.analyticalTower.cResBoxSlice, TOL, 'parity cResBoxSlice')
   for (let i = 0; i < cob.length; i++) {
     const a = at(cob, i)
     const b = at(rsRes.part1SingleShotExpander.liveCoboundaryExpansion, i)
@@ -385,6 +415,7 @@ async function main(): Promise<void> {
     assertClose(a.minDualRatio, b.minDualRatio, TOL, `parity cob[${i}] minDual`)
     assertClose(a.meanDualRatio, b.meanDualRatio, TOL, `parity cob[${i}] meanDual`)
   }
+  assert(ss.benchmarkFamily === rsRes.part1SingleShotExpander.singleShot4DTower.benchmarkFamily, 'parity benchmarkFamily')
   for (let ri = 0; ri < ss.rungs.length; ri++) {
     const ar = at(ss.rungs, ri)
     const br = at(rsRes.part1SingleShotExpander.singleShot4DTower.rungs, ri)
@@ -400,10 +431,18 @@ async function main(): Promise<void> {
     const b = at(rsRes.part2Radius3Quotients.congruencePrimeLadder, i)
     assert(
       a.primeP === b.primeP && a.b3Size === b.b3Size && a.b4Size === b.b4Size &&
-        a.oppositePairOrder === b.oppositePairOrder && a.radius3Exact === b.radius3Exact && a.radius4Exact === b.radius4Exact,
+        a.oppositePairOrder === b.oppositePairOrder &&
+        a.oppositePairTrace5dModP === b.oppositePairTrace5dModP &&
+        a.oppositePairTrace2dModP === b.oppositePairTrace2dModP &&
+        a.radius3Exact === b.radius3Exact && a.radius4Exact === b.radius4Exact,
       `parity prime ladder p=${a.primeP}`,
     )
   }
+  assert(
+    b3Info.plaquetteAdjacencyDegree === rsRes.part2Radius3Quotients.exactB3BallO5F11.plaquetteAdjacencyDegree &&
+      b3Info.plaquettesPerEdge === rsRes.part2Radius3Quotients.exactB3BallO5F11.plaquettesPerEdge,
+    'parity exactB3BallO5F11 plaquette degree',
+  )
   assert(g16.b3Size === rsRes.part2Radius3Quotients.cayleyG16384.b3Size, 'parity G_16384 b3Size')
   assert(g64.b3Size === rsRes.part2Radius3Quotients.cayleyG65536.b3Size, 'parity G_65536 b3Size')
   assertMcParity(tsRes.part2Radius3Quotients.mcIsingG16384, rsRes.part2Radius3Quotients.mcIsingG16384, TOL, 'parity mcIsingG16384')
@@ -420,11 +459,19 @@ async function main(): Promise<void> {
   const rsPinch = rsRes.part3LoopyBetaFPinch
   assertClose(pinch.saw4Cyc.lambda4Cyc, rsPinch.saw4Cyc.lambda4Cyc, TOL, 'parity lambda4Cyc')
   assertClose(pinch.saw4Cyc.betaUSaw4CycLower, rsPinch.saw4Cyc.betaUSaw4CycLower, TOL, 'parity betaUSaw4CycLower')
+  assertClose(pinch.hEdgeU4KernelLower, rsPinch.hEdgeU4KernelLower, TOL, 'parity hEdgeU4KernelLower')
+  assertClose(pinch.isingBetaFkFreeU4KernelUpper, rsPinch.isingBetaFkFreeU4KernelUpper, TOL, 'parity isingBetaFkFreeU4KernelUpper')
+  assertClose(pinch.potts3BetaFkFreeU4KernelUpper, rsPinch.potts3BetaFkFreeU4KernelUpper, TOL, 'parity potts3BetaFkFreeU4KernelUpper')
   assertClose(pinch.isingBetaFkFreeUpper, rsPinch.isingBetaFkFreeUpper, TOL, 'parity isingBetaFkFreeUpper')
   assertClose(pinch.potts3BetaFkFreeUpper, rsPinch.potts3BetaFkFreeUpper, TOL, 'parity potts3BetaFkFreeUpper')
+  assert(pinch.plaquetteAdjacencyDegree === rsPinch.plaquetteAdjacencyDegree, 'parity plaquetteAdjacencyDegree')
+  assertClose(pinch.plaquetteCutsetMu, rsPinch.plaquetteCutsetMu, TOL, 'parity plaquetteCutsetMu')
   assertClose(pinch.isingPeierlsLroTightened, rsPinch.isingPeierlsLroTightened, TOL, 'parity isingPeierlsLroTightened')
+  assertClose(pinch.potts3PeierlsLroTightened, rsPinch.potts3PeierlsLroTightened, TOL, 'parity potts3PeierlsLroTightened')
   assertClose(pinch.isingBetaCvm4Cyc, rsPinch.isingBetaCvm4Cyc, TOL, 'parity isingBetaCvm4Cyc')
   assertClose(pinch.isingBetaCvm3CubeQ3, rsPinch.isingBetaCvm3CubeQ3, TOL, 'parity isingBetaCvm3CubeQ3')
+  assertClose(pinch.potts3BetaUBethe, rsPinch.potts3BetaUBethe, TOL, 'parity potts3BetaUBethe')
+  assertClose(pinch.potts3BetaFkFreeBethe, rsPinch.potts3BetaFkFreeBethe, TOL, 'parity potts3BetaFkFreeBethe')
 
   logGate(
     'SSRL-4',
@@ -441,8 +488,8 @@ async function main(): Promise<void> {
   const leanRaw = readFileSync(LEAN_PATH, 'utf8')
   const leanLines = leanRaw.split(/\r?\n/)
   assert(leanLines[0]?.trim() === 'module', 'Lean line 1 is `module`')
-  const top58 = leanLines.slice(0, 58).join('\n')
-  assert(top58.includes('Scope:') && top58.includes('Does not prove:') && top58.includes('-/'), 'Lean header docstring closes before line 58')
+  const top70 = leanLines.slice(0, 70).join('\n')
+  assert(top70.includes('Scope:') && top70.includes('Does not prove:') && top70.includes('-/'), 'Lean header docstring closes before line 70')
   assert(leanRaw.includes('set_option autoImplicit false'), 'Lean sets autoImplicit false')
   assert(
     leanRaw.includes('namespace Vibe') &&
@@ -496,11 +543,15 @@ async function main(): Promise<void> {
 
   const fullRust = JSON.parse(readFileSync(RUST_FULL_JSON, 'utf8')) as FullSsrlResult
   assert(noteTxt.includes(fullRust.part1SingleShotExpander.analyticalTower.alphaClPrimal.toFixed(9)), 'Dossier syncs alphaClPrimal')
-  assert(noteTxt.includes(fullRust.part1SingleShotExpander.analyticalTower.cResLinear.toFixed(6)), 'Dossier syncs cResLinear')
+  assert(noteTxt.includes(fullRust.part1SingleShotExpander.analyticalTower.cResBoxSlice.toFixed(6)), 'Dossier syncs cResBoxSlice')
   assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.saw4Cyc.betaUSaw4CycLower.toFixed(12)), 'Dossier syncs betaUSaw4CycLower')
+  assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.isingBetaFkFreeU4KernelUpper.toFixed(9)), 'Dossier syncs isingBetaFkFreeU4KernelUpper')
   assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.isingBetaFkFreeUpper.toFixed(9)), 'Dossier syncs isingBetaFkFreeUpper')
   assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.isingBetaCvm3CubeQ3.toFixed(12)), 'Dossier syncs isingBetaCvm3CubeQ3')
   assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.isingPeierlsLroTightened.toFixed(6)), 'Dossier syncs isingPeierlsLroTightened')
+  assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.potts3PeierlsLroTightened.toFixed(6)), 'Dossier syncs potts3PeierlsLroTightened')
+  assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.potts3BetaUBethe.toFixed(9)), 'Dossier syncs potts3BetaUBethe')
+  assert(noteTxt.includes(fullRust.part3LoopyBetaFPinch.potts3BetaFkFreeBethe.toFixed(9)), 'Dossier syncs potts3BetaFkFreeBethe')
 
   const privateRules: readonly RegExp[] = [
     /\/(Users|home)\/[A-Za-z0-9._-]+\//,
@@ -535,8 +586,8 @@ async function main(): Promise<void> {
       description: 'Perturbing local distance delta_0 from 9 down to 8 (< 2 sqrt 17) makes alpha_cl and c_0 negative, breaking linear coboundary soundness',
       run: () => {
         const bad = buildAnalyticalSoundnessTower(8.0)
-        assert(bad.alphaClPrimal < 0 && bad.radiusC0Primal < 0 && bad.cSsLinear < 0, 'M01 negative soundness constants')
-        assertMutantRejected(() => bad.alphaClPrimal > 0 && bad.cResLinear > 0 && bad.cResLinear < 280, 'SSRL-M01')
+        assert(bad.alphaClPrimal < 0 && bad.radiusC0Primal < 0 && bad.cSsBoxSlice < 0, 'M01 negative soundness constants')
+        assertMutantRejected(() => bad.alphaClPrimal > 0 && bad.cResBoxSlice > 0 && bad.cResBoxSlice < 280, 'SSRL-M01')
       },
     },
     {
@@ -632,20 +683,30 @@ async function main(): Promise<void> {
     },
     {
       id: 'SSRL-M10',
-      name: 'weak_cheeger_and_high_temperature_mc_break_fk_pinch_and_ordered_phase',
-      description: 'Perturbing h_E down to 0.5 breaks the <0.0740 FK-free pinch, and running Ising MC at beta=0.010 collapses magnetization <0.15',
+      name: 'weak_cheeger_high_plaquette_degree_and_hot_mc_break_pinch_and_ordered_phase',
+      description: 'Perturbing h_E down to 0.5 breaks <0.0740 FK-free pinch, inflating Delta_plaq from 24 to 46 breaks <2.40 Peierls LRO ceiling, and hot MC at beta=0.010 collapses magnetization <0.15',
       run: () => {
-        const badPinch = computeLoopyBetaFPinch({ hEdgeOverride: 0.5 })
+        const badPinch = computeLoopyBetaFPinch({ hEdgeOverride: 0.5, plaquetteAdjDegOverride: 46 })
         const { graph: gAb } = buildNilpotentQuotient('m10_hot', false, { zeroCocycle: true, zeroZShifts: true })
         const hotPt = at(runIsingMcCayley(gAb, [0.01], 2, 4, 4, 1, 1, 90100n), 0)
-        assert(badPinch.isingBetaFkFreeUpper > 0.5 && hotPt.meanAbsM < 0.15, 'M10 weak Cheeger and hot MC')
-        assertMutantRejected(() => badPinch.isingBetaFkFreeUpper < 0.074 && hotPt.meanAbsM > 0.4, 'SSRL-M10')
+        assert(
+          badPinch.isingBetaFkFreeUpper > 0.5 && badPinch.isingPeierlsLroTightened > 2.4 && hotPt.meanAbsM < 0.15,
+          'M10 weak Cheeger, inflated Delta_plaq, and hot MC',
+        )
+        assertMutantRejected(
+          () => badPinch.isingBetaFkFreeUpper < 0.074 && badPinch.isingPeierlsLroTightened < 2.4 && hotPt.meanAbsM > 0.4,
+          'SSRL-M10',
+        )
       },
     },
   ]
 
   const mSummary = await runMutantSuite(mutants)
-  assert(mSummary.total === 10 && mSummary.killed === 10 && mSummary.survived === 0, `Mutants failed: ${mSummary.killed}/${mSummary.total}`)
+  const survivors = mSummary.results.filter((r) => !r.killed).map((r) => `${r.id}: ${r.reason}`).join(' | ')
+  assert(
+    mSummary.total === 10 && mSummary.killed === 10 && mSummary.survived === 0,
+    `Mutants failed: ${mSummary.killed}/${mSummary.total} (${survivors})`,
+  )
   logGate(
     'SSRL-6',
     'Live Perturbed-Computation Negative-Control Mutant Suite',

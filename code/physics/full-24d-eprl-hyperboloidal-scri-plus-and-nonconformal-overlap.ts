@@ -723,15 +723,16 @@ export function findCriticalRapidity(b: Boundary4Simplex, gamma: number): number
     if (evalRe(m1) < evalRe(m2)) lo = m1
     else hi = m2
   }
-  const dh = 1e-5
-  const df = (r: number): number => evalRe(r + dh) - evalRe(r - dh)
+  const dh = 2e-3
+  const df = (r: number): number =>
+    -evalRe(r + 2 * dh) + 8 * evalRe(r + dh) - 8 * evalRe(r - dh) + evalRe(r - 2 * dh)
   let aB = Math.max(0, lo - 1e-4)
   let bB = Math.min(1.6, hi + 1e-4)
   let rCand: number
   if (df(aB) <= 0) rCand = aB
   else if (df(bB) >= 0) rCand = bB
   else {
-    for (let iter = 0; iter < 40; iter++) {
+    for (let iter = 0; iter < 26; iter++) {
       const mid = 0.5 * (aB + bB)
       if (df(mid) > 0) aB = mid
       else bB = mid
@@ -1048,43 +1049,39 @@ function precomputeLnInvBeta(
   return out
 }
 
-export function buildKorobov24dGaussExpPoints(
-  nLat: number,
+const PRIMES_48: readonly number[] = [
+  2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37,
+  41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
+  97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151,
+  157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223,
+]
+
+export function buildQmc24dGaussExpPoints(
+  nPts: number,
   alphaExp: number,
 ): { gaussPts: Float64Array[]; expPts: Float64Array[] } {
-  let a = 181
-  if (nLat === 61) a = 23
-  else if (nLat === 101) a = 37
-  else if (nLat === 127) a = 47
-  else if (nLat === 257) a = 89
-  else if (nLat === 509) a = 181
-  else if (nLat === 1021) a = 373
-
-  const zVec = new Int32Array(48)
-  const shifts = new Int32Array(48)
-  let cur = 1
+  const alphas = new Float64Array(48)
   for (let d = 0; d < 48; d++) {
-    zVec[d] = cur
-    shifts[d] = (d * 17 + 7) % nLat
-    cur = (cur * a) % nLat
+    const s = Math.sqrt(PRIMES_48[d]!)
+    alphas[d] = s - Math.floor(s)
   }
-  const invN = 1 / nLat
   const gaussPts: Float64Array[] = []
   const expPts: Float64Array[] = []
-  for (let k = 0; k < nLat; k++) {
+  for (let k = 0; k < nPts; k++) {
+    const kf = k + 1
     const z = new Float64Array(24)
     let zNormSq = 0
     for (let d = 0; d < 24; d++) {
-      const m = (k * zVec[d]! + shifts[d]!) % nLat
-      const u = (m + 0.5) * invN
+      const x = 0.5 + kf * alphas[d]!
+      const u = Math.min(1 - 1e-6, Math.max(1e-6, x - Math.floor(x)))
       const val = invNormCdf(u)
       z[d] = val
       zNormSq += val * val
     }
     let r1 = 0
     for (let d = 24; d < 48; d++) {
-      const m = (k * zVec[d]! + shifts[d]!) % nLat
-      const u = (m + 0.5) * invN
+      const x = 0.5 + kf * alphas[d]!
+      const u = Math.min(1 - 1e-6, Math.max(1e-6, x - Math.floor(x)))
       r1 += -Math.log(u)
     }
     const scaleE = r1 / alphaExp / Math.max(1e-15, Math.sqrt(zNormSq))
@@ -1145,7 +1142,7 @@ export function build24dLefschetzThimble(
   const val0 = evalK(zeroX)
   const evalS = (x: Float64Array): C64 => cScale(cLn(cDiv(evalK(x), val0)), 1 / lamRef)
 
-  const eps = 3e-3
+  const eps = 8e-3
   const invEps2 = 1 / (eps * eps)
   const hRe = new Float64Array(24 * 24)
   const hIm = new Float64Array(24 * 24)
@@ -1494,13 +1491,18 @@ export interface TwoSimplexGluingReport {
   readonly exactTheta1: number
   readonly exactTheta2: number
   readonly exactGluedDihedralSum: number
+  readonly exactCrossOrientationDiff: number
   readonly schlafliIdentityErr: number
   readonly extractedPeakThetaExt: number
   readonly peakThetaRelErr: number
-  readonly ampFlatDeficitZero: number
-  readonly ampCurvedDeficit035: number
-  readonly ampCurvedDeficit060: number
-  readonly flatToCurvedSuppressionRatio: number
+  readonly ampMatchedZeroMismatch: number
+  readonly ampDetuned035: number
+  readonly ampDetuned060: number
+  readonly matchedToDetunedRatio: number
+  readonly ampFullBranchAtSum: number
+  readonly ampFullBranchAtDiff: number
+  readonly ampFullBranchAtDetuned: number
+  readonly fullBranchSumToDetunedRatio: number
 }
 
 export interface Part1Full24DEprlReport {
@@ -1537,25 +1539,25 @@ export function makeBoostedGs(b: Boundary4Simplex, r: number): Mat2C[] {
 }
 
 export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
-  const gamma = 0.7
-  const lambdas = [4, 8, 12, 16]
-  const sigmaStrata = [1 / Math.sqrt(4), 1 / Math.sqrt(8), 1 / Math.sqrt(12), 1 / Math.sqrt(16)]
+  const gamma = 0.35
+  const lambdas = [10, 14, 18, 22]
+  const sigmaStrata = [1 / Math.sqrt(10), 1 / Math.sqrt(14), 1 / Math.sqrt(18), 1 / Math.sqrt(22)]
   const nLat = isSmoke ? 257 : 509
   const nGlPanel = isSmoke ? 8 : 10
-  const alphaExp = 8.0
-  const { gaussPts, expPts } = buildKorobov24dGaussExpPoints(nLat, alphaExp)
+  const alphaExp = 16.0
+  const { gaussPts, expPts } = buildQmc24dGaussExpPoints(nLat, alphaExp)
   const nQmcSamples = (sigmaStrata.length + 1) * 2 * gaussPts.length
 
-  const bLor = buildSimplexFromAreas(2.75, 1.0, 0.0)
+  const bLor = buildSimplexFromAreas(5.5, 2.0, 0.0)
   const rStar = findCriticalRapidity(bLor, gamma)
   const exactRapidityErr = Math.abs(rStar - bLor.exactBoostRapidity)
   const gsPlus = makeBoostedGs(bLor, rStar)
   const gsMinus = makeBoostedGs(bLor, -rStar)
 
-  const tblPlus = buildFeynmanCp1TableEx(bLor, gsPlus, gamma, nGlPanel, false)
-  const tblMinus = buildFeynmanCp1TableEx(bLor, gsMinus, gamma, nGlPanel, false)
-  const thimblePlus = build24dLefschetzThimble(bLor, tblPlus, gsPlus, gamma, 8.0)
-  const thimbleMinus = build24dLefschetzThimble(bLor, tblMinus, gsMinus, gamma, 8.0)
+  const tblPlus = buildFeynmanCp1TableEx(bLor, gsPlus, gamma, nGlPanel, true)
+  const tblMinus = buildFeynmanCp1TableEx(bLor, gsMinus, gamma, nGlPanel, true)
+  const thimblePlus = build24dLefschetzThimble(bLor, tblPlus, gsPlus, gamma, 14.0)
+  const thimbleMinus = build24dLefschetzThimble(bLor, tblMinus, gsMinus, gamma, 14.0)
 
   const { amps: ampsPlus, avgPhase, meanJac } = integrate24dThimbleMis(
     bLor,
@@ -1569,7 +1571,7 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
     sigmaStrata,
     alphaExp,
     1.0,
-    0.04,
+    0.015,
     false,
   )
   const { amps: ampsMinus } = integrate24dThimbleMis(
@@ -1584,7 +1586,7 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
     sigmaStrata,
     alphaExp,
     1.0,
-    -0.04,
+    -0.015,
     false,
   )
   const { amps: ampsAlt } = integrate24dThimbleMis(
@@ -1593,7 +1595,7 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
     gsPlus,
     thimblePlus,
     gamma,
-    [8.0],
+    [14.0],
     gaussPts,
     expPts,
     sigmaStrata,
@@ -1634,20 +1636,34 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
   const powerLawSlope24d = olsFit(xsLn, ysLn).slope
   const slopeRelErrFromNeg12 = Math.abs(powerLawSlope24d - -12) / 12
 
+  // 4-point OLS linear regression across ALL 4 unwrapped phases
   const exactGammaRegge = gamma * bLor.exactReggeAction
   const nR = lorRows.length
-  const dLam = lorRows[nR - 1]!.lambda - lorRows[nR - 2]!.lambda
-  let dArg = lorRows[nR - 1]!.ampPlusArg - lorRows[nR - 2]!.ampPlusArg
-  while (dArg > PI) dArg -= 2 * PI
-  while (dArg <= -PI) dArg += 2 * PI
-  const freqExtracted = dArg / dLam
+  const uArgs: number[] = [lorRows[0]!.ampPlusArg]
+  for (let i = 1; i < nR; i++) {
+    let dArg = lorRows[i]!.ampPlusArg - uArgs[i - 1]!
+    while (dArg > PI) dArg -= 2 * PI
+    while (dArg <= -PI) dArg += 2 * PI
+    uArgs.push(uArgs[i - 1]! + dArg)
+  }
+  const lamsArr = lorRows.map((r) => r.lambda)
+  const freqExtracted = olsFit(lamsArr, uArgs).slope
   const freqRelErr = Math.abs(freqExtracted - exactGammaRegge) / Math.abs(exactGammaRegge)
 
-  const c0Env = lorRows[nR - 1]!.lambda12ScaledPlusAbs
-  const phi0Fit = lorRows[nR - 1]!.ampPlusArg - exactGammaRegge * lorRows[nR - 1]!.lambda
+  // Two-orientation cosine Regge oscillation check across ALL 4 lambda rungs
+  let sumEnv = 0
+  let sumLam = 0
+  let sumArg = 0
+  for (let i = 0; i < nR; i++) {
+    sumEnv += lorRows[i]!.lambda12ScaledPlusAbs
+    sumLam += lamsArr[i]!
+    sumArg += uArgs[i]!
+  }
+  const c0Env = sumEnv / nR
+  const phi0Fit = sumArg / nR - exactGammaRegge * (sumLam / nR)
   let cosErrNum = 0
   let cosErrDen = 0
-  for (let i = 1; i < nR; i++) {
+  for (let i = 0; i < nR; i++) {
     const r = lorRows[i]!
     const pred = 2 * c0Env * Math.cos(exactGammaRegge * r.lambda + phi0Fit)
     const diff = r.lambda12ScaledFullRe - pred
@@ -1656,12 +1672,12 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
   }
   const twoOrientationCosineRelErr = Math.sqrt(cosErrNum / cosErrDen)
 
-  const bNc = buildSimplexFromAreas(2.75, 1.0, 1.15)
+  const bNc = buildSimplexFromAreas(5.5, 2.0, 1.15)
   const rNc = findCriticalRapidity(bNc, gamma)
   const gsNc = makeBoostedGs(bNc, rNc)
   const sNc = sl2cActionRealSaddle(bNc, gsNc, gamma)
-  const tblNc = buildFeynmanCp1TableEx(bNc, gsNc, gamma, nGlPanel, false)
-  const thimbleNc = build24dLefschetzThimble(bNc, tblNc, gsNc, gamma, 8.0)
+  const tblNc = buildFeynmanCp1TableEx(bNc, gsNc, gamma, nGlPanel, true)
+  const thimbleNc = build24dLefschetzThimble(bNc, tblNc, gsNc, gamma, 14.0)
   const { amps: ampsNc } = integrate24dThimbleMis(
     bNc,
     tblNc,
@@ -1674,7 +1690,7 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
     sigmaStrata,
     alphaExp,
     1.0,
-    0.04,
+    0.015,
     false,
   )
   const ncRows: Full24DLambdaRow[] = []
@@ -1698,16 +1714,17 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
   const nonClosureLambda12DecayFactor =
     ncRows[0]!.lambda12ScaledPlusAbs / Math.max(1e-300, ncRows[nR - 1]!.lambda12ScaledPlusAbs)
 
-  // 2-Simplex Gluing (Delta_4^(1) U_tau Delta_4^(2))
-  const lamGlue = 60.0
-  const areaSide1 = 30.0 / lamGlue
-  const areaSide2 = 29.0 / lamGlue
-  const aBaseCenter = 80.0 / lamGlue
+  // 2-Simplex Shared-Tetrahedron Lorentzian Coherent-State Dihedral Composition (Delta_4^(1) U_tau Delta_4^(2))
+  const lamGlue = 120.0
+  const areaSide1 = 60.0 / lamGlue
+  const areaSide2 = 58.0 / lamGlue
+  const aBaseCenter = 160.0 / lamGlue
   const b1Ref = buildSimplexFromAreas(aBaseCenter, areaSide1, 0.0)
   const b2Ref = buildSimplexFromAreas(aBaseCenter, areaSide2, 0.0)
   const exactTheta1 = b1Ref.exactBoostRapidity
   const exactTheta2 = b2Ref.exactBoostRapidity
   const exactGluedSum = exactTheta1 + exactTheta2
+  const exactCrossDiff = Math.abs(exactTheta2 - exactTheta1)
 
   const daChk = 1e-5
   const b1P = buildSimplexFromAreas(aBaseCenter + daChk, areaSide1, 0.0)
@@ -1716,15 +1733,16 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
   const schlafliIdentityErr = Math.abs(dsDa - -4 * exactTheta1)
 
   const nGluePts = 7
-  const daStep = 0.5 / lamGlue
-  const alphaGlue = 32.0
-  const { gaussPts: glueGPts, expPts: glueEPts } = buildKorobov24dGaussExpPoints(
+  const daStep = 1.0 / lamGlue
+  const alphaGlue = 45.0
+  const { gaussPts: glueGPts, expPts: glueEPts } = buildQmc24dGaussExpPoints(
     isSmoke ? 127 : 257,
     alphaGlue,
   )
   const glueStrata = [1 / Math.sqrt(lamGlue)]
   const glueJ: number[] = []
-  const glueProd: C64[] = []
+  const glueProdPp: C64[] = []
+  const glueProdFull: C64[] = []
   const glueW: number[] = []
   const centerIdx = nGluePts >> 1
   for (let gi = 0; gi < nGluePts; gi++) {
@@ -1735,54 +1753,55 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
     const s2 = buildSimplexFromAreas(aBase, areaSide2, 0.0)
     const r1 = findCriticalRapidity(s1, gamma)
     const r2 = findCriticalRapidity(s2, gamma)
-    const g1 = makeBoostedGs(s1, r1)
-    const g2 = makeBoostedGs(s2, r2)
-    const gr1 = buildFeynmanCp1TableEx(s1, g1, gamma, nGlPanel, true)
-    const gr2 = buildFeynmanCp1TableEx(s2, g2, gamma, nGlPanel, true)
-    const th1 = build24dLefschetzThimble(s1, gr1, g1, gamma, lamGlue)
-    const th2 = build24dLefschetzThimble(s2, gr2, g2, gamma, lamGlue)
-    const a1V = integrate24dThimbleMis(
-      s1,
-      gr1,
-      g1,
-      th1,
-      gamma,
-      [lamGlue],
-      glueGPts,
-      glueEPts,
-      glueStrata,
-      alphaGlue,
-      1.0,
-      0.02,
-      false,
-    ).amps
-    const a2V = integrate24dThimbleMis(
-      s2,
-      gr2,
-      g2,
-      th2,
-      gamma,
-      [lamGlue],
-      glueGPts,
-      glueEPts,
-      glueStrata,
-      alphaGlue,
-      1.0,
-      0.02,
-      false,
-    ).amps
+    const g1p = makeBoostedGs(s1, r1)
+    const g2p = makeBoostedGs(s2, r2)
+    const g1m = makeBoostedGs(s1, -r1)
+    const g2m = makeBoostedGs(s2, -r2)
+    const gr1p = buildFeynmanCp1TableEx(s1, g1p, gamma, nGlPanel, true)
+    const gr2p = buildFeynmanCp1TableEx(s2, g2p, gamma, nGlPanel, true)
+    const gr1m = buildFeynmanCp1TableEx(s1, g1m, gamma, nGlPanel, true)
+    const gr2m = buildFeynmanCp1TableEx(s2, g2m, gamma, nGlPanel, true)
+    const th1p = build24dLefschetzThimble(s1, gr1p, g1p, gamma, lamGlue)
+    const th2p = build24dLefschetzThimble(s2, gr2p, g2p, gamma, lamGlue)
+    const th1m = build24dLefschetzThimble(s1, gr1m, g1m, gamma, lamGlue)
+    const th2m = build24dLefschetzThimble(s2, gr2m, g2m, gamma, lamGlue)
+    const a1p = integrate24dThimbleMis(
+      s1, gr1p, g1p, th1p, gamma, [lamGlue], glueGPts, glueEPts, glueStrata, alphaGlue, 1.0, 0.02, false,
+    ).amps[0]!
+    const a2p = integrate24dThimbleMis(
+      s2, gr2p, g2p, th2p, gamma, [lamGlue], glueGPts, glueEPts, glueStrata, alphaGlue, 1.0, 0.02, false,
+    ).amps[0]!
+    const a1m = integrate24dThimbleMis(
+      s1, gr1m, g1m, th1m, gamma, [lamGlue], glueGPts, glueEPts, glueStrata, alphaGlue, 1.0, -0.02, false,
+    ).amps[0]!
+    const a2m = integrate24dThimbleMis(
+      s2, gr2m, g2m, th2m, gamma, [lamGlue], glueGPts, glueEPts, glueStrata, alphaGlue, 1.0, -0.02, false,
+    ).amps[0]!
     const wG = (2 * jBulk + 1) * Math.exp(-0.5 * (offset / 1.8) ** 2)
     glueJ.push(jBulk)
-    glueProd.push(cMul(a1V[0]!, a2V[0]!))
+    glueProdPp.push(cMul(a1p, a2p))
+    glueProdFull.push(cMul(cAdd(a1p, a1m), cAdd(a2p, a2m)))
     glueW.push(wG)
   }
 
-  const evalZGlued = (thetaExt: number): number => {
+  const evalZPp = (thetaExt: number): number => {
     let zr = 0
     let zi = 0
     for (let gi = 0; gi < nGluePts; gi++) {
       const ph = cCis(4 * gamma * glueJ[gi]! * thetaExt)
-      const p = glueProd[gi]!
+      const p = glueProdPp[gi]!
+      const w = glueW[gi]!
+      zr += (p.re * ph.re - p.im * ph.im) * w
+      zi += (p.re * ph.im + p.im * ph.re) * w
+    }
+    return Math.hypot(zr, zi)
+  }
+  const evalZFull = (thetaExt: number): number => {
+    let zr = 0
+    let zi = 0
+    for (let gi = 0; gi < nGluePts; gi++) {
+      const ph = cCis(4 * gamma * glueJ[gi]! * thetaExt)
+      const p = glueProdFull[gi]!
       const w = glueW[gi]!
       zr += (p.re * ph.re - p.im * ph.im) * w
       zi += (p.re * ph.im + p.im * ph.re) * w
@@ -1795,7 +1814,7 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
   const nScan = 220
   for (let si = 0; si <= nScan; si++) {
     const th = 0.8 + (2.2 * si) / nScan
-    const zv = evalZGlued(th)
+    const zv = evalZPp(th)
     if (zv > bestZ) {
       bestZ = zv
       bestTh = th
@@ -1807,15 +1826,19 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
   for (let iter = 0; iter < 36; iter++) {
     const m1 = gHi - phiG * (gHi - gLo)
     const m2 = gLo + phiG * (gHi - gLo)
-    if (evalZGlued(m1) < evalZGlued(m2)) gLo = m1
+    if (evalZPp(m1) < evalZPp(m2)) gLo = m1
     else gHi = m2
   }
   const extractedPeakThetaExt = 0.5 * (gLo + gHi)
   const peakThetaRelErr = Math.abs(extractedPeakThetaExt - exactGluedSum) / exactGluedSum
-  const ampFlatDeficitZero = evalZGlued(exactGluedSum)
-  const ampCurvedDeficit035 = evalZGlued(exactGluedSum + 0.35)
-  const ampCurvedDeficit060 = evalZGlued(exactGluedSum + 0.6)
-  const flatToCurvedSuppressionRatio = ampFlatDeficitZero / Math.max(1e-300, ampCurvedDeficit060)
+  const ampMatchedZeroMismatch = evalZPp(exactGluedSum)
+  const ampDetuned035 = evalZPp(exactGluedSum - 0.35)
+  const ampDetuned060 = evalZPp(exactGluedSum - 0.6)
+  const matchedToDetunedRatio = ampMatchedZeroMismatch / Math.max(1e-300, ampDetuned060)
+  const ampFullBranchAtSum = evalZFull(exactGluedSum)
+  const ampFullBranchAtDiff = evalZFull(exactCrossDiff)
+  const ampFullBranchAtDetuned = evalZFull(exactGluedSum - 0.6)
+  const fullBranchSumToDetunedRatio = ampFullBranchAtSum / Math.max(1e-300, ampFullBranchAtDetuned)
 
   return {
     gamma,
@@ -1846,13 +1869,18 @@ export function runPart1Full24dEprl(isSmoke: boolean): Part1Full24DEprlReport {
       exactTheta1,
       exactTheta2,
       exactGluedDihedralSum: exactGluedSum,
+      exactCrossOrientationDiff: exactCrossDiff,
       schlafliIdentityErr,
       extractedPeakThetaExt,
       peakThetaRelErr,
-      ampFlatDeficitZero,
-      ampCurvedDeficit035,
-      ampCurvedDeficit060,
-      flatToCurvedSuppressionRatio,
+      ampMatchedZeroMismatch,
+      ampDetuned035,
+      ampDetuned060,
+      matchedToDetunedRatio,
+      ampFullBranchAtSum,
+      ampFullBranchAtDiff,
+      ampFullBranchAtDetuned,
+      fullBranchSumToDetunedRatio,
     },
   }
 }
@@ -1882,20 +1910,26 @@ export interface HyperboloidalRadialRun {
 export interface Part2HyperboloidalScriReport {
   readonly sScri: number
   readonly tEnd: number
-  readonly d4Order4N64: HyperboloidalRadialRun
-  readonly d4Order4N128: HyperboloidalRadialRun
-  readonly d4Order4N256: HyperboloidalRadialRun
-  readonly z3Order2N64: HyperboloidalRadialRun
-  readonly z3Order2N128: HyperboloidalRadialRun
-  readonly z3Order2N256: HyperboloidalRadialRun
+  readonly d4Order4N80: HyperboloidalRadialRun
+  readonly d4Order4N160: HyperboloidalRadialRun
+  readonly d4Order4N320: HyperboloidalRadialRun
+  readonly d4Sbp42N320: HyperboloidalRadialRun
+  readonly z3Order2N80: HyperboloidalRadialRun
+  readonly z3Order2N160: HyperboloidalRadialRun
+  readonly z3Order2N320: HyperboloidalRadialRun
   readonly d4ConvergenceOrder: number
   readonly z3ConvergenceOrder: number
   readonly dirichletBoxReflectionRatio: number
   readonly sommerfeldBoxReflectionRatio: number
+  readonly l3dCoarse: number
+  readonly l3dFine: number
+  readonly d43dScriAnisotropyCoarse: number
+  readonly z33dScriAnisotropyCoarse: number
+  readonly d4OverZ3IsotropyGainCoarse: number
   readonly d43dScriAnisotropy: number
   readonly z33dScriAnisotropy: number
   readonly d4OverZ3IsotropyGain: number
-  readonly birkhoffL0QuadrupoleNull: number
+  readonly ohSymmetryL0QuadrupoleNull: number
 }
 
 function applySbpD1(u: Float64Array, h: number, order: number, out: Float64Array): void {
@@ -2261,10 +2295,10 @@ export function run3dHyperboloidalIsotropy(
   lGrid: number,
   isD4: boolean,
   axisDir: readonly [number, number, number],
-  isL0Birkhoff: boolean,
+  isL0OhNull: boolean,
 ): number {
   const sScri = 2.6
-  const rBox = 3.6
+  const rBox = 3.8
   const h = (2 * rBox) / (lGrid - 1)
   const l2 = lGrid * lGrid
   const n3 = l2 * lGrid
@@ -2277,7 +2311,7 @@ export function run3dHyperboloidalIsotropy(
   const ax0 = axisDir[0] / an
   const ax1 = axisDir[1] / an
   const ax2 = axisDir[2] / an
-  const wP = 0.55
+  const wP = 0.65
 
   for (let i = 0; i < lGrid; i++) {
     const y0 = coords[i]!
@@ -2288,7 +2322,7 @@ export function run3dHyperboloidalIsotropy(
         const y2 = coords[k]!
         const r2 = y0 * y0 + y1 * y1 + y2 * y2
         const env = Math.exp(-r2 / (wP * wP))
-        const ang = isL0Birkhoff ? 1 : 0.5 * (3 * (y0 * ax0 + y1 * ax1 + y2 * ax2) ** 2 - r2)
+        const ang = isL0OhNull ? 1 : 0.5 * (3 * (y0 * ax0 + y1 * ax1 + y2 * ax2) ** 2 - r2)
         phi[base + k] = 0.5 * ang * env
       }
     }
@@ -2301,40 +2335,120 @@ export function run3dHyperboloidalIsotropy(
   const c12 = invH / 12
   const c2 = 0.5 * invH
   const c12h2 = invH2 / 12
-  const c144h2 = invH2 / 144
+  const c6h2 = invH2 / 6
   const c4h2 = 0.25 * invH2
 
   const rhs = (f: Float64Array, p: Float64Array, of: Float64Array, op: Float64Array): void => {
     for (let i = 0; i < lGrid; i++) {
       const y0 = coords[i]!
-      const edgeI = i < 2 || i >= lGrid - 2
+      const edgeI = i < 1 || i >= lGrid - 1
       for (let j = 0; j < lGrid; j++) {
         const y1 = coords[j]!
-        const edgeIJ = edgeI || j < 2 || j >= lGrid - 2
+        const edgeIJ = edgeI || j < 1 || j >= lGrid - 1
         const base = i * l2 + j * lGrid
         for (let k = 0; k < lGrid; k++) {
           const id = base + k
-          if (edgeIJ || k < 2 || k >= lGrid - 2) {
+          if (edgeIJ || k < 1 || k >= lGrid - 1) {
             of[id] = 0
             op[id] = 0
             continue
           }
           const y2 = coords[k]!
           const rho2 = y0 * y0 + y1 * y1 + y2 * y2
-          const xRaw = Math.sqrt(rho2) * invS
+          const x2 = rho2 * invS2
+          const x = Math.sqrt(x2)
+          const om = 1 - x2
+          const opX = 1 + x2
+          const fc = f[id]!
           let df0: number
           let df1: number
           let df2: number
           let dp0: number
           let dp1: number
           let dp2: number
+          let dxx: number
+          let dyy: number
+          let dzz: number
+          let dxy: number
+          let dxz: number
+          let dyz: number
+          let lap: number
           if (isD4) {
-            df0 = (f[id - 2 * l2]! - 8 * f[id - l2]! + 8 * f[id + l2]! - f[id + 2 * l2]!) * c12
-            df1 = (f[id - 2 * lGrid]! - 8 * f[id - lGrid]! + 8 * f[id + lGrid]! - f[id + 2 * lGrid]!) * c12
-            df2 = (f[id - 2]! - 8 * f[id - 1]! + 8 * f[id + 1]! - f[id + 2]!) * c12
-            dp0 = (p[id - 2 * l2]! - 8 * p[id - l2]! + 8 * p[id + l2]! - p[id + 2 * l2]!) * c12
-            dp1 = (p[id - 2 * lGrid]! - 8 * p[id - lGrid]! + 8 * p[id + lGrid]! - p[id + 2 * lGrid]!) * c12
-            dp2 = (p[id - 2]! - 8 * p[id - 1]! + 8 * p[id + 1]! - p[id + 2]!) * c12
+            const fxP = f[id + l2]!
+            const fxM = f[id - l2]!
+            const fyP = f[id + lGrid]!
+            const fyM = f[id - lGrid]!
+            const fzP = f[id + 1]!
+            const fzM = f[id - 1]!
+            const fpp0 = f[id + l2 + lGrid]!
+            const fpm0 = f[id + l2 - lGrid]!
+            const fmp0 = f[id - l2 + lGrid]!
+            const fmm0 = f[id - l2 - lGrid]!
+            const fp0p = f[id + l2 + 1]!
+            const fp0m = f[id + l2 - 1]!
+            const fm0p = f[id - l2 + 1]!
+            const fm0m = f[id - l2 - 1]!
+            const f0pp = f[id + lGrid + 1]!
+            const f0pm = f[id + lGrid - 1]!
+            const f0mp = f[id - lGrid + 1]!
+            const f0mm = f[id - lGrid - 1]!
+
+            df0 = (2 * (fxP - fxM) + (fpp0 - fmp0) + (fpm0 - fmm0) + (fp0p - fm0p) + (fp0m - fm0m)) * c12
+            df1 = (2 * (fyP - fyM) + (fpp0 - fpm0) + (fmp0 - fmm0) + (f0pp - f0mp) + (f0pm - f0mm)) * c12
+            df2 = (2 * (fzP - fzM) + (fp0p - fp0m) + (fm0p - fm0m) + (f0pp - f0pm) + (f0mp - f0mm)) * c12
+
+            const pxP = p[id + l2]!
+            const pxM = p[id - l2]!
+            const pyP = p[id + lGrid]!
+            const pyM = p[id - lGrid]!
+            const pzP = p[id + 1]!
+            const pzM = p[id - 1]!
+            const ppp0 = p[id + l2 + lGrid]!
+            const ppm0 = p[id + l2 - lGrid]!
+            const pmp0 = p[id - l2 + lGrid]!
+            const pmm0 = p[id - l2 - lGrid]!
+            const pp0p = p[id + l2 + 1]!
+            const pp0m = p[id + l2 - 1]!
+            const pm0p = p[id - l2 + 1]!
+            const pm0m = p[id - l2 - 1]!
+            const p0pp = p[id + lGrid + 1]!
+            const p0pm = p[id + lGrid - 1]!
+            const p0mp = p[id - lGrid + 1]!
+            const p0mm = p[id - lGrid - 1]!
+
+            dp0 = (2 * (pxP - pxM) + (ppp0 - pmp0) + (ppm0 - pmm0) + (pp0p - pm0p) + (pp0m - pm0m)) * c12
+            dp1 = (2 * (pyP - pyM) + (ppp0 - ppm0) + (pmp0 - pmm0) + (p0pp - p0mp) + (p0pm - p0mm)) * c12
+            dp2 = (2 * (pzP - pzM) + (pp0p - pp0m) + (pm0p - pm0m) + (p0pp - p0pm) + (p0mp - p0mm)) * c12
+
+            dxx =
+              (8 * (fxP + fxM - 2 * fc) +
+                (fpp0 + fmp0 - 2 * fyP) +
+                (fpm0 + fmm0 - 2 * fyM) +
+                (fp0p + fm0p - 2 * fzP) +
+                (fp0m + fm0m - 2 * fzM)) *
+              c12h2
+            dyy =
+              (8 * (fyP + fyM - 2 * fc) +
+                (fpp0 + fpm0 - 2 * fxP) +
+                (fmp0 + fmm0 - 2 * fxM) +
+                (f0pp + f0mp - 2 * fzP) +
+                (f0pm + f0mm - 2 * fzM)) *
+              c12h2
+            dzz =
+              (8 * (fzP + fzM - 2 * fc) +
+                (fp0p + fp0m - 2 * fxP) +
+                (fm0p + fm0m - 2 * fxM) +
+                (f0pp + f0pm - 2 * fyP) +
+                (f0mp + f0mm - 2 * fyM)) *
+              c12h2
+            dxy = (fpp0 - fpm0 - fmp0 + fmm0) * c4h2
+            dxz = (fp0p - fp0m - fm0p + fm0m) * c4h2
+            dyz = (f0pp - f0pm - f0mp + f0mm) * c4h2
+            lap =
+              (2 * (fxP + fxM + fyP + fyM + fzP + fzM) +
+                (fpp0 + fpm0 + fmp0 + fmm0 + fp0p + fp0m + fm0p + fm0m + f0pp + f0pm + f0mp + f0mm) -
+                24 * fc) *
+              c6h2
           } else {
             df0 = (f[id + l2]! - f[id - l2]!) * c2
             df1 = (f[id + lGrid]! - f[id - lGrid]!) * c2
@@ -2342,60 +2456,24 @@ export function run3dHyperboloidalIsotropy(
             dp0 = (p[id + l2]! - p[id - l2]!) * c2
             dp1 = (p[id + lGrid]! - p[id - lGrid]!) * c2
             dp2 = (p[id + 1]! - p[id - 1]!) * c2
-          }
-          if (xRaw >= 1) {
-            const yDotDp = y0 * dp0 + y1 * dp1 + y2 * dp2
-            of[id] = p[id]!
-            op[id] = -4 * invS * yDotDp - 4 * invS * p[id]!
-            continue
-          }
-          const x2 = xRaw * xRaw
-          const om = 1 - x2
-          const opX = 1 + x2
-          const fc = f[id]!
-          let dxx: number
-          let dyy: number
-          let dzz: number
-          let dxy: number
-          let dxz: number
-          let dyz: number
-          if (isD4) {
-            dxx = (-f[id - 2 * l2]! + 16 * f[id - l2]! - 30 * fc + 16 * f[id + l2]! - f[id + 2 * l2]!) * c12h2
-            dyy = (-f[id - 2 * lGrid]! + 16 * f[id - lGrid]! - 30 * fc + 16 * f[id + lGrid]! - f[id + 2 * lGrid]!) * c12h2
-            dzz = (-f[id - 2]! + 16 * f[id - 1]! - 30 * fc + 16 * f[id + 1]! - f[id + 2]!) * c12h2
-            const d1yAt = (di: number): number => {
-              const q = id + di * l2
-              return f[q - 2 * lGrid]! - 8 * f[q - lGrid]! + 8 * f[q + lGrid]! - f[q + 2 * lGrid]!
-            }
-            dxy = (d1yAt(-2) - 8 * d1yAt(-1) + 8 * d1yAt(1) - d1yAt(2)) * c144h2
-            const d1zAt = (di: number): number => {
-              const q = id + di * l2
-              return f[q - 2]! - 8 * f[q - 1]! + 8 * f[q + 1]! - f[q + 2]!
-            }
-            dxz = (d1zAt(-2) - 8 * d1zAt(-1) + 8 * d1zAt(1) - d1zAt(2)) * c144h2
-            const d1zY = (dj: number): number => {
-              const q = id + dj * lGrid
-              return f[q - 2]! - 8 * f[q - 1]! + 8 * f[q + 1]! - f[q + 2]!
-            }
-            dyz = (d1zY(-2) - 8 * d1zY(-1) + 8 * d1zY(1) - d1zY(2)) * c144h2
-          } else {
             dxx = (f[id + l2]! - 2 * fc + f[id - l2]!) * invH2
             dyy = (f[id + lGrid]! - 2 * fc + f[id - lGrid]!) * invH2
             dzz = (f[id + 1]! - 2 * fc + f[id - 1]!) * invH2
             dxy = (f[id + l2 + lGrid]! - f[id + l2 - lGrid]! - f[id - l2 + lGrid]! + f[id - l2 - lGrid]!) * c4h2
             dxz = (f[id + l2 + 1]! - f[id + l2 - 1]! - f[id - l2 + 1]! + f[id - l2 - 1]!) * c4h2
             dyz = (f[id + lGrid + 1]! - f[id + lGrid - 1]! - f[id - lGrid + 1]! + f[id - lGrid - 1]!) * c4h2
+            lap = dxx + dyy + dzz
           }
-          const lap = dxx + dyy + dzz
           const yDotDf = y0 * df0 + y1 * df1 + y2 * df2
           const yDotDp = y0 * dp0 + y1 * dp1 + y2 * dp2
           const yHessY = y0 * y0 * dxx + y1 * y1 * dyy + y2 * y2 * dzz + 2 * (y0 * y1 * dxy + y0 * y2 * dxz + y1 * y2 * dyz)
           const massFac = (2 * om * (3 + x2) * invS2) / opX
           const dampFac = ((6 + 2 * x2) * invS) / opX
+          const extSponge = x > 1.25 ? 8 * (x - 1.25) ** 4 : 0
           of[id] = p[id]!
           op[id] =
             -4 * invS * yDotDp -
-            dampFac * p[id]! +
+            (dampFac + extSponge) * p[id]! +
             opX * opX * lap -
             4 * invS2 * yHessY -
             (8 * invS2 + massFac) * yDotDf -
@@ -2445,34 +2523,42 @@ export function run3dHyperboloidalIsotropy(
   }
   const y20Norm = Math.sqrt(5 / (16 * PI))
 
-  const interpLinear = (field: Float64Array, x0: number, x1: number, x2: number): number => {
+  const lag4W = (t: number): readonly [number, number, number, number] => [
+    (-t * (t - 1) * (t - 2)) / 6,
+    ((t + 1) * (t - 1) * (t - 2)) / 2,
+    (-(t + 1) * t * (t - 2)) / 2,
+    ((t + 1) * t * (t - 1)) / 6,
+  ]
+  const interpCubic = (field: Float64Array, x0: number, x1: number, x2: number): number => {
     const fx = (x0 + rBox) / h
     const fy = (x1 + rBox) / h
     const fz = (x2 + rBox) / h
-    const ix = Math.min(lGrid - 2, Math.floor(fx))
-    const iy = Math.min(lGrid - 2, Math.floor(fy))
-    const iz = Math.min(lGrid - 2, Math.floor(fz))
-    const tx = fx - ix
-    const ty = fy - iy
-    const tz = fz - iz
-    const b00 = ix * l2 + iy * lGrid + iz
-    const b10 = b00 + l2
-    const b01 = b00 + lGrid
-    const b11 = b10 + lGrid
-    const c00 = field[b00]! * (1 - tx) + field[b10]! * tx
-    const c10 = field[b01]! * (1 - tx) + field[b11]! * tx
-    const c01 = field[b00 + 1]! * (1 - tx) + field[b10 + 1]! * tx
-    const c11 = field[b01 + 1]! * (1 - tx) + field[b11 + 1]! * tx
-    const c0 = c00 * (1 - ty) + c10 * ty
-    const c1 = c01 * (1 - ty) + c11 * ty
-    return c0 * (1 - tz) + c1 * tz
+    const ix = Math.max(1, Math.min(lGrid - 3, Math.floor(fx)))
+    const iy = Math.max(1, Math.min(lGrid - 3, Math.floor(fy)))
+    const iz = Math.max(1, Math.min(lGrid - 3, Math.floor(fz)))
+    const wx = lag4W(fx - ix)
+    const wy = lag4W(fy - iy)
+    const wz = lag4W(fz - iz)
+    let s = 0
+    for (let a = 0; a < 4; a++) {
+      let sy = 0
+      const baseA = (ix + a - 1) * l2
+      for (let b = 0; b < 4; b++) {
+        let sz = 0
+        const baseAB = baseA + (iy + b - 1) * lGrid + (iz - 1)
+        for (let c = 0; c < 4; c++) sz += wz[c]! * field[baseAB + c]!
+        sy += wy[b]! * sz
+      }
+      s += wx[a]! * sy
+    }
+    return s
   }
 
   const extractL20NewsOnScri = (pField: Float64Array): number => {
     let projSum = 0
     for (let qi = 0; qi < quadPts.length; qi++) {
       const q = quadPts[qi]!
-      const val = sScri * interpLinear(pField, sScri * q.n0, sScri * q.n1, sScri * q.n2)
+      const val = sScri * interpCubic(pField, sScri * q.n0, sScri * q.n1, sScri * q.n2)
       const cosA = q.n0 * ax0 + q.n1 * ax1 + q.n2 * ax2
       const y20 = y20Norm * (3 * cosA * cosA - 1)
       projSum += q.wt * val * y20
@@ -2481,7 +2567,7 @@ export function run3dHyperboloidalIsotropy(
   }
 
   const tEnd3d = 1.4
-  const nSteps = Math.ceil(tEnd3d / (0.055 * h))
+  const nSteps = Math.ceil(tEnd3d / (0.045 * h))
   const dt = tEnd3d / nSteps
   const k1f = new Float64Array(n3)
   const k1p = new Float64Array(n3)
@@ -2534,31 +2620,41 @@ function l2Diff(a: Float64Array, b: Float64Array): number {
 export function runPart2HyperboloidalScri(isSmoke: boolean): Part2HyperboloidalScriReport {
   const sScri = 4.0
   const tEnd = 15.0
-  const { run: d464, newsSamples: nD464 } = runHyperboloidalRadial(80, sScri, tEnd, 4, 2, true)
-  const { run: d4128, newsSamples: nD4128 } = runHyperboloidalRadial(160, sScri, tEnd, 4, 2, true)
-  const { run: d4256, newsSamples: nD4256 } = runHyperboloidalRadial(320, sScri, tEnd, 4, 2, true)
+  const { run: d480, newsSamples: nD480 } = runHyperboloidalRadial(80, sScri, tEnd, 4, 2, true)
+  const { run: d4160, newsSamples: nD4160 } = runHyperboloidalRadial(160, sScri, tEnd, 4, 2, true)
+  const { run: d4320, newsSamples: nD4320 } = runHyperboloidalRadial(320, sScri, tEnd, 4, 2, true)
+  const { run: d4Sbp42320 } = runHyperboloidalRadial(320, sScri, tEnd, 4, 2, false)
 
-  const { run: z364, newsSamples: nZ364 } = runHyperboloidalRadial(80, sScri, tEnd, 2, 2, false)
-  const { run: z3128, newsSamples: nZ3128 } = runHyperboloidalRadial(160, sScri, tEnd, 2, 2, false)
-  const { run: z3256, newsSamples: nZ3256 } = runHyperboloidalRadial(320, sScri, tEnd, 2, 2, false)
+  const { run: z380, newsSamples: nZ380 } = runHyperboloidalRadial(80, sScri, tEnd, 2, 2, false)
+  const { run: z3160, newsSamples: nZ3160 } = runHyperboloidalRadial(160, sScri, tEnd, 2, 2, false)
+  const { run: z3320, newsSamples: nZ3320 } = runHyperboloidalRadial(320, sScri, tEnd, 2, 2, false)
 
-  const eD41 = l2Diff(nD464, nD4128)
-  const eD42 = l2Diff(nD4128, nD4256)
+  const eD41 = l2Diff(nD480, nD4160)
+  const eD42 = l2Diff(nD4160, nD4320)
   const d4ConvergenceOrder = Math.log2(eD41 / Math.max(1e-30, eD42))
 
-  const eZ31 = l2Diff(nZ364, nZ3128)
-  const eZ32 = l2Diff(nZ3128, nZ3256)
+  const eZ31 = l2Diff(nZ380, nZ3160)
+  const eZ32 = l2Diff(nZ3160, nZ3320)
   const z3ConvergenceOrder = Math.log2(eZ31 / Math.max(1e-30, eZ32))
 
   const dirichletBoxReflectionRatio = runTruncatedBoxControl(128, sScri, tEnd, false)
   const sommerfeldBoxReflectionRatio = runTruncatedBoxControl(128, sScri, 5.5, true)
 
-  const l3d = isSmoke ? 17 : 21
-  const d4Axis = run3dHyperboloidalIsotropy(l3d, true, [0, 0, 1], false)
-  const d4Diag = run3dHyperboloidalIsotropy(l3d, true, [1, 1, 1], false)
-  const z3Axis = run3dHyperboloidalIsotropy(l3d, false, [0, 0, 1], false)
-  const z3Diag = run3dHyperboloidalIsotropy(l3d, false, [1, 1, 1], false)
-  const birkhoffL0QuadrupoleNull = run3dHyperboloidalIsotropy(l3d, true, [0, 0, 1], true)
+  const l3dCoarse = isSmoke ? 15 : 17
+  const l3dFine = isSmoke ? 19 : 21
+  const d4AxisC = run3dHyperboloidalIsotropy(l3dCoarse, true, [0, 0, 1], false)
+  const d4DiagC = run3dHyperboloidalIsotropy(l3dCoarse, true, [1, 1, 1], false)
+  const z3AxisC = run3dHyperboloidalIsotropy(l3dCoarse, false, [0, 0, 1], false)
+  const z3DiagC = run3dHyperboloidalIsotropy(l3dCoarse, false, [1, 1, 1], false)
+  const d43dScriAnisotropyCoarse = Math.abs(d4AxisC - d4DiagC) / Math.max(1e-30, d4AxisC)
+  const z33dScriAnisotropyCoarse = Math.abs(z3AxisC - z3DiagC) / Math.max(1e-30, z3AxisC)
+  const d4OverZ3IsotropyGainCoarse = z33dScriAnisotropyCoarse / Math.max(1e-30, d43dScriAnisotropyCoarse)
+
+  const d4Axis = run3dHyperboloidalIsotropy(l3dFine, true, [0, 0, 1], false)
+  const d4Diag = run3dHyperboloidalIsotropy(l3dFine, true, [1, 1, 1], false)
+  const z3Axis = run3dHyperboloidalIsotropy(l3dFine, false, [0, 0, 1], false)
+  const z3Diag = run3dHyperboloidalIsotropy(l3dFine, false, [1, 1, 1], false)
+  const ohSymmetryL0QuadrupoleNull = run3dHyperboloidalIsotropy(l3dFine, true, [0, 0, 1], true)
 
   const d43dScriAnisotropy = Math.abs(d4Axis - d4Diag) / Math.max(1e-30, d4Axis)
   const z33dScriAnisotropy = Math.abs(z3Axis - z3Diag) / Math.max(1e-30, z3Axis)
@@ -2567,20 +2663,26 @@ export function runPart2HyperboloidalScri(isSmoke: boolean): Part2HyperboloidalS
   return {
     sScri,
     tEnd,
-    d4Order4N64: d464,
-    d4Order4N128: d4128,
-    d4Order4N256: d4256,
-    z3Order2N64: z364,
-    z3Order2N128: z3128,
-    z3Order2N256: z3256,
+    d4Order4N80: d480,
+    d4Order4N160: d4160,
+    d4Order4N320: d4320,
+    d4Sbp42N320: d4Sbp42320,
+    z3Order2N80: z380,
+    z3Order2N160: z3160,
+    z3Order2N320: z3320,
     d4ConvergenceOrder,
     z3ConvergenceOrder,
     dirichletBoxReflectionRatio,
     sommerfeldBoxReflectionRatio,
+    l3dCoarse,
+    l3dFine,
+    d43dScriAnisotropyCoarse,
+    z33dScriAnisotropyCoarse,
+    d4OverZ3IsotropyGainCoarse,
     d43dScriAnisotropy,
     z33dScriAnisotropy,
     d4OverZ3IsotropyGain,
-    birkhoffL0QuadrupoleNull,
+    ohSymmetryL0QuadrupoleNull,
   }
 }
 
@@ -2975,51 +3077,124 @@ function hermitianEigen(
   return { eigs: d, vecRe, vecIm }
 }
 
+export type NonConformalMode =
+  | 'unimodular_shear_k10'
+  | 'unimodular_shear_k11'
+  | 'conformal_ricci_zero_weyl'
+
+function nonconformalFieldsAt(
+  mode: NonConformalMode,
+  kWave: number,
+  eps: number,
+  x0: number,
+  x1: number,
+): {
+  sig: number
+  sig0: number
+  sig1: number
+  lapSig: number
+  phi: number
+  phi0: number
+  phi1: number
+  phi00: number
+  phi11: number
+  phi01: number
+} {
+  const k2 = kWave * kWave
+  if (mode === 'unimodular_shear_k10') {
+    const c0 = Math.cos(kWave * x0)
+    const s0 = Math.sin(kWave * x0)
+    return {
+      sig: 0,
+      sig0: 0,
+      sig1: 0,
+      lapSig: 0,
+      phi: eps * c0,
+      phi0: -eps * kWave * s0,
+      phi1: 0,
+      phi00: -eps * k2 * c0,
+      phi11: 0,
+      phi01: 0,
+    }
+  }
+  if (mode === 'unimodular_shear_k11') {
+    const th = kWave * (x0 + x1)
+    const c = Math.cos(th)
+    const s = Math.sin(th)
+    const d1 = -eps * kWave * s
+    const d2 = -eps * k2 * c
+    return {
+      sig: 0,
+      sig0: 0,
+      sig1: 0,
+      lapSig: 0,
+      phi: eps * c,
+      phi0: d1,
+      phi1: d1,
+      phi00: d2,
+      phi11: d2,
+      phi01: d2,
+    }
+  }
+  const c0 = Math.cos(kWave * x0)
+  const s0 = Math.sin(kWave * x0)
+  const c1 = Math.cos(kWave * x1)
+  const s1 = Math.sin(kWave * x1)
+  return {
+    sig: eps * (c0 + c1),
+    sig0: -eps * kWave * s0,
+    sig1: -eps * kWave * s1,
+    lapSig: -eps * k2 * (c0 + c1),
+    phi: 0,
+    phi0: 0,
+    phi1: 0,
+    phi00: 0,
+    phi11: 0,
+    phi01: 0,
+  }
+}
+
 export function nonconformalInvariantsOnD4(
   l: number,
-  epsSigma: number,
-  epsPhi: number,
-): { intR: number; intC2: number } {
+  mode: NonConformalMode,
+  eps: number,
+): { intR: number; intR2: number; intC2: number; maxDetErr: number } {
   const kWave = (2 * PI) / l
-  const k2 = kWave * kWave
   const volPerSite = 2
   let intR = 0
+  let intR2 = 0
   let intC2 = 0
+  let maxDetErr = 0
   for (let x0 = 0; x0 < l; x0++) {
     for (let x1 = 0; x1 < l; x1++) {
       for (let x2 = 0; x2 < l; x2++) {
         for (let x3 = 0; x3 < l; x3++) {
           if ((x0 + x1 + x2 + x3) % 2 !== 0) continue
-          const c0 = Math.cos(kWave * x0)
-          const s0 = Math.sin(kWave * x0)
-          const c1 = Math.cos(kWave * x1)
-          const s1 = Math.sin(kWave * x1)
-          const sig = epsSigma * (c0 + c1)
-          const sig0 = -epsSigma * kWave * s0
-          const sig1 = -epsSigma * kWave * s1
-          const lapSig = -epsSigma * k2 * (c0 + c1)
-          const phi0 = -epsPhi * kWave * s0
-          const phi1 = epsPhi * kWave * s1
-          const phi00 = -epsPhi * k2 * c0
-          const phi11 = epsPhi * k2 * c1
-          const gradPhi2 = phi0 * phi0 + phi1 * phi1
-          const gradSig2 = sig0 * sig0 + sig1 * sig1
-          intR += volPerSite * Math.exp(2 * sig) * (-2 * gradPhi2 - 6 * lapSig - 6 * gradSig2)
+          const f = nonconformalFieldsAt(mode, kWave, eps, x0, x1)
+          const detG = Math.exp(4 * f.sig) * Math.exp(2 * f.phi) * Math.exp(-2 * f.phi)
+          const dErr = Math.abs(detG - 1)
+          if (dErr > maxDetErr) maxDetErr = dErr
+
+          const gradPhi2 = f.phi0 * f.phi0 + f.phi1 * f.phi1
+          const gradSig2 = f.sig0 * f.sig0 + f.sig1 * f.sig1
+          const rCore = -2 * gradPhi2 - 6 * f.lapSig - 6 * gradSig2
+          intR += volPerSite * Math.exp(2 * f.sig) * rCore
+          intR2 += volPerSite * rCore * rCore
 
           const r2323 = gradPhi2
-          const r0202 = -(phi00 + phi0 * phi0)
-          const r1212 = -(phi11 + phi1 * phi1)
-          const r0212 = -(phi0 * phi1)
-          const r0303 = phi00 - phi0 * phi0
-          const r1313 = phi11 - phi1 * phi1
-          const r0313 = -(phi0 * phi1)
+          const r0202 = -(f.phi00 + f.phi0 * f.phi0)
+          const r1212 = -(f.phi11 + f.phi1 * f.phi1)
+          const r0212 = -(f.phi01 + f.phi0 * f.phi1)
+          const r0303 = f.phi00 - f.phi0 * f.phi0
+          const r1313 = f.phi11 - f.phi1 * f.phi1
+          const r0313 = f.phi01 - f.phi0 * f.phi1
           const kretsch =
             4 * (r2323 * r2323 + r0202 * r0202 + r1212 * r1212 + r0303 * r0303 + r1313 * r1313) +
             8 * (r0212 * r0212 + r0313 * r0313)
-          const r00 = -2 * phi0 * phi0
-          const r11 = -2 * phi1 * phi1
-          const r01 = -2 * phi0 * phi1
-          const lapPhi = phi00 + phi11
+          const r00 = -2 * f.phi0 * f.phi0
+          const r11 = -2 * f.phi1 * f.phi1
+          const r01 = -2 * f.phi0 * f.phi1
+          const lapPhi = f.phi00 + f.phi11
           const ric2 = r00 * r00 + r11 * r11 + 2 * r01 * r01 + 2 * lapPhi * lapPhi
           const rBar = -2 * gradPhi2
           intC2 += volPerSite * (kretsch - 2 * ric2 + (1 / 3) * rBar * rBar)
@@ -3027,28 +3202,17 @@ export function nonconformalInvariantsOnD4(
       }
     }
   }
-  return { intR, intC2 }
-}
-
-export function solveZeroRicciSigma(l: number, epsPhi: number): number {
-  if (Math.abs(epsPhi) < 1e-15) return 0
-  let lo = 0
-  let hi = Math.max(0.05, Math.abs(epsPhi)) * 1.5
-  while (nonconformalInvariantsOnD4(l, hi, epsPhi).intR <= 0) hi *= 2
-  for (let iter = 0; iter < 70; iter++) {
-    const mid = 0.5 * (lo + hi)
-    if (nonconformalInvariantsOnD4(l, mid, epsPhi).intR < 0) lo = mid
-    else hi = mid
-  }
-  return 0.5 * (lo + hi)
+  return { intR, intR2, intC2, maxDetErr }
 }
 
 export interface NonConformalRow {
-  readonly family: string
-  readonly epsSigma: number
-  readonly epsPhi: number
+  readonly family: NonConformalMode
+  readonly eps: number
   readonly intSqrtGR: number
+  readonly intSqrtGR2: number
   readonly intSqrtGC2: number
+  readonly r2OverC2Ratio: number
+  readonly maxDetGErr: number
   readonly maxLinkUnitarityErr: number
   readonly maxPlaquetteHolonomyNorm: number
   readonly maxNonAbelianCommutator: number
@@ -3068,18 +3232,32 @@ export interface Part3NonConformalOverlapReport {
   readonly hilbertDim: number
   readonly m0: number
   readonly tHk: number
-  readonly pureWeylRows: readonly NonConformalRow[]
-  readonly mixedRicciWeylRows: readonly NonConformalRow[]
-  readonly pureWeylMaxAbsIntR: number
-  readonly pureWeylLinearHSlope: number
-  readonly pureWeylA2C2Slope: number
-  readonly pureWeylA2C2R2: number
-  readonly pureWeylSpinA2C2Slope: number
-  readonly pureWeylSpinA2C2R2: number
-  readonly mixedJointCR: number
-  readonly mixedJointCW: number
-  readonly mixedJointR2: number
-  readonly mixedVsPureWeylCWRelDiff: number
+  readonly unimodularK10Rows: readonly NonConformalRow[]
+  readonly unimodularK11Rows: readonly NonConformalRow[]
+  readonly conformalRicciRows: readonly NonConformalRow[]
+  readonly unimodularMaxDetGErr: number
+  readonly unimodularMaxR2OverC2: number
+  readonly k11OverK10C2PerRRatio: number
+  readonly unimodularLinearHSlope: number
+  readonly unimodularTwoModeCR: number
+  readonly unimodularTwoModeCW: number
+  readonly unimodularTwoModeR2: number
+  readonly unimodularSpinTwoModeCR: number
+  readonly unimodularSpinTwoModeCW: number
+  readonly unimodularSpinTwoModeR2: number
+  readonly spinContributionFractionK10: number
+  readonly spinContributionFractionK11: number
+  readonly conformalRicciCR: number
+  readonly conformalRicciR2: number
+  readonly joint3invCR: number
+  readonly joint3invCR2: number
+  readonly joint3invCW: number
+  readonly joint3invR2: number
+  readonly joint3invSpinCR: number
+  readonly joint3invSpinCR2: number
+  readonly joint3invSpinCW: number
+  readonly joint3invSpinR2: number
+  readonly jointVsUniCWRelDiff: number
 }
 
 const CACHED_GAMMAS = buildEuclideanGammas()
@@ -3087,8 +3265,8 @@ const CACHED_D4_ROOTS = buildD4Roots()
 
 export function evalNonconformalD4OverlapSingle(
   l: number,
-  epsSigma: number,
-  epsPhi: number,
+  mode: NonConformalMode,
+  eps: number,
   m0: number,
   tHk: number,
   checkFullEquiv: boolean,
@@ -3097,7 +3275,9 @@ export function evalNonconformalD4OverlapSingle(
   opts?: { readonly gwSgnScale?: number },
 ): {
   readonly intR: number
+  readonly intR2: number
   readonly intC2: number
+  readonly maxDetErr: number
   readonly maxUnitErr: number
   readonly maxPlaqNorm: number
   readonly maxNonAbelianComm: number
@@ -3113,24 +3293,9 @@ export function evalNonconformalD4OverlapSingle(
   const gwSgnScale = opts?.gwSgnScale ?? 1.0
   const kWave = (2 * PI) / l
 
-  const fieldsAt = (x0: number, x1: number) => {
-    const c0 = Math.cos(kWave * x0)
-    const s0 = Math.sin(kWave * x0)
-    const c1 = Math.cos(kWave * x1)
-    const s1 = Math.sin(kWave * x1)
-    return {
-      sig: epsSigma * (c0 + c1),
-      sig0: -epsSigma * kWave * s0,
-      sig1: -epsSigma * kWave * s1,
-      phi: epsPhi * (c0 - c1),
-      phi0: -epsPhi * kWave * s0,
-      phi1: epsPhi * kWave * s1,
-    }
-  }
-
-  const { intR, intC2 } = computeDiagnostics
-    ? nonconformalInvariantsOnD4(l, epsSigma, epsPhi)
-    : { intR: 0, intC2: 0 }
+  const { intR, intR2, intC2, maxDetErr } = computeDiagnostics
+    ? nonconformalInvariantsOnD4(l, mode, eps)
+    : { intR: 0, intR2: 0, intC2: 0, maxDetErr: 0 }
 
   const nBase = l * l
   const omegas: Mat4C[][] = Array.from({ length: nBase }, () => new Array<Mat4C>(24))
@@ -3148,13 +3313,13 @@ export function evalNonconformalD4OverlapSingle(
   for (let x0 = 0; x0 < l; x0++) {
     for (let x1 = 0; x1 < l; x1++) {
       const bx = x0 * l + x1
-      const fx = fieldsAt(x0, x1)
+      const fx = nonconformalFieldsAt(mode, kWave, eps, x0, x1)
       for (let ri = 0; ri < 24; ri++) {
         const e = roots[ri]!
         const y0 = remEuclid(x0 + e[0], l)
         const y1 = remEuclid(x1 + e[1], l)
-        const fy = fieldsAt(y0, y1)
-        const fm = fieldsAt(x0 + 0.5 * e[0], x1 + 0.5 * e[1])
+        const fy = nonconformalFieldsAt(mode, kWave, eps, y0, y1)
+        const fm = nonconformalFieldsAt(mode, kWave, eps, x0 + 0.5 * e[0], x1 + 0.5 * e[1])
 
         for (let r = 0; r < 4; r++) th[r]!.fill(0)
         const t01 = e[0] * fm.sig1 - e[1] * fm.sig0
@@ -3522,7 +3687,9 @@ export function evalNonconformalD4OverlapSingle(
 
   return {
     intR,
+    intR2,
     intC2,
+    maxDetErr,
     maxUnitErr,
     maxPlaqNorm,
     maxNonAbelianComm,
@@ -3535,10 +3702,9 @@ export function evalNonconformalD4OverlapSingle(
 }
 
 export function evalNonconformalRow(
-  family: string,
+  family: NonConformalMode,
   l: number,
-  epsSigma: number,
-  epsPhi: number,
+  eps: number,
   m0: number,
   tHk: number,
   checkEquiv: boolean,
@@ -3547,8 +3713,8 @@ export function evalNonconformalRow(
   const spinScale = opts?.spinScale ?? 1.0
   const s1 = evalNonconformalD4OverlapSingle(
     l,
-    epsSigma,
-    epsPhi,
+    family,
+    eps,
     m0,
     tHk,
     checkEquiv,
@@ -3557,15 +3723,17 @@ export function evalNonconformalRow(
     opts,
   )
   const hkNoSpin =
-    (Math.abs(epsSigma) < 1e-15 && Math.abs(epsPhi) < 1e-15) || spinScale === 0
+    Math.abs(eps) < 1e-15 || spinScale === 0
       ? s1.hkTrace
-      : evalNonconformalD4OverlapSingle(l, epsSigma, epsPhi, m0, tHk, false, 0, false, opts).hkTrace
+      : evalNonconformalD4OverlapSingle(l, family, eps, m0, tHk, false, 0, false, opts).hkTrace
   return {
     family,
-    epsSigma,
-    epsPhi,
+    eps,
     intSqrtGR: s1.intR,
+    intSqrtGR2: s1.intR2,
     intSqrtGC2: s1.intC2,
+    r2OverC2Ratio: s1.intC2 > 1e-30 ? s1.intR2 / s1.intC2 : 0,
+    maxDetGErr: s1.maxDetErr,
     maxLinkUnitarityErr: s1.maxUnitErr,
     maxPlaquetteHolonomyNorm: s1.maxPlaqNorm,
     maxNonAbelianCommutator: s1.maxNonAbelianComm,
@@ -3613,64 +3781,136 @@ function ols2VarZeroIntercept(
   return { cR, cW, r2: 1 - ssRes / Math.max(1e-30, ssTot) }
 }
 
+function ols3VarZeroIntercept(
+  x0: readonly number[],
+  x1: readonly number[],
+  x2: readonly number[],
+  y: readonly number[],
+): { c0: number; c1: number; c2: number; r2: number } {
+  const xs = [x0, x1, x2]
+  const aug: Float64Array[] = [new Float64Array(4), new Float64Array(4), new Float64Array(4)]
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      let s = 0
+      for (let i = 0; i < y.length; i++) s += xs[r]![i]! * xs[c]![i]!
+      aug[r]![c] = s
+    }
+    let sy = 0
+    for (let i = 0; i < y.length; i++) sy += xs[r]![i]! * y[i]!
+    aug[r]![3] = sy
+  }
+  for (let col = 0; col < 3; col++) {
+    let piv = col
+    for (let r = col + 1; r < 3; r++) {
+      if (Math.abs(aug[r]![col]!) > Math.abs(aug[piv]![col]!)) piv = r
+    }
+    const tmp = aug[col]!
+    aug[col] = aug[piv]!
+    aug[piv] = tmp
+    const d = aug[col]![col]!
+    for (let r = col + 1; r < 3; r++) {
+      const fac = aug[r]![col]! / d
+      for (let c = col; c < 4; c++) aug[r]![c] = aug[r]![c]! - fac * aug[col]![c]!
+    }
+  }
+  const coeff = [0, 0, 0]
+  for (let r = 2; r >= 0; r--) {
+    let s = aug[r]![3]!
+    for (let c = r + 1; c < 3; c++) s -= aug[r]![c]! * coeff[c]!
+    coeff[r] = s / aug[r]![r]!
+  }
+  let sumY = 0
+  for (let i = 0; i < y.length; i++) sumY += y[i]!
+  const meanY = sumY / y.length
+  let ssRes = 0
+  let ssTot = 0
+  for (let i = 0; i < y.length; i++) {
+    const pred = coeff[0]! * x0[i]! + coeff[1]! * x1[i]! + coeff[2]! * x2[i]!
+    ssRes += (y[i]! - pred) ** 2
+    ssTot += (y[i]! - meanY) ** 2
+  }
+  return { c0: coeff[0]!, c1: coeff[1]!, c2: coeff[2]!, r2: 1 - ssRes / Math.max(1e-30, ssTot) }
+}
+
 export function runPart3NonconformalOverlap(isSmoke: boolean): Part3NonConformalOverlapReport {
   const l = 4
   const m0 = 1.0
   const tHk = 0.65
-  const phiLadder = isSmoke ? [0.0, 0.03, 0.06, 0.09] : [0.0, 0.02, 0.04, 0.06, 0.08, 0.1]
+  const epsLadderK10 = isSmoke ? [0.0, 0.03, 0.06, 0.08] : [0.0, 0.02, 0.04, 0.06, 0.08]
+  const epsLadderNz = isSmoke ? [0.03, 0.06, 0.08] : [0.02, 0.04, 0.06, 0.08]
 
-  const pureWeylRaw = phiLadder.map((ep, idx) => {
-    const es = solveZeroRicciSigma(l, ep)
-    return evalNonconformalRow('pure_weyl_zero_R', l, es, ep, m0, tHk, idx === phiLadder.length - 1)
-  })
-  const flatHk = pureWeylRaw[0]!.hkTrace
-  const pureWeylRows: NonConformalRow[] = pureWeylRaw.map((r) => ({
+  const k10Raw = epsLadderK10.map((ep, idx) =>
+    evalNonconformalRow('unimodular_shear_k10', l, ep, m0, tHk, idx === epsLadderK10.length - 1),
+  )
+  const flatHk = k10Raw[0]!.hkTrace
+  const unimodularK10Rows: NonConformalRow[] = k10Raw.map((r) => ({
     ...r,
     deltaHkTrace: r.hkTrace - flatHk,
   }))
-
-  const es04 = solveZeroRicciSigma(l, 0.04)
-  const hkPos04 = evalNonconformalD4OverlapSingle(l, es04, 0.04, m0, tHk, false, 1.0, false).hkTrace
-  const hkNeg04 = evalNonconformalD4OverlapSingle(l, -es04, -0.04, m0, tHk, false, 1.0, false).hkTrace
-  const pureWeylLinearHSlope = (hkPos04 - hkNeg04) / 0.08
-
-  let pureWeylMaxAbsIntR = 0
-  for (const r of pureWeylRows) pureWeylMaxAbsIntR = Math.max(pureWeylMaxAbsIntR, Math.abs(r.intSqrtGR))
-  const xsC2 = pureWeylRows.map((r) => r.intSqrtGC2)
-  const ysPw = pureWeylRows.map((r) => r.deltaHkTrace)
-  const ysPwSpin = pureWeylRows.map((r) => r.deltaSpinHkTrace)
-  const fitA2 = olsFit(xsC2, ysPw)
-  const fitSpinA2 = olsFit(xsC2, ysPwSpin)
-
-  const mixedPairs: readonly (readonly [number, number])[] = isSmoke
-    ? [
-        [0.05, 0.0],
-        [0.08, 0.0],
-        [0.05, 0.05],
-        [0.08, 0.06],
-        [0.0, 0.06],
-      ]
-    : [
-        [0.04, 0.0],
-        [0.08, 0.0],
-        [0.04, 0.04],
-        [0.08, 0.04],
-        [0.04, 0.08],
-        [0.08, 0.08],
-        [0.0, 0.06],
-      ]
-  const mixedRicciWeylRows: NonConformalRow[] = mixedPairs.map(([es, ep], idx) => {
-    const r = evalNonconformalRow('mixed_ricci_weyl', l, es, ep, m0, tHk, idx === mixedPairs.length - 1)
+  const unimodularK11Rows: NonConformalRow[] = epsLadderNz.map((ep, idx) => {
+    const r = evalNonconformalRow('unimodular_shear_k11', l, ep, m0, tHk, idx === epsLadderNz.length - 1)
+    return { ...r, deltaHkTrace: r.hkTrace - flatHk }
+  })
+  const conformalRicciRows: NonConformalRow[] = epsLadderNz.map((ep, idx) => {
+    const r = evalNonconformalRow('conformal_ricci_zero_weyl', l, ep, m0, tHk, idx === epsLadderNz.length - 1)
     return { ...r, deltaHkTrace: r.hkTrace - flatHk }
   })
 
-  const allRows = [...pureWeylRows, ...mixedRicciWeylRows]
-  const joint = ols2VarZeroIntercept(
+  const hkPos04 = evalNonconformalD4OverlapSingle(l, 'unimodular_shear_k11', 0.04, m0, tHk, false, 1.0, false).hkTrace
+  const hkNeg04 = evalNonconformalD4OverlapSingle(l, 'unimodular_shear_k11', -0.04, m0, tHk, false, 1.0, false).hkTrace
+  const unimodularLinearHSlope = (hkPos04 - hkNeg04) / 0.08
+
+  const uniRows = [...unimodularK10Rows, ...unimodularK11Rows]
+  let unimodularMaxDetGErr = 0
+  let unimodularMaxR2OverC2 = 0
+  for (const r of uniRows) {
+    if (r.maxDetGErr > unimodularMaxDetGErr) unimodularMaxDetGErr = r.maxDetGErr
+    if (r.r2OverC2Ratio > unimodularMaxR2OverC2) unimodularMaxR2OverC2 = r.r2OverC2Ratio
+  }
+
+  const k10Ref = unimodularK10Rows[1]!
+  const k11Ref = unimodularK11Rows[0]!
+  const ratioK10 = k10Ref.intSqrtGC2 / Math.max(1e-30, Math.abs(k10Ref.intSqrtGR))
+  const ratioK11 = k11Ref.intSqrtGC2 / Math.max(1e-30, Math.abs(k11Ref.intSqrtGR))
+  const k11OverK10C2PerRRatio = ratioK11 / Math.max(1e-30, ratioK10)
+
+  const uniFit = ols2VarZeroIntercept(
+    uniRows.map((r) => r.intSqrtGR),
+    uniRows.map((r) => r.intSqrtGC2),
+    uniRows.map((r) => r.deltaHkTrace),
+  )
+  const uniSpinFit = ols2VarZeroIntercept(
+    uniRows.map((r) => r.intSqrtGR),
+    uniRows.map((r) => r.intSqrtGC2),
+    uniRows.map((r) => r.deltaSpinHkTrace),
+  )
+
+  const topK10 = unimodularK10Rows[unimodularK10Rows.length - 1]!
+  const topK11 = unimodularK11Rows[unimodularK11Rows.length - 1]!
+  const spinContributionFractionK10 =
+    Math.abs(topK10.deltaSpinHkTrace) / Math.max(1e-30, Math.abs(topK10.deltaHkTrace))
+  const spinContributionFractionK11 =
+    Math.abs(topK11.deltaSpinHkTrace) / Math.max(1e-30, Math.abs(topK11.deltaHkTrace))
+
+  const confFit = olsFit(
+    [0, ...conformalRicciRows.map((r) => r.intSqrtGR)],
+    [0, ...conformalRicciRows.map((r) => r.deltaHkTrace)],
+  )
+
+  const allRows = [...uniRows, ...conformalRicciRows]
+  const j3Fit = ols3VarZeroIntercept(
     allRows.map((r) => r.intSqrtGR),
+    allRows.map((r) => r.intSqrtGR2),
     allRows.map((r) => r.intSqrtGC2),
     allRows.map((r) => r.deltaHkTrace),
   )
-  const mixedVsPureWeylCWRelDiff = Math.abs(joint.cW - fitA2.slope) / Math.max(1e-30, Math.abs(fitA2.slope))
+  const j3SpinFit = ols3VarZeroIntercept(
+    allRows.map((r) => r.intSqrtGR),
+    allRows.map((r) => r.intSqrtGR2),
+    allRows.map((r) => r.intSqrtGC2),
+    allRows.map((r) => r.deltaSpinHkTrace),
+  )
+  const jointVsUniCWRelDiff = Math.abs(j3Fit.c2 - uniFit.cW) / Math.max(1e-30, Math.abs(uniFit.cW))
 
   return {
     l,
@@ -3678,18 +3918,32 @@ export function runPart3NonconformalOverlap(isSmoke: boolean): Part3NonConformal
     hilbertDim: 2 * l * l * l * l,
     m0,
     tHk,
-    pureWeylRows,
-    mixedRicciWeylRows,
-    pureWeylMaxAbsIntR,
-    pureWeylLinearHSlope,
-    pureWeylA2C2Slope: fitA2.slope,
-    pureWeylA2C2R2: fitA2.r2,
-    pureWeylSpinA2C2Slope: fitSpinA2.slope,
-    pureWeylSpinA2C2R2: fitSpinA2.r2,
-    mixedJointCR: joint.cR,
-    mixedJointCW: joint.cW,
-    mixedJointR2: joint.r2,
-    mixedVsPureWeylCWRelDiff,
+    unimodularK10Rows,
+    unimodularK11Rows,
+    conformalRicciRows,
+    unimodularMaxDetGErr,
+    unimodularMaxR2OverC2,
+    k11OverK10C2PerRRatio,
+    unimodularLinearHSlope,
+    unimodularTwoModeCR: uniFit.cR,
+    unimodularTwoModeCW: uniFit.cW,
+    unimodularTwoModeR2: uniFit.r2,
+    unimodularSpinTwoModeCR: uniSpinFit.cR,
+    unimodularSpinTwoModeCW: uniSpinFit.cW,
+    unimodularSpinTwoModeR2: uniSpinFit.r2,
+    spinContributionFractionK10,
+    spinContributionFractionK11,
+    conformalRicciCR: confFit.slope,
+    conformalRicciR2: confFit.r2,
+    joint3invCR: j3Fit.c0,
+    joint3invCR2: j3Fit.c1,
+    joint3invCW: j3Fit.c2,
+    joint3invR2: j3Fit.r2,
+    joint3invSpinCR: j3SpinFit.c0,
+    joint3invSpinCR2: j3SpinFit.c1,
+    joint3invSpinCW: j3SpinFit.c2,
+    joint3invSpinR2: j3SpinFit.r2,
+    jointVsUniCWRelDiff,
   }
 }
 

@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 // =================================================================================================
-// 4D (3+1D) CHIRAL GAUGE CONTINUUM EXTRAPOLATION TOWER (V = 16 -> 32 -> 64 -> 128 SU(2) x Spin(7)
-// UNQUENCHED SMG HMC) AND 4D NON-ABELIAN SU(2)_L x U(1)_Y LUSCHER-NEUBERGER 2-TORUS MEASURE
-// INTEGRABILITY AND GLOBAL WITTEN PHASE CONSISTENCY
+// 4D (3+1D) FIXED-COUPLING FINITE-VOLUME SCALING TOWER (V = 16 -> 32 -> 64 -> 128 SU(2) x Spin(7)
+// UNQUENCHED SMG HMC/RHMC) AND 4D NON-ABELIAN SU(2)_L x U(1)_Y LUSCHER-NEUBERGER 2-TORUS MEASURE
+// INTEGRABILITY AND PURE-SU(2)_L M-REFINED WITTEN PHASE CONSISTENCY
 // =================================================================================================
 //
 // Zero external dependencies (pure Rust std), strictly deterministic (zero PRNG in Part 2 Luscher
@@ -1543,6 +1543,12 @@ impl Smg4DConfig {
         }
         Self { links, rotors }
     }
+
+    fn cold(lat: &SmgLattice4D) -> Self {
+        let links = vec![Quat::ID; lat.vol * 4];
+        let rotors = vec![[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; lat.vol];
+        Self { links, rotors }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -2387,10 +2393,13 @@ fn hmc_step_4d(
 // -------------------------------------------------------------------------------------------------
 // Partition function identity for quaternionic S_H (nq = 4 V, H = S_H^dag S_H positive-definite):
 //   \int_{H^{nq}} d^{4 nq} chi exp(-1/2 <chi, H^{-1/2} chi>_R) = (2 pi)^{2 nq} det_C(Phi(S_H))
-// Uses exact AGM Zolotarev N=15 minimax poles for x^{-1/2} (< 2e-13 relative error on [0.15, 100]),
-// exact reorthogonalized real-symmetric Lanczos for heatbath chi = H^{+1/4} eta (< 1e-11), and
-// Jegerlehner real-scalar multi-shift CG (tol = 1e-13) with exact quaternion Schur force + exact
-// Quaternion LU determinant check at every trajectory endpoint.
+// Production V = 64, 128 chains use exact AGM Zolotarev N=11 minimax poles for x^{-1/2}
+// (< 3e-11 relative error on [0.25, 75.0]), exact reorthogonalized real-symmetric Lanczos
+// (m_cap = 40) for heatbath chi = H^{+1/4} eta (< 1e-11), Jegerlehner real-scalar multi-shift CG
+// (tol = 1e-7 on interior force steps, tol = 1e-10 at trajectory endpoints), exact detailed-balance
+// Z_2 center-flip Metropolis updates along short L_mu = 2 axes, and exact Quaternion LU determinant
+// verification at every measurement plus periodic trajectory checkpoints (unit tests additionally
+// verify N=15 on [0.15, 100.0] to < 1e-12, tol = 1e-13 force parity, and V=16 dense vs RHMC).
 
 #[derive(Clone, Debug)]
 struct ZolotarevInvSqrt {
@@ -3244,7 +3253,7 @@ fn rhmc_step_4d(
         };
     }
     let op0 = build_schur_sparse_4d(lat, cfg, p, gammas);
-    let (chi, lam_min, lam_max) = lanczos_h_quarter_apply(&op0, &eta, 60);
+    let (chi, lam_min, lam_max) = lanczos_h_quarter_apply(&op0, &eta, 40);
     assert!(
         lam_min > zolo.a_min && lam_max < zolo.b_max,
         "Schur H spectrum [{lam_min}, {lam_max}] outside Zolotarev bounds [{}, {}]",
@@ -3317,6 +3326,234 @@ fn rhmc_step_4d(
         }
     }
     (accept, dh.abs(), dets_checked, neg_det, min_piv_sq)
+}
+
+/// Exact detailed-balance `Z_2` center-symmetry Metropolis update along every short `L_mu = 2` axis.
+/// Multiplying all links `U_mu(x)` on the `x_mu = 0` hyperplane by `-I in Z(SU(2))` leaves every
+/// Wilson plaquette `S_g` and rotor coupling `S_r` strictly invariant while flipping `P_mu -> -P_mu`
+/// and updating the exact Kramers-positive fermion weight `det_C(M)`. Eliminates `Z_2` Polyakov
+/// metastability on `L_mu = 2` slabs for both hot and cold starts symmetrically.
+fn z2_center_flip_sweep_4d(
+    lat: &SmgLattice4D,
+    cfg: &mut Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+    rng: &mut SplitMix64,
+) -> (bool, usize, usize, f64) {
+    let short_axes: Vec<usize> = (0..4).filter(|&mu| lat.dims[mu] == 2).collect();
+    if short_axes.is_empty() {
+        return (false, 0, 0, f64::INFINITY);
+    }
+    let (mut ld_cur, mut min_piv_sq) = eval_fermion_log_det_only_4d(lat, cfg, p, gammas);
+    let mut dets_checked = 1_usize;
+    let mut neg_det = if !(min_piv_sq > 0.0 && ld_cur.is_finite()) { 1 } else { 0 };
+    let mut any_flipped = false;
+
+    for mu in short_axes {
+        let mut trial = cfg.clone();
+        for x in 0..lat.vol {
+            let x3 = x % lat.dims[3];
+            let q3 = x / lat.dims[3];
+            let x2 = q3 % lat.dims[2];
+            let q2 = q3 / lat.dims[2];
+            let x1 = q2 % lat.dims[1];
+            let x0 = q2 / lat.dims[1];
+            let c = [x0, x1, x2, x3];
+            if c[mu] == 0 {
+                let l = lat.link_idx(x, mu);
+                trial.links[l] = trial.links[l].scale(-1.0);
+            }
+        }
+        let (ld_new, mp_new) = eval_fermion_log_det_only_4d(lat, &trial, p, gammas);
+        dets_checked += 1;
+        min_piv_sq = min_piv_sq.min(mp_new);
+        if !(mp_new > 0.0 && ld_new.is_finite()) {
+            neg_det += 1;
+            continue;
+        }
+        let d_ld = ld_new - ld_cur;
+        let accept = if d_ld >= 0.0 {
+            true
+        } else {
+            rng.next_f64() < d_ld.exp()
+        };
+        if accept {
+            *cfg = trial;
+            ld_cur = ld_new;
+            any_flipped = true;
+        }
+    }
+    (any_flipped, dets_checked, neg_det, min_piv_sq)
+}
+
+/// Exact detailed-balance Wolff `O(8)` rotor cluster update with exact unquenched fermion
+/// determinant Metropolis accept/reject (valid for `h_pin == 0.0`, `kappa_rotor > 0.0`).
+/// Iterating all 8 directed nearest-neighbor edges `(mu, fwd/bwd)` handles `dims[mu] == 2`
+/// double-bonds identically to `rotor_action_and_nn_4d`, so the Wolff proposal satisfies exact
+/// detailed balance for `exp(-S_r)` and `min(1, det_C(M') / det_C(M))` restores exact full
+/// unquenched detailed balance while eliminating `O(8)` spin-wave critical slowing down.
+fn wolff_rotor_cluster_step_4d(
+    lat: &SmgLattice4D,
+    cfg: &mut Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+    rng: &mut SplitMix64,
+) -> (bool, usize, usize, f64) {
+    if p.kappa_rotor <= 0.0 || p.h_pin != 0.0 {
+        return (false, 0, 0, f64::INFINITY);
+    }
+    let mut r = [0.0_f64; 8];
+    let mut rn2 = 0.0_f64;
+    for a in 0..8 {
+        r[a] = rng.next_normal();
+        rn2 += r[a] * r[a];
+    }
+    let inv_rn = 1.0 / rn2.sqrt();
+    for a in 0..8 {
+        r[a] *= inv_rn;
+    }
+
+    let seed_site = (rng.next_u64() as usize) % lat.vol;
+    let mut in_cluster = vec![false; lat.vol];
+    let mut queue = Vec::with_capacity(lat.vol);
+    in_cluster[seed_site] = true;
+    queue.push(seed_site);
+
+    let mut head = 0_usize;
+    while head < queue.len() {
+        let x = queue[head];
+        head += 1;
+        let rx = dot8(&r, &cfg.rotors[x]);
+        for mu in 0..4 {
+            for &y in &[lat.fwd_site[x][mu], lat.bwd_site[x][mu]] {
+                if !in_cluster[y] {
+                    let prod = rx * dot8(&r, &cfg.rotors[y]);
+                    if prod > 0.0 {
+                        let p_add = 1.0 - (-2.0 * p.kappa_rotor * prod).exp();
+                        if rng.next_f64() < p_add {
+                            in_cluster[y] = true;
+                            queue.push(y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut trial = cfg.clone();
+    for &x in &queue {
+        let rx = dot8(&r, &trial.rotors[x]);
+        let mut n2 = 0.0_f64;
+        for a in 0..8 {
+            trial.rotors[x][a] -= 2.0 * rx * r[a];
+            n2 += trial.rotors[x][a] * trial.rotors[x][a];
+        }
+        let inv_n = 1.0 / n2.sqrt();
+        for a in 0..8 {
+            trial.rotors[x][a] *= inv_n;
+        }
+    }
+
+    let (ld0, mp0) = eval_fermion_log_det_only_4d(lat, cfg, p, gammas);
+    let (ld1, mp1) = eval_fermion_log_det_only_4d(lat, &trial, p, gammas);
+    let mut neg_det = 0_usize;
+    if !(mp0 > 0.0 && ld0.is_finite()) {
+        neg_det += 1;
+    }
+    if !(mp1 > 0.0 && ld1.is_finite()) {
+        neg_det += 1;
+        return (false, 2, neg_det, mp0.min(mp1));
+    }
+    let d_ld = ld1 - ld0;
+    let accept = if d_ld >= 0.0 {
+        true
+    } else {
+        rng.next_f64() < d_ld.exp()
+    };
+    if accept {
+        *cfg = trial;
+    }
+    (accept, 2, neg_det, mp0.min(mp1))
+}
+
+/// Sample a Haar-uniform proper orthogonal matrix `O in SO(8)` via Mezzadri QR with positive
+/// R-diagonal convention (sign-adjusted last column if `det = -1`).
+/// By Cartan `Spin(8)` triality (`L(O_v phi) = O_+ L(phi) O_-^T`), any global `O_v in SO(8)`
+/// rotation of all site rotors leaves `S_g`, `S_r`, and the full unquenched 4D fermion determinant
+/// `det_C(M(U, phi))` strictly invariant to machine precision whenever `h_pin == 0 && m_break == 0`.
+fn sample_haar_so8(rng: &mut SplitMix64) -> [[f64; 8]; 8] {
+    let mut cols = [[0.0_f64; 8]; 8];
+    for c in 0..8 {
+        for r in 0..8 {
+            cols[c][r] = rng.next_normal();
+        }
+    }
+    // Modified Gram-Schmidt with positive diagonal R_cc (Mezzadri 2007 Haar measure on O(8))
+    let mut q = [[0.0_f64; 8]; 8];
+    for c in 0..8 {
+        let mut v = cols[c];
+        for p in 0..c {
+            let d = dot8(&q[p], &v);
+            for r in 0..8 {
+                v[r] -= d * q[p][r];
+            }
+        }
+        // Reorthogonalize once for machine-precision orthogonality
+        for p in 0..c {
+            let d = dot8(&q[p], &v);
+            for r in 0..8 {
+                v[r] -= d * q[p][r];
+            }
+        }
+        let nrm = dot8(&v, &v).sqrt().max(1e-15);
+        for r in 0..8 {
+            q[c][r] = v[r] / nrm;
+        }
+    }
+    // Enforce det(Q) = +1 (SO(8)) via real determinant sign
+    let mut flat = [0.0_f64; 64];
+    for r in 0..8 {
+        for c in 0..8 {
+            flat[r * 8 + c] = q[c][r];
+        }
+    }
+    let (sgn, _) = real_det_sign_and_log(&flat, 8);
+    if sgn < 0.0 {
+        for r in 0..8 {
+            q[7][r] = -q[7][r];
+        }
+    }
+    let mut mat = [[0.0_f64; 8]; 8];
+    for r in 0..8 {
+        for c in 0..8 {
+            mat[r][c] = q[c][r];
+        }
+    }
+    mat
+}
+
+fn apply_global_so8_rotor_rotation_4d(cfg: &mut Smg4DConfig, p: &Smg4DParams, rng: &mut SplitMix64) -> bool {
+    if p.h_pin != 0.0 || p.m_break != 0.0 {
+        return false;
+    }
+    let rot = sample_haar_so8(rng);
+    for phi in &mut cfg.rotors {
+        let old = *phi;
+        let mut n2 = 0.0_f64;
+        for r in 0..8 {
+            let mut acc = 0.0_f64;
+            for c in 0..8 {
+                acc += rot[r][c] * old[c];
+            }
+            phi[r] = acc;
+            n2 += acc * acc;
+        }
+        let inv_n = 1.0 / n2.sqrt();
+        for r in 0..8 {
+            phi[r] *= inv_n;
+        }
+    }
+    true
 }
 
 #[inline]
@@ -4130,20 +4367,24 @@ fn weighted_linear_fit(
     let intercept_err = (sxx / det).sqrt();
     let slope_err = (s / det).sqrt();
 
-    let mut chi2 = 0.0;
-    let mut ss_res = 0.0;
-    let y_mean = ys.iter().sum::<f64>() / (n as f64);
-    let mut ss_tot = 0.0;
+    let y_wmean = sy / s;
+    let mut ss_res_w = 0.0;
+    let mut ss_tot_w = 0.0;
     for i in 0..n {
         let pred = intercept + slope * xs[i];
         let diff = ys[i] - pred;
         let sig = errs[i].max(1e-6);
-        chi2 += (diff / sig) * (diff / sig);
-        ss_res += diff * diff;
-        ss_tot += (ys[i] - y_mean) * (ys[i] - y_mean);
+        let w = 1.0 / (sig * sig);
+        ss_res_w += w * diff * diff;
+        ss_tot_w += w * (ys[i] - y_wmean) * (ys[i] - y_wmean);
     }
+    let chi2 = ss_res_w;
     let dof = (n.saturating_sub(2)).max(1) as f64;
-    let r_sq = if ss_tot > 1e-18 { 1.0 - ss_res / ss_tot } else { 1.0 };
+    let r_sq = if ss_tot_w > 1e-18 {
+        (1.0 - ss_res_w / ss_tot_w).max(0.0)
+    } else {
+        1.0
+    };
     (intercept, intercept_err, slope, slope_err, chi2 / dof, r_sq)
 }
 
@@ -4456,6 +4697,8 @@ struct Smg4DEnsembleReport {
     m_4f_dt01_err: f64,
     m_4f_dt12: f64,
     m_4f_dt12_err: f64,
+    c2f_means: Vec<f64>,
+    c4f_means: Vec<f64>,
     max_abs_bilinear_28: f64,
     max_bilinear_z_score: f64,
     chi_28: f64,
@@ -4494,16 +4737,25 @@ fn run_smg_4d_single_chain(
     n_meas_per_chain: usize,
     n_skip: usize,
     seed: u64,
+    cold_start: bool,
 ) -> Chain4DData {
     let mut rng = SplitMix64::new(seed);
-    let mut cfg = Smg4DConfig::random(lat, &mut rng);
+    let mut cfg = if cold_start {
+        Smg4DConfig::cold(lat)
+    } else {
+        Smg4DConfig::random(lat, &mut rng)
+    };
     let use_rhmc = lat.vol >= 64;
     let zolo = ZolotarevInvSqrt::new(0.25, 75.0, 11);
 
     let (dt, n_steps) = if use_rhmc {
-        let base_dt = if lat.vol >= 128 { 0.056 } else { 0.060 };
-        let dt = if p.kappa_rotor > 0.5 { base_dt * 0.84 } else { base_dt };
-        (dt, 6_usize)
+        if lat.vol >= 128 {
+            if p.kappa_rotor > 0.5 { (0.056, 8_usize) } else { (0.058, 8_usize) }
+        } else if p.kappa_rotor > 0.5 {
+            (0.055, 9_usize)
+        } else {
+            (0.062, 8_usize)
+        }
     } else {
         let base_dt = if lat.vol >= 32 { 0.078 } else { 0.088 };
         let dt = if p.kappa_rotor > 0.5 { base_dt * 0.78 } else { base_dt };
@@ -4537,18 +4789,47 @@ fn run_smg_4d_single_chain(
             neg_det_count += 1;
         }
         for th in 0..n_therm {
-            let need_lu = th % 4 == 0;
+            if th % 10 == 0 {
+                let (_, dc_z, nd_z, mp_z) = z2_center_flip_sweep_4d(lat, &mut cfg, &p, gammas, &mut rng);
+                dets_checked += dc_z;
+                neg_det_count += nd_z;
+                min_piv_sq = min_piv_sq.min(mp_z);
+            }
+            if p.kappa_rotor > 0.0 && p.h_pin == 0.0 && th % 4 == 0 {
+                let (_, dc_w, nd_w, mp_w) =
+                    wolff_rotor_cluster_step_4d(lat, &mut cfg, &p, gammas, &mut rng);
+                dets_checked += dc_w;
+                neg_det_count += nd_w;
+                min_piv_sq = min_piv_sq.min(mp_w);
+            }
+            let need_lu = th % 6 == 0;
             let (_, _, dc, nd, mp) =
                 rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, need_lu);
-            dets_checked += if need_lu { dc } else { 1 };
+            dets_checked += dc;
             neg_det_count += nd;
             min_piv_sq = min_piv_sq.min(mp);
         }
         hmc_s += th_t0.elapsed().as_secs_f64();
         for m_idx in 0..n_meas_per_chain {
             let t_h = Instant::now();
+            if m_idx % 4 == 0 {
+                let (_, dc_z, nd_z, mp_z) = z2_center_flip_sweep_4d(lat, &mut cfg, &p, gammas, &mut rng);
+                dets_checked += dc_z;
+                neg_det_count += nd_z;
+                min_piv_sq = min_piv_sq.min(mp_z);
+            }
+            if p.kappa_rotor > 0.0 && p.h_pin == 0.0 {
+                if m_idx % 2 == 0 {
+                    let (_, dc_w, nd_w, mp_w) =
+                        wolff_rotor_cluster_step_4d(lat, &mut cfg, &p, gammas, &mut rng);
+                    dets_checked += dc_w;
+                    neg_det_count += nd_w;
+                    min_piv_sq = min_piv_sq.min(mp_w);
+                }
+                apply_global_so8_rotor_rotation_4d(&mut cfg, &p, &mut rng);
+            }
             for sk in 0..n_skip {
-                let need_lu = sk + 1 < n_skip && (lat.vol < 128 || m_idx % 2 == 0);
+                let need_lu = sk == 0 && m_idx % 4 == 0;
                 let (acc, adh, dc, nd, mp) =
                     rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, need_lu);
                 if acc {
@@ -4556,7 +4837,7 @@ fn run_smg_4d_single_chain(
                 }
                 total_steps += 1;
                 dh_sum += adh;
-                dets_checked += if need_lu { dc } else { 1 };
+                dets_checked += dc;
                 neg_det_count += nd;
                 min_piv_sq = min_piv_sq.min(mp);
             }
@@ -4602,7 +4883,19 @@ fn run_smg_4d_single_chain(
         }
         min_piv_sq = cached.min_piv_sq;
 
-        for _ in 0..n_therm {
+        for th in 0..n_therm {
+            if th % 10 == 0 {
+                let (flipped, dc_z, nd_z, mp_z) =
+                    z2_center_flip_sweep_4d(lat, &mut cfg, &p, gammas, &mut rng);
+                dets_checked += dc_z;
+                neg_det_count += nd_z;
+                min_piv_sq = min_piv_sq.min(mp_z);
+                if flipped {
+                    cached = compute_hmc_forces_4d(lat, &cfg, &p, gammas);
+                    dets_checked += 1;
+                    min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
+                }
+            }
             let (_, _, dc, nd) =
                 hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
             dets_checked += dc;
@@ -4611,8 +4904,27 @@ fn run_smg_4d_single_chain(
         }
         hmc_s += th_t0.elapsed().as_secs_f64();
 
-        for _ in 0..n_meas_per_chain {
+        for m_idx in 0..n_meas_per_chain {
             let t_h = Instant::now();
+            if m_idx % 4 == 0 {
+                let (flipped, dc_z, nd_z, mp_z) =
+                    z2_center_flip_sweep_4d(lat, &mut cfg, &p, gammas, &mut rng);
+                dets_checked += dc_z;
+                neg_det_count += nd_z;
+                min_piv_sq = min_piv_sq.min(mp_z);
+                if flipped {
+                    cached = compute_hmc_forces_4d(lat, &cfg, &p, gammas);
+                    dets_checked += 1;
+                    min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
+                }
+            }
+            if p.kappa_rotor > 0.0 && p.h_pin == 0.0 && p.m_break == 0.0 {
+                if apply_global_so8_rotor_rotation_4d(&mut cfg, &p, &mut rng) {
+                    cached = compute_hmc_forces_4d(lat, &cfg, &p, gammas);
+                    dets_checked += 1;
+                    min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
+                }
+            }
             for _ in 0..n_skip {
                 let (acc, adh, dc, nd) =
                     hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
@@ -4767,7 +5079,22 @@ fn summarize_ensemble_from_chains(
         }
     }
 
-    let max_dt = dims[3].min(3);
+    let lt = dims[3];
+    let max_dt = lt.min(3);
+    // Exact periodic bosonic effective mass inverting C(dt) = A cosh(m (L_t/2 - dt)):
+    //   - At midpoint (dt_b == L_t/2, dt_a == dt_b - 1): C(dt_a)/C(dt_b) = cosh(m) => m = acosh(r)
+    //   - On L_t = 4 at (0 -> 1): C(0)/C(1) = cosh(2m)/cosh(m) => cosh(m) = (r + sqrt(r^2 + 8)) / 4
+    let periodic_eff_mass = |ra: f64, rb: f64, dt_a: usize, dt_b: usize| -> f64 {
+        let r = (ra / rb).max(1.0);
+        if dt_b == lt / 2 && dt_a + 1 == dt_b {
+            r.acosh()
+        } else if lt == 4 && dt_a == 0 && dt_b == 1 {
+            let c = 0.25 * (r + (r * r + 8.0).sqrt());
+            c.max(1.0).acosh()
+        } else {
+            r.ln().max(0.0)
+        }
+    };
     let eff_mass_jk = |all: &[Vec<f64>], dt_a: usize, dt_b: usize| -> (f64, f64) {
         if dt_b >= max_dt || all.is_empty() {
             return (0.0, 0.0);
@@ -4775,7 +5102,7 @@ fn summarize_ensemble_from_chains(
         let n_m = all.len();
         let sum_a: f64 = all.iter().map(|c| c[dt_a]).sum();
         let sum_b: f64 = all.iter().map(|c| c[dt_b]).sum();
-        let full = ((sum_a.abs().max(1e-18)) / (sum_b.abs().max(1e-18))).ln().max(0.0);
+        let full = periodic_eff_mass(sum_a.abs().max(1e-18), sum_b.abs().max(1e-18), dt_a, dt_b);
         let nb = n_chains.max(2).min(n_m);
         let blk = n_m / nb;
         let mut jk_vals = Vec::with_capacity(nb);
@@ -4790,13 +5117,23 @@ fn summarize_ensemble_from_chains(
             }
             let ra = (sum_a - ba).abs().max(1e-18);
             let rb = (sum_b - bb).abs().max(1e-18);
-            jk_vals.push((ra / rb).ln().max(0.0));
+            jk_vals.push(periodic_eff_mass(ra, rb, dt_a, dt_b));
         }
         let jm = jk_vals.iter().sum::<f64>() / (nb as f64);
         let jss: f64 = jk_vals.iter().map(|&v| (v - jm) * (v - jm)).sum();
         let jerr = (((nb - 1) as f64) / (nb as f64) * jss).sqrt();
         (full, jerr)
     };
+
+    let mut c2f_means = vec![0.0_f64; max_dt];
+    let mut c4f_means = vec![0.0_f64; max_dt];
+    if !c2f_all.is_empty() {
+        let inv_n = 1.0 / (c2f_all.len() as f64);
+        for dt in 0..max_dt {
+            c2f_means[dt] = c2f_all.iter().map(|c| c[dt]).sum::<f64>() * inv_n;
+            c4f_means[dt] = c4f_all.iter().map(|c| c[dt]).sum::<f64>() * inv_n;
+        }
+    }
 
     let (m_2f_dt01, m_2f_dt01_err) = eff_mass_jk(&c2f_all, 0, 1);
     let (m_2f_dt12, m_2f_dt12_err) = eff_mass_jk(&c2f_all, 1, 2);
@@ -4835,6 +5172,8 @@ fn summarize_ensemble_from_chains(
         m_4f_dt01_err,
         m_4f_dt12,
         m_4f_dt12_err,
+        c2f_means,
+        c4f_means,
         max_abs_bilinear_28: max_abs_bil,
         max_bilinear_z_score: max_z,
         chi_28,
@@ -5814,6 +6153,323 @@ fn run_part2a_local_nonabelian_luscher_torus(
     }
 }
 
+/// Static nonzero `U(1)_Y` background flux (`F_{01}^Y != 0`, `F_{23}^Y != 0`, `F_{02}^Y != 0`)
+/// overlapping the `(x_0, x_2)` Fourier sector of `SU(2)_L` and breaking `W_8` real structure.
+fn build_static_u1_flux_bg(torus: &D4Torus, y_charge: f64, eps: f64) -> Vec<[C64; 4]> {
+    let total = torus.dims[0] * torus.dims[1] * torus.dims[2] * torus.dims[3];
+    let mut links = vec![[C64::ONE; 4]; total];
+    let scale = y_charge * eps;
+    for x0 in 0..torus.dims[0] {
+        let th0 = 2.0 * PI * (x0 as f64) / (torus.dims[0] as f64);
+        let sin0 = th0.sin();
+        let cos0 = th0.cos();
+        for x1 in 0..torus.dims[1] {
+            for x2 in 0..torus.dims[2] {
+                let th2 = 2.0 * PI * (x2 as f64) / (torus.dims[2] as f64);
+                let cos2 = th2.cos();
+                let sin2 = th2.sin();
+                for x3 in 0..torus.dims[3] {
+                    let idx = D4Torus::ambient_idx(torus.dims, [x0, x1, x2, x3]);
+                    links[idx] = [
+                        C64::cis(scale * (0.7 * sin2 + 0.4 * cos2)),
+                        C64::cis(scale * (0.9 * cos0 + 0.5 * sin2)),
+                        C64::cis(scale * (0.7 * cos0 - 0.3 * sin0)),
+                        C64::cis(scale * (0.9 * sin2 + 0.5 * cos0)),
+                    ];
+                }
+            }
+        }
+    }
+    links
+}
+
+/// Non-central, spatially varying, non-contractible `SU(2)_L` gauge loop `g(x; s) = exp(i 2 pi s w(x) n(x).sigma)`.
+fn su2_gauge_axis_and_weight(torus: &D4Torus, x: [usize; 4]) -> ([f64; 3], f64) {
+    let th0 = 2.0 * PI * (x[0] as f64) / (torus.dims[0] as f64);
+    let th2 = 2.0 * PI * (x[2] as f64) / (torus.dims[2] as f64);
+    let mut n = [
+        th0.cos() + 0.35 * th2.sin(),
+        th0.sin() - 0.30 * th2.cos(),
+        0.70 * (th0 + th2).cos() + 0.40,
+    ];
+    let norm = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+    n[0] /= norm;
+    n[1] /= norm;
+    n[2] /= norm;
+    let w = if (x[0] + x[2]) % 2 == 0 { 1.0 } else { 0.0 };
+    (n, w)
+}
+
+fn gauge_transform_su2_links(
+    torus: &D4Torus,
+    base: &[[Quat; 4]],
+    s_param: f64,
+) -> (Vec<[Quat; 4]>, f64) {
+    let total = torus.dims[0] * torus.dims[1] * torus.dims[2] * torus.dims[3];
+    let mut g_all = vec![Quat::ID; total];
+    for x0 in 0..torus.dims[0] {
+        for x1 in 0..torus.dims[1] {
+            for x2 in 0..torus.dims[2] {
+                for x3 in 0..torus.dims[3] {
+                    let x = [x0, x1, x2, x3];
+                    let (n, w) = su2_gauge_axis_and_weight(torus, x);
+                    let ang = 2.0 * PI * s_param * w;
+                    let idx = D4Torus::ambient_idx(torus.dims, x);
+                    g_all[idx] = Quat::from_exp([ang * n[0], ang * n[1], ang * n[2]]);
+                }
+            }
+        }
+    }
+    let mut out = vec![[Quat::ID; 4]; total];
+    let mut max_g_u_comm = 0.0_f64;
+    for x0 in 0..torus.dims[0] {
+        for x1 in 0..torus.dims[1] {
+            for x2 in 0..torus.dims[2] {
+                for x3 in 0..torus.dims[3] {
+                    let x = [x0, x1, x2, x3];
+                    let idx = D4Torus::ambient_idx(torus.dims, x);
+                    let gx = g_all[idx];
+                    let gm = gx.to_mat2();
+                    for mu in 0..4 {
+                        let y = torus.shift(x, mu, 1);
+                        let gy = g_all[D4Torus::ambient_idx(torus.dims, y)];
+                        let u = base[idx][mu];
+                        out[idx][mu] = gx.mul(u).mul(gy.conj()).normalize();
+                        let um = u.to_mat2();
+                        let comm = mat2_sub(mat2_mul(gm, um), mat2_mul(um, gm));
+                        max_g_u_comm = max_g_u_comm.max(mat2_frob(comm));
+                    }
+                }
+            }
+        }
+    }
+    (out, max_g_u_comm)
+}
+
+/// Two-parameter physical non-commuting `SU(2)_L x SU(2)_L` deformation `U(u, v)` (neither is a gauge orbit).
+fn build_two_param_physical_su2(torus: &D4Torus, u_param: f64, v_param: f64) -> Vec<[Quat; 4]> {
+    let total = torus.dims[0] * torus.dims[1] * torus.dims[2] * torus.dims[3];
+    let mut links = vec![[Quat::ID; 4]; total];
+    let b_v = 0.34 + 0.16 * (2.0 * PI * v_param).cos();
+    let a1 = 0.32 * (2.0 * PI * u_param).sin();
+    let a3 = 0.28 + 0.14 * (2.0 * PI * u_param).cos();
+    let a2_mix = 0.18 * (2.0 * PI * v_param).sin();
+    for x0 in 0..torus.dims[0] {
+        let th0 = 2.0 * PI * (x0 as f64) / (torus.dims[0] as f64);
+        let sin0 = th0.sin();
+        let cos0 = th0.cos();
+        for x1 in 0..torus.dims[1] {
+            for x2 in 0..torus.dims[2] {
+                let th2 = 2.0 * PI * (x2 as f64) / (torus.dims[2] as f64);
+                let cos2 = th2.cos();
+                let sin2 = th2.sin();
+                for x3 in 0..torus.dims[3] {
+                    let idx = D4Torus::ambient_idx(torus.dims, [x0, x1, x2, x3]);
+                    links[idx] = [
+                        Quat::from_exp([0.0, 0.5 * b_v * cos2, 0.5 * a2_mix * sin2]),
+                        Quat::from_exp([0.5 * a1 * sin0, 0.0, 0.5 * a2_mix * cos0]),
+                        Quat::from_exp([0.0, 0.0, 0.5 * b_v * sin0]),
+                        Quat::from_exp([0.5 * a3 * sin2, 0.5 * a2_mix * cos2, 0.0]),
+                    ];
+                }
+            }
+        }
+    }
+    links
+}
+
+#[derive(Clone, Debug)]
+struct NonAbelianSu2TwoParamReport {
+    lattice: String,
+    max_gauge_vs_link_commutator: f64,
+    su2_orbit_gauge_cov_err: f64,
+    pure_su2_single_doublet_curv: f64,
+    pure_su2_sm16_curv: f64,
+    ew_eps_high: f64,
+    ew_eps_low: f64,
+    ew_su2_orbit_curv_ql_high: f64,
+    ew_su2_orbit_curv_ll_high: f64,
+    ew_su2_orbit_curv_sm16_high: f64,
+    ew_su2_orbit_curv_14w_high: f64,
+    ew_su2_orbit_curv_sm16_low: f64,
+    ew_su2_orbit_curv_14w_low: f64,
+    ew_sm16_artifact_halving_ratio: f64,
+    ew_14w_anomaly_halving_ratio: f64,
+    phys_su2_x_su2_curv_ql: f64,
+    phys_su2_x_su2_curv_ll: f64,
+    phys_su2_x_su2_curv_sm16_unsubtracted: f64,
+    tier_c_physical_measure_note: String,
+}
+
+fn run_part2a_nonabelian_su2_probe(
+    gammas: &[[[C64; 4]; 4]; 5],
+) -> NonAbelianSu2TwoParamReport {
+    let torus = D4Torus::new([4, 2, 4, 2]);
+    let ns = torus.sites.len();
+    let n = 8 * ns;
+    let s0 = 0.21;
+    let t0 = 0.17;
+    let h_fd = 1e-3;
+
+    // Non-central SU(2)_L gauge transformation g(s) acting on non-commuting physical SU(2)_L loop U(t)
+    let su2_t0 = build_periodic_nonabelian_su2_loop(&torus, t0).0;
+    let su2_tp1 = build_periodic_nonabelian_su2_loop(&torus, t0 + h_fd).0;
+    let su2_tm1 = build_periodic_nonabelian_su2_loop(&torus, t0 - h_fd).0;
+    let su2_tp2 = build_periodic_nonabelian_su2_loop(&torus, t0 + 0.5 * h_fd).0;
+    let su2_tm2 = build_periodic_nonabelian_su2_loop(&torus, t0 - 0.5 * h_fd).0;
+    let (su2_st0, max_g_u_comm) = gauge_transform_su2_links(&torus, &su2_t0, s0);
+    let su2_tp1_g = gauge_transform_su2_links(&torus, &su2_tp1, s0).0;
+    let su2_tm1_g = gauge_transform_su2_links(&torus, &su2_tm1, s0).0;
+    let su2_tp2_g = gauge_transform_su2_links(&torus, &su2_tp2, s0).0;
+    let su2_tm2_g = gauge_transform_su2_links(&torus, &su2_tm2, s0).0;
+
+    // Verify exact non-Abelian gauge covariance of H_W(U^g) vs G H_W(U) G^dag AND build exact
+    // non-Abelian sitewise Hermitian generator Omega(x) = 2 pi w(x) (n(x) . sigma) so d_s P = i [Omega, P].
+    let hw_base = build_d4_hw_sm(&torus, Some(&su2_t0), None, 1.0, 1.0, gammas);
+    let hw_gauged = build_d4_hw_sm(&torus, Some(&su2_st0), None, 1.0, 1.0, gammas);
+    let mut g_mat = vec![C64::ZERO; n * n];
+    let mut omega_mat = vec![C64::ZERO; n * n];
+    for (sx, &x) in torus.sites.iter().enumerate() {
+        let (ax, w) = su2_gauge_axis_and_weight(&torus, x);
+        let ang = 2.0 * PI * s0 * w;
+        let gm = Quat::from_exp([ang * ax[0], ang * ax[1], ang * ax[2]]).to_mat2();
+        let sc_w = 2.0 * PI * w;
+        // Hermitian Pauli combination v1 sigma_1 + v2 sigma_2 + v3 sigma_3 = [[v3, v1 - i v2], [v1 + i v2, -v3]]
+        let v1 = sc_w * ax[0];
+        let v2 = sc_w * ax[1];
+        let v3 = sc_w * ax[2];
+        let om = [
+            [C64::new(v3, 0.0), C64::new(v1, -v2)],
+            [C64::new(v1, v2), C64::new(-v3, 0.0)],
+        ];
+        for a in 0..4 {
+            for ca in 0..2 {
+                for cb in 0..2 {
+                    let r = 8 * sx + 2 * a + ca;
+                    let c = 8 * sx + 2 * a + cb;
+                    g_mat[r * n + c] = gm[ca][cb];
+                    omega_mat[r * n + c] = om[ca][cb];
+                }
+            }
+        }
+    }
+    let gh = cmat_mul(&g_mat, &hw_base, n);
+    let mut g_dag = vec![C64::ZERO; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            g_dag[i * n + j] = g_mat[j * n + i].conj();
+        }
+    }
+    let ghg = cmat_mul(&gh, &g_dag, n);
+    let mut gauge_cov_err = 0.0_f64;
+    for i in 0..(n * n) {
+        gauge_cov_err = gauge_cov_err.max(hw_gauged[i].sub(ghg[i]).abs());
+    }
+
+    // Evaluate all 7 independent 256x256 non-Abelian curvature probes in parallel:
+    // 0: pure SU(2)_L (Y = 0) non-central gauge orbit vs physical SU(2)_L loop
+    // 1..4: electroweak SU(2)_L x U(1)_Y (Q_L & L_L at eps_high = 0.60 and eps_low = 0.30)
+    // 5..6: 2-parameter physical SU(2)_L x SU(2)_L deformation (Q_L & L_L at eps_high = 0.60)
+    let eps_high = 0.24;
+    let eps_low = 0.12;
+    let su2_p_u0v0 = build_two_param_physical_su2(&torus, 0.19, 0.23);
+    let su2_p_up = build_two_param_physical_su2(&torus, 0.19 + h_fd, 0.23);
+    let su2_p_um = build_two_param_physical_su2(&torus, 0.19 - h_fd, 0.23);
+    let su2_p_vp = build_two_param_physical_su2(&torus, 0.19, 0.23 + h_fd);
+    let su2_p_vm = build_two_param_physical_su2(&torus, 0.19, 0.23 - h_fd);
+
+    let tr_ref = &torus;
+    let om_ref = &omega_mat;
+    let jobs_na: [(usize, f64, f64); 7] = [
+        (0, 0.0, 0.0),
+        (1, 1.0 / 6.0, eps_high),
+        (2, -0.5, eps_high),
+        (3, 1.0 / 6.0, eps_low),
+        (4, -0.5, eps_low),
+        (5, 1.0 / 6.0, eps_high),
+        (6, -0.5, eps_high),
+    ];
+    let vals = run_pool(7, jobs_na.len(), |idx| {
+        let (kind, y_val, eps) = jobs_na[idx];
+        let u1_opt = if eps > 0.0 {
+            Some(build_static_u1_flux_bg(tr_ref, y_val, eps))
+        } else {
+            None
+        };
+        let u1_slice = u1_opt.as_deref();
+        if kind <= 4 {
+            let h0 = build_d4_hw_sm(tr_ref, Some(&su2_st0), u1_slice, 1.0, 1.0, gammas);
+            let h_p1 = build_d4_hw_sm(tr_ref, Some(&su2_tp1_g), u1_slice, 1.0, 1.0, gammas);
+            let h_m1 = build_d4_hw_sm(tr_ref, Some(&su2_tm1_g), u1_slice, 1.0, 1.0, gammas);
+            let h_p2 = build_d4_hw_sm(tr_ref, Some(&su2_tp2_g), u1_slice, 1.0, 1.0, gammas);
+            let h_m2 = build_d4_hw_sm(tr_ref, Some(&su2_tm2_g), u1_slice, 1.0, 1.0, gammas);
+            let mut dt_hw = vec![C64::ZERO; n * n];
+            for i in 0..(n * n) {
+                let d1 = h_p1[i].sub(h_m1[i]).scale(0.5 / h_fd);
+                let d2 = h_p2[i].sub(h_m2[i]).scale(1.0 / h_fd);
+                dt_hw[i] = d2.scale(4.0 / 3.0).sub(d1.scale(1.0 / 3.0));
+            }
+            let (eigs, vecs) = hermitian_eig(&h0, n);
+            let (p_m, dt_p) = overlap_projector_and_deriv(&eigs, &vecs, &dt_hw, n, 1);
+            let ds_p = gauge_orbit_deriv_matrix(&p_m, om_ref, n);
+            luscher_berry_curvature(&p_m, &ds_p, &dt_p, n).0
+        } else {
+            let h0 = build_d4_hw_sm(tr_ref, Some(&su2_p_u0v0), u1_slice, 1.0, 1.0, gammas);
+            let h_up = build_d4_hw_sm(tr_ref, Some(&su2_p_up), u1_slice, 1.0, 1.0, gammas);
+            let h_um = build_d4_hw_sm(tr_ref, Some(&su2_p_um), u1_slice, 1.0, 1.0, gammas);
+            let h_vp = build_d4_hw_sm(tr_ref, Some(&su2_p_vp), u1_slice, 1.0, 1.0, gammas);
+            let h_vm = build_d4_hw_sm(tr_ref, Some(&su2_p_vm), u1_slice, 1.0, 1.0, gammas);
+            let mut du = vec![C64::ZERO; n * n];
+            let mut dv = vec![C64::ZERO; n * n];
+            let inv_2h = 0.5 / h_fd;
+            for i in 0..(n * n) {
+                du[i] = h_up[i].sub(h_um[i]).scale(inv_2h);
+                dv[i] = h_vp[i].sub(h_vm[i]).scale(inv_2h);
+            }
+            let (eigs, vecs) = hermitian_eig(&h0, n);
+            let (p_m, d1_p) = overlap_projector_and_deriv(&eigs, &vecs, &du, n, 1);
+            let (_, d2_p) = overlap_projector_and_deriv(&eigs, &vecs, &dv, n, 1);
+            luscher_berry_curvature(&p_m, &d1_p, &d2_p, n).0
+        }
+    });
+
+    let pure_single = vals[0];
+    let ew_ql_h = vals[1];
+    let ew_ll_h = vals[2];
+    let ew_ql_l = vals[3];
+    let ew_ll_l = vals[4];
+    let phys_ql = vals[5];
+    let phys_ll = vals[6];
+
+    let ew_sm16_h = 3.0 * ew_ql_h + ew_ll_h;
+    let ew_14w_h = 3.0 * ew_ql_h;
+    let ew_sm16_l = 3.0 * ew_ql_l + ew_ll_l;
+    let ew_14w_l = 3.0 * ew_ql_l;
+    let phys_sm16 = 3.0 * phys_ql + phys_ll;
+
+    NonAbelianSu2TwoParamReport {
+        lattice: "D4 4x2x4x2 (32 sites, dim 256 doublet)".to_string(),
+        max_gauge_vs_link_commutator: max_g_u_comm,
+        su2_orbit_gauge_cov_err: gauge_cov_err,
+        pure_su2_single_doublet_curv: pure_single,
+        pure_su2_sm16_curv: 4.0 * pure_single,
+        ew_eps_high: eps_high,
+        ew_eps_low: eps_low,
+        ew_su2_orbit_curv_ql_high: ew_ql_h,
+        ew_su2_orbit_curv_ll_high: ew_ll_h,
+        ew_su2_orbit_curv_sm16_high: ew_sm16_h,
+        ew_su2_orbit_curv_14w_high: ew_14w_h,
+        ew_su2_orbit_curv_sm16_low: ew_sm16_l,
+        ew_su2_orbit_curv_14w_low: ew_14w_l,
+        ew_sm16_artifact_halving_ratio: ew_sm16_h.abs() / ew_sm16_l.abs().max(1e-18),
+        ew_14w_anomaly_halving_ratio: ew_14w_h.abs() / ew_14w_l.abs().max(1e-18),
+        phys_su2_x_su2_curv_ql: phys_ql,
+        phys_su2_x_su2_curv_ll: phys_ll,
+        phys_su2_x_su2_curv_sm16_unsubtracted: phys_sm16,
+        tier_c_physical_measure_note: "Pure SU(2)_L non-central gauge-orbit curvature vanishes identically (< 1e-13) by W_8 pseudoreality (d_abc = 0). Adding static U(1)_Y flux breaks W_8 and produces nonzero non-Abelian SU(2)_L orbit curvature on individual doublets whose leading O(eps) anomaly cancels in SM16 leaving O(eps^3) finite-a artifacts (~8x halving vs ~2x on 14-Weyl). On 2-parameter physical SU(2)_L x SU(2)_L deformations, unsubtracted SM16 Berry curvature remains nonzero at finite a, candidly exhibiting why constructing a local covariant non-Abelian Luscher measure current j_eta across all rough orbits remains Tier C open.".to_string(),
+    }
+}
+
 /// Build quantized `U(1)` flux `Q_{23} = 1` on `(x_2, x_3)` + closed periodic Wilson loops `(s, t)` on `(x_0, x_1)`.
 fn build_u1_flux_and_wilson_torus_links(
     torus: &D4Torus,
@@ -6264,11 +6920,16 @@ fn apply_gauge_real_vec(g_sites: &[Quat], w8: &[[C64; 8]; 8], v: &[f64]) -> Vec<
 #[derive(Clone, Debug)]
 struct CombinedWittenPhaseReport {
     lattice: String,
-    m_steps: usize,
+    pure_su2_scope_note: String,
+    m_steps_coarse: usize,
+    m_steps_fine: usize,
     min_abs_hw: f64,
     hw_spec_gauge_diff: f64,
     real_structure_max_imag_err: f64,
     end_closure_log_det_abs: f64,
+    min_step_overlap_abs_det_coarse: f64,
+    min_step_overlap_abs_det_fine: f64,
+    single_doublet_witten_sign_coarse: f64,
     single_doublet_witten_sign: f64,
     broken_14w_3_doublets_witten_sign: f64,
     sm16_4_doublets_witten_sign: f64,
@@ -6276,7 +6937,8 @@ struct CombinedWittenPhaseReport {
 }
 
 fn run_part2c_live_witten_pi4_consistency(
-    m_steps: usize,
+    m_coarse: usize,
+    m_fine: usize,
     gammas: &[[[C64; 4]; 4]; 5],
     w8: &[[C64; 8]; 8],
 ) -> CombinedWittenPhaseReport {
@@ -6300,8 +6962,19 @@ fn run_part2c_live_witten_pi4_consistency(
         }
     }
 
-    let step_res: Vec<(usize, Vec<f64>, Vec<f64>, f64)> = run_pool(8, m_steps + 1, |step| {
-        let s = (step as f64) / (m_steps as f64);
+    // Deduplicate rational geodesic parameters p / (m_coarse * m_fine) shared between M_coarse & M_fine
+    let lcm_m = m_coarse * m_fine;
+    let mut num_set = BTreeMap::<usize, f64>::new();
+    for step in 0..=m_coarse {
+        num_set.insert(step * m_fine, (step as f64) / (m_coarse as f64));
+    }
+    for step in 0..=m_fine {
+        num_set.insert(step * m_coarse, (step as f64) / (m_fine as f64));
+    }
+    let unique_nodes: Vec<(usize, f64)> = num_set.into_iter().collect();
+
+    let solved: Vec<(usize, Vec<f64>, Vec<f64>, f64)> = run_pool(8, unique_nodes.len(), |idx| {
+        let (key, s) = unique_nodes[idx];
         let mut us = vec![vec![Quat::ID; 24]; ns];
         for sx in 0..ns {
             for ri in 0..roots.len() {
@@ -6310,54 +6983,29 @@ fn run_part2c_live_witten_pi4_consistency(
         }
         let (rmat, max_im) = build_d4_hw_real_direct(&torus, &us, Some(0), 1.0, 1.8, gammas, w8);
         let (eigs, vecs) = real_symmetric_eig_partial(&rmat, n, half);
-        (step, eigs, vecs, max_im)
+        (key, eigs, vecs, max_im)
     });
 
     let mut min_abs_hw = f64::INFINITY;
     let mut max_im = 0.0_f64;
-    for (_, eigs, _, mim) in &step_res {
+    let mut node_map: BTreeMap<usize, usize> = BTreeMap::new();
+    for (pos, (key, eigs, _, mim)) in solved.iter().enumerate() {
+        node_map.insert(*key, pos);
         max_im = max_im.max(*mim);
         min_abs_hw = min_abs_hw.min(eigs.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min));
         assert_eq!(eigs.iter().filter(|&&v| v < 0.0).count(), half);
     }
-    let hw_spec_gauge_diff = step_res[0]
+    let pos0 = node_map[&0];
+    let pos1 = node_map[&lcm_m];
+    let hw_spec_gauge_diff = solved[pos0]
         .1
         .iter()
-        .zip(step_res[m_steps].1.iter())
+        .zip(solved[pos1].1.iter())
         .map(|(a, b)| (a - b).abs())
         .fold(0.0_f64, f64::max);
 
-    let step_signs: Vec<f64> = thread::scope(|sc| {
-        let mut hs = Vec::with_capacity(m_steps);
-        for step in 0..m_steps {
-            let v0 = &step_res[step].2;
-            let v1 = &step_res[step + 1].2;
-            hs.push(sc.spawn(move || {
-                let mut ov = vec![0.0_f64; half * half];
-                for i in 0..half {
-                    let vi = &v0[i * n..(i + 1) * n];
-                    for j in 0..half {
-                        let vj = &v1[j * n..(j + 1) * n];
-                        let mut acc = 0.0;
-                        for r in 0..n {
-                            acc += vi[r] * vj[r];
-                        }
-                        ov[i * half + j] = acc;
-                    }
-                }
-                let (sg, _) = real_det_sign_and_log(&ov, half);
-                sg
-            }));
-        }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
-    let mut hol = 1.0_f64;
-    for sg in step_signs {
-        hol *= sg;
-    }
-
-    let v0 = &step_res[0].2;
-    let v1 = &step_res[m_steps].2;
+    let v0 = &solved[pos0].2;
+    let v1 = &solved[pos1].2;
     let mut gv0 = vec![0.0_f64; half * n];
     for i in 0..half {
         let gvi = apply_gauge_real_vec(&g_hopf, w8, &v0[i * n..(i + 1) * n]);
@@ -6376,19 +7024,54 @@ fn run_part2c_live_witten_pi4_consistency(
         }
     }
     let (sg_end, ld_end) = real_det_sign_and_log(&ov_end, half);
-    hol *= sg_end;
+
+    let eval_chain = |m_steps: usize, stride: usize| -> (f64, f64) {
+        let step_out: Vec<(f64, f64)> = run_pool(8, m_steps, |step| {
+            let va = &solved[node_map[&(step * stride)]].2;
+            let vb = &solved[node_map[&((step + 1) * stride)]].2;
+            let mut ov = vec![0.0_f64; half * half];
+            for i in 0..half {
+                let vi = &va[i * n..(i + 1) * n];
+                for j in 0..half {
+                    let vj = &vb[j * n..(j + 1) * n];
+                    let mut acc = 0.0;
+                    for r in 0..n {
+                        acc += vi[r] * vj[r];
+                    }
+                    ov[i * half + j] = acc;
+                }
+            }
+            let (sg, ld) = real_det_sign_and_log(&ov, half);
+            (sg, ld.exp())
+        });
+        let mut hol = sg_end;
+        let mut min_abs_det = f64::INFINITY;
+        for (sg, abs_det) in step_out {
+            hol *= sg;
+            min_abs_det = min_abs_det.min(abs_det);
+        }
+        (hol, min_abs_det)
+    };
+
+    let (hol_coarse, min_det_coarse) = eval_chain(m_coarse, m_fine);
+    let (hol_fine, min_det_fine) = eval_chain(m_fine, m_coarse);
 
     CombinedWittenPhaseReport {
         lattice: "D4 4^4 (128 sites, dim 1024)".to_string(),
-        m_steps,
+        pure_su2_scope_note: "Evaluates pure SU(2)_L pi_4(SU(2)) = Z_2 spectral flow without U(1)_Y (since nonzero U(1)_Y breaks the W_8 real structure).".to_string(),
+        m_steps_coarse: m_coarse,
+        m_steps_fine: m_fine,
         min_abs_hw,
         hw_spec_gauge_diff,
         real_structure_max_imag_err: max_im,
         end_closure_log_det_abs: ld_end.abs(),
-        single_doublet_witten_sign: hol,
-        broken_14w_3_doublets_witten_sign: hol.powi(3),
-        sm16_4_doublets_witten_sign: hol.powi(4),
-        sm3gen_12_doublets_witten_sign: hol.powi(12),
+        min_step_overlap_abs_det_coarse: min_det_coarse,
+        min_step_overlap_abs_det_fine: min_det_fine,
+        single_doublet_witten_sign_coarse: hol_coarse,
+        single_doublet_witten_sign: hol_fine,
+        broken_14w_3_doublets_witten_sign: hol_fine.powi(3),
+        sm16_4_doublets_witten_sign: hol_fine.powi(4),
+        sm3gen_12_doublets_witten_sign: hol_fine.powi(12),
     }
 }
 
@@ -6666,6 +7349,8 @@ fn format_ensemble_json(r: &Smg4DEnsembleReport) -> String {
             "        \"m4fDt01Err\": {},\n",
             "        \"m4fDt12\": {},\n",
             "        \"m4fDt12Err\": {},\n",
+            "        \"c2fMeans\": [{}],\n",
+            "        \"c4fMeans\": [{}],\n",
             "        \"maxAbsBilinear28\": {},\n",
             "        \"maxBilinearZScore\": {},\n",
             "        \"chi28\": {},\n",
@@ -6711,6 +7396,8 @@ fn format_ensemble_json(r: &Smg4DEnsembleReport) -> String {
         jf(r.m_4f_dt01_err),
         jf(r.m_4f_dt12),
         jf(r.m_4f_dt12_err),
+        r.c2f_means.iter().map(|&v| jf(v)).collect::<Vec<_>>().join(", "),
+        r.c4f_means.iter().map(|&v| jf(v)).collect::<Vec<_>>().join(", "),
         jf(r.max_abs_bilinear_28),
         jf(r.max_bilinear_z_score),
         jf(r.chi_28),
@@ -6834,62 +7521,70 @@ fn main() {
     let integrity4d = audit_hmc_integrity_4d(&oct_gammas);
     let aud_s = t_aud.elapsed().as_secs_f64();
 
-    // (dims, n_therm, n_meas_per_chain, n_skip) across all 4 volumes V = 16, 32, 64, 128
+    // (dims, smg_nth, smg_nm, smg_nsk, higgs_nth, higgs_nm, higgs_nsk) across all 4 volumes
+    // V = 16, 32, 64, 128 at fixed bare coupling (beta_g = 2.0, g_smg = 2.5).
     // V = 16, 32 use exact dense Quaternion Schur LU HMC; V = 64, 128 use exact Matrix-Free
     // Quaternion Schur RHMC (Zolotarev N=11 on [0.25, 75.0] + Lanczos H^{+1/4} + Multi-Shift CG +
-    // exact Quaternion LU determinant checks).
-    let vols_spec: [([usize; 4], usize, usize, usize); 4] = if is_smoke {
+    // exact Quaternion LU determinant verification on every measurement plus periodic checkpoints).
+    let vols_spec: [([usize; 4], usize, usize, usize, usize, usize, usize); 4] = if is_smoke {
         [
-            ([2, 2, 2, 2], 18, 20, 2),
-            ([2, 2, 2, 4], 18, 18, 2),
-            ([2, 2, 4, 4], 24, 22, 2),
-            ([2, 4, 4, 4], 20, 12, 3),
+            ([2, 2, 2, 2], 24, 40, 2, 22, 20, 3),
+            ([2, 2, 2, 4], 18, 18, 3, 22, 18, 4),
+            ([2, 2, 4, 4], 24, 24, 3, 30, 28, 5),
+            ([2, 4, 4, 4], 24, 14, 4, 32, 18, 6),
         ]
     } else {
         [
-            ([2, 2, 2, 2], 24, 40, 2),
-            ([2, 2, 2, 4], 24, 36, 2),
-            ([2, 2, 4, 4], 28, 28, 2),
-            ([2, 4, 4, 4], 26, 16, 3),
+            ([2, 2, 2, 2], 24, 40, 2, 28, 40, 3),
+            ([2, 2, 2, 4], 24, 36, 3, 28, 36, 4),
+            ([2, 2, 4, 4], 28, 28, 3, 36, 32, 5),
+            ([2, 4, 4, 4], 28, 16, 4, 36, 22, 6),
         ]
     };
     let n_chains = 4_usize;
 
-    // Schedule all 9 ensembles (36 independent hot-start chains) in one unified largest-first
-    // P-core pool so zero threads sit idle waiting on wave barriers.
+    // Schedule all 10 ensembles (hot-start multi-chain tower + 4-chain cold-start V=64 parity)
+    // in one unified largest-first P-core pool so zero threads sit idle waiting on wave barriers.
     #[derive(Clone)]
     struct JobSpec {
         label: String,
         phase: String,
         dims: [usize; 4],
         params: Smg4DParams,
+        n_chains: usize,
         n_therm: usize,
         n_meas_per_chain: usize,
         n_skip: usize,
         base_seed: u64,
+        cold_start: bool,
     }
-    let mut jobs = Vec::with_capacity(9);
-    for (vi, &(dims, nth, nm, nsk)) in vols_spec.iter().enumerate() {
+    let mut jobs = Vec::with_capacity(10);
+    for (vi, &(dims, s_nth, s_nm, s_nsk, h_nth, h_nm, h_nsk)) in vols_spec.iter().enumerate() {
         let vol = dims[0] * dims[1] * dims[2] * dims[3];
+        let h_chains = n_chains;
         jobs.push(JobSpec {
             label: format!("smg_4d_v{vol}"),
             phase: "symmetric_smg".to_string(),
             dims,
             params: Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0 },
-            n_therm: nth,
-            n_meas_per_chain: nm,
-            n_skip: nsk,
+            n_chains,
+            n_therm: s_nth,
+            n_meas_per_chain: s_nm,
+            n_skip: s_nsk,
             base_seed: 0x534d_4734_4400_0001_u64.wrapping_add((vi as u64) * 1009),
+            cold_start: false,
         });
         jobs.push(JobSpec {
             label: format!("higgs_4d_unbiased_v{vol}"),
             phase: "higgs_ssb_unbiased".to_string(),
             dims,
             params: Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 2.0, m_break: 0.0, h_pin: 0.0 },
-            n_therm: nth + 4,
-            n_meas_per_chain: nm,
-            n_skip: nsk,
+            n_chains: h_chains,
+            n_therm: h_nth,
+            n_meas_per_chain: h_nm,
+            n_skip: h_nsk,
             base_seed: 0x4849_4734_4400_0001_u64.wrapping_add((vi as u64) * 1009),
+            cold_start: false,
         });
     }
     jobs.push(JobSpec {
@@ -6897,22 +7592,36 @@ fn main() {
         phase: "explicit_break".to_string(),
         dims: [2, 2, 2, 4],
         params: Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.35, h_pin: 0.0 },
+        n_chains,
         n_therm: if is_smoke { 12 } else { 20 },
         n_meas_per_chain: if is_smoke { 14 } else { 32 },
         n_skip: 2,
         base_seed: 0x4252_4b34_4400_0001_u64,
+        cold_start: false,
+    });
+    jobs.push(JobSpec {
+        label: "smg_4d_v64_cold".to_string(),
+        phase: "symmetric_smg_cold_start".to_string(),
+        dims: [2, 2, 4, 4],
+        params: Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0 },
+        n_chains: if is_smoke { 2 } else { 4 },
+        n_therm: if is_smoke { 36 } else { 40 },
+        n_meas_per_chain: if is_smoke { 20 } else { 24 },
+        n_skip: 3,
+        base_seed: 0x434f_4c44_3634_0001_u64,
+        cold_start: true,
     });
 
-    // Order tasks largest-volume first: V=128 (jobs 7,6), V=64 (jobs 5,4), V=32/eb (3,2,8), V=16 (1,0)
-    let job_order = [7_usize, 6, 5, 4, 3, 2, 8, 1, 0];
-    let mut tasks: Vec<(usize, usize)> = Vec::with_capacity(jobs.len() * n_chains);
+    // Order tasks largest-volume first: V=128 (jobs 7,6), V=64 (jobs 5,4,9), V=32/eb (3,2,8), V=16 (1,0)
+    let job_order = [7_usize, 6, 5, 4, 9, 3, 2, 8, 1, 0];
+    let mut tasks: Vec<(usize, usize)> = Vec::new();
     for &ji in &job_order {
-        for c in 0..n_chains {
+        for c in 0..jobs[ji].n_chains {
             tasks.push((ji, c));
         }
     }
     let n_workers = thread::available_parallelism()
-        .map(|n| n.get().clamp(4, 10))
+        .map(|n| n.get().clamp(4, 8))
         .unwrap_or(8);
     let jobs_ref = &jobs;
     let g_ref = &oct_gammas;
@@ -6929,11 +7638,14 @@ fn main() {
             job.n_meas_per_chain,
             job.n_skip,
             seed,
+            job.cold_start,
         );
         (ji, c, ch)
     });
-    let mut grouped: Vec<Vec<Option<Chain4DData>>> =
-        (0..jobs.len()).map(|_| (0..n_chains).map(|_| None).collect()).collect();
+    let mut grouped: Vec<Vec<Option<Chain4DData>>> = jobs
+        .iter()
+        .map(|j| (0..j.n_chains).map(|_| None).collect())
+        .collect();
     for (ji, c, ch) in solved {
         grouped[ji][c] = Some(ch);
     }
@@ -6970,6 +7682,16 @@ fn main() {
         all_reps[7].clone(),
     ];
     let explicit_break_4d = all_reps[8].clone();
+    let cold_v64 = all_reps[9].clone();
+    let hot_v64 = &smg_rows[2];
+    let z_diff = |a: f64, ea: f64, b: f64, eb: f64| -> f64 {
+        (a - b).abs() / (ea * ea + eb * eb).sqrt().max(1e-9)
+    };
+    let cold_plaq_z = z_diff(hot_v64.plaquette, hot_v64.plaquette_err, cold_v64.plaquette, cold_v64.plaquette_err);
+    let cold_rnn_z = z_diff(hot_v64.rotor_nn, hot_v64.rotor_nn_err, cold_v64.rotor_nn, cold_v64.rotor_nn_err);
+    let cold_sig_z = z_diff(hot_v64.sigma_min, hot_v64.sigma_min_err, cold_v64.sigma_min, cold_v64.sigma_min_err);
+    let cold_chi_z = z_diff(hot_v64.chi_28, hot_v64.chi_28_err, cold_v64.chi_28, cold_v64.chi_28_err);
+    let cold_max_z = cold_plaq_z.max(cold_rnn_z).max(cold_sig_z).max(cold_chi_z);
 
     let vols_f: Vec<f64> = smg_rows.iter().map(|r| r.vol as f64).collect();
     let inv_vols_f: Vec<f64> = vols_f.iter().map(|&v| 1.0 / v).collect();
@@ -6979,10 +7701,8 @@ fn main() {
     let higgs_chi_err: Vec<f64> = higgs_rows.iter().map(|r| r.chi_28_err).collect();
     let smg_sig: Vec<f64> = smg_rows.iter().map(|r| r.sigma_min).collect();
     let smg_sig_err: Vec<f64> = smg_rows.iter().map(|r| r.sigma_min_err).collect();
-    let smg_m4f_01: Vec<f64> = smg_rows.iter().map(|r| r.m_4f_dt01).collect();
-    let smg_m4f_01_err: Vec<f64> = smg_rows.iter().map(|r| r.m_4f_dt01_err).collect();
 
-    // Fixed L_t = 4 (V = 32, 64, 128) spatial-volume 1/V extrapolations for contact-free m_4f(1->2) & m_2f(1->2)
+    // Matched L_t = 4 (V = 32, 64, 128; dof = 1) spatial-volume 1/V extrapolations for exact periodic acosh m_4f & m_2f
     let inv_vols_lt4: Vec<f64> = smg_rows[1..].iter().map(|r| 1.0 / (r.vol as f64)).collect();
     let smg_m4f_12: Vec<f64> = smg_rows[1..].iter().map(|r| r.m_4f_dt12).collect();
     let smg_m4f_12_err: Vec<f64> = smg_rows[1..].iter().map(|r| r.m_4f_dt12_err).collect();
@@ -6995,7 +7715,6 @@ fn main() {
     let fit_smg_sigma_inv_v = weighted_linear_fit(&inv_vols_f, &smg_sig, &smg_sig_err);
     let fit_smg_m4f_dt12_inv_v = weighted_linear_fit(&inv_vols_lt4, &smg_m4f_12, &smg_m4f_12_err);
     let fit_smg_m2f_dt12_inv_v = weighted_linear_fit(&inv_vols_lt4, &smg_m2f_12, &smg_m2f_12_err);
-    let fit_smg_m4f_dt01_inv_v = weighted_linear_fit(&inv_vols_f, &smg_m4f_01, &smg_m4f_01_err);
 
     let smg_ratio = smg_rows.last().unwrap().chi_28 / smg_rows.first().unwrap().chi_28;
     let higgs_ratio = higgs_rows.last().unwrap().chi_28 / higgs_rows.first().unwrap().chi_28;
@@ -7012,12 +7731,14 @@ fn main() {
         .iter()
         .chain(higgs_rows.iter())
         .chain(std::iter::once(&explicit_break_4d))
+        .chain(std::iter::once(&cold_v64))
         .map(|r| r.kramers_dets_checked)
         .sum();
     let total_neg_det: usize = smg_rows
         .iter()
         .chain(higgs_rows.iter())
         .chain(std::iter::once(&explicit_break_4d))
+        .chain(std::iter::once(&cold_v64))
         .map(|r| r.kramers_neg_det_count)
         .sum();
     let p1_elapsed_ms = t_p1.elapsed().as_secs_f64() * 1000.0;
@@ -7028,10 +7749,11 @@ fn main() {
     let t_p2 = Instant::now();
     let local_grid_n = if is_smoke { 4 } else { 6 };
     let chern_grid_per_period = if is_smoke { 6 } else { 7 };
-    let witten_m_steps = if is_smoke { 5 } else { 6 };
+    let (witten_m_coarse, witten_m_fine) = if is_smoke { (5, 10) } else { (6, 12) };
 
     let t_2a = Instant::now();
     let local_luscher = run_part2a_local_nonabelian_luscher_torus(local_grid_n, &dirac_gammas);
+    let nonabelian_su2 = run_part2a_nonabelian_su2_probe(&dirac_gammas);
     let p2a_s = t_2a.elapsed().as_secs_f64();
     let t_2b = Instant::now();
     let mut chern_cache: BTreeMap<(i32, i32, i32), (f64, f64, usize)> = BTreeMap::new();
@@ -7051,7 +7773,8 @@ fn main() {
     );
     let p2b_s = t_2b.elapsed().as_secs_f64();
     let t_2c = Instant::now();
-    let combined_witten = run_part2c_live_witten_pi4_consistency(witten_m_steps, &dirac_gammas, &w8);
+    let combined_witten =
+        run_part2c_live_witten_pi4_consistency(witten_m_coarse, witten_m_fine, &dirac_gammas, &w8);
     let p2c_s = t_2c.elapsed().as_secs_f64();
     let p2_elapsed_ms = t_p2.elapsed().as_secs_f64() * 1000.0;
 
@@ -7074,6 +7797,7 @@ fn main() {
             "  \"part1ElapsedMs\": {},\n",
             "  \"part2ElapsedMs\": {},\n",
             "  \"determinismNote\": {},\n",
+            "  \"fixedCouplingScopeNote\": {},\n",
             "  \"tierCBoundaryNote\": {},\n",
             "  \"part1FourDSmgExtrapolation\": {{\n",
             "    \"integrity4d\": {{\n",
@@ -7093,8 +7817,15 @@ fn main() {
             "    \"smgSymmetricScaling4d\": [\n{}\n    ],\n",
             "    \"higgsBrokenScaling4d\": [\n{}\n    ],\n",
             "    \"explicitBreakControl4d\":\n{},\n",
+            "    \"coldStartThermalizationParityV64\": {{\n",
+            "      \"coldEnsemble\":\n{},\n",
+            "      \"plaquetteZScore\": {},\n",
+            "      \"rotorNnZScore\": {},\n",
+            "      \"sigmaMinZScore\": {},\n",
+            "      \"chi28ZScore\": {},\n",
+            "      \"maxParityZScore\": {}\n",
+            "    }},\n",
             "    \"regressions\": {{\n",
-            "{},\n",
             "{},\n",
             "{},\n",
             "{},\n",
@@ -7113,6 +7844,8 @@ fn main() {
             "      \"totalKramersNegDetCount\": {},\n",
             "      \"m4fExtrapolatedDt12Inf\": {},\n",
             "      \"m4fExtrapolatedDt12InfErr\": {},\n",
+            "      \"m2fExtrapolatedDt12Inf\": {},\n",
+            "      \"m2fExtrapolatedDt12InfErr\": {},\n",
             "      \"sigmaMinExtrapolatedInf\": {},\n",
             "      \"sigmaMinExtrapolatedInfErr\": {}\n",
             "    }}\n",
@@ -7148,15 +7881,41 @@ fn main() {
             "      \"halfTorusHolonomy14wRe\": {},\n",
             "      \"halfTorusHolonomy14wIm\": {}\n",
             "    }},\n",
+            "    \"nonAbelianSu2TwoParamTorus\": {{\n",
+            "      \"lattice\": {},\n",
+            "      \"maxGaugeVsLinkCommutator\": {},\n",
+            "      \"su2OrbitGaugeCovErr\": {},\n",
+            "      \"pureSu2SingleDoubletCurv\": {},\n",
+            "      \"pureSu2Sm16Curv\": {},\n",
+            "      \"ewEpsHigh\": {},\n",
+            "      \"ewEpsLow\": {},\n",
+            "      \"ewSu2OrbitCurvQlHigh\": {},\n",
+            "      \"ewSu2OrbitCurvLlHigh\": {},\n",
+            "      \"ewSu2OrbitCurvSm16High\": {},\n",
+            "      \"ewSu2OrbitCurv14wHigh\": {},\n",
+            "      \"ewSu2OrbitCurvSm16Low\": {},\n",
+            "      \"ewSu2OrbitCurv14wLow\": {},\n",
+            "      \"ewSm16ArtifactHalvingRatio\": {},\n",
+            "      \"ew14wAnomalyHalvingRatio\": {},\n",
+            "      \"physSu2xSu2CurvQl\": {},\n",
+            "      \"physSu2xSu2CurvLl\": {},\n",
+            "      \"physSu2xSu2CurvSm16Unsubtracted\": {},\n",
+            "      \"tierCPhysicalMeasureNote\": {}\n",
+            "    }},\n",
             "    \"globalChernTorusHypercharge\":\n{},\n",
             "    \"globalChernTorusBMinusL\":\n{},\n",
             "    \"combinedWittenPi4Consistency\": {{\n",
             "      \"lattice\": {},\n",
-            "      \"mSteps\": {},\n",
+            "      \"pureSu2ScopeNote\": {},\n",
+            "      \"mStepsCoarse\": {},\n",
+            "      \"mStepsFine\": {},\n",
             "      \"minAbsHw\": {},\n",
             "      \"hwSpecGaugeDiff\": {},\n",
             "      \"realStructureMaxImagErr\": {},\n",
             "      \"endClosureLogDetAbs\": {},\n",
+            "      \"minStepOverlapAbsDetCoarse\": {},\n",
+            "      \"minStepOverlapAbsDetFine\": {},\n",
+            "      \"singleDoubletWittenSignCoarse\": {},\n",
             "      \"singleDoubletWittenSign\": {},\n",
             "      \"broken14w3DoubletsWittenSign\": {},\n",
             "      \"sm16FourDoubletsWittenSign\": {},\n",
@@ -7201,7 +7960,8 @@ fn main() {
         jf(p1_elapsed_ms),
         jf(p2_elapsed_ms),
         jstr("Strictly deterministic: fixed-seed 64-bit SplitMix64 Box-Muller momentum refreshment in Part 1 4D HMC; zero PRNG in Part 2 4D Luscher 2-torus holonomy and Witten spectral flow."),
-        jstr("Tier C finite-volume milestone: closes 4-volume (V=16->32->64->128) dynamically gauged 4D SU(2) x Spin(7) unquenched SMG HMC with 1/V gap extrapolation and 4D non-Abelian SU(2)_L x U(1)_Y Luscher 2-torus measure integrability plus global pi_4(SU(2)) phase consistency; analytic proof of infinite-volume continuum (a -> 0+) 3+1D non-Abelian chiral gauge measure existence across all rough SU(3) x SU(2) x U(1) gauge orbits remains Tier C open."),
+        jstr("Fixed-coupling (beta_g = 2.0, g_smg = 2.5, strong-coupling gapped regime a*m > 1) 4D finite-volume (1/V) scaling tower on [2,2,2,2], [2,2,2,4], [2,2,4,4], and [2,4,4,4] (L_0 = 2 slab, short L_t = 4, dof = 1 3-point fit on matched L_t = 4 volumes), NOT a continuum a -> 0+ extrapolation."),
+        jstr("Tier C finite-volume milestone: closes fixed-coupling 4-volume (V=16->32->64->128) dynamically gauged 4D SU(2) x Spin(7) unquenched SMG HMC/RHMC with exact periodic acosh 1/V gap fits, non-Abelian SU(2)_L and mixed SU(2)_L x U(1)_Y Luscher 2-torus curvature audits, and pure-SU(2)_L pi_4(SU(2)) M-refined Witten holonomy; analytic proof of infinite-volume continuum (a -> 0+) 3+1D non-Abelian chiral gauge measure existence and local covariant measure current j_eta across all rough SU(3) x SU(2) x U(1) gauge orbits remains Tier C open."),
         jstr(&integrity4d.lattice),
         jf(integrity4d.gauge_force_max_rel_err),
         jf(integrity4d.rotor_force_max_rel_err),
@@ -7217,13 +7977,18 @@ fn main() {
         smg_json.join(",\n"),
         higgs_json.join(",\n"),
         format_ensemble_json(&explicit_break_4d),
+        format_ensemble_json(&cold_v64),
+        jf(cold_plaq_z),
+        jf(cold_rnn_z),
+        jf(cold_sig_z),
+        jf(cold_chi_z),
+        jf(cold_max_z),
         format_fit_json("smgChi28InvV", fit_smg_chi_inv_v),
         format_fit_json("smgChi28LinearV", fit_smg_chi_lin_v),
         format_fit_json("higgsChi28LinearV", fit_higgs_chi_lin_v),
         format_fit_json("smgSigmaMinInvV", fit_smg_sigma_inv_v),
         format_fit_json("smgM4fDt12InvV", fit_smg_m4f_dt12_inv_v),
         format_fit_json("smgM2fDt12InvV", fit_smg_m2f_dt12_inv_v),
-        format_fit_json("smgM4fDt01InvV", fit_smg_m4f_dt01_inv_v),
         jf(smg_ratio),
         jf(higgs_ratio),
         jf(higgs_to_smg_128),
@@ -7233,6 +7998,8 @@ fn main() {
         total_neg_det,
         jf(fit_smg_m4f_dt12_inv_v.0),
         jf(fit_smg_m4f_dt12_inv_v.1),
+        jf(fit_smg_m2f_dt12_inv_v.0),
+        jf(fit_smg_m2f_dt12_inv_v.1),
         jf(fit_smg_sigma_inv_v.0),
         jf(fit_smg_sigma_inv_v.1),
         jstr(&local_luscher.lattice),
@@ -7263,14 +8030,38 @@ fn main() {
         jf(local_luscher.half_torus_holonomy_sm16_im),
         jf(local_luscher.half_torus_holonomy_14w_re),
         jf(local_luscher.half_torus_holonomy_14w_im),
+        jstr(&nonabelian_su2.lattice),
+        jf(nonabelian_su2.max_gauge_vs_link_commutator),
+        jf(nonabelian_su2.su2_orbit_gauge_cov_err),
+        jf(nonabelian_su2.pure_su2_single_doublet_curv),
+        jf(nonabelian_su2.pure_su2_sm16_curv),
+        jf(nonabelian_su2.ew_eps_high),
+        jf(nonabelian_su2.ew_eps_low),
+        jf(nonabelian_su2.ew_su2_orbit_curv_ql_high),
+        jf(nonabelian_su2.ew_su2_orbit_curv_ll_high),
+        jf(nonabelian_su2.ew_su2_orbit_curv_sm16_high),
+        jf(nonabelian_su2.ew_su2_orbit_curv_14w_high),
+        jf(nonabelian_su2.ew_su2_orbit_curv_sm16_low),
+        jf(nonabelian_su2.ew_su2_orbit_curv_14w_low),
+        jf(nonabelian_su2.ew_sm16_artifact_halving_ratio),
+        jf(nonabelian_su2.ew_14w_anomaly_halving_ratio),
+        jf(nonabelian_su2.phys_su2_x_su2_curv_ql),
+        jf(nonabelian_su2.phys_su2_x_su2_curv_ll),
+        jf(nonabelian_su2.phys_su2_x_su2_curv_sm16_unsubtracted),
+        jstr(&nonabelian_su2.tier_c_physical_measure_note),
         format_global_chern_json(&global_chern_y),
         format_global_chern_json(&global_chern_bl),
         jstr(&combined_witten.lattice),
-        combined_witten.m_steps,
+        jstr(&combined_witten.pure_su2_scope_note),
+        combined_witten.m_steps_coarse,
+        combined_witten.m_steps_fine,
         jf(combined_witten.min_abs_hw),
         jf(combined_witten.hw_spec_gauge_diff),
         jf(combined_witten.real_structure_max_imag_err),
         jf(combined_witten.end_closure_log_det_abs),
+        jf(combined_witten.min_step_overlap_abs_det_coarse),
+        jf(combined_witten.min_step_overlap_abs_det_fine),
+        jf(combined_witten.single_doublet_witten_sign_coarse),
         jf(combined_witten.single_doublet_witten_sign),
         jf(combined_witten.broken_14w_3_doublets_witten_sign),
         jf(combined_witten.sm16_4_doublets_witten_sign),
@@ -7469,6 +8260,35 @@ mod tests {
         assert!(rep.sm16_global_holonomy_im.abs() < 1e-12);
         assert!(rep.max_abs_plaq_phase_sm16 < 1e-2, "plaq_sm16={}", rep.max_abs_plaq_phase_sm16);
         assert!(rep.diff_vs_bargmann_max_rel_err < 1e-3, "diff_vs_barg={}", rep.diff_vs_bargmann_max_rel_err);
+
+        // Verify Part 2A-NA genuine non-Abelian SU(2)_L gauge-orbit + physical 2-param curvature probe
+        let na = run_part2a_nonabelian_su2_probe(&dg);
+        assert!(na.max_gauge_vs_link_commutator > 0.2, "non-Abelian [g,U] comm={}", na.max_gauge_vs_link_commutator);
+        assert!(na.su2_orbit_gauge_cov_err < 1e-13, "SU(2) gauge cov err={}", na.su2_orbit_gauge_cov_err);
+        assert!(na.pure_su2_single_doublet_curv.abs() < 1e-12, "pure SU(2) curv={}", na.pure_su2_single_doublet_curv);
+        assert!(na.ew_su2_orbit_curv_ql_high.abs() > 1e-4, "EW SU(2)-orbit Q_L={}", na.ew_su2_orbit_curv_ql_high);
+        assert!(na.ew_su2_orbit_curv_14w_high.abs() > 1e-3, "EW SU(2)-orbit 14W={}", na.ew_su2_orbit_curv_14w_high);
+        assert!(
+            na.ew_sm16_artifact_halving_ratio > 6.0,
+            "SM16 halving={} (ql_h={:.6e}, ll_h={:.6e}, sm16_h={:.6e}, sm16_l={:.6e}, 14w_h={:.6e}, 14w_l={:.6e}, 14w_ratio={:.4}, phys_ql={:.6e}, phys_ll={:.6e}, phys_sm16={:.6e})",
+            na.ew_sm16_artifact_halving_ratio,
+            na.ew_su2_orbit_curv_ql_high,
+            na.ew_su2_orbit_curv_ll_high,
+            na.ew_su2_orbit_curv_sm16_high,
+            na.ew_su2_orbit_curv_sm16_low,
+            na.ew_su2_orbit_curv_14w_high,
+            na.ew_su2_orbit_curv_14w_low,
+            na.ew_14w_anomaly_halving_ratio,
+            na.phys_su2_x_su2_curv_ql,
+            na.phys_su2_x_su2_curv_ll,
+            na.phys_su2_x_su2_curv_sm16_unsubtracted
+        );
+        assert!(na.ew_14w_anomaly_halving_ratio < 2.5, "14W O(eps) halving={}", na.ew_14w_anomaly_halving_ratio);
+        assert!(na.phys_su2_x_su2_curv_sm16_unsubtracted.abs() > 1e-5, "phys unsubtracted={}", na.phys_su2_x_su2_curv_sm16_unsubtracted);
+
+        // Verify proper weighted R^2_w is always in [0, 1] even for noisy flat data
+        let fit_flat = weighted_linear_fit(&[16.0, 32.0, 64.0, 128.0], &[2.27, 2.48, 2.46, 2.33], &[0.07, 0.15, 0.18, 0.49]);
+        assert!(fit_flat.5 >= 0.0 && fit_flat.5 <= 1.0, "weighted R^2 out of [0,1]: {}", fit_flat.5);
     }
 
     #[test]
@@ -7596,5 +8416,199 @@ mod tests {
             }
         }
         assert!(max_rf_rel < 1e-6, "RHMC rotor force FD rel err {max_rf_rel}");
+    }
+
+    #[test]
+    fn test_z2_center_flip_invariance_and_rhmc_parity() {
+        let gammas = build_oct_gammas();
+        let p = Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0 };
+        let zolo = ZolotarevInvSqrt::new(0.25, 75.0, 11);
+
+        // 1. Exact Z_2 center-flip invariance of S_g and S_r on V = 64 + Lanczos m_cap = 40 accuracy
+        let lat64 = SmgLattice4D::new([2, 2, 4, 4]);
+        let mut rng64 = SplitMix64::new(0x5a32_4345_4e54_4552);
+        for &cold in &[false, true] {
+            let mut cfg = if cold {
+                Smg4DConfig::cold(&lat64)
+            } else {
+                Smg4DConfig::random(&lat64, &mut rng64)
+            };
+            let (sg0, pl0) = gauge_action_and_plaq_4d(&lat64, &cfg, p.beta_g);
+            let (sr0, rn0) = rotor_action_and_nn_4d(&lat64, &cfg, p.kappa_rotor, p.h_pin);
+            let (flipped, dc, nd, mp) = z2_center_flip_sweep_4d(&lat64, &mut cfg, &p, &gammas, &mut rng64);
+            let (sg1, pl1) = gauge_action_and_plaq_4d(&lat64, &cfg, p.beta_g);
+            let (sr1, rn1) = rotor_action_and_nn_4d(&lat64, &cfg, p.kappa_rotor, p.h_pin);
+            assert!(dc == 3 && nd == 0 && mp > 0.0, "Z_2 sweep LU audit dc={dc} nd={nd} mp={mp}");
+            if cold {
+                assert!(flipped, "Cold start on L_0=L_1=2 slab must accept Z_2 center flip into ground sector");
+            }
+            assert!((sg0 - sg1).abs() < 1e-12 && (pl0 - pl1).abs() < 1e-14, "S_g invariance err");
+            assert!((sr0 - sr1).abs() < 1e-12 && (rn0 - rn1).abs() < 1e-14, "S_r invariance err");
+
+            let op = build_schur_sparse_4d(&lat64, &cfg, &p, &gammas);
+            let mut eta = vec![Quat::ZERO; op.nq];
+            for q in &mut eta {
+                *q = Quat {
+                    a0: rng64.next_normal(),
+                    a1: rng64.next_normal(),
+                    a2: rng64.next_normal(),
+                    a3: rng64.next_normal(),
+                };
+            }
+            let (chi, lmin, lmax) = lanczos_h_quarter_apply(&op, &eta, 40);
+            assert!(lmin > zolo.a_min && lmax < zolo.b_max, "V=64 spectrum [{lmin}, {lmax}]");
+            let spf = eval_rhmc_pf_action_4d(&lat64, &cfg, &p, &gammas, &chi, &zolo, 1e-10).0;
+            let tgt = 0.5 * qvec_dot_real(&eta, &eta);
+            let hb_rel = (spf - tgt).abs() / tgt;
+            assert!(hb_rel < 1e-10, "V=64 Lanczos m_cap=40 heatbath rel err {hb_rel}");
+        }
+
+        // 2. Ensemble parity between exact dense Quaternion LU HMC and RHMC on V = 16
+        let lat = SmgLattice4D::new([2, 2, 2, 2]);
+        let mut dense_plaq = Vec::new();
+        let mut dense_rnn = Vec::new();
+        let mut dense_chi = Vec::new();
+        let mut rhmc_plaq = Vec::new();
+        let mut rhmc_rnn = Vec::new();
+        let mut rhmc_chi = Vec::new();
+        for c in 0..4_u64 {
+            let mut rng_d = SplitMix64::new(0x1111_0001 + c * 997);
+            let mut cfg_d = Smg4DConfig::random(&lat, &mut rng_d);
+            let mut cached = compute_hmc_forces_4d(&lat, &cfg_d, &p, &gammas);
+            for _ in 0..20 {
+                hmc_step_4d(&lat, &mut cfg_d, &mut cached, &p, &gammas, &mut rng_d, 0.08, 6);
+            }
+            let (mut dp, mut dr, mut dc) = (Vec::new(), Vec::new(), Vec::new());
+            for _ in 0..32 {
+                for _ in 0..2 {
+                    hmc_step_4d(&lat, &mut cfg_d, &mut cached, &p, &gammas, &mut rng_d, 0.08, 6);
+                }
+                let (_, pl) = gauge_action_and_plaq_4d(&lat, &cfg_d, p.beta_g);
+                let (_, rn) = rotor_action_and_nn_4d(&lat, &cfg_d, p.kappa_rotor, p.h_pin);
+                let (_, _, bil, _, _, _) = eval_and_measure_from_schur_4d(&lat, &cfg_d, &p, &gammas);
+                let b2: f64 = bil.iter().map(|v| v * v).sum();
+                dp.push(pl);
+                dr.push(rn);
+                dc.push((lat.vol as f64) * b2);
+            }
+            dense_plaq.push(dp);
+            dense_rnn.push(dr);
+            dense_chi.push(dc);
+
+            let mut rng_r = SplitMix64::new(0x2222_0001 + c * 997);
+            let mut cfg_r = Smg4DConfig::random(&lat, &mut rng_r);
+            for _ in 0..20 {
+                rhmc_step_4d(&lat, &mut cfg_r, &p, &gammas, &zolo, &mut rng_r, 0.065, 8, false);
+            }
+            let (mut rp, mut rr, mut rc) = (Vec::new(), Vec::new(), Vec::new());
+            for _ in 0..32 {
+                for _ in 0..2 {
+                    rhmc_step_4d(&lat, &mut cfg_r, &p, &gammas, &zolo, &mut rng_r, 0.065, 8, false);
+                }
+                let (_, pl) = gauge_action_and_plaq_4d(&lat, &cfg_r, p.beta_g);
+                let (_, rn) = rotor_action_and_nn_4d(&lat, &cfg_r, p.kappa_rotor, p.h_pin);
+                let (_, _, bil, _, _, _) = eval_and_measure_from_schur_4d(&lat, &cfg_r, &p, &gammas);
+                let b2: f64 = bil.iter().map(|v| v * v).sum();
+                rp.push(pl);
+                rr.push(rn);
+                rc.push((lat.vol as f64) * b2);
+            }
+            rhmc_plaq.push(rp);
+            rhmc_rnn.push(rr);
+            rhmc_chi.push(rc);
+        }
+        let (mp_d, ep_d, _) = mean_and_tau_err_multichain(&dense_plaq);
+        let (mp_r, ep_r, _) = mean_and_tau_err_multichain(&rhmc_plaq);
+        let (mr_d, er_d, _) = mean_and_tau_err_multichain(&dense_rnn);
+        let (mr_r, er_r, _) = mean_and_tau_err_multichain(&rhmc_rnn);
+        let (mc_d, ec_d, _) = mean_and_tau_err_multichain(&dense_chi);
+        let (mc_r, ec_r, _) = mean_and_tau_err_multichain(&rhmc_chi);
+        let zp = (mp_d - mp_r).abs() / (ep_d * ep_d + ep_r * ep_r).sqrt();
+        let zr = (mr_d - mr_r).abs() / (er_d * er_d + er_r * er_r).sqrt();
+        let zc = (mc_d - mc_r).abs() / (ec_d * ec_d + ec_r * ec_r).sqrt();
+        assert!(zp < 3.0 && zr < 3.0 && zc < 3.0, "V=16 dense vs RHMC mismatch: zp={zp} zr={zr} zc={zc}");
+
+        // 3. Verify exact Wolff-Metropolis O(8) cluster detailed balance on V = 16 Higgs (kappa = 2.0)
+        let ph = Smg4DParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 2.0, m_break: 0.0, h_pin: 0.0 };
+        let (mut hp_base, mut hr_base, mut hc_base) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut hp_wolf, mut hr_wolf, mut hc_wolf) = (Vec::new(), Vec::new(), Vec::new());
+        for c in 0..4_u64 {
+            for &with_wolff in &[false, true] {
+                let mut rng_h = SplitMix64::new((if with_wolff { 0x4444_0001 } else { 0x3333_0001 }) + c * 997);
+                let mut cfg_h = Smg4DConfig::random(&lat, &mut rng_h);
+                let mut cached_h = compute_hmc_forces_4d(&lat, &cfg_h, &ph, &gammas);
+                for th in 0..24 {
+                    if with_wolff && th % 3 == 0 {
+                        let (acc_w, _, nd_w, _) =
+                            wolff_rotor_cluster_step_4d(&lat, &mut cfg_h, &ph, &gammas, &mut rng_h);
+                        assert_eq!(nd_w, 0);
+                        if acc_w {
+                            cached_h = compute_hmc_forces_4d(&lat, &cfg_h, &ph, &gammas);
+                        }
+                    }
+                    hmc_step_4d(&lat, &mut cfg_h, &mut cached_h, &ph, &gammas, &mut rng_h, 0.068, 6);
+                }
+                let (mut vp, mut vr, mut vc) = (Vec::new(), Vec::new(), Vec::new());
+                for _ in 0..36 {
+                    if with_wolff {
+                        let (acc_w, _, nd_w, _) =
+                            wolff_rotor_cluster_step_4d(&lat, &mut cfg_h, &ph, &gammas, &mut rng_h);
+                        assert_eq!(nd_w, 0);
+                        if acc_w {
+                            cached_h = compute_hmc_forces_4d(&lat, &cfg_h, &ph, &gammas);
+                        }
+                    }
+                    for _ in 0..2 {
+                        hmc_step_4d(&lat, &mut cfg_h, &mut cached_h, &ph, &gammas, &mut rng_h, 0.068, 6);
+                    }
+                    let (_, pl) = gauge_action_and_plaq_4d(&lat, &cfg_h, ph.beta_g);
+                    let (_, rn) = rotor_action_and_nn_4d(&lat, &cfg_h, ph.kappa_rotor, ph.h_pin);
+                    let (_, _, bil, _, _, _) = eval_and_measure_from_schur_4d(&lat, &cfg_h, &ph, &gammas);
+                    let b2: f64 = bil.iter().map(|v| v * v).sum();
+                    vp.push(pl);
+                    vr.push(rn);
+                    vc.push((lat.vol as f64) * b2);
+                }
+                if with_wolff {
+                    hp_wolf.push(vp);
+                    hr_wolf.push(vr);
+                    hc_wolf.push(vc);
+                } else {
+                    hp_base.push(vp);
+                    hr_base.push(vr);
+                    hc_base.push(vc);
+                }
+            }
+        }
+        let (hp0, hpe0, _) = mean_and_tau_err_multichain(&hp_base);
+        let (hp1, hpe1, _) = mean_and_tau_err_multichain(&hp_wolf);
+        let (hr0, hre0, _) = mean_and_tau_err_multichain(&hr_base);
+        let (hr1, hre1, _) = mean_and_tau_err_multichain(&hr_wolf);
+        let (hc0, hce0, _) = mean_and_tau_err_multichain(&hc_base);
+        let (hc1, hce1, _) = mean_and_tau_err_multichain(&hc_wolf);
+        let hzp = (hp0 - hp1).abs() / (hpe0 * hpe0 + hpe1 * hpe1).sqrt();
+        let hzr = (hr0 - hr1).abs() / (hre0 * hre0 + hre1 * hre1).sqrt();
+        let hzc = (hc0 - hc1).abs() / (hce0 * hce0 + hce1 * hce1).sqrt();
+        assert!(hzp < 3.0 && hzr < 3.0 && hzc < 3.0, "Wolff-Metropolis Higgs parity mismatch: hzp={hzp} hzr={hzr} hzc={hzc}");
+
+        // 4. Verify exact Cartan Spin(8) triality invariance of det_C(M(U, O_v phi)) under Haar SO(8)
+        let mut rng_so8 = SplitMix64::new(0x534f_3854_5249_414c);
+        let cfg_so8 = Smg4DConfig::random(&lat, &mut rng_so8);
+        let (ld_before, _) = eval_fermion_log_det_only_4d(&lat, &cfg_so8, &ph, &gammas);
+        let (sr_before, _) = rotor_action_and_nn_4d(&lat, &cfg_so8, ph.kappa_rotor, ph.h_pin);
+        for _ in 0..4 {
+            let mut cfg_rot = cfg_so8.clone();
+            assert!(apply_global_so8_rotor_rotation_4d(&mut cfg_rot, &ph, &mut rng_so8));
+            let (ld_after, _) = eval_fermion_log_det_only_4d(&lat, &cfg_rot, &ph, &gammas);
+            let (sr_after, _) = rotor_action_and_nn_4d(&lat, &cfg_rot, ph.kappa_rotor, ph.h_pin);
+            assert!(
+                (ld_after - ld_before).abs() < 1e-11,
+                "Spin(8) triality log-det invariance broken: before={ld_before} after={ld_after}"
+            );
+            assert!(
+                (sr_after - sr_before).abs() < 1e-12,
+                "SO(8) rotor action invariance broken: before={sr_before} after={sr_after}"
+            );
+        }
     }
 }

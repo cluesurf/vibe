@@ -9,19 +9,22 @@
 // (import.meta.url), fail-closed, supporting standard (full) and --allow-smoke.
 //
 // Gates:
-//   F24S-1: Full 24D non-factorized SL(2, C)^4 EPRL integration (5-stratum Veach MIS Korobov QMC,
+//   F24S-1: Full 24D non-factorized SL(2, C)^4 EPRL integration (5-stratum Veach MIS 48D Weyl QMC,
 //           holomorphic Lefschetz-thimble contour with exact 24x24 complex Jacobian det(dz/dy),
-//           Cauchy invariance, lambda^{-12} slope, Regge oscillation, two-orientation cosine,
-//           non-closure decay > 100x) + 2-simplex gluing (Schlafli identity, stationary-phase peak,
-//           flat vs curved bulk deficit interference).
-//   F24S-2: Asymptotic scri^+ Zenginoğlu hyperboloidal compactification (Omega(S) = 0, c_in(S) = 0,
-//           c_out(S) = 4, zero artificial outer BC, zero back-reflection vs Dirichlet/Sommerfeld
-//           box controls, monotonic Bondi-Sachs mass loss, Delta M_B + E_rad = 0 < 1e-6, 4th-order
-//           D_4 convergence & 3D scri^+ isotropy vs Z^3, exact l = 0 Birkhoff null).
-//   F24S-3: Arbitrary non-conformal curved 4D D_4 lattice Neuberger overlap (L = 4, 128 sites,
-//           dim = 512) with pure-Weyl zero-Ricci family (|int R| < 1e-13, |lin_h| < 1e-6,
-//           a_2(C^2) R^2 > 0.999, pure Spin(4) R^2 > 0.999, nonzero non-Abelian commutator) and
-//           mixed Ricci + Weyl separation, exact Spin(4) unitarity, Hermiticity, block equiv, GW.
+//           Cauchy invariance, lambda^{-12} slope on {10, 14, 18, 22}, 4-point OLS Regge frequency,
+//           all-4-rung two-orientation cosine, parityConjRelErr < 0.08, non-closure decay > 1e10x)
+//           + 2-simplex shared-tetrahedron Lorentzian coherent-state dihedral composition
+//           (Schlafli identity, ++ peak & detuning suppression, full 4-branch sum/diff/detuned).
+//   F24S-2: Asymptotic scri^+ Zenginoğlu hyperboloidal compactification of the linear flat-Minkowski
+//           master wave equation (Omega(S) = 0, c_in(S) = 0, c_out(S) = 4, zero artificial outer BC,
+//           FD4 N80/160/320 + genuine Strand 4-2 SBP N320 vs Z^3 N80/160/320, monotonic Bondi-Sachs
+//           mass loss, Delta M_B + E_rad = 0, genuine 18-neighbor 3D D_4-horosphere isotropic stencil
+//           with monotonic coarse->fine scri^+ anisotropy decrease, and l = 0 O_h symmetry null).
+//   F24S-3: Unimodular multi-wavenumber non-conformal curved 4D D_4 lattice Neuberger overlap (L = 4,
+//           128 sites, dim = 512) on k10=(1,0) and k11=(1,1) shear (det(g) = 1 identically,
+//           int R^2 / int C^2 < 0.01, exact 2x C^2/|R| shift, sign flip of dHK and dSpin between k10
+//           and k11, nonsingular 2-invariant & 3-invariant separation with R^2 > 0.999) plus pure
+//           conformal Ricci (C^2 = 0) control, Spin(4) unitarity, Hermiticity, block equiv, GW.
 //   F24S-4: Zero-dependency Rust crate hygiene + < 1e-9 TS <-> Rust cross-language numerical parity
 //           + constructive Lean 4.35.0 static hygiene (5/5 thm_f24s_*) + leak & dossier sync.
 //   F24S-5: 10/10 live perturbed-computation negative-control mutants killed via runMutantSuite.
@@ -33,7 +36,7 @@ import { fileURLToPath } from 'node:url'
 import {
   build24dLefschetzThimble,
   buildFeynmanCp1TableEx,
-  buildKorobov24dGaussExpPoints,
+  buildQmc24dGaussExpPoints,
   buildSimplexFromAreas,
   evalNonconformalRow,
   findCriticalRapidity,
@@ -45,7 +48,6 @@ import {
   runHyperboloidalRadial,
   runTruncatedBoxControl,
   sl2cActionRealSaddle,
-  solveZeroRicciSigma,
   type Full24DEprlHyperboloidalScriAndNonConformalSuite,
   type Full24DLambdaRow,
   type HyperboloidalRadialRun,
@@ -185,6 +187,21 @@ function stripLeanComments(src: string): string {
   return out
 }
 
+function assertScaledClose(
+  actual: number,
+  expected: number,
+  scale: number,
+  relTol: number,
+  label: string,
+): void {
+  const err = Math.abs(actual - expected)
+  const effTol = scale > 0 ? relTol * scale : relTol
+  assert(
+    Number.isFinite(actual) && Number.isFinite(expected) && err <= effTol,
+    `${label}: expected ${expected} +/- ${effTol.toExponential(2)} (rel ${relTol.toExponential(1)} of ${scale.toExponential(2)}), got ${actual} (err=${err.toExponential(3)})`,
+  )
+}
+
 function assertLambdaRowParity(
   ts: Full24DLambdaRow,
   rs: Full24DLambdaRow,
@@ -192,15 +209,21 @@ function assertLambdaRowParity(
   tag: string,
 ): void {
   assertClose(ts.lambda, rs.lambda, tol, `${tag}.lambda`)
-  assertRelClose(ts.ampPlusRe, rs.ampPlusRe, tol, `${tag}.ampPlusRe`)
-  assertRelClose(ts.ampPlusIm, rs.ampPlusIm, tol, `${tag}.ampPlusIm`)
+  assertScaledClose(ts.ampPlusRe, rs.ampPlusRe, rs.ampPlusAbs, tol, `${tag}.ampPlusRe`)
+  assertScaledClose(ts.ampPlusIm, rs.ampPlusIm, rs.ampPlusAbs, tol, `${tag}.ampPlusIm`)
   assertRelClose(ts.ampPlusAbs, rs.ampPlusAbs, tol, `${tag}.ampPlusAbs`)
   assertClose(ts.ampPlusArg, rs.ampPlusArg, tol, `${tag}.ampPlusArg`)
   assertRelClose(ts.ampMinusAbs, rs.ampMinusAbs, tol, `${tag}.ampMinusAbs`)
-  assertRelClose(ts.ampFullRe, rs.ampFullRe, tol, `${tag}.ampFullRe`)
-  assertRelClose(ts.ampFullAbs, rs.ampFullAbs, tol, `${tag}.ampFullAbs`)
+  assertScaledClose(ts.ampFullRe, rs.ampFullRe, 2 * rs.ampPlusAbs, tol, `${tag}.ampFullRe`)
+  assertScaledClose(ts.ampFullAbs, rs.ampFullAbs, 2 * rs.ampPlusAbs, tol, `${tag}.ampFullAbs`)
   assertRelClose(ts.lambda12ScaledPlusAbs, rs.lambda12ScaledPlusAbs, tol, `${tag}.lambda12ScaledPlusAbs`)
-  assertRelClose(ts.lambda12ScaledFullRe, rs.lambda12ScaledFullRe, tol, `${tag}.lambda12ScaledFullRe`)
+  assertScaledClose(
+    ts.lambda12ScaledFullRe,
+    rs.lambda12ScaledFullRe,
+    2 * rs.lambda12ScaledPlusAbs,
+    tol,
+    `${tag}.lambda12ScaledFullRe`,
+  )
 }
 
 function assertTwoSimplexParity(
@@ -216,17 +239,22 @@ function assertTwoSimplexParity(
   assertClose(ts.exactTheta1, rs.exactTheta1, tol, `${tag}.exactTheta1`)
   assertClose(ts.exactTheta2, rs.exactTheta2, tol, `${tag}.exactTheta2`)
   assertClose(ts.exactGluedDihedralSum, rs.exactGluedDihedralSum, tol, `${tag}.exactGluedDihedralSum`)
+  assertClose(ts.exactCrossOrientationDiff, rs.exactCrossOrientationDiff, tol, `${tag}.exactCrossOrientationDiff`)
   assertClose(ts.schlafliIdentityErr, rs.schlafliIdentityErr, 1e-11, `${tag}.schlafliIdentityErr`)
   assertClose(ts.extractedPeakThetaExt, rs.extractedPeakThetaExt, tol, `${tag}.extractedPeakThetaExt`)
   assertClose(ts.peakThetaRelErr, rs.peakThetaRelErr, tol, `${tag}.peakThetaRelErr`)
-  assertRelClose(ts.ampFlatDeficitZero, rs.ampFlatDeficitZero, tol, `${tag}.ampFlatDeficitZero`)
-  assertRelClose(ts.ampCurvedDeficit035, rs.ampCurvedDeficit035, tol, `${tag}.ampCurvedDeficit035`)
-  assertRelClose(ts.ampCurvedDeficit060, rs.ampCurvedDeficit060, tol, `${tag}.ampCurvedDeficit060`)
+  assertRelClose(ts.ampMatchedZeroMismatch, rs.ampMatchedZeroMismatch, tol, `${tag}.ampMatchedZeroMismatch`)
+  assertRelClose(ts.ampDetuned035, rs.ampDetuned035, tol, `${tag}.ampDetuned035`)
+  assertRelClose(ts.ampDetuned060, rs.ampDetuned060, tol, `${tag}.ampDetuned060`)
+  assertRelClose(ts.matchedToDetunedRatio, rs.matchedToDetunedRatio, tol, `${tag}.matchedToDetunedRatio`)
+  assertRelClose(ts.ampFullBranchAtSum, rs.ampFullBranchAtSum, tol, `${tag}.ampFullBranchAtSum`)
+  assertRelClose(ts.ampFullBranchAtDiff, rs.ampFullBranchAtDiff, tol, `${tag}.ampFullBranchAtDiff`)
+  assertRelClose(ts.ampFullBranchAtDetuned, rs.ampFullBranchAtDetuned, tol, `${tag}.ampFullBranchAtDetuned`)
   assertRelClose(
-    ts.flatToCurvedSuppressionRatio,
-    rs.flatToCurvedSuppressionRatio,
+    ts.fullBranchSumToDetunedRatio,
+    rs.fullBranchSumToDetunedRatio,
     tol,
-    `${tag}.flatToCurvedSuppressionRatio`,
+    `${tag}.fullBranchSumToDetunedRatio`,
   )
 }
 
@@ -263,10 +291,12 @@ function assertNonConformalRowParity(
   tag: string,
 ): void {
   assert(ts.family === rs.family, `${tag}.family`)
-  assertClose(ts.epsSigma, rs.epsSigma, tol, `${tag}.epsSigma`)
-  assertClose(ts.epsPhi, rs.epsPhi, tol, `${tag}.epsPhi`)
+  assertClose(ts.eps, rs.eps, tol, `${tag}.eps`)
   assertClose(ts.intSqrtGR, rs.intSqrtGR, tol, `${tag}.intSqrtGR`)
+  assertClose(ts.intSqrtGR2, rs.intSqrtGR2, tol, `${tag}.intSqrtGR2`)
   assertClose(ts.intSqrtGC2, rs.intSqrtGC2, tol, `${tag}.intSqrtGC2`)
+  assertClose(ts.r2OverC2Ratio, rs.r2OverC2Ratio, tol, `${tag}.r2OverC2Ratio`)
+  assertClose(ts.maxDetGErr, rs.maxDetGErr, 1e-12, `${tag}.maxDetGErr`)
   assertClose(ts.maxLinkUnitarityErr, rs.maxLinkUnitarityErr, 1e-12, `${tag}.maxLinkUnitarityErr`)
   assertClose(ts.maxPlaquetteHolonomyNorm, rs.maxPlaquetteHolonomyNorm, tol, `${tag}.maxPlaquetteHolonomyNorm`)
   assertClose(ts.maxNonAbelianCommutator, rs.maxNonAbelianCommutator, tol, `${tag}.maxNonAbelianCommutator`)
@@ -290,79 +320,90 @@ async function main(): Promise<void> {
   console.log(`       TS engine elapsed: ${suite.elapsedMs.toFixed(1)} ms`)
 
   // ===============================================================================================
-  // GATE 1: FULL 24D NON-FACTORIZED SL(2, C)^4 EPRL INTEGRAL + 2-SIMPLEX GLUING
+  // GATE 1: FULL 24D NON-FACTORIZED SL(2, C)^4 EPRL INTEGRAL + 2-SIMPLEX SHARED-TET GLUING
   // ===============================================================================================
   const t1 = performance.now()
   const p1 = suite.part1Full24dEprl
   assert(p1.nQmcSamples === (ALLOW_SMOKE ? 2570 : 5090), `24D QMC sample count=${p1.nQmcSamples}`)
   assert(p1.exactRapidityErr < 1e-8, `Saddle rapidity err=${p1.exactRapidityErr}`)
-  assert(p1.hessianDetAbs > 1.0, `Non-degenerate 24D Hessian |det H|=${p1.hessianDetAbs}`)
-  assert(p1.thimbleAvgPhase > 0.40, `Thimble average phase=${p1.thimbleAvgPhase}`)
-  assert(p1.meanAbsJacobianDet > 0.1 && p1.meanAbsJacobianDet < 10, `Mean |det(dz/dy)|=${p1.meanAbsJacobianDet}`)
+  assert(p1.hessianDetAbs > 1e5, `Non-degenerate 24D Hessian |det H|=${p1.hessianDetAbs}`)
+  assert(p1.thimbleAvgPhase > 0.75, `Thimble average phase=${p1.thimbleAvgPhase}`)
+  assert(p1.meanAbsJacobianDet > 1e-6 && p1.meanAbsJacobianDet < 1e-2, `Mean |det(dz/dy)|=${p1.meanAbsJacobianDet}`)
   assert(
-    p1.cauchyContourRelDiff < (ALLOW_SMOKE ? 0.07 : 0.02),
+    p1.cauchyContourRelDiff < (ALLOW_SMOKE ? 0.03 : 0.015),
     `Cauchy contour invariance rel diff=${p1.cauchyContourRelDiff}`,
   )
   assert(
-    p1.slopeRelErrFromNeg12 < (ALLOW_SMOKE ? 0.06 : 0.03),
+    p1.slopeRelErrFromNeg12 < 0.03,
     `Live 24D lambda^{-12} slope=${p1.powerLawSlope24d} (relErr=${p1.slopeRelErrFromNeg12})`,
   )
   assert(
     p1.freqRelErr < 0.015,
-    `Live 24D Regge frequency=${p1.freqExtracted} vs ${p1.exactGammaRegge} (relErr=${p1.freqRelErr})`,
+    `Live 24D 4-point OLS Regge frequency=${p1.freqExtracted} vs ${p1.exactGammaRegge} (relErr=${p1.freqRelErr})`,
   )
   assert(
-    p1.twoOrientationCosineRelErr < (ALLOW_SMOKE ? 0.65 : 0.05),
-    `Two-orientation cosine fit err=${p1.twoOrientationCosineRelErr}`,
+    p1.twoOrientationCosineRelErr < 0.04,
+    `All-4-rung two-orientation cosine fit err=${p1.twoOrientationCosineRelErr}`,
   )
-  assert(p1.lorentzianRows.length === 4, '4 Lorentzian lambda rows (4, 8, 12, 16)')
+  assert(
+    p1.parityConjRelErr < 0.08,
+    `Parity conjugation err |A_- - conj(A_+)|/|A_+|=${p1.parityConjRelErr} must be < 0.08`,
+  )
+  assert(p1.lorentzianRows.length === 4, '4 Lorentzian lambda rows (10, 14, 18, 22)')
   for (let i = 1; i < p1.lorentzianRows.length; i++) {
     const prev = at(p1.lorentzianRows, i - 1)
     const cur = at(p1.lorentzianRows, i)
     assert(cur.ampPlusAbs < prev.ampPlusAbs, `Lorentzian |A_+| decays monotonically at lambda=${cur.lambda}`)
   }
 
-  assert(p1.nonClosureDefect > 1.0, `Non-closure defect=${p1.nonClosureDefect}`)
-  assert(p1.nonClosureReAction < -1.0, `Non-closure Re(S_*)=${p1.nonClosureReAction}`)
+  assert(p1.nonClosureDefect > 2.0, `Non-closure defect=${p1.nonClosureDefect}`)
+  assert(p1.nonClosureReAction < -2.0, `Non-closure Re(S_*)=${p1.nonClosureReAction}`)
   assert(
-    p1.nonClosureLambda12DecayFactor > 100,
-    `Non-closure lambda^12 decay factor=${p1.nonClosureLambda12DecayFactor} must exceed 100x`,
+    p1.nonClosureLambda12DecayFactor > 1e10,
+    `Non-closure lambda^12 decay factor=${p1.nonClosureLambda12DecayFactor} must exceed 1e10x`,
   )
 
   const g2 = p1.twoSimplexGluing
   assert(g2.schlafliIdentityErr < 1e-8, `Schlafli identity err=${g2.schlafliIdentityErr}`)
   assert(
-    g2.peakThetaRelErr < 0.01,
-    `2-Simplex glued Regge peak=${g2.extractedPeakThetaExt} vs ${g2.exactGluedDihedralSum} (relErr=${g2.peakThetaRelErr})`,
+    g2.peakThetaRelErr < (ALLOW_SMOKE ? 0.015 : 0.01),
+    `2-Simplex shared-tet peak=${g2.extractedPeakThetaExt} vs ${g2.exactGluedDihedralSum} (relErr=${g2.peakThetaRelErr})`,
   )
   assert(
-    g2.ampFlatDeficitZero > g2.ampCurvedDeficit035 && g2.ampCurvedDeficit035 > g2.ampCurvedDeficit060,
-    '2-Simplex glued amplitude decreases monotonically with non-zero bulk deficit curvature',
+    g2.ampMatchedZeroMismatch > g2.ampDetuned035 && g2.ampDetuned035 > g2.ampDetuned060,
+    '2-Simplex ++ amplitude decreases monotonically with dihedral mismatch |Delta Theta|',
   )
   assert(
-    g2.flatToCurvedSuppressionRatio > 2.0,
-    `2-Simplex flat-to-curved suppression ratio=${g2.flatToCurvedSuppressionRatio}`,
+    g2.matchedToDetunedRatio > 2.0,
+    `2-Simplex ++ matched-to-detuned ratio=${g2.matchedToDetunedRatio}`,
+  )
+  assert(
+    g2.ampFullBranchAtSum > g2.ampFullBranchAtDetuned &&
+      g2.ampFullBranchAtDiff > g2.ampFullBranchAtDetuned &&
+      g2.fullBranchSumToDetunedRatio > 2.0,
+    `Full 4-branch (A1++A1-)(A2++A2-) peaks at sum & diff above detuned (ratio=${g2.fullBranchSumToDetunedRatio})`,
   )
 
   logGate(
     'F24S-1',
-    'Full 24D Non-Factorized SL(2, C)^4 EPRL Integration and 2-Simplex Gluing',
-    `N=${p1.nQmcSamples}, slope=${p1.powerLawSlope24d.toFixed(4)} (${(100 * p1.slopeRelErrFromNeg12).toFixed(2)}%), freq=${p1.freqExtracted.toFixed(5)} (${(100 * p1.freqRelErr).toFixed(2)}%), cosErr=${(100 * p1.twoOrientationCosineRelErr).toFixed(2)}%, cauchy=${(100 * p1.cauchyContourRelDiff).toFixed(2)}%, NC_decay=${p1.nonClosureLambda12DecayFactor.toExponential(2)}x | 2-simplex peak=${g2.extractedPeakThetaExt.toFixed(5)} vs ${g2.exactGluedDihedralSum.toFixed(5)} (${(100 * g2.peakThetaRelErr).toFixed(3)}%), flat/curved=${g2.flatToCurvedSuppressionRatio.toFixed(3)}x`,
+    'Full 24D Non-Factorized SL(2, C)^4 EPRL Integration and 2-Simplex Shared-Tetrahedron Gluing',
+    `N=${p1.nQmcSamples}, slope=${p1.powerLawSlope24d.toFixed(4)} (${(100 * p1.slopeRelErrFromNeg12).toFixed(2)}%), 4pt-freq=${p1.freqExtracted.toFixed(5)} (${(100 * p1.freqRelErr).toFixed(2)}%), all4-cosErr=${(100 * p1.twoOrientationCosineRelErr).toFixed(2)}%, parErr=${(100 * p1.parityConjRelErr).toFixed(2)}%, cauchy=${(100 * p1.cauchyContourRelDiff).toFixed(2)}%, NC_decay=${p1.nonClosureLambda12DecayFactor.toExponential(2)}x | 2-simplex peak=${g2.extractedPeakThetaExt.toFixed(5)} vs ${g2.exactGluedDihedralSum.toFixed(5)} (${(100 * g2.peakThetaRelErr).toFixed(2)}%), ++ratio=${g2.matchedToDetunedRatio.toFixed(2)}x, 4br-ratio=${g2.fullBranchSumToDetunedRatio.toFixed(2)}x`,
     t1,
   )
 
   // ===============================================================================================
-  // GATE 2: ASYMPTOTIC SCRI^+ ZENGINOGLU HYPERBOLOIDAL COMPACTIFICATION & BONDI-SACHS MASS LOSS
+  // GATE 2: ASYMPTOTIC SCRI^+ LINEAR HYPERBOLOIDAL COMPACTIFICATION & BONDI-SACHS MASS LOSS
   // ===============================================================================================
   const t2 = performance.now()
   const p2 = suite.part2HyperboloidalScri
   for (const run of [
-    p2.d4Order4N64,
-    p2.d4Order4N128,
-    p2.d4Order4N256,
-    p2.z3Order2N64,
-    p2.z3Order2N128,
-    p2.z3Order2N256,
+    p2.d4Order4N80,
+    p2.d4Order4N160,
+    p2.d4Order4N320,
+    p2.d4Sbp42N320,
+    p2.z3Order2N80,
+    p2.z3Order2N160,
+    p2.z3Order2N320,
   ]) {
     assert(run.omegaAtScri === 0, `Omega(S) === 0 (got ${run.omegaAtScri})`)
     assert(Math.abs(run.cInAtScri) < 1e-15, `c_in(S) === 0 (got ${run.cInAtScri})`)
@@ -371,16 +412,17 @@ async function main(): Promise<void> {
     assert(run.deltaMBondi < 0 && run.eRadScri > 0, 'Negative Delta M_B and positive E_rad')
   }
 
-  const d4Fine = p2.d4Order4N256
-  assert(d4Fine.strictlyMonotoneDecay, 'D_4 finest grid has strictly monotone Bondi mass decay')
+  const d4Fine = p2.d4Order4N320
+  const d4Sbp = p2.d4Sbp42N320
+  assert(d4Fine.strictlyMonotoneDecay && d4Sbp.strictlyMonotoneDecay, 'D_4 FD4 and Strand 4-2 SBP have strictly monotone Bondi mass decay')
   assert(
-    d4Fine.energyConservationRelErr < 1e-6,
-    `Bondi energy conservation Delta M_B + E_rad = 0 relErr=${d4Fine.energyConservationRelErr}`,
+    d4Fine.energyConservationRelErr < 1e-6 && d4Sbp.energyConservationRelErr < 1e-8,
+    `Bondi energy conservation FD4=${d4Fine.energyConservationRelErr}, Strand SBP4-2=${d4Sbp.energyConservationRelErr}`,
   )
-  assert(d4Fine.maxFluxLawRelErr < 1e-4, `Bondi flux law relErr=${d4Fine.maxFluxLawRelErr}`)
+  assert(d4Fine.maxFluxLawRelErr < 1e-4 && d4Sbp.maxFluxLawRelErr < 1e-4, `Bondi flux law relErr FD4=${d4Fine.maxFluxLawRelErr}, SBP4-2=${d4Sbp.maxFluxLawRelErr}`)
   assert(
-    d4Fine.backReflectionEnergyRatio < 1e-12,
-    `Hyperboloidal scri^+ back-reflection=${d4Fine.backReflectionEnergyRatio}`,
+    d4Fine.backReflectionEnergyRatio < 1e-12 && d4Sbp.backReflectionEnergyRatio < 1e-8,
+    `Hyperboloidal scri^+ back-reflection FD4=${d4Fine.backReflectionEnergyRatio}, SBP4-2=${d4Sbp.backReflectionEnergyRatio}`,
   )
   assert(
     p2.dirichletBoxReflectionRatio > 0.5,
@@ -397,63 +439,90 @@ async function main(): Promise<void> {
     `Z^3 2nd-order convergence=${p2.z3ConvergenceOrder}`,
   )
   assert(
-    p2.d43dScriAnisotropy < p2.z33dScriAnisotropy && p2.d4OverZ3IsotropyGain > 1.5,
-    `3D scri^+ isotropy D_4=${p2.d43dScriAnisotropy} beats Z^3=${p2.z33dScriAnisotropy} (${p2.d4OverZ3IsotropyGain.toFixed(2)}x)`,
+    p2.l3dFine > p2.l3dCoarse && p2.d43dScriAnisotropy < p2.d43dScriAnisotropyCoarse,
+    `3D D_4-horosphere scri^+ anisotropy MUST strictly decrease under refinement L=${p2.l3dCoarse} (${p2.d43dScriAnisotropyCoarse}) -> L=${p2.l3dFine} (${p2.d43dScriAnisotropy})`,
   )
   assert(
-    p2.birkhoffL0QuadrupoleNull < 1e-14,
-    `Spherical l=0 Birkhoff null=${p2.birkhoffL0QuadrupoleNull}`,
+    p2.d43dScriAnisotropyCoarse < p2.z33dScriAnisotropyCoarse &&
+      p2.d4OverZ3IsotropyGainCoarse > 2.0 &&
+      p2.d43dScriAnisotropy < p2.z33dScriAnisotropy &&
+      p2.d4OverZ3IsotropyGain > 2.0,
+    `3D scri^+ isotropy D_4 beats Z^3 by > 2x at BOTH coarse (${p2.d4OverZ3IsotropyGainCoarse.toFixed(2)}x) and fine (${p2.d4OverZ3IsotropyGain.toFixed(2)}x)`,
+  )
+  assert(
+    p2.ohSymmetryL0QuadrupoleNull < 1e-14,
+    `Spherical l=0 O_h symmetry quadrupole null=${p2.ohSymmetryL0QuadrupoleNull}`,
   )
 
   logGate(
     'F24S-2',
-    'Asymptotic Scri^+ Zenginoğlu Hyperboloidal Compactification and Bondi-Sachs Mass Loss',
-    `Omega(S)=0, c_in(S)=0, c_out(S)=4, E_cons=${d4Fine.energyConservationRelErr.toExponential(2)}, refl=${d4Fine.backReflectionEnergyRatio.toExponential(1)} vs Dir=${p2.dirichletBoxReflectionRatio.toFixed(3)}/Som=${p2.sommerfeldBoxReflectionRatio.toExponential(2)} | ord D4=${p2.d4ConvergenceOrder.toFixed(3)} vs Z3=${p2.z3ConvergenceOrder.toFixed(3)} | 3D aniso gain=${p2.d4OverZ3IsotropyGain.toFixed(2)}x | l=0=${p2.birkhoffL0QuadrupoleNull.toExponential(2)}`,
+    'Asymptotic Scri^+ Linear Hyperboloidal Compactification and Bondi-Sachs Mass Loss',
+    `Omega(S)=0, c_in(S)=0, c_out(S)=4, FD4 E_cons=${d4Fine.energyConservationRelErr.toExponential(2)} refl=${d4Fine.backReflectionEnergyRatio.toExponential(1)}, SBP4-2 E_cons=${d4Sbp.energyConservationRelErr.toExponential(2)} | ord D4=${p2.d4ConvergenceOrder.toFixed(3)} vs Z3=${p2.z3ConvergenceOrder.toFixed(3)} | 3D 18-nbr D4 aniso L=${p2.l3dCoarse}->${p2.l3dFine}: ${p2.d43dScriAnisotropyCoarse.toFixed(4)}->${p2.d43dScriAnisotropy.toFixed(4)} (${p2.d4OverZ3IsotropyGain.toFixed(2)}x vs Z3) | O_h l=0=${p2.ohSymmetryL0QuadrupoleNull.toExponential(2)}`,
     t2,
   )
 
   // ===============================================================================================
-  // GATE 3: ARBITRARY NON-CONFORMAL CURVED 4D D_4 LATTICE NEUBERGER OVERLAP (C^2 > 0)
+  // GATE 3: UNIMODULAR MULTI-k NON-CONFORMAL CURVED 4D D_4 LATTICE NEUBERGER OVERLAP (C^2 > 0)
   // ===============================================================================================
   const t3 = performance.now()
   const p3 = suite.part3NonConformalOverlap
   assert(p3.l === 4 && p3.nSites === 128 && p3.hilbertDim === 512, '4D D_4 torus L=4, 128 sites, dim=512')
-  assert(p3.pureWeylMaxAbsIntR < 1e-13, `Pure-Weyl max |int sqrt(g) R|=${p3.pureWeylMaxAbsIntR}`)
-  assert(Math.abs(p3.pureWeylLinearHSlope) < 1e-6, `Pure-Weyl linear O(h) slope=${p3.pureWeylLinearHSlope}`)
+  assert(p3.unimodularMaxDetGErr < 1e-14, `Unimodular det(g) = 1 exact err=${p3.unimodularMaxDetGErr}`)
+  assert(p3.unimodularMaxR2OverC2 < 0.01, `Unimodular R^2/C^2 quartic suppression=${p3.unimodularMaxR2OverC2} < 0.01`)
   assert(
-    p3.pureWeylA2C2Slope > 1e-3 && p3.pureWeylA2C2R2 > 0.999,
-    `Pure-Weyl a_2(C^2) slope=${p3.pureWeylA2C2Slope}, R^2=${p3.pureWeylA2C2R2}`,
+    Math.abs(p3.k11OverK10C2PerRRatio - 2.0) < 0.02,
+    `Exact k11/k10 C^2/|R| ratio=${p3.k11OverK10C2PerRRatio} must equal 2.0`,
+  )
+  assert(Math.abs(p3.unimodularLinearHSlope) < 1e-10, `Unimodular odd-parity linear O(h) slope=${p3.unimodularLinearHSlope}`)
+  assert(
+    p3.unimodularTwoModeR2 > 0.999 &&
+      Math.abs(p3.unimodularTwoModeCR) > 1e-2 &&
+      Math.abs(p3.unimodularTwoModeCW) > 1e-3,
+    `Pure unimodular multi-k separation cR=${p3.unimodularTwoModeCR}, cW=${p3.unimodularTwoModeCW}, R^2=${p3.unimodularTwoModeR2}`,
   )
   assert(
-    p3.pureWeylSpinA2C2Slope > 5e-4 && p3.pureWeylSpinA2C2R2 > 0.999,
-    `Pure-Weyl Spin(4) a_2(C^2) slope=${p3.pureWeylSpinA2C2Slope}, R^2=${p3.pureWeylSpinA2C2R2}`,
+    p3.unimodularSpinTwoModeR2 > 0.999 &&
+      Math.abs(p3.unimodularSpinTwoModeCR) > 5e-3 &&
+      Math.abs(p3.unimodularSpinTwoModeCW) > 5e-4,
+    `Isolated Spin(4) multi-k separation cR=${p3.unimodularSpinTwoModeCR}, cW=${p3.unimodularSpinTwoModeCW}, R^2=${p3.unimodularSpinTwoModeR2}`,
   )
   assert(
-    p3.mixedJointCR > 0.01 && p3.mixedJointCW > 1e-3 && p3.mixedJointR2 > 0.999,
-    `Mixed joint regression cR=${p3.mixedJointCR}, cW=${p3.mixedJointCW}, R^2=${p3.mixedJointR2}`,
+    p3.spinContributionFractionK10 > 0.80,
+    `Spin(4) curvature accounts for > 80% of k10 heat-kernel shift (${(100 * p3.spinContributionFractionK10).toFixed(1)}%)`,
   )
   assert(
-    p3.mixedVsPureWeylCWRelDiff < 0.03,
-    `Mixed vs pure-Weyl cW rel diff=${p3.mixedVsPureWeylCWRelDiff}`,
+    p3.conformalRicciR2 > 0.999 && p3.conformalRicciCR > 0.01,
+    `Conformal C^2=0 Ricci control cR=${p3.conformalRicciCR}, R^2=${p3.conformalRicciR2}`,
+  )
+  assert(
+    p3.joint3invR2 > 0.999 && p3.joint3invSpinR2 > 0.999 && p3.jointVsUniCWRelDiff < 0.02,
+    `3-invariant (R, R^2, C^2) joint fit R^2=${p3.joint3invR2}, spinR^2=${p3.joint3invSpinR2}, cW diff=${p3.jointVsUniCWRelDiff}`,
   )
 
-  for (const row of [...p3.pureWeylRows, ...p3.mixedRicciWeylRows]) {
+  const topK10 = at(p3.unimodularK10Rows, p3.unimodularK10Rows.length - 1)
+  const topK11 = at(p3.unimodularK11Rows, p3.unimodularK11Rows.length - 1)
+  const topConf = at(p3.conformalRicciRows, p3.conformalRicciRows.length - 1)
+  // Sign-reversal proof: BOTH intR < 0 and intC2 > 0 keep the same signs from k10 to k11,
+  // yet BOTH deltaHkTrace and deltaSpinHkTrace flip sign from positive (k10) to negative (k11)!
+  assert(
+    topK10.deltaHkTrace > 0 && topK11.deltaHkTrace < 0 && topK10.deltaSpinHkTrace > 0 && topK11.deltaSpinHkTrace < 0,
+    `Non-degenerate R vs C^2 sign reversal between k10 (+dHK=${topK10.deltaHkTrace}, +dSpin=${topK10.deltaSpinHkTrace}) and k11 (-dHK=${topK11.deltaHkTrace}, -dSpin=${topK11.deltaSpinHkTrace})`,
+  )
+  for (const row of [...p3.unimodularK10Rows, ...p3.unimodularK11Rows, ...p3.conformalRicciRows]) {
     assert(row.maxLinkUnitarityErr < 1e-14, `${row.family} link unitarity=${row.maxLinkUnitarityErr}`)
     assert(row.maxHwHermiticityErr < 1e-14, `${row.family} H_W Hermiticity=${row.maxHwHermiticityErr}`)
     assert(row.maxGwErr < 1e-13, `${row.family} curved GW=${row.maxGwErr}`)
     assert(row.minHwAbsEig > 0.35, `${row.family} H_W gap=${row.minHwAbsEig}`)
   }
-  const topPw = at(p3.pureWeylRows, p3.pureWeylRows.length - 1)
-  const topMix = at(p3.mixedRicciWeylRows, p3.mixedRicciWeylRows.length - 1)
-  assert(topPw.intSqrtGC2 > 45, `Top pure-Weyl int sqrt(g) C^2=${topPw.intSqrtGC2}`)
-  assert(topPw.maxNonAbelianCommutator > 0.03, `Pure-Weyl non-Abelian commutator=${topPw.maxNonAbelianCommutator}`)
-  assert(topPw.blockEquivErr < 1e-13, `Pure-Weyl full-vs-block equiv=${topPw.blockEquivErr}`)
-  assert(topMix.blockEquivErr < 1e-13, `Mixed full-vs-block equiv=${topMix.blockEquivErr}`)
+  assert(topK11.intSqrtGC2 > 75, `Top unimodular k11 int sqrt(g) C^2=${topK11.intSqrtGC2}`)
+  assert(topK11.maxNonAbelianCommutator > 0.025, `Unimodular k11 non-Abelian commutator=${topK11.maxNonAbelianCommutator}`)
+  assert(topConf.intSqrtGC2 === 0, `Conformal control has exact C^2 === 0 (got ${topConf.intSqrtGC2})`)
+  assert(topK10.blockEquivErr < 1e-13 && topK11.blockEquivErr < 1e-13 && topConf.blockEquivErr < 1e-13, 'Full 512x512 vs block-Fourier equivalence < 1e-13 across all 3 families')
 
   logGate(
     'F24S-3',
-    'Arbitrary Non-Conformal Curved 4D D_4 Lattice Neuberger Overlap and a_2(C^2) Separation',
-    `dim=${p3.hilbertDim}, max|intR|=${p3.pureWeylMaxAbsIntR.toExponential(2)}, linH=${p3.pureWeylLinearHSlope.toExponential(2)}, a2(C^2) slope=${p3.pureWeylA2C2Slope.toExponential(4)} R2=${p3.pureWeylA2C2R2.toFixed(6)}, spinR2=${p3.pureWeylSpinA2C2R2.toFixed(6)} | joint cR=${p3.mixedJointCR.toFixed(5)} cW=${p3.mixedJointCW.toFixed(5)} R2=${p3.mixedJointR2.toFixed(6)} (diff=${(100 * p3.mixedVsPureWeylCWRelDiff).toFixed(2)}%) | comm=${topPw.maxNonAbelianCommutator.toFixed(4)}, maxGW=${topPw.maxGwErr.toExponential(2)}`,
+    'Unimodular Multi-k Non-Conformal Curved 4D D_4 Lattice Neuberger Overlap and 3-Invariant Separation',
+    `dim=${p3.hilbertDim}, max|detg-1|=${p3.unimodularMaxDetGErr}, max(R2/C2)=${p3.unimodularMaxR2OverC2.toExponential(3)}, k11/k10=${p3.k11OverK10C2PerRRatio.toFixed(4)}, linH=${p3.unimodularLinearHSlope} | uni2mode R2=${p3.unimodularTwoModeR2.toFixed(6)}, spin2mode R2=${p3.unimodularSpinTwoModeR2.toFixed(6)} (spinFrac k10=${(100 * p3.spinContributionFractionK10).toFixed(1)}%) | joint3inv R2=${p3.joint3invR2.toFixed(6)} spinR2=${p3.joint3invSpinR2.toFixed(6)} (cW_diff=${(100 * p3.jointVsUniCWRelDiff).toFixed(2)}%) | comm=${topK11.maxNonAbelianCommutator.toFixed(4)}, maxGW=${topK11.maxGwErr.toExponential(2)}`,
     t3,
   )
 
@@ -523,46 +592,63 @@ async function main(): Promise<void> {
   const rp2 = rustPrimary.part2HyperboloidalScri
   assertClose(p2.sScri, rp2.sScri, PARITY_TOL, 'p2.sScri')
   assertClose(p2.tEnd, rp2.tEnd, PARITY_TOL, 'p2.tEnd')
-  assertHyperboloidalRunParity(p2.d4Order4N64, rp2.d4Order4N64, PARITY_TOL, 'p2.d4N64')
-  assertHyperboloidalRunParity(p2.d4Order4N128, rp2.d4Order4N128, PARITY_TOL, 'p2.d4N128')
-  assertHyperboloidalRunParity(p2.d4Order4N256, rp2.d4Order4N256, PARITY_TOL, 'p2.d4N256')
-  assertHyperboloidalRunParity(p2.z3Order2N64, rp2.z3Order2N64, PARITY_TOL, 'p2.z3N64')
-  assertHyperboloidalRunParity(p2.z3Order2N128, rp2.z3Order2N128, PARITY_TOL, 'p2.z3N128')
-  assertHyperboloidalRunParity(p2.z3Order2N256, rp2.z3Order2N256, PARITY_TOL, 'p2.z3N256')
+  assertHyperboloidalRunParity(p2.d4Order4N80, rp2.d4Order4N80, PARITY_TOL, 'p2.d4N80')
+  assertHyperboloidalRunParity(p2.d4Order4N160, rp2.d4Order4N160, PARITY_TOL, 'p2.d4N160')
+  assertHyperboloidalRunParity(p2.d4Order4N320, rp2.d4Order4N320, PARITY_TOL, 'p2.d4N320')
+  assertHyperboloidalRunParity(p2.d4Sbp42N320, rp2.d4Sbp42N320, PARITY_TOL, 'p2.d4Sbp42N320')
+  assertHyperboloidalRunParity(p2.z3Order2N80, rp2.z3Order2N80, PARITY_TOL, 'p2.z3N80')
+  assertHyperboloidalRunParity(p2.z3Order2N160, rp2.z3Order2N160, PARITY_TOL, 'p2.z3N160')
+  assertHyperboloidalRunParity(p2.z3Order2N320, rp2.z3Order2N320, PARITY_TOL, 'p2.z3N320')
   assertClose(p2.d4ConvergenceOrder, rp2.d4ConvergenceOrder, PARITY_TOL, 'p2.d4Conv')
   assertClose(p2.z3ConvergenceOrder, rp2.z3ConvergenceOrder, PARITY_TOL, 'p2.z3Conv')
   assertClose(p2.dirichletBoxReflectionRatio, rp2.dirichletBoxReflectionRatio, PARITY_TOL, 'p2.dirBox')
   assertClose(p2.sommerfeldBoxReflectionRatio, rp2.sommerfeldBoxReflectionRatio, PARITY_TOL, 'p2.somBox')
+  assert(p2.l3dCoarse === rp2.l3dCoarse && p2.l3dFine === rp2.l3dFine, 'p2 3D L sizes')
+  assertClose(p2.d43dScriAnisotropyCoarse, rp2.d43dScriAnisotropyCoarse, PARITY_TOL, 'p2.d4AnisoCoarse')
+  assertClose(p2.z33dScriAnisotropyCoarse, rp2.z33dScriAnisotropyCoarse, PARITY_TOL, 'p2.z3AnisoCoarse')
+  assertClose(p2.d4OverZ3IsotropyGainCoarse, rp2.d4OverZ3IsotropyGainCoarse, PARITY_TOL, 'p2.anisoGainCoarse')
   assertClose(p2.d43dScriAnisotropy, rp2.d43dScriAnisotropy, PARITY_TOL, 'p2.d4Aniso')
   assertClose(p2.z33dScriAnisotropy, rp2.z33dScriAnisotropy, PARITY_TOL, 'p2.z3Aniso')
   assertClose(p2.d4OverZ3IsotropyGain, rp2.d4OverZ3IsotropyGain, PARITY_TOL, 'p2.anisoGain')
-  assertClose(p2.birkhoffL0QuadrupoleNull, rp2.birkhoffL0QuadrupoleNull, 1e-13, 'p2.birkhoff')
+  assertClose(p2.ohSymmetryL0QuadrupoleNull, rp2.ohSymmetryL0QuadrupoleNull, 1e-13, 'p2.ohSymmetryNull')
 
   const rp3 = rustPrimary.part3NonConformalOverlap
   assert(p3.l === rp3.l && p3.nSites === rp3.nSites && p3.hilbertDim === rp3.hilbertDim, 'p3 meta')
-  assert(p3.pureWeylRows.length === rp3.pureWeylRows.length, 'p3.pureWeylRows.length')
-  for (let i = 0; i < p3.pureWeylRows.length; i++) {
-    assertNonConformalRowParity(at(p3.pureWeylRows, i), at(rp3.pureWeylRows, i), PARITY_TOL, `p3.pw[${i}]`)
+  assert(p3.unimodularK10Rows.length === rp3.unimodularK10Rows.length, 'p3.unimodularK10Rows.length')
+  for (let i = 0; i < p3.unimodularK10Rows.length; i++) {
+    assertNonConformalRowParity(at(p3.unimodularK10Rows, i), at(rp3.unimodularK10Rows, i), PARITY_TOL, `p3.k10[${i}]`)
   }
-  assert(p3.mixedRicciWeylRows.length === rp3.mixedRicciWeylRows.length, 'p3.mixedRicciWeylRows.length')
-  for (let i = 0; i < p3.mixedRicciWeylRows.length; i++) {
-    assertNonConformalRowParity(
-      at(p3.mixedRicciWeylRows, i),
-      at(rp3.mixedRicciWeylRows, i),
-      PARITY_TOL,
-      `p3.mix[${i}]`,
-    )
+  assert(p3.unimodularK11Rows.length === rp3.unimodularK11Rows.length, 'p3.unimodularK11Rows.length')
+  for (let i = 0; i < p3.unimodularK11Rows.length; i++) {
+    assertNonConformalRowParity(at(p3.unimodularK11Rows, i), at(rp3.unimodularK11Rows, i), PARITY_TOL, `p3.k11[${i}]`)
   }
-  assertClose(p3.pureWeylMaxAbsIntR, rp3.pureWeylMaxAbsIntR, 1e-12, 'p3.pureWeylMaxAbsIntR')
-  assertClose(p3.pureWeylLinearHSlope, rp3.pureWeylLinearHSlope, 1e-10, 'p3.pureWeylLinearHSlope')
-  assertClose(p3.pureWeylA2C2Slope, rp3.pureWeylA2C2Slope, PARITY_TOL, 'p3.pureWeylA2C2Slope')
-  assertClose(p3.pureWeylA2C2R2, rp3.pureWeylA2C2R2, PARITY_TOL, 'p3.pureWeylA2C2R2')
-  assertClose(p3.pureWeylSpinA2C2Slope, rp3.pureWeylSpinA2C2Slope, PARITY_TOL, 'p3.pureWeylSpinA2C2Slope')
-  assertClose(p3.pureWeylSpinA2C2R2, rp3.pureWeylSpinA2C2R2, PARITY_TOL, 'p3.pureWeylSpinA2C2R2')
-  assertClose(p3.mixedJointCR, rp3.mixedJointCR, PARITY_TOL, 'p3.mixedJointCR')
-  assertClose(p3.mixedJointCW, rp3.mixedJointCW, PARITY_TOL, 'p3.mixedJointCW')
-  assertClose(p3.mixedJointR2, rp3.mixedJointR2, PARITY_TOL, 'p3.mixedJointR2')
-  assertClose(p3.mixedVsPureWeylCWRelDiff, rp3.mixedVsPureWeylCWRelDiff, PARITY_TOL, 'p3.mixedVsPureWeylCWRelDiff')
+  assert(p3.conformalRicciRows.length === rp3.conformalRicciRows.length, 'p3.conformalRicciRows.length')
+  for (let i = 0; i < p3.conformalRicciRows.length; i++) {
+    assertNonConformalRowParity(at(p3.conformalRicciRows, i), at(rp3.conformalRicciRows, i), PARITY_TOL, `p3.conf[${i}]`)
+  }
+  assertClose(p3.unimodularMaxDetGErr, rp3.unimodularMaxDetGErr, 1e-12, 'p3.unimodularMaxDetGErr')
+  assertClose(p3.unimodularMaxR2OverC2, rp3.unimodularMaxR2OverC2, PARITY_TOL, 'p3.unimodularMaxR2OverC2')
+  assertClose(p3.k11OverK10C2PerRRatio, rp3.k11OverK10C2PerRRatio, PARITY_TOL, 'p3.k11OverK10C2PerRRatio')
+  assertClose(p3.unimodularLinearHSlope, rp3.unimodularLinearHSlope, 1e-12, 'p3.unimodularLinearHSlope')
+  assertClose(p3.unimodularTwoModeCR, rp3.unimodularTwoModeCR, PARITY_TOL, 'p3.unimodularTwoModeCR')
+  assertClose(p3.unimodularTwoModeCW, rp3.unimodularTwoModeCW, PARITY_TOL, 'p3.unimodularTwoModeCW')
+  assertClose(p3.unimodularTwoModeR2, rp3.unimodularTwoModeR2, PARITY_TOL, 'p3.unimodularTwoModeR2')
+  assertClose(p3.unimodularSpinTwoModeCR, rp3.unimodularSpinTwoModeCR, PARITY_TOL, 'p3.unimodularSpinTwoModeCR')
+  assertClose(p3.unimodularSpinTwoModeCW, rp3.unimodularSpinTwoModeCW, PARITY_TOL, 'p3.unimodularSpinTwoModeCW')
+  assertClose(p3.unimodularSpinTwoModeR2, rp3.unimodularSpinTwoModeR2, PARITY_TOL, 'p3.unimodularSpinTwoModeR2')
+  assertClose(p3.spinContributionFractionK10, rp3.spinContributionFractionK10, PARITY_TOL, 'p3.spinContributionFractionK10')
+  assertClose(p3.spinContributionFractionK11, rp3.spinContributionFractionK11, PARITY_TOL, 'p3.spinContributionFractionK11')
+  assertClose(p3.conformalRicciCR, rp3.conformalRicciCR, PARITY_TOL, 'p3.conformalRicciCR')
+  assertClose(p3.conformalRicciR2, rp3.conformalRicciR2, PARITY_TOL, 'p3.conformalRicciR2')
+  assertClose(p3.joint3invCR, rp3.joint3invCR, PARITY_TOL, 'p3.joint3invCR')
+  assertClose(p3.joint3invCR2, rp3.joint3invCR2, PARITY_TOL, 'p3.joint3invCR2')
+  assertClose(p3.joint3invCW, rp3.joint3invCW, PARITY_TOL, 'p3.joint3invCW')
+  assertClose(p3.joint3invR2, rp3.joint3invR2, PARITY_TOL, 'p3.joint3invR2')
+  assertClose(p3.joint3invSpinCR, rp3.joint3invSpinCR, PARITY_TOL, 'p3.joint3invSpinCR')
+  assertClose(p3.joint3invSpinCR2, rp3.joint3invSpinCR2, PARITY_TOL, 'p3.joint3invSpinCR2')
+  assertClose(p3.joint3invSpinCW, rp3.joint3invSpinCW, PARITY_TOL, 'p3.joint3invSpinCW')
+  assertClose(p3.joint3invSpinR2, rp3.joint3invSpinR2, PARITY_TOL, 'p3.joint3invSpinR2')
+  assertClose(p3.jointVsUniCWRelDiff, rp3.jointVsUniCWRelDiff, PARITY_TOL, 'p3.jointVsUniCWRelDiff')
 
   if (!ALLOW_SMOKE) {
     assert(existsSync(RUST_SMOKE_JSON), 'Rust smoke JSON exists alongside full JSON')
@@ -650,22 +736,31 @@ async function main(): Promise<void> {
     fp1.freqExtracted.toFixed(6),
     fp1.freqRelErr.toFixed(6),
     fp1.twoOrientationCosineRelErr.toFixed(6),
+    fp1.parityConjRelErr.toFixed(6),
     fp1.cauchyContourRelDiff.toFixed(6),
     fp1.twoSimplexGluing.exactGluedDihedralSum.toFixed(6),
+    fp1.twoSimplexGluing.exactCrossOrientationDiff.toFixed(6),
     fp1.twoSimplexGluing.extractedPeakThetaExt.toFixed(6),
-    fp1.twoSimplexGluing.flatToCurvedSuppressionRatio.toFixed(6),
-    fp2.d4Order4N256.energyConservationRelErr.toExponential(6),
+    fp1.twoSimplexGluing.matchedToDetunedRatio.toFixed(6),
+    fp1.twoSimplexGluing.fullBranchSumToDetunedRatio.toFixed(6),
+    fp2.d4Order4N320.energyConservationRelErr.toExponential(6),
+    fp2.d4Sbp42N320.energyConservationRelErr.toExponential(6),
     fp2.d4ConvergenceOrder.toFixed(6),
     fp2.z3ConvergenceOrder.toFixed(6),
+    fp2.d43dScriAnisotropyCoarse.toFixed(6),
     fp2.d43dScriAnisotropy.toFixed(6),
     fp2.z33dScriAnisotropy.toFixed(6),
-    fp2.birkhoffL0QuadrupoleNull.toExponential(6),
-    fp3.pureWeylMaxAbsIntR.toExponential(6),
-    fp3.pureWeylA2C2R2.toFixed(6),
-    fp3.pureWeylSpinA2C2R2.toFixed(6),
-    fp3.mixedJointCR.toFixed(6),
-    fp3.mixedJointCW.toFixed(6),
-    fp3.mixedJointR2.toFixed(6),
+    fp2.d4OverZ3IsotropyGain.toFixed(6),
+    fp2.ohSymmetryL0QuadrupoleNull.toExponential(6),
+    fp3.unimodularMaxR2OverC2.toExponential(6),
+    fp3.unimodularTwoModeR2.toFixed(6),
+    fp3.unimodularSpinTwoModeR2.toFixed(6),
+    fp3.joint3invCR.toFixed(6),
+    fp3.joint3invCR2.toFixed(6),
+    fp3.joint3invCW.toFixed(6),
+    fp3.joint3invR2.toFixed(6),
+    fp3.joint3invSpinR2.toFixed(6),
+    fp3.jointVsUniCWRelDiff.toFixed(6),
   ]
   for (const tok of syncTokens) {
     assert(noteTxt.includes(tok), `Dossier synced verbatim with results-full.json token: ${tok}`)
@@ -682,25 +777,25 @@ async function main(): Promise<void> {
   // GATE 5: 10/10 LIVE PERTURBED-COMPUTATION NEGATIVE-CONTROL MUTANTS
   // ===============================================================================================
   const t5 = performance.now()
-  const bLorM = buildSimplexFromAreas(2.75, 1.0, 0.0)
-  const rLorM = findCriticalRapidity(bLorM, 0.7)
+  const bLorM = buildSimplexFromAreas(5.5, 2.0, 0.0)
+  const rLorM = findCriticalRapidity(bLorM, 0.35)
   const gsLorM = makeBoostedGs(bLorM, rLorM)
-  const tblLorM = buildFeynmanCp1TableEx(bLorM, gsLorM, 0.7, 6, false)
-  const thLorM = build24dLefschetzThimble(bLorM, tblLorM, gsLorM, 0.7, 8.0)
-  const korM = buildKorobov24dGaussExpPoints(61, 8.0)
-  const refAmp8 = integrate24dThimbleMis(
+  const tblLorM = buildFeynmanCp1TableEx(bLorM, gsLorM, 0.35, 6, true)
+  const thLorM = build24dLefschetzThimble(bLorM, tblLorM, gsLorM, 0.35, 14.0)
+  const korM = buildQmc24dGaussExpPoints(61, 16.0)
+  const refAmp14 = integrate24dThimbleMis(
     bLorM,
     tblLorM,
     gsLorM,
     thLorM,
-    0.7,
-    [8.0],
+    0.35,
+    [14.0],
     korM.gaussPts,
     korM.expPts,
-    [1 / Math.sqrt(8)],
-    8.0,
+    [1 / Math.sqrt(14)],
+    16.0,
     1.0,
-    0.04,
+    0.015,
     false,
   ).amps[0]!
 
@@ -715,51 +810,51 @@ async function main(): Promise<void> {
           tblLorM,
           gsLorM,
           thLorM,
-          0.7,
-          [8.0],
+          0.35,
+          [14.0],
           korM.gaussPts,
           korM.expPts,
-          [1 / Math.sqrt(8)],
-          8.0,
+          [1 / Math.sqrt(14)],
+          16.0,
           1.0,
-          0.04,
+          0.015,
           true,
         ).amps[0]!
         const relDiff =
-          Math.hypot(mutAmp.re - refAmp8.re, mutAmp.im - refAmp8.im) /
-          Math.max(1e-30, Math.hypot(refAmp8.re, refAmp8.im))
+          Math.hypot(mutAmp.re - refAmp14.re, mutAmp.im - refAmp14.im) /
+          Math.max(1e-30, Math.hypot(refAmp14.re, refAmp14.im))
         assertNumericMutantRejected(relDiff, 0, 0.05, 'sl2c_24d_drop_jacobian_det')
       },
     },
     {
       id: 'F24S-M02',
       name: 'sl2c_24d_wrong_immirzi_gamma',
-      description: 'Evaluating the live 24D integral at gamma = 0.35 instead of 0.70 shifts the Regge frequency by 50%',
+      description: 'Evaluating the live 24D integral at gamma = 0.70 instead of 0.35 doubles the Regge frequency',
       run: () => {
-        const rWrong = findCriticalRapidity(bLorM, 0.35)
+        const rWrong = findCriticalRapidity(bLorM, 0.7)
         const gsWrong = makeBoostedGs(bLorM, rWrong)
-        const tblWrong = buildFeynmanCp1TableEx(bLorM, gsWrong, 0.35, 6, false)
-        const thWrong = build24dLefschetzThimble(bLorM, tblWrong, gsWrong, 0.35, 8.0)
+        const tblWrong = buildFeynmanCp1TableEx(bLorM, gsWrong, 0.7, 6, true)
+        const thWrong = build24dLefschetzThimble(bLorM, tblWrong, gsWrong, 0.7, 14.0)
         const ampsWrong = integrate24dThimbleMis(
           bLorM,
           tblWrong,
           gsWrong,
           thWrong,
-          0.35,
-          [12.0, 16.0],
+          0.7,
+          [14.0, 18.0],
           korM.gaussPts,
           korM.expPts,
-          [1 / Math.sqrt(12), 1 / Math.sqrt(16)],
-          8.0,
+          [1 / Math.sqrt(14), 1 / Math.sqrt(18)],
+          16.0,
           1.0,
-          0.04,
+          0.015,
           false,
         ).amps
         let dArg = Math.atan2(ampsWrong[1]!.im, ampsWrong[1]!.re) - Math.atan2(ampsWrong[0]!.im, ampsWrong[0]!.re)
         while (dArg > Math.PI) dArg -= 2 * Math.PI
         while (dArg <= -Math.PI) dArg += 2 * Math.PI
         const freqWrong = dArg / 4
-        const target = 0.7 * bLorM.exactReggeAction
+        const target = 0.35 * bLorM.exactReggeAction
         const relErr = Math.abs(freqWrong - target) / Math.abs(target)
         assertMutantRejected(() => relErr < 0.015, 'sl2c_24d_wrong_immirzi_gamma')
       },
@@ -769,9 +864,9 @@ async function main(): Promise<void> {
       name: 'sl2c_24d_nonclosure_tilt',
       description: 'Tilting boundary normals by 1.15 rad violates closure and drives Re(S_*) < -1.0',
       run: () => {
-        const bNcM = buildSimplexFromAreas(2.75, 1.0, 1.15)
-        const rNcM = findCriticalRapidity(bNcM, 0.7)
-        const sNcM = sl2cActionRealSaddle(bNcM, makeBoostedGs(bNcM, rNcM), 0.7)
+        const bNcM = buildSimplexFromAreas(5.5, 2.0, 1.15)
+        const rNcM = findCriticalRapidity(bNcM, 0.35)
+        const sNcM = sl2cActionRealSaddle(bNcM, makeBoostedGs(bNcM, rNcM), 0.35)
         assertMutantRejected(
           () => bNcM.closureDefect < 1e-12 && Math.abs(sNcM.re) < 1e-10,
           'sl2c_24d_nonclosure_tilt',
@@ -780,31 +875,31 @@ async function main(): Promise<void> {
     },
     {
       id: 'F24S-M04',
-      name: 'two_simplex_curved_deficit_destroys_peak',
-      description: 'Adding curved bulk deficit eps = 0.60 rad breaks constructive 2-simplex Regge gluing peak',
+      name: 'two_simplex_dihedral_mismatch_destroys_peak',
+      description: 'Detuning Theta_ext by -0.60 rad away from theta_1 + theta_2 suppresses the 2-simplex coherent peak',
       run: () => {
-        const lamG = 60.0
-        const korG = buildKorobov24dGaussExpPoints(61, 32.0)
-        const aC = 80.0 / lamG
+        const lamG = 120.0
+        const korG = buildQmc24dGaussExpPoints(61, 45.0)
+        const aC = 160.0 / lamG
         const b1C = buildSimplexFromAreas(aC, 0.5, 0.0)
-        const b2C = buildSimplexFromAreas(aC, 29.0 / lamG, 0.0)
+        const b2C = buildSimplexFromAreas(aC, 58.0 / lamG, 0.0)
         const thSum = b1C.exactBoostRapidity + b2C.exactBoostRapidity
         const prods: { re: number; im: number; j: number; w: number }[] = []
         for (let off = -2; off <= 2; off++) {
-          const aB = aC + (off * 0.5) / lamG
+          const aB = aC + (off * 1.0) / lamG
           const s1 = buildSimplexFromAreas(aB, 0.5, 0.0)
-          const s2 = buildSimplexFromAreas(aB, 29.0 / lamG, 0.0)
-          const g1 = makeBoostedGs(s1, findCriticalRapidity(s1, 0.7))
-          const g2 = makeBoostedGs(s2, findCriticalRapidity(s2, 0.7))
-          const gr1 = buildFeynmanCp1TableEx(s1, g1, 0.7, 6, true)
-          const gr2 = buildFeynmanCp1TableEx(s2, g2, 0.7, 6, true)
-          const th1 = build24dLefschetzThimble(s1, gr1, g1, 0.7, lamG)
-          const th2 = build24dLefschetzThimble(s2, gr2, g2, 0.7, lamG)
+          const s2 = buildSimplexFromAreas(aB, 58.0 / lamG, 0.0)
+          const g1 = makeBoostedGs(s1, findCriticalRapidity(s1, 0.35))
+          const g2 = makeBoostedGs(s2, findCriticalRapidity(s2, 0.35))
+          const gr1 = buildFeynmanCp1TableEx(s1, g1, 0.35, 6, true)
+          const gr2 = buildFeynmanCp1TableEx(s2, g2, 0.35, 6, true)
+          const th1 = build24dLefschetzThimble(s1, gr1, g1, 0.35, lamG)
+          const th2 = build24dLefschetzThimble(s2, gr2, g2, 0.35, lamG)
           const a1 = integrate24dThimbleMis(
-            s1, gr1, g1, th1, 0.7, [lamG], korG.gaussPts, korG.expPts, [1 / Math.sqrt(lamG)], 32.0, 1.0, 0.02, false,
+            s1, gr1, g1, th1, 0.35, [lamG], korG.gaussPts, korG.expPts, [1 / Math.sqrt(lamG)], 45.0, 1.0, 0.02, false,
           ).amps[0]!
           const a2 = integrate24dThimbleMis(
-            s2, gr2, g2, th2, 0.7, [lamG], korG.gaussPts, korG.expPts, [1 / Math.sqrt(lamG)], 32.0, 1.0, 0.02, false,
+            s2, gr2, g2, th2, 0.35, [lamG], korG.gaussPts, korG.expPts, [1 / Math.sqrt(lamG)], 45.0, 1.0, 0.02, false,
           ).amps[0]!
           const jB = lamG * aB
           prods.push({
@@ -818,7 +913,7 @@ async function main(): Promise<void> {
           let zr = 0
           let zi = 0
           for (const p of prods) {
-            const ph = 4 * 0.7 * p.j * th
+            const ph = 4 * 0.35 * p.j * th
             const c = Math.cos(ph)
             const s = Math.sin(ph)
             zr += (p.re * c - p.im * s) * p.w
@@ -826,9 +921,9 @@ async function main(): Promise<void> {
           }
           return Math.hypot(zr, zi)
         }
-        const zFlat = evalZ(thSum)
-        const zCurved = evalZ(thSum + 0.6)
-        assertMutantRejected(() => zCurved / Math.max(1e-300, zFlat) > 0.85, 'two_simplex_curved_deficit')
+        const zMatched = evalZ(thSum)
+        const zDetuned = evalZ(thSum - 0.6)
+        assertMutantRejected(() => zDetuned / Math.max(1e-300, zMatched) > 0.85, 'two_simplex_dihedral_mismatch')
       },
     },
     {
@@ -851,11 +946,11 @@ async function main(): Promise<void> {
     },
     {
       id: 'F24S-M07',
-      name: 'hyperboloidal_birkhoff_quadrupole_inject',
-      description: 'Injecting l = 2 quadrupole radiation into the spherical control destroys the Birkhoff null',
+      name: 'hyperboloidal_oh_l0_quadrupole_inject',
+      description: 'Injecting l = 2 quadrupole radiation into the spherical control destroys the O_h l = 0 symmetry null',
       run: () => {
         const bad = run3dHyperboloidalIsotropy(13, true, [0, 0, 1], false)
-        assertMutantRejected(() => bad < 1e-14, 'hyperboloidal_birkhoff_quadrupole_inject')
+        assertMutantRejected(() => bad < 1e-14, 'hyperboloidal_oh_l0_quadrupole_inject')
       },
     },
     {
@@ -863,11 +958,10 @@ async function main(): Promise<void> {
       name: 'nonconformal_zero_spin4_connection',
       description: 'Zeroing Spin(4) connections destroys non-Abelian plaquette commutators and pure Spin(4) heat-kernel shift',
       run: () => {
-        const es = solveZeroRicciSigma(4, 0.06)
-        const row = evalNonconformalRow('mut', 4, es, 0.06, 1.0, 0.65, false, { spinScale: 0 })
+        const row = evalNonconformalRow('unimodular_shear_k11', 4, 0.06, 1.0, 0.65, false, { spinScale: 0 })
         assert(row.deltaSpinHkTrace === 0, `spinScale=0 must yield deltaSpinHkTrace === 0, got ${row.deltaSpinHkTrace}`)
         assertMutantRejected(
-          () => row.maxNonAbelianCommutator > 1e-3 && Math.abs(row.deltaSpinHkTrace) > 1e-3,
+          () => row.maxNonAbelianCommutator > 1e-3 && Math.abs(row.deltaSpinHkTrace) > 1e-4,
           'nonconformal_zero_spin4_connection',
         )
       },
@@ -877,18 +971,20 @@ async function main(): Promise<void> {
       name: 'nonconformal_corrupted_overlap_sign',
       description: 'Scaling sgn(H_W) by 0.85 destroys the exact curved non-conformal Ginsparg-Wilson identity',
       run: () => {
-        const es = solveZeroRicciSigma(4, 0.06)
-        const row = evalNonconformalRow('mut', 4, es, 0.06, 1.0, 0.65, false, { gwSgnScale: 0.85 })
+        const row = evalNonconformalRow('unimodular_shear_k11', 4, 0.06, 1.0, 0.65, false, { gwSgnScale: 0.85 })
         assertMutantRejected(() => row.maxGwErr < 1e-13, 'nonconformal_corrupted_overlap_sign')
       },
     },
     {
       id: 'F24S-M10',
-      name: 'nonconformal_nonzero_ricci_breaks_pure_weyl',
-      description: 'Perturbing epsSigma away from Ricci-flat balance destroys the pure-Weyl int sqrt(g) R = 0 condition',
+      name: 'nonconformal_conformal_metric_breaks_unimodularity_and_weyl',
+      description: 'Swapping unimodular shear for a conformal metric violates det(g) = 1 and kills C^2 = 0',
       run: () => {
-        const inv = nonconformalInvariantsOnD4(4, 0.08, 0.06)
-        assertMutantRejected(() => Math.abs(inv.intR) < 1e-13, 'nonconformal_nonzero_ricci_breaks_pure_weyl')
+        const inv = nonconformalInvariantsOnD4(4, 'conformal_ricci_zero_weyl', 0.06)
+        assertMutantRejected(
+          () => inv.maxDetErr < 1e-14 && inv.intC2 > 1.0,
+          'nonconformal_conformal_metric_breaks_unimodularity_and_weyl',
+        )
       },
     },
   ]

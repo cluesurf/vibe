@@ -1,5 +1,5 @@
 // =================================================================================================
-// 4D (3+1D) CHIRAL GAUGE CONTINUUM EXTRAPOLATION TOWER (SU(2) x Spin(7) UNQUENCHED SMG HMC)
+// 4D (3+1D) FIXED-COUPLING FINITE-VOLUME SCALING TOWER (SU(2) x Spin(7) UNQUENCHED SMG HMC)
 // AND 4D NON-ABELIAN SU(2)_L x U(1)_Y LUSCHER-NEUBERGER 2-TORUS MEASURE INTEGRABILITY (TYPESCRIPT)
 // =================================================================================================
 //

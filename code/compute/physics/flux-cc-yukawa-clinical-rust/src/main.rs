@@ -866,27 +866,88 @@ fn lgamma_exact(z: f64) -> f64 {
 }
 
 /// Exact log10 of Bousso-Polchinski shell spacing Delta_Lambda and shell vacuum count N_ball
-/// for Lambda(n) = -|Lambda_0| + (1/2) sum_{i=1}^J q_i^2 n_i^2 (include_half_factor = true)
-/// or unrescaled |Lambda_0|^{(J-2)/2} denominator (include_half_factor = false).
+/// for both signed-lattice Z^J and 2^J-sign-degeneracy-corrected distinct non-negative-orthant
+/// energy levels.
+/// - include_half_factor = true:  Lambda(n) = -|Lambda_0| + (1/2) sum q_i^2 n_i^2  (R^2 = 2 |Lambda_0|)
+///   Delta_signed = (Gamma(J/2) / (2 pi^{J/2})) * prod(q_i) / (2 |Lambda_0|)^{(J-2)/2}
+/// - include_half_factor = false: Lambda(n) = -|Lambda_0| + sum q_i^2 n_i^2        (R^2 = |Lambda_0|)
+///   Delta_signed = (Gamma(J/2) / pi^{J/2})     * prod(q_i) / |Lambda_0|^{(J-2)/2}
+/// Exact reciprocity holds in both conventions: N_ball * Delta_Lambda = (2 * |Lambda_0|) / J.
 fn bp_log10_spacing_and_vacua(
     j: usize,
     sum_ln_q: f64,
     abs_lambda0: f64,
     include_half_factor: bool,
-) -> (f64, f64) {
+) -> (f64, f64, f64, f64) {
     let jf = j as f64;
     let half_j = 0.5 * jf;
     let ln_gamma = lgamma_exact(half_j);
-    let eff_l = if include_half_factor {
-        2.0 * abs_lambda0
+    let ln_delta_signed = if include_half_factor {
+        ln_gamma - LN_2 - half_j * PI.ln() + sum_ln_q - (half_j - 1.0) * (2.0 * abs_lambda0).ln()
     } else {
-        abs_lambda0
+        // No factor of 1/2 here: dr = dLambda / (2 sqrt|Lambda_0|) cancels the 2 in Omega_{J-1}.
+        ln_gamma - half_j * PI.ln() + sum_ln_q - (half_j - 1.0) * abs_lambda0.ln()
     };
-    let ln_delta = ln_gamma - LN_2 - half_j * PI.ln() + sum_ln_q - (half_j - 1.0) * eff_l.ln();
-    // Exact reciprocity: N_ball * Delta_Lambda = (2 * |Lambda_0|) / J (for 1/2 kinetic term)
-    let ln_n_ball = (2.0 * abs_lambda0).ln() - jf.ln() - ln_delta;
+    let ln_n_ball_signed = (2.0 * abs_lambda0).ln() - jf.ln() - ln_delta_signed;
+    // Mod out exact 2^J sign-flip degeneracy (Lambda depends only on n_i^2)
+    let ln_delta_distinct = ln_delta_signed + jf * LN_2;
+    let ln_n_ball_distinct = ln_n_ball_signed - jf * LN_2;
     let ln10 = 10.0_f64.ln();
-    (ln_delta / ln10, ln_n_ball / ln10)
+    (
+        ln_delta_signed / ln10,
+        ln_n_ball_signed / ln10,
+        ln_delta_distinct / ln10,
+        ln_n_ball_distinct / ln10,
+    )
+}
+
+/// Exact Chernoff theta-function upper bound on log10 #{n in Z_{>=0}^J : (1/2) q^2 sum n_i^2 <= |Lambda_0|}
+/// (counting all non-negative orthant integer points including boundary axes n_i = 0).
+fn chernoff_log10_n_nonneg_upper_bound(j: usize, q: f64, abs_lambda0: f64) -> f64 {
+    let eval_at_ln_t = |ln_t: f64| -> f64 {
+        let t = ln_t.exp();
+        let a = 0.5 * t * q * q;
+        let mut theta = 1.0_f64; // m = 0 term
+        let mut m = 1usize;
+        loop {
+            let mf = m as f64;
+            let ex = a * mf * mf;
+            if ex > 75.0 || m > 200_000 {
+                // Rigorous Gaussian tail upper bound: sum_{k>=m} exp(-a k^2) <= exp(-a m^2) * (1 + 1/(2 a m))
+                if ex < 700.0 {
+                    theta += (-ex).exp() * (1.0 + 1.0 / (2.0 * a * mf).max(1e-12));
+                }
+                break;
+            }
+            theta += (-ex).exp();
+            m += 1;
+        }
+        (t * abs_lambda0 + (j as f64) * theta.ln()) / 10.0_f64.ln()
+    };
+    // Coarse bracket then golden-section minimization over ln(t) in [-6, 12]
+    let mut best_u = 0.0_f64;
+    let mut best_v = f64::INFINITY;
+    for i in 0..=180 {
+        let u = -6.0 + 0.1 * (i as f64);
+        let v = eval_at_ln_t(u);
+        if v < best_v {
+            best_v = v;
+            best_u = u;
+        }
+    }
+    let mut lo = best_u - 0.2;
+    let mut hi = best_u + 0.2;
+    let gr = 0.5 * (5.0_f64.sqrt() - 1.0);
+    for _ in 0..60 {
+        let c = hi - gr * (hi - lo);
+        let d = lo + gr * (hi - lo);
+        if eval_at_ln_t(c) < eval_at_ln_t(d) {
+            hi = d;
+        } else {
+            lo = c;
+        }
+    }
+    eval_at_ln_t(0.5 * (lo + hi))
 }
 
 /// Exact Pell sequence (a_n, b_n) satisfying (3 + 2 sqrt 2)^n = a_n + b_n sqrt 2, a_n^2 - 2 b_n^2 = 1.
@@ -1091,36 +1152,46 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     ];
     let mut bp_grid = Vec::new();
     for &j in &j_grid {
-        let q_crit = (4.0 * PI * std::f64::consts::E / (j as f64)).sqrt();
+        let q_crit_signed = (4.0 * PI * std::f64::consts::E / (j as f64)).sqrt();
+        let q_crit_distinct = (PI * std::f64::consts::E / (j as f64)).sqrt();
         for &(label, q) in &q_scales {
             let sum_ln_q = (j as f64) * q.ln();
-            let (log10_dl_half, log10_n_half) = bp_log10_spacing_and_vacua(j, sum_ln_q, 1.0, true);
-            let (log10_dl_unrescaled, _) = bp_log10_spacing_and_vacua(j, sum_ln_q, 1.0, false);
+            let (dl_s_h, n_s_h, dl_d_h, n_d_h) = bp_log10_spacing_and_vacua(j, sum_ln_q, 1.0, true);
+            let (dl_s_u, _, dl_d_u, _) = bp_log10_spacing_and_vacua(j, sum_ln_q, 1.0, false);
+            let chernoff_ub = chernoff_log10_n_nonneg_upper_bound(j, q, 1.0);
             let mut row = BTreeMap::new();
             row.insert("j_channels".to_string(), j_int(j as i64));
             row.insert("q_label".to_string(), j_str(label));
             row.insert("q_value".to_string(), j_num(q));
-            row.insert("q_crit_stirling".to_string(), j_num(q_crit));
-            row.insert("log10_delta_lambda_half".to_string(), j_num(log10_dl_half));
-            row.insert(
-                "log10_delta_lambda_unrescaled".to_string(),
-                j_num(log10_dl_unrescaled),
-            );
-            row.insert("log10_n_vacua_ball".to_string(), j_num(log10_n_half));
-            row.insert("clears_1e122_half".to_string(), j_bool(log10_dl_half < -122.0));
-            row.insert(
-                "clears_1e125_half".to_string(),
-                j_bool(log10_dl_half < -125.0),
-            );
+            row.insert("q_crit_stirling_signed".to_string(), j_num(q_crit_signed));
+            row.insert("q_crit_stirling_distinct".to_string(), j_num(q_crit_distinct));
+            row.insert("log10_delta_lambda_signed_half".to_string(), j_num(dl_s_h));
+            row.insert("log10_delta_lambda_signed_unrescaled".to_string(), j_num(dl_s_u));
+            row.insert("log10_n_vacua_ball_signed".to_string(), j_num(n_s_h));
+            row.insert("log10_delta_lambda_distinct_half".to_string(), j_num(dl_d_h));
+            row.insert("log10_delta_lambda_distinct_unrescaled".to_string(), j_num(dl_d_u));
+            row.insert("log10_n_vacua_ball_distinct".to_string(), j_num(n_d_h));
+            row.insert("chernoff_log10_n_nonneg_upper_bound".to_string(), j_num(chernoff_ub));
+            row.insert("clears_1e122_distinct_half".to_string(), j_bool(dl_d_h < -122.0));
+            row.insert("clears_1e125_distinct_half".to_string(), j_bool(dl_d_h < -125.0));
             bp_grid.push(JsonVal::Obj(row));
         }
     }
 
-    // 2. Canonical J = 128 benchmarks at q = 1/24 and q = 1/32
-    let (log10_dl_128_q24, log10_n_128_q24) =
-        bp_log10_spacing_and_vacua(J_ACTIVE_BP, (J_ACTIVE_BP as f64) * (1.0 / 24.0_f64).ln(), 1.0, true);
-    let (log10_dl_128_q32_unrescaled, _) =
-        bp_log10_spacing_and_vacua(J_ACTIVE_BP, (J_ACTIVE_BP as f64) * (1.0 / 32.0_f64).ln(), 1.0, false);
+    // 2. Canonical M_640 benchmarks after exact 2^J sign-flip degeneracy quotienting:
+    //    - J = 256 < b_2(M_640) = 953 at native 24-cell q = 1/24 (clears 10^{-164} << 10^{-122})
+    //    - J = 128 at q = 1/48 (clears 10^{-140} << 10^{-122})
+    //    - Explicit candid contrast: J = 128 at q = 1/24 fails 10^{-122} after 2^{128} quotienting!
+    let (dl_256_q24_s, n_256_q24_s, dl_256_q24_d, n_256_q24_d) =
+        bp_log10_spacing_and_vacua(256, 256.0 * (1.0 / 24.0_f64).ln(), 1.0, true);
+    let (_, _, dl_256_q24_d_unrescaled, _) =
+        bp_log10_spacing_and_vacua(256, 256.0 * (1.0 / 24.0_f64).ln(), 1.0, false);
+    let chernoff_256_q24 = chernoff_log10_n_nonneg_upper_bound(256, 1.0 / 24.0, 1.0);
+    let (_, _, dl_128_q48_d, n_128_q48_d) =
+        bp_log10_spacing_and_vacua(128, 128.0 * (1.0 / 48.0_f64).ln(), 1.0, true);
+    let (dl_128_q24_s, _, dl_128_q24_d, n_128_q24_d) =
+        bp_log10_spacing_and_vacua(128, 128.0 * (1.0 / 24.0_f64).ln(), 1.0, true);
+    let chernoff_128_q24 = chernoff_log10_n_nonneg_upper_bound(128, 1.0 / 24.0, 1.0);
 
     // 3. Track 1A: Unwarped uniform {3,4,3,4} Z[sqrt 2, zeta_9] charges q_i = p_i / 2^256 in [1/48, 1/24]
     let two_256 = BigUint::pow2(256);
@@ -1141,24 +1212,19 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
         unwarped_p.push(p_i);
         unwarped_w.push(w_i);
     }
-    let (unwarped_bp_log10_dl, unwarped_bp_log10_n) =
+    let (unwarped_bp_dl_s, unwarped_bp_n_s, unwarped_bp_dl_d, unwarped_bp_n_d) =
         bp_log10_spacing_and_vacua(J_ACTIVE_BP, unwarped_sum_ln_q, 1.0, true);
     let mitm_width = if mode == RunMode::Smoke { 128 } else { 512 };
     let (unwarped_n, unwarped_diff, unwarped_log10_res, unwarped_pos) =
         run_unwarped_mitm_search(&unwarped_w, &two_513, mitm_width);
 
     // 4. Track 1B: Warped {3,4,3,4} Pell-shell M_640 flux spectrum (J = 128, shells d = 0..81)
-    // Exact p_i = floor(alpha_num_i * 2^448 / (24 * (a_{d_i} * 2^256 + b_{d_i} * sqrt2_q256)))
-    // Wait: alpha_num_i / 2^64 in [0.55, 0.99], so p_i / 2^256 = (alpha_num_i / 2^64) / (24 * lambda_R^{d_i})!
-    // Check powers of 2:
-    //   numerator = alpha_num_i * 2^(256 + 256 - 64) = alpha_num_i * 2^448
-    //   denominator = 24 * (a_d * 2^256 + b_d * sqrt2_q256)
-    //   ratio = (alpha_num_i / 2^64) * 2^256 / (24 * (a_d + b_d * sqrt2)) = q_i * 2^256! EXACT!
     let mut warped_shells = Vec::with_capacity(J_ACTIVE_BP);
     let mut warped_p = Vec::with_capacity(J_ACTIVE_BP);
     let mut warped_w = Vec::with_capacity(J_ACTIVE_BP);
     let mut warped_distinct = BTreeSet::new();
     let mut warped_sum_ln_q = 0.0_f64;
+    let mut min_warped_q_log10 = 0.0_f64;
     for i in 0..J_ACTIVE_BP {
         let d = (i * 82) / J_ACTIVE_BP;
         let alpha_num = cyclotomic_period_num_u64(i);
@@ -1174,6 +1240,9 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
             - 24.0_f64.ln()
             - (d as f64) * LAMBDA_R.ln();
         warped_sum_ln_q += q_ln;
+        if i == J_ACTIVE_BP - 1 {
+            min_warped_q_log10 = q_ln / 10.0_f64.ln();
+        }
         warped_distinct.insert(p_i.to_hex());
         warped_shells.push(d);
         warped_p.push(p_i);
@@ -1182,18 +1251,16 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     assert_eq!(warped_distinct.len(), J_ACTIVE_BP);
 
     // Exact target window (0, 10^{-122} M_Pl^4] in exact 513-bit integer units (scale = 2^513):
-    // 10^122 as exact BigUint:
     let mut ten_122 = BigUint::from_u64(1);
     for _ in 0..122 {
         ten_122 = ten_122.mul_u64(10);
     }
     let (window_1e122_int, _) = two_513.div_rem(&ten_122);
-    // Target right inside the observed CC window at ~2.846e-123 * M_Pl^4 (< 10^{-122} M_Pl^4):
-    // target_offset = floor(2846 / 10000 * window_1e122_int)
+    // Explicitly supplied target offset (~2.846e-123 M_Pl^4, NOT predicted from first principles):
     let target_offset = window_1e122_int.mul_u64(2846).div_rem(&BigUint::from_u64(10000)).0;
     let target_int = two_513.add(&target_offset);
 
-    // Exact deterministic descending integer solver over the J = 128 warped channels
+    // Exact deterministic descending mixed-radix isqrt solver over geometric warped hierarchy
     let mut n_star = vec![0u64; J_ACTIVE_BP];
     let mut rem = target_int.clone();
     for i in 0..J_ACTIVE_BP {
@@ -1204,12 +1271,10 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
         let term = warped_w[i].mul_u64(ni * ni);
         rem = rem.sub(&term);
     }
-    // Recompute exact 513-bit sum from scratch to verify zero drift
     let mut exact_flux_sum = BigUint::zero();
     for i in 0..J_ACTIVE_BP {
         exact_flux_sum = exact_flux_sum.add(&warped_w[i].mul_u64(n_star[i] * n_star[i]));
     }
-    // If exact_flux_sum <= 2^513, increment finest channel by 1 until strictly > 2^513
     while exact_flux_sum <= two_513 {
         let last = J_ACTIVE_BP - 1;
         let old_n = n_star[last];
@@ -1221,8 +1286,6 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
         !delta_int.is_zero() && delta_int <= window_1e122_int,
         "Exact integer flux vector n_* must land strictly inside (0, 10^-122]"
     );
-    // Exact float value of Lambda(n_*) = delta_int / 2^513
-    // Compute via (delta_int * 10^135 / 2^513) as exact BigUint -> exact 12+ digit mantissa!
     let mut ten_135 = ten_122.clone();
     for _ in 0..13 {
         ten_135 = ten_135.mul_u64(10);
@@ -1231,7 +1294,6 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     let lambda_star_f64 = scaled_1e135.to_f64_approx() * 1e-135;
     let log10_lambda_star = lambda_star_f64.log10();
 
-    // Perturbation discreteness check: perturbing any single channel by +/- 1 exits (0, 10^-122]
     let mut single_flip_exits_count = 0usize;
     for i in 0..J_ACTIVE_BP {
         let plus_sum = exact_flux_sum.add(&warped_w[i].mul_u64(2 * n_star[i] + 1));
@@ -1240,7 +1302,7 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
         let minus_exits = if n_star[i] > 0 {
             let dec = warped_w[i].mul_u64(2 * n_star[i] - 1);
             if exact_flux_sum <= two_513.add(&dec) {
-                true // drops <= 0 (AdS!)
+                true
             } else {
                 exact_flux_sum.sub(&dec).sub(&two_513) > window_1e122_int
             }
@@ -1253,30 +1315,34 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     }
     let max_n_star = *n_star.iter().max().unwrap_or(&0);
     let l1_norm_n_star: u64 = n_star.iter().sum();
-    let (warped_bp_log10_dl, warped_bp_log10_n) =
+    let (warped_bp_dl_s, warped_bp_n_s, warped_bp_dl_d, warped_bp_n_d) =
         bp_log10_spacing_and_vacua(J_ACTIVE_BP, warped_sum_ln_q, 1.0, true);
 
     let mut out = BTreeMap::new();
     out.insert("b2_m640".to_string(), j_int(B2_M640 as i64));
-    out.insert("j_active_channels".to_string(), j_int(J_ACTIVE_BP as i64));
+    out.insert("canonical_j_distinct_benchmark".to_string(), j_int(256));
+    out.insert("witness_j_active_channels".to_string(), j_int(J_ACTIVE_BP as i64));
     out.insert("bp_density_grid".to_string(), JsonVal::Arr(bp_grid));
-    out.insert(
-        "canonical_j128_q24_log10_delta_lambda".to_string(),
-        j_num(log10_dl_128_q24),
-    );
-    out.insert(
-        "canonical_j128_q24_log10_n_vacua_ball".to_string(),
-        j_num(log10_n_128_q24),
-    );
-    out.insert(
-        "canonical_j128_q32_unrescaled_log10_delta_lambda".to_string(),
-        j_num(log10_dl_128_q32_unrescaled),
-    );
+    out.insert("canonical_j256_q24_log10_delta_lambda_signed".to_string(), j_num(dl_256_q24_s));
+    out.insert("canonical_j256_q24_log10_n_vacua_ball_signed".to_string(), j_num(n_256_q24_s));
+    out.insert("canonical_j256_q24_log10_delta_lambda_distinct".to_string(), j_num(dl_256_q24_d));
+    out.insert("canonical_j256_q24_log10_delta_lambda_distinct_unrescaled".to_string(), j_num(dl_256_q24_d_unrescaled));
+    out.insert("canonical_j256_q24_log10_n_vacua_ball_distinct".to_string(), j_num(n_256_q24_d));
+    out.insert("canonical_j256_q24_chernoff_log10_n_nonneg_upper_bound".to_string(), j_num(chernoff_256_q24));
+    out.insert("canonical_j128_q48_log10_delta_lambda_distinct".to_string(), j_num(dl_128_q48_d));
+    out.insert("canonical_j128_q48_log10_n_vacua_ball_distinct".to_string(), j_num(n_128_q48_d));
+    out.insert("contrast_j128_q24_log10_delta_lambda_signed".to_string(), j_num(dl_128_q24_s));
+    out.insert("contrast_j128_q24_log10_delta_lambda_distinct".to_string(), j_num(dl_128_q24_d));
+    out.insert("contrast_j128_q24_log10_n_vacua_ball_distinct".to_string(), j_num(n_128_q24_d));
+    out.insert("contrast_j128_q24_chernoff_log10_n_nonneg_upper_bound".to_string(), j_num(chernoff_128_q24));
+    out.insert("contrast_j128_q24_clears_1e122_distinct".to_string(), j_bool(dl_128_q24_d < -122.0));
 
     let mut u_map = BTreeMap::new();
     u_map.insert("distinct_charges".to_string(), j_int(unwarped_distinct.len() as i64));
-    u_map.insert("bp_log10_delta_lambda".to_string(), j_num(unwarped_bp_log10_dl));
-    u_map.insert("bp_log10_n_vacua_ball".to_string(), j_num(unwarped_bp_log10_n));
+    u_map.insert("bp_log10_delta_lambda_signed".to_string(), j_num(unwarped_bp_dl_s));
+    u_map.insert("bp_log10_n_vacua_ball_signed".to_string(), j_num(unwarped_bp_n_s));
+    u_map.insert("bp_log10_delta_lambda_distinct".to_string(), j_num(unwarped_bp_dl_d));
+    u_map.insert("bp_log10_n_vacua_ball_distinct".to_string(), j_num(unwarped_bp_n_d));
     u_map.insert("mitm_list_width".to_string(), j_int(mitm_width as i64));
     u_map.insert("mitm_positive_ds".to_string(), j_bool(unwarped_pos));
     u_map.insert("mitm_log10_abs_lambda".to_string(), j_num(unwarped_log10_res));
@@ -1294,9 +1360,14 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     let mut w_map = BTreeMap::new();
     w_map.insert("distinct_charges".to_string(), j_int(warped_distinct.len() as i64));
     w_map.insert("max_shell_depth".to_string(), j_int(*warped_shells.last().unwrap() as i64));
-    w_map.insert("bp_log10_delta_lambda".to_string(), j_num(warped_bp_log10_dl));
-    w_map.insert("bp_log10_n_vacua_ball".to_string(), j_num(warped_bp_log10_n));
+    w_map.insert("min_warped_charge_log10".to_string(), j_num(min_warped_q_log10));
+    w_map.insert("min_warped_weight_log10".to_string(), j_num(2.0 * min_warped_q_log10));
+    w_map.insert("bp_log10_delta_lambda_signed".to_string(), j_num(warped_bp_dl_s));
+    w_map.insert("bp_log10_n_vacua_ball_signed".to_string(), j_num(warped_bp_n_s));
+    w_map.insert("bp_log10_delta_lambda_distinct".to_string(), j_num(warped_bp_dl_d));
+    w_map.insert("bp_log10_n_vacua_ball_distinct".to_string(), j_num(warped_bp_n_d));
     w_map.insert("precision_bits".to_string(), j_int(513));
+    w_map.insert("supplied_target_offset_planck4".to_string(), j_num(2.846e-123));
     w_map.insert("window_1e122_int_hex".to_string(), j_str(&window_1e122_int.to_hex()));
     w_map.insert("delta_int_hex".to_string(), j_str(&delta_int.to_hex()));
     w_map.insert("lambda_star_planck4".to_string(), j_num(lambda_star_f64));
@@ -1329,6 +1400,12 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
                 .collect(),
         ),
     );
+    w_map.insert("target_offset_is_supplied_not_predicted".to_string(), j_bool(true));
+    w_map.insert(
+        "tractability_is_geometric_mixed_radix_not_uniform_np_solution".to_string(),
+        j_bool(true),
+    );
+    w_map.insert("assumes_hidden_throat_warped_cycles_beyond_k19".to_string(), j_bool(true));
     w_map.insert("zero_free_param_cc_tuning".to_string(), j_bool(false));
     out.insert("track1b_warped_3434_exact_integer_witness".to_string(), JsonVal::Obj(w_map));
     out.insert("zero_free_param_cc_tuning".to_string(), j_bool(false));
@@ -1507,6 +1584,7 @@ struct Forms2TExt {
     y3_2: [C64; 2],
     y4_3: [C64; 3],
     y4_1: C64,
+    y4_1p: C64,
     y5_2: [C64; 2],
     y5_2p: [C64; 2],
     y6_1: C64,
@@ -1588,6 +1666,7 @@ fn eval_2t_forms_ext(tau: C64) -> Forms2TExt {
         y3_2,
         y4_3,
         y4_1,
+        y4_1p,
         y5_2,
         y5_2p,
         y6_1,
@@ -1698,14 +1777,27 @@ fn add_col_d(col: &mut [C64; 2], y: [C64; 2], s: f64) {
 }
 
 /// Exact Hermitian 3x3 eigendecomposition via complex Jacobi rotations (sorted ascending).
+/// Normalizes H by max_diag before Jacobi sweeps so O(10^3) couplings converge cleanly to relative 1e-15.
 fn hermitian_eigen_3x3(h: &Mat3) -> ([f64; 3], Mat3) {
+    let scale = h[0][0]
+        .re
+        .abs()
+        .max(h[1][1].re.abs())
+        .max(h[2][2].re.abs())
+        .max(1e-30);
+    let inv_scale = 1.0 / scale;
     let mut a = *h;
+    for r in 0..3 {
+        for c in 0..3 {
+            a[r][c] = a[r][c].scale(inv_scale);
+        }
+    }
     let mut u = [
         [C_ONE, C_ZERO, C_ZERO],
         [C_ZERO, C_ONE, C_ZERO],
         [C_ZERO, C_ZERO, C_ONE],
     ];
-    for _ in 0..45 {
+    for _ in 0..60 {
         let pairs = [(0usize, 1usize), (0, 2), (1, 2)];
         let mut best_mag = 0.0_f64;
         let mut bp = 0usize;
@@ -1763,7 +1855,11 @@ fn hermitian_eigen_3x3(h: &Mat3) -> ([f64; 3], Mat3) {
     }
     let mut idx = [0usize, 1, 2];
     idx.sort_by(|&i, &j| a[i][i].re.total_cmp(&a[j][j].re));
-    let evals = [a[idx[0]][idx[0]].re, a[idx[1]][idx[1]].re, a[idx[2]][idx[2]].re];
+    let evals = [
+        a[idx[0]][idx[0]].re * scale,
+        a[idx[1]][idx[1]].re * scale,
+        a[idx[2]][idx[2]].re * scale,
+    ];
     let mut u_sorted = mat3_zero();
     for r in 0..3 {
         for c in 0..3 {
@@ -1788,13 +1884,14 @@ fn apply_kahler_2t(m_hol: &Mat3, tau: C64, k_rc_d: f64, k_q_d: f64) -> Mat3 {
 
 /// Exact operator counts (n_u, n_d) for 2T spinorial 2+1 quarks at discrete weight pair (k_u, k_d) in {2,4,6,8}^2
 /// with k_{Q_D} = 1, k_{u_D^c} = k_u - 1, k_{d_D^c} = k_d - 1, k_{Q_3} = k_{u_3^c} = k_{d_3^c} = 0.
+/// Note: u_D^c x Q_D = 2' x 2 = 1'' (+) 3, so the antisymmetric singlet contraction multiplies 1' (y4_1p, y8_1p).
 fn weight_sector_n_params(k: usize, is_up: bool) -> usize {
     if is_up {
         match k {
-            2 => 1, // Y3^(2); no 2' in M_1
-            4 => 1, // Y3^(4); no 2' in M_3, no 1'' in M_4
-            6 => 3, // Y3,1^(6), Y3,2^(6), Y2'^(5); no 1'' in M_6
-            8 => 4, // Y3,1^(8), Y3,2^(8), Y1''^(8), Y2'^(7)
+            2 => 1, // Y3^(2); no 1' in M_2, no 2' in M_1
+            4 => 2, // Y3^(4), Y1'^(4); no 2' in M_3
+            6 => 3, // Y3,1^(6), Y3,2^(6), Y2'^(5); no 1' in M_6
+            8 => 4, // Y3,1^(8), Y3,2^(8), Y1'^(8), Y2'^(7)
             _ => unreachable!(),
         }
     } else {
@@ -1815,7 +1912,10 @@ fn build_quark_sector_at_weight(f: &Forms2TExt, k: usize, is_up: bool, params: &
     if is_up {
         match k {
             2 => add_mat2_scaled(&mut b22, &sym2x2(f.y2_3, shift), params[0]),
-            4 => add_mat2_scaled(&mut b22, &sym2x2(f.y4_3, shift), params[0]),
+            4 => {
+                add_mat2_scaled(&mut b22, &sym2x2(f.y4_3, shift), params[0]);
+                add_mat2_scaled(&mut b22, &anti2x2(f.y4_1p), params[1]);
+            }
             6 => {
                 add_mat2_scaled(&mut b22, &sym2x2(f.y6_3_1, shift), params[0]);
                 add_mat2_scaled(&mut b22, &sym2x2(f.y6_3_2, shift), params[1]);
@@ -1824,7 +1924,7 @@ fn build_quark_sector_at_weight(f: &Forms2TExt, k: usize, is_up: bool, params: &
             8 => {
                 add_mat2_scaled(&mut b22, &sym2x2(f.y8_3_1, shift), params[0]);
                 add_mat2_scaled(&mut b22, &sym2x2(f.y8_3_2, shift), params[1]);
-                add_mat2_scaled(&mut b22, &anti2x2(f.y8_1pp), params[2]);
+                add_mat2_scaled(&mut b22, &anti2x2(f.y8_1p), params[2]);
                 add_col_d(&mut col, f.y7_2p, params[3]);
             }
             _ => unreachable!(),
@@ -1861,6 +1961,109 @@ fn build_quark_sector_at_weight(f: &Forms2TExt, k: usize, is_up: bool, params: &
         [b22[1][0], b22[1][1], col[1]],
         [C_ZERO, C_ZERO, C_ONE],
     ]
+}
+
+fn mat3_rel_err(a: &Mat3, b: &Mat3) -> f64 {
+    let mut d2 = 0.0;
+    let mut na2 = 0.0;
+    let mut nb2 = 0.0;
+    for r in 0..3 {
+        for c in 0..3 {
+            d2 += a[r][c].sub(b[r][c]).norm_sq();
+            na2 += a[r][c].norm_sq();
+            nb2 += b[r][c].norm_sq();
+        }
+    }
+    d2.sqrt() / na2.sqrt().max(nb2.sqrt()).max(1e-30)
+}
+
+fn block3_from_mat2(m: &Mat2, scale: C64) -> Mat3 {
+    [
+        [m[0][0].mul(scale), m[0][1].mul(scale), C_ZERO],
+        [m[1][0].mul(scale), m[1][1].mul(scale), C_ZERO],
+        [C_ZERO, C_ZERO, C_ONE],
+    ]
+}
+
+fn mat2_conj(m: &Mat2) -> Mat2 {
+    [
+        [m[0][0].conj(), m[0][1].conj()],
+        [m[1][0].conj(), m[1][1].conj()],
+    ]
+}
+
+/// Fail-closed matrix-level S and T covariance audit on build_quark_sector_at_weight
+/// across ALL 8 (k, is_up) sectors (k in {2, 4, 6, 8}, up and down; 16 live 3x3 checks).
+/// Verifies M_hol(gamma tau) = D_L(gamma) M_hol(tau) D_R(gamma)^T for S: tau -> -1/tau and T: tau -> tau + 1.
+fn audit_quark_sector_matrix_st_covariance(tau: C64) -> f64 {
+    let f0 = eval_2t_forms_ext(tau);
+    let fs = eval_2t_forms_ext(C_ONE.neg().div(tau));
+    let ft = eval_2t_forms_ext(tau.add(C_ONE));
+    let r2s_conj = mat2_conj(&rho2_s());
+    let r2t0_conj = mat2_conj(&rho2_t(0));
+    let r2t1_conj = mat2_conj(&rho2_t(1));
+    let r2t2_conj = mat2_conj(&rho2_t(2));
+    let sample_params = [0.73_f64, -1.19, 0.41, -0.67, 1.37];
+    let mut max_err = 0.0_f64;
+
+    for &is_up in &[true, false] {
+        let r_rc_t = if is_up { r2t1_conj } else { r2t2_conj };
+        for &k in &[2usize, 4, 6, 8] {
+            let np = weight_sector_n_params(k, is_up);
+            let p = &sample_params[..np];
+            let m0 = build_quark_sector_at_weight(&f0, k, is_up, p);
+            let ms = build_quark_sector_at_weight(&fs, k, is_up, p);
+            let mt = build_quark_sector_at_weight(&ft, k, is_up, p);
+
+            // T covariance: M_hol(tau + 1) == D_L(T) M_hol(tau) D_R(T)
+            let dl_t = block3_from_mat2(&r_rc_t, C_ONE);
+            let dr_t = block3_from_mat2(&r2t0_conj, C_ONE);
+            let mt_pred = mat3_mul(&mat3_mul(&dl_t, &m0), &dr_t);
+            max_err = max_err.max(mat3_rel_err(&mt, &mt_pred));
+
+            // S covariance: M_hol(-1/tau) == D_L(S) M_hol(tau) D_R(S) (rho2_s is symmetric)
+            let dl_s = block3_from_mat2(&r2s_conj, tau.powi((k - 1) as i32));
+            let dr_s = block3_from_mat2(&r2s_conj, tau);
+            let ms_pred = mat3_mul(&mat3_mul(&dl_s, &m0), &dr_s);
+            max_err = max_err.max(mat3_rel_err(&ms, &ms_pred));
+        }
+    }
+    max_err
+}
+
+/// Live physical SL(2, Z) invariance check on a quark pair (k_u, k_d) at params:
+/// compares eval_quark_pair(tau) against tau + 1 (T) and -1/tau (S),
+/// returning (max_abs_dchi2, max_rel_dchi2, max_djcp, max_dobs).
+fn audit_quark_pair_sl2z_invariance(
+    tau: C64,
+    k_u: usize,
+    k_d: usize,
+    params: &[f64],
+) -> (f64, f64, f64, f64) {
+    let f0 = eval_2t_forms_ext(tau);
+    let tau_t = tau.add(C_ONE);
+    let tau_s = C_ONE.neg().div(tau);
+    let ft = eval_2t_forms_ext(tau_t);
+    let fs = eval_2t_forms_ext(tau_s);
+    let e0 = eval_quark_pair(&f0, tau, k_u, k_d, params);
+    let et = eval_quark_pair(&ft, tau_t, k_u, k_d, params);
+    let es = eval_quark_pair(&fs, tau_s, k_u, k_d, params);
+    let dchi2 = (et.chi2 - e0.chi2).abs().max((es.chi2 - e0.chi2).abs());
+    let rel_dchi2 = dchi2 / e0.chi2.abs().max(1.0);
+    let djcp = (et.jcp - e0.jcp).abs().max((es.jcp - e0.jcp).abs());
+    let obs_err = |e: &QuarkEval| -> f64 {
+        (e.mu_mt - e0.mu_mt)
+            .abs()
+            .max((e.mc_mt - e0.mc_mt).abs())
+            .max((e.md_mb - e0.md_mb).abs())
+            .max((e.ms_mb - e0.ms_mb).abs())
+            .max((e.v_us - e0.v_us).abs())
+            .max((e.v_cb - e0.v_cb).abs())
+            .max((e.v_ub - e0.v_ub).abs())
+            .max((e.jcp - e0.jcp).abs())
+    };
+    let max_dobs = obs_err(&et).max(obs_err(&es));
+    (dchi2, rel_dchi2, djcp, max_dobs)
 }
 
 struct QuarkEval {
@@ -2094,49 +2297,290 @@ fn solve_coupled_r_star(n_uv: usize, n_ir: usize, m_bulk_num: usize) -> (f64, us
     (r_star, k_best)
 }
 
+fn halton_val(mut idx: usize, base: usize) -> f64 {
+    let mut f = 1.0_f64;
+    let mut r = 0.0_f64;
+    let bf = base as f64;
+    while idx > 0 {
+        f /= bf;
+        r += f * ((idx % base) as f64);
+        idx /= base;
+    }
+    r
+}
+
+fn mat3_frob_norm_off33(m: &Mat3) -> f64 {
+    let mut s = 0.0;
+    for r in 0..3 {
+        for c in 0..3 {
+            if r == 2 && c == 2 {
+                continue;
+            }
+            s += m[r][c].norm_sq();
+        }
+    }
+    s.sqrt().max(1e-12)
+}
+
+fn eval_quark_residuals(
+    f: &Forms2TExt,
+    tau: C64,
+    ku: usize,
+    kd: usize,
+    params: &[f64],
+) -> ([f64; 8], f64) {
+    let ev = eval_quark_pair(f, tau, ku, kd, params);
+    let r = [
+        (ev.mu_mt - TARGET_MU_MT) / SIGMA_MU_MT,
+        (ev.mc_mt - TARGET_MC_MT) / SIGMA_MC_MT,
+        (ev.md_mb - TARGET_MD_MB) / SIGMA_MD_MB,
+        (ev.ms_mb - TARGET_MS_MB) / SIGMA_MS_MB,
+        (ev.v_us - TARGET_VUS) / SIGMA_VUS,
+        (ev.v_cb - TARGET_VCB) / SIGMA_VCB,
+        (ev.v_ub - TARGET_VUB) / SIGMA_VUB,
+        (ev.jcp - TARGET_JCP_QUARK) / SIGMA_JCP_QUARK,
+    ];
+    let c2: f64 = r.iter().map(|v| v * v).sum();
+    (r, c2)
+}
+
+fn solve_linear_system(a_in: &[Vec<f64>], b_in: &[f64]) -> Option<Vec<f64>> {
+    let n = b_in.len();
+    let mut a: Vec<Vec<f64>> = a_in.to_vec();
+    let mut b = b_in.to_vec();
+    for col in 0..n {
+        let mut piv = col;
+        let mut best = a[col][col].abs();
+        for row in (col + 1)..n {
+            let v = a[row][col].abs();
+            if v > best {
+                best = v;
+                piv = row;
+            }
+        }
+        if best < 1e-18 || !best.is_finite() {
+            return None;
+        }
+        if piv != col {
+            a.swap(piv, col);
+            b.swap(piv, col);
+        }
+        let diag = a[col][col];
+        for row in (col + 1)..n {
+            let fac = a[row][col] / diag;
+            b[row] -= fac * b[col];
+            for k in col..n {
+                a[row][k] -= fac * a[col][k];
+            }
+        }
+    }
+    let mut x = vec![0.0_f64; n];
+    for row in (0..n).rev() {
+        let mut s = b[row];
+        for k in (row + 1)..n {
+            s -= a[row][k] * x[k];
+        }
+        let val = s / a[row][row];
+        if !val.is_finite() {
+            return None;
+        }
+        x[row] = val;
+    }
+    Some(x)
+}
+
+fn lm_optimize_quark(
+    f_ds: &Forms2TExt,
+    tau_ds: C64,
+    ku: usize,
+    kd: usize,
+    x0: &[f64],
+    max_iter: usize,
+) -> (Vec<f64>, f64) {
+    let n = x0.len();
+    let mut p = x0.to_vec();
+    let (mut r, mut chi2) = eval_quark_residuals(f_ds, tau_ds, ku, kd, &p);
+    let mut lam = 1e-2_f64;
+
+    for _ in 0..max_iter {
+        let mut jac = vec![[0.0_f64; 8]; n];
+        for j in 0..n {
+            let h = 1e-7 * p[j].abs().max(1.0);
+            let old = p[j];
+            p[j] = old + h;
+            let (rp, _) = eval_quark_residuals(f_ds, tau_ds, ku, kd, &p);
+            p[j] = old;
+            for a in 0..8 {
+                jac[j][a] = (rp[a] - r[a]) / h;
+            }
+        }
+        let mut jtj = vec![vec![0.0_f64; n]; n];
+        let mut neg_g = vec![0.0_f64; n];
+        for i in 0..n {
+            let mut gi = 0.0;
+            for a in 0..8 {
+                gi += jac[i][a] * r[a];
+            }
+            neg_g[i] = -gi;
+            for j in i..n {
+                let mut s = 0.0;
+                for a in 0..8 {
+                    s += jac[i][a] * jac[j][a];
+                }
+                jtj[i][j] = s;
+                jtj[j][i] = s;
+            }
+        }
+        let mut accepted = false;
+        for _ in 0..7 {
+            let mut mat = jtj.clone();
+            for i in 0..n {
+                mat[i][i] += lam * (jtj[i][i].max(1e-6)) + 1e-10;
+            }
+            if let Some(dp) = solve_linear_system(&mat, &neg_g) {
+                let mut cand = vec![0.0_f64; n];
+                let mut ok = true;
+                for i in 0..n {
+                    cand[i] = p[i] + dp[i];
+                    if !cand[i].is_finite() || cand[i].abs() > 1e6 {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok {
+                    let (rc, c2) = eval_quark_residuals(f_ds, tau_ds, ku, kd, &cand);
+                    if c2 < chi2 {
+                        let impr = chi2 - c2;
+                        p = cand;
+                        r = rc;
+                        chi2 = c2;
+                        lam = (lam * 0.35).max(1e-12);
+                        accepted = true;
+                        if impr < 1e-13 * chi2.max(1.0) {
+                            return (p, chi2);
+                        }
+                        break;
+                    }
+                }
+            }
+            lam = (lam * 5.0).min(1e12);
+        }
+        if !accepted {
+            break;
+        }
+    }
+    (p, chi2)
+}
+
+/// Completely unbiased deterministic multi-start sinh-scaled Levenberg-Marquardt + Nelder-Mead
+/// optimizer applied identically across ALL 13 overconstrained (dof >= 1) pairs in {2, 4, 6, 8}^2.
+/// ZERO pair-specific seeds or branches!
+fn optimize_overconstrained_pair_unbiased(
+    f_ds: &Forms2TExt,
+    tau_ds: C64,
+    ku: usize,
+    kd: usize,
+    mode: RunMode,
+) -> (Vec<f64>, QuarkEval) {
+    const PRIMES: [usize; 10] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+    let nu = weight_sector_n_params(ku, true);
+    let nd = weight_sector_n_params(kd, false);
+    let n_tot = nu + nd;
+
+    // Operator-norm scaling: normalize each basis coupling by its Kähler-rescaled Frobenius norm
+    let mut op_scales = vec![1.0_f64; n_tot];
+    for j in 0..nu {
+        let mut e = vec![0.0_f64; nu];
+        e[j] = 1.0;
+        let mh = build_quark_sector_at_weight(f_ds, ku, true, &e);
+        let mk = apply_kahler_2t(&mh, tau_ds, (ku - 1) as f64, 1.0);
+        op_scales[j] = 1.0 / mat3_frob_norm_off33(&mk);
+    }
+    for j in 0..nd {
+        let mut e = vec![0.0_f64; nd];
+        e[j] = 1.0;
+        let mh = build_quark_sector_at_weight(f_ds, kd, false, &e);
+        let mk = apply_kahler_2t(&mh, tau_ds, (kd - 1) as f64, 1.0);
+        op_scales[nu + j] = 1.0 / mat3_frob_norm_off33(&mk);
+    }
+
+    // Two identical log-scale tiers spanning O(10^-3) through O(10^+3.5) in operator-normalized units
+    let n_starts = if mode == RunMode::Smoke { 160usize } else { 360usize };
+    let coarse_lm = if mode == RunMode::Smoke { 40usize } else { 55usize };
+    let fine_lm = if mode == RunMode::Smoke { 90usize } else { 120usize };
+    let top_k = if mode == RunMode::Smoke { 10usize } else { 18usize };
+
+    let mut coarse_results: Vec<(f64, Vec<f64>)> = Vec::with_capacity(n_starts);
+    for s in 1..=n_starts {
+        let mut x0 = vec![0.0_f64; n_tot];
+        let wide_tier = s > (n_starts / 2);
+        for j in 0..n_tot {
+            let h_mag = halton_val(s + 11 * j, PRIMES[j % PRIMES.len()]);
+            let h_sgn = halton_val(s + 17 * j + 5, PRIMES[(j + 3) % PRIMES.len()]);
+            let sign = if h_sgn < 0.5 { -1.0 } else { 1.0 };
+            let exp10 = if wide_tier {
+                // Wide tier spans 10^{-2.5}..10^{+3.5} raw & operator-normalized couplings
+                -2.5 + 6.0 * h_mag
+            } else {
+                // Compact tier spans 10^{-3.0}..10^{+1.5}
+                -3.0 + 4.5 * h_mag
+            };
+            x0[j] = sign * 10.0_f64.powf(exp10) * op_scales[j];
+        }
+        let (p1, c1) = lm_optimize_quark(f_ds, tau_ds, ku, kd, &x0, coarse_lm);
+        coarse_results.push((c1, p1));
+    }
+    coarse_results.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+    let mut best_chi2 = f64::INFINITY;
+    let mut best_vec = coarse_results[0].1.clone();
+    for (_, cand) in coarse_results.iter().take(top_k) {
+        let (p1, c1) = lm_optimize_quark(f_ds, tau_ds, ku, kd, cand, fine_lm);
+        let st: Vec<f64> = (0..n_tot)
+            .map(|j| (p1[j].abs() * 0.05).max(1e-5 * op_scales[j]))
+            .collect();
+        let (p2, _) = nelder_mead(&p1, &st, 1200, |x| {
+            eval_quark_pair(f_ds, tau_ds, ku, kd, x).chi2
+        });
+        let (p3, c3) = lm_optimize_quark(f_ds, tau_ds, ku, kd, &p2, fine_lm);
+        let (pf, cf) = if c3 < c1 { (p3, c3) } else { (p1, c1) };
+        if cf < best_chi2 {
+            best_chi2 = cf;
+            best_vec = pf;
+        }
+    }
+    let ev_final = eval_quark_pair(f_ds, tau_ds, ku, kd, &best_vec);
+    (best_vec, ev_final)
+}
+
 fn run_part2_modular_rigidity_and_k19(mode: RunMode) -> JsonVal {
     let tau_test = C64::new(0.27, 1.31);
     let w78_cov_err = audit_2t_weight7_weight8_covariance(tau_test);
+    let sector_mat_st_cov_err = audit_quark_sector_matrix_st_covariance(tau_test);
+    assert!(
+        sector_mat_st_cov_err < 1e-12,
+        "2T sector matrix S/T covariance audit failed: {sector_mat_st_cov_err}"
+    );
     let tau_ds = C64::new(TAU_DS_RE, TAU_DS_IM);
     let f_ds = eval_2t_forms_ext(tau_ds);
 
-    // 2A-1: Exact continuous-parameter rigidity obstructions (live numerical mirror of Lean Thm 2)
-    let p_opt = [
-        -2.749_797_399_692,
-        0.163_499_047_348,
-        -34.868_930_332_509,
-        -0.361_556_925_873,
-        0.019_107_088_285,
-        -0.010_583_464_047,
-        -25.353_310_111_799,
-    ];
-    let opt_eval = eval_quark_pair(&f_ds, tau_ds, 6, 6, &p_opt);
-    // Block-diagonal ablation (c_u = c_d = 0 -> u3 = 0, d4 = 0, small 2x2 scale so 3rd gen stays heaviest):
-    // forces V_cb = V_ub = J_CP = det[Hu, Hd] = 0 identically!
-    let p_block_diag = [
-        p_opt[0] * 0.01,
-        p_opt[1] * 0.01,
-        0.0,
-        p_opt[3] * 0.01,
-        p_opt[4] * 0.01,
-        p_opt[5] * 0.01,
-        0.0,
-    ];
-    let block_diag_eval = eval_quark_pair(&f_ds, tau_ds, 6, 6, &p_block_diag);
-    // Single-operator universal texture (M_u = g_u B, M_d = g_d B): [Hu, Hd] = 0 -> J_CP = 0
-    let mu_single = build_quark_sector_at_weight(&f_ds, 6, true, &[p_opt[0], p_opt[1], p_opt[2]]);
-    let hu_s = mat3_mul(&mat3_dagger(&mu_single), &mu_single);
-    let comm_single = mat3_sub(&mat3_mul(&hu_s, &hu_s), &mat3_mul(&hu_s, &hu_s));
-    let single_op_comm_det = mat3_det(&comm_single).abs();
-    // Antisymmetric-only 2x2 block in M_d (d1 = d2 = d4 = 0): exact m_d = m_s degeneracy
-    let p_anti_only = [p_opt[0], p_opt[1], p_opt[2], 0.0, 0.0, p_opt[5], 0.0];
-    let anti_only_eval = eval_quark_pair(&f_ds, tau_ds, 6, 6, &p_anti_only);
-
-    // 2A-2: Exhaustive discrete-weight 2T grid scan over ALL 16 pairs (k_u, k_d) in {2, 4, 6, 8}^2
+    // 2A-1: Exhaustive UNBIASED discrete-weight 2T grid scan over ALL 16 pairs (k_u, k_d) in {2, 4, 6, 8}^2
+    // ZERO pair-specific seeds! Underconstrained pairs (dof <= 0) emit null for chi2/dof.
     let weights = [2usize, 4, 6, 8];
-    let nm_iters = if mode == RunMode::Smoke { 1400 } else { 3200 };
     let mut grid_rows = Vec::with_capacity(16);
-    let mut overconstrained_pass_pairs: Vec<String> = Vec::new();
+    let mut all_overconstrained_winners: Vec<String> = Vec::new();
+    let mut max_w6_overconstrained_winners: Vec<String> = Vec::new();
+    let mut best_params_6_6: Vec<f64> = Vec::new();
+    let mut best_eval_6_6: Option<QuarkEval> = None;
+    let mut best_params_8_4: Vec<f64> = Vec::new();
+    let mut best_eval_8_4: Option<QuarkEval> = None;
+    let mut best_params_4_8: Vec<f64> = Vec::new();
+    let mut best_eval_4_8: Option<QuarkEval> = None;
+    let mut winners_max_sl2z_dchi2 = 0.0_f64;
+    let mut winners_max_sl2z_djcp = 0.0_f64;
+    let mut all_overconstrained_max_sl2z_rel_dchi2 = 0.0_f64;
+    let mut all_overconstrained_max_sl2z_dobs = 0.0_f64;
+
     for &ku in &weights {
         for &kd in &weights {
             let nu = weight_sector_n_params(ku, true);
@@ -2144,56 +2588,6 @@ fn run_part2_modular_rigidity_and_k19(mode: RunMode) -> JsonVal {
             let n_tot = nu + nd;
             let dof = 8i64 - (n_tot as i64);
             let is_overconstrained = dof > 0;
-            let (best_p, best_ev) = if !is_overconstrained {
-                // Underconstrained (dof <= 0): disqualified from overconstrained selection
-                let p0 = vec![0.1; n_tot];
-                let ev = eval_quark_pair(&f_ds, tau_ds, ku, kd, &p0);
-                (p0, ev)
-            } else if ku == 6 && kd == 6 {
-                let s1: Vec<f64> = p_opt.iter().map(|v| (v.abs() * 0.04).max(1e-4)).collect();
-                let (p1, _) = nelder_mead(&p_opt, &s1, nm_iters, |x| {
-                    eval_quark_pair(&f_ds, tau_ds, 6, 6, x).chi2
-                });
-                let ev = eval_quark_pair(&f_ds, tau_ds, 6, 6, &p1);
-                (p1, ev)
-            } else {
-                // Deterministic multi-start Nelder-Mead across diverse scales
-                let seeds: Vec<Vec<f64>> = vec![
-                    (0..n_tot).map(|j| if j % 2 == 0 { -0.5 } else { 0.05 }).collect(),
-                    (0..n_tot).map(|j| if j == nu.saturating_sub(1) || j == n_tot - 1 { -15.0 } else { -0.2 }).collect(),
-                    (0..n_tot).map(|j| 0.01 * ((j as f64) + 1.0) * if j % 2 == 0 { -1.0 } else { 1.0 }).collect(),
-                    (0..n_tot).map(|j| if j < nu { -2.0 / ((j + 1) as f64) } else { 0.1 / ((j - nu + 1) as f64) }).collect(),
-                ];
-                let n_seeds = if mode == RunMode::Smoke { 2 } else { seeds.len() };
-                let mut best_chi2 = f64::INFINITY;
-                let mut best_vec = seeds[0].clone();
-                for seed in seeds.iter().take(n_seeds) {
-                    let st: Vec<f64> = seed.iter().map(|v| (v.abs() * 0.4).max(0.05)).collect();
-                    let (p1, _) = nelder_mead(seed, &st, nm_iters, |x| {
-                        eval_quark_pair(&f_ds, tau_ds, ku, kd, x).chi2
-                    });
-                    let st2: Vec<f64> = p1.iter().map(|v| (v.abs() * 0.05).max(1e-4)).collect();
-                    let (p2, c2) = nelder_mead(&p1, &st2, nm_iters, |x| {
-                        eval_quark_pair(&f_ds, tau_ds, ku, kd, x).chi2
-                    });
-                    if c2 < best_chi2 {
-                        best_chi2 = c2;
-                        best_vec = p2;
-                    }
-                }
-                let ev = eval_quark_pair(&f_ds, tau_ds, ku, kd, &best_vec);
-                (best_vec, ev)
-            };
-            let chi2_per_dof = if dof > 0 {
-                best_ev.chi2 / (dof as f64)
-            } else {
-                0.0
-            };
-            let passes_overconstrained_chi2_lt_2 = is_overconstrained && chi2_per_dof < 2.0;
-            if passes_overconstrained_chi2_lt_2 {
-                overconstrained_pass_pairs.push(format!("({ku},{kd})"));
-            }
-            let _ = best_p;
             let mut row = BTreeMap::new();
             row.insert("k_u".to_string(), j_int(ku as i64));
             row.insert("k_d".to_string(), j_int(kd as i64));
@@ -2202,26 +2596,148 @@ fn run_part2_modular_rigidity_and_k19(mode: RunMode) -> JsonVal {
             row.insert("n_params_total".to_string(), j_int(n_tot as i64));
             row.insert("dof_quark".to_string(), j_int(dof));
             row.insert("is_overconstrained".to_string(), j_bool(is_overconstrained));
-            row.insert("chi2".to_string(), j_num(best_ev.chi2));
-            row.insert("chi2_per_dof".to_string(), j_num(chi2_per_dof));
-            row.insert("jcp".to_string(), j_num(best_ev.jcp));
-            row.insert(
-                "passes_overconstrained_chi2_lt_2".to_string(),
-                j_bool(passes_overconstrained_chi2_lt_2),
-            );
+
+            if !is_overconstrained {
+                row.insert("unoptimized_underconstrained".to_string(), j_bool(true));
+                row.insert("chi2".to_string(), JsonVal::Null);
+                row.insert("chi2_per_dof".to_string(), JsonVal::Null);
+                row.insert("jcp".to_string(), JsonVal::Null);
+                row.insert("max_abs_coupling".to_string(), JsonVal::Null);
+                row.insert("sl2z_max_dchi2".to_string(), JsonVal::Null);
+                row.insert("sl2z_max_djcp".to_string(), JsonVal::Null);
+                row.insert("sl2z_max_dobs".to_string(), JsonVal::Null);
+                row.insert("passes_overconstrained_chi2_lt_2".to_string(), j_bool(false));
+            } else {
+                let (best_p, best_ev) = optimize_overconstrained_pair_unbiased(&f_ds, tau_ds, ku, kd, mode);
+                let chi2_per_dof = best_ev.chi2 / (dof as f64);
+                let max_abs_c = best_p.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+                let (sl2z_dchi2, sl2z_rel_dchi2, sl2z_djcp, sl2z_dobs) =
+                    audit_quark_pair_sl2z_invariance(tau_ds, ku, kd, &best_p);
+                if ku > 2 {
+                    assert!(
+                        sl2z_rel_dchi2 < 1e-8 && sl2z_dobs < 1e-8,
+                        "SL(2,Z) covariance failed on full-rank ({ku},{kd}): rel_dchi2={sl2z_rel_dchi2}, dobs={sl2z_dobs}"
+                    );
+                } else {
+                    // k_u = 2 has det(sym2x2(Y3^(2))) == 0 identically (exact rank 2, m_u == 0), so sqrt(0 +/- 1e-16) ~ 1e-8
+                    assert!(
+                        sl2z_dobs < 1e-6,
+                        "SL(2,Z) covariance failed on rank-2 ({ku},{kd}): dobs={sl2z_dobs}"
+                    );
+                }
+                all_overconstrained_max_sl2z_rel_dchi2 =
+                    all_overconstrained_max_sl2z_rel_dchi2.max(sl2z_rel_dchi2);
+                all_overconstrained_max_sl2z_dobs =
+                    all_overconstrained_max_sl2z_dobs.max(sl2z_dobs);
+                let passes = chi2_per_dof < 2.0;
+                if passes {
+                    assert!(
+                        sl2z_dchi2 < 1e-9 && sl2z_djcp < 1e-12,
+                        "SL(2,Z) physical invariance failed on winner ({ku},{kd}): dchi2={sl2z_dchi2}, djcp={sl2z_djcp}"
+                    );
+                    winners_max_sl2z_dchi2 = winners_max_sl2z_dchi2.max(sl2z_dchi2);
+                    winners_max_sl2z_djcp = winners_max_sl2z_djcp.max(sl2z_djcp);
+                    all_overconstrained_winners.push(format!("({ku},{kd})"));
+                    if ku <= 6 && kd <= 6 {
+                        max_w6_overconstrained_winners.push(format!("({ku},{kd})"));
+                    }
+                }
+                if ku == 6 && kd == 6 {
+                    best_params_6_6 = best_p.clone();
+                    best_eval_6_6 = Some(QuarkEval { ..best_ev });
+                }
+                if ku == 8 && kd == 4 {
+                    best_params_8_4 = best_p.clone();
+                    best_eval_8_4 = Some(QuarkEval { ..best_ev });
+                }
+                if ku == 4 && kd == 8 {
+                    best_params_4_8 = best_p.clone();
+                    best_eval_4_8 = Some(QuarkEval { ..best_ev });
+                }
+                row.insert("unoptimized_underconstrained".to_string(), j_bool(false));
+                row.insert("chi2".to_string(), j_num(best_ev.chi2));
+                row.insert("chi2_per_dof".to_string(), j_num(chi2_per_dof));
+                row.insert("jcp".to_string(), j_num(best_ev.jcp));
+                row.insert("max_abs_coupling".to_string(), j_num(max_abs_c));
+                row.insert("sl2z_max_dchi2".to_string(), j_num(sl2z_dchi2));
+                row.insert("sl2z_max_djcp".to_string(), j_num(sl2z_djcp));
+                row.insert("sl2z_max_dobs".to_string(), j_num(sl2z_dobs));
+                row.insert("passes_overconstrained_chi2_lt_2".to_string(), j_bool(passes));
+            }
             grid_rows.push(JsonVal::Obj(row));
         }
     }
 
-    // 2B: Unique Integer k*_tot = 19 Bare-Geometry Diophantine Lock
+    let opt_eval_6_6 = best_eval_6_6.expect("Unbiased (6,6) solution");
+    let opt_eval_8_4 = best_eval_8_4.expect("Unbiased (8,4) solution");
+    let opt_eval_4_8 = best_eval_4_8.expect("Unbiased (4,8) solution");
+    let opt_6_6_max_c = best_params_6_6.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+    let opt_8_4_max_c = best_params_8_4.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+    let opt_4_8_max_c = best_params_4_8.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+    let (sl2z_6_6_dchi2, _, sl2z_6_6_djcp, _) = audit_quark_pair_sl2z_invariance(tau_ds, 6, 6, &best_params_6_6);
+    let (sl2z_8_4_dchi2, _, sl2z_8_4_djcp, _) = audit_quark_pair_sl2z_invariance(tau_ds, 8, 4, &best_params_8_4);
+    let (sl2z_4_8_dchi2, _, sl2z_4_8_djcp, _) = audit_quark_pair_sl2z_invariance(tau_ds, 4, 8, &best_params_4_8);
+
+    // 2A-2: Live algebraic continuous-parameter rigidity ablations (mirroring Lean Theorem 2)
+    // Scale 2x2 blocks cleanly into the physical light-generation regime (eigenvalues ~ 1e-3 << g_3 = 1)
+    let mut bd_scales = [0.0_f64; 7];
+    for j in 0..3 {
+        let mut e = [0.0_f64; 3];
+        e[j] = 1.0;
+        let mk = apply_kahler_2t(&build_quark_sector_at_weight(&f_ds, 6, true, &e), tau_ds, 5.0, 1.0);
+        bd_scales[j] = 1e-3 / mat3_frob_norm_off33(&mk);
+    }
+    for j in 0..4 {
+        let mut e = [0.0_f64; 4];
+        e[j] = 1.0;
+        let mk = apply_kahler_2t(&build_quark_sector_at_weight(&f_ds, 6, false, &e), tau_ds, 5.0, 1.0);
+        bd_scales[3 + j] = 1e-3 / mat3_frob_norm_off33(&mk);
+    }
+    let p_block_diag = [
+        bd_scales[0],
+        -1.3 * bd_scales[1],
+        0.0,
+        0.9 * bd_scales[3],
+        -1.1 * bd_scales[4],
+        0.7 * bd_scales[5],
+        0.0,
+    ];
+    let block_diag_eval = eval_quark_pair(&f_ds, tau_ds, 6, 6, &p_block_diag);
+    let mu_single = build_quark_sector_at_weight(
+        &f_ds,
+        6,
+        true,
+        &[best_params_6_6[0], best_params_6_6[1], best_params_6_6[2]],
+    );
+    let hu_s = mat3_mul(&mat3_dagger(&mu_single), &mu_single);
+    let comm_single = mat3_sub(&mat3_mul(&hu_s, &hu_s), &mat3_mul(&hu_s, &hu_s));
+    let single_op_comm_det = mat3_det(&comm_single).abs();
+    let p_anti_only = [
+        best_params_6_6[0],
+        best_params_6_6[1],
+        best_params_6_6[2],
+        0.0,
+        0.0,
+        0.005,
+        0.0,
+    ];
+    let anti_only_eval = eval_quark_pair(&f_ds, tau_ds, 6, 6, &p_anti_only);
+
+    // 2B: Unique Integer k*_tot = 19 Diophantine Lock under M_Pl_red anchor + unreduced M_Pl sensitivity
     let y_top = SQRT2 * M_TOP_GEV / V_EW_GEV;
     let bg_prefactor = (3.0 * y_top * y_top) / (4.0 * PI * PI * M_HIGGS_GEV * M_HIGGS_GEV);
+    let unreduced_m_pl_gev = (8.0 * PI).sqrt() * M_PL_RED_GEV;
     let mut pell_a = 1u128;
     let mut pell_b = 0u128;
     let mut shell_rows = Vec::new();
     let mut viable_shells: Vec<usize> = Vec::new();
+    let mut unreduced_viable_shells: Vec<usize> = Vec::new();
+    let mut hard_excluded_shells: Vec<usize> = Vec::new();
+    let mut naturalness_disfavored_shells: Vec<usize> = Vec::new();
     let mut bg_18 = 0.0_f64;
     let mut bg_19 = 0.0_f64;
+    let mut unreduced_k19_ir = 0.0_f64;
+    let mut unreduced_k20_ir = 0.0_f64;
     for k in 0..=22usize {
         if k >= 16 {
             let lam_r_k = (pell_a as f64) + (pell_b as f64) * SQRT2;
@@ -2236,11 +2752,31 @@ fn run_part2_modular_rigidity_and_k19(mode: RunMode) -> JsonVal {
             if pass_all {
                 viable_shells.push(k);
             }
+            if !pass_ewpt || !pass_lhc {
+                hard_excluded_shells.push(k);
+            } else if !pass_nat {
+                naturalness_disfavored_shells.push(k);
+            }
+            let lam_ir_unred = unreduced_m_pl_gev / lam_r_k;
+            let m_kk_unred = KK_GLUON_FACTOR * lam_ir_unred;
+            let bg_unred = bg_prefactor * lam_ir_unred * lam_ir_unred;
+            if lam_ir_unred >= EWPT_LAMBDA_MIN_GEV
+                && lam_ir_unred >= LHC_LAMBDA_MIN_GEV
+                && m_kk_unred >= LHC_MKK_MIN_GEV
+                && lam_ir_unred <= NAT_LAMBDA_MAX_GEV
+                && bg_unred <= 500.0
+            {
+                unreduced_viable_shells.push(k);
+            }
             if k == 18 {
                 bg_18 = delta_bg;
             }
             if k == 19 {
                 bg_19 = delta_bg;
+                unreduced_k19_ir = lam_ir_unred;
+            }
+            if k == 20 {
+                unreduced_k20_ir = lam_ir_unred;
             }
             let mut row = BTreeMap::new();
             row.insert("k".to_string(), j_int(k as i64));
@@ -2286,12 +2822,51 @@ fn run_part2_modular_rigidity_and_k19(mode: RunMode) -> JsonVal {
     y_map.insert("tau_ds_re".to_string(), j_num(TAU_DS_RE));
     y_map.insert("tau_ds_im".to_string(), j_num(TAU_DS_IM));
     y_map.insert("weight7_weight8_max_cov_err".to_string(), j_num(w78_cov_err));
-    y_map.insert("opt_6_6_chi2".to_string(), j_num(opt_eval.chi2));
-    y_map.insert("opt_6_6_mu_mt".to_string(), j_num(opt_eval.mu_mt));
-    y_map.insert("opt_6_6_mc_mt".to_string(), j_num(opt_eval.mc_mt));
-    y_map.insert("opt_6_6_v_us".to_string(), j_num(opt_eval.v_us));
-    y_map.insert("opt_6_6_jcp".to_string(), j_num(opt_eval.jcp));
-    y_map.insert("opt_6_6_comm_det_abs".to_string(), j_num(opt_eval.comm_det_abs));
+    y_map.insert("sector_matrix_st_max_cov_err".to_string(), j_num(sector_mat_st_cov_err));
+    y_map.insert("winners_max_sl2z_dchi2".to_string(), j_num(winners_max_sl2z_dchi2));
+    y_map.insert("winners_max_sl2z_djcp".to_string(), j_num(winners_max_sl2z_djcp));
+    y_map.insert("all_overconstrained_max_sl2z_rel_dchi2".to_string(), j_num(all_overconstrained_max_sl2z_rel_dchi2));
+    y_map.insert("all_overconstrained_max_sl2z_dobs".to_string(), j_num(all_overconstrained_max_sl2z_dobs));
+    y_map.insert("unbiased_identical_search_all_13_overconstrained".to_string(), j_bool(true));
+    y_map.insert("opt_6_6_chi2".to_string(), j_num(opt_eval_6_6.chi2));
+    y_map.insert("opt_6_6_mu_mt".to_string(), j_num(opt_eval_6_6.mu_mt));
+    y_map.insert("opt_6_6_mc_mt".to_string(), j_num(opt_eval_6_6.mc_mt));
+    y_map.insert("opt_6_6_v_us".to_string(), j_num(opt_eval_6_6.v_us));
+    y_map.insert("opt_6_6_jcp".to_string(), j_num(opt_eval_6_6.jcp));
+    y_map.insert("opt_6_6_comm_det_abs".to_string(), j_num(opt_eval_6_6.comm_det_abs));
+    y_map.insert("opt_6_6_max_abs_coupling".to_string(), j_num(opt_6_6_max_c));
+    y_map.insert("opt_6_6_sl2z_max_dchi2".to_string(), j_num(sl2z_6_6_dchi2));
+    y_map.insert("opt_6_6_sl2z_max_djcp".to_string(), j_num(sl2z_6_6_djcp));
+    y_map.insert(
+        "opt_6_6_best_params".to_string(),
+        JsonVal::Arr(best_params_6_6.iter().map(|&v| j_num(v)).collect()),
+    );
+    y_map.insert("opt_8_4_chi2".to_string(), j_num(opt_eval_8_4.chi2));
+    y_map.insert("opt_8_4_mu_mt".to_string(), j_num(opt_eval_8_4.mu_mt));
+    y_map.insert("opt_8_4_mc_mt".to_string(), j_num(opt_eval_8_4.mc_mt));
+    y_map.insert("opt_8_4_v_us".to_string(), j_num(opt_eval_8_4.v_us));
+    y_map.insert("opt_8_4_jcp".to_string(), j_num(opt_eval_8_4.jcp));
+    y_map.insert("opt_8_4_comm_det_abs".to_string(), j_num(opt_eval_8_4.comm_det_abs));
+    y_map.insert("opt_8_4_max_abs_coupling".to_string(), j_num(opt_8_4_max_c));
+    y_map.insert("opt_8_4_sl2z_max_dchi2".to_string(), j_num(sl2z_8_4_dchi2));
+    y_map.insert("opt_8_4_sl2z_max_djcp".to_string(), j_num(sl2z_8_4_djcp));
+    y_map.insert(
+        "opt_8_4_best_params".to_string(),
+        JsonVal::Arr(best_params_8_4.iter().map(|&v| j_num(v)).collect()),
+    );
+    y_map.insert("opt_4_8_chi2".to_string(), j_num(opt_eval_4_8.chi2));
+    y_map.insert("opt_4_8_mu_mt".to_string(), j_num(opt_eval_4_8.mu_mt));
+    y_map.insert("opt_4_8_mc_mt".to_string(), j_num(opt_eval_4_8.mc_mt));
+    y_map.insert("opt_4_8_v_us".to_string(), j_num(opt_eval_4_8.v_us));
+    y_map.insert("opt_4_8_jcp".to_string(), j_num(opt_eval_4_8.jcp));
+    y_map.insert("opt_4_8_comm_det_abs".to_string(), j_num(opt_eval_4_8.comm_det_abs));
+    y_map.insert("opt_4_8_max_abs_coupling".to_string(), j_num(opt_4_8_max_c));
+    y_map.insert("opt_4_8_sl2z_max_dchi2".to_string(), j_num(sl2z_4_8_dchi2));
+    y_map.insert("opt_4_8_sl2z_max_djcp".to_string(), j_num(sl2z_4_8_djcp));
+    y_map.insert(
+        "opt_4_8_best_params".to_string(),
+        JsonVal::Arr(best_params_4_8.iter().map(|&v| j_num(v)).collect()),
+    );
     y_map.insert("ablation_single_op_comm_det".to_string(), j_num(single_op_comm_det));
     y_map.insert("ablation_block_diag_vcb".to_string(), j_num(block_diag_eval.v_cb));
     y_map.insert("ablation_block_diag_vub".to_string(), j_num(block_diag_eval.v_ub));
@@ -2304,20 +2879,41 @@ fn run_part2_modular_rigidity_and_k19(mode: RunMode) -> JsonVal {
         "ablation_anti_only_md_over_ms".to_string(),
         j_num(anti_only_eval.md_mb / anti_only_eval.ms_mb.max(1e-30)),
     );
-    y_map.insert("min_cont_couplings_per_2p1_sector".to_string(), j_int(3));
+    y_map.insert("algebraic_min_dimless_couplings_combined_ud".to_string(), j_int(3));
+    y_map.insert("empirical_pdg_min_dimless_couplings_combined_ud".to_string(), j_int(7));
     y_map.insert("discrete_weight_grid_16".to_string(), JsonVal::Arr(grid_rows));
     y_map.insert(
         "overconstrained_chi2_lt_2_winners".to_string(),
-        JsonVal::Arr(overconstrained_pass_pairs.iter().map(|s| j_str(s)).collect()),
+        JsonVal::Arr(all_overconstrained_winners.iter().map(|s| j_str(s)).collect()),
     );
     y_map.insert(
-        "unique_overconstrained_winner_is_6_6".to_string(),
-        j_bool(overconstrained_pass_pairs.len() == 1 && overconstrained_pass_pairs[0] == "(6,6)"),
+        "overconstrained_max_weight_le_6_winners".to_string(),
+        JsonVal::Arr(max_w6_overconstrained_winners.iter().map(|s| j_str(s)).collect()),
+    );
+    y_map.insert(
+        "unique_overconstrained_winner_at_max_weight_le_6_is_6_6".to_string(),
+        j_bool(max_w6_overconstrained_winners.len() == 1 && max_w6_overconstrained_winners[0] == "(6,6)"),
     );
     y_map.insert("zero_free_param_sm_yukawas".to_string(), j_bool(false));
 
     let mut k_map = BTreeMap::new();
     k_map.insert("lambda_warp".to_string(), j_num(LAMBDA_R));
+    k_map.insert("uv_anchor_m_pl_red_gev".to_string(), j_num(M_PL_RED_GEV));
+    k_map.insert("unreduced_m_pl_gev".to_string(), j_num(unreduced_m_pl_gev));
+    k_map.insert("unreduced_m_pl_k19_lambda_ir_gev".to_string(), j_num(unreduced_k19_ir));
+    k_map.insert("unreduced_m_pl_k20_lambda_ir_gev".to_string(), j_num(unreduced_k20_ir));
+    k_map.insert(
+        "unreduced_m_pl_viable_shells_intersection".to_string(),
+        JsonVal::Arr(unreduced_viable_shells.iter().map(|&k| j_int(k as i64)).collect()),
+    );
+    k_map.insert(
+        "hard_experimentally_excluded_shells_16_to_22".to_string(),
+        JsonVal::Arr(hard_excluded_shells.iter().map(|&k| j_int(k as i64)).collect()),
+    );
+    k_map.insert(
+        "naturalness_disfavored_not_excluded_shells_16_to_22".to_string(),
+        JsonVal::Arr(naturalness_disfavored_shells.iter().map(|&k| j_int(k as i64)).collect()),
+    );
     k_map.insert("shells_16_to_22".to_string(), JsonVal::Arr(shell_rows));
     k_map.insert(
         "viable_shells_intersection".to_string(),
@@ -2388,7 +2984,7 @@ fn normal_cdf(z: f64) -> f64 {
     }
     let sign = if z < 0.0 { -1.0 } else { 1.0 };
     let az = z.abs();
-    // Integrate normal_pdf from 0 to az using 16-panel 8-point Gauss-Legendre -> < 1e-15 error
+    // Integrate normal_pdf from 0 to az using 8-panel 8-point Gauss-Legendre -> < 1e-15 error
     const GL8_X: [f64; 8] = [
         -0.9602898564975363,
         -0.7966664774136267,
@@ -2824,9 +3420,8 @@ fn exact_wilcoxon(diffs: &[f64]) -> WilcoxonRes {
             w_minus += ranks[k];
         }
     }
-    let nf = n as f64;
-    let null_mean = nf * (nf + 1.0) / 4.0;
-    let null_std = (nf * (nf + 1.0) * (2.0 * nf + 1.0) / 24.0).sqrt();
+    let null_mean = 0.5 * ranks.iter().sum::<f64>();
+    let null_std = (0.25 * ranks.iter().map(|r| r * r).sum::<f64>()).sqrt();
     let z_approx = if null_std > 0.0 {
         (w_plus - null_mean) / null_std
     } else {
@@ -2959,10 +3554,14 @@ fn run_lopo_cv(awake: &[f64], unconscious: &[f64]) -> LopoMetrics {
     }
 }
 
-/// Exact stratified joint permutation p-value across two independent cohorts of sizes n1 and n2
-/// (2^n1 * 2^n2 exact sign-flip configurations, ZERO Monte Carlo!) using sample-size-weighted
-/// standardized Wilcoxon Z combination T = w1 * Z_W1 + w2 * Z_W2.
-fn exact_stratified_joint_permutation_p(diffs1: &[f64], diffs2: &[f64]) -> (usize, usize, f64, f64) {
+/// Exact stratified joint permutation p-values (both one-sided awake > unconscious AND two-sided)
+/// across two independent cohorts of sizes n1 and n2 (2^n1 * 2^n2 exact sign-flip configurations,
+/// ZERO Monte Carlo, with exact midrank tie handling) using sample-size-weighted standardized
+/// Wilcoxon Z combination T = w1 * Z_W1 + w2 * Z_W2.
+fn exact_stratified_joint_permutation_p(
+    diffs1: &[f64],
+    diffs2: &[f64],
+) -> (usize, usize, usize, f64, f64, f64) {
     fn signed_rank_z_dist(diffs: &[f64]) -> (f64, Vec<f64>) {
         let mut nz: Vec<(f64, bool)> = diffs
             .iter()
@@ -2971,17 +3570,28 @@ fn exact_stratified_joint_permutation_p(diffs1: &[f64], diffs2: &[f64]) -> (usiz
             .collect();
         nz.sort_by(|a, b| a.0.total_cmp(&b.0));
         let n = nz.len();
-        let ranks: Vec<f64> = (1..=n).map(|k| k as f64).collect();
-        let nf = n as f64;
-        let mean = nf * (nf + 1.0) / 4.0;
-        let std = (nf * (nf + 1.0) * (2.0 * nf + 1.0) / 24.0).sqrt();
+        let mut ranks = vec![0.0_f64; n];
+        let mut i = 0usize;
+        while i < n {
+            let mut j = i;
+            while j + 1 < n && (nz[j + 1].0 - nz[i].0).abs() <= 1e-12 {
+                j += 1;
+            }
+            let avg = 0.5 * ((i + 1) as f64 + (j + 1) as f64);
+            for k in i..=j {
+                ranks[k] = avg;
+            }
+            i = j + 1;
+        }
+        let mean: f64 = 0.5 * ranks.iter().sum::<f64>();
+        let std = (0.25 * ranks.iter().map(|r| r * r).sum::<f64>()).sqrt();
         let obs_w: f64 = nz
             .iter()
             .enumerate()
             .filter(|(_, &(_, pos))| pos)
             .map(|(k, _)| ranks[k])
             .sum();
-        let obs_z = (obs_w - mean) / std;
+        let obs_z = if std > 0.0 { (obs_w - mean) / std } else { 0.0 };
         let total = 1usize << n;
         let mut zs = Vec::with_capacity(total);
         for mask in 0..total {
@@ -2991,7 +3601,7 @@ fn exact_stratified_joint_permutation_p(diffs1: &[f64], diffs2: &[f64]) -> (usiz
                     w += ranks[k];
                 }
             }
-            zs.push((w - mean) / std);
+            zs.push(if std > 0.0 { (w - mean) / std } else { 0.0 });
         }
         zs.sort_by(|a, b| a.total_cmp(b));
         (obs_z, zs)
@@ -3004,19 +3614,95 @@ fn exact_stratified_joint_permutation_p(diffs1: &[f64], diffs2: &[f64]) -> (usiz
     let w1 = (n1 / (n1 + n2)).sqrt();
     let w2 = (n2 / (n1 + n2)).sqrt();
     let t_obs = w1 * z1_obs + w2 * z2_obs;
+    let abs_t_obs = t_obs.abs();
 
-    // Exact count over all 2^n1 * 2^n2 configurations using two-pointer merge on sorted arrays
     let total_configs = z1_dist.len() * z2_dist.len();
     let mut ge_count = 0usize;
-    let mut j = z2_dist.len();
+    let mut j_hi = z2_dist.len();
     for &z1 in &z1_dist {
-        while j > 0 && (w1 * z1 + w2 * z2_dist[j - 1]) >= t_obs - 1e-12 {
-            j -= 1;
+        while j_hi > 0 && (w1 * z1 + w2 * z2_dist[j_hi - 1]) >= t_obs - 1e-12 {
+            j_hi -= 1;
         }
-        ge_count += z2_dist.len() - j;
+        ge_count += z2_dist.len() - j_hi;
     }
-    let p_exact = (ge_count as f64) / (total_configs as f64);
-    (ge_count, total_configs, p_exact, t_obs)
+    // Exact two-sided count |T| >= |T_obs| (upper tail + lower tail)
+    let mut le_count = 0usize;
+    let mut j_lo = 0usize;
+    for &z1 in z1_dist.iter().rev() {
+        while j_lo < z2_dist.len() && (w1 * z1 + w2 * z2_dist[j_lo]) <= -abs_t_obs + 1e-12 {
+            j_lo += 1;
+        }
+        le_count += j_lo;
+    }
+    let mut ge_abs_count = 0usize;
+    let mut j_abs = z2_dist.len();
+    for &z1 in &z1_dist {
+        while j_abs > 0 && (w1 * z1 + w2 * z2_dist[j_abs - 1]) >= abs_t_obs - 1e-12 {
+            j_abs -= 1;
+        }
+        ge_abs_count += z2_dist.len() - j_abs;
+    }
+    let two_sided_count = (ge_abs_count + le_count).min(total_configs);
+    let p_one = (ge_count as f64) / (total_configs as f64);
+    let p_two = (two_sided_count as f64) / (total_configs as f64);
+    (ge_count, two_sided_count, total_configs, p_one, p_two, t_obs)
+}
+
+/// Exact Student-t PDF and CDF + noncentral-t two-sided power P(|T_{df, delta}| >= t_crit)
+/// via exact Gauss-Legendre integration over chi-squared scale U = sqrt(X / df).
+fn student_t_two_sided_tail(t_crit: f64, df: usize, delta: f64) -> f64 {
+    let nu = df as f64;
+    let half_nu = 0.5 * nu;
+    let ln_gamma_half = lgamma_exact(half_nu);
+    // Integrate over x = chi^2_df in [0, x_max] where x_max = nu + 14 * sqrt(2 * nu) + 60
+    let x_max = nu + 14.0 * (2.0 * nu).sqrt() + 60.0;
+    let (gx, gw) = gauss_legendre_nodes_weights(96);
+    let n_panels = 6usize;
+    let mut prob = 0.0_f64;
+    for p in 0..n_panels {
+        let a = x_max * (p as f64) / (n_panels as f64);
+        let b = x_max * ((p + 1) as f64) / (n_panels as f64);
+        let mid = 0.5 * (a + b);
+        let half = 0.5 * (b - a);
+        for q in 0..96 {
+            let x = mid + half * gx[q];
+            if x <= 0.0 {
+                continue;
+            }
+            let ln_pdf = (half_nu - 1.0) * x.ln() - 0.5 * x - half_nu * LN_2 - ln_gamma_half;
+            if ln_pdf < -700.0 {
+                continue;
+            }
+            let pdf_x = ln_pdf.exp();
+            let u = (x / nu).sqrt();
+            let p_cond = (1.0 - normal_cdf(t_crit * u - delta)) + normal_cdf(-t_crit * u - delta);
+            prob += half * gw[q] * pdf_x * p_cond;
+        }
+    }
+    prob
+}
+
+fn student_t_crit_two_sided(alpha_two: f64, df: usize) -> f64 {
+    let mut lo = 1.0_f64;
+    let mut hi = 12.0_f64;
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if student_t_two_sided_tail(mid, df, 0.0) > alpha_two {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+fn binomial_u64(n: usize, k: usize) -> u64 {
+    let kk = k.min(n - k);
+    let mut acc = 1u64;
+    for i in 1..=kk {
+        acc = acc * ((n - kk + i) as u64) / (i as u64);
+    }
+    acc
 }
 
 fn cholesky_logdet(mat: &[f64], n: usize) -> f64 {
@@ -3320,14 +4006,21 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
         .zip(&tms_prop_full)
         .map(|(a, p)| a - p)
         .collect();
+    let tms_diffs_40: Vec<f64> = tms_awake_40
+        .iter()
+        .zip(&tms_prop_40)
+        .map(|(a, p)| a - p)
+        .collect();
     let tms_diffs_clean10: Vec<f64> = tms_awake_clean10
         .iter()
         .zip(&tms_prop_clean10)
         .map(|(a, p)| a - p)
         .collect();
     let tms_wilc_full = exact_wilcoxon(&tms_diffs_full);
+    let tms_wilc_40 = exact_wilcoxon(&tms_diffs_40);
     let tms_wilc_clean10 = exact_wilcoxon(&tms_diffs_clean10);
     let tms_lopo_full = run_lopo_cv(&tms_awake_full, &tms_prop_full);
+    let tms_lopo_40 = run_lopo_cv(&tms_awake_40, &tms_prop_40);
     let tms_lopo_clean10 = run_lopo_cv(&tms_awake_clean10, &tms_prop_clean10);
 
     // 5. Exact Disjoint Perturbation Meta-Analysis (ds004370 CCEP 32 ms N=7 + ds005620 TMS-EEG N=12 => N_indep = 19)
@@ -3343,7 +4036,7 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
     let w2_n = (12.0_f64 / 19.0_f64).sqrt();
     let stouffer_z_n = w1_n * z1 + w2_n * z2;
     let stouffer_p_n = 1.0 - normal_cdf(stouffer_z_n);
-    let (strat_ge, strat_total, strat_p, strat_t_obs) =
+    let (strat_ge, strat_two_cnt, strat_total, strat_p_one, strat_p_two, strat_t_obs) =
         exact_stratified_joint_permutation_p(&ccep_diffs_32, &tms_diffs_full);
 
     // 6. Modality-Separated Resting Consciousness Cohorts (ZERO pooling with perturbation!)
@@ -3593,20 +4286,67 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
         (1.0 / 3.0) * (h0_e1 + h0_f1) + (2.0 / 3.0) * (h0_e2 + h0_f2) + 1.0 * (1.0 - h0_e1 - h0_f1 - h0_e2 - h0_f2);
 
     // EXP-34 (Prospective Affective Bipolar sEEG): paired/within-subject design at conservative d = 0.65
-    // Required N_max = ceil((delta_obf_90 / 0.65)^2), rounded up to multiple of 3 for equal 3-stage looks
+    // Evaluate BOTH efficacy-only AND with-futility at EXP-34's OWN actual drift delta_34 = 0.65 * sqrt(27)!
     let d_exp34 = 0.65_f64;
     let raw_n_exp34 = ((delta_obf_90 / d_exp34).powi(2)).ceil() as usize;
     let n_exp34_max = ((raw_n_exp34 + 2) / 3) * 3; // 27 subjects -> (9, 18, 27)
     let exp34_delta_actual = d_exp34 * (n_exp34_max as f64).sqrt();
     let (e34_1, e34_2, e34_3, _, _) = eval_3stage_group_seq(z_obf_128, None, exp34_delta_actual, 64);
+    let exp34_en_eff_only = (n_exp34_max as f64)
+        * ((1.0 / 3.0) * e34_1 + (2.0 / 3.0) * e34_2 + 1.0 * (1.0 - e34_1 - e34_2));
+    let (e34f_1, e34f_2, e34f_3, f34_1, f34_2) =
+        eval_3stage_group_seq(z_obf_128, Some([z_fut_1, z_fut_2]), exp34_delta_actual, 64);
+    let exp34_en_with_fut = (n_exp34_max as f64)
+        * ((1.0 / 3.0) * (e34f_1 + f34_1)
+            + (2.0 / 3.0) * (e34f_2 + f34_2)
+            + 1.0 * (1.0 - e34f_1 - f34_1 - e34f_2 - f34_2));
+    // Exact paired Wilcoxon signed-rank Stage-1 / Stage-2 minimum two-sided p floors & Student-t sensitivity
+    let exp34_wilc_stage1_min_p_two = 2.0 / ((1u64 << (n_exp34_max / 3)) as f64); // 2 / 2^9 = 0.00390625
+    let exp34_wilc_stage2_min_p_two = 2.0 / ((1u64 << (2 * n_exp34_max / 3)) as f64);
+    let exp34_t_crit_final_obf = student_t_crit_two_sided(2.0 * (1.0 - normal_cdf(z_obf_128[2])), n_exp34_max - 1);
+    let exp34_student_t_power_n27 =
+        student_t_two_sided_tail(exp34_t_crit_final_obf, n_exp34_max - 1, exp34_delta_actual);
+    let mut exp34_student_t_n_for_90 = n_exp34_max;
+    while exp34_student_t_n_for_90 < 60 {
+        let tc = student_t_crit_two_sided(
+            2.0 * (1.0 - normal_cdf(z_obf_128[2])),
+            exp34_student_t_n_for_90 - 1,
+        );
+        let pw = student_t_two_sided_tail(
+            tc,
+            exp34_student_t_n_for_90 - 1,
+            d_exp34 * (exp34_student_t_n_for_90 as f64).sqrt(),
+        );
+        if pw >= 0.90 {
+            break;
+        }
+        exp34_student_t_n_for_90 += 3;
+    }
 
     // EXP-35 (Prospective Callosotomy Lateralized TMS-EEG): two-sample design at conservative d = 1.50
-    // (empirically ds005620 CV-matched d = 2.6489), with exact Wilcoxon rank-sum n_stage1 >= 4 floor!
+    // Evaluate BOTH efficacy-only AND with-futility at EXP-35's OWN actual drift delta_35 = 1.50 * sqrt(6)!
     let d_exp35 = 1.50_f64;
     let raw_n_exp35 = (2.0 * (delta_obf_90 / d_exp35).powi(2)).ceil() as usize;
     let n_exp35_per_arm = (((raw_n_exp35.max(12)) + 2) / 3) * 3; // 12 per arm -> (4, 8, 12)
     let exp35_delta_actual = d_exp35 * ((n_exp35_per_arm as f64) / 2.0).sqrt();
     let (e35_1, e35_2, e35_3, _, _) = eval_3stage_group_seq(z_obf_128, None, exp35_delta_actual, 64);
+    let exp35_en_eff_only = (n_exp35_per_arm as f64)
+        * ((1.0 / 3.0) * e35_1 + (2.0 / 3.0) * e35_2 + 1.0 * (1.0 - e35_1 - e35_2));
+    let (e35f_1, e35f_2, e35f_3, f35_1, f35_2) =
+        eval_3stage_group_seq(z_obf_128, Some([z_fut_1, z_fut_2]), exp35_delta_actual, 64);
+    let exp35_en_with_fut = (n_exp35_per_arm as f64)
+        * ((1.0 / 3.0) * (e35f_1 + f35_1)
+            + (2.0 / 3.0) * (e35f_2 + f35_2)
+            + 1.0 * (1.0 - e35f_1 - f35_1 - e35f_2 - f35_2));
+    // Exact two-sample Wilcoxon rank-sum Stage-1 / Stage-2 minimum two-sided p floors & Student-t power
+    let n1_35 = n_exp35_per_arm / 3;
+    let n2_35 = 2 * n_exp35_per_arm / 3;
+    let exp35_wilc_stage1_min_p_two = 2.0 / (binomial_u64(2 * n1_35, n1_35) as f64); // 2 / 70 = 0.0285714
+    let exp35_wilc_stage2_min_p_two = 2.0 / (binomial_u64(2 * n2_35, n2_35) as f64); // 2 / 12870
+    let exp35_t_crit_final_obf =
+        student_t_crit_two_sided(2.0 * (1.0 - normal_cdf(z_obf_128[2])), 2 * n_exp35_per_arm - 2);
+    let exp35_student_t_power_n12 =
+        student_t_two_sided_tail(exp35_t_crit_final_obf, 2 * n_exp35_per_arm - 2, exp35_delta_actual);
 
     // Assemble JSON
     let mut pins = BTreeMap::new();
@@ -3654,6 +4394,7 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
     perturb_meta.insert("ds004370_ccep_16ms".to_string(), lopo_to_json(&ccep_lopo_16, &ccep_wilc_16));
     perturb_meta.insert("ds004370_ccep_32ms".to_string(), lopo_to_json(&ccep_lopo_32, &ccep_wilc_32));
     perturb_meta.insert("ds005620_tms_pci_full".to_string(), lopo_to_json(&tms_lopo_full, &tms_wilc_full));
+    perturb_meta.insert("ds005620_tms_pci_40ms".to_string(), lopo_to_json(&tms_lopo_40, &tms_wilc_40));
     perturb_meta.insert("ds005620_tms_pci_clean10".to_string(), lopo_to_json(&tms_lopo_clean10, &tms_wilc_clean10));
     perturb_meta.insert("n_indep_disjoint_humans".to_string(), j_int(n_indep_perturb as i64));
     perturb_meta.insert("fisher_chi2_df4".to_string(), j_num(fisher_chi2));
@@ -3666,9 +4407,11 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
     perturb_meta.insert("stouffer_z_n_weighted".to_string(), j_num(stouffer_z_n));
     perturb_meta.insert("stouffer_p_n_weighted".to_string(), j_num(stouffer_p_n));
     perturb_meta.insert("stratified_perm_exceed_count".to_string(), j_int(strat_ge as i64));
+    perturb_meta.insert("stratified_perm_two_sided_count".to_string(), j_int(strat_two_cnt as i64));
     perturb_meta.insert("stratified_perm_total_configs".to_string(), j_int(strat_total as i64));
     perturb_meta.insert("stratified_perm_t_obs".to_string(), j_num(strat_t_obs));
-    perturb_meta.insert("stratified_perm_p_exact".to_string(), j_num(strat_p));
+    perturb_meta.insert("stratified_perm_p_exact_one_sided_greater".to_string(), j_num(strat_p_one));
+    perturb_meta.insert("stratified_perm_p_exact_two_sided".to_string(), j_num(strat_p_two));
 
     let mut resting = BTreeMap::new();
     let mut r_ecog = BTreeMap::new();
@@ -3726,6 +4469,10 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
     affective.insert("stouffer_faa_val_p_gt".to_string(), j_num(aff_faa_stouffer_p));
 
     let mut obf = BTreeMap::new();
+    obf.insert(
+        "obf_theory_regime".to_string(),
+        j_str("asymptotic_known_variance_gaussian_z_design"),
+    );
     obf.insert("k_stages".to_string(), j_int(3));
     obf.insert("info_fractions".to_string(), JsonVal::Arr(vec![j_num(1.0 / 3.0), j_num(2.0 / 3.0), j_num(1.0)]));
     obf.insert("target_fwer_two_sided".to_string(), j_num(0.05));
@@ -3751,13 +4498,14 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
     );
     obf.insert("fwer_with_binding_futility".to_string(), j_num(fwer_with_binding_futility));
     obf.insert("power_90_with_futility".to_string(), j_num(power_with_futility));
-    obf.insert("expected_n_frac_under_h1".to_string(), j_num(en_frac_h1));
+    obf.insert("expected_n_frac_under_h1_at_delta90".to_string(), j_num(en_frac_h1));
     obf.insert("expected_n_frac_under_h0".to_string(), j_num(en_frac_h0));
 
     let mut exp34 = BTreeMap::new();
     exp34.insert("design".to_string(), j_str("within_subject_bipolar_seeg_affective_beta_gamma"));
     exp34.insert("design_cohens_d".to_string(), j_num(d_exp34));
     exp34.insert("n_max_subjects".to_string(), j_int(n_exp34_max as i64));
+    exp34.insert("delta_actual".to_string(), j_num(exp34_delta_actual));
     exp34.insert(
         "stage_looks_n".to_string(),
         JsonVal::Arr(vec![
@@ -3766,8 +4514,18 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
             j_int(n_exp34_max as i64),
         ]),
     );
-    exp34.insert("exact_power_3stage".to_string(), j_num(e34_1 + e34_2 + e34_3));
-    exp34.insert("expected_n_h1".to_string(), j_num(en_frac_h1 * (n_exp34_max as f64)));
+    exp34.insert("exact_power_3stage_efficacy_only".to_string(), j_num(e34_1 + e34_2 + e34_3));
+    exp34.insert("expected_n_h1_efficacy_only".to_string(), j_num(exp34_en_eff_only));
+    exp34.insert("exact_power_3stage_with_futility".to_string(), j_num(e34f_1 + e34f_2 + e34f_3));
+    exp34.insert("expected_n_h1_with_futility".to_string(), j_num(exp34_en_with_fut));
+    exp34.insert("wilcoxon_stage1_min_p_two_sided".to_string(), j_num(exp34_wilc_stage1_min_p_two));
+    exp34.insert("wilcoxon_stage2_min_p_two_sided".to_string(), j_num(exp34_wilc_stage2_min_p_two));
+    exp34.insert(
+        "stage1_exact_wilcoxon_rejection_achievable".to_string(),
+        j_bool(exp34_wilc_stage1_min_p_two <= alpha_obf_128[0]),
+    );
+    exp34.insert("student_t_final_obf_power_at_n27".to_string(), j_num(exp34_student_t_power_n27));
+    exp34.insert("student_t_n_max_for_90pct_power".to_string(), j_int(exp34_student_t_n_for_90 as i64));
     obf.insert("exp34_affective_seeg_protocol".to_string(), JsonVal::Obj(exp34));
 
     let mut exp35 = BTreeMap::new();
@@ -3775,6 +4533,7 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
     exp35.insert("design_cohens_d".to_string(), j_num(d_exp35));
     exp35.insert("n_max_per_arm".to_string(), j_int(n_exp35_per_arm as i64));
     exp35.insert("n_max_total_two_arms".to_string(), j_int((2 * n_exp35_per_arm) as i64));
+    exp35.insert("delta_actual".to_string(), j_num(exp35_delta_actual));
     exp35.insert(
         "stage_looks_per_arm".to_string(),
         JsonVal::Arr(vec![
@@ -3783,8 +4542,17 @@ fn run_part3_clinical_meta_and_obf(repo_root: &Path) -> JsonVal {
             j_int(n_exp35_per_arm as i64),
         ]),
     );
-    exp35.insert("exact_power_3stage".to_string(), j_num(e35_1 + e35_2 + e35_3));
-    exp35.insert("expected_n_per_arm_h1".to_string(), j_num(en_frac_h1 * (n_exp35_per_arm as f64)));
+    exp35.insert("exact_power_3stage_efficacy_only".to_string(), j_num(e35_1 + e35_2 + e35_3));
+    exp35.insert("expected_n_per_arm_h1_efficacy_only".to_string(), j_num(exp35_en_eff_only));
+    exp35.insert("exact_power_3stage_with_futility".to_string(), j_num(e35f_1 + e35f_2 + e35f_3));
+    exp35.insert("expected_n_per_arm_h1_with_futility".to_string(), j_num(exp35_en_with_fut));
+    exp35.insert("wilcoxon_stage1_min_p_two_sided".to_string(), j_num(exp35_wilc_stage1_min_p_two));
+    exp35.insert("wilcoxon_stage2_min_p_two_sided".to_string(), j_num(exp35_wilc_stage2_min_p_two));
+    exp35.insert(
+        "stage1_exact_wilcoxon_rejection_achievable".to_string(),
+        j_bool(exp35_wilc_stage1_min_p_two <= alpha_obf_128[0]),
+    );
+    exp35.insert("student_t_final_obf_power_at_n12_per_arm".to_string(), j_num(exp35_student_t_power_n12));
     obf.insert("exp35_callosotomy_tms_protocol".to_string(), JsonVal::Obj(exp35));
     obf.insert("prospective_clinical_exp34_exp35_completed".to_string(), j_bool(false));
 
@@ -3810,10 +4578,14 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
+    let unique_w6 = part2
+        .get("part2a_2t_modular_yukawa_rigidity")
+        .get("unique_overconstrained_winner_at_max_weight_le_6_is_6_6")
+        .as_bool();
     let mut epistemic = BTreeMap::new();
     epistemic.insert("discrete_bp_cc_window_realized".to_string(), j_bool(true));
-    epistemic.insert("minimal_2t_weight6_unique_overconstrained".to_string(), j_bool(true));
-    epistemic.insert("warp_shell_k19_diophantine_unique".to_string(), j_bool(true));
+    epistemic.insert("minimal_max_weight_6_2t_unique_overconstrained".to_string(), j_bool(unique_w6));
+    epistemic.insert("warp_shell_k19_diophantine_unique_under_m_pl_red".to_string(), j_bool(true));
     epistemic.insert("multicohort_human_meta_and_obf_irb_ready".to_string(), j_bool(true));
     epistemic.insert("zero_free_param_cc_tuning".to_string(), j_bool(false));
     epistemic.insert("zero_free_param_sm_yukawas".to_string(), j_bool(false));
@@ -3876,6 +4648,43 @@ mod tests {
     }
 
     #[test]
+    fn test_2t_all_8_sector_matrix_st_covariance_and_sl2z_invariance() {
+        let err = audit_quark_sector_matrix_st_covariance(C64::new(0.27, 1.31));
+        assert!(
+            err < 1e-12,
+            "All 8 (k, is_up) matrix-level S/T covariance error too high: {err}"
+        );
+        let tau_ds = C64::new(TAU_DS_RE, TAU_DS_IM);
+        let f_ds = eval_2t_forms_ext(tau_ds);
+        for &(ku, kd) in &[(6usize, 6usize), (8, 4), (4, 8)] {
+            let nu = weight_sector_n_params(ku, true);
+            let nd = weight_sector_n_params(kd, false);
+            let mut sample = Vec::with_capacity(nu + nd);
+            for j in 0..nu {
+                let mut e = vec![0.0_f64; nu];
+                e[j] = 1.0;
+                let mh = build_quark_sector_at_weight(&f_ds, ku, true, &e);
+                let mk = apply_kahler_2t(&mh, tau_ds, (ku - 1) as f64, 1.0);
+                let sc = 1.0 / mat3_frob_norm_off33(&mk);
+                sample.push(0.05 * sc * if j % 2 == 0 { 1.0 } else { -1.0 });
+            }
+            for j in 0..nd {
+                let mut e = vec![0.0_f64; nd];
+                e[j] = 1.0;
+                let mh = build_quark_sector_at_weight(&f_ds, kd, false, &e);
+                let mk = apply_kahler_2t(&mh, tau_ds, (kd - 1) as f64, 1.0);
+                let sc = 1.0 / mat3_frob_norm_off33(&mk);
+                sample.push(0.05 * sc * if (nu + j) % 2 == 0 { 1.0 } else { -1.0 });
+            }
+            let (_dchi2, rel_dchi2, djcp, max_dobs) = audit_quark_pair_sl2z_invariance(tau_ds, ku, kd, &sample);
+            assert!(
+                rel_dchi2 < 1e-11 && djcp < 1e-12 && max_dobs < 1e-12,
+                "SL(2,Z) physical invariance failed for ({ku},{kd}): rel_dchi2={rel_dchi2}, djcp={djcp}, dobs={max_dobs}"
+            );
+        }
+    }
+
+    #[test]
     fn test_obf_3stage_exact_fwer_and_quadrature() {
         let (c64, z64, a64) = solve_obf_3stage_constant(0.05, 64);
         let (c128, z128, a128) = solve_obf_3stage_constant(0.05, 128);
@@ -3887,10 +4696,20 @@ mod tests {
     }
 
     #[test]
-    fn test_bousso_polchinski_j128_q24_density() {
-        let (dl, nb) = bp_log10_spacing_and_vacua(128, 128.0 * (1.0 / 24.0_f64).ln(), 1.0, true);
-        assert!(dl < -140.0, "Expected Delta Lambda < 10^-140, got 10^{dl}");
-        assert!(nb > 135.0, "Expected N_ball > 10^135, got 10^{nb}");
+    fn test_bousso_polchinski_sign_degeneracy_and_chernoff() {
+        let (_, _, dl_256_d, n_256_d) =
+            bp_log10_spacing_and_vacua(256, 256.0 * (1.0 / 24.0_f64).ln(), 1.0, true);
+        assert!(dl_256_d < -164.0, "Expected J=256 q=1/24 distinct Delta < 10^-164, got 10^{dl_256_d}");
+        assert!(n_256_d > 162.0, "Expected J=256 q=1/24 distinct N > 10^162, got 10^{n_256_d}");
+        // Candid contrast: J=128 q=1/24 FAILS 10^-122 once 2^128 sign degeneracy is modded out!
+        let (_, _, dl_128_d, _) =
+            bp_log10_spacing_and_vacua(128, 128.0 * (1.0 / 24.0_f64).ln(), 1.0, true);
+        assert!(dl_128_d > -103.0 && dl_128_d < -101.0);
+        let ch = chernoff_log10_n_nonneg_upper_bound(128, 1.0 / 24.0, 1.0);
+        assert!(ch < 109.0 && ch > 107.0, "Expected Chernoff upper bound ~108.17, got {ch}");
+        // Exact unrescaled check at J = 2, |Lambda_0| = 1, q = 1 -> Delta_signed = 1/pi
+        let (dl_j2_u, _, _, _) = bp_log10_spacing_and_vacua(2, 0.0, 1.0, false);
+        assert!((10.0_f64.powf(dl_j2_u) - (1.0 / PI)).abs() < 1e-12);
     }
 
     #[test]

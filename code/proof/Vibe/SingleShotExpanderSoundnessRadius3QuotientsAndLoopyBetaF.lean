@@ -14,6 +14,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Basic
 public import Vibe.Base.D4Roots
+public import Vibe.SpectralDepth4Bracket
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
@@ -28,24 +29,30 @@ import Mathlib.Tactic.Ring
 
 Scope: Constructive Lean 4.35.0 formalization of five structural theorems:
 1. Two-sided Sipser-Spielman linear coboundary confinement on the infinite `X^{17, q}` tower:
-   primal `[18, 10, 9]_{27}` (`alpha_cl > 1/280`, `c_0 > 1/2700`) and MDS dual `[18, 8, 11]_{27}`
-   (`alpha_dual > 1/35`, `rho_perp > 1/14`).
-2. `I_err x J_err` kernel-projection box linear soundness, `O(1)` homological-product soundness
-   (`C_ss = 1 / (2 alpha_cl) < 140`), 4D `A (x) A (x) A* (x) A*` rate `>= 1/31393`, and the
-   Campbell-Quintavalle single-shot residual error bound `|e_res|_red <= 2 kappa_Z |m|`.
+   primal `[18, 10, 9]_{27}` (`alpha_cl > 1/280`, `c_0 > 1/2700` wired directly into the vertex
+   radius `t <= 54 * c_0 * N`) and MDS dual `[18, 8, 11]_{27}` (`alpha_dual > 1/35`, `rho_perp > 1/14`).
+2. `I_err x J_err` kernel-projection box-supported `B_2`-slice linear soundness, conditional
+   Campbell-Quintavalle residual error bound `|e_res|_red <= 2 kappa_Z |m|` under exactness and
+   4D soundness hypotheses, exact `X^{17, q}` 4D product rate `> 1/31394`, and the box-supported
+   `B_2`-slice constants `C_ss^{box} = 1 / (2 alpha_cl) < 140` and `C_res^{box} = 2 C_ss^{box} < 280`.
 3. Lorentzian `O^+(5, F_7)` (`3^2 = 2 mod 7`) and `O^+(5, F_{11})` homomorphisms of `W({3,4,3,4})`:
-   orthogonal involutions, exact `96/180` ridge commutation, and exact `p = 7` opposite-pair order-3
-   obstruction `(R_a R_{-a})^3 = I` (explaining why `p = 7` stops at radius `2` while `p = 11` survives).
-4. Exact `{3,4,3,4}` ball `B_3` cardinality `1 + 24 + 456 + 8376 = 8857`, exact `2,304` 6-cycles/v,
-   and pure-kernel injectivity of `phi_{11} : B_3({3,4,3,4}) -> O^+(5, F_{11})` (zero spurious `<= 6`-cycles).
-5. Rigorous loopy `{3,4,3,4}` critical-temperature pinch: 4-cycle SAW Collatz-Wielandt lower bound
-   `beta_u >= atanh(500/11493) > 0.043532`, Dodziuk-Mohar `h_E >= 24 - U_7 > 12.55`, Benjamini-Schramm
-   plus Grimmett `q = 2, 3` FK-free upper bounds (`beta_c^{FK,free} < 0.0740`, Potts-3 `< 0.215`),
-   and explicit critical-point separation with Tier-C honesty for `beta_f^{LRO}`.
+   orthogonal involutions, exact `96/180` ridge commutation, `8` ridge neighbors per root
+   (giving `Delta_plaq = 8 * 3 = 24`), exact `p = 7` opposite-pair 2-plane trace `34 = -1 mod 7`
+   forcing `(R_a R_{-a})^3 = I`, and non-cubic order over `F_{11}`.
+4. Exact `{3,4,3,4}` ball `B_3` cardinality `1 + 24 + 456 + 8376 = 8857`, exact `2,304` 6-cycles
+   through a vertex, and pure-kernel injectivity of `phi_{11} : B_3({3,4,3,4}) -> O^+(5, F_{11})`.
+5. Rigorous loopy `{3,4,3,4}` critical-temperature pinch chained directly to kernel-proved `U_4`
+   from `Vibe.SpectralDepth4Bracket`: 4-cycle SAW lower bound `beta_u > 0.043532`, unconditional
+   kernel `h_E >= 24 - U_4 > 12.5543 > 12.55`, Benjamini-Schramm plus Grimmett FK-free ceilings
+   (`beta_c^{FK,free} < 0.0740` Ising, `< 0.215` Potts-3), and Babson-Benjamini-Grimmett
+   plaquette-cutset LRO ceilings (`Delta_plaq = 24`, `mu_cut = 23 (23/22)^22`, Ising `< 2.40`,
+   Potts-3 `< 5.21`), with explicit Tier C honesty for `beta_f^{LRO}`.
 
-Does not prove: Deligne's Weil-conjecture Ramanujan bound `lambda_2(X^{17, q}) <= 2 sqrt 17` from
-Mathlib etale cohomology, arbitrary mixed `C_2` linear soundness beyond robust product expansion,
-or the exact single-point infinite-volume value of `beta_f^{LRO}({3,4,3,4})`.
+Does not prove: Deligne's Weil-conjecture Ramanujan bound `lambda_2(X^{17, q}) <= 2 sqrt 17`,
+unconditional 4D `X^{17, q}` instantiation of `C_ss^{box}` / `C_res^{box}` (which requires two
+Tier C hypotheses: full mixed `C_2` product-expansion soundness and global surjectivity
+`ker(H^T) = 0`), the tighter Rust-witnessed Depth-7 spectral refinement `U_7`, or the exact
+single-point infinite-volume value of `beta_f^{LRO}({3,4,3,4})`.
 
 Headlines: `thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness`,
 `thm_ssrl_4d_homological_product_o1_single_shot_soundness`,
@@ -96,9 +103,10 @@ linear syndrome soundness for the infinite `X^{17, q}` Ramanujan Tanner tower wi
 shortened Reed-Solomon code `[18, 10, 9]_{27}` and MDS dual `[18, 8, 11]_{27}`.
 
 Scope: Proves uniformly for both non-bipartite and bipartite 18-regular Ramanujan expanders
-(`lambda_2 <= 2 sqrt 17`) that (1) every primal error `e` within linear radius `t <= ((9 - 2 sqrt 17)/36) N`
-satisfies `u >= alpha_cl * |e|_3` with `alpha_cl > 1/280` and `c_0 > 1/2700`, and (2) every dual
-vertex-supported vector `y` on `s <= ((11 - 2 sqrt 17)/36) N` vertices satisfies
+(`lambda_2 <= 2 sqrt 17`) that (1) every primal error `e` within linear vertex-support radius
+`t <= 54 * radiusC0Primal * N = ((9 - 2 sqrt 17)/36) N` (implied by `|e|_3 <= c_0 * (27 N)` with
+`t <= 2 |e|_3`) satisfies `u >= alpha_cl * |e|_3` with `alpha_cl > 1/280` and `c_0 > 1/2700`, and
+(2) every dual vertex-supported vector `y` on `s <= ((11 - 2 sqrt 17)/36) N` vertices satisfies
 `|H^T y|_3 >= alpha_dual * |y|_3` with `alpha_dual > 1/35` and `rho_perp > 1/14`.
 
 Does not prove: Deligne's Weil-conjecture bound `lambda_2(X^{17, q}) <= 2 sqrt 17` inside Mathlib
@@ -110,7 +118,7 @@ theorem thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness :
       0 ≤ w → 0 ≤ t → 0 ≤ u → 0 ≤ e3 →
       2 * w ≤ lam2 * t + (18 / N) * t ^ 2 →
       9 * t ≤ 2 * w + 8 * u →
-      t ≤ ((9 - 2 * Real.sqrt 17) / 36) * N →
+      t ≤ 54 * radiusC0Primal * N →
       e3 ≤ 3 * w →
       alphaClPrimal * e3 ≤ u) ∧
     (∀ (N lam2 eS s ht27 y3 : ℝ),
@@ -121,14 +129,19 @@ theorem thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness :
       s ≤ rhoPerpDual * N →
       y3 ≤ 24 * s →
       alphaClDual * y3 ≤ ht27) ∧
-    ((1 / 280 : ℝ) < alphaClPrimal ∧ (1 / 2700 : ℝ) < radiusC0Primal ∧
+    (54 * radiusC0Primal = (9 - 2 * Real.sqrt 17) / 36 ∧
+      (1 / 280 : ℝ) < alphaClPrimal ∧ (1 / 2700 : ℝ) < radiusC0Primal ∧
       (1 / 35 : ℝ) < alphaClDual ∧ (1 / 14 : ℝ) < rhoPerpDual) := by
   have hsq := sqrt17_bounds
   have hGap9 : (0 : ℝ) < 9 - 2 * Real.sqrt 17 := by linarith
   have hSum9 : (0 : ℝ) < 9 + 2 * Real.sqrt 17 := by linarith
   have hGap11 : (0 : ℝ) < 11 - 2 * Real.sqrt 17 := by linarith
+  have hRadId : 54 * radiusC0Primal = (9 - 2 * Real.sqrt 17) / 36 := by
+    unfold radiusC0Primal
+    ring
   refine ⟨?_, ?_, ?_⟩
   · intro N lam2 w t u e3 hN _hlam0 hlam _hw ht _hu _he3 hEML hCnt htRad he3w
+    rw [hRadId] at htRad
     have hQuad : (18 / N) * t ^ 2 ≤ ((9 - 2 * Real.sqrt 17) / 2) * t := by
       have h1 : (18 / N) * t ≤ (9 - 2 * Real.sqrt 17) / 2 := by
         have hmul : 18 * t ≤ ((9 - 2 * Real.sqrt 17) / 2) * N := by linarith
@@ -174,7 +187,7 @@ theorem thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness :
         mul_le_mul_of_nonneg_left hy3s (le_of_lt hGap11)
       linarith
     linarith
-  · refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨hRadId, ?_, ?_, ?_, ?_⟩
     · unfold alphaClPrimal
       rw [lt_div_iff₀ (by positivity : (0 : ℝ) < 12 * (9 + 2 * Real.sqrt 17))]
       linarith
@@ -364,26 +377,30 @@ private theorem campbell_quintavalle_residual_bound
   · rw [hwE_neg]
     exact hWer
 
-/-- Single-shot linear soundness constant `C_ss = 1 / (2 alpha_cl)` for `B_2 x B*_0`. -/
+/-- Box-supported `B_2`-slice linear soundness constant `C_ss^{box} = 1 / (2 alpha_cl)`. -/
 noncomputable def cSsSingleShot : ℝ :=
   1 / (2 * alphaClPrimal)
 
-/-- Single-shot residual multiplier `C_res = 2 C_ss = 1 / alpha_cl`. -/
+/-- Conditional box-supported `B_2`-slice residual multiplier `C_res^{box} = 2 C_ss^{box} = 1 / alpha_cl`. -/
 noncomputable def cResSingleShot : ℝ :=
   2 * cSsSingleShot
 
 /--
-Headline Theorem 2: Constructive `O(1)` linear single-shot soundness and residual error
-boundedness on the infinite `X^{17, q}` 4D homological product tower `A (x) A (x) A* (x) A*`.
+Headline Theorem 2: Box-supported `B_2`-slice linear soundness and conditional Campbell-Quintavalle
+single-shot residual error boundedness for the `X^{17, q}` 4D homological product tower
+`A (x) A (x) A* (x) A*`.
 
 Scope: Proves (1) kernel puncturing injectivity under `(t_0, alpha)` confinement, (2) the
-`I_err x J_err` kernel-projection box linear soundness bound `2 alpha |X - K| <= |H X| + |X H^T|`,
-(3) exact Campbell-Quintavalle single-shot residual error boundedness `|e_res|_red <= 2 kappa_Z |m|`
-independent of `q -> infinity`, (4) exact `X^{17, q}` 4D product rate `k/n > 1 / 31394`,
-and (5) explicit `N`-independent numerical ceilings `C_ss < 140` and `C_res < 280`.
+`I_err x J_err` kernel-projection box-supported `B_2`-slice linear soundness bound
+`2 alpha |X - K| <= |H X| + |X H^T|`, (3) the abstract Campbell-Quintavalle single-shot residual
+error bound `|e_res|_red <= 2 kappa_Z |m|` conditional on exactness `ker(M_Z) = im(H_Z)` and
+4D `kappa_Z`-soundness, (4) exact `X^{17, q}` 4D product rate `k/n > 1 / 31394`, and (5) explicit
+`N`-independent box-supported `B_2`-slice constants `C_ss^{box} < 140` and `C_res^{box} < 280`.
 
-Does not prove: Linear soundness on arbitrary mixed `C_2 = (B_2 x B*_0) (+) (B_1 x B*_1) (+) (B_0 x B*_2)`
-errors without local product-expansion of the `[18, 10, 9]_{27}` tensor code (kept open as Tier C).
+Does not prove: Unconditional instantiation of `C_ss^{box}` / `C_res^{box}` on the full 4D
+`X^{17, q}` complex, which requires two Tier C open hypotheses: (i) full mixed
+`C_2 = (B_2 x B*_0) (+) (B_1 x B*_1) (+) (B_0 x B*_2)` product-expansion soundness beyond
+box-supported `B_2`-slice errors, and (ii) global surjectivity `ker(H^T) = 0`.
 -/
 theorem thm_ssrl_4d_homological_product_o1_single_shot_soundness :
     (∀ {m r : ℕ} (H : (Fin m → ZMod 3) →ₗ[ZMod 3] (Fin r → ZMod 3))
@@ -418,7 +435,7 @@ theorem thm_ssrl_4d_homological_product_o1_single_shot_soundness :
       (3 * N) ^ 4 / ((27 * N) ^ 4 + 4 * (27 * N) ^ 2 * (24 * N) ^ 2 + (24 * N) ^ 4) > (1 / 31394 : ℝ)) ∧
     (cSsSingleShot < 140 ∧ cResSingleShot < 280) := by
   have hAlpha : (1 / 280 : ℝ) < alphaClPrimal :=
-    thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness.2.2.1
+    thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness.2.2.2.1
   have hAlphaPos : (0 : ℝ) < alphaClPrimal := by linarith
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro m r H t0 alpha hA hC I hI u huK huO
@@ -525,8 +542,11 @@ private theorem reflMod7_basic :
       a = b ∨ rootDot a b = 1) := by
   decide
 
-private theorem reflMod7_opp_cube :
-    ∀ a : Fin 24, (reflMod 7 a * reflMod 7 (oppIdx a)) ^ 3 = 1 := by
+private theorem reflMod7_opp_cube_and_trace :
+    (∀ a : Fin 24, (reflMod 7 a * reflMod 7 (oppIdx a)) ^ 3 = 1) ∧
+    (∀ a : Fin 24,
+      (∑ i : Fin 5, (reflMod 7 a * reflMod 7 (oppIdx a)) i i) = (2 : ZMod 7)) ∧
+    (∀ a : Fin 24, (∑ b : Fin 24, if isRidge a b then (1 : ℕ) else 0) = 8) := by
   decide
 
 private theorem reflMod11_basic :
@@ -550,12 +570,14 @@ private theorem ridge_pair_counts :
 /--
 Headline Theorem 3: Exact Lorentzian congruence homomorphisms `phi_7 : W({3,4,3,4}) -> O^+(5, F_7)`
 (`3^2 = 2 mod 7`) and `phi_{11} : W({3,4,3,4}) -> O^+(5, F_{11})`, exact `96/180` ridge relations,
-and exact `p = 7` opposite-pair order-3 obstruction.
+`8` commuting ridge neighbors per root (`Delta_plaq = 8 * 3 = 24`), and exact `p = 7` opposite-pair
+2-plane trace `34 = -1 mod 7` forcing `(R_a R_{-a})^3 = I`.
 
 Scope: Proves in Lean's kernel that all `24` Lorentzian reflections over `F_7` and `F_{11}` are
-distinct orthogonal involutions preserving the exact `96` ridge and `180` non-ridge Coxeter pairs,
-proves `(R_a R_{-a})^3 = I` for all `12` opposite pairs over `F_7` (creating spurious 6-cycles so
-`phi_7` stops at radius `2`), and proves `(R_a R_{-a})^3 != I` over `F_{11}`.
+distinct orthogonal involutions preserving the exact `96` ridge and `180` non-ridge Coxeter pairs
+(with exactly `8` ridge neighbors per root), proves for all `12` opposite pairs over `F_7` that
+`tr_5D(R_a R_{-a}) = 2 mod 7` (2-plane trace `2 - 3 = -1 = 34 mod 7`, `lambda^2 + lambda + 1 = 0`)
+and `(R_a R_{-a})^3 = I`, and proves `(R_a R_{-a})^3 != I` over `F_{11}`.
 
 Does not prove: The global finite group order `|im(phi_{11})|` inside `O^+(5, F_{11})`.
 -/
@@ -563,18 +585,21 @@ theorem thm_ssrl_lorentz_mod7_racg_homomorphism_and_exact_ridge_relations :
     ((3 : ZMod 7) ^ 2 = (2 : ZMod 7)) ∧
     ((∑ a : Fin 24, ∑ b : Fin 24, if a.val < b.val ∧ rootDot a b = 1 then (1 : ℕ) else 0) = 96) ∧
     ((∑ a : Fin 24, ∑ b : Fin 24, if a.val < b.val ∧ rootDot a b ≠ 1 then (1 : ℕ) else 0) = 180) ∧
+    (∀ a : Fin 24, (∑ b : Fin 24, if isRidge a b then (1 : ℕ) else 0) = 8) ∧
     (∀ a : Fin 24, (reflMod 7 a)ᵀ * etaMod 7 * reflMod 7 a = etaMod 7 ∧ reflMod 7 a * reflMod 7 a = 1) ∧
     (∀ a b : Fin 24, reflMod 7 a * reflMod 7 b = reflMod 7 b * reflMod 7 a ↔ a = b ∨ rootDot a b = 1) ∧
-    (∀ a b : Fin 24, rootDot a b = -2 → (reflMod 7 a * reflMod 7 b) ^ 3 = 1) ∧
+    (∀ a b : Fin 24, rootDot a b = -2 →
+      (reflMod 7 a * reflMod 7 b) ^ 3 = 1 ∧
+      (∑ i : Fin 5, (reflMod 7 a * reflMod 7 b) i i) = (2 : ZMod 7)) ∧
     (∀ a : Fin 24, (reflMod 11 a)ᵀ * etaMod 11 * reflMod 11 a = etaMod 11 ∧ reflMod 11 a * reflMod 11 a = 1) ∧
     (∀ a b : Fin 24, reflMod 11 a * reflMod 11 b = reflMod 11 b * reflMod 11 a ↔ a = b ∨ rootDot a b = 1) ∧
     (∀ a b : Fin 24, rootDot a b = -2 → (reflMod 11 a * reflMod 11 b) ^ 3 ≠ 1) := by
-  refine ⟨reflMod7_basic.1, ridge_pair_counts.1, ridge_pair_counts.2.1, ?_, reflMod7_basic.2.2.2.2,
-    ?_, ?_, reflMod11_basic.2.2.2, ?_⟩
+  refine ⟨reflMod7_basic.1, ridge_pair_counts.1, ridge_pair_counts.2.1, reflMod7_opp_cube_and_trace.2.2,
+    ?_, reflMod7_basic.2.2.2.2, ?_, ?_, reflMod11_basic.2.2.2, ?_⟩
   · intro a; exact ⟨reflMod7_basic.2.1 a, reflMod7_basic.2.2.1 a⟩
   · intro a b hab
     rw [(oppIdx_unique a b).mp hab]
-    exact reflMod7_opp_cube a
+    exact ⟨reflMod7_opp_cube_and_trace.1 a, reflMod7_opp_cube_and_trace.2.1 a⟩
   · intro a; exact ⟨reflMod11_basic.1 a, reflMod11_basic.2.1 a⟩
   · intro a b hab
     rw [(oppIdx_unique a b).mp hab]
@@ -1349,28 +1374,45 @@ private theorem exp_ge_cubic (x : ℝ) (hx : 0 ≤ x) :
     Nat.cast_one, Nat.cast_mul, div_one, zero_add] at h
   linarith
 
-/-- Exact certified spectral radius upper bound `U_7` for `{3,4,3,4}` and induced edge Cheeger
-    lower bound `h_E >= 24 - U_7 > 12.55`. -/
-noncomputable def u7SpectralBound : ℝ := 789343379044279 / 68979860000000
-noncomputable def hEdgeCertified : ℝ := 24 - u7SpectralBound
+private theorem exp_ge_deg5 (x : ℝ) (hx : 0 ≤ x) :
+    1 + x + x ^ 2 / 2 + x ^ 3 / 6 + x ^ 4 / 24 + x ^ 5 / 120 ≤ Real.exp x := by
+  have h := Real.sum_le_exp_of_nonneg hx 6
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, pow_zero, pow_one,
+    Nat.cast_one, Nat.cast_mul, div_one, zero_add] at h
+  linarith
+
+/-- Kernel-certified Depth-4 spectral radius upper bound `U_4` imported directly from
+    `Vibe.SpectralDepth4Bracket.thm_sd4_combined_spectral_bracket`, and induced unconditional
+    Dodziuk-Mohar edge Cheeger lower bound `h_E >= 24 - U_4 > 12.5543 > 12.55`. -/
+noncomputable def u4SpectralBound : ℝ := ((237833635627383 : ℚ) / 20779385000000 : ℚ)
+noncomputable def hEdgeKernelU4 : ℝ := 24 - u4SpectralBound
+
+/-- Exact Babson-Benjamini / Timar minimal cutset branching factor in the `{3,4,3,4}`
+    4-cycle plaquette-adjacency graph (`Delta_plaq = 8 * 3 = 24`):
+    `mu_cut = 23 * (23 / 22)^22 = 61.15630675...`. -/
+noncomputable def plaquetteCutsetMu : ℝ := 23 * (23 / 22 : ℝ) ^ 22
 
 /--
 Headline Theorem 5: Rigorous analytic pinch on loopy `{3,4,3,4}` critical inverse temperatures
-via 4-cycle-avoiding SAW, Dodziuk-Mohar `h_E`, Benjamini-Schramm percolation, and Grimmett FK-free
-stochastic domination, with explicit critical-point separation and Tier-C candor.
+chained directly to kernel-proved `U_4` from `Vibe.SpectralDepth4Bracket`, plus Babson-Benjamini
+and Grimmett free-boundary plaquette-cutset LRO upper bounds (`Delta_plaq = 24`), with explicit
+critical-point separation and Tier C candor.
 
 Scope: Proves constructively (1) exact 4-cycle SAW walk counts `c_2 = 552, c_3 = 12,696, c_4 = 291,816`
 and Collatz-Wielandt bound `lambda_{4cyc} < 11493/500 = 22.986`, yielding strict improvement over
-Bethe: `atanh(1/23) < 0.04351 < 0.043532 < atanh(500/11493)`, (2) Dodziuk-Mohar `h_E = 24 - U_7 > 12.55`,
+Bethe: `atanh(1/23) < 0.04351 < 0.043532 < atanh(500/11493)`, (2) unconditional kernel Dodziuk-Mohar
+`h_E = 24 - U_4 > 12.5543 > 12.55` chained directly to `Vibe.SpectralDepth4Bracket.thm_sd4_combined_spectral_bracket`,
 (3) Benjamini-Schramm positive exploration drift `r (1 + h) - 1 > 0 <-> r > 1 / (1 + h)`,
-(4) Grimmett `q = 2` (Ising) and `q = 3` (Potts-3) FK-free stochastic domination equivalence
-`p / (p + q(1 - p)) >= 1 / (1 + h)` giving `beta_c^{FK,free}(Ising) <= (1/2) ln(1 + 2/h) < 0.0740`
-(slashing `2.566` by `> 34x`) and `beta_c^{FK,free}(Potts-3) <= ln(1 + 3/h) < 0.215` (slashing `5.948`
-by `> 27x`), and (5) strict ordering separating the lower bound, FK-free ceiling, tightened Peierls
-LRO ceiling (`2.463`), and legacy Peierls ceiling (`2.566`).
+(4) Grimmett `q = 2` (Ising) and `q = 3` (Potts-3) FK-free stochastic domination equivalences
+giving `beta_c^{FK,free}(Ising) <= (1/2) ln(1 + 2/h) < 0.0740` (`> 34x` tighter than `2.566`) and
+`beta_c^{FK,free}(Potts-3) <= ln(1 + 3/h) < 0.215` (`> 27x` tighter than `5.948`), and
+(5) exact Grimmett free-boundary Peierls cutset equivalence `q e^{-beta_q} / (1 + (q-1) e^{-beta_q}) <= 1/mu <-> ln(q mu - (q-1)) <= beta_q`
+with `mu_cut = 23 (23/22)^22` (`Delta_plaq = 24`) proving `beta_f^{LRO}(Ising) <= (1/2) ln(2 mu_cut - 1) < 2.40`
+and `beta_f^{LRO}(Potts-3) <= ln(3 mu_cut - 2) < 5.21`.
 
-Does not prove: The exact single-point infinite-volume value of `beta_f^{LRO}({3,4,3,4})` (unique
-infinite FK-free cluster threshold) inside `(beta_c^{FK,free}, beta_Peierls]` (kept candidly Tier C).
+Does not prove: The tighter Rust-witnessed Depth-7 spectral upper bound `U_7` refinement inside Lean
+(which sharpens `0.07391` to `0.07390` numerically), or the exact single-point infinite-volume value
+of `beta_f^{LRO}({3,4,3,4})` inside `(beta_c^{FK,free}, beta_f^{LRO,upper}]` (kept candidly Tier C).
 -/
 theorem thm_ssrl_loopy_3434_fk_free_benjamini_schramm_pinch_and_tier_c_honesty :
     (let v : Fin 3 → ℚ := ![10000, 10018, 9583]
@@ -1381,7 +1423,7 @@ theorem thm_ssrl_loopy_3434_fk_free_benjamini_schramm_pinch_and_tier_c_honesty :
      v2 0 + v2 1 + v2 2 = 552 ∧ v3 0 + v3 1 + v3 2 = 12696 ∧ v4 0 + v4 1 + v4 2 = 291816) ∧
     (atanhR (1 / 23) < (4351 / 100000 : ℝ) ∧
       (43532 / 1000000 : ℝ) < atanhR (500 / 11493)) ∧
-    ((1255 / 100 : ℝ) < hEdgeCertified) ∧
+    ((125543 / 10000 : ℝ) < hEdgeKernelU4) ∧
     (∀ (h r : ℝ), 0 < h → (0 < r * (1 + h) - 1 ↔ 1 / (1 + h) < r)) ∧
     (∀ (h β : ℝ), 0 < h → 0 < β →
       ((1 - Real.exp (-2 * β)) / ((1 - Real.exp (-2 * β)) + 2 * Real.exp (-2 * β)) ≥ 1 / (1 + h) ↔
@@ -1389,17 +1431,51 @@ theorem thm_ssrl_loopy_3434_fk_free_benjamini_schramm_pinch_and_tier_c_honesty :
     (∀ (h β : ℝ), 0 < h → 0 < β →
       ((1 - Real.exp (-β)) / ((1 - Real.exp (-β)) + 3 * Real.exp (-β)) ≥ 1 / (1 + h) ↔
         Real.log (1 + 3 / h) ≤ β)) ∧
-    ((1 / 2 : ℝ) * Real.log (1 + 2 / hEdgeCertified) < (74 / 1000 : ℝ) ∧
-      Real.log (1 + 3 / hEdgeCertified) < (215 / 1000 : ℝ) ∧
+    (∀ (q mu betaQ : ℝ), 1 ≤ q → 1 < mu →
+      (q * Real.exp (-betaQ) / (1 + (q - 1) * Real.exp (-betaQ)) ≤ 1 / mu ↔
+        Real.log (q * mu - (q - 1)) ≤ betaQ)) ∧
+    ((1 / 2 : ℝ) * Real.log (1 + 2 / hEdgeKernelU4) < (74 / 1000 : ℝ) ∧
+      Real.log (1 + 3 / hEdgeKernelU4) < (215 / 1000 : ℝ) ∧
       (43532 / 1000000 : ℝ) < (74 / 1000 : ℝ) ∧
       (74 / 1000 : ℝ) * 34 < (2566 / 1000 : ℝ) ∧
-      (2463 / 1000 : ℝ) < (2566 / 1000 : ℝ)) := by
-  have hhE : (1255 / 100 : ℝ) < hEdgeCertified := by
-    unfold hEdgeCertified u7SpectralBound
-    norm_num
-  have hhEPos : (0 : ℝ) < hEdgeCertified := by linarith
+      (1 / 2 : ℝ) * Real.log (2 * plaquetteCutsetMu - 1) < (240 / 100 : ℝ) ∧
+      Real.log (3 * plaquetteCutsetMu - 2) < (521 / 100 : ℝ)) := by
+  have hU4Rat : ((237833635627383 : ℚ) / 20779385000000 : ℚ) < (11445654 / 1000000 : ℚ) :=
+    Vibe.SpectralDepth4Bracket.thm_sd4_combined_spectral_bracket.2.2.1
+  have hU4Real : u4SpectralBound < (11445654 / 1000000 : ℝ) := by
+    unfold u4SpectralBound
+    have hCast : (((237833635627383 : ℚ) / 20779385000000 : ℚ) : ℝ) <
+        (((11445654 : ℚ) / 1000000 : ℚ) : ℝ) :=
+      Rat.cast_lt.mpr hU4Rat
+    simpa using hCast
+  have hhE : (125543 / 10000 : ℝ) < hEdgeKernelU4 := by
+    unfold hEdgeKernelU4
+    linarith
+  have hhE1255 : (1255 / 100 : ℝ) < hEdgeKernelU4 := by linarith
+  have hhEPos : (0 : ℝ) < hEdgeKernelU4 := by linarith
+  have hPeierlsIff : ∀ (q mu betaQ : ℝ), 1 ≤ q → 1 < mu →
+      (q * Real.exp (-betaQ) / (1 + (q - 1) * Real.exp (-betaQ)) ≤ 1 / mu ↔
+        Real.log (q * mu - (q - 1)) ≤ betaQ) := by
+    intro q mu betaQ hq hmu
+    have hExpPos : (0 : ℝ) < Real.exp (-betaQ) := Real.exp_pos _
+    have hmuPos : (0 : ℝ) < mu := by linarith
+    have hDenPos : (0 : ℝ) < 1 + (q - 1) * Real.exp (-betaQ) := by
+      have : 0 ≤ (q - 1) * Real.exp (-betaQ) := mul_nonneg (by linarith) (le_of_lt hExpPos)
+      linarith
+    rw [div_le_div_iff₀ hDenPos hmuPos]
+    have hIff1 : q * Real.exp (-betaQ) * mu ≤ 1 * (1 + (q - 1) * Real.exp (-betaQ)) ↔
+        (q * mu - (q - 1)) * Real.exp (-betaQ) ≤ 1 := by
+      constructor <;> intro hIn <;> linarith
+    rw [hIff1]
+    have hMul : (q * mu - (q - 1)) * Real.exp (-betaQ) ≤ 1 ↔
+        q * mu - (q - 1) ≤ Real.exp betaQ := by
+      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos betaQ)]
+      simp
+    rw [hMul]
+    have hArgPos : (0 : ℝ) < q * mu - (q - 1) := by nlinarith
+    exact (Real.log_le_iff_le_exp hArgPos).symm
   refine ⟨saw4Cyc_collatz_wielandt, ⟨saw4Cyc_exact_counts.1, saw4Cyc_exact_counts.2.1, saw4Cyc_exact_counts.2.2.1⟩,
-    ?_, hhE, ?_, ?_, ?_, ?_⟩
+    ?_, hhE, ?_, ?_, ?_, hPeierlsIff, ?_⟩
   · constructor
     · have h1 := atanhR_le_cubic_scaled (1 / 23) (by norm_num) (by norm_num)
       linarith
@@ -1460,23 +1536,57 @@ theorem thm_ssrl_loopy_3434_fk_free_benjamini_schramm_pinch_and_tier_c_honesty :
     rw [hMul]
     have hArgPos : (0 : ℝ) < 1 + 3 / h := by positivity
     exact (Real.log_le_iff_le_exp hArgPos).symm
-  · refine ⟨?_, ?_, by norm_num, by norm_num, by norm_num⟩
-    · have hArgPos : (0 : ℝ) < 1 + 2 / hEdgeCertified := by positivity
-      have hExp : (1 + 2 / hEdgeCertified) < Real.exp (148 / 1000 : ℝ) := by
+  · have hMuUpper : plaquetteCutsetMu < (6116 / 100 : ℝ) := by
+      unfold plaquetteCutsetMu
+      norm_num
+    have hMuPos : (1 : ℝ) < plaquetteCutsetMu := by
+      unfold plaquetteCutsetMu
+      norm_num
+    refine ⟨?_, ?_, by norm_num, by norm_num, ?_, ?_⟩
+    · have hArgPos : (0 : ℝ) < 1 + 2 / hEdgeKernelU4 := by positivity
+      have hExp : (1 + 2 / hEdgeKernelU4) < Real.exp (148 / 1000 : ℝ) := by
         have hCub := exp_ge_cubic (148 / 1000 : ℝ) (by norm_num)
-        have h2h : 2 / hEdgeCertified < 2 / (1255 / 100 : ℝ) :=
-          div_lt_div_of_pos_left (by norm_num) (by norm_num) hhE
+        have h2h : 2 / hEdgeKernelU4 < 2 / (1255 / 100 : ℝ) :=
+          div_lt_div_of_pos_left (by norm_num) (by norm_num) hhE1255
         linarith
-      have hLog : Real.log (1 + 2 / hEdgeCertified) < (148 / 1000 : ℝ) :=
+      have hLog : Real.log (1 + 2 / hEdgeKernelU4) < (148 / 1000 : ℝ) :=
         (Real.log_lt_iff_lt_exp hArgPos).mpr hExp
       linarith
-    · have hArgPos : (0 : ℝ) < 1 + 3 / hEdgeCertified := by positivity
-      have hExp : (1 + 3 / hEdgeCertified) < Real.exp (215 / 1000 : ℝ) := by
+    · have hArgPos : (0 : ℝ) < 1 + 3 / hEdgeKernelU4 := by positivity
+      have hExp : (1 + 3 / hEdgeKernelU4) < Real.exp (215 / 1000 : ℝ) := by
         have hCub := exp_ge_cubic (215 / 1000 : ℝ) (by norm_num)
-        have h3h : 3 / hEdgeCertified < 3 / (1255 / 100 : ℝ) :=
-          div_lt_div_of_pos_left (by norm_num) (by norm_num) hhE
+        have h3h : 3 / hEdgeKernelU4 < 3 / (1255 / 100 : ℝ) :=
+          div_lt_div_of_pos_left (by norm_num) (by norm_num) hhE1255
         linarith
       exact (Real.log_lt_iff_lt_exp hArgPos).mpr hExp
+    · have hArgPos : (0 : ℝ) < 2 * plaquetteCutsetMu - 1 := by linarith
+      have hStep : (161605 / 100000 : ℝ) ≤ Real.exp (48 / 100 : ℝ) := by
+        have h5 := exp_ge_deg5 (48 / 100 : ℝ) (by norm_num)
+        linarith
+      have hPow : ((161605 / 100000 : ℝ) ^ 10) ≤ Real.exp (480 / 100 : ℝ) := by
+        have hEq : Real.exp (480 / 100 : ℝ) = (Real.exp (48 / 100 : ℝ)) ^ 10 := by
+          rw [← Real.exp_nat_mul]; norm_num
+        rw [hEq]
+        exact pow_le_pow_left₀ (by norm_num) hStep 10
+      have hNum : (2 * plaquetteCutsetMu - 1) < (161605 / 100000 : ℝ) ^ 10 := by
+        have hP : (12149 / 100 : ℝ) < (161605 / 100000 : ℝ) ^ 10 := by norm_num
+        linarith
+      have hLog : Real.log (2 * plaquetteCutsetMu - 1) < (480 / 100 : ℝ) :=
+        (Real.log_lt_iff_lt_exp hArgPos).mpr (lt_of_lt_of_le hNum hPow)
+      linarith
+    · have hArgPos : (0 : ℝ) < 3 * plaquetteCutsetMu - 2 := by linarith
+      have hStep : (168368 / 100000 : ℝ) ≤ Real.exp (521 / 1000 : ℝ) := by
+        have h5 := exp_ge_deg5 (521 / 1000 : ℝ) (by norm_num)
+        linarith
+      have hPow : ((168368 / 100000 : ℝ) ^ 10) ≤ Real.exp (521 / 100 : ℝ) := by
+        have hEq : Real.exp (521 / 100 : ℝ) = (Real.exp (521 / 1000 : ℝ)) ^ 10 := by
+          rw [← Real.exp_nat_mul]; norm_num
+        rw [hEq]
+        exact pow_le_pow_left₀ (by norm_num) hStep 10
+      have hNum : (3 * plaquetteCutsetMu - 2) < (168368 / 100000 : ℝ) ^ 10 := by
+        have hP : (18300 / 100 : ℝ) < (168368 / 100000 : ℝ) ^ 10 := by norm_num
+        linarith
+      exact (Real.log_lt_iff_lt_exp hArgPos).mpr (lt_of_lt_of_le hNum hPow)
 
 end SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF
 end Vibe

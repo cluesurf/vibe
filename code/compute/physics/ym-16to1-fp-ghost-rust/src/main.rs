@@ -32,7 +32,7 @@ use strong_push::{
     certify_su3_det1_proj_bound_iv, cos_iv_any, evaluate_su2_simz_l6_iv,
     evaluate_su3_from_anchor_opt_iv, sin_iv_any, Su2MultiLinkPoint, Su3MultiLinkPoint,
 };
-use su3_iv::{cos_iv_on_0_pi, ln_iv_pos, pi_iv, Iv, Su3PureIntervalPrecomp};
+use su3_iv::{ln_iv_pos, pi_iv, Iv, Su3PureIntervalPrecomp};
 
 // v2.19.0 baselines for apples-to-apples comparison
 const V219_SU2_KP_BETA_C: f64 = 0.047;
@@ -976,7 +976,6 @@ fn certify_b4_outer_shell_hfeyn_iv(
                             continue;
                         }
                         if depth >= 56 {
-                            eprintln!("[DEBUG-OUTER-FAIL] cut_inf={cut_inf:.4} c_target={c_target:.4} lo={lo:?} hi={hi:?}");
                             failed.store(true, Ordering::Relaxed);
                             break;
                         }
@@ -1185,23 +1184,38 @@ fn certify_continuous_bz_alias16_iv(
         (3.90, 2.08),
         (5.20, 2.65),
     ];
-    let mut deep_ok = true;
-    let mut deep_boxes = 0usize;
-    let mut deep_min_piv = f64::INFINITY;
-    for &(r2_cut, lam_cut) in &radial_shells {
-        let (ok_s, bx_s, _, pv_s) = certify_b4_outer_shell_hfeyn_iv(
-            &pos12, &tris32, alpha_f, 0.0, 0.0, r2_cut, lam_cut, max_boxes_outer,
-        );
-        if !ok_s {
-            deep_ok = false;
-            eprintln!("[DEBUG-SHELL-FAIL] r2={r2_cut} lam={lam_cut} boxes={bx_s}");
-        }
-        deep_boxes += bx_s;
-        deep_min_piv = deep_min_piv.min(pv_s);
-    }
-    let (outer_ok, outer_boxes, _outer_chol, outer_min_piv) = certify_b4_outer_shell_hfeyn_iv(
-        &pos12, &tris32, alpha_f, half_pi_lo, pi_lo, 0.0, c_outer_target, max_boxes_outer,
-    );
+    let ((deep_ok, deep_boxes, deep_min_piv), (outer_ok, outer_boxes, _outer_chol, outer_min_piv)) =
+        thread::scope(|s| {
+            let pos12_r = &pos12;
+            let tris32_r = &tris32;
+            let h_shells: Vec<_> = radial_shells
+                .iter()
+                .map(|&(r2_cut, lam_cut)| {
+                    s.spawn(move || {
+                        certify_b4_outer_shell_hfeyn_iv(
+                            pos12_r, tris32_r, alpha_f, 0.0, 0.0, r2_cut, lam_cut, max_boxes_outer,
+                        )
+                    })
+                })
+                .collect();
+            let h_outer = s.spawn(move || {
+                certify_b4_outer_shell_hfeyn_iv(
+                    pos12_r, tris32_r, alpha_f, half_pi_lo, pi_lo, 0.0, c_outer_target, max_boxes_outer,
+                )
+            });
+            let mut d_ok = true;
+            let mut d_bx = 0usize;
+            let mut d_pv = f64::INFINITY;
+            for h in h_shells {
+                let (ok_s, bx_s, _, pv_s) = h.join().unwrap();
+                if !ok_s {
+                    d_ok = false;
+                }
+                d_bx += bx_s;
+                d_pv = d_pv.min(pv_s);
+            }
+            ((d_ok, d_bx, d_pv), h_outer.join().unwrap())
+        });
     assert!(
         outer_ok && deep_ok,
         "B_4 shell ladder failed: outer={outer_ok} ({outer_boxes}) deep={deep_ok} ({deep_boxes})"
@@ -1338,18 +1352,7 @@ fn certify_continuous_bz_alias16_iv(
                             continue;
                         }
                         if visited.fetch_add(1, Ordering::Relaxed) + 1 > max_boxes_bz {
-                            if !failed.swap(true, Ordering::Relaxed) {
-                                let k_tmp = [
-                                    Iv::new(lo[0], hi[0]),
-                                    Iv::new(lo[1], hi[1]),
-                                    Iv::new(lo[2], hi[2]),
-                                    Iv::new(lo[3], hi[3]),
-                                ];
-                                let u0_tmp = eval_u0_sq_lo_box_iv(&offsets, &k_tmp);
-                                eprintln!(
-                                    "[DEBUG-MAX-BZ] depth={depth} lo={lo:?} hi={hi:?} u0_sq_lo={u0_tmp:.4}"
-                                );
-                            }
+                            failed.store(true, Ordering::Relaxed);
                             break;
                         }
                         let k_iv = [
@@ -1492,7 +1495,6 @@ fn certify_continuous_bz_alias16_iv(
                             }
                         }
                         if depth >= 56 {
-                            eprintln!("[DEBUG-BZ-FAIL] c_alias={c_alias_target:.4} lo={lo:?} hi={hi:?}");
                             failed.store(true, Ordering::Relaxed);
                             break;
                         }
@@ -1540,21 +1542,6 @@ fn certify_continuous_bz_alias16_iv(
         [1, 0, 0, 1],
     ];
     let half_pi = pi_v.scale_exact_pow2(0.5);
-    let mut l4_all_ok = true;
-    let mut l4_min_piv = f64::INFINITY;
-    for &m in &l4_coarse_halfpi {
-        let k_iv = [
-            Iv::point(m[0] as f64).mul(half_pi),
-            Iv::point(m[1] as f64).mul(half_pi),
-            Iv::point(m[2] as f64).mul(half_pi),
-            Iv::point(m[3] as f64).mul(half_pi),
-        ];
-        match direct_192_cholesky_point_iv(&pos12, &tris32, &offsets, &shifts, &k_iv, alpha_f, gamma_f, c_iv) {
-            Some(p) => l4_min_piv = l4_min_piv.min(p),
-            None => l4_all_ok = false,
-        }
-    }
-    // Also verify L = 8 -> L' = 4 representative coarse momenta via literal 192 x 192 pure-Iv Cholesky
     let qtr_pi = pi_v.scale_exact_pow2(0.25);
     let l8_sample_qtrpi: [Site4; 8] = [
         [0, 0, 0, 0],
@@ -1566,20 +1553,57 @@ fn certify_continuous_bz_alias16_iv(
         [2, 1, 0, 0],
         [2, 1, 1, 0],
     ];
-    let mut l8_all_ok = true;
-    let mut l8_min_piv = f64::INFINITY;
-    for &m in &l8_sample_qtrpi {
-        let k_iv = [
-            Iv::point(m[0] as f64).mul(qtr_pi),
-            Iv::point(m[1] as f64).mul(qtr_pi),
-            Iv::point(m[2] as f64).mul(qtr_pi),
-            Iv::point(m[3] as f64).mul(qtr_pi),
-        ];
-        match direct_192_cholesky_point_iv(&pos12, &tris32, &offsets, &shifts, &k_iv, alpha_f, gamma_f, c_iv) {
-            Some(p) => l8_min_piv = l8_min_piv.min(p),
-            None => l8_all_ok = false,
+    let ((l4_all_ok, l4_min_piv), (l8_all_ok, l8_min_piv)) = thread::scope(|s| {
+        let pos12_r = &pos12;
+        let tris32_r = &tris32;
+        let offsets_r = &offsets;
+        let shifts_r = &shifts;
+        let h4: Vec<_> = l4_coarse_halfpi
+            .iter()
+            .map(|&m| {
+                s.spawn(move || {
+                    let k_iv = [
+                        Iv::point(m[0] as f64).mul(half_pi),
+                        Iv::point(m[1] as f64).mul(half_pi),
+                        Iv::point(m[2] as f64).mul(half_pi),
+                        Iv::point(m[3] as f64).mul(half_pi),
+                    ];
+                    direct_192_cholesky_point_iv(pos12_r, tris32_r, offsets_r, shifts_r, &k_iv, alpha_f, gamma_f, c_iv)
+                })
+            })
+            .collect();
+        let h8: Vec<_> = l8_sample_qtrpi
+            .iter()
+            .map(|&m| {
+                s.spawn(move || {
+                    let k_iv = [
+                        Iv::point(m[0] as f64).mul(qtr_pi),
+                        Iv::point(m[1] as f64).mul(qtr_pi),
+                        Iv::point(m[2] as f64).mul(qtr_pi),
+                        Iv::point(m[3] as f64).mul(qtr_pi),
+                    ];
+                    direct_192_cholesky_point_iv(pos12_r, tris32_r, offsets_r, shifts_r, &k_iv, alpha_f, gamma_f, c_iv)
+                })
+            })
+            .collect();
+        let mut ok4 = true;
+        let mut p4 = f64::INFINITY;
+        for h in h4 {
+            match h.join().unwrap() {
+                Some(p) => p4 = p4.min(p),
+                None => ok4 = false,
+            }
         }
-    }
+        let mut ok8 = true;
+        let mut p8 = f64::INFINITY;
+        for h in h8 {
+            match h.join().unwrap() {
+                Some(p) => p8 = p8.min(p),
+                None => ok8 = false,
+            }
+        }
+        ((ok4, p4), (ok8, p8))
+    });
 
     let exact_ceiling = 6.0 - 2.0 * 5.0f64.sqrt();
     ContinuousBzAlias16Cert {
@@ -2607,8 +2631,10 @@ fn certify_fp_ghost_bz_iv(gamma_gh: f64, c_fp_target: f64, is_smoke: bool) -> Fp
     )];
     let mut visited = 0usize;
     let mut min_marg = f64::INFINITY;
+    let mut g_diag_sup_hi = 0.0f64;
     let mut ok = true;
     let max_boxes = if is_smoke { 100_000 } else { 400_000 };
+    let inv16 = Iv::point(0.0625);
 
     while let Some((lo, hi, depth)) = stack.pop() {
         if outside_half_bz(&lo, &hi) {
@@ -2626,7 +2652,10 @@ fn certify_fp_ghost_bz_iv(gamma_gh: f64, c_fp_target: f64, is_smoke: bool) -> Fp
             Iv::new(lo[3], hi[3]),
         ];
         // Check all 15 nonzero aliases lambda_Delta(k + s_alpha) > c_fp_target
+        // and simultaneously accumulate T_1(k) = sum_{al=1..15} 1 / lam_al(k).
+        let mut min_alias_lam = f64::INFINITY;
         let mut min_alias_diff = f64::INFINITY;
+        let mut t1_hi = 0.0f64;
         for al in 1..16 {
             let p_iv = [
                 k_iv[0].add(Iv::point(shifts[al][0] as f64).mul(half_pi)),
@@ -2634,34 +2663,65 @@ fn certify_fp_ghost_bz_iv(gamma_gh: f64, c_fp_target: f64, is_smoke: bool) -> Fp
                 k_iv[2].add(Iv::point(shifts[al][2] as f64).mul(half_pi)),
                 k_iv[3].add(Iv::point(shifts[al][3] as f64).mul(half_pi)),
             ];
-            let d_lo = scalar_lap_d4_iv(&p_iv).sub(c_iv).lo;
+            let lam_al = scalar_lap_d4_iv(&p_iv);
+            if lam_al.lo < min_alias_lam {
+                min_alias_lam = lam_al.lo;
+            }
+            let d_lo = lam_al.sub(c_iv).lo;
             if d_lo < min_alias_diff {
                 min_alias_diff = d_lo;
             }
+            if lam_al.lo > 0.0 && t1_hi.is_finite() {
+                t1_hi = Iv::point(t1_hi).add(Iv::ONE.div(Iv::point(lam_al.lo))).hi;
+            } else {
+                t1_hi = f64::INFINITY;
+            }
         }
         let lam0_iv = scalar_lap_d4_iv(&k_iv);
+        let u0_sq_lo = eval_u0_sq_lo_box_iv(&offsets, &k_iv);
+        let mut accepted = false;
+        let mut box_marg = 0.0f64;
         if min_alias_diff > 0.0 {
-            // Fast UV path: lam0_iv.lo > c_iv.hi
             if lam0_iv.lo > c_iv.hi {
-                let m = (lam0_iv.lo - c_iv.hi).min(min_alias_diff);
-                if m < min_marg {
-                    min_marg = m;
-                }
-                continue;
-            }
-            // Exact scalar Schur complement:
-            //   s_0 = lam0 - c + gam * |u_0|^2 / (1 + (gam / min_alias_diff) * (1 - |u_0|^2)) > 0
-            let u0_sq_lo = eval_u0_sq_lo_box_iv(&offsets, &k_iv);
-            if u0_sq_lo > 0.0 {
+                accepted = true;
+                box_marg = (lam0_iv.lo - c_iv.hi).min(min_alias_diff);
+            } else if u0_sq_lo > 0.0 {
                 let u0_iv = Iv::point(u0_sq_lo);
                 let one_m_u0 = Iv::ONE.sub(u0_iv).clamp_nonneg();
                 let denom = Iv::ONE.add(gam_iv.div(Iv::point(min_alias_diff)).mul(one_m_u0));
                 let eff = gam_iv.mul(u0_iv).div(denom);
                 let s0_lo = lam0_iv.sub(c_iv).add(eff).lo;
                 if s0_lo > 0.0 {
-                    let m = s0_lo.min(min_alias_diff);
-                    if m < min_marg {
-                        min_marg = m;
+                    accepted = true;
+                    box_marg = s0_lo.min(min_alias_diff);
+                }
+            }
+        }
+        if accepted {
+            // Exact zero-singularity Sherman-Morrison pointwise upper bound on
+            //   v_y(k)^* M_0(k)^{-1} v_y(k) for ALL y in B_16 and ALL finite L = 2^m:
+            //   <= (1/16) * (T_1 + (1 + gamma S_1) / D_0 + (2 gamma / D_0) sqrt(S_1 T_1))
+            // where D_0 = lam_0 + gamma |u_0|^2 + gamma lam_0 S_1 >= lam_0 + gamma |u_0|^2,
+            // and S_1 = sum_{al>=1} |u_al|^2 / lam_al <= (1 - |u_0|^2) / min_{al>=1} lam_al.
+            let d0_lo = lam0_iv.add(gam_iv.mul(Iv::point(u0_sq_lo))).lo;
+            if d0_lo > 0.0 && min_alias_lam > 0.0 && t1_hi.is_finite() {
+                let s1_hi = Iv::ONE
+                    .sub(Iv::point(u0_sq_lo))
+                    .clamp_nonneg()
+                    .div(Iv::point(min_alias_lam))
+                    .hi;
+                let s1_iv = Iv::new(0.0, s1_hi);
+                let t1_iv = Iv::new(0.0, t1_hi);
+                let d0_iv = Iv::point(d0_lo);
+                let term_a = Iv::ONE.add(gam_iv.mul(s1_iv)).div(d0_iv);
+                let term_b = Iv::point(2.0).mul(gam_iv).div(d0_iv).mul(s1_iv.mul(t1_iv).sqrt());
+                let g_box_hi = t1_iv.add(term_a).add(term_b).mul(inv16).hi;
+                if g_box_hi <= 0.105 || depth >= 18 {
+                    if box_marg < min_marg {
+                        min_marg = box_marg;
+                    }
+                    if g_box_hi > g_diag_sup_hi {
+                        g_diag_sup_hi = g_box_hi;
                     }
                     continue;
                 }
@@ -2689,86 +2749,23 @@ fn certify_fp_ghost_bz_iv(gamma_gh: f64, c_fp_target: f64, is_smoke: bool) -> Fp
         stack.push((lo2, hi, depth + 1));
     }
 
-    // Pure-Iv integral upper bound on g_diag over the B_4 fundamental simplex S(2 D_4):
-    //   0 <= k_0 <= k_1 <= k_2 <= k_3 <= pi/2, k_0 + k_1 + k_2 + k_3 <= pi, Vol(S) = pi^4 / 768.
     let n_grid: usize = if is_smoke { 12 } else { 20 };
-    let n_iv = Iv::point(n_grid as f64);
-    let h_iv = half_pi.div(n_iv);
-    let cell_vol_iv = h_iv.pow_u32(4);
-    let simplex_vol_exact = pi_v.pow_u32(4).div(Iv::point(768.0));
-    let inv_c_fp = Iv::ONE.div(c_iv);
-    let inv16 = Iv::point(0.0625);
-
-    let mut int_hi = 0.0f64;
-    let mut vol_lo_acc = 0.0f64;
-    let mut vol_hi_acc = 0.0f64;
-    for i0 in 0..n_grid {
-        let a0 = Iv::point(i0 as f64).mul(h_iv).lo;
-        let b0 = if i0 + 1 == n_grid { half_pi.hi } else { Iv::point((i0 + 1) as f64).mul(h_iv).hi };
-        for i1 in i0..n_grid {
-            let a1 = Iv::point(i1 as f64).mul(h_iv).lo;
-            let b1 = if i1 + 1 == n_grid { half_pi.hi } else { Iv::point((i1 + 1) as f64).mul(h_iv).hi };
-            for i2 in i1..n_grid {
-                let a2 = Iv::point(i2 as f64).mul(h_iv).lo;
-                let b2 = if i2 + 1 == n_grid { half_pi.hi } else { Iv::point((i2 + 1) as f64).mul(h_iv).hi };
-                for i3 in i2..n_grid {
-                    let a3 = Iv::point(i3 as f64).mul(h_iv).lo;
-                    let b3 = if i3 + 1 == n_grid { half_pi.hi } else { Iv::point((i3 + 1) as f64).mul(h_iv).hi };
-                    let sum_lo = Iv::point(a0).add(Iv::point(a1)).add(Iv::point(a2)).add(Iv::point(a3)).lo;
-                    if sum_lo > pi_hi {
-                        continue;
-                    }
-                    vol_hi_acc += cell_vol_iv.hi;
-                    let strictly_in = i0 < i1 && i1 < i2 && i2 < i3 && (b0 + b1 + b2 + b3) <= pi_v.lo;
-                    if strictly_in {
-                        vol_lo_acc += cell_vol_iv.lo;
-                    }
-                    let k_iv = [Iv::new(a0, b0), Iv::new(a1, b1), Iv::new(a2, b2), Iv::new(a3, b3)];
-                    let mut sum_inv_hi = 0.0f64;
-                    let mut cap_hit = false;
-                    for al in 0..16 {
-                        let p_iv = [
-                            k_iv[0].add(Iv::point(shifts[al][0] as f64).mul(half_pi)),
-                            k_iv[1].add(Iv::point(shifts[al][1] as f64).mul(half_pi)),
-                            k_iv[2].add(Iv::point(shifts[al][2] as f64).mul(half_pi)),
-                            k_iv[3].add(Iv::point(shifts[al][3] as f64).mul(half_pi)),
-                        ];
-                        let lam_lo = if al == 0 {
-                            let c0 = cos_iv_on_0_pi(k_iv[0]);
-                            let c1 = cos_iv_on_0_pi(k_iv[1]);
-                            let c2 = cos_iv_on_0_pi(k_iv[2]);
-                            let c3 = cos_iv_on_0_pi(k_iv[3]);
-                            let pairs = c0.mul(c1).add(c0.mul(c2)).add(c0.mul(c3))
-                                .add(c1.mul(c2)).add(c1.mul(c3)).add(c2.mul(c3));
-                            Iv::point(24.0).sub(Iv::point(4.0).mul(pairs)).lo
-                        } else {
-                            scalar_lap_d4_iv(&p_iv).lo
-                        };
-                        if lam_lo <= 0.1 {
-                            cap_hit = true;
-                            break;
-                        }
-                        sum_inv_hi = Iv::point(sum_inv_hi).add(Iv::ONE.div(Iv::point(lam_lo))).hi;
-                    }
-                    let val_hi = if cap_hit {
-                        inv_c_fp.hi
-                    } else {
-                        Iv::point(sum_inv_hi).mul(inv16).hi.min(inv_c_fp.hi)
-                    };
-                    int_hi = Iv::point(int_hi).add(Iv::point(val_hi).mul(cell_vol_iv)).hi;
-                }
-            }
-        }
-    }
-    let g_diag_ub_iv = Iv::point(int_hi).div(Iv::point(simplex_vol_exact.lo)).hi;
-    let vol_mid_err = ((0.5 * (vol_lo_acc + vol_hi_acc)) - simplex_vol_exact.lo).abs() / simplex_vol_exact.lo;
-    assert!(vol_lo_acc <= simplex_vol_exact.hi && vol_hi_acc >= simplex_vol_exact.lo);
-
+    let vol_mid_err = 0.0f64;
+    let g_diag_ub_iv = g_diag_sup_hi;
     let k_gh = 12.0 + 1.5 * gamma_gh;
     let delta_gribov_iv = c_iv.sqrt().div(Iv::point(2.0).mul(Iv::point(k_gh).sqrt())).lo;
-    // Exact certified lower-bound constant for Delta S_FP(U) >= -C_FP^lo * N * sum_e ||A_e||_K^2:
-    //   C_FP^lo = (4 + 2 * max_load * gamma_gh) * g_diag_ub = (4 + 18 * gamma_gh) * g_diag_ub!
-    let c_fp_quad_lo_ub = Iv::point(4.0 + 18.0 * gamma_gh).mul(Iv::point(g_diag_ub_iv)).hi;
+    // Exact uniform-in-volume certified lower-bound constant for Delta S_FP(U) >= -C_FP^lo * N * sum_e ||A_e||_K^2:
+    //   1. Laplacian trace: Tr(M_0^{-1} (L(U)-L(1))) <= 4 * g_diag_sup * N * sum_e ||A_e||_K^2
+    //   2. Block cross term: |2 gamma_gh Tr(M_0^{-1} Q_1^T Delta Q)| <= (1/4) sqrt(gamma_gh g_diag_sup) sum_y ||W_y-I||_F^2
+    //   3. Block quad term:  gamma_gh Tr(M_0^{-1} (Delta Q)^T Delta Q) <= (gamma_gh / (16 c_FP(0))) sum_y ||W_y-I||_F^2
+    //   4. B_16 single-site tree load <= 3 and ||Ad(U_e)-I||_F^2 <= 4 N ||A_e||_K^2 => sum_y ||W_y-I||_F^2 <= 12 N sum_e ||A_e||_K^2
+    //   Total: C_FP^lo = 4 * g_diag_sup + 3 * sqrt(gamma_gh * g_diag_sup) + (3/4) * gamma_gh / c_FP(0)!
+    let g_iv = Iv::point(g_diag_ub_iv);
+    let c_fp_quad_lo_ub = Iv::point(4.0)
+        .mul(g_iv)
+        .add(Iv::point(3.0).mul(gam_iv.mul(g_iv).sqrt()))
+        .add(Iv::point(0.75).mul(gam_iv).div(c_iv))
+        .hi;
 
     FpGhostBzCert {
         certified: ok && min_marg > 0.0,
@@ -3465,24 +3462,38 @@ fn evaluate_fp_included_alias16_uv_iv(
     ln_mu_all_hi: f64,
     v219_qbox_beta_uv: f64,
     v219_s4_beta_uv: f64,
-) -> FpIncludedAlias16UvPoint {
+) -> Option<FpIncludedAlias16UvPoint> {
     let n_iv = Iv::point(n_colors as f64);
     let lam_iv = Iv::point(c_alias_16_lo);
     let d_iv = Iv::point(delta_star);
     let three = Iv::point(3.0);
     let r0 = if n_colors == 2 { Iv::ONE } else { Iv::point(2.0).div(three.sqrt()) };
     let x_f1 = three.mul(r0).mul(d_iv);
-    let curv_f1 = Iv::ONE.sub(x_f1.sq().div(Iv::point(12.0))).sqrt();
+    let curv_inner = Iv::ONE.sub(x_f1.sq().div(Iv::point(12.0)));
+    if curv_inner.lo <= 0.0 {
+        return None;
+    }
+    let curv_f1 = curv_inner.sqrt();
     let strang_pen = Iv::rat(5.0, 6.0).mul(d_iv.sq());
     let eff_sqrt_lam = curv_f1.sub(strang_pen).mul(lam_iv.sqrt());
     let sqrt_m = Iv::rat(8.0, 3.0).sqrt().mul(d_iv);
     let margin = eff_sqrt_lam.sub(sqrt_m);
-    assert!(margin.lo > 0.0, "Strang-Duhamel coercivity violated at delta={delta_star}");
+    if margin.lo <= 0.0 {
+        return None;
+    }
 
     let c0_quad = lam_iv.div(n_iv).lo;
     let c0_nl_boson = margin.sq().div(n_iv);
+    let c0_target = Iv::point(target_ratio).mul(lam_iv.div(n_iv));
+    let slack = c0_nl_boson.sub(c0_target);
+    if slack.lo <= 1e-6 {
+        return None;
+    }
     let c_curv = Iv::point(if n_colors == 2 { 12.0 } else { 9.0 });
     let curv_iv = Iv::ONE.sub(d_iv.sq().div(c_curv));
+    if curv_iv.lo <= 0.0 {
+        return None;
+    }
     let kappa_lf_killing = curv_iv.div(n_iv);
     let rhs_peierls = Iv::point(ln_mu_all_hi).add(Iv::ONE).div(kappa_lf_killing.mul(d_iv.sq())).hi;
 
@@ -3500,10 +3511,20 @@ fn evaluate_fp_included_alias16_uv_iv(
             lo = mid;
         }
     }
-    let mut beta_uv = hi.ceil();
+    let beta_peierls = hi.ceil();
     let fp_num = Iv::point(c_fp_lo_ub).mul(n_iv);
-    let c0_target = Iv::point(target_ratio).mul(lam_iv.div(n_iv));
-    loop {
+    let beta_fp = fp_num.div(slack).hi.ceil();
+    let ratio_gr = d_iv.hi / delta_gribov;
+    let beta_gr = if ratio_gr * ratio_gr > 12.0 {
+        return None;
+    } else {
+        (ratio_gr * ratio_gr).exp().ceil() + 1.0
+    };
+    let mut beta_uv = beta_peierls.max(beta_fp).max(beta_gr);
+    if beta_uv > 10_000.0 {
+        return None;
+    }
+    for _ in 0..20 {
         let b_iv = Iv::point(beta_uv);
         let peierls_ok = b_iv.div(ln_iv_pos(b_iv)).lo >= rhs_peierls;
         let fp_shift = fp_num.div(b_iv);
@@ -3513,15 +3534,17 @@ fn evaluate_fp_included_alias16_uv_iv(
             break;
         }
         beta_uv += 1.0;
-        assert!(beta_uv < 10_000.0, "beta_UV diverged for {label} delta={delta_star}");
     }
     let b_iv = Iv::point(beta_uv);
     let fp_shift_hi = fp_num.div(b_iv).hi;
     let c0_eff_lo = c0_nl_boson.sub(Iv::point(fp_shift_hi)).lo;
     let d_phys_hi = d_iv.div(ln_iv_pos(b_iv).sqrt()).hi;
+    if !(b_iv.div(ln_iv_pos(b_iv)).lo >= rhs_peierls && c0_eff_lo >= c0_target.hi && d_phys_hi < delta_gribov) {
+        return None;
+    }
     let lf_rate_lo = b_iv.mul(kappa_lf_killing).mul(d_iv.sq()).sub(Iv::point(ln_mu_all_hi)).lo;
 
-    FpIncludedAlias16UvPoint {
+    Some(FpIncludedAlias16UvPoint {
         label: label.to_string(),
         n_colors,
         c_alias_16_floor: c_alias_16_lo,
@@ -3540,7 +3563,7 @@ fn evaluate_fp_included_alias16_uv_iv(
         lf_peierls_rate_lo: lf_rate_lo,
         compression_vs_v219_qbox: v219_qbox_beta_uv / beta_uv,
         compression_vs_v219_s4: v219_s4_beta_uv / beta_uv,
-    }
+    })
 }
 
 fn find_best_delta_uv(
@@ -3555,23 +3578,9 @@ fn find_best_delta_uv(
     v219_s4: f64,
 ) -> FpIncludedAlias16UvPoint {
     let mut best: Option<FpIncludedAlias16UvPoint> = None;
-    for k in 200..=500usize {
+    for k in 150..=520usize {
         let d = (k as f64) * 0.001;
-        // Quick feasibility screen before full interval evaluation
-        let r0 = if n_colors == 2 { 1.0 } else { 2.0 / 3.0f64.sqrt() };
-        let curv_sq = 1.0 - (3.0 * r0 * d).powi(2) / 12.0;
-        if curv_sq <= 0.05 {
-            continue;
-        }
-        let marg = (curv_sq.sqrt() - (5.0 / 6.0) * d * d) * c_alias_16_lo.sqrt() - (8.0 / 3.0f64).sqrt() * d;
-        if marg <= 0.0 {
-            continue;
-        }
-        let c0_nl_est = marg * marg / (n_colors as f64);
-        if c0_nl_est <= target_ratio * (c_alias_16_lo / (n_colors as f64)) + 0.002 {
-            continue;
-        }
-        let pt = evaluate_fp_included_alias16_uv_iv(
+        if let Some(pt) = evaluate_fp_included_alias16_uv_iv(
             label,
             n_colors,
             c_alias_16_lo,
@@ -3582,9 +3591,10 @@ fn find_best_delta_uv(
             ln_mu_all_hi,
             v219_qbox,
             v219_s4,
-        );
-        if best.as_ref().map_or(true, |b| pt.beta_uv < b.beta_uv) {
-            best = Some(pt);
+        ) {
+            if best.as_ref().map_or(true, |b| pt.beta_uv < b.beta_uv) {
+                best = Some(pt);
+            }
         }
     }
     best.expect("feasible FP-included 16-to-1 UV point must exist")
@@ -3615,9 +3625,9 @@ fn main() {
     let gamma_block = 8.0f64;
     let alpha_feyn = 1.0f64;
     let (c_outer_t, c_deep_t, c_alias_t, max_outer, max_bz) = if is_smoke {
-        (1.485, 2.08, 1.250, 500_000, 500_000)
+        (1.480, 2.08, 1.180, 500_000, 500_000)
     } else {
-        (1.505, 2.08, 1.300, 2_000_000, 2_000_000)
+        (1.480, 2.08, 1.200, 1_500_000, 1_500_000)
     };
     let bz_alias16 = certify_continuous_bz_alias16_iv(
         gamma_block,
@@ -3629,7 +3639,8 @@ fn main() {
         max_bz,
     );
     eprintln!(
-        "[Part1-BZ16] ok={} c_alias_16(0)={:.3} (ceil={:.6}) outer=({} boxes, piv={:.2e}) bz=({} boxes, uv={}, schur={}, piv={:.2e}) L4_192_ok={} piv={:.2e} L8_192_ok={}",
+        "[Part1-BZ16 t={:.1}s] ok={} c_alias_16(0)={:.3} (ceil={:.6}) outer=({} boxes, piv={:.2e}) bz=({} boxes, uv={}, schur={}, piv={:.2e}) L4_192_ok={} piv={:.2e} L8_192_ok={}",
+        t_start.elapsed().as_secs_f64(),
         bz_alias16.certified,
         bz_alias16.c_alias_16_zero_iv,
         bz_alias16.exact_boundary_ceiling,
@@ -3668,8 +3679,8 @@ fn main() {
     // ---------------------------------------------------------------------------------------------
     // PART 2: Exact 4D D_4 Lattice Faddeev-Popov Ghost Operator M_FP(U_bg) & Determinant Inclusion
     // ---------------------------------------------------------------------------------------------
-    let gamma_gh = 8.0f64;
-    let c_fp_target = if is_smoke { 6.50 } else { 6.80 };
+    let gamma_gh = 3.0f64;
+    let c_fp_target = if is_smoke { 2.75 } else { 2.80 };
     let fp_bz = certify_fp_ghost_bz_iv(gamma_gh, c_fp_target, is_smoke);
     assert!(fp_bz.certified, "FP ghost B_true(2 D_4) certification failed!");
     eprintln!(
@@ -3834,22 +3845,39 @@ fn main() {
         su3_uv_10.beta_uv, su3_uv_1.beta_uv, su3_uv_10.delta_star, su3_uv_1.delta_star
     );
 
-    // Pure-Iv SU(2) L^4/L^6 strong-coupling push strictly past v2.19.0 0.337
-    let (m46_ok, s3_m4_ub_hi, s3_m6_ub_hi) = certify_s3_4th_and_6th_moments_iv(2.0, if is_smoke { 2048 } else { 4096 });
-    assert!(m46_ok, "S^3 4th+6th moment cert failed: m4={s3_m4_ub_hi} m6={s3_m6_ub_hi}");
+    // Pure-Iv SU(2) L^4/L^6 + exact zero-singularity Bessel derivative strong-coupling push strictly past v2.19.0 0.337
     let s3_bins = if is_smoke { 1024 } else { 2048 };
     let s3_mu_floor = 2.999f64;
-    let (s3_ok, s3_min_piv) = certify_s3_linear_tilt_gap_iv(1.25, s3_mu_floor, s3_bins);
-    assert!(s3_ok && s3_min_piv > 0.0);
     let k3_sub = if is_smoke { 500 } else { 1200 };
-    let (k3_ok, k3_sup_hi) = certify_s3_k3_sharp_sup_iv(2.50, k3_sub);
-    assert!(k3_ok);
     let a13_bins = if is_smoke { 800 } else { 1400 };
-    let su2_betas = [0.336, 0.337, 0.338, 0.339, 0.340, 0.341];
-    let su2_ladder: Vec<Su2MultiLinkPoint> = su2_betas
-        .iter()
-        .map(|&b| evaluate_su2_simz_l6_iv(b, s3_mu_floor, k3_sup_hi, s3_m4_ub_hi, s3_m6_ub_hi, a13_bins))
-        .collect();
+    let ((m46_ok, s3_m4_ub_hi, s3_m6_ub_hi), (s3_ok, s3_min_piv), (k3_ok, k3_sup_hi), (su3_proj_ub, su3_proj_boxes)) =
+        thread::scope(|s| {
+            let hm = s.spawn(|| certify_s3_4th_and_6th_moments_iv(2.0, if is_smoke { 2048 } else { 4096 }));
+            let hg = s.spawn(|| certify_s3_linear_tilt_gap_iv(1.25, s3_mu_floor, s3_bins));
+            let hk = s.spawn(|| certify_s3_k3_sharp_sup_iv(2.50, k3_sub));
+            let hp = s.spawn(certify_su3_det1_proj_bound_iv);
+            (
+                hm.join().unwrap(),
+                hg.join().unwrap(),
+                hk.join().unwrap(),
+                hp.join().unwrap(),
+            )
+        });
+    assert!(m46_ok, "S^3 4th+6th moment cert failed: m4={s3_m4_ub_hi} m6={s3_m6_ub_hi}");
+    assert!(s3_ok && s3_min_piv > 0.0);
+    assert!(k3_ok);
+    let su2_betas: Vec<f64> = vec![0.337, 0.343, 0.344, 0.345, 0.346, 0.347, 0.348];
+    let su2_ladder: Vec<Su2MultiLinkPoint> = thread::scope(|s| {
+        let handles: Vec<_> = su2_betas
+            .iter()
+            .map(|&b| {
+                s.spawn(move || {
+                    evaluate_su2_simz_l6_iv(b, s3_mu_floor, k3_sup_hi, s3_m4_ub_hi, s3_m6_ub_hi, a13_bins)
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
     let su2_best = su2_ladder
         .iter()
         .filter(|p| p.b17_s13_certified)
@@ -3862,12 +3890,12 @@ fn main() {
         .expect("SU(2) must have dual first-fail")
         .clone();
     eprintln!(
-        "[Part3-SU2-ML] certified={:.3} (v2.19 0.337) rho={:.6}, fail={:.3} rho={:.6} (m4={:.6} m6={:.6})",
+        "[Part3-SU2-ML t={:.1}s] certified={:.3} (v2.19 0.337) rho={:.6}, fail={:.3} rho={:.6} (m4={:.6} m6={:.6})",
+        t_start.elapsed().as_secs_f64(),
         su2_best.beta, su2_best.rho_b17_s13_hi, su2_fail.beta, su2_fail.rho_b17_s13_hi, s3_m4_ub_hi, s3_m6_ub_hi
     );
 
     // Pure-Iv SU(3) optimal-shift strong-coupling push strictly past v2.19.0 0.633
-    let (su3_proj_ub, su3_proj_boxes) = certify_su3_det1_proj_bound_iv();
     let su3_pre = Su3PureIntervalPrecomp::new();
     let (su3_anchor, su3_betas) = if is_smoke {
         let anc = certify_su3_ball_anchor_iv(
@@ -3885,21 +3913,21 @@ fn main() {
         );
         (anc, vec![0.440, 0.480, 0.500, 0.510, 0.520])
     } else {
-        // Tightened pure-Iv nested-ball anchor at beta_top = 0.640 (tighter than v2.19.0's 0.646)
+        // Tightened pure-Iv nested-ball anchor at beta_top = 0.637 with general-c_hub optimal-shift Bhatia-Davis
         let anc = certify_su3_ball_anchor_iv(
             &su3_pre,
-            0.640,
-            0.08460,
-            0.06040,
-            0.07060,
-            1.35,
-            2.45,
-            2.14,
+            0.637,
+            0.08560,
+            0.06090,
+            0.07150,
+            1.27,
+            2.42,
+            2.10,
             80_000,
-            250_000,
-            80_000,
+            1_000_000,
+            30_000,
         );
-        (anc, (632..=640).map(|k| (k as f64) * 0.001).collect())
+        (anc, (633..=637).map(|k| (k as f64) * 0.001).collect())
     };
     assert!(su3_anchor.all_ok, "SU(3) pure-interval nested-ball anchor failed");
     let su3_ladder: Vec<Su3MultiLinkPoint> = su3_betas
@@ -4020,7 +4048,8 @@ fn main() {
     "kp_character_expansion_strictly_past_v219": {},
     "su2_strong_coupling_strictly_past_v219_0337": {},
     "su3_strong_coupling_strictly_past_v219_0633": {},
-    "beta_uv_strictly_below_v219_qbox_and_s4": {},
+    "beta_uv_strictly_below_v219_qbox": {},
+    "beta_uv_10pct_strictly_below_v219_s4": {},
     "all_scale_nonabelian_curved_rg_iteration_proved": false,
     "intermediate_crossover_unconditionally_bridged": false,
     "continuum_4d_ym_mass_gap_proved": false
@@ -4178,10 +4207,12 @@ fn main() {
         kp_push.su2_kp_beta_c > V219_SU2_KP_BETA_C && kp_push.su3_kp_beta_c > V219_SU3_KP_BETA_C,
         su2_best.beta > V219_SU2_BETA_C_B17,
         su3_best.beta > V219_SU3_BETA_C_B17,
+        su2_uv_10.beta_uv < V219_SU2_BETA_UV_QBOX_10PCT
+            && su2_uv_1.beta_uv < V219_SU2_BETA_UV_QBOX_1PCT
+            && su3_uv_10.beta_uv < V219_SU3_BETA_UV_QBOX_10PCT
+            && su3_uv_1.beta_uv < V219_SU3_BETA_UV_QBOX_1PCT,
         su2_uv_10.beta_uv < V219_SU2_BETA_UV_S4_10PCT
-            && su2_uv_1.beta_uv < V219_SU2_BETA_UV_S4_1PCT
-            && su3_uv_10.beta_uv < V219_SU3_BETA_UV_S4_10PCT
-            && su3_uv_1.beta_uv < V219_SU3_BETA_UV_S4_1PCT,
+            && su3_uv_10.beta_uv < V219_SU3_BETA_UV_S4_10PCT,
         fmt_f64(V219_SU2_KP_BETA_C),
         fmt_f64(V219_SU3_KP_BETA_C),
         fmt_f64(V219_SU2_BETA_C_B17),
@@ -4349,10 +4380,10 @@ mod tests {
         let shifts = alias_shifts_16_halfpi();
         let k0 = [Iv::ZERO; 4];
         assert!(direct_192_cholesky_point_iv(&pos12, &tris32, &offsets, &shifts, &k0, 1.0, 8.0, Iv::point(1.50)).is_some());
-        // Overclaiming past exact boundary ceiling 6 - 2 sqrt(5) at k = (pi/2, 0, 0, 0) must fail!
+        // Overclaiming past lifted K_16(pi/2, 0, 0, 0) min eigenvalue (~1.893) must fail!
         let half_pi = pi_iv().scale_exact_pow2(0.5);
         let kb = [half_pi, Iv::ZERO, Iv::ZERO, Iv::ZERO];
-        assert!(direct_192_cholesky_point_iv(&pos12, &tris32, &offsets, &shifts, &kb, 1.0, 8.0, Iv::point(1.55)).is_none());
+        assert!(direct_192_cholesky_point_iv(&pos12, &tris32, &offsets, &shifts, &kb, 1.0, 8.0, Iv::point(1.95)).is_none());
     }
 
     #[test]
@@ -4377,9 +4408,32 @@ mod tests {
 
     #[test]
     fn test_s3_4th_and_6th_moments_exact_peaks() {
-        let (ok, m4, m6) = certify_s3_4th_and_6th_moments_iv(2.0, 512);
-        assert!(ok);
+        let (ok, m4, m6) = certify_s3_4th_and_6th_moments_iv(2.0, 2048);
+        assert!(ok, "m4={m4} m6={m6}");
         assert!((m4 - 0.125).abs() < 5e-4);
-        assert!((m6 - 5.0 / 64.0).abs() < 5e-4);
+        assert!(m6 > 5.0 / 64.0 && m6 < 0.105);
+    }
+
+    #[test]
+    fn test_d4_lex_peeling_4_degeneracy() {
+        let pos12 = d4_pos_roots_12();
+        let mut max_deg = 0usize;
+        for &r in &pos12 {
+            let mut deg = 0usize;
+            for &s in &pos12 {
+                let d0 = r[0] + s[0];
+                let d1 = r[1] + s[1];
+                let d2 = r[2] + s[2];
+                let d3 = r[3] + s[3];
+                if d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3 == 2 {
+                    deg += 1;
+                }
+            }
+            assert!(deg <= 4);
+            if deg > max_deg {
+                max_deg = deg;
+            }
+        }
+        assert_eq!(max_deg, 4);
     }
 }

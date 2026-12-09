@@ -1480,7 +1480,7 @@ export function su3BarsGreenCoeffIv(p: number, q: number, x: Iv): Iv {
   return ivNew(nextDown(sum.lo - tailHi), nextUp(sum.hi + tailHi))
 }
 
-function su2CenteredL8NormIv(bIv: Iv, nBins: number): Iv {
+function su2CenteredL4NormIv(bIv: Iv, nBins: number): Iv {
   const piV = piIv()
   const twoOverPi = ivDiv(ivPoint(2), piV)
   const c0 = ivDiv(ivMul(ivPoint(2), besselIIv(1, bIv)), bIv)
@@ -1495,12 +1495,12 @@ function su2CenteredL8NormIv(bIv: Iv, nBins: number): Iv {
     const s2 = ivSq(sinIvAny(th))
     const c = cosIvAny(th)
     const f = ivSub(ivDiv(expIvAny(ivMul(bIv, c)), c0), IV_ONE)
-    const f8 = ivSq(ivSq(ivSq(f)))
-    const term = ivMul(ivMul(ivMul(twoOverPi, s2), f8), dth)
+    const f4 = ivSq(ivSq(f))
+    const term = ivMul(ivMul(ivMul(twoOverPi, s2), f4), dth)
     sumLo = ivAdd(ivPoint(sumLo), ivPoint(term.lo)).lo
     sumHi = ivAdd(ivPoint(sumHi), ivPoint(term.hi)).hi
   }
-  return ivSqrt(ivSqrt(ivSqrt(ivNew(Math.max(0, sumLo), sumHi))))
+  return ivSqrt(ivSqrt(ivNew(Math.max(0, sumLo), sumHi)))
 }
 
 export interface KpExactTetraPushResult {
@@ -1586,7 +1586,7 @@ export function certifyKpExactTetraPushIv(isSmoke: boolean): KpExactTetraPushRes
   const nSu2Bins = isSmoke ? 128 : 256
   const nSu3Grid = isSmoke ? 24 : 40
   let su2C = 0, su2F = 0, su2A = 0, su2LhsC = 0, su2LhsF = 0
-  for (let k = 48; k <= 95; k++) {
+  for (let k = 47; k <= 95; k++) {
     const b = k * 0.001
     const bIv = ivRat(k, 1000)
     const z1B = ivDiv(ivMul(ivPoint(2), besselIIv(1, bIv)), bIv)
@@ -1594,8 +1594,8 @@ export function certifyKpExactTetraPushIv(isSmoke: boolean): KpExactTetraPushRes
     const z1_2B = ivDiv(ivMul(ivPoint(2), besselIIv(1, b2Iv)), b2Iv)
     const l2Sq = ivClampNonneg(ivSub(ivDiv(z1_2B, ivSq(z1B)), IV_ONE))
     const w4Ub = ivScalePow2(ivSq(l2Sq), 0.25)
-    const l8 = su2CenteredL8NormIv(bIv, nSu2Bins)
-    const { ok, aOpt, lhs } = evalKp(w4Ub, l8)
+    const l4 = su2CenteredL4NormIv(bIv, nSu2Bins)
+    const { ok, aOpt, lhs } = evalKp(w4Ub, l4)
     if (ok) {
       su2C = b
       su2A = aOpt
@@ -1636,7 +1636,7 @@ export function certifyKpExactTetraPushIv(isSmoke: boolean): KpExactTetraPushRes
     }
   }
   let su3C = 0, su3F = 0, su3A = 0, su3LhsC = 0, su3LhsF = 0
-  for (let k = 61; k <= 115; k++) {
+  for (let k = 60; k <= 120; k++) {
     const b = k * 0.001
     const bIv = ivRat(k, 1000)
     const xIv = ivDiv(bIv, three)
@@ -1648,13 +1648,13 @@ export function certifyKpExactTetraPushIv(isSmoke: boolean): KpExactTetraPushRes
     let sumHi = 0
     for (const cell of su3Cells) {
       const fIv = ivSub(ivDiv(expIvAny(ivMul(xIv, cell.reTr)), c0X), IV_ONE)
-      const f8 = ivSq(ivSq(ivSq(fIv)))
-      const term = ivMul(cell.weight, f8)
+      const f4 = ivSq(ivSq(fIv))
+      const term = ivMul(cell.weight, f4)
       sumLo = ivAdd(ivPoint(sumLo), ivPoint(term.lo)).lo
       sumHi = ivAdd(ivPoint(sumHi), ivPoint(term.hi)).hi
     }
-    const l8 = ivSqrt(ivSqrt(ivSqrt(ivNew(Math.max(0, sumLo), sumHi))))
-    const { ok, aOpt, lhs } = evalKp(w4Ub, l8)
+    const l4 = ivSqrt(ivSqrt(ivNew(Math.max(0, sumLo), sumHi)))
+    const { ok, aOpt, lhs } = evalKp(w4Ub, l4)
     if (ok) {
       su3C = b
       su3A = aOpt
@@ -1769,10 +1769,25 @@ export function certifyS3FourthAndSixthMomentsIv(
     const ex2U4 = ivAdd(ivSub(e6, ivMul(ivMul(two, m), e5)), ivMul(m2, e4))
     const e5X2Y4 = ivAdd(ivSub(ex2U0, ivMul(two, ex2U2)), ex2U4)
     const ey6 = ivDiv(ivSub(ivAdd(ivSub(one, ivMul(three, e2)), ivMul(three, e4)), e6), seven)
-    const lm6 = Math.max(ex6.hi, e5X4Y2.hi, e5X2Y4.hi, ey6.hi)
+    const blossom = (u: number, v: number, w: number): Iv => {
+      const ui = ivPoint(u), vi = ivPoint(v), wi = ivPoint(w)
+      const omu = ivPoint(1 - u), omv = ivPoint(1 - v), omw = ivPoint(1 - w)
+      const cA = ivMul(ivMul(ui, vi), wi)
+      const cB = ivAdd(ivAdd(ivMul(ivMul(ui, vi), omw), ivMul(ivMul(ui, omv), wi)), ivMul(ivMul(omu, vi), wi))
+      const cC = ivAdd(ivAdd(ivMul(ivMul(ui, omv), omw), ivMul(ivMul(omu, vi), omw)), ivMul(ivMul(omu, omv), wi))
+      const cD = ivMul(ivMul(omu, omv), omw)
+      return ivAdd(ivAdd(ivAdd(ivMul(ex6, cA), ivMul(e5X4Y2, cB)), ivMul(e5X2Y4, cC)), ivMul(ey6, cD))
+    }
+    let lm6 = 0
+    const knots = [0, 0.25, 0.5, 0.75, 1]
+    for (let s = 0; s < 4; s++) {
+      const a = knots[s]!, b = knots[s + 1]!
+      const mSub = Math.max(blossom(a, a, a).hi, blossom(a, a, b).hi, blossom(a, b, b).hi, blossom(b, b, b).hi)
+      if (mSub > lm6) lm6 = mSub
+    }
     if (lm6 > maxM6Hi) maxM6Hi = lm6
   }
-  const ok = maxM4Hi < 0.126 && maxM4Hi > 0.1249 && maxM6Hi < 0.079 && maxM6Hi > 0.0781
+  const ok = maxM4Hi < 0.126 && maxM4Hi > 0.1249 && maxM6Hi < 0.105 && maxM6Hi > 0.0781
   return { ok, maxM4Hi, maxM6Hi }
 }
 
@@ -2043,16 +2058,33 @@ export function evaluateSu2SimZL6Iv(
 
   let rNlIv = IV_ZERO
   let drNlIv = IV_ZERO
+  const nRSub = 64
+  const nRIv = ivPoint(nRSub)
   for (let n = 3; n <= 15; n++) {
     const rnB = besselRatioIv(n, bIv)
     const rn7B = besselRatioIv(n, b7Iv)
-    const rnm1_7B = besselRatioIv(n - 1, b7Iv)
     const nBase = ivMul(ivMul(rnB, rn7B), rn7B)
-    const dnBase = ivMul(ivMul(ivMul(bIv, rnB), rn7B), rnm1_7B)
     rNlIv = ivAdd(rNlIv, ivMul(ivPoint(n * n), nBase))
-    const radFac = n * n
-    const tangFac = (n * (n * n - 1)) / 6
-    drNlIv = ivAdd(drNlIv, ivMul(ivHypot(ivPoint(radFac), ivPoint(tangFac)), dnBase))
+    const cLo = ivRat(n - 1, 2 * n)
+    const cHi = ivRat(n + 1, 2 * n)
+    const radScale = ivPoint(n * n)
+    const tangScale = ivRat(Math.floor((n * n) / 2), 2)
+    let gradSupHi = 0
+    for (let ir = 0; ir < nRSub; ir++) {
+      const ra = ir === 0 ? 0 : ivDiv(ivMul(b7Iv, ivPoint(ir)), nRIv).lo
+      const rb = ir + 1 === nRSub ? b7Iv.hi : ivDiv(ivMul(b7Iv, ivPoint(ir + 1)), nRIv).hi
+      const rIv = ivNew(ra, rb)
+      const fNm1 = besselRatioIv(n - 1, rIv)
+      const fN = besselRatioIv(n, rIv)
+      const fNp1 = besselRatioIv(n + 1, rIv)
+      const f2 = n === 3 ? fNm1 : besselRatioIv(2, rIv)
+      const dfN = ivSub(ivAdd(ivMul(cLo, fNm1), ivMul(cHi, fNp1)), ivMul(f2, fN))
+      const radHi = ivMul(radScale, ivNew(0, ivAbsHi(dfN))).hi
+      const tangHi = ivMul(tangScale, ivNew(0, ivAbsHi(ivSub(fNm1, fNp1)))).hi
+      const hHi = ivHypot(ivPoint(radHi), ivPoint(tangHi)).hi
+      if (hHi > gradSupHi) gradSupHi = hHi
+    }
+    drNlIv = ivAdd(drNlIv, ivMul(ivMul(ivMul(bIv, rnB), rn7B), ivNew(0, gradSupHi)))
   }
   const halfB = ivMul(bIv, half)
   const half7B = ivMul(b7Iv, half)

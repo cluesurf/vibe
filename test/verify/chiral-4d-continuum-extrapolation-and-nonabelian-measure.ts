@@ -1,7 +1,7 @@
 // =================================================================================================
-// FAIL-CLOSED MUTATED VERIFICATION SUITE: 4D CHIRAL GAUGE CONTINUUM EXTRAPOLATION TOWER
-// (V = 16 -> 32 -> 64 -> 128 SU(2) x Spin(7) UNQUENCHED SMG HMC) AND 4D NON-ABELIAN
-// SU(2)_L x U(1)_Y LUSCHER-NEUBERGER 2-TORUS MEASURE INTEGRABILITY + WITTEN CONSISTENCY
+// FAIL-CLOSED MUTATED VERIFICATION SUITE: 4D FIXED-COUPLING FINITE-VOLUME SCALING TOWER
+// (V = 16 -> 32 -> 64 -> 128 SU(2) x Spin(7) UNQUENCHED SMG HMC/RHMC) AND 4D NON-ABELIAN
+// SU(2)_L x U(1)_Y LUSCHER-NEUBERGER 2-TORUS MEASURE INTEGRABILITY + M-REFINED WITTEN CONSISTENCY
 // =================================================================================================
 //
 // Strictly deterministic, strict TypeScript (--strict --noUncheckedIndexedAccess), zero external
@@ -195,6 +195,8 @@ interface Smg4DEnsembleReport {
   readonly m4fDt01Err: number
   readonly m4fDt12: number
   readonly m4fDt12Err: number
+  readonly c2fMeans: readonly number[]
+  readonly c4fMeans: readonly number[]
   readonly maxAbsBilinear28: number
   readonly maxBilinearZScore: number
   readonly chi28: number
@@ -241,6 +243,7 @@ interface RustResults {
   readonly part1ElapsedMs: number
   readonly part2ElapsedMs: number
   readonly determinismNote: string
+  readonly fixedCouplingScopeNote: string
   readonly tierCBoundaryNote: string
   readonly part1FourDSmgExtrapolation: {
     readonly integrity4d: {
@@ -260,6 +263,14 @@ interface RustResults {
     readonly smgSymmetricScaling4d: readonly Smg4DEnsembleReport[]
     readonly higgsBrokenScaling4d: readonly Smg4DEnsembleReport[]
     readonly explicitBreakControl4d: Smg4DEnsembleReport
+    readonly coldStartThermalizationParityV64: {
+      readonly coldEnsemble: Smg4DEnsembleReport
+      readonly plaquetteZScore: number
+      readonly rotorNnZScore: number
+      readonly sigmaMinZScore: number
+      readonly chi28ZScore: number
+      readonly maxParityZScore: number
+    }
     readonly regressions: {
       readonly smgChi28InvV: FitReport
       readonly smgChi28LinearV: FitReport
@@ -267,7 +278,6 @@ interface RustResults {
       readonly smgSigmaMinInvV: FitReport
       readonly smgM4fDt12InvV: FitReport
       readonly smgM2fDt12InvV: FitReport
-      readonly smgM4fDt01InvV: FitReport
     }
     readonly scalingSummary: {
       readonly volumes: readonly number[]
@@ -280,6 +290,8 @@ interface RustResults {
       readonly totalKramersNegDetCount: number
       readonly m4fExtrapolatedDt12Inf: number
       readonly m4fExtrapolatedDt12InfErr: number
+      readonly m2fExtrapolatedDt12Inf: number
+      readonly m2fExtrapolatedDt12InfErr: number
       readonly sigmaMinExtrapolatedInf: number
       readonly sigmaMinExtrapolatedInfErr: number
     }
@@ -315,15 +327,41 @@ interface RustResults {
       readonly halfTorusHolonomy14wRe: number
       readonly halfTorusHolonomy14wIm: number
     }
+    readonly nonAbelianSu2TwoParamTorus: {
+      readonly lattice: string
+      readonly maxGaugeVsLinkCommutator: number
+      readonly su2OrbitGaugeCovErr: number
+      readonly pureSu2SingleDoubletCurv: number
+      readonly pureSu2Sm16Curv: number
+      readonly ewEpsHigh: number
+      readonly ewEpsLow: number
+      readonly ewSu2OrbitCurvQlHigh: number
+      readonly ewSu2OrbitCurvLlHigh: number
+      readonly ewSu2OrbitCurvSm16High: number
+      readonly ewSu2OrbitCurv14wHigh: number
+      readonly ewSu2OrbitCurvSm16Low: number
+      readonly ewSu2OrbitCurv14wLow: number
+      readonly ewSm16ArtifactHalvingRatio: number
+      readonly ew14wAnomalyHalvingRatio: number
+      readonly physSu2xSu2CurvQl: number
+      readonly physSu2xSu2CurvLl: number
+      readonly physSu2xSu2CurvSm16Unsubtracted: number
+      readonly tierCPhysicalMeasureNote: string
+    }
     readonly globalChernTorusHypercharge: GlobalChernTorusReport
     readonly globalChernTorusBMinusL: GlobalChernTorusReport
     readonly combinedWittenPi4Consistency: {
       readonly lattice: string
-      readonly mSteps: number
+      readonly pureSu2ScopeNote: string
+      readonly mStepsCoarse: number
+      readonly mStepsFine: number
       readonly minAbsHw: number
       readonly hwSpecGaugeDiff: number
       readonly realStructureMaxImagErr: number
       readonly endClosureLogDetAbs: number
+      readonly minStepOverlapAbsDetCoarse: number
+      readonly minStepOverlapAbsDetFine: number
+      readonly singleDoubletWittenSignCoarse: number
       readonly singleDoubletWittenSign: number
       readonly broken14w3DoubletsWittenSign: number
       readonly sm16FourDoubletsWittenSign: number
@@ -341,6 +379,11 @@ async function main(): Promise<void> {
   assert(existsSync(RUST_FULL_JSON), 'results-full.json exists')
   const rs = JSON.parse(readFileSync(primaryJsonPath, 'utf8')) as RustResults
   assert(rs.mode === activeMode, `Expected mode=${activeMode}, got ${rs.mode}`)
+  assert(
+    rs.fixedCouplingScopeNote.includes('Fixed-coupling') &&
+      rs.fixedCouplingScopeNote.includes('NOT a continuum'),
+    'Fixed-coupling finite-volume scope note present',
+  )
   assert(rs.tierCBoundaryNote.includes('Tier C'), 'Tier C boundary note present')
 
   // ===============================================================================================
@@ -381,15 +424,48 @@ async function main(): Promise<void> {
     assert(s.maxBilinearZScore < 2.6, `${s.label} bilinear Z=${s.maxBilinearZScore} >= 2.6`)
     assert(s.sigmaMin > 0.85, `${s.label} positive Dirac gap sigmaMin=${s.sigmaMin}`)
     assert(s.m4fDt01 > 3.5, `${s.label} positive 4-fermion gap m4fDt01=${s.m4fDt01}`)
-    if (s.vol >= 32) {
-      assert(s.m4fDt12 > 5.0, `${s.label} contact-free m4fDt12=${s.m4fDt12}`)
-      assert(s.m2fDt12 > 1.8, `${s.label} contact-free m2fDt12=${s.m2fDt12}`)
+    const lt = s.dims[3]
+    const expectedLen = Math.min(lt, 3)
+    assert(s.c2fMeans.length === expectedLen && s.c4fMeans.length === expectedLen, `${s.label} raw correlator lengths`)
+    if (lt === 2) {
+      assertClose(s.m2fDt01, Math.acosh(s.c2fMeans[0]! / s.c2fMeans[1]!), 1e-12, `${s.label} acosh m2fDt01`)
+      assertClose(s.m4fDt01, Math.acosh(s.c4fMeans[0]! / s.c4fMeans[1]!), 1e-12, `${s.label} acosh m4fDt01`)
+    } else {
+      assert(s.m4fDt12 > 5.0, `${s.label} contact-free acosh m4fDt12=${s.m4fDt12}`)
+      assert(s.m2fDt12 > 2.5, `${s.label} contact-free acosh m2fDt12=${s.m2fDt12}`)
+      assertClose(s.m2fDt12, Math.acosh(s.c2fMeans[1]! / s.c2fMeans[2]!), 1e-12, `${s.label} acosh m2fDt12`)
+      assertClose(s.m4fDt12, Math.acosh(s.c4fMeans[1]! / s.c4fMeans[2]!), 1e-12, `${s.label} acosh m4fDt12`)
+      const r2 = s.c2fMeans[0]! / s.c2fMeans[1]!
+      assertClose(
+        s.m2fDt01,
+        Math.acosh(0.25 * (r2 + Math.sqrt(r2 * r2 + 8.0))),
+        1e-12,
+        `${s.label} periodic cosh(2m)/cosh(m) m2fDt01`,
+      )
+    }
+    if (!ALLOW_SMOKE) {
+      assert(s.nEffChi28 >= 20.0, `${s.label} nEffChi28=${s.nEffChi28} < 20`)
+      assert(h.nEffChi28 >= 15.0, `${h.label} nEffChi28=${h.nEffChi28} < 15`)
     }
     assert(h.rotorNn > 0.55 && s.rotorNn < 0.35, `Rotor alignment contrast at V=${s.vol}`)
   }
 
+  const cold = p1.coldStartThermalizationParityV64
+  assert(cold.coldEnsemble.vol === 64, 'Cold-start parity ensemble at V=64')
+  assert(cold.coldEnsemble.kramersNegDetCount === 0, 'Cold-start zero negative Kramers dets')
+  assert(
+    cold.maxParityZScore < 2.6,
+    `V=64 hot-vs-cold thermalization parity Z=${cold.maxParityZScore} >= 2.6`,
+  )
+
   const ss = p1.scalingSummary
   const reg = p1.regressions
+  for (const [rname, fit] of Object.entries(reg) as [string, FitReport][]) {
+    assert(
+      Number.isFinite(fit.rSquared) && fit.rSquared >= 0.0 && fit.rSquared <= 1.0 + 1e-9,
+      `Weighted R^2_w out of [0,1] on ${rname}: ${fit.rSquared}`,
+    )
+  }
   assert(ss.totalKramersNegDetCount === 0, `totalKramersNegDetCount=${ss.totalKramersNegDetCount}`)
   assert(ss.totalKramersDetsChecked >= 3_000, `totalKramersDetsChecked=${ss.totalKramersDetsChecked}`)
   assert(ss.smgChi28Ratio128To16 < 2.2, `SMG chi28 ratio 128/16 = ${ss.smgChi28Ratio128To16}`)
@@ -400,9 +476,14 @@ async function main(): Promise<void> {
   assert(reg.higgsChi28LinearV.slope > 0.15, `Higgs chi28 linear slope=${reg.higgsChi28LinearV.slope}`)
   assert(reg.higgsChi28LinearV.rSquared > 0.95, `Higgs chi28 linear R^2=${reg.higgsChi28LinearV.rSquared}`)
   assert(
-    ss.m4fExtrapolatedDt12Inf > 4.0 &&
-      ss.m4fExtrapolatedDt12Inf - 5.0 * ss.m4fExtrapolatedDt12InfErr > 2.0,
-    `Extrapolated m_4f(inf)=${ss.m4fExtrapolatedDt12Inf} +/- ${ss.m4fExtrapolatedDt12InfErr}`,
+    ss.m4fExtrapolatedDt12Inf > 5.0 &&
+      ss.m4fExtrapolatedDt12Inf - 5.0 * ss.m4fExtrapolatedDt12InfErr > 3.0,
+    `Extrapolated acosh m_4f(inf)=${ss.m4fExtrapolatedDt12Inf} +/- ${ss.m4fExtrapolatedDt12InfErr}`,
+  )
+  assert(
+    ss.m2fExtrapolatedDt12Inf > 2.5 &&
+      ss.m2fExtrapolatedDt12Inf - 10.0 * ss.m2fExtrapolatedDt12InfErr > 2.0,
+    `Extrapolated acosh m_2f(inf)=${ss.m2fExtrapolatedDt12Inf} +/- ${ss.m2fExtrapolatedDt12InfErr}`,
   )
   assert(
     ss.sigmaMinExtrapolatedInf > 0.7 &&
@@ -418,8 +499,8 @@ async function main(): Promise<void> {
 
   logGate(
     'C4CM-1',
-    '4-Volume 4D SU(2) x Spin(7) SMG HMC Scaling Tower (V = 16 -> 32 -> 64 -> 128)',
-    `0/${ss.totalKramersDetsChecked} neg dets | Higgs/SMG@128=${ss.higgsToSmgChi28RatioAt128.toFixed(2)}x | maxZ=${ss.maxSmgBilinearZScore.toFixed(2)} | m4f(inf)=${ss.m4fExtrapolatedDt12Inf.toFixed(3)}+/-${ss.m4fExtrapolatedDt12InfErr.toFixed(3)}`,
+    '4-Volume Fixed-Coupling 4D SU(2) x Spin(7) SMG HMC/RHMC Scaling Tower (V = 16 -> 32 -> 64 -> 128)',
+    `0/${ss.totalKramersDetsChecked} neg dets | Higgs/SMG@128=${ss.higgsToSmgChi28RatioAt128.toFixed(2)}x | maxZ=${ss.maxSmgBilinearZScore.toFixed(2)} | V64 hot/cold Z=${cold.maxParityZScore.toFixed(2)} | acosh m4f(inf)=${ss.m4fExtrapolatedDt12Inf.toFixed(3)}+/-${ss.m4fExtrapolatedDt12InfErr.toFixed(3)}`,
     t1,
   )
 
@@ -444,6 +525,21 @@ async function main(): Promise<void> {
   assert(Math.abs(loc.sm16ChernNumber) < 1e-12, `Local torus SM16 Chern=${loc.sm16ChernNumber}`)
   assertClose(loc.sm16GlobalHolonomyRe, 1.0, 1e-12, 'local SM16 holonomy Re')
   assertClose(loc.sm16GlobalHolonomyIm, 0.0, 1e-12, 'local SM16 holonomy Im')
+
+  const na = p2.nonAbelianSu2TwoParamTorus
+  assert(na.maxGaugeVsLinkCommutator > 0.2, `Non-Abelian [g_SU2, U] comm=${na.maxGaugeVsLinkCommutator}`)
+  assert(na.su2OrbitGaugeCovErr < 1e-13, `SU(2) gauge covariance err=${na.su2OrbitGaugeCovErr}`)
+  assert(Math.abs(na.pureSu2SingleDoubletCurv) < 1e-12, `Pure SU(2)_L orbit curv=${na.pureSu2SingleDoubletCurv}`)
+  assert(Math.abs(na.pureSu2Sm16Curv) < 1e-12, `Pure SU(2)_L SM16 curv=${na.pureSu2Sm16Curv}`)
+  assert(Math.abs(na.ewSu2OrbitCurvQlHigh) > 1e-4, `EW SU(2)-orbit Q_L curv=${na.ewSu2OrbitCurvQlHigh}`)
+  assert(Math.abs(na.ewSu2OrbitCurv14wHigh) > 1e-3, `EW SU(2)-orbit 14W curv=${na.ewSu2OrbitCurv14wHigh}`)
+  assert(na.ewSm16ArtifactHalvingRatio > 6.0, `EW SM16 O(eps^3) halving=${na.ewSm16ArtifactHalvingRatio}`)
+  assert(na.ew14wAnomalyHalvingRatio < 2.5, `EW 14W O(eps) halving=${na.ew14wAnomalyHalvingRatio}`)
+  assert(
+    Math.abs(na.physSu2xSu2CurvSm16Unsubtracted) > 1e-5,
+    `Candid physical SU(2)xSU(2) unsubtracted curv=${na.physSu2xSu2CurvSm16Unsubtracted}`,
+  )
+  assert(na.tierCPhysicalMeasureNote.includes('Tier C'), 'Part 2A-NA Tier C note present')
 
   const checkGlobalChern = (
     rep: GlobalChernTorusReport,
@@ -474,19 +570,26 @@ async function main(): Promise<void> {
   checkGlobalChern(p2.globalChernTorusBMinusL, 'U(1)_{B-L}', false)
 
   const wit = p2.combinedWittenPi4Consistency
+  assert(wit.pureSu2ScopeNote.includes('pure SU(2)_L'), 'Witten pure SU(2)_L scope note present')
+  assert(wit.mStepsFine > wit.mStepsCoarse && wit.mStepsFine >= 10, `Witten M-refinement ${wit.mStepsCoarse}->${wit.mStepsFine}`)
   assert(wit.minAbsHw > 0.02, `Witten 4^4 D_4 minAbsHw=${wit.minAbsHw}`)
   assert(wit.hwSpecGaugeDiff < 1e-12, `Witten gauge spectrum diff=${wit.hwSpecGaugeDiff}`)
   assert(wit.realStructureMaxImagErr < 1e-14, `Witten W_8 imag err=${wit.realStructureMaxImagErr}`)
   assert(wit.endClosureLogDetAbs < 1e-11, `Witten end closure log det=${wit.endClosureLogDetAbs}`)
-  assertClose(wit.singleDoubletWittenSign, -1.0, 1e-12, 'single doublet Witten sign')
+  assert(
+    wit.minStepOverlapAbsDetFine > 0.5 && wit.minStepOverlapAbsDetFine > wit.minStepOverlapAbsDetCoarse,
+    `Witten step overlap conditioning coarse=${wit.minStepOverlapAbsDetCoarse} fine=${wit.minStepOverlapAbsDetFine}`,
+  )
+  assertClose(wit.singleDoubletWittenSignCoarse, -1.0, 1e-12, 'coarse single doublet Witten sign')
+  assertClose(wit.singleDoubletWittenSign, -1.0, 1e-12, 'fine single doublet Witten sign')
   assertClose(wit.broken14w3DoubletsWittenSign, -1.0, 1e-12, '14w 3-doublet Witten sign')
   assertClose(wit.sm16FourDoubletsWittenSign, 1.0, 1e-12, 'SM16 4-doublet Witten sign')
   assertClose(wit.sm3genTwelveDoubletsWittenSign, 1.0, 1e-12, 'SM 3-gen 12-doublet Witten sign')
 
   logGate(
     'C4CM-2',
-    '4D D_4 Non-Abelian SU(2)_L x U(1)_Y Luscher 2-Torus Integrability & Witten Consistency',
-    `|F_L^SM16|=${loc.maxAbsCurvSm16.toExponential(2)} (${loc.curvCancellationRatio.toExponential(2)}x) | C_Y=0, C_BL=0, broken(14w)=-54, broken(no-eR)=+216 | Witten=(-1)^4=+1`,
+    '4D D_4 Non-Abelian SU(2)_L x U(1)_Y Luscher 2-Torus Integrability & M-Refined Witten Consistency',
+    `|F_L^SM16|=${loc.maxAbsCurvSm16.toExponential(2)} | SU(2)-orbit SM16 halving=${na.ewSm16ArtifactHalvingRatio.toFixed(2)}x vs 14W=${na.ew14wAnomalyHalvingRatio.toFixed(2)}x | C_Y=0, C_BL=0 | Witten M=${wit.mStepsCoarse}->${wit.mStepsFine} minOv=${wit.minStepOverlapAbsDetFine.toFixed(3)}`,
     t2,
   )
 

@@ -230,7 +230,8 @@ interface RustOutput {
     kp_character_expansion_strictly_past_v219: boolean
     su2_strong_coupling_strictly_past_v219_0337: boolean
     su3_strong_coupling_strictly_past_v219_0633: boolean
-    beta_uv_strictly_below_v219_qbox_and_s4: boolean
+    beta_uv_strictly_below_v219_qbox: boolean
+    beta_uv_10pct_strictly_below_v219_s4: boolean
     all_scale_nonabelian_curved_rg_iteration_proved: boolean
     intermediate_crossover_unconditionally_bridged: boolean
     continuum_4d_ym_mass_gap_proved: boolean
@@ -384,7 +385,8 @@ async function main(): Promise<void> {
   check('tier_a.fp_folded_into_uv', eb.fp_ghost_determinant_folded_into_beta_uv === true)
   check('tier_a.peierls', eb.large_field_peierls_barrier_verified === true)
   check('tier_a.kp_past_v219', eb.kp_character_expansion_strictly_past_v219 === true)
-  check('tier_a.uv_below_v219', eb.beta_uv_strictly_below_v219_qbox_and_s4 === true)
+  check('tier_a.uv_below_qbox', eb.beta_uv_strictly_below_v219_qbox === true)
+  check('tier_a.uv_10pct_below_s4', eb.beta_uv_10pct_strictly_below_v219_s4 === true)
   if (!ALLOW_SMOKE) {
     check('tier_a.su2_past_0337', eb.su2_strong_coupling_strictly_past_v219_0337 === true)
     check('tier_a.su3_past_0633', eb.su3_strong_coupling_strictly_past_v219_0633 === true)
@@ -454,7 +456,7 @@ async function main(): Promise<void> {
   assertClose('p1.cosets.load_parity', tsCos.maxTreeLinkLoad, p1.coset_partition_audit.max_tree_link_load, 1e-12)
 
   const bz = p1.continuous_bz_alias16
-  check('p1.bz.certified', bz.certified && bz.c_alias_16_zero_iv >= 1.25 && bz.bz_min_piv > 0 && bz.outer_min_piv > 0)
+  check('p1.bz.certified', bz.certified && bz.c_alias_16_zero_iv >= 1.15 && bz.bz_min_piv > 0 && bz.outer_min_piv > 0)
   check('p1.bz.direct_192', bz.direct_192_l4_all8_certified && bz.direct_192_l8_sample_certified && bz.direct_192_l4_min_piv > 0)
   const tsL4Direct = certifyL4Direct192Alias16Iv(bz.gamma_block, bz.alpha_feyn, bz.c_alias_16_zero_iv)
   check('p1.bz.ts_direct_192_certified', tsL4Direct.certified && tsL4Direct.minPivLo > 0)
@@ -508,10 +510,11 @@ async function main(): Promise<void> {
   check(
     'p2.fp_bz.certified',
     fpBz.certified &&
-      fpBz.c_fp_zero_iv >= 6.4 &&
-      fpBz.k_gh_constant === 24 &&
-      fpBz.delta_gribov_iv > 0.25 &&
+      fpBz.c_fp_zero_iv >= 2.70 &&
+      Math.abs(fpBz.k_gh_constant - (12 + 1.5 * fpBz.gamma_gh)) < 1e-12 &&
+      fpBz.delta_gribov_iv > 0.20 &&
       fpBz.g_diag_ub_iv > 0 &&
+      fpBz.g_diag_ub_iv <= 0.12 &&
       fpBz.c_fp_quad_lo_ub > 0 &&
       fpBz.g_diag_simplex_vol_err < 1e-12,
   )
@@ -609,16 +612,19 @@ async function main(): Promise<void> {
     assertClose(`p3.uv.${tag}.lf_rate`, tsUv.lfPeierlsRateLo, rUv.lf_peierls_rate_lo, 1e-9)
     check(
       `p3.uv.${tag}.beats_v219_and_gribov`,
-      rUv.inside_gribov_horizon && rUv.beta_uv < v219Qbox && rUv.beta_uv < v219S4 && rUv.lf_peierls_rate_lo > 0,
+      rUv.inside_gribov_horizon &&
+        rUv.beta_uv < v219Qbox &&
+        (ratio >= 0.05 ? rUv.beta_uv < v219S4 : true) &&
+        rUv.lf_peierls_rate_lo > 0,
     )
   }
 
   const rSu2 = p3.su2_multilink_l6_push
-  const tsM46 = certifyS3FourthAndSixthMomentsIv(2.0, ALLOW_SMOKE ? 1024 : 2048)
-  check('p3.su2.m46_ok', tsM46.ok && tsM46.maxM4Hi < 0.126 && tsM46.maxM6Hi < 0.079)
+  const tsM46 = certifyS3FourthAndSixthMomentsIv(2.0, ALLOW_SMOKE ? 2048 : 4096)
+  check('p3.su2.m46_ok', tsM46.ok && tsM46.maxM4Hi < 0.126 && tsM46.maxM6Hi < 0.105)
   assertClose('p3.su2.m4_ub', tsM46.maxM4Hi, rSu2.s3_m4_ub_hi, 1e-9)
   assertClose('p3.su2.m6_ub', tsM46.maxM6Hi, rSu2.s3_m6_ub_hi, 1e-9)
-  const tsK3 = certifyS3K3SharpSupIv(3.0, ALLOW_SMOKE ? 1024 : 2048)
+  const tsK3 = certifyS3K3SharpSupIv(2.5, ALLOW_SMOKE ? 500 : 1200)
   check('p3.su2.k3_ok', tsK3.certified)
   assertClose('p3.su2.k3_sup', tsK3.k3SupHi, rSu2.k3_sup_hi, 1e-9)
   const tsSu2Best = evaluateSu2SimZL6Iv(

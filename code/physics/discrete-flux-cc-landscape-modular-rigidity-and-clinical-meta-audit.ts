@@ -56,16 +56,6 @@ export const SIGMA_VUB = 0.000090
 export const TARGET_JCP_QUARK = 3.12e-5
 export const SIGMA_JCP_QUARK = 0.09e-5
 
-export const OPT_6_6_PARAMS: readonly number[] = [
-  -2.749_797_399_692,
-  0.163_499_047_348,
-  -34.868_930_332_509,
-  -0.361_556_925_873,
-  0.019_107_088_285,
-  -0.010_583_464_047,
-  -25.353_310_111_799,
-]
-
 export interface ArchivePinSpec {
   readonly key: string
   readonly filename: string
@@ -141,8 +131,10 @@ export function lgammaExact(z: number): number {
 }
 
 export interface BpSpacingResult {
-  readonly log10DeltaLambda: number
-  readonly log10NVacuaBall: number
+  readonly log10DeltaLambdaSigned: number
+  readonly log10NVacuaBallSigned: number
+  readonly log10DeltaLambdaDistinct: number
+  readonly log10NVacuaBallDistinct: number
 }
 
 export function bpLog10SpacingAndVacua(
@@ -153,14 +145,59 @@ export function bpLog10SpacingAndVacua(
 ): BpSpacingResult {
   const halfJ = 0.5 * j
   const lnGamma = lgammaExact(halfJ)
-  const effL = includeHalfFactor ? 2 * absLambda0 : absLambda0
-  const lnDelta =
-    lnGamma - Math.LN2 - halfJ * Math.log(Math.PI) + sumLnQ - (halfJ - 1) * Math.log(effL)
-  const lnNBall = Math.log(2 * absLambda0) - Math.log(j) - lnDelta
+  const lnDeltaSigned = includeHalfFactor
+    ? lnGamma - Math.LN2 - halfJ * Math.log(Math.PI) + sumLnQ - (halfJ - 1) * Math.log(2 * absLambda0)
+    : lnGamma - halfJ * Math.log(Math.PI) + sumLnQ - (halfJ - 1) * Math.log(absLambda0)
+  const lnNBallSigned = Math.log(2 * absLambda0) - Math.log(j) - lnDeltaSigned
+  const lnDeltaDistinct = lnDeltaSigned + j * Math.LN2
+  const lnNBallDistinct = lnNBallSigned - j * Math.LN2
   return {
-    log10DeltaLambda: lnDelta / Math.LN10,
-    log10NVacuaBall: lnNBall / Math.LN10,
+    log10DeltaLambdaSigned: lnDeltaSigned / Math.LN10,
+    log10NVacuaBallSigned: lnNBallSigned / Math.LN10,
+    log10DeltaLambdaDistinct: lnDeltaDistinct / Math.LN10,
+    log10NVacuaBallDistinct: lnNBallDistinct / Math.LN10,
   }
+}
+
+export function chernoffLog10NNonnegUpperBound(j: number, q: number, absLambda0: number): number {
+  const evalAtLnT = (lnT: number): number => {
+    const t = Math.exp(lnT)
+    const a = 0.5 * t * q * q
+    let theta = 1
+    let m = 1
+    while (true) {
+      const ex = a * m * m
+      if (ex > 75 || m > 200_000) {
+        if (ex < 700) {
+          theta += Math.exp(-ex) * (1 + 1 / Math.max(2 * a * m, 1e-12))
+        }
+        break
+      }
+      theta += Math.exp(-ex)
+      m++
+    }
+    return (t * absLambda0 + j * Math.log(theta)) / Math.LN10
+  }
+  let bestU = 0
+  let bestV = Number.POSITIVE_INFINITY
+  for (let i = 0; i <= 180; i++) {
+    const u = -6 + 0.1 * i
+    const v = evalAtLnT(u)
+    if (v < bestV) {
+      bestV = v
+      bestU = u
+    }
+  }
+  let lo = bestU - 0.2
+  let hi = bestU + 0.2
+  const gr = 0.5 * (Math.sqrt(5) - 1)
+  for (let iter = 0; iter < 60; iter++) {
+    const c = hi - gr * (hi - lo)
+    const d = lo + gr * (hi - lo)
+    if (evalAtLnT(c) < evalAtLnT(d)) hi = d
+    else lo = c
+  }
+  return evalAtLnT(0.5 * (lo + hi))
 }
 
 export function isqrtBigInt(n: bigint): bigint {
@@ -532,6 +569,7 @@ export interface Forms2TExt {
   readonly y3_2: [Complex, Complex]
   readonly y4_3: [Complex, Complex, Complex]
   readonly y4_1: Complex
+  readonly y4_1p: Complex
   readonly y5_2: [Complex, Complex]
   readonly y5_2p: [Complex, Complex]
   readonly y6_1: Complex
@@ -616,6 +654,7 @@ export function eval2TFormsExt(tau: Complex, corruptWeight8Shift = false): Forms
     y3_2,
     y4_3,
     y4_1,
+    y4_1p,
     y5_2,
     y5_2p,
     y6_1,
@@ -742,10 +781,17 @@ function addColD(col: [Complex, Complex], y: readonly [Complex, Complex], s: num
 }
 
 function hermitianEigen3x3(h: Mat3): { evals: [number, number, number]; u: Mat3 } {
+  const scale = Math.max(
+    Math.abs(h[0][0].re),
+    Math.abs(h[1][1].re),
+    Math.abs(h[2][2].re),
+    1e-30,
+  )
+  const invScale = 1 / scale
   const a: Mat3 = [
-    [h[0][0], h[0][1], h[0][2]],
-    [h[1][0], h[1][1], h[1][2]],
-    [h[2][0], h[2][1], h[2][2]],
+    [cScale(h[0][0], invScale), cScale(h[0][1], invScale), cScale(h[0][2], invScale)],
+    [cScale(h[1][0], invScale), cScale(h[1][1], invScale), cScale(h[1][2], invScale)],
+    [cScale(h[2][0], invScale), cScale(h[2][1], invScale), cScale(h[2][2], invScale)],
   ]
   const u: Mat3 = [
     [C_ONE, C_ZERO, C_ZERO],
@@ -757,7 +803,7 @@ function hermitianEigen3x3(h: Mat3): { evals: [number, number, number]; u: Mat3 
     [0, 2],
     [1, 2],
   ]
-  for (let iter = 0; iter < 45; iter++) {
+  for (let iter = 0; iter < 60; iter++) {
     let bestMag = 0
     let bp = 0
     let bq = 1
@@ -816,9 +862,9 @@ function hermitianEigen3x3(h: Mat3): { evals: [number, number, number]; u: Mat3 
   }
   const idx = [0, 1, 2].sort((i, j) => a[i]![i]!.re - a[j]![j]!.re)
   const evals: [number, number, number] = [
-    a[idx[0]!]![idx[0]!]!.re,
-    a[idx[1]!]![idx[1]!]!.re,
-    a[idx[2]!]![idx[2]!]!.re,
+    a[idx[0]!]![idx[0]!]!.re * scale,
+    a[idx[1]!]![idx[1]!]!.re * scale,
+    a[idx[2]!]![idx[2]!]!.re * scale,
   ]
   const uSorted = mat3Zero()
   for (let r = 0; r < 3; r++) {
@@ -831,7 +877,8 @@ function hermitianEigen3x3(h: Mat3): { evals: [number, number, number]; u: Mat3 
 
 export function weightSectorNParams(k: number, isUp: boolean): number {
   if (isUp) {
-    if (k === 2 || k === 4) return 1
+    if (k === 2) return 1
+    if (k === 4) return 2
     if (k === 6) return 3
     if (k === 8) return 4
   } else {
@@ -848,6 +895,7 @@ export function buildQuarkSectorAtWeight(
   k: number,
   isUp: boolean,
   params: readonly number[],
+  corruptKu8Illegal1pp = false,
 ): Mat3 {
   const shift = isUp ? 1 : 2
   const b22: Mat2 = [
@@ -857,15 +905,17 @@ export function buildQuarkSectorAtWeight(
   const col: [Complex, Complex] = [C_ZERO, C_ZERO]
   if (isUp) {
     if (k === 2) addMat2Scaled(b22, sym2x2(f.y2_3, shift), params[0]!)
-    else if (k === 4) addMat2Scaled(b22, sym2x2(f.y4_3, shift), params[0]!)
-    else if (k === 6) {
+    else if (k === 4) {
+      addMat2Scaled(b22, sym2x2(f.y4_3, shift), params[0]!)
+      addMat2Scaled(b22, anti2x2(f.y4_1p), params[1]!)
+    } else if (k === 6) {
       addMat2Scaled(b22, sym2x2(f.y6_3_1, shift), params[0]!)
       addMat2Scaled(b22, sym2x2(f.y6_3_2, shift), params[1]!)
       addColD(col, f.y5_2p, params[2]!)
     } else if (k === 8) {
       addMat2Scaled(b22, sym2x2(f.y8_3_1, shift), params[0]!)
       addMat2Scaled(b22, sym2x2(f.y8_3_2, shift), params[1]!)
-      addMat2Scaled(b22, anti2x2(f.y8_1pp), params[2]!)
+      addMat2Scaled(b22, anti2x2(corruptKu8Illegal1pp ? f.y8_1pp : f.y8_1p), params[2]!)
       addColD(col, f.y7_2p, params[3]!)
     }
   } else {
@@ -894,6 +944,110 @@ export function buildQuarkSectorAtWeight(
     [b22[1][0], b22[1][1], col[1]],
     [C_ZERO, C_ZERO, C_ONE],
   ]
+}
+
+function mat3RelErr(a: Mat3, b: Mat3): number {
+  let d2 = 0
+  let na2 = 0
+  let nb2 = 0
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      d2 += cNormSq(cSub(a[r]![c]!, b[r]![c]!))
+      na2 += cNormSq(a[r]![c]!)
+      nb2 += cNormSq(b[r]![c]!)
+    }
+  }
+  return Math.sqrt(d2) / Math.max(Math.sqrt(na2), Math.sqrt(nb2), 1e-30)
+}
+
+function mat2Conj(m: Mat2): Mat2 {
+  return [
+    [cConj(m[0][0]), cConj(m[0][1])],
+    [cConj(m[1][0]), cConj(m[1][1])],
+  ]
+}
+
+function block3FromMat2(m: Mat2, scale: Complex): Mat3 {
+  return [
+    [cMul(m[0][0], scale), cMul(m[0][1], scale), C_ZERO],
+    [cMul(m[1][0], scale), cMul(m[1][1], scale), C_ZERO],
+    [C_ZERO, C_ZERO, C_ONE],
+  ]
+}
+
+export function auditQuarkSectorMatrixStCovariance(
+  tau: Complex,
+  corruptKu8Illegal1pp = false,
+): number {
+  const f0 = eval2TFormsExt(tau)
+  const fs = eval2TFormsExt(cDiv(cNeg(C_ONE), tau))
+  const ft = eval2TFormsExt(cAdd(tau, C_ONE))
+  const r2sConj = mat2Conj(rho2S())
+  const r2t0Conj = mat2Conj(rho2T(0))
+  const r2t1Conj = mat2Conj(rho2T(1))
+  const r2t2Conj = mat2Conj(rho2T(2))
+  const sampleParams = [0.73, -1.19, 0.41, -0.67, 1.37]
+  let maxErr = 0
+
+  for (const isUp of [true, false]) {
+    const rRcT = isUp ? r2t1Conj : r2t2Conj
+    for (const k of [2, 4, 6, 8]) {
+      const np = weightSectorNParams(k, isUp)
+      const p = sampleParams.slice(0, np)
+      const m0 = buildQuarkSectorAtWeight(f0, k, isUp, p, corruptKu8Illegal1pp)
+      const ms = buildQuarkSectorAtWeight(fs, k, isUp, p, corruptKu8Illegal1pp)
+      const mt = buildQuarkSectorAtWeight(ft, k, isUp, p, corruptKu8Illegal1pp)
+
+      const dlT = block3FromMat2(rRcT, C_ONE)
+      const drT = block3FromMat2(r2t0Conj, C_ONE)
+      const mtPred = mat3Mul(mat3Mul(dlT, m0), drT)
+      maxErr = Math.max(maxErr, mat3RelErr(mt, mtPred))
+
+      const dlS = block3FromMat2(r2sConj, cPowi(tau, k - 1))
+      const drS = block3FromMat2(r2sConj, tau)
+      const msPred = mat3Mul(mat3Mul(dlS, m0), drS)
+      maxErr = Math.max(maxErr, mat3RelErr(ms, msPred))
+    }
+  }
+  return maxErr
+}
+
+export function auditQuarkPairSl2zInvariance(
+  tau: Complex,
+  kU: number,
+  kD: number,
+  params: readonly number[],
+  corruptKu8Illegal1pp = false,
+): {
+  readonly maxDchi2: number
+  readonly maxRelDchi2: number
+  readonly maxDjcp: number
+  readonly maxDobs: number
+} {
+  const f0 = eval2TFormsExt(tau)
+  const tauT = cAdd(tau, C_ONE)
+  const tauS = cDiv(cNeg(C_ONE), tau)
+  const ft = eval2TFormsExt(tauT)
+  const fs = eval2TFormsExt(tauS)
+  const e0 = evalQuarkPair(f0, tau, kU, kD, params, corruptKu8Illegal1pp)
+  const et = evalQuarkPair(ft, tauT, kU, kD, params, corruptKu8Illegal1pp)
+  const es = evalQuarkPair(fs, tauS, kU, kD, params, corruptKu8Illegal1pp)
+  const maxDchi2 = Math.max(Math.abs(et.chi2 - e0.chi2), Math.abs(es.chi2 - e0.chi2))
+  const maxRelDchi2 = maxDchi2 / Math.max(Math.abs(e0.chi2), 1)
+  const maxDjcp = Math.max(Math.abs(et.jcp - e0.jcp), Math.abs(es.jcp - e0.jcp))
+  const obsErr = (e: QuarkEvalResult): number =>
+    Math.max(
+      Math.abs(e.muMt - e0.muMt),
+      Math.abs(e.mcMt - e0.mcMt),
+      Math.abs(e.mdMb - e0.mdMb),
+      Math.abs(e.msMb - e0.msMb),
+      Math.abs(e.vUs - e0.vUs),
+      Math.abs(e.vCb - e0.vCb),
+      Math.abs(e.vUb - e0.vUb),
+      Math.abs(e.jcp - e0.jcp),
+    )
+  const maxDobs = Math.max(obsErr(et), obsErr(es))
+  return { maxDchi2, maxRelDchi2, maxDjcp, maxDobs }
 }
 
 function applyKahler2T(mHol: Mat3, tau: Complex, kRcD: number, kQD: number): Mat3 {
@@ -928,10 +1082,11 @@ export function evalQuarkPair(
   kU: number,
   kD: number,
   params: readonly number[],
+  corruptKu8Illegal1pp = false,
 ): QuarkEvalResult {
   const nu = weightSectorNParams(kU, true)
-  const muHol = buildQuarkSectorAtWeight(f, kU, true, params.slice(0, nu))
-  const mdHol = buildQuarkSectorAtWeight(f, kD, false, params.slice(nu))
+  const muHol = buildQuarkSectorAtWeight(f, kU, true, params.slice(0, nu), corruptKu8Illegal1pp)
+  const mdHol = buildQuarkSectorAtWeight(f, kD, false, params.slice(nu), corruptKu8Illegal1pp)
   const mu = applyKahler2T(muHol, tau, kU - 1, 1)
   const md = applyKahler2T(mdHol, tau, kD - 1, 1)
   const hu = mat3Mul(mat3Dagger(mu), mu)
@@ -978,15 +1133,22 @@ export interface WarpShellRow {
 export function evaluateWarpShells16To22(): {
   readonly shells: readonly WarpShellRow[]
   readonly viableShells: readonly number[]
+  readonly unreducedMPlViableShells: readonly number[]
+  readonly unreducedMPlK19LambdaIrGev: number
+  readonly unreducedMPlK20LambdaIrGev: number
   readonly k18OverK19NaturalnessRatio: number
 } {
   const yTop = (SQRT2 * M_TOP_GEV) / V_EW_GEV
   const bgPrefactor = (3 * yTop * yTop) / (4 * Math.PI * Math.PI * M_HIGGS_GEV * M_HIGGS_GEV)
+  const unreducedMPlGev = Math.sqrt(8 * Math.PI) * M_PL_RED_GEV
   const pell = pellPairsBigInt(22)
   const shells: WarpShellRow[] = []
   const viableShells: number[] = []
+  const unreducedMPlViableShells: number[] = []
   let bg18 = 0
   let bg19 = 0
+  let unred19 = 0
+  let unred20 = 0
 
   for (let k = 16; k <= 22; k++) {
     const [a, b] = pell[k]!
@@ -1000,8 +1162,24 @@ export function evaluateWarpShells16To22(): {
     const passNaturalness15TevBg500 = lambdaIrGev <= NAT_LAMBDA_MAX_GEV && deltaBgTopLoop <= 500
     const passAllThreeBounds = passEwptSt && passLhcKkGluon && passNaturalness15TevBg500
     if (passAllThreeBounds) viableShells.push(k)
+    const lamIrUnred = unreducedMPlGev / lamRK
+    const mKkUnred = KK_GLUON_FACTOR * lamIrUnred
+    const bgUnred = bgPrefactor * lamIrUnred * lamIrUnred
+    if (
+      lamIrUnred >= EWPT_LAMBDA_MIN_GEV &&
+      lamIrUnred >= LHC_LAMBDA_MIN_GEV &&
+      mKkUnred >= LHC_MKK_MIN_GEV &&
+      lamIrUnred <= NAT_LAMBDA_MAX_GEV &&
+      bgUnred <= 500
+    ) {
+      unreducedMPlViableShells.push(k)
+    }
     if (k === 18) bg18 = deltaBgTopLoop
-    if (k === 19) bg19 = deltaBgTopLoop
+    if (k === 19) {
+      bg19 = deltaBgTopLoop
+      unred19 = lamIrUnred
+    }
+    if (k === 20) unred20 = lamIrUnred
     shells.push({
       k,
       pellA: a.toString(),
@@ -1016,7 +1194,14 @@ export function evaluateWarpShells16To22(): {
       passAllThreeBounds,
     })
   }
-  return { shells, viableShells, k18OverK19NaturalnessRatio: bg18 / bg19 }
+  return {
+    shells,
+    viableShells,
+    unreducedMPlViableShells,
+    unreducedMPlK19LambdaIrGev: unred19,
+    unreducedMPlK20LambdaIrGev: unred20,
+    k18OverK19NaturalnessRatio: bg18 / bg19,
+  }
 }
 
 function chiMinGivenR(r: number, eps: number, v0: number, vIr: number, gammaCs: number): number {
@@ -1538,8 +1723,8 @@ export function exactWilcoxon(diffs: readonly number[]): WilcoxonResult {
     if (nz[k]!.pos) wPlus += ranks[k]!
     else wMinus += ranks[k]!
   }
-  const nullMean = (n * (n + 1)) / 4
-  const nullStd = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24)
+  const nullMean = 0.5 * ranks.reduce((acc, r) => acc + r, 0)
+  const nullStd = Math.sqrt(0.25 * ranks.reduce((acc, r) => acc + r * r, 0))
   const zApprox = nullStd > 0 ? (wPlus - nullMean) / nullStd : 0
   const maxSum2 = ranks.reduce((acc, r) => acc + Math.round(2 * r), 0)
   const dp = new Array<bigint>(maxSum2 + 1).fill(0n)
@@ -1661,8 +1846,10 @@ export function exactStratifiedJointPermutationP(
   diffs2: readonly number[],
 ): {
   readonly exceedCount: number
+  readonly twoSidedCount: number
   readonly totalConfigs: number
-  readonly pExact: number
+  readonly pExactOneSidedGreater: number
+  readonly pExactTwoSided: number
   readonly tObs: number
 } {
   const signedRankZDist = (diffs: readonly number[]) => {
@@ -1671,21 +1858,30 @@ export function exactStratifiedJointPermutationP(
       .map((d) => ({ abs: Math.abs(d), pos: d > 0 }))
       .sort((a, b) => a.abs - b.abs)
     const n = nz.length
-    const mean = (n * (n + 1)) / 4
-    const std = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24)
+    const ranks = new Array<number>(n).fill(0)
+    let idx = 0
+    while (idx < n) {
+      let end = idx
+      while (end + 1 < n && Math.abs(nz[end + 1]!.abs - nz[idx]!.abs) <= 1e-12) end++
+      const avg = 0.5 * (idx + 1 + end + 1)
+      for (let k = idx; k <= end; k++) ranks[k] = avg
+      idx = end + 1
+    }
+    const mean = 0.5 * ranks.reduce((a, b) => a + b, 0)
+    const std = Math.sqrt(0.25 * ranks.reduce((a, r) => a + r * r, 0))
     let obsW = 0
     for (let k = 0; k < n; k++) {
-      if (nz[k]!.pos) obsW += k + 1
+      if (nz[k]!.pos) obsW += ranks[k]!
     }
-    const obsZ = (obsW - mean) / std
+    const obsZ = std > 0 ? (obsW - mean) / std : 0
     const total = 1 << n
     const zs = new Float64Array(total)
     for (let mask = 0; mask < total; mask++) {
       let w = 0
       for (let k = 0; k < n; k++) {
-        if (((mask >> k) & 1) === 1) w += k + 1
+        if (((mask >> k) & 1) === 1) w += ranks[k]!
       }
-      zs[mask] = (w - mean) / std
+      zs[mask] = std > 0 ? (w - mean) / std : 0
     }
     zs.sort()
     return { obsZ, zs }
@@ -1697,18 +1893,81 @@ export function exactStratifiedJointPermutationP(
   const w1 = Math.sqrt(n1 / (n1 + n2))
   const w2 = Math.sqrt(n2 / (n1 + n2))
   const tObs = w1 * d1.obsZ + w2 * d2.obsZ
+  const absTObs = Math.abs(tObs)
 
   const totalConfigs = d1.zs.length * d2.zs.length
   let geCount = 0
-  let j = d2.zs.length
+  let jHi = d2.zs.length
   for (let i = 0; i < d1.zs.length; i++) {
     const z1 = d1.zs[i]!
-    while (j > 0 && w1 * z1 + w2 * d2.zs[j - 1]! >= tObs - 1e-12) {
-      j--
+    while (jHi > 0 && w1 * z1 + w2 * d2.zs[jHi - 1]! >= tObs - 1e-12) {
+      jHi--
     }
-    geCount += d2.zs.length - j
+    geCount += d2.zs.length - jHi
   }
-  return { exceedCount: geCount, totalConfigs, pExact: geCount / totalConfigs, tObs }
+  let leCount = 0
+  let jLo = 0
+  for (let i = d1.zs.length - 1; i >= 0; i--) {
+    const z1 = d1.zs[i]!
+    while (jLo < d2.zs.length && w1 * z1 + w2 * d2.zs[jLo]! <= -absTObs + 1e-12) {
+      jLo++
+    }
+    leCount += jLo
+  }
+  let geAbsCount = 0
+  let jAbs = d2.zs.length
+  for (let i = 0; i < d1.zs.length; i++) {
+    const z1 = d1.zs[i]!
+    while (jAbs > 0 && w1 * z1 + w2 * d2.zs[jAbs - 1]! >= absTObs - 1e-12) {
+      jAbs--
+    }
+    geAbsCount += d2.zs.length - jAbs
+  }
+  const twoSidedCount = Math.min(geAbsCount + leCount, totalConfigs)
+  return {
+    exceedCount: geCount,
+    twoSidedCount,
+    totalConfigs,
+    pExactOneSidedGreater: geCount / totalConfigs,
+    pExactTwoSided: twoSidedCount / totalConfigs,
+    tObs,
+  }
+}
+
+export function studentTTwoSidedTail(tCrit: number, df: number, delta: number): number {
+  const halfNu = 0.5 * df
+  const lnGammaHalf = lgammaExact(halfNu)
+  const xMax = df + 14 * Math.sqrt(2 * df) + 60
+  const { xs: gx, ws: gw } = gaussLegendreNodesWeights(96)
+  const nPanels = 6
+  let prob = 0
+  for (let p = 0; p < nPanels; p++) {
+    const a = (xMax * p) / nPanels
+    const b = (xMax * (p + 1)) / nPanels
+    const mid = 0.5 * (a + b)
+    const half = 0.5 * (b - a)
+    for (let q = 0; q < 96; q++) {
+      const x = mid + half * gx[q]!
+      if (x <= 0) continue
+      const lnPdf = (halfNu - 1) * Math.log(x) - 0.5 * x - halfNu * Math.LN2 - lnGammaHalf
+      if (lnPdf < -700) continue
+      const u = Math.sqrt(x / df)
+      const pCond = 1 - normalCdf(tCrit * u - delta) + normalCdf(-tCrit * u - delta)
+      prob += half * gw[q]! * Math.exp(lnPdf) * pCond
+    }
+  }
+  return prob
+}
+
+export function studentTCritTwoSided(alphaTwo: number, df: number): number {
+  let lo = 1
+  let hi = 12
+  for (let iter = 0; iter < 60; iter++) {
+    const mid = 0.5 * (lo + hi)
+    if (studentTTwoSidedTail(mid, df, 0) > alphaTwo) lo = mid
+    else hi = mid
+  }
+  return 0.5 * (lo + hi)
 }
 
 function standardizedBivariateOls(
@@ -1762,6 +2021,8 @@ export interface LiveHumanMetaSummary {
   readonly ccep32Wilc: WilcoxonResult
   readonly tmsFullLopo: LopoMetricsResult
   readonly tmsFullWilc: WilcoxonResult
+  readonly tms40Lopo: LopoMetricsResult
+  readonly tms40Wilc: WilcoxonResult
   readonly tmsClean10Lopo: LopoMetricsResult
   readonly tmsClean10Wilc: WilcoxonResult
   readonly fisherChi2Df4: number
@@ -1773,9 +2034,11 @@ export interface LiveHumanMetaSummary {
   readonly stoufferZNWeighted: number
   readonly stoufferPNWeighted: number
   readonly stratifiedPermExceed: number
+  readonly stratifiedPermTwoSidedCount: number
   readonly stratifiedPermTotal: number
   readonly stratifiedPermTObs: number
-  readonly stratifiedPermPExact: number
+  readonly stratifiedPermPExactOneSidedGreater: number
+  readonly stratifiedPermPExactTwoSided: number
   readonly affectiveBgStoufferZ: number
   readonly affectiveBgStoufferP: number
   readonly affectiveFaaStoufferZ: number
@@ -1936,38 +2199,48 @@ export function runLiveHumanMetaAudit(
   const ccep16Lopo = runLopoCv(ccepAwake16, ccepProp16)
   const ccep32Lopo = runLopoCv(ccepAwake32, ccepProp32)
 
-  // Cohort B: ds005620 TMS-EEG PCI_st
+  // Cohort B: ds005620 TMS-EEG PCI_st (full, 40 ms artifact-excluded, clean10)
   const tmsAwakeFull: number[] = []
   const tmsPropFull: number[] = []
+  const tmsAwake40: number[] = []
+  const tmsProp40: number[] = []
   const tmsAwakeClean10: number[] = []
   const tmsPropClean10: number[] = []
   for (const subj of jTms.subjects) {
     const evalState = (
       comps: ReadonlyArray<{ snr_rms: number; base_uv: number[]; resp_uv: number[] }>,
+      skipResp: number,
     ) => {
       let sum = 0
       for (const comp of comps) {
         if (comp.snr_rms < 1.1) continue
-        sum += pciStComponent1d(comp.base_uv, comp.resp_uv, 1.2)
+        sum += pciStComponent1d(comp.base_uv, comp.resp_uv.slice(skipResp), 1.2)
       }
       return sum
     }
-    const aw = evalState(subj.awake_tms.components)
-    const pr = evalState(subj.propofol_tms.components)
+    const aw = evalState(subj.awake_tms.components, 0)
+    const pr = evalState(subj.propofol_tms.components, 0)
+    const aw40 = evalState(subj.awake_tms.components, 3)
+    const pr40 = evalState(subj.propofol_tms.components, 3)
     const first = invertTmsLabels ? pr : aw
     const second = invertTmsLabels ? aw : pr
     tmsAwakeFull.push(first)
     tmsPropFull.push(second)
+    tmsAwake40.push(invertTmsLabels ? pr40 : aw40)
+    tmsProp40.push(invertTmsLabels ? aw40 : pr40)
     if (subj.awake_tms.n_trials_kept >= 49 && subj.awake_tms.gmfp_base_uv <= 1.2) {
       tmsAwakeClean10.push(first)
       tmsPropClean10.push(second)
     }
   }
   const tmsDiffsFull = tmsAwakeFull.map((a, i) => a - tmsPropFull[i]!)
+  const tmsDiffs40 = tmsAwake40.map((a, i) => a - tmsProp40[i]!)
   const tmsDiffsClean10 = tmsAwakeClean10.map((a, i) => a - tmsPropClean10[i]!)
   const tmsFullWilc = exactWilcoxon(tmsDiffsFull)
+  const tms40Wilc = exactWilcoxon(tmsDiffs40)
   const tmsClean10Wilc = exactWilcoxon(tmsDiffsClean10)
   const tmsFullLopo = runLopoCv(tmsAwakeFull, tmsPropFull)
+  const tms40Lopo = runLopoCv(tmsAwake40, tmsProp40)
   const tmsClean10Lopo = runLopoCv(tmsAwakeClean10, tmsPropClean10)
 
   const p1 = ccep32Wilc.pExactGreater
@@ -2076,6 +2349,8 @@ export function runLiveHumanMetaAudit(
     ccep32Wilc,
     tmsFullLopo,
     tmsFullWilc,
+    tms40Lopo,
+    tms40Wilc,
     tmsClean10Lopo,
     tmsClean10Wilc,
     fisherChi2Df4,
@@ -2087,9 +2362,11 @@ export function runLiveHumanMetaAudit(
     stoufferZNWeighted,
     stoufferPNWeighted,
     stratifiedPermExceed: strat.exceedCount,
+    stratifiedPermTwoSidedCount: strat.twoSidedCount,
     stratifiedPermTotal: strat.totalConfigs,
     stratifiedPermTObs: strat.tObs,
-    stratifiedPermPExact: strat.pExact,
+    stratifiedPermPExactOneSidedGreater: strat.pExactOneSidedGreater,
+    stratifiedPermPExactTwoSided: strat.pExactTwoSided,
     affectiveBgStoufferZ,
     affectiveBgStoufferP,
     affectiveFaaStoufferZ,

@@ -2,20 +2,27 @@
 // BEYOND-ED 3^N MANY-BODY MPO-DMRG/TTN & PURELY UNITARY A_4 LORENTZ LOCKING (PURE TS, 0 DEPS)
 // =================================================================================================
 // Part 1: Matrix-free 3^N many-body MPO-DMRG / linear TTN strictly beyond desktop ED memory
-//         (N = 8, 10, 12, 16, 20, 24; dim = 3^24 = 282,429,536,481 -> 2.26 TB dense) for the
-//         non-integrable qutrit (d = 3) chiral Z_3 clock + NNN U_* Hamiltonian in exact D_W = 6
-//         MPO form. Exact ED & dense variance parity at N = 8, 10, pure matrix-free scaling to
-//         N = 24 with ZERO dense 3^N allocation for N >= 12, exact MPO-squared operator variance
-//         (both raw <psi|W^2|psi> - E^2 and shift-stabilized <psi|(W - E/N)^2|psi>), certified
-//         Weinstein and Kato-Temple brackets via orthogonalized excited-state DMRG, and central
-//         entanglement S_vN > 0 vs chi = 1 product control S_vN = 0.
+//         (N = 8, 10, 12, 16, 20, 24; dim = 3^24 = 282,429,536,481 -> 2.259436 TB SI decimal dense)
+//         for the non-integrable qutrit (d = 3) chiral Z_3 clock + NNN U_* Hamiltonian in exact
+//         D_W = 6 MPO form. Exact ED & dense variance parity at N = 8, 10, pure matrix-free scaling
+//         to N = 24 with ZERO dense 3^N allocation for N >= 12, exact MPO-squared operator variance
+//         (both raw <psi|W^2|psi> - E^2 and shift-stabilized <psi|(W - E/N)^2|psi>). Epistemic
+//         bracket separation: (a) unconditional nearest-eigenvalue Weinstein bound
+//         dist(E_0, spec(H_N)) <= sigma_H at ALL N = 8..24, (b) ED-certified Kato-Temple lower
+//         bound at N = 8, 10 (exact Lanczos ED certifies lambda_1), (c) conditional Kato-Temple
+//         bracket at N = 12..24 (conditional on lambda_1 >= E_1^DMRG - sigma_{H,1}; orthogonality
+//         diagnostic |<psi_0|psi_1>| reported separately with no heuristic fudge factor), and
+//         central entanglement S_vN > 0 vs chi = 1 product control S_vN = 0.
 // Part 2: Purely unitary (ZERO Lindblad, ZERO dissipation, ZERO PRNG) spontaneous A_4 Lorentz
 //         frame-locking via A_4-covariant unitary recoil from the 12-state A_4 frame register into
 //         the 18-port {3,4,3,4} branching bulk tree (||U^dag U - I||_2 < 1e-15, exact forward-then-
-//         backward unitary time-reversal < 1e-14, > 100x local 9-component Sym^2_0(R^4) anisotropy
-//         suppression vs equal-coupling 1-port 1D chain, band-matched finite 1D reflecting cavity,
-//         and isolated g = 0 husk, plus a live un-projected 40-node multi-branch phased/plaquette
-//         tree control).
+//         backward unitary time-reversal < 1e-14). Explicitly discloses the pre-reflection causal
+//         window of primary_bulk_18 (D = 64: T = 28.0 < T_RT approx 34.21, where a same-depth
+//         band-matched 1D chain shares the identical radial matrix) and separates (i) passband
+//         expansion [-4.24, +4.24] vs [-1, +1] at equal microscopic hopping t_hop = 0.50 from
+//         (ii) post-reflection dephased mode capacity directly tested at T = 28.0 >> T_RT approx
+//         1.60 by the live un-projected 40-node complex Hermitian tree-plaquette control vs D = 3
+//         and D = 6 reflecting cavities.
 //
 // Strictly deterministic (zero Math.random, zero PRNGs), strict TypeScript clean.
 // =================================================================================================
@@ -1490,13 +1497,16 @@ export interface DmrgChiReport {
   readonly mpsParams: number
   readonly paramCompressionRatio: number
   readonly peakWorkingBytes: number
+  readonly peakWorkingMbSi: number
   readonly ramCompressionRatio: number
   readonly e0Dmrg: number
   readonly rawH2MinusE2: number
   readonly shiftedMpo2Variance: number
   readonly rawVsShiftedVarDiff: number
   readonly sigmaH: number
+  readonly weinsteinNearestRadius: number
   readonly weinsteinLowerBound: number
+  readonly katoTempleCertClass: string
   readonly katoTempleLowerBound: number
   readonly katoTempleWidth: number
   readonly centralSchmidtEntropy: number
@@ -1517,10 +1527,12 @@ export interface SizeReport {
   readonly e1Ed: number | null
   readonly edRes0: number | null
   readonly edRes1: number | null
+  readonly e1EdCertifiedLb: number | null
   readonly e1Dmrg: number
   readonly e1SigmaH: number
-  readonly e1LowerBound: number
+  readonly e1DmrgWeinsteinEst: number
   readonly e0E1Overlap: number
+  readonly katoTempleCertClass: string
   readonly productChi1Control: DmrgChiReport
   readonly runs: readonly DmrgChiReport[]
   readonly monotonicConvergence: boolean
@@ -1533,6 +1545,7 @@ export interface Part1BeyondEdReport {
   readonly hTransverse: number
   readonly gChiral: number
   readonly zeroDenseAllocAboveN10: boolean
+  readonly unitConvention: string
   readonly maxRawNegativeGlitch: number
   readonly maxEdE0Err: number
   readonly maxDenseVarParityErr: number
@@ -1544,11 +1557,16 @@ export interface Part1BeyondEdReport {
   readonly n24PeakWorkingMb: number
   readonly n24RamCompressionRatio: number
   readonly n24E0Dmrg: number
-  readonly n24E1LowerBound: number
+  readonly n24E1Dmrg: number
+  readonly n24E1SigmaH: number
+  readonly n24E1DmrgWeinsteinEst: number
+  readonly n24E0E1Overlap: number
   readonly n24SigmaH: number
+  readonly n24WeinsteinNearestRadius: number
   readonly n24WeinsteinLowerBound: number
-  readonly n24KatoTempleLowerBound: number
-  readonly n24KatoTempleWidth: number
+  readonly n24KatoTempleCertClass: string
+  readonly n24ConditionalKatoTempleLowerBound: number
+  readonly n24ConditionalKatoTempleWidth: number
   readonly n24CentralSchmidtEntropy: number
   readonly n24Chi1SchmidtEntropy: number
   readonly suites: readonly SizeReport[]
@@ -1562,7 +1580,8 @@ function evaluateMpsReport(
   j2: number,
   hField: number,
   gChiral: number,
-  e1Lb: number,
+  e1KtRef: number,
+  ktCertClass: string,
   denseEdBytesF64: number,
   hilbertDimF64: number,
   dmrgPeakBytes: number,
@@ -1606,10 +1625,12 @@ function evaluateMpsReport(
 
   const sigmaH = Math.sqrt(Math.max(0.0, rawH2MinusE2))
   const weinsteinLb = e0 - sigmaH
-  const gapMargin = e1Lb - e0
+  const gapMargin = e1KtRef - e0
   const varCert = Math.max(0.0, rawH2MinusE2, shiftedVar)
-  const katoTempleLb = gapMargin > 1e-6 ? e0 - varCert / gapMargin : weinsteinLb
+  const hasGap = gapMargin > 1e-6
+  const katoTempleLb = hasGap ? e0 - varCert / gapMargin : weinsteinLb
   const katoTempleWidth = e0 - katoTempleLb
+  const runCertClass = hasGap ? ktCertClass : 'weinstein_fallback_product'
 
   let edE0Err: number | null = null
   let denseVarParityErr: number | null = null
@@ -1636,13 +1657,16 @@ function evaluateMpsReport(
     mpsParams,
     paramCompressionRatio: hilbertDimF64 / mpsParams,
     peakWorkingBytes,
+    peakWorkingMbSi: peakWorkingBytes / 1e6,
     ramCompressionRatio: denseEdBytesF64 / peakWorkingBytes,
     e0Dmrg: e0,
     rawH2MinusE2,
     shiftedMpo2Variance: shiftedVar,
     rawVsShiftedVarDiff,
     sigmaH,
+    weinsteinNearestRadius: sigmaH,
     weinsteinLowerBound: weinsteinLb,
+    katoTempleCertClass: runCertClass,
     katoTempleLowerBound: katoTempleLb,
     katoTempleWidth,
     centralSchmidtEntropy: sVn,
@@ -1712,7 +1736,13 @@ export function runPart1BeyondEdMpoDmrg(
     const mpoE1Shift = buildZ3NnnMpo(j1, j2, hField, gChiral, e1Dmrg / n)
     const { value: e1VarShift } = mpsMpoSquaredExpectation(mpsE1, mpoE1Shift)
     const e1SigmaH = Math.sqrt(Math.max(0.0, e1VarShift))
-    const e1LowerBound = e1Dmrg - e1SigmaH - 10.0 * e0E1Overlap
+    // Clean variational Weinstein shift with NO heuristic overlap fudge factor;
+    // e0E1Overlap is reported separately as an orthogonality diagnostic.
+    const e1DmrgWeinsteinEst = e1Dmrg - e1SigmaH
+    const e1EdCertifiedLb = edRes !== null ? edRes.e1 - edRes.res1 : null
+    const e1KtRef = e1EdCertifiedLb !== null ? e1EdCertifiedLb : e1DmrgWeinsteinEst
+    const ktCertClass =
+      e1EdCertifiedLb !== null ? 'ed_certified' : 'conditional_on_no_missed_level'
 
     const edE0Opt = edRes ? edRes.e0 : null
     const productCtrl = evaluateMpsReport(
@@ -1723,7 +1753,8 @@ export function runPart1BeyondEdMpoDmrg(
       j2,
       hField,
       gChiral,
-      e1LowerBound,
+      e1KtRef,
+      ktCertClass,
       denseBytesF64,
       dimF64,
       peakC1,
@@ -1745,7 +1776,8 @@ export function runPart1BeyondEdMpoDmrg(
         j2,
         hField,
         gChiral,
-        e1LowerBound,
+        e1KtRef,
+        ktCertClass,
         denseBytesF64,
         dimF64,
         st.peakBytes,
@@ -1778,10 +1810,12 @@ export function runPart1BeyondEdMpoDmrg(
       e1Ed: edRes ? edRes.e1 : null,
       edRes0: edRes ? edRes.res0 : null,
       edRes1: edRes ? edRes.res1 : null,
+      e1EdCertifiedLb,
       e1Dmrg,
       e1SigmaH,
-      e1LowerBound,
+      e1DmrgWeinsteinEst,
       e0E1Overlap,
+      katoTempleCertClass: ktCertClass,
       productChi1Control: productCtrl,
       runs,
       monotonicConvergence: mono,
@@ -1798,6 +1832,7 @@ export function runPart1BeyondEdMpoDmrg(
     hTransverse: hField,
     gChiral,
     zeroDenseAllocAboveN10: true,
+    unitConvention: 'si_decimal_kb_1e3_mb_1e6_gb_1e9_tb_1e12',
     maxRawNegativeGlitch: maxRawNegGlitch,
     maxEdE0Err,
     maxDenseVarParityErr,
@@ -1806,14 +1841,19 @@ export function runPart1BeyondEdMpoDmrg(
     n24BestChi: best24.chi,
     n24MpsParams: best24.mpsParams,
     n24ParamCompressionRatio: best24.paramCompressionRatio,
-    n24PeakWorkingMb: best24.peakWorkingBytes / (1024.0 * 1024.0),
+    n24PeakWorkingMb: best24.peakWorkingBytes / 1e6,
     n24RamCompressionRatio: best24.ramCompressionRatio,
     n24E0Dmrg: best24.e0Dmrg,
-    n24E1LowerBound: s24.e1LowerBound,
+    n24E1Dmrg: s24.e1Dmrg,
+    n24E1SigmaH: s24.e1SigmaH,
+    n24E1DmrgWeinsteinEst: s24.e1DmrgWeinsteinEst,
+    n24E0E1Overlap: s24.e0E1Overlap,
     n24SigmaH: best24.sigmaH,
+    n24WeinsteinNearestRadius: best24.weinsteinNearestRadius,
     n24WeinsteinLowerBound: best24.weinsteinLowerBound,
-    n24KatoTempleLowerBound: best24.katoTempleLowerBound,
-    n24KatoTempleWidth: best24.katoTempleWidth,
+    n24KatoTempleCertClass: best24.katoTempleCertClass,
+    n24ConditionalKatoTempleLowerBound: best24.katoTempleLowerBound,
+    n24ConditionalKatoTempleWidth: best24.katoTempleWidth,
     n24CentralSchmidtEntropy: best24.centralSchmidtEntropy,
     n24Chi1SchmidtEntropy: s24.productChi1Control.centralSchmidtEntropy,
     suites,
@@ -2279,6 +2319,10 @@ export interface UnitaryRunMetrics {
   readonly bulkDepthD: number
   readonly coupledHilbertDim: number
   readonly channelDim: number
+  readonly evolutionHorizonT: number
+  readonly passbandHalfWidth: number
+  readonly roundTripCausalTimeResonant: number | null
+  readonly causalRegime: string
   readonly maxUnitarityOpErr: number
   readonly maxUnitarityFrobErr: number
   readonly maxNormErr: number
@@ -2561,6 +2605,28 @@ function runUnitaryA4RecoilScenario(
     }
   }
   const lateAnisoMean = lateAnisoSum / lateCnt
+  const evolutionHorizonT = nTicks * dt
+  const jRadEff = tHop * Math.sqrt(branchingB)
+  const passbandHalfWidth = 2.0 * jRadEff
+  const eRes = a4Evals[3] as number
+  let roundTripCausalTimeResonant: number | null = null
+  let causalRegime: string
+  if (gRecoil === 0.0) {
+    causalRegime = 'isolated_no_bulk_coupling'
+  } else if (passbandHalfWidth <= eRes) {
+    causalRegime = 'outside_passband_bound_state'
+  } else {
+    const vG = Math.sqrt(passbandHalfWidth * passbandHalfWidth - eRes * eRes)
+    const tRt = (2.0 * bulkDepthD) / vG
+    roundTripCausalTimeResonant = tRt
+    if (livePhasedTreeB3D3) {
+      causalRegime = 'post_reflection_multi_bounce_40node_dephased'
+    } else if (evolutionHorizonT < tRt) {
+      causalRegime = 'pre_reflection_causal_window'
+    } else {
+      causalRegime = 'post_reflection_multi_bounce'
+    }
+  }
 
   return {
     label,
@@ -2568,6 +2634,10 @@ function runUnitaryA4RecoilScenario(
     bulkDepthD,
     coupledHilbertDim: coupledDim,
     channelDim: chDim,
+    evolutionHorizonT,
+    passbandHalfWidth,
+    roundTripCausalTimeResonant,
+    causalRegime,
     maxUnitarityOpErr: maxUOpErr,
     maxUnitarityFrobErr: maxUFrobErr,
     maxNormErr,
@@ -2609,6 +2679,7 @@ export interface Part2UnitaryA4Report {
   readonly bulk18PassbandHalfWidth: number
   readonly chain1dPassbandHalfWidth: number
   readonly zeroLindbladStrictlyUnitary: boolean
+  readonly preReflectionWindowDisclosed: boolean
   readonly primaryBulk18: UnitaryRunMetrics
   readonly control1dSameDimEqualCoupling: UnitaryRunMetrics
   readonly control1dBandMatchedCavity: UnitaryRunMetrics
@@ -2793,6 +2864,7 @@ export function runPart2UnitaryA4LorentzLocking(
     bulk18PassbandHalfWidth: 2.0 * BULK_T_HOP * Math.sqrt(18.0),
     chain1dPassbandHalfWidth: 2.0 * BULK_T_HOP,
     zeroLindbladStrictlyUnitary: nonUnitScale === 1.0,
+    preReflectionWindowDisclosed: true,
     primaryBulk18,
     control1dSameDimEqualCoupling: control1dSameDim,
     control1dBandMatchedCavity: control1dCavity,
