@@ -1,0 +1,9 @@
+[package]
+name = "dynamical-4d-self-lorentz-ccep-rust"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
