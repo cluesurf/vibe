@@ -154,7 +154,7 @@ fn fit_morse_from_ms1() -> MorseParams {
         s
     };
 
-    for _ in 0..120 {
+    for _ in 0..400 {
         let mut jtj = [[0.0_f64; 3]; 3];
         let mut jtr = [0.0_f64; 3];
         let cur_loss = calc_loss(d_e, alpha, r_eq);
@@ -192,11 +192,50 @@ fn fit_morse_from_ms1() -> MorseParams {
                 alpha = na;
                 r_eq = nr;
                 lambda = (lambda * 0.5).max(1e-10);
+                if step[0] * step[0] + step[1] * step[1] + step[2] * step[2] < 1e-26 {
+                    break;
+                }
             } else {
                 lambda = (lambda * 4.0).min(1e4);
             }
         } else {
             lambda = (lambda * 4.0).min(1e4);
+        }
+    }
+
+    // Exact full-Hessian Newton-Raphson polish on grad L = 0 (eliminates non-zero-residual ULP floor)
+    for _ in 0..12 {
+        let mut h = [[0.0_f64; 3]; 3];
+        let mut g = [0.0_f64; 3];
+        for r in 0..6 {
+            let dr = (r as f64) - r_eq;
+            let e1 = (-alpha * dr).exp();
+            let e2 = e1 * e1;
+            let res = d_e * (e2 - 2.0 * e1) - ys[r];
+            let j0 = e2 - 2.0 * e1;
+            let j1 = 2.0 * d_e * dr * (e1 - e2);
+            let j2 = 2.0 * d_e * alpha * (e2 - e1);
+            let jac = [j0, j1, j2];
+            let h01 = 2.0 * dr * (e1 - e2);
+            let h02 = 2.0 * alpha * (e2 - e1);
+            let h11 = 2.0 * d_e * dr * dr * (2.0 * e2 - e1);
+            let h12 = 2.0 * d_e * ((e2 - e1) + alpha * dr * (e1 - 2.0 * e2));
+            let h22 = 2.0 * d_e * alpha * alpha * (2.0 * e2 - e1);
+            let hf = [[0.0, h01, h02], [h01, h11, h12], [h02, h12, h22]];
+            for a in 0..3 {
+                g[a] -= jac[a] * res;
+                for b in 0..3 {
+                    h[a][b] += jac[a] * jac[b] + res * hf[a][b];
+                }
+            }
+        }
+        if let Some(step) = solve_3x3(h, g) {
+            d_e += step[0];
+            alpha += step[1];
+            r_eq += step[2];
+            if step[0] * step[0] + step[1] * step[1] + step[2] * step[2] < 1e-30 {
+                break;
+            }
         }
     }
 
@@ -285,7 +324,19 @@ fn fit_morse_from_ms1() -> MorseParams {
             lo = m1;
         }
     }
-    let r_nn_opt = 0.5 * (lo + hi);
+    let mut r_nn_opt = 0.5 * (lo + hi);
+    for _ in 0..10 {
+        let mut de = 0.0;
+        let mut d2e = 0.0;
+        for &(mult_r, count) in &fcc_shells {
+            let (_, dv, d2v) = p.eval_tapered(r_nn_opt * mult_r);
+            de += 0.5 * count * mult_r * dv;
+            d2e += 0.5 * count * mult_r * mult_r * d2v;
+        }
+        if d2e.abs() > 1e-12 {
+            r_nn_opt -= de / d2e;
+        }
+    }
     let e_coh_opt = fcc_energy(r_nn_opt);
     p.r_nn_fcc = r_nn_opt;
     p.a_fcc = r_nn_opt * 2.0_f64.sqrt();
@@ -418,7 +469,6 @@ struct OctNode {
     l1: [f64; 3],
     l2: [f64; 6],
     l3: [f64; 10],
-    recoil: [f64; 3],
 }
 
 struct Octree {
@@ -462,7 +512,6 @@ fn build_octree(pos: &[[f64; 3]], charges: &[f64], leaf_max: usize) -> Octree {
         l1: [0.0; 3],
         l2: [0.0; 6],
         l3: [0.0; 10],
-        recoil: [0.0; 3],
     });
 
     subdivide_node(&mut nodes, 0, &mut order, pos, leaf_max, 12);
@@ -533,7 +582,6 @@ fn subdivide_node(
             l1: [0.0; 3],
             l2: [0.0; 6],
             l3: [0.0; 10],
-            recoil: [0.0; 3],
         });
         children[oct] = Some(child_idx);
     }
@@ -764,6 +812,7 @@ fn cell_net_force_unrolled(
 struct FmmCounters {
     m2l_pairs: usize,
     p2p_pairs: usize,
+    max_m2l_pair_asymmetry: f64,
 }
 
 fn fmm_dual_walk(
@@ -872,14 +921,15 @@ fn fmm_dual_walk(
             tree.nodes[b].l3[k] += dl3_b[k];
         }
 
+        // Symmetric dual-tree MAC + symmetric M2L truncation guarantees F_AB + F_BA = 0 algebraically.
         let f_ab = cell_net_force_unrolled(ma, da, qa, dl1_a, dl2_a, dl3_a);
         let f_ba = cell_net_force_unrolled(mb, db, qb, dl1_b, dl2_b, dl3_b);
-        let inv_na = 0.5 / ((tree.nodes[a].end - tree.nodes[a].start) as f64);
-        let inv_nb = 0.5 / ((tree.nodes[b].end - tree.nodes[b].start) as f64);
-        for k in 0..3 {
-            let err = f_ab[k] + f_ba[k];
-            tree.nodes[a].recoil[k] -= err * inv_na;
-            tree.nodes[b].recoil[k] -= err * inv_nb;
+        let ex = f_ab[0] + f_ba[0];
+        let ey = f_ab[1] + f_ba[1];
+        let ez = f_ab[2] + f_ba[2];
+        let pair_asym = (ex * ex + ey * ey + ez * ez).sqrt();
+        if pair_asym > counters.max_m2l_pair_asymmetry {
+            counters.max_m2l_pair_asymmetry = pair_asym;
         }
         counters.m2l_pairs += 1;
         return;
@@ -940,7 +990,6 @@ fn fmm_l2l_and_l2p(
     let l1 = tree.nodes[idx].l1;
     let l2 = tree.nodes[idx].l2;
     let l3 = tree.nodes[idx].l3;
-    let recoil = tree.nodes[idx].recoil;
     let c = tree.nodes[idx].center;
 
     if tree.nodes[idx].is_leaf {
@@ -990,9 +1039,9 @@ fn fmm_l2l_and_l2p(
                 + l3[5] * dxz
                 + l3[8] * dyz;
 
-            forces[i][0] += -qi * ex + recoil[0];
-            forces[i][1] += -qi * ey + recoil[1];
-            forces[i][2] += -qi * ez + recoil[2];
+            forces[i][0] += -qi * ex;
+            forces[i][1] += -qi * ey;
+            forces[i][2] += -qi * ez;
         }
         return;
     }
@@ -1052,9 +1101,6 @@ fn fmm_l2l_and_l2p(
         for s in 0..10 {
             cn.l3[s] += l3[s];
         }
-        for k in 0..3 {
-            cn.recoil[k] += recoil[k];
-        }
         fmm_l2l_and_l2p(tree, child, pos, charges, forces);
     }
 }
@@ -1071,6 +1117,7 @@ fn solve_fmm(
     let mut counters = FmmCounters {
         m2l_pairs: 0,
         p2p_pairs: 0,
+        max_m2l_pair_asymmetry: 0.0,
     };
     fmm_dual_walk(
         &mut tree,
@@ -1387,10 +1434,10 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
     assert_eq!(n, 2048);
     let l_side = (l_cells as f64) * morse.a_fcc;
     let lbox = [l_side, l_side, l_side];
-    let dt = 0.10_f64;
+    let dt = 0.06_f64;
 
     let center = [0.5 * l_side, 0.5 * l_side, 0.5 * l_side];
-    let sigma2 = (1.15 * morse.r_nn_fcc).powi(2);
+    let sigma2 = (0.85 * morse.r_nn_fcc).powi(2);
 
     let mut x0 = vec![[0_i64; 3]; n];
     let mut v0 = vec![[0_i64; 3]; n];
@@ -1439,39 +1486,60 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
     };
 
     let initial_ke = compute_ke(&v);
-    let pe0 = eval_integer_pair_forces(&x, lbox, dt, morse, &mut grid, &mut pos_buf, &mut f_int);
-    let e0 = initial_ke + pe0;
+    let mut e0_sync = 0.0_f64;
 
     let mut max_momentum_drift = 0_i64;
     let mut peak_rms_disp = 0.0_f64;
     let mut max_e_dev = 0.0_f64;
 
-    // Directional cones for live acoustic wave-front speed measurement along [100], [110], [111]
-    let mut cone_atoms: [Vec<(usize, f64)>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-    for i in 0..n {
-        let dx = min_image(base_pos[i][0] - center[0], l_side);
-        let dy = min_image(base_pos[i][1] - center[1], l_side);
-        let dz = min_image(base_pos[i][2] - center[2], l_side);
-        let r = (dx * dx + dy * dy + dz * dz).sqrt();
-        if r > 0.5 * morse.r_nn_fcc && r < 0.46 * l_side {
-            let ux = dx.abs() / r;
-            let uy = dy.abs() / r;
-            let uz = dz.abs() / r;
-            let c100 = ux.max(uy).max(uz);
-            let c110 = ((ux + uy).max(ux + uz).max(uy + uz)) / 2.0_f64.sqrt();
-            let c111 = (ux + uy + uz) / 3.0_f64.sqrt();
-            if c100 > 0.94 { cone_atoms[0].push((i, r)); }
-            if c110 > 0.94 { cone_atoms[1].push((i, r)); }
-            if c111 > 0.94 { cone_atoms[2].push((i, r)); }
+    // Exact crystallographic pre-wrap time-of-flight probes along [100], [110], [111]:
+    //   [100]: (1,0,0)a = 1.852 -> (3,0,0)a = 5.555 (< l_side/2 = 7.407)
+    //   [110]: (1,1,0)a = 2.619 -> (2,2,0)a = 5.238 (< l_side/2 = 7.407)
+    //   [111]: (1,1,1)a = 3.207 -> (2,2,2)a = 6.415 (< l_side/2 = 7.407)
+    let find_probe = |target: [f64; 3]| -> (usize, f64, [f64; 3]) {
+        let mut best_i = 0usize;
+        let mut best_d2 = f64::INFINITY;
+        let mut best_vec = [0.0_f64; 3];
+        for i in 0..n {
+            let dx = min_image(base_pos[i][0] - center[0], l_side);
+            let dy = min_image(base_pos[i][1] - center[1], l_side);
+            let dz = min_image(base_pos[i][2] - center[2], l_side);
+            let d2 = (dx - target[0]).powi(2) + (dy - target[1]).powi(2) + (dz - target[2]).powi(2);
+            if d2 < best_d2 {
+                best_d2 = d2;
+                best_i = i;
+                best_vec = [dx, dy, dz];
+            }
         }
-    }
+        let r = (best_vec[0].powi(2) + best_vec[1].powi(2) + best_vec[2].powi(2))
+            .sqrt()
+            .max(1e-9);
+        (best_i, r, [best_vec[0] / r, best_vec[1] / r, best_vec[2] / r])
+    };
+    let a = morse.a_fcc;
+    let probes_a = [
+        find_probe([a, 0.0, 0.0]),
+        find_probe([a, a, 0.0]),
+        find_probe([a, a, a]),
+    ];
+    let probes_b = [
+        find_probe([3.0 * a, 0.0, 0.0]),
+        find_probe([2.0 * a, 2.0 * a, 0.0]),
+        find_probe([2.0 * a, 2.0 * a, 2.0 * a]),
+    ];
+    let max_tof_step = steps.min(64);
+    let mut trace_a: [Vec<f64>; 3] = [
+        vec![0.0; max_tof_step + 1],
+        vec![0.0; max_tof_step + 1],
+        vec![0.0; max_tof_step + 1],
+    ];
+    let mut trace_b: [Vec<f64>; 3] = [
+        vec![0.0; max_tof_step + 1],
+        vec![0.0; max_tof_step + 1],
+        vec![0.0; max_tof_step + 1],
+    ];
 
-    let mut front_r_t0 = [0.0_f64; 3];
-    let mut front_r_t1 = [0.0_f64; 3];
-    let sample_t0 = 4usize;
-    let sample_t1 = (steps / 3).max(16).min(34);
-
-    let n_vis_frames = 9usize;
+    let n_vis_frames = 7usize;
     let mut vis_ticks = Vec::with_capacity(n_vis_frames);
     for f in 0..n_vis_frames {
         vis_ticks.push((f * steps) / (n_vis_frames - 1));
@@ -1501,14 +1569,21 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
         let pe = eval_integer_pair_forces(&x, lbox, dt, morse, &mut grid, &mut pos_buf, &mut f_int);
         let mut p_tot = [0_i64; 3];
         let mut disp_sq = 0.0_f64;
+        let mut ke_sync = 0.0_f64;
+        let vel_fac = inv_s * inv_dt;
         for i in 0..n {
+            let mut v_mid = [0.0_f64; 3];
             for k in 0..3 {
-                v[i][k] += f_int[i][k];
-                x[i][k] += v[i][k];
-                p_tot[k] += v[i][k];
+                let v_prev = v[i][k];
+                let v_next = v_prev + f_int[i][k];
+                v_mid[k] = 0.5 * ((v_prev as f64) + (v_next as f64)) * vel_fac;
+                v[i][k] = v_next;
+                x[i][k] += v_next;
+                p_tot[k] += v_next;
                 let d = ((x[i][k] - x0[i][k]) as f64) * inv_s;
                 disp_sq += d * d;
             }
+            ke_sync += 0.5 * (v_mid[0] * v_mid[0] + v_mid[1] * v_mid[1] + v_mid[2] * v_mid[2]);
         }
         for k in 0..3 {
             max_momentum_drift = max_momentum_drift.max(p_tot[k].abs());
@@ -1517,30 +1592,29 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
         if rms > peak_rms_disp {
             peak_rms_disp = rms;
         }
-        let ke = compute_ke(&v);
-        let e_dev = ((ke + pe) - e0).abs();
-        if e_dev > max_e_dev {
-            max_e_dev = e_dev;
+        let e_sync = ke_sync + pe;
+        if t == 1 {
+            e0_sync = e_sync;
+        } else {
+            let e_dev = (e_sync - e0_sync).abs();
+            if e_dev > max_e_dev {
+                max_e_dev = e_dev;
+            }
         }
 
-        if t == sample_t0 || t == sample_t1 {
+        if t <= max_tof_step {
             for d_idx in 0..3 {
-                let mut w_sum = 0.0;
-                let mut wr_sum = 0.0;
-                for &(atom_id, rad) in &cone_atoms[d_idx] {
-                    let vx = (v[atom_id][0] as f64) * inv_s * inv_dt;
-                    let vy = (v[atom_id][1] as f64) * inv_s * inv_dt;
-                    let vz = (v[atom_id][2] as f64) * inv_s * inv_dt;
-                    let ke_i = vx * vx + vy * vy + vz * vz;
-                    w_sum += ke_i;
-                    wr_sum += ke_i * rad;
-                }
-                let r_mean = if w_sum > 1e-18 { wr_sum / w_sum } else { 0.0 };
-                if t == sample_t0 {
-                    front_r_t0[d_idx] = r_mean;
-                } else {
-                    front_r_t1[d_idx] = r_mean;
-                }
+                let (ia, _, ra) = probes_a[d_idx];
+                let vxa = (v[ia][0] as f64) * vel_fac;
+                let vya = (v[ia][1] as f64) * vel_fac;
+                let vza = (v[ia][2] as f64) * vel_fac;
+                trace_a[d_idx][t] = vxa * ra[0] + vya * ra[1] + vza * ra[2];
+
+                let (ib, _, rb) = probes_b[d_idx];
+                let vxb = (v[ib][0] as f64) * vel_fac;
+                let vyb = (v[ib][1] as f64) * vel_fac;
+                let vzb = (v[ib][2] as f64) * vel_fac;
+                trace_b[d_idx][t] = vxb * rb[0] + vyb * rb[1] + vzb * rb[2];
             }
         }
 
@@ -1614,10 +1688,39 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
         }
     }
 
-    let dt_front = ((sample_t1 - sample_t0) as f64) * dt;
-    let ws100 = ((front_r_t1[0] - front_r_t0[0]) / dt_front).abs();
-    let ws110 = ((front_r_t1[1] - front_r_t0[1]) / dt_front).abs();
-    let ws111 = ((front_r_t1[2] - front_r_t0[2]) / dt_front).abs();
+    // Sub-step parabolic peak arrival time on the first positive outward longitudinal crest
+    let first_peak_time = |tr: &[f64]| -> f64 {
+        let peak_max = tr.iter().copied().fold(0.0_f64, f64::max);
+        let thresh = 0.25 * peak_max;
+        for k in 1..(tr.len() - 1) {
+            if tr[k] >= thresh && tr[k] >= tr[k - 1] && tr[k] >= tr[k + 1] {
+                let denom = tr[k - 1] - 2.0 * tr[k] + tr[k + 1];
+                let delta = if denom.abs() > 1e-18 {
+                    (0.5 * (tr[k - 1] - tr[k + 1]) / denom).clamp(-0.5, 0.5)
+                } else {
+                    0.0
+                };
+                return ((k as f64) + delta) * dt;
+            }
+        }
+        let mut best_k = 1usize;
+        for k in 1..tr.len() {
+            if tr[k] > tr[best_k] {
+                best_k = k;
+            }
+        }
+        (best_k as f64) * dt
+    };
+    let mut ws = [0.0_f64; 3];
+    for d_idx in 0..3 {
+        let ta = first_peak_time(&trace_a[d_idx]);
+        let tb = first_peak_time(&trace_b[d_idx]);
+        let dr = probes_b[d_idx].1 - probes_a[d_idx].1;
+        ws[d_idx] = if tb > ta + 1e-6 { dr / (tb - ta) } else { 0.0 };
+    }
+    let ws100 = ws[0];
+    let ws110 = ws[1];
+    let ws111 = ws[2];
     let ws_min = ws100.min(ws110).min(ws111).max(1e-9);
     let ws_max = ws100.max(ws110).max(ws111);
     let wavefront_anisotropy = (ws_max - ws_min) / ws_min;
@@ -1684,14 +1787,22 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
 
 struct ElasticityResult {
     d4_c11: f64,
+    d4_c11_shell1: f64,
+    d4_c11_shell2: f64,
     d4_c12: f64,
     d4_c44: f64,
     d4_shear_tet: f64,
+    d4_zener_anisotropy: f64,
     d4_cl_100: f64,
     d4_cl_110: f64,
     d4_cl_111: f64,
     d4_cl_anisotropy: f64,
     d4_born_stable: bool,
+    z3_a_sc: f64,
+    z3_full_rcut_c11: f64,
+    z3_full_rcut_c12: f64,
+    z3_full_rcut_c44: f64,
+    z3_full_rcut_born_stable: bool,
     z3_c11: f64,
     z3_c12: f64,
     z3_c44: f64,
@@ -1708,8 +1819,11 @@ fn compute_elasticity_d4_vs_z3(morse: &MorseParams) -> ElasticityResult {
     let rho = 1.0 / omega0;
 
     let mut c11 = 0.0_f64;
+    let mut c11_shell1 = 0.0_f64;
+    let mut c11_shell2 = 0.0_f64;
     let mut c12 = 0.0_f64;
     let mut c44 = 0.0_f64;
+    let r_shell1_cut = 1.15 * morse.r_nn_fcc;
     let max_cell = (morse.r_cut / morse.a_fcc).ceil() as isize + 1;
     for ix in -max_cell..=max_cell {
         for iy in -max_cell..=max_cell {
@@ -1725,7 +1839,13 @@ fn compute_elasticity_d4_vs_z3(morse: &MorseParams) -> ElasticityResult {
                     let r = r2.sqrt();
                     let (_, dv, d2v) = morse.eval_tapered(r);
                     let coeff = (d2v - dv / r) / r2;
-                    c11 += 0.5 * coeff * rx * rx * rx * rx / omega0;
+                    let dc11 = 0.5 * coeff * rx * rx * rx * rx / omega0;
+                    c11 += dc11;
+                    if r < r_shell1_cut {
+                        c11_shell1 += dc11;
+                    } else {
+                        c11_shell2 += dc11;
+                    }
                     c12 += 0.5 * coeff * rx * rx * ry * ry / omega0;
                     c44 += 0.5 * coeff * rx * rx * ry * ry / omega0;
                 }
@@ -1734,6 +1854,7 @@ fn compute_elasticity_d4_vs_z3(morse: &MorseParams) -> ElasticityResult {
     }
 
     let d4_shear_tet = 0.5 * (c11 - c12);
+    let d4_zener_anisotropy = 2.0 * c44 / (c11 - c12).max(1e-15);
     let d4_cl_100 = (c11 / rho).sqrt();
     let d4_cl_110 = ((c11 + c12 + 2.0 * c44) / (2.0 * rho)).sqrt();
     let d4_cl_111 = ((c11 + 2.0 * c12 + 4.0 * c44) / (3.0 * rho)).sqrt();
@@ -1742,10 +1863,40 @@ fn compute_elasticity_d4_vs_z3(morse: &MorseParams) -> ElasticityResult {
     let d4_cl_anisotropy = (d4_max - d4_min) / d4_min;
     let d4_born_stable = c11 > 0.0 && (c11 - c12) > 0.0 && c44 > 0.0;
 
-    // Equal-density Z^3 simple-cubic nearest-neighbor control (6 axial bonds)
-    let (_, dv_sc, d2v_sc) = morse.eval_tapered(morse.r_nn_fcc);
-    let k_sc = (d2v_sc - dv_sc / morse.r_nn_fcc).max(1e-6);
+    // Equal-density Z^3 simple-cubic lattice spacing a_sc = omega0^(1/3)
     let a_sc = omega0.cbrt();
+
+    // (1) Full-r_cut equal-density Z^3-SC elastic tensor under the EXACT SAME pair potential & r_cut
+    let mut z3_full_c11 = 0.0_f64;
+    let mut z3_full_c12 = 0.0_f64;
+    let mut z3_full_c44 = 0.0_f64;
+    let max_sc = (morse.r_cut / a_sc).ceil() as isize + 1;
+    let r_cut2 = morse.r_cut * morse.r_cut;
+    for ix in -max_sc..=max_sc {
+        for iy in -max_sc..=max_sc {
+            for iz in -max_sc..=max_sc {
+                let rx = (ix as f64) * a_sc;
+                let ry = (iy as f64) * a_sc;
+                let rz = (iz as f64) * a_sc;
+                let r2 = rx * rx + ry * ry + rz * rz;
+                if r2 < 1e-12 || r2 >= r_cut2 {
+                    continue;
+                }
+                let r = r2.sqrt();
+                let (_, dv, d2v) = morse.eval_tapered(r);
+                let coeff = (d2v - dv / r) / r2;
+                z3_full_c11 += 0.5 * coeff * rx * rx * rx * rx / omega0;
+                z3_full_c12 += 0.5 * coeff * rx * rx * ry * ry / omega0;
+                z3_full_c44 += 0.5 * coeff * rx * rx * ry * ry / omega0;
+            }
+        }
+    }
+    let z3_full_born_stable =
+        z3_full_c11 > 0.0 && (z3_full_c11 - z3_full_c12) > 0.0 && z3_full_c44 > 0.0;
+
+    // (2) 6-NN graph-stencil Z^3 simple-cubic limit evaluated consistently at a_sc
+    let (_, dv_sc, d2v_sc) = morse.eval_tapered(a_sc);
+    let k_sc = (d2v_sc - dv_sc / a_sc).max(1e-6);
     let z3_c11 = k_sc * a_sc * a_sc / omega0;
     let z3_c12 = 0.0_f64;
     let z3_c44 = 0.0_f64;
@@ -1759,14 +1910,22 @@ fn compute_elasticity_d4_vs_z3(morse: &MorseParams) -> ElasticityResult {
 
     ElasticityResult {
         d4_c11: c11,
+        d4_c11_shell1: c11_shell1,
+        d4_c11_shell2: c11_shell2,
         d4_c12: c12,
         d4_c44: c44,
         d4_shear_tet,
+        d4_zener_anisotropy,
         d4_cl_100,
         d4_cl_110,
         d4_cl_111,
         d4_cl_anisotropy,
         d4_born_stable,
+        z3_a_sc: a_sc,
+        z3_full_rcut_c11: z3_full_c11,
+        z3_full_rcut_c12: z3_full_c12,
+        z3_full_rcut_c44: z3_full_c44,
+        z3_full_rcut_born_stable: z3_full_born_stable,
         z3_c11,
         z3_c12,
         z3_c44,
@@ -2019,26 +2178,47 @@ struct BulkSinkSample {
     step: usize,
     e_husk_bulk: f64,
     e_bulk_tree: f64,
+    e_cavity_tree: f64,
     ke_husk_bulk: f64,
+    ke_husk_cavity: f64,
     ke_husk_box: f64,
     energy_err_bulk: f64,
+    energy_err_cavity: f64,
     energy_err_box: f64,
 }
 
 struct BulkSinkResult {
     n_atoms_with_vacancy: usize,
+    vacancy_index: usize,
     vacancy_neighbor_relax: f64,
+    shell_band_a_fcc: f64,
+    boundary_atoms_count: usize,
+    boundary_atoms_fraction: f64,
     bulk_branching: usize,
     bulk_depth: usize,
+    cavity_depth: usize,
+    dt: f64,
     steps: usize,
+    t_revival_bulk: f64,
+    t_revival_cavity: f64,
     max_energy_err_bulk: f64,
+    max_energy_err_cavity: f64,
     max_energy_err_box: f64,
     ke_initial: f64,
-    ke_late_bulk: f64,
-    ke_late_box: f64,
-    cooling_suppression_ratio: f64,
+    late_ke_deep_bulk: f64,
+    late_ke_short_cavity_control: f64,
+    late_ke_disconnected_box: f64,
+    cooling_vs_short_cavity_ratio: f64,
+    cooling_vs_box_ratio: f64,
     bulk_absorbed_fraction: f64,
+    cavity_absorbed_fraction: f64,
     samples: Vec<BulkSinkSample>,
+    vis_frames: Vec<Vec<[i8; 4]>>,
+    vis_frame_ticks: Vec<usize>,
+    vis_disp_scale: f64,
+    vis_speed_scale: f64,
+    vis_fnv1a: u64,
+    boundary_mask_bytes: Vec<u8>,
 }
 
 fn build_periodic_pair_list(
@@ -2302,34 +2482,43 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
     }
     let vacancy_neighbor_relax = relax_sum / (vac_neighbors.len().max(1) as f64);
 
-    // Outer boundary shell of the 2,047-atom crystal coupled to the 18-port hyperbolic bulk tree
-    let shell_band = 2.05 * morse.a_fcc;
+    // Genuine outer monolayer surface shell of the 2,047-atom crystal (6 outer cube faces, ~33% of atoms)
+    let half_span = 3.75 * morse.a_fcc;
+    let geom_center = [half_span, half_span, half_span];
+    let shell_band_a_fcc = 0.25_f64;
+    let shell_band = shell_band_a_fcc * morse.a_fcc;
     let mut boundary_atoms = Vec::new();
+    let mut boundary_mask_bytes = vec![0_u8; (n + 7) / 8];
     for (i, p) in relaxed_pos.iter().enumerate() {
-        let dx = min_image(p[0] - center[0], l_side).abs();
-        let dy = min_image(p[1] - center[1], l_side).abs();
-        let dz = min_image(p[2] - center[2], l_side).abs();
-        let edge_dist = (0.5 * l_side) - dx.max(dy).max(dz);
+        let dx = (p[0] - geom_center[0]).abs();
+        let dy = (p[1] - geom_center[1]).abs();
+        let dz = (p[2] - geom_center[2]).abs();
+        let edge_dist = half_span - dx.max(dy).max(dz);
         if edge_dist < shell_band {
             boundary_atoms.push(i);
+            boundary_mask_bytes[i >> 3] |= 1_u8 << (i & 7);
         }
     }
+    let boundary_atoms_count = boundary_atoms.len();
+    let boundary_atoms_fraction = (boundary_atoms_count as f64) / (n as f64);
 
-    // Localized hot thermal shockwave inside the 2,047-atom crystal
+    // Non-nodal acoustic thermal wave across the 2,047-atom crystal (antinodes on outer surface shell,
+    // so phonons couple cleanly across the 33% surface boundary without a periodic symmetry node)
     let mut vel0 = vec![[0.0_f64; 3]; n];
     let mut v_sum = [0.0_f64; 3];
+    let k_fund = 2.0 * std::f64::consts::PI / l_side;
     for (i, p) in relaxed_pos.iter().enumerate() {
-        let fi = i as f64;
-        let dx = min_image(p[0] - center[0], l_side);
-        let dy = min_image(p[1] - center[1], l_side);
-        let dz = min_image(p[2] - center[2], l_side);
-        let r = (dx * dx + dy * dy + dz * dz).sqrt();
-        let env = (-0.5 * (r / (0.38 * l_side)).powi(2)).exp();
-        let amp = 0.14 * (0.35 + 0.65 * env);
+        let px = p[0] - geom_center[0];
+        let py = p[1] - geom_center[1];
+        let pz = p[2] - geom_center[2];
+        let edge_dist = half_span - px.abs().max(py.abs()).max(pz.abs());
+        // Smooth acoustic envelope peaking across the outer half-crystal + vacancy-coupled modes
+        let surf_w = 0.25 + 0.75 * (-0.5 * (edge_dist / (1.05 * morse.a_fcc)).powi(2)).exp();
+        let amp = 0.13 * surf_w;
         vel0[i] = [
-            amp * (1.31 * fi + 0.17).sin(),
-            amp * (2.19 * fi + 0.43).cos(),
-            amp * (3.07 * fi + 0.89).sin(),
+            amp * ((k_fund * p[0]).cos() + 0.45 * (k_fund * (p[1] + p[2])).sin()),
+            amp * ((k_fund * p[1]).cos() + 0.45 * (k_fund * (p[2] + p[0])).sin()),
+            amp * ((k_fund * p[2]).cos() + 0.45 * (k_fund * (p[0] + p[1])).sin()),
         ];
         for k in 0..3 {
             v_sum[k] += vel0[i][k];
@@ -2362,18 +2551,31 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
     let pe0 = eval_open_potential_energy(&relaxed_pos, l_side, morse, &pairs);
     let e0 = ke_initial + pe0;
 
-    let dt = 0.05_f64;
+    let dt = 0.08_f64;
     let bulk_branching = 18usize;
-    let bulk_depth = 120usize;
-    let hop_bulk = 6.8 * (bulk_branching as f64).sqrt();
+    let bulk_depth = 80usize;
+    let cavity_depth = 8usize;
+    let hop_bulk = 2.36 * (bulk_branching as f64).sqrt();
+    // Exact discrete Crank-Nicolson max group velocity (sites/step): v_step = 2 * dt * hop_bulk
+    let v_step = 2.0 * dt * hop_bulk;
+    let t_revival_bulk = (2.0 * (bulk_depth as f64)) / v_step;
+    let t_revival_cavity = (2.0 * (cavity_depth as f64)) / v_step;
 
     let mut pos_bulk = relaxed_pos.clone();
     let mut vel_bulk = vel0.clone();
     let n_ch = boundary_atoms.len() * 3;
     let mut tree_re = vec![0.0_f64; n_ch * bulk_depth];
     let mut tree_im = vec![0.0_f64; n_ch * bulk_depth];
-    let mut cn_scratch = CnScratch::new(bulk_depth);
+    let mut cn_scratch_bulk = CnScratch::new(bulk_depth);
 
+    // Equal-coupling (identical theta = 0.45 and identical boundary_atoms) short reflecting-bulk cavity control
+    let mut pos_cav = relaxed_pos.clone();
+    let mut vel_cav = vel0.clone();
+    let mut cav_re = vec![0.0_f64; n_ch * cavity_depth];
+    let mut cav_im = vec![0.0_f64; n_ch * cavity_depth];
+    let mut cn_scratch_cav = CnScratch::new(cavity_depth);
+
+    // Disconnected (theta = 0) closed reflecting-box control
     let mut pos_box = relaxed_pos.clone();
     let mut vel_box = vel0.clone();
 
@@ -2388,15 +2590,18 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
          v_n: &mut Vec<[f64; 3]>,
          f_buf: &mut Vec<[f64; 3]>,
          p_list: &mut Vec<(usize, usize)>,
-         g: &mut CellGrid| -> f64 {
-            build_periodic_pair_list(pos, l_side, r_skin, g, p_list);
+         g: &mut CellGrid,
+         rebuild: bool| -> f64 {
+            if rebuild {
+                build_periodic_pair_list(pos, l_side, r_skin, g, p_list);
+            }
             for i in 0..n {
                 for k in 0..3 {
                     p_n[i][k] = pos[i][k] + dt * vel[i][k];
                     v_n[i][k] = vel[i][k];
                 }
             }
-            for _ in 0..24 {
+            for _ in 0..28 {
                 eval_gonzalez_pair_forces_fast(pos, p_n, l_side, morse, p_list, f_buf);
                 let mut max_chg = 0.0_f64;
                 for i in 0..n {
@@ -2419,32 +2624,66 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
             eval_open_potential_energy(pos, l_side, morse, p_list)
         };
 
-    let theta_rot = 0.42_f64;
+    let mut pairs_bulk = pairs.clone();
+    let mut pairs_cav = pairs.clone();
+    let mut pairs_box = pairs.clone();
+
+    let theta_rot = 0.45_f64;
     let cos_t = theta_rot.cos();
     let sin_t = theta_rot.sin();
 
+    let n_vis_frames = 6usize;
+    let mut vis_ticks = Vec::with_capacity(n_vis_frames);
+    for f in 0..n_vis_frames {
+        vis_ticks.push((f * steps) / (n_vis_frames - 1));
+    }
+    let mut raw_frames: Vec<(Vec<[f64; 3]>, Vec<f64>)> = Vec::with_capacity(n_vis_frames);
+    let capture_sink_frame = |p_cur: &[[f64; 3]], v_cur: &[[f64; 3]]| -> (Vec<[f64; 3]>, Vec<f64>) {
+        let mut disp = Vec::with_capacity(n);
+        let mut spd = Vec::with_capacity(n);
+        for i in 0..n {
+            disp.push([
+                min_image(p_cur[i][0] - base_pos[i][0], l_side),
+                min_image(p_cur[i][1] - base_pos[i][1], l_side),
+                min_image(p_cur[i][2] - base_pos[i][2], l_side),
+            ]);
+            spd.push(
+                (v_cur[i][0] * v_cur[i][0] + v_cur[i][1] * v_cur[i][1] + v_cur[i][2] * v_cur[i][2])
+                    .sqrt(),
+            );
+        }
+        (disp, spd)
+    };
+    raw_frames.push(capture_sink_frame(&pos_bulk, &vel_bulk));
+
     let mut max_energy_err_bulk = 0.0_f64;
+    let mut max_energy_err_cavity = 0.0_f64;
     let mut max_energy_err_box = 0.0_f64;
     let mut samples = Vec::with_capacity(steps + 1);
     samples.push(BulkSinkSample {
         step: 0,
         e_husk_bulk: e0,
         e_bulk_tree: 0.0,
+        e_cavity_tree: 0.0,
         ke_husk_bulk: ke_initial,
+        ke_husk_cavity: ke_initial,
         ke_husk_box: ke_initial,
         energy_err_bulk: 0.0,
+        energy_err_cavity: 0.0,
         energy_err_box: 0.0,
     });
 
     for step in 1..=steps {
+        let rebuild = step % 4 == 0;
         let pe_bulk = gonzalez_step(
             &mut pos_bulk,
             &mut vel_bulk,
             &mut p_next,
             &mut v_next,
             &mut f_tmp,
-            &mut pairs,
+            &mut pairs_bulk,
             &mut grid,
+            rebuild,
         );
 
         let mut ch = 0usize;
@@ -2460,9 +2699,39 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
                     &mut tree_im[off..off + bulk_depth],
                     hop_bulk,
                     dt,
-                    &mut cn_scratch,
+                    &mut cn_scratch_bulk,
                 );
                 ch += 1;
+            }
+        }
+
+        let pe_cav = gonzalez_step(
+            &mut pos_cav,
+            &mut vel_cav,
+            &mut p_next,
+            &mut v_next,
+            &mut f_tmp,
+            &mut pairs_cav,
+            &mut grid,
+            rebuild,
+        );
+
+        let mut ch_c = 0usize;
+        for &bi in &boundary_atoms {
+            for k in 0..3 {
+                let off = ch_c * cavity_depth;
+                let vb = vel_cav[bi][k];
+                let tr0 = cav_re[off];
+                vel_cav[bi][k] = cos_t * vb + sin_t * tr0;
+                cav_re[off] = -sin_t * vb + cos_t * tr0;
+                crank_nicolson_tridiag_step(
+                    &mut cav_re[off..off + cavity_depth],
+                    &mut cav_im[off..off + cavity_depth],
+                    hop_bulk,
+                    dt,
+                    &mut cn_scratch_cav,
+                );
+                ch_c += 1;
             }
         }
 
@@ -2472,11 +2741,13 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
             &mut p_next,
             &mut v_next,
             &mut f_tmp,
-            &mut pairs,
+            &mut pairs_box,
             &mut grid,
+            rebuild,
         );
 
         let ke_b = calc_ke(&vel_bulk);
+        let ke_c = calc_ke(&vel_cav);
         let ke_x = calc_ke(&vel_box);
         let mut e_tree = 0.0;
         let mut e_tree_c = 0.0;
@@ -2489,51 +2760,125 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
             e_tree_c = (t - e_tree) - y;
             e_tree = t;
         }
+        let mut e_cav_tree = 0.0;
+        let mut e_cav_c = 0.0;
+        for idx in 0..(n_ch * cavity_depth) {
+            let rr = cav_re[idx];
+            let ri = cav_im[idx];
+            let term = 0.5 * (rr * rr + ri * ri);
+            let y = term - e_cav_c;
+            let t = e_cav_tree + y;
+            e_cav_c = (t - e_cav_tree) - y;
+            e_cav_tree = t;
+        }
 
         let e_husk_b = ke_b + pe_bulk;
         let err_b = ((pe_bulk - pe0) + (ke_b - ke_initial) + e_tree).abs();
+        let err_c = ((pe_cav - pe0) + (ke_c - ke_initial) + e_cav_tree).abs();
         let err_x = ((pe_box - pe0) + (ke_x - ke_initial)).abs();
         max_energy_err_bulk = max_energy_err_bulk.max(err_b);
+        max_energy_err_cavity = max_energy_err_cavity.max(err_c);
         max_energy_err_box = max_energy_err_box.max(err_x);
 
         samples.push(BulkSinkSample {
             step,
             e_husk_bulk: e_husk_b,
             e_bulk_tree: e_tree,
+            e_cavity_tree: e_cav_tree,
             ke_husk_bulk: ke_b,
+            ke_husk_cavity: ke_c,
             ke_husk_box: ke_x,
             energy_err_bulk: err_b,
+            energy_err_cavity: err_c,
             energy_err_box: err_x,
         });
+
+        if raw_frames.len() < n_vis_frames && vis_ticks[raw_frames.len()] == step {
+            raw_frames.push(capture_sink_frame(&pos_bulk, &vel_bulk));
+        }
     }
 
     let tail_start = (steps * 3) / 4;
-    let mut ke_late_bulk = 0.0;
-    let mut ke_late_box = 0.0;
+    let mut late_ke_deep_bulk = 0.0;
+    let mut late_ke_short_cavity_control = 0.0;
+    let mut late_ke_disconnected_box = 0.0;
     let mut tail_n = 0usize;
     for s in &samples[tail_start..] {
-        ke_late_bulk += s.ke_husk_bulk;
-        ke_late_box += s.ke_husk_box;
+        late_ke_deep_bulk += s.ke_husk_bulk;
+        late_ke_short_cavity_control += s.ke_husk_cavity;
+        late_ke_disconnected_box += s.ke_husk_box;
         tail_n += 1;
     }
-    ke_late_bulk /= tail_n.max(1) as f64;
-    ke_late_box /= tail_n.max(1) as f64;
+    late_ke_deep_bulk /= tail_n.max(1) as f64;
+    late_ke_short_cavity_control /= tail_n.max(1) as f64;
+    late_ke_disconnected_box /= tail_n.max(1) as f64;
     let final_bulk_energy = samples.last().map(|s| s.e_bulk_tree).unwrap_or(0.0);
+    let final_cavity_energy = samples.last().map(|s| s.e_cavity_tree).unwrap_or(0.0);
+
+    let mut max_disp = 1e-6_f64;
+    let mut max_spd = 1e-6_f64;
+    for (disps, spds) in &raw_frames {
+        for d in disps {
+            for k in 0..3 {
+                max_disp = max_disp.max(d[k].abs());
+            }
+        }
+        for &s in spds {
+            max_spd = max_spd.max(s);
+        }
+    }
+    let mut vis_frames = Vec::with_capacity(raw_frames.len());
+    let mut hash_bytes = Vec::with_capacity(raw_frames.len() * n * 4);
+    for (disps, spds) in &raw_frames {
+        let mut qframe = Vec::with_capacity(n);
+        for i in 0..n {
+            let qx = ((disps[i][0] / max_disp) * 127.0).round().clamp(-127.0, 127.0) as i8;
+            let qy = ((disps[i][1] / max_disp) * 127.0).round().clamp(-127.0, 127.0) as i8;
+            let qz = ((disps[i][2] / max_disp) * 127.0).round().clamp(-127.0, 127.0) as i8;
+            let qs = ((spds[i] / max_spd) * 127.0).round().clamp(0.0, 127.0) as i8;
+            qframe.push([qx, qy, qz, qs]);
+            hash_bytes.push(qx as u8);
+            hash_bytes.push(qy as u8);
+            hash_bytes.push(qz as u8);
+            hash_bytes.push(qs as u8);
+        }
+        vis_frames.push(qframe);
+    }
+    let vis_fnv1a = fnv1a_64(&hash_bytes);
 
     BulkSinkResult {
         n_atoms_with_vacancy: n,
+        vacancy_index: vac_idx,
         vacancy_neighbor_relax,
+        shell_band_a_fcc,
+        boundary_atoms_count,
+        boundary_atoms_fraction,
         bulk_branching,
         bulk_depth,
+        cavity_depth,
+        dt,
         steps,
+        t_revival_bulk,
+        t_revival_cavity,
         max_energy_err_bulk,
+        max_energy_err_cavity,
         max_energy_err_box,
         ke_initial,
-        ke_late_bulk,
-        ke_late_box,
-        cooling_suppression_ratio: ke_late_box / ke_late_bulk.max(1e-12),
+        late_ke_deep_bulk,
+        late_ke_short_cavity_control,
+        late_ke_disconnected_box,
+        cooling_vs_short_cavity_ratio: late_ke_short_cavity_control
+            / late_ke_deep_bulk.max(1e-12),
+        cooling_vs_box_ratio: late_ke_disconnected_box / late_ke_deep_bulk.max(1e-12),
         bulk_absorbed_fraction: final_bulk_energy / ke_initial.max(1e-12),
+        cavity_absorbed_fraction: final_cavity_energy / ke_initial.max(1e-12),
         samples,
+        vis_frames,
+        vis_frame_ticks: vis_ticks,
+        vis_disp_scale: max_disp,
+        vis_speed_scale: max_spd,
+        vis_fnv1a,
+        boundary_mask_bytes,
     }
 }
 
@@ -2605,6 +2950,7 @@ fn run_pipeline(smoke: bool) -> String {
                 err_q,
                 err_m / err_q.max(1e-18),
                 net_q,
+                c_quad.max_m2l_pair_asymmetry,
                 c_mono.m2l_pairs,
                 c_quad.m2l_pairs,
                 c_quad.p2p_pairs,
@@ -2612,7 +2958,7 @@ fn run_pipeline(smoke: bool) -> String {
         }
     }
 
-    // Rung 2: FMM scaling N = 64..4,096 at theta = 0.65, order = 2
+    // Rung 2: FMM scaling N = 64..4,096 at theta = 0.55, order = 2
     let scale_ns: &[usize] = if smoke {
         &[64, 256, 512, 1024, 2048]
     } else {
@@ -2645,6 +2991,7 @@ fn run_pipeline(smoke: bool) -> String {
             speedup,
             rel_err,
             net_f,
+            counters.max_m2l_pair_asymmetry,
             counters.m2l_pairs,
             counters.p2p_pairs,
             n * (n - 1) / 2,
@@ -2688,7 +3035,7 @@ fn run_pipeline(smoke: bool) -> String {
     }
 
     // Rung 3A: Bit-exact reversible 2,048-atom D_4-FCC crystal
-    let rev_steps = if smoke { 40 } else { 120 };
+    let rev_steps = if smoke { 64 } else { 120 };
     let rev = run_reversible_2048_crystal(&morse, rev_steps);
 
     // Rung 3B: Elasticity & Christoffel sound speeds
@@ -2698,11 +3045,11 @@ fn run_pipeline(smoke: bool) -> String {
     let phase = if smoke {
         run_solid_liquid_transition(&morse, 28, 56)
     } else {
-        run_solid_liquid_transition(&morse, 72, 136)
+        run_solid_liquid_transition(&morse, 56, 104)
     };
 
-    // Rung 3D: Vacancy + 18-port hyperbolic bulk heat sink vs reflecting box
-    let sink_steps = if smoke { 36 } else { 80 };
+    // Rung 3D: Vacancy + 18-port hyperbolic bulk heat sink vs equal-coupling short cavity vs disconnected box
+    let sink_steps = if smoke { 40 } else { 60 };
     let sink = run_vacancy_bulk_sink_vs_box(&morse, sink_steps);
 
     let mut rev_blob = Vec::with_capacity(rev.vis_frames.len() * rev.n_atoms * 4);
@@ -2715,6 +3062,18 @@ fn run_pipeline(smoke: bool) -> String {
         }
     }
     let rev_b64 = base64_encode(&rev_blob);
+
+    let mut sink_blob = Vec::with_capacity(sink.vis_frames.len() * sink.n_atoms_with_vacancy * 4);
+    for frame in &sink.vis_frames {
+        for atom in frame {
+            sink_blob.push(atom[0] as u8);
+            sink_blob.push(atom[1] as u8);
+            sink_blob.push(atom[2] as u8);
+            sink_blob.push(atom[3] as u8);
+        }
+    }
+    let sink_b64 = base64_encode(&sink_blob);
+    let sink_mask_b64 = base64_encode(&sink.boundary_mask_bytes);
 
     let mut liq_blob = Vec::with_capacity(phase.n_atoms * 4);
     for atom in &phase.liquid_final_disp_i8 {
@@ -2796,9 +3155,9 @@ fn run_pipeline(smoke: bool) -> String {
     for (idx, row) in fmm_accuracy_rows.iter().enumerate() {
         let comma = if idx + 1 < fmm_accuracy_rows.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{ \"n\": {}, \"theta\": {}, \"theta0_rel_err\": {}, \"theta0_net_force\": {}, \"mono_rel_err\": {}, \"quad_rel_err\": {}, \"quad_over_mono_gain\": {}, \"quad_net_force\": {}, \"mono_m2l_pairs\": {}, \"quad_m2l_pairs\": {}, \"quad_p2p_pairs\": {} }}{}\n",
+            "      {{ \"n\": {}, \"theta\": {}, \"theta0_rel_err\": {}, \"theta0_net_force\": {}, \"mono_rel_err\": {}, \"quad_rel_err\": {}, \"quad_over_mono_gain\": {}, \"quad_net_force\": {}, \"max_m2l_pair_asymmetry\": {}, \"mono_m2l_pairs\": {}, \"quad_m2l_pairs\": {}, \"quad_p2p_pairs\": {} }}{}\n",
             row.0, f64_sci(row.1), f64_sci(row.2), f64_sci(row.3), f64_sci(row.4), f64_sci(row.5),
-            f64_sci(row.6), f64_sci(row.7), row.8, row.9, row.10, comma
+            f64_sci(row.6), f64_sci(row.7), f64_sci(row.8), row.9, row.10, row.11, comma
         ));
     }
     j.push_str("    ],\n");
@@ -2806,9 +3165,9 @@ fn run_pipeline(smoke: bool) -> String {
     for (idx, row) in fmm_scaling_rows.iter().enumerate() {
         let comma = if idx + 1 < fmm_scaling_rows.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{ \"n\": {}, \"fmm_ms\": {:.3}, \"direct_ms\": {:.3}, \"speedup\": {}, \"rel_err\": {}, \"net_force\": {}, \"m2l_pairs\": {}, \"p2p_pairs\": {}, \"direct_pairs\": {}, \"tree_nodes\": {} }}{}\n",
-            row.0, row.1, row.2, f64_sci(row.3), f64_sci(row.4), f64_sci(row.5),
-            row.6, row.7, row.8, row.9, comma
+            "      {{ \"n\": {}, \"fmm_ms\": {:.3}, \"direct_ms\": {:.3}, \"speedup\": {}, \"rel_err\": {}, \"net_force\": {}, \"max_m2l_pair_asymmetry\": {}, \"m2l_pairs\": {}, \"p2p_pairs\": {}, \"direct_pairs\": {}, \"tree_nodes\": {} }}{}\n",
+            row.0, row.1, row.2, f64_sci(row.3), f64_sci(row.4), f64_sci(row.5), f64_sci(row.6),
+            row.7, row.8, row.9, row.10, comma
         ));
     }
     j.push_str("    ]\n");
@@ -2834,14 +3193,22 @@ fn run_pipeline(smoke: bool) -> String {
 
     j.push_str("  \"elasticity\": {\n");
     j.push_str(&format!("    \"d4_c11\": {},\n", f64_sci(elast.d4_c11)));
+    j.push_str(&format!("    \"d4_c11_shell1\": {},\n", f64_sci(elast.d4_c11_shell1)));
+    j.push_str(&format!("    \"d4_c11_shell2\": {},\n", f64_sci(elast.d4_c11_shell2)));
     j.push_str(&format!("    \"d4_c12\": {},\n", f64_sci(elast.d4_c12)));
     j.push_str(&format!("    \"d4_c44\": {},\n", f64_sci(elast.d4_c44)));
     j.push_str(&format!("    \"d4_shear_tet\": {},\n", f64_sci(elast.d4_shear_tet)));
+    j.push_str(&format!("    \"d4_zener_anisotropy\": {},\n", f64_sci(elast.d4_zener_anisotropy)));
     j.push_str(&format!("    \"d4_cl_100\": {},\n", f64_sci(elast.d4_cl_100)));
     j.push_str(&format!("    \"d4_cl_110\": {},\n", f64_sci(elast.d4_cl_110)));
     j.push_str(&format!("    \"d4_cl_111\": {},\n", f64_sci(elast.d4_cl_111)));
     j.push_str(&format!("    \"d4_cl_anisotropy\": {},\n", f64_sci(elast.d4_cl_anisotropy)));
     j.push_str(&format!("    \"d4_born_stable\": {},\n", elast.d4_born_stable));
+    j.push_str(&format!("    \"z3_a_sc\": {},\n", f64_sci(elast.z3_a_sc)));
+    j.push_str(&format!("    \"z3_full_rcut_c11\": {},\n", f64_sci(elast.z3_full_rcut_c11)));
+    j.push_str(&format!("    \"z3_full_rcut_c12\": {},\n", f64_sci(elast.z3_full_rcut_c12)));
+    j.push_str(&format!("    \"z3_full_rcut_c44\": {},\n", f64_sci(elast.z3_full_rcut_c44)));
+    j.push_str(&format!("    \"z3_full_rcut_born_stable\": {},\n", elast.z3_full_rcut_born_stable));
     j.push_str(&format!("    \"z3_c11\": {},\n", f64_sci(elast.z3_c11)));
     j.push_str(&format!("    \"z3_c12\": {},\n", f64_sci(elast.z3_c12)));
     j.push_str(&format!("    \"z3_c44\": {},\n", f64_sci(elast.z3_c44)));
@@ -2885,19 +3252,31 @@ fn run_pipeline(smoke: bool) -> String {
 
     j.push_str("  \"bulk_heat_sink\": {\n");
     j.push_str(&format!("    \"n_atoms_with_vacancy\": {},\n", sink.n_atoms_with_vacancy));
+    j.push_str(&format!("    \"vacancy_index\": {},\n", sink.vacancy_index));
     j.push_str(&format!("    \"vacancy_neighbor_relax\": {},\n", f64_sci(sink.vacancy_neighbor_relax)));
+    j.push_str(&format!("    \"shell_band_a_fcc\": {},\n", f64_sci(sink.shell_band_a_fcc)));
+    j.push_str(&format!("    \"boundary_atoms_count\": {},\n", sink.boundary_atoms_count));
+    j.push_str(&format!("    \"boundary_atoms_fraction\": {},\n", f64_sci(sink.boundary_atoms_fraction)));
     j.push_str(&format!("    \"bulk_branching\": {},\n", sink.bulk_branching));
     j.push_str(&format!("    \"bulk_depth\": {},\n", sink.bulk_depth));
+    j.push_str(&format!("    \"cavity_depth\": {},\n", sink.cavity_depth));
+    j.push_str(&format!("    \"dt\": {},\n", f64_sci(sink.dt)));
     j.push_str(&format!("    \"steps\": {},\n", sink.steps));
+    j.push_str(&format!("    \"t_revival_bulk\": {},\n", f64_sci(sink.t_revival_bulk)));
+    j.push_str(&format!("    \"t_revival_cavity\": {},\n", f64_sci(sink.t_revival_cavity)));
     j.push_str(&format!("    \"max_energy_err_bulk\": {},\n", f64_sci(sink.max_energy_err_bulk)));
+    j.push_str(&format!("    \"max_energy_err_cavity\": {},\n", f64_sci(sink.max_energy_err_cavity)));
     j.push_str(&format!("    \"max_energy_err_box\": {},\n", f64_sci(sink.max_energy_err_box)));
     j.push_str(&format!("    \"ke_initial\": {},\n", f64_sci(sink.ke_initial)));
-    j.push_str(&format!("    \"ke_late_bulk\": {},\n", f64_sci(sink.ke_late_bulk)));
-    j.push_str(&format!("    \"ke_late_box\": {},\n", f64_sci(sink.ke_late_box)));
-    j.push_str(&format!("    \"cooling_suppression_ratio\": {},\n", f64_sci(sink.cooling_suppression_ratio)));
+    j.push_str(&format!("    \"late_ke_deep_bulk\": {},\n", f64_sci(sink.late_ke_deep_bulk)));
+    j.push_str(&format!("    \"late_ke_short_cavity_control\": {},\n", f64_sci(sink.late_ke_short_cavity_control)));
+    j.push_str(&format!("    \"late_ke_disconnected_box\": {},\n", f64_sci(sink.late_ke_disconnected_box)));
+    j.push_str(&format!("    \"cooling_vs_short_cavity_ratio\": {},\n", f64_sci(sink.cooling_vs_short_cavity_ratio)));
+    j.push_str(&format!("    \"cooling_vs_box_ratio\": {},\n", f64_sci(sink.cooling_vs_box_ratio)));
     j.push_str(&format!("    \"bulk_absorbed_fraction\": {},\n", f64_sci(sink.bulk_absorbed_fraction)));
+    j.push_str(&format!("    \"cavity_absorbed_fraction\": {},\n", f64_sci(sink.cavity_absorbed_fraction)));
     j.push_str("    \"samples\": [\n");
-    let stride = (sink.samples.len() / 28).max(1);
+    let stride = (sink.samples.len() / 30).max(1);
     let mut picked = Vec::new();
     for (idx, s) in sink.samples.iter().enumerate() {
         if idx % stride == 0 || idx + 1 == sink.samples.len() {
@@ -2907,13 +3286,16 @@ fn run_pipeline(smoke: bool) -> String {
     for (idx, s) in picked.iter().enumerate() {
         let comma = if idx + 1 < picked.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{ \"step\": {}, \"e_husk_bulk\": {}, \"e_bulk_tree\": {}, \"ke_husk_bulk\": {}, \"ke_husk_box\": {}, \"energy_err_bulk\": {}, \"energy_err_box\": {} }}{}\n",
+            "      {{ \"step\": {}, \"e_husk_bulk\": {}, \"e_bulk_tree\": {}, \"e_cavity_tree\": {}, \"ke_husk_bulk\": {}, \"ke_husk_cavity\": {}, \"ke_husk_box\": {}, \"energy_err_bulk\": {}, \"energy_err_cavity\": {}, \"energy_err_box\": {} }}{}\n",
             s.step,
             f64_sci(s.e_husk_bulk),
             f64_sci(s.e_bulk_tree),
+            f64_sci(s.e_cavity_tree),
             f64_sci(s.ke_husk_bulk),
+            f64_sci(s.ke_husk_cavity),
             f64_sci(s.ke_husk_box),
             f64_sci(s.energy_err_bulk),
+            f64_sci(s.energy_err_cavity),
             f64_sci(s.energy_err_box),
             comma
         ));
@@ -2929,6 +3311,14 @@ fn run_pipeline(smoke: bool) -> String {
     j.push_str(&format!("    \"crystal_frame_ticks\": {:?},\n", rev.vis_frame_ticks));
     j.push_str(&format!("    \"crystal_frames_fnv1a\": \"{:016x}\",\n", rev.vis_fnv1a));
     j.push_str(&format!("    \"crystal_frames_b64\": \"{}\",\n", rev_b64));
+    j.push_str(&format!("    \"sink_n\": {},\n", sink.n_atoms_with_vacancy));
+    j.push_str(&format!("    \"sink_vacancy_index\": {},\n", sink.vacancy_index));
+    j.push_str(&format!("    \"sink_disp_scale\": {},\n", f64_sci(sink.vis_disp_scale)));
+    j.push_str(&format!("    \"sink_speed_scale\": {},\n", f64_sci(sink.vis_speed_scale)));
+    j.push_str(&format!("    \"sink_frame_ticks\": {:?},\n", sink.vis_frame_ticks));
+    j.push_str(&format!("    \"sink_frames_fnv1a\": \"{:016x}\",\n", sink.vis_fnv1a));
+    j.push_str(&format!("    \"sink_frames_b64\": \"{}\",\n", sink_b64));
+    j.push_str(&format!("    \"sink_boundary_mask_b64\": \"{}\",\n", sink_mask_b64));
     j.push_str(&format!("    \"liquid_disp_scale\": {},\n", f64_sci(phase.liquid_disp_scale)));
     j.push_str(&format!("    \"liquid_speed_scale\": {},\n", f64_sci(phase.liquid_speed_scale)));
     j.push_str(&format!("    \"liquid_frame_fnv1a\": \"{:016x}\",\n", phase.liquid_fnv1a));
@@ -3033,8 +3423,8 @@ mod tests {
         let (fm55, _, _) = solve_fmm(&pos, &q, 0.55, 0, 16);
         let (fm40, _, _) = solve_fmm(&pos, &q, 0.40, 0, 16);
         let (fq75, _, _) = solve_fmm(&pos, &q, 0.75, 2, 16);
-        let (fq55, _, _) = solve_fmm(&pos, &q, 0.55, 2, 16);
-        let (fq40, _, _) = solve_fmm(&pos, &q, 0.40, 2, 16);
+        let (fq55, c55, _) = solve_fmm(&pos, &q, 0.55, 2, 16);
+        let (fq40, c40, _) = solve_fmm(&pos, &q, 0.40, 2, 16);
 
         let em55 = rel_l2_force_err(&fm55, &exact);
         let em40 = rel_l2_force_err(&fm40, &exact);
@@ -3046,6 +3436,8 @@ mod tests {
         assert!(em55 / eq55 > 4.5, "quad gain at 0.55 too small: {}", em55 / eq55);
         assert!(em40 / eq40 > 8.0, "quad gain at 0.40 too small: {}", em40 / eq40);
         assert!(net_force_norm(&fq55) < 1e-12, "net force={}", net_force_norm(&fq55));
+        assert!(c55.max_m2l_pair_asymmetry < 1e-14, "m2l asym 0.55={}", c55.max_m2l_pair_asymmetry);
+        assert!(c40.max_m2l_pair_asymmetry < 1e-14, "m2l asym 0.40={}", c40.max_m2l_pair_asymmetry);
     }
 
     #[test]
@@ -3056,6 +3448,7 @@ mod tests {
         assert_eq!(rev.max_vel_return_err, 0);
         assert_eq!(rev.max_momentum_drift, 0);
         assert!(rev.damped_max_pos_return_err > 100_000);
+        assert!(rev.rel_energy_ripple < 0.01, "ripple={}", rev.rel_energy_ripple);
     }
 
     #[test]
@@ -3064,11 +3457,30 @@ mod tests {
         let el = compute_elasticity_d4_vs_z3(&m);
         assert!(el.d4_born_stable, "c11={} c12={} c44={}", el.d4_c11, el.d4_c12, el.d4_c44);
         assert!(!el.z3_born_stable);
+        assert!(!el.z3_full_rcut_born_stable, "z3_full_c44={}", el.z3_full_rcut_c44);
+        assert!(el.z3_full_rcut_c44 < 0.0, "expected Z3 full-rcut C44 < 0, got {}", el.z3_full_rcut_c44);
         assert!(el.elastic_isotropy_gain > 2.0, "gain={}", el.elastic_isotropy_gain);
 
-        let sink = run_vacancy_bulk_sink_vs_box(&m, 56);
+        let sink = run_vacancy_bulk_sink_vs_box(&m, 60);
+        assert!(
+            sink.boundary_atoms_fraction > 0.25 && sink.boundary_atoms_fraction < 0.36,
+            "boundary_frac={}",
+            sink.boundary_atoms_fraction
+        );
+        assert!(sink.t_revival_cavity < 15.0, "t_revival_cavity={}", sink.t_revival_cavity);
+        assert!(sink.t_revival_bulk > sink.steps as f64, "t_revival_bulk={}", sink.t_revival_bulk);
         assert!(sink.max_energy_err_bulk < 1e-12, "err_bulk={}", sink.max_energy_err_bulk);
+        assert!(sink.max_energy_err_cavity < 1e-12, "err_cav={}", sink.max_energy_err_cavity);
         assert!(sink.max_energy_err_box < 1e-12, "err_box={}", sink.max_energy_err_box);
-        assert!(sink.cooling_suppression_ratio > 5.0, "ratio={}", sink.cooling_suppression_ratio);
+        assert!(
+            sink.cooling_vs_short_cavity_ratio > 2.0,
+            "ratio_vs_cavity={}",
+            sink.cooling_vs_short_cavity_ratio
+        );
+        assert!(
+            sink.cooling_vs_box_ratio > 2.0,
+            "ratio_vs_box={}",
+            sink.cooling_vs_box_ratio
+        );
     }
 }

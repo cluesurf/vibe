@@ -207,6 +207,7 @@ DEFAULT_RUST_CRATES=(
   "intracranial-ecog-eeg-rust"
   "multiscale-3d-d4-atoms-rust"
   "multiscale-d4-wavelet-amr-rust"
+  "multiscale-many-atom-d4-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -234,8 +235,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 179
-                 zero-dependency Rust crates (177 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 180
+                 zero-dependency Rust crates (178 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

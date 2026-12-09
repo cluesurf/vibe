@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,630` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,635` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2690,7 +2690,16 @@ private def manifest_MultiscaleD4WaveletAMRAndCuspAtoms : List Unit := [
   checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_variational_rayleigh_ritz_amr_monotonicity)
 ]
 
-/-- Complete `1,630`-theorem manifest aggregator summing ALL `261` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.MultiscaleManyAtomD4CrystalAndFMM` (5 headline theorems). -/
+private def manifest_MultiscaleManyAtomD4CrystalAndFMM : List Unit := [
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_integer_lifting_verlet_exact_all_time_reversibility),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_antisymmetric_pair_force_exact_momentum_conservation),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_multipole_octree_tail_bound_and_order_monotonicity),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_fcc_d4_crystal_scaling_and_4th_order_isotropy_vs_z3),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_symplectic_verlet_area_preservation_and_on_scaling)
+]
+
+/-- Complete `1,635`-theorem manifest aggregator summing ALL `262` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2952,4 +2961,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_PolynomialDistance4DQLDPCAndLoopyKMS.length +
   manifest_IntracranialECoGSourceEEGAndCallosotomy.length +
   manifest_Multiscale3DD4AtomsAndVisualization.length +
-  manifest_MultiscaleD4WaveletAMRAndCuspAtoms.length
+  manifest_MultiscaleD4WaveletAMRAndCuspAtoms.length +
+  manifest_MultiscaleManyAtomD4CrystalAndFMM.length

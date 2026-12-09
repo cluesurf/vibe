@@ -341,6 +341,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/multiscale-3d-d4-atoms-and-visualization.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/multiscale-d4-wavelet-amr-and-cusp-atoms.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/multiscale-many-atom-d4-crystal-and-fmm.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

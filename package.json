@@ -226,6 +226,10 @@
     "./physics/multiscale-d4-wavelet-amr-and-cusp-atoms": {
       "types": "./host/code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.d.ts",
       "import": "./host/code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.js"
+    },
+    "./physics/multiscale-many-atom-d4-crystal-and-fmm": {
+      "types": "./host/code/physics/multiscale-many-atom-d4-crystal-and-fmm.d.ts",
+      "import": "./host/code/physics/multiscale-many-atom-d4-crystal-and-fmm.js"
     }
   },
   "files": [
