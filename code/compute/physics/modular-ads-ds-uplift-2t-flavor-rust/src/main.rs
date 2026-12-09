@@ -1,9 +1,28 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use std::collections::BTreeMap;
+use std::env;
 use std::f64::consts::PI;
+use std::fs;
+use std::process;
+use std::time::Instant;
+
+// ============================================================================
+// Constants & Experimental Reference Targets (PDG 2024 / NuFIT 6.0 2024)
+// ============================================================================
 
 const MODULAR_Q_TERMS: usize = 45;
+
+// Model A canonical j-threshold coupling alpha_up in V_up = C_up (1 + alpha_up |j/1728|^{2/3})
+const CANONICAL_ALPHA_UP: f64 = 0.005;
+const TARGET_V_DS: f64 = 1.0e-6;
+
+// Model B canonical KKLT (2003) benchmark parameters: W = W_0 + A e^{-a T}
+const KKLT_W0: f64 = -1.0e-4;
+const KKLT_A: f64 = 1.0;
+const KKLT_SMALL_A: f64 = 0.1;
+const KKLT_TARGET_V_DS: f64 = 1.0e-18;
 
 // Charged-lepton mass ratios at M_Z (Antusch-Maurer / PDG 2024)
 const TARGET_ME_MTAU: f64 = 2.801_5e-4;
@@ -43,6 +62,10 @@ const SIGMA_VUB: f64 = 0.000_090;
 const TARGET_JCP_QUARK: f64 = 3.12e-5;
 const SIGMA_JCP_QUARK: f64 = 0.09e-5;
 
+// ============================================================================
+// Exact Complex Arithmetic & 3x3 / 2x2 Linear Algebra
+// ============================================================================
+
 #[derive(Clone, Copy, Debug)]
 struct C {
     re: f64,
@@ -52,6 +75,7 @@ struct C {
 impl C {
     const ZERO: C = C { re: 0.0, im: 0.0 };
     const ONE: C = C { re: 1.0, im: 0.0 };
+
     #[inline]
     fn new(re: f64, im: f64) -> Self {
         Self { re, im }
@@ -74,7 +98,10 @@ impl C {
     }
     #[inline]
     fn mul(self, o: C) -> C {
-        C::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
+        C::new(
+            self.re * o.re - self.im * o.im,
+            self.re * o.im + self.im * o.re,
+        )
     }
     #[inline]
     fn scale(self, s: f64) -> C {
@@ -95,7 +122,10 @@ impl C {
     #[inline]
     fn div(self, o: C) -> C {
         let d = o.norm_sq();
-        C::new((self.re * o.re + self.im * o.im) / d, (self.im * o.re - self.re * o.im) / d)
+        C::new(
+            (self.re * o.re + self.im * o.im) / d,
+            (self.im * o.re - self.re * o.im) / d,
+        )
     }
     #[inline]
     fn exp(self) -> C {
@@ -127,12 +157,57 @@ impl C {
         }
         let re = ((r + self.re).max(0.0) * 0.5).sqrt();
         let im_abs = ((r - self.re).max(0.0) * 0.5).sqrt();
-        let im = if self.im < 0.0 { -im_abs } else { im_abs };
-        C::new(re, im)
+        C::new(re, if self.im < 0.0 { -im_abs } else { im_abs })
     }
 }
 
+type Mat2 = [[C; 2]; 2];
 type Mat3 = [[C; 3]; 3];
+
+fn mat2_mul(a: &Mat2, b: &Mat2) -> Mat2 {
+    let mut out = [[C::ZERO; 2]; 2];
+    for i in 0..2 {
+        for j in 0..2 {
+            out[i][j] = a[i][0].mul(b[0][j]).add(a[i][1].mul(b[1][j]));
+        }
+    }
+    out
+}
+
+fn mat2_vec(a: &Mat2, v: &[C; 2]) -> [C; 2] {
+    [
+        a[0][0].mul(v[0]).add(a[0][1].mul(v[1])),
+        a[1][0].mul(v[0]).add(a[1][1].mul(v[1])),
+    ]
+}
+
+fn mat2_diff_norm(a: &Mat2, b: &Mat2) -> f64 {
+    let mut s = 0.0;
+    for i in 0..2 {
+        for j in 0..2 {
+            s += a[i][j].sub(b[i][j]).norm_sq();
+        }
+    }
+    s.sqrt()
+}
+
+fn vec2_rel_err(a: &[C; 2], b: &[C; 2]) -> f64 {
+    let d = (a[0].sub(b[0]).norm_sq() + a[1].sub(b[1]).norm_sq()).sqrt();
+    let n = (a[0].norm_sq() + a[1].norm_sq())
+        .sqrt()
+        .max((b[0].norm_sq() + b[1].norm_sq()).sqrt())
+        .max(1e-30);
+    d / n
+}
+
+fn vec3_rel_err(a: &[C; 3], b: &[C; 3]) -> f64 {
+    let d = (a[0].sub(b[0]).norm_sq() + a[1].sub(b[1]).norm_sq() + a[2].sub(b[2]).norm_sq()).sqrt();
+    let n = (a[0].norm_sq() + a[1].norm_sq() + a[2].norm_sq())
+        .sqrt()
+        .max((b[0].norm_sq() + b[1].norm_sq() + b[2].norm_sq()).sqrt())
+        .max(1e-30);
+    d / n
+}
 
 fn mat_mul(a: &Mat3, b: &Mat3) -> Mat3 {
     let mut out = [[C::ZERO; 3]; 3];
@@ -144,6 +219,18 @@ fn mat_mul(a: &Mat3, b: &Mat3) -> Mat3 {
             }
             out[i][j] = s;
         }
+    }
+    out
+}
+
+fn mat_vec3(a: &Mat3, v: &[C; 3]) -> [C; 3] {
+    let mut out = [C::ZERO; 3];
+    for i in 0..3 {
+        let mut s = C::ZERO;
+        for k in 0..3 {
+            s = s.add(a[i][k].mul(v[k]));
+        }
+        out[i] = s;
     }
     out
 }
@@ -209,15 +296,9 @@ fn mat_diff_rel(a: &Mat3, b: &Mat3) -> f64 {
 }
 
 fn mat_inv_3x3(m: &Mat3) -> Mat3 {
-    let a = m[0][0];
-    let b = m[0][1];
-    let c = m[0][2];
-    let d = m[1][0];
-    let e = m[1][1];
-    let f = m[1][2];
-    let g = m[2][0];
-    let h = m[2][1];
-    let i = m[2][2];
+    let (a, b, c) = (m[0][0], m[0][1], m[0][2]);
+    let (d, e, f) = (m[1][0], m[1][1], m[1][2]);
+    let (g, h, i) = (m[2][0], m[2][1], m[2][2]);
     let c00 = e.mul(i).sub(f.mul(h));
     let c01 = f.mul(g).sub(d.mul(i));
     let c02 = d.mul(h).sub(e.mul(g));
@@ -256,9 +337,7 @@ fn hermitian_eigen_3x3(h_in: &Mat3) -> ([f64; 3], Mat3) {
         [C::ZERO, C::ZERO, C::ONE],
     ];
     for _ in 0..120 {
-        let mut p = 0;
-        let mut q = 1;
-        let mut max_off = 0.0;
+        let (mut p, mut q, mut max_off) = (0, 1, 0.0);
         for i in 0..3 {
             for j in (i + 1)..3 {
                 let mag = a[i][j].abs();
@@ -272,11 +351,8 @@ fn hermitian_eigen_3x3(h_in: &Mat3) -> ([f64; 3], Mat3) {
         if max_off < 1e-16 {
             break;
         }
-        let apq = a[p][q];
-        let phase = apq.scale(1.0 / max_off);
-        let app = a[p][p].re;
-        let aqq = a[q][q].re;
-        let tau = (aqq - app) / (2.0 * max_off);
+        let phase = a[p][q].scale(1.0 / max_off);
+        let tau = (a[q][q].re - a[p][p].re) / (2.0 * max_off);
         let t = if tau >= 0.0 {
             1.0 / (tau + (1.0 + tau * tau).sqrt())
         } else {
@@ -293,26 +369,24 @@ fn hermitian_eigen_3x3(h_in: &Mat3) -> ([f64; 3], Mat3) {
         g[q][q] = C::from_re(c);
         g[p][q] = phase.scale(s);
         g[q][p] = phase.conj().scale(-s);
-        let gd = mat_dagger(&g);
-        a = mat_mul(&mat_mul(&gd, &a), &g);
+        a = mat_mul(&mat_mul(&mat_dagger(&g), &a), &g);
         u = mat_mul(&u, &g);
     }
     let mut idx = [0usize, 1, 2];
-    let evals_raw = [a[0][0].re * scale, a[1][1].re * scale, a[2][2].re * scale];
-    idx.sort_by(|&i, &j| evals_raw[i].total_cmp(&evals_raw[j]));
-    let evals = [evals_raw[idx[0]], evals_raw[idx[1]], evals_raw[idx[2]]];
-    let mut u_sorted = [[C::ZERO; 3]; 3];
+    let raw = [a[0][0].re * scale, a[1][1].re * scale, a[2][2].re * scale];
+    idx.sort_by(|&i, &j| raw[i].total_cmp(&raw[j]));
+    let evals = [raw[idx[0]], raw[idx[1]], raw[idx[2]]];
+    let mut u_s = [[C::ZERO; 3]; 3];
     for r in 0..3 {
         for c in 0..3 {
-            u_sorted[r][c] = u[r][idx[c]];
+            u_s[r][c] = u[r][idx[c]];
         }
     }
-    (evals, u_sorted)
+    (evals, u_s)
 }
 
 fn takagi_3x3(m_sym: &Mat3) -> ([f64; 3], Mat3) {
-    let h = mat_mul(&mat_dagger(m_sym), m_sym);
-    let (evals, mut u) = hermitian_eigen_3x3(&h);
+    let (evals, mut u) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(m_sym), m_sym));
     let masses = [
         evals[0].max(0.0).sqrt(),
         evals[1].max(0.0).sqrt(),
@@ -320,11 +394,9 @@ fn takagi_3x3(m_sym: &Mat3) -> ([f64; 3], Mat3) {
     ];
     let diag = mat_mul(&mat_mul(&mat_transpose(&u), m_sym), &u);
     for col in 0..3 {
-        let d = diag[col][col];
-        let mag = d.abs();
+        let mag = diag[col][col].abs();
         if mag > 1e-30 {
-            let phase = d.scale(1.0 / mag);
-            let inv_sqrt_phase = phase.conj().sqrt();
+            let inv_sqrt_phase = diag[col][col].scale(1.0 / mag).conj().sqrt();
             for row in 0..3 {
                 u[row][col] = u[row][col].mul(inv_sqrt_phase);
             }
@@ -333,7 +405,12 @@ fn takagi_3x3(m_sym: &Mat3) -> ([f64; 3], Mat3) {
     (masses, u)
 }
 
-#[derive(Clone, Copy, Debug)]
+// ============================================================================
+// Part 1: Modular Forms, CFIQL AdS Potential, Model A (Exact SL(2,Z) Uplift),
+//         P(tau)^{-p} / P(tau)^{+q} Phase Controls & Model B (KKLT Finite Barrier)
+// ============================================================================
+
+#[derive(Clone, Copy)]
 struct ModularFormsCore {
     eta: C,
     e2: C,
@@ -351,9 +428,7 @@ fn eval_modular_forms_core(tau: C) -> ModularFormsCore {
         q_pow = q_pow.mul(q);
     }
     let eta = q_1_24.mul(prod);
-    let mut s1 = C::ZERO;
-    let mut s3 = C::ZERO;
-    let mut s5 = C::ZERO;
+    let (mut s1, mut s3, mut s5) = (C::ZERO, C::ZERO, C::ZERO);
     let mut qn = q;
     for n in 1..=MODULAR_Q_TERMS {
         let nf = n as f64;
@@ -363,10 +438,12 @@ fn eval_modular_forms_core(tau: C) -> ModularFormsCore {
         s5 = s5.add(term.scale(nf * nf * nf * nf * nf));
         qn = qn.mul(q);
     }
-    let e2 = C::ONE.sub(s1.scale(24.0));
-    let e4 = C::ONE.add(s3.scale(240.0));
-    let e6 = C::ONE.sub(s5.scale(504.0));
-    ModularFormsCore { eta, e2, e4, e6 }
+    ModularFormsCore {
+        eta,
+        e2: C::ONE.sub(s1.scale(24.0)),
+        e4: C::ONE.add(s3.scale(240.0)),
+        e6: C::ONE.sub(s5.scale(504.0)),
+    }
 }
 
 fn eval_cfiql_and_grad(tau: C, m: i32, n: i32) -> (f64, f64, f64) {
@@ -375,32 +452,55 @@ fn eval_cfiql_and_grad(tau: C, m: i32, n: i32) -> (f64, f64, f64) {
     let d_e2 = e2.mul(e2).sub(e4).scale(1.0 / 12.0);
     let d_e4 = e2.mul(e4).sub(e6).scale(1.0 / 3.0);
     let d_e6 = e2.mul(e6).sub(e4.mul(e4)).scale(0.5);
-
-    let mf_f = m as f64;
-    let nf_f = n as f64;
+    let (mf_f, nf_f) = (m as f64, n as f64);
     let p_eta = 6 + 12 * m + 8 * n;
     let eta_inv_p = C::ONE.div(eta.powi(p_eta));
-    let e6_m = e6.powi(m);
-    let e4_n = e4.powi(n);
+    let (e6_m, e4_n) = (e6.powi(m), e4.powi(n));
     let h = e6_m.mul(e4_n);
     let w = h.mul(eta_inv_p);
-
-    let d_e6_m = if m > 0 { e6.powi(m - 1).mul(d_e6).scale(mf_f) } else { C::ZERO };
-    let d_e4_n = if n > 0 { e4.powi(n - 1).mul(d_e4).scale(nf_f) } else { C::ZERO };
+    let d_e6_m = if m > 0 {
+        e6.powi(m - 1).mul(d_e6).scale(mf_f)
+    } else {
+        C::ZERO
+    };
+    let d_e4_n = if n > 0 {
+        e4.powi(n - 1).mul(d_e4).scale(nf_f)
+    } else {
+        C::ZERO
+    };
     let d_h = d_e6_m.mul(e4_n).add(e6_m.mul(d_e4_n));
-
     let dd_e4 = d_e2.mul(e4).add(e2.mul(d_e4)).sub(d_e6).scale(1.0 / 3.0);
-    let dd_e6 = d_e2.mul(e6).add(e2.mul(d_e6)).sub(e4.mul(d_e4).scale(2.0)).scale(0.5);
+    let dd_e6 = d_e2
+        .mul(e6)
+        .add(e2.mul(d_e6))
+        .sub(e4.mul(d_e4).scale(2.0))
+        .scale(0.5);
     let dd_e6_m = if m >= 2 {
-        e6.powi(m - 2).mul(d_e6).mul(d_e6).scale(mf_f * (mf_f - 1.0))
+        e6.powi(m - 2)
+            .mul(d_e6)
+            .mul(d_e6)
+            .scale(mf_f * (mf_f - 1.0))
             .add(e6.powi(m - 1).mul(dd_e6).scale(mf_f))
-    } else if m == 1 { dd_e6 } else { C::ZERO };
+    } else if m == 1 {
+        dd_e6
+    } else {
+        C::ZERO
+    };
     let dd_e4_n = if n >= 2 {
-        e4.powi(n - 2).mul(d_e4).mul(d_e4).scale(nf_f * (nf_f - 1.0))
+        e4.powi(n - 2)
+            .mul(d_e4)
+            .mul(d_e4)
+            .scale(nf_f * (nf_f - 1.0))
             .add(e4.powi(n - 1).mul(dd_e4).scale(nf_f))
-    } else if n == 1 { dd_e4 } else { C::ZERO };
-    let dd_h = dd_e6_m.mul(e4_n).add(d_e6_m.mul(d_e4_n).scale(2.0)).add(e6_m.mul(dd_e4_n));
-
+    } else if n == 1 {
+        dd_e4
+    } else {
+        C::ZERO
+    };
+    let dd_h = dd_e6_m
+        .mul(e4_n)
+        .add(d_e6_m.mul(d_e4_n).scale(2.0))
+        .add(e6_m.mul(dd_e4_n));
     let alpha = (p_eta as f64) / 24.0;
     let d_w = d_h.sub(h.mul(e2).scale(alpha)).mul(eta_inv_p);
     let dd_w = dd_h
@@ -408,18 +508,15 @@ fn eval_cfiql_and_grad(tau: C, m: i32, n: i32) -> (f64, f64, f64) {
         .sub(h.mul(d_e2).scale(alpha))
         .add(h.mul(e2).mul(e2).scale(alpha * alpha))
         .mul(eta_inv_p);
-
     let two_pi_i = C::new(0.0, 2.0 * PI);
     let w_t = two_pi_i.mul(d_w);
     let w_tt = two_pi_i.mul(two_pi_i).mul(dd_w);
-
     let y = tau.im;
     let e_k = 1.0 / (8.0 * y * y * y);
     let k_t = C::new(0.0, 1.5 / y);
     let k_tt_inv = (4.0 * y * y) / 3.0;
     let dw = w_t.add(k_t.mul(w));
     let v = e_k * (k_tt_inv * dw.norm_sq() - 3.0 * w.norm_sq());
-
     let term_a = w_tt
         .add(k_t.mul(w_t).scale(4.0 / 3.0))
         .add(k_t.mul(k_t).mul(w).scale(2.0 / 3.0));
@@ -431,32 +528,49 @@ fn eval_cfiql_and_grad(tau: C, m: i32, n: i32) -> (f64, f64, f64) {
     (v, 2.0 * dv_dtau.re, -2.0 * dv_dtau.im)
 }
 
-/// Exact SL(2, Z)-invariant modular uplift:
-/// V_up(tau) = c_up * P(tau)^{-p}, where P(tau) = (2 Im tau) |eta(tau)|^4.
-/// Corresponds to nilpotent Goldstino X (X^2 = 0) with K_{X Xbar} = (2 Im tau)^{-k_X},
-/// k_X = 3 - p, and W_up = M^2 X / eta(tau)^{2p}, C_up = M^4.
-fn eval_modular_uplift_and_grad(tau: C, c_up: f64, p_exp: f64) -> (f64, f64, f64) {
+/// Exact SL(2, Z)-invariant modular invariant P(tau) = (2 Im tau) |eta(tau)|^4
+/// and uplift V_P(tau) = C_up * P(tau)^{-p}.
+fn eval_p_invariant(tau: C) -> f64 {
+    let mf = eval_modular_forms_core(tau);
+    (2.0 * tau.im) * mf.eta.norm_sq() * mf.eta.norm_sq()
+}
+
+fn eval_p_uplift_and_grad(tau: C, c_up: f64, p_exp: f64) -> (f64, f64, f64) {
     let mf = eval_modular_forms_core(tau);
     let y = tau.im;
     let p_inv = (2.0 * y) * mf.eta.norm_sq() * mf.eta.norm_sq();
     let v_up = c_up * p_inv.powf(-p_exp);
-    // d(ln P)/dtau = (i pi / 6) * E2_hat, where E2_hat = E2 - 3 / (pi y)
     let e2_hat_re = mf.e2.re - 3.0 / (PI * y);
     let e2_hat_im = mf.e2.im;
-    // dV_up/dtau = -p * V_up * (i pi / 6) * E2_hat = (p pi / 6) * V_up * (E2_hat_im - i E2_hat_re)
-    // dV_up/dx = 2 Re(dV_up/dtau) = (p pi / 3) * V_up * E2_hat_im
-    // dV_up/dy = -2 Im(dV_up/dtau) = (p pi / 3) * V_up * E2_hat_re
     let coeff = (p_exp * PI / 3.0) * v_up;
     (v_up, coeff * e2_hat_im, coeff * e2_hat_re)
 }
 
-fn eval_total_modular_and_grad(tau: C, m: i32, n: i32, c_up: f64, p_exp: f64) -> (f64, f64, f64) {
-    let (v0, gx0, gy0) = eval_cfiql_and_grad(tau, m, n);
-    let (vu, gxu, gyu) = eval_modular_uplift_and_grad(tau, c_up, p_exp);
+/// Exact SL(2, Z)-invariant nilpotent Goldstino j-threshold uplift (Model A):
+/// K = -3 ln(2 Im tau) + (X Xbar) / ((2 Im tau)^3 (1 + alpha_up |j(tau)/1728|^{2/3})),
+/// W = W_CFIQL(tau) + M^2 X  (X^2 = 0, C_up = M^4),
+/// yielding V_up(tau) = C_up (1 + (alpha_up / 144) |E_4(tau) / eta(tau)^8|^2).
+fn eval_j_uplift_and_grad(tau: C, c_up: f64, alpha_up: f64) -> (f64, f64, f64) {
+    let mf = eval_modular_forms_core(tau);
+    let eta8 = mf.eta.powi(8);
+    let f = mf.e4.div(eta8);
+    let df_dtau = C::new(0.0, 2.0 * PI).mul(mf.e6.div(eta8).scale(-1.0 / 3.0));
+    let a_raw = alpha_up / 144.0;
+    let v_up = c_up * (1.0 + a_raw * f.norm_sq());
+    let dv_dtau = df_dtau.mul(f.conj()).scale(c_up * a_raw);
+    (v_up, 2.0 * dv_dtau.re, -2.0 * dv_dtau.im)
+}
+
+fn eval_total_model_a(tau: C, c_up: f64, alpha_up: f64) -> (f64, f64, f64) {
+    let (v0, gx0, gy0) = eval_cfiql_and_grad(tau, 2, 0);
+    let (vu, gxu, gyu) = eval_j_uplift_and_grad(tau, c_up, alpha_up);
     (v0 + vu, gx0 + gxu, gy0 + gyu)
 }
 
-fn eval_hessian<F: Fn(C) -> (f64, f64, f64)>(tau: C, f: &F) -> (f64, f64, f64, f64, f64, f64, f64) {
+fn eval_hessian<F: Fn(C) -> (f64, f64, f64)>(
+    tau: C,
+    f: &F,
+) -> (f64, f64, f64, f64, f64, f64, f64) {
     let h = 1e-6;
     let (_, gxp, gyp) = f(C::new(tau.re + h, tau.im));
     let (_, gxm, gym) = f(C::new(tau.re - h, tau.im));
@@ -468,44 +582,45 @@ fn eval_hessian<F: Fn(C) -> (f64, f64, f64)>(tau: C, f: &F) -> (f64, f64, f64, f
     let tr = hxx + hyy;
     let det = hxx * hyy - hxy * hxy;
     let disc = (tr * tr - 4.0 * det).max(0.0).sqrt();
-    let eig_min = 0.5 * (tr - disc);
-    let eig_max = 0.5 * (tr + disc);
-    (hxx, hxy, hyy, tr, det, eig_min, eig_max)
+    (hxx, hxy, hyy, tr, det, 0.5 * (tr - disc), 0.5 * (tr + disc))
 }
 
 fn refine_2d<F: Fn(C) -> (f64, f64, f64)>(seed: C, f: &F) -> C {
     let mut tau = seed;
-    for _ in 0..80 {
+    for _ in 0..100 {
         let (v0, gx, gy) = f(tau);
         let gnorm = gx.hypot(gy);
         let (hxx, hxy, hyy, tr, det, eig_min, _) = eval_hessian(tau, f);
-        if gnorm / v0.abs().max(1.0) < 1e-14 && eig_min > 0.0 && det > 0.0 {
+        if gnorm < 1e-7 && eig_min > 0.0 && det > 0.0 {
             break;
         }
         let (dx, dy) = if eig_min > 0.0 && det > 0.0 {
             (-(hyy * gx - hxy * gy) / det, -(-hxy * gx + hxx * gy) / det)
         } else {
             let shift = (-eig_min).max(0.0) + 0.1 * tr.abs().max(1.0);
-            let a00 = hxx + shift;
-            let a11 = hyy + shift;
+            let (a00, a11) = (hxx + shift, hyy + shift);
             let d_reg = a00 * a11 - hxy * hxy;
             if d_reg > 0.0 {
-                (-(a11 * gx - hxy * gy) / d_reg, -(-hxy * gx + a00 * gy) / d_reg)
+                (
+                    -(a11 * gx - hxy * gy) / d_reg,
+                    -(-hxy * gx + a00 * gy) / d_reg,
+                )
             } else {
-                (-1e-3 * gx / gnorm.max(1e-30), -1e-3 * gy / gnorm.max(1e-30))
+                (
+                    -1e-3 * gx / gnorm.max(1e-30),
+                    -1e-3 * gy / gnorm.max(1e-30),
+                )
             }
         };
         let mut alpha = 1.0;
         let mut improved = false;
         let pos_def = eig_min > 0.0 && det > 0.0;
         for _ in 0..30 {
-            let nx = tau.re + alpha * dx;
-            let ny = tau.im + alpha * dy;
+            let (nx, ny) = (tau.re + alpha * dx, tau.im + alpha * dy);
             if ny > 0.6 {
                 let cand = C::new(nx, ny);
                 let (vc, cgx, cgy) = f(cand);
-                let cgnorm = cgx.hypot(cgy);
-                if vc.is_finite() && (vc < v0 || (pos_def && vc <= v0 + 1e-10 * v0.abs().max(1.0) && cgnorm < gnorm)) {
+                if vc.is_finite() && (vc < v0 || (pos_def && cgx.hypot(cgy) < gnorm)) {
                     tau = cand;
                     improved = true;
                     break;
@@ -520,24 +635,426 @@ fn refine_2d<F: Fn(C) -> (f64, f64, f64)>(seed: C, f: &F) -> C {
     tau
 }
 
+struct ModelAResult {
+    alpha_up: f64,
+    c_up: f64,
+    tau_ads_re: f64,
+    tau_ads_im: f64,
+    v_ads: f64,
+    tau_ds_re: f64,
+    tau_ds_im: f64,
+    tau_ds_abs: f64,
+    dist_to_omega: f64,
+    shift_from_ads: f64,
+    v_total_ds: f64,
+    v_cfiql_at_ds: f64,
+    v_uplift_at_ds: f64,
+    grad_norm_raw: f64,
+    grad_norm_rel_to_uplift: f64,
+    hess_eig_min: f64,
+    hess_eig_max: f64,
+    hess_trace: f64,
+    hess_det: f64,
+    v_at_omega: f64,
+    v_at_i: f64,
+    v_at_y3: f64,
+    omega_hess_trace: f64,
+    omega_hess_det: f64,
+    sl2z_s_rel_err: f64,
+    sl2z_t_rel_err: f64,
+    sl2z_st_rel_err: f64,
+    p_inv_s_rel_err: f64,
+    p_inv_t_rel_err: f64,
+    alpha_cp_crit: f64,
+    p1_control_tau_abs: f64,
+    p3_control_omega_eig_min: f64,
+    q1_control_tau_re: f64,
+}
+
+fn solve_model_a_at(alpha_up: f64, tau_ads: C) -> (f64, C) {
+    let mut lo = 1.0e7;
+    let mut hi = 4.0e7;
+    let mut tau_cur = tau_ads;
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        tau_cur = refine_2d(tau_cur, &|t| eval_total_model_a(t, mid, alpha_up));
+        let (v, _, _) = eval_total_model_a(tau_cur, mid, alpha_up);
+        if v < TARGET_V_DS {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let c_up = 0.5 * (lo + hi);
+    tau_cur = refine_2d(tau_cur, &|t| eval_total_model_a(t, c_up, alpha_up));
+    (c_up, tau_cur)
+}
+
+fn run_model_a() -> ModelAResult {
+    let tau_ads = refine_2d(C::new(0.492_066, 0.875_394), &|t| {
+        eval_cfiql_and_grad(t, 2, 0)
+    });
+    let (v_ads, _, _) = eval_cfiql_and_grad(tau_ads, 2, 0);
+
+    let (c_up, tau_ds) = solve_model_a_at(CANONICAL_ALPHA_UP, tau_ads);
+    let (v_total_ds, gx, gy) = eval_total_model_a(tau_ds, c_up, CANONICAL_ALPHA_UP);
+    let (v_cfiql_at_ds, _, _) = eval_cfiql_and_grad(tau_ds, 2, 0);
+    let (v_uplift_at_ds, _, _) = eval_j_uplift_and_grad(tau_ds, c_up, CANONICAL_ALPHA_UP);
+    let (_, _, _, hess_trace, hess_det, hess_eig_min, hess_eig_max) =
+        eval_hessian(tau_ds, &|t| eval_total_model_a(t, c_up, CANONICAL_ALPHA_UP));
+
+    let omega = C::new(0.5, 0.5 * 3.0_f64.sqrt());
+    let (v_at_omega, _, _) = eval_total_model_a(omega, c_up, CANONICAL_ALPHA_UP);
+    let (v_at_i, _, _) = eval_total_model_a(C::new(0.0, 1.0), c_up, CANONICAL_ALPHA_UP);
+    let (v_at_y3, _, _) = eval_total_model_a(C::new(0.5, 3.0), c_up, CANONICAL_ALPHA_UP);
+    let (_, _, _, omega_hess_trace, omega_hess_det, _, _) =
+        eval_hessian(omega, &|t| eval_total_model_a(t, c_up, CANONICAL_ALPHA_UP));
+
+    // Exact SL(2, Z) invariance at generic interior test point tau_test = 0.27 + 1.31 i
+    // and at tau_ds (normalize by V_uplift scale ~ 2.49e7 so near-zero cancellation doesn't mask precision)
+    let scale = v_uplift_at_ds.abs().max(1.0);
+    let (v_s, _, _) = eval_total_model_a(C::ONE.neg().div(tau_ds), c_up, CANONICAL_ALPHA_UP);
+    let (v_t, _, _) = eval_total_model_a(tau_ds.add(C::ONE), c_up, CANONICAL_ALPHA_UP);
+    let (v_st, _, _) = eval_total_model_a(
+        C::ONE.neg().div(tau_ds.add(C::ONE)),
+        c_up,
+        CANONICAL_ALPHA_UP,
+    );
+    let sl2z_s_rel_err = (v_s - v_total_ds).abs() / scale;
+    let sl2z_t_rel_err = (v_t - v_total_ds).abs() / scale;
+    let sl2z_st_rel_err = (v_st - v_total_ds).abs() / scale;
+
+    // Exact SL(2, Z) invariance of P(tau) = (2 Im tau) |eta(tau)|^4
+    let t_test = C::new(0.27, 1.31);
+    let p0 = eval_p_invariant(t_test);
+    let ps = eval_p_invariant(C::ONE.neg().div(t_test));
+    let pt = eval_p_invariant(t_test.add(C::ONE));
+    let p_inv_s_rel_err = (ps - p0).abs() / p0;
+    let p_inv_t_rel_err = (pt - p0).abs() / p0;
+
+    // Exact pitchfork CP-restoration threshold alpha_cp_crit where omega Hessian flips from <0 to >0
+    let mut a_lo = 0.01;
+    let mut a_hi = 0.15;
+    for _ in 0..60 {
+        let a_mid = 0.5 * (a_lo + a_hi);
+        let c_mid = -v_ads; // exact at omega since j(omega) = 0
+        let (_, _, _, tr_m, _, _, _) =
+            eval_hessian(omega, &|t| eval_total_model_a(t, c_mid, a_mid));
+        if tr_m < 0.0 {
+            a_lo = a_mid;
+        } else {
+            a_hi = a_mid;
+        }
+    }
+    let alpha_cp_crit = 0.5 * (a_lo + a_hi);
+
+    // Non-sequestered P(tau)^{-p} and P(tau)^{+q} boundary-collapse controls:
+    // p = 1 (k_X = 2): collapses onto CP-conserving unit-circle arc |tau| = 1
+    let mut lo1 = 1.0e7;
+    let mut hi1 = 3.0e7;
+    let mut t_p1 = tau_ads;
+    for _ in 0..60 {
+        let mid = 0.5 * (lo1 + hi1);
+        t_p1 = refine_2d(t_p1, &|t| {
+            let (v0, gx0, gy0) = eval_cfiql_and_grad(t, 2, 0);
+            let (vu, gxu, gyu) = eval_p_uplift_and_grad(t, mid, 1.0);
+            (v0 + vu, gx0 + gxu, gy0 + gyu)
+        });
+        let v = eval_cfiql_and_grad(t_p1, 2, 0).0 + eval_p_uplift_and_grad(t_p1, mid, 1.0).0;
+        if v < TARGET_V_DS {
+            lo1 = mid;
+        } else {
+            hi1 = mid;
+        }
+    }
+    let p1_control_tau_abs = t_p1.abs();
+
+    // p = 3 (k_X = 0 unwarped anti-D3): collapses directly onto CP-conserving fixed point omega (eig_min > 0)
+    let p_om = eval_p_invariant(omega);
+    let c_up_p3 = (-v_ads) * p_om.powi(3);
+    let (_, _, _, _, _, p3_control_omega_eig_min, _) = eval_hessian(omega, &|t| {
+        let (v0, gx0, gy0) = eval_cfiql_and_grad(t, 2, 0);
+        let (vu, gxu, gyu) = eval_p_uplift_and_grad(t, c_up_p3, 3.0);
+        (v0 + vu, gx0 + gxu, gy0 + gyu)
+    });
+
+    // q = 1 (p = -1, k_X = 4 holomorphic cusp form eta^2): collapses onto CP-conserving Re(tau) = 0.5
+    let mut loq = 1.0e7;
+    let mut hiq = 6.0e7;
+    let mut t_q1 = tau_ads;
+    for _ in 0..60 {
+        let mid = 0.5 * (loq + hiq);
+        t_q1 = refine_2d(t_q1, &|t| {
+            let (v0, gx0, gy0) = eval_cfiql_and_grad(t, 2, 0);
+            let (vu, gxu, gyu) = eval_p_uplift_and_grad(t, mid, -1.0);
+            (v0 + vu, gx0 + gxu, gy0 + gyu)
+        });
+        let v = eval_cfiql_and_grad(t_q1, 2, 0).0 + eval_p_uplift_and_grad(t_q1, mid, -1.0).0;
+        if v < TARGET_V_DS {
+            loq = mid;
+        } else {
+            hiq = mid;
+        }
+    }
+    let q1_control_tau_re = t_q1.re;
+
+    ModelAResult {
+        alpha_up: CANONICAL_ALPHA_UP,
+        c_up,
+        tau_ads_re: tau_ads.re,
+        tau_ads_im: tau_ads.im,
+        v_ads,
+        tau_ds_re: tau_ds.re,
+        tau_ds_im: tau_ds.im,
+        tau_ds_abs: tau_ds.abs(),
+        dist_to_omega: tau_ds.sub(omega).abs(),
+        shift_from_ads: tau_ds.sub(tau_ads).abs(),
+        v_total_ds,
+        v_cfiql_at_ds,
+        v_uplift_at_ds,
+        grad_norm_raw: gx.hypot(gy),
+        grad_norm_rel_to_uplift: gx.hypot(gy) / scale,
+        hess_eig_min,
+        hess_eig_max,
+        hess_trace,
+        hess_det,
+        v_at_omega,
+        v_at_i,
+        v_at_y3,
+        omega_hess_trace,
+        omega_hess_det,
+        sl2z_s_rel_err,
+        sl2z_t_rel_err,
+        sl2z_st_rel_err,
+        p_inv_s_rel_err,
+        p_inv_t_rel_err,
+        alpha_cp_crit,
+        p1_control_tau_abs,
+        p3_control_omega_eig_min,
+        q1_control_tau_re,
+    }
+}
+
+/// Model B: Classic Warped KKLT (2003) finite-barrier metastable de Sitter control
+/// V_KKLT(sigma) = (a A e^{-a sigma} / (2 sigma^2)) * ((1/3) a sigma A e^{-a sigma} + W_0 + A e^{-a sigma})
+///                 + C_up / (2 sigma)^2,   with C_up = 4 D.
+fn eval_kklt_v_and_derivs(sigma: f64, c_up: f64) -> (f64, f64, f64) {
+    let e = (-KKLT_SMALL_A * sigma).exp();
+    let ae = KKLT_A * e;
+    let f_val = (KKLT_SMALL_A * sigma / 3.0 + 1.0) * ae + KKLT_W0;
+    let pref = (KKLT_SMALL_A * ae) / (2.0 * sigma * sigma);
+    let v_ads = pref * f_val;
+    let v_up = c_up / (4.0 * sigma * sigma);
+    let v = v_ads + v_up;
+
+    // Exact analytic 1st and 2nd derivatives via clean finite-difference / exact chain rule:
+    // Let's compute exact analytic dV/dsigma and d^2V/dsigma^2 directly!
+    // Write v_ads = c1 * (e^{-2as} / s) + c2 * (e^{-2as} / s^2) + c3 * (e^{-as} / s^2)
+    let a = KKLT_SMALL_A;
+    let c1 = (a * a * KKLT_A * KKLT_A) / 6.0;
+    let c2 = (a * KKLT_A * KKLT_A) / 2.0;
+    let c3 = (a * KKLT_A * KKLT_W0) / 2.0;
+    let d_up = c_up / 4.0;
+    let e2 = e * e;
+    let s = sigma;
+    let s2 = s * s;
+    let s3 = s2 * s;
+    let s4 = s3 * s;
+
+    // d/ds (e^{-k s} / s^m) = -e^{-k s} (k / s^m + m / s^{m+1})
+    // d^2/ds^2 (e^{-k s} / s^m) = e^{-k s} (k^2 / s^m + 2 k m / s^{m+1} + m(m+1) / s^{m+2})
+    let dv1 = -c1 * e2 * (2.0 * a / s + 1.0 / s2);
+    let dv2 = -c2 * e2 * (2.0 * a / s2 + 2.0 / s3);
+    let dv3 = -c3 * e * (a / s2 + 2.0 / s3);
+    let dv_up = -2.0 * d_up / s3;
+    let dv = dv1 + dv2 + dv3 + dv_up;
+
+    let d2v1 = c1 * e2 * (4.0 * a * a / s + 4.0 * a / s2 + 2.0 / s3);
+    let d2v2 = c2 * e2 * (4.0 * a * a / s2 + 8.0 * a / s3 + 6.0 / s4);
+    let d2v3 = c3 * e * (a * a / s2 + 4.0 * a / s3 + 6.0 / s4);
+    let d2v_up = 6.0 * d_up / s4;
+    let d2v = d2v1 + d2v2 + d2v3 + d2v_up;
+
+    (v, dv, d2v)
+}
+
+fn find_kklt_min(c_up: f64, seed: f64) -> Option<f64> {
+    let mut s = seed;
+    for _ in 0..80 {
+        let (_, dv, d2v) = eval_kklt_v_and_derivs(s, c_up);
+        if dv.abs() < 1e-30 && d2v > 0.0 {
+            return Some(s);
+        }
+        if d2v <= 0.0 {
+            return None;
+        }
+        let step = (dv / d2v).clamp(-5.0, 5.0);
+        s -= step;
+        if s <= 10.0 || s > 400.0 {
+            return None;
+        }
+        if step.abs() < 1e-13 {
+            let (_, dv2, d2v2) = eval_kklt_v_and_derivs(s, c_up);
+            if dv2.abs() < 1e-26 && d2v2 > 0.0 {
+                return Some(s);
+            }
+        }
+    }
+    let (_, dv, d2v) = eval_kklt_v_and_derivs(s, c_up);
+    if dv.abs() < 1e-24 && d2v > 0.0 {
+        Some(s)
+    } else {
+        None
+    }
+}
+
+fn find_kklt_barrier(c_up: f64, sigma_min: f64) -> f64 {
+    // Bracket the local maximum (dv = 0, d2v < 0) to the right of sigma_min
+    let mut lo = sigma_min + 0.5;
+    let mut hi = sigma_min + 1.0;
+    while hi < 500.0 {
+        let (_, dv, _) = eval_kklt_v_and_derivs(hi, c_up);
+        if dv < 0.0 {
+            break;
+        }
+        lo = hi;
+        hi += 1.0;
+    }
+    for _ in 0..90 {
+        let mid = 0.5 * (lo + hi);
+        let (_, dv, _) = eval_kklt_v_and_derivs(mid, c_up);
+        if dv > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+struct ModelBResult {
+    sigma_ads: f64,
+    v_ads: f64,
+    c_up_ds: f64,
+    sigma_ds: f64,
+    v_ds: f64,
+    v_second_deriv_ds: f64,
+    sigma_barrier: f64,
+    v_barrier: f64,
+    delta_v_barrier: f64,
+    v_asymptotic_sigma500: f64,
+    c_up_crit: f64,
+    runaway_ratio_crit_over_ds: f64,
+    destabilized_above_crit: bool,
+}
+
+fn run_model_b_kklt() -> ModelBResult {
+    // Supersymmetric AdS minimum D_T W = 0: W_0 + A e^{-a s} (1 + (2/3) a s) = 0
+    let mut s_lo = 50.0;
+    let mut s_hi = 200.0;
+    for _ in 0..90 {
+        let m = 0.5 * (s_lo + s_hi);
+        let dw = KKLT_W0 + KKLT_A * (-KKLT_SMALL_A * m).exp() * (1.0 + (2.0 / 3.0) * KKLT_SMALL_A * m);
+        if dw > 0.0 {
+            s_lo = m;
+        } else {
+            s_hi = m;
+        }
+    }
+    let sigma_ads = 0.5 * (s_lo + s_hi);
+    let (v_ads, _, _) = eval_kklt_v_and_derivs(sigma_ads, 0.0);
+
+    // Bisect c_up for metastable dS vacuum with V(sigma_dS) = KKLT_TARGET_V_DS > 0
+    let mut c_lo = 0.0;
+    let mut c_hi = (-v_ads) * 4.0 * sigma_ads * sigma_ads * 1.25;
+    let mut s_seed = sigma_ads;
+    for _ in 0..90 {
+        let mid = 0.5 * (c_lo + c_hi);
+        if let Some(s_m) = find_kklt_min(mid, s_seed) {
+            let (vm, _, _) = eval_kklt_v_and_derivs(s_m, mid);
+            if vm < KKLT_TARGET_V_DS {
+                c_lo = mid;
+                s_seed = s_m;
+            } else {
+                c_hi = mid;
+            }
+        } else {
+            c_hi = mid;
+        }
+    }
+    let c_up_ds = 0.5 * (c_lo + c_hi);
+    let sigma_ds = find_kklt_min(c_up_ds, s_seed).expect("KKLT dS min must exist");
+    let (v_ds, _, v_second_deriv_ds) = eval_kklt_v_and_derivs(sigma_ds, c_up_ds);
+    let sigma_barrier = find_kklt_barrier(c_up_ds, sigma_ds);
+    let (v_barrier, _, _) = eval_kklt_v_and_derivs(sigma_barrier, c_up_ds);
+    let delta_v_barrier = v_barrier - v_ds;
+    let (v_asymptotic_sigma500, _, _) = eval_kklt_v_and_derivs(500.0, c_up_ds);
+
+    // Find exact Kallosh-Linde critical runaway ceiling c_up_crit where local minimum ceases to exist
+    let has_min = |c: f64| -> bool {
+        // Scan sigma in [sigma_ads, 220] for dv crossing from negative to positive
+        let mut prev_dv = eval_kklt_v_and_derivs(sigma_ads, c).1;
+        for i in 1..=220 {
+            let sig = sigma_ads + (i as f64) * 0.5;
+            let dv = eval_kklt_v_and_derivs(sig, c).1;
+            if prev_dv < 0.0 && dv >= 0.0 {
+                return true;
+            }
+            prev_dv = dv;
+        }
+        false
+    };
+    let mut r_lo = c_up_ds;
+    let mut r_hi = c_up_ds * 3.0;
+    while has_min(r_hi) {
+        r_hi *= 1.5;
+    }
+    for _ in 0..80 {
+        let mid = 0.5 * (r_lo + r_hi);
+        if has_min(mid) {
+            r_lo = mid;
+        } else {
+            r_hi = mid;
+        }
+    }
+    let c_up_crit = 0.5 * (r_lo + r_hi);
+    let destabilized_above_crit = !has_min(c_up_crit * 1.02);
+
+    ModelBResult {
+        sigma_ads,
+        v_ads,
+        c_up_ds,
+        sigma_ds,
+        v_ds,
+        v_second_deriv_ds,
+        sigma_barrier,
+        v_barrier,
+        delta_v_barrier,
+        v_asymptotic_sigma500,
+        c_up_crit,
+        runaway_ratio_crit_over_ds: c_up_crit / c_up_ds,
+        destabilized_above_crit,
+    }
+}
+
 // ============================================================================
-// Native 24-Cell 2T = SL(2, 3) Modular Forms (Weights 1..6)
+// Part 2: Native 24-Cell 2T = SL(2, 3) Modular Forms, Lepton Seesaw & 2T Quarks
 // ============================================================================
 
 struct Forms2T {
-    y1_2: [C; 2],      // weight 1, rep 2
-    y2_3: [C; 3],      // weight 2, rep 3
-    y3_2: [C; 2],      // weight 3, rep 2
-    y3_2pp: [C; 2],    // weight 3, rep 2''
-    y4_3: [C; 3],      // weight 4, rep 3
-    y4_1: C,           // weight 4, rep 1
-    y4_1p: C,          // weight 4, rep 1'
-    y5_2: [C; 2],      // weight 5, rep 2
-    y5_2p: [C; 2],     // weight 5, rep 2'
-    y5_2pp: [C; 2],    // weight 5, rep 2''
-    y6_1: C,           // weight 6, rep 1
-    y6_3_1: [C; 3],    // weight 6, rep 3 (first)
-    y6_3_2: [C; 3],    // weight 6, rep 3 (second)
+    y1_2: [C; 2],
+    y2_3: [C; 3],
+    y3_2: [C; 2],
+    y3_2pp: [C; 2],
+    y4_3: [C; 3],
+    y4_1: C,
+    y4_1p: C,
+    y5_2: [C; 2],
+    y5_2p: [C; 2],
+    y5_2pp: [C; 2],
+    y6_1: C,
+    y6_3_1: [C; 3],
+    y6_3_2: [C; 3],
 }
 
 fn eval_2t_forms(tau: C) -> Forms2T {
@@ -548,30 +1065,24 @@ fn eval_2t_forms(tau: C) -> Forms2T {
 
     let e1 = eta_3t.powi(3).div(eta_t);
     let e2 = eta_t3.powi(3).div(eta_t);
-    let a = e2.add(e1.scale(3.0)); // 1 + 6q + ...
+    let a = e2.add(e1.scale(3.0));
 
-    // Weight 1 spinorial doublet Y_2^{(1)} in rep 2 (rho_2(T) = diag(omega, 1))
     let y1 = e1.scale(-3.0 * s2);
     let y2 = a;
 
-    // Weight 2 triplet Y_3^{(2)} = (y2^2, sqrt(2) y1 y2, -y1^2) (identical to Feruglio A_4!)
     let z1 = y2.mul(y2);
     let z2 = y1.mul(y2).scale(s2);
     let z3 = y1.mul(y1).neg();
 
-    // Weight 3 doublets:
-    // Y_2^{(3)} = D_0(Y_2^{(1)}, Y_3^{(2)}) = (3 y1 y2^2, -sqrt(2) y1^3 - y2^3)
     let y3_2 = [
         y1.mul(y2).mul(y2).scale(3.0),
         y1.powi(3).scale(-s2).sub(y2.powi(3)),
     ];
-    // Y_{2''}^{(3)} = D_2(Y_2^{(1)}, Y_3^{(2)}) = (-y1^3 + sqrt(2) y2^3, 3 y1^2 y2)
     let y3_2pp = [
         y2.powi(3).scale(s2).sub(y1.powi(3)),
         y1.mul(y1).mul(y2).scale(3.0),
     ];
 
-    // Weight 4
     let y4_3 = [
         z1.mul(z1).sub(z2.mul(z3)),
         z3.mul(z3).sub(z1.mul(z2)),
@@ -580,19 +1091,20 @@ fn eval_2t_forms(tau: C) -> Forms2T {
     let y4_1 = z1.mul(z1).add(z2.mul(z3).scale(2.0));
     let y4_1p = z3.mul(z3).add(z1.mul(z2).scale(2.0));
 
-    // Weight 5 doublets
     let y5_2 = [y4_1.mul(y1), y4_1.mul(y2)];
     let y5_2p = [y4_1p.mul(y1), y4_1p.mul(y2)];
-    // D_2(Y_2^{(1)}, Y_3^{(4)}) in rep 2''
     let y5_2pp = [
         y1.mul(y4_3[2]).add(y2.mul(y4_3[0]).scale(s2)),
         y1.mul(y4_3[1]).scale(s2).sub(y2.mul(y4_3[2])),
     ];
 
-    // Weight 6
     let y6_3_1 = [y4_1.mul(z1), y4_1.mul(z2), y4_1.mul(z3)];
     let y6_3_2 = [y4_1p.mul(z3), y4_1p.mul(z1), y4_1p.mul(z2)];
-    let y6_1 = z1.powi(3).add(z2.powi(3)).add(z3.powi(3)).sub(z1.mul(z2).mul(z3).scale(3.0));
+    let y6_1 = z1
+        .powi(3)
+        .add(z2.powi(3))
+        .add(z3.powi(3))
+        .sub(z1.mul(z2).mul(z3).scale(3.0));
 
     Forms2T {
         y1_2: [y1, y2],
@@ -611,16 +1123,13 @@ fn eval_2t_forms(tau: C) -> Forms2T {
     }
 }
 
-fn rho2_s() -> [[C; 2]; 2] {
+fn rho2_s() -> Mat2 {
     let c = C::new(0.0, 1.0 / 3.0_f64.sqrt());
     let s2 = 2.0_f64.sqrt();
-    [
-        [c, c.scale(s2)],
-        [c.scale(s2), c.neg()],
-    ]
+    [[c, c.scale(s2)], [c.scale(s2), c.neg()]]
 }
 
-fn rho2_t(rep_idx: usize) -> [[C; 2]; 2] {
+fn rho2_t(rep_idx: usize) -> Mat2 {
     let w = C::new(-0.5, 0.5 * 3.0_f64.sqrt());
     let ph = match rep_idx % 3 {
         0 => C::ONE,
@@ -628,19 +1137,6 @@ fn rho2_t(rep_idx: usize) -> [[C; 2]; 2] {
         _ => w.conj(),
     };
     [[ph.mul(w), C::ZERO], [C::ZERO, ph]]
-}
-
-fn mul2_vec(m: &[[C; 2]; 2], v: &[C; 2]) -> [C; 2] {
-    [
-        m[0][0].mul(v[0]).add(m[0][1].mul(v[1])),
-        m[1][0].mul(v[0]).add(m[1][1].mul(v[1])),
-    ]
-}
-
-fn vec2_rel_err(a: &[C; 2], b: &[C; 2]) -> f64 {
-    let d = (a[0].sub(b[0]).norm_sq() + a[1].sub(b[1]).norm_sq()).sqrt();
-    let n = (a[0].norm_sq() + a[1].norm_sq()).sqrt().max((b[0].norm_sq() + b[1].norm_sq()).sqrt()).max(1e-30);
-    d / n
 }
 
 fn rho3_s() -> Mat3 {
@@ -695,7 +1191,160 @@ fn a4_p1pp() -> Mat3 {
     ]
 }
 
-fn nelder_mead<F: Fn(&[f64]) -> f64>(x0: &[f64], steps: &[f64], max_iter: usize, f: F) -> (Vec<f64>, f64) {
+fn sym_2x2(y3: &[C; 3], shift: usize) -> Mat2 {
+    let s2_inv = 1.0 / 2.0_f64.sqrt();
+    let (a, b, c) = match shift % 3 {
+        0 => (y3[0], y3[1], y3[2]),
+        1 => (y3[2], y3[0], y3[1]),
+        _ => (y3[1], y3[2], y3[0]),
+    };
+    [[b.neg(), c.scale(s2_inv)], [c.scale(s2_inv), a]]
+}
+
+fn anti_2x2(y1: C) -> Mat2 {
+    [[C::ZERO, y1], [y1.neg(), C::ZERO]]
+}
+
+fn add_2x2(a: &Mat2, b: &Mat2, sa: f64, sb: f64) -> Mat2 {
+    [
+        [
+            a[0][0].scale(sa).add(b[0][0].scale(sb)),
+            a[0][1].scale(sa).add(b[0][1].scale(sb)),
+        ],
+        [
+            a[1][0].scale(sa).add(b[1][0].scale(sb)),
+            a[1][1].scale(sa).add(b[1][1].scale(sb)),
+        ],
+    ]
+}
+
+fn col_from_d(y: &[C; 2], g: f64) -> [C; 2] {
+    [y[1].scale(g), y[0].scale(-g)]
+}
+
+struct CovarianceAudit2T {
+    rho2_s2_plus_i_err: f64,
+    rho2_s4_minus_i_err: f64,
+    rho2_t3_minus_i_err: f64,
+    rho2_st3_plus_i_err: f64,
+    rho3_s2_minus_i_err: f64,
+    y1_2_s_err: f64,
+    y1_2_t_err: f64,
+    y2_3_s_err: f64,
+    y2_3_t_err: f64,
+    y3_2_s_err: f64,
+    y3_2_t_err: f64,
+    y3_2pp_s_err: f64,
+    y3_2pp_t_err: f64,
+    y5_2_s_err: f64,
+    y5_2_t_err: f64,
+    y5_2p_s_err: f64,
+    y5_2p_t_err: f64,
+    y5_2pp_s_err: f64,
+    y5_2pp_t_err: f64,
+    max_form_cov_err: f64,
+}
+
+fn audit_2t_forms_covariance(tau: C) -> CovarianceAudit2T {
+    let r2s = rho2_s();
+    let r2t0 = rho2_t(0);
+    let r2t1 = rho2_t(1);
+    let r2t2 = rho2_t(2);
+    let id2 = [[C::ONE, C::ZERO], [C::ZERO, C::ONE]];
+    let neg_id2 = [[C::ONE.neg(), C::ZERO], [C::ZERO, C::ONE.neg()]];
+
+    let s2 = mat2_mul(&r2s, &r2s);
+    let s4 = mat2_mul(&s2, &s2);
+    let t3 = mat2_mul(&mat2_mul(&r2t0, &r2t0), &r2t0);
+    let st = mat2_mul(&r2s, &r2t0);
+    let st3 = mat2_mul(&mat2_mul(&st, &st), &st);
+
+    let r3s = rho3_s();
+    let r3t = rho3_t();
+    let id3 = [
+        [C::ONE, C::ZERO, C::ZERO],
+        [C::ZERO, C::ONE, C::ZERO],
+        [C::ZERO, C::ZERO, C::ONE],
+    ];
+    let rho3_s2_minus_i_err = mat_diff_rel(&mat_mul(&r3s, &r3s), &id3);
+
+    let f0 = eval_2t_forms(tau);
+    let fs = eval_2t_forms(C::ONE.neg().div(tau));
+    let ft = eval_2t_forms(tau.add(C::ONE));
+
+    let scale2 = |v: [C; 2], c: C| -> [C; 2] { [v[0].mul(c), v[1].mul(c)] };
+    let scale3 = |v: [C; 3], c: C| -> [C; 3] { [v[0].mul(c), v[1].mul(c), v[2].mul(c)] };
+
+    let y1_2_s_err = vec2_rel_err(&fs.y1_2, &scale2(mat2_vec(&r2s, &f0.y1_2), tau));
+    let y1_2_t_err = vec2_rel_err(&ft.y1_2, &mat2_vec(&r2t0, &f0.y1_2));
+
+    let y2_3_s_err = vec3_rel_err(&fs.y2_3, &scale3(mat_vec3(&r3s, &f0.y2_3), tau.powi(2)));
+    let y2_3_t_err = vec3_rel_err(&ft.y2_3, &mat_vec3(&r3t, &f0.y2_3));
+
+    let t3_pow = tau.powi(3);
+    let y3_2_s_err = vec2_rel_err(&fs.y3_2, &scale2(mat2_vec(&r2s, &f0.y3_2), t3_pow));
+    let y3_2_t_err = vec2_rel_err(&ft.y3_2, &mat2_vec(&r2t0, &f0.y3_2));
+    let y3_2pp_s_err = vec2_rel_err(&fs.y3_2pp, &scale2(mat2_vec(&r2s, &f0.y3_2pp), t3_pow));
+    let y3_2pp_t_err = vec2_rel_err(&ft.y3_2pp, &mat2_vec(&r2t2, &f0.y3_2pp));
+
+    let t5_pow = tau.powi(5);
+    let y5_2_s_err = vec2_rel_err(&fs.y5_2, &scale2(mat2_vec(&r2s, &f0.y5_2), t5_pow));
+    let y5_2_t_err = vec2_rel_err(&ft.y5_2, &mat2_vec(&r2t0, &f0.y5_2));
+    let y5_2p_s_err = vec2_rel_err(&fs.y5_2p, &scale2(mat2_vec(&r2s, &f0.y5_2p), t5_pow));
+    let y5_2p_t_err = vec2_rel_err(&ft.y5_2p, &mat2_vec(&r2t1, &f0.y5_2p));
+    let y5_2pp_s_err = vec2_rel_err(&fs.y5_2pp, &scale2(mat2_vec(&r2s, &f0.y5_2pp), t5_pow));
+    let y5_2pp_t_err = vec2_rel_err(&ft.y5_2pp, &mat2_vec(&r2t2, &f0.y5_2pp));
+
+    let max_form_cov_err = [
+        y1_2_s_err,
+        y1_2_t_err,
+        y2_3_s_err,
+        y2_3_t_err,
+        y3_2_s_err,
+        y3_2_t_err,
+        y3_2pp_s_err,
+        y3_2pp_t_err,
+        y5_2_s_err,
+        y5_2_t_err,
+        y5_2p_s_err,
+        y5_2p_t_err,
+        y5_2pp_s_err,
+        y5_2pp_t_err,
+    ]
+    .iter()
+    .copied()
+    .fold(0.0_f64, f64::max);
+
+    CovarianceAudit2T {
+        rho2_s2_plus_i_err: mat2_diff_norm(&s2, &neg_id2),
+        rho2_s4_minus_i_err: mat2_diff_norm(&s4, &id2),
+        rho2_t3_minus_i_err: mat2_diff_norm(&t3, &id2),
+        rho2_st3_plus_i_err: mat2_diff_norm(&st3, &neg_id2),
+        rho3_s2_minus_i_err,
+        y1_2_s_err,
+        y1_2_t_err,
+        y2_3_s_err,
+        y2_3_t_err,
+        y3_2_s_err,
+        y3_2_t_err,
+        y3_2pp_s_err,
+        y3_2pp_t_err,
+        y5_2_s_err,
+        y5_2_t_err,
+        y5_2p_s_err,
+        y5_2p_t_err,
+        y5_2pp_s_err,
+        y5_2pp_t_err,
+        max_form_cov_err,
+    }
+}
+
+fn nelder_mead<F: Fn(&[f64]) -> f64>(
+    x0: &[f64],
+    steps: &[f64],
+    max_iter: usize,
+    f: F,
+) -> (Vec<f64>, f64) {
     let n = x0.len();
     let mut simplex: Vec<(Vec<f64>, f64)> = Vec::with_capacity(n + 1);
     simplex.push((x0.to_vec(), f(x0)));
@@ -721,14 +1370,20 @@ fn nelder_mead<F: Fn(&[f64]) -> f64>(x0: &[f64], steps: &[f64], max_iter: usize,
         if fr < simplex[0].1 {
             let xe: Vec<f64> = (0..n).map(|j| c[j] + 2.0 * (xr[j] - c[j])).collect();
             let fe = f(&xe);
-            if fe < fr { simplex[n] = (xe, fe); } else { simplex[n] = (xr, fr); }
+            if fe < fr {
+                simplex[n] = (xe, fe);
+            } else {
+                simplex[n] = (xr, fr);
+            }
         } else if fr < simplex[n - 1].1 {
             simplex[n] = (xr, fr);
         } else {
             let xc: Vec<f64> = if fr < simplex[n].1 {
                 (0..n).map(|j| c[j] + 0.5 * (xr[j] - c[j])).collect()
             } else {
-                (0..n).map(|j| c[j] + 0.5 * (simplex[n].0[j] - c[j])).collect()
+                (0..n)
+                    .map(|j| c[j] + 0.5 * (simplex[n].0[j] - c[j]))
+                    .collect()
             };
             let fc = f(&xc);
             if fc < simplex[n].1 {
@@ -748,120 +1403,304 @@ fn nelder_mead<F: Fn(&[f64]) -> f64>(x0: &[f64], steps: &[f64], max_iter: usize,
     simplex[0].clone()
 }
 
-fn eval_lepton_at(tau: C) {
-    let f = eval_2t_forms(tau);
-    let build_me = |a1: f64, a2: f64| -> Mat3 {
-        let base = mat_scale(&a4_p1(), f.y6_1);
-        let m1 = mat_add_scaled(&base, &a4_ms(&f.y6_3_2), a1);
-        mat_add_scaled(&m1, &a4_ma(&f.y6_3_2), a2)
-    };
-    let build_mnu = |c_a: f64, g_d: f64, g_r: f64| -> Mat3 {
-        let md = mat_add_scaled(&mat_add_scaled(&a4_ms(&f.y4_3), &a4_ma(&f.y4_3), c_a), &mat_scale(&a4_p1(), f.y4_1), g_d);
-        let mr = mat_add_scaled(&a4_ms(&f.y4_3), &mat_scale(&a4_p1pp(), f.y4_1p), g_r);
-        let mnu = mat_mul(&mat_mul(&mat_transpose(&md), &mat_inv_3x3(&mr)), &md);
-        let mut out = [[C::ZERO; 3]; 3];
-        for i in 0..3 {
-            for j in 0..3 {
-                out[i][j] = mnu[i][j].add(mnu[j][i]).scale(-0.5);
-            }
-        }
-        out
-    };
-    let (best_me, _) = nelder_mead(&[-0.50, 1.68], &[0.05, 0.05], 1800, |p| {
-        let me = build_me(p[0], p[1]);
-        let (ev, _) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
-        let r1 = (ev[0].max(0.0).sqrt() / ev[2].max(1e-30).sqrt() - TARGET_ME_MTAU) / TARGET_ME_MTAU;
-        let r2 = (ev[1].max(0.0).sqrt() / ev[2].max(1e-30).sqrt() - TARGET_MMU_MTAU) / TARGET_MMU_MTAU;
-        r1 * r1 + r2 * r2
-    });
-    let me = build_me(best_me[0], best_me[1]);
-    let (_, ue) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
-    let ue_dag = mat_dagger(&ue);
-    let (best_nu, chi2_5) = nelder_mead(&[0.50, -47.0, -1.12, 0.0027], &[0.15, 2.0, 0.08, 0.0004], 4000, |p| {
-        let mnu = build_mnu(p[0], p[1], p[2]);
-        let (mr, unu) = takagi_3x3(&mnu);
-        let s = p[3].abs();
-        let (m1, m2, m3) = (mr[0] * s, mr[1] * s, mr[2] * s);
-        let u = mat_mul(&ue_dag, &unu);
-        let s13 = u[0][2].norm_sq();
-        let c13 = (1.0 - s13).max(1e-30);
-        let s12 = u[0][1].norm_sq() / c13;
-        let s23 = u[1][2].norm_sq() / c13;
-        ((m2 * m2 - m1 * m1 - TARGET_DM21_EV2) / SIGMA_DM21_EV2).powi(2)
-            + ((m3 * m3 - m1 * m1 - TARGET_DM31_EV2) / SIGMA_DM31_EV2).powi(2)
-            + ((s12 - TARGET_S12_SQ) / SIGMA_S12_SQ).powi(2)
-            + ((s13 - TARGET_S13_SQ) / SIGMA_S13_SQ).powi(2)
-            + ((s23 - TARGET_S23_SQ) / SIGMA_S23_SQ).powi(2)
-    });
-    let mnu = build_mnu(best_nu[0], best_nu[1], best_nu[2]);
-    let (mr, unu) = takagi_3x3(&mnu);
-    let s = best_nu[3].abs();
-    let u = mat_mul(&ue_dag, &unu);
-    let s13 = u[0][2].norm_sq();
-    let c13 = (1.0 - s13).max(1e-30);
-    let s12 = u[0][1].norm_sq() / c13;
-    let s23 = u[1][2].norm_sq() / c13;
-    let jcp = u[0][0].mul(u[1][1]).mul(u[0][1].conj()).mul(u[1][0].conj()).im;
-    let j_max = (s12 * (1.0 - s12) * s23 * (1.0 - s23) * s13).sqrt() * c13;
-    let sin_d = (jcp / j_max.max(1e-30)).clamp(-1.0, 1.0);
-    let denom_cos = 2.0 * (s12 * (1.0 - s12) * s23 * (1.0 - s23) * s13).sqrt().max(1e-30);
-    let cos_d = ((u[1][0].norm_sq() - s12 * (1.0 - s23) - (1.0 - s12) * s23 * s13) / denom_cos).clamp(-1.0, 1.0);
-    let mut dcp = sin_d.atan2(cos_d).to_degrees();
-    if dcp < 0.0 { dcp += 360.0; }
-    let d_dcp = (dcp - TARGET_DCP_DEG + 540.0) % 360.0 - 180.0;
-    let chi2_8 = chi2_5 + (d_dcp / SIGMA_DCP_DEG).powi(2);
-    println!("LEPTON at tau_dS: chi2_5={:.4}, chi2_8={:.4}, dCP={:.2} deg (pull={:+.2} sig), sum_mnu={:.5} eV",
-        chi2_5, chi2_8, dcp, d_dcp / SIGMA_DCP_DEG, (mr[0] + mr[1] + mr[2]) * s);
+// ---------- Lepton + Type-I Seesaw Sector (A_4 = 2T / {+-1}) at tau_dS ----------
+
+fn build_me(f: &Forms2T, a1: f64, a2: f64) -> Mat3 {
+    let base = mat_scale(&a4_p1(), f.y6_1);
+    let m1 = mat_add_scaled(&base, &a4_ms(&f.y6_3_2), a1);
+    mat_add_scaled(&m1, &a4_ma(&f.y6_3_2), a2)
 }
 
-fn sym_2x2(y3: &[C; 3], shift: usize) -> [[C; 2]; 2] {
-    let s2_inv = 1.0 / 2.0_f64.sqrt();
-    let (a, b, c) = match shift % 3 {
-        0 => (y3[0], y3[1], y3[2]), // (-y2, y3/s2; y3/s2, y1)
-        1 => (y3[2], y3[0], y3[1]), // (-y1, y2/s2; y2/s2, y3)
-        _ => (y3[1], y3[2], y3[0]), // (-y3, y1/s2; y1/s2, y2)
-    };
-    [
-        [b.neg(), c.scale(s2_inv)],
-        [c.scale(s2_inv), a],
-    ]
+fn build_md_nu(f: &Forms2T, c_a: f64, g_d: f64) -> Mat3 {
+    let base = mat_add_scaled(&a4_ms(&f.y4_3), &a4_ma(&f.y4_3), c_a);
+    let p1 = mat_scale(&a4_p1(), f.y4_1);
+    mat_add_scaled(&base, &p1, g_d)
 }
 
-fn anti_2x2(y1: C) -> [[C; 2]; 2] {
-    [[C::ZERO, y1], [y1.neg(), C::ZERO]]
+fn build_mr_nu(f: &Forms2T, g_r: f64) -> Mat3 {
+    let p1pp = mat_scale(&a4_p1pp(), f.y4_1p);
+    mat_add_scaled(&a4_ms(&f.y4_3), &p1pp, g_r)
 }
 
-fn eval_quark_2t_matrix(
-    b22: &[[C; 2]; 2],
-    col21: &[C; 2], // [Y2, -Y1] scaled
-    row12: &[C; 2], // [-Y2, Y1] scaled
-    m33: C,
-    tau: C,
-    k_rc_d: f64,
-    k_rc_3: f64,
-    k_q_d: f64,
-    k_q_3: f64,
-) -> Mat3 {
-    let two_y = 2.0 * tau.im;
-    let sr = [two_y.powf(0.5 * k_rc_d), two_y.powf(0.5 * k_rc_d), two_y.powf(0.5 * k_rc_3)];
-    let sc = [two_y.powf(0.5 * k_q_d), two_y.powf(0.5 * k_q_d), two_y.powf(0.5 * k_q_3)];
-    let raw: Mat3 = [
-        [b22[0][0], b22[0][1], col21[0]],
-        [b22[1][0], b22[1][1], col21[1]],
-        [row12[0], row12[1], m33],
-    ];
+fn build_mnu(f: &Forms2T, c_a: f64, g_d: f64, g_r: f64) -> Mat3 {
+    let md = build_md_nu(f, c_a, g_d);
+    let mr = build_mr_nu(f, g_r);
+    let mr_inv = mat_inv_3x3(&mr);
+    let mnu = mat_mul(&mat_mul(&mat_transpose(&md), &mr_inv), &md);
     let mut out = [[C::ZERO; 3]; 3];
-    for r in 0..3 {
-        for c in 0..3 {
-            out[r][c] = raw[r][c].scale(sr[r] * sc[c]);
+    for i in 0..3 {
+        for j in 0..3 {
+            out[i][j] = mnu[i][j].add(mnu[j][i]).scale(-0.5);
         }
     }
     out
 }
 
-fn quark_chi2_from_mats(mu: &Mat3, md: &Mat3) -> (f64, [f64; 8]) {
-    let (eu, uu) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(mu), mu));
-    let (ed, ud) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(md), md));
+#[derive(Clone, Debug)]
+struct LeptonObs {
+    me_mtau: f64,
+    mmu_mtau: f64,
+    dm21_ev2: f64,
+    dm31_ev2: f64,
+    s12_sq: f64,
+    s13_sq: f64,
+    s23_sq: f64,
+    jcp: f64,
+    delta_cp_deg: f64,
+    sigma_mnu_ev: f64,
+    m_bb_mev: f64,
+    chi2_7_fitted: f64,
+    chi2_8_with_dcp: f64,
+}
+
+fn eval_lepton_seesaw(
+    tau: C,
+    a1: f64,
+    a2: f64,
+    c_a: f64,
+    g_d: f64,
+    g_r: f64,
+    s_nu: f64,
+) -> LeptonObs {
+    let f = eval_2t_forms(tau);
+    let me = build_me(&f, a1, a2);
+    let (e_evals, ue) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
+    let me_mtau = e_evals[0].max(0.0).sqrt() / e_evals[2].max(1e-30).sqrt();
+    let mmu_mtau = e_evals[1].max(0.0).sqrt() / e_evals[2].max(1e-30).sqrt();
+
+    let mnu = build_mnu(&f, c_a, g_d, g_r);
+    let (mnu_raw, unu) = takagi_3x3(&mnu);
+    let (m1, m2, m3) = (mnu_raw[0] * s_nu, mnu_raw[1] * s_nu, mnu_raw[2] * s_nu);
+    let dm21_ev2 = m2 * m2 - m1 * m1;
+    let dm31_ev2 = m3 * m3 - m1 * m1;
+    let sigma_mnu_ev = m1 + m2 + m3;
+
+    let u = mat_mul(&mat_dagger(&ue), &unu);
+    let s13_sq = u[0][2].norm_sq();
+    let c13_sq = (1.0 - s13_sq).max(1e-30);
+    let s12_sq = u[0][1].norm_sq() / c13_sq;
+    let s23_sq = u[1][2].norm_sq() / c13_sq;
+
+    let jcp = u[0][0]
+        .mul(u[1][1])
+        .mul(u[0][1].conj())
+        .mul(u[1][0].conj())
+        .im;
+    let j_max = (s12_sq * (1.0 - s12_sq).max(0.0) * s23_sq * (1.0 - s23_sq).max(0.0) * s13_sq)
+        .sqrt()
+        * c13_sq;
+    let sin_d = (jcp / j_max.max(1e-30)).clamp(-1.0, 1.0);
+    let denom_cos = 2.0
+        * (s12_sq * (1.0 - s12_sq).max(0.0) * s23_sq * (1.0 - s23_sq).max(0.0) * s13_sq)
+            .sqrt()
+            .max(1e-30);
+    let cos_d = ((u[1][0].norm_sq()
+        - s12_sq * (1.0 - s23_sq).max(0.0)
+        - (1.0 - s12_sq).max(0.0) * s23_sq * s13_sq)
+        / denom_cos)
+        .clamp(-1.0, 1.0);
+    let mut delta_cp_deg = sin_d.atan2(cos_d).to_degrees();
+    if delta_cp_deg < 0.0 {
+        delta_cp_deg += 360.0;
+    }
+
+    let mnu_e_basis = mat_mul(&mat_mul(&mat_transpose(&ue), &mnu), &ue);
+    let m_bb_mev = mnu_e_basis[0][0].abs() * s_nu * 1e3;
+
+    let chi2_7 = ((me_mtau - TARGET_ME_MTAU) / SIGMA_ME_MTAU).powi(2)
+        + ((mmu_mtau - TARGET_MMU_MTAU) / SIGMA_MMU_MTAU).powi(2)
+        + ((dm21_ev2 - TARGET_DM21_EV2) / SIGMA_DM21_EV2).powi(2)
+        + ((dm31_ev2 - TARGET_DM31_EV2) / SIGMA_DM31_EV2).powi(2)
+        + ((s12_sq - TARGET_S12_SQ) / SIGMA_S12_SQ).powi(2)
+        + ((s13_sq - TARGET_S13_SQ) / SIGMA_S13_SQ).powi(2)
+        + ((s23_sq - TARGET_S23_SQ) / SIGMA_S23_SQ).powi(2);
+    let d_dcp = (delta_cp_deg - TARGET_DCP_DEG + 540.0) % 360.0 - 180.0;
+    let chi2_8 = chi2_7 + (d_dcp / SIGMA_DCP_DEG).powi(2);
+
+    LeptonObs {
+        me_mtau,
+        mmu_mtau,
+        dm21_ev2,
+        dm31_ev2,
+        s12_sq,
+        s13_sq,
+        s23_sq,
+        jcp,
+        delta_cp_deg,
+        sigma_mnu_ev,
+        m_bb_mev,
+        chi2_7_fitted: chi2_7,
+        chi2_8_with_dcp: chi2_8,
+    }
+}
+
+struct LeptonFitResult {
+    a1: f64,
+    a2: f64,
+    c_a: f64,
+    g_d: f64,
+    g_r: f64,
+    s_nu: f64,
+    obs: LeptonObs,
+    delta_cp_deg_cp_conjugate: f64,
+    pmns_sl2z_s_err: f64,
+    pmns_sl2z_t_err: f64,
+}
+
+fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
+    let iters_me = if full { 1800 } else { 900 };
+    let iters_nu = if full { 4000 } else { 2000 };
+    let f = eval_2t_forms(tau);
+
+    let (best_me, _) = nelder_mead(&[-0.50, 1.68], &[0.05, 0.05], iters_me, |p| {
+        let me = build_me(&f, p[0], p[1]);
+        let (ev, _) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
+        let r1 = (ev[0].max(0.0).sqrt() / ev[2].max(1e-30).sqrt() - TARGET_ME_MTAU) / TARGET_ME_MTAU;
+        let r2 =
+            (ev[1].max(0.0).sqrt() / ev[2].max(1e-30).sqrt() - TARGET_MMU_MTAU) / TARGET_MMU_MTAU;
+        r1 * r1 + r2 * r2
+    });
+    let (a1, a2) = (best_me[0], best_me[1]);
+    let me = build_me(&f, a1, a2);
+    let (_, ue) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
+    let ue_dag = mat_dagger(&ue);
+
+    let (best_nu, _) = nelder_mead(
+        &[0.51, -47.2, -1.125, 0.002_72],
+        &[0.10, 2.0, 0.06, 0.000_3],
+        iters_nu,
+        |p| {
+            let mnu = build_mnu(&f, p[0], p[1], p[2]);
+            let (mr, unu) = takagi_3x3(&mnu);
+            let s = p[3].abs();
+            let (m1, m2, m3) = (mr[0] * s, mr[1] * s, mr[2] * s);
+            let u = mat_mul(&ue_dag, &unu);
+            let s13 = u[0][2].norm_sq();
+            let c13 = (1.0 - s13).max(1e-30);
+            let s12 = u[0][1].norm_sq() / c13;
+            let s23 = u[1][2].norm_sq() / c13;
+            ((m2 * m2 - m1 * m1 - TARGET_DM21_EV2) / SIGMA_DM21_EV2).powi(2)
+                + ((m3 * m3 - m1 * m1 - TARGET_DM31_EV2) / SIGMA_DM31_EV2).powi(2)
+                + ((s12 - TARGET_S12_SQ) / SIGMA_S12_SQ).powi(2)
+                + ((s13 - TARGET_S13_SQ) / SIGMA_S13_SQ).powi(2)
+                + ((s23 - TARGET_S23_SQ) / SIGMA_S23_SQ).powi(2)
+        },
+    );
+    let (c_a, g_d, g_r, s_nu) = (best_nu[0], best_nu[1], best_nu[2], best_nu[3].abs());
+    let obs = eval_lepton_seesaw(tau, a1, a2, c_a, g_d, g_r, s_nu);
+    let obs_conj = eval_lepton_seesaw(C::new(-tau.re, tau.im), a1, a2, c_a, g_d, g_r, s_nu);
+
+    let obs_s = eval_lepton_seesaw(
+        C::ONE.neg().div(tau),
+        a1,
+        a2,
+        c_a,
+        g_d,
+        g_r,
+        s_nu / tau.abs().powi(4),
+    );
+    let obs_t = eval_lepton_seesaw(tau.add(C::ONE), a1, a2, c_a, g_d, g_r, s_nu);
+    let pmns_sl2z_s_err = (obs_s.s12_sq - obs.s12_sq)
+        .abs()
+        .max((obs_s.s13_sq - obs.s13_sq).abs())
+        .max((obs_s.s23_sq - obs.s23_sq).abs())
+        .max((obs_s.dm21_ev2 - obs.dm21_ev2).abs() / obs.dm21_ev2)
+        .max((obs_s.dm31_ev2 - obs.dm31_ev2).abs() / obs.dm31_ev2)
+        .max((obs_s.delta_cp_deg - obs.delta_cp_deg).abs() / 360.0);
+    let pmns_sl2z_t_err = (obs_t.s12_sq - obs.s12_sq)
+        .abs()
+        .max((obs_t.s13_sq - obs.s13_sq).abs())
+        .max((obs_t.s23_sq - obs.s23_sq).abs())
+        .max((obs_t.dm21_ev2 - obs.dm21_ev2).abs() / obs.dm21_ev2)
+        .max((obs_t.dm31_ev2 - obs.dm31_ev2).abs() / obs.dm31_ev2)
+        .max((obs_t.delta_cp_deg - obs.delta_cp_deg).abs() / 360.0);
+
+    LeptonFitResult {
+        a1,
+        a2,
+        c_a,
+        g_d,
+        g_r,
+        s_nu,
+        obs,
+        delta_cp_deg_cp_conjugate: obs_conj.delta_cp_deg,
+        pmns_sl2z_s_err,
+        pmns_sl2z_t_err,
+    }
+}
+
+// ---------- Native 24-Cell 2T = SL(2, 3) Spinorial Quark Sector (UBT-3) ----------
+// Exact representation and weight assignment (zero artificial zeros, zero hidden params):
+//   Q   = (Q_D ~ 2,   k = 1) + (Q_3 ~ 1, k = 0)
+//   u^c = (u_D^c ~ 2',  k = 5) + (u_3^c ~ 1, k = 0)  -> 3 real params (u1, u2, u3)
+//   d^c = (d_D^c ~ 2'', k = 5) + (d_3^c ~ 1, k = 0)  -> 4 real params (d1, d2, d3, d4)
+//   Total: 7 real dimensionless params (100% real gCP), 8 measured dimensionless PDG obs (dof = +1);
+//   equivalently 9 real params vs 10 obs including m_t, m_b (dof = +1).
+
+fn build_mu_2t_hol(f: &Forms2T, u1: f64, u2: f64, u3: f64) -> Mat3 {
+    let b22 = add_2x2(&sym_2x2(&f.y6_3_1, 1), &sym_2x2(&f.y6_3_2, 1), u1, u2);
+    let col = col_from_d(&f.y5_2p, u3);
+    [
+        [b22[0][0], b22[0][1], col[0]],
+        [b22[1][0], b22[1][1], col[1]],
+        [C::ZERO, C::ZERO, C::ONE],
+    ]
+}
+
+fn build_md_2t_hol(f: &Forms2T, d1: f64, d2: f64, d3: f64, d4: f64) -> Mat3 {
+    let b1 = add_2x2(&sym_2x2(&f.y6_3_1, 2), &sym_2x2(&f.y6_3_2, 2), d1, d2);
+    let b22 = add_2x2(&b1, &anti_2x2(f.y6_1), 1.0, d3);
+    let col = col_from_d(&f.y5_2, d4);
+    [
+        [b22[0][0], b22[0][1], col[0]],
+        [b22[1][0], b22[1][1], col[1]],
+        [C::ZERO, C::ZERO, C::ONE],
+    ]
+}
+
+fn apply_kahler_2t(m_hol: &Mat3, tau: C, k_rc_d: f64, k_rc_3: f64, k_q_d: f64, k_q_3: f64) -> Mat3 {
+    let two_y = 2.0 * tau.im;
+    let sr = [
+        two_y.powf(0.5 * k_rc_d),
+        two_y.powf(0.5 * k_rc_d),
+        two_y.powf(0.5 * k_rc_3),
+    ];
+    let sc = [
+        two_y.powf(0.5 * k_q_d),
+        two_y.powf(0.5 * k_q_d),
+        two_y.powf(0.5 * k_q_3),
+    ];
+    let mut out = [[C::ZERO; 3]; 3];
+    for r in 0..3 {
+        for c in 0..3 {
+            out[r][c] = m_hol[r][c].scale(sr[r] * sc[c]);
+        }
+    }
+    out
+}
+
+#[derive(Clone, Debug)]
+struct QuarkObs {
+    mu_mt: f64,
+    mc_mt: f64,
+    md_mb: f64,
+    ms_mb: f64,
+    v_us: f64,
+    v_cb: f64,
+    v_ub: f64,
+    jcp_signed: f64,
+    jcp: f64,
+    chi2: f64,
+}
+
+fn eval_quark_2t(tau: C, p: &[f64; 7]) -> QuarkObs {
+    let f = eval_2t_forms(tau);
+    let mu_hol = build_mu_2t_hol(&f, p[0], p[1], p[2]);
+    let md_hol = build_md_2t_hol(&f, p[3], p[4], p[5], p[6]);
+    let mu = apply_kahler_2t(&mu_hol, tau, 5.0, 0.0, 1.0, 0.0);
+    let md = apply_kahler_2t(&md_hol, tau, 5.0, 0.0, 1.0, 0.0);
+    let (eu, uu) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&mu), &mu));
+    let (ed, ud) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&md), &md));
     let mu_mt = eu[0].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
     let mc_mt = eu[1].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
     let md_mb = ed[0].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
@@ -870,7 +1709,12 @@ fn quark_chi2_from_mats(mu: &Mat3, md: &Mat3) -> (f64, [f64; 8]) {
     let v_us = v[0][1].abs();
     let v_cb = v[1][2].abs();
     let v_ub = v[0][2].abs();
-    let jcp = v[0][0].mul(v[1][1]).mul(v[0][1].conj()).mul(v[1][0].conj()).im.abs();
+    let jcp_signed = v[0][0]
+        .mul(v[1][1])
+        .mul(v[0][1].conj())
+        .mul(v[1][0].conj())
+        .im;
+    let jcp = jcp_signed.abs();
     let chi2 = ((mu_mt - TARGET_MU_MT) / SIGMA_MU_MT).powi(2)
         + ((mc_mt - TARGET_MC_MT) / SIGMA_MC_MT).powi(2)
         + ((md_mb - TARGET_MD_MB) / SIGMA_MD_MB).powi(2)
@@ -879,238 +1723,567 @@ fn quark_chi2_from_mats(mu: &Mat3, md: &Mat3) -> (f64, [f64; 8]) {
         + ((v_cb - TARGET_VCB) / SIGMA_VCB).powi(2)
         + ((v_ub - TARGET_VUB) / SIGMA_VUB).powi(2)
         + ((jcp - TARGET_JCP_QUARK) / SIGMA_JCP_QUARK).powi(2);
-    (chi2, [mu_mt, mc_mt, md_mb, ms_mb, v_us, v_cb, v_ub, jcp])
+    QuarkObs {
+        mu_mt,
+        mc_mt,
+        md_mb,
+        ms_mb,
+        v_us,
+        v_cb,
+        v_ub,
+        jcp_signed,
+        jcp,
+        chi2,
+    }
+}
+
+fn block3_from_2(m2: &Mat2) -> Mat3 {
+    [
+        [m2[0][0], m2[0][1], C::ZERO],
+        [m2[1][0], m2[1][1], C::ZERO],
+        [C::ZERO, C::ZERO, C::ONE],
+    ]
+}
+
+fn diag3(d0: C, d1: C, d2: C) -> Mat3 {
+    [
+        [d0, C::ZERO, C::ZERO],
+        [C::ZERO, d1, C::ZERO],
+        [C::ZERO, C::ZERO, d2],
+    ]
+}
+
+struct QuarkFitResult {
+    params: [f64; 7],
+    obs: QuarkObs,
+    jcp_cp_conjugate_sum_err: f64,
+    bare_max_min: f64,
+    mu_s_cov_err: f64,
+    mu_t_cov_err: f64,
+    md_s_cov_err: f64,
+    md_t_cov_err: f64,
+    ckm_sl2z_s_err: f64,
+    ckm_sl2z_t_err: f64,
+}
+
+fn fit_quark_2t_at_tau(tau: C, full: bool) -> QuarkFitResult {
+    let iters_warm = if full { 3000 } else { 1500 };
+    let iters_polish = if full { 4500 } else { 2200 };
+    let starts: [[f64; 7]; 4] = [
+        [-2.75, 0.163, -34.87, -0.362, 0.0191, -0.0106, -25.35],
+        [-2.5, 0.15, -30.0, -0.35, 0.02, -0.01, -22.0],
+        [-3.0, 0.18, -38.0, -0.40, 0.018, -0.012, -28.0],
+        [-1.8, 0.10, -25.0, -0.25, 0.015, -0.008, -18.0],
+    ];
+    let n_starts = if full { starts.len() } else { 2 };
+
+    let mut best_p = starts[0];
+    let mut best_c2 = f64::INFINITY;
+    for st in starts.iter().take(n_starts) {
+        let s1: Vec<f64> = st.iter().map(|v| (v.abs() * 0.15).max(1e-3)).collect();
+        let (p1, _) = nelder_mead(st, &s1, iters_warm, |x| {
+            eval_quark_2t(tau, &[x[0], x[1], x[2], x[3], x[4], x[5], x[6]]).chi2
+        });
+        let s2: Vec<f64> = p1.iter().map(|v| (v.abs() * 0.02).max(1e-5)).collect();
+        let (p2, c2) = nelder_mead(&p1, &s2, iters_polish, |x| {
+            eval_quark_2t(tau, &[x[0], x[1], x[2], x[3], x[4], x[5], x[6]]).chi2
+        });
+        if c2 < best_c2 {
+            best_c2 = c2;
+            best_p = [p2[0], p2[1], p2[2], p2[3], p2[4], p2[5], p2[6]];
+        }
+    }
+
+    let obs = eval_quark_2t(tau, &best_p);
+    let obs_conj = eval_quark_2t(C::new(-tau.re, tau.im), &best_p);
+    let jcp_cp_conjugate_sum_err = (obs.jcp_signed + obs_conj.jcp_signed).abs() / obs.jcp.max(1e-30);
+
+    // Live 2T S and T holomorphic matrix covariance checks on M_u and M_d!
+    // M_hol(-1/tau) = diag(tau^5, tau^5, 1) * rho_R(S)^{-T} * M_hol(tau) * rho_L(S)^{-1} * diag(tau, tau, 1)
+    // M_hol(tau + 1) = rho_R(T)^{-T} * M_hol(tau) * rho_L(T)^{-1}
+    let f0 = eval_2t_forms(tau);
+    let fs = eval_2t_forms(C::ONE.neg().div(tau));
+    let ft = eval_2t_forms(tau.add(C::ONE));
+
+    let mu0 = build_mu_2t_hol(&f0, best_p[0], best_p[1], best_p[2]);
+    let mus = build_mu_2t_hol(&fs, best_p[0], best_p[1], best_p[2]);
+    let mut_t = build_mu_2t_hol(&ft, best_p[0], best_p[1], best_p[2]);
+
+    let md0 = build_md_2t_hol(&f0, best_p[3], best_p[4], best_p[5], best_p[6]);
+    let mds = build_md_2t_hol(&fs, best_p[3], best_p[4], best_p[5], best_p[6]);
+    let mdt = build_md_2t_hol(&ft, best_p[3], best_p[4], best_p[5], best_p[6]);
+
+    // Remember rho_2(S)^{-1} = rho_2(S)^{-T} = -rho_2(S) = rho_2(S)^\dagger!
+    let r2s_inv_2 = {
+        let s = rho2_s();
+        [
+            [s[0][0].neg(), s[0][1].neg()],
+            [s[1][0].neg(), s[1][1].neg()],
+        ]
+    };
+    let rs_inv = block3_from_2(&r2s_inv_2);
+    let dl = diag3(tau, tau, C::ONE);
+    let dr = diag3(tau.powi(5), tau.powi(5), C::ONE);
+
+    let mu_s_exp = mat_mul(&dr, &mat_mul(&mat_mul(&rs_inv, &mu0), &mat_mul(&rs_inv, &dl)));
+    let md_s_exp = mat_mul(&dr, &mat_mul(&mat_mul(&rs_inv, &md0), &mat_mul(&rs_inv, &dl)));
+    let mu_s_cov_err = mat_diff_rel(&mus, &mu_s_exp);
+    let md_s_cov_err = mat_diff_rel(&mds, &md_s_exp);
+
+    let r_ql_t_inv = mat_dagger(&block3_from_2(&rho2_t(0)));
+    let r_ur_t_inv = mat_dagger(&block3_from_2(&rho2_t(1)));
+    let r_dr_t_inv = mat_dagger(&block3_from_2(&rho2_t(2)));
+    let mu_t_exp = mat_mul(&mat_mul(&r_ur_t_inv, &mu0), &r_ql_t_inv);
+    let md_t_exp = mat_mul(&mat_mul(&r_dr_t_inv, &md0), &r_ql_t_inv);
+    let mu_t_cov_err = mat_diff_rel(&mut_t, &mu_t_exp);
+    let md_t_cov_err = mat_diff_rel(&mdt, &md_t_exp);
+
+    // Physical CKM & quark mass-ratio SL(2, Z) invariance
+    let obs_s = eval_quark_2t(C::ONE.neg().div(tau), &best_p);
+    let obs_t = eval_quark_2t(tau.add(C::ONE), &best_p);
+    let max_q_diff = |a: &QuarkObs, b: &QuarkObs| -> f64 {
+        ((a.mu_mt - b.mu_mt).abs() / b.mu_mt)
+            .max((a.mc_mt - b.mc_mt).abs() / b.mc_mt)
+            .max((a.md_mb - b.md_mb).abs() / b.md_mb)
+            .max((a.ms_mb - b.ms_mb).abs() / b.ms_mb)
+            .max((a.v_us - b.v_us).abs() / b.v_us)
+            .max((a.v_cb - b.v_cb).abs() / b.v_cb)
+            .max((a.v_ub - b.v_ub).abs() / b.v_ub)
+            .max((a.jcp - b.jcp).abs() / b.jcp)
+    };
+    let ckm_sl2z_s_err = max_q_diff(&obs_s, &obs);
+    let ckm_sl2z_t_err = max_q_diff(&obs_t, &obs);
+
+    let mut mags = [0.0_f64; 8];
+    mags[0] = 1.0;
+    for i in 0..7 {
+        mags[i + 1] = best_p[i].abs();
+    }
+    let bare_max_min = mags.iter().copied().fold(0.0_f64, f64::max)
+        / mags.iter().copied().fold(f64::INFINITY, f64::min).max(1e-30);
+
+    QuarkFitResult {
+        params: best_p,
+        obs,
+        jcp_cp_conjugate_sum_err,
+        bare_max_min,
+        mu_s_cov_err,
+        mu_t_cov_err,
+        md_s_cov_err,
+        md_t_cov_err,
+        ckm_sl2z_s_err,
+        ckm_sl2z_t_err,
+    }
+}
+
+// ============================================================================
+// Deterministic BTreeMap JSON Serialization (Zero External Dependencies)
+// ============================================================================
+
+#[derive(Clone)]
+enum JVal {
+    Bool(bool),
+    Int(i64),
+    Num(f64),
+    Str(String),
+    Obj(BTreeMap<String, JVal>),
+}
+
+fn fmt_f64(x: f64) -> String {
+    if !x.is_finite() {
+        return "0.0".to_string();
+    }
+    if x == 0.0 {
+        return "0.0".to_string();
+    }
+    let ax = x.abs();
+    if ax >= 1e-4 && ax < 1e12 {
+        format!("{:.12}", x)
+    } else {
+        format!("{:.12e}", x)
+    }
+}
+
+fn write_json(v: &JVal, indent: usize, out: &mut String) {
+    match v {
+        JVal::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+        JVal::Int(i) => out.push_str(&i.to_string()),
+        JVal::Num(x) => out.push_str(&fmt_f64(*x)),
+        JVal::Str(s) => {
+            out.push('"');
+            for ch in s.chars() {
+                match ch {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    '\n' => out.push_str("\\n"),
+                    _ => out.push(ch),
+                }
+            }
+            out.push('"');
+        }
+        JVal::Obj(map) => {
+            if map.is_empty() {
+                out.push_str("{}");
+                return;
+            }
+            out.push_str("{\n");
+            let pad = " ".repeat(indent + 2);
+            let pad_close = " ".repeat(indent);
+            for (idx, (k, val)) in map.iter().enumerate() {
+                out.push_str(&pad);
+                out.push('"');
+                out.push_str(k);
+                out.push_str("\": ");
+                write_json(val, indent + 2, out);
+                if idx + 1 < map.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str(&pad_close);
+            out.push('}');
+        }
+    }
 }
 
 fn main() {
-    let tau_ads = refine_2d(C::new(0.492066, 0.875394), &|t| eval_cfiql_and_grad(t, 2, 0));
-    let (v_ads, gx_a, gy_a) = eval_cfiql_and_grad(tau_ads, 2, 0);
-    println!("AdS min: tau = {:.12} + {:.12} i, V = {:.6}, |g|={:.3e}", tau_ads.re, tau_ads.im, v_ads, gx_a.hypot(gy_a));
-
-    // Check analytic gradient vs finite diff for uplift
-    let t_test = C::new(0.27, 1.31);
-    let (vu0, gxu, gyu) = eval_modular_uplift_and_grad(t_test, 1.0e7, 1.0);
-    let h = 1e-7;
-    let gx_fd = (eval_modular_uplift_and_grad(C::new(t_test.re + h, t_test.im), 1.0e7, 1.0).0
-        - eval_modular_uplift_and_grad(C::new(t_test.re - h, t_test.im), 1.0e7, 1.0).0) / (2.0 * h);
-    let gy_fd = (eval_modular_uplift_and_grad(C::new(t_test.re, t_test.im + h), 1.0e7, 1.0).0
-        - eval_modular_uplift_and_grad(C::new(t_test.re, t_test.im - h), 1.0e7, 1.0).0) / (2.0 * h);
-    println!("Uplift grad check: rel_err_x={:.3e}, rel_err_y={:.3e}", (gxu - gx_fd).abs() / gxu.abs(), (gyu - gy_fd).abs() / gyu.abs());
-    let vu_s = eval_modular_uplift_and_grad(C::ONE.neg().div(t_test), 1.0e7, 1.0).0;
-    let vu_t = eval_modular_uplift_and_grad(t_test.add(C::ONE), 1.0e7, 1.0).0;
-    println!("Uplift SL(2,Z): S_err={:.3e}, T_err={:.3e}", (vu_s - vu0).abs() / vu0, (vu_t - vu0).abs() / vu0);
-
-    // Part 1 Model A: p = 1 (k_X = 2, warped anti-D3 nilpotent Goldstino)
-    // Tune c_up cleanly via bisection so V_total(tau_dS) = +1.0 (tiny positive dS relative to |V_AdS| ~ 2.49e7)
-    let target_v_ds = 1.0e-6;
-    let mut lo = 1.0e7;
-    let mut hi = 4.0e7;
-    let mut tau_ds = tau_ads;
-    for _ in 0..80 {
-        let mid = 0.5 * (lo + hi);
-        let t_m = refine_2d(tau_ds, &|t| eval_total_modular_and_grad(t, 2, 0, mid, 1.0));
-        let (vm, _, _) = eval_total_modular_and_grad(t_m, 2, 0, mid, 1.0);
-        if vm < target_v_ds {
-            lo = mid;
+    let args: Vec<String> = env::args().collect();
+    let mut mode = "full".to_string();
+    let mut out_path: Option<String> = None;
+    let mut idx = 1;
+    while idx < args.len() {
+        if args[idx] == "--mode" && idx + 1 < args.len() {
+            mode = args[idx + 1].clone();
+            idx += 2;
+        } else if args[idx] == "--out" && idx + 1 < args.len() {
+            out_path = Some(args[idx + 1].clone());
+            idx += 2;
         } else {
-            hi = mid;
+            idx += 1;
         }
-        tau_ds = t_m;
     }
-    let c_up_ds = 0.5 * (lo + hi);
-    tau_ds = refine_2d(tau_ds, &|t| eval_total_modular_and_grad(t, 2, 0, c_up_ds, 1.0));
-    let (v_ds, gx_ds, gy_ds) = eval_total_modular_and_grad(tau_ds, 2, 0, c_up_ds, 1.0);
-    let (_, _, _, tr_ds, det_ds, e1_ds, e2_ds) = eval_hessian(tau_ds, &|t| eval_total_modular_and_grad(t, 2, 0, c_up_ds, 1.0));
-    let omega = C::new(0.5, 0.5 * 3.0_f64.sqrt());
-    let (v_om_ds, _, _) = eval_total_modular_and_grad(omega, 2, 0, c_up_ds, 1.0);
-    let (v_i_ds, _, _) = eval_total_modular_and_grad(C::new(0.0, 1.0), 2, 0, c_up_ds, 1.0);
-    let (v_inf_ds, _, _) = eval_total_modular_and_grad(C::new(0.5, 3.0), 2, 0, c_up_ds, 1.0);
-    println!("Model A (k_X=2, p=1): c_up={:.12}, tau_dS={:.12} + {:.12} i, |tau_dS - tau_AdS|={:.6e}",
-        c_up_ds, tau_ds.re, tau_ds.im, tau_ds.sub(tau_ads).abs());
-    println!("  V_dS={:.9e}, |g|={:.3e}, eig=({:.3e}, {:.3e}), tr={:.3e}, det={:.3e}",
-        v_ds, gx_ds.hypot(gy_ds), e1_ds, e2_ds, tr_ds, det_ds);
-    println!("  barriers: V(omega)={:.4}, V(i)={:.4e}, V(0.5+3i)={:.4e}", v_om_ds, v_i_ds, v_inf_ds);
+    let full = mode != "smoke";
+    let t0 = Instant::now();
 
-    // Check p = 3 (k_X = 0 unwarped) phase transition at omega
-    let mf_om = eval_modular_forms_core(omega);
-    let p_om = 2.0 * omega.im * mf_om.eta.norm_sq().powi(2);
-    let c_up_p3 = (-v_ads) * p_om.powi(3);
-    let (_, _, _, tr_om_p3, det_om_p3, e1_om_p3, _) = eval_hessian(omega, &|t| eval_total_modular_and_grad(t, 2, 0, c_up_p3, 3.0));
-    println!("Model A control (k_X=0, p=3) at omega: tr={:.3e}, det={:.3e}, eig_min={:.3e} (>0 => collapses to CP-conserving omega!)",
-        tr_om_p3, det_om_p3, e1_om_p3);
+    let model_a = run_model_a();
+    let model_b = run_model_b_kklt();
+    let tau_ds = C::new(model_a.tau_ds_re, model_a.tau_ds_im);
+    let cov_2t = audit_2t_forms_covariance(C::new(0.27, 1.31));
+    let lep = fit_lepton_seesaw_at_tau(tau_ds, full);
+    let qrk = fit_quark_2t_at_tau(tau_ds, full);
 
-    // Part 1 Model B: Classic KKLT non-modular V_KKLT = c_kklt / (2 Im tau)^2
-    // Wait: let's check if V_CFIQL(tau) has a local barrier in y for large y!
-    // Wait: V_CFIQL(tau) -> +infinity as y -> infinity because W ~ E_6^2 / eta^30 ~ q^{-5/4} = e^{+5 pi y / 2}!!
-    // Check V_CFIQL at y = 1.5, 2.0, 2.5
-    for y_val in [1.0, 1.2, 1.5, 2.0, 2.5] {
-        let (v_y, _, _) = eval_cfiql_and_grad(C::new(0.5, y_val), 2, 0);
-        println!("  V_CFIQL(0.5 + {:.1}i) = {:.4e}", y_val, v_y);
-    }
+    let wall_ms = t0.elapsed().as_secs_f64() * 1e3;
 
-    // Verify 2T modular forms S and T covariance!
-    let f0 = eval_2t_forms(t_test);
-    let fs = eval_2t_forms(C::ONE.neg().div(t_test));
-    let ft = eval_2t_forms(t_test.add(C::ONE));
-    let r2s = rho2_s();
-    let r2t0 = rho2_t(0);
-    let r2t1 = rho2_t(1);
-    let r2t2 = rho2_t(2);
-    let s_exp_1 = mul2_vec(&r2s, &f0.y1_2);
-    let s_exp_1 = [s_exp_1[0].mul(t_test), s_exp_1[1].mul(t_test)];
-    let t_exp_1 = mul2_vec(&r2t0, &f0.y1_2);
-    println!("2T Y_2^(1): S_err={:.3e}, T_err={:.3e}", vec2_rel_err(&fs.y1_2, &s_exp_1), vec2_rel_err(&ft.y1_2, &t_exp_1));
+    // Assemble deterministic BTreeMap JSON
+    let mut ma_obj = BTreeMap::new();
+    ma_obj.insert("alpha_up".into(), JVal::Num(model_a.alpha_up));
+    ma_obj.insert("c_up".into(), JVal::Num(model_a.c_up));
+    ma_obj.insert("tau_ads_re".into(), JVal::Num(model_a.tau_ads_re));
+    ma_obj.insert("tau_ads_im".into(), JVal::Num(model_a.tau_ads_im));
+    ma_obj.insert("v_ads".into(), JVal::Num(model_a.v_ads));
+    ma_obj.insert("tau_ds_re".into(), JVal::Num(model_a.tau_ds_re));
+    ma_obj.insert("tau_ds_im".into(), JVal::Num(model_a.tau_ds_im));
+    ma_obj.insert("tau_ds_abs".into(), JVal::Num(model_a.tau_ds_abs));
+    ma_obj.insert("dist_to_omega".into(), JVal::Num(model_a.dist_to_omega));
+    ma_obj.insert("shift_from_ads".into(), JVal::Num(model_a.shift_from_ads));
+    ma_obj.insert("v_total_ds".into(), JVal::Num(model_a.v_total_ds));
+    ma_obj.insert("v_cfiql_at_ds".into(), JVal::Num(model_a.v_cfiql_at_ds));
+    ma_obj.insert("v_uplift_at_ds".into(), JVal::Num(model_a.v_uplift_at_ds));
+    ma_obj.insert("grad_norm_raw".into(), JVal::Num(model_a.grad_norm_raw));
+    ma_obj.insert(
+        "grad_norm_rel_to_uplift".into(),
+        JVal::Num(model_a.grad_norm_rel_to_uplift),
+    );
+    ma_obj.insert("hess_eig_min".into(), JVal::Num(model_a.hess_eig_min));
+    ma_obj.insert("hess_eig_max".into(), JVal::Num(model_a.hess_eig_max));
+    ma_obj.insert("hess_trace".into(), JVal::Num(model_a.hess_trace));
+    ma_obj.insert("hess_det".into(), JVal::Num(model_a.hess_det));
+    ma_obj.insert("v_at_omega".into(), JVal::Num(model_a.v_at_omega));
+    ma_obj.insert("v_at_i".into(), JVal::Num(model_a.v_at_i));
+    ma_obj.insert("v_at_y3".into(), JVal::Num(model_a.v_at_y3));
+    ma_obj.insert("omega_hess_trace".into(), JVal::Num(model_a.omega_hess_trace));
+    ma_obj.insert("omega_hess_det".into(), JVal::Num(model_a.omega_hess_det));
+    ma_obj.insert("sl2z_s_rel_err".into(), JVal::Num(model_a.sl2z_s_rel_err));
+    ma_obj.insert("sl2z_t_rel_err".into(), JVal::Num(model_a.sl2z_t_rel_err));
+    ma_obj.insert("sl2z_st_rel_err".into(), JVal::Num(model_a.sl2z_st_rel_err));
+    ma_obj.insert("p_inv_s_rel_err".into(), JVal::Num(model_a.p_inv_s_rel_err));
+    ma_obj.insert("p_inv_t_rel_err".into(), JVal::Num(model_a.p_inv_t_rel_err));
+    ma_obj.insert("alpha_cp_crit".into(), JVal::Num(model_a.alpha_cp_crit));
+    ma_obj.insert(
+        "p1_control_tau_abs".into(),
+        JVal::Num(model_a.p1_control_tau_abs),
+    );
+    ma_obj.insert(
+        "p3_control_omega_eig_min".into(),
+        JVal::Num(model_a.p3_control_omega_eig_min),
+    );
+    ma_obj.insert(
+        "q1_control_tau_re".into(),
+        JVal::Num(model_a.q1_control_tau_re),
+    );
+    ma_obj.insert("zero_free_param_cc_tuning".into(), JVal::Bool(false));
 
-    let t3 = t_test.powi(3);
-    let s_exp_3_2 = mul2_vec(&r2s, &f0.y3_2);
-    let s_exp_3_2 = [s_exp_3_2[0].mul(t3), s_exp_3_2[1].mul(t3)];
-    let t_exp_3_2 = mul2_vec(&r2t0, &f0.y3_2);
-    println!("2T Y_2^(3): S_err={:.3e}, T_err={:.3e}", vec2_rel_err(&fs.y3_2, &s_exp_3_2), vec2_rel_err(&ft.y3_2, &t_exp_3_2));
+    let mut mb_obj = BTreeMap::new();
+    mb_obj.insert("w0".into(), JVal::Num(KKLT_W0));
+    mb_obj.insert("big_a".into(), JVal::Num(KKLT_A));
+    mb_obj.insert("small_a".into(), JVal::Num(KKLT_SMALL_A));
+    mb_obj.insert("sigma_ads".into(), JVal::Num(model_b.sigma_ads));
+    mb_obj.insert("v_ads".into(), JVal::Num(model_b.v_ads));
+    mb_obj.insert("c_up_ds".into(), JVal::Num(model_b.c_up_ds));
+    mb_obj.insert("sigma_ds".into(), JVal::Num(model_b.sigma_ds));
+    mb_obj.insert("v_ds".into(), JVal::Num(model_b.v_ds));
+    mb_obj.insert(
+        "v_second_deriv_ds".into(),
+        JVal::Num(model_b.v_second_deriv_ds),
+    );
+    mb_obj.insert("sigma_barrier".into(), JVal::Num(model_b.sigma_barrier));
+    mb_obj.insert("v_barrier".into(), JVal::Num(model_b.v_barrier));
+    mb_obj.insert("delta_v_barrier".into(), JVal::Num(model_b.delta_v_barrier));
+    mb_obj.insert(
+        "v_asymptotic_sigma500".into(),
+        JVal::Num(model_b.v_asymptotic_sigma500),
+    );
+    mb_obj.insert("c_up_crit".into(), JVal::Num(model_b.c_up_crit));
+    mb_obj.insert(
+        "runaway_ratio_crit_over_ds".into(),
+        JVal::Num(model_b.runaway_ratio_crit_over_ds),
+    );
+    mb_obj.insert(
+        "destabilized_above_crit".into(),
+        JVal::Bool(model_b.destabilized_above_crit),
+    );
 
-    let s_exp_3_2pp = mul2_vec(&r2s, &f0.y3_2pp);
-    let s_exp_3_2pp = [s_exp_3_2pp[0].mul(t3), s_exp_3_2pp[1].mul(t3)];
-    let t_exp_3_2pp = mul2_vec(&r2t2, &f0.y3_2pp);
-    println!("2T Y_2''^(3): S_err={:.3e}, T_err={:.3e}", vec2_rel_err(&fs.y3_2pp, &s_exp_3_2pp), vec2_rel_err(&ft.y3_2pp, &t_exp_3_2pp));
+    let mut p1_obj = BTreeMap::new();
+    p1_obj.insert("model_a_modular_goldstino".into(), JVal::Obj(ma_obj));
+    p1_obj.insert("model_b_kklt_finite_barrier".into(), JVal::Obj(mb_obj));
 
-    let t5 = t_test.powi(5);
-    let s_exp_5_2 = mul2_vec(&r2s, &f0.y5_2);
-    let s_exp_5_2 = [s_exp_5_2[0].mul(t5), s_exp_5_2[1].mul(t5)];
-    let t_exp_5_2 = mul2_vec(&r2t0, &f0.y5_2);
-    println!("2T Y_2^(5): S_err={:.3e}, T_err={:.3e}", vec2_rel_err(&fs.y5_2, &s_exp_5_2), vec2_rel_err(&ft.y5_2, &t_exp_5_2));
-    let s_exp_5_2p = mul2_vec(&r2s, &f0.y5_2p);
-    let s_exp_5_2p = [s_exp_5_2p[0].mul(t5), s_exp_5_2p[1].mul(t5)];
-    let t_exp_5_2p = mul2_vec(&r2t1, &f0.y5_2p);
-    println!("2T Y_2'^(5): S_err={:.3e}, T_err={:.3e}", vec2_rel_err(&fs.y5_2p, &s_exp_5_2p), vec2_rel_err(&ft.y5_2p, &t_exp_5_2p));
+    let mut cov_obj = BTreeMap::new();
+    cov_obj.insert(
+        "rho2_s2_plus_i_err".into(),
+        JVal::Num(cov_2t.rho2_s2_plus_i_err),
+    );
+    cov_obj.insert(
+        "rho2_s4_minus_i_err".into(),
+        JVal::Num(cov_2t.rho2_s4_minus_i_err),
+    );
+    cov_obj.insert(
+        "rho2_t3_minus_i_err".into(),
+        JVal::Num(cov_2t.rho2_t3_minus_i_err),
+    );
+    cov_obj.insert(
+        "rho2_st3_plus_i_err".into(),
+        JVal::Num(cov_2t.rho2_st3_plus_i_err),
+    );
+    cov_obj.insert(
+        "rho3_s2_minus_i_err".into(),
+        JVal::Num(cov_2t.rho3_s2_minus_i_err),
+    );
+    cov_obj.insert("y1_2_s_err".into(), JVal::Num(cov_2t.y1_2_s_err));
+    cov_obj.insert("y1_2_t_err".into(), JVal::Num(cov_2t.y1_2_t_err));
+    cov_obj.insert("y2_3_s_err".into(), JVal::Num(cov_2t.y2_3_s_err));
+    cov_obj.insert("y2_3_t_err".into(), JVal::Num(cov_2t.y2_3_t_err));
+    cov_obj.insert("y3_2_s_err".into(), JVal::Num(cov_2t.y3_2_s_err));
+    cov_obj.insert("y3_2_t_err".into(), JVal::Num(cov_2t.y3_2_t_err));
+    cov_obj.insert("y3_2pp_s_err".into(), JVal::Num(cov_2t.y3_2pp_s_err));
+    cov_obj.insert("y3_2pp_t_err".into(), JVal::Num(cov_2t.y3_2pp_t_err));
+    cov_obj.insert("y5_2_s_err".into(), JVal::Num(cov_2t.y5_2_s_err));
+    cov_obj.insert("y5_2_t_err".into(), JVal::Num(cov_2t.y5_2_t_err));
+    cov_obj.insert("y5_2p_s_err".into(), JVal::Num(cov_2t.y5_2p_s_err));
+    cov_obj.insert("y5_2p_t_err".into(), JVal::Num(cov_2t.y5_2p_t_err));
+    cov_obj.insert("y5_2pp_s_err".into(), JVal::Num(cov_2t.y5_2pp_s_err));
+    cov_obj.insert("y5_2pp_t_err".into(), JVal::Num(cov_2t.y5_2pp_t_err));
+    cov_obj.insert(
+        "max_form_cov_err".into(),
+        JVal::Num(cov_2t.max_form_cov_err),
+    );
 
-    let s_exp_5_2pp = mul2_vec(&r2s, &f0.y5_2pp);
-    let s_exp_5_2pp = [s_exp_5_2pp[0].mul(t5), s_exp_5_2pp[1].mul(t5)];
-    let t_exp_5_2pp = mul2_vec(&r2t2, &f0.y5_2pp);
-    println!("2T Y_2''^(5): S_err={:.3e}, T_err={:.3e}", vec2_rel_err(&fs.y5_2pp, &s_exp_5_2pp), vec2_rel_err(&ft.y5_2pp, &t_exp_5_2pp));
+    let mut lep_obj = BTreeMap::new();
+    lep_obj.insert("n_params".into(), JVal::Int(6));
+    lep_obj.insert("n_hidden_params".into(), JVal::Int(0));
+    lep_obj.insert("n_obs_fitted".into(), JVal::Int(7));
+    lep_obj.insert("n_obs_measured".into(), JVal::Int(8));
+    lep_obj.insert("n_unmeasured_predictions".into(), JVal::Int(2));
+    lep_obj.insert("dof_fitted".into(), JVal::Int(1));
+    lep_obj.insert("dof_measured".into(), JVal::Int(2));
+    lep_obj.insert("a1".into(), JVal::Num(lep.a1));
+    lep_obj.insert("a2".into(), JVal::Num(lep.a2));
+    lep_obj.insert("c_a".into(), JVal::Num(lep.c_a));
+    lep_obj.insert("g_d".into(), JVal::Num(lep.g_d));
+    lep_obj.insert("g_r".into(), JVal::Num(lep.g_r));
+    lep_obj.insert("s_nu".into(), JVal::Num(lep.s_nu));
+    lep_obj.insert("me_mtau".into(), JVal::Num(lep.obs.me_mtau));
+    lep_obj.insert("mmu_mtau".into(), JVal::Num(lep.obs.mmu_mtau));
+    lep_obj.insert("dm21_ev2".into(), JVal::Num(lep.obs.dm21_ev2));
+    lep_obj.insert("dm31_ev2".into(), JVal::Num(lep.obs.dm31_ev2));
+    lep_obj.insert("s12_sq".into(), JVal::Num(lep.obs.s12_sq));
+    lep_obj.insert("s13_sq".into(), JVal::Num(lep.obs.s13_sq));
+    lep_obj.insert("s23_sq".into(), JVal::Num(lep.obs.s23_sq));
+    lep_obj.insert("jcp".into(), JVal::Num(lep.obs.jcp));
+    lep_obj.insert(
+        "delta_cp_deg_out_of_sample".into(),
+        JVal::Num(lep.obs.delta_cp_deg),
+    );
+    lep_obj.insert(
+        "delta_cp_deg_cp_conjugate".into(),
+        JVal::Num(lep.delta_cp_deg_cp_conjugate),
+    );
+    lep_obj.insert(
+        "sigma_mnu_ev_unmeasured_prediction".into(),
+        JVal::Num(lep.obs.sigma_mnu_ev),
+    );
+    lep_obj.insert(
+        "m_bb_mev_unmeasured_prediction".into(),
+        JVal::Num(lep.obs.m_bb_mev),
+    );
+    lep_obj.insert("chi2_7_fitted".into(), JVal::Num(lep.obs.chi2_7_fitted));
+    lep_obj.insert("chi2_8_with_dcp".into(), JVal::Num(lep.obs.chi2_8_with_dcp));
+    lep_obj.insert(
+        "chi2_8_per_dof".into(),
+        JVal::Num(lep.obs.chi2_8_with_dcp / 2.0),
+    );
+    lep_obj.insert("pmns_sl2z_s_err".into(), JVal::Num(lep.pmns_sl2z_s_err));
+    lep_obj.insert("pmns_sl2z_t_err".into(), JVal::Num(lep.pmns_sl2z_t_err));
 
-    let _ = (rho3_s(), rho3_t(), SIGMA_ME_MTAU, SIGMA_MMU_MTAU, mat_diff_rel(&a4_p1(), &a4_p1()), f0.y6_3_1);
+    let mut qrk_obj = BTreeMap::new();
+    qrk_obj.insert("n_params_dimless".into(), JVal::Int(7));
+    qrk_obj.insert("n_params_with_mt_mb".into(), JVal::Int(9));
+    qrk_obj.insert("n_hidden_params".into(), JVal::Int(0));
+    qrk_obj.insert("n_obs_dimless".into(), JVal::Int(8));
+    qrk_obj.insert("n_obs_with_mt_mb".into(), JVal::Int(10));
+    qrk_obj.insert("dof_quark".into(), JVal::Int(1));
+    qrk_obj.insert("u1".into(), JVal::Num(qrk.params[0]));
+    qrk_obj.insert("u2".into(), JVal::Num(qrk.params[1]));
+    qrk_obj.insert("u3".into(), JVal::Num(qrk.params[2]));
+    qrk_obj.insert("d1".into(), JVal::Num(qrk.params[3]));
+    qrk_obj.insert("d2".into(), JVal::Num(qrk.params[4]));
+    qrk_obj.insert("d3".into(), JVal::Num(qrk.params[5]));
+    qrk_obj.insert("d4".into(), JVal::Num(qrk.params[6]));
+    qrk_obj.insert("mu_mt".into(), JVal::Num(qrk.obs.mu_mt));
+    qrk_obj.insert("mc_mt".into(), JVal::Num(qrk.obs.mc_mt));
+    qrk_obj.insert("md_mb".into(), JVal::Num(qrk.obs.md_mb));
+    qrk_obj.insert("ms_mb".into(), JVal::Num(qrk.obs.ms_mb));
+    qrk_obj.insert("v_us".into(), JVal::Num(qrk.obs.v_us));
+    qrk_obj.insert("v_cb".into(), JVal::Num(qrk.obs.v_cb));
+    qrk_obj.insert("v_ub".into(), JVal::Num(qrk.obs.v_ub));
+    qrk_obj.insert("jcp".into(), JVal::Num(qrk.obs.jcp));
+    qrk_obj.insert(
+        "jcp_cp_conjugate_sum_err".into(),
+        JVal::Num(qrk.jcp_cp_conjugate_sum_err),
+    );
+    qrk_obj.insert("chi2".into(), JVal::Num(qrk.obs.chi2));
+    qrk_obj.insert("chi2_per_dof".into(), JVal::Num(qrk.obs.chi2));
+    qrk_obj.insert("bare_max_min".into(), JVal::Num(qrk.bare_max_min));
+    qrk_obj.insert("mu_s_cov_err".into(), JVal::Num(qrk.mu_s_cov_err));
+    qrk_obj.insert("mu_t_cov_err".into(), JVal::Num(qrk.mu_t_cov_err));
+    qrk_obj.insert("md_s_cov_err".into(), JVal::Num(qrk.md_s_cov_err));
+    qrk_obj.insert("md_t_cov_err".into(), JVal::Num(qrk.md_t_cov_err));
+    qrk_obj.insert("ckm_sl2z_s_err".into(), JVal::Num(qrk.ckm_sl2z_s_err));
+    qrk_obj.insert("ckm_sl2z_t_err".into(), JVal::Num(qrk.ckm_sl2z_t_err));
 
-    // Evaluate lepton fit at uplifted tau_dS!
-    eval_lepton_at(tau_ds);
+    let mut comb_obj = BTreeMap::new();
+    comb_obj.insert("frozen_tau_free_params".into(), JVal::Int(0));
+    comb_obj.insert("n_params_dimless".into(), JVal::Int(13));
+    comb_obj.insert("n_params_with_mt_mb".into(), JVal::Int(15));
+    comb_obj.insert("n_hidden_params".into(), JVal::Int(0));
+    comb_obj.insert("n_obs_fitted".into(), JVal::Int(15));
+    comb_obj.insert("n_obs_measured".into(), JVal::Int(16));
+    comb_obj.insert("n_obs_measured_with_mt_mb".into(), JVal::Int(18));
+    comb_obj.insert("n_unmeasured_predictions".into(), JVal::Int(2));
+    comb_obj.insert("dof_fitted".into(), JVal::Int(2));
+    comb_obj.insert("dof_measured".into(), JVal::Int(3));
+    comb_obj.insert(
+        "chi2_combined_16".into(),
+        JVal::Num(lep.obs.chi2_8_with_dcp + qrk.obs.chi2),
+    );
+    comb_obj.insert(
+        "chi2_combined_16_per_dof".into(),
+        JVal::Num((lep.obs.chi2_8_with_dcp + qrk.obs.chi2) / 3.0),
+    );
+    comb_obj.insert("zero_free_param_sm_yukawas".into(), JVal::Bool(false));
 
-    // Quick test of 2T spinorial 2+1 quark texture (7 real dimensionless params, dof_quark = +1):
-    // Let's test Liu-Ding 2019 minimal 2T quark model!
-    // Q = (Q_D ~ 2', Q_3 ~ 1) with weights (k_{QD}, k_{Q3}) = (2, 0)
-    // u^c = (u_D^c ~ 2', u_3^c ~ 1) with weights (k_{uD}, k_{u3}) = (2, 0)
-    //   - (u_D^c x Q_D) weight 4, rep 2' x 2' = 1 + 3 (shift 2):
-    //     Y_1^{(4)} anti_2x2 + g_u1 * sym_2x2(Y_3^{(4)}, shift=2)
-    //   - (u_D^c x Q_3) weight 2? No, weight 2 has NO doublet! Need odd weight for doublet!
-    //   So set k_{QD} + k_{u3} = odd (e.g., k_{QD} = 1, k_{Q3} = 0; k_{uD} = 3, k_{u3} = 2; k_{dD} = 3, k_{d3} = 0)!
-    //   CHECK WEIGHTS for k_{QD} = 1, k_{Q3} = 0:
-    //   Up: k_{uD} = 3, k_{u3} = 2:
-    //     - u_D^c x Q_D: weight 4 -> sym_2x2(Y_3^{(4)}) and anti_2x2(Y_1^{(4)})
-    //     - u_D^c x Q_3: weight 3 -> doublet Y_2^{(3)} or Y_{2''}^{(3)}!
-    //     - u_3^c x Q_D: weight 3 -> doublet Y_2^{(3)} or Y_{2''}^{(3)}!
-    //     - u_3^c x Q_3: weight 2 -> no weight-2 singlet!
-    //   Instead: k_{QD} = 2, k_{Q3} = 1 (or k_{QD} = 1, k_{Q3} = 2)!
-    //   CHECK k_{QD} = 1, k_{Q3} = 2; k_{uD} = 3, k_{u3} = 2; k_{dD} = 3, k_{d3} = 2!
-    //     - D x D: weight 4 -> Y_3^{(4)} (triplet) AND Y_1^{(4)} (singlet) [or Y_{1'}^{(4)}]!
-    //     - D x 3: weight 5 -> Y_2^{(5)}, Y_{2'}^{(5)}, Y_{2''}^{(5)}!
-    //     - 3 x D: weight 3 -> Y_2^{(3)}, Y_{2''}^{(3)}!
-    //     - 3 x 3: weight 4 -> Y_1^{(4)} (or Y_{1'}^{(4)})!
-    //   OR even simpler: k_{QD} = 2, k_{Q3} = 0; k_{uD} = 2, k_{u3} = 1? No, 3 x 3 would be weight 1 (no singlet).
-    //   Check k_{QD} = 1, k_{Q3} = 0; k_{uD} = 3, k_{u3} = 0:
-    //     - D x D: weight 4 -> Y_3^{(4)}, Y_1^{(4)} (2 terms)
-    //     - D x 3: weight 3 -> Y_2^{(3)} / Y_{2''}^{(3)} (1 term)
-    //     - 3 x D: weight 1 -> Y_2^{(1)} (1 term)
-    //     - 3 x 3: weight 0 -> 1 (1 term, overall scale = 1!)
-    //   WAIT A SECOND!! LOOK AT THAT WEIGHT ASSIGNMENT:
-    //     Q_D (k=1), Q_3 (k=0)
-    //     q_D^c (k=3), q_3^c (k=0)
-    //   Every single block is NONZERO AND MINIMAL:
-    //     - (3,3) weight 0 -> 1 (fixes overall normalization = 1, 0 dimensionless params!)
-    //     - (3,D) weight 1 -> Y_2^{(1)} (1 param)
-    //     - (D,3) weight 3 -> Y_2^{(3)} or Y_{2''}^{(3)} (1 param)
-    //     - (D,D) weight 4 -> Y_3^{(4)} (1 param) + Y_{1/1'}^{(4)} (1 param)
-    //   Total per sector (u or d): 4 dimensionless real parameters (or 3 if one channel is forbidden by 2T rep)!
-    //   Wait: if ONE sector has 4 params and the other has 3 params -> TOTAL 7 REAL DIMENSIONLESS PARAMS for 8 observables (dof = +1)!!
-    //   OR if BOTH have 3 params (e.g. anti_2x2 forbidden by rep assignment!) -> TOTAL 6 REAL DIMENSIONLESS PARAMS (dof = +2)!!
-    let f_ds = eval_2t_forms(tau_ds);
-    // Test rep combinations for Q_D ~ 2_a, Q_3 ~ 1_b, u_D^c ~ 2_cu, u_3^c ~ 1_du, d_D^c ~ 2_cd, d_3^c ~ 1_dd!
-    // For (3,3) weight 0 to be nonzero (= 1, rep 1_0), need du + b = 0 mod 3 and dd + b = 0 mod 3 -> du = dd = (3-b)%3.
-    // For (3,D) weight 1 (only Y_2^{(1)} in rep 2_0 exists!) to be nonzero:
-    //   need du + a + 0 + 1 = 0 mod 3 => (3 - b) + a + 1 = 0 => a - b + 1 = 0 mod 3 => b = (a + 1) % 3!
-    // Check! Take a = 0 (Q_D ~ 2), b = 1 (Q_3 ~ 1'), du = dd = 2 (u_3^c, d_3^c ~ 1'')!
-    //   - (3,3) weight 0: 1'' x 1' = 1 -> ALLOWED (= 1)!
-    //   - (3,D) weight 1: 1'' x 2 x Y_2^{(1)} -> 2 + 0 + 0 + 1 = 3 = 0 mod 3 -> ALLOWED!
-    //   Now choose cu in {0, 1, 2} for u_D^c ~ 2_{cu}:
-    //   - (D,3) weight 3 (only 2_0 and 2_2 exist!): need cu + b + s + 1 = 0 mod 3 => cu + s + 2 = 0 => s = (1 - cu) % 3.
-    //     - cu = 0 (u_D^c ~ 2): s = 1 -> 2' DOES NOT EXIST at weight 3! (0 params in D,3!)
-    //     - cu = 1 (u_D^c ~ 2'): s = 0 -> Y_2^{(3)} EXISTS!
-    //       Check (D,D) weight 4 (only 3, 1_0, 1_1 exist!):
-    //       anti_2x2 needs cu + a + 1 + s = 0 => 1 + 0 + 1 + s = 0 => s = 1 -> Y_{1'}^{(4)} EXISTS!
-    //       sym_2x2 uses Y_3^{(4)} with shift (cu + a)%3 = 1 -> EXISTS!
-    //     - cu = 2 (u_D^c ~ 2''): s = 2 -> Y_{2''}^{(3)} EXISTS!
-    //       Check (D,D) weight 4:
-    //       anti_2x2 needs cu + a + 1 + s = 0 => 2 + 0 + 1 + s = 0 => s = 0 -> Y_1^{(4)} EXISTS!
-    //       sym_2x2 uses Y_3^{(4)} with shift (cu + a)%3 = 2 -> EXISTS!
-    // WAIT A SECOND! What if we allow weight 5 in (D,3) or weight 6 in (D,D) or test cu, cd in {1, 2} with one parameter set to 0 (or forbidden by rep)?
-    // Let's test 7-param and 6-param textures LIVE right now!
-    let col_from_d = |y: &[C; 2], g: f64| -> [C; 2] { [y[1].scale(g), y[0].scale(-g)] };
-    let row_from_d = |y: &[C; 2], g: f64| -> [C; 2] { [y[1].scale(-g), y[0].scale(g)] };
-    let add_2x2 = |a: &[[C; 2]; 2], b: &[[C; 2]; 2], sa: f64, sb: f64| -> [[C; 2]; 2] {
-        [
-            [a[0][0].scale(sa).add(b[0][0].scale(sb)), a[0][1].scale(sa).add(b[0][1].scale(sb))],
-            [a[1][0].scale(sa).add(b[1][0].scale(sb)), a[1][1].scale(sa).add(b[1][1].scale(sb))],
-        ]
-    };
+    let mut p2_obj = BTreeMap::new();
+    p2_obj.insert("frozen_tau_free_params".into(), JVal::Int(0));
+    p2_obj.insert("binary_tetrahedral_2t_audit".into(), JVal::Obj(cov_obj));
+    p2_obj.insert("lepton_seesaw_at_tau_ds".into(), JVal::Obj(lep_obj));
+    p2_obj.insert("quark_2t_spinorial_at_tau_ds".into(), JVal::Obj(qrk_obj));
+    p2_obj.insert("combined_joint_flavor".into(), JVal::Obj(comb_obj));
 
-    // Test 7-parameter complex/real gCP models:
-    // Case 1: cu = 1 (2'), cd = 2 (2''), with one zeroed anti_2x2 in up or down (or k_uD = 1, k_dD = 3 so up (D,D) is weight 2 = ONLY Y_3^{(2)} with NO singlet -> 3 params in u, 4 params in d = EXACTLY 7 REAL PARAMS WITH ZERO ARTIFICIAL ZEROS!!)
-    // WAIT A SECOND!! CHECK k_{QD}=1, k_{Q3}=0, k_{uD}=1, k_{u3}=0, k_{dD}=3, k_{d3}=0!!
-    //   Up sector (u_D^c ~ 2_cu weight 1, u_3^c ~ 1'' weight 0):
-    //     - (D,D) weight 2: ONLY Y_3^{(2)} exists (NO weight-2 singlet!! -> 1 param: g_{u1})
-    //     - (D,3) weight 1: ONLY Y_2^{(1)} (rep 2_0) exists! Need cu + 1 + 0 + 1 = 0 => cu = 1 (u_D^c ~ 2')! -> 1 param: g_{u2}
-    //     - (3,D) weight 1: Y_2^{(1)} -> 1 param: g_{u3}
-    //     - (3,3) weight 0: 1 -> normalized to 1 (0 dimless params!)
-    //     => UP SECTOR HAS EXACTLY 3 REAL DIMENSIONLESS PARAMETERS BY SYMMETRY ALONE!!
-    //   Down sector (d_D^c ~ 2_cd weight 3, d_3^c ~ 1'' weight 0):
-    //     - (D,D) weight 4: Y_3^{(4)} (1 param: g_{d1}) + Y_{1_s}^{(4)} (1 param: g_{d2})
-    //     - (D,3) weight 3: Y_{2_s}^{(3)} (1 param: g_{d3})
-    //     - (3,D) weight 1: Y_2^{(1)} (1 param: g_{d4})
-    //     - (3,3) weight 0: 1 -> normalized to 1 (0 dimless params!)
-    //     => DOWN SECTOR HAS EXACTLY 4 REAL DIMENSIONLESS PARAMETERS BY SYMMETRY ALONE!!
-    //   TOTAL QUARK DIMENSIONLESS PARAMETERS = 3 + 4 = 7 (ZERO ARTIFICIAL ZEROS, ZERO HIDDEN PARAMS, dof_quark = 8 - 7 = +1)!!
-    for cd in [1usize, 2usize] {
-        let mut best_c2 = f64::INFINITY;
-        let mut best_p = vec![0.0; 7];
-        let mut best_obs = [0.0; 8];
-        let starts: [[f64; 7]; 6] = [
-            [0.01, 0.05, 0.05, 0.02, 0.02, 0.05, 0.05],
-            [-0.005, 0.1, -0.02, -0.02, 0.05, -0.05, 0.1],
-            [0.002, -0.05, 0.1, 0.05, -0.02, 0.1, -0.05],
-            [0.05, 0.2, -0.1, 0.1, 0.1, -0.2, 0.2],
-            [-0.02, -0.2, 0.05, -0.05, -0.05, 0.2, -0.1],
-            [0.001, 0.01, -0.01, 0.01, -0.01, 0.02, -0.02],
-        ];
-        let y3_d_col = if cd == 1 { f_ds.y3_2 } else { f_ds.y3_2pp };
-        let y4_d_sing = if cd == 1 { f_ds.y4_1p } else { f_ds.y4_1 };
-        let sym_u = sym_2x2(&f_ds.y2_3, 1);
-        let sym_d = sym_2x2(&f_ds.y4_3, cd);
-        let anti_d = anti_2x2(y4_d_sing);
-        for st in &starts {
-            let (p, c2) = nelder_mead(st, &[0.02, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05], 4000, |x| {
-                let bu = add_2x2(&sym_u, &sym_u, x[0], 0.0);
-                let mu = eval_quark_2t_matrix(&bu, &col_from_d(&f_ds.y1_2, x[1]), &row_from_d(&f_ds.y1_2, x[2]), C::ONE, tau_ds, 1.0, 0.0, 1.0, 0.0);
-                let bd = add_2x2(&sym_d, &anti_d, x[3], x[4]);
-                let md = eval_quark_2t_matrix(&bd, &col_from_d(&y3_d_col, x[5]), &row_from_d(&f_ds.y1_2, x[6]), C::ONE, tau_ds, 3.0, 0.0, 1.0, 0.0);
-                quark_chi2_from_mats(&mu, &md).0
-            });
-            if c2 < best_c2 {
-                best_c2 = c2;
-                best_p = p.clone();
-                let bu = add_2x2(&sym_u, &sym_u, p[0], 0.0);
-                let mu = eval_quark_2t_matrix(&bu, &col_from_d(&f_ds.y1_2, p[1]), &row_from_d(&f_ds.y1_2, p[2]), C::ONE, tau_ds, 1.0, 0.0, 1.0, 0.0);
-                let bd = add_2x2(&sym_d, &anti_d, p[3], p[4]);
-                let md = eval_quark_2t_matrix(&bd, &col_from_d(&y3_d_col, p[5]), &row_from_d(&f_ds.y1_2, p[6]), C::ONE, tau_ds, 3.0, 0.0, 1.0, 0.0);
-                best_obs = quark_chi2_from_mats(&mu, &md).1;
-            }
+    let mut root = BTreeMap::new();
+    root.insert("mode".into(), JVal::Str(mode.clone()));
+    root.insert("wall_ms".into(), JVal::Num(wall_ms));
+    root.insert("part1_ads_to_ds_uplift".into(), JVal::Obj(p1_obj));
+    root.insert("part2_2t_joint_flavor".into(), JVal::Obj(p2_obj));
+
+    let mut json_str = String::new();
+    write_json(&JVal::Obj(root), 0, &mut json_str);
+    json_str.push('\n');
+
+    if let Some(p) = out_path {
+        if let Err(e) = fs::write(&p, &json_str) {
+            eprintln!("Failed to write {}: {}", p, e);
+            process::exit(1);
         }
-        println!("2T 7-param (k_uD=1, k_dD=3, cd={}): chi2={:.4}, J_CP={:.4e} (target 3.12e-5), obs={:?}, p={:?}",
-            cd, best_c2, best_obs[7], best_obs, best_p);
+    } else {
+        print!("{}", json_str);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_model_a_exact_sl2z_and_positive_ds() {
+        let r = run_model_a();
+        assert!(r.v_ads < -2.4e7);
+        assert!(r.v_total_ds > 0.0 && r.v_total_ds < 1e-4);
+        assert!(r.sl2z_s_rel_err < 1e-13);
+        assert!(r.sl2z_t_rel_err < 1e-13);
+        assert!(r.sl2z_st_rel_err < 1e-13);
+        assert!(r.p_inv_s_rel_err < 1e-14);
+        assert!(r.p_inv_t_rel_err < 1e-14);
+        assert!(r.hess_eig_min > 0.0 && r.hess_eig_max > 0.0);
+        assert!(r.v_at_omega > r.v_total_ds && r.v_at_i > r.v_total_ds && r.v_at_y3 > 1e15);
+        assert!(r.tau_ds_abs > 1.003 && r.tau_ds_re < 0.495);
+        assert!((r.p1_control_tau_abs - 1.0).abs() < 1e-6);
+        assert!(r.p3_control_omega_eig_min > 1e6);
+        assert!((r.q1_control_tau_re - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_model_b_kklt_finite_barrier_and_runaway_ceiling() {
+        let b = run_model_b_kklt();
+        assert!(b.v_ads < 0.0);
+        assert!(b.v_ds > 0.0 && b.v_second_deriv_ds > 0.0);
+        assert!(b.delta_v_barrier > 0.0);
+        assert!(b.v_asymptotic_sigma500 > 0.0 && b.v_asymptotic_sigma500 < b.v_barrier);
+        assert!(b.c_up_crit > b.c_up_ds);
+        assert!(b.destabilized_above_crit);
+    }
+
+    #[test]
+    fn test_2t_presentation_and_joint_flavor() {
+        let a = run_model_a();
+        let tau_ds = C::new(a.tau_ds_re, a.tau_ds_im);
+        let cov = audit_2t_forms_covariance(C::new(0.27, 1.31));
+        assert!(cov.rho2_s2_plus_i_err < 1e-14);
+        assert!(cov.rho2_s4_minus_i_err < 1e-14);
+        assert!(cov.rho2_t3_minus_i_err < 1e-14);
+        assert!(cov.rho2_st3_plus_i_err < 1e-14);
+        assert!(cov.rho3_s2_minus_i_err < 1e-14);
+        assert!(cov.max_form_cov_err < 1e-13);
+
+        let lep = fit_lepton_seesaw_at_tau(tau_ds, false);
+        assert!(lep.obs.chi2_8_with_dcp < 4.5);
+        assert!(lep.obs.delta_cp_deg > 210.0 && lep.obs.delta_cp_deg < 260.0);
+        assert!(lep.pmns_sl2z_s_err < 1e-12 && lep.pmns_sl2z_t_err < 1e-12);
+
+        let qrk = fit_quark_2t_at_tau(tau_ds, false);
+        assert!(qrk.mu_s_cov_err < 1e-13 && qrk.mu_t_cov_err < 1e-13);
+        assert!(qrk.md_s_cov_err < 1e-13 && qrk.md_t_cov_err < 1e-13);
+        assert!(qrk.ckm_sl2z_s_err < 1e-9 && qrk.ckm_sl2z_t_err < 1e-9);
+        assert!(qrk.obs.chi2 < 2.0);
+        assert!((qrk.obs.jcp - TARGET_JCP_QUARK).abs() / SIGMA_JCP_QUARK < 1.5);
+        assert!(qrk.jcp_cp_conjugate_sum_err < 1e-11);
     }
 }

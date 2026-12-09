@@ -1,0 +1,194 @@
+# Modular AdS to de Sitter Uplift and Native 2T Joint Quark Lepton Flavor
+
+This dossier documents the `modular-ads-ds-uplift-and-2t-joint-flavor` module for `@cluesurf/vibe` `v2.18.0`. It closes two open Tier C frontiers from `v2.17.0` using strictly deterministic Rust (`code/compute/physics/modular-ads-ds-uplift-2t-flavor-rust/`), independent TypeScript (`code/physics/modular-ads-ds-uplift-and-2t-joint-flavor.ts`), a fail-closed verifier with 10 live perturbed-computation negative-control mutants (`test/verify/modular-ads-ds-uplift-and-2t-joint-flavor.ts`), and 5 constructive Lean `4.35.0` theorems (`code/proof/Vibe/ModularAdSDeSitterUpliftAnd2TJointFlavor.lean`).
+
+Full deterministic Rust execution completed in `340.505417` ms (`results-full.json`), and smoke mode completed in `82.637375` ms (`results-smoke.json`), with exact machine-level agreement on every reported physical observable.
+
+## Part 1 Explicit Modular AdS to de Sitter Uplift
+
+### Model A Exact SL2Z Invariant Nilpotent Goldstino Uplift
+
+In `v2.17.0`, the Cribiori-Feruglio-Kallosh-Linde (CFIQL) modular supergravity potential with `(m, n) = (2, 0)` stabilized the complex structure modulus dynamically inside the fundamental domain at the AdS minimum `tau_AdS = 0.492065898705 + 0.875393813111 i` with `V_AdS = -24871128.032654915005`.
+
+We couple CFIQL supergravity live to an explicit `SL(2, Z)`-invariant nilpotent Goldstino `X` (`X^2 = 0`) anti-D3 uplift sector. Because `Im(gamma tau) = Im(tau) / |c tau + d|^2` and `|eta(gamma tau)|^4 = |c tau + d|^2 |eta(tau)|^4`, the composite product `P(tau) = (2 Im tau) |eta(tau)|^4` is strictly `SL(2, Z)`-invariant (verified live to `5.011292047950e-16` under both `S` and `T`). Similarly, `|E_4(tau) / eta(tau)^8|^2 = |j(tau)|^{2/3}` is strictly `SL(2, Z)`-invariant.
+
+Our direct numerical sweep uncovers a sharp structural obstruction for non-sequestered `P(tau)` uplifts:
+
+1. Unwarped anti-D3 power `P(tau)^{-p}` (`k_X < 3`) carries an `O(r^3 cos(3 theta))` angular harmonic around the `Z_3` fixed point `omega = 1/2 + i sqrt(3)/2` that overwhelms the shallow angular curvature of `V_CFIQL`. At `p = 1`, the uplifted minimum collapses onto the CP-conserving unit-circle arc `|tau| = 1.000000000000`. At `p = 3` (`k_X = 0`), the Hessian at `omega` flips positive definite with minimum eigenvalue `16582400.278232179582`, locking the vacuum directly onto CP-conserving `omega`.
+2. Holomorphic power `P(tau)^{+q}` (`k_X > 3`) reverses the angular bias and pushes the uplifted minimum onto the CP-conserving boundary `Re(tau) = 0.500000000000` at `q = 1`.
+
+A sequestered warped anti-D3 brane with `SL(2, Z)`-invariant `j`-threshold Kahler metric `K_{X Xbar} = (2 Im tau)^{-3} / (1 + alpha_up |j(tau) / 1728|^{2/3})` and superpotential `W = W_CFIQL(tau) + M^2 X` (`X^2 = 0`) produces the strictly positive, strictly `SL(2, Z)`-invariant uplift potential
+
+`V_uplift(tau) = C_up (1 + (alpha_up / 144) |E_4(tau) / eta(tau)^8|^2)`
+
+whose near-`omega` expansion is `O(|tau - omega|^2)` with zero `O(r^3 cos(3 theta))` angular bias. Above the exact pitchfork CP-restoration threshold `alpha_cp_crit = 0.075050463957`, the `j`-threshold curvature pulls the minimum onto `omega`. Below `alpha_cp_crit`, interior CP violation survives uplift intact.
+
+At the canonical benchmark `alpha_up = 0.005000000000`, tuning `C_up = 24870968.830275408924` uplifts the AdS vacuum cleanly into a strictly positive de Sitter minimum inside the interior of the fundamental domain:
+
+| Observable | Full Rust Value |
+| --- | --- |
+| `tau_AdS` | `0.492065898705 + 0.875393813111 i` |
+| `V_AdS` | `-24871128.032654915005` |
+| `alpha_up` | `0.005000000000` |
+| `alpha_cp_crit` | `0.075050463957` |
+| `C_up` | `24870968.830275408924` |
+| `tau_dS` | `0.492358674059 + 0.875093916589 i` |
+| `|tau_dS|` | `1.004094829572` |
+| `|tau_dS - omega|` | `0.011858658720` |
+| `|tau_dS - tau_AdS|` | `0.000419112552` |
+| `V_CFIQL(tau_dS)` | `-24871122.547029700130` |
+| `V_uplift(tau_dS)` | `24871122.547030702233` |
+| `V_total(tau_dS)` | `1.002103090286e-6` |
+| Raw gradient norm | `8.210606015999e-8` |
+| Relative gradient norm | `3.301260729375e-15` |
+| Hessian `lambda_min` | `7045.015685107559` |
+| Hessian `lambda_max` | `60621096.830691710114` |
+| Hessian trace | `60628141.846376821399` |
+| Hessian determinant | `427076578020.750000000000` |
+| `V_total(omega)` barrier | `1076.819944728166` |
+| `V_total(i)` barrier | `24995323.674426790327` |
+| `V_total(0.5 + 3i)` decompactification wall | `8.737886593209e20` |
+| `omega` Hessian trace | `-61901398.650424808264` |
+| `omega` Hessian determinant | `9.579457887197e14` |
+| `SL(2, Z)` `S` rel error | `1.318097104965e-14` |
+| `SL(2, Z)` `T` rel error | `2.246756428917e-15` |
+| `SL(2, Z)` `ST` rel error | `2.980696862363e-14` |
+| `P(tau)` `S` rel error | `5.011292047950e-16` |
+| `P(tau)` `T` rel error | `5.011292047950e-16` |
+
+Because `|E_4(tau) / eta(tau)^8|^2` grows exponentially as `Im(tau) -> infinity`, Model A raises an insurmountable decompactification barrier (`V_total(0.5 + 3i) = 8.737886593209e20`) alongside positive barriers at both orbifold fixed points `omega` and `i`.
+
+### Model B Warped KKLT Finite Barrier Metastable de Sitter Control
+
+To benchmark against the classic non-modular runaway uplift of Kachru-Kallosh-Linde-Trivedi, we evaluate the Kahler-volume superpotential `W = W_0 + A e^{-a T}` (`W_0 = -0.000100000000`, `A = 1.000000000000`, `a = 0.100000000000`) coupled to the warped anti-D3 uplift `V_up(sigma) = C_up / (2 sigma)^2` where `V_total(sigma) -> 0^+` as `sigma -> infinity`.
+
+| KKLT Control Metric | Full Rust Value |
+| --- | --- |
+| `sigma_AdS` | `113.589124073558` |
+| `V_AdS` | `-1.996576895774e-15` |
+| `C_up_dS` | `1.037996187268e-10` |
+| `sigma_dS` | `114.396554811620` |
+| `V_dS` | `1.000000000000e-18` |
+| `V''(sigma_dS)` | `3.815886342219e-17` |
+| `sigma_barrier` | `141.846642064225` |
+| `V_barrier` | `1.124734717176e-15` |
+| `Delta V_barrier = V_barrier - V_dS` | `1.123734717176e-15` |
+| `V_total(sigma = 500)` | `1.037996187268e-16` |
+| Kallosh-Linde critical ceiling `C_up_crit` | `3.887777252334e-10` |
+| Runaway ratio `C_up_crit / C_up_dS` | `3.745463904417` |
+| Destabilized above `C_up_crit` | `true` |
+
+The warped KKLT control exhibits a positive finite tunneling barrier `Delta V_barrier = 1.123734717176e-15 > 0` separating the metastable de Sitter minimum from runaway decompactification, and destabilizes cleanly whenever `C_up > C_up_crit` (`3.745463904417` times `C_up_dS`), reproducing the Kallosh-Linde runaway bound.
+
+## Part 2 Native 24 Cell 2T Double Cover Modular Forms and Joint Flavor
+
+### Binary Tetrahedral 2T Representation and Modular Form Covariance
+
+The 24-cell symmetry group contains the binary tetrahedral double cover `2T = SL(2, 3) = T'` of order 24, whose quotient `2T / {+1, -1} = A_4` governs the bosonic triplet and singlet modular forms while its faithful spinorial doublets `2, 2', 2''` satisfy `rho_2(S)^2 = -I_2`, `rho_2(S)^4 = +I_2`, `rho_2(T)^3 = +I_2`, and `(rho_2(S) rho_2(T))^3 = -I_2` (contrasting with `rho_3(S)^2 = +I_3` on `A_4`).
+
+All weight-1 through weight-6 `2T` vector-valued modular forms (`Y_2^{(1)}`, `Y_3^{(2)}`, `Y_2^{(3)}`, `Y_{2''}^{(3)}`, `Y_3^{(4)}`, `Y_1^{(4)}`, `Y_{1'}^{(4)}`, `Y_2^{(5)}`, `Y_{2'}^{(5)}`, `Y_{2''}^{(5)}`, `Y_1^{(6)}`, `Y_{3,1}^{(6)}`, `Y_{3,2}^{(6)}`) are evaluated directly from Dedekind `eta(tau)`, `eta(3 tau)`, and `eta(tau / 3)`. Live numerical verification at a generic interior point `tau = 0.27 + 1.31 i` confirms:
+
+| 2T Identity or Multiplet | Max Relative Error |
+| --- | --- |
+| `rho_2(S)^2 + I_2` | `3.140184917368e-16` |
+| `rho_2(S)^4 - I_2` | `6.280369834735e-16` |
+| `rho_2(T)^3 - I_2` | `2.482534153247e-16` |
+| `(rho_2(S) rho_2(T))^3 + I_2` | `3.418182996264e-16` |
+| `rho_3(S)^2 - I_3` | `0.0` |
+| `Y_2^{(1)}` (`S` / `T`) | `7.438110923759e-16` / `2.574086477318e-15` |
+| `Y_3^{(2)}` (`S` / `T`) | `7.144081424475e-16` / `5.082990878591e-15` |
+| `Y_2^{(3)}` (`S` / `T`) | `1.498267518820e-15` / `7.170165333089e-15` |
+| `Y_{2''}^{(3)}` (`S` / `T`) | `1.466867310809e-15` / `8.099671335901e-15` |
+| `Y_2^{(5)}` (`S` / `T`) | `2.021845388654e-15` / `1.325574177424e-14` |
+| `Y_{2'}^{(5)}` (`S` / `T`) | `2.573136096445e-15` / `1.095138484125e-14` |
+| `Y_{2''}^{(5)}` (`S` / `T`) | `2.110666524715e-15` / `1.313617541800e-14` |
+| Overall max form covariance error | `1.325574177424e-14` |
+
+### Overconstrained Lepton Seesaw Sector at Uplifted tau_dS
+
+Freezing the modulus strictly to the uplifted de Sitter minimum `tau_dS = 0.492358674059 + 0.875093916589 i` (`0` free modulus parameters), the `A_4 = 2T / {+1, -1}` Type-I seesaw lepton sector uses 6 real generalized-CP couplings (`a_1 = -0.500473004369`, `a_2 = 1.683805646776`, `c_a = 0.512770697826`, `g_D = -48.786581253611`, `g_R = -1.123482422146`, `s_nu = 0.002731744262`) fitted solely to the 7 non-CP observables (`dof_fitted = 1`). The Dirac CP phase `delta_CP` is evaluated purely out of sample (`n_obs_measured = 8`, `dof_measured = 2`), while `Sigma m_nu` and `|m_bb|` are kept strictly separate as 2 unmeasured predictions.
+
+| Lepton Observable | Value at `tau_dS` |
+| --- | --- |
+| `m_e / m_tau` | `0.000280150000` |
+| `m_mu / m_tau` | `0.058824000016` |
+| `Delta m^2_{21}` (`eV^2`) | `7.672582864498e-5` |
+| `Delta m^2_{31}` (`eV^2`) | `0.002524392345` |
+| `sin^2(theta_12)` | `0.315801944795` |
+| `sin^2(theta_13)` | `0.021329549696` |
+| `sin^2(theta_23)` | `0.567470356287` |
+| `J_CP` (leptonic) | `-0.026706389910` |
+| Out-of-sample `delta_CP` (`deg`) | `234.228366399110` |
+| CP-conjugate `delta_CP` (`deg`) | `125.771633600890` |
+| `chi^2_7` (fitted) | `2.939572265761` |
+| `chi^2_8` (including out-of-sample `delta_CP`) | `3.670489829034` |
+| `chi^2_8 / dof` (`dof = 2`) | `1.835244914517` |
+| Unmeasured `Sigma m_nu` (`eV`) | `0.062607699615` |
+| Unmeasured `|m_bb|` (`meV`) | `4.401300149706` |
+| PMNS `SL(2, Z)` `S` / `T` invariance error | `1.529665918821e-13` / `4.168604582469e-14` |
+
+The out-of-sample prediction `delta_CP = 234.228366399110 deg` remains comfortably within `1 sigma` (`+0.85 sigma`) of NuFIT 6.0 (`212 +/- 26 deg`), and both unmeasured predictions satisfy DESI (`Sigma m_nu < 0.072 eV`) and KamLAND-Zen (`|m_bb| < 28 meV`).
+
+### Native 2T Spinorial Quark Sector Resolving the Shared tau Jarlskog Tension
+
+In `v2.17.0`, restricting quarks to `A_4` at the shared lepton modulus left a severe Jarlskog bottleneck (`J_CP ~ 4.21e-7`, nearly two orders of magnitude below the observed value). Embedding quarks in the native 24-cell double cover `2T = SL(2, 3)` with spinorial `2 + 1` assignments resolves this tension completely at the exact same de Sitter vacuum `tau_dS`:
+
+- Left-handed quark doublets: `Q_D ~ 2` (`k = 1`) and `Q_3 ~ 1` (`k = 0`)
+- Right-handed up quarks: `u_D^c ~ 2'` (`k = 5`) and `u_3^c ~ 1` (`k = 0`)
+- Right-handed down quarks: `d_D^c ~ 2''` (`k = 5`) and `d_3^c ~ 1` (`k = 0`)
+
+Because `2' x 2 = 1'' + 3` contains no trivial singlet and no weight-1 singlet or `2`-multiplet contraction closes the `(3, 1..2)` entries, exact `2T` modular symmetry forces both `M_u` and `M_d` into an upper-block-triangular (`UBT-3`) texture with `row12 = 0` identically, and forces the antisymmetric singlet channel to vanish in `M_u` (`3` dimensionless real parameters `u_1, u_2, u_3`) while allowing the weight-6 trivial singlet `Y_1^{(6)}` in `M_d` (`4` dimensionless real parameters `d_1, d_2, d_3, d_4`). Generalized CP forces all 7 real dimensionless couplings to be strictly real (`0` hidden parameters), so all CKM CP violation arises purely from the dynamically stabilized de Sitter vacuum `tau_dS`:
+
+- Up-quark couplings: `u_1 = -2.749797399692`, `u_2 = 0.163499047348`, `u_3 = -34.868930332509`
+- Down-quark couplings: `d_1 = -0.361556925873`, `d_2 = 0.019107088285`, `d_3 = -0.010583464047`, `d_4 = -25.353310111799`
+- Dimensionless coupling spread `max(|c|) / min(|c|) = 3294.661386540895`
+
+| Quark Observable | Value at `tau_dS` | Target |
+| --- | --- | --- |
+| `m_u / m_t` | `1.269998912379e-5` | `1.27e-5` |
+| `m_c / m_t` | `0.007360005853` | `0.00736` |
+| `m_d / m_b` | `0.001109506469` | `0.00111` |
+| `m_s / m_b` | `0.022222346559` | `0.0222` |
+| `|V_us|` | `0.225054360592` | `0.22500` |
+| `|V_cb|` | `0.042163121587` | `0.04182` |
+| `|V_ub|` | `0.003779875602` | `0.00369` |
+| `J_CP` (quark CKM) | `3.060371551649e-5` | `3.12e-5` |
+| Quark `chi^2` (`dof_quark = 1`) | `0.904231676205` | |
+| Quark `chi^2 / dof` | `0.904231676205` | |
+| `M_u` `2T` `S` / `T` covariance error | `5.016771041083e-15` / `2.684444677828e-15` | |
+| `M_d` `2T` `S` / `T` covariance error | `4.183038768627e-14` / `1.211485945099e-14` | |
+| Physical CKM `SL(2, Z)` `S` / `T` error | `4.019208124505e-12` / `3.249848106593e-11` | |
+| CP-conjugate `J_CP` antisymmetry error | `0.0` | |
+
+The achieved quark Jarlskog invariant `J_CP = 3.060371551649e-5` sits at `-0.66 sigma` of the PDG value `(3.12 +/- 0.09)e-5` simultaneously with all 4 quark mass ratios and all 3 CKM mixing magnitudes at `chi^2 / dof = 0.904231676205`.
+
+### Honest Zero Hidden Parameter Joint Accounting
+
+Every continuous real parameter in both flavor sectors is counted with zero hidden constants and zero free modulus parameters (`frozen_tau_free_params = 0`):
+
+| Sector | Real Params | Hidden Params | Fitted Obs | Measured Obs | `dof_fitted` | `dof_measured` | `chi^2` | `chi^2 / dof` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Lepton `A_4` seesaw | `6` | `0` | `7` | `8` | `1` | `2` | `3.670489829034` | `1.835244914517` |
+| Quark `2T` spinorial (dimless) | `7` | `0` | `8` | `8` | `1` | `1` | `0.904231676205` | `0.904231676205` |
+| Quark `2T` spinorial (with `m_t`, `m_b`) | `9` | `0` | `10` | `10` | `1` | `1` | `0.904231676205` | `0.904231676205` |
+| Combined Joint (dimless) | `13` | `0` | `15` | `16` | `2` | `3` | `4.574721505239` | `1.524907168413` |
+| Combined Joint (with `m_t`, `m_b`) | `15` | `0` | `17` | `18` | `2` | `3` | `4.574721505239` | `1.524907168413` |
+
+Unmeasured neutrino predictions (`Sigma m_nu = 0.062607699615 eV` and `|m_bb| = 4.401300149706 meV`) are excluded from all degree-of-freedom counts (`n_unmeasured_predictions = 2`).
+
+## Formal Lean 4.35.0 Verification
+
+`code/proof/Vibe/ModularAdSDeSitterUpliftAnd2TJointFlavor.lean` provides 5 constructive `public theorem` obligations (`0` warnings, `0` errors, `0` axioms beyond Lean's standard core, `0` `sorry`):
+
+1. `thm_mduf_modular_invariant_uplift_and_positivity` proves exact `SL(2, Z)` invariance of `P(tau) = (2 Im tau) |eta(tau)|^4`, exact `SL(2, Z)` invariance of the `j`-threshold nilpotent Goldstino uplift `V_uplift(tau)`, and strict positivity `V_uplift(tau) > 0` across the upper half-plane.
+2. `thm_mduf_ads_to_ds_uplift_and_barrier_condition` proves the exact AdS-to-dS uplift positivity window, strict local stability via Hessian trace and determinant positivity, positive barrier heights `V_barrier - V_dS > 0`, and positive excess energy against fixed points and asymptotic decompactification.
+3. `thm_mduf_binary_tetrahedral_2t_presentation_and_spinor_sign` proves the exact binary tetrahedral double-cover matrix relations `rho_2(S)^2 = -I_2`, `rho_2(S)^4 = +I_2`, `rho_2(T)^3 = +I_2`, and `(rho_2(S) rho_2(T))^3 = -I_2` together with the contrasting bosonic quotient identity `rho_3(S)^2 = +I_3` on `A_4`.
+4. `thm_mduf_2t_tensor_decomposition_and_bilinear_covariance` proves the exact `2 x 2 = 1' + 3` tensor decomposition under `S` and `T` and exposes exact `S` and `T` bilinear matrix covariance of `anti2x2`, `sym2x2Shift1`, `sym2x2Shift2`, and `colFromD` directly in the theorem return type.
+5. `thm_mduf_honest_joint_lepton_quark_dof_and_cp_flip` proves the exact zero-hidden-parameter joint lepton plus `2T` quark degree-of-freedom arithmetic (`7 - 6 = 1`, `8 - 6 = 2`, `8 - 7 = 1`, `10 - 9 = 1`, `15 - 13 = 2`, `16 - 13 = 3`, `17 - 15 = 2`, `18 - 15 = 3`) and exact CP-conjugate invariance of every `|U_{ij}|^2` alongside strict negation `J_CP(U^*) = -J_CP(U)`.
+
+## Candid Tier C Boundary Disclosure
+
+This module closes the dynamical `SL(2, Z)`-invariant AdS-to-dS uplift problem and resolves the shared-modulus quark Jarlskog bottleneck at `dof_measured = 3` (`chi^2_16 / dof = 1.524907168413`) with zero hidden parameters. Two foundational Tier C boundaries remain strictly open and are recorded explicitly in the JSON outputs:
+
+- `zero_free_param_cc_tuning = false`: uplifting `V_CFIQL(tau_AdS) ~ -2.487e7` to a tiny positive cosmological constant `V_total(tau_dS) ~ +1.002e-6` still requires fine-tuning the uplift scale `C_up` (the cosmological constant tuning problem is not solved from first principles).
+- `zero_free_param_sm_yukawas = false`: the 13 dimensionless real generalized-CP superpotential couplings (6 leptonic plus 7 quark couplings, or 15 including the overall top and bottom mass scales) are fitted continuous EFT parameters rather than derived from first principles without free couplings.

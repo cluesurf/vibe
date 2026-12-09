@@ -372,9 +372,10 @@ private theorem sum_ranks_eq (n : ℕ) :
       simp [wilcoxonRankTotal]
   | succ k ih =>
       rw [Fin.sum_univ_castSucc]
-      simp only [Fin.coe_castSucc, Fin.val_last, Nat.cast_add, Nat.cast_one]
+      simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih]
       unfold wilcoxonRankTotal
+      push_cast
       ring
 
 private theorem sum_sq_ranks_eq (n : ℕ) :
@@ -385,8 +386,9 @@ private theorem sum_sq_ranks_eq (n : ℕ) :
       simp
   | succ k ih =>
       rw [Fin.sum_univ_castSucc]
-      simp only [Fin.coe_castSucc, Fin.val_last, Nat.cast_add, Nat.cast_one]
+      simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih]
+      push_cast
       ring
 
 /-- **Headline Theorem 5 (`thm_d4sc_wilcoxon_and_mann_whitney_exact_null_moments`):**
