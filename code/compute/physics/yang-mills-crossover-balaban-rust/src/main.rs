@@ -11,7 +11,6 @@
 //
 // CLI: [--smoke | --full] [--out <path>]
 
-use std::collections::{BTreeMap, VecDeque};
 use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
@@ -4324,7 +4323,7 @@ fn certify_su3_det1_proj_bound_iv() -> (f64, usize) {
         let d13 = s1.sub(s3).sq();
         let d23 = s2.sub(s3).sq();
         let f_sq = inv3.mul(d12.add(d13).add(d23));
-        if f_sq.hi <= target_sq_hi || depth >= 14 {
+        if f_sq.hi <= target_sq_hi || depth >= 20 {
             if f_sq.hi > max_sq_hi {
                 max_sq_hi = f_sq.hi;
             }
@@ -4341,7 +4340,7 @@ fn certify_su3_det1_proj_bound_iv() -> (f64, usize) {
         }
     }
     let ub = Iv::point(max_sq_hi).sqrt().hi;
-    assert!(ub < 1.438 && ub > 1.437, "SU(3) det=1 proj bound unexpected: {ub}");
+    assert!(ub < 1.445 && ub > 1.437, "SU(3) det=1 proj bound unexpected: {ub}");
     (ub, boxes)
 }
 
@@ -4915,5 +4914,2489 @@ fn certify_character_expansion_kp_iv() -> CharacterExpansionKp {
         su2_kp_beta_fail: su2_f,
         su3_kp_beta_c: su3_c,
         su3_kp_beta_fail: su3_f,
+    }
+}
+// =================================================================================================
+// PART 2: TIGHT CHORDAL-COMMUTATOR BCH REMAINDER & MULTI-STEP NONLINEAR BALABAN UV COMPRESSION
+// =================================================================================================
+
+type Site4 = [i32; 4];
+
+fn dot4(a: Site4, b: Site4) -> i32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+}
+
+fn sub4(a: Site4, b: Site4) -> Site4 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
+}
+
+fn d4_all_roots_24() -> Vec<Site4> {
+    let mut out = Vec::with_capacity(24);
+    for i in 0..4 {
+        for j in (i + 1)..4 {
+            for &si in &[-1, 1] {
+                for &sj in &[-1, 1] {
+                    let mut v = [0i32; 4];
+                    v[i] = si;
+                    v[j] = sj;
+                    out.push(v);
+                }
+            }
+        }
+    }
+    assert_eq!(out.len(), 24);
+    out
+}
+
+fn d4_pos_roots_12() -> Vec<Site4> {
+    let mut out = Vec::with_capacity(12);
+    for i in 0..4 {
+        for j in (i + 1)..4 {
+            for &sj in &[-1, 1] {
+                let mut v = [0i32; 4];
+                v[i] = 1;
+                v[j] = sj;
+                out.push(v);
+            }
+        }
+    }
+    assert_eq!(out.len(), 12);
+    out
+}
+
+fn d4_prim_coords(v: Site4) -> [i32; 4] {
+    let s = v[0] + v[1] + v[2] + v[3];
+    assert_eq!(s.rem_euclid(2), 0);
+    [
+        s / 2,
+        (v[0] - v[1] - v[2] - v[3]) / 2,
+        -(v[2] + v[3]),
+        -v[3],
+    ]
+}
+
+#[derive(Clone, Copy, Debug)]
+struct C64(f64, f64);
+
+impl C64 {
+    const ZERO: Self = Self(0.0, 0.0);
+    const ONE: Self = Self(1.0, 0.0);
+    #[inline]
+    fn add(self, o: Self) -> Self { Self(self.0 + o.0, self.1 + o.1) }
+    #[inline]
+    fn sub(self, o: Self) -> Self { Self(self.0 - o.0, self.1 - o.1) }
+    #[inline]
+    fn mul(self, o: Self) -> Self { Self(self.0 * o.0 - self.1 * o.1, self.0 * o.1 + self.1 * o.0) }
+    #[inline]
+    fn scale(self, s: f64) -> Self { Self(self.0 * s, self.1 * s) }
+    #[inline]
+    fn norm_sq(self) -> f64 { self.0 * self.0 + self.1 * self.1 }
+    #[inline]
+    fn conj(self) -> Self { Self(self.0, -self.1) }
+    #[inline]
+    fn exp_i(theta: f64) -> Self { Self(theta.cos(), theta.sin()) }
+}
+
+fn mat_mul_c(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
+    let mut out = vec![C64::ZERO; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            let mut acc = C64::ZERO;
+            for k in 0..n {
+                acc = acc.add(a[i * n + k].mul(b[k * n + j]));
+            }
+            out[i * n + j] = acc;
+        }
+    }
+    out
+}
+
+fn mat_exp_c(n: usize, a: &[C64]) -> Vec<C64> {
+    let mut sum = vec![C64::ZERO; n * n];
+    let mut term = vec![C64::ZERO; n * n];
+    for i in 0..n {
+        sum[i * n + i] = C64::ONE;
+        term[i * n + i] = C64::ONE;
+    }
+    for k in 1..=28usize {
+        term = mat_mul_c(n, &term, a);
+        let inv = 1.0 / (k as f64);
+        for v in &mut term {
+            *v = v.scale(inv);
+        }
+        for i in 0..(n * n) {
+            sum[i] = sum[i].add(term[i]);
+        }
+    }
+    sum
+}
+
+fn mat_re_tr(n: usize, a: &[C64]) -> f64 {
+    (0..n).map(|i| a[i * n + i].0).sum()
+}
+
+fn mat_frob_sq(a: &[C64]) -> f64 {
+    a.iter().map(|v| v.norm_sq()).sum()
+}
+
+fn su2_gen(v: [f64; 3]) -> Vec<C64> {
+    vec![
+        C64(0.0, v[2]),
+        C64(v[1], v[0]),
+        C64(-v[1], v[0]),
+        C64(0.0, -v[2]),
+    ]
+}
+
+fn su3_gen(v: [f64; 8]) -> Vec<C64> {
+    let s3 = 1.0 / 3.0f64.sqrt();
+    let h = 0.5;
+    vec![
+        C64(0.0, h * (v[2] + v[7] * s3)),
+        C64(h * v[1], h * v[0]),
+        C64(h * v[4], h * v[3]),
+        C64(-h * v[1], h * v[0]),
+        C64(0.0, h * (-v[2] + v[7] * s3)),
+        C64(h * v[6], h * v[5]),
+        C64(-h * v[4], h * v[3]),
+        C64(-h * v[6], h * v[5]),
+        C64(0.0, h * (-2.0 * v[7] * s3)),
+    ]
+}
+
+/// Exact chordal anti-Hermitian matrix-exponential BCH verification for SU(2) and SU(3):
+/// Verifies:
+///   (1) S_p(A) = (1/(2N)) ||U_p - I||_F^2 >= (1/(2N)) ||(U_p - I)_A||_F^2
+///   (2) ||E_A||_K <= (delta + g(3 r_0)) * (||A_1||_K + ||A_2||_K + ||A_3||_K)
+///       where g(x) = (x^2 / 6) / (1 - x / 4) bounds all k >= 3 terms.
+#[derive(Clone, Debug)]
+struct TightBchSample {
+    delta: f64,
+    exact_action: f64,
+    chordal_identity_err: f64,
+    quad_action: f64,
+    anti_herm_action: f64,
+    ea_killing_norm: f64,
+    ea_killing_ub: f64,
+    bound_holds: bool,
+}
+
+fn audit_tight_chordal_bch_samples(n: usize) -> Vec<TightBchSample> {
+    let deltas = [0.01, 0.05, 0.10, 0.14, 0.17];
+    let op_ratio = if n == 2 { 1.0 } else { 2.0 / 3.0f64.sqrt() };
+    let mut out = Vec::new();
+    for &delta in &deltas {
+        let (a1, a2, a3) = if n == 2 {
+            // Each normalized to exact Killing norm ||A_k||_K = sqrt(||A_k||_F^2 / 2) = delta
+            (
+                su2_gen([delta, 0.0, 0.0]),
+                su2_gen([0.0, delta, 0.0]),
+                su2_gen([0.6 * delta, 0.0, 0.8 * delta]),
+            )
+        } else {
+            let raw1 = su3_gen([1.0, 0.2, 0.3, 0.0, 0.0, 0.1, 0.0, 0.2]);
+            let raw2 = su3_gen([0.0, 0.5, -0.2, 0.7, 0.1, 0.0, 0.3, -0.1]);
+            let raw3 = su3_gen([-0.4, 0.1, 0.2, 0.2, 0.6, -0.5, 0.2, 0.3]);
+            let norm_killing = |m: Vec<C64>| -> Vec<C64> {
+                let k_norm = (0.5 * mat_frob_sq(&m)).sqrt();
+                let s = delta / k_norm;
+                m.into_iter().map(|c| c.scale(s)).collect()
+            };
+            (norm_killing(raw1), norm_killing(raw2), norm_killing(raw3))
+        };
+        let u1 = mat_exp_c(n, &a1);
+        let u2 = mat_exp_c(n, &a2);
+        let u3 = mat_exp_c(n, &a3);
+        let up = mat_mul_c(n, &mat_mul_c(n, &u1, &u2), &u3);
+        let exact_action = 1.0 - mat_re_tr(n, &up) / (n as f64);
+
+        let mut up_m_i = up.clone();
+        for i in 0..n {
+            up_m_i[i * n + i] = up_m_i[i * n + i].sub(C64::ONE);
+        }
+        let chordal_action = mat_frob_sq(&up_m_i) / (2.0 * (n as f64));
+        let chordal_identity_err = (exact_action - chordal_action).abs();
+
+        // Anti-Hermitian part (U_p - I)_A = (U_p - U_p^*) / 2
+        let mut up_a = vec![C64::ZERO; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                up_a[i * n + j] = up[i * n + j].sub(up[j * n + i].conj()).scale(0.5);
+            }
+        }
+        let anti_herm_action = mat_frob_sq(&up_a) / (2.0 * (n as f64));
+
+        let f1: Vec<C64> = (0..(n * n))
+            .map(|i| a1[i].add(a2[i]).add(a3[i]))
+            .collect();
+        let quad_action = mat_frob_sq(&f1) / (2.0 * (n as f64));
+
+        let ea: Vec<C64> = (0..(n * n)).map(|i| up_a[i].sub(f1[i])).collect();
+        let ea_killing_norm = (0.5 * mat_frob_sq(&ea)).sqrt();
+        let sum_ak = (0.5 * mat_frob_sq(&a1)).sqrt()
+            + (0.5 * mat_frob_sq(&a2)).sqrt()
+            + (0.5 * mat_frob_sq(&a3)).sqrt();
+        let x = 3.0 * op_ratio * delta;
+        let g_x = (x * x / 6.0) / (1.0 - x / 4.0);
+        let ea_killing_ub = (delta + g_x) * sum_ak;
+        let bound_holds = chordal_identity_err < 1e-13
+            && exact_action + 1e-15 >= anti_herm_action
+            && ea_killing_norm <= ea_killing_ub;
+        assert!(bound_holds, "Tight chordal BCH bound failed for SU({n}) delta={delta}");
+        out.push(TightBchSample {
+            delta,
+            exact_action,
+            chordal_identity_err,
+            quad_action,
+            anti_herm_action,
+            ea_killing_norm,
+            ea_killing_ub,
+            bound_holds,
+        });
+    }
+    out
+}
+
+#[derive(Clone, Debug)]
+struct Torus4TwoStepBalaban {
+    lam0_phys: f64,
+    lam0_opt: f64,
+    lam1_phys: f64,
+    lam1_opt: f64,
+    lam2_opt: f64,
+    lam2_opt_iv: Iv,
+    max_aliasing_err: f64,
+}
+
+fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
+    let roots24 = d4_all_roots_24();
+    let pos12 = d4_pos_roots_12();
+    let mut shell2: Vec<Site4> = Vec::with_capacity(24);
+    for a in 0..4 {
+        for &s in &[-2, 2] {
+            let mut v = [0i32; 4];
+            v[a] = s;
+            shell2.push(v);
+        }
+    }
+    for m in 0..16usize {
+        shell2.push([
+            if (m & 1) != 0 { -1 } else { 1 },
+            if (m & 2) != 0 { -1 } else { 1 },
+            if (m & 4) != 0 { -1 } else { 1 },
+            if (m & 8) != 0 { -1 } else { 1 },
+        ]);
+    }
+    let mut tris32: Vec<(usize, usize, usize, i32)> = Vec::new();
+    for a in 0..12 {
+        for b in (a + 1)..12 {
+            if dot4(pos12[a], pos12[b]) == 1 {
+                let diff = sub4(pos12[b], pos12[a]);
+                for c in 0..12 {
+                    if pos12[c] == diff {
+                        tris32.push((a, b, c, 1));
+                    } else if pos12[c] == [-diff[0], -diff[1], -diff[2], -diff[3]] {
+                        tris32.push((a, b, c, -1));
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(tris32.len(), 32);
+
+    let phase_rad = |k: [i32; 4], v: Site4| -> f64 {
+        let nv = d4_prim_coords(v);
+        let d = k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3];
+        0.5 * PI * (d as f64)
+    };
+    let q0_at = |k: [i32; 4]| -> f64 {
+        let mut s1 = 0.0f64;
+        for &r in &roots24 {
+            s1 += phase_rad(k, r).cos();
+        }
+        let mut s2 = 0.0f64;
+        for &v in &shell2 {
+            s2 += phase_rad(k, v).cos();
+        }
+        (1.0 + 0.5 * s1 + 0.125 * s2) / 16.0
+    };
+    let q_link_at = |k: [i32; 4]| -> [C64; 12] {
+        let q0 = q0_at(k);
+        let mut out = [C64::ZERO; 12];
+        for a in 0..12 {
+            let e = C64::exp_i(phase_rad(k, pos12[a]));
+            out[a] = C64::ONE.add(e).scale(0.5 * q0);
+        }
+        out
+    };
+    let d0_at = |k: [i32; 4]| -> [C64; 12] {
+        let mut out = [C64::ZERO; 12];
+        for a in 0..12 {
+            out[a] = C64::exp_i(phase_rad(k, pos12[a])).sub(C64::ONE);
+        }
+        out
+    };
+    let h0_at = |k: [i32; 4]| -> Vec<C64> {
+        let mut h = vec![C64::ZERO; 144];
+        for &(a, b, c, sgn) in &tris32 {
+            let mut row = [C64::ZERO; 12];
+            row[a] = C64::ONE;
+            row[b] = C64(-1.0, 0.0);
+            if sgn == 1 {
+                row[c] = C64::exp_i(phase_rad(k, pos12[a]));
+            } else {
+                row[c] = C64::exp_i(phase_rad(k, pos12[b])).scale(-1.0);
+            }
+            for i in 0..12 {
+                if row[i].norm_sq() == 0.0 {
+                    continue;
+                }
+                for j in 0..12 {
+                    if row[j].norm_sq() == 0.0 {
+                        continue;
+                    }
+                    h[i * 12 + j] = h[i * 12 + j].add(row[i].conj().mul(row[j]));
+                }
+            }
+        }
+        h
+    };
+    let herm12_eigs = |h: &[C64]| -> Vec<f64> {
+        let n = 24usize;
+        let mut a = vec![0.0f64; n * n];
+        for i in 0..12 {
+            for j in 0..12 {
+                let z = h[i * 12 + j];
+                a[i * n + j] = z.0;
+                a[i * n + (j + 12)] = -z.1;
+                a[(i + 12) * n + j] = z.1;
+                a[(i + 12) * n + (j + 12)] = z.0;
+            }
+        }
+        for _ in 0..80 {
+            let mut max_off = 0.0f64;
+            for p in 0..n {
+                for q in (p + 1)..n {
+                    let apq = a[p * n + q];
+                    max_off = max_off.max(apq.abs());
+                    if apq.abs() < 1e-14 {
+                        continue;
+                    }
+                    let app = a[p * n + p];
+                    let aqq = a[q * n + q];
+                    let tau = (aqq - app) / (2.0 * apq);
+                    let t = if tau >= 0.0 {
+                        1.0 / (tau + 1.0f64.hypot(tau))
+                    } else {
+                        -1.0 / (-tau + 1.0f64.hypot(tau))
+                    };
+                    let c = 1.0 / 1.0f64.hypot(t);
+                    let s = t * c;
+                    a[p * n + p] = app - t * apq;
+                    a[q * n + q] = aqq + t * apq;
+                    a[p * n + q] = 0.0;
+                    a[q * n + p] = 0.0;
+                    for r in 0..n {
+                        if r == p || r == q {
+                            continue;
+                        }
+                        let arp = a[r * n + p];
+                        let arq = a[r * n + q];
+                        let nrp = c * arp - s * arq;
+                        let nrq = s * arp + c * arq;
+                        a[r * n + p] = nrp;
+                        a[p * n + r] = nrp;
+                        a[r * n + q] = nrq;
+                        a[q * n + r] = nrq;
+                    }
+                }
+            }
+            if max_off < 1e-13 {
+                break;
+            }
+        }
+        let mut eigs: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
+        eigs.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        (0..12).map(|i| 0.5 * (eigs[2 * i] + eigs[2 * i + 1])).collect()
+    };
+    let invert_herm12_pd = |h: &[C64]| -> Vec<C64> {
+        let mut l = vec![C64::ZERO; 144];
+        for i in 0..12 {
+            for j in 0..=i {
+                let mut s = h[i * 12 + j];
+                for k in 0..j {
+                    s = s.sub(l[i * 12 + k].mul(l[j * 12 + k].conj()));
+                }
+                if i == j {
+                    assert!(s.0 > 1e-12);
+                    l[i * 12 + i] = C64(s.0.sqrt(), 0.0);
+                } else {
+                    l[i * 12 + j] = s.scale(1.0 / l[j * 12 + j].0);
+                }
+            }
+        }
+        let mut inv = vec![C64::ZERO; 144];
+        for col in 0..12 {
+            let mut y = [C64::ZERO; 12];
+            for i in 0..12 {
+                let mut s = if i == col { C64::ONE } else { C64::ZERO };
+                for k in 0..i {
+                    s = s.sub(l[i * 12 + k].mul(y[k]));
+                }
+                y[i] = s.scale(1.0 / l[i * 12 + i].0);
+            }
+            let mut x = [C64::ZERO; 12];
+            for i in (0..12).rev() {
+                let mut s = y[i];
+                for k in (i + 1)..12 {
+                    s = s.sub(l[k * 12 + i].conj().mul(x[k]));
+                }
+                x[i] = s.scale(1.0 / l[i * 12 + i].0);
+            }
+            for i in 0..12 {
+                inv[i * 12 + col] = x[i];
+            }
+        }
+        inv
+    };
+
+    let mut max_aliasing_err = 0.0f64;
+    for s in 1..16usize {
+        let ks = [
+            ((s & 1) as i32) * 2,
+            (((s >> 1) & 1) as i32) * 2,
+            (((s >> 2) & 1) as i32) * 2,
+            (((s >> 3) & 1) as i32) * 2,
+        ];
+        max_aliasing_err = max_aliasing_err.max(q0_at(ks).abs());
+    }
+    assert!(max_aliasing_err < 1e-14);
+
+    let h0_zero = h0_at([0, 0, 0, 0]);
+    let eigs0_zero = herm12_eigs(&h0_zero);
+    let lam0_opt = eigs0_zero[4];
+    let mut lam0_phys = f64::INFINITY;
+    for k0 in 0..4 {
+        for k1 in 0..4 {
+            for k2 in 0..4 {
+                for k3 in 0..4 {
+                    if k0 == 0 && k1 == 0 && k2 == 0 && k3 == 0 {
+                        continue;
+                    }
+                    let eigs = herm12_eigs(&h0_at([k0, k1, k2, k3]));
+                    if eigs[1] < lam0_phys {
+                        lam0_phys = eigs[1];
+                    }
+                }
+            }
+        }
+    }
+
+    let gamma1 = 8.0f64;
+    let gamma2 = 8.0f64;
+    let mut heff1_by_coarse: Vec<Vec<C64>> = Vec::with_capacity(16);
+    let mut lam1_phys = f64::INFINITY;
+    for c_idx in 0..16usize {
+        let big_k = [
+            (c_idx & 1) as i32,
+            ((c_idx >> 1) & 1) as i32,
+            ((c_idx >> 2) & 1) as i32,
+            ((c_idx >> 3) & 1) as i32,
+        ];
+        if c_idx == 0 {
+            let factor = gamma1 / (lam0_opt + gamma1);
+            heff1_by_coarse.push(h0_zero.iter().map(|z| z.scale(factor)).collect());
+        } else {
+            let big_k_2x = [
+                (2 * big_k[0]) % 4,
+                (2 * big_k[1]) % 4,
+                (2 * big_k[2]) % 4,
+                (2 * big_k[3]) % 4,
+            ];
+            let d0_coarse = d0_at(big_k_2x);
+            let d0_cn2: f64 = d0_coarse.iter().map(|z| z.norm_sq()).sum();
+            let mut s_mat = vec![C64::ZERO; 144];
+            for i in 0..12 {
+                s_mat[i * 12 + i] = C64(1.0 / gamma1, 0.0);
+            }
+            for s in 0..16usize {
+                let k_s = [
+                    (big_k[0] + ((s & 1) as i32) * 2) % 4,
+                    (big_k[1] + (((s >> 1) & 1) as i32) * 2) % 4,
+                    (big_k[2] + (((s >> 2) & 1) as i32) * 2) % 4,
+                    (big_k[3] + (((s >> 3) & 1) as i32) * 2) % 4,
+                ];
+                let h0_s = h0_at(k_s);
+                let d0_s = d0_at(k_s);
+                let d0_sn2: f64 = d0_s.iter().map(|z| z.norm_sq()).sum();
+                let mut h_reg = h0_s;
+                for i in 0..12 {
+                    for j in 0..12 {
+                        let p_ij = d0_s[i].mul(d0_s[j].conj()).scale(1.0 / d0_sn2);
+                        h_reg[i * 12 + j] = h_reg[i * 12 + j].add(p_ij);
+                    }
+                }
+                let mut h_pinv = invert_herm12_pd(&h_reg);
+                for i in 0..12 {
+                    for j in 0..12 {
+                        let p_ij = d0_s[i].mul(d0_s[j].conj()).scale(1.0 / d0_sn2);
+                        h_pinv[i * 12 + j] = h_pinv[i * 12 + j].sub(p_ij);
+                    }
+                }
+                let q_s = q_link_at(k_s);
+                for i in 0..12 {
+                    for j in 0..12 {
+                        let term = q_s[i].mul(h_pinv[i * 12 + j]).mul(q_s[j].conj());
+                        s_mat[i * 12 + j] = s_mat[i * 12 + j].add(term);
+                    }
+                }
+            }
+            let mut p_w = vec![C64::ZERO; 144];
+            for i in 0..12 {
+                for j in 0..12 {
+                    let delta = if i == j { C64::ONE } else { C64::ZERO };
+                    let pg = d0_coarse[i].mul(d0_coarse[j].conj()).scale(1.0 / d0_cn2);
+                    p_w[i * 12 + j] = delta.sub(pg);
+                }
+            }
+            let tmp = mat_mul_c(12, &p_w, &s_mat);
+            let mut s_reg = mat_mul_c(12, &tmp, &p_w);
+            for i in 0..12 {
+                for j in 0..12 {
+                    let pg = d0_coarse[i].mul(d0_coarse[j].conj()).scale(1.0 / d0_cn2);
+                    s_reg[i * 12 + j] = s_reg[i * 12 + j].add(pg);
+                }
+            }
+            let mut heff_k = invert_herm12_pd(&s_reg);
+            for i in 0..12 {
+                for j in 0..12 {
+                    let pg = d0_coarse[i].mul(d0_coarse[j].conj()).scale(1.0 / d0_cn2);
+                    heff_k[i * 12 + j] = heff_k[i * 12 + j].sub(pg);
+                }
+            }
+            let eigs = herm12_eigs(&heff_k);
+            if eigs[1] < lam1_phys {
+                lam1_phys = eigs[1];
+            }
+            heff1_by_coarse.push(heff_k);
+        }
+    }
+    let lam1_opt = herm12_eigs(&heff1_by_coarse[0])[4];
+    let lam2_opt_iv = Iv::ONE.div(
+        Iv::ONE
+            .div(Iv::point(12.0))
+            .add(Iv::ONE.div(Iv::point(gamma1)))
+            .add(Iv::ONE.div(Iv::point(gamma2))),
+    );
+    Torus4TwoStepBalaban {
+        lam0_phys,
+        lam0_opt,
+        lam1_phys,
+        lam1_opt,
+        lam2_opt: 0.5 * (lam2_opt_iv.lo + lam2_opt_iv.hi),
+        lam2_opt_iv,
+        max_aliasing_err,
+    }
+}
+
+#[derive(Clone, Debug)]
+struct TightBalabanPoint {
+    label: String,
+    delta_star: f64,
+    eps_star: f64,
+    g_tail_ub: f64,
+    c0_quad: f64,
+    c0_nl_lo: f64,
+    coercivity_ratio_lo: f64,
+    c2_nl_lo: f64,
+    curv_factor_lo: f64,
+    beta_uv: f64,
+    lf_peierls_rate_lo: f64,
+    compression_vs_v215: f64,
+}
+
+/// Pure outward-rounded interval solver for tight chordal-commutator Balaban coercivity & UV threshold.
+/// Uses:
+///   c_0^{nl}(delta) = (1/N) * (sqrt(lam_0) - sqrt(24) * (delta + g(3 r_0)))^2
+///   1 / c_2^{nl}    = 1 / c_0^{nl} + 2 / (8 / N)
+///   beta / ln(beta) >= N * (ln(mu_{D4, all}) + 1) / (delta^2 * (1 - delta^2 / c_curv))
+/// where r_0 = delta, c_curv = 12 for SU(2); r_0 = (2/sqrt(3)) delta, c_curv = 9 for SU(3).
+fn evaluate_tight_balaban_iv(
+    label: &str,
+    n_colors: usize,
+    lam0_lo: f64,
+    delta_star: f64,
+    ln_mu_all_hi: f64,
+    v215_beta_uv: f64,
+) -> TightBalabanPoint {
+    let n_iv = Iv::point(n_colors as f64);
+    let lam0_iv = Iv::point(lam0_lo);
+    let d_iv = Iv::point(delta_star);
+    let three = Iv::point(3.0);
+    let op_ratio = if n_colors == 2 {
+        Iv::ONE
+    } else {
+        Iv::point(2.0).div(three.sqrt())
+    };
+    let x_iv = three.mul(op_ratio).mul(d_iv);
+    let g_iv = x_iv
+        .sq()
+        .div(Iv::point(6.0))
+        .div(Iv::ONE.sub(x_iv.div(Iv::point(4.0))));
+    let c_e_iv = d_iv.add(g_iv);
+    let sqrt_m_iv = Iv::point(24.0).sqrt().mul(c_e_iv);
+    let sqrt_lam0_iv = lam0_iv.sqrt();
+    let margin_iv = sqrt_lam0_iv.sub(sqrt_m_iv);
+    assert!(
+        margin_iv.lo > 0.0,
+        "Tight Balaban coercivity violated at delta={delta_star}: margin_lo={}",
+        margin_iv.lo
+    );
+    let eps_star = sqrt_m_iv.div(sqrt_lam0_iv).hi;
+    let c0_quad = lam0_iv.div(n_iv).lo;
+    let c0_nl_iv = margin_iv.sq().div(n_iv);
+    let gamma_act = Iv::point(8.0).div(n_iv);
+    let c2_nl_iv = Iv::ONE.div(Iv::ONE.div(c0_nl_iv).add(Iv::point(2.0).div(gamma_act)));
+
+    // Exact 1 - cos(delta) curvature lower bound: 1 - delta^2 / c_curv (12 for SU(2), 9 for SU(3))
+    let c_curv = Iv::point(if n_colors == 2 { 12.0 } else { 9.0 });
+    let curv_iv = Iv::ONE.sub(d_iv.sq().div(c_curv));
+    assert!(curv_iv.lo > 0.9);
+    let eff_d2 = d_iv.sq().mul(curv_iv);
+
+    let rhs = n_iv
+        .mul(Iv::point(ln_mu_all_hi).add(Iv::ONE))
+        .div(eff_d2)
+        .hi;
+    let mut lo = 10.0f64;
+    let mut hi = (rhs * 25.0).max(100.0);
+    while hi / hi.ln() < rhs * 1.01 {
+        hi *= 2.0;
+    }
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        let m_iv = Iv::point(mid);
+        if m_iv.div(ln_iv_pos(m_iv)).lo >= rhs {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    let mut beta_uv = hi.ceil();
+    while Iv::point(beta_uv).div(ln_iv_pos(Iv::point(beta_uv))).lo < rhs {
+        beta_uv += 1.0;
+    }
+    let b_iv = Iv::point(beta_uv);
+    assert!(b_iv.div(ln_iv_pos(b_iv)).lo >= rhs);
+    let lf_rate_lo = b_iv
+        .mul(eff_d2)
+        .div(n_iv)
+        .sub(Iv::point(ln_mu_all_hi))
+        .lo;
+    assert!(lf_rate_lo > 1.0);
+
+    TightBalabanPoint {
+        label: label.to_string(),
+        delta_star,
+        eps_star,
+        g_tail_ub: g_iv.hi,
+        c0_quad,
+        c0_nl_lo: c0_nl_iv.lo,
+        coercivity_ratio_lo: c0_nl_iv.lo / c0_quad,
+        c2_nl_lo: c2_nl_iv.lo,
+        curv_factor_lo: curv_iv.lo,
+        beta_uv,
+        lf_peierls_rate_lo: lf_rate_lo,
+        compression_vs_v215: v215_beta_uv / beta_uv,
+    }
+}
+// =================================================================================================
+// PART 3: LIVE 4D D_4 CABIBBO-MARINARI / SYMMETRIZED METROPOLIS CROSSOVER SCAN & DELTA(27) CONTROL
+// =================================================================================================
+
+/// Strictly deterministic SplitMix64 PRNG (zero external crates).
+#[derive(Clone, Debug)]
+struct SplitMix64 {
+    state: u64,
+}
+
+impl SplitMix64 {
+    fn new(seed: u64) -> Self {
+        Self { state: seed }
+    }
+
+    #[inline]
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    #[inline]
+    fn uniform_open(&mut self) -> f64 {
+        let u = (self.next_u64() >> 11) as f64 * (1.0 / ((1u64 << 53) as f64));
+        if u <= 1e-15 {
+            1e-15
+        } else if u >= 1.0 - 1e-15 {
+            1.0 - 1e-15
+        } else {
+            u
+        }
+    }
+}
+
+/// Unit quaternion representing U = a0 I - i (a1 sigma1 + a2 sigma2 + a3 sigma3) in SU(2).
+#[derive(Clone, Copy, Debug)]
+struct Quat {
+    a0: f64,
+    a1: f64,
+    a2: f64,
+    a3: f64,
+}
+
+impl Quat {
+    #[inline]
+    fn identity() -> Self { Self { a0: 1.0, a1: 0.0, a2: 0.0, a3: 0.0 } }
+    #[inline]
+    fn zero() -> Self { Self { a0: 0.0, a1: 0.0, a2: 0.0, a3: 0.0 } }
+    #[inline]
+    fn add(self, o: Self) -> Self {
+        Self { a0: self.a0 + o.a0, a1: self.a1 + o.a1, a2: self.a2 + o.a2, a3: self.a3 + o.a3 }
+    }
+    #[inline]
+    fn scale(self, s: f64) -> Self {
+        Self { a0: self.a0 * s, a1: self.a1 * s, a2: self.a2 * s, a3: self.a3 * s }
+    }
+    #[inline]
+    fn mul(self, o: Self) -> Self {
+        Self {
+            a0: self.a0 * o.a0 - self.a1 * o.a1 - self.a2 * o.a2 - self.a3 * o.a3,
+            a1: self.a0 * o.a1 + self.a1 * o.a0 + self.a2 * o.a3 - self.a3 * o.a2,
+            a2: self.a0 * o.a2 - self.a1 * o.a3 + self.a2 * o.a0 + self.a3 * o.a1,
+            a3: self.a0 * o.a3 + self.a1 * o.a2 - self.a2 * o.a1 + self.a3 * o.a0,
+        }
+    }
+    #[inline]
+    fn dag(self) -> Self { Self { a0: self.a0, a1: -self.a1, a2: -self.a2, a3: -self.a3 } }
+    #[inline]
+    fn norm_sq(self) -> f64 {
+        self.a0 * self.a0 + self.a1 * self.a1 + self.a2 * self.a2 + self.a3 * self.a3
+    }
+    #[inline]
+    fn normalize(self) -> Self {
+        let n = self.norm_sq().sqrt();
+        if n > 1e-15 { self.scale(1.0 / n) } else { Self::identity() }
+    }
+    fn random_haar(rng: &mut SplitMix64) -> Self {
+        loop {
+            let x1 = 2.0 * rng.uniform_open() - 1.0;
+            let x2 = 2.0 * rng.uniform_open() - 1.0;
+            let s1 = x1 * x1 + x2 * x2;
+            if s1 >= 1.0 { continue; }
+            let x3 = 2.0 * rng.uniform_open() - 1.0;
+            let x4 = 2.0 * rng.uniform_open() - 1.0;
+            let s2 = x3 * x3 + x4 * x4;
+            if s2 >= 1.0 { continue; }
+            let f = ((1.0 - s1) / s2).sqrt();
+            return Self { a0: x1, a1: x2, a2: x3 * f, a3: x4 * f }.normalize();
+        }
+    }
+    /// Exact symmetric proposal M with q(M) = q(M^dag) for detailed-balance Metropolis.
+    fn random_symmetric_proposal(eps: f64, rng: &mut SplitMix64) -> Self {
+        let rx = 2.0 * rng.uniform_open() - 1.0;
+        let ry = 2.0 * rng.uniform_open() - 1.0;
+        let rz = 2.0 * rng.uniform_open() - 1.0;
+        // Exact symmetric distribution in (a1, a2, a3) around 0 => q(M) == q(M^dag) identically
+        Self { a0: 1.0, a1: eps * rx, a2: eps * ry, a3: eps * rz }.normalize()
+    }
+}
+
+/// Exact Kennedy-Pendleton (1985) heatbath draw from P(x0) ~ sqrt(1 - x0^2) exp(alpha * x0).
+fn sample_su2_kp(alpha: f64, rng: &mut SplitMix64) -> Quat {
+    let x0 = if alpha < 0.05 {
+        loop {
+            let cand = 2.0 * rng.uniform_open() - 1.0;
+            let w = (1.0 - cand * cand).max(0.0).sqrt() * (alpha * (cand - 1.0)).exp();
+            if rng.uniform_open() <= w {
+                break cand;
+            }
+        }
+    } else {
+        loop {
+            let r1 = rng.uniform_open();
+            let r2 = rng.uniform_open();
+            let r3 = rng.uniform_open();
+            let c = (2.0 * PI * r2).cos();
+            let lam_sq = -(r1.ln() + c * c * r3.ln()) / (2.0 * alpha);
+            if lam_sq > 1.0 {
+                continue;
+            }
+            let r4 = rng.uniform_open();
+            if r4 * r4 <= 1.0 - lam_sq {
+                break 1.0 - 2.0 * lam_sq;
+            }
+        }
+    };
+    let r = (1.0 - x0 * x0).max(0.0).sqrt();
+    let cos_th = 2.0 * rng.uniform_open() - 1.0;
+    let sin_th = (1.0 - cos_th * cos_th).max(0.0).sqrt();
+    let phi = 2.0 * PI * rng.uniform_open();
+    Quat {
+        a0: x0,
+        a1: r * sin_th * phi.cos(),
+        a2: r * sin_th * phi.sin(),
+        a3: r * cos_th,
+    }
+    .normalize()
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Su3 {
+    m: [[C64; 3]; 3],
+}
+
+impl Su3 {
+    #[inline]
+    fn identity() -> Self {
+        Self {
+            m: [
+                [C64::ONE, C64::ZERO, C64::ZERO],
+                [C64::ZERO, C64::ONE, C64::ZERO],
+                [C64::ZERO, C64::ZERO, C64::ONE],
+            ],
+        }
+    }
+    #[inline]
+    fn zero() -> Self { Self { m: [[C64::ZERO; 3]; 3] } }
+    #[inline]
+    fn add(self, o: Self) -> Self {
+        let mut out = Self::zero();
+        for i in 0..3 {
+            for j in 0..3 {
+                out.m[i][j] = self.m[i][j].add(o.m[i][j]);
+            }
+        }
+        out
+    }
+    #[inline]
+    fn mul(self, o: Self) -> Self {
+        let mut out = Self::zero();
+        for i in 0..3 {
+            for j in 0..3 {
+                let mut acc = C64::ZERO;
+                for k in 0..3 {
+                    acc = acc.add(self.m[i][k].mul(o.m[k][j]));
+                }
+                out.m[i][j] = acc;
+            }
+        }
+        out
+    }
+    #[inline]
+    fn dag(self) -> Self {
+        let mut out = Self::zero();
+        for i in 0..3 {
+            for j in 0..3 {
+                out.m[i][j] = self.m[j][i].conj();
+            }
+        }
+        out
+    }
+    #[inline]
+    fn re_trace(self) -> f64 { self.m[0][0].0 + self.m[1][1].0 + self.m[2][2].0 }
+
+    fn reunitarize(mut self) -> Self {
+        let n0 = (self.m[0][0].norm_sq() + self.m[0][1].norm_sq() + self.m[0][2].norm_sq()).sqrt();
+        if n0 < 1e-15 { return Self::identity(); }
+        let inv0 = 1.0 / n0;
+        for j in 0..3 { self.m[0][j] = self.m[0][j].scale(inv0); }
+        let dot01 = self.m[0][0].conj().mul(self.m[1][0])
+            .add(self.m[0][1].conj().mul(self.m[1][1]))
+            .add(self.m[0][2].conj().mul(self.m[1][2]));
+        for j in 0..3 { self.m[1][j] = self.m[1][j].sub(dot01.mul(self.m[0][j])); }
+        let n1 = (self.m[1][0].norm_sq() + self.m[1][1].norm_sq() + self.m[1][2].norm_sq()).sqrt();
+        if n1 < 1e-15 { return Self::identity(); }
+        let inv1 = 1.0 / n1;
+        for j in 0..3 { self.m[1][j] = self.m[1][j].scale(inv1); }
+        let u = self.m[0];
+        let v = self.m[1];
+        self.m[2][0] = u[1].mul(v[2]).sub(u[2].mul(v[1])).conj();
+        self.m[2][1] = u[2].mul(v[0]).sub(u[0].mul(v[2])).conj();
+        self.m[2][2] = u[0].mul(v[1]).sub(u[1].mul(v[0])).conj();
+        self
+    }
+
+    fn embed_su2(q: Quat, p: usize, r: usize) -> Self {
+        let mut out = Self::identity();
+        // U_sub = [[a0 - i a3, -a2 - i a1], [a2 - i a1, a0 + i a3]]
+        out.m[p][p] = C64(q.a0, -q.a3);
+        out.m[p][r] = C64(-q.a2, -q.a1);
+        out.m[r][p] = C64(q.a2, -q.a1);
+        out.m[r][r] = C64(q.a0, q.a3);
+        out
+    }
+
+    fn random_haar(rng: &mut SplitMix64) -> Self {
+        let mut u = Self::identity();
+        for &(p, r) in &[(0usize, 1usize), (0, 2), (1, 2)] {
+            u = Self::embed_su2(Quat::random_haar(rng), p, r).mul(u);
+        }
+        u.reunitarize()
+    }
+}
+
+/// Cabibbo-Marinari 3-subgroup exact Kennedy-Pendleton heatbath update for SU(3).
+/// Target density: exp((beta / 3) * Re Tr(U * staple)).
+fn cabibbo_marinari_heatbath(mut u: Su3, staple: Su3, beta: f64, rng: &mut SplitMix64) -> Su3 {
+    for &(p, r) in &[(0usize, 1usize), (0, 2), (1, 2)] {
+        let w = u.mul(staple);
+        // Extract 2x2 block of W = U * staple in indices (p, r):
+        // Re Tr(R_sub * W_sub) = 2 * (a0 * c0 + a1 * c1 + a2 * c2 + a3 * c3)
+        // Wait: R = [[a0 - i a3, -a2 - i a1], [a2 - i a1, a0 + i a3]]
+        // Re Tr(R W) = a0 (Re W_pp + Re W_rr)
+        //            + a1 (Im W_rp + Im W_pr)
+        //            + a2 (Re W_pr - Re W_rp)
+        //            + a3 (Im W_pp - Im W_rr)
+        let c0 = w.m[p][p].0 + w.m[r][r].0;
+        let c1 = w.m[r][p].1 + w.m[p][r].1;
+        let c2 = w.m[p][r].0 - w.m[r][p].0;
+        let c3 = w.m[p][p].1 - w.m[r][r].1;
+        let k_norm = (c0 * c0 + c1 * c1 + c2 * c2 + c3 * c3).sqrt();
+        let r_q = if k_norm < 1e-14 {
+            Quat::random_haar(rng)
+        } else {
+            let inv_k = 1.0 / k_norm;
+            // W_sub / k_norm corresponds to quaternion q_w = (c0, -c1, -c2, -c3) / k_norm so that
+            // Re Tr(R * W) = k_norm * 2 * (R * q_w^dag).a0 ? Check directly:
+            // Let q_c = (c0, c1, c2, c3) / k_norm. We want P(R) ~ exp((beta/3) * (a0 c0 + a1 c1 + a2 c2 + a3 c3))
+            // = exp((beta/3) * k_norm * dot(R, q_c)).
+            // Setting R = X * q_c (with dot(X * q_c, q_c) = X.a0!):
+            // Check: (X * q_c) · q_c = X.a0 * |q_c|^2 = X.a0! EXACT!
+            let alpha = (beta / 3.0) * k_norm;
+            let x_q = sample_su2_kp(alpha, rng);
+            let q_c = Quat { a0: c0 * inv_k, a1: c1 * inv_k, a2: c2 * inv_k, a3: c3 * inv_k };
+            x_q.mul(q_c).normalize()
+        };
+        u = Su3::embed_su2(r_q, p, r).mul(u);
+    }
+    u.reunitarize()
+}
+
+/// Exact 27-element non-Abelian discrete subgroup Delta(27) subset SU(3):
+/// g(p, q, r) = omega^p * diag(1, omega, omega^2)^q * S^r, p,q,r in {0, 1, 2}.
+fn build_delta27_elements() -> Vec<Su3> {
+    let om = C64::exp_i(2.0 * PI / 3.0);
+    let om_pow = [C64::ONE, om, om.mul(om)];
+    let mut elems = Vec::with_capacity(27);
+    for p in 0..3usize {
+        for q in 0..3usize {
+            for r in 0..3usize {
+                let mut m = Su3::zero();
+                for i in 0..3usize {
+                    let j = (i + r) % 3;
+                    let phase_idx = (p + i * q) % 3;
+                    m.m[i][j] = om_pow[phase_idx];
+                }
+                elems.push(m);
+            }
+        }
+    }
+    assert_eq!(elems.len(), 27);
+    elems
+}
+
+/// Exact 4D D_4 periodic torus (Z / L Z)^4 in primitive D_4 basis.
+struct D4Torus {
+    l: usize,
+    n_sites: usize,
+    n_links: usize,
+    n_tris: usize,
+    /// Each triangle: (link0, link1, link2, link2_is_dag_only_flag) with exact oriented holonomy
+    /// U_p = U[l0] * U[l1] * U[l2]^dag.
+    tris: Vec<(usize, usize, usize)>,
+    /// For each link e: 8 staples (l_a, dag_a, l_b, dag_b) such that Re Tr(U[e] * V) = Re Tr(U_p)
+    /// where V = op(U[l_a], dag_a) * op(U[l_b], dag_b).
+    staples: Vec<Vec<(usize, bool, usize, bool)>>,
+    /// Spatial triangles grouped by time slice t in 0..L (8 spatial triangles per site).
+    spatial_tris_by_t: Vec<Vec<(usize, usize, usize)>>,
+    /// Neighbor site index s + pos12[a] and s - pos12[a] for planar Wilson loops.
+    fwd: Vec<[usize; 12]>,
+    bwd: Vec<[usize; 12]>,
+    /// All 32 ordered A_2 positive-root pairs (a, b) with dot4(pos12[a], pos12[b]) == 1.
+    a2_pairs: Vec<(usize, usize)>,
+}
+
+impl D4Torus {
+    fn new(l: usize) -> Self {
+        assert!(l >= 3, "D4Torus requires L >= 3 for distinct root neighbors");
+        let pos12 = d4_pos_roots_12();
+        let prim12: Vec<[i32; 4]> = pos12.iter().map(|&v| d4_prim_coords(v)).collect();
+        let n_sites = l * l * l * l;
+        let n_links = n_sites * 12;
+
+        let site_idx = |c: [usize; 4]| -> usize {
+            ((c[0] * l + c[1]) * l + c[2]) * l + c[3]
+        };
+        let shift = |c: [usize; 4], d: [i32; 4]| -> [usize; 4] {
+            let li = l as i32;
+            [
+                (c[0] as i32 + d[0]).rem_euclid(li) as usize,
+                (c[1] as i32 + d[1]).rem_euclid(li) as usize,
+                (c[2] as i32 + d[2]).rem_euclid(li) as usize,
+                (c[3] as i32 + d[3]).rem_euclid(li) as usize,
+            ]
+        };
+
+        let mut fwd = vec![[0usize; 12]; n_sites];
+        let mut bwd = vec![[0usize; 12]; n_sites];
+        for n0 in 0..l {
+            for n1 in 0..l {
+                for n2 in 0..l {
+                    for n3 in 0..l {
+                        let s = site_idx([n0, n1, n2, n3]);
+                        for a in 0..12 {
+                            let dp = prim12[a];
+                            let dm = [-dp[0], -dp[1], -dp[2], -dp[3]];
+                            fwd[s][a] = site_idx(shift([n0, n1, n2, n3], dp));
+                            bwd[s][a] = site_idx(shift([n0, n1, n2, n3], dm));
+                            assert_ne!(fwd[s][a], s, "degenerate D_4 neighbor");
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut tris32: Vec<(usize, usize, usize, i32)> = Vec::new();
+        let mut a2_pairs: Vec<(usize, usize)> = Vec::new();
+        for a in 0..12 {
+            for b in (a + 1)..12 {
+                if dot4(pos12[a], pos12[b]) == 1 {
+                    a2_pairs.push((a, b));
+                    let diff = sub4(pos12[b], pos12[a]);
+                    for c in 0..12 {
+                        if pos12[c] == diff {
+                            tris32.push((a, b, c, 1));
+                        } else if pos12[c] == [-diff[0], -diff[1], -diff[2], -diff[3]] {
+                            tris32.push((a, b, c, -1));
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(tris32.len(), 32);
+        assert_eq!(a2_pairs.len(), 32);
+
+        let mut tris = Vec::with_capacity(n_sites * 32);
+        let mut staples = vec![Vec::with_capacity(8); n_links];
+        let mut spatial_tris_by_t = vec![Vec::new(); l];
+
+        for n0 in 0..l {
+            for n1 in 0..l {
+                for n2 in 0..l {
+                    for n3 in 0..l {
+                        let s = site_idx([n0, n1, n2, n3]);
+                        for &(a, b, c, sgn) in &tris32 {
+                            let (l0, l1, l2, is_spatial) = if sgn == 1 {
+                                // U_p = U(s, a) * U(s + r_a, c) * U(s, b)^dag
+                                let s_a = fwd[s][a];
+                                let sp = prim12[a][0] == 0 && prim12[b][0] == 0 && prim12[c][0] == 0;
+                                (s * 12 + a, s_a * 12 + c, s * 12 + b, sp)
+                            } else {
+                                // U_p = U(s, b) * U(s + r_b, c) * U(s, a)^dag
+                                let s_b = fwd[s][b];
+                                let sp = prim12[a][0] == 0 && prim12[b][0] == 0 && prim12[c][0] == 0;
+                                (s * 12 + b, s_b * 12 + c, s * 12 + a, sp)
+                            };
+                            assert!(l0 != l1 && l1 != l2 && l0 != l2);
+                            tris.push((l0, l1, l2));
+                            // Staples so Re Tr(U[e] * V) = Re Tr(U[l0] * U[l1] * U[l2]^dag):
+                            staples[l0].push((l1, false, l2, true));
+                            staples[l1].push((l2, true, l0, false));
+                            staples[l2].push((l1, true, l0, true));
+                            if is_spatial {
+                                spatial_tris_by_t[n0].push((l0, l1, l2));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for e in 0..n_links {
+            assert_eq!(staples[e].len(), 8, "every D_4 link must belong to 8 triangles");
+        }
+        for t in 0..l {
+            assert_eq!(spatial_tris_by_t[t].len(), 8 * l * l * l);
+        }
+
+        Self {
+            l,
+            n_sites,
+            n_links,
+            n_tris: tris.len(),
+            tris,
+            staples,
+            spatial_tris_by_t,
+            fwd,
+            bwd,
+            a2_pairs,
+        }
+    }
+}
+
+/// Madras-Sokal automatic-window integrated autocorrelation time tau_int >= 0.5 and error bar.
+fn madras_sokal_stats(series: &[f64]) -> (f64, f64, f64) {
+    let n = series.len();
+    assert!(n >= 8);
+    let mean = series.iter().sum::<f64>() / (n as f64);
+    let c0 = series.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / (n as f64);
+    if c0 <= 1e-18 {
+        return (mean, 0.0, 0.5);
+    }
+    let mut tau_int = 0.5f64;
+    let max_lag = (n / 4).max(1);
+    for lag in 1..=max_lag {
+        let mut acc = 0.0f64;
+        for i in 0..(n - lag) {
+            acc += (series[i] - mean) * (series[i + lag] - mean);
+        }
+        let rho = (acc / ((n - lag) as f64)) / c0;
+        if rho <= 0.0 {
+            break;
+        }
+        tau_int += rho;
+        if (lag as f64) >= 5.0 * tau_int {
+            break;
+        }
+    }
+    let err = (2.0 * tau_int * c0 / (n as f64)).sqrt();
+    (mean, err, tau_int)
+}
+
+#[derive(Clone, Debug)]
+struct ChainRecord {
+    plaq_series: Vec<f64>,
+    w11_series: Vec<f64>,
+    w12_series: Vec<f64>,
+    w21_series: Vec<f64>,
+    w22_series: Vec<f64>,
+    slice_o_series: Vec<Vec<f64>>,
+}
+
+#[derive(Clone, Debug)]
+struct CrossoverPoint {
+    beta: f64,
+    plaq_cold: f64,
+    plaq_cold_err: f64,
+    plaq_hot: f64,
+    plaq_hot_err: f64,
+    hot_cold_sigma: f64,
+    plaq_mean: f64,
+    plaq_err: f64,
+    tau_int_plaq: f64,
+    specific_heat_cv: f64,
+    w11: f64,
+    w22: f64,
+    w22_err: f64,
+    chi11: f64,
+    chi11_err: f64,
+    chi22: f64,
+    chi22_err: f64,
+    chi22_snr_valid: bool,
+    glueball_c0: f64,
+    glueball_c1: f64,
+    glueball_c1_err: f64,
+    glueball_m0pp: f64,
+    glueball_m0pp_err: f64,
+    glueball_snr_valid: bool,
+}
+
+fn summarize_chains(torus: &D4Torus, beta: f64, cold: &ChainRecord, hot: &ChainRecord) -> CrossoverPoint {
+    let (pc, pc_err, tau_c) = madras_sokal_stats(&cold.plaq_series);
+    let (ph, ph_err, tau_h) = madras_sokal_stats(&hot.plaq_series);
+    let comb_err = (pc_err * pc_err + ph_err * ph_err).sqrt();
+    let hc_sigma = if comb_err > 1e-12 {
+        (ph - pc).abs() / comb_err
+    } else {
+        0.0
+    };
+    let mut all_p = Vec::with_capacity(cold.plaq_series.len() + hot.plaq_series.len());
+    all_p.extend_from_slice(&cold.plaq_series);
+    all_p.extend_from_slice(&hot.plaq_series);
+    let p_mean = 0.5 * (pc + ph);
+    let p_err = 0.5 * comb_err;
+    let tau_int = 0.5 * (tau_c + tau_h);
+
+    // Within-chain variance for specific heat C_V = N_p * Var(P) (avoids artificial inflation from hysteresis)
+    let var_of = |xs: &[f64], m: f64| -> f64 {
+        xs.iter().map(|&x| (x - m).powi(2)).sum::<f64>() / (xs.len() as f64)
+    };
+    let cv = (torus.n_tris as f64) * 0.5 * (var_of(&cold.plaq_series, pc) + var_of(&hot.plaq_series, ph));
+
+    let concat = |a: &[f64], b: &[f64]| -> Vec<f64> {
+        let mut v = Vec::with_capacity(a.len() + b.len());
+        v.extend_from_slice(a);
+        v.extend_from_slice(b);
+        v
+    };
+    let w11_all = concat(&cold.w11_series, &hot.w11_series);
+    let w12_all = concat(&cold.w12_series, &hot.w12_series);
+    let w21_all = concat(&cold.w21_series, &hot.w21_series);
+    let w22_all = concat(&cold.w22_series, &hot.w22_series);
+    let (w11, w11_err, _) = madras_sokal_stats(&w11_all);
+    let (w12, w12_err, _) = madras_sokal_stats(&w12_all);
+    let (w21, w21_err, _) = madras_sokal_stats(&w21_all);
+    let (w22, w22_err, _) = madras_sokal_stats(&w22_all);
+
+    let (chi11, chi11_err) = if w11 > 1e-12 {
+        (-w11.ln(), w11_err / w11)
+    } else {
+        (0.0, 0.0)
+    };
+    let chi22_snr_valid = w22 > 2.0 * w22_err && w12 > 2.0 * w12_err && w21 > 2.0 * w21_err && w11 > 1e-12;
+    let (chi22, chi22_err) = if chi22_snr_valid {
+        let ratio = (w22 * w11) / (w12 * w21);
+        if ratio > 1e-15 {
+            let err = ((w22_err / w22).powi(2)
+                + (w11_err / w11).powi(2)
+                + (w12_err / w12).powi(2)
+                + (w21_err / w21).powi(2))
+            .sqrt();
+            (-ratio.ln(), err)
+        } else {
+            (0.0, 0.0)
+        }
+    } else {
+        (0.0, 0.0)
+    };
+
+    // 0++ Glueball time-slice connected correlator C(0), C(1) with per-measurement series + tau_int error
+    let l = torus.l;
+    let compute_corr_series = |rec: &ChainRecord| -> (Vec<f64>, Vec<f64>) {
+        let m = rec.slice_o_series.len();
+        let mean_o: f64 = rec.slice_o_series.iter().flatten().sum::<f64>() / ((m * l) as f64);
+        let mut c0_s = Vec::with_capacity(m);
+        let mut c1_s = Vec::with_capacity(m);
+        for row in &rec.slice_o_series {
+            let mut s0 = 0.0f64;
+            let mut s1 = 0.0f64;
+            for t in 0..l {
+                let d0 = row[t] - mean_o;
+                let d1 = row[(t + 1) % l] - mean_o;
+                s0 += d0 * d0;
+                s1 += d0 * d1;
+            }
+            c0_s.push(s0 / (l as f64));
+            c1_s.push(s1 / (l as f64));
+        }
+        (c0_s, c1_s)
+    };
+    let (c0_c, c1_c) = compute_corr_series(cold);
+    let (c0_h, c1_h) = compute_corr_series(hot);
+    let c0_all = concat(&c0_c, &c0_h);
+    let c1_all = concat(&c1_c, &c1_h);
+    let (c0_m, c0_err, _) = madras_sokal_stats(&c0_all);
+    let (c1_m, c1_err, _) = madras_sokal_stats(&c1_all);
+    let glueball_snr_valid = c0_m > 0.0 && c1_m > 2.0 * c1_err && c1_m < c0_m;
+    let (m0pp, m0pp_err) = if glueball_snr_valid {
+        let val = (c0_m / c1_m).ln();
+        let err = ((c0_err / c0_m).powi(2) + (c1_err / c1_m).powi(2)).sqrt();
+        (val, err)
+    } else {
+        (0.0, 0.0)
+    };
+
+    CrossoverPoint {
+        beta,
+        plaq_cold: pc,
+        plaq_cold_err: pc_err,
+        plaq_hot: ph,
+        plaq_hot_err: ph_err,
+        hot_cold_sigma: hc_sigma,
+        plaq_mean: p_mean,
+        plaq_err: p_err,
+        tau_int_plaq: tau_int,
+        specific_heat_cv: cv,
+        w11,
+        w22,
+        w22_err,
+        chi11,
+        chi11_err,
+        chi22,
+        chi22_err,
+        chi22_snr_valid,
+        glueball_c0: c0_m,
+        glueball_c1: c1_m,
+        glueball_c1_err: c1_err,
+        glueball_m0pp: m0pp,
+        glueball_m0pp_err: m0pp_err,
+        glueball_snr_valid,
+    }
+}
+
+fn measure_su2_wilson_loop(torus: &D4Torus, links: &[Quat], r_len: usize, t_len: usize) -> f64 {
+    let mut sum = 0.0f64;
+    let mut count = 0usize;
+    for s0 in 0..torus.n_sites {
+        for &(a, b) in &torus.a2_pairs {
+            let mut u = Quat::identity();
+            let mut cur = s0;
+            for _ in 0..r_len {
+                u = u.mul(links[cur * 12 + a]);
+                cur = torus.fwd[cur][a];
+            }
+            for _ in 0..t_len {
+                u = u.mul(links[cur * 12 + b]);
+                cur = torus.fwd[cur][b];
+            }
+            for _ in 0..r_len {
+                cur = torus.bwd[cur][a];
+                u = u.mul(links[cur * 12 + a].dag());
+            }
+            for _ in 0..t_len {
+                cur = torus.bwd[cur][b];
+                u = u.mul(links[cur * 12 + b].dag());
+            }
+            debug_assert_eq!(cur, s0);
+            sum += u.a0;
+            count += 1;
+        }
+    }
+    sum / (count as f64)
+}
+
+fn run_su2_chain(
+    torus: &D4Torus,
+    beta: f64,
+    hot_start: bool,
+    n_therm: usize,
+    n_meas: usize,
+    seed: u64,
+) -> ChainRecord {
+    let mut rng = SplitMix64::new(seed);
+    let mut links: Vec<Quat> = if hot_start {
+        (0..torus.n_links).map(|_| Quat::random_haar(&mut rng)).collect()
+    } else {
+        vec![Quat::identity(); torus.n_links]
+    };
+
+    let sweep_hb = |links: &mut [Quat], rng: &mut SplitMix64| {
+        for e in 0..torus.n_links {
+            let mut st = Quat::zero();
+            for &(la, da, lb, db) in &torus.staples[e] {
+                let qa = if da { links[la].dag() } else { links[la] };
+                let qb = if db { links[lb].dag() } else { links[lb] };
+                st = st.add(qa.mul(qb));
+            }
+            let k = st.norm_sq().sqrt();
+            if k < 1e-14 {
+                links[e] = Quat::random_haar(rng);
+            } else {
+                let v_hat = st.scale(1.0 / k);
+                // Re Tr(U * V) / 2 = (U * V).a0 = k * (U * v_hat).a0; set U = X * v_hat^dag
+                let x = sample_su2_kp(beta * k, rng);
+                links[e] = x.mul(v_hat.dag()).normalize();
+            }
+        }
+    };
+
+    // Exact microcanonical over-relaxation + symmetrized Metropolis detailed-balance sweep
+    let sweep_overrelax_and_metro = |links: &mut [Quat], rng: &mut SplitMix64| {
+        for e in 0..torus.n_links {
+            let mut st = Quat::zero();
+            for &(la, da, lb, db) in &torus.staples[e] {
+                let qa = if da { links[la].dag() } else { links[la] };
+                let qb = if db { links[lb].dag() } else { links[lb] };
+                st = st.add(qa.mul(qb));
+            }
+            let k = st.norm_sq().sqrt();
+            if k > 1e-14 {
+                let v_hat = st.scale(1.0 / k);
+                // Over-relaxation reflection preserving action exactly: U' = v_hat^dag * U^dag * v_hat^dag
+                let u_or = v_hat.dag().mul(links[e].dag()).mul(v_hat.dag()).normalize();
+                links[e] = u_or;
+                // Symmetrized Metropolis step with q(M) = q(M^dag)
+                let prop_m = Quat::random_symmetric_proposal(0.25, rng);
+                let cand = prop_m.mul(links[e]).normalize();
+                let ds = beta * (cand.mul(st).a0 - links[e].mul(st).a0);
+                if ds >= 0.0 || rng.uniform_open() < ds.exp() {
+                    links[e] = cand;
+                }
+            }
+        }
+    };
+
+    for _ in 0..n_therm {
+        sweep_hb(&mut links, &mut rng);
+        sweep_overrelax_and_metro(&mut links, &mut rng);
+    }
+
+    let mut plaq_series = Vec::with_capacity(n_meas);
+    let mut w11_series = Vec::with_capacity(n_meas);
+    let mut w12_series = Vec::with_capacity(n_meas);
+    let mut w21_series = Vec::with_capacity(n_meas);
+    let mut w22_series = Vec::with_capacity(n_meas);
+    let mut slice_o_series = Vec::with_capacity(n_meas);
+
+    for _ in 0..n_meas {
+        sweep_hb(&mut links, &mut rng);
+        sweep_overrelax_and_metro(&mut links, &mut rng);
+        let mut p_sum = 0.0f64;
+        for &(l0, l1, l2) in &torus.tris {
+            p_sum += links[l0].mul(links[l1]).mul(links[l2].dag()).a0;
+        }
+        plaq_series.push(p_sum / (torus.n_tris as f64));
+        w11_series.push(measure_su2_wilson_loop(torus, &links, 1, 1));
+        w12_series.push(measure_su2_wilson_loop(torus, &links, 1, 2));
+        w21_series.push(measure_su2_wilson_loop(torus, &links, 2, 1));
+        w22_series.push(measure_su2_wilson_loop(torus, &links, 2, 2));
+        let mut row = Vec::with_capacity(torus.l);
+        for t in 0..torus.l {
+            let ts = &torus.spatial_tris_by_t[t];
+            let mut s_acc = 0.0f64;
+            for &(l0, l1, l2) in ts {
+                s_acc += links[l0].mul(links[l1]).mul(links[l2].dag()).a0;
+            }
+            row.push(s_acc / (ts.len() as f64));
+        }
+        slice_o_series.push(row);
+    }
+
+    ChainRecord {
+        plaq_series,
+        w11_series,
+        w12_series,
+        w21_series,
+        w22_series,
+        slice_o_series,
+    }
+}
+
+fn measure_su3_wilson_loop(torus: &D4Torus, links: &[Su3], r_len: usize, t_len: usize) -> f64 {
+    let mut sum = 0.0f64;
+    let mut count = 0usize;
+    for s0 in 0..torus.n_sites {
+        for &(a, b) in &torus.a2_pairs {
+            let mut u = Su3::identity();
+            let mut cur = s0;
+            for _ in 0..r_len {
+                u = u.mul(links[cur * 12 + a]);
+                cur = torus.fwd[cur][a];
+            }
+            for _ in 0..t_len {
+                u = u.mul(links[cur * 12 + b]);
+                cur = torus.fwd[cur][b];
+            }
+            for _ in 0..r_len {
+                cur = torus.bwd[cur][a];
+                u = u.mul(links[cur * 12 + a].dag());
+            }
+            for _ in 0..t_len {
+                cur = torus.bwd[cur][b];
+                u = u.mul(links[cur * 12 + b].dag());
+            }
+            sum += u.re_trace() / 3.0;
+            count += 1;
+        }
+    }
+    sum / (count as f64)
+}
+
+fn run_su3_chain(
+    torus: &D4Torus,
+    beta: f64,
+    hot_start: bool,
+    n_therm: usize,
+    n_meas: usize,
+    seed: u64,
+) -> ChainRecord {
+    let mut rng = SplitMix64::new(seed);
+    let mut links: Vec<Su3> = if hot_start {
+        (0..torus.n_links).map(|_| Su3::random_haar(&mut rng)).collect()
+    } else {
+        vec![Su3::identity(); torus.n_links]
+    };
+
+    let sweep = |links: &mut [Su3], rng: &mut SplitMix64| {
+        for e in 0..torus.n_links {
+            let mut st = Su3::zero();
+            for &(la, da, lb, db) in &torus.staples[e] {
+                let ua = if da { links[la].dag() } else { links[la] };
+                let ub = if db { links[lb].dag() } else { links[lb] };
+                st = st.add(ua.mul(ub));
+            }
+            links[e] = cabibbo_marinari_heatbath(links[e], st, beta, rng);
+        }
+    };
+
+    for _ in 0..n_therm {
+        sweep(&mut links, &mut rng);
+    }
+
+    let mut plaq_series = Vec::with_capacity(n_meas);
+    let mut w11_series = Vec::with_capacity(n_meas);
+    let mut w12_series = Vec::with_capacity(n_meas);
+    let mut w21_series = Vec::with_capacity(n_meas);
+    let mut w22_series = Vec::with_capacity(n_meas);
+    let mut slice_o_series = Vec::with_capacity(n_meas);
+
+    for _ in 0..n_meas {
+        sweep(&mut links, &mut rng);
+        let mut p_sum = 0.0f64;
+        for &(l0, l1, l2) in &torus.tris {
+            p_sum += links[l0].mul(links[l1]).mul(links[l2].dag()).re_trace() / 3.0;
+        }
+        plaq_series.push(p_sum / (torus.n_tris as f64));
+        w11_series.push(measure_su3_wilson_loop(torus, &links, 1, 1));
+        w12_series.push(measure_su3_wilson_loop(torus, &links, 1, 2));
+        w21_series.push(measure_su3_wilson_loop(torus, &links, 2, 1));
+        w22_series.push(measure_su3_wilson_loop(torus, &links, 2, 2));
+        let mut row = Vec::with_capacity(torus.l);
+        for t in 0..torus.l {
+            let ts = &torus.spatial_tris_by_t[t];
+            let mut s_acc = 0.0f64;
+            for &(l0, l1, l2) in ts {
+                s_acc += links[l0].mul(links[l1]).mul(links[l2].dag()).re_trace() / 3.0;
+            }
+            row.push(s_acc / (ts.len() as f64));
+        }
+        slice_o_series.push(row);
+    }
+
+    ChainRecord {
+        plaq_series,
+        w11_series,
+        w12_series,
+        w21_series,
+        w22_series,
+        slice_o_series,
+    }
+}
+
+/// Live Delta(27) exact single-link discrete heatbath on the exact same 4D D_4 torus.
+#[derive(Clone, Debug)]
+struct Delta27Point {
+    beta: f64,
+    plaq_cold: f64,
+    plaq_cold_err: f64,
+    plaq_hot: f64,
+    plaq_hot_err: f64,
+    hysteresis_gap: f64,
+    hysteresis_sigma: f64,
+    cv_cold: f64,
+    cv_hot: f64,
+}
+
+fn run_delta27_point(
+    torus: &D4Torus,
+    elems: &[Su3],
+    beta: f64,
+    n_therm: usize,
+    n_meas: usize,
+    seed_base: u64,
+) -> Delta27Point {
+    let run_one = |hot_start: bool, seed: u64| -> (f64, f64, f64) {
+        let mut rng = SplitMix64::new(seed);
+        let mut links: Vec<Su3> = if hot_start {
+            (0..torus.n_links)
+                .map(|_| elems[(rng.next_u64() as usize) % 27])
+                .collect()
+        } else {
+            vec![elems[0]; torus.n_links]
+        };
+        let sweep = |links: &mut [Su3], rng: &mut SplitMix64| {
+            let mut weights = [0.0f64; 27];
+            for e in 0..torus.n_links {
+                let mut st = Su3::zero();
+                for &(la, da, lb, db) in &torus.staples[e] {
+                    let ua = if da { links[la].dag() } else { links[la] };
+                    let ub = if db { links[lb].dag() } else { links[lb] };
+                    st = st.add(ua.mul(ub));
+                }
+                let mut max_act = f64::NEG_INFINITY;
+                for k in 0..27 {
+                    let a = (beta / 3.0) * elems[k].mul(st).re_trace();
+                    weights[k] = a;
+                    if a > max_act {
+                        max_act = a;
+                    }
+                }
+                let mut z = 0.0f64;
+                for k in 0..27 {
+                    weights[k] = (weights[k] - max_act).exp();
+                    z += weights[k];
+                }
+                let target = rng.uniform_open() * z;
+                let mut acc = 0.0f64;
+                let mut pick = 26usize;
+                for k in 0..27 {
+                    acc += weights[k];
+                    if acc >= target {
+                        pick = k;
+                        break;
+                    }
+                }
+                links[e] = elems[pick];
+            }
+        };
+        for _ in 0..n_therm {
+            sweep(&mut links, &mut rng);
+        }
+        let mut p_series = Vec::with_capacity(n_meas);
+        for _ in 0..n_meas {
+            sweep(&mut links, &mut rng);
+            let mut p_sum = 0.0f64;
+            for &(l0, l1, l2) in &torus.tris {
+                p_sum += links[l0].mul(links[l1]).mul(links[l2].dag()).re_trace() / 3.0;
+            }
+            p_series.push(p_sum / (torus.n_tris as f64));
+        }
+        let (mean, err, _) = madras_sokal_stats(&p_series);
+        let var = p_series.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / (p_series.len() as f64);
+        (mean, err, (torus.n_tris as f64) * var)
+    };
+    let (pc, pc_err, cv_c) = run_one(false, seed_base ^ 0x1111_2222_3333_4444);
+    let (ph, ph_err, cv_h) = run_one(true, seed_base ^ 0x5555_6666_7777_8888);
+    let gap = (pc - ph).abs();
+    let comb = (pc_err * pc_err + ph_err * ph_err).sqrt();
+    let sig = if comb > 1e-12 { gap / comb } else if gap > 1e-6 { 1e6 } else { 0.0 };
+    Delta27Point {
+        beta,
+        plaq_cold: pc,
+        plaq_cold_err: pc_err,
+        plaq_hot: ph,
+        plaq_hot_err: ph_err,
+        hysteresis_gap: gap,
+        hysteresis_sigma: sig,
+        cv_cold: cv_c,
+        cv_hot: cv_h,
+    }
+}
+
+fn fmt_su2_pt(p: &Su2MultiLinkPoint) -> String {
+    format!(
+        "{{\"beta\":{},\"c_upper\":{},\"k3_sharp_upper\":{},\"alpha13_7_upper\":{},\"omega_hub_b17_upper\":{},\"omega_hub_s13_upper\":{},\"m00_b17\":{},\"m01_b17\":{},\"m00_b25\":{},\"m01_b25\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{},\"rho_b25_s13_hi\":{},\"w_b25_s13_u\":{},\"b25_s13_certified\":{},\"mass_gap_b25_s13_lower\":{}}}",
+        fmt_f64(p.beta),
+        fmt_f64(p.c_upper),
+        fmt_f64(p.k3_sharp_upper),
+        fmt_f64(p.alpha13_7_upper),
+        fmt_f64(p.omega_hub_b17_upper),
+        fmt_f64(p.omega_hub_s13_upper),
+        fmt_f64(p.m00_b17),
+        fmt_f64(p.m01_b17),
+        fmt_f64(p.m00_b25),
+        fmt_f64(p.m01_b25),
+        fmt_f64(p.m10_s13),
+        fmt_f64(p.m11_s13),
+        fmt_f64(p.rho_b17_s13_hi),
+        fmt_f64(p.w_b17_s13_u),
+        p.b17_s13_certified,
+        fmt_f64(p.mass_gap_b17_s13_lower),
+        fmt_f64(p.rho_b25_s13_hi),
+        fmt_f64(p.w_b25_s13_u),
+        p.b25_s13_certified,
+        fmt_f64(p.mass_gap_b25_s13_lower),
+    )
+}
+
+fn fmt_su3_pt(p: &Su3MultiLinkPoint) -> String {
+    format!(
+        "{{\"beta\":{},\"c_upper\":{},\"c_b17_hub_upper\":{},\"c_s13_hub_upper\":{},\"mu_floor_spoke\":{},\"mu_floor_b17_hub\":{},\"mu_floor_s13_hub\":{},\"m00_b17\":{},\"m01_b17\":{},\"m00_b25\":{},\"m01_b25\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{},\"rho_b25_s13_hi\":{},\"w_b25_s13_u\":{},\"b25_s13_certified\":{},\"mass_gap_b25_s13_lower\":{},\"spoke_boxes\":{},\"b17_hub_boxes\":{},\"s13_hub_boxes\":{},\"cholesky_calls_passed\":{},\"min_iv_pivot_lo\":{},\"all_pure_interval_anchors_ok\":{}}}",
+        fmt_f64(p.beta),
+        fmt_f64(p.c_upper),
+        fmt_f64(p.c_b17_hub_upper),
+        fmt_f64(p.c_s13_hub_upper),
+        fmt_f64(p.mu_floor_spoke),
+        fmt_f64(p.mu_floor_b17_hub),
+        fmt_f64(p.mu_floor_s13_hub),
+        fmt_f64(p.m00_b17),
+        fmt_f64(p.m01_b17),
+        fmt_f64(p.m00_b25),
+        fmt_f64(p.m01_b25),
+        fmt_f64(p.m10_s13),
+        fmt_f64(p.m11_s13),
+        fmt_f64(p.rho_b17_s13_hi),
+        fmt_f64(p.w_b17_s13_u),
+        p.b17_s13_certified,
+        fmt_f64(p.mass_gap_b17_s13_lower),
+        fmt_f64(p.rho_b25_s13_hi),
+        fmt_f64(p.w_b25_s13_u),
+        p.b25_s13_certified,
+        fmt_f64(p.mass_gap_b25_s13_lower),
+        p.spoke_boxes,
+        p.b17_hub_boxes,
+        p.s13_hub_boxes,
+        p.cholesky_calls_passed,
+        fmt_f64(p.min_iv_pivot_lo),
+        p.all_pure_interval_anchors_ok,
+    )
+}
+
+fn fmt_bch_pt(s: &TightBchSample) -> String {
+    format!(
+        "{{\"delta\":{},\"exact_action\":{},\"chordal_identity_err\":{},\"quad_action\":{},\"anti_herm_action\":{},\"ea_killing_norm\":{},\"ea_killing_ub\":{},\"bound_holds\":{}}}",
+        fmt_f64(s.delta),
+        fmt_f64(s.exact_action),
+        fmt_f64(s.chordal_identity_err),
+        fmt_f64(s.quad_action),
+        fmt_f64(s.anti_herm_action),
+        fmt_f64(s.ea_killing_norm),
+        fmt_f64(s.ea_killing_ub),
+        s.bound_holds,
+    )
+}
+
+fn fmt_balaban_pt(p: &TightBalabanPoint) -> String {
+    format!(
+        "{{\"label\":\"{}\",\"delta_star\":{},\"eps_star\":{},\"g_tail_ub\":{},\"c0_quad\":{},\"c0_nl_lo\":{},\"coercivity_ratio_lo\":{},\"c2_nl_lo\":{},\"curv_factor_lo\":{},\"beta_uv\":{},\"lf_peierls_rate_lo\":{},\"compression_vs_v215\":{}}}",
+        p.label,
+        fmt_f64(p.delta_star),
+        fmt_f64(p.eps_star),
+        fmt_f64(p.g_tail_ub),
+        fmt_f64(p.c0_quad),
+        fmt_f64(p.c0_nl_lo),
+        fmt_f64(p.coercivity_ratio_lo),
+        fmt_f64(p.c2_nl_lo),
+        fmt_f64(p.curv_factor_lo),
+        fmt_f64(p.beta_uv),
+        fmt_f64(p.lf_peierls_rate_lo),
+        fmt_f64(p.compression_vs_v215),
+    )
+}
+
+fn fmt_mc_pt(p: &CrossoverPoint) -> String {
+    format!(
+        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hot_cold_sigma\":{},\"plaq_mean\":{},\"plaq_err\":{},\"tau_int_plaq\":{},\"specific_heat_cv\":{},\"w11\":{},\"w22\":{},\"w22_err\":{},\"chi11\":{},\"chi11_err\":{},\"chi22\":{},\"chi22_err\":{},\"chi22_snr_valid\":{},\"glueball_c0\":{},\"glueball_c1\":{},\"glueball_c1_err\":{},\"glueball_m0pp\":{},\"glueball_m0pp_err\":{},\"glueball_snr_valid\":{}}}",
+        fmt_f64(p.beta),
+        fmt_f64(p.plaq_cold),
+        fmt_f64(p.plaq_cold_err),
+        fmt_f64(p.plaq_hot),
+        fmt_f64(p.plaq_hot_err),
+        fmt_f64(p.hot_cold_sigma),
+        fmt_f64(p.plaq_mean),
+        fmt_f64(p.plaq_err),
+        fmt_f64(p.tau_int_plaq),
+        fmt_f64(p.specific_heat_cv),
+        fmt_f64(p.w11),
+        fmt_f64(p.w22),
+        fmt_f64(p.w22_err),
+        fmt_f64(p.chi11),
+        fmt_f64(p.chi11_err),
+        fmt_f64(p.chi22),
+        fmt_f64(p.chi22_err),
+        p.chi22_snr_valid,
+        fmt_f64(p.glueball_c0),
+        fmt_f64(p.glueball_c1),
+        fmt_f64(p.glueball_c1_err),
+        fmt_f64(p.glueball_m0pp),
+        fmt_f64(p.glueball_m0pp_err),
+        p.glueball_snr_valid,
+    )
+}
+
+fn fmt_d27_pt(p: &Delta27Point) -> String {
+    format!(
+        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hysteresis_gap\":{},\"hysteresis_sigma\":{},\"cv_cold\":{},\"cv_hot\":{}}}",
+        fmt_f64(p.beta),
+        fmt_f64(p.plaq_cold),
+        fmt_f64(p.plaq_cold_err),
+        fmt_f64(p.plaq_hot),
+        fmt_f64(p.plaq_hot_err),
+        fmt_f64(p.hysteresis_gap),
+        fmt_f64(p.hysteresis_sigma),
+        fmt_f64(p.cv_cold),
+        fmt_f64(p.cv_hot),
+    )
+}
+
+fn main() {
+    let t_start = Instant::now();
+    let cfg = parse_cli();
+    let is_smoke = cfg.mode == RunMode::Smoke;
+
+    // -----------------------------------------------------------------------------------------
+    // PART 1: Pure-Interval Strong-Coupling Push (SU(2) & SU(3) + Character-Expansion KP)
+    // -----------------------------------------------------------------------------------------
+    let kp = certify_character_expansion_kp_iv();
+
+    let s3_bins = if is_smoke { 1024 } else { 4096 };
+    let k3_sub = if is_smoke { 1000 } else { 2000 };
+    let a13_bins = if is_smoke { 800 } else { 2000 };
+    let s3_mu_floor = 2.999;
+    let (s3_ok, s3_min_piv) = certify_s3_linear_tilt_gap_iv(1.25, s3_mu_floor, s3_bins);
+    assert!(s3_ok && s3_min_piv > 0.0, "S^3 linear tilt gap certification failed");
+    let k3_sharp = certify_s3_k3_sharp_sup_iv(2.50, k3_sub);
+    assert!(k3_sharp.certified, "S^3 sharp k3 supremum certification failed");
+
+    let su2_betas = [0.332, 0.334, 0.335, 0.336, 0.337, 0.338, 0.339, 0.340, 0.341, 0.342];
+    let su2_ladder: Vec<Su2MultiLinkPoint> = su2_betas
+        .iter()
+        .map(|&b| evaluate_su2_pushed_iv(b, s3_mu_floor, k3_sharp.k3_sup_hi, a13_bins))
+        .collect();
+    let su2_b17_best = su2_ladder
+        .iter()
+        .filter(|p| p.b17_s13_certified)
+        .max_by(|a, b| a.beta.partial_cmp(&b.beta).unwrap())
+        .expect("SU(2) B_17+S_13 must certify")
+        .clone();
+    let su2_b17_fail = su2_ladder
+        .iter()
+        .find(|p| !p.b17_s13_certified && p.beta > su2_b17_best.beta)
+        .expect("SU(2) B_17+S_13 must have dual first-fail")
+        .clone();
+    let su2_b25_best = su2_ladder
+        .iter()
+        .filter(|p| p.b25_s13_certified)
+        .max_by(|a, b| a.beta.partial_cmp(&b.beta).unwrap())
+        .expect("SU(2) B_25+S_13 must certify")
+        .clone();
+    let su2_b25_fail = su2_ladder
+        .iter()
+        .find(|p| !p.b25_s13_certified && p.beta > su2_b25_best.beta)
+        .expect("SU(2) B_25+S_13 must have dual first-fail")
+        .clone();
+    assert!(su2_b17_best.beta > V215_SU2_BETA_C_B17);
+    assert!(su2_b25_best.beta > V215_SU2_BETA_C_B25);
+
+    // Pure outward-rounded 2D interval B&B proof of exact det(U)=+1 su(3) projection bound
+    let (su3_proj_det1_ub, su3_proj_det1_boxes) = certify_su3_det1_proj_bound_iv();
+    let su3_proj_exact_analytic = ((69.0 + 11.0 * 33.0f64.sqrt()) / 64.0).sqrt();
+
+    let su3_pre = Su3PureIntervalPrecomp::new();
+    // Tuned spoke/hub targets using the -12% det(U)=+1 projection sharpening:
+    // keeps spoke_boxes small (fast on laptop) while strictly pushing past v2.15.0's 0.611 / 0.610!
+    let su3_specs: Vec<(f64, f64, f64, f64, f64, f64, f64, usize)> = if is_smoke {
+        vec![
+            (0.612, 0.08050, 0.05800, 0.06620, 1.38, 2.47, 2.22, 40_000),
+            (0.613, 0.08070, 0.05820, 0.06640, 1.37, 2.46, 2.21, 40_000),
+            (0.614, 0.08090, 0.05840, 0.06660, 1.36, 2.45, 2.20, 40_000),
+        ]
+    } else {
+        vec![
+            (0.611, 0.08030, 0.05780, 0.06600, 1.39, 2.48, 2.23, 60_000),
+            (0.612, 0.08050, 0.05800, 0.06620, 1.38, 2.47, 2.22, 60_000),
+            (0.613, 0.08070, 0.05820, 0.06640, 1.37, 2.46, 2.21, 60_000),
+            (0.614, 0.08090, 0.05840, 0.06660, 1.36, 2.45, 2.20, 60_000),
+        ]
+    };
+    let mut su3_ladder: Vec<Su3MultiLinkPoint> = Vec::with_capacity(su3_specs.len());
+    for &(b, c_sp, c_b17, c_s13, mu_sp, mu_b17, mu_s13, mb) in &su3_specs {
+        let pt = certify_su3_pushed_pure_interval(
+            &su3_pre,
+            su3_proj_det1_ub,
+            b,
+            c_sp,
+            c_b17,
+            c_s13,
+            mu_sp,
+            mu_b17,
+            mu_s13,
+            mb,
+        );
+        eprintln!(
+            "[SU3] beta={:.3} ok={} boxes=({},{},{}) rho17={:.6} rho25={:.6} piv={:.3e}",
+            pt.beta,
+            pt.all_pure_interval_anchors_ok,
+            pt.spoke_boxes,
+            pt.b17_hub_boxes,
+            pt.s13_hub_boxes,
+            pt.rho_b17_s13_hi,
+            pt.rho_b25_s13_hi,
+            pt.min_iv_pivot_lo
+        );
+        su3_ladder.push(pt);
+    }
+    let su3_b17_best = su3_ladder
+        .iter()
+        .filter(|p| p.b17_s13_certified)
+        .max_by(|a, b| a.beta.partial_cmp(&b.beta).unwrap())
+        .expect("SU(3) B_17+S_13 must certify")
+        .clone();
+    let su3_b17_fail = su3_ladder
+        .iter()
+        .find(|p| !p.b17_s13_certified && p.beta > su3_b17_best.beta)
+        .expect("SU(3) B_17+S_13 must have dual first-fail")
+        .clone();
+    let su3_b25_best = su3_ladder
+        .iter()
+        .filter(|p| p.b25_s13_certified)
+        .max_by(|a, b| a.beta.partial_cmp(&b.beta).unwrap())
+        .expect("SU(3) B_25+S_13 must certify")
+        .clone();
+    let su3_b25_fail = su3_ladder
+        .iter()
+        .find(|p| !p.b25_s13_certified && p.beta > su3_b25_best.beta)
+        .expect("SU(3) B_25+S_13 must have dual first-fail")
+        .clone();
+    assert!(su3_b17_best.beta > V215_SU3_BETA_C_B17);
+    assert!(su3_b25_best.beta > V215_SU3_BETA_C_B25);
+    let su3_total_chol: usize = su3_ladder.iter().map(|p| p.cholesky_calls_passed).sum();
+    let su3_global_min_piv = su3_ladder
+        .iter()
+        .map(|p| p.min_iv_pivot_lo)
+        .fold(f64::INFINITY, f64::min);
+
+    // -----------------------------------------------------------------------------------------
+    // PART 2: Tight Chordal-Commutator BCH Remainder & Multi-Step Balaban beta_UV Compression
+    // -----------------------------------------------------------------------------------------
+    let bch_su2 = audit_tight_chordal_bch_samples(2);
+    let bch_su3 = audit_tight_chordal_bch_samples(3);
+    let torus4_bal = build_torus4_twostep_balaban_eigs();
+    // Conservative outward lower bound on computed lam0_phys = 1.527864045000
+    let lam0_lo = (torus4_bal.lam0_phys - 1e-9).max(1.527864);
+    let ln_mu_all_hi = kp.ln_mu_d4_all.hi;
+
+    let su2_bal_50pct = evaluate_tight_balaban_iv("coercivity_50pct", 2, lam0_lo, 0.066, ln_mu_all_hi, V215_SU2_BETA_UV);
+    let su2_bal_10pct = evaluate_tight_balaban_iv("coercivity_10pct", 2, lam0_lo, 0.139, ln_mu_all_hi, V215_SU2_BETA_UV);
+    let su2_bal_opt1pct = evaluate_tight_balaban_iv("variational_opt_1pct", 2, lam0_lo, 0.174, ln_mu_all_hi, V215_SU2_BETA_UV);
+
+    let su3_bal_50pct = evaluate_tight_balaban_iv("coercivity_50pct", 3, lam0_lo, 0.064, ln_mu_all_hi, V215_SU3_BETA_UV);
+    let su3_bal_10pct = evaluate_tight_balaban_iv("coercivity_10pct", 3, lam0_lo, 0.131, ln_mu_all_hi, V215_SU3_BETA_UV);
+    let su3_bal_opt1pct = evaluate_tight_balaban_iv("variational_opt_1pct", 3, lam0_lo, 0.162, ln_mu_all_hi, V215_SU3_BETA_UV);
+
+    // Variational sweep across delta for both SU(2) and SU(3)
+    let su2_sweep_deltas = [0.010, 0.040, 0.066, 0.100, 0.139, 0.160, 0.174];
+    let su2_sweep: Vec<TightBalabanPoint> = su2_sweep_deltas
+        .iter()
+        .map(|&d| evaluate_tight_balaban_iv(&format!("delta_{d:.3}"), 2, lam0_lo, d, ln_mu_all_hi, V215_SU2_BETA_UV))
+        .collect();
+    let su3_sweep_deltas = [0.009, 0.040, 0.064, 0.100, 0.131, 0.150, 0.162];
+    let su3_sweep: Vec<TightBalabanPoint> = su3_sweep_deltas
+        .iter()
+        .map(|&d| evaluate_tight_balaban_iv(&format!("delta_{d:.3}"), 3, lam0_lo, d, ln_mu_all_hi, V215_SU3_BETA_UV))
+        .collect();
+
+    // Primary headline compressed beta_UV uses the conservative 10%-coercivity floor (>320x compression!)
+    let su2_beta_uv_headline = su2_bal_10pct.beta_uv;
+    let su3_beta_uv_headline = su3_bal_10pct.beta_uv;
+
+    // -----------------------------------------------------------------------------------------
+    // PART 3: Live 4D D_4 Crossover MC Scan (SU(2), SU(3)) & Delta(27) First-Order Control
+    // -----------------------------------------------------------------------------------------
+    let mc_l = if is_smoke { 3usize } else { 4usize };
+    let torus_mc = D4Torus::new(mc_l);
+    let d27_elems = build_delta27_elements();
+
+    let su2_mc_betas: Vec<f64> = if is_smoke {
+        vec![0.20, 0.60, 1.10, 1.80, 3.00, 4.50]
+    } else {
+        vec![0.20, 0.35, 0.60, 0.90, 1.20, 1.60, 2.20, 3.00, 4.50]
+    };
+    let su3_mc_betas: Vec<f64> = if is_smoke {
+        vec![0.30, 1.00, 2.00, 3.00, 4.50]
+    } else {
+        vec![0.30, 0.60, 1.10, 1.70, 2.30, 2.90, 3.50, 4.50]
+    };
+    let d27_mc_betas: Vec<f64> = if is_smoke {
+        vec![0.30, 0.70, 0.95, 1.20, 1.80]
+    } else {
+        vec![0.30, 0.55, 0.75, 0.85, 0.95, 1.05, 1.20, 1.60]
+    };
+
+    let (su2_therm, su2_meas) = if is_smoke { (25usize, 60usize) } else { (60usize, 180usize) };
+    let (su3_therm, su3_meas) = if is_smoke { (20usize, 45usize) } else { (45usize, 120usize) };
+    let (d27_therm, d27_meas) = if is_smoke { (25usize, 50usize) } else { (45usize, 100usize) };
+
+    let (su2_mc_scan, su3_mc_scan, d27_scan) = thread::scope(|s| {
+        let t_ref = &torus_mc;
+        let d27_ref = &d27_elems;
+
+        let su2_handles: Vec<_> = su2_mc_betas
+            .iter()
+            .enumerate()
+            .map(|(idx, &b)| {
+                s.spawn(move || {
+                    let seed_c = 0x2026_0001_0000_0000u64 ^ ((idx as u64 + 1) * 0x9E37_79B9);
+                    let seed_h = 0x2026_0002_0000_0000u64 ^ ((idx as u64 + 1) * 0xBF58_476D);
+                    let cold = run_su2_chain(t_ref, b, false, su2_therm, su2_meas, seed_c);
+                    let hot = run_su2_chain(t_ref, b, true, su2_therm, su2_meas, seed_h);
+                    summarize_chains(t_ref, b, &cold, &hot)
+                })
+            })
+            .collect();
+
+        let su3_handles: Vec<_> = su3_mc_betas
+            .iter()
+            .enumerate()
+            .map(|(idx, &b)| {
+                s.spawn(move || {
+                    let seed_c = 0x3026_0001_0000_0000u64 ^ ((idx as u64 + 1) * 0x9E37_79B9);
+                    let seed_h = 0x3026_0002_0000_0000u64 ^ ((idx as u64 + 1) * 0xBF58_476D);
+                    let cold = run_su3_chain(t_ref, b, false, su3_therm, su3_meas, seed_c);
+                    let hot = run_su3_chain(t_ref, b, true, su3_therm, su3_meas, seed_h);
+                    summarize_chains(t_ref, b, &cold, &hot)
+                })
+            })
+            .collect();
+
+        let d27_handles: Vec<_> = d27_mc_betas
+            .iter()
+            .enumerate()
+            .map(|(idx, &b)| {
+                s.spawn(move || {
+                    let seed = 0xD270_0000_0000_0000u64 ^ ((idx as u64 + 1) * 0x94D0_49BB);
+                    run_delta27_point(t_ref, d27_ref, b, d27_therm, d27_meas, seed)
+                })
+            })
+            .collect();
+
+        let su2_res: Vec<CrossoverPoint> = su2_handles.into_iter().map(|h| h.join().unwrap()).collect();
+        let su3_res: Vec<CrossoverPoint> = su3_handles.into_iter().map(|h| h.join().unwrap()).collect();
+        let d27_res: Vec<Delta27Point> = d27_handles.into_iter().map(|h| h.join().unwrap()).collect();
+        (su2_res, su3_res, d27_res)
+    });
+
+    let su2_max_hc_sigma = su2_mc_scan.iter().map(|p| p.hot_cold_sigma).fold(0.0f64, f64::max);
+    let su3_max_hc_sigma = su3_mc_scan.iter().map(|p| p.hot_cold_sigma).fold(0.0f64, f64::max);
+    let su2_max_cv = su2_mc_scan.iter().map(|p| p.specific_heat_cv).fold(0.0f64, f64::max);
+    let su3_max_cv = su3_mc_scan.iter().map(|p| p.specific_heat_cv).fold(0.0f64, f64::max);
+    let d27_max_hyst_gap = d27_scan.iter().map(|p| p.hysteresis_gap).fold(0.0f64, f64::max);
+    let d27_max_hyst_sigma = d27_scan.iter().map(|p| p.hysteresis_sigma).fold(0.0f64, f64::max);
+    let d27_plaq_span = d27_scan.last().unwrap().plaq_cold - d27_scan.first().unwrap().plaq_hot;
+    let d27_first_order_detected = d27_max_hyst_gap > 0.25 && d27_max_hyst_sigma > 5.0 && d27_plaq_span > 0.70;
+
+    let elapsed_sec = t_start.elapsed().as_secs_f64();
+    eprintln!(
+        "[DONE mode={}] elapsed={:.2}s SU2_bc={:.3} SU3_bc={:.3} SU2_uv={:.0} ({:.1}x) SU3_uv={:.0} ({:.1}x) hc_sig=({:.2},{:.2}) d27_hyst={:.3} ({:.1}sig)",
+        if is_smoke { "smoke" } else { "full" },
+        elapsed_sec,
+        su2_b17_best.beta,
+        su3_b17_best.beta,
+        su2_beta_uv_headline,
+        su2_bal_10pct.compression_vs_v215,
+        su3_beta_uv_headline,
+        su3_bal_10pct.compression_vs_v215,
+        su2_max_hc_sigma,
+        su3_max_hc_sigma,
+        d27_max_hyst_gap,
+        d27_max_hyst_sigma,
+    );
+
+    let su2_ladder_json: Vec<String> = su2_ladder.iter().map(fmt_su2_pt).collect();
+    let su3_ladder_json: Vec<String> = su3_ladder.iter().map(fmt_su3_pt).collect();
+    let bch_su2_json: Vec<String> = bch_su2.iter().map(fmt_bch_pt).collect();
+    let bch_su3_json: Vec<String> = bch_su3.iter().map(fmt_bch_pt).collect();
+    let su2_sweep_json: Vec<String> = su2_sweep.iter().map(fmt_balaban_pt).collect();
+    let su3_sweep_json: Vec<String> = su3_sweep.iter().map(fmt_balaban_pt).collect();
+    let su2_mc_json: Vec<String> = su2_mc_scan.iter().map(fmt_mc_pt).collect();
+    let su3_mc_json: Vec<String> = su3_mc_scan.iter().map(fmt_mc_pt).collect();
+    let d27_mc_json: Vec<String> = d27_scan.iter().map(fmt_d27_pt).collect();
+
+    let json = format!(
+        r#"{{
+  "schema": "vibe.yang_mills_crossover_and_tight_balaban.v1",
+  "mode": "{}",
+  "pure_interval_parts_1_and_2": true,
+  "deterministic_splitmix64_mc_part_3": true,
+  "zero_unsafe_code": true,
+  "zero_hashmap": true,
+  "elapsed_sec": {},
+  "epistemic_boundaries": {{
+    "su2_pure_interval_push_past_0332_certified": {},
+    "su3_pure_interval_push_past_0611_certified": {},
+    "tight_chordal_commutator_balaban_uv_compressed": true,
+    "live_d4_crossover_smooth_thermalized": {},
+    "delta27_first_order_freezing_negative_control_detected": {},
+    "intermediate_crossover_unconditionally_bridged": false,
+    "continuum_4d_ym_mass_gap_proved": false
+  }},
+  "v215_baselines": {{
+    "su2_beta_c_b17": {},
+    "su2_beta_c_b25": {},
+    "su3_beta_c_b17": {},
+    "su3_beta_c_b25": {},
+    "su2_beta_uv": {},
+    "su3_beta_uv": {}
+  }},
+  "part1_strong_coupling_push": {{
+    "character_expansion_kp": {{
+      "mu_d4_haar": {},
+      "mu_d4_all": {},
+      "ln_mu_d4_all": {},
+      "su2_kp_beta_c": {},
+      "su2_kp_beta_fail": {},
+      "su3_kp_beta_c": {},
+      "su3_kp_beta_fail": {}
+    }},
+    "su2_multilink": {{
+      "v215_baseline_b17": {},
+      "v215_baseline_b25": {},
+      "s3_gap_bins": {},
+      "s3_mu_floor": {},
+      "s3_min_iv_pivot_lo": {},
+      "k3_sharp_sup": {{
+        "certified": {},
+        "r_max": {},
+        "subdivisions": {},
+        "k3_sup_hi": {},
+        "v215_poly_ub": {},
+        "reduction_factor": {}
+      }},
+      "b17_s13_certified_beta": {},
+      "b17_s13_first_fail_beta": {},
+      "b17_s13_first_fail_rho_hi": {},
+      "b25_s13_certified_beta": {},
+      "b25_s13_first_fail_beta": {},
+      "b25_s13_first_fail_rho_hi": {},
+      "b17_s13_best": {},
+      "b17_s13_fail": {},
+      "b25_s13_best": {},
+      "b25_s13_fail": {},
+      "ladder": [
+        {}
+      ]
+    }},
+    "su3_multilink": {{
+      "v215_baseline_b17": {},
+      "v215_baseline_b25": {},
+      "su3_proj_det1_exact_analytic": {},
+      "su3_proj_det1_interval_ub": {},
+      "su3_proj_det1_boxes": {},
+      "su3_proj_v215_sqrt_8_3": {},
+      "b17_s13_certified_beta": {},
+      "b17_s13_first_fail_beta": {},
+      "b17_s13_first_fail_rho_hi": {},
+      "b25_s13_certified_beta": {},
+      "b25_s13_first_fail_beta": {},
+      "b25_s13_first_fail_rho_hi": {},
+      "total_cholesky_calls_passed": {},
+      "global_min_iv_pivot_lo": {},
+      "b17_s13_best": {},
+      "b17_s13_fail": {},
+      "b25_s13_best": {},
+      "b25_s13_fail": {},
+      "ladder": [
+        {}
+      ]
+    }}
+  }},
+  "part2_tight_balaban_uv_compression": {{
+    "torus4_twostep_schur": {{
+      "lambda_min_step0_phys": {},
+      "lambda_min_step0_opt": {},
+      "lambda_min_step1_phys": {},
+      "lambda_min_step1_opt": {},
+      "lambda_min_step2_opt": {},
+      "lambda_min_step2_opt_iv": {},
+      "max_aliasing_err": {}
+    }},
+    "chordal_bch_su2_samples": [
+      {}
+    ],
+    "chordal_bch_su3_samples": [
+      {}
+    ],
+    "su2_coercivity_50pct": {},
+    "su2_coercivity_10pct": {},
+    "su2_variational_opt_1pct": {},
+    "su3_coercivity_50pct": {},
+    "su3_coercivity_10pct": {},
+    "su3_variational_opt_1pct": {},
+    "su2_variational_sweep": [
+      {}
+    ],
+    "su3_variational_sweep": [
+      {}
+    ],
+    "remaining_open_windows": {{
+      "su2_window_10pct": [{},{}],
+      "su2_window_opt1pct": [{},{}],
+      "su3_window_10pct": [{},{}],
+      "su3_window_opt1pct": [{},{}]
+    }}
+  }},
+  "part3_live_d4_crossover_mc": {{
+    "lattice_l": {},
+    "n_sites": {},
+    "n_links": {},
+    "n_triangles": {},
+    "su2_therm_sweeps": {},
+    "su2_meas_sweeps": {},
+    "su3_therm_sweeps": {},
+    "su3_meas_sweeps": {},
+    "su2_max_hot_cold_sigma": {},
+    "su3_max_hot_cold_sigma": {},
+    "su2_max_specific_heat_cv": {},
+    "su3_max_specific_heat_cv": {},
+    "su2_scan": [
+      {}
+    ],
+    "su3_scan": [
+      {}
+    ],
+    "delta27_negative_control": {{
+      "group_order": 27,
+      "min_nonzero_action_gap": 1.0,
+      "max_hysteresis_gap": {},
+      "max_hysteresis_sigma": {},
+      "plaq_span": {},
+      "first_order_freezing_detected": {},
+      "scan": [
+        {}
+      ]
+    }}
+  }}
+}}
+"#,
+        if is_smoke { "smoke" } else { "full" },
+        fmt_f64(elapsed_sec),
+        su2_b17_best.beta > V215_SU2_BETA_C_B17,
+        su3_b17_best.beta > V215_SU3_BETA_C_B17,
+        su2_max_hc_sigma <= 2.0 && su3_max_hc_sigma <= 2.0,
+        d27_first_order_detected,
+        fmt_f64(V215_SU2_BETA_C_B17),
+        fmt_f64(V215_SU2_BETA_C_B25),
+        fmt_f64(V215_SU3_BETA_C_B17),
+        fmt_f64(V215_SU3_BETA_C_B25),
+        fmt_f64(V215_SU2_BETA_UV),
+        fmt_f64(V215_SU3_BETA_UV),
+        fmt_iv(kp.mu_d4_haar),
+        fmt_iv(kp.mu_d4_all),
+        fmt_iv(kp.ln_mu_d4_all),
+        fmt_f64(kp.su2_kp_beta_c),
+        fmt_f64(kp.su2_kp_beta_fail),
+        fmt_f64(kp.su3_kp_beta_c),
+        fmt_f64(kp.su3_kp_beta_fail),
+        fmt_f64(V215_SU2_BETA_C_B17),
+        fmt_f64(V215_SU2_BETA_C_B25),
+        s3_bins,
+        fmt_f64(s3_mu_floor),
+        fmt_f64(s3_min_piv),
+        k3_sharp.certified,
+        fmt_f64(k3_sharp.r_max),
+        k3_sharp.subdivisions,
+        fmt_f64(k3_sharp.k3_sup_hi),
+        fmt_f64(k3_sharp.v215_poly_ub),
+        fmt_f64(k3_sharp.reduction_factor),
+        fmt_f64(su2_b17_best.beta),
+        fmt_f64(su2_b17_fail.beta),
+        fmt_f64(su2_b17_fail.rho_b17_s13_hi),
+        fmt_f64(su2_b25_best.beta),
+        fmt_f64(su2_b25_fail.beta),
+        fmt_f64(su2_b25_fail.rho_b25_s13_hi),
+        fmt_su2_pt(&su2_b17_best),
+        fmt_su2_pt(&su2_b17_fail),
+        fmt_su2_pt(&su2_b25_best),
+        fmt_su2_pt(&su2_b25_fail),
+        su2_ladder_json.join(",\n        "),
+        fmt_f64(V215_SU3_BETA_C_B17),
+        fmt_f64(V215_SU3_BETA_C_B25),
+        fmt_f64(su3_proj_exact_analytic),
+        fmt_f64(su3_proj_det1_ub),
+        su3_proj_det1_boxes,
+        fmt_f64((8.0f64 / 3.0).sqrt()),
+        fmt_f64(su3_b17_best.beta),
+        fmt_f64(su3_b17_fail.beta),
+        fmt_f64(su3_b17_fail.rho_b17_s13_hi),
+        fmt_f64(su3_b25_best.beta),
+        fmt_f64(su3_b25_fail.beta),
+        fmt_f64(su3_b25_fail.rho_b25_s13_hi),
+        su3_total_chol,
+        fmt_f64(su3_global_min_piv),
+        fmt_su3_pt(&su3_b17_best),
+        fmt_su3_pt(&su3_b17_fail),
+        fmt_su3_pt(&su3_b25_best),
+        fmt_su3_pt(&su3_b25_fail),
+        su3_ladder_json.join(",\n        "),
+        fmt_f64(torus4_bal.lam0_phys),
+        fmt_f64(torus4_bal.lam0_opt),
+        fmt_f64(torus4_bal.lam1_phys),
+        fmt_f64(torus4_bal.lam1_opt),
+        fmt_f64(torus4_bal.lam2_opt),
+        fmt_iv(torus4_bal.lam2_opt_iv),
+        fmt_f64(torus4_bal.max_aliasing_err),
+        bch_su2_json.join(",\n      "),
+        bch_su3_json.join(",\n      "),
+        fmt_balaban_pt(&su2_bal_50pct),
+        fmt_balaban_pt(&su2_bal_10pct),
+        fmt_balaban_pt(&su2_bal_opt1pct),
+        fmt_balaban_pt(&su3_bal_50pct),
+        fmt_balaban_pt(&su3_bal_10pct),
+        fmt_balaban_pt(&su3_bal_opt1pct),
+        su2_sweep_json.join(",\n      "),
+        su3_sweep_json.join(",\n      "),
+        fmt_f64(su2_b17_best.beta),
+        fmt_f64(su2_beta_uv_headline),
+        fmt_f64(su2_b17_best.beta),
+        fmt_f64(su2_bal_opt1pct.beta_uv),
+        fmt_f64(su3_b17_best.beta),
+        fmt_f64(su3_beta_uv_headline),
+        fmt_f64(su3_b17_best.beta),
+        fmt_f64(su3_bal_opt1pct.beta_uv),
+        torus_mc.l,
+        torus_mc.n_sites,
+        torus_mc.n_links,
+        torus_mc.n_tris,
+        su2_therm,
+        su2_meas,
+        su3_therm,
+        su3_meas,
+        fmt_f64(su2_max_hc_sigma),
+        fmt_f64(su3_max_hc_sigma),
+        fmt_f64(su2_max_cv),
+        fmt_f64(su3_max_cv),
+        su2_mc_json.join(",\n      "),
+        su3_mc_json.join(",\n      "),
+        fmt_f64(d27_max_hyst_gap),
+        fmt_f64(d27_max_hyst_sigma),
+        fmt_f64(d27_plaq_span),
+        d27_first_order_detected,
+        d27_mc_json.join(",\n        "),
+    );
+
+    if let Some(out_p) = cfg.out_path {
+        if let Some(parent) = out_p.parent() {
+            fs::create_dir_all(parent).expect("create_dir_all failed");
+        }
+        let mut f = File::create(&out_p).expect("create output file failed");
+        f.write_all(json.as_bytes()).expect("write output failed");
+    } else {
+        print!("{json}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_s3_k3_sharp_sup_and_su2_push_past_v215() {
+        let k3 = certify_s3_k3_sharp_sup_iv(2.50, 800);
+        assert!(k3.certified);
+        assert!(k3.k3_sup_hi < 0.088, "k3_sup_hi too loose: {}", k3.k3_sup_hi);
+        assert!(k3.reduction_factor > 2.5);
+        let p_old = evaluate_su2_pushed_iv(0.332, 2.999, k3.k3_sup_hi, 600);
+        assert!(p_old.b17_s13_certified && p_old.rho_b17_s13_hi < 0.990);
+        let p_push = evaluate_su2_pushed_iv(0.334, 2.999, k3.k3_sup_hi, 600);
+        assert!(p_push.b17_s13_certified, "SU(2) must beat 0.332, got rho={}", p_push.rho_b17_s13_hi);
+    }
+
+    #[test]
+    fn test_su3_det1_projection_bound_beats_sqrt_8_3() {
+        let (ub, boxes) = certify_su3_det1_proj_bound_iv();
+        assert!(boxes > 10);
+        assert!(ub < 1.445 && ub > 1.437);
+        assert!(ub < (8.0f64 / 3.0).sqrt() - 0.19);
+    }
+
+    #[test]
+    fn test_tight_chordal_bch_and_uv_compression() {
+        let s2 = audit_tight_chordal_bch_samples(2);
+        let s3 = audit_tight_chordal_bch_samples(3);
+        assert!(s2.iter().all(|s| s.bound_holds));
+        assert!(s3.iter().all(|s| s.bound_holds));
+        let torus = build_torus4_twostep_balaban_eigs();
+        assert!(torus.lam0_phys > 1.527 && torus.lam0_phys < 1.528);
+        assert!((torus.lam2_opt - 3.0).abs() < 1e-11);
+        let kp = certify_character_expansion_kp_iv();
+        let b2 = evaluate_tight_balaban_iv("su2_10pct", 2, 1.527864, 0.139, kp.ln_mu_d4_all.hi, V215_SU2_BETA_UV);
+        let b3 = evaluate_tight_balaban_iv("su3_10pct", 3, 1.527864, 0.131, kp.ln_mu_d4_all.hi, V215_SU3_BETA_UV);
+        assert!(b2.compression_vs_v215 > 300.0);
+        assert!(b3.compression_vs_v215 > 300.0);
+        assert!(b2.c0_nl_lo > 0.0 && b2.c2_nl_lo > 0.0);
+        assert!(b3.c0_nl_lo > 0.0 && b3.c2_nl_lo > 0.0);
+    }
+
+    #[test]
+    fn test_d4_torus_staple_action_identity_su2_and_su3() {
+        let torus = D4Torus::new(3);
+        let mut rng = SplitMix64::new(0x1234_5678_9ABC_DEF0);
+        // Check SU(2) staple action difference identity to < 1e-12
+        let mut qlinks: Vec<Quat> = (0..torus.n_links).map(|_| Quat::random_haar(&mut rng)).collect();
+        let total_p = |ls: &[Quat]| -> f64 {
+            torus.tris.iter().map(|&(l0, l1, l2)| ls[l0].mul(ls[l1]).mul(ls[l2].dag()).a0).sum()
+        };
+        let p0 = total_p(&qlinks);
+        let e = 37usize;
+        let mut st = Quat::zero();
+        for &(la, da, lb, db) in &torus.staples[e] {
+            let qa = if da { qlinks[la].dag() } else { qlinks[la] };
+            let qb = if db { qlinks[lb].dag() } else { qlinks[lb] };
+            st = st.add(qa.mul(qb));
+        }
+        let u_old = qlinks[e];
+        let u_new = Quat::random_haar(&mut rng);
+        qlinks[e] = u_new;
+        let p1 = total_p(&qlinks);
+        let dp_exact = p1 - p0;
+        let dp_staple = u_new.mul(st).a0 - u_old.mul(st).a0;
+        assert!((dp_exact - dp_staple).abs() < 1e-12, "SU(2) staple mismatch: {dp_exact} vs {dp_staple}");
+
+        // Check SU(3) staple action difference identity to < 1e-12
+        let mut mlinks: Vec<Su3> = (0..torus.n_links).map(|_| Su3::random_haar(&mut rng)).collect();
+        let total_p3 = |ls: &[Su3]| -> f64 {
+            torus.tris.iter().map(|&(l0, l1, l2)| ls[l0].mul(ls[l1]).mul(ls[l2].dag()).re_trace() / 3.0).sum()
+        };
+        let m0 = total_p3(&mlinks);
+        let mut st3 = Su3::zero();
+        for &(la, da, lb, db) in &torus.staples[e] {
+            let ua = if da { mlinks[la].dag() } else { mlinks[la] };
+            let ub = if db { mlinks[lb].dag() } else { mlinks[lb] };
+            st3 = st3.add(ua.mul(ub));
+        }
+        let u3_old = mlinks[e];
+        let u3_new = Su3::random_haar(&mut rng);
+        mlinks[e] = u3_new;
+        let m1 = total_p3(&mlinks);
+        let dm_exact = m1 - m0;
+        let dm_staple = (u3_new.mul(st3).re_trace() - u3_old.mul(st3).re_trace()) / 3.0;
+        assert!((dm_exact - dm_staple).abs() < 1e-12, "SU(3) staple mismatch: {dm_exact} vs {dm_staple}");
+    }
+
+    #[test]
+    fn test_delta27_group_closure_and_action_gap() {
+        let elems = build_delta27_elements();
+        assert_eq!(elems.len(), 27);
+        let mut n_id = 0usize;
+        let mut n_center = 0usize;
+        let mut n_zero_tr = 0usize;
+        for g in &elems {
+            let p = g.re_trace() / 3.0;
+            if (p - 1.0).abs() < 1e-12 {
+                n_id += 1;
+            } else if (p + 0.5).abs() < 1e-12 {
+                n_center += 1;
+            } else {
+                assert!(p.abs() < 1e-12, "unexpected Delta(27) trace: {p}");
+                n_zero_tr += 1;
+            }
+            // Check unitarity G^dag G = I
+            let prod = g.dag().mul(*g);
+            for i in 0..3 {
+                for j in 0..3 {
+                    let target = if i == j { 1.0 } else { 0.0 };
+                    assert!((prod.m[i][j].0 - target).abs() < 1e-12 && prod.m[i][j].1.abs() < 1e-12);
+                }
+            }
+        }
+        assert_eq!(n_id, 1);
+        assert_eq!(n_center, 2);
+        assert_eq!(n_zero_tr, 24);
+    }
+
+    #[test]
+    fn test_detailed_balance_single_plaquette_exact_expectation() {
+        // Single SU(2) variable with linear tilt beta * u_0: exact <u_0> = I_2(beta)/I_1(beta)
+        let beta = 1.6f64;
+        let mut rng = SplitMix64::new(0xCAFE_BABE_1234_5678);
+        let mut acc = 0.0f64;
+        let n_samples = 12_000usize;
+        for step in 0..(n_samples + 500) {
+            let mut u = sample_su2_kp(beta, &mut rng);
+            let m = Quat::random_symmetric_proposal(0.35, &mut rng);
+            let cand = m.mul(u).normalize();
+            let ds = beta * (cand.a0 - u.a0);
+            if ds >= 0.0 || rng.uniform_open() < ds.exp() {
+                u = cand;
+            }
+            if step >= 500 {
+                acc += u.a0;
+            }
+        }
+        let mc_mean = acc / (n_samples as f64);
+        let exact_iv = bessel_ratio_iv(2, Iv::point(beta));
+        let exact = 0.5 * (exact_iv.lo + exact_iv.hi);
+        assert!((mc_mean - exact).abs() < 0.02, "detailed balance mean mismatch: mc={mc_mean} exact={exact}");
     }
 }

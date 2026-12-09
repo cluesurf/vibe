@@ -36,6 +36,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process;
+use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -1580,17 +1581,17 @@ fn eval_4d_d4_berry_single(
 }
 
 /// Evaluate live 4D D_4 Luscher Berry curvature & exact O(eps) anomaly cocycle dF_{st}/deps|_{eps=0}
-/// for a multi-species 4D Weyl representation `(chirality, charge, multiplicity)`.
+/// for a multi-species 4D Weyl representation `(chirality, q_num, q_den, multiplicity)` where `q = q_num / q_den`.
 fn evaluate_4d_luscher_set(
     label: &str,
     charges_summary: &str,
     expected_anomaly_free: bool,
-    species: &[(i32, i32, i32)], // (chirality, q, multiplicity)
+    species: &[(i32, i32, i32, i32)], // (chirality, q_num, q_den, multiplicity)
     torus: &D4Torus,
     gammas: &[[[C64; 4]; 4]; 5],
     eps_finite: f64,
-    cache_finite: &mut BTreeMap<(i32, i32), (f64, f64, f64)>,
-    cache_cocycle: &mut BTreeMap<(i32, i32), f64>,
+    cache_finite: &mut BTreeMap<(i32, i32, i32), (f64, f64, f64)>,
+    cache_cocycle: &mut BTreeMap<(i32, i32, i32), f64>,
 ) -> LuscherSetResult {
     let mut alg_sum = 0_i64;
     let mut tot_re = 0.0_f64;
@@ -1601,20 +1602,20 @@ fn evaluate_4d_luscher_set(
     // 6th-order Richardson derivative at uniform physical link-phase steps theta = q * eps in {0.04, 0.02, 0.01}
     // so every charge q probes the exact same smooth gauge phase with O(theta^6) < 1e-14 truncation.
     let theta0 = 0.04_f64;
-    for &(chi, q_int, mult) in species {
-        let q64 = q_int as i64;
+    for &(chi, q_num, q_den, mult) in species {
+        let q64 = q_num as i64;
         alg_sum += (mult as i64) * (chi as i64) * q64 * q64 * q64;
-        if q_int == 0 {
+        if q_num == 0 {
             continue;
         }
-        let key = (chi, q_int);
+        let qf = (q_num as f64) / (q_den as f64);
+        let key = (chi, q_num, q_den);
         let (f_re, f_im, barg) = *cache_finite.entry(key).or_insert_with(|| {
             let (re, im, bg) =
-                eval_4d_d4_berry_single(torus, gammas, chi, q_int as f64, eps_finite, Some(1e-3));
+                eval_4d_d4_berry_single(torus, gammas, chi, qf, eps_finite, Some(1e-3));
             (re, im, bg.unwrap())
         });
         let cocycle = *cache_cocycle.entry(key).or_insert_with(|| {
-            let qf = q_int as f64;
             let h1 = theta0 / qf.abs();
             let h2 = 0.5 * h1;
             let h3 = 0.25 * h1;
@@ -3205,31 +3206,16 @@ struct ParityMicroBenchmark {
 }
 
 fn run_parity_micro_benchmark(
-    gammas_4d: &[[[C64; 4]; 4]; 5],
+    ov_p1: &OverlapAuditRow,
+    ov_m1: &OverlapAuditRow,
+    ov_0: &OverlapAuditRow,
+    l2_weyl: &LuscherSetResult,
+    l2_3450: &LuscherSetResult,
+    l4_w1: &LuscherSetResult,
+    l4_sm16: &LuscherSetResult,
+    l4_sm15: &LuscherSetResult,
     oct_gammas: &[[[f64; 8]; 8]; 7],
 ) -> ParityMicroBenchmark {
-    let torus = D4Torus::new([4, 2, 4, 2]);
-    let links_p1 = build_u1_constant_flux_links([4, 2, 4, 2], 1, -1, 1.0, 0.0, 0.0);
-    let links_m1 = build_u1_constant_flux_links([4, 2, 4, 2], 1, 1, 1.0, 0.0, 0.0);
-    let links_0 = build_u1_constant_flux_links([4, 2, 4, 2], 0, 0, 1.0, 0.0, 0.0);
-    let hw_p1 = build_d4_hw_u1(&torus, &links_p1, 1.0, 1.0, gammas_4d);
-    let hw_m1 = build_d4_hw_u1(&torus, &links_m1, 1.0, 1.0, gammas_4d);
-    let hw_0 = build_d4_hw_u1(&torus, &links_0, 1.0, 1.0, gammas_4d);
-    let ov_p1 = evaluate_overlap_operator("parity_p1", "U(1)", [4, 2, 4, 2], 32, 1, 1, &hw_p1, 1.0);
-    let ov_m1 = evaluate_overlap_operator("parity_m1", "U(1)", [4, 2, 4, 2], 32, 1, -1, &hw_m1, 1.0);
-    let ov_0 = evaluate_overlap_operator("parity_0", "U(1)", [4, 2, 4, 2], 32, 1, 0, &hw_0, 1.0);
-
-    let l2_weyl = evaluate_2d_luscher_set("w1", "q=1", false, &[(1, 1)], 4);
-    let l2_3450 = evaluate_2d_luscher_set("3450", "3-4-5-0", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], 4);
-
-    let mut c_fin = BTreeMap::new();
-    let mut c_coc = BTreeMap::new();
-    let sm16: &[(i32, i32, i32)] = &[(1, 1, 6), (1, -4, 3), (1, 2, 3), (1, -3, 2), (1, 6, 1), (1, 0, 1)];
-    let sm15: &[(i32, i32, i32)] = &[(1, 1, 6), (1, -4, 3), (1, 2, 3), (1, -3, 2), (1, 0, 1)];
-    let l4_w1 = evaluate_4d_luscher_set("w1", "q=1", false, &[(1, 1, 1)], &torus, gammas_4d, 0.02, &mut c_fin, &mut c_coc);
-    let l4_sm16 = evaluate_4d_luscher_set("sm16", "SM16", true, sm16, &torus, gammas_4d, 0.02, &mut c_fin, &mut c_coc);
-    let l4_sm15 = evaluate_4d_luscher_set("sm15", "SM15", false, sm15, &torus, gammas_4d, 0.02, &mut c_fin, &mut c_coc);
-
     let lat = SmgLattice::new_2d(4);
     let mut rng = SplitMix64::new(0x2026_0002);
     let mut cfg = SmgFieldConfig::random(&lat, &mut rng);
@@ -3409,139 +3395,216 @@ fn main() {
     let mode = if is_smoke { "smoke" } else { "full" };
     let gammas_4d = build_dirac_gammas_4d();
     let oct_gammas = build_oct_gammas();
-
-    // =============================================================================================
-    // PART 1: 4D D_4 NEUBERGER OVERLAP & ATIYAH-SINGER INDEX ON LIVE INSTANTON BACKGROUNDS
-    // =============================================================================================
-    // With gamma_5 = +gamma_0 gamma_1 gamma_2 gamma_3 = diag(+1,+1,-1,-1), the Euclidean
-    // Atiyah-Singer index theorem gives ind(D_ov) = n_+ - n_- = Q_top = -m01 * m23.
     let torus_4d = D4Torus::new([4, 2, 4, 2]);
-    let mut overlap_audits = Vec::new();
-    for &(lbl, m01, m23, smooth) in &[
-        ("d4_u1_q_plus1", 1, -1, 0.0),
-        ("d4_u1_q_minus1", 1, 1, 0.0),
-        ("d4_u1_q_zero", 0, 0, 0.0),
-        ("d4_u1_q_plus1_perturbed", 1, -1, 0.12),
-    ] {
-        let links = build_u1_constant_flux_links([4, 2, 4, 2], m01, m23, 1.0, smooth, 0.0);
-        let hw = build_d4_hw_u1(&torus_4d, &links, 1.0, 1.0, &gammas_4d);
-        overlap_audits.push(evaluate_overlap_operator(
-            lbl, "U(1)", [4, 2, 4, 2], 32, 1, -(m01 * m23), &hw, 1.0,
-        ));
-    }
-    if !is_smoke {
-        // Non-Abelian gauge-transformed & smoothly perturbed SU(2) topological backgrounds
-        for &(lbl, m01, m23, pert, seed) in &[
-            ("d4_su2_q_plus2_gauged", 1, -1, 0.08, 0x9001_u64),
-            ("d4_su2_q_minus2_gauged", 1, 1, 0.08, 0x9002_u64),
-            ("d4_su2_q_zero_gauged", 0, 0, 0.08, 0x9003_u64),
-        ] {
-            let links = build_su2_topological_links([4, 2, 4, 2], m01, m23, pert, seed);
-            let hw = build_d4_hw_su2(&torus_4d, &links, 1.0, 1.0, &gammas_4d);
-            overlap_audits.push(evaluate_overlap_operator(
-                lbl, "SU(2)", [4, 2, 4, 2], 32, 2, -2 * m01 * m23, &hw, 1.0,
-            ));
-        }
-    }
-
-    // =============================================================================================
-    // PART 2: LIVE LUSCHER CHIRAL FERMION MEASURE BERRY CURVATURE & ANOMALY CANCELLATION
-    // =============================================================================================
-    let l2d = if is_smoke { 4 } else { 6 };
-    let luscher_2d_sets = vec![
-        evaluate_2d_luscher_set("2d_3450_anomaly_free", "L:(3,4) R:(5,0)", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], l2d),
-        evaluate_2d_luscher_set("2d_single_weyl_anomalous", "L:(1)", false, &[(1, 1)], l2d),
-        evaluate_2d_luscher_set("2d_3440_anomalous", "L:(3,4) R:(4,0)", false, &[(1, 3), (1, 4), (-1, 4), (-1, 0)], l2d),
-        evaluate_2d_luscher_set("2d_vector_dirac_pair", "L:(1) R:(1)", true, &[(1, 1), (-1, 1)], l2d),
-    ];
-
-    let mut c_fin = BTreeMap::new();
-    let mut c_coc = BTreeMap::new();
-    let eps_4d = 0.02;
-    let sm16: &[(i32, i32, i32)] = &[(1, 1, 6), (1, -4, 3), (1, 2, 3), (1, -3, 2), (1, 6, 1), (1, 0, 1)];
-    let sm15: &[(i32, i32, i32)] = &[(1, 1, 6), (1, -4, 3), (1, 2, 3), (1, -3, 2), (1, 0, 1)];
-    let luscher_4d_sets = vec![
-        evaluate_4d_luscher_set("4d_sm16_anomaly_free", "6Y:{+1^6,-4^3,+2^3,-3^2,+6^1,0^1}", true, sm16, &torus_4d, &gammas_4d, eps_4d, &mut c_fin, &mut c_coc),
-        evaluate_4d_luscher_set("4d_sm15_anomalous_missing_eR", "6Y:{+1^6,-4^3,+2^3,-3^2,0^1}", false, sm15, &torus_4d, &gammas_4d, eps_4d, &mut c_fin, &mut c_coc),
-        evaluate_4d_luscher_set("4d_single_weyl_anomalous", "q=+1", false, &[(1, 1, 1)], &torus_4d, &gammas_4d, eps_4d, &mut c_fin, &mut c_coc),
-        evaluate_4d_luscher_set("4d_vector_dirac_pair", "L:(+1) R:(+1)", true, &[(1, 1, 1), (-1, 1, 1)], &torus_4d, &gammas_4d, eps_4d, &mut c_fin, &mut c_coc),
-    ];
-
-    // =============================================================================================
-    // PART 3: SIMULTANEOUSLY DYNAMICALLY GAUGED SU(2) x Spin(7) UNQUENCHED CHIRAL SMG HMC
-    // =============================================================================================
+    let torus_ref = &torus_4d;
+    let g4_ref = &gammas_4d;
+    let oct_ref = &oct_gammas;
     let lat4 = SmgLattice::new_2d(4);
     let lat3d = SmgLattice::new_3d(2, 2, 2);
-    let (g_fd_err, r_fd_err, rev_err, rev_dh, schur_dense_err) =
-        run_hmc_integrity_audit(&lat4, &oct_gammas);
 
-    let (n_therm, n_meas, n_skip) = if is_smoke { (6, 16, 1) } else { (16, 64, 2) };
-    let g_values: &[f64] = &[0.0, 0.5, 1.5, 2.5, 3.0];
+    let (
+        overlap_audits,
+        luscher_2d_sets,
+        luscher_2d_parity,
+        luscher_4d_sets,
+        hmc_integrity,
+        smg_4x4_quenched,
+        smg_4x4_unquenched,
+        smg_2x2x2_unquenched,
+        gs_higgs_control,
+        gs_explicit_control,
+    ) = thread::scope(|s| {
+        // Thread 1: Part 1 — 4D D_4 Neuberger Overlap & Atiyah-Singer Index
+        let h_ov = s.spawn(|| {
+            let u1_specs: &[(&str, i32, i32, f64)] = &[
+                ("d4_u1_q_plus1", 1, -1, 0.0),
+                ("d4_u1_q_minus1", 1, 1, 0.0),
+                ("d4_u1_q_zero", 0, 0, 0.0),
+                ("d4_u1_q_plus1_perturbed", 1, -1, 0.12),
+            ];
+            let mut out: Vec<OverlapAuditRow> = thread::scope(|s2| {
+                let mut hs = Vec::new();
+                for &(lbl, m01, m23, smooth) in u1_specs {
+                    hs.push(s2.spawn(move || {
+                        let links = build_u1_constant_flux_links([4, 2, 4, 2], m01, m23, 1.0, smooth, 0.0);
+                        let hw = build_d4_hw_u1(torus_ref, &links, 1.0, 1.0, g4_ref);
+                        evaluate_overlap_operator(lbl, "U(1)", [4, 2, 4, 2], 32, 1, -(m01 * m23), &hw, 1.0)
+                    }));
+                }
+                if !is_smoke {
+                    let su2_specs: &[(&str, i32, i32, f64, u64)] = &[
+                        ("d4_su2_q_plus2_gauged", 1, -1, 0.08, 0x9001_u64),
+                        ("d4_su2_q_minus2_gauged", 1, 1, 0.08, 0x9002_u64),
+                        ("d4_su2_q_zero_gauged", 0, 0, 0.08, 0x9003_u64),
+                    ];
+                    for &(lbl, m01, m23, pert, seed) in su2_specs {
+                        hs.push(s2.spawn(move || {
+                            let links = build_su2_topological_links([4, 2, 4, 2], m01, m23, pert, seed);
+                            let hw = build_d4_hw_su2(torus_ref, &links, 1.0, 1.0, g4_ref);
+                            evaluate_overlap_operator(lbl, "SU(2)", [4, 2, 4, 2], 32, 2, -2 * m01 * m23, &hw, 1.0)
+                        }));
+                    }
+                }
+                hs.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            out.shrink_to_fit();
+            out
+        });
 
-    let mut smg_4x4_unquenched = Vec::new();
-    let mut smg_4x4_quenched = Vec::new();
-    for (idx, &g_val) in g_values.iter().enumerate() {
-        let base_seed = 0x5000_0000_u64 + (idx as u64) * 1000;
-        smg_4x4_quenched.push(run_smg_ensemble(
-            &format!("4x4_quenched_g{:.1}", g_val),
-            &lat4,
-            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: false },
-            &oct_gammas,
-            n_therm,
-            n_meas,
-            n_skip,
-            base_seed + 1,
-        ));
-        smg_4x4_unquenched.push(run_smg_ensemble(
-            &format!("4x4_unquenched_g{:.1}", g_val),
-            &lat4,
-            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
-            &oct_gammas,
-            n_therm,
-            n_meas,
-            n_skip,
-            base_seed + 2,
-        ));
-    }
+        // Thread 2: Part 2 — Live Luscher Berry Curvature (2D + 4D D_4 with parallel distinct charges)
+        let h_lusch = s.spawn(|| {
+            let l2d = if is_smoke { 4 } else { 6 };
+            let l2_sets = vec![
+                evaluate_2d_luscher_set("2d_3450_anomaly_free", "L:(3,4) R:(5,0)", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], l2d),
+                evaluate_2d_luscher_set("2d_single_weyl_anomalous", "L:(1)", false, &[(1, 1)], l2d),
+                evaluate_2d_luscher_set("2d_3440_anomalous", "L:(3,4) R:(4,0)", false, &[(1, 3), (1, 4), (-1, 4), (-1, 0)], l2d),
+                evaluate_2d_luscher_set("2d_vector_dirac_pair", "L:(1) R:(1)", true, &[(1, 1), (-1, 1)], l2d),
+            ];
+            let l2_parity = if l2d == 4 {
+                (l2_sets[1].clone(), l2_sets[0].clone())
+            } else {
+                (
+                    evaluate_2d_luscher_set("w1", "q=1", false, &[(1, 1)], 4),
+                    evaluate_2d_luscher_set("3450", "3-4-5-0", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], 4),
+                )
+            };
 
-    let mut smg_2x2x2_unquenched = Vec::new();
-    let g_3d_vals: &[f64] = if is_smoke { &[0.0, 2.5] } else { &[0.0, 0.5, 1.5, 2.5, 3.0] };
-    for (idx, &g_val) in g_3d_vals.iter().enumerate() {
-        smg_2x2x2_unquenched.push(run_smg_ensemble(
-            &format!("2x2x2_unquenched_g{:.1}", g_val),
-            &lat3d,
-            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
-            &oct_gammas,
-            n_therm,
-            n_meas,
-            n_skip,
-            0x6000_0000_u64 + (idx as u64) * 1000,
-        ));
-    }
+            let eps_4d = 0.05;
+            let distinct_4d: &[(i32, i32, i32)] = &[
+                (1, 1, 6), (1, -4, 6), (1, 2, 6), (1, -3, 6), (1, 6, 6), (1, 1, 1), (-1, 1, 1),
+            ];
+            let computed: Vec<((i32, i32, i32), (f64, f64, f64), f64)> = thread::scope(|s2| {
+                let mut hs = Vec::new();
+                for &(chi, qn, qd) in distinct_4d {
+                    hs.push(s2.spawn(move || {
+                        let qf = (qn as f64) / (qd as f64);
+                        let (re, im, bg) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, eps_4d, Some(1e-3));
+                        let theta0 = 0.04_f64;
+                        let h1 = theta0 / qf.abs();
+                        let h2 = 0.5 * h1;
+                        let h3 = 0.25 * h1;
+                        let (fp1, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h1, None);
+                        let (fm1, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h1, None);
+                        let (fp2, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h2, None);
+                        let (fm2, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h2, None);
+                        let (fp3, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h3, None);
+                        let (fm3, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h3, None);
+                        let d1 = (fp1 - fm1) / (2.0 * h1);
+                        let d2 = (fp2 - fm2) / (2.0 * h2);
+                        let d3 = (fp3 - fm3) / (2.0 * h3);
+                        let r12 = (4.0 * d2 - d1) / 3.0;
+                        let r23 = (4.0 * d3 - d2) / 3.0;
+                        let coc = (16.0 * r23 - r12) / 15.0;
+                        ((chi, qn, qd), (re, im, bg.unwrap()), coc)
+                    }));
+                }
+                hs.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            let mut c_fin = BTreeMap::new();
+            let mut c_coc = BTreeMap::new();
+            for (k, fin, coc) in computed {
+                c_fin.insert(k, fin);
+                c_coc.insert(k, coc);
+            }
+            let sm16: &[(i32, i32, i32, i32)] = &[
+                (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 6, 6, 1), (1, 0, 6, 1),
+            ];
+            let sm15: &[(i32, i32, i32, i32)] = &[
+                (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 0, 6, 1),
+            ];
+            let l4_sets = vec![
+                evaluate_4d_luscher_set("4d_sm16_anomaly_free", "Y:{+1/6^6,-2/3^3,+1/3^3,-1/2^2,+1^1,0^1}", true, sm16, torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+                evaluate_4d_luscher_set("4d_sm15_anomalous_missing_eR", "Y:{+1/6^6,-2/3^3,+1/3^3,-1/2^2,0^1}", false, sm15, torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+                evaluate_4d_luscher_set("4d_single_weyl_anomalous", "Y=+1", false, &[(1, 1, 1, 1)], torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+                evaluate_4d_luscher_set("4d_vector_dirac_pair", "L:(+1) R:(+1)", true, &[(1, 1, 1, 1), (-1, 1, 1, 1)], torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+            ];
+            (l2_sets, l2_parity, l4_sets)
+        });
 
-    // Golterman-Shamir broken-phase positive controls at beta_g = 2.0, g_smg = 2.5
-    let gs_higgs_control = run_smg_ensemble(
-        "4x4_golterman_shamir_higgs_kappa4",
-        &lat4,
-        SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 4.0, m_break: 0.0, h_pin: 0.05, dynamical: true },
+        // Thread 3: Part 3 — Simultaneously Dynamically Gauged SU(2) x Spin(7) Unquenched SMG HMC
+        let h_smg = s.spawn(|| {
+            let (n_therm, n_meas, n_skip) = if is_smoke { (4, 12, 1) } else { (16, 64, 2) };
+            let g_values: &[f64] = &[0.0, 0.5, 1.5, 2.5, 3.0];
+            let g_3d_vals: &[f64] = if is_smoke { &[0.0, 2.5] } else { &[0.0, 0.5, 1.5, 2.5, 3.0] };
+            thread::scope(|s2| {
+                let h_int = s2.spawn(|| run_hmc_integrity_audit(&lat4, oct_ref));
+                let mut h_q4 = Vec::new();
+                let mut h_u4 = Vec::new();
+                for (idx, &g_val) in g_values.iter().enumerate() {
+                    let base_seed = 0x5000_0000_u64 + (idx as u64) * 1000;
+                    h_q4.push(s2.spawn(move || {
+                        run_smg_ensemble(
+                            &format!("4x4_quenched_g{:.1}", g_val),
+                            &lat4,
+                            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: false },
+                            oct_ref, n_therm, n_meas, n_skip, base_seed + 1,
+                        )
+                    }));
+                    h_u4.push(s2.spawn(move || {
+                        run_smg_ensemble(
+                            &format!("4x4_unquenched_g{:.1}", g_val),
+                            &lat4,
+                            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
+                            oct_ref, n_therm, n_meas, n_skip, base_seed + 2,
+                        )
+                    }));
+                }
+                let mut h_u3 = Vec::new();
+                for (idx, &g_val) in g_3d_vals.iter().enumerate() {
+                    h_u3.push(s2.spawn(move || {
+                        run_smg_ensemble(
+                            &format!("2x2x2_unquenched_g{:.1}", g_val),
+                            &lat3d,
+                            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
+                            oct_ref, n_therm, n_meas, n_skip, 0x6000_0000_u64 + (idx as u64) * 1000,
+                        )
+                    }));
+                }
+                let h_gs1 = s2.spawn(|| {
+                    run_smg_ensemble(
+                        "4x4_golterman_shamir_higgs_kappa4",
+                        &lat4,
+                        SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 4.0, m_break: 0.0, h_pin: 0.05, dynamical: true },
+                        oct_ref, n_therm, n_meas, n_skip, 0x7000_0001,
+                    )
+                });
+                let h_gs2 = s2.spawn(|| {
+                    run_smg_ensemble(
+                        "4x4_golterman_shamir_explicit_mbreak06",
+                        &lat4,
+                        SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.6, h_pin: 0.0, dynamical: true },
+                        oct_ref, n_therm, n_meas, n_skip, 0x7000_0002,
+                    )
+                });
+                (
+                    h_int.join().unwrap(),
+                    h_q4.into_iter().map(|h| h.join().unwrap()).collect::<Vec<_>>(),
+                    h_u4.into_iter().map(|h| h.join().unwrap()).collect::<Vec<_>>(),
+                    h_u3.into_iter().map(|h| h.join().unwrap()).collect::<Vec<_>>(),
+                    h_gs1.join().unwrap(),
+                    h_gs2.join().unwrap(),
+                )
+            })
+        });
+
+        let ov = h_ov.join().unwrap();
+        let (l2, l2p, l4) = h_lusch.join().unwrap();
+        let (hi, q4, u4, u3, gs1, gs2) = h_smg.join().unwrap();
+        (ov, l2, l2p, l4, hi, q4, u4, u3, gs1, gs2)
+    });
+
+    let (g_fd_err, r_fd_err, rev_err, rev_dh, schur_dense_err) = hmc_integrity;
+    let parity = run_parity_micro_benchmark(
+        &overlap_audits[0],
+        &overlap_audits[1],
+        &overlap_audits[2],
+        &luscher_2d_parity.0,
+        &luscher_2d_parity.1,
+        &luscher_4d_sets[2],
+        &luscher_4d_sets[0],
+        &luscher_4d_sets[1],
         &oct_gammas,
-        n_therm,
-        n_meas,
-        n_skip,
-        0x7000_0001,
     );
-    let gs_explicit_control = run_smg_ensemble(
-        "4x4_golterman_shamir_explicit_mbreak06",
-        &lat4,
-        SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.6, h_pin: 0.0, dynamical: true },
-        &oct_gammas,
-        n_therm,
-        n_meas,
-        n_skip,
-        0x7000_0002,
-    );
-
-    let parity = run_parity_micro_benchmark(&gammas_4d, &oct_gammas);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     let ov_json = overlap_audits.iter().map(overlap_row_json).collect::<Vec<_>>().join(",");
@@ -3656,10 +3719,14 @@ mod tests {
         let torus = D4Torus::new([4, 2, 4, 2]);
         let mut cf = BTreeMap::new();
         let mut cc = BTreeMap::new();
-        let sm16: &[(i32, i32, i32)] = &[(1, 1, 6), (1, -4, 3), (1, 2, 3), (1, -3, 2), (1, 6, 1), (1, 0, 1)];
-        let sm15: &[(i32, i32, i32)] = &[(1, 1, 6), (1, -4, 3), (1, 2, 3), (1, -3, 2), (1, 0, 1)];
-        let r16 = evaluate_4d_luscher_set("sm16", "SM16", true, sm16, &torus, &g, 0.02, &mut cf, &mut cc);
-        let r15 = evaluate_4d_luscher_set("sm15", "SM15", false, sm15, &torus, &g, 0.02, &mut cf, &mut cc);
+        let sm16: &[(i32, i32, i32, i32)] = &[
+            (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 6, 6, 1), (1, 0, 6, 1),
+        ];
+        let sm15: &[(i32, i32, i32, i32)] = &[
+            (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 0, 6, 1),
+        ];
+        let r16 = evaluate_4d_luscher_set("sm16", "SM16", true, sm16, &torus, &g, 0.05, &mut cf, &mut cc);
+        let r15 = evaluate_4d_luscher_set("sm15", "SM15", false, sm15, &torus, &g, 0.05, &mut cf, &mut cc);
         assert!(r16.anomaly_cocycle_re.abs() < 1e-12, "SM16 cocycle {}", r16.anomaly_cocycle_re);
         assert!(r15.anomaly_cocycle_re.abs() > 1e-2, "SM15 cocycle {}", r15.anomaly_cocycle_re);
     }

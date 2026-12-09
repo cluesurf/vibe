@@ -433,11 +433,15 @@ private theorem pfyk_H_nu_omega_gcp :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [pfykRhoT, Matrix.mul_apply, Matrix.transpose_apply,
-      Matrix.diagonal_apply, pfyk_conj_omegaC, pfyk_conj_omegaC2] <;>
-    simp only [omegaC2_eq] <;> ring_nf <;>
-    simp only [pfyk_omegaC_sq_eq] <;> try ring
-  · left; trivial
-  · left; trivial
+      Matrix.diagonal_apply, pfyk_conj_omegaC, pfyk_conj_omegaC2]
+  · simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · left; simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · left; simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
+  · simp only [omegaC2_eq]; ring_nf; simp only [pfyk_omegaC_sq_eq]; ring
 
 /-- Headline Theorem 2 (Exact Generalized-CP Fixed-Point Jarlskog Vanishing `J_CP = 0`):
 Scope: Proves exact vanishing of the Jarlskog CP-violation invariant at every CP-symmetric fixed

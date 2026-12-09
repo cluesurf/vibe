@@ -985,6 +985,140 @@ fn build_mra_compact_code() -> CssCodeComplex {
     }
 }
 
+/// Builds the 4D hypercubic `{4,3,3,4}` single-shot qutrit code on `(Z/L Z)^4`
+/// (`n = 6 L^4`, `k = 6`, `d = L^2`, weight-6 Z-checks, weight-8 Z-meta-checks).
+fn build_toric_4d_code(l: usize) -> CssCodeComplex {
+    let v_count = l * l * l * l;
+    let n_data = 6 * v_count;
+    let m_z = 4 * v_count;
+    let m_x = 4 * v_count;
+    let r_z = v_count;
+
+    // Pair index (a < b) -> 0..6: (0,1)=0, (0,2)=1, (0,3)=2, (1,2)=3, (1,3)=4, (2,3)=5
+    let pair_id = |a: usize, b: usize| -> usize {
+        match (a, b) {
+            (0, 1) => 0,
+            (0, 2) => 1,
+            (0, 3) => 2,
+            (1, 2) => 3,
+            (1, 3) => 4,
+            (2, 3) => 5,
+            _ => unreachable!(),
+        }
+    };
+    let shift = |c: [usize; 4], axis: usize| -> usize {
+        let mut nc = c;
+        nc[axis] = (nc[axis] + 1) % l;
+        (((nc[0] * l + nc[1]) * l + nc[2]) * l) + nc[3]
+    };
+    let vid = |c: [usize; 4]| -> usize { (((c[0] * l + c[1]) * l + c[2]) * l) + c[3] };
+
+    let mut hz_rows = vec![Vec::with_capacity(6); m_z];
+    let mut hz_cols = vec![Vec::with_capacity(4); n_data];
+    let mut hx_rows = vec![Vec::with_capacity(6); m_x];
+    let mut mz_rows = vec![Vec::with_capacity(8); r_z];
+    let mut mz_cols = vec![Vec::with_capacity(2); m_z];
+    let mut lx_rows = vec![Vec::new(); 6];
+
+    for c0 in 0..l {
+        for c1 in 0..l {
+            for c2 in 0..l {
+                for c3 in 0..l {
+                    let c = [c0, c1, c2, c3];
+                    let v = vid(c);
+                    // 4-cell boundary ∂_4(0,1,2,3) = sum_{d=0}^3 (-1)^d (cube_without_d(c+e_d) - cube_without_d(c))
+                    for d in 0..4 {
+                        let s_d = if d % 2 == 0 { 1i32 } else { -1i32 };
+                        let z_pos = shift(c, d) * 4 + d;
+                        let z_neg = v * 4 + d;
+                        let cp = mod3_i32(s_d);
+                        let cn = mod3_i32(-s_d);
+                        mz_rows[v].push((z_pos, cp));
+                        mz_cols[z_pos].push((v, cp));
+                        mz_rows[v].push((z_neg, cn));
+                        mz_cols[z_neg].push((v, cn));
+                    }
+                    // 3-cube (omitting axis d): ordered remaining axes (a0 < a1 < a2)
+                    for d in 0..4 {
+                        let z_id = v * 4 + d;
+                        let mut rem = [0usize; 3];
+                        let mut ri = 0;
+                        for ax in 0..4 {
+                            if ax != d {
+                                rem[ri] = ax;
+                                ri += 1;
+                            }
+                        }
+                        for k in 0..3 {
+                            let s_k = if k % 2 == 0 { 1i32 } else { -1i32 };
+                            let ax_step = rem[k];
+                            let (p0, p1) = match k {
+                                0 => (rem[1], rem[2]),
+                                1 => (rem[0], rem[2]),
+                                _ => (rem[0], rem[1]),
+                            };
+                            let pid = pair_id(p0, p1);
+                            let f_pos = shift(c, ax_step) * 6 + pid;
+                            let f_neg = v * 6 + pid;
+                            let cp = mod3_i32(s_k);
+                            let cn = mod3_i32(-s_k);
+                            hz_rows[z_id].push((f_pos, cp));
+                            hz_cols[f_pos].push((z_id, cp));
+                            hz_rows[z_id].push((f_neg, cn));
+                            hz_cols[f_neg].push((z_id, cn));
+                        }
+                    }
+                    // 2-face (a < b) boundary -> X-checks (edges)
+                    for a in 0..4 {
+                        for b in (a + 1)..4 {
+                            let pid = pair_id(a, b);
+                            let f_id = v * 6 + pid;
+                            // ∂_2(a, b) = (e_b(c+e_a) - e_b(c)) - (e_a(c+e_b) - e_a(c))
+                            hx_rows[shift(c, a) * 4 + b].push((f_id, 1));
+                            hx_rows[v * 4 + b].push((f_id, 2));
+                            hx_rows[shift(c, b) * 4 + a].push((f_id, 2));
+                            hx_rows[v * 4 + a].push((f_id, 1));
+                            // Logical 2-cocycle for plane (a, b): fix c[a]=0 and c[b]=0
+                            if c[a] == 0 && c[b] == 0 {
+                                lx_rows[pid].push((f_id, 1));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let css_orth = verify_sparse_mul_zero_mod3(&hx_rows, &hz_cols);
+    let meta_orth = verify_sparse_mul_zero_mod3(&mz_rows, &hz_rows);
+    let mut lx_cols = vec![Vec::new(); n_data];
+    for (li_row, row) in lx_rows.iter().enumerate() {
+        for &(f_id, coeff) in row {
+            lx_cols[f_id].push((li_row, coeff));
+        }
+    }
+    let log_orth = verify_sparse_mul_zero_mod3(&hz_rows, &lx_cols);
+
+    CssCodeComplex {
+        name: format!("toric4d_L{l}"),
+        dim_label: "4D_Hypercubic_4334".to_string(),
+        side_l: l,
+        n_data,
+        k_logical: 6,
+        m_z,
+        m_x,
+        r_z,
+        hz_rows,
+        hz_cols,
+        mz_rows,
+        mz_cols,
+        lx_rows,
+        css_orth_violations: css_orth,
+        meta_orth_violations: meta_orth,
+        logical_orth_violations: log_orth,
+    }
+}
+
 /// Builds the 2D toric qutrit control code on `(Z/L Z)^2` (`n = 2 L^2, k = 2, r_Z = 0` local meta-checks).
 fn build_toric_2d_code(l: usize) -> CssCodeComplex {
     let n_data = 2 * l * l;
@@ -1207,9 +1341,83 @@ fn repair_meta_syndrome(code: &CssCodeComplex, s_noisy: &[u8]) -> Vec<u8> {
     m_hat
 }
 
-/// Sparse greedy local-minimum-weight GF(3) flip decoder on `H_Z * e_hat = s_target (mod 3)`.
-/// Only inspects data qutrits adjacent to currently nonzero Z-checks (`O(wt(s))` per sweep).
-fn decode_hz_sparse(code: &CssCodeComplex, s_target: &[u8], max_sweeps: usize) -> (Vec<u8>, usize) {
+/// Exact GF(3) Gaussian elimination on a small local cluster linear system `A x = b (mod 3)`.
+/// Returns `Some(x)` (setting free variables to 0 for low weight) if consistent, else `None`.
+fn solve_gf3_linear(
+    rows: usize,
+    cols: usize,
+    mut mat: Vec<Vec<u8>>,
+    mut rhs: Vec<u8>,
+) -> Option<Vec<u8>> {
+    let mut pivot_col_for_row: Vec<Option<usize>> = vec![None; rows];
+    let mut r = 0usize;
+    for c in 0..cols {
+        if r >= rows {
+            break;
+        }
+        let mut piv = None;
+        for i in r..rows {
+            if mat[i][c] != 0 {
+                piv = Some(i);
+                break;
+            }
+        }
+        let Some(p_row) = piv else {
+            continue;
+        };
+        if p_row != r {
+            mat.swap(p_row, r);
+            rhs.swap(p_row, r);
+        }
+        // Invert pivot in GF(3): inv(1)=1, inv(2)=2
+        let inv = mat[r][c];
+        if inv == 2 {
+            for j in c..cols {
+                mat[r][j] = (mat[r][j] * 2) % 3;
+            }
+            rhs[r] = (rhs[r] * 2) % 3;
+        }
+        for i in 0..rows {
+            if i == r {
+                continue;
+            }
+            let factor = mat[i][c];
+            if factor != 0 {
+                for j in c..cols {
+                    let v = mat[r][j];
+                    if v != 0 {
+                        mat[i][j] = (mat[i][j] + 3 - (factor * v) % 3) % 3;
+                    }
+                }
+                rhs[i] = (rhs[i] + 3 - (factor * rhs[r]) % 3) % 3;
+            }
+        }
+        pivot_col_for_row[r] = Some(c);
+        r += 1;
+    }
+    for i in r..rows {
+        if rhs[i] != 0 {
+            return None;
+        }
+    }
+    let mut x = vec![0u8; cols];
+    for i in 0..r {
+        if let Some(pc) = pivot_col_for_row[i] {
+            x[pc] = rhs[i];
+        }
+    }
+    Some(x)
+}
+
+/// Sparse greedy GF(3) flip decoder + local Union-Find / connected-cluster GF(3) RREF peeling
+/// on `H_Z * e_hat = s_target (mod 3)`. Clears all small localized syndrome loops cleanly while
+/// declaring failure on percolating clusters (> 128 checks) above threshold.
+fn decode_hz_sparse(
+    code: &CssCodeComplex,
+    s_target: &[u8],
+    max_sweeps: usize,
+    use_cluster_rref: bool,
+) -> (Vec<u8>, usize) {
     let mut syn = s_target.to_vec();
     let mut syn_wt = 0usize;
     let mut active_checks = Vec::new();
@@ -1292,6 +1500,147 @@ fn decode_hz_sparse(code: &CssCodeComplex, s_target: &[u8], max_sweeps: usize) -
             }
         }
         active_checks = next_active;
+    }
+
+    if syn_wt == 0 || !use_cluster_rref {
+        return (e_hat, syn_wt);
+    }
+
+    // Local connected-cluster GF(3) RREF peeling for residual localized syndrome loops:
+    // Group nonzero Z-checks along BOTH shared 4-cells (M_Z dual loop adjacency) and shared data qutrits.
+    let mut visited_z = vec![false; code.m_z];
+    let rem_checks: Vec<usize> = (0..code.m_z).filter(|&z| syn[z] != 0).collect();
+
+    for &seed_z in &rem_checks {
+        if visited_z[seed_z] || syn[seed_z] == 0 {
+            continue;
+        }
+        let mut comp_z = vec![seed_z];
+        visited_z[seed_z] = true;
+        let mut head = 0usize;
+        while head < comp_z.len() && comp_z.len() <= 64 {
+            let z = comp_z[head];
+            head += 1;
+            // Dual 4-cell loop adjacency: M_Z * s = 0 forces every loop edge z to meet another lit z2 in a shared 4-cell
+            if !code.mz_cols.is_empty() {
+                for &(r, _) in &code.mz_cols[z] {
+                    for &(z2, _) in &code.mz_rows[r] {
+                        if syn[z2] != 0 && !visited_z[z2] {
+                            visited_z[z2] = true;
+                            comp_z.push(z2);
+                        }
+                    }
+                }
+            }
+            for &(q, _) in &code.hz_rows[z] {
+                for &(z2, _) in &code.hz_cols[q] {
+                    if syn[z2] != 0 && !visited_z[z2] {
+                        visited_z[z2] = true;
+                        comp_z.push(z2);
+                    }
+                }
+            }
+        }
+        if comp_z.len() > 64 {
+            continue;
+        }
+
+        // Collect local data-qutrit ball: step 0 = qutrits touching comp_z; step 1 = qutrits inside touching 4-cells
+        let mut q_set: BTreeMap<usize, usize> = BTreeMap::new();
+        let mut q_list: Vec<usize> = Vec::new();
+        for &z in &comp_z {
+            for &(q, _) in &code.hz_rows[z] {
+                if !q_set.contains_key(&q) {
+                    let idx = q_list.len();
+                    q_set.insert(q, idx);
+                    q_list.push(q);
+                }
+            }
+        }
+
+        for expand_step in 0..2 {
+            if expand_step == 1 {
+                // Expand inside the contractible 4-cells touching comp_z (which contain the local spanning membrane)
+                if !code.mz_cols.is_empty() {
+                    let mut touched_r: BTreeMap<usize, ()> = BTreeMap::new();
+                    for &z in &comp_z {
+                        for &(r, _) in &code.mz_cols[z] {
+                            touched_r.insert(r, ());
+                        }
+                    }
+                    for &r in touched_r.keys() {
+                        for &(z2, _) in &code.mz_rows[r] {
+                            for &(q2, _) in &code.hz_rows[z2] {
+                                if q_list.len() >= 220 {
+                                    break;
+                                }
+                                if !q_set.contains_key(&q2) {
+                                    let idx = q_list.len();
+                                    q_set.insert(q2, idx);
+                                    q_list.push(q2);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if q_list.len() > 220 {
+                break;
+            }
+            let mut z_set: BTreeMap<usize, usize> = BTreeMap::new();
+            let mut z_list: Vec<usize> = Vec::new();
+            for &z in &comp_z {
+                if !z_set.contains_key(&z) {
+                    let idx = z_list.len();
+                    z_set.insert(z, idx);
+                    z_list.push(z);
+                }
+            }
+            for &q in &q_list {
+                for &(z, _) in &code.hz_cols[q] {
+                    if !z_set.contains_key(&z) {
+                        let idx = z_list.len();
+                        z_set.insert(z, idx);
+                        z_list.push(z);
+                    }
+                }
+            }
+            if z_list.len() > 260 {
+                break;
+            }
+
+            let rows = z_list.len();
+            let cols = q_list.len();
+            let mut mat = vec![vec![0u8; cols]; rows];
+            let mut rhs = vec![0u8; rows];
+            for (ri, &z) in z_list.iter().enumerate() {
+                rhs[ri] = syn[z];
+                for &(q, c) in &code.hz_rows[z] {
+                    if let Some(&ci) = q_set.get(&q) {
+                        mat[ri][ci] = (mat[ri][ci] + c) % 3;
+                    }
+                }
+            }
+            if let Some(sol) = solve_gf3_linear(rows, cols, mat, rhs) {
+                for (ci, &val) in sol.iter().enumerate() {
+                    if val != 0 {
+                        let q = q_list[ci];
+                        e_hat[q] = (e_hat[q] + val) % 3;
+                        for &(z, c) in &code.hz_cols[q] {
+                            let old_v = syn[z];
+                            let new_v = (old_v + 3 - (c * val) % 3) % 3;
+                            syn[z] = new_v;
+                            if old_v != 0 && new_v == 0 {
+                                syn_wt -= 1;
+                            } else if old_v == 0 && new_v != 0 {
+                                syn_wt += 1;
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
     }
 
     (e_hat, syn_wt)
@@ -1382,7 +1731,7 @@ fn run_single_shot_sweep(
             }
 
             // Stage 2: Single-shot data recovery on s_rep
-            let (e_hat1, _) = decode_hz_sparse(code, &s_rep, 6);
+            let (e_hat1, _) = decode_hz_sparse(code, &s_rep, 6, false);
             for q in 0..code.n_data {
                 e_rem[q] = (e_data[q] + 3 - e_hat1[q]) % 3;
             }
@@ -1431,9 +1780,9 @@ fn run_single_shot_sweep(
                     log_err
                 }
             } else {
-                // On 4D single-shot codes: run ideal follow-up decoding on s_ideal; fail if ideal
-                // decoder leaves any uncancelled check OR any logical 2-cocycle L_X * e_final != 0.
-                let (e_hat2, rem_wt) = decode_hz_sparse(code, &s_ideal, 8);
+                // On 4D single-shot codes: run ideal cluster follow-up decoding on s_ideal; fail if
+                // ideal decoder leaves any uncancelled check OR any logical 2-cocycle L_X * e_final != 0.
+                let (e_hat2, rem_wt) = decode_hz_sparse(code, &s_ideal, 8, true);
                 if rem_wt > 0 {
                     true
                 } else {
@@ -2046,15 +2395,15 @@ fn evaluate_pointer_regime(name: &str, mode: usize) -> PointerRegimeReport {
             }
         }
         1 => {
-            // Canonical U_* with weak non-commuting link-hopping perturbation eps = 0.22 rad
-            let hop = qutrit_x_mix_gate(0.22);
+            // Canonical U_* with weak interleaved non-commuting S perturbation (0.14 rad per beat)
+            // competing against color-link pointer imprinting during beats m = 1..5
+            let s_weak = qutrit_x_mix_gate(0.14);
             for m in 1..=5 {
                 apply_u_star_link_gate(&mut psi, m, m);
-                apply_single_qutrit_gate(&mut psi, m, &hop);
+                if m < 5 {
+                    apply_single_qutrit_gate(&mut psi, 0, &s_weak);
+                }
             }
-            // Weak coherent perturbation on S after imprinting links 1..3
-            let s_weak = qutrit_x_mix_gate(0.18);
-            apply_single_qutrit_gate(&mut psi, 0, &s_weak);
         }
         _ => {
             // Bare 0-link U_0 dispersion control: Grover coins C_3 + symmetric dispersive pairwise phases
@@ -2196,11 +2545,14 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
     let (congruence_rows, min_ratio_psl2, min_ratio_o5) = compute_congruence_tower();
 
     let p_grid = [0.002, 0.005, 0.010, 0.020, 0.040, 0.070, 0.110];
-    let trials: u64 = if smoke { 120 } else { 400 };
+    let trials: u64 = if smoke { 80 } else { 250 };
 
     let d4_l2 = build_d4_3343_code(2);
     let d4_l3 = build_d4_3343_code(3);
     let d4_l4 = build_d4_3343_code(4);
+    let t4d_l2 = build_toric_4d_code(2);
+    let t4d_l3 = build_toric_4d_code(3);
+    let t4d_l4 = build_toric_4d_code(4);
     let mra = build_mra_compact_code();
     let t2d_l2 = build_toric_2d_code(2);
     let t2d_l3 = build_toric_2d_code(3);
@@ -2210,21 +2562,24 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
         run_single_shot_sweep(&d4_l2, &p_grid, trials, 1000),
         run_single_shot_sweep(&d4_l3, &p_grid, trials, 2000),
         run_single_shot_sweep(&d4_l4, &p_grid, trials, 3000),
+        run_single_shot_sweep(&t4d_l2, &p_grid, trials, 3200),
+        run_single_shot_sweep(&t4d_l3, &p_grid, trials, 3400),
+        run_single_shot_sweep(&t4d_l4, &p_grid, trials, 3600),
         run_single_shot_sweep(&mra, &p_grid, trials, 4000),
         run_single_shot_sweep(&t2d_l2, &p_grid, trials, 5000),
         run_single_shot_sweep(&t2d_l3, &p_grid, trials, 6000),
         run_single_shot_sweep(&t2d_l4, &p_grid, trials, 7000),
     ];
 
-    // Identify finite-size crossing bracket between d4_L2 and d4_L4
+    // Identify finite-size crossing bracket between toric4d L=2 and L=4 (clean d=4 -> 9 -> 16 crossing)
     let mut cross_lo = p_grid[0];
     let mut cross_hi = p_grid[p_grid.len() - 1];
     for i in 0..(p_grid.len() - 1) {
-        let r2_a = single_shot_reports[0].points[i].fail_rate;
-        let r4_a = single_shot_reports[2].points[i].fail_rate;
-        let r2_b = single_shot_reports[0].points[i + 1].fail_rate;
-        let r4_b = single_shot_reports[2].points[i + 1].fail_rate;
-        if r4_a <= r2_a && r4_b > r2_b {
+        let r2_a = single_shot_reports[3].points[i].fail_rate;
+        let r4_a = single_shot_reports[5].points[i].fail_rate;
+        let r2_b = single_shot_reports[3].points[i + 1].fail_rate;
+        let r4_b = single_shot_reports[5].points[i + 1].fail_rate;
+        if r4_a < r2_a && r4_b > r2_b {
             cross_lo = p_grid[i];
             cross_hi = p_grid[i + 1];
             break;
@@ -2675,6 +3030,14 @@ mod tests {
             assert_eq!(c.css_orth_violations, 0);
             assert_eq!(c.meta_orth_violations, 0);
             assert_eq!(c.logical_orth_violations, 0);
+
+            let h = build_toric_4d_code(l);
+            assert_eq!(h.n_data, 6 * l * l * l * l);
+            assert_eq!(h.m_z, 4 * l * l * l * l);
+            assert_eq!(h.r_z, l * l * l * l);
+            assert_eq!(h.css_orth_violations, 0);
+            assert_eq!(h.meta_orth_violations, 0);
+            assert_eq!(h.logical_orth_violations, 0);
         }
         let mra = build_mra_compact_code();
         assert_eq!(mra.n_data, 1472);

@@ -822,10 +822,9 @@ fn run_lattice_gw(
     let omega_gw = 2.0 * omega_orb;
     let t_gw = 2.0 * PI / omega_gw;
     let t_ramp = 2.5;
-    let t_start_avg = t_ramp + r_extract + 1.5;
-    let t_end = t_start_avg + t_gw;
-    let n_steps = (t_end / dt).ceil() as usize;
-    let step_start_avg = (t_start_avg / dt).round() as usize;
+    let steps_per_period = (t_gw / dt).round() as usize;
+    let step_start_avg = ((t_ramp + r_extract / 0.8 + 2.0) / dt).ceil() as usize;
+    let n_steps = step_start_avg + steps_per_period;
 
     // Compact Gaussian spatial source kernel normalized to sum = 1, plus outer absorbing sponge.
     let sigma_s = 0.85;
@@ -1107,9 +1106,10 @@ fn run_part2_quadrupole_gw(smoke: bool) -> QuadrupoleGwSummary {
     };
     let mu = 0.1;
     let r_orbit_sep = 0.5;
-    let omega_orb = 0.55;
+    let omega_orb = 0.50;
     let omega_gw = 2.0 * omega_orb;
-    let dt = 0.20;
+    let t_gw = 2.0 * PI / omega_gw;
+    let dt = t_gw / 32.0;
 
     let d4 = run_lattice_gw(l, r_extract, r_sponge, mu, r_orbit_sep, omega_orb, dt, true);
     let z3 = run_lattice_gw(l, r_extract, r_sponge, mu, r_orbit_sep, omega_orb, dt, false);
@@ -1117,8 +1117,8 @@ fn run_part2_quadrupole_gw(smoke: bool) -> QuadrupoleGwSummary {
     let analytic_quadrupole_power =
         (32.0 / 5.0) * G4 * mu * mu * r_orbit_sep.powi(4) * omega_orb.powi(6);
 
-    let t_gw = 2.0 * PI / omega_gw;
-    let n_steps = ((2.5 + r_extract + 1.5 + t_gw) / dt).ceil() as usize;
+    let step_start_avg = ((2.5 + r_extract / 0.8 + 2.0) / dt).ceil() as usize;
+    let n_steps = step_start_avg + 32usize;
 
     let k = omega_gw;
     let c_d4_100 = lattice_symbol_neg_lap(k, 0.0, 0.0, true).sqrt() / k;

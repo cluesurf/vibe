@@ -427,7 +427,7 @@ fn eta_log_deriv_norm(z: C64) -> C64 {
         return sum;
     }
     let mut qn = q;
-    for n in 1..=200usize {
+    for n in 1..=600usize {
         let term = qn.scale(n as f64).div(C64::one().sub(qn));
         sum = sum.add(term);
         if term.abs() < 1e-17 {
@@ -616,15 +616,16 @@ fn s4_doublet_yukawa(d: Vec2C) -> Mat3C {
     ]
 }
 
-/// Exact S_4-covariant 3' x 3' -> 3' symmetric mass matrix M_{S4,3'}(Y_3, Y_4, Y_5).
+/// Exact S_4-covariant 3' x 3' -> 3' antisymmetric Yukawa bilinear M_{S4,3'}(Y_3, Y_4, Y_5):
+/// satisfies S^T M(Y) S = M(rho_S(3') Y) and T^T M(Y) T = M(rho_T(3') Y).
 fn s4_triplet_yukawa(t: Vec3C) -> Mat3C {
     let y3 = t[0];
     let y4 = t[1];
     let y5 = t[2];
     [
-        [C64::zero(), y5, y4],
-        [y5, C64::zero(), y3.scale(-SQRT2)],
-        [y4, y3.scale(-SQRT2), C64::zero()],
+        [C64::zero(), y4, y5.neg()],
+        [y4.neg(), C64::zero(), y3],
+        [y5, y3.neg(), C64::zero()],
     ]
 }
 
@@ -756,7 +757,7 @@ fn evaluate_zero_param_texture(
     partner: &Mat3C,
 ) -> ZeroParamTextureRow {
     let (sv, u_l) = left_svd_masses(m);
-    let (_, u_p) = left_svd_masses(partner);
+    let (sv_p, u_p) = left_svd_masses(partner);
     let v_mix = m3_mul(&m3_dag(&u_l), &u_p);
     let mix = extract_mix3(&v_mix);
     let h1 = m3_mul(&m3_dag(m), m);
@@ -775,6 +776,24 @@ fn evaluate_zero_param_texture(
     let rank_collapsed = s_max <= 1e-12 || sv_norm[0] < 1e-10;
     let degenerate_spectrum = s_max <= 1e-12 || min_gap < 1e-10;
     let obstructed = rank_collapsed || degenerate_spectrum;
+
+    // Gauge-invariant physical Jarlskog invariant:
+    // |det([H_1, H_2])| = 2 * |Delta_1| * |Delta_2| * |J_CP|.
+    // When either Hermitian matrix has a degenerate eigenspace, U_L has a U(2) basis ambiguity,
+    // and physical CP violation vanishes identically (det([H_1, H_2]) = 0).
+    let delta1 = ((sv[1] * sv[1] - sv[0] * sv[0])
+        * (sv[2] * sv[2] - sv[0] * sv[0])
+        * (sv[2] * sv[2] - sv[1] * sv[1]))
+    .abs();
+    let delta2 = ((sv_p[1] * sv_p[1] - sv_p[0] * sv_p[0])
+        * (sv_p[2] * sv_p[2] - sv_p[0] * sv_p[0])
+        * (sv_p[2] * sv_p[2] - sv_p[1] * sv_p[1]))
+    .abs();
+    let j_cp_abs = if delta1 > 1e-18 && delta2 > 1e-18 {
+        (comm_det / (2.0 * delta1 * delta2)).min(mix.j_cp.abs())
+    } else {
+        0.0
+    };
     let obstruction_kind = if s_max <= 1e-12 {
         "identically_zero_rank_0"
     } else if rank_collapsed && degenerate_spectrum {
@@ -799,7 +818,7 @@ fn evaluate_zero_param_texture(
         degenerate_spectrum,
         obstructed,
         comm_det_vs_partner: comm_det,
-        j_cp_abs: mix.j_cp.abs(),
+        j_cp_abs,
         obstruction_kind: obstruction_kind.to_string(),
     }
 }
@@ -848,18 +867,16 @@ fn brannen_theta0_from_masses(m1: f64, m2: f64, m3: f64) -> f64 {
 /// Column 2 is normalized Y(omega) = (2/3) (1, omega, -omega^2/2) (eigenvalue omega^2).
 fn unitary_st_eigenbasis() -> Mat3C {
     // Explicit orthonormal eigenvectors of rho_{ST} = rho_S * rho_T:
-    // Recall rho_S * rho_T = (1/3) [[-1, 2 w, 2 w^2], [2, -w, 2 w^2], [2, 2 w, -w^2]].
-    // Verify eigenvectors v_a with rho_{ST} v_a = lambda_a v_a:
-    //   lambda = omega^2 : u2 = (2/3) * (1, omega, -omega^2 / 2) = (2/3, 2 omega / 3, -omega^2 / 3)
-    //   lambda = omega   : u1 = (2/3) * (-1/2, omega, omega^2)   = (-1/3, 2 omega / 3, 2 omega^2 / 3)
-    //   lambda = 1       : u0 = (2/3) * (1, -omega / 2, omega^2) = (2/3, -omega / 3, 2 omega^2 / 3)
+    //   lambda = 1       : u0 = (-1/3, 2 omega / 3, 2 omega^2 / 3)
+    //   lambda = omega   : u1 = (2/3, -omega / 3, 2 omega^2 / 3)
+    //   lambda = omega^2 : u2 = (2/3, 2 omega / 3, -omega^2 / 3)  (proportional to Y(omega))
     let w = C64::omega();
     let w2 = C64::omega2();
     let t = 1.0 / 3.0;
     // Columns are [u0 (eig 1), u1 (eig omega), u2 (eig omega^2)]
     [
-        [C64::new(2.0 * t, 0.0), C64::new(-t, 0.0), C64::new(2.0 * t, 0.0)],
-        [w.scale(-t), w.scale(2.0 * t), w.scale(2.0 * t)],
+        [C64::new(-t, 0.0), C64::new(2.0 * t, 0.0), C64::new(2.0 * t, 0.0)],
+        [w.scale(2.0 * t), w.scale(-t), w.scale(2.0 * t)],
         [w2.scale(2.0 * t), w2.scale(2.0 * t), w2.scale(-t)],
     ]
 }
@@ -1190,7 +1207,7 @@ fn eval_quark_gcp_modular(p: &[f64; 9]) -> QuarkFitEval {
             y2[1].scale(a_d2),
             C64::zero(),
         ],
-        [y4[1].scale(k_13), y2[2].scale(k_23), y2[2]],
+        [y4[0].scale(k_13), y2[2].scale(k_23), y2[2]],
     ];
 
     let (sv_u, u_ul) = left_svd_masses(&m_u);
@@ -1411,17 +1428,24 @@ fn run_audit(mode: RunMode) -> String {
     // -------------------------------------------------------------------------
     // PART 1: SL(2, Z) FIXED-POINT MODULAR AUDIT + ZERO-PARAM TEXTURES + KOIDE
     // -------------------------------------------------------------------------
+    let cov_points: [(&str, C64); 3] = [
+        ("tau_i", C64::i()),
+        ("tau_omega", C64::omega()),
+        ("tau_near_cusp_3i", C64::new(0.0, 3.0)),
+    ];
     let fixed_points: [(&str, C64); 3] = [
         ("tau_i", C64::i()),
         ("tau_omega", C64::omega()),
-        ("tau_i_infty", C64::new(0.0, 10.0)),
+        ("tau_i_infty", C64::new(0.0, 20.0)),
     ];
 
     let mut cov_rows: Vec<FixedPointCovRow> = Vec::new();
-    let mut zp_rows: Vec<ZeroParamTextureRow> = Vec::new();
-
-    for &(label, tau) in &fixed_points {
+    for &(label, tau) in &cov_points {
         cov_rows.push(audit_fixed_point_cov(label, tau));
+    }
+
+    let mut zp_rows: Vec<ZeroParamTextureRow> = Vec::new();
+    for &(label, tau) in &fixed_points {
         let y2 = modular_a4_y2(tau);
         let y4 = modular_a4_y4(y2);
         let y6 = modular_a4_y6(y2);
@@ -1591,21 +1615,21 @@ fn run_audit(mode: RunMode) -> String {
     let mut q_best_loss = f64::INFINITY;
     let q_starts: &[[f64; 9]] = match mode {
         RunMode::Smoke => &[
-            [-0.44, 0.90, 0.08, 0.30, 1.8, 0.9, 0.23, 0.042, 0.10],
-            [-0.42, 0.92, 0.04, 0.20, 1.2, 0.7, 0.23, 0.042, 0.08],
+            [-0.47, 0.90, 0.02, 0.15, 1.5, 0.5, 0.23, 0.042, 0.03],
+            [-0.45, 0.92, 0.01, 0.10, 0.8, 0.3, 0.23, 0.042, 0.02],
         ],
         RunMode::Full => &[
-            [-0.44, 0.90, 0.08, 0.30, 1.8, 0.9, 0.23, 0.042, 0.10],
-            [-0.42, 0.92, 0.04, 0.20, 1.2, 0.7, 0.23, 0.042, 0.08],
-            [-0.46, 0.89, 0.20, 0.45, 3.0, 1.3, 0.23, 0.042, 0.15],
-            [-0.38, 0.95, 0.02, 0.15, 0.8, 0.5, 0.23, 0.042, 0.05],
+            [-0.47, 0.90, 0.02, 0.15, 1.5, 0.5, 0.23, 0.042, 0.03],
+            [-0.45, 0.92, 0.01, 0.10, 0.8, 0.3, 0.23, 0.042, 0.02],
+            [-0.48, 0.89, 0.05, 0.22, 2.5, 0.7, 0.23, 0.042, 0.05],
+            [-0.42, 0.95, 0.005, 0.08, 0.4, 0.2, 0.23, 0.042, 0.015],
         ],
     };
-    let q_step = [0.02, 0.02, 0.04, 0.08, 0.3, 0.2, 0.03, 0.008, 0.03];
-    let q_iters = if mode == RunMode::Smoke { 1200 } else { 3500 };
+    let q_step = [0.015, 0.015, 0.01, 0.05, 0.4, 0.15, 0.03, 0.008, 0.01];
+    let q_iters = if mode == RunMode::Smoke { 1500 } else { 4000 };
     for start in q_starts {
         let (sol, loss) = nelder_mead(start, &q_step, q_iters, |x| {
-            if x[1] < 0.70 || x[1] > 1.50 || x[0] < -0.55 || x[0] > 0.10 {
+            if x[1] < 0.86 || x[1] > 1.50 || x[0] < -0.50 || x[0] > 0.10 {
                 return 1e9;
             }
             if x[2] <= 1e-4 || x[3] <= 1e-4 || x[4] <= 1e-4 || x[5] <= 1e-4 {
@@ -1621,9 +1645,9 @@ fn run_audit(mode: RunMode) -> String {
         }
     }
     // Polish best quark solution with tighter simplex
-    let q_step_fine = [0.002, 0.002, 0.005, 0.01, 0.03, 0.02, 0.004, 0.001, 0.004];
+    let q_step_fine = [0.002, 0.002, 0.002, 0.008, 0.04, 0.02, 0.004, 0.001, 0.002];
     let (q_polished, _) = nelder_mead(&q_best_x, &q_step_fine, q_iters, |x| {
-        if x[1] < 0.70 || x[1] > 1.50 || x[0] < -0.55 || x[0] > 0.10 {
+        if x[1] < 0.86 || x[1] > 1.50 || x[0] < -0.50 || x[0] > 0.10 {
             return 1e9;
         }
         if x[2] <= 1e-4 || x[3] <= 1e-4 || x[4] <= 1e-4 || x[5] <= 1e-4 {
@@ -2207,11 +2231,29 @@ mod tests {
                 );
             }
         }
+        // Check M_{S4,3'}: S^T M(Y) S = M(rho_S(3') Y) and T^T M(Y) T = M(rho_T(3') Y)
+        let mt_tau = s4_triplet_yukawa(s4.triplet);
+        let mt_s = s4_triplet_yukawa(s4_s.triplet);
+        let mt_t = s4_triplet_yukawa(s4_t.triplet);
+        let lhst_s = m3_mul(&m3_mul(&s_mat, &mt_tau), &s_mat);
+        let lhst_t = m3_mul(&m3_mul(&t_mat, &mt_tau), &t_mat);
+        for i in 0..3 {
+            for j in 0..3 {
+                assert!(
+                    mt_s[i][j].sub(tau2.mul(lhst_s[i][j])).abs() < 1e-12,
+                    "S4 triplet S-covariance mismatch at ({i},{j})"
+                );
+                assert!(
+                    mt_t[i][j].sub(lhst_t[i][j]).abs() < 1e-12,
+                    "S4 triplet T-covariance mismatch at ({i},{j})"
+                );
+            }
+        }
     }
 
     #[test]
     fn test_fixed_points_all_obstructed_and_jcp_zero() {
-        for &tau in &[C64::i(), C64::omega(), C64::new(0.0, 10.0)] {
+        for &tau in &[C64::i(), C64::omega(), C64::new(0.0, 20.0)] {
             let y2 = modular_a4_y2(tau);
             let y4 = modular_a4_y4(y2);
             let y6 = modular_a4_y6(y2);
