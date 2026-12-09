@@ -267,6 +267,9 @@ import Vibe.DynamicalModuliAndOverconstrainedFlavor
 import Vibe.RenormalizedUStarTTNAndMultiscaleAtoms
 import Vibe.PolynomialDistance4DQLDPCAndLoopyKMS
 import Vibe.IntracranialECoGSourceEEGAndCallosotomy
+import Vibe.Multiscale3DD4AtomsAndVisualization
+import Vibe.MultiscaleD4WaveletAMRAndCuspAtoms
+import Vibe.MultiscaleManyAtomD4CrystalAndFMM
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -502,6 +505,9 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.RenormalizedUStarTTNAndMultiscaleAtoms`: Certified Schur-complement / Kato-Temple spectral error lower bound and telescoping sum, exact `84`-step `2^{84}` Planck-to-Bohr step compression and `4^{84}` `D_4` vs `Z^3` isotropy advantage, 3D `D_4` discrete Gauss-law Poisson uniqueness, exact 2-electron singlet/triplet Pauli antisymmetry, and `H_2` covalent binding vs repulsive triplet separation
 - `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS`: Exact 5-term `GF(3)` 4D homological product `C = B (x) B*` CSS and single-shot meta-check closure, full `ker \ im` Künneth `Theta(n^{1/2})` distance theorem for exact base complexes conditional on linear-distance expander LDPC bases, rigorous finite loopy `{3,4,3,4}` Peierls cutset upper bound `beta_SG < beta_Peierls < +infinity`, exact 4-cycle Kikuchi CVM Mobius weights `(24, -84, 73)`, and 8-fold abelian quotient covering `M_512 -> M_64` with Binder bounds
 - `Vibe.IntracranialECoGSourceEEGAndCallosotomy`: Exact bipolar reference cancellation and peripheral mutual-information suppression on intracranial ECoG, invertible `12 x 12` eLORETA data-processing invariance and Tikhonov stability, split-brain cortical unity zero (`gradedUnity 0 eExt = 0`) vs single-hemisphere unity (`gradedUnity bHemi 0 = 1`) and skull-leakage inflation, exact signed-rank Wilcoxon null moments, and finite-sample clinical power monotonicity
+- `Vibe.Multiscale3DD4AtomsAndVisualization`: 3D `D_4` 18-neighbor horosphere (`6` axial + `12` FCC) fourth-order isotropy vs `Z^3` and unprojected 12-neighbor FCC, Pauli 3-electron `1s^2 2s` Lithium exclusion gap above bosonic `1s^3` collapse, Helium Hund exchange splitting `K_{12} > 0` and Fermi exchange hole, unitary `2p_z <-> 1s` bulk-tree dipole probability and energy conservation, and `84`-step `4^{84}` isotropy scaling with explicit QCD seam partition
+- `Vibe.MultiscaleD4WaveletAMRAndCuspAtoms`: Exact Berger-Colella coarse-fine Gauss-flux telescoping conservation and asymmetric-conductance defect, exact reversible Haar and Deslauriers-Dubuc `CDF(2,2)` lifting bijectivity, exact Parseval `L^2` wavelet truncation bound, nested 3D AMR DOF compression scaling, and variational Rayleigh-Ritz monotonicity `E_fine <= E_AMR <= E_coarse`
+- `Vibe.MultiscaleManyAtomD4CrystalAndFMM`: Exact all-time bit-reversibility of discrete `N`-atom integer lifting-Verlet dynamics, exact linear momentum conservation for antisymmetric pair forces over `R` and `Z`, geometric multipole octree tail bound `theta^(p+1)/(1 - theta)` and quadrupole gain `1/theta^2`, `4 L^3` `D_4`-FCC crystal scaling (`2,048` / `4,000` / `4,096`) with 18-neighbor fourth-order isotropy, and symplectic Verlet `det = 1` with `O(N)` vs `O(N^2)` crossover
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
