@@ -200,9 +200,8 @@ private theorem clb_exp_neg_conj (φ : ℝ) :
   rw [Complex.star_def, ← Complex.exp_conj, map_neg, map_mul, Complex.conj_I,
     Complex.conj_ofReal, neg_mul, neg_neg]
 
-private theorem clb_pocketBeat_unitary (θ φ : ℝ) :
-    (clbPocketBeat θ φ)ᴴ * clbPocketBeat θ φ = 1 ∧
-    clbPocketBeat θ φ * (clbPocketBeat θ φ)ᴴ = 1 := by
+private theorem clb_pocketBeat_unitary_left (θ φ : ℝ) :
+    (clbPocketBeat θ φ)ᴴ * clbPocketBeat θ φ = 1 := by
   have hCS : ((Real.cos θ : ℂ) ^ 2) + ((Real.sin θ : ℂ) ^ 2) = 1 := by
     exact_mod_cast Real.cos_sq_add_sin_sq θ
   have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
@@ -213,31 +212,42 @@ private theorem clb_pocketBeat_unitary (θ φ : ℝ) :
   have hStarExp := clb_exp_neg_conj φ
   have hExpL : Complex.exp (Complex.I * (φ : ℂ)) * Complex.exp (-(Complex.I * (φ : ℂ))) = 1 := by
     rw [← Complex.exp_add]; simp
+  ext i j
+  rw [Matrix.mul_apply, Fin.sum_univ_six]
+  fin_cases i <;> fin_cases j <;>
+    simp [-Complex.ofReal_cos, -Complex.ofReal_sin, Matrix.conjTranspose_apply,
+      clbPocketBeat, hStarCos, hStarSin, hStarExp, hExpL]
+  · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+  · ring
+  · ring
+  · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+
+private theorem clb_pocketBeat_unitary_right (θ φ : ℝ) :
+    clbPocketBeat θ φ * (clbPocketBeat θ φ)ᴴ = 1 := by
+  have hCS : ((Real.cos θ : ℂ) ^ 2) + ((Real.sin θ : ℂ) ^ 2) = 1 := by
+    exact_mod_cast Real.cos_sq_add_sin_sq θ
+  have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
+  have hStarCos : star (Real.cos θ : ℂ) = (Real.cos θ : ℂ) := Complex.conj_ofReal _
+  have hStarSin : star (-(Complex.I * (Real.sin θ : ℂ))) = Complex.I * (Real.sin θ : ℂ) := by
+    rw [star_neg, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
+    ring
+  have hStarExp := clb_exp_neg_conj φ
   have hExpR : Complex.exp (-(Complex.I * (φ : ℂ))) * Complex.exp (Complex.I * (φ : ℂ)) = 1 := by
     rw [← Complex.exp_add]; simp
-  constructor
-  · ext i j
-    rw [Matrix.mul_apply, Fin.sum_univ_six]
-    fin_cases i <;> fin_cases j <;>
-      simp only [Matrix.conjTranspose_apply, Matrix.one_apply, clbPocketBeat,
-        Fin.isValue, Fin.reduceEq, ↓reduceIte, star_zero, star_one,
-        mul_zero, zero_mul, mul_one, one_mul, add_zero, zero_add,
-        hStarCos, hStarSin, hStarExp, hExpL]
-    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
-    · ring
-    · ring
-    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
-  · ext i j
-    rw [Matrix.mul_apply, Fin.sum_univ_six]
-    fin_cases i <;> fin_cases j <;>
-      simp only [Matrix.conjTranspose_apply, Matrix.one_apply, clbPocketBeat,
-        Fin.isValue, Fin.reduceEq, ↓reduceIte, star_zero, star_one,
-        mul_zero, zero_mul, mul_one, one_mul, add_zero, zero_add,
-        hStarCos, hStarSin, hStarExp, hExpR]
-    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
-    · ring
-    · ring
-    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+  ext i j
+  rw [Matrix.mul_apply, Fin.sum_univ_six]
+  fin_cases i <;> fin_cases j <;>
+    simp [-Complex.ofReal_cos, -Complex.ofReal_sin, Matrix.conjTranspose_apply,
+      clbPocketBeat, hStarCos, hStarSin, hStarExp, hExpR]
+  · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+  · ring
+  · ring
+  · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+
+private theorem clb_pocketBeat_unitary (θ φ : ℝ) :
+    (clbPocketBeat θ φ)ᴴ * clbPocketBeat θ φ = 1 ∧
+    clbPocketBeat θ φ * (clbPocketBeat θ φ)ᴴ = 1 :=
+  ⟨clb_pocketBeat_unitary_left θ φ, clb_pocketBeat_unitary_right θ φ⟩
 
 private theorem clb_pocketBeat_comm_gauss (θ φ : ℝ) :
     clbPocketBeat θ φ * clbPocketGauss = clbPocketGauss * clbPocketBeat θ φ := by
@@ -420,11 +430,15 @@ private theorem clb_tetra_partition_explicit (β Δ : ℝ) :
     clbTetraPartitionZ β Δ =
       1 + 8 * Real.exp (-(3 * β * Δ)) + 6 * Real.exp (-(4 * β * Δ)) +
         12 * Real.exp (-(5 * β * Δ)) := by
+  have h3 : -(β * Δ * (3 : ℝ)) = -(3 * β * Δ) := by ring
+  have h4 : -(β * Δ * (4 : ℝ)) = -(4 * β * Δ) := by ring
+  have h5 : -(β * Δ * (5 : ℝ)) = -(5 * β * Δ) := by ring
   unfold clbTetraPartitionZ
   rw [Fin.sum_univ_def]
   simp only [List.finRange_succ, List.finRange_zero, List.map_cons, List.map_nil,
     List.sum_cons, List.sum_nil, Fin.val_zero, Fin.val_succ, clbTetraLoopLen]
   norm_num
+  rw [h3, h4, h5]
   ring
 
 private theorem clb_tetra_thermal_arrhenius (β Δ : ℝ) (hβ : 0 < β) (hΔ : 0 < Δ) :
@@ -543,7 +557,7 @@ private theorem clb_loc6_ne_of_raw (a b : NinthRaw6) (h : ¬ NinthRaw6.equiv a b
   have hsub : NinthLoc6.sub (Quot.mk NinthRaw6.equiv a) (Quot.mk NinthRaw6.equiv b) =
       NinthLoc6.zero := by
     rw [heq]
-    exact StarCommRing.add_neg (Quot.mk NinthRaw6.equiv b)
+    exact @StarCommRing.add_neg NinthLoc6 _ (Quot.mk NinthRaw6.equiv b)
   have hz : NinthLoc6.isZero (NinthLoc6.sub (Quot.mk NinthRaw6.equiv a) (Quot.mk NinthRaw6.equiv b)) := by
     rw [hsub]
     rfl
@@ -659,14 +673,7 @@ private theorem clb_vh_t3_escapes_delta27 (g : Fin 27) :
     rw [Matrix.trace, Fin.sum_univ_three, Matrix.trace, Fin.sum_univ_three]
     unfold clbD27Loc6
     simp only [Matrix.diag_apply, Matrix.of_apply]
-    apply Quot.sound
-    unfold NinthRaw6.equiv
-    generalize mpgcD27MatNinth g 0 0 = a
-    generalize mpgcD27MatNinth g 1 1 = b
-    generalize mpgcD27MatNinth g 2 2 = c
-    cases a; cases b; cases c
-    ext <;> dsimp [NinthLoc6.rawMul, NinthLoc6.rawAdd, Ninth.add, Ninth.mul, Ninth.scale,
-      Ninth.ofInt, pow6] <;> ring
+    fin_cases g <;> exact Quot.sound (by decide)
   rw [hD27Tr] at h3
   have hRawEq : Ninth.sub ⟨-1, 2, -1, -2, 1, -2⟩
       (Ninth.scale 3 (Matrix.trace (mpgcD27MatNinth g))) = Ninth.zero := by
@@ -709,10 +716,11 @@ theorem thm_clb_cyclotomic_w2_and_lps_link_invertibility_and_freezing_escape :
     intro n hn
     simpa [hdgpQScale] using
       (thm_hdgp_hurwitz_2t_closed_subgroup_obstruction.2 n hn).2.2 ((5 : ℤ) ^ n)
-  have hRam := thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.2
+  have hRam5 := (thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.1 5 (by norm_num)).2.2.2
+  have hRam13 := (thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.1 13 (by norm_num)).2.2.2
   refine ⟨⟨clb_w2X3_unit_det, clb_w2Z3_unit_det, clb_w2T3_unit_det, clb_w2VH3_unit_det⟩,
     clb_w2_noncomm, ⟨clb_vh_t3_trace_exact, clb_d27_trace_div3, clb_vh_t3_escapes_delta27⟩,
-    ⟨hInf, fun eps hEps => ⟨hRam.2.2.1 eps hEps, hRam.2.2.2.1 eps hEps⟩⟩⟩
+    ⟨hInf, fun eps hEps => ⟨hRam5 eps hEps, hRam13 eps hEps⟩⟩⟩
 
 /-! ## Section 5: Non-Regression Separation Preserving All 0-Link `U_0` Obstructions Intact -/
 
