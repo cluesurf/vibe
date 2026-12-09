@@ -31,12 +31,15 @@ import {
   auditDockWordBanks24,
   auditLocal24PortCaFragment,
   benchmarkAssociativeVsPointerDag,
+  benchmarkHeterogeneousDags,
   executePureSubreductionBennett,
   optimizeQutritZxCircuit,
+  runBinaryTreeDagBennettPebbling,
   runDynamicMascConeRebalance,
   runHierarchicalBennettPebbling,
   runQutritZxBenchmarkSuite,
   simulateAhinWgsl2DDispatch,
+  validateAhinWgslSource,
   type ZxCircuitOptimizationReport,
 } from '../../code/compute/associative-hyperbolic-interaction-net'
 import {
@@ -162,12 +165,20 @@ function stripLeanComments(src: string): string {
 }
 
 interface RustDagRow {
+  readonly label: string
   readonly depth: number
+  readonly nodes_visited: number
   readonly pointer_steps: number
+  readonly std_hashmap_steps: number
   readonly ahin_steps: number
+  readonly std_hashmap_merges: number
   readonly hashcons_merges: number
   readonly pointer_value: number
+  readonly std_hashmap_value: number
   readonly ahin_value: number
+  readonly pointer_ms: number
+  readonly std_hashmap_ms: number
+  readonly ahin_ms: number
   readonly step_reduction_ratio: number
   readonly exact_parity: boolean
 }
@@ -176,9 +187,11 @@ interface RustThreadRow {
   readonly threads: number
   readonly total_interactions: number
   readonly global_barrier_ms: number
+  readonly work_stealing_pool_ms: number
   readonly cone_async_static_ms: number
   readonly cone_async_rebalanced_ms: number
   readonly async_over_barrier_speedup: number
+  readonly async_over_worksteal_ratio: number
   readonly rebalanced_over_static_speedup: number
   readonly exact_checksum_parity: boolean
 }
@@ -202,17 +215,35 @@ interface RustBennettRow {
   readonly stages_t: number
   readonly naive_peak_checkpoints: number
   readonly bennett_peak_checkpoints: number
+  readonly naive_peak_wake_records: number
+  readonly bennett_peak_wake_records: number
   readonly space_reduction: number
   readonly forward_stages: number
   readonly reverse_stages: number
+  readonly recomputation_ratio: number
   readonly residual_wake_cells: number
   readonly rewind_mismatches: number
+  readonly final_output_exact: boolean
+}
+
+interface RustBennettDagRow {
+  readonly tree_height: number
+  readonly total_nodes: number
+  readonly naive_peak_checkpoints: number
+  readonly bennett_peak_checkpoints: number
+  readonly space_reduction: number
+  readonly forward_ops: number
+  readonly reverse_ops: number
+  readonly residual_wake_cells: number
+  readonly rewind_mismatches: number
+  readonly final_output_exact: boolean
 }
 
 interface RustAhinResults {
   readonly mode: string
   readonly total_wall_ms: number
   readonly associative_dag_hashcons: readonly RustDagRow[]
+  readonly associative_dag_heterogeneous: readonly RustDagRow[]
   readonly cone_local_async_and_rebalance: {
     readonly total_units: number
     readonly total_subtasks: number
@@ -220,6 +251,7 @@ interface RustAhinResults {
     readonly hot_cones: number
     readonly hot_fraction: number
     readonly physical_moves: number
+    readonly in_place_metadata_updates: number
     readonly subtrees_regrafted: number
     readonly unique_coxeter_words: number
     readonly cross_cone_word_collisions: number
@@ -235,6 +267,7 @@ interface RustAhinResults {
     readonly circuits: readonly RustZxRow[]
   }
   readonly bennett_wake_pebbling: readonly RustBennettRow[]
+  readonly bennett_dag_pebbling: readonly RustBennettDagRow[]
   readonly local_24port_ca_and_wgsl: {
     readonly lane_states_exhaustively_checked: number
     readonly lane_involution_failures: number
@@ -243,12 +276,15 @@ interface RustAhinResults {
     readonly b2_ticks: number
     readonly b2_rewind_mismatches: number
     readonly b2_conservation_exact_all_ticks: boolean
+    readonly wgsl_validation_mode: string
     readonly wgsl_syntax_structure_valid: boolean
     readonly wgsl_total_docks: number
+    readonly wgsl_inactive_docks_masked: number
     readonly wgsl_grid_x: number
     readonly wgsl_grid_y: number
     readonly wgsl_cmp_responders: number
     readonly wgsl_cmp_min_responder: number
+    readonly wgsl_cmp_responder_count_exact: boolean
     readonly wgsl_cmp_exact_parity: boolean
     readonly wgsl_ca_exact_parity: boolean
   }
@@ -279,17 +315,29 @@ function gate1AssociativeHashConsAndCongruence(): Map<number, { readonly val: bi
     const cmp = benchmarkAssociativeVsPointerDag(d)
     assert(cmp.exactValueParity, `DAG parity failed at depth ${d}`)
     assert(cmp.pointerRedexSteps === (1 << d) - 1, `Expected 2^${d}-1 pointer steps, got ${cmp.pointerRedexSteps}`)
-    assert(cmp.ahinRedexSteps === d, `Expected ${d} AHIN steps, got ${cmp.ahinRedexSteps}`)
+    assert(cmp.ahinRedexSteps === d && cmp.stdMapRedexSteps === d, `Expected ${d} AHIN & stdMap steps, got ${cmp.ahinRedexSteps}/${cmp.stdMapRedexSteps}`)
     assert(cmp.hashConsMerges > 0, `Expected positive hash-cons merges at depth ${d}`)
     assert(cmp.stepReductionRatio > 3, `Expected strong step reduction at depth ${d}`)
     parityMap.set(d, { val: cmp.ahinValue, ptrSteps: cmp.pointerRedexSteps, ahinSteps: cmp.ahinRedexSteps })
   }
 
+  // Honest heterogeneous DAG suite: unique tree (1.00x floor), partial-sharing CSE, and op(t,t) upper bound
+  const hetero = benchmarkHeterogeneousDags(10)
+  assert(hetero.length === 3, 'Expected 3 heterogeneous DAG workloads')
+  assert(hetero[0]!.exactValueParity && hetero[0]!.ahinRedexSteps === hetero[0]!.pointerRedexSteps, 'Unique tree must yield exact 1.00x step ratio')
+  assert(
+    hetero[1]!.exactValueParity &&
+      hetero[1]!.ahinRedexSteps === hetero[1]!.stdMapRedexSteps &&
+      hetero[1]!.ahinRedexSteps < hetero[1]!.pointerRedexSteps &&
+      hetero[1]!.stepReductionRatio < hetero[2]!.stepReductionRatio,
+    'Partial-sharing CSE DAG must sit strictly between 1.00x and op(t,t) upper bound',
+  )
+
   const d12 = parityMap.get(12)!
   recordGate(
     'AHIN-1',
     '24-Slot 3-Bank Dock Encoding & 1-Wave Associative E-Graph Hash-Consing',
-    `3-bank 8+8+8 disjoint (0 intra-bank edges); depth 12: ${d12.ptrSteps} pointer steps -> ${d12.ahinSteps} AHIN steps (${(d12.ptrSteps / d12.ahinSteps).toFixed(2)}x reduction, exact value=${d12.val})`,
+    `3-bank 8+8+8 disjoint (0 intra-bank edges); O(1)-bucket op(t,t) d=12: ${d12.ptrSteps} -> ${d12.ahinSteps} (${(d12.ptrSteps / d12.ahinSteps).toFixed(2)}x, matching stdMap); hetero d=10: unique 1.00x, partial CSE ${hetero[1]!.stepReductionRatio.toFixed(2)}x`,
     t0,
   )
   return parityMap
@@ -302,7 +350,7 @@ function gate1AssociativeHashConsAndCongruence(): Map<number, { readonly val: bi
 function gate2DynamicZeroMove18ConeRebalance(): void {
   const t0 = performance.now()
   const rep = runDynamicMascConeRebalance({ hotCones: 6, queriesTotal: 1080 })
-  assert(rep.physicalMoves === 0, `Expected 0 physical moves, got ${rep.physicalMoves}`)
+  assert(rep.physicalMoves === 0 && rep.inPlaceMetadataUpdates > 0, `Expected 0 physical moves and >0 in-place updates, got ${rep.physicalMoves}/${rep.inPlaceMetadataUpdates}`)
   assert(rep.crossConeWordCollisions === 0, `Expected 0 cross-cone Coxeter word collisions, got ${rep.crossConeWordCollisions}`)
   assert(rep.allWordsBankRestricted, 'All rebalanced cone words must stay strictly inside their 16-cell bank')
   assert(rep.uniqueCoxeterWordsAcross18Cones === rep.totalResidentCells, 'Every resident cell must own a unique reduced Coxeter word')
@@ -318,7 +366,7 @@ function gate2DynamicZeroMove18ConeRebalance(): void {
   recordGate(
     'AHIN-2',
     'Dynamic Zero-Move 18-Cone MASC Rebalancing (Skewed Zipf Hot-Cone Closure)',
-    `0 physical moves, 0/${rep.totalResidentCells} Coxeter collisions, 100% query parity (${rep.totalQueries} queries); 18-stream speedup ${rep.staticSpeedup18.toFixed(2)}x (${rep.staticWaves18} waves) -> ${rep.rebalancedSpeedup18.toFixed(2)}x (${rep.rebalancedWaves18} waves, ${rep.rebalancedUtilizationPct.toFixed(1)}% util)`,
+    `0 measured physical slot moves (${rep.inPlaceMetadataUpdates} in-place metadata updates), 0/${rep.totalResidentCells} Coxeter collisions, 100% query parity (${rep.totalQueries} queries); 18-stream speedup ${rep.staticSpeedup18.toFixed(2)}x -> ${rep.rebalancedSpeedup18.toFixed(2)}x (${rep.rebalancedUtilizationPct.toFixed(1)}% util)`,
     t0,
   )
 }
@@ -330,7 +378,7 @@ function gate2DynamicZeroMove18ConeRebalance(): void {
 function gate3ExactQutritZxOptimizer(): readonly ZxCircuitOptimizationReport[] {
   const t0 = performance.now()
   const suite = runQutritZxBenchmarkSuite()
-  assert(suite.length === 4, `Expected 4 ZX benchmark circuits, got ${suite.length}`)
+  assert(suite.length === 6, `Expected 6 ZX benchmark circuits (4 full + 2 partial-cancellation), got ${suite.length}`)
 
   let totalT3Before = 0
   let totalT3After = 0
@@ -346,6 +394,10 @@ function gate3ExactQutritZxOptimizer(): readonly ZxCircuitOptimizationReport[] {
     totalGolayL1 += r.golayL1MagicSaved
     totalGolayL2 += r.golayL2MagicSaved
   }
+  assert(
+    suite[4]!.t3After > 0 && suite[5]!.t3After > 0,
+    'Partial-cancellation circuits must retain irreducible non-Clifford T_3 gates',
+  )
 
   // Verify 2-wire Hopf negative control fails exact matrix equality if erroneously disconnected
   const badHopf2 = optimizeQutritZxCircuit(
@@ -362,7 +414,7 @@ function gate3ExactQutritZxOptimizer(): readonly ZxCircuitOptimizationReport[] {
   recordGate(
     'AHIN-3',
     'Deterministic Exact Z[zeta_9][1/6] Qutrit ZX Associative Optimizer',
-    `4/4 multi-qutrit circuits exact matrix parity (0 floats); T_3 reduced ${totalT3Before} -> ${totalT3After} (saved ${totalT3Before - totalT3After} T_3, ${totalGolayL1} L1 / ${totalGolayL2} L2 [[11,1,5]]_3 Golay magic states); 2-wire Hopf negative control rejected`,
+    `6/6 multi-qutrit circuits exact matrix parity (4 full + 2 partial-cancel, 0 floats); T_3 reduced ${totalT3Before} -> ${totalT3After} (saved ${totalT3Before - totalT3After} T_3, ${totalGolayL1} L1 / ${totalGolayL2} L2 [[11,1,5]]_3 Golay magic states); 2-wire Hopf negative control rejected`,
     t0,
   )
   return suite
@@ -388,7 +440,7 @@ function gate4BennettPebblingWakeReclamation(): void {
     'Single-stage Bennett compute-copy-uncompute failed',
   )
 
-  // Hierarchical 2-way Bennett pebbling across k = 3, 4, 5 (T = 8, 16, 32 real HyperbolicInteractionNet stages)
+  // Genuine stateful hierarchical Bennett pebbling across k = 3, 4, 5 (T = 8, 16, 32 live unrewound wake tapes)
   let maxReduction = 1
   for (const lvl of [3, 4, 5] as const) {
     const rep = runHierarchicalBennettPebbling(lvl, false)
@@ -399,13 +451,27 @@ function gate4BennettPebblingWakeReclamation(): void {
       rep.bennettPeakCheckpoints === lvl + 1 && rep.bennettPeakCheckpoints < rep.naivePeakCheckpoints,
       `Expected peak checkpoints ${lvl + 1} < ${rep.naivePeakCheckpoints} at level ${lvl}, got ${rep.bennettPeakCheckpoints}`,
     )
+    assert(
+      rep.totalForwardStagesExecuted === 3 ** lvl && rep.totalReverseStagesExecuted === 3 ** lvl,
+      `Expected exact 3^${lvl} forward/reverse stages`,
+    )
     if (rep.checkpointSpaceReduction > maxReduction) maxReduction = rep.checkpointSpaceReduction
   }
+
+  // General 2-predecessor binary-tree DAG reversible pebble game (height 3 and 4)
+  const dag4 = runBinaryTreeDagBennettPebbling(4)
+  assert(
+    dag4.exactOutputParity &&
+      dag4.allUncomputesExact &&
+      dag4.residualPebbles === 0 &&
+      dag4.bennettPeakCheckpoints < dag4.naivePeakCheckpoints,
+    'Binary-tree DAG Bennett pebbling failed',
+  )
 
   recordGate(
     'AHIN-4',
     'Hierarchical Bennett Pebbling & WakeSink Space Reclamation',
-    `Single-stage (23+19=42, 0 residual wake) + k=3..5 (T=8..32 live HyperbolicInteractionNet stages): peak wake k+1 vs 2^k naive (${maxReduction.toFixed(2)}x space reduction at T=32), 0 residual wake cells, 100% bit-for-bit rewind`,
+    `Genuine stateful live-net wake tapes (0 precomputed lookup): chain k=3..5 peak k+1 vs 2^k (${maxReduction.toFixed(2)}x at T=32, 3^k steps) + binary-tree DAG h=4 (${dag4.naivePeakCheckpoints} -> ${dag4.bennettPeakCheckpoints} pebbles, 0 residual)`,
     t0,
   )
 }
@@ -430,32 +496,30 @@ function gate5Local24PortCaAndWgsl(): void {
 
   assert(existsSync(WGSL_KERNEL_PATH), `Missing WGSL compute shader at ${WGSL_KERNEL_PATH}`)
   const wgslSrc = readFileSync(WGSL_KERNEL_PATH, 'utf8')
-  assert(
-    wgslSrc.includes('@compute @workgroup_size(64, 1, 1)') &&
-      wgslSrc.includes('fn ahin_cmp_hashcons_match') &&
-      wgslSrc.includes('fn ahin_local_24port_collide') &&
-      wgslSrc.includes('gid.y * params.stride_x + gid.x'),
-    'WGSL compute shader missing required 2D dispatch or entrypoint declarations',
-  )
+  assert(validateAhinWgslSource(wgslSrc), 'Strict WGSL 1.0 structure check failed on ahin_wave.wgsl')
 
   const wgsl512 = simulateAhinWgsl2DDispatch(512, false)
   const wgsl4096 = simulateAhinWgsl2DDispatch(4096, false)
   assert(
     wgsl512.cmpExactParity &&
+      wgsl512.cmpResponderCountExact &&
+      wgsl512.inactiveDocksMasked > 0 &&
       wgsl512.caCollideExactParity &&
       wgsl512.caInvolutionExact &&
       wgsl4096.cmpExactParity &&
+      wgsl4096.cmpResponderCountExact &&
+      wgsl4096.inactiveDocksMasked > 0 &&
       wgsl4096.caCollideExactParity &&
       wgsl4096.caInvolutionExact &&
       wgsl4096.gridX === 2 &&
       wgsl4096.gridY === 32,
-    '2D-dispatched WGSL kernel parity check failed',
+    '2D-dispatched WGSL kernel full-branch parity check failed',
   )
 
   recordGate(
     'AHIN-5',
     'Bounded Local 24-Port CA Fragment & 2D-Dispatched WGSL Kernel Parity',
-    `Exhaustive 46,656/46,656 lane states bijective & conserving (0 failures, 4/4 active classes); WGSL 2D grid (2x32 x 64 = 4,096 docks) bit-for-bit parity exact (responders=${wgsl4096.cmpResponderCount}, minId=${wgsl4096.cmpMinResponderId})`,
+    `Exhaustive 46,656/46,656 lane states bijective & conserving (0 failures, 4/4 active classes); strict WGSL 2D grid (2x32 x 64 = 4,096 docks, ${wgsl4096.inactiveDocksMasked} inactive masked) full-branch parity exact (responders=${wgsl4096.cmpResponderCount}, minId=${wgsl4096.cmpMinResponderId})`,
     t0,
   )
 }
@@ -477,9 +541,15 @@ function gate6RustBenchmarkAndParity(
   assert(smoke.mode === 'smoke' && full.mode === 'full', 'Rust JSON mode tags mismatch')
 
   for (const res of [smoke, full]) {
-    // 1. Associative DAG parity with TypeScript
+    // 1. Associative DAG parity with TypeScript + unshared tree traversal + std HashMap parity + heterogeneous DAGs
     for (const row of res.associative_dag_hashcons) {
-      assert(row.exact_parity && row.ahin_steps === row.depth, `Rust DAG parity failed at depth ${row.depth}`)
+      assert(
+        row.exact_parity &&
+          row.ahin_steps === row.depth &&
+          row.std_hashmap_steps === row.ahin_steps &&
+          row.nodes_visited === (1 << (row.depth + 1)) - 1,
+        `Rust DAG parity failed at depth ${row.depth}`,
+      )
       const tsRef = tsDagMap.get(row.depth)
       if (tsRef) {
         assert(
@@ -490,22 +560,31 @@ function gate6RustBenchmarkAndParity(
         )
       }
     }
+    assert(res.associative_dag_heterogeneous.length === 3, 'Expected 3 heterogeneous DAG rows in Rust JSON')
+    assert(
+      res.associative_dag_heterogeneous[0]!.exact_parity &&
+        res.associative_dag_heterogeneous[0]!.ahin_steps === res.associative_dag_heterogeneous[0]!.pointer_steps &&
+        res.associative_dag_heterogeneous[1]!.exact_parity &&
+        res.associative_dag_heterogeneous[1]!.ahin_steps < res.associative_dag_heterogeneous[1]!.pointer_steps,
+      'Rust heterogeneous DAG benchmark check failed',
+    )
 
-    // 2. Lock-free cone-local async + dynamic 18-cone rebalance
+    // 2. Lock-free cone-local async + dynamic 18-cone rebalance + work-stealing & fair barrier parity
     const cone = res.cone_local_async_and_rebalance
     assert(
       cone.physical_moves === 0 &&
+        cone.in_place_metadata_updates > 0 &&
         cone.cross_cone_word_collisions === 0 &&
         cone.rebalanced_waves_18 < cone.static_waves_18 &&
         cone.rebalanced_speedup_18 >= 15.0 &&
         cone.balanced_threads.length === 4 &&
         cone.skewed_threads.length === 4 &&
-        cone.balanced_threads.every(r => r.exact_checksum_parity) &&
-        cone.skewed_threads.every(r => r.exact_checksum_parity),
+        cone.balanced_threads.every(r => r.exact_checksum_parity && r.work_stealing_pool_ms > 0) &&
+        cone.skewed_threads.every(r => r.exact_checksum_parity && r.work_stealing_pool_ms > 0),
       `Rust cone-local async & rebalance audit failed (${res.mode})`,
     )
 
-    // 3. Exact Z[zeta_9][1/6] Qutrit ZX parity with TypeScript
+    // 3. Exact Z[zeta_9][1/6] Qutrit ZX parity with TypeScript (all 6 circuits)
     assert(res.qutrit_zx_optimizer.hopf2_negative_control_rejected, 'Rust Hopf-2 negative control failed')
     assert(res.qutrit_zx_optimizer.circuits.length === tsZxSuite.length, 'ZX circuit count mismatch')
     for (let i = 0; i < tsZxSuite.length; i++) {
@@ -526,18 +605,30 @@ function gate6RustBenchmarkAndParity(
       )
     }
 
-    // 4. Bennett pebbling
+    // 4. Genuine 24-port stateful Bennett pebbling (chain + binary-tree DAG)
     for (const br of res.bennett_wake_pebbling) {
       assert(
         br.residual_wake_cells === 0 &&
           br.rewind_mismatches === 0 &&
+          br.final_output_exact &&
           br.bennett_peak_checkpoints === br.levels + 1 &&
-          br.bennett_peak_checkpoints < br.naive_peak_checkpoints,
+          br.bennett_peak_checkpoints < br.naive_peak_checkpoints &&
+          br.bennett_peak_wake_records < br.naive_peak_wake_records,
         `Rust Bennett pebbling failed at level ${br.levels}`,
       )
     }
+    assert(res.bennett_dag_pebbling.length === 3, 'Expected 3 Rust binary-tree DAG pebbling rows')
+    for (const dr of res.bennett_dag_pebbling) {
+      assert(
+        dr.residual_wake_cells === 0 &&
+          dr.rewind_mismatches === 0 &&
+          dr.final_output_exact &&
+          dr.bennett_peak_checkpoints < dr.naive_peak_checkpoints,
+        `Rust Bennett DAG pebbling failed at height ${dr.tree_height}`,
+      )
+    }
 
-    // 5. Local 24-port CA + WGSL parity
+    // 5. Local 24-port CA + full-branch WGSL parity
     const cw = res.local_24port_ca_and_wgsl
     assert(
       cw.lane_states_exhaustively_checked === 46_656 &&
@@ -547,6 +638,8 @@ function gate6RustBenchmarkAndParity(
         cw.b2_rewind_mismatches === 0 &&
         cw.b2_conservation_exact_all_ticks &&
         cw.wgsl_syntax_structure_valid &&
+        cw.wgsl_inactive_docks_masked > 0 &&
+        cw.wgsl_cmp_responder_count_exact &&
         cw.wgsl_cmp_exact_parity &&
         cw.wgsl_ca_exact_parity,
       `Rust 24-port CA & WGSL audit failed (${res.mode})`,
@@ -558,7 +651,7 @@ function gate6RustBenchmarkAndParity(
   recordGate(
     'AHIN-6',
     'Zero-Dependency Multi-Threaded Rust Benchmark & Cross-Language Parity',
-    `full wall=${full.total_wall_ms.toFixed(1)} ms; d=16 DAG ${fullD16.step_reduction_ratio.toFixed(1)}x reduction; 18-cone skewed ${full.cone_local_async_and_rebalance.static_speedup_18.toFixed(2)}x->${full.cone_local_async_and_rebalance.rebalanced_speedup_18.toFixed(2)}x (8T async ${fullSkew8.rebalanced_over_static_speedup.toFixed(2)}x over static, ${fullSkew8.async_over_barrier_speedup.toFixed(2)}x over barrier); 4/4 ZX TS=Rust exact; B_2 481 docks 0 rewind mismatches`,
+    `full wall=${full.total_wall_ms.toFixed(1)} ms; d=16 unshared DAG ${fullD16.step_reduction_ratio.toFixed(1)}x (matches stdHashMap, hetero CSE ${full.associative_dag_heterogeneous[1]!.step_reduction_ratio.toFixed(2)}x); 18-cone skewed ${full.cone_local_async_and_rebalance.static_speedup_18.toFixed(2)}x->${full.cone_local_async_and_rebalance.rebalanced_speedup_18.toFixed(2)}x (8T async ${fullSkew8.rebalanced_over_static_speedup.toFixed(2)}x over static, ${fullSkew8.async_over_barrier_speedup.toFixed(2)}x over barrier, ${fullSkew8.async_over_worksteal_ratio.toFixed(2)}x vs work-steal); 6/6 ZX TS=Rust exact; B_2 481 docks 0 rewind mismatches`,
     t0,
   )
 }

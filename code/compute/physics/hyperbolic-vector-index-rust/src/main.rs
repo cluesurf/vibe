@@ -1,10 +1,12 @@
 #![forbid(unsafe_code)]
 
 use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::env;
 use std::fs::File;
+use std::hint::black_box;
 use std::io::Write;
+use std::mem::size_of;
 use std::time::Instant;
 
 // =================================================================================================
@@ -576,20 +578,17 @@ fn e8_voronoi_4bit_pack(u: &[i64; 8]) -> u32 {
     word
 }
 
-/// Unpack 32-bit E_8 / 16 E_8 Voronoi code back to canonical minimum-norm doubled E_8 vector.
-fn e8_voronoi_4bit_unpack(word: u32) -> [i64; 8] {
+/// Unpack 32-bit E_8 / 16 E_8 Voronoi code back to canonical minimum-norm doubled E_8 vector
+/// using strictly zero-float exact integer arithmetic (`quantize_e8_doubled_exact_int` at scale 32).
+#[inline]
+fn e8_voronoi_4bit_unpack_exact_int(word: u32) -> [i64; 8] {
     let mut c = [0i64; 8];
     for i in 0..8 {
         c[i] = ((word >> (4 * i)) & 0xF) as i64;
     }
     let u_raw = e8_unimodular_to_doubled(&c);
-    // Reduce u_raw modulo 16 E_8 to its closest Voronoi representative around 0:
-    // y = u_raw / 2; q = Q_{E_8}(y / 16); return u_raw - 32 * q_half = u_raw - 16 * u_q.
-    let mut y_div16 = [0.0f64; 8];
-    for i in 0..8 {
-        y_div16[i] = (u_raw[i] as f64) / 32.0;
-    }
-    let u_q = quantize_e8_doubled_f64(&y_div16);
+    // y = u_raw / 2; q = Q_{E_8}(y / 16) = Q_{E_8}(u_raw / 32); return u_raw - 16 * (2 * q).
+    let u_q = quantize_e8_doubled_exact_int(&u_raw, 32);
     let mut u_out = [0i64; 8];
     for i in 0..8 {
         u_out[i] = u_raw[i] - 16 * u_q[i];
@@ -597,9 +596,21 @@ fn e8_voronoi_4bit_unpack(word: u32) -> [i64; 8] {
     u_out
 }
 
+/// Unpack 32-bit E_8 / 16 E_8 Voronoi code back to canonical minimum-norm doubled E_8 vector.
+#[inline]
+fn e8_voronoi_4bit_unpack(word: u32) -> [i64; 8] {
+    e8_voronoi_4bit_unpack_exact_int(word)
+}
+
 /// Quantize a 64D vector into 8 x 32-bit E_8 / 16 E_8 Voronoi codes + 1 f32 group scale (exact 36 bytes/vector).
 struct E8PackedVec64 {
     codes: [u32; 8],
+    scale: f32,
+}
+
+/// Uniform scalar Z^8 4-bit packed representation (32 bytes nibbles + 4 bytes f32 scale = exact 36 bytes/vector).
+struct Z8PackedVec64 {
+    nibbles: [u8; 32],
     scale: f32,
 }
 
@@ -672,20 +683,37 @@ fn encode_e8_vec64(v: &[f64; 64]) -> (E8PackedVec64, [f64; 64]) {
     (E8PackedVec64 { codes, scale }, recon)
 }
 
+#[inline]
 fn decode_e8_vec64(p: &E8PackedVec64) -> [f64; 64] {
-    let s = p.scale as f64;
+    let half_s = (p.scale as f64) * 0.5;
     let mut recon = [0.0f64; 64];
     for blk in 0..8 {
-        let u_dec = e8_voronoi_4bit_unpack(p.codes[blk]);
+        let u_dec = e8_voronoi_4bit_unpack_exact_int(p.codes[blk]);
         for j in 0..8 {
-            recon[blk * 8 + j] = (u_dec[j] as f64) * 0.5 * s;
+            recon[blk * 8 + j] = (u_dec[j] as f64) * half_s;
         }
     }
     recon
 }
 
-/// Uniform scalar Z^8 4-bit quantizer with identical 36 bytes/vector footprint (32B nibbles + 4B f32 scale).
-fn quantize_z8_4bit_vec64(v: &[f64; 64]) -> [f64; 64] {
+/// On-the-fly squared L2 distance directly from a packed 36-byte E_8 Voronoi code (zero pre-decoded cache).
+#[inline]
+fn l2_sq_query_e8_packed(query: &[f64; 64], p: &E8PackedVec64) -> f64 {
+    let half_s = (p.scale as f64) * 0.5;
+    let mut acc = 0.0f64;
+    for blk in 0..8 {
+        let u_dec = e8_voronoi_4bit_unpack_exact_int(p.codes[blk]);
+        let off = blk * 8;
+        for j in 0..8 {
+            let d = query[off + j] - (u_dec[j] as f64) * half_s;
+            acc += d * d;
+        }
+    }
+    acc
+}
+
+/// Uniform scalar Z^8 4-bit packed encoder (32B packed signed nibbles + 4B f32 scale = 36 bytes/vector).
+fn encode_z8_4bit_vec64(v: &[f64; 64]) -> Z8PackedVec64 {
     let mut max_abs = 0.0f64;
     for &x in v {
         if x.abs() > max_abs {
@@ -699,12 +727,43 @@ fn quantize_z8_4bit_vec64(v: &[f64; 64]) -> [f64; 64] {
     };
     let s = scale as f64;
     let inv_s = 1.0 / s;
-    let mut recon = [0.0f64; 64];
-    for i in 0..64 {
-        let q = (v[i] * inv_s).round().clamp(-8.0, 7.0);
-        recon[i] = q * s;
+    let mut nibbles = [0u8; 32];
+    for pair in 0..32 {
+        let q0 = ((v[pair * 2] * inv_s).round().clamp(-8.0, 7.0) as i8 + 8) as u8;
+        let q1 = ((v[pair * 2 + 1] * inv_s).round().clamp(-8.0, 7.0) as i8 + 8) as u8;
+        nibbles[pair] = (q0 & 0x0F) | ((q1 & 0x0F) << 4);
     }
-    recon
+    Z8PackedVec64 { nibbles, scale }
+}
+
+/// On-the-fly squared L2 distance directly from a packed 36-byte Z^8 4-bit code.
+#[inline]
+fn l2_sq_query_z8_packed(query: &[f64; 64], p: &Z8PackedVec64) -> f64 {
+    let s = p.scale as f64;
+    let mut acc = 0.0f64;
+    for pair in 0..32 {
+        let byte = p.nibbles[pair];
+        let q0 = ((byte & 0x0F) as i32) - 8;
+        let q1 = (((byte >> 4) & 0x0F) as i32) - 8;
+        let d0 = query[pair * 2] - (q0 as f64) * s;
+        let d1 = query[pair * 2 + 1] - (q1 as f64) * s;
+        acc += d0 * d0 + d1 * d1;
+    }
+    acc
+}
+
+fn top_k_z8_packed_scan(packed: &[Z8PackedVec64], query: &[f64; 64], k: usize) -> Vec<usize> {
+    let mut dists: Vec<(usize, f64)> = packed
+        .iter()
+        .enumerate()
+        .map(|(i, p)| (i, l2_sq_query_z8_packed(query, p)))
+        .collect();
+    dists.sort_by(|a, b| {
+        a.1.partial_cmp(&b.1)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| a.0.cmp(&b.0))
+    });
+    dists.into_iter().take(k).map(|x| x.0).collect()
 }
 
 // =================================================================================================
@@ -772,6 +831,48 @@ fn generate_clustered_64d(n_vecs: usize, n_queries: usize) -> (Vec<[f64; 64]>, V
         let mut v = fine[cluster];
         for d in 0..64 {
             v[d] += 0.26 * deterministic_f64_gaussian(200_000 + q as u64, d);
+        }
+        queries.push(v);
+    }
+    (data, queries)
+}
+
+/// Non-tailored flat mismatched-cluster workload: K = 100 clusters (not aligned with 18 x 18 = 324)
+/// with wider intra-cluster spread (sigma = 0.45), strictly deterministic zero-PRNG Halton sequences.
+fn generate_mismatched_clusters_64d(
+    n_vecs: usize,
+    n_queries: usize,
+    k_clusters: usize,
+    sigma: f64,
+) -> (Vec<[f64; 64]>, Vec<[f64; 64]>) {
+    let mut centers = vec![[0.0f64; 64]; k_clusters];
+    for c in 0..k_clusters {
+        let mut norm_sq = 0.0f64;
+        for d in 0..64 {
+            let v = deterministic_f64_gaussian(700_000 + c as u64, d);
+            centers[c][d] = v;
+            norm_sq += v * v;
+        }
+        let inv = 3.6 / norm_sq.sqrt();
+        for d in 0..64 {
+            centers[c][d] *= inv;
+        }
+    }
+    let mut data = Vec::with_capacity(n_vecs);
+    for i in 0..n_vecs {
+        let cluster = (i * 37 + (i / 17) * 13) % k_clusters;
+        let mut v = centers[cluster];
+        for d in 0..64 {
+            v[d] += sigma * deterministic_f64_gaussian(800_000 + i as u64, d);
+        }
+        data.push(v);
+    }
+    let mut queries = Vec::with_capacity(n_queries);
+    for q in 0..n_queries {
+        let cluster = (q * 41 + 11) % k_clusters;
+        let mut v = centers[cluster];
+        for d in 0..64 {
+            v[d] += (sigma * 1.15) * deterministic_f64_gaussian(900_000 + q as u64, d);
         }
         queries.push(v);
     }
@@ -1077,25 +1178,30 @@ impl Ord for HeapItem {
 }
 
 /// Deterministic Zero-Randomness Hyperbolic Vector Index (H-ANN):
-/// E_8 Voronoi Lattice Quantization + {3,4,3,4} Depth-2 Cusp Navigable Graph (zero RNG).
+/// E_8 Voronoi Lattice Quantization (36 bytes/vec decoded on the fly; zero cached f64 reconstructions)
+/// + {3,4,3,4} Depth-2 Cusp Navigable Cell Graph (18 depth-1 cones, 330 depth-2 cells, zero RNG).
 struct HAnnIndex {
-    d1_centroids: Vec<[f64; 64]>,        // 18 depth-1 downward cones
-    d2_cells: Vec<Vec<u8>>,              // 330 depth-2 canonical Cartier-Foata words
-    d1_children: Vec<Vec<usize>>,        // children cell indices in 0..d2_cells.len()
-    d2_centroids: Vec<[f64; 64]>,        // centroid per depth-2 cell
-    d2_neighbors: Vec<Vec<usize>>,       // deterministic {3,4,3,4} + metric navigable cell graph
-    d2_buckets: Vec<Vec<usize>>,         // vector IDs inside each depth-2 cell
-    e8_packed: Vec<E8PackedVec64>,       // 36 bytes/vector packed E_8 Voronoi codes
-    e8_recon: Vec<[f64; 64]>,            // decoded E_8 vectors for fast distance eval
+    d1_centroids: Vec<[f64; 64]>,          // 18 depth-1 downward cones
+    d2_cells: Vec<Vec<u8>>,                // 330 depth-2 canonical Cartier-Foata words
+    d2_word_to_id: HashMap<Vec<u8>, usize>, // C_2 cell lookup for Coxeter geodesic hops
+    d1_children: Vec<Vec<usize>>,          // children cell indices in 0..d2_cells.len()
+    d2_centroids: Vec<[f64; 64]>,          // centroid per depth-2 cell
+    d2_neighbors: Vec<Vec<usize>>,         // 12 nearest Euclidean centroids + up to 6 Coxeter C_2 nbrs
+    d2_buckets: Vec<Vec<usize>>,           // vector IDs inside each depth-2 cell
+    e8_packed: Vec<E8PackedVec64>,         // 36 bytes/vector packed E_8 Voronoi codes (SOLE vector store)
 }
 
 impl HAnnIndex {
-    fn build(cox: &Coxeter24, data: &[[f64; 64]]) -> Self {
+    fn build(cox: &Coxeter24, data: &[[f64; 64]]) -> (Self, Vec<[f64; 64]>) {
         let n = data.len();
         let (all_c2, d1_cnt, _d2_cnt) = cox.build_cusp_c2();
         let d1_words: Vec<Vec<u8>> = all_c2[1..(1 + d1_cnt)].to_vec();
         let d2_cells: Vec<Vec<u8>> = all_c2[(1 + d1_cnt)..].to_vec();
         let n_d2 = d2_cells.len();
+        let mut d2_word_to_id: HashMap<Vec<u8>, usize> = HashMap::with_capacity(n_d2);
+        for (i, w) in d2_cells.iter().enumerate() {
+            d2_word_to_id.insert(w.clone(), i);
+        }
 
         // Assign each depth-2 Cartier-Foata cell deterministically to its canonical first letter's depth-1 cone.
         let mut facet_to_cone = [0usize; 24];
@@ -1110,23 +1216,25 @@ impl HAnnIndex {
         }
 
         // Step 1: Deterministic E_8 Voronoi quantization of every vector.
+        // Temporary build_recon is used only during deterministic centroid construction and returned
+        // for build-time MSE/roundtrip verification; it is NOT retained inside HAnnIndex.
         let mut e8_packed = Vec::with_capacity(n);
-        let mut e8_recon = Vec::with_capacity(n);
+        let mut build_recon = Vec::with_capacity(n);
         for v in data {
             let (p, r) = encode_e8_vec64(v);
             e8_packed.push(p);
-            e8_recon.push(r);
+            build_recon.push(r);
         }
 
         // Step 2: Deterministic 18-cone partitioning on quantized representations.
         let all_idx: Vec<usize> = (0..n).collect();
-        let d1_centroids = deterministic_kmeans_64(&e8_recon, &all_idx, 18, 4);
+        let d1_centroids = deterministic_kmeans_64(&build_recon, &all_idx, 18, 4);
         let mut cone_members: Vec<Vec<usize>> = vec![Vec::new(); 18];
         for i in 0..n {
             let mut best_c = 0usize;
             let mut best_d = f64::INFINITY;
             for (c, cent) in d1_centroids.iter().enumerate() {
-                let d = l2_sq_64(&e8_recon[i], cent);
+                let d = l2_sq_64(&build_recon[i], cent);
                 if d < best_d {
                     best_d = d;
                     best_c = c;
@@ -1147,7 +1255,7 @@ impl HAnnIndex {
                 }
                 continue;
             }
-            let sub_cents = deterministic_kmeans_64(&e8_recon, members, children.len(), 3);
+            let sub_cents = deterministic_kmeans_64(&build_recon, members, children.len(), 3);
             for (pos, &cid) in children.iter().enumerate() {
                 d2_centroids[cid] = sub_cents[pos % sub_cents.len()];
             }
@@ -1155,7 +1263,7 @@ impl HAnnIndex {
                 let mut best_cid = children[0];
                 let mut best_d = f64::INFINITY;
                 for &cid in children {
-                    let d = l2_sq_64(&e8_recon[vid], &d2_centroids[cid]);
+                    let d = l2_sq_64(&build_recon[vid], &d2_centroids[cid]);
                     if d < best_d {
                         best_d = d;
                         best_cid = cid;
@@ -1165,7 +1273,7 @@ impl HAnnIndex {
             }
         }
 
-        // Step 4: Deterministic navigable cell graph = {3,4,3,4} Coxeter 2-hop neighbors + top-12 nearest cells.
+        // Step 4: Deterministic hybrid navigable cell graph = top-12 Euclidean centroids + up to 6 {3,4,3,4} C_2 nbrs.
         let mut d2_neighbors: Vec<Vec<usize>> = vec![Vec::new(); n_d2];
         for i in 0..n_d2 {
             let mut nbr_scores: Vec<(usize, f64)> = (0..n_d2)
@@ -1178,7 +1286,6 @@ impl HAnnIndex {
                     .then_with(|| a.0.cmp(&b.0))
             });
             let mut set: Vec<usize> = nbr_scores.into_iter().take(12).map(|x| x.0).collect();
-            // Also include immediate Cartier-Foata sibling/commutation neighbors in C_2.
             for j in 0..n_d2 {
                 if i != j && cox.distance(&d2_cells[i], &d2_cells[j]) <= 2 && !set.contains(&j) {
                     set.push(j);
@@ -1190,32 +1297,41 @@ impl HAnnIndex {
             d2_neighbors[i] = set;
         }
 
-        Self {
-            d1_centroids,
-            d2_cells,
-            d1_children,
-            d2_centroids,
-            d2_neighbors,
-            d2_buckets,
-            e8_packed,
-            e8_recon,
-        }
+        (
+            Self {
+                d1_centroids,
+                d2_cells,
+                d2_word_to_id,
+                d1_children,
+                d2_centroids,
+                d2_neighbors,
+                d2_buckets,
+                e8_packed,
+            },
+            build_recon,
+        )
     }
 
-    /// Deterministic hyperbolic search: greedy descent epsilon -> depth-1 cone -> depth-2 cell,
-    /// followed by deterministic beam search over `ef_cells` neighboring cells in the navigable graph.
-    /// Returns (top_k_ids, candidate_distance_evals).
+    /// Deterministic hyperbolic search:
+    /// 1. Select top-2 depth-1 cones (18 centroid evals).
+    /// 2. Seed their {3,4,3,4} depth-2 children and trace an explicit zero-table Cartier-Foata
+    ///    `Coxeter24::greedy_next_hop` geodesic between the two cones' lead cells inside C_2.
+    /// 3. Beam search over `ef_cells` neighboring cells decoding packed 36 B/vec `e8_packed` codes
+    ///    directly on the fly (zero pre-decoded f64 vector cache).
+    /// Returns (top_k_ids, candidate_distance_evals, coxeter_geodesic_hops).
     fn search(
         &self,
+        cox: &Coxeter24,
         query: &[f64; 64],
         raw_data: Option<&[[f64; 64]]>,
         k: usize,
         ef_cells: usize,
         rerank_top: usize,
-    ) -> (Vec<usize>, usize) {
+    ) -> (Vec<usize>, usize, usize) {
         let mut evals = 0usize;
+        let mut geodesic_hops = 0usize;
 
-        // Hop 1: select top-2 depth-1 cones via greedy descent from root epsilon (18 evals).
+        // Hop 1: select top-2 depth-1 cones via deterministic centroid scan (18 evals).
         let mut cone_dists: Vec<(usize, f64)> = self
             .d1_centroids
             .iter()
@@ -1231,32 +1347,59 @@ impl HAnnIndex {
                 .then_with(|| a.0.cmp(&b.0))
         });
 
-        // Hop 2: descend into the best depth-1 cone's {3,4,3,4} depth-2 children to initialize beam.
+        // Hop 2: descend into the top-2 cones' {3,4,3,4} depth-2 children.
         let mut visited_cell = vec![false; self.d2_cells.len()];
         let mut frontier: BinaryHeap<HeapItem> = BinaryHeap::new();
-        for &(cone, _) in cone_dists.iter().take(2) {
+        let mut cone_best_cell: [Option<usize>; 2] = [None, None];
+        for (slot, &(cone, _)) in cone_dists.iter().take(2).enumerate() {
+            let mut best_cid = None;
+            let mut best_d = f64::INFINITY;
             for &cid in &self.d1_children[cone] {
                 if !visited_cell[cid] {
                     visited_cell[cid] = true;
                     evals += 1;
                     let d = l2_sq_64(query, &self.d2_centroids[cid]);
+                    if d < best_d {
+                        best_d = d;
+                        best_cid = Some(cid);
+                    }
                     frontier.push(HeapItem { dist: d, id: cid });
+                }
+            }
+            cone_best_cell[slot] = best_cid;
+        }
+
+        // Hop 2b: trace exact zero-table Cartier-Foata geodesic in C_2 between the top-2 cone entry cells.
+        if let (Some(c0), Some(c1)) = (cone_best_cell[0], cone_best_cell[1]) {
+            let mut cur_word = self.d2_cells[c0].clone();
+            let dst_word = &self.d2_cells[c1];
+            let max_steps = 6usize;
+            while cur_word != *dst_word && geodesic_hops < max_steps {
+                cur_word = cox.greedy_next_hop(&cur_word, dst_word);
+                geodesic_hops += 1;
+                if let Some(&cid) = self.d2_word_to_id.get(&cur_word) {
+                    if !visited_cell[cid] {
+                        visited_cell[cid] = true;
+                        evals += 1;
+                        let d = l2_sq_64(query, &self.d2_centroids[cid]);
+                        frontier.push(HeapItem { dist: d, id: cid });
+                    }
                 }
             }
         }
 
-        // Beam search across ef_cells hyperbolic cells.
+        // Beam search across ef_cells cells decoding packed 36-byte E_8 Voronoi codes on the fly.
         let mut candidates: Vec<(usize, f64)> = Vec::with_capacity(ef_cells * 36);
         let mut probed = 0usize;
         while let Some(item) = frontier.pop() {
-            if probed >= ef_cells {
+            if probed >= ef_cells && candidates.len() >= k {
                 break;
             }
             probed += 1;
             let cid = item.id;
             for &vid in &self.d2_buckets[cid] {
                 evals += 1;
-                let d = l2_sq_64(query, &self.e8_recon[vid]);
+                let d = l2_sq_query_e8_packed(query, &self.e8_packed[vid]);
                 candidates.push((vid, d));
             }
             for &nbr in &self.d2_neighbors[cid] {
@@ -1289,19 +1432,27 @@ impl HAnnIndex {
                     .unwrap_or(Ordering::Equal)
                     .then_with(|| a.0.cmp(&b.0))
             });
-            return (reranked.into_iter().take(k).map(|x| x.0).collect(), evals);
+            return (
+                reranked.into_iter().take(k).map(|x| x.0).collect(),
+                evals,
+                geodesic_hops,
+            );
         }
 
-        (candidates.into_iter().take(k).map(|x| x.0).collect(), evals)
+        (
+            candidates.into_iter().take(k).map(|x| x.0).collect(),
+            evals,
+            geodesic_hops,
+        )
     }
 
-    fn verify_packed_roundtrip(&self) -> usize {
+    fn verify_packed_roundtrip(&self, expected_recon: &[[f64; 64]]) -> usize {
         let mut exact = 0usize;
         for i in 0..self.e8_packed.len() {
             let dec = decode_e8_vec64(&self.e8_packed[i]);
             let mut ok = true;
             for j in 0..64 {
-                if (dec[j] - self.e8_recon[i][j]).abs() > 1e-12 {
+                if (dec[j] - expected_recon[i][j]).abs() > 1e-12 {
                     ok = false;
                     break;
                 }
@@ -1315,16 +1466,69 @@ impl HAnnIndex {
 }
 
 // =================================================================================================
-// 4. PILLAR 2: COMPACT THREE-BANK HIERARCHICAL PREFIX & O(1) LCA FILTER (48-BIT u64, 6 BYTES/KEY)
+// 4. PILLAR 2: COMPACT THREE-BANK HIERARCHICAL PREFIX & O(1) LCA FILTER (BIG-ENDIAN 48-BIT)
 // =================================================================================================
 
-const BANK0_MASK: u64 = 0x0000_0000_0000_FFFF;
+// Big-endian hierarchical bit lanes: Bank 0 (Tier-0 root) in MSBs 32..47, Bank 1 (Tier-1 prefix)
+// in bits 16..31, Bank 2 (Tier-2 leaf) in LSBs 0..15. Sorting ascending groups identical Tier-0
+// and Tier-1 prefixes into single contiguous intervals for O(log N) binary-search range queries.
+const BANK0_MASK: u64 = 0x0000_FFFF_0000_0000;
 const BANK1_MASK: u64 = 0x0000_0000_FFFF_0000;
-const BANK2_MASK: u64 = 0x0000_FFFF_0000_0000;
+const BANK2_MASK: u64 = 0x0000_0000_0000_FFFF;
 const ALL3_MASK: u64 = BANK0_MASK | BANK1_MASK | BANK2_MASK;
 
+/// Exact 6-byte big-endian packed 48-bit TriBank word (`size_of == 6`).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct PackedWord6([u8; 6]);
+
+impl PackedWord6 {
+    #[inline]
+    fn from_u64(w: u64) -> Self {
+        Self([
+            ((w >> 40) & 0xFF) as u8,
+            ((w >> 32) & 0xFF) as u8,
+            ((w >> 24) & 0xFF) as u8,
+            ((w >> 16) & 0xFF) as u8,
+            ((w >> 8) & 0xFF) as u8,
+            (w & 0xFF) as u8,
+        ])
+    }
+
+    #[inline]
+    fn to_u64(self) -> u64 {
+        ((self.0[0] as u64) << 40)
+            | ((self.0[1] as u64) << 32)
+            | ((self.0[2] as u64) << 24)
+            | ((self.0[3] as u64) << 16)
+            | ((self.0[4] as u64) << 8)
+            | (self.0[5] as u64)
+    }
+}
+
+/// Exact 10-byte packed sorted `(word48, u32 record_id)` index entry (`size_of == 10`, zero padding).
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct PackedWordId {
+    word_be: PackedWord6,
+    id_le: [u8; 4],
+}
+
+impl PackedWordId {
+    #[inline]
+    fn new(w: u64, id: u32) -> Self {
+        Self {
+            word_be: PackedWord6::from_u64(w),
+            id_le: id.to_le_bytes(),
+        }
+    }
+
+    #[inline]
+    fn id(self) -> u32 {
+        u32::from_le_bytes(self.id_le)
+    }
+}
+
 /// Encodes a u32 hash deterministically into 8 balanced trits packed into base-3 [0, 6560] (< 2^16).
-/// Exact match with TypeScript encodeEightTritsPacked.
+/// Exact match with TypeScript encodeBank8FromHash.
 #[inline]
 fn encode_bank8_from_hash(hash: u32) -> u16 {
     let mut x = hash;
@@ -1342,9 +1546,10 @@ fn encode_bank8_from_hash(hash: u32) -> u16 {
     val as u16
 }
 
+/// Big-endian hierarchical 48-bit packing: Tier-0 root in bits 32..47, Tier-1 in 16..31, Tier-2 in 0..15.
 #[inline]
 fn pack_tribank_u64(b0: u16, b1: u16, b2: u16) -> u64 {
-    (b0 as u64) | ((b1 as u64) << 16) | ((b2 as u64) << 32)
+    ((b0 as u64) << 32) | ((b1 as u64) << 16) | (b2 as u64)
 }
 
 #[inline]
@@ -1366,6 +1571,47 @@ fn tribank_word_for_segments(segs: &[&str], tier0_depth: usize, tier1_depth: usi
     let b1 = encode_bank8_from_hash(h1);
     let b2 = encode_bank8_from_hash(h2);
     pack_tribank_u64(b0, b1, b2)
+}
+
+/// Zero-heap-allocation segment prefix hasher for fair MultiLevelBloom benchmarking (zero `format!()`).
+#[inline]
+fn hash_segments_bloom(segs: &[&str], depth: usize, salt: u32, mix_salt: u32) -> (u32, u32) {
+    let mut h = 0x811c_9dc5u32 ^ salt;
+    let mut total_len = 0u32;
+    for (i, seg) in segs.iter().take(depth).enumerate() {
+        if i > 0 {
+            h = (h ^ (b'/' as u32)).wrapping_mul(0x0100_0193);
+            total_len += 1;
+        }
+        for &b in seg.as_bytes() {
+            h = (h ^ (b as u32)).wrapping_mul(0x0100_0193);
+            total_len += 1;
+        }
+    }
+    let h1 = mix_u32(h ^ total_len);
+    let h2 = mix_u32(h1 ^ mix_salt) | 1;
+    (h1, h2)
+}
+
+/// Contiguous O(log N) binary-search range over big-endian sorted `PackedWordId` slice for Tier 0/1/2.
+#[inline]
+fn sorted_tribank_range(sorted: &[PackedWordId], query_word: u64, tier: usize) -> (usize, usize) {
+    let (lo_u64, hi_u64) = match tier {
+        0 => {
+            let b0 = query_word & BANK0_MASK;
+            (b0, b0 + (1u64 << 32))
+        }
+        1 => {
+            let b01 = query_word & (BANK0_MASK | BANK1_MASK);
+            (b01, b01 + (1u64 << 16))
+        }
+        _ => (query_word, query_word + 1),
+    };
+    let lo_key = PackedWord6::from_u64(lo_u64);
+    let hi_key = PackedWord6::from_u64(hi_u64);
+    let start = sorted.partition_point(|x| x.word_be < lo_key);
+    let end = sorted.partition_point(|x| x.word_be < hi_key);
+    (start, end)
 }
 
 /// Exact O(1) sound LCA depth upper bound from two 48-bit TriBank words.
@@ -1622,45 +1868,74 @@ struct E8ExactIntMatrix {
     rows: usize,
     cols: usize,
     scale_step: i64, // exact integer lattice step S
-    doubled_u: Vec<i8>,
-    voronoi_4bit: Vec<u32>, // packed 4-bit E_8 / 16 E_8 codes (cols / 8 per row)
+    voronoi_4bit: Vec<u32>, // packed 4-bit E_8 / 16 E_8 codes (cols / 8 per row, exact 4.000 bpw)
+    max_abs_doubled_coord: i64,
+    voronoi_wrap_count: usize,
 }
 
 impl E8ExactIntMatrix {
+    /// Strictly zero-float exact-integer E_8 block quantizer storing ONLY packed 4-bit Voronoi
+    /// codes (`4.000 bits/weight`). Fail-closed checks verify `IsE8Doubled`, `i8` coordinate bounds,
+    /// and zero `E_8 / 16 E_8` Voronoi wrap-around on every block.
     fn quantize_from_int(weights: &[i64], rows: usize, cols: usize, scale_step: i64) -> Self {
         assert_eq!(cols % 8, 0);
         let blocks_per_row = cols / 8;
-        let mut doubled_u = vec![0i8; rows * cols];
         let mut voronoi_4bit = vec![0u32; rows * blocks_per_row];
+        let mut max_abs_doubled_coord = 0i64;
+        let mut voronoi_wrap_count = 0usize;
         for r in 0..rows {
             for b in 0..blocks_per_row {
                 let base = r * cols + b * 8;
                 let mut w = [0i64; 8];
                 w.copy_from_slice(&weights[base..base + 8]);
                 let u = quantize_e8_doubled_exact_int(&w, scale_step);
-                for j in 0..8 {
-                    doubled_u[base + j] = u[j] as i8;
+                assert!(is_e8_doubled(&u), "quantize_e8_doubled_exact_int violated IsE8Doubled");
+                for &coord in &u {
+                    let ac = coord.abs();
+                    if ac > max_abs_doubled_coord {
+                        max_abs_doubled_coord = ac;
+                    }
+                    assert!(
+                        i8::try_from(coord).is_ok(),
+                        "E_8 doubled coordinate {coord} exceeded checked i8 range [-128, 127]"
+                    );
                 }
-                voronoi_4bit[r * blocks_per_row + b] = e8_voronoi_4bit_pack(&u);
+                let code = e8_voronoi_4bit_pack(&u);
+                let u_dec = e8_voronoi_4bit_unpack_exact_int(code);
+                if u_dec != u {
+                    voronoi_wrap_count += 1;
+                }
+                voronoi_4bit[r * blocks_per_row + b] = code;
             }
         }
+        assert_eq!(
+            voronoi_wrap_count, 0,
+            "E_8 4-bit Voronoi packing wrapped {voronoi_wrap_count} blocks at scale_step={scale_step}"
+        );
         Self {
             rows,
             cols,
             scale_step,
-            doubled_u,
             voronoi_4bit,
+            max_abs_doubled_coord,
+            voronoi_wrap_count,
         }
     }
 
-    /// Exact zero-float integer matvec returning doubled inner products sum_j u_{r,j} * x_j in i64.
+    /// Exact zero-float integer matvec unpacking packed 4-bit `voronoi_4bit` codes directly on the
+    /// fly (`4.000 bits/weight` resident RAM, zero pre-unpacked `Vec<i8>` shadow buffer).
     fn matvec_exact_doubled(&self, x: &[i64]) -> Vec<i64> {
+        let blocks_per_row = self.cols / 8;
         let mut y = vec![0i64; self.rows];
         for r in 0..self.rows {
-            let row = &self.doubled_u[r * self.cols..(r + 1) * self.cols];
+            let row_codes = &self.voronoi_4bit[r * blocks_per_row..(r + 1) * blocks_per_row];
             let mut acc = 0i64;
-            for c in 0..self.cols {
-                acc += (row[c] as i64) * x[c];
+            for (b, &code) in row_codes.iter().enumerate() {
+                let u = e8_voronoi_4bit_unpack_exact_int(code);
+                let off = b * 8;
+                for j in 0..8 {
+                    acc += u[j] * x[off + j];
+                }
             }
             y[r] = acc;
         }
@@ -1785,20 +2060,25 @@ fn run_benchmark(smoke: bool, out_path: &str) {
         .collect();
     let bf_us_per_q = (t_bf.elapsed().as_secs_f64() * 1e6) / (q_ann as f64);
 
-    // 3. Uniform scalar Z^8 4-bit (36 bytes/vector) brute-force scan
-    let z8_data: Vec<[f64; 64]> = data.iter().map(quantize_z8_4bit_vec64).collect();
+    // Exact runtime struct byte-size assertions (zero understated memory claims!)
+    assert_eq!(size_of::<E8PackedVec64>(), 36);
+    assert_eq!(size_of::<Z8PackedVec64>(), 36);
+    assert_eq!(size_of::<[f64; 64]>(), 512);
+    assert_eq!(size_of::<PackedWord6>(), 6);
+    assert_eq!(size_of::<PackedWordId>(), 10);
+    assert_eq!(size_of::<(u64, u32)>(), 16);
+
+    // 3. Uniform scalar Z^8 4-bit (actual 36 B/vec packed Z8PackedVec64 decoded on the fly)
+    let z8_packed: Vec<Z8PackedVec64> = data.iter().map(encode_z8_4bit_vec64).collect();
     let mut mse_z8_4bit = 0.0f64;
     for i in 0..n_ann {
-        mse_z8_4bit += l2_sq_64(&data[i], &z8_data[i]);
+        mse_z8_4bit += l2_sq_query_z8_packed(&data[i], &z8_packed[i]);
     }
     mse_z8_4bit /= total_coords;
     let t_z8 = Instant::now();
     let mut z8_rec = 0.0f64;
     for (qi, q) in queries.iter().enumerate() {
-        let approx: Vec<usize> = top_k_brute_force(&z8_data, q, 10)
-            .into_iter()
-            .map(|x| x.0)
-            .collect();
+        let approx = top_k_z8_packed_scan(&z8_packed, q, 10);
         z8_rec += recall_at_k(&truth[qi], &approx, 10);
     }
     let z8_us_per_q = (t_z8.elapsed().as_secs_f64() * 1e6) / (q_ann as f64);
@@ -1818,28 +2098,37 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     let pq_us_per_q = (t_pq_q.elapsed().as_secs_f64() * 1e6) / (q_ann as f64);
     pq_rec /= q_ann as f64;
 
-    // 5. H-ANN (E_8 4-bit Voronoi + {3,4,3,4} Navigable Graph, zero RNG)
+    // 5. H-ANN (E_8 4-bit Voronoi packed 36 B/vec decoded on the fly + {3,4,3,4} C_2 cell graph, zero RNG)
     let t_hann_b = Instant::now();
-    let hann = HAnnIndex::build(&cox, &data);
+    let (hann, build_recon) = HAnnIndex::build(&cox, &data);
     let hann_build_ms = t_hann_b.elapsed().as_secs_f64() * 1e3;
-    let hann_roundtrip_exact = hann.verify_packed_roundtrip();
+    let hann_roundtrip_exact = hann.verify_packed_roundtrip(&build_recon);
     let mut mse_e8_4bit = 0.0f64;
     for i in 0..n_ann {
-        mse_e8_4bit += l2_sq_64(&data[i], &hann.e8_recon[i]);
+        mse_e8_4bit += l2_sq_query_e8_packed(&data[i], &hann.e8_packed[i]);
     }
     mse_e8_4bit /= total_coords;
+    drop(build_recon);
+
+    // Warm up caches/CPU frequency cleanly before timing H-ANN operating points
+    for q in queries.iter().take(8) {
+        black_box(hann.search(&cox, q, Some(&data), 10, 8, 32));
+    }
 
     let ef_list = [4usize, 8usize, 16usize];
-    let mut hann_rows: Vec<(usize, f64, f64, f64, f64, f64)> = Vec::new();
+    // (ef, rec_q, rec_rr, cf_q, cf_rr, us_q, us_rr, mean_geodesic_hops)
+    let mut hann_rows: Vec<(usize, f64, f64, f64, f64, f64, f64, f64)> = Vec::new();
     let mut run1_sig: Vec<u64> = Vec::new();
     for &ef in &ef_list {
         let t_q = Instant::now();
         let mut rec_quant = 0.0f64;
         let mut evals_quant = 0usize;
+        let mut geo_hops_total = 0usize;
         for (qi, q) in queries.iter().enumerate() {
-            let (ids, ev) = hann.search(q, None, 10, ef, 0);
+            let (ids, ev, gh) = black_box(hann.search(&cox, q, None, 10, ef, 0));
             rec_quant += recall_at_k(&truth[qi], &ids, 10);
             evals_quant += ev;
+            geo_hops_total += gh;
             if ef == 8 {
                 for &id in &ids {
                     run1_sig.push(id as u64);
@@ -1848,13 +2137,15 @@ fn run_benchmark(smoke: bool, out_path: &str) {
         }
         let us_q = (t_q.elapsed().as_secs_f64() * 1e6) / (q_ann as f64);
 
+        let t_rr = Instant::now();
         let mut rec_rerank = 0.0f64;
         let mut evals_rerank = 0usize;
         for (qi, q) in queries.iter().enumerate() {
-            let (ids, ev) = hann.search(q, Some(&data), 10, ef, 32);
+            let (ids, ev, _) = black_box(hann.search(&cox, q, Some(&data), 10, ef, 32));
             rec_rerank += recall_at_k(&truth[qi], &ids, 10);
             evals_rerank += ev;
         }
+        let us_rr = (t_rr.elapsed().as_secs_f64() * 1e6) / (q_ann as f64);
         let cand_frac = (evals_quant as f64) / ((q_ann * n_ann) as f64);
         let cand_frac_rr = (evals_rerank as f64) / ((q_ann * n_ann) as f64);
         hann_rows.push((
@@ -1864,14 +2155,16 @@ fn run_benchmark(smoke: bool, out_path: &str) {
             cand_frac,
             cand_frac_rr,
             us_q,
+            us_rr,
+            (geo_hops_total as f64) / (q_ann as f64),
         ));
     }
 
     // Cross-run determinism check (build second independent H-ANN index and verify 0 diffs across all 256 x 10 results!)
-    let hann_run2 = HAnnIndex::build(&cox, &data);
+    let (hann_run2, _) = HAnnIndex::build(&cox, &data);
     let mut run2_sig: Vec<u64> = Vec::new();
     for q in &queries {
-        let (ids, _) = hann_run2.search(q, None, 10, 8, 0);
+        let (ids, _, _) = hann_run2.search(&cox, q, None, 10, 8, 0);
         for &id in &ids {
             run2_sig.push(id as u64);
         }
@@ -1882,22 +2175,65 @@ fn run_benchmark(smoke: bool, out_path: &str) {
         .filter(|&(a, b)| a != b)
         .count();
 
+    // 6. Non-tailored mismatched-cluster workload (K = 100 flat clusters, sigma = 0.45, NOT 18 x 18 = 324)
+    let n_mis = if smoke { 1_000 } else { 5_000 };
+    let q_mis = if smoke { 48 } else { 128 };
+    let (mis_data, mis_queries) = generate_mismatched_clusters_64d(n_mis, q_mis, 100, 0.45);
+    let t_mis_bf = Instant::now();
+    let mis_truth: Vec<Vec<(usize, f64)>> = mis_queries
+        .iter()
+        .map(|q| top_k_brute_force(&mis_data, q, 10))
+        .collect();
+    let mis_bf_us = (t_mis_bf.elapsed().as_secs_f64() * 1e6) / (q_mis as f64);
+    let (mis_hann, _) = HAnnIndex::build(&cox, &mis_data);
+    let mut mis_rows: Vec<(usize, f64, f64, f64, f64, f64, f64)> = Vec::new();
+    for &ef in &ef_list {
+        let t_mq = Instant::now();
+        let mut rec_q = 0.0f64;
+        let mut ev_q = 0usize;
+        for (qi, q) in mis_queries.iter().enumerate() {
+            let (ids, ev, _) = mis_hann.search(&cox, q, None, 10, ef, 0);
+            rec_q += recall_at_k(&mis_truth[qi], &ids, 10);
+            ev_q += ev;
+        }
+        let us_mq = (t_mq.elapsed().as_secs_f64() * 1e6) / (q_mis as f64);
+
+        let t_mrr = Instant::now();
+        let mut rec_rr = 0.0f64;
+        let mut ev_rr = 0usize;
+        for (qi, q) in mis_queries.iter().enumerate() {
+            let (ids, ev, _) = mis_hann.search(&cox, q, Some(&mis_data), 10, ef, 32);
+            rec_rr += recall_at_k(&mis_truth[qi], &ids, 10);
+            ev_rr += ev;
+        }
+        let us_mrr = (t_mrr.elapsed().as_secs_f64() * 1e6) / (q_mis as f64);
+        mis_rows.push((
+            ef,
+            rec_q / (q_mis as f64),
+            rec_rr / (q_mis as f64),
+            (ev_q as f64) / ((q_mis * n_mis) as f64),
+            (ev_rr as f64) / ((q_mis * n_mis) as f64),
+            us_mq,
+            us_mrr,
+        ));
+    }
+
     // Honest Tier C isotropic unclustered 64D stress test
     let (iso_data, iso_queries) = generate_isotropic_64d(n_iso, q_iso);
     let iso_truth: Vec<Vec<(usize, f64)>> = iso_queries
         .iter()
         .map(|q| top_k_brute_force(&iso_data, q, 10))
         .collect();
-    let iso_hann = HAnnIndex::build(&cox, &iso_data);
+    let (iso_hann, _) = HAnnIndex::build(&cox, &iso_data);
     let mut iso_rec_ef8 = 0.0f64;
     let mut iso_evals_ef8 = 0usize;
     let mut iso_rec_ef32 = 0.0f64;
     let mut iso_evals_ef32 = 0usize;
     for (qi, q) in iso_queries.iter().enumerate() {
-        let (ids8, ev8) = iso_hann.search(q, None, 10, 8, 0);
+        let (ids8, ev8, _) = iso_hann.search(&cox, q, None, 10, 8, 0);
         iso_rec_ef8 += recall_at_k(&iso_truth[qi], &ids8, 10);
         iso_evals_ef8 += ev8;
-        let (ids32, ev32) = iso_hann.search(q, None, 10, 32, 0);
+        let (ids32, ev32, _) = iso_hann.search(&cox, q, None, 10, 32, 0);
         iso_rec_ef32 += recall_at_k(&iso_truth[qi], &ids32, 10);
         iso_evals_ef32 += ev32;
     }
@@ -1910,60 +2246,84 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     // PART C: Pillar 2 - Compact Three-Bank 48-Bit Prefix & O(1) LCA Filter
     // -------------------------------------------------------------------------
     let tb_entries = build_hierarchical_workload(n_tb);
-    let words48: Vec<u64> = tb_entries.iter().map(|e| e.word48).collect();
-    // Sorted index of (word48, id) for O(log N) binary-search prefix range lookup
-    let mut sorted_words: Vec<(u64, u32)> = words48
+    // Dense 6-byte big-endian packed word array (exact 6 B/key, implicit row index = record ID)
+    let packed_words6: Vec<PackedWord6> = tb_entries
+        .iter()
+        .map(|e| PackedWord6::from_u64(e.word48))
+        .collect();
+    // Sorted 10-byte big-endian (word48, u32 record_id) array for O(log N) contiguous prefix range lookup
+    let mut sorted_packed: Vec<PackedWordId> = tb_entries
         .iter()
         .enumerate()
-        .map(|(i, &w)| (w, i as u32))
+        .map(|(i, e)| PackedWordId::new(e.word48, i as u32))
         .collect();
-    sorted_words.sort_unstable();
+    sorted_packed.sort_unstable_by_key(|x| x.word_be);
 
-    // Build matched-memory 3-level Bloom filter (48 bits/key total)
+    // Contiguity audit on 20 keys spanning 2 Tier-0 prefixes (corp/eng & sales/west): must be exactly 1 transition!
+    let mut contig_words: Vec<u64> = Vec::with_capacity(20);
+    for i in 0..20usize {
+        let (s0, s1) = if i % 2 == 0 {
+            ("corp", "eng")
+        } else {
+            ("sales", "west")
+        };
+        let s2 = format!("team_{}", i % 5);
+        let s3 = format!("doc_{i:02}");
+        contig_words.push(tribank_word_for_segments(&[s0, s1, s2.as_str(), s3.as_str()], 2, 3));
+    }
+    contig_words.sort_unstable();
+    let mut prefix_transitions_20keys = 0usize;
+    for i in 1..contig_words.len() {
+        if (contig_words[i] & BANK0_MASK) != (contig_words[i - 1] & BANK0_MASK) {
+            prefix_transitions_20keys += 1;
+        }
+    }
+    assert_eq!(
+        prefix_transitions_20keys, 1,
+        "Big-endian TriBank sorting must produce exactly 1 Tier-0 transition across 2 prefixes"
+    );
+
+    // Build matched-memory 3-level Bloom filter (48 bits/key = 6 B/key set-only, zero IDs, zero LCA)
     let mut bloom = MultiLevelBloom::new(n_tb);
     for e in &tb_entries {
-        let h0a = hash_bytes(format!("{}/{}", e.segs[0], e.segs[1]).as_bytes(), 0x11);
-        let h0b = mix_u32(h0a ^ 0x1111) | 1;
+        let refs = [
+            e.segs[0].as_str(),
+            e.segs[1].as_str(),
+            e.segs[2].as_str(),
+            e.segs[3].as_str(),
+        ];
+        let (h0a, h0b) = hash_segments_bloom(&refs, 2, 0x11, 0x1111);
         bloom.insert_hash(0, h0a, h0b);
-
-        let h1a = hash_bytes(
-            format!("{}/{}/{}", e.segs[0], e.segs[1], e.segs[2]).as_bytes(),
-            0x22,
-        );
-        let h1b = mix_u32(h1a ^ 0x2222) | 1;
+        let (h1a, h1b) = hash_segments_bloom(&refs, 3, 0x22, 0x2222);
         bloom.insert_hash(1, h1a, h1b);
-
-        let h2a = hash_bytes(
-            format!("{}/{}/{}/{}", e.segs[0], e.segs[1], e.segs[2], e.segs[3]).as_bytes(),
-            0x33,
-        );
-        let h2b = mix_u32(h2a ^ 0x3333) | 1;
+        let (h2a, h2b) = hash_segments_bloom(&refs, 4, 0x33, 0x3333);
         bloom.insert_hash(2, h2a, h2b);
     }
 
-    // Query benchmark: Tier-0, Tier-1, Tier-2 exact 0 false negatives & pruning ratios
+    // Query benchmark: Tier-0, Tier-1, Tier-2 exact 0 false negatives, pruning ratios, & sorted-range parity
     let mut fn_t0 = 0usize;
     let mut fn_t1 = 0usize;
     let mut fn_t2 = 0usize;
     let mut total_cand_t0 = 0usize;
     let mut total_cand_t1 = 0usize;
     let mut total_cand_t2 = 0usize;
+    let mut sorted_range_mismatches = 0usize;
     let q_step = (n_tb / q_tb).max(1);
     let q_indices: Vec<usize> = (0..q_tb).map(|i| (i * q_step) % n_tb).collect();
 
-    // Verify 0 false negatives + exact pruning ratio on 200 representative queries (full scan)
+    // Verify 0 false negatives + exact pruning ratio + sorted-vs-linear range parity on 200 queries
     let scan_q = q_tb.min(200);
     let t_tb_scan = Instant::now();
     for &qi in q_indices.iter().take(scan_q) {
-        let qw = words48[qi];
+        let qw = packed_words6[qi].to_u64();
         let mut c0 = 0usize;
         let mut c1 = 0usize;
         let mut c2 = 0usize;
         let mut hit0 = false;
         let mut hit1 = false;
         let mut hit2 = false;
-        for (idx, &w) in words48.iter().enumerate() {
-            let diff = w ^ qw;
+        for (idx, pw) in packed_words6.iter().enumerate() {
+            let diff = pw.to_u64() ^ qw;
             if (diff & BANK0_MASK) == 0 {
                 c0 += 1;
                 if idx == qi {
@@ -1995,52 +2355,171 @@ fn run_benchmark(smoke: bool, out_path: &str) {
         total_cand_t0 += c0;
         total_cand_t1 += c1;
         total_cand_t2 += c2;
+
+        // Verify O(log N) contiguous sorted prefix ranges match full linear scan counts and membership exactly!
+        let (r0_s, r0_e) = sorted_tribank_range(&sorted_packed, qw, 0);
+        let (r1_s, r1_e) = sorted_tribank_range(&sorted_packed, qw, 1);
+        let (r2_s, r2_e) = sorted_tribank_range(&sorted_packed, qw, 2);
+        let r0_has = sorted_packed[r0_s..r0_e].iter().any(|x| x.id() as usize == qi);
+        let r1_has = sorted_packed[r1_s..r1_e].iter().any(|x| x.id() as usize == qi);
+        let r2_has = sorted_packed[r2_s..r2_e].iter().any(|x| x.id() as usize == qi);
+        if (r0_e - r0_s) != c0 || (r1_e - r1_s) != c1 || (r2_e - r2_s) != c2 || !r0_has || !r1_has || !r2_has {
+            sorted_range_mismatches += 1;
+        }
     }
     let tb_scan_us = (t_tb_scan.elapsed().as_secs_f64() * 1e6) / (scan_q as f64);
 
-    // Sorted O(log N) exact lookup benchmark on TriBank words
+    // Pre-compute query keys/hashes OUTSIDE both timed lookup loops for 100% fair lookup-only timing!
+    let pre_tb_keys: Vec<PackedWord6> = q_indices.iter().map(|&qi| packed_words6[qi]).collect();
+    let pre_bloom_h2: Vec<(u32, u32)> = q_indices
+        .iter()
+        .map(|&qi| {
+            let e = &tb_entries[qi];
+            hash_segments_bloom(
+                &[
+                    e.segs[0].as_str(),
+                    e.segs[1].as_str(),
+                    e.segs[2].as_str(),
+                    e.segs[3].as_str(),
+                ],
+                4,
+                0x33,
+                0x3333,
+            )
+        })
+        .collect();
+
+    // Fair timing A: Lookup-only (pre-hashed) for BOTH TriBankFilter (sorted PackedWordId) & MultiLevelBloom
     let t_tb_sorted = Instant::now();
     let mut sorted_hits = 0usize;
-    for &qi in &q_indices {
-        let qw = words48[qi];
-        if sorted_words.binary_search_by_key(&qw, |x| x.0).is_ok() {
+    for &qk in &pre_tb_keys {
+        if black_box(sorted_packed.binary_search_by_key(&black_box(qk), |x| x.word_be)).is_ok() {
             sorted_hits += 1;
         }
     }
     let tb_sorted_ns = (t_tb_sorted.elapsed().as_secs_f64() * 1e9) / (q_indices.len() as f64);
 
-    // Bloom baseline latency & negative false-positive rate
-    let t_bloom = Instant::now();
-    let mut bloom_hits = 0usize;
+    let t_tb_range_t1 = Instant::now();
+    let mut range_t1_total = 0usize;
     for &qi in &q_indices {
-        let e = &tb_entries[qi];
-        let h2a = hash_bytes(
-            format!("{}/{}/{}/{}", e.segs[0], e.segs[1], e.segs[2], e.segs[3]).as_bytes(),
-            0x33,
-        );
-        let h2b = mix_u32(h2a ^ 0x3333) | 1;
-        if bloom.contains_hash(2, h2a, h2b) {
+        let (s, e) = black_box(sorted_tribank_range(&sorted_packed, black_box(tb_entries[qi].word48), 1));
+        range_t1_total += e - s;
+    }
+    let tb_range_t1_ns = (t_tb_range_t1.elapsed().as_secs_f64() * 1e9) / (q_indices.len() as f64);
+    assert!(range_t1_total >= q_indices.len());
+
+    let t_bloom_pre = Instant::now();
+    let mut bloom_hits = 0usize;
+    for &(h2a, h2b) in &pre_bloom_h2 {
+        if black_box(bloom.contains_hash(2, black_box(h2a), black_box(h2b))) {
             bloom_hits += 1;
         }
     }
-    let bloom_ns = (t_bloom.elapsed().as_secs_f64() * 1e9) / (q_indices.len() as f64);
+    let bloom_lookup_ns = (t_bloom_pre.elapsed().as_secs_f64() * 1e9) / (q_indices.len() as f64);
 
-    let mut bloom_neg_fp = 0usize;
-    let mut tb_neg_fp = 0usize;
-    let neg_n = 2_000usize;
-    for i in 0..neg_n {
-        let s0 = "https";
-        let s1 = "nonexistent.org";
-        let s2 = format!("ghost_{i:04}");
-        let s3 = format!("leaf_{i:05}");
-        let h2a = hash_bytes(format!("{s0}/{s1}/{s2}/{s3}").as_bytes(), 0x33);
-        let h2b = mix_u32(h2a ^ 0x3333) | 1;
-        if bloom.contains_hash(2, h2a, h2b) {
-            bloom_neg_fp += 1;
+    // Fair timing B: End-to-end (zero-heap-alloc segment hash + lookup) for BOTH structures!
+    let t_tb_e2e = Instant::now();
+    let mut tb_e2e_hits = 0usize;
+    for &qi in &q_indices {
+        let e = &tb_entries[qi];
+        let qw = tribank_word_for_segments(
+            black_box(&[
+                e.segs[0].as_str(),
+                e.segs[1].as_str(),
+                e.segs[2].as_str(),
+                e.segs[3].as_str(),
+            ]),
+            2,
+            3,
+        );
+        let qk = PackedWord6::from_u64(qw);
+        if black_box(sorted_packed.binary_search_by_key(&qk, |x| x.word_be)).is_ok() {
+            tb_e2e_hits += 1;
         }
-        let qw = tribank_word_for_segments(&[s0, s1, s2.as_str(), s3.as_str()], 2, 3);
-        if sorted_words.binary_search_by_key(&qw, |x| x.0).is_ok() {
-            tb_neg_fp += 1;
+    }
+    let tb_e2e_ns = (t_tb_e2e.elapsed().as_secs_f64() * 1e9) / (q_indices.len() as f64);
+
+    let t_bloom_e2e = Instant::now();
+    let mut bloom_e2e_hits = 0usize;
+    for &qi in &q_indices {
+        let e = &tb_entries[qi];
+        let (h2a, h2b) = hash_segments_bloom(
+            black_box(&[
+                e.segs[0].as_str(),
+                e.segs[1].as_str(),
+                e.segs[2].as_str(),
+                e.segs[3].as_str(),
+            ]),
+            4,
+            0x33,
+            0x3333,
+        );
+        if black_box(bloom.contains_hash(2, h2a, h2b)) {
+            bloom_e2e_hits += 1;
+        }
+    }
+    let bloom_e2e_ns = (t_bloom_e2e.elapsed().as_secs_f64() * 1e9) / (q_indices.len() as f64);
+    assert_eq!(tb_e2e_hits, sorted_hits);
+    assert_eq!(bloom_e2e_hits, bloom_hits);
+
+    // Explicit Tier-0, Tier-1, AND Tier-2 negative FP rates on 2,000 unseen negative probes each!
+    let neg_n = 2_000usize;
+    let mut tb_neg_fp_t0 = 0usize;
+    let mut tb_neg_fp_t1 = 0usize;
+    let mut tb_neg_fp_t2_same_prefix = 0usize;
+    let mut tb_neg_fp_t2_unseen_root = 0usize;
+    let mut bloom_neg_fp_t0 = 0usize;
+    let mut bloom_neg_fp_t1 = 0usize;
+    let mut bloom_neg_fp_t2_same_prefix = 0usize;
+    let mut bloom_neg_fp_t2_unseen_root = 0usize;
+    for i in 0..neg_n {
+        // Tier-0 unseen root probe (also tests full-path unseen-root Tier-2 FP)
+        let neg_dom = format!("nonexistent_{i:04}.org");
+        let neg_svc_u = format!("ghost_u_{i:04}");
+        let neg_leaf_u = format!("leaf_u_{i:05}");
+        let refs_t0 = ["https", neg_dom.as_str(), neg_svc_u.as_str(), neg_leaf_u.as_str()];
+        let qw0 = tribank_word_for_segments(&refs_t0, 2, 3);
+        let (s0, e0) = sorted_tribank_range(&sorted_packed, qw0, 0);
+        if e0 > s0 {
+            tb_neg_fp_t0 += 1;
+        }
+        let (s2u, e2u) = sorted_tribank_range(&sorted_packed, qw0, 2);
+        if e2u > s2u {
+            tb_neg_fp_t2_unseen_root += 1;
+        }
+        let (bh0a, bh0b) = hash_segments_bloom(&refs_t0, 2, 0x11, 0x1111);
+        if bloom.contains_hash(0, bh0a, bh0b) {
+            bloom_neg_fp_t0 += 1;
+        }
+        let (bh2ua, bh2ub) = hash_segments_bloom(&refs_t0, 4, 0x33, 0x3333);
+        if bloom.contains_hash(2, bh2ua, bh2ub) {
+            bloom_neg_fp_t2_unseen_root += 1;
+        }
+
+        // Tier-1 unseen service under an EXISTING root ("https/alpha.org")
+        let neg_svc = format!("ghost_svc_{i:04}");
+        let refs_t1 = ["https", "alpha.org", neg_svc.as_str(), "item_0000_00"];
+        let qw1 = tribank_word_for_segments(&refs_t1, 2, 3);
+        let (s1, e1) = sorted_tribank_range(&sorted_packed, qw1, 1);
+        if e1 > s1 {
+            tb_neg_fp_t1 += 1;
+        }
+        let (bh1a, bh1b) = hash_segments_bloom(&refs_t1, 3, 0x22, 0x2222);
+        if bloom.contains_hash(1, bh1a, bh1b) {
+            bloom_neg_fp_t1 += 1;
+        }
+
+        // Tier-2 unseen leaf under an EXISTING root + service ("https/alpha.org/svc_00")
+        let neg_leaf = format!("ghost_leaf_{i:05}");
+        let refs_t2 = ["https", "alpha.org", "svc_00", neg_leaf.as_str()];
+        let qw2 = tribank_word_for_segments(&refs_t2, 2, 3);
+        let (s2, e2) = sorted_tribank_range(&sorted_packed, qw2, 2);
+        if e2 > s2 {
+            tb_neg_fp_t2_same_prefix += 1;
+        }
+        let (bh2a, bh2b) = hash_segments_bloom(&refs_t2, 4, 0x33, 0x3333);
+        if bloom.contains_hash(2, bh2a, bh2b) {
+            bloom_neg_fp_t2_same_prefix += 1;
         }
     }
 
@@ -2153,7 +2632,7 @@ fn run_benchmark(smoke: bool, out_path: &str) {
         }
     }
 
-    // 2. E_8 Exact-Integer Zero-Float Block Quantizer (scale_step = 512, exact integer arithmetic!)
+    // 2. E_8 Exact-Integer Zero-Float Block Quantizer (packed 4.000 bpw unpacked on the fly!)
     let e8_step = 512i64;
     let e8_mat = E8ExactIntMatrix::quantize_from_int(&w_int, m_q, k_q, e8_step);
     let t_e8m = Instant::now();
@@ -2165,37 +2644,34 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     let e8m_us = t_e8m.elapsed().as_secs_f64() * 1e6;
     let e8_checksum = fnv1a_64_i64_slice(&e8_all_out);
 
-    // Check every E_8 quantized 8D block satisfies exact IsE8Doubled and Voronoi roundtrip
+    // Check every packed E_8 4-bit Voronoi block unpacks to a valid IsE8Doubled vector & measure SNR/MSE
     let mut e8_valid_blocks = 0usize;
     let total_e8_blocks = m_q * (k_q / 8);
-    for r in 0..m_q {
-        for b in 0..(k_q / 8) {
-            let base = r * k_q + b * 8;
-            let mut u = [0i64; 8];
-            for j in 0..8 {
-                u[j] = e8_mat.doubled_u[base + j] as i64;
-            }
-            if is_e8_doubled(&u) {
-                e8_valid_blocks += 1;
-            }
-        }
-    }
-
-    // Compare SNR & MSE vs unquantized W_int (with uniform Z^8 at identical step 512 as reference)
+    let blocks_per_row = k_q / 8;
     let mut sig_power = 0.0f64;
     let mut err_tern = 0.0f64;
     let mut err_e8 = 0.0f64;
     let mut err_z8 = 0.0f64;
-    for i in 0..(m_q * k_q) {
-        let w = w_int[i] as f64;
-        sig_power += w * w;
-        let dt = w - (tern_recon[i] as f64);
-        err_tern += dt * dt;
-        let de = w - ((e8_mat.doubled_u[i] as f64) * (e8_mat.scale_step as f64) * 0.5);
-        err_e8 += de * de;
-        let qz = floor_div_i64(2 * w_int[i] + e8_step, 2 * e8_step) * e8_step;
-        let dz = w - (qz as f64);
-        err_z8 += dz * dz;
+    for r in 0..m_q {
+        for b in 0..blocks_per_row {
+            let u = e8_voronoi_4bit_unpack_exact_int(e8_mat.voronoi_4bit[r * blocks_per_row + b]);
+            if is_e8_doubled(&u) {
+                e8_valid_blocks += 1;
+            }
+            let base = r * k_q + b * 8;
+            for j in 0..8 {
+                let idx = base + j;
+                let w = w_int[idx] as f64;
+                sig_power += w * w;
+                let dt = w - (tern_recon[idx] as f64);
+                err_tern += dt * dt;
+                let de = w - ((u[j] as f64) * (e8_mat.scale_step as f64) * 0.5);
+                err_e8 += de * de;
+                let qz = floor_div_i64(2 * w_int[idx] + e8_step, 2 * e8_step) * e8_step;
+                let dz = w - (qz as f64);
+                err_z8 += dz * dz;
+            }
+        }
     }
     let nw = (m_q * k_q) as f64;
     let mse_tern_norm = err_tern / (nw * 1024.0 * 1024.0);
@@ -2237,9 +2713,9 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     let elapsed_ms = t_total.elapsed().as_secs_f64() * 1e3;
 
     // Emit clean JSON
-    let mut json = String::with_capacity(8192);
+    let mut json = String::with_capacity(12288);
     json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.hyperbolic-vector-index-and-tribank-filter.v1\",\n");
+    json.push_str("  \"schema\": \"vibe.hyperbolic-vector-index-and-tribank-filter.v2\",\n");
     json.push_str(&format!("  \"mode\": \"{}\",\n", if smoke { "smoke" } else { "full" }));
     json.push_str("  \"deterministic_zero_prng\": true,\n");
     json.push_str(&format!("  \"total_elapsed_ms\": {:.2},\n", elapsed_ms));
@@ -2264,6 +2740,7 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     json.push_str(&format!("    \"n_vectors\": {},\n", n_ann));
     json.push_str("    \"dim\": 64,\n");
     json.push_str(&format!("    \"n_queries\": {},\n", q_ann));
+    json.push_str("    \"on_the_fly_packed_decode\": true,\n");
     json.push_str(&format!("    \"equal_volume_z8_mse\": {:.8},\n", mse_z8_eq));
     json.push_str(&format!("    \"equal_volume_d4_mse\": {:.8},\n", mse_d4_eq));
     json.push_str(&format!("    \"equal_volume_e8_mse\": {:.8},\n", mse_e8_eq));
@@ -2274,26 +2751,45 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     json.push_str(&format!("    \"e8_packed_roundtrip_exact\": {},\n", hann_roundtrip_exact));
     json.push_str(&format!("    \"cross_run_top10_diffs\": {},\n", cross_run_diffs));
     json.push_str(&format!("    \"brute_force_us_per_query\": {:.2},\n", bf_us_per_q));
-    json.push_str("    \"brute_force_bytes_per_vec\": 256,\n");
+    json.push_str(&format!("    \"brute_force_bytes_per_vec_f64\": {},\n", size_of::<[f64; 64]>()));
+    json.push_str("    \"brute_force_bytes_per_vec_f32\": 256,\n");
     json.push_str(&format!("    \"z8_4bit_recall_at_10\": {:.6},\n", z8_rec));
     json.push_str(&format!("    \"z8_4bit_us_per_query\": {:.2},\n", z8_us_per_q));
-    json.push_str("    \"z8_4bit_bytes_per_vec\": 36,\n");
+    json.push_str(&format!("    \"z8_4bit_bytes_per_vec\": {},\n", size_of::<Z8PackedVec64>()));
     json.push_str(&format!("    \"pq_8x8_build_ms\": {:.2},\n", pq_build_ms));
     json.push_str(&format!("    \"pq_8x8_mse\": {:.8},\n", pq_mse));
     json.push_str(&format!("    \"pq_8x8_recall_at_10\": {:.6},\n", pq_rec));
     json.push_str(&format!("    \"pq_8x8_us_per_query\": {:.2},\n", pq_us_per_q));
     json.push_str("    \"pq_8x8_bytes_per_vec\": 8,\n");
     json.push_str(&format!("    \"hann_build_ms\": {:.2},\n", hann_build_ms));
-    json.push_str("    \"hann_bytes_per_vec\": 36,\n");
+    json.push_str(&format!("    \"hann_quant_bytes_per_vec\": {},\n", size_of::<E8PackedVec64>()));
+    json.push_str(&format!("    \"hann_rerank_total_bytes_per_vec_f64\": {},\n", size_of::<E8PackedVec64>() + size_of::<[f64; 64]>()));
+    json.push_str("    \"hann_rerank_total_bytes_per_vec_f32\": 292,\n");
     json.push_str("    \"hann_operating_points\": [\n");
-    for (idx, &(ef, r_q, r_rr, cf_q, cf_rr, us_q)) in hann_rows.iter().enumerate() {
+    for (idx, &(ef, r_q, r_rr, cf_q, cf_rr, us_q, us_rr, gh)) in hann_rows.iter().enumerate() {
         let comma = if idx + 1 < hann_rows.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"ef_cells\": {}, \"recall_at_10_quant\": {:.6}, \"recall_at_10_rerank\": {:.6}, \"cand_eval_fraction\": {:.6}, \"cand_eval_fraction_rerank\": {:.6}, \"eval_speedup_vs_bf\": {:.2}, \"us_per_query\": {:.2}}}{}\n",
-            ef, r_q, r_rr, cf_q, cf_rr, 1.0 / cf_q, us_q, comma
+            "      {{\"ef_cells\": {}, \"recall_at_10_quant\": {:.6}, \"cand_eval_fraction_quant\": {:.6}, \"eval_speedup_quant\": {:.2}, \"us_per_query_quant\": {:.2}, \"recall_at_10_rerank\": {:.6}, \"cand_eval_fraction_rerank\": {:.6}, \"eval_speedup_rerank\": {:.2}, \"us_per_query_rerank\": {:.2}, \"mean_coxeter_geodesic_hops\": {:.2}}}{}\n",
+            ef, r_q, cf_q, 1.0 / cf_q, us_q, r_rr, cf_rr, 1.0 / cf_rr, us_rr, gh, comma
         ));
     }
     json.push_str("    ],\n");
+    json.push_str("    \"mismatched_k100_clusters\": {\n");
+    json.push_str(&format!("      \"n_vectors\": {},\n", n_mis));
+    json.push_str(&format!("      \"n_queries\": {},\n", q_mis));
+    json.push_str("      \"k_clusters\": 100,\n");
+    json.push_str("      \"sigma\": 0.45,\n");
+    json.push_str(&format!("      \"brute_force_us_per_query\": {:.2},\n", mis_bf_us));
+    json.push_str("      \"hann_operating_points\": [\n");
+    for (idx, &(ef, r_q, r_rr, cf_q, cf_rr, us_q, us_rr)) in mis_rows.iter().enumerate() {
+        let comma = if idx + 1 < mis_rows.len() { "," } else { "" };
+        json.push_str(&format!(
+            "        {{\"ef_cells\": {}, \"recall_at_10_quant\": {:.6}, \"cand_eval_fraction_quant\": {:.6}, \"us_per_query_quant\": {:.2}, \"recall_at_10_rerank\": {:.6}, \"cand_eval_fraction_rerank\": {:.6}, \"us_per_query_rerank\": {:.2}}}{}\n",
+            ef, r_q, cf_q, us_q, r_rr, cf_rr, us_rr, comma
+        ));
+    }
+    json.push_str("      ]\n");
+    json.push_str("    },\n");
     json.push_str("    \"isotropic_stress_tier_c\": {\n");
     json.push_str(&format!("      \"n_vectors\": {},\n", n_iso));
     json.push_str(&format!("      \"n_queries\": {},\n", q_iso));
@@ -2308,8 +2804,14 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     json.push_str("  \"tribank_filter\": {\n");
     json.push_str(&format!("    \"n_entries\": {},\n", n_tb));
     json.push_str(&format!("    \"queries_tested\": {},\n", q_indices.len()));
-    json.push_str("    \"bytes_per_key_packed\": 6,\n");
-    json.push_str(&format!("    \"tribank_total_bytes\": {},\n", n_tb * 6));
+    json.push_str("    \"bit_layout\": \"big_endian_msb_b0_32_b1_16_b2_0\",\n");
+    json.push_str(&format!("    \"prefix_transitions_20keys_2roots\": {},\n", prefix_transitions_20keys));
+    json.push_str(&format!("    \"sorted_range_vs_scan_mismatches\": {},\n", sorted_range_mismatches));
+    json.push_str(&format!("    \"bytes_per_key_packed_words_only\": {},\n", size_of::<PackedWord6>()));
+    json.push_str(&format!("    \"bytes_per_entry_sorted_packed_word_id\": {},\n", size_of::<PackedWordId>()));
+    json.push_str(&format!("    \"bytes_per_entry_aligned_u64_u32_tuple\": {},\n", size_of::<(u64, u32)>()));
+    json.push_str(&format!("    \"tribank_packed_words_total_bytes\": {},\n", n_tb * size_of::<PackedWord6>()));
+    json.push_str(&format!("    \"tribank_sorted_word_id_total_bytes\": {},\n", n_tb * size_of::<PackedWordId>()));
     json.push_str(&format!("    \"bloom_3level_total_bytes\": {},\n", bloom.total_bytes()));
     json.push_str(&format!("    \"false_negatives_tier0\": {},\n", fn_t0));
     json.push_str(&format!("    \"false_negatives_tier1\": {},\n", fn_t1));
@@ -2318,12 +2820,21 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     json.push_str(&format!("    \"pruning_ratio_tier1\": {:.2},\n", pruning_t1));
     json.push_str(&format!("    \"pruning_ratio_tier2\": {:.2},\n", pruning_t2));
     json.push_str(&format!("    \"linear_scan_us_per_query\": {:.2},\n", tb_scan_us));
-    json.push_str(&format!("    \"sorted_lookup_ns_per_query\": {:.2},\n", tb_sorted_ns));
+    json.push_str(&format!("    \"sorted_lookup_prehashed_ns_per_query\": {:.2},\n", tb_sorted_ns));
+    json.push_str(&format!("    \"sorted_tier1_range_ns_per_query\": {:.2},\n", tb_range_t1_ns));
     json.push_str(&format!("    \"sorted_lookup_exact_hits\": {},\n", sorted_hits));
-    json.push_str(&format!("    \"bloom_lookup_ns_per_query\": {:.2},\n", bloom_ns));
+    json.push_str(&format!("    \"bloom_lookup_prehashed_ns_per_query\": {:.2},\n", bloom_lookup_ns));
+    json.push_str(&format!("    \"tribank_e2e_hash_and_lookup_ns_per_query\": {:.2},\n", tb_e2e_ns));
+    json.push_str(&format!("    \"bloom_e2e_hash_and_lookup_ns_per_query\": {:.2},\n", bloom_e2e_ns));
     json.push_str(&format!("    \"bloom_positive_hits\": {},\n", bloom_hits));
-    json.push_str(&format!("    \"bloom_negative_fp_rate\": {:.6},\n", (bloom_neg_fp as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"tribank_negative_fp_rate\": {:.6},\n", (tb_neg_fp as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"tribank_negative_fp_rate_tier0\": {:.6},\n", (tb_neg_fp_t0 as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"tribank_negative_fp_rate_tier1_same_root\": {:.6},\n", (tb_neg_fp_t1 as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"tribank_negative_fp_rate_tier2_same_prefix\": {:.6},\n", (tb_neg_fp_t2_same_prefix as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"tribank_negative_fp_rate_tier2_unseen_root\": {:.6},\n", (tb_neg_fp_t2_unseen_root as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"bloom_negative_fp_rate_tier0\": {:.6},\n", (bloom_neg_fp_t0 as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"bloom_negative_fp_rate_tier1_same_root\": {:.6},\n", (bloom_neg_fp_t1 as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"bloom_negative_fp_rate_tier2_same_prefix\": {:.6},\n", (bloom_neg_fp_t2_same_prefix as f64) / (neg_n as f64)));
+    json.push_str(&format!("    \"bloom_negative_fp_rate_tier2_unseen_root\": {:.6},\n", (bloom_neg_fp_t2_unseen_root as f64) / (neg_n as f64)));
     json.push_str(&format!("    \"lca_pairs_tested\": {},\n", lca_pairs));
     json.push_str(&format!("    \"lca_soundness_violations\": {},\n", lca_violations));
     json.push_str(&format!("    \"lca_exact_tight_count\": {},\n", lca_exact_tight));
@@ -2346,6 +2857,9 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     json.push_str(&format!("    \"ternary_output_checksum_hex\": \"{:016x}\",\n", tern_checksum));
     json.push_str(&format!("    \"e8_int_scale_step\": {},\n", e8_step));
     json.push_str(&format!("    \"e8_int_bits_per_weight\": {:.4},\n", e8_bpw));
+    json.push_str("    \"e8_int_unpacks_voronoi_4bit_on_the_fly\": true,\n");
+    json.push_str(&format!("    \"e8_int_max_abs_doubled_coord\": {},\n", e8_mat.max_abs_doubled_coord));
+    json.push_str(&format!("    \"e8_int_voronoi_wraps\": {},\n", e8_mat.voronoi_wrap_count));
     json.push_str(&format!("    \"e8_int_valid_blocks\": {},\n", e8_valid_blocks));
     json.push_str(&format!("    \"e8_int_total_blocks\": {},\n", total_e8_blocks));
     json.push_str(&format!("    \"e8_int_mse_norm\": {:.6},\n", mse_e8_int_norm));
@@ -2364,18 +2878,21 @@ fn run_benchmark(smoke: bool, out_path: &str) {
     file.write_all(json.as_bytes())
         .expect("failed to write output JSON");
     println!(
-        "Wrote {} ({}, {:.1} ms): H-ANN ef=8 recall@10={:.4} (cand_frac={:.4}, E8 vs Z8 eq={:.2}%), TriBank prune T0={:.1}x T1={:.1}x LCA_viol={}, Ternary bpw={:.2} mulfree_diffs={} E8_SNR={:.2}dB",
+        "Wrote {} ({}, {:.1} ms): H-ANN ef=8 recall@10={:.4}/{:.4} ({:.1}/{:.1} us, K100 ef=16={:.4}), TriBank pre={:.1}ns vs Bloom={:.1}ns (T0/T1/T2 FP={:.4}/{:.4}/{:.4}), E8_4bit_on_fly={:.1}us SNR={:.2}dB",
         out_path,
         if smoke { "smoke" } else { "full" },
         elapsed_ms,
         hann_rows[1].1,
-        hann_rows[1].3,
-        e8_vs_z8_eq_pct,
-        pruning_t0,
-        pruning_t1,
-        lca_violations,
-        tern_bpw,
-        tern_mulfree_exact_diffs,
+        hann_rows[1].2,
+        hann_rows[1].5,
+        hann_rows[1].6,
+        mis_rows[2].2,
+        tb_sorted_ns,
+        bloom_lookup_ns,
+        (tb_neg_fp_t0 as f64) / (neg_n as f64),
+        (tb_neg_fp_t1 as f64) / (neg_n as f64),
+        (tb_neg_fp_t2_same_prefix as f64) / (neg_n as f64),
+        e8m_us,
         snr_e8_db
     );
 }
@@ -2464,6 +2981,12 @@ mod tests {
     #[test]
     fn test_tribank_48bit_packing_and_lca_soundness() {
         let entries = build_hierarchical_workload(2_000);
+        let mut sorted: Vec<PackedWordId> = entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| PackedWordId::new(e.word48, i as u32))
+            .collect();
+        sorted.sort_unstable_by_key(|x| x.word_be);
         for i in 0..200 {
             for j in (0..200).step_by(7) {
                 let a = &entries[i];
@@ -2476,6 +2999,82 @@ mod tests {
                 assert!(lca <= ub, "LCA soundness violated: true={lca} > ub={ub}");
                 assert_eq!(a.word48 & !ALL3_MASK, 0);
             }
+            // Verify O(log N) Tier-0 and Tier-1 sorted prefix ranges match linear scan exactly
+            let qw = entries[i].word48;
+            let (s0, e0) = sorted_tribank_range(&sorted, qw, 0);
+            let (s1, e1) = sorted_tribank_range(&sorted, qw, 1);
+            let scan0 = entries.iter().filter(|x| ((x.word48 ^ qw) & BANK0_MASK) == 0).count();
+            let scan1 = entries
+                .iter()
+                .filter(|x| ((x.word48 ^ qw) & (BANK0_MASK | BANK1_MASK)) == 0)
+                .count();
+            assert_eq!(e0 - s0, scan0);
+            assert_eq!(e1 - s1, scan1);
+            assert!(sorted[s0..e0].iter().any(|x| x.id() as usize == i));
+            assert!(sorted[s1..e1].iter().any(|x| x.id() as usize == i));
+        }
+        // Chair V-A C4 contiguity check: 20 keys spanning 2 Tier-0 prefixes must have exactly 1 transition
+        let mut words: Vec<u64> = (0..20)
+            .map(|i| {
+                let (s0, s1) = if i % 2 == 0 {
+                    ("corp", "eng")
+                } else {
+                    ("sales", "west")
+                };
+                let s2 = format!("team_{}", i % 5);
+                let s3 = format!("doc_{i:02}");
+                tribank_word_for_segments(&[s0, s1, s2.as_str(), s3.as_str()], 2, 3)
+            })
+            .collect();
+        words.sort_unstable();
+        let transitions = (1..words.len())
+            .filter(|&k| (words[k] & BANK0_MASK) != (words[k - 1] & BANK0_MASK))
+            .count();
+        assert_eq!(transitions, 1);
+    }
+
+    #[test]
+    fn test_hann_packed_on_the_fly_and_e8_int_unpack() {
+        assert_eq!(size_of::<E8PackedVec64>(), 36);
+        assert_eq!(size_of::<Z8PackedVec64>(), 36);
+        assert_eq!(size_of::<PackedWord6>(), 6);
+        assert_eq!(size_of::<PackedWordId>(), 10);
+        let cox = Coxeter24::new();
+        let (data, queries) = generate_mismatched_clusters_64d(256, 8, 25, 0.35);
+        let (hann, recon) = HAnnIndex::build(&cox, &data);
+        assert_eq!(hann.verify_packed_roundtrip(&recon), data.len());
+        let mut total_geo = 0usize;
+        for q in &queries {
+            let (ids, ev, gh) = hann.search(&cox, q, None, 5, 6, 0);
+            assert_eq!(ids.len(), 5);
+            assert!(ev > 0);
+            total_geo += gh;
+        }
+        assert!(total_geo > 0, "HAnnIndex::search must exercise Coxeter24::greedy_next_hop");
+
+        // Verify E8ExactIntMatrix unpacks voronoi_4bit identically to explicit exact-int quantization
+        let rows = 16;
+        let cols = 32;
+        let w: Vec<i64> = (0..rows * cols)
+            .map(|i| deterministic_int_gaussian_1024((i + 1) as u64))
+            .collect();
+        let x: Vec<i64> = (0..cols)
+            .map(|i| deterministic_int_gaussian_1024((20_000 + i) as u64) / 4)
+            .collect();
+        let mat = E8ExactIntMatrix::quantize_from_int(&w, rows, cols, 512);
+        assert_eq!(mat.voronoi_wrap_count, 0);
+        let y = mat.matvec_exact_doubled(&x);
+        for r in 0..rows {
+            let mut expected = 0i64;
+            for b in 0..(cols / 8) {
+                let mut blk = [0i64; 8];
+                blk.copy_from_slice(&w[r * cols + b * 8..r * cols + b * 8 + 8]);
+                let u = quantize_e8_doubled_exact_int(&blk, 512);
+                for j in 0..8 {
+                    expected += u[j] * x[b * 8 + j];
+                }
+            }
+            assert_eq!(y[r], expected);
         }
     }
 

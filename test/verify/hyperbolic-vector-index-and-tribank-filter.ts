@@ -134,11 +134,24 @@ function recordGate(
 interface HAnnOperatingPointJson {
   readonly ef_cells: number
   readonly recall_at_10_quant: number
+  readonly cand_eval_fraction_quant: number
+  readonly eval_speedup_quant: number
+  readonly us_per_query_quant: number
   readonly recall_at_10_rerank: number
-  readonly cand_eval_fraction: number
   readonly cand_eval_fraction_rerank: number
-  readonly eval_speedup_vs_bf: number
-  readonly us_per_query: number
+  readonly eval_speedup_rerank: number
+  readonly us_per_query_rerank: number
+  readonly mean_coxeter_geodesic_hops: number
+}
+
+interface MismatchedOperatingPointJson {
+  readonly ef_cells: number
+  readonly recall_at_10_quant: number
+  readonly cand_eval_fraction_quant: number
+  readonly us_per_query_quant: number
+  readonly recall_at_10_rerank: number
+  readonly cand_eval_fraction_rerank: number
+  readonly us_per_query_rerank: number
 }
 
 interface RustResultsJson {
@@ -160,6 +173,7 @@ interface RustResultsJson {
     readonly n_vectors: number
     readonly dim: number
     readonly n_queries: number
+    readonly on_the_fly_packed_decode: boolean
     readonly equal_volume_z8_mse: number
     readonly equal_volume_d4_mse: number
     readonly equal_volume_e8_mse: number
@@ -170,7 +184,8 @@ interface RustResultsJson {
     readonly e8_packed_roundtrip_exact: number
     readonly cross_run_top10_diffs: number
     readonly brute_force_us_per_query: number
-    readonly brute_force_bytes_per_vec: number
+    readonly brute_force_bytes_per_vec_f64: number
+    readonly brute_force_bytes_per_vec_f32: number
     readonly z8_4bit_recall_at_10: number
     readonly z8_4bit_us_per_query: number
     readonly z8_4bit_bytes_per_vec: number
@@ -180,8 +195,18 @@ interface RustResultsJson {
     readonly pq_8x8_us_per_query: number
     readonly pq_8x8_bytes_per_vec: number
     readonly hann_build_ms: number
-    readonly hann_bytes_per_vec: number
+    readonly hann_quant_bytes_per_vec: number
+    readonly hann_rerank_total_bytes_per_vec_f64: number
+    readonly hann_rerank_total_bytes_per_vec_f32: number
     readonly hann_operating_points: readonly HAnnOperatingPointJson[]
+    readonly mismatched_k100_clusters: {
+      readonly n_vectors: number
+      readonly n_queries: number
+      readonly k_clusters: number
+      readonly sigma: number
+      readonly brute_force_us_per_query: number
+      readonly hann_operating_points: readonly MismatchedOperatingPointJson[]
+    }
     readonly isotropic_stress_tier_c: {
       readonly n_vectors: number
       readonly n_queries: number
@@ -194,8 +219,14 @@ interface RustResultsJson {
   readonly tribank_filter: {
     readonly n_entries: number
     readonly queries_tested: number
-    readonly bytes_per_key_packed: number
-    readonly tribank_total_bytes: number
+    readonly bit_layout: string
+    readonly prefix_transitions_20keys_2roots: number
+    readonly sorted_range_vs_scan_mismatches: number
+    readonly bytes_per_key_packed_words_only: number
+    readonly bytes_per_entry_sorted_packed_word_id: number
+    readonly bytes_per_entry_aligned_u64_u32_tuple: number
+    readonly tribank_packed_words_total_bytes: number
+    readonly tribank_sorted_word_id_total_bytes: number
     readonly bloom_3level_total_bytes: number
     readonly false_negatives_tier0: number
     readonly false_negatives_tier1: number
@@ -204,12 +235,21 @@ interface RustResultsJson {
     readonly pruning_ratio_tier1: number
     readonly pruning_ratio_tier2: number
     readonly linear_scan_us_per_query: number
-    readonly sorted_lookup_ns_per_query: number
+    readonly sorted_lookup_prehashed_ns_per_query: number
+    readonly sorted_tier1_range_ns_per_query: number
     readonly sorted_lookup_exact_hits: number
-    readonly bloom_lookup_ns_per_query: number
+    readonly bloom_lookup_prehashed_ns_per_query: number
+    readonly tribank_e2e_hash_and_lookup_ns_per_query: number
+    readonly bloom_e2e_hash_and_lookup_ns_per_query: number
     readonly bloom_positive_hits: number
-    readonly bloom_negative_fp_rate: number
-    readonly tribank_negative_fp_rate: number
+    readonly tribank_negative_fp_rate_tier0: number
+    readonly tribank_negative_fp_rate_tier1_same_root: number
+    readonly tribank_negative_fp_rate_tier2_same_prefix: number
+    readonly tribank_negative_fp_rate_tier2_unseen_root: number
+    readonly bloom_negative_fp_rate_tier0: number
+    readonly bloom_negative_fp_rate_tier1_same_root: number
+    readonly bloom_negative_fp_rate_tier2_same_prefix: number
+    readonly bloom_negative_fp_rate_tier2_unseen_root: number
     readonly lca_pairs_tested: number
     readonly lca_soundness_violations: number
     readonly lca_exact_tight_count: number
@@ -230,6 +270,9 @@ interface RustResultsJson {
     readonly ternary_output_checksum_hex: string
     readonly e8_int_scale_step: number
     readonly e8_int_bits_per_weight: number
+    readonly e8_int_unpacks_voronoi_4bit_on_the_fly: boolean
+    readonly e8_int_max_abs_doubled_coord: number
+    readonly e8_int_voronoi_wraps: number
     readonly e8_int_valid_blocks: number
     readonly e8_int_total_blocks: number
     readonly e8_int_mse_norm: number
@@ -285,11 +328,11 @@ async function main(): Promise<void> {
 
   {
     const t0 = performance.now()
-    assert(fullData.schema === 'vibe.hyperbolic-vector-index-and-tribank-filter.v1', 'Full schema mismatch')
+    assert(fullData.schema === 'vibe.hyperbolic-vector-index-and-tribank-filter.v2', 'Full schema mismatch')
     assert(smokeData.schema === fullData.schema, 'Smoke schema mismatch')
     assert(fullData.mode === 'full' && smokeData.mode === 'smoke', 'Mode tags mismatch')
     assert(fullData.deterministic_zero_prng && smokeData.deterministic_zero_prng, 'Must be zero PRNG')
-    assert(fullData.total_elapsed_ms > 0 && fullData.total_elapsed_ms < 4_000, `Full Rust time ${fullData.total_elapsed_ms} ms >= 4000`)
+    assert(fullData.total_elapsed_ms > 0 && fullData.total_elapsed_ms < 8_000, `Full Rust time ${fullData.total_elapsed_ms} ms >= 8000`)
 
     // Coxeter C_2 routing invariants
     const rc = fullData.coxeter_c2_routing
@@ -297,9 +340,11 @@ async function main(): Promise<void> {
     assert(rc.pairs_tested >= 2000 && rc.pairs_delivered === rc.pairs_tested, '100% delivery required')
     assert(rc.loops === 0 && Math.abs(rc.max_stretch - 1.0) < 1e-9, 'Zero loops and exact stretch 1.000 required')
 
-    // Pillar 1: H-ANN bounds
+    // Pillar 1: H-ANN bounds (on-the-fly packed decode + matched quant/rerank timings + mismatched K=100)
     const ha = fullData.h_ann
     assert(ha.n_vectors === 10_000 && ha.dim === 64 && ha.n_queries === 256, 'Full H-ANN scale 10000x64D, 256 queries')
+    assert(ha.on_the_fly_packed_decode === true, 'H-ANN must decode packed 36 B/vec codes on the fly')
+    assert(ha.hann_quant_bytes_per_vec === 36 && ha.hann_rerank_total_bytes_per_vec_f64 === 548, 'Exact struct sizes required')
     assert(Math.abs(ha.equal_volume_e8_vs_z8_pct - -13.98) < 0.6, `E_8 vs Z^8 equal-volume ${ha.equal_volume_e8_vs_z8_pct}% outside -13.98% +/- 0.6%`)
     assert(Math.abs(ha.equal_volume_d4_vs_z8_pct - -8.08) < 0.6, `D_4 vs Z^8 equal-volume ${ha.equal_volume_d4_vs_z8_pct}% outside -8.08% +/- 0.6%`)
     assert(ha.bounded_4bit_e8_mse < ha.bounded_4bit_z8_mse, 'Bounded 4-bit E_8 MSE must beat Z^8 at equal 36 B/vec')
@@ -308,22 +353,29 @@ async function main(): Promise<void> {
     const ef8 = ha.hann_operating_points.find(p => p.ef_cells === 8)
     const ef16 = ha.hann_operating_points.find(p => p.ef_cells === 16)
     assert(ef8 !== undefined && ef16 !== undefined, 'Missing ef=8 / ef=16 operating points')
-    assert(ef8.recall_at_10_rerank >= 0.95 && ef8.cand_eval_fraction < 0.05, 'H-ANN ef=8 must exceed 0.95 recall at <5% candidates')
-    assert(ef16.recall_at_10_rerank >= 0.99 && ef16.cand_eval_fraction < 0.07, 'H-ANN ef=16 must exceed 0.99 recall at <7% candidates')
+    assert(ef8.recall_at_10_rerank >= 0.95 && ef8.cand_eval_fraction_quant < 0.05, 'H-ANN ef=8 must exceed 0.95 rerank recall at <5% quant cands')
+    assert(ef16.recall_at_10_rerank >= 0.99 && ef16.cand_eval_fraction_quant < 0.07, 'H-ANN ef=16 must exceed 0.99 rerank recall at <7% quant cands')
+    assert(ef8.mean_coxeter_geodesic_hops > 0 && ef16.us_per_query_quant > 0 && ef16.us_per_query_rerank > 0, 'Geodesic hops and matched quant/rerank timings required')
+    const mis16 = ha.mismatched_k100_clusters.hann_operating_points.find(p => p.ef_cells === 16)
+    assert(ha.mismatched_k100_clusters.k_clusters === 100 && mis16 !== undefined && mis16.recall_at_10_rerank > 0.75, 'Mismatched K=100 cluster benchmark required')
     assert(ha.isotropic_stress_tier_c.ef8_recall_at_10 < 0.65, 'Tier C isotropic stress must honestly show curse of dimensionality')
 
-    // Pillar 2: TriBankFilter bounds
+    // Pillar 2: TriBankFilter bounds (MSB layout, contiguity, exact struct sizes, fair Bloom timings, Tier 0/1/2 FP)
     const tb = fullData.tribank_filter
-    assert(tb.n_entries === 50_000 && tb.bytes_per_key_packed === 6, 'TriBankFilter N=50000, 6 B/key')
+    assert(tb.n_entries === 50_000 && tb.bit_layout === 'big_endian_msb_b0_32_b1_16_b2_0', 'Big-endian MSB TriBank layout required')
+    assert(tb.prefix_transitions_20keys_2roots === 1 && tb.sorted_range_vs_scan_mismatches === 0, 'Exact sorted prefix contiguity required')
+    assert(tb.bytes_per_key_packed_words_only === 6 && tb.bytes_per_entry_sorted_packed_word_id === 10 && tb.bytes_per_entry_aligned_u64_u32_tuple === 16, 'Honest byte accounting required')
     assert(tb.false_negatives_tier0 === 0 && tb.false_negatives_tier1 === 0 && tb.false_negatives_tier2 === 0, 'Zero false negatives required')
     assert(tb.pruning_ratio_tier0 > 25 && tb.pruning_ratio_tier1 > 1000, 'Pruning ratios must exceed 25x (T0) and 1000x (T1)')
+    assert(tb.bloom_lookup_prehashed_ns_per_query > 0 && tb.sorted_lookup_prehashed_ns_per_query > 0, 'Fair prehashed timings required')
     assert(tb.lca_pairs_tested === 10_000 && tb.lca_soundness_violations === 0, '100% O(1) LCA soundness required')
 
-    // Pillar 3: Ternary + E_8 integer quantizer bounds
+    // Pillar 3: Ternary + E_8 integer quantizer bounds (packed on-the-fly unpack, 0 wraps)
     const q = fullData.ternary_e8_quantizer
     assert(q.rows === 256 && q.cols === 256 && q.n_activations === 8, 'Full 256x256x8 quantizer scale')
     assert(q.trit5_bijection_exact === 243 && q.trit5_sentinels_rejected === 13, 'Exact 243/243 bijection + 13 sentinels')
     assert(q.ternary_mulfree_exact_diffs === 0, 'Multiplication-free ternary dot must match exact integer dot')
+    assert(q.e8_int_unpacks_voronoi_4bit_on_the_fly === true && q.e8_int_voronoi_wraps === 0, 'E_8 int matmul must unpack 4-bit Voronoi codes on the fly with 0 wraps')
     assert(q.e8_int_valid_blocks === q.e8_int_total_blocks && q.e8_int_zero_drift_cross_run, '100% valid E_8 blocks & zero drift')
     assert(q.e8_int_mse_norm < q.z8_int_mse_norm && q.e8_int_snr_db > q.z8_int_snr_db, 'E_8 int quantizer must beat Z^8 int quantizer')
 
@@ -333,9 +385,9 @@ async function main(): Promise<void> {
       'Pure-Std Rust Benchmark Audit (Smoke + Full JSON)',
       true,
       `full=${fullData.total_elapsed_ms.toFixed(1)} ms; C_2=349 (stretch=1.0, loops=0); ` +
-        `E_8 vs Z^8=${ha.equal_volume_e8_vs_z8_pct.toFixed(2)}%; H-ANN ef=16 recall@10=${ef16.recall_at_10_rerank.toFixed(4)} (${(ef16.cand_eval_fraction * 100).toFixed(2)}% cands, 0 diffs); ` +
-        `TriBank prune=${tb.pruning_ratio_tier0.toFixed(1)}x/${tb.pruning_ratio_tier1.toFixed(1)}x (0 FN, 0 LCA viol); ` +
-        `E_8 int SNR=${q.e8_int_snr_db.toFixed(2)} dB vs Z^8 ${q.z8_int_snr_db.toFixed(2)} dB`,
+        `E_8 vs Z^8=${ha.equal_volume_e8_vs_z8_pct.toFixed(2)}%; H-ANN ef=16 quant=${ef16.recall_at_10_quant.toFixed(4)} (${ef16.us_per_query_quant.toFixed(1)} us) / rerank=${ef16.recall_at_10_rerank.toFixed(4)} (${ef16.us_per_query_rerank.toFixed(1)} us), K100=${mis16.recall_at_10_rerank.toFixed(4)}; ` +
+        `TriBank MSB transitions=${tb.prefix_transitions_20keys_2roots}, prehashed=${tb.sorted_lookup_prehashed_ns_per_query.toFixed(1)}ns vs Bloom=${tb.bloom_lookup_prehashed_ns_per_query.toFixed(1)}ns; ` +
+        `E_8 4-bit on-fly=${q.e8_int_matmul_total_us.toFixed(1)}us SNR=${q.e8_int_snr_db.toFixed(2)} dB`,
       t0,
     )
   }
@@ -508,7 +560,37 @@ async function main(): Promise<void> {
       const h2 = filter.queryMask(segs, 2)
       assert(h0.includes(id) && h1.includes(id) && h2.includes(id), `False negative at id=${id}`)
       assert(h0.length >= h1.length && h1.length >= h2.length, 'Monotonic tier pruning violated')
+      // Verify O(log N) big-endian sorted range queries return identical IDs to linear mask scan!
+      if (qi < 20) {
+        const r0 = filter.querySortedRange(segs, 0)
+        const r1 = filter.querySortedRange(segs, 1)
+        const r2 = filter.querySortedRange(segs, 2)
+        assert(
+          r0.length === h0.length && r0.every((v, k) => v === at(h0, k)),
+          'Sorted Tier-0 range query mismatch vs mask scan',
+        )
+        assert(
+          r1.length === h1.length && r1.every((v, k) => v === at(h1, k)),
+          'Sorted Tier-1 range query mismatch vs mask scan',
+        )
+        assert(
+          r2.length === h2.length && r2.every((v, k) => v === at(h2, k)),
+          'Sorted Tier-2 range query mismatch vs mask scan',
+        )
+      }
     }
+    // Contiguity check across 20 keys spanning 2 Tier-0 prefixes (corp/eng & sales/west): exactly 1 transition!
+    const contigWords: bigint[] = []
+    for (let i = 0; i < 20; i++) {
+      const pair = i % 2 === 0 ? ['corp', 'eng'] : ['sales', 'west']
+      contigWords.push(triBankWordForSegments([at(pair, 0), at(pair, 1), `team_${i % 5}`, `doc_${i}`], 2, 3))
+    }
+    contigWords.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    let transitions = 0
+    for (let i = 1; i < contigWords.length; i++) {
+      if ((at(contigWords, i) >> 32n) !== (at(contigWords, i - 1) >> 32n)) transitions++
+    }
+    assert(transitions === 1, `Expected 1 Tier-0 prefix transition across 20 sorted keys, got ${transitions}`)
     let lcaChecks = 0
     for (let p = 0; p < 1_000; p++) {
       const a = (p * 17) % filter.size
@@ -688,19 +770,19 @@ async function main(): Promise<void> {
       {
         id: 'HVIT-M5',
         name: 'corrupt-tribank-overlap-shift',
-        description: 'Overlapping Bank 1 into bits 8..23 instead of 16..31 destroys Bank 0/1 roundtrip & zero false negatives',
+        description: 'Overlapping Bank 1 into bits 24..39 instead of 16..31 destroys Bank 0/1 injectivity & zero false negatives',
         run: () => {
+          const badWord = packTriBank48(1234, 5678, 4321, { corruptOverlapBanks: true })
+          const [u0, u1, u2] = unpackTriBank48(badWord)
+          assertMutantRejected(
+            () => u0 === 1234 && u1 === 5678 && u2 === 4321,
+            'Overlapping bank shift must corrupt 48-bit bank-lane injectivity',
+          )
           const badFilter = new TriBankFilter(2, 3, 4, { corruptOverlapBanks: true })
           const insertedIds: number[] = []
           for (let s = 0; s < 12; s++) {
             insertedIds.push(badFilter.insert(['https', 'alpha.org', `svc_${s}`, `leaf_${s}`]))
           }
-          const w0 = badFilter.wordOf(at(insertedIds, 0))
-          const [b0, b1, b2] = unpackTriBank48(w0)
-          assertMutantRejected(
-            () => packTriBank48(b0, b1, b2) === w0,
-            'Overlapping bank shift must corrupt 48-bit roundtrip',
-          )
           const hits = badFilter.queryMask(['https', 'alpha.org', 'svc_query_999', 'other'], 0)
           assertMutantRejected(
             () => insertedIds.every(id => hits.includes(id)),
@@ -765,13 +847,36 @@ async function main(): Promise<void> {
       },
       {
         id: 'HVIT-M10',
-        name: 'corrupt-isotropic-high-recall-overclaim',
-        description: 'Claiming H-ANN reaches >= 0.90 recall@10 at < 10% candidates on unstructured isotropic 64D fails',
+        name: 'corrupt-e8-voronoi-scale-wrap-and-lsb-tribank',
+        description: 'Shrinking E_8 Voronoi scale causes live 16 E_8 wrap corruption, and inverting TriBank to LSB order scatters sorted Tier-0 prefixes (>1 transition)',
         run: () => {
-          const iso = fullData.h_ann.isotropic_stress_tier_c
+          const sampleVec = Array.from({ length: 64 }, (_, d) => 3.5 * deterministicF64Gaussian(777, d))
+          const badEnc = encodeE8Vec64(sampleVec, { corruptVoronoiScaleTooSmall: true })
+          const badDec = decodeE8Vec64(badEnc.packed)
+          let maxErr = 0
+          for (let d = 0; d < 64; d++) {
+            const err = Math.abs(at(badDec, d) - at(badEnc.recon, d))
+            if (err > maxErr) maxErr = err
+          }
+          assertNumericMutantRejected(maxErr, 0, 1e-6, 'Wrapped E_8 Voronoi scale must fail exact packed roundtrip')
+
+          const badLsbWords: bigint[] = []
+          for (let i = 0; i < 20; i++) {
+            const pair = i % 2 === 0 ? ['corp', 'eng'] : ['sales', 'west']
+            badLsbWords.push(
+              triBankWordForSegments([at(pair, 0), at(pair, 1), `team_${i % 5}`, `doc_${i}`], 2, 3, {
+                corruptLsbOrder: true,
+              }),
+            )
+          }
+          badLsbWords.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+          let badTransitions = 0
+          for (let i = 1; i < badLsbWords.length; i++) {
+            if ((at(badLsbWords, i) & 0xffffn) !== (at(badLsbWords, i - 1) & 0xffffn)) badTransitions++
+          }
           assertMutantRejected(
-            () => iso.ef8_recall_at_10 >= 0.9 && iso.ef8_cand_fraction < 0.1,
-            'Isotropic unclustered 64D stress test must reject inflated >= 0.90 recall claim at ef=8',
+            () => badTransitions === 1,
+            'Inverted LSB TriBank layout must shatter contiguous Tier-0 sorted ranges (>1 transition)',
           )
         },
       },

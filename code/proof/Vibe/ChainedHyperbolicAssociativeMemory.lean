@@ -58,6 +58,32 @@ open Matrix
 
 /-! ## Section 1: Multi-Dock 16-Trit Chained Ternary Records and `B_4`/`B_5` Capacity -/
 
+/-- Exact cumulative `{3,4,3,4}` Coxeter ball volume `|B_R| = sum_{r=0}^R |∂B_r|`. -/
+def ballVol3434 (R : ℕ) : ℕ :=
+  ∑ r ∈ Finset.range (R + 1), Vibe.ballShell r
+
+private theorem ballShell_5_val : Vibe.ballShell 5 = 2800344 := by
+  have hInit := Vibe.thm_foata_exact_initial_values.1
+  obtain ⟨_, _, h2, h3, h4⟩ := hInit
+  have hRec5 := (Vibe.thm_foata_cubic_recurrence.1 1).1
+  rw [h2, h3, h4] at hRec5
+  set b5 : ℕ := Vibe.ballShell 5
+  change b5 + 51 * 8376 = 21 * 153192 + 23 * 456 at hRec5
+  omega
+
+private theorem ballVol3434_4_val : ballVol3434 4 = 162049 := by
+  have hInit := Vibe.thm_foata_exact_initial_values.1
+  obtain ⟨h0, h1, h2, h3, h4⟩ := hInit
+  unfold ballVol3434
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.zero_add,
+             h0, h1, h2, h3, h4]
+
+private theorem ballVol3434_5_val : ballVol3434 5 = 2962393 := by
+  have hStep : ballVol3434 5 = ballVol3434 4 + Vibe.ballShell 5 := by
+    unfold ballVol3434
+    exact Finset.sum_range_succ Vibe.ballShell 5
+  rw [hStep, ballVol3434_4_val, ballShell_5_val]
+
 /-- Exact 8-trit 16-cell bank radix (`3 ^ 8 = 6,561`). -/
 def bankRadix : ℕ := 3 ^ 8
 
@@ -113,10 +139,11 @@ def decodeRecord24 (w : Fin dockStateCapacity) :
        `encodeObjBanks ∘ decodeObjBanks = id`, hence strict injectivity across all `3^16` IDs).
     2. Exact 24-trit three-bank record bijection (`decodeRecord24 (encodeRecord24 id attr val) =
        (id, attr, val)`, hence strict injectivity across `3^16 × 3^2 × 3^6 = 3^24` states).
-    3. Exact capacity dominance: `bankRadix = 6,561 < 54,016` (legacy 8-trit cap fails to fill
-       `B_4`), `3 * 54,016 + 1 = 162,049` (full `100%` `B_4` packing with `54,017` distinct
-       objects), and `162,049 < 2,962,393 < objectIdCapacity = 43,046,721` (16-trit chained IDs
-       strictly exceed both `|B_4|` and `|B_5|` with zero collisions). -/
+    3. Exact capacity dominance directly bridging `ballVol3434` from `Vibe.CuspGrowth`:
+       `bankRadix = 6,561 < 54,016` (legacy 8-trit cap fails to fill `B_4`),
+       `3 * 54,016 + 1 = ballVol3434 4 = 162,049` (full `100%` `B_4` packing with `54,017`
+       distinct objects), and `ballVol3434 4 < ballVol3434 5 < objectIdCapacity = 43,046,721`
+       (16-trit chained IDs strictly exceed both `|B_4|` and `|B_5|` with zero collisions). -/
 theorem thm_cham_chained_record_injectivity_and_b4_capacity :
     (∀ id : Fin objectIdCapacity, decodeObjBanks (encodeObjBanks id) = id) ∧
     (∀ p : Fin bankRadix × Fin bankRadix, encodeObjBanks (decodeObjBanks p) = p) ∧
@@ -127,10 +154,10 @@ theorem thm_cham_chained_record_injectivity_and_b4_capacity :
      objectIdCapacity = 43046721 ∧
      dockStateCapacity = 282429536481 ∧
      bankRadix < 54016 ∧
-     3 * 54016 + 1 = 162049 ∧
-     162049 < 2962393 ∧
-     2962393 < objectIdCapacity) := by
-  refine ⟨?_, ?_, ?_, ?_, by decide⟩
+     3 * 54016 + 1 = ballVol3434 4 ∧
+     ballVol3434 4 < ballVol3434 5 ∧
+     ballVol3434 5 < objectIdCapacity) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro id
     apply Fin.ext
     change id.val % bankRadix + bankRadix * (id.val / bankRadix) = id.val
@@ -182,6 +209,8 @@ theorem thm_cham_chained_record_injectivity_and_b4_capacity :
       change ((encodeRecord24 id attr val).val / objectIdCapacity) / 9 = val.val
       rw [hEnc, Nat.add_mul_div_left _ _ hCapPos, Nat.div_eq_of_lt hIdLt, Nat.zero_add,
           Nat.add_mul_div_left _ _ h9Pos, Nat.div_eq_of_lt hAttrLt, Nat.zero_add]
+  · rw [ballVol3434_4_val, ballVol3434_5_val]
+    decide
 
 
 /-! ## Section 2: Pure-Integer `O^+(4,1; Z)` Voronoi Separation and Tropical Lyapunov Descent -/
@@ -628,6 +657,13 @@ def heteroStepIdx {L : ℕ} (hL : 0 < L) (traj : Fin L → Fin 5 → ℤ) (q : F
   let s := tropArgmin hL traj q
   if h : s.val + 1 < L then ⟨s.val + 1, h⟩ else s
 
+/-- Order-1 tropical hetero-associative step over an arbitrary `M`-pattern table `P`:
+    snaps the current noisy cue `q` to the nearest stored pattern `tropArgmin hM P q`
+    and looks up its deterministic order-1 successor via `nextMap`. -/
+def order1HeteroStep {M : ℕ} {α : Type} (hM : 0 < M) (P : Fin M → Fin 5 → ℤ)
+    (nextMap : Fin M → α) (q : Fin 5 → ℤ) : α :=
+  nextMap (tropArgmin hM P q)
+
 /-- Additive pure-integer product-hyperboloid tropical score for 2-step context pairs `(u, v)`. -/
 def ctxTropScore (qPrev qCur u v : Fin 5 → ℤ) : ℤ :=
   tropScore qPrev u + tropScore qCur v
@@ -643,10 +679,11 @@ def ctxBranchSelect {α : Type} (aPrev bPrev pJ : Fin 5 → ℤ) (aNext bNext : 
        trajectory `traj : Fin L -> (Fin 5 -> Z)`, EVERY step `t` with `t + 1 < L`, and EVERY noisy
        cue `q` lying strictly inside the Voronoi basin of `traj t`, `heteroStepIdx traj q` returns
        exact index `t + 1` with zero drift.
-    2. **Order-1 shared-node ambiguity obstruction (negative control):** For ANY deterministic
-       order-1 transition map `f : α -> α` and ANY shared junction state `pJ` with distinct
-       required successors `aNext != bNext`, `f pJ` cannot match both branches simultaneously
-       (`¬ (f pJ = aNext ∧ f pJ = bNext)`), capping accuracy at `1 / 2` on every shared junction.
+    2. **Order-1 tropical Voronoi shared-junction collapse (negative control):** For ANY pattern
+       table `P : Fin M -> (Fin 5 -> Z)`, ANY order-1 successor map `nextMap : Fin M -> α`, ANY
+       shared junction index `j`, and ANY two distinct noisy branch cues `qA, qB` that both lie
+       strictly inside the Voronoi basin of `P j`, `order1HeteroStep hM P nextMap` snaps BOTH cues
+       to `j` and cannot recover two distinct continuations `aNext != bNext` simultaneously.
     3. **Exact 2-step context-window disambiguation:** For ANY `{3,4,3,4}` cell centers
        `aPrev, bPrev, pJ` with `aPrev != bPrev`, the exact product-hyperboloid context score obeys
        `ctxTropScore aPrev pJ aPrev pJ = 4` vs `ctxTropScore aPrev pJ bPrev pJ >= 8` (strict gap
@@ -657,8 +694,13 @@ theorem thm_cham_hetero_associative_sequence_uniqueness_and_context_split :
       (q : Fin 5 → ℤ),
       (∀ ν : Fin L, ν ≠ t → twiceB q (traj ν) < twiceB q (traj t)) →
       heteroStepIdx hL traj q = ⟨t.val + 1, ht⟩) ∧
-    (∀ {α : Type} (f : α → α) (pJ aNext bNext : α),
-      aNext ≠ bNext → ¬ (f pJ = aNext ∧ f pJ = bNext)) ∧
+    (∀ {M : ℕ} {α : Type} (hM : 0 < M) (P : Fin M → Fin 5 → ℤ) (nextMap : Fin M → α)
+      (j : Fin M) (qA qB : Fin 5 → ℤ) (aNext bNext : α),
+      (∀ ν : Fin M, ν ≠ j → twiceB qA (P ν) < twiceB qA (P j)) →
+      (∀ ν : Fin M, ν ≠ j → twiceB qB (P ν) < twiceB qB (P j)) →
+      aNext ≠ bNext →
+      ¬ (order1HeteroStep hM P nextMap qA = aNext ∧
+         order1HeteroStep hM P nextMap qB = bNext)) ∧
     (∀ {α : Type} (aPrev bPrev pJ : Fin 5 → ℤ) (aNext bNext : α),
       isCellCenterInt aPrev → isCellCenterInt bPrev → isCellCenterInt pJ → aPrev ≠ bPrev →
       ctxTropScore aPrev pJ aPrev pJ = 4 ∧
@@ -685,7 +727,31 @@ theorem thm_cham_hetero_associative_sequence_uniqueness_and_context_split :
       omega
     unfold heteroStepIdx
     simp only [hArg, ht, ↓reduceDIte]
-  · intro α f pJ aNext bNext hNe ⟨hA, hB⟩
+  · intro M α hM P nextMap j qA qB aNext bNext hMarginA hMarginB hNe ⟨hA, hB⟩
+    have hLast : M - 1 < M := Nat.sub_lt hM (by decide)
+    have hArgA : tropArgmin hM P qA = j := by
+      have hSpec := tropArgminAux_spec P qA (M - 1) hLast
+      by_contra hNeIdx
+      have hLt := hMarginA (tropArgmin hM P qA) hNeIdx
+      have hLe : tropScore qA (P (tropArgmin hM P qA)) ≤ tropScore qA (P j) := by
+        have hStep := hSpec.2 j (Nat.le_sub_one_of_lt j.isLt)
+        rw [hSpec.1] at hStep
+        exact hStep
+      unfold tropScore at hLe
+      omega
+    have hArgB : tropArgmin hM P qB = j := by
+      have hSpec := tropArgminAux_spec P qB (M - 1) hLast
+      by_contra hNeIdx
+      have hLt := hMarginB (tropArgmin hM P qB) hNeIdx
+      have hLe : tropScore qB (P (tropArgmin hM P qB)) ≤ tropScore qB (P j) := by
+        have hStep := hSpec.2 j (Nat.le_sub_one_of_lt j.isLt)
+        rw [hSpec.1] at hStep
+        exact hStep
+      unfold tropScore at hLe
+      omega
+    unfold order1HeteroStep at hA hB
+    rw [hArgA] at hA
+    rw [hArgB] at hB
     exact hNe (hA.symm.trans hB)
   · intro α aPrev bPrev pJ aNext bNext ha hb hp hNe
     have haDiag : twiceB aPrev aPrev = -2 := by unfold twiceB; rw [ha.2.2.2.2.2.2]; ring
@@ -717,10 +783,6 @@ theorem thm_cham_hetero_associative_sequence_uniqueness_and_context_split :
 
 
 /-! ## Section 4: Exact `B_4`/`B_5` Cartier-Foata Volume and Hop-Latency Dominance Over Flat `D_4` -/
-
-/-- Exact cumulative `{3,4,3,4}` Coxeter ball volume `|B_R| = sum_{r=0}^R |∂B_r|`. -/
-def ballVol3434 (R : ℕ) : ℕ :=
-  ∑ r ∈ Finset.range (R + 1), Vibe.ballShell r
 
 /-- Exact centered flat 2D NEWS `L_1` ball volume `1 + 2 r (r + 1)`. -/
 def flat2dVol (r : ℕ) : ℕ := 1 + 2 * r * (r + 1)

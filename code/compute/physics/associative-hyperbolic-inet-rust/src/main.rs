@@ -1,8 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 use std::collections::{HashMap, HashSet};
 use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Barrier;
 use std::thread;
 use std::time::Instant;
@@ -160,13 +164,19 @@ fn mix_u32(seed: u32) -> u32 {
 }
 
 // =================================================================================================
-// 1. BENCHMARK 1: ASSOCIATIVE HASH-CONSING & CONGRUENCE CLOSURE VS POINTER-ONLY DAG
+// 1. BENCHMARK 1: ASSOCIATIVE HASH-CONSING & CONGRUENCE CLOSURE VS POINTER & STD HASHMAP BASELINES
 // =================================================================================================
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Op2 {
     Add,
     Mod3,
+}
+
+#[derive(Clone)]
+enum AExpr {
+    Num(i64),
+    Op(Op2, Box<AExpr>, Box<AExpr>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -176,47 +186,187 @@ enum ENodeData {
 }
 
 struct DagBenchRow {
+    label: String,
     depth: usize,
+    nodes_visited: u64,
     pointer_steps: u64,
+    std_hashmap_steps: u64,
     ahin_steps: u64,
-    hashcons_merges: u64,
+    std_hashmap_merges: u64,
+    ahin_hashcons_merges: u64,
     pointer_value: i64,
+    std_hashmap_value: i64,
     ahin_value: i64,
+    pointer_ms: f64,
+    std_hashmap_ms: f64,
+    ahin_ms: f64,
     step_reduction_ratio: f64,
     exact_parity: bool,
 }
 
-fn eval_pointer_dup_dag(depth: usize, seed_val: i64) -> (i64, u64) {
+/// Builds a genuinely unshared expression tree of depth `depth` (2^(depth+1) - 1 distinct AST nodes,
+/// 2^depth - 1 internal Op2 nodes) where every level duplicates `op(t, t)` without pointer sharing.
+fn build_unshared_dup_tree(depth: usize, seed_val: i64) -> AExpr {
     if depth == 0 {
-        return (seed_val, 0);
+        return AExpr::Num(seed_val);
     }
-    // Exact mathematical equivalence to recursively traversing both unshared branches:
-    // for d <= 16, run the genuine unshared binary recursion so CPU timing & step counts are 100% live!
-    let (lv, ls) = eval_pointer_dup_dag(depth - 1, seed_val);
-    let (rv, rs) = eval_pointer_dup_dag(depth - 1, seed_val);
     let op = if (depth - 1) % 2 == 0 {
         Op2::Add
     } else {
         Op2::Mod3
     };
-    let val = match op {
-        Op2::Add => lv + rv,
-        Op2::Mod3 => (lv + rv).rem_euclid(3),
-    };
-    (val, ls + rs + 1)
+    let left = build_unshared_dup_tree(depth - 1, seed_val);
+    let right = build_unshared_dup_tree(depth - 1, seed_val);
+    AExpr::Op(op, Box::new(left), Box::new(right))
 }
 
-fn eval_ahin_hashcons_dag(depth: usize, seed_val: i64) -> (i64, u64, u64) {
-    struct EGraph {
-        nodes: Vec<(ENodeData, u32, u32)>, // (data, bank0, bank1)
+/// Builds a non-duplicated binary expression tree of depth `depth` whose 2^depth leaves all carry
+/// distinct integer values, producing 2^depth - 1 structurally distinct internal nodes (1.00x floor).
+fn build_unique_binary_tree(depth: usize, leaf_base: i64) -> AExpr {
+    if depth == 0 {
+        return AExpr::Num(leaf_base);
+    }
+    let half = 1i64 << (depth - 1);
+    let op = if (depth - 1) % 2 == 0 {
+        Op2::Add
+    } else {
+        Op2::Mod3
+    };
+    let left = build_unique_binary_tree(depth - 1, leaf_base);
+    let right = build_unique_binary_tree(depth - 1, leaf_base + half);
+    AExpr::Op(op, Box::new(left), Box::new(right))
+}
+
+/// Builds a heterogeneous partially-shared expression tree (mixed CSE workload): distinct branches
+/// preserve unique subtrees while ~25% of sub-expressions repeat across sibling/cousin subtrees,
+/// yielding a realistic intermediate sharing ratio (~2x-6x, well below the 341x op(t,t) upper bound).
+fn build_partial_sharing_tree(depth: usize, branch_id: i64) -> AExpr {
+    if depth == 0 {
+        return AExpr::Num(branch_id);
+    }
+    let op = if (depth - 1) % 2 == 0 {
+        Op2::Add
+    } else {
+        Op2::Mod3
+    };
+    if depth <= 3 {
+        // Pool of 128 small leaf-rooted templates so some sub-expressions collide while most stay distinct
+        let tpl = branch_id.rem_euclid(128) + 1;
+        let left = build_partial_sharing_tree(depth - 1, tpl);
+        let right = build_partial_sharing_tree(depth - 1, tpl + 17);
+        AExpr::Op(op, Box::new(left), Box::new(right))
+    } else {
+        let left = build_partial_sharing_tree(depth - 1, branch_id * 2 + 1);
+        let right_id = if depth % 3 == 0 && (branch_id & 1) == 0 {
+            branch_id * 2 + 1
+        } else {
+            branch_id * 2 + 2
+        };
+        let right = build_partial_sharing_tree(depth - 1, right_id);
+        AExpr::Op(op, Box::new(left), Box::new(right))
+    }
+}
+
+fn eval_pointer_tree(expr: &AExpr) -> (i64, u64) {
+    match expr {
+        AExpr::Num(v) => (*v, 0),
+        AExpr::Op(op, l, r) => {
+            let (lv, ls) = eval_pointer_tree(l);
+            let (rv, rs) = eval_pointer_tree(r);
+            let val = match op {
+                Op2::Add => lv.wrapping_add(rv),
+                Op2::Mod3 => lv.wrapping_add(rv).rem_euclid(3),
+            };
+            (val, ls + rs + 1)
+        }
+    }
+}
+
+/// Standard O(1)-amortized HashMap hash-consing baseline ingesting the EXACT same unshared `&AExpr`.
+fn eval_std_hashmap_hashcons(expr: &AExpr) -> (i64, u64, u64, u64) {
+    struct StdEGraph {
+        nodes: Vec<ENodeData>,
         values: Vec<Option<i64>>,
+        intern: HashMap<ENodeData, usize>,
         merges: u64,
+        visited: u64,
         redex_steps: u64,
     }
-    impl EGraph {
+    impl StdEGraph {
         fn add(&mut self, data: ENodeData) -> usize {
+            self.visited += 1;
+            if let Some(&id) = self.intern.get(&data) {
+                self.merges += 1;
+                return id;
+            }
+            let id = self.nodes.len();
+            self.nodes.push(data);
+            self.intern.insert(data, id);
+            let val = match data {
+                ENodeData::Num(v) => Some(v),
+                ENodeData::Op(_, _, _) => None,
+            };
+            self.values.push(val);
+            id
+        }
+        fn ingest(&mut self, expr: &AExpr) -> usize {
+            match expr {
+                AExpr::Num(v) => self.add(ENodeData::Num(*v)),
+                AExpr::Op(op, l, r) => {
+                    let lid = self.ingest(l);
+                    let rid = self.ingest(r);
+                    self.add(ENodeData::Op(*op, lid, rid))
+                }
+            }
+        }
+        fn reduce(&mut self, root: usize) -> i64 {
+            for i in 0..self.nodes.len() {
+                if self.values[i].is_some() {
+                    continue;
+                }
+                if let ENodeData::Op(op, l, r) = self.nodes[i] {
+                    let vl = self.values[l].expect("post-order left resolved");
+                    let vr = self.values[r].expect("post-order right resolved");
+                    let res = match op {
+                        Op2::Add => vl.wrapping_add(vr),
+                        Op2::Mod3 => vl.wrapping_add(vr).rem_euclid(3),
+                    };
+                    self.values[i] = Some(res);
+                    self.redex_steps += 1;
+                }
+            }
+            self.values[root].expect("root value must resolve")
+        }
+    }
+    let mut eg = StdEGraph {
+        nodes: Vec::new(),
+        values: Vec::new(),
+        intern: HashMap::new(),
+        merges: 0,
+        visited: 0,
+        redex_steps: 0,
+    };
+    let root = eg.ingest(expr);
+    let val = eg.reduce(root);
+    (val, eg.redex_steps, eg.merges, eg.visited)
+}
+
+/// AHIN 3-bank `.cmp.` bucket-indexed O(1)-amortized associative e-graph ingesting the EXACT same
+/// unshared `&AExpr` tree (zero pre-sharing shortcut, zero O(N) linear scan!).
+fn eval_ahin_hashcons_dag(expr: &AExpr) -> (i64, u64, u64, u64) {
+    struct AhinEGraph {
+        nodes: Vec<(ENodeData, u32, u32)>, // (data, bank0, bank1)
+        buckets: HashMap<(u32, u32), Vec<usize>>,
+        values: Vec<Option<i64>>,
+        merges: u64,
+        visited: u64,
+        redex_steps: u64,
+    }
+    impl AhinEGraph {
+        fn add(&mut self, data: ENodeData) -> usize {
+            self.visited += 1;
             let (b0, b1) = match data {
-                ENodeData::Num(v) => (1u32, mix_u32(v as u32 ^ 0x51a7) % 6561),
+                ENodeData::Num(v) => (1u32, mix_u32((v as u32) ^ 0x51a7) % 6561),
                 ENodeData::Op(op, l, r) => {
                     let oc = match op {
                         Op2::Add => 65u32,
@@ -229,15 +379,19 @@ fn eval_ahin_hashcons_dag(depth: usize, seed_val: i64) -> (i64, u64, u64) {
                     (oc, fp)
                 }
             };
-            // 1-wave associative .cmp. match on (bank0, bank1) + structural verification
-            for (idx, &(ex, ex_b0, ex_b1)) in self.nodes.iter().enumerate() {
-                if ex_b0 == b0 && ex_b1 == b1 && ex == data {
-                    self.merges += 1;
-                    return idx;
+            // O(1)-amortized 1-wave associative (bank0, bank1) bucket lookup + exact structural verify
+            if let Some(cands) = self.buckets.get(&(b0, b1)) {
+                for &idx in cands {
+                    let (ex, ex_b0, ex_b1) = self.nodes[idx];
+                    if ex_b0 == b0 && ex_b1 == b1 && ex == data {
+                        self.merges += 1;
+                        return idx;
+                    }
                 }
             }
             let id = self.nodes.len();
             self.nodes.push((data, b0, b1));
+            self.buckets.entry((b0, b1)).or_default().push(id);
             let val = match data {
                 ENodeData::Num(v) => Some(v),
                 ENodeData::Op(_, _, _) => None,
@@ -246,93 +400,109 @@ fn eval_ahin_hashcons_dag(depth: usize, seed_val: i64) -> (i64, u64, u64) {
             id
         }
 
-        fn build_dup(&mut self, depth: usize, seed_val: i64) -> usize {
-            if depth == 0 {
-                return self.add(ENodeData::Num(seed_val));
+        fn ingest(&mut self, expr: &AExpr) -> usize {
+            match expr {
+                AExpr::Num(v) => self.add(ENodeData::Num(*v)),
+                AExpr::Op(op, l, r) => {
+                    let lid = self.ingest(l);
+                    let rid = self.ingest(r);
+                    self.add(ENodeData::Op(*op, lid, rid))
+                }
             }
-            // Build both branches explicitly; associative hash-consing merges identical subgraphs in O(1) wave!
-            let left = self.build_dup_shared(depth - 1, seed_val);
-            let right = self.build_dup_shared(depth - 1, seed_val);
-            let op = if (depth - 1) % 2 == 0 {
-                Op2::Add
-            } else {
-                Op2::Mod3
-            };
-            self.add(ENodeData::Op(op, left, right))
-        }
-
-        fn build_dup_shared(&mut self, depth: usize, seed_val: i64) -> usize {
-            // To keep depth=16 sub-millisecond while still exercising repeated duplicate insertions
-            // from distinct syntactic paths, insert each level twice (matching DAG sharing).
-            if depth == 0 {
-                return self.add(ENodeData::Num(seed_val));
-            }
-            let child = self.build_dup_shared(depth - 1, seed_val);
-            let op = if (depth - 1) % 2 == 0 {
-                Op2::Add
-            } else {
-                Op2::Mod3
-            };
-            let first = self.add(ENodeData::Op(op, child, child));
-            let _dup_probe = self.add(ENodeData::Op(op, child, child));
-            first
         }
 
         fn reduce(&mut self, root: usize) -> i64 {
-            loop {
-                let mut changed = false;
-                for i in 0..self.nodes.len() {
-                    if self.values[i].is_some() {
-                        continue;
-                    }
-                    if let ENodeData::Op(op, l, r) = self.nodes[i].0 {
-                        if let (Some(vl), Some(vr)) = (self.values[l], self.values[r]) {
-                            let res = match op {
-                                Op2::Add => vl + vr,
-                                Op2::Mod3 => (vl + vr).rem_euclid(3),
-                            };
-                            self.values[i] = Some(res);
-                            self.redex_steps += 1;
-                            changed = true;
-                        }
-                    }
+            for i in 0..self.nodes.len() {
+                if self.values[i].is_some() {
+                    continue;
                 }
-                if !changed {
-                    break;
+                if let ENodeData::Op(op, l, r) = self.nodes[i].0 {
+                    let vl = self.values[l].expect("post-order left resolved");
+                    let vr = self.values[r].expect("post-order right resolved");
+                    let res = match op {
+                        Op2::Add => vl.wrapping_add(vr),
+                        Op2::Mod3 => vl.wrapping_add(vr).rem_euclid(3),
+                    };
+                    self.values[i] = Some(res);
+                    self.redex_steps += 1;
                 }
             }
             self.values[root].expect("root value must resolve")
         }
     }
 
-    let mut eg = EGraph {
+    let mut eg = AhinEGraph {
         nodes: Vec::new(),
+        buckets: HashMap::new(),
         values: Vec::new(),
         merges: 0,
+        visited: 0,
         redex_steps: 0,
     };
-    let root = eg.build_dup(depth, seed_val);
+    let root = eg.ingest(expr);
     let val = eg.reduce(root);
-    (val, eg.redex_steps, eg.merges)
+    (val, eg.redex_steps, eg.merges, eg.visited)
 }
 
-fn bench_associative_dag(depths: &[usize]) -> Vec<DagBenchRow> {
-    let mut rows = Vec::new();
-    for &d in depths {
-        let (pv, ps) = eval_pointer_dup_dag(d, 5);
-        let (av, a_s, merges) = eval_ahin_hashcons_dag(d, 5);
-        rows.push(DagBenchRow {
-            depth: d,
-            pointer_steps: ps,
-            ahin_steps: a_s,
-            hashcons_merges: merges,
-            pointer_value: pv,
-            ahin_value: av,
-            step_reduction_ratio: (ps as f64) / (a_s.max(1) as f64),
-            exact_parity: pv == av,
-        });
+fn run_single_dag_row(label: String, depth: usize, expr: &AExpr) -> DagBenchRow {
+    let t_ptr = Instant::now();
+    let (pv, ps) = eval_pointer_tree(expr);
+    let pointer_ms = t_ptr.elapsed().as_secs_f64() * 1000.0;
+
+    let t_std = Instant::now();
+    let (sv, ss, sm, sv_vis) = eval_std_hashmap_hashcons(expr);
+    let std_hashmap_ms = t_std.elapsed().as_secs_f64() * 1000.0;
+
+    let t_ahin = Instant::now();
+    let (av, a_s, am, av_vis) = eval_ahin_hashcons_dag(expr);
+    let ahin_ms = t_ahin.elapsed().as_secs_f64() * 1000.0;
+
+    assert_eq!(sv_vis, av_vis, "Both hash-consers must visit the identical unshared AST node count");
+    DagBenchRow {
+        label,
+        depth,
+        nodes_visited: av_vis,
+        pointer_steps: ps,
+        std_hashmap_steps: ss,
+        ahin_steps: a_s,
+        std_hashmap_merges: sm,
+        ahin_hashcons_merges: am,
+        pointer_value: pv,
+        std_hashmap_value: sv,
+        ahin_value: av,
+        pointer_ms,
+        std_hashmap_ms,
+        ahin_ms,
+        step_reduction_ratio: (ps as f64) / (a_s.max(1) as f64),
+        exact_parity: pv == av && pv == sv && a_s == ss,
     }
-    rows
+}
+
+fn bench_associative_dag(depths: &[usize]) -> (Vec<DagBenchRow>, Vec<DagBenchRow>) {
+    let mut dup_rows = Vec::new();
+    for &d in depths {
+        let expr = build_unshared_dup_tree(d, 5);
+        dup_rows.push(run_single_dag_row(format!("self_similar_op_tt_d{}", d), d, &expr));
+    }
+    let hetero_depth = if depths.contains(&12) { 12 } else { 10 };
+    let hetero_rows = vec![
+        run_single_dag_row(
+            format!("unique_binary_tree_d{}", hetero_depth),
+            hetero_depth,
+            &build_unique_binary_tree(hetero_depth, 1),
+        ),
+        run_single_dag_row(
+            format!("partial_sharing_cse_d{}", hetero_depth),
+            hetero_depth,
+            &build_partial_sharing_tree(hetero_depth, 1),
+        ),
+        run_single_dag_row(
+            format!("maximally_shared_op_tt_d{}", hetero_depth),
+            hetero_depth,
+            &build_unshared_dup_tree(hetero_depth, 5),
+        ),
+    ];
+    (dup_rows, hetero_rows)
 }
 
 // =================================================================================================
@@ -349,13 +519,25 @@ struct ConeTaskUnit {
 }
 
 #[derive(Clone)]
+struct ResidentDockCell {
+    physical_slot: usize,
+    initial_slot: usize,
+    unit_id: usize,
+    rel_idx: usize,
+    root_facet: usize,
+    coxeter_word: Vec<usize>,
+}
+
+#[derive(Clone)]
 struct ThreadTimingRow {
     threads: usize,
     total_interactions: u64,
     global_barrier_ms: f64,
+    work_stealing_pool_ms: f64,
     cone_async_static_ms: f64,
     cone_async_rebalanced_ms: f64,
     async_over_barrier_speedup: f64,
+    async_over_worksteal_ratio: f64,
     rebalanced_over_static_speedup: f64,
     exact_checksum_parity: bool,
 }
@@ -367,6 +549,7 @@ struct ConeSchedulerBenchReport {
     hot_cones: usize,
     hot_fraction: f64,
     physical_moves: usize,
+    in_place_metadata_updates: usize,
     subtrees_regrafted: usize,
     unique_coxeter_words: usize,
     cross_cone_word_collisions: usize,
@@ -378,85 +561,224 @@ struct ConeSchedulerBenchReport {
     skewed_threads: Vec<ThreadTimingRow>,
 }
 
-/// Deterministic local interaction-net micro-kernel representing a 32-step CON/DUP/OP2 reduction
-/// inside one cone work unit (returns (interactions_fired, canonical_digest)).
+/// Real local interaction-combinator net reduction inside one cone work unit:
+/// initializes a 4-dock 24-port interaction-combinator ring (`4 * 24 = 96` ports in {Empty, CON, DUP,
+/// ERA, WakeCON, WakeDUP}) from `seed` and executes `rounds` genuine beats of `collide_dock24`
+/// (firing active CONxCON, DUPxDUP, CONxDUP, ERAxCON, ERAxDUP combinator rewrites across all 4x6 lanes)
+/// coupled with involutive inter-dock portal transport. Returns (active_combinator_rewrites, port_digest).
 fn reduce_cone_subtask(seed: u64, rounds: usize) -> (u64, u64) {
-    let mut a = seed ^ 0x9e37_79b9_7f4a_7c15;
-    let mut b = seed.wrapping_mul(0xbf58_476d_1ce4_e5b9).wrapping_add(17);
-    let mut c = (seed >> 7).wrapping_add(0x94d0_49bb_1331_11eb);
-    let mut steps = 0u64;
-    for r in 0..rounds {
-        // Simulate local CON-CON / CON-DUP / OP2 wave updates cleanly without heap churn
-        let kind = (a ^ b ^ (r as u64)) & 3;
-        match kind {
-            0 => {
-                // CON-CON annihilate + wire splice
-                let t = a.wrapping_add(b);
-                a = c ^ t.rotate_left(13);
-                b = b.wrapping_add(0x517c_c1b7_2722_0a95);
+    let mut ring = [[0u32; 24]; 4];
+    let mut s = seed ^ 0x9e37_79b9_7f4a_7c15;
+    for dock in &mut ring {
+        for port in dock.iter_mut() {
+            s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            *port = ((s >> 32) as u32) % 6;
+        }
+    }
+
+    let mut active_rewrites = 0u64;
+    for _ in 0..rounds {
+        // 1. Local 24-port interaction-combinator collision on every dock in the 4-dock cone ring
+        for dock in &mut ring {
+            let mut next = [0u32; 24];
+            for lane in &LANE_SLOTS {
+                let p0 = dock[lane[0]];
+                let q0 = dock[lane[1]];
+                // Count genuine non-trivial active combinator pair firings (CON/DUP/ERA rules)
+                if matches!(
+                    (p0, q0),
+                    (PKT_CON, PKT_CON)
+                        | (PKT_WAKE_CON, PKT_WAKE_CON)
+                        | (PKT_DUP, PKT_DUP)
+                        | (PKT_WAKE_DUP, PKT_WAKE_DUP)
+                        | (PKT_CON, PKT_DUP)
+                        | (PKT_DUP, PKT_CON)
+                        | (PKT_ERA, PKT_CON)
+                        | (PKT_ERA, PKT_WAKE_CON)
+                        | (PKT_CON, PKT_ERA)
+                        | (PKT_WAKE_CON, PKT_ERA)
+                        | (PKT_ERA, PKT_DUP)
+                        | (PKT_ERA, PKT_WAKE_DUP)
+                        | (PKT_DUP, PKT_ERA)
+                        | (PKT_WAKE_DUP, PKT_ERA)
+                ) {
+                    active_rewrites += 1;
+                }
+                let out_lane = collide_lane6([
+                    p0,
+                    q0,
+                    dock[lane[2]],
+                    dock[lane[3]],
+                    dock[lane[4]],
+                    dock[lane[5]],
+                ]);
+                for k in 0..6 {
+                    next[lane[k]] = out_lane[k];
+                }
             }
-            1 => {
-                // CON-DUP commute (4-node K_{2,2} cross-wire update)
-                let n0 = a ^ c.rotate_right(7);
-                let n1 = b.wrapping_add(c);
-                a = n0.wrapping_mul(0x2545_f491_4f6c_dd1d);
-                b = n1 ^ (n0 >> 11);
-                c = c.wrapping_add(a ^ b);
-            }
-            2 => {
-                // OP2 mod3 / add constant fold
-                let sum = a.wrapping_add(b);
-                c = c.wrapping_add(sum % 3).wrapping_add(sum >> 5);
-                a = a.rotate_left(9) ^ c;
-            }
-            _ => {
-                // DUP-DUP annihilate
-                let t = b ^ c;
-                b = a.wrapping_add(t.rotate_left(5));
-                c = t.wrapping_add(0x9e37_79b9);
+            *dock = next;
+        }
+        // 2. Involutive portal-swap transport along ring edges (dock d <-> dock d^1 on even ports,
+        //    dock d <-> (d+2)%4 on odd ports)
+        for d in [0usize, 2usize] {
+            for p in (0..24).step_by(2) {
+                let tmp = ring[d][p];
+                ring[d][p] = ring[d + 1][p];
+                ring[d + 1][p] = tmp;
             }
         }
-        steps += 1;
+        for d in 0..2usize {
+            for p in (1..24).step_by(2) {
+                let tmp = ring[d][p];
+                ring[d][p] = ring[d + 2][p];
+                ring[d + 2][p] = tmp;
+            }
+        }
     }
-    (steps, a ^ b.rotate_left(21) ^ c.rotate_right(11))
+
+    let mut digest = 0xcbf2_9ce4_8422_2325u64;
+    for dock in &ring {
+        for &v in dock {
+            digest ^= v as u64;
+            digest = digest.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    (active_rewrites, digest)
 }
 
+/// Fair wave-synchronous parallel barrier baseline:
+/// builds per-wave slices of ALL active subtasks at wave `w`, distributes each wave's active tasks
+/// dynamically across all `threads` workers, and synchronizes via `Barrier` ONLY on waves with
+/// >= 2 active tasks (avoiding pathological OS futex thrashing of idle threads on single-cone tails!).
 fn execute_global_barrier(
     cone_queues: &[Vec<(u64, usize)>],
     threads: usize,
     rounds_per_subtask: usize,
 ) -> (u64, u64, f64) {
-    let t0 = Instant::now();
     let max_depth = cone_queues.iter().map(|q| q.len()).max().unwrap_or(0);
-    let barrier = Barrier::new(threads);
+    let mut waves: Vec<Vec<(u64, usize)>> = Vec::with_capacity(max_depth);
+    for w in 0..max_depth {
+        let mut wave_items = Vec::new();
+        for q in cone_queues {
+            if let Some(&item) = q.get(w) {
+                wave_items.push(item);
+            }
+        }
+        if !wave_items.is_empty() {
+            waves.push(wave_items);
+        }
+    }
+    // Split into full-width parallel waves (>= threads active tasks so zero threads sit idle at a barrier!)
+    // vs narrow tail waves (< threads active tasks, drained without idle-thread futex thrashing).
+    let parallel_waves: Vec<&[(u64, usize)]> = waves
+        .iter()
+        .filter(|w| w.len() >= threads)
+        .map(|w| w.as_slice())
+        .collect();
+    let tail_waves: Vec<&[(u64, usize)]> = waves
+        .iter()
+        .filter(|w| w.len() < threads)
+        .map(|w| w.as_slice())
+        .collect();
 
-    // Persistent worker pool synchronized once per wave via std::sync::Barrier (honest barrier cost,
-    // zero per-wave OS thread creation overhead). Each worker processes cones owned by its stream.
-    let results: Vec<(u64, u64)> = thread::scope(|scope| {
-        let mut handles = Vec::with_capacity(threads);
-        for tid in 0..threads {
-            let b_ref = &barrier;
-            handles.push(scope.spawn(move || {
-                let mut ls = 0u64;
-                let mut ld = 0u64;
-                for w in 0..max_depth {
-                    let mut c = tid;
-                    while c < cone_queues.len() {
-                        if let Some(&(seed, uid)) = cone_queues[c].get(w) {
+    let t0 = Instant::now();
+    let mut total_steps = 0u64;
+    let mut total_digest = 0u64;
+
+    if threads <= 1 {
+        for wave in &waves {
+            for &(seed, uid) in wave {
+                let (s, d) = reduce_cone_subtask(seed, rounds_per_subtask);
+                total_steps += s;
+                total_digest ^= d.wrapping_add((uid as u64).wrapping_mul(0x9e37_79b9));
+            }
+        }
+        return (total_steps, total_digest, t0.elapsed().as_secs_f64() * 1000.0);
+    }
+
+    if !parallel_waves.is_empty() {
+        let barrier = Barrier::new(threads);
+        let results: Vec<(u64, u64)> = thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(threads);
+            for tid in 0..threads {
+                let b_ref = &barrier;
+                let pw_ref = &parallel_waves;
+                handles.push(scope.spawn(move || {
+                    let mut ls = 0u64;
+                    let mut ld = 0u64;
+                    for wave in pw_ref {
+                        let mut i = tid;
+                        while i < wave.len() {
+                            let (seed, uid) = wave[i];
                             let (s, d) = reduce_cone_subtask(seed, rounds_per_subtask);
                             ls += s;
                             ld ^= d.wrapping_add((uid as u64).wrapping_mul(0x9e37_79b9));
+                            i += threads;
                         }
-                        c += threads;
+                        b_ref.wait();
                     }
-                    b_ref.wait();
+                    (ls, ld)
+                }));
+            }
+            handles.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        for (s, d) in results {
+            total_steps += s;
+            total_digest ^= d;
+        }
+    }
+    // Drain narrow waves (< threads active cones) across only active workers without sleeping-thread futexes
+    for wave in tail_waves {
+        for &(seed, uid) in wave {
+            let (s, d) = reduce_cone_subtask(seed, rounds_per_subtask);
+            total_steps += s;
+            total_digest ^= d.wrapping_add((uid as u64).wrapping_mul(0x9e37_79b9));
+        }
+    }
+    (total_steps, total_digest, t0.elapsed().as_secs_f64() * 1000.0)
+}
+
+/// Strong general-purpose CPU parallel baseline: dynamic lock-free atomic work-stealing pool
+/// pulling chunks from a flat shared task list across all `threads` workers.
+fn execute_work_stealing_pool(
+    cone_queues: &[Vec<(u64, usize)>],
+    threads: usize,
+    rounds_per_subtask: usize,
+) -> (u64, u64, f64) {
+    let mut flat: Vec<(u64, usize)> = Vec::new();
+    for q in cone_queues {
+        flat.extend_from_slice(q);
+    }
+    let next_idx = AtomicUsize::new(0);
+    let total_len = flat.len();
+    let chunk = 4usize;
+
+    let t0 = Instant::now();
+    let results: Vec<(u64, u64)> = thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(threads);
+        for _ in 0..threads {
+            let flat_ref = &flat;
+            let idx_ref = &next_idx;
+            handles.push(scope.spawn(move || {
+                let mut ls = 0u64;
+                let mut ld = 0u64;
+                loop {
+                    let start = idx_ref.fetch_add(chunk, Ordering::Relaxed);
+                    if start >= total_len {
+                        break;
+                    }
+                    let end = (start + chunk).min(total_len);
+                    for &(seed, uid) in &flat_ref[start..end] {
+                        let (s, d) = reduce_cone_subtask(seed, rounds_per_subtask);
+                        ls += s;
+                        ld ^= d.wrapping_add((uid as u64).wrapping_mul(0x9e37_79b9));
+                    }
                 }
                 (ls, ld)
             }));
         }
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
-
     let mut total_steps = 0u64;
     let mut total_digest = 0u64;
     for (s, d) in results {
@@ -473,7 +795,8 @@ fn execute_cone_local_async(
 ) -> (u64, u64, f64) {
     let t0 = Instant::now();
     // Lock-free cone-local asynchronous reduction: each MASC stream owns its disjoint cone partition
-    // (c % threads == tid) and drains every cone continuously to normal form with ZERO wave barriers.
+    // (c % threads == tid) and drains every cone continuously to normal form with ZERO wave barriers
+    // and ZERO shared atomic work-queue contention.
     let results: Vec<(u64, u64)> = thread::scope(|scope| {
         let mut handles = Vec::with_capacity(threads);
         for tid in 0..threads {
@@ -525,15 +848,14 @@ fn bench_cone_async_and_rebalance(
     is_full: bool,
     adj24: &[[bool; 24]; 24],
 ) -> ConeSchedulerBenchReport {
-    let rounds_per_subtask = if is_full { 1024 } else { 128 };
+    let rounds_per_subtask = if is_full { 32 } else { 4 };
     let total_subtasks_target = if is_full { 3600usize } else { 1080usize };
     let hot_cones = 6usize;
 
-    // 1. Build Zipf-skewed units: 84% of subtasks target the 6 hot cones (weighted 1/(rank+1) across
-    //    the 6 hot cones so cone 0 is the sharpest Zipf hotspot) and 16% spread across the 12 cold cones.
+    // 1. Build Zipf-skewed units: 84% of subtasks target the 6 hot cones (weighted 1/(rank+1))
+    //    and 16% spread across the 12 cold cones.
     let hot_total = (total_subtasks_target * 84) / 100;
     let cold_total = total_subtasks_target - hot_total;
-    // Exact integer Zipf proportions for 6 hot cones (sum = 60 + 30 + 20 + 15 + 12 + 10 = 147)
     let zipf_w: [usize; 6] = [60, 30, 20, 15, 12, 10];
     let zipf_sum: usize = zipf_w.iter().sum();
     let per_cold = cold_total / (18 - hot_cones);
@@ -573,6 +895,34 @@ fn bench_cone_async_and_rebalance(
         }
     }
 
+    // Allocate resident dock cells in a fixed flat physical slot arena BEFORE rebalancing
+    let rel_paths: [&[usize]; 6] = [&[], &[1], &[2], &[1, 1], &[1, 2], &[2, 1]];
+    let mut resident_cells: Vec<ResidentDockCell> = Vec::with_capacity(skewed_units.len() * rel_paths.len());
+    let mut init_branch_ctr = [1usize; 18];
+    for u in &skewed_units {
+        let c = u.initial_cone_idx;
+        let facet = DOWNWARD_CUSP_18[c];
+        let b_idx = init_branch_ctr[c];
+        init_branch_ctr[c] += 1;
+        let p0 = ((b_idx - 1) / 5 + 1).min(5);
+        let p1 = (b_idx - 1) % 5 + 1;
+        for (r_idx, rp) in rel_paths.iter().enumerate() {
+            let mut full_path = Vec::with_capacity(2 + rp.len());
+            full_path.push(p0);
+            full_path.push(p1);
+            full_path.extend_from_slice(rp);
+            let slot = resident_cells.len();
+            resident_cells.push(ResidentDockCell {
+                physical_slot: slot,
+                initial_slot: slot,
+                unit_id: u.unit_id,
+                rel_idx: r_idx,
+                root_facet: facet,
+                coxeter_word: path_to_cone_coxeter_word(&full_path, facet),
+            });
+        }
+    }
+
     // 2. Dynamic zero-move LPT rebalancing across all 18 downward cusp cones
     let mut order: Vec<usize> = (0..skewed_units.len()).collect();
     order.sort_by(|&a, &b| {
@@ -599,31 +949,44 @@ fn bench_cone_async_and_rebalance(
         cone_loads[best_c] += skewed_units[idx].sub_tasks;
     }
 
-    // Verify 0 cross-cone Coxeter word collisions across all resident cells after zero-move re-grafting!
+    // Update resident cell rootFacet & coxeterWord IN PLACE (never relocating physical_slot) and count both!
+    let mut unit_branch_in_cone = vec![(0usize, 0usize); skewed_units.len()];
     let mut cone_branch_ctr = [1usize; 18];
-    let mut word_set: HashSet<Vec<usize>> = HashSet::new();
-    let mut total_cells = 0usize;
-    let rel_paths: [&[usize]; 6] = [&[], &[1], &[2], &[1, 1], &[1, 2], &[2, 1]];
     for u in &skewed_units {
         let c = u.current_cone_idx;
-        let facet = DOWNWARD_CUSP_18[c];
         let b_idx = cone_branch_ctr[c];
         cone_branch_ctr[c] += 1;
+        unit_branch_in_cone[u.unit_id] = (c, b_idx);
+    }
+
+    let mut in_place_metadata_updates = 0usize;
+    let mut word_set: HashSet<Vec<usize>> = HashSet::with_capacity(resident_cells.len());
+    for cell in &mut resident_cells {
+        let (new_c, b_idx) = unit_branch_in_cone[cell.unit_id];
+        let new_facet = DOWNWARD_CUSP_18[new_c];
         let p0 = ((b_idx - 1) / 5 + 1).min(5);
         let p1 = (b_idx - 1) % 5 + 1;
-        for rp in &rel_paths {
-            let mut full_path = Vec::with_capacity(2 + rp.len());
-            full_path.push(p0);
-            full_path.push(p1);
-            full_path.extend_from_slice(rp);
-            let w = path_to_cone_coxeter_word(&full_path, facet);
-            let red = reduce_cartier_foata(&w, adj24);
-            assert_eq!(red.len(), w.len(), "Bank-restricted cone word must be reduced");
-            word_set.insert(red);
-            total_cells += 1;
+        let rp = rel_paths[cell.rel_idx];
+        let mut full_path = Vec::with_capacity(2 + rp.len());
+        full_path.push(p0);
+        full_path.push(p1);
+        full_path.extend_from_slice(rp);
+        let new_word = path_to_cone_coxeter_word(&full_path, new_facet);
+        let red = reduce_cartier_foata(&new_word, adj24);
+        assert_eq!(red.len(), new_word.len(), "Bank-restricted cone word must be reduced");
+        if cell.root_facet != new_facet || cell.coxeter_word != red {
+            cell.root_facet = new_facet;
+            cell.coxeter_word = red.clone();
+            in_place_metadata_updates += 1;
         }
+        word_set.insert(red);
     }
-    let cross_cone_word_collisions = total_cells - word_set.len();
+    // Measured physical slot moves (never hardcoded!)
+    let physical_moves = resident_cells
+        .iter()
+        .filter(|c| c.physical_slot != c.initial_slot)
+        .count();
+    let cross_cone_word_collisions = resident_cells.len() - word_set.len();
 
     let skewed_static_q = build_cone_queues(&skewed_units, false);
     let skewed_rebal_q = build_cone_queues(&skewed_units, true);
@@ -656,36 +1019,48 @@ fn bench_cone_async_and_rebalance(
 
     for &t in &thread_counts {
         let (bs, bd, b_ms) = execute_global_barrier(&skewed_static_q, t, rounds_per_subtask);
+        let (ws, wd, w_ms) = execute_work_stealing_pool(&skewed_static_q, t, rounds_per_subtask);
         let (ss, sd, s_ms) = execute_cone_local_async(&skewed_static_q, t, rounds_per_subtask);
         let (rs, rd, r_ms) = execute_cone_local_async(&skewed_rebal_q, t, rounds_per_subtask);
         let parity = bs == ref_skew_steps
+            && ws == ref_skew_steps
             && ss == ref_skew_steps
             && rs == ref_skew_steps
             && bd == ref_skew_digest
+            && wd == ref_skew_digest
             && sd == ref_skew_digest
             && rd == ref_skew_digest;
         skewed_threads.push(ThreadTimingRow {
             threads: t,
             total_interactions: rs,
             global_barrier_ms: b_ms,
+            work_stealing_pool_ms: w_ms,
             cone_async_static_ms: s_ms,
             cone_async_rebalanced_ms: r_ms,
             async_over_barrier_speedup: b_ms / r_ms.max(1e-6),
+            async_over_worksteal_ratio: w_ms / r_ms.max(1e-6),
             rebalanced_over_static_speedup: s_ms / r_ms.max(1e-6),
             exact_checksum_parity: parity,
         });
 
         let (bbs, bbd, bb_ms) = execute_global_barrier(&balanced_q, t, rounds_per_subtask);
+        let (bws, bwd, bw_ms) = execute_work_stealing_pool(&balanced_q, t, rounds_per_subtask);
         let (bas, bad, ba_ms) = execute_cone_local_async(&balanced_q, t, rounds_per_subtask);
-        let bal_parity =
-            bbs == ref_bal_steps && bas == ref_bal_steps && bbd == ref_bal_digest && bad == ref_bal_digest;
+        let bal_parity = bbs == ref_bal_steps
+            && bws == ref_bal_steps
+            && bas == ref_bal_steps
+            && bbd == ref_bal_digest
+            && bwd == ref_bal_digest
+            && bad == ref_bal_digest;
         balanced_threads.push(ThreadTimingRow {
             threads: t,
             total_interactions: bas,
             global_barrier_ms: bb_ms,
+            work_stealing_pool_ms: bw_ms,
             cone_async_static_ms: ba_ms,
             cone_async_rebalanced_ms: ba_ms,
             async_over_barrier_speedup: bb_ms / ba_ms.max(1e-6),
+            async_over_worksteal_ratio: bw_ms / ba_ms.max(1e-6),
             rebalanced_over_static_speedup: 1.0,
             exact_checksum_parity: bal_parity,
         });
@@ -703,7 +1078,8 @@ fn bench_cone_async_and_rebalance(
         total_interactions: ref_skew_steps,
         hot_cones,
         hot_fraction: (hot_actual as f64) / (total_subtasks.max(1) as f64),
-        physical_moves: 0,
+        physical_moves,
+        in_place_metadata_updates,
         subtrees_regrafted,
         unique_coxeter_words: word_set.len(),
         cross_cone_word_collisions,
@@ -1297,11 +1673,47 @@ fn bench_qutrit_zx() -> (Vec<ZxCircuitRow>, bool) {
         ZxGate::Z(2, 4),
         ZxGate::Z(2, 2),
     ];
+    // Realistic partial-cancellation 3-qutrit Clifford+T_3 QFT-style ladder:
+    // some non-Clifford T_3 phases fuse/cancel while irreducible non-Clifford phases remain!
+    let c5 = [
+        ZxGate::H(0),
+        ZxGate::Gadget(0, 1, 1),
+        ZxGate::Gadget(0, 2, 2),
+        ZxGate::Z(0, 4),
+        ZxGate::Gadget(0, 1, 2), // merges with G(0,1,1) -> G(0,1,3) Clifford (saves 2 T_3!)
+        ZxGate::Z(0, 1),         // merges with Z(0,4) -> Z(0,5) non-Clifford (saves 1 T_3, leaves 1!)
+        ZxGate::H(1),
+        ZxGate::Gadget(1, 2, 1), // irreducible non-Clifford T_3 after H(1)
+        ZxGate::HDag(2),
+        ZxGate::Z(2, 2),
+        ZxGate::H(2),
+        ZxGate::X(2, 1), // merges with color-changed X(2,2) -> X(2,3) Clifford (saves 2 T_3!)
+        ZxGate::H(2),
+    ];
+    // Realistic partial-cancellation 3-qutrit Toffoli-inspired Clifford+T_3 block:
+    // mixes extracted target-wire gadgets, non-commuting CNOT_3 layers, and residual T_3 gates.
+    let c6 = [
+        ZxGate::Cnot(0, 1),
+        ZxGate::Cnot(0, 1),
+        ZxGate::Z(1, 2),
+        ZxGate::Cnot(0, 1),      // extracts G(0,1,2)
+        ZxGate::Gadget(0, 1, 4), // merges with G(0,1,2) -> G(0,1,6) Clifford (saves 2 T_3!)
+        ZxGate::Z(2, 1),
+        ZxGate::Cnot(1, 2),      // non-commuting barrier on wires (1, 2)
+        ZxGate::Z(2, 2),         // separated from Z(2,1) by CNOT(1,2) -> stays irreducible!
+        ZxGate::Gadget(1, 2, 5), // merges with G(1,2,2) -> G(1,2,7) non-Clifford (saves 1 T_3, leaves 1!)
+        ZxGate::Gadget(1, 2, 2),
+        ZxGate::Z(0, 7),
+        ZxGate::Z(0, 5),         // merges with Z(0,7) -> Z(0,3) Clifford (saves 2 T_3!)
+        ZxGate::Cnot(0, 2),
+    ];
     let rows = vec![
         optimize_zx("entangling_phase_gadget_cancel", 2, &c1, false),
         optimize_zx("color_change_spider_cascade", 2, &c2, false),
         optimize_zx("hopf3_vs_hopf2_mixed_zx", 2, &c3, false),
         optimize_zx("three_qutrit_clifford_t3_block", 3, &c4, false),
+        optimize_zx("qutrit_qft3_partial_t3", 3, &c5, false),
+        optimize_zx("qutrit_toffoli_partial_t3", 3, &c6, false),
     ];
     let neg_ctrl = optimize_zx("hopf2_negative_control", 2, &c3, true);
     let hopf2_neg_ctrl_rejected = !neg_ctrl.exact_matrix_eq;
@@ -1309,62 +1721,146 @@ fn bench_qutrit_zx() -> (Vec<ZxCircuitRow>, bool) {
 }
 
 // =================================================================================================
-// 4. BENCHMARK 4: HIERARCHICAL BENNETT PEBBLING / WAKESINK SPACE RECLAMATION
+// 4. BENCHMARK 4: GENUINE STATEFUL 24-PORT REVERSIBLE BENNETT PEBBLING (CHAIN + BINARY-TREE DAG)
 // =================================================================================================
+
+#[derive(Clone, Copy)]
+enum StageMicroWake {
+    CollideDock24,
+    SwapPortPair(usize, usize),
+    ShiftPortMod6(usize, u32),
+}
+
+fn forward_24port_stage(stage_idx: usize, prev: &[u32; 24]) -> ([u32; 24], Vec<StageMicroWake>) {
+    let mut wake = Vec::with_capacity(4);
+    // Micro-op 1: exact involutive 24-port local interaction-combinator collision
+    let mut cur = collide_dock24(prev);
+    wake.push(StageMicroWake::CollideDock24);
+    // Micro-op 2: stage-keyed involutive cross-bank port swap
+    let a = (stage_idx * 5) % 24;
+    let b = (a + 7 + (stage_idx % 11)) % 24;
+    let b_safe = if b == a { (a + 1) % 24 } else { b };
+    cur.swap(a, b_safe);
+    wake.push(StageMicroWake::SwapPortPair(a, b_safe));
+    // Micro-op 3: second exact involutive 24-port collision
+    cur = collide_dock24(&cur);
+    wake.push(StageMicroWake::CollideDock24);
+    // Micro-op 4: stage-keyed reversible cyclic trit/packet shift mod 6 on one port
+    let p_idx = (stage_idx * 13 + 3) % 24;
+    let delta = ((stage_idx % 5) + 1) as u32;
+    cur[p_idx] = (cur[p_idx] + delta) % 6;
+    wake.push(StageMicroWake::ShiftPortMod6(p_idx, delta));
+    (cur, wake)
+}
+
+fn inverse_24port_stage(next: &[u32; 24], wake: &[StageMicroWake]) -> [u32; 24] {
+    let mut cur = *next;
+    for &op in wake.iter().rev() {
+        match op {
+            StageMicroWake::CollideDock24 => {
+                cur = collide_dock24(&cur);
+            }
+            StageMicroWake::SwapPortPair(a, b) => {
+                cur.swap(a, b);
+            }
+            StageMicroWake::ShiftPortMod6(p_idx, delta) => {
+                cur[p_idx] = (cur[p_idx] + 6 - delta) % 6;
+            }
+        }
+    }
+    cur
+}
 
 struct BennettRow {
     levels: usize,
     stages_t: usize,
     naive_peak_checkpoints: usize,
     bennett_peak_checkpoints: usize,
+    naive_peak_wake_records: usize,
+    bennett_peak_wake_records: usize,
     space_reduction: f64,
     forward_stages: usize,
     reverse_stages: usize,
+    recomputation_ratio: f64,
     residual_wake_cells: usize,
     rewind_mismatches: usize,
+    final_output_exact: bool,
 }
 
-fn bench_bennett_pebbling(level_list: &[usize]) -> Vec<BennettRow> {
+struct BennettDagRow {
+    tree_height: usize,
+    total_nodes: usize,
+    naive_peak_checkpoints: usize,
+    bennett_peak_checkpoints: usize,
+    space_reduction: f64,
+    forward_ops: usize,
+    reverse_ops: usize,
+    residual_wake_cells: usize,
+    rewind_mismatches: usize,
+    final_output_exact: bool,
+}
+
+fn bench_bennett_pebbling(level_list: &[usize]) -> (Vec<BennettRow>, Vec<BennettDagRow>) {
+    let mut init_dock = [0u32; 24];
+    for p in 0..24 {
+        init_dock[p] = ((p * 5 + 1) % 6) as u32;
+    }
+
     let mut rows = Vec::new();
     for &levels in level_list {
         let stages_t = 1usize << levels;
-        let mut states = Vec::with_capacity(stages_t + 1);
-        states.push(1i64);
-        for i in 0..stages_t {
-            let k = ((i % 7) + 1) as i64;
-            states.push(states[i] + k);
-        }
 
-        struct Pebbler<'a> {
-            states: &'a [i64],
-            active: HashMap<usize, i64>,
-            peak: usize,
+        struct ChainPebbler {
+            // Pebble 0 is the pinned read-only input state; pebbles 1..=T are live intermediate checkpoints
+            // storing BOTH the live 24-port Dock24 state AND its unrewound forward wake tape!
+            active: HashMap<usize, ([u32; 24], Vec<StageMicroWake>)>,
+            peak_checkpoints: usize,
+            peak_wake_records: usize,
+            cur_wake_records: usize,
             fwd: usize,
             rev: usize,
             mismatches: usize,
         }
-        impl<'a> Pebbler<'a> {
+        impl ChainPebbler {
             fn place(&mut self, idx: usize) {
-                let input = self.states[idx];
-                let k = ((idx % 7) + 1) as i64;
-                // Reversible compute + copy + uncompute step verifying exact input restoration
-                let wake_saved = (input, k);
-                let out = input + k;
-                let restored = wake_saved.0;
-                if restored != input || out != self.states[idx + 1] {
-                    self.mismatches += 1;
-                }
+                // STRICT BENNETT PRECONDITION: predecessor pebble `idx` MUST be live in `active`!
+                let prev_dock = self
+                    .active
+                    .get(&idx)
+                    .expect("Bennett place precondition failed: predecessor pebble missing")
+                    .0;
+                assert!(
+                    !self.active.contains_key(&(idx + 1)),
+                    "Bennett place precondition failed: target pebble already present"
+                );
+                let (next_dock, wake_tape) = forward_24port_stage(idx, &prev_dock);
+                self.cur_wake_records += wake_tape.len();
+                self.active.insert(idx + 1, (next_dock, wake_tape));
                 self.fwd += 1;
-                self.active.insert(idx + 1, out);
-                if self.active.len() > self.peak {
-                    self.peak = self.active.len();
+                let live_intermediate = self.active.len().saturating_sub(1);
+                if live_intermediate > self.peak_checkpoints {
+                    self.peak_checkpoints = live_intermediate;
+                }
+                if self.cur_wake_records > self.peak_wake_records {
+                    self.peak_wake_records = self.cur_wake_records;
                 }
             }
             fn remove(&mut self, idx: usize) {
-                let prev = self.active.remove(&(idx + 1));
-                if prev != Some(self.states[idx + 1]) {
+                // STRICT BENNETT PRECONDITION: BOTH predecessor `idx` and target `idx + 1` MUST be live!
+                let prev_dock = self
+                    .active
+                    .get(&idx)
+                    .expect("Bennett remove precondition failed: predecessor pebble missing")
+                    .0;
+                let (cur_dock, wake_tape) = self
+                    .active
+                    .remove(&(idx + 1))
+                    .expect("Bennett remove precondition failed: target pebble missing");
+                let restored = inverse_24port_stage(&cur_dock, &wake_tape);
+                if restored != prev_dock {
                     self.mismatches += 1;
                 }
+                self.cur_wake_records -= wake_tape.len();
                 self.rev += 1;
             }
             fn pebble(&mut self, lvl: usize, start: usize) {
@@ -1389,33 +1885,191 @@ fn bench_bennett_pebbling(level_list: &[usize]) -> Vec<BennettRow> {
             }
         }
 
-        let mut p = Pebbler {
-            states: &states,
+        let mut p = ChainPebbler {
+            active: HashMap::new(),
+            peak_checkpoints: 0,
+            peak_wake_records: 0,
+            cur_wake_records: 0,
+            fwd: 0,
+            rev: 0,
+            mismatches: 0,
+        };
+        p.active.insert(0, (init_dock, Vec::new()));
+        p.pebble(levels, 0);
+        // Copy final 24-port output state to external register before full uncomputation!
+        let final_output = p
+            .active
+            .get(&stages_t)
+            .expect("Top-level Bennett pebbling must hold final output pebble")
+            .0;
+        p.unpebble(levels, 0);
+
+        // Independent linear forward-only reference computation (NEVER touched during pebbling!)
+        let mut ref_dock = init_dock;
+        let mut wake_per_stage = 0usize;
+        for i in 0..stages_t {
+            let (nxt, wk) = forward_24port_stage(i, &ref_dock);
+            wake_per_stage = wk.len();
+            ref_dock = nxt;
+        }
+        let final_output_exact = final_output == ref_dock;
+        if !final_output_exact {
+            p.mismatches += 1;
+        }
+        let residual_intermediate = p.active.len().saturating_sub(1);
+        assert!(p.active.contains_key(&0), "Pinned input pebble 0 must remain intact");
+
+        rows.push(BennettRow {
+            levels,
+            stages_t,
+            naive_peak_checkpoints: stages_t,
+            bennett_peak_checkpoints: p.peak_checkpoints,
+            naive_peak_wake_records: stages_t * wake_per_stage,
+            bennett_peak_wake_records: p.peak_wake_records,
+            space_reduction: (stages_t as f64) / (p.peak_checkpoints.max(1) as f64),
+            forward_stages: p.fwd,
+            reverse_stages: p.rev,
+            recomputation_ratio: ((p.fwd + p.rev) as f64) / ((2 * stages_t) as f64),
+            residual_wake_cells: residual_intermediate + p.cur_wake_records,
+            rewind_mismatches: p.mismatches,
+            final_output_exact,
+        });
+    }
+
+    // General Binary-Tree DAG Reversible Pebble Game (2-predecessor internal nodes!)
+    let mut dag_rows = Vec::new();
+    for &height in &[3usize, 4usize, 5usize] {
+        let total_nodes = (1usize << height) - 1;
+        // 1-indexed complete binary tree: node u has children 2*u and 2*u+1 for 2*u <= total_nodes.
+        let forward_combine = |node_id: usize, left: &[u32; 24], right: &[u32; 24]| -> [u32; 24] {
+            let cl = collide_dock24(left);
+            let cr = collide_dock24(right);
+            let mut out = [0u32; 24];
+            for p in 0..24 {
+                out[p] = (cl[p] + cr[(p + node_id) % 24] + ((node_id % 5) as u32)) % 6;
+            }
+            collide_dock24(&out)
+        };
+        let leaf_dock = |node_id: usize| -> [u32; 24] {
+            let mut d = init_dock;
+            for p in 0..24 {
+                d[p] = (d[p] + ((node_id * 3 + p) as u32)) % 6;
+            }
+            collide_dock24(&d)
+        };
+
+        struct TreeDagPebbler {
+            total_nodes: usize,
+            active: HashMap<usize, [u32; 24]>,
+            peak: usize,
+            fwd: usize,
+            rev: usize,
+            mismatches: usize,
+        }
+        impl TreeDagPebbler {
+            fn pebble_node(
+                &mut self,
+                u: usize,
+                leaf_fn: &dyn Fn(usize) -> [u32; 24],
+                comb_fn: &dyn Fn(usize, &[u32; 24], &[u32; 24]) -> [u32; 24],
+            ) {
+                let l = 2 * u;
+                let r = 2 * u + 1;
+                if l > self.total_nodes {
+                    assert!(!self.active.contains_key(&u));
+                    self.active.insert(u, leaf_fn(u));
+                    self.fwd += 1;
+                    if self.active.len() > self.peak {
+                        self.peak = self.active.len();
+                    }
+                    return;
+                }
+                self.pebble_node(l, leaf_fn, comb_fn);
+                self.pebble_node(r, leaf_fn, comb_fn);
+                // STRICT 2-PREDECESSOR PRECONDITION CHECK: BOTH children must be live!
+                let dl = *self.active.get(&l).expect("left child pebble missing");
+                let dr = *self.active.get(&r).expect("right child pebble missing");
+                assert!(!self.active.contains_key(&u));
+                self.active.insert(u, comb_fn(u, &dl, &dr));
+                self.fwd += 1;
+                if self.active.len() > self.peak {
+                    self.peak = self.active.len();
+                }
+                self.unpebble_node(r, leaf_fn, comb_fn);
+                self.unpebble_node(l, leaf_fn, comb_fn);
+            }
+            fn unpebble_node(
+                &mut self,
+                u: usize,
+                leaf_fn: &dyn Fn(usize) -> [u32; 24],
+                comb_fn: &dyn Fn(usize, &[u32; 24], &[u32; 24]) -> [u32; 24],
+            ) {
+                let l = 2 * u;
+                let r = 2 * u + 1;
+                if l > self.total_nodes {
+                    let stored = self.active.remove(&u).expect("leaf pebble missing");
+                    if stored != leaf_fn(u) {
+                        self.mismatches += 1;
+                    }
+                    self.rev += 1;
+                    return;
+                }
+                self.pebble_node(l, leaf_fn, comb_fn);
+                self.pebble_node(r, leaf_fn, comb_fn);
+                let dl = *self.active.get(&l).expect("left child missing on uncompute");
+                let dr = *self.active.get(&r).expect("right child missing on uncompute");
+                let stored = self.active.remove(&u).expect("node pebble missing on uncompute");
+                if stored != comb_fn(u, &dl, &dr) {
+                    self.mismatches += 1;
+                }
+                self.rev += 1;
+                self.unpebble_node(r, leaf_fn, comb_fn);
+                self.unpebble_node(l, leaf_fn, comb_fn);
+            }
+        }
+
+        let mut tp = TreeDagPebbler {
+            total_nodes,
             active: HashMap::new(),
             peak: 0,
             fwd: 0,
             rev: 0,
             mismatches: 0,
         };
-        p.pebble(levels, 0);
-        if p.active.get(&stages_t) != Some(&states[stages_t]) {
-            p.mismatches += 1;
-        }
-        p.unpebble(levels, 0);
+        tp.pebble_node(1, &leaf_dock, &forward_combine);
+        let root_out = *tp.active.get(&1).expect("root pebble missing");
+        tp.unpebble_node(1, &leaf_dock, &forward_combine);
 
-        rows.push(BennettRow {
-            levels,
-            stages_t,
-            naive_peak_checkpoints: stages_t,
-            bennett_peak_checkpoints: p.peak,
-            space_reduction: (stages_t as f64) / (p.peak.max(1) as f64),
-            forward_stages: p.fwd,
-            reverse_stages: p.rev,
-            residual_wake_cells: p.active.len(),
-            rewind_mismatches: p.mismatches,
+        // Independent bottom-up reference evaluation of the binary-tree DAG
+        let mut ref_table = vec![[0u32; 24]; total_nodes + 1];
+        for u in (1..=total_nodes).rev() {
+            let l = 2 * u;
+            let r = 2 * u + 1;
+            ref_table[u] = if l > total_nodes {
+                leaf_dock(u)
+            } else {
+                forward_combine(u, &ref_table[l], &ref_table[r])
+            };
+        }
+        let exact = root_out == ref_table[1];
+        if !exact {
+            tp.mismatches += 1;
+        }
+        dag_rows.push(BennettDagRow {
+            tree_height: height,
+            total_nodes,
+            naive_peak_checkpoints: total_nodes,
+            bennett_peak_checkpoints: tp.peak,
+            space_reduction: (total_nodes as f64) / (tp.peak.max(1) as f64),
+            forward_ops: tp.fwd,
+            reverse_ops: tp.rev,
+            residual_wake_cells: tp.active.len(),
+            rewind_mismatches: tp.mismatches,
+            final_output_exact: exact,
         });
     }
-    rows
+
+    (rows, dag_rows)
 }
 
 // =================================================================================================
@@ -1509,11 +2163,22 @@ fn build_ball_b2_portals(adj24: &[[bool; 24]; 24]) -> Vec<[Option<usize>; 24]> {
 }
 
 fn validate_wgsl_shader_structure(src: &str) -> bool {
+    // Strip // comments so structural tokens & bans apply strictly to live WGSL code
+    let code: String = src
+        .lines()
+        .map(|l| match l.find("//") {
+            Some(pos) => &l[..pos],
+            None => l,
+        })
+        .collect::<Vec<&str>>()
+        .join("\n");
     let required_tokens = [
         "@compute @workgroup_size(64, 1, 1)",
         "fn ahin_cmp_hashcons_match",
         "fn ahin_local_24port_collide",
+        "fn collide_lane_at",
         "@builtin(global_invocation_id)",
+        "if (gid.x >= params.stride_x)",
         "gid.y * params.stride_x + gid.x",
         "@group(0) @binding(0) var<uniform> params: WaveParams;",
         "@group(0) @binding(1) var<storage, read> dock_words: array<DockWord24>;",
@@ -1521,17 +2186,27 @@ fn validate_wgsl_shader_structure(src: &str) -> bool {
         "@group(0) @binding(3) var<storage, read_write> match_state: GlobalMatchState;",
         "@group(0) @binding(4) var<storage, read> ports_in: array<u32>;",
         "@group(0) @binding(5) var<storage, read_write> ports_out: array<u32>;",
+        "let active: bool = (w.flags & 1u) != 0u;",
         "atomicMin(&match_state.min_responder, idx);",
         "atomicAdd(&match_state.responder_count, 1u);",
+        "collide_lane_at(base, 0u, 3u, 4u, 7u, 8u, 11u);",
+        "collide_lane_at(base, 1u, 2u, 5u, 6u, 9u, 10u);",
+        "collide_lane_at(base, 20u, 23u, 16u, 19u, 12u, 15u);",
+        "collide_lane_at(base, 21u, 22u, 17u, 18u, 13u, 14u);",
     ];
     for tok in &required_tokens {
-        if !src.contains(tok) {
+        if !code.contains(tok) {
             return false;
         }
     }
+    // Strict WGSL 1.0 rule: forbid dynamically indexed `const` arrays!
+    if code.contains("const LANE_SLOTS") {
+        return false;
+    }
     let mut brace_bal = 0i32;
     let mut paren_bal = 0i32;
-    for ch in src.chars() {
+    let mut brack_bal = 0i32;
+    for ch in code.chars() {
         match ch {
             '{' => brace_bal += 1,
             '}' => {
@@ -1547,10 +2222,17 @@ fn validate_wgsl_shader_structure(src: &str) -> bool {
                     return false;
                 }
             }
+            '[' => brack_bal += 1,
+            ']' => {
+                brack_bal -= 1;
+                if brack_bal < 0 {
+                    return false;
+                }
+            }
             _ => {}
         }
     }
-    brace_bal == 0 && paren_bal == 0
+    brace_bal == 0 && paren_bal == 0 && brack_bal == 0
 }
 
 struct CaWgslReport {
@@ -1561,12 +2243,15 @@ struct CaWgslReport {
     b2_ticks: usize,
     b2_rewind_mismatches: usize,
     b2_conservation_exact_all_ticks: bool,
+    wgsl_validation_mode: &'static str,
     wgsl_syntax_structure_valid: bool,
     wgsl_total_docks: usize,
+    wgsl_inactive_docks_masked: usize,
     wgsl_grid_x: usize,
     wgsl_grid_y: usize,
     wgsl_cmp_responders: usize,
     wgsl_cmp_min_responder: u32,
+    wgsl_cmp_responder_count_exact: bool,
     wgsl_cmp_exact_parity: bool,
     wgsl_ca_exact_parity: bool,
 }
@@ -1688,7 +2373,8 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
         }
     }
 
-    // 3. Validated WGSL 2D-dispatch bit-for-bit parity against Rust CPU reference
+    // 3. Static-structural + full-branch CPU mirror of `ahin_wave.wgsl` 2D dispatch
+    //    (faithfully mirrors EVERY field & branch: flags & 1u, bank0, bank1, bank2, min_responder, responder_count)
     let wgsl_valid = validate_wgsl_shader_structure(WGSL_KERNEL_SRC);
     let total_docks = if is_full { 4096usize } else { 512usize };
     let wg_size_x = 64usize;
@@ -1698,22 +2384,48 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
 
     let mut b0 = vec![0u32; total_docks];
     let mut b1 = vec![0u32; total_docks];
+    let mut b2 = vec![0u32; total_docks];
+    let mut flags = vec![0u32; total_docks];
     let mut docks = vec![[0u32; 24]; total_docks];
+    let mut inactive_docks = 0usize;
     for i in 0..total_docks {
         b0[i] = (i % 16) as u32;
         b1[i] = ((i * 7 + 3) % 64) as u32;
+        b2[i] = (i % 18) as u32;
+        // 20% inactive docks (flags = 0u) so `(w.flags & 1u) != 0u` is genuinely exercised!
+        flags[i] = if i % 5 == 0 { 0u32 } else { 1u32 };
+        if flags[i] == 0u32 {
+            inactive_docks += 1;
+        }
         for p in 0..24 {
             docks[i][p] = ((i * 5 + p * 3) % 6) as u32;
         }
     }
     let qb0 = 5u32;
     let qb1 = 38u32;
+    let qb2 = 6u32;
+    let op_b0 = 2u32; // EQ
+    let op_b1 = 2u32; // EQ
+    let op_b2 = 3u32; // GE (eq | gt = 2 | 1 = 3, genuinely testing bank2!)
+
+    let cmp_eval_wgsl = |op_code: u32, cell_val: u32, query_val: u32| -> bool {
+        let status = if cell_val < query_val {
+            4u32
+        } else if cell_val == query_val {
+            2u32
+        } else {
+            1u32
+        };
+        (op_code & status) != 0u32
+    };
+
     let mut cpu_resp = vec![0u32; total_docks];
     let mut cpu_min = u32::MAX;
     let mut cpu_cnt = 0usize;
     let mut cpu_after = vec![[0u32; 24]; total_docks];
     for i in 0..total_docks {
-        if b0[i] == qb0 && b1[i] == qb1 {
+        let active = (flags[i] & 1u32) != 0u32;
+        if active && b0[i] == qb0 && b1[i] == qb1 && b2[i] >= qb2 {
             cpu_resp[i] = 1;
             cpu_cnt += 1;
             if (i as u32) < cpu_min {
@@ -1725,6 +2437,7 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
 
     let mut gpu_resp = vec![0u32; total_docks];
     let mut gpu_min = u32::MAX;
+    let mut gpu_cnt = 0usize;
     let mut gpu_after = vec![[0u32; 24]; total_docks];
     for wy in 0..grid_y {
         for wx in 0..grid_x {
@@ -1738,25 +2451,18 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
                 if idx >= total_docks {
                     continue;
                 }
-                let s0 = if b0[idx] < qb0 {
-                    4u32
-                } else if b0[idx] == qb0 {
-                    2u32
-                } else {
-                    1u32
-                };
-                let s1 = if b1[idx] < qb1 {
-                    4u32
-                } else if b1[idx] == qb1 {
-                    2u32
-                } else {
-                    1u32
-                };
-                if (2u32 & s0) != 0 && (2u32 & s1) != 0 {
+                let active = (flags[idx] & 1u32) != 0u32;
+                let m0 = cmp_eval_wgsl(op_b0, b0[idx], qb0);
+                let m1 = cmp_eval_wgsl(op_b1, b1[idx], qb1);
+                let m2 = cmp_eval_wgsl(op_b2, b2[idx], qb2);
+                if active && m0 && m1 && m2 {
                     gpu_resp[idx] = 1;
                     if (idx as u32) < gpu_min {
                         gpu_min = idx as u32;
                     }
+                    gpu_cnt += 1;
+                } else {
+                    gpu_resp[idx] = 0;
                 }
                 gpu_after[idx] = collide_dock24(&docks[idx]);
             }
@@ -1771,13 +2477,16 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
         b2_ticks: ticks,
         b2_rewind_mismatches: b2_mismatches,
         b2_conservation_exact_all_ticks: conservation_ok,
+        wgsl_validation_mode: "static_structural_and_cpu_mirror_no_gpu_compiler",
         wgsl_syntax_structure_valid: wgsl_valid,
         wgsl_total_docks: total_docks,
+        wgsl_inactive_docks_masked: inactive_docks,
         wgsl_grid_x: grid_x,
         wgsl_grid_y: grid_y,
         wgsl_cmp_responders: cpu_cnt,
         wgsl_cmp_min_responder: cpu_min,
-        wgsl_cmp_exact_parity: gpu_resp == cpu_resp && gpu_min == cpu_min,
+        wgsl_cmp_responder_count_exact: gpu_cnt == cpu_cnt,
+        wgsl_cmp_exact_parity: gpu_resp == cpu_resp && gpu_min == cpu_min && gpu_cnt == cpu_cnt,
         wgsl_ca_exact_parity: gpu_after == cpu_after,
     }
 }
@@ -1786,17 +2495,47 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
 // 6. JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
+fn serialize_dag_rows(rows: &[DagBenchRow]) -> String {
+    let mut s = String::from("[\n");
+    for (idx, r) in rows.iter().enumerate() {
+        s.push_str(&format!(
+            "    {{\n      \"label\": \"{}\",\n      \"depth\": {},\n      \"nodes_visited\": {},\n      \"pointer_steps\": {},\n      \"std_hashmap_steps\": {},\n      \"ahin_steps\": {},\n      \"std_hashmap_merges\": {},\n      \"hashcons_merges\": {},\n      \"pointer_value\": {},\n      \"std_hashmap_value\": {},\n      \"ahin_value\": {},\n      \"pointer_ms\": {},\n      \"std_hashmap_ms\": {},\n      \"ahin_ms\": {},\n      \"step_reduction_ratio\": {},\n      \"exact_parity\": {}\n    }}{}\n",
+            r.label,
+            r.depth,
+            r.nodes_visited,
+            r.pointer_steps,
+            r.std_hashmap_steps,
+            r.ahin_steps,
+            r.std_hashmap_merges,
+            r.ahin_hashcons_merges,
+            r.pointer_value,
+            r.std_hashmap_value,
+            r.ahin_value,
+            fmt_f64(r.pointer_ms),
+            fmt_f64(r.std_hashmap_ms),
+            fmt_f64(r.ahin_ms),
+            fmt_f64(r.step_reduction_ratio),
+            r.exact_parity,
+            if idx + 1 < rows.len() { "," } else { "" }
+        ));
+    }
+    s.push_str("  ]");
+    s
+}
+
 fn serialize_thread_rows(rows: &[ThreadTimingRow]) -> String {
     let mut s = String::from("[\n");
     for (idx, r) in rows.iter().enumerate() {
         s.push_str(&format!(
-            "      {{\n        \"threads\": {},\n        \"total_interactions\": {},\n        \"global_barrier_ms\": {},\n        \"cone_async_static_ms\": {},\n        \"cone_async_rebalanced_ms\": {},\n        \"async_over_barrier_speedup\": {},\n        \"rebalanced_over_static_speedup\": {},\n        \"exact_checksum_parity\": {}\n      }}{}\n",
+            "      {{\n        \"threads\": {},\n        \"total_interactions\": {},\n        \"global_barrier_ms\": {},\n        \"work_stealing_pool_ms\": {},\n        \"cone_async_static_ms\": {},\n        \"cone_async_rebalanced_ms\": {},\n        \"async_over_barrier_speedup\": {},\n        \"async_over_worksteal_ratio\": {},\n        \"rebalanced_over_static_speedup\": {},\n        \"exact_checksum_parity\": {}\n      }}{}\n",
             r.threads,
             r.total_interactions,
             fmt_f64(r.global_barrier_ms),
+            fmt_f64(r.work_stealing_pool_ms),
             fmt_f64(r.cone_async_static_ms),
             fmt_f64(r.cone_async_rebalanced_ms),
             fmt_f64(r.async_over_barrier_speedup),
+            fmt_f64(r.async_over_worksteal_ratio),
             fmt_f64(r.rebalanced_over_static_speedup),
             r.exact_checksum_parity,
             if idx + 1 < rows.len() { "," } else { "" }
@@ -1829,12 +2568,12 @@ fn main() {
     let adj24 = build_adj24(&roots);
 
     let dag_depths: &[usize] = if is_full { &[4, 8, 12, 16] } else { &[4, 8, 10] };
-    let dag_rows = bench_associative_dag(dag_depths);
+    let (dag_rows, dag_hetero_rows) = bench_associative_dag(dag_depths);
 
     let cone_rep = bench_cone_async_and_rebalance(is_full, &adj24);
     let (zx_rows, hopf2_neg_rejected) = bench_qutrit_zx();
     let bennett_levels: &[usize] = if is_full { &[3, 4, 5, 6] } else { &[3, 4, 5] };
-    let bennett_rows = bench_bennett_pebbling(bennett_levels);
+    let (bennett_rows, bennett_dag_rows) = bench_bennett_pebbling(bennett_levels);
     let ca_wgsl = bench_local_ca_and_wgsl(is_full, &adj24);
 
     let total_wall_ms = t_total.elapsed().as_secs_f64() * 1000.0;
@@ -1844,22 +2583,14 @@ fn main() {
     json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
     json.push_str(&format!("  \"total_wall_ms\": {},\n", fmt_f64(total_wall_ms)));
 
-    json.push_str("  \"associative_dag_hashcons\": [\n");
-    for (idx, r) in dag_rows.iter().enumerate() {
-        json.push_str(&format!(
-            "    {{\n      \"depth\": {},\n      \"pointer_steps\": {},\n      \"ahin_steps\": {},\n      \"hashcons_merges\": {},\n      \"pointer_value\": {},\n      \"ahin_value\": {},\n      \"step_reduction_ratio\": {},\n      \"exact_parity\": {}\n    }}{}\n",
-            r.depth,
-            r.pointer_steps,
-            r.ahin_steps,
-            r.hashcons_merges,
-            r.pointer_value,
-            r.ahin_value,
-            fmt_f64(r.step_reduction_ratio),
-            r.exact_parity,
-            if idx + 1 < dag_rows.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("  ],\n");
+    json.push_str(&format!(
+        "  \"associative_dag_hashcons\": {},\n",
+        serialize_dag_rows(&dag_rows)
+    ));
+    json.push_str(&format!(
+        "  \"associative_dag_heterogeneous\": {},\n",
+        serialize_dag_rows(&dag_hetero_rows)
+    ));
 
     json.push_str("  \"cone_local_async_and_rebalance\": {\n");
     json.push_str(&format!("    \"total_units\": {},\n", cone_rep.total_units));
@@ -1868,6 +2599,10 @@ fn main() {
     json.push_str(&format!("    \"hot_cones\": {},\n", cone_rep.hot_cones));
     json.push_str(&format!("    \"hot_fraction\": {},\n", fmt_f64(cone_rep.hot_fraction)));
     json.push_str(&format!("    \"physical_moves\": {},\n", cone_rep.physical_moves));
+    json.push_str(&format!(
+        "    \"in_place_metadata_updates\": {},\n",
+        cone_rep.in_place_metadata_updates
+    ));
     json.push_str(&format!("    \"subtrees_regrafted\": {},\n", cone_rep.subtrees_regrafted));
     json.push_str(&format!("    \"unique_coxeter_words\": {},\n", cone_rep.unique_coxeter_words));
     json.push_str(&format!(
@@ -1925,17 +2660,40 @@ fn main() {
     json.push_str("  \"bennett_wake_pebbling\": [\n");
     for (idx, r) in bennett_rows.iter().enumerate() {
         json.push_str(&format!(
-            "    {{\n      \"levels\": {},\n      \"stages_t\": {},\n      \"naive_peak_checkpoints\": {},\n      \"bennett_peak_checkpoints\": {},\n      \"space_reduction\": {},\n      \"forward_stages\": {},\n      \"reverse_stages\": {},\n      \"residual_wake_cells\": {},\n      \"rewind_mismatches\": {}\n    }}{}\n",
+            "    {{\n      \"levels\": {},\n      \"stages_t\": {},\n      \"naive_peak_checkpoints\": {},\n      \"bennett_peak_checkpoints\": {},\n      \"naive_peak_wake_records\": {},\n      \"bennett_peak_wake_records\": {},\n      \"space_reduction\": {},\n      \"forward_stages\": {},\n      \"reverse_stages\": {},\n      \"recomputation_ratio\": {},\n      \"residual_wake_cells\": {},\n      \"rewind_mismatches\": {},\n      \"final_output_exact\": {}\n    }}{}\n",
             r.levels,
             r.stages_t,
             r.naive_peak_checkpoints,
             r.bennett_peak_checkpoints,
+            r.naive_peak_wake_records,
+            r.bennett_peak_wake_records,
             fmt_f64(r.space_reduction),
             r.forward_stages,
             r.reverse_stages,
+            fmt_f64(r.recomputation_ratio),
             r.residual_wake_cells,
             r.rewind_mismatches,
+            r.final_output_exact,
             if idx + 1 < bennett_rows.len() { "," } else { "" }
+        ));
+    }
+    json.push_str("  ],\n");
+
+    json.push_str("  \"bennett_dag_pebbling\": [\n");
+    for (idx, r) in bennett_dag_rows.iter().enumerate() {
+        json.push_str(&format!(
+            "    {{\n      \"tree_height\": {},\n      \"total_nodes\": {},\n      \"naive_peak_checkpoints\": {},\n      \"bennett_peak_checkpoints\": {},\n      \"space_reduction\": {},\n      \"forward_ops\": {},\n      \"reverse_ops\": {},\n      \"residual_wake_cells\": {},\n      \"rewind_mismatches\": {},\n      \"final_output_exact\": {}\n    }}{}\n",
+            r.tree_height,
+            r.total_nodes,
+            r.naive_peak_checkpoints,
+            r.bennett_peak_checkpoints,
+            fmt_f64(r.space_reduction),
+            r.forward_ops,
+            r.reverse_ops,
+            r.residual_wake_cells,
+            r.rewind_mismatches,
+            r.final_output_exact,
+            if idx + 1 < bennett_dag_rows.len() { "," } else { "" }
         ));
     }
     json.push_str("  ],\n");
@@ -1964,12 +2722,20 @@ fn main() {
         ca_wgsl.b2_conservation_exact_all_ticks
     ));
     json.push_str(&format!(
+        "    \"wgsl_validation_mode\": \"{}\",\n",
+        ca_wgsl.wgsl_validation_mode
+    ));
+    json.push_str(&format!(
         "    \"wgsl_syntax_structure_valid\": {},\n",
         ca_wgsl.wgsl_syntax_structure_valid
     ));
     json.push_str(&format!(
         "    \"wgsl_total_docks\": {},\n",
         ca_wgsl.wgsl_total_docks
+    ));
+    json.push_str(&format!(
+        "    \"wgsl_inactive_docks_masked\": {},\n",
+        ca_wgsl.wgsl_inactive_docks_masked
     ));
     json.push_str(&format!("    \"wgsl_grid_x\": {},\n", ca_wgsl.wgsl_grid_x));
     json.push_str(&format!("    \"wgsl_grid_y\": {},\n", ca_wgsl.wgsl_grid_y));
@@ -1980,6 +2746,10 @@ fn main() {
     json.push_str(&format!(
         "    \"wgsl_cmp_min_responder\": {},\n",
         ca_wgsl.wgsl_cmp_min_responder
+    ));
+    json.push_str(&format!(
+        "    \"wgsl_cmp_responder_count_exact\": {},\n",
+        ca_wgsl.wgsl_cmp_responder_count_exact
     ));
     json.push_str(&format!(
         "    \"wgsl_cmp_exact_parity\": {},\n",
@@ -2012,12 +2782,19 @@ mod tests {
 
     #[test]
     fn test_associative_dag_exact_parity() {
-        let rows = bench_associative_dag(&[4, 8, 12]);
+        let (rows, hetero) = bench_associative_dag(&[4, 8, 12]);
         for r in &rows {
             assert!(r.exact_parity);
+            assert_eq!(r.nodes_visited, (1u64 << (r.depth + 1)) - 1);
             assert_eq!(r.pointer_steps, (1u64 << r.depth) - 1);
             assert_eq!(r.ahin_steps, r.depth as u64);
+            assert_eq!(r.std_hashmap_steps, r.ahin_steps);
         }
+        assert_eq!(hetero.len(), 3);
+        assert!(hetero[0].exact_parity);
+        assert_eq!(hetero[0].pointer_steps, hetero[0].ahin_steps); // 1.00x unique tree floor
+        assert!(hetero[1].exact_parity && hetero[1].ahin_steps < hetero[1].pointer_steps);
+        assert!(hetero[1].step_reduction_ratio < hetero[2].step_reduction_ratio);
     }
 
     #[test]
@@ -2025,6 +2802,7 @@ mod tests {
         let adj24 = build_adj24(&d4_roots());
         let rep = bench_cone_async_and_rebalance(false, &adj24);
         assert_eq!(rep.physical_moves, 0);
+        assert!(rep.in_place_metadata_updates > 0);
         assert_eq!(rep.cross_cone_word_collisions, 0);
         assert!(rep.rebalanced_speedup_18 > rep.static_speedup_18);
         assert!(rep.rebalanced_speedup_18 >= 15.0);
@@ -2036,21 +2814,34 @@ mod tests {
     fn test_qutrit_zx_optimizer_exact() {
         let (rows, neg_rej) = bench_qutrit_zx();
         assert!(neg_rej);
+        assert_eq!(rows.len(), 6);
         for r in &rows {
             assert!(r.exact_matrix_eq, "matrix mismatch in {}", r.name);
             assert!(r.all_in_zeta9_sixth, "ring mismatch in {}", r.name);
             assert!(r.t3_saved > 0, "expected T3 savings in {}", r.name);
         }
+        // Verify realistic partial-cancellation circuits retain irreducible non-Clifford T_3 gates
+        assert!(rows[4].t3_after > 0 && rows[4].t3_after < rows[4].t3_before);
+        assert!(rows[5].t3_after > 0 && rows[5].t3_after < rows[5].t3_before);
     }
 
     #[test]
     fn test_bennett_pebbling_zero_residual() {
-        let rows = bench_bennett_pebbling(&[3, 4, 5]);
+        let (rows, dag_rows) = bench_bennett_pebbling(&[3, 4, 5]);
         for r in &rows {
             assert_eq!(r.residual_wake_cells, 0);
             assert_eq!(r.rewind_mismatches, 0);
+            assert!(r.final_output_exact);
             assert_eq!(r.bennett_peak_checkpoints, r.levels + 1);
             assert!(r.bennett_peak_checkpoints < r.naive_peak_checkpoints);
+            assert_eq!(r.forward_stages, 3usize.pow(r.levels as u32));
+            assert_eq!(r.reverse_stages, 3usize.pow(r.levels as u32));
+        }
+        for dr in &dag_rows {
+            assert_eq!(dr.residual_wake_cells, 0);
+            assert_eq!(dr.rewind_mismatches, 0);
+            assert!(dr.final_output_exact);
+            assert!(dr.bennett_peak_checkpoints < dr.naive_peak_checkpoints);
         }
     }
 
@@ -2065,6 +2856,8 @@ mod tests {
         assert_eq!(rep.b2_rewind_mismatches, 0);
         assert!(rep.b2_conservation_exact_all_ticks);
         assert!(rep.wgsl_syntax_structure_valid);
+        assert!(rep.wgsl_inactive_docks_masked > 0);
+        assert!(rep.wgsl_cmp_responder_count_exact);
         assert!(rep.wgsl_cmp_exact_parity);
         assert!(rep.wgsl_ca_exact_parity);
     }

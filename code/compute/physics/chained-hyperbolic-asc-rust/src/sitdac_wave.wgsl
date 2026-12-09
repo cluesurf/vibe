@@ -1,13 +1,16 @@
 // =================================================================================================
-// Chained Hyperbolic SITDAC/ASC Parallel Wave & Pure-Integer Tropical Lorentz Compute Shaders
+// Chained Hyperbolic SITDAC/ASC Parallel Wave & Pure-Integer Emulated-64-Bit Tropical Compute Shader
 //
-// 100% pure integer (u32 / i32 / atomic<u32>) WGSL 1.0 compute shader:
+// 100% pure integer (u32 / i32 / atomic<u32> + emulated signed 64-bit Int64 { lo: u32, hi: i32 })
+// WGSL 1.0 compute shader:
 //   - Zero floating-point types or transcendental calls (zero exp/log/sqrt).
-//   - 2D workgroup dispatch (@workgroup_size(64, 1, 1)) scaling past the WebGPU 65,535
-//     maxComputeWorkgroupsPerDimension 1D limit to full B_4 (162,049), B_5 (2,962,393), and beyond.
+//   - All bindings live cleanly in @group(0) (@binding 0..3 for SITDAC, @binding 4..8 for Tropical).
+//   - Strict 2D workgroup bounds guard (gid.x < stride_x) preserving uniform workgroupBarrier() flow.
+//   - Emulated exact signed 64-bit arithmetic in tropical_lorentz_score avoids 32-bit i32 wrap on
+//     B_5 (|p_4| <= 3,363, S = 100) and B_6 (|p_4| <= 19,601, S = 100), matching Rust i128 bit-for-bit.
 //   - Entry point 1: sitdac_cmp_wave (parallel 3-bit .cmp. masked compare + workgroup/global OR).
-//   - Entry point 2: tropical_lorentz_score (exact integer -2 * B(q, p_mu) + workgroup tree argmin).
-//   - Entry point 3: tropical_reduce_workgroups (final global deterministic argmin reduction).
+//   - Entry point 2: tropical_lorentz_score (exact Int64 -2 * B(q, p_mu) + workgroup tree argmin).
+//   - Entry point 3: tropical_reduce_workgroups (final global deterministic Int64 argmin reduction).
 // =================================================================================================
 
 struct WaveParams {
@@ -55,10 +58,11 @@ fn sitdac_cmp_wave(
   @builtin(global_invocation_id) gid: vec3<u32>,
   @builtin(local_invocation_id) lid: vec3<u32>,
 ) {
+  let in_bounds: bool = gid.x < params.stride_x;
   let dock_id: u32 = gid.y * params.stride_x + gid.x;
   var matched: u32 = 0u;
 
-  if (dock_id < params.n_docks) {
+  if (in_bounds && dock_id < params.n_docks) {
     let d: ChainedDockWord = docks[dock_id];
     let active: bool = (d.busy_and_scope & 3u) == 3u;
     if (active) {
@@ -95,6 +99,81 @@ fn sitdac_cmp_wave(
   }
 }
 
+// =================================================================================================
+// Exact Emulated Signed 64-Bit Integer Arithmetic (Two's Complement hi * 2^32 + lo)
+// =================================================================================================
+
+struct Int64 {
+  lo: u32,
+  hi: i32,
+};
+
+fn i64_max_val() -> Int64 {
+  return Int64(4294967295u, 2147483647i);
+}
+
+fn i64_add(a: Int64, b: Int64) -> Int64 {
+  let lo: u32 = a.lo + b.lo;
+  let carry: u32 = select(0u, 1u, lo < a.lo);
+  let hi: i32 = bitcast<i32>(bitcast<u32>(a.hi) + bitcast<u32>(b.hi) + carry);
+  return Int64(lo, hi);
+}
+
+fn i64_neg(a: Int64) -> Int64 {
+  let inv_lo: u32 = ~a.lo;
+  let inv_hi: u32 = ~bitcast<u32>(a.hi);
+  let lo: u32 = inv_lo + 1u;
+  let carry: u32 = select(0u, 1u, lo == 0u);
+  let hi: i32 = bitcast<i32>(inv_hi + carry);
+  return Int64(lo, hi);
+}
+
+fn i64_sub(a: Int64, b: Int64) -> Int64 {
+  return i64_add(a, i64_neg(b));
+}
+
+fn i64_shl1(a: Int64) -> Int64 {
+  let carry: u32 = a.lo >> 31u;
+  let lo: u32 = a.lo << 1u;
+  let hi: i32 = bitcast<i32>((bitcast<u32>(a.hi) << 1u) | carry);
+  return Int64(lo, hi);
+}
+
+fn u32_mul_u64(a: u32, b: u32) -> Int64 {
+  let a_lo: u32 = a & 65535u;
+  let a_hi: u32 = a >> 16u;
+  let b_lo: u32 = b & 65535u;
+  let b_hi: u32 = b >> 16u;
+  let p00: u32 = a_lo * b_lo;
+  let p01: u32 = a_lo * b_hi;
+  let p10: u32 = a_hi * b_lo;
+  let p11: u32 = a_hi * b_hi;
+  let mid1: u32 = (p00 >> 16u) + (p01 & 65535u) + (p10 & 65535u);
+  let lo: u32 = (p00 & 65535u) | ((mid1 & 65535u) << 16u);
+  let hi_u: u32 = p11 + (p01 >> 16u) + (p10 >> 16u) + (mid1 >> 16u);
+  return Int64(lo, bitcast<i32>(hi_u));
+}
+
+fn i32_mul_i64(a: i32, b: i32) -> Int64 {
+  let neg_a: bool = a < 0i;
+  let neg_b: bool = b < 0i;
+  let ua: u32 = select(bitcast<u32>(a), (~bitcast<u32>(a)) + 1u, neg_a);
+  let ub: u32 = select(bitcast<u32>(b), (~bitcast<u32>(b)) + 1u, neg_b);
+  let prod: Int64 = u32_mul_u64(ua, ub);
+  if (neg_a != neg_b) {
+    return i64_neg(prod);
+  }
+  return prod;
+}
+
+fn i64_lt(a: Int64, b: Int64) -> bool {
+  return (a.hi < b.hi) || (a.hi == b.hi && a.lo < b.lo);
+}
+
+fn i64_eq(a: Int64, b: Int64) -> bool {
+  return a.hi == b.hi && a.lo == b.lo;
+}
+
 struct TropicalParams {
   n_patterns: u32,
   stride_x: u32,
@@ -118,21 +197,24 @@ struct PatternCenter {
 };
 
 struct WorkgroupMin {
-  energy: i32,
+  energy_lo: u32,
+  energy_hi: i32,
   pattern_idx: u32,
+  _pad0: u32,
 };
 
-@group(1) @binding(0) var<uniform> tparams: TropicalParams;
-@group(1) @binding(1) var<storage, read> patterns: array<PatternCenter>;
-@group(1) @binding(2) var<storage, read_write> energies: array<i32>;
-@group(1) @binding(3) var<storage, read_write> wg_mins: array<WorkgroupMin>;
-@group(1) @binding(4) var<storage, read_write> global_result: WorkgroupMin;
+@group(0) @binding(4) var<uniform> tparams: TropicalParams;
+@group(0) @binding(5) var<storage, read> patterns: array<PatternCenter>;
+@group(0) @binding(6) var<storage, read_write> energies: array<Int64>;
+@group(0) @binding(7) var<storage, read_write> wg_mins: array<WorkgroupMin>;
+@group(0) @binding(8) var<storage, read_write> global_result: WorkgroupMin;
 
-var<workgroup> wg_min_e: array<i32, 64>;
+var<workgroup> wg_min_lo: array<u32, 64>;
+var<workgroup> wg_min_hi: array<i32, 64>;
 var<workgroup> wg_min_idx: array<u32, 64>;
 
-fn is_better_tropical(e_cand: i32, idx_cand: u32, e_cur: i32, idx_cur: u32) -> bool {
-  return (e_cand < e_cur) || (e_cand == e_cur && idx_cand < idx_cur);
+fn is_better_tropical(e_cand: Int64, idx_cand: u32, e_cur: Int64, idx_cur: u32) -> bool {
+  return i64_lt(e_cand, e_cur) || (i64_eq(e_cand, e_cur) && idx_cand < idx_cur);
 }
 
 @compute @workgroup_size(64, 1, 1)
@@ -142,24 +224,25 @@ fn tropical_lorentz_score(
   @builtin(workgroup_id) wgid: vec3<u32>,
   @builtin(num_workgroups) nwg: vec3<u32>,
 ) {
+  let in_bounds: bool = gid.x < tparams.stride_x;
   let idx: u32 = gid.y * tparams.stride_x + gid.x;
-  var lane_e: i32 = 2147483647i;
+  var lane_e: Int64 = i64_max_val();
   var lane_idx: u32 = 4294967295u;
 
-  if (idx < tparams.n_patterns) {
+  if (in_bounds && idx < tparams.n_patterns) {
     let p: PatternCenter = patterns[idx];
-    let dot_b: i32 =
-      tparams.q0 * p.p0 +
-      tparams.q1 * p.p1 +
-      tparams.q2 * p.p2 +
-      tparams.q3 * p.p3 -
-      tparams.q4 * p.p4;
-    lane_e = -2i * dot_b;
+    var dot_b: Int64 = i32_mul_i64(tparams.q0, p.p0);
+    dot_b = i64_add(dot_b, i32_mul_i64(tparams.q1, p.p1));
+    dot_b = i64_add(dot_b, i32_mul_i64(tparams.q2, p.p2));
+    dot_b = i64_add(dot_b, i32_mul_i64(tparams.q3, p.p3));
+    dot_b = i64_sub(dot_b, i32_mul_i64(tparams.q4, p.p4));
+    lane_e = i64_neg(i64_shl1(dot_b));
     lane_idx = idx;
     energies[idx] = lane_e;
   }
 
-  wg_min_e[lid.x] = lane_e;
+  wg_min_lo[lid.x] = lane_e.lo;
+  wg_min_hi[lid.x] = lane_e.hi;
   wg_min_idx[lid.x] = lane_idx;
   workgroupBarrier();
 
@@ -169,10 +252,12 @@ fn tropical_lorentz_score(
       break;
     }
     if (lid.x < stride) {
-      let other_e: i32 = wg_min_e[lid.x + stride];
+      let other_e: Int64 = Int64(wg_min_lo[lid.x + stride], wg_min_hi[lid.x + stride]);
       let other_idx: u32 = wg_min_idx[lid.x + stride];
-      if (is_better_tropical(other_e, other_idx, wg_min_e[lid.x], wg_min_idx[lid.x])) {
-        wg_min_e[lid.x] = other_e;
+      let cur_e: Int64 = Int64(wg_min_lo[lid.x], wg_min_hi[lid.x]);
+      if (is_better_tropical(other_e, other_idx, cur_e, wg_min_idx[lid.x])) {
+        wg_min_lo[lid.x] = other_e.lo;
+        wg_min_hi[lid.x] = other_e.hi;
         wg_min_idx[lid.x] = other_idx;
       }
     }
@@ -182,7 +267,7 @@ fn tropical_lorentz_score(
 
   if (lid.x == 0u) {
     let wg_id: u32 = wgid.y * nwg.x + wgid.x;
-    wg_mins[wg_id] = WorkgroupMin(wg_min_e[0u], wg_min_idx[0u]);
+    wg_mins[wg_id] = WorkgroupMin(wg_min_lo[0u], wg_min_hi[0u], wg_min_idx[0u], 0u);
   }
 }
 
@@ -190,7 +275,7 @@ fn tropical_lorentz_score(
 fn tropical_reduce_workgroups(
   @builtin(local_invocation_id) lid: vec3<u32>,
 ) {
-  var best_e: i32 = 2147483647i;
+  var best_e: Int64 = i64_max_val();
   var best_idx: u32 = 4294967295u;
 
   var i: u32 = lid.x;
@@ -199,14 +284,16 @@ fn tropical_reduce_workgroups(
       break;
     }
     let cand: WorkgroupMin = wg_mins[i];
-    if (is_better_tropical(cand.energy, cand.pattern_idx, best_e, best_idx)) {
-      best_e = cand.energy;
+    let cand_e: Int64 = Int64(cand.energy_lo, cand.energy_hi);
+    if (is_better_tropical(cand_e, cand.pattern_idx, best_e, best_idx)) {
+      best_e = cand_e;
       best_idx = cand.pattern_idx;
     }
     i = i + 64u;
   }
 
-  wg_min_e[lid.x] = best_e;
+  wg_min_lo[lid.x] = best_e.lo;
+  wg_min_hi[lid.x] = best_e.hi;
   wg_min_idx[lid.x] = best_idx;
   workgroupBarrier();
 
@@ -216,10 +303,12 @@ fn tropical_reduce_workgroups(
       break;
     }
     if (lid.x < stride) {
-      let other_e: i32 = wg_min_e[lid.x + stride];
+      let other_e: Int64 = Int64(wg_min_lo[lid.x + stride], wg_min_hi[lid.x + stride]);
       let other_idx: u32 = wg_min_idx[lid.x + stride];
-      if (is_better_tropical(other_e, other_idx, wg_min_e[lid.x], wg_min_idx[lid.x])) {
-        wg_min_e[lid.x] = other_e;
+      let cur_e: Int64 = Int64(wg_min_lo[lid.x], wg_min_hi[lid.x]);
+      if (is_better_tropical(other_e, other_idx, cur_e, wg_min_idx[lid.x])) {
+        wg_min_lo[lid.x] = other_e.lo;
+        wg_min_hi[lid.x] = other_e.hi;
         wg_min_idx[lid.x] = other_idx;
       }
     }
@@ -228,6 +317,6 @@ fn tropical_reduce_workgroups(
   }
 
   if (lid.x == 0u) {
-    global_result = WorkgroupMin(wg_min_e[0u], wg_min_idx[0u]);
+    global_result = WorkgroupMin(wg_min_lo[0u], wg_min_hi[0u], wg_min_idx[0u], 0u);
   }
 }

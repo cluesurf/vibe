@@ -1,0 +1,12 @@
+[package]
+name = "covariant-multiloop-lorentz-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Covariant multi-loop Lorentz protection on D4 / {3,4,3,4}: discrete W(F4) conjugacy and Z12/A4 Ward identity, single-bond 12/144 and 3-bank 12/144/1728 local unitary odometers, 2-loop interacting rainbow and sunset self-energies with BCH scaling, and zero-extra-bit bare-dock W(F4)+ twists vs |V1> vacuum obstruction"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

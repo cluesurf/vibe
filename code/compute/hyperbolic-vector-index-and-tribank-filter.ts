@@ -437,18 +437,24 @@ export function e8Voronoi4BitPack(u: readonly number[]): number {
   return word >>> 0
 }
 
-export function e8Voronoi4BitUnpack(
+export function e8Voronoi4BitUnpackExactInt(
   word: number,
   opts?: { readonly corruptB0?: boolean },
-): number[] {
+): bigint[] {
   const c = new Array<number>(8)
   for (let i = 0; i < 8; i++) {
     c[i] = (word >>> (4 * i)) & 0xf
   }
-  const uRaw = e8UnimodularToDoubled(c, opts)
-  const yDiv16 = uRaw.map(v => v / 32.0)
-  const uQ = quantizeE8DoubledF64(yDiv16)
-  return uRaw.map((v, i) => v - 16 * at(uQ, i))
+  const uRaw = e8UnimodularToDoubled(c, opts).map(v => BigInt(v))
+  const uQ = quantizeE8DoubledExactInt(uRaw, 32n)
+  return uRaw.map((v, i) => v - 16n * at(uQ, i))
+}
+
+export function e8Voronoi4BitUnpack(
+  word: number,
+  opts?: { readonly corruptB0?: boolean },
+): number[] {
+  return e8Voronoi4BitUnpackExactInt(word, opts).map(v => Number(v))
 }
 
 // =================================================================================================
@@ -460,7 +466,10 @@ export interface E8PackedVec64 {
   readonly scale: number // f32
 }
 
-export function encodeE8Vec64(v: readonly number[]): {
+export function encodeE8Vec64(
+  v: readonly number[],
+  opts?: { readonly corruptVoronoiScaleTooSmall?: boolean },
+): {
   readonly packed: E8PackedVec64
   readonly recon: number[]
 } {
@@ -473,6 +482,21 @@ export function encodeE8Vec64(v: readonly number[]): {
     }
     const l2 = Math.sqrt(s2)
     if (l2 > maxBlkL2) maxBlkL2 = l2
+  }
+  if (opts?.corruptVoronoiScaleTooSmall) {
+    // Live mutant: divide by 24.0 instead of 10.6 and omit wrap retries so blocks exceed V(16 E_8)!
+    const scale = Math.fround(maxBlkL2 > 1e-12 ? maxBlkL2 / 24.0 : 1.0)
+    const invS = 1.0 / scale
+    const codes = new Array<number>(8)
+    const recon = new Array<number>(64)
+    for (let blk = 0; blk < 8; blk++) {
+      const x = new Array<number>(8)
+      for (let j = 0; j < 8; j++) x[j] = at(v, blk * 8 + j) * invS
+      const u = quantizeE8DoubledF64(x)
+      codes[blk] = e8Voronoi4BitPack(u)
+      for (let j = 0; j < 8; j++) recon[blk * 8 + j] = at(u, j) * 0.5 * scale
+    }
+    return { packed: { codes, scale }, recon }
   }
   let scaleF64 = maxBlkL2 > 1e-12 ? maxBlkL2 / 10.6 : 1.0
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -527,6 +551,20 @@ export function decodeE8Vec64(packed: E8PackedVec64): number[] {
     }
   }
   return recon
+}
+
+function l2SqQueryE8Packed(query: readonly number[], packed: E8PackedVec64): number {
+  const halfS = packed.scale * 0.5
+  let acc = 0
+  for (let blk = 0; blk < 8; blk++) {
+    const uDec = e8Voronoi4BitUnpack(at(packed.codes, blk))
+    const off = blk * 8
+    for (let j = 0; j < 8; j++) {
+      const d = at(query, off + j) - at(uDec, j) * halfS
+      acc += d * d
+    }
+  }
+  return acc
 }
 
 function l2Sq64(a: readonly number[], b: readonly number[]): number {
@@ -614,41 +652,43 @@ function deterministicKmeans64(
 export interface HAnnSearchResult {
   readonly ids: readonly number[]
   readonly candidateEvals: number
+  readonly coxeterGeodesicHops: number
 }
 
 /**
  * Deterministic Zero-Randomness Hyperbolic Vector Index (H-ANN):
- * Combines 36-byte/vector E_8 / 16 E_8 Voronoi quantization with the exact 349-cell
- * {3,4,3,4} depth-2 cusp navigable graph (18 depth-1 cones, 330 depth-2 cells).
+ * Combines 36-byte/vector E_8 / 16 E_8 Voronoi codes decoded on the fly (zero cached f64
+ * reconstructions) with the 349-cell {3,4,3,4} depth-2 cusp hybrid navigable cell graph
+ * (18 depth-1 cones, 330 depth-2 cells, 12 Euclidean + up to 6 Coxeter C_2 neighbors).
  */
 export class HAnnIndex {
   readonly d1Centroids: readonly number[][]
   readonly d2Cells: readonly number[][]
+  readonly d2WordToId: ReadonlyMap<string, number>
   readonly d1Children: readonly number[][]
   readonly d2Centroids: readonly number[][]
   readonly d2Neighbors: readonly number[][]
   readonly d2Buckets: readonly number[][]
   readonly e8Packed: readonly E8PackedVec64[]
-  readonly e8Recon: readonly number[][]
 
   private constructor(
     d1Centroids: number[][],
     d2Cells: number[][],
+    d2WordToId: Map<string, number>,
     d1Children: number[][],
     d2Centroids: number[][],
     d2Neighbors: number[][],
     d2Buckets: number[][],
     e8Packed: E8PackedVec64[],
-    e8Recon: number[][],
   ) {
     this.d1Centroids = d1Centroids
     this.d2Cells = d2Cells
+    this.d2WordToId = d2WordToId
     this.d1Children = d1Children
     this.d2Centroids = d2Centroids
     this.d2Neighbors = d2Neighbors
     this.d2Buckets = d2Buckets
     this.e8Packed = e8Packed
-    this.e8Recon = e8Recon
   }
 
   static build(data: readonly (readonly number[])[]): HAnnIndex {
@@ -656,6 +696,10 @@ export class HAnnIndex {
     const d1Words = c2.cells.slice(1, 1 + c2.depth1Count)
     const d2Cells = c2.cells.slice(1 + c2.depth1Count)
     const nD2 = d2Cells.length
+    const d2WordToId = new Map<string, number>()
+    for (let i = 0; i < nD2; i++) {
+      d2WordToId.set(coxeterWordKey(at(d2Cells, i)), i)
+    }
 
     const facetToCone = new Map<number, number>()
     for (let i = 0; i < d1Words.length; i++) {
@@ -669,21 +713,21 @@ export class HAnnIndex {
     }
 
     const e8Packed: E8PackedVec64[] = []
-    const e8Recon: number[][] = []
+    const buildRecon: number[][] = []
     for (let i = 0; i < data.length; i++) {
       const enc = encodeE8Vec64(at(data, i))
       e8Packed.push(enc.packed)
-      e8Recon.push(enc.recon)
+      buildRecon.push(enc.recon)
     }
 
     const allIdx = Array.from({ length: data.length }, (_, i) => i)
-    const d1Centroids = deterministicKmeans64(e8Recon, allIdx, 18, 4)
+    const d1Centroids = deterministicKmeans64(buildRecon, allIdx, 18, 4)
     const coneMembers: number[][] = Array.from({ length: 18 }, () => [])
-    for (let i = 0; i < e8Recon.length; i++) {
+    for (let i = 0; i < buildRecon.length; i++) {
       let bestC = 0
       let bestD = Infinity
       for (let c = 0; c < d1Centroids.length; c++) {
-        const d = l2Sq64(at(e8Recon, i), at(d1Centroids, c))
+        const d = l2Sq64(at(buildRecon, i), at(d1Centroids, c))
         if (d < bestD) {
           bestD = d
           bestC = c
@@ -702,7 +746,7 @@ export class HAnnIndex {
         for (const cid of children) d2Centroids[cid] = fallback.slice()
         continue
       }
-      const subCents = deterministicKmeans64(e8Recon, members, children.length, 3)
+      const subCents = deterministicKmeans64(buildRecon, members, children.length, 3)
       for (let p = 0; p < children.length; p++) {
         d2Centroids[at(children, p)] = at(subCents, p % subCents.length).slice()
       }
@@ -710,7 +754,7 @@ export class HAnnIndex {
         let bestCid = at(children, 0)
         let bestD = Infinity
         for (const cid of children) {
-          const d = l2Sq64(at(e8Recon, vid), at(d2Centroids, cid))
+          const d = l2Sq64(at(buildRecon, vid), at(d2Centroids, cid))
           if (d < bestD) {
             bestD = d
             bestCid = cid
@@ -741,12 +785,12 @@ export class HAnnIndex {
     return new HAnnIndex(
       d1Centroids,
       d2Cells,
+      d2WordToId,
       d1Children,
       d2Centroids,
       d2Neighbors,
       d2Buckets,
       e8Packed,
-      e8Recon,
     )
   }
 
@@ -758,6 +802,7 @@ export class HAnnIndex {
     rerankTop = 32,
   ): HAnnSearchResult {
     let evals = 0
+    let geodesicHops = 0
     const coneDists: Array<{ readonly id: number; readonly dist: number }> = []
     for (let c = 0; c < this.d1Centroids.length; c++) {
       evals++
@@ -767,10 +812,37 @@ export class HAnnIndex {
 
     const visited = new Uint8Array(this.d2Cells.length)
     const frontier: Array<{ readonly id: number; readonly dist: number }> = []
+    const coneBestCell: Array<number | undefined> = [undefined, undefined]
     for (let t = 0; t < Math.min(2, coneDists.length); t++) {
       const cone = at(coneDists, t).id
+      let bestCid: number | undefined
+      let bestD = Infinity
       for (const cid of at(this.d1Children, cone)) {
         if (visited[cid] === 0) {
+          visited[cid] = 1
+          evals++
+          const d = l2Sq64(query, at(this.d2Centroids, cid))
+          if (d < bestD) {
+            bestD = d
+            bestCid = cid
+          }
+          frontier.push({ id: cid, dist: d })
+        }
+      }
+      coneBestCell[t] = bestCid
+    }
+
+    const c0 = coneBestCell[0]
+    const c1 = coneBestCell[1]
+    if (c0 !== undefined && c1 !== undefined) {
+      let curWord = at(this.d2Cells, c0).slice()
+      const dstWord = at(this.d2Cells, c1)
+      const dstKey = coxeterWordKey(dstWord)
+      while (coxeterWordKey(curWord) !== dstKey && geodesicHops < 6) {
+        curWord = greedyNextHopCartierFoata(curWord, dstWord)
+        geodesicHops++
+        const cid = this.d2WordToId.get(coxeterWordKey(curWord))
+        if (cid !== undefined && visited[cid] === 0) {
           visited[cid] = 1
           evals++
           frontier.push({ id: cid, dist: l2Sq64(query, at(this.d2Centroids, cid)) })
@@ -780,13 +852,13 @@ export class HAnnIndex {
 
     const candidates: Array<{ readonly id: number; readonly dist: number }> = []
     let probed = 0
-    while (frontier.length > 0 && probed < efCells) {
+    while (frontier.length > 0 && (probed < efCells || candidates.length < k)) {
       frontier.sort((a, b) => a.dist - b.dist || a.id - b.id)
       const cur = frontier.shift()!
       probed++
       for (const vid of at(this.d2Buckets, cur.id)) {
         evals++
-        candidates.push({ id: vid, dist: l2Sq64(query, at(this.e8Recon, vid)) })
+        candidates.push({ id: vid, dist: l2SqQueryE8Packed(query, at(this.e8Packed, vid)) })
       }
       for (const nbr of at(this.d2Neighbors, cur.id)) {
         if (visited[nbr] === 0) {
@@ -807,19 +879,27 @@ export class HAnnIndex {
         reranked.push({ id: vid, dist: l2Sq64(query, at(rawData, vid)) })
       }
       reranked.sort((a, b) => a.dist - b.dist || a.id - b.id)
-      return { ids: reranked.slice(0, k).map(x => x.id), candidateEvals: evals }
+      return {
+        ids: reranked.slice(0, k).map(x => x.id),
+        candidateEvals: evals,
+        coxeterGeodesicHops: geodesicHops,
+      }
     }
-    return { ids: candidates.slice(0, k).map(x => x.id), candidateEvals: evals }
+    return {
+      ids: candidates.slice(0, k).map(x => x.id),
+      candidateEvals: evals,
+      coxeterGeodesicHops: geodesicHops,
+    }
   }
 }
 
 // =================================================================================================
-// 4. PILLAR 2: COMPACT THREE-BANK 48-BIT PREFIX & O(1) LCA FILTER (6 BYTES/KEY)
+// 4. PILLAR 2: COMPACT THREE-BANK 48-BIT PREFIX & O(1) LCA FILTER (BIG-ENDIAN MSB HIERARCHICAL)
 // =================================================================================================
 
-export const BANK0_MASK_48 = 0x0000_0000_0000_ffffn
+export const BANK0_MASK_48 = 0x0000_ffff_0000_0000n
 export const BANK1_MASK_48 = 0x0000_0000_ffff_0000n
-export const BANK2_MASK_48 = 0x0000_ffff_0000_0000n
+export const BANK2_MASK_48 = 0x0000_0000_0000_ffffn
 export const ALL3_MASK_48 = BANK0_MASK_48 | BANK1_MASK_48 | BANK2_MASK_48
 
 /**
@@ -860,22 +940,26 @@ export function packTriBank48(
   b0: number,
   b1: number,
   b2: number,
-  opts?: { readonly corruptOverlapBanks?: boolean },
+  opts?: { readonly corruptOverlapBanks?: boolean; readonly corruptLsbOrder?: boolean },
 ): bigint {
   if (b0 < 0 || b0 >= 6561 || b1 < 0 || b1 >= 6561 || b2 < 0 || b2 >= 6561) {
     throw new Error(`Bank code out of [0, 6560]: (${b0}, ${b1}, ${b2})`)
   }
   if (opts?.corruptOverlapBanks) {
-    // Mutant: shift b1 by 8 bits instead of 16, causing cross-bank bit collision!
-    return BigInt(b0) | (BigInt(b1) << 8n) | (BigInt(b2) << 32n)
+    // Mutant: shift b1 by 28 bits instead of 16, overlapping into Bank 0 (bits 32..47)!
+    return (BigInt(b0) << 32n) | (BigInt(b1) << 28n) | BigInt(b2)
   }
-  return BigInt(b0) | (BigInt(b1) << 16n) | (BigInt(b2) << 32n)
+  if (opts?.corruptLsbOrder) {
+    // Mutant: inverted LSB Tier-0 layout breaking contiguous sorted prefix ranges!
+    return BigInt(b0) | (BigInt(b1) << 16n) | (BigInt(b2) << 32n)
+  }
+  return (BigInt(b0) << 32n) | (BigInt(b1) << 16n) | BigInt(b2)
 }
 
 export function unpackTriBank48(word: bigint): readonly [number, number, number] {
-  const b0 = Number(word & BANK0_MASK_48)
-  const b1 = Number((word >> 16n) & BANK0_MASK_48)
-  const b2 = Number((word >> 32n) & BANK0_MASK_48)
+  const b0 = Number((word >> 32n) & 0xffffn)
+  const b1 = Number((word >> 16n) & 0xffffn)
+  const b2 = Number(word & 0xffffn)
   return [b0, b1, b2]
 }
 
@@ -887,7 +971,7 @@ export function triBankWordForSegments(
   segs: readonly string[],
   tier0Depth: number,
   tier1Depth: number,
-  opts?: { readonly corruptOverlapBanks?: boolean },
+  opts?: { readonly corruptOverlapBanks?: boolean; readonly corruptLsbOrder?: boolean },
 ): bigint {
   let h0 = (0x811c9dc5 ^ 0x1001) >>> 0
   let h1 = (0x811c9dc5 ^ 0x2002) >>> 0
@@ -1009,6 +1093,44 @@ export class TriBankFilter {
         out.push(i)
       }
     }
+    return out
+  }
+
+  querySortedRange(querySegs: readonly string[], tier: 0 | 1 | 2): number[] {
+    const qw = triBankWordForSegments(querySegs, this.tier0Depth, this.tier1Depth, {
+      corruptOverlapBanks: this.corruptOverlapBanks,
+    })
+    const pairs = this.words.map((word, id) => ({ word, id }))
+    pairs.sort((a, b) => (a.word < b.word ? -1 : a.word > b.word ? 1 : a.id - b.id))
+    let lo: bigint
+    let hi: bigint
+    if (tier === 0) {
+      lo = qw & BANK0_MASK_48
+      hi = lo + (1n << 32n)
+    } else if (tier === 1) {
+      lo = qw & (BANK0_MASK_48 | BANK1_MASK_48)
+      hi = lo + (1n << 16n)
+    } else {
+      lo = qw
+      hi = qw + 1n
+    }
+    const lowerBound = (target: bigint): number => {
+      let l = 0
+      let r = pairs.length
+      while (l < r) {
+        const m = (l + r) >>> 1
+        if (at(pairs, m).word < target) l = m + 1
+        else r = m
+      }
+      return l
+    }
+    const start = lowerBound(lo)
+    const end = lowerBound(hi)
+    const out: number[] = []
+    for (let i = start; i < end; i++) {
+      out.push(at(pairs, i).id)
+    }
+    out.sort((a, b) => a - b)
     return out
   }
 
@@ -1163,26 +1285,30 @@ export class E8ExactIntMatrix {
   readonly rows: number
   readonly cols: number
   readonly scaleStep: bigint
-  readonly doubledU: readonly bigint[]
   readonly voronoi4Bit: readonly number[]
+  readonly maxAbsDoubledCoord: bigint
+  readonly voronoiWrapCount: number
 
   private constructor(
     rows: number,
     cols: number,
     scaleStep: bigint,
-    doubledU: bigint[],
     voronoi4Bit: number[],
+    maxAbsDoubledCoord: bigint,
+    voronoiWrapCount: number,
   ) {
     this.rows = rows
     this.cols = cols
     this.scaleStep = scaleStep
-    this.doubledU = doubledU
     this.voronoi4Bit = voronoi4Bit
+    this.maxAbsDoubledCoord = maxAbsDoubledCoord
+    this.voronoiWrapCount = voronoiWrapCount
   }
 
   /**
-   * Strictly zero-float, exact-integer E_8 block quantization.
-   * Bit-identical to Rust E8ExactIntMatrix::quantize_from_int.
+   * Strictly zero-float, exact-integer E_8 block quantization storing ONLY packed 4-bit Voronoi
+   * codes (exact 4.000 bits/weight, zero pre-unpacked shadow array) with fail-closed i8 and
+   * Voronoi roundtrip checks. Bit-identical to Rust E8ExactIntMatrix::quantize_from_int.
    */
   static quantizeFromInt(
     weights: readonly bigint[],
@@ -1195,31 +1321,65 @@ export class E8ExactIntMatrix {
       throw new Error(`cols must be multiple of 8, got ${cols}`)
     }
     const blocksPerRow = cols / 8
-    const doubledU = new Array<bigint>(rows * cols)
     const voronoi4Bit = new Array<number>(rows * blocksPerRow)
+    let maxAbsDoubledCoord = 0n
+    let voronoiWrapCount = 0
     for (let r = 0; r < rows; r++) {
       for (let b = 0; b < blocksPerRow; b++) {
         const base = r * cols + b * 8
         const wBlk = weights.slice(base, base + 8)
         const u = quantizeE8DoubledExactInt(wBlk, scaleStep, opts)
         for (let j = 0; j < 8; j++) {
-          doubledU[base + j] = at(u, j)
+          const v = at(u, j)
+          const av = absBigInt(v)
+          if (av > maxAbsDoubledCoord) maxAbsDoubledCoord = av
+          if (!opts?.skipParityFlip && (v < -128n || v > 127n)) {
+            throw new Error(`E_8 doubled coordinate ${v} exceeded checked i8 range [-128, 127]`)
+          }
         }
-        voronoi4Bit[r * blocksPerRow + b] = opts?.skipParityFlip
-          ? 0
-          : e8Voronoi4BitPack(u.map(v => Number(v)))
+        if (opts?.skipParityFlip) {
+          voronoi4Bit[r * blocksPerRow + b] = 0
+        } else {
+          const code = e8Voronoi4BitPack(u.map(v => Number(v)))
+          const uDec = e8Voronoi4BitUnpackExactInt(code)
+          for (let j = 0; j < 8; j++) {
+            if (at(uDec, j) !== at(u, j)) {
+              voronoiWrapCount++
+              break
+            }
+          }
+          voronoi4Bit[r * blocksPerRow + b] = code
+        }
       }
     }
-    return new E8ExactIntMatrix(rows, cols, scaleStep, doubledU, voronoi4Bit)
+    if (!opts?.skipParityFlip && voronoiWrapCount > 0) {
+      throw new Error(`E_8 4-bit Voronoi packing wrapped ${voronoiWrapCount} blocks`)
+    }
+    return new E8ExactIntMatrix(
+      rows,
+      cols,
+      scaleStep,
+      voronoi4Bit,
+      maxAbsDoubledCoord,
+      voronoiWrapCount,
+    )
   }
 
+  /**
+   * Unpacks 4-bit E_8 Voronoi codes directly on the fly using strictly zero-float BigInt arithmetic.
+   */
   matvecExactDoubled(x: readonly bigint[]): bigint[] {
+    const blocksPerRow = this.cols / 8
     const y = new Array<bigint>(this.rows)
     for (let r = 0; r < this.rows; r++) {
       let acc = 0n
-      const base = r * this.cols
-      for (let c = 0; c < this.cols; c++) {
-        acc += at(this.doubledU, base + c) * at(x, c)
+      const rowCodeBase = r * blocksPerRow
+      for (let b = 0; b < blocksPerRow; b++) {
+        const u = e8Voronoi4BitUnpackExactInt(at(this.voronoi4Bit, rowCodeBase + b))
+        const off = b * 8
+        for (let j = 0; j < 8; j++) {
+          acc += at(u, j) * at(x, off + j)
+        }
       }
       y[r] = acc
     }

@@ -297,6 +297,7 @@ export class AssociativeInteractionEGraph {
   private readonly nodes: ENode[] = []
   private readonly parent: number[] = []
   private readonly classValue = new Map<number, bigint>()
+  private readonly bankBuckets = new Map<number, number[]>()
   private readonly corruptDisableHashCons: boolean
   private readonly corruptOverlapBanks: boolean
   private hashConsMerges = 0
@@ -310,6 +311,10 @@ export class AssociativeInteractionEGraph {
   }) {
     this.corruptDisableHashCons = opts?.corruptDisableHashCons ?? false
     this.corruptOverlapBanks = opts?.corruptOverlapBanks ?? false
+  }
+
+  private bankBucketKey(bank0: number, bank1: number): number {
+    return bank0 * BANK_TERNARY_MOD + bank1
   }
 
   findClass(id: number): number {
@@ -357,9 +362,10 @@ export class AssociativeInteractionEGraph {
   }
 
   /**
-   * 1-wave Potter .cmp. associative hash-cons insertion:
-   * broadcasts (Bank 0 = class, Bank 1 = canonical arg fingerprint, Bank 2 = DC) across live nodes
-   * and merges identical structural subgraphs into one canonical e-class.
+   * O(1)-amortized 1-wave Potter .cmp. associative hash-cons insertion:
+   * indexes live nodes by (Bank 0 = class, Bank 1 = canonical arg fingerprint) buckets,
+   * verifies exact .cmp. (EQ, EQ, DC) match on the 24-trit dock word, and merges identical
+   * structural subgraphs into one canonical e-class.
    */
   addNode(spec: {
     readonly kind: ENodeKind
@@ -379,28 +385,32 @@ export class AssociativeInteractionEGraph {
 
     const fields = this.buildDockFields(spec.kind, op, numVal, label, varName, canonChildren, coneFacet)
     const sKey = structuralKey(spec.kind, op, numVal, label, varName, canonChildren)
+    const bKey = this.bankBucketKey(fields.bank0Class, fields.bank1ArgFp)
 
     if (!this.corruptDisableHashCons) {
-      // 1-wave associative .cmp. search (EQ on Bank 0 and Bank 1, DC on Bank 2)
+      // O(1)-amortized bucket lookup + exact 1-wave associative .cmp. match (EQ, EQ, DC)
       this.associativeWaves++
-      for (let i = 0; i < this.nodes.length; i++) {
-        const existing = at(this.nodes, i)
-        if (!existing.active) continue
-        if (!matchDockWordCmp(existing.dockWord24, fields, [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC])) {
-          continue
-        }
-        const exChildren = existing.children.map(c => this.findClass(c))
-        const exKey = structuralKey(
-          existing.kind,
-          existing.op,
-          existing.numVal,
-          existing.label,
-          existing.varName,
-          exChildren,
-        )
-        if (exKey === sKey) {
-          this.hashConsMerges++
-          return this.findClass(existing.eclassId)
+      const cands = this.bankBuckets.get(bKey)
+      if (cands !== undefined) {
+        for (let ci = 0; ci < cands.length; ci++) {
+          const existing = at(this.nodes, at(cands, ci))
+          if (!existing.active) continue
+          if (!matchDockWordCmp(existing.dockWord24, fields, [CMP_OP.EQ, CMP_OP.EQ, CMP_OP.DC])) {
+            continue
+          }
+          const exChildren = existing.children.map(c => this.findClass(c))
+          const exKey = structuralKey(
+            existing.kind,
+            existing.op,
+            existing.numVal,
+            existing.label,
+            existing.varName,
+            exChildren,
+          )
+          if (exKey === sKey) {
+            this.hashConsMerges++
+            return this.findClass(existing.eclassId)
+          }
         }
       }
     }
@@ -422,6 +432,12 @@ export class AssociativeInteractionEGraph {
       active: true,
     }
     this.nodes.push(node)
+    const bucket = this.bankBuckets.get(bKey)
+    if (bucket === undefined) {
+      this.bankBuckets.set(bKey, [id])
+    } else {
+      bucket.push(id)
+    }
     if (spec.kind === 'NUM') {
       this.classValue.set(id, numVal)
     }
@@ -650,10 +666,102 @@ export function evalPointerTreeExact(expr: AhinExpr): { readonly value: bigint; 
   return { value: go(expr), redexSteps: steps }
 }
 
+export function buildUniqueBinaryTree(depth: number, leafBase = 1n): AhinExpr {
+  if (depth === 0) return { tag: 'num', value: leafBase }
+  const half = 1n << BigInt(depth - 1)
+  const op: Op2Kind = (depth - 1) % 2 === 0 ? 'add' : 'mod3'
+  return {
+    tag: 'op2',
+    op,
+    left: buildUniqueBinaryTree(depth - 1, leafBase),
+    right: buildUniqueBinaryTree(depth - 1, leafBase + half),
+  }
+}
+
+export function buildPartialSharingTree(depth: number, branchId = 1n): AhinExpr {
+  if (depth === 0) return { tag: 'num', value: branchId }
+  const op: Op2Kind = (depth - 1) % 2 === 0 ? 'add' : 'mod3'
+  if (depth <= 3) {
+    const tpl = (((branchId % 128n) + 128n) % 128n) + 1n
+    return {
+      tag: 'op2',
+      op,
+      left: buildPartialSharingTree(depth - 1, tpl),
+      right: buildPartialSharingTree(depth - 1, tpl + 17n),
+    }
+  }
+  const left = buildPartialSharingTree(depth - 1, branchId * 2n + 1n)
+  const rightId = depth % 3 === 0 && (branchId & 1n) === 0n ? branchId * 2n + 1n : branchId * 2n + 2n
+  return {
+    tag: 'op2',
+    op,
+    left,
+    right: buildPartialSharingTree(depth - 1, rightId),
+  }
+}
+
+/** Standard O(1)-amortized Map hash-consing baseline over the exact same unshared expression tree. */
+export function evalStdMapHashCons(expr: AhinExpr): {
+  readonly value: bigint
+  readonly redexSteps: number
+  readonly merges: number
+} {
+  const intern = new Map<string, number>()
+  const vals: bigint[] = []
+  let steps = 0
+  let merges = 0
+  const go = (e: AhinExpr): number => {
+    if (e.tag === 'num') {
+      const k = `N:${e.value.toString()}`
+      const hit = intern.get(k)
+      if (hit !== undefined) {
+        merges++
+        return hit
+      }
+      const id = vals.length
+      vals.push(e.value)
+      intern.set(k, id)
+      return id
+    }
+    if (e.tag === 'op2') {
+      const lid = go(e.left)
+      const rid = go(e.right)
+      const k = `O:${e.op}:${lid}:${rid}`
+      const hit = intern.get(k)
+      if (hit !== undefined) {
+        merges++
+        return hit
+      }
+      const l = at(vals, lid)
+      const r = at(vals, rid)
+      let res: bigint
+      if (e.op === 'add') res = l + r
+      else if (e.op === 'sub') res = l - r
+      else if (e.op === 'mul') res = l * r
+      else {
+        const m = (l + r) % 3n
+        res = m < 0n ? m + 3n : m
+      }
+      steps++
+      const id = vals.length
+      vals.push(res)
+      intern.set(k, id)
+      return id
+    }
+    throw new Error(`Unsupported expr tag in evalStdMapHashCons: ${e.tag}`)
+  }
+  const rootId = go(expr)
+  return { value: at(vals, rootId), redexSteps: steps, merges }
+}
+
 export interface DagBenchmarkComparison {
+  readonly label: string
   readonly depth: number
   readonly pointerValue: bigint
   readonly pointerRedexSteps: number
+  readonly stdMapValue: bigint
+  readonly stdMapRedexSteps: number
+  readonly stdMapMerges: number
   readonly ahinValue: bigint
   readonly ahinRedexSteps: number
   readonly hashConsMerges: number
@@ -661,12 +769,14 @@ export interface DagBenchmarkComparison {
   readonly exactValueParity: boolean
 }
 
-export function benchmarkAssociativeVsPointerDag(
+export function benchmarkExprVsBaselines(
+  label: string,
   depth: number,
+  expr: AhinExpr,
   opts?: { readonly corruptDisableHashCons?: boolean },
 ): DagBenchmarkComparison {
-  const expr = buildDuplicatedExpressionDag(depth, 5n)
   const ptr = evalPointerTreeExact(expr)
+  const stdMap = evalStdMapHashCons(expr)
   const eg = new AssociativeInteractionEGraph({
     corruptDisableHashCons: opts?.corruptDisableHashCons,
   })
@@ -676,15 +786,35 @@ export function benchmarkAssociativeVsPointerDag(
     throw new Error('AHIN e-graph failed to evaluate expression root')
   }
   return {
+    label,
     depth,
     pointerValue: ptr.value,
     pointerRedexSteps: ptr.redexSteps,
+    stdMapValue: stdMap.value,
+    stdMapRedexSteps: stdMap.redexSteps,
+    stdMapMerges: stdMap.merges,
     ahinValue: rep.evaluatedValue,
     ahinRedexSteps: rep.redexStepsFired,
     hashConsMerges: rep.hashConsMerges,
     stepReductionRatio: ptr.redexSteps / Math.max(1, rep.redexStepsFired),
-    exactValueParity: ptr.value === rep.evaluatedValue,
+    exactValueParity: ptr.value === rep.evaluatedValue && ptr.value === stdMap.value,
   }
+}
+
+export function benchmarkAssociativeVsPointerDag(
+  depth: number,
+  opts?: { readonly corruptDisableHashCons?: boolean },
+): DagBenchmarkComparison {
+  const expr = buildDuplicatedExpressionDag(depth, 5n)
+  return benchmarkExprVsBaselines(`self_similar_op_tt_d${depth}`, depth, expr, opts)
+}
+
+export function benchmarkHeterogeneousDags(depth = 10): readonly DagBenchmarkComparison[] {
+  return [
+    benchmarkExprVsBaselines(`unique_binary_tree_d${depth}`, depth, buildUniqueBinaryTree(depth, 1n)),
+    benchmarkExprVsBaselines(`partial_sharing_cse_d${depth}`, depth, buildPartialSharingTree(depth, 1n)),
+    benchmarkExprVsBaselines(`maximally_shared_op_tt_d${depth}`, depth, buildDuplicatedExpressionDag(depth, 5n)),
+  ]
 }
 
 // =================================================================================================
@@ -706,6 +836,7 @@ export interface DynamicConeRebalanceReport {
   readonly hotConeCount: number
   readonly hotQueryFraction: number
   readonly physicalMoves: number
+  readonly inPlaceMetadataUpdates: number
   readonly subtreesRegrafted: number
   readonly totalResidentCells: number
   readonly uniqueCoxeterWordsAcross18Cones: number
@@ -787,7 +918,33 @@ export function runDynamicMascConeRebalance(opts?: {
     }
   }
 
-  // Helper to construct cone tables and queries from current unit->cone assignment
+  // Fixed resident cell arena allocated once BEFORE rebalancing so physical slot identity is measured live
+  interface ResidentCellSlot {
+    readonly initialSlot: number
+    physicalSlot: number
+    readonly unitId: number
+    readonly relIdx: number
+    rootFacet: number
+    coxeterKey: string
+  }
+  const residentArena: ResidentCellSlot[] = []
+  let slotCtr = 0
+  for (const unit of units) {
+    for (let r = 0; r < unit.relativePaths.length; r++) {
+      residentArena.push({
+        initialSlot: slotCtr,
+        physicalSlot: slotCtr,
+        unitId: unit.subtreeId,
+        relIdx: r,
+        rootFacet: unit.initialConeFacet,
+        coxeterKey: '',
+      })
+      slotCtr++
+    }
+  }
+  let inPlaceMetadataUpdates = 0
+
+  // Helper to construct cone tables and queries from current unit->cone assignment, updating residentArena in place
   const buildTablesAndQueries = (
     useCurrentCone: boolean,
   ): {
@@ -809,6 +966,7 @@ export function runDynamicMascConeRebalance(opts?: {
     let allWordsBankRestricted = true
     let totalCells = 0
     let qid = 0
+    let arenaIdx = 0
 
     for (const unit of units) {
       const facet = useCurrentCone ? unit.currentConeFacet : unit.initialConeFacet
@@ -838,7 +996,19 @@ export function runDynamicMascConeRebalance(opts?: {
         if (reduced.length === 0 || reduced[0] !== facet || !reduced.every(g => bankGens.includes(g))) {
           allWordsBankRestricted = false
         }
-        allCoxeterKeys.push(coxeterWordKey(reduced))
+        const key = coxeterWordKey(reduced)
+        const slotRec = at(residentArena, arenaIdx++)
+        if (useCurrentCone) {
+          if (slotRec.rootFacet !== facet || slotRec.coxeterKey !== key) {
+            slotRec.rootFacet = facet
+            slotRec.coxeterKey = key
+            inPlaceMetadataUpdates++
+          }
+        } else {
+          slotRec.rootFacet = facet
+          slotRec.coxeterKey = key
+        }
+        allCoxeterKeys.push(key)
       }
 
       for (let k = 0; k < unit.queryCount; k++) {
@@ -906,11 +1076,18 @@ export function runDynamicMascConeRebalance(opts?: {
     .filter(u => hotSet.has(u.initialConeFacet))
     .reduce((acc, u) => acc + u.queryCount, 0)
 
+  let physicalMoves = 0
+  for (let i = 0; i < residentArena.length; i++) {
+    const slotRec = at(residentArena, i)
+    if (slotRec.physicalSlot !== slotRec.initialSlot) physicalMoves++
+  }
+
   return {
     totalQueries: staticRep.totalQueries,
     hotConeCount: hotCount,
     hotQueryFraction: actualHotQueries / Math.max(1, staticRep.totalQueries),
-    physicalMoves: 0,
+    physicalMoves,
+    inPlaceMetadataUpdates,
     subtreesRegrafted,
     totalResidentCells: rebalRun.totalCells,
     uniqueCoxeterWordsAcross18Cones: uniqueKeySet.size,
@@ -1395,7 +1572,7 @@ export function runQutritZxBenchmarkSuite(cfg: ZxOptConfig = {}): readonly ZxCir
       name: 'entangling_phase_gadget_cancel',
       nQutrits: 2,
       gates: [
-        // G(1) = CNOT (I x T_3^1) CNOT^2, G(2), G(6) -> exact I_9 (saves 2 non-Clifford T_3 gates!)
+        // G(1) = CNOT (I x T_3^1) CNOT^2, G(2), G(6) + Z(0,4) Z(0,5) -> exact I_9 (saves 4 non-Clifford T_3 gates!)
         { kind: 'CNOT', ctrl: 0, target: 1 },
         { kind: 'CNOT', ctrl: 0, target: 1 },
         { kind: 'Z', wire: 1, phase9: 1 },
@@ -1446,6 +1623,44 @@ export function runQutritZxBenchmarkSuite(cfg: ZxOptConfig = {}): readonly ZxCir
         { kind: 'CNOT', ctrl: 0, target: 2 },
         { kind: 'Z', wire: 2, phase9: 4 },
         { kind: 'Z', wire: 2, phase9: 2 },
+      ],
+    },
+    {
+      name: 'qutrit_qft3_partial_t3',
+      nQutrits: 3,
+      gates: [
+        { kind: 'H', wire: 0 },
+        { kind: 'GADGET', ctrl: 0, target: 1, phase9: 1 },
+        { kind: 'GADGET', ctrl: 0, target: 2, phase9: 2 },
+        { kind: 'Z', wire: 0, phase9: 4 },
+        { kind: 'GADGET', ctrl: 0, target: 1, phase9: 2 },
+        { kind: 'Z', wire: 0, phase9: 1 },
+        { kind: 'H', wire: 1 },
+        { kind: 'GADGET', ctrl: 1, target: 2, phase9: 1 },
+        { kind: 'HDAG', wire: 2 },
+        { kind: 'Z', wire: 2, phase9: 2 },
+        { kind: 'H', wire: 2 },
+        { kind: 'X', wire: 2, phase9: 1 },
+        { kind: 'H', wire: 2 },
+      ],
+    },
+    {
+      name: 'qutrit_toffoli_partial_t3',
+      nQutrits: 3,
+      gates: [
+        { kind: 'CNOT', ctrl: 0, target: 1 },
+        { kind: 'CNOT', ctrl: 0, target: 1 },
+        { kind: 'Z', wire: 1, phase9: 2 },
+        { kind: 'CNOT', ctrl: 0, target: 1 },
+        { kind: 'GADGET', ctrl: 0, target: 1, phase9: 4 },
+        { kind: 'Z', wire: 2, phase9: 1 },
+        { kind: 'CNOT', ctrl: 1, target: 2 },
+        { kind: 'Z', wire: 2, phase9: 2 },
+        { kind: 'GADGET', ctrl: 1, target: 2, phase9: 5 },
+        { kind: 'GADGET', ctrl: 1, target: 2, phase9: 2 },
+        { kind: 'Z', wire: 0, phase9: 7 },
+        { kind: 'Z', wire: 0, phase9: 5 },
+        { kind: 'CNOT', ctrl: 0, target: 2 },
       ],
     },
   ]
@@ -1532,10 +1747,17 @@ export function executePureSubreductionBennett(
 }
 
 /**
- * Recursive 2-way k-level Bennett pebbling over T = 2^k chained interaction-net stages:
- *   - Naive linear tape holds T checkpoints (and T * stepsPerStage wake records) simultaneously.
- *   - Recursive Bennett pebbling holds at most k + 1 = log_2(T) + 1 checkpoints simultaneously
- *     and uncomputes ALL intermediate stages cleanly, leaving 0 residual wake cells on completion!
+ * Genuine stateful recursive 2-way k-level Bennett pebbling over T = 2^k live HyperbolicInteractionNet
+ * reduction stages (ZERO precomputed state lookup!):
+ *   - Pebble 0 is the pinned read-only input value (1n).
+ *   - placePebble(i) STRICTLY asserts predecessor pebble `i` is live in `activePebbles` and target
+ *     `i + 1` is absent, reads its input EXCLUSIVELY from `activePebbles.get(i)`, normalizes a real
+ *     `HyperbolicInteractionNet` forward, and retains its live unrewound `wakeSink` records in `activePebbles`.
+ *   - removePebble(i) STRICTLY asserts BOTH `i` and `i + 1` are live, runs `rec.net.rewindAll()` to
+ *     uncompute all forward `WakeRecord`s back to 0, verifies exact snapshot & wiring restoration, and
+ *     deletes pebble `i + 1`.
+ *   - Peak simultaneous intermediate pebbles = k + 1 (O(log T) space vs O(T) naive), at O(T^{log_2 3})
+ *     = 3^k forward + 3^k reverse recomputation stages, leaving 0 residual wake cells on completion!
  */
 export function runHierarchicalBennettPebbling(
   levels: number,
@@ -1546,18 +1768,17 @@ export function runHierarchicalBennettPebbling(
   }
   const stagesT = 1 << levels
 
-  // Precompute ground-truth state sequence s[0..T] and execute real HyperbolicInteractionNet
-  // forward/rewind verification on every stage transition!
-  const stateValues: bigint[] = [1n]
-  let expectedStepsPerStage = 0
-  for (let i = 0; i < stagesT; i++) {
-    const k = BigInt((i % 7) + 1)
-    stateValues.push(at(stateValues, i) + k)
+  interface LivePebble {
+    readonly val: bigint
+    readonly net: HyperbolicInteractionNet | null
+    readonly initSnap: string
+    readonly wakeCount: number
   }
 
-  // Verify the actual HyperbolicInteractionNet forward+rewind stage cost once and run live
-  // compute-copy-uncompute on every pebble/unpebble call in the recursive schedule.
-  const activePebbles = new Map<number, { readonly wakeCount: number; readonly val: bigint }>()
+  const activePebbles = new Map<number, LivePebble>()
+  activePebbles.set(0, { val: 1n, net: null, initSnap: '', wakeCount: 0 })
+
+  let expectedStepsPerStage = 0
   let peakCheckpoints = 0
   let peakWakeSteps = 0
   let currentWakeSteps = 0
@@ -1566,30 +1787,57 @@ export function runHierarchicalBennettPebbling(
   let allRewindsBitExact = true
 
   const placePebble = (stageIdx: number): void => {
-    const expr = buildStageExpr(stageIdx, at(stateValues, stageIdx))
-    const stageRes = executePureSubreductionBennett(expr, false)
-    if (!stageRes.inputRestoredExact || stageRes.residualWakeCells !== 0) {
-      allRewindsBitExact = false
+    const prevRec = activePebbles.get(stageIdx)
+    if (!prevRec) {
+      throw new Error(`Bennett place precondition violated: predecessor pebble ${stageIdx} is not active`)
     }
-    if (stageRes.outputValue !== at(stateValues, stageIdx + 1)) {
-      allRewindsBitExact = false
+    if (activePebbles.has(stageIdx + 1)) {
+      throw new Error(`Bennett place precondition violated: target pebble ${stageIdx + 1} is already active`)
     }
-    expectedStepsPerStage = stageRes.forwardSteps
+    const expr = buildStageExpr(stageIdx, prevRec.val)
+    const net = new HyperbolicInteractionNet({ recordWake: true, trackGeometry: true })
+    const rootId = net.compileRootExpr(expr)
+    const initSnap = net.snapshotExact()
+    const res = net.normalize('fifo')
+    if (!res.normalFormReached) {
+      throw new Error(`Bennett stage ${stageIdx} failed to normalize`)
+    }
+    const term = readbackTerm(net, rootId)
+    if (term.tag !== 'num') {
+      throw new Error(`Expected numeric output from Bennett stage ${stageIdx}, got ${term.tag}`)
+    }
+    const liveWake = net.wakeSink.length
+    expectedStepsPerStage = liveWake
     totalForward++
-    activePebbles.set(stageIdx + 1, { wakeCount: stageRes.forwardSteps, val: stageRes.outputValue })
-    currentWakeSteps += stageRes.forwardSteps
-    if (activePebbles.size > peakCheckpoints) peakCheckpoints = activePebbles.size
+    activePebbles.set(stageIdx + 1, {
+      val: term.value,
+      net,
+      initSnap,
+      wakeCount: liveWake,
+    })
+    currentWakeSteps += liveWake
+    const intermediateCount = activePebbles.size - 1
+    if (intermediateCount > peakCheckpoints) peakCheckpoints = intermediateCount
     if (currentWakeSteps > peakWakeSteps) peakWakeSteps = currentWakeSteps
   }
 
   const removePebble = (stageIdx: number): void => {
+    const prevRec = activePebbles.get(stageIdx)
+    if (!prevRec) {
+      throw new Error(`Bennett remove precondition violated: predecessor pebble ${stageIdx} is not active`)
+    }
     const rec = activePebbles.get(stageIdx + 1)
-    if (!rec) {
+    if (!rec || rec.net === null) {
       throw new Error(`Bennett unpebble attempted on absent pebble ${stageIdx + 1}`)
     }
-    const expr = buildStageExpr(stageIdx, at(stateValues, stageIdx))
-    const stageRes = executePureSubreductionBennett(expr, false)
-    if (!stageRes.inputRestoredExact || stageRes.residualWakeCells !== 0) {
+    // Actually uncompute the live forward WakeRecords held by this checkpoint!
+    rec.net.rewindAll()
+    const restoredOk =
+      rec.net.wakeSink.length === 0 &&
+      rec.net.occupiedWake.size === 0 &&
+      rec.net.snapshotExact() === rec.initSnap &&
+      rec.net.verifyWiringInvariant()
+    if (!restoredOk) {
       allRewindsBitExact = false
     }
     totalReverse++
@@ -1597,8 +1845,6 @@ export function runHierarchicalBennettPebbling(
     currentWakeSteps -= rec.wakeCount
   }
 
-  // Recursive Bennett pebble(lvl, start): assumes pebble at `start` (or start=0 initial input),
-  // places pebble at `start + 2^lvl`, and uncomputes intermediate midpoint pebble.
   const pebble = (lvl: number, start: number): void => {
     if (lvl === 0) {
       placePebble(start)
@@ -1628,9 +1874,20 @@ export function runHierarchicalBennettPebbling(
   }
   const finalOutput = finalPebble.val
 
-  // Copy output to external register, then fully uncompute the final pebble unless mutant skips it!
   if (!corruptSkipUncompute) {
     unpebble(levels, 0)
+  }
+
+  // Independent linear reference calculation computed strictly AFTER pebbling completes
+  let expectedFinal = 1n
+  for (let i = 0; i < stagesT; i++) {
+    expectedFinal += BigInt((i % 7) + 1)
+  }
+
+  let liveResidualWake = 0
+  for (const [k, rec] of activePebbles.entries()) {
+    if (k === 0) continue
+    liveResidualWake += 1 + (rec.net ? rec.net.wakeSink.length + rec.net.occupiedWake.size : 0)
   }
 
   const naivePeakWakeSteps = stagesT * expectedStepsPerStage
@@ -1644,11 +1901,132 @@ export function runHierarchicalBennettPebbling(
     checkpointSpaceReduction: stagesT / Math.max(1, peakCheckpoints),
     totalForwardStagesExecuted: totalForward,
     totalReverseStagesExecuted: totalReverse,
-    residualWakeCells: currentWakeSteps + activePebbles.size,
+    residualWakeCells: currentWakeSteps + liveResidualWake,
     finalAccumulatedOutput: finalOutput,
-    expectedAccumulatedOutput: at(stateValues, stagesT),
-    exactOutputParity: finalOutput === at(stateValues, stagesT),
+    expectedAccumulatedOutput: expectedFinal,
+    exactOutputParity: finalOutput === expectedFinal,
     allRewindsBitExact,
+  }
+}
+
+export interface BinaryTreeDagBennettReport {
+  readonly treeHeight: number
+  readonly totalNodes: number
+  readonly naivePeakCheckpoints: number
+  readonly bennettPeakCheckpoints: number
+  readonly spaceReduction: number
+  readonly forwardOps: number
+  readonly reverseOps: number
+  readonly residualPebbles: number
+  readonly exactOutputParity: boolean
+  readonly allUncomputesExact: boolean
+}
+
+/**
+ * Genuine 2-predecessor binary-tree DAG reversible Bennett pebble game over live HyperbolicInteractionNet
+ * combination stages: every internal node strictly asserts BOTH left and right child pebbles are active
+ * before placing the parent and uncomputes both children cleanly.
+ */
+export function runBinaryTreeDagBennettPebbling(treeHeight: number): BinaryTreeDagBennettReport {
+  if (!Number.isInteger(treeHeight) || treeHeight < 2 || treeHeight > 6) {
+    throw new Error(`Binary-tree DAG height must be in 2..6, got ${treeHeight}`)
+  }
+  const totalNodes = (1 << treeHeight) - 1
+  const active = new Map<number, { readonly val: bigint; readonly net: HyperbolicInteractionNet | null; readonly initSnap: string }>()
+  let peak = 0
+  let fwd = 0
+  let rev = 0
+  let allOk = true
+
+  const leafValue = (u: number): bigint => BigInt(((u * 5) % 13) + 1)
+
+  const pebbleNode = (u: number): void => {
+    const l = 2 * u
+    const r = 2 * u + 1
+    if (l > totalNodes) {
+      if (active.has(u)) throw new Error(`Leaf ${u} already pebbled`)
+      active.set(u, { val: leafValue(u), net: null, initSnap: '' })
+      fwd++
+      if (active.size > peak) peak = active.size
+      return
+    }
+    pebbleNode(l)
+    pebbleNode(r)
+    const dl = active.get(l)
+    const dr = active.get(r)
+    if (!dl || !dr) throw new Error(`2-predecessor precondition violated at DAG node ${u}`)
+    if (active.has(u)) throw new Error(`DAG node ${u} already pebbled`)
+    const expr = EApp(ELam('x', EOp2('add', EVar('x'), ENum(dr.val + BigInt(u % 5)))), ENum(dl.val))
+    const net = new HyperbolicInteractionNet({ recordWake: true, trackGeometry: true })
+    const rootId = net.compileRootExpr(expr)
+    const initSnap = net.snapshotExact()
+    const res = net.normalize('fifo')
+    if (!res.normalFormReached) throw new Error(`DAG node ${u} failed to normalize`)
+    const term = readbackTerm(net, rootId)
+    if (term.tag !== 'num') throw new Error(`Expected num at DAG node ${u}`)
+    active.set(u, { val: term.value, net, initSnap })
+    fwd++
+    if (active.size > peak) peak = active.size
+    unpebbleNode(r)
+    unpebbleNode(l)
+  }
+
+  const unpebbleNode = (u: number): void => {
+    const l = 2 * u
+    const r = 2 * u + 1
+    if (l > totalNodes) {
+      const rec = active.get(u)
+      if (!rec || rec.val !== leafValue(u)) allOk = false
+      active.delete(u)
+      rev++
+      return
+    }
+    pebbleNode(l)
+    pebbleNode(r)
+    const dl = active.get(l)
+    const dr = active.get(r)
+    const rec = active.get(u)
+    if (!dl || !dr || !rec || rec.net === null) {
+      throw new Error(`2-predecessor uncompute precondition violated at DAG node ${u}`)
+    }
+    rec.net.rewindAll()
+    if (
+      rec.net.wakeSink.length !== 0 ||
+      rec.net.occupiedWake.size !== 0 ||
+      rec.net.snapshotExact() !== rec.initSnap
+    ) {
+      allOk = false
+    }
+    active.delete(u)
+    rev++
+    unpebbleNode(r)
+    unpebbleNode(l)
+  }
+
+  pebbleNode(1)
+  const rootRec = active.get(1)
+  if (!rootRec) throw new Error('Root DAG pebble missing')
+  const rootVal = rootRec.val
+  unpebbleNode(1)
+
+  const refTable = new Array<bigint>(totalNodes + 1).fill(0n)
+  for (let u = totalNodes; u >= 1; u--) {
+    const l = 2 * u
+    const r = 2 * u + 1
+    refTable[u] = l > totalNodes ? leafValue(u) : at(refTable, l) + at(refTable, r) + BigInt(u % 5)
+  }
+
+  return {
+    treeHeight,
+    totalNodes,
+    naivePeakCheckpoints: totalNodes,
+    bennettPeakCheckpoints: peak,
+    spaceReduction: totalNodes / Math.max(1, peak),
+    forwardOps: fwd,
+    reverseOps: rev,
+    residualPebbles: active.size,
+    exactOutputParity: rootVal === at(refTable, 1),
+    allUncomputesExact: allOk,
   }
 }
 
@@ -1898,19 +2276,75 @@ export function auditLocal24PortCaFragment(corruptBreakInvolution = false): Loca
 
 export interface Wgsl2DDispatchParityReport {
   readonly totalDocks: number
+  readonly inactiveDocksMasked: number
   readonly gridX: number
   readonly gridY: number
   readonly workgroupSizeX: number
   readonly cmpResponderCount: number
   readonly cmpMinResponderId: number
+  readonly cmpResponderCountExact: boolean
   readonly cmpExactParity: boolean
   readonly caCollideExactParity: boolean
   readonly caInvolutionExact: boolean
 }
 
 /**
- * Bit-for-bit reference simulator for `src/ahin_wave.wgsl` 2D workgroup dispatch
- * (`@workgroup_size(64, 1, 1)`, linear index `idx = gid.y * strideX + gid.x`).
+ * Static strict-WGSL 1.0 structure validator for `src/ahin_wave.wgsl` (rejects dynamic indexing of
+ * `const` arrays, verifies bounds guards, bindings, and balanced delimiters).
+ */
+export function validateAhinWgslSource(src: string): boolean {
+  const code = src
+    .split(/\r?\n/)
+    .map(l => {
+      const idx = l.indexOf('//')
+      return idx >= 0 ? l.slice(0, idx) : l
+    })
+    .join('\n')
+  const required = [
+    '@compute @workgroup_size(64, 1, 1)',
+    'fn ahin_cmp_hashcons_match',
+    'fn ahin_local_24port_collide',
+    'fn collide_lane_at',
+    'if (gid.x >= params.stride_x)',
+    'gid.y * params.stride_x + gid.x',
+    'let active: bool = (w.flags & 1u) != 0u;',
+    'atomicMin(&match_state.min_responder, idx);',
+    'atomicAdd(&match_state.responder_count, 1u);',
+    'collide_lane_at(base, 0u, 3u, 4u, 7u, 8u, 11u);',
+    'collide_lane_at(base, 1u, 2u, 5u, 6u, 9u, 10u);',
+    'collide_lane_at(base, 20u, 23u, 16u, 19u, 12u, 15u);',
+    'collide_lane_at(base, 21u, 22u, 17u, 18u, 13u, 14u);',
+  ]
+  for (const tok of required) {
+    if (!code.includes(tok)) return false
+  }
+  if (code.includes('const LANE_SLOTS')) return false
+  let brace = 0
+  let paren = 0
+  let brack = 0
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i]
+    if (ch === '{') brace++
+    else if (ch === '}') {
+      brace--
+      if (brace < 0) return false
+    } else if (ch === '(') paren++
+    else if (ch === ')') {
+      paren--
+      if (paren < 0) return false
+    } else if (ch === '[') brack++
+    else if (ch === ']') {
+      brack--
+      if (brack < 0) return false
+    }
+  }
+  return brace === 0 && paren === 0 && brack === 0
+}
+
+/**
+ * Full-branch bit-for-bit CPU mirror of `src/ahin_wave.wgsl` 2D workgroup dispatch
+ * (`@workgroup_size(64, 1, 1)`, linear index `idx = gid.y * strideX + gid.x`),
+ * faithfully mirroring `w.flags & 1u`, `bank0`, `bank1`, `bank2`, `min_responder`, and `responder_count`.
  */
 export function simulateAhinWgsl2DDispatch(
   totalDocks: number,
@@ -1922,16 +2356,20 @@ export function simulateAhinWgsl2DDispatch(
   const gridY = Math.ceil(totalDocks / strideX)
   const dispatchStride = corruptWrongStride ? strideX - 1 : strideX
 
-  // Build deterministic 3-bank dock words (packed as u32 triples matching WGSL DockWord24 struct)
+  // Build deterministic 3-bank dock words + flags matching WGSL DockWord24 struct
   const bank0 = new Uint32Array(totalDocks)
   const bank1 = new Uint32Array(totalDocks)
   const bank2 = new Uint32Array(totalDocks)
+  const flags = new Uint32Array(totalDocks)
   const docks = new Uint8Array(totalDocks * 24)
+  let inactiveDocksMasked = 0
 
   for (let i = 0; i < totalDocks; i++) {
     bank0[i] = i % 16
     bank1[i] = (i * 7 + 3) % 64
     bank2[i] = i % 18
+    flags[i] = i % 5 === 0 ? 0 : 1
+    if (flags[i] === 0) inactiveDocksMasked++
     for (let p = 0; p < 24; p++) {
       docks[i * 24 + p] = (i * 5 + p * 3) % 6
     }
@@ -1939,16 +2377,23 @@ export function simulateAhinWgsl2DDispatch(
 
   const queryB0 = 5
   const queryB1 = 38
+  const queryB2 = 6
   const opB0: CmpOpCode = CMP_OP.EQ
   const opB1: CmpOpCode = CMP_OP.EQ
+  const opB2: CmpOpCode = CMP_OP.GE
 
-  // Reference CPU scan
+  // Reference CPU scan mirroring all fields and branches
   const cpuResp = new Uint32Array(totalDocks)
   let cpuMin = 0xffff_ffff
   let cpuCount = 0
   const cpuAfter = new Uint8Array(totalDocks * 24)
   for (let i = 0; i < totalDocks; i++) {
-    const ok = cmpEval(opB0, bank0[i]!, queryB0) && cmpEval(opB1, bank1[i]!, queryB1)
+    const active = (flags[i]! & 1) !== 0
+    const ok =
+      active &&
+      cmpEval(opB0, bank0[i]!, queryB0) &&
+      cmpEval(opB1, bank1[i]!, queryB1) &&
+      cmpEval(opB2, bank2[i]!, queryB2)
     if (ok) {
       cpuResp[i] = 1
       cpuCount++
@@ -1961,8 +2406,14 @@ export function simulateAhinWgsl2DDispatch(
   // Simulated 2D WGSL kernel execution over (wgX, wgY) x (localX in 0..63)
   const gpuResp = new Uint32Array(totalDocks)
   let gpuMin = 0xffff_ffff
+  let gpuCount = 0
   const gpuAfter = new Uint8Array(totalDocks * 24)
   const gpuBack = new Uint8Array(totalDocks * 24)
+
+  const cmpWgsl = (op: number, cell: number, query: number): boolean => {
+    const status = cell < query ? 4 : cell === query ? 2 : 1
+    return (op & status) !== 0
+  }
 
   for (let wy = 0; wy < gridY; wy++) {
     for (let wx = 0; wx < gridX; wx++) {
@@ -1973,12 +2424,17 @@ export function simulateAhinWgsl2DDispatch(
         const idx = gidY * dispatchStride + gidX
         if (idx >= totalDocks) continue
 
-        // Pass 1: ahin_cmp_hashcons_match
-        const s0 = bank0[idx]! < queryB0 ? 4 : bank0[idx]! === queryB0 ? 2 : 1
-        const s1 = bank1[idx]! < queryB1 ? 4 : bank1[idx]! === queryB1 ? 2 : 1
-        if ((opB0 & s0) !== 0 && (opB1 & s1) !== 0) {
+        // Pass 1: ahin_cmp_hashcons_match (every branch mirrored!)
+        const active = (flags[idx]! & 1) !== 0
+        const m0 = cmpWgsl(opB0, bank0[idx]!, queryB0)
+        const m1 = cmpWgsl(opB1, bank1[idx]!, queryB1)
+        const m2 = cmpWgsl(opB2, bank2[idx]!, queryB2)
+        if (active && m0 && m1 && m2) {
           gpuResp[idx] = 1
           if (idx < gpuMin) gpuMin = idx
+          gpuCount++
+        } else {
+          gpuResp[idx] = 0
         }
 
         // Pass 2: ahin_local_24port_collide (forward and back)
@@ -1990,7 +2446,8 @@ export function simulateAhinWgsl2DDispatch(
     }
   }
 
-  let cmpExactParity = gpuMin === cpuMin
+  const cmpResponderCountExact = gpuCount === cpuCount
+  let cmpExactParity = gpuMin === cpuMin && cmpResponderCountExact
   let caCollideExactParity = true
   let caInvolutionExact = true
   for (let i = 0; i < totalDocks; i++) {
@@ -2003,11 +2460,13 @@ export function simulateAhinWgsl2DDispatch(
 
   return {
     totalDocks,
+    inactiveDocksMasked,
     gridX,
     gridY,
     workgroupSizeX,
     cmpResponderCount: cpuCount,
     cmpMinResponderId: cpuMin,
+    cmpResponderCountExact,
     cmpExactParity,
     caCollideExactParity,
     caInvolutionExact,

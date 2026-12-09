@@ -41,13 +41,6 @@ struct GlobalMatchState {
 @group(0) @binding(4) var<storage, read> ports_in: array<u32>;
 @group(0) @binding(5) var<storage, read_write> ports_out: array<u32>;
 
-const LANE_SLOTS: array<array<u32, 6>, 4> = array<array<u32, 6>, 4>(
-  array<u32, 6>(0u, 3u, 4u, 7u, 8u, 11u),
-  array<u32, 6>(1u, 2u, 5u, 6u, 9u, 10u),
-  array<u32, 6>(20u, 23u, 16u, 19u, 12u, 15u),
-  array<u32, 6>(21u, 22u, 17u, 18u, 13u, 14u),
-);
-
 fn cmp_eval(op_code: u32, cell_val: u32, query_val: u32) -> bool {
   var status: u32 = 1u;
   if (cell_val < query_val) {
@@ -136,6 +129,31 @@ fn ahin_cmp_hashcons_match(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 }
 
+fn collide_lane_at(
+  base: u32,
+  s0: u32,
+  s1: u32,
+  s2: u32,
+  s3: u32,
+  s4: u32,
+  s5: u32,
+) {
+  let nxt: array<u32, 6> = collide_lane6(
+    ports_in[base + s0],
+    ports_in[base + s1],
+    ports_in[base + s2],
+    ports_in[base + s3],
+    ports_in[base + s4],
+    ports_in[base + s5],
+  );
+  ports_out[base + s0] = nxt[0u];
+  ports_out[base + s1] = nxt[1u];
+  ports_out[base + s2] = nxt[2u];
+  ports_out[base + s3] = nxt[3u];
+  ports_out[base + s4] = nxt[4u];
+  ports_out[base + s5] = nxt[5u];
+}
+
 @compute @workgroup_size(64, 1, 1)
 fn ahin_local_24port_collide(@builtin(global_invocation_id) gid: vec3<u32>) {
   if (gid.x >= params.stride_x) {
@@ -146,29 +164,10 @@ fn ahin_local_24port_collide(@builtin(global_invocation_id) gid: vec3<u32>) {
     return;
   }
 
+  // Explicitly unrolled 4 x 6-port lanes (zero dynamic indexing of const arrays; strict WGSL 1.0)
   let base: u32 = idx * 24u;
-  for (var lane: u32 = 0u; lane < 4u; lane = lane + 1u) {
-    let s0: u32 = LANE_SLOTS[lane][0u];
-    let s1: u32 = LANE_SLOTS[lane][1u];
-    let s2: u32 = LANE_SLOTS[lane][2u];
-    let s3: u32 = LANE_SLOTS[lane][3u];
-    let s4: u32 = LANE_SLOTS[lane][4u];
-    let s5: u32 = LANE_SLOTS[lane][5u];
-
-    let nxt: array<u32, 6> = collide_lane6(
-      ports_in[base + s0],
-      ports_in[base + s1],
-      ports_in[base + s2],
-      ports_in[base + s3],
-      ports_in[base + s4],
-      ports_in[base + s5],
-    );
-
-    ports_out[base + s0] = nxt[0u];
-    ports_out[base + s1] = nxt[1u];
-    ports_out[base + s2] = nxt[2u];
-    ports_out[base + s3] = nxt[3u];
-    ports_out[base + s4] = nxt[4u];
-    ports_out[base + s5] = nxt[5u];
-  }
+  collide_lane_at(base, 0u, 3u, 4u, 7u, 8u, 11u);
+  collide_lane_at(base, 1u, 2u, 5u, 6u, 9u, 10u);
+  collide_lane_at(base, 20u, 23u, 16u, 19u, 12u, 15u);
+  collide_lane_at(base, 21u, 22u, 17u, 18u, 13u, 14u);
 }

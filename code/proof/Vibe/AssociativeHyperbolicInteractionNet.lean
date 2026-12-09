@@ -162,6 +162,37 @@ def remapENode (f : Nat → Nat) : ENode → ENode
   | .num v => .num v
   | .op2 op l r => .op2 op (f l) (f r)
 
+/-- Lookup an expression in a content-addressed hash-cons memo table. -/
+def lookupExpr (e : AExpr) : List (AExpr × Int) → Option Int
+  | [] => none
+  | (k, v) :: rest => if k = e then some v else lookupExpr e rest
+
+/-- Soundness predicate for a hash-cons memo table: every cached entry equals `evalAExpr`. -/
+def MemoTableSound (tbl : List (AExpr × Int)) : Prop :=
+  ∀ k v, lookupExpr k tbl = some v → v = evalAExpr k
+
+/-- Explicit recursive hash-consed e-graph evaluator over arbitrary `AExpr` trees:
+    returns `(value, updatedTable, redexStepsExecuted)`. Whenever an `op2` sub-expression is
+    already present in the memo table, it reuses the cached value in `0` redex steps. -/
+def evalMemoExpr : AExpr → List (AExpr × Int) → Int × List (AExpr × Int) × Nat
+  | .num v, tbl => (v, tbl, 0)
+  | .op2 op l r, tbl =>
+    match lookupExpr (.op2 op l r) tbl with
+    | some v => (v, tbl, 0)
+    | none =>
+      let r1 := evalMemoExpr l tbl
+      let r2 := evalMemoExpr r r1.2.1
+      let v := evalAOp2 op r1.1 r2.1
+      (v, (.op2 op l r, v) :: r2.2.1, r1.2.2 + r2.2.2 + 1)
+
+/-- Hash-consed evaluation value of an arbitrary expression tree starting from an empty table. -/
+def hashConsEvalExpr (e : AExpr) : Int :=
+  (evalMemoExpr e []).1
+
+/-- Exact redex step count executed by `evalMemoExpr` on an arbitrary expression tree. -/
+def hashConsRedexSteps (e : AExpr) : Nat :=
+  (evalMemoExpr e []).2.2
+
 /-- Duplicated expression DAG of depth `d` whose unshared tree has `2^d - 1` binary redexes
     while containing strictly `d` distinct structural sub-expressions. -/
 def dupDagExpr (seed : Int) : Nat → AExpr
@@ -170,15 +201,59 @@ def dupDagExpr (seed : Int) : Nat → AExpr
     let sub := dupDagExpr seed d
     .op2 (if d % 2 = 0 then .add else .mod3) sub sub
 
-/-- Associative hash-consed evaluation of `dupDagExpr` executing strictly 1 redex per depth level. -/
-def hashConsEvalDupDag (seed : Int) : Nat → Int
-  | 0 => seed
-  | d + 1 =>
-    let v := hashConsEvalDupDag seed d
-    evalAOp2 (if d % 2 = 0 then .add else .mod3) v v
+private theorem lookupExpr_cons_eq (k : AExpr) (v : Int) (tbl : List (AExpr × Int)) :
+    lookupExpr k ((k, v) :: tbl) = some v := by
+  simp [lookupExpr]
 
-/-- Distinct redex evaluations executed by associative hash-consing on `dupDagExpr seed d`. -/
-def hashConsRedexSteps (d : Nat) : Nat := d
+private theorem evalMemoExpr_spec (e : AExpr) :
+    ∀ tbl : List (AExpr × Int), MemoTableSound tbl →
+      (evalMemoExpr e tbl).1 = evalAExpr e ∧
+      MemoTableSound (evalMemoExpr e tbl).2.1 ∧
+      (∀ k v, lookupExpr k tbl = some v → lookupExpr k (evalMemoExpr e tbl).2.1 = some v) ∧
+      (∀ op l r, e = .op2 op l r → lookupExpr e (evalMemoExpr e tbl).2.1 = some (evalAExpr e)) ∧
+      (evalMemoExpr e tbl).2.2 ≤ pointerRedexSteps e := by
+  induction e with
+  | num v =>
+    intro tbl hSound
+    refine ⟨rfl, hSound, fun _ _ h => h, ?_, Nat.le_refl 0⟩
+    intro op l r hEq; cases hEq
+  | op2 op l r ihl ihr =>
+    intro tbl hSound
+    unfold evalMemoExpr
+    cases hLook : lookupExpr (.op2 op l r) tbl with
+    | some v =>
+      have hv : v = evalAExpr (.op2 op l r) := hSound (.op2 op l r) v hLook
+      refine ⟨hv, hSound, fun _ _ h => h, ?_, Nat.zero_le _⟩
+      intro _ _ _ _
+      rw [hLook, hv]
+    | none =>
+      obtain ⟨hlVal, hlSound, hlMono, _, hlSteps⟩ := ihl tbl hSound
+      set r1 := evalMemoExpr l tbl
+      obtain ⟨hrVal, hrSound, hrMono, _, hrSteps⟩ := ihr r1.2.1 hlSound
+      set r2 := evalMemoExpr r r1.2.1
+      have hVal : evalAOp2 op r1.1 r2.1 = evalAExpr (.op2 op l r) := by
+        simp only [evalAExpr, hlVal, hrVal]
+      have hSound' : MemoTableSound ((.op2 op l r, evalAOp2 op r1.1 r2.1) :: r2.2.1) := by
+        intro k v hk
+        unfold lookupExpr at hk
+        split_ifs at hk with hke
+        · subst hke
+          exact (Option.some.inj hk).symm.trans hVal
+        · exact hrSound k v hk
+      have hMono' : ∀ k v, lookupExpr k tbl = some v →
+          lookupExpr k ((.op2 op l r, evalAOp2 op r1.1 r2.1) :: r2.2.1) = some v := by
+        intro k v hk
+        unfold lookupExpr
+        split_ifs with hke
+        · subst hke
+          rw [hLook] at hk
+          cases hk
+        · exact hrMono k v (hlMono k v hk)
+      refine ⟨hVal, hSound', hMono', ?_, ?_⟩
+      · intro _ _ _ _
+        rw [lookupExpr_cons_eq, hVal]
+      · change r1.2.2 + r2.2.2 + 1 ≤ pointerRedexSteps l + pointerRedexSteps r + 1
+        omega
 
 private theorem pointerRedexSteps_dupDag (seed : Int) :
     ∀ d : Nat, pointerRedexSteps (dupDagExpr seed d) + 1 = 2 ^ d
@@ -189,12 +264,30 @@ private theorem pointerRedexSteps_dupDag (seed : Int) :
     rw [Nat.pow_succ]
     omega
 
-private theorem hashConsEval_eq_evalAExpr (seed : Int) :
-    ∀ d : Nat, hashConsEvalDupDag seed d = evalAExpr (dupDagExpr seed d)
+private theorem hashConsRedexSteps_dupDag (seed : Int) :
+    ∀ d : Nat, hashConsRedexSteps (dupDagExpr seed d) = d
   | 0 => rfl
   | d + 1 => by
-    simp only [hashConsEvalDupDag, dupDagExpr, evalAExpr]
-    rw [hashConsEval_eq_evalAExpr seed d]
+    have ih := hashConsRedexSteps_dupDag seed d
+    unfold hashConsRedexSteps at ih ⊢
+    simp only [dupDagExpr, evalMemoExpr, lookupExpr]
+    set sub := dupDagExpr seed d
+    set r1 := evalMemoExpr sub []
+    have hEmptySound : MemoTableSound [] := fun _ _ h => by cases h
+    have hSpec := evalMemoExpr_spec sub [] hEmptySound
+    have hRightZero : (evalMemoExpr sub r1.2.1).2.2 = 0 := by
+      cases d with
+      | zero => rfl
+      | succ m =>
+        have hSubEq : sub = .op2 (if m % 2 = 0 then .add else .mod3) (dupDagExpr seed m) (dupDagExpr seed m) := rfl
+        have hHit : lookupExpr sub r1.2.1 = some (evalAExpr sub) :=
+          hSpec.2.2.2.1 _ _ _ hSubEq
+        have hEvalR : evalMemoExpr sub r1.2.1 = (evalAExpr sub, r1.2.1, 0) := by
+          conv_lhs => rw [hSubEq]
+          unfold evalMemoExpr
+          rw [← hSubEq, hHit]
+        rw [hEvalR]
+    omega
 
 private theorem linear_lt_pow2_sub1 : ∀ d : Nat, 2 ≤ d → d < 2 ^ d - 1
   | 0, h => by omega
@@ -215,10 +308,11 @@ private theorem linear_lt_pow2_sub1 : ∀ d : Nat, 2 ≤ d → d < 2 ^ d - 1
     2. Congruence closure soundness: whenever two e-classes `c1, c2` host identical canonical
        `ENode` structures in a sound e-graph, they have identical exact denotation (`val c1 = val c2`),
        and redirecting `c2 ↦ c1` across every e-node strictly preserves `SoundEGraph val`.
-    3. Exact semantic preservation and exponential duplicate-redex reduction on `dupDagExpr seed d`:
-       associative hash-consed evaluation matches pointer-only `evalAExpr` identically for all
-       `seed : Int` and `d : Nat`, pointer-only reduction performs `2^d - 1` binary redexes, and
-       associative hash-consing performs strictly fewer (`d < 2^d - 1`) for every `d ≥ 2`. -/
+    3. Exact semantic preservation and redex-count bounds for the explicit recursive memoized
+       e-graph evaluator `evalMemoExpr`: for EVERY `e : AExpr`, `hashConsEvalExpr e = evalAExpr e`
+       and `hashConsRedexSteps e ≤ pointerRedexSteps e`; and on maximally duplicated binary trees
+       `dupDagExpr seed d`, `hashConsRedexSteps (dupDagExpr seed d) = d`,
+       `pointerRedexSteps (dupDagExpr seed d) = 2^d - 1`, and `d < 2^d - 1` for every `d ≥ 2`. -/
 theorem thm_ahin_associative_hashcons_congruence_soundness :
     (∀ cell query : DockKey3,
       assocHashConsMatch cell query = true ↔
@@ -229,10 +323,13 @@ theorem thm_ahin_associative_hashcons_congruence_soundness :
       (c2, n) ∈ nodes →
       val c1 = val c2 ∧
       SoundEGraph val (nodes.map (fun p => (redirectClass c1 c2 p.1, remapENode (redirectClass c1 c2) p.2)))) ∧
-    (∀ (seed : Int) (d : Nat),
-      hashConsEvalDupDag seed d = evalAExpr (dupDagExpr seed d) ∧
-      pointerRedexSteps (dupDagExpr seed d) = 2 ^ d - 1 ∧
-      (2 ≤ d → hashConsRedexSteps d < pointerRedexSteps (dupDagExpr seed d))) := by
+    ((∀ e : AExpr,
+        hashConsEvalExpr e = evalAExpr e ∧
+        hashConsRedexSteps e ≤ pointerRedexSteps e) ∧
+     (∀ (seed : Int) (d : Nat),
+        hashConsRedexSteps (dupDagExpr seed d) = d ∧
+        pointerRedexSteps (dupDagExpr seed d) = 2 ^ d - 1 ∧
+        (2 ≤ d → hashConsRedexSteps (dupDagExpr seed d) < pointerRedexSteps (dupDagExpr seed d)))) := by
   refine ⟨?_, ?_, ?_⟩
   · intro cell query
     unfold assocHashConsMatch
@@ -257,26 +354,107 @@ theorem thm_ahin_associative_hashcons_congruence_soundness :
       dsimp only [remapENode, evalENode]
       rw [hRedVal l, hRedVal r]
       exact hSound (cls, .op2 op l r) hMem
-  · intro seed d
-    have hSteps := pointerRedexSteps_dupDag seed d
-    have hPowPos : 1 ≤ 2 ^ d := Nat.one_le_pow d 2 (by decide)
-    have hPtrEq : pointerRedexSteps (dupDagExpr seed d) = 2 ^ d - 1 := by omega
-    refine ⟨hashConsEval_eq_evalAExpr seed d, hPtrEq, ?_⟩
-    intro hd
-    rw [hPtrEq]
-    exact linear_lt_pow2_sub1 d hd
+  · refine ⟨?_, ?_⟩
+    · intro e
+      have hEmptySound : MemoTableSound [] := fun _ _ h => by cases h
+      have hSpec := evalMemoExpr_spec e [] hEmptySound
+      exact ⟨hSpec.1, hSpec.2.2.2.2⟩
+    · intro seed d
+      have hSteps := pointerRedexSteps_dupDag seed d
+      have hPowPos : 1 ≤ 2 ^ d := Nat.one_le_pow d 2 (by decide)
+      have hPtrEq : pointerRedexSteps (dupDagExpr seed d) = 2 ^ d - 1 := by omega
+      have hHcEq : hashConsRedexSteps (dupDagExpr seed d) = d := hashConsRedexSteps_dupDag seed d
+      refine ⟨hHcEq, hPtrEq, ?_⟩
+      intro hd
+      rw [hHcEq, hPtrEq]
+      exact linear_lt_pow2_sub1 d hd
 
 
 /-! ## Section 2: Dynamic Zero-Move 18-Cone Rebalancing (`MASC` Load Balancer) -/
 
-/-- A bank-restricted cone word rooted at downward cusp facet `rootFacet ∈ downwardCones`:
+/-- No two adjacent letters in a Coxeter generator word are equal (blocks direct `s_a s_a = 1` cancellations). -/
+def NoAdjRepeat : List (Fin 24) → Prop
+  | [] => True
+  | [_] => True
+  | a :: b :: rest => a ≠ b ∧ NoAdjRepeat (b :: rest)
+
+/-- Elementary right-angled Coxeter cancellation step `u ++ [a, a] ++ v ↦ u ++ v`. -/
+inductive CoxeterCancelStep : List (Fin 24) → List (Fin 24) → Prop
+  | cancel (u v : List (Fin 24)) (a : Fin 24) :
+      CoxeterCancelStep (u ++ [a, a] ++ v) (u ++ v)
+
+/-- Elementary right-angled Coxeter commutation swap `u ++ [a, b] ++ v ↦ u ++ [b, a] ++ v`
+    whenever `Vibe.adj24 a b = true`. -/
+inductive CoxeterCommStep : List (Fin 24) → List (Fin 24) → Prop
+  | swap (u v : List (Fin 24)) (a b : Fin 24) (hAdj : Vibe.adj24 a b = true) :
+      CoxeterCommStep (u ++ [a, b] ++ v) (u ++ [b, a] ++ v)
+
+/-- Commutation-equivalence closure generated by adjacent `s_a s_b = s_b s_a` swaps. -/
+inductive CoxeterCommEquiv : List (Fin 24) → List (Fin 24) → Prop
+  | refl (w : List (Fin 24)) : CoxeterCommEquiv w w
+  | step {w1 w2 w3 : List (Fin 24)} :
+      CoxeterCommStep w1 w2 → CoxeterCommEquiv w2 w3 → CoxeterCommEquiv w1 w3
+
+/-- A bank-restricted reduced cone word rooted at downward cusp facet `rootFacet ∈ downwardCones`:
     starts with `rootFacet`, walks strictly inside `bankDownwardCones (bankOf rootFacet)`,
-    and has no adjacent repeated generators (hence already Cartier-Foata reduced with 0
-    intra-bank commutations). -/
+    and satisfies `NoAdjRepeat w` (excluding trivial cancellations such as `[2, 2]` or `[3, 3]`). -/
 def IsBankRestrictedConeWord (rootFacet : Fin 24) (w : List (Fin 24)) : Prop :=
   rootFacet ∈ downwardCones ∧
   w.head? = some rootFacet ∧
-  (∀ g ∈ w, g ∈ bankDownwardCones (bankOf rootFacet))
+  (∀ g ∈ w, g ∈ bankDownwardCones (bankOf rootFacet)) ∧
+  NoAdjRepeat w
+
+private theorem noAdjRepeat_no_cancel :
+    ∀ (u v : List (Fin 24)) (a : Fin 24), ¬ NoAdjRepeat (u ++ [a, a] ++ v)
+  | [], v, a, h => by
+    simp only [List.nil_append, List.cons_append, NoAdjRepeat] at h
+    exact h.1 rfl
+  | x :: xs, v, a, h => by
+    have hTail : NoAdjRepeat (xs ++ [a, a] ++ v) := by
+      cases xs with
+      | nil =>
+        simp only [List.nil_append, List.cons_append, NoAdjRepeat] at h ⊢
+        exact h.2
+      | cons y ys =>
+        simp only [List.cons_append, NoAdjRepeat] at h ⊢
+        exact h.2
+    exact noAdjRepeat_no_cancel xs v a hTail
+
+private theorem bank_word_no_cancel (c : Fin 24) (w : List (Fin 24))
+    (hw : IsBankRestrictedConeWord c w) (w' : List (Fin 24)) :
+    ¬ CoxeterCancelStep w w' := by
+  intro hStep
+  cases hStep with
+  | cancel u v a => exact noAdjRepeat_no_cancel u v a hw.2.2.2
+
+private theorem bank_word_no_comm (c : Fin 24) (w : List (Fin 24))
+    (hw : IsBankRestrictedConeWord c w) (w' : List (Fin 24)) :
+    ¬ CoxeterCommStep w w' := by
+  intro hStep
+  cases hStep with
+  | swap u v a b hAdj =>
+    have haMem : a ∈ u ++ [a, b] ++ v := by simp
+    have hbMem : b ∈ u ++ [a, b] ++ v := by simp
+    have haSlot : a ∈ bankSlots (bankOf c) := by
+      have hm := Finset.mem_filter.mp (hw.2.2.1 a haMem)
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ a, hm.2⟩
+    have hbSlot : b ∈ bankSlots (bankOf c) := by
+      have hm := Finset.mem_filter.mp (hw.2.2.1 b hbMem)
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ b, hm.2⟩
+    by_cases hab : a = b
+    · subst hab
+      exact noAdjRepeat_no_cancel u v a hw.2.2.2
+    · have hFalse := (thm_htok_three_bank_24cell_partition_and_18_cones.2.2.2.1
+        (bankOf c) a b haSlot hbSlot hab).2
+      rw [hFalse] at hAdj
+      cases hAdj
+
+private theorem bank_word_commEquiv_singleton (c : Fin 24) (w : List (Fin 24))
+    (hw : IsBankRestrictedConeWord c w) (w' : List (Fin 24)) (hEq : CoxeterCommEquiv w w') :
+    w' = w := by
+  cases hEq with
+  | refl => rfl
+  | step hStep _ => exact False.elim (bank_word_no_comm c w hw _ hStep)
 
 /-- Maximum cone load (makespan in parallel waves) across all `18` downward cusp cones. -/
 def coneMaxLoad (load : Fin 18 → Nat) : Nat :=
@@ -285,6 +463,52 @@ def coneMaxLoad (load : Fin 18 → Nat) : Nat :=
 /-- Total load summed across all `18` downward cusp cones. -/
 def coneTotalLoad (load : Fin 18 → Nat) : Nat :=
   ∑ i : Fin 18, load i
+
+/-- Picks a minimum-load cone among all `18` downward cusp cones (deterministic tie-break). -/
+def minConeOf (load : Fin 18 → Nat) : Fin 18 :=
+  (List.finRange 18).foldl (fun best i => if load i < load best then i else best) ⟨0, by decide⟩
+
+/-- Maximum task size in a list of subtask weights. -/
+def maxTaskWeight : List Nat → Nat
+  | [] => 0
+  | t :: ts => max t (maxTaskWeight ts)
+
+/-- Live greedy LPT-style minimum-load cone assignment over an arbitrary task list. -/
+def greedyConeAssign : List Nat → (Fin 18 → Nat)
+  | [] => fun _ => 0
+  | t :: ts =>
+    let load := greedyConeAssign ts
+    let best := minConeOf load
+    fun i => if i = best then load i + t else load i
+
+private theorem foldl_min_le_init (l : List (Fin 18)) (f : Fin 18 → Nat) (init : Fin 18) :
+    f (l.foldl (fun best i => if f i < f best then i else best) init) ≤ f init := by
+  induction l generalizing init with
+  | nil => exact le_refl _
+  | cons hd tl ih =>
+    simp only [List.foldl_cons]
+    split_ifs with hlt
+    · exact le_trans (ih hd) (le_of_lt hlt)
+    · exact ih init
+
+private theorem foldl_min_le_mem (l : List (Fin 18)) (f : Fin 18 → Nat) (init : Fin 18)
+    (x : Fin 18) (hx : x ∈ l) :
+    f (l.foldl (fun best i => if f i < f best then i else best) init) ≤ f x := by
+  induction l generalizing init with
+  | nil => cases hx
+  | cons hd tl ih =>
+    simp only [List.foldl_cons]
+    rcases List.mem_cons.mp hx with rfl | htl
+    · split_ifs with hlt
+      · exact foldl_min_le_init tl f x
+      · exact le_trans (foldl_min_le_init tl f init) (by omega)
+    · split_ifs
+      · exact ih hd htl
+      · exact ih init htl
+
+private theorem minConeOf_le (load : Fin 18 → Nat) (j : Fin 18) :
+    load (minConeOf load) ≤ load j :=
+  foldl_min_le_mem (List.finRange 18) load ⟨0, by decide⟩ j (List.mem_finRange j)
 
 private theorem foldl_max_ge_init (l : List (Fin 18)) (f : Fin 18 → Nat) (init : Nat) :
     init ≤ l.foldl (fun acc i => max acc (f i)) init := by
@@ -319,6 +543,91 @@ private theorem foldl_max_le (l : List (Fin 18)) (f : Fin 18 → Nat) (init boun
     exact ih (max init (f hd))
       (Nat.max_le.mpr ⟨hInit, hAll hd List.mem_cons_self⟩)
       (fun x hx => hAll x (List.mem_cons_of_mem hd hx))
+
+private theorem greedyConeAssign_total (tasks : List Nat) :
+    coneTotalLoad (greedyConeAssign tasks) = tasks.sum := by
+  induction tasks with
+  | nil =>
+    unfold coneTotalLoad greedyConeAssign
+    simp
+  | cons t ts ih =>
+    unfold coneTotalLoad greedyConeAssign
+    set L := greedyConeAssign ts
+    set best := minConeOf L
+    have hSplit :
+        (∑ i : Fin 18, if i = best then L i + t else L i) =
+        (∑ i : Fin 18, L i) + (∑ i : Fin 18, if i = best then t else 0) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl (fun i _ => ?_)
+      split_ifs <;> omega
+    rw [hSplit, Finset.sum_ite_eq']
+    simp only [Finset.mem_univ, ↓reduceIte]
+    unfold coneTotalLoad at ih
+    simp only [List.sum_cons]
+    omega
+
+private theorem greedyConeAssign_graham_bound (tasks : List Nat) :
+    18 * coneMaxLoad (greedyConeAssign tasks) ≤ tasks.sum + 17 * maxTaskWeight tasks := by
+  induction tasks with
+  | nil =>
+    have hMax0 : coneMaxLoad (greedyConeAssign []) = 0 := by
+      apply Nat.le_antisymm
+      · exact foldl_max_le (List.finRange 18) (greedyConeAssign []) 0 0 (le_refl 0) (fun _ _ => le_refl 0)
+      · exact Nat.zero_le _
+    rw [hMax0]
+    simp [maxTaskWeight]
+  | cons t ts ih =>
+    set L := greedyConeAssign ts
+    set best := minConeOf L
+    set L' := fun i : Fin 18 => if i = best then L i + t else L i
+    have hMinSum : 18 * L best ≤ coneTotalLoad L := by
+      unfold coneTotalLoad
+      calc 18 * L best
+          = ∑ _i : Fin 18, L best := by
+            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+            simp only [smul_eq_mul]
+        _ ≤ ∑ i : Fin 18, L i := Finset.sum_le_sum (fun i _ => minConeOf_le L i)
+    have hTot : coneTotalLoad L = ts.sum := greedyConeAssign_total ts
+    have hElemBound : ∀ i : Fin 18, 18 * L' i ≤ (t :: ts).sum + 17 * maxTaskWeight (t :: ts) := by
+      intro i
+      simp only [List.sum_cons, maxTaskWeight]
+      by_cases hi : i = best
+      · subst hi
+        have hL' : L' best = L best + t := by simp [L']
+        rw [hL']
+        have htLe : t ≤ max t (maxTaskWeight ts) := Nat.le_max_left _ _
+        omega
+      · have hL' : L' i = L i := by simp [L', hi]
+        rw [hL']
+        have hLeMax : L i ≤ coneMaxLoad L := coneMaxLoad_ge L i
+        have hmLe : maxTaskWeight ts ≤ max t (maxTaskWeight ts) := Nat.le_max_right _ _
+        omega
+    have hMaxLe : ∃ m : Fin 18, coneMaxLoad L' = L' m := by
+      have hFold : ∀ (l : List (Fin 18)) (init : Nat),
+          (∃ m : Fin 18, l.foldl (fun acc i => max acc (L' i)) init = L' m) ∨
+          l.foldl (fun acc i => max acc (L' i)) init = init := by
+        intro l
+        induction l with
+        | nil => intro init; exact Or.inr rfl
+        | cons hd tl ihtl =>
+          intro init
+          simp only [List.foldl_cons]
+          rcases ihtl (max init (L' hd)) with ⟨m, hm⟩ | hEq
+          · exact Or.inl ⟨m, hm⟩
+          · by_cases hCmp : init ≤ L' hd
+            · left; exact ⟨hd, by rw [hEq, Nat.max_eq_right hCmp]⟩
+            · right; rw [hEq, Nat.max_eq_left (by omega)]
+      rcases hFold (List.finRange 18) 0 with ⟨m, hm⟩ | hZero
+      · exact ⟨m, hm⟩
+      · refine ⟨⟨0, by decide⟩, ?_⟩
+        have hGe := coneMaxLoad_ge L' ⟨0, by decide⟩
+        unfold coneMaxLoad at hGe ⊢
+        rw [hZero] at hGe ⊢
+        omega
+    rcases hMaxLe with ⟨m, hm⟩
+    change 18 * coneMaxLoad L' ≤ (t :: ts).sum + 17 * maxTaskWeight (t :: ts)
+    rw [hm]
+    exact hElemBound m
 
 /-- Concrete 6-hot-cone skewed workload: cones `0..5` carry `3 * q` work units each (`18 * q` total),
     while cones `6..17` are idle (`0` work units). -/
@@ -362,16 +671,20 @@ private theorem rebalanced18_max (q : Nat) :
 /-- **Headline Theorem 2 (`thm_ahin_dynamic_cone_rebalance_zero_collision`):**
     Bridged directly to `Vibe.HyperbolicTreeOfKnowledge` and `Vibe.CuspGrowth`:
     1. Zero cross-cone Coxeter word collisions under dynamic zero-move re-rooting across
-       `DOWNWARD_CUSP_18`: for ANY two distinct target downward cones `c1 ≠ c2` (`c1, c2 ∈ downwardCones`),
-       ANY two bank-restricted cone words `w1, w2` satisfy `w1 ≠ w2`, words from distinct 16-cell banks
-       have completely disjoint generator supports (blocking cross-bank `s_a s_b = s_b s_a` collisions),
-       and words inside the same 16-cell bank share zero intra-bank commutation edges (`adj24 = false`)
-       while differing at their unique root letter `c1 ≠ c2`.
+       `DOWNWARD_CUSP_18`: every `IsBankRestrictedConeWord c w` enforces `NoAdjRepeat w` (rejecting
+       cancellations like `[2, 2]` and `[3, 3]`), admits zero `CoxeterCancelStep`s and zero
+       `CoxeterCommStep`s (its commutation-equivalence class is the singleton `{w}`), and for ANY
+       two distinct downward cones `c1 ≠ c2`, ANY reduced bank-restricted words `w1, w2` satisfy
+       `w1 ≠ w2` and `¬ CoxeterCommEquiv w1 w2`, with disjoint supports across distinct banks and
+       `adj24 = false` within the same bank.
     2. Zero-move subtree code conservation: re-grafting any valid relative subtree `I` under any
        target prefix `p` preserves exact active cardinality `(graftImages B L p I).card = I.card`.
-    3. Exact 18-cone makespan lower bound `coneTotalLoad load ≤ 18 * coneMaxLoad load` for EVERY load
-       vector `load : Fin 18 → Nat`, plus the constructive 6-hot-cone skewed-to-balanced witness proving
-       identical total work `18 * q` with a strict 3x makespan drop `coneMaxLoad (rebalanced18Load q) = q < 3 * q = coneMaxLoad (skewedHot6Load q)`
+    3. Universal 18-cone makespan lower bound `coneTotalLoad load ≤ 18 * coneMaxLoad load` AND
+       universal Graham makespan upper bound for the live greedy LPT cone balancer `greedyConeAssign`:
+       for EVERY task list `tasks : List Nat`, `coneTotalLoad (greedyConeAssign tasks) = tasks.sum`
+       and `18 * coneMaxLoad (greedyConeAssign tasks) ≤ tasks.sum + 17 * maxTaskWeight tasks`.
+    4. Constructive 6-hot-cone skewed-to-balanced witness proving identical total work `18 * q` with
+       a strict 3x makespan drop `coneMaxLoad (rebalanced18Load q) = q < 3 * q = coneMaxLoad (skewedHot6Load q)`
        for every `q ≥ 1`. -/
 theorem thm_ahin_dynamic_cone_rebalance_zero_collision :
     (∀ (c1 c2 : Fin 24) (w1 w2 : List (Fin 24)),
@@ -379,26 +692,39 @@ theorem thm_ahin_dynamic_cone_rebalance_zero_collision :
       IsBankRestrictedConeWord c1 w1 →
       IsBankRestrictedConeWord c2 w2 →
       w1 ≠ w2 ∧
+      ¬ CoxeterCommEquiv w1 w2 ∧
+      (∀ w', ¬ CoxeterCancelStep w1 w' ∧ ¬ CoxeterCommStep w1 w') ∧
       (bankOf c1 ≠ bankOf c2 → ∀ g : Fin 24, g ∈ w1 → g ∉ w2) ∧
       (bankOf c1 = bankOf c2 → ∀ a ∈ w1, ∀ b ∈ w2, a ≠ b → Vibe.adj24 a b = false)) ∧
+    (¬ IsBankRestrictedConeWord ⟨2, by decide⟩ [⟨2, by decide⟩, ⟨2, by decide⟩] ∧
+     ¬ IsBankRestrictedConeWord ⟨3, by decide⟩ [⟨3, by decide⟩, ⟨3, by decide⟩]) ∧
     (∀ (B L : Nat) (_hB : 2 ≤ B) (p : List Nat) (I : Finset (List Nat)),
       ValidPath B L p →
       (∀ q ∈ I, ValidPath B (L - p.length) q) →
       (graftImages B L p I).card = I.card) ∧
-    (∀ load : Fin 18 → Nat, coneTotalLoad load ≤ 18 * coneMaxLoad load) ∧
+    ((∀ load : Fin 18 → Nat, coneTotalLoad load ≤ 18 * coneMaxLoad load) ∧
+     (∀ tasks : List Nat,
+        coneTotalLoad (greedyConeAssign tasks) = tasks.sum ∧
+        18 * coneMaxLoad (greedyConeAssign tasks) ≤ tasks.sum + 17 * maxTaskWeight tasks)) ∧
     (∀ q : Nat, 1 ≤ q →
       coneTotalLoad (skewedHot6Load q) = coneTotalLoad (rebalanced18Load q) ∧
       coneMaxLoad (skewedHot6Load q) = 3 * q ∧
       coneMaxLoad (rebalanced18Load q) = q ∧
       coneMaxLoad (rebalanced18Load q) < coneMaxLoad (skewedHot6Load q)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro c1 c2 w1 w2 hne ⟨hc1, hh1, hb1⟩ ⟨hc2, hh2, hb2⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro c1 c2 w1 w2 hne hw1 hw2
+    rcases hw1 with ⟨hc1, hh1, hb1, hnr1⟩
+    rcases hw2 with ⟨hc2, hh2, hb2, hnr2⟩
+    have hw1Full : IsBankRestrictedConeWord c1 w1 := ⟨hc1, hh1, hb1, hnr1⟩
     have hwNe : w1 ≠ w2 := by
       intro hEq
       rw [hEq] at hh1
       rw [hh1] at hh2
       exact hne (Option.some.inj hh2)
-    refine ⟨hwNe, ?_, ?_⟩
+    have hNotComm : ¬ CoxeterCommEquiv w1 w2 := by
+      intro hCE
+      exact hwNe (bank_word_commEquiv_singleton c1 w1 hw1Full w2 hCE).symm
+    refine ⟨hwNe, hNotComm, fun w' => ⟨bank_word_no_cancel c1 w1 hw1Full w', bank_word_no_comm c1 w1 hw1Full w'⟩, ?_, ?_⟩
     · intro hBankNe
       exact (thm_htok_three_bank_24cell_partition_and_18_cones.2.2.2.2.2.2.1.2.2.2.2
         (bankOf c1) (bankOf c2) w1 w2 hBankNe hb1 hb2).1
@@ -412,6 +738,9 @@ theorem thm_ahin_dynamic_cone_rebalance_zero_collision :
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ b, hm.2⟩
       exact (thm_htok_three_bank_24cell_partition_and_18_cones.2.2.2.1
         (bankOf c1) a b haSlot hbSlot hab).2
+  · constructor
+    · intro h; exact h.2.2.2.1 rfl
+    · intro h; exact h.2.2.2.1 rfl
   · intro B L hB p I hp hI
     unfold graftImages
     apply Finset.card_image_of_injOn
@@ -431,7 +760,8 @@ theorem thm_ahin_dynamic_cone_rebalance_zero_collision :
     have hAppEq : p ++ q1 = p ++ q2 :=
       (thm_htok_potter_structure_code_range_containment B L hB).2.1 (p ++ q1) (p ++ q2) hV1 hV2 hEq
     exact List.append_cancel_left hAppEq
-  · intro load
+  · refine ⟨?_, fun tasks => ⟨greedyConeAssign_total tasks, greedyConeAssign_graham_bound tasks⟩⟩
+    intro load
     unfold coneTotalLoad
     calc ∑ i : Fin 18, load i
         ≤ ∑ _i : Fin 18, coneMaxLoad load :=
@@ -989,28 +1319,210 @@ def bennettInverse (readOut : Net → Int) (sched : List MachineAction)
   let res := readOut Sfwd.net
   (revRun sched.length Sfwd, out - res)
 
-/-- Exact peak checkpoint count `k + 1` of 2-way `k`-level recursive Bennett pebbling over `2^k` stages. -/
-def bennettPeakCheckpoints (k : Nat) : Nat := k + 1
+/-- Atomic reversible Bennett pebble-game action: place or uncompute stage `s -> s + 1`. -/
+inductive PebbleOp where
+  | place (stage : Nat)
+  | remove (stage : Nat)
+  deriving DecidableEq, Repr
 
-/-- Exact step count `3^k` of 2-way `k`-level recursive Bennett pebbling over `2^k` stages. -/
-def bennettTotalPebbleSteps : Nat → Nat
-  | 0 => 1
-  | k + 1 => 3 * bennettTotalPebbleSteps k
+mutual
+/-- Recursive 2-way `k`-level Bennett forward pebbling schedule over `2^k` stages. -/
+def bennettPebbleOps : Nat → Nat → List PebbleOp
+  | 0, start => [.place start]
+  | lvl + 1, start =>
+    let half := 2 ^ lvl
+    bennettPebbleOps lvl start ++
+    bennettPebbleOps lvl (start + half) ++
+    bennettUnpebbleOps lvl start
 
-private theorem bennettTotalPebbleSteps_eq_pow3 : ∀ k : Nat, bennettTotalPebbleSteps k = 3 ^ k
-  | 0 => rfl
-  | k + 1 => by
-    rw [bennettTotalPebbleSteps, bennettTotalPebbleSteps_eq_pow3 k, Nat.pow_succ]
-    ring
+/-- Recursive 2-way `k`-level Bennett reverse unpebbling schedule over `2^k` stages. -/
+def bennettUnpebbleOps : Nat → Nat → List PebbleOp
+  | 0, start => [.remove start]
+  | lvl + 1, start =>
+    let half := 2 ^ lvl
+    bennettPebbleOps lvl start ++
+    bennettUnpebbleOps lvl (start + half) ++
+    bennettUnpebbleOps lvl start
+end
+
+/-- Live state of the reversible pebble game: active intermediate pebbles (`Finset Nat`),
+    maximum simultaneous pebble count observed so far, and strict precondition validity flag. -/
+structure PebbleState where
+  active : Finset Nat
+  peak : Nat
+  valid : Bool
+  deriving DecidableEq
+
+/-- Single reversible pebble transition enforcing strict Bennett preconditions:
+    - `place s` requires input `s = 0 ∨ s ∈ active` and target `s + 1 ∉ active`.
+    - `remove s` requires input `s = 0 ∨ s ∈ active` and target `s + 1 ∈ active`. -/
+def stepPebbleOp (st : PebbleState) : PebbleOp → PebbleState
+  | .place s =>
+    let preOk := decide (s = 0 ∨ s ∈ st.active) && decide (s + 1 ∉ st.active)
+    let act' := insert (s + 1) st.active
+    ⟨act', max st.peak act'.card, st.valid && preOk⟩
+  | .remove s =>
+    let preOk := decide (s = 0 ∨ s ∈ st.active) && decide (s + 1 ∈ st.active)
+    let act' := st.active.erase (s + 1)
+    ⟨act', st.peak, st.valid && preOk⟩
+
+/-- Execute an entire schedule of reversible pebble operations left-to-right. -/
+def runPebbleOps (ops : List PebbleOp) (st : PebbleState) : PebbleState :=
+  ops.foldl stepPebbleOp st
+
+/-- Exact peak intermediate checkpoint count measured by executing the full `k`-level Bennett
+    pebble + unpebble schedule on `2^k` stages from empty active set `∅`. -/
+def bennettPeakCheckpoints (k : Nat) : Nat :=
+  (runPebbleOps (bennettPebbleOps k 0 ++ bennettUnpebbleOps k 0) ⟨∅, 0, true⟩).peak
+
+/-- Exact forward pebble step count measured from the generated `k`-level schedule. -/
+def bennettTotalPebbleSteps (k : Nat) : Nat :=
+  (bennettPebbleOps k 0).length
+
+private theorem runPebbleOps_append (ops1 ops2 : List PebbleOp) (st : PebbleState) :
+    runPebbleOps (ops1 ++ ops2) st = runPebbleOps ops2 (runPebbleOps ops1 st) :=
+  List.foldl_append
+
+private theorem bennettOps_length :
+    ∀ k start : Nat,
+      (bennettPebbleOps k start).length = 3 ^ k ∧
+      (bennettUnpebbleOps k start).length = 3 ^ k
+  | 0, _ => ⟨rfl, rfl⟩
+  | k + 1, start => by
+    have ih1 := bennettOps_length k start
+    have ih2 := bennettOps_length k (start + 2 ^ k)
+    simp only [bennettPebbleOps, bennettUnpebbleOps, List.length_append, ih1.1, ih1.2, ih2.1, ih2.2]
+    rw [Nat.pow_succ]
+    constructor <;> omega
+
+private theorem bennettOps_exec_spec :
+    ∀ (k : Nat) (start p : Nat) (bg : Finset Nat),
+      (start = 0 ∨ start ∈ bg) →
+      (∀ x ∈ bg, ¬ (start < x ∧ x ≤ start + 2 ^ k)) →
+      (runPebbleOps (bennettPebbleOps k start) ⟨bg, p, true⟩ =
+        ⟨insert (start + 2 ^ k) bg, max p (bg.card + k + 1), true⟩) ∧
+      (bg.card + 1 ≤ p →
+        runPebbleOps (bennettUnpebbleOps k start) ⟨insert (start + 2 ^ k) bg, p, true⟩ =
+        ⟨bg, max p (bg.card + k + 1), true⟩)
+  | 0, start, p, bg, hStart, hDisj => by
+    have hNotMem : start + 1 ∉ bg := by
+      intro hIn
+      exact hDisj (start + 1) hIn ⟨by omega, by simp⟩
+    have hCardIns : (insert (start + 1) bg).card = bg.card + 1 :=
+      Finset.card_insert_of_notMem hNotMem
+    have hStartIns : start = 0 ∨ start ∈ insert (start + 1) bg :=
+      hStart.imp id (fun h => Finset.mem_insert_of_mem h)
+    constructor
+    · simp only [bennettPebbleOps, runPebbleOps, List.foldl_cons, List.foldl_nil, stepPebbleOp,
+                 Nat.pow_zero, hCardIns, hStart, hNotMem, not_false_eq_true, decide_true, Bool.and_self,
+                 Nat.add_zero]
+    · intro hP
+      simp only [bennettUnpebbleOps, runPebbleOps, List.foldl_cons, List.foldl_nil, stepPebbleOp,
+                 Nat.pow_zero, hStartIns, Finset.mem_insert_self, decide_true, Bool.and_self,
+                 Finset.erase_insert hNotMem]
+      have hMax : max p (bg.card + 0 + 1) = p := by omega
+      rw [hMax]
+  | k + 1, start, p, bg, hStart, hDisj => by
+    set half := 2 ^ k
+    have hPow2 : 2 ^ (k + 1) = half + half := by
+      dsimp only [half]; rw [Nat.pow_succ]; omega
+    have hHalfPos : 1 ≤ half := Nat.one_le_pow k 2 (by decide)
+    have hDisjL : ∀ x ∈ bg, ¬ (start < x ∧ x ≤ start + half) := by
+      intro x hx ⟨h1, h2⟩
+      exact hDisj x hx ⟨h1, by omega⟩
+    have hNotMid : start + half ∉ bg := by
+      intro hIn; exact hDisjL (start + half) hIn ⟨by omega, by omega⟩
+    have hNotEnd : start + 2 ^ (k + 1) ∉ bg := by
+      intro hIn; exact hDisj (start + 2 ^ (k + 1)) hIn ⟨by omega, by omega⟩
+    have hCardMid : (insert (start + half) bg).card = bg.card + 1 :=
+      Finset.card_insert_of_notMem hNotMid
+    have hCardEnd : (insert (start + 2 ^ (k + 1)) bg).card = bg.card + 1 :=
+      Finset.card_insert_of_notMem hNotEnd
+    have hDisjR : ∀ x ∈ insert (start + half) bg, ¬ (start + half < x ∧ x ≤ start + half + half) := by
+      intro x hx ⟨h1, h2⟩
+      rcases Finset.mem_insert.mp hx with rfl | hbg
+      · omega
+      · exact hDisj x hbg ⟨by omega, by omega⟩
+    have hDisjEndL : ∀ x ∈ insert (start + 2 ^ (k + 1)) bg, ¬ (start < x ∧ x ≤ start + half) := by
+      intro x hx ⟨h1, h2⟩
+      rcases Finset.mem_insert.mp hx with rfl | hbg
+      · omega
+      · exact hDisjL x hbg ⟨h1, h2⟩
+    have hStartEnd : start = 0 ∨ start ∈ insert (start + 2 ^ (k + 1)) bg :=
+      hStart.imp id (fun h => Finset.mem_insert_of_mem h)
+    have hStartMid : start + half = 0 ∨ start + half ∈ insert (start + half) bg :=
+      Or.inr (Finset.mem_insert_self _ _)
+    have hEndEq : start + half + half = start + 2 ^ (k + 1) := by omega
+    constructor
+    · -- Forward `bennettPebbleOps (k + 1) start`
+      simp only [bennettPebbleOps, runPebbleOps_append]
+      have h1 := (bennettOps_exec_spec k start p bg hStart hDisjL).1
+      rw [h1]
+      set p1 := max p (bg.card + k + 1)
+      have h2 := (bennettOps_exec_spec k (start + half) p1 (insert (start + half) bg) hStartMid hDisjR).1
+      rw [h2, hCardMid, hEndEq, Finset.insert_comm]
+      set p2 := max p1 (bg.card + 1 + k + 1)
+      have hP2 : (insert (start + 2 ^ (k + 1)) bg).card + 1 ≤ p2 := by
+        rw [hCardEnd]; dsimp only [p2, p1]; omega
+      have h3 := (bennettOps_exec_spec k start p2 (insert (start + 2 ^ (k + 1)) bg) hStartEnd hDisjEndL).2 hP2
+      rw [h3, hCardEnd]
+      have hPeakEq : max p2 (bg.card + 1 + k + 1) = max p (bg.card + (k + 1) + 1) := by
+        dsimp only [p2, p1]; omega
+      rw [hPeakEq]
+    · -- Reverse `bennettUnpebbleOps (k + 1) start`
+      intro hP
+      simp only [bennettUnpebbleOps, runPebbleOps_append]
+      have h1 := (bennettOps_exec_spec k start p (insert (start + 2 ^ (k + 1)) bg) hStartEnd hDisjEndL).1
+      rw [h1, hCardEnd, Finset.insert_comm]
+      set p1 := max p (bg.card + 1 + k + 1)
+      have hP1 : (insert (start + half) bg).card + 1 ≤ p1 := by
+        rw [hCardMid]; dsimp only [p1]; omega
+      have h2 := (bennettOps_exec_spec k (start + half) p1 (insert (start + half) bg) hStartMid hDisjR).2 hP1
+      rw [← hEndEq]
+      rw [h2, hCardMid]
+      set p2 := max p1 (bg.card + 1 + k + 1)
+      have hP2 : bg.card + 1 ≤ p2 := by dsimp only [p2, p1]; omega
+      have h3 := (bennettOps_exec_spec k start p2 bg hStart hDisjL).2 hP2
+      rw [h3]
+      have hPeakEq : max p2 (bg.card + k + 1) = max p (bg.card + (k + 1) + 1) := by
+        dsimp only [p2, p1]; omega
+      rw [hPeakEq]
+
+private theorem bennettFullRun_spec (k : Nat) :
+    runPebbleOps (bennettPebbleOps k 0 ++ bennettUnpebbleOps k 0) ⟨∅, 0, true⟩ =
+      ⟨∅, k + 1, true⟩ := by
+  rw [runPebbleOps_append]
+  have hStart : (0 : Nat) = 0 ∨ (0 : Nat) ∈ (∅ : Finset Nat) := Or.inl rfl
+  have hDisj : ∀ x ∈ (∅ : Finset Nat), ¬ (0 < x ∧ x ≤ 0 + 2 ^ k) := fun _ hx => by cases hx
+  have h1 := (bennettOps_exec_spec k 0 0 ∅ hStart hDisj).1
+  rw [h1]
+  have hP : (∅ : Finset Nat).card + 1 ≤ max 0 ((∅ : Finset Nat).card + k + 1) := by simp
+  have h2 := (bennettOps_exec_spec k 0 (max 0 ((∅ : Finset Nat).card + k + 1)) ∅ hStart hDisj).2 hP
+  rw [h2]
+  simp only [Finset.card_empty, Nat.zero_add]
+  have hM : max (max 0 (k + 1)) (k + 1) = k + 1 := by omega
+  rw [hM]
+
+private theorem bennettPeakCheckpoints_eq (k : Nat) :
+    bennettPeakCheckpoints k = k + 1 := by
+  unfold bennettPeakCheckpoints
+  rw [bennettFullRun_spec k]
+
+private theorem bennettTotalPebbleSteps_eq_pow3 (k : Nat) :
+    bennettTotalPebbleSteps k = 3 ^ k :=
+  (bennettOps_length k 0).1
 
 private theorem bennettPeak_lt_naive : ∀ k : Nat, 3 ≤ k → bennettPeakCheckpoints k < 2 ^ k
   | 0, h => by omega
   | 1, h => by omega
   | 2, h => by omega
-  | 3, _ => by decide
+  | 3, _ => by
+    rw [bennettPeakCheckpoints_eq 3]
+    decide
   | k + 4, _ => by
     have ih := bennettPeak_lt_naive (k + 3) (by omega)
-    unfold bennettPeakCheckpoints at ih ⊢
+    rw [bennettPeakCheckpoints_eq (k + 3)] at ih
+    rw [bennettPeakCheckpoints_eq (k + 4)]
     have hPow : 2 ^ (k + 4) = 2 * 2 ^ (k + 3) := by rw [Nat.pow_succ]; ring
     omega
 
@@ -1022,9 +1534,12 @@ private theorem bennettPeak_lt_naive : ∀ k : Nat, 3 ≤ k → bennettPeakCheck
        unchanged and every intermediate outward cusp record reclaimed) while storing `out + readOut (fwdRun sched S).net`.
     2. Exact two-sided bijectivity: `bennettInverse` is BOTH a left inverse and a right inverse of
        `bennettExecute` on every valid state `(S, out)`.
-    3. Exact recursive Bennett pebbling space-vs-time law: `bennettPeakCheckpoints k = k + 1`,
-       `bennettTotalPebbleSteps k = 3^k`, strictly sublinear peak wake `k + 1 < 2^k` for every `k ≥ 3`,
-       and unconditional `{3,4,3,4}` cusp headroom `18^D ≤ Vibe.cuspShell D` at every radial shell `D`. -/
+    3. Exact executable recursive Bennett pebbling invariant (proved by induction over live `runPebbleOps`
+       execution, NOT hardcoded): for EVERY `k`, running `bennettPebbleOps k 0 ++ bennettUnpebbleOps k 0`
+       satisfies EVERY pebble precondition (`valid = true`), ends with `0` residual pebbles (`active = ∅`),
+       achieves exact peak `bennettPeakCheckpoints k = k + 1` in `bennettTotalPebbleSteps k = 3^k`
+       forward stages (`3^k` reverse stages), and beats naive `2^k` linear space (`k + 1 < 2^k`) for
+       every `k ≥ 3`, inside unconditional `{3,4,3,4}` cusp headroom `18^D ≤ Vibe.cuspShell D`. -/
 theorem thm_ahin_bennett_pebbling_wake_reclamation_bijective :
     (∀ (readOut : Net → Int) (sched : List MachineAction) (S : ReversibleMachine) (out : Int),
       ValidNet S.net → ValidSchedule sched S →
@@ -1034,8 +1549,10 @@ theorem thm_ahin_bennett_pebbling_wake_reclamation_bijective :
       bennettInverse readOut sched (bennettExecute readOut sched (S, out)) = (S, out) ∧
       bennettExecute readOut sched (bennettInverse readOut sched (S, out)) = (S, out)) ∧
     (∀ k : Nat,
+      runPebbleOps (bennettPebbleOps k 0 ++ bennettUnpebbleOps k 0) ⟨∅, 0, true⟩ = ⟨∅, k + 1, true⟩ ∧
       bennettPeakCheckpoints k = k + 1 ∧
       bennettTotalPebbleSteps k = 3 ^ k ∧
+      (bennettUnpebbleOps k 0).length = 3 ^ k ∧
       (3 ≤ k → bennettPeakCheckpoints k < 2 ^ k)) ∧
     (∀ D : Nat, 18 ^ D ≤ Vibe.cuspShell D) := by
   refine ⟨?_, ?_, Vibe.thm_unconditional_cusp_shell_exp⟩
@@ -1052,7 +1569,8 @@ theorem thm_ahin_bennett_pebbling_wake_reclamation_bijective :
       rw [hRew]
       exact Prod.ext hRew (by omega)
   · intro k
-    exact ⟨rfl, bennettTotalPebbleSteps_eq_pow3 k, bennettPeak_lt_naive k⟩
+    exact ⟨bennettFullRun_spec k, bennettPeakCheckpoints_eq k, bennettTotalPebbleSteps_eq_pow3 k,
+           (bennettOps_length k 0).2, bennettPeak_lt_naive k⟩
 
 
 /-! ## Section 5: Bounded Local 24-Port Cellular-Automaton Interaction-Combinator Fragment -/

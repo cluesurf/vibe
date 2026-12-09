@@ -8,6 +8,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Rat.Defs
 public import Vibe.CuspGrowth
 public import Vibe.HyperbolicTreeOfKnowledge
+public import Vibe.RACGCartierFoataBijectionAndCensus
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -18,8 +19,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Deterministic Hyperbolic Vector Index, Three-Bank Prefix Filter, and Balanced-Ternary `E₈` Quantizer
 
-Scope: Constructive proofs of five foundational systems invariants: (1) exact doubled-integer `E₈` characterization `IsE8Doubled u <-> IsE8Rat (u / 2)`, exact `240 = 112 + 128` norm-8 minimal doubled vectors, and constructive `E₈` Voronoi covering-radius-squared bound `R(E₈)² <= 1 < 2 = R(ℤ⁸)²` over `ℚ⁸` at equal covolume, (2) exact injective 48-bit packing of three 8-trit 16-cell banks into `u64` / `Fin (3^24)` with `0` cross-bank slot interference and strictly `0` false negatives at Tier-0, Tier-1, and Tier-2 bridged to `Vibe.HyperbolicTreeOfKnowledge`, (3) exact `O(1)` single-word three-bank LCA depth upper-bound soundness for arbitrary hierarchical paths and prefix hashers, (4) exact `3⁵ = 243 < 256` bijection of 5 balanced trits into a single byte and exact equivalence of multiplication-free `add/sub/skip` balanced-ternary dot products with standard integer inner products, and (5) constructive strict distance-decreasing, stretch-1, loop-free termination of zero-table Cartier-Foata routing on `{3,4,3,4}` bridged to `Vibe.CuspGrowth` (`cuspShell D >= 18^D`) and `Vibe.HyperbolicTreeOfKnowledge` (`18` downward cusp cones).
-Does not prove: Empirical recall@10 curves on high-dimensional isotropic vector workloads, hardware SIMD throughput latencies, probabilistic Bloom filter false-positive rates, or neural-network perplexity curves under 1.58-bit weight quantization.
+Scope: Constructive proofs of five foundational systems invariants: (1) exact doubled-integer `E₈` characterization `IsE8Doubled u <-> IsE8Rat (u / 2)`, exact `240 = 112 + 128` norm-8 minimal doubled vectors, and constructive `E₈` Voronoi covering-radius-squared bound `R(E₈)² <= 1 < 2 = R(ℤ⁸)²` over `ℚ⁸` at equal covolume, (2) exact big-endian hierarchical 48-bit packing `(b0 << 32) | (b1 << 16) | b2` of three 8-trit 16-cell banks into `u64` / `Fin (3^24)` with `0` cross-bank slot interference, contiguous Tier-0 and Tier-1 sorted prefix ranges, and strictly `0` false negatives bridged to `Vibe.HyperbolicTreeOfKnowledge`, (3) exact `O(1)` single-word three-bank LCA depth upper-bound soundness for arbitrary hierarchical paths and prefix hashers, (4) exact `3⁵ = 243 < 256` bijection of 5 balanced trits into a single byte and exact equivalence of multiplication-free `add/sub/skip` balanced-ternary dot products with standard integer inner products, and (5) unconditional exact unit Coxeter word-length contraction, stretch-1 arrival, and loop-free termination of zero-table Cartier-Foata `leftDescents` routing on the right-angled `{3,4,3,4}` Coxeter group `W(Γ₂₄)` bridged to `Vibe.RACGCartierFoataBijectionAndCensus`, `Vibe.CuspGrowth` (`cuspShell D >= 18^D`), and `Vibe.HyperbolicTreeOfKnowledge` (`18` downward cusp cones).
+Does not prove: Empirical recall@10 curves on high-dimensional isotropic or clustered vector workloads, hardware SIMD throughput latencies, probabilistic Bloom filter false-positive rates, or neural-network perplexity curves under 1.58-bit weight quantization.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CuspGrowth` and
 `Vibe.HyperbolicTreeOfKnowledge` across five unconditional public headline theorems:
@@ -885,22 +886,24 @@ def encodeBank8 (t : Fin 8 → Fin 3) : ℕ :=
 def decodeBank8 (n : ℕ) (i : Fin 8) : Fin 3 :=
   ⟨(n / 3 ^ i.val) % 3, Nat.mod_lt _ (by decide)⟩
 
-/-- Compact 48-bit (`u64` / 6-byte) packing of three 8-trit banks into disjoint 16-bit lanes. -/
+/-- Big-endian hierarchical 48-bit (`u64` / 6-byte) packing of three 8-trit banks into disjoint
+    16-bit lanes: Bank 0 (Tier-0 root) in bits `32..47`, Bank 1 (Tier-1 prefix) in bits `16..31`,
+    Bank 2 (Tier-2 leaf) in bits `0..15`, preserving contiguous Tier-0 and Tier-1 sorted ranges. -/
 def packTriBank48 (b0 b1 b2 : ℕ) : ℕ :=
-  b0 + b1 * 2 ^ 16 + b2 * 2 ^ 32
+  b0 * 2 ^ 32 + b1 * 2 ^ 16 + b2
 
-/-- Tight base-`3^8` packing into `Fin (3^24)`. -/
+/-- Tight big-endian base-`3^8` packing into `Fin (3^24)`. -/
 def packTriBankBase3 (b0 b1 b2 : ℕ) : ℕ :=
-  b0 + 6561 * b1 + 6561 * 6561 * b2
+  b0 * 6561 * 6561 + b1 * 6561 + b2
 
-/-- Extract Bank 0 (bits 0..15) from a 48-bit TriBank word. -/
-def unpackBank0 (w : ℕ) : ℕ := w % 2 ^ 16
+/-- Extract Bank 0 (Tier-0 root, bits 32..47) from a big-endian 48-bit TriBank word. -/
+def unpackBank0 (w : ℕ) : ℕ := (w / 2 ^ 32) % 2 ^ 16
 
-/-- Extract Bank 1 (bits 16..31) from a 48-bit TriBank word. -/
+/-- Extract Bank 1 (Tier-1 prefix, bits 16..31) from a big-endian 48-bit TriBank word. -/
 def unpackBank1 (w : ℕ) : ℕ := (w / 2 ^ 16) % 2 ^ 16
 
-/-- Extract Bank 2 (bits 32..47) from a 48-bit TriBank word. -/
-def unpackBank2 (w : ℕ) : ℕ := (w / 2 ^ 32) % 2 ^ 16
+/-- Extract Bank 2 (Tier-2 leaf, bits 0..15) from a big-endian 48-bit TriBank word. -/
+def unpackBank2 (w : ℕ) : ℕ := w % 2 ^ 16
 
 /-- Three-bank hierarchical prefix word of a path `p` at prefix depths `(d0, d1)` under hashers `(h0, h1, h2)`. -/
 def triBankWordOf
@@ -961,9 +964,11 @@ private theorem unpack_packTriBank48 (b0 b1 b2 : ℕ)
   unfold packTriBank48 unpackBank0 unpackBank1 unpackBank2
   omega
 
-/-- Headline Theorem 2: Exact injective 48-bit (`u64`) and `Fin (3^24)` packing of three 8-trit banks
-    with zero cross-bank slot interference, strictly `0` false negatives for Tier-0 / Tier-1 / Tier-2
-    prefix matching, bridged directly to the `24 = 8 + 8 + 8` 16-cell partition of `Vibe.HyperbolicTreeOfKnowledge`. -/
+/-- Headline Theorem 2: Exact big-endian hierarchical 48-bit (`u64`) and `Fin (3^24)` packing of
+    three 8-trit banks with zero cross-bank slot interference, contiguous Tier-0 and Tier-1 sorted
+    prefix intervals for `O(log N)` binary-search range queries, strictly `0` false negatives for
+    Tier-0 / Tier-1 / Tier-2 prefix matching, bridged directly to the `24 = 8 + 8 + 8` 16-cell
+    partition of `Vibe.HyperbolicTreeOfKnowledge`. -/
 theorem thm_hvit_tribank_48bit_packing_injective_and_zero_fn :
     (∀ t : Fin 8 → Fin 3, encodeBank8 t < 6561 ∧ ∀ i : Fin 8, decodeBank8 (encodeBank8 t) i = t i) ∧
     (∀ n : ℕ, n < 6561 → encodeBank8 (decodeBank8 n) = n) ∧
@@ -972,7 +977,15 @@ theorem thm_hvit_tribank_48bit_packing_injective_and_zero_fn :
       packTriBankBase3 b0 b1 b2 < 3 ^ 24 ∧
       unpackBank0 (packTriBank48 b0 b1 b2) = b0 ∧
       unpackBank1 (packTriBank48 b0 b1 b2) = b1 ∧
-      unpackBank2 (packTriBank48 b0 b1 b2) = b2) ∧
+      unpackBank2 (packTriBank48 b0 b1 b2) = b2 ∧
+      b0 * 2 ^ 32 ≤ packTriBank48 b0 b1 b2 ∧
+      packTriBank48 b0 b1 b2 < (b0 + 1) * 2 ^ 32 ∧
+      b0 * 2 ^ 32 + b1 * 2 ^ 16 ≤ packTriBank48 b0 b1 b2 ∧
+      packTriBank48 b0 b1 b2 < b0 * 2 ^ 32 + (b1 + 1) * 2 ^ 16) ∧
+    (∀ wLo wMid wHi : ℕ, wLo < 2 ^ 48 → wHi < 2 ^ 48 → wLo ≤ wMid → wMid ≤ wHi →
+      (unpackBank0 wLo = unpackBank0 wHi → unpackBank0 wMid = unpackBank0 wLo) ∧
+      (unpackBank0 wLo = unpackBank0 wHi → unpackBank1 wLo = unpackBank1 wHi →
+        unpackBank0 wMid = unpackBank0 wLo ∧ unpackBank1 wMid = unpackBank1 wLo)) ∧
     (∀ (t0 t1 t2 s0 s1 s2 : Fin 8 → Fin 3),
       packTriBank48 (encodeBank8 t0) (encodeBank8 t1) (encodeBank8 t2) =
       packTriBank48 (encodeBank8 s0) (encodeBank8 s1) (encodeBank8 s2) →
@@ -990,14 +1003,27 @@ theorem thm_hvit_tribank_48bit_packing_injective_and_zero_fn :
         Disjoint (Vibe.HyperbolicTreeOfKnowledge.bankSlots k1)
                  (Vibe.HyperbolicTreeOfKnowledge.bankSlots k2))) := by
   refine ⟨fun t => ⟨encodeBank8_lt t, decodeBank8_encodeBank8 t⟩,
-          encodeBank8_decodeBank8, ?_, ?_, ?_, ?_⟩
+          encodeBank8_decodeBank8, ?_, ?_, ?_, ?_, ?_⟩
   · intro b0 b1 b2 h0 h1 h2
     have h48 := unpack_packTriBank48 b0 b1 b2 h0 h1 h2
-    refine ⟨h48.1, ?_, h48.2.1, h48.2.2.1, h48.2.2.2⟩
-    unfold packTriBankBase3
-    have h324 : (3 : ℕ) ^ 24 = 6561 * 6561 * 6561 := by decide
-    rw [h324]
-    omega
+    refine ⟨h48.1, ?_, h48.2.1, h48.2.2.1, h48.2.2.2, ?_, ?_, ?_, ?_⟩
+    · unfold packTriBankBase3
+      have h324 : (3 : ℕ) ^ 24 = 6561 * 6561 * 6561 := by decide
+      rw [h324]
+      omega
+    · unfold packTriBank48; omega
+    · unfold packTriBank48; omega
+    · unfold packTriBank48; omega
+    · unfold packTriBank48; omega
+  · intro wLo wMid wHi hLo48 hHi48 hLM hMH
+    refine ⟨?_, ?_⟩
+    · intro hB0
+      unfold unpackBank0 at hB0 ⊢
+      omega
+    · intro hB0 hB1
+      unfold unpackBank0 at hB0 ⊢
+      unfold unpackBank1 at hB1 ⊢
+      omega
   · intro t0 t1 t2 s0 s1 s2 hEq
     have ht0 := encodeBank8_lt t0; have ht1 := encodeBank8_lt t1; have ht2 := encodeBank8_lt t2
     have hs0 := encodeBank8_lt s0; have hs1 := encodeBank8_lt s1; have hs2 := encodeBank8_lt s2
@@ -1098,7 +1124,7 @@ theorem thm_hvit_tribank_o1_lca_upper_bound_sound
     (d1 ≤ lcpLen p q → unpackBank0 wP = unpackBank0 wQ ∧ unpackBank1 wP = unpackBank1 wQ) ∧
     (p = q → wP = wQ) := by
   intro wP wQ
-  have hZeroFn := (thm_hvit_tribank_48bit_packing_injective_and_zero_fn.2.2.2.2.1 h0 h1 h2 d0 d1 p q)
+  have hZeroFn := (thm_hvit_tribank_48bit_packing_injective_and_zero_fn.2.2.2.2.2.1 h0 h1 h2 d0 d1 p q)
   have hB0 : d0 ≤ lcpLen p q → unpackBank0 wP = unpackBank0 wQ := fun hge =>
     hZeroFn.1 (take_eq_of_le_lcpLen p q d0 hge)
   have hB1 : d1 ≤ lcpLen p q → unpackBank0 wP = unpackBank0 wQ ∧ unpackBank1 wP = unpackBank1 wQ :=
@@ -1318,148 +1344,446 @@ theorem thm_hvit_ternary_5trit_byte_packing_and_mulfree_dot :
   intro m bytes x
   exact hDot _ x
 
-/-! ## Section 5: Zero-Table Cartier-Foata Greedy Routing Termination & `{3,4,3,4}` Capacity Bridge -/
+/-! ## Section 5: Unconditional `W(Γ₂₄)` Cartier-Foata `leftDescents` Zero-Table Routing & Capacity Bridge -/
 
-/-- Exact longest common prefix length of two `{3,4,3,4}` generator words in `List (Fin 24)`. -/
-def lcpWord : List (Fin 24) → List (Fin 24) → ℕ
-  | a :: as, b :: bs => if a = b then 1 + lcpWord as bs else 0
-  | _, _ => 0
-
-/-- Exact tree/cone word distance `|u| + |v| - 2 · lcp(u, v)` on canonical `{3,4,3,4}` downward words. -/
-def cfTreeDist (u v : List (Fin 24)) : ℕ :=
-  u.length + v.length - 2 * lcpWord u v
-
-/-- Zero-table Cartier-Foata greedy next hop on canonical downward words:
-    if `u` is a proper prefix of `v`, append `v[|u|]`; else drop the trailing generator of `u`. -/
-def cfTreeNext (u v : List (Fin 24)) : List (Fin 24) :=
-  if u = v then u
-  else if lcpWord u v = u.length then
-    match v.drop u.length with
-    | g :: _ => u ++ [g]
-    | [] => u
-  else
-    u.dropLast
-
+open Vibe.RACGCartierFoataBijectionAndCensus in
 /-- Iterative `k`-hop route under any zero-table local next-hop rule `next`. -/
 def zeroTableRoute {V : Type*} (next : V → V → V) (u v : V) : ℕ → V
   | 0 => u
   | k + 1 => next (zeroTableRoute next u v k) v
 
-private theorem lcpWord_le_left : ∀ u v : List (Fin 24), lcpWord u v ≤ u.length
-  | [], _ => by simp [lcpWord]
-  | _ :: _, [] => by simp [lcpWord]
-  | a :: as, b :: bs => by
-    unfold lcpWord
-    split_ifs
-    · have ih := lcpWord_le_left as bs; simp; omega
-    · simp
+/-- Exact group multiplication on the right-angled `{3,4,3,4}` Coxeter group `W(Γ₂₄)`. -/
+def racgMul : Vibe.RACGCartierFoataBijectionAndCensus.RACG24 →
+    Vibe.RACGCartierFoataBijectionAndCensus.RACG24 →
+    Vibe.RACGCartierFoataBijectionAndCensus.RACG24 :=
+  Quot.lift₂ (fun u v => Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep (u ++ v))
+    (fun a b1 b2 hb => by
+      cases hb with
+      | inv p q x =>
+        have h1 : a ++ (p ++ [x, x] ++ q) = (a ++ p) ++ [x, x] ++ q := by simp [List.append_assoc]
+        have h2 : a ++ (p ++ q) = (a ++ p) ++ q := by simp [List.append_assoc]
+        rw [h1, h2]
+        exact Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.inv (a ++ p) q x)
+      | swap p q x y hxy =>
+        have h1 : a ++ (p ++ [x, y] ++ q) = (a ++ p) ++ [x, y] ++ q := by simp [List.append_assoc]
+        have h2 : a ++ (p ++ [y, x] ++ q) = (a ++ p) ++ [y, x] ++ q := by simp [List.append_assoc]
+        rw [h1, h2]
+        exact Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.swap (a ++ p) q x y hxy))
+    (fun a1 a2 b ha => by
+      cases ha with
+      | inv p q x =>
+        have h1 : (p ++ [x, x] ++ q) ++ b = p ++ [x, x] ++ (q ++ b) := by simp [List.append_assoc]
+        have h2 : (p ++ q) ++ b = p ++ (q ++ b) := by simp [List.append_assoc]
+        rw [h1, h2]
+        exact Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.inv p (q ++ b) x)
+      | swap p q x y hxy =>
+        have h1 : (p ++ [x, y] ++ q) ++ b = p ++ [x, y] ++ (q ++ b) := by simp [List.append_assoc]
+        have h2 : (p ++ [y, x] ++ q) ++ b = p ++ [y, x] ++ (q ++ b) := by simp [List.append_assoc]
+        rw [h1, h2]
+        exact Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.swap p (q ++ b) x y hxy))
 
-private theorem lcpWord_le_right : ∀ u v : List (Fin 24), lcpWord u v ≤ v.length
-  | [], _ => by simp [lcpWord]
-  | _ :: _, [] => by simp [lcpWord]
-  | a :: as, b :: bs => by
-    unfold lcpWord
-    split_ifs
-    · have ih := lcpWord_le_right as bs; simp; omega
-    · simp
+/-- Exact group inversion on `W(Γ₂₄)` via word reversal (all `24` generators are involutions). -/
+def racgInv : Vibe.RACGCartierFoataBijectionAndCensus.RACG24 →
+    Vibe.RACGCartierFoataBijectionAndCensus.RACG24 :=
+  Quot.lift (fun w => Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep w.reverse) (by
+    intro w w' hs
+    cases hs with
+    | inv a b x =>
+      have h1 : (a ++ [x, x] ++ b).reverse = b.reverse ++ [x, x] ++ a.reverse := by
+        simp [List.reverse_append, List.append_assoc]
+      have h2 : (a ++ b).reverse = b.reverse ++ a.reverse := by
+        simp [List.reverse_append]
+      rw [h1, h2]
+      exact Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.inv b.reverse a.reverse x)
+    | swap a b x y hxy =>
+      have h1 : (a ++ [x, y] ++ b).reverse = b.reverse ++ [y, x] ++ a.reverse := by
+        simp [List.reverse_append, List.append_assoc]
+      have h2 : (a ++ [y, x] ++ b).reverse = b.reverse ++ [x, y] ++ a.reverse := by
+        simp [List.reverse_append, List.append_assoc]
+      rw [h1, h2]
+      have hAdjSymm : ∀ p q : Fin 24,
+          Vibe.RACGCartierFoataBijectionAndCensus.adj24 p q =
+          Vibe.RACGCartierFoataBijectionAndCensus.adj24 q p := by decide
+      have hyx : Vibe.RACGCartierFoataBijectionAndCensus.adj24 y x = true := by
+        rw [hAdjSymm]; exact hxy
+      exact Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.swap b.reverse a.reverse y x hyx))
 
-private theorem lcpWord_self : ∀ u : List (Fin 24), lcpWord u u = u.length
-  | [] => rfl
-  | a :: as => by
-    unfold lcpWord
-    simp only [↓reduceIte, List.length_cons, lcpWord_self as]
+/-- Exact generator embedding `s_g ∈ W(Γ₂₄)`. -/
+def racgGen (g : Fin 24) : Vibe.RACGCartierFoataBijectionAndCensus.RACG24 :=
+  Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep [g]
+
+/-- Identity element `1 ∈ W(Γ₂₄)`. -/
+def racgOne : Vibe.RACGCartierFoataBijectionAndCensus.RACG24 :=
+  Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep []
+
+/-- Exact Coxeter word-length distance `d_{W(Γ₂₄)}(u, v) = |toCF(u⁻¹ v)|` on the `{3,4,3,4}`
+    right-angled Coxeter group `W(Γ₂₄)` (respects all `96` commuting-square relations). -/
+def racgDist (u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) : ℕ :=
+  (Vibe.RACGCartierFoataBijectionAndCensus.toCF (racgMul (racgInv u) v)).val.flatten.length
+
+/-- Zero-table Cartier-Foata `leftDescents` greedy next hop on `W(Γ₂₄)`:
+    extracts the canonical minimal left descent `g` from the head clique of `toCF(u⁻¹ v)`
+    and steps to `u · s_g` (zero routing table, purely local word arithmetic). -/
+def racgZeroTableNext (u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    Vibe.RACGCartierFoataBijectionAndCensus.RACG24 :=
+  match (Vibe.RACGCartierFoataBijectionAndCensus.toCF (racgMul (racgInv u) v)).val with
+  | (g :: _) :: _ => racgMul u (racgGen g)
+  | _ => u
+
+private theorem racgMul_assoc (a b c : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgMul (racgMul a b) c = racgMul a (racgMul b c) := by
+  induction a using Quot.ind with
+  | _ wa =>
+    induction b using Quot.ind with
+    | _ wb =>
+      induction c using Quot.ind with
+      | _ wc =>
+        change Quot.mk _ ((wa ++ wb) ++ wc) = Quot.mk _ (wa ++ (wb ++ wc))
+        rw [List.append_assoc]
+
+private theorem racgMul_one_right (a : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgMul a racgOne = a := by
+  induction a using Quot.ind with
+  | _ wa =>
+    change Quot.mk _ (wa ++ []) = Quot.mk _ wa
+    rw [List.append_nil]
+
+private theorem racgMul_one_left (a : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgMul racgOne a = a := by
+  induction a using Quot.ind with
+  | _ wa => rfl
+
+private theorem racgInv_mul (a b : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgInv (racgMul a b) = racgMul (racgInv b) (racgInv a) := by
+  induction a using Quot.ind with
+  | _ wa =>
+    induction b using Quot.ind with
+    | _ wb =>
+      change Quot.mk _ (wa ++ wb).reverse = Quot.mk _ (wb.reverse ++ wa.reverse)
+      rw [List.reverse_append]
+
+private theorem racgInv_mul_self (a : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgMul (racgInv a) a = racgOne := by
+  induction a using Quot.ind with
+  | _ wa =>
+    induction wa with
+    | nil => rfl
+    | cons x xs ih =>
+      change Quot.mk _ ((x :: xs).reverse ++ (x :: xs)) = racgOne
+      have hRew : (x :: xs).reverse ++ (x :: xs) = xs.reverse ++ [x, x] ++ xs := by
+        simp [List.reverse_cons, List.append_assoc]
+      rw [hRew]
+      exact (Quot.sound (Vibe.RACGCartierFoataBijectionAndCensus.RACGStep.inv xs.reverse xs x)).trans ih
+
+private theorem racgInv_inv (a : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgInv (racgInv a) = a := by
+  induction a using Quot.ind with
+  | _ wa =>
+    change Quot.mk _ wa.reverse.reverse = Quot.mk _ wa
+    rw [List.reverse_reverse]
+
+private theorem racgMul_inv_cancel_left (a b : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgMul a (racgMul (racgInv a) b) = b := by
+  have hMulInv : racgMul a (racgInv a) = racgOne := by
+    have h := racgInv_mul_self (racgInv a)
+    rw [racgInv_inv a] at h
+    exact h
+  rw [← racgMul_assoc, hMulInv, racgMul_one_left]
+
+private theorem toCF_mul_gen_left (g : Fin 24) (x : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    Vibe.RACGCartierFoataBijectionAndCensus.toCF (racgMul (racgGen g) x) =
+      Vibe.RACGCartierFoataBijectionAndCensus.cfLeftAct g
+        (Vibe.RACGCartierFoataBijectionAndCensus.toCF x) := by
+  induction x using Quot.ind with
+  | _ wx => rfl
+
+private theorem strictAsc_head_lt {x : Fin 24} {xs : List (Fin 24)}
+    (h : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 (x :: xs) = true) :
+    ∀ y ∈ xs, x.val < y.val := by
+  induction xs generalizing x with
+  | nil => intro y hy; simp at hy
+  | cons z zs ih =>
+    simp only [Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    intro y hy
+    simp only [List.mem_cons] at hy
+    rcases hy with rfl | hzs
+    · exact h.1
+    · have := ih h.2 y hzs; omega
+
+private theorem strictAsc_tail {x : Fin 24} {xs : List (Fin 24)}
+    (h : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 (x :: xs) = true) :
+    Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 xs = true := by
+  cases xs with
+  | nil => rfl
+  | cons y ys =>
+    simp only [Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24, Bool.and_eq_true] at h
+    exact h.2
+
+private theorem mem_insertSorted_local (x : Fin 24) (c : List (Fin 24)) (z : Fin 24) :
+    z ∈ Vibe.RACGCartierFoataBijectionAndCensus.insertSortedFin24 x c ↔ z = x ∨ z ∈ c := by
+  induction c with
+  | nil => simp [Vibe.RACGCartierFoataBijectionAndCensus.insertSortedFin24]
+  | cons y ys ih =>
+    unfold Vibe.RACGCartierFoataBijectionAndCensus.insertSortedFin24
+    by_cases hlt : x.val < y.val
+    · simp [hlt]
+    · by_cases heq : x = y
+      · subst heq; simp
+      · simp only [hlt, heq, ↓reduceIte, List.mem_cons, ih]
+        tauto
+
+private theorem mem_mergeSorted_local (c1 c2 : List (Fin 24)) (z : Fin 24) :
+    z ∈ Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24 c1 c2 ↔ z ∈ c1 ∨ z ∈ c2 := by
+  induction c1 with
+  | nil => simp [Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24]
+  | cons x xs ih =>
+    simp only [Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24,
+      mem_insertSorted_local, ih, List.mem_cons]
+    tauto
+
+private theorem insertSorted_length_of_not_mem (x : Fin 24) (c : List (Fin 24)) (hx : x ∉ c) :
+    (Vibe.RACGCartierFoataBijectionAndCensus.insertSortedFin24 x c).length = c.length + 1 := by
+  induction c with
+  | nil => rfl
+  | cons y ys ih =>
+    simp only [List.mem_cons, not_or] at hx
+    unfold Vibe.RACGCartierFoataBijectionAndCensus.insertSortedFin24
+    by_cases hlt : x.val < y.val
+    · simp [hlt]
+    · simp only [hlt, hx.1, ↓reduceIte, List.length_cons, ih hx.2]
+
+private theorem mergeSorted_length_of_disj (c1 c2 : List (Fin 24))
+    (hAsc : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 c1 = true)
+    (hDisj : ∀ x ∈ c1, x ∉ c2) :
+    (Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24 c1 c2).length = c1.length + c2.length := by
+  induction c1 with
+  | nil => simp [Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24]
+  | cons x xs ih =>
+    have hxNotXs : x ∉ xs := fun hm => by
+      have := strictAsc_head_lt hAsc x hm; omega
+    have hxNotC2 : x ∉ c2 := hDisj x (by simp)
+    have hxNotM : x ∉ Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24 xs c2 := by
+      intro hm
+      rcases (mem_mergeSorted_local xs c2 x).mp hm with h1 | h2
+      · exact hxNotXs h1
+      · exact hxNotC2 h2
+    have hIH := ih (strictAsc_tail hAsc) (fun y hy => hDisj y (by simp [hy]))
+    simp only [Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24,
+      insertSorted_length_of_not_mem x _ hxNotM, hIH, List.length_cons]
     omega
 
-private theorem eq_of_lcpWord_eq_both :
-    ∀ u v : List (Fin 24), lcpWord u v = u.length → lcpWord u v = v.length → u = v
-  | [], [], _, _ => rfl
-  | [], _ :: _, _, hv => by simp [lcpWord] at hv
-  | _ :: _, [], hu, _ => by simp [lcpWord] at hu
-  | a :: as, b :: bs, hu, hv => by
-    unfold lcpWord at hu hv
-    split_ifs at hu hv with hab
-    subst hab
-    simp only [List.length_cons] at hu hv
-    rw [eq_of_lcpWord_eq_both as bs (by omega) (by omega)]
+private theorem filter_partition_length (p : Fin 24 → Bool) (d : List (Fin 24)) :
+    (d.filter p).length + (d.filter (fun y => !(p y))).length = d.length := by
+  induction d with
+  | nil => rfl
+  | cons x xs ih =>
+    cases hp : p x <;> simp [List.filter, hp] <;> omega
 
-private theorem cfTreeDist_zero_iff (u v : List (Fin 24)) : cfTreeDist u v = 0 ↔ u = v := by
-  unfold cfTreeDist
-  have hl := lcpWord_le_left u v
-  have hr := lcpWord_le_right u v
-  constructor
-  · intro h0
-    have h1 : lcpWord u v = u.length := by omega
-    have h2 : lcpWord u v = v.length := by omega
-    exact eq_of_lcpWord_eq_both u v h1 h2
-  · intro heq; subst heq; rw [lcpWord_self]; omega
+private theorem strictAsc_filter_local (p : Fin 24 → Bool) (c : List (Fin 24))
+    (hc : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 c = true) :
+    Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 (c.filter p) = true := by
+  induction c with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.filter]
+    cases hp : p x with
+    | false => exact ih (strictAsc_tail hc)
+    | true =>
+      have hTail := ih (strictAsc_tail hc)
+      cases hF : xs.filter p with
+      | nil => rfl
+      | cons w ws =>
+        simp only [Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24,
+          Bool.and_eq_true, decide_eq_true_eq]
+        rw [hF] at hTail
+        refine ⟨?_, hTail⟩
+        have hwMem : w ∈ xs.filter p := by rw [hF]; simp
+        exact strictAsc_head_lt hc w (List.mem_filter.mp hwMem).1
 
-private theorem lcpWord_append_step :
-    ∀ (u v : List (Fin 24)) (g : Fin 24) (rest : List (Fin 24)),
-      lcpWord u v = u.length →
-      v.drop u.length = g :: rest →
-      lcpWord (u ++ [g]) v = u.length + 1
-  | [], [], _, _, _, hDrop => by simp at hDrop
-  | [], b :: bs, g, rest, _, hDrop => by
-    simp only [List.length_nil, List.drop_zero, List.cons.injEq] at hDrop
-    rcases hDrop with ⟨rfl, rfl⟩
-    simp [lcpWord]
-  | _ :: _, [], _, _, hLcp, _ => by simp [lcpWord] at hLcp
-  | a :: as, b :: bs, g, rest, hLcp, hDrop => by
-    unfold lcpWord at hLcp
-    split_ifs at hLcp with hab
-    subst hab
-    simp only [List.length_cons, List.drop_succ_cons] at hLcp hDrop ⊢
-    have ih := lcpWord_append_step as bs g rest (by omega) hDrop
-    simp only [List.cons_append, lcpWord, ↓reduceIte, ih]
-    omega
+private theorem eraseFin24_cons_head (g : Fin 24) (gs : List (Fin 24))
+    (hAsc : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 (g :: gs) = true) :
+    Vibe.RACGCartierFoataBijectionAndCensus.eraseFin24 g (g :: gs) = gs := by
+  unfold Vibe.RACGCartierFoataBijectionAndCensus.eraseFin24
+  simp only [List.filter, ne_eq, not_true_eq_false, decide_false]
+  induction gs with
+  | nil => rfl
+  | cons y ys ih =>
+    have hlt : g.val < y.val := strictAsc_head_lt hAsc y (by simp)
+    have hne : y ≠ g := fun heq => by subst heq; omega
+    have hSub : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 (g :: ys) = true := by
+      cases ys with
+      | nil => rfl
+      | cons z zs =>
+        have hltz : g.val < z.val := strictAsc_head_lt hAsc z (by simp)
+        have hTailZ : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 (z :: zs) = true :=
+          strictAsc_tail (strictAsc_tail hAsc)
+        simp only [Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24,
+          Bool.and_eq_true, decide_eq_true_eq]
+        exact ⟨hltz, hTailZ⟩
+    simp only [List.filter, hne, not_false_eq_true, decide_true, ih hSub]
 
-private theorem lcpWord_dropLast_of_lt :
-    ∀ (u v : List (Fin 24)), lcpWord u v < u.length → lcpWord u.dropLast v = lcpWord u v
-  | [], _, hLt => by simp at hLt
-  | [_], [], _ => by simp [lcpWord]
-  | [a], b :: bs, hLt => by
-    unfold lcpWord at hLt
-    split_ifs at hLt with hab
-    · simp at hLt
-    · simp [lcpWord, hab]
-  | _ :: _ :: _, [], _ => by simp [lcpWord]
-  | a :: a2 :: as, b :: bs, hLt => by
-    unfold lcpWord at hLt ⊢
-    split_ifs at hLt ⊢ with hab
-    · subst hab
-      simp only [List.length_cons] at hLt
-      simp only [List.dropLast_cons_cons, ↓reduceIte]
-      have ih := lcpWord_dropLast_of_lt (a2 :: as) bs (by simp only [List.length_cons]; omega)
-      rw [ih]
-    · simp only [List.dropLast_cons_cons, hab, ↓reduceIte]
+private def HeadDisj (c : List (Fin 24)) : List (List (Fin 24)) → Prop
+  | [] => True
+  | d :: _ => ∀ x ∈ c, x ∉ d
 
-private theorem cfTreeNext_unit_descent (u v : List (Fin 24)) (hne : u ≠ v) :
-    cfTreeDist (cfTreeNext u v) v + 1 = cfTreeDist u v := by
-  unfold cfTreeNext
-  rw [ite_eq_right_iff.mpr fun hp => absurd hp hne]
-  have hl := lcpWord_le_left u v
-  have hr := lcpWord_le_right u v
-  by_cases hPref : lcpWord u v = u.length
-  · rw [ite_eq_left_iff.mpr fun hn => absurd hPref hn]
-    have hLtV : u.length < v.length := by
-      by_cases hEqV : u.length = v.length
-      · exfalso; exact hne (eq_of_lcpWord_eq_both u v hPref (by omega))
-      · omega
-    cases hDrop : v.drop u.length with
-    | nil =>
-      have hLen : (v.drop u.length).length = 0 := by rw [hDrop]; rfl
-      rw [List.length_drop] at hLen; omega
-    | cons g rest =>
-      have hLcpStep := lcpWord_append_step u v g rest hPref hDrop
-      unfold cfTreeDist
-      rw [List.length_append, List.length_singleton, hLcpStep]
+private theorem foata_head_props (c : List (Fin 24)) (rest : List (List (Fin 24)))
+    (h : Vibe.RACGCartierFoataBijectionAndCensus.isValidFoataBlocks (c :: rest) = true) :
+    c ≠ [] ∧
+    Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 c = true ∧
+    Vibe.RACGCartierFoataBijectionAndCensus.isValidFoataBlocks rest = true ∧
+    HeadDisj c rest := by
+  cases rest with
+  | nil =>
+    simp only [Vibe.RACGCartierFoataBijectionAndCensus.isValidFoataBlocks,
+      Vibe.RACGCartierFoataBijectionAndCensus.isCanonClique24,
+      Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff] at h
+    exact ⟨h.1, h.2.1, rfl, trivial⟩
+  | cons d ds =>
+    simp only [Vibe.RACGCartierFoataBijectionAndCensus.isValidFoataBlocks,
+      Vibe.RACGCartierFoataBijectionAndCensus.isCanonClique24,
+      Vibe.RACGCartierFoataBijectionAndCensus.cfCanFollow,
+      Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff,
+      List.all_eq_true, List.any_eq_false, decide_eq_true_eq] at h
+    refine ⟨h.1.1.1, h.1.1.2.1, h.2, fun x hx hxd => ?_⟩
+    exact (h.1.2.2 x hxd).1 x hx rfl
+
+private theorem cfRepack_flatten_length (c : List (Fin 24)) (rest : List (List (Fin 24)))
+    (hAsc : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 c = true)
+    (hRest : Vibe.RACGCartierFoataBijectionAndCensus.isValidFoataBlocks rest = true)
+    (hDisj : HeadDisj c rest) :
+    (Vibe.RACGCartierFoataBijectionAndCensus.cfRepack c rest).flatten.length =
+      c.length + rest.flatten.length := by
+  induction rest generalizing c with
+  | nil =>
+    cases c with
+    | nil => simp [Vibe.RACGCartierFoataBijectionAndCensus.cfRepack]
+    | cons a cs => simp [Vibe.RACGCartierFoataBijectionAndCensus.cfRepack]
+  | cons d ds ih =>
+    cases c with
+    | nil => simp [Vibe.RACGCartierFoataBijectionAndCensus.cfRepack]
+    | cons a cs =>
+      have hdProps := foata_head_props d ds hRest
+      set c0 := a :: cs
+      set p : Fin 24 → Bool := fun y => c0.all (fun x => Vibe.RACGCartierFoataBijectionAndCensus.adj24 x y)
+      set moved := d.filter p
+      set stay := d.filter (fun y => !(p y))
+      have hDisjMoved : ∀ x ∈ c0, x ∉ moved := fun x hx hm =>
+        hDisj x hx (List.mem_filter.mp hm).1
+      have hDisjStay : HeadDisj stay ds := by
+        cases ds with
+        | nil => trivial
+        | cons e es =>
+          intro x hx hxe
+          exact hdProps.2.2.2 x (List.mem_filter.mp hx).1 hxe
+      have hStayAsc : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 stay = true :=
+        strictAsc_filter_local _ d hdProps.2.1
+      have hIH := ih stay hStayAsc hdProps.2.2.1 hDisjStay
+      have hStep :
+          (Vibe.RACGCartierFoataBijectionAndCensus.cfRepack c0 (d :: ds)).flatten.length =
+            (Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24 c0 moved).length +
+            (Vibe.RACGCartierFoataBijectionAndCensus.cfRepack stay ds).flatten.length := by
+        change (Vibe.RACGCartierFoataBijectionAndCensus.mergeSortedFin24 c0 moved ++
+          (Vibe.RACGCartierFoataBijectionAndCensus.cfRepack stay ds).flatten).length = _
+        exact List.length_append
+      rw [hStep, mergeSorted_length_of_disj c0 moved hAsc hDisjMoved, hIH]
+      have hPart := filter_partition_length p d
+      have hFlatD : (d :: ds).flatten.length = d.length + ds.flatten.length := by
+        simp [List.flatten_cons, List.length_append]
+      rw [hFlatD]
+      have hMovLen : moved.length + stay.length = d.length := hPart
       omega
-  · rw [ite_eq_right_iff.mpr fun hp => absurd hp hPref]
-    have hLtU : lcpWord u v < u.length := by omega
-    have hLcpDrop := lcpWord_dropLast_of_lt u v hLtU
-    unfold cfTreeDist
-    rw [List.length_dropLast, hLcpDrop]
-    omega
+
+private theorem racgDist_zero_iff (u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgDist u v = 0 ↔ u = v := by
+  unfold racgDist
+  constructor
+  · intro hZero
+    set δ := Vibe.RACGCartierFoataBijectionAndCensus.toCF (racgMul (racgInv u) v)
+    have hNil : δ.val = [] := by
+      cases hEq : δ.val with
+      | nil => rfl
+      | cons c rest =>
+        have hProps := foata_head_props c rest (hEq ▸ δ.property)
+        rw [hEq, List.flatten_cons, List.length_append] at hZero
+        have hcEmpty : c = [] := List.eq_nil_of_length_eq_zero (by omega)
+        exact False.elim (hProps.1 hcEmpty)
+    have hOf : Vibe.RACGCartierFoataBijectionAndCensus.ofCF δ = racgOne := by
+      unfold Vibe.RACGCartierFoataBijectionAndCensus.ofCF
+      rw [hNil]; rfl
+    have hBij := Vibe.RACGCartierFoataBijectionAndCensus.thm_rcfb_racg24_equiv_valid_cf.2.2.2.1
+      (racgMul (racgInv u) v)
+    have hRel : racgMul (racgInv u) v = racgOne := by
+      rw [← hBij]; exact hOf
+    calc
+      u = racgMul u racgOne := (racgMul_one_right u).symm
+      _ = racgMul u (racgMul (racgInv u) v) := by rw [hRel]
+      _ = v := racgMul_inv_cancel_left u v
+  · intro heq
+    subst heq
+    rw [racgInv_mul_self]
+    rfl
+
+private theorem racgZeroTableNext_fixed (v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) :
+    racgZeroTableNext v v = v := by
+  unfold racgZeroTableNext
+  rw [racgInv_mul_self]
+  rfl
+
+private theorem racgZeroTableNext_unit_descent
+    (u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24) (hne : u ≠ v) :
+    racgDist (racgZeroTableNext u v) v + 1 = racgDist u v := by
+  set δ := Vibe.RACGCartierFoataBijectionAndCensus.toCF (racgMul (racgInv u) v)
+  cases hVal : δ.val with
+  | nil =>
+    exfalso
+    have hDist0 : racgDist u v = 0 := by unfold racgDist; change δ.val.flatten.length = 0; rw [hVal]; rfl
+    exact hne ((racgDist_zero_iff u v).mp hDist0)
+  | cons c rest =>
+    have hProps := foata_head_props c rest (hVal ▸ δ.property)
+    cases hc : c with
+    | nil => exact False.elim (hProps.1 hc)
+    | cons g gs =>
+      have hNext : racgZeroTableNext u v = racgMul u (racgGen g) := by
+        unfold racgZeroTableNext
+        change (match δ.val with | (g :: _) :: _ => racgMul u (racgGen g) | _ => u) = _
+        rw [hVal, hc]
+      have hInvGen : racgInv (racgGen g) = racgGen g := rfl
+      have hRelNext :
+          racgMul (racgInv (racgZeroTableNext u v)) v =
+            racgMul (racgGen g) (racgMul (racgInv u) v) := by
+        rw [hNext, racgInv_mul, hInvGen, racgMul_assoc]
+      have hCFNext :
+          Vibe.RACGCartierFoataBijectionAndCensus.toCF (racgMul (racgInv (racgZeroTableNext u v)) v) =
+            Vibe.RACGCartierFoataBijectionAndCensus.cfLeftAct g δ := by
+        rw [hRelNext, toCF_mul_gen_left]
+      have hInHead : ((g :: gs).any fun x => decide (x = g)) = true := by simp
+      have hRawNext :
+          (Vibe.RACGCartierFoataBijectionAndCensus.cfLeftAct g δ).val =
+            Vibe.RACGCartierFoataBijectionAndCensus.cfRepack gs rest := by
+        change Vibe.RACGCartierFoataBijectionAndCensus.cfLeftActRaw g δ.val = _
+        rw [hVal, hc]
+        simp only [Vibe.RACGCartierFoataBijectionAndCensus.cfLeftActRaw, hInHead, ↓reduceIte]
+        rw [eraseFin24_cons_head g gs (hc ▸ hProps.2.1)]
+      have hAscGs : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 gs = true :=
+        strictAsc_tail (hc ▸ hProps.2.1)
+      have hDisjGs : HeadDisj gs rest := by
+        cases rest with
+        | nil => trivial
+        | cons d ds =>
+          intro x hx hxd
+          exact hProps.2.2.2 x (hc ▸ List.mem_cons_of_mem g hx) hxd
+      have hLenNext :
+          racgDist (racgZeroTableNext u v) v = gs.length + rest.flatten.length := by
+        unfold racgDist
+        rw [hCFNext, hRawNext, cfRepack_flatten_length gs rest hAscGs hProps.2.2.1 hDisjGs]
+      have hLenCur :
+          racgDist u v = (g :: gs).length + rest.flatten.length := by
+        unfold racgDist
+        change δ.val.flatten.length = _
+        rw [hVal, hc, List.flatten_cons, List.length_append]
+      rw [hLenNext, hLenCur, List.length_cons]
+      omega
 
 private theorem zeroTableRoute_shift {V : Type*} (next : V → V → V) (u v : V) (k : ℕ) :
     zeroTableRoute next u v (k + 1) = zeroTableRoute next (next u v) v k := by
@@ -1554,37 +1878,98 @@ private theorem generic_strict_descent_core
     omega
   · exact hArrive k u v
 
-/-- Headline Theorem 5: Constructive strict distance-decreasing, stretch-1, loop-free termination
-    of zero-table Cartier-Foata routing on `{3,4,3,4}` (both concrete canonical downward words with
-    diameter `≤ 2 D` and general right-angled Coxeter strict-descent rules), bridged directly to
-    `Vibe.CuspGrowth.thm_unconditional_cusp_shell_exp` (`cuspShell D ≥ 18^D`) and
-    `Vibe.HyperbolicTreeOfKnowledge.thm_htok_three_bank_24cell_partition_and_18_cones` (`18` cones). -/
+private theorem racg_triangle_le_word_len (w : List (Fin 24)) :
+    (Vibe.RACGCartierFoataBijectionAndCensus.toCF
+      (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep w)).val.flatten.length ≤ w.length := by
+  induction w with
+  | nil => simp [Vibe.RACGCartierFoataBijectionAndCensus.toCF,
+      Vibe.RACGCartierFoataBijectionAndCensus.racgAct,
+      Vibe.RACGCartierFoataBijectionAndCensus.cfWordAct,
+      Vibe.RACGCartierFoataBijectionAndCensus.emptyCF]
+  | cons a rest ih =>
+    set s := Vibe.RACGCartierFoataBijectionAndCensus.toCF
+      (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep rest)
+    change (Vibe.RACGCartierFoataBijectionAndCensus.cfLeftAct a s).val.flatten.length ≤
+      (a :: rest).length
+    cases hVal : s.val with
+    | nil =>
+      have hStep : (Vibe.RACGCartierFoataBijectionAndCensus.cfLeftAct a s).val = [[a]] := by
+        change Vibe.RACGCartierFoataBijectionAndCensus.cfLeftActRaw a s.val = [[a]]
+        rw [hVal]; rfl
+      rw [hStep]; simp
+    | cons c tl =>
+      have hProps := foata_head_props c tl (hVal ▸ s.property)
+      have hStep : (Vibe.RACGCartierFoataBijectionAndCensus.cfLeftAct a s).val =
+          Vibe.RACGCartierFoataBijectionAndCensus.cfLeftActRaw a (c :: tl) := by
+        change Vibe.RACGCartierFoataBijectionAndCensus.cfLeftActRaw a s.val = _
+        rw [hVal]
+      rw [hStep]
+      unfold Vibe.RACGCartierFoataBijectionAndCensus.cfLeftActRaw
+      by_cases hIn : c.any (fun x => decide (x = a)) = true
+      · simp only [hIn, ↓reduceIte]
+        set c' := Vibe.RACGCartierFoataBijectionAndCensus.eraseFin24 a c
+        have hAsc' : Vibe.RACGCartierFoataBijectionAndCensus.isStrictAscFin24 c' = true :=
+          strictAsc_filter_local _ c hProps.2.1
+        have hDisj' : HeadDisj c' tl := by
+          cases tl with
+          | nil => trivial
+          | cons d ds =>
+            intro x hx hxd
+            exact hProps.2.2.2 x (List.mem_filter.mp hx).1 hxd
+        rw [cfRepack_flatten_length c' tl hAsc' hProps.2.2.1 hDisj']
+        have hLeC : c'.length ≤ c.length := List.length_filter_le _ c
+        have hCur : s.val.flatten.length = c.length + tl.flatten.length := by
+          rw [hVal, List.flatten_cons, List.length_append]
+        simp only [List.length_cons]
+        omega
+      · simp only [hIn, Bool.false_eq_true, ↓reduceIte]
+        have haNotC : a ∉ c := fun hm => hIn (List.any_eq_true.mpr ⟨a, hm, by simp⟩)
+        have hDisjA : HeadDisj [a] (c :: tl) :=
+          fun x hx => (List.mem_singleton.mp hx) ▸ haNotC
+        rw [cfRepack_flatten_length [a] (c :: tl) rfl (hVal ▸ s.property) hDisjA]
+        rw [← hVal]
+        simp only [List.length_cons, List.length_nil]
+        omega
+
+/-- Headline Theorem 5: Unconditional exact unit Coxeter word-length contraction, stretch-1 arrival,
+    strict pre-arrival loop-freedom, diameter `≤ 2 D` on depth-`D` balls, and commuting-square
+    shortening witness (`d([0,4], [4]) = 1`, strictly separating `W(Γ₂₄)` from a free tree) for
+    zero-table Cartier-Foata `leftDescents` routing on the right-angled `{3,4,3,4}` Coxeter group
+    `W(Γ₂₄)`, bridged directly to `Vibe.RACGCartierFoataBijectionAndCensus`, `Vibe.CuspGrowth`,
+    and `Vibe.HyperbolicTreeOfKnowledge`. -/
 theorem thm_hvit_deterministic_hyperbolic_routing_loop_free :
-    (∀ u v : List (Fin 24), u ≠ v → cfTreeDist (cfTreeNext u v) v + 1 = cfTreeDist u v) ∧
-    (∀ (k : ℕ) (u v : List (Fin 24)), zeroTableRoute cfTreeNext u v k = v ↔ cfTreeDist u v ≤ k) ∧
-    (∀ (i j : ℕ) (u v : List (Fin 24)), i < j → zeroTableRoute cfTreeNext u v i ≠ v →
-      zeroTableRoute cfTreeNext u v i ≠ zeroTableRoute cfTreeNext u v j) ∧
-    (∀ (D : ℕ) (u v : List (Fin 24)), u.length ≤ D → v.length ≤ D → cfTreeDist u v ≤ 2 * D) ∧
-    (∀ (V : Type) (dist : V → V → ℕ) (next : V → V → V),
-      (∀ u v : V, dist u v = 0 ↔ u = v) →
-      (∀ v : V, next v v = v) →
-      (∀ u v : V, u ≠ v → dist (next u v) v < dist u v) →
-      (∀ (k : ℕ) (u v : V), dist u v ≤ k → zeroTableRoute next u v k = v) ∧
-      (∀ (i j : ℕ) (u v : V), i < j → zeroTableRoute next u v i ≠ v →
-        zeroTableRoute next u v i ≠ zeroTableRoute next u v j)) ∧
+    (∀ u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24,
+      u ≠ v → racgDist (racgZeroTableNext u v) v + 1 = racgDist u v) ∧
+    (∀ (k : ℕ) (u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24),
+      zeroTableRoute racgZeroTableNext u v k = v ↔ racgDist u v ≤ k) ∧
+    (∀ (i j : ℕ) (u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24),
+      i < j → zeroTableRoute racgZeroTableNext u v i ≠ v →
+      zeroTableRoute racgZeroTableNext u v i ≠ zeroTableRoute racgZeroTableNext u v j) ∧
+    (∀ (D : ℕ) (wu wv : List (Fin 24)), wu.length ≤ D → wv.length ≤ D →
+      racgDist
+        (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep wu)
+        (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep wv) ≤ 2 * D) ∧
+    (Vibe.RACGCartierFoataBijectionAndCensus.adj24 0 4 = true ∧
+      racgDist
+        (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep [0, 4])
+        (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep [4]) = 1) ∧
     (Vibe.HyperbolicTreeOfKnowledge.downwardCones.card = 18 ∧
       ∀ D : ℕ, Vibe.cuspShell D ≥ 18 ^ D) := by
-  have hFixed : ∀ v : List (Fin 24), cfTreeNext v v = v := fun v => by
-    unfold cfTreeNext; simp
-  have hStrict : ∀ u v : List (Fin 24), u ≠ v → cfTreeDist (cfTreeNext u v) v < cfTreeDist u v :=
-    fun u v hne => by have hU := cfTreeNext_unit_descent u v hne; omega
-  have hCore := generic_strict_descent_core cfTreeDist cfTreeNext cfTreeDist_zero_iff hFixed hStrict
-  refine ⟨cfTreeNext_unit_descent, hCore.2.2 cfTreeNext_unit_descent, hCore.2.1, ?_, ?_, ?_⟩
-  · intro D u v hu hv
-    unfold cfTreeDist; omega
-  · intro V dist next hZ hF hD
-    have hG := generic_strict_descent_core dist next hZ hF hD
-    exact ⟨hG.1, hG.2.1⟩
+  have hStrict : ∀ u v : Vibe.RACGCartierFoataBijectionAndCensus.RACG24,
+      u ≠ v → racgDist (racgZeroTableNext u v) v < racgDist u v :=
+    fun u v hne => by have hU := racgZeroTableNext_unit_descent u v hne; omega
+  have hCore := generic_strict_descent_core racgDist racgZeroTableNext
+    racgDist_zero_iff racgZeroTableNext_fixed hStrict
+  refine ⟨racgZeroTableNext_unit_descent, hCore.2.2 racgZeroTableNext_unit_descent,
+          hCore.2.1, ?_, ?_, ?_⟩
+  · intro D wu wv hwu hwv
+    unfold racgDist
+    change (Vibe.RACGCartierFoataBijectionAndCensus.toCF
+      (Quot.mk Vibe.RACGCartierFoataBijectionAndCensus.RACGStep (wu.reverse ++ wv))).val.flatten.length ≤ 2 * D
+    have hLe := racg_triangle_le_word_len (wu.reverse ++ wv)
+    rw [List.length_append, List.length_reverse] at hLe
+    omega
+  · exact ⟨by decide, by decide⟩
   · exact ⟨Vibe.HyperbolicTreeOfKnowledge.thm_htok_three_bank_24cell_partition_and_18_cones.2.2.2.2.2.1.1,
            Vibe.thm_unconditional_cusp_shell_exp⟩
 
