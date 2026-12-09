@@ -2,7 +2,7 @@
 // NON-CYCLIC ZERO-BIT LORENTZ WORDS, GLOBAL CHROMATIC ODOMETERS & FOLIATION-FREE O+(4,1) BOOSTS
 // =================================================================================================
 //
-// Strictly deterministic (zero Math.random), zero external dependencies, strict TypeScript clean.
+// Strictly deterministic (zero RNG), zero external dependencies, strict TypeScript clean.
 // Directly mirrors `code/compute/physics/noncyclic-lorentz-odometer-rust/` and the five
 // constructive Lean 4.35.0 public headline theorems in
 // `code/proof/Vibe/NoncyclicLorentzChromaticOdometer.lean`:

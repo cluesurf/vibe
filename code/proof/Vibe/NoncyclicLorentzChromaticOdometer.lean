@@ -23,7 +23,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Non-Cyclic Zero-Bit Lorentz Words, Global Chromatic Odometers, and Foliation-Free O+(4,1) Boosts
 
-Scope: Formalizes five constructive mathematical closures for B-41 extending
+Scope: Formalizes five constructive mathematical closures extending
 `Vibe.CovariantMultiloopLorentzProtection` and `Vibe.CoxeterTransport`:
 (1) sign-lift invariance of quadratic `Sym^2` and quartic `I_4` averages under `H_t -> eps_t H_t`
 (`eps_t^2 = 1`), the universal `O(4)` rank-2 Cauchy-Schwarz ballistic speed ceiling `||V_eff||_op <= 1/2`
@@ -1417,8 +1417,13 @@ private theorem nlco_kron_mul {m n : ℕ}
   change (∑ k : Fin m × Fin n, nlcoKron A1 B1 (i1, i2) k * nlcoKron A2 B2 k (j1, j2)) =
     nlcoKron (A1 * A2) (B1 * B2) (i1, i2) (j1, j2)
   rw [Fintype.sum_prod_type]
-  simp only [nlcoKron, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k1 _ => Finset.sum_congr rfl fun k2 _ => ?_
+  simp only [nlcoKron, Matrix.mul_apply]
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro k1 _
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro k2 _
   ring
 
 private theorem nlco_exec_append {E S : Type} (act : E → S → S) (π1 π2 : List E) (s : S) :
@@ -1536,7 +1541,7 @@ private theorem nlco_boost_preserves_twiceForm (A : Mat5)
         = dotProduct ((Matrix.of twiceGram).mulVec ((Matrix.of A).mulVec v)) ((Matrix.of A).mulVec u) :=
           dotProduct_comm _ _
     _ = dotProduct ((Matrix.of A)ᵀ.mulVec ((Matrix.of twiceGram).mulVec ((Matrix.of A).mulVec v))) u := by
-          rw [← Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
+          rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
     _ = dotProduct u ((Matrix.of A)ᵀ.mulVec ((Matrix.of twiceGram).mulVec ((Matrix.of A).mulVec v))) :=
           dotProduct_comm _ _
     _ = dotProduct u (((Matrix.of A)ᵀ * (Matrix.of twiceGram * Matrix.of A)).mulVec v) := by
@@ -1575,7 +1580,10 @@ private theorem nlco_transport_vec_fast (a : Fin 24) (u : Vec5) :
   have hSym : (Matrix.of twiceGram)ᵀ = Matrix.of twiceGram := by
     rw [← toMat5_transpose]; exact congrArg Matrix.of thm_coxeter_gram_and_center.1
   unfold transport nlcoTransportVecFast
-  rw [mat5Vec_eq_mulVec, toMat5_mul, ← Matrix.mulVec_mulVec, ← mat5Vec_eq_mulVec]
+  rw [mat5Vec_eq_mulVec, toMat5_mul, ← Matrix.mulVec_mulVec]
+  have hZu : (Matrix.of centralInversion).mulVec u = mat5Vec centralInversion u :=
+    (mat5Vec_eq_mulVec centralInversion u).symm
+  rw [hZu]
   set zu : Vec5 := mat5Vec centralInversion u
   rw [faceReflection, nlco_toMat5_reflectionIn, Matrix.sub_mulVec, Matrix.one_mulVec]
   funext i
@@ -1623,7 +1631,7 @@ private theorem nlco_nonabelian_boosts :
     mat5Mul (nlcoPureBoost ⟨0, by decide⟩) (nlcoPureBoost ⟨4, by decide⟩) ≠
     mat5Mul (nlcoPureBoost ⟨4, by decide⟩) (nlcoPureBoost ⟨0, by decide⟩) := by
   intro hEq
-  have hVec := congrArg (fun M => mat5Vec M baseCenter ⟨0, by decide⟩) hEq
+  have hVec := congrArg (fun M => mat5Vec M baseCenter ⟨3, by decide⟩) hEq
   have hStep : ∀ (a b : Fin 24),
       mat5Vec (mat5Mul (nlcoPureBoost a) (nlcoPureBoost b)) baseCenter =
         nlcoTransportVecFast a (nlcoTransportVecFast a (nlcoTransportVecFast b (nlcoTransportVecFast b baseCenter))) := by
@@ -1633,6 +1641,23 @@ private theorem nlco_nonabelian_boosts :
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
     simp only [← mat5Vec_eq_mulVec, nlco_transport_vec_fast]
   rw [hStep ⟨0, by decide⟩ ⟨4, by decide⟩, hStep ⟨4, by decide⟩ ⟨0, by decide⟩] at hVec
+  let a1 : Vec5 := mkVec5 ⟨2, 0⟩ ⟨4, 0⟩ ⟨0, 3⟩ ⟨0, 4⟩ ⟨3, 0⟩
+  let a2 : Vec5 := mkVec5 ⟨10, 0⟩ ⟨20, 0⟩ ⟨0, 15⟩ ⟨0, 22⟩ ⟨17, 0⟩
+  let a3 : Vec5 := mkVec5 ⟨58, 0⟩ ⟨116, 0⟩ ⟨0, 87⟩ ⟨0, 46⟩ ⟨75, 0⟩
+  let a4 : Vec5 := mkVec5 ⟨242, 0⟩ ⟨484, 0⟩ ⟨0, 363⟩ ⟨0, 254⟩ ⟨433, 0⟩
+  let b1 : Vec5 := mkVec5 ⟨2, 0⟩ ⟨4, 0⟩ ⟨0, 3⟩ ⟨0, 2⟩ ⟨3, 0⟩
+  let b2 : Vec5 := mkVec5 ⟨10, 0⟩ ⟨20, 0⟩ ⟨0, 15⟩ ⟨0, 10⟩ ⟨17, 0⟩
+  let b3 : Vec5 := mkVec5 ⟨58, 0⟩ ⟨116, 0⟩ ⟨0, 87⟩ ⟨0, 116⟩ ⟨75, 0⟩
+  let b4 : Vec5 := mkVec5 ⟨242, 0⟩ ⟨484, 0⟩ ⟨0, 363⟩ ⟨0, 542⟩ ⟨433, 0⟩
+  have ha1 : nlcoTransportVecFast ⟨4, by decide⟩ baseCenter = a1 := funext (by decide)
+  have ha2 : nlcoTransportVecFast ⟨4, by decide⟩ a1 = a2 := funext (by decide)
+  have ha3 : nlcoTransportVecFast ⟨0, by decide⟩ a2 = a3 := funext (by decide)
+  have ha4 : nlcoTransportVecFast ⟨0, by decide⟩ a3 = a4 := funext (by decide)
+  have hb1 : nlcoTransportVecFast ⟨0, by decide⟩ baseCenter = b1 := funext (by decide)
+  have hb2 : nlcoTransportVecFast ⟨0, by decide⟩ b1 = b2 := funext (by decide)
+  have hb3 : nlcoTransportVecFast ⟨4, by decide⟩ b2 = b3 := funext (by decide)
+  have hb4 : nlcoTransportVecFast ⟨4, by decide⟩ b3 = b4 := funext (by decide)
+  rw [ha1, ha2, ha3, ha4, hb1, hb2, hb3, hb4] at hVec
   exact absurd hVec (by decide)
 
 private theorem nlco_refl_comm_of_orth (u v : Vec5)
