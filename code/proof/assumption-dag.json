@@ -1,9 +1,15 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
+<<<<<<< HEAD
   "moduleCount": 295,
   "leanModuleCount": 209,
   "theoremCount": 1655,
+=======
+  "moduleCount": 291,
+  "leanModuleCount": 205,
+  "theoremCount": 1635,
+>>>>>>> make
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +31,11 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
+<<<<<<< HEAD
     "frontier_boundary": 126,
+=======
+    "frontier_boundary": 122,
+>>>>>>> make
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +44,11 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
+<<<<<<< HEAD
     "frontier_boundary": 599,
+=======
+    "frontier_boundary": 579,
+>>>>>>> make
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -237,8 +251,11 @@
     "Vibe.MultiBodyPersistence3434",
     "Vibe.MultiHingeCurvedEPRLAndPageDynamics",
     "Vibe.MultiPlaquetteGaugeAndChiralMirrors",
+    "Vibe.Multiscale3DD4AtomsAndVisualization",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
     "Vibe.MultiscaleHierarchies",
     "Vibe.MultiscaleHyperbolicSimulation",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
     "Vibe.MultiscaleParticlesToAtoms",
     "Vibe.NoContraction",
     "Vibe.NonAbelianBRSTAndSlavnovTaylor",
@@ -6009,6 +6026,42 @@
       ]
     },
     {
+      "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
+      "file": "Vibe/Multiscale3DD4AtomsAndVisualization.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
+      ]
+    },
+    {
+      "module": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
+      "file": "Vibe/MultiscaleD4WaveletAMRAndCuspAtoms.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.MultiscaleHierarchies",
       "file": "Vibe/MultiscaleHierarchies.lean",
       "isLeanModule": false,
@@ -6102,6 +6155,26 @@
         "Vibe.PairRules",
         "Vibe.Rule",
         "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
+      "file": "Vibe/MultiscaleManyAtomD4CrystalAndFMM.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
       ]
     },
     {

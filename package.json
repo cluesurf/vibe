@@ -219,6 +219,18 @@
       "types": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.d.ts",
       "import": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.js"
     },
+    "./physics/multiscale-3d-d4-atoms-and-visualization": {
+      "types": "./host/code/physics/multiscale-3d-d4-atoms-and-visualization.d.ts",
+      "import": "./host/code/physics/multiscale-3d-d4-atoms-and-visualization.js"
+    },
+    "./physics/multiscale-d4-wavelet-amr-and-cusp-atoms": {
+      "types": "./host/code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.d.ts",
+      "import": "./host/code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.js"
+    },
+    "./physics/multiscale-many-atom-d4-crystal-and-fmm": {
+      "types": "./host/code/physics/multiscale-many-atom-d4-crystal-and-fmm.d.ts",
+      "import": "./host/code/physics/multiscale-many-atom-d4-crystal-and-fmm.js"
+    },
     "./physics/expander-qldpc-and-nonabelian-3434-quotients": {
       "types": "./host/code/physics/expander-qldpc-and-nonabelian-3434-quotients.d.ts",
       "import": "./host/code/physics/expander-qldpc-and-nonabelian-3434-quotients.js"

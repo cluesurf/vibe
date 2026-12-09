@@ -1,12 +1,20 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
+<<<<<<< HEAD
   "theoremCount": 1655,
+=======
+  "theoremCount": 1635,
+>>>>>>> make
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
+<<<<<<< HEAD
   "definitionCount": 11764,
+=======
+  "definitionCount": 11672,
+>>>>>>> make
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -7517,6 +7525,33 @@
     "Vibe.Multiscale.singleGateHoist": "07aaf81a43a9a5a9bb580197e2ea7e50",
     "Vibe.Multiscale.specNorm": "afac8588b5aaaadcfa5cc4271cbb11ab",
     "Vibe.Multiscale.xlogx": "5a24a2f1847264632ec7a84afd237bc6",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.d4IsotropyAdvantage": "bf2faa269643e3187134b3f8ac450fbb",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D": "aa67bf24674e06c92979cd0d064a16c0",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.delta3": "e0d849b0e0baa1af50a6e2c9189b3e62",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor": "11682c8cb0406f0cd22f23b6ccb505ef",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor.match_1": "a65f172a00e309622d60aa3f16717f65",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.heOrthoEnergy": "8e85b224b47b269985e8206b2489f924",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.heParaEnergy": "e505563669ae7da4c7f845cf7fbe2c0f",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.heSingletAmp": "3536254de55f0ed17115da777da98f44",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.heTripletAmp": "0a62ee3c533f09b923e0eb70e11437fc",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.innerC": "07085e386e7bdd9a7e3b32117d979305",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.liBoson1s3Energy": "0ddbb3e1fc8fcb9d802338c86869ad2c",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.liPauliRohfEnergy": "170d56a9753876b63508d88430c0a69d",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.slater3": "e852ac33ac3c51779f43dd6a0612b802",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor": "330793af371e23e1f2116da2722d02b0",
+    "Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor.match_1": "1204f01eeb2d6b0d776d83548a6f3f94",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.amrLeafCount": "6587dc31b18e1cfc5b8ace3246062ba5",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvDiv": "ad542a6b1edaa1f38c1c71f99314acb0",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvFlux": "7430cc0318c75490dfa847515a5b55ad",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftFwd": "3c1290f836237d21186659e5430f80d2",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftInv": "70952e72f8b9f09b0630bc9b44be3454",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.perturbEdge": "b565aa2ab9ea446ab4291419520115db",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.shellFlux": "d19126dae14368617c931381c9a43112",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensFwd": "de2cc8dad4d5817a9b8bb13c14a6e737",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensInv": "f37b1f02e8f5e8339347912b4ffb63c4",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.uniformFineCount": "e30a9edc0d06602c21e8e9d0b41ccf9d",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot": "2f97d7349a8056e82e5865b1a7334359",
+    "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.waveletTruncErr": "32427a4dfd3927882cf3cb9705c402b5",
     "Vibe.MultiscaleHyperbolic.b3StabOrder": "57f7289c125b918fdea39f4a38d655fc",
     "Vibe.MultiscaleHyperbolic.b4Order": "4d52aba397ab64f403aa16e254fe2685",
     "Vibe.MultiscaleHyperbolic.ballVolume": "dbe05b2b41e50f689cd5b6f01ec02f2d",
@@ -7558,6 +7593,22 @@
     "Vibe.MultiscaleHyperbolic.wf4Order": "af63367d3061520fa4926f5e70805f74",
     "Vibe.MultiscaleHyperbolic.z4ToD4": "19627c6a44c1996f32ab972597ef8370",
     "Vibe.MultiscaleHyperbolic.z4ToD4.match_1": "2dd37a36b3a1d1010c4ec6c6901a7d16",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.addZ": "2353ddc277d939c6090c303b09f93185",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D": "060cf632fbf11d942d865c6e28dcbd0f",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.driftMat": "085e0a6d4e57d74358d75748a3a5996a",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor": "528769ca0a9c0bcfd2064e843238c1fa",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor.match_1": "6ecfe43fe95b2e458dbc6161be546a68",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.fccCrystalCount": "3f58af2a2f57a384f3b092b862911737",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.kickMat": "24ac3d8e4b92574257a667fe36d3e275",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.liftBwd": "70f6b32daa4712c815d17735bd6c4403",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.liftFwd": "812f18ff9a59ca44566127cf4298add3",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail": "32d77c42db2264c690ff8dcba8184f3d",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.PhaseState": "e1ad1a7a9c20227ec601e7295db7aa31",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.subZ": "ca8d5b29317443d53b14788a6f89fbf4",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.Vec3Z": "3fbf2b6328a4ccb47fa0c6ad24e3a673",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.verletMat": "4d7f1d2395ab543fdd523f4d078821ce",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor": "2bd8b2ea24d57012acfed19c97410311",
+    "Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor.match_1": "be5e5908fc59dfde7a8af7d5ed6fb8a5",
     "Vibe.MultiscaleParticlesToAtoms.amrCoarseFaceFlux2x2": "3e16ae75c57dc84b19be39fa9aa9b30c",
     "Vibe.MultiscaleParticlesToAtoms.amrFineIdx": "0faa17eb7b4d070ba71855c03f4e53f8",
     "Vibe.MultiscaleParticlesToAtoms.amrRefluxedBoundaryFlux3D": "5d068807fb11edf947f7b9d2b67e640a",
@@ -21456,6 +21507,116 @@
       "defBodyHash": "e42490a97cdba5a7d3b6d5d28f807af76195106a68ddb14e7f24a94436aa43fd"
     },
     {
+      "name": "Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_84_step_isotropy_scaling_and_qcd_seam_partition",
+      "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
+      "signature": "Vibe.Multiscale3DD4AtomsAndVisualization.d4IsotropyAdvantage 84 = 2 ^ 168 ∧ 3 * 10 ^ 50 < Vibe.Multiscale3DD4AtomsAndVisualization.d4IsotropyAdvantage 84 ∧ (∀ (n : ℕ), 1 ≤ n → (1 / 2) ^ (4 * n) < (1 / 2) ^ (2 * n)) ∧ (∀ (n : ℕ), 4 ^ n * (1 / 2) ^ (4 * n) = (1 / 2) ^ (2 * n)) ∧ 5 + 5 + 75 = 85 ∧ 4 - 0 + 1 = 5 ∧ 68 - 64 + 1 = 5",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "dbb5856db85e7aac3d4575ca267f61fe319453530ede5e93f173e78c4887b70b"
+    },
+    {
+      "name": "Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_d4_3d_horosphere_fourth_order_isotropy_vs_z3",
+      "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
+      "signature": "(∀ (i j : Fin 3), ∑ r, Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D r i * Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D r j = 12 * Vibe.Multiscale3DD4AtomsAndVisualization.delta3 i j) ∧ (∀ (i j k l : Fin 3), ∑ r, Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D r i * Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D r j * Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D r k * Vibe.Multiscale3DD4AtomsAndVisualization.d4Slice3D r l = 4 * (Vibe.Multiscale3DD4AtomsAndVisualization.delta3 i j * Vibe.Multiscale3DD4AtomsAndVisualization.delta3 k l + Vibe.Multiscale3DD4AtomsAndVisualization.delta3 i k * Vibe.Multiscale3DD4AtomsAndVisualization.delta3 j l + Vibe.Multiscale3DD4AtomsAndVisualization.delta3 i l * Vibe.Multiscale3DD4AtomsAndVisualization.delta3 j k)) ∧ ∑ r, Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 0 ≠ 3 * ∑ r, Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 1 * Vibe.Multiscale3DD4AtomsAndVisualization.z3Neighbor r 1 ∧ ∑ r, Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 0 ≠ 3 * ∑ r, Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 0 * Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 1 * Vibe.Multiscale3DD4AtomsAndVisualization.fcc12Neighbor r 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "44d9b7beb9dac40104f15c26898f3b31cc0ca77c9eb803d16c10c09386f3c144"
+    },
+    {
+      "name": "Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_helium_hund_exchange_splitting_and_fermi_hole",
+      "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
+      "signature": "(∀ {X : Type} (φ₁ φ₂ : X → ℝ) (r : X), Vibe.Multiscale3DD4AtomsAndVisualization.heTripletAmp φ₁ φ₂ r r = 0 ∧ Vibe.Multiscale3DD4AtomsAndVisualization.heSingletAmp φ₁ φ₂ r r ^ 2 = 4 * φ₁ r ^ 2 * φ₂ r ^ 2) ∧ (∀ (ε₁ ε₂ J₁₂ K₁₂ : ℝ), Vibe.Multiscale3DD4AtomsAndVisualization.heParaEnergy ε₁ ε₂ J₁₂ K₁₂ - Vibe.Multiscale3DD4AtomsAndVisualization.heOrthoEnergy ε₁ ε₂ J₁₂ K₁₂ = 2 * K₁₂ ∧ (0 < K₁₂ → Vibe.Multiscale3DD4AtomsAndVisualization.heOrthoEnergy ε₁ ε₂ J₁₂ K₁₂ < Vibe.Multiscale3DD4AtomsAndVisualization.heParaEnergy ε₁ ε₂ J₁₂ K₁₂)) ∧ ∀ (N : ℕ) (φ₁ φ₂ : Fin N → ℝ), ∑ x, φ₁ x * φ₁ x = 1 → ∑ x, φ₂ x * φ₂ x = 1 → ∑ x, φ₁ x * φ₂ x = 0 → ∑ x, ∑ y, Vibe.Multiscale3DD4AtomsAndVisualization.heTripletAmp φ₁ φ₂ x y ^ 2 = 2 ∧ ∑ x, ∑ y, Vibe.Multiscale3DD4AtomsAndVisualization.heSingletAmp φ₁ φ₂ x y ^ 2 = 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "67d723e6de20f72784f722e744b3fd946e46c8eacc4ead8da48bfe671b8b7223"
+    },
+    {
+      "name": "Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_pauli_lithium_exclusion_gap_over_bosonic_collapse",
+      "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
+      "signature": "(∀ {X : Type} (φ₁ φ₂ φ₃ : X → ℝ) (x z : X), Vibe.Multiscale3DD4AtomsAndVisualization.slater3 φ₁ φ₂ φ₃ x x z = 0 ∧ Vibe.Multiscale3DD4AtomsAndVisualization.slater3 φ₁ φ₂ φ₃ x z x = 0 ∧ Vibe.Multiscale3DD4AtomsAndVisualization.slater3 φ₁ φ₂ φ₃ z x x = 0) ∧ (∀ {X : Type} (φ₁ : X → ℝ) (x : X), φ₁ x ≠ 0 → φ₁ x * φ₁ x * φ₁ x ≠ 0) ∧ (∀ (h₁ h₂ J₁₁ J₁₂ K₁₂ : ℝ), Vibe.Multiscale3DD4AtomsAndVisualization.liPauliRohfEnergy h₁ h₂ J₁₁ J₁₂ K₁₂ - Vibe.Multiscale3DD4AtomsAndVisualization.liBoson1s3Energy h₁ J₁₁ = h₂ - h₁ + 2 * (J₁₂ - J₁₁) - K₁₂) ∧ ∀ (h₁ h₂ J₁₁ J₁₂ K₁₂ : ℝ), 2 * (J₁₁ - J₁₂) + K₁₂ < h₂ - h₁ → Vibe.Multiscale3DD4AtomsAndVisualization.liBoson1s3Energy h₁ J₁₁ < Vibe.Multiscale3DD4AtomsAndVisualization.liPauliRohfEnergy h₁ h₂ J₁₁ J₁₂ K₁₂",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a73002c7034174d7ce3d2093cff10be497ead81becb7a7bcef2705e3a20458d5"
+    },
+    {
+      "name": "Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_unitary_dipole_bulk_probability_and_energy_conservation",
+      "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
+      "signature": "∀ (N : ℕ) (U H : Matrix (Fin (N + 1)) (Fin (N + 1)) ℂ), U.conjTranspose * U = 1 → U * H = H * U → ∀ (ψ : Fin (N + 1) → ℂ) (T : ℕ), Vibe.Multiscale3DD4AtomsAndVisualization.innerC (U.mulVec^[T] ψ) (U.mulVec^[T] ψ) = Vibe.Multiscale3DD4AtomsAndVisualization.innerC ψ ψ ∧ star (U.mulVec^[T] ψ 0) * U.mulVec^[T] ψ 0 + ∑ j, star (U.mulVec^[T] ψ j.succ) * U.mulVec^[T] ψ j.succ = Vibe.Multiscale3DD4AtomsAndVisualization.innerC ψ ψ ∧ Vibe.Multiscale3DD4AtomsAndVisualization.innerC (U.mulVec^[T] ψ) (H.mulVec (U.mulVec^[T] ψ)) = Vibe.Multiscale3DD4AtomsAndVisualization.innerC ψ (H.mulVec ψ) ∧ U.conjTranspose.mulVec^[T] (U.mulVec^[T] ψ) = ψ",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "c0509364466218bee2645e9554e3445cf0795dfac589c7912f943efe64a49654"
+    },
+    {
+      "name": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_berger_colella_gauss_flux_conservation",
+      "module": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
+      "signature": "∀ {n : ℕ} (G : Fin n → Fin n → ℝ) (φ : Fin n → ℝ), (∀ (i j : Fin n), G i j = G j i) → ∀ (S : Finset (Fin n)) (u v : Fin n), u ∈ S → v ∈ S → u ≠ v → φ u ≠ φ v → ∀ (δ : ℝ), δ ≠ 0 → (∀ (i j : Fin n), Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvFlux G φ i j + Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvFlux G φ j i = 0) ∧ ∑ i ∈ S, ∑ j ∈ S, Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvFlux G φ i j = 0 ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.shellFlux G φ S = ∑ i ∈ S, Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvDiv G φ i ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvFlux (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.perturbEdge G u v δ) φ u v + Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvFlux (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.perturbEdge G u v δ) φ v u = δ * (φ u - φ v) ∧ |Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.shellFlux (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.perturbEdge G u v δ) φ S - ∑ i ∈ S, Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.fvDiv (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.perturbEdge G u v δ) φ i| > 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "08a272e8111c8a7473ae874744b49d97bb4a9cfc3aa1be74e3aea767e57a327f"
+    },
+    {
+      "name": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_nested_amr_dof_compression_scaling",
+      "module": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
+      "signature": "∀ (K m : ℕ), 1 ≤ K → (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.amrLeafCount 3 4 = 1408 ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.uniformFineCount 3 4 = 32768 ∧ 23 * 1408 < 32768) ∧ (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.amrLeafCount 4 4 = 1856 ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.uniformFineCount 4 4 = 262144 ∧ 141 * 1856 < 262144) ∧ (343 + 316 + 316 = 975 ∧ 31 ^ 3 = 29791 ∧ 30 * 975 < 29791) ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.amrLeafCount K m = (7 * K + 1) * m ^ 3 ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.uniformFineCount K m = 8 ^ K * m ^ 3 ∧ ∀ (K' m' : ℕ), 2 ≤ K' → 1 ≤ m' → Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.amrLeafCount K' m' < Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.uniformFineCount K' m'",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "477b525aa2e9e488e238d14b55a48a5fa749b43b9d10de50113c670f4af4e452"
+    },
+    {
+      "name": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_parseval_wavelet_truncation_bound",
+      "module": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
+      "signature": "∀ {N : ℕ} (c : Fin N → ℝ) (K₁ K₂ : Finset (Fin N)), K₁ ⊆ K₂ → ∀ (τ : ℝ), (∀ i ∈ K₁ᶜ, |c i| ≤ τ) → Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.waveletTruncErr c K₁ = ∑ i ∈ K₁ᶜ, c i ^ 2 ∧ ∑ i ∈ K₁, c i ^ 2 + Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.waveletTruncErr c K₁ = ∑ i, c i ^ 2 ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.waveletTruncErr c K₂ ≤ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.waveletTruncErr c K₁ ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.waveletTruncErr c K₁ ≤ ↑K₁ᶜ.card * τ ^ 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f2c54d5440b780c573bf15ba981a37ffe9841a1236472dee0b851f652e618598"
+    },
+    {
+      "name": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_reversible_lifting_bijection",
+      "module": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
+      "signature": "∀ {n : ℕ} (a b s' d' α β k : ℝ) (P U : (Fin n → ℝ) → Fin n → ℝ) (e o s d : Fin n → ℝ), Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftInv (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftFwd a b).1 (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftFwd a b).2 = (a, b) ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftFwd (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftInv s' d').1 (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftInv s' d').2 = (s', d') ∧ (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftFwd a b).1 ^ 2 + (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.haarLiftFwd a b).2 ^ 2 = a ^ 2 + b ^ 2 ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensInv P U (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensFwd P U e o).1 (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensFwd P U e o).2 = (e, o) ∧ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensFwd P U (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensInv P U s d).1 (Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.sweldensInv P U s d).2 = (s, d) ∧ α + β * (2 * k + 1) - (α + β * (2 * k) + (α + β * (2 * k + 2))) / 2 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3182c80ba92c704336c9501d72e8ca6bc0da87c1de1fca22b4edc1a42a42fab3"
+    },
+    {
+      "name": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_variational_rayleigh_ritz_amr_monotonicity",
+      "module": "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
+      "signature": "∀ {N M C : ℕ} (H : Matrix (Fin N) (Fin N) ℝ) (P_AMR : Matrix (Fin N) (Fin M) ℝ) (R : Matrix (Fin M) (Fin C) ℝ) (E_fine E_AMR E_coarse : ℝ) (v_star : Fin M → ℝ) (u_star : Fin C → ℝ), 0 < Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot (P_AMR.mulVec v_star) (P_AMR.mulVec v_star) → 0 < Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot ((P_AMR * R).mulVec u_star) ((P_AMR * R).mulVec u_star) → (∀ (ψ : Fin N → ℝ), E_fine * Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot ψ ψ ≤ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot ψ (H.mulVec ψ)) → (∀ (v : Fin M → ℝ), E_AMR * Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot v ((P_AMR.transpose * P_AMR).mulVec v) ≤ Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot v ((P_AMR.transpose * H * P_AMR).mulVec v)) → Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot v_star ((P_AMR.transpose * H * P_AMR).mulVec v_star) = E_AMR * Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot v_star ((P_AMR.transpose * P_AMR).mulVec v_star) → Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot u_star (((P_AMR * R).transpose * H * (P_AMR * R)).mulVec u_star) = E_coarse * Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot u_star (((P_AMR * R).transpose * (P_AMR * R)).mulVec u_star) → ∀ (kx ky kz : ℝ), (∀ (u : Fin C → ℝ), Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot u (((P_AMR * R).transpose * H * (P_AMR * R)).mulVec u) = Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.vecDot (R.mulVec u) ((P_AMR.transpose * H * P_AMR).mulVec (R.mulVec u))) ∧ E_fine ≤ E_AMR ∧ E_AMR ≤ E_coarse ∧ 1 / 36 * (kx ^ 4 + ky ^ 4 + kz ^ 4) + 1 / 18 * (kx ^ 4 + ky ^ 4 + kz ^ 4) + 1 / 6 * (kx ^ 2 * ky ^ 2 + ky ^ 2 * kz ^ 2 + kz ^ 2 * kx ^ 2) = 1 / 12 * (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 ∧ 1 / 12 * (1 ^ 4 + 0 ^ 4 + 0 ^ 4) ≠ 1 / 12 * ((1 / 2) ^ 4 + (1 / 2) ^ 4 + 0 ^ 4) * 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "52e3e4698dfe69db4fb62113ab96300d4638f392d2094dd4e39c35fa86e3e1f7"
+    },
+    {
       "name": "Vibe.MultiscaleHyperbolic.mhs_ballVolume_exact",
       "module": "Vibe.MultiscaleHyperbolicSimulation",
       "signature": "Vibe.MultiscaleHyperbolic.ballVolume 0 = 1 ∧ Vibe.MultiscaleHyperbolic.ballVolume 1 = 25 ∧ Vibe.MultiscaleHyperbolic.ballVolume 2 = 481 ∧ Vibe.MultiscaleHyperbolic.ballVolume 3 = 8857 ∧ Vibe.MultiscaleHyperbolic.ballVolume 4 = 162049 ∧ Vibe.MultiscaleHyperbolic.ballVolume 10 = 6044731352545 ∧ Vibe.MultiscaleHyperbolic.ballVolume 12 = 2019612192090625 ∧ Vibe.MultiscaleHyperbolic.ballVolume 15 = 12334014453764797273",
@@ -21520,6 +21681,60 @@
         "Quot.sound"
       ],
       "defBodyHash": "08221729d7bbe97fc0ae2448b823ea010fea064ab3c2b21788d54032cc0a32b1"
+    },
+    {
+      "name": "Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_antisymmetric_pair_force_exact_momentum_conservation",
+      "module": "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
+      "signature": "∀ (N : ℕ) (f : Fin N → Fin N → ℝ), (∀ (i j : Fin N), f i j = -f j i) → ∀ (v : Fin N → ℝ) (dt : ℝ) (fZ : Fin N → Fin N → ℤ), (∀ (i j : Fin N), fZ i j = -fZ j i) → ∀ (vZ : Fin N → ℤ), ∑ i, ∑ j, f i j = 0 ∧ ∑ i, (v i + dt * ∑ j, f i j) = ∑ i, v i ∧ ∑ i, ∑ j, fZ i j = 0 ∧ ∑ i, (vZ i + ∑ j, fZ i j) = ∑ i, vZ i",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_fcc_d4_crystal_scaling_and_4th_order_isotropy_vs_z3",
+      "module": "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
+      "signature": "(Vibe.MultiscaleManyAtomD4CrystalAndFMM.fccCrystalCount 8 = 2048 ∧ Vibe.MultiscaleManyAtomD4CrystalAndFMM.fccCrystalCount 10 = 4000 ∧ 8 * 8 * 16 * 4 = 4096) ∧ (6 + 12 = 18 ∧ 6 * 2 + 12 * 1 = 24) ∧ ∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 0 = 3 * ∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 1 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.d4Slice3D r 1 ∧ (∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 1 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 1 = 0 ∧ ∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 ≠ 3 * ∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 1 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.z3Neighbor r 1) ∧ ∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 0 ≠ 3 * ∑ r, Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 0 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 1 * Vibe.MultiscaleManyAtomD4CrystalAndFMM.fcc12Neighbor r 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6fc55a935492329c47a55d35629b4479be3871bdc2b06e5c5e088e1aba9238b8"
+    },
+    {
+      "name": "Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_integer_lifting_verlet_exact_all_time_reversibility",
+      "module": "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
+      "signature": "∀ (N : ℕ) (F : (Fin N → Vibe.MultiscaleManyAtomD4CrystalAndFMM.Vec3Z) → Fin N → Vibe.MultiscaleManyAtomD4CrystalAndFMM.Vec3Z) (s : Vibe.MultiscaleManyAtomD4CrystalAndFMM.PhaseState N) (T : ℕ), (Vibe.MultiscaleManyAtomD4CrystalAndFMM.liftBwd F)^[T] ((Vibe.MultiscaleManyAtomD4CrystalAndFMM.liftFwd F)^[T] s) = s ∧ (Vibe.MultiscaleManyAtomD4CrystalAndFMM.liftFwd F)^[T] ((Vibe.MultiscaleManyAtomD4CrystalAndFMM.liftBwd F)^[T] s) = s",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3556324dd265f473f72b5bae2e2c8aae3e80a2b3a063e5e8856dff8966513b79"
+    },
+    {
+      "name": "Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_multipole_octree_tail_bound_and_order_monotonicity",
+      "module": "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
+      "signature": "(∀ (θ : ℝ), 0 < θ → θ < 1 → ∀ (p : ℕ), 0 < Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ p) ∧ (∀ (θ : ℝ), 0 < θ → θ < 1 → ∀ (p₁ p₂ : ℕ), p₁ < p₂ → Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ p₂ < Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ p₁) ∧ (∀ (θ : ℝ), 0 < θ → θ < 1 → Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ 0 / Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ 2 = 1 / θ ^ 2 ∧ 1 < 1 / θ ^ 2) ∧ (∀ (θ₁ θ₂ : ℝ), 0 < θ₁ → θ₁ < θ₂ → θ₂ < 1 → ∀ (p : ℕ), Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ₁ p < Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail θ₂ p) ∧ ∀ (p : ℕ), Vibe.MultiscaleManyAtomD4CrystalAndFMM.multipoleTail 0 p = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a6b458be8afae960538621e73fdf31eb8c4eb9935ae534daff1ed104b4939aec"
+    },
+    {
+      "name": "Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_symplectic_verlet_area_preservation_and_on_scaling",
+      "module": "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
+      "signature": "(∀ (dt k₁ k₂ : ℝ), (Vibe.MultiscaleManyAtomD4CrystalAndFMM.verletMat dt k₁ k₂).det = 1) ∧ (∀ (k N : ℕ), 2 * k + 2 ≤ N → k * N < N * (N - 1) / 2) ∧ 2048 * 2047 / 2 = 2096128 ∧ 4096 * 4095 / 2 = 8386560",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "655949f6d6ba778233c579ce941e6011c6a524d022e41410000fd3328f21ffc3"
     },
     {
       "name": "Vibe.MultiscaleParticlesToAtoms.thm_mpa_amr_patch_gauss_flux_conservation",

@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,655` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,670` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2672,6 +2672,33 @@ private def manifest_IntracranialECoGSourceEEGAndCallosotomy : List Unit := [
   checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_orthogonal_affective_axis_projection)
 ]
 
+/-- `Vibe.Multiscale3DD4AtomsAndVisualization` (5 headline theorems). -/
+private def manifest_Multiscale3DD4AtomsAndVisualization : List Unit := [
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_d4_3d_horosphere_fourth_order_isotropy_vs_z3),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_pauli_lithium_exclusion_gap_over_bosonic_collapse),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_helium_hund_exchange_splitting_and_fermi_hole),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_unitary_dipole_bulk_probability_and_energy_conservation),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_84_step_isotropy_scaling_and_qcd_seam_partition)
+]
+
+/-- `Vibe.MultiscaleD4WaveletAMRAndCuspAtoms` (5 headline theorems). -/
+private def manifest_MultiscaleD4WaveletAMRAndCuspAtoms : List Unit := [
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_berger_colella_gauss_flux_conservation),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_reversible_lifting_bijection),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_parseval_wavelet_truncation_bound),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_nested_amr_dof_compression_scaling),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_variational_rayleigh_ritz_amr_monotonicity)
+]
+
+/-- `Vibe.MultiscaleManyAtomD4CrystalAndFMM` (5 headline theorems). -/
+private def manifest_MultiscaleManyAtomD4CrystalAndFMM : List Unit := [
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_integer_lifting_verlet_exact_all_time_reversibility),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_antisymmetric_pair_force_exact_momentum_conservation),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_multipole_octree_tail_bound_and_order_monotonicity),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_fcc_d4_crystal_scaling_and_4th_order_isotropy_vs_z3),
+  checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_symplectic_verlet_area_preservation_and_on_scaling)
+]
+
 /-- `Vibe.ExpanderQLDPCAndNonAbelian3434Quotients` (5 headline theorems). -/
 private def manifest_ExpanderQLDPCAndNonAbelian3434Quotients : List Unit := [
   checkHeadline (@Vibe.ExpanderQLDPCAndNonAbelian3434Quotients.thm_eqna_sipser_spielman_linear_distance_and_mds_gf27),
@@ -2735,7 +2762,7 @@ private def manifest_Dynamical4DSelfSpontaneousLorentzAndCCEP : List Unit := [
   checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_wilcoxon_and_mann_whitney_exact_null_moments)
 ]
 
-/-- Complete `1,655`-theorem manifest aggregator summing ALL `266` active theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `1,670`-theorem manifest aggregator summing ALL `269` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2996,6 +3023,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_RenormalizedUStarTTNAndMultiscaleAtoms.length +
   manifest_PolynomialDistance4DQLDPCAndLoopyKMS.length +
   manifest_IntracranialECoGSourceEEGAndCallosotomy.length +
+  manifest_Multiscale3DD4AtomsAndVisualization.length +
+  manifest_MultiscaleD4WaveletAMRAndCuspAtoms.length +
+  manifest_MultiscaleManyAtomD4CrystalAndFMM.length +
   manifest_ExpanderQLDPCAndNonAbelian3434Quotients.length +
   manifest_LatticePi4WittenAnd4DChiralSMG.length +
   manifest_LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.length +
