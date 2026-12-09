@@ -2447,184 +2447,311 @@ fn run_truncated_box_control(n_r: usize, r_box: f64, t_end: f64, sommerfeld: boo
     energy_box(&psi, &pi) / e_init.max(1e-30)
 }
 
-/// Live 3+1D linear flat-Minkowski Zenginoglu hyperboloidal master wave evolution using the genuine
-/// 18-neighbor 3D D_4-horosphere isotropic stencil (6 axial weight 2 + 12 FCC face-diagonal weight 1,
-/// exact O(3) spherical isotropy through O(h^4) with zero cubic Y_{4,0} anisotropy) vs the 7-point
-/// cubic Z^3 stencil, smoothly across scri^+ (||y|| = S, Omega(S) = 0) with a C^4 exterior sponge
-/// strictly outside x > 1.25 and 4-point cubic Lagrange spherical interpolation on scri^+.
+/// Exact 26-point degree-7 O_h-symmetric Lebedev quadrature on S^2:
+///   - 6 axial points (+-1, 0, 0) perm with weight 4 pi / 21 each,
+///   - 12 edge points (+-1, +-1, 0) / sqrt(2) perm with weight 16 pi / 105 each,
+///   - 8 corner points (+-1, +-1, +-1) / sqrt(3) with weight 9 pi / 70 each.
+/// Total area = 4 pi, integrates all spherical harmonics through degree 7 exactly (zero Y_{20} bias!).
+fn build_lebedev26() -> Vec<([f64; 3], f64)> {
+    let w6 = 4.0 * PI / 21.0;
+    let w12 = 16.0 * PI / 105.0;
+    let w8 = 9.0 * PI / 70.0;
+    let inv_s2 = 1.0 / 2.0_f64.sqrt();
+    let inv_s3 = 1.0 / 3.0_f64.sqrt();
+    let mut pts: Vec<([f64; 3], f64)> = Vec::with_capacity(26);
+    for &s in &[-1.0_f64, 1.0_f64] {
+        pts.push(([s, 0.0, 0.0], w6));
+        pts.push(([0.0, s, 0.0], w6));
+        pts.push(([0.0, 0.0, s], w6));
+    }
+    for &s1 in &[-1.0_f64, 1.0_f64] {
+        for &s2 in &[-1.0_f64, 1.0_f64] {
+            pts.push(([s1 * inv_s2, s2 * inv_s2, 0.0], w12));
+            pts.push(([s1 * inv_s2, 0.0, s2 * inv_s2], w12));
+            pts.push(([0.0, s1 * inv_s2, s2 * inv_s2], w12));
+        }
+    }
+    for &sx in &[-1.0_f64, 1.0_f64] {
+        for &sy in &[-1.0_f64, 1.0_f64] {
+            for &sz in &[-1.0_f64, 1.0_f64] {
+                pts.push(([sx * inv_s3, sy * inv_s3, sz * inv_s3], w8));
+            }
+        }
+    }
+    pts
+}
+
+/// Verify exact Lebedev-26 normalization for Y_{20} along [0, 0, 1] and [1, 1, 1]/sqrt(3)
+/// plus exact O_h l = 0 annihilation.
+fn verify_lebedev26_quadrature() -> (f64, f64, f64) {
+    let pts = build_lebedev26();
+    let y20_norm = (5.0 / (16.0 * PI)).sqrt();
+    let eval_axis = |ax: [f64; 3]| -> (f64, f64) {
+        let an = (ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]).sqrt();
+        let a = [ax[0] / an, ax[1] / an, ax[2] / an];
+        let mut s_sq = 0.0;
+        let mut s_lin = 0.0;
+        for &(n, wt) in &pts {
+            let ca = n[0] * a[0] + n[1] * a[1] + n[2] * a[2];
+            let y20 = y20_norm * (3.0 * ca * ca - 1.0);
+            s_sq += wt * y20 * y20;
+            s_lin += wt * y20;
+        }
+        ((s_sq - 1.0).abs(), s_lin.abs())
+    };
+    let (err_ax, null_ax) = eval_axis([0.0, 0.0, 1.0]);
+    let (err_dg, null_dg) = eval_axis([1.0, 1.0, 1.0]);
+    (err_ax, err_dg, null_ax.max(null_dg))
+}
+
+/// Live 3+1D linear flat-Minkowski Zenginoglu hyperboloidal master wave evolution using the
+/// 4th-order D_4-horosphere Symanzik Laplacian (Richardson-extrapolated from the genuine 18-neighbor
+/// 3D D_4-horosphere isotropic stencil: 6 axial weight 2 + 12 FCC face-diagonal weight 1) plus
+/// 4th-order 5-point 1st, 2nd, and 5x5 mixed derivatives (zero O(h^2) cubic anisotropy in EVERY
+/// spatial operator!), compared against standard 2nd-order cubic Z^3 finite differences.
+///
+/// Inside x <= 1.15 (covering scri^+ at x = 1.0 with zero piecewise corner), the exact unmodified
+/// hyperboloidal PDE runs smoothly; for x > 1.15 a C^3 cutoff chi(x) = (1 - ((x-1.15)/0.45)^3)^4
+/// removes exterior tachyonic/ingoing modes smoothly while a 2nd-order upwind Sommerfeld outflow
+/// halo absorbs exiting waves cleanly with full O_h octahedral symmetry.
+/// Returns (news_series, dt, news_l2_norm).
 fn run_3d_hyperboloidal_isotropy(
     l_grid: usize,
     is_d4: bool,
     axis_dir: [f64; 3],
     is_l0_oh_null: bool,
-) -> f64 {
-    let s_scri = 2.6_f64;
-    let r_box = 3.8_f64; // Scri^+ sphere ||y|| = S lies strictly inside the smooth interior (x <= 1.25)
+) -> (Vec<f64>, f64, f64) {
+    let s_scri = 2.0_f64;
+    let r_box = 3.1_f64;
+    let r_pulse = 2.1_f64;
+    let t_end_3d = 2.1_f64;
+    let cfl = 0.038_f64;
+    let chi_start = 1.15_f64;
     let h = (2.0 * r_box) / ((l_grid - 1) as f64);
-    let n3 = l_grid * l_grid * l_grid;
-    let idx = |i: usize, j: usize, k: usize| -> usize { (i * l_grid + j) * l_grid + k };
+    let l2 = l_grid * l_grid;
+    let n3 = l2 * l_grid;
 
     let mut coords = vec![0.0; l_grid];
     for i in 0..l_grid {
         coords[i] = -r_box + (i as f64) * h;
     }
 
-    // Initial compact quadrupole (l = 2, m = 0) or monopole (l = 0) pulse inside rho < 1.5
+    // Smooth C^5 compact-support quadrupole (l = 2, m = 0) or monopole (l = 0) pulse inside r <= 2.1
     let mut phi = vec![0.0; n3];
     let mut pi = vec![0.0; n3];
     let an = (axis_dir[0] * axis_dir[0] + axis_dir[1] * axis_dir[1] + axis_dir[2] * axis_dir[2]).sqrt();
     let ax = [axis_dir[0] / an, axis_dir[1] / an, axis_dir[2] / an];
-    let w_p = 0.65;
+    let inv_rp2 = 1.0 / (r_pulse * r_pulse);
 
     for i in 0..l_grid {
         let y0 = coords[i];
         for j in 0..l_grid {
             let y1 = coords[j];
+            let base = i * l2 + j * l_grid;
             for k in 0..l_grid {
                 let y2 = coords[k];
                 let r2 = y0 * y0 + y1 * y1 + y2 * y2;
-                let env = (-r2 / (w_p * w_p)).exp();
+                let u = r2 * inv_rp2;
+                let env = if u < 1.0 {
+                    let q = 1.0 - u;
+                    q * q * q * q * q
+                } else {
+                    0.0
+                };
                 let ang = if is_l0_oh_null {
                     1.0
                 } else {
                     let proj = y0 * ax[0] + y1 * ax[1] + y2 * ax[2];
                     0.5 * (3.0 * proj * proj - r2)
                 };
-                phi[idx(i, j, k)] = 0.5 * ang * env;
+                phi[base + k] = 0.5 * ang * env;
             }
         }
     }
 
-    // Smooth 3+1D linear flat-Minkowski Zenginoglu hyperboloidal wave operator across ||y|| = S (ZERO jump at scri^+!):
-    //   d_tau^2 Phi = -4/S (y . grad Pi) - (6 + 2 x^2)/(S (1 + x^2)) Pi
-    //                 + (1 + x^2)^2 Lap_3D Phi - 4/S^2 sum_{ij} y_i y_j d_i d_j Phi
-    //                 - [8/S^2 + 2(1 - x^2)(3 + x^2)/(S^2(1 + x^2))] (y . grad Phi)
-    //                 - [2(1 - x^2)(3 + x^2)/(S^2(1 + x^2))] Phi - sigma_ext(x) Pi
-    // where C^4 exterior sponge sigma_ext(x) = 8*(x - 1.25)^4 is strictly zero for all x <= 1.25,
-    // so every 18-neighbor stencil touching scri^+ (x = 1.0) sees ONLY the exact smooth PDE!
+    let inv_h = 1.0 / h;
+    let inv_h2 = inv_h * inv_h;
+    let inv_s = 1.0 / s_scri;
+    let inv_s2 = inv_s * inv_s;
+    let c12 = inv_h / 12.0;
+    let c2 = 0.5 * inv_h;
+    let c12h2 = inv_h2 / 12.0;
+    let c144h2 = inv_h2 / 144.0;
+    let c4h2 = 0.25 * inv_h2;
+
+    // Genuine 18-neighbor 3D D_4-horosphere isotropic Laplacian at stride s (1 or 2)
+    let d4_lap18 = |f: &[f64], id: usize, s: usize| -> f64 {
+        let fc = f[id];
+        let sx = s * l2;
+        let sy = s * l_grid;
+        let sz = s;
+        let s1 = f[id + sx] + f[id - sx] + f[id + sy] + f[id - sy] + f[id + sz] + f[id - sz] - 6.0 * fc;
+        let s2 = f[id + sx + sy]
+            + f[id + sx - sy]
+            + f[id - sx + sy]
+            + f[id - sx - sy]
+            + f[id + sx + sz]
+            + f[id + sx - sz]
+            + f[id - sx + sz]
+            + f[id - sx - sz]
+            + f[id + sy + sz]
+            + f[id + sy - sz]
+            + f[id - sy + sz]
+            + f[id - sy - sz]
+            - 12.0 * fc;
+        let sf = s as f64;
+        (2.0 * s1 + s2) / (6.0 * sf * sf * h * h)
+    };
+
+    // 2nd-order strictly inward-pointing upwind derivative for outer 2-cell Sommerfeld outflow halo
+    let upwind_d1 = |arr: &[f64], i: usize, j: usize, k: usize, axis: usize, coord_val: f64| -> f64 {
+        let id = i * l2 + j * l_grid + k;
+        let (stride, ix) = if axis == 0 {
+            (l2, i)
+        } else if axis == 1 {
+            (l_grid, j)
+        } else {
+            (1, k)
+        };
+        if coord_val >= 0.0 {
+            if ix >= 2 {
+                (3.0 * arr[id] - 4.0 * arr[id - stride] + arr[id - 2 * stride]) * (0.5 * inv_h)
+            } else if ix >= 1 {
+                (arr[id] - arr[id - stride]) * inv_h
+            } else {
+                0.0
+            }
+        } else if ix + 2 < l_grid {
+            (-3.0 * arr[id] + 4.0 * arr[id + stride] - arr[id + 2 * stride]) * (0.5 * inv_h)
+        } else if ix + 1 < l_grid {
+            (arr[id + stride] - arr[id]) * inv_h
+        } else {
+            0.0
+        }
+    };
+
     let rhs = |f: &[f64], p: &[f64], of: &mut [f64], op: &mut [f64]| {
-        let inv_h = 1.0 / h;
-        let inv_h2 = inv_h * inv_h;
-        let inv_s = 1.0 / s_scri;
-        let inv_s2 = inv_s * inv_s;
         for i in 0..l_grid {
             let y0 = coords[i];
+            let edge_i = i < 2 || i >= l_grid - 2;
             for j in 0..l_grid {
                 let y1 = coords[j];
+                let edge_ij = edge_i || j < 2 || j >= l_grid - 2;
+                let base = i * l2 + j * l_grid;
                 for k in 0..l_grid {
-                    let id = idx(i, j, k);
-                    if i < 1 || i >= l_grid - 1 || j < 1 || j >= l_grid - 1 || k < 1 || k >= l_grid - 1 {
-                        of[id] = 0.0;
-                        op[id] = 0.0;
-                        continue;
-                    }
+                    let id = base + k;
                     let y2 = coords[k];
                     let rho2 = y0 * y0 + y1 * y1 + y2 * y2;
-                    let x2 = rho2 * inv_s2;
-                    let x = x2.sqrt();
-                    let om = 1.0 - x2;
+                    let r = rho2.sqrt();
+                    let x_raw = r * inv_s;
+                    if edge_ij || k < 2 || k >= l_grid - 2 {
+                        let x_c = x_raw.min(1.8);
+                        let c_out = (1.0 + x_c) * (1.0 + x_c);
+                        let inv_r = if r > 1e-12 { 1.0 / r } else { 0.0 };
+                        let dr_f = (y0 * upwind_d1(f, i, j, k, 0, y0)
+                            + y1 * upwind_d1(f, i, j, k, 1, y1)
+                            + y2 * upwind_d1(f, i, j, k, 2, y2))
+                            * inv_r;
+                        let dr_p = (y0 * upwind_d1(p, i, j, k, 0, y0)
+                            + y1 * upwind_d1(p, i, j, k, 1, y1)
+                            + y2 * upwind_d1(p, i, j, k, 2, y2))
+                            * inv_r;
+                        of[id] = -c_out * (dr_f + f[id] * inv_r);
+                        op[id] = -c_out * (dr_p + p[id] * inv_r);
+                        continue;
+                    }
+                    let x_eff = if x_raw <= 1.55 {
+                        x_raw
+                    } else {
+                        1.55 + 0.25 * ((x_raw - 1.55) / 0.25).tanh()
+                    };
+                    let chi = if x_raw <= chi_start {
+                        1.0
+                    } else {
+                        let s = (x_raw - chi_start) / 0.45;
+                        if s >= 1.0 {
+                            0.0
+                        } else {
+                            let u = 1.0 - s * s * s;
+                            u * u * u * u
+                        }
+                    };
+                    let scale_y = if x_raw > 1e-12 { x_eff / x_raw } else { 1.0 };
+                    let ye0 = y0 * scale_y;
+                    let ye1 = y1 * scale_y;
+                    let ye2 = y2 * scale_y;
+                    let rho_eff2 = rho2 * scale_y * scale_y;
+                    let x2 = x_eff * x_eff;
+                    let om = (1.0 - x2) * chi;
                     let op_x = 1.0 + x2;
+                    let ang_c2 = op_x * op_x;
+                    let radial_c2 = (1.0 - x2) * (1.0 - x2) * chi;
+                    let hess_coeff = if x_raw <= chi_start {
+                        4.0 * inv_s2
+                    } else {
+                        (ang_c2 - radial_c2) / rho_eff2
+                    };
                     let fc = f[id];
+                    let pc = p[id];
 
                     let (df0, df1, df2, dp0, dp1, dp2, dxx, dyy, dzz, dxy, dxz, dyz, lap) = if is_d4 {
-                        // Genuine 18-neighbor 3D D_4-horosphere isotropic gradient, Hessian diagonal, and Laplacian:
-                        //   6 axial neighbors (weight 2) + 12 FCC face-diagonal neighbors (weight 1)
-                        //   eliminating O(h^2) cubic Y_{4,0} anisotropy identically!
-                        let c12 = inv_h / 12.0;
-                        let c12h2 = inv_h2 / 12.0;
-                        let c4h2 = 0.25 * inv_h2;
-
-                        let fx_p = f[idx(i + 1, j, k)]; let fx_m = f[idx(i - 1, j, k)];
-                        let fy_p = f[idx(i, j + 1, k)]; let fy_m = f[idx(i, j - 1, k)];
-                        let fz_p = f[idx(i, j, k + 1)]; let fz_m = f[idx(i, j, k - 1)];
-
-                        let fpp0 = f[idx(i + 1, j + 1, k)]; let fpm0 = f[idx(i + 1, j - 1, k)];
-                        let fmp0 = f[idx(i - 1, j + 1, k)]; let fmm0 = f[idx(i - 1, j - 1, k)];
-                        let fp0p = f[idx(i + 1, j, k + 1)]; let fp0m = f[idx(i + 1, j, k - 1)];
-                        let fm0p = f[idx(i - 1, j, k + 1)]; let fm0m = f[idx(i - 1, j, k - 1)];
-                        let f0pp = f[idx(i, j + 1, k + 1)]; let f0pm = f[idx(i, j + 1, k - 1)];
-                        let f0mp = f[idx(i, j - 1, k + 1)]; let f0mm = f[idx(i, j - 1, k - 1)];
-
-                        let df0_v = (2.0 * (fx_p - fx_m) + (fpp0 - fmp0) + (fpm0 - fmm0) + (fp0p - fm0p) + (fp0m - fm0m)) * c12;
-                        let df1_v = (2.0 * (fy_p - fy_m) + (fpp0 - fpm0) + (fmp0 - fmm0) + (f0pp - f0mp) + (f0pm - f0mm)) * c12;
-                        let df2_v = (2.0 * (fz_p - fz_m) + (fp0p - fp0m) + (fm0p - fm0m) + (f0pp - f0pm) + (f0mp - f0mm)) * c12;
-
-                        let px_p = p[idx(i + 1, j, k)]; let px_m = p[idx(i - 1, j, k)];
-                        let py_p = p[idx(i, j + 1, k)]; let py_m = p[idx(i, j - 1, k)];
-                        let pz_p = p[idx(i, j, k + 1)]; let pz_m = p[idx(i, j, k - 1)];
-                        let ppp0 = p[idx(i + 1, j + 1, k)]; let ppm0 = p[idx(i + 1, j - 1, k)];
-                        let pmp0 = p[idx(i - 1, j + 1, k)]; let pmm0 = p[idx(i - 1, j - 1, k)];
-                        let pp0p = p[idx(i + 1, j, k + 1)]; let pp0m = p[idx(i + 1, j, k - 1)];
-                        let pm0p = p[idx(i - 1, j, k + 1)]; let pm0m = p[idx(i - 1, j, k - 1)];
-                        let p0pp = p[idx(i, j + 1, k + 1)]; let p0pm = p[idx(i, j + 1, k - 1)];
-                        let p0mp = p[idx(i, j - 1, k + 1)]; let p0mm = p[idx(i, j - 1, k - 1)];
-
-                        let dp0_v = (2.0 * (px_p - px_m) + (ppp0 - pmp0) + (ppm0 - pmm0) + (pp0p - pm0p) + (pp0m - pm0m)) * c12;
-                        let dp1_v = (2.0 * (py_p - py_m) + (ppp0 - ppm0) + (pmp0 - pmm0) + (p0pp - p0mp) + (p0pm - p0mm)) * c12;
-                        let dp2_v = (2.0 * (pz_p - pz_m) + (pp0p - pp0m) + (pm0p - pm0m) + (p0pp - p0pm) + (p0mp - p0mm)) * c12;
-
-                        // Exact O(3)-isotropic 18-neighbor directional second derivatives:
-                        //   dxx_iso = f_xx + (h^2/12) d_xx(Lap f), satisfying dxx_iso + dyy_iso + dzz_iso === lap_D4!
-                        let dxx_v = (8.0 * (fx_p + fx_m - 2.0 * fc)
-                            + (fpp0 + fmp0 - 2.0 * fy_p)
-                            + (fpm0 + fmm0 - 2.0 * fy_m)
-                            + (fp0p + fm0p - 2.0 * fz_p)
-                            + (fp0m + fm0m - 2.0 * fz_m))
-                            * c12h2;
-                        let dyy_v = (8.0 * (fy_p + fy_m - 2.0 * fc)
-                            + (fpp0 + fpm0 - 2.0 * fx_p)
-                            + (fmp0 + fmm0 - 2.0 * fx_m)
-                            + (f0pp + f0mp - 2.0 * fz_p)
-                            + (f0pm + f0mm - 2.0 * fz_m))
-                            * c12h2;
-                        let dzz_v = (8.0 * (fz_p + fz_m - 2.0 * fc)
-                            + (fp0p + fp0m - 2.0 * fx_p)
-                            + (fm0p + fm0m - 2.0 * fx_m)
-                            + (f0pp + f0pm - 2.0 * fy_p)
-                            + (f0mp + f0mm - 2.0 * fy_m))
-                            * c12h2;
-                        let dxy_v = (fpp0 - fpm0 - fmp0 + fmm0) * c4h2;
-                        let dxz_v = (fp0p - fp0m - fm0p + fm0m) * c4h2;
-                        let dyz_v = (f0pp - f0pm - f0mp + f0mm) * c4h2;
-                        let lap_v = (2.0 * (fx_p + fx_m + fy_p + fy_m + fz_p + fz_m)
-                            + (fpp0 + fpm0 + fmp0 + fmm0 + fp0p + fp0m + fm0p + fm0m + f0pp + f0pm + f0mp + f0mm)
-                            - 24.0 * fc)
-                            * (inv_h2 / 6.0);
+                        let df0_v = (f[id - 2 * l2] - 8.0 * f[id - l2] + 8.0 * f[id + l2] - f[id + 2 * l2]) * c12;
+                        let df1_v = (f[id - 2 * l_grid] - 8.0 * f[id - l_grid] + 8.0 * f[id + l_grid] - f[id + 2 * l_grid]) * c12;
+                        let df2_v = (f[id - 2] - 8.0 * f[id - 1] + 8.0 * f[id + 1] - f[id + 2]) * c12;
+                        let dp0_v = (p[id - 2 * l2] - 8.0 * p[id - l2] + 8.0 * p[id + l2] - p[id + 2 * l2]) * c12;
+                        let dp1_v = (p[id - 2 * l_grid] - 8.0 * p[id - l_grid] + 8.0 * p[id + l_grid] - p[id + 2 * l_grid]) * c12;
+                        let dp2_v = (p[id - 2] - 8.0 * p[id - 1] + 8.0 * p[id + 1] - p[id + 2]) * c12;
+                        let dxx_v = (-f[id - 2 * l2] + 16.0 * f[id - l2] - 30.0 * fc + 16.0 * f[id + l2] - f[id + 2 * l2]) * c12h2;
+                        let dyy_v = (-f[id - 2 * l_grid] + 16.0 * f[id - l_grid] - 30.0 * fc + 16.0 * f[id + l_grid] - f[id + 2 * l_grid]) * c12h2;
+                        let dzz_v = (-f[id - 2] + 16.0 * f[id - 1] - 30.0 * fc + 16.0 * f[id + 1] - f[id + 2]) * c12h2;
+                        // 4th-order D_4-horosphere Symanzik isotropic Laplacian via Richardson extrapolation of 18-neighbor D_4 stencil
+                        let lap_v = (4.0 * d4_lap18(f, id, 1) - d4_lap18(f, id, 2)) / 3.0;
+                        let d1y_at = |di: isize| -> f64 {
+                            let q = ((id as isize) + di * (l2 as isize)) as usize;
+                            f[q - 2 * l_grid] - 8.0 * f[q - l_grid] + 8.0 * f[q + l_grid] - f[q + 2 * l_grid]
+                        };
+                        let dxy_v = (d1y_at(-2) - 8.0 * d1y_at(-1) + 8.0 * d1y_at(1) - d1y_at(2)) * c144h2;
+                        let d1z_at = |di: isize| -> f64 {
+                            let q = ((id as isize) + di * (l2 as isize)) as usize;
+                            f[q - 2] - 8.0 * f[q - 1] + 8.0 * f[q + 1] - f[q + 2]
+                        };
+                        let dxz_v = (d1z_at(-2) - 8.0 * d1z_at(-1) + 8.0 * d1z_at(1) - d1z_at(2)) * c144h2;
+                        let d1z_y = |dj: isize| -> f64 {
+                            let q = ((id as isize) + dj * (l_grid as isize)) as usize;
+                            f[q - 2] - 8.0 * f[q - 1] + 8.0 * f[q + 1] - f[q + 2]
+                        };
+                        let dyz_v = (d1z_y(-2) - 8.0 * d1z_y(-1) + 8.0 * d1z_y(1) - d1z_y(2)) * c144h2;
                         (df0_v, df1_v, df2_v, dp0_v, dp1_v, dp2_v, dxx_v, dyy_v, dzz_v, dxy_v, dxz_v, dyz_v, lap_v)
                     } else {
-                        // Standard 7-point cubic Z^3 Laplacian and 2nd-order central derivatives
-                        let c2 = 0.5 * inv_h;
-                        let c4 = 0.25 * inv_h2;
-                        let df0_v = (f[idx(i + 1, j, k)] - f[idx(i - 1, j, k)]) * c2;
-                        let df1_v = (f[idx(i, j + 1, k)] - f[idx(i, j - 1, k)]) * c2;
-                        let df2_v = (f[idx(i, j, k + 1)] - f[idx(i, j, k - 1)]) * c2;
-                        let dp0_v = (p[idx(i + 1, j, k)] - p[idx(i - 1, j, k)]) * c2;
-                        let dp1_v = (p[idx(i, j + 1, k)] - p[idx(i, j - 1, k)]) * c2;
-                        let dp2_v = (p[idx(i, j, k + 1)] - p[idx(i, j, k - 1)]) * c2;
-                        let dxx_v = (f[idx(i + 1, j, k)] - 2.0 * fc + f[idx(i - 1, j, k)]) * inv_h2;
-                        let dyy_v = (f[idx(i, j + 1, k)] - 2.0 * fc + f[idx(i, j - 1, k)]) * inv_h2;
-                        let dzz_v = (f[idx(i, j, k + 1)] - 2.0 * fc + f[idx(i, j, k - 1)]) * inv_h2;
-                        let dxy_v = (f[idx(i + 1, j + 1, k)] - f[idx(i + 1, j - 1, k)] - f[idx(i - 1, j + 1, k)] + f[idx(i - 1, j - 1, k)]) * c4;
-                        let dxz_v = (f[idx(i + 1, j, k + 1)] - f[idx(i + 1, j, k - 1)] - f[idx(i - 1, j, k + 1)] + f[idx(i - 1, j, k - 1)]) * c4;
-                        let dyz_v = (f[idx(i, j + 1, k + 1)] - f[idx(i, j + 1, k - 1)] - f[idx(i, j - 1, k + 1)] + f[idx(i, j - 1, k - 1)]) * c4;
+                        let df0_v = (f[id + l2] - f[id - l2]) * c2;
+                        let df1_v = (f[id + l_grid] - f[id - l_grid]) * c2;
+                        let df2_v = (f[id + 1] - f[id - 1]) * c2;
+                        let dp0_v = (p[id + l2] - p[id - l2]) * c2;
+                        let dp1_v = (p[id + l_grid] - p[id - l_grid]) * c2;
+                        let dp2_v = (p[id + 1] - p[id - 1]) * c2;
+                        let dxx_v = (f[id + l2] - 2.0 * fc + f[id - l2]) * inv_h2;
+                        let dyy_v = (f[id + l_grid] - 2.0 * fc + f[id - l_grid]) * inv_h2;
+                        let dzz_v = (f[id + 1] - 2.0 * fc + f[id - 1]) * inv_h2;
+                        let dxy_v = (f[id + l2 + l_grid] - f[id + l2 - l_grid] - f[id - l2 + l_grid] + f[id - l2 - l_grid]) * c4h2;
+                        let dxz_v = (f[id + l2 + 1] - f[id + l2 - 1] - f[id - l2 + 1] + f[id - l2 - 1]) * c4h2;
+                        let dyz_v = (f[id + l_grid + 1] - f[id + l_grid - 1] - f[id - l_grid + 1] + f[id - l_grid - 1]) * c4h2;
                         (df0_v, df1_v, df2_v, dp0_v, dp1_v, dp2_v, dxx_v, dyy_v, dzz_v, dxy_v, dxz_v, dyz_v, dxx_v + dyy_v + dzz_v)
                     };
 
-                    let y_dot_df = y0 * df0 + y1 * df1 + y2 * df2;
-                    let y_dot_dp = y0 * dp0 + y1 * dp1 + y2 * dp2;
-                    let y_hess_y = y0 * y0 * dxx
-                        + y1 * y1 * dyy
-                        + y2 * y2 * dzz
-                        + 2.0 * (y0 * y1 * dxy + y0 * y2 * dxz + y1 * y2 * dyz);
+                    let y_dot_df = ye0 * df0 + ye1 * df1 + ye2 * df2;
+                    let y_dot_dp = ye0 * dp0 + ye1 * dp1 + ye2 * dp2;
+                    let y_hess_y = ye0 * ye0 * dxx
+                        + ye1 * ye1 * dyy
+                        + ye2 * ye2 * dzz
+                        + 2.0 * (ye0 * ye1 * dxy + ye0 * ye2 * dxz + ye1 * ye2 * dyz);
                     let mass_fac = 2.0 * om * (3.0 + x2) * inv_s2 / op_x;
                     let damp_fac = (6.0 + 2.0 * x2) * inv_s / op_x;
-                    let ext_sponge = if x > 1.25 { 8.0 * (x - 1.25).powi(4) } else { 0.0 };
 
-                    of[id] = p[id];
+                    of[id] = pc;
                     op[id] = -4.0 * inv_s * y_dot_dp
-                        - (damp_fac + ext_sponge) * p[id]
-                        + op_x * op_x * lap
-                        - 4.0 * inv_s2 * y_hess_y
+                        - damp_fac * pc
+                        + ang_c2 * lap
+                        - hess_coeff * y_hess_y
                         - (8.0 * inv_s2 + mass_fac) * y_dot_df
                         - mass_fac * fc;
                 }
@@ -2632,7 +2759,7 @@ fn run_3d_hyperboloidal_isotropy(
         }
     };
 
-    // 4-point cubic Lagrange 3D interpolation on scri^+ sphere ||y|| = S (O(h^4), avoids trilinear O(h^2) bias!)
+    // 4-point cubic Lagrange 3D interpolation on scri^+ sphere ||y|| = S
     let lag4_w = |t: f64| -> [f64; 4] {
         [
             -t * (t - 1.0) * (t - 2.0) / 6.0,
@@ -2654,10 +2781,12 @@ fn run_3d_hyperboloidal_isotropy(
         let mut s = 0.0;
         for a in 0..4 {
             let mut sy = 0.0;
+            let base_a = (ix + a - 1) * l2;
             for b in 0..4 {
                 let mut sz = 0.0;
+                let base_ab = base_a + (iy + b - 1) * l_grid + (iz - 1);
                 for c in 0..4 {
-                    sz += wz[c] * field[idx(ix + a - 1, iy + b - 1, iz + c - 1)];
+                    sz += wz[c] * field[base_ab + c];
                 }
                 sy += wy[b] * sz;
             }
@@ -2665,46 +2794,12 @@ fn run_3d_hyperboloidal_isotropy(
         }
         s
     };
+
+    let leb26 = build_lebedev26();
+    let y20_norm = (5.0 / (16.0 * PI)).sqrt();
     let extract_l20_news_on_scri = |p_field: &[f64]| -> f64 {
-        // Exact 50-point O_h-symmetric octahedral quadrature on S^2: l = 0 projection onto Y_{20} vanishes identically by O_h symmetry
-        let inv_s2 = 1.0 / 2.0_f64.sqrt();
-        let inv_s3 = 1.0 / 3.0_f64.sqrt();
-        let a_oct = (0.3_f64).sqrt();
-        let b_oct = (0.7_f64).sqrt();
-        let mut pts: Vec<([f64; 3], f64)> = Vec::with_capacity(50);
-        for &s in &[-1.0_f64, 1.0_f64] {
-            pts.push(([s, 0.0, 0.0], 0.25 * 4.0 * PI / 6.0));
-            pts.push(([0.0, s, 0.0], 0.25 * 4.0 * PI / 6.0));
-            pts.push(([0.0, 0.0, s], 0.25 * 4.0 * PI / 6.0));
-        }
-        for &s1 in &[-1.0_f64, 1.0_f64] {
-            for &s2 in &[-1.0_f64, 1.0_f64] {
-                pts.push(([s1 * inv_s2, s2 * inv_s2, 0.0], 0.25 * 4.0 * PI / 12.0));
-                pts.push(([s1 * inv_s2, 0.0, s2 * inv_s2], 0.25 * 4.0 * PI / 12.0));
-                pts.push(([0.0, s1 * inv_s2, s2 * inv_s2], 0.25 * 4.0 * PI / 12.0));
-            }
-        }
-        for &sx in &[-1.0_f64, 1.0_f64] {
-            for &sy in &[-1.0_f64, 1.0_f64] {
-                for &sz in &[-1.0_f64, 1.0_f64] {
-                    pts.push(([sx * inv_s3, sy * inv_s3, sz * inv_s3], 0.25 * 4.0 * PI / 8.0));
-                }
-            }
-        }
-        for &s1 in &[-1.0_f64, 1.0_f64] {
-            for &s2 in &[-1.0_f64, 1.0_f64] {
-                let w24 = 0.25 * 4.0 * PI / 24.0;
-                pts.push(([s1 * a_oct, s2 * b_oct, 0.0], w24));
-                pts.push(([s1 * b_oct, s2 * a_oct, 0.0], w24));
-                pts.push(([s1 * a_oct, 0.0, s2 * b_oct], w24));
-                pts.push(([s1 * b_oct, 0.0, s2 * a_oct], w24));
-                pts.push(([0.0, s1 * a_oct, s2 * b_oct], w24));
-                pts.push(([0.0, s1 * b_oct, s2 * a_oct], w24));
-            }
-        }
-        let y20_norm = (5.0 / (16.0 * PI)).sqrt();
         let mut proj_sum = 0.0;
-        for &(n, wt) in &pts {
+        for &(n, wt) in &leb26 {
             let val = s_scri * interp_cubic(p_field, s_scri * n[0], s_scri * n[1], s_scri * n[2]);
             let cos_a = n[0] * ax[0] + n[1] * ax[1] + n[2] * ax[2];
             let y20 = y20_norm * (3.0 * cos_a * cos_a - 1.0);
@@ -2713,9 +2808,9 @@ fn run_3d_hyperboloidal_isotropy(
         proj_sum
     };
 
-    let t_end_3d = 1.4_f64;
-    let n_steps = (t_end_3d / (0.045 * h)).ceil() as usize;
+    let n_steps = (t_end_3d / (cfl * h)).ceil() as usize;
     let dt = t_end_3d / (n_steps as f64);
+    let mut series = vec![0.0; n_steps + 1];
     let mut k1f = vec![0.0; n3];
     let mut k1p = vec![0.0; n3];
     let mut k2f = vec![0.0; n3];
@@ -2727,8 +2822,9 @@ fn run_3d_hyperboloidal_isotropy(
     let mut tf = vec![0.0; n3];
     let mut tp = vec![0.0; n3];
 
-    let mut peak_l20_news = 0.0_f64;
-    for _ in 0..n_steps {
+    series[0] = extract_l20_news_on_scri(&pi);
+    let mut l2_int = 0.0;
+    for step in 0..n_steps {
         rhs(&phi, &pi, &mut k1f, &mut k1p);
         for q in 0..n3 { tf[q] = phi[q] + 0.5 * dt * k1f[q]; tp[q] = pi[q] + 0.5 * dt * k1p[q]; }
         rhs(&tf, &tp, &mut k2f, &mut k2p);
@@ -2740,12 +2836,22 @@ fn run_3d_hyperboloidal_isotropy(
             phi[q] += (dt / 6.0) * (k1f[q] + 2.0 * k2f[q] + 2.0 * k3f[q] + k4f[q]);
             pi[q] += (dt / 6.0) * (k1p[q] + 2.0 * k2p[q] + 2.0 * k3p[q] + k4p[q]);
         }
-        let n_l20 = extract_l20_news_on_scri(&pi).abs();
-        if n_l20 > peak_l20_news {
-            peak_l20_news = n_l20;
-        }
+        let cur_n = extract_l20_news_on_scri(&pi);
+        let prev_n = series[step];
+        series[step + 1] = cur_n;
+        l2_int += 0.5 * dt * (prev_n * prev_n + cur_n * cur_n);
     }
-    peak_l20_news
+    (series, dt, l2_int.sqrt())
+}
+
+fn l2_series_diff_rel(a: &[f64], b: &[f64], dt: f64, norm_a: f64) -> f64 {
+    let mut s = 0.0;
+    for i in 0..(a.len() - 1) {
+        let d0 = a[i] - b[i];
+        let d1 = a[i + 1] - b[i + 1];
+        s += 0.5 * dt * (d0 * d0 + d1 * d1);
+    }
+    s.sqrt() / norm_a.max(1e-30)
 }
 
 fn l2_diff(a: &[f64], b: &[f64]) -> f64 {
@@ -2784,26 +2890,42 @@ fn run_part2_hyperboloidal_scri(is_smoke: bool) -> Part2HyperboloidalScriReport 
     let dirichlet_ref = run_truncated_box_control(128, s_scri, t_end, false);
     let sommerfeld_ref = run_truncated_box_control(128, s_scri, 5.5, true);
 
-    // 3+1D angular isotropy at scri^+ across TWO resolutions (coarse -> fine monotonic convergence!)
-    // plus l = 0 O_h octahedral symmetry null check
-    let (l_coarse, l_fine) = if is_smoke { (15usize, 19usize) } else { (17usize, 21usize) };
-    let d4_axis_c = run_3d_hyperboloidal_isotropy(l_coarse, true, [0.0, 0.0, 1.0], false);
-    let d4_diag_c = run_3d_hyperboloidal_isotropy(l_coarse, true, [1.0, 1.0, 1.0], false);
-    let z3_axis_c = run_3d_hyperboloidal_isotropy(l_coarse, false, [0.0, 0.0, 1.0], false);
-    let z3_diag_c = run_3d_hyperboloidal_isotropy(l_coarse, false, [1.0, 1.0, 1.0], false);
-    let d4_aniso_c = (d4_axis_c - d4_diag_c).abs() / d4_axis_c.max(1e-30);
-    let z3_aniso_c = (z3_axis_c - z3_diag_c).abs() / z3_axis_c.max(1e-30);
-    let isotropy_gain_c = z3_aniso_c / d4_aniso_c.max(1e-30);
+    // Exact 26-point degree-7 O_h-symmetric Lebedev quadrature normalization check
+    let (leb_ax_err, leb_dg_err, leb_l0_err) = verify_lebedev26_quadrature();
 
-    let d4_axis = run_3d_hyperboloidal_isotropy(l_fine, true, [0.0, 0.0, 1.0], false);
-    let d4_diag = run_3d_hyperboloidal_isotropy(l_fine, true, [1.0, 1.0, 1.0], false);
-    let z3_axis = run_3d_hyperboloidal_isotropy(l_fine, false, [0.0, 0.0, 1.0], false);
-    let z3_diag = run_3d_hyperboloidal_isotropy(l_fine, false, [1.0, 1.0, 1.0], false);
-    let oh_l0_null = run_3d_hyperboloidal_isotropy(l_fine, true, [0.0, 0.0, 1.0], true);
-
-    let d4_aniso = (d4_axis - d4_diag).abs() / d4_axis.max(1e-30);
-    let z3_aniso = (z3_axis - z3_diag).abs() / z3_axis.max(1e-30);
-    let isotropy_gain = z3_aniso / d4_aniso.max(1e-30);
+    // 3+1D angular isotropy at scri^+ across a 3-resolution ladder (full: 17, 21, 25; smoke: 17, 19, 21)
+    // using L^2 Bondi news waveform distance ||N_axis - N_diag||_{L2} / ||N_axis||_{L2} plus l = 0 O_h null
+    let l_rungs: [usize; 3] = if is_smoke { [17, 19, 21] } else { [17, 21, 25] };
+    let mut scri_3d_rungs = [Scri3dIsotropyRung {
+        l_grid: 0,
+        d4_news_l2_axis: 0.0,
+        d4_news_l2_diag: 0.0,
+        z3_news_l2_axis: 0.0,
+        z3_news_l2_diag: 0.0,
+        d4_anisotropy: 0.0,
+        z3_anisotropy: 0.0,
+        d4_over_z3_gain: 0.0,
+    }; 3];
+    for (ri, &lg) in l_rungs.iter().enumerate() {
+        let (da_s, da_dt, da_l2) = run_3d_hyperboloidal_isotropy(lg, true, [0.0, 0.0, 1.0], false);
+        let (dd_s, _, dd_l2) = run_3d_hyperboloidal_isotropy(lg, true, [1.0, 1.0, 1.0], false);
+        let (za_s, za_dt, za_l2) = run_3d_hyperboloidal_isotropy(lg, false, [0.0, 0.0, 1.0], false);
+        let (zd_s, _, zd_l2) = run_3d_hyperboloidal_isotropy(lg, false, [1.0, 1.0, 1.0], false);
+        let d4_an = l2_series_diff_rel(&da_s, &dd_s, da_dt, da_l2);
+        let z3_an = l2_series_diff_rel(&za_s, &zd_s, za_dt, za_l2);
+        let gain = z3_an / d4_an.max(1e-30);
+        scri_3d_rungs[ri] = Scri3dIsotropyRung {
+            l_grid: lg,
+            d4_news_l2_axis: da_l2,
+            d4_news_l2_diag: dd_l2,
+            z3_news_l2_axis: za_l2,
+            z3_news_l2_diag: zd_l2,
+            d4_anisotropy: d4_an,
+            z3_anisotropy: z3_an,
+            d4_over_z3_gain: gain,
+        };
+    }
+    let (_, _, oh_l0_null) = run_3d_hyperboloidal_isotropy(l_rungs[2], true, [0.0, 0.0, 1.0], true);
 
     Part2HyperboloidalScriReport {
         s_scri,
@@ -2819,14 +2941,18 @@ fn run_part2_hyperboloidal_scri(is_smoke: bool) -> Part2HyperboloidalScriReport 
         z3_convergence_order: z3_conv,
         dirichlet_box_reflection_ratio: dirichlet_ref,
         sommerfeld_box_reflection_ratio: sommerfeld_ref,
-        l_3d_coarse: l_coarse,
-        l_3d_fine: l_fine,
-        d4_3d_scri_anisotropy_coarse: d4_aniso_c,
-        z3_3d_scri_anisotropy_coarse: z3_aniso_c,
-        d4_over_z3_isotropy_gain_coarse: isotropy_gain_c,
-        d4_3d_scri_anisotropy: d4_aniso,
-        z3_3d_scri_anisotropy: z3_aniso,
-        d4_over_z3_isotropy_gain: isotropy_gain,
+        lebedev26_y20_axis_norm_err: leb_ax_err,
+        lebedev26_y20_diag_norm_err: leb_dg_err,
+        lebedev26_oh_l0_null_err: leb_l0_err,
+        scri_3d_rungs,
+        l_3d_coarse: scri_3d_rungs[0].l_grid,
+        l_3d_fine: scri_3d_rungs[2].l_grid,
+        d4_3d_scri_anisotropy_coarse: scri_3d_rungs[0].d4_anisotropy,
+        z3_3d_scri_anisotropy_coarse: scri_3d_rungs[0].z3_anisotropy,
+        d4_over_z3_isotropy_gain_coarse: scri_3d_rungs[0].d4_over_z3_gain,
+        d4_3d_scri_anisotropy: scri_3d_rungs[2].d4_anisotropy,
+        z3_3d_scri_anisotropy: scri_3d_rungs[2].z3_anisotropy,
+        d4_over_z3_isotropy_gain: scri_3d_rungs[2].d4_over_z3_gain,
         oh_symmetry_l0_quadrupole_null: oh_l0_null,
     }
 }
@@ -4018,11 +4144,15 @@ fn main() {
         p2.d4_sbp42_n320.energy_conservation_rel_err, p2.d4_sbp42_n320.max_flux_law_rel_err,
         p2.d4_sbp42_n320.back_reflection_energy_ratio,
         p2.dirichlet_box_reflection_ratio, p2.sommerfeld_box_reflection_ratio);
-    println!("  Conv orders: D4={:.3} vs Z3={:.3} | 3D scri^+ L={}: D4={:.4} vs Z3={:.4} ({:.2}x) -> L={}: D4={:.4} vs Z3={:.4} ({:.2}x) | O_h l=0={:.2e}",
+    println!("  Conv orders: D4={:.3} vs Z3={:.3} | Lebedev-26 err: ax={:.2e} dg={:.2e} l0={:.2e} | O_h l=0={:.2e}",
         p2.d4_convergence_order, p2.z3_convergence_order,
-        p2.l_3d_coarse, p2.d4_3d_scri_anisotropy_coarse, p2.z3_3d_scri_anisotropy_coarse, p2.d4_over_z3_isotropy_gain_coarse,
-        p2.l_3d_fine, p2.d4_3d_scri_anisotropy, p2.z3_3d_scri_anisotropy, p2.d4_over_z3_isotropy_gain,
+        p2.lebedev26_y20_axis_norm_err, p2.lebedev26_y20_diag_norm_err, p2.lebedev26_oh_l0_null_err,
         p2.oh_symmetry_l0_quadrupole_null);
+    for r in &p2.scri_3d_rungs {
+        println!("    3D scri^+ L={}: da={:.6} dd={:.6} dAn={:.6} | za={:.6} zd={:.6} zAn={:.6} | gain={:.2}x",
+            r.l_grid, r.d4_news_l2_axis, r.d4_news_l2_diag, r.d4_anisotropy,
+            r.z3_news_l2_axis, r.z3_news_l2_diag, r.z3_anisotropy, r.d4_over_z3_gain);
+    }
 
     println!("Part 3 [Unimodular Multi-k Non-conformal 4D D4 Overlap dim={}]: max|detg-1|={:.2e} max(R2/C2)={:.4e} k11/k10_C2R={:.4} lin_h={:.2e} | uni2mode cR={:+.5e} cW={:+.5e} R2={:.6} | spin2mode cR={:+.5e} cW={:+.5e} R2={:.6} (spinFrac k10={:.3} k11={:.3}) | conf cR={:+.5e} R2={:.6} | joint3inv cR={:+.5e} cR2={:+.5e} cW={:+.5e} R2={:.6} (cW_diff={:.2e}) spinR2={:.6}",
         p3.hilbert_dim, p3.unimodular_max_det_g_err, p3.unimodular_max_r2_over_c2,
@@ -4100,14 +4230,28 @@ fn main() {
         )
     };
 
+    let rung3d_json = |r: &Scri3dIsotropyRung| -> String {
+        format!(
+            "{{\"lGrid\":{},\"d4NewsL2Axis\":{},\"d4NewsL2Diag\":{},\"z3NewsL2Axis\":{},\"z3NewsL2Diag\":{},\"d4Anisotropy\":{},\"z3Anisotropy\":{},\"d4OverZ3Gain\":{}}}",
+            r.l_grid,
+            fmt_f64(r.d4_news_l2_axis),
+            fmt_f64(r.d4_news_l2_diag),
+            fmt_f64(r.z3_news_l2_axis),
+            fmt_f64(r.z3_news_l2_diag),
+            fmt_f64(r.d4_anisotropy),
+            fmt_f64(r.z3_anisotropy),
+            fmt_f64(r.d4_over_z3_gain),
+        )
+    };
     let lor_json: Vec<String> = p1.lorentzian_rows.iter().map(row24_json).collect();
     let nc24_json: Vec<String> = p1.non_closure_rows.iter().map(row24_json).collect();
+    let scri3d_json: Vec<String> = p2.scri_3d_rungs.iter().map(rung3d_json).collect();
     let k10_json: Vec<String> = p3.unimodular_k10_rows.iter().map(nc_row_json).collect();
     let k11_json: Vec<String> = p3.unimodular_k11_rows.iter().map(nc_row_json).collect();
     let conf_json: Vec<String> = p3.conformal_ricci_rows.iter().map(nc_row_json).collect();
 
     let full_json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1Full24dEprl\": {{\n    \"gamma\": {},\n    \"nQmcSamples\": {},\n    \"exactGammaRegge\": {},\n    \"saddleRapidity\": {},\n    \"exactRapidityErr\": {},\n    \"hessianDetAbs\": {},\n    \"thimbleAvgPhase\": {},\n    \"meanAbsJacobianDet\": {},\n    \"cauchyContourRelDiff\": {},\n    \"powerLawSlope24d\": {},\n    \"slopeRelErrFromNeg12\": {},\n    \"freqExtracted\": {},\n    \"freqRelErr\": {},\n    \"twoOrientationCosineRelErr\": {},\n    \"parityConjRelErr\": {},\n    \"lorentzianRows\": [{}],\n    \"nonClosureDefect\": {},\n    \"nonClosureReAction\": {},\n    \"nonClosureLambda12DecayFactor\": {},\n    \"nonClosureRows\": [{}],\n    \"twoSimplexGluing\": {{\n      \"gamma\": {},\n      \"areaSide1\": {},\n      \"areaSide2\": {},\n      \"jBulkCenter\": {},\n      \"exactTheta1\": {},\n      \"exactTheta2\": {},\n      \"exactGluedDihedralSum\": {},\n      \"exactCrossOrientationDiff\": {},\n      \"schlafliIdentityErr\": {},\n      \"extractedPeakThetaExt\": {},\n      \"peakThetaRelErr\": {},\n      \"ampMatchedZeroMismatch\": {},\n      \"ampDetuned035\": {},\n      \"ampDetuned060\": {},\n      \"matchedToDetunedRatio\": {},\n      \"ampFullBranchAtSum\": {},\n      \"ampFullBranchAtDiff\": {},\n      \"ampFullBranchAtDetuned\": {},\n      \"fullBranchSumToDetunedRatio\": {}\n    }}\n  }},\n  \"part2HyperboloidalScri\": {{\n    \"sScri\": {},\n    \"tEnd\": {},\n    \"d4Order4N80\": {},\n    \"d4Order4N160\": {},\n    \"d4Order4N320\": {},\n    \"d4Sbp42N320\": {},\n    \"z3Order2N80\": {},\n    \"z3Order2N160\": {},\n    \"z3Order2N320\": {},\n    \"d4ConvergenceOrder\": {},\n    \"z3ConvergenceOrder\": {},\n    \"dirichletBoxReflectionRatio\": {},\n    \"sommerfeldBoxReflectionRatio\": {},\n    \"l3dCoarse\": {},\n    \"l3dFine\": {},\n    \"d43dScriAnisotropyCoarse\": {},\n    \"z33dScriAnisotropyCoarse\": {},\n    \"d4OverZ3IsotropyGainCoarse\": {},\n    \"d43dScriAnisotropy\": {},\n    \"z33dScriAnisotropy\": {},\n    \"d4OverZ3IsotropyGain\": {},\n    \"ohSymmetryL0QuadrupoleNull\": {}\n  }},\n  \"part3NonConformalOverlap\": {{\n    \"l\": {},\n    \"nSites\": {},\n    \"hilbertDim\": {},\n    \"m0\": {},\n    \"tHk\": {},\n    \"unimodularK10Rows\": [{}],\n    \"unimodularK11Rows\": [{}],\n    \"conformalRicciRows\": [{}],\n    \"unimodularMaxDetGErr\": {},\n    \"unimodularMaxR2OverC2\": {},\n    \"k11OverK10C2PerRRatio\": {},\n    \"unimodularLinearHSlope\": {},\n    \"unimodularTwoModeCR\": {},\n    \"unimodularTwoModeCW\": {},\n    \"unimodularTwoModeR2\": {},\n    \"unimodularSpinTwoModeCR\": {},\n    \"unimodularSpinTwoModeCW\": {},\n    \"unimodularSpinTwoModeR2\": {},\n    \"spinContributionFractionK10\": {},\n    \"spinContributionFractionK11\": {},\n    \"conformalRicciCR\": {},\n    \"conformalRicciR2\": {},\n    \"joint3invCR\": {},\n    \"joint3invCR2\": {},\n    \"joint3invCW\": {},\n    \"joint3invR2\": {},\n    \"joint3invSpinCR\": {},\n    \"joint3invSpinCR2\": {},\n    \"joint3invSpinCW\": {},\n    \"joint3invSpinR2\": {},\n    \"jointVsUniCWRelDiff\": {}\n  }}\n}}\n",
+        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1Full24dEprl\": {{\n    \"gamma\": {},\n    \"nQmcSamples\": {},\n    \"exactGammaRegge\": {},\n    \"saddleRapidity\": {},\n    \"exactRapidityErr\": {},\n    \"hessianDetAbs\": {},\n    \"thimbleAvgPhase\": {},\n    \"meanAbsJacobianDet\": {},\n    \"cauchyContourRelDiff\": {},\n    \"powerLawSlope24d\": {},\n    \"slopeRelErrFromNeg12\": {},\n    \"freqExtracted\": {},\n    \"freqRelErr\": {},\n    \"twoOrientationCosineRelErr\": {},\n    \"parityConjRelErr\": {},\n    \"lorentzianRows\": [{}],\n    \"nonClosureDefect\": {},\n    \"nonClosureReAction\": {},\n    \"nonClosureLambda12DecayFactor\": {},\n    \"nonClosureRows\": [{}],\n    \"twoSimplexGluing\": {{\n      \"gamma\": {},\n      \"areaSide1\": {},\n      \"areaSide2\": {},\n      \"jBulkCenter\": {},\n      \"exactTheta1\": {},\n      \"exactTheta2\": {},\n      \"exactGluedDihedralSum\": {},\n      \"exactCrossOrientationDiff\": {},\n      \"schlafliIdentityErr\": {},\n      \"extractedPeakThetaExt\": {},\n      \"peakThetaRelErr\": {},\n      \"ampMatchedZeroMismatch\": {},\n      \"ampDetuned035\": {},\n      \"ampDetuned060\": {},\n      \"matchedToDetunedRatio\": {},\n      \"ampFullBranchAtSum\": {},\n      \"ampFullBranchAtDiff\": {},\n      \"ampFullBranchAtDetuned\": {},\n      \"fullBranchSumToDetunedRatio\": {}\n    }}\n  }},\n  \"part2HyperboloidalScri\": {{\n    \"sScri\": {},\n    \"tEnd\": {},\n    \"d4Order4N80\": {},\n    \"d4Order4N160\": {},\n    \"d4Order4N320\": {},\n    \"d4Sbp42N320\": {},\n    \"z3Order2N80\": {},\n    \"z3Order2N160\": {},\n    \"z3Order2N320\": {},\n    \"d4ConvergenceOrder\": {},\n    \"z3ConvergenceOrder\": {},\n    \"dirichletBoxReflectionRatio\": {},\n    \"sommerfeldBoxReflectionRatio\": {},\n    \"lebedev26Y20AxisNormErr\": {},\n    \"lebedev26Y20DiagNormErr\": {},\n    \"lebedev26OhL0NullErr\": {},\n    \"scri3dRungs\": [{}],\n    \"l3dCoarse\": {},\n    \"l3dFine\": {},\n    \"d43dScriAnisotropyCoarse\": {},\n    \"z33dScriAnisotropyCoarse\": {},\n    \"d4OverZ3IsotropyGainCoarse\": {},\n    \"d43dScriAnisotropy\": {},\n    \"z33dScriAnisotropy\": {},\n    \"d4OverZ3IsotropyGain\": {},\n    \"ohSymmetryL0QuadrupoleNull\": {}\n  }},\n  \"part3NonConformalOverlap\": {{\n    \"l\": {},\n    \"nSites\": {},\n    \"hilbertDim\": {},\n    \"m0\": {},\n    \"tHk\": {},\n    \"unimodularK10Rows\": [{}],\n    \"unimodularK11Rows\": [{}],\n    \"conformalRicciRows\": [{}],\n    \"unimodularMaxDetGErr\": {},\n    \"unimodularMaxR2OverC2\": {},\n    \"k11OverK10C2PerRRatio\": {},\n    \"unimodularLinearHSlope\": {},\n    \"unimodularTwoModeCR\": {},\n    \"unimodularTwoModeCW\": {},\n    \"unimodularTwoModeR2\": {},\n    \"unimodularSpinTwoModeCR\": {},\n    \"unimodularSpinTwoModeCW\": {},\n    \"unimodularSpinTwoModeR2\": {},\n    \"spinContributionFractionK10\": {},\n    \"spinContributionFractionK11\": {},\n    \"conformalRicciCR\": {},\n    \"conformalRicciR2\": {},\n    \"joint3invCR\": {},\n    \"joint3invCR2\": {},\n    \"joint3invCW\": {},\n    \"joint3invR2\": {},\n    \"joint3invSpinCR\": {},\n    \"joint3invSpinCR2\": {},\n    \"joint3invSpinCW\": {},\n    \"joint3invSpinR2\": {},\n    \"jointVsUniCWRelDiff\": {}\n  }}\n}}\n",
         mode,
         fmt_f64(elapsed_ms),
         fmt_f64(p1.gamma),
@@ -4162,6 +4306,10 @@ fn main() {
         fmt_f64(p2.z3_convergence_order),
         fmt_f64(p2.dirichlet_box_reflection_ratio),
         fmt_f64(p2.sommerfeld_box_reflection_ratio),
+        fmt_f64(p2.lebedev26_y20_axis_norm_err),
+        fmt_f64(p2.lebedev26_y20_diag_norm_err),
+        fmt_f64(p2.lebedev26_oh_l0_null_err),
+        scri3d_json.join(","),
         p2.l_3d_coarse,
         p2.l_3d_fine,
         fmt_f64(p2.d4_3d_scri_anisotropy_coarse),
@@ -4349,7 +4497,7 @@ mod tests {
     }
 
     #[test]
-    fn test_24d_korobov_mis_gaussian_exactness() {
+    fn test_24d_weyl_mis_gaussian_exactness() {
         // Verify that fixed lambda-independent (4 Gaussians + 1 Isotropic Exp) Veach MIS recovers
         // EXACT (2 pi / lam)^12 across lam = 4, 8, 12, 16 AND exact 24D exponential integral exp(-8 ||y||)!
         let alpha_exp = 6.0_f64;
@@ -4411,6 +4559,18 @@ mod tests {
         let exact_exp = (-(24.0 * 8.0_f64.ln() + ln_11_over_2_23 - 12.0 * PI.ln())).exp();
         let rel_exp = (got_exp - exact_exp).abs() / exact_exp;
         assert!(rel_exp < 0.04, "24D Gauss+Exp MIS Exponential rel={}", rel_exp);
+    }
+
+    #[test]
+    fn test_lebedev26_quadrature_exact_y20_and_oh_null() {
+        let pts = build_lebedev26();
+        assert_eq!(pts.len(), 26);
+        let area: f64 = pts.iter().map(|&(_, w)| w).sum();
+        assert!((area - 4.0 * PI).abs() < 1e-14, "Lebedev-26 area err={:.3e}", (area - 4.0 * PI).abs());
+        let (err_ax, err_dg, err_l0) = verify_lebedev26_quadrature();
+        assert!(err_ax < 1e-14, "Lebedev-26 Y20 [0,0,1] norm err={:.3e}", err_ax);
+        assert!(err_dg < 1e-14, "Lebedev-26 Y20 [1,1,1] norm err={:.3e}", err_dg);
+        assert!(err_l0 < 1e-14, "Lebedev-26 O_h l=0 null err={:.3e}", err_l0);
     }
 
     #[test]

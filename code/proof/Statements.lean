@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,670` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,700` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2762,7 +2762,61 @@ private def manifest_Dynamical4DSelfSpontaneousLorentzAndCCEP : List Unit := [
   checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_wilcoxon_and_mann_whitney_exact_null_moments)
 ]
 
-/-- Complete `1,670`-theorem manifest aggregator summing ALL `269` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.YM16To1CoarseBlockFPGhostAndWindowPush` (5 headline theorems). -/
+private def manifest_YM16To1CoarseBlockFPGhostAndWindowPush : List Unit := [
+  checkHeadline (@Vibe.YM16To1CoarseBlockFPGhostAndWindowPush.thm_ym16_d4_16_coset_partition_and_coarse_block_coercivity),
+  checkHeadline (@Vibe.YM16To1CoarseBlockFPGhostAndWindowPush.thm_ym16_faddeev_popov_gribov_gap_and_brst_beta0_decomposition),
+  checkHeadline (@Vibe.YM16To1CoarseBlockFPGhostAndWindowPush.thm_ym16_large_field_peierls_barrier_and_ghost_action_bound),
+  checkHeadline (@Vibe.YM16To1CoarseBlockFPGhostAndWindowPush.thm_ym16_fp_included_alias_beta_uv_and_strong_coupling_push),
+  checkHeadline (@Vibe.YM16To1CoarseBlockFPGhostAndWindowPush.thm_ym16_bidirectional_window_and_continuum_gap_tier_c_honesty)
+]
+
+/-- `Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap` (5 headline theorems). -/
+private def manifest_Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap : List Unit := [
+  checkHeadline (@Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap.thm_f24s_sl2c_24d_thimble_jacobian_and_two_simplex_regge_action),
+  checkHeadline (@Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap.thm_f24s_hyperboloidal_scri_plus_characteristics_and_bondi_mass_loss),
+  checkHeadline (@Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap.thm_f24s_nonconformal_vierbein_spin4_unitarity_and_gw_identity),
+  checkHeadline (@Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap.thm_f24s_pure_weyl_ricci_flat_separation_and_a2_scaling),
+  checkHeadline (@Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap.thm_f24s_quantum_gravity_uv_completion_tier_c_honesty)
+]
+
+/-- `Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure` (5 headline theorems). -/
+private def manifest_Chiral4DContinuumExtrapolationAndNonAbelianMeasure : List Unit := [
+  checkHeadline (@Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure.thm_c4cm_sm16_all_gauge_and_mixed_gravitational_anomaly_cancellation),
+  checkHeadline (@Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure.thm_c4cm_luscher_berry_curvature_gauge_invariance_and_additivity),
+  checkHeadline (@Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure.thm_c4cm_4d_kramers_quaternion_det_positivity_and_hmc_reversibility),
+  checkHeadline (@Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure.thm_c4cm_finite_size_scaling_smg_o1_vs_higgs_ov_separation),
+  checkHeadline (@Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure.thm_c4cm_infinite_volume_continuum_chiral_measure_tier_c_honesty)
+]
+
+/-- `Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF` (5 headline theorems). -/
+private def manifest_SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF : List Unit := [
+  checkHeadline (@Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness),
+  checkHeadline (@Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.thm_ssrl_4d_homological_product_o1_single_shot_soundness),
+  checkHeadline (@Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.thm_ssrl_lorentz_mod7_racg_homomorphism_and_exact_ridge_relations),
+  checkHeadline (@Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.thm_ssrl_radius3_b3_8857_injectivity_and_6cycle_freeness),
+  checkHeadline (@Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.thm_ssrl_loopy_3434_fk_free_benjamini_schramm_pinch_and_tier_c_honesty)
+]
+
+/-- `Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking` (5 headline theorems). -/
+private def manifest_BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking : List Unit := [
+  checkHeadline (@Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.thm_beua_mpo_ttn_exponential_memory_gap_at_n24),
+  checkHeadline (@Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.thm_beua_kato_temple_and_weinstein_eigenvalue_brackets),
+  checkHeadline (@Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.thm_beua_a4_uniform_state_zero_anisotropy_and_covariant_dark_state),
+  checkHeadline (@Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.thm_beua_unitary_norm_conservation_and_closed_finite_poincare_no_go),
+  checkHeadline (@Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.thm_beua_scale_ceiling_and_bare_nucleation_tier_c_honesty)
+]
+
+/-- `Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit` (5 headline theorems). -/
+private def manifest_DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit : List Unit := [
+  checkHeadline (@Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.thm_fcy_bousso_polchinski_m640_flux_density_below_1e122),
+  checkHeadline (@Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.thm_fcy_2t_modular_yukawa_min_continuous_parameter_rigidity),
+  checkHeadline (@Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.thm_fcy_warp_shell_k19_unique_integer_diophantine_intersection),
+  checkHeadline (@Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.thm_fcy_stouffer_and_obrien_fleming_familywise_error_control),
+  checkHeadline (@Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.thm_fcy_cc_yukawa_k19_and_prospective_clinical_tier_c_honesty)
+]
+
+/-- Complete `1,700`-theorem manifest aggregator summing ALL `275` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3032,4 +3086,10 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ModularAdSDeSitterUpliftAnd2TJointFlavor.length +
   manifest_ManyBodyTensorProductTTNAnd3DAtoms.length +
   manifest_YMWindowCompressionAndCurvedABgBalaban.length +
-  manifest_Dynamical4DSelfSpontaneousLorentzAndCCEP.length
+  manifest_Dynamical4DSelfSpontaneousLorentzAndCCEP.length +
+  manifest_YM16To1CoarseBlockFPGhostAndWindowPush.length +
+  manifest_Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap.length +
+  manifest_Chiral4DContinuumExtrapolationAndNonAbelianMeasure.length +
+  manifest_SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.length +
+  manifest_BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.length +
+  manifest_DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.length

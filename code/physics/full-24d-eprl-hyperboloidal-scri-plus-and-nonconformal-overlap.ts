@@ -1907,6 +1907,17 @@ export interface HyperboloidalRadialRun {
   readonly newsL2Norm: number
 }
 
+export interface Scri3dIsotropyRung {
+  readonly lGrid: number
+  readonly d4NewsL2Axis: number
+  readonly d4NewsL2Diag: number
+  readonly z3NewsL2Axis: number
+  readonly z3NewsL2Diag: number
+  readonly d4Anisotropy: number
+  readonly z3Anisotropy: number
+  readonly d4OverZ3Gain: number
+}
+
 export interface Part2HyperboloidalScriReport {
   readonly sScri: number
   readonly tEnd: number
@@ -1921,6 +1932,10 @@ export interface Part2HyperboloidalScriReport {
   readonly z3ConvergenceOrder: number
   readonly dirichletBoxReflectionRatio: number
   readonly sommerfeldBoxReflectionRatio: number
+  readonly lebedev26Y20AxisNormErr: number
+  readonly lebedev26Y20DiagNormErr: number
+  readonly lebedev26OhL0NullErr: number
+  readonly scri3dRungs: readonly [Scri3dIsotropyRung, Scri3dIsotropyRung, Scri3dIsotropyRung]
   readonly l3dCoarse: number
   readonly l3dFine: number
   readonly d43dScriAnisotropyCoarse: number
@@ -2291,14 +2306,89 @@ export function runTruncatedBoxControl(
   return energyBox(psi, pi) / Math.max(1e-30, eInit)
 }
 
+export interface Lebedev26Node {
+  readonly n0: number
+  readonly n1: number
+  readonly n2: number
+  readonly wt: number
+}
+
+export function buildLebedev26(): Lebedev26Node[] {
+  const w6 = (4 * PI) / 21
+  const w12 = (16 * PI) / 105
+  const w8 = (9 * PI) / 70
+  const invS2 = 1 / Math.SQRT2
+  const invS3 = 1 / Math.sqrt(3)
+  const pts: Lebedev26Node[] = []
+  for (const s of [-1, 1]) {
+    pts.push({ n0: s, n1: 0, n2: 0, wt: w6 })
+    pts.push({ n0: 0, n1: s, n2: 0, wt: w6 })
+    pts.push({ n0: 0, n1: 0, n2: s, wt: w6 })
+  }
+  for (const s1 of [-1, 1]) {
+    for (const s2 of [-1, 1]) {
+      pts.push({ n0: s1 * invS2, n1: s2 * invS2, n2: 0, wt: w12 })
+      pts.push({ n0: s1 * invS2, n1: 0, n2: s2 * invS2, wt: w12 })
+      pts.push({ n0: 0, n1: s1 * invS2, n2: s2 * invS2, wt: w12 })
+    }
+  }
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        pts.push({ n0: sx * invS3, n1: sy * invS3, n2: sz * invS3, wt: w8 })
+      }
+    }
+  }
+  return pts
+}
+
+export function verifyLebedev26Quadrature(): {
+  readonly areaErr: number
+  readonly y20AxisNormErr: number
+  readonly y20DiagNormErr: number
+  readonly ohL0NullErr: number
+} {
+  const pts = buildLebedev26()
+  let area = 0
+  for (const q of pts) area += q.wt
+  const y20Norm = Math.sqrt(5 / (16 * PI))
+  const evalAxis = (ax: readonly [number, number, number]): { normErr: number; nullErr: number } => {
+    const an = Math.sqrt(ax[0] ** 2 + ax[1] ** 2 + ax[2] ** 2)
+    const a0 = ax[0] / an
+    const a1 = ax[1] / an
+    const a2 = ax[2] / an
+    let sSq = 0
+    let sLin = 0
+    for (const q of pts) {
+      const ca = q.n0 * a0 + q.n1 * a1 + q.n2 * a2
+      const y20 = y20Norm * (3 * ca * ca - 1)
+      sSq += q.wt * y20 * y20
+      sLin += q.wt * y20
+    }
+    return { normErr: Math.abs(sSq - 1), nullErr: Math.abs(sLin) }
+  }
+  const axRes = evalAxis([0, 0, 1])
+  const dgRes = evalAxis([1, 1, 1])
+  return {
+    areaErr: Math.abs(area - 4 * PI),
+    y20AxisNormErr: axRes.normErr,
+    y20DiagNormErr: dgRes.normErr,
+    ohL0NullErr: Math.max(axRes.nullErr, dgRes.nullErr),
+  }
+}
+
 export function run3dHyperboloidalIsotropy(
   lGrid: number,
   isD4: boolean,
   axisDir: readonly [number, number, number],
   isL0OhNull: boolean,
-): number {
-  const sScri = 2.6
-  const rBox = 3.8
+): { readonly series: Float64Array; readonly dt: number; readonly newsL2: number } {
+  const sScri = 2.0
+  const rBox = 3.1
+  const rPulse = 2.1
+  const tEnd3d = 2.1
+  const cfl = 0.038
+  const chiStart = 1.15
   const h = (2 * rBox) / (lGrid - 1)
   const l2 = lGrid * lGrid
   const n3 = l2 * lGrid
@@ -2311,7 +2401,7 @@ export function run3dHyperboloidalIsotropy(
   const ax0 = axisDir[0] / an
   const ax1 = axisDir[1] / an
   const ax2 = axisDir[2] / an
-  const wP = 0.65
+  const invRp2 = 1 / (rPulse * rPulse)
 
   for (let i = 0; i < lGrid; i++) {
     const y0 = coords[i]!
@@ -2321,7 +2411,12 @@ export function run3dHyperboloidalIsotropy(
       for (let k = 0; k < lGrid; k++) {
         const y2 = coords[k]!
         const r2 = y0 * y0 + y1 * y1 + y2 * y2
-        const env = Math.exp(-r2 / (wP * wP))
+        const u = r2 * invRp2
+        let env = 0
+        if (u < 1) {
+          const q = 1 - u
+          env = q * q * q * q * q
+        }
         const ang = isL0OhNull ? 1 : 0.5 * (3 * (y0 * ax0 + y1 * ax1 + y2 * ax2) ** 2 - r2)
         phi[base + k] = 0.5 * ang * env
       }
@@ -2335,31 +2430,110 @@ export function run3dHyperboloidalIsotropy(
   const c12 = invH / 12
   const c2 = 0.5 * invH
   const c12h2 = invH2 / 12
-  const c6h2 = invH2 / 6
+  const c144h2 = invH2 / 144
   const c4h2 = 0.25 * invH2
+
+  const d4Lap18 = (f: Float64Array, id: number, s: number): number => {
+    const fc = f[id]!
+    const sx = s * l2
+    const sy = s * lGrid
+    const sz = s
+    const s1 = f[id + sx]! + f[id - sx]! + f[id + sy]! + f[id - sy]! + f[id + sz]! + f[id - sz]! - 6 * fc
+    const s2 =
+      f[id + sx + sy]! +
+      f[id + sx - sy]! +
+      f[id - sx + sy]! +
+      f[id - sx - sy]! +
+      f[id + sx + sz]! +
+      f[id + sx - sz]! +
+      f[id - sx + sz]! +
+      f[id - sx - sz]! +
+      f[id + sy + sz]! +
+      f[id + sy - sz]! +
+      f[id - sy + sz]! +
+      f[id - sy - sz]! -
+      12 * fc
+    return (2 * s1 + s2) / (6 * s * s * h * h)
+  }
+
+  const upwindD1 = (
+    arr: Float64Array,
+    i: number,
+    j: number,
+    k: number,
+    axis: 0 | 1 | 2,
+    coordVal: number,
+  ): number => {
+    const id = i * l2 + j * lGrid + k
+    const stride = axis === 0 ? l2 : axis === 1 ? lGrid : 1
+    const ix = axis === 0 ? i : axis === 1 ? j : k
+    if (coordVal >= 0) {
+      if (ix >= 2) return (3 * arr[id]! - 4 * arr[id - stride]! + arr[id - 2 * stride]!) * (0.5 * invH)
+      if (ix >= 1) return (arr[id]! - arr[id - stride]!) * invH
+      return 0
+    }
+    if (ix + 2 < lGrid) return (-3 * arr[id]! + 4 * arr[id + stride]! - arr[id + 2 * stride]!) * (0.5 * invH)
+    if (ix + 1 < lGrid) return (arr[id + stride]! - arr[id]!) * invH
+    return 0
+  }
 
   const rhs = (f: Float64Array, p: Float64Array, of: Float64Array, op: Float64Array): void => {
     for (let i = 0; i < lGrid; i++) {
       const y0 = coords[i]!
-      const edgeI = i < 1 || i >= lGrid - 1
+      const edgeI = i < 2 || i >= lGrid - 2
       for (let j = 0; j < lGrid; j++) {
         const y1 = coords[j]!
-        const edgeIJ = edgeI || j < 1 || j >= lGrid - 1
+        const edgeIJ = edgeI || j < 2 || j >= lGrid - 2
         const base = i * l2 + j * lGrid
         for (let k = 0; k < lGrid; k++) {
           const id = base + k
-          if (edgeIJ || k < 1 || k >= lGrid - 1) {
-            of[id] = 0
-            op[id] = 0
-            continue
-          }
           const y2 = coords[k]!
           const rho2 = y0 * y0 + y1 * y1 + y2 * y2
-          const x2 = rho2 * invS2
-          const x = Math.sqrt(x2)
-          const om = 1 - x2
+          const r = Math.sqrt(rho2)
+          const xRaw = r * invS
+          if (edgeIJ || k < 2 || k >= lGrid - 2) {
+            const xC = Math.min(xRaw, 1.8)
+            const cOut = (1 + xC) * (1 + xC)
+            const invR = r > 1e-12 ? 1 / r : 0
+            const drF =
+              (y0 * upwindD1(f, i, j, k, 0, y0) +
+                y1 * upwindD1(f, i, j, k, 1, y1) +
+                y2 * upwindD1(f, i, j, k, 2, y2)) *
+              invR
+            const drP =
+              (y0 * upwindD1(p, i, j, k, 0, y0) +
+                y1 * upwindD1(p, i, j, k, 1, y1) +
+                y2 * upwindD1(p, i, j, k, 2, y2)) *
+              invR
+            of[id] = -cOut * (drF + f[id]! * invR)
+            op[id] = -cOut * (drP + p[id]! * invR)
+            continue
+          }
+          const xEff = xRaw <= 1.55 ? xRaw : 1.55 + 0.25 * Math.tanh((xRaw - 1.55) / 0.25)
+          let chi = 1
+          if (xRaw > chiStart) {
+            const s = (xRaw - chiStart) / 0.45
+            if (s >= 1) {
+              chi = 0
+            } else {
+              const u = 1 - s * s * s
+              chi = u * u * u * u
+            }
+          }
+          const scaleY = xRaw > 1e-12 ? xEff / xRaw : 1
+          const ye0 = y0 * scaleY
+          const ye1 = y1 * scaleY
+          const ye2 = y2 * scaleY
+          const rhoEff2 = rho2 * scaleY * scaleY
+          const x2 = xEff * xEff
+          const om = (1 - x2) * chi
           const opX = 1 + x2
+          const angC2 = opX * opX
+          const radialC2 = (1 - x2) * (1 - x2) * chi
+          const hessCoeff = xRaw <= chiStart ? 4 * invS2 : (angC2 - radialC2) / rhoEff2
           const fc = f[id]!
+          const pc = p[id]!
+
           let df0: number
           let df1: number
           let df2: number
@@ -2374,81 +2548,31 @@ export function run3dHyperboloidalIsotropy(
           let dyz: number
           let lap: number
           if (isD4) {
-            const fxP = f[id + l2]!
-            const fxM = f[id - l2]!
-            const fyP = f[id + lGrid]!
-            const fyM = f[id - lGrid]!
-            const fzP = f[id + 1]!
-            const fzM = f[id - 1]!
-            const fpp0 = f[id + l2 + lGrid]!
-            const fpm0 = f[id + l2 - lGrid]!
-            const fmp0 = f[id - l2 + lGrid]!
-            const fmm0 = f[id - l2 - lGrid]!
-            const fp0p = f[id + l2 + 1]!
-            const fp0m = f[id + l2 - 1]!
-            const fm0p = f[id - l2 + 1]!
-            const fm0m = f[id - l2 - 1]!
-            const f0pp = f[id + lGrid + 1]!
-            const f0pm = f[id + lGrid - 1]!
-            const f0mp = f[id - lGrid + 1]!
-            const f0mm = f[id - lGrid - 1]!
-
-            df0 = (2 * (fxP - fxM) + (fpp0 - fmp0) + (fpm0 - fmm0) + (fp0p - fm0p) + (fp0m - fm0m)) * c12
-            df1 = (2 * (fyP - fyM) + (fpp0 - fpm0) + (fmp0 - fmm0) + (f0pp - f0mp) + (f0pm - f0mm)) * c12
-            df2 = (2 * (fzP - fzM) + (fp0p - fp0m) + (fm0p - fm0m) + (f0pp - f0pm) + (f0mp - f0mm)) * c12
-
-            const pxP = p[id + l2]!
-            const pxM = p[id - l2]!
-            const pyP = p[id + lGrid]!
-            const pyM = p[id - lGrid]!
-            const pzP = p[id + 1]!
-            const pzM = p[id - 1]!
-            const ppp0 = p[id + l2 + lGrid]!
-            const ppm0 = p[id + l2 - lGrid]!
-            const pmp0 = p[id - l2 + lGrid]!
-            const pmm0 = p[id - l2 - lGrid]!
-            const pp0p = p[id + l2 + 1]!
-            const pp0m = p[id + l2 - 1]!
-            const pm0p = p[id - l2 + 1]!
-            const pm0m = p[id - l2 - 1]!
-            const p0pp = p[id + lGrid + 1]!
-            const p0pm = p[id + lGrid - 1]!
-            const p0mp = p[id - lGrid + 1]!
-            const p0mm = p[id - lGrid - 1]!
-
-            dp0 = (2 * (pxP - pxM) + (ppp0 - pmp0) + (ppm0 - pmm0) + (pp0p - pm0p) + (pp0m - pm0m)) * c12
-            dp1 = (2 * (pyP - pyM) + (ppp0 - ppm0) + (pmp0 - pmm0) + (p0pp - p0mp) + (p0pm - p0mm)) * c12
-            dp2 = (2 * (pzP - pzM) + (pp0p - pp0m) + (pm0p - pm0m) + (p0pp - p0pm) + (p0mp - p0mm)) * c12
-
-            dxx =
-              (8 * (fxP + fxM - 2 * fc) +
-                (fpp0 + fmp0 - 2 * fyP) +
-                (fpm0 + fmm0 - 2 * fyM) +
-                (fp0p + fm0p - 2 * fzP) +
-                (fp0m + fm0m - 2 * fzM)) *
-              c12h2
-            dyy =
-              (8 * (fyP + fyM - 2 * fc) +
-                (fpp0 + fpm0 - 2 * fxP) +
-                (fmp0 + fmm0 - 2 * fxM) +
-                (f0pp + f0mp - 2 * fzP) +
-                (f0pm + f0mm - 2 * fzM)) *
-              c12h2
-            dzz =
-              (8 * (fzP + fzM - 2 * fc) +
-                (fp0p + fp0m - 2 * fxP) +
-                (fm0p + fm0m - 2 * fxM) +
-                (f0pp + f0pm - 2 * fyP) +
-                (f0mp + f0mm - 2 * fyM)) *
-              c12h2
-            dxy = (fpp0 - fpm0 - fmp0 + fmm0) * c4h2
-            dxz = (fp0p - fp0m - fm0p + fm0m) * c4h2
-            dyz = (f0pp - f0pm - f0mp + f0mm) * c4h2
-            lap =
-              (2 * (fxP + fxM + fyP + fyM + fzP + fzM) +
-                (fpp0 + fpm0 + fmp0 + fmm0 + fp0p + fp0m + fm0p + fm0m + f0pp + f0pm + f0mp + f0mm) -
-                24 * fc) *
-              c6h2
+            df0 = (f[id - 2 * l2]! - 8 * f[id - l2]! + 8 * f[id + l2]! - f[id + 2 * l2]!) * c12
+            df1 = (f[id - 2 * lGrid]! - 8 * f[id - lGrid]! + 8 * f[id + lGrid]! - f[id + 2 * lGrid]!) * c12
+            df2 = (f[id - 2]! - 8 * f[id - 1]! + 8 * f[id + 1]! - f[id + 2]!) * c12
+            dp0 = (p[id - 2 * l2]! - 8 * p[id - l2]! + 8 * p[id + l2]! - p[id + 2 * l2]!) * c12
+            dp1 = (p[id - 2 * lGrid]! - 8 * p[id - lGrid]! + 8 * p[id + lGrid]! - p[id + 2 * lGrid]!) * c12
+            dp2 = (p[id - 2]! - 8 * p[id - 1]! + 8 * p[id + 1]! - p[id + 2]!) * c12
+            dxx = (-f[id - 2 * l2]! + 16 * f[id - l2]! - 30 * fc + 16 * f[id + l2]! - f[id + 2 * l2]!) * c12h2
+            dyy = (-f[id - 2 * lGrid]! + 16 * f[id - lGrid]! - 30 * fc + 16 * f[id + lGrid]! - f[id + 2 * lGrid]!) * c12h2
+            dzz = (-f[id - 2]! + 16 * f[id - 1]! - 30 * fc + 16 * f[id + 1]! - f[id + 2]!) * c12h2
+            lap = (4 * d4Lap18(f, id, 1) - d4Lap18(f, id, 2)) / 3
+            const d1yAt = (di: number): number => {
+              const q = id + di * l2
+              return f[q - 2 * lGrid]! - 8 * f[q - lGrid]! + 8 * f[q + lGrid]! - f[q + 2 * lGrid]!
+            }
+            dxy = (d1yAt(-2) - 8 * d1yAt(-1) + 8 * d1yAt(1) - d1yAt(2)) * c144h2
+            const d1zAt = (di: number): number => {
+              const q = id + di * l2
+              return f[q - 2]! - 8 * f[q - 1]! + 8 * f[q + 1]! - f[q + 2]!
+            }
+            dxz = (d1zAt(-2) - 8 * d1zAt(-1) + 8 * d1zAt(1) - d1zAt(2)) * c144h2
+            const d1zY = (dj: number): number => {
+              const q = id + dj * lGrid
+              return f[q - 2]! - 8 * f[q - 1]! + 8 * f[q + 1]! - f[q + 2]!
+            }
+            dyz = (d1zY(-2) - 8 * d1zY(-1) + 8 * d1zY(1) - d1zY(2)) * c144h2
           } else {
             df0 = (f[id + l2]! - f[id - l2]!) * c2
             df1 = (f[id + lGrid]! - f[id - lGrid]!) * c2
@@ -2464,18 +2588,21 @@ export function run3dHyperboloidalIsotropy(
             dyz = (f[id + lGrid + 1]! - f[id + lGrid - 1]! - f[id - lGrid + 1]! + f[id - lGrid - 1]!) * c4h2
             lap = dxx + dyy + dzz
           }
-          const yDotDf = y0 * df0 + y1 * df1 + y2 * df2
-          const yDotDp = y0 * dp0 + y1 * dp1 + y2 * dp2
-          const yHessY = y0 * y0 * dxx + y1 * y1 * dyy + y2 * y2 * dzz + 2 * (y0 * y1 * dxy + y0 * y2 * dxz + y1 * y2 * dyz)
+          const yDotDf = ye0 * df0 + ye1 * df1 + ye2 * df2
+          const yDotDp = ye0 * dp0 + ye1 * dp1 + ye2 * dp2
+          const yHessY =
+            ye0 * ye0 * dxx +
+            ye1 * ye1 * dyy +
+            ye2 * ye2 * dzz +
+            2 * (ye0 * ye1 * dxy + ye0 * ye2 * dxz + ye1 * ye2 * dyz)
           const massFac = (2 * om * (3 + x2) * invS2) / opX
           const dampFac = ((6 + 2 * x2) * invS) / opX
-          const extSponge = x > 1.25 ? 8 * (x - 1.25) ** 4 : 0
-          of[id] = p[id]!
+          of[id] = pc
           op[id] =
             -4 * invS * yDotDp -
-            (dampFac + extSponge) * p[id]! +
-            opX * opX * lap -
-            4 * invS2 * yHessY -
+            dampFac * pc +
+            angC2 * lap -
+            hessCoeff * yHessY -
             (8 * invS2 + massFac) * yDotDf -
             massFac * fc
         }
@@ -2483,44 +2610,7 @@ export function run3dHyperboloidalIsotropy(
     }
   }
 
-  // Exact 50-point O_h-invariant octahedral spherical quadrature on scri^+ sphere ||y|| = S
-  const invS2f = 1 / Math.SQRT2
-  const invS3f = 1 / Math.sqrt(3)
-  const aOct = Math.sqrt(0.3)
-  const bOct = Math.sqrt(0.7)
-  const quadPts: { n0: number; n1: number; n2: number; wt: number }[] = []
-  for (const s of [-1, 1]) {
-    const w6 = (0.25 * 4 * PI) / 6
-    quadPts.push({ n0: s, n1: 0, n2: 0, wt: w6 })
-    quadPts.push({ n0: 0, n1: s, n2: 0, wt: w6 })
-    quadPts.push({ n0: 0, n1: 0, n2: s, wt: w6 })
-  }
-  for (const s1 of [-1, 1]) {
-    for (const s2 of [-1, 1]) {
-      const w12 = (0.25 * 4 * PI) / 12
-      quadPts.push({ n0: s1 * invS2f, n1: s2 * invS2f, n2: 0, wt: w12 })
-      quadPts.push({ n0: s1 * invS2f, n1: 0, n2: s2 * invS2f, wt: w12 })
-      quadPts.push({ n0: 0, n1: s1 * invS2f, n2: s2 * invS2f, wt: w12 })
-    }
-  }
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        quadPts.push({ n0: sx * invS3f, n1: sy * invS3f, n2: sz * invS3f, wt: (0.25 * 4 * PI) / 8 })
-      }
-    }
-  }
-  for (const s1 of [-1, 1]) {
-    for (const s2 of [-1, 1]) {
-      const w24 = (0.25 * 4 * PI) / 24
-      quadPts.push({ n0: s1 * aOct, n1: s2 * bOct, n2: 0, wt: w24 })
-      quadPts.push({ n0: s1 * bOct, n1: s2 * aOct, n2: 0, wt: w24 })
-      quadPts.push({ n0: s1 * aOct, n1: 0, n2: s2 * bOct, wt: w24 })
-      quadPts.push({ n0: s1 * bOct, n1: 0, n2: s2 * aOct, wt: w24 })
-      quadPts.push({ n0: 0, n1: s1 * aOct, n2: s2 * bOct, wt: w24 })
-      quadPts.push({ n0: 0, n1: s1 * bOct, n2: s2 * aOct, wt: w24 })
-    }
-  }
+  const leb26 = buildLebedev26()
   const y20Norm = Math.sqrt(5 / (16 * PI))
 
   const lag4W = (t: number): readonly [number, number, number, number] => [
@@ -2556,8 +2646,8 @@ export function run3dHyperboloidalIsotropy(
 
   const extractL20NewsOnScri = (pField: Float64Array): number => {
     let projSum = 0
-    for (let qi = 0; qi < quadPts.length; qi++) {
-      const q = quadPts[qi]!
+    for (let qi = 0; qi < leb26.length; qi++) {
+      const q = leb26[qi]!
       const val = sScri * interpCubic(pField, sScri * q.n0, sScri * q.n1, sScri * q.n2)
       const cosA = q.n0 * ax0 + q.n1 * ax1 + q.n2 * ax2
       const y20 = y20Norm * (3 * cosA * cosA - 1)
@@ -2566,9 +2656,9 @@ export function run3dHyperboloidalIsotropy(
     return projSum
   }
 
-  const tEnd3d = 1.4
-  const nSteps = Math.ceil(tEnd3d / (0.045 * h))
+  const nSteps = Math.ceil(tEnd3d / (cfl * h))
   const dt = tEnd3d / nSteps
+  const series = new Float64Array(nSteps + 1)
   const k1f = new Float64Array(n3)
   const k1p = new Float64Array(n3)
   const k2f = new Float64Array(n3)
@@ -2580,7 +2670,8 @@ export function run3dHyperboloidalIsotropy(
   const tf = new Float64Array(n3)
   const tp = new Float64Array(n3)
 
-  let peakL20News = 0
+  series[0] = extractL20NewsOnScri(pi)
+  let l2Int = 0
   for (let step = 0; step < nSteps; step++) {
     rhs(phi, pi, k1f, k1p)
     for (let q = 0; q < n3; q++) {
@@ -2602,10 +2693,22 @@ export function run3dHyperboloidalIsotropy(
       phi[q] = phi[q]! + (dt / 6) * (k1f[q]! + 2 * k2f[q]! + 2 * k3f[q]! + k4f[q]!)
       pi[q] = pi[q]! + (dt / 6) * (k1p[q]! + 2 * k2p[q]! + 2 * k3p[q]! + k4p[q]!)
     }
-    const nL20 = Math.abs(extractL20NewsOnScri(pi))
-    if (nL20 > peakL20News) peakL20News = nL20
+    const curN = extractL20NewsOnScri(pi)
+    const prevN = series[step]!
+    series[step + 1] = curN
+    l2Int += 0.5 * dt * (prevN * prevN + curN * curN)
   }
-  return peakL20News
+  return { series, dt, newsL2: Math.sqrt(l2Int) }
+}
+
+function l2SeriesDiffRel(a: Float64Array, b: Float64Array, dt: number, normA: number): number {
+  let s = 0
+  for (let i = 0; i < a.length - 1; i++) {
+    const d0 = a[i]! - b[i]!
+    const d1 = a[i + 1]! - b[i + 1]!
+    s += 0.5 * dt * (d0 * d0 + d1 * d1)
+  }
+  return Math.sqrt(s) / Math.max(1e-30, normA)
 }
 
 function l2Diff(a: Float64Array, b: Float64Array): number {
@@ -2640,25 +2743,31 @@ export function runPart2HyperboloidalScri(isSmoke: boolean): Part2HyperboloidalS
   const dirichletBoxReflectionRatio = runTruncatedBoxControl(128, sScri, tEnd, false)
   const sommerfeldBoxReflectionRatio = runTruncatedBoxControl(128, sScri, 5.5, true)
 
-  const l3dCoarse = isSmoke ? 15 : 17
-  const l3dFine = isSmoke ? 19 : 21
-  const d4AxisC = run3dHyperboloidalIsotropy(l3dCoarse, true, [0, 0, 1], false)
-  const d4DiagC = run3dHyperboloidalIsotropy(l3dCoarse, true, [1, 1, 1], false)
-  const z3AxisC = run3dHyperboloidalIsotropy(l3dCoarse, false, [0, 0, 1], false)
-  const z3DiagC = run3dHyperboloidalIsotropy(l3dCoarse, false, [1, 1, 1], false)
-  const d43dScriAnisotropyCoarse = Math.abs(d4AxisC - d4DiagC) / Math.max(1e-30, d4AxisC)
-  const z33dScriAnisotropyCoarse = Math.abs(z3AxisC - z3DiagC) / Math.max(1e-30, z3AxisC)
-  const d4OverZ3IsotropyGainCoarse = z33dScriAnisotropyCoarse / Math.max(1e-30, d43dScriAnisotropyCoarse)
-
-  const d4Axis = run3dHyperboloidalIsotropy(l3dFine, true, [0, 0, 1], false)
-  const d4Diag = run3dHyperboloidalIsotropy(l3dFine, true, [1, 1, 1], false)
-  const z3Axis = run3dHyperboloidalIsotropy(l3dFine, false, [0, 0, 1], false)
-  const z3Diag = run3dHyperboloidalIsotropy(l3dFine, false, [1, 1, 1], false)
-  const ohSymmetryL0QuadrupoleNull = run3dHyperboloidalIsotropy(l3dFine, true, [0, 0, 1], true)
-
-  const d43dScriAnisotropy = Math.abs(d4Axis - d4Diag) / Math.max(1e-30, d4Axis)
-  const z33dScriAnisotropy = Math.abs(z3Axis - z3Diag) / Math.max(1e-30, z3Axis)
-  const d4OverZ3IsotropyGain = z33dScriAnisotropy / Math.max(1e-30, d43dScriAnisotropy)
+  const leb = verifyLebedev26Quadrature()
+  const lRungs: readonly [number, number, number] = isSmoke ? [17, 19, 21] : [17, 21, 25]
+  const evalRung = (lg: number): Scri3dIsotropyRung => {
+    const da = run3dHyperboloidalIsotropy(lg, true, [0, 0, 1], false)
+    const dd = run3dHyperboloidalIsotropy(lg, true, [1, 1, 1], false)
+    const za = run3dHyperboloidalIsotropy(lg, false, [0, 0, 1], false)
+    const zd = run3dHyperboloidalIsotropy(lg, false, [1, 1, 1], false)
+    const d4An = l2SeriesDiffRel(da.series, dd.series, da.dt, da.newsL2)
+    const z3An = l2SeriesDiffRel(za.series, zd.series, za.dt, za.newsL2)
+    return {
+      lGrid: lg,
+      d4NewsL2Axis: da.newsL2,
+      d4NewsL2Diag: dd.newsL2,
+      z3NewsL2Axis: za.newsL2,
+      z3NewsL2Diag: zd.newsL2,
+      d4Anisotropy: d4An,
+      z3Anisotropy: z3An,
+      d4OverZ3Gain: z3An / Math.max(1e-30, d4An),
+    }
+  }
+  const r0 = evalRung(lRungs[0])
+  const r1 = evalRung(lRungs[1])
+  const r2 = evalRung(lRungs[2])
+  const scri3dRungs: readonly [Scri3dIsotropyRung, Scri3dIsotropyRung, Scri3dIsotropyRung] = [r0, r1, r2]
+  const ohSymmetryL0QuadrupoleNull = run3dHyperboloidalIsotropy(lRungs[2], true, [0, 0, 1], true).newsL2
 
   return {
     sScri,
@@ -2674,14 +2783,18 @@ export function runPart2HyperboloidalScri(isSmoke: boolean): Part2HyperboloidalS
     z3ConvergenceOrder,
     dirichletBoxReflectionRatio,
     sommerfeldBoxReflectionRatio,
-    l3dCoarse,
-    l3dFine,
-    d43dScriAnisotropyCoarse,
-    z33dScriAnisotropyCoarse,
-    d4OverZ3IsotropyGainCoarse,
-    d43dScriAnisotropy,
-    z33dScriAnisotropy,
-    d4OverZ3IsotropyGain,
+    lebedev26Y20AxisNormErr: leb.y20AxisNormErr,
+    lebedev26Y20DiagNormErr: leb.y20DiagNormErr,
+    lebedev26OhL0NullErr: leb.ohL0NullErr,
+    scri3dRungs,
+    l3dCoarse: r0.lGrid,
+    l3dFine: r2.lGrid,
+    d43dScriAnisotropyCoarse: r0.d4Anisotropy,
+    z33dScriAnisotropyCoarse: r0.z3Anisotropy,
+    d4OverZ3IsotropyGainCoarse: r0.d4OverZ3Gain,
+    d43dScriAnisotropy: r2.d4Anisotropy,
+    z33dScriAnisotropy: r2.z3Anisotropy,
+    d4OverZ3IsotropyGain: r2.d4OverZ3Gain,
     ohSymmetryL0QuadrupoleNull,
   }
 }
@@ -3171,7 +3284,7 @@ export function nonconformalInvariantsOnD4(
         for (let x3 = 0; x3 < l; x3++) {
           if ((x0 + x1 + x2 + x3) % 2 !== 0) continue
           const f = nonconformalFieldsAt(mode, kWave, eps, x0, x1)
-          const detG = Math.exp(4 * f.sig) * Math.exp(2 * f.phi) * Math.exp(-2 * f.phi)
+          const detG = Math.exp(8 * f.sig) * Math.exp(2 * f.phi) * Math.exp(-2 * f.phi)
           const dErr = Math.abs(detG - 1)
           if (dErr > maxDetErr) maxDetErr = dErr
 

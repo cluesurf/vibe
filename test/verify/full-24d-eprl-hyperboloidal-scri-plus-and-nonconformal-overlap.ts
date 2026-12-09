@@ -48,11 +48,13 @@ import {
   runHyperboloidalRadial,
   runTruncatedBoxControl,
   sl2cActionRealSaddle,
+  verifyLebedev26Quadrature,
   type Full24DEprlHyperboloidalScriAndNonConformalSuite,
   type Full24DLambdaRow,
   type HyperboloidalRadialRun,
   type NonConformalRow,
   type RunMode,
+  type Scri3dIsotropyRung,
   type TwoSimplexGluingReport,
 } from '../../code/physics/full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap'
 import {
@@ -284,6 +286,22 @@ function assertHyperboloidalRunParity(
   assertClose(ts.newsL2Norm, rs.newsL2Norm, tol, `${tag}.newsL2Norm`)
 }
 
+function assertScri3dRungParity(
+  ts: Scri3dIsotropyRung,
+  rs: Scri3dIsotropyRung,
+  tol: number,
+  tag: string,
+): void {
+  assert(ts.lGrid === rs.lGrid, `${tag}.lGrid`)
+  assertClose(ts.d4NewsL2Axis, rs.d4NewsL2Axis, tol, `${tag}.d4NewsL2Axis`)
+  assertClose(ts.d4NewsL2Diag, rs.d4NewsL2Diag, tol, `${tag}.d4NewsL2Diag`)
+  assertClose(ts.z3NewsL2Axis, rs.z3NewsL2Axis, tol, `${tag}.z3NewsL2Axis`)
+  assertClose(ts.z3NewsL2Diag, rs.z3NewsL2Diag, tol, `${tag}.z3NewsL2Diag`)
+  assertClose(ts.d4Anisotropy, rs.d4Anisotropy, tol, `${tag}.d4Anisotropy`)
+  assertClose(ts.z3Anisotropy, rs.z3Anisotropy, tol, `${tag}.z3Anisotropy`)
+  assertClose(ts.d4OverZ3Gain, rs.d4OverZ3Gain, tol, `${tag}.d4OverZ3Gain`)
+}
+
 function assertNonConformalRowParity(
   ts: NonConformalRow,
   rs: NonConformalRow,
@@ -438,26 +456,61 @@ async function main(): Promise<void> {
     p2.z3ConvergenceOrder > 1.8 && p2.z3ConvergenceOrder < 2.5,
     `Z^3 2nd-order convergence=${p2.z3ConvergenceOrder}`,
   )
+  // Exact 26-point degree-7 Lebedev quadrature normalization along BOTH [0, 0, 1] and [1, 1, 1]/sqrt(3)
+  const lebCheck = verifyLebedev26Quadrature()
+  assert(lebCheck.areaErr < 1e-14, `Lebedev-26 total area err=${lebCheck.areaErr}`)
   assert(
-    p2.l3dFine > p2.l3dCoarse && p2.d43dScriAnisotropy < p2.d43dScriAnisotropyCoarse,
-    `3D D_4-horosphere scri^+ anisotropy MUST strictly decrease under refinement L=${p2.l3dCoarse} (${p2.d43dScriAnisotropyCoarse}) -> L=${p2.l3dFine} (${p2.d43dScriAnisotropy})`,
+    lebCheck.y20AxisNormErr < 1e-14 && p2.lebedev26Y20AxisNormErr < 1e-14,
+    `Lebedev-26 Y20 [0,0,1] norm err=${p2.lebedev26Y20AxisNormErr}`,
   )
   assert(
-    p2.d43dScriAnisotropyCoarse < p2.z33dScriAnisotropyCoarse &&
-      p2.d4OverZ3IsotropyGainCoarse > 2.0 &&
-      p2.d43dScriAnisotropy < p2.z33dScriAnisotropy &&
-      p2.d4OverZ3IsotropyGain > 2.0,
-    `3D scri^+ isotropy D_4 beats Z^3 by > 2x at BOTH coarse (${p2.d4OverZ3IsotropyGainCoarse.toFixed(2)}x) and fine (${p2.d4OverZ3IsotropyGain.toFixed(2)}x)`,
+    lebCheck.y20DiagNormErr < 1e-14 && p2.lebedev26Y20DiagNormErr < 1e-14,
+    `Lebedev-26 Y20 [1,1,1] norm err=${p2.lebedev26Y20DiagNormErr}`,
   )
   assert(
-    p2.ohSymmetryL0QuadrupoleNull < 1e-14,
-    `Spherical l=0 O_h symmetry quadrupole null=${p2.ohSymmetryL0QuadrupoleNull}`,
+    lebCheck.ohL0NullErr < 1e-14 && p2.lebedev26OhL0NullErr < 1e-14,
+    `Lebedev-26 O_h l=0 annihilation err=${p2.lebedev26OhL0NullErr}`,
+  )
+
+  // Strict 3-resolution 3+1D scri^+ isotropy ladder checks:
+  // 1) Stably converged quadrupole news L^2 norm da across all 3 rungs (< 12% spread, zero 400% jump),
+  // 2) Strictly monotonically decreasing D_4 anisotropy across all 3 rungs (L_0 > L_1 > L_2),
+  // 3) D_4 beats Z^3 by > 2.0x at EVERY resolution in the ladder!
+  assert(p2.scri3dRungs.length === 3, '3-resolution 3D scri^+ isotropy ladder')
+  const [sr0, sr1, sr2] = p2.scri3dRungs
+  assert(sr0.lGrid < sr1.lGrid && sr1.lGrid < sr2.lGrid, `3D L ladder strictly increasing: ${sr0.lGrid}, ${sr1.lGrid}, ${sr2.lGrid}`)
+  const daSpread = Math.abs(sr2.d4NewsL2Axis - sr0.d4NewsL2Axis) / sr2.d4NewsL2Axis
+  assert(
+    sr0.d4NewsL2Axis > 0.3 && daSpread < 0.12,
+    `3D scri^+ news L^2 norm da must converge stably across 3 rungs (${sr0.d4NewsL2Axis.toFixed(5)} -> ${sr1.d4NewsL2Axis.toFixed(5)} -> ${sr2.d4NewsL2Axis.toFixed(5)}, spread=${(100 * daSpread).toFixed(2)}%)`,
+  )
+  assert(
+    sr0.d4Anisotropy > sr1.d4Anisotropy && sr1.d4Anisotropy > sr2.d4Anisotropy,
+    `3D D_4-horosphere scri^+ anisotropy MUST strictly decrease monotonically across all 3 rungs: ${sr0.d4Anisotropy.toFixed(5)} -> ${sr1.d4Anisotropy.toFixed(5)} -> ${sr2.d4Anisotropy.toFixed(5)}`,
+  )
+  assert(
+    sr0.z3Anisotropy > sr1.z3Anisotropy && sr1.z3Anisotropy > sr2.z3Anisotropy,
+    `3D Z^3 scri^+ anisotropy decreases monotonically across all 3 rungs: ${sr0.z3Anisotropy.toFixed(5)} -> ${sr1.z3Anisotropy.toFixed(5)} -> ${sr2.z3Anisotropy.toFixed(5)}`,
+  )
+  for (const sr of p2.scri3dRungs) {
+    assert(
+      sr.d4Anisotropy < sr.z3Anisotropy && sr.d4OverZ3Gain > 2.0,
+      `3D scri^+ L=${sr.lGrid}: D_4 (${sr.d4Anisotropy.toFixed(5)}) must beat Z^3 (${sr.z3Anisotropy.toFixed(5)}) by > 2.0x (got ${sr.d4OverZ3Gain.toFixed(2)}x)`,
+    )
+  }
+  assert(
+    sr0.d4OverZ3Gain < sr1.d4OverZ3Gain && sr1.d4OverZ3Gain < sr2.d4OverZ3Gain,
+    `3D D_4/Z^3 isotropy gain grows monotonically with L: ${sr0.d4OverZ3Gain.toFixed(2)}x -> ${sr1.d4OverZ3Gain.toFixed(2)}x -> ${sr2.d4OverZ3Gain.toFixed(2)}x`,
+  )
+  assert(
+    p2.ohSymmetryL0QuadrupoleNull < 1e-15,
+    `Spherical l=0 O_h symmetry quadrupole null=${p2.ohSymmetryL0QuadrupoleNull} must be < 1e-15`,
   )
 
   logGate(
     'F24S-2',
     'Asymptotic Scri^+ Linear Hyperboloidal Compactification and Bondi-Sachs Mass Loss',
-    `Omega(S)=0, c_in(S)=0, c_out(S)=4, FD4 E_cons=${d4Fine.energyConservationRelErr.toExponential(2)} refl=${d4Fine.backReflectionEnergyRatio.toExponential(1)}, SBP4-2 E_cons=${d4Sbp.energyConservationRelErr.toExponential(2)} | ord D4=${p2.d4ConvergenceOrder.toFixed(3)} vs Z3=${p2.z3ConvergenceOrder.toFixed(3)} | 3D 18-nbr D4 aniso L=${p2.l3dCoarse}->${p2.l3dFine}: ${p2.d43dScriAnisotropyCoarse.toFixed(4)}->${p2.d43dScriAnisotropy.toFixed(4)} (${p2.d4OverZ3IsotropyGain.toFixed(2)}x vs Z3) | O_h l=0=${p2.ohSymmetryL0QuadrupoleNull.toExponential(2)}`,
+    `Omega(S)=0, c_in(S)=0, c_out(S)=4, FD4 E_cons=${d4Fine.energyConservationRelErr.toExponential(2)} refl=${d4Fine.backReflectionEnergyRatio.toExponential(1)}, SBP4-2 E_cons=${d4Sbp.energyConservationRelErr.toExponential(2)} | ord D4=${p2.d4ConvergenceOrder.toFixed(3)} vs Z3=${p2.z3ConvergenceOrder.toFixed(3)} | Leb26<1e-14 | 3D L=${sr0.lGrid}->${sr1.lGrid}->${sr2.lGrid}: da=${sr0.d4NewsL2Axis.toFixed(4)}->${sr1.d4NewsL2Axis.toFixed(4)}->${sr2.d4NewsL2Axis.toFixed(4)}, dAn=${sr0.d4Anisotropy.toFixed(4)}->${sr1.d4Anisotropy.toFixed(4)}->${sr2.d4Anisotropy.toFixed(4)} (${sr0.d4OverZ3Gain.toFixed(2)}x->${sr1.d4OverZ3Gain.toFixed(2)}x->${sr2.d4OverZ3Gain.toFixed(2)}x vs Z3) | O_h l=0=${p2.ohSymmetryL0QuadrupoleNull.toExponential(2)}`,
     t2,
   )
 
@@ -603,6 +656,13 @@ async function main(): Promise<void> {
   assertClose(p2.z3ConvergenceOrder, rp2.z3ConvergenceOrder, PARITY_TOL, 'p2.z3Conv')
   assertClose(p2.dirichletBoxReflectionRatio, rp2.dirichletBoxReflectionRatio, PARITY_TOL, 'p2.dirBox')
   assertClose(p2.sommerfeldBoxReflectionRatio, rp2.sommerfeldBoxReflectionRatio, PARITY_TOL, 'p2.somBox')
+  assertClose(p2.lebedev26Y20AxisNormErr, rp2.lebedev26Y20AxisNormErr, 1e-13, 'p2.leb26Axis')
+  assertClose(p2.lebedev26Y20DiagNormErr, rp2.lebedev26Y20DiagNormErr, 1e-13, 'p2.leb26Diag')
+  assertClose(p2.lebedev26OhL0NullErr, rp2.lebedev26OhL0NullErr, 1e-13, 'p2.leb26L0')
+  assert(p2.scri3dRungs.length === rp2.scri3dRungs.length, 'p2.scri3dRungs.length')
+  for (let i = 0; i < p2.scri3dRungs.length; i++) {
+    assertScri3dRungParity(p2.scri3dRungs[i]!, rp2.scri3dRungs[i]!, PARITY_TOL, `p2.scri3d[${i}]`)
+  }
   assert(p2.l3dCoarse === rp2.l3dCoarse && p2.l3dFine === rp2.l3dFine, 'p2 3D L sizes')
   assertClose(p2.d43dScriAnisotropyCoarse, rp2.d43dScriAnisotropyCoarse, PARITY_TOL, 'p2.d4AnisoCoarse')
   assertClose(p2.z33dScriAnisotropyCoarse, rp2.z33dScriAnisotropyCoarse, PARITY_TOL, 'p2.z3AnisoCoarse')
@@ -747,11 +807,21 @@ async function main(): Promise<void> {
     fp2.d4Sbp42N320.energyConservationRelErr.toExponential(6),
     fp2.d4ConvergenceOrder.toFixed(6),
     fp2.z3ConvergenceOrder.toFixed(6),
-    fp2.d43dScriAnisotropyCoarse.toFixed(6),
-    fp2.d43dScriAnisotropy.toFixed(6),
-    fp2.z33dScriAnisotropy.toFixed(6),
-    fp2.d4OverZ3IsotropyGain.toFixed(6),
+    fp2.scri3dRungs[0].d4NewsL2Axis.toFixed(6),
+    fp2.scri3dRungs[0].d4Anisotropy.toFixed(6),
+    fp2.scri3dRungs[0].z3Anisotropy.toFixed(6),
+    fp2.scri3dRungs[0].d4OverZ3Gain.toFixed(6),
+    fp2.scri3dRungs[1].d4NewsL2Axis.toFixed(6),
+    fp2.scri3dRungs[1].d4Anisotropy.toFixed(6),
+    fp2.scri3dRungs[1].z3Anisotropy.toFixed(6),
+    fp2.scri3dRungs[1].d4OverZ3Gain.toFixed(6),
+    fp2.scri3dRungs[2].d4NewsL2Axis.toFixed(6),
+    fp2.scri3dRungs[2].d4Anisotropy.toFixed(6),
+    fp2.scri3dRungs[2].z3Anisotropy.toFixed(6),
+    fp2.scri3dRungs[2].d4OverZ3Gain.toFixed(6),
     fp2.ohSymmetryL0QuadrupoleNull.toExponential(6),
+    at(fp3.conformalRicciRows, 1).maxDetGErr.toExponential(3),
+    at(fp3.conformalRicciRows, 3).maxDetGErr.toExponential(3),
     fp3.unimodularMaxR2OverC2.toExponential(6),
     fp3.unimodularTwoModeR2.toFixed(6),
     fp3.unimodularSpinTwoModeR2.toFixed(6),
@@ -949,7 +1019,7 @@ async function main(): Promise<void> {
       name: 'hyperboloidal_oh_l0_quadrupole_inject',
       description: 'Injecting l = 2 quadrupole radiation into the spherical control destroys the O_h l = 0 symmetry null',
       run: () => {
-        const bad = run3dHyperboloidalIsotropy(13, true, [0, 0, 1], false)
+        const bad = run3dHyperboloidalIsotropy(13, true, [0, 0, 1], false).newsL2
         assertMutantRejected(() => bad < 1e-14, 'hyperboloidal_oh_l0_quadrupole_inject')
       },
     },

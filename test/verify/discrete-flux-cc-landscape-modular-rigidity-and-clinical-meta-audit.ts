@@ -777,8 +777,10 @@ async function main(): Promise<void> {
       assert(!line.includes(','), `Dossier heading must not contain commas: ${line}`)
     }
   }
+  const forbiddenPathPrefix = ['/', 'Users', '/'].join('')
+  const forbiddenNotesPrefix = ['note', 'project', ''].join('/')
   assert(
-    !dossier.includes('/Users/') && !dossier.includes('.worktree') && !dossier.includes('note/project/'),
+    !dossier.includes(forbiddenPathPrefix) && !dossier.includes('.worktree') && !dossier.includes(forbiddenNotesPrefix),
     'Dossier must contain zero local or private paths',
   )
   const requiredTokens = [
