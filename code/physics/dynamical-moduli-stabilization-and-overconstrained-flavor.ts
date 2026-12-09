@@ -1,10 +1,14 @@
 // Independent TypeScript reference implementation of:
 // Part 1: Live SL(2, Z)-invariant CFIQL / Dedekind-eta supergravity potential V(tau)
-//         spontaneously stabilizing tau_* near omega with zero continuous tuning.
-// Part 2: Overconstrained (dof >= +4) A_4-covariant charged-lepton + Type-I seesaw neutrino
-//         predictions and shared-tau_* overconstrained quark audit at frozen dynamical tau_*.
+//         spontaneously stabilizing tau_* near omega with zero continuous tuning (AdS vacuum
+//         requiring a separate SUSY-breaking uplift sector, Tier C open).
+// Part 2: Honest overconstrained A_4-covariant charged-lepton + Type-I seesaw neutrino
+//         predictions (c_A explicit fitted parameter, dof_fitted = +1, dof_measured = +2,
+//         combined dof_measured = +4, unmeasured predictions strictly separated from dof) and
+//         shared-tau_* overconstrained quark audit at frozen dynamical tau_*.
 // Part 3: Coupled 2-field Goldberger-Wise + {3,4,3,4} Chern-Simons bulk-flux stabilization
-//         locking k*_tot = 19 (Lambda_IR = 6,935.54 GeV), EWPT S/T, and HL-LHC / FCC-hh reach.
+//         with exact 5D AdS5 warped Casimir potential, coprime ratio deduplication, consistent
+//         r_* vs k = 19 scaling, EWPT S/T, and bulk-gluon vs IR-brane-gluon collider reach.
 
 export const LAMBDA_R = 3 + 2 * Math.SQRT2
 export const ETA_0 = Math.log(LAMBDA_R)
@@ -12,12 +16,44 @@ export const M_PL_GEV = 2.4353232e18
 export const V_EW_GEV = 246.22
 export const SIN2_TW = 0.23122
 export const COS2_TW = 1 - SIN2_TW
+export const M_Z_GEV = 91.1876
+export const ALPHA_S_MZ = 0.118
 export const M_TOP_GEV = 172.57
 export const J_1_ZERO = 3.8317059702075125
 export const KK_GLUON_FACTOR = 2.45
-export const C_CAS_BENCHMARK = -(Math.PI * Math.PI) / 90
+export const ZETA_5 = 1.03692775514337
+export const C_CAS_BENCHMARK = -(3 * ZETA_5) / (64 * Math.PI * Math.PI)
 export const GAMMA_CS_BENCHMARK = 4.0
 const MODULAR_Q_TERMS = 40
+
+const SM_GGH_14TEV_FB: readonly [number, number][] = [
+  [300, 11070],
+  [350, 11060],
+  [400, 9516],
+  [500, 4538],
+  [600, 2006],
+  [700, 922],
+  [800, 448],
+  [900, 228],
+  [1000, 121],
+  [1200, 38.6],
+  [1500, 8.2],
+  [2000, 1.1],
+]
+const SM_GGH_100TEV_FB: readonly [number, number][] = [
+  [300, 225000],
+  [350, 240000],
+  [400, 226000],
+  [500, 128000],
+  [600, 68000],
+  [700, 37000],
+  [800, 21000],
+  [900, 12500],
+  [1000, 7700],
+  [1200, 3200],
+  [1500, 1020],
+  [2000, 240],
+]
 
 // PDG 2024 / NuFIT 6.0 (2024) experimental targets
 export const TARGET_ME_MTAU = 2.8015e-4
@@ -823,8 +859,8 @@ export function buildMe(f: A4Forms, a1: number, a2: number): Mat3 {
   return matAddScaled(matAddScaled(base, a4MS(f.y6_2), a1), a4MA(f.y6_2), a2)
 }
 
-export function buildMd(f: A4Forms, gD: number, useWrongProjector = false): Mat3 {
-  const base = matAddScaled(a4MS(f.y4), a4MA(f.y4), 0.5)
+export function buildMd(f: A4Forms, cA: number, gD: number, useWrongProjector = false): Mat3 {
+  const base = matAddScaled(a4MS(f.y4), a4MA(f.y4), cA)
   const proj = useWrongProjector ? a4P1pp() : a4P1()
   return matAddScaled(base, matScale(proj, f.y4_1), gD)
 }
@@ -839,8 +875,14 @@ export function buildMr(f: A4Forms, gR: number, useWrongProjector = false): Mat3
   return matAddScaled(a4MS(f.y4), matScale(proj, f.y4_1p), gR)
 }
 
-export function buildMnu(f: A4Forms, gD: number, gR: number, useWrongProjector = false): Mat3 {
-  const md = buildMd(f, gD, false)
+export function buildMnu(
+  f: A4Forms,
+  cA: number,
+  gD: number,
+  gR: number,
+  useWrongProjector = false,
+): Mat3 {
+  const md = buildMd(f, cA, gD, false)
   const mr = buildMr(f, gR, useWrongProjector)
   const mrInv = matInv3x3(mr)
   const mnu = matMul(matMul(matTranspose(md), mrInv), md)
@@ -914,6 +956,7 @@ export function evalLeptonSeesaw(
   tau: Complex,
   a1: number,
   a2: number,
+  cA: number,
   gD: number,
   gR: number,
   sNu: number,
@@ -927,7 +970,7 @@ export function evalLeptonSeesaw(
   const meMtau = me1 / me3
   const mmuMtau = me2 / me3
 
-  const mnu = buildMnu(f, gD, gR)
+  const mnu = buildMnu(f, cA, gD, gR)
   const { masses: mRaw, u: unu } = takagi3x3(mnu)
   const m1Ev = mRaw[0] * sNu
   const m2Ev = mRaw[1] * sNu
@@ -1049,11 +1092,13 @@ function nelderMead(
 export interface LeptonFitResult {
   readonly a1: number
   readonly a2: number
+  readonly cA: number
   readonly gD: number
   readonly gR: number
   readonly sNu: number
   readonly obs: LeptonSeesawObservables
   readonly obsCpConj: LeptonSeesawObservables
+  readonly chi2_5Ca0Ablation: number
   readonly meSCovErr: number
   readonly meTCovErr: number
   readonly mdSCovErr: number
@@ -1074,7 +1119,8 @@ export function fitLeptonSeesawAtTau(
   useWrongMrProjector = false,
 ): LeptonFitResult {
   const itersMe = full ? 1800 : 800
-  const itersNu = full ? 2400 : 1000
+  const itersNu = full ? 4000 : 2000
+  const itersAblation = full ? 2400 : 1200
   const f = evalA4Forms(tau)
 
   const meFit = nelderMead([-0.5, 1.68], [0.05, 0.05], itersMe, (p) => {
@@ -1094,11 +1140,8 @@ export function fitLeptonSeesawAtTau(
   const { u: ue } = hermitianEigen3x3(matMul(matDagger(me), me))
   const ueDag = matDagger(ue)
 
-  const nuFit = nelderMead([-46.88, -1.123, 0.002], [1.0, 0.05, 0.0004], itersNu, (p) => {
-    const gD = p[0]!
-    const gR = p[1]!
-    const sNu = Math.abs(p[2]!)
-    const mnu = buildMnu(f, gD, gR, useWrongMrProjector)
+  const nuChi2_5 = (cA: number, gD: number, gR: number, sNu: number): number => {
+    const mnu = buildMnu(f, cA, gD, gR, useWrongMrProjector)
     const { masses: mr, u: unu } = takagi3x3(mnu)
     const m1 = mr[0] * sNu
     const m2 = mr[1] * sNu
@@ -1117,13 +1160,26 @@ export function fitLeptonSeesawAtTau(
       Math.pow((s13 - TARGET_S13_SQ) / SIGMA_S13_SQ, 2) +
       Math.pow((s23 - TARGET_S23_SQ) / SIGMA_S23_SQ, 2)
     )
-  })
-  const gD = nuFit.best[0]!
-  const gR = nuFit.best[1]!
-  const sNu = Math.abs(nuFit.best[2]!)
+  }
 
-  const obs = evalLeptonSeesaw(tau, a1, a2, gD, gR, sNu)
-  const obsCpConj = evalLeptonSeesaw(cNew(-tau.re, tau.im), a1, a2, gD, gR, sNu)
+  const nuFit = nelderMead([0.5, -46.88, -1.123, 0.00275], [0.15, 2.0, 0.08, 0.0004], itersNu, (p) =>
+    nuChi2_5(p[0]!, p[1]!, p[2]!, Math.abs(p[3]!)),
+  )
+  const cA = nuFit.best[0]!
+  const gD = nuFit.best[1]!
+  const gR = nuFit.best[2]!
+  const sNu = Math.abs(nuFit.best[3]!)
+
+  const ablationFit = nelderMead(
+    [-46.88, -1.123, 0.00275],
+    [5.0, 0.2, 0.0005],
+    itersAblation,
+    (p) => nuChi2_5(0.0, p[0]!, p[1]!, Math.abs(p[2]!)),
+  )
+  const chi2_5Ca0Ablation = ablationFit.val
+
+  const obs = evalLeptonSeesaw(tau, a1, a2, cA, gD, gR, sNu)
+  const obsCpConj = evalLeptonSeesaw(cNew(-tau.re, tau.im), a1, a2, cA, gD, gR, sNu)
 
   const rs = rhoS()
   const rtInv = matDagger(rhoT())
@@ -1142,9 +1198,12 @@ export function fitLeptonSeesawAtTau(
   const meSCovErr = matDiffRel(buildMe(fs, a1, a2), matScale(matMul(matMul(rsT, meTau), rs), w6))
   const meTCovErr = matDiffRel(buildMe(ft, a1, a2), matMul(matMul(rtInvT, meTau), rtInv))
 
-  const mdTau = buildMd(f, gD)
-  const mdSCovErr = matDiffRel(buildMd(fs, gD), matScale(matMul(matMul(rsT, mdTau), rs), w4))
-  const mdTCovErr = matDiffRel(buildMd(ft, gD), matMul(matMul(rtInvT, mdTau), rtInv))
+  const mdTau = buildMd(f, cA, gD)
+  const mdSCovErr = matDiffRel(
+    buildMd(fs, cA, gD),
+    matScale(matMul(matMul(rsT, mdTau), rs), w4),
+  )
+  const mdTCovErr = matDiffRel(buildMd(ft, cA, gD), matMul(matMul(rtInvT, mdTau), rtInv))
 
   const mrTau = buildMr(f, gR, useWrongMrProjector)
   const mrSCovErr = matDiffRel(
@@ -1156,18 +1215,18 @@ export function fitLeptonSeesawAtTau(
     matMul(matMul(rtInvT, mrTau), rtInv),
   )
 
-  const mnuTau = buildMnu(f, gD, gR, useWrongMrProjector)
+  const mnuTau = buildMnu(f, cA, gD, gR, useWrongMrProjector)
   const mnuSCovErr = matDiffRel(
-    buildMnu(fs, gD, gR, useWrongMrProjector),
+    buildMnu(fs, cA, gD, gR, useWrongMrProjector),
     matScale(matMul(matMul(rsT, mnuTau), rs), w4),
   )
   const mnuTCovErr = matDiffRel(
-    buildMnu(ft, gD, gR, useWrongMrProjector),
+    buildMnu(ft, cA, gD, gR, useWrongMrProjector),
     matMul(matMul(rtInvT, mnuTau), rtInv),
   )
 
-  const obsS = evalLeptonSeesaw(tauS, a1, a2, gD, gR, sNu / Math.pow(cAbs(tau), 4))
-  const obsT = evalLeptonSeesaw(tauT, a1, a2, gD, gR, sNu)
+  const obsS = evalLeptonSeesaw(tauS, a1, a2, cA, gD, gR, sNu / Math.pow(cAbs(tau), 4))
+  const obsT = evalLeptonSeesaw(tauT, a1, a2, cA, gD, gR, sNu)
   const pmnsSl2zSErr = Math.max(
     Math.abs(obsS.s12Sq - obs.s12Sq),
     Math.abs(obsS.s13Sq - obs.s13Sq),
@@ -1187,17 +1246,19 @@ export function fitLeptonSeesawAtTau(
 
   const meC = [1, Math.abs(a1), Math.abs(a2)]
   const meBareMaxMin = Math.max(...meC) / Math.min(...meC)
-  const allC = [1, Math.abs(a1), Math.abs(a2), 0.5, Math.abs(gD), Math.abs(gR)]
+  const allC = [1, Math.abs(a1), Math.abs(a2), Math.abs(cA), Math.abs(gD), Math.abs(gR)]
   const allBareMaxMin = Math.max(...allC) / Math.min(...allC)
 
   return {
     a1,
     a2,
+    cA,
     gD,
     gR,
     sNu,
     obs,
     obsCpConj,
+    chi2_5Ca0Ablation,
     meSCovErr,
     meTCovErr,
     mdSCovErr,
@@ -1467,18 +1528,68 @@ export interface CoupledRadionFluxSolution {
   readonly hessCc: number
   readonly hessTrace: number
   readonly hessDet: number
-  readonly mRadGev: number
-  readonly mChiGev: number
+  readonly lambdaIrRstarGev: number
+  readonly lambdaPhiRstarGev: number
+  readonly mRadRstarGev: number
+  readonly mChiRstarGev: number
   readonly lambdaIr19Gev: number
   readonly lambdaPhi19Gev: number
+  readonly mRadK19Gev: number
+  readonly mChiK19Gev: number
+  readonly scaleRatioRstarTo19: number
   readonly mKkGluonGev: number
   readonly mKkGravitonGev: number
   readonly sTree: number
   readonly tNoncustodial: number
   readonly tCustodial: number
-  readonly radionAnomalyRatio: number
-  readonly sigmaRadionHllhcFb: number
-  readonly sigmaRadionFcchhFb: number
+  readonly alphaSAtMRad: number
+  readonly bulkGluonKineticTerm: number
+  readonly smGghHllhcFb: number
+  readonly smGghFcchhFb: number
+  readonly radionBulkGluonRatio: number
+  readonly radionIrBraneGluonRatio: number
+  readonly sigmaBulkGluonHllhcFb: number
+  readonly sigmaBulkGluonFcchhFb: number
+  readonly sigmaIrBraneGluonHllhcFb: number
+  readonly sigmaIrBraneGluonFcchhFb: number
+}
+
+function gcdInt(aIn: number, bIn: number): number {
+  let a = Math.abs(Math.trunc(aIn))
+  let b = Math.abs(Math.trunc(bIn))
+  while (b !== 0) {
+    const t = a % b
+    a = b
+    b = t
+  }
+  return a
+}
+
+function alphaS1Loop(qGev: number): number {
+  const invAlphaMz = 1 / ALPHA_S_MZ
+  const b5 = 23 / 3
+  const b6 = 7
+  if (qGev <= M_TOP_GEV) {
+    return 1 / (invAlphaMz + (b5 / (2 * Math.PI)) * Math.log(qGev / M_Z_GEV))
+  }
+  const invAlphaMt = invAlphaMz + (b5 / (2 * Math.PI)) * Math.log(M_TOP_GEV / M_Z_GEV)
+  return 1 / (invAlphaMt + (b6 / (2 * Math.PI)) * Math.log(qGev / M_TOP_GEV))
+}
+
+function interpLogTable(table: readonly [number, number][], m: number): number {
+  const first = table[0]!
+  if (m <= first[0]) return first[1]
+  const last = table[table.length - 1]!
+  if (m >= last[0]) return last[1]
+  for (let i = 0; i < table.length - 1; i++) {
+    const [m0, s0] = table[i]!
+    const [m1, s1] = table[i + 1]!
+    if (m >= m0 && m <= m1) {
+      const t = (m - m0) / (m1 - m0)
+      return Math.exp(Math.log(s0) * (1 - t) + Math.log(s1) * t)
+    }
+  }
+  return last[1]
 }
 
 function evalCoupledVUnwarped(
@@ -1496,7 +1607,8 @@ function evalCoupledVUnwarped(
   const d = chi - v0 * rho
   const vGw = 0.5 * (((4 + 2 * eps) / denom) * d * d - eps * chi * chi)
   const vCs = 0.5 * gammaCs * (chi - vIr) * (chi - vIr)
-  const vCas = C_CAS_BENCHMARK / Math.pow(x, 4)
+  const oneMinusEx = 1 - Math.exp(-x)
+  const vCas = C_CAS_BENCHMARK / Math.pow(oneMinusEx, 4)
   return vGw + vCs + vCas
 }
 
@@ -1529,12 +1641,14 @@ function evalCoupledGradAtRef(
   const d = chi - v0 * rho
   const ddDr = eps * ETA_0 * v0 * rho
 
+  const ex = Math.exp(-x)
+  const oneMinusEx = 1 - ex
+  const vCas = C_CAS_BENCHMARK / Math.pow(oneMinusEx, 4)
+  const dvCasDr = (-4 * C_CAS_BENCHMARK * ETA_0 * ex) / Math.pow(oneMinusEx, 5)
+
   const u =
-    0.5 * (c1 * d * d - eps * chi * chi) +
-    0.5 * gammaCs * (chi - vIr) * (chi - vIr) +
-    C_CAS_BENCHMARK / Math.pow(x, 4)
-  const duDr =
-    0.5 * dc1Dr * d * d + c1 * d * ddDr - (4 * C_CAS_BENCHMARK * ETA_0) / Math.pow(x, 5)
+    0.5 * (c1 * d * d - eps * chi * chi) + 0.5 * gammaCs * (chi - vIr) * (chi - vIr) + vCas
+  const duDr = 0.5 * dc1Dr * d * d + c1 * d * ddDr + dvCasDr
   const duDchi = c1 * d - eps * chi + gammaCs * (chi - vIr)
   return { u, gr: duDr - 4 * ETA_0 * u, gc: duDchi }
 }
@@ -1668,10 +1782,17 @@ export function solveCoupledRadionFlux(
   const lamLow = 0.5 * (mTr - disc)
   const lamHigh = 0.5 * (mTr + disc)
 
+  const lambdaIrRstarGev = M_PL_GEV * Math.pow(LAMBDA_R, -rStar)
+  const lambdaPhiRstarGev = s6 * lambdaIrRstarGev
+  const mRadRstarGev = Math.sqrt(Math.max(0, lamLow)) * lambdaIrRstarGev
+  const mChiRstarGev = Math.sqrt(Math.max(0, lamHigh)) * lambdaIrRstarGev
+
   const lambdaIr19Gev = M_PL_GEV * Math.pow(LAMBDA_R, -19)
   const lambdaPhi19Gev = s6 * lambdaIr19Gev
-  const mRadGev = Math.sqrt(Math.max(0, lamLow)) * lambdaIr19Gev
-  const mChiGev = Math.sqrt(Math.max(0, lamHigh)) * lambdaIr19Gev
+  const mRadK19Gev = Math.sqrt(Math.max(0, lamLow)) * lambdaIr19Gev
+  const mChiK19Gev = Math.sqrt(Math.max(0, lamHigh)) * lambdaIr19Gev
+  const scaleRatioRstarTo19 = lambdaIrRstarGev / lambdaIr19Gev
+
   const mKkGluonGev = KK_GLUON_FACTOR * lambdaIr19Gev
   const mKkGravitonGev = J_1_ZERO * lambdaIr19Gev
 
@@ -1683,13 +1804,25 @@ export function solveCoupledRadionFlux(
     (1 / (16 * Math.PI * Math.PI)) *
     Math.log(lambdaIr19Gev / M_TOP_GEV)
 
-  const tauT = (4 * M_TOP_GEV * M_TOP_GEV) / Math.max(mRadGev * mRadGev, 1)
+  const tauT = (4 * M_TOP_GEV * M_TOP_GEV) / Math.max(mRadRstarGev * mRadRstarGev, 1)
   const halfF12 = cScale(fermionLoopF12(tauT), 0.5)
-  const numSq = cNormSq(cSub(cNew(7, 0), halfF12))
   const denSq = Math.max(cNormSq(halfF12), 1e-30)
-  const radionAnomalyRatio = Math.pow(V_EW_GEV / lambdaPhi19Gev, 2) * (numSq / denSq)
-  const sigmaRadionHllhcFb = 120 * radionAnomalyRatio
-  const sigmaRadionFcchhFb = 8500 * radionAnomalyRatio
+  const alphaSAtMRad = alphaS1Loop(Math.max(mRadRstarGev, M_Z_GEV))
+  const kyIr = ETA_0 * rStar
+  const bulkGluonKineticTerm = (2 * Math.PI) / (alphaSAtMRad * kyIr)
+
+  const irNumSq = cNormSq(cSub(cNew(7, 0), halfF12))
+  const bulkNumSq = cNormSq(cSub(cNew(7 - bulkGluonKineticTerm, 0), halfF12))
+  const pref = Math.pow(V_EW_GEV / lambdaPhiRstarGev, 2)
+  const radionIrBraneGluonRatio = pref * (irNumSq / denSq)
+  const radionBulkGluonRatio = pref * (bulkNumSq / denSq)
+
+  const smGghHllhcFb = interpLogTable(SM_GGH_14TEV_FB, mRadRstarGev)
+  const smGghFcchhFb = interpLogTable(SM_GGH_100TEV_FB, mRadRstarGev)
+  const sigmaBulkGluonHllhcFb = smGghHllhcFb * radionBulkGluonRatio
+  const sigmaBulkGluonFcchhFb = smGghFcchhFb * radionBulkGluonRatio
+  const sigmaIrBraneGluonHllhcFb = smGghHllhcFb * radionIrBraneGluonRatio
+  const sigmaIrBraneGluonFcchhFb = smGghFcchhFb * radionIrBraneGluonRatio
 
   return {
     nUv,
@@ -1707,18 +1840,30 @@ export function solveCoupledRadionFlux(
     hessCc,
     hessTrace,
     hessDet,
-    mRadGev,
-    mChiGev,
+    lambdaIrRstarGev,
+    lambdaPhiRstarGev,
+    mRadRstarGev,
+    mChiRstarGev,
     lambdaIr19Gev,
     lambdaPhi19Gev,
+    mRadK19Gev,
+    mChiK19Gev,
+    scaleRatioRstarTo19,
     mKkGluonGev,
     mKkGravitonGev,
     sTree,
     tNoncustodial,
     tCustodial,
-    radionAnomalyRatio,
-    sigmaRadionHllhcFb,
-    sigmaRadionFcchhFb,
+    alphaSAtMRad,
+    bulkGluonKineticTerm,
+    smGghHllhcFb,
+    smGghFcchhFb,
+    radionBulkGluonRatio,
+    radionIrBraneGluonRatio,
+    sigmaBulkGluonHllhcFb,
+    sigmaBulkGluonFcchhFb,
+    sigmaIrBraneGluonHllhcFb,
+    sigmaIrBraneGluonFcchhFb,
   }
 }
 
@@ -1735,7 +1880,9 @@ export interface FullPipelineSummary {
   readonly leptonFit: LeptonFitResult
   readonly quarkAudit: QuarkAuditResult
   readonly totalFluxTriplesScanned: number
-  readonly k19LockCount: number
+  readonly distinctCoprimeTriplesScanned: number
+  readonly k19LockCountRaw: number
+  readonly k19LockCountDistinctCoprime: number
   readonly radionCanonical: CoupledRadionFluxSolution
 }
 
@@ -1786,22 +1933,30 @@ export function runDynamicalModuliAndFlavorPipeline(full: boolean): FullPipeline
   const leptonFit = fitLeptonSeesawAtTau(tauStar, full)
   const quarkAudit = fitQuarkSharedTau(tauStar, full)
 
-  const nIrMax = full ? 6 : 2
+  const nUvMax = 18
+  const nIrMax = full ? 8 : 4
   const mBulkMax = full ? 12 : 8
   let totalFluxTriplesScanned = 0
-  let k19LockCount = 0
-  for (let nUv = 1; nUv <= 12; nUv++) {
+  let distinctCoprimeTriplesScanned = 0
+  let k19LockCountRaw = 0
+  const k19CoprimeSet = new Set<string>()
+  for (let nUv = 1; nUv <= nUvMax; nUv++) {
     for (let nIr = 1; nIr <= nIrMax; nIr++) {
+      const g = gcdInt(nUv, nIr)
+      const isCoprime = g === 1
       for (let mBulk = 1; mBulk <= mBulkMax; mBulk++) {
         totalFluxTriplesScanned++
+        if (isCoprime) distinctCoprimeTriplesScanned++
         const sol = solveCoupledRadionFlux(nUv, nIr, mBulk, GAMMA_CS_BENCHMARK)
         if (sol.kStarTot === 19 && sol.hessDet > 0 && sol.hessTrace > 0) {
-          k19LockCount++
+          k19LockCountRaw++
+          k19CoprimeSet.add(`${nUv / g}/${nIr / g}/${mBulk}`)
         }
       }
     }
   }
-  const radionCanonical = solveCoupledRadionFlux(12, 1, 7, GAMMA_CS_BENCHMARK)
+  const k19LockCountDistinctCoprime = k19CoprimeSet.size
+  const radionCanonical = solveCoupledRadionFlux(9, 4, 2, GAMMA_CS_BENCHMARK)
 
   return {
     mode: full ? 'full' : 'smoke',
@@ -1816,7 +1971,9 @@ export function runDynamicalModuliAndFlavorPipeline(full: boolean): FullPipeline
     leptonFit,
     quarkAudit,
     totalFluxTriplesScanned,
-    k19LockCount,
+    distinctCoprimeTriplesScanned,
+    k19LockCountRaw,
+    k19LockCountDistinctCoprime,
     radionCanonical,
   }
 }

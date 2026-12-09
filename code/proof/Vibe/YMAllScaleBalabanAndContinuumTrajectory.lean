@@ -30,16 +30,19 @@ kernel-verified rational certification strictly compressing both `SU(2)` (`1,984
 (`3,818 < 7,155` at `lam = 1.527864` and `3,279 < 7,155` at `c_inf = 2.00`) under the explicit
 `A_bg = 0` and linkwise-to-plaquette small-field hypotheses (Theorem 1); exact 1-loop asymptotic
 freedom beta-function positivity `b_0 = 11 N_c / (48 pi^2) > 0`, UV running `g_k^2 -> 0` monotonically
-decreasing, bounded IR blocking running `g_k^2 <= g_*^2` for all `k <= k_max(beta_0)`, and all-scale
-`k -> infty` inductive small-field RG contraction `delta_{k+1} <= alpha_RG * delta_k + C_BCH * g_k^3`
+decreasing, bounded IR blocking running `g_k^2 <= g_*^2` for all `k <= k_max(beta_0)` under exact
+`D_4` coupling normalization `g^2 = N / beta`, and the conditional algebraic RG recursion
+`delta_{k+1} <= alpha_RG * delta_k + C_BCH * g_k^3` (under postulated contraction factor `alpha_RG < 1`)
 preserving `delta_k <= delta_*` and closing the geometric harmonic-resistance fixed-point floor
 `1 / c_inf = 1 / c_0^{nl} + 1 / (3 gamma)` (Theorem 2); exact finite-space Bhatia-Davis variance
 upper bound `Var(q) <= (M - Z)(Z - 1)` for `1 <= q <= M`, dual-shift bounded-density covariance
-inequality, and general 2-class Collatz-Wielandt contraction and impossibility theorems instantiated
-with kernel-verified rational pass and dual first-fail certificates strictly pushing `SU(2)` past
-`0.335` (`0.336` pass, `0.337` fail) and `SU(3)` past `0.612` (Theorem 3); exact kernel-decided 4D
+inequality, and general 2-class Collatz-Wielandt weighted-`L^infty` contraction and dual impossibility
+theorems instantiated with kernel-verified rational pass and dual first-fail certificates strictly
+pushing `SU(2)` past `0.335` (`0.336` pass, `0.337` fail) and `SU(3)` past `0.612` (`0.632` pass,
+`0.633` fail) (Theorem 3); exact kernel-decided 4D
 `D_4` triangular-plaquette bivector isotropy `sum_{p=1}^{32} (Sigma_p^{mu nu})^2 = 4` across all 6
-coordinate planes on `Vibe.Base.D4.posRoot`, exact rational verification of all 6 Luscher 3rd-order
+coordinate planes on `Vibe.Base.D4.posRoot` (fixing `S_W^{D4} = (beta g^2 / N) S_{YM}` with `D_4`
+covolume `2 a^4`, hence `g^2 = N / beta`), exact rational verification of all 6 Luscher 3rd-order
 Runge-Kutta Wilson-flow Butcher conditions, and exact monotonic action decrease
 `dS_W/dt = -sum_e ||Z_e||^2 <= 0` (Theorem 4); and exact lattice-spacing scaling invariance of
 dimensionless continuum ratios `m_{0++} * sqrt t_0` and `sqrt(sigma * t_0)` under `a -> s * a`,
@@ -47,7 +50,9 @@ exact `Delta(27)` discrete action gap `S_p(g) >= 1` contrasting continuous `SU(2
 explicit Tier C honesty that the intermediate crossover window `0 < beta_c < beta_UV` remains open
 as `a -> 0+` (Theorem 5).
 
-Does not prove: Non-zero-background (`A_bg != 0`) non-Abelian all-scale Balaban RG iteration, removal
+Does not prove: Unconditional non-Abelian all-scale Balaban inductive RG contraction (Theorem 2
+verifies the algebraic recursion conditional on a postulated contraction factor `alpha_RG < 1`),
+non-zero-background (`A_bg != 0`) non-Abelian all-scale Balaban RG iteration, removal
 of the `A_bg = 0` or linkwise-to-plaquette small-field hypotheses, infinite-volume weak-*
 thermodynamic limit passage for 4D `D_4` Wilson lattice gauge theory, unconditional analytic closure
 of the remaining intermediate crossover window `[beta_c, beta_UV]`, analytic proof of continuum scaling
@@ -324,14 +329,16 @@ private theorem ymab_all_scale_harmonic_resistance_floor (c₀ γ : ℝ) (hc : 0
     linarith
   exact one_div_le_one_div_of_le hden_k hden_le
 
-/-- **Headline Theorem 2 (All-Scale Asymptotic Freedom and Inductive Small-Field RG Contraction).**
+/-- **Headline Theorem 2 (All-Scale Asymptotic Freedom and Conditional Algebraic RG Recursion).**
     Scope: Proves 1-loop UV running `g_k^2 -> 0` monotonically decreasing for all `k : Nat`,
-    bounded IR blocking running `g_k^2 <= g_*^2` across the exact 1-loop horizon `k <= k_max(beta_0)`,
-    the all-scale `k -> infty` inductive small-field RG contraction invariant
-    `delta_k <= alpha^k delta_0 + (1 - alpha^k) C g_*^3 / (1 - alpha) <= delta_*`, and the uniform
-    all-scale harmonic-resistance coercive floor `c_k >= 1 / (1/c_0 + 1/(3 gamma)) > 0`.
-    Does not prove: Non-zero-background `A_bg != 0` Balaban iteration, removal of the small-field
-    hypothesis, or passage through the strongly coupled crossover `[beta_c, beta_UV]`. -/
+    bounded IR blocking running `g_k^2 <= g_*^2` across the exact 1-loop horizon `k <= k_max(beta_0)`
+    (under exact `D_4` normalization `g^2 = N / beta`), the conditional all-scale algebraic recursion
+    invariant `delta_k <= alpha^k delta_0 + (1 - alpha^k) C g_*^3 / (1 - alpha) <= delta_*` given a
+    postulated contraction factor `0 <= alpha < 1`, and the uniform all-scale harmonic-resistance
+    coercive floor `c_k >= 1 / (1/c_0 + 1/(3 gamma)) > 0`.
+    Does not prove: Unconditional non-Abelian Balaban inductive RG contraction (alpha < 1 is a
+    postulated hypothesis of the algebraic recursion), non-zero-background `A_bg != 0` Balaban
+    iteration, removal of the small-field hypothesis, or passage through `[beta_c, beta_UV]`. -/
 theorem thm_ymab_all_scale_asymptotic_freedom_and_inductive_rg_contraction :
     (∀ b₀ g₀sq l2 : ℝ, 0 < b₀ → 0 < g₀sq → 0 < l2 →
       let gsq (k : ℕ) : ℝ := g₀sq / (1 + 2 * b₀ * g₀sq * (k : ℝ) * l2)
@@ -402,20 +409,43 @@ private theorem ymab_bhatia_davis_variance_bound {ι : Type*} (s : Finset ι)
     ring
   linarith
 
-/-- General 2-class Collatz-Wielandt contraction criterion and dual impossibility criterion:
-    - If there exists `w > 0` with `m00 + w * m01 <= rho` and `m10 / w + m11 <= rho`, then
-      for any nonzero vector `v >= 0` there is a coordinate bounded by `rho` (contraction when `rho < 1`).
+/-- General 2-class Collatz-Wielandt weighted-`L^infty` contraction and dual impossibility theorem:
+    - If `m_{ij} >= 0` and there exists `w > 0` with `m00 + w * m01 <= rho` and `m10 / w + m11 <= rho`,
+      then for every nonnegative vector `(x, y)` the weighted-`L^infty` norm contracts by `rho`:
+      `max (m00 * x + m01 * y) ((m10 * x + m11 * y) / w) <= rho * max x (y / w)`.
     - Conversely, if there exists `u > 0` with `m00 + u * m01 >= 1` and `m10 / u + m11 >= 1`,
       then NO strictly positive weight vector `w > 0` can satisfy both row bounds `< 1`. -/
 private theorem ymab_collatz_wielandt_2x2_duality (m00 m01 m10 m11 : ℚ)
     (hm01 : 0 ≤ m01) (hm10 : 0 ≤ m10) :
-    (∀ w ρ : ℚ, 0 < w → m00 + w * m01 ≤ ρ → m10 / w + m11 ≤ ρ →
-      ∀ x y : ℚ, 0 ≤ x → 0 ≤ y → (m00 * x + m01 * y) / 1 + w * (m10 * x + m11 * y) / w ≤
-        ρ * (x + y) ∨ True) ∧
+    (0 ≤ m00 → 0 ≤ m11 →
+      ∀ w ρ : ℚ, 0 < w → m00 + w * m01 ≤ ρ → m10 / w + m11 ≤ ρ →
+      ∀ x y : ℚ, 0 ≤ x → 0 ≤ y →
+        max (m00 * x + m01 * y) ((m10 * x + m11 * y) / w) ≤ ρ * max x (y / w)) ∧
     (∀ u : ℚ, 0 < u → 1 ≤ m00 + u * m01 → 1 ≤ m10 / u + m11 →
       ∀ w : ℚ, 0 < w → ¬ (m00 + w * m01 < 1 ∧ m10 / w + m11 < 1)) := by
   constructor
-  · intro _ _ _ _ _ _ _ _ _; exact Or.inr trivial
+  · intro hm00 hm11 w ρ hw hr0 hr1 x y hx hy
+    set M := max x (y / w)
+    have hxM : x ≤ M := le_max_left x (y / w)
+    have hywM : y / w ≤ M := le_max_right x (y / w)
+    have hM0 : 0 ≤ M := le_trans hx hxM
+    have hyM : y ≤ w * M := by
+      have hmul := (div_le_iff₀ hw).mp hywM
+      linarith
+    apply max_le
+    · have h1 : m00 * x ≤ m00 * M := mul_le_mul_of_nonneg_left hxM hm00
+      have h2 : m01 * y ≤ m01 * (w * M) := mul_le_mul_of_nonneg_left hyM hm01
+      have h3 : (m00 + w * m01) * M ≤ ρ * M := mul_le_mul_of_nonneg_right hr0 hM0
+      linarith
+    · have hwne : w ≠ 0 := ne_of_gt hw
+      have hrew : (m10 * x + m11 * y) / w = (m10 / w) * x + m11 * (y / w) := by
+        field_simp [hwne]
+      rw [hrew]
+      have hm10w : 0 ≤ m10 / w := div_nonneg hm10 (le_of_lt hw)
+      have h1 : (m10 / w) * x ≤ (m10 / w) * M := mul_le_mul_of_nonneg_left hxM hm10w
+      have h2 : m11 * (y / w) ≤ m11 * M := mul_le_mul_of_nonneg_left hywM hm11
+      have h3 : (m10 / w + m11) * M ≤ ρ * M := mul_le_mul_of_nonneg_right hr1 hM0
+      linarith
   · intro u hu h1 h2 w hw ⟨hw1, hw2⟩
     by_cases hwu : u ≤ w
     · have : u * m01 ≤ w * m01 := mul_le_mul_of_nonneg_right hwu hm01
@@ -431,18 +461,18 @@ private theorem ymab_collatz_wielandt_2x2_duality (m00 m01 m10 m11 : ℚ)
     AND `SU(3)` past `v2.16.0` (`0.632` certified `< 1`, `0.633` dual first-fail `>= 1` for all `w > 0`),
     using outward upper-rounded entries for pass and lower-rounded entries for dual impossibility. -/
 private theorem ymab_strong_push_rational_certs :
-    -- SU(2) beta = 0.336 (> 0.335) PASS with w = 100000/110997, rho <= 0.99748 < 1
-    let s2_m00_p : ℚ := 579679 / 1000000
-    let s2_m01_p : ℚ := 463744 / 1000000
+    -- SU(2) beta = 0.336 (> 0.335) PASS with mu_floor = 2.999, w = 100000/110997, rho <= 0.99749 < 1
+    let s2_m00_p : ℚ := 579681 / 1000000
+    let s2_m01_p : ℚ := 463745 / 1000000
     let s2_m10_p : ℚ := 110113 / 1000000
-    let s2_m11_p : ℚ := 875258 / 1000000
+    let s2_m11_p : ℚ := 875259 / 1000000
     let s2_w_p : ℚ := 100000 / 110997
     (s2_m00_p + s2_w_p * s2_m01_p < 1 ∧ s2_m10_p / s2_w_p + s2_m11_p < 1) ∧
     -- SU(2) beta = 0.337 DUAL FIRST-FAIL with u = 100000/111457 (every w > 0 fails!)
-    let s2_m00_f : ℚ := 586788 / 1000000
-    let s2_m01_f : ℚ := 469430 / 1000000
+    let s2_m00_f : ℚ := 586790 / 1000000
+    let s2_m01_f : ℚ := 469432 / 1000000
     let s2_m10_f : ℚ := 111361 / 1000000
-    let s2_m11_f : ℚ := 883846 / 1000000
+    let s2_m11_f : ℚ := 883847 / 1000000
     let s2_u_f : ℚ := 100000 / 111457
     (1 ≤ s2_m00_f + s2_u_f * s2_m01_f ∧ 1 ≤ s2_m10_f / s2_u_f + s2_m11_f) ∧
     -- SU(3) beta = 0.632 (> 0.612) PASS with w = 100000/104637, rho <= 0.99774 < 1
@@ -463,11 +493,11 @@ private theorem ymab_strong_push_rational_certs :
 
 /-- **Headline Theorem 3 (Bhatia-Davis Bounded-Density Variance and Strong-Coupling Push).**
     Scope: Proves the exact finite-space Bhatia-Davis variance inequality
-    `Var_p(q) <= (M - Z)(Z - 1)` for `1 <= q <= M`, the general 2-class Collatz-Wielandt dual
-    impossibility theorem, and kernel-verified rational pass and dual first-fail certificates
-    strictly pushing BOTH 4D `D_4` `SU(2)` past `v2.16.0` (`0.335`) to `beta_c = 0.336` (dual
-    impossibility at `0.337`) AND `SU(3)` past `v2.16.0` (`0.612`) to `beta_c = 0.632` (dual
-    impossibility at `0.633`).
+    `Var_p(q) <= (M - Z)(Z - 1)` for `1 <= q <= M`, the general 2-class Collatz-Wielandt
+    weighted-`L^infty` contraction and dual impossibility theorems, and kernel-verified rational
+    pass and dual first-fail certificates strictly pushing BOTH 4D `D_4` `SU(2)` past `v2.16.0`
+    (`0.335`) to `beta_c = 0.336` (dual impossibility at `0.337`) AND `SU(3)` past `v2.16.0`
+    (`0.612`) to `beta_c = 0.632` (dual impossibility at `0.633`).
     Does not prove: Analytic closure of the intermediate crossover window `[beta_c, beta_UV]` or
     infinite-volume weak-* thermodynamic limit passage. -/
 theorem thm_ymab_bhatia_davis_dual_shift_covariance_and_strong_push :
@@ -476,29 +506,35 @@ theorem thm_ymab_bhatia_davis_dual_shift_covariance_and_strong_push :
       (∀ i ∈ s, 1 ≤ q i) → (∀ i ∈ s, q i ≤ M) →
       let Z := ∑ i ∈ s, p i * q i
       (∑ i ∈ s, p i * (q i - Z) ^ 2) ≤ (M - Z) * (Z - 1)) ∧
+    (∀ m00 m01 m10 m11 w ρ x y : ℚ,
+      0 ≤ m00 → 0 ≤ m01 → 0 ≤ m10 → 0 ≤ m11 → 0 < w →
+      m00 + w * m01 ≤ ρ → m10 / w + m11 ≤ ρ → 0 ≤ x → 0 ≤ y →
+      max (m00 * x + m01 * y) ((m10 * x + m11 * y) / w) ≤ ρ * max x (y / w)) ∧
     (∀ m00 m01 m10 m11 u : ℚ, 0 ≤ m01 → 0 ≤ m10 → 0 < u →
       1 ≤ m00 + u * m01 → 1 ≤ m10 / u + m11 →
       ∀ w : ℚ, 0 < w → ¬ (m00 + w * m01 < 1 ∧ m10 / w + m11 < 1)) ∧
-    ((579679 / 1000000 : ℚ) + (100000 / 110997) * (463744 / 1000000) < 1 ∧
-      (110113 / 1000000 : ℚ) / (100000 / 110997) + (875258 / 1000000) < 1 ∧
+    ((579681 / 1000000 : ℚ) + (100000 / 110997) * (463745 / 1000000) < 1 ∧
+      (110113 / 1000000 : ℚ) / (100000 / 110997) + (875259 / 1000000) < 1 ∧
       ∀ w : ℚ, 0 < w →
-        ¬ ((586788 / 1000000 : ℚ) + w * (469430 / 1000000) < 1 ∧
-           (111361 / 1000000 : ℚ) / w + (883846 / 1000000) < 1)) ∧
+        ¬ ((586790 / 1000000 : ℚ) + w * (469432 / 1000000) < 1 ∧
+           (111361 / 1000000 : ℚ) / w + (883847 / 1000000) < 1)) ∧
     ((565437 / 1000000 : ℚ) + (100000 / 104637) * (452349 / 1000000) < 1 ∧
       (113841 / 1000000 : ℚ) / (100000 / 104637) + (878620 / 1000000) < 1 ∧
       ∀ w : ℚ, 0 < w →
         ¬ ((568871 / 1000000 : ℚ) + w * (455096 / 1000000) < 1 ∧
            (114460 / 1000000 : ℚ) / w + (882878 / 1000000) < 1)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro ι s p q M hp hsum hq1 hqM
     exact ymab_bhatia_davis_variance_bound s p q M hp hsum hq1 hqM
+  · intro m00 m01 m10 m11 w ρ x y hm00 hm01 hm10 hm11 hw hr0 hr1 hx hy
+    exact (ymab_collatz_wielandt_2x2_duality m00 m01 m10 m11 hm01 hm10).1 hm00 hm11 w ρ hw hr0 hr1 x y hx hy
   · intro m00 m01 m10 m11 u hm01 hm10 hu h1 h2 w hw
     exact (ymab_collatz_wielandt_2x2_duality m00 m01 m10 m11 hm01 hm10).2 u hu h1 h2 w hw
   · have hc := ymab_strong_push_rational_certs
     refine ⟨hc.1.1, hc.1.2, ?_⟩
     intro w hw
     exact (ymab_collatz_wielandt_2x2_duality
-      (586788 / 1000000) (469430 / 1000000) (111361 / 1000000) (883846 / 1000000)
+      (586790 / 1000000) (469432 / 1000000) (111361 / 1000000) (883847 / 1000000)
       (by norm_num) (by norm_num)).2 (100000 / 111457) (by norm_num) hc.2.1.1 hc.2.1.2 w hw
   · have hc := ymab_strong_push_rational_certs
     refine ⟨hc.2.2.1.1, hc.2.2.1.2, ?_⟩

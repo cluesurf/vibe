@@ -2609,7 +2609,70 @@ private def manifest_AsymptoticQLDPCAndNonamenableThermodynamics : List Unit := 
   checkHeadline (@Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_pointer_fragment_cmi_monotonicity_and_no_signaling)
 ]
 
-/-- Complete `1,585`-theorem manifest aggregator summing ALL `252` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.YMAllScaleBalabanAndContinuumTrajectory` (5 headline theorems). -/
+private def manifest_YMAllScaleBalabanAndContinuumTrajectory : List Unit := [
+  checkHeadline (@Vibe.YMAllScaleBalabanAndContinuumTrajectory.thm_ymab_f1_absorbed_chordal_commutator_and_uv_compression),
+  checkHeadline (@Vibe.YMAllScaleBalabanAndContinuumTrajectory.thm_ymab_all_scale_asymptotic_freedom_and_inductive_rg_contraction),
+  checkHeadline (@Vibe.YMAllScaleBalabanAndContinuumTrajectory.thm_ymab_bhatia_davis_dual_shift_covariance_and_strong_push),
+  checkHeadline (@Vibe.YMAllScaleBalabanAndContinuumTrajectory.thm_ymab_d4_bivector_isotropy_and_wilson_flow_rk3_monotonicity),
+  checkHeadline (@Vibe.YMAllScaleBalabanAndContinuumTrajectory.thm_ymab_continuum_scaling_invariance_and_tier_c_honesty)
+]
+
+/-- `Vibe.NonAbelianLuscherAndChiralSMGScaling` (5 headline theorems). -/
+private def manifest_NonAbelianLuscherAndChiralSMGScaling : List Unit := [
+  checkHeadline (@Vibe.NonAbelianLuscherAndChiralSMGScaling.thm_nalc_nonabelian_sm_anomaly_cancellation_and_commutator_algebra),
+  checkHeadline (@Vibe.NonAbelianLuscherAndChiralSMGScaling.thm_nalc_discrete_wess_zumino_bianchi_cube_cancellation),
+  checkHeadline (@Vibe.NonAbelianLuscherAndChiralSMGScaling.thm_nalc_witten_su2_global_anomaly_real_structure_and_sign_cancellation),
+  checkHeadline (@Vibe.NonAbelianLuscherAndChiralSMGScaling.thm_nalc_domain_wall_gw_defect_and_exponential_mirror_decoupling),
+  checkHeadline (@Vibe.NonAbelianLuscherAndChiralSMGScaling.thm_nalc_smg_finite_volume_susceptibility_scaling_separation)
+]
+
+/-- `Vibe.NonsphericalBSSNEPRLAndHeatKernelRG` (5 headline theorems). -/
+private def manifest_NonsphericalBSSNEPRLAndHeatKernelRG : List Unit := [
+  checkHeadline (@Vibe.NonsphericalBSSNEPRLAndHeatKernelRG.thm_nbek_bssn_conformal_traceless_birkhoff_and_d4_isotropy),
+  checkHeadline (@Vibe.NonsphericalBSSNEPRLAndHeatKernelRG.thm_nbek_regge_schlafli_einstein_stationarity_and_coupling_sensitivity),
+  checkHeadline (@Vibe.NonsphericalBSSNEPRLAndHeatKernelRG.thm_nbek_eprl_coherent_stationary_phase_and_orientation_sectors),
+  checkHeadline (@Vibe.NonsphericalBSSNEPRLAndHeatKernelRG.thm_nbek_curved_a2_manifold_inversion_and_overlap_ginsparg_wilson),
+  checkHeadline (@Vibe.NonsphericalBSSNEPRLAndHeatKernelRG.thm_nbek_higher_derivative_induced_gravity_rg_flow_invariants)
+]
+
+/-- `Vibe.DynamicalModuliAndOverconstrainedFlavor` (5 headline theorems). -/
+private def manifest_DynamicalModuliAndOverconstrainedFlavor : List Unit := [
+  checkHeadline (@Vibe.DynamicalModuliAndOverconstrainedFlavor.thm_dmof_sugra_scalar_potential_sl2z_invariance),
+  checkHeadline (@Vibe.DynamicalModuliAndOverconstrainedFlavor.thm_dmof_a4_bilinear_st_covariance_and_seesaw),
+  checkHeadline (@Vibe.DynamicalModuliAndOverconstrainedFlavor.thm_dmof_overconstrained_dof_and_cp_conj_symmetry),
+  checkHeadline (@Vibe.DynamicalModuliAndOverconstrainedFlavor.thm_dmof_coupled_radion_flux_elimination_and_stability),
+  checkHeadline (@Vibe.DynamicalModuliAndOverconstrainedFlavor.thm_dmof_k19_collider_and_ewpt_bounds)
+]
+
+/-- `Vibe.RenormalizedUStarTTNAndMultiscaleAtoms` (5 headline theorems). -/
+private def manifest_RenormalizedUStarTTNAndMultiscaleAtoms : List Unit := [
+  checkHeadline (@Vibe.RenormalizedUStarTTNAndMultiscaleAtoms.thm_rusttn_isometric_block_decimation_rayleigh_and_schur_error_bound),
+  checkHeadline (@Vibe.RenormalizedUStarTTNAndMultiscaleAtoms.thm_rusttn_scale_doubling_84_step_compression_and_tier_c_ceiling),
+  checkHeadline (@Vibe.RenormalizedUStarTTNAndMultiscaleAtoms.thm_rusttn_d4_o_a4_vs_z3_o_a2_rg_anisotropy_suppression),
+  checkHeadline (@Vibe.RenormalizedUStarTTNAndMultiscaleAtoms.thm_rusttn_helium_two_electron_pauli_exclusion_and_coulomb_repulsion),
+  checkHeadline (@Vibe.RenormalizedUStarTTNAndMultiscaleAtoms.thm_rusttn_h2_covalent_bonding_minimum_and_pauli_triplet_repulsion)
+]
+
+/-- `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS` (5 headline theorems). -/
+private def manifest_PolynomialDistance4DQLDPCAndLoopyKMS : List Unit := [
+  checkHeadline (@Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_4d_homological_product_exactness_and_ldpc_bounds),
+  checkHeadline (@Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate),
+  checkHeadline (@Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_3434_peierls_cutset_finite_beta_f_upper_bound),
+  checkHeadline (@Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_3434_kikuchi_cvm_mobius_and_entropy_exactness),
+  checkHeadline (@Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_compact_quotient_m64_m512_local_3434_and_binder_bounds)
+]
+
+/-- `Vibe.IntracranialECoGSourceEEGAndCallosotomy` (5 headline theorems). -/
+private def manifest_IntracranialECoGSourceEEGAndCallosotomy : List Unit := [
+  checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_bipolar_common_reference_annihilation),
+  checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_tikhonov_eloreta_inverse_consistency),
+  checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_split_brain_cortical_zero_and_skull_leakage),
+  checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_callosotomy_monotonic_coupling_and_power_bound),
+  checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_orthogonal_affective_axis_projection)
+]
+
+/-- Complete `1,620`-theorem manifest aggregator summing ALL `259` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2862,4 +2925,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ParameterFreeYukawaAndK19Bounds.length +
   manifest_UnifiedUStarMicroscopicComposites.length +
   manifest_RealHumanEEGUnityBoundaryAudit.length +
-  manifest_AsymptoticQLDPCAndNonamenableThermodynamics.length
+  manifest_AsymptoticQLDPCAndNonamenableThermodynamics.length +
+  manifest_YMAllScaleBalabanAndContinuumTrajectory.length +
+  manifest_NonAbelianLuscherAndChiralSMGScaling.length +
+  manifest_NonsphericalBSSNEPRLAndHeatKernelRG.length +
+  manifest_DynamicalModuliAndOverconstrainedFlavor.length +
+  manifest_RenormalizedUStarTTNAndMultiscaleAtoms.length +
+  manifest_PolynomialDistance4DQLDPCAndLoopyKMS.length +
+  manifest_IntracranialECoGSourceEEGAndCallosotomy.length

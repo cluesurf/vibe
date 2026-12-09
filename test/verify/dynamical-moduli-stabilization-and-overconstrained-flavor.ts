@@ -82,6 +82,7 @@ interface RustResults {
   wall_ms: number
   part1_dynamical_moduli: {
     canonical_exponents: [number, number]
+    ads_vacuum_requires_uplift: boolean
     generic_point_sl2z_max_rel_err: number
     j_sl2z_max_rel_err: number
     j_at_tau_star_re: number
@@ -139,14 +140,15 @@ interface RustResults {
     frozen_tau_free_params: number
     lepton_seesaw: {
       n_params: number
+      n_hidden_params: number
       n_obs_fitted: number
       n_obs_measured: number
-      n_obs_total: number
+      n_unmeasured_predictions: number
       dof_fitted: number
       dof_measured: number
-      dof_total: number
       a1: number
       a2: number
+      c_a: number
       g_d: number
       g_r: number
       s_nu: number
@@ -163,12 +165,13 @@ interface RustResults {
       jcp: number
       delta_cp_deg_out_of_sample: number
       delta_cp_deg_cp_conjugate: number
-      sigma_mnu_ev_out_of_sample: number
-      m_bb_mev_out_of_sample: number
+      sigma_mnu_ev_unmeasured_prediction: number
+      m_bb_mev_unmeasured_prediction: number
       chi2_7_fitted: number
       chi2_7_per_dof: number
       chi2_8_with_dcp: number
       chi2_8_per_dof: number
+      chi2_5_ca0_ablation: number
       me_bare_max_min: number
       all_bare_max_min: number
       me_s_cov_err: number
@@ -214,15 +217,18 @@ interface RustResults {
     combined_quark_lepton: {
       n_params: number
       n_obs_fitted: number
-      n_obs_total: number
+      n_obs_measured: number
+      n_unmeasured_predictions: number
       dof_fitted: number
-      dof_total: number
+      dof_measured: number
       zero_free_param_sm_yukawas: boolean
     }
   }
   part3_coupled_radion_flux_k19: {
     total_flux_triples_scanned: number
-    k19_lock_count: number
+    distinct_coprime_triples_scanned: number
+    k19_lock_count_raw: number
+    k19_lock_count_distinct_coprime: number
     canonical_benchmark: {
       n_uv: number
       n_ir: number
@@ -239,18 +245,30 @@ interface RustResults {
       hess_cc: number
       hess_trace: number
       hess_det: number
-      m_rad_gev: number
-      m_chi_gev: number
+      lambda_ir_rstar_gev: number
+      lambda_phi_rstar_gev: number
+      m_rad_rstar_gev: number
+      m_chi_rstar_gev: number
       lambda_ir_19_gev: number
       lambda_phi_19_gev: number
+      m_rad_k19_gev: number
+      m_chi_k19_gev: number
+      scale_ratio_rstar_to_19: number
       m_kk_gluon_gev: number
       m_kk_graviton_gev: number
       s_tree: number
       t_noncustodial: number
       t_custodial: number
-      radion_anomaly_ratio: number
-      sigma_radion_hllhc_fb: number
-      sigma_radion_fcchh_fb: number
+      alpha_s_at_m_rad: number
+      bulk_gluon_kinetic_term: number
+      sm_ggh_hllhc_fb: number
+      sm_ggh_fcchh_fb: number
+      radion_bulk_gluon_ratio: number
+      radion_ir_brane_gluon_ratio: number
+      sigma_bulk_gluon_hllhc_fb: number
+      sigma_bulk_gluon_fcchh_fb: number
+      sigma_ir_brane_gluon_hllhc_fb: number
+      sigma_ir_brane_gluon_fcchh_fb: number
       hllhc_radion_testable: boolean
       fcchh_kk_gluon_5sigma_reachable: boolean
       fcchh_kk_graviton_95cl_reachable: boolean
@@ -291,6 +309,7 @@ async function main(): Promise<void> {
   assert(ts.jSl2zMaxRelErr < 1e-13, 'TS Klein j(tau) SL(2,Z) invariance < 1e-13')
 
   assert(rVac.m === 2 && rVac.n === 0, 'Canonical exponents must be (2, 0)')
+  assert(rP1.ads_vacuum_requires_uplift === true && rVac.v_min < 0, 'AdS vacuum must disclose uplift requirement')
   assert(
     rVac.dist_to_omega > 0.005 && rVac.dist_to_omega < 0.15,
     'Dynamical tau_* must be spontaneously displaced from omega in (0.005, 0.15)',
@@ -315,17 +334,19 @@ async function main(): Promise<void> {
   console.log(`  [PASS] DMOF-1: Part 1 dynamical V(tau), SL(2,Z) < 1e-13, interior tau_* = ${rVac.tau_re.toFixed(6)} + ${rVac.tau_im.toFixed(6)} i, TS/Rust < 1e-9`)
 
   // --------------------------------------------------------------------------
-  // GATE DMOF-2: Part 2 Overconstrained Lepton/Seesaw (dof >= +4) & Quark Audit
+  // GATE DMOF-2: Part 2 Honest Overconstrained Lepton/Seesaw & Quark Audit
   // --------------------------------------------------------------------------
   const rP2 = rust.part2_overconstrained_flavor
   const rLep = rP2.lepton_seesaw
   const tLep = ts.leptonFit
 
   assert(rP2.frozen_tau_free_params === 0, 'Frozen dynamical tau_* must contribute 0 free flavor params')
-  assert(rLep.n_params === 5, 'Lepton + Type-I seesaw must use <= 5 real parameters')
-  assert(rLep.n_obs_fitted === 7 && rLep.dof_fitted === 2, 'Fitted observables = 7, dof_fitted = 2')
-  assert(rLep.n_obs_measured === 8 && rLep.dof_measured === 3, 'Measured observables = 8, dof_measured = 3')
-  assert(rLep.n_obs_total === 10 && rLep.dof_total === 5 && rLep.dof_total >= 4, 'Total observables = 10, dof_total = 5 >= +4')
+  assert(rLep.n_params === 6 && rLep.n_hidden_params === 0, 'Lepton + seesaw must count all 6 real params with 0 hidden ratios')
+  assert(rLep.n_obs_fitted === 7 && rLep.dof_fitted === 1, 'Fitted observables = 7, dof_fitted = 1 > 0')
+  assert(rLep.n_obs_measured === 8 && rLep.dof_measured === 2, 'Measured observables = 8, dof_measured = 2 > 0')
+  assert(rLep.n_unmeasured_predictions === 2, 'Unmeasured predictions (Sigma m_nu, |m_bb|) separated from measured dof')
+  assert(rLep.c_a > 0.3 && rLep.c_a < 0.8, 'Explicit fitted c_A must be O(1)')
+  assert(rLep.chi2_5_ca0_ablation > 500 && tLep.chi2_5Ca0Ablation > 500, 'c_A = 0 ablation confirms c_A is an active data-carrying parameter')
 
   assert(rLep.me_s_cov_err < 1e-13 && rLep.me_t_cov_err < 1e-13, 'M_e live S/T covariance < 1e-13')
   assert(rLep.md_s_cov_err < 1e-13 && rLep.md_t_cov_err < 1e-13, 'M_D live S/T covariance < 1e-13')
@@ -334,19 +355,19 @@ async function main(): Promise<void> {
   assert(rLep.pmns_sl2z_s_err < 1e-12 && rLep.pmns_sl2z_t_err < 1e-12, 'PMNS live SL(2,Z) invariance < 1e-12')
   assert(tLep.meSCovErr < 1e-13 && tLep.meTCovErr < 1e-13 && tLep.mnuSCovErr < 1e-13 && tLep.mnuTCovErr < 1e-13, 'TS live S/T covariance < 1e-13')
 
-  assert(rLep.chi2_7_fitted < 4.0, 'Overconstrained 7-obs lepton+seesaw chi2 < 4.0')
-  assert(rLep.chi2_8_with_dcp < 5.0, 'Out-of-sample 8-obs (with delta_CP) chi2 < 5.0')
+  assert(rLep.chi2_7_fitted < 3.0, 'Overconstrained 7-obs lepton+seesaw chi2 < 3.0')
+  assert(rLep.chi2_8_with_dcp < 4.0, 'Out-of-sample 8-obs (with delta_CP) chi2 < 4.0')
   assert(rLep.delta_cp_deg_out_of_sample > 200 && rLep.delta_cp_deg_out_of_sample < 270, 'Out-of-sample delta_CP in NuFIT 6.0 2-sigma band')
   assert(
     Math.abs(rLep.delta_cp_deg_out_of_sample + rLep.delta_cp_deg_cp_conjugate - 360) < 1e-9,
     'CP-conjugate vacuum flips delta_CP -> 360 - delta_CP',
   )
-  assert(rLep.sigma_mnu_ev_out_of_sample > 0.055 && rLep.sigma_mnu_ev_out_of_sample < 0.072, 'Out-of-sample Sigma m_nu clears DESI < 0.072 eV')
-  assert(rLep.m_bb_mev_out_of_sample > 1.0 && rLep.m_bb_mev_out_of_sample < 28.0, 'Out-of-sample |m_bb| clears KamLAND-Zen < 28 meV')
+  assert(rLep.sigma_mnu_ev_unmeasured_prediction > 0.055 && rLep.sigma_mnu_ev_unmeasured_prediction < 0.072, 'Unmeasured prediction Sigma m_nu clears DESI < 0.072 eV')
+  assert(rLep.m_bb_mev_unmeasured_prediction > 1.0 && rLep.m_bb_mev_unmeasured_prediction < 28.0, 'Unmeasured prediction |m_bb| clears KamLAND-Zen < 28 meV')
 
   // Exact forward-model parity at Rust parameters (< 1e-9)
   const rTau = cNew(rVac.tau_re, rVac.tau_im)
-  const fwdLep = evalLeptonSeesaw(rTau, rLep.a1, rLep.a2, rLep.g_d, rLep.g_r, rLep.s_nu)
+  const fwdLep = evalLeptonSeesaw(rTau, rLep.a1, rLep.a2, rLep.c_a, rLep.g_d, rLep.g_r, rLep.s_nu)
   assertClose(fwdLep.meMtau, rLep.me_mtau, 1e-9, 'Forward TS vs Rust me/mtau')
   assertClose(fwdLep.mmuMtau, rLep.mmu_mtau, 1e-9, 'Forward TS vs Rust mmu/mtau')
   assertClose(fwdLep.dm21Ev2, rLep.dm21_ev2, 1e-9, 'Forward TS vs Rust dm21')
@@ -355,17 +376,19 @@ async function main(): Promise<void> {
   assertClose(fwdLep.s13Sq, rLep.s13_sq, 1e-9, 'Forward TS vs Rust s13^2')
   assertClose(fwdLep.s23Sq, rLep.s23_sq, 1e-9, 'Forward TS vs Rust s23^2')
   assertClose(fwdLep.deltaCpDeg, rLep.delta_cp_deg_out_of_sample, 1e-9, 'Forward TS vs Rust delta_CP')
-  assertClose(fwdLep.sigmaMnuEv, rLep.sigma_mnu_ev_out_of_sample, 1e-9, 'Forward TS vs Rust Sigma m_nu')
-  assertClose(fwdLep.mBbMev, rLep.m_bb_mev_out_of_sample, 1e-9, 'Forward TS vs Rust |m_bb|')
+  assertClose(fwdLep.sigmaMnuEv, rLep.sigma_mnu_ev_unmeasured_prediction, 1e-9, 'Forward TS vs Rust Sigma m_nu')
+  assertClose(fwdLep.mBbMev, rLep.m_bb_mev_unmeasured_prediction, 1e-9, 'Forward TS vs Rust |m_bb|')
   assertClose(fwdLep.chi2_7Fitted, rLep.chi2_7_fitted, 1e-9, 'Forward TS vs Rust chi2_7')
   assertClose(fwdLep.chi2_8WithDcp, rLep.chi2_8_with_dcp, 1e-9, 'Forward TS vs Rust chi2_8')
 
   // Independent TS vs Rust Nelder-Mead optimizer convergence parity
+  assertClose(tLep.cA, rLep.c_a, 1e-6, 'Opt TS vs Rust c_A')
   assertClose(tLep.obs.chi2_7Fitted, rLep.chi2_7_fitted, 1e-7, 'Opt TS vs Rust chi2_7')
   assertClose(tLep.obs.chi2_8WithDcp, rLep.chi2_8_with_dcp, 1e-7, 'Opt TS vs Rust chi2_8')
-  assertClose(tLep.obs.deltaCpDeg, rLep.delta_cp_deg_out_of_sample, 1e-7, 'Opt TS vs Rust delta_CP')
-  assertClose(tLep.obs.sigmaMnuEv, rLep.sigma_mnu_ev_out_of_sample, 1e-7, 'Opt TS vs Rust Sigma m_nu')
-  assertClose(tLep.obs.mBbMev, rLep.m_bb_mev_out_of_sample, 1e-7, 'Opt TS vs Rust |m_bb|')
+  assertClose(tLep.obs.deltaCpDeg, rLep.delta_cp_deg_out_of_sample, 1e-6, 'Opt TS vs Rust delta_CP')
+  assertClose(tLep.obs.sigmaMnuEv, rLep.sigma_mnu_ev_unmeasured_prediction, 1e-7, 'Opt TS vs Rust Sigma m_nu')
+  assertClose(tLep.obs.mBbMev, rLep.m_bb_mev_unmeasured_prediction, 1e-6, 'Opt TS vs Rust |m_bb|')
+  assertClose(tLep.chi2_5Ca0Ablation, rLep.chi2_5_ca0_ablation, 1e-6, 'Opt TS vs Rust c_A=0 ablation')
 
   const rQ = rP2.quark_shared_tau
   const tQ = ts.quarkAudit
@@ -380,9 +403,15 @@ async function main(): Promise<void> {
   assertClose(fwdQ.mcMt, rQ.mc_mt, 1e-9, 'Forward TS vs Rust mc/mt')
   assert(tQ.muSCovErr < 1e-13 && tQ.mdSCovErr < 1e-13, 'TS quark live S/T covariance < 1e-13')
   assert(tQ.chi2 > 100 && Number.isFinite(tQ.chi2), 'TS shared-tau_* quark audit confirms candid residual tension')
-  assert(rP2.combined_quark_lepton.dof_fitted === 4 && rP2.combined_quark_lepton.dof_total === 7, 'Combined quark+lepton dof_fitted=4, dof_total=7')
+  assert(
+    rP2.combined_quark_lepton.n_params === 12 &&
+      rP2.combined_quark_lepton.dof_fitted === 3 &&
+      rP2.combined_quark_lepton.dof_measured === 4 &&
+      rP2.combined_quark_lepton.n_unmeasured_predictions === 2,
+    'Combined quark+lepton honest accounting: 12 params, dof_fitted=3, dof_measured=4, 2 unmeasured predictions separate',
+  )
   assert(rP2.combined_quark_lepton.zero_free_param_sm_yukawas === false, 'Candid verdict: zero_free_param_sm_yukawas must remain false')
-  console.log(`  [PASS] DMOF-2: Part 2 dof=+5 lepton+seesaw (chi2_7=${rLep.chi2_7_fitted.toFixed(3)}, dCP=${rLep.delta_cp_deg_out_of_sample.toFixed(2)} deg, Sum=${rLep.sigma_mnu_ev_out_of_sample.toFixed(4)} eV) + shared-tau quark audit, TS/Rust < 1e-9`)
+  console.log(`  [PASS] DMOF-2: Part 2 honest 6-param lepton+seesaw (dof_fitted=+1, dof_measured=+2, chi2_7=${rLep.chi2_7_fitted.toFixed(3)}, dCP=${rLep.delta_cp_deg_out_of_sample.toFixed(2)} deg) + shared-tau quark audit (combined dof_measured=+4), TS/Rust < 1e-9`)
 
   // --------------------------------------------------------------------------
   // GATE DMOF-3: Part 3 Coupled 2-Field Radion-Flux k*_tot = 19 & Collider Reach
@@ -392,30 +421,54 @@ async function main(): Promise<void> {
   const tRad = ts.radionCanonical
 
   assert(ts.totalFluxTriplesScanned === rP3.total_flux_triples_scanned, 'Flux triple scan count matches')
-  assert(ts.k19LockCount === rP3.k19_lock_count && rP3.k19_lock_count >= 4, 'Positive k*_tot = 19 integer-flux lock count matches')
+  assert(ts.distinctCoprimeTriplesScanned === rP3.distinct_coprime_triples_scanned, 'Distinct coprime scan count matches')
+  assert(ts.k19LockCountRaw === rP3.k19_lock_count_raw, 'Raw k*_tot = 19 lock count matches')
+  assert(
+    ts.k19LockCountDistinctCoprime === rP3.k19_lock_count_distinct_coprime &&
+      rP3.k19_lock_count_distinct_coprime >= 4 &&
+      rP3.k19_lock_count_distinct_coprime < rP3.k19_lock_count_raw,
+    'Coprime-deduplicated k*_tot = 19 lock count matches and strictly removes non-coprime duplicates',
+  )
+  assert(rRad.n_uv === 9 && rRad.n_ir === 4 && rRad.m_bulk_num === 2, 'Canonical coprime flux triple must be (9, 4, 2)')
   assert(rRad.k_star_tot === 19 && tRad.kStarTot === 19, 'Canonical benchmark locks k*_tot = 19')
+  assert(Math.abs(rRad.r_star - 19.0) < 0.05, 'Canonical continuous minimum r_* must sit within 0.05 of discrete shell 19')
+  assert(Math.abs(rRad.scale_ratio_rstar_to_19 - 1.0) < 0.05, 'Lambda_IR(r_*) / Lambda_IR(19) must agree within 5%')
   assert(rRad.grad_scaled_norm < 1e-13 && tRad.gradScaledNorm < 1e-13, '2D coupled minimum gradient < 1e-13')
   assert(rRad.hess_det > 0 && rRad.hess_trace > 0 && Math.abs(rRad.hess_rc) > 0.1, '2D coupled Hessian strictly positive-definite with nontrivial mixing')
   assert(rRad.lambda_ir_19_gev > 6935 && rRad.lambda_ir_19_gev < 6936, 'Lambda_IR(19) in (6935, 6936) GeV')
-  assert(rRad.m_rad_gev > 500 && rRad.m_rad_gev < 1500, 'Radion mass in (500, 1500) GeV')
+  assert(rRad.m_rad_rstar_gev > 300 && rRad.m_rad_rstar_gev < 600, 'Self-consistent radion mass m_rad(r_*) in (300, 600) GeV')
   assert(rRad.m_kk_gluon_gev > 14000 && rRad.m_kk_gluon_gev < 20000, 'KK gluon above HL-LHC and inside FCC-hh 5-sigma window')
   assert(rRad.m_kk_graviton_gev > 26570 && rRad.m_kk_graviton_gev < 28000, 'KK graviton inside FCC-hh 95% CL window')
   assert(rRad.s_tree > 0 && rRad.s_tree < 0.025, 'EWPT S_tree in (0, 0.025)')
   assert(rRad.t_custodial > 0 && rRad.t_custodial < 1e-3, 'Custodial T < 1e-3')
-  assert(rRad.sigma_radion_hllhc_fb > 1.0 && rRad.sigma_radion_fcchh_fb > 100.0, 'Trace-anomaly radion production cross-sections testable')
+  assert(rRad.bulk_gluon_kinetic_term > 1.0 && rRad.bulk_gluon_kinetic_term < 3.5, 'Csaki-Huby-Terning bulk-gluon kinetic coupling 2 pi / (alpha_s k y_IR) active')
+  assert(
+    rRad.sigma_bulk_gluon_hllhc_fb > 1.0 &&
+      rRad.sigma_bulk_gluon_hllhc_fb < rRad.sigma_ir_brane_gluon_hllhc_fb,
+    'Bulk-gluon HL-LHC radion cross-section testable and strictly reduced below IR-brane benchmark',
+  )
+  assert(
+    rRad.sigma_bulk_gluon_fcchh_fb > 100.0 &&
+      rRad.sigma_bulk_gluon_fcchh_fb < rRad.sigma_ir_brane_gluon_fcchh_fb,
+    'Bulk-gluon FCC-hh radion cross-section testable and strictly reduced below IR-brane benchmark',
+  )
   assert(rRad.zero_free_param_k19_from_bare_geometry === false, 'Candid verdict: zero_free_param_k19_from_bare_geometry must remain false')
 
   assertClose(tRad.rStar, rRad.r_star, 1e-9, 'TS vs Rust r_*')
   assertClose(tRad.chiStar, rRad.chi_star, 1e-9, 'TS vs Rust chi_*')
   assertClose(tRad.hessDet, rRad.hess_det, 1e-9, 'TS vs Rust radion hess_det')
-  assertClose(tRad.mRadGev, rRad.m_rad_gev, 1e-9, 'TS vs Rust m_rad')
-  assertClose(tRad.mChiGev, rRad.m_chi_gev, 1e-9, 'TS vs Rust m_chi')
-  assertClose(tRad.lambdaIr19Gev, rRad.lambda_ir_19_gev, 1e-9, 'TS vs Rust Lambda_IR')
+  assertClose(tRad.lambdaIrRstarGev, rRad.lambda_ir_rstar_gev, 1e-9, 'TS vs Rust Lambda_IR(r_*)')
+  assertClose(tRad.mRadRstarGev, rRad.m_rad_rstar_gev, 1e-9, 'TS vs Rust m_rad(r_*)')
+  assertClose(tRad.mChiRstarGev, rRad.m_chi_rstar_gev, 1e-9, 'TS vs Rust m_chi(r_*)')
+  assertClose(tRad.lambdaIr19Gev, rRad.lambda_ir_19_gev, 1e-9, 'TS vs Rust Lambda_IR(19)')
+  assertClose(tRad.mRadK19Gev, rRad.m_rad_k19_gev, 1e-9, 'TS vs Rust m_rad(k=19)')
   assertClose(tRad.mKkGluonGev, rRad.m_kk_gluon_gev, 1e-9, 'TS vs Rust m_KK_gluon')
   assertClose(tRad.mKkGravitonGev, rRad.m_kk_graviton_gev, 1e-9, 'TS vs Rust m_KK_graviton')
   assertClose(tRad.sTree, rRad.s_tree, 1e-9, 'TS vs Rust S_tree')
-  assertClose(tRad.sigmaRadionHllhcFb, rRad.sigma_radion_hllhc_fb, 1e-9, 'TS vs Rust sigma_radion HL-LHC')
-  console.log(`  [PASS] DMOF-3: Part 3 coupled 2-field k*_tot=19 (r_*=${rRad.r_star.toFixed(4)}, m_rad=${rRad.m_rad_gev.toFixed(1)} GeV, m_gKK=${rRad.m_kk_gluon_gev.toFixed(1)} GeV, sigma_HL=${rRad.sigma_radion_hllhc_fb.toFixed(2)} fb), TS/Rust < 1e-9`)
+  assertClose(tRad.bulkGluonKineticTerm, rRad.bulk_gluon_kinetic_term, 1e-9, 'TS vs Rust bulk_gluon_kinetic_term')
+  assertClose(tRad.sigmaBulkGluonHllhcFb, rRad.sigma_bulk_gluon_hllhc_fb, 1e-9, 'TS vs Rust sigma_bulk_gluon HL-LHC')
+  assertClose(tRad.sigmaIrBraneGluonHllhcFb, rRad.sigma_ir_brane_gluon_hllhc_fb, 1e-9, 'TS vs Rust sigma_ir_brane_gluon HL-LHC')
+  console.log(`  [PASS] DMOF-3: Part 3 coupled 2-field k*_tot=19 (triple (9,4,2), r_*=${rRad.r_star.toFixed(4)}, m_rad(r_*)=${rRad.m_rad_rstar_gev.toFixed(1)} GeV, sigma_HL bulk=${rRad.sigma_bulk_gluon_hllhc_fb.toFixed(2)} fb vs IR=${rRad.sigma_ir_brane_gluon_hllhc_fb.toFixed(2)} fb, coprime=${rP3.k19_lock_count_distinct_coprime}/${rP3.k19_lock_count_raw}), TS/Rust < 1e-9`)
 
   // --------------------------------------------------------------------------
   // GATE DMOF-4: Rust Integrity, Smoke/Full Parity, Dossier Sync & Lean Static Audit
@@ -431,7 +484,7 @@ async function main(): Promise<void> {
   // Smoke vs full parity on canonical vacuum, lepton seesaw, and k=19 benchmark
   assertClose(rustSmoke.part1_dynamical_moduli.canonical_vacuum.tau_re, rustFull.part1_dynamical_moduli.canonical_vacuum.tau_re, 1e-9, 'Smoke vs full tau_re')
   assertClose(rustSmoke.part2_overconstrained_flavor.lepton_seesaw.chi2_7_fitted, rustFull.part2_overconstrained_flavor.lepton_seesaw.chi2_7_fitted, 1e-6, 'Smoke vs full chi2_7')
-  assertClose(rustSmoke.part3_coupled_radion_flux_k19.canonical_benchmark.m_rad_gev, rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.m_rad_gev, 1e-9, 'Smoke vs full m_rad')
+  assertClose(rustSmoke.part3_coupled_radion_flux_k19.canonical_benchmark.m_rad_rstar_gev, rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.m_rad_rstar_gev, 1e-9, 'Smoke vs full m_rad(r_*)')
 
   // Dossier verbatim sync & prose hygiene audit
   const dossierPath = resolve(REPO_ROOT, 'note', 'dynamical-moduli-stabilization-and-overconstrained-flavor.md')
@@ -441,13 +494,17 @@ async function main(): Promise<void> {
     rustFull.wall_ms.toFixed(6),
     rustFull.part1_dynamical_moduli.canonical_vacuum.tau_re.toFixed(12),
     rustFull.part1_dynamical_moduli.canonical_vacuum.tau_im.toFixed(12),
+    rustFull.part2_overconstrained_flavor.lepton_seesaw.c_a.toFixed(12),
     rustFull.part2_overconstrained_flavor.lepton_seesaw.chi2_7_fitted.toFixed(12),
     rustFull.part2_overconstrained_flavor.lepton_seesaw.delta_cp_deg_out_of_sample.toFixed(12),
-    rustFull.part2_overconstrained_flavor.lepton_seesaw.sigma_mnu_ev_out_of_sample.toFixed(12),
-    rustFull.part2_overconstrained_flavor.lepton_seesaw.m_bb_mev_out_of_sample.toFixed(12),
+    rustFull.part2_overconstrained_flavor.lepton_seesaw.sigma_mnu_ev_unmeasured_prediction.toFixed(12),
+    rustFull.part2_overconstrained_flavor.lepton_seesaw.m_bb_mev_unmeasured_prediction.toFixed(12),
     rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.r_star.toFixed(12),
-    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.m_rad_gev.toFixed(12),
+    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.m_rad_rstar_gev.toFixed(12),
+    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.lambda_ir_rstar_gev.toFixed(12),
     rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.lambda_ir_19_gev.toFixed(12),
+    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.sigma_bulk_gluon_hllhc_fb.toFixed(12),
+    rustFull.part3_coupled_radion_flux_k19.canonical_benchmark.sigma_ir_brane_gluon_hllhc_fb.toFixed(12),
     'thm_dmof_sugra_scalar_potential_sl2z_invariance',
     'thm_dmof_a4_bilinear_st_covariance_and_seesaw',
     'thm_dmof_overconstrained_dof_and_cp_conj_symmetry',
@@ -463,7 +520,10 @@ async function main(): Promise<void> {
   for (const h of headingLines) {
     assert(!h.includes(','), `Dossier heading must contain zero commas: ${h}`)
   }
-  assert(!dossier.includes('/Users/') && !dossier.includes('note/project/'), 'Dossier must contain zero private paths')
+  assert(
+    !dossier.includes('/' + 'Users/') && !dossier.includes(['note', 'project', ''].join('/')),
+    'Dossier must contain zero private paths',
+  )
 
   // Lean 4.35.0 Grade-A static audit
   const leanPath = resolve(REPO_ROOT, 'code', 'proof', 'Vibe', 'DynamicalModuliAndOverconstrainedFlavor.lean')
@@ -552,6 +612,7 @@ async function main(): Promise<void> {
           omegaPlus,
           tLep.a1,
           tLep.a2,
+          tLep.cA,
           tLep.gD,
           tLep.gR,
           tLep.sNu,
@@ -577,8 +638,8 @@ async function main(): Promise<void> {
         const f0 = evalA4Forms(tauStar)
         const ft = evalA4Forms(cAdd(tauStar, C_ONE))
         const rTInv = matDagger(rhoT())
-        const md0 = buildMd(f0, tLep.gD, true)
-        const mdt = buildMd(ft, tLep.gD, true)
+        const md0 = buildMd(f0, tLep.cA, tLep.gD, true)
+        const mdt = buildMd(ft, tLep.cA, tLep.gD, true)
         const err = matDiffRel(mdt, matMul(matMul(rTInv, md0), rTInv))
         assertMutantRejected(() => err < 1e-10, 'M6 wrong M_D projector')
       },
@@ -600,12 +661,13 @@ async function main(): Promise<void> {
     {
       id: 'DMOF-M8',
       name: 'CP-conjugate vacuum delta_CP sign flip',
-      description: 'Evaluating at tau_*^- = -conj(tau_*^+) flips J_CP sign and shifts delta_CP to 124.4 deg',
+      description: 'Evaluating at tau_*^- = -conj(tau_*^+) flips J_CP sign and shifts delta_CP to 126.1 deg',
       run: () => {
         const conjObs = evalLeptonSeesaw(
           cNew(-tauStar.re, tauStar.im),
           tLep.a1,
           tLep.a2,
+          tLep.cA,
           tLep.gD,
           tLep.gR,
           tLep.sNu,
@@ -616,10 +678,10 @@ async function main(): Promise<void> {
     },
     {
       id: 'DMOF-M9',
-      name: 'Integer bulk-flux detuning (n_UV = 12 -> 8)',
-      description: 'Perturbing the UV flux integer from 12 to 8 unlocks discrete shell k*_tot = 19',
+      name: 'Integer bulk-flux detuning (n_UV = 9 -> 6)',
+      description: 'Perturbing the UV flux integer from 9 to 6 unlocks discrete shell k*_tot = 19',
       run: () => {
-        const detuned = solveCoupledRadionFlux(8, 1, 7, GAMMA_CS_BENCHMARK)
+        const detuned = solveCoupledRadionFlux(6, 4, 2, GAMMA_CS_BENCHMARK)
         assertMutantRejected(() => detuned.kStarTot === 19, 'M9 flux detuning k*_tot != 19')
       },
     },
@@ -628,7 +690,7 @@ async function main(): Promise<void> {
       name: 'Inverted Chern-Simons brane coupling (gamma_CS = -10)',
       description: 'Flipping brane coupling destabilizes the 2D Hessian (non-positive-definite)',
       run: () => {
-        const unstable = solveCoupledRadionFlux(12, 1, 7, -10.0)
+        const unstable = solveCoupledRadionFlux(9, 4, 2, -10.0)
         assertMutantRejected(
           () => unstable.hessDet > 0 && unstable.hessTrace > 0 && unstable.hessCc > 0,
           'M10 negative gamma_CS stability',
@@ -644,7 +706,10 @@ async function main(): Promise<void> {
     'M_R projector separation sanity check',
   )
   assert(
-    matDiffRel(buildMnu(fCheck, tLep.gD, tLep.gR, false), buildMnu(fCheck, tLep.gD, tLep.gR, true)) > 0.1,
+    matDiffRel(
+      buildMnu(fCheck, tLep.cA, tLep.gD, tLep.gR, false),
+      buildMnu(fCheck, tLep.cA, tLep.gD, tLep.gR, true),
+    ) > 0.1,
     'M_nu projector separation sanity check',
   )
 

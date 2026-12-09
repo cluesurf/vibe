@@ -29,6 +29,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   choleskyLower,
+  exactTwoSampleTPower,
   PIN_DS002721_SHA256,
   PIN_DS003751_SHA256,
   PIN_DS004370_SHA256,
@@ -178,6 +179,7 @@ interface RustResults {
     readonly ds005620_propofol_source_audit: {
       readonly raw_mean_awake_b_int: number
       readonly raw_mean_prop_b_int: number
+      readonly raw_mean_awake_i_lr: number
       readonly eloreta_mean_awake_b_int: number
       readonly eloreta_mean_prop_b_int: number
       readonly eloreta_mean_awake_e_ext: number
@@ -191,14 +193,15 @@ interface RustResults {
     readonly ds005620_tms_pci_audit: {
       readonly subject_count: number
       readonly clean10_count: number
+      readonly clean10_qa_criterion: string
       readonly mean_awake_pci_full: number
       readonly mean_prop_pci_full: number
       readonly drop_count_full: number
-      readonly roc_auc_full: number
+      readonly roc_auc_mann_whitney_full: number
       readonly mean_awake_pci_40ms: number
       readonly mean_prop_pci_40ms: number
       readonly drop_count_40ms: number
-      readonly roc_auc_40ms: number
+      readonly roc_auc_mann_whitney_40ms: number
       readonly mean_awake_pci_clean10: number
       readonly mean_prop_pci_clean10: number
       readonly corr_delta_pci_vs_delta_eloreta_margin: number
@@ -228,9 +231,13 @@ interface RustResults {
       readonly subject_count: number
       readonly clean_scalp_trials: number
       readonly raw_mean_base_b_int: number
+      readonly car_mean_base_b_int: number
       readonly eloreta_mean_base_b_int: number
       readonly raw_mean_base_i_lr: number
+      readonly car_mean_base_i_lr: number
       readonly eloreta_mean_base_i_lr: number
+      readonly min_cholesky_diag_car: number
+      readonly wilcoxon_raw_minus_eloreta_base_i_lr: RustWilcoxon
       readonly mean_beh_r_val_aro: number
       readonly mean_beh_vif: number
       readonly mean_faa_beta_val: number
@@ -271,10 +278,22 @@ interface RustResults {
       readonly modality: string
       readonly intact_mean: number
       readonly callosotomy_mean: number
-      readonly pooled_sd: number
+      readonly empirical_mean: number
+      readonly empirical_sd: number
+      readonly empirical_cv: number
+      readonly sd_cv_matched: number
       readonly cohens_d: number
-      readonly n_80pct_per_group: number
-      readonly n_90pct_per_group: number
+      readonly n_80_exact_t: number
+      readonly power_at_n80_exact_t: number
+      readonly n_90_exact_t: number
+      readonly power_at_n90_exact_t: number
+      readonly n_80_asymp_z: number
+      readonly n_90_asymp_z: number
+      readonly n_min_wilcoxon_p05: number
+      readonly raw_unscaled_sd: number
+      readonly raw_unscaled_cohens_d: number
+      readonly raw_unscaled_n_80_exact_t: number
+      readonly raw_unscaled_n_90_exact_t: number
     }[]
   }
   readonly structural_invariants: {
@@ -406,11 +425,21 @@ async function main(): Promise<void> {
   assertClose(p2.ds5620Source.eloretaMeanPropBInt, rp2.ds005620_propofol_source_audit.eloreta_mean_prop_b_int, PARITY_TOL, 'ds5620 eLORETA pr B_int')
   assertClose(p2.ds5620Source.eloretaMeanAwakeMargin, rp2.ds005620_propofol_source_audit.eloreta_mean_awake_margin, PARITY_TOL, 'ds5620 eLORETA aw margin')
   assertClose(p2.ds5620Source.eloretaMeanPropMargin, rp2.ds005620_propofol_source_audit.eloreta_mean_prop_margin, PARITY_TOL, 'ds5620 eLORETA pr margin')
+  assertClose(p2.ds5620Source.rawMeanAwakeILr, rp2.ds005620_propofol_source_audit.raw_mean_awake_i_lr, PARITY_TOL, 'ds5620 raw aw I(L;R)')
+  assertClose(p2.ds5620Source.eloretaMeanAwakeILr, rp2.ds005620_propofol_source_audit.eloreta_mean_awake_i_lr, PARITY_TOL, 'ds5620 eLORETA aw I(L;R)')
   checkWilcoxonParity(p2.ds5620Source.wilcoxonEloretaAwakeMinusPropMargin, rp2.ds005620_propofol_source_audit.wilcoxon_eloreta_awake_minus_prop_margin, 'ds5620 eLORETA margin')
+  checkWilcoxonParity(p2.ds5620Source.wilcoxonRawMinusEloretaAwakeILr, rp2.ds005620_propofol_source_audit.wilcoxon_raw_minus_eloreta_awake_i_lr, 'ds5620 raw-eLORETA I(L;R)')
 
+  assert(
+    rp2.ds005620_tms_pci_audit.clean10_qa_criterion === 'kept_awake >= 49 && gmfp_base_uv <= 1.2' &&
+      p2.ds5620Pci.clean10Count === 10 &&
+      rp2.ds005620_tms_pci_audit.clean10_count === 10,
+    'ds5620 clean10 derived dynamically from QA fields (kept_awake >= 49 && gmfp_base_uv <= 1.2)',
+  )
   assertClose(p2.ds5620Pci.meanAwakePciFull, rp2.ds005620_tms_pci_audit.mean_awake_pci_full, PARITY_TOL, 'ds5620 PCI_st aw full')
   assertClose(p2.ds5620Pci.meanPropPciFull, rp2.ds005620_tms_pci_audit.mean_prop_pci_full, PARITY_TOL, 'ds5620 PCI_st pr full')
-  assertClose(p2.ds5620Pci.rocAucFull, rp2.ds005620_tms_pci_audit.roc_auc_full, PARITY_TOL, 'ds5620 PCI_st AUC full')
+  assertClose(p2.ds5620Pci.rocAucMannWhitneyFull, rp2.ds005620_tms_pci_audit.roc_auc_mann_whitney_full, PARITY_TOL, 'ds5620 PCI_st pooled Mann-Whitney ROC AUC full')
+  assertClose(p2.ds5620Pci.rocAucMannWhitney40ms, rp2.ds005620_tms_pci_audit.roc_auc_mann_whitney_40ms, PARITY_TOL, 'ds5620 PCI_st pooled Mann-Whitney ROC AUC 40ms')
   assertClose(p2.ds5620Pci.meanAwakePci40ms, rp2.ds005620_tms_pci_audit.mean_awake_pci_40ms, PARITY_TOL, 'ds5620 PCI_st aw 40ms')
   assertClose(p2.ds5620Pci.meanAwakePciClean10, rp2.ds005620_tms_pci_audit.mean_awake_pci_clean10, PARITY_TOL, 'ds5620 PCI_st clean10')
   assertClose(p2.ds5620Pci.corrDeltaPciVsDeltaEloretaMargin, rp2.ds005620_tms_pci_audit.corr_delta_pci_vs_delta_eloreta_margin, PARITY_TOL, 'ds5620 PCI vs eLORETA corr')
@@ -429,7 +458,10 @@ async function main(): Promise<void> {
   checkWilcoxonParity(p2.ds2721Affective.wilcoxonAlphaBetaAro, rp2.ds002721_affective_audit.wilcoxon_alpha_beta_aro, 'ds2721 alpha_beta_aro')
 
   assertClose(p2.ds3751Dens.rawMeanBaseBInt, rp2.ds003751_dens_audit.raw_mean_base_b_int, PARITY_TOL, 'ds3751 raw B_int')
+  assertClose(p2.ds3751Dens.carMeanBaseBInt, rp2.ds003751_dens_audit.car_mean_base_b_int, PARITY_TOL, 'ds3751 CAR B_int')
   assertClose(p2.ds3751Dens.eloretaMeanBaseBInt, rp2.ds003751_dens_audit.eloreta_mean_base_b_int, PARITY_TOL, 'ds3751 eLORETA B_int')
+  assertClose(p2.ds3751Dens.minCholeskyDiagCar, rp2.ds003751_dens_audit.min_cholesky_diag_car, PARITY_TOL, 'ds3751 CAR min_cholesky_diag')
+  checkWilcoxonParity(p2.ds3751Dens.wilcoxonRawMinusEloretaBaseILr, rp2.ds003751_dens_audit.wilcoxon_raw_minus_eloreta_base_i_lr, 'ds3751 raw-eLORETA I(L;R)')
   checkWilcoxonParity(p2.ds3751Dens.wilcoxonBgBetaVal, rp2.ds003751_dens_audit.wilcoxon_bg_beta_val, 'ds3751 bg_beta_val')
   checkWilcoxonParity(p2.ds3751Dens.wilcoxonEmgBetaVal, rp2.ds003751_dens_audit.wilcoxon_emg_beta_val, 'ds3751 emg_beta_val')
 
@@ -466,11 +498,35 @@ async function main(): Promise<void> {
     assertClose(tG.kappa0IEloretaLr, rG.kappa0_i_eloreta_lr, PARITY_TOL, `grid[${i}] k0 eLORETA`)
     assertClose(tG.eloretaContrastRatio, rG.eloreta_contrast_ratio, 1e-6, `grid[${i}] eLORETA contrast`)
   }
+  assertClose(exactTwoSampleTPower(2, 0, 0.05), 0.05, 1e-11, 'exact two-sample t null power at n=2 equals 0.05')
+  assertClose(exactTwoSampleTPower(10, 0, 0.05), 0.05, 1e-11, 'exact two-sample t null power at n=10 equals 0.05')
   for (let i = 0; i < p3.clinicalPowerBounds.length; i++) {
     const tP = p3.clinicalPowerBounds[i]!
     const rP = rp3.clinical_power_bounds[i]!
-    assert(tP.modality === rP.modality && tP.n80PerGroup === rP.n_80pct_per_group && tP.n90PerGroup === rP.n_90pct_per_group, `power ${tP.modality} N_80/N_90 exact match`)
-    assertClose(tP.cohensD, rP.cohens_d, PARITY_TOL, `power ${tP.modality} cohens_d`)
+    assert(
+      tP.modality === rP.modality &&
+        tP.n80ExactT === rP.n_80_exact_t &&
+        tP.n90ExactT === rP.n_90_exact_t &&
+        tP.n80AsympZ === rP.n_80_asymp_z &&
+        tP.n90AsympZ === rP.n_90_asymp_z &&
+        tP.nMinWilcoxonP05 === 4 &&
+        rP.n_min_wilcoxon_p05 === 4 &&
+        tP.rawUnscaledN80ExactT === rP.raw_unscaled_n_80_exact_t &&
+        tP.rawUnscaledN90ExactT === rP.raw_unscaled_n_90_exact_t,
+      `power ${tP.modality} exact-t, asymp-z, Wilcoxon floor, and raw-unscaled N match`,
+    )
+    assert(
+      tP.powerAtN80ExactT >= 0.8 &&
+        tP.powerAtN90ExactT >= 0.9 &&
+        (tP.n80ExactT === 2 || exactTwoSampleTPower(tP.n80ExactT - 1, tP.cohensD, 0.05) < 0.8) &&
+        (tP.n90ExactT === 2 || exactTwoSampleTPower(tP.n90ExactT - 1, tP.cohensD, 0.05) < 0.9),
+      `power ${tP.modality} exact-t N_80/N_90 are tight minimal integers achieving >= 80%/90% power`,
+    )
+    assertClose(tP.sdCvMatched, rP.sd_cv_matched, PARITY_TOL, `power ${tP.modality} sd_cv_matched`)
+    assertClose(tP.cohensD, rP.cohens_d, PARITY_TOL, `power ${tP.modality} cohens_d (CV-matched)`)
+    assertClose(tP.powerAtN80ExactT, rP.power_at_n80_exact_t, PARITY_TOL, `power ${tP.modality} power_at_n80_exact_t`)
+    assertClose(tP.powerAtN90ExactT, rP.power_at_n90_exact_t, PARITY_TOL, `power ${tP.modality} power_at_n90_exact_t`)
+    assertClose(tP.rawUnscaledCohensD, rP.raw_unscaled_cohens_d, PARITY_TOL, `power ${tP.modality} raw_unscaled_cohens_d`)
   }
 
   // =========================================================================
@@ -521,6 +577,17 @@ async function main(): Promise<void> {
       dossierText.includes('0.9236') &&
       dossierText.includes('0.130649') &&
       dossierText.includes('0.000375') &&
+      dossierText.includes('0.000210') &&
+      dossierText.includes('0.043167') &&
+      dossierText.includes('0.002000') &&
+      dossierText.includes('0.002806') &&
+      dossierText.includes('1.0681') &&
+      dossierText.includes('3.5642') &&
+      dossierText.includes('3.9780') &&
+      dossierText.includes('2.6489') &&
+      dossierText.includes('pooled Mann-Whitney ROC') &&
+      dossierText.includes('pair midpoint MNI305') &&
+      dossierText.includes('kept_awake >= 49') &&
       dossierText.includes('194/194') &&
       dossierText.includes('160/160') &&
       dossierText.includes('2,484,744') &&

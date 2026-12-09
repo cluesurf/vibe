@@ -15,41 +15,35 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Renormalized `U_*` Tree-Tensor-Network Decimation and Multiscale Atoms
+# Vibe Theory: Renormalized `U_*` Hierarchical Subspace Decimation and Multiscale Atoms
 
 Scope: Five constructive matrix-isometry, Schur-complement spectral-perturbation, scale-doubling
 compression, `D_4` vs `ℤ^3` RG anisotropy contraction, Helium Pauli-Coulomb, and `H_2`/`H_2^+`
-Born-Oppenheimer molecular bonding theorems governing exact-error certified multiscale `U_*`
-renormalization across `84` scale-doubling steps (`ℓ_P` to `a_0`):
-1. Exact composition of real block-spin isometries (`W_1^T W_1 = I ∧ W_2^T W_2 = I ⇒
-   (W_1 W_2)^T (W_1 W_2) = I`), exact symmetry preservation of projected Hamiltonians
-   `H' = W^T H W`, exact Schur-complement / Kato-Temple spectral truncation lower bound
-   `E_A x^2 + λ_D y^2 - 2 b |x| |y| ≥ E_A - b^2 / (λ_D - E_A)` for every unit vector `x^2 + y^2 = 1`
-   and positive gap `λ_D - E_A > 0` (plus exact tighter quadratic root comparison), and exact
-   telescoping cumulative TTN error bound `0 ≤ E(N) - E(0) ≤ ∑_{i < N} ε_i` with exact equality
-   when `ε_i = 0`.
-2. Exact `84`-step scale-doubling coverage `2^84 > 19 · 10^24` (spanning `a_0 / ℓ_P ≈ 3.274 × 10^24`
-   with `r_84 > 5 a_0`), exact Tier C literal 3D site-count ceiling `(32 · 10^24)^3 > 32 · 10^75`,
-   and exact `> 10^74×` algorithmic compression `84 · 10^74 < (32 · 10^24)^3` (and
-   `84 · 144 · 10^72 < (32 · 10^24)^3` at bond dimension `χ = 12`).
-3. Exact 3D `D_4`-projected 18-neighbor fourth-moment rotational isotropy
-   `M_4^{D_4}(k) = 2 (k_x^2 + k_y^2 + k_z^2)^2` contrasted against cubic `ℤ^3` anisotropy
-   (`6 ≠ 18` at equal `|k|^2 = 3`), exact per-step RG irrelevant-operator contraction
-   (`1/16` per doubling step on `D_4` vs `1/4` on `ℤ^3`), and exact `84`-step `D_4`-over-`ℤ^3`
-   anisotropy advantage `4^84 = 2^168 > 3 · 10^50`.
-4. Exact two-electron Helium Pauli antisymmetry (`ψ_T(x, y) = -ψ_T(y, x) ⇒ ψ_T(x, x) = 0`) vs
-   strictly positive `1s^2` singlet coincidence (`φ(x)^2 > 0`), exact positive live Coulomb
-   repulsion shift `ΔE_ee > 0` above non-interacting `2 E_0(He^+)`, and strict singlet-below-triplet
-   ordering `E_He(^1S) < E_He(^3S)`.
-5. Exact Born-Oppenheimer covalent bonding minimum criterion (`E_S(R_eq) < E_S(0)` repulsive inner
-   wall and `E_S(R_eq) < E_S(R_∞)` positive dissociation energy `D_e > 0`), exact two-orbital
-   singlet-triplet splitting with unbound repulsive Pauli `^3Σ_u^+` triplet control (`D_e(triplet) ≤ 0`),
-   and exact `H_2^+` bonding-antibonding splitting `E_{1σ_u} - E_{1σ_g} = 2 t_eff > 0`.
+Born-Oppenheimer molecular bonding theorems accompanying single-particle (one-excitation)
+hierarchical subspace decimation (`3N`-dimensional direct-sum binary tree) and `84`-step multiscale
+renormalization (`ℓ_P` to `a_0`):
+1. Exact composition of real block-spin isometries (`(W_1 W_2)^T (W_1 W_2) = I`), symmetry
+   preservation of `H' = W^T H W`, Schur-complement / Kato-Temple quadratic lower bound
+   `E_A x^2 + λ_D y^2 - 2 b |x| |y| ≥ E_A - b^2 / (λ_D - E_A)` for `x^2 + y^2 = 1` and
+   `λ_D - E_A > 0` (plus exact tighter root comparison), and telescoping error accumulation
+   `0 ≤ E(N) - E(0) ≤ ∑_{i < N} ε_i`.
+2. Exact `84`-step scale-doubling coverage `2^84 > 19 · 10^24`, Tier C literal 3D site-count
+   ceiling `(32 · 10^24)^3 > 32 · 10^75`, and `> 10^74×` step compression (`> 10^72×` at `χ = 12`).
+3. Exact 3D `D_4`-projected 18-neighbor fourth-moment rotational isotropy `2 |k|^4` vs cubic `ℤ^3`
+   defect (`6 ≠ 18`), per-step canonical contraction (`1/16` vs `1/4`), and `4^84 > 3 · 10^50`.
+4. Exact two-electron Helium Pauli antisymmetry (`ψ_T(x, x) = 0`), positive `1s^2` coincidence
+   `φ(x)^2 > 0`, positive Coulomb repulsion shift `ΔE_ee > 0`, and `E_He(^1S) < E_He(^3S)`.
+5. Exact Born-Oppenheimer covalent bonding well (`E_S(R_eq) < E_S(0)` and `E_S(R_eq) < E_S(R_∞)`),
+   unbound repulsive Pauli `^3Σ_u^+` triplet control (`D_e(triplet) ≤ 0`), and `H_2^+` splitting
+   `E_{1σ_u} - E_{1σ_g} = 2 t_eff > 0`.
 
-Does not prove: Literal single-tick direct simulation of `3.51 × 10^76` 3D Planck-scale lattice
-sites (which remains an explicit Tier C physical hardware impossibility), analytic first-principles
-derivation of non-perturbative 4D `SU(3)` QCD hadronization at `n ≈ 66` (`r ≈ 1 fm`), or infinite-
-volume continuum `a → 0+` Yang-Mills existence inside Lean.
+Does not prove: The finite-dimensional Rayleigh-Ritz / Courant-Fischer identification linking
+matrix eigenvalues of `H` and `W^T H W` to `(eA, lamD, b)` (which is verified numerically in the
+Rust/TS verifier rather than formalized in Lean), an exponentially large `3^N` many-body
+tensor-product TTN (Part 1 operates on the `3N`-dimensional single-excitation direct-sum sector and
+many-body `3^N` TTN remains Tier C), literal single-tick simulation of `3.51 × 10^76` 3D Planck-
+scale sites, analytic derivation of non-perturbative 4D `SU(3)` QCD hadronization (`α_s ≥ 0.5`), or
+infinite-volume continuum `a → 0+` Yang-Mills existence inside Lean.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization accompanying
 `code/physics/renormalized-u-star-ttn-and-multiscale-atoms.ts`,
@@ -173,13 +167,16 @@ private theorem rusttn_telescope_bounds :
 
 /-- Headline Theorem 1 (Isometric Block-Spin Decimation, Schur-Complement Bound, and Telescoping).
     Scope: Proves exact composition of real block-spin isometries `W_1, W_2`, exact symmetry
-    preservation of `W^T H W`, the unconditional Schur-complement / Kato-Temple spectral truncation
+    preservation of `W^T H W`, the unconditional Schur-complement / Kato-Temple quadratic
     lower bound `E_A x^2 + λ_D y^2 - 2 b |x| |y| ≥ E_A - b^2 / (λ_D - E_A)` for every unit vector
     `x^2 + y^2 = 1` with `λ_D - E_A > 0` (together with exact dominance over the tighter root
-    `(√(Δ^2 + 4 b^2) - Δ)/2`), and exact telescoping cumulative TTN error accumulation across any
-    number `N` of RG decimation steps.
-    Does not prove: Infinite-dimensional unbounded operator perturbation theory or non-Hermitian
-    biorthogonal renormalization. -/
+    `(√(Δ^2 + 4 b^2) - Δ)/2`), and exact telescoping cumulative error accumulation across any
+    number `N` of single-particle hierarchical subspace decimation steps.
+    Does not prove: The finite-dimensional Rayleigh-Ritz / Courant-Fischer identification linking
+    matrix eigenvalues of `H` and `W^T H W` to `(eA, lamD, b)` (proved numerically in the Rust/TS
+    verifier rather than formalized in Lean), an exponentially large `3^N` many-body tensor-product
+    TTN, infinite-dimensional unbounded operator perturbation theory, or non-Hermitian biorthogonal
+    renormalization. -/
 theorem thm_rusttn_isometric_block_decimation_rayleigh_and_schur_error_bound :
     (∀ {m k r : ℕ} (W1 : Matrix (Fin m) (Fin k) ℝ) (W2 : Matrix (Fin k) (Fin r) ℝ),
       W1ᵀ * W1 = 1 → W2ᵀ * W2 = 1 → (W1 * W2)ᵀ * (W1 * W2) = 1) ∧

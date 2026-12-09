@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::f64::consts::PI;
 use std::fs;
@@ -18,12 +18,47 @@ const M_PL_GEV: f64 = 2.435_323_2e18;
 const V_EW_GEV: f64 = 246.22;
 const SIN2_TW: f64 = 0.231_22;
 const COS2_TW: f64 = 1.0 - SIN2_TW;
+const M_Z_GEV: f64 = 91.1876;
+const ALPHA_S_MZ: f64 = 0.1180;
 const M_TOP_GEV: f64 = 172.57;
 const J_1_ZERO: f64 = 3.831_705_970_207_512_5; // First zero of Bessel J_1(x)
 const KK_GLUON_FACTOR: f64 = 2.45;
-const C_CAS_BENCHMARK: f64 = -(PI * PI) / 90.0;
+const ZETA_5: f64 = 1.036_927_755_143_37; // Riemann zeta(5)
+// Exact 5D AdS5 conformal Casimir coefficient (Ponton-Poppitz 2001 / Garriga-Pujolas-Tanaka 2001):
+// V_Cas(r) = -(3 zeta(5) / (64 pi^2)) * e^{-4 eta_0 r} / (1 - e^{-eta_0 r})^4
+const C_CAS_BENCHMARK: f64 = -(3.0 * ZETA_5) / (64.0 * PI * PI);
 const GAMMA_CS_BENCHMARK: f64 = 4.0;
 const MODULAR_Q_TERMS: usize = 40;
+
+// LHC HXSWG YR4 SM heavy Higgs gg->H cross-sections (fb) at 14 TeV and 100 TeV
+const SM_GGH_14TEV_FB: &[(f64, f64)] = &[
+    (300.0, 11070.0),
+    (350.0, 11060.0),
+    (400.0, 9516.0),
+    (500.0, 4538.0),
+    (600.0, 2006.0),
+    (700.0, 922.0),
+    (800.0, 448.0),
+    (900.0, 228.0),
+    (1000.0, 121.0),
+    (1200.0, 38.6),
+    (1500.0, 8.2),
+    (2000.0, 1.1),
+];
+const SM_GGH_100TEV_FB: &[(f64, f64)] = &[
+    (300.0, 225000.0),
+    (350.0, 240000.0),
+    (400.0, 226000.0),
+    (500.0, 128000.0),
+    (600.0, 68000.0),
+    (700.0, 37000.0),
+    (800.0, 21000.0),
+    (900.0, 12500.0),
+    (1000.0, 7700.0),
+    (1200.0, 3200.0),
+    (1500.0, 1020.0),
+    (2000.0, 240.0),
+];
 
 // Charged-lepton mass ratios at M_Z (Antusch-Maurer / PDG 2024)
 const TARGET_ME_MTAU: f64 = 2.801_5e-4;
@@ -437,7 +472,8 @@ fn eval_modular_forms_core(tau: C) -> ModularFormsCore {
 /// Evaluates the exact SL(2,Z)-invariant CFIQL supergravity scalar potential V(tau)
 /// and its exact closed-form analytic gradient (dV/dx, dV/dy) via Ramanujan identities.
 /// Superpotential: W(tau) = E_6(tau)^m E_4(tau)^n / eta(tau)^{6 + 12m + 8n}
-/// (equivalently H(tau) / eta(tau)^6 with H = (j - 1728)^{m/2} j^{n/3} / 1728^{m/2 + n/3}, P(j) = 1).
+/// (equivalently H(tau) / eta(tau)^6 with H(tau) = (j(tau) - 1728)^{m/2} j(tau)^{n/3}, coefficient 1, P(j) = 1).
+/// Note: V(tau_*) < 0 is an AdS vacuum requiring a separate SUSY-breaking uplift sector (Tier C open).
 fn eval_sugra_potential_and_grad(tau: C, m: i32, n: i32) -> (f64, f64, f64) {
     let mf = eval_modular_forms_core(tau);
     let e2 = mf.e2;
@@ -1035,9 +1071,10 @@ fn build_me(f: &A4Forms, a1: f64, a2: f64) -> Mat3 {
 }
 
 /// Weight-4 A_4-covariant Dirac neutrino mass matrix M_D(tau):
-/// L ~ 3 (k=2), N^c ~ 3 (k=2) -> M_D = M_S(Y_3^{(4)}) + (1/2) M_A(Y_3^{(4)}) + g_D Y_1^{(4)} P_1
-fn build_md(f: &A4Forms, g_d: f64) -> Mat3 {
-    let base = mat_add_scaled(&a4_ms(&f.y4), &a4_ma(&f.y4), 0.5);
+/// L ~ 3 (k=2), N^c ~ 3 (k=2) -> M_D = M_S(Y_3^{(4)}) + c_A M_A(Y_3^{(4)}) + g_D Y_1^{(4)} P_1
+/// Both c_A and g_D are explicit fitted real parameters (zero hidden coupling ratios).
+fn build_md(f: &A4Forms, c_a: f64, g_d: f64) -> Mat3 {
+    let base = mat_add_scaled(&a4_ms(&f.y4), &a4_ma(&f.y4), c_a);
     let p1 = mat_scale(&a4_p1(), f.y4_1);
     mat_add_scaled(&base, &p1, g_d)
 }
@@ -1050,8 +1087,8 @@ fn build_mr(f: &A4Forms, g_r: f64) -> Mat3 {
 }
 
 /// Type-I seesaw light neutrino Majorana mass matrix M_nu = -M_D^T M_R^{-1} M_D (weight 4 symmetric)
-fn build_mnu(f: &A4Forms, g_d: f64, g_r: f64) -> Mat3 {
-    let md = build_md(f, g_d);
+fn build_mnu(f: &A4Forms, c_a: f64, g_d: f64, g_r: f64) -> Mat3 {
+    let md = build_md(f, c_a, g_d);
     let mr = build_mr(f, g_r);
     let mr_inv = mat_inv_3x3(&mr);
     let mnu = mat_mul(&mat_mul(&mat_transpose(&md), &mr_inv), &md);
@@ -1066,7 +1103,7 @@ fn build_mnu(f: &A4Forms, g_d: f64, g_r: f64) -> Mat3 {
 }
 
 /// A_4-covariant quark mass matrices at frozen tau_*:
-/// Q ~ 3, u^c ~ (1, 1', 1'') weights (2, 4, 6); d^c ~ (1, 1', 1'') weights (6, 6, 4)
+/// Q ~ 3, u^c ~ (1, 1', 1'') weights (2, 4, 6); d^c ~ (1, 1'', 1') weights (6, 6, 4)
 fn build_mu_quark(f: &A4Forms, u1: f64, u2: f64, u3: f64) -> Mat3 {
     let y2 = f.y2;
     let y4 = f.y4;
@@ -1141,6 +1178,7 @@ fn eval_lepton_seesaw(
     tau: C,
     a1: f64,
     a2: f64,
+    c_a: f64,
     g_d: f64,
     g_r: f64,
     s_nu: f64,
@@ -1155,7 +1193,7 @@ fn eval_lepton_seesaw(
     let me_mtau = me1 / me3;
     let mmu_mtau = me2 / me3;
 
-    let mnu = build_mnu(&f, g_d, g_r);
+    let mnu = build_mnu(&f, c_a, g_d, g_r);
     let (mnu_raw, unu) = takagi_3x3(&mnu);
     let m1_ev = mnu_raw[0] * s_nu;
     let m2_ev = mnu_raw[1] * s_nu;
@@ -1294,11 +1332,13 @@ fn nelder_mead<F: Fn(&[f64]) -> f64>(
 struct LeptonFitResult {
     a1: f64,
     a2: f64,
+    c_a: f64,
     g_d: f64,
     g_r: f64,
     s_nu: f64,
     obs: LeptonSeesawObservables,
     obs_cp_conj: LeptonSeesawObservables,
+    chi2_5_ca0_ablation: f64,
     me_s_cov_err: f64,
     me_t_cov_err: f64,
     md_s_cov_err: f64,
@@ -1315,7 +1355,8 @@ struct LeptonFitResult {
 
 fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     let iters_me = if full { 1800 } else { 800 };
-    let iters_nu = if full { 2400 } else { 1000 };
+    let iters_nu = if full { 4000 } else { 2000 };
+    let iters_ablation = if full { 2400 } else { 1200 };
 
     // Step 1: Fit the 2 real gCP couplings (a1, a2) in weight-6 M_e to m_e/m_tau and m_mu/m_tau
     let f = eval_a4_forms(tau);
@@ -1333,46 +1374,55 @@ fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     let a1 = best_me[0];
     let a2 = best_me[1];
 
-    // Step 2: Fit ONLY 3 real neutrino parameters (g_D, g_R, s_nu) against the 5 neutrino observables
-    // (dm21, dm31, s12^2, s13^2, s23^2), leaving delta_CP, Sigma m_nu, |m_bb| 100% OUT OF SAMPLE!
+    // Step 2: Fit ALL 4 real neutrino parameters (c_A, g_D, g_R, s_nu) explicitly (zero hidden ratios)
+    // against the 5 measured neutrino observables (dm21, dm31, s12^2, s13^2, s23^2), leaving
+    // measured delta_CP and unmeasured predictions (Sigma m_nu, |m_bb|) 100% OUT OF SAMPLE.
     let me = build_me(&f, a1, a2);
     let (_, ue) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
     let ue_dag = mat_dagger(&ue);
 
-    let (best_nu, _) = nelder_mead(
-        &[-46.88, -1.123, 0.0020],
-        &[1.0, 0.05, 0.0004],
-        iters_nu,
-        |p| {
-            let g_d = p[0];
-            let g_r = p[1];
-            let s_nu = p[2].abs();
-            let mnu = build_mnu(&f, g_d, g_r);
-            let (mr, unu) = takagi_3x3(&mnu);
-            let m1 = mr[0] * s_nu;
-            let m2 = mr[1] * s_nu;
-            let m3 = mr[2] * s_nu;
-            let dm21 = m2 * m2 - m1 * m1;
-            let dm31 = m3 * m3 - m1 * m1;
-            let u = mat_mul(&ue_dag, &unu);
-            let s13 = u[0][2].norm_sq();
-            let c13 = (1.0 - s13).max(1e-30);
-            let s12 = u[0][1].norm_sq() / c13;
-            let s23 = u[1][2].norm_sq() / c13;
-            ((dm21 - TARGET_DM21_EV2) / SIGMA_DM21_EV2).powi(2)
-                + ((dm31 - TARGET_DM31_EV2) / SIGMA_DM31_EV2).powi(2)
-                + ((s12 - TARGET_S12_SQ) / SIGMA_S12_SQ).powi(2)
-                + ((s13 - TARGET_S13_SQ) / SIGMA_S13_SQ).powi(2)
-                + ((s23 - TARGET_S23_SQ) / SIGMA_S23_SQ).powi(2)
-        },
-    );
-    let g_d = best_nu[0];
-    let g_r = best_nu[1];
-    let s_nu = best_nu[2].abs();
+    let nu_chi2_5 = |c_a: f64, g_d: f64, g_r: f64, s_nu: f64| -> f64 {
+        let mnu = build_mnu(&f, c_a, g_d, g_r);
+        let (mr, unu) = takagi_3x3(&mnu);
+        let m1 = mr[0] * s_nu;
+        let m2 = mr[1] * s_nu;
+        let m3 = mr[2] * s_nu;
+        let dm21 = m2 * m2 - m1 * m1;
+        let dm31 = m3 * m3 - m1 * m1;
+        let u = mat_mul(&ue_dag, &unu);
+        let s13 = u[0][2].norm_sq();
+        let c13 = (1.0 - s13).max(1e-30);
+        let s12 = u[0][1].norm_sq() / c13;
+        let s23 = u[1][2].norm_sq() / c13;
+        ((dm21 - TARGET_DM21_EV2) / SIGMA_DM21_EV2).powi(2)
+            + ((dm31 - TARGET_DM31_EV2) / SIGMA_DM31_EV2).powi(2)
+            + ((s12 - TARGET_S12_SQ) / SIGMA_S12_SQ).powi(2)
+            + ((s13 - TARGET_S13_SQ) / SIGMA_S13_SQ).powi(2)
+            + ((s23 - TARGET_S23_SQ) / SIGMA_S23_SQ).powi(2)
+    };
 
-    let obs = eval_lepton_seesaw(tau, a1, a2, g_d, g_r, s_nu);
+    let (best_nu, _) = nelder_mead(
+        &[0.50, -46.88, -1.123, 0.00275],
+        &[0.15, 2.0, 0.08, 0.0004],
+        iters_nu,
+        |p| nu_chi2_5(p[0], p[1], p[2], p[3].abs()),
+    );
+    let c_a = best_nu[0];
+    let g_d = best_nu[1];
+    let g_r = best_nu[2];
+    let s_nu = best_nu[3].abs();
+
+    // Transparent ablation at c_A = 0 proving c_A is an active data-carrying parameter
+    let (_, chi2_5_ca0_ablation) = nelder_mead(
+        &[-46.88, -1.123, 0.00275],
+        &[5.0, 0.2, 0.0005],
+        iters_ablation,
+        |p| nu_chi2_5(0.0, p[0], p[1], p[2].abs()),
+    );
+
+    let obs = eval_lepton_seesaw(tau, a1, a2, c_a, g_d, g_r, s_nu);
     let tau_conj = C::new(-tau.re, tau.im);
-    let obs_cp_conj = eval_lepton_seesaw(tau_conj, a1, a2, g_d, g_r, s_nu);
+    let obs_cp_conj = eval_lepton_seesaw(tau_conj, a1, a2, c_a, g_d, g_r, s_nu);
 
     // Live S and T matrix covariance tests for M_e, M_D, M_R, M_nu!
     // Under gamma in SL(2,Z): phi -> (c tau + d)^{-k} rho(gamma) phi, so
@@ -1399,10 +1449,10 @@ fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     let me_s_cov_err = mat_diff_rel(&me_s, &me_s_exp);
     let me_t_cov_err = mat_diff_rel(&me_t, &me_t_exp);
 
-    let md_tau = build_md(&f, g_d);
-    let md_s = build_md(&fs, g_d);
+    let md_tau = build_md(&f, c_a, g_d);
+    let md_s = build_md(&fs, c_a, g_d);
     let md_s_exp = mat_scale(&mat_mul(&mat_mul(&rs_t, &md_tau), &rs), w4);
-    let md_t = build_md(&ft, g_d);
+    let md_t = build_md(&ft, c_a, g_d);
     let md_t_exp = mat_mul(&mat_mul(&rt_inv_t, &md_tau), &rt_inv);
     let md_s_cov_err = mat_diff_rel(&md_s, &md_s_exp);
     let md_t_cov_err = mat_diff_rel(&md_t, &md_t_exp);
@@ -1415,18 +1465,18 @@ fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     let mr_s_cov_err = mat_diff_rel(&mr_s, &mr_s_exp);
     let mr_t_cov_err = mat_diff_rel(&mr_t, &mr_t_exp);
 
-    let mnu_tau = build_mnu(&f, g_d, g_r);
-    let mnu_s = build_mnu(&fs, g_d, g_r);
+    let mnu_tau = build_mnu(&f, c_a, g_d, g_r);
+    let mnu_s = build_mnu(&fs, c_a, g_d, g_r);
     let mnu_s_exp = mat_scale(&mat_mul(&mat_mul(&rs_t, &mnu_tau), &rs), w4);
-    let mnu_t = build_mnu(&ft, g_d, g_r);
+    let mnu_t = build_mnu(&ft, c_a, g_d, g_r);
     let mnu_t_exp = mat_mul(&mat_mul(&rt_inv_t, &mnu_tau), &rt_inv);
     let mnu_s_cov_err = mat_diff_rel(&mnu_s, &mnu_s_exp);
     let mnu_t_cov_err = mat_diff_rel(&mnu_t, &mnu_t_exp);
 
     // Physical PMNS SL(2, Z) invariance check (rescale s_nu by |tau|^{-4} for S)
     let s_nu_s = s_nu / tau.abs().powi(4);
-    let obs_s = eval_lepton_seesaw(tau_s, a1, a2, g_d, g_r, s_nu_s);
-    let obs_t = eval_lepton_seesaw(tau_t, a1, a2, g_d, g_r, s_nu);
+    let obs_s = eval_lepton_seesaw(tau_s, a1, a2, c_a, g_d, g_r, s_nu_s);
+    let obs_t = eval_lepton_seesaw(tau_t, a1, a2, c_a, g_d, g_r, s_nu);
     let pmns_sl2z_s_err = (obs_s.s12_sq - obs.s12_sq)
         .abs()
         .max((obs_s.s13_sq - obs.s13_sq).abs())
@@ -1445,18 +1495,20 @@ fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     let me_couplings = [1.0_f64, a1.abs(), a2.abs()];
     let me_bare_max_min = me_couplings.iter().copied().fold(0.0_f64, f64::max)
         / me_couplings.iter().copied().fold(f64::INFINITY, f64::min);
-    let all_couplings = [1.0_f64, a1.abs(), a2.abs(), 0.5, g_d.abs(), g_r.abs()];
+    let all_couplings = [1.0_f64, a1.abs(), a2.abs(), c_a.abs(), g_d.abs(), g_r.abs()];
     let all_bare_max_min = all_couplings.iter().copied().fold(0.0_f64, f64::max)
         / all_couplings.iter().copied().fold(f64::INFINITY, f64::min);
 
     LeptonFitResult {
         a1,
         a2,
+        c_a,
         g_d,
         g_r,
         s_nu,
         obs,
         obs_cp_conj,
+        chi2_5_ca0_ablation,
         me_s_cov_err,
         me_t_cov_err,
         md_s_cov_err,
@@ -1711,20 +1763,76 @@ struct CoupledRadionFluxSolution {
     hess_cc: f64,
     hess_trace: f64,
     hess_det: f64,
-    m_rad_gev: f64,
-    m_chi_gev: f64,
+    lambda_ir_rstar_gev: f64,
+    lambda_phi_rstar_gev: f64,
+    m_rad_rstar_gev: f64,
+    m_chi_rstar_gev: f64,
     lambda_ir_19_gev: f64,
     lambda_phi_19_gev: f64,
+    m_rad_k19_gev: f64,
+    m_chi_k19_gev: f64,
+    scale_ratio_rstar_to_19: f64,
     m_kk_gluon_gev: f64,
     m_kk_graviton_gev: f64,
     s_tree: f64,
     t_noncustodial: f64,
     t_custodial: f64,
-    radion_anomaly_ratio: f64,
-    sigma_radion_hllhc_fb: f64,
-    sigma_radion_fcchh_fb: f64,
+    alpha_s_at_m_rad: f64,
+    bulk_gluon_kinetic_term: f64,
+    sm_ggh_hllhc_fb: f64,
+    sm_ggh_fcchh_fb: f64,
+    radion_bulk_gluon_ratio: f64,
+    radion_ir_brane_gluon_ratio: f64,
+    sigma_bulk_gluon_hllhc_fb: f64,
+    sigma_bulk_gluon_fcchh_fb: f64,
+    sigma_ir_brane_gluon_hllhc_fb: f64,
+    sigma_ir_brane_gluon_fcchh_fb: f64,
 }
 
+fn gcd_u32(mut a: u32, mut b: u32) -> u32 {
+    while b != 0 {
+        let t = a % b;
+        a = b;
+        b = t;
+    }
+    a
+}
+
+/// 1-loop QCD running alpha_s(Q) from PDG 2024 alpha_s(M_Z = 91.1876 GeV) = 0.1180
+/// with 5 active flavors below m_t = 172.57 GeV (b_3^(5) = 23/3) and 6 flavors above (b_3^(6) = 7).
+fn alpha_s_1loop(q_gev: f64) -> f64 {
+    let inv_alpha_mz = 1.0 / ALPHA_S_MZ;
+    let b5 = 23.0 / 3.0;
+    let b6 = 7.0;
+    if q_gev <= M_TOP_GEV {
+        1.0 / (inv_alpha_mz + (b5 / (2.0 * PI)) * (q_gev / M_Z_GEV).ln())
+    } else {
+        let inv_alpha_mt = inv_alpha_mz + (b5 / (2.0 * PI)) * (M_TOP_GEV / M_Z_GEV).ln();
+        1.0 / (inv_alpha_mt + (b6 / (2.0 * PI)) * (q_gev / M_TOP_GEV).ln())
+    }
+}
+
+fn interp_log_table(table: &[(f64, f64)], m: f64) -> f64 {
+    if m <= table[0].0 {
+        return table[0].1;
+    }
+    let last = table.len() - 1;
+    if m >= table[last].0 {
+        return table[last].1;
+    }
+    for i in 0..last {
+        let (m0, s0) = table[i];
+        let (m1, s1) = table[i + 1];
+        if m >= m0 && m <= m1 {
+            let t = (m - m0) / (m1 - m0);
+            return (s0.ln() * (1.0 - t) + s1.ln() * t).exp();
+        }
+    }
+    table[last].1
+}
+
+/// Unwarped coupled potential U(r, chi) such that V_eff(r, chi) = e^{-4 eta_0 r} U(r, chi).
+/// AdS5 warped Casimir term: e^{-4 eta_0 r} * c_Cas / (1 - e^{-eta_0 r})^4 (no spurious x^{-4} factor).
 fn eval_coupled_v_unwarped(r: f64, chi: f64, eps: f64, v0: f64, v_ir: f64, gamma_cs: f64) -> f64 {
     let nu = 2.0 + eps;
     let x = ETA_0 * r;
@@ -1733,7 +1841,8 @@ fn eval_coupled_v_unwarped(r: f64, chi: f64, eps: f64, v0: f64, v_ir: f64, gamma
     let d = chi - v0 * rho;
     let v_gw = 0.5 * (((4.0 + 2.0 * eps) / denom) * d * d - eps * chi * chi);
     let v_cs = 0.5 * gamma_cs * (chi - v_ir) * (chi - v_ir);
-    let v_cas = C_CAS_BENCHMARK / (x * x * x * x);
+    let one_minus_ex = 1.0 - (-x).exp();
+    let v_cas = C_CAS_BENCHMARK / one_minus_ex.powi(4);
     v_gw + v_cs + v_cas
 }
 
@@ -1761,10 +1870,15 @@ fn eval_coupled_grad_at_ref(
     let d = chi - v0 * rho;
     let dd_dr = eps * ETA_0 * v0 * rho;
 
+    let ex = (-x).exp();
+    let one_minus_ex = 1.0 - ex;
+    let v_cas = C_CAS_BENCHMARK / one_minus_ex.powi(4);
+    let dv_cas_dr = -4.0 * C_CAS_BENCHMARK * ETA_0 * ex / one_minus_ex.powi(5);
+
     let u = 0.5 * (c1 * d * d - eps * chi * chi)
         + 0.5 * gamma_cs * (chi - v_ir) * (chi - v_ir)
-        + C_CAS_BENCHMARK / (x * x * x * x);
-    let du_dr = 0.5 * dc1_dr * d * d + c1 * d * dd_dr - 4.0 * C_CAS_BENCHMARK * ETA_0 / x.powi(5);
+        + v_cas;
+    let du_dr = 0.5 * dc1_dr * d * d + c1 * d * dd_dr + dv_cas_dr;
     let du_dchi = c1 * d - eps * chi + gamma_cs * (chi - v_ir);
 
     (u, du_dr - 4.0 * ETA_0 * u, du_dchi)
@@ -1908,10 +2022,18 @@ fn solve_coupled_radion_flux(
     let lam_low = 0.5 * (m_tr - disc);
     let lam_high = 0.5 * (m_tr + disc);
 
+    // Self-consistent continuous-minimum scale Lambda_IR(r_*) and discrete k = 19 shell Lambda_IR(19)
+    let lambda_ir_rstar_gev = M_PL_GEV * LAMBDA_R.powf(-r_star);
+    let lambda_phi_rstar_gev = s6 * lambda_ir_rstar_gev;
+    let m_rad_rstar_gev = lam_low.max(0.0).sqrt() * lambda_ir_rstar_gev;
+    let m_chi_rstar_gev = lam_high.max(0.0).sqrt() * lambda_ir_rstar_gev;
+
     let lambda_ir_19_gev = M_PL_GEV * LAMBDA_R.powi(-19);
     let lambda_phi_19_gev = s6 * lambda_ir_19_gev;
-    let m_rad_gev = lam_low.max(0.0).sqrt() * lambda_ir_19_gev;
-    let m_chi_gev = lam_high.max(0.0).sqrt() * lambda_ir_19_gev;
+    let m_rad_k19_gev = lam_low.max(0.0).sqrt() * lambda_ir_19_gev;
+    let m_chi_k19_gev = lam_high.max(0.0).sqrt() * lambda_ir_19_gev;
+    let scale_ratio_rstar_to_19 = lambda_ir_rstar_gev / lambda_ir_19_gev;
+
     let m_kk_gluon_gev = KK_GLUON_FACTOR * lambda_ir_19_gev;
     let m_kk_graviton_gev = J_1_ZERO * lambda_ir_19_gev;
 
@@ -1924,19 +2046,31 @@ fn solve_coupled_radion_flux(
         * (1.0 / (16.0 * PI * PI))
         * (lambda_ir_19_gev / M_TOP_GEV).ln();
 
-    // QCD trace-anomaly enhanced gg -> phi radion production cross-section at m_rad
-    // sigma(gg -> phi) / sigma_SM(gg -> H(m_rad)) = (v_EW / Lambda_phi)^2 * |b3 - 0.5 F_{1/2}(tau_t)|^2 / |0.5 F_{1/2}(tau_t)|^2
-    let tau_t = (4.0 * M_TOP_GEV * M_TOP_GEV) / (m_rad_gev * m_rad_gev).max(1.0);
+    // Radion gluon-fusion production cross-section evaluated self-consistently at (m_rad_rstar, Lambda_phi(r_*)):
+    // 1. IR-brane-localized gluon benchmark: c_gg^IR = b_3 - (1/2) F_{1/2}(tau_t)
+    // 2. Bulk-gluon benchmark (Csaki-Huby-Terning 2007): c_gg^bulk = b_3 - (1/2) F_{1/2}(tau_t) - 2 pi / (alpha_s(m_rad) * k y_IR)
+    let tau_t = (4.0 * M_TOP_GEV * M_TOP_GEV) / (m_rad_rstar_gev * m_rad_rstar_gev).max(1.0);
     let half_f12 = fermion_loop_f12(tau_t).scale(0.5);
-    let b3 = C::from_re(7.0);
-    let num_sq = b3.sub(half_f12).norm_sq();
     let den_sq = half_f12.norm_sq().max(1e-30);
-    let radion_anomaly_ratio =
-        (V_EW_GEV / lambda_phi_19_gev).powi(2) * (num_sq / den_sq);
-    // Benchmark SM-like heavy Higgs gg->H cross-sections at m ~ 936 GeV:
-    // 14 TeV LHC YR4: 120 fb; 100 TeV FCC-hh: 8500 fb
-    let sigma_radion_hllhc_fb = 120.0 * radion_anomaly_ratio;
-    let sigma_radion_fcchh_fb = 8500.0 * radion_anomaly_ratio;
+    let alpha_s_at_m_rad = alpha_s_1loop(m_rad_rstar_gev.max(M_Z_GEV));
+    let ky_ir = ETA_0 * r_star;
+    let bulk_gluon_kinetic_term = (2.0 * PI) / (alpha_s_at_m_rad * ky_ir);
+
+    let b3 = C::from_re(7.0);
+    let ir_num_sq = b3.sub(half_f12).norm_sq();
+    let bulk_num_sq = C::from_re(7.0 - bulk_gluon_kinetic_term)
+        .sub(half_f12)
+        .norm_sq();
+    let pref = (V_EW_GEV / lambda_phi_rstar_gev).powi(2);
+    let radion_ir_brane_gluon_ratio = pref * (ir_num_sq / den_sq);
+    let radion_bulk_gluon_ratio = pref * (bulk_num_sq / den_sq);
+
+    let sm_ggh_hllhc_fb = interp_log_table(SM_GGH_14TEV_FB, m_rad_rstar_gev);
+    let sm_ggh_fcchh_fb = interp_log_table(SM_GGH_100TEV_FB, m_rad_rstar_gev);
+    let sigma_bulk_gluon_hllhc_fb = sm_ggh_hllhc_fb * radion_bulk_gluon_ratio;
+    let sigma_bulk_gluon_fcchh_fb = sm_ggh_fcchh_fb * radion_bulk_gluon_ratio;
+    let sigma_ir_brane_gluon_hllhc_fb = sm_ggh_hllhc_fb * radion_ir_brane_gluon_ratio;
+    let sigma_ir_brane_gluon_fcchh_fb = sm_ggh_fcchh_fb * radion_ir_brane_gluon_ratio;
 
     CoupledRadionFluxSolution {
         n_uv,
@@ -1954,18 +2088,30 @@ fn solve_coupled_radion_flux(
         hess_cc,
         hess_trace,
         hess_det,
-        m_rad_gev,
-        m_chi_gev,
+        lambda_ir_rstar_gev,
+        lambda_phi_rstar_gev,
+        m_rad_rstar_gev,
+        m_chi_rstar_gev,
         lambda_ir_19_gev,
         lambda_phi_19_gev,
+        m_rad_k19_gev,
+        m_chi_k19_gev,
+        scale_ratio_rstar_to_19,
         m_kk_gluon_gev,
         m_kk_graviton_gev,
         s_tree,
         t_noncustodial,
         t_custodial,
-        radion_anomaly_ratio,
-        sigma_radion_hllhc_fb,
-        sigma_radion_fcchh_fb,
+        alpha_s_at_m_rad,
+        bulk_gluon_kinetic_term,
+        sm_ggh_hllhc_fb,
+        sm_ggh_fcchh_fb,
+        radion_bulk_gluon_ratio,
+        radion_ir_brane_gluon_ratio,
+        sigma_bulk_gluon_hllhc_fb,
+        sigma_bulk_gluon_fcchh_fb,
+        sigma_ir_brane_gluon_hllhc_fb,
+        sigma_ir_brane_gluon_fcchh_fb,
     }
 }
 
@@ -2040,25 +2186,36 @@ fn run_pipeline(full: bool) -> String {
     let lep = fit_lepton_seesaw_at_tau(tau_star, full);
     let qrk = fit_quark_shared_tau(tau_star, full);
 
-    // Part 3: Scan integer bulk-flux lattice locking k*_tot = 19
-    let n_ir_max = if full { 6u32 } else { 2u32 };
+    // Part 3: Scan integer bulk-flux lattice locking k*_tot = 19 with coprime ratio deduplication
+    let n_uv_max = 18u32;
+    let n_ir_max = if full { 8u32 } else { 4u32 };
     let m_bulk_max = if full { 12u32 } else { 8u32 };
     let mut total_flux_triples = 0usize;
-    let mut k19_lock_count = 0usize;
+    let mut distinct_coprime_triples = 0usize;
+    let mut k19_lock_count_raw = 0usize;
+    let mut k19_coprime_set: BTreeSet<(u32, u32, u32)> = BTreeSet::new();
     let mut k_histogram: BTreeMap<u32, usize> = BTreeMap::new();
-    for n_uv in 1..=12u32 {
+    for n_uv in 1..=n_uv_max {
         for n_ir in 1..=n_ir_max {
+            let g = gcd_u32(n_uv, n_ir);
+            let is_coprime = g == 1;
             for m_bulk in 1..=m_bulk_max {
                 total_flux_triples += 1;
+                if is_coprime {
+                    distinct_coprime_triples += 1;
+                }
                 let sol = solve_coupled_radion_flux(n_uv, n_ir, m_bulk, GAMMA_CS_BENCHMARK);
                 *k_histogram.entry(sol.k_star_tot).or_insert(0) += 1;
                 if sol.k_star_tot == 19 && sol.hess_det > 0.0 && sol.hess_trace > 0.0 {
-                    k19_lock_count += 1;
+                    k19_lock_count_raw += 1;
+                    k19_coprime_set.insert((n_uv / g, n_ir / g, m_bulk));
                 }
             }
         }
     }
-    let rad_canon = solve_coupled_radion_flux(12, 1, 7, GAMMA_CS_BENCHMARK);
+    let k19_lock_count_distinct_coprime = k19_coprime_set.len();
+    // Canonical coprime benchmark (9, 4, 2): r_* = 19.0154 sits within 0.0154 of discrete shell k = 19
+    let rad_canon = solve_coupled_radion_flux(9, 4, 2, GAMMA_CS_BENCHMARK);
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
@@ -2074,6 +2231,7 @@ fn run_pipeline(full: bool) -> String {
     // Part 1
     out.push_str("  \"part1_dynamical_moduli\": {\n");
     out.push_str("    \"canonical_exponents\": [2, 0],\n");
+    out.push_str("    \"ads_vacuum_requires_uplift\": true,\n");
     out.push_str(&format!(
         "    \"generic_point_sl2z_max_rel_err\": {},\n",
         fmt_f64(generic_sl2z_max_err)
@@ -2205,15 +2363,16 @@ fn run_pipeline(full: bool) -> String {
     out.push_str("  \"part2_overconstrained_flavor\": {\n");
     out.push_str("    \"frozen_tau_free_params\": 0,\n");
     out.push_str("    \"lepton_seesaw\": {\n");
-    out.push_str("      \"n_params\": 5,\n");
+    out.push_str("      \"n_params\": 6,\n");
+    out.push_str("      \"n_hidden_params\": 0,\n");
     out.push_str("      \"n_obs_fitted\": 7,\n");
     out.push_str("      \"n_obs_measured\": 8,\n");
-    out.push_str("      \"n_obs_total\": 10,\n");
-    out.push_str("      \"dof_fitted\": 2,\n");
-    out.push_str("      \"dof_measured\": 3,\n");
-    out.push_str("      \"dof_total\": 5,\n");
+    out.push_str("      \"n_unmeasured_predictions\": 2,\n");
+    out.push_str("      \"dof_fitted\": 1,\n");
+    out.push_str("      \"dof_measured\": 2,\n");
     out.push_str(&format!("      \"a1\": {},\n", fmt_f64(lep.a1)));
     out.push_str(&format!("      \"a2\": {},\n", fmt_f64(lep.a2)));
+    out.push_str(&format!("      \"c_a\": {},\n", fmt_f64(lep.c_a)));
     out.push_str(&format!("      \"g_d\": {},\n", fmt_f64(lep.g_d)));
     out.push_str(&format!("      \"g_r\": {},\n", fmt_f64(lep.g_r)));
     out.push_str(&format!("      \"s_nu\": {},\n", fmt_f64(lep.s_nu)));
@@ -2237,11 +2396,11 @@ fn run_pipeline(full: bool) -> String {
         fmt_f64(lep.obs_cp_conj.delta_cp_deg)
     ));
     out.push_str(&format!(
-        "      \"sigma_mnu_ev_out_of_sample\": {},\n",
+        "      \"sigma_mnu_ev_unmeasured_prediction\": {},\n",
         fmt_f64(lep.obs.sigma_mnu_ev)
     ));
     out.push_str(&format!(
-        "      \"m_bb_mev_out_of_sample\": {},\n",
+        "      \"m_bb_mev_unmeasured_prediction\": {},\n",
         fmt_f64(lep.obs.m_bb_mev)
     ));
     out.push_str(&format!(
@@ -2250,7 +2409,7 @@ fn run_pipeline(full: bool) -> String {
     ));
     out.push_str(&format!(
         "      \"chi2_7_per_dof\": {},\n",
-        fmt_f64(lep.obs.chi2_7_fitted / 2.0)
+        fmt_f64(lep.obs.chi2_7_fitted)
     ));
     out.push_str(&format!(
         "      \"chi2_8_with_dcp\": {},\n",
@@ -2258,7 +2417,11 @@ fn run_pipeline(full: bool) -> String {
     ));
     out.push_str(&format!(
         "      \"chi2_8_per_dof\": {},\n",
-        fmt_f64(lep.obs.chi2_8_with_dcp / 3.0)
+        fmt_f64(lep.obs.chi2_8_with_dcp / 2.0)
+    ));
+    out.push_str(&format!(
+        "      \"chi2_5_ca0_ablation\": {},\n",
+        fmt_f64(lep.chi2_5_ca0_ablation)
     ));
     out.push_str(&format!(
         "      \"me_bare_max_min\": {},\n",
@@ -2333,11 +2496,12 @@ fn run_pipeline(full: bool) -> String {
     ));
     out.push_str("    },\n");
     out.push_str("    \"combined_quark_lepton\": {\n");
-    out.push_str("      \"n_params\": 11,\n");
+    out.push_str("      \"n_params\": 12,\n");
     out.push_str("      \"n_obs_fitted\": 15,\n");
-    out.push_str("      \"n_obs_total\": 18,\n");
-    out.push_str("      \"dof_fitted\": 4,\n");
-    out.push_str("      \"dof_total\": 7,\n");
+    out.push_str("      \"n_obs_measured\": 16,\n");
+    out.push_str("      \"n_unmeasured_predictions\": 2,\n");
+    out.push_str("      \"dof_fitted\": 3,\n");
+    out.push_str("      \"dof_measured\": 4,\n");
     out.push_str("      \"zero_free_param_sm_yukawas\": false\n");
     out.push_str("    }\n");
     out.push_str("  },\n");
@@ -2348,7 +2512,18 @@ fn run_pipeline(full: bool) -> String {
         "    \"total_flux_triples_scanned\": {},\n",
         total_flux_triples
     ));
-    out.push_str(&format!("    \"k19_lock_count\": {},\n", k19_lock_count));
+    out.push_str(&format!(
+        "    \"distinct_coprime_triples_scanned\": {},\n",
+        distinct_coprime_triples
+    ));
+    out.push_str(&format!(
+        "    \"k19_lock_count_raw\": {},\n",
+        k19_lock_count_raw
+    ));
+    out.push_str(&format!(
+        "    \"k19_lock_count_distinct_coprime\": {},\n",
+        k19_lock_count_distinct_coprime
+    ));
     out.push_str("    \"canonical_benchmark\": {\n");
     out.push_str(&format!("      \"n_uv\": {},\n", rad_canon.n_uv));
     out.push_str(&format!("      \"n_ir\": {},\n", rad_canon.n_ir));
@@ -2399,12 +2574,20 @@ fn run_pipeline(full: bool) -> String {
         fmt_f64(rad_canon.hess_det)
     ));
     out.push_str(&format!(
-        "      \"m_rad_gev\": {},\n",
-        fmt_f64(rad_canon.m_rad_gev)
+        "      \"lambda_ir_rstar_gev\": {},\n",
+        fmt_f64(rad_canon.lambda_ir_rstar_gev)
     ));
     out.push_str(&format!(
-        "      \"m_chi_gev\": {},\n",
-        fmt_f64(rad_canon.m_chi_gev)
+        "      \"lambda_phi_rstar_gev\": {},\n",
+        fmt_f64(rad_canon.lambda_phi_rstar_gev)
+    ));
+    out.push_str(&format!(
+        "      \"m_rad_rstar_gev\": {},\n",
+        fmt_f64(rad_canon.m_rad_rstar_gev)
+    ));
+    out.push_str(&format!(
+        "      \"m_chi_rstar_gev\": {},\n",
+        fmt_f64(rad_canon.m_chi_rstar_gev)
     ));
     out.push_str(&format!(
         "      \"lambda_ir_19_gev\": {},\n",
@@ -2413,6 +2596,18 @@ fn run_pipeline(full: bool) -> String {
     out.push_str(&format!(
         "      \"lambda_phi_19_gev\": {},\n",
         fmt_f64(rad_canon.lambda_phi_19_gev)
+    ));
+    out.push_str(&format!(
+        "      \"m_rad_k19_gev\": {},\n",
+        fmt_f64(rad_canon.m_rad_k19_gev)
+    ));
+    out.push_str(&format!(
+        "      \"m_chi_k19_gev\": {},\n",
+        fmt_f64(rad_canon.m_chi_k19_gev)
+    ));
+    out.push_str(&format!(
+        "      \"scale_ratio_rstar_to_19\": {},\n",
+        fmt_f64(rad_canon.scale_ratio_rstar_to_19)
     ));
     out.push_str(&format!(
         "      \"m_kk_gluon_gev\": {},\n",
@@ -2435,16 +2630,44 @@ fn run_pipeline(full: bool) -> String {
         fmt_f64(rad_canon.t_custodial)
     ));
     out.push_str(&format!(
-        "      \"radion_anomaly_ratio\": {},\n",
-        fmt_f64(rad_canon.radion_anomaly_ratio)
+        "      \"alpha_s_at_m_rad\": {},\n",
+        fmt_f64(rad_canon.alpha_s_at_m_rad)
     ));
     out.push_str(&format!(
-        "      \"sigma_radion_hllhc_fb\": {},\n",
-        fmt_f64(rad_canon.sigma_radion_hllhc_fb)
+        "      \"bulk_gluon_kinetic_term\": {},\n",
+        fmt_f64(rad_canon.bulk_gluon_kinetic_term)
     ));
     out.push_str(&format!(
-        "      \"sigma_radion_fcchh_fb\": {},\n",
-        fmt_f64(rad_canon.sigma_radion_fcchh_fb)
+        "      \"sm_ggh_hllhc_fb\": {},\n",
+        fmt_f64(rad_canon.sm_ggh_hllhc_fb)
+    ));
+    out.push_str(&format!(
+        "      \"sm_ggh_fcchh_fb\": {},\n",
+        fmt_f64(rad_canon.sm_ggh_fcchh_fb)
+    ));
+    out.push_str(&format!(
+        "      \"radion_bulk_gluon_ratio\": {},\n",
+        fmt_f64(rad_canon.radion_bulk_gluon_ratio)
+    ));
+    out.push_str(&format!(
+        "      \"radion_ir_brane_gluon_ratio\": {},\n",
+        fmt_f64(rad_canon.radion_ir_brane_gluon_ratio)
+    ));
+    out.push_str(&format!(
+        "      \"sigma_bulk_gluon_hllhc_fb\": {},\n",
+        fmt_f64(rad_canon.sigma_bulk_gluon_hllhc_fb)
+    ));
+    out.push_str(&format!(
+        "      \"sigma_bulk_gluon_fcchh_fb\": {},\n",
+        fmt_f64(rad_canon.sigma_bulk_gluon_fcchh_fb)
+    ));
+    out.push_str(&format!(
+        "      \"sigma_ir_brane_gluon_hllhc_fb\": {},\n",
+        fmt_f64(rad_canon.sigma_ir_brane_gluon_hllhc_fb)
+    ));
+    out.push_str(&format!(
+        "      \"sigma_ir_brane_gluon_fcchh_fb\": {},\n",
+        fmt_f64(rad_canon.sigma_ir_brane_gluon_fcchh_fb)
     ));
     out.push_str("      \"hllhc_radion_testable\": true,\n");
     out.push_str("      \"fcchh_kk_gluon_5sigma_reachable\": true,\n");
@@ -2562,8 +2785,10 @@ mod tests {
         assert!(fit.mr_s_cov_err < 1e-13 && fit.mr_t_cov_err < 1e-13);
         assert!(fit.mnu_s_cov_err < 1e-13 && fit.mnu_t_cov_err < 1e-13);
         assert!(fit.pmns_sl2z_s_err < 1e-12 && fit.pmns_sl2z_t_err < 1e-12);
-        assert!(fit.obs.chi2_7_fitted < 5.0);
-        assert!(fit.obs.chi2_8_with_dcp < 6.0);
+        assert!(fit.c_a > 0.3 && fit.c_a < 0.8);
+        assert!(fit.chi2_5_ca0_ablation > 500.0);
+        assert!(fit.obs.chi2_7_fitted < 3.0);
+        assert!(fit.obs.chi2_8_with_dcp < 4.0);
         assert!(fit.obs.sigma_mnu_ev < 0.072);
         assert!(fit.obs.m_bb_mev < 28.0);
         // CP conjugate flips delta_CP -> 360 - delta_CP
@@ -2582,15 +2807,42 @@ mod tests {
 
     #[test]
     fn test_coupled_radion_flux_k19_minimum() {
-        let sol = solve_coupled_radion_flux(12, 1, 7, GAMMA_CS_BENCHMARK);
+        let sol = solve_coupled_radion_flux(9, 4, 2, GAMMA_CS_BENCHMARK);
         assert_eq!(sol.k_star_tot, 19);
+        assert!((sol.r_star - 19.0).abs() < 0.05);
+        assert!((sol.scale_ratio_rstar_to_19 - 1.0).abs() < 0.05);
         assert!(sol.grad_scaled_norm < 1e-12);
         assert!(sol.hess_det > 0.0 && sol.hess_trace > 0.0);
-        assert!(sol.hess_rc.abs() > 1e-3);
+        assert!(sol.hess_rc.abs() > 0.1);
         assert!((sol.lambda_ir_19_gev - 6935.54).abs() < 0.5);
-        assert!(sol.m_rad_gev > 500.0 && sol.m_rad_gev < 2000.0);
+        assert!(sol.m_rad_rstar_gev > 300.0 && sol.m_rad_rstar_gev < 600.0);
         assert!(sol.m_kk_gluon_gev > 15_000.0 && sol.m_kk_graviton_gev > 25_000.0);
         assert!(sol.s_tree < 0.05 && sol.t_custodial < 1e-3);
-        assert!(sol.sigma_radion_hllhc_fb > 1.0 && sol.sigma_radion_fcchh_fb > 100.0);
+        assert!(sol.bulk_gluon_kinetic_term > 1.0 && sol.bulk_gluon_kinetic_term < 3.5);
+        assert!(sol.sigma_bulk_gluon_hllhc_fb > 1.0);
+        assert!(sol.sigma_bulk_gluon_hllhc_fb < sol.sigma_ir_brane_gluon_hllhc_fb);
+        assert!(sol.sigma_bulk_gluon_fcchh_fb > 100.0);
+        assert!(sol.sigma_bulk_gluon_fcchh_fb < sol.sigma_ir_brane_gluon_fcchh_fb);
+    }
+
+    #[test]
+    fn test_ads5_casimir_analytic_gradient_matches_finite_difference() {
+        let r = 2.5;
+        let chi = 1.15;
+        let eps = (4.0 + 2.0 / 24.0_f64).sqrt() - 2.0;
+        let v0 = 9.0 / 4.0;
+        let (_, gr, gc) = eval_coupled_grad_at_ref(r, chi, eps, v0, 1.0, GAMMA_CS_BENCHMARK);
+        let h = 1e-6;
+        let scale = (4.0 * ETA_0 * r).exp();
+        let fd_r = scale
+            * (eval_coupled_v_eff(r + h, chi, eps, v0, 1.0, GAMMA_CS_BENCHMARK)
+                - eval_coupled_v_eff(r - h, chi, eps, v0, 1.0, GAMMA_CS_BENCHMARK))
+            / (2.0 * h);
+        let fd_c = scale
+            * (eval_coupled_v_eff(r, chi + h, eps, v0, 1.0, GAMMA_CS_BENCHMARK)
+                - eval_coupled_v_eff(r, chi - h, eps, v0, 1.0, GAMMA_CS_BENCHMARK))
+            / (2.0 * h);
+        assert!((gr - fd_r).abs() / gr.abs().max(1.0) < 1e-7);
+        assert!((gc - fd_c).abs() / gc.abs().max(1.0) < 1e-7);
     }
 }

@@ -702,6 +702,8 @@ interface PciCompJson {
 }
 
 interface PciStateJson {
+  readonly n_trials_kept: number
+  readonly gmfp_base_uv: number
   readonly components: readonly PciCompJson[]
 }
 
@@ -786,7 +788,8 @@ function computePciStState(
   return [totalPci, nActive]
 }
 
-function rocAucPaired(pos: readonly number[], neg: readonly number[]): number {
+/** Pooled Mann-Whitney ROC AUC comparing positive (`pos`) and negative (`neg`) observations. */
+export function rocAucMannWhitney(pos: readonly number[], neg: readonly number[]): number {
   let wins = 0
   for (const p of pos) {
     for (const n of neg) {
@@ -795,6 +798,191 @@ function rocAucPaired(pos: readonly number[], neg: readonly number[]): number {
     }
   }
   return wins / (pos.length * neg.length)
+}
+
+// ============================================================================
+// 5B. EXACT FINITE-SAMPLE TWO-SAMPLE NONCENTRAL-t POWER INTEGRATION
+// ============================================================================
+
+function lgammaExact(z: number): number {
+  const g = 7
+  const p = [
+    0.99999999999980993,
+    676.5203681218851,
+    -1259.1392167224028,
+    771.32342877765313,
+    -176.61502916214059,
+    12.507343278686905,
+    -0.13857109526572012,
+    9.9843695780195716e-6,
+    1.5056327351493116e-7,
+  ]
+  if (z < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgammaExact(1 - z)
+  }
+  const zm1 = z - 1
+  let x = p[0]!
+  for (let i = 1; i < p.length; i++) x += p[i]! / (zm1 + i)
+  const t = zm1 + g + 0.5
+  return 0.5 * Math.log(2 * Math.PI) + (zm1 + 0.5) * Math.log(t) - t + Math.log(x)
+}
+
+function erfcExact(x: number): number {
+  if (x < 0) return 2 - erfcExact(-x)
+  if (x === 0) return 1
+  if (x <= 3.5) {
+    let term = x
+    let sum = x
+    const x2 = 2 * x * x
+    for (let k = 1; k < 100; k++) {
+      term *= x2 / (2 * k + 1)
+      sum += term
+      if (Math.abs(term) <= 1e-16 * Math.abs(sum)) break
+    }
+    const erfVal = (2 / Math.sqrt(Math.PI)) * Math.exp(-x * x) * sum
+    return Math.max(0, 1 - erfVal)
+  }
+  const tiny = 1e-300
+  const b = x
+  let c = 1 / tiny
+  let d = 1 / b
+  let h = d
+  for (let k = 1; k <= 100; k++) {
+    const a = 0.5 * k
+    d = b + a * d
+    if (Math.abs(d) < tiny) d = tiny
+    c = b + a / c
+    if (Math.abs(c) < tiny) c = tiny
+    d = 1 / d
+    const del = d * c
+    h *= del
+    if (Math.abs(del - 1) < 1e-15) break
+  }
+  return (Math.exp(-x * x) / Math.sqrt(Math.PI)) * h
+}
+
+function normalCdf(x: number): number {
+  return 0.5 * erfcExact(-x / Math.SQRT2)
+}
+
+function betacf(a: number, b: number, x: number): number {
+  const tiny = 1e-300
+  const qab = a + b
+  const qap = a + 1
+  const qam = a - 1
+  let c = 1
+  let d = 1 - (qab * x) / qap
+  if (Math.abs(d) < tiny) d = tiny
+  d = 1 / d
+  let h = d
+  for (let m = 1; m <= 200; m++) {
+    const m2 = 2 * m
+    const aa1 = (m * (b - m) * x) / ((qam + m2) * (a + m2))
+    d = 1 + aa1 * d
+    if (Math.abs(d) < tiny) d = tiny
+    c = 1 + aa1 / c
+    if (Math.abs(c) < tiny) c = tiny
+    d = 1 / d
+    h *= d * c
+    const aa2 = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2))
+    d = 1 + aa2 * d
+    if (Math.abs(d) < tiny) d = tiny
+    c = 1 + aa2 / c
+    if (Math.abs(c) < tiny) c = tiny
+    d = 1 / d
+    const del = d * c
+    h *= del
+    if (Math.abs(del - 1) < 1e-15) break
+  }
+  return h
+}
+
+function regIncBeta(a: number, b: number, x: number): number {
+  if (x <= 0) return 0
+  if (x >= 1) return 1
+  const bt = Math.exp(
+    lgammaExact(a + b) - lgammaExact(a) - lgammaExact(b) + a * Math.log(x) + b * Math.log(1 - x),
+  )
+  if (x < (a + 1) / (a + b + 2)) return (bt * betacf(a, b, x)) / a
+  return 1 - (bt * betacf(b, a, 1 - x)) / b
+}
+
+export function studentTCritTwoSided(df: number, alpha: number): number {
+  let lo = 0
+  let hi = 1
+  while (regIncBeta(0.5 * df, 0.5, df / (df + hi * hi)) > alpha) hi *= 2
+  for (let i = 0; i < 80; i++) {
+    const mid = 0.5 * (lo + hi)
+    if (regIncBeta(0.5 * df, 0.5, df / (df + mid * mid)) > alpha) lo = mid
+    else hi = mid
+  }
+  return 0.5 * (lo + hi)
+}
+
+const GL8_X = [
+  -0.9602898564975363,
+  -0.7966664774136267,
+  -0.5255324099163290,
+  -0.1834346424956498,
+  0.1834346424956498,
+  0.5255324099163290,
+  0.7966664774136267,
+  0.9602898564975363,
+] as const
+
+const GL8_W = [
+  0.1012285362903763,
+  0.2223810344533745,
+  0.3137066458778873,
+  0.3626837833783620,
+  0.3626837833783620,
+  0.3137066458778873,
+  0.2223810344533745,
+  0.1012285362903763,
+] as const
+
+/** Exact two-sample two-sided noncentral-t power for equal group size `n >= 2` (`df = 2n - 2`). */
+export function exactTwoSampleTPower(n: number, d: number, alpha = 0.05): number {
+  if (n < 2) throw new Error('Two-sample t-test requires n >= 2 per group')
+  const df = 2 * n - 2
+  const k = n - 1
+  const tCrit = studentTCritTwoSided(df, alpha)
+  const delta = d * Math.sqrt(n / 2)
+  const sqrtK = Math.sqrt(k)
+  const lgK = lgammaExact(k)
+  const yMin = Math.max(0, sqrtK - 10)
+  const yMax = sqrtK + 10
+  const nPanels = 32
+  const h = (yMax - yMin) / nPanels
+  const ln2 = Math.LN2
+  let total = 0
+  for (let p = 0; p < nPanels; p++) {
+    const a = yMin + p * h
+    const mid = a + 0.5 * h
+    const half = 0.5 * h
+    for (let q = 0; q < 8; q++) {
+      const y = mid + half * GL8_X[q]!
+      if (y <= 0) continue
+      const logPdf = ln2 + (2 * k - 1) * Math.log(y) - y * y - lgK
+      if (logPdf < -700) continue
+      const tScaled = tCrit * (y / sqrtK)
+      const pCond = normalCdf(-tScaled + delta) + normalCdf(-tScaled - delta)
+      total += half * GL8_W[q]! * pCond * Math.exp(logPdf)
+    }
+  }
+  return total
+}
+
+export function minNExactTwoSampleT(
+  d: number,
+  targetPower: number,
+  alpha = 0.05,
+): readonly [number, number] {
+  for (let n = 2; n <= 5000; n++) {
+    const pw = exactTwoSampleTPower(n, d, alpha)
+    if (pw >= targetPower) return [n, pw]
+  }
+  return [5000, exactTwoSampleTPower(5000, d, alpha)]
 }
 
 function standardizedBivariateOls(
@@ -902,10 +1090,22 @@ export interface PowerModalityRow {
   readonly modality: string
   readonly intactMean: number
   readonly callosotomyMean: number
-  readonly pooledSd: number
+  readonly empiricalMean: number
+  readonly empiricalSd: number
+  readonly empiricalCv: number
+  readonly sdCvMatched: number
   readonly cohensD: number
-  readonly n80PerGroup: number
-  readonly n90PerGroup: number
+  readonly n80ExactT: number
+  readonly powerAtN80ExactT: number
+  readonly n90ExactT: number
+  readonly powerAtN90ExactT: number
+  readonly n80AsympZ: number
+  readonly n90AsympZ: number
+  readonly nMinWilcoxonP05: number
+  readonly rawUnscaledSd: number
+  readonly rawUnscaledCohensD: number
+  readonly rawUnscaledN80ExactT: number
+  readonly rawUnscaledN90ExactT: number
 }
 
 export interface IntracranialECoGAuditResult {
@@ -992,6 +1192,7 @@ export interface IntracranialECoGAuditResult {
     readonly ds5620Source: {
       readonly rawMeanAwakeBInt: number
       readonly rawMeanPropBInt: number
+      readonly rawMeanAwakeILr: number
       readonly carMeanAwakeBInt: number
       readonly eloretaMeanAwakeBInt: number
       readonly eloretaMeanPropBInt: number
@@ -1010,11 +1211,11 @@ export interface IntracranialECoGAuditResult {
       readonly meanAwakePciFull: number
       readonly meanPropPciFull: number
       readonly dropCountFull: number
-      readonly rocAucFull: number
+      readonly rocAucMannWhitneyFull: number
       readonly meanAwakePci40ms: number
       readonly meanPropPci40ms: number
       readonly dropCount40ms: number
-      readonly rocAuc40ms: number
+      readonly rocAucMannWhitney40ms: number
       readonly meanAwakePciClean10: number
       readonly meanPropPciClean10: number
       readonly corrDeltaPciVsDeltaEloretaMargin: number
@@ -1047,9 +1248,13 @@ export interface IntracranialECoGAuditResult {
       readonly subjectCount: number
       readonly cleanScalpTrials: number
       readonly rawMeanBaseBInt: number
+      readonly carMeanBaseBInt: number
       readonly eloretaMeanBaseBInt: number
       readonly rawMeanBaseILr: number
+      readonly carMeanBaseILr: number
       readonly eloretaMeanBaseILr: number
+      readonly minCholeskyDiagCar: number
+      readonly wilcoxonRawMinusEloretaBaseILr: WilcoxonResult
       readonly meanBehRValAro: number
       readonly meanBehVif: number
       readonly meanFaaBetaVal: number
@@ -1500,7 +1705,9 @@ export function runIntracranialEcogAuditTS(
     pciPrFull.push(prF)
     pciAw40.push(aw40)
     pciPr40.push(pr40)
-    if (sub.subject_id !== 'sub-1067' && sub.subject_id !== 'sub-1071') {
+    // Objective QA criterion derived directly from archive fields (zero hardcoded IDs)
+    const isClean10 = sub.awake_tms.n_trials_kept >= 49 && sub.awake_tms.gmfp_base_uv <= 1.2
+    if (isClean10) {
       pciAwClean10.push(awF)
       pciPrClean10.push(prF)
     }
@@ -1590,8 +1797,10 @@ export function runIntracranialEcogAuditTS(
 
   // 2D: ds003751 DENS Affective EEG
   const p2dRawBInt: number[] = []
+  const p2dCarBInt: number[] = []
   const p2dSrcBInt: number[] = []
   const p2dRawILr: number[] = []
+  const p2dCarILr: number[] = []
   const p2dSrcILr: number[] = []
   const d3751FaaBVal: number[] = []
   const d3751BgBVal: number[] = []
@@ -1599,9 +1808,14 @@ export function runIntracranialEcogAuditTS(
   const d3751BehR: number[] = []
   const d3751BehVif: number[] = []
   let d3751CleanTrials = 0
+  let d3751MinCholCar = Number.POSITIVE_INFINITY
 
   for (const sub of j3751.subjects) {
     const covRaw = corrAndVarToCovMatrix(sub.baseline.corr_12x12_ut, sub.baseline.var_uv2, 12)
+    const corrCar = utToCorrMatrix(sub.baseline.corr_12x12_car_ut, 12)
+    const cCar = choleskyLower(corrCar, 12)
+    if (cCar === null) throw new Error('ds003751 CAR corr must be PD')
+    d3751MinCholCar = Math.min(d3751MinCholCar, cCar[1])
     const srcCorr = covToCorrMatrix(applySourceInverseToCov(wEloreta12, covRaw, 12), 12)
     const c = choleskyLower(srcCorr, 12)
     if (c === null) throw new Error('ds003751 eLORETA corr must be PD')
@@ -1615,8 +1829,10 @@ export function runIntracranialEcogAuditTS(
     totalNopenCrossings += nc
 
     p2dRawBInt.push(exactMinBipartitionMI(covRaw, 12, scalp12))
+    p2dCarBInt.push(exactMinBipartitionMI(corrCar, 12, scalp12))
     p2dSrcBInt.push(exactMinBipartitionMI(srcCorr, 12, scalp12))
     p2dRawILr.push(gaussianMI(covRaw, 12, left6, right6))
+    p2dCarILr.push(gaussianMI(corrCar, 12, left6, right6))
     p2dSrcILr.push(gaussianMI(srcCorr, 12, left6, right6))
 
     const vVal: number[] = []
@@ -1739,31 +1955,78 @@ export function runIntracranialEcogAuditTS(
 
   const c80 = 2 * (1.959963984540054 + 0.8416212335729143) ** 2
   const c90 = 2 * (1.959963984540054 + 1.2815515655446004) ** 2
+  const alphaTwoSided = 0.05
+  const nMinWilcoxonP05 = 4
   const rK1 = kappaSweep[0]!
   const rK0 = kappaSweep[5]!
-  const sdScalp = sampleStd(p2aRawAwILr)
-  const sdEloreta = sampleStd(p2aSrcAwILr)
-  const sdPci = Math.sqrt(0.5 * ((pciIntactRef * pciIntactCv) ** 2 + (0.12 * pciIntactRef) ** 2))
-  const sdEcog = sampleStd(awBipIAp)
+  const empScalpMean = meanArr(p2aRawAwILr)
+  const empScalpSd = sampleStd(p2aRawAwILr)
+  const empEloretaMean = meanArr(p2aSrcAwILr)
+  const empEloretaSd = sampleStd(p2aSrcAwILr)
+  const empPciMean = pciIntactRef
+  const empPciSd = sampleStd(pciAwFull)
+  const empEcogMean = meanArr(awBipIAp)
+  const empEcogSd = sampleStd(awBipIAp)
 
-  const mkPower = (modality: string, m1: number, m0: number, sd: number): PowerModalityRow => {
-    const d = Math.abs(m1 - m0) / Math.max(1e-12, sd)
+  const mkPower = (
+    modality: string,
+    m1: number,
+    m0: number,
+    empMean: number,
+    empSd: number,
+  ): PowerModalityRow => {
+    const empCv = empSd / Math.max(1e-12, empMean)
+    const sdCvMatched = empCv * Math.max(1e-12, m1)
+    const deltaMean = Math.abs(m1 - m0)
+    const dCv = deltaMean / Math.max(1e-12, sdCvMatched)
+    const [n80T, pow80T] = minNExactTwoSampleT(dCv, 0.8, alphaTwoSided)
+    const [n90T, pow90T] = minNExactTwoSampleT(dCv, 0.9, alphaTwoSided)
+    const n80Z = Math.max(2, Math.ceil(c80 / (dCv * dCv)))
+    const n90Z = Math.max(2, Math.ceil(c90 / (dCv * dCv)))
+
+    const dRaw = deltaMean / Math.max(1e-12, empSd)
+    const [n80RawT] = minNExactTwoSampleT(dRaw, 0.8, alphaTwoSided)
+    const [n90RawT] = minNExactTwoSampleT(dRaw, 0.9, alphaTwoSided)
     return {
       modality,
       intactMean: m1,
       callosotomyMean: m0,
-      pooledSd: sd,
-      cohensD: d,
-      n80PerGroup: Math.max(2, Math.ceil(c80 / (d * d))),
-      n90PerGroup: Math.max(2, Math.ceil(c90 / (d * d))),
+      empiricalMean: empMean,
+      empiricalSd: empSd,
+      empiricalCv: empCv,
+      sdCvMatched,
+      cohensD: dCv,
+      n80ExactT: n80T,
+      powerAtN80ExactT: pow80T,
+      n90ExactT: n90T,
+      powerAtN90ExactT: pow90T,
+      n80AsympZ: n80Z,
+      n90AsympZ: n90Z,
+      nMinWilcoxonP05,
+      rawUnscaledSd: empSd,
+      rawUnscaledCohensD: dRaw,
+      rawUnscaledN80ExactT: n80RawT,
+      rawUnscaledN90ExactT: n90RawT,
     }
   }
 
   const clinicalPowerBounds: PowerModalityRow[] = [
-    mkPower('raw_scalp_resting_i_lr', rK1.iScalpLr, rK0.iScalpLr, sdScalp),
-    mkPower('eloreta_source_resting_i_lr', rK1.iEloretaLr, rK0.iEloretaLr, sdEloreta),
-    mkPower('lateralized_tms_eeg_pci_l_to_r', rK1.pciLToRModel, rK0.pciLToRModel, sdPci),
-    mkPower('direct_intracranial_ecog_i_lr', rK1.iCortLr, rK0.iCortLr, sdEcog),
+    mkPower('raw_scalp_resting_i_lr', rK1.iScalpLr, rK0.iScalpLr, empScalpMean, empScalpSd),
+    mkPower(
+      'eloreta_source_resting_i_lr',
+      rK1.iEloretaLr,
+      rK0.iEloretaLr,
+      empEloretaMean,
+      empEloretaSd,
+    ),
+    mkPower(
+      'lateralized_tms_eeg_pci_l_to_r',
+      rK1.pciLToRModel,
+      rK0.pciLToRModel,
+      empPciMean,
+      empPciSd,
+    ),
+    mkPower('direct_intracranial_ecog_i_lr', rK1.iCortLr, rK0.iCortLr, empEcogMean, empEcogSd),
   ]
 
   return {
@@ -1842,6 +2105,7 @@ export function runIntracranialEcogAuditTS(
       ds5620Source: {
         rawMeanAwakeBInt: meanArr(p2aRawAwBInt),
         rawMeanPropBInt: meanArr(p2aRawPrBInt),
+        rawMeanAwakeILr: meanArr(p2aRawAwILr),
         carMeanAwakeBInt: meanArr(p2aCarAwBInt),
         eloretaMeanAwakeBInt: meanArr(p2aSrcAwBInt),
         eloretaMeanPropBInt: meanArr(p2aSrcPrBInt),
@@ -1860,11 +2124,11 @@ export function runIntracranialEcogAuditTS(
         meanAwakePciFull: meanArr(pciAwFull),
         meanPropPciFull: meanArr(pciPrFull),
         dropCountFull: pciAwFull.filter((a, i) => a > pciPrFull[i]!).length,
-        rocAucFull: rocAucPaired(pciAwFull, pciPrFull),
+        rocAucMannWhitneyFull: rocAucMannWhitney(pciAwFull, pciPrFull),
         meanAwakePci40ms: meanArr(pciAw40),
         meanPropPci40ms: meanArr(pciPr40),
         dropCount40ms: pciAw40.filter((a, i) => a > pciPr40[i]!).length,
-        rocAuc40ms: rocAucPaired(pciAw40, pciPr40),
+        rocAucMannWhitney40ms: rocAucMannWhitney(pciAw40, pciPr40),
         meanAwakePciClean10: meanArr(pciAwClean10),
         meanPropPciClean10: meanArr(pciPrClean10),
         corrDeltaPciVsDeltaEloretaMargin: pearsonR(overlapDeltaPci, overlapDeltaSrcMargin),
@@ -1897,9 +2161,13 @@ export function runIntracranialEcogAuditTS(
         subjectCount: p2dRawBInt.length,
         cleanScalpTrials: d3751CleanTrials,
         rawMeanBaseBInt: meanArr(p2dRawBInt),
+        carMeanBaseBInt: meanArr(p2dCarBInt),
         eloretaMeanBaseBInt: meanArr(p2dSrcBInt),
         rawMeanBaseILr: meanArr(p2dRawILr),
+        carMeanBaseILr: meanArr(p2dCarILr),
         eloretaMeanBaseILr: meanArr(p2dSrcILr),
+        minCholeskyDiagCar: d3751MinCholCar,
+        wilcoxonRawMinusEloretaBaseILr: wilcoxonSignedRank(diffVec(p2dRawILr, p2dSrcILr)),
         meanBehRValAro: meanArr(d3751BehR),
         meanBehVif: meanArr(d3751BehVif),
         meanFaaBetaVal: meanArr(d3751FaaBVal),

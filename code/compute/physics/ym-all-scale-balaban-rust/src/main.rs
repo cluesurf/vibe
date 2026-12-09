@@ -446,9 +446,10 @@ struct ContinuousBzCertResult {
     discrete_volumes_checked: Vec<(usize, f64, f64)>,
 }
 
-/// Certifies uniform-in-volume (|Lambda| -> infinity) positive definiteness across the ENTIRE
-/// continuous 4D D_4 Brillouin zone B(D_4) = {|k_i| + |k_j| <= pi} by exact 384-fold B_4 symmetry
-/// reduction to the 4-simplex Delta_{D_4} = {0 <= k_0 <= k_1 <= k_2 <= k_3, k_2 + k_3 <= pi}.
+/// Certifies uniform-in-volume (|Lambda| -> infinity) positive definiteness across 100% of the
+/// true continuous 4D D_4 Brillouin zone B_true(D_4) = {|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi}
+/// (24-cell, volume 8 pi^4) by exact 384-fold B_4 symmetry reduction to the fundamental 4-simplex
+/// Delta_{D_4} = {0 <= k_0 <= k_1 <= k_2 <= k_3 <= pi, k_0 + k_1 + k_2 + k_3 <= 2 pi} (volume pi^4 / 48).
 fn certify_continuous_bz_balaban_iv(
     c_inf_target: f64,
     c_uv_target: f64,
@@ -461,6 +462,8 @@ fn certify_continuous_bz_balaban_iv(
     let pi_v = pi_iv();
     let half_pi_lo = pi_v.scale_exact_pow2(0.5).lo;
     let pi_hi = pi_v.hi;
+    let two_pi_hi = pi_v.scale_exact_pow2(2.0).hi;
+    let two_thirds_pi_hi = Iv::point(2.0).mul(pi_v).div(Iv::point(3.0)).hi;
     let gamma_f = 8.0f64;
     let alpha_g_f = 3.0f64;
     let gamma_iv = Iv::point(gamma_f);
@@ -673,13 +676,28 @@ fn certify_continuous_bz_balaban_iv(
     };
 
     // --- 1A. Full Continuous BZ Certification of K_fluct(k) >= c_inf_target ---
-    // Seed boxes from 4-level initial split of [0, pi/2]^3 x [0, pi] intersected with Delta_{D_4}
-    let mut fluct_seeds: Vec<([f64; 4], [f64; 4], usize)> =
-        vec![([0.0, 0.0, 0.0, 0.0], [pi_hi * 0.5, pi_hi * 0.5, pi_hi * 0.5, pi_hi], 0)];
+    // Seed boxes from 6-level initial split of exact bounding box
+    // [0, pi/2] x [0, 2*pi/3] x [0, pi] x [0, pi] intersected with Delta_{D_4}
+    let outside_simplex = |lo: &[f64; 4], hi: &[f64; 4]| -> bool {
+        if lo[0] > hi[1] || lo[1] > hi[2] || lo[2] > hi[3] || lo[3] > pi_hi {
+            return true;
+        }
+        let sum_lo = Iv::point(lo[0])
+            .add(Iv::point(lo[1]))
+            .add(Iv::point(lo[2]))
+            .add(Iv::point(lo[3]))
+            .lo;
+        sum_lo > two_pi_hi
+    };
+    let mut fluct_seeds: Vec<([f64; 4], [f64; 4], usize)> = vec![(
+        [0.0, 0.0, 0.0, 0.0],
+        [pi_hi * 0.5, two_thirds_pi_hi, pi_hi, pi_hi],
+        0,
+    )];
     for _ in 0..6 {
         let mut next = Vec::with_capacity(fluct_seeds.len() * 2);
         for (lo, hi, depth) in fluct_seeds {
-            if lo[0] > hi[1] || lo[1] > hi[2] || lo[2] > hi[3] || lo[2] + lo[3] > pi_hi {
+            if outside_simplex(&lo, &hi) {
                 continue;
             }
             let mut best_dim = 0usize;
@@ -732,7 +750,7 @@ fn certify_continuous_bz_balaban_iv(
                             if fail_atom.load(Ordering::Relaxed) {
                                 break;
                             }
-                            if lo[0] > hi[1] || lo[1] > hi[2] || lo[2] > hi[3] || lo[2] + lo[3] > pi_hi {
+                            if outside_simplex(&lo, &hi) {
                                 continue;
                             }
                             let cnt = visited_atom.fetch_add(1, Ordering::Relaxed) + 1;
@@ -835,12 +853,7 @@ fn certify_continuous_bz_balaban_iv(
                             if fail_atom.load(Ordering::Relaxed) {
                                 break;
                             }
-                            if lo[0] > hi[1]
-                                || lo[1] > hi[2]
-                                || lo[2] > hi[3]
-                                || lo[2] + lo[3] > pi_hi
-                                || hi[2] + hi[3] < half_pi_lo
-                            {
+                            if outside_simplex(&lo, &hi) || hi[2] + hi[3] < half_pi_lo {
                                 continue;
                             }
                             let cnt = visited_atom.fetch_add(1, Ordering::Relaxed) + 1;
@@ -900,18 +913,18 @@ fn certify_continuous_bz_balaban_iv(
         )
     };
 
-    // Multi-volume discrete torus verification across L = 4, 8 (and L = 16 B_4 simplex):
-    // verifies discrete modes on D_4 / (L D_4) all strictly satisfy the continuous-BZ floor!
+    // Multi-volume discrete torus verification across L = 4, 8, 16 over 100% of B_true(D_4) simplex:
+    // verifies discrete modes with 0 <= i0 <= i1 <= i2 <= i3 <= L and i0 + i1 + i2 + i3 <= 2 * L
+    // all strictly satisfy the continuous-BZ floor!
     let mut discrete_volumes_checked = Vec::new();
     for &l_vol in &[4usize, 8usize, 16usize] {
         let mut min_fluct_piv = f64::INFINITY;
         let mut min_uv_piv = f64::INFINITY;
-        let half_l = l_vol / 2;
-        for i0 in 0..=half_l {
-            for i1 in i0..=half_l {
-                for i2 in i1..=half_l {
+        for i0 in 0..=l_vol {
+            for i1 in i0..=l_vol {
+                for i2 in i1..=l_vol {
                     for i3 in i2..=l_vol {
-                        if i2 + i3 > l_vol {
+                        if i0 + i1 + i2 + i3 > 2 * l_vol {
                             continue;
                         }
                         let k_iv = [
@@ -1235,9 +1248,11 @@ fn evaluate_all_scale_rg_trajectory_iv(
     let ln2_iv = ln_iv_pos(Iv::point(2.0));
     let alpha_rg = 0.5f64;
     let c_bch = (8.0f64 / 3.0).sqrt() + 1.0; // > 2.633
-    let two_n = Iv::point((2 * n_colors) as f64);
-    let g_star_sq_iv = two_n.div(Iv::point(beta_uv_star));
-    let g_0_sq_iv = two_n.div(Iv::point(beta_0_ir));
+    // Exact D_4 coupling normalization: by Theorem 4 (sum_{p=1}^{32} (Sigma_p^{mu nu})^2 = 4)
+    // and D_4 site covolume 2 a^4, S_W^{D4} = (beta g^2 / N) S_YM, so g^2 = N / beta.
+    let n_iv = Iv::point(n_colors as f64);
+    let g_star_sq_iv = n_iv.div(Iv::point(beta_uv_star));
+    let g_0_sq_iv = n_iv.div(Iv::point(beta_0_ir));
 
     // Exact 1-loop IR blocking horizon k_max(beta_0):
     // g_k^2 = g_0^2 / (1 - 2 b_0 g_0^2 k ln 2) <= g_*^2  <=>  2 b_0 k ln 2 <= 1/g_0^2 - 1/g_*^2
@@ -1708,14 +1723,13 @@ fn certify_s3_k3_sharp_sup_iv(r_max: f64, n_sub: usize) -> S3K3SharpSup {
 }
 
 /// Pure outward-rounded alpha_{13}(beta, r_max) on S^3 upgraded with:
-/// (1) Bhatia-Davis + midpoint dual-shift bounded-density covariance factor Phi_sharp(omega, 3, 1 + A(kappa)),
+/// (1) Bhatia-Davis + midpoint dual-shift bounded-density covariance factor Phi_sharp(omega, mu_floor, 1 + A(kappa)),
 /// (2) Exact pure-interval L^2(mu_lin) quadrature of (phi(rho) - sigma)^2 * (1 - t^2) on S^3
-///     using Holley-Stroock Var_mu(g_rem) <= exp(omega) * E_{mu_lin}[g_rem^2].
-fn certified_alpha13_su2_l2_iv(b_iv: Iv, r_max: f64, n_bins: usize) -> Iv {
+///     using Holley-Stroock Var_mu(g_rem) <= exp(omega) * E_{mu_lin}[g_rem^2] and certified mu_floor_iv.
+fn certified_alpha13_su2_l2_iv(b_iv: Iv, r_max: f64, n_bins: usize, mu_floor_iv: Iv) -> Iv {
     let one = Iv::ONE;
     let two = Iv::point(2.0);
-    let three = Iv::point(3.0);
-    let sqrt3 = three.sqrt();
+    let sqrt_mu_floor = mu_floor_iv.sqrt();
     let n_iv = Iv::point(n_bins as f64);
     let rmax_iv = Iv::point(r_max);
     let n_t = 48usize;
@@ -1773,7 +1787,7 @@ fn certified_alpha13_su2_l2_iv(b_iv: Iv, r_max: f64, n_bins: usize) -> Iv {
             bessel_ratio_iv(2, Iv::point(kappa_iv.hi)).hi
         };
         let g_max_iv = one.add(Iv::point(m_mean_hi));
-        let lin_factor_iv = phi1_bhatia_davis_sharp_iv(omega_iv, three, g_max_iv);
+        let lin_factor_iv = phi1_bhatia_davis_sharp_iv(omega_iv, mu_floor_iv, g_max_iv);
         let lin_term_iv = b_iv.mul(Iv::point(sigma_iv.hi)).mul(Iv::point(r_b.hi)).mul(lin_factor_iv);
 
         // Pure-Iv L^2(mu_lin) integral: E_{mu_lin}[(phi(rho) - sigma)^2 * (1 - t^2)]
@@ -1848,11 +1862,11 @@ fn certified_alpha13_su2_l2_iv(b_iv: Iv, r_max: f64, n_bins: usize) -> Iv {
         }
         assert!(den_l2_lo > 0.0, "S^3 L^2 quadrature denominator <= 0");
         let g_l2_hi = Iv::point(num_l2_hi).div(Iv::point(den_l2_lo)).sqrt().hi;
-        // Rigorous Holley-Stroock: sqrt(Var_mu(f) * Var_mu(g_rem)) <= (exp(omega) / sqrt(3)) * ||g_rem||_{L^2(mu_lin)}
+        // Rigorous Holley-Stroock: sqrt(Var_mu(f) * Var_mu(g_rem)) <= (exp(omega) / sqrt(mu_floor)) * ||g_rem||_{L^2(mu_lin)}
         let rem_term_iv = b_iv
             .mul(Iv::point(g_l2_hi))
             .mul(Iv::point(r_b.hi))
-            .mul(exp_om_iv.div(sqrt3));
+            .mul(exp_om_iv.div(sqrt_mu_floor));
         let ub = lin_term_iv.add(rem_term_iv).hi;
         if ub > max_ub {
             max_ub = ub;
@@ -1940,10 +1954,10 @@ fn evaluate_su2_bhatia_davis_iv(
         .div(denom_1)
         .add(da1_iv.mul(r_nl_iv).add(dr_nl_iv).div(denom_2));
 
-    let a13_7 = certified_alpha13_su2_l2_iv(b_iv, 7.0, a13_bins);
+    let mu_lin_iv = Iv::point(s3_mu_floor);
+    let a13_7 = certified_alpha13_su2_l2_iv(b_iv, 7.0, a13_bins, mu_lin_iv);
     let amp12 = one.sub(c_iv).div(one.sub(three.mul(c_iv)));
     let amp16 = one.sub(c_iv).div(one.sub(four.mul(c_iv)));
-    let mu_lin_iv = Iv::point(s3_mu_floor);
     let l_phi = c_iv.div(one.sub(c_iv.sq())).mul(b_iv).mul(r2_8b.add(c_iv));
     let l_c0 = b_iv.mul(c_iv);
     let k3_iv = Iv::new(0.0, k3_sup_hi);
@@ -3438,9 +3452,9 @@ fn main() {
     // PART 1: Infinite-Volume Continuous-BZ Balaban Certification, F_1-Absorbed beta_UV & All-Scale RG
     // ---------------------------------------------------------------------------------------------
     let (c_inf_target, c_uv_target, bz_max_boxes) = if is_smoke {
-        (1.80, 0.68, 300_000)
+        (1.80, 0.68, 1_000_000)
     } else {
-        (2.00, 0.70, 800_000)
+        (2.00, 0.70, 2_500_000)
     };
     let bz_cert = certify_continuous_bz_balaban_iv(c_inf_target, c_uv_target, bz_max_boxes);
     assert!(bz_cert.certified, "Continuous Brillouin-zone pure-Iv Cholesky certification failed");
@@ -3760,7 +3774,7 @@ fn main() {
     };
     let fmt_rg = |r: &AllScaleRgTrajectory| -> String {
         format!(
-            "{{\"n_colors\":{},\"b0_iv\":{},\"alpha_rg\":{},\"c_bch\":{},\"delta_star\":{},\"beta_uv_star\":{},\"g_star_sq\":{},\"beta_0_ir_example\":{},\"k_max_ir_blocking\":{},\"uv_g_sq_k0\":{},\"uv_g_sq_k50\":{},\"uv_g_sq_k200\":{},\"uv_delta_k0\":{},\"uv_delta_k50\":{},\"uv_delta_k200\":{},\"inductive_invariant_holds_all_k\":{},\"ir_max_delta_within_star\":{}}}",
+            "{{\"n_colors\":{},\"d4_coupling_normalization\":\"g_sq = N / beta\",\"conditional_postulated_alpha_rg\":true,\"rg_scope\":\"algebraic conditional RG recursion under postulated contraction factor alpha_rg = 0.5\",\"b0_iv\":{},\"alpha_rg\":{},\"c_bch\":{},\"delta_star\":{},\"beta_uv_star\":{},\"g_star_sq\":{},\"beta_0_ir_example\":{},\"k_max_ir_blocking\":{},\"uv_g_sq_k0\":{},\"uv_g_sq_k50\":{},\"uv_g_sq_k200\":{},\"uv_delta_k0\":{},\"uv_delta_k50\":{},\"uv_delta_k200\":{},\"conditional_recursion_invariant_holds_all_k\":{},\"ir_max_delta_within_star\":{}}}",
             r.n_colors,
             fmt_iv(r.b0_iv),
             fmt_f64(r.alpha_rg),
@@ -3878,12 +3892,13 @@ fn main() {
   "elapsed_sec": {},
   "epistemic_boundaries": {{
     "infinite_volume_continuous_bz_balaban_certified": {},
-    "all_scale_inductive_rg_contraction_certified": {},
+    "conditional_algebraic_rg_recursion_verified": {},
     "f1_absorbed_beta_uv_strictly_below_v216": {},
     "su2_strong_coupling_strictly_past_0335": {},
     "su3_strong_coupling_strictly_past_0612": {},
     "live_wilson_flow_monotone_and_thermalized": {},
     "delta27_first_order_negative_control_detected": {},
+    "unconditional_nonabelian_balaban_inductive_rg_proved": false,
     "a_bg_nonzero_balaban_closed": false,
     "intermediate_crossover_unconditionally_bridged": false,
     "continuum_4d_ym_mass_gap_proved": false
@@ -3898,6 +3913,7 @@ fn main() {
   }},
   "part1_all_scale_balaban_and_continuous_bz": {{
     "continuous_bz_certification": {{
+      "bz_domain": "B_true(D_4) = {{|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi}}",
       "certified": {},
       "b4_symmetry_order": {},
       "gamma_blocking": {},
@@ -3923,8 +3939,8 @@ fn main() {
     "su2_uv_inf_bz_1pct": {},
     "su3_uv_inf_bz_10pct": {},
     "su3_uv_inf_bz_1pct": {},
-    "su2_all_scale_rg_trajectory": {},
-    "su3_all_scale_rg_trajectory": {}
+    "su2_conditional_rg_recursion": {},
+    "su3_conditional_rg_recursion": {}
   }},
   "part2_strong_coupling_push": {{
     "character_expansion_kp": {{
@@ -3976,6 +3992,8 @@ fn main() {
     "flow_steps": {},
     "smear_step": {},
     "c_ref": {},
+    "c_ref_note": "UV reference scale t_0^(0.03) is 10x smaller than standard Luscher c = 0.30 to avoid finite-volume wrap-around on L = 4 and 6",
+    "sigma_creutz_area_note": "sigma_creutz is per elementary D_4 A_2 rhombus area sqrt(3) a^2 so physical continuum-area string tension is sigma_phys = sigma_creutz / sqrt(3)",
     "d4_bivector_isotropy_sum": 4,
     "total_flow_monotone_violations": {},
     "max_hot_cold_sigma": {},
@@ -4113,7 +4131,7 @@ mod tests {
 
     #[test]
     fn test_continuous_bz_balaban_fluctuation_and_uv_shell_iv() {
-        let cert = certify_continuous_bz_balaban_iv(2.00, 0.70, 200_000);
+        let cert = certify_continuous_bz_balaban_iv(2.00, 0.70, 2_500_000);
         assert!(cert.certified);
         assert!(cert.fluct_min_iv_pivot_lo > 0.0);
         assert!(cert.uv_min_iv_pivot_lo > 0.0);

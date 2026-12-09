@@ -814,21 +814,44 @@ fn repair_meta_syndrome_scratch(code: &HomologicalProduct4DCode, sc: &mut Single
         }
     }
 
-    // Pass 2: Exact unique endpoint repair for copy-1 checks (r0 + t) in B_2 x B*_1:
-    // Each check z = i * r + r0 + t has unique weight-1 column at meta-check r_id = i * s + t with coeff 2.
-    // All weight >= 2 faults (copy-0 in B_2 x B*_1 and all B_1 x B*_2 checks) were already handled in Pass 1.
+    // Pass 2: Locally isolated copy-1 endpoint repair ONLY.
+    // Never dump unresolved high-density multi-check syndromes onto copy-1 checks:
+    // only flip z1 = i * r + r0 + t when r_id = i * s + t has zero active ring neighbors
+    // AND zero active co-incident (1,2) meta-checks in the post-Pass-1 meta_syn.
+    let off_c3_12 = code.m * code.r;
     for i in 0..code.m {
         let r_base = i * code.s;
         let z_base = i * code.r;
         for t in 0..code.r0 {
             let r_id = r_base + t;
             let st = sc.meta_syn[r_id];
-            if st != 0 {
+            if st == 0 {
+                continue;
+            }
+            let r_prev = r_base + (t + code.r0 - 1) % code.r0;
+            let r_next = r_base + (t + 1) % code.r0;
+            if sc.meta_syn[r_prev] != 0 || sc.meta_syn[r_next] != 0 {
+                continue;
+            }
+            let mut isolated = true;
+            for &(z, _) in &code.mz_rows[r_id] {
+                if z >= off_c3_12 {
+                    for &(r2, _) in &code.mz_cols[z] {
+                        if r2 != r_id && sc.meta_syn[r2] != 0 {
+                            isolated = false;
+                            break;
+                        }
+                    }
+                    if !isolated {
+                        break;
+                    }
+                }
+            }
+            if isolated {
                 // Coeff is 2 mod 3, inv(2) = 2: delta = (2 * st) % 3 = (3 - st) % 3
                 let z1 = z_base + code.r0 + t;
                 let delta = (3 - st) % 3;
                 sc.m_hat[z1] = (sc.m_hat[z1] + delta) % 3;
-                sc.meta_syn[r_id] = 0;
             }
         }
     }
@@ -1252,16 +1275,25 @@ struct PolyQldpcReport {
     poly_fit_alpha: f64,
     congruence_log_fit_alpha: f64,
     constant_rate_exact: f64,
+    base_family_asymptotic_ceiling: usize,
+    is_pre_asymptotic_finite_benchmark: bool,
+    sub_threshold_zero_failure_ceiling: f64,
+    genuine_crossing_observed: bool,
     crossing_low_p: f64,
     crossing_high_p: f64,
 }
 
 fn run_part1_poly_qldpc(smoke: bool) -> PolyQldpcReport {
+    // Finite pre-asymptotic 4-rung benchmark using 2x3 quasi-negacyclic GF(3) base codes.
+    // Note: Fixed-size 2x3 polynomial base matrices with row weights (2,2,1) and (1,2,2) have
+    // a MacKay-Davey-Smarandache-Vontobel Cramer-minor ceiling d_cl <= 17 = O(1) for all k_cl >= 1;
+    // asymptotic d = Theta(n^{1/2}) follows from Kunneth conditional on substituting an asymptotic
+    // linear-distance (d_cl = Omega(m)) O(1)-sparse expander classical LDPC base family.
     let tower_specs: [(usize, [usize; 5]); 4] = [
-        (2, [1, 0, 0, 0, 1]), // m=6,  n=244,  k=4,  d=3
-        (3, [1, 0, 1, 0, 1]), // m=9,  n=549,  k=9,  d=4
-        (4, [1, 0, 0, 0, 1]), // m=12, n=976,  k=16, d=6
-        (5, [1, 0, 1, 3, 4]), // m=15, n=1525, k=25, d=8
+        (2, [1, 0, 0, 0, 1]), // m=6,  n=116, k=4,  d=3
+        (3, [1, 0, 1, 0, 1]), // m=9,  n=261, k=9,  d=4
+        (4, [1, 0, 0, 0, 1]), // m=12, n=464, k=16, d=6
+        (5, [1, 0, 1, 3, 4]), // m=15, n=725, k=25, d=8
     ];
     let p_grid = [0.002_f64, 0.005, 0.010, 0.020, 0.040, 0.070];
     let trials = if smoke { 40u64 } else { 100u64 };
@@ -1292,15 +1324,29 @@ fn run_part1_poly_qldpc(smoke: bool) -> PolyQldpcReport {
         .collect();
     let congruence_log_fit_alpha = ols_slope(&xs_cong, &ys_cong);
 
-    // Detect crossing bracket between smallest rung (m=6) and largest rung (m=15)
+    // Highest p where all 4 rungs achieve 0/N logical failures
+    let mut sub_threshold_zero_failure_ceiling = 0.0_f64;
+    for j in 0..p_grid.len() {
+        if rungs.iter().all(|r| r.points[j].failures == 0) {
+            sub_threshold_zero_failure_ceiling = p_grid[j];
+        } else {
+            break;
+        }
+    }
+
+    // Require a GENUINE crossing: fail_rate(large) < fail_rate(small) with failures(small) > 0
+    // followed by fail_rate(large) > fail_rate(small). Never claim a crossing from 0 <= 0.
     let r_small = &rungs[0];
     let r_large = &rungs[3];
-    let mut crossing_low_p = p_grid[0];
-    let mut crossing_high_p = p_grid[p_grid.len() - 1];
+    let mut genuine_crossing_observed = false;
+    let mut crossing_low_p = 0.0_f64;
+    let mut crossing_high_p = 0.0_f64;
     for j in 0..(p_grid.len() - 1) {
-        if r_large.points[j].fail_rate <= r_small.points[j].fail_rate
+        if r_small.points[j].failures > 0
+            && r_large.points[j].fail_rate < r_small.points[j].fail_rate
             && r_large.points[j + 1].fail_rate > r_small.points[j + 1].fail_rate
         {
+            genuine_crossing_observed = true;
             crossing_low_p = p_grid[j];
             crossing_high_p = p_grid[j + 1];
             break;
@@ -1313,6 +1359,10 @@ fn run_part1_poly_qldpc(smoke: bool) -> PolyQldpcReport {
         poly_fit_alpha,
         congruence_log_fit_alpha,
         constant_rate_exact: 1.0 / 29.0,
+        base_family_asymptotic_ceiling: 17,
+        is_pre_asymptotic_finite_benchmark: true,
+        sub_threshold_zero_failure_ceiling,
+        genuine_crossing_observed,
         crossing_low_p,
         crossing_high_p,
     }
@@ -1650,7 +1700,9 @@ fn run_part2_loopy_kms_bounds() -> LoopyKmsBoundsReport {
     let delta_wall = 24usize;
     let dual_branching = 23usize;
     let mu_dfs = (4 * delta_wall) as f64; // 96.0
-    let mu_fc = 24.0_f64 * (24.0_f64 / 23.0_f64).powi(23); // 63.840477...
+    let mu_fc = 24.0_f64 * (24.0_f64 / 23.0_f64).powi(23); // 63.87480284733071
+    // Known {3,4,3,4} dual-graph edge-isoperimetric lower constant (Peierls ray-exit k < n
+    // and minimum cutset area n_0 = 24 only require hyperbolic Cheeger h_E({3,4,3,4}) >= 1).
     let h_edge_lower = 12.55_f64;
 
     let r_target = 0.75_f64; // 3/4 -> exact tail bound 112 * (3/4)^24 = 0.11240... < 1/8
@@ -1821,9 +1873,27 @@ struct SpinGraph {
     triangles: usize,
     ridge_four_cycles_per_site: usize,
     total_ridge_four_cycles: usize,
+    total_four_cycles_per_site: usize,
+    unique_dist2_neighbors: usize,
+    injectivity_radius_3434: usize,
     max_nontriv_eig: i32,
     spectral_gap: f64,
     is_cover_of_m64: bool,
+}
+
+fn count_local_four_cycles_and_dist2(neighbors: &[[usize; 24]], dist: &[usize]) -> (usize, usize) {
+    let n = neighbors.len();
+    let mut common = vec![0usize; n];
+    for &u in &neighbors[0] {
+        for &w in &neighbors[u] {
+            if w != 0 {
+                common[w] += 1;
+            }
+        }
+    }
+    let total_four_cycles: usize = common.iter().map(|&c| c * c.saturating_sub(1) / 2).sum();
+    let unique_dist2 = dist.iter().filter(|&&d| d == 2).count();
+    (total_four_cycles, unique_dist2)
 }
 
 fn verify_and_build_cayley_graph(name: &str, dim: usize, colors: &[usize; 24]) -> SpinGraph {
@@ -1859,7 +1929,9 @@ fn verify_and_build_cayley_graph(name: &str, dim: usize, colors: &[usize; 24]) -
         }
     }
 
-    // Count verified commuting ridge 4-cycles per site (r_a . r_b = 1)
+    // Count verified commuting ridge-labeled 4-cycles per site (r_a . r_b = 1).
+    // Note: in abelian Z_2^dim ALL C(24,2)=276 generator pairs commute plus accidental 4-tuples,
+    // so total undirected 4-cycles per vertex vastly exceed 96 (injectivity radius = 1).
     let mut comm_pairs = Vec::new();
     for a in 0..24 {
         for b in (a + 1)..24 {
@@ -1896,7 +1968,7 @@ fn verify_and_build_cayley_graph(name: &str, dim: usize, colors: &[usize; 24]) -
     }
     let spectral_gap = (24.0 - (max_nontriv_eig as f64)) / 24.0;
 
-    // Exact BFS from 0 to find maximum-distance antipode shift
+    // Exact BFS from 0 to find maximum-distance antipode shift and unique dist-2 count
     let mut dist = vec![usize::MAX; n];
     dist[0] = 0;
     let mut q = vec![0usize];
@@ -1912,6 +1984,18 @@ fn verify_and_build_cayley_graph(name: &str, dim: usize, colors: &[usize; 24]) -
         }
     }
     assert_eq!(q.len(), n, "Graph must be connected");
+    let (total_four_cycles_per_site, unique_dist2_neighbors) =
+        count_local_four_cycles_and_dist2(&neighbors, &dist);
+    let injectivity_radius_3434 = if triangles == 0 {
+        if unique_dist2_neighbors == 456 && total_four_cycles_per_site == 96 {
+            2
+        } else {
+            1
+        }
+    } else {
+        0
+    };
+
     let mut max_d = 0usize;
     let mut anti_shift = 0usize;
     for u in 0..n {
@@ -1934,6 +2018,9 @@ fn verify_and_build_cayley_graph(name: &str, dim: usize, colors: &[usize; 24]) -
         triangles,
         ridge_four_cycles_per_site: 96,
         total_ridge_four_cycles: (n * 96) / 4,
+        total_four_cycles_per_site,
+        unique_dist2_neighbors,
+        injectivity_radius_3434,
         max_nontriv_eig,
         spectral_gap,
         is_cover_of_m64,
@@ -1967,7 +2054,47 @@ fn build_d4_flat_graph(l: usize) -> SpinGraph {
             }
         }
     }
-    // BFS distance to antipode[0]
+    // Dynamic triangle count per site
+    let mut is_nb0 = vec![false; n];
+    for &u in &neighbors[0] {
+        is_nb0[u] = true;
+    }
+    let mut tri_twice = 0usize;
+    for &u in &neighbors[0] {
+        for &v in &neighbors[u] {
+            if is_nb0[v] {
+                tri_twice += 1;
+            }
+        }
+    }
+    let triangles = tri_twice / 2;
+
+    // Exact 4D DFT spectrum over (Z / L Z)^4 \ {0}
+    let two_pi_over_l = 2.0 * std::f64::consts::PI / (l as f64);
+    let mut max_nontriv_eig = 0i32;
+    for k0 in 0..li {
+        for k1 in 0..li {
+            for k2 in 0..li {
+                for k3 in 0..li {
+                    if k0 == 0 && k1 == 0 && k2 == 0 && k3 == 0 {
+                        continue;
+                    }
+                    let mut sum = 0.0_f64;
+                    for r in &roots_basis {
+                        let dot = (k0 * r[0] + k1 * r[1] + k2 * r[2] + k3 * r[3]) as f64;
+                        sum += (two_pi_over_l * dot).cos();
+                    }
+                    let ev = sum.abs().round() as i32;
+                    if ev > max_nontriv_eig {
+                        max_nontriv_eig = ev;
+                    }
+                }
+            }
+        }
+    }
+    let spectral_gap = (24.0 - (max_nontriv_eig as f64)) / 24.0;
+
+    // BFS distance to antipode[0] and exact dist-2 / 4-cycle count
     let mut dist = vec![usize::MAX; n];
     dist[0] = 0;
     let mut q = vec![0usize];
@@ -1983,6 +2110,8 @@ fn build_d4_flat_graph(l: usize) -> SpinGraph {
         }
     }
     let anti_d = dist[antipode[0]];
+    let (total_four_cycles_per_site, unique_dist2_neighbors) =
+        count_local_four_cycles_and_dist2(&neighbors, &dist);
 
     SpinGraph {
         name: "d4_flat_256".to_string(),
@@ -1990,11 +2119,14 @@ fn build_d4_flat_graph(l: usize) -> SpinGraph {
         neighbors,
         antipode,
         antipode_distance: anti_d,
-        triangles: 96, // D_4 has triangles (flat kissing geometry)
+        triangles,
         ridge_four_cycles_per_site: 0,
         total_ridge_four_cycles: 0,
-        max_nontriv_eig: 8,
-        spectral_gap: 16.0 / 24.0,
+        total_four_cycles_per_site,
+        unique_dist2_neighbors,
+        injectivity_radius_3434: 0,
+        max_nontriv_eig,
+        spectral_gap,
         is_cover_of_m64: false,
     }
 }
@@ -2060,6 +2192,9 @@ struct GraphMcSweep {
     triangles: usize,
     ridge_four_cycles_per_site: usize,
     total_ridge_four_cycles: usize,
+    total_four_cycles_per_site: usize,
+    unique_dist2_neighbors: usize,
+    injectivity_radius_3434: usize,
     max_nontriv_eig: i32,
     spectral_gap: f64,
     is_cover_of_m64: bool,
@@ -2094,6 +2229,16 @@ fn run_graph_mc_sweep(
         } else {
             1.0 - (-beta).exp()
         };
+        // Precompute exact exp(-beta * de) lookup tables for Metropolis inner loop
+        let mut ising_exp = [0.0_f64; 49];
+        for de in 1..=48 {
+            ising_exp[de] = (-(beta * (de as f64))).exp();
+        }
+        let mut potts_exp = [0.0_f64; 25];
+        for de in 1..=24 {
+            potts_exp[de] = (-(beta * (de as f64))).exp();
+        }
+
         let mut chain_m = Vec::with_capacity(n_chains);
         let mut chain_chi = Vec::with_capacity(n_chains);
         let mut chain_u4 = Vec::with_capacity(n_chains);
@@ -2132,7 +2277,7 @@ fn run_graph_mc_sweep(
                             nb_sum += if spins[v] == 0 { 1 } else { -1 };
                         }
                         let de = 2 * su * nb_sum;
-                        if de <= 0 || rng.next_unit() < (-(beta * (de as f64))).exp() {
+                        if de <= 0 || rng.next_unit() < ising_exp[de as usize] {
                             spins[u] ^= 1;
                         }
                     }
@@ -2151,7 +2296,7 @@ fn run_graph_mc_sweep(
                             }
                         }
                         let de = same_old - same_new;
-                        if de <= 0 || rng.next_unit() < (-(beta * (de as f64))).exp() {
+                        if de <= 0 || rng.next_unit() < potts_exp[de as usize] {
                             spins[u] = prop_s;
                         }
                     }
@@ -2304,6 +2449,9 @@ fn run_graph_mc_sweep(
         triangles: graph.triangles,
         ridge_four_cycles_per_site: graph.ridge_four_cycles_per_site,
         total_ridge_four_cycles: graph.total_ridge_four_cycles,
+        total_four_cycles_per_site: graph.total_four_cycles_per_site,
+        unique_dist2_neighbors: graph.unique_dist2_neighbors,
+        injectivity_radius_3434: graph.injectivity_radius_3434,
         max_nontriv_eig: graph.max_nontriv_eig,
         spectral_gap: graph.spectral_gap,
         is_cover_of_m64: graph.is_cover_of_m64,
@@ -2314,10 +2462,28 @@ fn run_graph_mc_sweep(
 }
 
 #[derive(Clone, Debug)]
+struct BinderCrossingReport {
+    point_low_beta: f64,
+    point_high_beta: f64,
+    resolved_low_beta: f64,
+    resolved_high_beta: f64,
+    diff_at_resolved_low: f64,
+    err_at_resolved_low: f64,
+    z_at_resolved_low: f64,
+    diff_at_resolved_high: f64,
+    err_at_resolved_high: f64,
+    z_at_resolved_high: f64,
+    statistically_resolved: bool,
+}
+
+#[derive(Clone, Debug)]
 struct CompactQuotientMcReport {
     beta_f_exact_analytic_pinch_open: bool,
+    non_abelian_radius2_quotient_open: bool,
     ising_sweeps: Vec<GraphMcSweep>,
     potts3_sweeps: Vec<GraphMcSweep>,
+    ising_binder_crossing: BinderCrossingReport,
+    potts3_binder_crossing: BinderCrossingReport,
     ising_binder_crossing_low_beta: f64,
     ising_binder_crossing_high_beta: f64,
     potts3_binder_crossing_low_beta: f64,
@@ -2326,15 +2492,77 @@ struct CompactQuotientMcReport {
     m512_ising_peierls_sat_corr: f64,
 }
 
-fn find_binder_crossing(small: &GraphMcSweep, large: &GraphMcSweep) -> (f64, f64) {
-    for j in 0..(small.points.len() - 1) {
+fn analyze_binder_crossing(small: &GraphMcSweep, large: &GraphMcSweep) -> BinderCrossingReport {
+    let n = small.points.len();
+    let mut point_lo_idx = 0usize;
+    let mut point_hi_idx = n - 1;
+    for j in 0..(n - 1) {
         let d0 = large.points[j].binder_u4 - small.points[j].binder_u4;
         let d1 = large.points[j + 1].binder_u4 - small.points[j + 1].binder_u4;
         if d0 <= 0.0 && d1 >= 0.0 {
-            return (small.points[j].beta, small.points[j + 1].beta);
+            point_lo_idx = j;
+            point_hi_idx = j + 1;
+            break;
         }
     }
-    (small.points[0].beta, small.points[small.points.len() - 1].beta)
+    let point_low_beta = small.points[point_lo_idx].beta;
+    let point_high_beta = small.points[point_hi_idx].beta;
+
+    // Statistically resolved > 2 sigma bracket:
+    // Find the tightest pair (lo_idx < hi_idx) with z(lo_idx) < -2.0 and z(hi_idx) > +2.0
+    let mut diffs = Vec::with_capacity(n);
+    let mut errs = Vec::with_capacity(n);
+    let mut zs = Vec::with_capacity(n);
+    for j in 0..n {
+        let d = large.points[j].binder_u4 - small.points[j].binder_u4;
+        let e = (large.points[j].err_binder_u4.powi(2) + small.points[j].err_binder_u4.powi(2)).sqrt();
+        let z = if e > 1e-15 { d / e } else if d > 0.0 { 1e9 } else if d < 0.0 { -1e9 } else { 0.0 };
+        diffs.push(d);
+        errs.push(e);
+        zs.push(z);
+    }
+
+    let mut best_lo: Option<usize> = None;
+    let mut best_hi: Option<usize> = None;
+    for j in 0..n {
+        if zs[j] < -2.0 {
+            best_lo = Some(j);
+        }
+        if best_lo.is_some() && best_hi.is_none() && zs[j] > 2.0 {
+            best_hi = Some(j);
+            break;
+        }
+    }
+
+    if let (Some(li), Some(hi)) = (best_lo, best_hi) {
+        BinderCrossingReport {
+            point_low_beta,
+            point_high_beta,
+            resolved_low_beta: small.points[li].beta,
+            resolved_high_beta: small.points[hi].beta,
+            diff_at_resolved_low: diffs[li],
+            err_at_resolved_low: errs[li],
+            z_at_resolved_low: zs[li],
+            diff_at_resolved_high: diffs[hi],
+            err_at_resolved_high: errs[hi],
+            z_at_resolved_high: zs[hi],
+            statistically_resolved: true,
+        }
+    } else {
+        BinderCrossingReport {
+            point_low_beta,
+            point_high_beta,
+            resolved_low_beta: point_low_beta,
+            resolved_high_beta: point_high_beta,
+            diff_at_resolved_low: diffs[point_lo_idx],
+            err_at_resolved_low: errs[point_lo_idx],
+            z_at_resolved_low: zs[point_lo_idx],
+            diff_at_resolved_high: diffs[point_hi_idx],
+            err_at_resolved_high: errs[point_hi_idx],
+            z_at_resolved_high: zs[point_hi_idx],
+            statistically_resolved: false,
+        }
+    }
 }
 
 fn run_part3_compact_quotient_mc(smoke: bool) -> CompactQuotientMcReport {
@@ -2348,9 +2576,9 @@ fn run_part3_compact_quotient_mc(smoke: bool) -> CompactQuotientMcReport {
     let g_m512 = verify_and_build_cayley_graph("m512_3434", 9, &c512);
     let g_d4 = build_d4_flat_graph(4);
 
-    let n_chains = 4usize;
-    let therm = if smoke { 24usize } else { 50usize };
-    let meas = if smoke { 48usize } else { 100usize };
+    let n_chains = if smoke { 4usize } else { 6usize };
+    let therm = if smoke { 30usize } else { 45usize };
+    let meas = if smoke { 80usize } else { 150usize };
 
     let betas_ising = [0.025_f64, 0.040, 0.044, 0.050, 0.065, 0.120, 0.250];
     let betas_potts = [0.070_f64, 0.105, 0.120, 0.130, 0.155, 0.220, 0.600];
@@ -2366,13 +2594,20 @@ fn run_part3_compact_quotient_mc(smoke: bool) -> CompactQuotientMcReport {
     // Direct saturation verification above beta_Peierls = 2.7706 on M_512
     let sat_m512 = run_graph_mc_sweep(&g_m512, 2, &[2.80_f64], 2, 16, 24, 70_000);
 
-    let (ising_lo, ising_hi) = find_binder_crossing(&ising_m64, &ising_m512);
-    let (potts_lo, potts_hi) = find_binder_crossing(&potts_m64, &potts_m512);
+    let ising_binder_crossing = analyze_binder_crossing(&ising_m64, &ising_m512);
+    let potts3_binder_crossing = analyze_binder_crossing(&potts_m64, &potts_m512);
+    let ising_lo = ising_binder_crossing.resolved_low_beta;
+    let ising_hi = ising_binder_crossing.resolved_high_beta;
+    let potts_lo = potts3_binder_crossing.resolved_low_beta;
+    let potts_hi = potts3_binder_crossing.resolved_high_beta;
 
     CompactQuotientMcReport {
         beta_f_exact_analytic_pinch_open: true,
+        non_abelian_radius2_quotient_open: true,
         ising_sweeps: vec![ising_m64, ising_m512, ising_d4],
         potts3_sweeps: vec![potts_m64, potts_m512, potts_d4],
+        ising_binder_crossing,
+        potts3_binder_crossing,
         ising_binder_crossing_low_beta: ising_lo,
         ising_binder_crossing_high_beta: ising_hi,
         potts3_binder_crossing_low_beta: potts_lo,
@@ -2460,6 +2695,23 @@ fn serialize_peierls(p: &PeierlsModelBound) -> String {
     )
 }
 
+fn serialize_binder_crossing(b: &BinderCrossingReport) -> String {
+    format!(
+        "{{\"pointLowBeta\":{},\"pointHighBeta\":{},\"resolvedLowBeta\":{},\"resolvedHighBeta\":{},\"diffAtResolvedLow\":{},\"errAtResolvedLow\":{},\"zAtResolvedLow\":{},\"diffAtResolvedHigh\":{},\"errAtResolvedHigh\":{},\"zAtResolvedHigh\":{},\"statisticallyResolved\":{}}}",
+        fmt_f64(b.point_low_beta),
+        fmt_f64(b.point_high_beta),
+        fmt_f64(b.resolved_low_beta),
+        fmt_f64(b.resolved_high_beta),
+        fmt_f64(b.diff_at_resolved_low),
+        fmt_f64(b.err_at_resolved_low),
+        fmt_f64(b.z_at_resolved_low),
+        fmt_f64(b.diff_at_resolved_high),
+        fmt_f64(b.err_at_resolved_high),
+        fmt_f64(b.z_at_resolved_high),
+        b.statistically_resolved,
+    )
+}
+
 fn serialize_mc_sweep(g: &GraphMcSweep) -> String {
     let pts: Vec<String> = g
         .points
@@ -2482,7 +2734,7 @@ fn serialize_mc_sweep(g: &GraphMcSweep) -> String {
         })
         .collect();
     format!(
-        "{{\"graphName\":\"{}\",\"nSites\":{},\"qStates\":{},\"antipodeDistance\":{},\"triangles\":{},\"ridgeFourCyclesPerSite\":{},\"totalRidgeFourCycles\":{},\"maxNontrivEig\":{},\"spectralGap\":{},\"isCoverOfM64\":{},\"peakSuscBeta\":{},\"peakSuscValue\":{},\"points\":[{}]}}",
+        "{{\"graphName\":\"{}\",\"nSites\":{},\"qStates\":{},\"antipodeDistance\":{},\"triangles\":{},\"ridgeFourCyclesPerSite\":{},\"totalRidgeFourCycles\":{},\"totalFourCyclesPerSite\":{},\"uniqueDist2Neighbors\":{},\"injectivityRadius3434\":{},\"maxNontrivEig\":{},\"spectralGap\":{},\"isCoverOfM64\":{},\"peakSuscBeta\":{},\"peakSuscValue\":{},\"points\":[{}]}}",
         g.graph_name,
         g.n_sites,
         g.q_states,
@@ -2490,6 +2742,9 @@ fn serialize_mc_sweep(g: &GraphMcSweep) -> String {
         g.triangles,
         g.ridge_four_cycles_per_site,
         g.total_ridge_four_cycles,
+        g.total_four_cycles_per_site,
+        g.unique_dist2_neighbors,
+        g.injectivity_radius_3434,
         g.max_nontriv_eig,
         fmt_f64(g.spectral_gap),
         g.is_cover_of_m64,
@@ -2528,7 +2783,7 @@ fn serialize_full_json(
     let potts_mc_s: Vec<String> = p3.potts3_sweeps.iter().map(serialize_mc_sweep).collect();
 
     format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"polyQldpc\": {{\"rungs\":[{}],\"noMetaControl\":{},\"polyFitAlpha\":{},\"congruenceLogFitAlpha\":{},\"constantRateExact\":{},\"crossingLowP\":{},\"crossingHighP\":{}}},\n  \"loopyKmsBounds\": {{\"deltaWall\":{},\"dualBranching\":{},\"muDfs\":{},\"muFc\":{},\"hEdgeLower\":{},\"isingPeierls\":{},\"potts3Peierls\":{},\"cvmMobiusSq\":{},\"cvmMobiusEdge\":{},\"cvmMobiusVert\":{},\"z2IsingBetheBetaC\":{},\"z2IsingCvmBetaC\":{},\"z2IsingExactBetaC\":{},\"z2Potts3BetheBetaLin\":{},\"z2Potts3CvmBetaLin\":{},\"z2Potts3ExactBetaC\":{},\"honeycombIsingBetheBetaU\":{},\"honeycombIsingCvmBetaC\":{},\"honeycombPotts3BetheBetaLin\":{},\"honeycombPotts3CvmBetaLin\":{},\"cvmCurve\":[{}]}},\n  \"compactQuotientMc\": {{\"betaFExactAnalyticPinchOpen\":{},\"isingSweeps\":[{}],\"potts3Sweeps\":[{}],\"isingBinderCrossingLowBeta\":{},\"isingBinderCrossingHighBeta\":{},\"potts3BinderCrossingLowBeta\":{},\"potts3BinderCrossingHighBeta\":{},\"m512IsingPeierlsSatM\":{},\"m512IsingPeierlsSatCorr\":{}}}\n}}\n",
+        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"polyQldpc\": {{\"rungs\":[{}],\"noMetaControl\":{},\"polyFitAlpha\":{},\"congruenceLogFitAlpha\":{},\"constantRateExact\":{},\"baseFamilyAsymptoticCeiling\":{},\"isPreAsymptoticFiniteBenchmark\":{},\"subThresholdZeroFailureCeiling\":{},\"genuineCrossingObserved\":{},\"crossingLowP\":{},\"crossingHighP\":{}}},\n  \"loopyKmsBounds\": {{\"deltaWall\":{},\"dualBranching\":{},\"muDfs\":{},\"muFc\":{},\"hEdgeLower\":{},\"isingPeierls\":{},\"potts3Peierls\":{},\"cvmMobiusSq\":{},\"cvmMobiusEdge\":{},\"cvmMobiusVert\":{},\"z2IsingBetheBetaC\":{},\"z2IsingCvmBetaC\":{},\"z2IsingExactBetaC\":{},\"z2Potts3BetheBetaLin\":{},\"z2Potts3CvmBetaLin\":{},\"z2Potts3ExactBetaC\":{},\"honeycombIsingBetheBetaU\":{},\"honeycombIsingCvmBetaC\":{},\"honeycombPotts3BetheBetaLin\":{},\"honeycombPotts3CvmBetaLin\":{},\"cvmCurve\":[{}]}},\n  \"compactQuotientMc\": {{\"betaFExactAnalyticPinchOpen\":{},\"nonAbelianRadius2QuotientOpen\":{},\"isingSweeps\":[{}],\"potts3Sweeps\":[{}],\"isingBinderCrossing\":{},\"potts3BinderCrossing\":{},\"isingBinderCrossingLowBeta\":{},\"isingBinderCrossingHighBeta\":{},\"potts3BinderCrossingLowBeta\":{},\"potts3BinderCrossingHighBeta\":{},\"m512IsingPeierlsSatM\":{},\"m512IsingPeierlsSatCorr\":{}}}\n}}\n",
         mode,
         fmt_f64(elapsed_ms),
         rungs_s.join(","),
@@ -2536,6 +2791,10 @@ fn serialize_full_json(
         fmt_f64(p1.poly_fit_alpha),
         fmt_f64(p1.congruence_log_fit_alpha),
         fmt_f64(p1.constant_rate_exact),
+        p1.base_family_asymptotic_ceiling,
+        p1.is_pre_asymptotic_finite_benchmark,
+        fmt_f64(p1.sub_threshold_zero_failure_ceiling),
+        p1.genuine_crossing_observed,
         fmt_f64(p1.crossing_low_p),
         fmt_f64(p1.crossing_high_p),
         p2.delta_wall,
@@ -2560,8 +2819,11 @@ fn serialize_full_json(
         fmt_f64(p2.honeycomb_potts3_cvm_beta_lin),
         curve_s.join(","),
         p3.beta_f_exact_analytic_pinch_open,
+        p3.non_abelian_radius2_quotient_open,
         ising_mc_s.join(","),
         potts_mc_s.join(","),
+        serialize_binder_crossing(&p3.ising_binder_crossing),
+        serialize_binder_crossing(&p3.potts3_binder_crossing),
         fmt_f64(p3.ising_binder_crossing_low_beta),
         fmt_f64(p3.ising_binder_crossing_high_beta),
         fmt_f64(p3.potts3_binder_crossing_low_beta),
@@ -2622,6 +2884,8 @@ mod tests {
     fn test_part1_poly_distance_and_orthogonality() {
         let p1 = run_part1_poly_qldpc(true);
         assert_eq!(p1.rungs.len(), 4);
+        assert_eq!(p1.base_family_asymptotic_ceiling, 17);
+        assert!(p1.is_pre_asymptotic_finite_benchmark);
         assert!(p1.poly_fit_alpha >= 0.48, "alpha={}", p1.poly_fit_alpha);
         assert!(p1.congruence_log_fit_alpha < 0.08);
         for r in &p1.rungs {
@@ -2635,12 +2899,23 @@ mod tests {
             assert_eq!(r.witness_z_weight, r.d_z_exact);
             assert_eq!(r.witness_x_weight, r.d_x_exact);
             assert!((r.rate - 1.0 / 29.0).abs() < 1e-12);
+            for pt in &r.points {
+                assert!(
+                    pt.mean_residual_meas_rate <= pt.mean_raw_meas_rate + 1e-12,
+                    "{} p={}: res={} > raw={}",
+                    r.name,
+                    pt.p_noise,
+                    pt.mean_residual_meas_rate,
+                    pt.mean_raw_meas_rate
+                );
+            }
         }
     }
 
     #[test]
     fn test_part2_peierls_and_kikuchi_cvm() {
         let p2 = run_part2_loopy_kms_bounds();
+        assert!((p2.mu_fc - 63.87480284733071).abs() < 1e-9);
         assert!(p2.ising_peierls.beta_u_tree < p2.ising_peierls.beta_sg_tree);
         assert!(p2.ising_peierls.beta_sg_tree < p2.ising_peierls.beta_peierls_dfs);
         assert!(p2.potts3_peierls.beta_u_tree < p2.potts3_peierls.beta_sg_tree);
@@ -2654,11 +2929,22 @@ mod tests {
     fn test_part3_compact_quotients_and_mc() {
         let p3 = run_part3_compact_quotient_mc(true);
         assert!(p3.beta_f_exact_analytic_pinch_open);
+        assert!(p3.non_abelian_radius2_quotient_open);
         assert_eq!(p3.ising_sweeps.len(), 3);
         assert_eq!(p3.potts3_sweeps.len(), 3);
+        assert_eq!(p3.ising_sweeps[0].total_four_cycles_per_site, 4812);
+        assert_eq!(p3.ising_sweeps[0].unique_dist2_neighbors, 31);
+        assert_eq!(p3.ising_sweeps[0].injectivity_radius_3434, 1);
         assert!(p3.ising_sweeps[1].is_cover_of_m64);
         assert_eq!(p3.ising_sweeps[1].triangles, 0);
         assert_eq!(p3.ising_sweeps[1].total_ridge_four_cycles, 12_288);
+        assert_eq!(p3.ising_sweeps[1].total_four_cycles_per_site, 684);
+        assert_eq!(p3.ising_sweeps[1].unique_dist2_neighbors, 187);
+        assert_eq!(p3.ising_sweeps[1].injectivity_radius_3434, 1);
+        assert_eq!(p3.ising_sweeps[2].triangles, 96);
+        assert_eq!(p3.ising_sweeps[2].max_nontriv_eig, 12);
+        assert!((p3.ising_sweeps[2].spectral_gap - 0.5).abs() < 1e-12);
+        assert_eq!(p3.ising_sweeps[2].injectivity_radius_3434, 0);
         assert!(p3.m512_ising_peierls_sat_m > 0.99);
     }
 }

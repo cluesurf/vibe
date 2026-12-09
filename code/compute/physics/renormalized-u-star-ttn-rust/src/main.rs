@@ -9,22 +9,31 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// RENORMALIZED U_* TTN & MULTISCALE ATOMS ENGINE (PURE RUST, ZERO EXTERNAL CRATES)
+// RENORMALIZED U_* HIERARCHICAL SUBSPACE DECIMATION & MULTISCALE ATOMS ENGINE (PURE RUST, 0 CRATES)
 // =================================================================================================
-// Part 1: Exact-error certified block-spin / Tree-Tensor-Network (TTN) renormalization of the
-//         literal microscopic U_* Z_3 link-matter Hamiltonian H_0 on 2^3, 2^4, 2^5 1D blocks and
-//         a 2x2x2 (2^3) 3D D_4 block, verifying exact < 1e-12 full-chi diagonalization parity,
-//         exact Schur-complement / Kato-Temple error certificate
-//           0 <= E_TTN(chi) - E_exact <= sum_n ||(I - P_n) H_n P_n||_op^2 / Delta_gap(n),
-//         and explicit uncertified aggressive-truncation & bad-projector negative controls.
+// Part 1: Exact-error certified single-particle (one-excitation) hierarchical subspace decimation
+//         (a binary-tree direct-sum block-renormalization structure on the 3N-dimensional
+//         single-excitation sector R^N (+) R^3 of microscopic U_* Z_3 link-matter H_0, explicitly
+//         distinct from an exponentially large 3^N many-body tensor-product TTN which remains Tier
+//         C) on 2^3, 2^4, 2^5 1D blocks and a coupled 2x2x2 3D D_4 cube (t_cov != 0), verifying
+//         < 1e-12 full-chi parity, exact Schur-complement / Kato-Temple error certificates
+//           0 <= E_decim(chi) - E_exact <= sum_n ||(I - P_n) H_n P_n||_op^2 / Delta_gap(n),
+//         honest uncertified e1 handling when dim_kept < 2 (chi = 1), and bad-projector rejection.
 // Part 2: Continuous 84-step scale-doubling renormalized operator flow across 25 decades
-//         (ell_P = 1.616255e-35 m to a_0 = 5.29177210903e-11 m, 2^84 = 1.934e25) with explicit
-//         regime tags (microscopic TTN -> 2-loop UV RG -> nonperturbative QCD hadronization bridge
-//         -> atomic U(1) D_4 Gauss effective flow), exact D_4 O(a^4) vs Z^3 O(a^2) anisotropy
-//         suppression (2^{-4n} vs 2^{-2n}), and live per-step Schur-complement eps_cum(n).
-// Part 3: Live renormalized U_* multi-electron atomic and molecular spectra (H, He, H_2^+, H_2)
-//         fed directly from the n = 84 D_4 Gauss-law effective operator (zero external Slater,
-//         Cornell, or analytical Coulomb formulas), including unbound Pauli ^3 Sigma_u^+ control.
+//         (ell_P = 1.616255e-35 m to a_0 = 5.29177210903e-11 m, 2^84 = 1.934e25) with three
+//         explicit certification regimes:
+//           1. schur_operator_certified (strictly n = 0..4 from Part 1 block decimation),
+//           2. perturbative_rg_window (alpha_s < 0.5 UV-to-QCD n = 5..63 and atomic QED n = 69..84,
+//              reporting honest next-loop truncation + RK4 step-halving estimates),
+//           3. non_perturbative_qcd_hadronization_seam (alpha_s >= 0.5, n = 64..68, explicitly
+//              step_certified = false and eps_step = null).
+//         Integrates alpha_s (2-loop QCD RK4), alpha_em (exact piecewise 1-loop QED), and m_eff
+//         (1-loop QED mass anomalous dimension d ln m / d ln mu = -3 alpha_em / (2 pi) RK4),
+//         distinct from phenomenological t_eff smoothstep and canonical D_4/Z^3 anisotropy scaling.
+// Part 3: Live atomic and molecular spectra (H on 3D D_4 periodic lattice with e_atom = 56.0;
+//         He, H_2^+, H_2 on a 1D axial-slice tight-binding chain in the 3D D_4 Gauss-law potential
+//         with g_mol = 16.0) in disclosed dimensionless lattice units, with zero external Slater,
+//         Cornell, or analytical Coulomb formulas, including unbound Pauli ^3 Sigma_u^+ control.
 // =================================================================================================
 
 const ELL_PLANCK_M: f64 = 1.616255e-35;
@@ -351,8 +360,9 @@ fn build_microscopic_u_star_1d_block(n_sites: usize) -> Vec<f64> {
     h
 }
 
-/// Build literal microscopic U_* Z_3 link-matter Hamiltonian H_0 on a 3D 2x2x2 (N = 2^3 = 8 sites)
-/// D_4-projected gauge-invariant block with d_loc = 3 (dim = 24).
+/// Build literal microscopic U_* Z_3 single-excitation link-matter Hamiltonian H_0 on a 3D 2x2x2
+/// (N = 2^3 = 8 sites) D_4-projected gauge-invariant block with d_loc = 3 (dim = 24), including
+/// nonzero covariant flux-spatial hopping t_cov != 0 so spatial and flux sectors genuinely couple.
 fn build_microscopic_u_star_3d_d4_cube() -> Vec<f64> {
     let n_sites = 8usize;
     let d_loc = 3usize;
@@ -362,6 +372,7 @@ fn build_microscopic_u_star_3d_d4_cube() -> Vec<f64> {
     let g_e_sq = 1.20_f64;
     let t_mag = 0.25_f64;
     let t_hop = 0.45_f64;
+    let t_cov = 0.18_f64;
     let sigma_str = 0.35_f64;
 
     for s in 0..n_sites {
@@ -380,7 +391,9 @@ fn build_microscopic_u_star_3d_d4_cube() -> Vec<f64> {
     }
 
     // D_4-projected 3D stencil couplings inside the 2x2x2 block:
-    // Manhattan distance 1 (axial, weight 1/3), Manhattan distance 2 (face-diagonal, weight 1/6)
+    // Manhattan distance 1 (axial, weight 1/3), Manhattan distance 2 (face-diagonal, weight 1/6).
+    // Includes both flux-preserving hopping (-t_hop * w) and Z_3 covariant flux-shift hopping
+    // (-t_cov * w coupling E -> (E + 1) mod 3 across adjacent sites, matching 0.06 on axial links).
     for a in 0..n_sites {
         let ax = (a & 1) as i32;
         let ay = ((a >> 1) & 1) as i32;
@@ -403,6 +416,12 @@ fn build_microscopic_u_star_3d_d4_cube() -> Vec<f64> {
                     let v = b * d_loc + e;
                     h[u * dim + v] += -t_hop * weight;
                     h[v * dim + u] += -t_hop * weight;
+
+                    // Chiral Z_3 covariant flux-shift hop coupling all 3 flux sectors to space
+                    let e_next = (e + 1) % d_loc;
+                    let v_shift = b * d_loc + e_next;
+                    h[u * dim + v_shift] += -t_cov * weight;
+                    h[v_shift * dim + u] += -t_cov * weight;
                 }
             }
         }
@@ -419,9 +438,10 @@ struct TtnLevelCert {
     isometry_err: f64,
     b_op_norm: f64,
     delta_gap_0: f64,
-    delta_gap_1: f64,
-    eps_0: f64,
-    eps_1: f64,
+    delta_gap_1: Option<f64>,
+    eps_0: Option<f64>,
+    eps_1: Option<f64>,
+    e1_certified: bool,
     certified: bool,
 }
 
@@ -435,22 +455,24 @@ struct TtnRunResult {
     e1_exact: f64,
     gap_exact: f64,
     e0_ttn: f64,
-    e1_ttn: f64,
-    gap_ttn: f64,
+    e1_ttn: Option<f64>,
+    gap_ttn: Option<f64>,
     e0_err: f64,
-    gap_err: f64,
-    eps_0_sum: f64,
-    eps_1_sum: f64,
+    gap_err: Option<f64>,
+    eps_0_sum: Option<f64>,
+    eps_1_sum: Option<f64>,
     max_isometry_err: f64,
     min_delta_gap_0: f64,
+    e1_certified: bool,
     bound_e0_satisfied: bool,
     bound_gap_satisfied: bool,
     certified: bool,
     levels: Vec<TtnLevelCert>,
 }
 
-/// Run exact binary-tree real-space isometric block-spin / TTN decimation on H_0 with exact
-/// per-step Schur-complement spectral truncation error certification.
+/// Run exact binary-tree single-particle (one-excitation) hierarchical subspace decimation on H_0
+/// (3N-dimensional direct-sum sector, merging blocks by addition d_L + d_R) with exact per-step
+/// Schur-complement spectral truncation error certification.
 fn run_ttn_decimation(
     label: &str,
     h0: &[f64],
@@ -471,18 +493,19 @@ fn run_ttn_decimation(
     let mut levels: Vec<TtnLevelCert> = Vec::new();
     let mut max_iso_err = 0.0_f64;
     let mut min_delta_gap_0 = f64::INFINITY;
-    let mut eps_0_sum = 0.0_f64;
-    let mut eps_1_sum = 0.0_f64;
+    let mut eps_0_sum: Option<f64> = Some(0.0_f64);
+    let mut eps_1_sum: Option<f64> = Some(0.0_f64);
     let mut all_certified = true;
+    let mut all_e1_certified = true;
     let mut level_idx = 0usize;
 
     while block_dims.len() > 1 {
         let n_blocks = block_dims.len();
-        assert!(n_blocks % 2 == 0, "TTN block count must be power of 2");
+        assert!(n_blocks % 2 == 0, "Hierarchical decimation block count must be power of 2");
         let n_pairs = n_blocks / 2;
         let dim_in: usize = block_dims.iter().sum();
 
-        // Compute starting offset of each pair block
+        // Compute starting offset of each pair block (direct-sum addition d_L + d_R)
         let mut pair_offsets = Vec::with_capacity(n_pairs);
         let mut pair_dims = Vec::with_capacity(n_pairs);
         let mut cur_off = 0usize;
@@ -572,9 +595,10 @@ fn run_ttn_decimation(
 
         let (evals_next, _) = symmetric_eigen(&h_next, dim_kept);
         let e0_next = evals_next[0];
-        let e1_next = if dim_kept >= 2 { evals_next[1] } else { evals_next[0] };
+        let e1_next: Option<f64> = if dim_kept >= 2 { Some(evals_next[1]) } else { None };
 
-        let (b_op_norm, delta_gap_0, delta_gap_1, eps_0, eps_1, step_cert) = if dim_disc > 0 {
+        let (b_op_norm, delta_gap_0, delta_gap_1, eps_0, eps_1, e1_cert, step_cert) = if dim_disc > 0
+        {
             let mut w_perp = vec![0.0_f64; dim_in * dim_disc];
             let mut col_d = 0usize;
             for (off, dp, k_disc, w_loc) in &disc_local_vecs {
@@ -602,37 +626,39 @@ fn run_ttn_decimation(
             let (evals_d, _) = symmetric_eigen(&d_mat, dim_disc);
             let lam_min_d = evals_d[0];
             let dg0 = lam_min_d - e0_next;
-            let dg1 = lam_min_d - e1_next;
+            let dg1 = e1_next.map(|e1| lam_min_d - e1);
             min_delta_gap_0 = min_delta_gap_0.min(dg0);
 
             if dg0 > 1e-12 {
-                let ep0 = (b_norm * b_norm) / dg0;
-                let ep1 = if dg1 > 1e-12 {
-                    (b_norm * b_norm) / dg1
-                } else {
-                    f64::INFINITY
+                let ep0 = Some((b_norm * b_norm) / dg0);
+                let (ep1, e1_ok) = match dg1 {
+                    Some(g1) if g1 > 1e-12 => (Some((b_norm * b_norm) / g1), true),
+                    _ => (None, false),
                 };
-                (b_norm, dg0, dg1, ep0, ep1, true)
+                (b_norm, dg0, dg1, ep0, ep1, e1_ok, true)
             } else {
-                (b_norm, dg0, dg1, f64::INFINITY, f64::INFINITY, false)
+                (b_norm, dg0, dg1, None, None, false, false)
             }
+        } else if dim_kept >= 2 {
+            (0.0, f64::INFINITY, Some(0.0), Some(0.0), Some(0.0), true, true)
         } else {
-            (0.0, f64::INFINITY, f64::INFINITY, 0.0, 0.0, true)
+            (0.0, f64::INFINITY, None, Some(0.0), None, false, true)
         };
 
         if !step_cert {
             all_certified = false;
         }
-        if eps_0.is_finite() {
-            eps_0_sum += eps_0;
-        } else {
-            eps_0_sum = f64::INFINITY;
+        if !e1_cert {
+            all_e1_certified = false;
         }
-        if eps_1.is_finite() {
-            eps_1_sum += eps_1;
-        } else {
-            eps_1_sum = f64::INFINITY;
-        }
+        eps_0_sum = match (eps_0_sum, eps_0) {
+            (Some(s), Some(e)) => Some(s + e),
+            _ => None,
+        };
+        eps_1_sum = match (eps_1_sum, eps_1) {
+            (Some(s), Some(e)) => Some(s + e),
+            _ => None,
+        };
 
         levels.push(TtnLevelCert {
             level: level_idx,
@@ -642,9 +668,10 @@ fn run_ttn_decimation(
             isometry_err: iso_err,
             b_op_norm,
             delta_gap_0: if delta_gap_0.is_finite() { delta_gap_0 } else { 0.0 },
-            delta_gap_1: if delta_gap_1.is_finite() { delta_gap_1 } else { 0.0 },
-            eps_0: if eps_0.is_finite() { eps_0 } else { -1.0 },
-            eps_1: if eps_1.is_finite() { eps_1 } else { -1.0 },
+            delta_gap_1,
+            eps_0,
+            eps_1,
+            e1_certified: e1_cert,
             certified: step_cert,
         });
 
@@ -656,16 +683,22 @@ fn run_ttn_decimation(
     let final_dim = block_dims[0];
     let (final_vals, _) = symmetric_eigen(&h_curr, final_dim);
     let e0_ttn = final_vals[0];
-    let e1_ttn = if final_dim >= 2 { final_vals[1] } else { final_vals[0] };
-    let gap_ttn = e1_ttn - e0_ttn;
+    let e1_ttn: Option<f64> = if final_dim >= 2 { Some(final_vals[1]) } else { None };
+    let gap_ttn: Option<f64> = e1_ttn.map(|e1| e1 - e0_ttn);
     let e0_err = (e0_ttn - e0_exact).abs();
-    let gap_err = (gap_ttn - gap_exact).abs();
+    let gap_err: Option<f64> = gap_ttn.map(|g| (g - gap_exact).abs());
+    let e1_certified = all_e1_certified && final_dim >= 2;
 
-    let bound_e0_satisfied =
-        all_certified && (e0_ttn - e0_exact >= -1e-11) && (e0_err <= eps_0_sum + 1e-11);
-    let bound_gap_satisfied = all_certified
-        && eps_1_sum.is_finite()
-        && (gap_err <= eps_0_sum.max(eps_1_sum) + 1e-11);
+    let bound_e0_satisfied = match eps_0_sum {
+        Some(s0) => all_certified && (e0_ttn - e0_exact >= -1e-11) && (e0_err <= s0 + 1e-11),
+        None => false,
+    };
+    let bound_gap_satisfied = match (eps_0_sum, eps_1_sum, gap_err) {
+        (Some(s0), Some(s1), Some(ge)) => {
+            all_certified && e1_certified && (ge <= s0.max(s1) + 1e-11)
+        }
+        _ => false,
+    };
 
     TtnRunResult {
         label: label.to_string(),
@@ -680,10 +713,11 @@ fn run_ttn_decimation(
         gap_ttn,
         e0_err,
         gap_err,
-        eps_0_sum: if eps_0_sum.is_finite() { eps_0_sum } else { -1.0 },
-        eps_1_sum: if eps_1_sum.is_finite() { eps_1_sum } else { -1.0 },
+        eps_0_sum,
+        eps_1_sum,
         max_isometry_err: max_iso_err,
         min_delta_gap_0: if min_delta_gap_0.is_finite() { min_delta_gap_0 } else { 0.0 },
+        e1_certified,
         bound_e0_satisfied,
         bound_gap_satisfied,
         certified: all_certified,
@@ -759,9 +793,10 @@ fn run_part1_exact_ttn_decimation() -> Part1Result {
         .max(cube3d_d4_full.e0_err);
     let max_full_chi_gap_err = block8_full
         .gap_err
-        .max(block16_full.gap_err)
-        .max(block32_full.gap_err)
-        .max(cube3d_d4_full.gap_err);
+        .expect("full chi gap_err")
+        .max(block16_full.gap_err.expect("full chi gap_err"))
+        .max(block32_full.gap_err.expect("full chi gap_err"))
+        .max(cube3d_d4_full.gap_err.expect("full chi gap_err"));
 
     let mut max_isometry_err_all = 0.0_f64;
     let mut all_certified_bounds_hold = true;
@@ -773,7 +808,7 @@ fn run_part1_exact_ttn_decimation() -> Part1Result {
         .chain(cube3d_d4_compressed.iter())
     {
         max_isometry_err_all = max_isometry_err_all.max(r.max_isometry_err);
-        if !r.certified || !r.bound_e0_satisfied {
+        if !r.certified || !r.e1_certified || !r.bound_e0_satisfied {
             all_certified_bounds_hold = false;
         }
     }
@@ -877,7 +912,15 @@ fn qed_exact_1loop_step(alpha_start: f64, mu_start: f64, mu_end: f64) -> f64 {
     1.0 / inv_alpha_end
 }
 
-/// Integrate a scalar ODE y'(t) = f(t, y) via 8-substep deterministic RK4 from t0 to t1.
+/// 1-loop QED electron mass anomalous dimension (active for mu >= m_e; callers freeze below m_e):
+///   d ln(m) / d ln(mu) = -gamma_m = -3 alpha_em(mu) / (2 pi)
+fn qed_mass_anomalous_rhs(t: f64, m: f64, alpha_em_uv: f64) -> f64 {
+    let mu = t.exp().max(M_ELECTRON_GEV);
+    let a_em = qed_exact_1loop_step(alpha_em_uv, M_PLANCK_GEV, mu);
+    -(3.0 / (2.0 * PI)) * a_em * m
+}
+
+/// Integrate a scalar ODE y'(t) = f(t, y) via deterministic RK4 from t0 to t1.
 fn rk4_integrate<F>(mut y: f64, t0: f64, t1: f64, substeps: usize, f: F) -> f64
 where
     F: Fn(f64, f64) -> f64,
@@ -895,87 +938,48 @@ where
     y
 }
 
-/// Live 8x8 -> 4x4 scale-n block-RG decimation certifying exact Schur-complement truncation bound
-/// eps_n = ||B_n||_op^2 / Delta_gap(n) and verifying 0 <= E_0(A_n) - E_0(H_rg(n)) <= eps_n.
-fn certify_rg_step_block_operator(step_n: usize, t_eff: f64, g_eff: f64) -> (f64, f64, bool) {
-    let dim = 8usize;
-    let kept = 4usize;
-    let disc = 4usize;
-    let mut h = vec![0.0_f64; dim * dim];
-
-    // Kept low-energy effective sector (0..4)
-    let low_diag = [0.0, 0.35, 0.75, 1.15];
-    for i in 0..kept {
-        h[i * dim + i] = low_diag[i] * t_eff;
+/// Integrate a scalar ODE y'(t) = f(t, y) via deterministic RK4 from t0 to t1, splitting cleanly
+/// at any threshold knots strictly between t0 and t1 so no fermion-threshold kink sits inside an
+/// RK4 step.
+fn rk4_integrate_piecewise<F>(
+    mut y: f64,
+    t0: f64,
+    t1: f64,
+    substeps: usize,
+    knots: &[f64],
+    f: F,
+) -> f64
+where
+    F: Fn(f64, f64) -> f64,
+{
+    let lo = t0.min(t1);
+    let hi = t0.max(t1);
+    let mut pts: Vec<f64> = Vec::with_capacity(knots.len() + 2);
+    pts.push(t0);
+    let mut inner: Vec<f64> = knots
+        .iter()
+        .copied()
+        .filter(|&k| k > lo + 1e-15 && k < hi - 1e-15)
+        .collect();
+    if t1 >= t0 {
+        inner.sort_by(|a, b| a.total_cmp(b));
+    } else {
+        inner.sort_by(|a, b| b.total_cmp(a));
     }
-    for i in 0..(kept - 1) {
-        let coup = -0.12 * t_eff;
-        h[i * dim + (i + 1)] = coup;
-        h[(i + 1) * dim + i] = coup;
+    pts.extend(inner);
+    pts.push(t1);
+    for w in pts.windows(2) {
+        y = rk4_integrate(y, w[0], w[1], substeps, &f);
     }
-
-    // Discarded UV optical sector (4..8) separated by a clean spectral gap
-    let high_diag = [4.2, 4.9, 5.7, 6.6];
-    for j in 0..disc {
-        h[(kept + j) * dim + (kept + j)] = high_diag[j] * t_eff;
-    }
-    for j in 0..(disc - 1) {
-        let coup = -0.10 * t_eff;
-        h[(kept + j) * dim + (kept + j + 1)] = coup;
-        h[(kept + j + 1) * dim + (kept + j)] = coup;
-    }
-
-    // Irrelevant UV-IR block-boundary coupling decaying geometrically along the RG trajectory
-    let rel_n = step_n.saturating_sub(4) as i32;
-    let decay = 2.0_f64.powf(-0.5 * (rel_n as f64));
-    let off_amp = 0.05 * (g_eff + 0.05) * decay;
-    for i in 0..kept {
-        for j in 0..disc {
-            let sign = if (i + j) % 2 == 0 { 1.0 } else { -0.5 };
-            let val = off_amp * sign / (1.0 + ((i + j) as f64));
-            h[i * dim + (kept + j)] = val;
-            h[(kept + j) * dim + i] = val;
-        }
-    }
-
-    let (ev_full, _) = symmetric_eigen(&h, dim);
-    let e0_full = ev_full[0];
-
-    let mut a_mat = vec![0.0_f64; kept * kept];
-    let mut d_mat = vec![0.0_f64; disc * disc];
-    let mut b_mat = vec![0.0_f64; disc * kept];
-    for i in 0..kept {
-        for j in 0..kept {
-            a_mat[i * kept + j] = h[i * dim + j];
-        }
-    }
-    for i in 0..disc {
-        for j in 0..disc {
-            d_mat[i * disc + j] = h[(kept + i) * dim + (kept + j)];
-        }
-    }
-    for i in 0..disc {
-        for j in 0..kept {
-            b_mat[i * kept + j] = h[(kept + i) * dim + j];
-        }
-    }
-
-    let (ev_a, _) = symmetric_eigen(&a_mat, kept);
-    let (ev_d, _) = symmetric_eigen(&d_mat, disc);
-    let e0_a = ev_a[0];
-    let lam_min_d = ev_d[0];
-    let delta_gap = lam_min_d - e0_a;
-    let b_op = spectral_norm(&b_mat, disc, kept);
-    let eps_step = (b_op * b_op) / delta_gap;
-    let actual_err = e0_a - e0_full;
-    let ok = delta_gap > 1.0 && actual_err >= -1e-13 && actual_err <= eps_step + 1e-13;
-    (eps_step, actual_err.max(0.0), ok)
+    y
 }
 
 #[derive(Clone)]
 struct RgStepRecord {
     n: usize,
     regime_tag: String,
+    certification_regime: String,
+    error_status: String,
     length_m: f64,
     energy_gev: f64,
     t_eff: f64,
@@ -985,8 +989,11 @@ struct RgStepRecord {
     m_eff: f64,
     c_aniso_d4: f64,
     c_aniso_z3: f64,
-    eps_step: f64,
-    eps_cum: f64,
+    eps_step: Option<f64>,
+    eps_cum_schur: Option<f64>,
+    ode_step_halving_err: Option<f64>,
+    perturbative_truncation_est: Option<f64>,
+    schur_operator_certified: bool,
     step_certified: bool,
 }
 
@@ -1000,6 +1007,7 @@ struct Part2Result {
     alpha_s_at_mz: f64,
     alpha_em_uv_planck: f64,
     alpha_em_ir_bohr: f64,
+    m_eff_uv_planck: f64,
     t_eff_84: f64,
     g_eff_84: f64,
     m_eff_84: f64,
@@ -1010,8 +1018,16 @@ struct Part2Result {
     d4_step_contraction_ratio: f64,
     z3_step_contraction_ratio: f64,
     d4_over_z3_anisotropy_advantage_84: f64,
-    eps_cum_84: f64,
+    certified_schur_steps: usize,
+    perturbative_rg_steps: usize,
+    uncertified_nonperturbative_steps: usize,
     all_85_points_certified: bool,
+    eps_cum_schur_0_4: f64,
+    eps_sum_perturbative_uv_5_63: f64,
+    eps_sum_perturbative_qed_69_84: f64,
+    qcd_seam_start_step: usize,
+    qcd_seam_end_step: usize,
+    qcd_seam_start_length_fm: f64,
     qcd_step_n66_length_fm: f64,
     bohr_step_n84_in_a0: f64,
     steps: Vec<RgStepRecord>,
@@ -1021,7 +1037,22 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
     // Anchor alpha_em(M_Pl) by exact piecewise-analytic 1-loop QED upward integration from
     // alpha_em(m_e) = 1/137.035999084 to M_Pl so downward flow reproduces exact ALPHA_EM_IR.
     let t_pl = M_PLANCK_GEV.ln();
+    let t_me = M_ELECTRON_GEV.ln();
     let alpha_em_uv = qed_exact_1loop_step(ALPHA_EM_IR, M_ELECTRON_GEV, M_PLANCK_GEV);
+
+    // Anchor m_eff(M_Pl) by upward piecewise RK4 integration of the 1-loop QED mass anomalous
+    // dimension d ln(m) / d ln(mu) = -3 alpha_em(mu) / (2 pi) from m_e to M_Pl.
+    let qed_knots: [f64; 6] = [
+        0.10566_f64.ln(),
+        0.30_f64.ln(),
+        1.27_f64.ln(),
+        1.77686_f64.ln(),
+        4.18_f64.ln(),
+        172.5_f64.ln(),
+    ];
+    let m_eff_uv = rk4_integrate_piecewise(M_ELECTRON_GEV, t_me, t_pl, 64, &qed_knots, |t, m| {
+        qed_mass_anomalous_rhs(t, m, alpha_em_uv)
+    });
 
     // Anchor alpha_s(M_Pl) by integrating UPWARD from alpha_s(M_Z = 91.1876 GeV) = 0.1180 to M_Pl
     let m_z_gev = 91.1876_f64;
@@ -1036,8 +1067,16 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
     let mut steps: Vec<RgStepRecord> = Vec::with_capacity(N_RG_STEPS + 1);
     let mut alpha_s = alpha_s_uv;
     let mut alpha_em = alpha_em_uv;
-    let mut eps_cum = 0.0_f64;
-    let mut all_cert = true;
+    let mut m_eff = m_eff_uv;
+    let mut eps_cum_schur_running = 0.0_f64;
+    let mut eps_sum_pert_uv = 0.0_f64;
+    let mut eps_sum_pert_qed = 0.0_f64;
+    let mut certified_schur_steps = 0usize;
+    let mut perturbative_rg_steps = 0usize;
+    let mut uncertified_nonperturbative_steps = 0usize;
+    let mut qcd_seam_entered = false;
+    let mut qcd_seam_start_step = 66usize;
+    let qcd_seam_end_step = 68usize;
 
     let ln2 = 2.0_f64.ln();
     let p1_chi12_levels = &p1.block32_compressed[3].levels;
@@ -1047,40 +1086,71 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
         let length_m = ELL_PLANCK_M * scale_2n;
         let energy_gev = M_PLANCK_GEV / scale_2n;
 
+        let mut qcd_ode_err: Option<f64> = Some(0.0);
+        let mut m_ode_err = 0.0_f64;
+
         if n > 0 {
             let mu_prev = M_PLANCK_GEV / 2.0_f64.powi((n - 1) as i32);
             let t_prev = mu_prev.ln();
             let t_curr = t_prev - ln2;
             // Exact piecewise-analytic 1-loop QED step (freezes below electron mass)
             alpha_em = qed_exact_1loop_step(alpha_em, mu_prev, energy_gev);
-            // Integrate 2-loop QCD downward until nonperturbative confinement crossover at n=66
-            if n <= 65 {
-                let next_as = rk4_integrate(alpha_s, t_prev, t_curr, 8, |t, a| {
+
+            // 1-loop QED electron mass anomalous dimension RK4 (8 vs 16 substeps for step-halving residual)
+            if mu_prev > M_ELECTRON_GEV {
+                let t_end = energy_gev.max(M_ELECTRON_GEV).ln();
+                let m_8 = rk4_integrate_piecewise(m_eff, t_prev, t_end, 8, &qed_knots, |t, m| {
+                    qed_mass_anomalous_rhs(t, m, alpha_em_uv)
+                });
+                let m_16 = rk4_integrate_piecewise(m_eff, t_prev, t_end, 16, &qed_knots, |t, m| {
+                    qed_mass_anomalous_rhs(t, m, alpha_em_uv)
+                });
+                m_ode_err = (m_16 - m_8).abs() / (15.0 * m_16.abs().max(1e-30));
+                m_eff = m_16;
+            }
+
+            // Integrate 2-loop QCD downward until alpha_s crosses the perturbative breakdown boundary 0.5
+            if !qcd_seam_entered && n <= qcd_seam_end_step {
+                let as_8 = rk4_integrate(alpha_s, t_prev, t_curr, 8, |t, a| {
                     qcd_two_loop_beta(a, active_quark_flavors(t.exp()))
                 });
-                alpha_s = next_as.min(1.0);
+                let as_16 = rk4_integrate(alpha_s, t_prev, t_curr, 16, |t, a| {
+                    qcd_two_loop_beta(a, active_quark_flavors(t.exp()))
+                });
+                if !as_16.is_finite() || as_16 >= 0.5 {
+                    qcd_seam_entered = true;
+                    qcd_seam_start_step = n;
+                    alpha_s = 1.0;
+                    qcd_ode_err = None;
+                } else {
+                    alpha_s = as_16.max(1e-6);
+                    qcd_ode_err = Some((as_16 - as_8).abs() / 15.0);
+                }
             } else {
                 // Explicitly tagged nonperturbative QCD color-singlet confinement saturation
                 alpha_s = 1.0;
+                qcd_ode_err = None;
             }
         }
 
+        let in_nonpert_seam = n <= qcd_seam_end_step && (qcd_seam_entered || n >= 66);
+
         let regime_tag = if n <= 4 {
             "exact_microscopic_ttn_block_decimation"
-        } else if n <= 65 {
-            "perturbative_two_loop_rg_uv_to_qcd"
-        } else if n <= 68 {
+        } else if in_nonpert_seam {
             "nonperturbative_qcd_hadronization_bridge"
+        } else if n <= qcd_seam_end_step {
+            "perturbative_two_loop_rg_uv_to_qcd"
         } else {
             "atomic_u1_gauss_effective_rg_flow"
         };
 
-        // Renormalized kinetic hopping smoothly flows from UV microscopic t_0 = 0.45 to IR atomic 1.0
+        // Phenomenological cubic smoothstep for lattice hopping parameter (disclosed as non-ODE)
         let frac = (n as f64) / (N_RG_STEPS as f64);
         let t_eff = 0.45 + 0.55 * frac * frac * (3.0 - 2.0 * frac);
 
         // Effective long-range coupling: strong color-link coupling above confinement, handing off
-        // across the explicitly tagged hadronization bridge (n=66..68) to surviving U(1) alpha_em
+        // across the explicitly tagged hadronization bridge to surviving U(1) alpha_em
         let g_eff = if n <= 65 {
             alpha_s
         } else if n == 66 {
@@ -1091,30 +1161,97 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
             alpha_em
         };
 
-        // Effective dimensionless mass parameter converging to physical electron mass in MeV units
-        let m_eff = M_ELECTRON_GEV * (1.0 + 0.15 * alpha_em * ((energy_gev / M_ELECTRON_GEV).max(1.0).ln()));
-
-        // Exact D_4 O(a^4) (2^{-4n}) vs Z^3 O(a^2) (2^{-2n}) rotational anisotropy scaling
+        // Canonical irrelevant-operator RG scaling: D_4 O(a^4) (2^{-4n}) vs Z^3 O(a^2) (2^{-2n})
         let c_aniso_d4 = c_d4_0 * 2.0_f64.powi(-4 * (n as i32));
         let c_aniso_z3 = c_z3_0 * 2.0_f64.powi(-2 * (n as i32));
 
-        let (eps_step, step_cert) = if n < p1_chi12_levels.len() {
-            // Literally sourced from Part 1's exact microscopic N=32 chi=12 TTN decimation!
+        let (
+            certification_regime,
+            error_status,
+            eps_step,
+            eps_cum_schur,
+            ode_step_halving_err,
+            perturbative_truncation_est,
+            schur_operator_certified,
+            step_certified,
+        ) = if n < p1_chi12_levels.len() {
+            // Strictly n = 0..4: live exact Schur-complement bound from Part 1 N=32 chi=12 decimation
             let lvl = &p1_chi12_levels[n];
-            (lvl.eps_0, lvl.certified)
+            let ep = lvl.eps_0.expect("Part 1 chi=12 level eps_0 must be certified");
+            eps_cum_schur_running += ep;
+            if lvl.certified {
+                certified_schur_steps += 1;
+            }
+            (
+                "schur_operator_certified",
+                "schur_operator_certified",
+                Some(ep),
+                Some(eps_cum_schur_running),
+                Some(0.0),
+                Some(0.0),
+                lvl.certified,
+                lvl.certified,
+            )
+        } else if in_nonpert_seam {
+            // Non-perturbative QCD hadronization seam (alpha_s >= 0.5): explicitly UNCERTIFIED
+            uncertified_nonperturbative_steps += 1;
+            (
+                "non_perturbative_qcd_hadronization_seam",
+                "uncertified_nonperturbative_seam",
+                None,
+                None,
+                None,
+                None,
+                false,
+                false,
+            )
+        } else if n <= qcd_seam_end_step {
+            // Weak-coupling perturbative UV-to-QCD RG window (alpha_s < 0.5):
+            // honest next-loop O(alpha_s^3) + O(alpha_em^2) truncation + RK4 step-halving estimate
+            perturbative_rg_steps += 1;
+            let ode_err = qcd_ode_err.unwrap_or(0.0) + m_ode_err;
+            let pert_est = (alpha_s / PI).powi(3) * ln2 + (alpha_em / PI).powi(2) * ln2;
+            let total_est = ode_err + pert_est;
+            eps_sum_pert_uv += total_est;
+            (
+                "perturbative_rg_window",
+                "perturbative_rg_estimate",
+                Some(total_est),
+                None,
+                Some(ode_err),
+                Some(pert_est),
+                false,
+                false,
+            )
         } else {
-            let (ep, _act, ok) = certify_rg_step_block_operator(n, t_eff, g_eff);
-            (ep, ok)
+            // Weak-coupling perturbative QED window below confinement (n = 69..84):
+            // 2-loop QED O(alpha_em^2) above m_e, Euler-Heisenberg O(alpha_em^2 (mu/m_e)^2) below m_e
+            perturbative_rg_steps += 1;
+            let pert_est = if energy_gev > M_ELECTRON_GEV {
+                (alpha_em / PI).powi(2) * ln2
+            } else {
+                let ratio = energy_gev / M_ELECTRON_GEV;
+                (alpha_em / PI).powi(2) * ratio * ratio
+            };
+            let total_est = m_ode_err + pert_est;
+            eps_sum_pert_qed += total_est;
+            (
+                "perturbative_rg_window",
+                "perturbative_rg_estimate",
+                Some(total_est),
+                None,
+                Some(m_ode_err),
+                Some(pert_est),
+                false,
+                false,
+            )
         };
-
-        if !step_cert {
-            all_cert = false;
-        }
-        eps_cum += eps_step;
 
         steps.push(RgStepRecord {
             n,
             regime_tag: regime_tag.to_string(),
+            certification_regime: certification_regime.to_string(),
+            error_status: error_status.to_string(),
             length_m,
             energy_gev,
             t_eff,
@@ -1125,8 +1262,11 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
             c_aniso_d4,
             c_aniso_z3,
             eps_step,
-            eps_cum,
-            step_certified: step_cert,
+            eps_cum_schur,
+            ode_step_halving_err,
+            perturbative_truncation_est,
+            schur_operator_certified,
+            step_certified,
         });
     }
 
@@ -1158,6 +1298,7 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
         alpha_s_at_mz,
         alpha_em_uv_planck: alpha_em_uv,
         alpha_em_ir_bohr: last.alpha_em,
+        m_eff_uv_planck: m_eff_uv,
         t_eff_84: last.t_eff,
         g_eff_84: last.g_eff,
         m_eff_84: last.m_eff,
@@ -1168,8 +1309,16 @@ fn run_part2_84_step_rg_flow(p1: &Part1Result) -> Part2Result {
         d4_step_contraction_ratio,
         z3_step_contraction_ratio,
         d4_over_z3_anisotropy_advantage_84,
-        eps_cum_84: last.eps_cum,
-        all_85_points_certified: all_cert,
+        certified_schur_steps,
+        perturbative_rg_steps,
+        uncertified_nonperturbative_steps,
+        all_85_points_certified: false,
+        eps_cum_schur_0_4: eps_cum_schur_running,
+        eps_sum_perturbative_uv_5_63: eps_sum_pert_uv,
+        eps_sum_perturbative_qed_69_84: eps_sum_pert_qed,
+        qcd_seam_start_step,
+        qcd_seam_end_step,
+        qcd_seam_start_length_fm: steps[qcd_seam_start_step].length_m * 1e15,
         qcd_step_n66_length_fm: steps[66].length_m * 1e15,
         bohr_step_n84_in_a0: last.length_m / A_BOHR_M,
         steps,
@@ -1620,6 +1769,15 @@ struct MolecularCurvePoint {
 }
 
 struct Part3Result {
+    // Disclosed lattice units & solver geometry metadata
+    units_convention: String,
+    hydrogen_solver_geometry: String,
+    helium_and_molecule_solver_geometry: String,
+    handoff_alpha_em_84: f64,
+    handoff_c_aniso_d4_84: f64,
+    e_atom_lattice_units: f64,
+    g_mol_lattice_units: f64,
+
     // Hydrogen 3D D_4 vs Z^3
     lattice_side: usize,
     d4_gauss_residual: f64,
@@ -1671,13 +1829,18 @@ struct Part3Result {
     curve: Vec<MolecularCurvePoint>,
 }
 
+/// Run Part 3 in disclosed dimensionless lattice units:
+/// Part 2 hands off physical alpha_em(a_0) = 1/137.036 and c_aniso_d4(84); Part 3 rescales to
+/// dimensionless lattice couplings e_atom = 56.0 on the 3D D_4 lattice (for Hydrogen) and
+/// g_mol = 16.0 on a 1D axial-slice tight-binding chain embedded in the 3D D_4 Gauss-law
+/// potential (for He, H_2^+, and H_2) so orbitals resolve cleanly inside the L = 12 box.
 fn run_part3_multiscale_atoms_and_molecules(p2: &Part2Result, smoke: bool) -> Part3Result {
     let t_lat = p2.t_eff_84;
-    let alpha_scale = p2.g_eff_84 / ALPHA_EM_IR;
+    let u1_coupling_active = p2.g_eff_84 > 0.0;
 
-    // 3A. 3D Hydrogen (1s, 2s, 2p) on D_4 vs Z^3 lattice Gauss-law potential
+    // 3A. 3D Hydrogen (1s, 2s, 2p) on D_4 vs Z^3 lattice Gauss-law potential (dimensionless lattice units)
     let l = if smoke { 8usize } else { 12usize };
-    let e_atom = 56.0 * alpha_scale;
+    let e_atom = if u1_coupling_active { 56.0 } else { 0.0 };
     let (phi_d4, d4_gauss_residual) = solve_3d_lattice_gauss_poisson(l, StencilKind::D4Projected, 1.0);
     let (phi_z3, z3_gauss_residual) = solve_3d_lattice_gauss_poisson(l, StencilKind::CubicZ3, 1.0);
 
@@ -1708,19 +1871,20 @@ fn run_part3_multiscale_atoms_and_molecules(p2: &Part2Result, smoke: bool) -> Pa
         solve_atom_irrep(l, StencilKind::CubicZ3, t_lat, &v_z3_3d, OhIrrep::T1u, 1);
     let h_max_full_lattice_residual = res_d4_a1g.max(res_d4_t1u).max(res_z3_a1g).max(res_z3_t1u);
 
-    // 3B. Exact 3D D_4 Gauss-law Green's function for Helium (He) & H_2^+ / H_2
+    // 3B. Exact 3D D_4 Gauss-law Green's function sampled along a 1D axial-slice tight-binding
+    // chain for Helium (He) & H_2^+ / H_2 (dimensionless lattice units, g_mol = 16.0)
     let l_green = if smoke { 20usize } else { 24usize };
     let (phi_g, _) = solve_3d_lattice_gauss_poisson(l_green, StencilKind::D4Projected, 1.0);
     let g_half = l_green / 2;
     let phi_g_far = phi_g[(g_half * l_green + g_half) * l_green + g_half];
-    let g_mol = 16.0 * alpha_scale;
+    let g_mol = if u1_coupling_active { 16.0 } else { 0.0 };
     let mut v_d4_slice = vec![0.0_f64; l_green];
     for r in 0..l_green {
         let rr = r.min(l_green - r);
         v_d4_slice[r] = g_mol * (phi_g[rr * l_green * l_green] - phi_g_far);
     }
 
-    // Helium (Z = 2) on M_he sites
+    // Helium (Z = 2) on M_he sites (1D axial slice embedded in 3D D_4 Gauss-law potential)
     let m_he = if smoke { 10usize } else { 12usize };
     let x_nuc = m_he / 2;
     let h1_h = build_1body_matrix(m_he, t_lat, &v_d4_slice, &[(x_nuc, 1.0)]);
@@ -1739,7 +1903,7 @@ fn run_part3_multiscale_atoms_and_molecules(p2: &Part2Result, smoke: bool) -> Pa
     let he_first_ionization_energy = he_plus_e_1s - he_singlet_1s2_energy;
     let h_slice_ionization_energy = -h_1d_slice_e_1s;
 
-    // 3C. H_2^+ & H_2 Born-Oppenheimer Curves E(R) for R = 0..=6
+    // 3C. H_2^+ & H_2 Born-Oppenheimer Curves E(R) for R = 0..=6 on 1D axial-slice chain
     let m_mol = 14usize;
     let r_max = 6usize;
     let mut curve: Vec<MolecularCurvePoint> = Vec::with_capacity(r_max + 1);
@@ -1790,6 +1954,14 @@ fn run_part3_multiscale_atoms_and_molecules(p2: &Part2Result, smoke: bool) -> Pa
     let h2_triplet_is_unbound = min_trip_excess > 0.0;
 
     Part3Result {
+        units_convention: "dimensionless_lattice_units".to_string(),
+        hydrogen_solver_geometry: "3d_d4_periodic_lattice".to_string(),
+        helium_and_molecule_solver_geometry:
+            "1d_axial_slice_tight_binding_in_3d_d4_gauss_potential".to_string(),
+        handoff_alpha_em_84: p2.alpha_em_ir_bohr,
+        handoff_c_aniso_d4_84: p2.c_aniso_d4_84,
+        e_atom_lattice_units: e_atom,
+        g_mol_lattice_units: g_mol,
         lattice_side: l,
         d4_gauss_residual,
         z3_gauss_residual,
@@ -1851,6 +2023,13 @@ fn fmt_f(v: f64) -> String {
     }
 }
 
+fn fmt_opt_f(v: Option<f64>) -> String {
+    match v {
+        Some(x) => fmt_f(x),
+        None => "null".to_string(),
+    }
+}
+
 fn serialize_ttn_run(r: &TtnRunResult, indent: &str) -> String {
     let mut s = String::new();
     s.push_str(&format!("{}{{\n", indent));
@@ -1862,14 +2041,15 @@ fn serialize_ttn_run(r: &TtnRunResult, indent: &str) -> String {
     s.push_str(&format!("{}  \"e1_exact\": {},\n", indent, fmt_f(r.e1_exact)));
     s.push_str(&format!("{}  \"gap_exact\": {},\n", indent, fmt_f(r.gap_exact)));
     s.push_str(&format!("{}  \"e0_ttn\": {},\n", indent, fmt_f(r.e0_ttn)));
-    s.push_str(&format!("{}  \"e1_ttn\": {},\n", indent, fmt_f(r.e1_ttn)));
-    s.push_str(&format!("{}  \"gap_ttn\": {},\n", indent, fmt_f(r.gap_ttn)));
+    s.push_str(&format!("{}  \"e1_ttn\": {},\n", indent, fmt_opt_f(r.e1_ttn)));
+    s.push_str(&format!("{}  \"gap_ttn\": {},\n", indent, fmt_opt_f(r.gap_ttn)));
     s.push_str(&format!("{}  \"e0_err\": {},\n", indent, fmt_f(r.e0_err)));
-    s.push_str(&format!("{}  \"gap_err\": {},\n", indent, fmt_f(r.gap_err)));
-    s.push_str(&format!("{}  \"eps_0_sum\": {},\n", indent, fmt_f(r.eps_0_sum)));
-    s.push_str(&format!("{}  \"eps_1_sum\": {},\n", indent, fmt_f(r.eps_1_sum)));
+    s.push_str(&format!("{}  \"gap_err\": {},\n", indent, fmt_opt_f(r.gap_err)));
+    s.push_str(&format!("{}  \"eps_0_sum\": {},\n", indent, fmt_opt_f(r.eps_0_sum)));
+    s.push_str(&format!("{}  \"eps_1_sum\": {},\n", indent, fmt_opt_f(r.eps_1_sum)));
     s.push_str(&format!("{}  \"max_isometry_err\": {},\n", indent, fmt_f(r.max_isometry_err)));
     s.push_str(&format!("{}  \"min_delta_gap_0\": {},\n", indent, fmt_f(r.min_delta_gap_0)));
+    s.push_str(&format!("{}  \"e1_certified\": {},\n", indent, r.e1_certified));
     s.push_str(&format!("{}  \"bound_e0_satisfied\": {},\n", indent, r.bound_e0_satisfied));
     s.push_str(&format!("{}  \"bound_gap_satisfied\": {},\n", indent, r.bound_gap_satisfied));
     s.push_str(&format!("{}  \"certified\": {},\n", indent, r.certified));
@@ -1877,7 +2057,7 @@ fn serialize_ttn_run(r: &TtnRunResult, indent: &str) -> String {
     for (idx, lv) in r.levels.iter().enumerate() {
         let comma = if idx + 1 < r.levels.len() { "," } else { "" };
         s.push_str(&format!(
-            "{}    {{\"level\": {}, \"dim_in\": {}, \"dim_kept\": {}, \"dim_discarded\": {}, \"isometry_err\": {}, \"b_op_norm\": {}, \"delta_gap_0\": {}, \"delta_gap_1\": {}, \"eps_0\": {}, \"eps_1\": {}, \"certified\": {}}}{}\n",
+            "{}    {{\"level\": {}, \"dim_in\": {}, \"dim_kept\": {}, \"dim_discarded\": {}, \"isometry_err\": {}, \"b_op_norm\": {}, \"delta_gap_0\": {}, \"delta_gap_1\": {}, \"eps_0\": {}, \"eps_1\": {}, \"e1_certified\": {}, \"certified\": {}}}{}\n",
             indent,
             lv.level,
             lv.dim_in,
@@ -1886,9 +2066,10 @@ fn serialize_ttn_run(r: &TtnRunResult, indent: &str) -> String {
             fmt_f(lv.isometry_err),
             fmt_f(lv.b_op_norm),
             fmt_f(lv.delta_gap_0),
-            fmt_f(lv.delta_gap_1),
-            fmt_f(lv.eps_0),
-            fmt_f(lv.eps_1),
+            fmt_opt_f(lv.delta_gap_1),
+            fmt_opt_f(lv.eps_0),
+            fmt_opt_f(lv.eps_1),
+            lv.e1_certified,
             lv.certified,
             comma
         ));
@@ -1927,6 +2108,8 @@ fn serialize_results(
 
     // Part 1
     s.push_str("  \"part1_exact_ttn\": {\n");
+    s.push_str("    \"hilbert_space_structure\": \"single_particle_direct_sum_3N_binary_tree_subspace_decimation\",\n");
+    s.push_str("    \"many_body_3_pow_n_tensor_product\": false,\n");
     s.push_str(&format!("    \"max_full_chi_energy_err\": {},\n", fmt_f(p1.max_full_chi_energy_err)));
     s.push_str(&format!("    \"max_full_chi_gap_err\": {},\n", fmt_f(p1.max_full_chi_gap_err)));
     s.push_str(&format!("    \"max_isometry_err_all\": {},\n", fmt_f(p1.max_isometry_err_all)));
@@ -1961,6 +2144,7 @@ fn serialize_results(
     s.push_str(&format!("    \"alpha_s_at_mz\": {},\n", fmt_f(p2.alpha_s_at_mz)));
     s.push_str(&format!("    \"alpha_em_uv_planck\": {},\n", fmt_f(p2.alpha_em_uv_planck)));
     s.push_str(&format!("    \"alpha_em_ir_bohr\": {},\n", fmt_f(p2.alpha_em_ir_bohr)));
+    s.push_str(&format!("    \"m_eff_uv_planck\": {},\n", fmt_f(p2.m_eff_uv_planck)));
     s.push_str(&format!("    \"t_eff_84\": {},\n", fmt_f(p2.t_eff_84)));
     s.push_str(&format!("    \"g_eff_84\": {},\n", fmt_f(p2.g_eff_84)));
     s.push_str(&format!("    \"m_eff_84\": {},\n", fmt_f(p2.m_eff_84)));
@@ -1971,17 +2155,35 @@ fn serialize_results(
     s.push_str(&format!("    \"d4_step_contraction_ratio\": {},\n", fmt_f(p2.d4_step_contraction_ratio)));
     s.push_str(&format!("    \"z3_step_contraction_ratio\": {},\n", fmt_f(p2.z3_step_contraction_ratio)));
     s.push_str(&format!("    \"d4_over_z3_anisotropy_advantage_84\": {},\n", fmt_f(p2.d4_over_z3_anisotropy_advantage_84)));
-    s.push_str(&format!("    \"eps_cum_84\": {},\n", fmt_f(p2.eps_cum_84)));
+    s.push_str(&format!("    \"certified_schur_steps\": {},\n", p2.certified_schur_steps));
+    s.push_str(&format!("    \"perturbative_rg_steps\": {},\n", p2.perturbative_rg_steps));
+    s.push_str(&format!("    \"uncertified_nonperturbative_steps\": {},\n", p2.uncertified_nonperturbative_steps));
     s.push_str(&format!("    \"all_85_points_certified\": {},\n", p2.all_85_points_certified));
+    s.push_str(&format!("    \"eps_cum_schur_0_4\": {},\n", fmt_f(p2.eps_cum_schur_0_4)));
+    s.push_str(&format!("    \"eps_sum_perturbative_uv_5_63\": {},\n", fmt_f(p2.eps_sum_perturbative_uv_5_63)));
+    s.push_str(&format!("    \"eps_sum_perturbative_qed_69_84\": {},\n", fmt_f(p2.eps_sum_perturbative_qed_69_84)));
+    s.push_str(&format!("    \"qcd_seam_start_step\": {},\n", p2.qcd_seam_start_step));
+    s.push_str(&format!("    \"qcd_seam_end_step\": {},\n", p2.qcd_seam_end_step));
+    s.push_str(&format!("    \"qcd_seam_start_length_fm\": {},\n", fmt_f(p2.qcd_seam_start_length_fm)));
     s.push_str(&format!("    \"qcd_step_n66_length_fm\": {},\n", fmt_f(p2.qcd_step_n66_length_fm)));
     s.push_str(&format!("    \"bohr_step_n84_in_a0\": {},\n", fmt_f(p2.bohr_step_n84_in_a0)));
+    s.push_str("    \"curve_provenance\": {\n");
+    s.push_str("      \"alpha_s\": \"integrated_ode_2loop_su3_qcd_rk4_until_alpha_s_ge_0p5\",\n");
+    s.push_str("      \"alpha_em\": \"integrated_ode_exact_piecewise_1loop_qed_thresholds\",\n");
+    s.push_str("      \"m_eff\": \"integrated_ode_1loop_qed_mass_anomalous_dimension_rk4\",\n");
+    s.push_str("      \"t_eff\": \"phenomenological_cubic_smoothstep_0p45_to_1p0\",\n");
+    s.push_str("      \"c_aniso_d4\": \"irrelevant_operator_rg_scaling_2_pow_minus_4n\",\n");
+    s.push_str("      \"c_aniso_z3\": \"irrelevant_operator_rg_scaling_2_pow_minus_2n\"\n");
+    s.push_str("    },\n");
     s.push_str("    \"steps\": [\n");
     for (idx, st) in p2.steps.iter().enumerate() {
         let comma = if idx + 1 < p2.steps.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"n\": {}, \"regime_tag\": \"{}\", \"length_m\": {}, \"energy_gev\": {}, \"t_eff\": {}, \"g_eff\": {}, \"alpha_s\": {}, \"alpha_em\": {}, \"m_eff\": {}, \"c_aniso_d4\": {}, \"c_aniso_z3\": {}, \"eps_step\": {}, \"eps_cum\": {}, \"step_certified\": {}}}{}\n",
+            "      {{\"n\": {}, \"regime_tag\": \"{}\", \"certification_regime\": \"{}\", \"error_status\": \"{}\", \"length_m\": {}, \"energy_gev\": {}, \"t_eff\": {}, \"g_eff\": {}, \"alpha_s\": {}, \"alpha_em\": {}, \"m_eff\": {}, \"c_aniso_d4\": {}, \"c_aniso_z3\": {}, \"eps_step\": {}, \"eps_cum_schur\": {}, \"ode_step_halving_err\": {}, \"perturbative_truncation_est\": {}, \"schur_operator_certified\": {}, \"step_certified\": {}}}{}\n",
             st.n,
             st.regime_tag,
+            st.certification_regime,
+            st.error_status,
             fmt_f(st.length_m),
             fmt_f(st.energy_gev),
             fmt_f(st.t_eff),
@@ -1991,8 +2193,11 @@ fn serialize_results(
             fmt_f(st.m_eff),
             fmt_f(st.c_aniso_d4),
             fmt_f(st.c_aniso_z3),
-            fmt_f(st.eps_step),
-            fmt_f(st.eps_cum),
+            fmt_opt_f(st.eps_step),
+            fmt_opt_f(st.eps_cum_schur),
+            fmt_opt_f(st.ode_step_halving_err),
+            fmt_opt_f(st.perturbative_truncation_est),
+            st.schur_operator_certified,
             st.step_certified,
             comma
         ));
@@ -2002,6 +2207,16 @@ fn serialize_results(
 
     // Part 3
     s.push_str("  \"part3_atoms_and_molecules\": {\n");
+    s.push_str(&format!("    \"units_convention\": \"{}\",\n", p3.units_convention));
+    s.push_str(&format!("    \"hydrogen_solver_geometry\": \"{}\",\n", p3.hydrogen_solver_geometry));
+    s.push_str(&format!(
+        "    \"helium_and_molecule_solver_geometry\": \"{}\",\n",
+        p3.helium_and_molecule_solver_geometry
+    ));
+    s.push_str(&format!("    \"handoff_alpha_em_84\": {},\n", fmt_f(p3.handoff_alpha_em_84)));
+    s.push_str(&format!("    \"handoff_c_aniso_d4_84\": {},\n", fmt_f(p3.handoff_c_aniso_d4_84)));
+    s.push_str(&format!("    \"e_atom_lattice_units\": {},\n", fmt_f(p3.e_atom_lattice_units)));
+    s.push_str(&format!("    \"g_mol_lattice_units\": {},\n", fmt_f(p3.g_mol_lattice_units)));
     s.push_str(&format!("    \"lattice_side\": {},\n", p3.lattice_side));
     s.push_str(&format!("    \"d4_gauss_residual\": {},\n", fmt_f(p3.d4_gauss_residual)));
     s.push_str(&format!("    \"z3_gauss_residual\": {},\n", fmt_f(p3.z3_gauss_residual)));
@@ -2067,8 +2282,10 @@ fn serialize_results(
     s.push_str("  \"epistemic_ledger\": {\n");
     s.push_str("    \"zero_external_cornell_or_coulomb_formula\": true,\n");
     s.push_str("    \"zero_external_slater_fit\": true,\n");
-    s.push_str("    \"exact_schur_complement_ttn_bound_verified\": true,\n");
-    s.push_str("    \"certified_84_step_rg_compression_verified\": true,\n");
+    s.push_str("    \"part1_single_particle_direct_sum_not_many_body_3_pow_n\": true,\n");
+    s.push_str("    \"exact_schur_complement_restricted_to_part1_n0_to_n4\": true,\n");
+    s.push_str("    \"part2_nonperturbative_qcd_seam_explicitly_uncertified\": true,\n");
+    s.push_str("    \"part3_dimensionless_lattice_units_and_1d_axial_slice_disclosed\": true,\n");
     s.push_str("    \"every_rg_regime_explicitly_tagged\": true,\n");
     s.push_str("    \"qcd_confinement_step_derived_analytically_from_scratch\": false,\n");
     s.push_str("    \"direct_planck_to_bohr_single_tick_simulation_possible\": false\n");
@@ -2122,7 +2339,21 @@ mod tests {
         assert!(p1.max_isometry_err_all < 1e-13);
         assert!(p1.all_certified_bounds_hold);
         assert!(p1.aggressive_error_jump_ratio > 10.0);
+        // chi = 1 must NOT fabricate e1 certification when dim_kept < 2
+        assert!(!p1.block32_aggressive_chi1_control.e1_certified);
+        assert!(p1.block32_aggressive_chi1_control.e1_ttn.is_none());
+        assert!(p1.block32_aggressive_chi1_control.eps_1_sum.is_none());
+        assert!(!p1.block32_aggressive_chi1_control.bound_gap_satisfied);
+        assert!(!p1.block32_aggressive_chi1_control.levels[4].e1_certified);
+        assert!(p1.block32_aggressive_chi1_control.levels[4].eps_1.is_none());
+        // Bad-projector control must fail certification
         assert!(!p1.block32_bad_projector_control.certified);
+        // Coupled 3D 2x2x2 D_4 cube (t_cov != 0): non-trivial monotonic convergence chi = 4 -> 6 -> 8 -> full
+        let c4 = &p1.cube3d_d4_compressed[0];
+        let c6 = &p1.cube3d_d4_compressed[1];
+        let c8 = &p1.cube3d_d4_compressed[2];
+        assert!(c4.e0_err > 1e-6, "3D cube chi=4 must be non-trivial with t_cov != 0");
+        assert!(c4.e0_err > c6.e0_err && c6.e0_err > c8.e0_err && c8.e0_err > p1.cube3d_d4_full.e0_err);
     }
 
     #[test]
@@ -2131,15 +2362,22 @@ mod tests {
         let p2 = run_part2_84_step_rg_flow(&p1);
         assert_eq!(p2.n_rg_steps, 84);
         assert_eq!(p2.steps.len(), 85);
-        assert!(p2.all_85_points_certified);
+        assert!(!p2.all_85_points_certified);
+        assert_eq!(p2.certified_schur_steps, 5);
+        assert_eq!(p2.qcd_seam_start_step, 64);
+        assert_eq!(p2.qcd_seam_end_step, 68);
+        assert_eq!(p2.uncertified_nonperturbative_steps, 5);
+        assert_eq!(p2.perturbative_rg_steps, 75);
         assert!((p2.alpha_s_at_mz - 0.1180).abs() < 1e-6);
         assert!((p2.alpha_em_ir_bohr - ALPHA_EM_IR).abs() < 1e-9);
+        assert!((p2.m_eff_84 - M_ELECTRON_GEV).abs() < 1e-11);
+        assert!(p2.m_eff_uv_planck < M_ELECTRON_GEV);
         assert!((p2.d4_step_contraction_ratio - 0.0625).abs() < 1e-14);
         assert!((p2.z3_step_contraction_ratio - 0.25).abs() < 1e-14);
         assert!(p2.d4_over_z3_anisotropy_advantage_84 > 1e50);
         assert!(p2.algorithmic_compression_vs_steps > 1e74);
         assert!(p2.direct_3d_sites_10_bohr_box > 3.5e76);
-        assert!(p2.eps_cum_84 > 0.0 && p2.eps_cum_84 < 1.0);
+        assert!(p2.eps_cum_schur_0_4 > 0.0 && p2.eps_cum_schur_0_4 < 1.0);
     }
 
     #[test]
@@ -2147,6 +2385,9 @@ mod tests {
         let p1 = run_part1_exact_ttn_decimation();
         let p2 = run_part2_84_step_rg_flow(&p1);
         let p3 = run_part3_multiscale_atoms_and_molecules(&p2, false);
+        assert_eq!(p3.units_convention, "dimensionless_lattice_units");
+        assert_eq!(p3.e_atom_lattice_units, 56.0);
+        assert_eq!(p3.g_mol_lattice_units, 16.0);
         assert!(p3.d4_gauss_residual < 1e-14);
         assert!(p3.z3_gauss_residual < 1e-14);
         assert!(p3.h_max_full_lattice_residual < 1e-12);
@@ -2187,18 +2428,46 @@ mod tests {
     }
 
     #[test]
-    fn test_monotonic_rg_error_and_explicit_regime_tags() {
+    fn test_explicit_three_regime_certification_boundaries() {
         let p1 = run_part1_exact_ttn_decimation();
         let p2 = run_part2_84_step_rg_flow(&p1);
-        assert_eq!(p2.steps[0].regime_tag, "exact_microscopic_ttn_block_decimation");
-        assert_eq!(p2.steps[4].regime_tag, "exact_microscopic_ttn_block_decimation");
-        assert_eq!(p2.steps[5].regime_tag, "perturbative_two_loop_rg_uv_to_qcd");
-        assert_eq!(p2.steps[66].regime_tag, "nonperturbative_qcd_hadronization_bridge");
-        assert_eq!(p2.steps[69].regime_tag, "atomic_u1_gauss_effective_rg_flow");
-        assert_eq!(p2.steps[84].regime_tag, "atomic_u1_gauss_effective_rg_flow");
+        for st in &p2.steps {
+            if st.n <= 4 {
+                assert_eq!(st.regime_tag, "exact_microscopic_ttn_block_decimation");
+                assert_eq!(st.certification_regime, "schur_operator_certified");
+                assert!(st.schur_operator_certified);
+                assert!(st.step_certified);
+                assert!(st.eps_step.is_some());
+                assert!(st.eps_cum_schur.is_some());
+            } else if st.n <= 63 {
+                assert_eq!(st.regime_tag, "perturbative_two_loop_rg_uv_to_qcd");
+                assert_eq!(st.certification_regime, "perturbative_rg_window");
+                assert!(!st.schur_operator_certified);
+                assert!(!st.step_certified);
+                assert!(st.alpha_s < 0.5);
+                assert!(st.eps_step.is_some());
+                assert!(st.eps_cum_schur.is_none());
+            } else if st.n <= 68 {
+                assert_eq!(st.regime_tag, "nonperturbative_qcd_hadronization_bridge");
+                assert_eq!(st.certification_regime, "non_perturbative_qcd_hadronization_seam");
+                assert!(!st.schur_operator_certified);
+                assert!(!st.step_certified);
+                assert!(st.eps_step.is_none());
+                assert!(st.eps_cum_schur.is_none());
+            } else {
+                assert_eq!(st.regime_tag, "atomic_u1_gauss_effective_rg_flow");
+                assert_eq!(st.certification_regime, "perturbative_rg_window");
+                assert!(!st.schur_operator_certified);
+                assert!(!st.step_certified);
+                assert!(st.eps_step.is_some());
+                assert!(st.eps_cum_schur.is_none());
+            }
+        }
         for i in 1..p2.steps.len() {
-            assert!(p2.steps[i].eps_cum >= p2.steps[i - 1].eps_cum);
             assert!(p2.steps[i].length_m > p2.steps[i - 1].length_m);
+        }
+        for i in 1..=4 {
+            assert!(p2.steps[i].eps_cum_schur.unwrap() >= p2.steps[i - 1].eps_cum_schur.unwrap());
         }
     }
 }

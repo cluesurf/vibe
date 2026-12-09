@@ -260,6 +260,13 @@ import Vibe.ParameterFreeYukawaAndK19Bounds
 import Vibe.UnifiedUStarMicroscopicComposites
 import Vibe.RealHumanEEGUnityBoundaryAudit
 import Vibe.AsymptoticQLDPCAndNonamenableThermodynamics
+import Vibe.YMAllScaleBalabanAndContinuumTrajectory
+import Vibe.NonAbelianLuscherAndChiralSMGScaling
+import Vibe.NonsphericalBSSNEPRLAndHeatKernelRG
+import Vibe.DynamicalModuliAndOverconstrainedFlavor
+import Vibe.RenormalizedUStarTTNAndMultiscaleAtoms
+import Vibe.PolynomialDistance4DQLDPCAndLoopyKMS
+import Vibe.IntracranialECoGSourceEEGAndCallosotomy
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite

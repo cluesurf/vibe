@@ -195,7 +195,8 @@ theorem thm_ieeg_tikhonov_eloreta_inverse_consistency :
 
 /-! ## Section 3: Exact Split-Brain Callosotomy Cortical Zero vs Skull Volume-Conduction Leakage -/
 
-/-- Graded unity score `max(0, (bInt - eExt) / bInt)` for positive internal cohesion `bInt`. -/
+/-- Graded unity score `max(0, (bInt - eExt) / bInt)`, equal to `0` at `bInt = 0` and equal
+    to `1` at `eExt = 0` for any `bInt > 0`. -/
 noncomputable def gradedUnity (bInt eExt : ℝ) : ℝ :=
   max (0 : ℝ) ((bInt - eExt) / bInt)
 
@@ -210,25 +211,30 @@ noncomputable def splitBrainScalpCorr (alpha vL vR sn2 : ℝ) : ℝ :=
     Scope: Proves constructively that at complete callosotomy (`kappa = 0`, block-diagonal
     cortical covariance `det(Sigma_LR) = det(Sigma_L) * det(Sigma_R)`), intracranial cortical
     inter-hemispheric mutual information vanishes identically (`I_cort(L; R) = 0`), forcing
-    whole-brain unity `gradedUnity 0 eExt = 0` while every cohesive hemisphere (`bHemi > 0`)
-    achieves exact unity `gradedUnity bHemi 0 = 1`; whereas passing independent hemispheres
-    through symmetric skull lead-field `L(alpha)` (`alpha ≠ 0, |alpha| ≠ 1`) with sensor noise
-    `sn2 >= 0` produces strictly positive spurious scalp inter-hemispheric correlation squared
-    in `(0, 1)` and strictly positive spurious scalp MI `ieegGaussianMI2x2 rho_scalp > 0`.
+    whole-brain unity `gradedUnity 0 eExt = 0` for every `eExt` while every cohesive hemisphere
+    (`bHemi > 0`) achieves exact unity `gradedUnity bHemi 0 = 1`, whereas passing independent
+    hemispheres through symmetric skull lead-field `L(alpha)` (`alpha ≠ 0, alpha^2 ≠ 1`) with
+    sensor noise `sn2 >= 0` produces strictly positive spurious scalp inter-hemispheric
+    correlation squared in `(0, 1)` and strictly positive spurious scalp MI
+    `ieegGaussianMI2x2 rho_scalp > 0`.
     Does not prove: Empirical EEG/ECoG values in surgical callosotomy patients. -/
 theorem thm_ieeg_split_brain_cortical_zero_and_skull_leakage :
     (∀ detL detR : ℝ, 0 < detL → 0 < detR →
       ieegGaussianMI detL detR (detL * detR) = 0) ∧
+    (∀ eExt : ℝ, gradedUnity 0 eExt = 0) ∧
     (∀ bHemi : ℝ, 0 < bHemi → gradedUnity bHemi 0 = 1) ∧
     (∀ alpha vL vR sn2 : ℝ, 0 < vL → 0 < vR → 0 ≤ sn2 → alpha ≠ 0 → alpha ^ 2 ≠ 1 →
       0 < (splitBrainScalpCorr alpha vL vR sn2) ^ 2 ∧
       (splitBrainScalpCorr alpha vL vR sn2) ^ 2 < 1 ∧
       0 < ieegGaussianMI2x2 (splitBrainScalpCorr alpha vL vR sn2)) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro detL detR hL hR
     unfold ieegGaussianMI
     have hProd : detL * detR ≠ 0 := ne_of_gt (mul_pos hL hR)
     rw [div_self hProd, Real.log_one, mul_zero]
+  · intro eExt
+    unfold gradedUnity
+    simp
   · intro bHemi hb
     unfold gradedUnity
     have hDiv : (bHemi - 0) / bHemi = 1 := by

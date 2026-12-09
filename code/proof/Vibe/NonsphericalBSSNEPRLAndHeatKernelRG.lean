@@ -21,38 +21,45 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Nonspherical 3+1D BSSN Backreaction Matter-Coupled EPRL and Curved Heat-Kernel RG
+# Vibe Theory: Nonspherical 3+1D BSSN Backreaction Asymptotic EPRL-Regge and Curved Heat-Kernel RG
 
 Scope: Constructive Lean `4.35.0` formalization of five foundational theorems spanning nonspherical
-3+1D BSSN gravito-scalar backreaction, matter-coupled 4-simplex `SL(2, C)` EPRL stationary-phase
-Einstein-Regge equations, curved-manifold `a_2(R^2, C^2, E_4)` heat-kernel inversion, and 1-loop
-higher-derivative induced-gravity renormalization-group flow:
+3+1D BSSN gravito-scalar backreaction, matter-coupled 4-simplex asymptotic EPRL-Regge effective
+stationary-phase Einstein-Regge equations, curved-manifold `a_2(R^2, C^2, E_4)` heat-kernel
+inversion, and 1-loop higher-derivative induced-gravity renormalization-group flow:
 1. Exact 3D symmetric traceless projection (trace-free, idempotent, isotropic annihilation), exact
    scalar-stress traceless identity (`S_xx^TF - S_yy^TF = gx^2 - gy^2`), exact `l = 0` spherical
-   Birkhoff `Psi_4^+` annihilation, exact `45`-degree quadrupole polarization duality
-   `-(E_uu - E_vv)/2 = -E_xy`, and exact 3D `D_4`-Symanzik `O(h^2)` rotational isotropy vs
+   Birkhoff annihilation of full electric+magnetic Newman-Penrose `Psi_4`, exact `45`-degree
+   quadrupole polarization duality, and exact 3D `D_4`-Symanzik `O(h^2)` rotational isotropy vs
    cubic `Z^3` axis-vs-diagonal splitting `(h^2/24) k^4 > 0`.
 2. Exact `HasDerivAt` Schlafli stationary-phase reduction for matter-coupled simplicial Regge
-   gravity (`d/dl (S_Regge + 8 pi G S_matter) = sum_h A_h' eps_h + 8 pi G S_matter'`), exact
-   discrete Einstein-Regge stationarity equivalence, `G = 0` vacuum flatness and linear curvature
-   proportionality, and strict nonzero residual rejection under `8 pi G -> 4 pi G` and `-8 pi G`.
+   gravity with the exact physical 4D GR sign
+   (`d/dl (S_Regge - 8 pi G S_{matter,E}) = sum_h A_h' eps_h - 8 pi G S_{matter,E}'`), exact
+   discrete Einstein-Regge stationarity equivalence `sum_h A_h' eps_h = +8 pi G S_{matter,E}'`,
+   `G = 0` vacuum flatness, positive-`Lambda` de Sitter curvature (`eps > 0` when `A_h' > 0` and
+   `S_{matter,E}' > 0`), and strict nonzero residual rejection under `4 pi G` and anti-gravity
+   `+8 pi G S_{matter,E}` sign flips.
 3. Exact coherent-state Gaussian stationary-phase amplitude bound (`= 1` at the exact saddle
    `g = 0`, strictly `< 1` and strictly decreasing in `|g|` for off-saddle geometries) and exact
-   `s = ±1` EPRL orientation-sector doubling separation (`eps_+ = -eps_-`, `eps_+ != eps_-`).
+   `s = ±1` asymptotic EPRL-Regge orientation-sector doubling separation (`eps_+ = -eps_-`,
+   `eps_+ != eps_-`).
 4. Exact invertible `3 x 3` curvature-invariant extraction on `(S^4, S^2 x S^2, S^2 x T^2)` for
    `(c_R, c_W, c_E)`, exact continuum Dirac `(0, -1/20, 11/360)` and scalar `((xi - 1/6)^2/2, 1/120, -1/360)`
-   anchors, and exact curved-mode `2 x 2` Neuberger overlap spectral bounds `0 <= mu_ov^2 <= 4 M_0^2`
-   and cancellation-free identity `mu_ov^2 * (E - M) = 2 M_0^2 lambda^2 / E`.
+   anchors, and exact curved-mode `2 x 2` isotropic continuum-Laplacian Neuberger overlap spectral
+   bounds `0 <= mu_ov^2 <= 4 M_0^2` and cancellation-free identity `mu_ov^2 * (E - M) = 2 M_0^2 lambda^2 / E`.
 5. Exact `HasDerivAt` 1-loop higher-derivative induced-gravity RG flow invariants: positive Weyl
    beta `beta_W >= 133/20 > 0`, exact analytical Weyl flow and UV asymptotic freedom of
    `lambda_W(t) = 1 / (2 alpha_W(t))`, exact `HasDerivAt` 1-loop Sakharov-Einstein Newton running
-   and fixed-point characterization, and strict Starobinsky `R^2` IR-growth monotonicity.
+   `d(1/G)/dt = ((B_grav - N_eff) / (6 pi)) exp(2 t)` with integrated `1/(12 pi)` flow and
+   fixed-point characterization, and strict Starobinsky `R^2` IR-growth monotonicity.
 
-Does not prove: Global nonlinear 3+1D PDE well-posedness or finite-grid BSSN discretization
-convergence (verified numerically in Rust and TypeScript), full unconstrained multi-simplex
-`SL(2, C)` spin-foam quadrature inside Lean, continuum 4D Seeley-DeWitt heat-kernel asymptotic
-expansion from Riemannian differential geometry, or non-perturbative background-independent 4D
-quantum gravity from microscopic `{3,4,3,4}` dynamics (explicitly open in Tier C).
+Does not prove: Global nonlinear 3+1D PDE well-posedness, asymptotic null infinity `scri^+`
+gravitational radiation (Part 1 extracts near-zone `Psi_4`), live `SL(2, C)` EPRL vertex group
+integration, `SU(2)` coherent intertwiners, Barbero-Immirzi `gamma` dependence, or vector-geometry
+sectors (all Tier C open), curved `D_4` lattice discretizations beyond the isotropic
+continuum-Laplacian spectral kernel, continuum 4D Seeley-DeWitt heat-kernel expansion from
+Riemannian differential geometry, or non-perturbative background-independent 4D quantum gravity
+from microscopic `{3,4,3,4}` dynamics (explicitly open in Tier C).
 -/
 
 set_option autoImplicit false
@@ -108,8 +115,9 @@ theorem thm_nbek_bssn_conformal_traceless_birkhoff_and_d4_isotropy :
           (nbekScalarStressDiag gz iso)
       tf.1 - tf.2.1 = gx ^ 2 - gy ^ 2 ∧
       (gx ^ 2 = gy ^ 2 → tf.1 - tf.2.1 = 0)) ∧
-    (∀ exx eyy exy : ℝ,
-      (exx = eyy → -((exx - eyy) / 2) = 0) ∧
+    (∀ exx eyy exy bxx byy bxy : ℝ,
+      (exx = eyy → bxy = 0 → -((exx - eyy - 2 * bxy) / 2) = 0) ∧
+      (exy = 0 → bxx = byy → (2 * exy + bxx - byy) / 2 = 0) ∧
       -(((exx + 2 * exy + eyy) / 2 - (exx - 2 * exy + eyy) / 2) / 2) = -exy) ∧
     (∀ h k : ℝ, 0 < h → 0 < k →
       nbekD4SymTaylor4 k 0 0 = nbekD4SymTaylor4 (k / Real.sqrt 2) (k / Real.sqrt 2) 0 ∧
@@ -131,9 +139,11 @@ theorem thm_nbek_bssn_conformal_traceless_birkhoff_and_d4_isotropy :
     · ring
     · intro hEq
       linarith
-  · intro exx eyy exy
-    constructor
-    · intro hEq
+  · intro exx eyy exy bxx byy bxy
+    refine ⟨?_, ?_, ?_⟩
+    · intro hEq hBxy
+      linarith
+    · intro hExy hBeq
       linarith
     · ring
   · intro h k hh hk
@@ -155,15 +165,16 @@ theorem thm_nbek_bssn_conformal_traceless_birkhoff_and_d4_isotropy :
 /-! ## Section 2: Matter-Coupled 4-Simplex Regge-Schlafli Stationarity & Coupling Sensitivity -/
 
 /-- Headline Theorem 2 (Matter-Coupled Simplicial Schlafli Reduction, Discrete Einstein-Regge
-    Stationarity, `G = 0` Vacuum Flatness, and `4 pi G` / `-8 pi G` Coupling Rejection):
+    Stationarity, Positive-`Lambda` de Sitter Curvature Sign, and `4 pi G` / Anti-Gravity Sign Rejection):
     Scope: Proves via `HasDerivAt` that for any finite hinge family `h : Fin n` with smooth areas
-    `A_h(l)`, deficit/boundary angles `eps_h(l)`, and matter action `S_matter(l)` satisfying the
-    exact Schlafli identity `sum_h A_h(l) eps_h'(l) = 0`, the derivative of
-    `S_Regge(l) + 8 pi G S_matter(l)` equals `sum_h A_h'(l) eps_h(l) + 8 pi G S_matter'(l)`,
-    establishes exact equivalence with the discrete Einstein-Regge equation, proves exact `G = 0`
-    flatness and nonzero curvature proportionality for symmetric hinges, and proves that mutating
-    `8 pi G` to `4 pi G` or `-8 pi G` produces strict nonzero residuals `4 pi G S_matter'` and
-    `16 pi G S_matter'`.
+    `A_h(l)`, deficit/boundary angles `eps_h(l)`, and Euclidean matter action `S_{matter,E}(l)`
+    satisfying the exact Schlafli identity `sum_h A_h(l) eps_h'(l) = 0`, the derivative of the
+    physical 4D GR action `S_Regge(l) - 8 pi G S_{matter,E}(l)` equals
+    `sum_h A_h'(l) eps_h(l) - 8 pi G S_{matter,E}'(l)`, establishes exact equivalence with
+    `sum_h A_h'(l) eps_h(l) = +8 pi G S_{matter,E}'(l)`, proves exact `G = 0` flatness, proves
+    positive de Sitter curvature `eps > 0` whenever `N, dA, G, S_{matter,E}' > 0`, and proves that
+    mutating `-8 pi G` to `-4 pi G` or anti-gravity `+8 pi G` produces strict nonzero residuals
+    `-4 pi G S_{matter,E}'` and `-16 pi G S_{matter,E}'`.
     Does not prove: Non-degeneracy of arbitrary 4D simplicial triangulations or continuum limit. -/
 theorem thm_nbek_regge_schlafli_einstein_stationarity_and_coupling_sensitivity :
     (∀ {n : ℕ} (A eps : Fin n → ℝ → ℝ) (A' eps' : Fin n → ℝ) (Sm : ℝ → ℝ) (Sm' G l : ℝ),
@@ -172,24 +183,25 @@ theorem thm_nbek_regge_schlafli_einstein_stationarity_and_coupling_sensitivity :
       HasDerivAt Sm Sm' l →
       (∑ h : Fin n, A h l * eps' h) = 0 →
       HasDerivAt
-        (fun x => (∑ h : Fin n, A h x * eps h x) + 8 * Real.pi * G * Sm x)
-        ((∑ h : Fin n, A' h * eps h l) + 8 * Real.pi * G * Sm') l) ∧
+        (fun x => (∑ h : Fin n, A h x * eps h x) - 8 * Real.pi * G * Sm x)
+        ((∑ h : Fin n, A' h * eps h l) - 8 * Real.pi * G * Sm') l) ∧
     (∀ (reggeLhs Sm' G : ℝ),
-      (reggeLhs + 8 * Real.pi * G * Sm' = 0 ↔ reggeLhs = -(8 * Real.pi * G * Sm'))) ∧
+      (reggeLhs - 8 * Real.pi * G * Sm' = 0 ↔ reggeLhs = 8 * Real.pi * G * Sm')) ∧
     (∀ (N dA eps Sm' G : ℝ),
       N ≠ 0 → dA ≠ 0 →
-      N * dA * eps + 8 * Real.pi * G * Sm' = 0 →
-      eps = -(8 * Real.pi * G * Sm') / (N * dA) ∧
+      N * dA * eps - 8 * Real.pi * G * Sm' = 0 →
+      eps = (8 * Real.pi * G * Sm') / (N * dA) ∧
       (G = 0 → eps = 0) ∧
-      (0 < G → Sm' ≠ 0 → eps ≠ 0)) ∧
-    (∀ (reggeHalf reggeFlip Sm' G : ℝ),
+      (0 < G → Sm' ≠ 0 → eps ≠ 0) ∧
+      (0 < N → 0 < dA → 0 < G → 0 < Sm' → 0 < eps)) ∧
+    (∀ (reggeHalf reggeAntiGrav Sm' G : ℝ),
       0 < G → Sm' ≠ 0 →
-      reggeHalf + 4 * Real.pi * G * Sm' = 0 →
-      reggeFlip + (-8 * Real.pi * G) * Sm' = 0 →
-      reggeHalf + 8 * Real.pi * G * Sm' = 4 * Real.pi * G * Sm' ∧
-      reggeHalf + 8 * Real.pi * G * Sm' ≠ 0 ∧
-      reggeFlip + 8 * Real.pi * G * Sm' = 16 * Real.pi * G * Sm' ∧
-      reggeFlip + 8 * Real.pi * G * Sm' ≠ 0) := by
+      reggeHalf - 4 * Real.pi * G * Sm' = 0 →
+      reggeAntiGrav + 8 * Real.pi * G * Sm' = 0 →
+      reggeHalf - 8 * Real.pi * G * Sm' = -(4 * Real.pi * G * Sm') ∧
+      reggeHalf - 8 * Real.pi * G * Sm' ≠ 0 ∧
+      reggeAntiGrav - 8 * Real.pi * G * Sm' = -(16 * Real.pi * G * Sm') ∧
+      reggeAntiGrav - 8 * Real.pi * G * Sm' ≠ 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro n A eps A' eps' Sm Sm' G l hA hEps hSm hSchlafli
     have hTerm : ∀ h : Fin n,
@@ -205,36 +217,41 @@ theorem thm_nbek_regge_schlafli_einstein_stationarity_and_coupling_sensitivity :
     rw [hSumEq] at hSum
     have hMat : HasDerivAt (fun x => 8 * Real.pi * G * Sm x) (8 * Real.pi * G * Sm') l :=
       hSm.const_mul (8 * Real.pi * G)
-    exact hSum.add hMat
+    exact hSum.sub hMat
   · intro reggeLhs Sm' G
     constructor <;> intro h <;> linarith
   · intro N dA eps Sm' G hN hdA hEq
     have hProdNe : N * dA ≠ 0 := mul_ne_zero hN hdA
-    have hEps : eps = -(8 * Real.pi * G * Sm') / (N * dA) := by
+    have hEps : eps = (8 * Real.pi * G * Sm') / (N * dA) := by
       field_simp [hProdNe]
       linarith
-    refine ⟨hEps, ?_, ?_⟩
+    refine ⟨hEps, ?_, ?_, ?_⟩
     · intro hG
       rw [hEps, hG]
       ring
     · intro hG hSm
       rw [hEps]
       have hPiPos : 0 < Real.pi := Real.pi_pos
-      have hNumNe : -(8 * Real.pi * G * Sm') ≠ 0 := by
-        apply neg_ne_zero.mpr
-        exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (ne_of_gt hPiPos)) (ne_of_gt hG)) hSm
+      have hNumNe : 8 * Real.pi * G * Sm' ≠ 0 :=
+        mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (ne_of_gt hPiPos)) (ne_of_gt hG)) hSm
       exact div_ne_zero hNumNe hProdNe
-  · intro reggeHalf reggeFlip Sm' G hG hSm hHalf hFlip
+    · intro hNPos hdAPos hGPos hSmPos
+      rw [hEps]
+      have hPiPos : 0 < Real.pi := Real.pi_pos
+      positivity
+  · intro reggeHalf reggeAntiGrav Sm' G hG hSm hHalf hAnti
     have hPiPos : 0 < Real.pi := Real.pi_pos
-    have hHalfRes : reggeHalf + 8 * Real.pi * G * Sm' = 4 * Real.pi * G * Sm' := by linarith
-    have hFlipRes : reggeFlip + 8 * Real.pi * G * Sm' = 16 * Real.pi * G * Sm' := by linarith
-    refine ⟨hHalfRes, ?_, hFlipRes, ?_⟩
+    have hHalfRes : reggeHalf - 8 * Real.pi * G * Sm' = -(4 * Real.pi * G * Sm') := by linarith
+    have hAntiRes : reggeAntiGrav - 8 * Real.pi * G * Sm' = -(16 * Real.pi * G * Sm') := by linarith
+    refine ⟨hHalfRes, ?_, hAntiRes, ?_⟩
     · rw [hHalfRes]
+      apply neg_ne_zero.mpr
       exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (ne_of_gt hPiPos)) (ne_of_gt hG)) hSm
-    · rw [hFlipRes]
+    · rw [hAntiRes]
+      apply neg_ne_zero.mpr
       exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (ne_of_gt hPiPos)) (ne_of_gt hG)) hSm
 
-/-! ## Section 3: Coherent-State EPRL Stationary-Phase Dominance & Orientation-Sector Doubling -/
+/-! ## Section 3: Coherent-State Asymptotic EPRL-Regge Dominance & Orientation-Sector Doubling -/
 
 /-- Coherent-state Gaussian stationary-phase suppression ratio
     `exp(- (1/2) lambda^2 w^2 g^2 / (1 + lambda^2 w^4 c^2))` for phase gradient `g` and
@@ -242,14 +259,15 @@ theorem thm_nbek_regge_schlafli_einstein_stationarity_and_coupling_sensitivity :
 noncomputable def nbekCoherentSuppression (lam w c g : ℝ) : ℝ :=
   Real.exp (-((lam ^ 2 * w ^ 2 * g ^ 2) / (2 * (1 + lam ^ 2 * w ^ 4 * c ^ 2))))
 
-/-- Headline Theorem 3 (EPRL Coherent Stationary-Phase Saddle Dominance and Orientation Sectors):
+/-- Headline Theorem 3 (Asymptotic EPRL-Regge Coherent Stationary-Phase Dominance and Orientation Sectors):
     Scope: Proves (1) the coherent-state stationary-phase suppression ratio equals `1` identically
     at the exact saddle `g = 0`, stays strictly in `(0, 1)` for every off-saddle geometry `g != 0`,
-    and decreases strictly as `g^2` increases, and (2) the two `s = ±1` EPRL orientation sectors
-    `+S_Regge + 8 pi G S_matter` and `-S_Regge + 8 pi G S_matter` produce opposite-sign deficit
-    curvatures `eps_+ = -eps_-` that strictly separate (`eps_+ != eps_-`) whenever `G > 0` and
-    `S_matter' != 0`.
-    Does not prove: Full non-Gaussian tail error bounds of finite-`lambda` numerical quadrature. -/
+    and decreases strictly as `g^2` increases, and (2) the two `s = ±1` asymptotic EPRL-Regge
+    orientation sectors `+S_Regge - 8 pi G S_{matter,E}` and `-S_Regge - 8 pi G S_{matter,E}`
+    produce opposite-sign deficit curvatures `eps_+ = -eps_-` that strictly separate
+    (`eps_+ != eps_-`) whenever `G > 0` and `S_{matter,E}' != 0`.
+    Does not prove: Live `SL(2, C)` vertex group integration, `SU(2)` coherent intertwiners,
+    Barbero-Immirzi `gamma` dependence, vector-geometry sectors, or non-Gaussian finite-`lambda` tails. -/
 theorem thm_nbek_eprl_coherent_stationary_phase_and_orientation_sectors :
     (∀ lam w c : ℝ, nbekCoherentSuppression lam w c 0 = 1) ∧
     (∀ lam w c g : ℝ,
@@ -260,8 +278,8 @@ theorem thm_nbek_eprl_coherent_stationary_phase_and_orientation_sectors :
       nbekCoherentSuppression lam w c g2 < nbekCoherentSuppression lam w c g1) ∧
     (∀ (N dA epsPlus epsMinus Sm' G : ℝ),
       N ≠ 0 → dA ≠ 0 → 0 < G → Sm' ≠ 0 →
-      N * dA * epsPlus + 8 * Real.pi * G * Sm' = 0 →
-      -(N * dA * epsMinus) + 8 * Real.pi * G * Sm' = 0 →
+      N * dA * epsPlus - 8 * Real.pi * G * Sm' = 0 →
+      -(N * dA * epsMinus) - 8 * Real.pi * G * Sm' = 0 →
       epsPlus = -epsMinus ∧ epsPlus ≠ epsMinus) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro lam w c
@@ -425,17 +443,18 @@ noncomputable def nbekAlphaWFlow (aw0 betaW t : ℝ) : ℝ :=
   aw0 + betaW / (16 * Real.pi ^ 2) * t
 
 /-- Exact 1-loop Sakharov-Einstein inverse Newton flow
-    `1 / G(t) = invG0 + ((B_grav - N_eff) / (6 pi)) (exp(2 t) - 1)`. -/
+    `1 / G(t) = invG0 + ((B_grav - N_eff) / (12 pi)) (exp(2 t) - 1)`,
+    equivalently `1 / G(mu) = 1 / G(Lambda) + ((Lambda^2 - mu^2) / (12 pi)) (N_eff - B_grav)`. -/
 noncomputable def nbekInvGFlow (invG0 bGrav nEff t : ℝ) : ℝ :=
-  invG0 + (bGrav - nEff) / (6 * Real.pi) * (Real.exp (2 * t) - 1)
+  invG0 + (bGrav - nEff) / (12 * Real.pi) * (Real.exp (2 * t) - 1)
 
 /-- Headline Theorem 5 (1-Loop Higher-Derivative Induced-Gravity RG Flow Invariants):
     Scope: Proves (1) strict positivity of the 1-loop Weyl beta coefficient `beta_W >= 133/20 > 0`
     for all non-negative matter multiplicities `(N_0, N_Weyl, N_1)`, (2) exact `HasDerivAt`
     solution of `alpha_W(t)` and strict UV asymptotic freedom of `lambda_W(t) = 1 / (2 alpha_W(t))`
     (`t1 < t2 -> lambda_W(t2) < lambda_W(t1)`), (3) exact `HasDerivAt` 1-loop Sakharov-Einstein
-    running `d(1/G)/dt = ((B_grav - N_eff)/(3 pi)) exp(2 t)` and dimensionless fixed-point
-    equivalence `2 g - ((B_grav - N_eff)/(3 pi)) g^2 = 0 <-> g = 0 ∨ g = 6 pi / (B_grav - N_eff)`,
+    running `d(1/G)/dt = ((B_grav - N_eff)/(6 pi)) exp(2 t)` and dimensionless fixed-point
+    equivalence `2 g - ((B_grav - N_eff)/(6 pi)) g^2 = 0 <-> g = 0 ∨ g = 12 pi / (B_grav - N_eff)`,
     and (4) strict negativity of the 1-loop Starobinsky `R^2` beta RHS for `r = alpha_R/alpha_W >= 0`,
     proving `alpha_R` grows strictly flowing UV to IR.
     Does not prove: Non-perturbative UV fixed points beyond 1-loop truncation (Tier C open). -/
@@ -450,10 +469,10 @@ theorem thm_nbek_higher_derivative_induced_gravity_rg_flow_invariants :
       1 / (2 * nbekAlphaWFlow aw0 betaW t2) < 1 / (2 * nbekAlphaWFlow aw0 betaW t1)) ∧
     (∀ invG0 bGrav nEff t : ℝ,
       HasDerivAt (fun x => nbekInvGFlow invG0 bGrav nEff x)
-        ((bGrav - nEff) / (3 * Real.pi) * Real.exp (2 * t)) t) ∧
+        ((bGrav - nEff) / (6 * Real.pi) * Real.exp (2 * t)) t) ∧
     (∀ bGrav nEff g : ℝ, bGrav ≠ nEff →
-      (2 * g - (bGrav - nEff) / (3 * Real.pi) * g ^ 2 = 0 ↔
-        g = 0 ∨ g = 6 * Real.pi / (bGrav - nEff))) ∧
+      (2 * g - (bGrav - nEff) / (6 * Real.pi) * g ^ 2 = 0 ↔
+        g = 0 ∨ g = 12 * Real.pi / (bGrav - nEff))) ∧
     (∀ r n0 cR : ℝ, 0 ≤ r → 0 ≤ n0 → 0 ≤ cR →
       -(5 / 2 : ℝ) * r ^ 2 - (5 / 2 : ℝ) * r - 5 / 36 - n0 * cR < 0) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -487,12 +506,12 @@ theorem thm_nbek_higher_derivative_induced_gravity_rg_flow_invariants :
       (Real.hasDerivAt_exp (2 * t)).comp t hLin
     have hSub : HasDerivAt (fun x : ℝ => Real.exp (2 * x) - 1) (Real.exp (2 * t) * 2) t :=
       hExp.sub_const 1
-    have hMul := hSub.const_mul ((bGrav - nEff) / (6 * Real.pi))
+    have hMul := hSub.const_mul ((bGrav - nEff) / (12 * Real.pi))
     have hAdd := hMul.const_add invG0
     have hPiNe : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
     have hSimpl :
-        (bGrav - nEff) / (6 * Real.pi) * (Real.exp (2 * t) * 2) =
-          (bGrav - nEff) / (3 * Real.pi) * Real.exp (2 * t) := by
+        (bGrav - nEff) / (12 * Real.pi) * (Real.exp (2 * t) * 2) =
+          (bGrav - nEff) / (6 * Real.pi) * Real.exp (2 * t) := by
       field_simp [hPiNe]
       ring
     rwa [hSimpl] at hAdd
@@ -501,11 +520,11 @@ theorem thm_nbek_higher_derivative_induced_gravity_rg_flow_invariants :
     have hPiNe : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
     constructor
     · intro hEq
-      have hFact : g * (2 - (bGrav - nEff) / (3 * Real.pi) * g) = 0 := by linarith
+      have hFact : g * (2 - (bGrav - nEff) / (6 * Real.pi) * g) = 0 := by linarith
       rcases mul_eq_zero.mp hFact with hg | hRem
       · exact Or.inl hg
       · right
-        have hLin : (bGrav - nEff) / (3 * Real.pi) * g = 2 := by linarith
+        have hLin : (bGrav - nEff) / (6 * Real.pi) * g = 2 := by linarith
         field_simp [hDiffNe, hPiNe] at hLin ⊢
         linarith
     · intro hOr

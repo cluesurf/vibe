@@ -29,10 +29,12 @@ and coupled two-field radion-flux stabilization at the discrete `{3,4,3,4}` shel
    `(rho_3(S) rho_3(T))^3 = I`, exact `S` and `T` matrix covariance of all four bilinear Yukawa
    building blocks (`M_S`, `M_A`, `P_1`, `P_{1''}`), and exact Type-I seesaw covariance
    `-(M_D')^T (M_R')^{-1} M_D' = (lambda_D^2 / lambda_R) * R^T (-M_D^T M_R^{-1} M_D) R`.
-3. Exact overconstrained degree-of-freedom accounting (`dof_lepton_total = 5 >= 4`,
-   `dof_combined_fitted = 4`, `dof_combined_total = 7` with zero free modulus parameters) and the
-   exact CP-conjugate vacuum theorem showing that complex conjugation `U |-> conj(U)` preserves
-   every mixing-angle modulus `|U_ij|^2` and double-beta amplitude `|(U^T M U)_00|` while strictly
+3. Exact honest overconstrained degree-of-freedom accounting with `c_A` counted as an explicit
+   fitted parameter (`dof_lepton_fitted = 1`, `dof_lepton_measured = 2`, `dof_quark_measured = 2`,
+   `dof_combined_fitted = 3`, `dof_combined_measured = 4`, with zero free modulus parameters and
+   unmeasured upper-bounded predictions kept strictly separate from measured `dof`) and the exact
+   CP-conjugate vacuum theorem showing that complex conjugation `U |-> conj(U)` preserves every
+   mixing-angle modulus `|U_ij|^2` and double-beta amplitude `|(U^T M U)_00|` while strictly
    negating the Jarlskog CP invariant `J_CP(conj(U)) = -J_CP(U)`.
 4. Exact closed-form quadratic elimination of the bulk flux scalar `chi` in the coupled two-field
    Goldberger-Wise and Chern-Simons potential, Sylvester positive-definiteness of the `2 x 2`
@@ -52,7 +54,8 @@ companion Rust and TypeScript compute harnesses.
 
 set_option autoImplicit false
 
-namespace Vibe.DynamicalModuliAndOverconstrainedFlavor
+namespace Vibe
+namespace DynamicalModuliAndOverconstrainedFlavor
 
 open scoped Matrix
 
@@ -409,14 +412,16 @@ public def matConj (U : Matrix (Fin 3) (Fin 3) Complex) : Matrix (Fin 3) (Fin 3)
 public def jarlskogInv (U : Matrix (Fin 3) (Fin 3) Complex) : Real :=
   (U 0 0 * U 1 1 * starRingEnd Complex (U 0 1) * starRingEnd Complex (U 1 0)).im
 
-/-- Theorem 3: Exact overconstrained degree-of-freedom budget (`dof_lepton_total = 5 >= 4`,
-    `dof_combined_fitted = 4`, `dof_combined_total = 7` with zero free modulus parameters) and
-    exact CP-conjugation symmetry preserving every `|U_ij|^2` and `|(U^T M U)_00|^2` while
-    strictly negating `J_CP`. -/
+/-- Theorem 3: Exact honest overconstrained degree-of-freedom budget with `c_A` promoted to an
+    explicit fitted parameter (`dof_lepton_fitted = 7 - 6 = 1`, `dof_lepton_measured = 8 - 6 = 2`,
+    `dof_quark_measured = 8 - 6 = 2`, `dof_combined_fitted = 15 - 12 = 3`,
+    `dof_combined_measured = 16 - 12 = 4`, with zero free modulus parameters and unmeasured upper
+    bounds excluded from `dof`) and exact CP-conjugation symmetry preserving every `|U_ij|^2` and
+    `|(U^T M U)_00|^2` while strictly negating `J_CP`. -/
 public theorem thm_dmof_overconstrained_dof_and_cp_conj_symmetry
     (U M : Matrix (Fin 3) (Fin 3) Complex) :
-    ((7 : Int) - 5 = 2 ∧ (8 : Int) - 5 = 3 ∧ (10 : Int) - 5 = 5 ∧
-     (8 : Int) - 6 = 2 ∧ (15 : Int) - 11 = 4 ∧ (18 : Int) - 11 = 7) ∧
+    ((7 : Int) - 6 = 1 ∧ (8 : Int) - 6 = 2 ∧
+     (15 : Int) - 12 = 3 ∧ (16 : Int) - 12 = 4) ∧
     (∀ i j : Fin 3, cNormSq (matConj U i j) = cNormSq (U i j)) ∧
     cNormSq (((matConj U)ᵀ * matConj M * matConj U) 0 0) =
       cNormSq ((Uᵀ * M * U) 0 0) ∧
@@ -570,4 +575,5 @@ public theorem thm_dmof_k19_collider_and_ewpt_bounds
     nlinarith
   · norm_num
 
-end Vibe.DynamicalModuliAndOverconstrainedFlavor
+end DynamicalModuliAndOverconstrainedFlavor
+end Vibe

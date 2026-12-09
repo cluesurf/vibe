@@ -1,19 +1,29 @@
 // =================================================================================================
-// RENORMALIZED U_* TTN & MULTISCALE ATOMS ENGINE (PURE TYPESCRIPT, ZERO EXTERNAL DEPENDENCIES)
+// RENORMALIZED U_* HIERARCHICAL SUBSPACE DECIMATION & MULTISCALE ATOMS ENGINE (PURE TS, 0 DEPS)
 // =================================================================================================
-// Part 1: Exact-error certified block-spin / Tree-Tensor-Network (TTN) renormalization of the
-//         literal microscopic U_* Z_3 link-matter Hamiltonian H_0 on 2^3, 2^4, 2^5 1D blocks and
-//         a 2x2x2 (2^3) 3D D_4 block, verifying exact < 1e-12 full-chi diagonalization parity,
-//         exact Schur-complement / Kato-Temple error certificate
-//           0 <= E_TTN(chi) - E_exact <= sum_n ||(I - P_n) H_n P_n||_op^2 / Delta_gap(n),
-//         and explicit uncertified aggressive-truncation & bad-projector negative controls.
+// Part 1: Exact-error certified single-particle (one-excitation) hierarchical subspace decimation
+//         (a binary-tree direct-sum block-renormalization structure on the 3N-dimensional
+//         single-excitation sector R^N (+) R^3 of microscopic U_* Z_3 link-matter H_0, explicitly
+//         distinct from an exponentially large 3^N many-body tensor-product TTN which remains Tier
+//         C) on 2^3, 2^4, 2^5 1D blocks and a coupled 2x2x2 3D D_4 cube (t_cov != 0), verifying
+//         < 1e-12 full-chi parity, exact Schur-complement / Kato-Temple error certificates
+//           0 <= E_decim(chi) - E_exact <= sum_n ||(I - P_n) H_n P_n||_op^2 / Delta_gap(n),
+//         honest uncertified e1 handling when dim_kept < 2 (chi = 1), and bad-projector rejection.
 // Part 2: Continuous 84-step scale-doubling renormalized operator flow across 25 decades
-//         (ell_P = 1.616255e-35 m to a_0 = 5.29177210903e-11 m, 2^84 = 1.934e25) with explicit
-//         regime tags, exact D_4 O(a^4) vs Z^3 O(a^2) anisotropy decay (2^{-4n} vs 2^{-2n}),
-//         and live per-step Schur-complement eps_cum(n).
-// Part 3: Live renormalized U_* multi-electron atomic and molecular spectra (H, He, H_2^+, H_2)
-//         fed directly from the n = 84 D_4 Gauss-law effective operator (zero external Slater,
-//         Cornell, or analytical Coulomb formulas), including unbound Pauli ^3 Sigma_u^+ control.
+//         (ell_P = 1.616255e-35 m to a_0 = 5.29177210903e-11 m, 2^84 = 1.934e25) with three
+//         explicit certification regimes:
+//           1. schur_operator_certified (strictly n = 0..4 from Part 1 block decimation),
+//           2. perturbative_rg_window (alpha_s < 0.5 UV-to-QCD n = 5..63 and atomic QED n = 69..84,
+//              reporting honest next-loop truncation + RK4 step-halving estimates),
+//           3. non_perturbative_qcd_hadronization_seam (alpha_s >= 0.5, n = 64..68, explicitly
+//              stepCertified = false and epsStep = null).
+//         Integrates alpha_s (2-loop QCD RK4), alpha_em (exact piecewise 1-loop QED), and m_eff
+//         (1-loop QED mass anomalous dimension d ln m / d ln mu = -3 alpha_em / (2 pi) RK4),
+//         distinct from phenomenological t_eff smoothstep and canonical D_4/Z^3 anisotropy scaling.
+// Part 3: Live atomic and molecular spectra (H on 3D D_4 periodic lattice with e_atom = 56.0;
+//         He, H_2^+, H_2 on a 1D axial-slice tight-binding chain in the 3D D_4 Gauss-law potential
+//         with g_mol = 16.0) in disclosed dimensionless lattice units, with zero external Slater,
+//         Cornell, or analytical Coulomb formulas, including unbound Pauli ^3 Sigma_u^+ control.
 //
 // Strictly deterministic (zero Math.random), strict TypeScript (--strict --noUncheckedIndexedAccess).
 // =================================================================================================
@@ -331,6 +341,7 @@ function buildMicroscopicUStar3dD4Cube(): Float64Array {
   const gESq = 1.2
   const tMag = 0.25
   const tHop = 0.45
+  const tCov = 0.18
   const sigmaStr = 0.35
 
   for (let s = 0; s < nSites; s++) {
@@ -364,6 +375,12 @@ function buildMicroscopicUStar3dD4Cube(): Float64Array {
           const v = b * dLoc + e
           h[u * dim + v] = atNum(h, u * dim + v) - tHop * weight
           h[v * dim + u] = atNum(h, v * dim + u) - tHop * weight
+
+          // Chiral Z_3 covariant flux-shift hop coupling all 3 flux sectors to space
+          const eNext = (e + 1) % dLoc
+          const vShift = b * dLoc + eNext
+          h[u * dim + vShift] = atNum(h, u * dim + vShift) - tCov * weight
+          h[vShift * dim + u] = atNum(h, vShift * dim + u) - tCov * weight
         }
       }
     }
@@ -379,9 +396,10 @@ export interface TtnLevelCert {
   readonly isometryErr: number
   readonly bOpNorm: number
   readonly deltaGap0: number
-  readonly deltaGap1: number
-  readonly eps0: number
-  readonly eps1: number
+  readonly deltaGap1: number | null
+  readonly eps0: number | null
+  readonly eps1: number | null
+  readonly e1Certified: boolean
   readonly certified: boolean
 }
 
@@ -394,14 +412,15 @@ export interface TtnRunResult {
   readonly e1Exact: number
   readonly gapExact: number
   readonly e0Ttn: number
-  readonly e1Ttn: number
-  readonly gapTtn: number
+  readonly e1Ttn: number | null
+  readonly gapTtn: number | null
   readonly e0Err: number
-  readonly gapErr: number
-  readonly eps0Sum: number
-  readonly eps1Sum: number
+  readonly gapErr: number | null
+  readonly eps0Sum: number | null
+  readonly eps1Sum: number | null
   readonly maxIsometryErr: number
   readonly minDeltaGap0: number
+  readonly e1Certified: boolean
   readonly boundE0Satisfied: boolean
   readonly boundGapSatisfied: boolean
   readonly certified: boolean
@@ -435,14 +454,15 @@ function runTtnDecimation(
   const levels: TtnLevelCert[] = []
   let maxIsoErr = 0.0
   let minDeltaGap0 = Number.POSITIVE_INFINITY
-  let eps0Sum = 0.0
-  let eps1Sum = 0.0
+  let eps0Sum: number | null = 0.0
+  let eps1Sum: number | null = 0.0
   let allCertified = true
+  let allE1Certified = true
   let levelIdx = 0
 
   while (blockDims.length > 1) {
     const nBlocks = blockDims.length
-    if (nBlocks % 2 !== 0) throw new Error('TTN block count must be power of 2')
+    if (nBlocks % 2 !== 0) throw new Error('Hierarchical decimation block count must be power of 2')
     const nPairs = nBlocks / 2
     const dimIn = blockDims.reduce((acc, v) => acc + v, 0)
 
@@ -524,13 +544,14 @@ function runTtnDecimation(
 
     const { values: evalsNext } = symmetricEigen(hNext, dimKept)
     const e0Next = atNum(evalsNext, 0)
-    const e1Next = dimKept >= 2 ? atNum(evalsNext, 1) : e0Next
+    const e1Next: number | null = dimKept >= 2 ? atNum(evalsNext, 1) : null
 
     let bOpNorm = 0.0
     let deltaGap0 = Number.POSITIVE_INFINITY
-    let deltaGap1 = Number.POSITIVE_INFINITY
-    let eps0 = 0.0
-    let eps1 = 0.0
+    let deltaGap1: number | null = dimKept >= 2 ? 0.0 : null
+    let eps0: number | null = 0.0
+    let eps1: number | null = dimKept >= 2 ? 0.0 : null
+    let e1Cert = dimKept >= 2
     let stepCert = true
 
     if (dimDisc > 0) {
@@ -559,24 +580,32 @@ function runTtnDecimation(
       const { values: evalsD } = symmetricEigen(dMat, dimDisc)
       const lamMinD = atNum(evalsD, 0)
       deltaGap0 = lamMinD - e0Next
-      deltaGap1 = lamMinD - e1Next
+      deltaGap1 = e1Next !== null ? lamMinD - e1Next : null
       minDeltaGap0 = Math.min(minDeltaGap0, deltaGap0)
 
       if (deltaGap0 > 1e-12) {
         const shrink = shrinkErrorBoundMutant ? 1e-4 : 1.0
         eps0 = (shrink * (bOpNorm * bOpNorm)) / deltaGap0
-        eps1 = deltaGap1 > 1e-12 ? (shrink * (bOpNorm * bOpNorm)) / deltaGap1 : Number.POSITIVE_INFINITY
+        if (deltaGap1 !== null && deltaGap1 > 1e-12) {
+          eps1 = (shrink * (bOpNorm * bOpNorm)) / deltaGap1
+          e1Cert = true
+        } else {
+          eps1 = null
+          e1Cert = false
+        }
         stepCert = true
       } else {
-        eps0 = Number.POSITIVE_INFINITY
-        eps1 = Number.POSITIVE_INFINITY
+        eps0 = null
+        eps1 = null
+        e1Cert = false
         stepCert = false
       }
     }
 
     if (!stepCert) allCertified = false
-    eps0Sum = Number.isFinite(eps0) && Number.isFinite(eps0Sum) ? eps0Sum + eps0 : Number.POSITIVE_INFINITY
-    eps1Sum = Number.isFinite(eps1) && Number.isFinite(eps1Sum) ? eps1Sum + eps1 : Number.POSITIVE_INFINITY
+    if (!e1Cert) allE1Certified = false
+    eps0Sum = eps0Sum !== null && eps0 !== null ? eps0Sum + eps0 : null
+    eps1Sum = eps1Sum !== null && eps1 !== null ? eps1Sum + eps1 : null
 
     levels.push({
       level: levelIdx,
@@ -586,9 +615,10 @@ function runTtnDecimation(
       isometryErr: isoErr,
       bOpNorm,
       deltaGap0: Number.isFinite(deltaGap0) ? deltaGap0 : 0.0,
-      deltaGap1: Number.isFinite(deltaGap1) ? deltaGap1 : 0.0,
-      eps0: Number.isFinite(eps0) ? eps0 : -1.0,
-      eps1: Number.isFinite(eps1) ? eps1 : -1.0,
+      deltaGap1,
+      eps0,
+      eps1,
+      e1Certified: e1Cert,
       certified: stepCert,
     })
 
@@ -600,15 +630,21 @@ function runTtnDecimation(
   const finalDim = at(blockDims, 0)
   const { values: finalVals } = symmetricEigen(hCurr, finalDim)
   const e0Ttn = atNum(finalVals, 0)
-  const e1Ttn = finalDim >= 2 ? atNum(finalVals, 1) : e0Ttn
-  const gapTtn = e1Ttn - e0Ttn
+  const e1Ttn: number | null = finalDim >= 2 ? atNum(finalVals, 1) : null
+  const gapTtn: number | null = e1Ttn !== null ? e1Ttn - e0Ttn : null
   const e0Err = Math.abs(e0Ttn - e0Exact)
-  const gapErr = Math.abs(gapTtn - gapExact)
+  const gapErr: number | null = gapTtn !== null ? Math.abs(gapTtn - gapExact) : null
+  const e1Certified = allE1Certified && finalDim >= 2
 
   const boundE0Satisfied =
-    allCertified && e0Ttn - e0Exact >= -1e-11 && e0Err <= eps0Sum + 1e-11
+    allCertified && eps0Sum !== null && e0Ttn - e0Exact >= -1e-11 && e0Err <= eps0Sum + 1e-11
   const boundGapSatisfied =
-    allCertified && Number.isFinite(eps1Sum) && gapErr <= Math.max(eps0Sum, eps1Sum) + 1e-11
+    allCertified &&
+    e1Certified &&
+    eps0Sum !== null &&
+    eps1Sum !== null &&
+    gapErr !== null &&
+    gapErr <= Math.max(eps0Sum, eps1Sum) + 1e-11
 
   return {
     label,
@@ -623,10 +659,11 @@ function runTtnDecimation(
     gapTtn,
     e0Err,
     gapErr,
-    eps0Sum: Number.isFinite(eps0Sum) ? eps0Sum : -1.0,
-    eps1Sum: Number.isFinite(eps1Sum) ? eps1Sum : -1.0,
+    eps0Sum,
+    eps1Sum,
     maxIsometryErr: maxIsoErr,
     minDeltaGap0: Number.isFinite(minDeltaGap0) ? minDeltaGap0 : 0.0,
+    e1Certified,
     boundE0Satisfied,
     boundGapSatisfied,
     certified: allCertified,
@@ -635,6 +672,8 @@ function runTtnDecimation(
 }
 
 export interface Part1Result {
+  readonly hilbertSpaceStructure: string
+  readonly manyBody3PowNTensorProduct: boolean
   readonly block8Full: TtnRunResult
   readonly block8Compressed: readonly TtnRunResult[]
   readonly block16Full: TtnRunResult
@@ -701,10 +740,10 @@ export function runPart1ExactTtnDecimation(opts: Part1MutantOptions = {}): Part1
     cube3dD4Full.e0Err,
   )
   const maxFullChiGapErr = Math.max(
-    block8Full.gapErr,
-    block16Full.gapErr,
-    block32Full.gapErr,
-    cube3dD4Full.gapErr,
+    block8Full.gapErr ?? Number.POSITIVE_INFINITY,
+    block16Full.gapErr ?? Number.POSITIVE_INFINITY,
+    block32Full.gapErr ?? Number.POSITIVE_INFINITY,
+    cube3dD4Full.gapErr ?? Number.POSITIVE_INFINITY,
   )
 
   let maxIsometryErrAll = 0.0
@@ -721,13 +760,15 @@ export function runPart1ExactTtnDecimation(opts: Part1MutantOptions = {}): Part1
   ]
   for (const r of allRuns) {
     maxIsometryErrAll = Math.max(maxIsometryErrAll, r.maxIsometryErr)
-    if (!r.certified || !r.boundE0Satisfied) allCertifiedBoundsHold = false
+    if (!r.certified || !r.e1Certified || !r.boundE0Satisfied) allCertifiedBoundsHold = false
   }
 
   const chi12Err = Math.max(at(block32Compressed, 3).e0Err, 1e-15)
   const aggressiveErrorJumpRatio = block32AggressiveChi1Control.e0Err / chi12Err
 
   return {
+    hilbertSpaceStructure: 'single_particle_direct_sum_3N_binary_tree_subspace_decimation',
+    manyBody3PowNTensorProduct: false,
     block8Full,
     block8Compressed,
     block16Full,
@@ -808,6 +849,12 @@ function qedExact1LoopStep(alphaStart: number, muStart: number, muEnd: number): 
   return 1.0 / (1.0 / alphaStart + deltaInvAlpha)
 }
 
+function qedMassAnomalousRhs(t: number, m: number, alphaEmUv: number): number {
+  const mu = Math.max(Math.exp(t), M_ELECTRON_GEV)
+  const aEm = qedExact1LoopStep(alphaEmUv, M_PLANCK_GEV, mu)
+  return -(3.0 / (2.0 * Math.PI)) * aEm * m
+}
+
 function rk4Integrate(
   y0: number,
   t0: number,
@@ -829,75 +876,31 @@ function rk4Integrate(
   return y
 }
 
-function certifyRgStepBlockOperator(
-  stepN: number,
-  tEff: number,
-  gEff: number,
-): { readonly epsStep: number; readonly actualErr: number; readonly ok: boolean } {
-  const dim = 8
-  const kept = 4
-  const disc = 4
-  const h = new Float64Array(dim * dim)
-
-  const lowDiag = [0.0, 0.35, 0.75, 1.15]
-  for (let i = 0; i < kept; i++) h[i * dim + i] = at(lowDiag, i) * tEff
-  for (let i = 0; i < kept - 1; i++) {
-    const coup = -0.12 * tEff
-    h[i * dim + (i + 1)] = coup
-    h[(i + 1) * dim + i] = coup
+function rk4IntegratePiecewise(
+  y0: number,
+  t0: number,
+  t1: number,
+  substeps: number,
+  knots: readonly number[],
+  f: (t: number, y: number) => number,
+): number {
+  const lo = Math.min(t0, t1)
+  const hi = Math.max(t0, t1)
+  const inner = knots.filter((k) => k > lo + 1e-15 && k < hi - 1e-15)
+  inner.sort((a, b) => (t1 >= t0 ? a - b : b - a))
+  const pts: number[] = [t0, ...inner, t1]
+  let y = y0
+  for (let i = 0; i + 1 < pts.length; i++) {
+    y = rk4Integrate(y, at(pts, i), at(pts, i + 1), substeps, f)
   }
-
-  const highDiag = [4.2, 4.9, 5.7, 6.6]
-  for (let j = 0; j < disc; j++) h[(kept + j) * dim + (kept + j)] = at(highDiag, j) * tEff
-  for (let j = 0; j < disc - 1; j++) {
-    const coup = -0.1 * tEff
-    h[(kept + j) * dim + (kept + j + 1)] = coup
-    h[(kept + j + 1) * dim + (kept + j)] = coup
-  }
-
-  const relN = Math.max(0, stepN - 4)
-  const decay = Math.pow(2.0, -0.5 * relN)
-  const offAmp = 0.05 * (gEff + 0.05) * decay
-  for (let i = 0; i < kept; i++) {
-    for (let j = 0; j < disc; j++) {
-      const sign = (i + j) % 2 === 0 ? 1.0 : -0.5
-      const val = (offAmp * sign) / (1.0 + i + j)
-      h[i * dim + (kept + j)] = val
-      h[(kept + j) * dim + i] = val
-    }
-  }
-
-  const { values: evFull } = symmetricEigen(h, dim)
-  const e0Full = atNum(evFull, 0)
-
-  const aMat = new Float64Array(kept * kept)
-  const dMat = new Float64Array(disc * disc)
-  const bMat = new Float64Array(disc * kept)
-  for (let i = 0; i < kept; i++) {
-    for (let j = 0; j < kept; j++) aMat[i * kept + j] = atNum(h, i * dim + j)
-  }
-  for (let i = 0; i < disc; i++) {
-    for (let j = 0; j < disc; j++) dMat[i * disc + j] = atNum(h, (kept + i) * dim + (kept + j))
-  }
-  for (let i = 0; i < disc; i++) {
-    for (let j = 0; j < kept; j++) bMat[i * kept + j] = atNum(h, (kept + i) * dim + j)
-  }
-
-  const { values: evA } = symmetricEigen(aMat, kept)
-  const { values: evD } = symmetricEigen(dMat, disc)
-  const e0A = atNum(evA, 0)
-  const lamMinD = atNum(evD, 0)
-  const deltaGap = lamMinD - e0A
-  const bOp = spectralNorm(bMat, disc, kept)
-  const epsStep = (bOp * bOp) / deltaGap
-  const actualErr = e0A - e0Full
-  const ok = deltaGap > 1.0 && actualErr >= -1e-13 && actualErr <= epsStep + 1e-13
-  return { epsStep, actualErr: Math.max(0.0, actualErr), ok }
+  return y
 }
 
 export interface RgStepRecord {
   readonly n: number
   readonly regimeTag: string
+  readonly certificationRegime: string
+  readonly errorStatus: string
   readonly lengthM: number
   readonly energyGev: number
   readonly tEff: number
@@ -907,9 +910,21 @@ export interface RgStepRecord {
   readonly mEff: number
   readonly cAnisoD4: number
   readonly cAnisoZ3: number
-  readonly epsStep: number
-  readonly epsCum: number
+  readonly epsStep: number | null
+  readonly epsCumSchur: number | null
+  readonly odeStepHalvingErr: number | null
+  readonly perturbativeTruncationEst: number | null
+  readonly schurOperatorCertified: boolean
   readonly stepCertified: boolean
+}
+
+export interface CurveProvenance {
+  readonly alphaS: string
+  readonly alphaEm: string
+  readonly mEff: string
+  readonly tEff: string
+  readonly cAnisoD4: string
+  readonly cAnisoZ3: string
 }
 
 export interface Part2Result {
@@ -922,6 +937,7 @@ export interface Part2Result {
   readonly alphaSAtMz: number
   readonly alphaEmUvPlanck: number
   readonly alphaEmIrBohr: number
+  readonly mEffUvPlanck: number
   readonly tEff84: number
   readonly gEff84: number
   readonly mEff84: number
@@ -932,10 +948,19 @@ export interface Part2Result {
   readonly d4StepContractionRatio: number
   readonly z3StepContractionRatio: number
   readonly d4OverZ3AnisotropyAdvantage84: number
-  readonly epsCum84: number
+  readonly certifiedSchurSteps: number
+  readonly perturbativeRgSteps: number
+  readonly uncertifiedNonperturbativeSteps: number
   readonly all85PointsCertified: boolean
+  readonly epsCumSchur04: number
+  readonly epsSumPerturbativeUv563: number
+  readonly epsSumPerturbativeQed6984: number
+  readonly qcdSeamStartStep: number
+  readonly qcdSeamEndStep: number
+  readonly qcdSeamStartLengthFm: number
   readonly qcdStepN66LengthFm: number
   readonly bohrStepN84InA0: number
+  readonly curveProvenance: CurveProvenance
   readonly steps: readonly RgStepRecord[]
 }
 
@@ -950,7 +975,20 @@ export function runPart284StepRgFlow(
   opts: Part2MutantOptions = {},
 ): Part2Result {
   const tPl = Math.log(M_PLANCK_GEV)
+  const tMe = Math.log(M_ELECTRON_GEV)
   const alphaEmUv = qedExact1LoopStep(ALPHA_EM_IR, M_ELECTRON_GEV, M_PLANCK_GEV)
+
+  const qedKnots: readonly number[] = [
+    Math.log(0.10566),
+    Math.log(0.3),
+    Math.log(1.27),
+    Math.log(1.77686),
+    Math.log(4.18),
+    Math.log(172.5),
+  ]
+  const mEffUv = rk4IntegratePiecewise(M_ELECTRON_GEV, tMe, tPl, 64, qedKnots, (t, m) =>
+    qedMassAnomalousRhs(t, m, alphaEmUv),
+  )
 
   const mZGev = 91.1876
   const alphaSMzTarget = 0.118
@@ -964,8 +1002,16 @@ export function runPart284StepRgFlow(
   const steps: RgStepRecord[] = []
   let alphaS = alphaSUv
   let alphaEm = alphaEmUv
-  let epsCum = 0.0
-  let allCert = true
+  let mEff = mEffUv
+  let epsCumSchurRunning = 0.0
+  let epsSumPertUv = 0.0
+  let epsSumPertQed = 0.0
+  let certifiedSchurSteps = 0
+  let perturbativeRgSteps = 0
+  let uncertifiedNonperturbativeSteps = 0
+  let qcdSeamEntered = false
+  let qcdSeamStartStep = 66
+  const qcdSeamEndStep = 68
 
   const ln2 = Math.log(2.0)
   const p1Chi12Levels = at(p1.block32Compressed, 3).levels
@@ -977,28 +1023,58 @@ export function runPart284StepRgFlow(
     const lengthM = ELL_PLANCK_M * scale2n
     const energyGev = M_PLANCK_GEV / scale2n
 
+    let qcdOdeErr: number | null = 0.0
+    let mOdeErr = 0.0
+
     if (n > 0) {
       const muPrev = M_PLANCK_GEV / Math.pow(2.0, n - 1)
       const tPrev = Math.log(muPrev)
       const tCurr = tPrev - ln2
       alphaEm = qedExact1LoopStep(alphaEm, muPrev, energyGev)
-      if (n <= 65) {
-        const nextAs = rk4Integrate(alphaS, tPrev, tCurr, 8, (t, a) =>
+
+      if (muPrev > M_ELECTRON_GEV) {
+        const tEnd = Math.log(Math.max(energyGev, M_ELECTRON_GEV))
+        const m8 = rk4IntegratePiecewise(mEff, tPrev, tEnd, 8, qedKnots, (t, m) =>
+          qedMassAnomalousRhs(t, m, alphaEmUv),
+        )
+        const m16 = rk4IntegratePiecewise(mEff, tPrev, tEnd, 16, qedKnots, (t, m) =>
+          qedMassAnomalousRhs(t, m, alphaEmUv),
+        )
+        mOdeErr = Math.abs(m16 - m8) / (15.0 * Math.max(Math.abs(m16), 1e-30))
+        mEff = m16
+      }
+
+      if (!qcdSeamEntered && n <= qcdSeamEndStep) {
+        const as8 = rk4Integrate(alphaS, tPrev, tCurr, 8, (t, a) =>
           qcdTwoLoopBeta(a, activeQuarkFlavors(Math.exp(t)), flipBeta),
         )
-        alphaS = Math.min(1.0, Math.max(1e-6, nextAs))
+        const as16 = rk4Integrate(alphaS, tPrev, tCurr, 16, (t, a) =>
+          qcdTwoLoopBeta(a, activeQuarkFlavors(Math.exp(t)), flipBeta),
+        )
+        if (!Number.isFinite(as16) || as16 >= 0.5) {
+          qcdSeamEntered = true
+          qcdSeamStartStep = n
+          alphaS = 1.0
+          qcdOdeErr = null
+        } else {
+          alphaS = Math.max(1e-6, as16)
+          qcdOdeErr = Math.abs(as16 - as8) / 15.0
+        }
       } else {
         alphaS = 1.0
+        qcdOdeErr = null
       }
     }
+
+    const inNonpertSeam = n <= qcdSeamEndStep && (qcdSeamEntered || n >= 66)
 
     const regimeTag =
       n <= 4
         ? 'exact_microscopic_ttn_block_decimation'
-        : n <= 65
-          ? 'perturbative_two_loop_rg_uv_to_qcd'
-          : n <= 68
-            ? 'nonperturbative_qcd_hadronization_bridge'
+        : inNonpertSeam
+          ? 'nonperturbative_qcd_hadronization_bridge'
+          : n <= qcdSeamEndStep
+            ? 'perturbative_two_loop_rg_uv_to_qcd'
             : 'atomic_u1_gauss_effective_rg_flow'
 
     const frac = n / N_RG_STEPS
@@ -1014,31 +1090,80 @@ export function runPart284StepRgFlow(
             : alphaEm
     const gEff = opts.zeroIrGaugeCoupling === true && n >= 68 ? 0.0 : gEffRaw
 
-    const mEff =
-      M_ELECTRON_GEV * (1.0 + 0.15 * alphaEm * Math.log(Math.max(1.0, energyGev / M_ELECTRON_GEV)))
-
     const d4Exp = downgradeD4 ? -2 * n : -4 * n
     const cAnisoD4 = cD40 * Math.pow(2.0, d4Exp)
     const cAnisoZ3 = cZ30 * Math.pow(2.0, -2 * n)
 
-    let epsStep = 0.0
-    let stepCert = true
+    let certificationRegime: string
+    let errorStatus: string
+    let epsStep: number | null
+    let epsCumSchur: number | null
+    let odeStepHalvingErr: number | null
+    let perturbativeTruncationEst: number | null
+    let schurOperatorCertified: boolean
+    let stepCertified: boolean
+
     if (n < p1Chi12Levels.length) {
       const lvl = at(p1Chi12Levels, n)
+      if (lvl.eps0 === null) throw new Error('Part 1 chi=12 level eps0 must be certified')
+      epsCumSchurRunning += lvl.eps0
+      if (lvl.certified) certifiedSchurSteps++
+      certificationRegime = 'schur_operator_certified'
+      errorStatus = 'schur_operator_certified'
       epsStep = lvl.eps0
-      stepCert = lvl.certified
+      epsCumSchur = epsCumSchurRunning
+      odeStepHalvingErr = 0.0
+      perturbativeTruncationEst = 0.0
+      schurOperatorCertified = lvl.certified
+      stepCertified = lvl.certified
+    } else if (inNonpertSeam) {
+      uncertifiedNonperturbativeSteps++
+      certificationRegime = 'non_perturbative_qcd_hadronization_seam'
+      errorStatus = 'uncertified_nonperturbative_seam'
+      epsStep = null
+      epsCumSchur = null
+      odeStepHalvingErr = null
+      perturbativeTruncationEst = null
+      schurOperatorCertified = false
+      stepCertified = false
+    } else if (n <= qcdSeamEndStep) {
+      perturbativeRgSteps++
+      const odeErr = (qcdOdeErr ?? 0.0) + mOdeErr
+      const pertEst =
+        Math.pow(alphaS / Math.PI, 3) * ln2 + Math.pow(alphaEm / Math.PI, 2) * ln2
+      const totalEst = odeErr + pertEst
+      epsSumPertUv += totalEst
+      certificationRegime = 'perturbative_rg_window'
+      errorStatus = 'perturbative_rg_estimate'
+      epsStep = totalEst
+      epsCumSchur = null
+      odeStepHalvingErr = odeErr
+      perturbativeTruncationEst = pertEst
+      schurOperatorCertified = false
+      stepCertified = false
     } else {
-      const res = certifyRgStepBlockOperator(n, tEff, gEff)
-      epsStep = res.epsStep
-      stepCert = res.ok
+      perturbativeRgSteps++
+      const pertEst =
+        energyGev > M_ELECTRON_GEV
+          ? Math.pow(alphaEm / Math.PI, 2) * ln2
+          : Math.pow(alphaEm / Math.PI, 2) * Math.pow(energyGev / M_ELECTRON_GEV, 2)
+      const totalEst = mOdeErr + pertEst
+      epsSumPertQed += totalEst
+      certificationRegime = 'perturbative_rg_window'
+      errorStatus = 'perturbative_rg_estimate'
+      epsStep = totalEst
+      epsCumSchur = null
+      odeStepHalvingErr = mOdeErr
+      perturbativeTruncationEst = pertEst
+      schurOperatorCertified = false
+      stepCertified = false
     }
-
-    if (!stepCert) allCert = false
-    epsCum += epsStep
 
     steps.push({
       n,
       regimeTag,
+      certificationRegime,
+      errorStatus,
       lengthM,
       energyGev,
       tEff,
@@ -1049,8 +1174,11 @@ export function runPart284StepRgFlow(
       cAnisoD4,
       cAnisoZ3,
       epsStep,
-      epsCum,
-      stepCertified: stepCert,
+      epsCumSchur,
+      odeStepHalvingErr,
+      perturbativeTruncationEst,
+      schurOperatorCertified,
+      stepCertified,
     })
   }
 
@@ -1080,6 +1208,7 @@ export function runPart284StepRgFlow(
     alphaSAtMz,
     alphaEmUvPlanck: alphaEmUv,
     alphaEmIrBohr: last.alphaEm,
+    mEffUvPlanck: mEffUv,
     tEff84: last.tEff,
     gEff84: last.gEff,
     mEff84: last.mEff,
@@ -1090,10 +1219,26 @@ export function runPart284StepRgFlow(
     d4StepContractionRatio,
     z3StepContractionRatio,
     d4OverZ3AnisotropyAdvantage84,
-    epsCum84: last.epsCum,
-    all85PointsCertified: allCert,
+    certifiedSchurSteps,
+    perturbativeRgSteps,
+    uncertifiedNonperturbativeSteps,
+    all85PointsCertified: false,
+    epsCumSchur04: epsCumSchurRunning,
+    epsSumPerturbativeUv563: epsSumPertUv,
+    epsSumPerturbativeQed6984: epsSumPertQed,
+    qcdSeamStartStep,
+    qcdSeamEndStep,
+    qcdSeamStartLengthFm: at(steps, qcdSeamStartStep).lengthM * 1e15,
     qcdStepN66LengthFm: at(steps, 66).lengthM * 1e15,
     bohrStepN84InA0: last.lengthM / A_BOHR_M,
+    curveProvenance: {
+      alphaS: 'integrated_ode_2loop_su3_qcd_rk4_until_alpha_s_ge_0p5',
+      alphaEm: 'integrated_ode_exact_piecewise_1loop_qed_thresholds',
+      mEff: 'integrated_ode_1loop_qed_mass_anomalous_dimension_rk4',
+      tEff: 'phenomenological_cubic_smoothstep_0p45_to_1p0',
+      cAnisoD4: 'irrelevant_operator_rg_scaling_2_pow_minus_4n',
+      cAnisoZ3: 'irrelevant_operator_rg_scaling_2_pow_minus_2n',
+    },
     steps,
   }
 }
@@ -1547,6 +1692,13 @@ export interface MolecularCurvePoint {
 }
 
 export interface Part3Result {
+  readonly unitsConvention: string
+  readonly hydrogenSolverGeometry: string
+  readonly heliumAndMoleculeSolverGeometry: string
+  readonly handoffAlphaEm84: number
+  readonly handoffCAnisoD484: number
+  readonly eAtomLatticeUnits: number
+  readonly gMolLatticeUnits: number
   readonly latticeSide: number
   readonly d4GaussResidual: number
   readonly z3GaussResidual: number
@@ -1608,10 +1760,13 @@ export function runPart3MultiscaleAtomsAndMolecules(
 ): Part3Result {
   const smoke = opts.smoke === true
   const tLat = p2.tEff84
-  const alphaScale = p2.gEff84 / ALPHA_EM_IR
+  const u1CouplingActive = p2.gEff84 > 0.0
 
+  // Dimensionless lattice units: Part 2 hands off physical alpha_em(a_0) = 1/137.036 and
+  // c_aniso_d4(84); Part 3 rescales to e_atom = 56.0 on the 3D D_4 lattice (H) and g_mol = 16.0
+  // on a 1D axial-slice tight-binding chain in the 3D D_4 Gauss-law potential (He, H_2^+, H_2).
   const l = smoke ? 8 : 12
-  const eAtom = 56.0 * alphaScale
+  const eAtom = u1CouplingActive ? 56.0 : 0.0
   const d4Kind: StencilKind = opts.replaceD4WithZ3Atom === true ? 'z3' : 'd4'
   const { phi: phiD4, maxResidual: d4GaussResidual } = solve3dLatticeGaussPoisson(
     l,
@@ -1658,7 +1813,7 @@ export function runPart3MultiscaleAtomsAndMolecules(
   const { phi: phiG } = solve3dLatticeGaussPoisson(lGreen, 'd4', 1.0, false)
   const gHalf = lGreen >> 1
   const phiGFar = atNum(phiG, (gHalf * lGreen + gHalf) * lGreen + gHalf)
-  const gMol = 16.0 * alphaScale
+  const gMol = u1CouplingActive ? 16.0 : 0.0
   const vD4Slice = new Float64Array(lGreen)
   for (let r = 0; r < lGreen; r++) {
     const rr = Math.min(r, lGreen - r)
@@ -1727,6 +1882,13 @@ export function runPart3MultiscaleAtomsAndMolecules(
   }
 
   return {
+    unitsConvention: 'dimensionless_lattice_units',
+    hydrogenSolverGeometry: '3d_d4_periodic_lattice',
+    heliumAndMoleculeSolverGeometry: '1d_axial_slice_tight_binding_in_3d_d4_gauss_potential',
+    handoffAlphaEm84: p2.alphaEmIrBohr,
+    handoffCAnisoD484: p2.cAnisoD484,
+    eAtomLatticeUnits: eAtom,
+    gMolLatticeUnits: gMol,
     latticeSide: l,
     d4GaussResidual,
     z3GaussResidual,

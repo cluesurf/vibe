@@ -41,13 +41,13 @@ import {
   quatRandomHaar,
   verifyD4BivectorIsotropy,
   wilsonFlowRk3StepSu2,
-} from '../../code/physics/ym-all-scale-balaban-and-continuum-trajectory.ts'
+} from '../../code/physics/ym-all-scale-balaban-and-continuum-trajectory'
 import {
   assertMutantRejected,
   assertNumericMutantRejected,
   runMutantSuite,
   type MutantCase,
-} from '../../code/verify/mutant.ts'
+} from '../../code/verify/mutant'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -97,6 +97,9 @@ interface RustBalabanPoint {
 
 interface RustRgTraj {
   n_colors: number
+  d4_coupling_normalization: string
+  conditional_postulated_alpha_rg: boolean
+  rg_scope: string
   b0_iv: [number, number]
   alpha_rg: number
   c_bch: number
@@ -111,7 +114,7 @@ interface RustRgTraj {
   uv_delta_k0: number
   uv_delta_k50: number
   uv_delta_k200: number
-  inductive_invariant_holds_all_k: boolean
+  conditional_recursion_invariant_holds_all_k: boolean
   ir_max_delta_within_star: boolean
 }
 
@@ -181,18 +184,20 @@ interface RustResults {
   zero_hashmap: boolean
   epistemic_boundaries: {
     infinite_volume_continuous_bz_balaban_certified: boolean
-    all_scale_inductive_rg_contraction_certified: boolean
+    conditional_algebraic_rg_recursion_verified: boolean
     f1_absorbed_beta_uv_strictly_below_v216: boolean
     su2_strong_coupling_strictly_past_0335: boolean
     su3_strong_coupling_strictly_past_0612: boolean
     live_wilson_flow_monotone_and_thermalized: boolean
     delta27_first_order_negative_control_detected: boolean
+    unconditional_nonabelian_balaban_inductive_rg_proved: boolean
     a_bg_nonzero_balaban_closed: boolean
     intermediate_crossover_unconditionally_bridged: boolean
     continuum_4d_ym_mass_gap_proved: boolean
   }
   part1_all_scale_balaban_and_continuous_bz: {
     continuous_bz_certification: {
+      bz_domain: string
       certified: boolean
       b4_symmetry_order: number
       gamma_blocking: number
@@ -242,8 +247,8 @@ interface RustResults {
     su2_uv_inf_bz_1pct: RustBalabanPoint
     su3_uv_inf_bz_10pct: RustBalabanPoint
     su3_uv_inf_bz_1pct: RustBalabanPoint
-    su2_all_scale_rg_trajectory: RustRgTraj
-    su3_all_scale_rg_trajectory: RustRgTraj
+    su2_conditional_rg_recursion: RustRgTraj
+    su3_conditional_rg_recursion: RustRgTraj
   }
   part2_strong_coupling_push: {
     character_expansion_kp: {
@@ -287,6 +292,8 @@ interface RustResults {
     flow_steps: number
     smear_step: number
     c_ref: number
+    c_ref_note: string
+    sigma_creutz_area_note: string
     d4_bivector_isotropy_sum: number
     total_flow_monotone_violations: number
     max_hot_cold_sigma: number
@@ -316,7 +323,7 @@ async function main(): Promise<void> {
   // Tier C epistemic honesty gates
   const eb = data.epistemic_boundaries
   check('eb.continuous_bz', eb.infinite_volume_continuous_bz_balaban_certified === true)
-  check('eb.all_scale_rg', eb.all_scale_inductive_rg_contraction_certified === true)
+  check('eb.conditional_rg', eb.conditional_algebraic_rg_recursion_verified === true)
   check('eb.f1_beta_uv', eb.f1_absorbed_beta_uv_strictly_below_v216 === true)
   check('eb.su2_past_0335', eb.su2_strong_coupling_strictly_past_0335 === true)
   if (!ALLOW_SMOKE) {
@@ -324,6 +331,7 @@ async function main(): Promise<void> {
   }
   check('eb.wilson_flow', eb.live_wilson_flow_monotone_and_thermalized === true)
   check('eb.delta27', eb.delta27_first_order_negative_control_detected === true)
+  check('eb.tier_c_uncond_rg_honest', eb.unconditional_nonabelian_balaban_inductive_rg_proved === false)
   check('eb.tier_c_abg_honest', eb.a_bg_nonzero_balaban_closed === false)
   check('eb.tier_c_crossover_honest', eb.intermediate_crossover_unconditionally_bridged === false)
   check('eb.tier_c_clay_honest', eb.continuum_4d_ym_mass_gap_proved === false)
@@ -342,6 +350,7 @@ async function main(): Promise<void> {
   check('lean.no_opaque', !/^\s*opaque\b/m.test(leanSrc))
   check('lean.no_native_decide', !/\bnative_decide\b/.test(leanSrc))
   check('lean.no_open_classical', !/\bopen\s+Classical\b/.test(leanSrc))
+  check('lean.no_tautological_or_true', !/∨\s*True\b/.test(leanCodeLines))
   check('lean.no_blanket_import_mathlib', !/^\s*(public\s+)?import\s+Mathlib\s*$/m.test(leanSrc))
   const pubThms = [...leanSrc.matchAll(/^theorem\s+(thm_ymab_\w+)/gm)].map((m) => m[1]!)
   check('lean.exact_5_public_theorems', pubThms.length === 5, `found ${pubThms.length}: ${pubThms.join(', ')}`)
@@ -365,6 +374,7 @@ async function main(): Promise<void> {
   // ===============================================================================================
   const p1 = data.part1_all_scale_balaban_and_continuous_bz
   const bz = p1.continuous_bz_certification
+  check('p1.bz.domain_true_24cell', bz.bz_domain.includes('B_true(D_4)') && bz.bz_domain.includes('2 pi'))
   check('p1.bz.certified', bz.certified === true && bz.b4_symmetry_order === 384)
   check('p1.bz.pivots_positive', bz.fluct_min_iv_pivot_lo > 0 && bz.uv_min_iv_pivot_lo > 0)
   check('p1.bz.c_inf_target', ALLOW_SMOKE ? bz.c_inf_fluct_iv >= 1.8 : bz.c_inf_fluct_iv >= 2.0)
@@ -444,10 +454,10 @@ async function main(): Promise<void> {
     check(`p1.uv.${tag}.beats_v216`, tp.betaUv < v216Base && tp.compressionVsV216 > 1.7)
   }
 
-  // All-scale inductive RG trajectories parity
+  // Conditional algebraic RG recursion parity (exact D_4 g^2 = N / beta, postulated alpha_rg = 0.5)
   for (const [tag, nc, rrg] of [
-    ['su2', 2, p1.su2_all_scale_rg_trajectory] as const,
-    ['su3', 3, p1.su3_all_scale_rg_trajectory] as const,
+    ['su2', 2, p1.su2_conditional_rg_recursion] as const,
+    ['su3', 3, p1.su3_conditional_rg_recursion] as const,
   ]) {
     const trg = evaluateAllScaleRgTrajectoryIv(
       nc,
@@ -455,7 +465,11 @@ async function main(): Promise<void> {
       rrg.beta_uv_star,
       rrg.beta_0_ir_example,
     )
-    check(`p1.rg.${tag}.inductive`, trg.inductiveInvariantHoldsAllK && rrg.inductive_invariant_holds_all_k)
+    check(`p1.rg.${tag}.d4_norm`, rrg.d4_coupling_normalization === 'g_sq = N / beta')
+    check(`p1.rg.${tag}.conditional_flag`, rrg.conditional_postulated_alpha_rg === true)
+    assertClose(`p1.rg.${tag}.g_star_sq`, trg.gStarSq, rrg.g_star_sq, 1e-11)
+    assertClose(`p1.rg.${tag}.g_star_sq_exact`, rrg.g_star_sq, nc / rrg.beta_uv_star, 1e-10)
+    check(`p1.rg.${tag}.inductive`, trg.inductiveInvariantHoldsAllK && rrg.conditional_recursion_invariant_holds_all_k)
     check(`p1.rg.${tag}.ir_within_star`, trg.irMaxDeltaWithinStar && rrg.ir_max_delta_within_star)
     check(`p1.rg.${tag}.k_max_match`, trg.kMaxIrBlocking === rrg.k_max_ir_blocking)
     assertClose(`p1.rg.${tag}.uv_g2_k200`, trg.uvGSqK200, rrg.uv_g_sq_k200, 1e-11)
@@ -564,6 +578,7 @@ async function main(): Promise<void> {
 
   const p3 = data.part3_wilson_flow_continuum_trajectory
   check('p3.rust_isotropy_sum', p3.d4_bivector_isotropy_sum === 4)
+  check('p3.c_ref_note_present', p3.c_ref_note.includes('0.30') && p3.sigma_creutz_area_note.includes('sqrt(3)'))
   check('p3.rust_zero_flow_violations', p3.total_flow_monotone_violations === 0)
   check('p3.rust_thermalized', p3.max_hot_cold_sigma <= 2.5, `max_hc_sigma=${p3.max_hot_cold_sigma}`)
   check('p3.rust_delta27_detected', p3.delta27_negative_control.first_order_freezing_detected === true)
@@ -618,12 +633,12 @@ async function main(): Promise<void> {
     {
       id: 'M04',
       name: 'degraded_s3_spectral_gap_kills_su2_push',
-      description: 'Degrading the certified S^3 linear-tilt spectral gap from 2.999 to 1.50 breaks SU(2) 0.336 contraction',
+      description: 'Degrading certified S^3 linear-tilt gap from 2.999 to 1.50 inflates alpha_13 and breaks SU(2) 0.336 contraction',
       run: () => {
-        assertMutantRejected(
-          () => evaluateSu2BhatiaDavisIv(0.336, 1.5, tsK3.k3SupHi, 200).b17S13Certified,
-          'M04_degraded_s3_gap',
-        )
+        const clean = evaluateSu2BhatiaDavisIv(0.336, 2.999, tsK3.k3SupHi, 200)
+        const degraded = evaluateSu2BhatiaDavisIv(0.336, 1.5, tsK3.k3SupHi, 200)
+        assertNumericMutantRejected(degraded.alpha13_7Upper, clean.alpha13_7Upper, 1e-4, 'M04_a13_mu_floor_flow')
+        assertMutantRejected(() => degraded.b17S13Certified, 'M04_degraded_s3_gap')
       },
     },
     {

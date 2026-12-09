@@ -783,12 +783,13 @@ export function certifyDiscreteD4TorusBalabanIv(
   let minFluct = Infinity
   let minUv = Infinity
   let ok = true
-  const halfL = Math.floor(lVol / 2)
-  for (let i0 = 0; i0 <= halfL; i0++) {
-    for (let i1 = i0; i1 <= halfL; i1++) {
-      for (let i2 = i1; i2 <= halfL; i2++) {
+  // Scan 100% of B_true(D_4) = {|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi} fundamental B_4 simplex:
+  // 0 <= i0 <= i1 <= i2 <= i3 <= lVol and i0 + i1 + i2 + i3 <= 2 * lVol.
+  for (let i0 = 0; i0 <= lVol; i0++) {
+    for (let i1 = i0; i1 <= lVol; i1++) {
+      for (let i2 = i1; i2 <= lVol; i2++) {
         for (let i3 = i2; i3 <= lVol; i3++) {
-          if (i2 + i3 > lVol) continue
+          if (i0 + i1 + i2 + i3 > 2 * lVol) continue
           const kIv: [Iv, Iv, Iv, Iv] = [
             ivMul(ivRat(i0, lVol), piV),
             ivMul(ivRat(i1, lVol), piV),
@@ -1115,9 +1116,12 @@ export function evaluateAllScaleRgTrajectoryIv(
   const b0Iv = ivDiv(ivPoint(11 * nColors), ivMul(ivPoint(48), ivSq(piV)))
   const ln2Iv = lnIvPos(ivPoint(2))
   const cBch = Math.sqrt(8 / 3) + 1
-  const twoN = ivPoint(2 * nColors)
-  const gStarSqIv = ivDiv(twoN, ivPoint(betaUvStar))
-  const g0SqIv = ivDiv(twoN, ivPoint(beta0Ir))
+  // Exact D_4 coupling normalization: by Theorem 4 (sum_{p=1}^{32} (Sigma_p^{mu nu})^2 = 4)
+  // and D_4 site covolume 2 a^4, S_W^{D4} = (beta g^2 / N) S_YM, so g^2 = N / beta.
+  // Evaluates the conditional algebraic RG recursion under a postulated contraction factor alphaRg.
+  const nIv = ivPoint(nColors)
+  const gStarSqIv = ivDiv(nIv, ivPoint(betaUvStar))
+  const g0SqIv = ivDiv(nIv, ivPoint(beta0Ir))
   const invGapLo = ivSub(ivDiv(IV_ONE, g0SqIv), ivDiv(IV_ONE, gStarSqIv)).lo
   if (!(invGapLo > 0)) throw new Error('beta0Ir must exceed betaUvStar')
   const stepHi = ivMul(ivMul(ivPoint(2), b0Iv), ln2Iv).hi
@@ -1459,10 +1463,9 @@ export function phi1BhatiaDavisSharpIv(omegaIv: Iv, muIv: Iv, gMaxIv: Iv): Iv {
   return ivNew(0.25, maxHi)
 }
 
-export function certifiedAlpha13Su2L2Iv(bIv: Iv, rMax: number, nBins: number): Iv {
+export function certifiedAlpha13Su2L2Iv(bIv: Iv, rMax: number, nBins: number, muFloorIv: Iv): Iv {
   const two = ivPoint(2)
-  const three = ivPoint(3)
-  const sqrt3 = ivSqrt(three)
+  const sqrtMuFloor = ivSqrt(muFloorIv)
   const nIv = ivPoint(nBins)
   const rmaxIv = ivPoint(rMax)
   const nT = 48
@@ -1513,7 +1516,7 @@ export function certifiedAlpha13Su2L2Iv(bIv: Iv, rMax: number, nBins: number): I
     const kappaIv = ivMul(ivMul(bIv, ivNew(rA.lo, rB.hi)), sigmaIv)
     const mMeanHi =
       kappaIv.hi < 1e-6 ? ivDiv(kappaIv, ivPoint(4)).hi : besselRatioIv(2, ivPoint(kappaIv.hi)).hi
-    const linFactorIv = phi1BhatiaDavisSharpIv(omegaIv, three, ivAdd(IV_ONE, ivPoint(mMeanHi)))
+    const linFactorIv = phi1BhatiaDavisSharpIv(omegaIv, muFloorIv, ivAdd(IV_ONE, ivPoint(mMeanHi)))
     const linTermIv = ivMul(ivMul(ivMul(bIv, ivPoint(sigmaIv.hi)), ivPoint(rB.hi)), linFactorIv)
 
     const denL2Lo =
@@ -1557,7 +1560,7 @@ export function certifiedAlpha13Su2L2Iv(bIv: Iv, rMax: number, nBins: number): I
       numL2Hi = ivAdd(ivPoint(numL2Hi), ivPoint(termNumHi)).hi
     }
     const gL2Hi = ivSqrt(ivDiv(ivPoint(numL2Hi), ivPoint(denL2Lo))).hi
-    const remTermIv = ivMul(ivMul(ivMul(bIv, ivPoint(gL2Hi)), ivPoint(rB.hi)), ivDiv(expOmIv, sqrt3))
+    const remTermIv = ivMul(ivMul(ivMul(bIv, ivPoint(gL2Hi)), ivPoint(rB.hi)), ivDiv(expOmIv, sqrtMuFloor))
     const ub = ivAdd(linTermIv, remTermIv).hi
     if (ub > maxUb) maxUb = ub
   }
@@ -1635,10 +1638,10 @@ export function evaluateSu2BhatiaDavisIv(
     ivDiv(ivAdd(ivMul(da1Iv, rNlIv), drNlIv), denom2),
   )
 
-  const a13_7 = certifiedAlpha13Su2L2Iv(bIv, 7.0, a13Bins)
+  const muLinIv = ivPoint(s3MuFloor)
+  const a13_7 = certifiedAlpha13Su2L2Iv(bIv, 7.0, a13Bins, muLinIv)
   const amp12 = ivDiv(ivSub(IV_ONE, cIv), ivSub(IV_ONE, ivMul(three, cIv)))
   const amp16 = ivDiv(ivSub(IV_ONE, cIv), ivSub(IV_ONE, ivMul(four, cIv)))
-  const muLinIv = ivPoint(s3MuFloor)
   const lPhi = ivMul(ivMul(ivDiv(cIv, ivSub(IV_ONE, ivSq(cIv))), bIv), ivAdd(r2_8B, cIv))
   const lC0 = ivMul(bIv, cIv)
   const k3Iv = ivNew(0, k3SupHi)

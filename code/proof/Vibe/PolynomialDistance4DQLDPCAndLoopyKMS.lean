@@ -12,6 +12,9 @@ public import Mathlib.Data.ZMod.Basic
 public import Vibe.Base.D4Roots
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -31,30 +34,41 @@ Scope: Constructive Lean 4.35.0 formalization of five unconditional structural t
    `H_X H_Z^T = 0`, two-sided single-shot meta-check closure `M_Z H_Z = 0` and `M_X H_X = 0`,
    exact symplectic logical pairing `L_Z L_X^T = I_{k_cl^2}` with `H_X L_Z^T = 0` and
    `H_Z L_X^T = 0`, and uniform `O(1)` check and meta-check weight bounds.
-2. Constructive `GF(3)` Künneth distance lower and upper bounds on `C = B (x) B*`: proves every
-   nontrivial 2-cycle and every nontrivial 2-cocycle has Hamming weight at least `d_cl`,
-   constructs exact weight-`d_cl` witnesses, and proves constant asymptotic rate `k / n = 1 / 29`
-   with `d >= (3 delta / sqrt 29) * sqrt n` surpassing every logarithmic `C * ln n` ceiling.
-3. Rigorous finite Peierls cutset upper bound on the infinite loopy `{3,4,3,4}` free-boundary
-   critical coupling `beta_f({3,4,3,4}) <= beta_Peierls < +infinity`: proves exact 24-cell
-   facet-ridge adjacency degree `Delta_wall = 8 * 3 = 24` from `Vibe.Base.D4.root24`, exact FK
-   random-cluster domination thresholds `p_eff(beta, q)`, Peierls minimal-cutset tail sum
+2. Full homological `GF(3)` Künneth distance lower and upper bounds on `C = B (x) B*` for any
+   exact base complex `B` (`M * H = 0`, `ker M = im H`, `M` surjective): proves every nontrivial
+   2-cycle `c in ker(d_2) \ im(d_3)` and every nontrivial 2-cocycle `z in ker(H_Z) \ im(d_2^T)`
+   has Hamming weight at least `d_cl`, constructs exact weight-`d_cl` witnesses, and proves
+   constant asymptotic rate `k / n = 1 / 29` with `d >= (3 delta / sqrt 29) * sqrt n` surpassing
+   every logarithmic `C * ln n` ceiling conditional on an asymptotic linear-distance (`d_cl >= delta m`)
+   classical base code.
+3. Rigorous finite Peierls cutset upper bound arithmetic on the infinite loopy `{3,4,3,4}`
+   free-boundary critical coupling `beta_f({3,4,3,4}) <= beta_Peierls < +infinity`: proves exact
+   24-cell facet-ridge adjacency degree `Delta_wall = 8 * 3 = 24` from `Vibe.Base.D4.root24`,
+   exact FK random-cluster domination thresholds `p_eff(beta, q)`, Peierls minimal-cutset tail sum
    convergence `< 1 / 8` with simultaneous dual-surface non-percolation `(1 - p_eff) * 23 < 1`,
    and strict finite ordering `0 < beta_u^{tree} < beta_SG^{tree} < beta_Peierls` for both
    `q = 2` Ising and `q = 3` Potts.
 4. Exact `{3,4,3,4}` 4-cycle Kikuchi Cluster-Variation Method (CVM) Möbius inversion weights
    (`c_sq = 24, c_e = -84, c_v = 73`), subcluster conservation, exact high-temperature entropy
    normalization `S_CVM(beta = 0) = ln q`, and exact Bethe and `Z^2` benchmarks.
-5. Exact compact boundaryless `{3,4,3,4}` covering quotient `M_512 -> M_64` (`8`-fold regular
-   cover, exact involution, `24` distinct neighbors, bipartite zero-triangle girth `4`, exact
-   `96` commuting 4-cell square orbits per cell), together with exact Ising and Potts Binder
-   cumulant bounds.
+5. Exact `8`-fold regular covering quotient `M_512 -> M_64` of 24-regular abelian `Z_2^d` quotient
+   expanders of `{3,4,3,4}` (injectivity radius `1`, exact involution, `24` distinct neighbors,
+   bipartite zero-triangle girth `4`, commuting `96` ridge-labeled 4-cell orbits among all abelian
+   commuting pairs), together with exact Ising and Potts Binder cumulant bounds.
 
-Does not prove: Pinching `beta_f({3,4,3,4})` to a single exact analytic value inside
-`(beta_SG, beta_Peierls]` in the thermodynamic infinite-volume limit, topological Babson-Benjamini
-cutset connectivity directly from Mathlib algebraic topology of `H^4`, or polynomial homological
-2-systole distance on closed 4D constant-curvature hyperbolic manifolds without homological
-product structure.
+Does not prove:
+- Asymptotic linear distance `d_cl = Omega(m)` for fixed-size `2 x 3` quasi-negacyclic base codes
+  (which satisfy a MacKay-Davey-Smarandache-Vontobel Cramer-minor ceiling `d_cl <= 17 = O(1)`),
+- Pinching `beta_f({3,4,3,4})` to a single exact analytic value inside `(beta_SG, beta_Peierls]` in
+  the thermodynamic infinite-volume limit,
+- Hyperbolic Cheeger isoperimetric bound `h_E({3,4,3,4}) >= 1` (needed for the Peierls ray-exit
+  bound `k < n` and minimum cutset area `n_0 = 24`) or Babson-Benjamini 3D cutset connectivity
+  directly from Mathlib algebraic topology of `H^4`,
+- Non-abelian finite `{3,4,3,4}` quotients with injectivity radius `>= 2` preserving `{3,4,3,4}`'s
+  exact radius-2 / `n_sq = 24` 4-cycle neighborhood (abelian `Z_2^d` quotients `M_64`, `M_512` have
+  injectivity radius `1` with `4,812` and `684` total undirected 4-cycles per vertex),
+- Polynomial homological 2-systole distance on closed 4D constant-curvature hyperbolic manifolds
+  without homological product structure.
 
 Five unconditional public headline theorems:
 1. `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_4d_homological_product_exactness_and_ldpc_bounds`
@@ -135,6 +149,14 @@ def hzMap {m r s : ℕ}
     (M : Matrix (Fin s) (Fin r) (ZMod 3))
     (c : Chain2 m r s) : Chain3 m r s :=
   ⟨c.b20 * Hᵀ + Hᵀ * c.b11, -(c.b11 * Mᵀ) + Mᵀ * c.b02⟩
+
+/-- Coboundary/transpose map `∂_2^T : C_1 → C_2` (`H_X^T`):
+    `∂_2^T(U, V) = (H^T * U, -(U * H^T) + M^T * V, V * M^T)`. -/
+def d2Transpose {m r s : ℕ}
+    (H : Matrix (Fin r) (Fin m) (ZMod 3))
+    (M : Matrix (Fin s) (Fin r) (ZMod 3))
+    (c : Chain1 m r s) : Chain2 m r s :=
+  ⟨Hᵀ * c.b10, -(c.b10 * Hᵀ) + Mᵀ * c.b01, c.b01 * Mᵀ⟩
 
 /-- Meta-check map `M_Z = ∂_4^T : C_3 → C_4`:
     `M_Z(A, B) = A * M^T + H^T * B`. -/
@@ -396,44 +418,147 @@ private theorem pdqk_witness_x_weight {m r s : ℕ} (g : Fin m → ZMod 3) (j₀
       exact absurd (Finset.mem_univ j₀) hAbs
   exact hSplit
 
+private instance pdqk_fact_prime_three : Fact (Nat.Prime 3) := ⟨by decide⟩
+
+private theorem pdqk_matrix_factor_left {m r k : ℕ}
+    (F : Matrix (Fin r) (Fin m) (ZMod 3))
+    (G : Matrix (Fin k) (Fin m) (ZMod 3))
+    (hKer : ∀ u : Fin m → ZMod 3, F.mulVec u = 0 → G.mulVec u = 0) :
+    ∃ A : Matrix (Fin k) (Fin r) (ZMod 3), A * F = G := by
+  let f : (Fin m → ZMod 3) →ₗ[ZMod 3] (Fin r → ZMod 3) := Matrix.mulVecLin F
+  let g : (Fin m → ZMod 3) →ₗ[ZMod 3] (Fin k → ZMod 3) := Matrix.mulVecLin G
+  have hSub : LinearMap.ker f ≤ LinearMap.ker g := by
+    intro u hu
+    exact hKer u hu
+  rcases (LinearMap.range f).subtype.exists_leftInverse_of_injective
+      (Submodule.ker_subtype (LinearMap.range f)) with ⟨p, hp⟩
+  let q : ((Fin m → ZMod 3) ⧸ LinearMap.ker f) →ₗ[ZMod 3] (Fin k → ZMod 3) :=
+    (LinearMap.ker f).liftQ g hSub
+  let h : (Fin r → ZMod 3) →ₗ[ZMod 3] (Fin k → ZMod 3) :=
+    q.comp (f.quotKerEquivRange.symm.toLinearMap.comp p)
+  refine ⟨LinearMap.toMatrix' h, ?_⟩
+  have hVec : ∀ v : Fin m → ZMod 3, (LinearMap.toMatrix' h * F).mulVec v = G.mulVec v := by
+    intro v
+    rw [← Matrix.mulVec_mulVec]
+    have hToLin : (LinearMap.toMatrix' h).mulVec (f v) = h (f v) := by
+      change Matrix.toLin' (LinearMap.toMatrix' h) (f v) = h (f v)
+      rw [Matrix.toLin'_toMatrix']
+    rw [show F.mulVec v = f v from rfl, hToLin]
+    have hmem : f v ∈ LinearMap.range f := ⟨v, rfl⟩
+    have hpv : p (f v) = ⟨f v, hmem⟩ := by
+      have h1 := LinearMap.congr_fun hp ⟨f v, hmem⟩
+      simpa using h1
+    have hqeq : f.quotKerEquivRange (Submodule.Quotient.mk v) = ⟨f v, hmem⟩ := rfl
+    have hsymm : f.quotKerEquivRange.symm ⟨f v, hmem⟩ = Submodule.Quotient.mk v := by
+      rw [← hqeq, LinearEquiv.symm_apply_apply]
+    show q (f.quotKerEquivRange.symm (p (f v))) = g v
+    rw [hpv, hsymm]
+    rfl
+  ext i j
+  have h1 := congr_fun (hVec (Pi.single j 1)) i
+  simpa [Matrix.mulVec_single] using h1
+
+private theorem pdqk_cycle_trivial_of_vanishes_on_ker {m r s : ℕ}
+    (H : Matrix (Fin r) (Fin m) (ZMod 3))
+    (M : Matrix (Fin s) (Fin r) (ZMod 3))
+    (hMH : M * H = 0)
+    (hExact1 : ∀ y : Fin r → ZMod 3, M.mulVec y = 0 → ∃ x : Fin m → ZMod 3, H.mulVec x = y)
+    (hSurj0 : Function.Surjective M.mulVec)
+    (c : Chain2 m r s)
+    (hCyc1 : (d2Map H M c).b10 = 0)
+    (hCyc2 : (d2Map H M c).b01 = 0)
+    (hVan : ∀ u : Fin m → ZMod 3, H.mulVec u = 0 → c.b20.mulVec u = 0) :
+    ∃ a : Chain3 m r s, c = d3Map H M a := by
+  rcases pdqk_matrix_factor_left H c.b20 hVan with ⟨A, hAH⟩
+  have hHX : H * c.b20 = c.b11 * H := sub_eq_zero.mp hCyc1
+  have hMY : M * c.b11 + c.b02 * M = 0 := hCyc2
+  let Y' : Matrix (Fin r) (Fin r) (ZMod 3) := c.b11 - H * A
+  have hY'H : Y' * H = 0 := by
+    dsimp only [Y']
+    rw [Matrix.sub_mul, Matrix.mul_assoc, hAH, hHX, sub_self]
+  have hKerM : ∀ y : Fin r → ZMod 3, M.mulVec y = 0 → (-Y').mulVec y = 0 := by
+    intro y hy
+    rcases hExact1 y hy with ⟨x, rfl⟩
+    rw [Matrix.neg_mulVec, Matrix.mulVec_mulVec, hY'H, Matrix.zero_mulVec, neg_zero]
+  rcases pdqk_matrix_factor_left M (-Y') hKerM with ⟨B, hBM⟩
+  have hYEq : c.b11 = H * A - B * M := by
+    have h1 : B * M = -(c.b11 - H * A) := hBM
+    rw [h1]
+    abel
+  have hZMM : (M * B) * M = c.b02 * M := by
+    have hMBM : M * (B * M) = -(M * c.b11) := by
+      rw [hBM, Matrix.mul_neg]
+      dsimp only [Y']
+      rw [Matrix.mul_sub, ← Matrix.mul_assoc M H A, hMH, Matrix.zero_mul, sub_zero]
+    have hNeg : -(M * c.b11) = c.b02 * M := by
+      have h0 := eq_neg_of_add_eq_zero_left hMY
+      rw [h0, neg_neg]
+    rw [Matrix.mul_assoc, hMBM, hNeg]
+  have hZEq : c.b02 = M * B := by
+    have hVec : ∀ w : Fin s → ZMod 3, c.b02.mulVec w = (M * B).mulVec w := by
+      intro w
+      rcases hSurj0 w with ⟨y, rfl⟩
+      rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← hZMM]
+    ext i j
+    have h1 := congr_fun (hVec (Pi.single j 1)) i
+    simpa [Matrix.mulVec_single] using h1
+  refine ⟨⟨A, B⟩, ?_⟩
+  cases c with
+  | mk b20 b11 b02 =>
+    dsimp only at hAH hYEq hZEq
+    simp only [d3Map, hAH, hYEq, hZEq]
+
 /-- Headline Theorem 2 (`thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate`):
-    Constructive `GF(3)` Künneth distance and constant-rate theorem for the 4D homological
-    product `C = B ⊗ B*`:
-    1. (`Z`-distance lower bound) For any 2-cycle `c` (`H * c.b20 = c.b11 * H`) and any classical
-       codeword `u ∈ ker(H)` such that `c.b20.mulVec u ≠ 0`, the projected vector
-       `v = c.b20.mulVec u` lies in `ker(H) \ {0}`, so `chain2Weight c ≥ vecWeight v ≥ d_cl`.
-    2. (`X`-distance lower bound) Dually, for any 2-cocycle `z` (`z.b20 * Hᵀ + Hᵀ * z.b11 = 0`)
-       and any `u ∈ ker(H)` with `z.b20ᵀ.mulVec u ≠ 0`, `w = z.b20ᵀ.mulVec u` lies in
-       `ker(H) \ {0}`, so `chain2Weight z ≥ vecWeight w ≥ d_cl`.
+    Full homological `GF(3)` Künneth distance and constant-rate theorem for the 4D homological
+    product `C = B ⊗ B*` of any exact 3-term complex `B = (F_3^m --H--> F_3^r --M--> F_3^s)`
+    (`M * H = 0`, `ker M = im H`, `M` surjective):
+    1. (`Z`-distance lower bound for EVERY nontrivial 2-cycle) Every `c ∈ ker(∂_2) \ im(∂_3)`
+       must have a nonzero projection `c.b20.mulVec u ≠ 0` for some `u ∈ ker(H)` (otherwise `c`
+       is proved to lie in `im(∂_3)` via linear-algebra factorization over `ZMod 3`), yielding
+       `chain2Weight c ≥ d_cl`.
+    2. (`X`-distance lower bound for EVERY nontrivial 2-cocycle) Dually, every
+       `z ∈ ker(H_Z) \ im(∂_2^T)` has a nonzero projection `z.b20ᵀ.mulVec u ≠ 0` for some
+       `u ∈ ker(H)` (otherwise `z` lies in `im(∂_2^T)` by transpose duality), yielding
+       `chain2Weight z ≥ d_cl`.
     3. (Sharp achievability) For any `g ∈ ker(H)` and coordinate `j₀` with `g j₀ ≠ 0`,
        `witnessZCycle g j₀` and `witnessXCocycle g j₀` are valid 2-cycle and 2-cocycle
        representatives of exact weight `vecWeight g` with nonzero pairing `(g j₀)^2 = 1`.
-    4. (Constant asymptotic rate `k / n = 1 / 29` and `Θ(n^{1/2})` polynomial scaling surpassing
-       every logarithmic ceiling `C * ln n`) For our non-duplicate redundant constant-rate family
-       `m = 3 k_cl, r = 4 k_cl, s = 2 k_cl` (`n = m^2 + r^2 + s^2 = 29 k_cl^2`, `k = k_cl^2`),
-       `k / n = 1 / 29` for all `k_cl ≥ 1`, any `d_cl ≥ delta * m` satisfies
+    4. (Constant asymptotic rate `k / n = 1 / 29` and conditional `Θ(n^{1/2})` scaling surpassing
+       every logarithmic ceiling `C * ln n`) For `m = 3 k_cl, r = 4 k_cl, s = 2 k_cl`
+       (`n = m^2 + r^2 + s^2 = 29 k_cl^2`, `k = k_cl^2`), `k / n = 1 / 29` for all `k_cl ≥ 1`,
+       any classical base family with linear distance `d_cl ≥ delta * m` satisfies
        `d_cl ≥ (3 * delta / sqrt 29) * sqrt n`, and for every `c > 0, C > 0` there exists `N₀`
        such that `c * sqrt n > C * log n` for all `n ≥ N₀`.
 
-    Scope: Exact constructive `GF(3)` Künneth distance lower/upper bounds, constant-rate identity,
-    and asymptotic polynomial-versus-logarithmic separation for `C = B ⊗ B*`.
-    Does not prove: Polynomial 2-systole growth on closed constant-curvature 4D hyperbolic
-    manifolds without homological product structure. -/
+    Scope: Full homological `GF(3)` Künneth distance lower/upper bounds (`ker \ im`), constant-rate
+    identity, and conditional asymptotic polynomial-versus-logarithmic separation for `C = B ⊗ B*`.
+    Does not prove: Linear distance `d_cl = Ω(m)` for fixed-size `2 × 3` quasi-negacyclic base
+    matrices (which satisfy a MacKay-Davey-Smarandache-Vontobel Cramer-minor ceiling `d_cl ≤ 17`,
+    so the companion `m = 6..15` tower is a finite pre-asymptotic benchmark and asymptotic
+    `d = Θ(n^{1/2})` requires substituting an asymptotic linear-distance `O(1)`-sparse expander
+    classical LDPC base code), or polynomial 2-systole growth on closed constant-curvature 4D
+    hyperbolic manifolds without homological product structure. -/
 theorem thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate :
-    (∀ {m r s dCl : ℕ} (H : Matrix (Fin r) (Fin m) (ZMod 3))
-      (_hDist : ∀ v : Fin m → ZMod 3, H.mulVec v = 0 → v ≠ 0 → dCl ≤ vecWeight v)
-      (c : Chain2 m r s) (u : Fin m → ZMod 3),
-      H * c.b20 - c.b11 * H = 0 →
-      H.mulVec u = 0 →
-      c.b20.mulVec u ≠ 0 →
-      dCl ≤ chain2Weight c) ∧
-    (∀ {m r s dCl : ℕ} (H : Matrix (Fin r) (Fin m) (ZMod 3))
-      (_hDist : ∀ v : Fin m → ZMod 3, H.mulVec v = 0 → v ≠ 0 → dCl ≤ vecWeight v)
-      (z : Chain2 m r s) (u : Fin m → ZMod 3),
-      z.b20 * Hᵀ + Hᵀ * z.b11 = 0 →
-      H.mulVec u = 0 →
-      z.b20ᵀ.mulVec u ≠ 0 →
-      dCl ≤ chain2Weight z) ∧
+    (∀ {m r s dCl : ℕ} (H : Matrix (Fin r) (Fin m) (ZMod 3)) (M : Matrix (Fin s) (Fin r) (ZMod 3)),
+      M * H = 0 →
+      (∀ y : Fin r → ZMod 3, M.mulVec y = 0 → ∃ x : Fin m → ZMod 3, H.mulVec x = y) →
+      Function.Surjective M.mulVec →
+      (∀ v : Fin m → ZMod 3, H.mulVec v = 0 → v ≠ 0 → dCl ≤ vecWeight v) →
+      ∀ c : Chain2 m r s,
+        (d2Map H M c).b10 = 0 →
+        (d2Map H M c).b01 = 0 →
+        (∀ a : Chain3 m r s, c ≠ d3Map H M a) →
+        dCl ≤ chain2Weight c) ∧
+    (∀ {m r s dCl : ℕ} (H : Matrix (Fin r) (Fin m) (ZMod 3)) (M : Matrix (Fin s) (Fin r) (ZMod 3)),
+      M * H = 0 →
+      (∀ y : Fin r → ZMod 3, M.mulVec y = 0 → ∃ x : Fin m → ZMod 3, H.mulVec x = y) →
+      Function.Surjective M.mulVec →
+      (∀ v : Fin m → ZMod 3, H.mulVec v = 0 → v ≠ 0 → dCl ≤ vecWeight v) →
+      ∀ z : Chain2 m r s,
+        (hzMap H M z).b21 = 0 →
+        (hzMap H M z).b12 = 0 →
+        (∀ b : Chain1 m r s, z ≠ d2Transpose H M b) →
+        dCl ≤ chain2Weight z) ∧
     (∀ {m r s : ℕ} (H : Matrix (Fin r) (Fin m) (ZMod 3)) (M : Matrix (Fin s) (Fin r) (ZMod 3))
       (g : Fin m → ZMod 3) (j₀ : Fin m),
       H.mulVec g = 0 → g j₀ ≠ 0 →
@@ -451,8 +576,17 @@ theorem thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate :
      (∀ c C : ℝ, 0 < c → 0 < C → ∃ N₀ : ℝ, 1 ≤ N₀ ∧
       ∀ n : ℝ, N₀ ≤ n → C * Real.log n < c * Real.sqrt n)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro m r s dCl H hDist c u hCyc hHu hNe
-    have hEq : H * c.b20 = c.b11 * H := sub_eq_zero.mp hCyc
+  · intro m r s dCl H M hMH hExact1 hSurj0 hDist c hCyc1 hCyc2 hNonTriv
+    have hNotVan : ¬ (∀ u : Fin m → ZMod 3, H.mulVec u = 0 → c.b20.mulVec u = 0) := by
+      intro hVan
+      rcases pdqk_cycle_trivial_of_vanishes_on_ker H M hMH hExact1 hSurj0 c hCyc1 hCyc2 hVan with
+        ⟨a, ha⟩
+      exact hNonTriv a ha
+    have hEx : ∃ u : Fin m → ZMod 3, H.mulVec u = 0 ∧ c.b20.mulVec u ≠ 0 := by
+      push Not at hNotVan
+      exact hNotVan
+    rcases hEx with ⟨u, hHu, hNe⟩
+    have hEq : H * c.b20 = c.b11 * H := sub_eq_zero.mp hCyc1
     have hKer : H.mulVec (c.b20.mulVec u) = 0 := by
       rw [Matrix.mulVec_mulVec, hEq, ← Matrix.mulVec_mulVec, hHu, Matrix.mulVec_zero]
     have h1 : dCl ≤ vecWeight (c.b20.mulVec u) := hDist _ hKer hNe
@@ -460,13 +594,57 @@ theorem thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate :
       pdqk_vec_weight_le_mat_weight c.b20 u
     unfold chain2Weight
     omega
-  · intro m r s dCl H hDist z u hCoc hHu hNe
-    have hT : H * z.b20ᵀ + z.b11ᵀ * H = 0 := by
-      have hTr := congrArg Matrix.transpose hCoc
-      simp only [Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_transpose,
+  · intro m r s dCl H M hMH hExact1 hSurj0 hDist z hCoc1 hCoc2 hNonTriv
+    let c' : Chain2 m r s := ⟨z.b20ᵀ, -z.b11ᵀ, z.b02ᵀ⟩
+    have hCyc1' : (d2Map H M c').b10 = 0 := by
+      have hTr := congrArg Matrix.transpose hCoc1
+      simp only [hzMap, Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_transpose,
         Matrix.transpose_zero] at hTr
+      change H * z.b20ᵀ - (-z.b11ᵀ) * H = 0
+      rw [Matrix.neg_mul, sub_neg_eq_add]
       exact hTr
-    have hEq : H * z.b20ᵀ = -(z.b11ᵀ * H) := eq_neg_of_add_eq_zero_left hT
+    have hCyc2' : (d2Map H M c').b01 = 0 := by
+      have hTr := congrArg Matrix.transpose hCoc2
+      simp only [hzMap, Matrix.transpose_add, Matrix.transpose_neg, Matrix.transpose_mul,
+        Matrix.transpose_transpose, Matrix.transpose_zero] at hTr
+      change M * (-z.b11ᵀ) + z.b02ᵀ * M = 0
+      rw [Matrix.mul_neg]
+      exact hTr
+    have hNotVan : ¬ (∀ u : Fin m → ZMod 3, H.mulVec u = 0 → z.b20ᵀ.mulVec u = 0) := by
+      intro hVan
+      rcases pdqk_cycle_trivial_of_vanishes_on_ker H M hMH hExact1 hSurj0 c' hCyc1' hCyc2' hVan with
+        ⟨a, ha⟩
+      have hB20 : z.b20 = Hᵀ * a.b21ᵀ := by
+        have h0 : z.b20ᵀ = a.b21 * H := congrArg Chain2.b20 ha
+        have h1 := congrArg Matrix.transpose h0
+        simpa [Matrix.transpose_mul] using h1
+      have hB11 : z.b11 = -(a.b21ᵀ * Hᵀ) + Mᵀ * a.b12ᵀ := by
+        have h0 : -z.b11ᵀ = H * a.b21 - a.b12 * M := congrArg Chain2.b11 ha
+        have h1 : z.b11ᵀ = -(H * a.b21) + a.b12 * M := by
+          have := congrArg Neg.neg h0
+          rw [neg_neg] at this
+          rw [this]
+          abel
+        have h2 := congrArg Matrix.transpose h1
+        simpa [Matrix.transpose_add, Matrix.transpose_neg, Matrix.transpose_mul] using h2
+      have hB02 : z.b02 = a.b12ᵀ * Mᵀ := by
+        have h0 : z.b02ᵀ = M * a.b12 := congrArg Chain2.b02 ha
+        have h1 := congrArg Matrix.transpose h0
+        simpa [Matrix.transpose_mul] using h1
+      apply hNonTriv ⟨a.b21ᵀ, a.b12ᵀ⟩
+      cases z with
+      | mk b20 b11 b02 =>
+        dsimp only at hB20 hB11 hB02
+        simp only [d2Transpose, hB20, hB11, hB02]
+    have hEx : ∃ u : Fin m → ZMod 3, H.mulVec u = 0 ∧ z.b20ᵀ.mulVec u ≠ 0 := by
+      push Not at hNotVan
+      exact hNotVan
+    rcases hEx with ⟨u, hHu, hNe⟩
+    have hEq : H * z.b20ᵀ = -(z.b11ᵀ * H) := by
+      have hTr := congrArg Matrix.transpose hCoc1
+      simp only [hzMap, Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_transpose,
+        Matrix.transpose_zero] at hTr
+      exact eq_neg_of_add_eq_zero_left hTr
     have hKer : H.mulVec (z.b20ᵀ.mulVec u) = 0 := by
       rw [Matrix.mulVec_mulVec, hEq, Matrix.neg_mulVec, ← Matrix.mulVec_mulVec, hHu,
         Matrix.mulVec_zero, neg_zero]
@@ -656,10 +834,12 @@ private theorem pdqk_sqrt23_bounds : (4 : ℝ) < Real.sqrt 23 ∧ Real.sqrt 23 <
        - `q = 2` Ising: `0 < realAtanh (1 / 23) < realAtanh (1 / √23) < (1 / 2) * Real.log 255`,
        - `q = 3` Potts: `0 < Real.log (25 / 22) < Real.log ((√23 + 2) / (√23 - 1)) < Real.log 382`.
 
-    Scope: Exact 24-cell dual wall degree, FK domination identities, finite Peierls cutset
+    Scope: Exact 24-cell dual wall degree, FK domination identities, finite Peierls cutset tail
     convergence + dual-surface uniqueness inequalities, and strict finite `β_Peierls` bounds.
-    Does not prove: Pinching `β_f({3,4,3,4})` to a single exact analytic number inside
-    `(β_SG, β_Peierls]` or formalizing Babson-Benjamini 3D cutset connectivity in Mathlib `H^4`. -/
+    Does not prove: The hyperbolic Cheeger isoperimetric bound `h_E({3,4,3,4}) >= 1` (used for
+    the Peierls ray-exit bound `k < n` and minimum cutset area `n_0 = 24`), Babson-Benjamini 3D
+    cutset connectivity directly in Mathlib `H^4`, or pinching `β_f({3,4,3,4})` to a single exact
+    analytic number inside `(β_SG, β_Peierls]`. -/
 theorem thm_pdqk_3434_peierls_cutset_finite_beta_f_upper_bound :
     (∀ a : Fin 24, facetRidgeCount a = 8 ∧ facetRidgeCount a * 3 = 24) ∧
     ((∀ β : ℝ, 1 - fkDominatedProb (1 - Real.exp (-(2 * β))) 2 =
@@ -805,7 +985,7 @@ theorem thm_pdqk_3434_kikuchi_cvm_mobius_and_entropy_exactness :
     push_cast
     ring
 
-/-! ## Section 5: Compact Boundaryless `{3,4,3,4}` Covering Quotient `M_512 → M_64` & Binder Bounds -/
+/-! ## Section 5: Abelian `Z_2^d` Covering Quotients `M_512 → M_64` (Injectivity Radius `1`) & Binder Bounds -/
 
 /-- Exact upper 3-bit extension table for the `8`-fold regular covering quotient `M_512 → M_64`. -/
 def m512Ext (a : Fin 24) : ℕ :=
@@ -876,21 +1056,26 @@ private theorem pdqk_m512_color_inj (a b : Fin 24) (h : m512Color a = m512Color 
 /-- Headline Theorem 5 (`thm_pdqk_compact_quotient_m64_m512_local_3434_and_binder_bounds`):
     1. (`8`-fold regular cover `π : M_512 → M_64`) For every cell `g : Fin 512` and every facet
        `a : Fin 24`, `m512Proj (m512Step g a) = m64Step (m512Proj g) a`.
-    2. (Exact boundaryless 24-regular local `{3,4,3,4}` geometry on `M_512`) Exact involution
-       `m512Step (m512Step g a) a = g`, zero self-loops `m512Step g a ≠ g`, zero parallel edges
-       (`a ≠ b → m512Step g a ≠ m512Step g b`), exact bipartiteness / zero triangles
-       (`m512Step (m512Step (m512Step g a) b) c ≠ g`), and exact `4`-cell square orbits around
-       every cell `g : Fin 512` for all `96` commuting facet pairs (`d4RootDot a b = 1`).
+    2. (Exact 24-regular bipartite abelian `Z_2^d` quotient geometry on `M_512`, injectivity
+       radius `1`) Exact involution `m512Step (m512Step g a) a = g`, zero self-loops
+       `m512Step g a ≠ g`, zero parallel edges (`a ≠ b → m512Step g a ≠ m512Step g b`), exact
+       bipartiteness / zero triangles (`m512Step (m512Step (m512Step g a) b) c ≠ g`), and closure
+       of the `96` ridge-labeled `4`-cell orbits (`d4RootDot a b = 1`) around every cell `g : Fin 512`
+       (noting that because `Z_2^9` is abelian, all `C(24, 2) = 276` generator pairs commute, giving
+       `684` total undirected 4-cycles per vertex on `M_512` and `4,812` on `M_64`).
     3. (Exact Ising and `q = 3` Potts Binder cumulant bounds) For every finite-spin moment pair
        with `0 < m_2` and `m_2^2 ≤ m_4` (Jensen's inequality), `isingBinder m2 m4 ≤ 2 / 3`
        (with `2 / 3` at `m_2 = m_4 = 1` and `0` at Gaussian `m_4 = 3 m_2^2`) and
        `pottsBinder m2 m4 ≤ 1 / 2` (with `1 / 2` at `m_2 = m_4 = 1` and `0` at circular
        Gaussian `m_4 = 2 m_2^2`).
 
-    Scope: Exact covering-map equivariance, boundaryless 24-regular triangle-free local
-    `{3,4,3,4}` ridge-orbit geometry on `M_512`, and universal Ising/Potts Binder bounds.
-    Does not prove: Exact finite-size Binder crossing temperature or Monte Carlo autocorrelation
-    times (certified computationally with `< 10^-9` Rust-vs-TS parity in the companion engines). -/
+    Scope: Exact covering-map equivariance, boundaryless 24-regular triangle-free abelian `Z_2^d`
+    quotient expander geometry (injectivity radius `1`) on `M_512 -> M_64`, and universal
+    Ising/Potts Binder bounds.
+    Does not prove: Preservation of `{3,4,3,4}`'s exact radius-2 neighborhood or `n_sq = 24`
+    4-cycle count (abelian `Z_2^d` quotients have injectivity radius `1` with `4,812` / `684` total
+    4-cycles per vertex; non-abelian injectivity-radius `>= 2` quotients remain open), or finite-size
+    Monte Carlo crossing temperatures and autocorrelation times. -/
 theorem thm_pdqk_compact_quotient_m64_m512_local_3434_and_binder_bounds :
     (∀ (g : Fin 512) (a : Fin 24), m512Proj (m512Step g a) = m64Step (m512Proj g) a) ∧
     (∀ (g : Fin 512) (a : Fin 24), m512Step (m512Step g a) a = g ∧ m512Step g a ≠ g) ∧

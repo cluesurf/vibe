@@ -809,17 +809,37 @@ function repairMetaSyndromeScratch(code: HomologicalProduct4DCode, sc: SingleSho
     }
   }
 
+  // Pass 2: Locally isolated copy-1 endpoint repair ONLY.
+  // Never dump unresolved high-density multi-check syndromes onto copy-1 checks:
+  // only flip z1 = i * r + r0 + t when r_id = i * s + t has zero active ring neighbors
+  // AND zero active co-incident (1,2) meta-checks in the post-Pass-1 metaSyn.
+  const offC312 = code.m * code.r
   for (let i = 0; i < code.m; i++) {
     const rBase = i * code.s
     const zBase = i * code.r
     for (let t = 0; t < code.r0; t++) {
       const rId = rBase + t
       const st = sc.metaSyn[rId]!
-      if (st !== 0) {
+      if (st === 0) continue
+      const rPrev = rBase + ((t + code.r0 - 1) % code.r0)
+      const rNext = rBase + ((t + 1) % code.r0)
+      if (sc.metaSyn[rPrev]! !== 0 || sc.metaSyn[rNext]! !== 0) continue
+      let isolated = true
+      for (const [z] of code.mzRows[rId]!) {
+        if (z >= offC312) {
+          for (const [r2] of code.mzCols[z]!) {
+            if (r2 !== rId && sc.metaSyn[r2]! !== 0) {
+              isolated = false
+              break
+            }
+          }
+          if (!isolated) break
+        }
+      }
+      if (isolated) {
         const z1 = zBase + code.r0 + t
         const delta = (3 - st) % 3
         sc.mHat[z1] = (sc.mHat[z1]! + delta) % 3
-        sc.metaSyn[rId] = 0
       }
     }
   }
@@ -1183,11 +1203,20 @@ export interface PolyQldpcReport {
   readonly polyFitAlpha: number
   readonly congruenceLogFitAlpha: number
   readonly constantRateExact: number
+  readonly baseFamilyAsymptoticCeiling: number
+  readonly isPreAsymptoticFiniteBenchmark: boolean
+  readonly subThresholdZeroFailureCeiling: number
+  readonly genuineCrossingObserved: boolean
   readonly crossingLowP: number
   readonly crossingHighP: number
 }
 
 export function runPart1PolyQldpc(smoke: boolean): PolyQldpcReport {
+  // Finite pre-asymptotic 4-rung benchmark using 2x3 quasi-negacyclic GF(3) base codes.
+  // Fixed-size 2x3 polynomial base matrices with row weights (2,2,1) and (1,2,2) have a
+  // MacKay-Davey-Smarandache-Vontobel Cramer-minor ceiling d_cl <= 17 = O(1) for all k_cl >= 1;
+  // asymptotic d = Theta(n^{1/2}) follows from Kunneth conditional on substituting an asymptotic
+  // linear-distance (d_cl = Omega(m)) O(1)-sparse expander classical LDPC base family.
   const towerSpecs: ReadonlyArray<readonly [number, readonly [number, number, number, number, number]]> = [
     [2, [1, 0, 0, 0, 1]],
     [3, [1, 0, 1, 0, 1]],
@@ -1219,15 +1248,29 @@ export function runPart1PolyQldpc(smoke: boolean): PolyQldpcReport {
   const ysCong = primes.map((p) => Math.log(Math.acosh((p * p + 2) / 2)))
   const congruenceLogFitAlpha = olsSlope(xsCong, ysCong)
 
+  let subThresholdZeroFailureCeiling = 0
+  for (let j = 0; j < pGrid.length; j++) {
+    if (rungs.every((r) => r.points[j]!.failures === 0)) {
+      subThresholdZeroFailureCeiling = pGrid[j]!
+    } else {
+      break
+    }
+  }
+
+  // Require a genuine crossing: failRate(large) < failRate(small) with failures(small) > 0
+  // followed by failRate(large) > failRate(small). Never claim a crossing from 0 <= 0.
   const rSmall = rungs[0]!
   const rLarge = rungs[3]!
-  let crossingLowP = pGrid[0]!
-  let crossingHighP = pGrid[pGrid.length - 1]!
+  let genuineCrossingObserved = false
+  let crossingLowP = 0
+  let crossingHighP = 0
   for (let j = 0; j < pGrid.length - 1; j++) {
     if (
-      rLarge.points[j]!.failRate <= rSmall.points[j]!.failRate &&
+      rSmall.points[j]!.failures > 0 &&
+      rLarge.points[j]!.failRate < rSmall.points[j]!.failRate &&
       rLarge.points[j + 1]!.failRate > rSmall.points[j + 1]!.failRate
     ) {
+      genuineCrossingObserved = true
       crossingLowP = pGrid[j]!
       crossingHighP = pGrid[j + 1]!
       break
@@ -1240,6 +1283,10 @@ export function runPart1PolyQldpc(smoke: boolean): PolyQldpcReport {
     polyFitAlpha,
     congruenceLogFitAlpha,
     constantRateExact: 1 / 29,
+    baseFamilyAsymptoticCeiling: 17,
+    isPreAsymptoticFiniteBenchmark: true,
+    subThresholdZeroFailureCeiling,
+    genuineCrossingObserved,
     crossingLowP,
     crossingHighP,
   }
@@ -1587,7 +1634,9 @@ export function runPart2LoopyKmsBounds(): LoopyKmsBoundsReport {
   const deltaWall = 24
   const dualBranching = 23
   const muDfs = 4 * deltaWall
-  const muFc = 24 * (24 / 23) ** 23
+  const muFc = 24 * (24 / 23) ** 23 // 63.87480284733071
+  // Known {3,4,3,4} dual-graph edge-isoperimetric lower constant (Peierls ray-exit k < n
+  // and minimum cutset area n_0 = 24 only require hyperbolic Cheeger h_E({3,4,3,4}) >= 1).
   const hEdgeLower = 12.55
 
   const rTarget = 0.75
@@ -1751,9 +1800,37 @@ export interface SpinGraph {
   readonly triangles: number
   readonly ridgeFourCyclesPerSite: number
   readonly totalRidgeFourCycles: number
+  readonly totalFourCyclesPerSite: number
+  readonly uniqueDist2Neighbors: number
+  readonly injectivityRadius3434: number
   readonly maxNontrivEig: number
   readonly spectralGap: number
   readonly isCoverOfM64: boolean
+}
+
+function countLocalFourCyclesAndDist2(
+  neighbors: readonly Int32Array[],
+  dist: Int32Array,
+): readonly [number, number] {
+  const n = neighbors.length
+  const common = new Int32Array(n)
+  const nb0 = neighbors[0]!
+  for (let a = 0; a < 24; a++) {
+    const u = nb0[a]!
+    const nbu = neighbors[u]!
+    for (let b = 0; b < 24; b++) {
+      const w = nbu[b]!
+      if (w !== 0) common[w] = common[w]! + 1
+    }
+  }
+  let totalFourCycles = 0
+  let uniqueDist2 = 0
+  for (let w = 0; w < n; w++) {
+    const c = common[w]!
+    if (c >= 2) totalFourCycles += (c * (c - 1)) / 2
+    if (dist[w]! === 2) uniqueDist2++
+  }
+  return [totalFourCycles, uniqueDist2]
 }
 
 function popcount32(xIn: number): number {
@@ -1829,6 +1906,13 @@ export function verifyAndBuildCayleyGraph(
       }
     }
   }
+  const [totalFourCyclesPerSite, uniqueDist2Neighbors] = countLocalFourCyclesAndDist2(
+    neighbors,
+    dist,
+  )
+  const injectivityRadius3434 =
+    triangles === 0 ? (uniqueDist2Neighbors === 456 && totalFourCyclesPerSite === 96 ? 2 : 1) : 0
+
   let maxD = 0
   let antiShift = 0
   for (let u = 0; u < n; u++) {
@@ -1859,6 +1943,9 @@ export function verifyAndBuildCayleyGraph(
     triangles,
     ridgeFourCyclesPerSite: 96,
     totalRidgeFourCycles: (n * 96) / 4,
+    totalFourCyclesPerSite,
+    uniqueDist2Neighbors,
+    injectivityRadius3434,
     maxNontrivEig,
     spectralGap,
     isCoverOfM64,
@@ -1889,6 +1976,42 @@ export function buildD4FlatGraph(l: number): SpinGraph {
       }
     }
   }
+
+  // Dynamic triangle count per site
+  const isNb0 = new Uint8Array(n)
+  const nb0 = neighbors[0]!
+  for (let a = 0; a < 24; a++) isNb0[nb0[a]!] = 1
+  let triTwice = 0
+  for (let a = 0; a < 24; a++) {
+    const nbu = neighbors[nb0[a]!]!
+    for (let b = 0; b < 24; b++) {
+      if (isNb0[nbu[b]!] === 1) triTwice++
+    }
+  }
+  const triangles = triTwice / 2
+
+  // Exact 4D DFT spectrum over (Z / L Z)^4 \ {0}
+  const twoPiOverL = (2 * Math.PI) / l
+  let maxNontrivEig = 0
+  for (let k0 = 0; k0 < l; k0++) {
+    for (let k1 = 0; k1 < l; k1++) {
+      for (let k2 = 0; k2 < l; k2++) {
+        for (let k3 = 0; k3 < l; k3++) {
+          if (k0 === 0 && k1 === 0 && k2 === 0 && k3 === 0) continue
+          let sum = 0
+          for (let ri = 0; ri < 24; ri++) {
+            const r = rootsBasis[ri]!
+            const dot = k0 * r[0] + k1 * r[1] + k2 * r[2] + k3 * r[3]
+            sum += Math.cos(twoPiOverL * dot)
+          }
+          const ev = Math.round(Math.abs(sum))
+          if (ev > maxNontrivEig) maxNontrivEig = ev
+        }
+      }
+    }
+  }
+  const spectralGap = (24 - maxNontrivEig) / 24
+
   const dist = new Int32Array(n).fill(-1)
   dist[0] = 0
   const q: number[] = [0]
@@ -1904,6 +2027,10 @@ export function buildD4FlatGraph(l: number): SpinGraph {
       }
     }
   }
+  const [totalFourCyclesPerSite, uniqueDist2Neighbors] = countLocalFourCyclesAndDist2(
+    neighbors,
+    dist,
+  )
 
   return {
     name: 'd4_flat_256',
@@ -1911,11 +2038,14 @@ export function buildD4FlatGraph(l: number): SpinGraph {
     neighbors,
     antipode,
     antipodeDistance: dist[antipode[0]!]!,
-    triangles: 96,
+    triangles,
     ridgeFourCyclesPerSite: 0,
     totalRidgeFourCycles: 0,
-    maxNontrivEig: 8,
-    spectralGap: 16 / 24,
+    totalFourCyclesPerSite,
+    uniqueDist2Neighbors,
+    injectivityRadius3434: 0,
+    maxNontrivEig,
+    spectralGap,
     isCoverOfM64: false,
   }
 }
@@ -1972,6 +2102,9 @@ export interface GraphMcSweep {
   readonly triangles: number
   readonly ridgeFourCyclesPerSite: number
   readonly totalRidgeFourCycles: number
+  readonly totalFourCyclesPerSite: number
+  readonly uniqueDist2Neighbors: number
+  readonly injectivityRadius3434: number
   readonly maxNontrivEig: number
   readonly spectralGap: number
   readonly isCoverOfM64: boolean
@@ -1998,6 +2131,8 @@ export function runGraphMcSweep(
 
   const mSeries = new Float64Array(measSweeps)
   const cSeries = new Float64Array(measSweeps)
+  const isingExp = new Float64Array(49)
+  const pottsExp = new Float64Array(25)
   const SQRT3_HALF = 0.8660254037844386
 
   const meanAndSem = (vals: readonly number[]): readonly [number, number] => {
@@ -2013,6 +2148,9 @@ export function runGraphMcSweep(
   for (let bi = 0; bi < betas.length; bi++) {
     const beta = betas[bi]!
     const pAdd = qStates === 2 ? 1 - Math.exp(-2 * beta) : 1 - Math.exp(-beta)
+    for (let de = 1; de <= 48; de++) isingExp[de] = Math.exp(-beta * de)
+    for (let de = 1; de <= 24; de++) pottsExp[de] = Math.exp(-beta * de)
+
     const chainM: number[] = []
     const chainChi: number[] = []
     const chainU4: number[] = []
@@ -2045,7 +2183,7 @@ export function runGraphMcSweep(
               nbSum += spins[nb[a]!]! === 0 ? 1 : -1
             }
             const de = 2 * su * nbSum
-            if (de <= 0 || rng.nextUnit() < Math.exp(-beta * de)) {
+            if (de <= 0 || rng.nextUnit() < isingExp[de]!) {
               spins[u] = spins[u]! ^ 1
             }
           }
@@ -2062,7 +2200,7 @@ export function runGraphMcSweep(
               else if (sv === propS) sameNew++
             }
             const de = sameOld - sameNew
-            if (de <= 0 || rng.nextUnit() < Math.exp(-beta * de)) {
+            if (de <= 0 || rng.nextUnit() < pottsExp[de]!) {
               spins[u] = propS
             }
           }
@@ -2190,6 +2328,9 @@ export function runGraphMcSweep(
     triangles: graph.triangles,
     ridgeFourCyclesPerSite: graph.ridgeFourCyclesPerSite,
     totalRidgeFourCycles: graph.totalRidgeFourCycles,
+    totalFourCyclesPerSite: graph.totalFourCyclesPerSite,
+    uniqueDist2Neighbors: graph.uniqueDist2Neighbors,
+    injectivityRadius3434: graph.injectivityRadius3434,
     maxNontrivEig: graph.maxNontrivEig,
     spectralGap: graph.spectralGap,
     isCoverOfM64: graph.isCoverOfM64,
@@ -2199,10 +2340,27 @@ export function runGraphMcSweep(
   }
 }
 
+export interface BinderCrossingReport {
+  readonly pointLowBeta: number
+  readonly pointHighBeta: number
+  readonly resolvedLowBeta: number
+  readonly resolvedHighBeta: number
+  readonly diffAtResolvedLow: number
+  readonly errAtResolvedLow: number
+  readonly zAtResolvedLow: number
+  readonly diffAtResolvedHigh: number
+  readonly errAtResolvedHigh: number
+  readonly zAtResolvedHigh: number
+  readonly statisticallyResolved: boolean
+}
+
 export interface CompactQuotientMcReport {
   readonly betaFExactAnalyticPinchOpen: boolean
+  readonly nonAbelianRadius2QuotientOpen: boolean
   readonly isingSweeps: readonly GraphMcSweep[]
   readonly potts3Sweeps: readonly GraphMcSweep[]
+  readonly isingBinderCrossing: BinderCrossingReport
+  readonly potts3BinderCrossing: BinderCrossingReport
   readonly isingBinderCrossingLowBeta: number
   readonly isingBinderCrossingHighBeta: number
   readonly potts3BinderCrossingLowBeta: number
@@ -2211,15 +2369,74 @@ export interface CompactQuotientMcReport {
   readonly m512IsingPeierlsSatCorr: number
 }
 
-function findBinderCrossing(small: GraphMcSweep, large: GraphMcSweep): readonly [number, number] {
-  for (let j = 0; j < small.points.length - 1; j++) {
+function analyzeBinderCrossing(small: GraphMcSweep, large: GraphMcSweep): BinderCrossingReport {
+  const n = small.points.length
+  let pointLoIdx = 0
+  let pointHiIdx = n - 1
+  for (let j = 0; j < n - 1; j++) {
     const d0 = large.points[j]!.binderU4 - small.points[j]!.binderU4
     const d1 = large.points[j + 1]!.binderU4 - small.points[j + 1]!.binderU4
     if (d0 <= 0 && d1 >= 0) {
-      return [small.points[j]!.beta, small.points[j + 1]!.beta]
+      pointLoIdx = j
+      pointHiIdx = j + 1
+      break
     }
   }
-  return [small.points[0]!.beta, small.points[small.points.length - 1]!.beta]
+  const pointLowBeta = small.points[pointLoIdx]!.beta
+  const pointHighBeta = small.points[pointHiIdx]!.beta
+
+  const diffs: number[] = []
+  const errs: number[] = []
+  const zs: number[] = []
+  for (let j = 0; j < n; j++) {
+    const d = large.points[j]!.binderU4 - small.points[j]!.binderU4
+    const e = Math.hypot(large.points[j]!.errBinderU4, small.points[j]!.errBinderU4)
+    const z = e > 1e-15 ? d / e : d > 0 ? 1e9 : d < 0 ? -1e9 : 0
+    diffs.push(d)
+    errs.push(e)
+    zs.push(z)
+  }
+
+  let bestLo = -1
+  let bestHi = -1
+  for (let j = 0; j < n; j++) {
+    if (zs[j]! < -2) {
+      bestLo = j
+    }
+    if (bestLo >= 0 && bestHi < 0 && zs[j]! > 2) {
+      bestHi = j
+      break
+    }
+  }
+
+  if (bestLo >= 0 && bestHi >= 0) {
+    return {
+      pointLowBeta,
+      pointHighBeta,
+      resolvedLowBeta: small.points[bestLo]!.beta,
+      resolvedHighBeta: small.points[bestHi]!.beta,
+      diffAtResolvedLow: diffs[bestLo]!,
+      errAtResolvedLow: errs[bestLo]!,
+      zAtResolvedLow: zs[bestLo]!,
+      diffAtResolvedHigh: diffs[bestHi]!,
+      errAtResolvedHigh: errs[bestHi]!,
+      zAtResolvedHigh: zs[bestHi]!,
+      statisticallyResolved: true,
+    }
+  }
+  return {
+    pointLowBeta,
+    pointHighBeta,
+    resolvedLowBeta: pointLowBeta,
+    resolvedHighBeta: pointHighBeta,
+    diffAtResolvedLow: diffs[pointLoIdx]!,
+    errAtResolvedLow: errs[pointLoIdx]!,
+    zAtResolvedLow: zs[pointLoIdx]!,
+    diffAtResolvedHigh: diffs[pointHiIdx]!,
+    errAtResolvedHigh: errs[pointHiIdx]!,
+    zAtResolvedHigh: zs[pointHiIdx]!,
+    statisticallyResolved: false,
+  }
 }
 
 export function buildM64AndM512Graphs(): { readonly m64: SpinGraph; readonly m512: SpinGraph } {
@@ -2239,9 +2456,9 @@ export function runPart3CompactQuotientMc(smoke: boolean): CompactQuotientMcRepo
   const { m64: gM64, m512: gM512 } = buildM64AndM512Graphs()
   const gD4 = buildD4FlatGraph(4)
 
-  const nChains = 4
-  const therm = smoke ? 24 : 50
-  const meas = smoke ? 48 : 100
+  const nChains = smoke ? 4 : 6
+  const therm = smoke ? 30 : 45
+  const meas = smoke ? 80 : 150
 
   const betasIsing = [0.025, 0.04, 0.044, 0.05, 0.065, 0.12, 0.25]
   const betasPotts = [0.07, 0.105, 0.12, 0.13, 0.155, 0.22, 0.6]
@@ -2256,17 +2473,20 @@ export function runPart3CompactQuotientMc(smoke: boolean): CompactQuotientMcRepo
 
   const satM512 = runGraphMcSweep(gM512, 2, [2.8], 2, 16, 24, 70000n)
 
-  const [isingLo, isingHi] = findBinderCrossing(isingM64, isingM512)
-  const [pottsLo, pottsHi] = findBinderCrossing(pottsM64, pottsM512)
+  const isingBinderCrossing = analyzeBinderCrossing(isingM64, isingM512)
+  const potts3BinderCrossing = analyzeBinderCrossing(pottsM64, pottsM512)
 
   return {
     betaFExactAnalyticPinchOpen: true,
+    nonAbelianRadius2QuotientOpen: true,
     isingSweeps: [isingM64, isingM512, isingD4],
     potts3Sweeps: [pottsM64, pottsM512, pottsD4],
-    isingBinderCrossingLowBeta: isingLo,
-    isingBinderCrossingHighBeta: isingHi,
-    potts3BinderCrossingLowBeta: pottsLo,
-    potts3BinderCrossingHighBeta: pottsHi,
+    isingBinderCrossing,
+    potts3BinderCrossing,
+    isingBinderCrossingLowBeta: isingBinderCrossing.resolvedLowBeta,
+    isingBinderCrossingHighBeta: isingBinderCrossing.resolvedHighBeta,
+    potts3BinderCrossingLowBeta: potts3BinderCrossing.resolvedLowBeta,
+    potts3BinderCrossingHighBeta: potts3BinderCrossing.resolvedHighBeta,
     m512IsingPeierlsSatM: satM512.points[0]!.meanAbsM,
     m512IsingPeierlsSatCorr: satM512.points[0]!.antipodeCorr,
   }
