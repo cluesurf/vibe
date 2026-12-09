@@ -89,7 +89,7 @@ Candid physical finding: because `r_lich(m_0) < 0` across the entire topological
 
 ### Eliminating the Weight-4 `Z`-Logical on `Z_31 |x|_2 Z_5`
 
-An unfiltered involution-free metabelian cover `pi_1(M_Davis) -> Z_31 |x|_2 Z_5` (`n = 22,320, k = 4,408`) can still map two short non-homologous pentagonal pairs onto a single coset, admitting an exact weight-4 `Z`-logical witness (`d_Z = 4`). By running exact deck-group orbit-reduced branch-and-bound logical exclusion (`ker(H_X) \ im(H_Z^T)` and `ker(H_Z) \ im(H_X^T)` over `GF(3)`) as a systole filter over surjective homomorphisms, the search rejects `11` vulnerable `Z_31 |x|_2 Z_5` homomorphisms in `523 ms` and returns a systole-certified `n = 22,320, k = 4,692` cover with **zero logicals of Hamming weight `<= 5`** (`d_Z in [6, 10]`, `d_X in [6, 10]`).
+An unfiltered involution-free metabelian cover `pi_1(M_Davis) -> Z_31 |x|_2 Z_5` (`n = 22,320, k = 4,408`) can still map two short non-homologous pentagonal pairs onto a single coset, admitting an exact weight-4 `Z`-logical witness (`d_Z = 4`). By running exact deck-group orbit-reduced branch-and-bound logical exclusion (`ker(H_X) \ im(H_Z^T)` and `ker(H_Z) \ im(H_X^T)` over `GF(3)`) as a systole filter over surjective homomorphisms, the search rejects `11` vulnerable `Z_31 |x|_2 Z_5` homomorphisms in `407 ms` and returns a systole-certified `n = 22,320, k = 4,692` cover with **zero logicals of Hamming weight `<= 5`** (`d_Z in [6, 10]`, `d_X in [6, 10]`).
 
 Every cover in the 11-manifold tower satisfies exact multiplicative Euler characteristic, `[0, 0, 0]` integer `Z` chain defects, `[0, 0, 0]` `GF(3)` chain defects, and exact Poincare duality (`b_0 = b_4 = 1`, `b_1 = b_3`):
 

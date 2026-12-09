@@ -79,7 +79,7 @@ open Vibe.AsynchronousCovariantQCABounds
 open Vibe.LocalNegativeCorrelationLorentz
 open Vibe.UnitaryLocalLorentzBalancing
 
-/-! ## Section 1: Discrete W(F4) Conjugacy, Isospectrality & Z12 Ward Identity -/
+/-! ## Section 1: Discrete W(F4) Conjugacy, Isospectrality & A4 Regular-Representation Ward Identity -/
 
 /-- Exact `F_4` Coxeter matrix `C_12 = s_1 s_2 s_3 s_4 in W(F_4)^+` (`det = +1`, order `12`,
     `C_12^6 = -I_4`). -/

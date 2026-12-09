@@ -2357,17 +2357,17 @@ struct HyperbolicWalkControlRow {
 }
 
 fn run_hyperbolic_18_19_walk_control(alpha: f64, sigma_e: f64) -> HyperbolicWalkControlRow {
-    // 2-port unitary radial walk on r = 0..R_MAX with exact 18/19 outward branching on r >= 1
-    // plus linear flux-string confining phase exp(-i alpha * sigma_E * r) per beat.
-    // On r = 0, portal coin couples |0, out> to |1, out> with amplitude sin(theta_p), keeping cos(theta_p) on |0, in> -> |0, out>.
-    // More directly: exact unitary split-step electric quantum walk on the 18/19 hyperbolic tree!
+    // Negative-control 2-port ballistic radial walk on r = 0..R_MAX with exact (18/19 outward,
+    // 1/19 inward) unitary coin on r >= 1 and reflecting boundary at r = 0, interleaved with
+    // site-diagonal Floquet phase exp(-i alpha * sigma_E * r) per beat.
+    // Unlike the sub-beat Trotterized or Cayley flux-string Hamiltonians, a site-diagonal
+    // mod-2pi Floquet phase on a ballistic shift-coin walk lacks an energy-conservation turning
+    // point and does NOT confine packets (c(2) = 1/19, c_mean ~ 0.0485..0.0525 for all alpha).
     let len = R_MAX + 1;
     let mut st = vec![C64::ZERO; 2 * len];
     st[1] = C64::ONE; // Start localized on interior dock r = 0 (outward port)
     let cos_w = (18.0_f64 / 19.0).sqrt();
     let sin_w = (1.0_f64 / 19.0).sqrt();
-    // Portal tunneling angle between r = 0 and r = 1: symmetric 18/19 outward escape at alpha = 0
-    // Under electric field phase phi_r = alpha * sigma_E * r, Bloch oscillation confines packets once alpha * sigma_E >> 1.
     let mut c_hist = vec![0.0; N_BEATS + 1];
     let mut b1_hist = vec![0.0; N_BEATS + 1];
     let mut out_hist = vec![0.0; N_BEATS + 1];

@@ -35,6 +35,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   AscLogTable,
+  LockedSagaCoordinator,
+  SAGA_MOD,
   SCHEMA_4COL,
   SCHEMA_6COL,
   allocateOutwardCuspCoords,
@@ -48,6 +50,7 @@ import {
   sum3AddTrit,
   sum3SubTrit,
   twiceMinkowskiBig,
+  unpackWakeSlotsToRegs,
 } from '../../code/compute/reversible-bijective-db-and-asclog'
 import {
   type MutantCase,
@@ -223,13 +226,15 @@ interface WakeDBJson {
   readonly total_wake_packed_48bit_bytes: number
   readonly total_wake_rust_struct_bytes: number
   readonly xor_wal_bytes_per_tx: number
+  readonly xor_wal_packed_bytes_per_tx: number
   readonly xor_wal_total_bytes: number
+  readonly xor_wal_packed_total_bytes: number
   readonly xor_wal_all_scrubs_exact: boolean
   readonly xor_wal_total_bit_drift: number
   readonly xor_wal_commit_ms: number
   readonly xor_wal_scrub_tour_ms: number
   readonly wake_logical_vs_xor_wal_ratio: number
-  readonly wake_packed_vs_xor_wal_ratio: number
+  readonly wake_packed_vs_xor_wal_packed_ratio: number
   readonly full_snapshot_total_bytes: number
   readonly storage_compression_vs_snapshots: number
   readonly irreversible_overwrite_collisions: number
@@ -257,6 +262,11 @@ interface BijectiveFsmJson {
   readonly locked_interleaved_reg6_after_abort: number
   readonly locked_interleaved_exact_restored: boolean
   readonly unlocked_interleaved_reg6_corrupted: number
+  readonly disjoint_overlap_conflict_rejected: boolean
+  readonly disjoint_overlap_abort1_parity_ok: boolean
+  readonly disjoint_overlap_commit2_releases_locks: boolean
+  readonly disjoint_overlap_wake_log_entries: number
+  readonly disjoint_overlap_final_regs: readonly number[]
   readonly overwrite_negative_control_distinct_inputs: number
   readonly overwrite_negative_control_collisions: number
 }
@@ -532,12 +542,16 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
   )
   assert(
     wf.xor_wal_bytes_per_tx === 32 &&
+      wf.xor_wal_packed_bytes_per_tx === 14 &&
+      wf.xor_wal_packed_total_bytes === 10000 * 14 &&
+      Math.abs(wf.wake_logical_vs_xor_wal_ratio - 36 / 32) < 1e-3 &&
+      Math.abs(wf.wake_packed_vs_xor_wal_packed_ratio - 18 / 14) < 1e-3 &&
       wf.xor_wal_all_scrubs_exact &&
       wf.xor_wal_total_bit_drift === 0 &&
       wf.rust_wake_record_struct_bytes >= 96 &&
       wf.wake_packed_48bit_bytes_per_tx === 18 &&
       wf.tx_commit_ms >= wf.cusp_alloc_ms,
-    'WakeDB honest struct sizing, cusp timing, or XOR WAL baseline gate failed',
+    'WakeDB honest struct sizing, cusp timing, or apples-to-apples packed XOR WAL baseline gate failed',
   )
   assert(wf.scrub_stops.length === 8, `Expected 8 full scrub stops, got ${wf.scrub_stops.length}`)
   for (const s of wf.scrub_stops) {
@@ -555,6 +569,11 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
     tsWake.allCuspCentersOnHyperboloid &&
       tsWake.allCuspCentersUnique &&
       tsWake.cuspRecordsVerifiedDuringScrub === ws.cusp_records_verified_during_scrub &&
+      tsWake.xorWalBytesPerTx === 32 &&
+      tsWake.xorWalPackedBytesPerTx === 14 &&
+      tsWake.xorWalPackedTotalBytes === ws.xor_wal_packed_total_bytes &&
+      Math.abs(tsWake.wakeLogicalVsXorWalRatio - 36 / 32) < 1e-6 &&
+      Math.abs(tsWake.wakePackedVsXorWalPackedRatio - 18 / 14) < 1e-6 &&
       tsWake.xorWalAllScrubsExact &&
       tsWake.xorWalTotalBitDrift === 0 &&
       tsWake.irreversibleOverwriteCollisions === ws.irreversible_overwrite_collisions,
@@ -575,7 +594,7 @@ function gate3WakeDBTimeTravel(full: RustResultsJson, smoke: RustResultsJson): v
     'RBDA-3',
     'Tier A',
     'WakeDB Bijective SUM_3 Time-Travel, Live Cusp Verification & Binary XOR WAL Baseline',
-    `Rust full T=10,000 (${wf.cusp_records_verified_during_scrub} live cusp checks, 8/8 scrubs 0 drift, commit=${wf.tx_commit_ms.toFixed(2)} ms incl ${wf.cusp_alloc_ms.toFixed(2)} ms cusp alloc, ${wf.wake_bytes_per_tx}B logical / ${wf.wake_packed_48bit_bytes_per_tx}B packed / ${wf.rust_wake_record_struct_bytes}B Rust struct vs ${wf.xor_wal_bytes_per_tx}B XOR WAL, ${wf.irreversible_overwrite_collisions} real mutable overwrites) & TS=Rust smoke exact parity`,
+    `Rust full T=10,000 (${wf.cusp_records_verified_during_scrub} live cusp checks, 8/8 scrubs 0 drift, commit=${wf.tx_commit_ms.toFixed(2)} ms incl ${wf.cusp_alloc_ms.toFixed(2)} ms cusp alloc, ${wf.wake_bytes_per_tx}B logical / ${wf.wake_packed_48bit_bytes_per_tx}B packed / ${wf.rust_wake_record_struct_bytes}B Rust struct vs ${wf.xor_wal_bytes_per_tx}B unpacked / ${wf.xor_wal_packed_bytes_per_tx}B packed XOR WAL [${wf.wake_logical_vs_xor_wal_ratio.toFixed(4)}x / ${wf.wake_packed_vs_xor_wal_packed_ratio.toFixed(4)}x], ${wf.irreversible_overwrite_collisions} real mutable overwrites) & TS=Rust smoke exact parity`,
     t0,
   )
 }
@@ -590,6 +609,7 @@ function gate4BijectiveFsmSagas(full: RustResultsJson, smoke: RustResultsJson): 
   const fs = smoke.part_d_bijective_fsm_sagas
 
   assert(ff.n_orders === 500 && ff.n_steps_per_saga === 6, 'Expected 500 orders x 6 steps in Rust full')
+  const expectedDisjointRegs = [100, 10, 275, 45, 50, 0, 15, 0]
   assert(
     ff.total_rollbacks_tested === 3000 &&
       ff.exact_rollbacks === 3000 &&
@@ -603,8 +623,14 @@ function gate4BijectiveFsmSagas(full: RustResultsJson, smoke: RustResultsJson): 
       ff.locked_interleaved_reg6_after_abort === 0 &&
       ff.locked_interleaved_exact_restored &&
       ff.unlocked_interleaved_reg6_corrupted === 724 &&
+      ff.disjoint_overlap_conflict_rejected &&
+      ff.disjoint_overlap_abort1_parity_ok &&
+      ff.disjoint_overlap_commit2_releases_locks &&
+      ff.disjoint_overlap_wake_log_entries === 6 &&
+      ff.disjoint_overlap_final_regs.length === 8 &&
+      ff.disjoint_overlap_final_regs.every((v, i) => v === expectedDisjointRegs[i]) &&
       ff.all_rollbacks_exact,
-    'Rust full BijectiveFSM rollback / WakeDB coupling / locked interleaving gate failed',
+    'Rust full BijectiveFSM rollback / WakeDB coupling / overlapping disjoint saga gate failed',
   )
   assert(
     ff.overwrite_negative_control_distinct_inputs === 16 &&
@@ -627,16 +653,74 @@ function gate4BijectiveFsmSagas(full: RustResultsJson, smoke: RustResultsJson): 
       tsFsm.lockedInterleavedReg6AfterAbort === 0 &&
       tsFsm.lockedInterleavedExactRestored &&
       tsFsm.unlockedInterleavedReg6Corrupted === 724 &&
+      tsFsm.disjointOverlapConflictRejected &&
+      tsFsm.disjointOverlapAbort1ParityOk &&
+      tsFsm.disjointOverlapCommit2ReleasesLocks &&
+      tsFsm.disjointOverlapWakeLogEntries === fs.disjoint_overlap_wake_log_entries &&
+      tsFsm.disjointOverlapWakeLogEntries === 6 &&
+      tsFsm.disjointOverlapFinalRegs.every((v, i) => v === fs.disjoint_overlap_final_regs[i]) &&
       tsFsm.overwriteNegativeControlDistinctInputs === 16 &&
       tsFsm.overwriteNegativeControlCollisions === 15,
-    'Live TS BijectiveFSM rollback / WakeDB coupling / locked interleaving gate failed',
+    'Live TS BijectiveFSM rollback / WakeDB coupling / overlapping disjoint saga gate failed',
   )
+
+  // Direct live LockedSagaCoordinator overlapping disjoint-register & commitSaga verification
+  const ov = new LockedSagaCoordinator([100, 10, 300, 20, 50, 0, 15, 0])
+  assert(ov.beginSaga(1, [0, 1]), 'Saga 1 must acquire [0, 1]')
+  assert(
+    ov.executeStep(1, {
+      name: 'reserve_0_1',
+      ops: [
+        { kind: 'add_mod', reg: 0, delta: SAGA_MOD - 10 },
+        { kind: 'add_mod', reg: 1, delta: 10 },
+      ],
+    }),
+    'Saga 1 reserve step must succeed',
+  )
+  assert(ov.beginSaga(2, [2, 3]), 'Saga 2 must acquire disjoint [2, 3]')
+  assert(
+    ov.executeStep(2, {
+      name: 'pay_2_3',
+      ops: [
+        { kind: 'add_mod', reg: 2, delta: SAGA_MOD - 25 },
+        { kind: 'add_mod', reg: 3, delta: 25 },
+      ],
+    }),
+    'Saga 2 pay step must succeed',
+  )
+  assert(!ov.beginSaga(3, [1, 2]), 'Saga 3 overlapping [1, 2] must be rejected')
+  assert(ov.abortSaga(1), 'Aborting Saga 1 while Saga 2 is active must preserve WakeDB parity')
+  assert(
+    ov.regs.every((v, i) => v === expectedDisjointRegs[i]) &&
+      unpackWakeSlotsToRegs(ov.wakeSlotsSnapshot()).every((v, i) => v === expectedDisjointRegs[i]) &&
+      ov.wakeLogReplayMatches() &&
+      ov.wakeLogLength === 6 &&
+      ov.lockOwner(0) === null &&
+      ov.lockOwner(1) === null &&
+      ov.lockOwner(2) === 2 &&
+      ov.lockOwner(3) === 2,
+    'Aborting Saga 1 must restore [0, 1], preserve Saga 2 in regs & wakeSlots, append compensating deltas, and release only [0, 1]',
+  )
+  assert(ov.beginSaga(3, [0, 1]) && ov.commitSaga(3), 'Saga 3 must acquire and commit released [0, 1]')
+  assert(
+    ov.lockOwner(0) === null && ov.lockOwner(1) === null && ov.lockOwner(2) === 2 && ov.lockOwner(3) === 2,
+    'Committing Saga 3 must release [0, 1] without touching Saga 2 locks [2, 3]',
+  )
+  assert(ov.commitSaga(2), 'Committing Saga 2 must succeed with WakeDB parity')
+  assert(
+    ov.allLocksReleased() &&
+      ov.regs.every((v, i) => v === expectedDisjointRegs[i]) &&
+      unpackWakeSlotsToRegs(ov.wakeSlotsSnapshot()).every((v, i) => v === expectedDisjointRegs[i]) &&
+      ov.wakeLogReplayMatches(),
+    'Committing Saga 2 must release [2, 3] and keep regs == unpack(wakeSlots) == replay(wakeLog)',
+  )
+  assert(ov.beginSaga(4, [2, 3]) && ov.commitSaga(4) && ov.allLocksReleased(), 'Saga 4 must cleanly acquire and release [2, 3]')
 
   recordGate(
     'RBDA-4',
     'Tier A',
     'BijectiveFSM Reversible Sagas, WakeDB Coupling & Locked Interleaving Isolation',
-    `Rust full ${ff.exact_rollbacks}/${ff.total_rollbacks_tested} & TS ${tsFsm.exactRollbacks}/${tsFsm.totalRollbacksTested} WakeDB-coupled rollbacks (0 hand undo, domain guard + step-4 swap verified, locked interleaved reg[6]=0 vs unlocked corruption reg[6]=724, 16->1 overwrite control)`,
+    `Rust full ${ff.exact_rollbacks}/${ff.total_rollbacks_tested} & TS ${tsFsm.exactRollbacks}/${tsFsm.totalRollbacksTested} WakeDB-coupled rollbacks (0 hand undo, domain guard + step-4 swap verified, locked interleaved reg[6]=0 vs unlocked reg[6]=724, overlapping disjoint abort1+commit2 parity & lock release verified with ${ff.disjoint_overlap_wake_log_entries} append-only log entries, 16->1 overwrite control)`,
     t0,
   )
 }

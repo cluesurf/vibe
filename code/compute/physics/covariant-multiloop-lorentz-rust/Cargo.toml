@@ -2,7 +2,7 @@
 name = "covariant-multiloop-lorentz-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Covariant multi-loop Lorentz protection on D4 / {3,4,3,4}: discrete W(F4) conjugacy and Z12/A4 Ward identity, single-bond 12/144 and 3-bank 12/144/1728 local unitary odometers, 2-loop interacting rainbow and sunset self-energies with BCH scaling, and zero-extra-bit bare-dock W(F4)+ twists vs |V1> vacuum obstruction"
+description = "Covariant multi-loop Lorentz protection on D4 / {3,4,3,4}: non-abelian A4 regular-representation Ward identity and Dirac Spin(4) lift, single-bond 12/144 and 3-bank 12/144/1728 local unitary odometers, 2-loop boson vacuum-polarization and overlapping sunset self-energies with BCH scaling, and 0D W(F4)+ port twists vs multi-dock B8/C12 cyclotron and off-diagonal obstructions"
 
 [dependencies]
 

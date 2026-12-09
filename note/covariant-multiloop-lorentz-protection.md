@@ -18,7 +18,7 @@ Every numerical audit is produced by the zero-dependency Rust crate in [src/main
 
 ## 1. Equal-Rate Protection via Non-Abelian A4 Regular Representation and Dirac Spin(4) Lift
 
-Module 4 established that unitarity alone cannot prevent static step-duration rate bias `ε`: breaking frame symmetry leaves an exact `(108 / 121) ε²` quadrupole floor over the `12` Hurwitz frames `FRAME_AXES_12` (`|ε| < 8.32 × 10⁻¹²` required to clear the Crab synchrotron limit). Because those `12` Hurwitz orientations form the **non-abelian alternating group** `A₄ ≅ 2T / {±1}` (maximum element order `3`, strictly non-isomorphic to cyclic `ℤ₁₂`), equal-rate protection on `FRAME_AXES_12` cannot come from a single cyclic generator `C₁₂` or from `Shift₁₂ ⊗ C₁₂`. Instead, Pillar 1 implements the exact **non-abelian `A₄` regular-representation Ward identity** directly on the `48`-dimensional Hilbert space `ℂ¹² ⊗ ℂ⁴`:
+Module 4 established that unitarity alone cannot prevent static step-duration rate bias `ε`: breaking frame symmetry leaves an exact `(108 / 121) ε²` quadrupole floor over the `12` Hurwitz frames `FRAME_AXES_12` (`|ε| < 8.433 × 10⁻¹²` required to clear the Crab synchrotron limit). Because those `12` Hurwitz orientations form the **non-abelian alternating group** `A₄ ≅ 2T / {±1}` (maximum element order `3`, strictly non-isomorphic to cyclic `ℤ₁₂`), equal-rate protection on `FRAME_AXES_12` cannot come from a single cyclic generator `C₁₂` or from `Shift₁₂ ⊗ C₁₂`. Instead, Pillar 1 implements the exact **non-abelian `A₄` regular-representation Ward identity** directly on the `48`-dimensional Hilbert space `ℂ¹² ⊗ ℂ⁴`:
 
 ```text
 V_g = U_{W->D} diag(Q(u_g), I_2) U_{W->D}^dag        (true Dirac-basis Spin(4) lift, g in A_4)
