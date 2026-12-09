@@ -1740,14 +1740,29 @@ export function solveTwoPlaqKsMatrix(
   }
 }
 
-function mfResponseDelta27(a: number): number {
-  const w0 = Math.exp(a)
-  const w1 = 2 * Math.exp(-0.5 * a)
-  const w2 = 24
-  return (w0 - 0.5 * w1) / (w0 + w1 + w2)
+// =================================================================================================
+// APPLES-TO-APPLES 6-NEIGHBOR LINEAR-FIELD SINGLE-LINK MEAN-FIELD COMPARISON
+// =================================================================================================
+// Compares Delta(27), binary tetrahedral 2T, finite-j Peter-Weyl SU(2) (j_max = 1, 2, 3, 4),
+// and exact Haar SU(2) under the exact same 6-neighbor linear-field single-link mean-field equation
+// p = F_G(6 beta p) with variational free energy f_G(p; beta) = 3 beta p^2 - ln Z_G(6 beta p)
+// (distinct from 4D Drouffe-Zuber cubic 6 beta u^3 and 4D lattice Monte Carlo).
+// At every beta and for every group, an identical unbiased global free-energy minimizer runs
+// fixed-point iteration from BOTH p_0 = 0.01 AND p_0 = 0.99 (plus checking p = 0.0 explicitly)
+// and returns the unique global minimum of f_G(p; beta).
+
+function mfEvalDelta27(h: number): readonly [number, number] {
+  const m = Math.max(h, -0.5 * h, 0)
+  const e0 = Math.exp(h - m)
+  const e1 = 2 * Math.exp(-0.5 * h - m)
+  const e2 = 24 * Math.exp(-m)
+  const sum = e0 + e1 + e2
+  const logZ = m + Math.log(sum) - Math.log(27)
+  const resp = (e0 - 0.5 * e1) / sum
+  return [logZ, resp]
 }
 
-function mfResponse2T(a: number): number {
+function mfEval2T(h: number): readonly [number, number] {
   const w: readonly (readonly [number, number])[] = [
     [1, 1],
     [1, -1],
@@ -1755,30 +1770,47 @@ function mfResponse2T(a: number): number {
     [8, 0.5],
     [8, -0.5],
   ]
-  let z = 0
+  const m = Math.abs(h)
+  let sum = 0
   let num = 0
   for (const [cnt, x] of w) {
-    const e = cnt * Math.exp(a * x)
-    z += e
+    const e = cnt * Math.exp(h * x - m)
+    sum += e
     num += e * x
   }
-  return num / z
+  const logZ = m + Math.log(sum) - Math.log(24)
+  return [logZ, num / sum]
 }
 
-function mfResponseSu2Truncated(a: number, twoJMax: number): number {
-  if (Math.abs(a) < 1e-14) return 0
-  return singlePlaqTruncated(0.5 * a, twoJMax).plaq
+function mfEvalSu2Truncated(h: number, twoJMax: number): readonly [number, number] {
+  if (Math.abs(h) < 1e-14) return [0, 0]
+  const res = singlePlaqTruncated(0.5 * h, twoJMax)
+  return [res.logZ, res.plaq]
 }
 
-function mfResponseSu2Haar(a: number): number {
-  if (Math.abs(a) < 1e-14) return 0
-  return singlePlaqHaar(0.5 * a).plaq
+function mfEvalSu2Haar(h: number): readonly [number, number] {
+  if (Math.abs(h) < 1e-12) return [0.125 * h * h, 0.25 * h]
+  const res = singlePlaqHaar(0.5 * h)
+  return [res.logZ, res.plaq]
 }
 
-function solve4dMfFixedPoint(beta: number, initP: number, resp: (a: number) => number): number {
+function mfFreeEnergy(
+  beta: number,
+  p: number,
+  evalFn: (h: number) => readonly [number, number],
+): number {
+  const [logZ] = evalFn(6 * beta * p)
+  return 3 * beta * p * p - logZ
+}
+
+function iterateMfFixedPoint(
+  beta: number,
+  initP: number,
+  evalFn: (h: number) => readonly [number, number],
+): number {
   let p = initP
-  for (let it = 0; it < 300; it += 1) {
-    const next = resp(6 * beta * p)
+  for (let it = 0; it < 600; it += 1) {
+    const [, next] = evalFn(6 * beta * p)
     if (Math.abs(next - p) < 1e-14) {
       p = next
       break
@@ -1788,10 +1820,58 @@ function solve4dMfFixedPoint(beta: number, initP: number, resp: (a: number) => n
   return p
 }
 
+export interface LiveMfGlobalMin {
+  readonly pStar: number
+  readonly fStar: number
+  readonly fFromHighSeed: number
+}
+
+export function minimizeMfFreeEnergy(
+  beta: number,
+  evalFn: (h: number) => readonly [number, number],
+): LiveMfGlobalMin {
+  const fZero = mfFreeEnergy(beta, 0, evalFn)
+  const pLow = iterateMfFixedPoint(beta, 0.01, evalFn)
+  const fLow = mfFreeEnergy(beta, pLow, evalFn)
+  const pHigh = iterateMfFixedPoint(beta, 0.99, evalFn)
+  const fHigh = mfFreeEnergy(beta, pHigh, evalFn)
+
+  let bestP = 0
+  let bestF = fZero
+  if (fLow < bestF - 1e-14) {
+    bestP = pLow
+    bestF = fLow
+  }
+  if (fHigh < bestF - 1e-14) {
+    bestP = pHigh
+    bestF = fHigh
+  }
+  return { pStar: bestP, fStar: bestF, fFromHighSeed: fHigh }
+}
+
+function solveDelta27MfBetaC(): readonly [number, number, number] {
+  let lo = 1.0
+  let hi = 1.2
+  for (let it = 0; it < 100; it += 1) {
+    const mid = 0.5 * (lo + hi)
+    const pMid = iterateMfFixedPoint(mid, 0.99, mfEvalDelta27)
+    const fMid = mfFreeEnergy(mid, pMid, mfEvalDelta27)
+    if (fMid > 0) {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  const betaC = 0.5 * (lo + hi)
+  const pC = iterateMfFixedPoint(betaC, 0.99, mfEvalDelta27)
+  const res = Math.abs(mfFreeEnergy(betaC, pC, mfEvalDelta27))
+  return [betaC, pC, res]
+}
+
 export interface LiveMf4dSu2PwRow {
   readonly jMax: number
-  readonly mfP145: number
-  readonly mfP160: number
+  readonly mfP100: number
+  readonly mfP120: number
   readonly mfSmoothDelta: number
   readonly mfP300: number
   readonly mfErr300: number
@@ -1800,14 +1880,26 @@ export interface LiveMf4dSu2PwRow {
 }
 
 export interface LiveMf4dComparison {
-  readonly delta27MfP145: number
-  readonly delta27MfP160: number
+  readonly delta27MfBetaC: number
+  readonly delta27MfBetaCPHigh: number
+  readonly delta27MfBetaCFreeEnergyResidual: number
+  readonly delta27MfP100: number
+  readonly delta27MfFStar100: number
+  readonly delta27MfFHigh100: number
+  readonly delta27MfP120: number
+  readonly delta27MfFStar120: number
+  readonly delta27MfFHigh120: number
   readonly delta27MfPlaqJump: number
-  readonly su2HaarMfP145: number
-  readonly su2HaarMfP160: number
+  readonly delta27MfP300: number
+  readonly delta27MfP600: number
+  readonly su2HaarMfP100: number
+  readonly su2HaarMfP120: number
   readonly su2HaarMfSmoothDelta: number
   readonly su2HaarMfP300: number
   readonly su2HaarMfP600: number
+  readonly sub2tMfP100: number
+  readonly sub2tMfP120: number
+  readonly sub2tMfSmoothDelta: number
   readonly sub2tMfP300: number
   readonly sub2tMfP600: number
   readonly sub2tMfFreezingErr600: number
@@ -1815,26 +1907,33 @@ export interface LiveMf4dComparison {
 }
 
 export function run4dMeanFieldComparisonLive(): LiveMf4dComparison {
-  const d27_145 = solve4dMfFixedPoint(1.45, 0.01, mfResponseDelta27)
-  const d27_160 = solve4dMfFixedPoint(1.6, 0.99, mfResponseDelta27)
-  const h_145 = solve4dMfFixedPoint(1.45, 0.5, mfResponseSu2Haar)
-  const h_160 = solve4dMfFixedPoint(1.6, 0.5, mfResponseSu2Haar)
-  const h_300 = solve4dMfFixedPoint(3.0, 0.5, mfResponseSu2Haar)
-  const h_600 = solve4dMfFixedPoint(6.0, 0.5, mfResponseSu2Haar)
-  const t2_300 = solve4dMfFixedPoint(3.0, 0.5, mfResponse2T)
-  const t2_600 = solve4dMfFixedPoint(6.0, 0.5, mfResponse2T)
+  const [d27BetaC, d27BetaCP, d27BetaCRes] = solveDelta27MfBetaC()
+  const d27_100 = minimizeMfFreeEnergy(1.0, mfEvalDelta27)
+  const d27_120 = minimizeMfFreeEnergy(1.2, mfEvalDelta27)
+  const d27_300 = minimizeMfFreeEnergy(3.0, mfEvalDelta27)
+  const d27_600 = minimizeMfFreeEnergy(6.0, mfEvalDelta27)
+
+  const h_100 = minimizeMfFreeEnergy(1.0, mfEvalSu2Haar).pStar
+  const h_120 = minimizeMfFreeEnergy(1.2, mfEvalSu2Haar).pStar
+  const h_300 = minimizeMfFreeEnergy(3.0, mfEvalSu2Haar).pStar
+  const h_600 = minimizeMfFreeEnergy(6.0, mfEvalSu2Haar).pStar
+
+  const t2_100 = minimizeMfFreeEnergy(1.0, mfEval2T).pStar
+  const t2_120 = minimizeMfFreeEnergy(1.2, mfEval2T).pStar
+  const t2_300 = minimizeMfFreeEnergy(3.0, mfEval2T).pStar
+  const t2_600 = minimizeMfFreeEnergy(6.0, mfEval2T).pStar
 
   const su2PwMfRows: LiveMf4dSu2PwRow[] = []
   for (const twoJ of [2, 4, 6, 8]) {
-    const p145 = solve4dMfFixedPoint(1.45, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
-    const p160 = solve4dMfFixedPoint(1.6, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
-    const p300 = solve4dMfFixedPoint(3.0, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
-    const p600 = solve4dMfFixedPoint(6.0, 0.5, (a) => mfResponseSu2Truncated(a, twoJ))
+    const p100 = minimizeMfFreeEnergy(1.0, (h) => mfEvalSu2Truncated(h, twoJ)).pStar
+    const p120 = minimizeMfFreeEnergy(1.2, (h) => mfEvalSu2Truncated(h, twoJ)).pStar
+    const p300 = minimizeMfFreeEnergy(3.0, (h) => mfEvalSu2Truncated(h, twoJ)).pStar
+    const p600 = minimizeMfFreeEnergy(6.0, (h) => mfEvalSu2Truncated(h, twoJ)).pStar
     su2PwMfRows.push({
       jMax: 0.5 * twoJ,
-      mfP145: p145,
-      mfP160: p160,
-      mfSmoothDelta: Math.abs(p160 - p145),
+      mfP100: p100,
+      mfP120: p120,
+      mfSmoothDelta: Math.abs(p120 - p100),
       mfP300: p300,
       mfErr300: Math.abs(p300 - h_300),
       mfP600: p600,
@@ -1843,14 +1942,26 @@ export function run4dMeanFieldComparisonLive(): LiveMf4dComparison {
   }
 
   return {
-    delta27MfP145: d27_145,
-    delta27MfP160: d27_160,
-    delta27MfPlaqJump: Math.abs(d27_160 - d27_145),
-    su2HaarMfP145: h_145,
-    su2HaarMfP160: h_160,
-    su2HaarMfSmoothDelta: Math.abs(h_160 - h_145),
+    delta27MfBetaC: d27BetaC,
+    delta27MfBetaCPHigh: d27BetaCP,
+    delta27MfBetaCFreeEnergyResidual: d27BetaCRes,
+    delta27MfP100: d27_100.pStar,
+    delta27MfFStar100: d27_100.fStar,
+    delta27MfFHigh100: d27_100.fFromHighSeed,
+    delta27MfP120: d27_120.pStar,
+    delta27MfFStar120: d27_120.fStar,
+    delta27MfFHigh120: d27_120.fFromHighSeed,
+    delta27MfPlaqJump: Math.abs(d27_120.pStar - d27_100.pStar),
+    delta27MfP300: d27_300.pStar,
+    delta27MfP600: d27_600.pStar,
+    su2HaarMfP100: h_100,
+    su2HaarMfP120: h_120,
+    su2HaarMfSmoothDelta: Math.abs(h_120 - h_100),
     su2HaarMfP300: h_300,
     su2HaarMfP600: h_600,
+    sub2tMfP100: t2_100,
+    sub2tMfP120: t2_120,
+    sub2tMfSmoothDelta: Math.abs(t2_120 - t2_100),
     sub2tMfP300: t2_300,
     sub2tMfP600: t2_600,
     sub2tMfFreezingErr600: Math.abs(t2_600 - h_600),

@@ -2194,20 +2194,31 @@ fn character_orthogonality_err(max_two_j: usize) -> f64 {
 }
 
 // =================================================================================================
-// APPLES-TO-APPLES 4D MEAN-FIELD SELF-CONSISTENCY COMPARISON (SAME a = 6 beta p FOR EVERY GROUP!)
+// APPLES-TO-APPLES 6-NEIGHBOR LINEAR-FIELD SINGLE-LINK MEAN-FIELD COMPARISON
 // =================================================================================================
 // Compares Delta(27), binary tetrahedral 2T, finite-j Peter-Weyl SU(2) (j_max = 1, 2, 3, 4),
-// and exact Haar SU(2) under the EXACT SAME 4D self-consistency equation:
-//   p = F_G(6 * beta * p),   where F_G(a) = <x(U)>_{exp(a * x(U))}, x(U) = Re tr(U) / N in [-1, 1].
+// and exact Haar SU(2) under the EXACT SAME 6-neighbor linear-field single-link mean-field model
+// (distinct from 4D Drouffe-Zuber cubic 6 beta u^3 and 4D lattice Monte Carlo):
+//   p = F_G(6 * beta * p),   F_G(h) = d/dh ln Z_G(h) = <x(U)>_{exp(h * x(U))},
+// with exact variational free energy
+//   f_G(p; beta) = 3 * beta * p^2 - ln Z_G(6 * beta * p),   Z_G(0) = 1.
+// At EVERY beta and for EVERY group, an identical unbiased global free-energy minimizer runs
+// fixed-point iteration from BOTH p_0 = 0.01 AND p_0 = 0.99 (plus checking p = 0.0 explicitly)
+// and selects the global minimum of f_G(p; beta). Zero seed cherry-picking, zero hardcoded beta_c!
 
-fn mf_response_delta27(a: f64) -> f64 {
-    let w0 = a.exp();
-    let w1 = 2.0 * (-0.5 * a).exp();
-    let w2 = 24.0;
-    (w0 - 0.5 * w1) / (w0 + w1 + w2)
+fn mf_eval_delta27(h: f64) -> (f64, f64) {
+    // Delta(27) in SU(3): x = Re tr(U) / 3 takes values 1 (1x), -1/2 (2x), 0 (24x)
+    let m = h.max(-0.5 * h).max(0.0);
+    let e0 = (h - m).exp();
+    let e1 = 2.0 * (-0.5 * h - m).exp();
+    let e2 = 24.0 * (-m).exp();
+    let sum = e0 + e1 + e2;
+    let log_z = m + sum.ln() - (27.0_f64).ln();
+    let resp = (e0 - 0.5 * e1) / sum;
+    (log_z, resp)
 }
 
-fn mf_response_2t(a: f64) -> f64 {
+fn mf_eval_2t(h: f64) -> (f64, f64) {
     // 2T conjugacy classes with x = cos(theta) = Re tr(U) / 2 in {1, -1, 0, 1/2, -1/2}, counts (1,1,6,8,8)
     let w = [
         (1.0, 1.0),
@@ -2216,37 +2227,46 @@ fn mf_response_2t(a: f64) -> f64 {
         (8.0, 0.5),
         (8.0, -0.5),
     ];
-    let mut z = 0.0;
+    let m = h.abs();
+    let mut sum = 0.0;
     let mut num = 0.0;
     for &(cnt, x) in &w {
-        let e = cnt * (a * x).exp();
-        z += e;
+        let e = cnt * (h * x - m).exp();
+        sum += e;
         num += e * x;
     }
-    num / z
+    let log_z = m + sum.ln() - (24.0_f64).ln();
+    (log_z, num / sum)
 }
 
-fn mf_response_su2_truncated(a: f64, two_j_max: usize) -> f64 {
-    if a.abs() < 1e-14 {
-        return 0.0;
+fn mf_eval_su2_truncated(h: f64, two_j_max: usize) -> (f64, f64) {
+    if h.abs() < 1e-14 {
+        return (0.0, 0.0);
     }
-    // Since single_plaq_truncated(b) uses weight exp(b * chi_{1/2}) = exp(2 b * x), set b = a / 2
-    let (_, plaq, _) = single_plaq_truncated(0.5 * a, two_j_max);
-    plaq
+    // single_plaq_truncated(b) computes ln <0 | exp(b X_M) | 0> and (1/2) <X_M>, so b = h / 2 gives
+    // Z_M(h) = <0 | exp((h/2) X_M) | 0> with d/dh ln Z_M(h) = plaq.
+    let (log_z, plaq, _) = single_plaq_truncated(0.5 * h, two_j_max);
+    (log_z, plaq)
 }
 
-fn mf_response_su2_haar(a: f64) -> f64 {
-    if a.abs() < 1e-14 {
-        return 0.0;
+fn mf_eval_su2_haar(h: f64) -> (f64, f64) {
+    if h.abs() < 1e-12 {
+        return (0.125 * h * h, 0.25 * h);
     }
-    let (_, plaq, _) = single_plaq_haar(0.5 * a);
-    plaq
+    // single_plaq_haar(h / 2) computes ln(2 I_1(h) / h) and I_2(h) / I_1(h) = d/dh ln(2 I_1(h) / h).
+    let (log_z, plaq, _) = single_plaq_haar(0.5 * h);
+    (log_z, plaq)
 }
 
-fn solve_4d_mf_fixed_point<F: Fn(f64) -> f64>(beta: f64, init_p: f64, resp: F) -> f64 {
+fn mf_free_energy<F: Fn(f64) -> (f64, f64)>(beta: f64, p: f64, eval: &F) -> f64 {
+    let (log_z, _) = eval(6.0 * beta * p);
+    3.0 * beta * p * p - log_z
+}
+
+fn iterate_mf_fixed_point<F: Fn(f64) -> (f64, f64)>(beta: f64, init_p: f64, eval: &F) -> f64 {
     let mut p = init_p;
-    for _ in 0..300 {
-        let next = resp(6.0 * beta * p);
+    for _ in 0..600 {
+        let (_, next) = eval(6.0 * beta * p);
         if (next - p).abs() < 1e-14 {
             p = next;
             break;
@@ -2256,16 +2276,84 @@ fn solve_4d_mf_fixed_point<F: Fn(f64) -> f64>(beta: f64, init_p: f64, resp: F) -
     p
 }
 
+struct MfGlobalMin {
+    p_star: f64,
+    f_star: f64,
+    f_from_high_seed: f64,
+}
+
+fn minimize_mf_free_energy<F: Fn(f64) -> (f64, f64)>(beta: f64, eval: F) -> MfGlobalMin {
+    let f_zero = mf_free_energy(beta, 0.0, &eval);
+    let p_low = iterate_mf_fixed_point(beta, 0.01, &eval);
+    let f_low = mf_free_energy(beta, p_low, &eval);
+    let p_high = iterate_mf_fixed_point(beta, 0.99, &eval);
+    let f_high = mf_free_energy(beta, p_high, &eval);
+
+    let mut best_p = 0.0;
+    let mut best_f = f_zero;
+    if f_low < best_f - 1e-14 {
+        best_p = p_low;
+        best_f = f_low;
+    }
+    if f_high < best_f - 1e-14 {
+        best_p = p_high;
+        best_f = f_high;
+    }
+    MfGlobalMin {
+        p_star: best_p,
+        f_star: best_f,
+        f_from_high_seed: f_high,
+    }
+}
+
+// Live bisection on f_{Delta(27)}(p_high(beta); beta) = f_{Delta(27)}(0; beta) = 0
+fn solve_delta27_mf_beta_c() -> (f64, f64, f64) {
+    let mut lo = 1.00_f64;
+    let mut hi = 1.20_f64;
+    let p_lo = iterate_mf_fixed_point(lo, 0.99, &mf_eval_delta27);
+    let f_lo = mf_free_energy(lo, p_lo, &mf_eval_delta27);
+    let p_hi = iterate_mf_fixed_point(hi, 0.99, &mf_eval_delta27);
+    let f_hi = mf_free_energy(hi, p_hi, &mf_eval_delta27);
+    assert!(p_lo > 0.5 && f_lo > 0.0, "Delta(27) MF lower bracket invalid: p={p_lo}, f={f_lo}");
+    assert!(p_hi > 0.5 && f_hi < 0.0, "Delta(27) MF upper bracket invalid: p={p_hi}, f={f_hi}");
+
+    for _ in 0..100 {
+        let mid = 0.5 * (lo + hi);
+        let p_mid = iterate_mf_fixed_point(mid, 0.99, &mf_eval_delta27);
+        let f_mid = mf_free_energy(mid, p_mid, &mf_eval_delta27);
+        if f_mid > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let beta_c = 0.5 * (lo + hi);
+    let p_c = iterate_mf_fixed_point(beta_c, 0.99, &mf_eval_delta27);
+    let res = mf_free_energy(beta_c, p_c, &mf_eval_delta27).abs();
+    (beta_c, p_c, res)
+}
+
 struct Mf4dComparison {
-    delta27_beta_f: f64,
-    delta27_mf_p_145: f64,
-    delta27_mf_p_160: f64,
+    delta27_mf_beta_c: f64,
+    delta27_mf_beta_c_p_high: f64,
+    delta27_mf_beta_c_free_energy_residual: f64,
+    delta27_mf_p_100: f64,
+    delta27_mf_f_star_100: f64,
+    delta27_mf_f_high_100: f64,
+    delta27_mf_p_120: f64,
+    delta27_mf_f_star_120: f64,
+    delta27_mf_f_high_120: f64,
     delta27_mf_plaq_jump: f64,
-    su2_haar_mf_p_145: f64,
-    su2_haar_mf_p_160: f64,
+    delta27_mf_p_300: f64,
+    delta27_mf_p_600: f64,
+    su2_haar_mf_p_100: f64,
+    su2_haar_mf_p_120: f64,
     su2_haar_mf_smooth_delta: f64,
     su2_haar_mf_p_300: f64,
     su2_haar_mf_p_600: f64,
+    sub_2t_mf_p_100: f64,
+    sub_2t_mf_p_120: f64,
+    sub_2t_mf_smooth_delta: f64,
     sub_2t_mf_p_300: f64,
     sub_2t_mf_p_600: f64,
     sub_2t_mf_freezing_err_600: f64,
@@ -2274,8 +2362,8 @@ struct Mf4dComparison {
 
 struct Mf4dSu2PwRow {
     j_max: f64,
-    mf_p_145: f64,
-    mf_p_160: f64,
+    mf_p_100: f64,
+    mf_p_120: f64,
     mf_smooth_delta: f64,
     mf_p_300: f64,
     mf_err_300: f64,
@@ -2284,29 +2372,34 @@ struct Mf4dSu2PwRow {
 }
 
 fn run_4d_mf_apples_to_apples() -> Mf4dComparison {
-    let d27_145 = solve_4d_mf_fixed_point(1.45, 0.01, mf_response_delta27);
-    let d27_160 = solve_4d_mf_fixed_point(1.60, 0.99, mf_response_delta27);
-    let d27_jump = (d27_160 - d27_145).abs();
+    let (d27_beta_c, d27_beta_c_p, d27_beta_c_res) = solve_delta27_mf_beta_c();
+    let d27_100 = minimize_mf_free_energy(1.00, mf_eval_delta27);
+    let d27_120 = minimize_mf_free_energy(1.20, mf_eval_delta27);
+    let d27_300 = minimize_mf_free_energy(3.00, mf_eval_delta27);
+    let d27_600 = minimize_mf_free_energy(6.00, mf_eval_delta27);
+    let d27_jump = (d27_120.p_star - d27_100.p_star).abs();
 
-    let h_145 = solve_4d_mf_fixed_point(1.45, 0.5, mf_response_su2_haar);
-    let h_160 = solve_4d_mf_fixed_point(1.60, 0.5, mf_response_su2_haar);
-    let h_300 = solve_4d_mf_fixed_point(3.00, 0.5, mf_response_su2_haar);
-    let h_600 = solve_4d_mf_fixed_point(6.00, 0.5, mf_response_su2_haar);
+    let h_100 = minimize_mf_free_energy(1.00, mf_eval_su2_haar).p_star;
+    let h_120 = minimize_mf_free_energy(1.20, mf_eval_su2_haar).p_star;
+    let h_300 = minimize_mf_free_energy(3.00, mf_eval_su2_haar).p_star;
+    let h_600 = minimize_mf_free_energy(6.00, mf_eval_su2_haar).p_star;
 
-    let t2_300 = solve_4d_mf_fixed_point(3.00, 0.5, mf_response_2t);
-    let t2_600 = solve_4d_mf_fixed_point(6.00, 0.5, mf_response_2t);
+    let t2_100 = minimize_mf_free_energy(1.00, mf_eval_2t).p_star;
+    let t2_120 = minimize_mf_free_energy(1.20, mf_eval_2t).p_star;
+    let t2_300 = minimize_mf_free_energy(3.00, mf_eval_2t).p_star;
+    let t2_600 = minimize_mf_free_energy(6.00, mf_eval_2t).p_star;
 
     let mut pw_rows = Vec::new();
     for &two_j in &[2usize, 4, 6, 8] {
-        let p_145 = solve_4d_mf_fixed_point(1.45, 0.5, |a| mf_response_su2_truncated(a, two_j));
-        let p_160 = solve_4d_mf_fixed_point(1.60, 0.5, |a| mf_response_su2_truncated(a, two_j));
-        let p_300 = solve_4d_mf_fixed_point(3.00, 0.5, |a| mf_response_su2_truncated(a, two_j));
-        let p_600 = solve_4d_mf_fixed_point(6.00, 0.5, |a| mf_response_su2_truncated(a, two_j));
+        let p_100 = minimize_mf_free_energy(1.00, |h| mf_eval_su2_truncated(h, two_j)).p_star;
+        let p_120 = minimize_mf_free_energy(1.20, |h| mf_eval_su2_truncated(h, two_j)).p_star;
+        let p_300 = minimize_mf_free_energy(3.00, |h| mf_eval_su2_truncated(h, two_j)).p_star;
+        let p_600 = minimize_mf_free_energy(6.00, |h| mf_eval_su2_truncated(h, two_j)).p_star;
         pw_rows.push(Mf4dSu2PwRow {
             j_max: 0.5 * (two_j as f64),
-            mf_p_145: p_145,
-            mf_p_160: p_160,
-            mf_smooth_delta: (p_160 - p_145).abs(),
+            mf_p_100: p_100,
+            mf_p_120: p_120,
+            mf_smooth_delta: (p_120 - p_100).abs(),
             mf_p_300: p_300,
             mf_err_300: (p_300 - h_300).abs(),
             mf_p_600: p_600,
@@ -2315,15 +2408,26 @@ fn run_4d_mf_apples_to_apples() -> Mf4dComparison {
     }
 
     Mf4dComparison {
-        delta27_beta_f: 1.525,
-        delta27_mf_p_145: d27_145,
-        delta27_mf_p_160: d27_160,
+        delta27_mf_beta_c: d27_beta_c,
+        delta27_mf_beta_c_p_high: d27_beta_c_p,
+        delta27_mf_beta_c_free_energy_residual: d27_beta_c_res,
+        delta27_mf_p_100: d27_100.p_star,
+        delta27_mf_f_star_100: d27_100.f_star,
+        delta27_mf_f_high_100: d27_100.f_from_high_seed,
+        delta27_mf_p_120: d27_120.p_star,
+        delta27_mf_f_star_120: d27_120.f_star,
+        delta27_mf_f_high_120: d27_120.f_from_high_seed,
         delta27_mf_plaq_jump: d27_jump,
-        su2_haar_mf_p_145: h_145,
-        su2_haar_mf_p_160: h_160,
-        su2_haar_mf_smooth_delta: (h_160 - h_145).abs(),
+        delta27_mf_p_300: d27_300.p_star,
+        delta27_mf_p_600: d27_600.p_star,
+        su2_haar_mf_p_100: h_100,
+        su2_haar_mf_p_120: h_120,
+        su2_haar_mf_smooth_delta: (h_120 - h_100).abs(),
         su2_haar_mf_p_300: h_300,
         su2_haar_mf_p_600: h_600,
+        sub_2t_mf_p_100: t2_100,
+        sub_2t_mf_p_120: t2_120,
+        sub_2t_mf_smooth_delta: (t2_120 - t2_100).abs(),
         sub_2t_mf_p_300: t2_300,
         sub_2t_mf_p_600: t2_600,
         sub_2t_mf_freezing_err_600: (t2_600 - h_600).abs(),
@@ -3360,15 +3464,27 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     s.push_str(&format!("    \"smooth_cv_max_second_diff\": {},\n", f_num(p3.smooth_cv_max_second_diff)));
     let mf = &p3.mf4d;
     s.push_str("    \"mean_field_4d_comparison\": {\n");
-    s.push_str(&format!("      \"delta27_beta_f\": {},\n", f_num(mf.delta27_beta_f)));
-    s.push_str(&format!("      \"delta27_mf_p_145\": {},\n", f_num(mf.delta27_mf_p_145)));
-    s.push_str(&format!("      \"delta27_mf_p_160\": {},\n", f_num(mf.delta27_mf_p_160)));
+    s.push_str("      \"model_label\": \"6-neighbor linear-field single-link mean-field equation p = F_G(6 beta p), variational free energy f_G(p; beta) = 3 beta p^2 - ln Z_G(6 beta p)\",\n");
+    s.push_str(&format!("      \"delta27_mf_beta_c\": {},\n", f_num(mf.delta27_mf_beta_c)));
+    s.push_str(&format!("      \"delta27_mf_beta_c_p_high\": {},\n", f_num(mf.delta27_mf_beta_c_p_high)));
+    s.push_str(&format!("      \"delta27_mf_beta_c_free_energy_residual\": {},\n", f_num(mf.delta27_mf_beta_c_free_energy_residual)));
+    s.push_str(&format!("      \"delta27_mf_p_100\": {},\n", f_num(mf.delta27_mf_p_100)));
+    s.push_str(&format!("      \"delta27_mf_f_star_100\": {},\n", f_num(mf.delta27_mf_f_star_100)));
+    s.push_str(&format!("      \"delta27_mf_f_high_100\": {},\n", f_num(mf.delta27_mf_f_high_100)));
+    s.push_str(&format!("      \"delta27_mf_p_120\": {},\n", f_num(mf.delta27_mf_p_120)));
+    s.push_str(&format!("      \"delta27_mf_f_star_120\": {},\n", f_num(mf.delta27_mf_f_star_120)));
+    s.push_str(&format!("      \"delta27_mf_f_high_120\": {},\n", f_num(mf.delta27_mf_f_high_120)));
     s.push_str(&format!("      \"delta27_mf_plaq_jump\": {},\n", f_num(mf.delta27_mf_plaq_jump)));
-    s.push_str(&format!("      \"su2_haar_mf_p_145\": {},\n", f_num(mf.su2_haar_mf_p_145)));
-    s.push_str(&format!("      \"su2_haar_mf_p_160\": {},\n", f_num(mf.su2_haar_mf_p_160)));
+    s.push_str(&format!("      \"delta27_mf_p_300\": {},\n", f_num(mf.delta27_mf_p_300)));
+    s.push_str(&format!("      \"delta27_mf_p_600\": {},\n", f_num(mf.delta27_mf_p_600)));
+    s.push_str(&format!("      \"su2_haar_mf_p_100\": {},\n", f_num(mf.su2_haar_mf_p_100)));
+    s.push_str(&format!("      \"su2_haar_mf_p_120\": {},\n", f_num(mf.su2_haar_mf_p_120)));
     s.push_str(&format!("      \"su2_haar_mf_smooth_delta\": {},\n", f_num(mf.su2_haar_mf_smooth_delta)));
     s.push_str(&format!("      \"su2_haar_mf_p_300\": {},\n", f_num(mf.su2_haar_mf_p_300)));
     s.push_str(&format!("      \"su2_haar_mf_p_600\": {},\n", f_num(mf.su2_haar_mf_p_600)));
+    s.push_str(&format!("      \"sub_2t_mf_p_100\": {},\n", f_num(mf.sub_2t_mf_p_100)));
+    s.push_str(&format!("      \"sub_2t_mf_p_120\": {},\n", f_num(mf.sub_2t_mf_p_120)));
+    s.push_str(&format!("      \"sub_2t_mf_smooth_delta\": {},\n", f_num(mf.sub_2t_mf_smooth_delta)));
     s.push_str(&format!("      \"sub_2t_mf_p_300\": {},\n", f_num(mf.sub_2t_mf_p_300)));
     s.push_str(&format!("      \"sub_2t_mf_p_600\": {},\n", f_num(mf.sub_2t_mf_p_600)));
     s.push_str(&format!("      \"sub_2t_mf_freezing_err_600\": {},\n", f_num(mf.sub_2t_mf_freezing_err_600)));
@@ -3376,8 +3492,8 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     for (idx, r) in mf.su2_pw_mf_rows.iter().enumerate() {
         let comma = if idx + 1 < mf.su2_pw_mf_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "        {{ \"j_max\": {}, \"mf_p_145\": {}, \"mf_p_160\": {}, \"mf_smooth_delta\": {}, \"mf_p_300\": {}, \"mf_err_300\": {}, \"mf_p_600\": {}, \"mf_err_600\": {} }}{}\n",
-            f_num(r.j_max), f_num(r.mf_p_145), f_num(r.mf_p_160), f_num(r.mf_smooth_delta),
+            "        {{ \"j_max\": {}, \"mf_p_100\": {}, \"mf_p_120\": {}, \"mf_smooth_delta\": {}, \"mf_p_300\": {}, \"mf_err_300\": {}, \"mf_p_600\": {}, \"mf_err_600\": {} }}{}\n",
+            f_num(r.j_max), f_num(r.mf_p_100), f_num(r.mf_p_120), f_num(r.mf_smooth_delta),
             f_num(r.mf_p_300), f_num(r.mf_err_300), f_num(r.mf_p_600), f_num(r.mf_err_600), comma
         ));
     }
@@ -3557,11 +3673,19 @@ mod tests {
         assert_eq!(p3.two_plaq_ks_rows[1].hilbert_dim, 11);
         assert_eq!(p3.two_plaq_ks_rows[2].hilbert_dim, 23);
         assert_eq!(p3.two_plaq_ks_rows[3].hilbert_dim, 42);
-        // Apples-to-apples 4D mean-field contrast
-        assert!(p3.mf4d.delta27_mf_plaq_jump > 0.90);
-        assert!(p3.mf4d.su2_haar_mf_smooth_delta < 0.08);
+        // Apples-to-apples 6-neighbor linear-field single-link mean-field global free-energy contrast
+        assert!(p3.mf4d.delta27_mf_beta_c > 1.05 && p3.mf4d.delta27_mf_beta_c < 1.12);
+        assert!(p3.mf4d.delta27_mf_beta_c_free_energy_residual < 1e-12);
+        assert!(p3.mf4d.delta27_mf_f_high_100 > 0.0);
+        assert!(p3.mf4d.delta27_mf_f_high_120 < 0.0);
+        assert!(p3.mf4d.delta27_mf_p_100 < 1e-12);
+        assert!(p3.mf4d.delta27_mf_p_120 > 0.95);
+        assert!(p3.mf4d.delta27_mf_plaq_jump > 0.95);
+        assert!(p3.mf4d.su2_haar_mf_smooth_delta < 0.15);
+        assert!(p3.mf4d.sub_2t_mf_smooth_delta < 0.15);
         assert!(p3.mf4d.sub_2t_mf_freezing_err_600 > 0.02);
         let pw4 = p3.mf4d.su2_pw_mf_rows.last().unwrap();
+        assert!(pw4.mf_smooth_delta < 0.15);
         assert!(pw4.mf_err_600 < p3.mf4d.sub_2t_mf_freezing_err_600);
     }
 

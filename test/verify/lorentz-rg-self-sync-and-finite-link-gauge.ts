@@ -26,9 +26,10 @@
 //             super-threshold phase-slip noise sweep, non-circular moving-source Pauli-Villars PDE
 //             and full 2-body lattice dispersion bound states (D4 vs cubic Z3), < 1e-10 TS<->Rust parity.
 //   - LRFL-3: Part 3 finite-j Peter-Weyl SU(2) Clebsch-Gordan matrix operator & 2-plaquette
-//             Kogut-Susskind quantum-link Hamiltonian spectrum, apples-to-apples 4D mean-field
-//             comparison (Delta(27), 2T, finite-j SU(2), Haar SU(2)), live 3+1D D4-Maxwell
-//             transverse spin-1 photons and massive Proca control, < 1e-11 TS<->Rust parity.
+//             Kogut-Susskind quantum-link Hamiltonian spectrum, unbiased variational free-energy
+//             comparison on the 6-neighbor linear-field single-link mean-field equation
+//             (Delta(27), 2T, finite-j SU(2), Haar SU(2)), live 3+1D D4-Maxwell transverse spin-1
+//             photons and massive Proca control, < 1e-11 TS<->Rust parity.
 //   - LRFL-4: Lean 4.35.0 Grade-A static audit (exact 5 public thm_lrfl_* headlines, 0 banned
 //             tokens, candid Scope/Does-not-prove docstrings), smoke/full parity, wall & RSS budgets.
 //   - LRFL-5: 10/10 live perturbed-computation negative-control mutants killed via runMutantSuite.
@@ -232,8 +233,8 @@ interface TwoPlaqKsJson {
 
 interface Mf4dSu2PwJson {
   readonly j_max: number
-  readonly mf_p_145: number
-  readonly mf_p_160: number
+  readonly mf_p_100: number
+  readonly mf_p_120: number
   readonly mf_smooth_delta: number
   readonly mf_p_300: number
   readonly mf_err_300: number
@@ -323,15 +324,27 @@ interface RustResultsJson {
     readonly jmax_half_truncation_ceiling_err_beta6: number
     readonly smooth_cv_max_second_diff: number
     readonly mean_field_4d_comparison: {
-      readonly delta27_beta_f: number
-      readonly delta27_mf_p_145: number
-      readonly delta27_mf_p_160: number
+      readonly model_label: string
+      readonly delta27_mf_beta_c: number
+      readonly delta27_mf_beta_c_p_high: number
+      readonly delta27_mf_beta_c_free_energy_residual: number
+      readonly delta27_mf_p_100: number
+      readonly delta27_mf_f_star_100: number
+      readonly delta27_mf_f_high_100: number
+      readonly delta27_mf_p_120: number
+      readonly delta27_mf_f_star_120: number
+      readonly delta27_mf_f_high_120: number
       readonly delta27_mf_plaq_jump: number
-      readonly su2_haar_mf_p_145: number
-      readonly su2_haar_mf_p_160: number
+      readonly delta27_mf_p_300: number
+      readonly delta27_mf_p_600: number
+      readonly su2_haar_mf_p_100: number
+      readonly su2_haar_mf_p_120: number
       readonly su2_haar_mf_smooth_delta: number
       readonly su2_haar_mf_p_300: number
       readonly su2_haar_mf_p_600: number
+      readonly sub_2t_mf_p_100: number
+      readonly sub_2t_mf_p_120: number
+      readonly sub_2t_mf_smooth_delta: number
       readonly sub_2t_mf_p_300: number
       readonly sub_2t_mf_p_600: number
       readonly sub_2t_mf_freezing_err_600: number
@@ -611,22 +624,57 @@ function gate3PeterWeylAndMaxwell3p1d(data: RustResultsJson): void {
   const ksLast = p3.two_plaq_ks_matrix_spectrum[p3.two_plaq_ks_matrix_spectrum.length - 1]!
   assert(ksLast.ground_energy < -1.10, `KS converged E_0=${ksLast.ground_energy}`)
 
-  // 3. Apples-to-apples 4D mean-field comparison across Delta(27), 2T, finite-j SU(2), and Haar SU(2)
+  // 3. Unbiased variational free-energy comparison on the 6-neighbor linear-field single-link MF equation
+  //    across Delta(27), 2T, finite-j SU(2), and exact Haar SU(2)
   const mf = p3.mean_field_4d_comparison
-  assert(mf.delta27_mf_plaq_jump > 0.90, `Delta(27) 4D MF jump expected > 0.90, got ${mf.delta27_mf_plaq_jump}`)
-  assert(mf.su2_haar_mf_smooth_delta < 0.05, `SU(2) Haar 4D MF smooth window expected < 0.05`)
-  assert(mf.sub_2t_mf_freezing_err_600 > 0.02, `2T 4D MF freezing err at beta=6 expected > 0.02`)
-  assert(mf.su2_peter_weyl_4d_mf.length === 4, 'Expected 4 finite-j SU(2) 4D MF rows')
+  assert(
+    mf.model_label.includes('6-neighbor linear-field single-link mean-field'),
+    `Expected explicit 6-neighbor linear-field single-link model_label, got: ${mf.model_label}`,
+  )
+  assert(
+    mf.delta27_mf_beta_c > 1.05 && mf.delta27_mf_beta_c < 1.12,
+    `Delta(27) bisected MF beta_c expected near 1.0852, got ${mf.delta27_mf_beta_c}`,
+  )
+  assert(
+    mf.delta27_mf_beta_c_free_energy_residual < 1e-12,
+    `Delta(27) MF beta_c free-energy residual expected < 1e-12, got ${mf.delta27_mf_beta_c_free_energy_residual}`,
+  )
+  assert(
+    mf.delta27_mf_f_high_100 > 0 && mf.delta27_mf_f_high_120 < 0,
+    `Delta(27) free energy must cross 0 across [1.00, 1.20]: f_high(1.00)=${mf.delta27_mf_f_high_100}, f_high(1.20)=${mf.delta27_mf_f_high_120}`,
+  )
+  assert(
+    mf.delta27_mf_p_100 < 1e-12 && mf.delta27_mf_p_120 > 0.95 && mf.delta27_mf_plaq_jump > 0.95,
+    `Delta(27) unbiased global-min jump on [1.00, 1.20] invalid: p(1.00)=${mf.delta27_mf_p_100}, p(1.20)=${mf.delta27_mf_p_120}, jump=${mf.delta27_mf_plaq_jump}`,
+  )
+  assert(
+    mf.su2_haar_mf_smooth_delta < 0.15,
+    `SU(2) Haar linear-field MF smooth window [1.00, 1.20] expected < 0.15, got ${mf.su2_haar_mf_smooth_delta}`,
+  )
+  assert(
+    mf.sub_2t_mf_smooth_delta < 0.15,
+    `2T linear-field MF smooth window [1.00, 1.20] expected < 0.15, got ${mf.sub_2t_mf_smooth_delta}`,
+  )
+  assert(mf.sub_2t_mf_freezing_err_600 > 0.02, `2T MF freezing err at beta=6 expected > 0.02`)
+  assert(mf.su2_peter_weyl_4d_mf.length === 4, 'Expected 4 finite-j SU(2) MF rows')
   const pwJ4 = mf.su2_peter_weyl_4d_mf[3]!
-  assert(pwJ4.mf_smooth_delta < 0.05, 'SU(2) PW j_max=4 must stay smooth across [1.45, 1.60]')
+  assert(pwJ4.mf_smooth_delta < 0.15, 'SU(2) PW j_max=4 must stay smooth across [1.00, 1.20]')
   assert(
     pwJ4.mf_err_600 < mf.sub_2t_mf_freezing_err_600,
     `SU(2) PW j_max=4 MF err (${pwJ4.mf_err_600}) must beat 2T freezing (${mf.sub_2t_mf_freezing_err_600})`,
   )
   const liveMf = run4dMeanFieldComparisonLive()
-  assertClose(liveMf.delta27MfPlaqJump, mf.delta27_mf_plaq_jump, 1e-11, '4D MF Delta(27) parity')
-  assertClose(liveMf.sub2tMfFreezingErr600, mf.sub_2t_mf_freezing_err_600, 1e-11, '4D MF 2T parity')
-  assertClose(liveMf.su2PwMfRows[3]!.mfErr600, pwJ4.mf_err_600, 1e-11, '4D MF SU(2) j=4 parity')
+  assertClose(liveMf.delta27MfBetaC, mf.delta27_mf_beta_c, 1e-11, 'MF Delta(27) beta_c parity')
+  assertClose(liveMf.delta27MfP100, mf.delta27_mf_p_100, 1e-11, 'MF Delta(27) p(1.00) parity')
+  assertClose(liveMf.delta27MfP120, mf.delta27_mf_p_120, 1e-11, 'MF Delta(27) p(1.20) parity')
+  assertClose(liveMf.delta27MfFHigh100, mf.delta27_mf_f_high_100, 1e-11, 'MF Delta(27) f_high(1.00) parity')
+  assertClose(liveMf.delta27MfFHigh120, mf.delta27_mf_f_high_120, 1e-11, 'MF Delta(27) f_high(1.20) parity')
+  assertClose(liveMf.delta27MfPlaqJump, mf.delta27_mf_plaq_jump, 1e-11, 'MF Delta(27) jump parity')
+  assertClose(liveMf.su2HaarMfSmoothDelta, mf.su2_haar_mf_smooth_delta, 1e-11, 'MF SU(2) Haar smooth parity')
+  assertClose(liveMf.sub2tMfSmoothDelta, mf.sub_2t_mf_smooth_delta, 1e-11, 'MF 2T smooth parity')
+  assertClose(liveMf.sub2tMfFreezingErr600, mf.sub_2t_mf_freezing_err_600, 1e-11, 'MF 2T freezing err parity')
+  assertClose(liveMf.su2PwMfRows[3]!.mfSmoothDelta, pwJ4.mf_smooth_delta, 1e-11, 'MF SU(2) j=4 smooth parity')
+  assertClose(liveMf.su2PwMfRows[3]!.mfErr600, pwJ4.mf_err_600, 1e-11, 'MF SU(2) j=4 err600 parity')
 
   // 4. Live 3+1D Maxwell photons on D4-projected lattice
   const mx = p3.maxwell_3p1d_photons
@@ -675,8 +723,8 @@ function gate3PeterWeylAndMaxwell3p1d(data: RustResultsJson): void {
   recordGate(
     'LRFL-3',
     'Tier A/B',
-    'Finite-j Peter-Weyl Matrix Operators, 2-Plaquette KS Spectrum, 4D MF & 3+1D Photons',
-    `PW dims 5..1785, beta=6 j=8 err=${p3.jmax_convergence_at_beta_6[7]!.plaq1_err.toExponential(2)}; 2-plaq KS E_0=${ksLast.ground_energy.toFixed(6)} ([P1,P2]=${ksLast.interior_commutator_max_err.toExponential(2)}); 4D MF Delta(27) jump=${mf.delta27_mf_plaq_jump.toFixed(4)} vs SU(2) j=4 err=${pwJ4.mf_err_600.toFixed(4)} vs 2T err=${mf.sub_2t_mf_freezing_err_600.toFixed(4)}; 3+1D L=${mx.grid_l} Gauss=${mx.gauss_law_max_err.toExponential(2)}, D4 iso gain=${mx.d4_vs_cubic_anisotropy_improvement.toFixed(1)}x, Proca long=${mx.proca_control.longitudinal_ratio_proca.toFixed(4)}, TS<->Rust < 1e-11`,
+    'Finite-j Peter-Weyl Matrix Operators, 2-Plaquette KS Spectrum, Linear-Field Single-Link MF & 3+1D Photons',
+    `PW dims 5..1785, beta=6 j=8 err=${p3.jmax_convergence_at_beta_6[7]!.plaq1_err.toExponential(2)}; 2-plaq KS E_0=${ksLast.ground_energy.toFixed(6)} ([P1,P2]=${ksLast.interior_commutator_max_err.toExponential(2)}); 6-neighbor linear-field MF Delta(27) beta_c=${mf.delta27_mf_beta_c.toFixed(6)} (res=${mf.delta27_mf_beta_c_free_energy_residual.toExponential(1)}), [1.00,1.20] jump=${mf.delta27_mf_plaq_jump.toFixed(5)} vs SU(2) j=4 err=${pwJ4.mf_err_600.toFixed(5)} vs 2T err=${mf.sub_2t_mf_freezing_err_600.toFixed(5)}; 3+1D L=${mx.grid_l} Gauss=${mx.gauss_law_max_err.toExponential(2)}, D4 iso gain=${mx.d4_vs_cubic_anisotropy_improvement.toFixed(1)}x, Proca long=${mx.proca_control.longitudinal_ratio_proca.toFixed(4)}, TS<->Rust < 1e-11`,
     t0,
   )
 }
