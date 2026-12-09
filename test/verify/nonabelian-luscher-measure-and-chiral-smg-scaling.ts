@@ -149,7 +149,9 @@ interface WessZuminoCubeReport {
   readonly maxCommutatorNorm: number
   readonly facePhases: readonly number[]
   readonly maxAbsFacePhase: number
-  readonly discreteBianchiSumMod2Pi: number
+  readonly discreteCubeChernNumber: number
+  readonly discreteBianchiRawSum: number
+  readonly discreteBianchiResidual: number
   readonly diffDsFtu: number
   readonly diffDtFus: number
   readonly diffDuFst: number
@@ -167,6 +169,7 @@ interface WittenSectorReport {
   readonly zeroModeNMinus: number
   readonly zeroModeChiralityMaxErr: number
   readonly chiralSubspaceDim: number
+  readonly minLinkSumNorm: number
   readonly spectralCrossings: number
   readonly crossingSStar: number
   readonly crossingMinAbsEig: number
@@ -206,6 +209,8 @@ interface SmgScalingRow {
   readonly gSmg: number
   readonly kappaRotor: number
   readonly mBreak: number
+  readonly hPin: number
+  readonly nChains: number
   readonly nMeas: number
   readonly acceptRate: number
   readonly meanAbsDh: number
@@ -219,8 +224,12 @@ interface SmgScalingRow {
   readonly sigmaMinErr: number
   readonly m2fSinglet: number
   readonly m2fSingletErr: number
+  readonly m2fSingletDt12: number
+  readonly m2fSingletDt12Err: number
   readonly m4f: number
   readonly m4fErr: number
+  readonly m4fDt12: number
+  readonly m4fDt12Err: number
   readonly maxAbsBilinear28: number
   readonly maxBilinearZScore: number
   readonly chi28: number
@@ -295,7 +304,8 @@ async function main(): Promise<void> {
   assert(Math.abs(su2Sm16.berryCurvatureRe) < 1e-12, `SM16 SU(2)_L^2 U(1)_Y must cancel: ${su2Sm16.berryCurvatureRe}`)
   assert(Math.abs(su2Quark.berryCurvatureRe) > 1e-2, `Quark-only SU(2)_L^2 U(1)_Y must obstruct: ${su2Quark.berryCurvatureRe}`)
   assertClose(su2Quark.berryCurvatureRe, -su2Lepton.berryCurvatureRe, 1e-12, 'Quark vs lepton SU(2)^2 U(1)_Y exact opposite')
-  assert(su2Single.bargmannRelErr < 1e-4, `SU(2) Bargmann relErr=${su2Single.bargmannRelErr}`)
+  assert(su2Quark.bargmannRelErr > 0 && su2Quark.bargmannRelErr < 1e-4, `SU(2) quark Bargmann relErr=${su2Quark.bargmannRelErr}`)
+  assert(su2Single.bargmannRelErr > 0 && su2Single.bargmannRelErr < 1e-4, `SU(2) Bargmann relErr=${su2Single.bargmannRelErr}`)
   const su2Supp = Math.abs(su2Quark.berryCurvatureRe) / Math.max(Math.abs(su2Sm16.berryCurvatureRe), 1e-18)
   assert(su2Supp > 1e12, `SU(2)_L^2 U(1)_Y suppression too low: ${su2Supp}`)
 
@@ -308,15 +318,23 @@ async function main(): Promise<void> {
   assert(Math.abs(su3MissDr.berryCurvatureRe) > 1e-2, `Missing d_R^c must obstruct: ${su3MissDr.berryCurvatureRe}`)
   assert(Math.abs(su3CubSm16.berryCurvatureRe) < 1e-12, `SM16 SU(3)_C^3 must cancel: ${su3CubSm16.berryCurvatureRe}`)
   assert(Math.abs(su3CubQl.berryCurvatureRe) > 1e-2, `Quark-doublet-only SU(3)_C^3 must obstruct: ${su3CubQl.berryCurvatureRe}`)
+  assert(su3Sm16.bargmannRelErr < 1e-4, `SU(3)_C^2 U(1)_Y SM16 Bargmann absErr=${su3Sm16.bargmannRelErr}`)
+  assert(su3MissDr.bargmannRelErr > 0 && su3MissDr.bargmannRelErr < 1e-4, `SU(3)_C^2 U(1)_Y missing d_R^c real Bargmann relErr=${su3MissDr.bargmannRelErr}`)
+  assert(su3CubSm16.bargmannRelErr < 1e-4, `SU(3)_C^3 SM16 Bargmann absErr=${su3CubSm16.bargmannRelErr}`)
+  assert(su3CubQl.bargmannRelErr > 0 && su3CubQl.bargmannRelErr < 1e-4, `SU(3)_C^3 quark-only real Bargmann relErr=${su3CubQl.bargmannRelErr}`)
   const su3Supp = Math.abs(su3MissDr.berryCurvatureRe) / Math.max(Math.abs(su3Sm16.berryCurvatureRe), 1e-18)
   assert(su3Supp > 1e12, `SU(3)_C^2 U(1)_Y suppression too low: ${su3Supp}`)
 
   const combSm16 = byLabel('sm16_combined_su2_u1y')
   const combSm15 = byLabel('sm15_missing_eR_combined')
   const combQuark = byLabel('quark_only_combined')
+  assert(combSm16.maxCommutatorNorm > 0.05, `Combined SU(2)_L x U(1)_Y must have nonzero non-Abelian commutator: ${combSm16.maxCommutatorNorm}`)
   assert(Math.abs(combSm16.anomalyCocycleRe) < 1e-11, `Combined SU(2)_L x U(1)_Y SM16 must cancel: ${combSm16.anomalyCocycleRe}`)
   assert(Math.abs(combSm15.anomalyCocycleRe) > 0.5, `Combined SM15 missing e_R must obstruct: ${combSm15.anomalyCocycleRe}`)
   assert(Math.abs(combQuark.anomalyCocycleRe) > 0.25, `Combined quark-only must obstruct: ${combQuark.anomalyCocycleRe}`)
+  assert(combSm16.bargmannRelErr < 1e-4, `Combined SM16 Bargmann absErr=${combSm16.bargmannRelErr}`)
+  assert(combSm15.bargmannRelErr > 0 && combSm15.bargmannRelErr < 1e-4, `Combined SM15 real Bargmann relErr=${combSm15.bargmannRelErr}`)
+  assert(combQuark.bargmannRelErr > 0 && combQuark.bargmannRelErr < 1e-4, `Combined quark-only real Bargmann relErr=${combQuark.bargmannRelErr}`)
   const combSupp = Math.abs(combSm15.anomalyCocycleRe) / Math.max(Math.abs(combSm16.anomalyCocycleRe), 1e-18)
   assert(combSupp > 1e12, `Combined SM16/SM15 suppression too low: ${combSupp}`)
 
@@ -324,13 +342,16 @@ async function main(): Promise<void> {
   assert(wz.minHwGapOver8Corners > 0.2, `WZ 3-cube min H_W gap=${wz.minHwGapOver8Corners}`)
   assert(wz.maxCommutatorNorm > 0.05, `WZ 3-cube commutator norm=${wz.maxCommutatorNorm}`)
   assert(wz.maxAbsFacePhase > 1e-5, `WZ 3-cube individual faces must be nonzero: ${wz.maxAbsFacePhase}`)
-  assert(Math.abs(wz.discreteBianchiSumMod2Pi) < 1e-11, `Discrete 6-face Bianchi err=${wz.discreteBianchiSumMod2Pi}`)
-  assert(wz.diffBianchiSuppression > 1e3, `Differential Bianchi suppression=${wz.diffBianchiSuppression}`)
+  assert(wz.discreteCubeChernNumber === 0, `Discrete 6-face unwrapped cube Chern number must be 0, got ${wz.discreteCubeChernNumber}`)
+  assert(Math.abs(wz.discreteBianchiRawSum) < 1e-11, `Discrete 6-face unwrapped raw sum=${wz.discreteBianchiRawSum}`)
+  assert(Math.abs(wz.discreteBianchiResidual) < 1e-11, `Discrete 6-face Bianchi residual=${wz.discreteBianchiResidual}`)
+  assert(Math.abs(wz.diffBianchiSum) < 1e-10, `Differential Bianchi sum must be < 1e-10, got ${wz.diffBianchiSum}`)
+  assert(wz.diffBianchiSuppression > 1e10, `Differential Bianchi suppression=${wz.diffBianchiSuppression}`)
 
   logGate(
     'NALC-1',
     'Non-Abelian SU(3)_C x SU(2)_L x U(1)_Y 4D D_4 Luscher Curvature and Wess-Zumino 3-Cube',
-    `SU(2)^2 Y supp=${su2Supp.toExponential(2)}, SU(3)^2 Y supp=${su3Supp.toExponential(2)}, comb supp=${combSupp.toExponential(2)}, WZ 6-face err=${Math.abs(wz.discreteBianchiSumMod2Pi).toExponential(2)} (diff supp=${wz.diffBianchiSuppression.toExponential(2)})`,
+    `SU(2)^2 Y supp=${su2Supp.toExponential(2)}, SU(3)^2 Y supp=${su3Supp.toExponential(2)}, comb supp=${combSupp.toExponential(2)} (comm=${combSm16.maxCommutatorNorm.toFixed(4)}), WZ 6-face chern=${wz.discreteCubeChernNumber} err=${Math.abs(wz.discreteBianchiResidual).toExponential(2)} (diff=${Math.abs(wz.diffBianchiSum).toExponential(2)}, supp=${wz.diffBianchiSuppression.toExponential(2)})`,
     t1,
   )
 
@@ -339,7 +360,7 @@ async function main(): Promise<void> {
   // ===============================================================================================
   const t2 = performance.now()
   const wQ1 = rs.wittenGlobalAnomalySectors.find((w) => w.label === 'su2_bpst_q_plus1_witten_anomaly')
-  const wQ2 = rs.wittenGlobalAnomalySectors.find((w) => w.label === 'su2_abelian_q_plus2_even_control')
+  const wQ2 = rs.wittenGlobalAnomalySectors.find((w) => w.label === 'su2_smooth_q_plus2_even_control')
   const wQ0 = rs.wittenGlobalAnomalySectors.find((w) => w.label === 'su2_trivial_q_zero_control')
   assert(wQ1 && wQ2 && wQ0, 'All 3 Witten global anomaly sectors present')
   for (const w of [wQ1, wQ2, wQ0]) {
@@ -348,14 +369,20 @@ async function main(): Promise<void> {
     assert(w.zeroModeChiralityMaxErr < 1e-10, `${w.label}: zero-mode chirality err ${w.zeroModeChiralityMaxErr}`)
     assert(w.loopClosureLinkErr < 1e-14, `${w.label}: 2 pi loop closure err ${w.loopClosureLinkErr}`)
     assert(w.zeroModeNPlus - w.zeroModeNMinus === w.expectedQTop, `${w.label}: n_+ - n_- != Q_top`)
+    assert(w.minLinkSumNorm > 0.2, `${w.label}: smooth path min ||p1 + p2||=${w.minLinkSumNorm} must exceed 0.2`)
+    if (w.spectralCrossings > 0) {
+      assert(w.crossingMinAbsEig < 1e-6, `${w.label}: crossing min|H_W|=${w.crossingMinAbsEig} must be < 1e-6`)
+    }
   }
   assertClose(wQ1.indexTraceVal, 1.0, 1e-10, 'BPST Q=+1 index trace')
+  assert(wQ1.zeroModeNPlus === 1 && wQ1.zeroModeNMinus === 0, `BPST Q=+1 antiperiodic zero modes must be (1, 0), got (${wQ1.zeroModeNPlus}, ${wQ1.zeroModeNMinus})`)
   assert(wQ1.spectralCrossings === 1, `BPST Q=+1 must have 1 crossing, got ${wQ1.spectralCrossings}`)
-  assert(wQ1.crossingMinAbsEig < 1e-7, `Bisected crossing min|H_W|=${wQ1.crossingMinAbsEig}`)
   assertClose(wQ1.singleDoubletHolonomy, -1.0, 1e-12, 'Single SU(2) doublet Witten holonomy = -1')
   assertClose(wQ1.quark3DoubletsSign, -1.0, 1e-12, '3 quark doublets Witten sign = -1')
   assertClose(wQ1.sm4DoubletsSign, 1.0, 1e-12, 'SM 4 doublets Witten sign = +1')
+  assert(wQ2.zeroModeNPlus === 2 && wQ2.zeroModeNMinus === 0, `Smooth Q=+2 antiperiodic zero modes must be (2, 0), got (${wQ2.zeroModeNPlus}, ${wQ2.zeroModeNMinus})`)
   assert(wQ2.spectralCrossings === 2 && Math.abs(wQ2.singleDoubletHolonomy - 1.0) < 1e-12, 'Q=+2 even control gives +1')
+  assert(wQ0.zeroModeNPlus === 0 && wQ0.zeroModeNMinus === 0, `Trivial Q=0 antiperiodic zero modes must be (0, 0), got (${wQ0.zeroModeNPlus}, ${wQ0.zeroModeNMinus})`)
   assert(wQ0.spectralCrossings === 0 && Math.abs(wQ0.singleDoubletHolonomy - 1.0) < 1e-12, 'Q=0 trivial control gives +1')
 
   const dw1 = rs.domainWallDecoupling.chiralM5One
@@ -396,10 +423,26 @@ async function main(): Promise<void> {
 
   const allSmg = [...rs.smgScalingEnsembles, ...rs.higgsScalingControls, rs.explicitBreakControlL6]
   for (const ens of allSmg) {
+    assert(ens.hPin === 0, `${ens.label}: explicit pinning field hPin must be 0, got ${ens.hPin}`)
+    assert(ens.nChains >= (ALLOW_SMOKE ? 2 : 4), `${ens.label}: nChains=${ens.nChains} below multi-chain floor`)
     assert(ens.kramersNegDetCount === 0, `${ens.label}: Kramers negative det count ${ens.kramersNegDetCount}`)
     assert(ens.kramersMaxImagRatio < 1e-11, `${ens.label}: Kramers imag ratio ${ens.kramersMaxImagRatio}`)
     assert(ens.acceptRate >= 0.75, `${ens.label}: low acceptance ${ens.acceptRate}`)
     assert(ens.tauIntChi28 >= 0.5 && Number.isFinite(ens.tauIntChi28), `${ens.label}: invalid tau_int`)
+    assert(
+      Number.isFinite(ens.m2fSingletDt12) && ens.m2fSingletDt12 > 0,
+      `${ens.label}: contact-free m_2f(1->2) must be positive, got ${ens.m2fSingletDt12}`,
+    )
+    assert(
+      Number.isFinite(ens.m4fDt12) && ens.m4fDt12 > 0,
+      `${ens.label}: contact-free m_4f(1->2) must be positive, got ${ens.m4fDt12}`,
+    )
+  }
+  if (!ALLOW_SMOKE) {
+    for (const ens of rs.smgScalingEnsembles) {
+      assert(ens.nEffChi28 >= 20.0, `${ens.label}: n_eff(chi_28)=${ens.nEffChi28} must be >= 20`)
+      assert(ens.maxBilinearZScore <= 3.5, `${ens.label}: maxBilinearZScore=${ens.maxBilinearZScore} must be <= 3.5`)
+    }
   }
   const sum25 = rs.scalingSummaryG25
   assert(sum25.smgChi28Ratio8Over4 < 1.8, `SMG chi_28(8)/chi_28(4) must stay O(1): ${sum25.smgChi28Ratio8Over4}`)

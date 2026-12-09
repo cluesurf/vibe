@@ -1727,8 +1727,13 @@ export function runPart1NonsphericalBssn(mode: RunMode): Part1NonsphericalBssnRe
 }
 
 // =================================================================================================
-// PART 2: MATTER-COUPLED 4-SIMPLEX SL(2, C) EPRL QUANTUM-GEOMETRY TRANSITION AMPLITUDE
+// PART 2: MATTER-COUPLED 4-SIMPLEX ASYMPTOTIC EPRL-REGGE EFFECTIVE STATIONARY-PHASE INTEGRAL
 // =================================================================================================
+//
+// Evaluates the asymptotic EPRL-Regge effective stationary-phase integral on O_8 with exact P1
+// simplicial FEM scalar kinetic weights (-V_4 Q_{ij}) and physical 4D GR sign
+// S_Regge - 8 pi G S_{matter,E}. Live SL(2, C) vertex group integration, SU(2) coherent
+// intertwiners, Barbero-Immirzi gamma, and vector-geometry sectors are explicitly open in Tier C.
 
 function inv4x4(mat: Float64Array): { inv: Float64Array; det: number } {
   const a = new Float64Array(mat)
@@ -1816,7 +1821,9 @@ const OCT_BND_SUM = new Float64Array(512)
 const OCT_BND_SEEN = new Uint8Array(512)
 const OCT_EDGE_W = new Float64Array(64)
 
-function simplex4GeometryScratch(d: Float64Array): { vol4: number; dihedral: Float64Array } {
+function simplex4GeometryScratch(
+  d: Float64Array,
+): { vol4: number; dihedral: Float64Array; qMat: Float64Array } {
   for (let a = 0; a < 4; a++) {
     for (let b = 0; b < 4; b++) {
       const d0a = d[a + 1]!
@@ -1895,7 +1902,64 @@ function simplex4GeometryScratch(d: Float64Array): { vol4: number; dihedral: Flo
       OCT_DIHEDRAL[j * 5 + i] = th
     }
   }
-  return { vol4, dihedral: OCT_DIHEDRAL }
+  return { vol4, dihedral: OCT_DIHEDRAL, qMat: OCT_Q5 }
+}
+
+function checkP1FemConstantGradientErr(): number {
+  const grad: readonly [number, number, number, number] = [1.3, -0.7, 0.5, 1.1]
+  const gradSq = grad[0] * grad[0] + grad[1] * grad[1] + grad[2] * grad[2] + grad[3] * grad[3]
+  const invS2 = 1 / Math.SQRT2
+  const simplices: readonly (readonly (readonly [number, number, number, number])[])[] = [
+    [
+      [0.0, 0.0, 0.0, 0.0],
+      [1.1, 0.2, -0.1, 0.3],
+      [0.1, 1.3, 0.2, -0.2],
+      [-0.2, 0.1, 0.9, 0.4],
+      [0.3, -0.1, 0.2, 1.2],
+    ],
+    [
+      [0.0, 0.0, 0.0, invS2],
+      [0.0, 0.0, 0.0, -invS2],
+      [1.0, 0.0, 0.0, 0.0],
+      [0.0, 1.0, 0.0, 0.0],
+      [0.0, 0.0, 1.0, 0.0],
+    ],
+  ]
+
+  const dBuf = new Float64Array(25)
+  const phi = new Float64Array(5)
+  let maxErr = 0
+  for (const verts of simplices) {
+    dBuf.fill(0)
+    for (let i = 0; i < 5; i++) {
+      const vi = verts[i]!
+      phi[i] = grad[0] * vi[0] + grad[1] * vi[1] + grad[2] * vi[2] + grad[3] * vi[3]
+      for (let j = i + 1; j < 5; j++) {
+        const vj = verts[j]!
+        let dist2 = 0
+        for (let c = 0; c < 4; c++) {
+          const df = vi[c]! - vj[c]!
+          dist2 += df * df
+        }
+        const dist = Math.sqrt(dist2)
+        dBuf[i * 5 + j] = dist
+        dBuf[j * 5 + i] = dist
+      }
+    }
+    const geom = simplex4GeometryScratch(dBuf)
+    let sFem = 0
+    for (let i = 0; i < 5; i++) {
+      for (let j = i + 1; j < 5; j++) {
+        const wIj = -geom.vol4 * geom.qMat[i * 5 + j]!
+        const diff = phi[i]! - phi[j]!
+        sFem += 0.5 * wIj * diff * diff
+      }
+    }
+    const sExact = 0.5 * geom.vol4 * gradSq
+    const err = Math.abs(sFem - sExact)
+    if (err > maxErr) maxErr = err
+  }
+  return maxErr
 }
 
 function evalOctStar(lInt: number, phiV: readonly number[], mScalar: number): OctStarEval {
@@ -1990,8 +2054,7 @@ function evalOctStar(lInt: number, phiV: readonly number[], mScalar: number): Oc
         const vj = verts[j]!
         const u = vi < vj ? vi : vj
         const v = vi < vj ? vj : vi
-        const le = edgeLen(u, v)
-        edgeWeight[u * 8 + v] = edgeWeight[u * 8 + v]! + geom.vol4 / (10 * le * le)
+        edgeWeight[u * 8 + v] = edgeWeight[u * 8 + v]! - geom.vol4 * geom.qMat[i * 5 + j]!
       }
     }
     const phiBar =
@@ -2025,7 +2088,7 @@ function evalOctStar(lInt: number, phiV: readonly number[], mScalar: number): Oc
   for (let u = 0; u < 8; u++) {
     for (let v = u + 1; v < 8; v++) {
       const w = edgeWeight[u * 8 + v]!
-      if (w > 0) {
+      if (w !== 0) {
         const diff = phiV[u]! - phiV[v]!
         kinAction += 0.5 * w * diff * diff
       }
@@ -2088,10 +2151,29 @@ export interface EprlScaleRow {
   readonly cosineSectorMirrorAmp: number
 }
 
+export interface PositiveLambdaControl {
+  readonly edgeLength: number
+  readonly gVal: number
+  readonly mScalar: number
+  readonly lambdaCc: number
+  readonly vol4: number
+  readonly dVol4Dl: number
+  readonly hingeArea: number
+  readonly dAreaDl: number
+  readonly dSMatterDl: number
+  readonly deficitEpsPhysical: number
+  readonly deficitEpsAntiGravity: number
+  readonly reggeRicciScalar: number
+  readonly exactDeSitterRicci: number
+  readonly deSitterRicciErr: number
+}
+
 export interface Part2MatterCoupledEprlReport {
   readonly lFlat: number
   readonly flatDeficitErr: number
+  readonly p1FemConstantGradientErr: number
   readonly schlafliIdentityMaxErr: number
+  readonly positiveLambdaControl: PositiveLambdaControl
   readonly gScan: readonly EprlCouplingRow[]
   readonly canonicalG: number
   readonly canonicalSaddle: EprlCouplingRow
@@ -2101,6 +2183,50 @@ export interface Part2MatterCoupledEprlReport {
   readonly wrongSignResidualInTrue8PiEq: number
   readonly eprlScaleLadder: readonly EprlScaleRow[]
   readonly deficitLinearityR2: number
+}
+
+export function evalPositiveLambdaRegular4SimplexControl(
+  gVal: number,
+  mScalar: number,
+  l0: number,
+): PositiveLambdaControl {
+  const dBuf = new Float64Array(25)
+  const regVol4 = (l: number): number => {
+    dBuf.fill(l)
+    for (let i = 0; i < 5; i++) dBuf[i * 5 + i] = 0
+    return simplex4GeometryScratch(dBuf).vol4
+  }
+  const regArea = (l: number): number => heronArea(l, l, l)
+  const h = 1e-2
+  const vol4 = regVol4(l0)
+  const dVol4Dl = derivC6(regVol4, l0, h)
+  const hingeArea = regArea(l0)
+  const dAreaDl = derivC6(regArea, l0, h)
+  const dSMatterDl = 0.5 * mScalar * mScalar * dVol4Dl
+  const kappa = 8 * PI * gVal
+  const deficitEpsPhysical = (kappa * dSMatterDl) / (10 * dAreaDl)
+  const deficitEpsAntiGravity = (-kappa * dSMatterDl) / (10 * dAreaDl)
+  const lambdaCc = 4 * PI * gVal * mScalar * mScalar
+  const reggeRicciScalar = (2 * 10 * hingeArea * deficitEpsPhysical) / vol4
+  const exactDeSitterRicci = 4 * lambdaCc
+  const deSitterRicciErr = Math.abs(reggeRicciScalar - exactDeSitterRicci)
+
+  return {
+    edgeLength: l0,
+    gVal,
+    mScalar,
+    lambdaCc,
+    vol4,
+    dVol4Dl,
+    hingeArea,
+    dAreaDl,
+    dSMatterDl,
+    deficitEpsPhysical,
+    deficitEpsAntiGravity,
+    reggeRicciScalar,
+    exactDeSitterRicci,
+    deSitterRicciErr,
+  }
 }
 
 export function solveEprlSaddle(
@@ -2114,19 +2240,19 @@ export function solveEprlSaddle(
     const ev = evalOctStar(l, phiV, mScalar)
     const daDl = derivC6((x) => evalOctStar(x, phiV, mScalar).hingeArea, l, h)
     const dsmDl = derivC6((x) => evalOctStar(x, phiV, mScalar).sMatter, l, h)
-    const fVal = 6 * daDl * ev.hingeDeficit + coupling * dsmDl
+    const fVal = 6 * daDl * ev.hingeDeficit - coupling * dsmDl
     if (Math.abs(fVal) < 1e-14) break
     const dfDl = derivC6(
       (x) => {
         const ex = evalOctStar(x, phiV, mScalar)
         const dax = derivC6((y) => evalOctStar(y, phiV, mScalar).hingeArea, x, h)
         const dsmx = derivC6((y) => evalOctStar(y, phiV, mScalar).sMatter, x, h)
-        return 6 * dax * ex.hingeDeficit + coupling * dsmx
+        return 6 * dax * ex.hingeDeficit - coupling * dsmx
       },
       l,
       h,
     )
-    l = Math.max(0.75, Math.min(1.85, l - fVal / dfDl))
+    l = Math.max(0.85, Math.min(1.70, l - fVal / dfDl))
   }
 
   const ev = evalOctStar(l, phiV, mScalar)
@@ -2135,7 +2261,7 @@ export function solveEprlSaddle(
   const dsmDl = derivC6((x) => evalOctStar(x, phiV, mScalar).sMatter, l, hSch)
   const dsReggeDl = derivC6((x) => evalOctStar(x, phiV, mScalar).sRegge, l, hSch)
   const schlafliResidual = Math.abs(dsReggeDl - 6 * daDl * ev.hingeDeficit)
-  const einsteinReggeResidual = Math.abs(6 * daDl * ev.hingeDeficit + coupling * dsmDl)
+  const einsteinReggeResidual = Math.abs(6 * daDl * ev.hingeDeficit - coupling * dsmDl)
 
   return {
     gVal: coupling / (8 * PI),
@@ -2160,9 +2286,9 @@ export function eprlWindowedAmp(
   nPanels = 240,
   bothOrientations = false,
 ): number {
-  const halfSpan = Math.min(6.5 * wSigma, 0.45)
-  const a = Math.max(lProbe - halfSpan, 0.8)
-  const b = Math.min(lProbe + halfSpan, 1.8)
+  const halfSpan = Math.min(6.5 * wSigma, 0.28)
+  const a = Math.max(lProbe - halfSpan, 0.85)
+  const b = Math.min(lProbe + halfSpan, 1.75)
   const n = nPanels % 2 === 0 ? nPanels : nPanels + 1
   const dx = (b - a) / n
   const inv2w2 = 1 / (2 * wSigma * wSigma)
@@ -2175,9 +2301,9 @@ export function eprlWindowedAmp(
     const wt = i === 0 || i === n ? 1 : i % 2 === 1 ? 4 : 2
     const env = norm * Math.exp(-(l - lProbe) * (l - lProbe) * inv2w2)
     const ev = evalOctStar(l, phiV, mScalar)
-    const phPlus = lambda * (ev.sRegge + coupling * ev.sMatter)
+    const phPlus = lambda * (ev.sRegge - coupling * ev.sMatter)
     if (bothOrientations) {
-      const phMinus = lambda * (-ev.sRegge + coupling * ev.sMatter)
+      const phMinus = lambda * (-ev.sRegge - coupling * ev.sMatter)
       re += wt * env * 0.5 * (Math.cos(phPlus) + Math.cos(phMinus))
       im += wt * env * 0.5 * (Math.sin(phPlus) + Math.sin(phMinus))
     } else {
@@ -2198,8 +2324,8 @@ function eprlGlobalAmp(
   mScalar: number,
   nPanels: number,
 ): number {
-  const a = Math.max(lCenter - 0.34, 0.82)
-  const b = Math.min(lCenter + 0.34, 1.78)
+  const a = Math.max(lCenter - 0.25, 0.85)
+  const b = Math.min(lCenter + 0.25, 1.76)
   const n = nPanels % 2 === 0 ? nPanels : nPanels + 1
   const dx = (b - a) / n
   let re = 0
@@ -2207,11 +2333,11 @@ function eprlGlobalAmp(
   for (let i = 0; i <= n; i++) {
     const l = a + i * dx
     const wt = i === 0 || i === n ? 1 : i % 2 === 1 ? 4 : 2
-    const u = (l - lCenter) / 0.18
+    const u = (l - lCenter) / 0.14
     const u2 = u * u
     const env = Math.exp(-(u2 * u2 * u2))
     const ev = evalOctStar(l, phiV, mScalar)
-    const ph = lambda * (ev.sRegge + coupling * ev.sMatter)
+    const ph = lambda * (ev.sRegge - coupling * ev.sMatter)
     re += wt * env * Math.cos(ph)
     im += wt * env * Math.sin(ph)
   }
@@ -2225,8 +2351,10 @@ export function runPart2MatterCoupledEprl(mode: RunMode): Part2MatterCoupledEprl
   const mScalar = DEFAULT_EPRL_MASS
   const lFlat = Math.SQRT2
   const flatDeficitErr = Math.abs(evalOctStar(lFlat, phiV, mScalar).hingeDeficit)
+  const p1FemConstantGradientErr = checkP1FemConstantGradientErr()
+  const positiveLambdaControl = evalPositiveLambdaRegular4SimplexControl(0.05, 0.80, 1.0)
 
-  const gValues = [0.0, 0.01, 0.025, 0.05, 0.075]
+  const gValues = [0.0, 0.0015, 0.003, 0.006, 0.009]
   const gScan: EprlCouplingRow[] = []
   let maxSchlafli = 0
   for (const gv of gValues) {
@@ -2255,25 +2383,25 @@ export function runPart2MatterCoupledEprl(mode: RunMode): Part2MatterCoupledEprl
   }
   const deficitLinearityR2 = (sge * sge) / (sgg * see)
 
-  const canonicalG = 0.05
+  const canonicalG = 0.006
   const canonicalCoupling = 8 * PI * canonicalG
   const canonicalSaddle = solveEprlSaddle(canonicalCoupling, phiV, mScalar)
   const halfCoupling4PiSaddle = solveEprlSaddle(4 * PI * canonicalG, phiV, mScalar)
   const wrongSignMinus8PiSaddle = solveEprlSaddle(-8 * PI * canonicalG, phiV, mScalar)
 
   const halfCouplingResidualInTrue8PiEq = Math.abs(
-    6 * halfCoupling4PiSaddle.dAreaDl * halfCoupling4PiSaddle.deficitEps +
+    6 * halfCoupling4PiSaddle.dAreaDl * halfCoupling4PiSaddle.deficitEps -
       canonicalCoupling * halfCoupling4PiSaddle.dSMatterDl,
   )
   const wrongSignResidualInTrue8PiEq = Math.abs(
-    6 * wrongSignMinus8PiSaddle.dAreaDl * wrongSignMinus8PiSaddle.deficitEps +
+    6 * wrongSignMinus8PiSaddle.dAreaDl * wrongSignMinus8PiSaddle.deficitEps -
       canonicalCoupling * wrongSignMinus8PiSaddle.dSMatterDl,
   )
 
   const sTotD2 = deriv2C4(
     (x) => {
       const ex = evalOctStar(x, phiV, mScalar)
-      return ex.sRegge + canonicalCoupling * ex.sMatter
+      return ex.sRegge - canonicalCoupling * ex.sMatter
     },
     canonicalSaddle.lSaddle,
     5e-3,
@@ -2404,7 +2532,9 @@ export function runPart2MatterCoupledEprl(mode: RunMode): Part2MatterCoupledEprl
   return {
     lFlat,
     flatDeficitErr,
+    p1FemConstantGradientErr,
     schlafliIdentityMaxErr: maxSchlafli,
+    positiveLambdaControl,
     gScan,
     canonicalG,
     canonicalSaddle,
@@ -2418,8 +2548,12 @@ export function runPart2MatterCoupledEprl(mode: RunMode): Part2MatterCoupledEprl
 }
 
 // =================================================================================================
-// PART 3: CURVED D_4 OVERLAP HEAT-KERNEL a_1(R) + a_2(R^2, C^2, E_4) EXTRACTION & 1-LOOP RG FLOW
+// PART 3: ISOTROPIC CONTINUUM-LAPLACIAN SPECTRAL OVERLAP a_1(R) + a_2(R^2, C^2, E_4) & 1-LOOP RG
 // =================================================================================================
+//
+// Captures the isotropic O(a^2) D_4 limit on curved manifolds via Lichnerowicz's identity
+// (-nabla^2 = D_slash^2 - R/4) using the isotropic continuum-Laplacian spectral Wilson kernel
+// w_d4 = (a / 2) (lambda^2 - R / 4), without constructing a curved D_4 lattice discretization (Tier C).
 
 function overlapModeSqAndGwErr(
   lam: number,
@@ -2688,6 +2822,7 @@ export interface RgFlowSummary {
   readonly tUv: number
   readonly tIr: number
   readonly gUv: number
+  readonly invGIr: number
   readonly gIr: number
   readonly alphaWUv: number
   readonly alphaWIr: number
@@ -2743,7 +2878,7 @@ export function integrateInducedGravityRg(
     const f2Sq = 1 / (2 * awV)
     const f0Sq = 1 / (6 * arV)
     const hdAnom = ((5 / 3) * f2Sq + (5 / 6) * f0Sq) * inv16pi2
-    const dinvG = ((bGrav - nEff) / (3 * PI)) * mu2 - hdAnom * invGv
+    const dinvG = ((bGrav - nEff) / (6 * PI)) * mu2 - hdAnom * invGv
     return [dinvG, daw, dar]
   }
 
@@ -2786,6 +2921,7 @@ export function integrateInducedGravityRg(
     tUv,
     tIr,
     gUv,
+    invGIr: invG,
     gIr,
     alphaWUv: awUv,
     alphaWIr: aw,
@@ -2842,10 +2978,11 @@ export function runPart3CurvedOverlapAndRg(mode: RunMode): Part3CurvedOverlapRgR
   }
 
   const d4Ref = overlapD4Scan[1]!
+  // Grassmann fermion-loop minus sign applies uniformly to both c_W and c_R (1 Weyl = -1/2 Dirac)
   const cwWeylCont = -0.5 * overlapContinuumA0.cW
   const cwWeylD4 = -0.5 * d4Ref.cW
-  const crWeylCont = 0.5 * overlapContinuumA0.cR
-  const crWeylD4 = 0.5 * d4Ref.cR
+  const crWeylCont = -0.5 * overlapContinuumA0.cR
+  const crWeylD4 = -0.5 * d4Ref.cR
 
   const rgSmContinuum = integrateInducedGravityRg(
     'SM_continuum_overlap',

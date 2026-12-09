@@ -4522,7 +4522,7 @@ fn run_smg_single_chain(
     // Always initialize from an unbiased symmetric hot start (even for kappa_rotor > 0 Higgs controls!)
     let mut cfg = SmgFieldConfig::random(lat, &mut rng);
     let base_dt = if lat.l >= 8 { 0.055 } else if lat.l >= 6 { 0.065 } else { 0.075 };
-    let dt = if p.kappa_rotor > 2.0 { base_dt * 0.85 } else { base_dt };
+    let dt = if p.kappa_rotor > 2.0 { base_dt * 0.72 } else { base_dt };
     let n_steps = if p.kappa_rotor > 2.0 { 7 } else { 5 };
 
     for _ in 0..n_therm {

@@ -25,57 +25,34 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Polynomial-Distance 4D Homological-Product qLDPC and Loopy `{3,4,3,4}` KMS Bounds
 
-Scope: Constructive Lean 4.35.0 formalization of five unconditional structural theorems paired with
-`code/physics/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts`,
-`code/compute/physics/poly-dist-qldpc-loopy-kms-rust/`, and
-`test/verify/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts`:
-1. Exact 5-term 4D homological product `C = B (x) B*` of any 3-term `GF(3)` chain complex
-   `B = (F_3^m --H--> F_3^r --M--> F_3^s)` (`M * H = 0`): proves CSS orthogonality
-   `H_X H_Z^T = 0`, two-sided single-shot meta-check closure `M_Z H_Z = 0` and `M_X H_X = 0`,
-   exact symplectic logical pairing `L_Z L_X^T = I_{k_cl^2}` with `H_X L_Z^T = 0` and
-   `H_Z L_X^T = 0`, and uniform `O(1)` check and meta-check weight bounds.
-2. Full homological `GF(3)` Künneth distance lower and upper bounds on `C = B (x) B*` for any
-   exact base complex `B` (`M * H = 0`, `ker M = im H`, `M` surjective): proves every nontrivial
-   2-cycle `c in ker(d_2) \ im(d_3)` and every nontrivial 2-cocycle `z in ker(H_Z) \ im(d_2^T)`
-   has Hamming weight at least `d_cl`, constructs exact weight-`d_cl` witnesses, and proves
-   constant asymptotic rate `k / n = 1 / 29` with `d >= (3 delta / sqrt 29) * sqrt n` surpassing
-   every logarithmic `C * ln n` ceiling conditional on an asymptotic linear-distance (`d_cl >= delta m`)
-   classical base code.
-3. Rigorous finite Peierls cutset upper bound arithmetic on the infinite loopy `{3,4,3,4}`
-   free-boundary critical coupling `beta_f({3,4,3,4}) <= beta_Peierls < +infinity`: proves exact
-   24-cell facet-ridge adjacency degree `Delta_wall = 8 * 3 = 24` from `Vibe.Base.D4.root24`,
-   exact FK random-cluster domination thresholds `p_eff(beta, q)`, Peierls minimal-cutset tail sum
-   convergence `< 1 / 8` with simultaneous dual-surface non-percolation `(1 - p_eff) * 23 < 1`,
-   and strict finite ordering `0 < beta_u^{tree} < beta_SG^{tree} < beta_Peierls` for both
-   `q = 2` Ising and `q = 3` Potts.
-4. Exact `{3,4,3,4}` 4-cycle Kikuchi Cluster-Variation Method (CVM) Möbius inversion weights
-   (`c_sq = 24, c_e = -84, c_v = 73`), subcluster conservation, exact high-temperature entropy
-   normalization `S_CVM(beta = 0) = ln q`, and exact Bethe and `Z^2` benchmarks.
-5. Exact `8`-fold regular covering quotient `M_512 -> M_64` of 24-regular abelian `Z_2^d` quotient
-   expanders of `{3,4,3,4}` (injectivity radius `1`, exact involution, `24` distinct neighbors,
-   bipartite zero-triangle girth `4`, commuting `96` ridge-labeled 4-cell orbits among all abelian
-   commuting pairs), together with exact Ising and Potts Binder cumulant bounds.
+Scope: Constructive Lean 4.35.0 formalization of five structural theorems paired with
+`code/physics/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts`, `poly-dist-qldpc-loopy-kms-rust/`,
+and `test/verify/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts`:
+1. Exact 5-term 4D homological product `C = B (x) B*` over `GF(3)` (`M * H = 0`): CSS orthogonality,
+   single-shot meta-checks `M_Z H_Z = 0` and `M_X H_X = 0`, symplectic pairing `L_Z L_X^T = I`, and `O(1)` weights.
+2. Full homological `GF(3)` Künneth distance on exact `B` (`ker M = im H`, `M` surjective): every nontrivial
+   2-cycle `c in ker(d_2) \ im(d_3)` and 2-cocycle `z in ker(H_Z) \ im(d_2^T)` has weight `>= d_cl`, with
+   constant rate `k/n = 1/29` and `d >= (3 delta / sqrt 29) sqrt n` conditional on `d_cl >= delta m`.
+3. Finite Peierls cutset upper bound on infinite loopy `{3,4,3,4}` `beta_f <= beta_Peierls < +infinity`:
+   `Delta_wall = 24` from `root24`, FK thresholds `p_eff`, tail sum `< 1/8`, dual non-percolation, and
+   strict ordering `0 < beta_u^{tree} < beta_SG^{tree} < beta_Peierls` for Ising (`q = 2`) and Potts (`q = 3`).
+4. Exact `{3,4,3,4}` 4-cycle Kikuchi CVM Möbius weights `(24, -84, 73)`, subcluster conservation, `S_CVM(0) = ln q`.
+5. Exact `8`-fold covering `M_512 -> M_64` of 24-regular abelian `Z_2^d` quotient expanders (injectivity radius `1`,
+   girth `4`, `96` ridge-labeled 4-cycles among all abelian commuting pairs) and Binder cumulant bounds.
 
-Does not prove:
-- Asymptotic linear distance `d_cl = Omega(m)` for fixed-size `2 x 3` quasi-negacyclic base codes
-  (which satisfy a MacKay-Davey-Smarandache-Vontobel Cramer-minor ceiling `d_cl <= 17 = O(1)`),
-- Pinching `beta_f({3,4,3,4})` to a single exact analytic value inside `(beta_SG, beta_Peierls]` in
-  the thermodynamic infinite-volume limit,
-- Hyperbolic Cheeger isoperimetric bound `h_E({3,4,3,4}) >= 1` (needed for the Peierls ray-exit
-  bound `k < n` and minimum cutset area `n_0 = 24`) or Babson-Benjamini 3D cutset connectivity
-  directly from Mathlib algebraic topology of `H^4`,
-- Non-abelian finite `{3,4,3,4}` quotients with injectivity radius `>= 2` preserving `{3,4,3,4}`'s
-  exact radius-2 / `n_sq = 24` 4-cycle neighborhood (abelian `Z_2^d` quotients `M_64`, `M_512` have
-  injectivity radius `1` with `4,812` and `684` total undirected 4-cycles per vertex),
-- Polynomial homological 2-systole distance on closed 4D constant-curvature hyperbolic manifolds
-  without homological product structure.
+Does not prove: asymptotic linear distance `d_cl = Omega(m)` for fixed-size `2 x 3` quasi-negacyclic
+base codes (which satisfy a MacKay-Davey Cramer-minor ceiling `d_cl <= 17 = O(1)`), pinching
+`beta_f({3,4,3,4})` to a single exact analytic value in `(beta_SG, beta_Peierls]`, the hyperbolic
+Cheeger bound `h_E({3,4,3,4}) >= 1` or Babson-Benjamini 3D cutset connectivity from Mathlib topology
+of `H^4`, non-abelian finite `{3,4,3,4}` quotients with injectivity radius `>= 2` (`M_64`/`M_512` are
+abelian `Z_2^d` quotients of radius `1` with `4,812`/`684` 4-cycles per vertex), or polynomial
+2-systole distance on closed 4D constant-curvature hyperbolic manifolds without homological product.
 
-Five unconditional public headline theorems:
-1. `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_4d_homological_product_exactness_and_ldpc_bounds`
-2. `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate`
-3. `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_3434_peierls_cutset_finite_beta_f_upper_bound`
-4. `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_3434_kikuchi_cvm_mobius_and_entropy_exactness`
-5. `Vibe.PolynomialDistance4DQLDPCAndLoopyKMS.thm_pdqk_compact_quotient_m64_m512_local_3434_and_binder_bounds`
+Headlines: `thm_pdqk_4d_homological_product_exactness_and_ldpc_bounds`,
+`thm_pdqk_kunneth_4d_polynomial_distance_and_constant_rate`,
+`thm_pdqk_3434_peierls_cutset_finite_beta_f_upper_bound`,
+`thm_pdqk_3434_kikuchi_cvm_mobius_and_entropy_exactness`,
+`thm_pdqk_compact_quotient_m64_m512_local_3434_and_binder_bounds`.
 -/
 
 set_option autoImplicit false

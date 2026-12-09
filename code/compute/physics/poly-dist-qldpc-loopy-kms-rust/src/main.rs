@@ -2302,8 +2302,8 @@ fn run_graph_mc_sweep(
                     }
                 }
 
-                // 2. Two Wolff cluster updates to suppress critical slowing down
-                for _ in 0..2 {
+                // 2. Single Wolff cluster update per Metropolis sweep to suppress critical slowing down
+                {
                     let seed = rng.next_usize(n);
                     let old_s = spins[seed];
                     let new_s = if q_states == 2 {
@@ -2576,9 +2576,9 @@ fn run_part3_compact_quotient_mc(smoke: bool) -> CompactQuotientMcReport {
     let g_m512 = verify_and_build_cayley_graph("m512_3434", 9, &c512);
     let g_d4 = build_d4_flat_graph(4);
 
-    let n_chains = if smoke { 4usize } else { 6usize };
-    let therm = if smoke { 24usize } else { 36usize };
-    let meas = if smoke { 60usize } else { 120usize };
+    let n_chains = if smoke { 4usize } else { 8usize };
+    let therm = if smoke { 20usize } else { 30usize };
+    let meas = if smoke { 60usize } else { 150usize };
 
     let betas_ising = [0.025_f64, 0.040, 0.044, 0.050, 0.065, 0.120, 0.250];
     let betas_potts = [0.070_f64, 0.105, 0.120, 0.130, 0.155, 0.220, 0.600];

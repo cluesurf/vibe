@@ -2215,7 +2215,7 @@ export function runGraphMcSweep(
           }
         }
 
-        for (let wStep = 0; wStep < 2; wStep++) {
+        {
           const seed = rng.nextUsize(n)
           const oldS = spins[seed]!
           const newS = qStates === 2 ? oldS ^ 1 : (oldS + 1 + rng.nextUsize(2)) % 3
@@ -2465,9 +2465,9 @@ export function runPart3CompactQuotientMc(smoke: boolean): CompactQuotientMcRepo
   const { m64: gM64, m512: gM512 } = buildM64AndM512Graphs()
   const gD4 = buildD4FlatGraph(4)
 
-  const nChains = smoke ? 4 : 6
-  const therm = smoke ? 24 : 36
-  const meas = smoke ? 60 : 120
+  const nChains = smoke ? 4 : 8
+  const therm = smoke ? 20 : 30
+  const meas = smoke ? 60 : 150
 
   const betasIsing = [0.025, 0.04, 0.044, 0.05, 0.065, 0.12, 0.25]
   const betasPotts = [0.07, 0.105, 0.12, 0.13, 0.155, 0.22, 0.6]
