@@ -685,12 +685,14 @@ private theorem dppnb_tv_sharpening :
     (SU(3) exact rational entries will be synced verbatim to `results-full.json` once finished.) -/
 private theorem dppnb_multilink_cw_certificates :
     -- SU(2) B_17+S_13 pass at beta = 0.332 (> prior 0.325)
-    dppnbCwCert (602 / 1000) (482 / 1000) (110 / 1000) (866 / 1000) (121 / 100) (999 / 1000) ∧
+    dppnbCwCert (588608 / 1000000) (470886 / 1000000) (109826 / 1000000) (872030 / 1000000)
+      (114945 / 100000) (998271 / 1000000) ∧
     -- SU(2) B_25+S_13 pass at beta = 0.330 (> prior 0.323)
-    dppnbCwCert (406 / 1000) (809 / 1000) (108 / 1000) (849 / 1000) (136 / 100) (999 / 1000) ∧
-    -- SU(2) dual first-fails right above ceilings
-    dppnbCwFailWitness (611 / 1000) (489 / 1000) (111 / 1000) (875 / 1000) ∧
-    dppnbCwFailWitness (412 / 1000) (822 / 1000) (109 / 1000) (857 / 1000) := by
+    dppnbCwCert (388340 / 1000000) (786150 / 1000000) (107252 / 1000000) (854349 / 1000000)
+      (129877 / 100000) (993645 / 1000000) ∧
+    -- SU(2) dual first-fails right above ceilings (0.333 for B_17+S_13, 0.331 for B_25+S_13)
+    dppnbCwFailWitness (596292 / 1000000) (477034 / 1000000) (111133 / 1000000) (881006 / 1000000) ∧
+    dppnbCwFailWitness (393841 / 1000000) (798220 / 1000000) (108531 / 1000000) (863143 / 1000000) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · unfold dppnbCwCert; norm_num
   · unfold dppnbCwCert; norm_num
@@ -735,10 +737,12 @@ theorem thm_dppnb_s3_centered_score_haar_variance_and_multilink_dobrushin :
       (∀ m00 m01 m10 m11 : ℝ, 0 ≤ m01 → 0 ≤ m10 →
         ((1 - m00) * (1 - m11) ≤ m01 * m10 ∨ 1 ≤ m00 ∨ 1 ≤ m11) →
         ∀ w ρ : ℝ, 0 < w → ρ < 1 → ¬(m00 * w + m01 ≤ ρ * w ∧ m10 * w + m11 ≤ ρ)) ∧
-      dppnbCwCert (602 / 1000) (482 / 1000) (110 / 1000) (866 / 1000) (121 / 100) (999 / 1000) ∧
-      dppnbCwCert (406 / 1000) (809 / 1000) (108 / 1000) (849 / 1000) (136 / 100) (999 / 1000) ∧
-      dppnbCwFailWitness (611 / 1000) (489 / 1000) (111 / 1000) (875 / 1000) ∧
-      dppnbCwFailWitness (412 / 1000) (822 / 1000) (109 / 1000) (857 / 1000)) := by
+      dppnbCwCert (588608 / 1000000) (470886 / 1000000) (109826 / 1000000) (872030 / 1000000)
+        (114945 / 100000) (998271 / 1000000) ∧
+      dppnbCwCert (388340 / 1000000) (786150 / 1000000) (107252 / 1000000) (854349 / 1000000)
+        (129877 / 100000) (993645 / 1000000) ∧
+      dppnbCwFailWitness (596292 / 1000000) (477034 / 1000000) (111133 / 1000000) (881006 / 1000000) ∧
+      dppnbCwFailWitness (393841 / 1000000) (798220 / 1000000) (108531 / 1000000) (863143 / 1000000)) := by
   have h2t := dppnb_2t_haar_cov_decide
   have htv := dppnb_tv_sharpening
   have hcw := dppnb_multilink_cw_certificates
@@ -993,7 +997,7 @@ theorem thm_dppnb_nonlinear_small_field_balaban_hessian_stability :
     (dppnbTwoStepFloor (1 / 264) 1 1 8 8 = 4 / 1057 ∧
       dppnbTwoStepFloor 12 1 1 8 8 = 3) ∧
     ((3 / 4 : ℝ) < (3 / 2 : ℝ) - dppnbKNlD4 (2 / 100) * (2 / 100) ∧
-      (20 / 1000 : ℝ) < (35 / 1000 : ℝ) - dppnbKNlD4 (4 / 10000) * (4 / 10000)) := by
+      (14 / 1000 : ℝ) < (29 / 1000 : ℝ) - dppnbKNlD4 (4 / 10000) * (4 / 10000)) := by
   refine ⟨?_, dppnb_bch_term_majorant, dppnb_harmonic_resistance_law, ?_, ?_⟩
   · intro lamMin C_nl δ normSq Qval Sval hpos _ hQ hR
     have habs := abs_le.mp hR
@@ -1031,8 +1035,7 @@ private theorem dppnb_geom_partial_sum_lt (z : ℝ) (hz0 : 0 < z) (hz1 : z < 1) 
     induction M with
     | zero => simp
     | succ M ih =>
-        rw [Finset.sum_range_succ, add_mul, ih]
-        rw [pow_succ, pow_succ]
+        rw [Finset.sum_range_succ, add_mul, ih, pow_succ]
         ring
   have hlt : z * (1 - z ^ N) < z := by nlinarith
   have hdiv : (∑ n ∈ Finset.range N, z ^ (n + 1)) * (1 - z) < z := by linarith [hclosed N]

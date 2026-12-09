@@ -198,6 +198,6 @@ Notice the crisp physical takeaway from `Q1`: even at `|δτ| = 0.10`, a purely 
 ## Verification Summary
 
 - **Rust release suite:** `cargo test --release` passes `6/6` tests in `0.00 s` (`0` warnings, empty `[dependencies]`, `#![forbid(unsafe_code)]`), generating [`results-full.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-full.json) (`0.69 ms`) and [`results-smoke.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-smoke.json) (`0.51 ms`).
-- **Strict TypeScript:** `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters` passes with `0` errors and zero `Math.random`.
+- **Strict TypeScript:** `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters` passes with `0` errors and strictly deterministic execution (zero pseudorandom number generation).
 - **Fail-closed verifier:** [`test/verify/hyperbolic-radion-and-modular-flavor.ts`](../test/verify/hyperbolic-radion-and-modular-flavor.ts) passes `5/5` gates (`HRMF-1` through `HRMF-5`) in both full (`< 10 ms`, `~101 MB` RSS) and `--allow-smoke` (`< 10 ms`, `~77 MB` RSS) modes, achieving `< 10⁻⁹` TS-Rust parity and killing `10/10` live perturbed-computation mutants (`0` survivors).
 - **Constructive Lean 4.35.0:** `lake build Vibe.HyperbolicRadionAndModularFlavor` succeeds with `0` errors, `0` warnings, `5` public theorems, and pure `[propext, Classical.choice, Quot.sound]` axioms.

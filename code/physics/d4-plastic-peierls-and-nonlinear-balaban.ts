@@ -65,6 +65,11 @@ export function ivNeg(a: Iv): Iv {
 }
 
 export function ivMul(a: Iv, b: Iv): Iv {
+  if (a.lo >= 0 && b.lo >= 0) {
+    const lo = a.lo === 0 || b.lo === 0 ? 0 : Math.max(0, fastDown(a.lo * b.lo));
+    const hi = a.hi === 0 || b.hi === 0 ? 0 : fastUp(a.hi * b.hi);
+    return ivNew(lo, hi);
+  }
   const p1 = a.lo * b.lo;
   const p2 = a.lo * b.hi;
   const p3 = a.hi * b.lo;
@@ -76,8 +81,8 @@ export function ivDiv(a: Iv, b: Iv): Iv {
   if (b.lo <= 0 && b.hi >= 0) {
     throw new Error(`Interval division by zero: [${b.lo}, ${b.hi}]`);
   }
-  const rLo = fastDown(1 / b.hi);
-  const rHi = fastUp(1 / b.lo);
+  const rLo = b.lo > 0 ? Math.max(0, fastDown(1 / b.hi)) : fastDown(1 / b.hi);
+  const rHi = b.hi < 0 ? Math.min(0, fastUp(1 / b.lo)) : fastUp(1 / b.lo);
   return ivMul(a, ivNew(rLo, rHi));
 }
 
@@ -86,8 +91,12 @@ export function ivRat(num: number, den: number): Iv {
 }
 
 export function ivSq(a: Iv): Iv {
-  if (a.lo >= 0) return ivNew(fastDown(a.lo * a.lo), fastUp(a.hi * a.hi));
-  if (a.hi <= 0) return ivNew(fastDown(a.hi * a.hi), fastUp(a.lo * a.lo));
+  if (a.lo >= 0) {
+    return ivNew(a.lo === 0 ? 0 : Math.max(0, fastDown(a.lo * a.lo)), a.hi === 0 ? 0 : fastUp(a.hi * a.hi));
+  }
+  if (a.hi <= 0) {
+    return ivNew(a.hi === 0 ? 0 : Math.max(0, fastDown(a.hi * a.hi)), fastUp(a.lo * a.lo));
+  }
   const m = Math.max(-a.lo, a.hi);
   return ivNew(0, fastUp(m * m));
 }
@@ -1537,11 +1546,27 @@ export function build24CellTwoStepBalabanEigs(omitTreeEdge = false): {
   lam1: number;
   lam2: number;
 } {
-  const verts = d4AllRoots24();
+  const verts: Site4[] = [];
+  for (let a = 0; a < 4; a += 1) {
+    for (const s of [2, -2]) {
+      const v: [number, number, number, number] = [0, 0, 0, 0];
+      v[a] = s;
+      verts.push(v);
+    }
+  }
+  for (let m = 0; m < 16; m += 1) {
+    verts.push([
+      (m & 8) !== 0 ? -1 : 1,
+      (m & 4) !== 0 ? -1 : 1,
+      (m & 2) !== 0 ? -1 : 1,
+      (m & 1) !== 0 ? -1 : 1,
+    ]);
+  }
+  const adj = (i: number, j: number): boolean => dot4(verts[i]!, verts[j]!) === 2;
   const edges: Array<readonly [number, number]> = [];
   for (let i = 0; i < 24; i += 1) {
     for (let j = i + 1; j < 24; j += 1) {
-      if (dot4(verts[i]!, verts[j]!) === 1) edges.push([i, j]);
+      if (adj(i, j)) edges.push([i, j]);
     }
   }
   const edgeIdx = new Map<string, number>();
@@ -1577,9 +1602,9 @@ export function build24CellTwoStepBalabanEigs(omitTreeEdge = false): {
   const h0 = new Float64Array(n0 * n0);
   for (let i = 0; i < 24; i += 1) {
     for (let j = i + 1; j < 24; j += 1) {
-      if (dot4(verts[i]!, verts[j]!) !== 1) continue;
+      if (!adj(i, j)) continue;
       for (let k = j + 1; k < 24; k += 1) {
-        if (dot4(verts[i]!, verts[k]!) !== 1 || dot4(verts[j]!, verts[k]!) !== 1) continue;
+        if (!adj(i, k) || !adj(j, k)) continue;
         const row: Array<[number, number]> = [];
         const addE = (a: number, b: number, sgn: number): void => {
           const e = edgeIdx.get(`${Math.min(a, b)},${Math.max(a, b)}`)!;
