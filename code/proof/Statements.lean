@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,635` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,670` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2699,7 +2699,70 @@ private def manifest_MultiscaleManyAtomD4CrystalAndFMM : List Unit := [
   checkHeadline (@Vibe.MultiscaleManyAtomD4CrystalAndFMM.thm_mmac_symplectic_verlet_area_preservation_and_on_scaling)
 ]
 
-/-- Complete `1,635`-theorem manifest aggregator summing ALL `262` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ExpanderQLDPCAndNonAbelian3434Quotients` (5 headline theorems). -/
+private def manifest_ExpanderQLDPCAndNonAbelian3434Quotients : List Unit := [
+  checkHeadline (@Vibe.ExpanderQLDPCAndNonAbelian3434Quotients.thm_eqna_sipser_spielman_linear_distance_and_mds_gf27),
+  checkHeadline (@Vibe.ExpanderQLDPCAndNonAbelian3434Quotients.thm_eqna_expander_4d_homological_product_asymptotic_scaling),
+  checkHeadline (@Vibe.ExpanderQLDPCAndNonAbelian3434Quotients.thm_eqna_nonabelian_g16384_group_and_racg_homomorphism),
+  checkHeadline (@Vibe.ExpanderQLDPCAndNonAbelian3434Quotients.thm_eqna_g16384_exact_radius2_96_cycles_and_456_dist2),
+  checkHeadline (@Vibe.ExpanderQLDPCAndNonAbelian3434Quotients.thm_eqna_lorentz_mod5_congruence_radius2_witness)
+]
+
+/-- `Vibe.LatticePi4WittenAnd4DChiralSMG` (5 headline theorems). -/
+private def manifest_LatticePi4WittenAnd4DChiralSMG : List Unit := [
+  checkHeadline (@Vibe.LatticePi4WittenAnd4DChiralSMG.thm_lp4w_hopf_suspension_norm_poles_and_equator),
+  checkHeadline (@Vibe.LatticePi4WittenAnd4DChiralSMG.thm_lp4w_gauge_invariance_of_hw_spectrum_and_wilson_plaquette),
+  checkHeadline (@Vibe.LatticePi4WittenAnd4DChiralSMG.thm_lp4w_real_structure_kato_holonomy_and_sm_witten_cancellation),
+  checkHeadline (@Vibe.LatticePi4WittenAnd4DChiralSMG.thm_lp4w_4d_kramers_positivity_and_staggered_plaquette_sign),
+  checkHeadline (@Vibe.LatticePi4WittenAnd4DChiralSMG.thm_lp4w_4d_smg_o1_vs_higgs_ov_scaling_and_fano_bilinear_protection)
+]
+
+/-- `Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap` (5 headline theorems). -/
+private def manifest_LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap : List Unit := [
+  checkHeadline (@Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.thm_lewc_sl2c_booster_reduction_and_gamma_conjugation),
+  checkHeadline (@Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.thm_lewc_bdfgh_hessian_scaling_and_nonclosure_suppression),
+  checkHeadline (@Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.thm_lewc_wave_zone_peeling_and_outgoing_radiation_identity),
+  checkHeadline (@Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.thm_lewc_spin4_edge_unitarity_and_curved_ginsparg_wilson),
+  checkHeadline (@Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.thm_lewc_conformal_ricci_scalar_and_heat_kernel_linearity)
+]
+
+/-- `Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor` (5 headline theorems). -/
+private def manifest_ModularAdSDeSitterUpliftAnd2TJointFlavor : List Unit := [
+  checkHeadline (@Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.thm_mduf_modular_invariant_uplift_and_positivity),
+  checkHeadline (@Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.thm_mduf_ads_to_ds_uplift_and_barrier_condition),
+  checkHeadline (@Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.thm_mduf_binary_tetrahedral_2t_presentation_and_spinor_sign),
+  checkHeadline (@Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.thm_mduf_2t_tensor_decomposition_and_bilinear_covariance),
+  checkHeadline (@Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.thm_mduf_honest_joint_lepton_quark_dof_and_cp_flip)
+]
+
+/-- `Vibe.ManyBodyTensorProductTTNAnd3DAtoms` (5 headline theorems). -/
+private def manifest_ManyBodyTensorProductTTNAnd3DAtoms : List Unit := [
+  checkHeadline (@Vibe.ManyBodyTensorProductTTNAnd3DAtoms.thm_mbtn_exponential_hilbert_vs_ttn_parameter_separation),
+  checkHeadline (@Vibe.ManyBodyTensorProductTTNAnd3DAtoms.thm_mbtn_variational_rayleigh_ritz_and_temple_weinstein_lower_bound),
+  checkHeadline (@Vibe.ManyBodyTensorProductTTNAnd3DAtoms.thm_mbtn_schmidt_entanglement_positivity_and_product_zero),
+  checkHeadline (@Vibe.ManyBodyTensorProductTTNAnd3DAtoms.thm_mbtn_two_electron_fci_dimensions_and_hund_exchange_splitting),
+  checkHeadline (@Vibe.ManyBodyTensorProductTTNAnd3DAtoms.thm_mbtn_3d_d4_isotropy_invariance_of_coulomb_and_two_electron_integrals)
+]
+
+/-- `Vibe.YMWindowCompressionAndCurvedABgBalaban` (5 headline theorems). -/
+private def manifest_YMWindowCompressionAndCurvedABgBalaban : List Unit := [
+  checkHeadline (@Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_simplicial_haar_polymer_gap_and_kotecky_preiss_duality),
+  checkHeadline (@Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_curved_background_covariant_hessian_weyl_floor),
+  checkHeadline (@Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_exact_unitary_duhamel_f1_absorption_and_beta_uv_compression),
+  checkHeadline (@Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_two_loop_asymptotic_freedom_step_scaling_shift),
+  checkHeadline (@Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_compressed_window_and_continuum_gap_tier_c_honesty)
+]
+
+/-- `Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP` (5 headline theorems). -/
+private def manifest_Dynamical4DSelfSpontaneousLorentzAndCCEP : List Unit := [
+  checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_multidim_z3_gauss_commutation_and_confining_bag_gap),
+  checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_4d_husk_bulk_24_column_sum_unitary_continuity),
+  checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_a4_spontaneous_sync_lyapunov_and_jitter_floor),
+  checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_bipolar_ccep_common_mode_rejection_and_artifact_mask),
+  checkHeadline (@Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP.thm_d4sc_wilcoxon_and_mann_whitney_exact_null_moments)
+]
+
+/-- Complete `1,670`-theorem manifest aggregator summing ALL `269` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2962,4 +3025,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_IntracranialECoGSourceEEGAndCallosotomy.length +
   manifest_Multiscale3DD4AtomsAndVisualization.length +
   manifest_MultiscaleD4WaveletAMRAndCuspAtoms.length +
-  manifest_MultiscaleManyAtomD4CrystalAndFMM.length
+  manifest_MultiscaleManyAtomD4CrystalAndFMM.length +
+  manifest_ExpanderQLDPCAndNonAbelian3434Quotients.length +
+  manifest_LatticePi4WittenAnd4DChiralSMG.length +
+  manifest_LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap.length +
+  manifest_ModularAdSDeSitterUpliftAnd2TJointFlavor.length +
+  manifest_ManyBodyTensorProductTTNAnd3DAtoms.length +
+  manifest_YMWindowCompressionAndCurvedABgBalaban.length +
+  manifest_Dynamical4DSelfSpontaneousLorentzAndCCEP.length

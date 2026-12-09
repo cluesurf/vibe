@@ -270,6 +270,13 @@ import Vibe.IntracranialECoGSourceEEGAndCallosotomy
 import Vibe.Multiscale3DD4AtomsAndVisualization
 import Vibe.MultiscaleD4WaveletAMRAndCuspAtoms
 import Vibe.MultiscaleManyAtomD4CrystalAndFMM
+import Vibe.ExpanderQLDPCAndNonAbelian3434Quotients
+import Vibe.LatticePi4WittenAnd4DChiralSMG
+import Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap
+import Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor
+import Vibe.ManyBodyTensorProductTTNAnd3DAtoms
+import Vibe.YMWindowCompressionAndCurvedABgBalaban
+import Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -508,6 +515,13 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.Multiscale3DD4AtomsAndVisualization`: 3D `D_4` 18-neighbor horosphere (`6` axial + `12` FCC) fourth-order isotropy vs `Z^3` and unprojected 12-neighbor FCC, Pauli 3-electron `1s^2 2s` Lithium exclusion gap above bosonic `1s^3` collapse, Helium Hund exchange splitting `K_{12} > 0` and Fermi exchange hole, unitary `2p_z <-> 1s` bulk-tree dipole probability and energy conservation, and `84`-step `4^{84}` isotropy scaling with explicit QCD seam partition
 - `Vibe.MultiscaleD4WaveletAMRAndCuspAtoms`: Exact Berger-Colella coarse-fine Gauss-flux telescoping conservation and asymmetric-conductance defect, exact reversible Haar and Deslauriers-Dubuc `CDF(2,2)` lifting bijectivity, exact Parseval `L^2` wavelet truncation bound, nested 3D AMR DOF compression scaling, and variational Rayleigh-Ritz monotonicity `E_fine <= E_AMR <= E_coarse`
 - `Vibe.MultiscaleManyAtomD4CrystalAndFMM`: Exact all-time bit-reversibility of discrete `N`-atom integer lifting-Verlet dynamics, exact linear momentum conservation for antisymmetric pair forces over `R` and `Z`, geometric multipole octree tail bound `theta^(p+1)/(1 - theta)` and quadrupole gain `1/theta^2`, `4 L^3` `D_4`-FCC crystal scaling (`2,048` / `4,000` / `4,096`) with 18-neighbor fourth-order isotropy, and symplectic Verlet `det = 1` with `O(N)` vs `O(N^2)` crossover
+- `Vibe.ExpanderQLDPCAndNonAbelian3434Quotients`: `[18, 10, 9]_{27}` Sipser-Spielman `GF(3)` linear-distance expander LDPC base and 4D homological-product `k / n >= 1/401`, `d = Omega(sqrt(n))` scaling surpassing `d_cl <= 17`, genuine non-abelian radius-2 `{3,4,3,4}` quotient `G_{16384}` (`96` exact 4-cycles/v, `0` spurious cycles, `456` dist-2 neighbors, `|B_2| = 481`), and `W_{3434} -> O(5, F_5)` congruence witness
+- `Vibe.LatticePi4WittenAnd4DChiralSMG`: Explicit 4D `D_4` lattice `pi_4(SU(2)) = Z_2` Hopf-suspension large gauge transformation `g_W` (`det O_Witten = -1`, `SM 4-doublets = +1` vs doubled and ablated `+1` controls), Wilson plaquette and `H_W` gauge invariance, 4D Kramers positivity and staggered plaquette signs, and live 4D (`3+1D`) `SU(2) x Spin(7)` SMG `O(1)` vs Higgs `O(V)` susceptibility separation
+- `Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap`: Exact `SL(2, C)` EPRL booster `r = 0` reduction and `gamma -> -gamma` conjugation, BDFGH coherent-state Hessian `lambda^{-12}` scaling and non-closure exponential suppression, wave-zone `1/r` peeling and outgoing radiation identity, curved `Spin(4)` edge unitarity and 4D `D_4` Ginsparg-Wilson identity, and conformal Ricci heat-kernel `a_1(R)` linearity
+- `Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor`: `SL(2, Z)`-invariant sequestered AdS-to-dS uplift positivity and metastable barrier condition, binary tetrahedral `2T = SL(2, 3)` presentation and spinor `-1` sign, `2T` tensor decomposition and bilinear modular covariance, and honest zero-hidden-parameter joint quark-lepton DOF accounting with CP flip
+- `Vibe.ManyBodyTensorProductTTNAnd3DAtoms`: Exponential `3^N` Hilbert vs TTN parameter separation, variational Rayleigh-Ritz and Temple-Weinstein lower bound, Schmidt entanglement positivity vs product zero, 2-electron FCI dimensions and Hund exchange splitting, and 3D `D_4` isotropy invariance of Coulomb and two-electron integrals
+- `Vibe.YMWindowCompressionAndCurvedABgBalaban`: Simplicial Haar-polymer Kotecky-Preiss strong-coupling duality (`N_Haar(4) = 3, N_Haar(5) = 0`), uniform-in-volume continuous-BZ curved-background `A_bg != 0` covariant Hessian Weyl floor, exact all-orders unitary-isometry Duhamel `F_1`-absorption `beta_UV` compression, 2-loop asymptotic-freedom step-scaling shift, and compressed window Tier C honesty
+- `Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP`: Multi-dimensional `Z_3` Gauss commutation and dynamical-link `U_*` confining bag gap, 4D `24 = 6 + 18` column-sum unitary continuity, spontaneous `A_4` clock synchronization Lyapunov descent and jitter floor, bipolar CCEP common-mode rejection and artifact masking, and exact Wilcoxon and Mann-Whitney null moments
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
