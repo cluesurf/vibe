@@ -448,8 +448,8 @@ theorem thm_mdwa_variational_rayleigh_ritz_amr_monotonicity {N M C : ℕ}
       vecDot (R.mulVec u) ((P_AMRᵀ * H * P_AMR).mulVec (R.mulVec u)) := by
     intro u
     rw [mdwa_pullback_quadratic H (P_AMR * R) u,
-        mdwa_pullback_quadratic H P_AMR (R.mulVec u),
-        Matrix.mulVec_mulVec]
+        mdwa_pullback_quadratic H P_AMR (R.mulVec u)]
+    simp only [Matrix.mulVec_mulVec]
   have h1 : E_fine ≤ E_AMR := by
     have hlb := hfine_lb (P_AMR.mulVec v_star)
     have heq1 : vecDot (P_AMR.mulVec v_star) (H.mulVec (P_AMR.mulVec v_star)) =
