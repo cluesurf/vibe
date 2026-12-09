@@ -23,12 +23,13 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Covariant Multi-Loop Lorentz Protection on D4 and {3,4,3,4}
 
-Scope: Formalizes exact algebraic closures attacking all four remaining Lorentz-protection walls
-of B-41 left open by `Vibe.UnitaryLocalLorentzBalancing`:
-(1) exact equal-rate protection (`eps = 0`) via discrete `W(F_4)` conjugacy (`U_f = W_f U_0 W_f^-1`)
-and the discrete `Z_12` symmetry Ward identity (`S_12 = Shift_12 (x) G`), forcing exact
+Scope: Formalizes exact algebraic closures and sharp obstructions for the remaining Lorentz-protection
+walls of B-41 left open by `Vibe.UnitaryLocalLorentzBalancing`:
+(1) exact equal-rate protection (`eps = 0`) via the non-abelian Hurwitz group `A_4 ≅ 2T / {+-1}`
+regular-representation Ward identity (`L_g (x) V_g` for all `g in A_4`), forcing exact
 isospectrality `Tr(U_f^k) = Tr(U_0^k)`, Frobenius invariance, equal induced frame weights
-`w_f = w_0`, and zero traceless quadrupole to all orders in any `Z_12`-equivariant perturbation;
+`w_f = w_0`, and zero traceless quadrupole on the matching `A_4` Hurwitz axes to all orders in
+any `A_4`-equivariant perturbation, explicitly separated from cyclic `C_12` orbits (`1/12` floor);
 (2) exact unconditional bijection `Fin 144 ≃ Fin 12 × Fin 12` for the purely local `12 / 144`
 single-bond unitary odometer across ALL `1,728` arbitrary asynchronous offsets `(f_0, g_0)`,
 annihilating cross-dock 2-vertex phase-lock with zero spatial disorder;
@@ -40,16 +41,19 @@ and `(B, C)`;
 `4 x 4` tensor `T` (at 1-loop, 2-loop, n-loop, or non-perturbative) averaged over the 12 Hurwitz
 `W(F_4)^+` matrices `L(u_f)` (`2T / {+-1}`), plus exact `2T`-invariant tensor isotropy and exact
 rank-4 quartic isotropy;
-(5) exact `Fin 24` bare-dock analysis separating the unmodified `|V_1>` vacuum period-1 obstruction
-(`iter U t v1 = v1`) from zero-extra-bit `W(F_4)^+` port twists: the order-12 `F_4` Coxeter
-isometry `C_12` (order 12 on 24 roots, order 6 on 12 antipodal lines, exact rank-4 quartic
-annihilation, and exact `9x` rank-2 drop `3/4 -> 1/12` exposing the cyclic eigenplane boundary) vs
-the order-8 `B_8 in W(F_4)^+` twist (exact zero rank-2 quadrupole on diagonal 1-loop tensors with
-zero extra Hilbert bits).
+(5) exact `Fin 24` 0D single-dock port-symmetry and external tensor-orbit analysis separating the
+unmodified `|V_1>` vacuum period-1 obstruction (`iter U t v1 = v1`) from `C_12` and `B_8` twists,
+together with constructive proofs of two multi-dock obstructions showing why an internal `A_4`
+register `H_frame = C^12` is structurally required: multi-dock ballistic cyclotron trapping
+(`sum B_8^t = 0` and `sum C_12^t = 0` closing every ballistic `D_4` root ray with zero net drift)
+and `B_8` off-diagonal symmetric tensor failure (`Frob^2 = 1/2` on `e_0 e_1^T + e_1 e_0^T` vs `0`
+under `A_4`).
 Does not prove: Non-perturbative all-order continuum renormalization-group convergence in 4D QFT,
 spontaneous dynamical nucleation of `B_8`, `C_12`, or `2T / {+-1}` frame cycling out of unmodified
-bare `U` acting on `|V_1>` alone, or global chromatic register compression below `12^k` on a
-`k`-colored lattice beyond local 2-bank bonds and 3-bank triangles.
+bare `U` acting on `|V_1>` alone, multi-dock lattice Crab dispersion cancellation by 0-extra-bit
+port twists `B_8` or `C_12` (explicitly obstructed here by ballistic cyclotron trapping and
+off-diagonal failure), or global chromatic register compression below `12^k` on a `k`-colored
+lattice beyond local 2-bank bonds and 3-bank triangles (nor same-bank pairs at graph distance >= 2).
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of five substantive public headline theorems paired
 with `code/physics/covariant-multiloop-lorentz-protection.ts`,
@@ -174,28 +178,6 @@ private theorem cmlp_orth_pow {n : ℕ} (G : Matrix (Fin n) (Fin n) ℝ)
         _ = G * 1 * Gᵀ := by rw [ih.2]
         _ = 1 := by simpa only [Matrix.mul_one] using hR
 
-private theorem cmlp_z12_equivariant_orbit (G : Matrix (Fin 4) (Fin 4) ℝ)
-    (F : Fin 12 → Matrix (Fin 4) (Fin 4) ℝ)
-    (hEq : ∀ f : Fin 12, F (ullbCycleShift f) = G * F f * Gᵀ) :
-    ∀ f : Fin 12, F f = G ^ f.val * F 0 * (G ^ f.val)ᵀ := by
-  have hNat : ∀ k : ℕ, (hk : k < 12) → F ⟨k, hk⟩ = G ^ k * F 0 * (G ^ k)ᵀ := by
-    intro k
-    induction k with
-    | zero =>
-      intro _
-      simp
-    | succ k ih =>
-      intro hk
-      have hkPrev : k < 12 := by omega
-      have hShift : ullbCycleShift ⟨k, hkPrev⟩ = ⟨k + 1, hk⟩ := by
-        apply Fin.ext
-        change (k + 1) % 12 = k + 1
-        exact Nat.mod_eq_of_lt hk
-      rw [← hShift, hEq ⟨k, hkPrev⟩, ih hkPrev, pow_succ', Matrix.transpose_mul]
-      simp only [Matrix.mul_assoc]
-  intro f
-  exact hNat f.val f.isLt
-
 private theorem cmlp_const_traceless_zero (w0 : ℝ) :
     acqbTracelessTensor (fun _ => w0) = 0 ∧ acqbFrobSq4 (acqbTracelessTensor (fun _ => w0)) = 0 := by
   have hZero : acqbTracelessTensor (fun _ => w0) = 0 := by
@@ -205,6 +187,149 @@ private theorem cmlp_const_traceless_zero (w0 : ℝ) :
   rw [hZero]
   unfold acqbFrobSq4
   simp
+
+/-- Left quaternion multiplication matrix `L(u) in W(F_4)^+` for `u = (a, b, c, d)`. -/
+def cmlpLeftQuatMat (a b c d : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of
+    ![![a, -b, -c, -d],
+      ![b, a, -d, c],
+      ![c, d, a, -b],
+      ![d, -c, b, a]]
+
+/-- Exact doubled integer vector `2 * u_f` for decidable Hurwitz contractions and `A_4` multiplication. -/
+def cmlpFrameVecInt2 (f : Fin 12) : Fin 4 → ℤ :=
+  match f.val with
+  | 0 => ![2, 0, 0, 0]
+  | 1 => ![0, 2, 0, 0]
+  | 2 => ![0, 0, 2, 0]
+  | 3 => ![0, 0, 0, 2]
+  | 4 => ![1, 1, 1, 1]
+  | 5 => ![1, -1, 1, -1]
+  | 6 => ![1, 1, -1, -1]
+  | 7 => ![1, -1, -1, 1]
+  | 8 => ![1, 1, 1, -1]
+  | 9 => ![1, -1, 1, 1]
+  | 10 => ![1, 1, -1, 1]
+  | _ => ![1, -1, -1, -1]
+
+/-- Exact doubled integer Hurwitz matrix `2 * L(u_f)` for instant decidable contractions. -/
+def cmlpHurwitzInt2 (f : Fin 12) : Matrix (Fin 4) (Fin 4) ℤ :=
+  let a := cmlpFrameVecInt2 f 0
+  let b := cmlpFrameVecInt2 f 1
+  let c := cmlpFrameVecInt2 f 2
+  let d := cmlpFrameVecInt2 f 3
+  Matrix.of
+    ![![a, -b, -c, -d],
+      ![b, a, -d, c],
+      ![c, d, a, -b],
+      ![d, -c, b, a]]
+
+/-- The 12 Hurwitz `W(F_4)^+` frame matrices `R_f = L(u_f)` representing `2T / {+-1} ≅ A_4`. -/
+noncomputable def cmlpHurwitzMat (f : Fin 12) : Matrix (Fin 4) (Fin 4) ℝ :=
+  cmlpLeftQuatMat (acqbFrameVec f 0) (acqbFrameVec f 1) (acqbFrameVec f 2) (acqbFrameVec f 3)
+
+/-- 12-frame `W(F_4)^+` Hurwitz orbit average `(1 / 12) • ∑_{f : Fin 12} R_f * T * R_f^T`. -/
+noncomputable def cmlpHurwitzOrbitAvg (T : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  (1 / 12 : ℝ) • ∑ f : Fin 12, cmlpHurwitzMat f * T * (cmlpHurwitzMat f)ᵀ
+
+/-- Doubled integer quaternion product `2 * (u_g * u_f)` on the 12 Hurwitz coset representatives. -/
+def cmlpQuatMulInt2 (g f : Fin 12) (i : Fin 4) : ℤ :=
+  (∑ j : Fin 4, cmlpHurwitzInt2 g i j * cmlpFrameVecInt2 f j) / 2
+
+/-- Canonical sign `+-1` normalizing the first nonzero coordinate of a Hurwitz unit to be positive. -/
+def cmlpVecCanonicalSign (v : Fin 4 → ℤ) : ℤ :=
+  if v 0 > 0 then 1
+  else if v 0 < 0 then -1
+  else if v 1 > 0 then 1
+  else if v 1 < 0 then -1
+  else if v 2 > 0 then 1
+  else if v 2 < 0 then -1
+  else if v 3 > 0 then 1
+  else -1
+
+/-- Lookup index in `Fin 12` for a sign-normalized doubled Hurwitz unit vector `2 * u_h`. -/
+def cmlpLookupFrameInt2 (v : Fin 4 → ℤ) : Fin 12 :=
+  if v 0 = 2 then ⟨0, by decide⟩
+  else if v 1 = 2 then ⟨1, by decide⟩
+  else if v 2 = 2 then ⟨2, by decide⟩
+  else if v 3 = 2 then ⟨3, by decide⟩
+  else if v 1 = 1 ∧ v 2 = 1 ∧ v 3 = 1 then ⟨4, by decide⟩
+  else if v 1 = -1 ∧ v 2 = 1 ∧ v 3 = -1 then ⟨5, by decide⟩
+  else if v 1 = 1 ∧ v 2 = -1 ∧ v 3 = -1 then ⟨6, by decide⟩
+  else if v 1 = -1 ∧ v 2 = -1 ∧ v 3 = 1 then ⟨7, by decide⟩
+  else if v 1 = 1 ∧ v 2 = 1 ∧ v 3 = -1 then ⟨8, by decide⟩
+  else if v 1 = -1 ∧ v 2 = 1 ∧ v 3 = 1 then ⟨9, by decide⟩
+  else if v 1 = 1 ∧ v 2 = -1 ∧ v 3 = 1 then ⟨10, by decide⟩
+  else ⟨11, by decide⟩
+
+/-- Exact non-abelian `A_4 ≅ 2T / {+-1}` group multiplication on the 12 Hurwitz frames. -/
+def cmlpA4Mul (g f : Fin 12) : Fin 12 :=
+  let v := cmlpQuatMulInt2 g f
+  let s := cmlpVecCanonicalSign v
+  cmlpLookupFrameInt2 (fun i => s * v i)
+
+/-- Exact binary-tetrahedral `2T` sign cocycle `s(g, f) in {+1, -1}` satisfying
+    `L(u_g) * L(u_f) = s(g, f) • L(u_{g * f})`. -/
+def cmlpA4Sign (g f : Fin 12) : ℤ :=
+  cmlpVecCanonicalSign (cmlpQuatMulInt2 g f)
+
+private theorem cmlp_mat_conj_entry (R T : Matrix (Fin 4) (Fin 4) ℝ) (i j : Fin 4) :
+    (R * T * Rᵀ) i j = ∑ p : Fin 4, ∑ q : Fin 4, R i p * T p q * R j q := by
+  rw [Matrix.mul_apply]
+  simp_rw [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+
+private theorem cmlp_frameVec_eq_half_int2 (f : Fin 12) (i : Fin 4) :
+    acqbFrameVec f i = (cmlpFrameVecInt2 f i : ℝ) / 2 := by
+  fin_cases f <;> fin_cases i <;> simp [acqbFrameVec, cmlpFrameVecInt2]
+
+private theorem cmlp_hurwitzMat_eq_half_int2 (f : Fin 12) (i j : Fin 4) :
+    cmlpHurwitzMat f i j = (cmlpHurwitzInt2 f i j : ℝ) / 2 := by
+  fin_cases i <;> fin_cases j <;>
+    simp only [cmlpHurwitzMat, cmlpLeftQuatMat, cmlpHurwitzInt2, Matrix.of_apply,
+      cmlp_frameVec_eq_half_int2] <;>
+    push_cast <;> ring
+
+private theorem cmlp_a4_group_axioms :
+    (∀ g f h : Fin 12, cmlpA4Mul (cmlpA4Mul g f) h = cmlpA4Mul g (cmlpA4Mul f h)) ∧
+    (∀ f : Fin 12, cmlpA4Mul 0 f = f ∧ cmlpA4Mul f 0 = f) ∧
+    (∀ g : Fin 12, ∃ ginv : Fin 12, cmlpA4Mul ginv g = 0 ∧ cmlpA4Mul g ginv = 0) ∧
+    (∃ g h : Fin 12, cmlpA4Mul g h ≠ cmlpA4Mul h g) ∧
+    (∀ g : Fin 12, cmlpA4Mul g (cmlpA4Mul g g) = 0 ∨ cmlpA4Mul g g = 0) ∧
+    (∀ g f : Fin 12, cmlpA4Sign g f = 1 ∨ cmlpA4Sign g f = -1) := by
+  decide
+
+private theorem cmlp_hurwitzInt2_mul_exact :
+    ∀ (g f : Fin 12) (i j : Fin 4),
+      (∑ k : Fin 4, cmlpHurwitzInt2 g i k * cmlpHurwitzInt2 f k j) =
+        2 * cmlpA4Sign g f * cmlpHurwitzInt2 (cmlpA4Mul g f) i j := by
+  decide
+
+private theorem cmlp_hurwitzMat_mul (g f : Fin 12) :
+    cmlpHurwitzMat g * cmlpHurwitzMat f =
+      (cmlpA4Sign g f : ℝ) • cmlpHurwitzMat (cmlpA4Mul g f) ∧
+    (cmlpA4Sign g f : ℝ) ^ 2 = 1 := by
+  constructor
+  · ext i j
+    rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul]
+    simp_rw [cmlp_hurwitzMat_eq_half_int2]
+    have hZ :
+        ((∑ k : Fin 4, cmlpHurwitzInt2 g i k * cmlpHurwitzInt2 f k j : ℤ) : ℝ) =
+          ((2 * cmlpA4Sign g f * cmlpHurwitzInt2 (cmlpA4Mul g f) i j : ℤ) : ℝ) := by
+      exact_mod_cast (cmlp_hurwitzInt2_mul_exact g f i j)
+    have hLhs :
+        (∑ k : Fin 4, ((cmlpHurwitzInt2 g i k : ℝ) / 2) * ((cmlpHurwitzInt2 f k j : ℝ) / 2)) =
+          ((∑ k : Fin 4, cmlpHurwitzInt2 g i k * cmlpHurwitzInt2 f k j : ℤ) : ℝ) * (1 / 4 : ℝ) := by
+      push_cast
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      ring
+    rw [hLhs, hZ]
+    push_cast
+    ring
+  · rcases cmlp_a4_group_axioms.2.2.2.2.2 g f with h1 | h2
+    · rw [h1]; norm_num
+    · rw [h2]; norm_num
 
 private noncomputable def cmlpCoxP2 : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.of
@@ -287,30 +412,117 @@ private theorem cmlp_coxeterMat12_props :
     simp
   exact ⟨hL, hR, hSix, hTwelve⟩
 
-/-- Headline Theorem 1 (Discrete `W(F_4)` Conjugacy Equal-Rate Protection & `Z_12` Ward Identity):
+private theorem cmlp_sum_fin12_half {α : Type*} [AddCommMonoid α] (F : ℕ → α)
+    (hPer : ∀ n : ℕ, F (6 + n) = F n) :
+    (∑ t : Fin 12, F t.val) =
+      (F 0 + F 1 + F 2 + F 3 + F 4 + F 5) + (F 0 + F 1 + F 2 + F 3 + F 4 + F 5) := by
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ]
+  have h6 : F 6 = F 0 := hPer 0
+  have h7 : F 7 = F 1 := hPer 1
+  have h8 : F 8 = F 2 := hPer 2
+  have h9 : F 9 = F 3 := hPer 3
+  have h10 : F 10 = F 4 := hPer 4
+  have h11 : F 11 = F 5 := hPer 5
+  change F 0 + (F 1 + (F 2 + (F 3 + (F 4 + (F 5 + (F 6 + (F 7 + (F 8 + (F 9 + (F 10 + F 11)))))))))) = _
+  rw [h6, h7, h8, h9, h10, h11]
+  ac_rfl
+
+private theorem cmlp_coxeter12_rank2_one_twelfth :
+    acqbFrobSq4
+        ((1 / 12 : ℝ) •
+          ∑ t : Fin 12,
+            cmlpCoxeterMat12 ^ t.val * acqbFrameTraceless 0 * (cmlpCoxeterMat12 ^ t.val)ᵀ) =
+      1 / 12 := by
+  have h6 : cmlpCoxeterMat12 ^ 6 = -1 := cmlp_coxeterMat12_props.2.2.1
+  have hNegPow : ∀ n : ℕ, cmlpCoxeterMat12 ^ (6 + n) = -(cmlpCoxeterMat12 ^ n) := by
+    intro n
+    rw [pow_add, h6, neg_mul, one_mul]
+  have hConjNeg : ∀ M : Matrix (Fin 4) (Fin 4) ℝ,
+      (-M) * acqbFrameTraceless 0 * (-M)ᵀ = M * acqbFrameTraceless 0 * Mᵀ := by
+    intro M
+    simp [Matrix.transpose_neg, neg_mul, mul_neg]
+  have hCol0 : ∀ (M : Matrix (Fin 4) (Fin 4) ℝ) (i j : Fin 4),
+      (M * acqbFrameTraceless 0 * Mᵀ) i j =
+        M i 0 * M j 0 - (1 / 4 : ℝ) * (M * Mᵀ) i j := by
+    intro M i j
+    rw [cmlp_mat_conj_entry, Matrix.mul_apply]
+    simp only [acqbFrameTraceless, acqbFrameOuter, acqbFrameVec, Matrix.sub_apply,
+      Matrix.smul_apply, Matrix.of_apply, Matrix.one_apply, Matrix.transpose_apply,
+      smul_eq_mul, Fin.sum_univ_four]
+    simp
+    ring
+  have hOrthPow : ∀ k : ℕ, cmlpCoxeterMat12 ^ k * (cmlpCoxeterMat12 ^ k)ᵀ = 1 :=
+    fun k => (cmlp_orth_pow cmlpCoxeterMat12 cmlp_coxeterMat12_props.1
+      cmlp_coxeterMat12_props.2.1 k).2
+  let target : Matrix (Fin 4) (Fin 4) ℝ :=
+    Matrix.of
+      ![![1 / 12, 0, 1 / 12, 1 / 12],
+        ![0, 1 / 12, 1 / 12, -(1 / 12)],
+        ![1 / 12, 1 / 12, -(1 / 12), 0],
+        ![1 / 12, -(1 / 12), 0, -(1 / 12)]]
+  have hAvgEq :
+      ((1 / 12 : ℝ) •
+        ∑ t : Fin 12,
+          cmlpCoxeterMat12 ^ t.val * acqbFrameTraceless 0 * (cmlpCoxeterMat12 ^ t.val)ᵀ) =
+      target := by
+    have hSumSplit := cmlp_sum_fin12_half
+      (fun n => cmlpCoxeterMat12 ^ n * acqbFrameTraceless 0 * (cmlpCoxeterMat12 ^ n)ᵀ)
+      (fun n => by rw [hNegPow, hConjNeg])
+    rw [hSumSplit]
+    ext i j
+    rw [Matrix.smul_apply, smul_eq_mul]
+    simp only [Matrix.add_apply, hCol0]
+    simp only [hOrthPow]
+    simp only [Matrix.one_apply, pow_zero, pow_one,
+      cmlp_coxeter_p2, cmlp_coxeter_p3, cmlp_coxeter_p4, cmlp_coxeter_p5]
+    fin_cases i <;> fin_cases j <;>
+      simp [target, cmlpCoxeterMat12, cmlpCoxP2, cmlpCoxP3, cmlpCoxP4, cmlpCoxP5] <;> norm_num
+  rw [hAvgEq]
+  unfold acqbFrobSq4
+  simp [target, Fin.sum_univ_four]
+  norm_num
+
+/-- Headline Theorem 1 (Non-Abelian `A_4 ≅ 2T / {+-1}` Regular-Representation Ward Identity &
+    Explicit Separation from Cyclic `C_12` Orbits):
     1. Exact isospectrality: for ANY invertible conjugator `(W, Winv)` and ANY matrix `U`, every
-       conjugated power satisfies `(W U Winv)^k = W U^k Winv` and `Tr((W U Winv)^k) = Tr(U^k)`,
-       and every orthogonal `4 x 4` conjugator preserves `acqbFrobSq4` identically.
-    2. Discrete `Z_12` Ward identity: for ANY orthogonal `G : Matrix (Fin 4) (Fin 4) R`, ANY
-       frame family `H` and perturbation family `δH` commuting with `S_12 = Shift_12 (x) G`
-       (`H (f + 1 mod 12) = G H f G^T` and `δH (f + 1 mod 12) = G δH f G^T`), EVERY frame
-       operator `H f + δH f` is orthogonally conjugate to `H 0 + δH 0` via `G^f`, has identical
-       trace moments and Frobenius norm, forces EVERY orthogonally invariant step weight
-       `w (H f + δH f)` to be strictly constant (`w_f = w_0`, `eps = 0`), and yields identically
-       zero traceless quadrupole (`acqbTracelessTensor = 0` and `acqbFrobSq4 = 0`) to all orders!
-    3. Concrete `W(F_4)^+` order-12 generator witness `cmlpCoxeterMat12` (`G^T G = 1`, `G G^T = 1`,
-       `G^6 = -1`, `G^12 = 1`). -/
+       conjugated power satisfies `(W U Winv)^k = W U^k Winv` and `Tr((W U Winv)^k) = Tr(U^k)`.
+    2. Exact non-abelian `A_4 ≅ 2T / {+-1}` group structure on the 12 Hurwitz frames: `cmlpA4Mul`
+       is associative with identity `0`, exact inverses, strict transitivity (`cmlpA4Mul f 0 = f`),
+       strict non-abelianity (`∃ g h, g * h ≠ h * g`), maximum element order `3` (proving
+       `A_4 ≇ Z_12`), and exact projective Hurwitz homomorphism
+       `L(u_g) * L(u_f) = s(g, f) • L(u_{g * f})` with `s(g, f)^2 = 1`.
+    3. Honest non-abelian `A_4` regular-representation Ward identity: for ANY orthogonal family
+       `V : Fin 12 -> Matrix (Fin 4) (Fin 4) R`, ANY frame family `H` and perturbation `δH`
+       equivariant under the left-regular `A_4` action `L_g (x) V_g`
+       (`H (cmlpA4Mul g f) = V g * H f * (V g)^T` and `δH (cmlpA4Mul g f) = V g * δH f * (V g)^T`),
+       and ANY orthogonally invariant scalar weight functional `w`, EVERY frame operator
+       `H f + δH f` has identical trace moments and Frobenius norm to `H 0 + δH 0`, forces
+       strictly equal weights `w (H f + δH f) = w (H 0 + δH 0)` (`eps = 0`), and annihilates the
+       matching `A_4` Hurwitz traceless quadrupole (`acqbTracelessTensor = 0` and `acqbFrobSq4 = 0`)
+       to all orders, with zero conflation between non-abelian `A_4` and cyclic `Z_12`.
+    4. Explicit separation from cyclic `C_12`: while `cmlpCoxeterMat12` is orthogonal of order `12`
+       (`C_12^6 = -1`, `C_12^12 = 1`), its true cyclic orbit `C_12^t e_0` leaves strictly nonzero
+       traceless quadrupole Frobenius squared `1 / 12` (matching Theorem 5 with zero contradiction). -/
 theorem thm_cmlp_discrete_conjugacy_forces_equal_step_weights_and_ward_zero :
     (∀ {n : ℕ} (W Winv U : Matrix (Fin n) (Fin n) ℝ) (k : ℕ),
       Winv * W = 1 → W * Winv = 1 →
       (W * U * Winv) ^ k = W * U ^ k * Winv ∧
       Matrix.trace ((W * U * Winv) ^ k) = Matrix.trace (U ^ k)) ∧
-    (∀ (G : Matrix (Fin 4) (Fin 4) ℝ)
+    ((∀ g f h : Fin 12, cmlpA4Mul (cmlpA4Mul g f) h = cmlpA4Mul g (cmlpA4Mul f h)) ∧
+      (∀ f : Fin 12, cmlpA4Mul 0 f = f ∧ cmlpA4Mul f 0 = f) ∧
+      (∀ g : Fin 12, ∃ ginv : Fin 12, cmlpA4Mul ginv g = 0 ∧ cmlpA4Mul g ginv = 0) ∧
+      (∃ g h : Fin 12, cmlpA4Mul g h ≠ cmlpA4Mul h g) ∧
+      (∀ g : Fin 12, cmlpA4Mul g (cmlpA4Mul g g) = 0 ∨ cmlpA4Mul g g = 0) ∧
+      (∀ g f : Fin 12,
+        cmlpHurwitzMat g * cmlpHurwitzMat f =
+          (cmlpA4Sign g f : ℝ) • cmlpHurwitzMat (cmlpA4Mul g f) ∧
+        (cmlpA4Sign g f : ℝ) ^ 2 = 1)) ∧
+    (∀ (V : Fin 12 → Matrix (Fin 4) (Fin 4) ℝ)
       (H δH : Fin 12 → Matrix (Fin 4) (Fin 4) ℝ)
       (w : Matrix (Fin 4) (Fin 4) ℝ → ℝ),
-      Gᵀ * G = 1 → G * Gᵀ = 1 →
-      (∀ f : Fin 12, H (ullbCycleShift f) = G * H f * Gᵀ) →
-      (∀ f : Fin 12, δH (ullbCycleShift f) = G * δH f * Gᵀ) →
+      (∀ g : Fin 12, (V g)ᵀ * V g = 1 ∧ V g * (V g)ᵀ = 1) →
+      (∀ g f : Fin 12, H (cmlpA4Mul g f) = V g * H f * (V g)ᵀ) →
+      (∀ g f : Fin 12, δH (cmlpA4Mul g f) = V g * δH f * (V g)ᵀ) →
       (∀ (R M : Matrix (Fin 4) (Fin 4) ℝ), Rᵀ * R = 1 → R * Rᵀ = 1 → w (R * M * Rᵀ) = w M) →
       (∀ f : Fin 12, ∀ k : ℕ,
         Matrix.trace ((H f + δH f) ^ k) = Matrix.trace ((H 0 + δH 0) ^ k) ∧
@@ -321,31 +533,40 @@ theorem thm_cmlp_discrete_conjugacy_forces_equal_step_weights_and_ward_zero :
     (cmlpCoxeterMat12ᵀ * cmlpCoxeterMat12 = 1 ∧
       cmlpCoxeterMat12 * cmlpCoxeterMat12ᵀ = 1 ∧
       cmlpCoxeterMat12 ^ 6 = -1 ∧
-      cmlpCoxeterMat12 ^ 12 = 1) := by
-  refine ⟨?_, ?_, cmlp_coxeterMat12_props⟩
+      cmlpCoxeterMat12 ^ 12 = 1 ∧
+      acqbFrobSq4
+          ((1 / 12 : ℝ) •
+            ∑ t : Fin 12,
+              cmlpCoxeterMat12 ^ t.val * acqbFrameTraceless 0 * (cmlpCoxeterMat12 ^ t.val)ᵀ) =
+        1 / 12) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro n W Winv U k hL hR
     exact ⟨cmlp_pow_conj W Winv U hL hR k, cmlp_trace_conj_pow W Winv U hL hR k⟩
-  · intro G H δH w hL hR hH hD hW
-    let F : Fin 12 → Matrix (Fin 4) (Fin 4) ℝ := fun f => H f + δH f
-    have hFEq : ∀ f : Fin 12, F (ullbCycleShift f) = G * F f * Gᵀ := by
-      intro f
-      change H (ullbCycleShift f) + δH (ullbCycleShift f) = G * (H f + δH f) * Gᵀ
-      rw [hH f, hD f, mul_add, add_mul]
-    have hOrb := cmlp_z12_equivariant_orbit G F hFEq
+  · exact ⟨cmlp_a4_group_axioms.1,
+      cmlp_a4_group_axioms.2.1,
+      cmlp_a4_group_axioms.2.2.1,
+      cmlp_a4_group_axioms.2.2.2.1,
+      cmlp_a4_group_axioms.2.2.2.2.1,
+      cmlp_hurwitzMat_mul⟩
+  · intro V H δH w hV hH hD hW
     have hPoint : ∀ f : Fin 12, ∀ k : ℕ,
         Matrix.trace ((H f + δH f) ^ k) = Matrix.trace ((H 0 + δH 0) ^ k) ∧
         acqbFrobSq4 (H f + δH f) = acqbFrobSq4 (H 0 + δH 0) ∧
         w (H f + δH f) = w (H 0 + δH 0) := by
       intro f k
-      have hPow := cmlp_orth_pow G hL hR f.val
-      have hFf : H f + δH f = G ^ f.val * (H 0 + δH 0) * (G ^ f.val)ᵀ := hOrb f
+      have hMul0 : cmlpA4Mul f 0 = f := (cmlp_a4_group_axioms.2.1 f).2
+      have hH0 : H f = V f * H 0 * (V f)ᵀ := by simpa [hMul0] using hH f 0
+      have hD0 : δH f = V f * δH 0 * (V f)ᵀ := by simpa [hMul0] using hD f 0
+      have hFf : H f + δH f = V f * (H 0 + δH 0) * (V f)ᵀ := by
+        rw [hH0, hD0, mul_add, add_mul]
+      have hVf := hV f
       refine ⟨?_, ?_, ?_⟩
       · rw [hFf]
-        exact cmlp_trace_conj_pow (G ^ f.val) (G ^ f.val)ᵀ (H 0 + δH 0) hPow.1 hPow.2 k
+        exact cmlp_trace_conj_pow (V f) (V f)ᵀ (H 0 + δH 0) hVf.1 hVf.2 k
       · rw [hFf]
-        exact cmlp_frobSq4_orth_conj (G ^ f.val) (H 0 + δH 0) hPow.1
+        exact cmlp_frobSq4_orth_conj (V f) (H 0 + δH 0) hVf.1
       · rw [hFf]
-        exact hW (G ^ f.val) (H 0 + δH 0) hPow.1 hPow.2
+        exact hW (V f) (H 0 + δH 0) hVf.1 hVf.2
     have hConst : (fun f : Fin 12 => w (H f + δH f)) = (fun _ => w (H 0 + δH 0)) := by
       funext f
       exact (hPoint f 0).2.2
@@ -354,6 +575,11 @@ theorem thm_cmlp_discrete_conjugacy_forces_equal_step_weights_and_ward_zero :
       exact (cmlp_const_traceless_zero _).1
     · rw [hConst]
       exact (cmlp_const_traceless_zero _).2
+  · exact ⟨cmlp_coxeterMat12_props.1,
+      cmlp_coxeterMat12_props.2.1,
+      cmlp_coxeterMat12_props.2.2.1,
+      cmlp_coxeterMat12_props.2.2.2,
+      cmlp_coxeter12_rank2_one_twelfth⟩
 
 /-! ## Section 2: Purely Local 12 / 144 Single-Bond Unitary Odometer Bijection -/
 
@@ -660,50 +886,6 @@ theorem thm_cmlp_three_bank_1728_odometer_bijection :
 
 /-! ## Section 4: All-Order Schur-Hurwitz W(F4)+ Orbit Projection on Arbitrary Symmetric 4x4 Tensors -/
 
-/-- Left quaternion multiplication matrix `L(u) in W(F_4)^+` for `u = (a, b, c, d)`. -/
-def cmlpLeftQuatMat (a b c d : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of
-    ![![a, -b, -c, -d],
-      ![b, a, -d, c],
-      ![c, d, a, -b],
-      ![d, -c, b, a]]
-
-/-- Exact doubled integer vector `2 * u_f` for decidable Hurwitz contractions. -/
-def cmlpFrameVecInt2 (f : Fin 12) : Fin 4 → ℤ :=
-  match f.val with
-  | 0 => ![2, 0, 0, 0]
-  | 1 => ![0, 2, 0, 0]
-  | 2 => ![0, 0, 2, 0]
-  | 3 => ![0, 0, 0, 2]
-  | 4 => ![1, 1, 1, 1]
-  | 5 => ![1, -1, 1, -1]
-  | 6 => ![1, 1, -1, -1]
-  | 7 => ![1, -1, -1, 1]
-  | 8 => ![1, 1, 1, -1]
-  | 9 => ![1, -1, 1, 1]
-  | 10 => ![1, 1, -1, 1]
-  | _ => ![1, -1, -1, -1]
-
-/-- Exact doubled integer Hurwitz matrix `2 * L(u_f)` for instant decidable contractions. -/
-def cmlpHurwitzInt2 (f : Fin 12) : Matrix (Fin 4) (Fin 4) ℤ :=
-  let a := cmlpFrameVecInt2 f 0
-  let b := cmlpFrameVecInt2 f 1
-  let c := cmlpFrameVecInt2 f 2
-  let d := cmlpFrameVecInt2 f 3
-  Matrix.of
-    ![![a, -b, -c, -d],
-      ![b, a, -d, c],
-      ![c, d, a, -b],
-      ![d, -c, b, a]]
-
-/-- The 12 Hurwitz `W(F_4)^+` frame matrices `R_f = L(u_f)` representing `2T / {+-1} ≅ A_4`. -/
-noncomputable def cmlpHurwitzMat (f : Fin 12) : Matrix (Fin 4) (Fin 4) ℝ :=
-  cmlpLeftQuatMat (acqbFrameVec f 0) (acqbFrameVec f 1) (acqbFrameVec f 2) (acqbFrameVec f 3)
-
-/-- 12-frame `W(F_4)^+` Hurwitz orbit average `(1 / 12) • ∑_{f : Fin 12} R_f * T * R_f^T`. -/
-noncomputable def cmlpHurwitzOrbitAvg (T : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  (1 / 12 : ℝ) • ∑ f : Fin 12, cmlpHurwitzMat f * T * (cmlpHurwitzMat f)ᵀ
-
 private theorem cmlp_leftQuatMat_orth_det (a b c d : ℝ)
     (hNorm : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 1) :
     (cmlpLeftQuatMat a b c d)ᵀ * cmlpLeftQuatMat a b c d = 1 ∧
@@ -739,23 +921,6 @@ private theorem cmlp_hurwitzMat_orth_det_col0 (f : Fin 12) :
   refine ⟨hO.1, hO.2.1, hO.2.2, ?_⟩
   intro i
   fin_cases i <;> simp [cmlpHurwitzMat, cmlpLeftQuatMat]
-
-private theorem cmlp_mat_conj_entry (R T : Matrix (Fin 4) (Fin 4) ℝ) (i j : Fin 4) :
-    (R * T * Rᵀ) i j = ∑ p : Fin 4, ∑ q : Fin 4, R i p * T p q * R j q := by
-  rw [Matrix.mul_apply]
-  simp_rw [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
-  rw [Finset.sum_comm]
-
-private theorem cmlp_frameVec_eq_half_int2 (f : Fin 12) (i : Fin 4) :
-    acqbFrameVec f i = (cmlpFrameVecInt2 f i : ℝ) / 2 := by
-  fin_cases f <;> fin_cases i <;> simp [acqbFrameVec, cmlpFrameVecInt2]
-
-private theorem cmlp_hurwitzMat_eq_half_int2 (f : Fin 12) (i j : Fin 4) :
-    cmlpHurwitzMat f i j = (cmlpHurwitzInt2 f i j : ℝ) / 2 := by
-  fin_cases i <;> fin_cases j <;>
-    simp only [cmlpHurwitzMat, cmlpLeftQuatMat, cmlpHurwitzInt2, Matrix.of_apply,
-      cmlp_frameVec_eq_half_int2] <;>
-    push_cast <;> ring
 
 private theorem cmlp_hurwitzInt2_sym_sum_prod :
     ∀ (p q i j : Fin 4),
@@ -1204,21 +1369,6 @@ private theorem cmlp_cox_i4_each (k : Fin 4 → ℝ) :
       cmlpCoxP2, cmlpCoxP3, cmlpCoxP4, cmlpCoxP5, Matrix.of_apply, Fin.sum_univ_four];
      simp; ring)
 
-private theorem cmlp_sum_fin12_half {α : Type*} [AddCommMonoid α] (F : ℕ → α)
-    (hPer : ∀ n : ℕ, F (6 + n) = F n) :
-    (∑ t : Fin 12, F t.val) =
-      (F 0 + F 1 + F 2 + F 3 + F 4 + F 5) + (F 0 + F 1 + F 2 + F 3 + F 4 + F 5) := by
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ]
-  have h6 : F 6 = F 0 := hPer 0
-  have h7 : F 7 = F 1 := hPer 1
-  have h8 : F 8 = F 2 := hPer 2
-  have h9 : F 9 = F 3 := hPer 3
-  have h10 : F 10 = F 4 := hPer 4
-  have h11 : F 11 = F 5 := hPer 5
-  change F 0 + (F 1 + (F 2 + (F 3 + (F 4 + (F 5 + (F 6 + (F 7 + (F 8 + (F 9 + (F 10 + F 11)))))))))) = _
-  rw [h6, h7, h8, h9, h10, h11]
-  ac_rfl
-
 private theorem cmlp_coxeter12_quartic_and_rank2 :
     (∀ k : Fin 4 → ℝ,
       (1 / 12 : ℝ) * (∑ t : Fin 12, acqbI4 ((cmlpCoxeterMat12 ^ t.val) *ᵥ k)) =
@@ -1232,67 +1382,23 @@ private theorem cmlp_coxeter12_quartic_and_rank2 :
   have hNegPow : ∀ n : ℕ, cmlpCoxeterMat12 ^ (6 + n) = -(cmlpCoxeterMat12 ^ n) := by
     intro n
     rw [pow_add, h6, neg_mul, one_mul]
-  constructor
-  · intro k
-    have hI4Neg : ∀ M : Matrix (Fin 4) (Fin 4) ℝ, acqbI4 ((-M) *ᵥ k) = acqbI4 (M *ᵥ k) := by
-      intro M
-      unfold acqbI4
-      refine Finset.sum_congr rfl fun mu _ => ?_
-      rw [Matrix.neg_mulVec, Pi.neg_apply]
-      ring
-    have hSplit := cmlp_sum_fin12_half
-      (fun n => acqbI4 ((cmlpCoxeterMat12 ^ n) *ᵥ k))
-      (fun n => by rw [hNegPow, hI4Neg])
-    have hEach := cmlp_cox_i4_each k
-    rw [hSplit, pow_zero, pow_one, Matrix.one_mulVec, cmlp_coxeter_p2, cmlp_coxeter_p3,
-      cmlp_coxeter_p4, cmlp_coxeter_p5, hEach.1, hEach.2.1, hEach.2.2.1, hEach.2.2.2.1,
-      hEach.2.2.2.2]
-    have hTri := thm_acqb_balanced_permutation_epoch_zero_imbalance.2.2.2 k
-    linarith
-  · have hConjNeg : ∀ M : Matrix (Fin 4) (Fin 4) ℝ,
-        (-M) * acqbFrameTraceless 0 * (-M)ᵀ = M * acqbFrameTraceless 0 * Mᵀ := by
-      intro M
-      simp [Matrix.transpose_neg, neg_mul, mul_neg]
-    have hCol0 : ∀ (M : Matrix (Fin 4) (Fin 4) ℝ) (i j : Fin 4),
-        (M * acqbFrameTraceless 0 * Mᵀ) i j =
-          M i 0 * M j 0 - (1 / 4 : ℝ) * (M * Mᵀ) i j := by
-      intro M i j
-      rw [cmlp_mat_conj_entry, Matrix.mul_apply]
-      simp only [acqbFrameTraceless, acqbFrameOuter, acqbFrameVec, Matrix.sub_apply,
-        Matrix.smul_apply, Matrix.of_apply, Matrix.one_apply, Matrix.transpose_apply,
-        smul_eq_mul, Fin.sum_univ_four]
-      simp
-      ring
-    have hOrthPow : ∀ k : ℕ, cmlpCoxeterMat12 ^ k * (cmlpCoxeterMat12 ^ k)ᵀ = 1 :=
-      fun k => (cmlp_orth_pow cmlpCoxeterMat12 cmlp_coxeterMat12_props.1
-        cmlp_coxeterMat12_props.2.1 k).2
-    let target : Matrix (Fin 4) (Fin 4) ℝ :=
-      Matrix.of
-        ![![1 / 12, 0, 1 / 12, 1 / 12],
-          ![0, 1 / 12, 1 / 12, -(1 / 12)],
-          ![1 / 12, 1 / 12, -(1 / 12), 0],
-          ![1 / 12, -(1 / 12), 0, -(1 / 12)]]
-    have hAvgEq :
-        ((1 / 12 : ℝ) •
-          ∑ t : Fin 12,
-            cmlpCoxeterMat12 ^ t.val * acqbFrameTraceless 0 * (cmlpCoxeterMat12 ^ t.val)ᵀ) =
-        target := by
-      have hSumSplit := cmlp_sum_fin12_half
-        (fun n => cmlpCoxeterMat12 ^ n * acqbFrameTraceless 0 * (cmlpCoxeterMat12 ^ n)ᵀ)
-        (fun n => by rw [hNegPow, hConjNeg])
-      rw [hSumSplit]
-      ext i j
-      rw [Matrix.smul_apply, smul_eq_mul]
-      simp only [Matrix.add_apply, hCol0]
-      simp only [hOrthPow]
-      simp only [Matrix.one_apply, pow_zero, pow_one,
-        cmlp_coxeter_p2, cmlp_coxeter_p3, cmlp_coxeter_p4, cmlp_coxeter_p5]
-      fin_cases i <;> fin_cases j <;>
-        simp [target, cmlpCoxeterMat12, cmlpCoxP2, cmlpCoxP3, cmlpCoxP4, cmlpCoxP5] <;> norm_num
-    rw [hAvgEq]
-    unfold acqbFrobSq4
-    simp [target, Fin.sum_univ_four]
-    norm_num
+  refine ⟨?_, cmlp_coxeter12_rank2_one_twelfth⟩
+  intro k
+  have hI4Neg : ∀ M : Matrix (Fin 4) (Fin 4) ℝ, acqbI4 ((-M) *ᵥ k) = acqbI4 (M *ᵥ k) := by
+    intro M
+    unfold acqbI4
+    refine Finset.sum_congr rfl fun mu _ => ?_
+    rw [Matrix.neg_mulVec, Pi.neg_apply]
+    ring
+  have hSplit := cmlp_sum_fin12_half
+    (fun n => acqbI4 ((cmlpCoxeterMat12 ^ n) *ᵥ k))
+    (fun n => by rw [hNegPow, hI4Neg])
+  have hEach := cmlp_cox_i4_each k
+  rw [hSplit, pow_zero, pow_one, Matrix.one_mulVec, cmlp_coxeter_p2, cmlp_coxeter_p3,
+    cmlp_coxeter_p4, cmlp_coxeter_p5, hEach.1, hEach.2.1, hEach.2.2.1, hEach.2.2.2.1,
+    hEach.2.2.2.2]
+  have hTri := thm_acqb_balanced_permutation_epoch_zero_imbalance.2.2.2 k
+  linarith
 
 private noncomputable def cmlpB8P2 : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.of ![![0, 0, -1, 0], ![0, 0, 0, -1], ![1, 0, 0, 0], ![0, 1, 0, 0]]
@@ -1372,6 +1478,145 @@ private theorem cmlp_b8_mat_and_rank2_zero :
   fin_cases i <;> fin_cases j <;>
     simp [D, cmlpB8Mat, cmlpB8P2, cmlpB8P3, Matrix.diagonal, Matrix.one_apply] <;> ring
 
+/-- Off-diagonal symmetric rank-2 test tensor `T_{01} = e_0 e_1^T + e_1 e_0^T` exposing the
+    off-diagonal failure of `B_8` (`Frob^2 = 1/2`) versus full `A_4` annihilation (`0`). -/
+def cmlpOffDiagT01 : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of
+    ![![0, 1, 0, 0],
+      ![1, 0, 0, 0],
+      ![0, 0, 0, 0],
+      ![0, 0, 0, 0]]
+
+private theorem cmlp_sum_mulVec {m : ℕ} (M : Fin m → Matrix (Fin 4) (Fin 4) ℝ) (v : Fin 4 → ℝ) :
+    (∑ t : Fin m, (M t) *ᵥ v) = (∑ t : Fin m, M t) *ᵥ v := by
+  ext i
+  rw [Finset.sum_apply, Matrix.mulVec, dotProduct]
+  simp_rw [Matrix.mulVec, dotProduct, Matrix.sum_apply, Finset.sum_mul]
+  exact Finset.sum_comm
+
+private theorem cmlp_cyclotron_trapping_obstruction :
+    (∑ t : Fin 8, cmlpB8Mat ^ t.val) = 0 ∧
+    (∑ t : Fin 12, cmlpCoxeterMat12 ^ t.val) = 0 ∧
+    (∀ v : Fin 4 → ℝ,
+      (∑ t : Fin 8, (cmlpB8Mat ^ t.val) *ᵥ v) = 0 ∧
+      (∑ t : Fin 12, (cmlpCoxeterMat12 ^ t.val) *ᵥ v) = 0) ∧
+    (∀ s : Fin 24, ∀ i : Fin 4,
+      (∑ t : Fin 8, cmlpD4Root ((cmlpB8Perm : Fin 24 → Fin 24)^[t.val] s) i) = 0 ∧
+      (∑ t : Fin 12, cmlpD4Root ((cmlpCoxeterPerm12 : Fin 24 → Fin 24)^[t.val] s) i) = 0) := by
+  have hB8Sum : (∑ t : Fin 8, cmlpB8Mat ^ t.val) = 0 := by
+    have hP4 : cmlpB8Mat ^ 4 = -1 := cmlp_b8_mat_and_rank2_zero.2.1
+    have hNeg : ∀ n : ℕ, cmlpB8Mat ^ (4 + n) = -(cmlpB8Mat ^ n) := by
+      intro n
+      rw [pow_add, hP4, neg_mul, one_mul]
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ]
+    change cmlpB8Mat ^ 0 + (cmlpB8Mat ^ 1 + (cmlpB8Mat ^ 2 + (cmlpB8Mat ^ 3 +
+      (cmlpB8Mat ^ (4 + 0) + (cmlpB8Mat ^ (4 + 1) + (cmlpB8Mat ^ (4 + 2) +
+      cmlpB8Mat ^ (4 + 3))))))) = 0
+    simp_rw [hNeg]
+    ext i j
+    simp only [Matrix.add_apply, Matrix.neg_apply, Matrix.zero_apply]
+    ring
+  have hC12Sum : (∑ t : Fin 12, cmlpCoxeterMat12 ^ t.val) = 0 := by
+    have hP6 : cmlpCoxeterMat12 ^ 6 = -1 := cmlp_coxeterMat12_props.2.2.1
+    have hNeg : ∀ n : ℕ, cmlpCoxeterMat12 ^ (6 + n) = -(cmlpCoxeterMat12 ^ n) := by
+      intro n
+      rw [pow_add, hP6, neg_mul, one_mul]
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ]
+    change cmlpCoxeterMat12 ^ 0 + (cmlpCoxeterMat12 ^ 1 + (cmlpCoxeterMat12 ^ 2 +
+      (cmlpCoxeterMat12 ^ 3 + (cmlpCoxeterMat12 ^ 4 + (cmlpCoxeterMat12 ^ 5 +
+      (cmlpCoxeterMat12 ^ (6 + 0) + (cmlpCoxeterMat12 ^ (6 + 1) + (cmlpCoxeterMat12 ^ (6 + 2) +
+      (cmlpCoxeterMat12 ^ (6 + 3) + (cmlpCoxeterMat12 ^ (6 + 4) +
+      cmlpCoxeterMat12 ^ (6 + 5))))))))))) = 0
+    simp_rw [hNeg]
+    ext i j
+    simp only [Matrix.add_apply, Matrix.neg_apply, Matrix.zero_apply]
+    ring
+  have hRoots :
+      ∀ s : Fin 24, ∀ i : Fin 4,
+        (∑ t : Fin 8, cmlpD4Root ((cmlpB8Perm : Fin 24 → Fin 24)^[t.val] s) i) = 0 ∧
+        (∑ t : Fin 12, cmlpD4Root ((cmlpCoxeterPerm12 : Fin 24 → Fin 24)^[t.val] s) i) = 0 := by
+    decide
+  refine ⟨hB8Sum, hC12Sum, ?_, hRoots⟩
+  intro v
+  constructor
+  · rw [cmlp_sum_mulVec, hB8Sum, Matrix.zero_mulVec]
+  · rw [cmlp_sum_mulVec, hC12Sum, Matrix.zero_mulVec]
+
+private theorem cmlp_b8_offdiag_obstruction_vs_a4 :
+    cmlpOffDiagT01ᵀ = cmlpOffDiagT01 ∧
+    acqbFrobSq4
+        ((1 / 8 : ℝ) •
+          ∑ t : Fin 8, cmlpB8Mat ^ t.val * cmlpOffDiagT01 * (cmlpB8Mat ^ t.val)ᵀ) =
+      1 / 2 ∧
+    cmlpHurwitzOrbitAvg cmlpOffDiagT01 = 0 ∧
+    acqbFrobSq4 (cmlpHurwitzOrbitAvg cmlpOffDiagT01) = 0 := by
+  have hSym : cmlpOffDiagT01ᵀ = cmlpOffDiagT01 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [cmlpOffDiagT01]
+  have hP4 : cmlpB8Mat ^ 4 = -1 := cmlp_b8_mat_and_rank2_zero.2.1
+  have hNegPow : ∀ n : ℕ, cmlpB8Mat ^ (4 + n) = -(cmlpB8Mat ^ n) := by
+    intro n
+    rw [pow_add, hP4, neg_mul, one_mul]
+  have hConjNeg : ∀ M : Matrix (Fin 4) (Fin 4) ℝ,
+      (-M) * cmlpOffDiagT01 * (-M)ᵀ = M * cmlpOffDiagT01 * Mᵀ := by
+    intro M
+    simp [Matrix.transpose_neg, neg_mul, mul_neg]
+  let target : Matrix (Fin 4) (Fin 4) ℝ :=
+    Matrix.of
+      ![![0, 1 / 4, 0, -(1 / 4)],
+        ![1 / 4, 0, 1 / 4, 0],
+        ![0, 1 / 4, 0, 1 / 4],
+        ![-(1 / 4), 0, 1 / 4, 0]]
+  have hB8Avg :
+      ((1 / 8 : ℝ) •
+        ∑ t : Fin 8, cmlpB8Mat ^ t.val * cmlpOffDiagT01 * (cmlpB8Mat ^ t.val)ᵀ) = target := by
+    have hSumSplit :
+        (∑ t : Fin 8, cmlpB8Mat ^ t.val * cmlpOffDiagT01 * (cmlpB8Mat ^ t.val)ᵀ) =
+        (2 : ℝ) •
+          (cmlpB8Mat ^ 0 * cmlpOffDiagT01 * (cmlpB8Mat ^ 0)ᵀ +
+           cmlpB8Mat ^ 1 * cmlpOffDiagT01 * (cmlpB8Mat ^ 1)ᵀ +
+           cmlpB8Mat ^ 2 * cmlpOffDiagT01 * (cmlpB8Mat ^ 2)ᵀ +
+           cmlpB8Mat ^ 3 * cmlpOffDiagT01 * (cmlpB8Mat ^ 3)ᵀ) := by
+      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ]
+      change cmlpB8Mat ^ 0 * cmlpOffDiagT01 * (cmlpB8Mat ^ 0)ᵀ +
+        (cmlpB8Mat ^ 1 * cmlpOffDiagT01 * (cmlpB8Mat ^ 1)ᵀ +
+        (cmlpB8Mat ^ 2 * cmlpOffDiagT01 * (cmlpB8Mat ^ 2)ᵀ +
+        (cmlpB8Mat ^ 3 * cmlpOffDiagT01 * (cmlpB8Mat ^ 3)ᵀ +
+        (cmlpB8Mat ^ (4 + 0) * cmlpOffDiagT01 * (cmlpB8Mat ^ (4 + 0))ᵀ +
+        (cmlpB8Mat ^ (4 + 1) * cmlpOffDiagT01 * (cmlpB8Mat ^ (4 + 1))ᵀ +
+        (cmlpB8Mat ^ (4 + 2) * cmlpOffDiagT01 * (cmlpB8Mat ^ (4 + 2))ᵀ +
+        cmlpB8Mat ^ (4 + 3) * cmlpOffDiagT01 * (cmlpB8Mat ^ (4 + 3))ᵀ)))))) = _
+      simp_rw [hNegPow, hConjNeg]
+      ext i j
+      simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+      ring
+    rw [hSumSplit, smul_smul, pow_zero, pow_one, cmlp_b8_p2, cmlp_b8_p3]
+    ext i j
+    rw [Matrix.smul_apply, smul_eq_mul]
+    simp only [Matrix.add_apply, cmlp_mat_conj_entry, Fin.sum_univ_four]
+    fin_cases i <;> fin_cases j <;>
+      simp [target, cmlpOffDiagT01, cmlpB8Mat, cmlpB8P2, cmlpB8P3, Matrix.one_apply] <;> norm_num
+  have hB8Frob :
+      acqbFrobSq4
+          ((1 / 8 : ℝ) •
+            ∑ t : Fin 8, cmlpB8Mat ^ t.val * cmlpOffDiagT01 * (cmlpB8Mat ^ t.val)ᵀ) =
+        1 / 2 := by
+    rw [hB8Avg]
+    unfold acqbFrobSq4
+    simp [target, Fin.sum_univ_four]
+    norm_num
+  have hTr0 : Matrix.trace cmlpOffDiagT01 = 0 := by
+    rw [Matrix.trace, Fin.sum_univ_four]
+    simp [cmlpOffDiagT01]
+  have hA4Zero : cmlpHurwitzOrbitAvg cmlpOffDiagT01 = 0 := by
+    rw [cmlp_hurwitzOrbitAvg_sym_exact cmlpOffDiagT01 hSym, hTr0]
+    simp
+  have hA4Frob : acqbFrobSq4 (cmlpHurwitzOrbitAvg cmlpOffDiagT01) = 0 := by
+    rw [hA4Zero]
+    unfold acqbFrobSq4
+    simp
+  exact ⟨hSym, hB8Frob, hA4Zero, hA4Frob⟩
+
 private theorem cmlp_v1_fixed_all_t {α : Type} (U : α → α) (v1 : α) (hFix : U v1 = v1) :
     ∀ t : ℕ, Vibe.iter U t v1 = v1 := by
   intro t
@@ -1379,24 +1624,29 @@ private theorem cmlp_v1_fixed_all_t {α : Type} (U : α → α) (v1 : α) (hFix 
   | zero => rfl
   | succ t ih => simp [Vibe.iter, ih, hFix]
 
-/-- Headline Theorem 5 (Bare-Rule Origin: Exact `|V_1>` Vacuum Obstruction vs Zero-Extra-Bit
-    `W(F_4)^+` Bare-Dock Twists `C_12` and `B_8`):
-    1. Exact `F_4` Coxeter element `C_12` on `Fin 24`: preserves `D_4` inner products and antipodal
-       pairing, matches `cmlpCoxeterMat12`, has exact order `12` on the 24 roots (`C_12^6 = opp`,
-       inducing order-6 cycles on the 12 antipodal lines), annihilates the rank-4 quartic invariant
-       `I_4(k)` identically (`avg I_4 = (1/2)|k|^4`), and reduces the rank-2 `e_0 e_0^T` quadrupole
-       by `9x` (`3/4 -> 1/12`, strictly nonzero due to Coxeter eigenplane splitting).
-    2. Exact zero-extra-bit `B_8 in W(F_4)^+` bare twist: `det = +1`, preserves `D_4` inner products
-       and antipodal pairing, matches `cmlpB8Mat`, has exact order `8` on `Fin 24` (`B_8^4 = opp`),
-       and its 8-beat orbit on ANY diagonal 1-loop kinetic tensor `diag(c0, csp, csp, csp)` equals
-       `((c0 + 3 csp) / 4) I_4` with IDENTICALLY ZERO rank-2 quadrupole using ZERO extra Hilbert
-       bits.
-    3. Zero-extra-bit twist reversibility and vacuum preservation: for ANY reversible `|V_1>`-fixing
-       bare rule `U` and `|V_1>`-fixing port twist `P` on the SAME state space `α` (`0` added
-       dimensions), `P ∘ U` is strictly reversible with inverse `U_inv ∘ P_inv` and fixes `|V_1>`.
-    4. Honest bare `|V_1>` vacuum obstruction: any unmodified bare rule `U` fixing `|V_1>` satisfies
-       `Vibe.iter U t v1 = v1` for ALL `t : ℕ` (strict period 1), so no multi-orientation cycle can
-       nucleate spontaneously from `|V_1>` alone without an excited background or twisting `U`. -/
+/-- Headline Theorem 5 (0D Single-Dock Port-Symmetry Audit, Bare `|V_1>` Vacuum Obstruction, and
+    Multi-Dock Cyclotron Trapping & Off-Diagonal Obstructions for `B_8` and `C_12`):
+    1. Exact 0D port-symmetry and external tensor-orbit audit of `F_4` Coxeter `C_12` on `Fin 24`:
+       preserves `D_4` inner products and antipodal pairing, matches `cmlpCoxeterMat12`, has exact
+       order `12` on the 24 roots (`C_12^6 = opp`, order-6 cycles on the 12 antipodal lines),
+       annihilates the rank-4 quartic invariant `I_4(k)` identically (`avg I_4 = (1/2)|k|^4`), and
+       leaves strictly nonzero rank-2 `e_0 e_0^T` quadrupole `1 / 12` (`9x` cut from `3 / 4`).
+    2. Exact 0D port-symmetry and external static diagonal-tensor orbit audit of `B_8 in W(F_4)^+`:
+       `det = +1`, preserves `D_4` inner products and antipodal pairing, matches `cmlpB8Mat`, has
+       exact order `8` on `Fin 24` (`B_8^4 = opp`), and its external 8-beat orbit average on any
+       diagonal tensor `diag(c0, csp, csp, csp)` equals `((c0 + 3 csp) / 4) I_4`.
+    3. Multi-dock ballistic cyclotron trapping obstruction: `∑_{t=0}^7 B_8^t = 0` and
+       `∑_{t=0}^11 C_12^t = 0`, forcing `∑_{t=0}^7 B_8^t v = 0` and `∑_{t=0}^11 C_12^t v = 0` for
+       EVERY vector `v : Fin 4 -> R` and exact zero net displacement over one period for ALL `24`
+       `D_4` root ports (`cmlpB8Perm` and `cmlpCoxeterPerm12`). Composing bare spatial shift ports
+       with `B_8` or `C_12` bends every ballistic ray into a closed period-8 or period-12 cyclotron
+       loop with zero drift, obstructing multi-dock lattice dispersion cancellation at 0 extra bits.
+    4. Off-diagonal symmetric tensor obstruction of `B_8` vs `A_4`: on `T_{01} = e_0 e_1^T + e_1 e_0^T`,
+       the `B_8` orbit average leaves strictly nonzero Frobenius squared `1 / 2`, whereas the
+       `12`-state `A_4` Hurwitz average annihilates `T_{01}` (and every symmetric `4 x 4` tensor)
+       identically while acting on an internal register that leaves spatial momentum intact.
+    5. 0D single-dock twist reversibility and bare `|V_1>` vacuum period-1 obstruction
+       (`Vibe.iter U t v1 = v1` for all `t : Nat`). -/
 theorem thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction :
     ((∀ a b : Fin 24, cmlpD4Dot (cmlpCoxeterPerm12 a) (cmlpCoxeterPerm12 b) = cmlpD4Dot a b) ∧
       (∀ s : Fin 24, cmlpCoxeterPerm12 (cmlpOppSlot s) = cmlpOppSlot (cmlpCoxeterPerm12 s)) ∧
@@ -1427,6 +1677,21 @@ theorem thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction :
           (∑ t : Fin 8,
             cmlpB8Mat ^ t.val * Matrix.diagonal ![c0, csp, csp, csp] * (cmlpB8Mat ^ t.val)ᵀ) =
           ((c0 + 3 * csp) / 4) • (1 : Matrix (Fin 4) (Fin 4) ℝ))) ∧
+    ((∑ t : Fin 8, cmlpB8Mat ^ t.val) = 0 ∧
+      (∑ t : Fin 12, cmlpCoxeterMat12 ^ t.val) = 0 ∧
+      (∀ v : Fin 4 → ℝ,
+        (∑ t : Fin 8, (cmlpB8Mat ^ t.val) *ᵥ v) = 0 ∧
+        (∑ t : Fin 12, (cmlpCoxeterMat12 ^ t.val) *ᵥ v) = 0) ∧
+      (∀ s : Fin 24, ∀ i : Fin 4,
+        (∑ t : Fin 8, cmlpD4Root ((cmlpB8Perm : Fin 24 → Fin 24)^[t.val] s) i) = 0 ∧
+        (∑ t : Fin 12, cmlpD4Root ((cmlpCoxeterPerm12 : Fin 24 → Fin 24)^[t.val] s) i) = 0)) ∧
+    (cmlpOffDiagT01ᵀ = cmlpOffDiagT01 ∧
+      acqbFrobSq4
+          ((1 / 8 : ℝ) •
+            ∑ t : Fin 8, cmlpB8Mat ^ t.val * cmlpOffDiagT01 * (cmlpB8Mat ^ t.val)ᵀ) =
+        1 / 2 ∧
+      cmlpHurwitzOrbitAvg cmlpOffDiagT01 = 0 ∧
+      acqbFrobSq4 (cmlpHurwitzOrbitAvg cmlpOffDiagT01) = 0) ∧
     (∀ {α : Type} (U Uinv P Pinv : α → α) (v1 : α),
       (∀ x, Uinv (U x) = x) → (∀ x, U (Uinv x) = x) →
       (∀ x, Pinv (P x) = x) → (∀ x, P (Pinv x) = x) →
@@ -1436,7 +1701,8 @@ theorem thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction :
       (∀ t : ℕ, Vibe.iter (P ∘ U) t v1 = v1)) ∧
     (∀ {α : Type} (U : α → α) (v1 : α),
       U v1 = v1 → ∀ t : ℕ, Vibe.iter U t v1 = v1) := by
-  refine ⟨?_, ?_, ?_, cmlp_v1_fixed_all_t⟩
+  refine ⟨?_, ?_, cmlp_cyclotron_trapping_obstruction, cmlp_b8_offdiag_obstruction_vs_a4, ?_,
+    cmlp_v1_fixed_all_t⟩
   · exact ⟨cmlp_coxeterPerm12_combinatorial.1,
       cmlp_coxeterPerm12_combinatorial.2.1,
       cmlp_coxeterPerm12_combinatorial.2.2.1,

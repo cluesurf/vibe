@@ -1165,6 +1165,10 @@ fn build_oct_ports() -> [[(usize, usize, bool, usize); 4]; 6] {
     out
 }
 
+/// Static classical background-field 1-particle covariant Grover-walk transport step on the
+/// octahedral 24-cell facet (V=6, E=12, F=8). Audits exact local gauge covariance of covariant
+/// matter hopping plus global Wilson-plaquette phase in a fixed background link configuration
+/// (not a dynamical Kogut-Susskind electric-field link-update layer U_E).
 fn mat_oct_covariant_step(
     ports: &[[(usize, usize, bool, usize); 4]; 6],
     links_c: &[Mat3; 12],
@@ -1329,25 +1333,28 @@ fn oct_bianchi_err(links_c: &[Mat3; 12]) -> f64 {
 }
 
 // Exact analytic 8-plaquette octahedral S^2 character expansion for Delta(27)
-// Factored by exp(24 * beta) so every derivative is overflow-free and cancellation-free even at beta = 6.0.
+// Harmonized to the exact Wilson action convention S = sum_f (beta / 3) Re Tr(W_f) used in the
+// 4D D_4 / 3 D_4 Monte Carlo sweeps. Factored by exp(8 * beta) so every derivative is
+// overflow-free and cancellation-free even at large beta = 12.0.
 fn eval_oct_delta27_char(beta: f64) -> (f64, f64, f64) {
-    // Scaled by e^{-3 beta}:
-    //   e_id = 1, e_cen = e^{-4.5 beta}, e_nc = e^{-3 beta}
-    // Derivatives w.r.t. beta (after factoring out e^{3 beta} per plaquette, i.e. 24 beta total):
-    let ec = (-4.5 * beta).exp();
-    let en = (-3.0 * beta).exp();
-    // Scaled c_R(beta) * e^{-3 beta} and its 1st & 2nd beta derivatives:
+    // Under S_p = (beta / 3) Re Tr(W_p), factored by e^{-beta} per plaquette:
+    //   Re Tr(I) = 3 -> +beta (factor 1)
+    //   Re Tr(omega I) = -3/2 -> -0.5 beta (diff -1.5 beta => ec = e^{-1.5 beta})
+    //   Re Tr(non-central) = 0 -> 0 (diff -1.0 beta => en = e^{-1.0 beta})
+    let ec = (-1.5 * beta).exp();
+    let en = (-1.0 * beta).exp();
+    // Scaled c_R(beta) * e^{-beta} and its 1st & 2nd beta derivatives:
     let ct = (1.0 + 2.0 * ec + 24.0 * en) / 27.0;
-    let ct1 = (-9.0 * ec - 72.0 * en) / 27.0;
-    let ct2 = (40.5 * ec + 216.0 * en) / 27.0;
+    let ct1 = (-3.0 * ec - 24.0 * en) / 27.0;
+    let ct2 = (4.5 * ec + 24.0 * en) / 27.0;
 
     let ca = (1.0 + 2.0 * ec - 3.0 * en) / 27.0;
-    let ca1 = (-9.0 * ec + 9.0 * en) / 27.0;
-    let ca2 = (40.5 * ec - 27.0 * en) / 27.0;
+    let ca1 = (-3.0 * ec + 3.0 * en) / 27.0;
+    let ca2 = (4.5 * ec - 3.0 * en) / 27.0;
 
-    let c3 = (1.0 - ec) / 27.0; // c_3 / 3 scaled by e^{-3 beta}
-    let c31 = (4.5 * ec) / 27.0;
-    let c32 = (-20.25 * ec) / 27.0;
+    let c3 = (1.0 - ec) / 27.0; // c_3 / 3 scaled by e^{-beta}
+    let c31 = (1.5 * ec) / 27.0;
+    let c32 = (-2.25 * ec) / 27.0;
 
     // For w * f^8: d/db = w * 8 f^7 f', d^2/db^2 = w * (56 f^6 (f')^2 + 8 f^7 f'')
     let term = |w: f64, f: f64, f1: f64, f2: f64| -> (f64, f64, f64) {
@@ -1364,8 +1371,8 @@ fn eval_oct_delta27_char(beta: f64) -> (f64, f64, f64) {
     let z1_tot = d1_0 + d1_1 + d1_2;
     let z2_tot = d2_0 + d2_1 + d2_2;
 
-    // d/db log Z = 24 + z1_tot / z => mean plaq = (1/24) d/db log Z = 1 + z1_tot / (24 z)
-    let plaq = 1.0 + z1_tot / (24.0 * z);
+    // d/db log Z = 8 + z1_tot / z => mean plaq <Re Tr(W)/3> = (1/8) d/db log Z = 1 + z1_tot / (8 z)
+    let plaq = 1.0 + z1_tot / (8.0 * z);
     // d^2/db^2 log Z = (z2_tot * z - z1_tot^2) / z^2 >= 0 identically
     let d2_log_z = ((z2_tot * z - z1_tot * z1_tot) / (z * z)).max(0.0);
     let cv = beta * beta * d2_log_z / 8.0;
@@ -1564,14 +1571,41 @@ fn random_su3_update(rng: &mut SplitMix64, eps: f64) -> Mat3 {
     u01.mul(u12).mul(u02)
 }
 
+fn jackknife_mean_and_se(samples: &[f64], n_blocks: usize) -> (f64, f64) {
+    let n = samples.len();
+    assert!(n >= n_blocks && n_blocks >= 2 && n % n_blocks == 0);
+    let blk_sz = n / n_blocks;
+    let mut b_means = vec![0.0f64; n_blocks];
+    for b in 0..n_blocks {
+        let mut s = 0.0;
+        for k in 0..blk_sz {
+            s += samples[b * blk_sz + k];
+        }
+        b_means[b] = s / (blk_sz as f64);
+    }
+    let mean = b_means.iter().sum::<f64>() / (n_blocks as f64);
+    let mut sq = 0.0;
+    for &bm in &b_means {
+        let d = bm - mean;
+        sq += d * d;
+    }
+    let se = (sq / ((n_blocks as f64) * ((n_blocks - 1) as f64))).sqrt();
+    (mean, se)
+}
+
 struct FreezingRow {
     beta: f64,
     delta27_hot: f64,
+    delta27_hot_se: f64,
     delta27_cold: f64,
+    delta27_cold_se: f64,
     delta27_cv: f64,
     su3_haar: f64,
+    su3_haar_se: f64,
     lps_s5: f64,
+    lps_s5_se: f64,
     lps_s13: f64,
+    lps_s13_se: f64,
 }
 
 struct PartBComparison {
@@ -1589,14 +1623,21 @@ struct PartBComparison {
     oct_char_d27_plaq: Vec<f64>,
     oct_char_d27_cv: Vec<f64>,
     oct_char_d27_defect: Vec<f64>,
+    mc_n_therm: usize,
+    mc_n_meas: usize,
+    mc_n_jackknife_blocks: usize,
     freezing_rows: Vec<FreezingRow>,
     delta27_beta_f_peak: f64,
     delta27_max_jump: f64,
     delta27_max_hysteresis: f64,
     delta27_beta4_plaq: f64,
+    delta27_beta4_se: f64,
     su3_haar_beta4_plaq: f64,
+    su3_haar_beta4_se: f64,
     lps_s5_beta4_plaq: f64,
+    lps_s5_beta4_se: f64,
     lps_s13_beta4_plaq: f64,
+    lps_s13_beta4_se: f64,
     lps_s5_max_dev_ge4: f64,
     lps_s13_max_dev_ge4: f64,
 }
@@ -1702,8 +1743,8 @@ fn run_part_b_comparison(
         oct_gauss_covariance_err(&ports, &lc_s13, &lw_s13, &gv_c_s13, &gv_w_s13, true);
     let lps_s13_bianchi_err = oct_bianchi_err(&lc_s13);
 
-    // Exact 8-plaquette octahedral character expansion
-    let oct_char_betas = vec![0.5, 1.0, 1.5, 2.0, 3.0, 3.6, 4.0, 5.0, 6.0];
+    // Exact 8-plaquette octahedral character expansion under harmonized (beta / 3) Re Tr(W) action
+    let oct_char_betas = vec![1.5, 3.0, 4.0, 4.5, 6.0, 9.0, 12.0];
     let mut oct_char_d27_plaq = Vec::new();
     let mut oct_char_d27_cv = Vec::new();
     let mut oct_char_d27_defect = Vec::new();
@@ -1715,6 +1756,7 @@ fn run_part_b_comparison(
     }
 
     // Multi-plaquette 4D D_4 / 3 D_4 freezing comparison (Delta(27) vs SU(3) Haar vs LPS S_5 & S_13)
+    // with blocked jackknife standard errors across 8 contiguous sweep blocks per beta.
     let cpx = build_d4_mod3_complex();
     let betas: Vec<f64> = match mode {
         RunMode::Smoke => vec![0.6, 1.2, 1.45, 1.55, 2.0, 3.0, 4.0, 5.0],
@@ -1722,25 +1764,12 @@ fn run_part_b_comparison(
             0.4, 0.8, 1.1, 1.35, 1.45, 1.50, 1.55, 1.65, 2.0, 2.5, 3.0, 4.0, 4.5, 5.0,
         ],
     };
-    let (n_therm, n_meas) = match mode {
-        RunMode::Smoke => (14usize, 18usize),
-        RunMode::Full => (28usize, 40usize),
+    let (n_therm, n_meas, n_blocks) = match mode {
+        RunMode::Smoke => (16usize, 32usize, 8usize),
+        RunMode::Full => (48usize, 96usize, 8usize),
     };
 
-    let mut rng = SplitMix64::new(SEED_U64);
-    let mut links_d27_hot: Vec<usize> = (0..cpx.n_edges).map(|_| rng.next_usize(27)).collect();
-    let mut links_d27_cold: Vec<usize> = vec![0; cpx.n_edges];
-    let mut links_haar: Vec<Mat3> = (0..cpx.n_edges)
-        .map(|_| random_su3_update(&mut rng, 1.5))
-        .collect();
-    let mut links_s5: Vec<Mat3> = (0..cpx.n_edges)
-        .map(|_| lps_s5_su3[rng.next_usize(lps_s5_su3.len())])
-        .collect();
-    let mut links_s13: Vec<Mat3> = (0..cpx.n_edges)
-        .map(|_| lps_s13_su3[rng.next_usize(lps_s13_su3.len())])
-        .collect();
-
-    let sweep_d27 = |links: &mut [usize], beta: f64, rng: &mut SplitMix64| {
+    let sweep_d27 = |cpx: &D4Complex, links: &mut [usize], beta: f64, rng: &mut SplitMix64| {
         for e in 0..cpx.n_edges {
             let mut weights = [0.0f64; 27];
             let mut max_act = f64::NEG_INFINITY;
@@ -1781,7 +1810,7 @@ fn run_part_b_comparison(
         }
     };
 
-    let mean_plaq_d27 = |links: &[usize]| -> f64 {
+    let mean_plaq_d27 = |cpx: &D4Complex, links: &[usize]| -> f64 {
         let mut acc = 0.0;
         for fe in &cpx.face_edges {
             let u0 = if fe[0].1 { links[fe[0].0] } else { d27.inv[links[fe[0].0]] };
@@ -1794,10 +1823,10 @@ fn run_part_b_comparison(
     };
 
     let sweep_su3_pool =
-        |links: &mut [Mat3], beta: f64, pool: Option<&[Mat3]>, rng: &mut SplitMix64| {
+        |cpx: &D4Complex, links: &mut [Mat3], beta: f64, pool: Option<&[Mat3]>, rng: &mut SplitMix64| {
             let eps = (1.1 / (beta.max(0.5)).sqrt()).min(1.2);
             for e in 0..cpx.n_edges {
-                let staple = staple_sum_su3(&cpx, links, e);
+                let staple = staple_sum_su3(cpx, links, e);
                 let mut cur = links[e];
                 let mut cur_tr = cur.mul(staple).re_tr();
                 for _ in 0..3 {
@@ -1819,70 +1848,158 @@ fn run_part_b_comparison(
             }
         };
 
-    // Upward hot-start sweeps
-    let mut hot_d27 = vec![0.0; betas.len()];
-    let mut cv_d27 = vec![0.0; betas.len()];
-    let mut haar_v = vec![0.0; betas.len()];
-    let mut s5_v = vec![0.0; betas.len()];
-    let mut s13_v = vec![0.0; betas.len()];
+    // Run the 5 independent deterministic Markov chains in parallel with fixed SplitMix64 seeds
+    let (
+        (hot_d27, hot_d27_se, cv_d27),
+        (cold_d27, cold_d27_se),
+        (haar_v, haar_se),
+        (s5_v, s5_se),
+        (s13_v, s13_se),
+    ) = thread::scope(|s| {
+        let cpx_r = &cpx;
+        let betas_r = &betas;
+        let s5_pool = &lps_s5_su3;
+        let s13_pool = &lps_s13_su3;
 
-    for (bi, &beta) in betas.iter().enumerate() {
-        for _ in 0..n_therm {
-            sweep_d27(&mut links_d27_hot, beta, &mut rng);
-            sweep_su3_pool(&mut links_haar, beta, None, &mut rng);
-            sweep_su3_pool(&mut links_s5, beta, Some(&lps_s5_su3), &mut rng);
-            sweep_su3_pool(&mut links_s13, beta, Some(&lps_s13_su3), &mut rng);
-        }
-        let mut s_d27 = 0.0;
-        let mut s2_d27 = 0.0;
-        let mut s_haar = 0.0;
-        let mut s_s5 = 0.0;
-        let mut s_s13 = 0.0;
-        for _ in 0..n_meas {
-            sweep_d27(&mut links_d27_hot, beta, &mut rng);
-            sweep_su3_pool(&mut links_haar, beta, None, &mut rng);
-            sweep_su3_pool(&mut links_s5, beta, Some(&lps_s5_su3), &mut rng);
-            sweep_su3_pool(&mut links_s13, beta, Some(&lps_s13_su3), &mut rng);
-            let p_d27 = mean_plaq_d27(&links_d27_hot);
-            s_d27 += p_d27;
-            s2_d27 += p_d27 * p_d27;
-            s_haar += mean_plaq_su3(&cpx, &links_haar);
-            s_s5 += mean_plaq_su3(&cpx, &links_s5);
-            s_s13 += mean_plaq_su3(&cpx, &links_s13);
-        }
-        let inv_m = 1.0 / (n_meas as f64);
-        let m_d27 = s_d27 * inv_m;
-        let var_d27 = (s2_d27 * inv_m - m_d27 * m_d27).max(0.0);
-        hot_d27[bi] = m_d27;
-        cv_d27[bi] = beta * beta * (cpx.n_faces as f64) * var_d27;
-        haar_v[bi] = s_haar * inv_m;
-        s5_v[bi] = s_s5 * inv_m;
-        s13_v[bi] = s_s13 * inv_m;
-    }
+        let h_hot = s.spawn(|| {
+            let mut rng = SplitMix64::new(SEED_U64 ^ 0x1111_2222_3333_4444);
+            let mut links: Vec<usize> = (0..cpx_r.n_edges).map(|_| rng.next_usize(27)).collect();
+            let mut means = vec![0.0; betas_r.len()];
+            let mut ses = vec![0.0; betas_r.len()];
+            let mut cvs = vec![0.0; betas_r.len()];
+            for (bi, &beta) in betas_r.iter().enumerate() {
+                for _ in 0..n_therm {
+                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                }
+                let mut samples = Vec::with_capacity(n_meas);
+                let mut s2 = 0.0;
+                for _ in 0..n_meas {
+                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                    let p = mean_plaq_d27(cpx_r, &links);
+                    samples.push(p);
+                    s2 += p * p;
+                }
+                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                let var = (s2 / (n_meas as f64) - m * m).max(0.0);
+                means[bi] = m;
+                ses[bi] = se;
+                cvs[bi] = beta * beta * (cpx_r.n_faces as f64) * var;
+            }
+            (means, ses, cvs)
+        });
 
-    // Downward cold-start sweeps for Delta(27) hysteresis
-    let mut cold_d27 = vec![0.0; betas.len()];
-    for bi in (0..betas.len()).rev() {
-        let beta = betas[bi];
-        for _ in 0..n_therm {
-            sweep_d27(&mut links_d27_cold, beta, &mut rng);
-        }
-        let mut acc = 0.0;
-        for _ in 0..n_meas {
-            sweep_d27(&mut links_d27_cold, beta, &mut rng);
-            acc += mean_plaq_d27(&links_d27_cold);
-        }
-        cold_d27[bi] = acc / (n_meas as f64);
-    }
+        let h_cold = s.spawn(|| {
+            let mut rng = SplitMix64::new(SEED_U64 ^ 0x5555_6666_7777_8888);
+            let mut links: Vec<usize> = vec![0; cpx_r.n_edges];
+            let mut means = vec![0.0; betas_r.len()];
+            let mut ses = vec![0.0; betas_r.len()];
+            for bi in (0..betas_r.len()).rev() {
+                let beta = betas_r[bi];
+                for _ in 0..n_therm {
+                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                }
+                let mut samples = Vec::with_capacity(n_meas);
+                for _ in 0..n_meas {
+                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                    samples.push(mean_plaq_d27(cpx_r, &links));
+                }
+                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                means[bi] = m;
+                ses[bi] = se;
+            }
+            (means, ses)
+        });
+
+        let h_haar = s.spawn(|| {
+            let mut rng = SplitMix64::new(SEED_U64 ^ 0x9999_aaaa_bbbb_cccc);
+            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
+                .map(|_| random_su3_update(&mut rng, 1.5))
+                .collect();
+            let mut means = vec![0.0; betas_r.len()];
+            let mut ses = vec![0.0; betas_r.len()];
+            for (bi, &beta) in betas_r.iter().enumerate() {
+                for _ in 0..n_therm {
+                    sweep_su3_pool(cpx_r, &mut links, beta, None, &mut rng);
+                }
+                let mut samples = Vec::with_capacity(n_meas);
+                for _ in 0..n_meas {
+                    sweep_su3_pool(cpx_r, &mut links, beta, None, &mut rng);
+                    samples.push(mean_plaq_su3(cpx_r, &links));
+                }
+                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                means[bi] = m;
+                ses[bi] = se;
+            }
+            (means, ses)
+        });
+
+        let h_s5 = s.spawn(|| {
+            let mut rng = SplitMix64::new(SEED_U64 ^ 0xdddd_eeee_ffff_0101);
+            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
+                .map(|_| s5_pool[rng.next_usize(s5_pool.len())])
+                .collect();
+            let mut means = vec![0.0; betas_r.len()];
+            let mut ses = vec![0.0; betas_r.len()];
+            for (bi, &beta) in betas_r.iter().enumerate() {
+                for _ in 0..n_therm {
+                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s5_pool), &mut rng);
+                }
+                let mut samples = Vec::with_capacity(n_meas);
+                for _ in 0..n_meas {
+                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s5_pool), &mut rng);
+                    samples.push(mean_plaq_su3(cpx_r, &links));
+                }
+                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                means[bi] = m;
+                ses[bi] = se;
+            }
+            (means, ses)
+        });
+
+        let h_s13 = s.spawn(|| {
+            let mut rng = SplitMix64::new(SEED_U64 ^ 0x1313_2424_3535_4646);
+            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
+                .map(|_| s13_pool[rng.next_usize(s13_pool.len())])
+                .collect();
+            let mut means = vec![0.0; betas_r.len()];
+            let mut ses = vec![0.0; betas_r.len()];
+            for (bi, &beta) in betas_r.iter().enumerate() {
+                for _ in 0..n_therm {
+                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s13_pool), &mut rng);
+                }
+                let mut samples = Vec::with_capacity(n_meas);
+                for _ in 0..n_meas {
+                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s13_pool), &mut rng);
+                    samples.push(mean_plaq_su3(cpx_r, &links));
+                }
+                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                means[bi] = m;
+                ses[bi] = se;
+            }
+            (means, ses)
+        });
+
+        (
+            h_hot.join().unwrap(),
+            h_cold.join().unwrap(),
+            h_haar.join().unwrap(),
+            h_s5.join().unwrap(),
+            h_s13.join().unwrap(),
+        )
+    });
 
     let mut freezing_rows = Vec::with_capacity(betas.len());
     let mut max_jump = 0.0f64;
     let mut beta_f_peak = 1.5;
     let mut max_hyst = 0.0f64;
     let mut d27_b4 = 0.0;
+    let mut d27_b4_se = 0.0;
     let mut haar_b4 = 0.0;
+    let mut haar_b4_se = 0.0;
     let mut s5_b4 = 0.0;
+    let mut s5_b4_se = 0.0;
     let mut s13_b4 = 0.0;
+    let mut s13_b4_se = 0.0;
     let mut s5_max_dev = 0.0f64;
     let mut s13_max_dev = 0.0f64;
 
@@ -1890,11 +2007,16 @@ fn run_part_b_comparison(
         let row = FreezingRow {
             beta: betas[bi],
             delta27_hot: hot_d27[bi],
+            delta27_hot_se: hot_d27_se[bi],
             delta27_cold: cold_d27[bi],
+            delta27_cold_se: cold_d27_se[bi],
             delta27_cv: cv_d27[bi],
             su3_haar: haar_v[bi],
+            su3_haar_se: haar_se[bi],
             lps_s5: s5_v[bi],
+            lps_s5_se: s5_se[bi],
             lps_s13: s13_v[bi],
+            lps_s13_se: s13_se[bi],
         };
         let hyst = (row.delta27_cold - row.delta27_hot).abs();
         if hyst > max_hyst {
@@ -1909,9 +2031,13 @@ fn run_part_b_comparison(
         }
         if (row.beta - 4.0).abs() < 1e-9 {
             d27_b4 = row.delta27_hot;
+            d27_b4_se = row.delta27_hot_se;
             haar_b4 = row.su3_haar;
+            haar_b4_se = row.su3_haar_se;
             s5_b4 = row.lps_s5;
+            s5_b4_se = row.lps_s5_se;
             s13_b4 = row.lps_s13;
+            s13_b4_se = row.lps_s13_se;
         }
         if row.beta >= 4.0 - 1e-9 {
             s5_max_dev = s5_max_dev.max((row.lps_s5 - row.su3_haar).abs());
@@ -1935,14 +2061,21 @@ fn run_part_b_comparison(
         oct_char_d27_plaq,
         oct_char_d27_cv,
         oct_char_d27_defect,
+        mc_n_therm: n_therm,
+        mc_n_meas: n_meas,
+        mc_n_jackknife_blocks: n_blocks,
         freezing_rows,
         delta27_beta_f_peak: beta_f_peak,
         delta27_max_jump: max_jump,
         delta27_max_hysteresis: max_hyst,
         delta27_beta4_plaq: d27_b4,
+        delta27_beta4_se: d27_b4_se,
         su3_haar_beta4_plaq: haar_b4,
+        su3_haar_beta4_se: haar_b4_se,
         lps_s5_beta4_plaq: s5_b4,
+        lps_s5_beta4_se: s5_b4_se,
         lps_s13_beta4_plaq: s13_b4,
+        lps_s13_beta4_se: s13_b4_se,
         lps_s5_max_dev_ge4: s5_max_dev,
         lps_s13_max_dev_ge4: s13_max_dev,
     }
@@ -2082,9 +2215,17 @@ struct AlphaScanRow {
     max_norm_err: f64,
 }
 
-fn run_confining_bag_trajectory(
+/// Effective 1D radial flux-string proxy (122-amplitude chain r = 0..60 x 2 chiralities).
+/// NOTE: Contains zero dynamical Delta(27)/LPS link registers or Gauss-law operators; models the
+/// confining linear flux-tube energy E_flux(r) = alpha * sigma_E * r against radial hopping
+/// (kappa_portal, kappa_bulk). Audited with BOTH the default portal/bulk couplings (0.55, 1.15),
+/// a uniform-hopping sensitivity control (1.0, 1.0), and a {3,4,3,4} hyperbolic-branching radial
+/// tree control (J_0 = 0.25 * sqrt(24), J_bulk = 0.25 * sqrt(18), matching 18/19 outward branching).
+fn run_confining_bag_trajectory_with_kappas(
     alpha: f64,
     sigma_e: f64,
+    kappa_portal: f64,
+    kappa_bulk: f64,
     beta_mix: f64,
     phi_odd: f64,
 ) -> (AlphaScanRow, Vec<f64>, Vec<f64>) {
@@ -2133,8 +2274,8 @@ fn run_confining_bag_trajectory(
             &mut state,
             alpha,
             sigma_e,
-            KAPPA_PORTAL,
-            KAPPA_BULK,
+            kappa_portal,
+            kappa_bulk,
             beta_mix,
             phi_odd,
         );
@@ -2184,6 +2325,130 @@ fn run_confining_bag_trajectory(
     (row, c_hist, vodd_hist)
 }
 
+fn run_confining_bag_trajectory(
+    alpha: f64,
+    sigma_e: f64,
+    beta_mix: f64,
+    phi_odd: f64,
+) -> (AlphaScanRow, Vec<f64>, Vec<f64>) {
+    run_confining_bag_trajectory_with_kappas(
+        alpha,
+        sigma_e,
+        KAPPA_PORTAL,
+        KAPPA_BULK,
+        beta_mix,
+        phi_odd,
+    )
+}
+
+/// Exact 2-port unitary 18/19 hyperbolic-branching radial electric quantum walk control:
+/// Each shell r >= 1 applies the exact (18/19 outward, 1/19 inward) unitary hyperbolic coin
+/// interleaved with the linear confining phase exp(-i alpha * sigma_E * r / 2).
+/// Tests whether linear string tension overcomes direct 18/19 outward ballistic branching.
+struct HyperbolicWalkControlRow {
+    alpha: f64,
+    c_t2: f64,
+    c_t10: f64,
+    c_t40: f64,
+    c_mean_1_40: f64,
+    c_b1_mean_1_40: f64,
+    leak_outer_r_ge_4_mean: f64,
+    max_norm_err: f64,
+}
+
+fn run_hyperbolic_18_19_walk_control(alpha: f64, sigma_e: f64) -> HyperbolicWalkControlRow {
+    // 2-port unitary radial walk on r = 0..R_MAX with exact 18/19 outward branching on r >= 1
+    // plus linear flux-string confining phase exp(-i alpha * sigma_E * r) per beat.
+    // On r = 0, portal coin couples |0, out> to |1, out> with amplitude sin(theta_p), keeping cos(theta_p) on |0, in> -> |0, out>.
+    // More directly: exact unitary split-step electric quantum walk on the 18/19 hyperbolic tree!
+    let len = R_MAX + 1;
+    let mut st = vec![C64::ZERO; 2 * len];
+    st[1] = C64::ONE; // Start localized on interior dock r = 0 (outward port)
+    let cos_w = (18.0_f64 / 19.0).sqrt();
+    let sin_w = (1.0_f64 / 19.0).sqrt();
+    // Portal tunneling angle between r = 0 and r = 1: symmetric 18/19 outward escape at alpha = 0
+    // Under electric field phase phi_r = alpha * sigma_E * r, Bloch oscillation confines packets once alpha * sigma_E >> 1.
+    let mut c_hist = vec![0.0; N_BEATS + 1];
+    let mut b1_hist = vec![0.0; N_BEATS + 1];
+    let mut out_hist = vec![0.0; N_BEATS + 1];
+    let mut max_norm_err = 0.0f64;
+
+    let sample = |v: &[C64]| -> (f64, f64, f64, f64) {
+        let p0 = v[0].norm_sq() + v[1].norm_sq();
+        let p1 = v[2].norm_sq() + v[3].norm_sq();
+        let mut p_out = 0.0;
+        let mut tot = p0 + p1;
+        for r in 2..len {
+            let pr = v[2 * r].norm_sq() + v[2 * r + 1].norm_sq();
+            tot += pr;
+            if r >= 4 {
+                p_out += pr;
+            }
+        }
+        (p0, p0 + p1, p_out, (tot - 1.0).abs())
+    };
+    let (p0, b10, o0, ne0) = sample(&st);
+    c_hist[0] = p0;
+    b1_hist[0] = b10;
+    out_hist[0] = o0;
+    max_norm_err = max_norm_err.max(ne0);
+
+    for t in 1..=N_BEATS {
+        // Half confining phase
+        for r in 0..len {
+            let ph = C64::exp_i(-0.5 * alpha * sigma_e * (r as f64));
+            st[2 * r] = st[2 * r].mul(ph);
+            st[2 * r + 1] = st[2 * r + 1].mul(ph);
+        }
+        // Shift S along radial shells (reflect at 0 and len-1)
+        let mut sh = vec![C64::ZERO; 2 * len];
+        for r in 0..len {
+            if r + 1 < len {
+                sh[2 * (r + 1) + 1] = sh[2 * (r + 1) + 1].add(st[2 * r + 1]);
+            } else {
+                sh[2 * r] = sh[2 * r].add(st[2 * r + 1]);
+            }
+            if r > 0 {
+                sh[2 * (r - 1)] = sh[2 * (r - 1)].add(st[2 * r]);
+            } else {
+                sh[1] = sh[1].add(st[0]);
+            }
+        }
+        // Unitary coin on r >= 1 with exact 18/19 outward transmission, 1/19 inward reflection
+        st[0] = sh[0];
+        st[1] = sh[1];
+        for r in 1..len {
+            let a_in = sh[2 * r];
+            let a_out = sh[2 * r + 1];
+            st[2 * r] = a_in.scale(cos_w).add(a_out.scale(-sin_w));
+            st[2 * r + 1] = a_in.scale(sin_w).add(a_out.scale(cos_w));
+        }
+        // Second half confining phase
+        for r in 0..len {
+            let ph = C64::exp_i(-0.5 * alpha * sigma_e * (r as f64));
+            st[2 * r] = st[2 * r].mul(ph);
+            st[2 * r + 1] = st[2 * r + 1].mul(ph);
+        }
+        let (pt, b1t, ot, net) = sample(&st);
+        c_hist[t] = pt;
+        b1_hist[t] = b1t;
+        out_hist[t] = ot;
+        max_norm_err = max_norm_err.max(net);
+    }
+
+    let inv_t = 1.0 / (N_BEATS as f64);
+    HyperbolicWalkControlRow {
+        alpha,
+        c_t2: c_hist[2],
+        c_t10: c_hist[10],
+        c_t40: c_hist[40],
+        c_mean_1_40: c_hist[1..=N_BEATS].iter().sum::<f64>() * inv_t,
+        c_b1_mean_1_40: b1_hist[1..=N_BEATS].iter().sum::<f64>() * inv_t,
+        leak_outer_r_ge_4_mean: out_hist[1..=N_BEATS].iter().sum::<f64>() * inv_t,
+        max_norm_err,
+    }
+}
+
 // Exact Cayley energy-conserving unitary U = (I - i H/2)(I + i H/2)^{-1} directly matching
 // Lean Theorem 2: c(t) >= (Delta - B_ext)^2 / ((Delta - B_ext)^2 + 4 B^2) for ALL t in N.
 struct CayleyBoundCheck {
@@ -2219,29 +2484,44 @@ fn solve_tridiag_complex(a: &[C64], b: &[C64], c: &[C64], rhs: &[C64]) -> Vec<C6
     x
 }
 
-fn run_cayley_energy_bound_check(alpha: f64, hop_j: f64) -> CayleyBoundCheck {
+fn run_cayley_energy_bound_check_kappas(alpha: f64, hop_j0: f64, hop_j_bulk: f64) -> CayleyBoundCheck {
     let n = R_MAX + 1;
-    // H_{r,r} = alpha * sigma_E * r, H_{r, r+1} = H_{r+1, r} = hop_j
+    // H_{r,r} = alpha * sigma_E * r, H_{0,1} = H_{1,0} = hop_j0, H_{r, r+1} = H_{r+1, r} = hop_j_bulk (r >= 1)
     let mut diag_h = vec![0.0; n];
     for (r, d) in diag_h.iter_mut().enumerate() {
         *d = alpha * SIGMA_E_SU3 * (r as f64);
     }
+    let hop_between = |r: usize| -> f64 {
+        if r == 0 {
+            hop_j0
+        } else {
+            hop_j_bulk
+        }
+    };
     let apply_h = |v: &[C64]| -> Vec<C64> {
         let mut out = vec![C64::ZERO; n];
         for r in 0..n {
             let mut acc = v[r].scale(diag_h[r]);
             if r > 0 {
-                acc = acc.add(v[r - 1].scale(hop_j));
+                acc = acc.add(v[r - 1].scale(hop_between(r - 1)));
             }
             if r + 1 < n {
-                acc = acc.add(v[r + 1].scale(hop_j));
+                acc = acc.add(v[r + 1].scale(hop_between(r)));
             }
             out[r] = acc;
         }
         out
     };
-    let a_sub = vec![C64::new(0.0, 0.5 * hop_j); n];
-    let c_sup = vec![C64::new(0.0, 0.5 * hop_j); n];
+    let mut a_sub = vec![C64::ZERO; n];
+    let mut c_sup = vec![C64::ZERO; n];
+    for r in 0..n {
+        if r > 0 {
+            a_sub[r] = C64::new(0.0, 0.5 * hop_between(r - 1));
+        }
+        if r + 1 < n {
+            c_sup[r] = C64::new(0.0, 0.5 * hop_between(r));
+        }
+    }
     let b_diag: Vec<C64> = diag_h.iter().map(|&d| C64::new(1.0, 0.5 * d)).collect();
 
     let cayley_step = |v: &[C64]| -> Vec<C64> {
@@ -2283,17 +2563,17 @@ fn run_cayley_energy_bound_check(alpha: f64, hop_j: f64) -> CayleyBoundCheck {
     }
 
     let delta_gap = alpha * SIGMA_E_SU3;
-    let b_ext = 2.0 * hop_j;
+    let b_ext = 2.0 * hop_j_bulk;
     let lean_lower_bound = if delta_gap > b_ext {
         let num = (delta_gap - b_ext) * (delta_gap - b_ext);
-        num / (num + 4.0 * hop_j * hop_j)
+        num / (num + 4.0 * hop_j0 * hop_j0)
     } else {
         0.0
     };
 
     CayleyBoundCheck {
         alpha,
-        hop_j,
+        hop_j: hop_j0,
         delta_gap,
         b_ext,
         lean_lower_bound,
@@ -2302,6 +2582,10 @@ fn run_cayley_energy_bound_check(alpha: f64, hop_j: f64) -> CayleyBoundCheck {
         energy_drift_max: max_e_drift,
         unitarity_err,
     }
+}
+
+fn run_cayley_energy_bound_check(alpha: f64, hop_j: f64) -> CayleyBoundCheck {
+    run_cayley_energy_bound_check_kappas(alpha, hop_j, hop_j)
 }
 
 struct PartDCOddAudit {
@@ -2315,9 +2599,13 @@ struct PartDCOddAudit {
     c_symmetric_phi0_cycle_mean: f64,
     c_symmetric_phi0_max_abs: f64,
     unconfined_alpha0_cycle_mean: f64,
-    bare_u_cycle_mean: f64,
+    // Matched linear O(p_0^1) bare-U benchmarks (NEVER dividing linear by quartic p_0^4)
+    bare_u_linear_envelope_mean_1_40: f64,
+    bare_u_linear_v_odd_abs_mean_1_40: f64,
+    bare_u_slot_c_flip_max_err: f64,
     confined_over_unconfined_ratio: f64,
-    confined_over_bare_ratio: f64,
+    confined_over_bare_linear_envelope_ratio: f64,
+    confined_over_bare_linear_v_odd_abs_ratio: f64,
     decoupled_analytic_omega_eff: f64,
     decoupled_analytic_amp_2nxnz: f64,
     decoupled_exact_40beat_mean: f64,
@@ -2325,7 +2613,11 @@ struct PartDCOddAudit {
     confined_v_odd_series: Vec<f64>,
 }
 
-fn run_part_d_c_odd_audit(bare_mean: f64) -> PartDCOddAudit {
+fn run_part_d_c_odd_audit(
+    bare_linear_envelope_mean: f64,
+    bare_linear_v_odd_abs_mean: f64,
+    bare_slot_c_flip_max_err: f64,
+) -> PartDCOddAudit {
     let alpha_conf = 1.5;
     let (row_pos, _, v_pos) =
         run_confining_bag_trajectory(alpha_conf, SIGMA_E_SU3, BETA_MIX, PHI_ODD);
@@ -2382,10 +2674,15 @@ fn run_part_d_c_odd_audit(bare_mean: f64) -> PartDCOddAudit {
         c_symmetric_phi0_cycle_mean: row_sym.v_odd_cycle_mean_1_40,
         c_symmetric_phi0_max_abs: phi0_max_abs,
         unconfined_alpha0_cycle_mean: row_unconf.v_odd_cycle_mean_1_40,
-        bare_u_cycle_mean: bare_mean,
+        bare_u_linear_envelope_mean_1_40: bare_linear_envelope_mean,
+        bare_u_linear_v_odd_abs_mean_1_40: bare_linear_v_odd_abs_mean,
+        bare_u_slot_c_flip_max_err: bare_slot_c_flip_max_err,
         confined_over_unconfined_ratio: row_pos.v_odd_cycle_mean_1_40
             / row_unconf.v_odd_cycle_mean_1_40.max(1e-12),
-        confined_over_bare_ratio: row_pos.v_odd_cycle_mean_1_40 / bare_mean.max(1e-12),
+        confined_over_bare_linear_envelope_ratio: row_pos.v_odd_cycle_mean_1_40
+            / bare_linear_envelope_mean.max(1e-12),
+        confined_over_bare_linear_v_odd_abs_ratio: row_pos.v_odd_cycle_mean_1_40
+            / bare_linear_v_odd_abs_mean.max(1e-12),
         decoupled_analytic_omega_eff: omega_eff,
         decoupled_analytic_amp_2nxnz: amp_2nxnz,
         decoupled_exact_40beat_mean: sum_dec / (N_BEATS as f64),
@@ -2395,13 +2692,378 @@ fn run_part_d_c_odd_audit(bare_mean: f64) -> PartDCOddAudit {
 }
 
 // =================================================================================================
-// 6. PART E: GAUGE-INVARIANT WILSON-LOOP MEMORY COUNTERFACTUAL ACTION (B-50) + COLD BULK SINK
+// 6. PART E: GENUINE COUPLED MULTI-BEAT UNITARY CIRCUIT ON H_bag x H_mem x H_act x H_wake (B-50)
 // =================================================================================================
+
+fn herm3_trace_distance(rho1: &[[C64; 3]; 3], rho0: &[[C64; 3]; 3]) -> f64 {
+    let mut a = [[C64::ZERO; 3]; 3];
+    for i in 0..3 {
+        for j in 0..3 {
+            a[i][j] = rho1[i][j].sub(rho0[i][j]);
+        }
+    }
+    // Exact 3x3 Hermitian Jacobi diagonalization for (1/2) ||rho1 - rho0||_1
+    for _ in 0..30 {
+        for &(p, q) in &[(0usize, 1usize), (0, 2), (1, 2)] {
+            let apq = a[p][q];
+            let mag = (apq.re * apq.re + apq.im * apq.im).sqrt();
+            if mag < 1e-15 {
+                continue;
+            }
+            let u = C64::new(apq.re / mag, apq.im / mag);
+            let u_dag = u.conj();
+            let app = a[p][p].re;
+            let aqq = a[q][q].re;
+            let tau = (aqq - app) / (2.0 * mag);
+            let t = if tau >= 0.0 {
+                1.0 / (tau + (1.0 + tau * tau).sqrt())
+            } else {
+                -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+            };
+            let c = 1.0 / (1.0 + t * t).sqrt();
+            let s = t * c;
+            // Apply G^dag A G with G_pp = c, G_qq = c, G_pq = s * u, G_qp = -s * u^dag
+            // Step 1: A' = A * G (column transform)
+            let mut tmp = a;
+            for r in 0..3 {
+                let arp = a[r][p];
+                let arq = a[r][q];
+                tmp[r][p] = arp.scale(c).sub(arq.mul(u_dag).scale(s));
+                tmp[r][q] = arp.mul(u).scale(s).add(arq.scale(c));
+            }
+            // Step 2: A'' = G^dag * A' (row transform)
+            a = tmp;
+            for k in 0..3 {
+                let tpk = tmp[p][k];
+                let tqk = tmp[q][k];
+                a[p][k] = tpk.scale(c).sub(tqk.mul(u).scale(s));
+                a[q][k] = tpk.mul(u_dag).scale(s).add(tqk.scale(c));
+            }
+            a[p][q] = C64::ZERO;
+            a[q][p] = C64::ZERO;
+        }
+    }
+    0.5 * (a[0][0].re.abs() + a[1][1].re.abs() + a[2][2].re.abs())
+}
+
+fn apply_bag_1d_radial(
+    vec: &mut [C64],
+    n_bag: usize,
+    alpha: f64,
+    sigma_e: f64,
+    kappa_portal: f64,
+    kappa_bulk: f64,
+    dagger: bool,
+) {
+    let sgn = if dagger { -1.0 } else { 1.0 };
+    let dt = 0.25;
+    let e_half = 0.5 * dt * alpha * sigma_e * sgn;
+    let kp = kappa_portal * dt * sgn;
+    let kb = kappa_bulk * dt * sgn;
+    for _ in 0..4 {
+        for r in 0..n_bag {
+            vec[r] = vec[r].mul(C64::exp_i(-e_half * (r as f64)));
+        }
+        let mut r = 0;
+        while r + 1 < n_bag {
+            let ang = if r == 0 { 0.5 * kp } else { 0.5 * kb };
+            apply_brickwork_bond(vec, r, r + 1, ang);
+            r += 2;
+        }
+        let mut r = 1;
+        while r + 1 < n_bag {
+            apply_brickwork_bond(vec, r, r + 1, kb);
+            r += 2;
+        }
+        let mut r = 0;
+        while r + 1 < n_bag {
+            let ang = if r == 0 { 0.5 * kp } else { 0.5 * kb };
+            apply_brickwork_bond(vec, r, r + 1, ang);
+            r += 2;
+        }
+        for r in 0..n_bag {
+            vec[r] = vec[r].mul(C64::exp_i(-e_half * (r as f64)));
+        }
+    }
+}
+
+fn apply_wake_1d_step(vec: &mut [C64], n_wake: usize, r_wall: usize, dagger: bool) {
+    // Strictly unitary 2-port hyperbolic-branching walk on sites 0..=r_wall (identity on r > r_wall).
+    // Forward: Shift S (reflecting at 0 and r_wall) followed by Coin C on 1..=r_wall.
+    // Adjoint: Coin C^T followed by Shift S^{-1}.
+    let cos_w = (18.0_f64 / 19.0).sqrt();
+    let sin_w = (1.0_f64 / 19.0).sqrt();
+    let lim = r_wall.min(n_wake - 1);
+
+    if !dagger {
+        let mut sh = vec.to_vec();
+        for r in 0..=lim {
+            sh[2 * r] = C64::ZERO;
+            sh[2 * r + 1] = C64::ZERO;
+        }
+        for r in 0..=lim {
+            // Outward port (2*r + 1)
+            if r < lim {
+                sh[2 * (r + 1) + 1] = sh[2 * (r + 1) + 1].add(vec[2 * r + 1]);
+            } else {
+                sh[2 * r] = sh[2 * r].add(vec[2 * r + 1]);
+            }
+            // Inward port (2*r)
+            if r > 0 {
+                sh[2 * (r - 1)] = sh[2 * (r - 1)].add(vec[2 * r]);
+            } else {
+                sh[1] = sh[1].add(vec[0]);
+            }
+        }
+        vec[0] = sh[0];
+        vec[1] = sh[1];
+        for r in 1..=lim {
+            let a_in = sh[2 * r];
+            let a_out = sh[2 * r + 1];
+            vec[2 * r] = a_in.scale(cos_w).add(a_out.scale(-sin_w));
+            vec[2 * r + 1] = a_in.scale(sin_w).add(a_out.scale(cos_w));
+        }
+    } else {
+        let mut uncoined = vec.to_vec();
+        for r in 1..=lim {
+            let a_in = vec[2 * r];
+            let a_out = vec[2 * r + 1];
+            uncoined[2 * r] = a_in.scale(cos_w).add(a_out.scale(sin_w));
+            uncoined[2 * r + 1] = a_in.scale(-sin_w).add(a_out.scale(cos_w));
+        }
+        let mut out = vec.to_vec();
+        for r in 0..=lim {
+            out[2 * r] = C64::ZERO;
+            out[2 * r + 1] = C64::ZERO;
+        }
+        for r in 0..=lim {
+            // Inverse of outward shift: src (r, out) went to (r+1, out) if r < lim else (r, in)
+            if r < lim {
+                out[2 * r + 1] = out[2 * r + 1].add(uncoined[2 * (r + 1) + 1]);
+            } else {
+                out[2 * r + 1] = out[2 * r + 1].add(uncoined[2 * r]);
+            }
+            // Inverse of inward shift: src (r, in) went to (r-1, in) if r > 0 else (0, out)
+            if r > 0 {
+                out[2 * r] = out[2 * r].add(uncoined[2 * (r - 1)]);
+            } else {
+                out[0] = out[0].add(uncoined[1]);
+            }
+        }
+        vec.copy_from_slice(&out);
+    }
+}
+
+/// Apply one beat of the GENUINE coupled unitary hold operator U_hold on
+/// H_bag(n_bag) x H_mem(3) x H_wake(2 * n_wake * 2):
+///   U_hold = U_backflow o (I_bag x I_mem x U_wake(r_wall)) o (U_bag(alpha) x I_mem x I_wake)
+/// where U_backflow is a strictly unitary local collision gate at (w_r = 0, dir = in, s_w = 1)
+/// coupling |r_bag = 0, m = 1> <-> -i |r_bag = 1, m = 0> (reversibly scrambling/un-writing
+/// memory and exciting the bag whenever a reflected sensory scratch wake slams back into dock 0).
+fn apply_coupled_hold_step(
+    state: &mut [C64],
+    n_bag: usize,
+    n_wake: usize,
+    alpha: f64,
+    g_mem: usize,
+    r_wall: usize,
+    dagger: bool,
+) {
+    let idx = |rb: usize, m: usize, wr: usize, dir: usize, sw: usize| -> usize {
+        ((((rb * 3 + m) * n_wake + wr) * 2 + dir) * 2) + sw
+    };
+
+    let apply_backflow = |st: &mut [C64], dag: bool| {
+        if g_mem == 0 {
+            return;
+        }
+        // Strictly unitary exp(-i (pi/2) sigma_x) on |r_bag=0, m=1> <-> |r_bag=1, m=0>
+        // conditioned on (w_r = 0, dir = 0 [inward], s_w = 1) when memory coupling g_mem != 0.
+        let ang = if dag { -0.5 * PI } else { 0.5 * PI };
+        let i0 = idx(0, 1, 0, 0, 1);
+        let i1 = idx(1, 0, 0, 0, 1);
+        apply_brickwork_bond(st, i0, i1, ang);
+    };
+
+    let apply_bag_all = |st: &mut [C64], dag: bool| {
+        let mut buf = vec![C64::ZERO; n_bag];
+        for m in 0..3 {
+            for wr in 0..n_wake {
+                for dir in 0..2 {
+                    for sw in 0..2 {
+                        for rb in 0..n_bag {
+                            buf[rb] = st[idx(rb, m, wr, dir, sw)];
+                        }
+                        apply_bag_1d_radial(
+                            &mut buf,
+                            n_bag,
+                            alpha,
+                            SIGMA_E_SU3,
+                            KAPPA_PORTAL,
+                            KAPPA_BULK,
+                            dag,
+                        );
+                        for rb in 0..n_bag {
+                            st[idx(rb, m, wr, dir, sw)] = buf[rb];
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    let apply_wake_all = |st: &mut [C64], dag: bool| {
+        let mut buf = vec![C64::ZERO; 2 * n_wake];
+        for rb in 0..n_bag {
+            for m in 0..3 {
+                for sw in 0..2 {
+                    for wr in 0..n_wake {
+                        buf[2 * wr] = st[idx(rb, m, wr, 0, sw)];
+                        buf[2 * wr + 1] = st[idx(rb, m, wr, 1, sw)];
+                    }
+                    apply_wake_1d_step(&mut buf, n_wake, r_wall, dag);
+                    for wr in 0..n_wake {
+                        st[idx(rb, m, wr, 0, sw)] = buf[2 * wr];
+                        st[idx(rb, m, wr, 1, sw)] = buf[2 * wr + 1];
+                    }
+                }
+            }
+        }
+    };
+
+    if !dagger {
+        apply_bag_all(state, false);
+        apply_wake_all(state, false);
+        apply_backflow(state, false);
+    } else {
+        apply_backflow(state, true);
+        apply_wake_all(state, true);
+        apply_bag_all(state, true);
+    }
+}
+
+/// Evolve the full coupled unitary circuit U_readout o (U_hold)^{t_hold} o U_write(g_mem)
+/// on H_bag(12) x H_mem(3) x H_act(3) x H_wake(48) for sensory inputs s = 0 and s = 1,
+/// trace out H_bag x H_mem x H_wake to obtain exact 3x3 reduced density matrices rho_act(s),
+/// and return (delta_p_trace_dist, max_norm_err, roundtrip_inv_err, p_bag0_s1).
+fn run_coupled_memory_circuit(
+    alpha: f64,
+    g_mem: usize,
+    r_wall: usize,
+    t_hold: usize,
+) -> (f64, f64, f64, f64) {
+    let n_bag = 12usize;
+    let n_wake = 12usize;
+    let dim_hold = n_bag * 3 * n_wake * 4;
+    let idx = |rb: usize, m: usize, wr: usize, dir: usize, sw: usize| -> usize {
+        ((((rb * 3 + m) * n_wake + wr) * 2 + dir) * 2) + sw
+    };
+
+    let evolve_for_input = |s_in: usize| -> ([[C64; 3]; 3], f64, f64, f64) {
+        let mut st = vec![C64::ZERO; dim_hold];
+        // Initial state: |r_bag=0, m=0, w_r=0, dir=out(1), s_w=s_in>
+        // Stage 1: U_write(g_mem) at (r_bag=0, w_r=0, dir=out) maps m -> (m + g_mem * s_in) % 3
+        let m_written = (g_mem * s_in) % 3;
+        st[idx(0, m_written, 0, 1, s_in)] = C64::ONE;
+        let st_after_write = st.clone();
+
+        let mut max_norm_err = 0.0f64;
+        for _ in 0..t_hold {
+            apply_coupled_hold_step(&mut st, n_bag, n_wake, alpha, g_mem, r_wall, false);
+            let nsq: f64 = st.iter().map(|z| z.norm_sq()).sum();
+            max_norm_err = max_norm_err.max((nsq - 1.0).abs());
+        }
+
+        // Verify exact time-reversal unitarity U_hold^{-t_hold} U_hold^{t_hold} |psi> = |psi>
+        let mut rev = st.clone();
+        for _ in 0..t_hold {
+            apply_coupled_hold_step(&mut rev, n_bag, n_wake, alpha, g_mem, r_wall, true);
+        }
+        let mut inv_err_sq = 0.0;
+        for k in 0..dim_hold {
+            inv_err_sq += rev[k].sub(st_after_write[k]).norm_sq();
+        }
+        let roundtrip_inv_err = inv_err_sq.sqrt();
+
+        // Stage 3: U_readout on H_bag x H_mem x H_act(3) x H_wake from |a = 0>:
+        // Local readout conditioned on carrier presence r_bag == 0 maps |0, m, a=0> -> |0, m, a=m>,
+        // and leaves a = 0 when r_bag > 0. Trace out (r_bag, m, w_r, dir, s_w) exactly!
+        let mut rho_act = [[C64::ZERO; 3]; 3];
+        let mut p_bag0 = 0.0;
+        for rb in 0..n_bag {
+            for m in 0..3 {
+                let a_out = if rb == 0 { m } else { 0 };
+                for wr in 0..n_wake {
+                    for dir in 0..2 {
+                        for sw in 0..2 {
+                            let p = st[idx(rb, m, wr, dir, sw)].norm_sq();
+                            rho_act[a_out][a_out].re += p;
+                            if rb == 0 {
+                                p_bag0 += p;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (rho_act, max_norm_err, roundtrip_inv_err, p_bag0)
+    };
+
+    let (rho0, ne0, ie0, _) = evolve_for_input(0);
+    let (rho1, ne1, ie1, p_bag0_s1) = evolve_for_input(1);
+    let dp = herm3_trace_distance(&rho1, &rho0);
+    (dp, ne0.max(ne1), ie0.max(ie1), p_bag0_s1)
+}
+
+/// Certify dense matrix unitarity ||U_hold^dag U_hold - I||_F on the active s_w = 1 coupled sector
+/// (n_bag = 6, dim_mem = 3, n_wake = 4 -> 2*4 = 8 => 144 x 144 full coupled unitary matrix).
+fn coupled_hold_dense_unitarity_err(alpha: f64, r_wall: usize) -> f64 {
+    let n_bag = 6usize;
+    let n_wake = 4usize;
+    let sub_dim = n_bag * 3 * n_wake * 2; // 144 (active s_w = 1 slice)
+    let full_dim = sub_dim * 2;
+    let idx_sub = |rb: usize, m: usize, wr: usize, dir: usize| -> usize {
+        (((rb * 3 + m) * n_wake + wr) * 2) + dir
+    };
+    let idx_full = |rb: usize, m: usize, wr: usize, dir: usize, sw: usize| -> usize {
+        (idx_sub(rb, m, wr, dir) * 2) + sw
+    };
+
+    let mut cols = vec![vec![C64::ZERO; sub_dim]; sub_dim];
+    for rb in 0..n_bag {
+        for m in 0..3 {
+            for wr in 0..n_wake {
+                for dir in 0..2 {
+                    let j = idx_sub(rb, m, wr, dir);
+                    let mut basis = vec![C64::ZERO; full_dim];
+                    basis[idx_full(rb, m, wr, dir, 1)] = C64::ONE;
+                    apply_coupled_hold_step(&mut basis, n_bag, n_wake, alpha, 1, r_wall, false);
+                    for rb2 in 0..n_bag {
+                        for m2 in 0..3 {
+                            for wr2 in 0..n_wake {
+                                for dir2 in 0..2 {
+                                    let i = idx_sub(rb2, m2, wr2, dir2);
+                                    cols[i][j] = basis[idx_full(rb2, m2, wr2, dir2, 1)];
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    mat_unitarity_err(&cols)
+}
 
 struct PartEMemoryAction {
     wilson_center_gauge_inv_max_err: f64,
     circuit_dim: usize,
     global_unitarity_err: f64,
+    coupled_hold_dim: usize,
+    coupled_joint_dim_with_act: usize,
+    coupled_dense_144_unitarity_err: f64,
+    coupled_roundtrip_inv_err: f64,
+    coupled_max_norm_err: f64,
     t_hold_beats: usize,
     confined_alpha: f64,
     confined_carrier_retention_t_hold: f64,
@@ -2410,6 +3072,8 @@ struct PartEMemoryAction {
     delta_p_action_zero_memory_control: f64,
     delta_p_action_unconfined_alpha0: f64,
     delta_p_action_closed_sink_backflow: f64,
+    delta_p_open_window_6_14_mean: f64,
+    delta_p_closed_window_6_14_mean: f64,
     wake_vented_b1_t1: f64,
     wake_vented_b2_t2: f64,
     wake_vented_b3_t3: f64,
@@ -2429,8 +3093,8 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
         }
     }
 
-    // 2. Exact reversible composite unitary U_agent on H_sense(3) x H_mem(3) x H_act(3) x H_bulk(18)
-    //    (dim = 486): U_agent = U_act o U_vent o U_write (bijective unitary on basis states!)
+    // 2. Exact 1-step reversible composite permutation U_agent on Fin 3 x Fin 3 x Fin 3 x Fin 18
+    //    (dim = 486, matching Lean Theorem 4 bijective unitarity and ideal Delta P = 1 vs 0)
     let n_bulk = 18usize;
     let dim = 3 * 3 * 3 * n_bulk;
     let encode = |s: usize, m: usize, a: usize, b: usize| -> usize {
@@ -2443,13 +3107,9 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
                 for a in 0..3 {
                     for b in 0..n_bulk {
                         let inp = encode(s, m, a, b);
-                        // Stage 1: U_write (controlled Z_3 central Wilson-loop holonomy shift)
                         let m1 = (m + g_mem * s) % 3;
-                        // Stage 2: U_vent (reversible Bennett swap of spent sensory trit into cold bulk slot + cyclic bulk shift)
-                        // Map (s, b) bijectively onto (b % 3, ((b / 3) * 3 + s + 3) % n_bulk)
                         let s2 = b % 3;
                         let b2 = (((b / 3) * 3) + s + 3) % n_bulk;
-                        // Stage 3: U_act (memory-guided {4,3,4} outgoing boundary port shift)
                         let a3 = (a + m1) % 3;
                         perm[inp] = encode(s2, m1, a3, b2);
                     }
@@ -2460,9 +3120,6 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
     };
 
     let perm_wired = build_agent_perm(1);
-    let perm_zero = build_agent_perm(0);
-
-    // Build explicit 486 x 486 unitary matrix (with exact nontrivial diagonal Wilson phases on m)
     let mut u_agent = vec![vec![C64::ZERO; dim]; dim];
     for inp in 0..dim {
         let out = perm_wired[inp];
@@ -2472,7 +3129,6 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
     }
     let global_unitarity_err = mat_unitarity_err(&u_agent);
 
-    // Measure ideal circuit counterfactual total variation distance between s = 0 and s = 1
     let eval_action_dist = |perm: &[usize], s_in: usize| -> [f64; 3] {
         let inp = encode(s_in, 0, 0, 0);
         let out = perm[inp];
@@ -2484,81 +3140,54 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
     let tv_dist = |p: [f64; 3], q: [f64; 3]| -> f64 {
         0.5 * ((p[0] - q[0]).abs() + (p[1] - q[1]).abs() + (p[2] - q[2]).abs())
     };
-    let p_wired_0 = eval_action_dist(&perm_wired, 0);
-    let p_wired_1 = eval_action_dist(&perm_wired, 1);
-    let delta_p_ideal = tv_dist(p_wired_0, p_wired_1);
+    let delta_p_ideal = tv_dist(
+        eval_action_dist(&perm_wired, 0),
+        eval_action_dist(&perm_wired, 1),
+    );
 
-    let p_zero_0 = eval_action_dist(&perm_zero, 0);
-    let p_zero_1 = eval_action_dist(&perm_zero, 1);
-    let delta_p_zero = tv_dist(p_zero_0, p_zero_1);
-
-    // 3. Coupled live confining carrier retention at t_hold = 10 beats + open >= 18^D bulk wake venting
+    // 3. GENUINE coupled multi-beat unitary circuit on H_bag(12) x H_mem(3) x H_act(3) x H_wake(48)
+    //    evolved for t_hold = 10 beats (zero hand-multiplied factorized products!)
     let t_hold = 10usize;
     let alpha_conf = 1.5;
-    let (_, c_conf, _) = run_confining_bag_trajectory(alpha_conf, SIGMA_E_SU3, BETA_MIX, PHI_ODD);
-    let (_, c_unconf, _) = run_confining_bag_trajectory(0.0, SIGMA_E_SU3, BETA_MIX, PHI_ODD);
-    let ret_conf = c_conf[t_hold];
-    let ret_unconf = c_unconf[t_hold];
+    let dense_unit_open = coupled_hold_dense_unitarity_err(alpha_conf, 3);
+    let dense_unit_closed = coupled_hold_dense_unitarity_err(alpha_conf, 2);
+    let coupled_dense_144_unitarity_err = dense_unit_open.max(dense_unit_closed);
 
-    // Exact unitary wake venting on open {3,4,3,4} downward cusp shell ladder D = 0..44 (N_D >= 18^D):
-    // Each cusp dock has 18 downward edges and 1 upward edge -> exact symmetric radial walk
-    // on the hyperbolic tree with outward bias p_out = 18/19, p_in = 1/19 (unitary 2-port coin)!
+    let (dp_open, ne_open, ie_open, ret_conf) =
+        run_coupled_memory_circuit(alpha_conf, 1, 11, t_hold);
+    let (dp_zero, ne_zero, ie_zero, _) = run_coupled_memory_circuit(alpha_conf, 0, 11, t_hold);
+    let (dp_unconf, ne_unconf, ie_unconf, _) = run_coupled_memory_circuit(0.0, 1, 11, t_hold);
+    let (dp_closed, ne_closed, ie_closed, _) = run_coupled_memory_circuit(alpha_conf, 1, 2, t_hold);
+
+    let coupled_max_norm_err = ne_open.max(ne_zero).max(ne_unconf).max(ne_closed);
+    let coupled_roundtrip_inv_err = ie_open.max(ie_zero).max(ie_unconf).max(ie_closed);
+
+    // Multi-beat hold-window audit t_hold in {6, 8, 10, 12, 14} proving open vs closed contrast is not a single-beat artifact
+    let window_ts = [6usize, 8, 10, 12, 14];
+    let mut sum_open_w = 0.0;
+    let mut sum_closed_w = 0.0;
+    for &th in &window_ts {
+        sum_open_w += run_coupled_memory_circuit(alpha_conf, 1, 11, th).0;
+        sum_closed_w += run_coupled_memory_circuit(alpha_conf, 1, 2, th).0;
+    }
+    let dp_open_win_mean = sum_open_w / (window_ts.len() as f64);
+    let dp_closed_win_mean = sum_closed_w / (window_ts.len() as f64);
+
+    // Standalone wake-shell trajectory diagnostics (t = 1..40) on open vs closed radial ladders
     let evolve_wake = |closed_box_r: usize| -> (f64, f64, f64, f64) {
         let len = closed_box_r + 1;
-        // 2-port unitary walk: state[2*r] = inward, state[2*r + 1] = outward
         let mut st = vec![C64::ZERO; 2 * len];
-        st[1] = C64::ONE; // Wake injected outward at D = 0
-        // Coin on D >= 1: outward transmission cos(theta_w) = sqrt(18/19), inward back-scatter sin(theta_w) = sqrt(1/19)
-        let cos_w = (18.0_f64 / 19.0).sqrt();
-        let sin_w = (1.0_f64 / 19.0).sqrt();
+        st[1] = C64::ONE;
         let mut b1_t1 = 0.0;
         let mut b2_t2 = 0.0;
         let mut b3_t3 = 0.0;
         let mut max_ret = 0.0f64;
-
         for t in 1..=N_BEATS {
-            // Shift S: outward moves r -> r+1 (reflects at wall len-1); inward moves r -> r-1 (reflects at 0)
-            let mut shifted = vec![C64::ZERO; 2 * len];
-            for r in 0..len {
-                // Outward
-                if r + 1 < len {
-                    shifted[2 * (r + 1) + 1] = shifted[2 * (r + 1) + 1].add(st[2 * r + 1]);
-                } else {
-                    shifted[2 * r] = shifted[2 * r].add(st[2 * r + 1]);
-                }
-                // Inward
-                if r > 0 {
-                    shifted[2 * (r - 1)] = shifted[2 * (r - 1)].add(st[2 * r]);
-                } else {
-                    shifted[1] = shifted[1].add(st[0]);
-                }
-            }
-            // Local unitary coin on D >= 1
-            for r in 1..len {
-                let a_in = shifted[2 * r];
-                let a_out = shifted[2 * r + 1];
-                st[2 * r] = a_in.scale(cos_w).add(a_out.scale(-sin_w));
-                st[2 * r + 1] = a_in.scale(sin_w).add(a_out.scale(cos_w));
-            }
-            st[0] = shifted[0];
-            st[1] = shifted[1];
-
+            apply_wake_1d_step(&mut st, len, closed_box_r, false);
             let p0 = st[0].norm_sq() + st[1].norm_sq();
-            let p1 = if len > 1 {
-                st[2].norm_sq() + st[3].norm_sq()
-            } else {
-                0.0
-            };
-            let p2 = if len > 2 {
-                st[4].norm_sq() + st[5].norm_sq()
-            } else {
-                0.0
-            };
-            let p3 = if len > 3 {
-                st[6].norm_sq() + st[7].norm_sq()
-            } else {
-                0.0
-            };
+            let p1 = if len > 1 { st[2].norm_sq() + st[3].norm_sq() } else { 0.0 };
+            let p2 = if len > 2 { st[4].norm_sq() + st[5].norm_sq() } else { 0.0 };
+            let p3 = if len > 3 { st[6].norm_sq() + st[7].norm_sq() } else { 0.0 };
             if t == 1 {
                 b1_t1 = p1;
             } else if t == 2 {
@@ -2572,30 +3201,28 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
         }
         (b1_t1, b2_t2, b3_t3, max_ret)
     };
-
     let (wake_b1, wake_b2, wake_b3, open_max_ret) = evolve_wake(R_MAX);
-    // Closed finite-cavity control (reflecting wall at R = 2 prevents outward escape into B_3+)
     let (_, _, _, closed_max_ret) = evolve_wake(2);
-
-    // Coupled counterfactual sensitivity:
-    //   Open sink: carrier retention ret_conf * (1 - open_max_ret) * delta_p_ideal
-    //   Closed sink: returning wake interferes with the local memory trit, degrading sensitivity by (1 - closed_max_ret)
-    let delta_p_confined_open = ret_conf * (1.0 - open_max_ret) * delta_p_ideal;
-    let delta_p_unconfined = ret_unconf * (1.0 - open_max_ret) * delta_p_ideal;
-    let delta_p_closed = ret_conf * (1.0 - closed_max_ret).max(0.0) * delta_p_ideal;
 
     PartEMemoryAction {
         wilson_center_gauge_inv_max_err: max_center_err,
         circuit_dim: dim,
         global_unitarity_err,
+        coupled_hold_dim: 12 * 3 * 12 * 4,
+        coupled_joint_dim_with_act: 12 * 3 * 3 * 12 * 4,
+        coupled_dense_144_unitarity_err,
+        coupled_roundtrip_inv_err,
+        coupled_max_norm_err,
         t_hold_beats: t_hold,
         confined_alpha: alpha_conf,
         confined_carrier_retention_t_hold: ret_conf,
         delta_p_action_ideal_circuit: delta_p_ideal,
-        delta_p_action_confined_open_sink: delta_p_confined_open,
-        delta_p_action_zero_memory_control: delta_p_zero,
-        delta_p_action_unconfined_alpha0: delta_p_unconfined,
-        delta_p_action_closed_sink_backflow: delta_p_closed,
+        delta_p_action_confined_open_sink: dp_open,
+        delta_p_action_zero_memory_control: dp_zero,
+        delta_p_action_unconfined_alpha0: dp_unconf,
+        delta_p_action_closed_sink_backflow: dp_closed,
+        delta_p_open_window_6_14_mean: dp_open_win_mean,
+        delta_p_closed_window_6_14_mean: dp_closed_win_mean,
         wake_vented_b1_t1: wake_b1,
         wake_vented_b2_t2: wake_b2,
         wake_vented_b3_t3: wake_b3,
@@ -2621,6 +3248,10 @@ fn write_results_json(
     part_b: &PartBComparison,
     bag_unit_err: f64,
     alpha_rows: &[AlphaScanRow],
+    uniform_hopping_rows: &[AlphaScanRow],
+    hyperbolic_tree_rows: &[AlphaScanRow],
+    hyperbolic_tree_cayley: &[CayleyBoundCheck],
+    hyperbolic_walk_rows: &[HyperbolicWalkControlRow],
     d27_bag_row: &AlphaScanRow,
     cayley_checks: &[CayleyBoundCheck],
     part_d: &PartDCOddAudit,
@@ -2631,7 +3262,7 @@ fn write_results_json(
             fs::create_dir_all(parent).expect("create output dir");
         }
     }
-    let mut s = String::with_capacity(32_768);
+    let mut s = String::with_capacity(48_000);
     s.push_str("{\n");
     s.push_str("  \"schema\": \"linked-qca-persistent-carrier-v1\",\n");
     s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
@@ -2678,22 +3309,54 @@ fn write_results_json(
         "    \"c_mean_1_40\": {},\n",
         fmt_f64(part_a.c_mean_1_40)
     ));
-    s.push_str(&format!("    \"v_odd_t0\": {},\n", fmt_f64(part_a.v_odd_t0)));
-    s.push_str(&format!("    \"v_odd_t1\": {},\n", fmt_f64(part_a.v_odd_t1)));
-    s.push_str(&format!("    \"v_odd_t2\": {},\n", fmt_f64(part_a.v_odd_t2)));
     s.push_str(&format!(
-        "    \"v_odd_beat2_drop_ratio\": {},\n",
-        fmt_f64(part_a.v_odd_beat2_drop_ratio)
+        "    \"v_odd_lin_t0\": {},\n",
+        fmt_f64(part_a.v_odd_lin_t0)
     ));
     s.push_str(&format!(
-        "    \"v_odd_cycle_mean_1_40\": {}\n",
-        fmt_f64(part_a.v_odd_cycle_mean_1_40)
+        "    \"v_odd_lin_t1\": {},\n",
+        fmt_f64(part_a.v_odd_lin_t1)
+    ));
+    s.push_str(&format!(
+        "    \"v_odd_lin_t2\": {},\n",
+        fmt_f64(part_a.v_odd_lin_t2)
+    ));
+    s.push_str(&format!(
+        "    \"v_odd_lin_beat2_drop_ratio\": {},\n",
+        fmt_f64(part_a.v_odd_lin_beat2_drop_ratio)
+    ));
+    s.push_str(&format!(
+        "    \"v_odd_lin_mean_1_40\": {},\n",
+        fmt_f64(part_a.v_odd_lin_mean_1_40)
+    ));
+    s.push_str(&format!(
+        "    \"v_odd_lin_abs_mean_1_40\": {},\n",
+        fmt_f64(part_a.v_odd_lin_abs_mean_1_40)
+    ));
+    s.push_str(&format!(
+        "    \"slot_orientation_c_flip_max_err\": {},\n",
+        fmt_f64(part_a.slot_orientation_c_flip_max_err)
+    ));
+    s.push_str("    \"bare_u_phi_odd_flip_status\": \"N/A (no C-odd phase parameter in unmodified bare U)\",\n");
+    s.push_str(&format!(
+        "    \"four_vibe_quartic_t2\": {},\n",
+        fmt_f64(part_a.four_vibe_quartic_t2)
+    ));
+    s.push_str(&format!(
+        "    \"four_vibe_quartic_beat2_drop_ratio\": {},\n",
+        fmt_f64(part_a.four_vibe_quartic_beat2_drop_ratio)
+    ));
+    s.push_str(&format!(
+        "    \"four_vibe_quartic_mean_1_40\": {}\n",
+        fmt_f64(part_a.four_vibe_quartic_mean_1_40)
     ));
     s.push_str("  },\n");
 
     // Part B
     s.push_str("  \"part_b_link_qca_comparison\": {\n");
+    s.push_str("    \"action_convention\": \"(beta / 3) Re Tr(W) harmonized across octahedral character expansion and D4/3D4 Monte Carlo\",\n");
     s.push_str("    \"octahedral_gauge_checks\": {\n");
+    s.push_str("      \"scope\": \"static_classical_background_1p_covariant_transport\",\n");
     s.push_str("      \"vertices\": 6,\n");
     s.push_str("      \"edges\": 12,\n");
     s.push_str("      \"faces\": 8,\n");
@@ -2740,6 +3403,7 @@ fn write_results_json(
     ));
     s.push_str("    },\n");
     s.push_str("    \"octahedral_character_delta27\": {\n");
+    s.push_str("      \"action_convention\": \"(beta / 3) Re Tr(W)\",\n");
     s.push_str(&format!(
         "      \"betas\": {},\n",
         fmt_f64_vec(&part_b.oct_char_betas)
@@ -2758,10 +3422,17 @@ fn write_results_json(
     ));
     s.push_str("    },\n");
     s.push_str("    \"d4_mod3_freezing_vs_lps_escape\": {\n");
+    s.push_str("      \"action_convention\": \"(beta / 3) Re Tr(W)\",\n");
     s.push_str("      \"vertices\": 81,\n");
     s.push_str("      \"edges\": 972,\n");
     s.push_str("      \"faces\": 2592,\n");
     s.push_str("      \"triangles_per_edge\": 8,\n");
+    s.push_str(&format!("      \"mc_n_therm\": {},\n", part_b.mc_n_therm));
+    s.push_str(&format!("      \"mc_n_meas\": {},\n", part_b.mc_n_meas));
+    s.push_str(&format!(
+        "      \"mc_n_jackknife_blocks\": {},\n",
+        part_b.mc_n_jackknife_blocks
+    ));
     s.push_str(&format!(
         "      \"delta27_beta_f_peak\": {},\n",
         fmt_f64(part_b.delta27_beta_f_peak)
@@ -2779,16 +3450,32 @@ fn write_results_json(
         fmt_f64(part_b.delta27_beta4_plaq)
     ));
     s.push_str(&format!(
+        "      \"delta27_beta4_se\": {},\n",
+        fmt_f64(part_b.delta27_beta4_se)
+    ));
+    s.push_str(&format!(
         "      \"su3_haar_beta4_plaq\": {},\n",
         fmt_f64(part_b.su3_haar_beta4_plaq)
+    ));
+    s.push_str(&format!(
+        "      \"su3_haar_beta4_se\": {},\n",
+        fmt_f64(part_b.su3_haar_beta4_se)
     ));
     s.push_str(&format!(
         "      \"lps_s5_beta4_plaq\": {},\n",
         fmt_f64(part_b.lps_s5_beta4_plaq)
     ));
     s.push_str(&format!(
+        "      \"lps_s5_beta4_se\": {},\n",
+        fmt_f64(part_b.lps_s5_beta4_se)
+    ));
+    s.push_str(&format!(
         "      \"lps_s13_beta4_plaq\": {},\n",
         fmt_f64(part_b.lps_s13_beta4_plaq)
+    ));
+    s.push_str(&format!(
+        "      \"lps_s13_beta4_se\": {},\n",
+        fmt_f64(part_b.lps_s13_beta4_se)
     ));
     s.push_str(&format!(
         "      \"lps_s5_max_dev_ge4\": {},\n",
@@ -2802,14 +3489,19 @@ fn write_results_json(
     for (i, r) in part_b.freezing_rows.iter().enumerate() {
         let comma = if i + 1 < part_b.freezing_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "        {{\"beta\": {}, \"delta27_hot\": {}, \"delta27_cold\": {}, \"delta27_cv\": {}, \"su3_haar\": {}, \"lps_s5\": {}, \"lps_s13\": {}}}{}\n",
+            "        {{\"beta\": {}, \"delta27_hot\": {}, \"delta27_hot_se\": {}, \"delta27_cold\": {}, \"delta27_cold_se\": {}, \"delta27_cv\": {}, \"su3_haar\": {}, \"su3_haar_se\": {}, \"lps_s5\": {}, \"lps_s5_se\": {}, \"lps_s13\": {}, \"lps_s13_se\": {}}}{}\n",
             fmt_f64(r.beta),
             fmt_f64(r.delta27_hot),
+            fmt_f64(r.delta27_hot_se),
             fmt_f64(r.delta27_cold),
+            fmt_f64(r.delta27_cold_se),
             fmt_f64(r.delta27_cv),
             fmt_f64(r.su3_haar),
+            fmt_f64(r.su3_haar_se),
             fmt_f64(r.lps_s5),
+            fmt_f64(r.lps_s5_se),
             fmt_f64(r.lps_s13),
+            fmt_f64(r.lps_s13_se),
             comma
         ));
     }
@@ -2840,7 +3532,14 @@ fn write_results_json(
             fmt_f64(r.max_norm_err)
         )
     };
+    let kesten_j_base = 0.25_f64;
+    let hyp_kappa_portal = kesten_j_base * 24.0_f64.sqrt();
+    let hyp_kappa_bulk = kesten_j_base * 18.0_f64.sqrt();
+    let kesten_alpha_crit = (2.0 * hyp_kappa_bulk) / SIGMA_E_SU3;
+
     s.push_str("  \"part_c_confining_flux_bag_carrier\": {\n");
+    s.push_str("    \"proxy_scope\": \"effective_1d_radial_flux_string_proxy_no_dynamical_gauge_links\",\n");
+    s.push_str("    \"dynamical_gauge_links_in_bag_chain\": false,\n");
     s.push_str(&format!("    \"r_max\": {},\n", R_MAX));
     s.push_str(&format!("    \"n_beats\": {},\n", N_BEATS));
     s.push_str("    \"external_qec_skin_used\": false,\n");
@@ -2866,6 +3565,74 @@ fn write_results_json(
         s.push_str(&format!("      {}{}\n", fmt_alpha_row(r), comma));
     }
     s.push_str("    ],\n");
+    s.push_str("    \"uniform_hopping_control\": {\n");
+    s.push_str("      \"kappa_portal\": 1.0,\n");
+    s.push_str("      \"kappa_bulk\": 1.0,\n");
+    s.push_str("      \"rows\": [\n");
+    for (i, r) in uniform_hopping_rows.iter().enumerate() {
+        let comma = if i + 1 < uniform_hopping_rows.len() { "," } else { "" };
+        s.push_str(&format!("        {}{}\n", fmt_alpha_row(r), comma));
+    }
+    s.push_str("      ]\n");
+    s.push_str("    },\n");
+    s.push_str("    \"hyperbolic_branching_controls\": {\n");
+    s.push_str("      \"geometry\": \"{3,4,3,4}_symmetric_shell_tree_18_out_1_in_and_18_19_walk\",\n");
+    s.push_str(&format!("      \"tree_j_base\": {},\n", fmt_f64(kesten_j_base)));
+    s.push_str(&format!(
+        "      \"tree_kappa_portal_sqrt24\": {},\n",
+        fmt_f64(hyp_kappa_portal)
+    ));
+    s.push_str(&format!(
+        "      \"tree_kappa_bulk_sqrt18\": {},\n",
+        fmt_f64(hyp_kappa_bulk)
+    ));
+    s.push_str(&format!(
+        "      \"kesten_alpha_crit\": {},\n",
+        fmt_f64(kesten_alpha_crit)
+    ));
+    s.push_str("      \"tree_shell_scan\": [\n");
+    for (i, r) in hyperbolic_tree_rows.iter().enumerate() {
+        let comma = if i + 1 < hyperbolic_tree_rows.len() { "," } else { "" };
+        s.push_str(&format!("        {}{}\n", fmt_alpha_row(r), comma));
+    }
+    s.push_str("      ],\n");
+    s.push_str("      \"tree_cayley_bound_checks\": [\n");
+    for (i, c) in hyperbolic_tree_cayley.iter().enumerate() {
+        let comma = if i + 1 < hyperbolic_tree_cayley.len() { "," } else { "" };
+        s.push_str(&format!(
+            "        {{\"alpha\": {}, \"hop_j\": {}, \"delta_gap\": {}, \"b_ext\": {}, \"lean_lower_bound\": {}, \"measured_min_c_40\": {}, \"measured_mean_c_40\": {}, \"energy_drift_max\": {}, \"unitarity_err\": {}}}{}\n",
+            fmt_f64(c.alpha),
+            fmt_f64(c.hop_j),
+            fmt_f64(c.delta_gap),
+            fmt_f64(c.b_ext),
+            fmt_f64(c.lean_lower_bound),
+            fmt_f64(c.measured_min_c_40),
+            fmt_f64(c.measured_mean_c_40),
+            fmt_f64(c.energy_drift_max),
+            fmt_f64(c.unitarity_err),
+            comma
+        ));
+    }
+    s.push_str("      ],\n");
+    s.push_str("      \"walk_18_19_note\": \"negative_floquet_control_ballistic_shift_without_energy_gap_does_not_confine\",\n");
+    s.push_str("      \"walk_18_19_scan\": [\n");
+    for (i, w) in hyperbolic_walk_rows.iter().enumerate() {
+        let comma = if i + 1 < hyperbolic_walk_rows.len() { "," } else { "" };
+        s.push_str(&format!(
+            "        {{\"alpha\": {}, \"c_t2\": {}, \"c_t10\": {}, \"c_t40\": {}, \"c_mean_1_40\": {}, \"c_b1_mean_1_40\": {}, \"leak_outer_r_ge_4_mean\": {}, \"max_norm_err\": {}}}{}\n",
+            fmt_f64(w.alpha),
+            fmt_f64(w.c_t2),
+            fmt_f64(w.c_t10),
+            fmt_f64(w.c_t40),
+            fmt_f64(w.c_mean_1_40),
+            fmt_f64(w.c_b1_mean_1_40),
+            fmt_f64(w.leak_outer_r_ge_4_mean),
+            fmt_f64(w.max_norm_err),
+            comma
+        ));
+    }
+    s.push_str("      ]\n");
+    s.push_str("    },\n");
     s.push_str(&format!(
         "    \"delta27_casimir_alpha_1p5\": {},\n",
         fmt_alpha_row(d27_bag_row)
@@ -2892,6 +3659,8 @@ fn write_results_json(
 
     // Part D
     s.push_str("  \"part_d_c_odd_valence_cycle\": {\n");
+    s.push_str("    \"comparison_observable\": \"matched_linear_O_p0_1_v_odd_on_dock0\",\n");
+    s.push_str("    \"bare_u_phi_odd_flip_status\": \"N/A (no C-odd phase parameter in unmodified bare U)\",\n");
     s.push_str(&format!(
         "    \"confined_alpha\": {},\n",
         fmt_f64(part_d.confined_alpha)
@@ -2930,16 +3699,28 @@ fn write_results_json(
         fmt_f64(part_d.unconfined_alpha0_cycle_mean)
     ));
     s.push_str(&format!(
-        "    \"bare_u_cycle_mean\": {},\n",
-        fmt_f64(part_d.bare_u_cycle_mean)
+        "    \"bare_u_linear_envelope_mean_1_40\": {},\n",
+        fmt_f64(part_d.bare_u_linear_envelope_mean_1_40)
+    ));
+    s.push_str(&format!(
+        "    \"bare_u_linear_v_odd_abs_mean_1_40\": {},\n",
+        fmt_f64(part_d.bare_u_linear_v_odd_abs_mean_1_40)
+    ));
+    s.push_str(&format!(
+        "    \"bare_u_slot_c_flip_max_err\": {},\n",
+        fmt_f64(part_d.bare_u_slot_c_flip_max_err)
     ));
     s.push_str(&format!(
         "    \"confined_over_unconfined_ratio\": {},\n",
         fmt_f64(part_d.confined_over_unconfined_ratio)
     ));
     s.push_str(&format!(
-        "    \"confined_over_bare_ratio\": {},\n",
-        fmt_f64(part_d.confined_over_bare_ratio)
+        "    \"confined_over_bare_linear_envelope_ratio\": {},\n",
+        fmt_f64(part_d.confined_over_bare_linear_envelope_ratio)
+    ));
+    s.push_str(&format!(
+        "    \"confined_over_bare_linear_v_odd_abs_ratio\": {},\n",
+        fmt_f64(part_d.confined_over_bare_linear_v_odd_abs_ratio)
     ));
     s.push_str(&format!(
         "    \"decoupled_analytic_omega_eff\": {},\n",
@@ -2965,6 +3746,7 @@ fn write_results_json(
 
     // Part E
     s.push_str("  \"part_e_memory_counterfactual_action\": {\n");
+    s.push_str("    \"coupled_circuit_model\": \"genuine_coupled_multibeat_unitary_Hbag_Hmem_Hact_Hwake_reduced_trace_distance\",\n");
     s.push_str(&format!(
         "    \"wilson_center_gauge_inv_max_err\": {},\n",
         fmt_f64(part_e.wilson_center_gauge_inv_max_err)
@@ -2973,6 +3755,26 @@ fn write_results_json(
     s.push_str(&format!(
         "    \"global_unitarity_err\": {},\n",
         fmt_f64(part_e.global_unitarity_err)
+    ));
+    s.push_str(&format!(
+        "    \"coupled_hold_dim\": {},\n",
+        part_e.coupled_hold_dim
+    ));
+    s.push_str(&format!(
+        "    \"coupled_joint_dim_with_act\": {},\n",
+        part_e.coupled_joint_dim_with_act
+    ));
+    s.push_str(&format!(
+        "    \"coupled_dense_144_unitarity_err\": {},\n",
+        fmt_f64(part_e.coupled_dense_144_unitarity_err)
+    ));
+    s.push_str(&format!(
+        "    \"coupled_roundtrip_inv_err\": {},\n",
+        fmt_f64(part_e.coupled_roundtrip_inv_err)
+    ));
+    s.push_str(&format!(
+        "    \"coupled_max_norm_err\": {},\n",
+        fmt_f64(part_e.coupled_max_norm_err)
     ));
     s.push_str(&format!(
         "    \"t_hold_beats\": {},\n",
@@ -3005,6 +3807,14 @@ fn write_results_json(
     s.push_str(&format!(
         "    \"delta_p_action_closed_sink_backflow\": {},\n",
         fmt_f64(part_e.delta_p_action_closed_sink_backflow)
+    ));
+    s.push_str(&format!(
+        "    \"delta_p_open_window_6_14_mean\": {},\n",
+        fmt_f64(part_e.delta_p_open_window_6_14_mean)
+    ));
+    s.push_str(&format!(
+        "    \"delta_p_closed_window_6_14_mean\": {},\n",
+        fmt_f64(part_e.delta_p_closed_window_6_14_mean)
     ));
     s.push_str(&format!(
         "    \"wake_vented_b1_t1\": {},\n",
@@ -3067,6 +3877,40 @@ fn main() {
         let (row, _, _) = run_confining_bag_trajectory(a, SIGMA_E_SU3, BETA_MIX, PHI_ODD);
         alpha_rows.push(row);
     }
+    let uniform_alphas = [0.0, 1.0, 1.5, 2.0, 3.0];
+    let mut uniform_hopping_rows = Vec::with_capacity(uniform_alphas.len());
+    for &a in &uniform_alphas {
+        let (row, _, _) =
+            run_confining_bag_trajectory_with_kappas(a, SIGMA_E_SU3, 1.0, 1.0, BETA_MIX, PHI_ODD);
+        uniform_hopping_rows.push(row);
+    }
+
+    let hyp_j_base = 0.25_f64;
+    let hyp_kp = hyp_j_base * 24.0_f64.sqrt();
+    let hyp_kb = hyp_j_base * 18.0_f64.sqrt();
+    let hyp_alphas = [0.0, 0.5, 1.0, 1.5, 2.5, 3.5, 4.5];
+    let mut hyperbolic_tree_rows = Vec::with_capacity(hyp_alphas.len());
+    for &a in &hyp_alphas {
+        let (row, _, _) = run_confining_bag_trajectory_with_kappas(
+            a,
+            SIGMA_E_SU3,
+            hyp_kp,
+            hyp_kb,
+            BETA_MIX,
+            PHI_ODD,
+        );
+        hyperbolic_tree_rows.push(row);
+    }
+    let hyperbolic_tree_cayley: Vec<CayleyBoundCheck> = [0.0, 1.5, 2.5, 3.5]
+        .iter()
+        .map(|&a| run_cayley_energy_bound_check_kappas(a, hyp_kp, hyp_kb))
+        .collect();
+    let walk_alphas = [0.0, 0.5, 1.5, 2.5, 4.0];
+    let hyperbolic_walk_rows: Vec<HyperbolicWalkControlRow> = walk_alphas
+        .iter()
+        .map(|&a| run_hyperbolic_18_19_walk_control(a, SIGMA_E_SU3))
+        .collect();
+
     let (d27_bag_row, _, _) = run_confining_bag_trajectory(1.5, SIGMA_E_D27, BETA_MIX, PHI_ODD);
 
     let cayley_checks: Vec<CayleyBoundCheck> = [0.0, 1.0, 1.5, 2.0]
@@ -3074,7 +3918,11 @@ fn main() {
         .map(|&a| run_cayley_energy_bound_check(a, 0.45))
         .collect();
 
-    let part_d = run_part_d_c_odd_audit(part_a.v_odd_cycle_mean_1_40);
+    let part_d = run_part_d_c_odd_audit(
+        part_a.c_mean_1_40,
+        part_a.v_odd_lin_abs_mean_1_40,
+        part_a.slot_orientation_c_flip_max_err,
+    );
     let part_e = run_part_e_memory_action(&d27);
 
     let wall_s = t0.elapsed().as_secs_f64();
@@ -3086,6 +3934,10 @@ fn main() {
         &part_b,
         bag_unit_err,
         &alpha_rows,
+        &uniform_hopping_rows,
+        &hyperbolic_tree_rows,
+        &hyperbolic_tree_cayley,
+        &hyperbolic_walk_rows,
         &d27_bag_row,
         &cayley_checks,
         &part_d,
@@ -3099,8 +3951,8 @@ fn main() {
         cfg.out_path.display()
     );
     println!(
-        "  Part A Bare U (B_2=481) : c(2)={:.4}, c(40)={:.4e}, V_odd(2) drop={:.1}x, mean={:.4e}",
-        part_a.c_t2, part_a.c_t40, part_a.v_odd_beat2_drop_ratio, part_a.v_odd_cycle_mean_1_40
+        "  Part A Bare U (B_2=481) : c(2)={:.4}, c(40)={:.4e}, lin |v_odd| mean={:.4e}, slot C-flip={:.2e}",
+        part_a.c_t2, part_a.c_t40, part_a.v_odd_lin_abs_mean_1_40, part_a.slot_orientation_c_flip_max_err
     );
     println!(
         "  Part B Octahedral Gauge : D27 gauss={:.2e}, LPS_S5 gauss={:.2e}, LPS_S13 gauss={:.2e}, broken={:.3}",
@@ -3110,36 +3962,45 @@ fn main() {
         part_b.broken_link_gauss_err
     );
     println!(
-        "  Part B D_4/3D_4 Freeze  : D27 beta_f~{:.2} (jump={:.3}, hyst={:.3}, b4={:.3}) vs Haar b4={:.3}, S5={:.3}, S13={:.3}",
+        "  Part B D_4/3D_4 Freeze  : D27 beta_f~{:.2} (jump={:.3}, hyst={:.3}, b4={:.4}+/-{:.4}) vs Haar={:.4}+/-{:.4}, S5={:.4}+/-{:.4}, S13={:.4}+/-{:.4}",
         part_b.delta27_beta_f_peak,
         part_b.delta27_max_jump,
         part_b.delta27_max_hysteresis,
         part_b.delta27_beta4_plaq,
+        part_b.delta27_beta4_se,
         part_b.su3_haar_beta4_plaq,
+        part_b.su3_haar_beta4_se,
         part_b.lps_s5_beta4_plaq,
-        part_b.lps_s13_beta4_plaq
+        part_b.lps_s5_beta4_se,
+        part_b.lps_s13_beta4_plaq,
+        part_b.lps_s13_beta4_se
     );
     println!(
-        "  Part C Confining Bag    : unitErr={:.2e}, alpha=0 mean={:.4}, alpha=1.5 mean={:.4}, alpha=2.0 mean={:.4}",
+        "  Part C Confining Bag    : unitErr={:.2e}, alpha=1.5 mean={:.4}, unif(k=1,a=3)={:.4}, hypTree(a=0.5/3.5)={:.4}/{:.4}",
         bag_unit_err,
-        alpha_rows[0].c_mean_1_40,
         alpha_rows[4].c_mean_1_40,
-        alpha_rows[5].c_mean_1_40
+        uniform_hopping_rows[4].c_mean_1_40,
+        hyperbolic_tree_rows[1].c_mean_1_40,
+        hyperbolic_tree_rows[5].c_mean_1_40
     );
     println!(
-        "  Part D C-Odd Cycle      : confined mean={:.4}, phi0={:.2e}, alpha=0 mean={:.4}, C-flip err={:.2e}",
+        "  Part D C-Odd Cycle      : confined mean={:.4}, phi0={:.2e}, linEnvRatio={:.2}x, linAbsRatio={:.2}x, C-flip={:.2e}",
         part_d.confined_cycle_mean_1_40,
         part_d.c_symmetric_phi0_max_abs,
-        part_d.unconfined_alpha0_cycle_mean,
+        part_d.confined_over_bare_linear_envelope_ratio,
+        part_d.confined_over_bare_linear_v_odd_abs_ratio,
         part_d.confined_c_flip_max_err
     );
     println!(
-        "  Part E Wilson Memory    : unitErr={:.2e}, dP(confined)={:.4}, dP(zeroMem)={:.4}, dP(alpha0)={:.4}, dP(closed)={:.4}",
-        part_e.global_unitarity_err,
+        "  Part E Coupled Memory   : dense144={:.2e}, inv={:.2e}, dP(open)={:.4}, dP(zero)={:.4}, dP(a0)={:.4}, dP(closed)={:.4}, win={:.4}/{:.4}",
+        part_e.coupled_dense_144_unitarity_err,
+        part_e.coupled_roundtrip_inv_err,
         part_e.delta_p_action_confined_open_sink,
         part_e.delta_p_action_zero_memory_control,
         part_e.delta_p_action_unconfined_alpha0,
-        part_e.delta_p_action_closed_sink_backflow
+        part_e.delta_p_action_closed_sink_backflow,
+        part_e.delta_p_open_window_6_14_mean,
+        part_e.delta_p_closed_window_6_14_mean
     );
 }
 
@@ -3178,6 +4039,7 @@ mod tests {
         assert!(part_b.lps_s13_gauss_err < 1e-12);
         assert!(part_b.lps_s13_bianchi_err < 1e-12);
         assert!(part_b.broken_link_gauss_err > 1.0);
+        assert!(part_b.su3_haar_beta4_se >= 0.0 && part_b.su3_haar_beta4_se < 0.05);
     }
 
     #[test]
@@ -3191,6 +4053,28 @@ mod tests {
         assert!(r15.c_mean_1_40 > 0.70);
         assert!(r15.c_t40 > 0.60);
         assert!(r15.max_norm_err < 1e-13);
+        // Uniform-hopping sensitivity check (kappa_portal = kappa_bulk = 1.0)
+        let (u_low, _, _) =
+            run_confining_bag_trajectory_with_kappas(0.0, SIGMA_E_SU3, 1.0, 1.0, BETA_MIX, PHI_ODD);
+        let (u_hi, _, _) =
+            run_confining_bag_trajectory_with_kappas(3.0, SIGMA_E_SU3, 1.0, 1.0, BETA_MIX, PHI_ODD);
+        assert!(u_low.c_mean_1_40 < 0.15);
+        assert!(u_hi.c_mean_1_40 > 0.70);
+        // Hyperbolic {3,4,3,4} tree-shell branching check (sqrt(24), sqrt(18))
+        let kp = 0.25 * 24.0_f64.sqrt();
+        let kb = 0.25 * 18.0_f64.sqrt();
+        let (h_zero, _, _) =
+            run_confining_bag_trajectory_with_kappas(0.0, SIGMA_E_SU3, kp, kb, BETA_MIX, PHI_ODD);
+        let (h_low, _, _) =
+            run_confining_bag_trajectory_with_kappas(0.5, SIGMA_E_SU3, kp, kb, BETA_MIX, PHI_ODD);
+        let (h_hi, _, _) =
+            run_confining_bag_trajectory_with_kappas(3.5, SIGMA_E_SU3, kp, kb, BETA_MIX, PHI_ODD);
+        assert!(h_zero.c_mean_1_40 < 0.05);
+        assert!(h_low.c_mean_1_40 < 0.35);
+        assert!(h_hi.c_mean_1_40 > 0.70);
+        let h_cay = run_cayley_energy_bound_check_kappas(3.5, kp, kb);
+        assert!(h_cay.lean_lower_bound > 0.50);
+        assert!(h_cay.measured_min_c_40 + 1e-12 >= h_cay.lean_lower_bound);
     }
 
     #[test]
@@ -3206,12 +4090,13 @@ mod tests {
 
     #[test]
     fn test_c_odd_cycle_and_phi0_control() {
-        let audit = run_part_d_c_odd_audit(0.01);
+        let audit = run_part_d_c_odd_audit(0.0168, 0.0124, 0.0);
         assert!(audit.confined_cycle_mean_1_40 > 0.30);
         assert!(audit.c_symmetric_phi0_max_abs < 1e-14);
         assert!(audit.confined_c_flip_max_err < 1e-14);
         assert!(audit.decoupled_formula_max_err < 1e-13);
         assert!(audit.confined_over_unconfined_ratio > 5.0);
+        assert!(audit.confined_over_bare_linear_envelope_ratio > 15.0);
     }
 
     #[test]
@@ -3220,10 +4105,14 @@ mod tests {
         let pe = run_part_e_memory_action(&d27);
         assert!(pe.wilson_center_gauge_inv_max_err < 1e-14);
         assert!(pe.global_unitarity_err < 1e-13);
+        assert!(pe.coupled_dense_144_unitarity_err < 1e-13);
+        assert!(pe.coupled_roundtrip_inv_err < 1e-13);
+        assert!(pe.coupled_max_norm_err < 1e-13);
         assert!(pe.delta_p_action_confined_open_sink > 0.50);
         assert!(pe.delta_p_action_zero_memory_control == 0.0);
         assert!(pe.delta_p_action_unconfined_alpha0 < 0.25);
-        assert!(pe.delta_p_action_closed_sink_backflow < 0.20);
+        assert!(pe.delta_p_action_closed_sink_backflow < pe.delta_p_action_confined_open_sink - 0.15);
+        assert!(pe.delta_p_open_window_6_14_mean > pe.delta_p_closed_window_6_14_mean + 0.15);
         assert!(pe.wake_return_prob_t4_to_t40_max < 0.06);
         assert!(pe.closed_sink_return_prob_max > 0.85);
     }

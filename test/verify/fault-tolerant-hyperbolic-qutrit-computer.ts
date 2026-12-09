@@ -46,7 +46,10 @@ import {
   verifyExactAme43State,
   verifyQascReversibleComparatorAndAndcons,
   verifyQuantumSwitch60Square,
+  verifyQuantumSwitchCausalNonseparabilityWitness,
   type FtqSpacetimeVolumeRow,
+  type QascDurrHoyerReport,
+  type QuantumSwitchProcessWitnessReport,
   type TsSingleShotParityReport,
 } from '../../code/hardware/fault-tolerant-hyperbolic-qutrit-computer'
 import {
@@ -186,6 +189,7 @@ function gate1FtqCompilerAndSpacetime(): {
     assert(w.exactUnitaryAfter, `${w.id} compressed circuit not unitary in Z[zeta_9][1/6]`)
     assert(w.exactMatrixEqual, `${w.id} compressed circuit broke exact Z[zeta_9][1/6] matrix equality`)
     assert(w.t3Saved > 0, `${w.id} expected positive T_3 reduction, got ${w.t3Saved}`)
+    assert(w.t3After > 0, `${w.id} must remain genuinely non-Clifford after ZX compression (got t3After=${w.t3After})`)
     assert(w.gatesAfter < w.gatesBefore, `${w.id} expected gate count drop`)
     totalT3Before += w.t3Before
     totalT3After += w.t3After
@@ -208,8 +212,16 @@ function gate1FtqCompilerAndSpacetime(): {
   assert(spacetime.length === 9, `Expected 9 spacetime rows, got ${spacetime.length}`)
   for (const row of spacetime) {
     assert(
-      row.compressionRatio2dOver4d > 10.0,
-      `Expected >10x spacetime advantage at p=${row.pPhys}, pL=${row.pLogicalTarget}`,
+      row.epistemicTier === 'Tier C parameterized architectural projection',
+      'Spacetime table must carry explicit Tier C parameterized projection label',
+    )
+    assert(
+      row.kBlock4dEffective >= row.hyperbolic4dDistance * row.hyperbolic4dDistance,
+      `4D k_eff (${row.kBlock4dEffective}) must scale with distance^2 (${row.hyperbolic4dDistance}^2)`,
+    )
+    assert(
+      row.compressionRatio2dOver4d > 3.5,
+      `Expected >3.5x symmetric Tier C spacetime advantage at p=${row.pPhys}, pL=${row.pLogicalTarget} (got ${row.compressionRatio2dOver4d})`,
     )
     assert(
       Math.abs(row.surface2dTotalVolume - (row.surface2dMemoryVolume + row.surface2dFactoryVolume)) < 1,
@@ -225,24 +237,43 @@ function gate1FtqCompilerAndSpacetime(): {
   const minRatio = Math.min(...spacetime.map(r => r.compressionRatio2dOver4d))
   recordGate(
     'FTQ-1',
-    'FTQ-3434 Exact Z[zeta_9][1/6] Compiler, Distillation & Spacetime-Volume Table',
-    `4/4 workloads exact unitary & matrix-equal (T_3: ${totalT3Before}->${totalT3After}); Golay p_th=${dist.golay11Threshold.toFixed(4)} vs BK15 ${dist.bk15Threshold.toFixed(4)}; 9-point 2D/4D spacetime ratio ${minRatio.toFixed(1)}x..${peakRatio.toFixed(1)}x`,
+    'FTQ-3434 Exact Z[zeta_9][1/6] Non-Clifford Compiler, Distillation & Tier C Spacetime Table',
+    `4/4 genuinely non-Clifford workloads exact unitary & matrix-equal (T_3: ${totalT3Before}->${totalT3After}); Golay p_th=${dist.golay11Threshold.toFixed(4)} vs BK15 ${dist.bk15Threshold.toFixed(4)}; symmetric Tier C 2D/4D ratio ${minRatio.toFixed(2)}x..${peakRatio.toFixed(2)}x`,
     t0,
   )
   return { workloads, spacetime }
 }
 
 // =================================================================================================
-// GATE FTQ-2: RUNNABLE HARDWARE EMITTERS (OpenQASM 3.0, QuEra Bloqade AOD, Quantinuum QCCD)
+// GATE FTQ-2: RUNNABLE HARDWARE EMITTERS (EXACT 4^n ZERO-LEAKAGE OpenQASM 3.0, Bloqade AOD, CONCURRENT QCCD)
 // =================================================================================================
 
 function gate2HardwareEmitters(workloads: ReturnType<typeof compileFtqAllWorkloads>): void {
   const t0 = performance.now()
+  let maxQasmErr = 0
+  let maxLeakErr = 0
   for (const w of workloads) {
     const qasm = emitFtqOpenQasm3Workload(w)
     assert(qasm.audit.valid, `OpenQASM 3.0 audit failed on ${w.id}: ${qasm.audit.errors.join('; ')}`)
     assert(qasm.totalQubits === 2 * w.nQutrits, `Unexpected qubit count on ${w.id}`)
+    assert(
+      qasm.unitaryAudit.exactUnitaryEquivalent,
+      `OpenQASM 3.0 4^n unitary mismatch on ${w.id}: compErr=${qasm.unitaryAudit.maxComputationalEntryError}, unitErr=${qasm.unitaryAudit.maxUnitaryError}`,
+    )
+    assert(
+      qasm.unitaryAudit.zeroLeakage,
+      `OpenQASM 3.0 leakage detected on ${w.id}: maxLeak=${qasm.unitaryAudit.maxLeakageAmplitude}`,
+    )
+    if (qasm.unitaryAudit.maxComputationalEntryError > maxQasmErr) {
+      maxQasmErr = qasm.unitaryAudit.maxComputationalEntryError
+    }
+    if (qasm.unitaryAudit.maxLeakageAmplitude > maxLeakErr) {
+      maxLeakErr = qasm.unitaryAudit.maxLeakageAmplitude
+    }
   }
+  // Verify leaky-X3 mutant IS caught by the 4^n unitary/leakage auditor!
+  const leakyMut = emitFtqOpenQasm3Workload(at(workloads, 0), { corruptLeakyX3: true })
+  assert(!leakyMut.unitaryAudit.zeroLeakage, 'Leaky X3 negative control must fail zeroLeakage audit')
 
   const bloqade = emitFtqQuEraBloqadeSchedule()
   assert(bloqade.zeroCrossings, `QuEra Bloqade AOD audit failed: ${bloqade.audit.errors.join('; ')}`)
@@ -250,17 +281,23 @@ function gate2HardwareEmitters(workloads: ReturnType<typeof compileFtqAllWorkloa
   assert(bloqade.bloqade.coherenceBudget.t2CoherenceMargin > 10, 'Insufficient neutral-atom T2 margin')
 
   const qccd = emitQuantinuumQccdSchedule()
+  assert(qccd.nAncillaIons === 10, `Expected all 10 Golay X+Z ancilla ions, got ${qccd.nAncillaIons}`)
+  assert(qccd.maxConcurrentGateZones >= 2, `Expected concurrent QCCD scheduling >= 2 zones, got ${qccd.maxConcurrentGateZones}`)
   assert(qccd.zeroZoneCollisions, 'Quantinuum QCCD ion zone collision detected')
+  assert(qccd.zeroTeleportationViolations, 'Quantinuum QCCD ion teleportation violation detected')
   assert(qccd.totalJunctionSwaps > 0 && qccd.totalTransportCycles > 0, 'Expected nonzero QCCD transport accounting')
   assert(
     qccd.hSeriesProgram.qasmAudit.valid,
     `Quantinuum H-series OpenQASM audit failed: ${qccd.hSeriesProgram.qasmAudit.errors.join('; ')}`,
   )
+  // Verify QCCD zone-collision audit is genuinely non-vacuous!
+  const qccdBad = emitQuantinuumQccdSchedule({ corruptForceZoneCollision: true })
+  assert(!qccdBad.zeroZoneCollisions, 'Forced QCCD zone collision negative control must fail collision audit')
 
   recordGate(
     'FTQ-2',
-    'Runnable OpenQASM 3.0, QuEra Bloqade 2D AOD & Quantinuum QCCD Emitters',
-    `4/4 OpenQASM 3.0 workloads valid; Bloqade AOD 0 crossings across ${bloqade.audit.totalStepsAudited} steps (${bloqade.bloqade.totalRydbergLayers} Rydberg layers); QCCD ${qccd.steps.length} steps, ${qccd.totalJunctionSwaps} junction swaps, ${qccd.totalCycles} total cycles, 0 zone collisions`,
+    'Runnable Zero-Leakage 4^n OpenQASM 3.0, QuEra Bloqade 2D AOD & Concurrent Quantinuum QCCD',
+    `4/4 OpenQASM 3.0 64x64 exact unitary (maxErr=${maxQasmErr.toExponential(2)}, maxLeak=${maxLeakErr.toExponential(2)}); Bloqade AOD 0 crossings (${bloqade.audit.totalStepsAudited} steps); QCCD 10 X+Z checks, ${qccd.maxConcurrentGateZones}x concurrent zones, ${qccd.concurrentBatches} batches, 0 collisions, 0 teleportation`,
     t0,
   )
 }
@@ -269,7 +306,7 @@ function gate2HardwareEmitters(workloads: ReturnType<typeof compileFtqAllWorkloa
 // GATE FTQ-3: Q-ASC QUANTUM ASSOCIATIVE COMPUTER & BBBV / qRAM HONESTY
 // =================================================================================================
 
-function gate3QascAssociativeComputer(): void {
+function gate3QascAssociativeComputer(): QascDurrHoyerReport {
   const t0 = performance.now()
   const cmp = verifyQascReversibleComparatorAndAndcons()
   assert(cmp.sum3UnitaryAndOrder3, 'SUM_3 failed unitarity/order-3 check')
@@ -305,17 +342,21 @@ function gate3QascAssociativeComputer(): void {
   const dh81 = at(dh.rows, 2)
   recordGate(
     'FTQ-3',
-    'Q-ASC Exact 4-T_3 RCCX_3, Zero-Garbage .cmp., Durr-Hoyer BBBV, QFT_3 & qRAM',
-    `RCCX_3 4-T_3 exact on 27/27 states; 81/81 .cmp.+q-andcons with 0 ancilla garbage; N=81 q-mindex ${dh81.mindexOracleQueries} queries >= BBBV ${dh81.bbbvSingleTargetLowerBound}; QFT_3 1-query p=1.000000; qRAM O(p*log_3 N) verified`,
+    'Q-ASC Exact 4-T_3 RCCX_3, Zero-Garbage .cmp., Live Unknown-M Durr-Hoyer BBBV, QFT_3 & qRAM',
+    `RCCX_3 4-T_3 exact on 27/27 states; 81/81 .cmp.+q-andcons with 0 ancilla garbage; live unknown-M N=81 q-mindex ${dh81.mindexOracleQueries} queries >= BBBV ${dh81.bbbvSingleTargetLowerBound}; QFT_3 1-query p=1.000000; qRAM O(p*log_3 N) verified`,
     t0,
   )
+  return dh
 }
 
 // =================================================================================================
-// GATE FTQ-4: Q-INet PHOTONIC FUSION NET, AME(4,3), [[24,1,8]]_3 ERASURE & 60-SQUARE SWITCH
+// GATE FTQ-4: Q-INet PHOTONIC FUSION NET, AME(4,3), [[24,1,8]]_3 ERASURE & 32x32 CAUSAL WITNESS
 // =================================================================================================
 
-function gate4QinetPhotonicFusionNet(): { readonly weight8Support: readonly number[] } {
+function gate4QinetPhotonicFusionNet(): {
+  readonly weight8Support: readonly number[]
+  readonly processWitness: QuantumSwitchProcessWitnessReport
+} {
   const t0 = performance.now()
   const fusion = compileQinetInteractionNetToFusions()
   assert(fusion.normalFormVerified && fusion.redexesCompiled === 4, 'Q-INet fusion compilation failed')
@@ -353,20 +394,33 @@ function gate4QinetPhotonicFusionNet(): { readonly weight8Support: readonly numb
       sw.causalWitnessEqualsThreeQuarters &&
       sw.zeroSpacelikeSignalingControlToTarget &&
       sw.zeroSpacelikeSignalingTargetToControl,
-    '60-square quantum switch failed unitarity, commutator witness 3/4, or zero-signaling check',
+    '60-square switch failed unitarity, Weyl commutator P_diff = 3/4, or zero-signaling check',
   )
+
+  const processWitness = verifyQuantumSwitchCausalNonseparabilityWitness()
+  assert(
+    processWitness.certifiesCausalNonseparability &&
+      Math.abs(processWitness.witnessTrWSwitch - -0.5) < 1e-12 &&
+      Math.abs(processWitness.witnessTrDefiniteAB - 3.5) < 1e-12 &&
+      Math.abs(processWitness.witnessTrDefiniteBA - 3.5) < 1e-12 &&
+      processWitness.projABMinLdltPivot > 0.005 &&
+      processWitness.projBAMinLdltPivot > 0.005,
+    '32x32 Araujo et al. process-matrix causal-nonseparability witness failed',
+  )
+  const defOrderBad = verifyQuantumSwitchCausalNonseparabilityWitness({ corruptEvaluateDefiniteOrder: true })
+  assert(!defOrderBad.certifiesCausalNonseparability, 'Definite-order W^{A<B} must not pass causal witness')
 
   recordGate(
     'FTQ-4',
-    'Q-INet Fusions, Exact AME(4,3), [[24,1,8]]_3 Erasure & 60-Square Quantum Switch',
-    `AME(4,3) exact 0 defects across rho_AB/AC/AD=(1/9)I_9; [[24,1,8]]_3 100/100 7-erasure recovery + weight-8 [${erasure.weight8LogicalSupport.join(',')}] negative control rejected; 60-square switch witness=3/4, zero spacelike signaling`,
+    'Q-INet Fusions, Exact AME(4,3), [[24,1,8]]_3 Erasure & 32x32 Process-Matrix Causal Witness',
+    `AME(4,3) 0 defects; [[24,1,8]]_3 100/100 7-erasure + w8 [${erasure.weight8LogicalSupport.join(',')}] rejected; 32x32 causal witness Tr(W_switch S)=-0.500 vs definite +3.500 (LDL^T min pivots ${processWitness.projABMinLdltPivot.toFixed(4)} / ${processWitness.projBAMinLdltPivot.toFixed(4)})`,
     t0,
   )
-  return { weight8Support: erasure.weight8LogicalSupport }
+  return { weight8Support: erasure.weight8LogicalSupport, processWitness }
 }
 
 // =================================================================================================
-// GATE FTQ-5: TS SINGLE-SHOT GF(3) DECODER REFERENCE & WGSL STRUCTURAL AUDIT
+// GATE FTQ-5: TS SINGLE-SHOT GF(3) DECODER REFERENCE & WGSL STRUCTURAL + WEBGPU LIMIT AUDIT
 // =================================================================================================
 
 function gate5TsDecoderAndWgslAudit(): TsSingleShotParityReport {
@@ -375,6 +429,10 @@ function gate5TsDecoderAndWgslAudit(): TsSingleShotParityReport {
   const wgslSrc = readFileSync(WGSL_PATH, 'utf8')
   const wgslAudit = auditSingleShotWgslShader(wgslSrc)
   assert(wgslAudit.valid, `WGSL audit failed: ${wgslAudit.errors.join('; ')}`)
+  assert(
+    wgslAudit.fitsWebGpuDefaultLimit8 && wgslAudit.maxStorageBuffersPerStage <= 8,
+    `WGSL exceeds W3C WebGPU default 8 storage buffers/stage (got ${wgslAudit.maxStorageBuffersPerStage})`,
+  )
 
   const tsRef = runTsSingleShotGf3ParityReference()
   assert(tsRef.nData === 486 && tsRef.kLogical === 6, 'Unexpected 4D L=3 complex parameters')
@@ -392,7 +450,7 @@ function gate5TsDecoderAndWgslAudit(): TsSingleShotParityReport {
   recordGate(
     'FTQ-5',
     'TS Real-Time Single-Shot GF(3) Reference & WGSL Compute Shader Audit',
-    `WGSL valid (@workgroup_size(64), 2 entrypoints); 4D L=3 [[486,6,9]]_3 ortho=0/0/0; colors M_X=${tsRef.mxNumColors}, H_X=${tsRef.hxNumColors}; syn_wt ${tsRef.totalInitialSynWt}->${tsRef.totalFinalSynWt}; digest=${tsRef.fnv1a64Hex}`,
+    `WGSL valid (@workgroup_size(64), <=${wgslAudit.maxStorageBuffersPerStage}/8 storage buffers/stage); 4D L=3 [[486,6,9]]_3 ortho=0/0/0; syn_wt ${tsRef.totalInitialSynWt}->${tsRef.totalFinalSynWt}; digest=${tsRef.fnv1a64Hex}`,
     t0,
   )
   return tsRef

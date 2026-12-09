@@ -279,8 +279,8 @@ function gate1UnitaryRegister(data: RustResultsJson): void {
   const p1 = data.part_1_unitary_12frame_register
 
   assert(p1.n_seeds >= 512, `Expected >= 512 seeds in Part 1, got ${p1.n_seeds}`)
-  assertClose(p1.l8_fixed_oh_dc_over_g2, 0.0130933, 1e-4, 'L=8 fixed-clock |dc/g^2|')
-  assertClose(p1.crab_violation_ratio_strict, 1.20067e12, 1e10, 'Fixed-clock Crab strict ratio (~1.20e12x)')
+  assertClose(p1.l8_fixed_oh_dc_over_g2, 0.0129201, 1e-4, 'L=8 fixed-clock D4 BZ |dc/g^2|')
+  assertClose(p1.crab_violation_ratio_strict, 1.18479e12, 1e10, 'Fixed-clock Crab strict ratio (~1.18e12x)')
   assertClose(p1.crab_delta_sync, CRAB_LIMIT_SYNC / p1.l8_fixed_oh_dc_alpha, 1e-15, 'Crab sync delta')
   assertClose(p1.crab_delta_strict, CRAB_LIMIT_STRICT / p1.l8_fixed_oh_dc_alpha, 1e-16, 'Crab strict delta')
 
@@ -508,7 +508,7 @@ function gate3StaticRateBiasNoGo(data: RustResultsJson): void {
     'ULLB-3',
     'Tier A/B',
     'Static Local Unitary Rate-Bias No-Go Floor ((108/121) eps^2, Unitarity Preserved)',
-    `eps=0 clears Crab (ratio=${row0.crab_sync_ratio.toExponential(2)}), eps in {1e-6..1e-1} keep U48 err<1.2e-15 while locking onto exact (108/121) eps^2 floor (1.20e5x Crab even at 1e-6), symmetry ceiling |eps|<=${p3.max_tolerable_static_bias_sync.toExponential(3)}`,
+    `eps=0 clears Crab (ratio=${row0.crab_sync_ratio.toExponential(2)}), eps in {1e-6..1e-1} keep U48 err<1.2e-15 while locking onto exact (108/121) eps^2 floor (${p3.bias_sweep[1]!.crab_sync_ratio.toExponential(2)}x Crab even at 1e-6), symmetry ceiling |eps|<=${p3.max_tolerable_static_bias_sync.toExponential(3)}`,
     t0,
   )
 }

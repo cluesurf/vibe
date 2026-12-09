@@ -380,6 +380,23 @@ export interface FrameOneLoopTensor {
   readonly cMat: number[][]
 }
 
+export function buildD4BzMomenta(lSize: number): readonly (readonly [number, number, number, number])[] {
+  const ks: [number, number, number, number][] = []
+  const step = TWO_PI / lSize
+  for (let n0 = 0; n0 < lSize; n0 += 1) {
+    for (let n1 = 0; n1 < lSize; n1 += 1) {
+      for (let n2 = 0; n2 < lSize; n2 += 1) {
+        const par = (n0 + n1 + n2) & 1
+        for (let m3 = 0; m3 < lSize; m3 += 1) {
+          const n3 = 2 * m3 + par
+          ks.push([step * n0, step * n1, step * n2, step * n3])
+        }
+      }
+    }
+  }
+  return ks
+}
+
 export function evalOneLoopFrameExact(
   tri: number,
   axis: number,
@@ -387,77 +404,67 @@ export function evalOneLoopFrameExact(
   m0 = 0.45,
   mPh = 0.35,
 ): FrameOneLoopTensor {
-  const nVol = lSize * lSize * lSize * lSize
-  const invN = 1 / nVol
+  const ks = buildD4BzMomenta(lSize)
+  const invN = 1 / ks.length
   const rW = 1.0
-  const step = TWO_PI / lSize
 
   const zfFrame: number[][] = Array.from({ length: 4 }, () => [0, 0, 0, 0])
   const zbFrame: number[][] = Array.from({ length: 4 }, () => [0, 0, 0, 0])
 
-  for (let n3 = 0; n3 < lSize; n3 += 1) {
-    const k3 = step * n3
-    for (let n2 = 0; n2 < lSize; n2 += 1) {
-      const k2 = step * n2
-      for (let n1 = 0; n1 < lSize; n1 += 1) {
-        const k1 = step * n1
-        for (let n0 = 0; n0 < lSize; n0 += 1) {
-          const k0 = step * n0
-          const { lap, g: gf, h: hf, t: tf } = evalSlicedD3LapJet3(axis, [k0, k1, k2, k3])
-          const sk = [0.5 * gf[0], 0.5 * gf[1], 0.5 * gf[2], 0.5 * gf[3]]
-          const mk = m0 + 0.5 * rW * lap
-          const dfk = sk[0]! * sk[0]! + sk[1]! * sk[1]! + sk[2]! * sk[2]! + sk[3]! * sk[3]! + mk * mk
-          const invDfk = 1 / dfk
-          const invDfk2 = invDfk * invDfk
-          const invDfk3 = invDfk2 * invDfk
-          const dg = 1 / (lap + mPh * mPh)
-          const dgSq = dg * dg
+  for (const k of ks) {
+    const kf = applyTriality(tri, k)
+    const { lap, g: gf, h: hf, t: tf } = evalSlicedD3LapJet3(axis, kf)
+    const sk = [0.5 * gf[0], 0.5 * gf[1], 0.5 * gf[2], 0.5 * gf[3]]
+    const mk = m0 + 0.5 * rW * lap
+    const dfk = sk[0]! * sk[0]! + sk[1]! * sk[1]! + sk[2]! * sk[2]! + sk[3]! * sk[3]! + mk * mk
+    const invDfk = 1 / dfk
+    const invDfk2 = invDfk * invDfk
+    const invDfk3 = invDfk2 * invDfk
+    const dg = 1 / (lap + mPh * mPh)
+    const dgSq = dg * dg
 
-          for (let nu = 0; nu < 4; nu += 1) {
-            const pref = 2 * sk[nu]! * invDfk * dgSq
-            for (let mu = 0; mu < 4; mu += 1) {
-              zfFrame[nu]![mu] = zfFrame[nu]![mu]! + pref * gf[mu]!
-            }
-          }
+    for (let nu = 0; nu < 4; nu += 1) {
+      const pref = 2 * sk[nu]! * invDfk * dgSq
+      for (let mu = 0; mu < 4; mu += 1) {
+        zfFrame[nu]![mu] = zfFrame[nu]![mu]! + pref * gf[mu]!
+      }
+    }
 
-          const dfG = [0, 0, 0, 0]
-          const nG = [0, 0, 0, 0]
-          for (let mu = 0; mu < 4; mu += 1) {
-            let accDf = mk * (0.5 * rW * gf[mu]!)
-            let accN = mk * (0.5 * rW * gf[mu]!)
-            for (let a = 0; a < 4; a += 1) {
-              const prod = sk[a]! * (0.5 * hf[a]![mu]!)
-              accDf += prod
-              accN -= prod
-            }
-            dfG[mu] = 2 * accDf
-            nG[mu] = accN
-          }
-          const nVal =
-            mk * mk - (sk[0]! * sk[0]! + sk[1]! * sk[1]! + sk[2]! * sk[2]! + sk[3]! * sk[3]!)
-          const pref4 = 4 * invDfk
-          for (let mu = 0; mu < 4; mu += 1) {
-            for (let nu = mu; nu < 4; nu += 1) {
-              let dfH =
-                0.5 * rW * gf[mu]! * (0.5 * rW * gf[nu]!) + mk * (0.5 * rW * hf[mu]![nu]!)
-              let nH = mk * (0.5 * rW * hf[mu]![nu]!)
-              for (let a = 0; a < 4; a += 1) {
-                dfH +=
-                  0.5 * hf[a]![mu]! * (0.5 * hf[a]![nu]!) + sk[a]! * (0.5 * tf[a]![mu]![nu]!)
-                nH -= sk[a]! * (0.5 * tf[a]![mu]![nu]!)
-              }
-              dfH *= 2
-              const qMn =
-                nH * invDfk -
-                (nG[mu]! * dfG[nu]! + nG[nu]! * dfG[mu]! + nVal * dfH) * invDfk2 +
-                2 * nVal * dfG[mu]! * dfG[nu]! * invDfk3
-              const contrib = pref4 * qMn
-              zbFrame[mu]![nu] = zbFrame[mu]![nu]! + contrib
-              if (mu !== nu) {
-                zbFrame[nu]![mu] = zbFrame[nu]![mu]! + contrib
-              }
-            }
-          }
+    const dfG = [0, 0, 0, 0]
+    const nG = [0, 0, 0, 0]
+    for (let mu = 0; mu < 4; mu += 1) {
+      let accDf = mk * (0.5 * rW * gf[mu]!)
+      let accN = mk * (0.5 * rW * gf[mu]!)
+      for (let a = 0; a < 4; a += 1) {
+        const prod = sk[a]! * (0.5 * hf[a]![mu]!)
+        accDf += prod
+        accN -= prod
+      }
+      dfG[mu] = 2 * accDf
+      nG[mu] = accN
+    }
+    const nVal =
+      mk * mk - (sk[0]! * sk[0]! + sk[1]! * sk[1]! + sk[2]! * sk[2]! + sk[3]! * sk[3]!)
+    const pref4 = 4 * invDfk
+    for (let mu = 0; mu < 4; mu += 1) {
+      for (let nu = mu; nu < 4; nu += 1) {
+        let dfH =
+          0.5 * rW * gf[mu]! * (0.5 * rW * gf[nu]!) + mk * (0.5 * rW * hf[mu]![nu]!)
+        let nH = mk * (0.5 * rW * hf[mu]![nu]!)
+        for (let a = 0; a < 4; a += 1) {
+          dfH +=
+            0.5 * hf[a]![mu]! * (0.5 * hf[a]![nu]!) + sk[a]! * (0.5 * tf[a]![mu]![nu]!)
+          nH -= sk[a]! * (0.5 * tf[a]![mu]![nu]!)
+        }
+        dfH *= 2
+        const qMn =
+          nH * invDfk -
+          (nG[mu]! * dfG[nu]! + nG[nu]! * dfG[mu]! + nVal * dfH) * invDfk2 +
+          2 * nVal * dfG[mu]! * dfG[nu]! * invDfk3
+        const contrib = pref4 * qMn
+        zbFrame[mu]![nu] = zbFrame[mu]![nu]! + contrib
+        if (mu !== nu) {
+          zbFrame[nu]![mu] = zbFrame[nu]![mu]! + contrib
         }
       }
     }

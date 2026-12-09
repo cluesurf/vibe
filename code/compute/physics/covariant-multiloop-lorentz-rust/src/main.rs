@@ -5,15 +5,16 @@
 // Covariant Multi-Loop Lorentz Protection on D_4 / {3,4,3,4}
 // Zero External Dependencies (Rust std only), 0 unsafe, 0 warnings, 100% Deterministic
 //
-// Directly attacks all four open walls of B-41 left open by unitary-local-lorentz-balancing:
+// Directly audits all four remaining walls of B-41 left open by unitary-local-lorentz-balancing:
 //
-//   Part 1: Exact Equal-Rate Protection (eps = 0) via Discrete W(F_4) Conjugacy & Z_12 / A_4 Ward
-//           Identity on Explicit 48x48 Dirac-Yukawa Operators
-//     - U_f = G^f U_0 G^{-f} (order-12 F_4 Coxeter unitary G = C_12 on C^4) and Hurwitz
-//       2T / {+-1} = A_4 spinor-conjugate U_f = S(u_f) U_0 S(u_f)^dag (exact Module-4 C^{(f)}).
-//     - Verifies exact isospectrality (Tr(U_f^k) = Tr(U_0^k)), [S_12, U_48] = 0, Z_12 / A_4
-//       equivariant perturbations (eps_eff ~ 1e-16, |dc| ~ 1e-16) vs symmetry-breaking negative
-//       controls hitting the exact (108/121) eps^2 static-bias floor.
+//   Part 1: Exact Equal-Rate Protection (eps = 0) via Non-Abelian A_4 = 2T / {+-1} Regular-Rep
+//           Ward Identity & True Dirac-Basis Spin(4) Conjugation on Explicit 48x48 Operators
+//     - Exact non-abelian A_4 group action on the 12 Hurwitz frames coupled to the true Dirac-basis
+//       Spin(4) unitary spinor lift V_g = U_{W->D} diag(Q(u_g), I_2) U_{W->D}^dag, verifying exact
+//       Dirac Clifford intertwining and ||V_g H_f V_g^dag - H_{g*f}||_F < 1e-14 across all 144 pairs.
+//     - Verifies [L_g (x) V_g, H_reg] = 0 and [L_g (x) V_g, U_reg] = 0 for all 12 g in A_4, exact
+//       isospectrality, A_4-equivariant Ward zero on matching A_4 FRAME_AXES_12 vs symmetry-breaking
+//       controls hitting (108/121) eps^2, cleanly separated from cyclic C_12 orbits (exact 1/12 floor).
 //
 //   Part 2: Single-Bond Exact Annihilation of Cross-Site Phase-Lock via Purely Local Unitary
 //           Odometers (12 / 144 and 12 / 144 / 1728) With Zero Spatial Disorder
@@ -24,30 +25,25 @@
 //       at L = 6 and L = 8: crushes fixed-Delta phase-lock (9.32e-4 at L=6, 7.06e-4 at L=8) to
 //       < 1e-15 (> 10^12x suppression) on ONE SINGLE ISOLATED BOND with zero spatial disorder.
 //
-//   Part 3: Multi-Loop (2-Loop Interacting Rainbow & Overlapping Sunset) & All-Order W(F_4)
-//           Group-Averaging + Palindromic BCH Scaling on 4D D_4
+//   Part 3: Multi-Loop (2-Loop Boson Vacuum-Polarization Insertion & Overlapping Sunset) &
+//           All-Order W(F_4) Group-Averaging + Palindromic BCH Scaling on 4D D_4
 //     - Exact all-order Schur-Hurwitz 2T / {+-1} rank-2 projection on all 10 symmetric 4x4 basis
 //       tensors (< 1e-15).
-//     - Exact analytic 2-loop vacuum-polarization-dressed rainbow C^{(2,rain,a,b,c)} across all
-//       12^3 = 1,728 frame triples at L = 4 and L = 6, plus exact non-factorizable 2-loop
-//       overlapping sunset C^{(2,sun,a,b,c)} across all 1,728 triples at L = 4 (and L = 6 check).
+//     - Exact analytic 2-loop boson vacuum-polarization insertion C^{(2,vp,a,b,c)} (Pi_b(k) on
+//       D_c(k)^2) across all 12^3 = 1,728 frame triples at L = 4 and L = 6, plus exact
+//       non-factorizable 2-loop overlapping sunset C^{(2,sun,a,b,c)} across all 1,728 triples at L = 4.
 //     - Explicit BCH scaling on U_48(a) vs palindromic U_96(a) across a in {0.16, 0.08, 0.04, 0.02}:
 //       verifies O(a^2) cyclic vs O(a^3) palindromic unitary error (and O(a) vs O(a^2) generator
 //       error) plus Planck-scale (a E)^2 suppression estimate, marking continuum non-perturbative
 //       all-order RG flow as Tier C open.
 //
-//   Part 4: Bare-Rule Origin — Exact |V_1> Vacuum Obstruction, Complete 1,152-Element W(F_4)
-//           Audit, and Zero-Extra-Bit Bare-Dock Twists U_B8 = B_8 o U & U_C12 = C_12 o U
-//     - Exhaustive 1,152-element W(F_4) classification proving exact rank-2 vs rank-4 dichotomy:
-//       * C_12 in W(F_4)^+ (96 elements, order 12, C_12^6 = -I_4): two 12-cycles on 24 D_4 roots,
-//         two 6-cycles on 12 antipodal lines, EXACT 0.0 rank-4 quartic I_4(k) anisotropy, 9x drop
-//         (3/4 -> 1/12) in rank-2 quadrupole (exact cyclic-C_12 eigenplane obstruction).
-//       * B_8 in W(F_4)^+ (144 elements, order 8, B_8^4 = -I_4): three 8-cycles on 24 roots,
-//         three 4-cycles on 12 lines, EXACT 0.0 (< 1e-15) rank-2 quadrupole and 1-loop C^{(0)}
-//         annihilation with ZERO extra Hilbert-space bits (leaves rank-4 I_4 untouched).
-//     - Live exact Z[zeta_9][1/6] 24-slot single-dock bare-rule simulation (|V_1>, 1-vibe, 2-vibe
-//       pair) verifying 0 added dimensions, exact unitarity, reversal, |V_1> stationarity, and
-//       charge conservation.
+//   Part 4: Bare-Rule Origin — Exact |V_1> Vacuum Obstruction, 1,152-Element W(F_4) Audit,
+//           0D Single-Dock Twists (B_8, C_12), and Multi-Dock Cyclotron / Off-Diagonal Obstructions
+//     - Exhaustive 1,152-element W(F_4) census + 0D single-dock Z[zeta_9][1/6] port-symmetry audits.
+//     - Proves live on multi-dock D_4 lattice walks that composing spatial shift ports with B_8 or
+//       C_12 bends every ballistic ray into a closed period-8 or period-12 cyclotron loop with net
+//       displacement 0 (||sum B_8^t||_F = ||sum C_12^t||_F = 0), and that B_8 fails on off-diagonal
+//       symmetric tensor T_{01} = e_0 e_1^T + e_1 e_0^T (Frob^2 = 0.5 vs 0.0 under internal A_4).
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
@@ -535,15 +531,93 @@ fn hurwitz_left_mat(u: [f64; 4]) -> Mat4R {
     ]
 }
 
-/// Spinor unitary S(u) = diag(q(u), I_2) in SU(2)_L x {I_2} subset U(4) lifting L(u) to C^4.
-fn hurwitz_spinor_unitary(u: [f64; 4]) -> Mat4C {
+/// Exact SU(2) quaternion representation Q(u) = a I_2 - i (b sigma_1 + c sigma_2 + d sigma_3)
+/// satisfying Q(p) Q(q) = Q(p * q) and Q(u)^dag Q(u) = I_2 for every unit quaternion u.
+fn quat_su2(u: [f64; 4]) -> [[C64; 2]; 2] {
     let [a, b, c, d] = u;
-    let mut s = mat4c_id();
-    s[0][0] = C64::new(a, d);
-    s[0][1] = C64::new(b, c);
-    s[1][0] = C64::new(-b, c);
-    s[1][1] = C64::new(a, -d);
-    s
+    [
+        [C64::new(a, -d), C64::new(-c, -b)],
+        [C64::new(c, -b), C64::new(a, d)],
+    ]
+}
+
+/// Exact unitary basis transform U_{W->D} = (1 / sqrt(2)) [[I_2, I_2], [I_2, -I_2]] from Weyl
+/// (chiral) basis to the standard Dirac basis (gamma_0^D = beta = diag(1, 1, -1, -1)).
+fn weyl_to_dirac_mat4() -> Mat4C {
+    let s = 1.0 / 2.0_f64.sqrt();
+    let mut u = [[C64::zero(); 4]; 4];
+    for i in 0..2 {
+        u[i][i] = C64::new(s, 0.0);
+        u[i][i + 2] = C64::new(s, 0.0);
+        u[i + 2][i] = C64::new(s, 0.0);
+        u[i + 2][i + 2] = C64::new(-s, 0.0);
+    }
+    u
+}
+
+/// Exact Hermitian Euclidean Dirac-basis gamma matrices gamma_mu^D = U_{W->D} gamma_mu^W U_{W->D}^dag
+/// satisfying {gamma_mu^D, gamma_nu^D} = 2 delta_{mu nu} I_4 and gamma_0^D = diag(1, 1, -1, -1).
+fn dirac_euclidean_gammas() -> [Mat4C; 4] {
+    let u_wd = weyl_to_dirac_mat4();
+    let mut out = [mat4c_id(); 4];
+    for mu in 0..4 {
+        let mut e = [0.0_f64; 4];
+        e[mu] = 1.0;
+        let q = quat_su2(e);
+        let mut gw = [[C64::zero(); 4]; 4];
+        for r in 0..2 {
+            for c in 0..2 {
+                gw[r][c + 2] = q[r][c];
+                gw[r + 2][c] = q[c][r].conj();
+            }
+        }
+        out[mu] = mat4c_conj(&u_wd, &gw);
+    }
+    out
+}
+
+/// True Dirac-basis Spin(4) unitary spinor lift V(u) = U_{W->D} diag(Q(u), I_2) U_{W->D}^dag
+/// intertwining gamma_nu^D with L(u) in W(F_4)^+: V(u) gamma_nu^D V(u)^dag = sum_mu L(u)_{mu nu} gamma_mu^D.
+fn hurwitz_dirac_spinor_unitary(u: [f64; 4]) -> Mat4C {
+    let u_wd = weyl_to_dirac_mat4();
+    let q = quat_su2(u);
+    let mut sw = mat4c_id();
+    sw[0][0] = q[0][0];
+    sw[0][1] = q[0][1];
+    sw[1][0] = q[1][0];
+    sw[1][1] = q[1][1];
+    mat4c_conj(&u_wd, &sw)
+}
+
+/// Exact non-abelian A_4 = 2T / {+-1} group product (g * f) and 2T sign cocycle s(g, f) in {+1, -1}
+/// satisfying L(u_g) L(u_f) = s(g, f) L(u_{g * f}).
+fn a4_mul_sign(g: usize, f: usize) -> (usize, f64) {
+    let rg = hurwitz_left_mat(FRAME_AXES_12[g]);
+    let prod = mat4r_vec(&rg, FRAME_AXES_12[f]);
+    let mut sign = 1.0_f64;
+    for &x in &prod {
+        if x.abs() > 0.25 {
+            sign = if x > 0.0 { 1.0 } else { -1.0 };
+            break;
+        }
+    }
+    let norm = [
+        sign * prod[0],
+        sign * prod[1],
+        sign * prod[2],
+        sign * prod[3],
+    ];
+    for h in 0..12 {
+        let u = FRAME_AXES_12[h];
+        let d2 = (norm[0] - u[0]).powi(2)
+            + (norm[1] - u[1]).powi(2)
+            + (norm[2] - u[2]).powi(2)
+            + (norm[3] - u[3]).powi(2);
+        if d2 < 1e-12 {
+            return (h, sign);
+        }
+    }
+    panic!("Hurwitz product left 2T / {{+-1}}");
 }
 
 /// Exact F_4 Coxeter element C_12 = s_1 s_2 s_3 s_4 in W(F_4)^+ (det = +1, order 12, C_12^6 = -I_4).
@@ -566,13 +640,13 @@ fn wf4_b8_mat() -> Mat4R {
     ]
 }
 
-fn eval_traceless_t_metrics(weights: &[f64; 12]) -> (f64, f64) {
+fn eval_traceless_quad_on_axes(weights: &[f64; 12], axes: &[[f64; 4]; 12]) -> (f64, f64) {
     let mut t_mat = [[0.0_f64; 4]; 4];
     let mut w_sum = 0.0_f64;
     for f in 0..12 {
         let w = weights[f];
         w_sum += w;
-        let u = FRAME_AXES_12[f];
+        let u = axes[f];
         for mu in 0..4 {
             for nu in 0..4 {
                 t_mat[mu][nu] += w * u[mu] * u[nu];
@@ -590,6 +664,10 @@ fn eval_traceless_t_metrics(weights: &[f64; 12]) -> (f64, f64) {
     }
     let evals = jacobi_sym_4(t_mat);
     (evals[3] - evals[0], frob_sq)
+}
+
+fn eval_traceless_t_metrics(weights: &[f64; 12]) -> (f64, f64) {
+    eval_traceless_quad_on_axes(weights, &FRAME_AXES_12)
 }
 
 fn apply_triality(tri: usize, p: [f64; 4]) -> [f64; 4] {

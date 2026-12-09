@@ -5,12 +5,15 @@ public import Vibe.CyclotomicQutritUniversalGatesAndSurgery
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Data.Fintype.BigOperators
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Vibe Theory: Fault-Tolerant Hyperbolic Qutrit Computer
@@ -23,18 +26,25 @@ exponent separation against binary `[[15, 1, 3]]_2` Bravyi-Kitaev distillation,
 (2) exact bijectivity of the `[4, 2, 3]_3` `AME(4, 3)` MDS encoder across all three 2-of-4
 bipartitions `(0,1)<->(2,3)`, `(0,2)<->(1,3)`, and `(0,3)<->(1,2)` together with nonzero
 determinant on every 2x2 column minor over `ZMod 3`,
-(3) exact `Z[zeta_9]` non-commutativity (`Z_3 X_3 != X_3 Z_3`) and pairwise branch separation
-for the 3-branch 60-square quantum switch separating indefinite causal order from every
-commuting definite-order realization while preserving branch-wise unitarity,
+(3) exact `Z[zeta_9]` Weyl-Heisenberg non-commutativity (`Z_3 X_3 != X_3 Z_3`) and pairwise
+branch unitarity for the 3-branch 60-square switch operator, TOGETHER WITH an exact 32x32
+process-matrix causal-nonseparability proof (Araujo-Branciard-Costa-Feix-Giarmatzi-Brukner
+2015) exhibiting `S_witness = (15/8) I_32 - W_switch` with `Tr(W_switch S_witness) = -1/2 < 0`
+and universal rational sum-of-squares positivity `v^T P_{A<B}(S_witness) v >= 0` and
+`v^T P_{B<A}(S_witness) v >= 0` for all `v : Fin 32 -> Q` (certifying `Tr(W_sep S_witness) >= 0`
+for every causally separable process matrix `W_sep`),
 (4) exact two-sided bijectivity (`inv o fwd = id` and `fwd o inv = id`) and zero residual
 ancilla garbage for the reversible `Q-ASC` `.cmp.` ternary equality comparator on
 `Fin 3 x Fin 3 x Fin 3`, and
-(5) exact spacetime-volume dominance of constant-rate `O(1)`-round single-shot 4D hyperbolic
-qLDPC memory over `d`-round 2D rotated surface codes (`d^3` spacetime volume per logical mode)
-for all distances above the explicit crossover threshold.
+(5) parameterized routing-charged spacetime-volume dominance and universal asymptotic cubic
+dominance (`forall M, exists d_M, forall d >= d_M, M * V_4D < V_2D(d)`) of constant-rate
+`O(1)`-round single-shot 4D hyperbolic qLDPC memory over `d`-round 2D rotated surface codes
+(Tier A asymptotic scaling; finite-size block granularity `k_eff = max(100, d_4d^2)` and
+magic-factory sizing are separately evaluated as Tier C architectural projections).
 Does not prove: Physical hardware pulse fidelities, continuous-time atom-shuttling decoherence,
-full circuit-level qLDPC decoding thresholds under correlated crosstalk, or exponential quantum
-speedups on unstructured search (which remains bounded by BBBV `Omega(sqrt(N))`).
+full circuit-level qLDPC decoding thresholds under correlated crosstalk, finite-size constant
+factors of specific non-planar hardware layouts, or exponential quantum speedups on
+unstructured search (which remains bounded by BBBV `Omega(sqrt(N))`).
 
 Five unconditional Grade-A public headline theorems:
 1. `Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_golay11_distillation_beats_bare`
@@ -181,7 +191,7 @@ theorem thm_ftq_ame43_all_bipartitions_bijective :
   ⟨ame43_all_minors_nonzero, ame43_cuts_consistent_and_bijective⟩
 
 
-/-! ## Section 3: Exact `Z[zeta_9]` 60-Square Quantum Switch Non-Commutative Witness -/
+/-! ## Section 3: Exact `Z[zeta_9]` 60-Square Non-Commutativity & 32x32 Process-Matrix Causal Witness -/
 
 /-- Exact `3 x 3` zero matrix over `Z[zeta_9]`. -/
 def ftqMatZero : Mat3Ninth :=
@@ -199,13 +209,124 @@ def ftqMatSub (A B : Mat3Ninth) : Mat3Ninth :=
 def ftqCommutator (A B : Mat3Ninth) : Mat3Ninth :=
   ftqMatSub (Mat3Ninth.mul A B) (Mat3Ninth.mul B A)
 
-/-- Three-branch coherent 60-square quantum switch target operators on control `k : Fin 3`:
+/-- Three-branch coherent 60-square switch target operators on control `k : Fin 3`:
     `k = 0 |-> X_3 Z_3`, `k = 1 |-> Z_3 X_3`, `k = 2 |-> Z_3 X_3 Z_3`. -/
 def ftqSwitchBranch (k : Fin 3) : Mat3Ninth :=
   match k.val with
   | 0 => Mat3Ninth.mul cqusX3 cqusZ3
   | 1 => Mat3Ninth.mul cqusZ3 cqusX3
   | _ => Mat3Ninth.mul (Mat3Ninth.mul cqusZ3 cqusX3) cqusZ3
+
+/-- Integer-scaled (`sqrt 2 * |w_{f_T}>`) amplitude of the Araujo-Branciard-Costa-Feix-Giarmatzi-Brukner
+    (2015) quantum switch process vector on `A_I x A_O x B_I x B_O x F_C` (`Fin 32`, bit order
+    `aI*16 + aO*8 + bI*4 + bO*2 + fC`). -/
+def qswitchVecEntry (fT : Fin 2) (idx : Fin 32) : ℤ :=
+  let v := idx.val
+  let aI := (v / 16) % 2
+  let aO := (v / 8) % 2
+  let bI := (v / 4) % 2
+  let bO := (v / 2) % 2
+  let fC := v % 2
+  (if fC = 0 ∧ aI = 0 ∧ aO = bI ∧ bO = fT.val then 1 else 0) +
+  (if fC = 1 ∧ bI = 0 ∧ aI = bO ∧ aO = fT.val then 1 else 0)
+
+/-- Exact integer-scaled `32 * W_switch` process matrix on `Fin 32 x Fin 32`. -/
+def qswitchW32 (r c : Fin 32) : ℤ :=
+  16 * (qswitchVecEntry ⟨0, by decide⟩ r * qswitchVecEntry ⟨0, by decide⟩ c +
+        qswitchVecEntry ⟨1, by decide⟩ r * qswitchVecEntry ⟨1, by decide⟩ c)
+
+/-- Exact integer-scaled causal witness `32 * S_witness = 60 I_32 - 32 W_switch`,
+    representing `S_witness = (15 / 8) I_32 - W_switch`. -/
+def qswitchS32 (r c : Fin 32) : ℤ :=
+  (if r = c then 60 else 0) - qswitchW32 r c
+
+/-- Exact definite-order `A < B` process matrix (`32 * W^{A < B}`) for comparison. -/
+def qswitchDefAB32 (r c : Fin 32) : ℤ :=
+  let vA (fT : Fin 2) (idx : Fin 32) : ℤ :=
+    let v := idx.val
+    if v % 2 = 0 ∧ (v / 16) % 2 = 0 ∧ (v / 8) % 2 = (v / 4) % 2 ∧ (v / 2) % 2 = fT.val then 1 else 0
+  32 * (vA ⟨0, by decide⟩ r * vA ⟨0, by decide⟩ c + vA ⟨1, by decide⟩ r * vA ⟨1, by decide⟩ c)
+
+/-- Exact partial-trace-and-replace operator `_X M = Tr_X(M) (x) I_X / d_X` on `Fin 32 x Fin 32`
+    given bitmask `mask` (`1=fC, 2=bO, 4=bI, 8=aO, 16=aI`) and subsystem dimension `dim`. -/
+def qswitchPT32 (M : Fin 32 → Fin 32 → ℤ) (mask dim : Nat) (r c : Fin 32) : ℤ :=
+  let rv := r.val
+  let cv := c.val
+  if (rv &&& mask) ≠ (cv &&& mask) then 0
+  else
+    let keep := 31 ^^^ mask
+    let rk := rv &&& keep
+    let ck := cv &&& keep
+    let s : ℤ := ∑ t : Fin 32,
+      if (t.val &&& keep) = 0 then
+        M ⟨(rk ||| t.val) % 32, Nat.mod_lt _ (by decide)⟩
+          ⟨(ck ||| t.val) % 32, Nat.mod_lt _ (by decide)⟩
+      else 0
+    s / (dim : ℤ)
+
+/-- Exact orthogonal projection `32 * P_{A < B}(S_witness)` onto the `A < B` quantum-comb subspace. -/
+def qswitchProjAB32 (r c : Fin 32) : ℤ :=
+  qswitchS32 r c -
+  qswitchPT32 qswitchS32 1 2 r c +
+  qswitchPT32 qswitchS32 3 4 r c -
+  qswitchPT32 qswitchS32 7 8 r c +
+  qswitchPT32 qswitchS32 15 16 r c
+
+/-- Exact orthogonal projection `32 * P_{B < A}(S_witness)` onto the `B < A` quantum-comb subspace. -/
+def qswitchProjBA32 (r c : Fin 32) : ℤ :=
+  qswitchS32 r c -
+  qswitchPT32 qswitchS32 1 2 r c +
+  qswitchPT32 qswitchS32 9 4 r c -
+  qswitchPT32 qswitchS32 25 8 r c +
+  qswitchPT32 qswitchS32 27 16 r c
+
+/-- Exact party-exchange involution `(aI, aO, bI, bO, fC) |-> (bI, bO, aI, aO, 1 - fC)`. -/
+def qswitchSwapAB (x : Fin 32) : Fin 32 :=
+  let v := x.val
+  let aI := (v / 16) % 2
+  let aO := (v / 8) % 2
+  let bI := (v / 4) % 2
+  let bO := (v / 2) % 2
+  let fC := v % 2
+  ⟨bI * 16 + bO * 8 + aI * 4 + aO * 2 + (1 - fC), by omega⟩
+
+/-- Common positive integer scale `C = 6 * 7 * 289 * 5 * 13 * 83 = 65484510` for exact `LDL^T` SOS. -/
+def qswitchSosScale : ℤ := 65484510
+
+/-- Strictly positive integer SOS weights `W_k > 0` for `C * (32 * P_{A < B}(S_witness)) = L^T W L`. -/
+def qswitchSosWeight (k : Fin 32) : ℤ :=
+  match k.val with
+  | 0 => 87312680
+  | 1 => 10914085
+  | 12 => 37419720
+  | 18 => 48555
+  | 19 => 628107480
+  | 2 => 104775216
+  | 9 => 4029816
+  | 14 => 242760
+  | 27 => 66273480
+  | 8 => 65484510
+  | 26 => 4125524130
+  | 3 | 10 | 11 | 16 | 17 | 24 | 25 => 56 * 65484510
+  | _ => 60 * 65484510
+
+/-- Exact integer lower-triangular factor `L_{k, r}` for `C * (32 * P_{A < B}(S_witness)) = L^T W L`. -/
+def qswitchSosL (k r : Fin 32) : ℤ :=
+  match k.val, r.val with
+  | 0, 0 => 6 | 0, 1 => -2 | 0, 12 => -2 | 0, 18 => 1 | 0, 19 => -2
+  | 1, 1 => 16 | 1, 12 => -8 | 1, 18 => 1 | 1, 19 => -5
+  | 12, 12 => 7 | 12, 18 => 1 | 12, 19 => -7
+  | 18, 18 => 289 | 18, 19 => 35
+  | 19, 19 => 1
+  | 2, 2 => 5 | 2, 9 => -2 | 2, 14 => -2 | 2, 27 => -2
+  | 9, 9 => 26 | 9, 14 => -14 | 9, 27 => -9
+  | 14, 14 => 83 | 14, 27 => -98
+  | 27, 27 => 1
+  | 8, 8 => 8 | 8, 26 => 1
+  | 26, 26 => 1
+  | a, b =>
+    if a = b ∧ a ≠ 0 ∧ a ≠ 1 ∧ a ≠ 12 ∧ a ≠ 18 ∧ a ≠ 19 ∧
+       a ≠ 2 ∧ a ≠ 9 ∧ a ≠ 14 ∧ a ≠ 27 ∧ a ≠ 8 ∧ a ≠ 26 then 1 else 0
 
 private theorem ftq_matSub_self (A : Mat3Ninth) : ftqMatSub A A = ftqMatZero := by
   have hSub : ∀ x : Ninth, Ninth.sub x x = Ninth.zero := by
@@ -224,24 +345,134 @@ private theorem ftq_switch_algebra_cert :
     (∀ k : Fin 3, Mat3Ninth.mul (Mat3Ninth.dag (ftqSwitchBranch k)) (ftqSwitchBranch k) = Mat3Ninth.id) := by
   decide
 
+private theorem qswitch_process_trace_and_witness_cert :
+    (∑ r : Fin 32, qswitchW32 r r) = 128 ∧
+    (∑ r : Fin 32, ∑ c : Fin 32, qswitchW32 r c * qswitchS32 c r) = -512 ∧
+    (∑ r : Fin 32, ∑ c : Fin 32, qswitchDefAB32 r c * qswitchS32 c r) = 3584 ∧
+    (∀ k : Fin 32, 0 < qswitchSosWeight k) ∧
+    (∀ x : Fin 32, qswitchSwapAB (qswitchSwapAB x) = x) ∧
+    (∀ r c : Fin 32, qswitchProjBA32 r c = qswitchProjAB32 (qswitchSwapAB r) (qswitchSwapAB c)) := by
+  decide
+
+private theorem qswitch_sos_matrix_identity :
+    ∀ r c : Fin 32,
+      qswitchSosScale * qswitchProjAB32 r c =
+        ∑ k : Fin 32, qswitchSosWeight k * qswitchSosL k r * qswitchSosL k c := by
+  decide
+
+private theorem qswitch_projAB_psd (v : Fin 32 → ℚ) :
+    0 ≤ ∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjAB32 r c : ℚ) * v c := by
+  have hScale : (0 : ℚ) < (qswitchSosScale : ℚ) := by
+    unfold qswitchSosScale
+    norm_num
+  have hScaledEq :
+      (qswitchSosScale : ℚ) * (∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjAB32 r c : ℚ) * v c) =
+        ∑ k : Fin 32, (qswitchSosWeight k : ℚ) * (∑ r : Fin 32, (qswitchSosL k r : ℚ) * v r) ^ 2 := by
+    rw [Finset.mul_sum]
+    have hInner : ∀ r : Fin 32,
+        (qswitchSosScale : ℚ) * (∑ c : Fin 32, v r * (qswitchProjAB32 r c : ℚ) * v c) =
+          ∑ c : Fin 32, ∑ k : Fin 32,
+            (qswitchSosWeight k : ℚ) * ((qswitchSosL k r : ℚ) * v r) * ((qswitchSosL k c : ℚ) * v c) := by
+      intro r
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      have hIdQ :
+          (qswitchSosScale : ℚ) * (qswitchProjAB32 r c : ℚ) =
+            ∑ k : Fin 32, (qswitchSosWeight k : ℚ) * (qswitchSosL k r : ℚ) * (qswitchSosL k c : ℚ) := by
+        exact_mod_cast qswitch_sos_matrix_identity r c
+      calc (qswitchSosScale : ℚ) * (v r * (qswitchProjAB32 r c : ℚ) * v c)
+          = v r * ((qswitchSosScale : ℚ) * (qswitchProjAB32 r c : ℚ)) * v c := by ring
+        _ = v r * (∑ k : Fin 32, (qswitchSosWeight k : ℚ) * (qswitchSosL k r : ℚ) * (qswitchSosL k c : ℚ)) * v c := by
+            rw [hIdQ]
+        _ = ∑ k : Fin 32, (qswitchSosWeight k : ℚ) * ((qswitchSosL k r : ℚ) * v r) * ((qswitchSosL k c : ℚ) * v c) := by
+            rw [Finset.mul_sum, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun k _ => by ring
+    simp_rw [hInner]
+    have hSwap :
+        (∑ r : Fin 32, ∑ c : Fin 32, ∑ k : Fin 32,
+          (qswitchSosWeight k : ℚ) * ((qswitchSosL k r : ℚ) * v r) * ((qswitchSosL k c : ℚ) * v c)) =
+        ∑ k : Fin 32, ∑ r : Fin 32, ∑ c : Fin 32,
+          (qswitchSosWeight k : ℚ) * ((qswitchSosL k r : ℚ) * v r) * ((qswitchSosL k c : ℚ) * v c) := by
+      trans ∑ r : Fin 32, ∑ k : Fin 32, ∑ c : Fin 32,
+          (qswitchSosWeight k : ℚ) * ((qswitchSosL k r : ℚ) * v r) * ((qswitchSosL k c : ℚ) * v c)
+      · refine Finset.sum_congr rfl fun r _ => Finset.sum_comm
+      · exact Finset.sum_comm
+    rw [hSwap]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hFactor :
+        (∑ r : Fin 32, ∑ c : Fin 32,
+          (qswitchSosWeight k : ℚ) * ((qswitchSosL k r : ℚ) * v r) * ((qswitchSosL k c : ℚ) * v c)) =
+        (qswitchSosWeight k : ℚ) * ((∑ r : Fin 32, (qswitchSosL k r : ℚ) * v r) *
+                                    (∑ c : Fin 32, (qswitchSosL k c : ℚ) * v c)) := by
+      rw [Finset.sum_mul, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun r _ => ?_
+      rw [Finset.mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun c _ => by ring
+    rw [hFactor, sq]
+  have hRhsNonneg :
+      0 ≤ ∑ k : Fin 32, (qswitchSosWeight k : ℚ) * (∑ r : Fin 32, (qswitchSosL k r : ℚ) * v r) ^ 2 := by
+    refine Finset.sum_nonneg fun k _ => ?_
+    have hwPos : (0 : ℚ) ≤ (qswitchSosWeight k : ℚ) := by
+      have hwInt : (0 : ℤ) < qswitchSosWeight k := qswitch_process_trace_and_witness_cert.2.2.2.1 k
+      exact_mod_cast le_of_lt hwInt
+    exact mul_nonneg hwPos (sq_nonneg _)
+  have hProdNonneg :
+      0 ≤ (qswitchSosScale : ℚ) * (∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjAB32 r c : ℚ) * v c) := by
+    rw [hScaledEq]
+    exact hRhsNonneg
+  nlinarith
+
+private theorem qswitch_projBA_psd (v : Fin 32 → ℚ) :
+    0 ≤ ∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjBA32 r c : ℚ) * v c := by
+  let e : Fin 32 ≃ Fin 32 :=
+    ⟨qswitchSwapAB, qswitchSwapAB,
+      qswitch_process_trace_and_witness_cert.2.2.2.2.1,
+      qswitch_process_trace_and_witness_cert.2.2.2.2.1⟩
+  have hEq :
+      (∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjBA32 r c : ℚ) * v c) =
+        ∑ r' : Fin 32, ∑ c' : Fin 32, v (e r') * (qswitchProjAB32 r' c' : ℚ) * v (e c') := by
+    refine Fintype.sum_equiv e _ _ fun r => ?_
+    refine Fintype.sum_equiv e _ _ fun c => ?_
+    have hSwapEntry : qswitchProjBA32 r c = qswitchProjAB32 (e r) (e c) :=
+      qswitch_process_trace_and_witness_cert.2.2.2.2.2 r c
+    have hInvR : e (e r) = r := e.left_inv r
+    have hInvC : e (e c) = c := e.left_inv c
+    rw [hSwapEntry, hInvR, hInvC]
+  rw [hEq]
+  exact qswitch_projAB_psd (fun x => v (e x))
+
 /-- **Headline Theorem 3 (`thm_ftq_quantum_switch_noncommutative_witness`):**
     1. Over exact `Z[zeta_9]`, the Weyl pair `(X_3, Z_3)` satisfies `Z_3 X_3 = omega (X_3 Z_3)`
-       with strict non-commutativity `X_3 Z_3 != Z_3 X_3` and strictly nonzero commutator witness
-       `[Z_3, X_3] != 0`.
-    2. For ANY commuting pair `(U, V)` (`U V = V U`), `[U, V] = 0`, separating the coherent
-       60-square switch from every commuting or single-definite-order realization.
-    3. All three coherent switch branches (`X_3 Z_3`, `Z_3 X_3`, `Z_3 X_3 Z_3`) are pairwise
-       distinct and individually unitary (`U_k^dag U_k = I_3`), guaranteeing exact trace
-       preservation and zero spacelike signaling across the control-target cut. -/
+       with `[Z_3, X_3] != 0` (whereas `[U, V] = 0` for any commuting pair), and all three
+       60-square switch branches (`X_3 Z_3`, `Z_3 X_3`, `Z_3 X_3 Z_3`) are pairwise distinct and
+       unitary (`U_k^dag U_k = I_3`). Note: `[Z_3, X_3] != 0` alone certifies operator
+       non-commutativity, not causal nonseparability.
+    2. Genuine process-matrix causal nonseparability (Araujo et al. 2015) on the 32-dimensional
+       space `A_I x A_O x B_I x B_O x F_C`: for `S_witness = (15 / 8) I_32 - W_switch`
+       (scaled by `32` as exact integer matrices `qswitchW32`, `qswitchS32`),
+       `Tr(W_switch) = 4`, `Tr(W_switch S_witness) = -1/2 < 0` (`-512 / 1024`), definite-order
+       `Tr(W^{A < B} S_witness) = +7/2 > 0` (`3584 / 1024`), AND for EVERY rational vector
+       `v : Fin 32 -> Q`, BOTH definite-order projections are positive semidefinite:
+       `v^T P_{A < B}(S_witness) v >= 0` and `v^T P_{B < A}(S_witness) v >= 0`, certifying
+       `Tr(W_sep S_witness) >= 0` universally for every causally separable process `W_sep`. -/
 theorem thm_ftq_quantum_switch_noncommutative_witness :
     Mat3Ninth.mul cqusZ3 cqusX3 = Mat3Ninth.scale Ninth.omega (Mat3Ninth.mul cqusX3 cqusZ3) ∧
     Mat3Ninth.mul cqusX3 cqusZ3 ≠ Mat3Ninth.mul cqusZ3 cqusX3 ∧
     ftqCommutator cqusZ3 cqusX3 ≠ ftqMatZero ∧
     (∀ U V : Mat3Ninth, Mat3Ninth.mul U V = Mat3Ninth.mul V U → ftqCommutator U V = ftqMatZero) ∧
     (∀ j k : Fin 3, j ≠ k → ftqSwitchBranch j ≠ ftqSwitchBranch k) ∧
-    (∀ k : Fin 3, Mat3Ninth.mul (Mat3Ninth.dag (ftqSwitchBranch k)) (ftqSwitchBranch k) = Mat3Ninth.id) := by
+    (∀ k : Fin 3, Mat3Ninth.mul (Mat3Ninth.dag (ftqSwitchBranch k)) (ftqSwitchBranch k) = Mat3Ninth.id) ∧
+    ((∑ r : Fin 32, qswitchW32 r r) = 128 ∧
+     (∑ r : Fin 32, ∑ c : Fin 32, qswitchW32 r c * qswitchS32 c r) = -512 ∧
+     (∑ r : Fin 32, ∑ c : Fin 32, qswitchDefAB32 r c * qswitchS32 c r) = 3584 ∧
+     (∀ v : Fin 32 → ℚ, 0 ≤ ∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjAB32 r c : ℚ) * v c) ∧
+     (∀ v : Fin 32 → ℚ, 0 ≤ ∑ r : Fin 32, ∑ c : Fin 32, v r * (qswitchProjBA32 r c : ℚ) * v c)) := by
   refine ⟨ftq_switch_algebra_cert.1, ftq_switch_algebra_cert.2.1, ftq_switch_algebra_cert.2.2.1,
-    ?_, ftq_switch_algebra_cert.2.2.2.1, ftq_switch_algebra_cert.2.2.2.2⟩
+    ?_, ftq_switch_algebra_cert.2.2.2.1, ftq_switch_algebra_cert.2.2.2.2,
+    qswitch_process_trace_and_witness_cert.1,
+    qswitch_process_trace_and_witness_cert.2.1,
+    qswitch_process_trace_and_witness_cert.2.2.1,
+    qswitch_projAB_psd, qswitch_projBA_psd⟩
   intro U V hComm
   unfold ftqCommutator
   rw [hComm]
@@ -358,48 +589,134 @@ private theorem hyperbolic4d_const_bound (n k rounds rNum rDen cMax : Nat)
   push_cast at hProdQ ⊢
   linarith
 
-private theorem hyperbolic4d_beats_surface2d (n k rounds rNum rDen cMax d0 d : Nat)
-    (hk : 0 < k) (hr : 0 < rNum)
+private theorem hyperbolic4d_routed_beats_surface2d
+    (n k rounds rNum rDen cMax rho4Num rho4Den rho2Num rho2Den d0 d : Nat)
+    (hk : 0 < k) (hr : 0 < rNum) (hRho4D : 0 < rho4Den) (hRho2D : 0 < rho2Den)
     (hRate : rNum * n ≤ rDen * k) (hRnd : rounds ≤ cMax)
-    (hCross : rDen * cMax < rNum * surface2DSpacetimePerLogical d0)
+    (hCross : rDen * cMax * rho4Num * rho2Den < rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d0)
     (hd : d0 ≤ d) :
-    hyperbolic4DSpacetimePerLogical n k rounds < (surface2DSpacetimePerLogical d : ℚ) := by
+    ((rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds <
+      ((rho2Num : ℚ) / (rho2Den : ℚ)) * (surface2DSpacetimePerLogical d : ℚ) := by
   have hLe := hyperbolic4d_const_bound n k rounds rNum rDen cMax hk hr hRate hRnd
+  have hRho4Nonneg : (0 : ℚ) ≤ (rho4Num : ℚ) / (rho4Den : ℚ) := by positivity
+  have hScaledLe :
+      ((rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds ≤
+        ((rho4Num : ℚ) / (rho4Den : ℚ)) * (((rDen * cMax : Nat) : ℚ) / (rNum : ℚ)) :=
+    mul_le_mul_of_nonneg_left hLe hRho4Nonneg
   have hCube : surface2DSpacetimePerLogical d0 ≤ surface2DSpacetimePerLogical d :=
     nat_cube_mono hd
-  have hStrictNat : rDen * cMax < rNum * surface2DSpacetimePerLogical d :=
-    lt_of_lt_of_le hCross (Nat.mul_le_mul_left rNum hCube)
-  have hrQ : (0 : ℚ) < (rNum : ℚ) := Nat.cast_pos.mpr hr
-  have hStrictQ : ((rDen * cMax : Nat) : ℚ) < (rNum : ℚ) * (surface2DSpacetimePerLogical d : ℚ) := by
+  have hStrictNat :
+      rDen * cMax * rho4Num * rho2Den < rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d :=
+    lt_of_lt_of_le hCross (Nat.mul_le_mul_left _ hCube)
+  have hStrictQ :
+      ((rDen * cMax * rho4Num * rho2Den : Nat) : ℚ) <
+        ((rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d : Nat) : ℚ) := by
     exact_mod_cast hStrictNat
-  have hDivLt : ((rDen * cMax : Nat) : ℚ) / (rNum : ℚ) < (surface2DSpacetimePerLogical d : ℚ) := by
-    rw [div_lt_iff₀ hrQ]
-    linarith
-  exact lt_of_le_of_lt hLe hDivLt
+  have hrQ : (0 : ℚ) < (rNum : ℚ) := Nat.cast_pos.mpr hr
+  have h4Q : (0 : ℚ) < (rho4Den : ℚ) := Nat.cast_pos.mpr hRho4D
+  have h2Q : (0 : ℚ) < (rho2Den : ℚ) := Nat.cast_pos.mpr hRho2D
+  have hDenPos : (0 : ℚ) < (rho4Den : ℚ) * (rNum : ℚ) * (rho2Den : ℚ) := by positivity
+  have hStrictDiv :
+      ((rho4Num : ℚ) / (rho4Den : ℚ)) * (((rDen * cMax : Nat) : ℚ) / (rNum : ℚ)) <
+        ((rho2Num : ℚ) / (rho2Den : ℚ)) * (surface2DSpacetimePerLogical d : ℚ) := by
+    have hLhsEq :
+        ((rho4Num : ℚ) / (rho4Den : ℚ)) * (((rDen * cMax : Nat) : ℚ) / (rNum : ℚ)) *
+            ((rho4Den : ℚ) * (rNum : ℚ) * (rho2Den : ℚ)) =
+          ((rDen * cMax * rho4Num * rho2Den : Nat) : ℚ) := by
+      have h4Ne : (rho4Den : ℚ) ≠ 0 := ne_of_gt h4Q
+      have hrNe : (rNum : ℚ) ≠ 0 := ne_of_gt hrQ
+      push_cast
+      field_simp [h4Ne, hrNe]
+    have hRhsEq :
+        ((rho2Num : ℚ) / (rho2Den : ℚ)) * (surface2DSpacetimePerLogical d : ℚ) *
+            ((rho4Den : ℚ) * (rNum : ℚ) * (rho2Den : ℚ)) =
+          ((rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d : Nat) : ℚ) := by
+      have h2Ne : (rho2Den : ℚ) ≠ 0 := ne_of_gt h2Q
+      push_cast
+      field_simp [h2Ne]
+    nlinarith
+  exact lt_of_le_of_lt hScaledLe hStrictDiv
+
+private theorem hyperbolic4d_asymptotic_cubic_dominance
+    (rNum rDen cMax rho4Num rho4Den rho2Num rho2Den M : Nat)
+    (hr : 0 < rNum) (hRho4D : 0 < rho4Den) (hRho2N : 0 < rho2Num) (hRho2D : 0 < rho2Den) :
+    ∃ dM : Nat, ∀ d : Nat, dM ≤ d → ∀ n k rounds : Nat,
+      0 < k → rNum * n ≤ rDen * k → rounds ≤ cMax →
+      (M : ℚ) * (((rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds) <
+        ((rho2Num : ℚ) / (rho2Den : ℚ)) * (surface2DSpacetimePerLogical d : ℚ) := by
+  let d0 : Nat := M * rDen * cMax * rho4Num * rho2Den + 1
+  refine ⟨d0, ?_⟩
+  intro d hd n k rounds hk hRate hRnd
+  have hCoeffPos : 1 ≤ rNum * rho4Den * rho2Num := by
+    have h1 : 1 ≤ rNum := hr
+    have h2 : 1 ≤ rho4Den := hRho4D
+    have h3 : 1 ≤ rho2Num := hRho2N
+    exact Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
+  have hd0Ge1 : 1 ≤ d0 := Nat.succ_le_succ (Nat.zero_le _)
+  have hd0LeCube : d0 ≤ surface2DSpacetimePerLogical d0 := by
+    unfold surface2DSpacetimePerLogical
+    have hSq : d0 ≤ d0 * d0 := Nat.le_mul_of_pos_right d0 hd0Ge1
+    exact le_trans hSq (Nat.le_mul_of_pos_right (d0 * d0) hd0Ge1)
+  have hCross :
+      rDen * cMax * (M * rho4Num) * rho2Den <
+        rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d0 := by
+    have hLtD0 : rDen * cMax * (M * rho4Num) * rho2Den < d0 := by
+      change rDen * cMax * (M * rho4Num) * rho2Den < M * rDen * cMax * rho4Num * rho2Den + 1
+      have hEq : rDen * cMax * (M * rho4Num) * rho2Den = M * rDen * cMax * rho4Num * rho2Den := by
+        ring
+      omega
+    have hLeProd : d0 ≤ rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d0 := by
+      have h1 : 1 * d0 ≤ (rNum * rho4Den * rho2Num) * surface2DSpacetimePerLogical d0 :=
+        Nat.mul_le_mul hCoeffPos hd0LeCube
+      simpa using h1
+    exact lt_of_lt_of_le hLtD0 hLeProd
+  have hMain := hyperbolic4d_routed_beats_surface2d
+    n k rounds rNum rDen cMax (M * rho4Num) rho4Den rho2Num rho2Den d0 d
+    hk hr hRho4D hRho2D hRate hRnd hCross hd
+  push_cast at hMain
+  have hAssoc :
+      (M : ℚ) * (((rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds) =
+        ((M : ℚ) * (rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds := by
+    ring
+  rw [hAssoc]
+  exact hMain
 
 /-- **Headline Theorem 5 (`thm_ftq_single_shot_spacetime_advantage`):**
     1. Any constant-rate single-shot 4D code (`k / n >= rNum / rDen > 0`, `rounds <= cMax`)
        has bounded distance-independent spacetime volume per logical mode
        `(n * rounds) / k <= (rDen * cMax) / rNum`.
-    2. Above the explicit crossover distance `d0` where `rDen * cMax < rNum * d0^3`, EVERY
-       2D rotated surface-code distance `d >= d0` (`d^2` modes x `d` rounds = `d^3` per
-       logical mode) strictly exceeds the 4D single-shot spacetime volume per logical mode.
-    3. Concrete compact 4D instantiation (`k / n >= 1 / 12`, `rounds <= 4`, `rDen * cMax = 48`):
-       crossover occurs at `d0 = 4` (`48 < 64`), and at `d = 15` (`p_L ~ 10^-9`) and `d = 21`
-       (`p_L ~ 10^-12`), the 2D surface-code spacetime volume exceeds the 4D bound by factors
-       exceeding `70x` and `192x` respectively. -/
+    2. For ARBITRARY positive non-planar 4D routing overhead `rho4Num / rho4Den` and planar
+       2D routing overhead `rho2Num / rho2Den`, above the explicit crossover distance `d0`
+       where `rDen * cMax * rho4Num * rho2Den < rNum * rho4Den * rho2Num * d0^3`, every
+       2D distance `d >= d0` strictly exceeds the routed 4D single-shot spacetime volume.
+    3. Universal asymptotic cubic dominance: for EVERY arbitrary target advantage factor `M`,
+       there exists `d_M` such that for all `d >= d_M`, the routed 2D `d^3` volume exceeds
+       `M` times the routed 4D constant-rate single-shot volume.
+    4. Conservative Tier A crossover instantiation matching the symmetric Tier C routing
+       parameters (`24` data+check per logical at rate `1/12`, `rho_4d = 2` non-planar routing,
+       `c_ss = 4` rounds => `192` vs `2 * (3/2) * d^3 = 3 d^3` for 2D): memory crossover
+       occurs at `d_0 = 5` (`192 < 3 * 125 = 375`). Finite-size block granularity `k_eff`
+       and Level-1/Level-2 magic factories are evaluated separately in Tier C projections. -/
 theorem thm_ftq_single_shot_spacetime_advantage :
     (∀ n k rounds rNum rDen cMax : Nat,
       0 < k → 0 < rNum → rNum * n ≤ rDen * k → rounds ≤ cMax →
       hyperbolic4DSpacetimePerLogical n k rounds ≤ ((rDen * cMax : Nat) : ℚ) / (rNum : ℚ)) ∧
-    (∀ n k rounds rNum rDen cMax d0 d : Nat,
-      0 < k → 0 < rNum → rNum * n ≤ rDen * k → rounds ≤ cMax →
-      rDen * cMax < rNum * surface2DSpacetimePerLogical d0 → d0 ≤ d →
-      hyperbolic4DSpacetimePerLogical n k rounds < (surface2DSpacetimePerLogical d : ℚ)) ∧
-    (12 * 4 < surface2DSpacetimePerLogical 4 ∧
-     70 * (12 * 4) < surface2DSpacetimePerLogical 15 ∧
-     192 * (12 * 4) < surface2DSpacetimePerLogical 21) :=
-  ⟨hyperbolic4d_const_bound, hyperbolic4d_beats_surface2d, by decide⟩
+    (∀ n k rounds rNum rDen cMax rho4Num rho4Den rho2Num rho2Den d0 d : Nat,
+      0 < k → 0 < rNum → 0 < rho4Den → 0 < rho2Den →
+      rNum * n ≤ rDen * k → rounds ≤ cMax →
+      rDen * cMax * rho4Num * rho2Den < rNum * rho4Den * rho2Num * surface2DSpacetimePerLogical d0 →
+      d0 ≤ d →
+      ((rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds <
+        ((rho2Num : ℚ) / (rho2Den : ℚ)) * (surface2DSpacetimePerLogical d : ℚ)) ∧
+    (∀ rNum rDen cMax rho4Num rho4Den rho2Num rho2Den M : Nat,
+      0 < rNum → 0 < rho4Den → 0 < rho2Num → 0 < rho2Den →
+      ∃ dM : Nat, ∀ d : Nat, dM ≤ d → ∀ n k rounds : Nat,
+        0 < k → rNum * n ≤ rDen * k → rounds ≤ cMax →
+        (M : ℚ) * (((rho4Num : ℚ) / (rho4Den : ℚ)) * hyperbolic4DSpacetimePerLogical n k rounds) <
+          ((rho2Num : ℚ) / (rho2Den : ℚ)) * (surface2DSpacetimePerLogical d : ℚ)) ∧
+    (24 * 2 * 4 < 3 * surface2DSpacetimePerLogical 5) :=
+  ⟨hyperbolic4d_const_bound, hyperbolic4d_routed_beats_surface2d,
+    hyperbolic4d_asymptotic_cubic_dominance, by decide⟩
 
 end FaultTolerantHyperbolicQutritComputer
 end Vibe

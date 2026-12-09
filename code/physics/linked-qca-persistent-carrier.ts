@@ -648,11 +648,16 @@ export interface BareUNegativeControlResult {
   readonly cB1T2: number
   readonly cB1T40: number
   readonly cMean1To40: number
-  readonly vOddT0: number
-  readonly vOddT1: number
-  readonly vOddT2: number
-  readonly vOddBeat2DropRatio: number
-  readonly vOddCycleMean1To40: number
+  readonly vOddLinT0: number
+  readonly vOddLinT1: number
+  readonly vOddLinT2: number
+  readonly vOddLinBeat2DropRatio: number
+  readonly vOddLinMean1To40: number
+  readonly vOddLinAbsMean1To40: number
+  readonly slotOrientationCFlipMaxErr: number
+  readonly fourVibeQuarticT2: number
+  readonly fourVibeQuarticBeat2DropRatio: number
+  readonly fourVibeQuarticMean1To40: number
 }
 
 export function runBareUNegativeControl(ball: BallB2Coxeter): BareUNegativeControlResult {
@@ -664,107 +669,140 @@ export function runBareUNegativeControl(ball: BallB2Coxeter): BareUNegativeContr
   const hopIm = Math.sin(PI / 9) / 12
   const dim = ball.nDocks * 24
 
-  const stRe = new Float64Array(dim)
-  const stIm = new Float64Array(dim)
-  for (const sl of ball.chiralSlots) stRe[sl] = 0.5
+  const evolveFromSlots = (
+    initSlots: readonly [number, number, number, number],
+  ): readonly [number[], number[], number[], number[]] => {
+    const stRe = new Float64Array(dim)
+    const stIm = new Float64Array(dim)
+    for (const sl of initSlots) stRe[sl] = 0.5
 
-  const coinRe = new Float64Array(dim)
-  const coinIm = new Float64Array(dim)
-  const mpRe = new Float64Array(dim)
-  const mpIm = new Float64Array(dim)
-  const nxtRe = new Float64Array(dim)
-  const nxtIm = new Float64Array(dim)
+    const coinRe = new Float64Array(dim)
+    const coinIm = new Float64Array(dim)
+    const mpRe = new Float64Array(dim)
+    const mpIm = new Float64Array(dim)
+    const nxtRe = new Float64Array(dim)
+    const nxtIm = new Float64Array(dim)
 
-  const measure = (): readonly [number, number, number] => {
-    let p0 = 0
-    for (let s = 0; s < 24; s += 1) p0 += stRe[s]! * stRe[s]! + stIm[s]! * stIm[s]!
-    let pb1 = p0
-    for (let d = 1; d < ball.nDocks; d += 1) {
-      if (ball.radiusOf[d] === 1) {
+    const measure = (): readonly [number, number, number, number] => {
+      let p0Pos = 0
+      let p0Neg = 0
+      for (let s = 0; s < 24; s += 1) {
+        const w = stRe[s]! * stRe[s]! + stIm[s]! * stIm[s]!
+        if (s < ball.oppSlot[s]!) p0Pos += w
+        else p0Neg += w
+      }
+      const p0 = p0Pos + p0Neg
+      let pb1 = p0
+      for (let d = 1; d < ball.nDocks; d += 1) {
+        if (ball.radiusOf[d] === 1) {
+          const off = d * 24
+          for (let s = 0; s < 24; s += 1) {
+            pb1 += stRe[off + s]! * stRe[off + s]! + stIm[off + s]! * stIm[off + s]!
+          }
+        }
+      }
+      return [p0, pb1, p0Pos - p0Neg, p0 * p0 * p0 * p0]
+    }
+
+    const cHist: number[] = []
+    const b1Hist: number[] = []
+    const vLinHist: number[] = []
+    const p4Hist: number[] = []
+    const m0 = measure()
+    cHist.push(m0[0])
+    b1Hist.push(m0[1])
+    vLinHist.push(m0[2])
+    p4Hist.push(m0[3])
+
+    for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
+      for (let d = 0; d < ball.nDocks; d += 1) {
         const off = d * 24
         for (let s = 0; s < 24; s += 1) {
-          pb1 += stRe[off + s]! * stRe[off + s]! + stIm[off + s]! * stIm[off + s]!
+          const o = ball.oppSlot[s]!
+          const aRe = stRe[off + s]!
+          const aIm = stIm[off + s]!
+          const bRe = stRe[off + o]!
+          const bIm = stIm[off + o]!
+          coinRe[off + s] = aRe * keepRe - aIm * keepIm + (bRe * flipRe - bIm * flipIm)
+          coinIm[off + s] = aRe * keepIm + aIm * keepRe + (bRe * flipIm + bIm * flipRe)
         }
       }
+      mpRe.set(coinRe)
+      mpIm.set(coinIm)
+      let lpRe = 0
+      let lpIm = 0
+      let lnRe = 0
+      let lnIm = 0
+      for (let s = 0; s < 24; s += 1) {
+        if (s < ball.oppSlot[s]!) {
+          lpRe += coinRe[s]!
+          lpIm += coinIm[s]!
+        } else {
+          lnRe += coinRe[s]!
+          lnIm += coinIm[s]!
+        }
+      }
+      for (let s = 0; s < 24; s += 1) {
+        const isPos = s < ball.oppSlot[s]!
+        const lRe = isPos ? lpRe : lnRe
+        const lIm = isPos ? lpIm : lnIm
+        mpRe[s] = coinRe[s]! + (lRe * hopRe - lIm * hopIm)
+        mpIm[s] = coinIm[s]! + (lRe * hopIm + lIm * hopRe)
+      }
+      nxtRe.fill(0)
+      nxtIm.fill(0)
+      for (let d = 0; d < ball.nDocks; d += 1) {
+        const off = d * 24
+        const nbs = ball.neighbors[d]!
+        for (let s = 0; s < 24; s += 1) {
+          const aRe = mpRe[off + s]!
+          const aIm = mpIm[off + s]!
+          if (aRe === 0 && aIm === 0) continue
+          const nb = nbs[s]!
+          if (nb >= 0) {
+            const dst = nb * 24 + ball.oppSlot[s]!
+            nxtRe[dst] = nxtRe[dst]! + aRe
+            nxtIm[dst] = nxtIm[dst]! + aIm
+          }
+        }
+      }
+      stRe.set(nxtRe)
+      stIm.set(nxtIm)
+      const mt = measure()
+      cHist.push(mt[0])
+      b1Hist.push(mt[1])
+      vLinHist.push(mt[2])
+      p4Hist.push(mt[3])
     }
-    return [p0, pb1, p0 * p0 * p0 * p0]
+    return [cHist, b1Hist, vLinHist, p4Hist]
   }
 
-  const cHist: number[] = []
-  const b1Hist: number[] = []
-  const vHist: number[] = []
-  const m0 = measure()
-  cHist.push(m0[0])
-  b1Hist.push(m0[1])
-  vHist.push(m0[2])
+  const [cHist, b1Hist, vLinPos, p4Hist] = evolveFromSlots(ball.chiralSlots)
+  const flippedSlots: readonly [number, number, number, number] = [
+    ball.oppSlot[ball.chiralSlots[0]]!,
+    ball.oppSlot[ball.chiralSlots[1]]!,
+    ball.oppSlot[ball.chiralSlots[2]]!,
+    ball.oppSlot[ball.chiralSlots[3]]!,
+  ]
+  const [, , vLinNeg] = evolveFromSlots(flippedSlots)
 
-  for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
-    for (let d = 0; d < ball.nDocks; d += 1) {
-      const off = d * 24
-      for (let s = 0; s < 24; s += 1) {
-        const o = ball.oppSlot[s]!
-        const aRe = stRe[off + s]!
-        const aIm = stIm[off + s]!
-        const bRe = stRe[off + o]!
-        const bIm = stIm[off + o]!
-        coinRe[off + s] = aRe * keepRe - aIm * keepIm + (bRe * flipRe - bIm * flipIm)
-        coinIm[off + s] = aRe * keepIm + aIm * keepRe + (bRe * flipIm + bIm * flipRe)
-      }
-    }
-    mpRe.set(coinRe)
-    mpIm.set(coinIm)
-    let lpRe = 0
-    let lpIm = 0
-    let lnRe = 0
-    let lnIm = 0
-    for (let s = 0; s < 24; s += 1) {
-      if (s < ball.oppSlot[s]!) {
-        lpRe += coinRe[s]!
-        lpIm += coinIm[s]!
-      } else {
-        lnRe += coinRe[s]!
-        lnIm += coinIm[s]!
-      }
-    }
-    for (let s = 0; s < 24; s += 1) {
-      const isPos = s < ball.oppSlot[s]!
-      const lRe = isPos ? lpRe : lnRe
-      const lIm = isPos ? lpIm : lnIm
-      mpRe[s] = coinRe[s]! + (lRe * hopRe - lIm * hopIm)
-      mpIm[s] = coinIm[s]! + (lRe * hopIm + lIm * hopRe)
-    }
-    nxtRe.fill(0)
-    nxtIm.fill(0)
-    for (let d = 0; d < ball.nDocks; d += 1) {
-      const off = d * 24
-      const nbs = ball.neighbors[d]!
-      for (let s = 0; s < 24; s += 1) {
-        const aRe = mpRe[off + s]!
-        const aIm = mpIm[off + s]!
-        if (aRe === 0 && aIm === 0) continue
-        const nb = nbs[s]!
-        if (nb >= 0) {
-          const dst = nb * 24 + ball.oppSlot[s]!
-          nxtRe[dst] = nxtRe[dst]! + aRe
-          nxtIm[dst] = nxtIm[dst]! + aIm
-        }
-      }
-    }
-    stRe.set(nxtRe)
-    stIm.set(nxtIm)
-    const mt = measure()
-    cHist.push(mt[0])
-    b1Hist.push(mt[1])
-    vHist.push(mt[2])
+  let slotCFlipErr = 0
+  for (let t = 0; t <= LQPC_N_BEATS; t += 1) {
+    slotCFlipErr = Math.max(slotCFlipErr, Math.abs(vLinPos[t]! + vLinNeg[t]!))
   }
 
   let cSum = 0
-  let vSum = 0
+  let vLinSum = 0
+  let vLinAbsSum = 0
+  let p4Sum = 0
   for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
     cSum += cHist[t]!
-    vSum += vHist[t]!
+    vLinSum += vLinPos[t]!
+    vLinAbsSum += Math.abs(vLinPos[t]!)
+    p4Sum += p4Hist[t]!
   }
-  const v2 = vHist[2]!
+  const vLin2Abs = Math.abs(vLinPos[2]!)
+  const p4T2 = p4Hist[2]!
   return {
     nDocksB2: ball.nDocks,
     shellsB2: ball.shells,
@@ -779,11 +817,16 @@ export function runBareUNegativeControl(ball: BallB2Coxeter): BareUNegativeContr
     cB1T2: b1Hist[2]!,
     cB1T40: b1Hist[40]!,
     cMean1To40: cSum / LQPC_N_BEATS,
-    vOddT0: vHist[0]!,
-    vOddT1: vHist[1]!,
-    vOddT2: v2,
-    vOddBeat2DropRatio: v2 > 1e-18 ? vHist[0]! / v2 : 1e12,
-    vOddCycleMean1To40: vSum / LQPC_N_BEATS,
+    vOddLinT0: vLinPos[0]!,
+    vOddLinT1: vLinPos[1]!,
+    vOddLinT2: vLinPos[2]!,
+    vOddLinBeat2DropRatio: vLin2Abs > 1e-18 ? Math.abs(vLinPos[0]!) / vLin2Abs : 1e12,
+    vOddLinMean1To40: vLinSum / LQPC_N_BEATS,
+    vOddLinAbsMean1To40: vLinAbsSum / LQPC_N_BEATS,
+    slotOrientationCFlipMaxErr: slotCFlipErr,
+    fourVibeQuarticT2: p4T2,
+    fourVibeQuarticBeat2DropRatio: p4T2 > 1e-18 ? p4Hist[0]! / p4T2 : 1e12,
+    fourVibeQuarticMean1To40: p4Sum / LQPC_N_BEATS,
   }
 }
 
@@ -1040,22 +1083,42 @@ export function verifyOctahedralGaugeModels(
   }
 }
 
+export function computeOctahedralBrokenLinkGaussErr(
+  d27: Delta27Group,
+  g2t: readonly Mat2[],
+): number {
+  const ports = buildOctPorts()
+  const d27Idx = [1, 3, 4, 7, 10, 14, 17, 20, 22, 5, 11, 19]
+  const t2Idx = [2, 4, 6, 9, 12, 15, 18, 21, 3, 8, 13, 23]
+  const lcD27 = d27Idx.map((i) => d27.mats[i]!)
+  const lw2t = t2Idx.map((i) => g2t[i]!)
+  const gvCD27 = [1, 3, 7, 13, 19, 25].map((i) => d27.mats[i]!)
+  const gvW2t = [2, 4, 9, 14, 19, 22].map((i) => g2t[i]!)
+  return octGaussCovErr(ports, lcD27, lw2t, gvCD27, gvW2t, false)
+}
+
+/**
+ * Exact 8-plaquette octahedral Delta(27) character expansion harmonized to the SAME
+ * Wilson action convention S = (beta / 3) * Re Tr(W) as the 4D D_4 / 3 D_4 Monte Carlo.
+ * Under Re Tr(1) = 3, Re Tr(omega I) = -3/2, Re Tr(non-central) = 0:
+ *   exp((beta/3) * (Re Tr - 3)) gives 1, ec = exp(-1.5 beta), en = exp(-1.0 beta).
+ */
 export function evalOctahedralDelta27Character(beta: number): {
   readonly plaq: number
   readonly cv: number
   readonly defectProb: number
 } {
-  const ec = Math.exp(-4.5 * beta)
-  const en = Math.exp(-3.0 * beta)
+  const ec = Math.exp(-1.5 * beta)
+  const en = Math.exp(-1.0 * beta)
   const ct = (1 + 2 * ec + 24 * en) / 27
-  const ct1 = (-9 * ec - 72 * en) / 27
-  const ct2 = (40.5 * ec + 216 * en) / 27
+  const ct1 = (-3 * ec - 24 * en) / 27
+  const ct2 = (4.5 * ec + 24 * en) / 27
   const ca = (1 + 2 * ec - 3 * en) / 27
-  const ca1 = (-9 * ec + 9 * en) / 27
-  const ca2 = (40.5 * ec - 27 * en) / 27
+  const ca1 = (-3 * ec + 3 * en) / 27
+  const ca2 = (4.5 * ec - 3 * en) / 27
   const c3 = (1 - ec) / 27
-  const c31 = (4.5 * ec) / 27
-  const c32 = (-20.25 * ec) / 27
+  const c31 = (1.5 * ec) / 27
+  const c32 = (-2.25 * ec) / 27
 
   const term = (w: number, f: number, f1: number, f2: number): readonly [number, number, number] => {
     const f6 = f ** 6
@@ -1069,7 +1132,7 @@ export function evalOctahedralDelta27Character(beta: number): {
   const z = z0 + z1 + z2
   const z1Tot = d10 + d11 + d12
   const z2Tot = d20 + d21 + d22
-  const plaq = 1 + z1Tot / (24 * z)
+  const plaq = 1 + z1Tot / (8 * z)
   const d2LogZ = Math.max(0, (z2Tot * z - z1Tot * z1Tot) / (z * z))
   const cv = (beta * beta * d2LogZ) / 8
   const defectProb = (2 * ec + 24 * en) / (1 + 2 * ec + 24 * en)

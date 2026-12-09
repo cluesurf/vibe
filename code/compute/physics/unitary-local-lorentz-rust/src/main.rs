@@ -504,83 +504,74 @@ struct FrameOneLoopTensor {
 }
 
 fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f64) -> FrameOneLoopTensor {
-    let n_vol = (l_size * l_size * l_size * l_size) as f64;
+    let ks = build_d4_bz_momenta(l_size);
+    let n_vol = ks.len() as f64;
     let inv_n = 1.0 / n_vol;
     let r_w = 1.0;
-    let step = TWO_PI / (l_size as f64);
 
     let mut zf_frame = [[0.0_f64; 4]; 4];
     let mut zb_frame = [[0.0_f64; 4]; 4];
 
-    for n3 in 0..l_size {
-        let k3 = step * (n3 as f64);
-        for n2 in 0..l_size {
-            let k2 = step * (n2 as f64);
-            for n1 in 0..l_size {
-                let k1 = step * (n1 as f64);
-                for n0 in 0..l_size {
-                    let k0 = step * (n0 as f64);
-                    let (lap, gf, hf, tf) = eval_sliced_d3_lap_jet3(axis, [k0, k1, k2, k3]);
-                    let sk = [0.5 * gf[0], 0.5 * gf[1], 0.5 * gf[2], 0.5 * gf[3]];
-                    let mk = m0 + 0.5 * r_w * lap;
-                    let dfk = sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3] + mk * mk;
-                    let inv_dfk = 1.0 / dfk;
-                    let inv_dfk2 = inv_dfk * inv_dfk;
-                    let inv_dfk3 = inv_dfk2 * inv_dfk;
+    for k in &ks {
+        let kf = apply_triality(tri, *k);
+        let (lap, gf, hf, tf) = eval_sliced_d3_lap_jet3(axis, kf);
+        let sk = [0.5 * gf[0], 0.5 * gf[1], 0.5 * gf[2], 0.5 * gf[3]];
+        let mk = m0 + 0.5 * r_w * lap;
+        let dfk = sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3] + mk * mk;
+        let inv_dfk = 1.0 / dfk;
+        let inv_dfk2 = inv_dfk * inv_dfk;
+        let inv_dfk3 = inv_dfk2 * inv_dfk;
 
-                    let dg = 1.0 / (lap + m_ph * m_ph);
-                    let dg_sq = dg * dg;
-                    for nu in 0..4 {
-                        let pref = 2.0 * sk[nu] * inv_dfk * dg_sq;
-                        for mu in 0..4 {
-                            zf_frame[nu][mu] += pref * gf[mu];
-                        }
-                    }
+        let dg = 1.0 / (lap + m_ph * m_ph);
+        let dg_sq = dg * dg;
+        for nu in 0..4 {
+            let pref = 2.0 * sk[nu] * inv_dfk * dg_sq;
+            for mu in 0..4 {
+                zf_frame[nu][mu] += pref * gf[mu];
+            }
+        }
 
-                    // Diagonal & off-diagonal exact Hessian of 4 (m_k m_{k+p} - s_k . s_{k+p}) / (df_k df_{k+p})
-                    let mut df_g = [0.0_f64; 4];
-                    for mu in 0..4 {
-                        let mut acc = mk * (0.5 * r_w * gf[mu]);
-                        for a in 0..4 {
-                            acc += sk[a] * (0.5 * hf[a][mu]);
-                        }
-                        df_g[mu] = 2.0 * acc;
-                    }
-                    let n_val = mk * mk - (sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3]);
-                    let mut n_g = [0.0_f64; 4];
-                    for mu in 0..4 {
-                        n_g[mu] = mk * (0.5 * r_w * gf[mu])
-                            - (sk[0] * (0.5 * hf[0][mu])
-                                + sk[1] * (0.5 * hf[1][mu])
-                                + sk[2] * (0.5 * hf[2][mu])
-                                + sk[3] * (0.5 * hf[3][mu]));
-                    }
-                    let pref4 = 4.0 * inv_dfk;
-                    for mu in 0..4 {
-                        for nu in mu..4 {
-                            let mut df_h_mn = (0.5 * r_w * gf[mu]) * (0.5 * r_w * gf[nu])
-                                + mk * (0.5 * r_w * hf[mu][nu]);
-                            for a in 0..4 {
-                                df_h_mn += (0.5 * hf[a][mu]) * (0.5 * hf[a][nu])
-                                    + sk[a] * (0.5 * tf[a][mu][nu]);
-                            }
-                            df_h_mn *= 2.0;
+        // Diagonal & off-diagonal exact Hessian of 4 (m_k m_{k+p} - s_k . s_{k+p}) / (df_k df_{k+p})
+        let mut df_g = [0.0_f64; 4];
+        for mu in 0..4 {
+            let mut acc = mk * (0.5 * r_w * gf[mu]);
+            for a in 0..4 {
+                acc += sk[a] * (0.5 * hf[a][mu]);
+            }
+            df_g[mu] = 2.0 * acc;
+        }
+        let n_val = mk * mk - (sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3]);
+        let mut n_g = [0.0_f64; 4];
+        for mu in 0..4 {
+            n_g[mu] = mk * (0.5 * r_w * gf[mu])
+                - (sk[0] * (0.5 * hf[0][mu])
+                    + sk[1] * (0.5 * hf[1][mu])
+                    + sk[2] * (0.5 * hf[2][mu])
+                    + sk[3] * (0.5 * hf[3][mu]));
+        }
+        let pref4 = 4.0 * inv_dfk;
+        for mu in 0..4 {
+            for nu in mu..4 {
+                let mut df_h_mn = (0.5 * r_w * gf[mu]) * (0.5 * r_w * gf[nu])
+                    + mk * (0.5 * r_w * hf[mu][nu]);
+                for a in 0..4 {
+                    df_h_mn += (0.5 * hf[a][mu]) * (0.5 * hf[a][nu])
+                        + sk[a] * (0.5 * tf[a][mu][nu]);
+                }
+                df_h_mn *= 2.0;
 
-                            let n_h = mk * (0.5 * r_w * hf[mu][nu])
-                                - (sk[0] * (0.5 * tf[0][mu][nu])
-                                    + sk[1] * (0.5 * tf[1][mu][nu])
-                                    + sk[2] * (0.5 * tf[2][mu][nu])
-                                    + sk[3] * (0.5 * tf[3][mu][nu]));
-                            let q_mn = n_h * inv_dfk
-                                - (n_g[mu] * df_g[nu] + n_g[nu] * df_g[mu] + n_val * df_h_mn) * inv_dfk2
-                                + (2.0 * n_val * df_g[mu] * df_g[nu]) * inv_dfk3;
-                            let contrib = pref4 * q_mn;
-                            zb_frame[mu][nu] += contrib;
-                            if mu != nu {
-                                zb_frame[nu][mu] += contrib;
-                            }
-                        }
-                    }
+                let n_h = mk * (0.5 * r_w * hf[mu][nu])
+                    - (sk[0] * (0.5 * tf[0][mu][nu])
+                        + sk[1] * (0.5 * tf[1][mu][nu])
+                        + sk[2] * (0.5 * tf[2][mu][nu])
+                        + sk[3] * (0.5 * tf[3][mu][nu]));
+                let q_mn = n_h * inv_dfk
+                    - (n_g[mu] * df_g[nu] + n_g[nu] * df_g[mu] + n_val * df_h_mn) * inv_dfk2
+                    + (2.0 * n_val * df_g[mu] * df_g[nu]) * inv_dfk3;
+                let contrib = pref4 * q_mn;
+                zb_frame[mu][nu] += contrib;
+                if mu != nu {
+                    zb_frame[nu][mu] += contrib;
                 }
             }
         }
@@ -2413,6 +2404,19 @@ mod tests {
         }
         let (avg_sp, _) = traceless_sym4_spread_and_frob(&avg);
         assert!(avg_sp < 1e-13, "12-frame D4 BZ epoch average spread={avg_sp}");
+        // Verify exact entrywise parity between Part 1 eval_one_loop_frame and Part 2 eval_mixed_frame_pair_tensor
+        for f in 0..12 {
+            let t1 = eval_one_loop_frame(f / 4, f % 4, l, 0.45, 0.35);
+            let c2 = eval_mixed_frame_pair_tensor(&caches, f, f);
+            for mu in 0..4 {
+                for nu in 0..4 {
+                    assert!(
+                        (t1.c_mat[mu][nu] - c2[mu][nu]).abs() < 1e-14,
+                        "Part1/Part2 D4 BZ mismatch at frame {f} ({mu},{nu})"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
