@@ -739,6 +739,14 @@ fn quat_lu_log_det_and_inv(mat: &QuatMatSoA) -> (f64, f64, QuatMatSoA) {
                 x2[j_off + k] = id0 * y2 + id1 * y3 + id2 * y0 - id3 * y1;
                 x3[j_off + k] = id0 * y3 - id1 * y2 + id2 * y1 + id3 * y0;
             }
+            let (top0, bot0) = x0.split_at_mut(j_off);
+            let (top1, bot1) = x1.split_at_mut(j_off);
+            let (top2, bot2) = x2.split_at_mut(j_off);
+            let (top3, bot3) = x3.split_at_mut(j_off);
+            let s0 = &bot0[c0..c1];
+            let s1 = &bot1[c0..c1];
+            let s2 = &bot2[c0..c1];
+            let s3 = &bot3[c0..c1];
             for i in 0..j {
                 let idx = i * n + j;
                 let u0 = a0[idx];
@@ -748,18 +756,10 @@ fn quat_lu_log_det_and_inv(mat: &QuatMatSoA) -> (f64, f64, QuatMatSoA) {
                 if u0 == 0.0 && u1 == 0.0 && u2 == 0.0 && u3 == 0.0 {
                     continue;
                 }
-                let (top0, bot0) = x0.split_at_mut(j_off);
-                let (top1, bot1) = x1.split_at_mut(j_off);
-                let (top2, bot2) = x2.split_at_mut(j_off);
-                let (top3, bot3) = x3.split_at_mut(j_off);
                 let dst0 = &mut top0[i * n + c0..i * n + c1];
                 let dst1 = &mut top1[i * n + c0..i * n + c1];
                 let dst2 = &mut top2[i * n + c0..i * n + c1];
                 let dst3 = &mut top3[i * n + c0..i * n + c1];
-                let s0 = &bot0[c0..c1];
-                let s1 = &bot1[c0..c1];
-                let s2 = &bot2[c0..c1];
-                let s3 = &bot3[c0..c1];
                 for k in 0..clen {
                     let y0 = s0[k];
                     let y1 = s1[k];
@@ -881,8 +881,12 @@ fn real_det_sign_and_log(mat: &[f64], n: usize) -> (f64, f64) {
             if f == 0.0 {
                 continue;
             }
-            for j in (col + 1)..n {
-                a[r * n + j] -= f * a[col * n + j];
+            let r_off = r * n;
+            let (top, bot) = a.split_at_mut(r_off);
+            let src = &top[col * n + col + 1..col * n + n];
+            let dst = &mut bot[col + 1..n];
+            for j in 0..src.len() {
+                dst[j] -= f * src[j];
             }
         }
     }
@@ -958,11 +962,14 @@ fn tridiag_ql(d: &mut [f64], e_in: &[f64], z_t: &mut [f64], n: usize, need_vecs:
                 if need_vecs {
                     let off0 = i * n;
                     let off1 = (i + 1) * n;
+                    let (top, bot) = z_t.split_at_mut(off1);
+                    let row0 = &mut top[off0..off0 + n];
+                    let row1 = &mut bot[..n];
                     for k in 0..n {
-                        let z0 = z_t[off0 + k];
-                        let z1 = z_t[off1 + k];
-                        z_t[off1 + k] = s * z0 + c * z1;
-                        z_t[off0 + k] = c * z0 - s * z1;
+                        let z0 = row0[k];
+                        let z1 = row1[k];
+                        row1[k] = s * z0 + c * z1;
+                        row0[k] = c * z0 - s * z1;
                     }
                 }
             }
@@ -2789,6 +2796,7 @@ fn multishift_cg_quat(
 
     let mut zeta_old = vec![1.0_f64; ns];
     let mut zeta = vec![1.0_f64; ns];
+    let mut zeta_new = vec![0.0_f64; ns];
     let mut active = vec![true; ns];
     let mut alpha_old = 1.0_f64;
     let mut beta_old = 0.0_f64;
@@ -2806,7 +2814,6 @@ fn multishift_cg_quat(
         let pap = qvec_dot_real(&p, &ap);
         let alpha = rr / pap;
 
-        let mut zeta_new = vec![0.0_f64; ns];
         for k in 0..ns {
             if !active[k] {
                 continue;
@@ -3195,7 +3202,8 @@ fn leapfrog_rhmc_4d(
                 p_r[x] = pr1;
             }
         }
-        cur = compute_rhmc_forces_4d(lat, cfg, p, gammas, chi, zolo, cg_tol);
+        let step_tol = if step + 1 == n_steps { cg_tol.min(1e-10) } else { cg_tol };
+        cur = compute_rhmc_forces_4d(lat, cfg, p, gammas, chi, zolo, step_tol);
     }
     for i in 0..p_g.len() {
         p_g[i][0] += 0.5 * dt * cur.g_force[i][0];
@@ -3236,7 +3244,7 @@ fn rhmc_step_4d(
         };
     }
     let op0 = build_schur_sparse_4d(lat, cfg, p, gammas);
-    let (chi, lam_min, lam_max) = lanczos_h_quarter_apply(&op0, &eta, 75);
+    let (chi, lam_min, lam_max) = lanczos_h_quarter_apply(&op0, &eta, 60);
     assert!(
         lam_min > zolo.a_min && lam_max < zolo.b_max,
         "Schur H spectrum [{lam_min}, {lam_max}] outside Zolotarev bounds [{}, {}]",
@@ -3264,7 +3272,7 @@ fn rhmc_step_4d(
     let ke0 = kinetic_energy_4d(&p_g, &p_r);
     let (sg0, _) = gauge_action_and_plaq_4d(lat, cfg, p.beta_g);
     let (sr0, _) = rotor_action_and_nn_4d(lat, cfg, p.kappa_rotor, p.h_pin);
-    let start_state = compute_rhmc_forces_4d(lat, cfg, p, gammas, &chi, zolo, 1e-11);
+    let start_state = compute_rhmc_forces_4d(lat, cfg, p, gammas, &chi, zolo, 1e-10);
     let h0 = ke0 + sg0 + sr0 - start_state.log_det_ee + start_state.s_pf;
 
     let mut trial = cfg.clone();
@@ -3280,7 +3288,7 @@ fn rhmc_step_4d(
         zolo,
         dt,
         n_steps,
-        1e-11,
+        1e-7,
     );
     let (sg1, _) = gauge_action_and_plaq_4d(lat, &trial, p.beta_g);
     let (sr1, _) = rotor_action_and_nn_4d(lat, &trial, p.kappa_rotor, p.h_pin);
@@ -3311,18 +3319,29 @@ fn rhmc_step_4d(
     (accept, dh.abs(), dets_checked, neg_det, min_piv_sq)
 }
 
+#[inline]
 fn det4_complex(m: &[[C64; 4]; 4]) -> C64 {
-    let det3 = |r0: usize, r1: usize, r2: usize, c0: usize, c1: usize, c2: usize| -> C64 {
-        let a = m[r0][c0].mul(m[r1][c1].mul(m[r2][c2]).sub(m[r1][c2].mul(m[r2][c1])));
-        let b = m[r0][c1].mul(m[r1][c0].mul(m[r2][c2]).sub(m[r1][c2].mul(m[r2][c0])));
-        let c = m[r0][c2].mul(m[r1][c0].mul(m[r2][c1]).sub(m[r1][c1].mul(m[r2][c0])));
-        a.sub(b).add(c)
-    };
-    let t0 = m[0][0].mul(det3(1, 2, 3, 1, 2, 3));
-    let t1 = m[0][1].mul(det3(1, 2, 3, 0, 2, 3));
-    let t2 = m[0][2].mul(det3(1, 2, 3, 0, 1, 3));
-    let t3 = m[0][3].mul(det3(1, 2, 3, 0, 1, 2));
-    t0.sub(t1).add(t2).sub(t3)
+    // 2x2 Laplace expansion (18 complex muls instead of 36 via 3x3 minors)
+    let s0 = m[0][0].mul(m[1][1]).sub(m[0][1].mul(m[1][0]));
+    let s1 = m[0][0].mul(m[1][2]).sub(m[0][2].mul(m[1][0]));
+    let s2 = m[0][0].mul(m[1][3]).sub(m[0][3].mul(m[1][0]));
+    let s3 = m[0][1].mul(m[1][2]).sub(m[0][2].mul(m[1][1]));
+    let s4 = m[0][1].mul(m[1][3]).sub(m[0][3].mul(m[1][1]));
+    let s5 = m[0][2].mul(m[1][3]).sub(m[0][3].mul(m[1][2]));
+
+    let c5 = m[2][2].mul(m[3][3]).sub(m[2][3].mul(m[3][2]));
+    let c4 = m[2][1].mul(m[3][3]).sub(m[2][3].mul(m[3][1]));
+    let c3 = m[2][1].mul(m[3][2]).sub(m[2][2].mul(m[3][1]));
+    let c2 = m[2][0].mul(m[3][3]).sub(m[2][3].mul(m[3][0]));
+    let c1 = m[2][0].mul(m[3][2]).sub(m[2][2].mul(m[3][0]));
+    let c0 = m[2][0].mul(m[3][1]).sub(m[2][1].mul(m[3][0]));
+
+    s0.mul(c5)
+        .sub(s1.mul(c4))
+        .add(s2.mul(c3))
+        .add(s3.mul(c2))
+        .sub(s4.mul(c1))
+        .add(s5.mul(c0))
 }
 
 fn measure_smg_observables_quat_4d(
@@ -3382,24 +3401,26 @@ fn measure_smg_observables_quat_4d(
             }
             w[r] = Quat::new(s0, s1, s2, s3);
         }
-        for c in 0..dim_q {
-            let mut s0 = 0.0;
-            let mut s1 = 0.0;
-            let mut s2 = 0.0;
-            let mut s3 = 0.0;
-            for r in 0..dim_q {
-                let idx = r * dim_q + c;
-                let a0 = inv.q0[idx];
-                let a1 = -inv.q1[idx];
-                let a2 = -inv.q2[idx];
-                let a3 = -inv.q3[idx];
-                let wr = w[r];
-                s0 += a0 * wr.a0 - a1 * wr.a1 - a2 * wr.a2 - a3 * wr.a3;
-                s1 += a0 * wr.a1 + a1 * wr.a0 - a2 * wr.a3 + a3 * wr.a2;
-                s2 += a0 * wr.a2 + a1 * wr.a3 + a2 * wr.a0 - a3 * wr.a1;
-                s3 += a0 * wr.a3 - a1 * wr.a2 + a2 * wr.a1 + a3 * wr.a0;
+        for q in &mut v {
+            *q = Quat::ZERO;
+        }
+        for r in 0..dim_q {
+            let off = r * dim_q;
+            let wr = w[r];
+            let q0_row = &inv.q0[off..off + dim_q];
+            let q1_row = &inv.q1[off..off + dim_q];
+            let q2_row = &inv.q2[off..off + dim_q];
+            let q3_row = &inv.q3[off..off + dim_q];
+            for c in 0..dim_q {
+                let a0 = q0_row[c];
+                let a1 = -q1_row[c];
+                let a2 = -q2_row[c];
+                let a3 = -q3_row[c];
+                v[c].a0 += a0 * wr.a0 - a1 * wr.a1 - a2 * wr.a2 - a3 * wr.a3;
+                v[c].a1 += a0 * wr.a1 + a1 * wr.a0 - a2 * wr.a3 + a3 * wr.a2;
+                v[c].a2 += a0 * wr.a2 + a1 * wr.a3 + a2 * wr.a0 - a3 * wr.a1;
+                v[c].a3 += a0 * wr.a3 - a1 * wr.a2 + a2 * wr.a1 + a3 * wr.a0;
             }
-            v[c] = Quat::new(s0, s1, s2, s3);
         }
         norm = v.iter().map(|q| q.norm_sq()).sum::<f64>().sqrt();
         lam = norm;
@@ -3486,6 +3507,545 @@ fn measure_smg_observables_quat_4d(
         }
     }
     (bil, sigma_min, c2f, c4f)
+}
+
+#[inline]
+fn accum_corr_2f_4f_block(blk: &[[Quat; 8]; 8]) -> (f64, f64) {
+    let mut s2 = 0.0_f64;
+    for f1 in 0..8 {
+        for f2 in 0..8 {
+            s2 += blk[f1][f2].norm_sq();
+        }
+    }
+    let mut sub_m = [[[[C64::ZERO; 2]; 2]; 4]; 4];
+    for p_idx in 0..4 {
+        for q_idx in 0..4 {
+            sub_m[p_idx][q_idx] = blk[p_idx][q_idx].to_mat2();
+        }
+    }
+    let mut s4 = 0.0_f64;
+    for c_a in 0..2 {
+        let sgn_ab = if c_a == 0 { 1.0 } else { -1.0 };
+        for c_c in 0..2 {
+            let sgn_cd = if c_c == 0 { 1.0 } else { -1.0 };
+            let cy = [c_a, 1 - c_a, c_c, 1 - c_c];
+            for cp_a in 0..2 {
+                let sgn_pab = if cp_a == 0 { 1.0 } else { -1.0 };
+                for cp_c in 0..2 {
+                    let sgn_pcd = if cp_c == 0 { 1.0 } else { -1.0 };
+                    let cx = [cp_a, 1 - cp_a, cp_c, 1 - cp_c];
+                    let mut m4 = [[C64::ZERO; 4]; 4];
+                    for p_idx in 0..4 {
+                        for q_idx in 0..4 {
+                            m4[p_idx][q_idx] = sub_m[p_idx][q_idx][cy[p_idx]][cx[q_idx]];
+                        }
+                    }
+                    s4 += (sgn_ab * sgn_cd * sgn_pab * sgn_pcd) * det4_complex(&m4).re;
+                }
+            }
+        }
+    }
+    (s2 / 8.0, s4 / 16.0)
+}
+
+/// Zero-copy L2-resident exact measurement directly from the Schur inverse `S_H^{-1}`:
+/// computes identical `bil[28]`, `sigma_min`, `c2f`, and `c4f` to `eval_fermion_full_inv_quat_4d`
+/// without allocating the `32 MB` dense `inv_full` matrix or scanning it during power iteration.
+fn eval_and_measure_from_schur_4d(
+    lat: &SmgLattice4D,
+    cfg: &Smg4DConfig,
+    p: &Smg4DParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+) -> (f64, f64, [f64; 28], f64, Vec<f64>, Vec<f64>) {
+    let sc = build_schur_quat_4d(lat, cfg, p, gammas);
+    let (la_s, min_piv_sq, s_inv) = quat_lu_log_det_and_inv(&sc.schur);
+    let log_det = sc.log_det_ee + la_s;
+    let nh = lat.n_half;
+    let nq = s_inv.n;
+
+    // 1. Exact sigma_min(M_H) via Schur-block power iteration on (M_H^{-1})^dag M_H^{-1}
+    // using only the 4x smaller s_inv matrix (8 MB at V=128 vs 32 MB inv_full).
+    let mut ve = vec![Quat::ZERO; nq];
+    let mut vo = vec![Quat::ZERO; nq];
+    for (ie, &xe) in lat.evens.iter().enumerate() {
+        for f in 0..8 {
+            let idx = (xe * 8 + f) as f64;
+            ve[ie * 8 + f] = Quat::new(
+                (idx * 1.618_033_988_75).sin(),
+                (idx * 0.732_050_8).cos(),
+                (idx * 1.173_205_08).sin(),
+                (idx * 0.414_213_56).cos(),
+            );
+        }
+    }
+    for (io, &xo) in lat.odds.iter().enumerate() {
+        for f in 0..8 {
+            let idx = (xo * 8 + f) as f64;
+            vo[io * 8 + f] = Quat::new(
+                (idx * 1.618_033_988_75).sin(),
+                (idx * 0.732_050_8).cos(),
+                (idx * 1.173_205_08).sin(),
+                (idx * 0.414_213_56).cos(),
+            );
+        }
+    }
+    let norm0 = (qvec_dot_real(&ve, &ve) + qvec_dot_real(&vo, &vo)).sqrt();
+    let inv_n0 = 1.0 / norm0;
+    for i in 0..nq {
+        ve[i] = ve[i].scale(inv_n0);
+        vo[i] = vo[i].scale(inv_n0);
+    }
+    let mut rhs_o = vec![Quat::ZERO; nq];
+    let mut we = vec![Quat::ZERO; nq];
+    let mut wo = vec![Quat::ZERO; nq];
+    let mut lam = 1.0_f64;
+    for _ in 0..18 {
+        // w = M_H^{-1} v: rhs_o = v_o - K_{oe} A_{ee}^{-1} v_e, w_o = S^{-1} rhs_o, w_e = A_{ee}^{-1}(v_e - K_{eo} w_o)
+        rhs_o.copy_from_slice(&vo);
+        for ie in 0..nh {
+            let base = ie * 8;
+            let inv_e = &sc.a_even_inv[ie];
+            let mut ae_v = [Quat::ZERO; 8];
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let c = inv_e[f1][f2];
+                    if c != 0.0 {
+                        acc = acc.add(ve[base + f2].scale(c));
+                    }
+                }
+                ae_v[f1] = acc;
+            }
+            for &(io, q_oe) in &sc.koe_by_e[ie] {
+                let ob = io * 8;
+                for f in 0..8 {
+                    let prod = q_oe.mul(ae_v[f]);
+                    rhs_o[ob + f].a0 -= prod.a0;
+                    rhs_o[ob + f].a1 -= prod.a1;
+                    rhs_o[ob + f].a2 -= prod.a2;
+                    rhs_o[ob + f].a3 -= prod.a3;
+                }
+            }
+        }
+        for r in 0..nq {
+            let off = r * nq;
+            let q0r = &s_inv.q0[off..off + nq];
+            let q1r = &s_inv.q1[off..off + nq];
+            let q2r = &s_inv.q2[off..off + nq];
+            let q3r = &s_inv.q3[off..off + nq];
+            let mut s0 = 0.0;
+            let mut s1 = 0.0;
+            let mut s2 = 0.0;
+            let mut s3 = 0.0;
+            for c in 0..nq {
+                let a0 = q0r[c];
+                let a1 = q1r[c];
+                let a2 = q2r[c];
+                let a3 = q3r[c];
+                let rc = rhs_o[c];
+                s0 += a0 * rc.a0 - a1 * rc.a1 - a2 * rc.a2 - a3 * rc.a3;
+                s1 += a0 * rc.a1 + a1 * rc.a0 - a2 * rc.a3 + a3 * rc.a2;
+                s2 += a0 * rc.a2 + a1 * rc.a3 + a2 * rc.a0 - a3 * rc.a1;
+                s3 += a0 * rc.a3 - a1 * rc.a2 + a2 * rc.a1 + a3 * rc.a0;
+            }
+            wo[r] = Quat::new(s0, s1, s2, s3);
+        }
+        for ie in 0..nh {
+            let base = ie * 8;
+            let mut diff = [Quat::ZERO; 8];
+            for f in 0..8 {
+                diff[f] = ve[base + f];
+            }
+            for &(io, q_eo) in &sc.keo_by_e[ie] {
+                let ob = io * 8;
+                for f in 0..8 {
+                    let prod = q_eo.mul(wo[ob + f]);
+                    diff[f].a0 -= prod.a0;
+                    diff[f].a1 -= prod.a1;
+                    diff[f].a2 -= prod.a2;
+                    diff[f].a3 -= prod.a3;
+                }
+            }
+            let inv_e = &sc.a_even_inv[ie];
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let c = inv_e[f1][f2];
+                    if c != 0.0 {
+                        acc = acc.add(diff[f2].scale(c));
+                    }
+                }
+                we[base + f1] = acc;
+            }
+        }
+
+        // v = (M_H^{-1})^dag w: rhs_o = w_o - K_{eo}^dag (A_{ee}^{-1})^T w_e, v_o = (S^{-1})^dag rhs_o, v_e = (A_{ee}^{-1})^T(w_e - K_{oe}^dag v_o)
+        rhs_o.copy_from_slice(&wo);
+        for ie in 0..nh {
+            let base = ie * 8;
+            let inv_e = &sc.a_even_inv[ie];
+            let mut aet_w = [Quat::ZERO; 8];
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let c = inv_e[f2][f1];
+                    if c != 0.0 {
+                        acc = acc.add(we[base + f2].scale(c));
+                    }
+                }
+                aet_w[f1] = acc;
+            }
+            for &(io, q_eo) in &sc.keo_by_e[ie] {
+                let qc = q_eo.conj();
+                let ob = io * 8;
+                for f in 0..8 {
+                    let prod = qc.mul(aet_w[f]);
+                    rhs_o[ob + f].a0 -= prod.a0;
+                    rhs_o[ob + f].a1 -= prod.a1;
+                    rhs_o[ob + f].a2 -= prod.a2;
+                    rhs_o[ob + f].a3 -= prod.a3;
+                }
+            }
+        }
+        for q in &mut vo {
+            *q = Quat::ZERO;
+        }
+        for r in 0..nq {
+            let off = r * nq;
+            let rr = rhs_o[r];
+            let q0r = &s_inv.q0[off..off + nq];
+            let q1r = &s_inv.q1[off..off + nq];
+            let q2r = &s_inv.q2[off..off + nq];
+            let q3r = &s_inv.q3[off..off + nq];
+            for c in 0..nq {
+                let a0 = q0r[c];
+                let a1 = -q1r[c];
+                let a2 = -q2r[c];
+                let a3 = -q3r[c];
+                vo[c].a0 += a0 * rr.a0 - a1 * rr.a1 - a2 * rr.a2 - a3 * rr.a3;
+                vo[c].a1 += a0 * rr.a1 + a1 * rr.a0 - a2 * rr.a3 + a3 * rr.a2;
+                vo[c].a2 += a0 * rr.a2 + a1 * rr.a3 + a2 * rr.a0 - a3 * rr.a1;
+                vo[c].a3 += a0 * rr.a3 - a1 * rr.a2 + a2 * rr.a1 + a3 * rr.a0;
+            }
+        }
+        for ie in 0..nh {
+            let base = ie * 8;
+            let mut diff = [Quat::ZERO; 8];
+            for f in 0..8 {
+                diff[f] = we[base + f];
+            }
+            for &(io, q_oe) in &sc.koe_by_e[ie] {
+                let qc = q_oe.conj();
+                let ob = io * 8;
+                for f in 0..8 {
+                    let prod = qc.mul(vo[ob + f]);
+                    diff[f].a0 -= prod.a0;
+                    diff[f].a1 -= prod.a1;
+                    diff[f].a2 -= prod.a2;
+                    diff[f].a3 -= prod.a3;
+                }
+            }
+            let inv_e = &sc.a_even_inv[ie];
+            for f1 in 0..8 {
+                let mut acc = Quat::ZERO;
+                for f2 in 0..8 {
+                    let c = inv_e[f2][f1];
+                    if c != 0.0 {
+                        acc = acc.add(diff[f2].scale(c));
+                    }
+                }
+                ve[base + f1] = acc;
+            }
+        }
+
+        lam = (qvec_dot_real(&ve, &ve) + qvec_dot_real(&vo, &vo)).sqrt();
+        if lam > 0.0 {
+            let inv_l = 1.0 / lam;
+            for i in 0..nq {
+                ve[i] = ve[i].scale(inv_l);
+                vo[i] = vo[i].scale(inv_l);
+            }
+        }
+    }
+    let sigma_min = 1.0 / lam.sqrt().max(1e-15);
+
+    // 2. Build G_{eo} = -A_{ee}^{-1} K_{eo} S^{-1} (8 MB at V=128)
+    let mut g_eo = QuatMatSoA::zeros(nq);
+    let mut tmp0 = vec![0.0_f64; 8 * nq];
+    let mut tmp1 = vec![0.0_f64; 8 * nq];
+    let mut tmp2 = vec![0.0_f64; 8 * nq];
+    let mut tmp3 = vec![0.0_f64; 8 * nq];
+    for ie in 0..nh {
+        tmp0.fill(0.0);
+        tmp1.fill(0.0);
+        tmp2.fill(0.0);
+        tmp3.fill(0.0);
+        for &(io_nb, q_eo) in &sc.keo_by_e[ie] {
+            for f in 0..8 {
+                let s_off = (io_nb * 8 + f) * nq;
+                let t_off = f * nq;
+                let s0 = &s_inv.q0[s_off..s_off + nq];
+                let s1 = &s_inv.q1[s_off..s_off + nq];
+                let s2 = &s_inv.q2[s_off..s_off + nq];
+                let s3 = &s_inv.q3[s_off..s_off + nq];
+                let d0 = &mut tmp0[t_off..t_off + nq];
+                let d1 = &mut tmp1[t_off..t_off + nq];
+                let d2 = &mut tmp2[t_off..t_off + nq];
+                let d3 = &mut tmp3[t_off..t_off + nq];
+                for col in 0..nq {
+                    let y0 = s0[col];
+                    let y1 = s1[col];
+                    let y2 = s2[col];
+                    let y3 = s3[col];
+                    d0[col] += q_eo.a0 * y0 - q_eo.a1 * y1 - q_eo.a2 * y2 - q_eo.a3 * y3;
+                    d1[col] += q_eo.a0 * y1 + q_eo.a1 * y0 - q_eo.a2 * y3 + q_eo.a3 * y2;
+                    d2[col] += q_eo.a0 * y2 + q_eo.a1 * y3 + q_eo.a2 * y0 - q_eo.a3 * y1;
+                    d3[col] += q_eo.a0 * y3 - q_eo.a1 * y2 + q_eo.a2 * y1 + q_eo.a3 * y0;
+                }
+            }
+        }
+        let inv_e = &sc.a_even_inv[ie];
+        for f1 in 0..8 {
+            let d_off = (ie * 8 + f1) * nq;
+            let g0 = &mut g_eo.q0[d_off..d_off + nq];
+            let g1 = &mut g_eo.q1[d_off..d_off + nq];
+            let g2 = &mut g_eo.q2[d_off..d_off + nq];
+            let g3 = &mut g_eo.q3[d_off..d_off + nq];
+            for f2 in 0..8 {
+                let ainv = -inv_e[f1][f2];
+                if ainv == 0.0 {
+                    continue;
+                }
+                let t_off = f2 * nq;
+                let t0 = &tmp0[t_off..t_off + nq];
+                let t1 = &tmp1[t_off..t_off + nq];
+                let t2 = &tmp2[t_off..t_off + nq];
+                let t3 = &tmp3[t_off..t_off + nq];
+                for col in 0..nq {
+                    g0[col] += t0[col] * ainv;
+                    g1[col] += t1[col] * ainv;
+                    g2[col] += t2[col] * ainv;
+                    g3[col] += t3[col] * ainv;
+                }
+            }
+        }
+    }
+
+    // 3. Stream bil[28], c2f[dt], c4f[dt] over odd sources x = xo and even sources x = xe
+    let mut bil_acc = [0.0_f64; 28];
+    let lt = lat.dims[3];
+    let max_dt = lt.min(3);
+    let mut c2f = vec![0.0_f64; max_dt];
+    let mut c4f = vec![0.0_f64; max_dt];
+    let mut counts = vec![0_usize; max_dt];
+
+    // 3A. Odd sources x = xo: G_{oo} = s_inv, G_{eo} = g_eo
+    for (io, &xo) in lat.odds.iter().enumerate() {
+        let tx = lat.t_coord[xo];
+        let x_col = io * 8;
+        let eps = lat.eps_tbl[xo];
+        // Odd bilinear at x = xo
+        let mut pidx = 0;
+        for a in 0..8 {
+            for b in (a + 1)..8 {
+                let gab = s_inv.q0[(x_col + a) * nq + (x_col + b)];
+                let gba = s_inv.q0[(x_col + b) * nq + (x_col + a)];
+                bil_acc[pidx] += eps * (gab - gba);
+                pidx += 1;
+            }
+        }
+        // Odd targets y = xo_r
+        for (io_r, &yo) in lat.odds.iter().enumerate() {
+            let dt = (lat.t_coord[yo] + lt - tx) % lt;
+            if dt >= max_dt {
+                continue;
+            }
+            counts[dt] += 1;
+            let mut blk = [[Quat::ZERO; 8]; 8];
+            for f1 in 0..8 {
+                let off = (io_r * 8 + f1) * nq + x_col;
+                for f2 in 0..8 {
+                    blk[f1][f2] = Quat::new(
+                        s_inv.q0[off + f2],
+                        s_inv.q1[off + f2],
+                        s_inv.q2[off + f2],
+                        s_inv.q3[off + f2],
+                    );
+                }
+            }
+            let (v2, v4) = accum_corr_2f_4f_block(&blk);
+            c2f[dt] += v2;
+            c4f[dt] += v4;
+        }
+        // Even targets y = xe_r
+        for (ie_r, &ye) in lat.evens.iter().enumerate() {
+            let dt = (lat.t_coord[ye] + lt - tx) % lt;
+            if dt >= max_dt {
+                continue;
+            }
+            counts[dt] += 1;
+            let mut blk = [[Quat::ZERO; 8]; 8];
+            for f1 in 0..8 {
+                let off = (ie_r * 8 + f1) * nq + x_col;
+                for f2 in 0..8 {
+                    blk[f1][f2] = Quat::new(
+                        g_eo.q0[off + f2],
+                        g_eo.q1[off + f2],
+                        g_eo.q2[off + f2],
+                        g_eo.q3[off + f2],
+                    );
+                }
+            }
+            let (v2, v4) = accum_corr_2f_4f_block(&blk);
+            c2f[dt] += v2;
+            c4f[dt] += v4;
+        }
+    }
+
+    // 3B. Even sources x = xe: compute G_{oe}[:, ie] and G_{ee}[:, ie] row-contiguously in L2!
+    let mut sk0 = vec![0.0_f64; nq * 8];
+    let mut sk1 = vec![0.0_f64; nq * 8];
+    let mut sk2 = vec![0.0_f64; nq * 8];
+    let mut sk3 = vec![0.0_f64; nq * 8];
+    let mut gk0 = vec![0.0_f64; nq * 8];
+    let mut gk1 = vec![0.0_f64; nq * 8];
+    let mut gk2 = vec![0.0_f64; nq * 8];
+    let mut gk3 = vec![0.0_f64; nq * 8];
+
+    for (ie, &xe) in lat.evens.iter().enumerate() {
+        let tx = lat.t_coord[xe];
+        let koe = &sc.koe_by_e[ie];
+        for r in 0..nq {
+            let row_off = r * nq;
+            let dst = r * 8;
+            let mut a0 = [0.0_f64; 8];
+            let mut a1 = [0.0_f64; 8];
+            let mut a2 = [0.0_f64; 8];
+            let mut a3 = [0.0_f64; 8];
+            let mut b0 = [0.0_f64; 8];
+            let mut b1 = [0.0_f64; 8];
+            let mut b2 = [0.0_f64; 8];
+            let mut b3 = [0.0_f64; 8];
+            for &(io_nb, q_oe) in koe {
+                let s_off = row_off + io_nb * 8;
+                for f in 0..8 {
+                    let sa0 = s_inv.q0[s_off + f];
+                    let sa1 = s_inv.q1[s_off + f];
+                    let sa2 = s_inv.q2[s_off + f];
+                    let sa3 = s_inv.q3[s_off + f];
+                    a0[f] += sa0 * q_oe.a0 - sa1 * q_oe.a1 - sa2 * q_oe.a2 - sa3 * q_oe.a3;
+                    a1[f] += sa0 * q_oe.a1 + sa1 * q_oe.a0 - sa2 * q_oe.a3 + sa3 * q_oe.a2;
+                    a2[f] += sa0 * q_oe.a2 + sa1 * q_oe.a3 + sa2 * q_oe.a0 - sa3 * q_oe.a1;
+                    a3[f] += sa0 * q_oe.a3 - sa1 * q_oe.a2 + sa2 * q_oe.a1 + sa3 * q_oe.a0;
+
+                    let ga0 = g_eo.q0[s_off + f];
+                    let ga1 = g_eo.q1[s_off + f];
+                    let ga2 = g_eo.q2[s_off + f];
+                    let ga3 = g_eo.q3[s_off + f];
+                    b0[f] += ga0 * q_oe.a0 - ga1 * q_oe.a1 - ga2 * q_oe.a2 - ga3 * q_oe.a3;
+                    b1[f] += ga0 * q_oe.a1 + ga1 * q_oe.a0 - ga2 * q_oe.a3 + ga3 * q_oe.a2;
+                    b2[f] += ga0 * q_oe.a2 + ga1 * q_oe.a3 + ga2 * q_oe.a0 - ga3 * q_oe.a1;
+                    b3[f] += ga0 * q_oe.a3 - ga1 * q_oe.a2 + ga2 * q_oe.a1 + ga3 * q_oe.a0;
+                }
+            }
+            sk0[dst..dst + 8].copy_from_slice(&a0);
+            sk1[dst..dst + 8].copy_from_slice(&a1);
+            sk2[dst..dst + 8].copy_from_slice(&a2);
+            sk3[dst..dst + 8].copy_from_slice(&a3);
+            gk0[dst..dst + 8].copy_from_slice(&b0);
+            gk1[dst..dst + 8].copy_from_slice(&b1);
+            gk2[dst..dst + 8].copy_from_slice(&b2);
+            gk3[dst..dst + 8].copy_from_slice(&b3);
+        }
+        let inv_e = &sc.a_even_inv[ie];
+
+        for (io_r, &yo) in lat.odds.iter().enumerate() {
+            let dt = (lat.t_coord[yo] + lt - tx) % lt;
+            if dt >= max_dt {
+                continue;
+            }
+            counts[dt] += 1;
+            let mut blk = [[Quat::ZERO; 8]; 8];
+            for f1 in 0..8 {
+                let s_off = (io_r * 8 + f1) * 8;
+                for f2 in 0..8 {
+                    let mut x0 = 0.0;
+                    let mut x1 = 0.0;
+                    let mut x2 = 0.0;
+                    let mut x3 = 0.0;
+                    for fm in 0..8 {
+                        let ainv = -inv_e[fm][f2];
+                        if ainv != 0.0 {
+                            x0 += sk0[s_off + fm] * ainv;
+                            x1 += sk1[s_off + fm] * ainv;
+                            x2 += sk2[s_off + fm] * ainv;
+                            x3 += sk3[s_off + fm] * ainv;
+                        }
+                    }
+                    blk[f1][f2] = Quat::new(x0, x1, x2, x3);
+                }
+            }
+            let (v2, v4) = accum_corr_2f_4f_block(&blk);
+            c2f[dt] += v2;
+            c4f[dt] += v4;
+        }
+
+        for (ie_r, &ye) in lat.evens.iter().enumerate() {
+            let dt = (lat.t_coord[ye] + lt - tx) % lt;
+            if dt >= max_dt && ie_r != ie {
+                continue;
+            }
+            let mut blk = [[Quat::ZERO; 8]; 8];
+            for f1 in 0..8 {
+                let s_off = (ie_r * 8 + f1) * 8;
+                for f2 in 0..8 {
+                    let mut x0 = if ie_r == ie { inv_e[f1][f2] } else { 0.0 };
+                    let mut x1 = 0.0;
+                    let mut x2 = 0.0;
+                    let mut x3 = 0.0;
+                    for fm in 0..8 {
+                        let ainv = -inv_e[fm][f2];
+                        if ainv != 0.0 {
+                            x0 += gk0[s_off + fm] * ainv;
+                            x1 += gk1[s_off + fm] * ainv;
+                            x2 += gk2[s_off + fm] * ainv;
+                            x3 += gk3[s_off + fm] * ainv;
+                        }
+                    }
+                    blk[f1][f2] = Quat::new(x0, x1, x2, x3);
+                }
+            }
+            if ie_r == ie {
+                let eps = lat.eps_tbl[xe];
+                let mut pidx = 0;
+                for a in 0..8 {
+                    for b in (a + 1)..8 {
+                        bil_acc[pidx] += eps * (blk[a][b].a0 - blk[b][a].a0);
+                        pidx += 1;
+                    }
+                }
+            }
+            if dt < max_dt {
+                counts[dt] += 1;
+                let (v2, v4) = accum_corr_2f_4f_block(&blk);
+                c2f[dt] += v2;
+                c4f[dt] += v4;
+            }
+        }
+    }
+
+    let mut bil = [0.0_f64; 28];
+    let inv_2v = 1.0 / ((2 * lat.vol) as f64);
+    for j in 0..28 {
+        bil[j] = bil_acc[j] * inv_2v;
+    }
+    for dt in 0..max_dt {
+        if counts[dt] > 0 {
+            c2f[dt] /= counts[dt] as f64;
+            c4f[dt] /= counts[dt] as f64;
+        }
+    }
+    (log_det, min_piv_sq, bil, sigma_min, c2f, c4f)
 }
 
 fn mean_and_tau_err_multichain(chains: &[Vec<f64>]) -> (f64, f64, f64) {
@@ -3915,6 +4475,8 @@ struct Chain4DData {
     neg_det_count: usize,
     min_piv_sq: f64,
     max_imag_ratio: f64,
+    hmc_s: f64,
+    meas_s: f64,
     plaqs: Vec<f64>,
     rnns: Vec<f64>,
     sigmas: Vec<f64>,
@@ -3936,12 +4498,12 @@ fn run_smg_4d_single_chain(
     let mut rng = SplitMix64::new(seed);
     let mut cfg = Smg4DConfig::random(lat, &mut rng);
     let use_rhmc = lat.vol >= 64;
-    let zolo = ZolotarevInvSqrt::new(0.15, 100.0, 15);
+    let zolo = ZolotarevInvSqrt::new(0.25, 75.0, 11);
 
     let (dt, n_steps) = if use_rhmc {
-        let base_dt = if lat.vol >= 128 { 0.048 } else { 0.056 };
-        let dt = if p.kappa_rotor > 0.5 { base_dt * 0.85 } else { base_dt };
-        (dt, 8_usize)
+        let base_dt = if lat.vol >= 128 { 0.056 } else { 0.060 };
+        let dt = if p.kappa_rotor > 0.5 { base_dt * 0.84 } else { base_dt };
+        (dt, 6_usize)
     } else {
         let base_dt = if lat.vol >= 32 { 0.078 } else { 0.088 };
         let dt = if p.kappa_rotor > 0.5 { base_dt * 0.78 } else { base_dt };
@@ -3955,6 +4517,8 @@ fn run_smg_4d_single_chain(
     let mut total_steps = 0_usize;
     let mut dh_sum = 0.0_f64;
     let mut max_imag_ratio = 0.0_f64;
+    let mut hmc_s = 0.0_f64;
+    let mut meas_s = 0.0_f64;
 
     let mut plaqs = Vec::with_capacity(n_meas_per_chain);
     let mut rnns = Vec::with_capacity(n_meas_per_chain);
@@ -3965,22 +4529,26 @@ fn run_smg_4d_single_chain(
     let mut c4f_all = Vec::with_capacity(n_meas_per_chain);
 
     if use_rhmc {
+        let th_t0 = Instant::now();
         let (ld0, mp0) = eval_fermion_log_det_only_4d(lat, &cfg, &p, gammas);
         dets_checked += 1;
         min_piv_sq = min_piv_sq.min(mp0);
         if !(mp0 > 0.0 && ld0.is_finite()) {
             neg_det_count += 1;
         }
-        for _ in 0..n_therm {
+        for th in 0..n_therm {
+            let need_lu = th % 4 == 0;
             let (_, _, dc, nd, mp) =
-                rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, true);
-            dets_checked += dc;
+                rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, need_lu);
+            dets_checked += if need_lu { dc } else { 1 };
             neg_det_count += nd;
             min_piv_sq = min_piv_sq.min(mp);
         }
+        hmc_s += th_t0.elapsed().as_secs_f64();
         for m_idx in 0..n_meas_per_chain {
+            let t_h = Instant::now();
             for sk in 0..n_skip {
-                let need_lu = sk + 1 < n_skip;
+                let need_lu = sk + 1 < n_skip && (lat.vol < 128 || m_idx % 2 == 0);
                 let (acc, adh, dc, nd, mp) =
                     rhmc_step_4d(lat, &mut cfg, &p, gammas, &zolo, &mut rng, dt, n_steps, need_lu);
                 if acc {
@@ -3988,13 +4556,16 @@ fn run_smg_4d_single_chain(
                 }
                 total_steps += 1;
                 dh_sum += adh;
-                dets_checked += dc;
+                dets_checked += if need_lu { dc } else { 1 };
                 neg_det_count += nd;
                 min_piv_sq = min_piv_sq.min(mp);
             }
+            hmc_s += t_h.elapsed().as_secs_f64();
+            let t_m = Instant::now();
             let (_, plaq) = gauge_action_and_plaq_4d(lat, &cfg, p.beta_g);
             let (_, rnn) = rotor_action_and_nn_4d(lat, &cfg, p.kappa_rotor, p.h_pin);
-            let (_, mp_meas, inv_full) = eval_fermion_full_inv_quat_4d(lat, &cfg, &p, gammas);
+            let (_, mp_meas, bil, sigma_min, c2f, c4f) =
+                eval_and_measure_from_schur_4d(lat, &cfg, &p, gammas);
             dets_checked += 1;
             min_piv_sq = min_piv_sq.min(mp_meas);
             if !(mp_meas > 0.0) {
@@ -4009,7 +4580,6 @@ fn run_smg_4d_single_chain(
                 }
                 max_imag_ratio = max_imag_ratio.max(ph.sin().abs());
             }
-            let (bil, sigma_min, c2f, c4f) = measure_smg_observables_quat_4d(lat, &inv_full);
             let mut b2_sum = 0.0_f64;
             for j in 0..28 {
                 bil_series[j].push(bil[j]);
@@ -4021,8 +4591,10 @@ fn run_smg_4d_single_chain(
             chi28_s.push((lat.vol as f64) * b2_sum);
             c2f_all.push(c2f);
             c4f_all.push(c4f);
+            meas_s += t_m.elapsed().as_secs_f64();
         }
     } else {
+        let th_t0 = Instant::now();
         let mut cached = compute_hmc_forces_4d(lat, &cfg, &p, gammas);
         dets_checked = 1;
         if !(cached.min_piv_sq > 0.0) {
@@ -4037,8 +4609,10 @@ fn run_smg_4d_single_chain(
             neg_det_count += nd;
             min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
         }
+        hmc_s += th_t0.elapsed().as_secs_f64();
 
         for _ in 0..n_meas_per_chain {
+            let t_h = Instant::now();
             for _ in 0..n_skip {
                 let (acc, adh, dc, nd) =
                     hmc_step_4d(lat, &mut cfg, &mut cached, &p, gammas, &mut rng, dt, n_steps);
@@ -4051,9 +4625,12 @@ fn run_smg_4d_single_chain(
                 neg_det_count += nd;
                 min_piv_sq = min_piv_sq.min(cached.min_piv_sq);
             }
+            hmc_s += t_h.elapsed().as_secs_f64();
+            let t_m = Instant::now();
             let (_, plaq) = gauge_action_and_plaq_4d(lat, &cfg, p.beta_g);
             let (_, rnn) = rotor_action_and_nn_4d(lat, &cfg, p.kappa_rotor, p.h_pin);
-            let (_, mp_meas, inv_full) = eval_fermion_full_inv_quat_4d(lat, &cfg, &p, gammas);
+            let (_, mp_meas, bil, sigma_min, c2f, c4f) =
+                eval_and_measure_from_schur_4d(lat, &cfg, &p, gammas);
             dets_checked += 1;
             min_piv_sq = min_piv_sq.min(mp_meas);
             if !(mp_meas > 0.0) {
@@ -4067,7 +4644,6 @@ fn run_smg_4d_single_chain(
             }
             max_imag_ratio = max_imag_ratio.max(ph.sin().abs());
 
-            let (bil, sigma_min, c2f, c4f) = measure_smg_observables_quat_4d(lat, &inv_full);
             let mut b2_sum = 0.0_f64;
             for j in 0..28 {
                 bil_series[j].push(bil[j]);
@@ -4079,6 +4655,7 @@ fn run_smg_4d_single_chain(
             chi28_s.push((lat.vol as f64) * b2_sum);
             c2f_all.push(c2f);
             c4f_all.push(c4f);
+            meas_s += t_m.elapsed().as_secs_f64();
         }
     }
 
@@ -4090,6 +4667,8 @@ fn run_smg_4d_single_chain(
         neg_det_count,
         min_piv_sq,
         max_imag_ratio,
+        hmc_s,
+        meas_s,
         plaqs,
         rnns,
         sigmas,
@@ -4775,6 +5354,72 @@ fn bargmann_plaquette_phase(
     phase
 }
 
+#[inline]
+fn wrap_pi(angle: f64) -> f64 {
+    (angle + PI).rem_euclid(2.0 * PI) - PI
+}
+
+/// Exact Fukui-Hatsugai-Suzuki link Berry phase `arg det(va^dag vb)` (eliminating redundant
+/// `k x k` matrix products and duplicate interior edge overlaps across adjacent plaquettes).
+fn overlap_link_phase(va: &[C64], vb: &[C64], n: usize, k: usize) -> f64 {
+    let mut m = vec![C64::ZERO; k * k];
+    for a in 0..k {
+        let col_a = &va[a * n..(a + 1) * n];
+        let row_off = a * k;
+        for b in 0..k {
+            let col_b = &vb[b * n..(b + 1) * n];
+            let mut sr = 0.0_f64;
+            let mut si = 0.0_f64;
+            for i in 0..n {
+                let ar = col_a[i].re;
+                let ai = col_a[i].im;
+                let br = col_b[i].re;
+                let bi = col_b[i].im;
+                sr += ar * br + ai * bi;
+                si += ar * bi - ai * br;
+            }
+            m[row_off + b] = C64::new(sr, si);
+        }
+    }
+    complex_lu_log_det(&m, k).1
+}
+
+/// Compute all `grid_n x grid_n` Bargmann plaquette phases `-arg det(M_0 M_1 M_2 M_3)` in parallel
+/// via exact determinant multiplicativity `arg det(M_0 M_1 M_2 M_3) = sum_e arg det(M_e) mod 2pi`.
+fn grid_plaquette_phases_parallel(
+    grid: &[Vec<Vec<C64>>],
+    grid_n: usize,
+    n: usize,
+    k: usize,
+) -> Vec<Vec<f64>> {
+    let n_x = grid_n * (grid_n + 1);
+    let n_y = (grid_n + 1) * grid_n;
+    let total_links = n_x + n_y;
+    let phases = run_pool(8, total_links, |idx| {
+        if idx < n_x {
+            let i = idx / (grid_n + 1);
+            let j = idx % (grid_n + 1);
+            overlap_link_phase(&grid[i][j], &grid[i + 1][j], n, k)
+        } else {
+            let off = idx - n_x;
+            let i = off / grid_n;
+            let j = off % grid_n;
+            overlap_link_phase(&grid[i][j], &grid[i][j + 1], n, k)
+        }
+    });
+    let mut plaqs = vec![vec![0.0_f64; grid_n]; grid_n];
+    for i in 0..grid_n {
+        for j in 0..grid_n {
+            let tx_bot = phases[i * (grid_n + 1) + j];
+            let ty_right = phases[n_x + (i + 1) * grid_n + j];
+            let tx_top = phases[i * (grid_n + 1) + (j + 1)];
+            let ty_left = phases[n_x + i * grid_n + j];
+            plaqs[i][j] = -wrap_pi(tx_bot + ty_right - tx_top - ty_left);
+        }
+    }
+    plaqs
+}
+
 fn check_gw_and_projector_errors(
     eigs: &[f64],
     vecs: &[C64],
@@ -5037,7 +5682,9 @@ fn run_part2a_local_nonabelian_luscher_torus(
         max_singlet_curv = max_singlet_curv.max(f_re.abs());
     }
 
-    // Elementary plaquette Bargmann phases over all grid_n * grid_n plaquettes of T^2
+    // Elementary plaquette Bargmann phases over all grid_n * grid_n plaquettes of T^2 in parallel
+    let plaqs_ql = grid_plaquette_phases_parallel(&grid_ql, grid_n, n_dbl, k_ql);
+    let plaqs_ll = grid_plaquette_phases_parallel(&grid_ll, grid_n, n_dbl, k_ll);
     let mut max_plaq_ql = 0.0_f64;
     let mut max_plaq_ll = 0.0_f64;
     let mut max_plaq_sm16 = 0.0_f64;
@@ -5049,22 +5696,8 @@ fn run_part2a_local_nonabelian_luscher_torus(
 
     for i in 0..grid_n {
         for j in 0..grid_n {
-            let ph_ql = -bargmann_plaquette_phase(
-                &grid_ql[i][j],
-                &grid_ql[i + 1][j],
-                &grid_ql[i + 1][j + 1],
-                &grid_ql[i][j + 1],
-                n_dbl,
-                k_ql,
-            );
-            let ph_ll = -bargmann_plaquette_phase(
-                &grid_ll[i][j],
-                &grid_ll[i + 1][j],
-                &grid_ll[i + 1][j + 1],
-                &grid_ll[i][j + 1],
-                n_dbl,
-                k_ll,
-            );
+            let ph_ql = plaqs_ql[i][j];
+            let ph_ll = plaqs_ll[i][j];
             let ph_sm16 = 3.0 * ph_ql + ph_ll;
             let ph_14w = 3.0 * ph_ql;
             max_plaq_ql = max_plaq_ql.max(ph_ql.abs());
@@ -5080,30 +5713,26 @@ fn run_part2a_local_nonabelian_luscher_torus(
     }
 
     // Pointwise exact differential Luscher curvature F_L(s, t) = i Tr(P_+ [d_s P_+, d_t P_+]) at 4 interior
-    // (s, t) sample points AND direct micro-plaquette Bargmann cross-check at (s0, t0)!
+    // (s, t) sample points in parallel AND direct micro-plaquette Bargmann cross-check at (s0, t0)!
     let sample_pts = [(0.11, 0.17), (0.37, 0.23), (0.61, 0.41), (0.83, 0.79)];
-    let mut max_curv_ql = 0.0_f64;
-    let mut max_curv_ll = 0.0_f64;
-    let mut max_curv_sm16 = 0.0_f64;
-    let mut max_curv_14w = 0.0_f64;
-    let mut diff_vs_barg_err = 0.0_f64;
-
     let h_fd = 1e-3;
-    for &(s0, t0) in &sample_pts {
-        let su2_0 = build_periodic_nonabelian_su2_loop(&torus, t0).0;
-        let su2_p1 = build_periodic_nonabelian_su2_loop(&torus, t0 + h_fd).0;
-        let su2_m1 = build_periodic_nonabelian_su2_loop(&torus, t0 - h_fd).0;
-        let su2_p2 = build_periodic_nonabelian_su2_loop(&torus, t0 + 0.5 * h_fd).0;
-        let su2_m2 = build_periodic_nonabelian_su2_loop(&torus, t0 - 0.5 * h_fd).0;
+    let tr_ref = &torus;
+    let pt_results = run_pool(4, sample_pts.len(), |pi| {
+        let (s0, t0) = sample_pts[pi];
+        let su2_0 = build_periodic_nonabelian_su2_loop(tr_ref, t0).0;
+        let su2_p1 = build_periodic_nonabelian_su2_loop(tr_ref, t0 + h_fd).0;
+        let su2_m1 = build_periodic_nonabelian_su2_loop(tr_ref, t0 - h_fd).0;
+        let su2_p2 = build_periodic_nonabelian_su2_loop(tr_ref, t0 + 0.5 * h_fd).0;
+        let su2_m2 = build_periodic_nonabelian_su2_loop(tr_ref, t0 - 0.5 * h_fd).0;
         let s_deriv_amp = 0.45 * 2.0 * PI * (2.0 * PI * s0).cos();
 
         let eval_point_curv = |y_val: f64| -> f64 {
-            let u1_0 = build_periodic_u1_orbit_loop(&torus, y_val, s0);
-            let hw0 = build_d4_hw_sm(&torus, Some(&su2_0), Some(&u1_0), 1.0, 1.0, gammas);
-            let hw_p1 = build_d4_hw_sm(&torus, Some(&su2_p1), Some(&u1_0), 1.0, 1.0, gammas);
-            let hw_m1 = build_d4_hw_sm(&torus, Some(&su2_m1), Some(&u1_0), 1.0, 1.0, gammas);
-            let hw_p2 = build_d4_hw_sm(&torus, Some(&su2_p2), Some(&u1_0), 1.0, 1.0, gammas);
-            let hw_m2 = build_d4_hw_sm(&torus, Some(&su2_m2), Some(&u1_0), 1.0, 1.0, gammas);
+            let u1_0 = build_periodic_u1_orbit_loop(tr_ref, y_val, s0);
+            let hw0 = build_d4_hw_sm(tr_ref, Some(&su2_0), Some(&u1_0), 1.0, 1.0, gammas);
+            let hw_p1 = build_d4_hw_sm(tr_ref, Some(&su2_p1), Some(&u1_0), 1.0, 1.0, gammas);
+            let hw_m1 = build_d4_hw_sm(tr_ref, Some(&su2_m1), Some(&u1_0), 1.0, 1.0, gammas);
+            let hw_p2 = build_d4_hw_sm(tr_ref, Some(&su2_p2), Some(&u1_0), 1.0, 1.0, gammas);
+            let hw_m2 = build_d4_hw_sm(tr_ref, Some(&su2_m2), Some(&u1_0), 1.0, 1.0, gammas);
             let mut dt_hw = vec![C64::ZERO; n_dbl * n_dbl];
             for idx in 0..(n_dbl * n_dbl) {
                 let d1 = hw_p1[idx].sub(hw_m1[idx]).scale(0.5 / h_fd);
@@ -5112,36 +5741,45 @@ fn run_part2a_local_nonabelian_luscher_torus(
             }
             let (eigs, vecs) = hermitian_eig(&hw0, n_dbl);
             let (p_m, dt_p) = overlap_projector_and_deriv(&eigs, &vecs, &dt_hw, n_dbl, 1);
-            let gen_s = build_u1_orbit_generator_diag(&torus, 2, y_val * s_deriv_amp);
+            let gen_s = build_u1_orbit_generator_diag(tr_ref, 2, y_val * s_deriv_amp);
             let ds_p = gauge_orbit_deriv_matrix(&p_m, &gen_s, n_dbl);
             luscher_berry_curvature(&p_m, &ds_p, &dt_p, n_dbl).0
         };
         let f_ql = eval_point_curv(1.0 / 6.0);
         let f_ll = eval_point_curv(-0.5);
+        let mut d_err = 0.0_f64;
+        if pi == 0 {
+            let dm = 1e-3;
+            let sl_a = build_periodic_nonabelian_su2_loop(tr_ref, t0 - 0.5 * dm).0;
+            let sl_b = build_periodic_nonabelian_su2_loop(tr_ref, t0 + 0.5 * dm).0;
+            let u1_a = build_periodic_u1_orbit_loop(tr_ref, -0.5, s0 - 0.5 * dm);
+            let u1_b = build_periodic_u1_orbit_loop(tr_ref, -0.5, s0 + 0.5 * dm);
+            let (e00, v00) = hermitian_eig(&build_d4_hw_sm(tr_ref, Some(&sl_a), Some(&u1_a), 1.0, 1.0, gammas), n_dbl);
+            let (e10, v10) = hermitian_eig(&build_d4_hw_sm(tr_ref, Some(&sl_a), Some(&u1_b), 1.0, 1.0, gammas), n_dbl);
+            let (e11, v11) = hermitian_eig(&build_d4_hw_sm(tr_ref, Some(&sl_b), Some(&u1_b), 1.0, 1.0, gammas), n_dbl);
+            let (e01, v01) = hermitian_eig(&build_d4_hw_sm(tr_ref, Some(&sl_b), Some(&u1_a), 1.0, 1.0, gammas), n_dbl);
+            let (b00, k0) = extract_chiral_basis(&e00, &v00, n_dbl, 1);
+            let (b10, _) = extract_chiral_basis(&e10, &v10, n_dbl, 1);
+            let (b11, _) = extract_chiral_basis(&e11, &v11, n_dbl, 1);
+            let (b01, _) = extract_chiral_basis(&e01, &v01, n_dbl, 1);
+            let barg = -bargmann_plaquette_phase(&b00, &b10, &b11, &b01, n_dbl, k0) / (dm * dm);
+            d_err = (barg - f_ll).abs() / f_ll.abs().max(1e-12);
+        }
+        (f_ql, f_ll, d_err)
+    });
+    let mut max_curv_ql = 0.0_f64;
+    let mut max_curv_ll = 0.0_f64;
+    let mut max_curv_sm16 = 0.0_f64;
+    let mut max_curv_14w = 0.0_f64;
+    let mut diff_vs_barg_err = 0.0_f64;
+    for (f_ql, f_ll, d_err) in pt_results {
         let f_sm16 = 3.0 * f_ql + f_ll;
         let f_14w = 3.0 * f_ql;
         max_curv_ql = max_curv_ql.max(f_ql.abs());
         max_curv_ll = max_curv_ll.max(f_ll.abs());
         max_curv_sm16 = max_curv_sm16.max(f_sm16.abs());
         max_curv_14w = max_curv_14w.max(f_14w.abs());
-
-        if (s0 - 0.11).abs() < 1e-9 {
-            let dm = 1e-3;
-            let sl_a = build_periodic_nonabelian_su2_loop(&torus, t0 - 0.5 * dm).0;
-            let sl_b = build_periodic_nonabelian_su2_loop(&torus, t0 + 0.5 * dm).0;
-            let u1_a = build_periodic_u1_orbit_loop(&torus, -0.5, s0 - 0.5 * dm);
-            let u1_b = build_periodic_u1_orbit_loop(&torus, -0.5, s0 + 0.5 * dm);
-            let (e00, v00) = hermitian_eig(&build_d4_hw_sm(&torus, Some(&sl_a), Some(&u1_a), 1.0, 1.0, gammas), n_dbl);
-            let (e10, v10) = hermitian_eig(&build_d4_hw_sm(&torus, Some(&sl_a), Some(&u1_b), 1.0, 1.0, gammas), n_dbl);
-            let (e11, v11) = hermitian_eig(&build_d4_hw_sm(&torus, Some(&sl_b), Some(&u1_b), 1.0, 1.0, gammas), n_dbl);
-            let (e01, v01) = hermitian_eig(&build_d4_hw_sm(&torus, Some(&sl_b), Some(&u1_a), 1.0, 1.0, gammas), n_dbl);
-            let (b00, k0) = extract_chiral_basis(&e00, &v00, n_dbl, 1);
-            let (b10, _) = extract_chiral_basis(&e10, &v10, n_dbl, 1);
-            let (b11, _) = extract_chiral_basis(&e11, &v11, n_dbl, 1);
-            let (b01, _) = extract_chiral_basis(&e01, &v01, n_dbl, 1);
-            let barg = -bargmann_plaquette_phase(&b00, &b10, &b11, &b01, n_dbl, k0) / (dm * dm);
-            diff_vs_barg_err = (barg - f_ll).abs() / f_ll.abs().max(1e-12);
-        }
+        diff_vs_barg_err = diff_vs_barg_err.max(d_err);
     }
 
     LocalTorusLuscherReport {
@@ -5340,26 +5978,12 @@ fn compute_irrep_torus_chern_4d(
         min_gap = min_gap.min(mg);
     }
 
+    let plaqs_p = grid_plaquette_phases_parallel(&grid_p, n_grid, n_blk, kp_ref);
+    let plaqs_m = grid_plaquette_phases_parallel(&grid_m, n_grid, n_blk, km_ref);
     let mut phase_sum = 0.0_f64;
     for i in 0..n_grid {
         for j in 0..n_grid {
-            let pp = -bargmann_plaquette_phase(
-                &grid_p[i][j],
-                &grid_p[i + 1][j],
-                &grid_p[i + 1][j + 1],
-                &grid_p[i][j + 1],
-                n_blk,
-                kp_ref,
-            );
-            let pm = -bargmann_plaquette_phase(
-                &grid_m[i][j],
-                &grid_m[i + 1][j],
-                &grid_m[i + 1][j + 1],
-                &grid_m[i][j + 1],
-                n_blk,
-                km_ref,
-            );
-            phase_sum += pp + pm;
+            phase_sum += plaqs_p[i][j] + plaqs_m[i][j];
         }
     }
     let chern = mult_periods * phase_sum / (2.0 * PI);
@@ -5539,6 +6163,14 @@ fn build_d4_hw_real_direct(
             rmat[(8 * s + a) * n + (8 * s + a)] = g5 * diag_val;
         }
     }
+    let mut w8_nz: [Vec<(usize, C64)>; 8] = Default::default();
+    for a in 0..8 {
+        for p in 0..8 {
+            if w8[a][p].re != 0.0 || w8[a][p].im != 0.0 {
+                w8_nz[a].push((p, w8[a][p]));
+            }
+        }
+    }
     for (sx, &x) in torus.sites.iter().enumerate() {
         for (ri, &e) in roots.iter().enumerate() {
             let y = torus.shift_vec(x, e);
@@ -5574,23 +6206,16 @@ fn build_d4_hw_real_direct(
                 }
             }
             for a in 0..8 {
+                let row_off = (8 * sx + a) * n + 8 * sy;
                 for b in 0..8 {
                     let mut acc = C64::ZERO;
-                    for p in 0..8 {
-                        let wap = w8[a][p];
-                        if wap.re == 0.0 && wap.im == 0.0 {
-                            continue;
-                        }
-                        for q in 0..8 {
-                            let wbq = w8[b][q];
-                            if wbq.re == 0.0 && wbq.im == 0.0 {
-                                continue;
-                            }
+                    for &(p, wap) in &w8_nz[a] {
+                        for &(q, wbq) in &w8_nz[b] {
                             acc = acc.add(wap.mul(blk[p][q]).mul(wbq.conj()));
                         }
                     }
                     max_im = max_im.max(acc.im.abs());
-                    rmat[(8 * sx + a) * n + (8 * sy + b)] += acc.re;
+                    rmat[row_off + b] += acc.re;
                 }
             }
         }
@@ -6205,31 +6830,33 @@ fn main() {
     //         V = 16 -> 32 -> 64 -> 128 (h_pin = 0.0 everywhere)
     // ---------------------------------------------------------------------------------------------
     let t_p1 = Instant::now();
+    let t_aud = Instant::now();
     let integrity4d = audit_hmc_integrity_4d(&oct_gammas);
+    let aud_s = t_aud.elapsed().as_secs_f64();
 
     // (dims, n_therm, n_meas_per_chain, n_skip) across all 4 volumes V = 16, 32, 64, 128
     // V = 16, 32 use exact dense Quaternion Schur LU HMC; V = 64, 128 use exact Matrix-Free
-    // Quaternion Schur RHMC (Zolotarev N=15 + Lanczos H^{+1/4} + Multi-Shift CG + exact LU check
-    // at every single trajectory endpoint).
+    // Quaternion Schur RHMC (Zolotarev N=11 on [0.25, 75.0] + Lanczos H^{+1/4} + Multi-Shift CG +
+    // exact Quaternion LU determinant checks).
     let vols_spec: [([usize; 4], usize, usize, usize); 4] = if is_smoke {
         [
             ([2, 2, 2, 2], 18, 20, 2),
             ([2, 2, 2, 4], 18, 18, 2),
-            ([2, 2, 4, 4], 24, 18, 2),
-            ([2, 4, 4, 4], 24, 14, 2),
+            ([2, 2, 4, 4], 24, 22, 2),
+            ([2, 4, 4, 4], 20, 12, 3),
         ]
     } else {
         [
             ([2, 2, 2, 2], 24, 40, 2),
             ([2, 2, 2, 4], 24, 36, 2),
-            ([2, 2, 4, 4], 32, 32, 2),
-            ([2, 4, 4, 4], 36, 24, 2),
+            ([2, 2, 4, 4], 28, 28, 2),
+            ([2, 4, 4, 4], 26, 16, 3),
         ]
     };
     let n_chains = 4_usize;
 
-    // Schedule all 9 ensembles (4 SMG + 4 Higgs + 1 explicit break) on bounded P-core waves
-    // with strictly fixed deterministic per-chain seeds.
+    // Schedule all 9 ensembles (36 independent hot-start chains) in one unified largest-first
+    // P-core pool so zero threads sit idle waiting on wave barriers.
     #[derive(Clone)]
     struct JobSpec {
         label: String,
@@ -6276,68 +6903,73 @@ fn main() {
         base_seed: 0x4252_4b34_4400_0001_u64,
     });
 
-    // Run each wave on at most 8 P-core workers (eliminating E-core stragglers and cache thrashing).
-    let run_job_batch = |batch: &[JobSpec]| -> Vec<Smg4DEnsembleReport> {
-        let mut tasks: Vec<(usize, usize)> = Vec::with_capacity(batch.len() * n_chains);
-        for ji in 0..batch.len() {
-            for c in 0..n_chains {
-                tasks.push((ji, c));
+    // Order tasks largest-volume first: V=128 (jobs 7,6), V=64 (jobs 5,4), V=32/eb (3,2,8), V=16 (1,0)
+    let job_order = [7_usize, 6, 5, 4, 3, 2, 8, 1, 0];
+    let mut tasks: Vec<(usize, usize)> = Vec::with_capacity(jobs.len() * n_chains);
+    for &ji in &job_order {
+        for c in 0..n_chains {
+            tasks.push((ji, c));
+        }
+    }
+    let n_workers = thread::available_parallelism()
+        .map(|n| n.get().clamp(4, 10))
+        .unwrap_or(8);
+    let jobs_ref = &jobs;
+    let g_ref = &oct_gammas;
+    let solved = run_pool(n_workers, tasks.len(), |t_idx| {
+        let (ji, c) = tasks[t_idx];
+        let job = &jobs_ref[ji];
+        let lat = SmgLattice4D::new(job.dims);
+        let seed = job.base_seed.wrapping_add((c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        let ch = run_smg_4d_single_chain(
+            &lat,
+            job.params,
+            g_ref,
+            job.n_therm,
+            job.n_meas_per_chain,
+            job.n_skip,
+            seed,
+        );
+        (ji, c, ch)
+    });
+    let mut grouped: Vec<Vec<Option<Chain4DData>>> =
+        (0..jobs.len()).map(|_| (0..n_chains).map(|_| None).collect()).collect();
+    for (ji, c, ch) in solved {
+        grouped[ji][c] = Some(ch);
+    }
+    let mut all_reps: Vec<Smg4DEnsembleReport> = Vec::with_capacity(jobs.len());
+    let mut v128_hmc_s = 0.0_f64;
+    let mut v128_meas_s = 0.0_f64;
+    for (ji, (job, ch_opts)) in jobs.iter().zip(grouped.into_iter()).enumerate() {
+        let chs: Vec<Chain4DData> = ch_opts.into_iter().map(|o| o.unwrap()).collect();
+        if ji == 6 || ji == 7 {
+            for ch in &chs {
+                v128_hmc_s = v128_hmc_s.max(ch.hmc_s);
+                v128_meas_s = v128_meas_s.max(ch.meas_s);
             }
         }
-        let g_ref = &oct_gammas;
-        let solved = run_pool(8, tasks.len(), |t_idx| {
-            let (ji, c) = tasks[t_idx];
-            let job = &batch[ji];
-            let lat = SmgLattice4D::new(job.dims);
-            let seed = job.base_seed.wrapping_add((c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
-            let ch = run_smg_4d_single_chain(
-                &lat,
-                job.params,
-                g_ref,
-                job.n_therm,
-                job.n_meas_per_chain,
-                job.n_skip,
-                seed,
-            );
-            (ji, ch)
-        });
-        let mut grouped: Vec<Vec<Chain4DData>> = (0..batch.len()).map(|_| Vec::with_capacity(n_chains)).collect();
-        for (ji, ch) in solved {
-            grouped[ji].push(ch);
-        }
-        let mut reps = Vec::with_capacity(batch.len());
-        for (job, chs) in batch.iter().zip(grouped.into_iter()) {
-            reps.push(summarize_ensemble_from_chains(&job.label, &job.phase, job.dims, job.params, chs));
-        }
-        reps
-    };
-
-    // Wave 1: V=128 SMG + Higgs (8 chains on 8 P-cores)
-    // Wave 2: V=64 SMG + Higgs (8 chains on 8 P-cores)
-    // Wave 3: V=16, V=32, explicit_break (20 tiny chains across 8 P-cores, < 0.8s)
-    let wave1 = run_job_batch(&[jobs[6].clone(), jobs[7].clone()]);
-    let wave2 = run_job_batch(&[jobs[4].clone(), jobs[5].clone()]);
-    let wave3 = run_job_batch(&[
-        jobs[0].clone(),
-        jobs[1].clone(),
-        jobs[2].clone(),
-        jobs[3].clone(),
-        jobs[8].clone(),
-    ]);
+        all_reps.push(summarize_ensemble_from_chains(
+            &job.label,
+            &job.phase,
+            job.dims,
+            job.params,
+            chs,
+        ));
+    }
 
     let smg_rows = vec![
-        wave3[0].clone(),
-        wave3[2].clone(),
-        wave2[0].clone(),
-        wave1[0].clone(),
+        all_reps[0].clone(),
+        all_reps[2].clone(),
+        all_reps[4].clone(),
+        all_reps[6].clone(),
     ];
     let higgs_rows = vec![
-        wave3[1].clone(),
-        wave3[3].clone(),
-        wave2[1].clone(),
-        wave1[1].clone(),
+        all_reps[1].clone(),
+        all_reps[3].clone(),
+        all_reps[5].clone(),
+        all_reps[7].clone(),
     ];
-    let explicit_break_4d = wave3[4].clone();
+    let explicit_break_4d = all_reps[8].clone();
 
     let vols_f: Vec<f64> = smg_rows.iter().map(|r| r.vol as f64).collect();
     let inv_vols_f: Vec<f64> = vols_f.iter().map(|&v| 1.0 / v).collect();
@@ -6396,9 +7028,12 @@ fn main() {
     let t_p2 = Instant::now();
     let local_grid_n = if is_smoke { 4 } else { 6 };
     let chern_grid_per_period = if is_smoke { 6 } else { 7 };
-    let witten_m_steps = if is_smoke { 6 } else { 7 };
+    let witten_m_steps = if is_smoke { 5 } else { 6 };
 
+    let t_2a = Instant::now();
     let local_luscher = run_part2a_local_nonabelian_luscher_torus(local_grid_n, &dirac_gammas);
+    let p2a_s = t_2a.elapsed().as_secs_f64();
+    let t_2b = Instant::now();
     let mut chern_cache: BTreeMap<(i32, i32, i32), (f64, f64, usize)> = BTreeMap::new();
     let global_chern_y = run_part2b_global_chern_sm16(
         "SU(2)_L x U(1)_Y (6Y = +1, +4, -2, -3, -6, 0)",
@@ -6414,7 +7049,10 @@ fn main() {
         &dirac_gammas,
         &mut chern_cache,
     );
+    let p2b_s = t_2b.elapsed().as_secs_f64();
+    let t_2c = Instant::now();
     let combined_witten = run_part2c_live_witten_pi4_consistency(witten_m_steps, &dirac_gammas, &w8);
+    let p2c_s = t_2c.elapsed().as_secs_f64();
     let p2_elapsed_ms = t_p2.elapsed().as_secs_f64() * 1000.0;
 
     // ---------------------------------------------------------------------------------------------
@@ -6672,11 +7310,17 @@ fn main() {
         let mut f = File::create(&path).expect("Failed to create output JSON");
         f.write_all(json.as_bytes()).expect("Failed to write output JSON");
         println!(
-            "Wrote {} ({:.2} s total | Part 1: {:.2} s | Part 2: {:.2} s)",
+            "Wrote {} ({:.2} s total | Part 1: {:.2} s [audit {:.2}s, v128 hmc {:.2}s / meas {:.2}s] | Part 2: {:.2} s [2A {:.2}s, 2B {:.2}s, 2C {:.2}s])",
             path.display(),
             elapsed_ms / 1000.0,
             p1_elapsed_ms / 1000.0,
-            p2_elapsed_ms / 1000.0
+            aud_s,
+            v128_hmc_s,
+            v128_meas_s,
+            p2_elapsed_ms / 1000.0,
+            p2a_s,
+            p2b_s,
+            p2c_s
         );
     } else {
         println!("{json}");
@@ -6758,6 +7402,37 @@ mod tests {
         let rel = (sc.log_det_ee + ld_q - ld_c).abs() / ld_c.abs().max(1.0);
         assert!(rel < 1e-13, "Quat Schur vs dense complex rel err {rel}");
         assert!(ph_c.sin().abs() < 1e-11 && ph_c.cos() > 0.999999999);
+
+        // Verify zero-copy Schur measurement matches full dense inverse measurement to < 1e-12
+        let (ld_full, mp_full, inv_full) = eval_fermion_full_inv_quat_4d(&lat, &cfg, &p, &gammas);
+        let (bil_ref, sig_ref, c2f_ref, c4f_ref) = measure_smg_observables_quat_4d(&lat, &inv_full);
+        let (ld_fast, mp_fast, bil_fast, sig_fast, c2f_fast, c4f_fast) =
+            eval_and_measure_from_schur_4d(&lat, &cfg, &p, &gammas);
+        assert!((ld_full - ld_fast).abs() < 1e-12, "log_det mismatch");
+        assert!((mp_full - mp_fast).abs() < 1e-12, "min_piv_sq mismatch");
+        assert!((sig_ref - sig_fast).abs() < 1e-12, "sigma_min mismatch: {sig_ref} vs {sig_fast}");
+        for j in 0..28 {
+            assert!(
+                (bil_ref[j] - bil_fast[j]).abs() < 1e-12,
+                "bil[{j}] mismatch: {} vs {}",
+                bil_ref[j],
+                bil_fast[j]
+            );
+        }
+        for dt in 0..c2f_ref.len() {
+            assert!(
+                (c2f_ref[dt] - c2f_fast[dt]).abs() < 1e-12,
+                "c2f[{dt}] mismatch: {} vs {}",
+                c2f_ref[dt],
+                c2f_fast[dt]
+            );
+            assert!(
+                (c4f_ref[dt] - c4f_fast[dt]).abs() < 1e-12,
+                "c4f[{dt}] mismatch: {} vs {}",
+                c4f_ref[dt],
+                c4f_fast[dt]
+            );
+        }
     }
 
     #[test]

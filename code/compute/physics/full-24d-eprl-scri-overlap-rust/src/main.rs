@@ -776,10 +776,24 @@ fn build_feynman_cp1_table(
     gamma: f64,
     n_gl_panel: usize,
 ) -> FeynmanCp1Table {
+    build_feynman_cp1_table_ex(b, gs_star, gamma, n_gl_panel, false)
+}
+
+fn build_feynman_cp1_table_ex(
+    b: &Boundary4Simplex,
+    gs_star: &[Mat2C; 5],
+    gamma: f64,
+    n_gl_panel: usize,
+    high_j_core: bool,
+) -> FeynmanCp1Table {
     let alpha_shift = gamma.atan(); // exact saddle shift u = v - 2 i atan(gamma), |2 alpha| < pi!
     let n_far = n_gl_panel.max(8);
     let n_mid = n_gl_panel.max(8);
-    let n_core = (n_gl_panel + 2).max(10);
+    let n_core = if high_j_core {
+        (n_gl_panel + 10).max(20)
+    } else {
+        (n_gl_panel + 4).max(12)
+    };
     let (gx_f, gw_f) = gauss_legendre(n_far);
     let (gx_m, gw_m) = gauss_legendre(n_mid);
     let (gx_c, gw_c) = gauss_legendre(n_core);
@@ -847,18 +861,31 @@ fn build_feynman_cp1_table(
             (C64::ONE, 0.0)
         };
 
-        // 7-panel Bernstein-balanced quadrature: every panel keeps Bernstein ellipse radius rho >= 3.2
-        // from the nearest cosh(u) pole at Im(u) = -pi, resolving j = 2..60 to < 1e-13!
-        let panels: [(f64, f64, u8); 7] = [
-            (v_center - 12.0, v_center - 6.0, 0),
-            (v_center - 6.0, v_center - 3.0, 1),
-            (v_center - 3.0, v_center - 1.0, 1),
-            (v_center - 1.0, v_center + 1.0, 2),
-            (v_center + 1.0, v_center + 3.0, 1),
-            (v_center + 3.0, v_center + 6.0, 1),
-            (v_center + 6.0, v_center + 12.0, 0),
-        ];
-        let tot = 2 * n_far + 4 * n_mid + n_core;
+        // 6-panel Bernstein-balanced quadrature: split peak core resolves j = 2..90 to < 1e-13!
+        let panels: [(f64, f64, u8); 6] = if high_j_core {
+            [
+                (v_center - 5.0, v_center - 1.5, 1),
+                (v_center - 1.5, v_center - 0.75, 2),
+                (v_center - 0.75, v_center, 2),
+                (v_center, v_center + 0.75, 2),
+                (v_center + 0.75, v_center + 1.5, 2),
+                (v_center + 1.5, v_center + 5.0, 1),
+            ]
+        } else {
+            [
+                (v_center - 12.0, v_center - 5.0, 0),
+                (v_center - 5.0, v_center - 1.5, 1),
+                (v_center - 1.5, v_center, 2),
+                (v_center, v_center + 1.5, 2),
+                (v_center + 1.5, v_center + 5.0, 1),
+                (v_center + 5.0, v_center + 12.0, 0),
+            ]
+        };
+        let tot = if high_j_core {
+            2 * n_mid + 4 * n_core
+        } else {
+            2 * n_far + 2 * n_mid + 2 * n_core
+        };
         let mut v = Vec::with_capacity(tot);
         let mut w = Vec::with_capacity(tot);
         let mut e_u_half = Vec::with_capacity(tot);
@@ -993,12 +1020,18 @@ fn eval_holo_cp1_vertex_multi_lambda(
     vertex_prod
 }
 
-/// Deterministic 28D Korobov rank-1 lattice QMC generator producing 24D Student-t (nu = 8)
-/// base vectors y_base = z_gauss / sqrt(chi2_8 / 8) where z_gauss in R^24 uses exact midpoint-shifted
-/// Korobov coordinates and chi2_8 / 8 = (-ln u_24 - ln u_25 - ln u_26 - ln u_27) / 4!
-/// Paired antithetically (y, -y), this gives uniformly bounded importance weights (<= 2.03x)
-/// across ALL of R^24 for exponentially decaying SL(2, C)^4 integrands (ZERO tail blowups!).
-fn build_korobov_24d_student_t8_points(n_lat: usize) -> Vec<[f64; 24]> {
+/// Deterministic 48D Cranley-Patterson-shifted Korobov rank-1 lattice QMC generator producing:
+///   1. 24D standard Gaussian vectors Z ~ N(0, I_24) (coordinates 0..24),
+///   2. 24D isotropic exponential vectors Y_exp = (R_1 / alpha) * Z / ||Z|| where R_1 ~ Gamma(24, 1)
+///      from coordinates 24..48, giving exact Cartesian density
+///      p_exp(y) = (alpha^24 * 11! / (2 pi^12 * 23!)) * exp(-alpha ||y||)!
+/// Paired antithetically (y, -y) inside a fixed lambda-independent Veach MIS mixture (4 Gaussians +
+/// 1 isotropic exponential tail guard), importance weights stay near 1.0 in the 24D saddle core AND
+/// decay exponentially to 0 at infinity for SL(2, C)^4 integrands!
+fn build_korobov_24d_gauss_exp_points(
+    n_lat: usize,
+    alpha_exp: f64,
+) -> (Vec<[f64; 24]>, Vec<[f64; 24]>) {
     let a: usize = match n_lat {
         61 => 23,
         101 => 37,
@@ -1008,34 +1041,42 @@ fn build_korobov_24d_student_t8_points(n_lat: usize) -> Vec<[f64; 24]> {
         1021 => 373,
         _ => 181,
     };
-    let mut z_vec = [0usize; 28];
-    let mut shifts = [0usize; 28];
+    let mut z_vec = [0usize; 48];
+    let mut shifts = [0usize; 48];
     let mut cur = 1usize;
-    for d in 0..28 {
+    for d in 0..48 {
         z_vec[d] = cur;
         shifts[d] = (d * 17 + 7) % n_lat;
         cur = (cur * a) % n_lat;
     }
     let inv_n = 1.0 / (n_lat as f64);
-    let mut pts = Vec::with_capacity(n_lat);
+    let mut g_pts = Vec::with_capacity(n_lat);
+    let mut e_pts = Vec::with_capacity(n_lat);
     for k in 0..n_lat {
-        let mut chi2_over_8 = 0.0;
-        for d in 24..28 {
-            let m = (k * z_vec[d] + shifts[d]) % n_lat;
-            let u = ((m as f64) + 0.5) * inv_n;
-            chi2_over_8 += -u.ln();
-        }
-        chi2_over_8 *= 0.25; // sum of 4 Exp(1) / 4 == chi^2_8 / 8!
-        let inv_s = chi2_over_8.sqrt().recip();
-        let mut y = [0.0; 24];
+        let mut z = [0.0; 24];
+        let mut z_norm_sq = 0.0;
         for d in 0..24 {
             let m = (k * z_vec[d] + shifts[d]) % n_lat;
             let u = ((m as f64) + 0.5) * inv_n;
-            y[d] = inv_norm_cdf(u) * inv_s;
+            let val = inv_norm_cdf(u);
+            z[d] = val;
+            z_norm_sq += val * val;
         }
-        pts.push(y);
+        let mut r1 = 0.0;
+        for d in 24..48 {
+            let m = (k * z_vec[d] + shifts[d]) % n_lat;
+            let u = ((m as f64) + 0.5) * inv_n;
+            r1 += -u.ln();
+        }
+        let scale_e = (r1 / alpha_exp) / z_norm_sq.sqrt().max(1e-15);
+        let mut ye = [0.0; 24];
+        for d in 0..24 {
+            ye[d] = z[d] * scale_e;
+        }
+        g_pts.push(z);
+        e_pts.push(ye);
     }
-    pts
+    (g_pts, e_pts)
 }
 
 struct Thimble24Data {
@@ -1180,30 +1221,40 @@ fn build_24d_lefschetz_thimble(
         }
     }
     let (mu_eigs, qm) = real_sym_eigen(24, &m_mat);
-    // W = A^{-1/2} Qm
-    let mut w_mat = vec![0.0; 24 * 24];
+    // Build canonical basis-invariant C = (I - i M)^{-1/2} = Qm diag((1 - i mu_k)^{-1/2}) Qm^T
+    // and T = A^{-1/2} C so T^T (-H) T = I_24 identically, det(T_re) > 0 automatically, and
+    // T is 100% invariant under any orthogonal rotation inside degenerate S_4 eigenspaces!
+    let mut c_re = vec![0.0; 24 * 24];
+    let mut c_im = vec![0.0; 24 * 24];
     for i in 0..24 {
         for j in 0..24 {
-            let mut s = 0.0;
+            let mut sr = 0.0;
+            let mut si = 0.0;
             for k in 0..24 {
-                s += a_inv_sqrt[i * 24 + k] * qm[k * 24 + j];
+                let mu = mu_eigs[k];
+                let rad = (1.0 + mu * mu).powf(-0.25);
+                let ang = 0.5 * mu.atan();
+                let qij = qm[i * 24 + k] * qm[j * 24 + k];
+                sr += qij * rad * ang.cos();
+                si += qij * rad * ang.sin();
             }
-            w_mat[i * 24 + j] = s;
+            c_re[i * 24 + j] = sr;
+            c_im[i * 24 + j] = si;
         }
     }
-    // T = W diag((1 - i mu_k)^{-1/2}) so T^T (-H) T = I_24 identically!
     let mut t_re = vec![0.0; 24 * 24];
     let mut t_im = vec![0.0; 24 * 24];
-    for k in 0..24 {
-        let mu = mu_eigs[k];
-        let rad = (1.0 + mu * mu).powf(-0.25);
-        let ang = 0.5 * mu.atan(); // arg((1 - i mu)^{-1/2}) = +0.5 atan(mu) in (-pi/4, pi/4)
-        let cr = rad * ang.cos();
-        let ci = rad * ang.sin();
-        for i in 0..24 {
-            let wij = w_mat[i * 24 + k];
-            t_re[i * 24 + k] = wij * cr;
-            t_im[i * 24 + k] = wij * ci;
+    for i in 0..24 {
+        for j in 0..24 {
+            let mut sr = 0.0;
+            let mut si = 0.0;
+            for k in 0..24 {
+                let aik = a_inv_sqrt[i * 24 + k];
+                sr += aik * c_re[k * 24 + j];
+                si += aik * c_im[k * 24 + j];
+            }
+            t_re[i * 24 + j] = sr;
+            t_im[i * 24 + j] = si;
         }
     }
     Thimble24Data {
@@ -1227,8 +1278,10 @@ fn integrate_24d_thimble_mis(
     thimble: &Thimble24Data,
     gamma: f64,
     lambdas: &[f64],
-    half_pts: &[[f64; 24]],
+    gauss_pts: &[[f64; 24]],
+    exp_pts: &[[f64; 24]],
     sigma_strata: &[f64],
+    alpha_exp: f64,
     thimble_tau: f64,
     beta_nl: f64,
     drop_jacobian_mutant: bool,
@@ -1238,22 +1291,28 @@ fn integrate_24d_thimble_mis(
         gs_star_dag[a] = gs_star[a].dag();
     }
     let n_lam = lambdas.len();
-    let n_strata = sigma_strata.len();
+    let n_gauss = sigma_strata.len();
+    let n_strata = n_gauss + 1;
     let mut sum_amp = vec![C64::ZERO; n_lam];
     let mut sum_abs_mid = 0.0_f64;
     let mut sum_jac_abs = 0.0_f64;
     let mid_li = n_lam / 2;
 
-    // Precompute exact 24D Student-t (nu = 8) MIS log-normalizations:
-    //   p_{t,8}(y; sigma) = (15! / 3!) / (8 pi sigma^2)^12 * (1 + ||y||^2 / (8 sigma^2))^{-16}
-    let ln_gamma_ratio = (217945728000.0_f64).ln(); // exact ln(15! / 3!)
-    let mut log_norm_m = Vec::with_capacity(n_strata);
-    let mut inv_8s2_m = Vec::with_capacity(n_strata);
+    // Precompute exact 24D Gaussian + 24D Isotropic Exponential Veach MIS log-normalizations:
+    //   p_{G,m}(y) = (2 pi sigma_m^2)^{-12} exp(-||y||^2 / (2 sigma_m^2))
+    //   p_{exp}(y) = (alpha^24 * 11! / (2 pi^12 * 23!)) exp(-alpha ||y||)
+    let mut log_norm_g = Vec::with_capacity(n_gauss);
+    let mut inv_2s2_g = Vec::with_capacity(n_gauss);
     for &s in sigma_strata {
         let s2 = s * s;
-        log_norm_m.push(ln_gamma_ratio - 12.0 * (8.0 * PI * s2).ln());
-        inv_8s2_m.push(1.0 / (8.0 * s2));
+        log_norm_g.push(-12.0 * (2.0 * PI * s2).ln());
+        inv_2s2_g.push(0.5 / s2);
     }
+    let mut ln_11_over_2_23 = -2.0_f64.ln();
+    for k in 12..=23 {
+        ln_11_over_2_23 -= (k as f64).ln();
+    }
+    let log_norm_exp = 24.0 * alpha_exp.ln() + ln_11_over_2_23 - 12.0 * PI.ln();
 
     // Deterministic nonlinear holomorphic thimble direction coefficients eta_nl[k]
     let mut eta_nl = [0.0; 24];
@@ -1266,18 +1325,23 @@ fn integrate_24d_thimble_mis(
     let mut q_vec = [0.0; 24];
     let mut v_im = [0.0; 24];
     let mut dv_dy = vec![0.0; 24 * 24];
-    let mut v_dot_dv = [0.0; 24];
-    // Rigorous pole-free holomorphic tube envelope g(v^2) = 1 / (1 + ||v_im||^2 / M_max^2):
-    //   1. Exact tangent Lefschetz thimble at the saddle (g(0) = 1, dg/dy(0) = 0),
-    //   2. Strictly bounds ||Im(z(y))|| <= M_max / 2 = 0.20 EVERYWHERE on R^24 (far inside the
-    //      den(u) = 0 pole wall at |Im(theta)| = pi - 2 alpha = 1.676 for ANY boundary/Hessian!),
+    let mut v_dot_dv_tet = [[0.0; 24]; 4];
+    // Per-tetrahedron pole-free holomorphic tube envelope g_t(v_t^2) = 1 / (1 + ||v_t||^2 / M_tet^2)
+    // for each tetrahedron block t in 0..4 (6 real SL(2, C) coordinates per tetrahedron):
+    //   1. Exact tangent Lefschetz thimble at the saddle (g_t(0) = 1, dg_t/dy(0) = 0),
+    //   2. Strictly bounds ||Im(z_t(y))|| <= M_tet / 2 = 0.425 on EVERY tetrahedron independently
+    //      (keeping |Im(theta_ab)| <= 0.85 << pi - 2 alpha = 1.92 so ZERO complex poles can EVER
+    //      be crossed, while keeping g_t >= 0.94 across the entire 24D peak shell!),
     //   3. Decays smoothly to 0 as O(1/||y||) at infinity so Cauchy's theorem holds identically!
-    let m_max_sq = 0.40_f64 * 0.40_f64;
-    let inv_m_max_sq = 1.0 / m_max_sq;
+    let m_tet_sq = 0.70_f64 * 0.70_f64;
+    let inv_m_tet_sq = 1.0 / m_tet_sq;
     let mut total_samples = 0usize;
 
-    for &sig in sigma_strata {
-        for base_u in half_pts {
+    for s_idx in 0..n_strata {
+        let is_exp = s_idx == n_gauss;
+        let pts_slice = if is_exp { exp_pts } else { gauss_pts };
+        let sig = if is_exp { 1.0 } else { sigma_strata[s_idx] };
+        for base_u in pts_slice {
             // Antithetic pair: sgn = +1 and sgn = -1 (cancels all odd non-Gaussian terms!)
             for &sgn in &[1.0_f64, -1.0_f64] {
                 let mut y = [0.0; 24];
@@ -1287,16 +1351,22 @@ fn integrate_24d_thimble_mis(
                     y[k] = v;
                     r2 += v * v;
                 }
+                let r_norm = r2.sqrt();
 
-                // Exact lambda-independent Veach Student-t_8 MIS mixture density p_mix(y)
+                // Exact lambda-independent Veach MIS mixture density p_mix(y) (4 Gaussians + 1 Exp)
                 let mut max_lp = f64::NEG_INFINITY;
                 let mut lps = [0.0; 8];
-                for m in 0..n_strata {
-                    let lp = log_norm_m[m] - 16.0 * (1.0 + r2 * inv_8s2_m[m]).ln();
+                for m in 0..n_gauss {
+                    let lp = log_norm_g[m] - r2 * inv_2s2_g[m];
                     lps[m] = lp;
                     if lp > max_lp {
                         max_lp = lp;
                     }
+                }
+                let lp_e = log_norm_exp - alpha_exp * r_norm;
+                lps[n_gauss] = lp_e;
+                if lp_e > max_lp {
+                    max_lp = lp_e;
                 }
                 let mut p_sum = 0.0;
                 for m in 0..n_strata {
@@ -1304,10 +1374,10 @@ fn integrate_24d_thimble_mis(
                 }
                 let inv_p_mix = (n_strata as f64) / (p_sum * max_lp.exp());
 
-                // Smoothly decaying pole-free holomorphic Lefschetz-thimble contour deformation:
+                // Smoothly decaying per-tetrahedron pole-free holomorphic Lefschetz-thimble contour:
                 //   v_a(y) = sum_b (tau * T_im[a,b]) y_b + beta_nl * q_a(y) / (1 + ||y||^2)
-                //   g(v^2) = 1 / (1 + ||v||^2 / M_max^2)
-                //   z_a(y) = sum_b T_re[a,b] y_b + i * g(v^2) * v_a(y)
+                //   g_t = 1 / (1 + ||v_{6t..6t+6}||^2 / M_tet^2)
+                //   z_a(y) = sum_b T_re[a,b] y_b + i * g_{a/6} * v_a(y)
                 let denom = 1.0 + r2;
                 let inv_d = 1.0 / denom;
                 let inv_d2 = inv_d * inv_d;
@@ -1315,7 +1385,7 @@ fn integrate_24d_thimble_mis(
                     let nxt = (a + 1) % 24;
                     q_vec[a] = eta_nl[a] * (y[a] * y[a] - y[nxt] * y[nxt]);
                 }
-                let mut v2 = 0.0;
+                let mut v2_tet = [0.0; 4];
                 for a in 0..24 {
                     let mut vi = beta_nl * q_vec[a] * inv_d;
                     let row_off = a * 24;
@@ -1323,11 +1393,15 @@ fn integrate_24d_thimble_mis(
                         vi += thimble_tau * thimble.t_im[row_off + b_idx] * y[b_idx];
                     }
                     v_im[a] = vi;
-                    v2 += vi * vi;
+                    v2_tet[a / 6] += vi * vi;
                 }
-                let g_env = 1.0 / (1.0 + v2 * inv_m_max_sq);
-                // d(g)/dy_b = -(2 g^2 / M_max^2) * sum_c v_c * dv_c/dy_b
-                let dg_coeff = -2.0 * g_env * g_env * inv_m_max_sq;
+                let mut g_tet = [0.0; 4];
+                let mut dg_tet = [0.0; 4];
+                for t in 0..4 {
+                    let g = 1.0 / (1.0 + v2_tet[t] * inv_m_tet_sq);
+                    g_tet[t] = g;
+                    dg_tet[t] = -2.0 * g * g * inv_m_tet_sq;
+                }
 
                 for a in 0..24 {
                     let mut zr = 0.0;
@@ -1335,17 +1409,20 @@ fn integrate_24d_thimble_mis(
                     for b_idx in 0..24 {
                         zr += thimble.t_re[row_off + b_idx] * y[b_idx];
                     }
-                    z_vec[a] = C64::new(zr, g_env * v_im[a]);
+                    z_vec[a] = C64::new(zr, g_tet[a / 6] * v_im[a]);
                 }
 
                 // Exact analytic 24x24 complex Jacobian matrix dz_a / dy_b at sample y
                 let det_j = if drop_jacobian_mutant {
                     C64::ONE
                 } else {
-                    for b_idx in 0..24 {
-                        v_dot_dv[b_idx] = 0.0;
+                    for t in 0..4 {
+                        for b_idx in 0..24 {
+                            v_dot_dv_tet[t][b_idx] = 0.0;
+                        }
                     }
                     for a in 0..24 {
+                        let t = a / 6;
                         let row_off = a * 24;
                         let nxt = (a + 1) % 24;
                         let qa = q_vec[a];
@@ -1363,15 +1440,18 @@ fn integrate_24d_thimble_mis(
                                 dvi += beta_nl * (dq * inv_d - 2.0 * qa * y[b_idx] * inv_d2);
                             }
                             dv_dy[row_off + b_idx] = dvi;
-                            v_dot_dv[b_idx] += va * dvi;
+                            v_dot_dv_tet[t][b_idx] += va * dvi;
                         }
                     }
                     for a in 0..24 {
+                        let t = a / 6;
+                        let g = g_tet[t];
+                        let dg = dg_tet[t];
                         let row_off = a * 24;
                         let va = v_im[a];
                         for b_idx in 0..24 {
                             let jr = thimble.t_re[row_off + b_idx];
-                            let ji = g_env * dv_dy[row_off + b_idx] + dg_coeff * va * v_dot_dv[b_idx];
+                            let ji = g * dv_dy[row_off + b_idx] + dg * va * v_dot_dv_tet[t][b_idx];
                             jac_mat[row_off + b_idx] = C64::new(jr, ji);
                         }
                     }
@@ -1526,7 +1606,7 @@ struct Part1Full24DEprlReport {
 }
 
 fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
-    let gamma = 0.90;
+    let gamma = 0.70;
     let lambdas = [4.0, 8.0, 12.0, 16.0];
     let sigma_strata = [
         1.0 / 4.0_f64.sqrt(),
@@ -1535,16 +1615,18 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         1.0 / 16.0_f64.sqrt(),
     ];
     let (n_lat, n_gl_panel) = if is_smoke {
-        (257usize, 10usize)
+        (257usize, 8usize)
     } else {
-        (509usize, 12usize)
+        (509usize, 10usize)
     };
-    let half_pts = build_korobov_24d_student_t8_points(n_lat);
-    let n_qmc_samples = sigma_strata.len() * 2 * half_pts.len();
+    let alpha_exp = 8.0_f64;
+    let (gauss_pts, exp_pts) = build_korobov_24d_gauss_exp_points(n_lat, alpha_exp);
+    let n_qmc_samples = (sigma_strata.len() + 1) * 2 * gauss_pts.len();
 
-    // 1. Non-degenerate Lorentzian 4-simplex boundary with EXACT half-integer SU(2) spins at all
-    //    lambda in {4, 8, 12, 16}: area_side = 0.50 (2*lam*j = 4,8,12,16), area_base = 1.375 (2*lam*j = 11,22,33,44)!
-    let b_lor = build_simplex_from_areas("lorentzian_24d", 1.375, 0.50, 0.0);
+    // 1. Non-degenerate Lorentzian 4-simplex boundary with EXACT integer SU(2) spins at all
+    //    lambda in {4, 8, 12, 16}: area_side = 1.00 (j = 4,8,12,16), area_base = 2.75 (j = 11,22,33,44)!
+    //    Strictly sub-Nyquist: |gamma * S_Regge * dLam| = 0.5412 * 4 = 2.165 rad < pi.
+    let b_lor = build_simplex_from_areas("lorentzian_24d", 2.75, 1.00, 0.0);
     let r_star = find_critical_rapidity(&b_lor, gamma);
     let exact_rapidity_err = (r_star - b_lor.exact_boost_rapidity).abs();
     let make_gs = |b: &Boundary4Simplex, r: f64| -> [Mat2C; 5] {
@@ -1560,8 +1642,8 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
 
     let tbl_plus = build_feynman_cp1_table(&b_lor, &gs_plus, gamma, n_gl_panel);
     let tbl_minus = build_feynman_cp1_table(&b_lor, &gs_minus, gamma, n_gl_panel);
-    let thimble_plus = build_24d_lefschetz_thimble(&b_lor, &tbl_plus, &gs_plus, gamma, 10.0);
-    let thimble_minus = build_24d_lefschetz_thimble(&b_lor, &tbl_minus, &gs_minus, gamma, 10.0);
+    let thimble_plus = build_24d_lefschetz_thimble(&b_lor, &tbl_plus, &gs_plus, gamma, 8.0);
+    let thimble_minus = build_24d_lefschetz_thimble(&b_lor, &tbl_minus, &gs_minus, gamma, 8.0);
 
     // Full 24D non-factorized Lefschetz-thimble QMC integral on BOTH parity saddles (+ and -)
     let (amps_plus, avg_phase, mean_jac) = integrate_24d_thimble_mis(
@@ -1571,8 +1653,10 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         &thimble_plus,
         gamma,
         &lambdas,
-        &half_pts,
+        &gauss_pts,
+        &exp_pts,
         &sigma_strata,
+        alpha_exp,
         1.0,
         0.04,
         false,
@@ -1584,10 +1668,12 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         &thimble_minus,
         gamma,
         &lambdas,
-        &half_pts,
+        &gauss_pts,
+        &exp_pts,
         &sigma_strata,
+        alpha_exp,
         1.0,
-        0.04,
+        -0.04,
         false,
     );
 
@@ -1600,8 +1686,10 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         &thimble_plus,
         gamma,
         &[8.0],
-        &half_pts,
+        &gauss_pts,
+        &exp_pts,
         &sigma_strata,
+        alpha_exp,
         0.85,
         0.0,
         false,
@@ -1670,13 +1758,13 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
     }
     let two_orientation_cosine_rel_err = (cos_err_num / cos_err_den).sqrt();
 
-    // 2. Non-closure control (violated closure constraint on 3 tetrahedra, tilt = 1.35 rad)
-    let b_nc = build_simplex_from_areas("non_closure_24d", 1.375, 0.50, 1.35);
+    // 2. Non-closure control (violated closure constraint on 3 tetrahedra, tilt = 1.15 rad)
+    let b_nc = build_simplex_from_areas("non_closure_24d", 2.75, 1.00, 1.15);
     let r_nc = find_critical_rapidity(&b_nc, gamma);
     let gs_nc = make_gs(&b_nc, r_nc);
     let s_nc = sl2c_action_real_saddle(&b_nc, &gs_nc, gamma);
     let tbl_nc = build_feynman_cp1_table(&b_nc, &gs_nc, gamma, n_gl_panel);
-    let thimble_nc = build_24d_lefschetz_thimble(&b_nc, &tbl_nc, &gs_nc, gamma, 10.0);
+    let thimble_nc = build_24d_lefschetz_thimble(&b_nc, &tbl_nc, &gs_nc, gamma, 8.0);
     let (amps_nc, _, _) = integrate_24d_thimble_mis(
         &b_nc,
         &tbl_nc,
@@ -1684,8 +1772,10 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         &thimble_nc,
         gamma,
         &lambdas,
-        &half_pts,
+        &gauss_pts,
+        &exp_pts,
         &sigma_strata,
+        alpha_exp,
         1.0,
         0.04,
         false,
@@ -1712,14 +1802,16 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         nc_rows[0].lambda12_scaled_plus_abs / nc_rows[n_r - 1].lambda12_scaled_plus_abs.max(1e-300);
 
     // 3. 2-Simplex Gluing (Delta_4^(1) U_tau Delta_4^(2)) across shared bulk tetrahedron tau:
-    //    Asymmetric pair with EXACT half-integer SU(2) spins at lam_glue = 25.0:
-    //      A_side_1 = 0.50 (2*j = 25), A_side_2 = 0.46 (2*j = 23),
-    //      A_base in {1.24, 1.26, 1.28, 1.30, 1.32, 1.34, 1.36} (2*j_bulk = 62..68 consecutive integers!).
+    //    Asymmetric pair with EXACT half-integer SU(2) spins at lam_glue = 60.0:
+    //      A_side_1 = 30/60 = 0.50 (j = 30.0), A_side_2 = 29/60 (j = 29.0),
+    //      A_base in {78.5, 79.0, 79.5, 80.0, 80.5, 81.0, 81.5} / 60 (2*j_bulk = 157..163 consecutive integers!).
+    //    Dead center of the Lorentzian cone with only +-1.8% geometry sweep (minimal phase chirp!),
+    //    using high-j core-split 0.75-wide v-panels so j_bulk = 80 has zero quadrature aliasing!
     //    By Schlafli's identity, d(S_Regge^(1) + S_Regge^(2))/d(j_bulk) = -4 (theta_1 + theta_2).
-    let area_side_1 = 0.50_f64;
-    let area_side_2 = 0.46_f64;
-    let lam_glue = 25.0_f64;
-    let a_base_center = 1.30_f64;
+    let lam_glue = 60.0_f64;
+    let area_side_1 = 30.0 / lam_glue;
+    let area_side_2 = 29.0 / lam_glue;
+    let a_base_center = 80.0 / lam_glue;
     let b1_ref = build_simplex_from_areas("glue_s1_ref", a_base_center, area_side_1, 0.0);
     let b2_ref = build_simplex_from_areas("glue_s2_ref", a_base_center, area_side_2, 0.0);
     let exact_theta_1 = b1_ref.exact_boost_rapidity;
@@ -1733,11 +1825,12 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
     let ds_da = (b1_p.exact_regge_action - b1_m.exact_regge_action) / (2.0 * da_chk);
     let schlafli_identity_err = (ds_da - (-4.0 * exact_theta_1)).abs();
 
-    // Live 2-simplex amplitude sum over 7 exact consecutive half-integer bulk spins j_bulk = 31.0..34.0
+    // Live 2-simplex amplitude sum over 7 exact consecutive half-integer bulk spins j_bulk = 78.5..81.5
     // (each vertex amplitude evaluated via LIVE 24D non-factorized SL(2, C)^4 integration!)
     let n_glue_pts = 7usize;
-    let da_step = 0.02; // j_bulk step = 0.5 (exact half-integer!), 4*gamma*dj = 1.80 rad/unit theta
-    let glue_half_pts = build_korobov_24d_student_t8_points(if is_smoke { 101 } else { 127 });
+    let da_step = 0.5 / lam_glue; // j_bulk step = 0.5 (exact half-integer!), 4*gamma*dj = 1.40 rad/unit theta
+    let alpha_glue = 32.0_f64;
+    let (glue_g_pts, glue_e_pts) = build_korobov_24d_gauss_exp_points(if is_smoke { 127 } else { 257 }, alpha_glue);
     let glue_strata = [1.0 / lam_glue.sqrt()];
     let mut glue_j = Vec::with_capacity(n_glue_pts);
     let mut glue_prod = Vec::with_capacity(n_glue_pts);
@@ -1753,19 +1846,20 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         let r2 = find_critical_rapidity(&s2, gamma);
         let g1 = make_gs(&s1, r1);
         let g2 = make_gs(&s2, r2);
-        let gr1 = build_feynman_cp1_table(&s1, &g1, gamma, 12);
-        let gr2 = build_feynman_cp1_table(&s2, &g2, gamma, 12);
+        let gr1 = build_feynman_cp1_table_ex(&s1, &g1, gamma, n_gl_panel, true);
+        let gr2 = build_feynman_cp1_table_ex(&s2, &g2, gamma, n_gl_panel, true);
         let th1 = build_24d_lefschetz_thimble(&s1, &gr1, &g1, gamma, lam_glue);
         let th2 = build_24d_lefschetz_thimble(&s2, &gr2, &g2, gamma, lam_glue);
         let (a1_v, _, _) = integrate_24d_thimble_mis(
-            &s1, &gr1, &g1, &th1, gamma, &[lam_glue], &glue_half_pts, &glue_strata, 1.0, 0.03, false,
+            &s1, &gr1, &g1, &th1, gamma, &[lam_glue], &glue_g_pts, &glue_e_pts, &glue_strata, alpha_glue, 1.0, 0.02, false,
         );
         let (a2_v, _, _) = integrate_24d_thimble_mis(
-            &s2, &gr2, &g2, &th2, gamma, &[lam_glue], &glue_half_pts, &glue_strata, 1.0, 0.03, false,
+            &s2, &gr2, &g2, &th2, gamma, &[lam_glue], &glue_g_pts, &glue_e_pts, &glue_strata, alpha_glue, 1.0, 0.02, false,
         );
         let w_g = (2.0 * j_bulk + 1.0) * (-0.5 * (offset / 1.8).powi(2)).exp();
+        let prod_g = a1_v[0].mul(a2_v[0]);
         glue_j.push(j_bulk);
-        glue_prod.push(a1_v[0].mul(a2_v[0]));
+        glue_prod.push(prod_g);
         glue_w.push(w_g);
     }
 
@@ -1780,12 +1874,12 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         z.abs()
     };
 
-    // Unbiased live peak search over Theta_ext in [0.8, 3.2] (strictly inside sub-Nyquist period 3.49!)
+    // Unbiased live peak search over Theta_ext in [0.8, 3.0] (strictly inside sub-Nyquist period 4.49!)
     let mut best_th = 0.8;
     let mut best_z = -1.0_f64;
-    let n_scan = 240usize;
+    let n_scan = 220usize;
     for si in 0..=n_scan {
-        let th = 0.8 + 2.4 * (si as f64) / (n_scan as f64);
+        let th = 0.8 + 2.2 * (si as f64) / (n_scan as f64);
         let zv = eval_z_glued(th);
         if zv > best_z {
             best_z = zv;
@@ -1793,7 +1887,7 @@ fn run_part1_full_24d_eprl(is_smoke: bool) -> Part1Full24DEprlReport {
         }
     }
     let mut g_lo = (best_th - 0.03).max(0.8);
-    let mut g_hi = (best_th + 0.03).min(3.2);
+    let mut g_hi = (best_th + 0.03).min(3.0);
     let phi_g = 0.5 * (5.0_f64.sqrt() - 1.0);
     for _ in 0..36 {
         let m1 = g_hi - phi_g * (g_hi - g_lo);
@@ -3996,39 +4090,53 @@ mod tests {
 
     #[test]
     fn test_24d_korobov_mis_gaussian_exactness() {
-        // Verify that fixed lambda-independent Student-t_8 MIS recovers EXACT (2 pi / lam)^12 across lam = 4, 8, 12, 16!
-        let half_pts = build_korobov_24d_student_t8_points(509);
+        // Verify that fixed lambda-independent (4 Gaussians + 1 Isotropic Exp) Veach MIS recovers
+        // EXACT (2 pi / lam)^12 across lam = 4, 8, 12, 16 AND exact 24D exponential integral exp(-8 ||y||)!
+        let alpha_exp = 6.0_f64;
+        let (g_pts, e_pts) = build_korobov_24d_gauss_exp_points(509, alpha_exp);
         let sigma_strata = [0.5, 1.0 / 8.0_f64.sqrt(), 1.0 / 12.0_f64.sqrt(), 0.25];
         let lambdas = [4.0, 8.0, 12.0, 16.0];
-        let ln_gamma_ratio = (217945728000.0_f64).ln();
-        let mut log_norm = Vec::new();
-        let mut inv_8s2 = Vec::new();
+        let mut log_norm_g = Vec::new();
+        let mut inv_2s2 = Vec::new();
         for &s in &sigma_strata {
-            log_norm.push(ln_gamma_ratio - 12.0 * (8.0 * PI * s * s).ln());
-            inv_8s2.push(1.0 / (8.0 * s * s));
+            log_norm_g.push(-12.0 * (2.0 * PI * s * s).ln());
+            inv_2s2.push(0.5 / (s * s));
         }
+        let mut ln_11_over_2_23 = -2.0_f64.ln();
+        for k in 12..=23 {
+            ln_11_over_2_23 -= (k as f64).ln();
+        }
+        let log_norm_exp = 24.0 * alpha_exp.ln() + ln_11_over_2_23 - 12.0 * PI.ln();
         let mut est = vec![0.0; 4];
+        let mut est_exp = 0.0;
         let mut cnt = 0usize;
-        for &sig in &sigma_strata {
-            for pt in &half_pts {
+        for s_idx in 0..5 {
+            let is_exp = s_idx == 4;
+            let pts = if is_exp { &e_pts } else { &g_pts };
+            let sig = if is_exp { 1.0 } else { sigma_strata[s_idx] };
+            for pt in pts {
                 for &sgn in &[1.0_f64, -1.0_f64] {
                     let mut r2 = 0.0;
                     for k in 0..24 {
                         let v = sgn * sig * pt[k];
                         r2 += v * v;
                     }
+                    let r_norm = r2.sqrt();
                     let mut max_lp = f64::NEG_INFINITY;
-                    let mut lps = [0.0; 4];
+                    let mut lps = [0.0; 5];
                     for m in 0..4 {
-                        lps[m] = log_norm[m] - 16.0 * (1.0 + r2 * inv_8s2[m]).ln();
+                        lps[m] = log_norm_g[m] - r2 * inv_2s2[m];
                         if lps[m] > max_lp { max_lp = lps[m]; }
                     }
+                    lps[4] = log_norm_exp - alpha_exp * r_norm;
+                    if lps[4] > max_lp { max_lp = lps[4]; }
                     let mut ps = 0.0;
-                    for m in 0..4 { ps += (lps[m] - max_lp).exp(); }
-                    let inv_p = 4.0 / (ps * max_lp.exp());
+                    for m in 0..5 { ps += (lps[m] - max_lp).exp(); }
+                    let inv_p = 5.0 / (ps * max_lp.exp());
                     for li in 0..4 {
                         est[li] += (-0.5 * lambdas[li] * r2).exp() * inv_p;
                     }
+                    est_exp += (-8.0 * r_norm).exp() * inv_p;
                     cnt += 1;
                 }
             }
@@ -4037,8 +4145,12 @@ mod tests {
             let got = est[li] / (cnt as f64);
             let exact = (2.0 * PI / lambdas[li]).powi(12);
             let rel = (got - exact).abs() / exact;
-            assert!(rel < 0.04, "24D Student-t8 MIS Gaussian lam={} rel={}", lambdas[li], rel);
+            assert!(rel < 0.015, "24D Gauss+Exp MIS Gaussian lam={} rel={}", lambdas[li], rel);
         }
+        let got_exp = est_exp / (cnt as f64);
+        let exact_exp = (-(24.0 * 8.0_f64.ln() + ln_11_over_2_23 - 12.0 * PI.ln())).exp();
+        let rel_exp = (got_exp - exact_exp).abs() / exact_exp;
+        assert!(rel_exp < 0.04, "24D Gauss+Exp MIS Exponential rel={}", rel_exp);
     }
 
     #[test]

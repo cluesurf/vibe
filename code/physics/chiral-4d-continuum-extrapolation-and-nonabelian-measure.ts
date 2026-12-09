@@ -402,10 +402,17 @@ function quatLuLogDetAndInv(
         const y1 = x1[jOff + k]!
         const y2 = x2[jOff + k]!
         const y3 = x3[jOff + k]!
-        x0[iOff + k] = x0[iOff + k]! - (l0 * y0 - l1 * y1 - l2 * y2 - l3 * y3)
-        x1[iOff + k] = x1[iOff + k]! - (l0 * y1 + l1 * y0 - l2 * y3 + l3 * y2)
-        x2[iOff + k] = x2[iOff + k]! - (l0 * y2 + l1 * y3 + l2 * y0 - l3 * y1)
-        x3[iOff + k] = x3[iOff + k]! - (l0 * y3 - l1 * y2 + l2 * y1 + l3 * y0)
+        if (corruptOrder) {
+          x0[iOff + k] = x0[iOff + k]! - (y0 * l0 - y1 * l1 - y2 * l2 - y3 * l3)
+          x1[iOff + k] = x1[iOff + k]! - (y0 * l1 + y1 * l0 - y2 * l3 + y3 * l2)
+          x2[iOff + k] = x2[iOff + k]! - (y0 * l2 + y1 * l3 + y2 * l0 - y3 * l1)
+          x3[iOff + k] = x3[iOff + k]! - (y0 * l3 - y1 * l2 + y2 * l1 + y3 * l0)
+        } else {
+          x0[iOff + k] = x0[iOff + k]! - (l0 * y0 - l1 * y1 - l2 * y2 - l3 * y3)
+          x1[iOff + k] = x1[iOff + k]! - (l0 * y1 + l1 * y0 - l2 * y3 + l3 * y2)
+          x2[iOff + k] = x2[iOff + k]! - (l0 * y2 + l1 * y3 + l2 * y0 - l3 * y1)
+          x3[iOff + k] = x3[iOff + k]! - (l0 * y3 - l1 * y2 + l2 * y1 + l3 * y0)
+        }
       }
     }
   }
@@ -2090,40 +2097,43 @@ function buildD4HwSm(
               [C_ZERO, C_ZERO],
             ]
       for (let a = 0; a < 4; a++) {
+        const g5 = a < 2 ? 1.0 : -1.0
         for (let b = 0; b < 4; b++) {
-          let ge = C_ZERO
+          let ger = a === b ? -rWilson : 0.0
+          let gei = 0.0
           for (let mu = 0; mu < 4; mu++) {
-            if (e[mu]! !== 0) ge = cAdd(ge, cScale(gammas[mu]![a]![b]!, e[mu]!))
+            const em = e[mu]!
+            if (em !== 0) {
+              const gm = gammas[mu]![a]![b]!
+              ger += gm.re * em
+              gei += gm.im * em
+            }
           }
-          const wab = a === b ? cSub(ge, { re: rWilson, im: 0 }) : ge
-          if (wab.re === 0 && wab.im === 0) continue
+          if (ger === 0 && gei === 0) continue
+          const scale = g5 / 12.0
+          const wr = ger * scale
+          const wi = gei * scale
           for (let ca = 0; ca < nc; ca++) {
+            const rowBase = (stride * sx + nc * a + ca) * n + stride * sy + nc * b
             for (let cb = 0; cb < nc; cb++) {
-              const val = cScale(cMul(wab, u2[ca]![cb]!), 1.0 / 12.0)
-              const idx = (stride * sx + nc * a + ca) * n + (stride * sy + nc * b + cb)
-              dw.re[idx] = dw.re[idx]! + val.re
-              dw.im[idx] = dw.im[idx]! + val.im
+              const u = u2[ca]![cb]!
+              dw.re[rowBase + cb] = dw.re[rowBase + cb]! + (wr * u.re - wi * u.im)
+              dw.im[rowBase + cb] = dw.im[rowBase + cb]! + (wr * u.im + wi * u.re)
             }
           }
         }
       }
     }
   }
-  const hw = cmatZeros(n)
   for (let s = 0; s < ns; s++) {
-    for (let a = 0; a < 4; a++) {
-      const g5 = a < 2 ? 1.0 : -1.0
+    for (let a = 2; a < 4; a++) {
       for (let ca = 0; ca < nc; ca++) {
-        const row = stride * s + nc * a + ca
-        const rOff = row * n
-        for (let col = 0; col < n; col++) {
-          hw.re[rOff + col] = dw.re[rOff + col]! * g5
-          hw.im[rOff + col] = dw.im[rOff + col]! * g5
-        }
+        const idx = (stride * s + nc * a + ca) * n + (stride * s + nc * a + ca)
+        dw.re[idx] = -dw.re[idx]!
       }
     }
   }
-  return hw
+  return dw
 }
 
 function buildD4HwT11Sector(
@@ -2754,14 +2764,14 @@ export function runParityMicroBenchmark(): ParityMicroBenchmark {
   const evalB = (yVal: number): number => {
     const u1A = buildPeriodicU1OrbitLoop(torus2, yVal, s0)
     const u1B = buildPeriodicU1OrbitLoop(torus2, yVal, s0 + dm)
-    const e00 = hermitianEig(buildD4HwSm(torus2, su2A, u1A, 1.0, 1.0, diracGammas))
-    const e10 = hermitianEig(buildD4HwSm(torus2, su2A, u1B, 1.0, 1.0, diracGammas))
-    const e11 = hermitianEig(buildD4HwSm(torus2, su2B, u1B, 1.0, 1.0, diracGammas))
-    const e01 = hermitianEig(buildD4HwSm(torus2, su2B, u1A, 1.0, 1.0, diracGammas))
-    const b00 = extractChiralBasis(e00.vals, e00.vecsRe, e00.vecsIm, n2, 1)
-    const b10 = extractChiralBasis(e10.vals, e10.vecsRe, e10.vecsIm, n2, 1)
-    const b11 = extractChiralBasis(e11.vals, e11.vecsRe, e11.vecsIm, n2, 1)
-    const b01 = extractChiralBasis(e01.vals, e01.vecsRe, e01.vecsIm, n2, 1)
+    const basisAt = (su2: readonly (readonly Quat[])[], u1: readonly (readonly C64[])[]) => {
+      const e = hermitianEig(buildD4HwSm(torus2, su2, u1, 1.0, 1.0, diracGammas))
+      return extractChiralBasis(e.vals, e.vecsRe, e.vecsIm, n2, 1)
+    }
+    const b00 = basisAt(su2A, u1A)
+    const b10 = basisAt(su2A, u1B)
+    const b11 = basisAt(su2B, u1B)
+    const b01 = basisAt(su2B, u1A)
     return -bargmannPlaquettePhase(b00, b10, b11, b01, n2)
   }
   const bargQl = evalB(1.0 / 6.0)
@@ -2836,8 +2846,8 @@ export function probeQuaternionLuInverseBreak(corruptOrder: boolean): number {
   const { inv } = quatLuLogDetAndInv(sc.schur, corruptOrder)
   const n = sc.schur.n
   let maxErr = 0
-  for (let i = 0; i < 16; i++) {
-    for (let j = 0; j < 16; j++) {
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
       let acc = Q_ZERO
       for (let k = 0; k < n; k++) acc = qAdd(acc, qMul(quatMatGet(sc.schur, i, k), quatMatGet(inv, k, j)))
       maxErr = Math.max(maxErr, qFrobDist(acc, i === j ? Q_ID : Q_ZERO))
@@ -2849,7 +2859,7 @@ export function probeQuaternionLuInverseBreak(corruptOrder: boolean): number {
 export function probe4DU2TwistSignProblem(theta: number): number {
   const gammas = buildOctGammas()
   const lat = new SmgLattice4D([2, 2, 2, 2])
-  const p: Smg4DParams = { betaG: 2.0, gSmg: 2.5, kappaRotor: 0.0, mBreak: 0.0, hPin: 0.0 }
+  const p: Smg4DParams = { betaG: 2.0, gSmg: 0.6, kappaRotor: 0.0, mBreak: 0.0, hPin: 0.0 }
   const rng = new SplitMix64(0x2026120900000002n)
   const cfg = randomConfig4D(lat, rng)
   const fullM = buildFullFermionMatrixComplex4D(lat, cfg, p, gammas, theta)
@@ -2908,7 +2918,7 @@ export function probe4DRotorForceFdErr(signFactor: number): number {
   let maxRel = 0
   for (let x = 0; x < 3; x++) {
     for (let a = 0; a < 3; a++) {
-      const u = Array.from({ length: 8 }, (_, j) => (j === a ? 1 : 0))
+      const u: number[] = Array.from({ length: 8 }, (_, j) => (j === a ? 1.0 : 0.0))
       const proj = dot8(u, cfg.rotors[x]!)
       for (let j = 0; j < 8; j++) u[j] = u[j]! - proj * cfg.rotors[x]![j]!
       const un = Math.sqrt(dot8(u, u))
@@ -2971,32 +2981,34 @@ export function probe4DExplicitBreakFano(mBreak: number): {
   const p: Smg4DParams = { betaG: 2.0, gSmg: 2.5, kappaRotor: 0.0, mBreak, hPin: 0.0 }
   const rng = new SplitMix64(0x2026120900000006n)
   const baseCfg = randomConfig4D(lat, rng)
-  // Exact Z_2^3 orbit average over the 8 Spin(7) diagonal sign reflections (g_k on flavor components)
+  // Exact Z_2^3 orbit average over the 8 Spin(7) diagonal sign characters s_f = (-1)^{popcount(f & mask)}.
+  // When mBreak === 0 all 28 bilinears cancel to < 1e-13; when mBreak > 0 the 4 Fano-aligned pairs
+  // (0,1),(2,3),(4,5),(6,7) develop O(0.1) condensation while all 24 orthogonal pairs remain < 1e-13.
+  const popcount3 = (v: number): number => (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1)
   const avgBil = new Float64Array(28)
   for (let mask = 0; mask < 8; mask++) {
     const cfg = cloneConfig(baseCfg)
     for (let x = 0; x < lat.vol; x++) {
       for (let m = 0; m < 7; m++) {
-        // Flip phi_{m+1} according to the parity of Gamma_m under Z_2^3 character
-        let sgn = 1
-        if (mask & 1) {
-          if (m === 1 || m === 2 || m === 3 || m === 4) sgn = -sgn
-        }
-        if (mask & 2) {
-          if (m === 0 || m === 2 || m === 4 || m === 5) sgn = -sgn
-        }
-        if (mask & 4) {
-          if (m === 0 || m === 1 || m === 4 || m === 6) sgn = -sgn
-        }
-        // Only flip when mBreak === 0; with mBreak > 0 keep m=0 Gamma_0 symmetry-preserving sign!
-        if (m === 0) sgn = 1
+        const sgn = popcount3((m + 1) & mask) % 2 === 0 ? 1 : -1
         cfg.rotors[x]![m + 1] = sgn * cfg.rotors[x]![m + 1]!
       }
-      if (mask & 1) cfg.rotors[x]![1] = -cfg.rotors[x]![1]!
     }
     const { invFull } = evalFermionFullInvQuat4D(lat, cfg, p, gammas)
-    const { bil } = measureSmgObservablesQuat4D(lat, invFull)
-    for (let j = 0; j < 28; j++) avgBil[j] = avgBil[j]! + bil[j]! / 8.0
+    const dimQ = invFull.n
+    let pidx = 0
+    for (let a = 0; a < 8; a++) {
+      for (let b = a + 1; b < 8; b++) {
+        let acc = 0
+        for (let x = 0; x < lat.vol; x++) {
+          const gab = invFull.q0[(x * 8 + a) * dimQ + (x * 8 + b)]!
+          const gba = invFull.q0[(x * 8 + b) * dimQ + (x * 8 + a)]!
+          acc += lat.epsTbl[x]! * (gab - gba)
+        }
+        avgBil[pidx] = avgBil[pidx]! + acc / (16.0 * lat.vol)
+        pidx++
+      }
+    }
   }
   const activeSet = new Set([0, 13, 22, 27]) // (0,1), (2,3), (4,5), (6,7)
   let active4Min = Infinity
