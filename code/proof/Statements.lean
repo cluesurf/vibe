@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,485` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,490` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2429,7 +2429,16 @@ private def manifest_FaultTolerantHyperbolicQutritComputer : List Unit := [
   checkHeadline (@Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_single_shot_spacetime_advantage)
 ]
 
-/-- Complete `1,485`-theorem manifest aggregator summing ALL `232` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CovariantMultiloopLorentzProtection` (5 headline theorems). -/
+private def manifest_CovariantMultiloopLorentzProtection : List Unit := [
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_discrete_conjugacy_forces_equal_step_weights_and_ward_zero),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_local_12_144_odometer_bijection_all_async_offsets),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_three_bank_1728_odometer_bijection),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_all_order_wf4_orbit_annihilates_rank2_quadrupole),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction)
+]
+
+/-- Complete `1,490`-theorem manifest aggregator summing ALL `233` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2662,4 +2671,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_IsotropicRollbackWaveEngine.length +
   manifest_BulkHuskNavigation.length +
   manifest_DynamicalEntanglementAndEREPR.length +
-  manifest_FaultTolerantHyperbolicQutritComputer.length
+  manifest_FaultTolerantHyperbolicQutritComputer.length +
+  manifest_CovariantMultiloopLorentzProtection.length

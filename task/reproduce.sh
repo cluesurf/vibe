@@ -178,6 +178,7 @@ DEFAULT_RUST_CRATES=(
   "bulk-husk-navigation-rust"
   "dynamical-entanglement-er-epr-rust"
   "ftq-hyperbolic-qutrit-rust"
+  "covariant-multiloop-lorentz-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -205,8 +206,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 150
-                 zero-dependency Rust crates (148 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 151
+                 zero-dependency Rust crates (149 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

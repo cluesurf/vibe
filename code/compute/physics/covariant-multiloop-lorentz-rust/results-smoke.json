@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "wall_ms": 81.896750000000,
+  "wall_ms": 74.964958000000,
   "crab_limit_sync": 1.090000000000e-14,
   "pillar_1_equal_rate_ward_protection": {
     "a4_group_mul_max_err": 0.0,

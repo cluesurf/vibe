@@ -371,6 +371,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.BackreactingHorizonAndSystolicQLDPC',
   'Vibe.BulkHuskNavigation',
   'Vibe.DynamicalEntanglementAndEREPR',
+  'Vibe.CovariantMultiloopLorentzProtection',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

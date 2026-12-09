@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 261,
-  "leanModuleCount": 175,
-  "theoremCount": 1485,
+  "moduleCount": 262,
+  "leanModuleCount": 176,
+  "theoremCount": 1490,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 92,
+    "frontier_boundary": 93,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 429,
+    "frontier_boundary": 434,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -123,6 +123,7 @@
     "Vibe.CorrelatedNoiseThreshold3434",
     "Vibe.CosmologyRealDataAndBaryogenesis",
     "Vibe.Countermodels",
+    "Vibe.CovariantMultiloopLorentzProtection",
     "Vibe.CoxeterTransport",
     "Vibe.CoxeterTreeCRDTAndOverlayDHT",
     "Vibe.CrossSectorLocksAndQCAFoundations",
@@ -2598,6 +2599,32 @@
       ]
     },
     {
+      "module": "Vibe.CovariantMultiloopLorentzProtection",
+      "file": "Vibe/CovariantMultiloopLorentzProtection.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.AsynchronousCovariantQCABounds",
+        "Vibe.LocalNegativeCorrelationLorentz",
+        "Vibe.UnitaryLocalLorentzBalancing"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.AsynchronousCovariantQCABounds",
+        "Vibe.LocalNegativeCorrelationLorentz",
+        "Vibe.UnitaryLocalLorentzBalancing"
+      ]
+    },
+    {
       "module": "Vibe.CoxeterTransport",
       "file": "Vibe/CoxeterTransport.lean",
       "isLeanModule": true,
@@ -2636,7 +2663,8 @@
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
         "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
-        "Vibe.HyperbolicTreeOfKnowledge"
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.RACGCartierFoataBijectionAndCensus"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
@@ -2645,7 +2673,8 @@
         "Vibe.CuspGrowth",
         "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
         "Vibe.Geometry",
-        "Vibe.HyperbolicTreeOfKnowledge"
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.RACGCartierFoataBijectionAndCensus"
       ]
     },
     {
@@ -4847,14 +4876,16 @@
       "depth": 5,
       "directVibeImports": [
         "Vibe.CuspGrowth",
-        "Vibe.HyperbolicTreeOfKnowledge"
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.RACGCartierFoataBijectionAndCensus"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
         "Vibe.Geometry",
-        "Vibe.HyperbolicTreeOfKnowledge"
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.RACGCartierFoataBijectionAndCensus"
       ]
     },
     {

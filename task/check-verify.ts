@@ -312,6 +312,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/bulk-husk-navigation.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/dynamical-entanglement-and-er-epr.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/fault-tolerant-hyperbolic-qutrit-computer.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/covariant-multiloop-lorentz-protection.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

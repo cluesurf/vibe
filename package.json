@@ -91,6 +91,10 @@
       "types": "./host/code/physics/unitary-local-lorentz-balancing.d.ts",
       "import": "./host/code/physics/unitary-local-lorentz-balancing.js"
     },
+    "./physics/covariant-multiloop-lorentz-protection": {
+      "types": "./host/code/physics/covariant-multiloop-lorentz-protection.d.ts",
+      "import": "./host/code/physics/covariant-multiloop-lorentz-protection.js"
+    },
     "./physics/curved-momentum-d4-rg-and-chiral-mirrors": {
       "types": "./host/code/physics/curved-momentum-d4-rg-and-chiral-mirrors.d.ts",
       "import": "./host/code/physics/curved-momentum-d4-rg-and-chiral-mirrors.js"

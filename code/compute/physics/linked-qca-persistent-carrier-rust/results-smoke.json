@@ -2,7 +2,7 @@
   "schema": "linked-qca-persistent-carrier-v1",
   "mode": "smoke",
   "splitmix64_seed": "0x243f6a8885a308d3",
-  "wall_time_seconds": 0.486679916,
+  "wall_time_seconds": 0.463985916,
   "model_status": "Tier B Proposed Extension U_*^{3x2} (NOT unmodified 0-link bare U)",
   "part_a_bare_u_negative_control": {
     "n_docks_b2": 481,

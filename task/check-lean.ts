@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1485
+const MIN_HEADLINE_THEOREM_COUNT = 1490
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1765,6 +1765,12 @@ const REQUIRED_THEOREMS = [
   'thm_ftq_quantum_switch_noncommutative_witness',
   'thm_ftq_qasc_reversible_comparator_bijection',
   'thm_ftq_single_shot_spacetime_advantage',
+  // Vibe.CovariantMultiloopLorentzProtection (5 headline)
+  'thm_cmlp_discrete_conjugacy_forces_equal_step_weights_and_ward_zero',
+  'thm_cmlp_local_12_144_odometer_bijection_all_async_offsets',
+  'thm_cmlp_three_bank_1728_odometer_bijection',
+  'thm_cmlp_all_order_wf4_orbit_annihilates_rank2_quadrupole',
+  'thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
