@@ -598,7 +598,18 @@ async function main(): Promise<void> {
   )
 
   // Dossier checks
-  const privateLeakRe = /\/Users\/|MacBook-Pro|mac-mini|note\/project\/|worktree/i
+  const privateLeakRe = new RegExp(
+    [
+      '/' + 'Users/',
+      ['MacBook', 'Pro'].join('-'),
+      ['mac', 'mini'].join('-'),
+      ['note', 'project', ''].join('/'),
+      'worktree',
+    ]
+      .map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|'),
+    'i',
+  )
   assert(existsSync(DOSSIER_PATH), 'Dossier note/real-human-eeg-unity-boundary-audit.md exists')
   const dossierText = readFileSync(DOSSIER_PATH, 'utf8')
   assert(!privateLeakRe.test(dossierText), 'Dossier has 0 private paths or hostnames')

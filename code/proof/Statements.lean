@@ -2595,7 +2595,7 @@ private def manifest_UnifiedUStarMicroscopicComposites : List Unit := [
 private def manifest_RealHumanEEGUnityBoundaryAudit : List Unit := [
   checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_gaussian_mi_nonneg_and_scale_invariance),
   checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_gaussian_petz_wiener_fidelity_bound),
-  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_laminar_noncrossing_and_bipartition_symmetry),
+  checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_laminar_noncrossing_and_bipartition_symmetry.{0, 0}),
   checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_page_trend_and_wilcoxon_null_moments),
   checkHeadline (@Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_volume_conduction_mixing_inflation)
 ]
