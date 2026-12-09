@@ -703,8 +703,40 @@ fn compute_shell_fluxes(amr: &AmrHierarchy, graph: &AmrGraph, phi: &[f64]) -> (f
     (flux_l2, flux_l1, flux_l0)
 }
 
-/// Non-refluxed naive interpolation control: solves Level 0 coarse 8^3, then one-way Dirichlet
-/// ghost-copies coarse values into Level 1 and Level 2 WITHOUT harmonic conductance or refluxing.
+fn compute_composite_div_errors(
+    amr: &AmrHierarchy,
+    graph: &AmrGraph,
+    phi: &[f64],
+    q: &[f64],
+) -> (f64, f64, f64, f64) {
+    let mut max_all = 0.0_f64;
+    let mut l1_l1 = 0.0_f64;
+    let mut l1_max = 0.0_f64;
+    let mut l0_l1 = 0.0_f64;
+    for (u, cell) in amr.cells.iter().enumerate() {
+        let mut div_u = graph.diag[u] * phi[u];
+        for &(v, g) in &graph.adj[u] {
+            div_u -= g * phi[v];
+        }
+        let err = (div_u - q[u]).abs();
+        if err > max_all {
+            max_all = err;
+        }
+        if cell.level == 1 {
+            l1_l1 += err;
+            if err > l1_max {
+                l1_max = err;
+            }
+        } else if cell.level == 0 {
+            l0_l1 += err;
+        }
+    }
+    (max_all, l1_l1, l1_max, l0_l1)
+}
+
+/// Unconfounded non-refluxed control: solves Level 0 coarse 8^3, then one-way Dirichlet
+/// ghost-copies coarse values into Level 1 and Level 2 using the exact same `(2/3) h_f w`
+/// harmonic coarse-fine conductance as `g_d4`, dropping ONLY Berger-Colella refluxing.
 fn solve_non_refluxed_control(amr: &AmrHierarchy, is_d4: bool) -> Vec<f64> {
     let offsets: &[(isize, isize, isize, f64)] = if is_d4 { &D4_OFFSETS } else { &Z3_OFFSETS };
 
@@ -719,7 +751,8 @@ fn solve_non_refluxed_control(amr: &AmrHierarchy, is_d4: bool) -> Vec<f64> {
     }
     let phi_l0_full = solve_patch_with_ghost(4.0, &q_l0, offsets, &|_gx, _gy, _gz| (0.0, 4.0 / 2.5));
 
-    // Step 2: Level 1 (8^3 at h = 2 on [-8, 8)^3) with naive unrefluxed ghost values from L0
+    // Step 2: Level 1 (8^3 at h = 2 on [-8, 8)^3) with unrefluxed ghost values from L0
+    // using the consistent harmonic coarse-fine conductance scale 2/3 (no reflux to L0)
     let mut q_l1 = vec![0.0_f64; 512];
     for ix in 3..=4 {
         for iy in 3..=4 {
@@ -735,11 +768,11 @@ fn solve_non_refluxed_control(amr: &AmrHierarchy, is_d4: bool) -> Vec<f64> {
         let cix = (((px + 16.0) / 4.0).floor() as isize).clamp(0, 7) as usize;
         let ciy = (((py + 16.0) / 4.0).floor() as isize).clamp(0, 7) as usize;
         let ciz = (((pz + 16.0) / 4.0).floor() as isize).clamp(0, 7) as usize;
-        // Naive unrefluxed interior fine conductance (scale = 1.0 instead of 2/3, no reflux to L0)
-        (phi_l0_full[(cix * 8 + ciy) * 8 + ciz], 1.0)
+        (phi_l0_full[(cix * 8 + ciy) * 8 + ciz], 2.0 / 3.0)
     });
 
-    // Step 3: Level 2 (8^3 at h = 1 on [-4, 4)^3) with naive unrefluxed ghost values from L1
+    // Step 3: Level 2 (8^3 at h = 1 on [-4, 4)^3) with unrefluxed ghost values from L1
+    // using the consistent harmonic coarse-fine conductance scale 2/3 (no reflux to L1)
     let mut q_l2 = vec![0.0_f64; 512];
     for ix in 3..=4 {
         for iy in 3..=4 {
@@ -755,7 +788,7 @@ fn solve_non_refluxed_control(amr: &AmrHierarchy, is_d4: bool) -> Vec<f64> {
         let cix = (((px + 8.0) / 2.0).floor() as isize).clamp(0, 7) as usize;
         let ciy = (((py + 8.0) / 2.0).floor() as isize).clamp(0, 7) as usize;
         let ciz = (((pz + 8.0) / 2.0).floor() as isize).clamp(0, 7) as usize;
-        (phi_l1_full[(cix * 8 + ciy) * 8 + ciz], 1.0)
+        (phi_l1_full[(cix * 8 + ciy) * 8 + ciz], 2.0 / 3.0)
     });
 
     // Assemble composite non-refluxed potential on active AMR leaf cells
@@ -838,12 +871,10 @@ struct Part1Result {
     z3_flux_err_l2: f64,
     z3_flux_err_l1: f64,
     z3_flux_err_l0: f64,
-    non_refluxed_flux_l2: f64,
-    non_refluxed_flux_l1: f64,
-    non_refluxed_flux_l0: f64,
-    non_refluxed_err_l2: f64,
-    non_refluxed_err_l1: f64,
-    non_refluxed_err_l0: f64,
+    refluxed_max_cell_div_err: f64,
+    non_refluxed_l1_div_l1_err: f64,
+    non_refluxed_l1_div_max_err: f64,
+    non_refluxed_l0_div_l1_err: f64,
     uniform_fine_d4_gauss_residual: f64,
     uniform_fine_z3_gauss_residual: f64,
     core_phi_uniform_fine: f64,
@@ -863,15 +894,15 @@ struct Part1Result {
     iso_l0_d4_spread: f64,
     iso_l0_z3_spread: f64,
     iso_l0_d4_advantage: f64,
-    iso_unif32_r26_d4_spread: f64,
-    iso_unif32_r26_z3_spread: f64,
-    iso_unif32_r26_d4_advantage: f64,
-    iso_scale_h2_d4_spread: f64,
-    iso_scale_h2_z3_spread: f64,
-    iso_scale_h2_d4_advantage: f64,
-    iso_scale_h4_d4_spread: f64,
-    iso_scale_h4_z3_spread: f64,
-    iso_scale_h4_d4_advantage: f64,
+    iso_uniform_32_d4_spread: f64,
+    iso_uniform_32_z3_spread: f64,
+    iso_uniform_32_d4_advantage: f64,
+    iso_uniform_24_d4_spread: f64,
+    iso_uniform_24_z3_spread: f64,
+    iso_uniform_24_d4_advantage: f64,
+    iso_uniform_16_d4_spread: f64,
+    iso_uniform_16_z3_spread: f64,
+    iso_uniform_16_d4_advantage: f64,
 }
 
 fn rel_spread(a: f64, b: f64) -> f64 {
@@ -907,8 +938,11 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
     let (d4_fl2, d4_fl1, d4_fl0) = compute_shell_fluxes(&amr, &g_d4, &phi_d4);
     let (z3_fl2, z3_fl1, z3_fl0) = compute_shell_fluxes(&amr, &g_z3, &phi_z3);
 
+    let (refluxed_max_div_err, _, _, _) =
+        compute_composite_div_errors(&amr, &g_d4, &phi_d4, &q_amr);
     let phi_naive = solve_non_refluxed_control(&amr, true);
-    let (nr_fl2, nr_fl1, nr_fl0) = compute_shell_fluxes(&amr, &g_d4, &phi_naive);
+    let (_, nr_l1_div_l1, nr_l1_div_max, nr_l0_div_l1) =
+        compute_composite_div_errors(&amr, &g_d4, &phi_naive, &q_amr);
 
     // Exact uniform 32^3 reference via DST-I
     let mut q_32 = vec![0.0_f64; 32 * 32 * 32];
@@ -1010,14 +1044,29 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
     let iso_l0_d4 = rel_spread(phi_d4_fs[id_l0_a], phi_d4_fs[id_l0_b]);
     let iso_l0_z3 = rel_spread(phi_z3_fs[id_l0_a], phi_z3_fs[id_l0_b]);
 
-    // Uniform 32^3 reference at same L2 equal-radius pair (2.5, 0.5, 0.5) vs (1.5, 1.5, 1.5)
+    // Distinct uniform-grid interior isotropy checks at three resolutions: 32^3, 24^3, and 16^3
+    // probing equal-radius lattice-offset pair (+2.5, +0.5, +0.5) vs (+1.5, +1.5, +1.5) (r = sqrt(6.75) cells)
     let idx_u_a = (18 * 32 + 16) * 32 + 16;
     let idx_u_b = (17 * 32 + 17) * 32 + 17;
-    let iso_u_d4 = rel_spread(phi_32_d4[idx_u_a], phi_32_d4[idx_u_b]);
-    let iso_u_z3 = rel_spread(phi_32_z3[idx_u_a], phi_32_z3[idx_u_b]);
+    let iso_u32_d4 = rel_spread(phi_32_d4[idx_u_a], phi_32_d4[idx_u_b]);
+    let iso_u32_z3 = rel_spread(phi_32_z3[idx_u_a], phi_32_z3[idx_u_b]);
 
-    // Scale-matched h = 2 (16^3, r = sqrt(27) -> (5, 1, 1) vs (3, 3, 3)) and h = 4 (16^3 at h = 4,
-    // r = sqrt(108) -> (10, 2, 2) vs (6, 6, 6)) interior stencil isotropy checks across all 3 scales
+    let mut q_24 = vec![0.0_f64; 24 * 24 * 24];
+    for ix in 11..=12 {
+        for iy in 11..=12 {
+            for iz in 11..=12 {
+                q_24[(ix * 24 + iy) * 24 + iz] = 0.125;
+            }
+        }
+    }
+    let h_24 = L_PHYS / 24.0;
+    let phi_24_d4 = solve_uniform_poisson_dst1(&q_24, 24, h_24, true);
+    let phi_24_z3 = solve_uniform_poisson_dst1(&q_24, 24, h_24, false);
+    let idx_24_a = (14 * 24 + 12) * 24 + 12;
+    let idx_24_b = (13 * 24 + 13) * 24 + 13;
+    let iso_u24_d4 = rel_spread(phi_24_d4[idx_24_a], phi_24_d4[idx_24_b]);
+    let iso_u24_z3 = rel_spread(phi_24_z3[idx_24_a], phi_24_z3[idx_24_b]);
+
     let mut q_16 = vec![0.0_f64; 16 * 16 * 16];
     for ix in 7..=8 {
         for iy in 7..=8 {
@@ -1026,17 +1075,12 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
             }
         }
     }
-    let phi_16_h2_d4 = solve_uniform_poisson_dst1(&q_16, 16, 2.0, true);
-    let phi_16_h2_z3 = solve_uniform_poisson_dst1(&q_16, 16, 2.0, false);
+    let phi_16_d4 = solve_uniform_poisson_dst1(&q_16, 16, 2.0, true);
+    let phi_16_z3 = solve_uniform_poisson_dst1(&q_16, 16, 2.0, false);
     let idx_16_a = (10 * 16 + 8) * 16 + 8;
     let idx_16_b = (9 * 16 + 9) * 16 + 9;
-    let iso_h2_d4 = rel_spread(phi_16_h2_d4[idx_16_a], phi_16_h2_d4[idx_16_b]);
-    let iso_h2_z3 = rel_spread(phi_16_h2_z3[idx_16_a], phi_16_h2_z3[idx_16_b]);
-
-    let phi_16_h4_d4 = solve_uniform_poisson_dst1(&q_16, 16, 4.0, true);
-    let phi_16_h4_z3 = solve_uniform_poisson_dst1(&q_16, 16, 4.0, false);
-    let iso_h4_d4 = rel_spread(phi_16_h4_d4[idx_16_a], phi_16_h4_d4[idx_16_b]);
-    let iso_h4_z3 = rel_spread(phi_16_h4_z3[idx_16_a], phi_16_h4_z3[idx_16_b]);
+    let iso_u16_d4 = rel_spread(phi_16_d4[idx_16_a], phi_16_d4[idx_16_b]);
+    let iso_u16_z3 = rel_spread(phi_16_z3[idx_16_a], phi_16_z3[idx_16_b]);
 
     Part1Result {
         amr_active_dofs: amr.cells.len(),
@@ -1060,12 +1104,10 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
         z3_flux_err_l2: (z3_fl2 - q_total).abs(),
         z3_flux_err_l1: (z3_fl1 - q_total).abs(),
         z3_flux_err_l0: (z3_fl0 - q_total).abs(),
-        non_refluxed_flux_l2: nr_fl2,
-        non_refluxed_flux_l1: nr_fl1,
-        non_refluxed_flux_l0: nr_fl0,
-        non_refluxed_err_l2: (nr_fl2 - q_total).abs(),
-        non_refluxed_err_l1: (nr_fl1 - q_total).abs(),
-        non_refluxed_err_l0: (nr_fl0 - q_total).abs(),
+        refluxed_max_cell_div_err: refluxed_max_div_err,
+        non_refluxed_l1_div_l1_err: nr_l1_div_l1,
+        non_refluxed_l1_div_max_err: nr_l1_div_max,
+        non_refluxed_l0_div_l1_err: nr_l0_div_l1,
         uniform_fine_d4_gauss_residual: unif_d4_res,
         uniform_fine_z3_gauss_residual: unif_z3_res,
         core_phi_uniform_fine: core_phi_unif,
@@ -1085,15 +1127,15 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
         iso_l0_d4_spread: iso_l0_d4,
         iso_l0_z3_spread: iso_l0_z3,
         iso_l0_d4_advantage: iso_l0_z3 / iso_l0_d4.max(1e-30),
-        iso_unif32_r26_d4_spread: iso_u_d4,
-        iso_unif32_r26_z3_spread: iso_u_z3,
-        iso_unif32_r26_d4_advantage: iso_u_z3 / iso_u_d4.max(1e-30),
-        iso_scale_h2_d4_spread: iso_h2_d4,
-        iso_scale_h2_z3_spread: iso_h2_z3,
-        iso_scale_h2_d4_advantage: iso_h2_z3 / iso_h2_d4.max(1e-30),
-        iso_scale_h4_d4_spread: iso_h4_d4,
-        iso_scale_h4_z3_spread: iso_h4_z3,
-        iso_scale_h4_d4_advantage: iso_h4_z3 / iso_h4_d4.max(1e-30),
+        iso_uniform_32_d4_spread: iso_u32_d4,
+        iso_uniform_32_z3_spread: iso_u32_z3,
+        iso_uniform_32_d4_advantage: iso_u32_z3 / iso_u32_d4.max(1e-30),
+        iso_uniform_24_d4_spread: iso_u24_d4,
+        iso_uniform_24_z3_spread: iso_u24_z3,
+        iso_uniform_24_d4_advantage: iso_u24_z3 / iso_u24_d4.max(1e-30),
+        iso_uniform_16_d4_spread: iso_u16_d4,
+        iso_uniform_16_z3_spread: iso_u16_z3,
+        iso_uniform_16_d4_advantage: iso_u16_z3 / iso_u16_d4.max(1e-30),
     }
 }
 
@@ -1356,6 +1398,7 @@ struct Part2Result {
     max_haar_inv_linf_err: f64,
     max_dd22_inv_linf_err: f64,
     max_haar_parseval_err: f64,
+    max_haar_parseval_trunc_err: f64,
     orbitals: Vec<OrbitalWaveletResult>,
 }
 
@@ -1397,6 +1440,7 @@ fn run_part2_wavelet_compression(smoke: bool) -> Part2Result {
     let mut max_haar_inv = 0.0_f64;
     let mut max_dd22_inv = 0.0_f64;
     let mut max_parseval = 0.0_f64;
+    let mut max_parseval_trunc = 0.0_f64;
 
     for &name in &names {
         let mut psi = vec![0.0_f64; total];
@@ -1528,6 +1572,7 @@ fn run_part2_wavelet_compression(smoke: bool) -> Part2Result {
                 .map(|(a, b)| (a - b) * (a - b))
                 .sum();
             let parseval_id_err = (haar_l2_sq - discarded_sq).abs();
+            max_parseval_trunc = max_parseval_trunc.max(parseval_id_err);
 
             // DD22 truncation + Hamiltonian energy check
             let mut cd_t = vec![0.0_f64; total];
@@ -1574,6 +1619,7 @@ fn run_part2_wavelet_compression(smoke: bool) -> Part2Result {
         max_haar_inv_linf_err: max_haar_inv,
         max_dd22_inv_linf_err: max_dd22_inv,
         max_haar_parseval_err: max_parseval,
+        max_haar_parseval_trunc_err: max_parseval_trunc,
         orbitals: orbitals_out,
     }
 }
@@ -2320,12 +2366,10 @@ fn serialize_results(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Resul
     s.push_str(&format!("    \"z3_flux_err_l2\": {},\n", fmt_f(p1.z3_flux_err_l2)));
     s.push_str(&format!("    \"z3_flux_err_l1\": {},\n", fmt_f(p1.z3_flux_err_l1)));
     s.push_str(&format!("    \"z3_flux_err_l0\": {},\n", fmt_f(p1.z3_flux_err_l0)));
-    s.push_str(&format!("    \"non_refluxed_flux_l2\": {},\n", fmt_f(p1.non_refluxed_flux_l2)));
-    s.push_str(&format!("    \"non_refluxed_flux_l1\": {},\n", fmt_f(p1.non_refluxed_flux_l1)));
-    s.push_str(&format!("    \"non_refluxed_flux_l0\": {},\n", fmt_f(p1.non_refluxed_flux_l0)));
-    s.push_str(&format!("    \"non_refluxed_err_l2\": {},\n", fmt_f(p1.non_refluxed_err_l2)));
-    s.push_str(&format!("    \"non_refluxed_err_l1\": {},\n", fmt_f(p1.non_refluxed_err_l1)));
-    s.push_str(&format!("    \"non_refluxed_err_l0\": {},\n", fmt_f(p1.non_refluxed_err_l0)));
+    s.push_str(&format!("    \"refluxed_max_cell_div_err\": {},\n", fmt_f(p1.refluxed_max_cell_div_err)));
+    s.push_str(&format!("    \"non_refluxed_l1_div_l1_err\": {},\n", fmt_f(p1.non_refluxed_l1_div_l1_err)));
+    s.push_str(&format!("    \"non_refluxed_l1_div_max_err\": {},\n", fmt_f(p1.non_refluxed_l1_div_max_err)));
+    s.push_str(&format!("    \"non_refluxed_l0_div_l1_err\": {},\n", fmt_f(p1.non_refluxed_l0_div_l1_err)));
     s.push_str(&format!("    \"uniform_fine_d4_gauss_residual\": {},\n", fmt_f(p1.uniform_fine_d4_gauss_residual)));
     s.push_str(&format!("    \"uniform_fine_z3_gauss_residual\": {},\n", fmt_f(p1.uniform_fine_z3_gauss_residual)));
     s.push_str(&format!("    \"core_phi_uniform_fine\": {},\n", fmt_f(p1.core_phi_uniform_fine)));
@@ -2345,15 +2389,15 @@ fn serialize_results(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Resul
     s.push_str(&format!("    \"iso_l0_d4_spread\": {},\n", fmt_f(p1.iso_l0_d4_spread)));
     s.push_str(&format!("    \"iso_l0_z3_spread\": {},\n", fmt_f(p1.iso_l0_z3_spread)));
     s.push_str(&format!("    \"iso_l0_d4_advantage\": {},\n", fmt_f(p1.iso_l0_d4_advantage)));
-    s.push_str(&format!("    \"iso_unif32_r26_d4_spread\": {},\n", fmt_f(p1.iso_unif32_r26_d4_spread)));
-    s.push_str(&format!("    \"iso_unif32_r26_z3_spread\": {},\n", fmt_f(p1.iso_unif32_r26_z3_spread)));
-    s.push_str(&format!("    \"iso_unif32_r26_d4_advantage\": {},\n", fmt_f(p1.iso_unif32_r26_d4_advantage)));
-    s.push_str(&format!("    \"iso_scale_h2_d4_spread\": {},\n", fmt_f(p1.iso_scale_h2_d4_spread)));
-    s.push_str(&format!("    \"iso_scale_h2_z3_spread\": {},\n", fmt_f(p1.iso_scale_h2_z3_spread)));
-    s.push_str(&format!("    \"iso_scale_h2_d4_advantage\": {},\n", fmt_f(p1.iso_scale_h2_d4_advantage)));
-    s.push_str(&format!("    \"iso_scale_h4_d4_spread\": {},\n", fmt_f(p1.iso_scale_h4_d4_spread)));
-    s.push_str(&format!("    \"iso_scale_h4_z3_spread\": {},\n", fmt_f(p1.iso_scale_h4_z3_spread)));
-    s.push_str(&format!("    \"iso_scale_h4_d4_advantage\": {}\n", fmt_f(p1.iso_scale_h4_d4_advantage)));
+    s.push_str(&format!("    \"iso_uniform_32_d4_spread\": {},\n", fmt_f(p1.iso_uniform_32_d4_spread)));
+    s.push_str(&format!("    \"iso_uniform_32_z3_spread\": {},\n", fmt_f(p1.iso_uniform_32_z3_spread)));
+    s.push_str(&format!("    \"iso_uniform_32_d4_advantage\": {},\n", fmt_f(p1.iso_uniform_32_d4_advantage)));
+    s.push_str(&format!("    \"iso_uniform_24_d4_spread\": {},\n", fmt_f(p1.iso_uniform_24_d4_spread)));
+    s.push_str(&format!("    \"iso_uniform_24_z3_spread\": {},\n", fmt_f(p1.iso_uniform_24_z3_spread)));
+    s.push_str(&format!("    \"iso_uniform_24_d4_advantage\": {},\n", fmt_f(p1.iso_uniform_24_d4_advantage)));
+    s.push_str(&format!("    \"iso_uniform_16_d4_spread\": {},\n", fmt_f(p1.iso_uniform_16_d4_spread)));
+    s.push_str(&format!("    \"iso_uniform_16_z3_spread\": {},\n", fmt_f(p1.iso_uniform_16_z3_spread)));
+    s.push_str(&format!("    \"iso_uniform_16_d4_advantage\": {}\n", fmt_f(p1.iso_uniform_16_d4_advantage)));
     s.push_str("  },\n");
 
     // Part 2
@@ -2364,6 +2408,7 @@ fn serialize_results(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Resul
     s.push_str(&format!("    \"max_haar_inv_linf_err\": {},\n", fmt_f(p2.max_haar_inv_linf_err)));
     s.push_str(&format!("    \"max_dd22_inv_linf_err\": {},\n", fmt_f(p2.max_dd22_inv_linf_err)));
     s.push_str(&format!("    \"max_haar_parseval_err\": {},\n", fmt_f(p2.max_haar_parseval_err)));
+    s.push_str(&format!("    \"max_haar_parseval_trunc_err\": {},\n", fmt_f(p2.max_haar_parseval_trunc_err)));
     s.push_str("    \"orbitals\": [\n");
     for (oi, orb) in p2.orbitals.iter().enumerate() {
         s.push_str("      {\n");
@@ -2467,7 +2512,7 @@ fn main() {
     }
 
     eprintln!(
-        "[multiscale-d4-wavelet-amr-rust] mode={} wall={:.1}ms | P1: dofs={} ({:.2}x) flux_err=({:.2e},{:.2e},{:.2e}) nonreflux=({:.2e},{:.2e},{:.2e}) core_red={:.2}x | P2: inv={:.2e}/{:.2e} | P3: dofs={} ({:.2}x) 1s_red={:.2}x H2+_Req={} De={:.5}",
+        "[multiscale-d4-wavelet-amr-rust] mode={} wall={:.1}ms | P1: dofs={} ({:.2}x) flux_err=({:.2e},{:.2e},{:.2e}) reflux_max={:.2e} nonreflux_div=(L1:{:.4},L1max:{:.4e},L0:{:.4}) core_red={:.2}x | P2: inv={:.2e}/{:.2e} trunc={:.3e} | P3: dofs={} ({:.2}x) 1s_red={:.2}x H2+_Req={} De={:.5}",
         mode,
         wall_ms,
         p1.amr_active_dofs,
@@ -2475,12 +2520,14 @@ fn main() {
         p1.d4_flux_err_l2,
         p1.d4_flux_err_l1,
         p1.d4_flux_err_l0,
-        p1.non_refluxed_err_l2,
-        p1.non_refluxed_err_l1,
-        p1.non_refluxed_err_l0,
+        p1.refluxed_max_cell_div_err,
+        p1.non_refluxed_l1_div_l1_err,
+        p1.non_refluxed_l1_div_max_err,
+        p1.non_refluxed_l0_div_l1_err,
         p1.core_error_reduction_factor,
         p2.max_haar_inv_linf_err,
         p2.max_dd22_inv_linf_err,
+        p2.max_haar_parseval_trunc_err,
         p3.amr_3l_dofs,
         p3.amr_3l_dof_compression,
         p3.h_1s_cusp_error_reduction,
@@ -2502,11 +2549,16 @@ mod tests {
         assert!(p1.d4_flux_err_l1 < 1e-13);
         assert!(p1.d4_flux_err_l0 < 1e-13);
         assert!(p1.z3_flux_err_l2 < 1e-13);
-        assert!(p1.non_refluxed_err_l2 > 0.05 || p1.non_refluxed_err_l1 > 0.05);
+        assert!(p1.refluxed_max_cell_div_err < 1e-14);
+        assert!(p1.non_refluxed_l1_div_l1_err > 0.05);
+        assert!(p1.non_refluxed_l1_div_max_err > 1e-3);
+        assert!(p1.non_refluxed_l0_div_l1_err > 0.05);
         assert!(p1.uniform_fine_d4_gauss_residual < 1e-13);
         assert!(p1.core_error_reduction_factor > 10.0);
         assert!(p1.iso_l2_d4_advantage > 2.0);
-        assert!(p1.iso_unif32_r26_d4_advantage > 2.0);
+        assert!(p1.iso_uniform_32_d4_advantage > 100.0);
+        assert!(p1.iso_uniform_24_d4_advantage > 100.0);
+        assert!(p1.iso_uniform_16_d4_advantage > 100.0);
     }
 
     #[test]

@@ -138,7 +138,11 @@ def liBoson1s3Energy (h₁ J₁₁ : ℝ) : ℝ :=
     every same-spin coincidence (`x = y`, `x = z`, or `y = z`, including triple occupancy
     `x = y = z`), whereas the bosonic product `φ_1(x)^3` is strictly nonzero wherever `φ_1(x) ≠ 0`,
     and proves the exact Lithium ROHF-vs-boson stability gap identity and strict positivity
-    `E_Pauli > E_boson` whenever `h_2 - h_1 > 2 (J_{11} - J_{12}) + K_{12}`.
+    `E_Pauli > E_boson` whenever `h_2 - h_1 > 2 (J_{11} - J_{12}) + K_{12}`. Here
+    `E_Pauli - E_boson` compares both configurations at shared core orbital parameters `(h_1, J_{11})`;
+    by the variational principle this shared-orbital bosonic energy upper-bounds the relaxed
+    self-consistent bosonic `1s^3` ground state (`E_boson(SCF) ≤ E_boson(shared) < E_Pauli`),
+    strengthening the gap against self-consistent bosonic collapse.
     Does not prove: Spin-statistics derivation from 4D QFT axioms or multi-reference post-ROHF
     correlation bounds for Lithium. -/
 theorem thm_m3da_pauli_lithium_exclusion_gap_over_bosonic_collapse :

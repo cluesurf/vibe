@@ -112,6 +112,21 @@ fn min_image_radius(x: usize, y: usize, z: usize, l: usize) -> f64 {
     (dx * dx + dy * dy + dz * dz).sqrt()
 }
 
+fn diatomic_midpoint_radius(x: usize, y: usize, z: usize, r_bond: usize, l: usize) -> f64 {
+    let lf = l as f64;
+    let half_l = 0.5 * lf;
+    let mut dx = (x as f64) - 0.5 * (r_bond as f64);
+    while dx > half_l {
+        dx -= lf;
+    }
+    while dx <= -half_l {
+        dx += lf;
+    }
+    let dy = signed_coord(y, l);
+    let dz = signed_coord(z, l);
+    (dx * dx + dy * dy + dz * dz).sqrt()
+}
+
 // =================================================================================================
 // DETERMINISTIC DENSE SYMMETRIC EIGENSOLVER (HOUSEHOLDER + IMPLICIT QL)
 // =================================================================================================
@@ -275,6 +290,99 @@ fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
         }
     }
     (d_sorted, z_sorted)
+}
+
+/// Solve A X = B for X (n x m_rhs) using Gaussian elimination with partial pivoting.
+fn solve_linear_system(a_in: &[f64], b_in: &[f64], n: usize, m_rhs: usize) -> Vec<f64> {
+    let mut a = a_in.to_vec();
+    let mut b = b_in.to_vec();
+    for k in 0..n {
+        let mut piv_row = k;
+        let mut piv_val = a[k * n + k].abs();
+        for r in (k + 1)..n {
+            let v = a[r * n + k].abs();
+            if v > piv_val {
+                piv_val = v;
+                piv_row = r;
+            }
+        }
+        if piv_row != k {
+            for c in k..n {
+                a.swap(k * n + c, piv_row * n + c);
+            }
+            for c in 0..m_rhs {
+                b.swap(k * m_rhs + c, piv_row * m_rhs + c);
+            }
+        }
+        let diag = a[k * n + k];
+        for r in (k + 1)..n {
+            let factor = a[r * n + k] / diag;
+            a[r * n + k] = 0.0;
+            for c in (k + 1)..n {
+                a[r * n + c] -= factor * a[k * n + c];
+            }
+            for c in 0..m_rhs {
+                b[r * m_rhs + c] -= factor * b[k * m_rhs + c];
+            }
+        }
+    }
+    let mut x = vec![0.0; n * m_rhs];
+    for k in (0..n).rev() {
+        let diag = a[k * n + k];
+        for c in 0..m_rhs {
+            let mut sum = b[k * m_rhs + c];
+            for j in (k + 1)..n {
+                sum -= a[k * n + j] * x[j * m_rhs + c];
+            }
+            x[k * m_rhs + c] = sum / diag;
+        }
+    }
+    x
+}
+
+fn invert_matrix(a_in: &[f64], n: usize) -> Vec<f64> {
+    let mut eye = vec![0.0; n * n];
+    for i in 0..n {
+        eye[i * n + i] = 1.0;
+    }
+    solve_linear_system(a_in, &eye, n, n)
+}
+
+/// Exact Schur-complement block decimation: S = M_AA - M_AB M_BB^{-1} M_BA.
+fn schur_complement(mat: &[f64], n: usize, keep: &[usize], elim: &[usize]) -> Vec<f64> {
+    let na = keep.len();
+    let nb = elim.len();
+    let mut m_bb = vec![0.0; nb * nb];
+    for i in 0..nb {
+        for j in 0..nb {
+            m_bb[i * nb + j] = mat[elim[i] * n + elim[j]];
+        }
+    }
+    let mut m_ba = vec![0.0; nb * na];
+    for i in 0..nb {
+        for j in 0..na {
+            m_ba[i * na + j] = mat[elim[i] * n + keep[j]];
+        }
+    }
+    let x_ba = solve_linear_system(&m_bb, &m_ba, nb, na);
+    let mut s = vec![0.0; na * na];
+    for i in 0..na {
+        for j in 0..na {
+            let mut val = mat[keep[i] * n + keep[j]];
+            for k in 0..nb {
+                val -= mat[keep[i] * n + elim[k]] * x_ba[k * na + j];
+            }
+            s[i * na + j] = val;
+        }
+    }
+    for i in 0..na {
+        for j in (i + 1)..na {
+            let avg = 0.5 * (s[i * na + j] + s[j * na + i]);
+            s[i * na + j] = avg;
+            s[j * na + i] = avg;
+        }
+    }
+    s
 }
 
 // =================================================================================================
@@ -1366,6 +1474,9 @@ struct HeliumResult {
     hund_ortho_para_split: f64,
     e_he_ci_triplet_lowest: f64,
     e_he_ci_singlet_excited: f64,
+    he_r_1s2: f64,
+    he_r_ortho: f64,
+    he_r_para: f64,
     fermi_hole_same_spin_coinc: f64,
     fermi_hole_opp_spin_coinc: f64,
     rhf_scf_residual: f64,
@@ -1508,7 +1619,7 @@ fn solve_helium_3d(kernel: &PoissonKernel3D, ws: &A1gAtomWorkspace) -> HeliumRes
             h_s[j * dim_s + i] = val;
         }
     }
-    let (s_vals, _) = symmetric_eigen(&h_s, dim_s);
+    let (s_vals, s_vecs) = symmetric_eigen(&h_s, dim_s);
     let e_he_ci_singlet_ground = s_vals[0];
     let e_he_ci_singlet_excited = s_vals[1];
 
@@ -1540,8 +1651,80 @@ fn solve_helium_3d(kernel: &PoissonKernel3D, ws: &A1gAtomWorkspace) -> HeliumRes
             h_t[j * dim_t + i] = val;
         }
     }
-    let (t_vals, _) = symmetric_eigen(&h_t, dim_t);
+    let (t_vals, t_vecs) = symmetric_eigen(&h_t, dim_t);
     let e_he_ci_triplet_lowest = t_vals[0];
+
+    // Exact 3D one-electron mean radii <r> = 0.5 * <Psi | r_1 + r_2 | Psi> from the solved He CI states
+    let mut r_mo = vec![0.0; m * m];
+    for x in 0..l {
+        for y in 0..l {
+            for z in 0..l {
+                let idx = site_idx(x, y, z, l);
+                let rr = min_image_radius(x, y, z, l);
+                for p in 0..m {
+                    let vp = orbs[p][idx] * rr;
+                    for q in p..m {
+                        r_mo[p * m + q] += vp * orbs[q][idx];
+                    }
+                }
+            }
+        }
+    }
+    for p in 0..m {
+        for q in (p + 1)..m {
+            r_mo[q * m + p] = r_mo[p * m + q];
+        }
+    }
+    let r1_term = |p: usize, q: usize, r: usize, s: usize| -> f64 {
+        (if q == s { r_mo[p * m + r] } else { 0.0 })
+            + (if p == r { r_mo[q * m + s] } else { 0.0 })
+    };
+    let eval_singlet_r = |col: usize| -> f64 {
+        let mut acc = 0.0;
+        for i in 0..dim_s {
+            let ci = s_vecs[i * dim_s + col];
+            let (a, b) = s_pairs[i];
+            for j in 0..dim_s {
+                let cj = s_vecs[j * dim_s + col];
+                let (c, d) = s_pairs[j];
+                let ob = if a == b && c == d {
+                    r1_term(a, a, c, c)
+                } else if a == b && c != d {
+                    (r1_term(a, a, c, d) + r1_term(a, a, d, c)) / 2.0f64.sqrt()
+                } else if a != b && c == d {
+                    (r1_term(a, b, c, c) + r1_term(b, a, c, c)) / 2.0f64.sqrt()
+                } else {
+                    0.5 * (r1_term(a, b, c, d)
+                        + r1_term(a, b, d, c)
+                        + r1_term(b, a, c, d)
+                        + r1_term(b, a, d, c))
+                };
+                acc += ci * cj * ob;
+            }
+        }
+        0.5 * acc
+    };
+    let eval_triplet_r = |col: usize| -> f64 {
+        let mut acc = 0.0;
+        for i in 0..dim_t {
+            let ci = t_vecs[i * dim_t + col];
+            let (a, b) = t_pairs[i];
+            for j in 0..dim_t {
+                let cj = t_vecs[j * dim_t + col];
+                let (c, d) = t_pairs[j];
+                let ob = 0.5
+                    * (r1_term(a, b, c, d)
+                        - r1_term(a, b, d, c)
+                        - r1_term(b, a, c, d)
+                        + r1_term(b, a, d, c));
+                acc += ci * cj * ob;
+            }
+        }
+        0.5 * acc
+    };
+    let he_r_1s2 = eval_singlet_r(0);
+    let he_r_para = eval_singlet_r(1);
+    let he_r_ortho = eval_triplet_r(0);
 
     // Exact Fermi exchange hole on the 3D D_4 lattice for 1s2s triplet vs singlet:
     // psi_T(r1, r2) = (phi1(r1)phi2(r2) - phi2(r1)phi1(r2))/sqrt(2) -> sum_r |psi_T(r,r)|^2 = 0
@@ -1568,6 +1751,9 @@ fn solve_helium_3d(kernel: &PoissonKernel3D, ws: &A1gAtomWorkspace) -> HeliumRes
         hund_ortho_para_split,
         e_he_ci_triplet_lowest,
         e_he_ci_singlet_excited,
+        he_r_1s2,
+        he_r_ortho,
+        he_r_para,
         fermi_hole_same_spin_coinc: same_spin_coinc,
         fermi_hole_opp_spin_coinc: opp_spin_coinc,
         rhf_scf_residual,
@@ -1588,6 +1774,7 @@ struct LithiumResult {
     ie1_li: f64,
     r_1s_core: f64,
     r_2s_valence: f64,
+    r_1s_boson: f64,
     shell_radius_ratio_2s_over_1s: f64,
     rohf_scf_residual: f64,
     rohf_full_3d_verify_err: f64,
@@ -1687,19 +1874,6 @@ fn solve_lithium_3d(kernel: &PoissonKernel3D, ws: &A1gAtomWorkspace) -> LithiumR
         //       + (P_c Fc P_v + h.c.) + (P_o Fo P_v + h.c.) + (P_c (2Fc - Fo) P_o + h.c.)
         // Since P_v = I - P_c - P_o, build F_eff cleanly in the original basis.
         let mut f_eff = vec![0.0; d * d];
-        for i in 0..d {
-            for j in 0..d {
-                // Start from P_v Fc P_v
-                let mut val = fc[i * d + j]
-                    - u1[i] * fc_u1[j]
-                    - fc_u1[i] * u1[j]
-                    + u1[i] * u1[j] * fc11;
-                // Subtract u2 part of P_v Fc P_v (compute fc_u2 inline via u2)
-                let _ = &mut val;
-                f_eff[i * d + j] = val;
-            }
-        }
-        // Compute fc_u2 accurately
         let mut fc_u2 = vec![0.0; d];
         for i in 0..d {
             let mut s = 0.0;
@@ -1827,6 +2001,7 @@ fn solve_lithium_3d(kernel: &PoissonKernel3D, ws: &A1gAtomWorkspace) -> LithiumR
 
     let r_1s_core = expectation_r(l, &psi_1s_core);
     let r_2s_valence = expectation_r(l, &psi_2s_valence);
+    let r_1s_boson = expectation_r(l, &psi_boson_1s);
 
     LithiumResult {
         e_li_plus_1s2,
@@ -1836,6 +2011,7 @@ fn solve_lithium_3d(kernel: &PoissonKernel3D, ws: &A1gAtomWorkspace) -> LithiumR
         ie1_li: e_li_plus_1s2 - e_li_pauli_rohf,
         r_1s_core,
         r_2s_valence,
+        r_1s_boson,
         shell_radius_ratio_2s_over_1s: r_2s_valence / r_1s_core,
         rohf_scf_residual: rohf_res,
         rohf_full_3d_verify_err,
@@ -2018,6 +2194,10 @@ struct DiatomicPoint {
     e_h2_plus_sigma_u: f64,
     e_h2_singlet: f64,
     e_h2_triplet: f64,
+    r_mean_sg: f64,
+    r_mean_su: f64,
+    r_mean_singlet: f64,
+    r_mean_triplet: f64,
     singlet_double_occ: f64,
     triplet_double_occ: f64,
     psi_sigma_g: Vec<f64>,
@@ -2163,11 +2343,90 @@ fn solve_diatomic_axial_point(kernel: &PoissonKernel3D, r_bond: usize) -> Diatom
             h_t[j * dim_t + i] = val;
         }
     }
-    let (t_vals, _) = symmetric_eigen(&h_t, dim_t);
+    let (t_vals, t_vecs) = symmetric_eigen(&h_t, dim_t);
     let e_h2_triplet = t_vals[0];
 
-    // Antisymmetric triplet double occupancy is identically 0 at every 3D site
-    let triplet_double_occ = 0.0;
+    // Measure triplet same-site double occupancy directly from the solved triplet CI eigenvector
+    let mut triplet_double_occ = 0.0;
+    for r in 0..n3 {
+        let mut amp = 0.0;
+        for idx in 0..dim_t {
+            let c0 = t_vecs[idx * dim_t];
+            let (a, b) = t_pairs[idx];
+            let ma = mos[a][r];
+            let mb = mos[b][r];
+            amp += c0 * (ma * mb - mb * ma) / 2.0f64.sqrt();
+        }
+        triplet_double_occ += amp * amp;
+    }
+
+    // Exact 3D mean radii <r> measured from the bond midpoint (r_bond/2, 0, 0)
+    let mut r_mo = vec![0.0; m * m];
+    for x in 0..l {
+        for y in 0..l {
+            for z in 0..l {
+                let idx = site_idx(x, y, z, l);
+                let rr = diatomic_midpoint_radius(x, y, z, r_bond, l);
+                for p in 0..m {
+                    let vp = mos[p][idx] * rr;
+                    for q in p..m {
+                        r_mo[p * m + q] += vp * mos[q][idx];
+                    }
+                }
+            }
+        }
+    }
+    for p in 0..m {
+        for q in (p + 1)..m {
+            r_mo[q * m + p] = r_mo[p * m + q];
+        }
+    }
+    let r_mean_sg = r_mo[0];
+    let r_mean_su = r_mo[ng * m + ng];
+    let r1_term = |p: usize, q: usize, r: usize, s: usize| -> f64 {
+        (if q == s { r_mo[p * m + r] } else { 0.0 })
+            + (if p == r { r_mo[q * m + s] } else { 0.0 })
+    };
+    let mut r_sing_acc = 0.0;
+    for i in 0..dim_s {
+        let ci = s_vecs[i * dim_s];
+        let (a, b) = s_pairs[i];
+        for j in 0..dim_s {
+            let cj = s_vecs[j * dim_s];
+            let (c, d) = s_pairs[j];
+            let ob = if a == b && c == d {
+                r1_term(a, a, c, c)
+            } else if a == b && c != d {
+                (r1_term(a, a, c, d) + r1_term(a, a, d, c)) / 2.0f64.sqrt()
+            } else if a != b && c == d {
+                (r1_term(a, b, c, c) + r1_term(b, a, c, c)) / 2.0f64.sqrt()
+            } else {
+                0.5 * (r1_term(a, b, c, d)
+                    + r1_term(a, b, d, c)
+                    + r1_term(b, a, c, d)
+                    + r1_term(b, a, d, c))
+            };
+            r_sing_acc += ci * cj * ob;
+        }
+    }
+    let r_mean_singlet = 0.5 * r_sing_acc;
+
+    let mut r_trip_acc = 0.0;
+    for i in 0..dim_t {
+        let ci = t_vecs[i * dim_t];
+        let (a, b) = t_pairs[i];
+        for j in 0..dim_t {
+            let cj = t_vecs[j * dim_t];
+            let (c, d) = t_pairs[j];
+            let ob = 0.5
+                * (r1_term(a, b, c, d)
+                    - r1_term(a, b, d, c)
+                    - r1_term(b, a, c, d)
+                    + r1_term(b, a, d, c));
+            r_trip_acc += ci * cj * ob;
+        }
+    }
+    let r_mean_triplet = 0.5 * r_trip_acc;
 
     DiatomicPoint {
         r: r_bond,
@@ -2176,6 +2435,10 @@ fn solve_diatomic_axial_point(kernel: &PoissonKernel3D, r_bond: usize) -> Diatom
         e_h2_plus_sigma_u,
         e_h2_singlet,
         e_h2_triplet,
+        r_mean_sg,
+        r_mean_su,
+        r_mean_singlet,
+        r_mean_triplet,
         singlet_double_occ: sing_double_occ,
         triplet_double_occ,
         psi_sigma_g: vg[0].clone(),
@@ -2192,7 +2455,8 @@ struct MolecularResult {
     h2_e_min: f64,
     h2_de: f64,
     h2_inner_wall_excess: f64,
-    h2_triplet_min_above_2h: f64,
+    h2_triplet_min_above_2h_bond_region: f64,
+    h2_triplet_min_above_2h_all_r: f64,
     // Orientation isotropy: exact equal-radius |R|=3 axial (3,0,0) vs off-axis (2,2,1), plus diagonal (1,1,0)
     h2_plus_r3_axial_d4: f64,
     h2_plus_r3_offaxis_d4: f64,
@@ -2247,11 +2511,18 @@ fn solve_molecular_3d(
     let h2_de = h2_dissoc - h2_e_min;
     let h2_inner_wall_excess = points[0].e_h2_singlet - h2_e_min;
 
-    let mut h2_triplet_min_above_2h = f64::INFINITY;
+    let mut h2_triplet_min_above_2h_bond_region = f64::INFINITY;
     for pt in points.iter().skip(1).take(3) {
         let diff = pt.e_h2_triplet - two_e_h;
-        if diff < h2_triplet_min_above_2h {
-            h2_triplet_min_above_2h = diff;
+        if diff < h2_triplet_min_above_2h_bond_region {
+            h2_triplet_min_above_2h_bond_region = diff;
+        }
+    }
+    let mut h2_triplet_min_above_2h_all_r = f64::INFINITY;
+    for pt in points.iter().skip(1) {
+        let diff = pt.e_h2_triplet - two_e_h;
+        if diff < h2_triplet_min_above_2h_all_r {
+            h2_triplet_min_above_2h_all_r = diff;
         }
     }
 
@@ -2326,7 +2597,8 @@ fn solve_molecular_3d(
         h2_e_min,
         h2_de,
         h2_inner_wall_excess,
-        h2_triplet_min_above_2h,
+        h2_triplet_min_above_2h_bond_region,
+        h2_triplet_min_above_2h_all_r,
         h2_plus_r3_axial_d4: h2p_r3_ax_d4,
         h2_plus_r3_offaxis_d4: h2p_r3_off_d4,
         h2_plus_r3_iso_err_d4: err_r3_d4,
@@ -2489,15 +2761,21 @@ fn chebyshev_step(
     }
 }
 
-fn build_bulk_tree_graph(omega: f64, g_rad: f64, t_bath: f64, branching: usize, depth: usize) -> SparseGraph {
+fn build_bulk_tree_graph(
+    omega: f64,
+    g_rad: f64,
+    t_bath: f64,
+    branching: usize,
+    depth: usize,
+    dephase_w: f64,
+) -> SparseGraph {
     // Site 0 = atom |2p_z, 0_bulk> at energy omega.
     // Sites 1..N = rooted branching tree (b = 3, D = 5 -> 364 sites) with onsite energy omega.
     // Root (d=0) and d=1 stay strictly resonant for clean FGR decay; depths d >= 2 carry
-    // deterministic golden-ratio branch dephasing (dephaseW = 0.78) to break leaf permutation symmetry.
+    // deterministic golden-ratio branch dephasing (dephase_w = 0.78) when enabled.
     let mut diag = vec![omega, omega];
     let mut edges: Vec<Vec<(usize, f64)>> = vec![vec![(1, g_rad)], vec![(0, g_rad)]];
     let hop_edge = t_bath / (branching as f64).sqrt();
-    let dephase_w = 0.78;
     let mut level_start = 1usize;
     let mut level_count = 1usize;
     for d in 0..depth {
@@ -2506,7 +2784,7 @@ fn build_bulk_tree_graph(omega: f64, g_rad: f64, t_bath: f64, branching: usize, 
             let parent = level_start + k;
             for c_idx in 0..branching {
                 let child = diag.len();
-                let detune = if branching > 1 && d >= 1 {
+                let detune = if dephase_w != 0.0 && d >= 1 {
                     dephase_w * (1.618033988749895 * PI * (child as f64 * 1.37 + c_idx as f64 * 0.73)).sin()
                 } else {
                     0.0
@@ -2523,18 +2801,8 @@ fn build_bulk_tree_graph(omega: f64, g_rad: f64, t_bath: f64, branching: usize, 
     SparseGraph { n: n_sites, diag, edges }
 }
 
-fn build_closed_cavity_graph(omega: f64, g_rad: f64, t_bath: f64, depth: usize) -> SparseGraph {
-    // 1D reflecting chain of exact same depth D = 5 (6 bath sites, b = 1)
-    let n_sites = 1 + (depth + 1);
-    let diag = vec![omega; n_sites];
-    let mut edges = vec![Vec::new(); n_sites];
-    edges[0].push((1, g_rad));
-    edges[1].push((0, g_rad));
-    for d in 0..depth {
-        edges[1 + d].push((2 + d, t_bath));
-        edges[2 + d].push((1 + d, t_bath));
-    }
-    SparseGraph { n: n_sites, diag, edges }
+fn build_closed_cavity_graph(omega: f64, g_rad: f64, t_bath: f64, depth: usize, dephase_w: f64) -> SparseGraph {
+    build_bulk_tree_graph(omega, g_rad, t_bath, 1, depth, dephase_w)
 }
 
 struct RadiativeSample {
@@ -2561,9 +2829,17 @@ struct RadiativeResult {
     max_energy_err_bulk: f64,
     max_norm_err_cavity: f64,
     p2_final_bulk: f64,
+    p2_late_mean_bulk: f64,
+    p2_late_mean_cavity: f64,
     p2_late_peak_bulk: f64,
     p2_late_peak_cavity: f64,
     revival_suppression_ratio: f64,
+    unphased_tree_p2_late_mean: f64,
+    unphased_tree_p2_late_peak: f64,
+    unphased_tree_vs_cavity_max_diff: f64,
+    detuned_cavity_p2_late_mean: f64,
+    detuned_cavity_p2_late_peak: f64,
+    bulk_vs_detuned_cavity_ratio: f64,
     dipole_peak_early: f64,
     dipole_peak_late_bulk: f64,
     dipole_peak_late_cavity: f64,
@@ -2592,10 +2868,14 @@ fn solve_radiative_dipole_3d(kernel: &PoissonKernel3D, h_d4: &HydrogenSpectrum) 
 
     let omega_21 = h_d4.e_2pz - h_d4.e_1s;
     let t_bath = 1.0;
-    let g_rad = 0.40 * (d_z.abs() / d_z.abs().max(1e-12)) * d_z.abs().clamp(0.95, 1.05);
+    let dephase_w = 0.78;
+    // Genuine linear dipole coupling: vanishes identically when d_z = 0 and scales linearly with |d_z|
+    let g_rad = 0.53 * d_z.abs();
 
-    let tree_phased = build_bulk_tree_graph(omega_21, g_rad, t_bath, 3, 5);
-    let cavity = build_closed_cavity_graph(omega_21, g_rad, t_bath, 5);
+    let tree_phased = build_bulk_tree_graph(omega_21, g_rad, t_bath, 3, 5, dephase_w);
+    let cavity = build_closed_cavity_graph(omega_21, g_rad, t_bath, 5, 0.0);
+    let tree_unphased = build_bulk_tree_graph(omega_21, g_rad, t_bath, 3, 5, 0.0);
+    let cavity_detuned = build_closed_cavity_graph(omega_21, g_rad, t_bath, 5, dephase_w);
     let e_half = 3.8;
 
     let n_steps = 96usize;
@@ -2608,12 +2888,28 @@ fn solve_radiative_dipole_3d(kernel: &PoissonKernel3D, h_d4: &HydrogenSpectrum) 
     let mut c_im = vec![0.0; cavity.n];
     c_re[0] = 1.0;
 
+    let mut u_re = vec![0.0; tree_unphased.n];
+    let mut u_im = vec![0.0; tree_unphased.n];
+    u_re[0] = 1.0;
+
+    let mut d_re = vec![0.0; cavity_detuned.n];
+    let mut d_im = vec![0.0; cavity_detuned.n];
+    d_re[0] = 1.0;
+
     let e0_bulk = tree_phased.energy(&b_re, &b_im);
     let mut max_norm_err_bulk = 0.0f64;
     let mut max_energy_err_bulk = 0.0f64;
     let mut max_norm_err_cavity = 0.0f64;
     let mut p2_late_peak_bulk = 0.0f64;
     let mut p2_late_peak_cavity = 0.0f64;
+    let mut p2_late_sum_bulk = 0.0f64;
+    let mut p2_late_sum_cavity = 0.0f64;
+    let mut unphased_late_sum = 0.0f64;
+    let mut unphased_late_peak = 0.0f64;
+    let mut unphased_vs_cavity_max_diff = 0.0f64;
+    let mut detuned_late_sum = 0.0f64;
+    let mut detuned_late_peak = 0.0f64;
+    let mut late_count = 0usize;
     let mut dipole_peak_early = 0.0f64;
     let mut dipole_peak_late_bulk = 0.0f64;
     let mut dipole_peak_late_cavity = 0.0f64;
@@ -2621,15 +2917,12 @@ fn solve_radiative_dipole_3d(kernel: &PoissonKernel3D, h_d4: &HydrogenSpectrum) 
     let mut samples = Vec::with_capacity(n_steps + 1);
     for step in 0..=n_steps {
         let t = (step as f64) * dt;
-        let p2_b = b_re[0] * b_re[0] + b_im[0] * b_im[0];
-        let p2_c = c_re[0] * c_re[0] + c_im[0] * c_im[0];
+        let p2_b: f64 = b_re[0] * b_re[0] + b_im[0] * b_im[0];
+        let p2_c: f64 = c_re[0] * c_re[0] + c_im[0] * c_im[0];
+        let p2_u: f64 = u_re[0] * u_re[0] + u_im[0] * u_im[0];
+        let p2_d: f64 = d_re[0] * d_re[0] + d_im[0] * d_im[0];
+        unphased_vs_cavity_max_diff = unphased_vs_cavity_max_diff.max((p2_u - p2_c).abs());
 
-        // Coherent superposition (1/sqrt(2))(|1s,0> + |2pz,0>):
-        // c_g(t) = (1/sqrt(2)) e^{-i E_1s t}, c_e(t) = (1/sqrt(2)) e^{-i E_1s t} * (re[0] + i im[0])
-        // Wait: our H_rad has E_1s shifted to 0 and E_2pz at omega_21, so c_g*(t) c_e(t) = 0.5 * (re[0] + i im[0])!
-        // Thus <z(t)> = 2 d_z Re(0.5 * c_e(t)) = d_z * re[0]!
-        // Let's also modulate by the exact optical carrier phase e^{-i (3.0 * omega_21) t} or pure omega_21:
-        // Since H_rad already has onsite energy omega_21 on site 0, re[0] ALREADY oscillates at exact omega_21!
         let dip_b = d_z * b_re[0];
         let dip_c = d_z * c_re[0];
 
@@ -2646,6 +2939,13 @@ fn solve_radiative_dipole_3d(kernel: &PoissonKernel3D, h_d4: &HydrogenSpectrum) 
         if t >= 10.0 {
             p2_late_peak_bulk = p2_late_peak_bulk.max(p2_b);
             p2_late_peak_cavity = p2_late_peak_cavity.max(p2_c);
+            p2_late_sum_bulk += p2_b;
+            p2_late_sum_cavity += p2_c;
+            unphased_late_sum += p2_u;
+            unphased_late_peak = unphased_late_peak.max(p2_u);
+            detuned_late_sum += p2_d;
+            detuned_late_peak = detuned_late_peak.max(p2_d);
+            late_count += 1;
             dipole_peak_late_bulk = dipole_peak_late_bulk.max(dip_b.abs());
             dipole_peak_late_cavity = dipole_peak_late_cavity.max(dip_c.abs());
         }
@@ -2665,10 +2965,18 @@ fn solve_radiative_dipole_3d(kernel: &PoissonKernel3D, h_d4: &HydrogenSpectrum) 
         if step < n_steps {
             chebyshev_step(&tree_phased, &mut b_re, &mut b_im, dt, omega_21, e_half, 26);
             chebyshev_step(&cavity, &mut c_re, &mut c_im, dt, omega_21, e_half, 26);
+            chebyshev_step(&tree_unphased, &mut u_re, &mut u_im, dt, omega_21, e_half, 26);
+            chebyshev_step(&cavity_detuned, &mut d_re, &mut d_im, dt, omega_21, e_half, 26);
         }
     }
 
     let p2_final_bulk = samples.last().map(|s| s.p2_bulk).unwrap_or(0.0);
+    let late_f = late_count.max(1) as f64;
+    let p2_late_mean_bulk = p2_late_sum_bulk / late_f;
+    let p2_late_mean_cavity = p2_late_sum_cavity / late_f;
+    let unphased_tree_p2_late_mean = unphased_late_sum / late_f;
+    let detuned_cavity_p2_late_mean = detuned_late_sum / late_f;
+    let bulk_vs_detuned_cavity_ratio = detuned_cavity_p2_late_mean / p2_late_mean_bulk.max(1e-15);
 
     // Exact unitary time-reversal check: evolve backwards n_steps * (-dt)
     for _ in 0..n_steps {
@@ -2692,9 +3000,17 @@ fn solve_radiative_dipole_3d(kernel: &PoissonKernel3D, h_d4: &HydrogenSpectrum) 
         max_energy_err_bulk,
         max_norm_err_cavity,
         p2_final_bulk,
+        p2_late_mean_bulk,
+        p2_late_mean_cavity,
         p2_late_peak_bulk,
         p2_late_peak_cavity,
         revival_suppression_ratio: p2_late_peak_cavity / p2_late_peak_bulk.max(1e-15),
+        unphased_tree_p2_late_mean,
+        unphased_tree_p2_late_peak: unphased_late_peak,
+        unphased_tree_vs_cavity_max_diff: unphased_vs_cavity_max_diff,
+        detuned_cavity_p2_late_mean,
+        detuned_cavity_p2_late_peak: detuned_late_peak,
+        bulk_vs_detuned_cavity_ratio,
         dipole_peak_early,
         dipole_peak_late_bulk,
         dipole_peak_late_cavity,
@@ -2763,6 +3079,14 @@ fn rk4_integrate(y0: f64, t0: f64, t1: f64, substeps: usize, f: impl Fn(f64, f64
     y
 }
 
+struct SchurStepRecord {
+    n: usize,
+    active_sites: usize,
+    eliminated_sites: usize,
+    eigenvalue_err: f64,
+    greens_err: f64,
+}
+
 struct ScaleBridgeStep {
     n: usize,
     length_m: f64,
@@ -2776,17 +3100,129 @@ struct ScaleBridgeStep {
 
 struct MultiscaleBridgeResult {
     n_steps: usize,
+    n_nodes: usize,
     certified_schur_steps: usize,
     perturbative_rg_steps: usize,
     uncertified_qcd_seam_steps: usize,
     qcd_seam_start: usize,
     qcd_seam_end: usize,
+    schur_decimation_steps: usize,
+    schur_initial_sites: usize,
+    schur_final_sites: usize,
+    schur_ground_eigenvalue: f64,
+    schur_max_eigenvalue_err: f64,
+    schur_max_greens_err: f64,
+    schur_trace: Vec<SchurStepRecord>,
     d4_over_z3_advantage_84: f64,
     c_aniso_d4_0: f64,
     c_aniso_z3_0: f64,
     length_n84_m: f64,
     bohr_ratio_n84: f64,
     steps: Vec<ScaleBridgeStep>,
+}
+
+/// Live 4-step nested Schur-complement block decimation on the 4x4x4 (64-site) 3D D_4 operator:
+/// 64 -> 32 -> 16 -> 8 -> 4 sites via S = H_AA - H_AB H_BB^{-1} H_BA, verifying exact low-energy
+/// eigenvalue preservation and exact Green's function preservation across n = 0..4.
+fn run_4step_d4_schur_decimation() -> (f64, f64, f64, Vec<SchurStepRecord>) {
+    let l = 4usize;
+    let n0 = l * l * l; // 64 sites
+    let nbrs = stencil_neighbors(StencilKind::D4);
+    let w_sum: f64 = nbrs.iter().map(|nb| nb.w).sum();
+
+    let mut h0 = vec![0.0; n0 * n0];
+    for x in 0..l {
+        for y in 0..l {
+            for z in 0..l {
+                let s = site_idx(x, y, z, l);
+                let v_loc = if x == 0 && y == 0 && z == 0 { -1.2 } else { 0.0 };
+                h0[s * n0 + s] += T_HOP * w_sum + v_loc;
+                for nb in &nbrs {
+                    let nx = mod_pos(x as isize + nb.dx, l);
+                    let ny = mod_pos(y as isize + nb.dy, l);
+                    let nz = mod_pos(z as isize + nb.dz, l);
+                    let ns = site_idx(nx, ny, nz, l);
+                    h0[s * n0 + ns] -= T_HOP * nb.w;
+                }
+            }
+        }
+    }
+
+    let (eigs0, _) = symmetric_eigen(&h0, n0);
+    let e0 = eigs0[0];
+
+    let mut k_cur = h0.clone();
+    let mut m_cur = h0.clone();
+    for i in 0..n0 {
+        k_cur[i * n0 + i] -= e0;
+        m_cur[i * n0 + i] += 2.0;
+    }
+    let g0 = invert_matrix(&m_cur, n0);
+
+    let mut active_global: Vec<usize> = (0..n0).collect();
+    let mut cur_n = n0;
+    let mut trace = vec![SchurStepRecord {
+        n: 0,
+        active_sites: n0,
+        eliminated_sites: 0,
+        eigenvalue_err: 0.0,
+        greens_err: 0.0,
+    }];
+    let mut max_eig_err = 0.0f64;
+    let mut max_g_err = 0.0f64;
+
+    for step in 1..=4usize {
+        let mut keep_local = Vec::new();
+        let mut elim_local = Vec::new();
+        let mut next_global = Vec::new();
+        for (loc_idx, &g_idx) in active_global.iter().enumerate() {
+            let x = g_idx / (l * l);
+            let rem = g_idx % (l * l);
+            let y = rem / l;
+            let z = rem % l;
+            let keep_flag = match step {
+                1 => (x + y + z) % 2 == 0,
+                2 => x % 2 == 0,
+                3 => y % 2 == 0,
+                _ => ((x / 2) + (y / 2) + (z / 2)) % 2 == 0,
+            };
+            if keep_flag {
+                keep_local.push(loc_idx);
+                next_global.push(g_idx);
+            } else {
+                elim_local.push(loc_idx);
+            }
+        }
+        let na = keep_local.len();
+        let nb = elim_local.len();
+        k_cur = schur_complement(&k_cur, cur_n, &keep_local, &elim_local);
+        m_cur = schur_complement(&m_cur, cur_n, &keep_local, &elim_local);
+        cur_n = na;
+        active_global = next_global;
+
+        let (k_vals, _) = symmetric_eigen(&k_cur, cur_n);
+        let eig_err = k_vals[0].abs();
+        let m_inv = invert_matrix(&m_cur, cur_n);
+        let mut g_err = 0.0f64;
+        for i in 0..cur_n {
+            let gi = active_global[i];
+            for j in 0..cur_n {
+                let gj = active_global[j];
+                g_err = g_err.max((m_inv[i * cur_n + j] - g0[gi * n0 + gj]).abs());
+            }
+        }
+        max_eig_err = max_eig_err.max(eig_err);
+        max_g_err = max_g_err.max(g_err);
+        trace.push(SchurStepRecord {
+            n: step,
+            active_sites: cur_n,
+            eliminated_sites: nb,
+            eigenvalue_err: eig_err,
+            greens_err: g_err,
+        });
+    }
+
+    (e0, max_eig_err, max_g_err, trace)
 }
 
 fn compute_multiscale_bridge() -> MultiscaleBridgeResult {
@@ -2798,6 +3234,18 @@ fn compute_multiscale_bridge() -> MultiscaleBridgeResult {
     let alpha_em_uv = qed_1loop_step(ALPHA_EM_IR, M_ELECTRON_GEV, M_PLANCK_GEV);
     let c_d4_0 = bare_stencil_anisotropy(StencilKind::D4, 0.5);
     let c_z3_0 = bare_stencil_anisotropy(StencilKind::Z3, 0.5);
+
+    let measure_aniso_order = |kind: StencilKind| -> i32 {
+        let a_hi = bare_stencil_anisotropy(kind, 0.5);
+        let a_lo = bare_stencil_anisotropy(kind, 0.25);
+        (a_hi / a_lo.max(1e-18)).log2().round() as i32
+    };
+    let p_d4 = measure_aniso_order(StencilKind::D4);
+    let p_z3 = measure_aniso_order(StencilKind::Z3);
+    let delta_p = p_d4 - p_z3;
+
+    let (schur_ground_eigenvalue, schur_max_eigenvalue_err, schur_max_greens_err, schur_trace) =
+        run_4step_d4_schur_decimation();
 
     let mut steps = Vec::with_capacity(N_RG_STEPS + 1);
     let mut alpha_s = alpha_s_uv;
@@ -2835,7 +3283,7 @@ fn compute_multiscale_bridge() -> MultiscaleBridgeResult {
             pert_rg += 1;
             ("perturbative_rg", false)
         };
-        let d4_over_z3_advantage = 4.0f64.powi(n as i32);
+        let d4_over_z3_advantage = 2.0f64.powi(delta_p * (n as i32));
         steps.push(ScaleBridgeStep {
             n,
             length_m,
@@ -2850,11 +3298,19 @@ fn compute_multiscale_bridge() -> MultiscaleBridgeResult {
     let last = steps.last().unwrap();
     MultiscaleBridgeResult {
         n_steps: N_RG_STEPS,
+        n_nodes: N_RG_STEPS + 1,
         certified_schur_steps: cert_schur,
         perturbative_rg_steps: pert_rg,
         uncertified_qcd_seam_steps: uncert_qcd,
         qcd_seam_start: 64,
         qcd_seam_end: 68,
+        schur_decimation_steps: 4,
+        schur_initial_sites: 64,
+        schur_final_sites: 4,
+        schur_ground_eigenvalue,
+        schur_max_eigenvalue_err,
+        schur_max_greens_err,
+        schur_trace,
         d4_over_z3_advantage_84: last.d4_over_z3_advantage,
         c_aniso_d4_0: c_d4_0,
         c_aniso_z3_0: c_z3_0,
@@ -3041,6 +3497,11 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     s.push_str(&format!("    \"z3_e_1s\": {},\n", fmt_f64(out.h_z3.e_1s)));
     s.push_str(&format!("    \"z3_e_3dz2\": {},\n", fmt_f64(out.h_z3.e_3dz2)));
     s.push_str(&format!("    \"z3_e_3dxy\": {},\n", fmt_f64(out.h_z3.e_3dxy)));
+    s.push_str(&format!("    \"z3_r_1s\": {},\n", fmt_f64(out.h_z3.r_1s)));
+    s.push_str(&format!("    \"z3_r_2s\": {},\n", fmt_f64(out.h_z3.r_2s)));
+    s.push_str(&format!("    \"z3_r_2p\": {},\n", fmt_f64(out.h_z3.r_2p)));
+    s.push_str(&format!("    \"z3_r_3dz2\": {},\n", fmt_f64(out.h_z3.r_3d_eg)));
+    s.push_str(&format!("    \"z3_r_3dxy\": {},\n", fmt_f64(out.h_z3.r_3d_t2g)));
     s.push_str(&format!("    \"z3_crystal_field_3d_split\": {},\n", fmt_f64(out.h_z3.crystal_field_3d_split)));
     s.push_str(&format!("    \"crystal_field_suppression_gain\": {}\n", fmt_f64(cf_gain)));
     s.push_str("  },\n");
@@ -3059,6 +3520,9 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     s.push_str(&format!("    \"hund_ortho_para_split\": {},\n", fmt_f64(out.he_d4.hund_ortho_para_split)));
     s.push_str(&format!("    \"e_he_ci_triplet_lowest\": {},\n", fmt_f64(out.he_d4.e_he_ci_triplet_lowest)));
     s.push_str(&format!("    \"e_he_ci_singlet_excited\": {},\n", fmt_f64(out.he_d4.e_he_ci_singlet_excited)));
+    s.push_str(&format!("    \"he_r_1s2\": {},\n", fmt_f64(out.he_d4.he_r_1s2)));
+    s.push_str(&format!("    \"he_r_ortho\": {},\n", fmt_f64(out.he_d4.he_r_ortho)));
+    s.push_str(&format!("    \"he_r_para\": {},\n", fmt_f64(out.he_d4.he_r_para)));
     s.push_str(&format!("    \"fermi_hole_same_spin_coinc\": {},\n", fmt_f64(out.he_d4.fermi_hole_same_spin_coinc)));
     s.push_str(&format!("    \"fermi_hole_opp_spin_coinc\": {},\n", fmt_f64(out.he_d4.fermi_hole_opp_spin_coinc)));
     s.push_str(&format!("    \"rhf_scf_residual\": {}\n", fmt_f64(out.he_d4.rhf_scf_residual)));
@@ -3073,6 +3537,7 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     s.push_str(&format!("    \"ie1_li\": {},\n", fmt_f64(out.li_d4.ie1_li)));
     s.push_str(&format!("    \"r_1s_core\": {},\n", fmt_f64(out.li_d4.r_1s_core)));
     s.push_str(&format!("    \"r_2s_valence\": {},\n", fmt_f64(out.li_d4.r_2s_valence)));
+    s.push_str(&format!("    \"r_1s_boson\": {},\n", fmt_f64(out.li_d4.r_1s_boson)));
     s.push_str(&format!("    \"shell_radius_ratio_2s_over_1s\": {},\n", fmt_f64(out.li_d4.shell_radius_ratio_2s_over_1s)));
     s.push_str(&format!("    \"rohf_scf_residual\": {},\n", fmt_f64(out.li_d4.rohf_scf_residual)));
     s.push_str(&format!("    \"rohf_full_3d_verify_err\": {},\n", fmt_f64(out.li_d4.rohf_full_3d_verify_err)));
@@ -3088,7 +3553,8 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     s.push_str(&format!("    \"h2_e_min\": {},\n", fmt_f64(out.mol.h2_e_min)));
     s.push_str(&format!("    \"h2_de\": {},\n", fmt_f64(out.mol.h2_de)));
     s.push_str(&format!("    \"h2_inner_wall_excess\": {},\n", fmt_f64(out.mol.h2_inner_wall_excess)));
-    s.push_str(&format!("    \"h2_triplet_min_above_2h\": {},\n", fmt_f64(out.mol.h2_triplet_min_above_2h)));
+    s.push_str(&format!("    \"h2_triplet_min_above_2h_bond_region\": {},\n", fmt_f64(out.mol.h2_triplet_min_above_2h_bond_region)));
+    s.push_str(&format!("    \"h2_triplet_min_above_2h_all_r\": {},\n", fmt_f64(out.mol.h2_triplet_min_above_2h_all_r)));
     s.push_str(&format!("    \"h2_plus_r3_axial_d4\": {},\n", fmt_f64(out.mol.h2_plus_r3_axial_d4)));
     s.push_str(&format!("    \"h2_plus_r3_offaxis_d4\": {},\n", fmt_f64(out.mol.h2_plus_r3_offaxis_d4)));
     s.push_str(&format!("    \"h2_plus_r3_iso_err_d4\": {},\n", fmt_f64(out.mol.h2_plus_r3_iso_err_d4)));
@@ -3108,13 +3574,17 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     for (i, pt) in out.mol.points.iter().enumerate() {
         let comma = if i + 1 < out.mol.points.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{ \"r\": {}, \"v_nn\": {}, \"e_h2_plus_sigma_g\": {}, \"e_h2_plus_sigma_u\": {}, \"e_h2_singlet\": {}, \"e_h2_triplet\": {}, \"singlet_double_occ\": {}, \"triplet_double_occ\": {} }}{}\n",
+            "      {{ \"r\": {}, \"v_nn\": {}, \"e_h2_plus_sigma_g\": {}, \"e_h2_plus_sigma_u\": {}, \"e_h2_singlet\": {}, \"e_h2_triplet\": {}, \"r_mean_sg\": {}, \"r_mean_su\": {}, \"r_mean_singlet\": {}, \"r_mean_triplet\": {}, \"singlet_double_occ\": {}, \"triplet_double_occ\": {} }}{}\n",
             pt.r,
             fmt_f64(pt.v_nn),
             fmt_f64(pt.e_h2_plus_sigma_g),
             fmt_f64(pt.e_h2_plus_sigma_u),
             fmt_f64(pt.e_h2_singlet),
             fmt_f64(pt.e_h2_triplet),
+            fmt_f64(pt.r_mean_sg),
+            fmt_f64(pt.r_mean_su),
+            fmt_f64(pt.r_mean_singlet),
+            fmt_f64(pt.r_mean_triplet),
             fmt_f64(pt.singlet_double_occ),
             fmt_f64(pt.triplet_double_occ),
             comma
@@ -3136,9 +3606,17 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     s.push_str(&format!("    \"max_energy_err_bulk\": {},\n", fmt_f64(out.rad.max_energy_err_bulk)));
     s.push_str(&format!("    \"max_norm_err_cavity\": {},\n", fmt_f64(out.rad.max_norm_err_cavity)));
     s.push_str(&format!("    \"p2_final_bulk\": {},\n", fmt_f64(out.rad.p2_final_bulk)));
+    s.push_str(&format!("    \"p2_late_mean_bulk\": {},\n", fmt_f64(out.rad.p2_late_mean_bulk)));
+    s.push_str(&format!("    \"p2_late_mean_cavity\": {},\n", fmt_f64(out.rad.p2_late_mean_cavity)));
     s.push_str(&format!("    \"p2_late_peak_bulk\": {},\n", fmt_f64(out.rad.p2_late_peak_bulk)));
     s.push_str(&format!("    \"p2_late_peak_cavity\": {},\n", fmt_f64(out.rad.p2_late_peak_cavity)));
     s.push_str(&format!("    \"revival_suppression_ratio\": {},\n", fmt_f64(out.rad.revival_suppression_ratio)));
+    s.push_str(&format!("    \"unphased_tree_p2_late_mean\": {},\n", fmt_f64(out.rad.unphased_tree_p2_late_mean)));
+    s.push_str(&format!("    \"unphased_tree_p2_late_peak\": {},\n", fmt_f64(out.rad.unphased_tree_p2_late_peak)));
+    s.push_str(&format!("    \"unphased_tree_vs_cavity_max_diff\": {},\n", fmt_f64(out.rad.unphased_tree_vs_cavity_max_diff)));
+    s.push_str(&format!("    \"detuned_cavity_p2_late_mean\": {},\n", fmt_f64(out.rad.detuned_cavity_p2_late_mean)));
+    s.push_str(&format!("    \"detuned_cavity_p2_late_peak\": {},\n", fmt_f64(out.rad.detuned_cavity_p2_late_peak)));
+    s.push_str(&format!("    \"bulk_vs_detuned_cavity_ratio\": {},\n", fmt_f64(out.rad.bulk_vs_detuned_cavity_ratio)));
     s.push_str(&format!("    \"dipole_peak_early\": {},\n", fmt_f64(out.rad.dipole_peak_early)));
     s.push_str(&format!("    \"dipole_peak_late_bulk\": {},\n", fmt_f64(out.rad.dipole_peak_late_bulk)));
     s.push_str(&format!("    \"dipole_peak_late_cavity\": {},\n", fmt_f64(out.rad.dipole_peak_late_cavity)));
@@ -3166,11 +3644,32 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     // Multiscale bridge
     s.push_str("  \"multiscale_bridge\": {\n");
     s.push_str(&format!("    \"n_steps\": {},\n", out.bridge.n_steps));
+    s.push_str(&format!("    \"n_nodes\": {},\n", out.bridge.n_nodes));
     s.push_str(&format!("    \"certified_schur_steps\": {},\n", out.bridge.certified_schur_steps));
     s.push_str(&format!("    \"perturbative_rg_steps\": {},\n", out.bridge.perturbative_rg_steps));
     s.push_str(&format!("    \"uncertified_qcd_seam_steps\": {},\n", out.bridge.uncertified_qcd_seam_steps));
     s.push_str(&format!("    \"qcd_seam_start\": {},\n", out.bridge.qcd_seam_start));
     s.push_str(&format!("    \"qcd_seam_end\": {},\n", out.bridge.qcd_seam_end));
+    s.push_str(&format!("    \"schur_decimation_steps\": {},\n", out.bridge.schur_decimation_steps));
+    s.push_str(&format!("    \"schur_initial_sites\": {},\n", out.bridge.schur_initial_sites));
+    s.push_str(&format!("    \"schur_final_sites\": {},\n", out.bridge.schur_final_sites));
+    s.push_str(&format!("    \"schur_ground_eigenvalue\": {},\n", fmt_f64(out.bridge.schur_ground_eigenvalue)));
+    s.push_str(&format!("    \"schur_max_eigenvalue_err\": {},\n", fmt_f64(out.bridge.schur_max_eigenvalue_err)));
+    s.push_str(&format!("    \"schur_max_greens_err\": {},\n", fmt_f64(out.bridge.schur_max_greens_err)));
+    s.push_str("    \"schur_trace\": [\n");
+    for (idx, tr) in out.bridge.schur_trace.iter().enumerate() {
+        let comma = if idx + 1 < out.bridge.schur_trace.len() { "," } else { "" };
+        s.push_str(&format!(
+            "      {{ \"n\": {}, \"active_sites\": {}, \"eliminated_sites\": {}, \"eigenvalue_err\": {}, \"greens_err\": {} }}{}\n",
+            tr.n,
+            tr.active_sites,
+            tr.eliminated_sites,
+            fmt_f64(tr.eigenvalue_err),
+            fmt_f64(tr.greens_err),
+            comma
+        ));
+    }
+    s.push_str("    ],\n");
     s.push_str(&format!("    \"d4_over_z3_advantage_84\": {},\n", fmt_f64(out.bridge.d4_over_z3_advantage_84)));
     s.push_str(&format!("    \"c_aniso_d4_0\": {},\n", fmt_f64(out.bridge.c_aniso_d4_0)));
     s.push_str(&format!("    \"c_aniso_z3_0\": {},\n", fmt_f64(out.bridge.c_aniso_z3_0)));
@@ -3321,8 +3820,11 @@ mod tests {
         assert!(out.li_d4.rohf_scf_residual < 1e-11);
         assert!(out.li_d4.rohf_full_3d_verify_err < 1e-11);
         assert!(out.li_d4.shell_radius_ratio_2s_over_1s > 1.8);
+        assert!(out.li_d4.r_1s_boson > 0.0 && out.li_d4.r_1s_boson < out.li_d4.r_2s_valence);
         assert!(out.li_d4.ie1_li > 0.0 && out.li_d4.ie1_li < out.he_d4.ie1_he);
         assert!(out.li_d4.pauli_stability_gap > 0.0);
+        assert!(out.he_d4.he_r_1s2 > 0.0 && out.he_d4.he_r_1s2 < out.he_d4.he_r_ortho);
+        assert!(out.he_d4.he_r_para > out.he_d4.he_r_1s2);
     }
 
     #[test]
@@ -3331,9 +3833,14 @@ mod tests {
         assert!(out.mol.h2_plus_de > 0.0);
         assert!(out.mol.h2_de > 0.0);
         assert!(out.mol.h2_inner_wall_excess > 0.0);
-        assert!(out.mol.h2_triplet_min_above_2h > 0.0);
+        assert!(out.mol.h2_triplet_min_above_2h_bond_region > 0.0);
         assert!(out.mol.h2_plus_r3_iso_gain > 2.0);
         assert!(out.mol.lanczos_max_residual < 1e-11);
+        for pt in &out.mol.points {
+            assert!(pt.r_mean_sg > 0.0 && pt.r_mean_su > 0.0);
+            assert!(pt.r_mean_singlet > 0.0 && pt.r_mean_triplet > 0.0);
+            assert_eq!(pt.triplet_double_occ, 0.0);
+        }
     }
 
     #[test]
@@ -3342,15 +3849,23 @@ mod tests {
         assert!(out.rad.dipole_z_matrix_elem.abs() > 0.1);
         assert!(out.rad.dipole_x_selection_zero.abs() < 1e-13);
         assert!(out.rad.dipole_y_selection_zero.abs() < 1e-13);
+        assert!((out.rad.g_rad - 0.53 * out.rad.dipole_z_matrix_elem.abs()).abs() < 1e-15);
         assert!(out.rad.max_norm_err_bulk < 1e-13);
         assert!(out.rad.max_energy_err_bulk < 1e-13);
         assert!(out.rad.time_reversal_err_bulk < 1e-13);
         assert!(out.rad.p2_late_peak_bulk < 0.15);
         assert!(out.rad.p2_late_peak_cavity > 0.45);
         assert!(out.rad.revival_suppression_ratio > 3.0);
+        assert!(out.rad.unphased_tree_vs_cavity_max_diff < 1e-13);
+        assert!(out.rad.bulk_vs_detuned_cavity_ratio > 2.0);
 
+        assert_eq!(out.bridge.n_steps, 84);
+        assert_eq!(out.bridge.n_nodes, 85);
         assert_eq!(out.bridge.certified_schur_steps, 5);
         assert_eq!(out.bridge.uncertified_qcd_seam_steps, 5);
         assert_eq!(out.bridge.perturbative_rg_steps, 75);
+        assert_eq!(out.bridge.schur_decimation_steps, 4);
+        assert!(out.bridge.schur_max_eigenvalue_err < 1e-12);
+        assert!(out.bridge.schur_max_greens_err < 1e-12);
     }
 }

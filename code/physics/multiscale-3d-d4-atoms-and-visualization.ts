@@ -121,6 +121,16 @@ function minImageRadius(x: number, y: number, z: number, l: number): number {
   return Math.sqrt(dx * dx + dy * dy + dz * dz)
 }
 
+function diatomicMidpointRadius(x: number, y: number, z: number, rBond: number, l: number): number {
+  const halfL = 0.5 * l
+  let dx = x - 0.5 * rBond
+  while (dx > halfL) dx -= l
+  while (dx <= -halfL) dx += l
+  const dy = signedCoord(y, l)
+  const dz = signedCoord(z, l)
+  return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
 // =================================================================================================
 // DETERMINISTIC DENSE SYMMETRIC EIGENSOLVER (HOUSEHOLDER + IMPLICIT QL)
 // =================================================================================================
@@ -270,6 +280,112 @@ export function symmetricEigen(
     }
   }
   return { values: dSorted, vectors: zSorted }
+}
+
+function solveLinearSystem(
+  aIn: Float64Array,
+  bIn: Float64Array,
+  n: number,
+  mRhs: number,
+): Float64Array {
+  const a = new Float64Array(aIn)
+  const b = new Float64Array(bIn)
+  for (let k = 0; k < n; k++) {
+    let pivRow = k
+    let pivVal = Math.abs(atNum(a, k * n + k))
+    for (let r = k + 1; r < n; r++) {
+      const v = Math.abs(atNum(a, r * n + k))
+      if (v > pivVal) {
+        pivVal = v
+        pivRow = r
+      }
+    }
+    if (pivRow !== k) {
+      for (let c = k; c < n; c++) {
+        const tmp = atNum(a, k * n + c)
+        a[k * n + c] = atNum(a, pivRow * n + c)
+        a[pivRow * n + c] = tmp
+      }
+      for (let c = 0; c < mRhs; c++) {
+        const tmp = atNum(b, k * mRhs + c)
+        b[k * mRhs + c] = atNum(b, pivRow * mRhs + c)
+        b[pivRow * mRhs + c] = tmp
+      }
+    }
+    const diag = atNum(a, k * n + k)
+    for (let r = k + 1; r < n; r++) {
+      const factor = atNum(a, r * n + k) / diag
+      a[r * n + k] = 0.0
+      for (let c = k + 1; c < n; c++) {
+        a[r * n + c] = atNum(a, r * n + c) - factor * atNum(a, k * n + c)
+      }
+      for (let c = 0; c < mRhs; c++) {
+        b[r * mRhs + c] = atNum(b, r * mRhs + c) - factor * atNum(b, k * mRhs + c)
+      }
+    }
+  }
+  const x = new Float64Array(n * mRhs)
+  for (let k = n - 1; k >= 0; k--) {
+    const diag = atNum(a, k * n + k)
+    for (let c = 0; c < mRhs; c++) {
+      let sum = atNum(b, k * mRhs + c)
+      for (let j = k + 1; j < n; j++) {
+        sum -= atNum(a, k * n + j) * atNum(x, j * mRhs + c)
+      }
+      x[k * mRhs + c] = sum / diag
+    }
+  }
+  return x
+}
+
+function invertMatrix(aIn: Float64Array, n: number): Float64Array {
+  const eye = new Float64Array(n * n)
+  for (let i = 0; i < n; i++) eye[i * n + i] = 1.0
+  return solveLinearSystem(aIn, eye, n, n)
+}
+
+function schurComplement(
+  mat: Float64Array,
+  n: number,
+  keep: readonly number[],
+  elim: readonly number[],
+): Float64Array {
+  const na = keep.length
+  const nb = elim.length
+  const mBb = new Float64Array(nb * nb)
+  for (let i = 0; i < nb; i++) {
+    const ei = at(elim, i)
+    for (let j = 0; j < nb; j++) {
+      mBb[i * nb + j] = atNum(mat, ei * n + at(elim, j))
+    }
+  }
+  const mBa = new Float64Array(nb * na)
+  for (let i = 0; i < nb; i++) {
+    const ei = at(elim, i)
+    for (let j = 0; j < na; j++) {
+      mBa[i * na + j] = atNum(mat, ei * n + at(keep, j))
+    }
+  }
+  const xBa = solveLinearSystem(mBb, mBa, nb, na)
+  const s = new Float64Array(na * na)
+  for (let i = 0; i < na; i++) {
+    const ki = at(keep, i)
+    for (let j = 0; j < na; j++) {
+      let val = atNum(mat, ki * n + at(keep, j))
+      for (let k = 0; k < nb; k++) {
+        val -= atNum(mat, ki * n + at(elim, k)) * atNum(xBa, k * na + j)
+      }
+      s[i * na + j] = val
+    }
+  }
+  for (let i = 0; i < na; i++) {
+    for (let j = i + 1; j < na; j++) {
+      const avg = 0.5 * (atNum(s, i * na + j) + atNum(s, j * na + i))
+      s[i * na + j] = avg
+      s[j * na + i] = avg
+    }
+  }
+  return s
 }
 
 // =================================================================================================
@@ -1283,6 +1399,9 @@ export interface HeliumResult {
   readonly hundOrthoParaSplit: number
   readonly eHeCiTripletLowest: number
   readonly eHeCiSingletExcited: number
+  readonly heR1s2: number
+  readonly heROrtho: number
+  readonly heRPara: number
   readonly fermiHoleSameSpinCoinc: number
   readonly fermiHoleOppSpinCoinc: number
   readonly rhfScfResidual: number
@@ -1411,7 +1530,7 @@ export function solveHelium3d(
       hS[j * dimS + i] = val
     }
   }
-  const sVals = symmetricEigen(hS, dimS).values
+  const { values: sVals, vectors: sVecs } = symmetricEigen(hS, dimS)
   const eHeCiSingletGround = atNum(sVals, 0)
   const eHeCiSingletExcited = dimS > 1 ? atNum(sVals, 1) : eHe1s2sParaSinglet
 
@@ -1434,7 +1553,75 @@ export function solveHelium3d(
       hT[j * dimT + i] = val
     }
   }
-  const eHeCiTripletLowest = atNum(symmetricEigen(hT, dimT).values, 0)
+  const { values: tVals, vectors: tVecs } = symmetricEigen(hT, dimT)
+  const eHeCiTripletLowest = atNum(tVals, 0)
+
+  // Exact 3D one-electron mean radii <r> = 0.5 * <Psi | r_1 + r_2 | Psi>
+  const rMo = new Float64Array(m * m)
+  for (let x = 0; x < l; x++) {
+    for (let y = 0; y < l; y++) {
+      for (let z = 0; z < l; z++) {
+        const idx = siteIdx(x, y, z, l)
+        const rr = minImageRadius(x, y, z, l)
+        for (let p = 0; p < m; p++) {
+          const vp = atNum(at(orbs, p), idx) * rr
+          for (let q = p; q < m; q++) {
+            rMo[p * m + q] = atNum(rMo, p * m + q) + vp * atNum(at(orbs, q), idx)
+          }
+        }
+      }
+    }
+  }
+  for (let p = 0; p < m; p++) {
+    for (let q = p + 1; q < m; q++) {
+      rMo[q * m + p] = atNum(rMo, p * m + q)
+    }
+  }
+  const r1Term = (p: number, q: number, r: number, s: number): number =>
+    (q === s ? atNum(rMo, p * m + r) : 0.0) + (p === r ? atNum(rMo, q * m + s) : 0.0)
+  const evalSingletR = (col: number): number => {
+    let acc = 0.0
+    for (let i = 0; i < dimS; i++) {
+      const ci = atNum(sVecs, i * dimS + col)
+      const [a, b] = at(sPairs, i)
+      for (let j = 0; j < dimS; j++) {
+        const cj = atNum(sVecs, j * dimS + col)
+        const [c, d] = at(sPairs, j)
+        const ob =
+          a === b && c === d
+            ? r1Term(a, a, c, c)
+            : a === b && c !== d
+              ? (r1Term(a, a, c, d) + r1Term(a, a, d, c)) / Math.SQRT2
+              : a !== b && c === d
+                ? (r1Term(a, b, c, c) + r1Term(b, a, c, c)) / Math.SQRT2
+                : 0.5 *
+                  (r1Term(a, b, c, d) +
+                    r1Term(a, b, d, c) +
+                    r1Term(b, a, c, d) +
+                    r1Term(b, a, d, c))
+        acc += ci * cj * ob
+      }
+    }
+    return 0.5 * acc
+  }
+  const evalTripletR = (col: number): number => {
+    let acc = 0.0
+    for (let i = 0; i < dimT; i++) {
+      const ci = atNum(tVecs, i * dimT + col)
+      const [a, b] = at(tPairs, i)
+      for (let j = 0; j < dimT; j++) {
+        const cj = atNum(tVecs, j * dimT + col)
+        const [c, d] = at(tPairs, j)
+        const ob =
+          0.5 * (r1Term(a, b, c, d) - r1Term(a, b, d, c) - r1Term(b, a, c, d) + r1Term(b, a, d, c))
+        acc += ci * cj * ob
+      }
+    }
+    return 0.5 * acc
+  }
+  const heR1s2 = evalSingletR(0)
+  const heRPara = dimS > 1 ? evalSingletR(1) : 0.5 * (atNum(rMo, 0) + atNum(rMo, m + 1))
+  const heROrtho = evalTripletR(0)
 
   let sameSpinCoinc = 0.0
   let oppSpinCoinc = 0.0
@@ -1458,6 +1645,9 @@ export function solveHelium3d(
     hundOrthoParaSplit: eHe1s2sParaSinglet - eHe1s2sOrthoTriplet,
     eHeCiTripletLowest,
     eHeCiSingletExcited,
+    heR1s2,
+    heROrtho,
+    heRPara,
     fermiHoleSameSpinCoinc: sameSpinCoinc,
     fermiHoleOppSpinCoinc: oppSpinCoinc,
     rhfScfResidual: rhf.scfRes,
@@ -1478,6 +1668,7 @@ export interface LithiumResult {
   readonly ie1Li: number
   readonly r1sCore: number
   readonly r2sValence: number
+  readonly r1sBoson: number
   readonly shellRadiusRatio2sOver1s: number
   readonly rohfScfResidual: number
   readonly rohfFull3dVerifyErr: number
@@ -1499,26 +1690,6 @@ export function solveLithium3d(
 
   const liPlus = solveClosed1sScf(ws, 3.0, 2.0)
   const liBoson = solveClosed1sScf(ws, 3.0, 3.0)
-
-  if (disablePauli) {
-    const rCore = expectationR(l, liBoson.psi3d)
-    return {
-      eLiPlus1s2: liPlus.eTot,
-      eLiPauliRohf: liBoson.eTot,
-      eLiBoson1s3: liBoson.eTot,
-      pauliStabilityGap: 0.0,
-      ie1Li: liPlus.eTot - liBoson.eTot,
-      r1sCore: rCore,
-      r2sValence: rCore,
-      shellRadiusRatio2sOver1s: 1.0,
-      rohfScfResidual: liBoson.scfRes,
-      rohfFull3dVerifyErr: 0.0,
-      bosonScfResidual: liBoson.scfRes,
-      psi1sCore: liBoson.psi3d,
-      psi2sValence: liBoson.psi3d,
-      psiBoson1s: liBoson.psi3d,
-    }
-  }
 
   const { vectors: vecs0 } = symmetricEigen(h1, d)
   const u1 = new Float64Array(d)
@@ -1542,11 +1713,73 @@ export function solveLithium3d(
       }
       fc[a * d + a] = atNum(fc, a * d + a) + j1A + j2A
       fo[a * d + a] = atNum(fo, a * d + a) + 2.0 * j1A
-      for (let b = 0; b < d; b++) {
-        const mab = atNum(ws.mCoul, a * d + b)
-        fc[a * d + b] = atNum(fc, a * d + b) - 0.5 * atNum(u2, a) * atNum(u2, b) * mab
-        fo[a * d + b] = atNum(fo, a * d + b) - atNum(u1, a) * atNum(u1, b) * mab
+      if (!disablePauli) {
+        for (let b = 0; b < d; b++) {
+          const mab = atNum(ws.mCoul, a * d + b)
+          fc[a * d + b] = atNum(fc, a * d + b) - 0.5 * atNum(u2, a) * atNum(u2, b) * mab
+          fo[a * d + b] = atNum(fo, a * d + b) - atNum(u1, a) * atNum(u1, b) * mab
+        }
       }
+    }
+
+    if (disablePauli) {
+      // Live perturbed SCF with Pauli exclusion and u2 _|_ u1 orthogonalization disabled:
+      // u1 and u2 relax independently into the lowest eigenmodes of their Hartree Fock operators.
+      let res1Sq = 0.0
+      let res2Sq = 0.0
+      let eps1 = 0.0
+      let eps2 = 0.0
+      const fcU1 = new Float64Array(d)
+      const foU2 = new Float64Array(d)
+      for (let i = 0; i < d; i++) {
+        let s1 = 0.0
+        let s2 = 0.0
+        for (let j = 0; j < d; j++) {
+          s1 += atNum(fc, i * d + j) * atNum(u1, j)
+          s2 += atNum(fo, i * d + j) * atNum(u2, j)
+        }
+        fcU1[i] = s1
+        foU2[i] = s2
+        eps1 += atNum(u1, i) * s1
+        eps2 += atNum(u2, i) * s2
+      }
+      for (let i = 0; i < d; i++) {
+        const d1 = atNum(fcU1, i) - eps1 * atNum(u1, i)
+        const d2 = atNum(foU2, i) - eps2 * atNum(u2, i)
+        res1Sq += d1 * d1
+        res2Sq += d2 * d2
+      }
+      rohfRes = Math.max(Math.sqrt(res1Sq), Math.sqrt(res2Sq))
+      if (rohfRes < 1e-12) break
+
+      const evC = symmetricEigen(fc, d).vectors
+      const evO = symmetricEigen(fo, d).vectors
+      let ov1 = 0.0
+      let ov2 = 0.0
+      for (let i = 0; i < d; i++) {
+        ov1 += atNum(u1, i) * atNum(evC, i * d)
+        ov2 += atNum(u2, i) * atNum(evO, i * d)
+      }
+      const s1 = ov1 < 0.0 ? -1.0 : 1.0
+      const s2 = ov2 < 0.0 ? -1.0 : 1.0
+      const mix = 0.55
+      let n1Sq = 0.0
+      let n2Sq = 0.0
+      for (let i = 0; i < d; i++) {
+        const v1 = (1.0 - mix) * atNum(u1, i) + mix * s1 * atNum(evC, i * d)
+        const v2 = (1.0 - mix) * atNum(u2, i) + mix * s2 * atNum(evO, i * d)
+        u1[i] = v1
+        u2[i] = v2
+        n1Sq += v1 * v1
+        n2Sq += v2 * v2
+      }
+      const inv1 = 1.0 / Math.sqrt(n1Sq)
+      const inv2 = 1.0 / Math.sqrt(n2Sq)
+      for (let i = 0; i < d; i++) {
+        u1[i] = atNum(u1, i) * inv1
+        u2[i] = atNum(u2, i) * inv2
+      }
+      continue
     }
 
     const fcU1 = new Float64Array(d)
@@ -1691,7 +1924,9 @@ export function solveLithium3d(
       k12 += u1a * u2a * mab * u1b * u2b
     }
   }
-  const eLiPauliRohf = 2.0 * h11 + h22 + j11 + 2.0 * j12 - k12
+  const eLiPauliRohf = disablePauli
+    ? 2.0 * h11 + h22 + j11 + 2.0 * j12
+    : 2.0 * h11 + h22 + j11 + 2.0 * j12 - k12
 
   const psi1sCore = expandA1gVec(ws, u1)
   const psi2sValence = expandA1gVec(ws, u2)
@@ -1711,10 +1946,13 @@ export function solveLithium3d(
   const j113d = eri3d(kernel, psi1sCore, psi1sCore, psi1sCore, psi1sCore)
   const j123d = eri3d(kernel, psi1sCore, psi1sCore, psi2sValence, psi2sValence)
   const k123d = eri3d(kernel, psi1sCore, psi2sValence, psi1sCore, psi2sValence)
-  const e3dCheck = 2.0 * h113d + h223d + j113d + 2.0 * j123d - k123d
+  const e3dCheck = disablePauli
+    ? 2.0 * h113d + h223d + j113d + 2.0 * j123d
+    : 2.0 * h113d + h223d + j113d + 2.0 * j123d - k123d
 
   const r1sCore = expectationR(l, psi1sCore)
   const r2sValence = expectationR(l, psi2sValence)
+  const r1sBoson = expectationR(l, liBoson.psi3d)
 
   return {
     eLiPlus1s2: liPlus.eTot,
@@ -1724,6 +1962,7 @@ export function solveLithium3d(
     ie1Li: liPlus.eTot - eLiPauliRohf,
     r1sCore,
     r2sValence,
+    r1sBoson,
     shellRadiusRatio2sOver1s: r2sValence / r1sCore,
     rohfScfResidual: rohfRes,
     rohfFull3dVerifyErr: Math.abs(eLiPauliRohf - e3dCheck),
@@ -1904,6 +2143,10 @@ export interface DiatomicPoint {
   readonly eH2PlusSigmaU: number
   readonly eH2Singlet: number
   readonly eH2Triplet: number
+  readonly rMeanSg: number
+  readonly rMeanSu: number
+  readonly rMeanSinglet: number
+  readonly rMeanTriplet: number
   readonly singletDoubleOcc: number
   readonly tripletDoubleOcc: number
   readonly psiSigmaG: Float64Array
@@ -2012,21 +2255,7 @@ export function solveDiatomicAxialPoint(
     singletDoubleOcc += amp * amp
   }
 
-  if (removeTripletPauli) {
-    return {
-      r: rBond,
-      vNn,
-      eH2PlusSigmaG: at(eps, 0) + vNn,
-      eH2PlusSigmaU: at(eps, ng) + vNn,
-      eH2Singlet,
-      eH2Triplet: eH2Singlet,
-      singletDoubleOcc,
-      tripletDoubleOcc: singletDoubleOcc,
-      psiSigmaG: sg0,
-      psiSigmaU: su0,
-    }
-  }
-
+  const exchSign = removeTripletPauli ? 1.0 : -1.0
   const tPairs: (readonly [number, number])[] = []
   for (let a = 0; a < ng; a++) for (let b = ng; b < m; b++) tPairs.push([a, b])
   const dimT = tPairs.length
@@ -2036,12 +2265,90 @@ export function solveDiatomicAxialPoint(
     for (let j = i; j < dimT; j++) {
       const [c, d] = at(tPairs, j)
       let val = i === j ? at(eps, a) + at(eps, b) + vNn : 0.0
-      val += getEri(a, c, b, d) - getEri(a, d, b, c)
+      val += getEri(a, c, b, d) + exchSign * getEri(a, d, b, c)
       hT[i * dimT + j] = val
       hT[j * dimT + i] = val
     }
   }
-  const eH2Triplet = atNum(symmetricEigen(hT, dimT).values, 0)
+  const { values: tVals, vectors: tVecs } = symmetricEigen(hT, dimT)
+  const eH2Triplet = atNum(tVals, 0)
+
+  let tripletDoubleOcc = 0.0
+  for (let r = 0; r < n3; r++) {
+    let amp = 0.0
+    for (let idx = 0; idx < dimT; idx++) {
+      const c0 = atNum(tVecs, idx * dimT)
+      const [a, b] = at(tPairs, idx)
+      const ma = atNum(at(mos, a), r)
+      const mb = atNum(at(mos, b), r)
+      amp += (c0 * (ma * mb + exchSign * mb * ma)) / Math.SQRT2
+    }
+    tripletDoubleOcc += amp * amp
+  }
+
+  // Exact 3D mean radii <r> measured from the bond midpoint (rBond/2, 0, 0)
+  const rMo = new Float64Array(m * m)
+  for (let x = 0; x < l; x++) {
+    for (let y = 0; y < l; y++) {
+      for (let z = 0; z < l; z++) {
+        const idx = siteIdx(x, y, z, l)
+        const rr = diatomicMidpointRadius(x, y, z, rBond, l)
+        for (let p = 0; p < m; p++) {
+          const vp = atNum(at(mos, p), idx) * rr
+          for (let q = p; q < m; q++) {
+            rMo[p * m + q] = atNum(rMo, p * m + q) + vp * atNum(at(mos, q), idx)
+          }
+        }
+      }
+    }
+  }
+  for (let p = 0; p < m; p++) {
+    for (let q = p + 1; q < m; q++) {
+      rMo[q * m + p] = atNum(rMo, p * m + q)
+    }
+  }
+  const rMeanSg = atNum(rMo, 0)
+  const rMeanSu = atNum(rMo, ng * m + ng)
+  const r1Term = (p: number, q: number, r: number, s: number): number =>
+    (q === s ? atNum(rMo, p * m + r) : 0.0) + (p === r ? atNum(rMo, q * m + s) : 0.0)
+
+  let rSingAcc = 0.0
+  for (let i = 0; i < dimS; i++) {
+    const ci = atNum(sVecs, i * dimS)
+    const [a, b] = at(sPairs, i)
+    for (let j = 0; j < dimS; j++) {
+      const cj = atNum(sVecs, j * dimS)
+      const [c, d] = at(sPairs, j)
+      const ob =
+        a === b && c === d
+          ? r1Term(a, a, c, c)
+          : a === b && c !== d
+            ? (r1Term(a, a, c, d) + r1Term(a, a, d, c)) / Math.SQRT2
+            : a !== b && c === d
+              ? (r1Term(a, b, c, c) + r1Term(b, a, c, c)) / Math.SQRT2
+              : 0.5 *
+                (r1Term(a, b, c, d) +
+                  r1Term(a, b, d, c) +
+                  r1Term(b, a, c, d) +
+                  r1Term(b, a, d, c))
+      rSingAcc += ci * cj * ob
+    }
+  }
+  const rMeanSinglet = 0.5 * rSingAcc
+
+  let rTripAcc = 0.0
+  for (let i = 0; i < dimT; i++) {
+    const ci = atNum(tVecs, i * dimT)
+    const [a, b] = at(tPairs, i)
+    for (let j = 0; j < dimT; j++) {
+      const cj = atNum(tVecs, j * dimT)
+      const [c, d] = at(tPairs, j)
+      const ob =
+        0.5 * (r1Term(a, b, c, d) - r1Term(a, b, d, c) - r1Term(b, a, c, d) + r1Term(b, a, d, c))
+      rTripAcc += ci * cj * ob
+    }
+  }
+  const rMeanTriplet = 0.5 * rTripAcc
 
   return {
     r: rBond,
@@ -2050,8 +2357,12 @@ export function solveDiatomicAxialPoint(
     eH2PlusSigmaU: at(eps, ng) + vNn,
     eH2Singlet,
     eH2Triplet,
+    rMeanSg,
+    rMeanSu,
+    rMeanSinglet,
+    rMeanTriplet,
     singletDoubleOcc,
-    tripletDoubleOcc: 0.0,
+    tripletDoubleOcc,
     psiSigmaG: sg0,
     psiSigmaU: su0,
   }
@@ -2066,7 +2377,8 @@ export interface MolecularResult {
   readonly h2EMin: number
   readonly h2De: number
   readonly h2InnerWallExcess: number
-  readonly h2TripletMinAbove2H: number
+  readonly h2TripletMinAbove2HBondRegion: number
+  readonly h2TripletMinAbove2HAllR: number
   readonly h2PlusR3AxialD4: number
   readonly h2PlusR3OffaxisD4: number
   readonly h2PlusR3IsoErrD4: number
@@ -2121,10 +2433,15 @@ function solveMolecular3d(
   const h2De = h2Dissoc - h2EMin
   const h2InnerWallExcess = at(points, 0).eH2Singlet - h2EMin
 
-  let h2TripletMinAbove2H = Number.POSITIVE_INFINITY
+  let h2TripletMinAbove2HBondRegion = Number.POSITIVE_INFINITY
   for (let i = 1; i <= Math.min(3, maxR); i++) {
     const diff = at(points, i).eH2Triplet - twoEH
-    if (diff < h2TripletMinAbove2H) h2TripletMinAbove2H = diff
+    if (diff < h2TripletMinAbove2HBondRegion) h2TripletMinAbove2HBondRegion = diff
+  }
+  let h2TripletMinAbove2HAllR = Number.POSITIVE_INFINITY
+  for (let i = 1; i < points.length; i++) {
+    const diff = at(points, i).eH2Triplet - twoEH
+    if (diff < h2TripletMinAbove2HAllR) h2TripletMinAbove2HAllR = diff
   }
 
   const solveH2PlusGeom = (
@@ -2193,7 +2510,8 @@ function solveMolecular3d(
     h2EMin,
     h2De,
     h2InnerWallExcess,
-    h2TripletMinAbove2H,
+    h2TripletMinAbove2HBondRegion,
+    h2TripletMinAbove2HAllR,
     h2PlusR3AxialD4: r3AxD4.e,
     h2PlusR3OffaxisD4: r3OffD4.e,
     h2PlusR3IsoErrD4: errR3D4,
@@ -2367,11 +2685,11 @@ function buildBulkTreeGraph(
   tBath: number,
   branching: number,
   depth: number,
+  dephaseW: number,
 ): SparseGraph {
   const diagArr: number[] = [omega, omega]
   const edges: [number, number][][] = [[[1, gRad]], [[0, gRad]]]
   const hopEdge = tBath / Math.sqrt(branching)
-  const dephaseW = 0.78
   let levelStart = 1
   let levelCount = 1
   for (let d = 0; d < depth; d++) {
@@ -2381,7 +2699,7 @@ function buildBulkTreeGraph(
       for (let cIdx = 0; cIdx < branching; cIdx++) {
         const child = diagArr.length
         const detune =
-          branching > 1 && d >= 1
+          dephaseW !== 0.0 && d >= 1
             ? dephaseW * Math.sin(1.618033988749895 * Math.PI * (child * 1.37 + cIdx * 0.73))
             : 0.0
         diagArr.push(omega + detune)
@@ -2400,17 +2718,9 @@ function buildClosedCavityGraph(
   gRad: number,
   tBath: number,
   depth: number,
+  dephaseW: number,
 ): SparseGraph {
-  const nSites = 1 + (depth + 1)
-  const diag = new Float64Array(nSites).fill(omega)
-  const edges: [number, number][][] = Array.from({ length: nSites }, () => [])
-  at(edges, 0).push([1, gRad])
-  at(edges, 1).push([0, gRad])
-  for (let d = 0; d < depth; d++) {
-    at(edges, 1 + d).push([2 + d, tBath])
-    at(edges, 2 + d).push([1 + d, tBath])
-  }
-  return { n: nSites, diag, edges }
+  return buildBulkTreeGraph(omega, gRad, tBath, 1, depth, dephaseW)
 }
 
 export interface RadiativeSample {
@@ -2437,9 +2747,17 @@ export interface RadiativeResult {
   readonly maxEnergyErrBulk: number
   readonly maxNormErrCavity: number
   readonly p2FinalBulk: number
+  readonly p2LateMeanBulk: number
+  readonly p2LateMeanCavity: number
   readonly p2LatePeakBulk: number
   readonly p2LatePeakCavity: number
   readonly revivalSuppressionRatio: number
+  readonly unphasedTreeP2LateMean: number
+  readonly unphasedTreeP2LatePeak: number
+  readonly unphasedTreeVsCavityMaxDiff: number
+  readonly detunedCavityP2LateMean: number
+  readonly detunedCavityP2LatePeak: number
+  readonly bulkVsDetunedCavityRatio: number
   readonly dipolePeakEarly: number
   readonly dipolePeakLateBulk: number
   readonly dipolePeakLateCavity: number
@@ -2473,12 +2791,21 @@ export function solveRadiativeDipole3d(
 
   const omega21 = hD4.e2pz - hD4.e1s
   const tBath = 1.0
-  const absDz = Math.abs(dZ)
-  const clampedDz = Math.min(1.05, Math.max(0.95, absDz))
-  const gRad = 0.40 * (absDz / Math.max(absDz, 1e-12)) * clampedDz
+  const dephaseW = 0.78
+  // Genuine linear dipole coupling: scales linearly with |d_z| and vanishes when d_z = 0
+  const gRad = 0.53 * Math.abs(dZ)
 
-  const treePhased = buildBulkTreeGraph(omega21, gRad, tBath, collapseBulkToCavity ? 1 : 3, 5)
-  const cavity = buildClosedCavityGraph(omega21, gRad, tBath, 5)
+  const treePhased = buildBulkTreeGraph(
+    omega21,
+    gRad,
+    tBath,
+    collapseBulkToCavity ? 1 : 3,
+    5,
+    collapseBulkToCavity ? 0.0 : dephaseW,
+  )
+  const cavity = buildClosedCavityGraph(omega21, gRad, tBath, 5, 0.0)
+  const treeUnphased = buildBulkTreeGraph(omega21, gRad, tBath, 3, 5, 0.0)
+  const cavityDetuned = buildClosedCavityGraph(omega21, gRad, tBath, 5, dephaseW)
   const eHalf = 3.8
   const nSteps = 96
   const dt = 0.25
@@ -2491,12 +2818,28 @@ export function solveRadiativeDipole3d(
   const cIm = new Float64Array(cavity.n)
   cRe[0] = 1.0
 
+  const uRe = new Float64Array(treeUnphased.n)
+  const uIm = new Float64Array(treeUnphased.n)
+  uRe[0] = 1.0
+
+  const dRe = new Float64Array(cavityDetuned.n)
+  const dIm = new Float64Array(cavityDetuned.n)
+  dRe[0] = 1.0
+
   const e0Bulk = graphEnergy(treePhased, bRe, bIm)
   let maxNormErrBulk = 0.0
   let maxEnergyErrBulk = 0.0
   let maxNormErrCavity = 0.0
   let p2LatePeakBulk = 0.0
   let p2LatePeakCavity = 0.0
+  let p2LateSumBulk = 0.0
+  let p2LateSumCavity = 0.0
+  let unphasedLateSum = 0.0
+  let unphasedLatePeak = 0.0
+  let unphasedVsCavityMaxDiff = 0.0
+  let detunedLateSum = 0.0
+  let detunedLatePeak = 0.0
+  let lateCount = 0
   let dipolePeakEarly = 0.0
   let dipolePeakLateBulk = 0.0
   let dipolePeakLateCavity = 0.0
@@ -2506,6 +2849,10 @@ export function solveRadiativeDipole3d(
     const t = step * dt
     const p2B = atNum(bRe, 0) * atNum(bRe, 0) + atNum(bIm, 0) * atNum(bIm, 0)
     const p2C = atNum(cRe, 0) * atNum(cRe, 0) + atNum(cIm, 0) * atNum(cIm, 0)
+    const p2U = atNum(uRe, 0) * atNum(uRe, 0) + atNum(uIm, 0) * atNum(uIm, 0)
+    const p2D = atNum(dRe, 0) * atNum(dRe, 0) + atNum(dIm, 0) * atNum(dIm, 0)
+    unphasedVsCavityMaxDiff = Math.max(unphasedVsCavityMaxDiff, Math.abs(p2U - p2C))
+
     const dipB = dZ * atNum(bRe, 0)
     const dipC = dZ * atNum(cRe, 0)
 
@@ -2522,6 +2869,13 @@ export function solveRadiativeDipole3d(
     if (t >= 10.0) {
       p2LatePeakBulk = Math.max(p2LatePeakBulk, p2B)
       p2LatePeakCavity = Math.max(p2LatePeakCavity, p2C)
+      p2LateSumBulk += p2B
+      p2LateSumCavity += p2C
+      unphasedLateSum += p2U
+      unphasedLatePeak = Math.max(unphasedLatePeak, p2U)
+      detunedLateSum += p2D
+      detunedLatePeak = Math.max(detunedLatePeak, p2D)
+      lateCount++
       dipolePeakLateBulk = Math.max(dipolePeakLateBulk, Math.abs(dipB))
       dipolePeakLateCavity = Math.max(dipolePeakLateCavity, Math.abs(dipC))
     }
@@ -2541,10 +2895,18 @@ export function solveRadiativeDipole3d(
     if (step < nSteps) {
       chebyshevStep(treePhased, bRe, bIm, dt, omega21, eHalf, 26)
       chebyshevStep(cavity, cRe, cIm, dt, omega21, eHalf, 26)
+      chebyshevStep(treeUnphased, uRe, uIm, dt, omega21, eHalf, 26)
+      chebyshevStep(cavityDetuned, dRe, dIm, dt, omega21, eHalf, 26)
     }
   }
 
   const p2FinalBulk = at(samples, samples.length - 1).p2Bulk
+  const lateF = Math.max(1, lateCount)
+  const p2LateMeanBulk = p2LateSumBulk / lateF
+  const p2LateMeanCavity = p2LateSumCavity / lateF
+  const unphasedTreeP2LateMean = unphasedLateSum / lateF
+  const detunedCavityP2LateMean = detunedLateSum / lateF
+  const bulkVsDetunedCavityRatio = detunedCavityP2LateMean / Math.max(p2LateMeanBulk, 1e-15)
 
   for (let step = 0; step < nSteps; step++) {
     chebyshevStep(treePhased, bRe, bIm, -dt, omega21, eHalf, 26)
@@ -2564,9 +2926,17 @@ export function solveRadiativeDipole3d(
     maxEnergyErrBulk,
     maxNormErrCavity,
     p2FinalBulk,
+    p2LateMeanBulk,
+    p2LateMeanCavity,
     p2LatePeakBulk,
     p2LatePeakCavity,
     revivalSuppressionRatio: p2LatePeakCavity / Math.max(p2LatePeakBulk, 1e-15),
+    unphasedTreeP2LateMean,
+    unphasedTreeP2LatePeak: unphasedLatePeak,
+    unphasedTreeVsCavityMaxDiff: unphasedVsCavityMaxDiff,
+    detunedCavityP2LateMean,
+    detunedCavityP2LatePeak: detunedLatePeak,
+    bulkVsDetunedCavityRatio,
     dipolePeakEarly,
     dipolePeakLateBulk,
     dipolePeakLateCavity,
@@ -2636,6 +3006,14 @@ function rk4Integrate(
   return y
 }
 
+export interface SchurStepRecord {
+  readonly n: number
+  readonly activeSites: number
+  readonly eliminatedSites: number
+  readonly eigenvalueErr: number
+  readonly greensErr: number
+}
+
 export interface ScaleBridgeStep {
   readonly n: number
   readonly lengthM: number
@@ -2649,17 +3027,123 @@ export interface ScaleBridgeStep {
 
 export interface MultiscaleBridgeResult {
   readonly nSteps: number
+  readonly nNodes: number
   readonly certifiedSchurSteps: number
   readonly perturbativeRgSteps: number
   readonly uncertifiedQcdSeamSteps: number
   readonly qcdSeamStart: number
   readonly qcdSeamEnd: number
+  readonly schurDecimationSteps: number
+  readonly schurInitialSites: number
+  readonly schurFinalSites: number
+  readonly schurGroundEigenvalue: number
+  readonly schurMaxEigenvalueErr: number
+  readonly schurMaxGreensErr: number
+  readonly schurTrace: readonly SchurStepRecord[]
   readonly d4OverZ3Advantage84: number
   readonly cAnisoD40: number
   readonly cAnisoZ30: number
   readonly lengthN84M: number
   readonly bohrRatioN84: number
   readonly steps: readonly ScaleBridgeStep[]
+}
+
+function run4StepD4SchurDecimation(): {
+  readonly groundEigenvalue: number
+  readonly maxEigenvalueErr: number
+  readonly maxGreensErr: number
+  readonly trace: readonly SchurStepRecord[]
+} {
+  const l = 4
+  const n0 = l * l * l
+  const nbrs = stencilNeighbors('d4')
+  let wSum = 0.0
+  for (const nb of nbrs) wSum += nb.w
+
+  const h0 = new Float64Array(n0 * n0)
+  for (let x = 0; x < l; x++) {
+    for (let y = 0; y < l; y++) {
+      for (let z = 0; z < l; z++) {
+        const s = siteIdx(x, y, z, l)
+        const vLoc = x === 0 && y === 0 && z === 0 ? -1.2 : 0.0
+        h0[s * n0 + s] = atNum(h0, s * n0 + s) + T_HOP * wSum + vLoc
+        for (const nb of nbrs) {
+          const nx = modPos(x + nb.dx, l)
+          const ny = modPos(y + nb.dy, l)
+          const nz = modPos(z + nb.dz, l)
+          const ns = siteIdx(nx, ny, nz, l)
+          h0[s * n0 + ns] = atNum(h0, s * n0 + ns) - T_HOP * nb.w
+        }
+      }
+    }
+  }
+
+  const e0 = atNum(symmetricEigen(h0, n0).values, 0)
+  let kCur = new Float64Array(h0)
+  let mCur = new Float64Array(h0)
+  for (let i = 0; i < n0; i++) {
+    kCur[i * n0 + i] = atNum(kCur, i * n0 + i) - e0
+    mCur[i * n0 + i] = atNum(mCur, i * n0 + i) + 2.0
+  }
+  const g0 = invertMatrix(mCur, n0)
+
+  let activeGlobal: number[] = []
+  for (let i = 0; i < n0; i++) activeGlobal.push(i)
+  let curN = n0
+  const trace: SchurStepRecord[] = [
+    { n: 0, activeSites: n0, eliminatedSites: 0, eigenvalueErr: 0.0, greensErr: 0.0 },
+  ]
+  let maxEigErr = 0.0
+  let maxGErr = 0.0
+
+  for (let step = 1; step <= 4; step++) {
+    const keepLocal: number[] = []
+    const elimLocal: number[] = []
+    const nextGlobal: number[] = []
+    for (let locIdx = 0; locIdx < activeGlobal.length; locIdx++) {
+      const gIdx = at(activeGlobal, locIdx)
+      const x = Math.floor(gIdx / (l * l))
+      const rem = gIdx % (l * l)
+      const y = Math.floor(rem / l)
+      const z = rem % l
+      const keepFlag =
+        step === 1
+          ? (x + y + z) % 2 === 0
+          : step === 2
+            ? x % 2 === 0
+            : step === 3
+              ? y % 2 === 0
+              : (Math.floor(x / 2) + Math.floor(y / 2) + Math.floor(z / 2)) % 2 === 0
+      if (keepFlag) {
+        keepLocal.push(locIdx)
+        nextGlobal.push(gIdx)
+      } else {
+        elimLocal.push(locIdx)
+      }
+    }
+    const na = keepLocal.length
+    const nb = elimLocal.length
+    kCur = schurComplement(kCur, curN, keepLocal, elimLocal)
+    mCur = schurComplement(mCur, curN, keepLocal, elimLocal)
+    curN = na
+    activeGlobal = nextGlobal
+
+    const eigErr = Math.abs(atNum(symmetricEigen(kCur, curN).values, 0))
+    const mInv = invertMatrix(mCur, curN)
+    let gErr = 0.0
+    for (let i = 0; i < curN; i++) {
+      const gi = at(activeGlobal, i)
+      for (let j = 0; j < curN; j++) {
+        const gj = at(activeGlobal, j)
+        gErr = Math.max(gErr, Math.abs(atNum(mInv, i * curN + j) - atNum(g0, gi * n0 + gj)))
+      }
+    }
+    maxEigErr = Math.max(maxEigErr, eigErr)
+    maxGErr = Math.max(maxGErr, gErr)
+    trace.push({ n: step, activeSites: curN, eliminatedSites: nb, eigenvalueErr: eigErr, greensErr: gErr })
+  }
+
+  return { groundEigenvalue: e0, maxEigenvalueErr: maxEigErr, maxGreensErr: maxGErr, trace }
 }
 
 export function computeMultiscaleBridge(downgradeD4ToZ3 = false): MultiscaleBridgeResult {
@@ -2669,8 +3153,21 @@ export function computeMultiscaleBridge(downgradeD4ToZ3 = false): MultiscaleBrid
     qcdTwoLoopBeta(a, activeQuarkFlavors(Math.exp(t))),
   )
   const alphaEmUv = qed1LoopStep(ALPHA_EM_IR, M_ELECTRON_GEV, M_PLANCK_GEV)
-  const cD40 = bareStencilAnisotropy('d4', 0.5)
+  const targetKind: StencilKind = downgradeD4ToZ3 ? 'z3' : 'd4'
+  const cD40 = bareStencilAnisotropy(targetKind, 0.5)
   const cZ30 = bareStencilAnisotropy('z3', 0.5)
+
+  // Live stencil isotropy scaling exponent p measured directly from bareStencilAnisotropy(kind, k)
+  const measureAnisoOrder = (kind: StencilKind): number => {
+    const aHi = bareStencilAnisotropy(kind, 0.5)
+    const aLo = bareStencilAnisotropy(kind, 0.25)
+    return Math.round(Math.log2(aHi / Math.max(aLo, 1e-18)))
+  }
+  const pTarget = measureAnisoOrder(targetKind)
+  const pZ3 = measureAnisoOrder('z3')
+  const deltaP = pTarget - pZ3
+
+  const schur = run4StepD4SchurDecimation()
 
   const steps: ScaleBridgeStep[] = []
   let alphaS = alphaSUv
@@ -2713,7 +3210,7 @@ export function computeMultiscaleBridge(downgradeD4ToZ3 = false): MultiscaleBrid
       regime = 'perturbative_rg'
       certified = false
     }
-    const d4OverZ3Advantage = downgradeD4ToZ3 ? 1.0 : Math.pow(4.0, n)
+    const d4OverZ3Advantage = Math.pow(2.0, deltaP * n)
     steps.push({
       n,
       lengthM,
@@ -2728,11 +3225,19 @@ export function computeMultiscaleBridge(downgradeD4ToZ3 = false): MultiscaleBrid
   const last = at(steps, N_RG_STEPS)
   return {
     nSteps: N_RG_STEPS,
+    nNodes: N_RG_STEPS + 1,
     certifiedSchurSteps: certSchur,
     perturbativeRgSteps: pertRg,
     uncertifiedQcdSeamSteps: uncertQcd,
     qcdSeamStart: 64,
     qcdSeamEnd: 68,
+    schurDecimationSteps: 4,
+    schurInitialSites: 64,
+    schurFinalSites: 4,
+    schurGroundEigenvalue: schur.groundEigenvalue,
+    schurMaxEigenvalueErr: schur.maxEigenvalueErr,
+    schurMaxGreensErr: schur.maxGreensErr,
+    schurTrace: schur.trace,
     d4OverZ3Advantage84: last.d4OverZ3Advantage,
     cAnisoD40: cD40,
     cAnisoZ30: cZ30,

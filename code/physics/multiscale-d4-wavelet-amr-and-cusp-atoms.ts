@@ -4,8 +4,10 @@
 // Part 1: 3-level nested 3D D_4 conservative finite-volume AMR Gauss-Poisson solver (h = 4, 2, 1,
 //         1,408 active leaf DOFs vs 32,768 uniform fine -> 23.27x spatial DOF compression) with
 //         exact Berger-Colella symmetric flux refluxing (< 1e-13 Gauss conservation across L2, L1,
-//         L0 shells), non-refluxed naive ghost-interpolation control (33.3% Gauss violation),
-//         exact 32^3 DST-I reference comparison, and D_4 vs Z^3 rotational isotropy audit.
+//         L0 shells and < 1e-14 max per-cell divergence residual), unconfounded non-refluxed
+//         control (consistent 2/3 harmonic conductance, measuring composite L1/L0 divergence
+//         violations), exact 32^3 DST-I reference comparison, and D_4 vs Z^3 rotational isotropy
+//         audit across AMR shells and distinct 32^3, 24^3, and 16^3 uniform grids.
 // Part 2: Exact reversible 3-octave 3D wavelet lifting compression (Orthogonal Haar with exact
 //         Parseval L^2 truncation identity + Deslauriers-Dubuc CDF(2, 2) Sweldens lifting with
 //         H^1-conforming smoothness) on 1s, 2s, 2p_z, and H_2 bonding orbitals (< 1e-15 inverse
@@ -532,14 +534,13 @@ export function buildAmrGraphWithBdy(
   amr: AmrHierarchy,
   isD4: boolean,
   freeSpaceCoulomb: boolean,
-  cfScaleOverride?: number,
 ): { readonly graph: AmrGraph; readonly bdyRhs: Float64Array } {
   const n = amr.cells.length
   const offsets = isD4 ? D4_OFFSETS : Z3_OFFSETS
   const maps: Map<number, number>[] = Array.from({ length: n }, () => new Map<number, number>())
   const bdy = new Float64Array(n)
   const bdyRhs = new Float64Array(n)
-  const cfScale = cfScaleOverride ?? 2.0 / 3.0
+  const cfScale = 2.0 / 3.0
 
   for (let u = 0; u < n; u++) {
     const cell = at(amr.cells, u)
@@ -757,6 +758,41 @@ function clampIdx(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v))
 }
 
+export function computeCompositeDivErrors(
+  amr: AmrHierarchy,
+  graph: AmrGraph,
+  phi: Float64Array,
+  q: Float64Array,
+): {
+  readonly maxCellDivErr: number
+  readonly l1DivL1Err: number
+  readonly l1DivMaxErr: number
+  readonly l0DivL1Err: number
+} {
+  let maxCellDivErr = 0.0
+  let l1DivL1Err = 0.0
+  let l1DivMaxErr = 0.0
+  let l0DivL1Err = 0.0
+  for (let u = 0; u < amr.cells.length; u++) {
+    let divU = atNum(graph.diag, u) * atNum(phi, u)
+    const idxs = at(graph.adjIdx, u)
+    const vals = at(graph.adjVal, u)
+    for (let k = 0; k < idxs.length; k++) {
+      divU -= atNum(vals, k) * atNum(phi, atNum(idxs, k))
+    }
+    const err = Math.abs(divU - atNum(q, u))
+    if (err > maxCellDivErr) maxCellDivErr = err
+    const lv = at(amr.cells, u).level
+    if (lv === 1) {
+      l1DivL1Err += err
+      if (err > l1DivMaxErr) l1DivMaxErr = err
+    } else if (lv === 0) {
+      l0DivL1Err += err
+    }
+  }
+  return { maxCellDivErr, l1DivL1Err, l1DivMaxErr, l0DivL1Err }
+}
+
 export function solveNonRefluxedControl(amr: AmrHierarchy, isD4: boolean): Float64Array {
   const offsets = isD4 ? D4_OFFSETS : Z3_OFFSETS
   const qPatch = new Float64Array(512)
@@ -773,7 +809,7 @@ export function solveNonRefluxedControl(amr: AmrHierarchy, isD4: boolean): Float
     const cix = clampIdx(Math.floor((px + 16.0) / 4.0), 0, 7)
     const ciy = clampIdx(Math.floor((py + 16.0) / 4.0), 0, 7)
     const ciz = clampIdx(Math.floor((pz + 16.0) / 4.0), 0, 7)
-    return [atNum(phiL0Full, (cix * 8 + ciy) * 8 + ciz), 1.0]
+    return [atNum(phiL0Full, (cix * 8 + ciy) * 8 + ciz), 2.0 / 3.0]
   })
   const phiL2Full = solvePatchWithGhost(1.0, qPatch, offsets, (gx, gy, gz) => {
     const px = -4.0 + (gx + 0.5) * 1.0
@@ -782,7 +818,7 @@ export function solveNonRefluxedControl(amr: AmrHierarchy, isD4: boolean): Float
     const cix = clampIdx(Math.floor((px + 8.0) / 2.0), 0, 7)
     const ciy = clampIdx(Math.floor((py + 8.0) / 2.0), 0, 7)
     const ciz = clampIdx(Math.floor((pz + 8.0) / 2.0), 0, 7)
-    return [atNum(phiL1Full, (cix * 8 + ciy) * 8 + ciz), 1.0]
+    return [atNum(phiL1Full, (cix * 8 + ciy) * 8 + ciz), 2.0 / 3.0]
   })
 
   const phiNaive = new Float64Array(amr.cells.length)
@@ -826,12 +862,10 @@ export interface Part1Result {
   readonly z3FluxErrL2: number
   readonly z3FluxErrL1: number
   readonly z3FluxErrL0: number
-  readonly nonRefluxedFluxL2: number
-  readonly nonRefluxedFluxL1: number
-  readonly nonRefluxedFluxL0: number
-  readonly nonRefluxedErrL2: number
-  readonly nonRefluxedErrL1: number
-  readonly nonRefluxedErrL0: number
+  readonly refluxedMaxCellDivErr: number
+  readonly nonRefluxedL1DivL1Err: number
+  readonly nonRefluxedL1DivMaxErr: number
+  readonly nonRefluxedL0DivL1Err: number
   readonly uniformFineD4GaussResidual: number
   readonly uniformFineZ3GaussResidual: number
   readonly corePhiUniformFine: number
@@ -851,15 +885,15 @@ export interface Part1Result {
   readonly isoL0D4Spread: number
   readonly isoL0Z3Spread: number
   readonly isoL0D4Advantage: number
-  readonly isoUnif32R26D4Spread: number
-  readonly isoUnif32R26Z3Spread: number
-  readonly isoUnif32R26D4Advantage: number
-  readonly isoScaleH2D4Spread: number
-  readonly isoScaleH2Z3Spread: number
-  readonly isoScaleH2D4Advantage: number
-  readonly isoScaleH4D4Spread: number
-  readonly isoScaleH4Z3Spread: number
-  readonly isoScaleH4D4Advantage: number
+  readonly isoUniform32D4Spread: number
+  readonly isoUniform32Z3Spread: number
+  readonly isoUniform32D4Advantage: number
+  readonly isoUniform24D4Spread: number
+  readonly isoUniform24Z3Spread: number
+  readonly isoUniform24D4Advantage: number
+  readonly isoUniform16D4Spread: number
+  readonly isoUniform16Z3Spread: number
+  readonly isoUniform16D4Advantage: number
 }
 
 export function runPart1AmrGaussPoisson(): Part1Result {
@@ -885,8 +919,9 @@ export function runPart1AmrGaussPoisson(): Part1Result {
   const fD4 = computeShellFluxes(amr, gD4, solD4.phi)
   const fZ3 = computeShellFluxes(amr, gZ3, solZ3.phi)
 
+  const refluxedDiv = computeCompositeDivErrors(amr, gD4, solD4.phi, qAmr)
   const phiNaive = solveNonRefluxedControl(amr, true)
-  const fNr = computeShellFluxes(amr, gD4, phiNaive)
+  const nonRefluxedDiv = computeCompositeDivErrors(amr, gD4, phiNaive, qAmr)
 
   const q32 = new Float64Array(32 * 32 * 32)
   for (let ix = 15; ix <= 16; ix++) {
@@ -984,8 +1019,22 @@ export function runPart1AmrGaussPoisson(): Part1Result {
 
   const idxUA = (18 * 32 + 16) * 32 + 16
   const idxUB = (17 * 32 + 17) * 32 + 17
-  const isoUD4 = relSpread(atNum(phi32D4, idxUA), atNum(phi32D4, idxUB))
-  const isoUZ3 = relSpread(atNum(phi32Z3, idxUA), atNum(phi32Z3, idxUB))
+  const isoU32D4 = relSpread(atNum(phi32D4, idxUA), atNum(phi32D4, idxUB))
+  const isoU32Z3 = relSpread(atNum(phi32Z3, idxUA), atNum(phi32Z3, idxUB))
+
+  const q24 = new Float64Array(24 * 24 * 24)
+  for (let ix = 11; ix <= 12; ix++) {
+    for (let iy = 11; iy <= 12; iy++) {
+      for (let iz = 11; iz <= 12; iz++) q24[(ix * 24 + iy) * 24 + iz] = 0.125
+    }
+  }
+  const h24 = L_PHYS / 24.0
+  const phi24D4 = solveUniformPoissonDst1(q24, 24, h24, true)
+  const phi24Z3 = solveUniformPoissonDst1(q24, 24, h24, false)
+  const idx24A = (14 * 24 + 12) * 24 + 12
+  const idx24B = (13 * 24 + 13) * 24 + 13
+  const isoU24D4 = relSpread(atNum(phi24D4, idx24A), atNum(phi24D4, idx24B))
+  const isoU24Z3 = relSpread(atNum(phi24Z3, idx24A), atNum(phi24Z3, idx24B))
 
   const q16 = new Float64Array(16 * 16 * 16)
   for (let ix = 7; ix <= 8; ix++) {
@@ -993,17 +1042,12 @@ export function runPart1AmrGaussPoisson(): Part1Result {
       for (let iz = 7; iz <= 8; iz++) q16[(ix * 16 + iy) * 16 + iz] = 0.125
     }
   }
-  const phi16H2D4 = solveUniformPoissonDst1(q16, 16, 2.0, true)
-  const phi16H2Z3 = solveUniformPoissonDst1(q16, 16, 2.0, false)
+  const phi16D4 = solveUniformPoissonDst1(q16, 16, 2.0, true)
+  const phi16Z3 = solveUniformPoissonDst1(q16, 16, 2.0, false)
   const idx16A = (10 * 16 + 8) * 16 + 8
   const idx16B = (9 * 16 + 9) * 16 + 9
-  const isoH2D4 = relSpread(atNum(phi16H2D4, idx16A), atNum(phi16H2D4, idx16B))
-  const isoH2Z3 = relSpread(atNum(phi16H2Z3, idx16A), atNum(phi16H2Z3, idx16B))
-
-  const phi16H4D4 = solveUniformPoissonDst1(q16, 16, 4.0, true)
-  const phi16H4Z3 = solveUniformPoissonDst1(q16, 16, 4.0, false)
-  const isoH4D4 = relSpread(atNum(phi16H4D4, idx16A), atNum(phi16H4D4, idx16B))
-  const isoH4Z3 = relSpread(atNum(phi16H4Z3, idx16A), atNum(phi16H4Z3, idx16B))
+  const isoU16D4 = relSpread(atNum(phi16D4, idx16A), atNum(phi16D4, idx16B))
+  const isoU16Z3 = relSpread(atNum(phi16Z3, idx16A), atNum(phi16Z3, idx16B))
 
   return {
     amrActiveDofs: amr.cells.length,
@@ -1027,12 +1071,10 @@ export function runPart1AmrGaussPoisson(): Part1Result {
     z3FluxErrL2: Math.abs(fZ3.fluxL2 - qTotal),
     z3FluxErrL1: Math.abs(fZ3.fluxL1 - qTotal),
     z3FluxErrL0: Math.abs(fZ3.fluxL0 - qTotal),
-    nonRefluxedFluxL2: fNr.fluxL2,
-    nonRefluxedFluxL1: fNr.fluxL1,
-    nonRefluxedFluxL0: fNr.fluxL0,
-    nonRefluxedErrL2: Math.abs(fNr.fluxL2 - qTotal),
-    nonRefluxedErrL1: Math.abs(fNr.fluxL1 - qTotal),
-    nonRefluxedErrL0: Math.abs(fNr.fluxL0 - qTotal),
+    refluxedMaxCellDivErr: refluxedDiv.maxCellDivErr,
+    nonRefluxedL1DivL1Err: nonRefluxedDiv.l1DivL1Err,
+    nonRefluxedL1DivMaxErr: nonRefluxedDiv.l1DivMaxErr,
+    nonRefluxedL0DivL1Err: nonRefluxedDiv.l0DivL1Err,
     uniformFineD4GaussResidual: unifD4Res,
     uniformFineZ3GaussResidual: unifZ3Res,
     corePhiUniformFine: corePhiUnif,
@@ -1052,15 +1094,15 @@ export function runPart1AmrGaussPoisson(): Part1Result {
     isoL0D4Spread: isoL0D4,
     isoL0Z3Spread: isoL0Z3,
     isoL0D4Advantage: isoL0Z3 / Math.max(isoL0D4, 1e-30),
-    isoUnif32R26D4Spread: isoUD4,
-    isoUnif32R26Z3Spread: isoUZ3,
-    isoUnif32R26D4Advantage: isoUZ3 / Math.max(isoUD4, 1e-30),
-    isoScaleH2D4Spread: isoH2D4,
-    isoScaleH2Z3Spread: isoH2Z3,
-    isoScaleH2D4Advantage: isoH2Z3 / Math.max(isoH2D4, 1e-30),
-    isoScaleH4D4Spread: isoH4D4,
-    isoScaleH4Z3Spread: isoH4Z3,
-    isoScaleH4D4Advantage: isoH4Z3 / Math.max(isoH4D4, 1e-30),
+    isoUniform32D4Spread: isoU32D4,
+    isoUniform32Z3Spread: isoU32Z3,
+    isoUniform32D4Advantage: isoU32Z3 / Math.max(isoU32D4, 1e-30),
+    isoUniform24D4Spread: isoU24D4,
+    isoUniform24Z3Spread: isoU24Z3,
+    isoUniform24D4Advantage: isoU24Z3 / Math.max(isoU24D4, 1e-30),
+    isoUniform16D4Spread: isoU16D4,
+    isoUniform16Z3Spread: isoU16Z3,
+    isoUniform16D4Advantage: isoU16Z3 / Math.max(isoU16D4, 1e-30),
   }
 }
 
@@ -1144,7 +1186,7 @@ function dd221dFwd(line: Float64Array, len: number, sc: WaveletScratch): void {
   }
 }
 
-function dd221dInv(line: Float64Array, len: number, sc: WaveletScratch, signBug = false): void {
+function dd221dInv(line: Float64Array, len: number, sc: WaveletScratch): void {
   const half = len >> 1
   const s2 = Math.SQRT2
   const s = sc.t1
@@ -1155,10 +1197,9 @@ function dd221dInv(line: Float64Array, len: number, sc: WaveletScratch, signBug 
     s[k] = atNum(line, k) / s2
     d[k] = atNum(line, half + k) * s2
   }
-  const updSign = signBug ? 0.25 : -0.25
   for (let k = 0; k < half; k++) {
     const dPrev = k > 0 ? atNum(d, k - 1) : atNum(d, 0)
-    e[k] = atNum(s, k) + updSign * (dPrev + atNum(d, k))
+    e[k] = atNum(s, k) - 0.25 * (dPrev + atNum(d, k))
   }
   for (let k = 0; k < half; k++) {
     const eNext = k + 1 < half ? atNum(e, k + 1) : atNum(e, k)
@@ -1216,7 +1257,6 @@ export function wavelet3dInv(
   n: number,
   levels: number,
   useDd22: boolean,
-  dd22SignBug = false,
 ): Float64Array {
   const out = new Float64Array(coeffs)
   const sc = makeWaveletScratch(n)
@@ -1232,7 +1272,7 @@ export function wavelet3dInv(
     for (let y = 0; y < cur; y++) {
       for (let z = 0; z < cur; z++) {
         for (let x = 0; x < cur; x++) buf[x] = atNum(out, (x * n + y) * n + z)
-        if (useDd22) dd221dInv(buf, cur, sc, dd22SignBug)
+        if (useDd22) dd221dInv(buf, cur, sc)
         else haar1dInv(buf, cur, sc)
         for (let x = 0; x < cur; x++) out[(x * n + y) * n + z] = atNum(buf, x)
       }
@@ -1240,7 +1280,7 @@ export function wavelet3dInv(
     for (let x = 0; x < cur; x++) {
       for (let z = 0; z < cur; z++) {
         for (let y = 0; y < cur; y++) buf[y] = atNum(out, (x * n + y) * n + z)
-        if (useDd22) dd221dInv(buf, cur, sc, dd22SignBug)
+        if (useDd22) dd221dInv(buf, cur, sc)
         else haar1dInv(buf, cur, sc)
         for (let y = 0; y < cur; y++) out[(x * n + y) * n + z] = atNum(buf, y)
       }
@@ -1249,7 +1289,7 @@ export function wavelet3dInv(
       for (let y = 0; y < cur; y++) {
         const base = (x * n + y) * n
         for (let z = 0; z < cur; z++) buf[z] = atNum(out, base + z)
-        if (useDd22) dd221dInv(buf, cur, sc, dd22SignBug)
+        if (useDd22) dd221dInv(buf, cur, sc)
         else haar1dInv(buf, cur, sc)
         for (let z = 0; z < cur; z++) out[base + z] = atNum(buf, z)
       }
@@ -1320,6 +1360,7 @@ export interface Part2Result {
   readonly maxHaarInvLinfErr: number
   readonly maxDd22InvLinfErr: number
   readonly maxHaarParsevalErr: number
+  readonly maxHaarParsevalTruncErr: number
   readonly orbitals: readonly OrbitalWaveletResult[]
 }
 
@@ -1361,6 +1402,7 @@ export function runPart2WaveletCompression(smoke: boolean): Part2Result {
   let maxHaarInv = 0.0
   let maxDd22Inv = 0.0
   let maxParseval = 0.0
+  let maxParsevalTrunc = 0.0
   const coarseN = n >> octaves
   const half = n >> 1
 
@@ -1500,6 +1542,7 @@ export function runPart2WaveletCompression(smoke: boolean): Part2Result {
         haarL2Sq += d * d
       }
       const parsevalIdErr = Math.abs(haarL2Sq - discardedSq)
+      if (parsevalIdErr > maxParsevalTrunc) maxParsevalTrunc = parsevalIdErr
 
       const cdT = new Float64Array(total)
       for (let j = 0; j < kKeep; j++) {
@@ -1545,6 +1588,7 @@ export function runPart2WaveletCompression(smoke: boolean): Part2Result {
     maxHaarInvLinfErr: maxHaarInv,
     maxDd22InvLinfErr: maxDd22Inv,
     maxHaarParsevalErr: maxParseval,
+    maxHaarParsevalTruncErr: maxParsevalTrunc,
     orbitals,
   }
 }
@@ -1591,7 +1635,7 @@ function applyHFineFull(psi: Float64Array, vPot: Float64Array): Float64Array {
   return out
 }
 
-function rayleighFull(
+export function rayleighFull(
   psi: Float64Array,
   vPot: Float64Array,
 ): { readonly e: number; readonly residual: number } {
@@ -1690,7 +1734,7 @@ function orbitNodesAndSigns(sector: SymSector, x: number, y: number, z: number):
   return res
 }
 
-interface SparseVec {
+export interface SparseVec {
   readonly idxs: Int32Array
   readonly vals: Float64Array
 }
@@ -1836,33 +1880,43 @@ function generateAmrBasisNodes(
   return { reps, fullDofs: activeFull.size }
 }
 
+export function buildVariationalAmrBasis(
+  sector: SymSector,
+  maxLevel: number,
+  zNuc: number | null,
+): { readonly basis: readonly SparseVec[]; readonly fullDofs: number } {
+  const { reps, fullDofs } = generateAmrBasisNodes(sector, maxLevel, zNuc)
+  const total = N_FINE * N_FINE * N_FINE
+  const workV = new Float64Array(total)
+  const touched: number[] = []
+  const basis: SparseVec[] = []
+  for (const rep of reps) {
+    const v = buildSymQ1BasisVec(sector, rep.x, rep.y, rep.z, rep.h, workV, touched)
+    if (v !== null) basis.push(v)
+  }
+  return { basis, fullDofs }
+}
+
 export function solveVariationalAmrSector(
   sector: SymSector,
   maxLevel: number,
   zNuc: number | null,
   vPot: Float64Array,
   nEigs: number,
-  kineticSignBug = false,
 ): {
   readonly vals: readonly number[]
   readonly fullDofs: number
   readonly reducedDim: number
   readonly rayleighLiftErr: number
 } {
-  const { reps, fullDofs } = generateAmrBasisNodes(sector, maxLevel, zNuc)
+  const { basis, fullDofs } = buildVariationalAmrBasis(sector, maxLevel, zNuc)
   const total = N_FINE * N_FINE * N_FINE
   const workV = new Float64Array(total)
   const workHv = new Float64Array(total)
   const touchedHv: number[] = []
-  const basis: SparseVec[] = []
-  for (const rep of reps) {
-    const v = buildSymQ1BasisVec(sector, rep.x, rep.y, rep.z, rep.h, workV, touchedHv)
-    if (v !== null) basis.push(v)
-  }
   const m = basis.length
   const hSub = new Float64Array(m * m)
   const mSub = new Float64Array(m * m)
-  const offSign = kineticSignBug ? 0.5 : -0.5
 
   for (let a = 0; a < m; a++) {
     const ba = at(basis, a)
@@ -1885,7 +1939,7 @@ export function solveVariationalAmrSector(
         if (nx >= 0 && nx < N_FINE && ny >= 0 && ny < N_FINE && nz >= 0 && nz < N_FINE) {
           const nidx = (nx * N_FINE + ny) * N_FINE + nz
           if (atNum(workHv, nidx) === 0.0) touchedHv.push(nidx)
-          workHv[nidx] = atNum(workHv, nidx) + offSign * off.w * val
+          workHv[nidx] = atNum(workHv, nidx) - 0.5 * off.w * val
         }
       }
     }

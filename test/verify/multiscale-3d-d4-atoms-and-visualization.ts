@@ -42,6 +42,10 @@ const RUST_FULL_JSON_PATH = resolve(
   REPO_ROOT,
   'code/compute/physics/multiscale-3d-d4-atoms-rust/results-full.json',
 )
+const RUST_SMOKE_JSON_PATH = resolve(
+  REPO_ROOT,
+  'code/compute/physics/multiscale-3d-d4-atoms-rust/results-smoke.json',
+)
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 4_500
@@ -136,6 +140,11 @@ interface RustPayload {
     readonly z3_e_1s: number
     readonly z3_e_3dz2: number
     readonly z3_e_3dxy: number
+    readonly z3_r_1s: number
+    readonly z3_r_2s: number
+    readonly z3_r_2p: number
+    readonly z3_r_3dz2: number
+    readonly z3_r_3dxy: number
     readonly z3_crystal_field_3d_split: number
     readonly crystal_field_suppression_gain: number
   }
@@ -152,6 +161,9 @@ interface RustPayload {
     readonly hund_ortho_para_split: number
     readonly e_he_ci_triplet_lowest: number
     readonly e_he_ci_singlet_excited: number
+    readonly he_r_1s2: number
+    readonly he_r_ortho: number
+    readonly he_r_para: number
     readonly fermi_hole_same_spin_coinc: number
     readonly fermi_hole_opp_spin_coinc: number
     readonly rhf_scf_residual: number
@@ -164,6 +176,7 @@ interface RustPayload {
     readonly ie1_li: number
     readonly r_1s_core: number
     readonly r_2s_valence: number
+    readonly r_1s_boson: number
     readonly shell_radius_ratio_2s_over_1s: number
     readonly rohf_scf_residual: number
     readonly rohf_full_3d_verify_err: number
@@ -177,7 +190,8 @@ interface RustPayload {
     readonly h2_e_min: number
     readonly h2_de: number
     readonly h2_inner_wall_excess: number
-    readonly h2_triplet_min_above_2h: number
+    readonly h2_triplet_min_above_2h_bond_region: number
+    readonly h2_triplet_min_above_2h_all_r: number
     readonly h2_plus_r3_axial_d4: number
     readonly h2_plus_r3_offaxis_d4: number
     readonly h2_plus_r3_iso_err_d4: number
@@ -200,6 +214,10 @@ interface RustPayload {
       readonly e_h2_plus_sigma_u: number
       readonly e_h2_singlet: number
       readonly e_h2_triplet: number
+      readonly r_mean_sg: number
+      readonly r_mean_su: number
+      readonly r_mean_singlet: number
+      readonly r_mean_triplet: number
       readonly singlet_double_occ: number
       readonly triplet_double_occ: number
     }[]
@@ -216,9 +234,17 @@ interface RustPayload {
     readonly max_energy_err_bulk: number
     readonly max_norm_err_cavity: number
     readonly p2_final_bulk: number
+    readonly p2_late_mean_bulk: number
+    readonly p2_late_mean_cavity: number
     readonly p2_late_peak_bulk: number
     readonly p2_late_peak_cavity: number
     readonly revival_suppression_ratio: number
+    readonly unphased_tree_p2_late_mean: number
+    readonly unphased_tree_p2_late_peak: number
+    readonly unphased_tree_vs_cavity_max_diff: number
+    readonly detuned_cavity_p2_late_mean: number
+    readonly detuned_cavity_p2_late_peak: number
+    readonly bulk_vs_detuned_cavity_ratio: number
     readonly dipole_peak_early: number
     readonly dipole_peak_late_bulk: number
     readonly dipole_peak_late_cavity: number
@@ -226,11 +252,18 @@ interface RustPayload {
   }
   readonly multiscale_bridge: {
     readonly n_steps: number
+    readonly n_nodes: number
     readonly certified_schur_steps: number
     readonly perturbative_rg_steps: number
     readonly uncertified_qcd_seam_steps: number
     readonly qcd_seam_start: number
     readonly qcd_seam_end: number
+    readonly schur_decimation_steps: number
+    readonly schur_initial_sites: number
+    readonly schur_final_sites: number
+    readonly schur_ground_eigenvalue: number
+    readonly schur_max_eigenvalue_err: number
+    readonly schur_max_greens_err: number
     readonly d4_over_z3_advantage_84: number
     readonly c_aniso_d4_0: number
     readonly c_aniso_z3_0: number
@@ -254,8 +287,11 @@ interface MockEl {
   textContent: string
   value: string
   className: string
-  readonly width: number
-  readonly height: number
+  disabled: boolean
+  width: number
+  height: number
+  readonly clientWidth: number
+  readonly clientHeight: number
   readonly attrs: Map<string, string>
   readonly listeners: Map<string, ((ev: unknown) => void)[]>
   readonly classList: {
@@ -288,6 +324,7 @@ function makeMockCtx(): Record<string, unknown> {
     save: noop,
     restore: noop,
     setLineDash: noop,
+    setTransform: noop,
     createRadialGradient: () => ({ addColorStop: noop }),
   }
 }
@@ -299,11 +336,12 @@ function auditAndRunPlayground(html: string): {
     readonly getOrbitalHash: (name: string) => string
   }
 } {
-  // Zero external CDN tags
+  // Zero external CDN tags & zero em-dashes
   assert(!/<script[^>]+src\s*=/i.test(html), 'Playground must have 0 external <script src=...>')
   assert(!/<link[^>]+href\s*=\s*["']https?:/i.test(html), 'Playground must have 0 external <link href=http...>')
   assert(!/https?:\/\//i.test(html), 'Playground must contain 0 http:// or https:// URLs')
   assert(!/\bMath\.random\b/.test(html), 'Playground must contain 0 Math.random calls')
+  assert(!html.includes('\u2014'), 'Playground HTML must contain 0 em-dashes')
 
   // Extract inline script and verify syntax via new Function
   const mScript = html.match(/<script>([\s\S]*?)<\/script>/)
@@ -326,13 +364,18 @@ function auditAndRunPlayground(html: string): {
       attrs.set(am[1] ?? '', am[2] ?? '')
     }
     const listeners = new Map<string, ((ev: unknown) => void)[]>()
+    const initW = Number(attrs.get('width') ?? 640)
+    const initH = Number(attrs.get('height') ?? 400)
     const mockEl: MockEl = {
       id,
       textContent: '',
       value: attrs.get('value') ?? '0',
       className: attrs.get('class') ?? '',
-      width: Number(attrs.get('width') ?? 640),
-      height: Number(attrs.get('height') ?? 400),
+      disabled: false,
+      width: initW,
+      height: initH,
+      clientWidth: initW,
+      clientHeight: initH,
       attrs,
       listeners,
       classList: {
@@ -360,6 +403,8 @@ function auditAndRunPlayground(html: string): {
   const sandbox: Record<string, unknown> = {
     console,
     Math,
+    BigInt,
+    Set,
     Number,
     String,
     Object,
@@ -368,7 +413,7 @@ function auditAndRunPlayground(html: string): {
     Int16Array,
     Float32Array,
     Float64Array,
-    window: { addEventListener: () => {} },
+    window: { addEventListener: () => {}, devicePixelRatio: 2 },
     document: {
       getElementById: (id: string) => {
         const found = elements.get(id)
@@ -447,6 +492,9 @@ async function main(): Promise<void> {
     assertClose(h.e2pz, rh.d4_e_2pz, 1e-10, 'H 2pz')
     assertClose(h.e3dz2, rh.d4_e_3dz2, 1e-10, 'H 3dz2')
     assertClose(h.e3dxy, rh.d4_e_3dxy, 1e-10, 'H 3dxy')
+    assertClose(report.hydrogenZ3.r1s, rh.z3_r_1s, 1e-10, 'H Z3 r_1s')
+    assertClose(report.hydrogenZ3.r3dEg, rh.z3_r_3dz2, 1e-10, 'H Z3 r_3dz2')
+    assertClose(report.hydrogenZ3.r3dT2g, rh.z3_r_3dxy, 1e-10, 'H Z3 r_3dxy')
     assertClose(report.crystalFieldSuppressionGain, rh.crystal_field_suppression_gain, 1e-9, '3d CF gain')
     recordGate(
       'M3DA-G2',
@@ -479,8 +527,12 @@ async function main(): Promise<void> {
 
     assertClose(he.eHeCiSingletGround, rhe.e_he_ci_singlet_ground, 1e-10, 'He CI ground')
     assertClose(he.hundOrthoParaSplit, rhe.hund_ortho_para_split, 1e-10, 'He Hund split')
+    assertClose(he.heR1s2, rhe.he_r_1s2, 1e-10, 'He <r> 1s^2')
+    assertClose(he.heROrtho, rhe.he_r_ortho, 1e-10, 'He <r> ortho')
+    assertClose(he.heRPara, rhe.he_r_para, 1e-10, 'He <r> para')
     assertClose(li.eLiPauliRohf, rli.e_li_pauli_rohf, 1e-10, 'Li ROHF')
     assertClose(li.eLiBoson1s3, rli.e_li_boson_1s3, 1e-10, 'Li Boson')
+    assertClose(li.r1sBoson, rli.r_1s_boson, 1e-10, 'Li Boson <r>')
     assertClose(li.shellRadiusRatio2sOver1s, rli.shell_radius_ratio_2s_over_1s, 1e-9, 'Li shell ratio')
     recordGate(
       'M3DA-G3',
@@ -498,7 +550,7 @@ async function main(): Promise<void> {
     assert(m.h2PlusDe > 0.0, `H_2^+ D_e=${m.h2PlusDe}`)
     assert(m.h2De > 0.0, `H_2 D_e=${m.h2De}`)
     assert(m.h2InnerWallExcess > 0.0, `H_2 inner wall=${m.h2InnerWallExcess}`)
-    assert(m.h2TripletMinAbove2H > 0.0, `H_2 triplet min above 2H=${m.h2TripletMinAbove2H}`)
+    assert(m.h2TripletMinAbove2HBondRegion > 0.0, `H_2 triplet min above 2H (R=1..3)=${m.h2TripletMinAbove2HBondRegion}`)
     assert(m.lanczosMaxResidual < 1e-11, `Lanczos residual=${m.lanczosMaxResidual}`)
     if (!ALLOW_SMOKE) {
       assert(m.h2PlusR3IsoGain > 5.0, `H_2^+ r=3 iso gain=${m.h2PlusR3IsoGain}`)
@@ -507,11 +559,20 @@ async function main(): Promise<void> {
     assertClose(m.h2PlusDe, rm.h2_plus_de, 1e-10, 'H_2^+ D_e')
     assertClose(m.h2De, rm.h2_de, 1e-10, 'H_2 D_e')
     assertClose(m.h2InnerWallExcess, rm.h2_inner_wall_excess, 1e-10, 'H_2 inner wall')
+    assertClose(m.h2TripletMinAbove2HBondRegion, rm.h2_triplet_min_above_2h_bond_region, 1e-10, 'H_2 triplet bond region')
+    assertClose(m.h2TripletMinAbove2HAllR, rm.h2_triplet_min_above_2h_all_r, 1e-10, 'H_2 triplet all R')
     assertClose(m.h2PlusR3IsoGain, rm.h2_plus_r3_iso_gain, 1e-8, 'H_2^+ r=3 iso gain')
     assertClose(m.h2Plus110IsoGain, rm.h2_plus_110_iso_gain, 1e-8, 'H_2^+ (110) iso gain')
     for (let i = 0; i < m.points.length; i++) {
-      assertClose(at(m.points, i).eH2Singlet, at(rm.curve, i).e_h2_singlet, 1e-10, `H2 sing R=${i}`)
-      assertClose(at(m.points, i).eH2Triplet, at(rm.curve, i).e_h2_triplet, 1e-10, `H2 trip R=${i}`)
+      const pTs = at(m.points, i)
+      const pRs = at(rm.curve, i)
+      assertClose(pTs.eH2Singlet, pRs.e_h2_singlet, 1e-10, `H2 sing R=${i}`)
+      assertClose(pTs.eH2Triplet, pRs.e_h2_triplet, 1e-10, `H2 trip R=${i}`)
+      assertClose(pTs.rMeanSg, pRs.r_mean_sg, 1e-10, `H2+ <r> sg R=${i}`)
+      assertClose(pTs.rMeanSu, pRs.r_mean_su, 1e-10, `H2+ <r> su R=${i}`)
+      assertClose(pTs.rMeanSinglet, pRs.r_mean_singlet, 1e-10, `H2 <r> sing R=${i}`)
+      assertClose(pTs.rMeanTriplet, pRs.r_mean_triplet, 1e-10, `H2 <r> trip R=${i}`)
+      assert(pTs.tripletDoubleOcc === 0.0 && pRs.triplet_double_occ === 0.0, `H2 triplet coinc R=${i}`)
     }
     recordGate(
       'M3DA-G4',
@@ -532,22 +593,58 @@ async function main(): Promise<void> {
     assert(Math.abs(r.dipoleZMatrixElem) > 0.2, `d_z=${r.dipoleZMatrixElem}`)
     assert(Math.abs(r.dipoleXSelectionZero) < 1e-13, `d_x=${r.dipoleXSelectionZero}`)
     assert(Math.abs(r.dipoleYSelectionZero) < 1e-13, `d_y=${r.dipoleYSelectionZero}`)
+    assertClose(r.gRad, 0.53 * Math.abs(r.dipoleZMatrixElem), 1e-14, 'Linear g_rad = 0.53 * |d_z|')
     assert(r.maxNormErrBulk < 1e-13, `Norm err=${r.maxNormErrBulk}`)
     assert(r.maxEnergyErrBulk < 1e-13, `Energy err=${r.maxEnergyErrBulk}`)
     assert(r.timeReversalErrBulk < 1e-13, `Rewind err=${r.timeReversalErrBulk}`)
     assert(r.p2LatePeakBulk < 0.12 && r.p2LatePeakCavity > 0.85, 'Bulk decay vs cavity revival')
     assert(r.revivalSuppressionRatio > 8.0, `Revival ratio=${r.revivalSuppressionRatio}`)
+    assert(r.unphasedTreeVsCavityMaxDiff < 1e-13, `Unphased tree collapse err=${r.unphasedTreeVsCavityMaxDiff}`)
+    assert(r.bulkVsDetunedCavityRatio > 15.0, `Bulk vs detuned cavity ratio=${r.bulkVsDetunedCavityRatio}`)
 
     assertClose(r.dipoleZMatrixElem, rr.dipole_z_matrix_elem, 1e-10, 'd_z')
+    assertClose(r.gRad, rr.g_rad, 1e-12, 'g_rad')
     assertClose(r.p2FinalBulk, rr.p2_final_bulk, 1e-10, 'p2 final bulk')
     assertClose(r.revivalSuppressionRatio, rr.revival_suppression_ratio, 1e-9, 'revival ratio')
+    assertClose(r.unphasedTreeP2LateMean, rr.unphased_tree_p2_late_mean, 1e-10, 'unphased tree mean')
+    assertClose(r.detunedCavityP2LateMean, rr.detuned_cavity_p2_late_mean, 1e-10, 'detuned cavity mean')
+    assertClose(r.bulkVsDetunedCavityRatio, rr.bulk_vs_detuned_cavity_ratio, 1e-9, 'bulk vs detuned ratio')
 
-    assert(b.certifiedSchurSteps === 5 && b.uncertifiedQcdSeamSteps === 5 && b.perturbativeRgSteps === 75, '85-node partition')
+    // Confirm results-full.json (L=12) and results-smoke.json (L=8) have genuinely distinct radiative g_rad & revivals
+    if (existsSync(RUST_FULL_JSON_PATH) && existsSync(RUST_SMOKE_JSON_PATH)) {
+      const rFull = JSON.parse(readFileSync(RUST_FULL_JSON_PATH, 'utf8')) as RustPayload
+      const rSmoke = JSON.parse(readFileSync(RUST_SMOKE_JSON_PATH, 'utf8')) as RustPayload
+      assert(
+        Math.abs(rFull.radiative.g_rad - rSmoke.radiative.g_rad) > 1e-3,
+        'Full and smoke g_rad must genuinely differ',
+      )
+      assert(
+        Math.abs(rFull.radiative.revival_suppression_ratio - rSmoke.radiative.revival_suppression_ratio) > 0.5,
+        'Full and smoke revival_suppression_ratio must genuinely differ',
+      )
+    }
+
+    assert(
+      b.nSteps === 84 &&
+        b.nNodes === 85 &&
+        b.certifiedSchurSteps === 5 &&
+        b.uncertifiedQcdSeamSteps === 5 &&
+        b.perturbativeRgSteps === 75,
+      '85-node partition (5 + 5 + 75)',
+    )
+    assert(
+      b.schurDecimationSteps === 4 && b.schurInitialSites === 64 && b.schurFinalSites === 4,
+      'Live 4-step Schur decimation 64 -> 4',
+    )
+    assert(b.schurMaxEigenvalueErr < 1e-12, `Schur eig err=${b.schurMaxEigenvalueErr}`)
+    assert(b.schurMaxGreensErr < 1e-12, `Schur greens err=${b.schurMaxGreensErr}`)
+    assertClose(b.schurGroundEigenvalue, rb.schur_ground_eigenvalue, 1e-12, 'Schur E_0')
+    assert(rb.schur_max_eigenvalue_err < 1e-12 && rb.schur_max_greens_err < 1e-12, 'Rust Schur residuals')
     assertClose(b.d4OverZ3Advantage84, rb.d4_over_z3_advantage_84, 1e38, '4^84 advantage')
     recordGate(
       'M3DA-G5',
-      'Unitary 2p_z <-> 1s dipole decay on b=3, D=5 bulk tree & 84-step multiscale bridge',
-      `d_z=${r.dipoleZMatrixElem.toFixed(4)}, normErr=${r.maxNormErrBulk.toExponential(1)}, bulkPeak=${r.p2LatePeakBulk.toFixed(4)} vs cav=${r.p2LatePeakCavity.toFixed(4)} (${r.revivalSuppressionRatio.toFixed(2)}x), 4^84=${b.d4OverZ3Advantage84.toExponential(3)}`,
+      'Unitary 2p_z <-> 1s dipole decay (with unphased/detuned controls) & 4-step Schur bridge',
+      `g_rad=${r.gRad.toFixed(4)}, bulk/cav=${r.revivalSuppressionRatio.toFixed(2)}x, bulk/detuned=${r.bulkVsDetunedCavityRatio.toFixed(2)}x, unphasedDiff=${r.unphasedTreeVsCavityMaxDiff.toExponential(1)}, schurEigErr=${b.schurMaxEigenvalueErr.toExponential(1)}`,
       t0,
     )
   }
@@ -594,6 +691,34 @@ async function main(): Promise<void> {
 
     // Exercise interactive controls across all 6 scales, species, bond slider, lattice toggle, radiation
     for (let s = 0; s < 6; s++) elements.get(`scale-${s}`)?.click()
+    elements.get('scale-0')?.click()
+    assert(
+      (elements.get('vp-provenance-chip')?.textContent ?? '').includes('Illustrative schematic'),
+      'Scale 1 must show Illustrative schematic provenance chip',
+    )
+    elements.get('scale-slider')?.dispatchInput('2')
+    assert(
+      (elements.get('scale-regime-badge')?.textContent ?? '') === 'exact_schur' &&
+        (elements.get('vp-hud-left')?.textContent ?? '').includes('exact_schur'),
+      'Scale slider n=2 must sync exact_schur across badge and HUD',
+    )
+    elements.get('scale-slider')?.dispatchInput('66')
+    assert(
+      (elements.get('scale-regime-badge')?.textContent ?? '') === 'uncertified_nonperturbative_qcd_seam' &&
+        (elements.get('vp-hud-left')?.textContent ?? '').includes('uncertified_nonperturbative_qcd_seam'),
+      'Scale slider n=66 must sync QCD seam regime across badge and HUD',
+    )
+    elements.get('scale-3')?.click()
+    assert(
+      (elements.get('vp-provenance-chip')?.textContent ?? '').includes('Rust-verified'),
+      'Scale 4 must show Rust-verified provenance chip',
+    )
+    elements.get('sp-h-2s')?.click()
+    assert(
+      elements.get('btn-lat-z3')?.disabled === true &&
+        (elements.get('lattice-note')?.textContent ?? '').includes('D₄ only'),
+      'Non-Z3 species must disable Z3 toggle with honest note',
+    )
     for (const sp of ['sp-h-1s', 'sp-h-3dz2', 'sp-he-ortho', 'sp-li-pauli', 'sp-li-boson', 'sp-h2-sing', 'sp-h2-trip', 'sp-rad']) {
       elements.get(sp)?.click()
     }
@@ -602,13 +727,14 @@ async function main(): Promise<void> {
     elements.get('btn-rad-bulk')?.click()
     elements.get('sp-h2-sing')?.click()
     elements.get('bond-r-slider')?.dispatchInput('2')
+    elements.get('sp-h-1s')?.click()
     elements.get('btn-lat-z3')?.click()
     elements.get('btn-lat-d4')?.click()
     elements.get('btn-plane-xy')?.click()
     elements.get('btn-plane-xz')?.click()
     assert((elements.get('stat-pot-iso')?.textContent ?? '').includes('8.86'), 'Visualizer HUD missing 8.86x isotropy')
 
-    // Verify exact FNV-1a orbital hash parity against results-full.json (and live TS in full mode!)
+    // Verify exact decoded-byte FNV-1a orbital hash parity against results-full.json (and ALL 26/26 live TS in full mode!)
     const rustFull = JSON.parse(readFileSync(RUST_FULL_JSON_PATH, 'utf8')) as RustPayload
     const rustOrbs = rustFull.orbitals_i8_b64 ?? {}
     const orbNames = Object.keys(rustOrbs)
@@ -620,23 +746,53 @@ async function main(): Promise<void> {
     }
     if (!ALLOW_SMOKE) {
       const l = report.latticeSide
-      const tsChecks: readonly (readonly [string, Float64Array])[] = [
+      const tsAll26: (readonly [string, Float64Array])[] = [
         ['h_1s_d4', report.hydrogenD4.psi1s],
+        ['h_1s_z3', report.hydrogenZ3.psi1s],
+        ['h_2s_d4', report.hydrogenD4.psi2s],
         ['h_2pz_d4', report.hydrogenD4.psi2pz],
+        ['h_2px_d4', report.hydrogenD4.psi2px],
         ['h_3dz2_d4', report.hydrogenD4.psi3dz2],
+        ['h_3dz2_z3', report.hydrogenZ3.psi3dz2],
+        ['h_3dxy_d4', report.hydrogenD4.psi3dxy],
+        ['h_3dxy_z3', report.hydrogenZ3.psi3dxy],
+        ['he_1s_d4', report.heliumD4.psi1s],
+        ['he_2s_d4', report.heliumD4.psi2s],
+        ['li_1s_core_d4', report.lithiumD4.psi1sCore],
         ['li_2s_valence_d4', report.lithiumD4.psi2sValence],
-        ['h2_sg_r2', at(report.molecular.points, 2).psiSigmaG],
+        ['li_boson_1s_d4', report.lithiumD4.psiBoson1s],
       ]
-      for (const [name, vec] of tsChecks) {
+      for (const pt of report.molecular.points) {
+        tsAll26.push([`h2_sg_r${pt.r}`, pt.psiSigmaG])
+        tsAll26.push([`h2_su_r${pt.r}`, pt.psiSigmaU])
+      }
+      assert(tsAll26.length === 26, `Expected 26 live TS orbitals, got ${tsAll26.length}`)
+      for (const [name, vec] of tsAll26) {
         const tsHash = quantizeOrbitalCenteredHash(l, vec).fnv1a
         const htmlHash = snapshot.getOrbitalHash(name)
         assert(tsHash === htmlHash, `3-way TS-Rust-HTML orbital hash mismatch on ${name}: ${tsHash} vs ${htmlHash}`)
       }
     }
+
+    // Negative check: corrupting 1 base64 byte of h_1s_d4 MUST fail decoded-byte FNV-1a verification
+    const h1sB64 = rustOrbs['h_1s_d4']?.b64 ?? ''
+    assert(h1sB64.length > 10, 'Missing h_1s_d4 b64 payload')
+    const flipChar = h1sB64[4] === 'A' ? 'B' : 'A'
+    const badB64 = `${h1sB64.slice(0, 4)}${flipChar}${h1sB64.slice(5)}`
+    const corruptedHtml = html.replace(h1sB64, badB64)
+    assert(corruptedHtml !== html, 'Failed to inject 1-byte b64 corruption test')
+    let caughtCorruption = false
+    try {
+      auditAndRunPlayground(corruptedHtml)
+    } catch (err) {
+      if (String(err).includes('FNV-1a mismatch')) caughtCorruption = true
+    }
+    assert(caughtCorruption, 'Corrupting 1 base64 byte MUST fail decoded-byte FNV-1a verification')
+
     recordGate(
       'M3DA-G7',
-      'Standalone zero-CDN 3D visualizer (syntax, mock DOM, 26/26 orbital FNV-1a parity)',
-      `size=${(sizeBytes / 1024).toFixed(1)} KB (< 350 KB), 0 external URLs, 0 Math.random, 26/26 embedded orbitals verified`,
+      'Standalone zero-CDN 3D visualizer (syntax, mock DOM, decoded-byte 26/26 FNV-1a + corruption gate)',
+      `size=${(sizeBytes / 1024).toFixed(1)} KB (< 350 KB), 0 external URLs, 0 em-dashes, 26/26 3-way FNV-1a verified, 1-byte tamper rejected`,
       t0,
     )
   }

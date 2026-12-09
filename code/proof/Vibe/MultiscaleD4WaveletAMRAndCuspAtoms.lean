@@ -20,12 +20,12 @@ import Mathlib.Tactic.Ring
 Scope: Five constructive theorems for 3-level conservative 3D `D_4` Adaptive Mesh Refinement (AMR),
 reversible wavelet lifting compression, and variational nuclear-cusp atomic eigenproblems:
 1. Exact Berger-Colella coarse-fine Gauss-flux telescoping conservation on any symmetric conductance
-   network (`∑_{i ∈ S, j ∉ S} F_{ij} = ∑_{i ∈ S} div_i`) with nonzero defect detection for
-   non-refluxed controls.
+   network (`∑_{i ∈ S, j ∉ S} F_{ij} = ∑_{i ∈ S} div_i`) with exact nonzero Gauss defect under
+   asymmetric single-edge conductance perturbation.
 2. Exact reversible lifting bijectivity (`inv(fwd(x)) = x` and `fwd(inv(y)) = y`) for both
    orthogonal Haar lifting (with exact `L^2` norm preservation `s'^2 + d'^2 = a^2 + b^2`) and
    general Sweldens / Deslauriers-Dubuc `CDF(2, 2)` predict-update lifting (with vanishing detail
-   on linear trends).
+   at interior midpoints on linear trends).
 3. Exact Parseval `L^2` wavelet truncation identity (`||c - c_K||^2 = ∑_{i ∉ K} c_i^2`), monotonic
    nested-support error contraction (`K_1 ⊆ K_2 → err(K_2) ≤ err(K_1)`), and threshold bound.
 4. Exact nested 3D AMR DOF compression formulas (`1408` vs `32768` at `K = 3`, `975` vs `29791`
@@ -72,6 +72,10 @@ def fvDiv {n : ℕ} (G : Fin n → Fin n → ℝ) (φ : Fin n → ℝ) (i : Fin 
 def shellFlux {n : ℕ} (G : Fin n → Fin n → ℝ) (φ : Fin n → ℝ) (S : Finset (Fin n)) : ℝ :=
   ∑ i ∈ S, ∑ j ∈ Sᶜ, fvFlux G φ i j
 
+/-- Asymmetric single-edge conductance perturbation `G'(u, v) = G(u, v) + δ`, leaving `G(v, u)` unchanged. -/
+def perturbEdge {n : ℕ} (G : Fin n → Fin n → ℝ) (u v : Fin n) (δ : ℝ) (i j : Fin n) : ℝ :=
+  if i = u ∧ j = v then G i j + δ else G i j
+
 private theorem mdwa_flux_antisymm {n : ℕ} (G : Fin n → Fin n → ℝ) (φ : Fin n → ℝ)
     (hG : ∀ i j, G i j = G j i) (i j : Fin n) :
     fvFlux G φ i j + fvFlux G φ j i = 0 := by
@@ -108,35 +112,82 @@ On any finite-volume AMR conductance graph with symmetric conductances `G(i, j) 
 1. Every coarse-fine or interior flux edge is strictly antisymmetric (`F(i, j) + F(j, i) = 0`).
 2. All interior fluxes inside any closed shell `S` telescope identically to `0`.
 3. The net Gauss flux leaving `S` equals the exact sum of enclosed cell divergences (`Q_S`).
-4. Any non-refluxed scheme with nonzero interface defect `δ ≠ 0` violates Gauss conservation
-   by `|δ| > 0`.
+4. Perturbing a single interior interface edge asymmetrically (`G'(u, v) = G(u, v) + δ`,
+   `G'(v, u) = G(v, u)` with `u, v ∈ S`, `u ≠ v`, `φ u ≠ φ v`, `δ ≠ 0`) breaks pairwise
+   antisymmetry (`F'(u, v) + F'(v, u) = δ (φ u - φ v)`) and produces a strictly positive
+   Gauss-flux shell conservation defect `|shellFlux G' φ S - ∑ i ∈ S, fvDiv G' φ i| > 0`.
 -/
 theorem thm_mdwa_berger_colella_gauss_flux_conservation {n : ℕ}
     (G : Fin n → Fin n → ℝ) (φ : Fin n → ℝ)
-    (hG : ∀ i j, G i j = G j i) (S : Finset (Fin n)) (δ : ℝ) (hδ : δ ≠ 0) :
+    (hG : ∀ i j, G i j = G j i) (S : Finset (Fin n))
+    (u v : Fin n) (hu : u ∈ S) (hv : v ∈ S) (huv : u ≠ v)
+    (hφ : φ u ≠ φ v) (δ : ℝ) (hδ : δ ≠ 0) :
     (∀ i j, fvFlux G φ i j + fvFlux G φ j i = 0) ∧
     (∑ i ∈ S, ∑ j ∈ S, fvFlux G φ i j = 0) ∧
     (shellFlux G φ S = ∑ i ∈ S, fvDiv G φ i) ∧
-    (|(shellFlux G φ S + δ) - ∑ i ∈ S, fvDiv G φ i| > 0) := by
+    (fvFlux (perturbEdge G u v δ) φ u v + fvFlux (perturbEdge G u v δ) φ v u = δ * (φ u - φ v) ∧
+      |shellFlux (perturbEdge G u v δ) φ S - ∑ i ∈ S, fvDiv (perturbEdge G u v δ) φ i| > 0) := by
   have hanti : ∀ i j, fvFlux G φ i j + fvFlux G φ j i = 0 := mdwa_flux_antisymm G φ hG
   have hint : ∑ i ∈ S, ∑ j ∈ S, fvFlux G φ i j = 0 := mdwa_internal_flux_sum_zero G φ hG S
+  have hsplit_any : ∀ H : Fin n → Fin n → ℝ,
+      (∑ i ∈ S, ∑ j ∈ S, fvFlux H φ i j) + shellFlux H φ S = ∑ i ∈ S, fvDiv H φ i := by
+    intro H
+    unfold shellFlux
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    unfold fvDiv
+    exact Finset.sum_add_sum_compl S (fun j => fvFlux H φ i j)
   have hgauss : shellFlux G φ S = ∑ i ∈ S, fvDiv G φ i := by
-    have hsplit : ∀ i : Fin n,
-        (∑ j ∈ S, fvFlux G φ i j) + (∑ j ∈ Sᶜ, fvFlux G φ i j) = fvDiv G φ i := by
-      intro i
-      unfold fvDiv
-      exact Finset.sum_add_sum_compl S (fun j => fvFlux G φ i j)
-    have hsum : (∑ i ∈ S, ∑ j ∈ S, fvFlux G φ i j) + shellFlux G φ S = ∑ i ∈ S, fvDiv G φ i := by
-      unfold shellFlux
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => hsplit i
+    have hsum := hsplit_any G
     linarith
-  have hdef : |(shellFlux G φ S + δ) - ∑ i ∈ S, fvDiv G φ i| > 0 := by
-    rw [hgauss]
-    have hsimp : (∑ i ∈ S, fvDiv G φ i) + δ - ∑ i ∈ S, fvDiv G φ i = δ := by ring
-    rw [hsimp]
-    exact abs_pos.mpr hδ
-  exact ⟨hanti, hint, hgauss, hdef⟩
+  have hpair :
+      fvFlux (perturbEdge G u v δ) φ u v + fvFlux (perturbEdge G u v δ) φ v u =
+        δ * (φ u - φ v) := by
+    unfold fvFlux perturbEdge
+    have hvu : ¬(v = u ∧ u = v) := fun h => huv h.2
+    simp only [and_self, ↓reduceIte, hvu, hG v u]
+    ring
+  have hpert_eq : ∀ i j : Fin n,
+      fvFlux (perturbEdge G u v δ) φ i j =
+        fvFlux G φ i j + (if i = u ∧ j = v then δ * (φ u - φ v) else 0) := by
+    intro i j
+    unfold fvFlux perturbEdge
+    by_cases h : i = u ∧ j = v
+    · rcases h with ⟨rfl, rfl⟩
+      simp only [and_self, ↓reduceIte]
+      ring
+    · simp only [h, ↓reduceIte, add_zero]
+  have hint_pert :
+      ∑ i ∈ S, ∑ j ∈ S, fvFlux (perturbEdge G u v δ) φ i j = δ * (φ u - φ v) := by
+    have hrewrite :
+        ∑ i ∈ S, ∑ j ∈ S, fvFlux (perturbEdge G u v δ) φ i j =
+          (∑ i ∈ S, ∑ j ∈ S, fvFlux G φ i j) +
+            ∑ i ∈ S, ∑ j ∈ S, (if i = u ∧ j = v then δ * (φ u - φ v) else 0) := by
+      simp_rw [hpert_eq, Finset.sum_add_distrib]
+    have hdelta_sum :
+        ∑ i ∈ S, ∑ j ∈ S, (if i = u ∧ j = v then δ * (φ u - φ v) else 0) =
+          δ * (φ u - φ v) := by
+      have hinner : ∀ i : Fin n,
+          ∑ j ∈ S, (if i = u ∧ j = v then δ * (φ u - φ v) else 0) =
+            if i = u then δ * (φ u - φ v) else 0 := by
+        intro i
+        by_cases hi : i = u
+        · subst hi
+          simp only [true_and, ↓reduceIte, Finset.sum_ite_eq', hv]
+        · simp only [hi, false_and, ↓reduceIte, Finset.sum_const_zero]
+      simp_rw [hinner]
+      simp only [Finset.sum_ite_eq', hu, ↓reduceIte]
+    rw [hrewrite, hint, hdelta_sum, zero_add]
+  have hdef :
+      |shellFlux (perturbEdge G u v δ) φ S - ∑ i ∈ S, fvDiv (perturbEdge G u v δ) φ i| > 0 := by
+    have hsum' := hsplit_any (perturbEdge G u v δ)
+    have hdiff :
+        shellFlux (perturbEdge G u v δ) φ S - ∑ i ∈ S, fvDiv (perturbEdge G u v δ) φ i =
+          -(δ * (φ u - φ v)) := by
+      linarith
+    rw [hdiff]
+    exact abs_pos.mpr (neg_ne_zero.mpr (mul_ne_zero hδ (sub_ne_zero.mpr hφ)))
+  exact ⟨hanti, hint, hgauss, ⟨hpair, hdef⟩⟩
 
 /-! ## Section 2: Exact Reversible Wavelet Lifting Bijectivity and Orthogonal Norm Preservation -/
 
@@ -176,8 +227,8 @@ def sweldensInv {n : ℕ}
    `s'^2 + d'^2 = a^2 + b^2`.
 2. General Sweldens predict-update lifting (encompassing Deslauriers-Dubuc `CDF(2, 2)`) is an
    unconditional two-sided bijection for arbitrary predict/update operators `(P, U)`.
-3. On any linear ramp `x(j) = α + β j`, the Deslauriers-Dubuc midpoint detail vanishes identically:
-   `(α + β (2k + 1)) - ((α + β (2k)) + (α + β (2k + 2))) / 2 = 0`.
+3. On any linear ramp `x(j) = α + β j`, the Deslauriers-Dubuc interior-midpoint detail vanishes
+   identically: `(α + β (2k + 1)) - ((α + β (2k)) + (α + β (2k + 2))) / 2 = 0`.
 -/
 theorem thm_mdwa_reversible_lifting_bijection {n : ℕ}
     (a b s' d' α β k : ℝ)

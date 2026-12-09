@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "wall_ms": 332.080,
+  "wall_ms": 270.130,
   "epistemic_ledger": {
     "tier_a_exact_berger_colella_flux_conservation": true,
     "tier_a_reversible_wavelet_lifting_bijection": true,
@@ -31,12 +31,10 @@
     "z3_flux_err_l2": 4.440892098500626e-16,
     "z3_flux_err_l1": 8.881784197001252e-16,
     "z3_flux_err_l0": 2.220446049250313e-16,
-    "non_refluxed_flux_l2": 6.666666666666763e-1,
-    "non_refluxed_flux_l1": 6.666666666666743e-1,
-    "non_refluxed_flux_l0": 1.000000000000004e0,
-    "non_refluxed_err_l2": 3.333333333333237e-1,
-    "non_refluxed_err_l1": 3.333333333333257e-1,
-    "non_refluxed_err_l0": 4.440892098500626e-15,
+    "refluxed_max_cell_div_err": 2.498001805406602e-16,
+    "non_refluxed_l1_div_l1_err": 1.048371833669419e-1,
+    "non_refluxed_l1_div_max_err": 1.340563287961312e-3,
+    "non_refluxed_l0_div_l1_err": 1.017608723538730e-1,
     "uniform_fine_d4_gauss_residual": 2.914335439641036e-16,
     "uniform_fine_z3_gauss_residual": 3.885780586188048e-16,
     "core_phi_uniform_fine": 9.119877639976481e-2,
@@ -56,15 +54,15 @@
     "iso_l0_d4_spread": 2.140018851947651e-2,
     "iso_l0_z3_spread": 7.737020893670910e-3,
     "iso_l0_d4_advantage": 3.615398474938375e-1,
-    "iso_unif32_r26_d4_spread": 1.967861212981588e-4,
-    "iso_unif32_r26_z3_spread": 4.136000043791194e-2,
-    "iso_unif32_r26_d4_advantage": 2.101774259539661e2,
-    "iso_scale_h2_d4_spread": 2.834470170992848e-4,
-    "iso_scale_h2_z3_spread": 4.818769918205481e-2,
-    "iso_scale_h2_d4_advantage": 1.700060197323431e2,
-    "iso_scale_h4_d4_spread": 2.834470170992848e-4,
-    "iso_scale_h4_z3_spread": 4.818769918205481e-2,
-    "iso_scale_h4_d4_advantage": 1.700060197323431e2
+    "iso_uniform_32_d4_spread": 1.967861212981588e-4,
+    "iso_uniform_32_z3_spread": 4.136000043791194e-2,
+    "iso_uniform_32_d4_advantage": 2.101774259539661e2,
+    "iso_uniform_24_d4_spread": 1.550134646044627e-4,
+    "iso_uniform_24_z3_spread": 4.354038117897023e-2,
+    "iso_uniform_24_d4_advantage": 2.808812853133066e2,
+    "iso_uniform_16_d4_spread": 2.834470170992848e-4,
+    "iso_uniform_16_z3_spread": 4.818769918205481e-2,
+    "iso_uniform_16_d4_advantage": 1.700060197323431e2
   },
   "part2_wavelet_lifting": {
     "grid_n": 16,
@@ -73,6 +71,7 @@
     "max_haar_inv_linf_err": 4.163336342344337e-17,
     "max_dd22_inv_linf_err": 5.551115123125783e-17,
     "max_haar_parseval_err": 6.106226635438361e-15,
+    "max_haar_parseval_trunc_err": 2.185751579730777e-16,
     "orbitals": [
       {
         "name": "1s",
