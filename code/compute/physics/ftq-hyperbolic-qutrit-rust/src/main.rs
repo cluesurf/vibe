@@ -2265,13 +2265,14 @@ struct QascScalingRow {
 }
 
 /// Live unknown-M BBHT / Durr-Hoyer quantum statevector simulation (ZERO oracle mCount knowledge,
-/// ZERO peeking at global minimum 0, deterministic Weyl Born-CDF measurement) matching TS identically.
+/// ZERO peeking at global minimum 0, canonical j in {0..floor(m_lim)} avoiding M > N/2 anti-amplification,
+/// deterministic Weyl Born-CDF measurement, charging j Grover oracle calls + 1 measurement check) matching TS identically.
 fn run_live_unknown_m_durr_hoyer(n: usize) -> (usize, usize, usize) {
     let table: Vec<usize> = (0..n).map(|i| (i * 73 + 19) % n).collect();
     let sqrt_n = (n as f64).sqrt();
     let phi_inv = (5.0_f64.sqrt() - 1.0) * 0.5;
-    let max_stall = ((1.5 * sqrt_n).ceil() as usize).max(3);
-    let max_total = ((6.0 * sqrt_n).ceil() as usize).max(max_stall + 4);
+    let max_stall = ((3.0 * sqrt_n).ceil() as usize).max(6);
+    let max_total = ((8.0 * sqrt_n).ceil() as usize).max(max_stall + 6);
 
     let mut y_idx = 0usize;
     let mut threshold = table[0];
@@ -2284,8 +2285,8 @@ fn run_live_unknown_m_durr_hoyer(n: usize) -> (usize, usize, usize) {
         let mut attempt = 0usize;
 
         while stall_queries < max_stall && oracle_queries < max_total {
-            let max_j = (m_lim.floor() as usize).max(1);
-            let j = ((attempt * 3 + step * 5) % max_j) + 1;
+            let span = (m_lim.floor() as usize).max(1) + 1;
+            let j = (attempt * 3 + step * 5) % span;
 
             let init_amp = 1.0 / sqrt_n;
             let mut psi = vec![init_amp; n];
@@ -2299,9 +2300,9 @@ fn run_live_unknown_m_durr_hoyer(n: usize) -> (usize, usize, usize) {
                 for x in psi.iter_mut() {
                     *x = 2.0 * mean - *x;
                 }
-                oracle_queries += 1;
-                stall_queries += 1;
             }
+            oracle_queries += j + 1;
+            stall_queries += j + 1;
 
             let raw = ((step * 7 + attempt * 11 + 1) as f64) * phi_inv;
             let q = raw - raw.floor();
@@ -2321,7 +2322,7 @@ fn run_live_unknown_m_durr_hoyer(n: usize) -> (usize, usize, usize) {
                 improved = true;
                 break;
             }
-            m_lim = (m_lim * 1.2).min(sqrt_n);
+            m_lim = (m_lim * 1.33).min(sqrt_n);
             attempt += 1;
         }
         if !improved {

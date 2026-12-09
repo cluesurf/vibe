@@ -23,8 +23,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Linked-QCA Persistent 4D Carrier and Sustained `C`-Odd Cycle
 
-Scope: Five exact algebraic, spectral, unitary-evolution, gauge-invariance, and boundary-preservation theorems for Proposed Extension Candidate `U_*^{3x2}`: (1) exact unitarity and all-time local Gauss-law commutation of the composite confining flux-loop carrier step, exact `2 x 2` local brickwork bond unitarity, and exact `Delta(27)` and `Delta(27) x 2T` central `Z_3` Wilson-loop holonomy gauge invariance across all group elements, (2) exact constructive spectral energy-conservation confinement lower bound `c >= (Delta - B_ext)^2 / ((Delta - B_ext)^2 + 4 B^2) > 0` and exterior leakage upper bound for all time `t`, strict monotonicity in the confining gap `Delta = alpha sigma_E`, and concrete witness `121 / 202 > 1 / 2` at `alpha = 3 / 2`, (3) exact discrete palindromic `SU(2)` chiral bag step induction proving `V_odd(t) = 2 n_x n_z sin^2(t Omega_eff)` from the `C`-symmetric initial state, exact `C`-even vanishing at `phi = 0`, exact `C`-odd sign reversal under `phi -> -phi`, strictly positive finite cycle mean, and exact `O(1 / T)` ceiling `(4 / (3 T)) V_0` on `>= 4x`-decaying bare-`U` flashes, (4) exact bijective global unitarity of the `486`-state `Z_3` Wilson-loop memory-action-wake circuit with exact injective counterfactual separation `Delta P = 1 > 1 / 2` vs exact zero separation `Delta P = 0` for the zero-memory negative control, and (5) explicit preservation of the unmodified 0-link bare-`U` obstruction and `Delta(27)` vs continuous `SU(3)` freezing separation bridged directly to `Vibe.CuspGrowth`, `Vibe.CanonicalUnifiedQCA`, and `Vibe.MultiPlaquetteGaugeAndChiralMirrors`.
-Does not prove: Adoption of Proposed Extension `U_*^{3x2}` as unmodified bare-`U` base dynamics, spontaneous thermal nucleation of confining flux-loop carriers from a cold vacuum without preparing an initial closed loop, continuum 4D `SU(3)` Yang-Mills `beta -> infinity` scaling, or Monte Carlo sampling inside Lean.
+Scope: Five exact algebraic, spectral, unitary-evolution, gauge-invariance, and boundary-preservation theorems for Proposed Extension Candidate `U_*^{3x2}`: (1) abstract 5-matrix unitary composition and all-time commutation with any operator `G` assumed to commute with each layer, exact `2 x 2` local brickwork bond and phase unitarity, and exact `Delta(27)` and `Delta(27) x 2T` central `Z_3` holonomy conjugation invariance across all group elements, (2) exact constructive spectral energy-conservation confinement lower bound `c >= (Delta - B_ext)^2 / ((Delta - B_ext)^2 + 4 B^2) > 0` and exterior leakage upper bound for all time `t`, strict monotonicity in the confining gap `Delta = alpha sigma_E`, and concrete witness `121 / 202 > 1 / 2` at `alpha = 3 / 2`, (3) exact discrete palindromic `SU(2)` chiral bag step induction proving `V_odd(t) = 2 n_x n_z sin^2(t Omega_eff)` from the `C`-symmetric initial state, exact `C`-even vanishing at `phi = 0`, exact `C`-odd sign reversal under `phi -> -phi`, strictly positive finite cycle mean, and exact `O(1 / T)` ceiling `(4 / (3 T)) V_0` on `>= 4x`-decaying bare-`U` flashes, (4) exact bijective permutation unitarity of the idealized 1-step `486`-state modular register map on `Fin 3 x Fin 3 x Fin 3 x Fin 18` with exact injective counterfactual separation `Delta P = 1 > 1 / 2` vs exact zero separation `Delta P = 0` for the `gMem = 0` control, and (5) explicit preservation of the unmodified 0-link bare-`U` obstruction and `Delta(27)` vs continuous `SU(3)` freezing separation bridged directly to `Vibe.CuspGrowth`, `Vibe.CanonicalUnifiedQCA`, and `Vibe.MultiPlaquetteGaugeAndChiralMirrors`.
+Does not prove: Adoption of Proposed Extension `U_*^{3x2}` as unmodified bare-`U` base dynamics, dynamical many-body Gauss-law enforcement on a full 4D lattice inside Lean (concrete octahedral static-background Gauss checks and multi-beat coupled Hilbert-space dynamics are verified in Rust and TypeScript), spontaneous thermal nucleation of confining flux-loop carriers from a cold vacuum without preparing an initial closed loop, continuum 4D `SU(3)` Yang-Mills `beta -> infinity` scaling, or Monte Carlo sampling inside Lean.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization accompanying `code/physics/linked-qca-persistent-carrier.ts`,
 `code/compute/physics/linked-qca-persistent-carrier-rust/`, and `test/verify/linked-qca-persistent-carrier.ts`
@@ -218,17 +218,18 @@ private theorem lqpc_prod648_center_mat_inv (x : MpgcProd648) (m : Fin 3) :
       rw [Vibe.Base.BinaryTetrahedral.sl23Mul_zero_left, Vibe.Base.BinaryTetrahedral.sl23Mul_inv_right]
   rw [hDag, Matrix.mul_assoc, ← hMul, ← hMul, hComm648]
 
-/-- Headline Theorem 1 (Confining Carrier Layer Unitarity, All-Time Gauss Commutation, and `Z_3`
-    Central Holonomy Invariance):
-    (a) For any 5-layer confining carrier update `U = U_Phi * U_E * U_B * S_cov * C` built from
-        unitary layers that commute with a local vertex Gauss generator `G`, every iterate `U^t`
-        is strictly unitary and commutes identically with `G` for all `t : ℕ`,
-    (b) Every local brickwork bond `lqpcBondX θ` and chiral phase layer `lqpcPhaseZ φ` is strictly
-        unitary for all `θ, φ : ℝ`,
-    (c) Every central `Z_3` Wilson-loop holonomy `ω^m I_3` (`m : Fin 3`) is pointwise invariant
-        under conjugation by EVERY element `g ∈ Δ(27)` on `Fin 27` and `mpgcD27MatNinth` over
-        `ℤ[ζ₉]`, and invariant under EVERY element `x ∈ Δ(27) × 2T` on the faithful `6 × 6`
-        complex unitary representation `mpgcProd648Rep6`. -/
+/-- Headline Theorem 1 (Abstract 5-Layer Unitary Composition, `2 x 2` Brickwork Unitarity, and
+    `Z_3` Central Holonomy Conjugation Invariance):
+    (a) Abstract 5-matrix composition: for any five unitary matrices `U_Phi, U_E, U_B, S_cov, C`
+        that individually commute with an operator `G`, every iterate `U^t` of their product
+        `U = U_Phi * U_E * U_B * S_cov * C` is strictly unitary and commutes with `G` for all
+        `t : ℕ` (concrete octahedral static-background Gauss commutation is verified in Rust/TS),
+    (b) Every local `2 x 2` brickwork bond `lqpcBondX θ` and diagonal phase layer `lqpcPhaseZ φ`
+        is strictly unitary for all `θ, φ : ℝ`,
+    (c) Every central `Z_3` element `ω^m I_3` (`m : Fin 3`) is pointwise invariant under
+        conjugation by EVERY element `g ∈ Δ(27)` on `Fin 27` and `mpgcD27MatNinth` over `ℤ[ζ₉]`,
+        and invariant under EVERY element `x ∈ Δ(27) × 2T` on the faithful `6 × 6` complex
+        unitary representation `mpgcProd648Rep6`. -/
 theorem thm_lqpc_gauss_invariant_confining_carrier_unitarity :
     (∀ {n : Type*} [Fintype n] [DecidableEq n]
       (UPhi UE UB Scov C G : Matrix n n ℂ),
@@ -773,16 +774,16 @@ private theorem lqpc_actionTv_eq_zero (a0 : Fin 3) :
   unfold lqpcActionTv
   simp
 
-/-- Headline Theorem 4 (Bijective Unitarity and Counterfactual Separation of Gauge-Invariant
-    Wilson-Loop Memory):
-    (a) For both `gMem = 0` and `gMem = 1`, the `486`-state composite circuit `lqpcAgentPerm gMem`
-        is strictly bijective with exact two-sided inverse `lqpcAgentPermInv gMem` (certifying
-        exact global permutation unitarity and zero information erasure),
-    (b) With wired gauge-invariant `Z_3` Wilson-loop memory (`gMem = 1`), distinct sensory kicks
-        `s₁ ≠ s₂` map injectively to distinct outgoing `{4,3,4}` boundary trajectories, yielding
-        exact counterfactual total-variation sensitivity `Delta P = 1 > 1 / 2`,
-    (c) Under the zero-memory negative control (`gMem = 0`), all sensory kicks produce the identical
-        outgoing trajectory (`a_out = 0`), yielding exact zero counterfactual sensitivity `Delta P = 0`. -/
+/-- Headline Theorem 4 (Idealized 1-Step Bijective Permutation Register and Counterfactual
+    Separation):
+    (a) For both `gMem = 0` and `gMem = 1`, the idealized 1-step `486`-state modular register map
+        `lqpcAgentPerm gMem` on `Fin 3 × Fin 3 × Fin 3 × Fin 18` is strictly bijective with exact
+        two-sided inverse `lqpcAgentPermInv gMem` (multi-beat dynamical coupled unitary evolution
+        on `H_bag x H_mem x H_act x H_wake` is audited separately in Rust and TypeScript),
+    (b) With wired memory (`gMem = 1`), distinct sensory inputs `s₁ ≠ s₂` map injectively to
+        distinct outgoing action labels, yielding exact total-variation separation `Delta P = 1 > 1 / 2`,
+    (c) Under the zero-memory control (`gMem = 0`), all sensory inputs produce the identical
+        outgoing action (`a_out = 0`), yielding exact zero counterfactual separation `Delta P = 0`. -/
 theorem thm_lqpc_wilson_memory_counterfactual_separation :
     (∀ gMem : Fin 2, Function.Bijective (lqpcAgentPerm gMem)) ∧
     (∀ s₁ s₂ : Fin 3, s₁ ≠ s₂ →

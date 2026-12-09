@@ -1277,9 +1277,15 @@ export interface AlphaScanRowResult {
   readonly vOddHist: readonly number[]
 }
 
-export function runConfiningBagTrajectory(
+/**
+ * Effective 1D radial flux-string proxy on r = 0..LQPC_R_MAX (zero dynamical gauge links
+ * or Gauss constraints on the 122-amplitude chain; radial potential V(r) = alpha * sigma_E * r).
+ */
+export function runConfiningBagTrajectoryWithKappas(
   alpha: number,
   sigmaE = LQPC_SIGMA_E_SU3,
+  kappaPortal = LQPC_KAPPA_PORTAL,
+  kappaBulk = LQPC_KAPPA_BULK,
   betaMix = LQPC_BETA_MIX,
   phiOdd = LQPC_PHI_ODD,
 ): AlphaScanRowResult {
@@ -1326,7 +1332,7 @@ export function runConfiningBagTrajectory(
 
   sample()
   for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
-    applyConfiningBagBeat(re, im, alpha, sigmaE, LQPC_KAPPA_PORTAL, LQPC_KAPPA_BULK, betaMix, phiOdd)
+    applyConfiningBagBeat(re, im, alpha, sigmaE, kappaPortal, kappaBulk, betaMix, phiOdd)
     sample()
   }
 
@@ -1372,6 +1378,152 @@ export function runConfiningBagTrajectory(
   }
 }
 
+export function runConfiningBagTrajectory(
+  alpha: number,
+  sigmaE = LQPC_SIGMA_E_SU3,
+  betaMix = LQPC_BETA_MIX,
+  phiOdd = LQPC_PHI_ODD,
+): AlphaScanRowResult {
+  return runConfiningBagTrajectoryWithKappas(
+    alpha,
+    sigmaE,
+    LQPC_KAPPA_PORTAL,
+    LQPC_KAPPA_BULK,
+    betaMix,
+    phiOdd,
+  )
+}
+
+export interface HyperbolicWalkControlResult {
+  readonly alpha: number
+  readonly cT2: number
+  readonly cT10: number
+  readonly cT40: number
+  readonly cMean1To40: number
+  readonly cB1Mean1To40: number
+  readonly leakOuterRGe4Mean: number
+  readonly maxNormErr: number
+}
+
+export function runHyperbolic1819WalkControl(
+  alpha: number,
+  sigmaE = LQPC_SIGMA_E_SU3,
+): HyperbolicWalkControlResult {
+  const len = LQPC_R_MAX + 1
+  const stRe = new Float64Array(2 * len)
+  const stIm = new Float64Array(2 * len)
+  stRe[1] = 1
+  const cosW = Math.sqrt(18 / 19)
+  const sinW = Math.sqrt(1 / 19)
+
+  const cHist: number[] = []
+  const b1Hist: number[] = []
+  const outHist: number[] = []
+  let maxNormErr = 0
+
+  const sample = (): void => {
+    const pAt = (r: number): number =>
+      stRe[2 * r]! * stRe[2 * r]! +
+      stIm[2 * r]! * stIm[2 * r]! +
+      stRe[2 * r + 1]! * stRe[2 * r + 1]! +
+      stIm[2 * r + 1]! * stIm[2 * r + 1]!
+    const p0 = pAt(0)
+    const p1 = pAt(1)
+    let tot = p0 + p1
+    let pOut = 0
+    for (let r = 2; r < len; r += 1) {
+      const pr = pAt(r)
+      tot += pr
+      if (r >= 4) pOut += pr
+    }
+    maxNormErr = Math.max(maxNormErr, Math.abs(tot - 1))
+    cHist.push(p0)
+    b1Hist.push(p0 + p1)
+    outHist.push(pOut)
+  }
+
+  sample()
+  for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
+    for (let r = 0; r < len; r += 1) {
+      const th = -0.5 * alpha * sigmaE * r
+      const cs = Math.cos(th)
+      const sn = Math.sin(th)
+      for (let d = 0; d < 2; d += 1) {
+        const idx = 2 * r + d
+        const aRe = stRe[idx]!
+        const aIm = stIm[idx]!
+        stRe[idx] = aRe * cs - aIm * sn
+        stIm[idx] = aRe * sn + aIm * cs
+      }
+    }
+    const shRe = new Float64Array(2 * len)
+    const shIm = new Float64Array(2 * len)
+    for (let r = 0; r < len; r += 1) {
+      if (r + 1 < len) {
+        shRe[2 * (r + 1) + 1] = shRe[2 * (r + 1) + 1]! + stRe[2 * r + 1]!
+        shIm[2 * (r + 1) + 1] = shIm[2 * (r + 1) + 1]! + stIm[2 * r + 1]!
+      } else {
+        shRe[2 * r] = shRe[2 * r]! + stRe[2 * r + 1]!
+        shIm[2 * r] = shIm[2 * r]! + stIm[2 * r + 1]!
+      }
+      if (r > 0) {
+        shRe[2 * (r - 1)] = shRe[2 * (r - 1)]! + stRe[2 * r]!
+        shIm[2 * (r - 1)] = shIm[2 * (r - 1)]! + stIm[2 * r]!
+      } else {
+        shRe[1] = shRe[1]! + stRe[0]!
+        shIm[1] = shIm[1]! + stIm[0]!
+      }
+    }
+    stRe[0] = shRe[0]!
+    stIm[0] = shIm[0]!
+    stRe[1] = shRe[1]!
+    stIm[1] = shIm[1]!
+    for (let r = 1; r < len; r += 1) {
+      const iRe = shRe[2 * r]!
+      const iIm = shIm[2 * r]!
+      const oRe = shRe[2 * r + 1]!
+      const oIm = shIm[2 * r + 1]!
+      stRe[2 * r] = cosW * iRe - sinW * oRe
+      stIm[2 * r] = cosW * iIm - sinW * oIm
+      stRe[2 * r + 1] = sinW * iRe + cosW * oRe
+      stIm[2 * r + 1] = sinW * iIm + cosW * oIm
+    }
+    for (let r = 0; r < len; r += 1) {
+      const th = -0.5 * alpha * sigmaE * r
+      const cs = Math.cos(th)
+      const sn = Math.sin(th)
+      for (let d = 0; d < 2; d += 1) {
+        const idx = 2 * r + d
+        const aRe = stRe[idx]!
+        const aIm = stIm[idx]!
+        stRe[idx] = aRe * cs - aIm * sn
+        stIm[idx] = aRe * sn + aIm * cs
+      }
+    }
+    sample()
+  }
+
+  let cSum = 0
+  let b1Sum = 0
+  let outSum = 0
+  for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
+    cSum += cHist[t]!
+    b1Sum += b1Hist[t]!
+    outSum += outHist[t]!
+  }
+  const invT = 1 / LQPC_N_BEATS
+  return {
+    alpha,
+    cT2: cHist[2]!,
+    cT10: cHist[10]!,
+    cT40: cHist[40]!,
+    cMean1To40: cSum * invT,
+    cB1Mean1To40: b1Sum * invT,
+    leakOuterRGe4Mean: outSum * invT,
+    maxNormErr,
+  }
+}
+
 export interface CayleyBoundCheckResult {
   readonly alpha: number
   readonly hopJ: number
@@ -1408,21 +1560,26 @@ function solveTridiagComplex(
   return x
 }
 
-export function runCayleyEnergyBoundCheck(alpha: number, hopJ = 0.45): CayleyBoundCheckResult {
+export function runCayleyEnergyBoundCheckKappas(
+  alpha: number,
+  hopJ0: number,
+  hopJBulk: number,
+): CayleyBoundCheckResult {
   const n = LQPC_R_MAX + 1
   const diagH = Array.from({ length: n }, (_, r) => alpha * LQPC_SIGMA_E_SU3 * r)
+  const hopBetween = (r: number): number => (r === 0 ? hopJ0 : hopJBulk)
   const applyH = (v: readonly Complex[]): Complex[] => {
     const out: Complex[] = new Array<Complex>(n).fill(C_ZERO)
     for (let r = 0; r < n; r += 1) {
       let acc = cScale(v[r]!, diagH[r]!)
-      if (r > 0) acc = cAdd(acc, cScale(v[r - 1]!, hopJ))
-      if (r + 1 < n) acc = cAdd(acc, cScale(v[r + 1]!, hopJ))
+      if (r > 0) acc = cAdd(acc, cScale(v[r - 1]!, hopBetween(r - 1)))
+      if (r + 1 < n) acc = cAdd(acc, cScale(v[r + 1]!, hopBetween(r)))
       out[r] = acc
     }
     return out
   }
-  const aSub = Array.from({ length: n }, () => cNew(0, 0.5 * hopJ))
-  const cSup = Array.from({ length: n }, () => cNew(0, 0.5 * hopJ))
+  const aSub = Array.from({ length: n }, (_, r) => (r > 0 ? cNew(0, 0.5 * hopBetween(r - 1)) : C_ZERO))
+  const cSup = Array.from({ length: n }, (_, r) => (r + 1 < n ? cNew(0, 0.5 * hopBetween(r)) : C_ZERO))
   const bDiag = diagH.map((d) => cNew(1, 0.5 * d))
 
   const step = (v: readonly Complex[]): Complex[] => {
@@ -1461,16 +1618,16 @@ export function runCayleyEnergyBoundCheck(alpha: number, hopJ = 0.45): CayleyBou
   }
 
   const deltaGap = alpha * LQPC_SIGMA_E_SU3
-  const bExt = 2 * hopJ
+  const bExt = 2 * hopJBulk
   const leanLowerBound =
     deltaGap > bExt
       ? ((deltaGap - bExt) * (deltaGap - bExt)) /
-        ((deltaGap - bExt) * (deltaGap - bExt) + 4 * hopJ * hopJ)
+        ((deltaGap - bExt) * (deltaGap - bExt) + 4 * hopJ0 * hopJ0)
       : 0
 
   return {
     alpha,
-    hopJ,
+    hopJ: hopJ0,
     deltaGap,
     bExt,
     leanLowerBound,
@@ -1479,6 +1636,10 @@ export function runCayleyEnergyBoundCheck(alpha: number, hopJ = 0.45): CayleyBou
     energyDriftMax: maxDrift,
     unitarityErr,
   }
+}
+
+export function runCayleyEnergyBoundCheck(alpha: number, hopJ = 0.45): CayleyBoundCheckResult {
+  return runCayleyEnergyBoundCheckKappas(alpha, hopJ, hopJ)
 }
 
 export interface COddValenceCycleAudit {
@@ -1556,13 +1717,466 @@ export function runCOddValenceCycleAudit(
 }
 
 // =================================================================================================
-// 6. PART E: GAUGE-INVARIANT WILSON-LOOP MEMORY COUNTERFACTUAL ACTION (B-50) + COLD BULK SINK
+// 6. PART E: GENUINE COUPLED MULTI-BEAT UNITARY CIRCUIT ON H_bag x H_mem x H_act x H_wake (B-50)
 // =================================================================================================
+
+function herm3TraceDistance(
+  rho1Re: readonly (readonly number[])[],
+  rho1Im: readonly (readonly number[])[],
+  rho0Re: readonly (readonly number[])[],
+  rho0Im: readonly (readonly number[])[],
+): number {
+  const aRe: number[][] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ]
+  const aIm: number[][] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ]
+  for (let i = 0; i < 3; i += 1) {
+    for (let j = 0; j < 3; j += 1) {
+      aRe[i]![j] = rho1Re[i]![j]! - rho0Re[i]![j]!
+      aIm[i]![j] = rho1Im[i]![j]! - rho0Im[i]![j]!
+    }
+  }
+  const pairs: readonly (readonly [number, number])[] = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+  ]
+  for (let iter = 0; iter < 30; iter += 1) {
+    for (const [p, q] of pairs) {
+      const pqRe = aRe[p]![q]!
+      const pqIm = aIm[p]![q]!
+      const mag = Math.hypot(pqRe, pqIm)
+      if (mag < 1e-15) continue
+      const uRe = pqRe / mag
+      const uIm = pqIm / mag
+      const tau = (aRe[q]![q]! - aRe[p]![p]!) / (2 * mag)
+      const t =
+        tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau))
+      const c = 1 / Math.sqrt(1 + t * t)
+      const s = t * c
+      const tmpRe = aRe.map((r) => [...r])
+      const tmpIm = aIm.map((r) => [...r])
+      for (let r = 0; r < 3; r += 1) {
+        const rpRe = aRe[r]![p]!
+        const rpIm = aIm[r]![p]!
+        const rqRe = aRe[r]![q]!
+        const rqIm = aIm[r]![q]!
+        // rq * u^dag = (rqRe + i rqIm)(uRe - i uIm)
+        const rqudRe = rqRe * uRe + rqIm * uIm
+        const rqudIm = rqIm * uRe - rqRe * uIm
+        // rp * u
+        const rpuRe = rpRe * uRe - rpIm * uIm
+        const rpuIm = rpRe * uIm + rpIm * uRe
+        tmpRe[r]![p] = rpRe * c - rqudRe * s
+        tmpIm[r]![p] = rpIm * c - rqudIm * s
+        tmpRe[r]![q] = rpuRe * s + rqRe * c
+        tmpIm[r]![q] = rpuIm * s + rqIm * c
+      }
+      for (let i = 0; i < 3; i += 1) {
+        for (let j = 0; j < 3; j += 1) {
+          aRe[i]![j] = tmpRe[i]![j]!
+          aIm[i]![j] = tmpIm[i]![j]!
+        }
+      }
+      for (let k = 0; k < 3; k += 1) {
+        const pkRe = tmpRe[p]![k]!
+        const pkIm = tmpIm[p]![k]!
+        const qkRe = tmpRe[q]![k]!
+        const qkIm = tmpIm[q]![k]!
+        const qkuRe = qkRe * uRe - qkIm * uIm
+        const qkuIm = qkRe * uIm + qkIm * uRe
+        const pkudRe = pkRe * uRe + pkIm * uIm
+        const pkudIm = pkIm * uRe - pkRe * uIm
+        aRe[p]![k] = pkRe * c - qkuRe * s
+        aIm[p]![k] = pkIm * c - qkuIm * s
+        aRe[q]![k] = pkudRe * s + qkRe * c
+        aIm[q]![k] = pkudIm * s + qkIm * c
+      }
+      aRe[p]![q] = 0
+      aIm[p]![q] = 0
+      aRe[q]![p] = 0
+      aIm[q]![p] = 0
+    }
+  }
+  return 0.5 * (Math.abs(aRe[0]![0]!) + Math.abs(aRe[1]![1]!) + Math.abs(aRe[2]![2]!))
+}
+
+function applyBag1dRadial(
+  re: Float64Array,
+  im: Float64Array,
+  nBag: number,
+  alpha: number,
+  sigmaE: number,
+  kappaPortal: number,
+  kappaBulk: number,
+  dagger: boolean,
+): void {
+  const sgn = dagger ? -1 : 1
+  const dt = 0.25
+  const eHalf = 0.5 * dt * alpha * sigmaE * sgn
+  const kp = kappaPortal * dt * sgn
+  const kb = kappaBulk * dt * sgn
+  for (let s = 0; s < 4; s += 1) {
+    for (let r = 0; r < nBag; r += 1) {
+      const th = -eHalf * r
+      const cs = Math.cos(th)
+      const sn = Math.sin(th)
+      const aRe = re[r]!
+      const aIm = im[r]!
+      re[r] = aRe * cs - aIm * sn
+      im[r] = aRe * sn + aIm * cs
+    }
+    for (let r = 0; r + 1 < nBag; r += 2) {
+      applyBrickworkBond(re, im, r, r + 1, r === 0 ? 0.5 * kp : 0.5 * kb)
+    }
+    for (let r = 1; r + 1 < nBag; r += 2) {
+      applyBrickworkBond(re, im, r, r + 1, kb)
+    }
+    for (let r = 0; r + 1 < nBag; r += 2) {
+      applyBrickworkBond(re, im, r, r + 1, r === 0 ? 0.5 * kp : 0.5 * kb)
+    }
+    for (let r = 0; r < nBag; r += 1) {
+      const th = -eHalf * r
+      const cs = Math.cos(th)
+      const sn = Math.sin(th)
+      const aRe = re[r]!
+      const aIm = im[r]!
+      re[r] = aRe * cs - aIm * sn
+      im[r] = aRe * sn + aIm * cs
+    }
+  }
+}
+
+function applyWake1dStep(
+  re: Float64Array,
+  im: Float64Array,
+  nWake: number,
+  rWall: number,
+  dagger: boolean,
+): void {
+  const cosW = Math.sqrt(18 / 19)
+  const sinW = Math.sqrt(1 / 19)
+  const lim = Math.min(rWall, nWake - 1)
+  if (!dagger) {
+    const shRe = new Float64Array(re)
+    const shIm = new Float64Array(im)
+    for (let r = 0; r <= lim; r += 1) {
+      shRe[2 * r] = 0
+      shIm[2 * r] = 0
+      shRe[2 * r + 1] = 0
+      shIm[2 * r + 1] = 0
+    }
+    for (let r = 0; r <= lim; r += 1) {
+      if (r < lim) {
+        shRe[2 * (r + 1) + 1] = shRe[2 * (r + 1) + 1]! + re[2 * r + 1]!
+        shIm[2 * (r + 1) + 1] = shIm[2 * (r + 1) + 1]! + im[2 * r + 1]!
+      } else {
+        shRe[2 * r] = shRe[2 * r]! + re[2 * r + 1]!
+        shIm[2 * r] = shIm[2 * r]! + im[2 * r + 1]!
+      }
+      if (r > 0) {
+        shRe[2 * (r - 1)] = shRe[2 * (r - 1)]! + re[2 * r]!
+        shIm[2 * (r - 1)] = shIm[2 * (r - 1)]! + im[2 * r]!
+      } else {
+        shRe[1] = shRe[1]! + re[0]!
+        shIm[1] = shIm[1]! + im[0]!
+      }
+    }
+    re[0] = shRe[0]!
+    im[0] = shIm[0]!
+    re[1] = shRe[1]!
+    im[1] = shIm[1]!
+    for (let r = 1; r <= lim; r += 1) {
+      const iRe = shRe[2 * r]!
+      const iIm = shIm[2 * r]!
+      const oRe = shRe[2 * r + 1]!
+      const oIm = shIm[2 * r + 1]!
+      re[2 * r] = cosW * iRe - sinW * oRe
+      im[2 * r] = cosW * iIm - sinW * oIm
+      re[2 * r + 1] = sinW * iRe + cosW * oRe
+      im[2 * r + 1] = sinW * iIm + cosW * oIm
+    }
+  } else {
+    const tmpRe = new Float64Array(re)
+    const tmpIm = new Float64Array(im)
+    for (let r = 1; r <= lim; r += 1) {
+      const iRe = re[2 * r]!
+      const iIm = im[2 * r]!
+      const oRe = re[2 * r + 1]!
+      const oIm = im[2 * r + 1]!
+      tmpRe[2 * r] = cosW * iRe + sinW * oRe
+      tmpIm[2 * r] = cosW * iIm + sinW * oIm
+      tmpRe[2 * r + 1] = -sinW * iRe + cosW * oRe
+      tmpIm[2 * r + 1] = -sinW * iIm + cosW * oIm
+    }
+    const outRe = new Float64Array(tmpRe)
+    const outIm = new Float64Array(tmpIm)
+    for (let r = 0; r <= lim; r += 1) {
+      outRe[2 * r] = 0
+      outIm[2 * r] = 0
+      outRe[2 * r + 1] = 0
+      outIm[2 * r + 1] = 0
+    }
+    for (let r = 0; r <= lim; r += 1) {
+      if (r < lim) {
+        outRe[2 * r + 1] = outRe[2 * r + 1]! + tmpRe[2 * (r + 1) + 1]!
+        outIm[2 * r + 1] = outIm[2 * r + 1]! + tmpIm[2 * (r + 1) + 1]!
+      } else {
+        outRe[2 * r + 1] = outRe[2 * r + 1]! + tmpRe[2 * r]!
+        outIm[2 * r + 1] = outIm[2 * r + 1]! + tmpIm[2 * r]!
+      }
+      if (r > 0) {
+        outRe[2 * r] = outRe[2 * r]! + tmpRe[2 * (r - 1)]!
+        outIm[2 * r] = outIm[2 * r]! + tmpIm[2 * (r - 1)]!
+      } else {
+        outRe[0] = outRe[0]! + tmpRe[1]!
+        outIm[0] = outIm[0]! + tmpIm[1]!
+      }
+    }
+    re.set(outRe)
+    im.set(outIm)
+  }
+}
+
+function applyCoupledHoldStep(
+  re: Float64Array,
+  im: Float64Array,
+  nBag: number,
+  nWake: number,
+  alpha: number,
+  gMem: 0 | 1,
+  rWall: number,
+  dagger: boolean,
+): void {
+  const idx = (rb: number, m: number, wr: number, dir: number, sw: number): number =>
+    ((((rb * 3 + m) * nWake + wr) * 2 + dir) * 2) + sw
+
+  const applyBackflow = (dag: boolean): void => {
+    if (gMem === 0) return
+    const ang = dag ? -0.5 * PI : 0.5 * PI
+    applyBrickworkBond(re, im, idx(0, 1, 0, 0, 1), idx(1, 0, 0, 0, 1), ang)
+  }
+
+  const applyBagAll = (dag: boolean): void => {
+    const bRe = new Float64Array(nBag)
+    const bIm = new Float64Array(nBag)
+    for (let m = 0; m < 3; m += 1) {
+      for (let wr = 0; wr < nWake; wr += 1) {
+        for (let dir = 0; dir < 2; dir += 1) {
+          for (let sw = 0; sw < 2; sw += 1) {
+            for (let rb = 0; rb < nBag; rb += 1) {
+              const k = idx(rb, m, wr, dir, sw)
+              bRe[rb] = re[k]!
+              bIm[rb] = im[k]!
+            }
+            applyBag1dRadial(
+              bRe,
+              bIm,
+              nBag,
+              alpha,
+              LQPC_SIGMA_E_SU3,
+              LQPC_KAPPA_PORTAL,
+              LQPC_KAPPA_BULK,
+              dag,
+            )
+            for (let rb = 0; rb < nBag; rb += 1) {
+              const k = idx(rb, m, wr, dir, sw)
+              re[k] = bRe[rb]!
+              im[k] = bIm[rb]!
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const applyWakeAll = (dag: boolean): void => {
+    const wRe = new Float64Array(2 * nWake)
+    const wIm = new Float64Array(2 * nWake)
+    for (let rb = 0; rb < nBag; rb += 1) {
+      for (let m = 0; m < 3; m += 1) {
+        for (let sw = 0; sw < 2; sw += 1) {
+          for (let wr = 0; wr < nWake; wr += 1) {
+            const k0 = idx(rb, m, wr, 0, sw)
+            const k1 = idx(rb, m, wr, 1, sw)
+            wRe[2 * wr] = re[k0]!
+            wIm[2 * wr] = im[k0]!
+            wRe[2 * wr + 1] = re[k1]!
+            wIm[2 * wr + 1] = im[k1]!
+          }
+          applyWake1dStep(wRe, wIm, nWake, rWall, dag)
+          for (let wr = 0; wr < nWake; wr += 1) {
+            const k0 = idx(rb, m, wr, 0, sw)
+            const k1 = idx(rb, m, wr, 1, sw)
+            re[k0] = wRe[2 * wr]!
+            im[k0] = wIm[2 * wr]!
+            re[k1] = wRe[2 * wr + 1]!
+            im[k1] = wIm[2 * wr + 1]!
+          }
+        }
+      }
+    }
+  }
+
+  if (!dagger) {
+    applyBagAll(false)
+    applyWakeAll(false)
+    applyBackflow(false)
+  } else {
+    applyBackflow(true)
+    applyWakeAll(true)
+    applyBagAll(true)
+  }
+}
+
+export interface CoupledMemoryCircuitResult {
+  readonly deltaPTraceDist: number
+  readonly maxNormErr: number
+  readonly roundtripInvErr: number
+  readonly pBag0S1: number
+}
+
+export function runCoupledMemoryCircuit(
+  alpha: number,
+  gMem: 0 | 1,
+  rWall: number,
+  tHold: number,
+): CoupledMemoryCircuitResult {
+  const nBag = 12
+  const nWake = 12
+  const dimHold = nBag * 3 * nWake * 4
+  const idx = (rb: number, m: number, wr: number, dir: number, sw: number): number =>
+    ((((rb * 3 + m) * nWake + wr) * 2 + dir) * 2) + sw
+
+  const evolve = (sIn: 0 | 1): {
+    readonly rhoRe: number[][]
+    readonly rhoIm: number[][]
+    readonly maxNormErr: number
+    readonly roundtripInvErr: number
+    readonly pBag0: number
+  } => {
+    const re = new Float64Array(dimHold)
+    const im = new Float64Array(dimHold)
+    const mWritten = (gMem * sIn) % 3
+    re[idx(0, mWritten, 0, 1, sIn)] = 1
+    const initRe = new Float64Array(re)
+    const initIm = new Float64Array(im)
+
+    let maxNormErr = 0
+    for (let t = 0; t < tHold; t += 1) {
+      applyCoupledHoldStep(re, im, nBag, nWake, alpha, gMem, rWall, false)
+      let nsq = 0
+      for (let k = 0; k < dimHold; k += 1) nsq += re[k]! * re[k]! + im[k]! * im[k]!
+      maxNormErr = Math.max(maxNormErr, Math.abs(nsq - 1))
+    }
+
+    const revRe = new Float64Array(re)
+    const revIm = new Float64Array(im)
+    for (let t = 0; t < tHold; t += 1) {
+      applyCoupledHoldStep(revRe, revIm, nBag, nWake, alpha, gMem, rWall, true)
+    }
+    let invErrSq = 0
+    for (let k = 0; k < dimHold; k += 1) {
+      const dr = revRe[k]! - initRe[k]!
+      const di = revIm[k]! - initIm[k]!
+      invErrSq += dr * dr + di * di
+    }
+    const roundtripInvErr = Math.sqrt(invErrSq)
+
+    const rhoRe = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ]
+    const rhoIm = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ]
+    let pBag0 = 0
+    for (let rb = 0; rb < nBag; rb += 1) {
+      for (let m = 0; m < 3; m += 1) {
+        const aOut = rb === 0 ? m : 0
+        for (let wr = 0; wr < nWake; wr += 1) {
+          for (let dir = 0; dir < 2; dir += 1) {
+            for (let sw = 0; sw < 2; sw += 1) {
+              const k = idx(rb, m, wr, dir, sw)
+              const p = re[k]! * re[k]! + im[k]! * im[k]!
+              rhoRe[aOut]![aOut] = rhoRe[aOut]![aOut]! + p
+              if (rb === 0) pBag0 += p
+            }
+          }
+        }
+      }
+    }
+    return { rhoRe, rhoIm, maxNormErr, roundtripInvErr, pBag0 }
+  }
+
+  const r0 = evolve(0)
+  const r1 = evolve(1)
+  return {
+    deltaPTraceDist: herm3TraceDistance(r1.rhoRe, r1.rhoIm, r0.rhoRe, r0.rhoIm),
+    maxNormErr: Math.max(r0.maxNormErr, r1.maxNormErr),
+    roundtripInvErr: Math.max(r0.roundtripInvErr, r1.roundtripInvErr),
+    pBag0S1: r1.pBag0,
+  }
+}
+
+export function coupledHoldDenseUnitarityErr(alpha: number, rWall: number): number {
+  const nBag = 6
+  const nWake = 4
+  const subDim = nBag * 3 * nWake * 2
+  const fullDim = subDim * 2
+  const idxSub = (rb: number, m: number, wr: number, dir: number): number =>
+    (((rb * 3 + m) * nWake + wr) * 2) + dir
+  const idxFull = (rb: number, m: number, wr: number, dir: number, sw: number): number =>
+    idxSub(rb, m, wr, dir) * 2 + sw
+
+  const uRe = new Float64Array(subDim * subDim)
+  const uIm = new Float64Array(subDim * subDim)
+  for (let rb = 0; rb < nBag; rb += 1) {
+    for (let m = 0; m < 3; m += 1) {
+      for (let wr = 0; wr < nWake; wr += 1) {
+        for (let dir = 0; dir < 2; dir += 1) {
+          const j = idxSub(rb, m, wr, dir)
+          const re = new Float64Array(fullDim)
+          const im = new Float64Array(fullDim)
+          re[idxFull(rb, m, wr, dir, 1)] = 1
+          applyCoupledHoldStep(re, im, nBag, nWake, alpha, 1, rWall, false)
+          for (let rb2 = 0; rb2 < nBag; rb2 += 1) {
+            for (let m2 = 0; m2 < 3; m2 += 1) {
+              for (let wr2 = 0; wr2 < nWake; wr2 += 1) {
+                for (let dir2 = 0; dir2 < 2; dir2 += 1) {
+                  const i = idxSub(rb2, m2, wr2, dir2)
+                  const k = idxFull(rb2, m2, wr2, dir2, 1)
+                  uRe[i * subDim + j] = re[k]!
+                  uIm[i * subDim + j] = im[k]!
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return denseUnitarityErr(uRe, uIm, subDim)
+}
 
 export interface WilsonMemoryCounterfactualAudit {
   readonly wilsonCenterGaugeInvMaxErr: number
   readonly circuitDim: number
   readonly globalUnitarityErr: number
+  readonly coupledHoldDim: number
+  readonly coupledJointDimWithAct: number
+  readonly coupledDense144UnitarityErr: number
+  readonly coupledRoundtripInvErr: number
+  readonly coupledMaxNormErr: number
   readonly tHoldBeats: number
   readonly confinedCarrierRetentionTHold: number
   readonly deltaPActionIdealCircuit: number
@@ -1570,6 +2184,8 @@ export interface WilsonMemoryCounterfactualAudit {
   readonly deltaPActionZeroMemoryControl: number
   readonly deltaPActionUnconfinedAlpha0: number
   readonly deltaPActionClosedSinkBackflow: number
+  readonly deltaPOpenWindow6To14Mean: number
+  readonly deltaPClosedWindow6To14Mean: number
   readonly wakeVentedB1T1: number
   readonly wakeVentedB2T2: number
   readonly wakeVentedB3T3: number
@@ -1616,9 +2232,6 @@ export function runWilsonMemoryCounterfactualAudit(
   }
 
   const permWired = buildPerm(1)
-  const permZero = buildPerm(0)
-
-  // Verify exact bijective unitarity directly on permutation + unit-modulus Wilson phases
   const seenOut = new Uint8Array(dim)
   let maxPhaseModErr = 0
   for (let inp = 0; inp < dim; inp += 1) {
@@ -1642,58 +2255,36 @@ export function runWilsonMemoryCounterfactualAudit(
   ): number => 0.5 * (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]))
 
   const deltaPIdeal = tvDist(actionDist(permWired, 0), actionDist(permWired, 1))
-  const deltaPZero = tvDist(actionDist(permZero, 0), actionDist(permZero, 1))
 
-  const confRun = runConfiningBagTrajectory(alphaConf, LQPC_SIGMA_E_SU3, LQPC_BETA_MIX, LQPC_PHI_ODD)
-  const unconfRun = runConfiningBagTrajectory(0, LQPC_SIGMA_E_SU3, LQPC_BETA_MIX, LQPC_PHI_ODD)
-  const retConf = confRun.cHist[tHold]!
-  const retUnconf = unconfRun.cHist[tHold]!
+  // Genuine coupled multi-beat unitary circuit on H_bag(12) x H_mem(3) x H_act(3) x H_wake(48)
+  const coupledDense144UnitarityErr = Math.max(
+    coupledHoldDenseUnitarityErr(alphaConf, 3),
+    coupledHoldDenseUnitarityErr(alphaConf, 2),
+  )
+  const openRun = runCoupledMemoryCircuit(alphaConf, 1, 11, tHold)
+  const zeroRun = runCoupledMemoryCircuit(alphaConf, 0, 11, tHold)
+  const unconfRun = runCoupledMemoryCircuit(0, 1, 11, tHold)
+  const closedRun = runCoupledMemoryCircuit(alphaConf, 1, 2, tHold)
+
+  const windowTs = [6, 8, 10, 12, 14]
+  let openWinSum = 0
+  let closedWinSum = 0
+  for (const th of windowTs) {
+    openWinSum += runCoupledMemoryCircuit(alphaConf, 1, 11, th).deltaPTraceDist
+    closedWinSum += runCoupledMemoryCircuit(alphaConf, 1, 2, th).deltaPTraceDist
+  }
 
   const evolveWake = (closedBoxR: number): readonly [number, number, number, number] => {
     const len = closedBoxR + 1
     const stRe = new Float64Array(2 * len)
     const stIm = new Float64Array(2 * len)
     stRe[1] = 1
-    const cosW = Math.sqrt(18 / 19)
-    const sinW = Math.sqrt(1 / 19)
     let b1 = 0
     let b2 = 0
     let b3 = 0
     let maxRet = 0
-
     for (let t = 1; t <= LQPC_N_BEATS; t += 1) {
-      const shRe = new Float64Array(2 * len)
-      const shIm = new Float64Array(2 * len)
-      for (let r = 0; r < len; r += 1) {
-        if (r + 1 < len) {
-          shRe[2 * (r + 1) + 1] = shRe[2 * (r + 1) + 1]! + stRe[2 * r + 1]!
-          shIm[2 * (r + 1) + 1] = shIm[2 * (r + 1) + 1]! + stIm[2 * r + 1]!
-        } else {
-          shRe[2 * r] = shRe[2 * r]! + stRe[2 * r + 1]!
-          shIm[2 * r] = shIm[2 * r]! + stIm[2 * r + 1]!
-        }
-        if (r > 0) {
-          shRe[2 * (r - 1)] = shRe[2 * (r - 1)]! + stRe[2 * r]!
-          shIm[2 * (r - 1)] = shIm[2 * (r - 1)]! + stIm[2 * r]!
-        } else {
-          shRe[1] = shRe[1]! + stRe[0]!
-          shIm[1] = shIm[1]! + stIm[0]!
-        }
-      }
-      stRe[0] = shRe[0]!
-      stIm[0] = shIm[0]!
-      stRe[1] = shRe[1]!
-      stIm[1] = shIm[1]!
-      for (let r = 1; r < len; r += 1) {
-        const iRe = shRe[2 * r]!
-        const iIm = shIm[2 * r]!
-        const oRe = shRe[2 * r + 1]!
-        const oIm = shIm[2 * r + 1]!
-        stRe[2 * r] = cosW * iRe - sinW * oRe
-        stIm[2 * r] = cosW * iIm - sinW * oIm
-        stRe[2 * r + 1] = sinW * iRe + cosW * oRe
-        stIm[2 * r + 1] = sinW * iIm + cosW * oIm
-      }
+      applyWake1dStep(stRe, stIm, len, closedBoxR, false)
       const pAt = (r: number): number =>
         r < len
           ? stRe[2 * r]! * stRe[2 * r]! +
@@ -1716,13 +2307,30 @@ export function runWilsonMemoryCounterfactualAudit(
     wilsonCenterGaugeInvMaxErr: maxCenterErr,
     circuitDim: dim,
     globalUnitarityErr,
+    coupledHoldDim: 12 * 3 * 12 * 4,
+    coupledJointDimWithAct: 12 * 3 * 3 * 12 * 4,
+    coupledDense144UnitarityErr,
+    coupledRoundtripInvErr: Math.max(
+      openRun.roundtripInvErr,
+      zeroRun.roundtripInvErr,
+      unconfRun.roundtripInvErr,
+      closedRun.roundtripInvErr,
+    ),
+    coupledMaxNormErr: Math.max(
+      openRun.maxNormErr,
+      zeroRun.maxNormErr,
+      unconfRun.maxNormErr,
+      closedRun.maxNormErr,
+    ),
     tHoldBeats: tHold,
-    confinedCarrierRetentionTHold: retConf,
+    confinedCarrierRetentionTHold: openRun.pBag0S1,
     deltaPActionIdealCircuit: deltaPIdeal,
-    deltaPActionConfinedOpenSink: retConf * (1 - openMaxRet) * deltaPIdeal,
-    deltaPActionZeroMemoryControl: deltaPZero,
-    deltaPActionUnconfinedAlpha0: retUnconf * (1 - openMaxRet) * deltaPIdeal,
-    deltaPActionClosedSinkBackflow: retConf * Math.max(0, 1 - closedMaxRet) * deltaPIdeal,
+    deltaPActionConfinedOpenSink: openRun.deltaPTraceDist,
+    deltaPActionZeroMemoryControl: zeroRun.deltaPTraceDist,
+    deltaPActionUnconfinedAlpha0: unconfRun.deltaPTraceDist,
+    deltaPActionClosedSinkBackflow: closedRun.deltaPTraceDist,
+    deltaPOpenWindow6To14Mean: openWinSum / windowTs.length,
+    deltaPClosedWindow6To14Mean: closedWinSum / windowTs.length,
     wakeVentedB1T1: wakeB1,
     wakeVentedB2T2: wakeB2,
     wakeVentedB3T3: wakeB3,

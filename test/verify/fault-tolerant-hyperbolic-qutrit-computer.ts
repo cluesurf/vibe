@@ -478,6 +478,10 @@ interface RustResultsPayload {
   readonly single_shot_4d_toric_l3: {
     readonly n_data: number
     readonly k_logical: number
+    readonly logical_x_count: number
+    readonly logical_z_count: number
+    readonly distance_upper_bound: number
+    readonly distance_certified_exact: boolean
     readonly hx_hz_ortho_nz: number
     readonly mx_hx_ortho_nz: number
     readonly mz_hz_ortho_nz: number
@@ -486,6 +490,10 @@ interface RustResultsPayload {
   readonly single_shot_4d_hyperbolic_product: {
     readonly n_data: number
     readonly k_logical: number
+    readonly logical_x_count: number
+    readonly logical_z_count: number
+    readonly distance_upper_bound: number
+    readonly distance_certified_exact: boolean
     readonly hx_hz_ortho_nz: number
     readonly mx_hx_ortho_nz: number
     readonly mz_hz_ortho_nz: number
@@ -494,6 +502,8 @@ interface RustResultsPayload {
   readonly baseline_2d_surface_codes: readonly {
     readonly l: number
     readonly n_data: number
+    readonly logical_x_count: number
+    readonly logical_z_count: number
     readonly hx_hz_ortho_nz: number
     readonly trials: readonly RustTrialRow[]
   }[]
@@ -522,19 +532,47 @@ interface RustResultsPayload {
     readonly weight8_logical_support: readonly number[]
     readonly weight8_negative_control_failed_cleanly: boolean
   }
+  readonly quantum_switch_causal_witness: {
+    readonly hilbert_dim: number
+    readonly trace_w_switch: number
+    readonly trace_w_switch_sq: number
+    readonly witness_tr_w_switch: number
+    readonly witness_tr_definite_ab: number
+    readonly witness_tr_definite_ba: number
+    readonly proj_ab_min_ldlt_pivot: number
+    readonly proj_ba_min_ldlt_pivot: number
+    readonly proj_ab_ldlt_recon_err: number
+    readonly proj_ba_ldlt_recon_err: number
+    readonly certifies_causal_nonseparability: boolean
+  }
   readonly ftq_spacetime_table: readonly {
+    readonly epistemic_tier: string
     readonly p_phys: number
     readonly p_logical_target: number
     readonly surface2d_distance: number
+    readonly hyperbolic4d_distance: number
+    readonly hyperbolic4d_k_eff: number
     readonly surface2d_volume: number
     readonly hyperbolic4d_volume: number
     readonly compression_ratio_2d_over_4d: number
+  }[]
+  readonly qasc_scaling: readonly {
+    readonly m_qutrits: number
+    readonly n_entries: number
+    readonly grover_min_queries: number
+    readonly grover_min_found_value: number
+    readonly bbbv_lower_bound: number
+    readonly qft3_hidden_shift_queries: number
+    readonly qft3_peak_prob: number
+    readonly classical_birthday_bound: number
   }[]
 }
 
 function gate6RustCrossLanguageParity(
   tsRef: TsSingleShotParityReport,
   tsSpacetime: readonly FtqSpacetimeVolumeRow[],
+  tsDurrHoyer: QascDurrHoyerReport,
+  tsProcessWitness: QuantumSwitchProcessWitnessReport,
 ): string {
   const t0 = performance.now()
   assert(existsSync(RUST_SMOKE_PATH), `Missing Rust smoke results at ${RUST_SMOKE_PATH}`)
@@ -544,23 +582,37 @@ function gate6RustCrossLanguageParity(
   const full = JSON.parse(readFileSync(RUST_FULL_PATH, 'utf8')) as RustResultsPayload
 
   for (const res of [smoke, full]) {
-    // 1. 4D Toric L=3 & 4D Hyperbolic-Product Sigma_2 x Sigma_2 exact CSS/metacheck invariants
+    // 1. Complete dual-cocycle L_Z & primal L_X bases across ALL 3 CSS codes (C1)
     assert(
       res.single_shot_4d_toric_l3.n_data === 486 &&
         res.single_shot_4d_toric_l3.k_logical === 6 &&
+        res.single_shot_4d_toric_l3.logical_x_count === 6 &&
+        res.single_shot_4d_toric_l3.logical_z_count === 6 &&
+        res.single_shot_4d_toric_l3.distance_upper_bound === 9 &&
+        res.single_shot_4d_toric_l3.distance_certified_exact === true &&
         res.single_shot_4d_toric_l3.hx_hz_ortho_nz === 0 &&
         res.single_shot_4d_toric_l3.mx_hx_ortho_nz === 0 &&
         res.single_shot_4d_toric_l3.mz_hz_ortho_nz === 0,
-      `Rust 4D Toric L=3 check failed (${res.mode})`,
+      `Rust 4D Toric L=3 complete-basis check failed (${res.mode})`,
     )
     assert(
       res.single_shot_4d_hyperbolic_product.n_data === 1472 &&
         res.single_shot_4d_hyperbolic_product.k_logical === 18 &&
+        res.single_shot_4d_hyperbolic_product.logical_x_count === 18 &&
+        res.single_shot_4d_hyperbolic_product.logical_z_count === 18 &&
+        res.single_shot_4d_hyperbolic_product.distance_upper_bound <= 9 &&
+        res.single_shot_4d_hyperbolic_product.distance_certified_exact === false &&
         res.single_shot_4d_hyperbolic_product.hx_hz_ortho_nz === 0 &&
         res.single_shot_4d_hyperbolic_product.mx_hx_ortho_nz === 0 &&
         res.single_shot_4d_hyperbolic_product.mz_hz_ortho_nz === 0,
-      `Rust 4D Hyperbolic-Product Sigma_2 x Sigma_2 check failed (${res.mode})`,
+      `Rust 4D Hyperbolic-Product Sigma_2 x Sigma_2 complete 18/18 basis check failed (${res.mode})`,
     )
+    for (const s2d of res.baseline_2d_surface_codes) {
+      assert(
+        s2d.logical_x_count === 2 && s2d.logical_z_count === 2 && s2d.hx_hz_ortho_nz === 0,
+        `Rust 2D Surface L=${s2d.l} complete 2/2 basis check failed (${res.mode})`,
+      )
+    }
 
     // 2. Single-shot confinement beats 1-round 2D L=7 baseline under syndrome noise at p=0.005 & p=0.010
     const r4p005 = at(res.single_shot_4d_toric_l3.trials, 0)
@@ -591,7 +643,7 @@ function gate6RustCrossLanguageParity(
       `TS vs Rust WGSL parity mismatch (${res.mode}): TS=${tsRef.fnv1a64Hex}, Rust=${wp.fnv1a_64_hex}`,
     )
 
-    // 4. Exact AME(4,3) & [[24,1,8]]_3 erasure sweep parity
+    // 4. Exact AME(4,3), [[24,1,8]]_3 erasure sweep & 32x32 process-matrix causal witness parity
     assert(
       res.ame43_exact.state_dim === 81 &&
         res.ame43_exact.rho_ab_exact_id9 &&
@@ -607,8 +659,16 @@ function gate6RustCrossLanguageParity(
         res.bulk24_erasure_sweep.weight8_negative_control_failed_cleanly,
       `Rust [[24,1,8]]_3 erasure sweep failed (${res.mode})`,
     )
+    const qw = res.quantum_switch_causal_witness
+    assert(
+      qw.certifies_causal_nonseparability &&
+        Math.abs(qw.witness_tr_w_switch - tsProcessWitness.witnessTrWSwitch) < 1e-6 &&
+        Math.abs(qw.proj_ab_min_ldlt_pivot - tsProcessWitness.projABMinLdltPivot) < 1e-5 &&
+        Math.abs(qw.proj_ba_min_ldlt_pivot - tsProcessWitness.projBAMinLdltPivot) < 1e-5,
+      `Rust vs TS 32x32 quantum-switch causal witness mismatch (${res.mode})`,
+    )
 
-    // 5. Exact spacetime-volume table parity with TS
+    // 5. Exact Tier C spacetime-volume table parity with TS (M1)
     assert(res.ftq_spacetime_table.length === tsSpacetime.length, 'Spacetime table length mismatch')
     for (let i = 0; i < tsSpacetime.length; i++) {
       const rr = at(res.ftq_spacetime_table, i)
@@ -617,8 +677,29 @@ function gate6RustCrossLanguageParity(
         Math.abs(rr.compression_ratio_2d_over_4d - tr.compressionRatio2dOver4d) /
         Math.max(1, tr.compressionRatio2dOver4d)
       assert(
-        rr.surface2d_distance === tr.surface2dDistance && relDiff < 1e-5,
+        rr.epistemic_tier === tr.epistemicTier &&
+          rr.surface2d_distance === tr.surface2dDistance &&
+          rr.hyperbolic4d_distance === tr.hyperbolic4dDistance &&
+          rr.hyperbolic4d_k_eff === tr.kBlock4dEffective &&
+          relDiff < 1e-5,
         `Rust vs TS spacetime mismatch at row ${i}: ${rr.compression_ratio_2d_over_4d} vs ${tr.compressionRatio2dOver4d}`,
+      )
+    }
+
+    // 6. Exact integer parity on live unknown-M Durr-Hoyer & QFT_3 hidden-shift (M8)
+    assert(res.qasc_scaling.length === tsDurrHoyer.rows.length, 'Q-ASC scaling row length mismatch')
+    for (let i = 0; i < tsDurrHoyer.rows.length; i++) {
+      const rq = at(res.qasc_scaling, i)
+      const tq = at(tsDurrHoyer.rows, i)
+      assert(
+        rq.m_qutrits === tq.mQutrits &&
+          rq.n_entries === tq.nEntries &&
+          rq.grover_min_queries === tq.mindexOracleQueries &&
+          rq.grover_min_found_value === 0 &&
+          rq.bbbv_lower_bound === tq.bbbvSingleTargetLowerBound &&
+          rq.qft3_hidden_shift_queries === 1 &&
+          rq.qft3_peak_prob > 1 - 1e-6,
+        `Rust vs TS live unknown-M Durr-Hoyer mismatch at m=${tq.mQutrits}: Rust=${rq.grover_min_queries} vs TS=${tq.mindexOracleQueries}`,
       )
     }
   }
@@ -628,8 +709,8 @@ function gate6RustCrossLanguageParity(
   const r2Full = at(at(full.baseline_2d_surface_codes, 2).trials, 0)
   recordGate(
     'FTQ-6',
-    'Zero-Dependency Rust Single-Shot Benchmark & Bit-for-Bit TS/WGSL Parity',
-    `full wall=${full.total_wall_ms.toFixed(1)} ms; WGSL digest=${full.wgsl_decoder_parity.fnv1a_64_hex} (TS=Rust exact); p=0.005 R=20: 4D L=3 ${r4Full.decode_us_per_round.toFixed(1)} us/rnd (surv=${(r4Full.final_logical_survival * 100).toFixed(1)}%, res=${r4Full.mean_residual_rate_r20.toFixed(5)}), Sigma_2xSigma_2 [[1472,18,9]]_3 ${rHypFull.decode_us_per_round.toFixed(1)} us/rnd (surv=${(rHypFull.final_logical_survival * 100).toFixed(1)}%), 1-rnd 2D L=7 surv=${(r2Full.final_logical_survival * 100).toFixed(1)}% (res=${r2Full.mean_residual_rate_r20.toFixed(5)})`,
+    'Zero-Dependency Rust Single-Shot Benchmark & Exact TS/Rust Cross-Language Parity',
+    `full wall=${full.total_wall_ms.toFixed(1)} ms; complete dual-cocycle bases 6/6, 18/18, 2/2; WGSL digest=${full.wgsl_decoder_parity.fnv1a_64_hex}; exact TS=Rust Durr-Hoyer queries (${tsDurrHoyer.rows.map(r => r.mindexOracleQueries).join('/')}); p=0.005 R=20: 4D L=3 surv=${(r4Full.final_logical_survival * 100).toFixed(1)}%, Sigma_2xSigma_2 surv=${(rHypFull.final_logical_survival * 100).toFixed(1)}%, 1-rnd 2D L=7 surv=${(r2Full.final_logical_survival * 100).toFixed(1)}%`,
     t0,
   )
   return full.wgsl_decoder_parity.fnv1a_64_hex
@@ -807,13 +888,19 @@ async function gate8TenLiveMutants(
     },
     {
       id: 'M7',
-      name: 'commuting-quantum-switch-loses-causal-witness',
-      description: 'Replacing (X_3, Z_3) with commuting (Z_3, Z_3) collapses switch commutator witness to 0',
+      name: 'commuting-switch-and-definite-order-fail-witnesses',
+      description: 'Commuting (Z_3, Z_3) collapses 60-square Weyl commutator P_diff to 0 AND definite-order W^{A<B} fails 32x32 causal witness',
       run: () => {
-        const bad = verifyQuantumSwitch60Square({ corruptCommutingOps: true })
+        const badComm = verifyQuantumSwitch60Square({ corruptCommutingOps: true })
+        const badOrder = verifyQuantumSwitchCausalNonseparabilityWitness({
+          corruptEvaluateDefiniteOrder: true,
+        })
         assertMutantRejected(
-          () => bad.commutatorNonzero && bad.causalWitnessEqualsThreeQuarters,
-          'M7 commuting switch collapses causal-nonseparability witness to zero',
+          () =>
+            badComm.commutatorNonzero &&
+            badComm.causalWitnessEqualsThreeQuarters &&
+            badOrder.certifiesCausalNonseparability,
+          'M7 commuting switch collapses Weyl commutator witness and definite-order process fails causal-nonseparability witness',
         )
       },
     },
@@ -883,10 +970,10 @@ async function main(): Promise<void> {
 
   const { workloads, spacetime } = gate1FtqCompilerAndSpacetime()
   gate2HardwareEmitters(workloads)
-  gate3QascAssociativeComputer()
-  const { weight8Support } = gate4QinetPhotonicFusionNet()
+  const dh = gate3QascAssociativeComputer()
+  const { weight8Support, processWitness } = gate4QinetPhotonicFusionNet()
   const tsRef = gate5TsDecoderAndWgslAudit()
-  const rustWgslDigest = gate6RustCrossLanguageParity(tsRef, spacetime)
+  const rustWgslDigest = gate6RustCrossLanguageParity(tsRef, spacetime, dh, processWitness)
   gate7LeanHygieneAndBudgets()
   await gate8TenLiveMutants(rustWgslDigest, weight8Support)
 

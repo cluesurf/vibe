@@ -21,8 +21,9 @@
 //              raw JSON check, fixed SplitMix64 seed certification, and candid epistemic ledger
 //              (6 Tier-A/B flags strictly true, all 4 Tier-C open flags strictly false).
 //   - LQPC-G2: Independent TS exact {3,4,3,4} Coxeter ball B_2 (481 docks) & 0-link bare-U negative
-//              control matching Rust (< 1e-11), confirming B-19 survival collapse c(2) = 0.25 < 0.50
-//              and B-54 1-beat transient drop 256x by beat 2.
+//              control matching Rust (< 1e-11), confirming B-19 survival collapse c(2) = 0.25 < 0.50,
+//              matched linear O(p_0^1) C-odd observable + exact slot-orientation C-flip (< 1e-14),
+//              and labeled 4-vibe quartic diagnostic (p_0^4 beat-2 drop 256x).
 //   - LQPC-G7: Static Grade-A Lean 4.35.0 hygiene audit of LinkedQCAPersistentCarrier.lean (5 public
 //              thm_lqpc_* headlines, Scope/Does-not-prove in top 60 lines, 0 lemma, 0 forbidden
 //              tokens), zero-dependency Cargo.toml, zero-unsafe Rust, open-source hygiene, and
@@ -30,22 +31,26 @@
 //   - LQPC-G8: 10/10 live perturbed-computation negative-control mutants killed via runMutantSuite.
 //
 // TIER B (Proposed Extension U_*^{3x2}, NOT Unmodified 0-Link Bare U):
-//   - LQPC-G3: Independent TS exact octahedral (V=6, E=12, F=8) unitarity, 6-vertex Gauss
-//              commutation, Bianchi closure for Delta(27) x 2T and dense LPS S_5 / S_13 vs broken
-//              link control, analytic Delta(27) character expansion parity (< 1e-11), and D_4/3D_4
-//              Delta(27) first-order freezing near beta_f ~ 1.5-1.8 vs smooth LPS escape past beta=4.
-//   - LQPC-G4: Independent TS exact 40-beat confining flux-loop / bag carrier inside U_*^{3x2}
-//              (external_qec_skin_used = false, unitarity < 1e-13, TS-Rust parity < 1e-11 across all
-//              alpha in {0, 0.25, 0.5, 1.0, 1.5, 2.0}, alpha = 0 collapse vs strong confinement at
-//              alpha = 1.5/2.0, plus Cayley energy-conserving check saturating Lean Theorem 2 bound).
+//   - LQPC-G3: Independent TS exact static-background octahedral (V=6, E=12, F=8) unitarity, 6-vertex
+//              Gauss commutation, Bianchi closure for Delta(27) x 2T and dense LPS S_5 / S_13 vs
+//              broken-link control, harmonized (beta/3) Re Tr(W) analytic Delta(27) character
+//              expansion parity (< 1e-10), and D_4/3D_4 Delta(27) first-order freezing vs smooth
+//              LPS escape with blocked jackknife error bars.
+//   - LQPC-G4: Independent TS exact 40-beat effective 1D radial flux-string proxy inside U_*^{3x2}
+//              (external_qec_skin_used = false, dynamical_gauge_links_in_bag_chain = false,
+//              unitarity < 1e-13, TS-Rust parity < 1e-11 across baseline scan, uniform-hopping
+//              kappa = 1.0 control, {3,4,3,4} 18-branching symmetric-shell tree + Cayley Lean
+//              Theorem 2 bound, and negative 18/19 ballistic Floquet walk control).
 //   - LQPC-G5: Independent TS exact sustained C-odd valence cycle (B-54) over t = 1..40 beats
 //              matching Rust (< 1e-11), exact C-flip (< 1e-14), exact Phi_odd = 0 zero control,
-//              > 10x over alpha = 0 unconfined and > 1000x over bare U, and exact decoupled
-//              2 n_x n_z sin^2(Omega_eff t) analytic identity (< 1e-13).
-//   - LQPC-G6: Independent TS exact gauge-invariant Z_3 central Wilson-loop holonomy (27/27 Delta(27)
-//              conjugacy < 1e-14), 486-state global bijective unitarity (< 1e-13), counterfactual
-//              sensitivity Delta P > 0.50 with open >= 18^D bulk wake venting vs exact 0.0 zero-memory
-//              control, unconfined alpha = 0 collapse, and closed-sink backflow degradation.
+//              matched linear O(p_0^1) ratio (> 15x bare-U envelope, > 20x bare-U |v_odd|), explicit
+//              N/A for bare-U Phi_odd, and exact decoupled 2 n_x n_z sin^2(Omega_eff t) identity.
+//   - LQPC-G6: Independent TS exact Z_3 central Wilson-loop holonomy (27/27 conjugacy < 1e-14),
+//              486-state ideal bijective unitarity, and GENUINE coupled multi-beat unitary circuit
+//              on H_bag(12) x H_mem(3) x H_act(3) x H_wake(48) (dim 1728 / 5184, dense 144x144
+//              unitarity < 1e-13, roundtrip inverse < 1e-13, reduced trace distance Delta P > 0.65
+//              open vs exact 0.0 zero-memory, < 0.05 alpha=0, and closed-cavity backflow across
+//              t_hold = 10 and the 6..14 beat hold window).
 //
 // TIER C (Explicitly Open Boundaries):
 //   - Unmodified 0-link bare-U persistent 4D carrier, spontaneous thermal nucleation from a cold
@@ -66,13 +71,18 @@ import {
   buildDelta27,
   buildGroup2T,
   buildLpsSu2Pool,
+  computeOctahedralBrokenLinkGaussErr,
   confiningBagUnitarityErr,
   evalOctahedralDelta27Character,
   octBianchiErr,
   runBareUNegativeControl,
   runCOddValenceCycleAudit,
   runCayleyEnergyBoundCheck,
+  runCayleyEnergyBoundCheckKappas,
   runConfiningBagTrajectory,
+  runConfiningBagTrajectoryWithKappas,
+  runCoupledMemoryCircuit,
+  runHyperbolic1819WalkControl,
   runWilsonMemoryCounterfactualAudit,
   verifyOctahedralGaugeModels,
 } from '../../code/physics/linked-qca-persistent-carrier'
@@ -230,11 +240,27 @@ interface CayleyCheckJson {
 interface FreezingRowJson {
   readonly beta: number
   readonly delta27_hot: number
+  readonly delta27_hot_se: number
   readonly delta27_cold: number
+  readonly delta27_cold_se: number
   readonly delta27_cv: number
   readonly su3_haar: number
+  readonly su3_haar_se: number
   readonly lps_s5: number
+  readonly lps_s5_se: number
   readonly lps_s13: number
+  readonly lps_s13_se: number
+}
+
+interface HyperbolicWalkRowJson {
+  readonly alpha: number
+  readonly c_t2: number
+  readonly c_t10: number
+  readonly c_t40: number
+  readonly c_mean_1_40: number
+  readonly c_b1_mean_1_40: number
+  readonly leak_outer_r_ge_4_mean: number
+  readonly max_norm_err: number
 }
 
 interface RustResultsJson {
@@ -257,14 +283,22 @@ interface RustResultsJson {
     readonly c_b1_t2: number
     readonly c_b1_t40: number
     readonly c_mean_1_40: number
-    readonly v_odd_t0: number
-    readonly v_odd_t1: number
-    readonly v_odd_t2: number
-    readonly v_odd_beat2_drop_ratio: number
-    readonly v_odd_cycle_mean_1_40: number
+    readonly v_odd_lin_t0: number
+    readonly v_odd_lin_t1: number
+    readonly v_odd_lin_t2: number
+    readonly v_odd_lin_beat2_drop_ratio: number
+    readonly v_odd_lin_mean_1_40: number
+    readonly v_odd_lin_abs_mean_1_40: number
+    readonly slot_orientation_c_flip_max_err: number
+    readonly bare_u_phi_odd_flip_status: string
+    readonly four_vibe_quartic_t2: number
+    readonly four_vibe_quartic_beat2_drop_ratio: number
+    readonly four_vibe_quartic_mean_1_40: number
   }
   readonly part_b_link_qca_comparison: {
+    readonly action_convention: string
     readonly octahedral_gauge_checks: {
+      readonly scope: string
       readonly vertices: number
       readonly edges: number
       readonly faces: number
@@ -281,29 +315,40 @@ interface RustResultsJson {
       readonly broken_link_gauss_err: number
     }
     readonly octahedral_character_delta27: {
+      readonly action_convention: string
       readonly betas: readonly number[]
       readonly plaq: readonly number[]
       readonly cv: readonly number[]
       readonly single_plaq_defect_prob: readonly number[]
     }
     readonly d4_mod3_freezing_vs_lps_escape: {
+      readonly action_convention: string
       readonly vertices: number
       readonly edges: number
       readonly faces: number
       readonly triangles_per_edge: number
+      readonly mc_n_therm: number
+      readonly mc_n_meas: number
+      readonly mc_n_jackknife_blocks: number
       readonly delta27_beta_f_peak: number
       readonly delta27_max_jump: number
       readonly delta27_max_hysteresis: number
       readonly delta27_beta4_plaq: number
+      readonly delta27_beta4_se: number
       readonly su3_haar_beta4_plaq: number
+      readonly su3_haar_beta4_se: number
       readonly lps_s5_beta4_plaq: number
+      readonly lps_s5_beta4_se: number
       readonly lps_s13_beta4_plaq: number
+      readonly lps_s13_beta4_se: number
       readonly lps_s5_max_dev_ge4: number
       readonly lps_s13_max_dev_ge4: number
       readonly rows: readonly FreezingRowJson[]
     }
   }
   readonly part_c_confining_flux_bag_carrier: {
+    readonly proxy_scope: string
+    readonly dynamical_gauge_links_in_bag_chain: boolean
     readonly r_max: number
     readonly n_beats: number
     readonly external_qec_skin_used: boolean
@@ -312,10 +357,28 @@ interface RustResultsJson {
     readonly sigma_e_su3: number
     readonly split_step_unitarity_err: number
     readonly alpha_scan: readonly AlphaScanRowJson[]
+    readonly uniform_hopping_control: {
+      readonly kappa_portal: number
+      readonly kappa_bulk: number
+      readonly rows: readonly AlphaScanRowJson[]
+    }
+    readonly hyperbolic_branching_controls: {
+      readonly geometry: string
+      readonly tree_j_base: number
+      readonly tree_kappa_portal_sqrt24: number
+      readonly tree_kappa_bulk_sqrt18: number
+      readonly kesten_alpha_crit: number
+      readonly tree_shell_scan: readonly AlphaScanRowJson[]
+      readonly tree_cayley_bound_checks: readonly CayleyCheckJson[]
+      readonly walk_18_19_note: string
+      readonly walk_18_19_scan: readonly HyperbolicWalkRowJson[]
+    }
     readonly delta27_casimir_alpha_1p5: AlphaScanRowJson
     readonly cayley_energy_bound_checks: readonly CayleyCheckJson[]
   }
   readonly part_d_c_odd_valence_cycle: {
+    readonly comparison_observable: string
+    readonly bare_u_phi_odd_flip_status: string
     readonly confined_alpha: number
     readonly phi_odd: number
     readonly beta_mix: number
@@ -326,9 +389,12 @@ interface RustResultsJson {
     readonly c_symmetric_phi0_cycle_mean: number
     readonly c_symmetric_phi0_max_abs: number
     readonly unconfined_alpha0_cycle_mean: number
-    readonly bare_u_cycle_mean: number
+    readonly bare_u_linear_envelope_mean_1_40: number
+    readonly bare_u_linear_v_odd_abs_mean_1_40: number
+    readonly bare_u_slot_c_flip_max_err: number
     readonly confined_over_unconfined_ratio: number
-    readonly confined_over_bare_ratio: number
+    readonly confined_over_bare_linear_envelope_ratio: number
+    readonly confined_over_bare_linear_v_odd_abs_ratio: number
     readonly decoupled_analytic_omega_eff: number
     readonly decoupled_analytic_amp_2nxnz: number
     readonly decoupled_exact_40beat_mean: number
@@ -336,9 +402,15 @@ interface RustResultsJson {
     readonly confined_v_odd_series: readonly number[]
   }
   readonly part_e_memory_counterfactual_action: {
+    readonly coupled_circuit_model: string
     readonly wilson_center_gauge_inv_max_err: number
     readonly circuit_dim: number
     readonly global_unitarity_err: number
+    readonly coupled_hold_dim: number
+    readonly coupled_joint_dim_with_act: number
+    readonly coupled_dense_144_unitarity_err: number
+    readonly coupled_roundtrip_inv_err: number
+    readonly coupled_max_norm_err: number
     readonly t_hold_beats: number
     readonly confined_alpha: number
     readonly confined_carrier_retention_t_hold: number
@@ -347,6 +419,8 @@ interface RustResultsJson {
     readonly delta_p_action_zero_memory_control: number
     readonly delta_p_action_unconfined_alpha0: number
     readonly delta_p_action_closed_sink_backflow: number
+    readonly delta_p_open_window_6_14_mean: number
+    readonly delta_p_closed_window_6_14_mean: number
     readonly wake_vented_b1_t1: number
     readonly wake_vented_b2_t2: number
     readonly wake_vented_b3_t3: number
@@ -430,7 +504,13 @@ async function main(): Promise<void> {
       tsBare.shellsB2[0] === 1 && tsBare.shellsB2[1] === 24 && tsBare.shellsB2[2] === 456,
       'B_2 shells must be [1, 24, 456]',
     )
-    assert(rb.cusp_shells[0] === 1 && rb.cusp_shells[1] === 18 && rb.cusp_shells[2] === 330 && rb.cusp_shells[3] === 6034, 'Cusp shells must match 1, 18, 330, 6034')
+    assert(
+      rb.cusp_shells[0] === 1 &&
+        rb.cusp_shells[1] === 18 &&
+        rb.cusp_shells[2] === 330 &&
+        rb.cusp_shells[3] === 6034,
+      'Cusp shells must match 1, 18, 330, 6034',
+    )
     assertClose(tsBare.s1OutwardFrac, 23 / 24, 1e-12, 'S_1 outward fraction')
     assertClose(tsBare.s1OutwardFrac, rb.s1_outward_frac, 1e-11, 'S_1 outward TS vs Rust')
     assertClose(tsBare.s2EscapeFrac, rb.s2_escape_frac, 1e-11, 'S_2 escape TS vs Rust')
@@ -438,17 +518,50 @@ async function main(): Promise<void> {
     assertClose(tsBare.cT20, rb.c_t20, 1e-11, 'Bare U c(20) TS vs Rust')
     assertClose(tsBare.cT40, rb.c_t40, 1e-11, 'Bare U c(40) TS vs Rust')
     assertClose(tsBare.cMean1To40, rb.c_mean_1_40, 1e-11, 'Bare U c_mean TS vs Rust')
-    assertClose(tsBare.vOddT2, rb.v_odd_t2, 1e-11, 'Bare U V_odd(2) TS vs Rust')
-    assertClose(tsBare.vOddCycleMean1To40, rb.v_odd_cycle_mean_1_40, 1e-11, 'Bare U V_odd mean TS vs Rust')
+    assertClose(tsBare.vOddLinT2, rb.v_odd_lin_t2, 1e-11, 'Bare U linear v_odd(2) TS vs Rust')
+    assertClose(
+      tsBare.vOddLinMean1To40,
+      rb.v_odd_lin_mean_1_40,
+      1e-11,
+      'Bare U linear v_odd mean TS vs Rust',
+    )
+    assertClose(
+      tsBare.vOddLinAbsMean1To40,
+      rb.v_odd_lin_abs_mean_1_40,
+      1e-11,
+      'Bare U linear |v_odd| mean TS vs Rust',
+    )
+    assert(
+      tsBare.slotOrientationCFlipMaxErr < 1e-14 && rb.slot_orientation_c_flip_max_err < 1e-14,
+      'Bare U slot-orientation C-flip must negate linear v_odd identically',
+    )
+    assert(
+      rb.bare_u_phi_odd_flip_status.startsWith('N/A'),
+      'Bare U Phi_odd flip status must explicitly read N/A',
+    )
+    assertClose(tsBare.fourVibeQuarticT2, rb.four_vibe_quartic_t2, 1e-11, 'Bare U quartic p_0^4(2)')
+    assertClose(
+      tsBare.fourVibeQuarticMean1To40,
+      rb.four_vibe_quartic_mean_1_40,
+      1e-11,
+      'Bare U quartic p_0^4 mean',
+    )
 
     assert(tsBare.cT2 < 0.5, `Bare U B-19 collapse expected c(2) < 0.50, got ${tsBare.cT2}`)
     assert(tsBare.cT40 < 1e-4, `Bare U c(40) expected < 1e-4, got ${tsBare.cT40}`)
-    assert(tsBare.vOddBeat2DropRatio >= 4.0, `Bare U B-54 beat-2 drop expected >= 4x, got ${tsBare.vOddBeat2DropRatio}`)
+    assert(
+      tsBare.vOddLinBeat2DropRatio >= 4.0,
+      `Bare U linear beat-2 drop expected >= 4x, got ${tsBare.vOddLinBeat2DropRatio}`,
+    )
+    assert(
+      tsBare.fourVibeQuarticBeat2DropRatio >= 200.0,
+      `Bare U quartic beat-2 drop expected >= 200x, got ${tsBare.fourVibeQuarticBeat2DropRatio}`,
+    )
     recordGate(
       'LQPC-G2',
       'Tier A',
-      '0-link bare-U negative control on exact {3,4,3,4} B_2 (B-19 & B-54)',
-      `c(2)=${tsBare.cT2.toFixed(4)}, c(40)=${tsBare.cT40.toExponential(2)}, V_odd drop=${tsBare.vOddBeat2DropRatio.toFixed(0)}x, TS-Rust < 1e-11`,
+      '0-link bare-U negative control on exact {3,4,3,4} B_2 (B-19 & matched linear B-54)',
+      `c(2)=${tsBare.cT2.toFixed(4)}, c(40)=${tsBare.cT40.toExponential(2)}, lin |v_odd|=${tsBare.vOddLinAbsMean1To40.toFixed(5)}, slot C-flip=${tsBare.slotOrientationCFlipMaxErr.toExponential(1)}, TS-Rust < 1e-11`,
       t0,
     )
   }
@@ -461,8 +574,20 @@ async function main(): Promise<void> {
   const tsOct = verifyOctahedralGaugeModels(d27, g2t, lpsS5Su2, lpsS13Su2)
   {
     const t0 = performance.now()
-    const og = data.part_b_link_qca_comparison.octahedral_gauge_checks
-    assert(og.vertices === 6 && og.edges === 12 && og.faces === 8 && og.euler_char === 2, 'Octahedral Euler char must be 2')
+    const pb = data.part_b_link_qca_comparison
+    assert(
+      pb.action_convention.includes('(beta / 3) Re Tr(W)'),
+      'Part B must explicitly document harmonized (beta / 3) Re Tr(W) action convention',
+    )
+    const og = pb.octahedral_gauge_checks
+    assert(
+      og.scope === 'static_classical_background_1p_covariant_transport',
+      `Unexpected octahedral scope: ${og.scope}`,
+    )
+    assert(
+      og.vertices === 6 && og.edges === 12 && og.faces === 8 && og.euler_char === 2,
+      'Octahedral Euler char must be 2',
+    )
     assert(tsOct.delta27UnitErr < 1e-13 && og.delta27_unit_err < 1e-13, 'Delta(27) unitarity')
     assert(tsOct.delta27GaussErr < 1e-13 && og.delta27_gauss_err < 1e-13, 'Delta(27) 6-vertex Gauss')
     assert(tsOct.delta27BianchiErr < 1e-13 && og.delta27_bianchi_err < 1e-13, 'Delta(27) Bianchi')
@@ -472,11 +597,15 @@ async function main(): Promise<void> {
     assert(tsOct.lpsS13UnitErr < 1e-13 && og.lps_s13_unit_err < 1e-13, 'LPS S_13 unitarity')
     assert(tsOct.lpsS13GaussErr < 1e-12 && og.lps_s13_gauss_err < 1e-12, 'LPS S_13 6-vertex Gauss')
     assert(tsOct.lpsS13BianchiErr < 1e-13 && og.lps_s13_bianchi_err < 1e-13, 'LPS S_13 Bianchi')
-    assert(tsOct.brokenLinkGaussErr > 10.0 && og.broken_link_gauss_err > 10.0, 'Broken-link Gauss must fail')
+    assert(
+      tsOct.brokenLinkGaussErr > 10.0 && og.broken_link_gauss_err > 10.0,
+      'Broken-link Gauss must fail',
+    )
     assertClose(tsOct.brokenLinkGaussErr, og.broken_link_gauss_err, 1e-10, 'Broken-link Gauss TS vs Rust')
 
-    // Independent TS cross-check of exact analytic 8-plaquette Delta(27) character expansion
-    const ch = data.part_b_link_qca_comparison.octahedral_character_delta27
+    // Independent TS cross-check of harmonized (beta/3) Re Tr(W) 8-plaquette Delta(27) character expansion
+    const ch = pb.octahedral_character_delta27
+    assert(ch.action_convention === '(beta / 3) Re Tr(W)', 'Octahedral character must use (beta / 3) Re Tr(W)')
     for (let i = 0; i < ch.betas.length; i += 1) {
       const b = ch.betas[i]!
       const tsCh = evalOctahedralDelta27Character(b)
@@ -486,32 +615,67 @@ async function main(): Promise<void> {
       assert(tsCh.cv >= 0 && tsCh.plaq <= 1.0 + 1e-12, `Oct char physical range at beta=${b}`)
     }
 
-    // D_4 / 3 D_4 freezing audit: Delta(27) freezes near beta_f ~ 1.5-1.9 with strong hysteresis,
-    // while dense LPS S_5 / S_13 track continuous SU(3) Haar smoothly past beta = 4.0
-    const fr = data.part_b_link_qca_comparison.d4_mod3_freezing_vs_lps_escape
-    assert(fr.vertices === 81 && fr.edges === 972 && fr.faces === 2592 && fr.triangles_per_edge === 8, 'D_4/3D_4 geometry')
-    assert(fr.delta27_beta_f_peak >= 1.3 && fr.delta27_beta_f_peak <= 2.1, `Delta(27) beta_f out of expected window: ${fr.delta27_beta_f_peak}`)
-    assert(fr.delta27_max_jump > 0.30, `Delta(27) freezing jump too small: ${fr.delta27_max_jump}`)
-    assert(fr.delta27_max_hysteresis > 0.70, `Delta(27) hysteresis too small: ${fr.delta27_max_hysteresis}`)
-    assert(fr.delta27_beta4_plaq > 0.85, `Delta(27) should freeze > 0.85 at beta=4, got ${fr.delta27_beta4_plaq}`)
-    assert(fr.su3_haar_beta4_plaq > 0.35 && fr.su3_haar_beta4_plaq < 0.65, `SU(3) Haar at beta=4 unexpected: ${fr.su3_haar_beta4_plaq}`)
+    // D_4 / 3 D_4 freezing audit + blocked jackknife standard errors
+    const fr = pb.d4_mod3_freezing_vs_lps_escape
+    assert(fr.action_convention === '(beta / 3) Re Tr(W)', 'MC must use (beta / 3) Re Tr(W)')
+    assert(
+      fr.vertices === 81 && fr.edges === 972 && fr.faces === 2592 && fr.triangles_per_edge === 8,
+      'D_4/3D_4 geometry',
+    )
+    assert(fr.mc_n_jackknife_blocks === 8 && fr.mc_n_meas >= 32, 'MC jackknife blocks & measurements')
+    for (const r of fr.rows) {
+      assert(
+        r.delta27_hot_se >= 0 &&
+          r.delta27_cold_se >= 0 &&
+          r.su3_haar_se >= 0 &&
+          r.lps_s5_se >= 0 &&
+          r.lps_s13_se >= 0,
+        `Non-negative jackknife SE at beta=${r.beta}`,
+      )
+      assert(
+        r.su3_haar_se < 0.05 && r.lps_s5_se < 0.05 && r.lps_s13_se < 0.05,
+        `Bounded jackknife SE at beta=${r.beta}`,
+      )
+    }
+    assert(
+      fr.delta27_beta_f_peak >= 1.3 && fr.delta27_beta_f_peak <= 2.1,
+      `Delta(27) beta_f out of expected window: ${fr.delta27_beta_f_peak}`,
+    )
+    assert(fr.delta27_max_jump > 0.3, `Delta(27) freezing jump too small: ${fr.delta27_max_jump}`)
+    assert(
+      fr.delta27_max_hysteresis > 0.7,
+      `Delta(27) hysteresis too small: ${fr.delta27_max_hysteresis}`,
+    )
+    assert(
+      fr.delta27_beta4_plaq > 0.85,
+      `Delta(27) should freeze > 0.85 at beta=4, got ${fr.delta27_beta4_plaq}`,
+    )
+    assert(
+      fr.su3_haar_beta4_plaq > 0.35 && fr.su3_haar_beta4_plaq < 0.65,
+      `SU(3) Haar at beta=4 unexpected: ${fr.su3_haar_beta4_plaq}`,
+    )
     const devTol = data.mode === 'full' ? 0.03 : 0.05
     assert(fr.lps_s5_max_dev_ge4 < devTol, `LPS S_5 dev >= 4 too large: ${fr.lps_s5_max_dev_ge4}`)
     assert(fr.lps_s13_max_dev_ge4 < devTol, `LPS S_13 dev >= 4 too large: ${fr.lps_s13_max_dev_ge4}`)
     recordGate(
       'LQPC-G3',
       'Tier A/B',
-      'Octahedral Delta(27) x 2T & LPS gauge invariance plus D_4 freezing escape',
-      `D27 beta_f=${fr.delta27_beta_f_peak.toFixed(2)} (hyst=${fr.delta27_max_hysteresis.toFixed(3)}, b4=${fr.delta27_beta4_plaq.toFixed(3)}) vs Haar=${fr.su3_haar_beta4_plaq.toFixed(3)}, S5 dev=${fr.lps_s5_max_dev_ge4.toFixed(4)}, S13 dev=${fr.lps_s13_max_dev_ge4.toFixed(4)}`,
+      'Harmonized (beta/3) octahedral gauge checks, character expansion & D_4 freezing with jackknife SE',
+      `D27 beta_f=${fr.delta27_beta_f_peak.toFixed(2)} (b4=${fr.delta27_beta4_plaq.toFixed(4)}+/-${fr.delta27_beta4_se.toFixed(4)}) vs Haar=${fr.su3_haar_beta4_plaq.toFixed(4)}+/-${fr.su3_haar_beta4_se.toFixed(4)}, S5=${fr.lps_s5_beta4_plaq.toFixed(4)}+/-${fr.lps_s5_beta4_se.toFixed(4)}, S13=${fr.lps_s13_beta4_plaq.toFixed(4)}+/-${fr.lps_s13_beta4_se.toFixed(4)}`,
       t0,
     )
   }
 
-  // --- GATE 4: Confining Flux-Loop / Bag Carrier Inside U_*^{3x2} (Zero External QEC) ---
+  // --- GATE 4: Effective 1D Confining Flux-String Proxy, Uniform-Hopping & 18/19 Hyperbolic Controls ---
   const tsAlphaRows = LQPC_ALPHA_SCAN.map((a) => runConfiningBagTrajectory(a))
   {
     const t0 = performance.now()
     const pc = data.part_c_confining_flux_bag_carrier
+    assert(
+      pc.proxy_scope === 'effective_1d_radial_flux_string_proxy_no_dynamical_gauge_links' &&
+        pc.dynamical_gauge_links_in_bag_chain === false,
+      'Part C must candidly label effective 1D radial flux-string proxy with zero dynamical gauge links',
+    )
     assert(pc.external_qec_skin_used === false, 'Confining bag MUST NOT use external QEC skin')
     const tsUnitErr = confiningBagUnitarityErr(1.5)
     assert(tsUnitErr < 1e-13 && pc.split_step_unitarity_err < 1e-13, `Bag unitarity error: ${tsUnitErr}`)
@@ -537,7 +701,6 @@ async function main(): Promise<void> {
         )
       }
     }
-    // Verify alpha = 0 collapse vs alpha = 1.5 and 2.0 tight confinement
     const r0 = tsAlphaRows[0]!
     const r15 = tsAlphaRows[4]!
     const r20 = tsAlphaRows[5]!
@@ -545,11 +708,64 @@ async function main(): Promise<void> {
     assert(r15.cMean1To40 > 0.70 && r15.cT40 > 0.75 && r15.leakOuterRGe4Mean < 0.002, 'alpha = 1.5 must confine cleanly')
     assert(r20.cMean1To40 > 0.84 && r20.cT40 > 0.85 && r20.leakOuterRGe4Mean < 0.001, 'alpha = 2.0 must confine tightly')
 
-    // Cross-check Delta(27) Casimir point
+    // Uniform-hopping sensitivity check (kappa_portal = kappa_bulk = 1.0)
+    const uh = pc.uniform_hopping_control
+    assert(uh.kappa_portal === 1.0 && uh.kappa_bulk === 1.0 && uh.rows.length === 5, 'Uniform hopping config')
+    for (const rs of uh.rows) {
+      const ts = runConfiningBagTrajectoryWithKappas(
+        rs.alpha,
+        LQPC_SIGMA_E_SU3,
+        uh.kappa_portal,
+        uh.kappa_bulk,
+        LQPC_BETA_MIX,
+        LQPC_PHI_ODD,
+      )
+      assertClose(ts.cMean1To40, rs.c_mean_1_40, 1e-11, `Uniform hopping c_mean alpha=${rs.alpha}`)
+      assertClose(ts.leakOuterRGe4Mean, rs.leak_outer_r_ge_4_mean, 1e-11, `Uniform hopping leak alpha=${rs.alpha}`)
+    }
+    assert(uh.rows[0]!.c_mean_1_40 < 0.05 && uh.rows[4]!.c_mean_1_40 > 0.80, 'Uniform hopping confinement crossover')
+
+    // Hyperbolic {3,4,3,4} 18-out / 1-in symmetric-shell tree + Cayley Lean Theorem 2 + negative 18/19 walk
+    const hb = pc.hyperbolic_branching_controls
+    assertClose(hb.tree_kappa_portal_sqrt24, 0.25 * Math.sqrt(24), 1e-10, 'Tree kappa_portal sqrt(24)')
+    assertClose(hb.tree_kappa_bulk_sqrt18, 0.25 * Math.sqrt(18), 1e-10, 'Tree kappa_bulk sqrt(18)')
+    assertClose(hb.kesten_alpha_crit, (2 * 0.25 * Math.sqrt(18)) / LQPC_SIGMA_E_SU3, 1e-10, 'Kesten alpha_crit')
+    for (const rs of hb.tree_shell_scan) {
+      const ts = runConfiningBagTrajectoryWithKappas(
+        rs.alpha,
+        LQPC_SIGMA_E_SU3,
+        hb.tree_kappa_portal_sqrt24,
+        hb.tree_kappa_bulk_sqrt18,
+        LQPC_BETA_MIX,
+        LQPC_PHI_ODD,
+      )
+      assertClose(ts.cMean1To40, rs.c_mean_1_40, 1e-11, `Hyperbolic tree c_mean alpha=${rs.alpha}`)
+    }
+    assert(
+      hb.tree_shell_scan[0]!.c_mean_1_40 < 0.05 && hb.tree_shell_scan[5]!.c_mean_1_40 > 0.80,
+      'Hyperbolic tree overcomes 18-fold branching above Kesten threshold',
+    )
+    for (const rc of hb.tree_cayley_bound_checks) {
+      const tc = runCayleyEnergyBoundCheckKappas(
+        rc.alpha,
+        hb.tree_kappa_portal_sqrt24,
+        hb.tree_kappa_bulk_sqrt18,
+      )
+      assertClose(tc.leanLowerBound, rc.lean_lower_bound, 1e-11, `Tree Cayley Lean bound alpha=${rc.alpha}`)
+      assertClose(tc.measuredMinC40, rc.measured_min_c_40, 1e-11, `Tree Cayley min c alpha=${rc.alpha}`)
+      assert(tc.unitarityErr < 1e-13 && tc.energyDriftMax < 1e-13, `Tree Cayley unitarity/energy alpha=${rc.alpha}`)
+      assert(tc.measuredMinC40 + 1e-12 >= tc.leanLowerBound, `Tree Cayley Lean bound alpha=${rc.alpha}`)
+    }
+    for (const rw of hb.walk_18_19_scan) {
+      const tw = runHyperbolic1819WalkControl(rw.alpha, LQPC_SIGMA_E_SU3)
+      assertClose(tw.cT2, rw.c_t2, 1e-11, `18/19 walk c(2) alpha=${rw.alpha}`)
+      assertClose(tw.cMean1To40, rw.c_mean_1_40, 1e-11, `18/19 walk c_mean alpha=${rw.alpha}`)
+      assert(tw.maxNormErr < 1e-13 && tw.cMean1To40 < 0.10, `Ballistic 18/19 Floquet walk negative control alpha=${rw.alpha}`)
+    }
+
+    // Cross-check Delta(27) Casimir point and standard Cayley energy-conserving unitary
     const tsD27Bag = runConfiningBagTrajectory(1.5, LQPC_SIGMA_E_D27)
     assertClose(tsD27Bag.cMean1To40, pc.delta27_casimir_alpha_1p5.c_mean_1_40, 1e-11, 'Delta(27) bag c_mean')
-
-    // Cross-check exact Cayley energy-conserving unitary vs Lean Theorem 2 lower bound
     for (const rc of pc.cayley_energy_bound_checks) {
       const tc = runCayleyEnergyBoundCheck(rc.alpha, rc.hop_j)
       assertClose(tc.leanLowerBound, rc.lean_lower_bound, 1e-11, `Cayley Lean bound alpha=${rc.alpha}`)
@@ -560,19 +776,30 @@ async function main(): Promise<void> {
     recordGate(
       'LQPC-G4',
       'Tier A/B',
-      'Confining flux-loop bag carrier inside U_*^{3x2} (40 beats, zero QEC) & Cayley Lean bound',
-      `unitErr=${tsUnitErr.toExponential(2)}, alpha=0 c_mean=${r0.cMean1To40.toFixed(4)} -> alpha=1.5 ${r15.cMean1To40.toFixed(4)} -> alpha=2.0 ${r20.cMean1To40.toFixed(4)}, TS-Rust < 1e-11`,
+      '1D flux-string proxy, uniform-hopping & {3,4,3,4} 18/19 hyperbolic-branching controls + Cayley Lean bound',
+      `base a=1.5 ${r15.cMean1To40.toFixed(4)}, unif(k=1,a=3) ${uh.rows[4]!.c_mean_1_40.toFixed(4)}, hypTree(a=3.5) ${hb.tree_shell_scan[5]!.c_mean_1_40.toFixed(4)} (Cayley floor ${hb.tree_cayley_bound_checks[3]!.lean_lower_bound.toFixed(4)}), TS-Rust < 1e-11`,
       t0,
     )
   }
 
-  // --- GATE 5: Sustained C-Odd Valence Cycle (B-54) vs Phi_odd = 0 & Bare-U Controls ---
+  // --- GATE 5: Sustained C-Odd Valence Cycle (B-54) vs Phi_odd = 0 & Matched Linear Bare-U Controls ---
   const tsCOdd = runCOddValenceCycleAudit()
   {
     const t0 = performance.now()
     const pd = data.part_d_c_odd_valence_cycle
+    assert(
+      pd.comparison_observable === 'matched_linear_O_p0_1_v_odd_on_dock0',
+      'Part D must declare matched linear O(p_0^1) comparison observable',
+    )
+    assert(
+      pd.bare_u_phi_odd_flip_status.startsWith('N/A'),
+      'Part D must mark bare-U Phi_odd flip as N/A',
+    )
     assertClose(tsCOdd.confinedCycleMean, pd.confined_cycle_mean_1_40, 1e-11, 'Confined C-odd mean TS vs Rust')
     assertClose(tsCOdd.unconfinedAlpha0CycleMean, pd.unconfined_alpha0_cycle_mean, 1e-11, 'Unconfined C-odd mean TS vs Rust')
+    assertClose(tsBare.cMean1To40, pd.bare_u_linear_envelope_mean_1_40, 1e-11, 'Bare U linear envelope mean')
+    assertClose(tsBare.vOddLinAbsMean1To40, pd.bare_u_linear_v_odd_abs_mean_1_40, 1e-11, 'Bare U linear |v_odd| mean')
+    assert(pd.bare_u_slot_c_flip_max_err < 1e-14, 'Bare U slot C-flip max err')
     assertClose(tsCOdd.decoupledAnalyticOmegaEff, pd.decoupled_analytic_omega_eff, 1e-11, 'Decoupled Omega_eff')
     assertClose(tsCOdd.decoupledAnalyticAmp2NxNz, pd.decoupled_analytic_amp_2nxnz, 1e-11, 'Decoupled 2 nx nz')
     assert(tsCOdd.confinedCycleMean > 0.30, `Sustained C-odd mean expected > 0.30, got ${tsCOdd.confinedCycleMean}`)
@@ -580,41 +807,72 @@ async function main(): Promise<void> {
     assert(tsCOdd.confinedCFlipMaxErr < 1e-14 && pd.confined_c_flip_max_err < 1e-14, 'C-flip must negate V_odd identically')
     assert(tsCOdd.decoupledFormulaMaxErr < 1e-13 && pd.decoupled_formula_max_err < 1e-13, 'Decoupled exact formula mismatch')
     assert(pd.confined_over_unconfined_ratio > 10.0, 'Confined C-odd must exceed unconfined by > 10x')
-    assert(pd.confined_over_bare_ratio > 1000.0, 'Confined C-odd must exceed bare U by > 1000x')
+    assert(
+      pd.confined_over_bare_linear_envelope_ratio > 15.0 &&
+        pd.confined_over_bare_linear_envelope_ratio < 50.0,
+      'Matched linear bare-U envelope ratio must be honest O(p_0^1) (~19.3x)',
+    )
+    assert(
+      pd.confined_over_bare_linear_v_odd_abs_ratio > 20.0 &&
+        pd.confined_over_bare_linear_v_odd_abs_ratio < 60.0,
+      'Matched linear bare-U |v_odd| ratio must be honest O(p_0^1) (~26.2x)',
+    )
     recordGate(
       'LQPC-G5',
       'Tier A/B',
-      'Sustained C-odd valence cycle (B-54) vs Phi_odd = 0 and unconfined / bare-U controls',
-      `confined mean=${tsCOdd.confinedCycleMean.toFixed(4)} (${pd.confined_over_unconfined_ratio.toFixed(1)}x alpha=0, ${pd.confined_over_bare_ratio.toFixed(0)}x bare U), phi0=${tsCOdd.cSymmetricPhi0MaxAbs.toExponential(1)}, C-flip=${tsCOdd.confinedCFlipMaxErr.toExponential(1)}`,
+      'Sustained C-odd valence cycle (B-54) vs Phi_odd = 0 and matched linear bare-U controls',
+      `confined mean=${tsCOdd.confinedCycleMean.toFixed(4)} (${pd.confined_over_unconfined_ratio.toFixed(1)}x alpha=0, ${pd.confined_over_bare_linear_envelope_ratio.toFixed(2)}x bare linear env, ${pd.confined_over_bare_linear_v_odd_abs_ratio.toFixed(2)}x bare |v_odd|), phi0=0, C-flip=0`,
       t0,
     )
   }
 
-  // --- GATE 6: Gauge-Invariant Wilson-Loop Memory Counterfactual Action (B-50) + Cold Bulk Sink ---
+  // --- GATE 6: Genuine Coupled Multi-Beat Unitary Wilson-Loop Memory Counterfactual Action (B-50) ---
   const tsMem = runWilsonMemoryCounterfactualAudit(d27)
   {
     const t0 = performance.now()
     const pe = data.part_e_memory_counterfactual_action
+    assert(
+      pe.coupled_circuit_model ===
+        'genuine_coupled_multibeat_unitary_Hbag_Hmem_Hact_Hwake_reduced_trace_distance',
+      'Part E must use genuine coupled multi-beat unitary circuit',
+    )
     assert(tsMem.wilsonCenterGaugeInvMaxErr < 1e-14 && pe.wilson_center_gauge_inv_max_err < 1e-14, 'Z_3 center gauge invariance')
-    assert(tsMem.circuitDim === 486 && pe.circuit_dim === 486, 'Circuit dim must be 486')
-    assert(tsMem.globalUnitarityErr < 1e-13 && pe.global_unitarity_err < 1e-13, 'Global circuit unitarity')
+    assert(tsMem.circuitDim === 486 && pe.circuit_dim === 486, 'Ideal circuit dim must be 486')
+    assert(tsMem.globalUnitarityErr < 1e-13 && pe.global_unitarity_err < 1e-13, 'Ideal circuit unitarity')
+    assert(tsMem.coupledHoldDim === 1728 && pe.coupled_hold_dim === 1728, 'Coupled hold dim must be 1728')
+    assert(tsMem.coupledJointDimWithAct === 5184 && pe.coupled_joint_dim_with_act === 5184, 'Coupled joint dim must be 5184')
+    assert(
+      tsMem.coupledDense144UnitarityErr < 1e-13 && pe.coupled_dense_144_unitarity_err < 1e-13,
+      'Coupled 144x144 dense unitarity < 1e-13',
+    )
+    assert(
+      tsMem.coupledRoundtripInvErr < 1e-13 && pe.coupled_roundtrip_inv_err < 1e-13,
+      'Coupled time-reversal inverse < 1e-13',
+    )
+    assert(tsMem.coupledMaxNormErr < 1e-13 && pe.coupled_max_norm_err < 1e-13, 'Coupled norm conservation < 1e-13')
     assertClose(tsMem.deltaPActionConfinedOpenSink, pe.delta_p_action_confined_open_sink, 1e-11, 'dP confined open sink TS vs Rust')
     assertClose(tsMem.deltaPActionZeroMemoryControl, pe.delta_p_action_zero_memory_control, 1e-14, 'dP zero memory TS vs Rust')
     assertClose(tsMem.deltaPActionUnconfinedAlpha0, pe.delta_p_action_unconfined_alpha0, 1e-11, 'dP alpha=0 TS vs Rust')
     assertClose(tsMem.deltaPActionClosedSinkBackflow, pe.delta_p_action_closed_sink_backflow, 1e-11, 'dP closed sink TS vs Rust')
+    assertClose(tsMem.deltaPOpenWindow6To14Mean, pe.delta_p_open_window_6_14_mean, 1e-11, 'dP open window 6..14 TS vs Rust')
+    assertClose(tsMem.deltaPClosedWindow6To14Mean, pe.delta_p_closed_window_6_14_mean, 1e-11, 'dP closed window 6..14 TS vs Rust')
     assertClose(tsMem.wakeVentedB1T1, pe.wake_vented_b1_t1, 1e-11, 'Wake B_1 at t=1')
     assertClose(tsMem.wakeVentedB2T2, pe.wake_vented_b2_t2, 1e-11, 'Wake B_2 at t=2')
     assertClose(tsMem.wakeVentedB3T3, pe.wake_vented_b3_t3, 1e-11, 'Wake B_3 at t=3')
-    assert(tsMem.deltaPActionConfinedOpenSink > 0.50, `Expected dP > 0.50, got ${tsMem.deltaPActionConfinedOpenSink}`)
-    assert(tsMem.deltaPActionZeroMemoryControl === 0.0, 'Zero-memory control must give dP === 0')
+    assert(tsMem.deltaPActionConfinedOpenSink > 0.65, `Expected coupled open dP > 0.65, got ${tsMem.deltaPActionConfinedOpenSink}`)
+    assert(tsMem.deltaPActionZeroMemoryControl === 0.0, 'Zero-memory control must give exact dP === 0')
     assert(tsMem.deltaPActionUnconfinedAlpha0 < 0.05, 'Unconfined alpha=0 must fail counterfactual control')
     assert(tsMem.deltaPActionClosedSinkBackflow < 0.15, 'Closed sink backflow must degrade counterfactual control')
+    assert(
+      tsMem.deltaPOpenWindow6To14Mean > tsMem.deltaPClosedWindow6To14Mean + 0.50,
+      'Open sink must beat closed cavity across full 6..14 hold window',
+    )
     assert(tsMem.wakeReturnProbT4ToT40Max < 0.06 && tsMem.closedSinkReturnProbMax > 0.90, 'Open vs closed wake export contrast')
     recordGate(
       'LQPC-G6',
       'Tier A/B',
-      'Gauge-invariant Wilson-loop memory counterfactual action (B-50) & open bulk sink',
-      `dP(open)=${tsMem.deltaPActionConfinedOpenSink.toFixed(4)}, dP(zeroMem)=0, dP(alpha0)=${tsMem.deltaPActionUnconfinedAlpha0.toFixed(4)}, dP(closed)=${tsMem.deltaPActionClosedSinkBackflow.toFixed(4)}, unitErr=${pe.global_unitarity_err.toExponential(1)}`,
+      'Genuine coupled multi-beat unitary Wilson-loop memory reduced trace distance (B-50)',
+      `dense144=${tsMem.coupledDense144UnitarityErr.toExponential(1)}, inv=${tsMem.coupledRoundtripInvErr.toExponential(1)}, dP(open)=${tsMem.deltaPActionConfinedOpenSink.toFixed(4)}, dP(zero)=0, dP(a0)=${tsMem.deltaPActionUnconfinedAlpha0.toFixed(4)}, dP(closed)=${tsMem.deltaPActionClosedSinkBackflow.toFixed(4)}, win=${tsMem.deltaPOpenWindow6To14Mean.toFixed(4)}/${tsMem.deltaPClosedWindow6To14Mean.toFixed(4)}`,
       t0,
     )
   }
@@ -733,23 +991,25 @@ async function main(): Promise<void> {
       {
         id: 'M01',
         name: 'BARE_U_PERSISTENCE_CLAIM',
-        description: '0-link bare U fails c(2) >= 0.50 persistence on {3,4,3,4} B_2',
+        description: 'Live 0-link bare U evolution on {3,4,3,4} B_2 fails c(2) >= 0.50 persistence',
         run: () => {
-          assertNumericMutantRejected(tsBare.cT2, 0.75, 0.25, 'M01_BARE_U_C2')
+          const liveBare = runBareUNegativeControl(ball)
+          assertNumericMutantRejected(liveBare.cT2, 0.75, 0.25, 'M01_BARE_U_C2')
         },
       },
       {
         id: 'M02',
         name: 'BROKEN_LINK_GAUSS_COMMUTATION',
-        description: 'Disabling link parallel transport breaks 6-vertex Gauss commutation',
+        description: 'Live link-disabled octahedral step breaks 6-vertex Gauss commutation',
         run: () => {
-          assertNumericMutantRejected(tsOct.brokenLinkGaussErr, 0, 1e-12, 'M02_BROKEN_LINK_GAUSS')
+          const liveBroken = computeOctahedralBrokenLinkGaussErr(d27, g2t)
+          assertNumericMutantRejected(liveBroken, 0, 1e-12, 'M02_BROKEN_LINK_GAUSS')
         },
       },
       {
         id: 'M03',
         name: 'OCTAHEDRAL_BIANCHI_DROPPED_STEM',
-        description: 'Dropping parallel-transport stem breaks non-Abelian Bianchi closure',
+        description: 'Live stem-dropped octahedral holonomy breaks non-Abelian Bianchi closure',
         run: () => {
           const noStemErr = octBianchiErr(lcD27, false)
           assertNumericMutantRejected(noStemErr, 0, 1e-12, 'M03_BIANCHI_NO_STEM')
@@ -758,21 +1018,21 @@ async function main(): Promise<void> {
       {
         id: 'M04',
         name: 'DELTA27_FREEZING_AS_SMOOTH_SU3',
-        description: 'Frozen Delta(27) at beta = 4 fails smooth SU(3) Haar tracking check',
+        description: 'Live Delta(27) octahedral character expansion freezes at beta = 12 (plaq > 0.999999)',
         run: () => {
-          const fr = data.part_b_link_qca_comparison.d4_mod3_freezing_vs_lps_escape
-          assertNumericMutantRejected(
-            fr.delta27_beta4_plaq,
-            fr.su3_haar_beta4_plaq,
-            0.1,
-            'M04_DELTA27_FROZEN_AT_BETA4',
-          )
+          const liveChar = evalOctahedralDelta27Character(12.0)
+          assertMutantRejected(() => {
+            assert(
+              liveChar.plaq < 0.85 && liveChar.defectProb > 0.05,
+              `Delta(27) froze to plaq=${liveChar.plaq}, defect=${liveChar.defectProb}`,
+            )
+          }, 'M04_DELTA27_FROZEN_CHAR')
         },
       },
       {
         id: 'M05',
         name: 'ZERO_ALPHA_CONFINEMENT_CLAIM',
-        description: 'Setting alpha = 0 in confining bag collapses 40-beat survival back to bare dispersion',
+        description: 'Live alpha = 0 trajectory collapses 40-beat survival back to bare dispersion',
         run: () => {
           const unconf = runConfiningBagTrajectory(0, LQPC_SIGMA_E_SU3, LQPC_BETA_MIX, LQPC_PHI_ODD)
           assertMutantRejected(() => {
@@ -783,7 +1043,7 @@ async function main(): Promise<void> {
       {
         id: 'M06',
         name: 'CAYLEY_UNCONFINED_BOUND_CLAIM',
-        description: 'Unconfined alpha = 0 Cayley evolution violates alpha = 1.5 Lean survival floor',
+        description: 'Live alpha = 0 Cayley evolution violates alpha = 1.5 Lean survival floor',
         run: () => {
           const ck0 = runCayleyEnergyBoundCheck(0, 0.45)
           const ck15 = runCayleyEnergyBoundCheck(1.5, 0.45)
@@ -798,7 +1058,7 @@ async function main(): Promise<void> {
       {
         id: 'M07',
         name: 'C_SYMMETRIC_PHI0_VALENCE_CLAIM',
-        description: 'Setting Phi_odd = 0 kills sustained C-odd valence cycle mean identically to 0',
+        description: 'Live Phi_odd = 0 run kills sustained C-odd valence cycle mean identically to 0',
         run: () => {
           const sym = runConfiningBagTrajectory(1.5, LQPC_SIGMA_E_SU3, LQPC_BETA_MIX, 0)
           assertMutantRejected(() => {
@@ -812,12 +1072,13 @@ async function main(): Promise<void> {
       {
         id: 'M08',
         name: 'ZERO_MEMORY_COUNTERFACTUAL_CLAIM',
-        description: 'Zero-memory negative control (g_mem = 0) yields exact Delta P = 0',
+        description: 'Live coupled circuit with g_mem = 0 yields exact reduced trace distance Delta P = 0',
         run: () => {
+          const liveZero = runCoupledMemoryCircuit(1.5, 0, 11, 10)
           assertMutantRejected(() => {
             assert(
-              tsMem.deltaPActionZeroMemoryControl > 0.50,
-              `Zero-memory dP = ${tsMem.deltaPActionZeroMemoryControl}`,
+              liveZero.deltaPTraceDist > 0.50,
+              `Zero-memory coupled dP = ${liveZero.deltaPTraceDist}`,
             )
           }, 'M08_ZERO_MEMORY_NO_COUNTERFACTUAL')
         },
@@ -825,28 +1086,36 @@ async function main(): Promise<void> {
       {
         id: 'M09',
         name: 'CLOSED_BULK_SINK_WAKE_BACKFLOW',
-        description: 'Closed reflecting bulk cavity bounces scratch wake back and destroys counterfactual control',
+        description: 'Live coupled circuit in closed R_wall = 2 cavity destroys counterfactual control via backflow',
         run: () => {
+          const liveClosed = runCoupledMemoryCircuit(1.5, 1, 2, 10)
           assertMutantRejected(() => {
             assert(
-              tsMem.deltaPActionClosedSinkBackflow > 0.50,
-              `Closed sink dP collapsed to ${tsMem.deltaPActionClosedSinkBackflow}`,
+              liveClosed.deltaPTraceDist > 0.50,
+              `Closed sink coupled dP collapsed to ${liveClosed.deltaPTraceDist}`,
             )
           }, 'M09_CLOSED_SINK_BACKFLOW')
         },
       },
       {
         id: 'M10',
-        name: 'OVERCLAIM_OPEN_TIER_C_LEDGER',
-        description: 'Overclaiming closed bare-U carrier or spontaneous vacuum nucleation fails ledger gate',
+        name: 'HYPERBOLIC_BRANCHING_BELOW_KESTEN_THRESHOLD',
+        description: 'Live {3,4,3,4} 18-branching tree at alpha = 0.5 < alpha_crit fails strong confinement',
         run: () => {
+          const liveHypLow = runConfiningBagTrajectoryWithKappas(
+            0.5,
+            LQPC_SIGMA_E_SU3,
+            0.25 * Math.sqrt(24),
+            0.25 * Math.sqrt(18),
+            LQPC_BETA_MIX,
+            LQPC_PHI_ODD,
+          )
           assertMutantRejected(() => {
-            checkEpistemicLedger({
-              ...data.epistemic_ledger,
-              unmodified_zero_link_bare_u_persistent_carrier_closed: true,
-              spontaneous_thermal_nucleation_from_cold_vacuum_closed: true,
-            })
-          }, 'M10_OVERCLAIM_TIER_C_LEDGER')
+            assert(
+              liveHypLow.cMean1To40 > 0.50,
+              `Sub-threshold hyperbolic tree c_mean = ${liveHypLow.cMean1To40}`,
+            )
+          }, 'M10_HYPERBOLIC_SUBTHRESHOLD')
         },
       },
     ]

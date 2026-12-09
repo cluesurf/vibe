@@ -1709,7 +1709,8 @@ export interface QascDurrHoyerReport {
 }
 
 // Live unknown-M BBHT / Durr-Hoyer quantum statevector simulation (ZERO knowledge of marked count M,
-// ZERO peeking at global optimum, deterministic Weyl Born-CDF measurement) matching Rust identically!
+// ZERO peeking at global optimum, canonical j in {0..floor(mLim)} avoiding M > N/2 anti-amplification,
+// deterministic Weyl Born-CDF measurement, charging j Grover oracle calls + 1 measurement check) matching Rust identically!
 function runSingleDurrHoyerSearch(
   values: readonly number[],
   findMax: boolean,
@@ -1717,8 +1718,8 @@ function runSingleDurrHoyerSearch(
   const n = values.length
   const sqrtN = Math.sqrt(n)
   const phiInv = (Math.sqrt(5) - 1) * 0.5
-  const maxStall = Math.max(3, Math.ceil(1.5 * sqrtN))
-  const maxTotal = Math.max(maxStall + 4, Math.ceil(6.0 * sqrtN))
+  const maxStall = Math.max(6, Math.ceil(3.0 * sqrtN))
+  const maxTotal = Math.max(maxStall + 6, Math.ceil(8.0 * sqrtN))
 
   let bestIdx = 0
   let threshold = at(values, 0)
@@ -1732,8 +1733,8 @@ function runSingleDurrHoyerSearch(
     let attempt = 0
 
     while (stallQueries < maxStall && totalQueries < maxTotal) {
-      const maxJ = Math.max(1, Math.floor(mLim))
-      const j = ((attempt * 3 + step * 5) % maxJ) + 1
+      const span = Math.max(1, Math.floor(mLim)) + 1
+      const j = (attempt * 3 + step * 5) % span
 
       const psi = new Float64Array(n).fill(1 / sqrtN)
       for (let it = 0; it < j; it++) {
@@ -1747,9 +1748,9 @@ function runSingleDurrHoyerSearch(
         for (let i = 0; i < n; i++) mean += psi[i]!
         mean /= n
         for (let i = 0; i < n; i++) psi[i] = 2 * mean - psi[i]!
-        totalQueries++
-        stallQueries++
       }
+      totalQueries += j + 1
+      stallQueries += j + 1
 
       const raw = (step * 7 + attempt * 11 + 1) * phiInv
       const q = raw - Math.floor(raw)
@@ -1771,7 +1772,7 @@ function runSingleDurrHoyerSearch(
         improved = true
         break
       }
-      mLim = Math.min(mLim * 1.2, sqrtN)
+      mLim = Math.min(mLim * 1.33, sqrtN)
       attempt++
     }
     if (!improved) break

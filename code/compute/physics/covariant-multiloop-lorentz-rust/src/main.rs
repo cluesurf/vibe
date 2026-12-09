@@ -1156,8 +1156,81 @@ fn build_s12_48(g_mat: &Mat4C) -> Vec<Vec<C64>> {
 }
 
 // =================================================================================================
-// 2. PILLAR 1: DISCRETE W(F_4) CONJUGACY & Z_12 / A_4 WARD IDENTITY (eps = 0 EXACTLY)
+// 2. PILLAR 1: NON-ABELIAN A_4 = 2T / {+-1} REGULAR-REP WARD IDENTITY & TRUE DIRAC SPIN(4) LIFT
 // =================================================================================================
+
+/// Build the covariant 4D Dirac-basis frame Hamiltonian H_f directly from C^{(f)} and rotated
+/// canonical 4-vectors (k_f, s_f) = (R_f k_0, R_f s_0):
+///   H_f = m_0 (1 + g^2 k_f^T C^{(f)} k_f) I_4
+///       + (i / 2) sum_{mu, nu} (k_f)_mu ((I_4 + g^2 C^{(f)}) s_f)_nu [gamma_mu^D, gamma_nu^D].
+/// Because H_f is quadratic in R_f (canceling the 2T sign cocycle s(g, f)^2 = +1) and commutes
+/// with gamma_5^D, it transforms strictly covariantly under the Dirac-basis Spin(4) spinor lift:
+///   V_g H_f V_g^dag = H_{g * f}  for ALL 12 x 12 = 144 pairs (g, f) in A_4 x A_4.
+fn build_a4_covariant_dirac_hamiltonian(
+    c_frame: &Mat4R,
+    f: usize,
+    m0: f64,
+    g_sq: f64,
+    gammas_d: &[Mat4C; 4],
+) -> Mat4C {
+    let k0 = [1.0_f64, 0.3, -0.2, 0.15];
+    let s0 = [0.2_f64, 0.7, 0.4, -0.5];
+    let rf = hurwitz_left_mat(FRAME_AXES_12[f]);
+    let kf = mat4r_vec(&rf, k0);
+    let sf = mat4r_vec(&rf, s0);
+    let c_kf = mat4r_vec(c_frame, kf);
+    let c_sf = mat4r_vec(c_frame, sf);
+    let kck = kf[0] * c_kf[0] + kf[1] * c_kf[1] + kf[2] * c_kf[2] + kf[3] * c_kf[3];
+    let m_eff = m0 * (1.0 + g_sq * kck);
+    let wf = [
+        sf[0] + g_sq * c_sf[0],
+        sf[1] + g_sq * c_sf[1],
+        sf[2] + g_sq * c_sf[2],
+        sf[3] + g_sq * c_sf[3],
+    ];
+
+    let mut h = [[C64::zero(); 4]; 4];
+    for i in 0..4 {
+        h[i][i] = C64::new(m_eff, 0.0);
+    }
+    let i_half = C64::new(0.0, 0.5);
+    for mu in 0..4 {
+        for nu in 0..4 {
+            if mu == nu {
+                continue;
+            }
+            let coeff = kf[mu] * wf[nu];
+            if coeff.abs() < 1e-18 {
+                continue;
+            }
+            let g_mn = mat4c_mul(&gammas_d[mu], &gammas_d[nu]);
+            let g_nm = mat4c_mul(&gammas_d[nu], &gammas_d[mu]);
+            let comm = mat4c_sub(&g_mn, &g_nm);
+            let factor = i_half.scale(coeff);
+            for r in 0..4 {
+                for c in 0..4 {
+                    h[r][c] = h[r][c].add(comm[r][c].mul(factor));
+                }
+            }
+        }
+    }
+    h
+}
+
+/// Build the 48x48 A_4 left-regular symmetry operator W_g = L_g (x) V_g acting by
+/// W_g |f, alpha> = |g * f, V_g alpha>.
+fn build_a4_regular_sym_48(g: usize, vg: &Mat4C, a4_table: &[[usize; 12]; 12]) -> Vec<Vec<C64>> {
+    let mut w = vec![vec![C64::zero(); 48]; 48];
+    for f in 0..12 {
+        let f_img = a4_table[g][f];
+        for r in 0..4 {
+            for c in 0..4 {
+                w[f_img * 4 + r][f * 4 + c] = vg[r][c];
+            }
+        }
+    }
+    w
+}
 
 struct WardPerturbRow {
     label: &'static str,
@@ -1172,127 +1245,231 @@ struct WardPerturbRow {
 }
 
 struct Pillar1Report {
-    g_order12_err: f64,
-    g_unitarity_err: f64,
-    u48_conj_unitarity_err: f64,
-    s12_u48_commutator_err: f64,
-    max_isospectral_trace_err: f64,
+    a4_group_mul_max_err: f64,
+    a4_is_nonabelian: bool,
+    a4_max_element_order: usize,
     a4_spinor_max_unitarity_err: f64,
-    a4_spinor_max_isospectral_err: f64,
+    a4_dirac_clifford_intertwiner_err: f64,
+    a4_hamiltonian_max_hermiticity_err: f64,
+    a4_distinct_hamiltonians_min_sep: f64,
+    a4_dirac_spinor_conj_144_err: f64,
+    a4_reg_w_max_unitarity_err: f64,
+    a4_u_reg_unitarity_err: f64,
+    a4_reg_h_commutator_err: f64,
+    a4_reg_u_commutator_err: f64,
+    a4_max_isospectral_trace_err: f64,
     a4_c_frame_conjugacy_err: f64,
+    c12_cyclic_order12_err: f64,
+    c12_cyclic_unitarity_err: f64,
+    c12_cyclic_s12_u48_commutator_err: f64,
+    c12_cyclic_weight_spread: f64,
+    c12_cyclic_true_orbit_quad_frob_sq: f64,
     ward_rows: Vec<WardPerturbRow>,
 }
 
 fn run_pillar_1(c_frames: &[Mat4R; 12], m0: f64, g_sq: f64) -> Pillar1Report {
     let a_step = 0.04;
-    let p3 = [0.12, 0.05, -0.03];
-    let h0 = build_frame_dirac_hamiltonian(&c_frames[0], p3, m0, g_sq);
-    let u0 = mat4c_exp_minus_i(&h0, a_step);
+    let gammas_d = dirac_euclidean_gammas();
+    let u_wd = weyl_to_dirac_mat4();
 
-    // 1A. Cyclic Z_12 conjugacy with G = C_12 in W(F_4)^+ (order 12 unitary on C^4)
-    let g_c12 = mat4r_to_c(&f4_coxeter_mat12());
-    let g_unitarity_err = mat4c_unitarity_err(&g_c12);
-    let g12 = mat4c_pow(&g_c12, 12);
-    let g_order12_err = mat4c_frob(&mat4c_sub(&g12, &mat4c_id()));
-
-    let mut g_pows = [mat4c_id(); 12];
-    for f in 1..12 {
-        g_pows[f] = mat4c_mul(&g_pows[f - 1], &g_c12);
-    }
-
-    let mut h_conj = [mat4c_id(); 12];
-    let mut u_conj = [mat4c_id(); 12];
-    let mut max_iso_err = 0.0_f64;
-    let tr_u0: [C64; 4] = [
-        mat4c_trace(&mat4c_pow(&u0, 1)),
-        mat4c_trace(&mat4c_pow(&u0, 2)),
-        mat4c_trace(&mat4c_pow(&u0, 3)),
-        mat4c_trace(&mat4c_pow(&u0, 4)),
-    ];
-    for f in 0..12 {
-        h_conj[f] = mat4c_conj(&g_pows[f], &h0);
-        u_conj[f] = mat4c_conj(&g_pows[f], &u0);
-        for k in 1..=4 {
-            let tr_fk = mat4c_trace(&mat4c_pow(&u_conj[f], k));
-            let err = tr_fk.sub(tr_u0[k - 1]).abs();
-            if err > max_iso_err {
-                max_iso_err = err;
+    // 1A. Build exact non-abelian A_4 = 2T / {+-1} multiplication table & verify projective Hurwitz law
+    let mut a4_table = [[0usize; 12]; 12];
+    let r_mats: [Mat4R; 12] = std::array::from_fn(|f| hurwitz_left_mat(FRAME_AXES_12[f]));
+    let mut a4_group_mul_max_err = 0.0_f64;
+    let mut a4_c_frame_conjugacy_err = 0.0_f64;
+    for g in 0..12 {
+        for f in 0..12 {
+            let (gf, sgn) = a4_mul_sign(g, f);
+            a4_table[g][f] = gf;
+            let prod = mat4r_mul(&r_mats[g], &r_mats[f]);
+            let mut f2 = 0.0_f64;
+            for i in 0..4 {
+                for j in 0..4 {
+                    let d = prod[i][j] - sgn * r_mats[gf][i][j];
+                    f2 += d * d;
+                }
             }
-        }
-    }
-
-    let u48 = build_unitary_48(&u_conj);
-    let u48_conj_unitarity_err = dense_unitarity_err(&u48);
-    let s12 = build_s12_48(&g_c12);
-    let s12_u48_commutator_err = dense_commutator_frob(&s12, &u48);
-
-    // 1B. Full Hurwitz 2T / {+-1} = A_4 spinor conjugacy S(u_f) U_0 S(u_f)^dag
-    let mut a4_unit_err = 0.0_f64;
-    let mut a4_iso_err = 0.0_f64;
-    let mut a4_c_err = 0.0_f64;
-    for f in 0..12 {
-        let sf = hurwitz_spinor_unitary(FRAME_AXES_12[f]);
-        let ue = mat4c_unitarity_err(&sf);
-        if ue > a4_unit_err {
-            a4_unit_err = ue;
-        }
-        let uf_a4 = mat4c_conj(&sf, &u0);
-        for k in 1..=4 {
-            let err = mat4c_trace(&mat4c_pow(&uf_a4, k)).sub(tr_u0[k - 1]).abs();
-            if err > a4_iso_err {
-                a4_iso_err = err;
+            let err = f2.sqrt();
+            if err > a4_group_mul_max_err {
+                a4_group_mul_max_err = err;
             }
-        }
-        let rf = hurwitz_left_mat(FRAME_AXES_12[f]);
-        let c_rot = mat4r_conj(&rf, &c_frames[0]);
-        for mu in 0..4 {
-            for nu in 0..4 {
-                let d = (c_rot[mu][nu] - c_frames[f][mu][nu]).abs();
-                if d > a4_c_err {
-                    a4_c_err = d;
+            let c_rot = mat4r_conj(&r_mats[g], &c_frames[f]);
+            for mu in 0..4 {
+                for nu in 0..4 {
+                    let d = (c_rot[mu][nu] - c_frames[gf][mu][nu]).abs();
+                    if d > a4_c_frame_conjugacy_err {
+                        a4_c_frame_conjugacy_err = d;
+                    }
                 }
             }
         }
     }
 
-    // 1C. Z_12 Ward identity test: equivariant perturbations vs symmetry-breaking negative controls
-    // Canonical Hermitian perturbation seed dh0 on C^4
-    let mut dh0 = [[C64::zero(); 4]; 4];
-    dh0[0][0] = C64::new(0.41, 0.0);
-    dh0[1][1] = C64::new(-0.17, 0.0);
-    dh0[2][2] = C64::new(0.29, 0.0);
-    dh0[3][3] = C64::new(-0.53, 0.0);
-    dh0[0][1] = C64::new(0.13, -0.07);
-    dh0[1][0] = dh0[0][1].conj();
-    dh0[2][3] = C64::new(-0.11, 0.19);
-    dh0[3][2] = dh0[2][3].conj();
-    dh0[0][2] = C64::new(0.08, 0.05);
-    dh0[2][0] = dh0[0][2].conj();
+    let mut a4_is_nonabelian = false;
+    for g in 0..12 {
+        for h in 0..12 {
+            if a4_table[g][h] != a4_table[h][g] {
+                a4_is_nonabelian = true;
+            }
+        }
+    }
+    let mut a4_max_element_order = 1usize;
+    for g in 0..12 {
+        let mut cur = g;
+        let mut ord = 1usize;
+        while cur != 0 {
+            cur = a4_table[g][cur];
+            ord += 1;
+        }
+        if ord > a4_max_element_order {
+            a4_max_element_order = ord;
+        }
+    }
+
+    // 1B. True Dirac-basis Spin(4) unitary spinor lift V_g & 144-pair Dirac Hamiltonian covariance
+    let v_mats: [Mat4C; 12] =
+        std::array::from_fn(|g| hurwitz_dirac_spinor_unitary(FRAME_AXES_12[g]));
+    let mut a4_spinor_max_unitarity_err = 0.0_f64;
+    let mut a4_dirac_clifford_intertwiner_err = 0.0_f64;
+    for g in 0..12 {
+        let ue = mat4c_unitarity_err(&v_mats[g]);
+        if ue > a4_spinor_max_unitarity_err {
+            a4_spinor_max_unitarity_err = ue;
+        }
+        for nu in 0..4 {
+            let lhs = mat4c_conj(&v_mats[g], &gammas_d[nu]);
+            let mut rhs = [[C64::zero(); 4]; 4];
+            for mu in 0..4 {
+                let coeff = r_mats[g][mu][nu];
+                for r in 0..4 {
+                    for c in 0..4 {
+                        rhs[r][c] = rhs[r][c].add(gammas_d[mu][r][c].scale(coeff));
+                    }
+                }
+            }
+            let ce = mat4c_frob(&mat4c_sub(&lhs, &rhs));
+            if ce > a4_dirac_clifford_intertwiner_err {
+                a4_dirac_clifford_intertwiner_err = ce;
+            }
+        }
+    }
+
+    let h_frames: [Mat4C; 12] = std::array::from_fn(|f| {
+        build_a4_covariant_dirac_hamiltonian(&c_frames[f], f, m0, g_sq, &gammas_d)
+    });
+    let u_frames: [Mat4C; 12] =
+        std::array::from_fn(|f| mat4c_exp_minus_i(&h_frames[f], a_step));
+
+    let mut a4_hamiltonian_max_hermiticity_err = 0.0_f64;
+    let mut a4_distinct_hamiltonians_min_sep = f64::INFINITY;
+    let mut a4_max_isospectral_trace_err = 0.0_f64;
+    let tr_u0: [C64; 4] = [
+        mat4c_trace(&mat4c_pow(&u_frames[0], 1)),
+        mat4c_trace(&mat4c_pow(&u_frames[0], 2)),
+        mat4c_trace(&mat4c_pow(&u_frames[0], 3)),
+        mat4c_trace(&mat4c_pow(&u_frames[0], 4)),
+    ];
+    for f in 0..12 {
+        let h_dag = mat4c_dag(&h_frames[f]);
+        let he = mat4c_frob(&mat4c_sub(&h_frames[f], &h_dag));
+        if he > a4_hamiltonian_max_hermiticity_err {
+            a4_hamiltonian_max_hermiticity_err = he;
+        }
+        for fp in (f + 1)..12 {
+            let sep = mat4c_frob(&mat4c_sub(&h_frames[f], &h_frames[fp]));
+            if sep < a4_distinct_hamiltonians_min_sep {
+                a4_distinct_hamiltonians_min_sep = sep;
+            }
+        }
+        for k in 1..=4 {
+            let err = mat4c_trace(&mat4c_pow(&u_frames[f], k))
+                .sub(tr_u0[k - 1])
+                .abs();
+            if err > a4_max_isospectral_trace_err {
+                a4_max_isospectral_trace_err = err;
+            }
+        }
+    }
+
+    // Exact 144-pair Dirac-basis Spin(4) covariance: ||V_g H_f V_g^dag - H_{g * f}||_F < 1e-14
+    let mut a4_dirac_spinor_conj_144_err = 0.0_f64;
+    for g in 0..12 {
+        for f in 0..12 {
+            let gf = a4_table[g][f];
+            let lhs = mat4c_conj(&v_mats[g], &h_frames[f]);
+            let err = mat4c_frob(&mat4c_sub(&lhs, &h_frames[gf]));
+            if err > a4_dirac_spinor_conj_144_err {
+                a4_dirac_spinor_conj_144_err = err;
+            }
+        }
+    }
+
+    // 1C. Full 48x48 A_4 regular-representation operators H_reg, U_reg, and W_g = L_g (x) V_g
+    let h_reg = build_block_diag_48(&h_frames);
+    let u_reg = build_block_diag_48(&u_frames);
+    let a4_u_reg_unitarity_err = dense_unitarity_err(&u_reg);
+    let w_reg_ops: Vec<Vec<Vec<C64>>> = (0..12)
+        .map(|g| build_a4_regular_sym_48(g, &v_mats[g], &a4_table))
+        .collect();
+    let mut a4_reg_w_max_unitarity_err = 0.0_f64;
+    let mut a4_reg_h_commutator_err = 0.0_f64;
+    let mut a4_reg_u_commutator_err = 0.0_f64;
+    for g in 0..12 {
+        let wu = dense_unitarity_err(&w_reg_ops[g]);
+        if wu > a4_reg_w_max_unitarity_err {
+            a4_reg_w_max_unitarity_err = wu;
+        }
+        let ch = dense_commutator_frob(&w_reg_ops[g], &h_reg);
+        if ch > a4_reg_h_commutator_err {
+            a4_reg_h_commutator_err = ch;
+        }
+        let cu = dense_commutator_frob(&w_reg_ops[g], &u_reg);
+        if cu > a4_reg_u_commutator_err {
+            a4_reg_u_commutator_err = cu;
+        }
+    }
+
+    // 1D. Honest Non-Abelian A_4 Regular-Representation Ward Identity on matching A_4 FRAME_AXES_12
+    // Canonical chiral-even ([dh0, gamma_5^D] = 0) Hermitian perturbation seed transformed to Dirac basis
+    let mut dh0_weyl = [[C64::zero(); 4]; 4];
+    dh0_weyl[0][0] = C64::new(0.41, 0.0);
+    dh0_weyl[1][1] = C64::new(-0.17, 0.0);
+    dh0_weyl[0][1] = C64::new(0.13, -0.07);
+    dh0_weyl[1][0] = dh0_weyl[0][1].conj();
+    dh0_weyl[2][2] = C64::new(0.29, 0.0);
+    dh0_weyl[3][3] = C64::new(-0.53, 0.0);
+    dh0_weyl[2][3] = C64::new(-0.11, 0.19);
+    dh0_weyl[3][2] = dh0_weyl[2][3].conj();
+    let dh0 = mat4c_conj(&u_wd, &dh0_weyl);
 
     let (fixed_dc_g2, _) = traceless_sym4_spread_and_frob(&c_frames[0]);
     let mut ward_rows = Vec::new();
 
-    // Three Z_12-equivariant perturbations at lambda in {0.01, 0.05, 0.20}
     for &(label, lam) in &[
-        ("z12_equivariant_0.01", 0.01_f64),
-        ("z12_equivariant_0.05", 0.05_f64),
-        ("z12_equivariant_0.20", 0.20_f64),
+        ("a4_equivariant_0.01", 0.01_f64),
+        ("a4_equivariant_0.05", 0.05_f64),
+        ("a4_equivariant_0.20", 0.20_f64),
     ] {
         let mut dh_blocks = [[[C64::zero(); 4]; 4]; 12];
         let mut raw_rates = [0.0_f64; 12];
         for f in 0..12 {
-            let dhf = mat4c_conj(&g_pows[f], &dh0);
+            let dhf = mat4c_conj(&v_mats[f], &dh0);
             for r in 0..4 {
                 for c in 0..4 {
                     dh_blocks[f][r][c] = dhf[r][c].scale(lam);
                 }
             }
-            let h_tot = mat4c_add(&h_conj[f], &dh_blocks[f]);
-            // Scalar frame step weight induced by Frobenius energy norm ||H_f + dH_f||_F
+            let h_tot = mat4c_add(&h_frames[f], &dh_blocks[f]);
             raw_rates[f] = mat4c_frob(&h_tot);
         }
         let dh_48 = build_block_diag_48(&dh_blocks);
-        let comm_err = dense_commutator_frob(&s12, &dh_48);
+        let mut comm_err = 0.0_f64;
+        for g in 0..12 {
+            let cg = dense_commutator_frob(&w_reg_ops[g], &dh_48);
+            if cg > comm_err {
+                comm_err = cg;
+            }
+        }
         let sum_r: f64 = raw_rates.iter().sum();
         let mut w = [0.0_f64; 12];
         let mut w_min = f64::INFINITY;
@@ -1321,11 +1498,10 @@ fn run_pillar_1(c_frames: &[Mat4R; 12], m0: f64, g_sq: f64) -> Pillar1Report {
         });
     }
 
-    // Three symmetry-breaking negative controls injecting exact frame-0 bias eps in {1e-4, 1e-2, 1e-1}
     for &(label, eps_b) in &[
-        ("symmetry_breaking_1e-4", 1e-4_f64),
-        ("symmetry_breaking_1e-2", 1e-2_f64),
-        ("symmetry_breaking_1e-1", 1e-1_f64),
+        ("a4_symmetry_breaking_1e-4", 1e-4_f64),
+        ("a4_symmetry_breaking_1e-2", 1e-2_f64),
+        ("a4_symmetry_breaking_1e-1", 1e-1_f64),
     ] {
         let mut dh_blocks = [[[C64::zero(); 4]; 4]; 12];
         let mut raw_rates = [0.0_f64; 12];
@@ -1337,14 +1513,20 @@ fn run_pillar_1(c_frames: &[Mat4R; 12], m0: f64, g_sq: f64) -> Pillar1Report {
             };
             for r in 0..4 {
                 for c in 0..4 {
-                    dh_blocks[f][r][c] = h_conj[f][r][c].scale(scale_f);
+                    dh_blocks[f][r][c] = h_frames[f][r][c].scale(scale_f);
                 }
             }
-            let h_tot = mat4c_add(&h_conj[f], &dh_blocks[f]);
+            let h_tot = mat4c_add(&h_frames[f], &dh_blocks[f]);
             raw_rates[f] = mat4c_frob(&h_tot);
         }
         let dh_48 = build_block_diag_48(&dh_blocks);
-        let comm_err = dense_commutator_frob(&s12, &dh_48);
+        let mut comm_err = 0.0_f64;
+        for g in 0..12 {
+            let cg = dense_commutator_frob(&w_reg_ops[g], &dh_48);
+            if cg > comm_err {
+                comm_err = cg;
+            }
+        }
         let sum_r: f64 = raw_rates.iter().sum();
         let mut w = [0.0_f64; 12];
         let mut w_min = f64::INFINITY;
@@ -1373,15 +1555,66 @@ fn run_pillar_1(c_frames: &[Mat4R; 12], m0: f64, g_sq: f64) -> Pillar1Report {
         });
     }
 
+    // 1E. Explicitly separated cyclic C_12 orbit evaluated strictly on its TRUE C_12^f e_0 axes
+    // (confirming exact 1/12 nonzero quadrupole matching Pillar 4 with zero contradiction).
+    let c12_real = f4_coxeter_mat12();
+    let g_c12 = mat4r_to_c(&c12_real);
+    let c12_cyclic_unitarity_err = mat4c_unitarity_err(&g_c12);
+    let c12_cyclic_order12_err = mat4c_frob(&mat4c_sub(&mat4c_pow(&g_c12, 12), &mat4c_id()));
+    let mut g_pows = [mat4c_id(); 12];
+    for f in 1..12 {
+        g_pows[f] = mat4c_mul(&g_pows[f - 1], &g_c12);
+    }
+    let u_c12_blocks: [Mat4C; 12] =
+        std::array::from_fn(|f| mat4c_conj(&g_pows[f], &u_frames[0]));
+    let u48_c12 = build_unitary_48(&u_c12_blocks);
+    let s12 = build_s12_48(&g_c12);
+    let c12_cyclic_s12_u48_commutator_err = dense_commutator_frob(&s12, &u48_c12);
+
+    let mut c12_axes = [[0.0_f64; 4]; 12];
+    let mut c12_rates = [0.0_f64; 12];
+    let mut v_ax = [1.0_f64, 0.0, 0.0, 0.0];
+    for f in 0..12 {
+        c12_axes[f] = v_ax;
+        v_ax = mat4r_vec(&c12_real, v_ax);
+        let h_c12_f = mat4c_conj(&g_pows[f], &h_frames[0]);
+        c12_rates[f] = mat4c_frob(&h_c12_f);
+    }
+    let c12_sum: f64 = c12_rates.iter().sum();
+    let mut w_c12 = [0.0_f64; 12];
+    let mut c12_w_min = f64::INFINITY;
+    let mut c12_w_max = f64::NEG_INFINITY;
+    for f in 0..12 {
+        w_c12[f] = c12_rates[f] / c12_sum;
+        if w_c12[f] < c12_w_min {
+            c12_w_min = w_c12[f];
+        }
+        if w_c12[f] > c12_w_max {
+            c12_w_max = w_c12[f];
+        }
+    }
+    let (_, c12_cyclic_true_orbit_quad_frob_sq) = eval_traceless_quad_on_axes(&w_c12, &c12_axes);
+
     Pillar1Report {
-        g_order12_err,
-        g_unitarity_err,
-        u48_conj_unitarity_err,
-        s12_u48_commutator_err,
-        max_isospectral_trace_err: max_iso_err,
-        a4_spinor_max_unitarity_err: a4_unit_err,
-        a4_spinor_max_isospectral_err: a4_iso_err,
-        a4_c_frame_conjugacy_err: a4_c_err,
+        a4_group_mul_max_err,
+        a4_is_nonabelian,
+        a4_max_element_order,
+        a4_spinor_max_unitarity_err,
+        a4_dirac_clifford_intertwiner_err,
+        a4_hamiltonian_max_hermiticity_err,
+        a4_distinct_hamiltonians_min_sep,
+        a4_dirac_spinor_conj_144_err,
+        a4_reg_w_max_unitarity_err,
+        a4_u_reg_unitarity_err,
+        a4_reg_h_commutator_err,
+        a4_reg_u_commutator_err,
+        a4_max_isospectral_trace_err,
+        a4_c_frame_conjugacy_err,
+        c12_cyclic_order12_err,
+        c12_cyclic_unitarity_err,
+        c12_cyclic_s12_u48_commutator_err,
+        c12_cyclic_weight_spread: c12_w_max - c12_w_min,
+        c12_cyclic_true_orbit_quad_frob_sq,
         ward_rows,
     }
 }
@@ -1578,10 +1811,10 @@ fn run_pillar_2(m0: f64, m_ph: f64, mode: RunMode) -> Pillar2Report {
 }
 
 // =================================================================================================
-// 4. PILLAR 3: ALL-ORDER W(F_4) AVERAGING, EXPLICIT 2-LOOP RAINBOW & SUNSET, AND BCH SCALING
+// 4. PILLAR 3: ALL-ORDER W(F_4) AVERAGING, 2-LOOP BOSON VACUUM-POLARIZATION & SUNSET, AND BCH
 // =================================================================================================
 
-struct TwoLoopRainbowReport {
+struct TwoLoopBosonVacPolReport {
     torus_l: usize,
     single_frame_wf4_sym_err: f64,
     fixed_single_frame_dc_over_g4: f64,
@@ -1613,8 +1846,8 @@ struct BchScalingRow {
 
 struct Pillar3Report {
     all_order_10basis_sym2_max_err: f64,
-    rainbow_l4: TwoLoopRainbowReport,
-    rainbow_l6: Option<TwoLoopRainbowReport>,
+    boson_vacpol_l4: TwoLoopBosonVacPolReport,
+    boson_vacpol_l6: Option<TwoLoopBosonVacPolReport>,
     sunset_l4: TwoLoopSunsetReport,
     bch_cyclic_unitary_slope: f64,
     bch_palindromic_unitary_slope: f64,
@@ -1679,7 +1912,9 @@ fn precompute_1loop_bubbles(
     (pi_val, pi_grad)
 }
 
-fn eval_two_loop_rainbow(l_size: usize, m0: f64, m_ph: f64) -> TwoLoopRainbowReport {
+/// Exact 2-loop boson vacuum-polarization insertion diagram (Pi^{(b)}(k) inserted on D_c(k)^2)
+/// across all 1,728 frame triples (a, b, c) on D_4 / (L D_4).
+fn eval_two_loop_boson_vacpol(l_size: usize, m0: f64, m_ph: f64) -> TwoLoopBosonVacPolReport {
     let bz = D4BzGroup::new(l_size);
     let caches = precompute_frame_bz_caches(&bz, m0, m_ph);
     let (pi_val, pi_grad) = precompute_1loop_bubbles(&bz, &caches);
@@ -1819,7 +2054,7 @@ fn eval_two_loop_rainbow(l_size: usize, m0: f64, m_ph: f64) -> TwoLoopRainbowRep
         }
     }
 
-    TwoLoopRainbowReport {
+    TwoLoopBosonVacPolReport {
         torus_l: l_size,
         single_frame_wf4_sym_err: wf4_sym_err,
         fixed_single_frame_dc_over_g4: fixed_dc,
@@ -2019,11 +2254,11 @@ fn run_pillar_3(c_frames: &[Mat4R; 12], m0: f64, m_ph: f64, g_sq: f64, mode: Run
         }
     }
 
-    // 3B. Explicit 2-loop interacting rainbow (L=4 and L=6 in full mode) & overlapping sunset (L=4)
-    let rainbow_l4 = eval_two_loop_rainbow(4, m0, m_ph);
-    let rainbow_l6 = match mode {
+    // 3B. Explicit 2-loop interacting boson vacuum-polarization insertion (L=4 and L=6 in full mode) & overlapping sunset (L=4)
+    let boson_vacpol_l4 = eval_two_loop_boson_vacpol(4, m0, m_ph);
+    let boson_vacpol_l6 = match mode {
         RunMode::Smoke => None,
-        RunMode::Full => Some(eval_two_loop_rainbow(6, m0, m_ph)),
+        RunMode::Full => Some(eval_two_loop_boson_vacpol(6, m0, m_ph)),
     };
     let sunset_l4 = eval_two_loop_sunset(4, m0, m_ph);
 
@@ -2159,8 +2394,8 @@ fn run_pillar_3(c_frames: &[Mat4R; 12], m0: f64, m_ph: f64, g_sq: f64, mode: Run
 
     Pillar3Report {
         all_order_10basis_sym2_max_err: max_sym2_err,
-        rainbow_l4,
-        rainbow_l6,
+        boson_vacpol_l4,
+        boson_vacpol_l6,
         sunset_l4,
         bch_cyclic_unitary_slope: linear_regression_slope(&xs, &ys_cu),
         bch_palindromic_unitary_slope: linear_regression_slope(&xs, &ys_pu),
@@ -2552,8 +2787,23 @@ struct Pillar4Report {
     b8_line_order: usize,
     b8_preserves_antipodes: bool,
     b8_rank2_e0_frob_sq: f64,
-    b8_1loop_l8_dc_over_g2: f64,
+    bare_fixed_1loop_l8_dc_over_g2: f64,
+    b8_external_diag_1loop_l8_dc_over_g2: f64,
     b8_rank4_quartic_err: f64,
+    b8_sum_powers_frob: f64,
+    c12_sum_powers_frob: f64,
+    b8_cyclotron_24ports_max_net_disp_8: f64,
+    b8_cyclotron_24ports_max_net_disp_96: f64,
+    b8_cyclotron_24ports_max_excursion: f64,
+    c12_cyclotron_24ports_max_net_disp_12: f64,
+    c12_cyclotron_24ports_max_net_disp_96: f64,
+    c12_cyclotron_24ports_max_excursion: f64,
+    internal_register_ballistic_disp_96: f64,
+    b8_offdiag_t01_frob_sq: f64,
+    b8_offdiag_t01_spread: f64,
+    a4_offdiag_t01_frob_sq: f64,
+    a4_offdiag_t01_spread: f64,
+    zero_bit_multidock_crab_resolved: bool,
     v1_bare_period1_fixed_12beats: bool,
     v1_b8_fixed_12beats: bool,
     v1_c12_fixed_12beats: bool,
@@ -2797,9 +3047,11 @@ fn run_pillar_4(c0_l8: &Mat4R) -> Pillar4Report {
         }
     }
 
-    // B_8 8-beat rank-2 average on e0*e0^T AND on exact L=8 1-loop C^{(0)}
+    // B_8 8-beat external static diagonal-tensor average on e0*e0^T AND on exact L=8 1-loop C^{(0)}
+    let (bare_fixed_1loop_l8_dc_over_g2, _) = traceless_sym4_spread_and_frob(c0_l8);
     let mut b8_r2 = [[0.0_f64; 4]; 4];
     let mut b8_c_avg = [[0.0_f64; 4]; 4];
+    let mut b8_sum = [[0.0_f64; 4]; 4];
     let mut p_pow = mat4r_id();
     for _ in 0..8 {
         let col0 = [p_pow[0][0], p_pow[1][0], p_pow[2][0], p_pow[3][0]];
@@ -2808,14 +3060,116 @@ fn run_pillar_4(c0_l8: &Mat4R) -> Pillar4Report {
             for j in 0..4 {
                 b8_r2[i][j] += col0[i] * col0[j] / 8.0;
                 b8_c_avg[i][j] += rot_c[i][j] / 8.0;
+                b8_sum[i][j] += p_pow[i][j];
             }
         }
         p_pow = mat4r_mul(&b8_mat, &p_pow);
     }
     let (_, b8_r2_frob_sq) = traceless_sym4_spread_and_frob(&b8_r2);
-    let (b8_1loop_dc, _) = traceless_sym4_spread_and_frob(&b8_c_avg);
+    let (b8_external_diag_1loop_dc, _) = traceless_sym4_spread_and_frob(&b8_c_avg);
+    let mut b8_sum_f2 = 0.0_f64;
+    for i in 0..4 {
+        for j in 0..4 {
+            b8_sum_f2 += b8_sum[i][j] * b8_sum[i][j];
+        }
+    }
+    let b8_sum_powers_frob = b8_sum_f2.sqrt();
 
-    // 4C. Live exact Z[zeta_9][1/6] 24-slot bare-dock verification (0 extra Hilbert dimensions!)
+    let mut c12_sum = [[0.0_f64; 4]; 4];
+    let mut c_pow = mat4r_id();
+    for _ in 0..12 {
+        for i in 0..4 {
+            for j in 0..4 {
+                c12_sum[i][j] += c_pow[i][j];
+            }
+        }
+        c_pow = mat4r_mul(&c12_mat, &c_pow);
+    }
+    let mut c12_sum_f2 = 0.0_f64;
+    for i in 0..4 {
+        for j in 0..4 {
+            c12_sum_f2 += c12_sum[i][j] * c12_sum[i][j];
+        }
+    }
+    let c12_sum_powers_frob = c12_sum_f2.sqrt();
+
+    // 4B-2. LIVE MULTI-DOCK OBSTRUCTION 1: Ballistic Cyclotron Trapping on the D_4 Lattice
+    // Applying spatial port rotation B_8 or C_12 after every hop traps ALL 24 ballistic rays
+    // into closed period-8 / period-12 loops with exact net displacement 0, destroying 4-momentum
+    // conservation. By contrast, an internal A_4 frame register leaves the spatial port intact.
+    let run_ballistic_walk = |perm: &[usize; 24], period: usize| -> (f64, f64, f64) {
+        let mut max_disp_period = 0.0_f64;
+        let mut max_disp_96 = 0.0_f64;
+        let mut max_excursion = 0.0_f64;
+        for s0 in 0..24 {
+            let mut x = [0.0_f64; 4];
+            let mut slot = s0;
+            for step in 1..=96 {
+                for d in 0..4 {
+                    x[d] += roots[slot][d] as f64;
+                }
+                let dist = (x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3]).sqrt();
+                if dist > max_excursion {
+                    max_excursion = dist;
+                }
+                if step == period && dist > max_disp_period {
+                    max_disp_period = dist;
+                }
+                if step == 96 && dist > max_disp_96 {
+                    max_disp_96 = dist;
+                }
+                slot = perm[slot];
+            }
+        }
+        (max_disp_period, max_disp_96, max_excursion)
+    };
+    let (
+        b8_cyclotron_24ports_max_net_disp_8,
+        b8_cyclotron_24ports_max_net_disp_96,
+        b8_cyclotron_24ports_max_excursion,
+    ) = run_ballistic_walk(&b8_perm, 8);
+    let (
+        c12_cyclotron_24ports_max_net_disp_12,
+        c12_cyclotron_24ports_max_net_disp_96,
+        c12_cyclotron_24ports_max_excursion,
+    ) = run_ballistic_walk(&c12_perm, 12);
+    let id_perm: [usize; 24] = std::array::from_fn(|i| i);
+    let (_, internal_register_ballistic_disp_96, _) = run_ballistic_walk(&id_perm, 12);
+
+    // 4B-3. LIVE OBSTRUCTION 2: Off-Diagonal Symmetric Tensor Failure of B_8 vs A_4 Internal Register
+    // On T_01 = e_0 e_1^T + e_1 e_0^T, the B_8 orbit average leaves exact Frobenius squared 1/2
+    // (eigenvalue spread sqrt(2)/2), whereas the 12-state A_4 Hurwitz orbit annihilates it identically.
+    let mut t01 = [[0.0_f64; 4]; 4];
+    t01[0][1] = 1.0;
+    t01[1][0] = 1.0;
+    let mut b8_t01_avg = [[0.0_f64; 4]; 4];
+    let mut b8_p = mat4r_id();
+    for _ in 0..8 {
+        let rt = mat4r_conj(&b8_p, &t01);
+        for i in 0..4 {
+            for j in 0..4 {
+                b8_t01_avg[i][j] += rt[i][j] / 8.0;
+            }
+        }
+        b8_p = mat4r_mul(&b8_mat, &b8_p);
+    }
+    let (b8_offdiag_t01_spread, b8_offdiag_t01_frob_sq) =
+        traceless_sym4_spread_and_frob(&b8_t01_avg);
+
+    let mut a4_t01_avg = [[0.0_f64; 4]; 4];
+    for f in 0..12 {
+        let rf = hurwitz_left_mat(FRAME_AXES_12[f]);
+        let rt = mat4r_conj(&rf, &t01);
+        for i in 0..4 {
+            for j in 0..4 {
+                a4_t01_avg[i][j] += rt[i][j] / 12.0;
+            }
+        }
+    }
+    let (a4_offdiag_t01_spread, a4_offdiag_t01_frob_sq) =
+        traceless_sym4_spread_and_frob(&a4_t01_avg);
+
+    // 4C. Live exact Z[zeta_9][1/6] 0D single-dock port-symmetry verification (0 extra Hilbert dims)
     let v1 = DockState::ket(vec![]);
     let mut v1_bare = v1.clone();
     let mut v1_b8 = v1.clone();
@@ -2880,8 +3234,23 @@ fn run_pillar_4(c0_l8: &Mat4R) -> Pillar4Report {
         b8_line_order,
         b8_preserves_antipodes,
         b8_rank2_e0_frob_sq: b8_r2_frob_sq,
-        b8_1loop_l8_dc_over_g2: b8_1loop_dc,
+        bare_fixed_1loop_l8_dc_over_g2,
+        b8_external_diag_1loop_l8_dc_over_g2: b8_external_diag_1loop_dc,
         b8_rank4_quartic_err: b8_q4_err,
+        b8_sum_powers_frob,
+        c12_sum_powers_frob,
+        b8_cyclotron_24ports_max_net_disp_8,
+        b8_cyclotron_24ports_max_net_disp_96,
+        b8_cyclotron_24ports_max_excursion,
+        c12_cyclotron_24ports_max_net_disp_12,
+        c12_cyclotron_24ports_max_net_disp_96,
+        c12_cyclotron_24ports_max_excursion,
+        internal_register_ballistic_disp_96,
+        b8_offdiag_t01_frob_sq,
+        b8_offdiag_t01_spread,
+        a4_offdiag_t01_frob_sq,
+        a4_offdiag_t01_spread,
+        zero_bit_multidock_crab_resolved: false,
         v1_bare_period1_fixed_12beats: v1_bare_ok,
         v1_b8_fixed_12beats: v1_b8_ok,
         v1_c12_fixed_12beats: v1_c12_ok,
@@ -2926,14 +3295,25 @@ fn main() {
 
     // Pillar 1
     out.push_str("  \"pillar_1_equal_rate_ward_protection\": {\n");
-    out.push_str(&format!("    \"g_order12_err\": {},\n", fmt_f64(p1.g_order12_err)));
-    out.push_str(&format!("    \"g_unitarity_err\": {},\n", fmt_f64(p1.g_unitarity_err)));
-    out.push_str(&format!("    \"u48_conj_unitarity_err\": {},\n", fmt_f64(p1.u48_conj_unitarity_err)));
-    out.push_str(&format!("    \"s12_u48_commutator_err\": {},\n", fmt_f64(p1.s12_u48_commutator_err)));
-    out.push_str(&format!("    \"max_isospectral_trace_err\": {},\n", fmt_f64(p1.max_isospectral_trace_err)));
+    out.push_str(&format!("    \"a4_group_mul_max_err\": {},\n", fmt_f64(p1.a4_group_mul_max_err)));
+    out.push_str(&format!("    \"a4_is_nonabelian\": {},\n", p1.a4_is_nonabelian));
+    out.push_str(&format!("    \"a4_max_element_order\": {},\n", p1.a4_max_element_order));
     out.push_str(&format!("    \"a4_spinor_max_unitarity_err\": {},\n", fmt_f64(p1.a4_spinor_max_unitarity_err)));
-    out.push_str(&format!("    \"a4_spinor_max_isospectral_err\": {},\n", fmt_f64(p1.a4_spinor_max_isospectral_err)));
+    out.push_str(&format!("    \"a4_dirac_clifford_intertwiner_err\": {},\n", fmt_f64(p1.a4_dirac_clifford_intertwiner_err)));
+    out.push_str(&format!("    \"a4_hamiltonian_max_hermiticity_err\": {},\n", fmt_f64(p1.a4_hamiltonian_max_hermiticity_err)));
+    out.push_str(&format!("    \"a4_distinct_hamiltonians_min_sep\": {},\n", fmt_f64(p1.a4_distinct_hamiltonians_min_sep)));
+    out.push_str(&format!("    \"a4_dirac_spinor_conj_144_err\": {},\n", fmt_f64(p1.a4_dirac_spinor_conj_144_err)));
+    out.push_str(&format!("    \"a4_reg_w_max_unitarity_err\": {},\n", fmt_f64(p1.a4_reg_w_max_unitarity_err)));
+    out.push_str(&format!("    \"a4_u_reg_unitarity_err\": {},\n", fmt_f64(p1.a4_u_reg_unitarity_err)));
+    out.push_str(&format!("    \"a4_reg_h_commutator_err\": {},\n", fmt_f64(p1.a4_reg_h_commutator_err)));
+    out.push_str(&format!("    \"a4_reg_u_commutator_err\": {},\n", fmt_f64(p1.a4_reg_u_commutator_err)));
+    out.push_str(&format!("    \"a4_max_isospectral_trace_err\": {},\n", fmt_f64(p1.a4_max_isospectral_trace_err)));
     out.push_str(&format!("    \"a4_c_frame_conjugacy_err\": {},\n", fmt_f64(p1.a4_c_frame_conjugacy_err)));
+    out.push_str(&format!("    \"c12_cyclic_order12_err\": {},\n", fmt_f64(p1.c12_cyclic_order12_err)));
+    out.push_str(&format!("    \"c12_cyclic_unitarity_err\": {},\n", fmt_f64(p1.c12_cyclic_unitarity_err)));
+    out.push_str(&format!("    \"c12_cyclic_s12_u48_commutator_err\": {},\n", fmt_f64(p1.c12_cyclic_s12_u48_commutator_err)));
+    out.push_str(&format!("    \"c12_cyclic_weight_spread\": {},\n", fmt_f64(p1.c12_cyclic_weight_spread)));
+    out.push_str(&format!("    \"c12_cyclic_true_orbit_quad_frob_sq\": {},\n", fmt_f64(p1.c12_cyclic_true_orbit_quad_frob_sq)));
     out.push_str("    \"ward_rows\": [\n");
     for (i, r) in p1.ward_rows.iter().enumerate() {
         let comma = if i + 1 < p1.ward_rows.len() { "," } else { "" };
@@ -2978,7 +3358,7 @@ fn main() {
     out.push_str("  },\n");
 
     // Pillar 3
-    let write_rainbow = |s: &mut String, key: &str, r: &TwoLoopRainbowReport, comma: bool| {
+    let write_boson_vacpol = |s: &mut String, key: &str, r: &TwoLoopBosonVacPolReport, comma: bool| {
         s.push_str(&format!("    \"{}\": {{\n", key));
         s.push_str(&format!("      \"torus_l\": {},\n", r.torus_l));
         s.push_str(&format!("      \"single_frame_wf4_sym_err\": {},\n", fmt_f64(r.single_frame_wf4_sym_err)));
@@ -2991,11 +3371,11 @@ fn main() {
     };
     out.push_str("  \"pillar_3_multiloop_and_bch\": {\n");
     out.push_str(&format!("    \"all_order_10basis_sym2_max_err\": {},\n", fmt_f64(p3.all_order_10basis_sym2_max_err)));
-    write_rainbow(&mut out, "rainbow_l4", &p3.rainbow_l4, true);
-    if let Some(ref r6) = p3.rainbow_l6 {
-        write_rainbow(&mut out, "rainbow_l6", r6, true);
+    write_boson_vacpol(&mut out, "boson_vacpol_l4", &p3.boson_vacpol_l4, true);
+    if let Some(ref r6) = p3.boson_vacpol_l6 {
+        write_boson_vacpol(&mut out, "boson_vacpol_l6", r6, true);
     } else {
-        out.push_str("    \"rainbow_l6\": null,\n");
+        out.push_str("    \"boson_vacpol_l6\": null,\n");
     }
     out.push_str("    \"sunset_l4\": {\n");
     out.push_str(&format!("      \"torus_l\": {},\n", p3.sunset_l4.torus_l));
@@ -3051,8 +3431,23 @@ fn main() {
     out.push_str(&format!("    \"b8_line_order\": {},\n", p4.b8_line_order));
     out.push_str(&format!("    \"b8_preserves_antipodes\": {},\n", p4.b8_preserves_antipodes));
     out.push_str(&format!("    \"b8_rank2_e0_frob_sq\": {},\n", fmt_f64(p4.b8_rank2_e0_frob_sq)));
-    out.push_str(&format!("    \"b8_1loop_l8_dc_over_g2\": {},\n", fmt_f64(p4.b8_1loop_l8_dc_over_g2)));
+    out.push_str(&format!("    \"bare_fixed_1loop_l8_dc_over_g2\": {},\n", fmt_f64(p4.bare_fixed_1loop_l8_dc_over_g2)));
+    out.push_str(&format!("    \"b8_external_diag_1loop_l8_dc_over_g2\": {},\n", fmt_f64(p4.b8_external_diag_1loop_l8_dc_over_g2)));
     out.push_str(&format!("    \"b8_rank4_quartic_err\": {},\n", fmt_f64(p4.b8_rank4_quartic_err)));
+    out.push_str(&format!("    \"b8_sum_powers_frob\": {},\n", fmt_f64(p4.b8_sum_powers_frob)));
+    out.push_str(&format!("    \"c12_sum_powers_frob\": {},\n", fmt_f64(p4.c12_sum_powers_frob)));
+    out.push_str(&format!("    \"b8_cyclotron_24ports_max_net_disp_8\": {},\n", fmt_f64(p4.b8_cyclotron_24ports_max_net_disp_8)));
+    out.push_str(&format!("    \"b8_cyclotron_24ports_max_net_disp_96\": {},\n", fmt_f64(p4.b8_cyclotron_24ports_max_net_disp_96)));
+    out.push_str(&format!("    \"b8_cyclotron_24ports_max_excursion\": {},\n", fmt_f64(p4.b8_cyclotron_24ports_max_excursion)));
+    out.push_str(&format!("    \"c12_cyclotron_24ports_max_net_disp_12\": {},\n", fmt_f64(p4.c12_cyclotron_24ports_max_net_disp_12)));
+    out.push_str(&format!("    \"c12_cyclotron_24ports_max_net_disp_96\": {},\n", fmt_f64(p4.c12_cyclotron_24ports_max_net_disp_96)));
+    out.push_str(&format!("    \"c12_cyclotron_24ports_max_excursion\": {},\n", fmt_f64(p4.c12_cyclotron_24ports_max_excursion)));
+    out.push_str(&format!("    \"internal_register_ballistic_disp_96\": {},\n", fmt_f64(p4.internal_register_ballistic_disp_96)));
+    out.push_str(&format!("    \"b8_offdiag_t01_frob_sq\": {},\n", fmt_f64(p4.b8_offdiag_t01_frob_sq)));
+    out.push_str(&format!("    \"b8_offdiag_t01_spread\": {},\n", fmt_f64(p4.b8_offdiag_t01_spread)));
+    out.push_str(&format!("    \"a4_offdiag_t01_frob_sq\": {},\n", fmt_f64(p4.a4_offdiag_t01_frob_sq)));
+    out.push_str(&format!("    \"a4_offdiag_t01_spread\": {},\n", fmt_f64(p4.a4_offdiag_t01_spread)));
+    out.push_str(&format!("    \"zero_bit_multidock_crab_resolved\": {},\n", p4.zero_bit_multidock_crab_resolved));
     out.push_str(&format!("    \"v1_bare_period1_fixed_12beats\": {},\n", p4.v1_bare_period1_fixed_12beats));
     out.push_str(&format!("    \"v1_b8_fixed_12beats\": {},\n", p4.v1_b8_fixed_12beats));
     out.push_str(&format!("    \"v1_c12_fixed_12beats\": {},\n", p4.v1_c12_fixed_12beats));
@@ -3079,8 +3474,12 @@ fn main() {
         cli.out_path
     );
     println!(
-        "  P1: [S12,U48]={:.2e}, iso={:.2e}, A4_conj={:.2e}",
-        p1.s12_u48_commutator_err, p1.max_isospectral_trace_err, p1.a4_c_frame_conjugacy_err
+        "  P1: A4_144_Dirac={:.2e}, [W_g,H_reg]={:.2e}, [W_g,U_reg]={:.2e}, iso={:.2e}, C12_true_quad={:.6}",
+        p1.a4_dirac_spinor_conj_144_err,
+        p1.a4_reg_h_commutator_err,
+        p1.a4_reg_u_commutator_err,
+        p1.a4_max_isospectral_trace_err,
+        p1.c12_cyclic_true_orbit_quad_frob_sq
     );
     println!(
         "  P2: 2-bank {}/{}, 3-bank {}/{}, L8 fixed-Delta={:.3e} -> odo={:.3e}",
@@ -3092,26 +3491,24 @@ fn main() {
         p2.bond_l8.odometer_max_dc_over_g2_all_1728_offsets
     );
     println!(
-        "  P3: Sym2 err={:.2e}, rain-L4 fix={:.3e} -> odo={:.3e}, sun-L4 fix={:.3e} -> odo={:.3e}, BCH slopes cyc={:.2} pal={:.2}",
+        "  P3: Sym2 err={:.2e}, vacpol-L4 fix={:.3e} -> odo={:.3e}, sun-L4 fix={:.3e} -> odo={:.3e}, BCH slopes cyc={:.2} pal={:.2}",
         p3.all_order_10basis_sym2_max_err,
-        p3.rainbow_l4.fixed_single_frame_dc_over_g4,
-        p3.rainbow_l4.odometer_3bank_1728_dc_over_g4,
+        p3.boson_vacpol_l4.fixed_single_frame_dc_over_g4,
+        p3.boson_vacpol_l4.odometer_3bank_1728_dc_over_g4,
         p3.sunset_l4.fixed_single_frame_dc_over_g4,
         p3.sunset_l4.odometer_3bank_1728_dc_over_g4,
         p3.bch_cyclic_unitary_slope,
         p3.bch_palindromic_unitary_slope
     );
     println!(
-        "  P4: |W(F4)|={}, C12 ord={}/{}, q4_err={:.2e}, r2={:.6}; B8 ord={}/{}, r2={:.2e}, L8_dc={:.2e}",
+        "  P4: |W(F4)|={}, B8_cyc96={:.2e}, C12_cyc96={:.2e}, reg96={:.2}, B8_T01={:.6}, A4_T01={:.2e}, L8_fix={:.3e}",
         p4.wf4_group_order,
-        p4.c12_root_order,
-        p4.c12_line_order,
-        p4.c12_rank4_quartic_max_err,
-        p4.c12_rank2_e0_frob_sq,
-        p4.b8_root_order,
-        p4.b8_line_order,
-        p4.b8_rank2_e0_frob_sq,
-        p4.b8_1loop_l8_dc_over_g2
+        p4.b8_cyclotron_24ports_max_net_disp_96,
+        p4.c12_cyclotron_24ports_max_net_disp_96,
+        p4.internal_register_ballistic_disp_96,
+        p4.b8_offdiag_t01_frob_sq,
+        p4.a4_offdiag_t01_frob_sq,
+        p4.bare_fixed_1loop_l8_dc_over_g2
     );
 }
 
@@ -3120,16 +3517,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_p1_z12_conjugacy_and_ward_identity() {
+    fn test_p1_a4_regular_rep_dirac_conjugacy_and_ward_identity() {
         let bz = D4BzGroup::new(4);
         let caches = precompute_frame_bz_caches(&bz, 0.45, 0.35);
         let c_frames: [Mat4R; 12] =
             std::array::from_fn(|f| eval_mixed_frame_pair_tensor(&caches, f, f));
         let p1 = run_pillar_1(&c_frames, 0.45, 4.0 * PI * ALPHA_QED);
-        assert!(p1.g_order12_err < 1e-13);
-        assert!(p1.s12_u48_commutator_err < 1e-13);
-        assert!(p1.max_isospectral_trace_err < 1e-13);
+        assert!(p1.a4_group_mul_max_err < 1e-14);
+        assert!(p1.a4_is_nonabelian);
+        assert_eq!(p1.a4_max_element_order, 3);
+        assert!(p1.a4_spinor_max_unitarity_err < 1e-14);
+        assert!(p1.a4_dirac_clifford_intertwiner_err < 1e-14);
+        assert!(p1.a4_hamiltonian_max_hermiticity_err < 1e-14);
+        assert!(p1.a4_distinct_hamiltonians_min_sep > 0.1);
+        assert!(p1.a4_dirac_spinor_conj_144_err < 1e-14);
+        assert!(p1.a4_reg_w_max_unitarity_err < 1e-14);
+        assert!(p1.a4_u_reg_unitarity_err < 1e-14);
+        assert!(p1.a4_reg_h_commutator_err < 1e-14);
+        assert!(p1.a4_reg_u_commutator_err < 1e-14);
+        assert!(p1.a4_max_isospectral_trace_err < 1e-13);
         assert!(p1.a4_c_frame_conjugacy_err < 1e-13);
+        assert!(p1.c12_cyclic_order12_err < 1e-13);
+        assert!(p1.c12_cyclic_s12_u48_commutator_err < 1e-13);
+        assert!((p1.c12_cyclic_true_orbit_quad_frob_sq - 1.0 / 12.0).abs() < 1e-14);
         for row in &p1.ward_rows {
             if row.equivariant {
                 assert!(row.commutator_err < 1e-13);
@@ -3202,8 +3612,8 @@ mod tests {
     }
 
     #[test]
-    fn test_p3_two_loop_rainbow_and_sunset_l4() {
-        let r4 = eval_two_loop_rainbow(4, 0.45, 0.35);
+    fn test_p3_two_loop_boson_vacpol_and_sunset_l4() {
+        let r4 = eval_two_loop_boson_vacpol(4, 0.45, 0.35);
         assert!(r4.single_frame_wf4_sym_err < 1e-13);
         assert!(r4.fixed_single_frame_dc_over_g4 > 1e-6);
         assert!(r4.single_site_12cycle_dc_over_g4 < 1e-14);
@@ -3219,7 +3629,7 @@ mod tests {
     }
 
     #[test]
-    fn test_p4_wf4_census_and_bare_dock_twists() {
+    fn test_p4_wf4_census_obstructions_and_0d_dock_twists() {
         let bz = D4BzGroup::new(4);
         let caches = precompute_frame_bz_caches(&bz, 0.45, 0.35);
         let c0 = eval_mixed_frame_pair_tensor(&caches, 0, 0);
@@ -3238,7 +3648,22 @@ mod tests {
         assert_eq!(p4.b8_root_order, 8);
         assert_eq!(p4.b8_line_order, 4);
         assert!(p4.b8_rank2_e0_frob_sq < 1e-28);
-        assert!(p4.b8_1loop_l8_dc_over_g2 < 1e-14);
+        assert!(p4.bare_fixed_1loop_l8_dc_over_g2 > 1e-3);
+        assert!(p4.b8_external_diag_1loop_l8_dc_over_g2 < 1e-14);
+        assert!(p4.b8_sum_powers_frob < 1e-14);
+        assert!(p4.c12_sum_powers_frob < 1e-14);
+        assert!(p4.b8_cyclotron_24ports_max_net_disp_8 < 1e-14);
+        assert!(p4.b8_cyclotron_24ports_max_net_disp_96 < 1e-14);
+        assert!(p4.b8_cyclotron_24ports_max_excursion > 1.0);
+        assert!(p4.c12_cyclotron_24ports_max_net_disp_12 < 1e-14);
+        assert!(p4.c12_cyclotron_24ports_max_net_disp_96 < 1e-14);
+        assert!(p4.c12_cyclotron_24ports_max_excursion > 1.0);
+        assert!((p4.internal_register_ballistic_disp_96 - 96.0 * 2.0_f64.sqrt()).abs() < 1e-10);
+        assert!((p4.b8_offdiag_t01_frob_sq - 0.5).abs() < 1e-14);
+        assert!((p4.b8_offdiag_t01_spread - 2.0_f64.sqrt() / 2.0).abs() < 1e-14);
+        assert!(p4.a4_offdiag_t01_frob_sq < 1e-28);
+        assert!(p4.a4_offdiag_t01_spread < 1e-14);
+        assert!(!p4.zero_bit_multidock_crab_resolved);
         assert!(p4.v1_bare_period1_fixed_12beats);
         assert!(p4.v1_b8_fixed_12beats);
         assert!(p4.v1_c12_fixed_12beats);
