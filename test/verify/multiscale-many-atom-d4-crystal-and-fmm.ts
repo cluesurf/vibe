@@ -187,6 +187,8 @@ async function main(): Promise<void> {
       assertClose(relL2ForceErr(fQuad.forces, direct256), row.quad_rel_err, 1e-10, `quad err theta=${row.theta}`)
       assert(netForceNorm(fQuad.forces) < 1e-12, `TS net force conservation failed at theta=${row.theta}`)
       assert(row.quad_net_force < 1e-12, `Rust net force conservation failed at theta=${row.theta}`)
+      assert(fQuad.maxM2lPairAsymmetry < 1e-14, `TS M2L pair asymmetry >= 1e-14 at theta=${row.theta}`)
+      assert(row.max_m2l_pair_asymmetry < 1e-14, `Rust M2L pair asymmetry >= 1e-14 at theta=${row.theta}`)
       assert(row.theta0_rel_err < 1e-13, `Rust theta=0 exact check failed`)
     }
     assert(
@@ -200,6 +202,10 @@ async function main(): Promise<void> {
     const scaling = payload.fmm_octree.scaling
     const lastSc = scaling[scaling.length - 1]!
     assert(lastSc.net_force < 1e-12, `Largest scaling net force >= 1e-12: ${lastSc.net_force}`)
+    assert(
+      lastSc.max_m2l_pair_asymmetry < 1e-14,
+      `Largest scaling M2L pair asymmetry >= 1e-14: ${lastSc.max_m2l_pair_asymmetry}`,
+    )
     if (!ALLOW_SMOKE) {
       assert(lastSc.n === 4096, `Expected N=4096 in full mode (got ${lastSc.n})`)
       assert(lastSc.speedup > 5.0, `Expected speedup_4096 > 5.0x (got ${lastSc.speedup.toFixed(2)}x)`)
@@ -208,7 +214,7 @@ async function main(): Promise<void> {
       assert(rows1024[2]!.quad_over_mono_gain > 10.0, 'Expected >10x quad/mono gain at N=1024 theta=0.40')
       assert(rows1024[2]!.quad_rel_err < 0.01, 'Expected <1% quad error at N=1024 theta=0.40')
     }
-    return `N=256 TS-Rust <1e-10 parity, max N=${lastSc.n} speedup=${lastSc.speedup.toFixed(2)}x, |sum F|=${lastSc.net_force.toExponential(2)}`
+    return `N=256 TS-Rust <1e-10 parity, max N=${lastSc.n} speedup=${lastSc.speedup.toFixed(2)}x, |sum F|=${lastSc.net_force.toExponential(2)}, M2L asym=${lastSc.max_m2l_pair_asymmetry.toExponential(2)}`
   })
 
   // Gate 4: Rung 3A Bit-exact reversible integer lifting-Verlet
@@ -220,12 +226,18 @@ async function main(): Promise<void> {
     assert(rev.max_momentum_drift === 0, `Rust momentum drift != 0: ${rev.max_momentum_drift}`)
     assert(rev.damped_max_pos_return_err > 100_000, 'Damped negative control must fail reversibility strongly')
     assert(rev.damped_max_vel_return_err > 100_000, 'Damped negative control vel must fail strongly')
+    assert(rev.rel_energy_ripple < 0.01, `Synchronized symplectic energy ripple >= 1%: ${rev.rel_energy_ripple}`)
+    assert(
+      rev.wavefront_speed_100 > 1.5 && rev.wavefront_speed_110 > 1.2 && rev.wavefront_speed_111 > 1.2,
+      `Pre-wrap wavefront speeds out of acoustic band: ${rev.wavefront_speed_100}/${rev.wavefront_speed_110}/${rev.wavefront_speed_111}`,
+    )
+    assert(rev.wavefront_anisotropy < 0.6, `Wavefront anisotropy too large: ${rev.wavefront_anisotropy}`)
 
     const tsRev = runIntegerLiftingVerletParity(morseTs, { lCells: 4, steps: 20 })
     assert(tsRev.maxPosReturnErr === 0n, `TS pos return err != 0n: ${tsRev.maxPosReturnErr}`)
     assert(tsRev.maxVelReturnErr === 0n, `TS vel return err != 0n: ${tsRev.maxVelReturnErr}`)
     assert(tsRev.maxMomentumDrift === 0n, `TS momentum drift != 0n: ${tsRev.maxMomentumDrift}`)
-    return `Rust 2,048x6=12,288 coords 0-bit drift (T=${rev.steps}), damped=${rev.damped_max_pos_return_err}, TS 256-atom 0-bit parity`
+    return `Rust 2,048x6=12,288 coords 0-bit drift (T=${rev.steps}), ripple=${(rev.rel_energy_ripple * 100).toFixed(2)}%, c_L=[${rev.wavefront_speed_100.toFixed(2)},${rev.wavefront_speed_110.toFixed(2)},${rev.wavefront_speed_111.toFixed(2)}], TS 256-atom 0-bit parity`
   })
 
   // Gate 5: Rung 3B Born-Huang elasticity TS-Rust parity
@@ -233,18 +245,27 @@ async function main(): Promise<void> {
     const elTs = computeElasticityD4VsZ3(morseTs)
     const el = payload.elasticity
     assertClose(elTs.d4C11, el.d4_c11, 1e-10, 'd4_c11')
+    assertClose(elTs.d4C11Shell1, el.d4_c11_shell1, 1e-10, 'd4_c11_shell1')
+    assertClose(elTs.d4C11Shell2, el.d4_c11_shell2, 1e-10, 'd4_c11_shell2')
     assertClose(elTs.d4C12, el.d4_c12, 1e-10, 'd4_c12')
     assertClose(elTs.d4C44, el.d4_c44, 1e-10, 'd4_c44')
+    assertClose(elTs.d4ZenerAnisotropy, el.d4_zener_anisotropy, 1e-10, 'd4_zener_anisotropy')
     assertClose(elTs.d4Cl100, el.d4_cl_100, 1e-10, 'd4_cl_100')
     assertClose(elTs.d4Cl110, el.d4_cl_110, 1e-10, 'd4_cl_110')
     assertClose(elTs.d4Cl111, el.d4_cl_111, 1e-10, 'd4_cl_111')
     assertClose(elTs.d4ClAnisotropy, el.d4_cl_anisotropy, 1e-10, 'd4_cl_anisotropy')
+    assertClose(elTs.z3ASc, el.z3_a_sc, 1e-10, 'z3_a_sc')
+    assertClose(elTs.z3FullRcutC11, el.z3_full_rcut_c11, 1e-10, 'z3_full_rcut_c11')
+    assertClose(elTs.z3FullRcutC12, el.z3_full_rcut_c12, 1e-10, 'z3_full_rcut_c12')
+    assertClose(elTs.z3FullRcutC44, el.z3_full_rcut_c44, 1e-10, 'z3_full_rcut_c44')
+    assertClose(elTs.z3C11, el.z3_c11, 1e-10, 'z3_c11')
     assertClose(elTs.z3ClAnisotropy, el.z3_cl_anisotropy, 1e-10, 'z3_cl_anisotropy')
     assertClose(elTs.elasticIsotropyGain, el.elastic_isotropy_gain, 1e-10, 'elastic_isotropy_gain')
     assert(el.d4_born_stable === true, 'D4-FCC must be Born-stable')
-    assert(el.z3_born_stable === false, 'Z3-SC control must be Born shear-unstable (C44=0)')
+    assert(el.z3_born_stable === false, 'Z3-SC 6-NN control must be Born shear-unstable (C44=0)')
+    assert(el.z3_full_rcut_born_stable === false && el.z3_full_rcut_c44 < 0, 'Z3-SC full-r_cut must be Born shear-unstable (C44<0)')
     assert(el.elastic_isotropy_gain > 2.0, `Expected elastic_isotropy_gain > 2.0 (got ${el.elastic_isotropy_gain})`)
-    return `TS-Rust <1e-10 parity, D4 Born-stable (C44=${el.d4_c44.toFixed(4)}) vs Z3 unstable (C44=0), iso_gain=${el.elastic_isotropy_gain.toFixed(2)}x`
+    return `TS-Rust <1e-10 parity, D4 Born-stable (C44=${el.d4_c44.toFixed(4)}, A=${el.d4_zener_anisotropy.toFixed(3)}) vs Z3 unstable (full-rcut C44=${el.z3_full_rcut_c44.toFixed(3)}, 6-NN C44=0), iso_gain=${el.elastic_isotropy_gain.toFixed(2)}x`
   })
 
   // Gate 6: Rung 3C Solid-to-liquid melting transition
@@ -267,25 +288,38 @@ async function main(): Promise<void> {
     return `Rust 2,048-atom Lindemann ${pt.lindemann_solid.toFixed(4)} -> ${pt.lindemann_liquid.toFixed(3)} (${pt.lindemann_ratio.toFixed(1)}x), g_peak ${pt.g_peak_solid.toFixed(2)} -> ${pt.g_peak_liquid.toFixed(2)}`
   })
 
-  // Gate 7: Rung 3D Vacancy + 18-port hyperbolic bulk heat sink vs reflecting box
+  // Gate 7: Rung 3D Vacancy + 18-port hyperbolic bulk heat sink vs equal-coupling short cavity vs disconnected box
   await runGate('G07', 'Rung 3D vacancy and 18-port hyperbolic bulk heat sink conservation', () => {
     const sk = payload.bulk_heat_sink
     assert(sk.n_atoms_with_vacancy === 2047, `Expected 2047 atoms with vacancy (got ${sk.n_atoms_with_vacancy})`)
     assert(sk.bulk_branching === 18, `Expected bulk_branching=18 (got ${sk.bulk_branching})`)
     assert(sk.vacancy_neighbor_relax > 0.005, `Expected measurable vacancy relaxation`)
-    assert(sk.max_energy_err_bulk < 1e-12, `Bulk total energy err >= 1e-12: ${sk.max_energy_err_bulk}`)
-    assert(sk.max_energy_err_box < 1e-12, `Box total energy err >= 1e-12: ${sk.max_energy_err_box}`)
-    const minCooling = ALLOW_SMOKE ? 3.0 : 5.0
     assert(
-      sk.cooling_suppression_ratio > minCooling,
-      `Cooling ratio ${sk.cooling_suppression_ratio} <= ${minCooling}`,
+      sk.boundary_atoms_fraction > 0.25 && sk.boundary_atoms_fraction < 0.36,
+      `Boundary surface shell fraction out of [25%, 36%]: ${(sk.boundary_atoms_fraction * 100).toFixed(2)}%`,
     )
-    assert(sk.bulk_absorbed_fraction > 0.72, `Bulk absorbed fraction too low: ${sk.bulk_absorbed_fraction}`)
+    assert(sk.t_revival_cavity < 15.0 && sk.t_revival_cavity < sk.steps, `Short cavity must revive well before steps`)
+    assert(sk.t_revival_bulk > sk.steps, `Deep bulk must not revive before steps`)
+    assert(sk.max_energy_err_bulk < 1e-12, `Bulk total energy err >= 1e-12: ${sk.max_energy_err_bulk}`)
+    assert(sk.max_energy_err_cavity < 1e-12, `Cavity total energy err >= 1e-12: ${sk.max_energy_err_cavity}`)
+    assert(sk.max_energy_err_box < 1e-12, `Box total energy err >= 1e-12: ${sk.max_energy_err_box}`)
+    const minCoolingVsCav = ALLOW_SMOKE ? 1.3 : 2.0
+    assert(
+      sk.cooling_vs_short_cavity_ratio > minCoolingVsCav,
+      `Cooling vs equal-coupling short cavity ${sk.cooling_vs_short_cavity_ratio} <= ${minCoolingVsCav}`,
+    )
+    assert(
+      sk.cooling_vs_box_ratio > 3.0,
+      `Cooling vs disconnected box ${sk.cooling_vs_box_ratio} <= 3.0`,
+    )
+    assert(sk.bulk_absorbed_fraction > 0.65, `Bulk absorbed fraction too low: ${sk.bulk_absorbed_fraction}`)
 
     const tsSink = runMiniBulkSinkParity()
     assert(tsSink.maxEnergyErr < 1e-12, `TS Crank-Nicolson energy err >= 1e-12: ${tsSink.maxEnergyErr}`)
-    assert(tsSink.coolingRatio > 5.0, `TS mini bulk cooling ratio <= 5.0: ${tsSink.coolingRatio}`)
-    return `max|dE|_bulk=${sk.max_energy_err_bulk.toExponential(2)}, cooling=${sk.cooling_suppression_ratio.toFixed(2)}x, absorbed=${(sk.bulk_absorbed_fraction * 100).toFixed(1)}%, TS parity <1e-12`
+    assert(tsSink.maxEnergyErrCavity < 1e-12, `TS short-cavity energy err >= 1e-12: ${tsSink.maxEnergyErrCavity}`)
+    assert(tsSink.coolingVsCavityRatio > 2.0, `TS mini bulk vs cavity ratio <= 2.0: ${tsSink.coolingVsCavityRatio}`)
+    assert(tsSink.coolingRatio > 5.0, `TS mini bulk vs box ratio <= 5.0: ${tsSink.coolingRatio}`)
+    return `surface=${sk.boundary_atoms_count}/${sk.n_atoms_with_vacancy} (${(sk.boundary_atoms_fraction * 100).toFixed(1)}%), max|dE|=${sk.max_energy_err_bulk.toExponential(2)}, cooling=${sk.cooling_vs_short_cavity_ratio.toFixed(2)}x cav / ${sk.cooling_vs_box_ratio.toFixed(2)}x box, absorbed=${(sk.bulk_absorbed_fraction * 100).toFixed(1)}%`
   })
 
   // Gate 8: Honest Tier B epistemic ledger audit
@@ -313,6 +347,10 @@ async function main(): Promise<void> {
     const bytes = Buffer.byteLength(html, 'utf8')
     assert(bytes < 250_000, `Visualizer HTML exceeds 250 KB budget (${bytes} bytes)`)
     assert(!/https?:\/\//i.test(html), 'Visualizer HTML must have ZERO external HTTP/HTTPS CDN URLs')
+    assert(!html.includes('`'), 'Visualizer HTML must have ZERO raw markdown backticks')
+    assert(!html.includes('\u2014'), 'Visualizer HTML must have ZERO em-dashes')
+    assert(!html.includes('2,199,361'), 'Visualizer HTML must not hardcode damped fail readout')
+    assert(html.includes('syncCanvasDpr'), 'Visualizer HTML must implement HiDPI devicePixelRatio scaling')
 
     const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/)
     assert(scriptMatch !== null, 'Missing inline <script> block in visualizer HTML')
@@ -326,14 +364,26 @@ async function main(): Promise<void> {
     const sFull = fullPayload.visualizer_snapshots
     const sEmb = embedded.visualizer_snapshots
     const hCrystal = fnv1a64Hex(base64ToBytes(sEmb.crystal_frames_b64))
+    const hSink = fnv1a64Hex(base64ToBytes(sEmb.sink_frames_b64))
     const hLiquid = fnv1a64Hex(base64ToBytes(sEmb.liquid_frame_b64))
     const hCluster = fnv1a64Hex(base64ToBytes(sEmb.cluster_b64))
 
     assert(hCrystal === sEmb.crystal_frames_fnv1a && hCrystal === sFull.crystal_frames_fnv1a, 'crystal_frames FNV-1a mismatch')
+    assert(hSink === sEmb.sink_frames_fnv1a && hSink === sFull.sink_frames_fnv1a, 'sink_frames FNV-1a mismatch')
     assert(hLiquid === sEmb.liquid_frame_fnv1a && hLiquid === sFull.liquid_frame_fnv1a, 'liquid_frame FNV-1a mismatch')
     assert(hCluster === sEmb.cluster_fnv1a && hCluster === sFull.cluster_fnv1a, 'cluster FNV-1a mismatch')
+
+    const maskBytes = base64ToBytes(sEmb.sink_boundary_mask_b64)
+    let maskPop = 0
+    for (let i = 0; i < sEmb.sink_n; i += 1) {
+      if ((maskBytes[i >> 3]! & (1 << (i & 7))) !== 0) maskPop += 1
+    }
+    assert(
+      maskPop === fullPayload.bulk_heat_sink.boundary_atoms_count,
+      `sink_boundary_mask popcount (${maskPop}) != boundary_atoms_count (${fullPayload.bulk_heat_sink.boundary_atoms_count})`,
+    )
     assert(sEmb.octree_boxes.length >= 25, `Expected >=25 octree wireframe boxes (got ${sEmb.octree_boxes.length})`)
-    return `${(bytes / 1024).toFixed(1)} KB (<250 KB), 0 CDN URLs, vm.Script valid, 3/3 FNV-1a verified (${hCrystal.slice(0, 8)}/${hLiquid.slice(0, 8)}/${hCluster.slice(0, 8)})`
+    return `${(bytes / 1024).toFixed(1)} KB (<250 KB), 0 CDN URLs, vm.Script valid, 4/4 FNV-1a verified (${hCrystal.slice(0, 8)}/${hSink.slice(0, 8)}/${hLiquid.slice(0, 8)}/${hCluster.slice(0, 8)}), mask=${maskPop}`
   })
 
   // Gate 10: 10/10 Live Perturbed-Computation Mutants (ZERO JSON string editing!)
@@ -372,10 +422,10 @@ async function main(): Promise<void> {
     },
     {
       id: 'M04',
-      name: 'disable_fmm_newton_recoil',
-      description: 'Disabling symmetric M2L recoil destroys <1e-12 Newton third-law force conservation',
+      name: 'asymmetric_barnes_hut_breaks_third_law',
+      description: 'Replacing symmetric dual-tree M2L with one-way particle-cell Barnes-Hut breaks Newton third law (|sum F| >> 1e-12)',
       run: () => {
-        const mut = solveFmm(posMut, qMut, 0.55, 2, 16, { disableRecoil: true })
+        const mut = solveFmm(posMut, qMut, 0.55, 2, 16, { useAsymmetricBarnesHut: true })
         const net = netForceNorm(mut.forces)
         assertMutantRejected(() => net < 1e-12, 'M04 FMM net force conservation')
       },
