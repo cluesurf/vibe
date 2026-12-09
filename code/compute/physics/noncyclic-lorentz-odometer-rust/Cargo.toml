@@ -1,0 +1,12 @@
+[package]
+name = "noncyclic-lorentz-odometer-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Non-cyclic zero-bit W(F4)+ Lorentz words and sign-lift ballistic velocity ceilings, exact chromatic numbers chi(D4)=4, chi2(D4)=25, chi({3,4,3,4})=2, CRT-compressed global chromatic odometers with Galois-cyclotomic bounds, and foliation-free O+(4,1; Z[sqrt(2)]) boost-covariant asynchronous causal-diamond updates"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

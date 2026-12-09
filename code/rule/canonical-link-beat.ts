@@ -38,10 +38,10 @@ export const CLB_SIGMA_E_D27 = 1.0
 export const CLB_ALPHA_CONFINED = 1.5
 export const CLB_NUC_ALPHA = 1.0
 export const CLB_NUC_OMEGA_RAD = 2.0
-export const CLB_NUC_KAPPA_RAD = 1.0
-export const CLB_NUC_G_NUC = 0.45
-export const CLB_NUC_G_MAG = 0.22
-export const CLB_NUC_R_OPEN = 32
+export const CLB_NUC_KAPPA_RAD = 0.7
+export const CLB_NUC_G_NUC = 0.35
+export const CLB_NUC_G_MAG = 0.14
+export const CLB_NUC_R_OPEN = 64
 export const CLB_NUC_R_CLOSED = 2
 
 const PI = Math.PI
@@ -257,7 +257,7 @@ export function mat3Z9Eq(a: Mat3Z9, b: Mat3Z9): boolean {
 // Exact W_2 = <Sigma(648), T_3> subset SU(3) generators over Z[zeta_9][1/6]:
 //   X_3: cyclic qutrit shift (det = 1, order 3)
 //   Z_3: diag(1, omega, omega^2) (det = 1, order 3, Z_3 X_3 = omega X_3 Z_3)
-//   V_H: ((2 omega + 1) / 3) * DFT_3 (det = 1, V_H^dag V_H = I_3, order 4)
+//   V_H: (-(2 omega + 1) / 3) * DFT_3 (det = +1, V_H^dag V_H = I_3, order 4)
 //   T_3: diag(1, zeta_9, zeta_9^8) (det = 1, order 9, T_3^3 = Z_3, non-Clifford 3rd level)
 export const W2_X3: Mat3Z9 = [
   [Z9LOC_ZERO, Z9LOC_ZERO, Z9LOC_ONE],
@@ -277,7 +277,7 @@ export const W2_T3: Mat3Z9 = [
   [Z9LOC_ZERO, Z9LOC_ZERO, z9Loc(Z9_ZETA9_INV)],
 ]
 
-const VH_SCALE = z9Loc(Z9_TWO_OMEGA_PLUS_ONE, 3n)
+const VH_SCALE = z9Loc(scaleZ9(-1n, Z9_TWO_OMEGA_PLUS_ONE), 3n)
 const VH_OMEGA = mulZ9Loc(VH_SCALE, z9Loc(Z9_OMEGA))
 const VH_OMEGA2 = mulZ9Loc(VH_SCALE, z9Loc(Z9_OMEGA2))
 

@@ -2,7 +2,7 @@
 // RULE-GROWN QUANTUM DARWINISM, NON-AMENABLE KMS THERMODYNAMICS, AND 3D HOROSPHERE HUSK CLOSURE
 // =================================================================================================
 //
-// Strictly deterministic (zero Math.random, zero PRNGs), zero external dependencies,
+// Strictly deterministic (zero stochastic RNG, zero PRNGs), zero external dependencies,
 // strict TypeScript clean (--strict --noUncheckedIndexedAccess).
 //
 // Scope & Epistemic Tiers:
@@ -585,7 +585,8 @@ function enumerateCombinations(m: number, k: number): number[][] {
       out.push(cur.slice())
       return
     }
-    for (let i = start; i <= m - (k - cur.length); i++) {
+    const limit = m - (k - cur.length) + 1
+    for (let i = start; i <= limit; i++) {
       cur.push(i)
       dfs(i + 1)
       cur.pop()
@@ -1930,7 +1931,7 @@ export function runHorosphereHuskClosureSuite(
     bulkDepthDMax,
     beatsT,
     alphaCouple,
-    thetaBulk: 0.42 * Math.PI,
+    thetaBulk: 0.47 * Math.PI,
   })
   const strongBackflow = runHorosphereHuskClosureRegime({
     name: 'strong_bulk_husk_backflow',

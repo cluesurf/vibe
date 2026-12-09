@@ -164,17 +164,15 @@ private theorem qdk_pointerRhoF_closed {R : Type} [CommRing R] [StarRing R]
   · rw [qdk_pointerRhoSF_closed hr]
     by_cases hCond : (∀ i : Fin k, f₁ i = s0) ∧ f₁ = f₂
     · rcases hCond with ⟨hf1, hEq⟩
-      rw [qdk_ite_pos ⟨hf1, hEq⟩]
       subst hEq
-      rw [qdk_ite_pos ⟨rfl, hf1, hf1⟩]
-    · rw [qdk_ite_neg hCond]
-      have hNot : ¬ (s0 = s0 ∧ (∀ i : Fin k, f₁ i = s0) ∧ ∀ i : Fin k, f₂ i = s0) := by
+      rw [qdk_ite_pos ⟨rfl, hf1, hf1⟩, qdk_ite_pos ⟨hf1, rfl⟩]
+    · have hNot : ¬ (s0 = s0 ∧ (∀ i : Fin k, f₁ i = s0) ∧ ∀ i : Fin k, f₂ i = s0) := by
         intro h
         apply hCond
         refine ⟨h.2.1, ?_⟩
         funext i
         rw [h.2.1 i, h.2.2 i]
-      rw [qdk_ite_neg hNot]
+      rw [qdk_ite_neg hNot, qdk_ite_neg hCond]
   · intro s _ hs
     rw [qdk_pointerRhoSF_closed hr]
     have hNot : ¬ (s = s ∧ (∀ i : Fin k, f₁ i = s) ∧ ∀ i : Fin k, f₂ i = s) := by
@@ -209,7 +207,8 @@ private theorem qdk_pointerRhoS_closed {R : Type} [CommRing R] [StarRing R]
 
 private theorem qdk_pointerRhoSF_full_pure {R : Type} [CommRing R] [StarRing R]
     {d k : Nat} (c : Fin d → R) (s₁ s₂ : Fin d) :
-    pointerRhoSF (r := 0) c s₁ (fun _ => s₁) s₂ (fun _ => s₂) = c s₁ * star (c s₂) := by
+    pointerRhoSF (k := k) (r := 0) c s₁ (fun _ : Fin k => s₁) s₂ (fun _ : Fin k => s₂) =
+      c s₁ * star (c s₂) := by
   unfold pointerRhoSF
   rw [Finset.sum_eq_single (fun j : Fin 0 => Fin.elim0 j)]
   · unfold pointerBranchState
@@ -248,12 +247,12 @@ theorem thm_qdk_pointer_branching_reduced_density_redundancy :
          if s₁ = s₂ ∧ (∀ i : Fin k, f₁ i = s₁) ∧ (∀ i : Fin k, f₂ i = s₁) then
            c s₁ * star (c s₁)
          else 0) ∧
-    (∀ {R : Type} [CommRing R] [StarRing R] {d k r : Nat},
-       0 < k → 0 < r →
+    (∀ {R : Type} [CommRing R] [StarRing R] {d k r : Nat}
+       (hk : 0 < k), 0 < r →
        ∀ (c : Fin d → R) (f₁ f₂ : Fin k → Fin d),
        pointerRhoF (r := r) c f₁ f₂ =
-         if (∀ i : Fin k, f₁ i = f₁ ⟨0, ‹0 < k›⟩) ∧ f₁ = f₂ then
-           c (f₁ ⟨0, ‹0 < k›⟩) * star (c (f₁ ⟨0, ‹0 < k›⟩))
+         if (∀ i : Fin k, f₁ i = f₁ ⟨0, hk⟩) ∧ f₁ = f₂ then
+           c (f₁ ⟨0, hk⟩) * star (c (f₁ ⟨0, hk⟩))
          else 0) ∧
     (∀ {R : Type} [CommRing R] [StarRing R] {d k r : Nat},
        0 < r →
@@ -262,7 +261,8 @@ theorem thm_qdk_pointer_branching_reduced_density_redundancy :
          if s₁ = s₂ then c s₁ * star (c s₁) else 0) ∧
     (∀ {R : Type} [CommRing R] [StarRing R] {d k : Nat}
        (c : Fin d → R) (s₁ s₂ : Fin d),
-       pointerRhoSF (r := 0) c s₁ (fun _ => s₁) s₂ (fun _ => s₂) = c s₁ * star (c s₂)) := by
+       pointerRhoSF (k := k) (r := 0) c s₁ (fun _ : Fin k => s₁) s₂ (fun _ : Fin k => s₂) =
+         c s₁ * star (c s₂)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro R _ _ d k r hr c s₁ f₁ s₂ f₂
     exact qdk_pointerRhoSF_closed hr c s₁ f₁ s₂ f₂
@@ -351,7 +351,7 @@ private theorem qdk_specEntropy_le_log {d : Nat} (hd : 0 < d) (p : Fin d → ℝ
        discord `D = I(S : F) - chi = 0`.
     4. At the full environment (`H_{SE} = 0`, `H_E = H_S`), `I(S : E) = 2 * H_S` and `D = H_S`. -/
 theorem thm_qdk_pure_state_darwinism_conservation_and_plateau :
-    (∀ {d : Nat} (hd : 0 < d) (p : Fin d → ℝ),
+    (∀ {d : Nat}, 0 < d → ∀ (p : Fin d → ℝ),
        (∀ i : Fin d, 0 ≤ p i) → (∑ i : Fin d, p i) = 1 →
        0 ≤ specEntropy p ∧ specEntropy p ≤ Real.log (d : ℝ)) ∧
     (∀ hS hF hE' hSF hSE' : ℝ,
@@ -405,10 +405,11 @@ noncomputable def tpmReverse {n : Nat} (EB : Fin n → ℝ) (β : ℝ) (T : Fin 
 private theorem qdk_partitionZ_pos {n : Nat} (hn : 0 < n) (E : Fin n → ℝ) (β : ℝ) :
     0 < partitionZ E β := by
   unfold partitionZ
+  let i0 : Fin n := ⟨0, hn⟩
   have hNonneg : ∀ i : Fin n, 0 ≤ Real.exp (-β * E i) := fun i => le_of_lt (Real.exp_pos _)
-  have h0Pos : 0 < Real.exp (-β * E ⟨0, hn⟩) := Real.exp_pos _
-  have hLe : Real.exp (-β * E ⟨0, hn⟩) ≤ ∑ i : Fin n, Real.exp (-β * E i) :=
-    Finset.single_le_sum (fun i _ => hNonneg i) (Finset.mem_univ ⟨0, hn⟩)
+  have h0Pos : 0 < Real.exp (-β * E i0) := Real.exp_pos _
+  have hLe : Real.exp (-β * E i0) ≤ ∑ i : Fin n, Real.exp (-β * E i) :=
+    Finset.single_le_sum (fun i _ => hNonneg i) (Finset.mem_univ i0)
   linarith
 
 private theorem qdk_kms_ratio {n : Nat} (E : Fin n → ℝ) (β : ℝ)
@@ -450,7 +451,6 @@ private theorem qdk_fdt_ratio {n : Nat} (hn : 0 < n) (E : Fin n → ℝ) (β : �
   rw [hRel]
   have hLtNe : kmsLesser E β W i j ≠ 0 := ne_of_gt hLtPos
   field_simp [hDen2, hLtNe]
-  ring
 
 private theorem qdk_crooks_identity {n : Nat} (hn : 0 < n)
     (EA EB : Fin n → ℝ) (β : ℝ) (T : Fin n → Fin n → ℝ) (i j : Fin n) :
@@ -463,8 +463,12 @@ private theorem qdk_crooks_identity {n : Nat} (hn : 0 < n)
     rw [← Real.exp_add]
     congr 1
     ring
-  field_simp [hZA, hZB]
-  linarith [congrArg (fun x => x * T i j) hExp]
+  calc
+    Real.exp (-β * EA i) / partitionZ EA β * T i j * partitionZ EA β
+        = Real.exp (-β * EA i) * T i j := by field_simp [hZA]
+    _ = (Real.exp (-β * EB j) * Real.exp (β * (EB j - EA i))) * T i j := by rw [hExp]
+    _ = Real.exp (-β * EB j) / partitionZ EB β * T i j * partitionZ EB β *
+          Real.exp (β * (EB j - EA i)) := by field_simp [hZB]
 
 private theorem qdk_jarzynski_identity {n : Nat}
     (EA EB : Fin n → ℝ) (β : ℝ) (T : Fin n → Fin n → ℝ)
@@ -494,7 +498,8 @@ private theorem qdk_jarzynski_identity {n : Nat}
     rw [← Finset.mul_sum, hCol j, mul_one]
   simp_rw [hInner]
   unfold partitionZ
-  rw [Finset.sum_div]
+  simp_rw [div_eq_mul_inv]
+  rw [← Finset.sum_mul]
 
 /-- Headline Theorem 3 (Exact Discrete KMS Ratio, Quantum FDT, Crooks, and Jarzynski Identities):
     For EVERY finite dimension `n >= 1`, EVERY exact real spectra `E, E_A, E_B : Fin n -> R`,
@@ -510,14 +515,14 @@ private theorem qdk_jarzynski_identity {n : Nat}
 theorem thm_qdk_discrete_kms_ratio_and_jarzynski_crooks :
     (∀ {n : Nat} (E : Fin n → ℝ) (β : ℝ) (W : Fin n → Fin n → ℝ) (i j : Fin n),
        kmsGreater E β W i j = Real.exp (β * (E j - E i)) * kmsLesser E β W i j) ∧
-    (∀ {n : Nat} (hn : 0 < n) (E : Fin n → ℝ) (β : ℝ) (W : Fin n → Fin n → ℝ) (i j : Fin n),
+    (∀ {n : Nat}, 0 < n → ∀ (E : Fin n → ℝ) (β : ℝ) (W : Fin n → Fin n → ℝ) (i j : Fin n),
        0 < W i j → 0 < β * (E j - E i) →
        0 < kmsLesser E β W i j ∧
        kmsLesser E β W i j < kmsGreater E β W i j ∧
        ((kmsGreater E β W i j + kmsLesser E β W i j) / 2) /
          ((kmsGreater E β W i j - kmsLesser E β W i j) / 2) =
          (Real.exp (β * (E j - E i)) + 1) / (Real.exp (β * (E j - E i)) - 1)) ∧
-    (∀ {n : Nat} (hn : 0 < n) (EA EB : Fin n → ℝ) (β : ℝ) (T : Fin n → Fin n → ℝ) (i j : Fin n),
+    (∀ {n : Nat}, 0 < n → ∀ (EA EB : Fin n → ℝ) (β : ℝ) (T : Fin n → Fin n → ℝ) (i j : Fin n),
        tpmForward EA β T i j * partitionZ EA β =
          tpmReverse EB β T j i * partitionZ EB β * Real.exp (β * (EB j - EA i))) ∧
     (∀ {n : Nat} (EA EB : Fin n → ℝ) (β : ℝ) (T : Fin n → Fin n → ℝ),
@@ -560,7 +565,7 @@ private theorem qdk_outward_cone {α : Type} {z : α} {F : (Nat → α) → (Nat
     intro y hxy _
     exact ih y (by omega)
 
-private theorem qdk_agree_before_wall {α : Type} {z : α}
+private theorem qdk_agree_before_wall {α : Type} {z : α} {Dmax : Nat}
     {F G : (Nat → α) → (Nat → α)}
     (hF : LocalOneHopStep z F) (hG : LocalOneHopStep z G)
     (hAgree : AgreeBelowWall Dmax F G)
@@ -662,7 +667,6 @@ private theorem qdk_div3D_sum_zero {V : Nat} (flux : Fin V → Fin V → ℝ) :
     (∑ x : Fin V, discreteDiv3D flux x) = 0 := by
   unfold discreteDiv3D
   simp_rw [Finset.sum_sub_distrib]
-  rw [Finset.sum_sub_distrib]
   have hSwap : (∑ x : Fin V, ∑ y : Fin V, flux y x) = ∑ x : Fin V, ∑ y : Fin V, flux x y :=
     Finset.sum_comm
   rw [hSwap, sub_self]
