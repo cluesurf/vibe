@@ -58,6 +58,62 @@
     "./compute/hyperbolic-interaction-net": {
       "types": "./host/code/compute/hyperbolic-interaction-net.d.ts",
       "import": "./host/code/compute/hyperbolic-interaction-net.js"
+    },
+    "./compute/associative-hyperbolic-interaction-net": {
+      "types": "./host/code/compute/associative-hyperbolic-interaction-net.d.ts",
+      "import": "./host/code/compute/associative-hyperbolic-interaction-net.js"
+    },
+    "./compute/chained-hyperbolic-associative-memory": {
+      "types": "./host/code/compute/chained-hyperbolic-associative-memory.d.ts",
+      "import": "./host/code/compute/chained-hyperbolic-associative-memory.js"
+    },
+    "./compute/hyperbolic-vector-index-and-tribank-filter": {
+      "types": "./host/code/compute/hyperbolic-vector-index-and-tribank-filter.d.ts",
+      "import": "./host/code/compute/hyperbolic-vector-index-and-tribank-filter.js"
+    },
+    "./compute/coxeter-tree-crdt-and-overlay-dht": {
+      "types": "./host/code/compute/coxeter-tree-crdt-and-overlay-dht.d.ts",
+      "import": "./host/code/compute/coxeter-tree-crdt-and-overlay-dht.js"
+    },
+    "./compute/reversible-bijective-db-and-asclog": {
+      "types": "./host/code/compute/reversible-bijective-db-and-asclog.d.ts",
+      "import": "./host/code/compute/reversible-bijective-db-and-asclog.js"
+    },
+    "./compute/isotropic-rollback-wave-engine": {
+      "types": "./host/code/compute/isotropic-rollback-wave-engine.d.ts",
+      "import": "./host/code/compute/isotropic-rollback-wave-engine.js"
+    },
+    "./physics/linked-qca-persistent-carrier": {
+      "types": "./host/code/physics/linked-qca-persistent-carrier.d.ts",
+      "import": "./host/code/physics/linked-qca-persistent-carrier.js"
+    },
+    "./physics/unitary-local-lorentz-balancing": {
+      "types": "./host/code/physics/unitary-local-lorentz-balancing.d.ts",
+      "import": "./host/code/physics/unitary-local-lorentz-balancing.js"
+    },
+    "./physics/covariant-multiloop-lorentz-protection": {
+      "types": "./host/code/physics/covariant-multiloop-lorentz-protection.d.ts",
+      "import": "./host/code/physics/covariant-multiloop-lorentz-protection.js"
+    },
+    "./physics/curved-momentum-d4-rg-and-chiral-mirrors": {
+      "types": "./host/code/physics/curved-momentum-d4-rg-and-chiral-mirrors.d.ts",
+      "import": "./host/code/physics/curved-momentum-d4-rg-and-chiral-mirrors.js"
+    },
+    "./physics/backreacting-horizon-and-systolic-qldpc": {
+      "types": "./host/code/physics/backreacting-horizon-and-systolic-qldpc.d.ts",
+      "import": "./host/code/physics/backreacting-horizon-and-systolic-qldpc.js"
+    },
+    "./physics/bulk-husk-navigation": {
+      "types": "./host/code/physics/bulk-husk-navigation.d.ts",
+      "import": "./host/code/physics/bulk-husk-navigation.js"
+    },
+    "./physics/dynamical-entanglement-and-er-epr": {
+      "types": "./host/code/physics/dynamical-entanglement-and-er-epr.d.ts",
+      "import": "./host/code/physics/dynamical-entanglement-and-er-epr.js"
+    },
+    "./hardware/fault-tolerant-hyperbolic-qutrit-computer": {
+      "types": "./host/code/hardware/fault-tolerant-hyperbolic-qutrit-computer.d.ts",
+      "import": "./host/code/hardware/fault-tolerant-hyperbolic-qutrit-computer.js"
     }
   },
   "files": [

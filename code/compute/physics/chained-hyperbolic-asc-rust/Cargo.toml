@@ -1,0 +1,12 @@
+[package]
+name = "chained-hyperbolic-asc-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Multi-dock chained hyperbolic associative memory on {3,4,3,4} (full B_4 162,049 docks and sparse B_5 2,962,393 address space), pure-integer discrete tropical O+(4,1; Z) dense associative memory, hetero-associative temporal sequence recall with 2-step context disambiguation, and validated 2D-dispatched WGSL SITDAC/ASC parallel wave shader"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
