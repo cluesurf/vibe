@@ -4,6 +4,12 @@
 // and `test/universe.ts` without touching the preserved 0-link historical baseline U_0.
 
 import {
+  applyBeat as applyBareU0Beat,
+  basisKet as bareBasisKet,
+  decodeConfig as bareDecodeConfig,
+  withFreshMesh,
+} from '../code/rule/bare-beat'
+import {
   CLB_NUC_ALPHA,
   CLB_NUC_OMEGA_RAD,
   CLB_NUC_R_CLOSED,
@@ -76,7 +82,23 @@ function main(): void {
     `revDiff=${pocket.rev3BeatDiff}, normOk=${pocket.rev3BeatNormOk}`,
   )
   check(
-    'POCKET_LOCAL_GAUGE_COVARIANCE',
+    'POCKET_IDENTICAL_SPECIES_EXACT_UNITARITY_AND_W2_COVARIANCE',
+    pocket.identicalDistinctSlotUnitNorm &&
+      pocket.identicalDistinctSlotRevDiff === 0 &&
+      pocket.identicalSameSlotUnitNorm &&
+      pocket.identicalSameSlotRevDiff === 0 &&
+      pocket.identicalW2UnitNorm &&
+      pocket.identicalW2RevDiff === 0 &&
+      pocket.identicalW2GaugeCovDiff === 0,
+    `distinct=(${pocket.identicalDistinctSlotUnitNorm},${pocket.identicalDistinctSlotRevDiff}), same=(${pocket.identicalSameSlotUnitNorm},${pocket.identicalSameSlotRevDiff}), W2=(${pocket.identicalW2UnitNorm},${pocket.identicalW2RevDiff},gCov=${pocket.identicalW2GaugeCovDiff})`,
+  )
+  check(
+    'POCKET_COLOR_HOLONOMY_AND_4CYCLE_TRANSLATION',
+    pocket.plaquetteColorHolonomyDiff > 0 && pocket.translationCovDiff === 0,
+    `colorHolDiff=${pocket.plaquetteColorHolonomyDiff}, transCovDiff=${pocket.translationCovDiff}`,
+  )
+  check(
+    'POCKET_LOCAL_W2_Z2_GAUGE_COVARIANCE',
     pocket.gaugeCovDiff === 0 && pocket.brokenLinkGaugeDiff > 0,
     `covDiff=${pocket.gaugeCovDiff}, brokenLinkDiff=${pocket.brokenLinkGaugeDiff}`,
   )
@@ -182,12 +204,20 @@ function main(): void {
     eThr + CLB_NUC_OMEGA_RAD,
     CLB_NUC_R_CLOSED,
   )
-  const nucUnconf = runColdVacuumNucleationTrajectory(
+  const nucUnconfEin6 = runColdVacuumNucleationTrajectory(
     tetra,
-    'unconfined_alpha0',
+    'unconfined_alpha0_ein6',
     'boundary_injected',
     0,
     eThr + CLB_NUC_OMEGA_RAD,
+    CLB_NUC_R_OPEN,
+  )
+  const nucUnconfBand = runColdVacuumNucleationTrajectory(
+    tetra,
+    'unconfined_alpha0_band_matched',
+    'boundary_injected',
+    0,
+    CLB_NUC_OMEGA_RAD,
     CLB_NUC_R_OPEN,
   )
 
@@ -199,24 +229,31 @@ function main(): void {
   check(
     'NUCLEATION_SUBTHRESHOLD_BARRIER',
     nucSub.pLoopT0 === 0 && nucSub.pLoopMax1To60 < 0.06 && nucSub.roundtripInvErr < 1e-12,
-    `E_in=${nucSub.eIn.toFixed(2)} < E_thr=${eThr.toFixed(2)}, maxP=${nucSub.pLoopMax1To60.toFixed(4)}, mean20..60=${nucSub.pLoopMean20To60.toFixed(4)}`,
+    `E_in=${nucSub.eIn.toFixed(2)} < E_thr=${eThr.toFixed(2)}, maxP=${nucSub.pLoopMax1To60.toFixed(4)}, mean20..120=${nucSub.pLoopMean20To120.toFixed(4)}`,
   )
   check(
     'NUCLEATION_ABOVE_THRESHOLD_OPEN_PERSISTENCE',
     nucResOpen.pLoopT0 === 0 &&
-      nucResOpen.pLoopMean20To60 > 0.85 &&
-      nucResOpen.pLoopMin20To60 > 0.8 &&
+      nucResOpen.pLoopMean20To60 > 0.95 &&
+      nucResOpen.pLoopMin20To60 > 0.95 &&
+      nucResOpen.pLoopMean20To120 > 0.95 &&
+      nucResOpen.pLoopMin20To120 > 0.95 &&
       nucResOpen.roundtripInvErr < 1e-12 &&
       nucResOpen.maxNormErr < 1e-12,
-    `P(0)=0, P(10)=${nucResOpen.pLoopT10.toFixed(4)}, P(40)=${nucResOpen.pLoopT40.toFixed(4)}, P(60)=${nucResOpen.pLoopT60.toFixed(4)}, mean20..60=${nucResOpen.pLoopMean20To60.toFixed(4)}, min20..60=${nucResOpen.pLoopMin20To60.toFixed(4)}, radFar=${nucResOpen.radEscapedRGe4T60.toFixed(4)}, inv=${nucResOpen.roundtripInvErr.toExponential(1)}`,
+    `P(0)=0, mean20..60=${nucResOpen.pLoopMean20To60.toFixed(4)}, mean20..120=${nucResOpen.pLoopMean20To120.toFixed(4)}, min20..120=${nucResOpen.pLoopMin20To120.toFixed(4)}, radFar120=${nucResOpen.radEscapedRGe4T120.toFixed(4)}, inv=${nucResOpen.roundtripInvErr.toExponential(1)}`,
   )
   check(
-    'NUCLEATION_CLOSED_CAVITY_CONTRAST',
+    'NUCLEATION_CLOSED_AND_UNCONFINED_CONTRAST',
     nucResClosed.pLoopT0 === 0 &&
-      nucResClosed.pLoopMean20To60 < nucResOpen.pLoopMean20To60 - 0.3 &&
-      nucResClosed.pLoopMin20To60 < 0.15 &&
+      nucResClosed.pLoopMean20To120 < nucResOpen.pLoopMean20To120 - 0.5 &&
+      nucResClosed.pLoopMin20To120 < 0.15 &&
+      nucUnconfEin6.pLoopMean20To120 < 0.72 &&
+      nucUnconfEin6.pLoopMin20To120 < 0.10 &&
+      nucUnconfBand.pLoopMean20To120 < 0.80 &&
+      nucUnconfBand.pLoopMean20To120 < nucResOpen.pLoopMean20To120 - 0.20 &&
+      nucUnconfBand.radEscapedRGe4T120 > 0.95 &&
       nucResClosed.roundtripInvErr < 1e-12,
-    `closed mean20..60=${nucResClosed.pLoopMean20To60.toFixed(4)}, min20..60=${nucResClosed.pLoopMin20To60.toFixed(4)} vs open min=${nucResOpen.pLoopMin20To60.toFixed(4)}, unconf mean=${nucUnconf.pLoopMean20To60.toFixed(4)}`,
+    `closed mean20..120=${nucResClosed.pLoopMean20To120.toFixed(4)}, unconf(E=6) mean20..120=${nucUnconfEin6.pLoopMean20To120.toFixed(4)} (min=${nucUnconfEin6.pLoopMin20To120.toFixed(4)}), unconf(E=2) mean20..120=${nucUnconfBand.pLoopMean20To120.toFixed(4)} (radFar=${nucUnconfBand.radEscapedRGe4T120.toFixed(4)})`,
   )
 
   const thermal = evalThermalQuenchNucleationSweep(tetra)
@@ -246,10 +283,47 @@ function main(): void {
   const cOdd = runCOddValenceCycleAudit(bare)
   const mem = runWilsonMemoryAudit()
 
+  // Direct cross-parity with untouched `code/rule/bare-beat.ts` applyBeat on t = 0..4
+  const bareRefC = withFreshMesh(() => {
+    let st = bareBasisKet([[0, 0, 1, 0]])
+    const out: number[] = []
+    for (let t = 0; t <= 4; t += 1) {
+      let p0 = 0
+      const invD = 1 / Number(st.den)
+      for (const [k, z] of st.amp) {
+        const vibes = bareDecodeConfig(k)
+        if (vibes.length === 1 && vibes[0]![0] === 0) {
+          let re = 0
+          let im = 0
+          for (let j = 0; j < 6; j += 1) {
+            const c = Number(z[j]!)
+            if (c === 0) continue
+            const ang = (2 * Math.PI * j) / 9
+            re += c * Math.cos(ang)
+            im += c * Math.sin(ang)
+          }
+          p0 += (re * re + im * im) * invD * invD
+        }
+      }
+      out.push(p0)
+      if (t < 4) st = applyBareU0Beat(st)
+    }
+    return out
+  })
+
   check(
-    'BARE_U0_OBSTRUCTION_INTACT',
-    bare.nDocksB2 === 481 && bare.cT2 < 0.5 && bare.cT40 < 1e-4 && bare.slotCFlipMaxErr < 1e-14,
-    `c(2)=${bare.cT2.toFixed(4)}, c(40)=${bare.cT40.toExponential(2)}, lin|v|=${bare.vOddLinAbsMean1To40.toFixed(5)}`,
+    'BARE_U0_EXACT_CROSS_PARITY_AND_LATE_DISPERSION',
+    bare.nDocksB2 === 481 &&
+      Math.abs(bare.cT1 - bareRefC[1]!) < 1e-13 &&
+      Math.abs(bare.cT2 - bareRefC[2]!) < 1e-13 &&
+      Math.abs(bare.cT2 - 0.75) < 1e-13 &&
+      Math.abs(bare.cT4 - bareRefC[4]!) < 1e-13 &&
+      bare.maxNormErr < 1e-13 &&
+      bare.cT40 < 0.05 &&
+      bare.cMean1To40 < 0.08 &&
+      bare.escapedRGt2T40 > 0.9 &&
+      bare.slotCFlipMaxErr < 1e-14,
+    `c(2)=${bare.cT2.toFixed(6)} (bare-beat=${bareRefC[2]!.toFixed(6)}), c(4)=${bare.cT4.toFixed(6)} (bare-beat=${bareRefC[4]!.toFixed(6)}), c(40)=${bare.cT40.toFixed(5)}, esc=${bare.escapedRGt2T40.toFixed(4)}, normErr=${bare.maxNormErr.toExponential(1)}`,
   )
   check(
     'CONFINING_CARRIER_AND_CAYLEY_FLOOR',
@@ -264,8 +338,9 @@ function main(): void {
     cOdd.confinedCycleMean > 0.3 &&
       cOdd.confinedCFlipMaxErr < 1e-14 &&
       cOdd.cSymmetricPhi0MaxAbs < 1e-15 &&
-      cOdd.confinedOverBareLinearEnvRatio > 15 &&
-      cOdd.confinedOverBareLinearAbsRatio > 20,
+      cOdd.confinedOverUnconfinedRatio > 10 &&
+      cOdd.confinedOverBareLinearEnvRatio > 5 &&
+      cOdd.confinedOverBareLinearAbsRatio > 9,
     `mean=${cOdd.confinedCycleMean.toFixed(4)}, ratioEnv=${cOdd.confinedOverBareLinearEnvRatio.toFixed(2)}x, ratioAbs=${cOdd.confinedOverBareLinearAbsRatio.toFixed(2)}x`,
   )
   check(

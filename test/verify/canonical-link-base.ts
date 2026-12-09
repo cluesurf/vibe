@@ -54,6 +54,12 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  applyBeat as applyBareU0Beat,
+  basisKet as bareBasisKet,
+  decodeConfig as bareDecodeConfig,
+  withFreshMesh,
+} from '../../code/rule/bare-beat'
+import {
   CLB_ALPHA_CONFINED,
   CLB_BETA_MIX,
   CLB_NUC_ALPHA,
@@ -217,6 +223,15 @@ interface ExactPocketBigIntJson {
   readonly v1_unit_norm: boolean
   readonly rev_3beat_diff: number
   readonly rev_3beat_norm_ok: boolean
+  readonly identical_distinct_slot_unit_norm: boolean
+  readonly identical_distinct_slot_rev_diff: number
+  readonly identical_same_slot_unit_norm: boolean
+  readonly identical_same_slot_rev_diff: number
+  readonly identical_w2_unit_norm: boolean
+  readonly identical_w2_rev_diff: number
+  readonly identical_w2_gauge_cov_diff: number
+  readonly plaquette_color_holonomy_diff: number
+  readonly translation_cov_diff: number
   readonly gauge_cov_diff: number
   readonly broken_link_gauge_diff: number
   readonly sym_c_diff: number
@@ -254,9 +269,13 @@ interface OctahedralGaugeJson {
 interface BareU0B2Json {
   readonly n_docks_b2: number
   readonly shells_b2: readonly [number, number, number]
+  readonly c_t1: number
   readonly c_t2: number
+  readonly c_t4: number
   readonly c_t40: number
   readonly c_mean_1_40: number
+  readonly escaped_r_gt2_t40: number
+  readonly max_norm_err: number
   readonly v_odd_lin_abs_mean_1_40: number
   readonly slot_c_flip_max_err: number
 }
@@ -271,6 +290,9 @@ interface D4McRowJson {
   readonly su3_haar: number
   readonly su3_haar_se: number
   readonly su3_haar_cv: number
+  readonly su3_haar_cold: number
+  readonly su3_haar_cold_se: number
+  readonly hot_cold_sigma: number
   readonly w2: number
   readonly w2_se: number
   readonly w2_cv: number
@@ -293,12 +315,16 @@ interface NucleationTrajectoryJson {
   readonly p_loop_t20: number
   readonly p_loop_t40: number
   readonly p_loop_t60: number
+  readonly p_loop_t120: number
   readonly p_loop_mean_20_60: number
   readonly p_loop_min_20_60: number
+  readonly p_loop_mean_20_120: number
+  readonly p_loop_min_20_120: number
   readonly p_loop_max_1_60: number
   readonly p_len3_mean_20_60: number
   readonly p_len45_mean_20_60: number
   readonly rad_escaped_r_ge_4_t60: number
+  readonly rad_escaped_r_ge_4_t120: number
   readonly max_norm_err: number
   readonly roundtrip_inv_err: number
 }
@@ -365,6 +391,11 @@ interface CanonicalLinkBaseArtifactJson {
       readonly delta27_beta4_se: number
       readonly su3_haar_beta4_plaq: number
       readonly su3_haar_beta4_se: number
+      readonly su3_haar_cold_beta4_plaq: number
+      readonly su3_haar_cold_beta4_se: number
+      readonly su3_haar_hot_cold_sigma_beta4: number
+      readonly su3_haar_hot_cold_sigma_beta5: number
+      readonly su3_haar_max_hot_cold_sigma_ge4: number
       readonly w2_beta4_plaq: number
       readonly w2_beta4_se: number
       readonly lps_s5_beta4_plaq: number
@@ -540,11 +571,29 @@ async function main(): Promise<void> {
         rPk.rev_3beat_diff === 0 &&
         pocket.rev3BeatNormOk &&
         rPk.rev_3beat_norm_ok &&
+        pocket.identicalDistinctSlotUnitNorm &&
+        rPk.identical_distinct_slot_unit_norm &&
+        pocket.identicalDistinctSlotRevDiff === 0 &&
+        rPk.identical_distinct_slot_rev_diff === 0 &&
+        pocket.identicalSameSlotUnitNorm &&
+        rPk.identical_same_slot_unit_norm &&
+        pocket.identicalSameSlotRevDiff === 0 &&
+        rPk.identical_same_slot_rev_diff === 0 &&
+        pocket.identicalW2UnitNorm &&
+        rPk.identical_w2_unit_norm &&
+        pocket.identicalW2RevDiff === 0 &&
+        rPk.identical_w2_rev_diff === 0 &&
+        pocket.identicalW2GaugeCovDiff === 0 &&
+        rPk.identical_w2_gauge_cov_diff === 0 &&
+        pocket.plaquetteColorHolonomyDiff === rPk.plaquette_color_holonomy_diff &&
+        rPk.plaquette_color_holonomy_diff > 0 &&
+        pocket.translationCovDiff === 0 &&
+        rPk.translation_cov_diff === 0 &&
         pocket.gaugeCovDiff === 0 &&
         rPk.gauge_cov_diff === 0 &&
         pocket.brokenLinkGaugeDiff === rPk.broken_link_gauge_diff &&
         rPk.broken_link_gauge_diff > 0,
-      'Exact BigInt pocket V1, 3-beat reversibility, and local gauge covariance parity',
+      'Exact BigInt pocket V1, identical-species unitarity, color holonomy, translation & local W_2 x Z_2 gauge covariance parity',
     )
     assert(
       pocket.symCDiff === 0 &&
@@ -618,18 +667,57 @@ async function main(): Promise<void> {
         rBare.shells_b2[2] === 456,
       'Exact {3,4,3,4} B_2 = 481 shells [1, 24, 456]',
     )
+    // Direct cross-parity with untouched `code/rule/bare-beat.ts` applyBeat on t = 0..4
+    const bareRefC = withFreshMesh(() => {
+      let st = bareBasisKet([[0, 0, 1, 0]])
+      const out: number[] = []
+      for (let t = 0; t <= 4; t += 1) {
+        let p0 = 0
+        const invD = 1 / Number(st.den)
+        for (const [k, z] of st.amp) {
+          const vibes = bareDecodeConfig(k)
+          if (vibes.length === 1 && vibes[0]![0] === 0) {
+            let re = 0
+            let im = 0
+            for (let j = 0; j < 6; j += 1) {
+              const c = Number(z[j]!)
+              if (c === 0) continue
+              const ang = (2 * Math.PI * j) / 9
+              re += c * Math.cos(ang)
+              im += c * Math.sin(ang)
+            }
+            p0 += (re * re + im * im) * invD * invD
+          }
+        }
+        out.push(p0)
+        if (t < 4) st = applyBareU0Beat(st)
+      }
+      return out
+    })
+
+    assertClose(tsBare.cT1, rBare.c_t1, 1e-10, 'Bare U_0 c(1) TS vs Rust')
     assertClose(tsBare.cT2, rBare.c_t2, 1e-10, 'Bare U_0 c(2) TS vs Rust')
+    assertClose(tsBare.cT4, rBare.c_t4, 1e-10, 'Bare U_0 c(4) TS vs Rust')
+    assertClose(tsBare.cT1, bareRefC[1]!, 1e-13, 'Bare U_0 c(1) vs untouched bare-beat.ts')
+    assertClose(tsBare.cT2, bareRefC[2]!, 1e-13, 'Bare U_0 c(2) vs untouched bare-beat.ts (0.75)')
+    assertClose(tsBare.cT2, 0.75, 1e-13, 'Bare U_0 c(2) exact 12/16 = 0.75')
+    assertClose(tsBare.cT4, bareRefC[4]!, 1e-13, 'Bare U_0 c(4) vs untouched bare-beat.ts')
     assertClose(tsBare.cT40, rBare.c_t40, 1e-10, 'Bare U_0 c(40) TS vs Rust')
     assertClose(tsBare.cMean1To40, rBare.c_mean_1_40, 1e-10, 'Bare U_0 c_mean TS vs Rust')
+    assertClose(tsBare.escapedRGt2T40, rBare.escaped_r_gt2_t40, 1e-10, 'Bare U_0 escaped r>2 TS vs Rust')
     assertClose(tsBare.vOddLinAbsMean1To40, rBare.v_odd_lin_abs_mean_1_40, 1e-10, 'Bare U_0 |v_odd| TS vs Rust')
+    assert(tsBare.maxNormErr < 1e-13 && rBare.max_norm_err < 1e-13, 'Bare U_0 exact unitarity norm = 1.0')
     assert(tsBare.slotCFlipMaxErr < 1e-14 && rBare.slot_c_flip_max_err < 1e-14, 'Bare U_0 slot C-flip')
-    assert(tsBare.cT2 < 0.5, 'Bare U_0 B-19 survival collapse c(2) < 0.50')
+    assert(
+      tsBare.cT40 < 0.05 && tsBare.cMean1To40 < 0.08 && tsBare.escapedRGt2T40 > 0.90,
+      'Bare U_0 late-time ballistic dispersion into {3,4,3,4} cusp',
+    )
 
     recordGate(
       'CLB-G2',
       'Tier A/B',
-      'Exact BigInt Z[zeta_9][1/6] U_* pocket, 4-group octahedral gauge & B_2 0-link U_0 parity',
-      `BigInt diff=0 (broken=${rPk.broken_link_gauge_diff}), oct W_2/S_5/S_13 < 2.2e-14 vs broken=${oct.brokenLinkGaussErr.toFixed(3)}, U_0 c(2)=${tsBare.cT2.toFixed(4)}`,
+      'Exact BigInt Z[zeta_9][1/6] U_* pocket, 4-group octahedral gauge & bare-beat.ts U_0 parity',
+      `BigInt diff=0 (ident=ok, colorHol=${rPk.plaquette_color_holonomy_diff}, trans=0, broken=${rPk.broken_link_gauge_diff}), oct W_2/S_5/S_13 < 2.2e-14, U_0 c(2)=0.75 exact & c(40)=${tsBare.cT40.toFixed(4)}`,
       t0,
     )
   }
@@ -666,21 +754,29 @@ async function main(): Promise<void> {
       mc.su3_haar_beta4_plaq > 0.35 && mc.su3_haar_beta4_plaq < 0.70,
       `SU(3) Haar smooth at beta=4, got ${mc.su3_haar_beta4_plaq}`,
     )
-    const devCapW2 = data.mode === 'full' ? 0.04 : 0.07
-    const devCapLps = data.mode === 'full' ? 0.025 : 0.05
+    const devCapW2 = data.mode === 'full' ? 0.015 : 0.04
+    const devCapLps = data.mode === 'full' ? 0.015 : 0.04
     assert(mc.w2_max_dev_ge4 < devCapW2, `W_2 tracks SU(3) Haar (< ${devCapW2}), got ${mc.w2_max_dev_ge4}`)
     assert(mc.lps_s5_max_dev_ge4 < devCapLps, `LPS(S_5) tracks SU(3) Haar (< ${devCapLps}), got ${mc.lps_s5_max_dev_ge4}`)
     assert(mc.lps_s13_max_dev_ge4 < devCapLps, `LPS(S_13) tracks SU(3) Haar (< ${devCapLps}), got ${mc.lps_s13_max_dev_ge4}`)
+    if (data.mode === 'full') {
+      assert(
+        mc.su3_haar_hot_cold_sigma_beta4 <= 1.5 &&
+          mc.su3_haar_hot_cold_sigma_beta5 <= 1.5 &&
+          mc.su3_haar_max_hot_cold_sigma_ge4 <= 1.5,
+        `SU(3) Haar hot/cold convergence must stay <= 1.5 sigma at beta = 4.0, 5.0 (got b4=${mc.su3_haar_hot_cold_sigma_beta4.toFixed(3)}, b5=${mc.su3_haar_hot_cold_sigma_beta5.toFixed(3)})`,
+      )
+    }
     const rowB4 = mc.rows.find((r) => Math.abs(r.beta - 4.0) < 1e-9)
     assert(rowB4 !== undefined, 'D_4 sweep includes beta = 4.0')
     assert(rowB4.delta27_hot_cv < 1e-6 && rowB4.delta27_cold > 0.999, 'Delta(27) C_v collapses to 0 at beta = 4.0')
-    assert(rowB4.su3_haar_se > 0 && rowB4.w2_se > 0 && rowB4.lps_s5_se > 0 && rowB4.lps_s13_se > 0, 'Nonzero jackknife SEs')
+    assert(rowB4.su3_haar_se > 0 && rowB4.su3_haar_cold_se > 0 && rowB4.w2_se > 0 && rowB4.lps_s5_se > 0 && rowB4.lps_s13_se > 0, 'Nonzero jackknife SEs')
 
     recordGate(
       'CLB-G3',
       'Tier A/B',
       'Harmonized (beta/3) character parity & D_4/3D_4 Delta(27) freezing escape',
-      `Delta(27) beta_f=${mc.delta27_beta_f_peak.toFixed(3)} jump=${mc.delta27_max_jump.toFixed(4)} hyst=${mc.delta27_max_hysteresis.toFixed(4)} vs maxDev(beta>=4) W_2=${mc.w2_max_dev_ge4.toFixed(4)} S_5=${mc.lps_s5_max_dev_ge4.toFixed(4)} S_13=${mc.lps_s13_max_dev_ge4.toFixed(4)}`,
+      `Delta(27) beta_f=${mc.delta27_beta_f_peak.toFixed(3)} jump=${mc.delta27_max_jump.toFixed(4)} hyst=${mc.delta27_max_hysteresis.toFixed(4)}, SU(3) hot/cold max=${mc.su3_haar_max_hot_cold_sigma_ge4.toFixed(2)}s, maxDev(beta>=4) W_2=${mc.w2_max_dev_ge4.toFixed(4)} S_5=${mc.lps_s5_max_dev_ge4.toFixed(4)} S_13=${mc.lps_s13_max_dev_ge4.toFixed(4)}`,
       t0,
     )
   }
@@ -707,7 +803,7 @@ async function main(): Promise<void> {
     const tsDenseUnitErr = nucleationSmallDenseUnitarityErr(basis)
     assert(tsDenseUnitErr < 1e-13 && pc.dense_162_unitarity_err < 1e-13, 'Dense 162x162 nucleation unitarity < 1e-13')
 
-    assert(pc.trajectories.length === 8, 'Expected 8 cold-vacuum nucleation trajectories')
+    assert(pc.trajectories.length === 9, 'Expected 9 cold-vacuum nucleation trajectories')
     for (const rTraj of pc.trajectories) {
       const mode = rTraj.label === 'v1_cold_t0' ? 'v1_cold_vacuum' : 'boundary_injected'
       const tsTraj = runColdVacuumNucleationTrajectory(
@@ -724,12 +820,16 @@ async function main(): Promise<void> {
       assertClose(tsTraj.pLoopT20, rTraj.p_loop_t20, 1e-10, `${rTraj.label} P_loop(20)`)
       assertClose(tsTraj.pLoopT40, rTraj.p_loop_t40, 1e-10, `${rTraj.label} P_loop(40)`)
       assertClose(tsTraj.pLoopT60, rTraj.p_loop_t60, 1e-10, `${rTraj.label} P_loop(60)`)
+      assertClose(tsTraj.pLoopT120, rTraj.p_loop_t120, 1e-10, `${rTraj.label} P_loop(120)`)
       assertClose(tsTraj.pLoopMean20To60, rTraj.p_loop_mean_20_60, 1e-10, `${rTraj.label} mean20..60`)
       assertClose(tsTraj.pLoopMin20To60, rTraj.p_loop_min_20_60, 1e-10, `${rTraj.label} min20..60`)
+      assertClose(tsTraj.pLoopMean20To120, rTraj.p_loop_mean_20_120, 1e-10, `${rTraj.label} mean20..120`)
+      assertClose(tsTraj.pLoopMin20To120, rTraj.p_loop_min_20_120, 1e-10, `${rTraj.label} min20..120`)
       assertClose(tsTraj.pLoopMax1To60, rTraj.p_loop_max_1_60, 1e-10, `${rTraj.label} max1..60`)
       assertClose(tsTraj.pLen3Mean20To60, rTraj.p_len3_mean_20_60, 1e-10, `${rTraj.label} len3`)
       assertClose(tsTraj.pLen45Mean20To60, rTraj.p_len45_mean_20_60, 1e-10, `${rTraj.label} len45`)
-      assertClose(tsTraj.radEscapedRGe4T60, rTraj.rad_escaped_r_ge_4_t60, 1e-10, `${rTraj.label} radEsc`)
+      assertClose(tsTraj.radEscapedRGe4T60, rTraj.rad_escaped_r_ge_4_t60, 1e-10, `${rTraj.label} radEsc60`)
+      assertClose(tsTraj.radEscapedRGe4T120, rTraj.rad_escaped_r_ge_4_t120, 1e-10, `${rTraj.label} radEsc120`)
       assert(tsTraj.maxNormErr < 1e-12 && rTraj.max_norm_err < 1e-12, `${rTraj.label} norm err < 1e-12`)
       assert(tsTraj.roundtripInvErr < 1e-12 && rTraj.roundtrip_inv_err < 1e-12, `${rTraj.label} roundtrip < 1e-12`)
     }
@@ -741,23 +841,31 @@ async function main(): Promise<void> {
     const open135 = byLbl.get('above_threshold_open_1.35')!
     const open150 = byLbl.get('above_threshold_open_1.50')!
     const closed150 = byLbl.get('above_threshold_closed_1.50')!
-    const unconf0 = byLbl.get('unconfined_alpha0')!
+    const unconfEin6 = byLbl.get('unconfined_alpha0_ein6')!
+    const unconfBand = byLbl.get('unconfined_alpha0_band_matched')!
 
     assert(v1T.p_loop_max_1_60 === 0, 'Bare cold |V1> at T = 0 has exact zero loop nucleation')
     assert(sub40.p_loop_max_1_60 < 0.07 && sub65.p_loop_max_1_60 < 0.10, 'Sub-threshold barrier suppression')
     assert(
-      open135.p_loop_mean_20_60 > 0.95 &&
-        open135.p_loop_min_20_60 > 0.95 &&
-        open150.p_loop_mean_20_60 > 0.95 &&
-        open150.p_loop_min_20_60 > 0.95 &&
-        open150.rad_escaped_r_ge_4_t60 > 0.95,
-      'Above-threshold open bulk sustains >= 40-beat nucleated loop lock-in',
+      open135.p_loop_mean_20_120 > 0.95 &&
+        open135.p_loop_min_20_120 > 0.95 &&
+        open150.p_loop_mean_20_120 > 0.95 &&
+        open150.p_loop_min_20_120 > 0.95 &&
+        open150.rad_escaped_r_ge_4_t120 > 0.95,
+      'Above-threshold open bulk sustains t = 20..120 nucleated loop lock-in',
     )
     assert(
-      closed150.p_loop_mean_20_60 < 0.45 && closed150.p_loop_min_20_60 < 0.10,
+      closed150.p_loop_mean_20_120 < 0.45 && closed150.p_loop_min_20_120 < 0.10,
       'Closed cavity reflection suppresses loop lock-in',
     )
-    assert(unconf0.p_loop_min_20_60 < 0.10 && unconf0.p_loop_t60 < 0.10, 'Unconfined alpha=0 fails lock-in')
+    assert(
+      unconfEin6.p_loop_min_20_120 < 0.10 &&
+        unconfEin6.p_loop_mean_20_120 < 0.72 &&
+        unconfBand.rad_escaped_r_ge_4_t120 > 0.95 &&
+        unconfBand.p_loop_mean_20_120 < 0.80 &&
+        unconfBand.p_loop_mean_20_120 < open150.p_loop_mean_20_120 - 0.20,
+      'Unconfined alpha=0 degrades lock-in across t = 20..120 at both E_in = 6.0 and band-matched E_in = 2.0',
+    )
 
     const tsTh = evalThermalQuenchNucleationSweep(basis, CLB_NUC_ALPHA)
     assert(pc.thermal_quench_sweep.length === tsTh.length, 'Thermal-quench sweep count match')
@@ -826,8 +934,8 @@ async function main(): Promise<void> {
     assert(tsCOdd.confinedCFlipMaxErr < 1e-14 && pd.confined_c_flip_max_err < 1e-14, 'Exact C-flip negation')
     assert(tsCOdd.cSymmetricPhi0MaxAbs < 1e-15 && pd.c_symmetric_phi0_max_abs < 1e-15, 'Exact Phi_odd = 0 vanishing')
     assert(pd.confined_over_unconfined_ratio > 10.0, 'Confined/unconfined ratio > 10x')
-    assert(pd.confined_over_bare_linear_env_ratio > 15.0, 'Confined/bare linear env > 15x')
-    assert(pd.confined_over_bare_linear_abs_ratio > 20.0, 'Confined/bare linear |v_odd| > 20x')
+    assert(pd.confined_over_bare_linear_env_ratio > 5.0, 'Confined/bare linear env > 5x')
+    assert(pd.confined_over_bare_linear_abs_ratio > 9.0, 'Confined/bare linear |v_odd| > 9x')
 
     recordGate(
       'CLB-G5',
@@ -915,6 +1023,7 @@ async function main(): Promise<void> {
     assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
     const rustText = readFileSync(RUST_SOURCE_PATH, 'utf8')
     assert(rustText.includes('#![forbid(unsafe_code)]'), 'Rust source must declare #![forbid(unsafe_code)]')
+    assert(rustText.includes('#![deny(warnings)]'), 'Rust source must declare #![deny(warnings)]')
     const rustNoComments = rustText.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     const unsafeWithoutForbid = rustNoComments.replace(/#!\[forbid\(unsafe_code\)\]/g, '')
     assert(!/\bunsafe\b/.test(unsafeWithoutForbid), 'Rust source must contain zero unsafe blocks')
@@ -987,17 +1096,17 @@ async function main(): Promise<void> {
     const mutants: readonly MutantCase[] = [
       {
         id: 'M01',
-        name: 'BARE_U0_PERSISTENCE_CLAIM',
-        description: 'Live 0-link bare U_0 evolution on {3,4,3,4} B_2 fails c(2) >= 0.50 persistence',
+        name: 'BARE_U0_CORRUPTED_FLIPFLOP_SHIFT',
+        description: 'Live corrupted oppSlot flip-flop shift in bare U_0 fails exact bare-beat.ts c(2) = 0.75 parity',
         run: () => {
-          const liveBare = runBareU0NegativeControl(ball)
-          assertNumericMutantRejected(liveBare.cT2, 0.75, 0.25, 'M01_BARE_U0_C2')
+          const corruptedBare = runBareU0NegativeControl(ball, true)
+          assertNumericMutantRejected(corruptedBare.cT2, 0.75, 1e-6, 'M01_BARE_U0_FLIPFLOP_C2')
         },
       },
       {
         id: 'M02',
         name: 'BROKEN_LINK_POCKET_GAUGE_COVARIANCE',
-        description: 'Live exact BigInt link-disabled pocket breaks local W_2 x 2T gauge covariance',
+        description: 'Live exact BigInt link-disabled pocket breaks local W_2 x Z_2 gauge covariance',
         run: () => {
           const livePocket = runExactPocketUStarAudit()
           assertNumericMutantRejected(

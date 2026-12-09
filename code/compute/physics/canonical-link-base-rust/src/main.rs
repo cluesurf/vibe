@@ -1,16 +1,22 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 // Deterministic Zero-Dependency Pure-Rust Engine for:
 //   Canonical Minimal Link-Bearing Base U_* and Cold-Vacuum Flux-Loop Nucleation
-//   Part A: Exact i128 Z[zeta_9][1/6] W_2 = <Sigma(648), T_3> & 2T spinor-sign pocket beat U_*
-//           (reversibility, V1 fixed point, local gauge covariance, C/P/T/CP/CPT) + octahedral
-//           gauge checks + 0-link bare-U_0 negative control on {3,4,3,4} B_2 (481 docks)
+//   Part A: Exact i128 Z[zeta_9][1/6] W_2 = <Sigma(648), T_3> & Z(2T) = Z_2 spinor-sign pocket
+//           beat U_* on ordered tensor states H_1^{\otimes N} (reversibility, exact unitarity on
+//           single/distinguishable/identical-species pairs, V1 fixed point, spin-plus-color
+//           plaquette holonomy, local W_2 x Z_2 gauge covariance, 4-cycle translation covariance,
+//           C/P/T/CP/CPT) + octahedral W_2 x 2T / LPS x 2T gauge checks + exact un-truncated
+//           0-link bare-U_0 negative control on {3,4,3,4} B_2 + geodesic rays (matching bare-beat.ts)
 //   Part B: 4D D_4 / 3 D_4 Plaquette & Heat-Capacity Freezing Escape (Delta(27) vs W_2 vs
-//           LPS(S_5) vs LPS(S_13) vs SU(3) Haar, 8 blocked jackknife bins) + analytic octahedral
-//           Delta(27) character expansion under harmonized (beta / 3) Re Tr(W)
-//   Part C: Genuine Cold-Vacuum Flux-Loop Nucleation on exact 27-state Gauss-invariant (div E = 0)
-//           tetrahedral Z_3 complex (P_loop(0) = 0, U_*|V1> = |V1>, energetic threshold E_thr,
-//           open radiative lock-in >= 40 beats, closed-cavity & unconfined controls, thermal quench)
-//           + confining radial carrier & Cayley energy-conserving bound
+//           LPS(S_5) vs LPS(S_13) vs symmetric-proposal hot & cold SU(3) Haar, 8 blocked jackknife
+//           bins) + analytic octahedral Delta(27) character expansion under harmonized (beta/3) Re Tr(W)
+//   Part C: Reduced-Channel Cold-Vacuum Flux-Loop Nucleation on exact 27-state Gauss-invariant
+//           (div E = 0) tetrahedral Z_3 complex (V1-preserving active-sector magnetic operator +
+//           resonant L = 3 loop injector, P_loop(0) = 0, U_*|V1> = |V1>, energetic threshold E_thr,
+//           open radiative lock-in over t = 0..120 on R_open = 96, closed-cavity & unconfined
+//           controls at E_in = 6.0 and band-matched E_in = 2.0, thermal quench) + confining radial
+//           carrier & Cayley energy-conserving bound
 //   Part D: Matched Linear O(p_0^1) Sustained C-Odd Valence Cycle vs Phi_odd = 0 & Bare U_0
 //   Part E: Coupled Multi-Beat Unitary Wilson-Loop Counterfactual Memory Separation (Delta P > 0)
 //
@@ -33,6 +39,7 @@ const SEED_U64: u64 = 0x243f_6a88_85a3_08d3;
 const R_MAX: usize = 60;
 const N_BEATS: usize = 40;
 const NUC_BEATS: usize = 60;
+const NUC_EXTENDED_BEATS: usize = 120;
 const KAPPA_PORTAL: f64 = 0.55;
 const KAPPA_BULK: f64 = 1.15;
 const BETA_MIX: f64 = 0.45;
@@ -44,7 +51,7 @@ const NUC_OMEGA_RAD: f64 = 2.0;
 const NUC_KAPPA_RAD: f64 = 0.70;
 const NUC_G_NUC: f64 = 0.35;
 const NUC_G_MAG: f64 = 0.14;
-const NUC_R_OPEN: usize = 64;
+const NUC_R_OPEN: usize = 96;
 const NUC_R_CLOSED: usize = 2;
 
 // =================================================================================================
@@ -735,19 +742,14 @@ struct PocketState {
     den: i128,
 }
 
-fn canon_cfg(mut vibes: PocketConfig) -> PocketConfig {
-    vibes.sort();
-    vibes
-}
-
+// Ordered tensor-product basis encoding on H_1^{\otimes N} (no unweighted multiset collapse).
 fn pocket_ket(vibes: PocketConfig) -> PocketState {
     let mut amp = BTreeMap::new();
-    amp.insert(canon_cfg(vibes), Z9_ONE);
+    amp.insert(vibes, Z9_ONE);
     PocketState { amp, den: 1 }
 }
 
-fn add_pocket_amp(map: &mut BTreeMap<PocketConfig, Z9>, cfg: PocketConfig, delta: Z9) {
-    let key = canon_cfg(cfg);
+fn add_pocket_amp(map: &mut BTreeMap<PocketConfig, Z9>, key: PocketConfig, delta: Z9) {
     let next = match map.get(&key) {
         Some(&prev) => add_z9(prev, delta),
         None => delta,
@@ -799,6 +801,7 @@ fn count_pocket_diffs(a: &PocketState, b: &PocketState) -> usize {
     diffs
 }
 
+// Strictly 4-cycle translation-invariant, permutation-invariant, gauge-invariant 2-body chiral phase.
 fn apply_pocket_chiral(st: &PocketState, active: bool, dag: bool) -> PocketState {
     if !active {
         return st.clone();
@@ -806,15 +809,22 @@ fn apply_pocket_chiral(st: &PocketState, active: bool, dag: bool) -> PocketState
     let mut out = BTreeMap::new();
     for (cfg, &amp) in &st.amp {
         let mut chi: i32 = 0;
-        for &(v, _, tone, _, _) in cfg {
-            let pp = if v == 1 {
-                1
-            } else if v == 3 {
-                -1
-            } else {
-                0
-            };
-            chi += (tone as i32) * pp;
+        for i in 0..cfg.len() {
+            let (vi, _, ti, _, _) = cfg[i];
+            for j in (i + 1)..cfg.len() {
+                let (vj, _, tj, _, _) = cfg[j];
+                let step = (vj + 4 - vi) % 4;
+                let sgn = if step == 1 {
+                    1
+                } else if step == 3 {
+                    -1
+                } else {
+                    0
+                };
+                if sgn != 0 && ti != tj {
+                    chi += sgn * (((ti as i32) - (tj as i32)) / 2);
+                }
+            }
         }
         let exp = if dag { -chi } else { chi };
         add_pocket_amp(&mut out, cfg.clone(), mul_z9(amp, zeta6_pow(exp)));
@@ -860,17 +870,35 @@ fn apply_pocket_half_coin(st: &PocketState, dag: bool) -> PocketState {
     reduce_pocket(out, total_den)
 }
 
+fn pocket_color_holonomy_exp(links: &PocketLinks) -> i32 {
+    let w = links.color_links[3]
+        .mul(links.color_links[2])
+        .mul(links.color_links[1])
+        .mul(links.color_links[0]);
+    let tr = w.trace();
+    let twice_re = tr.add(tr.conj());
+    let defect = Z9Loc::reduce([6, 0, 0, 0, 0, 0], 1).sub(twice_re);
+    if is_zero_z9(defect.num) {
+        0
+    } else if defect.den == 1 && defect.num == [9, 0, 0, 0, 0, 0] {
+        2
+    } else {
+        1
+    }
+}
+
 fn apply_pocket_plaq_phase(st: &PocketState, links: &PocketLinks, dag: bool) -> PocketState {
     let hol = (links.spin_signs[0]
         * links.spin_signs[1]
         * links.spin_signs[2]
         * links.spin_signs[3]) as i32;
+    let total_exp = hol + pocket_color_holonomy_exp(links);
     let mut out = BTreeMap::new();
     for (cfg, &amp) in &st.amp {
         if cfg.is_empty() {
             add_pocket_amp(&mut out, cfg.clone(), amp);
         } else {
-            let exp = if dag { -hol } else { hol };
+            let exp = if dag { -total_exp } else { total_exp };
             add_pocket_amp(&mut out, cfg.clone(), mul_z9(amp, zeta6_pow(exp)));
         }
     }
@@ -1101,6 +1129,38 @@ fn apply_t_state(st: &PocketState, links: &PocketLinks) -> (PocketState, PocketL
     )
 }
 
+fn translate_links(links: &PocketLinks) -> PocketLinks {
+    PocketLinks {
+        spin_signs: [
+            links.spin_signs[3],
+            links.spin_signs[0],
+            links.spin_signs[1],
+            links.spin_signs[2],
+        ],
+        color_links: [
+            links.color_links[3],
+            links.color_links[0],
+            links.color_links[1],
+            links.color_links[2],
+        ],
+    }
+}
+
+fn translate_state(st: &PocketState) -> PocketState {
+    let mut out = BTreeMap::new();
+    for (cfg, &amp) in &st.amp {
+        let mapped: PocketConfig = cfg
+            .iter()
+            .map(|&(v, dir, tone, spin, c)| ((v + 1) % 4, dir, tone, spin, c))
+            .collect();
+        add_pocket_amp(&mut out, mapped, amp);
+    }
+    PocketState {
+        amp: out,
+        den: st.den,
+    }
+}
+
 struct ExactPocketSummary {
     w2_all_unitary: bool,
     w2_all_det_one: bool,
@@ -1117,6 +1177,15 @@ struct ExactPocketSummary {
     v1_unit_norm: bool,
     rev_3beat_diff: usize,
     rev_3beat_norm_ok: bool,
+    identical_distinct_slot_unit_norm: bool,
+    identical_distinct_slot_rev_diff: usize,
+    identical_same_slot_unit_norm: bool,
+    identical_same_slot_rev_diff: usize,
+    identical_w2_unit_norm: bool,
+    identical_w2_rev_diff: usize,
+    identical_w2_gauge_cov_diff: usize,
+    plaquette_color_holonomy_diff: usize,
+    translation_cov_diff: usize,
     gauge_cov_diff: usize,
     broken_link_gauge_diff: usize,
     sym_c_diff: usize,
@@ -1218,22 +1287,45 @@ fn run_exact_pocket_audit() -> ExactPocketSummary {
     let seed_pos = pocket_ket(vec![(1, 0, 1, 0, 1)]);
     let seed_neg = pocket_ket(vec![(1, 0, -1, 1, 2)]);
     let seed_pair = pocket_ket(vec![(1, 0, 1, 0, 0), (2, 1, -1, 1, 2)]);
+    let seed_ident_distinct = pocket_ket(vec![(1, 0, 1, 0, 0), (1, 1, 1, 0, 0)]);
+    let seed_ident_same = pocket_ket(vec![(1, 0, 1, 0, 0), (1, 0, 1, 0, 0)]);
 
-    let mut cur = seed_pair.clone();
-    let mut norm_ok = true;
-    for _ in 0..3 {
-        cur = apply_pocket_beat(&cur, &links, true);
-        if !pocket_unit_norm(&cur) {
-            norm_ok = false;
+    let check_rev = |seed: &PocketState, run_links: &PocketLinks, beats: usize, phi: bool| -> (bool, usize) {
+        let mut cur = seed.clone();
+        let mut ok = true;
+        for _ in 0..beats {
+            cur = apply_pocket_beat(&cur, run_links, phi);
+            if !pocket_unit_norm(&cur) {
+                ok = false;
+            }
         }
-    }
-    for _ in 0..3 {
-        cur = apply_pocket_beat_inv(&cur, &links, true);
-        if !pocket_unit_norm(&cur) {
-            norm_ok = false;
+        for _ in 0..beats {
+            cur = apply_pocket_beat_inv(&cur, run_links, phi);
+            if !pocket_unit_norm(&cur) {
+                ok = false;
+            }
         }
-    }
-    let rev_3beat_diff = count_pocket_diffs(&cur, &seed_pair);
+        (ok, count_pocket_diffs(&cur, seed))
+    };
+
+    let (norm_ok, rev_3beat_diff) = check_rev(&seed_pair, &links, 3, true);
+    let (identical_distinct_slot_unit_norm, identical_distinct_slot_rev_diff) =
+        check_rev(&seed_ident_distinct, &vac_links, 2, false);
+    let (identical_same_slot_unit_norm, identical_same_slot_rev_diff) =
+        check_rev(&seed_ident_same, &vac_links, 2, false);
+    let (id_dist_w2_ok, id_dist_w2_diff) = check_rev(&seed_ident_distinct, &links, 2, true);
+    let (id_same_w2_ok, id_same_w2_diff) = check_rev(&seed_ident_same, &links, 2, true);
+    let identical_w2_unit_norm = id_dist_w2_ok && id_same_w2_ok;
+    let identical_w2_rev_diff = id_dist_w2_diff + id_same_w2_diff;
+
+    let flat_color_same_spin = PocketLinks {
+        spin_signs: links.spin_signs,
+        color_links: [Mat3Z9::ID; 4],
+    };
+    let plaquette_color_holonomy_diff = count_pocket_diffs(
+        &apply_pocket_plaq_phase(&seed_pos, &links, false),
+        &apply_pocket_plaq_phase(&seed_pos, &flat_color_same_spin, false),
+    );
 
     let g_links = gauge_links(&links, &gauge);
     let mut gauge_cov_diff = 0;
@@ -1244,6 +1336,20 @@ fn run_exact_pocket_audit() -> ExactPocketSummary {
         gauge_cov_diff += count_pocket_diffs(&lhs, &rhs);
         let broken = apply_pocket_beat(&gauge_state(st, &gauge), &links, true);
         broken_link_gauge_diff += count_pocket_diffs(&broken, &rhs);
+    }
+    let mut identical_w2_gauge_cov_diff = 0;
+    for st in [&seed_ident_distinct, &seed_ident_same] {
+        let lhs = apply_pocket_beat(&gauge_state(st, &gauge), &g_links, true);
+        let rhs = gauge_state(&apply_pocket_beat(st, &links, true), &gauge);
+        identical_w2_gauge_cov_diff += count_pocket_diffs(&lhs, &rhs);
+    }
+
+    let t_links = translate_links(&links);
+    let mut translation_cov_diff = 0;
+    for st in [&seed_pos, &seed_neg, &seed_pair] {
+        let lhs = apply_pocket_beat(&translate_state(st), &t_links, true);
+        let rhs = translate_state(&apply_pocket_beat(st, &links, true));
+        translation_cov_diff += count_pocket_diffs(&lhs, &rhs);
     }
 
     let links_c = conj_links(&links);
@@ -1260,7 +1366,7 @@ fn run_exact_pocket_audit() -> ExactPocketSummary {
     let mut chiral_c_viol = 0;
     let mut chiral_p_viol = 0;
 
-    for st in [&seed_pos, &seed_neg] {
+    for st in [&seed_pos, &seed_neg, &seed_pair] {
         sym_c_diff += count_pocket_diffs(
             &apply_c_state(&apply_pocket_beat(st, &links, false)),
             &apply_pocket_beat(&apply_c_state(st), &links_c, false),
@@ -1319,6 +1425,15 @@ fn run_exact_pocket_audit() -> ExactPocketSummary {
         v1_unit_norm,
         rev_3beat_diff,
         rev_3beat_norm_ok: norm_ok,
+        identical_distinct_slot_unit_norm,
+        identical_distinct_slot_rev_diff,
+        identical_same_slot_unit_norm,
+        identical_same_slot_rev_diff,
+        identical_w2_unit_norm,
+        identical_w2_rev_diff,
+        identical_w2_gauge_cov_diff,
+        plaquette_color_holonomy_diff,
+        translation_cov_diff,
         gauge_cov_diff,
         broken_link_gauge_diff,
         sym_c_diff,
@@ -2044,9 +2159,13 @@ fn mat_mul5(a: &Mat5, b: &Mat5) -> Mat5 {
 struct BareU0Summary {
     n_docks_b2: usize,
     shells_b2: [usize; 3],
+    c_t1: f64,
     c_t2: f64,
+    c_t4: f64,
     c_t40: f64,
     c_mean_1_40: f64,
+    escaped_r_gt2_t40: f64,
+    max_norm_err: f64,
     v_odd_lin_abs_mean_1_40: f64,
     slot_c_flip_max_err: f64,
 }
@@ -2217,16 +2336,36 @@ fn run_bare_u0_b2_control() -> BareU0Summary {
     }
 
     let n_docks = frames.len();
-    let dim = n_docks * 24;
+    // Extend B_2 (481 docks) with the 24 pairwise-disjoint geodesic ray tails r = 3..N_BEATS
+    // so the exact 1-vibe bare-beat.ts walk S o D^2 evolves unitarily without boundary truncation.
+    let tail_len = N_BEATS - 2;
+    let total_nodes = n_docks + 24 * tail_len;
+    let mut ext_neighbors = vec![[-1i32; 24]; total_nodes];
+    ext_neighbors[..n_docks].copy_from_slice(&neighbors);
+    let tail_node = |s: usize, r: usize| -> usize { n_docks + s * tail_len + (r - 3) };
+    for s in 0..24 {
+        let opp = opp_slot[s];
+        let d1 = neighbors[0][s] as usize;
+        let d2 = neighbors[d1][s] as usize;
+        let n3 = tail_node(s, 3);
+        ext_neighbors[d2][s] = n3 as i32;
+        ext_neighbors[n3][opp] = d2 as i32;
+        for r in 3..N_BEATS {
+            let cur = tail_node(s, r);
+            let nxt = tail_node(s, r + 1);
+            ext_neighbors[cur][s] = nxt as i32;
+            ext_neighbors[nxt][opp] = cur as i32;
+        }
+    }
+
+    let dim = total_nodes * 24;
     let s3 = 3.0f64.sqrt();
     let keep_re = 0.25;
     let keep_im = 0.25 * s3;
     let flip_re = 0.75;
     let flip_im = -0.25 * s3;
-    let hop_re = ((PI / 9.0).cos() - 1.0) / 12.0;
-    let hop_im = (PI / 9.0).sin() / 12.0;
 
-    let evolve = |slots: [usize; 4]| -> (Vec<f64>, Vec<f64>) {
+    let evolve = |slots: [usize; 4]| -> (Vec<f64>, Vec<f64>, f64, f64) {
         let mut st_re = vec![0.0; dim];
         let mut st_im = vec![0.0; dim];
         for &sl in &slots {
@@ -2234,11 +2373,9 @@ fn run_bare_u0_b2_control() -> BareU0Summary {
         }
         let mut coin_re = vec![0.0; dim];
         let mut coin_im = vec![0.0; dim];
-        let mut mp_re = vec![0.0; dim];
-        let mut mp_im = vec![0.0; dim];
         let mut nxt_re = vec![0.0; dim];
         let mut nxt_im = vec![0.0; dim];
-        let measure = |re: &[f64], im: &[f64]| -> (f64, f64) {
+        let measure = |re: &[f64], im: &[f64]| -> (f64, f64, f64, f64) {
             let mut pp = 0.0;
             let mut pn = 0.0;
             for s in 0..24 {
@@ -2249,15 +2386,31 @@ fn run_bare_u0_b2_control() -> BareU0Summary {
                     pn += w;
                 }
             }
-            (pp + pn, pp - pn)
+            let mut norm = 0.0;
+            let mut p_out = 0.0;
+            for d in 0..total_nodes {
+                let off = d * 24;
+                let mut dp = 0.0;
+                for s in 0..24 {
+                    dp += re[off + s] * re[off + s] + im[off + s] * im[off + s];
+                }
+                norm += dp;
+                if d >= n_docks {
+                    p_out += dp;
+                }
+            }
+            (pp + pn, pp - pn, norm, p_out)
         };
         let mut ch = Vec::with_capacity(N_BEATS + 1);
         let mut vh = Vec::with_capacity(N_BEATS + 1);
-        let (c0, v0) = measure(&st_re, &st_im);
+        let mut max_ne = 0.0f64;
+        let mut esc_t40 = 0.0;
+        let (c0, v0, n0, _) = measure(&st_re, &st_im);
         ch.push(c0);
         vh.push(v0);
-        for _ in 1..=N_BEATS {
-            for d in 0..n_docks {
+        max_ne = max_ne.max((n0 - 1.0).abs());
+        for t in 1..=N_BEATS {
+            for d in 0..total_nodes {
                 let off = d * 24;
                 for s in 0..24 {
                     let o = opp_slot[s];
@@ -2269,43 +2422,20 @@ fn run_bare_u0_b2_control() -> BareU0Summary {
                     coin_im[off + s] = ar * keep_im + ai * keep_re + (br * flip_im + bi * flip_re);
                 }
             }
-            mp_re.copy_from_slice(&coin_re);
-            mp_im.copy_from_slice(&coin_im);
-            let mut lpr = 0.0;
-            let mut lpi = 0.0;
-            let mut lnr = 0.0;
-            let mut lni = 0.0;
-            for s in 0..24 {
-                if s < opp_slot[s] {
-                    lpr += coin_re[s];
-                    lpi += coin_im[s];
-                } else {
-                    lnr += coin_re[s];
-                    lni += coin_im[s];
-                }
-            }
-            for s in 0..24 {
-                let (lr, li) = if s < opp_slot[s] {
-                    (lpr, lpi)
-                } else {
-                    (lnr, lni)
-                };
-                mp_re[s] = coin_re[s] + (lr * hop_re - li * hop_im);
-                mp_im[s] = coin_im[s] + (lr * hop_im + li * hop_re);
-            }
             nxt_re.fill(0.0);
             nxt_im.fill(0.0);
-            for d in 0..n_docks {
+            for d in 0..total_nodes {
                 let off = d * 24;
                 for s in 0..24 {
-                    let ar = mp_re[off + s];
-                    let ai = mp_im[off + s];
+                    let ar = coin_re[off + s];
+                    let ai = coin_im[off + s];
                     if ar == 0.0 && ai == 0.0 {
                         continue;
                     }
-                    let nb = neighbors[d][s];
+                    let nb = ext_neighbors[d][s];
                     if nb >= 0 {
-                        let dst = (nb as usize) * 24 + opp_slot[s];
+                        // Exact slot-preserving bare-beat.ts stream [stepDock(d, s), s]
+                        let dst = (nb as usize) * 24 + s;
                         nxt_re[dst] += ar;
                         nxt_im[dst] += ai;
                     }
@@ -2313,15 +2443,19 @@ fn run_bare_u0_b2_control() -> BareU0Summary {
             }
             st_re.copy_from_slice(&nxt_re);
             st_im.copy_from_slice(&nxt_im);
-            let (ct, vt) = measure(&st_re, &st_im);
+            let (ct, vt, nt, pout) = measure(&st_re, &st_im);
             ch.push(ct);
             vh.push(vt);
+            max_ne = max_ne.max((nt - 1.0).abs());
+            if t == N_BEATS {
+                esc_t40 = pout;
+            }
         }
-        (ch, vh)
+        (ch, vh, max_ne, esc_t40)
     };
 
-    let (ch, vpos) = evolve(chiral_slots);
-    let (_, vneg) = evolve([
+    let (ch, vpos, ne_pos, esc_t40) = evolve(chiral_slots);
+    let (_, vneg, ne_neg, _) = evolve([
         opp_slot[chiral_slots[0]],
         opp_slot[chiral_slots[1]],
         opp_slot[chiral_slots[2]],
@@ -2340,9 +2474,13 @@ fn run_bare_u0_b2_control() -> BareU0Summary {
     BareU0Summary {
         n_docks_b2: n_docks,
         shells_b2: shells,
+        c_t1: ch[1],
         c_t2: ch[2],
+        c_t4: ch[4],
         c_t40: ch[N_BEATS],
         c_mean_1_40: c_sum / (N_BEATS as f64),
+        escaped_r_gt2_t40: esc_t40,
+        max_norm_err: ne_pos.max(ne_neg),
         v_odd_lin_abs_mean_1_40: v_abs / (N_BEATS as f64),
         slot_c_flip_max_err: flip_err,
     }
@@ -2509,11 +2647,17 @@ fn random_su2_small(rng: &mut SplitMix64, eps: f64) -> Mat2 {
     Mat2::from_quat(c, s * r1, s * r2, s * r3)
 }
 
+// Symmetrized SU(3) Metropolis proposal q(M) = q(M^dag) guaranteeing exact detailed balance.
 fn random_su3_update(rng: &mut SplitMix64, eps: f64) -> Mat3 {
     let u01 = Mat3::embed_su2(random_su2_small(rng, eps), 0, 1);
     let u12 = Mat3::embed_su2(random_su2_small(rng, eps), 1, 2);
     let u02 = Mat3::embed_su2(random_su2_small(rng, eps), 0, 2);
-    u01.mul(u12).mul(u02)
+    let m = u01.mul(u12).mul(u02);
+    if (rng.next_u64() & 1) == 0 {
+        m
+    } else {
+        m.dag()
+    }
 }
 
 fn jackknife_mean_se_cv(samples: &[f64], n_blocks: usize, beta: f64, n_faces: usize) -> (f64, f64, f64) {
@@ -2555,6 +2699,9 @@ struct FreezingRow {
     su3_haar: f64,
     su3_haar_se: f64,
     su3_haar_cv: f64,
+    su3_haar_cold: f64,
+    su3_haar_cold_se: f64,
+    hot_cold_sigma: f64,
     w2: f64,
     w2_se: f64,
     w2_cv: f64,
@@ -2573,8 +2720,8 @@ fn run_d4_freezing_sweep(
 ) -> (usize, usize, usize, Vec<FreezingRow>) {
     let cpx = build_d4_mod3_complex();
     let (n_therm, n_meas, n_blocks) = match mode {
-        RunMode::Full => (48usize, 96usize, 8usize),
-        RunMode::Smoke => (16usize, 32usize, 8usize),
+        RunMode::Full => (256usize, 320usize, 8usize),
+        RunMode::Smoke => (128usize, 128usize, 8usize),
     };
     let betas: Vec<f64> = match mode {
         RunMode::Full => vec![0.5, 1.0, 1.35, 1.45, 1.50, 1.55, 1.65, 2.0, 3.0, 4.0, 5.0],
@@ -2669,8 +2816,9 @@ fn run_d4_freezing_sweep(
         }
     };
 
-    // Run 6 independent adiabatic Markov chains in parallel (exact deterministic seeds)
-    let (hot_d27, cold_d27, haar_res, w2_res, s5_res, s13_res) = thread::scope(|s| {
+    // Run 7 independent adiabatic Markov chains in parallel (exact deterministic seeds, including
+    // both hot-start and cold-start continuous SU(3) Haar chains to audit thermalization).
+    let (hot_d27, cold_d27, haar_res, haar_cold_res, w2_res, s5_res, s13_res) = thread::scope(|s| {
         let cpx_r = &cpx;
         let betas_r = &betas;
         let sweep_d27_r = &sweep_d27_hb;
@@ -2722,14 +2870,33 @@ fn run_d4_freezing_sweep(
             let mut out = Vec::with_capacity(betas_r.len());
             for &beta in betas_r {
                 for _ in 0..n_therm {
-                    sweep_su3_r(&mut links, beta, None, 3, &mut rng);
+                    sweep_su3_r(&mut links, beta, None, 4, &mut rng);
                 }
                 let mut samples = Vec::with_capacity(n_meas);
                 for _ in 0..n_meas {
-                    sweep_su3_r(&mut links, beta, None, 3, &mut rng);
+                    sweep_su3_r(&mut links, beta, None, 4, &mut rng);
                     samples.push(mean_plaq_su3(cpx_r, &links));
                 }
                 out.push(jackknife_mean_se_cv(&samples, n_blocks, beta, cpx_r.n_faces));
+            }
+            out
+        });
+
+        let h_haar_cold = s.spawn(move || {
+            let mut rng = SplitMix64::new(SEED_U64 ^ 0x7777_8888_9999_aaaa);
+            let mut links = vec![Mat3::ID; cpx_r.n_edges];
+            let mut out = vec![(0.0, 0.0, 0.0); betas_r.len()];
+            for bi in (0..betas_r.len()).rev() {
+                let beta = betas_r[bi];
+                for _ in 0..n_therm {
+                    sweep_su3_r(&mut links, beta, None, 4, &mut rng);
+                }
+                let mut samples = Vec::with_capacity(n_meas);
+                for _ in 0..n_meas {
+                    sweep_su3_r(&mut links, beta, None, 4, &mut rng);
+                    samples.push(mean_plaq_su3(cpx_r, &links));
+                }
+                out[bi] = jackknife_mean_se_cv(&samples, n_blocks, beta, cpx_r.n_faces);
             }
             out
         });
@@ -2762,11 +2929,11 @@ fn run_d4_freezing_sweep(
             let mut out = Vec::with_capacity(betas_r.len());
             for &beta in betas_r {
                 for _ in 0..n_therm {
-                    sweep_su3_r(&mut links, beta, Some(s5_pool), 3, &mut rng);
+                    sweep_su3_r(&mut links, beta, Some(s5_pool), 4, &mut rng);
                 }
                 let mut samples = Vec::with_capacity(n_meas);
                 for _ in 0..n_meas {
-                    sweep_su3_r(&mut links, beta, Some(s5_pool), 3, &mut rng);
+                    sweep_su3_r(&mut links, beta, Some(s5_pool), 4, &mut rng);
                     samples.push(mean_plaq_su3(cpx_r, &links));
                 }
                 out.push(jackknife_mean_se_cv(&samples, n_blocks, beta, cpx_r.n_faces));
@@ -2782,11 +2949,11 @@ fn run_d4_freezing_sweep(
             let mut out = Vec::with_capacity(betas_r.len());
             for &beta in betas_r {
                 for _ in 0..n_therm {
-                    sweep_su3_r(&mut links, beta, Some(s13_pool), 3, &mut rng);
+                    sweep_su3_r(&mut links, beta, Some(s13_pool), 4, &mut rng);
                 }
                 let mut samples = Vec::with_capacity(n_meas);
                 for _ in 0..n_meas {
-                    sweep_su3_r(&mut links, beta, Some(s13_pool), 3, &mut rng);
+                    sweep_su3_r(&mut links, beta, Some(s13_pool), 4, &mut rng);
                     samples.push(mean_plaq_su3(cpx_r, &links));
                 }
                 out.push(jackknife_mean_se_cv(&samples, n_blocks, beta, cpx_r.n_faces));
@@ -2798,6 +2965,7 @@ fn run_d4_freezing_sweep(
             h_hot.join().expect("hot"),
             h_cold.join().expect("cold"),
             h_haar.join().expect("haar"),
+            h_haar_cold.join().expect("haar_cold"),
             h_w2.join().expect("w2"),
             h_s5.join().expect("s5"),
             h_s13.join().expect("s13"),
@@ -2805,23 +2973,33 @@ fn run_d4_freezing_sweep(
     });
 
     let rows: Vec<FreezingRow> = (0..betas.len())
-        .map(|bi| FreezingRow {
-            beta: betas[bi],
-            d27_hot: hot_d27[bi].0,
-            d27_hot_se: hot_d27[bi].1,
-            d27_hot_cv: hot_d27[bi].2,
-            d27_cold: cold_d27[bi].0,
-            d27_cold_se: cold_d27[bi].1,
-            su3_haar: haar_res[bi].0,
-            su3_haar_se: haar_res[bi].1,
-            su3_haar_cv: haar_res[bi].2,
-            w2: w2_res[bi].0,
-            w2_se: w2_res[bi].1,
-            w2_cv: w2_res[bi].2,
-            lps_s5: s5_res[bi].0,
-            lps_s5_se: s5_res[bi].1,
-            lps_s13: s13_res[bi].0,
-            lps_s13_se: s13_res[bi].1,
+        .map(|bi| {
+            let comb_se =
+                (haar_res[bi].1 * haar_res[bi].1 + haar_cold_res[bi].1 * haar_cold_res[bi].1)
+                    .sqrt()
+                    .max(1e-12);
+            let hc_sig = (haar_res[bi].0 - haar_cold_res[bi].0).abs() / comb_se;
+            FreezingRow {
+                beta: betas[bi],
+                d27_hot: hot_d27[bi].0,
+                d27_hot_se: hot_d27[bi].1,
+                d27_hot_cv: hot_d27[bi].2,
+                d27_cold: cold_d27[bi].0,
+                d27_cold_se: cold_d27[bi].1,
+                su3_haar: haar_res[bi].0,
+                su3_haar_se: haar_res[bi].1,
+                su3_haar_cv: haar_res[bi].2,
+                su3_haar_cold: haar_cold_res[bi].0,
+                su3_haar_cold_se: haar_cold_res[bi].1,
+                hot_cold_sigma: hc_sig,
+                w2: w2_res[bi].0,
+                w2_se: w2_res[bi].1,
+                w2_cv: w2_res[bi].2,
+                lps_s5: s5_res[bi].0,
+                lps_s5_se: s5_res[bi].1,
+                lps_s13: s13_res[bi].0,
+                lps_s13_se: s13_res[bi].1,
+            }
         })
         .collect();
     (n_therm, n_meas, n_blocks, rows)
@@ -3100,12 +3278,16 @@ struct NucTraj {
     p_t20: f64,
     p_t40: f64,
     p_t60: f64,
+    p_t120: f64,
     p_mean_20_60: f64,
     p_min_20_60: f64,
+    p_mean_20_120: f64,
+    p_min_20_120: f64,
     p_max_1_60: f64,
     p_len3_mean_20_60: f64,
     p_len45_mean_20_60: f64,
     rad_escaped_t60: f64,
+    rad_escaped_t120: f64,
     max_norm_err: f64,
     roundtrip_inv_err: f64,
 }
@@ -3131,11 +3313,12 @@ fn run_nuc_traj(
     let init_re = re.clone();
     let init_im = im.clone();
 
-    let mut pl_hist = Vec::with_capacity(NUC_BEATS + 1);
-    let mut p3_hist = Vec::with_capacity(NUC_BEATS + 1);
-    let mut p45_hist = Vec::with_capacity(NUC_BEATS + 1);
+    let mut pl_hist = Vec::with_capacity(NUC_EXTENDED_BEATS + 1);
+    let mut p3_hist = Vec::with_capacity(NUC_EXTENDED_BEATS + 1);
+    let mut p45_hist = Vec::with_capacity(NUC_EXTENDED_BEATS + 1);
     let mut max_norm_err = 0.0f64;
     let mut rad_far_t60 = 0.0;
+    let mut rad_far_t120 = 0.0;
 
     let sample = |re: &[f64], im: &[f64]| -> (f64, f64, f64, f64, f64) {
         let mut norm = 0.0;
@@ -3176,7 +3359,7 @@ fn run_nuc_traj(
 
     let substeps = 4usize;
     let dt = 1.0 / (substeps as f64);
-    for t in 1..=NUC_BEATS {
+    for t in 1..=NUC_EXTENDED_BEATS {
         for _ in 0..substeps {
             apply_nuc_substep(
                 &mut re,
@@ -3199,11 +3382,14 @@ fn run_nuc_traj(
         if t == NUC_BEATS {
             rad_far_t60 = pfar;
         }
+        if t == NUC_EXTENDED_BEATS {
+            rad_far_t120 = pfar;
+        }
     }
 
     let mut rev_re = re.clone();
     let mut rev_im = im.clone();
-    for _ in 0..(NUC_BEATS * substeps) {
+    for _ in 0..(NUC_EXTENDED_BEATS * substeps) {
         apply_nuc_substep(
             &mut rev_re,
             &mut rev_im,
@@ -3224,21 +3410,31 @@ fn run_nuc_traj(
         inv_sq += dr * dr + di * di;
     }
 
-    let mut sum_l = 0.0;
-    let mut min_l = 1.0f64;
+    let mut sum_l60 = 0.0;
+    let mut min_l60 = 1.0f64;
+    let mut sum_l120 = 0.0;
+    let mut min_l120 = 1.0f64;
     let mut sum_3 = 0.0;
     let mut sum_45 = 0.0;
-    let mut max_all = 0.0f64;
-    for t in 1..=NUC_BEATS {
-        max_all = max_all.max(pl_hist[t]);
+    let mut max_60 = 0.0f64;
+    for t in 1..=NUC_EXTENDED_BEATS {
+        let v = pl_hist[t];
+        if t <= NUC_BEATS {
+            max_60 = max_60.max(v);
+            if t >= 20 {
+                sum_l60 += v;
+                min_l60 = min_l60.min(v);
+                sum_3 += p3_hist[t];
+                sum_45 += p45_hist[t];
+            }
+        }
         if t >= 20 {
-            sum_l += pl_hist[t];
-            min_l = min_l.min(pl_hist[t]);
-            sum_3 += p3_hist[t];
-            sum_45 += p45_hist[t];
+            sum_l120 += v;
+            min_l120 = min_l120.min(v);
         }
     }
-    let wc = (NUC_BEATS - 20 + 1) as f64;
+    let wc60 = (NUC_BEATS - 20 + 1) as f64;
+    let wc120 = (NUC_EXTENDED_BEATS - 20 + 1) as f64;
     let e_thr = 3.0 * alpha * SIGMA_E_SU3;
     NucTraj {
         label,
@@ -3253,12 +3449,16 @@ fn run_nuc_traj(
         p_t20: pl_hist[20],
         p_t40: pl_hist[40],
         p_t60: pl_hist[60],
-        p_mean_20_60: sum_l / wc,
-        p_min_20_60: min_l,
-        p_max_1_60: max_all,
-        p_len3_mean_20_60: sum_3 / wc,
-        p_len45_mean_20_60: sum_45 / wc,
+        p_t120: pl_hist[120],
+        p_mean_20_60: sum_l60 / wc60,
+        p_min_20_60: min_l60,
+        p_mean_20_120: sum_l120 / wc120,
+        p_min_20_120: min_l120,
+        p_max_1_60: max_60,
+        p_len3_mean_20_60: sum_3 / wc60,
+        p_len45_mean_20_60: sum_45 / wc60,
         rad_escaped_t60: rad_far_t60,
+        rad_escaped_t120: rad_far_t120,
         max_norm_err,
         roundtrip_inv_err: inv_sq.sqrt(),
     }
@@ -3955,14 +4155,20 @@ fn main() {
         .iter()
         .find(|r| (r.beta - 4.0).abs() < 1e-9)
         .expect("beta=4");
+    let b5 = fr_rows
+        .iter()
+        .find(|r| (r.beta - 5.0).abs() < 1e-9)
+        .expect("beta=5");
     let mut w2_max_dev_ge4 = 0.0f64;
     let mut s5_max_dev_ge4 = 0.0f64;
     let mut s13_max_dev_ge4 = 0.0f64;
+    let mut su3_max_hc_sigma_ge4 = 0.0f64;
     for r in &fr_rows {
         if r.beta >= 4.0 - 1e-9 {
             w2_max_dev_ge4 = w2_max_dev_ge4.max((r.w2 - r.su3_haar).abs());
             s5_max_dev_ge4 = s5_max_dev_ge4.max((r.lps_s5 - r.su3_haar).abs());
             s13_max_dev_ge4 = s13_max_dev_ge4.max((r.lps_s13 - r.su3_haar).abs());
+            su3_max_hc_sigma_ge4 = su3_max_hc_sigma_ge4.max(r.hot_cold_sigma);
         }
     }
 
@@ -4000,10 +4206,18 @@ fn main() {
         ),
         run_nuc_traj(
             &tetra,
-            "unconfined_alpha0",
+            "unconfined_alpha0_ein6",
             false,
             0.0,
             e_thr + NUC_OMEGA_RAD,
+            NUC_R_OPEN,
+        ),
+        run_nuc_traj(
+            &tetra,
+            "unconfined_alpha0_band_matched",
+            false,
+            0.0,
+            NUC_OMEGA_RAD,
             NUC_R_OPEN,
         ),
     ];
@@ -4089,6 +4303,42 @@ fn main() {
     j.push_str(&format!("      \"v1_unit_norm\": {},\n", pocket.v1_unit_norm));
     j.push_str(&format!("      \"rev_3beat_diff\": {},\n", pocket.rev_3beat_diff));
     j.push_str(&format!("      \"rev_3beat_norm_ok\": {},\n", pocket.rev_3beat_norm_ok));
+    j.push_str(&format!(
+        "      \"identical_distinct_slot_unit_norm\": {},\n",
+        pocket.identical_distinct_slot_unit_norm
+    ));
+    j.push_str(&format!(
+        "      \"identical_distinct_slot_rev_diff\": {},\n",
+        pocket.identical_distinct_slot_rev_diff
+    ));
+    j.push_str(&format!(
+        "      \"identical_same_slot_unit_norm\": {},\n",
+        pocket.identical_same_slot_unit_norm
+    ));
+    j.push_str(&format!(
+        "      \"identical_same_slot_rev_diff\": {},\n",
+        pocket.identical_same_slot_rev_diff
+    ));
+    j.push_str(&format!(
+        "      \"identical_w2_unit_norm\": {},\n",
+        pocket.identical_w2_unit_norm
+    ));
+    j.push_str(&format!(
+        "      \"identical_w2_rev_diff\": {},\n",
+        pocket.identical_w2_rev_diff
+    ));
+    j.push_str(&format!(
+        "      \"identical_w2_gauge_cov_diff\": {},\n",
+        pocket.identical_w2_gauge_cov_diff
+    ));
+    j.push_str(&format!(
+        "      \"plaquette_color_holonomy_diff\": {},\n",
+        pocket.plaquette_color_holonomy_diff
+    ));
+    j.push_str(&format!(
+        "      \"translation_cov_diff\": {},\n",
+        pocket.translation_cov_diff
+    ));
     j.push_str(&format!("      \"gauge_cov_diff\": {},\n", pocket.gauge_cov_diff));
     j.push_str(&format!(
         "      \"broken_link_gauge_diff\": {},\n",
@@ -4130,9 +4380,16 @@ fn main() {
         "      \"shells_b2\": [{}, {}, {}],\n",
         bare.shells_b2[0], bare.shells_b2[1], bare.shells_b2[2]
     ));
+    j.push_str(&format!("      \"c_t1\": {},\n", fmt_f64(bare.c_t1)));
     j.push_str(&format!("      \"c_t2\": {},\n", fmt_f64(bare.c_t2)));
+    j.push_str(&format!("      \"c_t4\": {},\n", fmt_f64(bare.c_t4)));
     j.push_str(&format!("      \"c_t40\": {},\n", fmt_f64(bare.c_t40)));
     j.push_str(&format!("      \"c_mean_1_40\": {},\n", fmt_f64(bare.c_mean_1_40)));
+    j.push_str(&format!(
+        "      \"escaped_r_gt2_t40\": {},\n",
+        fmt_f64(bare.escaped_r_gt2_t40)
+    ));
+    j.push_str(&format!("      \"max_norm_err\": {},\n", fmt_f64(bare.max_norm_err)));
     j.push_str(&format!(
         "      \"v_odd_lin_abs_mean_1_40\": {},\n",
         fmt_f64(bare.v_odd_lin_abs_mean_1_40)
@@ -4181,6 +4438,14 @@ fn main() {
     j.push_str(&format!("      \"delta27_beta4_se\": {},\n", fmt_f64(b4.d27_hot_se)));
     j.push_str(&format!("      \"su3_haar_beta4_plaq\": {},\n", fmt_f64(b4.su3_haar)));
     j.push_str(&format!("      \"su3_haar_beta4_se\": {},\n", fmt_f64(b4.su3_haar_se)));
+    j.push_str(&format!("      \"su3_haar_cold_beta4_plaq\": {},\n", fmt_f64(b4.su3_haar_cold)));
+    j.push_str(&format!("      \"su3_haar_cold_beta4_se\": {},\n", fmt_f64(b4.su3_haar_cold_se)));
+    j.push_str(&format!("      \"su3_haar_hot_cold_sigma_beta4\": {},\n", fmt_f64(b4.hot_cold_sigma)));
+    j.push_str(&format!("      \"su3_haar_hot_cold_sigma_beta5\": {},\n", fmt_f64(b5.hot_cold_sigma)));
+    j.push_str(&format!(
+        "      \"su3_haar_max_hot_cold_sigma_ge4\": {},\n",
+        fmt_f64(su3_max_hc_sigma_ge4)
+    ));
     j.push_str(&format!("      \"w2_beta4_plaq\": {},\n", fmt_f64(b4.w2)));
     j.push_str(&format!("      \"w2_beta4_se\": {},\n", fmt_f64(b4.w2_se)));
     j.push_str(&format!("      \"lps_s5_beta4_plaq\": {},\n", fmt_f64(b4.lps_s5)));
@@ -4194,7 +4459,7 @@ fn main() {
     for (idx, r) in fr_rows.iter().enumerate() {
         let comma = if idx + 1 < fr_rows.len() { "," } else { "" };
         j.push_str(&format!(
-            "        {{\"beta\": {}, \"delta27_hot\": {}, \"delta27_hot_se\": {}, \"delta27_hot_cv\": {}, \"delta27_cold\": {}, \"delta27_cold_se\": {}, \"su3_haar\": {}, \"su3_haar_se\": {}, \"su3_haar_cv\": {}, \"w2\": {}, \"w2_se\": {}, \"w2_cv\": {}, \"lps_s5\": {}, \"lps_s5_se\": {}, \"lps_s13\": {}, \"lps_s13_se\": {}}}{comma}\n",
+            "        {{\"beta\": {}, \"delta27_hot\": {}, \"delta27_hot_se\": {}, \"delta27_hot_cv\": {}, \"delta27_cold\": {}, \"delta27_cold_se\": {}, \"su3_haar\": {}, \"su3_haar_se\": {}, \"su3_haar_cv\": {}, \"su3_haar_cold\": {}, \"su3_haar_cold_se\": {}, \"hot_cold_sigma\": {}, \"w2\": {}, \"w2_se\": {}, \"w2_cv\": {}, \"lps_s5\": {}, \"lps_s5_se\": {}, \"lps_s13\": {}, \"lps_s13_se\": {}}}{comma}\n",
             fmt_f64(r.beta),
             fmt_f64(r.d27_hot),
             fmt_f64(r.d27_hot_se),
@@ -4204,6 +4469,9 @@ fn main() {
             fmt_f64(r.su3_haar),
             fmt_f64(r.su3_haar_se),
             fmt_f64(r.su3_haar_cv),
+            fmt_f64(r.su3_haar_cold),
+            fmt_f64(r.su3_haar_cold_se),
+            fmt_f64(r.hot_cold_sigma),
             fmt_f64(r.w2),
             fmt_f64(r.w2_se),
             fmt_f64(r.w2_cv),
@@ -4231,7 +4499,7 @@ fn main() {
     for (idx, tr) in nuc_trajs.iter().enumerate() {
         let comma = if idx + 1 < nuc_trajs.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{\"label\": \"{}\", \"alpha\": {}, \"e_thr\": {}, \"e_in\": {}, \"e_in_over_e_thr\": {}, \"r_rad\": {}, \"p_loop_t0\": {}, \"p_loop_t5\": {}, \"p_loop_t10\": {}, \"p_loop_t20\": {}, \"p_loop_t40\": {}, \"p_loop_t60\": {}, \"p_loop_mean_20_60\": {}, \"p_loop_min_20_60\": {}, \"p_loop_max_1_60\": {}, \"p_len3_mean_20_60\": {}, \"p_len45_mean_20_60\": {}, \"rad_escaped_r_ge_4_t60\": {}, \"max_norm_err\": {}, \"roundtrip_inv_err\": {}}}{comma}\n",
+            "      {{\"label\": \"{}\", \"alpha\": {}, \"e_thr\": {}, \"e_in\": {}, \"e_in_over_e_thr\": {}, \"r_rad\": {}, \"p_loop_t0\": {}, \"p_loop_t5\": {}, \"p_loop_t10\": {}, \"p_loop_t20\": {}, \"p_loop_t40\": {}, \"p_loop_t60\": {}, \"p_loop_t120\": {}, \"p_loop_mean_20_60\": {}, \"p_loop_min_20_60\": {}, \"p_loop_mean_20_120\": {}, \"p_loop_min_20_120\": {}, \"p_loop_max_1_60\": {}, \"p_len3_mean_20_60\": {}, \"p_len45_mean_20_60\": {}, \"rad_escaped_r_ge_4_t60\": {}, \"rad_escaped_r_ge_4_t120\": {}, \"max_norm_err\": {}, \"roundtrip_inv_err\": {}}}{comma}\n",
             tr.label,
             fmt_f64(tr.alpha),
             fmt_f64(tr.e_thr),
@@ -4244,12 +4512,16 @@ fn main() {
             fmt_f64(tr.p_t20),
             fmt_f64(tr.p_t40),
             fmt_f64(tr.p_t60),
+            fmt_f64(tr.p_t120),
             fmt_f64(tr.p_mean_20_60),
             fmt_f64(tr.p_min_20_60),
+            fmt_f64(tr.p_mean_20_120),
+            fmt_f64(tr.p_min_20_120),
             fmt_f64(tr.p_max_1_60),
             fmt_f64(tr.p_len3_mean_20_60),
             fmt_f64(tr.p_len45_mean_20_60),
             fmt_f64(tr.rad_escaped_t60),
+            fmt_f64(tr.rad_escaped_t120),
             fmt_f64(tr.max_norm_err),
             fmt_f64(tr.roundtrip_inv_err)
         ));
@@ -4388,6 +4660,15 @@ mod tests {
         assert!(p.v1_unit_norm);
         assert_eq!(p.rev_3beat_diff, 0);
         assert!(p.rev_3beat_norm_ok);
+        assert!(p.identical_distinct_slot_unit_norm);
+        assert_eq!(p.identical_distinct_slot_rev_diff, 0);
+        assert!(p.identical_same_slot_unit_norm);
+        assert_eq!(p.identical_same_slot_rev_diff, 0);
+        assert!(p.identical_w2_unit_norm);
+        assert_eq!(p.identical_w2_rev_diff, 0);
+        assert_eq!(p.identical_w2_gauge_cov_diff, 0);
+        assert!(p.plaquette_color_holonomy_diff > 0);
+        assert_eq!(p.translation_cov_diff, 0);
         assert_eq!(p.gauge_cov_diff, 0);
         assert!(p.broken_link_gauge_diff > 0);
         assert_eq!(p.sym_c_diff, 0);
@@ -4399,6 +4680,35 @@ mod tests {
         assert_eq!(p.chiral_cp_diff, 0);
         assert_eq!(p.chiral_cpt_diff, 0);
         assert!(p.chiral_c_viol > 0 && p.chiral_p_viol > 0);
+    }
+
+    #[test]
+    fn test_bare_u0_exact_c2_and_unitarity() {
+        let bare = run_bare_u0_b2_control();
+        assert_eq!(bare.n_docks_b2, 481);
+        assert_eq!(bare.shells_b2, [1, 24, 456]);
+        assert!((bare.c_t1 - 0.0).abs() < 1e-13);
+        assert!((bare.c_t2 - 0.75).abs() < 1e-13, "c(2)={}", bare.c_t2);
+        assert!(bare.max_norm_err < 1e-13, "norm err={}", bare.max_norm_err);
+        assert!(bare.c_t40 < 0.25, "late c(40)={}", bare.c_t40);
+        assert!(bare.escaped_r_gt2_t40 > 0.70, "escaped={}", bare.escaped_r_gt2_t40);
+        assert!(bare.slot_c_flip_max_err < 1e-14);
+    }
+
+    #[test]
+    fn test_su3_update_unitary_and_symmetric_proposal() {
+        let mut rng = SplitMix64::new(SEED_U64 ^ 0xabcd_ef01_2345_6789);
+        let mut im_tr_sum = 0.0;
+        let n = 4000usize;
+        for _ in 0..n {
+            let m = random_su3_update(&mut rng, 0.5);
+            let u_err = m.dag().mul(m).frob_diff(Mat3::ID);
+            assert!(u_err < 1e-13, "SU(3) proposal unitarity err {u_err}");
+            let tr_im = m.m[0][0].im + m.m[1][1].im + m.m[2][2].im;
+            im_tr_sum += tr_im;
+        }
+        let mean_im_tr = (im_tr_sum / (n as f64)).abs();
+        assert!(mean_im_tr < 0.05, "Symmetric proposal Im Tr mean bias {mean_im_tr}");
     }
 
     #[test]

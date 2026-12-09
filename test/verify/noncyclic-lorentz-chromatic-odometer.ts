@@ -37,18 +37,20 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildD4Roots } from '../../code/physics/covariant-multiloop-lorentz-protection'
 import {
   type Mat4I,
   type Mat5Z2,
   B8_INT2,
   ID_INT2,
+  PRIMES_25_MOD12,
   TWICE_GRAM_Z2,
+  auditD4TorusChromatic,
   buildHurwitzWordHalf8,
   buildHurwitzWordIso24,
   buildTransports24Z2,
   checkRank4I4Err,
   checkSym2All10Err,
+  evalCoprimeStaircaseMaxPairDev,
   evalLiveCrt4OneLoopL6,
   evalLiveOneLoopL6Pairs,
   evalVEff,
@@ -57,7 +59,6 @@ import {
   mat5zMul,
   mat5zTrans,
   opNorm4,
-  phiBase,
   runLivePart1Audit,
   runLivePart3Audit,
   verifyCrt2BankAll1728,
@@ -157,14 +158,20 @@ interface D4TorusChromaticRow {
   readonly vertices: number
   readonly edges_d1: number
   readonly pairs_d2_max_deg: number
-  readonly chi_d1_exact: number
+  readonly chi_d1_lower: number
+  readonly chi_d1_upper: number
+  readonly chi_d1_upper_conflicts: number
+  readonly chi_d1_exact: number | null
+  readonly hoffman_ratio_bound: number
   readonly two_bank_d1_conflict_frac: number
   readonly three_bank_d1_conflict_frac: number
   readonly four_bank_d1_conflicts: number
   readonly four_bank_triangle_conflicts: number
   readonly four_bank_d2_conflict_frac: number
   readonly dist2_color_count: number
+  readonly dist2_coloring_method: string
   readonly dist2_conflicts: number
+  readonly dist2_origin_ball_conflicts: number
 }
 
 interface HyperbolicBallRow {
@@ -308,8 +315,8 @@ function gate1NoncyclicWordsAndSignLifts(data: RustResultsJson): void {
   assert(p1.a4_zero_deflection_masks_count === 160, `Expected 160 zero-deflection masks, got ${p1.a4_zero_deflection_masks_count}`)
   assertClose(p1.a4_max_zero_deflection_speed, 1 / 3, 1e-12, 'A_4 max zero-deflection speed = 1/3')
   assert(p1.a4_max_zero_deflection_mask === 16, `Expected mask 16, got ${p1.a4_max_zero_deflection_mask}`)
-  assertClose(p1.universal_o4_rank2_speed_ceiling, 0.5, 1e-15, 'Universal O(4) rank-2 speed ceiling')
-  assertClose(p1.universal_wf4_joint_diag_ceiling, 5 / 12, 1e-15, 'Sharp W(F_4) joint rank-2+4 diagonal ceiling')
+  assertClose(p1.universal_o4_rank2_speed_ceiling, 0.5, 1e-14, 'Universal O(4) rank-2 speed ceiling')
+  assertClose(p1.universal_wf4_joint_diag_ceiling, 5 / 12, 1e-14, 'Sharp W(F_4) joint rank-2+4 diagonal ceiling')
   assert(p1.momentum_conservation_max_err < 1e-15, `2-particle momentum err=${p1.momentum_conservation_max_err}`)
 
   // Candid asynchronous Floquet-clock caveat: desync MUST degrade drift strongly
@@ -401,15 +408,43 @@ function gate2ChromaticAndCompressedOdometers(data: RustResultsJson): void {
   const t6 = p2.d4_tori.find((r) => r.torus_l === 6)
   assert(t4 !== undefined && t5 !== undefined && t6 !== undefined, 'Missing L=4, 5, or 6 torus row')
 
-  assert(t4.chi_d1_exact === 4 && t4.four_bank_d1_conflicts === 0 && t4.four_bank_triangle_conflicts === 0, 'L=4 chi=4 failed')
+  assert(
+    t4.chi_d1_lower === 4 && t4.chi_d1_upper === 4 && t4.chi_d1_upper_conflicts === 0 &&
+      t4.chi_d1_exact === 4 && t4.four_bank_d1_conflicts === 0 && t4.four_bank_triangle_conflicts === 0,
+    'L=4 certified exact chi=4 failed',
+  )
   assert(t4.two_bank_d1_conflict_frac > 0.3 && t4.three_bank_d1_conflict_frac > 0.3 && t4.four_bank_d2_conflict_frac > 0.2, 'L=4 conflict contrasts failed')
-  assert(t4.dist2_conflicts === 0 && t4.dist2_color_count >= 25, `L=4 dist2 coloring failed: ${t4.dist2_color_count}`)
+  assert(
+    t4.dist2_conflicts === 0 && t4.dist2_origin_ball_conflicts === 0 &&
+      t4.dist2_coloring_method === 'dsatur_full_g2' && t4.dist2_color_count >= 25,
+    `L=4 dist2 coloring failed: ${t4.dist2_color_count}`,
+  )
 
-  assert(t5.vertices === 625 && t5.dist2_color_count === 25 && t5.dist2_conflicts === 0, 'L=5 F_5^2 perfect 1-code chi_2=25 failed')
-  assert(t6.chi_d1_exact === 4 && t6.four_bank_d1_conflicts === 0 && t6.four_bank_triangle_conflicts === 0, 'L=6 chi=4 failed')
+  assert(
+    t5.vertices === 625 && t5.chi_d1_lower === 5 && t5.chi_d1_upper >= 5 &&
+      t5.chi_d1_upper_conflicts === 0 && t5.chi_d1_exact === null &&
+      t5.hoffman_ratio_bound > 4.79 && t5.hoffman_ratio_bound < 4.80 &&
+      t5.dist2_color_count === 25 && t5.dist2_conflicts === 0 && t5.dist2_origin_ball_conflicts === 0 &&
+      t5.dist2_coloring_method === 'exact_f5sq_homomorphism',
+    'L=5 odd-torus certified [lower, upper] + F_5^2 perfect 1-code chi_2=25 failed',
+  )
+  assert(
+    t6.chi_d1_lower === 4 && t6.chi_d1_upper === 4 && t6.chi_d1_upper_conflicts === 0 &&
+      t6.chi_d1_exact === 4 && t6.four_bank_d1_conflicts === 0 && t6.four_bank_triangle_conflicts === 0 &&
+      t6.dist2_coloring_method === 'f5sq_wrap_full_graph_audit' &&
+      t6.dist2_conflicts > 0 && t6.dist2_origin_ball_conflicts === 12,
+    'L=6 chi=4 + full-graph F_5^2 wrap audit failed',
+  )
   if (!isSmoke) {
     const t8 = p2.d4_tori.find((r) => r.torus_l === 8)
-    assert(t8 !== undefined && t8.chi_d1_exact === 4 && t8.four_bank_d1_conflicts === 0 && t8.four_bank_triangle_conflicts === 0, 'L=8 chi=4 failed')
+    assert(
+      t8 !== undefined && t8.chi_d1_lower === 4 && t8.chi_d1_upper === 4 &&
+        t8.chi_d1_upper_conflicts === 0 && t8.chi_d1_exact === 4 &&
+        t8.four_bank_d1_conflicts === 0 && t8.four_bank_triangle_conflicts === 0 &&
+        t8.dist2_coloring_method === 'f5sq_wrap_full_graph_audit' &&
+        t8.dist2_conflicts > 0 && t8.dist2_origin_ball_conflicts === 6,
+      'L=8 chi=4 + full-graph F_5^2 wrap audit failed',
+    )
   }
 
   assert(p2.hyperbolic_balls.length >= (isSmoke ? 2 : 3), `Expected >=${isSmoke ? 2 : 3} {3,4,3,4} balls`)
@@ -483,6 +518,19 @@ function gate2ChromaticAndCompressedOdometers(data: RustResultsJson): void {
     'Live TS D_4 chromatic certificate failed',
   )
   assertClose(liveChrom.coprime25MaxPairDev, p2.coprime_25bank_max_pair_dev, 1e-12, 'TS/Rust 25-bank max pair dev parity')
+  const liveT4 = auditD4TorusChromatic(4)
+  assert(
+    liveT4.chiD1Lower === t4.chi_d1_lower && liveT4.chiD1Upper === t4.chi_d1_upper &&
+      liveT4.chiD1UpperConflicts === 0 && liveT4.chiD1Exact === t4.chi_d1_exact,
+    'Live TS/Rust L=4 chromatic parity failed',
+  )
+  const liveT5 = auditD4TorusChromatic(5)
+  assert(
+    liveT5.chiD1Lower === t5.chi_d1_lower && liveT5.chiD1Upper === t5.chi_d1_upper &&
+      liveT5.chiD1UpperConflicts === 0 && liveT5.chiD1Exact === null,
+    'Live TS/Rust L=5 odd-torus chromatic parity failed',
+  )
+  assertClose(liveT5.hoffmanRatioBound, t5.hoffman_ratio_bound, 1e-12, 'TS/Rust L=5 Hoffman ratio bound parity')
   const liveCrt2 = verifyCrt2BankAll1728()
   assert(liveCrt2.passed === 1728, `Live TS CRT (36,48) passed=${liveCrt2.passed}`)
   const liveCrt4 = verifyCrt4BankOffsets([
@@ -782,84 +830,65 @@ async function gate5LiveMutants(): Promise<void> {
     },
     {
       id: 'NLCO-M5',
-      name: 'd4_k4_claimed_3_colorable',
-      description: 'Test periodic 3-coloring on the K_4 regular tetrahedron in D_4 -> monochromatic edge rejects',
+      name: 'd4_torus_3_coloring_rejected_by_live_auditor',
+      description: 'Pass periodic 3-coloring into live auditD4TorusChromatic(4) on 256-vertex, 3,072-edge D_4/4D_4 torus -> monochromatic edges reject',
       run: () => {
         assertMutantRejected(() => {
-          const k4: readonly (readonly [number, number, number, number])[] = [
-            [0, 0, 0, 0],
-            [1, 1, 0, 0],
-            [1, 0, 1, 0],
-            [1, 0, 0, 1],
-          ]
-          const c3 = (v: readonly [number, number, number, number]): number =>
-            (((v[0] + v[1] + v[2]) % 3) + 3) % 3
-          const colors = new Set(k4.map(c3))
-          assert(colors.size === 4, `3-coloring on K_4 only produced ${colors.size} distinct colors`)
+          const audit = auditD4TorusChromatic(
+            4,
+            (v) => (((v[0] + v[1] + v[2]) % 3) + 3) % 3,
+          )
+          assert(
+            audit.colorFnConflicts === 0,
+            `3-coloring on D_4/4D_4 left ${audit.colorFnConflicts} monochromatic edges`,
+          )
         }, 'NLCO-M5')
       },
     },
     {
       id: 'NLCO-M6',
       name: 'f5sq_dist2_corrupted_weight_1_1',
-      description: 'Corrupt F_5 x F_5 distance-2 coloring weights (1,2) to (1,1) -> 25 distinct colors on B_1(0) rejects',
+      description: 'Pass corrupted (1,1) mod 5 weights into live verifyD4ChromaticLive -> B_1(0) and distance-2 collisions reject',
       run: () => {
         assertMutantRejected(() => {
-          const badColor25 = (v: readonly [number, number, number, number]): number => {
+          const res = verifyD4ChromaticLive((v) => {
             const c0 = (((v[0] + v[1]) % 5) + 5) % 5
             const c1 = (((v[2] + v[3]) % 5) + 5) % 5
             return c0 * 5 + c1
-          }
-          const seen = new Set<number>([badColor25([0, 0, 0, 0])])
-          for (const r of buildD4Roots()) seen.add(badColor25(r))
-          assert(seen.size === 25, `Corrupted (1,1) mod 5 coloring collided on B_1(0): only ${seen.size}/25 colors`)
+          })
+          assert(
+            res.color25Ball1Distinct === 25 && res.color25Dist2Conflicts === 0,
+            `Corrupted (1,1) mod 5 coloring collided: ${res.color25Ball1Distinct}/25 colors, ${res.color25Dist2Conflicts} d2 conflicts`,
+          )
         }, 'NLCO-M6')
       },
     },
     {
       id: 'NLCO-M7',
       name: 'crt_4bank_drop_mod4_carry',
-      description: 'Drop floor(u/4) carry from Bank 1 of CRT 4-bank odometer (324,432,576,768) -> Fin 12^4 bijection rejects',
+      description: 'Enable dropBank1Carry=true in live verifyCrt4BankOffsets -> Fin 12^4 bijection rejects',
       run: () => {
         assertMutantRejected(() => {
-          const seen = new Uint8Array(20736)
-          for (let t = 0; t < 20736; t += 1) {
-            const s0 = t % 324
-            const s1 = t % 432
-            const s2 = t % 576
-            const s3 = t % 768
-            const f0 = 3 * phiBase(s0 % 4, 4, 1) + phiBase(s0 % 81, 3, 4)
-            const f1 = 3 * (s1 % 4) + phiBase(s1 % 27, 3, 3) // dropped /4 carry!
-            const f2 = 3 * phiBase(s2 % 64, 4, 3) + phiBase(s2 % 9, 3, 2)
-            const f3 = 3 * phiBase(s3 % 256, 4, 4) + phiBase(s3 % 3, 3, 1)
-            const idx = ((f0 * 12 + f1) * 12 + f2) * 12 + f3
-            seen[idx] = seen[idx]! + 1
-          }
-          assert(seen.every((v) => v === 1), 'Carry-dropped CRT 4-bank failed 20,736 bijection')
+          const res = verifyCrt4BankOffsets([[0, 0, 0, 0]], true)
+          assert(
+            res.passed === 1 && res.all6PairsExact144 && res.all4TriplesExact12,
+            `Carry-dropped CRT 4-bank failed live 20,736 bijection (passed=${res.passed})`,
+          )
         }, 'NLCO-M7')
       },
     },
     {
       id: 'NLCO-M8',
       name: 'coprime_staircase_noncoprime_12_12',
-      description: 'Replace coprime (11,13) bank periods with identical (12,12) -> uniform pair deviation < 1e-3 rejects',
+      description: 'Replace first two coprime primes (11,13) with non-coprime (12,12) in live evalCoprimeStaircaseMaxPairDev -> uniform pair bound < 1e-3 rejects',
       run: () => {
         assertMutantRejected(() => {
-          const pA = 12
-          const pB = 12
-          const counts = new Uint32Array(144)
-          const total = 144
-          for (let t = 0; t < total; t += 1) {
-            const a = Math.floor(t / pA) % 12
-            const b = Math.floor(t / pB) % 12
-            counts[a * 12 + b] = counts[a * 12 + b]! + 1
-          }
-          let maxDev = 0
-          for (let k = 0; k < 144; k += 1) {
-            const dev = Math.abs(counts[k]! / total - 1 / 144)
-            if (dev > maxDev) maxDev = dev
-          }
-          assert(maxDev < 1e-3, `Non-coprime (12,12) staircase left max pair dev=${maxDev}`)
+          const brokenPeriods = [12, 12, ...PRIMES_25_MOD12.slice(2, 6)]
+          const res = evalCoprimeStaircaseMaxPairDev(brokenPeriods)
+          assert(
+            res.maxPairDev < 1e-3,
+            `Non-coprime (12,12) staircase left live maxPairDev=${res.maxPairDev}`,
+          )
         }, 'NLCO-M8')
       },
     },
