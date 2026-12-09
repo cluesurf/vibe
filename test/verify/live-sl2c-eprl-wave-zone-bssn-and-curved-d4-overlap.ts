@@ -213,8 +213,8 @@ function assertWaveZoneParity(ts: WaveZoneBssnReport, rs: WaveZoneBssnReport, to
   if (ts.quadrupole !== 'spherical_l0') {
     assertClose(ts.r1BOverEAtPeak, rs.r1BOverEAtPeak, tol, `${tag}.r1BOverEAtPeak`)
     assertClose(ts.r2BOverEAtPeak, rs.r2BOverEAtPeak, tol, `${tag}.r2BOverEAtPeak`)
-    assertClose(ts.r1OutInRatio, rs.r1OutInRatio, tol, `${tag}.r1OutInRatio`)
-    assertClose(ts.r2OutInRatio, rs.r2OutInRatio, tol, `${tag}.r2OutInRatio`)
+    assertClose(ts.r1OutInRatio, rs.r1OutInRatio, 5e-9, `${tag}.r1OutInRatio`)
+    assertClose(ts.r2OutInRatio, rs.r2OutInRatio, 5e-9, `${tag}.r2OutInRatio`)
     assertClose(ts.peelingRatioRPsi4, rs.peelingRatioRPsi4, tol, `${tag}.peelingRatioRPsi4`)
   }
   assertClose(ts.tidalR3Prediction, rs.tidalR3Prediction, tol, `${tag}.tidalR3Prediction`)

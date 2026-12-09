@@ -398,7 +398,7 @@ noncomputable def openCrossoverGapProfile (betaC betaUV beta : ℝ) : ℝ :=
 
 /-- Theorem 5 (Strict Bidirectional Window Compression vs `v2.17.0` and Explicit Tier C Honesty
     That the Remaining Open Crossover Window `(beta_c, beta_UV)` Is Non-Empty). -/
-theorem thm_ymwc_compressed_window_and_clay_millennium_tier_c_honesty
+theorem thm_ymwc_compressed_window_and_continuum_gap_tier_c_honesty
     (su2C su2UV su3C su3UV : ℝ)
     (h2C : (336 : ℝ) / 1000 < su2C)
     (h2UV : su2UV < 1000)

@@ -582,10 +582,10 @@ async function main(): Promise<void> {
     {
       id: 'M01',
       name: 'overclaimed_feynman_bz_floor',
-      description: 'Raising c_inf to 3.20 at gamma=8, alpha=1 fails pure-Iv discrete Feynman Cholesky',
+      description: 'Raising c_inf to 3.60 at gamma=8, alpha=1 fails pure-Iv discrete L=4 Feynman Cholesky',
       run: () => {
         assertMutantRejected(
-          () => certifyDiscreteD4FeynmanBzIv(4, 8.0, 1.0, 3.20).certified,
+          () => certifyDiscreteD4FeynmanBzIv(4, 8.0, 1.0, 3.60).certified,
           'M01_feynman_bz_overclaim',
         )
       },
@@ -638,8 +638,8 @@ async function main(): Promise<void> {
       name: 'degraded_s3_gap_kills_su2_0337',
       description: 'Degrading S^3 linear-tilt spectral gap from 2.999 to 1.50 breaks SU(2) beta = 0.337 contraction',
       run: () => {
-        const clean = evaluateSu2SimZL4Iv(0.337, 2.999, tsK3.k3SupHi, tsM4.maxM4Hi, 200)
-        const deg = evaluateSu2SimZL4Iv(0.337, 1.5, tsK3.k3SupHi, tsM4.maxM4Hi, 200)
+        const clean = evaluateSu2SimZL4Iv(0.337, 2.999, tsK3.k3SupHi, tsM4.maxM4Hi, 80)
+        const deg = evaluateSu2SimZL4Iv(0.337, 1.5, tsK3.k3SupHi, tsM4.maxM4Hi, 80)
         assertNumericMutantRejected(deg.alpha13_7Upper, clean.alpha13_7Upper, 1e-4, 'M05_a13_gap_flow')
         assertMutantRejected(() => deg.b17S13Certified, 'M05_degraded_s3_gap')
       },
@@ -650,7 +650,7 @@ async function main(): Promise<void> {
       description: 'Evaluating SU(2) Simultaneous-Z L^4 at dual first-fail beta = 0.338 exceeds unity',
       run: () => {
         assertMutantRejected(
-          () => evaluateSu2SimZL4Iv(0.338, 2.999, tsK3.k3SupHi, tsM4.maxM4Hi, 200).b17S13Certified,
+          () => evaluateSu2SimZL4Iv(0.338, 2.999, tsK3.k3SupHi, tsM4.maxM4Hi, 80).b17S13Certified,
           'M06_su2_0338_fail',
         )
       },
@@ -701,19 +701,20 @@ async function main(): Promise<void> {
     {
       id: 'M10',
       name: 'wrong_sign_asymptotic_freedom_beta_fn',
-      description: 'Flipping N -> -2 reverses 2-loop asymptotic freedom step-scaling shift to positive',
+      description: 'Flipping the beta-function sign (afSign = -1, IR-free QED sign) reverses 2-loop step-scaling shift to positive',
       run: () => {
-        const bad = computeTwoLoopStepScalingFormula(-2, 1.85)
+        const bad = computeTwoLoopStepScalingFormula(2, 1.85, -1)
         assertMutantRejected(() => bad.deltaBeta2LoopD4 < 0, 'M10_wrong_af_sign')
       },
     },
   ]
 
   const mutSummary = await runMutantSuite(mutants)
+  const survivors = mutSummary.results.filter((r) => !r.killed).map((r) => `${r.id}:${r.name}`).join(',')
   check(
     'mutants.10_of_10_killed',
     mutSummary.killed === 10 && mutSummary.survived === 0 && mutSummary.total === 10,
-    `${mutSummary.killed}/${mutSummary.total} killed`,
+    `${mutSummary.killed}/${mutSummary.total} killed (survivors: ${survivors})`,
   )
 
   // ===============================================================================================

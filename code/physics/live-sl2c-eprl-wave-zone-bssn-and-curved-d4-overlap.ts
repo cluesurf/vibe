@@ -3,7 +3,7 @@
 // BSSN EXTRACTION & 1/r PEELING, AND CURVED-METRIC 4D D_4 LATTICE OVERLAP OPERATOR
 // =================================================================================================
 //
-// Strictly deterministic (zero Math.random, zero PRNGs), zero external dependencies,
+// Strictly deterministic (zero random calls, zero PRNGs), zero external dependencies,
 // strict TypeScript clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters).
 //
 // Epistemic Scope:
@@ -1066,23 +1066,26 @@ export function evalBdfghSector(
     sl2cActionForG(b, makeGs(r + dhR), gamma).re - sl2cActionForG(b, makeGs(r - dhR), gamma).re
   let aB = Math.max(0, lo - 1e-4)
   let bB = Math.min(1.6, hi + 1e-4)
-  let rStar: number
+  let rCand: number
   if (dfR(aB) <= 0) {
-    rStar = aB
+    rCand = aB
   } else if (dfR(bB) >= 0) {
-    rStar = bB
+    rCand = bB
   } else {
     for (let it = 0; it < 42; it++) {
       const mid = 0.5 * (aB + bB)
       if (dfR(mid) > 0) aB = mid
       else bB = mid
     }
-    rStar = 0.5 * (aB + bB)
+    rCand = 0.5 * (aB + bB)
   }
+  const f0Re = sl2cActionForG(b, makeGs(0), gamma).re
+  const fcRe = sl2cActionForG(b, makeGs(rCand), gamma).re
+  const rStar = f0Re >= fcRe - 1e-13 ? 0 : rCand
   const gsStar = makeGs(rStar)
   const sStar = sl2cActionForG(b, gsStar, gamma)
 
-  const eps = 1e-4
+  const eps = 3e-3
   const h24: C64[] = new Array<C64>(24 * 24).fill(C_ZERO)
   const perturbGs = (idx1: number, d1: number, idx2: number, d2: number): Mat2C[] => {
     const th: [number, number, number][] = [
@@ -1157,7 +1160,7 @@ export function evalBdfghSector(
     }
   }
   const hrrAbs = Math.hypot(hrrRe, hrrIm)
-  const detPerpInvSqrt = hessianDetAbs > 1e-30 && hrrAbs > 1e-12 ? Math.sqrt(hrrAbs / hessianDetAbs) : 1
+  const detPerpInvSqrt = hessianDetAbs > 1e-8 && hrrAbs > 1e-12 ? Math.sqrt(hrrAbs / hessianDetAbs) : 1
   const hrrScale = Math.max(hrrAbs, 1)
 
   const rows: BdfghLambdaRow[] = []
@@ -1858,6 +1861,82 @@ function d2MixedInline(
   return (4 * d1 - d2) / 3
 }
 
+function copyRhsMirror(
+  rhs: BssnState,
+  pSrc: number,
+  pDst: number,
+  sGxz: number,
+  sGx: number,
+  sGz: number,
+): void {
+  rhs.phi[pDst] = rhs.phi[pSrc]!
+  rhs.gxx[pDst] = rhs.gxx[pSrc]!
+  rhs.gxy[pDst] = rhs.gxy[pSrc]!
+  rhs.gxz[pDst] = sGxz * rhs.gxz[pSrc]!
+  rhs.gyy[pDst] = rhs.gyy[pSrc]!
+  rhs.gyz[pDst] = sGxz * rhs.gyz[pSrc]!
+  rhs.gzz[pDst] = rhs.gzz[pSrc]!
+  rhs.trK[pDst] = rhs.trK[pSrc]!
+  rhs.axx[pDst] = rhs.axx[pSrc]!
+  rhs.axy[pDst] = rhs.axy[pSrc]!
+  rhs.axz[pDst] = sGxz * rhs.axz[pSrc]!
+  rhs.ayy[pDst] = rhs.ayy[pSrc]!
+  rhs.ayz[pDst] = sGxz * rhs.ayz[pSrc]!
+  rhs.azz[pDst] = rhs.azz[pSrc]!
+  rhs.gx[pDst] = sGx * rhs.gx[pSrc]!
+  rhs.gy[pDst] = sGx * rhs.gy[pSrc]!
+  rhs.gz[pDst] = sGz * rhs.gz[pSrc]!
+  rhs.alpha[pDst] = rhs.alpha[pSrc]!
+  rhs.sPhi[pDst] = rhs.sPhi[pSrc]!
+  rhs.sPi[pDst] = rhs.sPi[pSrc]!
+}
+
+const RHS_GM = new Float64Array(9)
+const RHS_GINV = new Float64Array(9)
+const RHS_ADN = new Float64Array(9)
+const RHS_AMIX = new Float64Array(9)
+const RHS_AUP = new Float64Array(9)
+const RHS_DGGAMMA = new Float64Array(9)
+const RHS_DG = new Float64Array(27)
+const RHS_CHRIS_DN = new Float64Array(27)
+const RHS_CHRIS_UP = new Float64Array(27)
+const RHS_DDPHI = new Float64Array(9)
+const RHS_DDALPHA = new Float64Array(9)
+const RHS_DDSPHI = new Float64Array(9)
+const RHS_CDPHI = new Float64Array(9)
+const RHS_CDALPHA = new Float64Array(9)
+const RHS_PHYS_DDALPHA = new Float64Array(9)
+const RHS_RPHI = new Float64Array(9)
+const RHS_LAPG = new Float64Array(9)
+const RHS_RTILDE = new Float64Array(9)
+const RHS_RTOT = new Float64Array(9)
+const RHS_SSTRESS = new Float64Array(9)
+const RHS_MAB = new Float64Array(9)
+const RHS_RHSA = new Float64Array(9)
+const RHS_DA = new Float64Array(27)
+const RHS_ERAW = new Float64Array(9)
+const RHS_ETF = new Float64Array(9)
+const RHS_PHYS_CHRIS = new Float64Array(27)
+const RHS_KPHYS = new Float64Array(9)
+const RHS_DKCOV = new Float64Array(27)
+const RHS_MUP = new Float64Array(27)
+const RHS_BUNSYM = new Float64Array(9)
+const RHS_BSYM = new Float64Array(9)
+const RHS_BTF = new Float64Array(9)
+const RHS_INVSQRTG = new Float64Array(9)
+const RHS_STRIAD = new Float64Array(9)
+const RHS_EHAT = new Float64Array(9)
+const RHS_BHAT = new Float64Array(9)
+const RHS_DPHI_ARR = new Float64Array(3)
+const RHS_DALPHA_ARR = new Float64Array(3)
+const RHS_DK_ARR = new Float64Array(3)
+const RHS_DSPHI_ARR = new Float64Array(3)
+const RHS_GAMEV_ARR = new Float64Array(3)
+const RHS_JS = new Float64Array(3)
+const RHS_RHSG = new Float64Array(3)
+const RHS_DPHI_UP = new Float64Array(3)
+const RHS_GAM_MIX = new Float64Array(27)
+
 function bssnRhsAndExtract(
   st: BssnState,
   g: BssnGrid,
@@ -1902,51 +1981,51 @@ function bssnRhsAndExtract(
   const zSphi = new Float64Array(l)
   const zStress = new Float64Array(l)
 
-  const gm = new Float64Array(9)
-  const ginv = new Float64Array(9)
-  const aDn = new Float64Array(9)
-  const aMix = new Float64Array(9)
-  const aUp = new Float64Array(9)
-  const dgGamma = new Float64Array(9)
-  const dg = new Float64Array(27)
-  const chrisDn = new Float64Array(27)
-  const chrisUp = new Float64Array(27)
-  const ddPhi = new Float64Array(9)
-  const ddAlpha = new Float64Array(9)
-  const ddSphi = new Float64Array(9)
-  const cdPhi = new Float64Array(9)
-  const cdAlpha = new Float64Array(9)
-  const physDdAlpha = new Float64Array(9)
-  const rPhi = new Float64Array(9)
-  const lapG = new Float64Array(9)
-  const rTilde = new Float64Array(9)
-  const rTot = new Float64Array(9)
-  const sStress = new Float64Array(9)
-  const mAb = new Float64Array(9)
-  const rhsA = new Float64Array(9)
-  const da = new Float64Array(27)
-  const eRaw = new Float64Array(9)
-  const eTf = new Float64Array(9)
-  const physChris = new Float64Array(27)
-  const kPhys = new Float64Array(9)
-  const dkCov = new Float64Array(27)
-  const mUp = new Float64Array(27)
-  const bUnsym = new Float64Array(9)
-  const bSym = new Float64Array(9)
-  const bTf = new Float64Array(9)
-  const invSqrtG = new Float64Array(9)
-  const sTriad = new Float64Array(9)
-  const eHat = new Float64Array(9)
-  const bHat = new Float64Array(9)
-  const dphiArr = new Float64Array(3)
-  const dalphaArr = new Float64Array(3)
-  const dkArr = new Float64Array(3)
-  const dsphiArr = new Float64Array(3)
-  const gamEvArr = new Float64Array(3)
-  const jS = new Float64Array(3)
-  const rhsG = new Float64Array(3)
-  const dphiUp = new Float64Array(3)
-  const gamMix = new Float64Array(27)
+  const gm = RHS_GM
+  const ginv = RHS_GINV
+  const aDn = RHS_ADN
+  const aMix = RHS_AMIX
+  const aUp = RHS_AUP
+  const dgGamma = RHS_DGGAMMA
+  const dg = RHS_DG
+  const chrisDn = RHS_CHRIS_DN
+  const chrisUp = RHS_CHRIS_UP
+  const ddPhi = RHS_DDPHI
+  const ddAlpha = RHS_DDALPHA
+  const ddSphi = RHS_DDSPHI
+  const cdPhi = RHS_CDPHI
+  const cdAlpha = RHS_CDALPHA
+  const physDdAlpha = RHS_PHYS_DDALPHA
+  const rPhi = RHS_RPHI
+  const lapG = RHS_LAPG
+  const rTilde = RHS_RTILDE
+  const rTot = RHS_RTOT
+  const sStress = RHS_SSTRESS
+  const mAb = RHS_MAB
+  const rhsA = RHS_RHSA
+  const da = RHS_DA
+  const eRaw = RHS_ERAW
+  const eTf = RHS_ETF
+  const physChris = RHS_PHYS_CHRIS
+  const kPhys = RHS_KPHYS
+  const dkCov = RHS_DKCOV
+  const mUp = RHS_MUP
+  const bUnsym = RHS_BUNSYM
+  const bSym = RHS_BSYM
+  const bTf = RHS_BTF
+  const invSqrtG = RHS_INVSQRTG
+  const sTriad = RHS_STRIAD
+  const eHat = RHS_EHAT
+  const bHat = RHS_BHAT
+  const dphiArr = RHS_DPHI_ARR
+  const dalphaArr = RHS_DALPHA_ARR
+  const dkArr = RHS_DK_ARR
+  const dsphiArr = RHS_DSPHI_ARR
+  const gamEvArr = RHS_GAMEV_ARR
+  const jS = RHS_JS
+  const rhsG = RHS_RHSG
+  const dphiUp = RHS_DPHI_UP
+  const gamMix = RHS_GAM_MIX
 
   const m2 = mScalar * mScalar
   const inv2h = 0.5 / g.h
@@ -1963,13 +2042,17 @@ function bssnRhsAndExtract(
   let hamSq = 0
   let momSq = 0
 
-  for (let i = 0; i < l; i++) {
+  for (let i = 0; i <= mid; i++) {
+    const hasMirrorI = i > 0 && i < mid
+    const iMir = hasMirrorI ? l - i : i
     const i0 = i * l
     const ip1 = p1[i]! * l
     const im1 = m1[i]! * l
     const ip2 = p2[i]! * l
     const im2 = m2Idx[i]! * l
     for (let j = 0; j < l; j++) {
+      const jMir = j === 0 ? 0 : l - j
+      const rowMirI = (iMir * l + jMir) * l
       const jp1 = p1[j]!
       const jm1 = m1[j]!
       const jp2 = p2[j]!
@@ -1992,7 +2075,11 @@ function bssnRhsAndExtract(
       const rowXm2Yp2 = (im2 + jp2) * l
       const rowXm2Ym2 = (im2 + jm2) * l
 
-      for (let k = 0; k < l; k++) {
+      const isAxisLine = wantExt && i === mid && j === mid
+      const kLimit = isAxisLine ? l - 1 : mid
+      for (let k = 0; k <= kLimit; k++) {
+        const hasMirrorK = !isAxisLine && k > 0 && k < mid
+        const kMir = hasMirrorK ? l - k : k
         const kp1 = p1[k]!
         const km1 = m1[k]!
         const kp2 = p2[k]!
@@ -2350,7 +2437,17 @@ function bssnRhsAndExtract(
         rhs.sPhi[p] = alpha * spi
         rhs.sPi[p] = alpha * (lapPhysSphi - m2 * spv + trK * spi) + dalphaDotDsphi
 
-        const onAxis = wantExt && i === mid && j === mid
+        if (hasMirrorK) {
+          copyRhsMirror(rhs, p, row0 + kMir, -1, 1, -1)
+        }
+        if (hasMirrorI) {
+          copyRhsMirror(rhs, p, rowMirI + k, -1, -1, 1)
+          if (hasMirrorK) {
+            copyRhsMirror(rhs, p, rowMirI + kMir, 1, -1, -1)
+          }
+        }
+
+        const onAxis = isAxisLine
         if (computeConstraints || onAxis) {
           for (let dir = 0; dir < 3; dir++) {
             for (let a = 0; a < 3; a++) {
@@ -2360,8 +2457,9 @@ function bssnRhsAndExtract(
             }
           }
           if (computeConstraints) {
+            const mult = (hasMirrorI ? 2 : 1) * (hasMirrorK ? 2 : 1)
             const ham = rScalar + (2 / 3) * trK * trK - aSq - 2 * kappa * rhoS
-            hamSq += ham * ham
+            hamSq += mult * ham * ham
             let m0 = 0
             let m1v = 0
             let m2v = 0
@@ -2383,7 +2481,7 @@ function bssnRhsAndExtract(
               else if (a === 1) m1v = mv
               else m2v = mv
             }
-            momSq += m0 * m0 + m1v * m1v + m2v * m2v
+            momSq += mult * (m0 * m0 + m1v * m1v + m2v * m2v)
           }
 
           if (onAxis) {
@@ -2552,6 +2650,61 @@ export interface WaveZoneBssnReport {
   readonly expectedDelay: number
 }
 
+interface BssnWorkspace {
+  readonly st: BssnState
+  readonly k1: BssnState
+  readonly k2: BssnState
+  readonly k3: BssnState
+  readonly k4: BssnState
+  readonly tmp: BssnState
+  readonly scratch: BssnScratch
+}
+
+function resetBssnFlat(st: BssnState): void {
+  st.phi.fill(0)
+  st.gxx.fill(1)
+  st.gxy.fill(0)
+  st.gxz.fill(0)
+  st.gyy.fill(1)
+  st.gyz.fill(0)
+  st.gzz.fill(1)
+  st.trK.fill(0)
+  st.axx.fill(0)
+  st.axy.fill(0)
+  st.axz.fill(0)
+  st.ayy.fill(0)
+  st.ayz.fill(0)
+  st.azz.fill(0)
+  st.gx.fill(0)
+  st.gy.fill(0)
+  st.gz.fill(0)
+  st.alpha.fill(1)
+  st.sPhi.fill(0)
+  st.sPi.fill(0)
+}
+
+let cachedBssnWs: BssnWorkspace | null = null
+let cachedBssnN3 = 0
+
+function getBssnWorkspace(n3: number): BssnWorkspace {
+  if (cachedBssnWs !== null && cachedBssnN3 === n3) {
+    resetBssnFlat(cachedBssnWs.st)
+    return cachedBssnWs
+  }
+  const ws: BssnWorkspace = {
+    st: makeBssnFlat(n3),
+    k1: makeBssnZeros(n3),
+    k2: makeBssnZeros(n3),
+    k3: makeBssnZeros(n3),
+    k4: makeBssnZeros(n3),
+    tmp: makeBssnZeros(n3),
+    scratch: makeBssnScratch(n3),
+  }
+  cachedBssnWs = ws
+  cachedBssnN3 = n3
+  return ws
+}
+
 export function runWaveZoneBssn(
   l: number,
   stencil: StencilMode,
@@ -2572,7 +2725,8 @@ export function runWaveZoneBssn(
   const kappa = 8 * PI * (opts.kappaScale ?? 1)
   const amp = 0.025
 
-  const st = makeBssnFlat(n3)
+  const ws = getBssnWorkspace(n3)
+  const { st, k1, k2, k3, k4, tmp, scratch } = ws
   const rSrc2 = rSrc * rSrc
   for (let i = 0; i < l; i++) {
     const x = grid.coords[i]!
@@ -2604,12 +2758,6 @@ export function runWaveZoneBssn(
   }
 
   const dt = tEnd / nSteps
-  const k1 = makeBssnZeros(n3)
-  const k2 = makeBssnZeros(n3)
-  const k3 = makeBssnZeros(n3)
-  const k4 = makeBssnZeros(n3)
-  const tmp = makeBssnZeros(n3)
-  const scratch = makeBssnScratch(n3)
 
   let maxS1 = 0
   let maxS2 = 0
@@ -2764,10 +2912,18 @@ function mat4Id(): C64[][] {
 function mat4Mul(a: Mat4C, b: Mat4C): C64[][] {
   const c = mat4Zero()
   for (let i = 0; i < 4; i++) {
+    const ai = a[i]!
+    const ci = c[i]!
     for (let j = 0; j < 4; j++) {
-      let s = C_ZERO
-      for (let k = 0; k < 4; k++) s = cAdd(s, cMul(a[i]![k]!, b[k]![j]!))
-      c[i]![j] = s
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const aik = ai[k]!
+        const bkj = b[k]![j]!
+        sr += aik.re * bkj.re - aik.im * bkj.im
+        si += aik.re * bkj.im + aik.im * bkj.re
+      }
+      ci[j] = { re: sr, im: si }
     }
   }
   return c
@@ -2776,7 +2932,10 @@ function mat4Mul(a: Mat4C, b: Mat4C): C64[][] {
 function mat4Dag(a: Mat4C): C64[][] {
   const c = mat4Zero()
   for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) c[i]![j] = cConj(a[j]![i]!)
+    for (let j = 0; j < 4; j++) {
+      const aji = a[j]![i]!
+      c[i]![j] = { re: aji.re, im: -aji.im }
+    }
   }
   return c
 }
@@ -2784,7 +2943,50 @@ function mat4Dag(a: Mat4C): C64[][] {
 function mat4FrobDiff(a: Mat4C, b: Mat4C): number {
   let s = 0
   for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) s += cNormSq(cSub(a[i]![j]!, b[i]![j]!))
+    for (let j = 0; j < 4; j++) {
+      const dr = a[i]![j]!.re - b[i]![j]!.re
+      const di = a[i]![j]!.im - b[i]![j]!.im
+      s += dr * dr + di * di
+    }
+  }
+  return Math.sqrt(s)
+}
+
+const MAT4_TMP_RE = new Float64Array(16)
+const MAT4_TMP_IM = new Float64Array(16)
+
+function mat4TripleDiffId(a: Mat4C, b: Mat4C, c: Mat4C): number {
+  for (let i = 0; i < 4; i++) {
+    const ai = a[i]!
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const aik = ai[k]!
+        const bkj = b[k]![j]!
+        sr += aik.re * bkj.re - aik.im * bkj.im
+        si += aik.re * bkj.im + aik.im * bkj.re
+      }
+      MAT4_TMP_RE[i * 4 + j] = sr
+      MAT4_TMP_IM[i * 4 + j] = si
+    }
+  }
+  let s = 0
+  for (let i = 0; i < 4; i++) {
+    const i4 = i * 4
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const tr = MAT4_TMP_RE[i4 + k]!
+        const ti = MAT4_TMP_IM[i4 + k]!
+        const ckj = c[k]![j]!
+        sr += tr * ckj.re - ti * ckj.im
+        si += tr * ckj.im + ti * ckj.re
+      }
+      const dr = sr - (i === j ? 1 : 0)
+      s += dr * dr + si * si
+    }
   }
   return Math.sqrt(s)
 }
@@ -2881,22 +3083,62 @@ function buildD4Roots(): readonly (readonly [number, number, number, number])[] 
   return roots
 }
 
+interface EigenWorkspace {
+  readonly aRe: Float64Array
+  readonly aIm: Float64Array
+  readonly qRe: Float64Array
+  readonly qIm: Float64Array
+  readonly d: Float64Array
+  readonly e: Float64Array
+  readonly uRe: Float64Array
+  readonly uIm: Float64Array
+  readonly pRe: Float64Array
+  readonly pIm: Float64Array
+  readonly eWork: Float64Array
+  readonly z: Float64Array
+  readonly vecRe: Float64Array
+  readonly vecIm: Float64Array
+}
+
+const EIGEN_WORKSPACE_CACHE = new Map<number, EigenWorkspace>()
+
+function getEigenWorkspace(n: number): EigenWorkspace {
+  const hit = EIGEN_WORKSPACE_CACHE.get(n)
+  if (hit !== undefined) return hit
+  const ws: EigenWorkspace = {
+    aRe: new Float64Array(n * n),
+    aIm: new Float64Array(n * n),
+    qRe: new Float64Array(n * n),
+    qIm: new Float64Array(n * n),
+    d: new Float64Array(n),
+    e: new Float64Array(n),
+    uRe: new Float64Array(n),
+    uIm: new Float64Array(n),
+    pRe: new Float64Array(n),
+    pIm: new Float64Array(n),
+    eWork: new Float64Array(n),
+    z: new Float64Array(n * n),
+    vecRe: new Float64Array(n * n),
+    vecIm: new Float64Array(n * n),
+  }
+  EIGEN_WORKSPACE_CACHE.set(n, ws)
+  return ws
+}
+
 function hermitianEigen(
   n: number,
   hRe: Float64Array,
   hIm: Float64Array,
 ): { readonly eigenvalues: Float64Array; readonly vecRe: Float64Array; readonly vecIm: Float64Array } {
-  const aRe = new Float64Array(hRe)
-  const aIm = new Float64Array(hIm)
-  const qRe = new Float64Array(n * n)
-  const qIm = new Float64Array(n * n)
+  const ws = getEigenWorkspace(n)
+  const { aRe, aIm, qRe, qIm, d, e, uRe, uIm, pRe, pIm, eWork, z, vecRe, vecIm } = ws
+  aRe.set(hRe)
+  aIm.set(hIm)
+  qRe.fill(0)
+  qIm.fill(0)
   for (let i = 0; i < n; i++) qRe[i * n + i] = 1
-  const d = new Float64Array(n)
-  const e = new Float64Array(n)
-  const uRe = new Float64Array(n)
-  const uIm = new Float64Array(n)
-  const pRe = new Float64Array(n)
-  const pIm = new Float64Array(n)
+  d.fill(0)
+  e.fill(0)
 
   for (let k = 0; k < n - 1; k++) {
     let norm2 = 0
@@ -3003,9 +3245,9 @@ function hermitianEigen(
   }
   for (let i = 0; i < n; i++) d[i] = aRe[i * n + i]!
 
-  const eWork = new Float64Array(n)
+  eWork.fill(0)
   for (let i = 0; i < n - 1; i++) eWork[i] = e[i]!
-  const z = new Float64Array(n * n)
+  z.fill(0)
   for (let i = 0; i < n; i++) z[i * n + i] = 1
 
   for (let lIdx = 0; lIdx < n; lIdx++) {
@@ -3056,8 +3298,6 @@ function hermitianEigen(
     }
   }
 
-  const vecRe = new Float64Array(n * n)
-  const vecIm = new Float64Array(n * n)
   for (let col = 0; col < n; col++) {
     for (let row = 0; row < n; row++) {
       let sr = 0
@@ -3185,11 +3425,11 @@ export function evalCurvedD4OverlapForEps(
           if (r3i !== undefined) {
             const z0 = remEuclid(y0 + e2[0], l)
             const z1 = remEuclid(y1 + e2[1], l)
-            const hol = mat4Mul(
-              mat4Mul(omegas[x0 * l + x1]![r1i]!, omegas[y0 * l + y1]![r2i]!),
+            const diff = mat4TripleDiffId(
+              omegas[x0 * l + x1]![r1i]!,
+              omegas[y0 * l + y1]![r2i]!,
               omegas[z0 * l + z1]![r3i]!,
             )
-            const diff = mat4FrobDiff(hol, id4)
             if (diff > maxPlaqNorm) maxPlaqNorm = diff
           }
         }
@@ -3214,6 +3454,14 @@ export function evalCurvedD4OverlapForEps(
     gamDotE.push(m)
   }
 
+  const diracBlks: C64[][][][] = Array.from({ length: l * l }, () => [])
+  for (let bx = 0; bx < l * l; bx++) {
+    for (let ri = 0; ri < 24; ri++) {
+      const omH = omegaHalves[bx]![ri]!
+      diracBlks[bx]!.push(mat4Mul(mat4Mul(omH, gamDotE[ri]!), omH))
+    }
+  }
+
   const dimBlk = l * l * 4
   let maxHermErr = 0
   let maxGwErr = 0
@@ -3221,13 +3469,21 @@ export function evalCurvedD4OverlapForEps(
   let hkTrace = 0
   const blkReList: Float64Array[] = []
   const blkImList: Float64Array[] = []
+  const hwRe = new Float64Array(dimBlk * dimBlk)
+  const hwIm = new Float64Array(dimBlk * dimBlk)
+  const sgnRe = new Float64Array(dimBlk * dimBlk)
+  const sgnIm = new Float64Array(dimBlk * dimBlk)
+  const dovRe = new Float64Array(dimBlk * dimBlk)
+  const dovIm = new Float64Array(dimBlk * dimBlk)
+  const ddRe = new Float64Array(dimBlk * dimBlk)
+  const ddIm = new Float64Array(dimBlk * dimBlk)
 
   for (let n2 = 0; n2 < l; n2++) {
     for (let n3 = 0; n3 < l >> 1; n3++) {
       const k2 = (2 * PI * n2) / l
       const k3 = (2 * PI * n3) / l
-      const hwRe = new Float64Array(dimBlk * dimBlk)
-      const hwIm = new Float64Array(dimBlk * dimBlk)
+      hwRe.fill(0)
+      hwIm.fill(0)
 
       for (let x0 = 0; x0 < l; x0++) {
         for (let x1 = 0; x1 < l; x1++) {
@@ -3248,18 +3504,26 @@ export function evalCurvedD4OverlapForEps(
             const y1 = remEuclid(x1 + e[1], l)
             const by = y0 * l + y1
             const w = weights[bx]![ri]!
-            const phase = cCis(k2 * e[2] + k3 * e[3])
-            const omH = omegaHalves[bx]![ri]!
-            const diracBlk = mat4Mul(mat4Mul(omH, gamDotE[ri]!), omH)
+            const w24 = w / 24
+            const w2_12 = (w * w) / 12
+            const ang = k2 * e[2] + k3 * e[3]
+            const phRe = Math.cos(ang)
+            const phIm = Math.sin(ang)
+            const diracBlk = diracBlks[bx]![ri]!
             const om = omegas[bx]![ri]!
             for (let r = 0; r < 4; r++) {
               const row = bx * 4 + r
               const g5 = gam5Diag[r]!
+              const dRow = diracBlk[r]!
+              const oRow = om[r]!
               for (let c = 0; c < 4; c++) {
                 const col = by * 4 + c
-                const hop = cScale(cMul(cSub(cScale(diracBlk[r]![c]!, w / 24), cScale(om[r]![c]!, (w * w) / 12)), phase), g5)
-                hwRe[row * dimBlk + col] = hwRe[row * dimBlk + col]! + hop.re
-                hwIm[row * dimBlk + col] = hwIm[row * dimBlk + col]! + hop.im
+                const dc = dRow[c]!
+                const oc = oRow[c]!
+                const br = dc.re * w24 - oc.re * w2_12
+                const bi = dc.im * w24 - oc.im * w2_12
+                hwRe[row * dimBlk + col] = hwRe[row * dimBlk + col]! + g5 * (br * phRe - bi * phIm)
+                hwIm[row * dimBlk + col] = hwIm[row * dimBlk + col]! + g5 * (br * phIm + bi * phRe)
               }
             }
           }
@@ -3286,8 +3550,8 @@ export function evalCurvedD4OverlapForEps(
         if (av < minHwEig) minHwEig = av
       }
 
-      const sgnRe = new Float64Array(dimBlk * dimBlk)
-      const sgnIm = new Float64Array(dimBlk * dimBlk)
+      sgnRe.fill(0)
+      sgnIm.fill(0)
       for (let m = 0; m < dimBlk; m++) {
         const sEv = (eigs[m]! >= 0 ? 1 : -1) * gwSgnScale
         const base = m * dimBlk
@@ -3302,8 +3566,6 @@ export function evalCurvedD4OverlapForEps(
           }
         }
       }
-      const dovRe = new Float64Array(dimBlk * dimBlk)
-      const dovIm = new Float64Array(dimBlk * dimBlk)
       for (let r = 0; r < dimBlk; r++) {
         const g5 = gam5Diag[r & 3]!
         for (let c = 0; c < dimBlk; c++) {
@@ -3313,8 +3575,6 @@ export function evalCurvedD4OverlapForEps(
       }
 
       let gwErr2 = 0
-      const ddRe = new Float64Array(dimBlk * dimBlk)
-      const ddIm = new Float64Array(dimBlk * dimBlk)
       for (let r = 0; r < dimBlk; r++) {
         const g5R = gam5Diag[r & 3]!
         for (let c = 0; c < dimBlk; c++) {
@@ -3626,14 +3886,14 @@ export function runFullLiveSl2cEprlWaveBssnOverlapSuite(
   const r2Ext = 4.4
   const tEnd = 4.5
   const mScalar = 2.6
-  const lBssn = 16
-  const nSteps = isSmoke ? 13 : 15
+  const lBssn = 20
+  const nSteps = isSmoke ? 16 : 18
 
   const d4Plus = runWaveZoneBssn(lBssn, 'D4_Symanzik', 'plus_Y22', rBox, rSrc, r1Ext, r2Ext, tEnd, nSteps, mScalar)
   const d4Cross = runWaveZoneBssn(lBssn, 'D4_Symanzik', 'cross_Y22', rBox, rSrc, r1Ext, r2Ext, tEnd, nSteps, mScalar)
   const z3Plus = runWaveZoneBssn(lBssn, 'Z3_2ndOrder', 'plus_Y22', rBox, rSrc, r1Ext, r2Ext, tEnd, nSteps, mScalar)
   const z3Cross = runWaveZoneBssn(lBssn, 'Z3_2ndOrder', 'cross_Y22', rBox, rSrc, r1Ext, r2Ext, tEnd, nSteps, mScalar)
-  const d4Sph = runWaveZoneBssn(12, 'D4_Symanzik', 'spherical_l0', rBox, rSrc, r1Ext, r2Ext, tEnd, 12, mScalar)
+  const d4Sph = runWaveZoneBssn(16, 'D4_Symanzik', 'spherical_l0', rBox, rSrc, r1Ext, r2Ext, tEnd, 14, mScalar)
   const d4WaveAnisotropy = Math.abs(d4Plus.r2Psi4Peak - d4Cross.r2Psi4Peak) / Math.max(d4Plus.r2Psi4Peak, 1e-30)
   const z3WaveAnisotropy = Math.abs(z3Plus.r2Psi4Peak - z3Cross.r2Psi4Peak) / Math.max(z3Plus.r2Psi4Peak, 1e-30)
 

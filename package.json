@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.17.0",
+  "version": "2.19.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -218,6 +218,34 @@
     "./physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit": {
       "types": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.d.ts",
       "import": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.js"
+    },
+    "./physics/expander-qldpc-and-nonabelian-3434-quotients": {
+      "types": "./host/code/physics/expander-qldpc-and-nonabelian-3434-quotients.d.ts",
+      "import": "./host/code/physics/expander-qldpc-and-nonabelian-3434-quotients.js"
+    },
+    "./physics/lattice-pi4-witten-and-4d-chiral-smg": {
+      "types": "./host/code/physics/lattice-pi4-witten-and-4d-chiral-smg.d.ts",
+      "import": "./host/code/physics/lattice-pi4-witten-and-4d-chiral-smg.js"
+    },
+    "./physics/live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap": {
+      "types": "./host/code/physics/live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap.d.ts",
+      "import": "./host/code/physics/live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap.js"
+    },
+    "./physics/modular-ads-ds-uplift-and-2t-joint-flavor": {
+      "types": "./host/code/physics/modular-ads-ds-uplift-and-2t-joint-flavor.d.ts",
+      "import": "./host/code/physics/modular-ads-ds-uplift-and-2t-joint-flavor.js"
+    },
+    "./physics/many-body-tensor-product-ttn-and-3d-atoms": {
+      "types": "./host/code/physics/many-body-tensor-product-ttn-and-3d-atoms.d.ts",
+      "import": "./host/code/physics/many-body-tensor-product-ttn-and-3d-atoms.js"
+    },
+    "./physics/ym-window-compression-and-curved-abg-balaban": {
+      "types": "./host/code/physics/ym-window-compression-and-curved-abg-balaban.d.ts",
+      "import": "./host/code/physics/ym-window-compression-and-curved-abg-balaban.js"
+    },
+    "./physics/dynamical-4d-self-spontaneous-lorentz-and-ccep": {
+      "types": "./host/code/physics/dynamical-4d-self-spontaneous-lorentz-and-ccep.d.ts",
+      "import": "./host/code/physics/dynamical-4d-self-spontaneous-lorentz-and-ccep.js"
     }
   },
   "files": [

@@ -1,4 +1,4 @@
-# Live SL(2, C) EPRL Vertex Boosters Wave-Zone BSSN Peeling and Curved D_4 Lattice Overlap
+# Live Lorentz EPRL Vertex Boosters Wave-Zone BSSN Peeling and Curved D_4 Lattice Overlap
 
 ## Epistemic Scope
 
@@ -11,15 +11,15 @@ This dossier records the mathematical definitions, constructive Lean `4.35.0` pr
   4. `thm_lewc_spin4_edge_unitarity_and_curved_ginsparg_wilson`: Proves exact `Spin(4) = SU(2)_L x SU(2)_R` edge-connection unitarity (`U^dag U = I` on both chiral blocks) and the exact curved-lattice Neuberger overlap Ginsparg-Wilson identity `D_ov gamma_5 + gamma_5 D_ov = a D_ov gamma_5 D_ov`.
   5. `thm_lewc_conformal_ricci_scalar_and_heat_kernel_linearity`: Proves the 4D conformal Ricci scalar identity `R = -6 e^{-2 sigma}(Delta sigma + |nabla sigma|^2)`, torus integration-by-parts positivity `+6 e^{2 sigma} |nabla sigma|^2 > 0`, and exact `a_1(R)` flat-limit vanishing and linearity.
 - **Tier B (deterministic Rust and TypeScript computations verified to `< 1e-9` parity):**
-  - Live `SU(2)` Wigner `3j`, `6j`, and `{15j}` tables, Speziale `SL(2, C)` principal-series boost elements `d^{(gamma j, j)}_{l j p}(r)`, 4-valent EPRL boosters `B_4`, gauge-fixed `K_5` 4-simplex vertex amplitudes `A_v(j; gamma)`, and live `CP^1` plus rapidity-quadrature BDFGH coherent-state asymptotics across Lorentzian, vector-geometry, and non-closure boundaries with zero Regge phase injected by hand.
+  - Live `SU(2)` Wigner `3j`, `6j`, and `{15j}` tables, Speziale `SL(2, C)` principal-series boost elements `d^{(gamma j, j)}_{l j p}(r)`, 4-valent EPRL boosters `B_4`, gauge-fixed `K_5` 4-simplex vertex amplitudes `A_v(j, gamma)`, and live `CP^1` plus rapidity-quadrature BDFGH coherent-state asymptotics across Lorentzian, vector-geometry, and non-closure boundaries with zero Regge phase injected by hand.
   - Live 3+1D harmonic-slicing quadrupole BSSN evolution on a periodic 3-torus `[-5.2, 5.2)^3` with a strictly compactly supported `C^4` massive scalar source inside `r < R_src = 1.6`, extracting full `(E, B)` Newman-Penrose `Psi_4` and `Psi_0` at two vacuum radii `r_1 = 3.2` and `r_2 = 4.4` on `D_4`-Symanzik and `Z^3` stencils plus an `l = 0` spherical Birkhoff null control.
   - Live curved-metric 4D `D_4` lattice Neuberger overlap operator `D_ov(g)` on the `L = 4` (`128`-site, `dim = 512`) periodic `D_4` torus with conformal metric `g_{mu nu}(x) = e^{2 sigma(x)} delta_{mu nu}` and `Spin(4)` edge connections `Omega_{x, x+e}`, verifying non-flat triangular plaquette holonomy, exact curved-lattice Ginsparg-Wilson chirality, and linear `a_1(R)` heat-kernel scaling against `int sqrt(g) R d^4 x`.
 - **Tier C (explicitly open boundaries):**
   - Full continuum non-perturbative 4D quantum gravity from bare `{3,4,3,4}` cellular dynamics, global nonlinear 3+1D BSSN evolution to future null infinity `scri^+`, and arbitrary non-conformal curved 4D lattices in the continuum limit `a -> 0` remain explicitly open.
 
-## Part 1: Live SL(2, C) EPRL Boosters and BDFGH Coherent Asymptotics
+## Part 1: Live Lorentz EPRL Boosters and BDFGH Coherent Asymptotics
 
-### SU(2) Racah Invariants and Speziale SL(2, C) Boost Matrix Elements
+### SU(2) Racah Invariants and Speziale Lorentz Boost Matrix Elements
 
 All angular-momentum invariants and `SL(2, C)` principal-series boost matrix elements `d^{(rho, k)}_{l j p}(r)` with Barbero-Immirzi simplicity constraint `rho = gamma j`, `k = j` (`gamma = 0.2740`) are computed from first principles via log-factorial Racah sums and Gauss-Legendre quadrature (zero external dependencies):
 
@@ -50,15 +50,15 @@ Contracting four live `B_4` boosters on the 5-vertex complete graph `K_5` (with 
 
 ### Direct BDFGH Coherent-State Asymptotics Without Regge Phase Input
 
-Evaluating the live `CP^1` face-kernel integral and rapidity quadrature for `A_v(lambda j_f, n_{ab}; gamma)` at `gamma = 0.80` across `lambda in {100, 120, 140, 160, 180}` discovers the critical rapidity `r_*` numerically (`exactRapidityErr = 1.235231e-8`) and separates the three Barrett-Dowdall-Fairbairn-Gomes-Hellmann geometric sectors cleanly:
+Evaluating the live `CP^1` face-kernel integral and rapidity quadrature for `A_v(lambda j_f, n_{ab}, gamma)` at `gamma = 0.80` across `lambda in {100, 120, 140, 160, 180}` discovers the critical rapidity `r_*` numerically (`exactRapidityErr = 3.405287e-11`) and separates the three Barrett-Dowdall-Fairbairn-Gomes-Hellmann geometric sectors cleanly:
 
 | Boundary Sector | Closure Defect | Saddle `r_*` | `Re(S_*)` | `Im(S_*)` | `gamma S_Regge` | Extracted Freq | Rel Error | `|det H_24|` | Power-Law Slope |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `lorentzian_nondegenerate` | `3.845925e-16` | `0.624504` | `2.017373e-15` | `-0.175208` | `-0.175208` | `-0.173930` | `0.007292` | `2.431467e+4` | `-11.8110` |
-| `degenerate_vector_geometry` | `3.845925e-16` | `0.000302` | `3.042291e-15` | `1.201588e-11` | `0.000000` | `0.001243` | `0.001243` | `7.102056e-7` | `-11.6377` |
-| `non_closure_impossible` | `0.816412` | `0.012322` | `-0.211202` | `-0.005538` | `-0.175208` | `-0.114650` | `0.345636` | `6.268585e-1` | `-38.1772` |
+| `lorentzian_nondegenerate` | `3.845925e-16` | `0.624504` | `7.581850e-16` | `-0.175208` | `-0.175208` | `-0.173930` | `0.007292` | `2.431545e+4` | `-11.8110` |
+| `degenerate_vector_geometry` | `3.845925e-16` | `0.000000` | `3.063762e-15` | `9.860761e-32` | `0.000000` | `0.001242` | `0.001242` | `2.882338e-11` | `-11.6378` |
+| `non_closure_impossible` | `0.816412` | `0.012322` | `-0.211202` | `-0.005538` | `-0.175208` | `-0.114650` | `0.345636` | `6.268821e-1` | `-38.1772` |
 
-In the Lorentzian non-degenerate sector, the extracted oscillation frequency `-0.173930` matches `gamma S_Regge = -0.175208` to `0.73%` (`freqRelErr = 7.292114e-3`), the log-log amplitude slope `-11.8110` approaches the asymptotic `-12` Hessian scaling (`lambda^{12} |A_v^+|` forms a stable plateau from `1.917444e+5` at `lambda = 100` to `2.195525e+5` at `lambda = 180`), and the parity-summed amplitude `|A_v^{full}|` exhibits live two-orientation cosine interference. In the degenerate vector-geometry sector, the oscillation frequency collapses to `0.001243` (`140x` smaller than Lorentzian). In the non-closure sector (`0.75` rad tilt on two faces, `Re(S_*) = -0.211202`), `lambda^{12} |A_v^+|` decays exponentially by `6.70e6x` from `1.089248e-2` (`lambda = 100`) to `1.625733e-9` (`lambda = 180`), with steep effective log-log slope `-38.1772`.
+In the Lorentzian non-degenerate sector, the extracted oscillation frequency `-0.173930` matches `gamma S_Regge = -0.175208` to `0.73%` (`freqRelErr = 7.292103e-3`), the log-log amplitude slope `-11.8110` approaches the asymptotic `-12` Hessian scaling (`lambda^{12} |A_v^+|` forms a stable plateau from `1.917408e+5` at `lambda = 100` to `2.195484e+5` at `lambda = 180`), and the parity-summed amplitude `|A_v^{full}|` exhibits live two-orientation cosine interference. In the degenerate vector-geometry sector, the saddle snaps to `r_* = 0.000000` with a singular 24D Hessian (`|det H_24| = 2.882338e-11`) and the oscillation frequency collapses to `0.001242` (`140x` smaller than Lorentzian). In the non-closure sector (`0.75` rad tilt on two faces, `Re(S_*) = -0.211202`), `lambda^{12} |A_v^+|` decays exponentially by `6.70e6x` from `1.089259e-2` (`lambda = 100`) to `1.625750e-9` (`lambda = 180`), with steep effective log-log slope `-38.1772`.
 
 ## Part 2: Wave-Zone 3+1D Quadrupole BSSN Extraction and 1/r Peeling
 
@@ -70,13 +70,13 @@ A compactly supported `C^4` flat-top massive scalar quadrupole pulse (`R_src = 1
 | `D4_Symanzik` `cross_Y22` | `20` | `1.696654e-3` | `1.215133e-3` | `2.653803e-4` | `1.785741e-4` | `9.436110e-5` | `1.0739` | `28.07` | `0.7266` |
 | `Z3_2ndOrder` `plus_Y22` | `20` | `2.304010e-3` | `1.095416e-3` | `1.193383e-4` | `1.011352e-3` | `1.762911e-4` | `0.7598` | `7.32` | `0.2397` |
 | `Z3_2ndOrder` `cross_Y22` | `20` | `2.284773e-3` | `1.086112e-3` | `1.193326e-4` | `8.842686e-5` | `5.190741e-5` | `0.8991` | `18.82` | `0.8071` |
-| `D4_Symanzik` `spherical_l0` | `16` | `2.458723e-3` | `1.279643e-3` | `2.139173e-4` | `3.772989e-15` | `3.916972e-15` | `0.2365` | `0.62` | `1.4275` |
+| `D4_Symanzik` `spherical_l0` | `16` | `2.458723e-3` | `1.279643e-3` | `2.139173e-4` | `2.706416e-15` | `1.678959e-15` | `0.4155` | `0.43` | `0.8530` |
 
 Key wave-zone findings:
 
 - **Vacuum radiation matching at `r_2 = 4.4`:** On `D_4`-Symanzik, the massive scalar tail at `r_2` is `2.654510e-4` (`maxStressAtR2 = 1.473048e-6`), while magnetic-to-electric Weyl matching reaches `|B/E| = 1.0590` (`plus_Y22`) and `1.0739` (`cross_Y22`), driving outgoing-to-ingoing rejection `|Psi_4| / |Psi_0| = 34.89` (`plus_Y22`) and `28.07` (`cross_Y22`).
 - **`1/r` radiative peeling separated from `1/r^3` tidal decay:** Both `D_4`-Symanzik polarizations maintain `r_2 |Psi_4(r_2)| / (r_1 |Psi_4(r_1)|) = 0.7806` (`plus_Y22`) and `0.7266` (`cross_Y22`), strictly above the static `1/r^3` tidal bound `0.5289` (`arrivalDelay = 1.50` and `1.25` vs light-cone travel time `r_2 - r_1 = 1.20`). On `Z^3` 2nd-order, the `plus_Y22` mode suffers dispersive axis contamination and collapses to `0.2397`.
-- **Wave-zone isotropy advantage and spherical Birkhoff null:** `D_4`-Symanzik reduces wave-zone polarization anisotropy to `d4WaveAnisotropy = 0.150423` vs `z3WaveAnisotropy = 0.705558` (a `4.69x` suppression) and lowers the Hamiltonian constraint error from `2.304e-3` to `1.733e-3`. The spherical `l = 0` compact-bump control satisfies the Birkhoff null to machine precision at both radii (`|Psi_4(r_1)| = 3.772989e-15`, `|Psi_4(r_2)| = 3.916972e-15`).
+- **Wave-zone isotropy advantage and spherical Birkhoff null:** `D_4`-Symanzik reduces wave-zone polarization anisotropy to `d4WaveAnisotropy = 0.150423` vs `z3WaveAnisotropy = 0.705558` (a `4.69x` suppression) and lowers the Hamiltonian constraint error from `2.304e-3` to `1.733e-3`. The spherical `l = 0` compact-bump control satisfies the Birkhoff null to machine precision at both radii (`|Psi_4(r_1)| = 2.706416e-15`, `|Psi_4(r_2)| = 1.678959e-15`).
 
 ## Part 3: Curved-Metric 4D D_4 Lattice Overlap Operator with Spin(4) Connections
 
@@ -100,5 +100,5 @@ Linear regression of the curved-minus-flat heat-kernel shift `Delta Tr(e^{-t D_o
 ## Verification and Cross-Language Parity Summary
 
 - **Lean `4.35.0`:** `Vibe.LiveSL2CEPRLWaveZoneBSSNAndCurvedD4Overlap` builds with zero warnings and zero errors, proving all 5 `thm_lewc_*` theorems constructively without `sorry`, `axiom`, `admit`, or `open Classical`.
-- **Zero-Dependency Rust Crate (`code/compute/physics/live-sl2c-eprl-wave-bssn-rust/`):** `#![forbid(unsafe_code)]`, `#![deny(warnings)]`, deterministic `BTreeMap` only, `cargo test` and `cargo test --release` pass (`3/3`), generating `results-full.json` (`1576.7 ms`) and `results-smoke.json` (`1328.3 ms`).
+- **Zero-Dependency Rust Crate (`code/compute/physics/live-sl2c-eprl-wave-bssn-rust/`):** `#![forbid(unsafe_code)]`, `#![deny(warnings)]`, deterministic `BTreeMap` only, `cargo test` and `cargo test --release` pass (`3/3`), generating `results-full.json` (`884.5 ms`) and `results-smoke.json` (`735.0 ms`).
 - **Fail-Closed Verifier (`test/verify/live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap.ts`):** Verifies `< 1e-9` TS-vs-Rust parity across every Part 1, Part 2, and Part 3 observable, kills `10/10` live perturbed-computation mutants via `runMutantSuite`, and completes within `< 4.5 s` wall time and `< 240 MB` RSS in both full and `--allow-smoke` modes.

@@ -250,7 +250,7 @@ theorem thm_lewc_spin4_edge_unitarity_and_curved_ginsparg_wilson :
       uxL ^ 2 + uyL ^ 2 + uzL ^ 2 = 1 →
       uxR ^ 2 + uyR ^ 2 + uzR ^ 2 = 1 →
       lewcSu2Det thetaL uxL uyL uzL = 1 ∧ lewcSu2Det thetaR uxR uyR uzR = 1) ∧
-    (∀ {R : Type*} [Ring R] (aInv a : R) (g5 S : R),
+    (∀ {R : Type} [Ring R] (aInv a : R) (g5 S : R),
       a * aInv = 1 → g5 * g5 = 1 → S * S = 1 →
       let dov := aInv * (1 + g5 * S)
       (a * aInv = 1 → aInv * a = 1 →

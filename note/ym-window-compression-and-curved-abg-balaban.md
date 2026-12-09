@@ -38,7 +38,7 @@ This dossier documents the mathematical derivations, Lean `4.35.0` formal proofs
 | Simultaneous-`Z` optimal-shift `L⁴` `B₁₇ + S₁₃` strong coupling (`thm_ymwc_simplicial_haar_polymer_gap_and_kotecky_preiss_duality`) | Pure outward-rounded interval certification pushing `SU(2)` to `β_c = 0.337` (`ρ_hi = 0.995105`, fail `0.338` at `1.005385`) and `SU(3)` to `β_c = 0.633` (`ρ_hi = 0.999211`, fail `0.634` at `1.004356`), strictly above `v2.17.0` (`0.336` and `0.632`) | Certified strong-coupling uniqueness terminates honestly at `0.337` (`SU(2)`) and `0.633` (`SU(3)`) |
 | Continuous-BZ local Feynman-gauge and curved `A_bg ≠ 0` coercivity (`thm_ymwc_curved_background_covariant_hessian_weyl_floor`) | Pure-interval 100% `B_true(D₄)` certification `c_inf(0) = 2.55` (`γ = 8`, `784,372` boxes) and `2.95` (`γ = 16`, `1,286,704` boxes), uniform-in-volume curved floor `c_inf(δ_bg) > 0` for all `L = 2^m` up to `δ_bg = 0.025`, and live `L = 4` non-Abelian `SU(2)`/`SU(3)` Lanczos cross-checks | Certifies the single-step small-field covariant fluctuation Hessian and does not yet close multi-scale curved-background non-Abelian Balaban RG iteration across infinitely many scales |
 | Exact all-orders unitary-isometry Duhamel `F₁`-absorption (`thm_ymwc_exact_unitary_duhamel_f1_absorption_and_beta_uv_compression`) | Exact Lie-group norm bound `‖e^X e^Y − e^{X+Y}‖_K ≤ ‖X‖_K ‖Y‖_K` to all orders with zero `k ≥ 3` BCH remainder, compressing `SU(2)` `β_UV` to `590 / 319` (`γ = 8`) and `544 / 295` (`γ = 16`), and `SU(3)` `β_UV` to `989 / 549` (`γ = 8`) and `913 / 510` (`γ = 16`) | Applies strictly inside the small-field domain (`‖A_e‖_K ≤ δ_*`) and leaves the large-field/small-field crossover window open |
-| Live `L = 4, 6, 8` Wilson-flow step-scaling (`thm_ymwc_two_loop_asymptotic_freedom_step_scaling_shift`, `thm_ymwc_compressed_window_and_clay_millennium_tier_c_honesty`) | Exact 2-loop asymptotic-freedom shift `Δβ(a → 2a) = −2 N b₀ ln 2 − 2 N² b₁ ln 2 / β < 0`, zero RK3 monotonicity violations across `L = 4, 6, 8`, and live step-scaling shift matching 2-loop sign and magnitude | Finite-volume numerical evidence does not constitute an analytic continuum limit (`a → 0+`) or a proof of the Clay Millennium 4D continuum Yang-Mills mass gap problem |
+| Live `L = 4, 6, 8` Wilson-flow step-scaling (`thm_ymwc_two_loop_asymptotic_freedom_step_scaling_shift`, `thm_ymwc_compressed_window_and_continuum_gap_tier_c_honesty`) | Exact 2-loop asymptotic-freedom shift `Δβ(a → 2a) = −2 N b₀ ln 2 − 2 N² b₁ ln 2 / β < 0`, zero RK3 monotonicity violations across `L = 4, 6, 8`, and live step-scaling shift matching 2-loop sign and magnitude | Finite-volume numerical evidence does not constitute an analytic continuum limit (`a → 0+`) or a proof of the Clay Millennium 4D continuum Yang-Mills mass gap problem |
 
 ## Strong-Coupling Compression Past `v2.17.0`
 
@@ -133,14 +133,14 @@ On the exact cubic-parity 4D `D₄` torus `D₄ / (L ℤ)⁴` (`L⁴ / 2` sites,
 | `4` | `128 / 4,096` | `1.50` | `0.5973 ± 0.0014` | `0.00` | `0.0998 ± 0.0005` | `0.0804 ± 0.0006` | `0` |
 | `4` | `128 / 4,096` | `1.65` | `0.6453 ± 0.0009` | `0.78` | `0.1291 ± 0.0010` | `0.0613 ± 0.0004` | `0` |
 | `4` | `128 / 4,096` | `1.80` | `0.6807 ± 0.0008` | `1.71` | `0.1809 ± 0.0033` | `0.0499 ± 0.0003` | `0` |
-| `6` | `648 / 20,736` | `1.45` | `0.5754 ± 0.0013` | `0.20` | `0.0916 ± 0.0004` | `0.1237 ± 0.0025` | `0` |
-| `6` | `648 / 20,736` | `1.60` | `0.6298 ± 0.0004` | `PENDING_L6_160` | `0.1170 ± 0.0004` | `0.0794 ± 0.0007` | `0` |
-| `6` | `648 / 20,736` | `1.75` | `0.6690 ± 0.0005` | `0.22` | `0.1527 ± 0.0012` | `0.0625 ± 0.0006` | `0` |
-| `8` | `2,048 / 65,536` | `1.55` | `0.6137 ± 0.0005` | `1.53` | `0.1072 ± 0.0004` | `0.0892 ± 0.0017` | `0` |
-| `8` | `2,048 / 65,536` | `1.70` | `0.6565 ± 0.0003` | `0.21` | `0.1381 ± 0.0004` | `0.0626 ± 0.0009` | `0` |
-| `8` | `2,048 / 65,536` | `1.85` | `0.6896 ± 0.0003` | `0.60` | `0.1928 ± 0.0024` | `0.0538 ± 0.0019` | `0` |
+| `6` | `648 / 20,736` | `1.45` | `0.5768 ± 0.0006` | `0.70` | `0.0918 ± 0.0002` | `0.1197 ± 0.0013` | `0` |
+| `6` | `648 / 20,736` | `1.60` | `0.6294 ± 0.0005` | `1.71` | `0.1164 ± 0.0005` | `0.0806 ± 0.0008` | `0` |
+| `6` | `648 / 20,736` | `1.75` | `0.6689 ± 0.0004` | `0.94` | `0.1544 ± 0.0010` | `0.0615 ± 0.0005` | `0` |
+| `8` | `2,048 / 65,536` | `1.55` | `0.6132 ± 0.0004` | `1.28` | `0.1069 ± 0.0003` | `0.0896 ± 0.0012` | `0` |
+| `8` | `2,048 / 65,536` | `1.70` | `0.6565 ± 0.0003` | `0.10` | `0.1381 ± 0.0004` | `0.0626 ± 0.0007` | `0` |
+| `8` | `2,048 / 65,536` | `1.85` | `0.6896 ± 0.0003` | `0.36` | `0.1940 ± 0.0023` | `0.0520 ± 0.0016` | `0` |
 
-Matching the fine `L = 8` gradient-flow coupling `Φ(8, β = 1.85)` against the coarse `L = 4` curve yields the live coarsening shift `Δβ_live(L = 8 → L = 4)` with negative sign and matching order of magnitude relative to exact 2-loop asymptotic freedom on 4D `D₄` (`Δβ_{2-loop} = −2 N b₀ ln 2 − 2 N² b₁ ln 2 / β = −0.1342`, `Δβ_{1-loop} = −0.1288`).
+Matching the fine `L = 8` gradient-flow coupling `Φ(8, β = 1.85) = 0.0520 ± 0.0016` against the coarse `L = 4` curve yields matched coarse coupling `β_4 = 1.7724` and live coarsening shift `Δβ_live(L = 8 → L = 4) = −0.0776`, matching the negative sign and order of magnitude (`0.58×` ratio, with finite-volume lattice artifacts expected at `L = 4` vs `L = 8`) of exact 2-loop asymptotic freedom on 4D `D₄` (`Δβ_{2-loop} = −2 N b₀ ln 2 − 2 N² b₁ ln 2 / β = −0.1342`, `Δβ_{1-loop} = −0.1288`). Every point across `L = 4`, `L = 6`, and `L = 8` is thermalized within `max hc_σ = 2.00` with `0` RK3 monotonicity violations.
 
 ## Compressed Open Crossover Windows and Lean Formalization
 
@@ -155,4 +155,4 @@ All five constructive public headline theorems compile in `code/proof/Vibe/YMWin
 2. `Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_curved_background_covariant_hessian_weyl_floor`
 3. `Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_exact_unitary_duhamel_f1_absorption_and_beta_uv_compression`
 4. `Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_two_loop_asymptotic_freedom_step_scaling_shift`
-5. `Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_compressed_window_and_clay_millennium_tier_c_honesty`
+5. `Vibe.YMWindowCompressionAndCurvedABgBalaban.thm_ymwc_compressed_window_and_continuum_gap_tier_c_honesty`

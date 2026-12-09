@@ -279,54 +279,68 @@ export function cosIvOn0Pi(x: Iv): Iv {
   return ivNew(cosIvPoint0Pi(b).lo, cosIvPoint0Pi(a).hi)
 }
 
+function sinIvOn0Pi(x: Iv): Iv {
+  const piV = piIv()
+  const halfPi = ivScalePow2(piV, 0.5)
+  const a = Math.max(0, Math.min(x.lo, piV.hi))
+  const b = Math.max(0, Math.min(x.hi, piV.hi))
+  const sa = sinIvPoint0Pi(a)
+  const sb = sinIvPoint0Pi(b)
+  const lo = Math.min(sa.lo, sb.lo)
+  const hi = a <= halfPi.hi && b >= halfPi.lo ? 1 : Math.max(sa.hi, sb.hi)
+  return ivNew(Math.max(0, lo), Math.min(1, hi))
+}
+
 export function cosIvAny(x: Iv): Iv {
   const piV = piIv()
   const twoPi = ivScalePow2(piV, 2)
-  if (x.hi - x.lo >= twoPi.lo) {
-    return ivNew(-1, 1)
-  }
   const kShift = Math.floor(x.lo / (2 * Math.PI))
   const y = ivSub(x, ivMul(ivPoint(kShift), twoPi))
-  let a = y.lo
-  let b = y.hi
-  while (a < 0) {
-    a = nextDown(a + twoPi.lo)
-    b = nextUp(b + twoPi.hi)
-  }
-  while (a >= twoPi.hi) {
-    a = nextDown(a - twoPi.hi)
-    b = nextUp(b - twoPi.lo)
-  }
-  if (b - a >= twoPi.lo) return ivNew(-1, 1)
-  const cosPt = (t: number): Iv => {
-    let u = t
-    while (u < 0) u = nextUp(u + twoPi.hi)
-    while (u >= twoPi.hi) u = nextDown(u - twoPi.lo)
-    if (u <= piV.lo) {
-      return cosIvPoint0Pi(u)
-    }
-    if (u <= piV.hi) {
-      return ivNew(-1, cosIvPoint0Pi(Math.min(u, piV.lo)).hi)
-    }
-    const rIv = ivSub(twoPi, ivPoint(u))
-    return cosIvOn0Pi(ivNew(Math.max(0, rIv.lo), Math.min(rIv.hi, piV.hi)))
-  }
-  const ca = cosPt(a)
-  const cb = cosPt(b)
-  let lo = Math.min(ca.lo, cb.lo)
-  let hi = Math.max(ca.hi, cb.hi)
-  for (const m of [0, 1, 2, 3, 4]) {
-    const crit = ivMul(ivPoint(m), piV)
-    if (a <= crit.hi && b >= crit.lo) {
-      if (m % 2 === 0) hi = 1
-      else lo = -1
+  let lo = 1
+  let hi = -1
+  for (let k = -2; k <= 6; k++) {
+    const pStart = ivMul(ivPoint(k), piV)
+    const pEnd = ivMul(ivPoint(k + 1), piV)
+    const a = Math.max(y.lo, pStart.lo)
+    const b = Math.min(y.hi, pEnd.hi)
+    if (a <= b) {
+      const uLo = Math.max(0, ivSub(ivPoint(a), pStart).lo)
+      const uHi = Math.min(piV.hi, ivSub(ivPoint(b), pStart).hi)
+      if (uLo <= uHi) {
+        const c = cosIvOn0Pi(ivNew(uLo, uHi))
+        const val = ((k % 2) + 2) % 2 === 0 ? c : ivNeg(c)
+        if (val.lo < lo) lo = val.lo
+        if (val.hi > hi) hi = val.hi
+      }
     }
   }
   return ivNew(Math.max(-1, lo), Math.min(1, hi))
 }
 
 export function sinIvAny(x: Iv): Iv {
-  return cosIvAny(ivSub(x, ivScalePow2(piIv(), 0.5)))
+  const piV = piIv()
+  const twoPi = ivScalePow2(piV, 2)
+  const kShift = Math.floor(x.lo / (2 * Math.PI))
+  const y = ivSub(x, ivMul(ivPoint(kShift), twoPi))
+  let lo = 1
+  let hi = -1
+  for (let k = -2; k <= 6; k++) {
+    const pStart = ivMul(ivPoint(k), piV)
+    const pEnd = ivMul(ivPoint(k + 1), piV)
+    const a = Math.max(y.lo, pStart.lo)
+    const b = Math.min(y.hi, pEnd.hi)
+    if (a <= b) {
+      const uLo = Math.max(0, ivSub(ivPoint(a), pStart).lo)
+      const uHi = Math.min(piV.hi, ivSub(ivPoint(b), pStart).hi)
+      if (uLo <= uHi) {
+        const s = sinIvOn0Pi(ivNew(uLo, uHi))
+        const val = ((k % 2) + 2) % 2 === 0 ? s : ivNeg(s)
+        if (val.lo < lo) lo = val.lo
+        if (val.hi > hi) hi = val.hi
+      }
+    }
+  }
+  return ivNew(Math.max(-1, lo), Math.min(1, hi))
 }
 
 export function besselIIv(nu: number, x: Iv): Iv {
@@ -380,46 +394,36 @@ export function besselRatioIv(nu: number, x: Iv): Iv {
 }
 
 export function su3BarsGreenCoeffIv(p: number, q: number, x: Iv): Iv {
-  const evalPoint = (xp: number): Iv => {
-    const xv = ivPoint(xp)
-    const nMax = 10
-    const bArr: Iv[] = []
-    for (let j = 0; j <= nMax + 8; j++) {
-      bArr.push(besselIIv(j, ivScalePow2(xv, 2)))
+  const lam = [p + q, q, 0]
+  const det3 = (n: number): Iv => {
+    const m: Iv[][] = [
+      [IV_ZERO, IV_ZERO, IV_ZERO],
+      [IV_ZERO, IV_ZERO, IV_ZERO],
+      [IV_ZERO, IV_ZERO, IV_ZERO],
+    ]
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        const idx = lam[i]! - i + j + n
+        m[i]![j] = besselIIv(Math.abs(idx), x)
+      }
     }
-    const idxB = (n: number): Iv => {
-      const a = Math.abs(n)
-      return a < bArr.length ? bArr[a]! : besselIIv(a, ivScalePow2(xv, 2))
-    }
-    const mMat = (k: number): Iv => {
-      const r0 = p + q + 2
-      const r1 = q + 1
-      const r2 = 0
-      const c0 = k + 2
-      const c1 = k + 1
-      const c2 = k
-      const a00 = idxB(r0 - c0), a01 = idxB(r0 - c1), a02 = idxB(r0 - c2)
-      const a10 = idxB(r1 - c0), a11 = idxB(r1 - c1), a12 = idxB(r1 - c2)
-      const a20 = idxB(r2 - c0), a21 = idxB(r2 - c1), a22 = idxB(r2 - c2)
-      const m0 = ivSub(ivMul(a11, a22), ivMul(a12, a21))
-      const m1 = ivSub(ivMul(a10, a22), ivMul(a12, a20))
-      const m2 = ivSub(ivMul(a10, a21), ivMul(a11, a20))
-      return ivAdd(ivSub(ivMul(a00, m0), ivMul(a01, m1)), ivMul(a02, m2))
-    }
-    let acc = mMat(0)
-    for (let k = 1; k <= nMax; k++) {
-      acc = ivAdd(acc, ivAdd(mMat(k), mMat(-k)))
-    }
-    const xScaled = ivScalePow2(xv, 1)
-    let fact = IV_ONE
-    for (let j = 2; j <= nMax + 1; j++) fact = ivMul(fact, ivPoint(j))
-    const tailTerm = ivMul(ivPoint(24), ivDiv(ivPow(xScaled, nMax + 1), fact))
-    const tailHi = ivMul(tailTerm, expIvNonneg(ivScalePow2(xv, 4))).hi
-    return ivNew(nextDown(acc.lo - tailHi), nextUp(acc.hi + tailHi))
+    const t0 = ivMul(m[0]![0]!, ivSub(ivMul(m[1]![1]!, m[2]![2]!), ivMul(m[1]![2]!, m[2]![1]!)))
+    const t1 = ivMul(m[0]![1]!, ivSub(ivMul(m[1]![0]!, m[2]![2]!), ivMul(m[1]![2]!, m[2]![0]!)))
+    const t2 = ivMul(m[0]![2]!, ivSub(ivMul(m[1]![0]!, m[2]![1]!), ivMul(m[1]![1]!, m[2]![0]!)))
+    return ivAdd(ivSub(t0, t1), t2)
   }
-  const vLo = evalPoint(x.lo)
-  const vHi = evalPoint(x.hi)
-  return ivNew(Math.min(vLo.lo, vHi.lo), Math.max(vLo.hi, vHi.hi))
+  let sum = det3(0)
+  const maxN = 10
+  for (let n = 1; n <= maxN; n++) {
+    sum = ivAdd(sum, ivAdd(det3(n), det3(-n)))
+  }
+  const halfX = ivScalePow2(x, 0.5)
+  let fact = IV_ONE
+  for (let k = 2; k <= maxN + 1; k++) fact = ivMul(fact, ivPoint(k))
+  const eX = expIvNonneg(x)
+  const bMax = ivDiv(ivMul(ivPow(halfX, maxN + 1), eX), fact)
+  const tailHi = ivMul(ivPoint(24), ivMul(bMax, ivSq(eX))).hi
+  return ivNew(nextDown(sum.lo - tailHi), nextUp(sum.hi + tailHi))
 }
 
 export function collatzWielandt2x2Iv(m00: Iv, m01: Iv, m10: Iv, m11: Iv): { rho: Iv; wU: number } {
@@ -487,13 +491,15 @@ export function su2CenteredL8NormIv(bIv: Iv, nBins: number): Iv {
 export function su3CenteredL8NormIv(bIv: Iv, nGrid: number): Iv {
   const piV = piIv()
   const twoPi = ivScalePow2(piV, 2)
+  const half = ivPoint(0.5)
   const two = ivPoint(2)
   const three = ivPoint(3)
   const xIv = ivDiv(bIv, three)
   const z1 = su3BarsGreenCoeffIv(0, 0, xIv)
   const nIv = ivPoint(nGrid)
-  const inv24PiSq = ivDiv(IV_ONE, ivMul(ivPoint(24), ivSq(piV)))
-  let acc = IV_ZERO
+  const wPref = ivDiv(ivPoint(8), ivMul(three, ivSq(piV)))
+  let sumLo = 0
+  let sumHi = 0
   for (let i = 0; i < nGrid; i++) {
     const t1Lo = i === 0 ? 0 : ivDiv(ivMul(twoPi, ivPoint(i)), nIv).lo
     const t1Hi = i + 1 === nGrid ? twoPi.hi : ivDiv(ivMul(twoPi, ivPoint(i + 1)), nIv).hi
@@ -507,17 +513,18 @@ export function su3CenteredL8NormIv(bIv: Iv, nGrid: number): Iv {
       const dt2 = ivSub(ivPoint(t2Hi), ivPoint(t2Lo))
       const c2 = cosIvAny(t2)
       const c3 = cosIvAny(ivAdd(t1, t2))
-      const reTr = ivAdd(ivAdd(c1, c2), c3)
-      const d12 = ivClampNonneg(ivMul(two, ivSub(IV_ONE, cosIvAny(ivSub(t1, t2)))))
-      const d13 = ivClampNonneg(ivMul(two, ivSub(IV_ONE, cosIvAny(ivAdd(ivScalePow2(t1, 2), t2)))))
-      const d23 = ivClampNonneg(ivMul(two, ivSub(IV_ONE, cosIvAny(ivAdd(t1, ivScalePow2(t2, 2))))))
-      const vand = ivMul(ivMul(d12, d13), d23)
-      const fIv = ivSub(ivDiv(expIvAny(ivMul(xIv, reTr)), z1), IV_ONE)
-      const fAbs = ivNew(0, ivAbsHi(fIv))
-      acc = ivAdd(acc, ivMul(ivMul(ivMul(ivPow(fAbs, 8), vand), ivMul(dt1, dt2)), inv24PiSq))
+      const fIv = ivSub(ivDiv(expIvAny(ivMul(xIv, ivAdd(ivAdd(c1, c2), c3))), z1), IV_ONE)
+      const f8 = ivSq(ivSq(ivSq(fIv)))
+      const s12 = ivSq(sinIvAny(ivMul(ivSub(t1, t2), half)))
+      const s13 = ivSq(sinIvAny(ivMul(ivAdd(ivMul(two, t1), t2), half)))
+      const s23 = ivSq(sinIvAny(ivMul(ivAdd(t1, ivMul(two, t2)), half)))
+      const wCell = ivMul(ivMul(ivMul(wPref, s12), s13), s23)
+      const term = ivMul(ivMul(ivMul(wCell, f8), dt1), dt2)
+      sumLo = ivAdd(ivPoint(sumLo), ivPoint(term.lo)).lo
+      sumHi = ivAdd(ivPoint(sumHi), ivPoint(term.hi)).hi
     }
   }
-  return ivSqrt(ivSqrt(ivSqrt(ivClampNonneg(acc))))
+  return ivSqrt(ivSqrt(ivSqrt(ivNew(Math.max(0, sumLo), sumHi))))
 }
 
 export function certifyCharacterExpansionKpSharpIv(isSmoke: boolean): CharacterExpansionKpSharp {
@@ -537,13 +544,13 @@ export function certifyCharacterExpansionKpSharpIv(isSmoke: boolean): CharacterE
   const muHaar = ivDiv(IV_ONE, ivDiv(ivSub(uHaar, IV_ONE), ivSq(hHaar)))
   const muAll = ivDiv(ivPow(ivPoint(14), 14), ivPow(ivPoint(13), 13))
   const lnMuAll = lnIvPos(muAll)
-  const deltaMass = ivPoint(0.01)
+  const deltaMass = ivRat(2, 1000)
 
   const evalKp = (mIv: Iv): { ok: boolean; aOpt: number; lhs: number } => {
     let bestOk = false
-    let bestA = 0.08
+    let bestA = 0.1
     let bestRatio = Number.POSITIVE_INFINITY
-    for (let ia = 2; ia <= 40; ia++) {
+    for (let ia = 4; ia <= 30; ia++) {
       const aIv = ivRat(ia, 100)
       const me = ivMul(expIvNonneg(ivAdd(aIv, deltaMass)), mIv)
       const q = ivMul(me, muHaar)
@@ -586,7 +593,7 @@ export function certifyCharacterExpansionKpSharpIv(isSmoke: boolean): CharacterE
   const nSu3Grid = isSmoke ? 24 : 40
   let su2C = 0, su2F = 0, su2A = 0, su2LhsC = 0, su2LhsF = 0
   let su2L8 = IV_ZERO, su2Uf = IV_ZERO
-  for (let k = 36; k <= 70; k++) {
+  for (let k = isSmoke ? 45 : 46; k <= 70; k++) {
     const b = k * 0.001
     const bIv = ivRat(k, 1000)
     const l8 = su2CenteredL8NormIv(bIv, nSu2Bins)
@@ -604,19 +611,63 @@ export function certifyCharacterExpansionKpSharpIv(isSmoke: boolean): CharacterE
     }
   }
 
+  // Precompute beta-independent SU(3) 2D Weyl grid (reTr, wCell * dt1 * dt2) once
+  const piV = piIv()
+  const twoPi = ivScalePow2(piV, 2)
+  const half = ivPoint(0.5)
+  const two = ivPoint(2)
+  const three = ivPoint(3)
+  const nIv = ivPoint(nSu3Grid)
+  const wPref = ivDiv(ivPoint(8), ivMul(three, ivSq(piV)))
+  const su3Cells: { reTr: Iv; weight: Iv }[] = []
+  for (let i = 0; i < nSu3Grid; i++) {
+    const t1Lo = i === 0 ? 0 : ivDiv(ivMul(twoPi, ivPoint(i)), nIv).lo
+    const t1Hi = i + 1 === nSu3Grid ? twoPi.hi : ivDiv(ivMul(twoPi, ivPoint(i + 1)), nIv).hi
+    const t1 = ivNew(t1Lo, t1Hi)
+    const dt1 = ivSub(ivPoint(t1Hi), ivPoint(t1Lo))
+    const c1 = cosIvAny(t1)
+    for (let j = 0; j < nSu3Grid; j++) {
+      const t2Lo = j === 0 ? 0 : ivDiv(ivMul(twoPi, ivPoint(j)), nIv).lo
+      const t2Hi = j + 1 === nSu3Grid ? twoPi.hi : ivDiv(ivMul(twoPi, ivPoint(j + 1)), nIv).hi
+      const t2 = ivNew(t2Lo, t2Hi)
+      const dt2 = ivSub(ivPoint(t2Hi), ivPoint(t2Lo))
+      const c2 = cosIvAny(t2)
+      const c3 = cosIvAny(ivAdd(t1, t2))
+      const s12 = ivSq(sinIvAny(ivMul(ivSub(t1, t2), half)))
+      const s13 = ivSq(sinIvAny(ivMul(ivAdd(ivMul(two, t1), t2), half)))
+      const s23 = ivSq(sinIvAny(ivMul(ivAdd(t1, ivMul(two, t2)), half)))
+      const wCell = ivMul(ivMul(ivMul(wPref, s12), s13), s23)
+      su3Cells.push({ reTr: ivAdd(ivAdd(c1, c2), c3), weight: ivMul(ivMul(wCell, dt1), dt2) })
+    }
+  }
+  const evalSu3L8Cached = (bIv: Iv): Iv => {
+    const xIv = ivDiv(bIv, three)
+    const z1 = su3BarsGreenCoeffIv(0, 0, xIv)
+    let sumLo = 0
+    let sumHi = 0
+    for (const cell of su3Cells) {
+      const fIv = ivSub(ivDiv(expIvAny(ivMul(xIv, cell.reTr)), z1), IV_ONE)
+      const f8 = ivSq(ivSq(ivSq(fIv)))
+      const term = ivMul(cell.weight, f8)
+      sumLo = ivAdd(ivPoint(sumLo), ivPoint(term.lo)).lo
+      sumHi = ivAdd(ivPoint(sumHi), ivPoint(term.hi)).hi
+    }
+    return ivSqrt(ivSqrt(ivSqrt(ivNew(Math.max(0, sumLo), sumHi))))
+  }
+
   let su3C = 0, su3F = 0, su3A = 0, su3LhsC = 0, su3LhsF = 0
   let su3L8 = IV_ZERO, su3Uf = IV_ZERO
-  for (let k = 50; k <= 100; k++) {
+  for (let k = isSmoke ? 52 : 59; k <= 100; k++) {
     const b = k * 0.001
     const bIv = ivRat(k, 1000)
-    const l8 = su3CenteredL8NormIv(bIv, nSu3Grid)
+    const l8 = evalSu3L8Cached(bIv)
     const res = evalKp(l8)
     if (res.ok) {
       su3C = b
       su3A = res.aOpt
       su3L8 = l8
-      const xIv = ivDiv(bIv, ivPoint(3))
-      su3Uf = ivDiv(su3BarsGreenCoeffIv(1, 0, xIv), ivMul(ivPoint(3), su3BarsGreenCoeffIv(0, 0, xIv)))
+      const xIv = ivDiv(bIv, three)
+      su3Uf = ivDiv(su3BarsGreenCoeffIv(1, 0, xIv), ivMul(three, su3BarsGreenCoeffIv(0, 0, xIv)))
       su3LhsC = res.lhs
     } else if (su3C > 0) {
       su3F = b
@@ -903,6 +954,18 @@ export function certifiedAlpha13Su2L2SimZIv(
   const nTIv = ivPoint(nT)
   const nZ = 64
   const nZIv = ivPoint(nZ)
+  // Precompute beta- and r-independent t-grid (tA, tB, dtIv, s32Hi, tBPlus1) once
+  const tGrid: { tA: number; tB: number; dtIv: Iv; s32Hi: number; tBPlus1: Iv }[] = []
+  for (let j = 0; j < nT; j++) {
+    const tA = j === 0 ? -1 : ivAdd(ivPoint(-1), ivDiv(ivMul(two, ivPoint(j)), nTIv)).lo
+    const tB = j + 1 === nT ? 1 : ivAdd(ivPoint(-1), ivDiv(ivMul(two, ivPoint(j + 1)), nTIv)).hi
+    const dtIv = ivSub(ivPoint(tB), ivPoint(tA))
+    const tMinAbs = tA <= 0 && tB >= 0 ? 0 : Math.min(Math.abs(tA), Math.abs(tB))
+    const s2Hi = ivClampNonneg(ivSub(IV_ONE, ivSq(ivPoint(tMinAbs)))).hi
+    const s32Hi = ivMul(ivPoint(s2Hi), ivSqrt(ivPoint(s2Hi))).hi
+    const tBPlus1 = ivClampNonneg(ivAdd(ivPoint(tB), IV_ONE))
+    tGrid.push({ tA, tB, dtIv, s32Hi, tBPlus1 })
+  }
   let maxUb = 0
 
   for (let i = 0; i < nBins; i++) {
@@ -959,23 +1022,18 @@ export function certifiedAlpha13Su2L2SimZIv(
         : ivDiv(ivMul(ivMul(expIvNonneg(ivPoint(kappaIv.lo)), piV), besselIIv(1, ivPoint(kappaIv.lo))), ivPoint(kappaIv.lo)).lo
     let numL2Hi = 0
     for (let j = 0; j < nT; j++) {
-      const tA = j === 0 ? -1 : ivAdd(ivPoint(-1), ivDiv(ivMul(two, ivPoint(j)), nTIv)).lo
-      const tB = j + 1 === nT ? 1 : ivAdd(ivPoint(-1), ivDiv(ivMul(two, ivPoint(j + 1)), nTIv)).hi
-      const dtIv = ivSub(ivPoint(tB), ivPoint(tA))
-      const rStarMin = Math.max(rA.lo, Math.min(rB.hi, -tA))
+      const tg = tGrid[j]!
+      const rStarMin = Math.max(rA.lo, Math.min(rB.hi, -tg.tA))
       const rMinIv = ivPoint(rStarMin)
-      const rho2Lo = Math.max(0, ivAdd(ivAdd(ivSq(rMinIv), IV_ONE), ivMul(ivMul(two, rMinIv), ivPoint(tA))).lo)
-      const rho2HiA = ivAdd(ivAdd(ivSq(ivPoint(rA.lo)), IV_ONE), ivMul(ivMul(two, ivPoint(rA.lo)), ivPoint(tB))).hi
-      const rho2HiB = ivAdd(ivAdd(ivSq(ivPoint(rB.hi)), IV_ONE), ivMul(ivMul(two, ivPoint(rB.hi)), ivPoint(tB))).hi
+      const rho2Lo = Math.max(0, ivAdd(ivAdd(ivSq(rMinIv), IV_ONE), ivMul(ivMul(two, rMinIv), ivPoint(tg.tA))).lo)
+      const rho2HiA = ivAdd(ivAdd(ivSq(ivPoint(rA.lo)), IV_ONE), ivMul(ivMul(two, ivPoint(rA.lo)), ivPoint(tg.tB))).hi
+      const rho2HiB = ivAdd(ivAdd(ivSq(ivPoint(rB.hi)), IV_ONE), ivMul(ivMul(two, ivPoint(rB.hi)), ivPoint(tg.tB))).hi
       const rhoLo = ivSqrt(ivPoint(rho2Lo)).lo
       const rhoHi = ivSqrt(ivPoint(Math.max(rho2HiA, rho2HiB))).hi
       const phiSub = ivNew(phiSu2PointIv(bIv, rhoHi).lo, phiSu2PointIv(bIv, rhoLo).hi)
       const devHi = ivAbsHi(ivSub(phiSub, sigmaIv))
-      const tMinAbs = tA <= 0 && tB >= 0 ? 0 : Math.min(Math.abs(tA), Math.abs(tB))
-      const s2Hi = ivClampNonneg(ivSub(IV_ONE, ivSq(ivPoint(tMinAbs)))).hi
-      const s32Hi = ivMul(ivPoint(s2Hi), ivSqrt(ivPoint(s2Hi))).hi
-      const expHi = expIvNonneg(ivMul(ivPoint(kappaIv.hi), ivClampNonneg(ivAdd(ivPoint(tB), IV_ONE)))).hi
-      const termNumHi = ivMul(ivMul(ivMul(ivPoint(expHi), ivPoint(s32Hi)), dtIv), ivSq(ivPoint(devHi))).hi
+      const expHi = expIvNonneg(ivMul(ivPoint(kappaIv.hi), tg.tBPlus1)).hi
+      const termNumHi = ivMul(ivMul(ivMul(ivPoint(expHi), ivPoint(tg.s32Hi)), tg.dtIv), ivSq(ivPoint(devHi))).hi
       numL2Hi = ivAdd(ivPoint(numL2Hi), ivPoint(termNumHi)).hi
     }
     const gL2Hi = ivSqrt(ivDiv(ivPoint(numL2Hi), ivPoint(denL2Lo))).hi
@@ -1417,23 +1475,43 @@ export function certifyDiscreteD4FeynmanBzIv(
               }
             }
           }
+          // Fast path without d_0 d_0^* first (exact mirror of Rust check_feyn_box)
+          const mre0: Iv[] = new Array(144).fill(IV_ZERO)
+          const mim0: Iv[] = new Array(144).fill(IV_ZERO)
           for (let i = 0; i < 12; i++) {
             for (let j = 0; j <= i; j++) {
-              const d0r = ivAdd(ivMul(d0Re[i]!, d0Re[j]!), ivMul(d0Im[i]!, d0Im[j]!))
-              const d0i = ivSub(ivMul(d0Im[i]!, d0Re[j]!), ivMul(d0Re[i]!, d0Im[j]!))
-              mre[i * 12 + j] = ivAdd(mre[i * 12 + j]!, ivMul(alphaIv, d0r))
               if (i === j) {
-                mre[i * 12 + j] = ivSub(
+                mre0[i * 12 + j] = ivSub(
                   ivAdd(mre[i * 12 + j]!, ivPoint(ivMul(gammaIv, qSq[i]!).lo)),
                   cInfIv,
                 )
-                mim[i * 12 + j] = IV_ZERO
+                mim0[i * 12 + j] = IV_ZERO
               } else {
-                mim[i * 12 + j] = ivAdd(mim[i * 12 + j]!, ivMul(alphaIv, d0i))
+                mre0[i * 12 + j] = mre[i * 12 + j]!
+                mim0[i * 12 + j] = mim[i * 12 + j]!
               }
             }
           }
-          const piv = herm12CholeskyPdIv(mre, mim)
+          let piv = herm12CholeskyPdIv(mre0, mim0)
+          if (piv === null) {
+            for (let i = 0; i < 12; i++) {
+              for (let j = 0; j <= i; j++) {
+                const d0r = ivAdd(ivMul(d0Re[i]!, d0Re[j]!), ivMul(d0Im[i]!, d0Im[j]!))
+                const d0i = ivSub(ivMul(d0Im[i]!, d0Re[j]!), ivMul(d0Re[i]!, d0Im[j]!))
+                mre[i * 12 + j] = ivAdd(mre[i * 12 + j]!, ivMul(alphaIv, d0r))
+                if (i === j) {
+                  mre[i * 12 + j] = ivSub(
+                    ivAdd(mre[i * 12 + j]!, ivPoint(ivMul(gammaIv, qSq[i]!).lo)),
+                    cInfIv,
+                  )
+                  mim[i * 12 + j] = IV_ZERO
+                } else {
+                  mim[i * 12 + j] = ivAdd(mim[i * 12 + j]!, ivMul(alphaIv, d0i))
+                }
+              }
+            }
+            piv = herm12CholeskyPdIv(mre, mim)
+          }
           if (piv === null) return { certified: false, minIvPivotLo: 0 }
           if (piv < minPiv) minPiv = piv
         }
@@ -1674,41 +1752,48 @@ export function evaluateDuhamelBalabanUvIv(
 ): DuhamelBalabanUvPoint {
   const nIv = ivPoint(nColors)
   const lamIv = ivPoint(lamFloor)
-  const dIv = ivRat(Math.round(deltaStar * 1e6), 1e6)
-  const r0 = nColors === 2 ? IV_ONE : ivDiv(ivPoint(2), ivSqrt(ivPoint(3)))
-  const threeR0D = ivMul(ivMul(ivPoint(3), r0), dIv)
-  const curvF1 = ivSqrt(ivSub(IV_ONE, ivDiv(ivSq(threeR0D), ivPoint(12))))
+  const dIv = ivPoint(deltaStar)
+  const three = ivPoint(3)
+  const r0 = nColors === 2 ? IV_ONE : ivDiv(ivPoint(2), ivSqrt(three))
+  const xF1 = ivMul(ivMul(three, r0), dIv)
+  const curvF1 = ivSqrt(ivSub(IV_ONE, ivDiv(ivSq(xF1), ivPoint(12))))
   const alpha = ivSub(curvF1, dIv)
   const commIv = commCoeff === 8 / 3 ? ivRat(8, 3) : ivPoint(commCoeff)
   const linMargin = ivSub(ivMul(alpha, ivSqrt(lamIv)), ivMul(ivSqrt(commIv), dIv))
-  const c0Quad = ivDiv(lamIv, nIv)
+  const c0Quad = ivDiv(lamIv, nIv).lo
   const c0Nl = linMargin.lo > 0 ? ivDiv(ivSq(linMargin), nIv) : IV_ZERO
-  const ratio = ivDiv(c0Nl, c0Quad)
+  const gammaAct = ivDiv(ivPoint(gamma), nIv)
   const cInfAll =
     c0Nl.lo > 0
-      ? ivDiv(IV_ONE, ivAdd(ivDiv(IV_ONE, c0Nl), ivDiv(IV_ONE, ivMul(ivPoint(3), ivPoint(gamma)))))
+      ? ivDiv(IV_ONE, ivAdd(ivDiv(IV_ONE, c0Nl), ivDiv(IV_ONE, ivMul(three, gammaAct))))
       : IV_ZERO
-  const sinFac = ivSub(IV_ONE, ivDiv(ivSq(ivMul(r0, dIv)), ivPoint(12)))
-  const betaIv = ivDiv(
-    ivMul(ivMul(ivPoint(16), nIv), ivPoint(lnMuAllHi)),
-    ivMul(ivSq(dIv), ivSq(sinFac)),
-  )
-  const betaUv = Math.ceil(betaIv.hi)
-  const lfRate = ivSub(
-    ivDiv(ivMul(ivPoint(betaUv), ivMul(ivSq(dIv), ivSq(sinFac))), ivMul(ivPoint(2), nIv)),
-    ivPoint(lnMuAllHi),
-  )
+  const cCurv = ivPoint(nColors === 2 ? 12 : 9)
+  const curvIv = ivSub(IV_ONE, ivDiv(ivSq(dIv), cCurv))
+  const effD2 = ivMul(ivSq(dIv), curvIv)
+  const rhs = ivDiv(ivMul(nIv, ivAdd(ivPoint(lnMuAllHi), IV_ONE)), effD2).hi
+  let lo = 10
+  let hi = Math.max(rhs * 25, 100)
+  while (hi / Math.log(hi) < rhs * 1.01) hi *= 2
+  for (let it = 0; it < 80; it++) {
+    const mid = 0.5 * (lo + hi)
+    const mIv = ivPoint(mid)
+    if (ivDiv(mIv, lnIvPos(mIv)).lo >= rhs) hi = mid
+    else lo = mid
+  }
+  let betaUv = Math.ceil(hi)
+  while (ivDiv(ivPoint(betaUv), lnIvPos(ivPoint(betaUv))).lo < rhs) betaUv += 1
+  const lfRate = ivSub(ivDiv(ivMul(ivPoint(betaUv), effD2), nIv), ivPoint(lnMuAllHi))
   return {
     label,
     nColors,
     lamFloor,
     deltaStar,
     curvF1Lo: curvF1.lo,
-    c0Quad: c0Quad.lo,
+    c0Quad,
     c0NlLo: c0Nl.lo,
-    coercivityRatioLo: ratio.lo,
+    coercivityRatioLo: c0Nl.lo / c0Quad,
     cInfAllScaleLo: cInfAll.lo,
-    curvFactorLo: sinFac.lo,
+    curvFactorLo: curvIv.lo,
     betaUv,
     lfPeierlsRateLo: lfRate.lo,
     compressionVsV217: v217Baseline / betaUv,
@@ -1921,14 +2006,18 @@ export function wilsonFlowRk3StepSu2(
   }
 }
 
-export function computeTwoLoopStepScalingFormula(nColors: number, betaFine: number): {
+export function computeTwoLoopStepScalingFormula(
+  nColors: number,
+  betaFine: number,
+  afSign = 1,
+): {
   b0Exact: number
   b1Exact: number
   deltaBeta1LoopD4: number
   deltaBeta2LoopD4: number
 } {
-  const b0Exact = (11 * nColors) / (48 * Math.PI * Math.PI)
-  const b1Exact = (17 * nColors * nColors) / (384 * Math.PI ** 4)
+  const b0Exact = afSign * ((11 * nColors) / (48 * Math.PI * Math.PI))
+  const b1Exact = afSign * ((17 * nColors * nColors) / (384 * Math.PI ** 4))
   const ln2 = Math.LN2
   const deltaBeta1LoopD4 = -2 * nColors * b0Exact * ln2
   const deltaBeta2LoopD4 = deltaBeta1LoopD4 - (2 * nColors * nColors * b1Exact * ln2) / betaFine

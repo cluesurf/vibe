@@ -1215,7 +1215,7 @@ fn eval_bdfgh_sector(
     };
     let mut a_b = (lo - 1e-4).max(0.0);
     let mut b_b = (hi + 1e-4).min(1.6);
-    let r_star = if df_r(a_b) <= 0.0 {
+    let r_cand = if df_r(a_b) <= 0.0 {
         a_b
     } else if df_r(b_b) >= 0.0 {
         b_b
@@ -1230,12 +1230,15 @@ fn eval_bdfgh_sector(
         }
         0.5 * (a_b + b_b)
     };
+    let f0_re = sl2c_action_for_g(b, &make_gs(0.0), gamma).re;
+    let fc_re = sl2c_action_for_g(b, &make_gs(r_cand), gamma).re;
+    let r_star = if f0_re >= fc_re - 1e-13 { 0.0 } else { r_cand };
     let gs_star = make_gs(r_star);
     let s_star = sl2c_action_for_g(b, &gs_star, gamma);
 
     // 2. Compute the FULL 24x24 complex Hessian H_v of S_EPRL(g_0..g_3) around gs_star in all 24
     //    SL(2, C)^4 Lie algebra coordinates (theta_a, eta_a), a = 0..4!
-    let eps = 1e-4;
+    let eps = 3e-3;
     let mut h24 = vec![C64::ZERO; 24 * 24];
     let perturb_gs = |idx1: usize, d1: f64, idx2: usize, d2: f64| -> [Mat2C; 5] {
         let mut th = [[0.0; 3]; 4];
@@ -1292,7 +1295,7 @@ fn eval_bdfgh_sector(
     // Exact transverse 23x23 determinant factor: |det H_perp|^{-1/2} = (|det H_24| / |h_rr|)^{-1/2} * ||v||
     // so that (live 1D integral over r ~ (2pi/lam)^{1/2} |h_rr|^{-1/2}) * ((2pi/lam)^{23/2} |det H_perp|^{-1/2})
     // equals (2pi/lam)^{12} |det H_24|^{-1/2} EXACTLY!
-    let det_perp_inv_sqrt = if hessian_det_abs > 1e-30 && h_rr.abs() > 1e-12 {
+    let det_perp_inv_sqrt = if hessian_det_abs > 1e-8 && h_rr.abs() > 1e-12 {
         (h_rr.abs() / hessian_det_abs).sqrt()
     } else {
         1.0
@@ -2005,6 +2008,36 @@ fn interp_periodic_z(vals: &[f64], g: &BssnGrid, z_target: f64) -> f64 {
     w_m1 * vals[im1] + w_0 * vals[i0] + w_p1 * vals[ip1] + w_p2 * vals[ip2]
 }
 
+fn copy_rhs_mirror(
+    rhs: &mut BssnState,
+    p_src: usize,
+    p_dst: usize,
+    s_gxz: f64,
+    s_gx: f64,
+    s_gz: f64,
+) {
+    rhs.phi[p_dst] = rhs.phi[p_src];
+    rhs.gxx[p_dst] = rhs.gxx[p_src];
+    rhs.gxy[p_dst] = rhs.gxy[p_src];
+    rhs.gxz[p_dst] = s_gxz * rhs.gxz[p_src];
+    rhs.gyy[p_dst] = rhs.gyy[p_src];
+    rhs.gyz[p_dst] = s_gxz * rhs.gyz[p_src];
+    rhs.gzz[p_dst] = rhs.gzz[p_src];
+    rhs.tr_k[p_dst] = rhs.tr_k[p_src];
+    rhs.axx[p_dst] = rhs.axx[p_src];
+    rhs.axy[p_dst] = rhs.axy[p_src];
+    rhs.axz[p_dst] = s_gxz * rhs.axz[p_src];
+    rhs.ayy[p_dst] = rhs.ayy[p_src];
+    rhs.ayz[p_dst] = s_gxz * rhs.ayz[p_src];
+    rhs.azz[p_dst] = rhs.azz[p_src];
+    rhs.gx[p_dst] = s_gx * rhs.gx[p_src];
+    rhs.gy[p_dst] = s_gx * rhs.gy[p_src];
+    rhs.gz[p_dst] = s_gz * rhs.gz[p_src];
+    rhs.alpha[p_dst] = rhs.alpha[p_src];
+    rhs.s_phi[p_dst] = rhs.s_phi[p_src];
+    rhs.s_pi[p_dst] = rhs.s_pi[p_src];
+}
+
 fn bssn_rhs_and_extract(
     st: &BssnState,
     g: &BssnGrid,
@@ -2060,13 +2093,17 @@ fn bssn_rhs_and_extract(
     let mut ham_sq = 0.0;
     let mut mom_sq = 0.0;
 
-    for i in 0..l {
+    for i in 0..=mid {
+        let has_mirror_i = i > 0 && i < mid;
+        let i_mir = if has_mirror_i { l - i } else { i };
         let i0 = i * l;
         let ip1 = g.p1[i] * l;
         let im1 = g.m1[i] * l;
         let ip2 = g.p2[i] * l;
         let im2 = g.m2[i] * l;
         for j in 0..l {
+            let j_mir = if j == 0 { 0 } else { l - j };
+            let row_mir_i = (i_mir * l + j_mir) * l;
             let jp1 = g.p1[j];
             let jm1 = g.m1[j];
             let jp2 = g.p2[j];
@@ -2082,7 +2119,11 @@ fn bssn_rhs_and_extract(
             let row_ym2 = (i0 + jm2) * l;
             let inv2h = 0.5 / g.h;
             let inv12h = 1.0 / (12.0 * g.h);
-            for k in 0..l {
+            let is_axis_line = want_ext && i == mid && j == mid;
+            let k_limit = if is_axis_line { l - 1 } else { mid };
+            for k in 0..=k_limit {
+                let has_mirror_k = !is_axis_line && k > 0 && k < mid;
+                let k_mir = if has_mirror_k { l - k } else { k };
                 let kp1 = g.p1[k];
                 let km1 = g.m1[k];
                 let kp2 = g.p2[k];
@@ -2272,47 +2313,63 @@ fn bssn_rhs_and_extract(
                     lap_gxy[p], lap_gyy[p], lap_gyz[p],
                     lap_gxz[p], lap_gyz[p], lap_gzz[p],
                 ];
+                let dg00 = ginv[0] - 1.0;
+                let dg11 = ginv[4] - 1.0;
+                let dg22 = ginv[8] - 1.0;
+                let g01v = ginv[1];
+                let g02v = ginv[2];
+                let g12v = ginv[5];
+                let mut gam_mix = [0.0; 27];
+                for c in 0..3 {
+                    let c9 = c * 9;
+                    for a in 0..3 {
+                        let ca = c9 + a * 3;
+                        let u0 = chris_up[c9 + a];
+                        let u1 = chris_up[c9 + 3 + a];
+                        let u2 = chris_up[c9 + 6 + a];
+                        gam_mix[ca] = ginv[0] * u0 + ginv[3] * u1 + ginv[6] * u2;
+                        gam_mix[ca + 1] = ginv[1] * u0 + ginv[4] * u1 + ginv[7] * u2;
+                        gam_mix[ca + 2] = ginv[2] * u0 + ginv[5] * u1 + ginv[8] * u2;
+                    }
+                }
+                let _ = gam_met;
                 let mut r_tilde = [0.0; 9];
                 for a in 0..3 {
+                    let a3 = a * 3;
                     for b in a..3 {
-                        let ab = a * 3 + b;
+                        let ab = a3 + b;
                         let mut term1 = -0.5 * lap_g[ab];
-                        for m in 0..3 {
-                            for q in 0..3 {
-                                if m == q {
-                                    let dg_mm = ginv[m * 3 + q] - 1.0;
-                                    if dg_mm.abs() > 1e-18 {
-                                        term1 -= 0.5 * dg_mm * d2_pure(g_fields[a][b], g, i, j, k, m, is_d4);
-                                    }
-                                } else {
-                                    let g_mq = ginv[m * 3 + q];
-                                    if g_mq.abs() > 1e-18 {
-                                        let mm = m.min(q);
-                                        let qq = m.max(q);
-                                        term1 -= 0.5 * g_mq * d2_mixed(g_fields[a][b], g, i, j, k, mm, qq, is_d4);
-                                    }
-                                }
-                            }
-                        }
+                        if dg00.abs() > 1e-18 { term1 -= 0.5 * dg00 * d2_pure(g_fields[a][b], g, i, j, k, 0, is_d4); }
+                        if dg11.abs() > 1e-18 { term1 -= 0.5 * dg11 * d2_pure(g_fields[a][b], g, i, j, k, 1, is_d4); }
+                        if dg22.abs() > 1e-18 { term1 -= 0.5 * dg22 * d2_pure(g_fields[a][b], g, i, j, k, 2, is_d4); }
+                        if g01v.abs() > 1e-18 { term1 -= g01v * d2_mixed(g_fields[a][b], g, i, j, k, 0, 1, is_d4); }
+                        if g02v.abs() > 1e-18 { term1 -= g02v * d2_mixed(g_fields[a][b], g, i, j, k, 0, 2, is_d4); }
+                        if g12v.abs() > 1e-18 { term1 -= g12v * d2_mixed(g_fields[a][b], g, i, j, k, 1, 2, is_d4); }
+
                         let mut term2 = 0.0;
                         let mut term3 = 0.0;
                         for m in 0..3 {
                             term2 += 0.5 * (gm[m * 3 + a] * dg_gamma[m * 3 + b] + gm[m * 3 + b] * dg_gamma[m * 3 + a]);
-                            term3 += 0.5 * gam_ev[m] * (chris_dn[(a * 3 + b) * 3 + m] + chris_dn[(b * 3 + a) * 3 + m]);
+                            term3 += 0.5 * gam_ev[m] * (chris_dn[(a3 + b) * 3 + m] + chris_dn[(b * 3 + a) * 3 + m]);
                         }
-                        let _ = gam_met;
                         let mut term4 = 0.0;
-                        for m in 0..3 {
-                            for q in 0..3 {
-                                let gmq = ginv[m * 3 + q];
-                                for c in 0..3 {
-                                    term4 += gmq * (
-                                        chris_up[c * 9 + m * 3 + a] * chris_dn[(b * 3 + c) * 3 + q]
-                                        + chris_up[c * 9 + m * 3 + b] * chris_dn[(a * 3 + c) * 3 + q]
-                                        + chris_up[c * 9 + m * 3 + a] * chris_dn[(c * 3 + b) * 3 + q]
-                                    );
-                                }
-                            }
+                        let b9 = b * 9;
+                        let a9 = a * 9;
+                        for c in 0..3 {
+                            let c9 = c * 9;
+                            let c3 = c * 3;
+                            let ca = c9 + a3;
+                            let cb = c9 + b * 3;
+                            let bc = b9 + c3;
+                            let cb_dn = c9 + b * 3;
+                            let ac = a9 + c3;
+                            term4 +=
+                                gam_mix[ca] * (chris_dn[bc] + chris_dn[cb_dn])
+                                + gam_mix[cb] * chris_dn[ac]
+                                + gam_mix[ca + 1] * (chris_dn[bc + 1] + chris_dn[cb_dn + 1])
+                                + gam_mix[cb + 1] * chris_dn[ac + 1]
+                                + gam_mix[ca + 2] * (chris_dn[bc + 2] + chris_dn[cb_dn + 2])
+                                + gam_mix[cb + 2] * chris_dn[ac + 2];
                         }
                         let rv = term1 + term2 + term3 + term4;
                         r_tilde[ab] = rv;
@@ -2423,7 +2480,17 @@ fn bssn_rhs_and_extract(
                 rhs.s_phi[p] = alpha * spi;
                 rhs.s_pi[p] = alpha * (lap_phys_sphi - m2 * spv + tr_k * spi) + dalpha_dot_dsphi;
 
-                let on_axis = want_ext && i == mid && j == mid;
+                if has_mirror_k {
+                    copy_rhs_mirror(rhs, p, row0 + k_mir, -1.0, 1.0, -1.0);
+                }
+                if has_mirror_i {
+                    copy_rhs_mirror(rhs, p, row_mir_i + k, -1.0, -1.0, 1.0);
+                    if has_mirror_k {
+                        copy_rhs_mirror(rhs, p, row_mir_i + k_mir, 1.0, -1.0, -1.0);
+                    }
+                }
+
+                let on_axis = is_axis_line;
                 if compute_constraints || on_axis {
                     let mut da = [0.0; 27];
                     for dir in 0..3 {
@@ -2434,8 +2501,9 @@ fn bssn_rhs_and_extract(
                         }
                     }
                     if compute_constraints {
+                        let mult = (if has_mirror_i { 2.0 } else { 1.0 }) * (if has_mirror_k { 2.0 } else { 1.0 });
                         let ham = r_scalar + (2.0 / 3.0) * tr_k * tr_k - a_sq - 2.0 * kappa * rho_s;
-                        ham_sq += ham * ham;
+                        ham_sq += mult * ham * ham;
 
                         let mut mom = [0.0; 3];
                         for a in 0..3 {
@@ -2454,7 +2522,7 @@ fn bssn_rhs_and_extract(
                             }
                             mom[a] = div_a - (2.0 / 3.0) * dk[a] - kappa * j_s[a];
                         }
-                        mom_sq += mom[0] * mom[0] + mom[1] * mom[1] + mom[2] * mom[2];
+                        mom_sq += mult * (mom[0] * mom[0] + mom[1] * mom[1] + mom[2] * mom[2]);
                     }
 
                     // Extract full orthonormal-tetrad electric E_{ij} and magnetic B_{ij} along z-axis (i == mid && j == mid)
@@ -3816,16 +3884,16 @@ fn main() {
     let t_end = 4.5;
     let m_scalar = 2.6;
     let (r_box, l_bssn, n_steps) = if is_smoke {
-        (5.2, 16usize, 13usize)
+        (5.2, 20usize, 16usize)
     } else {
-        (5.2, 16usize, 15usize)
+        (5.2, 20usize, 18usize)
     };
 
     let bssn_d4_plus = run_wave_zone_bssn(l_bssn, StencilMode::D4Symanzik, QuadrupoleMode::Plus, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
     let bssn_d4_cross = run_wave_zone_bssn(l_bssn, StencilMode::D4Symanzik, QuadrupoleMode::Cross, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
     let bssn_z3_plus = run_wave_zone_bssn(l_bssn, StencilMode::Z3SecondOrder, QuadrupoleMode::Plus, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
     let bssn_z3_cross = run_wave_zone_bssn(l_bssn, StencilMode::Z3SecondOrder, QuadrupoleMode::Cross, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
-    let bssn_d4_sph = run_wave_zone_bssn(12, StencilMode::D4Symanzik, QuadrupoleMode::Spherical, r_box, r_src, r1_ext, r2_ext, t_end, 12, m_scalar);
+    let bssn_d4_sph = run_wave_zone_bssn(16, StencilMode::D4Symanzik, QuadrupoleMode::Spherical, r_box, r_src, r1_ext, r2_ext, t_end, 14, m_scalar);
 
     // ---------- PART 3 ----------
     let eps_list: &[f64] = if is_smoke {

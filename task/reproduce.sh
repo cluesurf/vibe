@@ -205,6 +205,13 @@ DEFAULT_RUST_CRATES=(
   "renormalized-u-star-ttn-rust"
   "poly-dist-qldpc-loopy-kms-rust"
   "intracranial-ecog-eeg-rust"
+  "expander-qldpc-nonabelian-quotients-rust"
+  "lattice-pi4-witten-4d-smg-rust"
+  "live-sl2c-eprl-wave-bssn-rust"
+  "modular-ads-ds-uplift-2t-flavor-rust"
+  "many-body-ttn-3d-atoms-rust"
+  "ym-window-curved-abg-rust"
+  "dynamical-4d-self-lorentz-ccep-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -232,8 +239,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 177
-                 zero-dependency Rust crates (175 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 184
+                 zero-dependency Rust crates (182 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

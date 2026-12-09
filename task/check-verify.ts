@@ -339,6 +339,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/renormalized-u-star-ttn-and-multiscale-atoms.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/expander-qldpc-and-nonabelian-3434-quotients.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/lattice-pi4-witten-and-4d-chiral-smg.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/modular-ads-ds-uplift-and-2t-joint-flavor.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/many-body-tensor-product-ttn-and-3d-atoms.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/ym-window-compression-and-curved-abg-balaban.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/dynamical-4d-self-spontaneous-lorentz-and-ccep.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
