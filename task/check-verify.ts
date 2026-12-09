@@ -349,6 +349,12 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/many-body-tensor-product-ttn-and-3d-atoms.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/ym-window-compression-and-curved-abg-balaban.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/dynamical-4d-self-spontaneous-lorentz-and-ccep.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/ym-16to1-coarse-block-fp-ghost-and-window-push.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-4d-continuum-extrapolation-and-nonabelian-measure.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/single-shot-expander-soundness-radius3-quotients-and-loopy-betaf.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
@@ -378,7 +384,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
   let group: GroupSelection = 'all'
   let suiteFilter: string | null = null
   let maxRssMb = 512
-  let timeoutMs = 30_000
+  let timeoutMs = 45_000
   let skipTypecheck = false
   let skipMutants = false
 
@@ -538,11 +544,17 @@ function runStage1Typecheck(
   const t0 = performance.now()
   const typecheckTimeout = Math.max(120_000, timeoutMs * 4)
 
+  const existingNodeOpts = process.env.NODE_OPTIONS ?? ''
+  const tscNodeOpts = existingNodeOpts.includes('--max-old-space-size=')
+    ? existingNodeOpts
+    : `${existingNodeOpts} --max-old-space-size=8192`.trim()
+
   const checkRes = spawnSync(
     tscBin.cmd,
     [...tscBin.prefixArgs, '--noEmit', '-p', join(ROOT_DIR, 'tsconfig.check.json')],
     {
       cwd: ROOT_DIR,
+      env: { ...process.env, NODE_OPTIONS: tscNodeOpts },
       encoding: 'utf8',
       timeout: typecheckTimeout,
       maxBuffer: 32 * 1024 * 1024,

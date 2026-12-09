@@ -408,6 +408,12 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.ManyBodyTensorProductTTNAnd3DAtoms',
   'Vibe.YMWindowCompressionAndCurvedABgBalaban',
   'Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP',
+  'Vibe.YM16To1CoarseBlockFPGhostAndWindowPush',
+  'Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap',
+  'Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure',
+  'Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF',
+  'Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking',
+  'Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

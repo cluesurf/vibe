@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.19.0",
+  "version": "2.20.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -258,6 +258,30 @@
     "./physics/dynamical-4d-self-spontaneous-lorentz-and-ccep": {
       "types": "./host/code/physics/dynamical-4d-self-spontaneous-lorentz-and-ccep.d.ts",
       "import": "./host/code/physics/dynamical-4d-self-spontaneous-lorentz-and-ccep.js"
+    },
+    "./physics/ym-16to1-coarse-block-fp-ghost-and-window-push": {
+      "types": "./host/code/physics/ym-16to1-coarse-block-fp-ghost-and-window-push.d.ts",
+      "import": "./host/code/physics/ym-16to1-coarse-block-fp-ghost-and-window-push.js"
+    },
+    "./physics/full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap": {
+      "types": "./host/code/physics/full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap.d.ts",
+      "import": "./host/code/physics/full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap.js"
+    },
+    "./physics/chiral-4d-continuum-extrapolation-and-nonabelian-measure": {
+      "types": "./host/code/physics/chiral-4d-continuum-extrapolation-and-nonabelian-measure.d.ts",
+      "import": "./host/code/physics/chiral-4d-continuum-extrapolation-and-nonabelian-measure.js"
+    },
+    "./physics/single-shot-expander-soundness-radius3-quotients-and-loopy-betaf": {
+      "types": "./host/code/physics/single-shot-expander-soundness-radius3-quotients-and-loopy-betaf.d.ts",
+      "import": "./host/code/physics/single-shot-expander-soundness-radius3-quotients-and-loopy-betaf.js"
+    },
+    "./physics/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking": {
+      "types": "./host/code/physics/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.d.ts",
+      "import": "./host/code/physics/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.js"
+    },
+    "./physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit": {
+      "types": "./host/code/physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.d.ts",
+      "import": "./host/code/physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.js"
     }
   },
   "files": [
@@ -270,8 +294,8 @@
   ],
   "type": "module",
   "scripts": {
-    "make": "rm -rf host && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json --resolve-full-paths",
-    "test": "npx tsc --noEmit -p tsconfig.check.json && npx tsx --no-warnings=ExperimentalWarning test/universe.ts && npx tsx --no-warnings=ExperimentalWarning test/conformance.ts",
+    "make": "rm -rf host && NODE_OPTIONS=--max-old-space-size=8192 tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json --resolve-full-paths",
+    "test": "NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit -p tsconfig.check.json && npx tsx --no-warnings=ExperimentalWarning test/universe.ts && npx tsx --no-warnings=ExperimentalWarning test/conformance.ts",
     "test:archive": "npx tsx --no-warnings=ExperimentalWarning test/run.ts",
     "check:labels": "npx tsx --no-warnings=ExperimentalWarning task/check-labels.ts",
     "check:constants": "npx tsx --no-warnings=ExperimentalWarning task/check-constants.ts",
@@ -293,7 +317,7 @@
     "check:paper-dag": "tsx --tsconfig tsconfig.json task/check-paper-dag.ts",
     "check:layers": "npx tsx --no-warnings=ExperimentalWarning task/check-layers.ts",
     "check:model-table": "npx tsx --no-warnings=ExperimentalWarning task/check-model-table.ts",
-    "check:verify": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=all",
+    "check:verify": "NODE_OPTIONS=--max-old-space-size=8192 npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=all",
     "check:oracles": "npx tsx --no-warnings=ExperimentalWarning test/verify/external-oracle-cross-check.ts --require-live-oracles",
     "check:verify:universality": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=universality",
     "check:verify:sm": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=standard-model",
