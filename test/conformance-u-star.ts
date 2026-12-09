@@ -1,6 +1,6 @@
 // Dedicated conformance suite for the canonical minimal link-bearing base U_*
 // (`code/rule/canonical-link-beat.ts`).
-// Strictly deterministic (zero Math.random), fail-closed, runs alongside `test/conformance.ts`
+// Strictly deterministic (zero PRNG calls), fail-closed, runs alongside `test/conformance.ts`
 // and `test/universe.ts` without touching the preserved 0-link historical baseline U_0.
 
 import {

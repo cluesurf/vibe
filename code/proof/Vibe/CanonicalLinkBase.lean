@@ -130,14 +130,15 @@ private theorem clb_spinSign_tri_gauge_inv :
         (clbSpinEdgeGauge g2 g0 s2) = xor (xor s0 s1) s2 := by
   decide
 
-/-- Headline Theorem 1 (`2T` Spinor-Sign `{±1}` Link Resolution vs 0-Link `3^k` Odd Obstruction):
-    (a) For every `k : ℕ`, `3^k` is odd and `det(-I_{3^k}) = -1 ≠ 1` over `ℂ`, ruling out any
-        `det = +1` central `2π` spinor sign flip `-I` on an unmodified 0-link `3^k` ternary space,
-    (b) Embedding the oriented-edge spinor-sign register `{±1}` inside `2T = SL(2, 3)` via
-        `clbSpinSign` yields exact `det = +1` and exact unitarity for both signs, exact `ℤ₂`
-        multiplicative homomorphism `clbSpinSign (xor a b) = clbSpinSign a * clbSpinSign b`,
-        nontrivial `2π` sign flip `clbSpinSign true = -I_2 ≠ I_2`, and exact local `ℤ₂` gauge
-        invariance of every closed triangular spinor-sign holonomy across all `2^6 = 64` cases. -/
+/-- Headline Theorem 1 (`2T` Spinor-Sign `{±1}` Link Resolution vs 0-Link `3^k` Odd Obstruction).
+    Scope: Proves that for every `k : ℕ`, `3^k` is odd and `det(-I_{3^k}) = -1 ≠ 1` over `ℂ`, while
+    embedding the oriented-edge `{±1}` spinor-sign register in `2T = SL(2, 3)` via `clbSpinSign`
+    achieves exact `det = +1`, exact unitarity, exact `ℤ₂` homomorphism
+    `clbSpinSign (xor a b) = clbSpinSign a * clbSpinSign b`, nontrivial `2π` flip
+    `clbSpinSign true = -I_2 ≠ I_2`, and exact local `ℤ₂` gauge invariance of every closed
+    triangular spinor-sign holonomy across all `2^6 = 64` assignments.
+    Does not prove: Full 4D dynamical continuum Dirac spinor propagation or dynamical spin-statistics
+    emergence on an unbounded `{3,4,3,4}` lattice. -/
 theorem thm_clb_spinor_sign_link_resolves_odd_3k_obstruction :
     (∀ k : ℕ,
       3 ^ k % 2 = 1 ∧
@@ -313,15 +314,15 @@ private theorem clb_pocketBeat_active_witness :
   exact neg_ne_zero.mpr Complex.I_ne_zero
 
 /-- Headline Theorem 2 (Concrete Canonical `U_*` Pocket Unitarity, Local Gauge Covariance, Exact
-    `V1` Quiescent Vacuum Fixed Point, and `T = 0` Zero Spontaneous Nucleation):
-    (a) For all `θ, φ : ℝ` and all beats `t : ℕ`, the explicit `6 × 6` canonical link-matter beat
-        `clbPocketBeat θ φ` is strictly unitary and commutes with the concrete local gauge operator
-        `clbPocketGauss` at every beat `t` (zero assumed hypotheses),
-    (b) The neutral quiescent vacuum `|V1⟩` (`clbV1Vec`) is an exact all-time fixed point
-        `((clbPocketBeat θ φ) ^ t).mulVec clbV1Vec = clbV1Vec`,
-    (c) Exact `T = 0` zero spontaneous loop nucleation corollary: every excited matter or closed
-        flux-loop state `w ≠ 0` has identically zero amplitude at all beats `t` starting from bare
-        cold `|V1⟩`, while the operator acts nontrivially on excited states (`θ = π / 2`). -/
+    `V1` Quiescent Vacuum Fixed Point, and `T = 0` Zero Spontaneous Nucleation).
+    Scope: Proves unconditionally for all `θ, φ : ℝ` and all beats `t : ℕ` that the explicit
+    `6 × 6` canonical link-matter pocket beat `clbPocketBeat θ φ` is strictly unitary, commutes
+    with the concrete local gauge operator `clbPocketGauss` at every beat `t`, preserves the
+    neutral quiescent vacuum `|V1⟩` (`((clbPocketBeat θ φ) ^ t).mulVec clbV1Vec = clbV1Vec`) with
+    identically zero amplitude in every excited matter or closed flux-loop sector `w ≠ 0` at
+    `T = 0`, and acts nontrivially on excited states at `θ = π / 2`.
+    Does not prove: Spontaneous `T = 0` loop nucleation from bare `|V1⟩` (which it rules out) or
+    many-body unitarity on infinite `{3,4,3,4}` lattices beyond this concrete finite pocket. -/
 theorem thm_clb_ustar_gauge_covariant_unitarity_and_v1_vacuum_fixed_point :
     (∀ (θ φ : ℝ) (t : ℕ),
       ((clbPocketBeat θ φ) ^ t)ᴴ * (clbPocketBeat θ φ) ^ t = 1 ∧
@@ -474,17 +475,15 @@ private theorem clb_tetra_thermal_arrhenius (β Δ : ℝ) (hβ : 0 < β) (hΔ : 
     nlinarith
 
 /-- Headline Theorem 3 (Energetic Nucleation Barrier, Exact `27`-State Tetrahedral Loop Spectrum,
-    Arrhenius Thermal Bounds, and Finite-Loop Persistence Floor):
-    (a) Exact off-resonant energy-conservation nucleation barrier: whenever boundary energy `E_in`
-        lies strictly below the minimal loop threshold `E_thr`, loop occupancy is bounded above by
-        `clbOffResNucCeiling (E_thr - E_in) B = 4 B^2 / ((E_thr - E_in)^2 + 4 B^2) < 1`,
-    (b) Exact kernel-verified `27`-state Gauss-invariant (`div E = 0 mod 3`) tetrahedral closed-loop
-        spectrum has degeneracy `(1, 8, 6, 12)` at perimeters `L ∈ {0, 3, 4, 5}`, and for every
-        `β > 0, Δ > 0` its exact thermal loop probability is bracketed unconditionally by
-        `8 exp(-3 β Δ) / (1 + 26 exp(-3 β Δ)) ≤ P_loop(β, Δ) ≤ 26 exp(-3 β Δ) / (1 + 26 exp(-3 β Δ))`,
-    (c) Once a closed loop is nucleated into the confining gap `Δ = α σ_E > B_ext`, its all-time
-        survival obeys the bridged `U_*` persistence floor `lqpcConfinementFloor Δ B B_ext` with
-        concrete witness `121 / 202 > 1 / 2` at `α = 3 / 2, σ_E = 4 / 3`. -/
+    Arrhenius Thermal Bounds, and Finite-Loop Persistence Floor).
+    Scope: Proves (a) the exact off-resonant energy-conservation ceiling
+    `p_loop ≤ 4 B^2 / ((E_thr - E_in)^2 + 4 B^2) < 1` whenever `E_in < E_thr`, (b) exact
+    kernel-checked `27`-state Gauss-invariant (`div E = 0 mod 3`) tetrahedral closed-loop
+    degeneracy `(1, 8, 6, 12)` at perimeters `L ∈ {0, 3, 4, 5}` with unconditional thermal
+    Arrhenius brackets `8 exp(-3 β Δ) / (1 + 26 exp(-3 β Δ)) ≤ P_loop(β, Δ) ≤ 26 exp(-3 β Δ) / (1 + 26 exp(-3 β Δ))`,
+    and (c) the bridged confining persistence floor `121 / 202 > 1 / 2` at `α = 3 / 2, σ_E = 4 / 3`.
+    Does not prove: Infinite-volume 4D dynamical nucleation rates or zero-barrier loop creation at
+    `T = 0` without boundary energy injection. -/
 theorem thm_clb_loop_nucleation_threshold_and_persistence_bound :
     (∀ (EIn EThr B pVac pLoop ELoop Vcross : ℝ),
       EIn < EThr → 0 ≤ pVac → 0 ≤ pLoop → pVac + pLoop = 1 →
@@ -684,16 +683,14 @@ private theorem clb_vh_t3_escapes_delta27 (g : Fin 27) :
   omega
 
 /-- Headline Theorem 4 (Exact `ℤ[ζ_9][1/6]` `W_2` Link Invertibility, Non-Commutativity,
-    `Δ(27)` Freezing Escape, and Infinite-Order LPS `S_5 / S_{13}` Ramanujan Contraction):
-    (a) All four `W_2 = ⟨X_3, Z_3, V_H, T_3⟩` generators over `NinthLoc6 = ℤ[ζ_9][1/6]` satisfy
-        exact unitarity (`Gᴴ G = G Gᴴ = I_3`) and exact `det = 1` (`SU(3)` membership),
-    (b) `W_2` is strictly non-Abelian (`[X_3, Z_3] ≠ 0`, `[V_H, T_3] ≠ 0`, `[V_H, Z_3] ≠ 0`),
-    (c) Every element `g ∈ Δ(27)` has trace coordinate `c_0` divisible by `3`, whereas
-        `3 * Tr(V_H * T_3) = ⟨-1, 2, -1, -2, 1, -2⟩`, proving `V_H * T_3 ∉ Δ(27)` and escaping
-        integral-trace finite subgroups,
-    (d) Bridged directly to `Vibe.HyperbolicDenseGaugeAndDualPeterWeyl`, the LPS `S_5` generator
-        has infinite order in `SU(2)` (`∀ n ≥ 1, g^n ≠ 1`) and both `S_5` and `S_{13}` satisfy
-        strict Ramanujan contraction `(2 √p / (p + 1))^n → 0`. -/
+    `Δ(27)` Freezing Escape, and Infinite-Order LPS `S_5 / S_{13}` Ramanujan Contraction).
+    Scope: Proves directly over `NinthLoc6 = ℤ[ζ_9][1/6]` that all four `W_2 = ⟨X_3, Z_3, V_H, T_3⟩`
+    generators satisfy exact `SU(3)` unitarity and `det = 1`, that `[X_3, Z_3] ≠ 0`,
+    `[V_H, T_3] ≠ 0`, and `[V_H, Z_3] ≠ 0`, that every `g ∈ Δ(27)` has trace `c_0 % 3 = 0` whereas
+    `3 * Tr(V_H * T_3) = ⟨-1, 2, -1, -2, 1, -2⟩` forcing `V_H * T_3 ∉ Δ(27)`, and bridges to the
+    infinite-order LPS `S_5` generator and strict `S_5 / S_{13}` Ramanujan contraction.
+    Does not prove: Full topological density of `W_2` in `SU(3)` inside Lean or continuum `β → ∞`
+    4D Monte Carlo Yang-Mills scaling. -/
 theorem thm_clb_cyclotomic_w2_and_lps_link_invertibility_and_freezing_escape :
     ((clbW2X3ᴴ * clbW2X3 = 1 ∧ clbW2X3 * clbW2X3ᴴ = 1 ∧ clbW2X3.det = 1) ∧
      (clbW2Z3ᴴ * clbW2Z3 = 1 ∧ clbW2Z3 * clbW2Z3ᴴ = 1 ∧ clbW2Z3.det = 1) ∧
@@ -725,16 +722,16 @@ theorem thm_clb_cyclotomic_w2_and_lps_link_invertibility_and_freezing_escape :
 /-! ## Section 5: Non-Regression Separation Preserving All 0-Link `U_0` Obstructions Intact -/
 
 /-- Headline Theorem 5 (Non-Regression Preservation of Historical 0-Link `U_0` Obstructions
-    Alongside Canonical Link-Bearing `U_*`):
-    Certifies that promoting canonical minimal link-bearing `U_*` leaves every proved 0-link
-    baseline `U_0` obstruction logically intact side-by-side:
-    (a) Exact exponential `{3,4,3,4}` cusp shell expansion `cuspShell D ≥ 18^D`,
-    (b) 9-role 0-link `U_0` (`fockBeat9`) all-time `ℤ₂^{216}` line-tone-role parity conservation,
-        `M_pair` freezing on every dock with occupancy `≥ 3`, and 11D transverse spin-1 freezing,
-    (c) 0-link isotropic Bell arrival-loss failure (`S_ZX < 2`, `S_XY < 2`, `J < 0` at `η = 1 / 24`
-        and `η = 1 / 12`),
-    (d) Exact `Δ(27)` Peierls trace gap (`6 - 2 Re Tr(g) ≥ 6`) vs continuous `SU(3)` zero trace
-        gap, paired with the `U_0` odd-`3^k` vs `U_*` `2T` spinor-sign separation. -/
+    Alongside Canonical Link-Bearing `U_*`).
+    Scope: Certifies that promoting canonical minimal link-bearing `U_*` leaves every proved 0-link
+    baseline `U_0` theorem intact side-by-side: `{3,4,3,4}` cusp shell expansion
+    `cuspShell D ≥ 18^D`, 9-role `fockBeat9` all-time `ℤ₂^{216}` line-tone-role parity
+    conservation, `M_pair` freezing on occupancy `≥ 3` docks, 11D transverse spin-1 freezing,
+    isotropic Bell arrival-loss failure at `η = 1 / 24`, exact `Δ(27)` Peierls trace gap
+    `6 - 2 Re Tr(g) ≥ 6` vs continuous `SU(3)` zero trace gap, and the `U_0` odd-`3^k` vs `U_*`
+    `2T` spinor-sign separation.
+    Does not prove: Equivalence between `U_0` and `U_*` (they are strictly separated by link
+    registers) or physical Standard Model mass-spectrum derivation. -/
 theorem thm_clb_nonregression_zero_link_u0_obstructions_intact :
     (∀ D : ℕ, Vibe.cuspShell D ≥ 18 ^ D) ∧
     (∀ (χ : Vibe.ChiralInvariant9) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9)

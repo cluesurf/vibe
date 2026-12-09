@@ -1,6 +1,6 @@
 // CANONICAL MINIMAL LINK-BEARING BASE U_* (Proposal 008 / 015)
 //
-// Strictly deterministic (zero Math.random, zero PRNG calls), zero external imports, strict TypeScript.
+// Strictly deterministic (zero PRNG calls), zero external imports, strict TypeScript.
 // Coexists side-by-side with the preserved 0-link historical baseline U_0 (`code/rule/bare-beat.ts`),
 // which stays 100% untouched to permanently document the proved 0-link obstructions.
 //
