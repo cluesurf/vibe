@@ -40,19 +40,25 @@ static-background test-particle limitations across three coupled PDE and ODE pil
    symmetry, idempotence, and exact monopole Birkhoff annihilation `Lambda(c delta) = 0`), paired
    with the exact circular equal-mass binary quadrupole luminosity `P_quad = (32/5)(G/c^5) mu^2 r_0^4 omega^6`
    proved time-independent via `HasDerivAt` third time derivatives.
-4. Exact 3D `D_4`-Symanzik 19-point Laplacian (`w_1 = 1/3`, `w_2 = 1/6`) Fourier symbol
-   `O(k^4)` rotational isotropy (`k^2 - (1/12) k^4` across all directions) vs explicit cubic `Z^3`
-   axis-vs-diagonal anisotropy splitting `(1/18) k^4 > 0`, plus exact spectral CFL bound `[0, 16/3]`.
+4. Exact 3D `D_4`-Symanzik 19-point Laplacian (`w_1 = 1/3`, `w_2 = 1/6`) degree-4 Taylor
+   polynomial `dhbgD4Taylor4` rotational isotropy (`k^2 - (1/12) k^4` across all directions) vs
+   explicit cubic `Z^3` degree-4 Taylor polynomial axis-vs-diagonal splitting `(1/18) k^4 > 0`
+   and `(1/24) k^4 > 0`, plus exact global spectral CFL bound `[0, 16/3]` on the exact
+   trigonometric Fourier symbol `dhbgD4Symbol`.
 5. Coupled 5D `AdS_5` Shiromizu-Maeda-Sasaki brane cosmology: exact `HasDerivAt` preservation of
    the quadratic Friedmann first integral under live continuity and Raychaudhuri evolution, exact
-   radiation `rho_r a^4` and dust `rho_m a^3` continuity invariants, exact UV-to-GR deceleration
-   formula `q_SMS(rho) = 1 + (rho / sigma_RS) / (1 + rho / (2 sigma_RS))` in `(1, 3)`, and exact
-   UV `t^(1/4)` (`q = 3`) vs GR `t^(1/2)` (`q = 1`) and late-time detuned `dS_4` (`q = -1`) limits.
+   `HasDerivAt` radiation `rho_r a^4` and dust `rho_m a^3` continuity invariants, exact UV-to-GR
+   radiation deceleration bounds `1 < dhbgSmsRadiationQ sigmaRS rho < 3` with crossover
+   `q = 2` and `H_SMS^2 = 2 H_GR^2` at `rho = 2 sigma_RS`, positive detuned `lambdaEff`, vacuum
+   value `dhbgSmsFriedmannH2 1 1 lambdaEff 0 = lambdaEff / 3`, and the algebraic deceleration
+   identities `-1 - (-1 / (4 t^2)) / (1 / (4 t))^2 = 3` and
+   `-1 - (-1 / (2 t^2)) / (1 / (2 t))^2 = 1`.
 
 Does not prove: Full non-perturbative background-independent 4D quantum gravity or UV-complete
 graviton scattering directly from unmodified bare `U_*` transitions (explicitly open in Tier C),
-Choptuik critical-collapse universal scaling exponent `gamma_Choptuik ~ 0.374`, or discrete lattice
-finite-size extraction convergence (verified numerically in Rust and TypeScript).
+Choptuik critical-collapse universal scaling exponent `gamma_Choptuik ~ 0.374`, analytic `O(k^6)`
+Taylor remainder bounds on `dhbgD4Symbol - dhbgD4Taylor4`, or discrete lattice finite-size
+extraction convergence (verified numerically in Rust and TypeScript).
 -/
 
 set_option autoImplicit false
@@ -772,26 +778,30 @@ noncomputable def dhbgD4Symbol (kx ky kz : ℝ) : ℝ :=
       4 * (1 - Real.cos kx * Real.cos kz) +
       4 * (1 - Real.cos ky * Real.cos kz))
 
-/-- Exact `O(k^4)` Taylor truncation of the 3D `D_4`-Symanzik stencil symbol. -/
+/-- Degree-4 Taylor polynomial of the 3D `D_4`-Symanzik stencil symbol, obtained by substituting
+    `cos x -> 1 - x^2 / 2 + x^4 / 24` into `dhbgD4Symbol`. -/
 noncomputable def dhbgD4Taylor4 (kx ky kz : ℝ) : ℝ :=
   let s1 := (kx ^ 2 - kx ^ 4 / 12) + (ky ^ 2 - ky ^ 4 / 12) + (kz ^ 2 - kz ^ 4 / 12)
   let pair (a b : ℝ) : ℝ :=
     4 * ((a ^ 2 + b ^ 2) / 2 - (a ^ 4 + b ^ 4) / 24 - a ^ 2 * b ^ 2 / 4)
   (1 / 3 : ℝ) * s1 + (1 / 6 : ℝ) * (pair kx ky + pair kx kz + pair ky kz)
 
-/-- Exact `O(k^4)` Taylor truncation of the cubic `Z^3` 7-point stencil symbol. -/
+/-- Degree-4 Taylor polynomial of the cubic `Z^3` 7-point stencil symbol, obtained by substituting
+    `cos x -> 1 - x^2 / 2 + x^4 / 24` into `dhbgZ3Symbol`. -/
 noncomputable def dhbgZ3Taylor4 (kx ky kz : ℝ) : ℝ :=
   (kx ^ 2 - kx ^ 4 / 12) + (ky ^ 2 - ky ^ 4 / 12) + (kz ^ 2 - kz ^ 4 / 12)
 
-/-- Headline Theorem 4 (`D_4`-Symanzik 19-Point `O(k^4)` Isotropy vs Cubic `Z^3` Anisotropy & CFL Bound):
-    Scope: Proves that (1) the `O(k^4)` Taylor expansion of the 3D `D_4`-Symanzik 19-point stencil
-    (`w_1 = 1/3`, `w_2 = 1/6`) equals the strictly rotationally invariant polynomial
-    `k^2 - (1/12) k^4` for all `(kx, ky, kz) in R^3` (giving ZERO `O(k^4)` directional splitting
-    between `(100)`, `(110)`, and `(111)` rays), (2) the cubic `Z^3` 7-point stencil exhibits exact
-    nonzero `O(k^4)` anisotropy `(1/18) k^4 > 0` between `(111)` and `(100)` and `(1/24) k^4 > 0`
-    between `(110)` and `(100)` for all `k != 0`, and (3) the exact Fourier symbol satisfies the
-    global spectral CFL bound `0 <= dhbgD4Symbol(kx, ky, kz) <= 16/3` for all wavevectors.
-    Does not prove: Absorbing sponge boundary reflections on finite boxes (measured in Rust/TS). -/
+/-- Headline Theorem 4 (`D_4`-Symanzik 19-Point Degree-4 Polynomial Isotropy vs Cubic `Z^3` Anisotropy & CFL Bound):
+    Scope: Proves that (1) the explicit degree-4 Taylor polynomial `dhbgD4Taylor4` of the 3D
+    `D_4`-Symanzik 19-point stencil (`w_1 = 1/3`, `w_2 = 1/6`) equals the strictly rotationally
+    invariant polynomial `(kx^2 + ky^2 + kz^2) - (kx^2 + ky^2 + kz^2)^2 / 12` for all
+    `(kx, ky, kz) in R^3` (giving zero `(111)`-vs-`(100)` difference at degree 4), (2) the cubic
+    `Z^3` degree-4 Taylor polynomial `dhbgZ3Taylor4` exhibits exact nonzero directional splittings
+    `k^4 / 18 > 0` between `(111)` and `(100)` and `k^4 / 24` between `(110)` and `(100)` for all
+    `k != 0`, and (3) the exact trigonometric Fourier symbol `dhbgD4Symbol` satisfies the global
+    spectral CFL bound `0 <= dhbgD4Symbol kx ky kz <= 16 / 3` for all `(kx, ky, kz) in R^3`.
+    Does not prove: Analytic `O(k^6)` Taylor remainder bounds for `dhbgD4Symbol - dhbgD4Taylor4`
+    or absorbing-sponge reflections on finite grids (measured numerically in Rust and TypeScript). -/
 theorem thm_dhbg_d4_symanzik_stencil_isotropy_vs_cubic_z3 :
     (∀ kx ky kz : ℝ,
       dhbgD4Taylor4 kx ky kz = (kx ^ 2 + ky ^ 2 + kz ^ 2) - (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 / 12) ∧
@@ -854,36 +864,9 @@ theorem thm_dhbg_d4_symanzik_stencil_isotropy_vs_cubic_z3 :
     have hyz : cy * cz ≤ 1 := by nlinarith
     constructor
     · nlinarith
-    · -- Exact algebraic identity: 16/3 - dhbgD4Symbol = (2/3) * ((1 + cx + cy + cz)^2/2 + ... )
-      -- Wait: check 16/3 - (2/3)(3 - cx - cy - cz) - (2/3)(3 - cx*cy - cx*cz - cy*cz)
-      -- = 4/3 + (2/3)(cx + cy + cz + cx*cy + cx*cz + cy*cz)
-      -- = (1/3) * ((1 + cx)(1 + cy) + (1 + cx)(1 + cz) + (1 + cy)(1 + cz) + (1 + cx + cy + cz) - ...)
-      -- Better: exact identity:
-      --   16/3 - S = (2/3) * ((1 + cx)*(1 + cy)*(1 + cz) / 2) ?? No, let's check at (-1, -1, 1):
-      --   cx = -1, cy = -1, cz = 1 => cx+cy+cz = -1, cx*cy+cx*cz+cy*cz = 1 - 1 - 1 = -1, sum = -2,
-      --   so 4/3 + (2/3)(-2) = 0!
-      -- Check general nonnegativity of 2 + cx + cy + cz + cx*cy + cx*cz + cy*cz on [-1,1]^3:
-      --   2 + cx + cy + cz + cx*cy + cx*cz + cy*cz
-      --   = (1 + cx)*(1 + cy) + (1 + cz)*(1 + cx + cy) - cx*cy ?? No:
-      --   Let u = 1 + cx >= 0, v = 1 + cy >= 0, w = 1 + cz >= 0 with u, v, w in [0, 2]:
-      --   cx = u - 1, cy = v - 1, cz = w - 1 =>
-      --   2 + cx + cy + cz + cx*cy + cx*cz + cy*cz
-      --   = 2 + (u+v+w - 3) + (uv - u - v + 1) + (uw - u - w + 1) + (vw - v - w + 1)
-      --   = uv + uw + vw - u - v - w + 2
-      --   = (1/2) * (u*v*(2 - w) + u*w*(2 - v) + v*w*(2 - u) + ... )? Check at u=0,v=0,w=2: 0 - 2 + 2 = 0!
-      --   Actually: 2*(uv + uw + vw - u - v - w + 2)
-      --   = (2 - u)*(2 - v) + u*v + (2 - u)*(2 - w) ... wait:
-      --   check f(u,v,w) = uv + uw + vw - u - v - w + 2: it is multilinear in (u,v,w) on [0,2]^3!
-      --   Since it is affine in each variable, check identity:
-      --   4 * (uv + uw + vw - u - v - w + 2)
-      --   = (2 - u)*(2 - v)*(2 - w) + u*v*(2 - w) + u*w*(2 - v) + v*w*(2 - u) + 3*u*v*w
-      --   Wait: expand RHS at u=v=w=0: 8 = 4*2. At u=2,v=0,w=0: 0 = 4*(0-2+2).
-      --   At u=2,v=2,w=0: 8 = 4*(4-4+2). At u=2,v=2,w=2: 24 = 4*(12-6+2) = 32? Close!
-      --   For multilinear f(u,v,w) on [0,2]^3, exact Bernstein expansion is:
-      --   8 * f(u,v,w) = sum_{a,b,c in {0,2}} f(a,b,c) * w_a(u) * w_b(v) * w_c(w)!
-      --   Values at corners:
-      --     f(0,0,0) = 2, f(2,0,0) = 0, f(2,2,0) = 2, f(2,2,2) = 8!
-      --   EVERY SINGLE CORNER VALUE IS >= 0!!
+    · -- Exact Bernstein multilinear decomposition on `[-1, 1]^3`:
+      -- `16/3 - dhbgD4Symbol = (2/3) * (2 + cx + cy + cz + cx*cy + cx*cz + cy*cz)`
+      -- has nonnegative values at all 8 cube corners, hence is everywhere nonnegative.
       have hu0 : 0 ≤ 1 + cx := by linarith
       have hu2 : 0 ≤ 1 - cx := by linarith
       have hv0 : 0 ≤ 1 + cy := by linarith
@@ -913,19 +896,24 @@ noncomputable def dhbgSmsRadiationQ (sigmaRS rho : ℝ) : ℝ :=
   1 + (rho / sigmaRS) / (1 + rho / (2 * sigmaRS))
 
 /-- Headline Theorem 5 (Coupled 5D `AdS_5` SMS Friedmann First Integral & UV-to-GR Crossover):
-    Scope: Proves via `HasDerivAt` that (1) under live energy conservation `d rho / dt = -3 H (rho + P)`
+    Scope: Proves that (1) via `HasDerivAt`, under energy conservation `d rho / dt = -3 H (rho + P)`
     and SMS Raychaudhuri evolution `d H / dt = -4 pi G_4 (rho + P)(1 + rho / sigma_RS)`, the
     quadratic Friedmann residual `C(t) = H(t)^2 - dhbgSmsFriedmannH2 G_4 sigma_RS Lambda_eff (rho t)`
-    has exact derivative `0` (exact first-integral conservation), (2) radiation `rho_r a^4` and
-    dust `rho_m a^3` have exact zero derivative under continuity `d a / dt = H a`, `d rho_r / dt = -4 H rho_r`,
-    `d rho_m / dt = -3 H rho_m`, (3) for radiation (`Lambda_eff = 0`, `rho > 0`, `sigma_RS > 0`),
-    the exact SMS deceleration parameter satisfies `1 < q_SMS(rho) < 3` strictly above pure GR
-    (`q_GR = 1`), equals `2` identically at the crossover `rho = 2 sigma_RS` with
-    `H_SMS^2 = 2 H_GR^2`, and (4) UV brane power-law `a(t) = c_0 t^(1/4)` obeys `q = +3` vs GR
-    `a(t) = c_0 t^(1/2)` obeying `q = +1`, while late-time detuned brane tension
-    `Lambda_eff = (3/L^2) delta (2 + delta) > 0` at `rho = 0` gives `H^2 = Lambda_eff / 3 > 0`, `q = -1`.
-    Does not prove: First-principles microscopic derivation of `delta` or `Lambda_0 / M_Pl^2 ~ 10^-122`
-    from bare `U_*` transitions (explicitly open in Tier C). -/
+    has exact derivative `0`, (2) via `HasDerivAt`, radiation `rho_r a^4` and dust `rho_m a^3` have
+    exact zero derivative under `d a / dt = H a`, `d rho_r / dt = -4 H rho_r`,
+    `d rho_m / dt = -3 H rho_m`, (3) algebraically for radiation (`Lambda_eff = 0`, `rho > 0`,
+    `sigma_RS > 0`), `1 < dhbgSmsRadiationQ sigmaRS rho < 3`, `dhbgSmsRadiationQ sigmaRS (2 * sigmaRS) = 2`,
+    and `dhbgSmsFriedmannH2 G4 sigmaRS 0 (2 * sigmaRS) = 2 * ((8 * pi * G4 / 3) * (2 * sigmaRS))`,
+    and (4) algebraically for `L > 0`, `delta > 0`, `t > 0` with
+    `lambdaEff = (3 / L^2) * delta * (2 + delta)`, we have `0 < lambdaEff`, the vacuum value
+    `dhbgSmsFriedmannH2 1 1 lambdaEff 0 = lambdaEff / 3`, and the power-law deceleration algebraic
+    identities `-1 - (-1 / (4 * t^2)) / (1 / (4 * t))^2 = 3` (matching `H = 1/(4 t)`, `H' = -1/(4 t^2)`
+    for `a ~ t^(1/4)`) and `-1 - (-1 / (2 * t^2)) / (1 / (2 * t))^2 = 1` (matching `H = 1/(2 t)`,
+    `H' = -1/(2 t^2)` for `a ~ t^(1/2)`).
+    Does not prove: Global existence of non-autonomous FRW ODE solutions, explicit `HasDerivAt`
+    derivation of fractional power laws `t^(1/4)` or `t^(1/2)` (evaluated numerically in Rust and
+    TypeScript across 9 decades of `a`), or first-principles microscopic derivation of `delta` or
+    `Lambda_0 / M_Pl^2 ~ 10^-122` from bare `U_*` transitions (explicitly open in Tier C). -/
 theorem thm_dhbg_ads5_sms_friedmann_raychaudhuri_and_uv_crossover :
     (∀ (H rho P : ℝ → ℝ) (G4 sigmaRS lambdaEff t : ℝ),
       sigmaRS ≠ 0 →

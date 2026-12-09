@@ -1221,11 +1221,65 @@ export function buildToric2dCode(l: number): CssCodeComplex {
   }
 }
 
-function repairMetaSyndrome(code: CssCodeComplex, sNoisy: Uint8Array, disableMeta = false): Uint8Array {
-  const mHat = new Uint8Array(code.mZ)
+interface SingleShotScratch {
+  readonly mHat: Uint8Array
+  readonly metaSyn: Uint8Array
+  readonly visited: Uint32Array
+  readonly parentR: Int32Array
+  readonly parentZ: Int32Array
+  bfsStamp: number
+  readonly syn1: Uint8Array
+  readonly eHat1: Uint8Array
+  readonly seenQ1: Uint32Array
+  seenStamp1: number
+  readonly visitedZ1: Uint32Array
+  visZStamp1: number
+  readonly syn2: Uint8Array
+  readonly eHat2: Uint8Array
+  readonly seenQ2: Uint32Array
+  seenStamp2: number
+  readonly visitedZ2: Uint32Array
+  visZStamp2: number
+  readonly syn2d: Uint8Array
+  readonly eHat2d: Uint8Array
+}
+
+function makeSingleShotScratch(code: CssCodeComplex): SingleShotScratch {
+  return {
+    mHat: new Uint8Array(code.mZ),
+    metaSyn: new Uint8Array(code.rZ),
+    visited: new Uint32Array(code.rZ),
+    parentR: new Int32Array(code.rZ),
+    parentZ: new Int32Array(code.rZ),
+    bfsStamp: 0,
+    syn1: new Uint8Array(code.mZ),
+    eHat1: new Uint8Array(code.nData),
+    seenQ1: new Uint32Array(code.nData),
+    seenStamp1: 0,
+    visitedZ1: new Uint32Array(code.mZ),
+    visZStamp1: 0,
+    syn2: new Uint8Array(code.mZ),
+    eHat2: new Uint8Array(code.nData),
+    seenQ2: new Uint32Array(code.nData),
+    seenStamp2: 0,
+    visitedZ2: new Uint32Array(code.mZ),
+    visZStamp2: 0,
+    syn2d: new Uint8Array(code.mZ),
+    eHat2d: new Uint8Array(code.nData),
+  }
+}
+
+function repairMetaSyndrome(
+  code: CssCodeComplex,
+  sNoisy: Uint8Array,
+  disableMeta = false,
+  scratch?: SingleShotScratch,
+): Uint8Array {
+  const mHat = scratch ? scratch.mHat : new Uint8Array(code.mZ)
+  if (scratch) mHat.fill(0)
   if (code.rZ === 0 || disableMeta) return mHat
 
-  const metaSyn = new Uint8Array(code.rZ)
+  const metaSyn = scratch ? scratch.metaSyn : new Uint8Array(code.rZ)
   let activeMeta: number[] = []
   for (let r = 0; r < code.rZ; r++) {
     let acc = 0
@@ -1269,14 +1323,18 @@ function repairMetaSyndrome(code: CssCodeComplex, sNoisy: Uint8Array, disableMet
     activeMeta = nextActive
   }
 
-  const visited = new Uint32Array(code.rZ)
-  const parentR = new Int32Array(code.rZ)
-  const parentZ = new Int32Array(code.rZ)
-  let bfsStamp = 0
+  const visited = scratch ? scratch.visited : new Uint32Array(code.rZ)
+  const parentR = scratch ? scratch.parentR : new Int32Array(code.rZ)
+  const parentZ = scratch ? scratch.parentZ : new Int32Array(code.rZ)
+  let bfsStamp = scratch ? scratch.bfsStamp : 0
 
   for (const src of activeMeta) {
     if (metaSyn[src] === 0) continue
     bfsStamp++
+    if (bfsStamp === 0xffffffff) {
+      visited.fill(0)
+      bfsStamp = 1
+    }
     const qU: number[] = [src]
     const qD: number[] = [0]
     visited[src] = bfsStamp
@@ -1332,6 +1390,7 @@ function repairMetaSyndrome(code: CssCodeComplex, sNoisy: Uint8Array, disableMet
       }
     }
   }
+  if (scratch) scratch.bfsStamp = bfsStamp
   return mHat
 }
 

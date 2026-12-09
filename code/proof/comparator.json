@@ -6,7 +6,7 @@
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 11501,
+  "definitionCount": 11506,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -352,10 +352,14 @@
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.cavityEntropyGen": "2b6eea5c5db2643547de8bf96a492008",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.condMutualInfo": "529768fa3149eefc0e75e6d609d1e30f",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift": "9feed9329ce01e8637dbdf4849472591",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5": "9362bed68c7cec14a04acfa9ff80b3db",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2": "e9684310c5a4f2cb9413793c7b35947a",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.euclidExportCap": "f823b8e20ae5d991cd953422ff2bb714",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.huskBulkExportCap": "b11ca05dbb66fede4856281843a7e7b9",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ": "0c5c19756d73b6a435ab4f1eb79712bb",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo": "e44c9fde09ba487dfbfcce01ba34363c",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7": "ee82a300333e1ef392acac7134476e16",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7.match_1": "a9756a28c9a1f580846a07266f4337cf",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o5OrderReal": "8e28a4b8e4655f13d8d6bc82fc663666",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.potts3BetaOfTheta": "11342e89ee7e9d19dbf56fddfd6aa4f4",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.psl2OrderReal": "f68c3cf1e72a00a0eeafa96de08fa4ef",
@@ -363,6 +367,7 @@
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA": "06a56333378d5404cb24a0195173e96f",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA.match_1": "b24e75974cf5ac19009a7d2daeff9180",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2": "685076f8c1d489c24fc281b0ed470ef9",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5": "d1b0cb1a208e03d02d776591436f4027",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonCenter": "680f0bbce5d59de6d2e90f7b0ccbf2a9",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonHalfWidth": "ca84664b017e936f3f86d004d0040d96",
     "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonLower": "cf22bcf80e85ac1e82d0e58d76d3b2a5",
@@ -11689,13 +11694,13 @@
     {
       "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_congruence_trace_systole_lower_bound",
       "module": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics",
-      "signature": "(∀ (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 1 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 2 - p ^ 2 * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 A) ∧ (∀ (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 1 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) ≠ 2 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) ≠ -2 → p ^ 2 - 2 ≤ |Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A)|) ∧ (∀ (p : ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA p)) = 1 ∧ |Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA p))| = p ^ 2 - 2) ∧ ∀ (p : ℝ), 3 ≤ p → 1 / 2 * Real.log (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.psl2OrderReal p) ≤ Real.log (p ^ 2 - 2) ∧ 1 / 7 * Real.log (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o5OrderReal p) ≤ Real.log (p ^ 2 - 2)",
+      "signature": "(∀ (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 1 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 2 - p ^ 2 * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 A) ∧ (∀ (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 1 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) ≠ 2 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) ≠ -2 → p ^ 2 - 2 ≤ |Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A)|) ∧ (∀ (p : ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA p)) = 1 ∧ |Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA p))| = p ^ 2 - 2) ∧ ((∀ (p : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ), 3 ≤ p → (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 p A).transpose * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 p A = Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ → 2 * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 A = -p * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * A.transpose * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * A) ∧ (p % 2 = 1 → ∃ q, Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 A = p * q ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 p A) = 5 + p ^ 2 * q)) ∧ (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 7 Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7).transpose * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 7 Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7 = Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 7 Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7) = 201) ∧ ∀ (p : ℝ), 3 ≤ p → 1 / 2 * Real.log (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.psl2OrderReal p) ≤ Real.log (p ^ 2 - 2) ∧ 1 / 6 * Real.log (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o5OrderReal p) ≤ Real.log ((p ^ 2 + 2) / 2 + √(((p ^ 2 + 2) / 2) ^ 2 - 1))",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "5a4032c6353f0b94e2010588bd0cfd5f1cff2115af53a710188e23bb9567919c"
+      "defBodyHash": "89bfd0263ec28fbca613e3a7c1f901006631daa825a7ba9ad0dd945fc660a9e9"
     },
     {
       "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_husk_bulk_landauer_keeping_budget",

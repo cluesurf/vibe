@@ -1723,11 +1723,12 @@ fn run_audit(mode: RunMode) -> String {
     let target_me_mtau = PDG_M_E_MEV / PDG_M_TAU_BASELINE_MEV;
     let target_mmu_mtau = PDG_M_MU_MEV / PDG_M_TAU_BASELINE_MEV;
     let (lep2_best, _) = nelder_mead(
-        &[-0.48, 0.89],
-        &[0.015, 0.015],
+        &[-0.495, 0.885],
+        &[0.01, 0.015],
         if mode == RunMode::Smoke { 400 } else { 1200 },
         |x| {
-            if x[1] < 0.866 || x[1] > 2.0 || x[0] < -0.50 || x[0] > 0.0 {
+            let tau_norm_sq = x[0] * x[0] + x[1] * x[1];
+            if x[1] < 0.866 || x[1] > 2.0 || x[0] < -0.50 || x[0] > 0.0 || tau_norm_sq < 1.0 {
                 return 1e9;
             }
             let (r1, r2, _) = eval_lepton_a4_w246(C64::new(x[0], x[1]), 1.0, 1.0);
@@ -1945,6 +1946,9 @@ fn run_audit(mode: RunMode) -> String {
     let mut k_star_hist: BTreeMap<usize, usize> = BTreeMap::new();
     let mut k19_hits: Vec<FluxHitRow> = Vec::new();
 
+    // Postulated discrete quantization ansatz m_Phi^2 = m_bulk_num / 24 (not a derived 24-cell
+    // scalar spectrum) with fixed IR VEV v_k = 1.0 in dimensionless Planck units and UV VEV
+    // v_0 = (n_UV / n_IR) * v_k.
     for m_bulk_num in 1..=m_max {
         let m_phi_sq = (m_bulk_num as f64) / 24.0;
         let eps_phi = (4.0 + m_phi_sq).sqrt() - 2.0;
@@ -2010,13 +2014,14 @@ fn run_audit(mode: RunMode) -> String {
 
     out.push_str("  \"verdicts\": {\n");
     out.push_str("    \"zero_free_param_sm_yukawas\": false,\n");
-    out.push_str("    \"all_fixed_point_zero_param_obstructed\": true,\n");
+    out.push_str("    \"all_fixed_point_specific_zero_param_obstructed\": true,\n");
     out.push_str("    \"zero_free_param_k19_from_bare_geometry\": false,\n");
     out.push_str("    \"integer_flux_locks_k19_without_continuous_tuning\": true,\n");
-    out.push_str("    \"n_params_min_charged_lepton_ratios\": 4,\n");
-    out.push_str("    \"n_params_min_charged_leptons_with_scale\": 5,\n");
-    out.push_str("    \"n_params_min_quark_ckm_and_ratios_gcp\": 9,\n");
-    out.push_str("    \"n_params_min_quarks_with_scales_gcp\": 11\n");
+    out.push_str("    \"n_params_charged_lepton_ratios_cp_boundary\": 2,\n");
+    out.push_str("    \"n_params_charged_leptons_with_scale_cp_boundary\": 3,\n");
+    out.push_str("    \"n_params_quark_ckm_and_ratios_gcp\": 8,\n");
+    out.push_str("    \"n_params_quarks_with_scales_gcp\": 10,\n");
+    out.push_str("    \"n_params_joint_lepton_quark_shared_tau_gcp\": 10\n");
     out.push_str("  },\n");
 
     // Part 1 JSON
@@ -2049,8 +2054,26 @@ fn run_audit(mode: RunMode) -> String {
     out.push_str("    ],\n");
 
     out.push_str("    \"zero_param_summary\": {\n");
-    out.push_str(&format!("      \"n_textures_audited\": {n_zp_total},\n"));
-    out.push_str(&format!("      \"n_textures_obstructed\": {n_zp_obstructed},\n"));
+    out.push_str(&format!(
+        "      \"n_fixed_point_specific_audited\": {n_zp_total},\n"
+    ));
+    out.push_str(&format!(
+        "      \"n_fixed_point_specific_obstructed\": {n_zp_obstructed},\n"
+    ));
+    out.push_str(&format!(
+        "      \"n_generic_unobstructed_textures\": {n_generic_unobstructed},\n"
+    ));
+    out.push_str(&format!(
+        "      \"n_universally_skew_symmetric_controls\": {n_skew_controls},\n"
+    ));
+    out.push_str(&format!(
+        "      \"generic_control_tau_re\": {},\n",
+        fmt_f64(tau_gen.re)
+    ));
+    out.push_str(&format!(
+        "      \"generic_control_tau_im\": {},\n",
+        fmt_f64(tau_gen.im)
+    ));
     out.push_str(&format!(
         "      \"max_fixed_point_jcp_abs\": {},\n",
         fmt_f64(max_fp_jcp)
@@ -2061,57 +2084,69 @@ fn run_audit(mode: RunMode) -> String {
     ));
     out.push_str("    },\n");
 
+    let push_zp_array = |buf: &mut String, rows: &[ZeroParamTextureRow]| {
+        for (idx, r) in rows.iter().enumerate() {
+            buf.push_str("      {\n");
+            buf.push_str(&format!(
+                "        \"fixed_point\": {},\n",
+                json_str(&r.fixed_point)
+            ));
+            buf.push_str(&format!(
+                "        \"texture_id\": {},\n",
+                json_str(&r.texture_id)
+            ));
+            buf.push_str(&format!("        \"group\": {},\n", json_str(&r.group)));
+            buf.push_str(&format!("        \"weight\": {},\n", r.weight));
+            buf.push_str(&format!(
+                "        \"sv_raw\": [{}, {}, {}],\n",
+                fmt_f64(r.sv_raw[0]),
+                fmt_f64(r.sv_raw[1]),
+                fmt_f64(r.sv_raw[2])
+            ));
+            buf.push_str(&format!(
+                "        \"sv_norm\": [{}, {}, {}],\n",
+                fmt_f64(r.sv_norm[0]),
+                fmt_f64(r.sv_norm[1]),
+                fmt_f64(r.sv_norm[2])
+            ));
+            buf.push_str(&format!("        \"det_abs\": {},\n", fmt_f64(r.det_abs)));
+            buf.push_str(&format!(
+                "        \"min_gap_ratio\": {},\n",
+                fmt_f64(r.min_gap_ratio)
+            ));
+            buf.push_str(&format!("        \"rank_collapsed\": {},\n", r.rank_collapsed));
+            buf.push_str(&format!(
+                "        \"degenerate_spectrum\": {},\n",
+                r.degenerate_spectrum
+            ));
+            buf.push_str(&format!("        \"obstructed\": {},\n", r.obstructed));
+            buf.push_str(&format!(
+                "        \"comm_det_vs_partner\": {},\n",
+                fmt_f64(r.comm_det_vs_partner)
+            ));
+            buf.push_str(&format!("        \"j_cp_abs\": {},\n", fmt_f64(r.j_cp_abs)));
+            buf.push_str(&format!(
+                "        \"obstruction_kind\": {}\n",
+                json_str(&r.obstruction_kind)
+            ));
+            buf.push_str(if idx + 1 < rows.len() {
+                "      },\n"
+            } else {
+                "      }\n"
+            });
+        }
+    };
+
+    out.push_str("    \"generic_interior_control_audit\": [\n");
+    push_zp_array(&mut out, &generic_control_rows);
+    out.push_str("    ],\n");
+
     out.push_str("    \"zero_param_textures\": [\n");
-    for (idx, r) in zp_rows.iter().enumerate() {
-        out.push_str("      {\n");
-        out.push_str(&format!(
-            "        \"fixed_point\": {},\n",
-            json_str(&r.fixed_point)
-        ));
-        out.push_str(&format!(
-            "        \"texture_id\": {},\n",
-            json_str(&r.texture_id)
-        ));
-        out.push_str(&format!("        \"group\": {},\n", json_str(&r.group)));
-        out.push_str(&format!("        \"weight\": {},\n", r.weight));
-        out.push_str(&format!(
-            "        \"sv_raw\": [{}, {}, {}],\n",
-            fmt_f64(r.sv_raw[0]),
-            fmt_f64(r.sv_raw[1]),
-            fmt_f64(r.sv_raw[2])
-        ));
-        out.push_str(&format!(
-            "        \"sv_norm\": [{}, {}, {}],\n",
-            fmt_f64(r.sv_norm[0]),
-            fmt_f64(r.sv_norm[1]),
-            fmt_f64(r.sv_norm[2])
-        ));
-        out.push_str(&format!("        \"det_abs\": {},\n", fmt_f64(r.det_abs)));
-        out.push_str(&format!(
-            "        \"min_gap_ratio\": {},\n",
-            fmt_f64(r.min_gap_ratio)
-        ));
-        out.push_str(&format!("        \"rank_collapsed\": {},\n", r.rank_collapsed));
-        out.push_str(&format!(
-            "        \"degenerate_spectrum\": {},\n",
-            r.degenerate_spectrum
-        ));
-        out.push_str(&format!("        \"obstructed\": {},\n", r.obstructed));
-        out.push_str(&format!(
-            "        \"comm_det_vs_partner\": {},\n",
-            fmt_f64(r.comm_det_vs_partner)
-        ));
-        out.push_str(&format!("        \"j_cp_abs\": {},\n", fmt_f64(r.j_cp_abs)));
-        out.push_str(&format!(
-            "        \"obstruction_kind\": {}\n",
-            json_str(&r.obstruction_kind)
-        ));
-        out.push_str(if idx + 1 < zp_rows.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
+    push_zp_array(&mut out, &zp_rows);
+    out.push_str("    ],\n");
+
+    out.push_str("    \"universally_skew_symmetric_controls\": [\n");
+    push_zp_array(&mut out, &skew_control_rows);
     out.push_str("    ],\n");
 
     out.push_str("    \"koide_audit\": {\n");
@@ -2198,8 +2233,35 @@ fn run_audit(mode: RunMode) -> String {
     }
     out.push_str("    ],\n");
 
+    out.push_str("    \"a4_yukawa_covariance_audit\": {\n");
+    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(q_tau.re)));
+    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(q_tau.im)));
+    out.push_str(&format!("      \"me_s_cov_err\": {},\n", fmt_f64(me_s_err)));
+    out.push_str(&format!("      \"me_t_cov_err\": {},\n", fmt_f64(me_t_err)));
+    out.push_str(&format!("      \"me_phys_sv_s_inv_err\": {},\n", fmt_f64(me_sv_s_err)));
+    out.push_str(&format!("      \"me_phys_sv_t_inv_err\": {},\n", fmt_f64(me_sv_t_err)));
+    out.push_str(&format!("      \"mu_s_cov_err\": {},\n", fmt_f64(mu_s_err)));
+    out.push_str(&format!("      \"mu_t_cov_err\": {},\n", fmt_f64(mu_t_err)));
+    out.push_str(&format!("      \"mu_phys_sv_s_inv_err\": {},\n", fmt_f64(mu_sv_s_err)));
+    out.push_str(&format!("      \"mu_phys_sv_t_inv_err\": {},\n", fmt_f64(mu_sv_t_err)));
+    out.push_str(&format!("      \"md_s_cov_err\": {},\n", fmt_f64(md_s_err)));
+    out.push_str(&format!("      \"md_t_cov_err\": {},\n", fmt_f64(md_t_err)));
+    out.push_str(&format!("      \"md_phys_sv_s_inv_err\": {},\n", fmt_f64(md_sv_s_err)));
+    out.push_str(&format!("      \"md_phys_sv_t_inv_err\": {},\n", fmt_f64(md_sv_t_err)));
+    out.push_str(&format!("      \"ckm_s_inv_err\": {},\n", fmt_f64(ckm_s_inv_err)));
+    out.push_str(&format!("      \"ckm_t_inv_err\": {},\n", fmt_f64(ckm_t_inv_err)));
+    out.push_str(&format!(
+        "      \"cp_boundary_re_neg_half_jcp_abs\": {}\n",
+        fmt_f64(cp_boundary_jcp_abs)
+    ));
+    out.push_str("    },\n");
+
     out.push_str("    \"lepton_pure_modulus_2param_fit\": {\n");
+    out.push_str("      \"n_obs\": 2,\n");
     out.push_str("      \"n_params\": 2,\n");
+    out.push_str("      \"dof\": 0,\n");
+    out.push_str("      \"row_weights\": [2, 4, 6],\n");
+    out.push_str("      \"coupling_hierarchy_max_over_min\": 1.0,\n");
     out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(lep2_best[0])));
     out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(lep2_best[1])));
     out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(lep2_eps)));
@@ -2209,36 +2271,59 @@ fn run_audit(mode: RunMode) -> String {
     out.push_str(&format!("      \"rel_err_mmu\": {}\n", fmt_f64(lep2_rel_err_mmu)));
     out.push_str("    },\n");
 
-    out.push_str("    \"lepton_minimal_4param_fit\": {\n");
-    out.push_str("      \"n_params_ratios\": 4,\n");
-    out.push_str("      \"n_params_with_scale\": 5,\n");
-    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(lep4_best[0])));
-    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(lep4_best[1])));
-    out.push_str(&format!("      \"alpha_1\": {},\n", fmt_f64(lep4_best[2])));
-    out.push_str(&format!("      \"alpha_2\": {},\n", fmt_f64(lep4_best[3])));
-    out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(lep4_eps)));
-    out.push_str(&format!("      \"me_over_mtau\": {},\n", fmt_f64(lep4_me_mtau)));
-    out.push_str(&format!("      \"mmu_over_mtau\": {},\n", fmt_f64(lep4_mmu_mtau)));
-    out.push_str(&format!("      \"rel_err_me\": {},\n", fmt_f64(lep4_rel_err_me)));
-    out.push_str(&format!("      \"rel_err_mmu\": {}\n", fmt_f64(lep4_rel_err_mmu)));
+    out.push_str("    \"lepton_cp_boundary_2param_fit\": {\n");
+    out.push_str("      \"n_obs\": 2,\n");
+    out.push_str("      \"n_params\": 2,\n");
+    out.push_str("      \"dof\": 0,\n");
+    out.push_str("      \"n_params_with_scale\": 3,\n");
+    out.push_str("      \"row_weights\": [2, 4, 6],\n");
+    out.push_str("      \"tau_re_fixed\": -0.5,\n");
+    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(lep_cp_best[0])));
+    out.push_str("      \"alpha_1_fixed\": 1.0,\n");
+    out.push_str(&format!("      \"alpha_2\": {},\n", fmt_f64(lep_cp_best[1])));
+    out.push_str(&format!(
+        "      \"coupling_hierarchy_max_over_min\": {},\n",
+        fmt_f64(lep_cp_max_over_min)
+    ));
+    out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(lep_cp_eps)));
+    out.push_str(&format!("      \"me_over_mtau\": {},\n", fmt_f64(lep_cp_me_mtau)));
+    out.push_str(&format!("      \"mmu_over_mtau\": {},\n", fmt_f64(lep_cp_mmu_mtau)));
+    out.push_str(&format!("      \"rel_err_me\": {},\n", fmt_f64(lep_cp_rel_err_me)));
+    out.push_str(&format!("      \"rel_err_mmu\": {}\n", fmt_f64(lep_cp_rel_err_mmu)));
     out.push_str("    },\n");
 
-    out.push_str("    \"quark_gcp_modular_9param_fit\": {\n");
-    out.push_str("      \"n_params_dimensionless\": 9,\n");
-    out.push_str("      \"n_obs_dimensionless\": 8,\n");
+    out.push_str("    \"quark_gcp_a4_covariant_8param_fit\": {\n");
+    out.push_str("      \"n_obs\": 8,\n");
+    out.push_str("      \"n_params\": 8,\n");
+    out.push_str("      \"dof\": 0,\n");
+    out.push_str("      \"n_params_with_scales\": 10,\n");
+    out.push_str("      \"up_row_weights\": [2, 4, 6],\n");
+    out.push_str("      \"down_row_weights\": [6, 6, 4],\n");
     out.push_str("      \"all_couplings_real_gcp\": true,\n");
     out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(q_arr[0])));
     out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(q_arr[1])));
+    out.push_str(&format!("      \"tau_abs\": {},\n", fmt_f64(q_tau_abs)));
     out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(q_tau_eps)));
     out.push_str(&format!(
-        "      \"couplings_real\": [{}, {}, {}, {}, {}, {}, {}],\n",
+        "      \"couplings_real\": [{}, {}, {}, {}, {}, {}],\n",
         fmt_f64(q_arr[2]),
         fmt_f64(q_arr[3]),
         fmt_f64(q_arr[4]),
         fmt_f64(q_arr[5]),
         fmt_f64(q_arr[6]),
-        fmt_f64(q_arr[7]),
-        fmt_f64(q_arr[8])
+        fmt_f64(q_arr[7])
+    ));
+    out.push_str(&format!(
+        "      \"u_coupling_max_over_min\": {},\n",
+        fmt_f64(q_u_max_over_min)
+    ));
+    out.push_str(&format!(
+        "      \"d_coupling_max_over_min\": {},\n",
+        fmt_f64(q_d_max_over_min)
+    ));
+    out.push_str(&format!(
+        "      \"combined_coupling_max_over_min\": {},\n",
+        fmt_f64(q_comb_max_over_min)
     ));
     out.push_str(&format!("      \"mu_over_mt\": {},\n", fmt_f64(q_eval.mu_over_mt)));
     out.push_str(&format!("      \"mc_over_mt\": {},\n", fmt_f64(q_eval.mc_over_mt)));
@@ -2250,6 +2335,29 @@ fn run_audit(mode: RunMode) -> String {
     out.push_str(&format!("      \"j_cp\": {},\n", fmt_f64(q_eval.j_cp)));
     out.push_str(&format!("      \"rel_rms_ckm\": {},\n", fmt_f64(q_eval.rel_rms_ckm)));
     out.push_str(&format!("      \"rel_rms_all8\": {}\n", fmt_f64(q_eval.rel_rms_all8)));
+    out.push_str("    },\n");
+
+    out.push_str("    \"joint_lepton_quark_shared_tau_10param_fit\": {\n");
+    out.push_str("      \"n_obs\": 10,\n");
+    out.push_str("      \"n_params\": 10,\n");
+    out.push_str("      \"dof\": 0,\n");
+    out.push_str("      \"all_couplings_real_gcp\": true,\n");
+    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(q_arr[0])));
+    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(q_arr[1])));
+    out.push_str(&format!(
+        "      \"lepton_couplings_real\": [{}, {}],\n",
+        fmt_f64(joint_e_best[0]),
+        fmt_f64(joint_e_best[1])
+    ));
+    out.push_str(&format!(
+        "      \"lepton_coupling_max_over_min\": {},\n",
+        fmt_f64(joint_e_max_over_min)
+    ));
+    out.push_str(&format!("      \"me_over_mtau\": {},\n", fmt_f64(joint_me_mtau)));
+    out.push_str(&format!("      \"mmu_over_mtau\": {},\n", fmt_f64(joint_mmu_mtau)));
+    out.push_str(&format!("      \"rel_err_me\": {},\n", fmt_f64(joint_rel_err_me)));
+    out.push_str(&format!("      \"rel_err_mmu\": {},\n", fmt_f64(joint_rel_err_mmu)));
+    out.push_str(&format!("      \"rel_rms_all10\": {}\n", fmt_f64(joint_rms_all10)));
     out.push_str("    }\n");
     out.push_str("  },\n");
 
@@ -2326,6 +2434,8 @@ fn run_audit(mode: RunMode) -> String {
     out.push_str("    },\n");
 
     out.push_str("    \"integer_flux_scan\": {\n");
+    out.push_str("      \"m_bulk_ansatz\": \"postulated_discrete_quantization_m_phi_sq_eq_m_over_24\",\n");
+    out.push_str("      \"v_k_planck_units\": 1.0,\n");
     out.push_str(&format!("      \"n_flux_max\": {n_max},\n"));
     out.push_str(&format!("      \"m_bulk_num_max\": {m_max},\n"));
     out.push_str("      \"m_bulk_denom\": 24,\n");
@@ -2496,7 +2606,112 @@ mod tests {
     }
 
     #[test]
+    fn test_a4_yukawa_matrices_exact_s_t_covariance() {
+        let tau = C64::new(-0.4884, 0.88635);
+        let (me_s, me_t, me_sv_s, me_sv_t) = check_a4_matrix_covariance(
+            tau,
+            [2, 4, 6],
+            [
+                A4SingletRep::One,
+                A4SingletRep::OnePrime,
+                A4SingletRep::OneDoublePrime,
+            ],
+            |t| build_a4_w246_hol(t, 1.0, 6.65729, 2.33004, 0.0),
+        );
+        assert!(me_s < 1e-12, "M_e S-covariance error too large: {me_s}");
+        assert!(me_t < 1e-12, "M_e T-covariance error too large: {me_t}");
+        assert!(me_sv_s < 1e-12, "M_e physical SV S-invariance failed: {me_sv_s}");
+        assert!(me_sv_t < 1e-12, "M_e physical SV T-invariance failed: {me_sv_t}");
+
+        let (mu_s, mu_t, mu_sv_s, mu_sv_t) = check_a4_matrix_covariance(
+            tau,
+            [2, 4, 6],
+            [
+                A4SingletRep::One,
+                A4SingletRep::OnePrime,
+                A4SingletRep::OneDoublePrime,
+            ],
+            |t| build_a4_w246_hol(t, 1.0, 0.04383, 0.000437, 0.0),
+        );
+        assert!(mu_s < 1e-12, "M_u S-covariance error too large: {mu_s}");
+        assert!(mu_t < 1e-12, "M_u T-covariance error too large: {mu_t}");
+        assert!(mu_sv_s < 1e-12, "M_u physical SV S-invariance failed: {mu_sv_s}");
+        assert!(mu_sv_t < 1e-12, "M_u physical SV T-invariance failed: {mu_sv_t}");
+
+        let (md_s, md_t, md_sv_s, md_sv_t) = check_a4_matrix_covariance(
+            tau,
+            [6, 6, 4],
+            [
+                A4SingletRep::One,
+                A4SingletRep::OneDoublePrime,
+                A4SingletRep::OnePrime,
+            ],
+            |t| build_a4_w664_hol(t, -65.19, 0.05378, 6.599, 8.657, 1.0),
+        );
+        assert!(md_s < 1e-12, "M_d S-covariance error too large: {md_s}");
+        assert!(md_t < 1e-12, "M_d T-covariance error too large: {md_t}");
+        assert!(md_sv_s < 1e-12, "M_d physical SV S-invariance failed: {md_sv_s}");
+        assert!(md_sv_t < 1e-12, "M_d physical SV T-invariance failed: {md_sv_t}");
+
+        // Physical CKM S- and T-invariance + Re(tau) = -1/2 gCP J_CP vanishing
+        let p = [tau.re, tau.im, 0.04383, 0.000437, -65.19, 0.05378, 6.599, 8.657];
+        let ev0 = eval_quark_a4_covariant_8param(&p);
+        let ts = mobius_s(tau);
+        let tt = mobius_t(tau);
+        let evs = eval_quark_a4_covariant_8param(&[ts.re, ts.im, p[2], p[3], p[4], p[5], p[6], p[7]]);
+        let evt = eval_quark_a4_covariant_8param(&[tt.re, tt.im, p[2], p[3], p[4], p[5], p[6], p[7]]);
+        assert!((ev0.abs_vus - evs.abs_vus).abs() < 1e-12);
+        assert!((ev0.abs_vcb - evs.abs_vcb).abs() < 1e-12);
+        assert!((ev0.abs_vub - evs.abs_vub).abs() < 1e-12);
+        assert!((ev0.j_cp - evs.j_cp).abs() < 1e-12);
+        assert!((ev0.abs_vus - evt.abs_vus).abs() < 1e-12);
+        assert!((ev0.j_cp - evt.j_cp).abs() < 1e-12);
+
+        let ev_cp = eval_quark_a4_covariant_8param(&[-0.5, tau.im, p[2], p[3], p[4], p[5], p[6], p[7]]);
+        assert!(ev_cp.j_cp < 1e-14, "Re(tau) = -1/2 must force J_CP = 0, got {}", ev_cp.j_cp);
+    }
+
+    #[test]
     fn test_fixed_points_all_obstructed_and_jcp_zero() {
+        // First prove the 6 fixed-point-specific textures are full-rank and non-degenerate at
+        // generic tau_gen = 0.23 + 1.17 i, while S4_W2_triplet_bilinear is universally skew-symmetric.
+        let tau_gen = C64::new(0.23, 1.17);
+        {
+            let y2 = modular_a4_y2(tau_gen);
+            let y4 = modular_a4_y4(y2);
+            let y6 = modular_a4_y6(y2);
+            let s4 = modular_s4_y2(tau_gen);
+            let m_circ = a4_circulant([1.0, 1.0, 1.0], y2);
+            let m_wein = a4_weinberg(y2);
+            for (name, m, p) in [
+                ("A4_W2_circ", m_circ, m_wein),
+                ("A4_W2_wein", m_wein, m_circ),
+                ("A4_W4_circ", a4_circulant([1.0, 1.0, 1.0], y4.y3), m_wein),
+                ("A4_W6_t1", a4_circulant([1.0, 1.0, 1.0], y6.y3_1), m_wein),
+                ("A4_W6_t2", a4_circulant([1.0, 1.0, 1.0], y6.y3_2), m_wein),
+                (
+                    "S4_W2_2",
+                    s4_doublet_yukawa(s4.doublet),
+                    s4_triplet_yukawa(s4.triplet),
+                ),
+            ] {
+                let row = evaluate_zero_param_texture("tau_gen", name, "G", 2, &m, &p);
+                assert!(!row.obstructed, "{name} must be unobstructed at generic tau_gen");
+                assert!(row.det_abs > 0.5, "{name} det too small at tau_gen: {}", row.det_abs);
+                assert!(row.min_gap_ratio > 0.02, "{name} gap too small at tau_gen: {}", row.min_gap_ratio);
+            }
+            let skew_gen = evaluate_zero_param_texture(
+                "tau_gen",
+                "S4_W2_3p",
+                "S4",
+                2,
+                &s4_triplet_yukawa(s4.triplet),
+                &s4_doublet_yukawa(s4.doublet),
+            );
+            assert!(skew_gen.obstructed && skew_gen.det_abs < 1e-14, "S4_W2_3p must be universally skew-symmetric");
+        }
+
+        // Now verify all 18/18 fixed-point-specific instances are obstructed with J_CP = 0.
         for &tau in &[C64::i(), C64::omega(), C64::new(0.0, 20.0)] {
             let y2 = modular_a4_y2(tau);
             let y4 = modular_a4_y4(y2);
@@ -2514,11 +2729,6 @@ mod tests {
                     "S4_W2_2",
                     s4_doublet_yukawa(s4.doublet),
                     s4_triplet_yukawa(s4.triplet),
-                ),
-                (
-                    "S4_W2_3p",
-                    s4_triplet_yukawa(s4.triplet),
-                    s4_doublet_yukawa(s4.doublet),
                 ),
             ] {
                 let row = evaluate_zero_param_texture("fp", name, "G", 2, &m, &p);

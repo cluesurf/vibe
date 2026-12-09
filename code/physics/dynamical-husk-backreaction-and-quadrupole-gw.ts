@@ -124,6 +124,10 @@ export function solveEkgConstraints(
   const aLogRk4Center = new Float64Array(n)
   const bLogRk4Center = new Float64Array(n)
   let maxHamAnalyticErr = 0.0
+  let maxHamRk4Err = 0.0
+  let maxPolRk4Err = 0.0
+  const mutatedHam = hamCurvSign !== 1.0
+  const runRk4 = verifyRk4 || mutatedHam
 
   for (let j = 0; j < n; j++) {
     const rL = j * dr
@@ -160,7 +164,7 @@ export function solveEkgConstraints(
       maxHamAnalyticErr = errAnalytic
     }
 
-    if (verifyRk4) {
+    if (runRk4) {
       const rhsA = (r: number, aLog: number): number => {
         if (r < 1e-14) {
           return 0.25 * sJ
@@ -211,6 +215,20 @@ export function solveEkgConstraints(
       }
       aLogRk4Face = aCur
       bLogRk4Face = bCur
+
+      if (mutatedHam) {
+        // Live mutant path: feed the mutated Hamiltonian ODE metric directly into the returned slice
+        // (and thus into `ekgRhs` at every RK4 substep), while checking it against the true `+1` solution.
+        const aMut = Math.exp(Math.max(-20.0, Math.min(20.0, aLogRk4Center[j]!)))
+        const uMut = 1.0 / (aMut * aMut)
+        a[j] = aMut
+        compaction[j] = 1.0 - uMut
+        mass[j] = 0.5 * rJ * (1.0 - uMut)
+        if (verifyRk4) {
+          const hErr = Math.abs(Math.log(aMut) - Math.log(aJ))
+          if (hErr > maxHamRk4Err) maxHamRk4Err = hErr
+        }
+      }
     }
 
     qLeft = qR
@@ -219,8 +237,6 @@ export function solveEkgConstraints(
 
   const pMax = pLeft
   const alphaCenter = Math.exp(-pMax)
-  let maxHamRk4Err = 0.0
-  let maxPolRk4Err = 0.0
   const bShift = bLogRk4Face + aLogRk4Face
 
   for (let j = 0; j < n; j++) {
@@ -230,7 +246,7 @@ export function solveEkgConstraints(
     alpha[j] = alpJ
     xRatio[j] = alpJ / aJ
 
-    if (verifyRk4) {
+    if (verifyRk4 && !mutatedHam) {
       const aExactLog = Math.log(aJ)
       const bExactLog = Math.log(alpJ)
       const hErr = Math.abs(aExactLog - at(aLogRk4Center, j))
@@ -525,9 +541,9 @@ export type Mat3 = [
 ]
 
 export interface LatticeGwRun {
+  readonly dt: number
+  readonly nSteps: number
   readonly rawPower: number
-  readonly greenCalibration: number
-  readonly calibratedPower: number
   readonly breathingNullPower: number
   readonly maxTtTraceErr: number
   readonly maxTtTransverseErr: number
@@ -538,21 +554,28 @@ export interface LatticeGwRun {
 
 export interface QuadrupoleGwSummary {
   readonly gridL: number
+  readonly coarseGridL: number
+  readonly lPhys: number
+  readonly hSpacing: number
+  readonly coarseHSpacing: number
   readonly rExtract: number
   readonly rSponge: number
   readonly mu: number
   readonly rOrbitSep: number
   readonly omegaOrb: number
   readonly omegaGw: number
+  readonly kRExtract: number
   readonly dt: number
   readonly nSteps: number
   readonly analyticQuadrupolePower: number
   readonly d4RawIsaacsonPower: number
-  readonly d4GreenCalibrationFactor: number
-  readonly d4CalibratedIsaacsonPower: number
-  readonly d4PowerRatioToAnalytic: number
-  readonly z3CalibratedIsaacsonPower: number
-  readonly z3PowerRatioToAnalytic: number
+  readonly d4RawPowerRatioToAnalytic: number
+  readonly d4CoarseRawIsaacsonPower: number
+  readonly d4CoarseRawPowerRatioToAnalytic: number
+  readonly d4RichardsonIsaacsonPower: number
+  readonly d4RichardsonPowerRatioToAnalytic: number
+  readonly z3RawIsaacsonPower: number
+  readonly z3RawPowerRatioToAnalytic: number
   readonly maxTtTraceErr: number
   readonly maxTtTransverseErr: number
   readonly maxTtIdempotenceErr: number
@@ -691,13 +714,16 @@ function waveStep3d(
   uCurr: Float64Array,
   uNext: Float64Array,
   l: number,
+  h: number,
   dt: number,
   useD4: boolean,
   gamma: Float64Array,
+  pot: Float64Array,
   srcKernel: Float64Array,
   srcAmp: number,
 ): void {
   const dt2 = dt * dt
+  const invH2 = 1.0 / (h * h)
   const w1 = useD4 ? 1.0 / 3.0 : 1.0
   const w2 = useD4 ? 1.0 / 6.0 : 0.0
   const diagW = 6.0 * w1 + 12.0 * w2
@@ -737,14 +763,16 @@ function waveStep3d(
             uCurr[idx3(l, x, ym, zp)]! +
             uCurr[idx3(l, x, yp, zm)]! +
             uCurr[idx3(l, x, yp, zp)]!
-          lap = w1 * sum1 + w2 * sum2 - diagW * u0
+          lap = (w1 * sum1 + w2 * sum2 - diagW * u0) * invH2
         } else {
-          lap = sum1 - 6.0 * u0
+          lap = (sum1 - 6.0 * u0) * invH2
         }
 
         const gdt = gamma[c]! * dt
-        const rhs = 2.0 * u0 - (1.0 - gdt) * uPrev[c]! + dt2 * (lap + srcAmp * srcKernel[c]!)
-        uNext[c] = rhs / (1.0 + gdt)
+        const halfPdt2 = 0.5 * pot[c]! * dt2
+        const rhs =
+          2.0 * u0 - (1.0 - gdt + halfPdt2) * uPrev[c]! + dt2 * (lap + srcAmp * srcKernel[c]!)
+        uNext[c] = rhs / (1.0 + gdt + halfPdt2)
       }
     }
   }
@@ -752,57 +780,61 @@ function waveStep3d(
 
 export function runLatticeGw(
   l: number,
+  lPhys: number,
   rExtract: number,
   rSponge: number,
   mu: number,
   rOrbitSep: number,
   omegaOrb: number,
-  dt: number,
   useD4: boolean,
   traceCoeff = 0.5,
+  srcPrefactorScale = 1.0,
 ): LatticeGwRun {
+  const h = lPhys / l
   const n3 = l * l * l
-  const center = 0.5 * l
+  const centerIdx = 0.5 * l
   const omegaGw = 2.0 * omegaOrb
   const tGw = (2.0 * Math.PI) / omegaGw
-  const tRamp = 2.5
-  const stepsPerPeriod = Math.round(tGw / dt)
-  const stepStartAvg = Math.ceil((tRamp + rExtract / 0.8 + 2.0) / dt)
+  const dtRatio = 0.5
+  const stepsPerPeriod = Math.max(24, Math.ceil(tGw / (dtRatio * h)))
+  const dt = tGw / stepsPerPeriod
+  const tRamp = 1.5 * tGw
+  const tWait = tRamp + rExtract + 1.5 * tGw
+  const stepStartAvg = Math.ceil(tWait / dt)
   const nSteps = stepStartAvg + stepsPerPeriod
 
-  const sigmaS = 0.85
   const srcKernel = new Float64Array(n3)
   const gamma = new Float64Array(n3)
-  let kSum = 0.0
-  const rEdge = 0.5 * l
-  const gammaMax = 1.25
+  const pot = new Float64Array(n3)
+  const cIdx = Math.round(centerIdx)
+  srcKernel[idx3(l, cIdx, cIdx, cIdx)] = 1.0 / (h * h * h)
+
+  const rEdge = 0.5 * lPhys
+  const width = rEdge - rSponge
+  const gammaMax = 2.5
 
   for (let x = 0; x < l; x++) {
-    const dx = x - center
+    const dx = (x - centerIdx) * h
     for (let y = 0; y < l; y++) {
-      const dy = y - center
+      const dy = (y - centerIdx) * h
       for (let z = 0; z < l; z++) {
-        const dz = z - center
-        const r2 = dx * dx + dy * dy + dz * dz
-        const r = Math.sqrt(r2)
-        const c = idx3(l, x, y, z)
-        const w = Math.exp((-0.5 * r2) / (sigmaS * sigmaS))
-        srcKernel[c] = w
-        kSum += w
+        const dz = (z - centerIdx) * h
+        const r = Math.sqrt(dx * dx + dy * dy + dz * dz)
         if (r > rSponge) {
-          const sRaw = (r - rSponge) / (rEdge - rSponge)
-          const s = sRaw < 0.0 ? 0.0 : sRaw > 1.5 ? 1.5 : sRaw
-          gamma[c] = gammaMax * s * s
+          const s = (r - rSponge) / width
+          const sc = Math.min(1.5, s)
+          const g = gammaMax * sc * sc * sc
+          const dg = s < 1.5 ? (3.0 * gammaMax * sc * sc) / width : 0.0
+          const c = idx3(l, x, y, z)
+          gamma[c] = g
+          pot[c] = g * g - dg
         }
       }
     }
   }
-  for (let i = 0; i < n3; i++) {
-    srcKernel[i] = srcKernel[i]! / kSum
-  }
 
   const s0 = mu * rOrbitSep * rOrbitSep * omegaOrb * omegaOrb
-  const srcPrefactor = 16.0 * Math.PI * G4
+  const srcPrefactor = srcPrefactorScale * 16.0 * Math.PI * G4
 
   let hxxPrev = new Float64Array(n3)
   let hxxCurr = new Float64Array(n3)
@@ -835,11 +867,12 @@ export function runLatticeGw(
 
   let powerAcc = 0.0
   let breathingAcc = 0.0
-  let greenRateSqAcc = 0.0
   let nAvgSamples = 0
   let maxTtTraceErr = 0.0
   let maxTtTransErr = 0.0
   let maxTtIdemErr = 0.0
+
+  const rExtIdx = rExtract / h
 
   for (let step = 0; step < nSteps; step++) {
     const t = step * dt
@@ -847,19 +880,18 @@ export function runLatticeGw(
     const ampXx = srcPrefactor * ramp * -s0 * Math.cos(omegaGw * t)
     const ampXy = srcPrefactor * ramp * -s0 * Math.sin(omegaGw * t)
 
-    waveStep3d(hxxPrev, hxxCurr, hxxNext, l, dt, useD4, gamma, srcKernel, ampXx)
-    waveStep3d(hxyPrev, hxyCurr, hxyNext, l, dt, useD4, gamma, srcKernel, ampXy)
+    waveStep3d(hxxPrev, hxxCurr, hxxNext, l, h, dt, useD4, gamma, pot, srcKernel, ampXx)
+    waveStep3d(hxyPrev, hxyCurr, hxyNext, l, h, dt, useD4, gamma, pot, srcKernel, ampXy)
 
     if (step >= stepStartAvg) {
       const inv2dt = 0.5 / dt
       let instPower = 0.0
       let instBreath = 0.0
-      let instGreenSphere = 0.0
 
       for (const [nVec, dOmega] of sphereNodes) {
-        const gx = center + rExtract * nVec[0]
-        const gy = center + rExtract * nVec[1]
-        const gz = center + rExtract * nVec[2]
+        const gx = centerIdx + rExtIdx * nVec[0]
+        const gy = centerIdx + rExtIdx * nVec[1]
+        const gz = centerIdx + rExtIdx * nVec[2]
 
         const dhxx =
           (interpTricubic(hxxNext, l, gx, gy, gz) - interpTricubic(hxxPrev, l, gx, gy, gz)) * inv2dt
@@ -911,27 +943,24 @@ export function runLatticeGw(
           }
         }
         instBreath += dOmega * sqB
-        instGreenSphere += (dOmega * (dhxx * dhxx + dhxy * dhxy)) / (s0 * s0)
       }
 
       const fluxPref = (rExtract * rExtract) / (32.0 * Math.PI * G4)
       powerAcc += fluxPref * instPower
       breathingAcc += fluxPref * instBreath
-      const contGreenSq = (4.0 * G4 * omegaGw) ** 2
-      greenRateSqAcc += ((instGreenSphere / (4.0 * Math.PI)) * (rExtract * rExtract)) / contGreenSq
 
       for (let ie = 0; ie < nEq; ie++) {
         const phi = (2.0 * Math.PI * ie) / nEq
         const nVec: [number, number, number] = [Math.cos(phi), Math.sin(phi), 0.0]
-        const gx = center + rExtract * nVec[0]
-        const gy = center + rExtract * nVec[1]
+        const gx = centerIdx + rExtIdx * nVec[0]
+        const gy = centerIdx + rExtIdx * nVec[1]
         const dhxx =
-          (interpTricubic(hxxNext, l, gx, gy, center) -
-            interpTricubic(hxxPrev, l, gx, gy, center)) *
+          (interpTricubic(hxxNext, l, gx, gy, centerIdx) -
+            interpTricubic(hxxPrev, l, gx, gy, centerIdx)) *
           inv2dt
         const dhxy =
-          (interpTricubic(hxyNext, l, gx, gy, center) -
-            interpTricubic(hxyPrev, l, gx, gy, center)) *
+          (interpTricubic(hxyNext, l, gx, gy, centerIdx) -
+            interpTricubic(hxyPrev, l, gx, gy, centerIdx)) *
           inv2dt
         const dhTt = projectTT(
           nVec,
@@ -954,9 +983,9 @@ export function runLatticeGw(
 
       for (let ir = 0; ir < 3; ir++) {
         const rv = rays[ir]!
-        const gx = center + rExtract * rv[0]
-        const gy = center + rExtract * rv[1]
-        const gz = center + rExtract * rv[2]
+        const gx = centerIdx + rExtIdx * rv[0]
+        const gy = centerIdx + rExtIdx * rv[1]
+        const gz = centerIdx + rExtIdx * rv[2]
         const dhxx =
           (interpTricubic(hxxNext, l, gx, gy, gz) - interpTricubic(hxxPrev, l, gx, gy, gz)) * inv2dt
         const dhxy =
@@ -980,8 +1009,6 @@ export function runLatticeGw(
 
   const rawPower = powerAcc / nAvgSamples
   const breathingNullPower = breathingAcc / nAvgSamples
-  const greenCalibration = greenRateSqAcc / nAvgSamples
-  const calibratedPower = rawPower / greenCalibration
 
   let eqSum = 0.0
   let eqMin = Infinity
@@ -1000,9 +1027,9 @@ export function runLatticeGw(
   const ray3dAnisotropy = (rayMax - rayMin) / rayMean
 
   return {
+    dt,
+    nSteps,
     rawPower,
-    greenCalibration,
-    calibratedPower,
     breathingNullPower,
     maxTtTraceErr,
     maxTtTransverseErr: maxTtTransErr,
@@ -1023,52 +1050,68 @@ export function latticeSymbolNegLap(kx: number, ky: number, kz: number, useD4: b
 }
 
 export function runPart2QuadrupoleGw(smoke: boolean): QuadrupoleGwSummary {
-  const gridL = smoke ? 16 : 24
-  const rExtract = smoke ? 3.8 : 5.5
-  const rSponge = smoke ? 5.0 : 8.0
+  const coarseGridL = smoke ? 16 : 24
+  const gridL = smoke ? 24 : 32
+  const lPhys = 24.0
+  const rExtract = 5.0
+  const rSponge = 6.0
   const mu = 0.1
   const rOrbitSep = 0.5
-  const omegaOrb = 0.5
+  const omegaOrb = 0.25
   const omegaGw = 2.0 * omegaOrb
-  const tGw = (2.0 * Math.PI) / omegaGw
-  const dt = tGw / 32.0
+  const hSpacing = lPhys / gridL
+  const coarseHSpacing = lPhys / coarseGridL
 
-  const d4 = runLatticeGw(gridL, rExtract, rSponge, mu, rOrbitSep, omegaOrb, dt, true)
-  const z3 = runLatticeGw(gridL, rExtract, rSponge, mu, rOrbitSep, omegaOrb, dt, false)
+  const d4Coarse = runLatticeGw(coarseGridL, lPhys, rExtract, rSponge, mu, rOrbitSep, omegaOrb, true)
+  const d4 = runLatticeGw(gridL, lPhys, rExtract, rSponge, mu, rOrbitSep, omegaOrb, true)
+  const z3 = runLatticeGw(gridL, lPhys, rExtract, rSponge, mu, rOrbitSep, omegaOrb, false)
 
   const analyticQuadrupolePower =
     (32.0 / 5.0) * G4 * mu * mu * rOrbitSep ** 4 * omegaOrb ** 6
-  const stepStartAvg = Math.ceil((2.5 + rExtract / 0.8 + 2.0) / dt)
-  const nSteps = stepStartAvg + 32
 
-  const k = omegaGw
-  const cD4_100 = Math.sqrt(latticeSymbolNegLap(k, 0.0, 0.0, true)) / k
+  const rRef = coarseHSpacing / hSpacing
+  const r2Ref = rRef * rRef
+  const d4RichardsonPower = (r2Ref * d4.rawPower - d4Coarse.rawPower) / (r2Ref - 1.0)
+
+  const kh = omegaGw * hSpacing
+  const cD4_100 = Math.sqrt(latticeSymbolNegLap(kh, 0.0, 0.0, true)) / kh
   const cD4_111 =
-    Math.sqrt(latticeSymbolNegLap(k / Math.sqrt(3.0), k / Math.sqrt(3.0), k / Math.sqrt(3.0), true)) / k
-  const cZ3_100 = Math.sqrt(latticeSymbolNegLap(k, 0.0, 0.0, false)) / k
+    Math.sqrt(
+      latticeSymbolNegLap(kh / Math.sqrt(3.0), kh / Math.sqrt(3.0), kh / Math.sqrt(3.0), true),
+    ) / kh
+  const cZ3_100 = Math.sqrt(latticeSymbolNegLap(kh, 0.0, 0.0, false)) / kh
   const cZ3_111 =
-    Math.sqrt(latticeSymbolNegLap(k / Math.sqrt(3.0), k / Math.sqrt(3.0), k / Math.sqrt(3.0), false)) / k
+    Math.sqrt(
+      latticeSymbolNegLap(kh / Math.sqrt(3.0), kh / Math.sqrt(3.0), kh / Math.sqrt(3.0), false),
+    ) / kh
 
   const anisoD4 = Math.abs(cD4_111 - cD4_100)
   const anisoZ3 = Math.abs(cZ3_111 - cZ3_100)
 
   return {
     gridL,
+    coarseGridL,
+    lPhys,
+    hSpacing,
+    coarseHSpacing,
     rExtract,
     rSponge,
     mu,
     rOrbitSep,
     omegaOrb,
     omegaGw,
-    dt,
-    nSteps,
+    kRExtract: omegaGw * rExtract,
+    dt: d4.dt,
+    nSteps: d4.nSteps,
     analyticQuadrupolePower,
     d4RawIsaacsonPower: d4.rawPower,
-    d4GreenCalibrationFactor: d4.greenCalibration,
-    d4CalibratedIsaacsonPower: d4.calibratedPower,
-    d4PowerRatioToAnalytic: d4.calibratedPower / analyticQuadrupolePower,
-    z3CalibratedIsaacsonPower: z3.calibratedPower,
-    z3PowerRatioToAnalytic: z3.calibratedPower / analyticQuadrupolePower,
+    d4RawPowerRatioToAnalytic: d4.rawPower / analyticQuadrupolePower,
+    d4CoarseRawIsaacsonPower: d4Coarse.rawPower,
+    d4CoarseRawPowerRatioToAnalytic: d4Coarse.rawPower / analyticQuadrupolePower,
+    d4RichardsonIsaacsonPower: d4RichardsonPower,
+    d4RichardsonPowerRatioToAnalytic: d4RichardsonPower / analyticQuadrupolePower,
+    z3RawIsaacsonPower: z3.rawPower,
+    z3RawPowerRatioToAnalytic: z3.rawPower / analyticQuadrupolePower,
     maxTtTraceErr: d4.maxTtTraceErr,
     maxTtTransverseErr: d4.maxTtTransverseErr,
     maxTtIdempotenceErr: d4.maxTtIdempotenceErr,

@@ -622,7 +622,7 @@ async function main(): Promise<void> {
       tsSl.page4x4UWhole.nullVar === 22 &&
       Math.abs(tsSl.page4x4UWhole.nullStd - Math.sqrt(22)) < 1e-12 &&
       Math.abs(tsSl.page4x4UWhole.zScore - -18 / Math.sqrt(22)) < 1e-12 &&
-      Math.abs(tsSl.page4x4UWhole.pExactLess - 1.9338635497637556e-5) < 1e-10,
+      Math.abs(tsSl.page4x4UWhole.pExactLess - 2631 / 136048896) < 1e-12,
     `sleep-edfx 4x4 u_whole exact half-integer tie-conditional Page's L (4/12 tied, Var=22, z=${tsSl.page4x4UWhole.zScore.toFixed(6)}, p_lt=${tsSl.page4x4UWhole.pExactLess.toExponential(5)})`,
   )
   {
@@ -630,14 +630,14 @@ async function main(): Promise<void> {
     const bfRows: readonly (readonly [number, number, number])[] = [
       [3, 2, 1],
       [0, 0, 1],
-      [5, 2, 2],
+      [1, 5, 5],
       [4, 4, 4],
     ]
     const dpRes = pageLK3(bfRows)
     const mr = [
       [3, 2, 1],
       [1.5, 1.5, 3],
-      [3, 1.5, 1.5],
+      [1, 2.5, 2.5],
       [2, 2, 2],
     ] as const
     const perms = [

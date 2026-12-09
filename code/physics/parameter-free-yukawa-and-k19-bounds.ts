@@ -461,6 +461,148 @@ export function s4TripletYukawa(t: Vec3C): Mat3C {
   ]
 }
 
+export type A4SingletRep = '1' | '1p' | '1pp'
+
+export function a4ContractRow(rep: A4SingletRep, y: Vec3C): Vec3C {
+  if (rep === '1') return [y[0], y[2], y[1]]
+  if (rep === '1pp') return [y[1], y[0], y[2]]
+  return [y[2], y[1], y[0]]
+}
+
+export function rhoA4SingletT(rep: A4SingletRep): C64 {
+  if (rep === '1') return C_ONE
+  if (rep === '1p') return OMEGA
+  return OMEGA2
+}
+
+export function a4Rho3SMat(): Mat3C {
+  const t = 1 / 3
+  return [
+    [c64(-t, 0), c64(2 * t, 0), c64(2 * t, 0)],
+    [c64(2 * t, 0), c64(-t, 0), c64(2 * t, 0)],
+    [c64(2 * t, 0), c64(2 * t, 0), c64(-t, 0)],
+  ]
+}
+
+export function a4Rho3TDagMat(): Mat3C {
+  return [
+    [C_ONE, C_ZERO, C_ZERO],
+    [C_ZERO, OMEGA2, C_ZERO],
+    [C_ZERO, C_ZERO, OMEGA],
+  ]
+}
+
+function vec3Scale(v: Vec3C, s: number): Vec3C {
+  return [cScale(v[0], s), cScale(v[1], s), cScale(v[2], s)]
+}
+
+function vec3Add(a: Vec3C, b: Vec3C): Vec3C {
+  return [cAdd(a[0], b[0]), cAdd(a[1], b[1]), cAdd(a[2], b[2])]
+}
+
+export function applyKahlerWeights(
+  m: Mat3C,
+  tau: C64,
+  weights: readonly [number, number, number],
+): Mat3C {
+  const twoIm = 2 * tau.im
+  return [
+    vec3Scale(m[0], Math.pow(twoIm, 0.5 * weights[0])),
+    vec3Scale(m[1], Math.pow(twoIm, 0.5 * weights[1])),
+    vec3Scale(m[2], Math.pow(twoIm, 0.5 * weights[2])),
+  ]
+}
+
+export function buildA4W246Hol(
+  tau: C64,
+  c0: number,
+  c1: number,
+  c2a: number,
+  c2b: number,
+): Mat3C {
+  const y2 = modularA4Y2(tau)
+  const y4 = modularA4Y4(y2).y3
+  const y6 = modularA4Y6(y2)
+  const y6Comb = vec3Add(vec3Scale(y6.y3_1, c2a), vec3Scale(y6.y3_2, c2b))
+  return [
+    vec3Scale(a4ContractRow('1', y2), c0),
+    vec3Scale(a4ContractRow('1p', y4), c1),
+    a4ContractRow('1pp', y6Comb),
+  ]
+}
+
+export function buildA4W664Hol(
+  tau: C64,
+  d0a: number,
+  d0b: number,
+  d1a: number,
+  d1b: number,
+  d2: number,
+): Mat3C {
+  const y2 = modularA4Y2(tau)
+  const y4 = modularA4Y4(y2).y3
+  const y6 = modularA4Y6(y2)
+  const row0Y = vec3Add(vec3Scale(y6.y3_1, d0a), vec3Scale(y6.y3_2, d0b))
+  const row1Y = vec3Add(vec3Scale(y6.y3_1, d1a), vec3Scale(y6.y3_2, d1b))
+  return [
+    a4ContractRow('1', row0Y),
+    a4ContractRow('1pp', row1Y),
+    vec3Scale(a4ContractRow('1p', y4), d2),
+  ]
+}
+
+export function checkA4MatrixCovariance(
+  tau: C64,
+  weights: readonly [number, number, number],
+  reps: readonly [A4SingletRep, A4SingletRep, A4SingletRep],
+  builder: (t: C64) => Mat3C,
+): {
+  readonly sCovErr: number
+  readonly tCovErr: number
+  readonly physSvSInvErr: number
+  readonly physSvTInvErr: number
+} {
+  const mT = builder(tau)
+  const mS = builder(mobiusS(tau))
+  const mP = builder(mobiusT(tau))
+  const negTau = cNeg(tau)
+  const mTS = m3Mul(mT, a4Rho3SMat())
+  const mTT = m3Mul(mT, a4Rho3TDagMat())
+  let sCovErr = 0
+  let tCovErr = 0
+  for (let i = 0; i < 3; i += 1) {
+    const facS = cPowNat(negTau, weights[i]!)
+    const facT = cConj(rhoA4SingletT(reps[i]!))
+    for (let j = 0; j < 3; j += 1) {
+      sCovErr = Math.max(sCovErr, cAbs(cSub(mS[i]![j]!, cMul(facS, mTS[i]![j]!))))
+      tCovErr = Math.max(tCovErr, cAbs(cSub(mP[i]![j]!, cMul(facT, mTT[i]![j]!))))
+    }
+  }
+  const svT = leftSvdMasses(applyKahlerWeights(mT, tau, weights)).masses
+  const svS = leftSvdMasses(applyKahlerWeights(mS, mobiusS(tau), weights)).masses
+  const svP = leftSvdMasses(applyKahlerWeights(mP, mobiusT(tau), weights)).masses
+  let physSvSInvErr = 0
+  let physSvTInvErr = 0
+  for (let i = 0; i < 3; i += 1) {
+    physSvSInvErr = Math.max(physSvSInvErr, Math.abs(svT[i]! - svS[i]!))
+    physSvTInvErr = Math.max(physSvTInvErr, Math.abs(svT[i]! - svP[i]!))
+  }
+  return { sCovErr, tCovErr, physSvSInvErr, physSvTInvErr }
+}
+
+export function couplingMaxOverMin(vals: readonly number[]): number {
+  let lo = Number.POSITIVE_INFINITY
+  let hi = 0
+  for (const v of vals) {
+    const a = Math.abs(v)
+    if (a > 0) {
+      if (a < lo) lo = a
+      if (a > hi) hi = a
+    }
+  }
+  return Number.isFinite(lo) && lo > 0 ? hi / lo : Number.POSITIVE_INFINITY
+}
+
 export function evaluateZeroParamTexture(
   m: Mat3C,
   partner: Mat3C,
@@ -557,16 +699,6 @@ export function y2InStEigenbasis(tau: C64): { readonly u: C64; readonly yHat: Ve
   }
 }
 
-export function y4InStEigenbasis(tau: C64): Vec3C {
-  const u = cayleyUAroundOmega(tau)
-  const y2 = modularA4Y2(tau)
-  const y4 = modularA4Y4(y2).y3
-  const uSt = unitaryStEigenbasis()
-  const yRot = m3Vec(m3Dag(uSt), y4)
-  const factor = cPowNat(cSub(C_ONE, u), 4)
-  return [cDiv(yRot[0], factor), cDiv(yRot[1], factor), cDiv(yRot[2], factor)]
-}
-
 export function evalDepartureScaling(eps: number): {
   readonly uAbs: number
   readonly yhat0Abs: number
@@ -604,18 +736,13 @@ export function evalDepartureScaling(eps: number): {
   }
 }
 
-export function evalLeptonHierarchical(
+export function evalLeptonA4W246(
   tau: C64,
   a1: number,
   a2: number,
 ): { readonly meOverMtau: number; readonly mmuOverMtau: number; readonly epsFromOmega: number } {
-  const { yHat } = y2InStEigenbasis(tau)
-  const m: Mat3C = [
-    [cScale(yHat[0], a1), C_ZERO, C_ZERO],
-    [C_ZERO, cScale(yHat[1], a2), C_ZERO],
-    [C_ZERO, C_ZERO, yHat[2]],
-  ]
-  const { masses: sv } = leftSvdMasses(m)
+  const mPhys = applyKahlerWeights(buildA4W246Hol(tau, 1.0, a1, a2, 0.0), tau, [2, 4, 6])
+  const { masses: sv } = leftSvdMasses(mPhys)
   return {
     meOverMtau: sv[0] / sv[2],
     mmuOverMtau: sv[1] / sv[2],
@@ -623,7 +750,7 @@ export function evalLeptonHierarchical(
   }
 }
 
-export function evalQuarkGcpModular(p: readonly number[]): {
+export function evalQuarkA4Covariant8Param(p: readonly number[]): {
   readonly muOverMt: number
   readonly mcOverMt: number
   readonly mdOverMb: number
@@ -636,26 +763,12 @@ export function evalQuarkGcpModular(p: readonly number[]): {
   readonly relRmsAll8: number
 } {
   const tau = c64(p[0]!, p[1]!)
-  const { yHat: y2 } = y2InStEigenbasis(tau)
-  const y4 = y4InStEigenbasis(tau)
-  const aU1 = p[2]!
-  const aU2 = p[3]!
-  const aD1 = p[4]!
-  const aD2 = p[5]!
-  const k12 = p[6]!
-  const k23 = p[7]!
-  const k13 = p[8]!
-
-  const mU: Mat3C = [
-    [cScale(y2[0], aU1), C_ZERO, C_ZERO],
-    [C_ZERO, cScale(y2[1], aU2), C_ZERO],
-    [C_ZERO, C_ZERO, y2[2]],
-  ]
-  const mD: Mat3C = [
-    [cScale(y2[0], aD1), C_ZERO, C_ZERO],
-    [cScale(y2[1], k12 * aD2), cScale(y2[1], aD2), C_ZERO],
-    [cScale(y4[0], k13), cScale(y2[2], k23), y2[2]],
-  ]
+  const mU = applyKahlerWeights(buildA4W246Hol(tau, 1.0, p[2]!, p[3]!, 0.0), tau, [2, 4, 6])
+  const mD = applyKahlerWeights(
+    buildA4W664Hol(tau, p[4]!, p[5]!, p[6]!, p[7]!, 1.0),
+    tau,
+    [6, 6, 4],
+  )
   const { masses: svU, uLeft: uUL } = leftSvdMasses(mU)
   const { masses: svD, uLeft: uDL } = leftSvdMasses(mD)
   const vCkm = m3Mul(m3Dag(uUL), uDL)
@@ -811,6 +924,9 @@ export interface IntegerFluxHit {
   readonly curvatureTot: number
 }
 
+// Exhaustive integer-flux Goldberger-Wise scan using the postulated discrete quantization ansatz
+// m_Phi^2 = m_bulk_num / mBulkDenom (default denominator 24) and fixed IR VEV v_k = 1.0 in
+// dimensionless Planck units (v_0 = (n_UV / n_IR) * v_k).
 export function runIntegerFluxScan(
   nFluxMax: number,
   mBulkMax: number,

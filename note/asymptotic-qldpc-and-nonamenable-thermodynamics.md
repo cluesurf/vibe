@@ -78,7 +78,7 @@ Contrasted directly against a flat amenable `D₄ / 4 D₄` finite-patch Ising c
 
 ## Husk Versus Bulk Landauer Budgets and U_* Pointer Records
 
-Comparing a pure 3D flat Euclidean `{4,3,4}` cavity of side `R` (`V = R³` blocks, `A = 6 R²` outward faces, single-qutrit port capacity `C_port = log₂(3) = 1.5849625` bits/beat, constant bulk entropy generation rate `s_dot = 0.25` bits/block/beat) against a 3D `{4,3,4}` husk coupled to `{3,4,3,4}`'s exact `24 = 6 + 18` port split (`18` downward bulk ports per block, conservative infinite-honeycomb Cheeger edge-expansion lower bound `h_lower = 12.55` from `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry` and `note/dehn-filling-systole-and-su3-margin.md` via `12.55 < 24 − U₄ ≤ h_edge({3,4,3,4}) ≤ 18`):
+Comparing a pure 3D flat Euclidean `{4,3,4}` cavity of side `R` (`V = R³` blocks, `A = 6 R²` outward faces, single-qutrit port capacity `C_port = log₂(3) = 1.5849625` bits/beat, constant bulk entropy generation rate `s_dot = 0.25` bits/block/beat) against a 3D `{4,3,4}` husk coupled to `{3,4,3,4}`'s exact `24 = 6 + 18` port split (`18` downward bulk ports per block, conservative infinite-honeycomb Cheeger edge-expansion lower bound `h_lower = 12.55` from `Vibe.DehnFillingSystoleAndSU3Margin` (backed by `Vibe.DistributedAssociativeMemory3434`) and `note/dehn-filling-systole-and-su3-margin.md` via `12.55 < 24 − U₄ ≤ h_edge({3,4,3,4}) ≤ 18`):
 
 | Side `R` | Volume `R³` | Euclid Headroom | Euclid Excess (bits/blk/beat) | Euclid `t = 50` Accum | Husk `18`-Port Headroom | Husk Cheeger Headroom | Husk Meltdown |
 | --- | --- | --- | --- | --- | --- | --- | --- |

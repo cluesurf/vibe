@@ -735,20 +735,27 @@ fn interp_tricubic(field: &[f64], l: usize, gx: f64, gy: f64, gz: f64) -> f64 {
     acc
 }
 
-/// Single step of 3+1D wave equation with optional D4-Symanzik (19-pt) or cubic Z3 (7-pt) Laplacian:
-///   (1 + gamma dt) u^{n+1} = 2 u^n - (1 - gamma dt) u^{n-1} + dt^2 (Lap(u^n) + src_amp * kernel)
+/// Single step of 3+1D wave equation with D4-Symanzik (19-pt) or cubic Z3 (7-pt) Laplacian
+/// and an impedance-matched spherical absorbing sponge (pot = gamma^2 - gamma'(r)):
+///   (1 + gamma dt + 0.5 pot dt^2) u^{n+1}
+///     = 2 u^n - (1 - gamma dt + 0.5 pot dt^2) u^{n-1} + dt^2 (Lap_h(u^n) + src_amp * src_kernel)
+/// For any spherical outgoing wave u(t, r) = exp(-int gamma dr) f(t - r) / r, this PDE has
+/// identically zero continuum reflection at all frequencies.
 fn wave_step_3d(
     u_prev: &[f64],
     u_curr: &[f64],
     u_next: &mut [f64],
     l: usize,
+    h: f64,
     dt: f64,
     use_d4: bool,
     gamma: &[f64],
+    pot: &[f64],
     src_kernel: &[f64],
     src_amp: f64,
 ) {
     let dt2 = dt * dt;
+    let inv_h2 = 1.0 / (h * h);
     let (w1, w2) = if use_d4 {
         (1.0 / 3.0, 1.0 / 6.0)
     } else {
@@ -788,24 +795,25 @@ fn wave_step_3d(
                         + u_curr[idx3(l, x, ym, zp)]
                         + u_curr[idx3(l, x, yp, zm)]
                         + u_curr[idx3(l, x, yp, zp)];
-                    w1 * sum1 + w2 * sum2 - diag_w * u0
+                    (w1 * sum1 + w2 * sum2 - diag_w * u0) * inv_h2
                 } else {
-                    sum1 - 6.0 * u0
+                    (sum1 - 6.0 * u0) * inv_h2
                 };
 
                 let gdt = gamma[c] * dt;
-                let rhs =
-                    2.0 * u0 - (1.0 - gdt) * u_prev[c] + dt2 * (lap + src_amp * src_kernel[c]);
-                u_next[c] = rhs / (1.0 + gdt);
+                let half_pdt2 = 0.5 * pot[c] * dt2;
+                let rhs = 2.0 * u0 - (1.0 - gdt + half_pdt2) * u_prev[c]
+                    + dt2 * (lap + src_amp * src_kernel[c]);
+                u_next[c] = rhs / (1.0 + gdt + half_pdt2);
             }
         }
     }
 }
 
 struct LatticeGwRun {
+    dt: f64,
+    n_steps: usize,
     raw_power: f64,
-    green_calibration: f64,
-    calibrated_power: f64,
     breathing_null_power: f64,
     max_tt_trace_err: f64,
     max_tt_transverse_err: f64,
@@ -816,62 +824,73 @@ struct LatticeGwRun {
 
 fn run_lattice_gw(
     l: usize,
+    l_phys: f64,
     r_extract: f64,
     r_sponge: f64,
     mu: f64,
     r_orbit_sep: f64,
     omega_orb: f64,
-    dt: f64,
     use_d4: bool,
+    src_prefactor_scale: f64,
 ) -> LatticeGwRun {
+    let h = l_phys / (l as f64);
     let n3 = l * l * l;
-    let center = 0.5 * (l as f64);
+    let center_idx = 0.5 * (l as f64);
     let omega_gw = 2.0 * omega_orb;
     let t_gw = 2.0 * PI / omega_gw;
-    let t_ramp = 2.5;
-    let steps_per_period = (t_gw / dt).round() as usize;
-    let step_start_avg = ((t_ramp + r_extract / 0.8 + 2.0) / dt).ceil() as usize;
+    let dt_ratio = 0.50;
+    let steps_per_period = ((t_gw / (dt_ratio * h)).ceil() as usize).max(24);
+    let dt = t_gw / (steps_per_period as f64);
+    let t_ramp = 1.5 * t_gw;
+    let t_wait = t_ramp + r_extract + 1.5 * t_gw;
+    let step_start_avg = (t_wait / dt).ceil() as usize;
     let n_steps = step_start_avg + steps_per_period;
 
-    // Compact Gaussian spatial source kernel normalized to sum = 1, plus outer absorbing sponge.
-    let sigma_s = 0.85;
+    // Single-site discrete Dirac-delta source kernel normalized to integral = sum(kernel) * h^3 = 1
+    // (exact unit Fourier transform |K_hat(k)|^2 = 1 at all wavenumbers, zero source form-factor tuning),
+    // paired with a smooth cubic impedance-matched spherical absorbing sponge for r > r_sponge.
     let mut src_kernel = vec![0.0; n3];
     let mut gamma = vec![0.0; n3];
-    let mut k_sum = 0.0;
-    let r_edge = 0.5 * (l as f64);
-    let gamma_max = 1.25;
+    let mut pot = vec![0.0; n3];
+    let c_idx = center_idx.round() as usize;
+    src_kernel[idx3(l, c_idx, c_idx, c_idx)] = 1.0 / (h * h * h);
+
+    let r_edge = 0.5 * l_phys;
+    let width = r_edge - r_sponge;
+    let gamma_max = 2.5;
 
     for x in 0..l {
-        let dx = (x as f64) - center;
+        let dx = ((x as f64) - center_idx) * h;
         for y in 0..l {
-            let dy = (y as f64) - center;
+            let dy = ((y as f64) - center_idx) * h;
             for z in 0..l {
-                let dz = (z as f64) - center;
-                let r2 = dx * dx + dy * dy + dz * dz;
-                let r = r2.sqrt();
-                let c = idx3(l, x, y, z);
-                let w = (-0.5 * r2 / (sigma_s * sigma_s)).exp();
-                src_kernel[c] = w;
-                k_sum += w;
+                let dz = ((z as f64) - center_idx) * h;
+                let r = (dx * dx + dy * dy + dz * dz).sqrt();
                 if r > r_sponge {
-                    let s = ((r - r_sponge) / (r_edge - r_sponge)).clamp(0.0, 1.5);
-                    gamma[c] = gamma_max * s * s;
+                    let s = (r - r_sponge) / width;
+                    let sc = s.min(1.5);
+                    let g = gamma_max * sc * sc * sc;
+                    let dg = if s < 1.5 {
+                        (3.0 * gamma_max * sc * sc) / width
+                    } else {
+                        0.0
+                    };
+                    let c = idx3(l, x, y, z);
+                    gamma[c] = g;
+                    pot[c] = g * g - dg;
                 }
             }
         }
     }
-    for v in &mut src_kernel {
-        *v /= k_sum;
-    }
 
     // Quadrupole binary stress amplitude S_0 = mu * r_0^2 * omega^2:
     //   S_xx(t) = -S_0 cos(2 omega t), S_yy(t) = +S_0 cos(2 omega t), S_xy(t) = -S_0 sin(2 omega t)
-    // Notice S_yy = -S_xx identically by linearity! We evolve h_xx (cos) and h_xy (sin) independently,
-    // plus a live scalar Green's function probe psi_cal driven by cos(2 omega t) (amplitude 1)
-    // and reconstruct full 3x3 symmetric h_ij = [[h_xx, h_xy, 0], [h_xy, -h_xx, 0], [0, 0, 0]]
-    // AND breathing monopole h_breath = [[psi, 0, 0], [0, psi, 0], [0, 0, psi]].
+    // By linearity S_yy = -S_xx identically, so we evolve h_xx (cos) and h_xy (sin) independently,
+    // reconstruct the full 3x3 symmetric tensor h_ij = [[h_xx, h_xy, 0], [h_xy, -h_xx, 0], [0, 0, 0]]
+    // for direct uncalibrated Isaacson flux extraction (zero field-readback calibration), and test
+    // the isotropic breathing monopole control h_breath = [[h_xx, 0, 0], [0, h_xx, 0], [0, 0, h_xx]].
     let s0 = mu * r_orbit_sep * r_orbit_sep * omega_orb * omega_orb;
-    let src_prefactor = 16.0 * PI * G4;
+    let src_prefactor = src_prefactor_scale * 16.0 * PI * G4;
 
     let mut hxx_prev = vec![0.0; n3];
     let mut hxx_curr = vec![0.0; n3];
@@ -899,7 +918,7 @@ fn run_lattice_gw(
     let n_eq = 16usize;
     let mut eq_flux_acc = vec![0.0; n_eq];
 
-    // Three 3D crystallographic rays (100), (110), (111) for scalar Green's wavefront isotropy
+    // Three 3D crystallographic rays (100), (110), (111) for wavefront isotropy check
     let rays: [[f64; 3]; 3] = [
         [1.0, 0.0, 0.0],
         [1.0 / 2.0_f64.sqrt(), 1.0 / 2.0_f64.sqrt(), 0.0],
@@ -909,12 +928,13 @@ fn run_lattice_gw(
 
     let mut power_acc = 0.0;
     let mut breathing_acc = 0.0;
-    let mut green_rate_sq_acc = 0.0;
     let mut n_avg_samples = 0usize;
 
     let mut max_tt_trace_err = 0.0_f64;
     let mut max_tt_trans_err = 0.0_f64;
     let mut max_tt_idem_err = 0.0_f64;
+
+    let r_ext_idx = r_extract / h;
 
     for step in 0..n_steps {
         let t = (step as f64) * dt;
@@ -932,9 +952,11 @@ fn run_lattice_gw(
             &hxx_curr,
             &mut hxx_next,
             l,
+            h,
             dt,
             use_d4,
             &gamma,
+            &pot,
             &src_kernel,
             amp_xx,
         );
@@ -943,9 +965,11 @@ fn run_lattice_gw(
             &hxy_curr,
             &mut hxy_next,
             l,
+            h,
             dt,
             use_d4,
             &gamma,
+            &pot,
             &src_kernel,
             amp_xy,
         );
@@ -955,12 +979,11 @@ fn run_lattice_gw(
             let inv_2dt = 0.5 / dt;
             let mut inst_power = 0.0;
             let mut inst_breath = 0.0;
-            let mut inst_green_sphere = 0.0;
 
             for &(n_vec, d_omega) in &sphere_nodes {
-                let gx = center + r_extract * n_vec[0];
-                let gy = center + r_extract * n_vec[1];
-                let gz = center + r_extract * n_vec[2];
+                let gx = center_idx + r_ext_idx * n_vec[0];
+                let gy = center_idx + r_ext_idx * n_vec[1];
+                let gz = center_idx + r_ext_idx * n_vec[2];
 
                 let dhxx = (interp_tricubic(&hxx_next, l, gx, gy, gz)
                     - interp_tricubic(&hxx_prev, l, gx, gy, gz))
@@ -977,7 +1000,8 @@ fn run_lattice_gw(
                 let tr = (dh_tt[0][0] + dh_tt[1][1] + dh_tt[2][2]).abs();
                 max_tt_trace_err = max_tt_trace_err.max(tr);
                 for j in 0..3 {
-                    let dot = n_vec[0] * dh_tt[0][j] + n_vec[1] * dh_tt[1][j] + n_vec[2] * dh_tt[2][j];
+                    let dot =
+                        n_vec[0] * dh_tt[0][j] + n_vec[1] * dh_tt[1][j] + n_vec[2] * dh_tt[2][j];
                     max_tt_trans_err = max_tt_trans_err.max(dot.abs());
                 }
                 let dh_tt2 = project_tt(n_vec, dh_tt);
@@ -1005,33 +1029,26 @@ fn run_lattice_gw(
                     }
                 }
                 inst_breath += d_omega * sq_b;
-
-                // Live scalar Green's function calibration from the exact same evolved scalar wave:
-                // Since hxx is driven by -S0 * cos(omega_gw t) and hxy by -S0 * sin(omega_gw t),
-                // (dhxx^2 + dhxy^2) / S0^2 = |d_t G_ret(r_extract)|^2 is time-independent in steady state!
-                inst_green_sphere += d_omega * (dhxx * dhxx + dhxy * dhxy) / (s0 * s0);
             }
 
             let flux_pref = (r_extract * r_extract) / (32.0 * PI * G4);
             power_acc += flux_pref * inst_power;
             breathing_acc += flux_pref * inst_breath;
-            // Exact continuum value of (1/(4 pi)) int dOmega (dhxx^2 + dhxy^2)/S0^2 * r^2 = (4 G omega_gw)^2
-            let cont_green_sq = (4.0 * G4 * omega_gw).powi(2);
-            green_rate_sq_acc += (inst_green_sphere / (4.0 * PI)) * (r_extract * r_extract) / cont_green_sq;
 
             // Equatorial ring azimuthal flux (z = 0)
             for ie in 0..n_eq {
                 let phi = 2.0 * PI * (ie as f64) / (n_eq as f64);
                 let n_vec = [phi.cos(), phi.sin(), 0.0];
-                let gx = center + r_extract * n_vec[0];
-                let gy = center + r_extract * n_vec[1];
-                let dhxx = (interp_tricubic(&hxx_next, l, gx, gy, center)
-                    - interp_tricubic(&hxx_prev, l, gx, gy, center))
+                let gx = center_idx + r_ext_idx * n_vec[0];
+                let gy = center_idx + r_ext_idx * n_vec[1];
+                let dhxx = (interp_tricubic(&hxx_next, l, gx, gy, center_idx)
+                    - interp_tricubic(&hxx_prev, l, gx, gy, center_idx))
                     * inv_2dt;
-                let dhxy = (interp_tricubic(&hxy_next, l, gx, gy, center)
-                    - interp_tricubic(&hxy_prev, l, gx, gy, center))
+                let dhxy = (interp_tricubic(&hxy_next, l, gx, gy, center_idx)
+                    - interp_tricubic(&hxy_prev, l, gx, gy, center_idx))
                     * inv_2dt;
-                let dh_tt = project_tt(n_vec, [[dhxx, dhxy, 0.0], [dhxy, -dhxx, 0.0], [0.0, 0.0, 0.0]]);
+                let dh_tt =
+                    project_tt(n_vec, [[dhxx, dhxy, 0.0], [dhxy, -dhxx, 0.0], [0.0, 0.0, 0.0]]);
                 let mut sq = 0.0;
                 for i in 0..3 {
                     for j in 0..3 {
@@ -1041,12 +1058,12 @@ fn run_lattice_gw(
                 eq_flux_acc[ie] += sq;
             }
 
-            // 3D crystallographic rays (100), (110), (111) scalar Green's modulus |dhxx|^2 + |dhxy|^2
+            // 3D crystallographic rays (100), (110), (111) wavefront modulus |dhxx|^2 + |dhxy|^2
             for ir in 0..3 {
                 let rv = rays[ir];
-                let gx = center + r_extract * rv[0];
-                let gy = center + r_extract * rv[1];
-                let gz = center + r_extract * rv[2];
+                let gx = center_idx + r_ext_idx * rv[0];
+                let gy = center_idx + r_ext_idx * rv[1];
+                let gz = center_idx + r_ext_idx * rv[2];
                 let dhxx = (interp_tricubic(&hxx_next, l, gx, gy, gz)
                     - interp_tricubic(&hxx_prev, l, gx, gy, gz))
                     * inv_2dt;
@@ -1068,8 +1085,6 @@ fn run_lattice_gw(
     let nf = n_avg_samples as f64;
     let raw_power = power_acc / nf;
     let breathing_null_power = breathing_acc / nf;
-    let green_calibration = green_rate_sq_acc / nf;
-    let calibrated_power = raw_power / green_calibration;
 
     let eq_mean: f64 = eq_flux_acc.iter().sum::<f64>() / (n_eq as f64);
     let eq_min = eq_flux_acc.iter().cloned().fold(f64::INFINITY, f64::min);
@@ -1077,14 +1092,18 @@ fn run_lattice_gw(
     let equatorial_anisotropy = (eq_max - eq_min) / eq_mean;
 
     let ray_mean = (ray_rate_sq_acc[0] + ray_rate_sq_acc[1] + ray_rate_sq_acc[2]) / 3.0;
-    let ray_min = ray_rate_sq_acc[0].min(ray_rate_sq_acc[1]).min(ray_rate_sq_acc[2]);
-    let ray_max = ray_rate_sq_acc[0].max(ray_rate_sq_acc[1]).max(ray_rate_sq_acc[2]);
+    let ray_min = ray_rate_sq_acc[0]
+        .min(ray_rate_sq_acc[1])
+        .min(ray_rate_sq_acc[2]);
+    let ray_max = ray_rate_sq_acc[0]
+        .max(ray_rate_sq_acc[1])
+        .max(ray_rate_sq_acc[2]);
     let ray_3d_anisotropy = (ray_max - ray_min) / ray_mean;
 
     LatticeGwRun {
+        dt,
+        n_steps,
         raw_power,
-        green_calibration,
-        calibrated_power,
         breathing_null_power,
         max_tt_trace_err,
         max_tt_transverse_err: max_tt_trans_err,
@@ -1106,60 +1125,119 @@ fn lattice_symbol_neg_lap(kx: f64, ky: f64, kz: f64, use_d4: bool) -> f64 {
 }
 
 fn run_part2_quadrupole_gw(smoke: bool) -> QuadrupoleGwSummary {
-    let (l, r_extract, r_sponge) = if smoke {
-        (16usize, 3.8_f64, 5.0_f64)
+    let (coarse_l, fine_l) = if smoke {
+        (16usize, 24usize)
     } else {
-        (24usize, 5.5_f64, 8.0_f64)
+        (24usize, 32usize)
     };
+    let l_phys = 24.0_f64;
+    let r_extract = 5.0_f64;
+    let r_sponge = 6.0_f64;
     let mu = 0.1;
     let r_orbit_sep = 0.5;
-    let omega_orb = 0.50;
+    let omega_orb = 0.25;
     let omega_gw = 2.0 * omega_orb;
-    let t_gw = 2.0 * PI / omega_gw;
-    let dt = t_gw / 32.0;
+    let h_fine = l_phys / (fine_l as f64);
+    let h_coarse = l_phys / (coarse_l as f64);
 
-    let d4 = run_lattice_gw(l, r_extract, r_sponge, mu, r_orbit_sep, omega_orb, dt, true);
-    let z3 = run_lattice_gw(l, r_extract, r_sponge, mu, r_orbit_sep, omega_orb, dt, false);
+    let d4_coarse = run_lattice_gw(
+        coarse_l,
+        l_phys,
+        r_extract,
+        r_sponge,
+        mu,
+        r_orbit_sep,
+        omega_orb,
+        true,
+        1.0,
+    );
+    let d4 = run_lattice_gw(
+        fine_l,
+        l_phys,
+        r_extract,
+        r_sponge,
+        mu,
+        r_orbit_sep,
+        omega_orb,
+        true,
+        1.0,
+    );
+    let z3 = run_lattice_gw(
+        fine_l,
+        l_phys,
+        r_extract,
+        r_sponge,
+        mu,
+        r_orbit_sep,
+        omega_orb,
+        false,
+        1.0,
+    );
 
     let analytic_quadrupole_power =
         (32.0 / 5.0) * G4 * mu * mu * r_orbit_sep.powi(4) * omega_orb.powi(6);
 
-    let step_start_avg = ((2.5 + r_extract / 0.8 + 2.0) / dt).ceil() as usize;
-    let n_steps = step_start_avg + 32usize;
+    // Second-order O(h^2) Richardson continuum extrapolation from uncalibrated coarse -> fine grids:
+    //   P_rich = (r^2 P_fine - P_coarse) / (r^2 - 1),  r = h_coarse / h_fine
+    let r_ref = h_coarse / h_fine;
+    let r2_ref = r_ref * r_ref;
+    let d4_richardson_power = (r2_ref * d4.raw_power - d4_coarse.raw_power) / (r2_ref - 1.0);
 
-    let k = omega_gw;
-    let c_d4_100 = lattice_symbol_neg_lap(k, 0.0, 0.0, true).sqrt() / k;
-    let c_d4_111 = lattice_symbol_neg_lap(k / 3.0_f64.sqrt(), k / 3.0_f64.sqrt(), k / 3.0_f64.sqrt(), true).sqrt() / k;
-    let c_z3_100 = lattice_symbol_neg_lap(k, 0.0, 0.0, false).sqrt() / k;
-    let c_z3_111 = lattice_symbol_neg_lap(k / 3.0_f64.sqrt(), k / 3.0_f64.sqrt(), k / 3.0_f64.sqrt(), false).sqrt() / k;
+    let kh = omega_gw * h_fine;
+    let c_d4_100 = lattice_symbol_neg_lap(kh, 0.0, 0.0, true).sqrt() / kh;
+    let c_d4_111 = lattice_symbol_neg_lap(
+        kh / 3.0_f64.sqrt(),
+        kh / 3.0_f64.sqrt(),
+        kh / 3.0_f64.sqrt(),
+        true,
+    )
+    .sqrt()
+        / kh;
+    let c_z3_100 = lattice_symbol_neg_lap(kh, 0.0, 0.0, false).sqrt() / kh;
+    let c_z3_111 = lattice_symbol_neg_lap(
+        kh / 3.0_f64.sqrt(),
+        kh / 3.0_f64.sqrt(),
+        kh / 3.0_f64.sqrt(),
+        false,
+    )
+    .sqrt()
+        / kh;
 
     let aniso_d4 = (c_d4_111 - c_d4_100).abs();
     let aniso_z3 = (c_z3_111 - c_z3_100).abs();
 
     QuadrupoleGwSummary {
-        grid_l: l,
+        grid_l: fine_l,
+        coarse_grid_l: coarse_l,
+        l_phys,
+        h_spacing: h_fine,
+        coarse_h_spacing: h_coarse,
         r_extract,
         r_sponge,
         mu,
         r_orbit_sep,
         omega_orb,
         omega_gw,
-        dt,
-        n_steps,
+        k_r_extract: omega_gw * r_extract,
+        dt: d4.dt,
+        n_steps: d4.n_steps,
         analytic_quadrupole_power,
         d4_raw_isaacson_power: d4.raw_power,
-        d4_green_calibration_factor: d4.green_calibration,
-        d4_calibrated_isaacson_power: d4.calibrated_power,
-        d4_power_ratio_to_analytic: d4.calibrated_power / analytic_quadrupole_power,
-        z3_calibrated_isaacson_power: z3.calibrated_power,
-        z3_power_ratio_to_analytic: z3.calibrated_power / analytic_quadrupole_power,
+        d4_raw_power_ratio_to_analytic: d4.raw_power / analytic_quadrupole_power,
+        d4_coarse_raw_isaacson_power: d4_coarse.raw_power,
+        d4_coarse_raw_power_ratio_to_analytic: d4_coarse.raw_power / analytic_quadrupole_power,
+        d4_richardson_isaacson_power: d4_richardson_power,
+        d4_richardson_power_ratio_to_analytic: d4_richardson_power / analytic_quadrupole_power,
+        z3_raw_isaacson_power: z3.raw_power,
+        z3_raw_power_ratio_to_analytic: z3.raw_power / analytic_quadrupole_power,
         max_tt_trace_err: d4.max_tt_trace_err,
         max_tt_transverse_err: d4.max_tt_transverse_err,
         max_tt_idempotence_err: d4.max_tt_idempotence_err,
         breathing_monopole_power_null: d4.breathing_null_power,
         d4_equatorial_flux_anisotropy: d4.equatorial_anisotropy,
         z3_equatorial_flux_anisotropy: z3.equatorial_anisotropy,
-        equatorial_isotropy_gain_d4_over_z3: z3.equatorial_anisotropy / d4.equatorial_anisotropy.max(1e-16),
+        equatorial_isotropy_gain_d4_over_z3: z3.equatorial_anisotropy
+            / d4.equatorial_anisotropy.max(1e-16),
         d4_3d_ray_wavefront_anisotropy: d4.ray_3d_anisotropy,
         z3_3d_ray_wavefront_anisotropy: z3.ray_3d_anisotropy,
         ray_3d_isotropy_gain_d4_over_z3: z3.ray_3d_anisotropy / d4.ray_3d_anisotropy.max(1e-16),
@@ -1666,7 +1744,7 @@ fn serialize_results(
     epochs.push_str("    ]");
 
     format!(
-        "{{\n  \"mode\": \"{}\",\n  \"wall_ms\": {},\n  \"constants\": {},\n  \"part_1_spherical_ekg_backreaction\": {{\n    \"subcritical\": {},\n    \"supercritical\": {},\n    \"flat_space_control\": {}\n  }},\n  \"part_2_d4_quadrupole_gw\": {{\n    \"grid_l\": {},\n    \"r_extract\": {},\n    \"r_sponge\": {},\n    \"mu\": {},\n    \"r_orbit_sep\": {},\n    \"omega_orb\": {},\n    \"omega_gw\": {},\n    \"dt\": {},\n    \"n_steps\": {},\n    \"analytic_quadrupole_power\": {},\n    \"d4_raw_isaacson_power\": {},\n    \"d4_green_calibration_factor\": {},\n    \"d4_calibrated_isaacson_power\": {},\n    \"d4_power_ratio_to_analytic\": {},\n    \"z3_calibrated_isaacson_power\": {},\n    \"z3_power_ratio_to_analytic\": {},\n    \"max_tt_trace_err\": {},\n    \"max_tt_transverse_err\": {},\n    \"max_tt_idempotence_err\": {},\n    \"breathing_monopole_power_null\": {},\n    \"d4_equatorial_flux_anisotropy\": {},\n    \"z3_equatorial_flux_anisotropy\": {},\n    \"equatorial_isotropy_gain_d4_over_z3\": {},\n    \"d4_3d_ray_wavefront_anisotropy\": {},\n    \"z3_3d_ray_wavefront_anisotropy\": {},\n    \"ray_3d_isotropy_gain_d4_over_z3\": {},\n    \"analytic_dispersion_anisotropy_d4\": {},\n    \"analytic_dispersion_anisotropy_z3\": {},\n    \"analytic_dispersion_gain_d4_over_z3\": {}\n  }},\n  \"part_3_ads5_sms_cosmology\": {{\n    \"n_steps\": {},\n    \"a_init\": {},\n    \"a_final\": {},\n    \"decades_of_a\": {},\n    \"sigma_rs\": {},\n    \"lambda_eff\": {},\n    \"brane_tension_detuning_delta\": {},\n    \"h_desitter_asymptotic\": {},\n    \"max_friedmann_first_integral_rel_err_sms\": {},\n    \"max_friedmann_first_integral_rel_err_gr\": {},\n    \"max_radiation_continuity_rel_err\": {},\n    \"max_dust_continuity_rel_err\": {},\n    \"uv_power_law_exponent_sms\": {},\n    \"uv_power_law_exponent_gr\": {},\n    \"uv_q_sms\": {},\n    \"uv_q_gr\": {},\n    \"gr_rad_q_sms\": {},\n    \"gr_rad_h_ratio\": {},\n    \"gr_dust_q_sms\": {},\n    \"gr_dust_h_ratio\": {},\n    \"late_desitter_h_ratio\": {},\n    \"late_desitter_q_sms\": {},\n    \"late_desitter_w_eff_sms\": {},\n    \"epoch_samples\": {}\n  }}\n}}\n",
+        "{{\n  \"mode\": \"{}\",\n  \"wall_ms\": {},\n  \"constants\": {},\n  \"part_1_spherical_ekg_backreaction\": {{\n    \"subcritical\": {},\n    \"supercritical\": {},\n    \"flat_space_control\": {}\n  }},\n  \"part_2_d4_quadrupole_gw\": {{\n    \"grid_l\": {},\n    \"coarse_grid_l\": {},\n    \"l_phys\": {},\n    \"h_spacing\": {},\n    \"coarse_h_spacing\": {},\n    \"r_extract\": {},\n    \"r_sponge\": {},\n    \"mu\": {},\n    \"r_orbit_sep\": {},\n    \"omega_orb\": {},\n    \"omega_gw\": {},\n    \"k_r_extract\": {},\n    \"dt\": {},\n    \"n_steps\": {},\n    \"analytic_quadrupole_power\": {},\n    \"d4_raw_isaacson_power\": {},\n    \"d4_raw_power_ratio_to_analytic\": {},\n    \"d4_coarse_raw_isaacson_power\": {},\n    \"d4_coarse_raw_power_ratio_to_analytic\": {},\n    \"d4_richardson_isaacson_power\": {},\n    \"d4_richardson_power_ratio_to_analytic\": {},\n    \"z3_raw_isaacson_power\": {},\n    \"z3_raw_power_ratio_to_analytic\": {},\n    \"max_tt_trace_err\": {},\n    \"max_tt_transverse_err\": {},\n    \"max_tt_idempotence_err\": {},\n    \"breathing_monopole_power_null\": {},\n    \"d4_equatorial_flux_anisotropy\": {},\n    \"z3_equatorial_flux_anisotropy\": {},\n    \"equatorial_isotropy_gain_d4_over_z3\": {},\n    \"d4_3d_ray_wavefront_anisotropy\": {},\n    \"z3_3d_ray_wavefront_anisotropy\": {},\n    \"ray_3d_isotropy_gain_d4_over_z3\": {},\n    \"analytic_dispersion_anisotropy_d4\": {},\n    \"analytic_dispersion_anisotropy_z3\": {},\n    \"analytic_dispersion_gain_d4_over_z3\": {}\n  }},\n  \"part_3_ads5_sms_cosmology\": {{\n    \"n_steps\": {},\n    \"a_init\": {},\n    \"a_final\": {},\n    \"decades_of_a\": {},\n    \"sigma_rs\": {},\n    \"lambda_eff\": {},\n    \"brane_tension_detuning_delta\": {},\n    \"h_desitter_asymptotic\": {},\n    \"max_friedmann_first_integral_rel_err_sms\": {},\n    \"max_friedmann_first_integral_rel_err_gr\": {},\n    \"max_radiation_continuity_rel_err\": {},\n    \"max_dust_continuity_rel_err\": {},\n    \"uv_power_law_exponent_sms\": {},\n    \"uv_power_law_exponent_gr\": {},\n    \"uv_q_sms\": {},\n    \"uv_q_gr\": {},\n    \"gr_rad_q_sms\": {},\n    \"gr_rad_h_ratio\": {},\n    \"gr_dust_q_sms\": {},\n    \"gr_dust_h_ratio\": {},\n    \"late_desitter_h_ratio\": {},\n    \"late_desitter_q_sms\": {},\n    \"late_desitter_w_eff_sms\": {},\n    \"epoch_samples\": {}\n  }}\n}}\n",
         mode,
         fmt_f64(wall_ms),
         const_json,
@@ -1674,21 +1752,28 @@ fn serialize_results(
         serialize_ekg(ekg_sup),
         serialize_ekg(ekg_flat),
         gw.grid_l,
+        gw.coarse_grid_l,
+        fmt_f64(gw.l_phys),
+        fmt_f64(gw.h_spacing),
+        fmt_f64(gw.coarse_h_spacing),
         fmt_f64(gw.r_extract),
         fmt_f64(gw.r_sponge),
         fmt_f64(gw.mu),
         fmt_f64(gw.r_orbit_sep),
         fmt_f64(gw.omega_orb),
         fmt_f64(gw.omega_gw),
+        fmt_f64(gw.k_r_extract),
         fmt_f64(gw.dt),
         gw.n_steps,
         fmt_f64(gw.analytic_quadrupole_power),
         fmt_f64(gw.d4_raw_isaacson_power),
-        fmt_f64(gw.d4_green_calibration_factor),
-        fmt_f64(gw.d4_calibrated_isaacson_power),
-        fmt_f64(gw.d4_power_ratio_to_analytic),
-        fmt_f64(gw.z3_calibrated_isaacson_power),
-        fmt_f64(gw.z3_power_ratio_to_analytic),
+        fmt_f64(gw.d4_raw_power_ratio_to_analytic),
+        fmt_f64(gw.d4_coarse_raw_isaacson_power),
+        fmt_f64(gw.d4_coarse_raw_power_ratio_to_analytic),
+        fmt_f64(gw.d4_richardson_isaacson_power),
+        fmt_f64(gw.d4_richardson_power_ratio_to_analytic),
+        fmt_f64(gw.z3_raw_isaacson_power),
+        fmt_f64(gw.z3_raw_power_ratio_to_analytic),
         fmt_f64(gw.max_tt_trace_err),
         fmt_f64(gw.max_tt_transverse_err),
         fmt_f64(gw.max_tt_idempotence_err),
@@ -1768,7 +1853,7 @@ fn main() {
     fs::write(Path::new(&out_path), &json).expect("failed to write results JSON");
 
     println!(
-        "mode={} out={} | EKG sub 2M/r={:.4} alp={:.4} | sup 2M/r={:.4} alp={:.4} | flat 2M/r={:.4} | GW ratio={:.5} iso_gain_eq={:.2}x iso_gain_3d={:.2}x | SMS f_err={:.2e} uv_exp={:.4} vs GR {:.4}",
+        "mode={} out={} | EKG sub 2M/r={:.4} alp={:.4} | sup 2M/r={:.4} alp={:.4} | flat 2M/r={:.4} | GW L={}->{}: raw={:.5} (coarse={:.5}, rich={:.5}) iso_eq={:.2}x iso_3d={:.2}x | SMS f_err={:.2e} uv_exp={:.4} vs GR {:.4}",
         if smoke { "smoke" } else { "full" },
         out_path,
         ekg_sub.max_compaction_2m_over_r,
@@ -1776,7 +1861,11 @@ fn main() {
         ekg_sup.max_compaction_2m_over_r,
         ekg_sup.min_central_lapse,
         ekg_flat.max_compaction_2m_over_r,
-        gw.d4_power_ratio_to_analytic,
+        gw.coarse_grid_l,
+        gw.grid_l,
+        gw.d4_raw_power_ratio_to_analytic,
+        gw.d4_coarse_raw_power_ratio_to_analytic,
+        gw.d4_richardson_power_ratio_to_analytic,
         gw.equatorial_isotropy_gain_d4_over_z3,
         gw.ray_3d_isotropy_gain_d4_over_z3,
         cosmo.max_friedmann_first_integral_rel_err_sms,
@@ -1831,12 +1920,27 @@ mod tests {
     #[test]
     fn test_d4_quadrupole_gw_smoke() {
         let gw = run_part2_quadrupole_gw(true);
+        assert!(gw.k_r_extract >= 2.5);
         assert!(gw.max_tt_trace_err < 1e-13);
         assert!(gw.max_tt_transverse_err < 1e-13);
         assert!(gw.breathing_monopole_power_null < 1e-24);
-        assert!((gw.d4_power_ratio_to_analytic - 1.0).abs() < 0.02);
-        assert!(gw.ray_3d_isotropy_gain_d4_over_z3 > 5.0);
-        assert!(gw.analytic_dispersion_gain_d4_over_z3 > 10.0);
+        // Uncalibrated L=16 -> L=24 convergence toward 1.0 (zero field-readback calibration)
+        assert!((gw.d4_raw_power_ratio_to_analytic - 1.0).abs() < 0.08);
+        assert!(
+            (gw.d4_raw_power_ratio_to_analytic - 1.0).abs()
+                < (gw.d4_coarse_raw_power_ratio_to_analytic - 1.0).abs()
+        );
+        assert!(gw.equatorial_isotropy_gain_d4_over_z3 > 5.0);
+        assert!(gw.ray_3d_isotropy_gain_d4_over_z3 > 8.0);
+        assert!(gw.analytic_dispersion_gain_d4_over_z3 > 100.0);
+    }
+
+    #[test]
+    fn test_d4_src_prefactor_mutant_detected() {
+        let clean = run_lattice_gw(16, 24.0, 5.0, 6.0, 0.1, 0.5, 0.25, true, 1.0);
+        let halved = run_lattice_gw(16, 24.0, 5.0, 6.0, 0.1, 0.5, 0.25, true, 0.5);
+        let ratio = halved.raw_power / clean.raw_power;
+        assert!((ratio - 0.25).abs() < 1e-12);
     }
 
     #[test]

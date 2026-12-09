@@ -2668,7 +2668,7 @@ mod tests {
         let rows = vec![
             [3.0, 2.0, 1.0],
             [0.0, 0.0, 1.0],
-            [5.0, 2.0, 2.0],
+            [1.0, 5.0, 5.0],
             [4.0, 4.0, 4.0],
             [1.0, 3.0, 2.0],
         ];
@@ -2790,7 +2790,7 @@ mod tests {
         assert!((pu.null_var - 22.0).abs() < 1e-12);
         assert!((pu.null_std - 22.0f64.sqrt()).abs() < 1e-12);
         assert!((pu.z_score - (-18.0 / 22.0f64.sqrt())).abs() < 1e-12);
-        assert!((pu.p_exact_less - 1.9338635497637556e-5).abs() < 1e-10);
+        assert!((pu.p_exact_less - (2631.0 / 136_048_896.0)).abs() < 1e-12);
         // Verify non-vacuous anatomical subset shuffles on ds004541 mean_mat_12
         for sh in [&res.ds004541_raw.shuffles, &res.ds004541_car.shuffles] {
             assert!((sh.obs_meanmat_i_lr - sh.shuf_meanmat_i_lr_mean).abs() > 1e-3);

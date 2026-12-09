@@ -18,10 +18,13 @@
 //   5. `Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_pell_lambda_r_k19_unique_bracket`
 //
 // Five Fail-Closed Gates:
-//   - PFYK-1: Part 1 Zero-Parameter SL(2, Z) Fixed-Point Audit (21/21 obstructed, J_CP = 0)
-//             and Exact Koide Q = 2/3 vs PDG 2024 Charged-Lepton / Quark Contrast (< 1e-9 parity).
-//   - PFYK-2: Part 2 Minimal |tau - omega| = eps Hierarchy Scaling (1 : |u| : |u|^2) and
-//             Nonlinear Lepton + gCP Quark CKM Fits & Minimum Parameter Count (< 1e-9 parity).
+//   - PFYK-1: Part 1 Zero-Parameter SL(2, Z) Fixed-Point Audit (18/18 fixed-point-specific
+//             obstructed, all 6 verified rank-3 & non-degenerate at tau_gen = 0.23 + 1.17 i,
+//             separated from 3 universally skew-symmetric S_4 controls; J_CP = 0) and Exact
+//             Koide Q = 2/3 vs PDG 2024 Charged-Lepton / Quark Contrast (< 1e-9 parity).
+//   - PFYK-2: Part 2 Minimal |tau - omega| = eps Hierarchy Scaling (1 : |u| : |u|^2), Live S/T
+//             Covariance Matrix Audit on A_4-Covariant Weight-Homogeneous M_e, M_u, M_d (< 1e-12),
+//             and Constrained Exact-Count (dof = 0) Lepton, Quark, and Joint Fits (< 1e-9 parity).
 //   - PFYK-3: Part 3 Exact Pell Recurrence, Unique k = 19 TeV Shell Bracket, and Exhaustive
 //             Integer-Flux Goldberger-Wise k*_tot = 19 Scan (< 1e-9 parity).
 //   - PFYK-4: Zero-Dependency Rust Crate Integrity, Smoke/Full Consistency, Dossier Verbatim Sync,
@@ -58,16 +61,20 @@ import {
   TWO_PI,
   a4Circulant,
   a4Weinberg,
+  buildA4W246Hol,
+  buildA4W664Hol,
   c64,
   cAbs,
   cMul,
   cScale,
   cSub,
   casimirWarped4dCombined,
+  checkA4MatrixCovariance,
+  couplingMaxOverMin,
   evalDepartureScaling,
   evalDiscreteGwDeltaV,
-  evalLeptonHierarchical,
-  evalQuarkGcpModular,
+  evalLeptonA4W246,
+  evalQuarkA4Covariant8Param,
   evaluateZeroParamTexture,
   findKMin,
   koidePredictThird,
@@ -76,6 +83,7 @@ import {
   m3Dag,
   m3Mul,
   mobiusS,
+  mobiusT,
   modularA4Y2,
   modularA4Y4,
   modularA4Y6,
@@ -225,13 +233,14 @@ interface RustResultsJson {
   readonly wall_ms: number
   readonly verdicts: {
     readonly zero_free_param_sm_yukawas: boolean
-    readonly all_fixed_point_zero_param_obstructed: boolean
+    readonly all_fixed_point_specific_zero_param_obstructed: boolean
     readonly zero_free_param_k19_from_bare_geometry: boolean
     readonly integer_flux_locks_k19_without_continuous_tuning: boolean
-    readonly n_params_min_charged_lepton_ratios: number
-    readonly n_params_min_charged_leptons_with_scale: number
-    readonly n_params_min_quark_ckm_and_ratios_gcp: number
-    readonly n_params_min_quarks_with_scales_gcp: number
+    readonly n_params_charged_lepton_ratios_cp_boundary: number
+    readonly n_params_charged_leptons_with_scale_cp_boundary: number
+    readonly n_params_quark_ckm_and_ratios_gcp: number
+    readonly n_params_quarks_with_scales_gcp: number
+    readonly n_params_joint_lepton_quark_shared_tau_gcp: number
   }
   readonly part1_fixed_points_and_koide: {
     readonly covariance_audit: readonly {
@@ -247,12 +256,18 @@ interface RustResultsJson {
       readonly y6_1_abs: number
     }[]
     readonly zero_param_summary: {
-      readonly n_textures_audited: number
-      readonly n_textures_obstructed: number
+      readonly n_fixed_point_specific_audited: number
+      readonly n_fixed_point_specific_obstructed: number
+      readonly n_generic_unobstructed_textures: number
+      readonly n_universally_skew_symmetric_controls: number
+      readonly generic_control_tau_re: number
+      readonly generic_control_tau_im: number
       readonly max_fixed_point_jcp_abs: number
       readonly max_fixed_point_commutator_det_abs: number
     }
+    readonly generic_interior_control_audit: readonly ZeroParamTextureRow[]
     readonly zero_param_textures: readonly ZeroParamTextureRow[]
+    readonly universally_skew_symmetric_controls: readonly ZeroParamTextureRow[]
     readonly koide_audit: {
       readonly q_exact_two_thirds: number
       readonly q_charged_leptons_baseline: number
@@ -271,8 +286,31 @@ interface RustResultsJson {
   }
   readonly part2_modular_departure_and_min_params: {
     readonly departure_scaling: readonly DepartureScalingRow[]
+    readonly a4_yukawa_covariance_audit: {
+      readonly tau_re: number
+      readonly tau_im: number
+      readonly me_s_cov_err: number
+      readonly me_t_cov_err: number
+      readonly me_phys_sv_s_inv_err: number
+      readonly me_phys_sv_t_inv_err: number
+      readonly mu_s_cov_err: number
+      readonly mu_t_cov_err: number
+      readonly mu_phys_sv_s_inv_err: number
+      readonly mu_phys_sv_t_inv_err: number
+      readonly md_s_cov_err: number
+      readonly md_t_cov_err: number
+      readonly md_phys_sv_s_inv_err: number
+      readonly md_phys_sv_t_inv_err: number
+      readonly ckm_s_inv_err: number
+      readonly ckm_t_inv_err: number
+      readonly cp_boundary_re_neg_half_jcp_abs: number
+    }
     readonly lepton_pure_modulus_2param_fit: {
+      readonly n_obs: number
       readonly n_params: number
+      readonly dof: number
+      readonly row_weights: readonly [number, number, number]
+      readonly coupling_hierarchy_max_over_min: number
       readonly tau_re: number
       readonly tau_im: number
       readonly eps_from_omega: number
@@ -281,27 +319,39 @@ interface RustResultsJson {
       readonly rel_err_me: number
       readonly rel_err_mmu: number
     }
-    readonly lepton_minimal_4param_fit: {
-      readonly n_params_ratios: number
+    readonly lepton_cp_boundary_2param_fit: {
+      readonly n_obs: number
+      readonly n_params: number
+      readonly dof: number
       readonly n_params_with_scale: number
-      readonly tau_re: number
+      readonly row_weights: readonly [number, number, number]
+      readonly tau_re_fixed: number
       readonly tau_im: number
-      readonly alpha_1: number
+      readonly alpha_1_fixed: number
       readonly alpha_2: number
+      readonly coupling_hierarchy_max_over_min: number
       readonly eps_from_omega: number
       readonly me_over_mtau: number
       readonly mmu_over_mtau: number
       readonly rel_err_me: number
       readonly rel_err_mmu: number
     }
-    readonly quark_gcp_modular_9param_fit: {
-      readonly n_params_dimensionless: number
-      readonly n_obs_dimensionless: number
+    readonly quark_gcp_a4_covariant_8param_fit: {
+      readonly n_obs: number
+      readonly n_params: number
+      readonly dof: number
+      readonly n_params_with_scales: number
+      readonly up_row_weights: readonly [number, number, number]
+      readonly down_row_weights: readonly [number, number, number]
       readonly all_couplings_real_gcp: boolean
       readonly tau_re: number
       readonly tau_im: number
+      readonly tau_abs: number
       readonly eps_from_omega: number
       readonly couplings_real: readonly number[]
+      readonly u_coupling_max_over_min: number
+      readonly d_coupling_max_over_min: number
+      readonly combined_coupling_max_over_min: number
       readonly mu_over_mt: number
       readonly mc_over_mt: number
       readonly md_over_mb: number
@@ -312,6 +362,21 @@ interface RustResultsJson {
       readonly j_cp: number
       readonly rel_rms_ckm: number
       readonly rel_rms_all8: number
+    }
+    readonly joint_lepton_quark_shared_tau_10param_fit: {
+      readonly n_obs: number
+      readonly n_params: number
+      readonly dof: number
+      readonly all_couplings_real_gcp: boolean
+      readonly tau_re: number
+      readonly tau_im: number
+      readonly lepton_couplings_real: readonly number[]
+      readonly lepton_coupling_max_over_min: number
+      readonly me_over_mtau: number
+      readonly mmu_over_mtau: number
+      readonly rel_err_me: number
+      readonly rel_err_mmu: number
+      readonly rel_rms_all10: number
     }
   }
   readonly part3_pell_and_integer_flux_k19: {
@@ -344,6 +409,8 @@ interface RustResultsJson {
       }[]
     }
     readonly integer_flux_scan: {
+      readonly m_bulk_ansatz: string
+      readonly v_k_planck_units: number
       readonly n_flux_max: number
       readonly m_bulk_num_max: number
       readonly m_bulk_denom: number
@@ -361,6 +428,27 @@ interface RustResultsJson {
   }
 }
 
+function evalTextureById(
+  textureId: string,
+  tau: { readonly re: number; readonly im: number },
+): ReturnType<typeof evaluateZeroParamTexture> {
+  const y2 = modularA4Y2(tau)
+  const y4 = modularA4Y4(y2)
+  const y6 = modularA4Y6(y2)
+  const s4 = modularS4Y2(tau)
+  const mCirc = a4Circulant([1, 1, 1], y2)
+  const mWein = a4Weinberg(y2)
+  const mS4_2 = s4DoubletYukawa(s4.doublet)
+  const mS4_3p = s4TripletYukawa(s4.triplet)
+  if (textureId === 'A4_W2_circulant') return evaluateZeroParamTexture(mCirc, mWein)
+  if (textureId === 'A4_W2_weinberg') return evaluateZeroParamTexture(mWein, mCirc)
+  if (textureId === 'A4_W4_circulant') return evaluateZeroParamTexture(a4Circulant([1, 1, 1], y4.y3), mWein)
+  if (textureId === 'A4_W6_triplet1_circulant') return evaluateZeroParamTexture(a4Circulant([1, 1, 1], y6.y3_1), mWein)
+  if (textureId === 'A4_W6_triplet2_circulant') return evaluateZeroParamTexture(a4Circulant([1, 1, 1], y6.y3_2), mWein)
+  if (textureId === 'S4_W2_doublet_bilinear') return evaluateZeroParamTexture(mS4_2, mS4_3p)
+  return evaluateZeroParamTexture(mS4_3p, mS4_2)
+}
+
 // =================================================================================================
 // GATE 1: PART 1 ZERO-PARAMETER FIXED-POINT AUDIT & EXACT KOIDE Q = 2/3
 // =================================================================================================
@@ -368,7 +456,10 @@ interface RustResultsJson {
 function gate1FixedPointsAndKoide(data: RustResultsJson): void {
   const t0 = performance.now()
   assert(data.verdicts.zero_free_param_sm_yukawas === false, 'Candor lock: zero_free_param_sm_yukawas must be false')
-  assert(data.verdicts.all_fixed_point_zero_param_obstructed === true, 'All fixed-point zero-param textures must be obstructed')
+  assert(
+    data.verdicts.all_fixed_point_specific_zero_param_obstructed === true,
+    'All fixed-point-specific zero-param textures must be obstructed',
+  )
 
   const p1 = data.part1_fixed_points_and_koide
   assert(p1.covariance_audit.length === 3, 'Expected 3 covariance audit rows')
@@ -380,41 +471,51 @@ function gate1FixedPointsAndKoide(data: RustResultsJson): void {
   assert(p1.covariance_audit[0]!.y6_1_abs < 1e-12, 'Y_1^(6)(i) must vanish')
   assert(p1.covariance_audit[1]!.y4_1_abs < 1e-12, 'Y_1^(4)(omega) must vanish')
 
-  // Independent TS recomputation of all 21 zero-parameter fixed-point textures
-  assert(p1.zero_param_summary.n_textures_audited === 21, 'Expected 21 zero-param fixed-point textures')
-  assert(p1.zero_param_summary.n_textures_obstructed === 21, 'Expected 21/21 obstructed textures')
+  // Verify generic interior point tau_gen = 0.23 + 1.17 i separates 6 unobstructed textures from 1 skew-symmetric
+  assert(p1.zero_param_summary.n_fixed_point_specific_audited === 18, 'Expected 18 fixed-point-specific textures')
+  assert(p1.zero_param_summary.n_fixed_point_specific_obstructed === 18, 'Expected 18/18 fixed-point-specific obstructed')
+  assert(p1.zero_param_summary.n_generic_unobstructed_textures === 6, 'Expected 6 generic-unobstructed textures')
+  assert(p1.zero_param_summary.n_universally_skew_symmetric_controls === 3, 'Expected 3 skew-symmetric controls')
   assert(p1.zero_param_summary.max_fixed_point_jcp_abs < 1e-13, 'Fixed-point J_CP must vanish')
   assert(p1.zero_param_summary.max_fixed_point_commutator_det_abs < 1e-12, 'Fixed-point comm det must vanish')
+
+  const tauGen = c64(
+    p1.zero_param_summary.generic_control_tau_re,
+    p1.zero_param_summary.generic_control_tau_im,
+  )
+  assert(p1.generic_interior_control_audit.length === 7, 'Expected 7 generic interior control rows')
+  for (const row of p1.generic_interior_control_audit) {
+    const live = evalTextureById(row.texture_id, tauGen)
+    assert(live.obstructed === row.obstructed, `Generic control mismatch on ${row.texture_id}`)
+    assertRelClose(row.det_abs, live.detAbs, 1e-10, `tau_gen/${row.texture_id}.det`)
+    if (row.texture_id === 'S4_W2_triplet_bilinear') {
+      assert(live.obstructed && live.detAbs < 1e-14, 'S4_W2_triplet_bilinear must be universally skew-symmetric')
+    } else {
+      assert(!live.obstructed && live.detAbs > 0.5 && live.minGapRatio > 0.02, `${row.texture_id} must be rank-3 non-degenerate at tau_gen`)
+    }
+  }
 
   const fpMap: Record<string, { readonly re: number; readonly im: number }> = {
     tau_i: C_I,
     tau_omega: OMEGA,
     tau_i_infty: c64(0, 20),
   }
+  assert(p1.zero_param_textures.length === 18, 'Expected 18 fixed-point-specific rows')
   for (const row of p1.zero_param_textures) {
+    assert(row.texture_id !== 'S4_W2_triplet_bilinear', 'Skew-symmetric S4 triplet must not be in fixed-point-specific rows')
     assert(row.obstructed, `${row.fixed_point}/${row.texture_id} must be obstructed`)
     assert(row.j_cp_abs < 1e-13, `${row.fixed_point}/${row.texture_id} J_CP must vanish`)
-    const tau = fpMap[row.fixed_point]!
-    const y2 = modularA4Y2(tau)
-    const y4 = modularA4Y4(y2)
-    const y6 = modularA4Y6(y2)
-    const s4 = modularS4Y2(tau)
-    const mCirc = a4Circulant([1, 1, 1], y2)
-    const mWein = a4Weinberg(y2)
-    const mS4_2 = s4DoubletYukawa(s4.doublet)
-    const mS4_3p = s4TripletYukawa(s4.triplet)
-    let live: ReturnType<typeof evaluateZeroParamTexture>
-    if (row.texture_id === 'A4_W2_circulant') live = evaluateZeroParamTexture(mCirc, mWein)
-    else if (row.texture_id === 'A4_W2_weinberg') live = evaluateZeroParamTexture(mWein, mCirc)
-    else if (row.texture_id === 'A4_W4_circulant') live = evaluateZeroParamTexture(a4Circulant([1, 1, 1], y4.y3), mWein)
-    else if (row.texture_id === 'A4_W6_triplet1_circulant') live = evaluateZeroParamTexture(a4Circulant([1, 1, 1], y6.y3_1), mWein)
-    else if (row.texture_id === 'A4_W6_triplet2_circulant') live = evaluateZeroParamTexture(a4Circulant([1, 1, 1], y6.y3_2), mWein)
-    else if (row.texture_id === 'S4_W2_doublet_bilinear') live = evaluateZeroParamTexture(mS4_2, mS4_3p)
-    else live = evaluateZeroParamTexture(mS4_3p, mS4_2)
-
+    const live = evalTextureById(row.texture_id, fpMap[row.fixed_point]!)
     assert(live.obstructed === row.obstructed, `Obstructed mismatch on ${row.fixed_point}/${row.texture_id}`)
     assertRelClose(row.sv_raw[2], live.svRaw[2], 1e-10, `${row.fixed_point}/${row.texture_id}.sv2`)
     assertRelClose(row.det_abs, live.detAbs, 1e-10, `${row.fixed_point}/${row.texture_id}.det`)
+  }
+  assert(p1.universally_skew_symmetric_controls.length === 3, 'Expected 3 skew-symmetric control rows')
+  for (const row of p1.universally_skew_symmetric_controls) {
+    assert(row.texture_id === 'S4_W2_triplet_bilinear', 'Unexpected texture in skew-symmetric controls')
+    const live = evalTextureById(row.texture_id, fpMap[row.fixed_point]!)
+    assert(live.obstructed && live.detAbs < 1e-14, `${row.fixed_point}/${row.texture_id} must have det = 0`)
+    assertRelClose(row.sv_raw[2], live.svRaw[2], 1e-10, `${row.fixed_point}/${row.texture_id}.sv2`)
   }
 
   // Koide Q = 2/3 parity against PDG 2024
@@ -439,13 +540,13 @@ function gate1FixedPointsAndKoide(data: RustResultsJson): void {
     'PFYK-1',
     'Tier A/B',
     'Zero-Parameter SL(2, Z) Fixed-Point Obstructions & Exact Koide Q = 2/3 Audit',
-    `21/21 textures obstructed, max |J_CP|=${p1.zero_param_summary.max_fixed_point_jcp_abs.toExponential(2)}, Koide Q_l=${qLepBase.toFixed(6)} (${(k.q_charged_leptons_baseline_rel_dev * 1e6).toFixed(1)} ppm) vs Q_u=${qU.toFixed(4)} / Q_d=${qD.toFixed(4)}, < 1e-10 TS<->Rust parity`,
+    `18/18 fixed-point-specific textures obstructed (all 6 verified rank-3 non-degenerate at tau_gen=0.23+1.17i) + 3 universally skew-symmetric S_4 controls, max |J_CP|=${p1.zero_param_summary.max_fixed_point_jcp_abs.toExponential(2)}, Koide Q_l=${qLepBase.toFixed(6)} (${(k.q_charged_leptons_baseline_rel_dev * 1e6).toFixed(1)} ppm) vs Q_u=${qU.toFixed(4)} / Q_d=${qD.toFixed(4)}, < 1e-10 TS<->Rust parity`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE 2: PART 2 MINIMAL |tau - omega| HIERARCHY & MIN-PARAMETER FITS
+// GATE 2: PART 2 MINIMAL |tau - omega| HIERARCHY, A_4 S/T COVARIANCE & EXACT-COUNT FITS (dof >= 0)
 // =================================================================================================
 
 function gate2ModularDepartureAndMinParams(data: RustResultsJson): void {
@@ -467,39 +568,134 @@ function gate2ModularDepartureAndMinParams(data: RustResultsJson): void {
     assertRelClose(row.sv_ratio_2_over_3, live.svRatio2Over3, 1e-10, `dep(${row.eps}).sv23`)
   }
 
-  // Independent TS verification of the 2-param and 4-param charged-lepton fits
+  // Live S- and T-covariance matrix audit on M_e(tau), M_u(tau), M_d(tau) + CKM SL(2, Z) invariance
+  const cov = p2.a4_yukawa_covariance_audit
+  const q8 = p2.quark_gcp_a4_covariant_8param_fit
+  const j10 = p2.joint_lepton_quark_shared_tau_10param_fit
+  const qTau = c64(q8.tau_re, q8.tau_im)
+  const liveMeCov = checkA4MatrixCovariance(qTau, [2, 4, 6], ['1', '1p', '1pp'], (t) =>
+    buildA4W246Hol(t, 1.0, j10.lepton_couplings_real[0]!, j10.lepton_couplings_real[1]!, 0.0),
+  )
+  const liveMuCov = checkA4MatrixCovariance(qTau, [2, 4, 6], ['1', '1p', '1pp'], (t) =>
+    buildA4W246Hol(t, 1.0, q8.couplings_real[0]!, q8.couplings_real[1]!, 0.0),
+  )
+  const liveMdCov = checkA4MatrixCovariance(qTau, [6, 6, 4], ['1', '1pp', '1p'], (t) =>
+    buildA4W664Hol(
+      t,
+      q8.couplings_real[2]!,
+      q8.couplings_real[3]!,
+      q8.couplings_real[4]!,
+      q8.couplings_real[5]!,
+      1.0,
+    ),
+  )
+  for (const [label, val] of [
+    ['me_s_cov_err', Math.max(cov.me_s_cov_err, liveMeCov.sCovErr)],
+    ['me_t_cov_err', Math.max(cov.me_t_cov_err, liveMeCov.tCovErr)],
+    ['me_sv_s_inv', Math.max(cov.me_phys_sv_s_inv_err, liveMeCov.physSvSInvErr)],
+    ['me_sv_t_inv', Math.max(cov.me_phys_sv_t_inv_err, liveMeCov.physSvTInvErr)],
+    ['mu_s_cov_err', Math.max(cov.mu_s_cov_err, liveMuCov.sCovErr)],
+    ['mu_t_cov_err', Math.max(cov.mu_t_cov_err, liveMuCov.tCovErr)],
+    ['mu_sv_s_inv', Math.max(cov.mu_phys_sv_s_inv_err, liveMuCov.physSvSInvErr)],
+    ['mu_sv_t_inv', Math.max(cov.mu_phys_sv_t_inv_err, liveMuCov.physSvTInvErr)],
+    ['md_s_cov_err', Math.max(cov.md_s_cov_err, liveMdCov.sCovErr)],
+    ['md_t_cov_err', Math.max(cov.md_t_cov_err, liveMdCov.tCovErr)],
+    ['md_sv_s_inv', Math.max(cov.md_phys_sv_s_inv_err, liveMdCov.physSvSInvErr)],
+    ['md_sv_t_inv', Math.max(cov.md_phys_sv_t_inv_err, liveMdCov.physSvTInvErr)],
+    ['ckm_s_inv', cov.ckm_s_inv_err],
+    ['ckm_t_inv', cov.ckm_t_inv_err],
+  ] as const) {
+    assert(val < 1e-12, `A_4 Yukawa covariance/invariance failed on ${label}: ${val}`)
+  }
+  assert(cov.cp_boundary_re_neg_half_jcp_abs < 1e-14, 'Re(tau)=-1/2 CP boundary must kill J_CP')
+
+  // Independent TS verification of the 2-param pure-modulus charged-lepton fit (dof = 0)
   const l2 = p2.lepton_pure_modulus_2param_fit
-  const liveL2 = evalLeptonHierarchical(c64(l2.tau_re, l2.tau_im), 1.0, 1.0)
+  assert(l2.n_obs === 2 && l2.n_params === 2 && l2.dof === 0, 'l2 must have n_obs=2, n_params=2, dof=0')
+  const liveL2 = evalLeptonA4W246(c64(l2.tau_re, l2.tau_im), 1.0, 1.0)
   assertRelClose(l2.me_over_mtau, liveL2.meOverMtau, 1e-11, 'l2.me_over_mtau')
   assertRelClose(l2.mmu_over_mtau, liveL2.mmuOverMtau, 1e-11, 'l2.mmu_over_mtau')
-  assert(l2.rel_err_me > 0.3 && l2.rel_err_mmu > 0.4, 'Pure 2-param modulus fit must candidly show O(1) residual')
+  assert(l2.rel_err_me > 0.03 && l2.rel_err_mmu > 0.05, 'Pure 2-param modulus fit must candidly show nonzero Clebsch residual')
 
-  const l4 = p2.lepton_minimal_4param_fit
-  const liveL4 = evalLeptonHierarchical(c64(l4.tau_re, l4.tau_im), l4.alpha_1, l4.alpha_2)
-  assertRelClose(l4.me_over_mtau, liveL4.meOverMtau, 1e-11, 'l4.me_over_mtau')
-  assertRelClose(l4.mmu_over_mtau, liveL4.mmuOverMtau, 1e-11, 'l4.mmu_over_mtau')
-  assert(l4.rel_err_me < 1e-6 && l4.rel_err_mmu < 1e-6, '4-param lepton fit must hit PDG < 1e-6')
+  // Independent TS verification of the 2-param CP-boundary charged-lepton fit (dof = 0, O(1) coupling)
+  const lCp = p2.lepton_cp_boundary_2param_fit
+  assert(lCp.n_obs === 2 && lCp.n_params === 2 && lCp.dof === 0, 'lCp must have n_obs=2, n_params=2, dof=0')
+  assert(lCp.tau_re_fixed === -0.5 && lCp.alpha_1_fixed === 1.0, 'lCp must fix Re(tau)=-1/2 and alpha_1=1')
+  const liveLCp = evalLeptonA4W246(c64(lCp.tau_re_fixed, lCp.tau_im), lCp.alpha_1_fixed, lCp.alpha_2)
+  assertRelClose(lCp.me_over_mtau, liveLCp.meOverMtau, 1e-11, 'lCp.me_over_mtau')
+  assertRelClose(lCp.mmu_over_mtau, liveLCp.mmuOverMtau, 1e-11, 'lCp.mmu_over_mtau')
+  assertRelClose(
+    lCp.coupling_hierarchy_max_over_min,
+    couplingMaxOverMin([1.0, 1.0, lCp.alpha_2]),
+    1e-12,
+    'lCp.max_over_min',
+  )
+  assert(lCp.rel_err_me < 1e-6 && lCp.rel_err_mmu < 1e-6, '2-param CP-boundary lepton fit must hit PDG < 1e-6')
 
-  // Independent TS verification of the 9-param gCP-conserving quark CKM + mass-ratio fit
-  const q9 = p2.quark_gcp_modular_9param_fit
-  assert(q9.all_couplings_real_gcp === true, 'Quark gCP fit must use purely real couplings')
-  assert(q9.couplings_real.length === 7, 'Expected 7 real quark couplings')
-  const liveQ9 = evalQuarkGcpModular([q9.tau_re, q9.tau_im, ...q9.couplings_real])
-  assertRelClose(q9.mu_over_mt, liveQ9.muOverMt, 1e-10, 'q9.mu_over_mt')
-  assertRelClose(q9.mc_over_mt, liveQ9.mcOverMt, 1e-10, 'q9.mc_over_mt')
-  assertRelClose(q9.md_over_mb, liveQ9.mdOverMb, 1e-10, 'q9.md_over_mb')
-  assertRelClose(q9.ms_over_mb, liveQ9.msOverMb, 1e-10, 'q9.ms_over_mb')
-  assertRelClose(q9.abs_vus, liveQ9.absVus, 1e-10, 'q9.abs_vus')
-  assertRelClose(q9.abs_vcb, liveQ9.absVcb, 1e-10, 'q9.abs_vcb')
-  assertRelClose(q9.abs_vub, liveQ9.absVub, 1e-10, 'q9.abs_vub')
-  assertRelClose(q9.j_cp, liveQ9.jCp, 1e-10, 'q9.j_cp')
-  assert(q9.rel_rms_all8 < 1e-4, `9-param gCP quark fit RMS too large: ${q9.rel_rms_all8}`)
+  // Independent TS verification of the 8-param A_4-covariant gCP quark fit (n_obs=8, n_params=8, dof=0)
+  assert(q8.n_obs === 8 && q8.n_params === 8 && q8.dof === 0, 'q8 must have n_obs=8, n_params=8, dof=0')
+  assert(q8.all_couplings_real_gcp === true, 'Quark gCP fit must use purely real couplings')
+  assert(q8.couplings_real.length === 6, 'Expected 6 real quark coupling ratios')
+  assert(q8.tau_abs >= 1.0 && q8.tau_re >= -0.5 && q8.tau_re <= 0.0, 'q8 tau must lie in SL(2, Z) fundamental domain')
+  const liveQ8 = evalQuarkA4Covariant8Param([q8.tau_re, q8.tau_im, ...q8.couplings_real])
+  assertRelClose(q8.mu_over_mt, liveQ8.muOverMt, 1e-10, 'q8.mu_over_mt')
+  assertRelClose(q8.mc_over_mt, liveQ8.mcOverMt, 1e-10, 'q8.mc_over_mt')
+  assertRelClose(q8.md_over_mb, liveQ8.mdOverMb, 1e-10, 'q8.md_over_mb')
+  assertRelClose(q8.ms_over_mb, liveQ8.msOverMb, 1e-10, 'q8.ms_over_mb')
+  assertRelClose(q8.abs_vus, liveQ8.absVus, 1e-10, 'q8.abs_vus')
+  assertRelClose(q8.abs_vcb, liveQ8.absVcb, 1e-10, 'q8.abs_vcb')
+  assertRelClose(q8.abs_vub, liveQ8.absVub, 1e-10, 'q8.abs_vub')
+  assertRelClose(q8.j_cp, liveQ8.jCp, 1e-10, 'q8.j_cp')
+  assert(q8.rel_rms_all8 < 1e-5, `8-param gCP quark fit RMS too large: ${q8.rel_rms_all8}`)
+  assertRelClose(
+    q8.u_coupling_max_over_min,
+    couplingMaxOverMin([1.0, q8.couplings_real[0]!, q8.couplings_real[1]!]),
+    1e-10,
+    'q8.u_max_over_min',
+  )
+  assertRelClose(
+    q8.d_coupling_max_over_min,
+    couplingMaxOverMin([
+      q8.couplings_real[2]!,
+      q8.couplings_real[3]!,
+      q8.couplings_real[4]!,
+      q8.couplings_real[5]!,
+      1.0,
+    ]),
+    1e-10,
+    'q8.d_max_over_min',
+  )
 
+  // Live TS verification of CKM S- and T-invariance at qTau
+  const qTauS = mobiusS(qTau)
+  const qTauT = mobiusT(qTau)
+  const liveQ8S = evalQuarkA4Covariant8Param([qTauS.re, qTauS.im, ...q8.couplings_real])
+  const liveQ8T = evalQuarkA4Covariant8Param([qTauT.re, qTauT.im, ...q8.couplings_real])
+  assert(Math.abs(liveQ8.absVus - liveQ8S.absVus) < 1e-12 && Math.abs(liveQ8.jCp - liveQ8S.jCp) < 1e-12, 'TS CKM S-invariance failed')
+  assert(Math.abs(liveQ8.absVus - liveQ8T.absVus) < 1e-12 && Math.abs(liveQ8.jCp - liveQ8T.jCp) < 1e-12, 'TS CKM T-invariance failed')
+
+  // Independent TS verification of the 10-param shared-tau joint lepton+quark fit (dof = 0)
+  assert(j10.n_obs === 10 && j10.n_params === 10 && j10.dof === 0, 'j10 must have n_obs=10, n_params=10, dof=0')
+  assertRelClose(j10.tau_re, q8.tau_re, 1e-14, 'j10.shared_tau_re')
+  assertRelClose(j10.tau_im, q8.tau_im, 1e-14, 'j10.shared_tau_im')
+  const liveJ10Lep = evalLeptonA4W246(qTau, j10.lepton_couplings_real[0]!, j10.lepton_couplings_real[1]!)
+  assertRelClose(j10.me_over_mtau, liveJ10Lep.meOverMtau, 1e-11, 'j10.me_over_mtau')
+  assertRelClose(j10.mmu_over_mtau, liveJ10Lep.mmuOverMtau, 1e-11, 'j10.mmu_over_mtau')
+  assert(j10.rel_rms_all10 < 1e-5, `10-param joint fit RMS too large: ${j10.rel_rms_all10}`)
+
+  const maxCovErr = Math.max(
+    liveMeCov.sCovErr,
+    liveMeCov.tCovErr,
+    liveMuCov.sCovErr,
+    liveMuCov.tCovErr,
+    liveMdCov.sCovErr,
+    liveMdCov.tCovErr,
+  )
   recordGate(
     'PFYK-2',
     'Tier A/B',
-    'Minimal |tau - omega| Hierarchy Scaling & Nonlinear Lepton / Quark gCP Parameter Bounds',
-    `${p2.departure_scaling.length} departure scales verified (|Y1|/|u|=3.6729, |Y0|/|u|^2=4.7399), 4-param lepton fit err=${l4.rel_err_me.toExponential(2)}, 9-param real-coupling quark CKM+mass RMS=${q9.rel_rms_all8.toExponential(2)} (J_CP=${q9.j_cp.toExponential(3)}), < 1e-10 TS<->Rust parity`,
+    'Minimal |tau - omega| Scaling, A_4 S/T Covariance & Exact-Count (dof=0) Fits',
+    `${p2.departure_scaling.length} scales verified, max M_e/M_u/M_d S/T cov err=${maxCovErr.toExponential(2)}, 2-param CP-boundary lepton err=${lCp.rel_err_me.toExponential(2)} (max/min=${lCp.coupling_hierarchy_max_over_min.toFixed(2)}), 8-param quark RMS=${q8.rel_rms_all8.toExponential(2)} (dof=0), 10-param shared-tau joint RMS=${j10.rel_rms_all10.toExponential(2)} (dof=0), < 1e-10 TS<->Rust parity`,
     t0,
   )
 }
@@ -544,6 +740,11 @@ function gate3PellAndIntegerFluxScan(data: RustResultsJson): void {
 
   // Independent TS integer-flux scan parity
   const scan = data.part3_pell_and_integer_flux_k19.integer_flux_scan
+  assert(
+    scan.m_bulk_ansatz === 'postulated_discrete_quantization_m_phi_sq_eq_m_over_24',
+    `Unexpected m_bulk_ansatz: ${scan.m_bulk_ansatz}`,
+  )
+  assert(scan.v_k_planck_units === 1.0, `Expected v_k_planck_units=1.0, got ${scan.v_k_planck_units}`)
   const liveScan = runIntegerFluxScan(scan.n_flux_max, scan.m_bulk_num_max, scan.m_bulk_denom)
   assert(scan.n_total_triples === liveScan.nTotal, 'Total triple count mismatch')
   assert(scan.n_uv_gt_ir_triples === liveScan.nUvGtIr, 'UV > IR triple count mismatch')
@@ -609,7 +810,7 @@ function gate4CrateLeanAndDossierParity(activeData: RustResultsJson): void {
     const dossier = readFileSync(DOSSIER_PATH, 'utf8')
     assert(!dossier.includes('—'), 'Dossier must contain zero em-dashes')
     assert(!dossier.includes(';'), 'Dossier must contain zero semicolons')
-    assert(!dossier.includes('/Users/'), 'Dossier must contain zero local machine paths')
+    assert(!dossier.includes('/' + 'Users/'), 'Dossier must contain zero local machine paths')
     for (const line of dossier.split('\n')) {
       if (/^#+\s/.test(line)) {
         assert(!line.includes(','), `Dossier heading must contain zero commas: ${line}`)
@@ -618,6 +819,12 @@ function gate4CrateLeanAndDossierParity(activeData: RustResultsJson): void {
     assert(dossier.includes('175,568,277,047,523'), 'Dossier missing verbatim a_19')
     assert(dossier.includes('9 / 1,728'), 'Dossier missing verbatim integer-flux hit count 9 / 1,728')
     assert(dossier.includes('0.66666051'), 'Dossier missing verbatim baseline Koide Q')
+    assert(dossier.includes('18 out of 18'), 'Dossier missing 18 out of 18 fixed-point-specific count')
+    assert(dossier.includes('dof = 0'), 'Dossier missing explicit dof = 0 reporting')
+    assert(
+      dossier.includes(`${activeData.wall_ms.toFixed(2)} ms`),
+      `Dossier wall_ms out of sync with results-full.json (${activeData.wall_ms.toFixed(2)} ms)`,
+    )
     assert(dossier.includes('thm_pfyk_pell_lambda_r_k19_unique_bracket'), 'Dossier missing Lean Thm 5 name')
   }
 
@@ -772,35 +979,33 @@ async function gate5LiveMutants(): Promise<void> {
     {
       id: 'PFYK-M7',
       name: 'pure_2param_lepton_claim_percent_precision',
-      description: 'Fix all coupling ratios alpha_1 = alpha_2 = 1 at best pure-modulus tau and assert < 5% charged-lepton mass accuracy -> O(1) Clebsch mismatch rejects',
+      description: 'Fix all coupling ratios alpha_1 = alpha_2 = 1 at best pure-modulus tau in A_4 W(2,4,6) and assert < 1% charged-lepton mass accuracy -> 4.5% / 9.7% Clebsch residual rejects',
       run: () => {
         assertMutantRejected(() => {
-          const ev = evalLeptonHierarchical(c64(-0.482888250748292, 0.875169293998285), 1.0, 1.0)
+          const ev = evalLeptonA4W246(c64(-0.499993038038391, 0.875552067114559), 1.0, 1.0)
           const targetMe = PDG_M_E_MEV / PDG_M_TAU_BASELINE_MEV
           const targetMmu = PDG_M_MU_MEV / PDG_M_TAU_BASELINE_MEV
           const e1 = Math.abs(ev.meOverMtau - targetMe) / targetMe
           const e2 = Math.abs(ev.mmuOverMtau - targetMmu) / targetMmu
-          assert(e1 < 0.05 && e2 < 0.05, `Pure 2-param residuals e1=${e1}, e2=${e2}`)
+          assert(e1 < 0.01 && e2 < 0.01, `Pure 2-param residuals e1=${e1}, e2=${e2}`)
         }, 'PFYK-M7')
       },
     },
     {
       id: 'PFYK-M8',
       name: 'quark_gcp_snap_tau_to_cp_boundary_claim_nonzero_jcp',
-      description: 'Snap tau onto the CP-conserving line Re(tau) = -1/2 in the 9-param real-coupling quark model and assert J_CP > 1e-6 -> gCP symmetry kills J_CP',
+      description: 'Snap tau onto the CP-conserving line Re(tau) = -1/2 in the 8-param A_4-covariant real-coupling quark model and assert J_CP > 1e-6 -> gCP symmetry kills J_CP',
       run: () => {
         assertMutantRejected(() => {
-          // On Re(tau) = -1/2 with real couplings, u = (tau - omega)/(tau - omega^2) is purely real/imaginary -> sin(arg u) = 0 -> J_CP vanishes!
-          const ev = evalQuarkGcpModular([
+          const ev = evalQuarkA4Covariant8Param([
             -0.5,
-            0.89,
-            0.02276,
-            0.22191,
-            2.08681,
-            0.65768,
-            0.23006,
-            0.04185,
-            0.07915,
+            0.886352077531754,
+            0.043833884971975,
+            0.00043682257162,
+            -65.18985881447617,
+            0.05377556944837,
+            6.598768567369666,
+            8.657204513829187,
           ])
           assert(ev.jCp > 1e-6, `On Re(tau)=-1/2 CP boundary J_CP collapsed to ${ev.jCp}`)
         }, 'PFYK-M8')

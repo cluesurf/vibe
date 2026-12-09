@@ -52,6 +52,10 @@ const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
   'code/proof/Vibe/DynamicalHuskBackreactionAndQuadrupoleGW.lean',
 )
+const DOSSIER_PATH = resolve(
+  REPO_ROOT,
+  'note/dynamical-husk-backreaction-and-quadrupole-gw.md',
+)
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -118,21 +122,28 @@ interface EkgJson {
 
 interface GwJson {
   readonly grid_l: number
+  readonly coarse_grid_l: number
+  readonly l_phys: number
+  readonly h_spacing: number
+  readonly coarse_h_spacing: number
   readonly r_extract: number
   readonly r_sponge: number
   readonly mu: number
   readonly r_orbit_sep: number
   readonly omega_orb: number
   readonly omega_gw: number
+  readonly k_r_extract: number
   readonly dt: number
   readonly n_steps: number
   readonly analytic_quadrupole_power: number
   readonly d4_raw_isaacson_power: number
-  readonly d4_green_calibration_factor: number
-  readonly d4_calibrated_isaacson_power: number
-  readonly d4_power_ratio_to_analytic: number
-  readonly z3_calibrated_isaacson_power: number
-  readonly z3_power_ratio_to_analytic: number
+  readonly d4_raw_power_ratio_to_analytic: number
+  readonly d4_coarse_raw_isaacson_power: number
+  readonly d4_coarse_raw_power_ratio_to_analytic: number
+  readonly d4_richardson_isaacson_power: number
+  readonly d4_richardson_power_ratio_to_analytic: number
+  readonly z3_raw_isaacson_power: number
+  readonly z3_raw_power_ratio_to_analytic: number
   readonly max_tt_trace_err: number
   readonly max_tt_transverse_err: number
   readonly max_tt_idempotence_err: number
@@ -276,11 +287,25 @@ function gate2QuadrupoleGw(data: RustResultsJson, allowSmoke: boolean): void {
   const tsGw = runPart2QuadrupoleGw(allowSmoke)
 
   assertClose(tsGw.analyticQuadrupolePower, p2.analytic_quadrupole_power, PARITY_TOL, 'GW analytic P_quad')
+  assertClose(tsGw.kRExtract, p2.k_r_extract, PARITY_TOL, 'GW k * r_extract')
   assertClose(tsGw.d4RawIsaacsonPower, p2.d4_raw_isaacson_power, PARITY_TOL, 'GW D4 raw power')
-  assertClose(tsGw.d4GreenCalibrationFactor, p2.d4_green_calibration_factor, PARITY_TOL, 'GW D4 Green cal')
-  assertClose(tsGw.d4CalibratedIsaacsonPower, p2.d4_calibrated_isaacson_power, PARITY_TOL, 'GW D4 cal power')
-  assertClose(tsGw.d4PowerRatioToAnalytic, p2.d4_power_ratio_to_analytic, PARITY_TOL, 'GW D4 power ratio')
-  assertClose(tsGw.z3CalibratedIsaacsonPower, p2.z3_calibrated_isaacson_power, PARITY_TOL, 'GW Z3 cal power')
+  assertClose(tsGw.d4RawPowerRatioToAnalytic, p2.d4_raw_power_ratio_to_analytic, PARITY_TOL, 'GW D4 raw ratio')
+  assertClose(tsGw.d4CoarseRawIsaacsonPower, p2.d4_coarse_raw_isaacson_power, PARITY_TOL, 'GW D4 coarse raw power')
+  assertClose(
+    tsGw.d4CoarseRawPowerRatioToAnalytic,
+    p2.d4_coarse_raw_power_ratio_to_analytic,
+    PARITY_TOL,
+    'GW D4 coarse raw ratio',
+  )
+  assertClose(tsGw.d4RichardsonIsaacsonPower, p2.d4_richardson_isaacson_power, PARITY_TOL, 'GW D4 Richardson power')
+  assertClose(
+    tsGw.d4RichardsonPowerRatioToAnalytic,
+    p2.d4_richardson_power_ratio_to_analytic,
+    PARITY_TOL,
+    'GW D4 Richardson ratio',
+  )
+  assertClose(tsGw.z3RawIsaacsonPower, p2.z3_raw_isaacson_power, PARITY_TOL, 'GW Z3 raw power')
+  assertClose(tsGw.z3RawPowerRatioToAnalytic, p2.z3_raw_power_ratio_to_analytic, PARITY_TOL, 'GW Z3 raw ratio')
   assertClose(tsGw.maxTtTraceErr, p2.max_tt_trace_err, PARITY_TOL, 'GW TT trace err')
   assertClose(tsGw.maxTtTransverseErr, p2.max_tt_transverse_err, PARITY_TOL, 'GW TT transverse err')
   assertClose(tsGw.breathingMonopolePowerNull, p2.breathing_monopole_power_null, PARITY_TOL, 'GW breathing null')
@@ -288,21 +313,33 @@ function gate2QuadrupoleGw(data: RustResultsJson, allowSmoke: boolean): void {
   assertClose(tsGw.ray3dIsotropyGainD4OverZ3, p2.ray_3d_isotropy_gain_d4_over_z3, PARITY_TOL, 'GW 3D ray iso gain')
   assertClose(tsGw.analyticDispersionGainD4OverZ3, p2.analytic_dispersion_gain_d4_over_z3, PARITY_TOL, 'GW disp iso gain')
 
-  // Physical GW invariants
+  // Physical GW invariants (uncalibrated live Isaacson flux, zero field-readback calibration)
+  assert(tsGw.kRExtract >= 2.5, `Extraction sphere k*r_ext=${tsGw.kRExtract} < 2.5 wave-zone threshold`)
   assert(tsGw.maxTtTraceErr < 1e-13, `TT trace err ${tsGw.maxTtTraceErr} >= 1e-13`)
   assert(tsGw.maxTtTransverseErr < 1e-13, `TT transverse err ${tsGw.maxTtTransverseErr} >= 1e-13`)
   assert(tsGw.maxTtIdempotenceErr < 1e-13, `TT idempotence err ${tsGw.maxTtIdempotenceErr} >= 1e-13`)
   assert(tsGw.breathingMonopolePowerNull < 1e-24, `Breathing monopole null ${tsGw.breathingMonopolePowerNull} >= 1e-24`)
-  assert(Math.abs(tsGw.d4PowerRatioToAnalytic - 1.0) < 0.01, `D4 power ratio ${tsGw.d4PowerRatioToAnalytic} outside 1%`)
-  assert(tsGw.equatorialIsotropyGainD4OverZ3 > 2.0, `Equatorial isotropy gain ${tsGw.equatorialIsotropyGainD4OverZ3} <= 2x`)
-  assert(tsGw.ray3dIsotropyGainD4OverZ3 > 6.0, `3D ray isotropy gain ${tsGw.ray3dIsotropyGainD4OverZ3} <= 6x`)
-  assert(tsGw.analyticDispersionGainD4OverZ3 > 50.0, `Analytic dispersion gain ${tsGw.analyticDispersionGainD4OverZ3} <= 50x`)
+
+  const errFine = Math.abs(tsGw.d4RawPowerRatioToAnalytic - 1.0)
+  const errCoarse = Math.abs(tsGw.d4CoarseRawPowerRatioToAnalytic - 1.0)
+  const errRich = Math.abs(tsGw.d4RichardsonPowerRatioToAnalytic - 1.0)
+  assert(
+    errFine < errCoarse,
+    `Uncalibrated D4 power ratio did not improve under refinement: fine err=${errFine} >= coarse err=${errCoarse}`,
+  )
+  const maxRawErr = allowSmoke ? 0.07 : 0.04
+  const maxRichErr = allowSmoke ? 0.04 : 0.01
+  assert(errFine < maxRawErr, `Uncalibrated D4 raw power ratio ${tsGw.d4RawPowerRatioToAnalytic} outside ${(maxRawErr * 100).toFixed(1)}%`)
+  assert(errRich < maxRichErr, `Richardson O(h^2) ratio ${tsGw.d4RichardsonPowerRatioToAnalytic} outside ${(maxRichErr * 100).toFixed(1)}%`)
+  assert(tsGw.equatorialIsotropyGainD4OverZ3 > (allowSmoke ? 6.0 : 10.0), `Equatorial isotropy gain ${tsGw.equatorialIsotropyGainD4OverZ3} too low`)
+  assert(tsGw.ray3dIsotropyGainD4OverZ3 > (allowSmoke ? 8.0 : 14.0), `3D ray isotropy gain ${tsGw.ray3dIsotropyGainD4OverZ3} too low`)
+  assert(tsGw.analyticDispersionGainD4OverZ3 > (allowSmoke ? 300.0 : 600.0), `Analytic dispersion gain ${tsGw.analyticDispersionGainD4OverZ3} too low`)
 
   recordGate(
     'DHBG-2',
     'Tier B',
-    `Live 3+1D D_4-Symanzik Quadrupole GW Flux & Isotropy (L=${tsGw.gridL})`,
-    `P_cal/P_quad=${tsGw.d4PowerRatioToAnalytic.toFixed(6)}, TT_err<${Math.max(tsGw.maxTtTraceErr, tsGw.maxTtTransverseErr).toExponential(2)}, breathing_null=${tsGw.breathingMonopolePowerNull.toExponential(2)}, D4/Z3 gain(eq=${tsGw.equatorialIsotropyGainD4OverZ3.toFixed(2)}x, 3D=${tsGw.ray3dIsotropyGainD4OverZ3.toFixed(2)}x, disp=${tsGw.analyticDispersionGainD4OverZ3.toFixed(1)}x)`,
+    `Live 3+1D D_4-Symanzik Uncalibrated Quadrupole GW Flux & Isotropy (L=${tsGw.coarseGridL}->${tsGw.gridL})`,
+    `P_raw/P_quad=${tsGw.d4RawPowerRatioToAnalytic.toFixed(6)} (coarse ${tsGw.d4CoarseRawPowerRatioToAnalytic.toFixed(6)}, Rich=${tsGw.d4RichardsonPowerRatioToAnalytic.toFixed(6)}), k*R=${tsGw.kRExtract.toFixed(2)}, TT_err<${Math.max(tsGw.maxTtTraceErr, tsGw.maxTtTransverseErr).toExponential(2)}, breathing_null=${tsGw.breathingMonopolePowerNull.toExponential(2)}, D4/Z3 gain(eq=${tsGw.equatorialIsotropyGainD4OverZ3.toFixed(2)}x, 3D=${tsGw.ray3dIsotropyGainD4OverZ3.toFixed(2)}x, disp=${tsGw.analyticDispersionGainD4OverZ3.toFixed(1)}x)`,
     t0,
   )
 }
@@ -368,6 +405,36 @@ function stripLeanComments(src: string): string {
   return out
 }
 
+function toSuperscriptExp(exp: number): string {
+  const map: Record<string, string> = {
+    '-': '⁻',
+    '0': '⁰',
+    '1': '¹',
+    '2': '²',
+    '3': '³',
+    '4': '⁴',
+    '5': '⁵',
+    '6': '⁶',
+    '7': '⁷',
+    '8': '⁸',
+    '9': '⁹',
+  }
+  return String(exp)
+    .split('')
+    .map((ch) => map[ch] ?? ch)
+    .join('')
+}
+
+function fmtSci(val: number, digits = 2): string {
+  const [mant, expStr] = val.toExponential(digits).split('e')
+  const exp = Number(expStr)
+  return `${mant} × 10${toSuperscriptExp(exp)}`
+}
+
+function assertDossierContains(dossier: string, token: string, label: string): void {
+  assert(dossier.includes(token), `Dossier sync drift (${label}): missing exact token '${token}' in ${DOSSIER_PATH}`)
+}
+
 function gate4LeanAuditAndSmokeParity(data: RustResultsJson, allowSmoke: boolean): void {
   const t0 = performance.now()
   assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
@@ -414,29 +481,98 @@ function gate4LeanAuditAndSmokeParity(data: RustResultsJson, allowSmoke: boolean
     `Expected exact 5 public thm_dhbg_* theorems, found: ${foundThms.join(', ')}`,
   )
 
+  // Dossier prose hygiene & verbatim numeric sync against both Full and Smoke Rust results
+  assert(existsSync(DOSSIER_PATH), `Missing dossier: ${DOSSIER_PATH}`)
+  const dossier = readFileSync(DOSSIER_PATH, 'utf8')
+  assert(!dossier.includes('—'), 'Dossier hygiene failure: contains forbidden em-dash (—)')
+  assert(!dossier.includes(';'), 'Dossier hygiene failure: contains forbidden semicolon (;)')
+  assert(!/^#+ .*,/m.test(dossier), 'Dossier hygiene failure: contains forbidden comma heading')
+  assert(!/\/(?:Users|home)\//.test(dossier), 'Dossier hygiene failure: contains private home path')
+  assert(!/\bnote\/project\//.test(dossier), 'Dossier hygiene failure: contains private notes path')
+  assert(!/calibrated against the live discrete scalar Green/i.test(dossier), 'Dossier still mentions circular Green calibration')
+
+  const fullData: RustResultsJson = allowSmoke
+    ? (JSON.parse(readFileSync(RESULTS_FULL_PATH, 'utf8')) as RustResultsJson)
+    : data
+  assert(existsSync(RESULTS_SMOKE_PATH), `Missing smoke JSON: ${RESULTS_SMOKE_PATH}`)
+  const smokeData: RustResultsJson = allowSmoke
+    ? data
+    : (JSON.parse(readFileSync(RESULTS_SMOKE_PATH, 'utf8')) as RustResultsJson)
+  assert(fullData.mode === 'full', `Expected mode=full in ${RESULTS_FULL_PATH}`)
+  assert(smokeData.mode === 'smoke', `Expected mode=smoke in ${RESULTS_SMOKE_PATH}`)
+
   if (!allowSmoke) {
-    assert(existsSync(RESULTS_SMOKE_PATH), `Missing smoke JSON: ${RESULTS_SMOKE_PATH}`)
-    const smokeData = JSON.parse(readFileSync(RESULTS_SMOKE_PATH, 'utf8')) as RustResultsJson
-    assert(smokeData.mode === 'smoke', `Expected mode=smoke in ${RESULTS_SMOKE_PATH}`)
     assertClose(
       smokeData.part_1_spherical_ekg_backreaction.supercritical.max_compaction_2m_over_r,
-      data.part_1_spherical_ekg_backreaction.supercritical.max_compaction_2m_over_r,
+      fullData.part_1_spherical_ekg_backreaction.supercritical.max_compaction_2m_over_r,
       0.01,
       'Smoke/Full EKG supercritical compaction convergence',
     )
+    // Smoke fine grid (L=24) must match Full coarse grid (L=24) identically, and 3-grid L=16->24->32 converges monotonically
     assertClose(
-      smokeData.part_2_d4_quadrupole_gw.d4_power_ratio_to_analytic,
-      data.part_2_d4_quadrupole_gw.d4_power_ratio_to_analytic,
-      0.01,
-      'Smoke/Full GW quadrupole power ratio convergence',
+      smokeData.part_2_d4_quadrupole_gw.d4_raw_power_ratio_to_analytic,
+      fullData.part_2_d4_quadrupole_gw.d4_coarse_raw_power_ratio_to_analytic,
+      1e-12,
+      'Smoke fine L=24 vs Full coarse L=24 exact overlap',
+    )
+    const e16 = Math.abs(smokeData.part_2_d4_quadrupole_gw.d4_coarse_raw_power_ratio_to_analytic - 1.0)
+    const e24 = Math.abs(fullData.part_2_d4_quadrupole_gw.d4_coarse_raw_power_ratio_to_analytic - 1.0)
+    const e32 = Math.abs(fullData.part_2_d4_quadrupole_gw.d4_raw_power_ratio_to_analytic - 1.0)
+    const eRich = Math.abs(fullData.part_2_d4_quadrupole_gw.d4_richardson_power_ratio_to_analytic - 1.0)
+    assert(
+      e16 > e24 && e24 > e32 && e32 > eRich,
+      `3-grid uncalibrated convergence failed: e16=${e16}, e24=${e24}, e32=${e32}, eRich=${eRich}`,
     )
     assertClose(
       smokeData.part_3_ads5_sms_cosmology.uv_power_law_exponent_sms,
-      data.part_3_ads5_sms_cosmology.uv_power_law_exponent_sms,
+      fullData.part_3_ads5_sms_cosmology.uv_power_law_exponent_sms,
       1e-5,
       'Smoke/Full SMS UV exponent convergence',
     )
   }
+
+  // Exact verbatim numeric pins for Full and Smoke in dossier
+  const f1Sub = fullData.part_1_spherical_ekg_backreaction.subcritical
+  const f1Sup = fullData.part_1_spherical_ekg_backreaction.supercritical
+  const s1Sub = smokeData.part_1_spherical_ekg_backreaction.subcritical
+  const momGain = s1Sub.momentum_constraint_rel_l2 / f1Sub.momentum_constraint_rel_l2
+  assertDossierContains(dossier, f1Sub.max_compaction_2m_over_r.toFixed(6), 'P1 sub max 2M/r')
+  assertDossierContains(dossier, f1Sup.max_compaction_2m_over_r.toFixed(6), 'P1 sup max 2M/r')
+  assertDossierContains(dossier, f1Sup.min_central_lapse.toFixed(6), 'P1 sup min alpha(0)')
+  assertDossierContains(dossier, fmtSci(f1Sup.max_hamiltonian_ode_residual, 2), 'P1 sup |H| ODE')
+  assertDossierContains(dossier, fmtSci(f1Sub.momentum_constraint_rel_l2, 2), 'P1 sub mom L2 full')
+  assertDossierContains(dossier, fmtSci(s1Sub.momentum_constraint_rel_l2, 2), 'P1 sub mom L2 smoke')
+  assertDossierContains(dossier, `${momGain.toFixed(2)}×`, 'P1 sub mom L2 refinement gain')
+
+  const f2 = fullData.part_2_d4_quadrupole_gw
+  const s2 = smokeData.part_2_d4_quadrupole_gw
+  assertDossierContains(dossier, fmtSci(f2.analytic_quadrupole_power, 6), 'P2 analytic P_quad')
+  assertDossierContains(dossier, fmtSci(f2.d4_raw_isaacson_power, 6), 'P2 full D4 raw power')
+  assertDossierContains(dossier, fmtSci(s2.d4_raw_isaacson_power, 6), 'P2 smoke D4 raw power')
+  assertDossierContains(dossier, f2.d4_raw_power_ratio_to_analytic.toFixed(6), 'P2 full D4 raw ratio')
+  assertDossierContains(dossier, s2.d4_raw_power_ratio_to_analytic.toFixed(6), 'P2 smoke D4 raw ratio')
+  assertDossierContains(dossier, s2.d4_coarse_raw_power_ratio_to_analytic.toFixed(6), 'P2 smoke L=16 coarse ratio')
+  assertDossierContains(dossier, f2.d4_richardson_power_ratio_to_analytic.toFixed(6), 'P2 full Richardson ratio')
+  assertDossierContains(dossier, s2.d4_richardson_power_ratio_to_analytic.toFixed(6), 'P2 smoke Richardson ratio')
+  assertDossierContains(dossier, fmtSci(f2.max_tt_trace_err, 2), 'P2 full TT trace err')
+  assertDossierContains(dossier, fmtSci(s2.max_tt_trace_err, 2), 'P2 smoke TT trace err')
+  assertDossierContains(dossier, fmtSci(f2.max_tt_transverse_err, 2), 'P2 full TT transverse err')
+  assertDossierContains(dossier, fmtSci(s2.max_tt_transverse_err, 2), 'P2 smoke TT transverse err')
+  assertDossierContains(dossier, fmtSci(f2.breathing_monopole_power_null, 2), 'P2 full breathing null')
+  assertDossierContains(dossier, fmtSci(s2.breathing_monopole_power_null, 2), 'P2 smoke breathing null')
+  assertDossierContains(dossier, `${f2.equatorial_isotropy_gain_d4_over_z3.toFixed(2)}×`, 'P2 full eq gain')
+  assertDossierContains(dossier, `${s2.equatorial_isotropy_gain_d4_over_z3.toFixed(2)}×`, 'P2 smoke eq gain')
+  assertDossierContains(dossier, `${f2.ray_3d_isotropy_gain_d4_over_z3.toFixed(2)}×`, 'P2 full 3D ray gain')
+  assertDossierContains(dossier, `${s2.ray_3d_isotropy_gain_d4_over_z3.toFixed(2)}×`, 'P2 smoke 3D ray gain')
+  assertDossierContains(dossier, `${f2.analytic_dispersion_gain_d4_over_z3.toFixed(2)}×`, 'P2 full disp gain')
+  assertDossierContains(dossier, `${s2.analytic_dispersion_gain_d4_over_z3.toFixed(2)}×`, 'P2 smoke disp gain')
+
+  const f3 = fullData.part_3_ads5_sms_cosmology
+  assertDossierContains(dossier, fmtSci(f3.max_friedmann_first_integral_rel_err_sms, 2), 'P3 full Friedmann err')
+  assertDossierContains(dossier, f3.uv_power_law_exponent_sms.toFixed(6), 'P3 full UV exp SMS')
+  assertDossierContains(dossier, f3.uv_power_law_exponent_gr.toFixed(6), 'P3 full UV exp GR')
+  assertDossierContains(dossier, '11/11', 'Dossier mutant count 11/11')
+  assertDossierContains(dossier, '7/7', 'Dossier Rust test count 7/7')
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -446,14 +582,14 @@ function gate4LeanAuditAndSmokeParity(data: RustResultsJson, allowSmoke: boolean
   recordGate(
     'DHBG-4',
     'Tier A',
-    'Constructive Lean 4.35.0 Grade-A Static Audit (5 Public thm_dhbg_* Headlines) & Smoke Parity',
-    `5/5 public thm_dhbg_* theorems clean (0 sorry/axiom/native_decide/open-Classical/lemma/leaks), smoke/full parity verified, wall=${wallMs.toFixed(1)} ms (<${MAX_WALL_MS} ms), RSS=${(rssBytes / 1048576).toFixed(1)} MB (<256 MB)`,
+    'Constructive Lean 4.35.0 Grade-A Static Audit, 3-Grid Smoke/Full Parity & Dossier Sync Gate',
+    `5/5 public thm_dhbg_* theorems clean, 3-grid L=16->24->32 monotone convergence & dossier sync/hygiene verified (0 drift), wall=${wallMs.toFixed(1)} ms (<${MAX_WALL_MS} ms), RSS=${(rssBytes / 1048576).toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE DHBG-5: 10 LIVE PERTURBED-COMPUTATION NEGATIVE-CONTROL MUTANTS (10/10 KILLED, 0 SURVIVORS)
+// GATE DHBG-5: 11 LIVE PERTURBED-COMPUTATION NEGATIVE-CONTROL MUTANTS (11/11 KILLED, 0 SURVIVORS)
 // =================================================================================================
 
 async function gate5LiveMutants(): Promise<void> {
@@ -463,10 +599,16 @@ async function gate5LiveMutants(): Promise<void> {
     {
       id: 'DHBG-M1',
       name: 'ekg_flipped_hamiltonian_curvature_sign',
-      description: 'Flip curvature term sign (1 - a^2)/(2r) -> -(1 - a^2)/(2r) in live EKG constraint solver -> Hamiltonian ODE residual gate rejects',
+      description: 'Flip curvature term sign (1 - a^2)/(2r) -> -(1 - a^2)/(2r) in live EKG constraint solver and feed the mutated metric into ekgRhs -> Hamiltonian ODE residual & evolution gates reject',
       run: () => {
+        const clean = runEkgEvolution('clean_ham_ref', 0.015, G4, 80, 10.0, 2.0, 1.0, 1.0)
         assertMutantRejected(() => {
           const bad = runEkgEvolution('mutant_ham_sign', 0.015, G4, 80, 10.0, 2.0, 1.0, -1.0)
+          // Verify mutated metric actually perturbed the live evolution (not just a detached residual)
+          assert(
+            Math.abs(bad.maxCompaction2mOverR - clean.maxCompaction2mOverR) > 1e-3,
+            `Mutated metric did not perturb live evolution (delta 2M/r=${Math.abs(bad.maxCompaction2mOverR - clean.maxCompaction2mOverR)})`,
+          )
           assert(bad.maxHamiltonianOdeResidual < 1e-10, `Corrupted Hamiltonian sign passed with |H|=${bad.maxHamiltonianOdeResidual}`)
         }, 'DHBG-M1')
       },
@@ -527,8 +669,8 @@ async function gate5LiveMutants(): Promise<void> {
       description: 'Replace orbiting binary quadrupole with isotropic spherical breathing monopole source -> nonzero GW luminosity gate rejects',
       run: () => {
         assertMutantRejected(() => {
-          const run = runLatticeGw(16, 3.8, 5.0, 0.1, 0.5, 0.5, (2 * Math.PI) / 32, true)
-          const analyticQuad = (32 / 5) * G4 * 0.01 * 0.5 ** 4 * 0.5 ** 6
+          const run = runLatticeGw(16, 24.0, 5.0, 6.0, 0.1, 0.5, 0.25, true)
+          const analyticQuad = (32 / 5) * G4 * 0.01 * 0.5 ** 4 * 0.25 ** 6
           assert(run.breathingNullPower > 0.1 * analyticQuad, `Breathing monopole emitted power ${run.breathingNullPower}`)
         }, 'DHBG-M6')
       },
@@ -539,12 +681,12 @@ async function gate5LiveMutants(): Promise<void> {
       description: 'Substitute 7-point cubic Z^3 stencil for 19-point D_4-Symanzik stencil on live 3D GW solver -> isotropy and dispersion gates reject',
       run: () => {
         assertMutantRejected(() => {
-          const z3Run = runLatticeGw(16, 3.8, 5.0, 0.1, 0.5, 0.5, (2 * Math.PI) / 32, false)
-          const k = 1.0
-          const c100 = Math.sqrt(latticeSymbolNegLap(k, 0, 0, false)) / k
-          const c111 = Math.sqrt(latticeSymbolNegLap(k / Math.sqrt(3), k / Math.sqrt(3), k / Math.sqrt(3), false)) / k
+          const z3Run = runLatticeGw(24, 24.0, 5.0, 6.0, 0.1, 0.5, 0.25, false)
+          const kh = 0.5
+          const c100 = Math.sqrt(latticeSymbolNegLap(kh, 0, 0, false)) / kh
+          const c111 = Math.sqrt(latticeSymbolNegLap(kh / Math.sqrt(3), kh / Math.sqrt(3), kh / Math.sqrt(3), false)) / kh
           assert(
-            z3Run.ray3dAnisotropy < 0.05 && Math.abs(c111 - c100) < 1e-3,
+            z3Run.ray3dAnisotropy < 0.02 && Math.abs(c111 - c100) < 1e-3,
             `Cubic Z^3 passed D_4 isotropy gate (ray3d=${z3Run.ray3dAnisotropy}, disp=${Math.abs(c111 - c100)})`,
           )
         }, 'DHBG-M7')
@@ -592,11 +734,33 @@ async function gate5LiveMutants(): Promise<void> {
         }, 'DHBG-M10')
       },
     },
+    {
+      id: 'DHBG-M11',
+      name: 'gw_corrupted_src_prefactor_16pi_to_8pi',
+      description: 'Corrupt live Einstein quadrupole source prefactor from 16 pi G4 to 8 pi G4 -> uncalibrated P_raw / P_quad shifts by 0.25x (4x drop) and fails luminosity gate closed',
+      run: () => {
+        const clean = runLatticeGw(24, 24.0, 5.0, 6.0, 0.1, 0.5, 0.25, true, 0.5, 1.0)
+        const analyticQuad = (32 / 5) * G4 * 0.01 * 0.5 ** 4 * 0.25 ** 6
+        assertMutantRejected(() => {
+          const bad = runLatticeGw(24, 24.0, 5.0, 6.0, 0.1, 0.5, 0.25, true, 0.5, 0.5)
+          const shift = bad.rawPower / clean.rawPower
+          assert(
+            Math.abs(shift - 0.25) < 1e-9,
+            `Expected exact 0.25x shift from 16piG -> 8piG corruption, got ${shift}`,
+          )
+          const badRatio = bad.rawPower / analyticQuad
+          assert(
+            Math.abs(badRatio - 1.0) < 0.07,
+            `Corrupted 8 pi G4 prefactor passed uncalibrated GW luminosity gate with P_raw/P_quad=${badRatio}`,
+          )
+        }, 'DHBG-M11')
+      },
+    },
   ]
 
   const summary = await runMutantSuite(mutants)
   assert(
-    summary.killed === 10 && summary.survived === 0 && summary.total === 10,
+    summary.killed === 11 && summary.survived === 0 && summary.total === 11,
     `Mutant suite failed: ${summary.killed}/${summary.total} killed, ${summary.survived} survived: ${summary.results
       .filter((r) => !r.killed)
       .map((r) => `${r.id}: ${r.reason}`)
@@ -606,7 +770,7 @@ async function gate5LiveMutants(): Promise<void> {
   recordGate(
     'DHBG-5',
     'Tier A',
-    'Live Perturbed-Computation Backreaction, GW & SMS Mutants (10/10 Killed via runMutantSuite)',
+    'Live Perturbed-Computation Backreaction, GW & SMS Mutants (11/11 Killed via runMutantSuite)',
     `All ${summary.killed}/${summary.total} live perturbed mutants (${mutants.map((m) => m.id).join(', ')}) rejected cleanly with 0 survivors`,
     t0,
   )
@@ -631,7 +795,7 @@ async function main(): Promise<void> {
   assert(totalMs < MAX_WALL_MS, `Total wall time ${totalMs.toFixed(1)} ms exceeded ${MAX_WALL_MS} ms`)
   assert(process.memoryUsage().rss < MAX_RSS_BYTES, `Total RSS ${rssMb.toFixed(1)} MB exceeded 256 MB`)
   console.log(
-    `\nALL ${GATES.length}/${GATES.length} GATES PASSED [${data.mode}] (10/10 live mutants killed, 0 survivors) in ${totalMs.toFixed(1)} ms (RSS ${rssMb.toFixed(1)} MB).`,
+    `\nALL ${GATES.length}/${GATES.length} GATES PASSED [${data.mode}] (11/11 live mutants killed, 0 survivors) in ${totalMs.toFixed(1)} ms (RSS ${rssMb.toFixed(1)} MB).`,
   )
 }
 
