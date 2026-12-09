@@ -1188,12 +1188,87 @@
       // =========================================================================
       // RUNG 4: LIVE UNITARY RADIATIVE CAPTURE + ZERO-SNAPSHOT H_2 LIFTING-VERLET
       // =========================================================================
-      // Exact Rung-3 quantized Morse force constants matching TS & Rust bit-for-bit
-      var R_EQ_INT = 92667n;
-      var K2_INT = 19900n;
-      var K3_INT = 8455n;
-      var REP_CUT_INT = 157286n;
-      var K_REP_INT = 6965n;
+      // Compute Wang-variational Heitler-London + Sugiura K_2e live in-browser to derive
+      // exact Rung-3 quantized Morse force constants matching TS & Rust bit-for-bit!
+      var EULER_GAMMA = 0.5772156649015329;
+      var HARTREE_EV = 27.211386245988;
+      function expIntE1(x) {
+        if (x < 1.0) {
+          var s = -EULER_GAMMA - Math.log(x), term = 1.0;
+          for (var k = 1; k <= 40; k++) {
+            term = (-term * x) / k;
+            var add = -term / k;
+            s += add;
+            if (Math.abs(add) <= 1e-16 * Math.abs(s)) break;
+          }
+          return s;
+        }
+        var tiny = 1e-30, b = x + 1.0, c = 1.0 / tiny, d = 1.0 / b, h = d;
+        for (var i = 1; i <= 100; i++) {
+          var a = -i * i;
+          b += 2.0;
+          d = a * d + b; if (Math.abs(d) < tiny) d = tiny;
+          c = b + a / c; if (Math.abs(c) < tiny) c = tiny;
+          d = 1.0 / d;
+          var del = d * c;
+          h *= del;
+          if (Math.abs(del - 1.0) <= 1e-15) break;
+        }
+        return Math.exp(-x) * h;
+      }
+      function evalVirialHLLive(rho) {
+        var eNeg = Math.exp(-rho), eNeg2 = eNeg * eNeg;
+        var sP = eNeg * (1 + rho + rho * rho / 3), sM = Math.exp(rho) * (1 - rho + rho * rho / 3);
+        var tAA = 0.5, tAB = 0.5 * eNeg * (1 + rho - rho * rho / 3);
+        var vAAb = -(1 - eNeg2 * (1 + rho)) / rho, vABa = -eNeg * (1 + rho);
+        var j2e = 1 / rho - eNeg2 * (1 / rho + 11 / 8 + 0.75 * rho + rho * rho / 6);
+        var k2e = (1 / 5) * (eNeg2 * (25 / 8 - 23 * rho / 4 - 3 * rho * rho - rho * rho * rho / 3) +
+          (6 / rho) * (sP * sP * (EULER_GAMMA + Math.log(rho)) + 2 * sP * sM * expIntE1(2 * rho) - sM * sM * expIntE1(4 * rho)));
+        var tS = (2 * tAA + 2 * sP * tAB) / (1 + sP * sP);
+        var vS = (2 * (-1 + vAAb) + j2e + 1 / rho + 4 * sP * vABa + k2e + (sP * sP) / rho) / (1 + sP * sP);
+        var z = -vS / (2 * tS);
+        return { rBohr: rho / z, singletHa: -(vS * vS) / (4 * tS) };
+      }
+      var liveR = [], liveS = [];
+      for (var ri2 = 0; ri2 < 45; ri2++) {
+        var rh = 0.85 + (ri2 * (5.8 - 0.85)) / 44;
+        var vr = evalVirialHLLive(rh);
+        liveR.push(vr.rBohr);
+        liveS.push((vr.singletHa + 1) * HARTREE_EV);
+      }
+      var rLoH = 1.3, rHiH = 2.0, hDif = 1e-4;
+      for (var ih = 0; ih < 60; ih++) {
+        var midH = 0.5 * (rLoH + rHiH);
+        if (evalVirialHLLive(midH + hDif).singletHa - evalVirialHLLive(midH - hDif).singletHa < 0) rLoH = midH;
+        else rHiH = midH;
+      }
+      var eqH2 = evalVirialHLLive(0.5 * (rLoH + rHiH));
+      var liveReqBohr = eqH2.rBohr;
+      var liveDeEv = -(eqH2.singletHa + 1) * HARTREE_EV;
+      function sseMorseLive(aM) {
+        var sq = 0;
+        for (var i = 0; i < liveR.length; i++) {
+          if (liveR[i] < 1.0 || liveR[i] > 3.8) continue;
+          var y = 1 - Math.exp(-aM * (liveR[i] - liveReqBohr));
+          var d = (liveDeEv * y * y - liveDeEv) - liveS[i];
+          sq += d * d;
+        }
+        return sq;
+      }
+      var aLoM = 0.6, aHiM = 1.8;
+      for (var im = 0; im < 60; im++) {
+        var midM = 0.5 * (aLoM + aHiM);
+        if (sseMorseLive(midM + hDif) - sseMorseLive(midM - hDif) < 0) aLoM = midM;
+        else aHiM = midM;
+      }
+      var liveMorseA = 0.5 * (aLoM + aHiM);
+      var k2PhysLive = 2.0 * liveDeEv * liveMorseA * liveMorseA;
+      var k3PhysLive = 3.0 * liveDeEv * liveMorseA * liveMorseA * liveMorseA;
+      var R_EQ_INT = BigInt(Math.round(liveReqBohr * 65536.0));
+      var K2_INT = BigInt(Math.round(k2PhysLive * 2048.0));
+      var K3_INT = BigInt(Math.round(k3PhysLive * 512.0));
+      var REP_CUT_INT = BigInt(Math.round(2.4 * 65536.0));
+      var K_REP_INT = BigInt(Math.round(0.35 * k2PhysLive * 2048.0));
       var SCALE_I = 65536n;
 
       var qInit = [

@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "elapsedMs": 62.23254100000000477,
+  "elapsedMs": 72.66474999999999795,
   "part1": {
     "exactInitialCuspShells": [1, 18, 330, 6034, 110298],
     "cuspBranchingGe18": true,
@@ -73,13 +73,13 @@
     "realSpace3DHusk": {
       "sideL": 4,
       "sites": 64,
-      "dMax": 40,
-      "ticksT": 40,
-      "lowEnergyFinalPHusk": 0.99792933968819886,
-      "lowEnergyMaxNormDrift": 2.28705943072782247e-14,
-      "uvFinalPHusk": 0.07238699381119981,
-      "uvMaxNormDrift": 1.59872115546022542e-14,
-      "fluxConservationErr": 2.28705943072782247e-14
+      "dMax": 44,
+      "ticksT": 50,
+      "lowEnergyFinalPHusk": 0.99790431780186317,
+      "lowEnergyMaxNormDrift": 6.99440505513848620e-15,
+      "uvFinalPHusk": 0.03602824024657704,
+      "uvMaxNormDrift": 1.35447209004269098e-14,
+      "fluxConservationErr": 1.35447209004269098e-14
     },
     "tunnelingPoints": [
       {"barrierDepthDb": 2, "transmission": 0.00019344831749027, "logTransmission": -8.55050017424367681, "stepDetProductErr": 0, "scatteringFluxErr": 2.22044604925031308e-16},
@@ -116,15 +116,15 @@
       "boundModePresent": true
     },
     "antiKinkControl": {
-      "name": "wrong_sign_antikink_control",
+      "name": "wrong_sign_constant_mass_control",
       "dMax": 14,
       "matrixDim": 57,
-      "eigenResidual": 3.50987063042663233e-14,
-      "orthogonalityError": 2.83405198202676393e-15,
-      "zeroModeEnergyAbs": 3.55194116704340156e-16,
-      "zeroModeChirality": 0.99999998287505365,
-      "zeroModeHuskFractionLe3": 7.85643079383377414e-20,
-      "firstKkMass": 2.02043141621253364,
+      "eigenResidual": 3.62307516116773670e-14,
+      "orthogonalityError": 3.05801564171194367e-15,
+      "zeroModeEnergyAbs": 9.73398673779246197e-17,
+      "zeroModeChirality": 1.00000000000000022,
+      "zeroModeHuskFractionLe3": 7.78113117229358703e-20,
+      "firstKkMass": 2.35289512470457085,
       "boundModePresent": false
     },
     "constantMassControl": {

@@ -454,7 +454,7 @@ function main(): void {
   // GATE CQPE-4: Public Launch Prerequisites (rust-audit-receipts.md, view/index.html, dossier)
   // =========================================================================
   section('CQPE-4: Public Launch Prerequisites & Hygiene Audit')
-  const privateLeakRe = /\/Users\/|mac-mini-1\.local|MacBook-Pro-2\.local|note\/project\//i
+  const privateLeakRe = /\/Users\/|\.[l]ocal\b|note\/project\//i
 
   // 4A: note/rust-audit-receipts.md
   assert(existsSync(RUST_RECEIPTS_PATH), 'note/rust-audit-receipts.md exists')
@@ -489,6 +489,7 @@ function main(): void {
     'qutrit-zx-holographic-playground.html',
     'bulk-husk-navigation-playground.html',
     'entanglement-er-epr-playground.html',
+    'multiscale-particles-to-atoms-playground.html',
     'multiscale-zoom.html',
     'reversible-pulse-sim.html',
   ]

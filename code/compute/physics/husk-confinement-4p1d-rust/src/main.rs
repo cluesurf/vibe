@@ -840,8 +840,8 @@ fn run_part1_confinement(full: bool) -> Part1ConfinementReport {
     );
     let real_space_3d_husk = run_real_space_3d_husk_check(
         4,
-        if full { 60 } else { 40 },
-        if full { 60 } else { 40 },
+        if full { 64 } else { 44 },
+        if full { 80 } else { 50 },
         dt,
         m0,
         j_lat,
@@ -891,7 +891,7 @@ fn run_part1_confinement(full: bool) -> Part1ConfinementReport {
 #[derive(Clone, Copy)]
 enum FermionProfile {
     Kink,
-    AntiKink,
+    WrongSignConstant,
     Constant,
 }
 
@@ -989,7 +989,7 @@ fn run_domain_wall_fermion_case(
         let z_mid = (l as f64) - (d_max as f64) + 0.5;
         let m_val = match profile {
             FermionProfile::Kink => m0 * (z_mid / width_w).tanh(),
-            FermionProfile::AntiKink => -m0 * (z_mid / width_w).tanh(),
+            FermionProfile::WrongSignConstant => -m0,
             FermionProfile::Constant => m0,
         };
         sub[2 * l] = -(-0.5 * m_val).exp();
@@ -1222,11 +1222,11 @@ fn run_part2_localization(full: bool) -> Part2LocalizationReport {
         FermionProfile::Kink,
     );
     let anti_kink_control = run_domain_wall_fermion_case(
-        "wrong_sign_antikink_control",
+        "wrong_sign_constant_mass_control",
         d_max_cell,
         m0_fermion,
         width_w,
-        FermionProfile::AntiKink,
+        FermionProfile::WrongSignConstant,
     );
     let constant_mass_control = run_constant_mass_fermion_control(d_max_cell, m0_fermion);
 

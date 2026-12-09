@@ -1535,97 +1535,66 @@ fn run_rung3(r0: &Rung0Data, r1: &Rung1Data, r2: &Rung2Data, smoke: bool) -> Run
     let zeta_bos_li = 3.0 - 5.0 / 8.0;
     let li_bosonic = -1.5 * zeta_bos_li * zeta_bos_li;
 
-    let eval_hl = |r_bohr: f64, zeta: f64| -> (f64, f64) {
-        let rho = zeta * r_bohr;
+    let eval_virial_hl = |rho: f64| -> (f64, f64, f64) {
         let e_neg = (-rho).exp();
         let e_neg2 = e_neg * e_neg;
         let sp = e_neg * (1.0 + rho + rho * rho / 3.0);
         let sm = rho.exp() * (1.0 - rho + rho * rho / 3.0);
-        let t_aa = 0.5 * zeta * zeta;
-        let t_ab = 0.5 * zeta * zeta * e_neg * (1.0 + rho - rho * rho / 3.0);
-        let v_aa_a = -zeta;
-        let v_aa_b = -zeta * ((1.0 - e_neg2 * (1.0 + rho)) / rho);
-        let v_ab_a = -zeta * e_neg * (1.0 + rho);
-        let h_aa = t_aa + v_aa_a + v_aa_b;
-        let h_ab = t_ab + 2.0 * v_ab_a;
-        let j2e = zeta * (1.0 / rho - e_neg2 * (1.0 / rho + 11.0 / 8.0 + 0.75 * rho + rho * rho / 6.0));
+        let t_aa = 0.5;
+        let t_ab = 0.5 * e_neg * (1.0 + rho - rho * rho / 3.0);
+        let v_aa_a = -1.0;
+        let v_aa_b = -(1.0 - e_neg2 * (1.0 + rho)) / rho;
+        let v_ab_a = -e_neg * (1.0 + rho);
+        let j2e = 1.0 / rho - e_neg2 * (1.0 / rho + 11.0 / 8.0 + 0.75 * rho + rho * rho / 6.0);
         let e1_2 = exp_integral_e1(2.0 * rho);
         let e1_4 = exp_integral_e1(4.0 * rho);
-        let k2e = (zeta / 5.0)
+        let k2e = (1.0 / 5.0)
             * (e_neg2 * (25.0 / 8.0 - 23.0 * rho / 4.0 - 3.0 * rho * rho - rho * rho * rho / 3.0)
                 + (6.0 / rho) * (sp * sp * (EULER_GAMMA + rho.ln()) + 2.0 * sp * sm * e1_2 - sm * sm * e1_4));
-        let h_diag = 2.0 * h_aa + j2e + 1.0 / r_bohr;
-        let h_exch = 2.0 * sp * h_ab + k2e + (sp * sp) / r_bohr;
-        let sing = (h_diag + h_exch) / (1.0 + sp * sp);
-        let trip = (h_diag - h_exch) / (1.0 - sp * sp);
-        (sing, trip)
+        let t_sing = (2.0 * t_aa + 2.0 * sp * t_ab) / (1.0 + sp * sp);
+        let v_sing = (2.0 * (v_aa_a + v_aa_b) + j2e + 1.0 / rho + 4.0 * sp * v_ab_a + k2e + (sp * sp) / rho)
+            / (1.0 + sp * sp);
+        let zeta_opt = -v_sing / (2.0 * t_sing);
+        let sing_ha = -(v_sing * v_sing) / (4.0 * t_sing);
+        let t_trip = (2.0 * t_aa - 2.0 * sp * t_ab) / (1.0 - sp * sp);
+        let v_trip = (2.0 * (v_aa_a + v_aa_b) + j2e + 1.0 / rho - 4.0 * sp * v_ab_a - k2e - (sp * sp) / rho)
+            / (1.0 - sp * sp);
+        let trip_ha = zeta_opt * zeta_opt * t_trip + zeta_opt * v_trip;
+        (rho / zeta_opt, sing_ha, trip_ha)
     };
 
-    let inv_phi = (5.0_f64.sqrt() - 1.0) / 2.0;
     let mut h2_r = Vec::with_capacity(45);
     let mut h2_sing = Vec::with_capacity(45);
-    let mut best_r = 1.4;
-    let mut best_s_ha = f64::INFINITY;
-    let mut trip_at_req = 0.0;
     let mut min_trip = f64::INFINITY;
-
     for i in 0..45 {
-        let r = 0.65 + (i as f64) * (5.5 - 0.65) / 44.0;
-        let mut zlo = 0.95;
-        let mut zhi = 1.45;
-        for _ in 0..28 {
-            let z1 = zhi - inv_phi * (zhi - zlo);
-            let z2 = zlo + inv_phi * (zhi - zlo);
-            if eval_hl(r, z1).0 < eval_hl(r, z2).0 {
-                zhi = z2;
-            } else {
-                zlo = z1;
-            }
-        }
-        let (s_ha, t_ha) = eval_hl(r, 0.5 * (zlo + zhi));
+        let rho = 0.85 + (i as f64) * (5.8 - 0.85) / 44.0;
+        let (r_bohr, s_ha, t_ha) = eval_virial_hl(rho);
         let s_ev = (s_ha + 1.0) * HARTREE_EV;
         let t_ev = (t_ha + 1.0) * HARTREE_EV;
-        h2_r.push(r);
+        h2_r.push(r_bohr);
         h2_sing.push(s_ev);
-        if s_ha < best_s_ha {
-            best_s_ha = s_ha;
-            best_r = r;
-            trip_at_req = t_ev;
-        }
         if t_ev < min_trip {
             min_trip = t_ev;
         }
     }
 
-    let eval_min_sing_ev = |r: f64| -> f64 {
-        let mut zlo = 1.0;
-        let mut zhi = 1.4;
-        for _ in 0..54 {
-            let z1 = zhi - inv_phi * (zhi - zlo);
-            let z2 = zlo + inv_phi * (zhi - zlo);
-            if eval_hl(r, z1).0 < eval_hl(r, z2).0 {
-                zhi = z2;
-            } else {
-                zlo = z1;
-            }
-        }
-        (eval_hl(r, 0.5 * (zlo + zhi)).0 + 1.0) * HARTREE_EV
-    };
-    let mut rlo = (best_r - 0.15).max(0.8);
-    let mut rhi = best_r + 0.15;
-    for _ in 0..54 {
-        let r1p = rhi - inv_phi * (rhi - rlo);
-        let r2p = rlo + inv_phi * (rhi - rlo);
-        if eval_min_sing_ev(r1p) < eval_min_sing_ev(r2p) {
-            rhi = r2p;
+    let h_diff = 1e-4;
+    let mut rho_lo = 1.3;
+    let mut rho_hi = 2.0;
+    for _ in 0..60 {
+        let mid = 0.5 * (rho_lo + rho_hi);
+        let deriv = eval_virial_hl(mid + h_diff).1 - eval_virial_hl(mid - h_diff).1;
+        if deriv < 0.0 {
+            rho_lo = mid;
         } else {
-            rlo = r1p;
+            rho_hi = mid;
         }
     }
-    let h2_r_eq = 0.5 * (rlo + rhi);
-    let h2_d_e = -eval_min_sing_ev(h2_r_eq);
+    let (h2_r_eq, eq_s_ha, eq_t_ha) = eval_virial_hl(0.5 * (rho_lo + rho_hi));
+    let h2_d_e = -(eq_s_ha + 1.0) * HARTREE_EV;
+    let trip_at_req = (eq_t_ha + 1.0) * HARTREE_EV;
 
-    let eval_morse_rmse = |a_m: f64| -> f64 {
+    let eval_morse_sse = |a_m: f64| -> (f64, f64) {
         let mut sq = 0.0;
         let mut cnt = 0usize;
         for i in 0..h2_r.len() {
@@ -1638,21 +1607,21 @@ fn run_rung3(r0: &Rung0Data, r1: &Rung1Data, r2: &Rung2Data, smoke: bool) -> Run
             sq += (vm - h2_sing[i]).powi(2);
             cnt += 1;
         }
-        (sq / (cnt.max(1) as f64)).sqrt()
+        ((sq / (cnt.max(1) as f64)).sqrt(), sq)
     };
-    let mut alo = 0.5;
-    let mut ahi = 2.0;
-    for _ in 0..54 {
-        let a1 = ahi - inv_phi * (ahi - alo);
-        let a2 = alo + inv_phi * (ahi - alo);
-        if eval_morse_rmse(a1) < eval_morse_rmse(a2) {
-            ahi = a2;
+    let mut alo = 0.6;
+    let mut ahi = 1.8;
+    for _ in 0..60 {
+        let mid = 0.5 * (alo + ahi);
+        let dsse = eval_morse_sse(mid + h_diff).1 - eval_morse_sse(mid - h_diff).1;
+        if dsse < 0.0 {
+            alo = mid;
         } else {
-            alo = a1;
+            ahi = mid;
         }
     }
     let h2_morse_a = 0.5 * (alo + ahi);
-    let h2_morse_rmse = eval_morse_rmse(h2_morse_a);
+    let h2_morse_rmse = eval_morse_sse(h2_morse_a).0;
 
     // 5. Autonomous unitary 2p -> 1s spontaneous emission into {3,4,3,4} bulk sink vs reflecting box
     let bulk_depth: usize = if smoke { 68 } else { 90 };

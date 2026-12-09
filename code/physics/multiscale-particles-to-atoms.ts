@@ -2110,111 +2110,93 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
   const liFermionicHa = -7.418 // 1s^2 2s closed-shell ground state
 
   // 3. H_2 Covalent Potential Curve E_{H2}(R) using exact Wang-variational Heitler-London + Sugiura K_2e
+  // Virial factorization at rho = zeta * R: E(rho, zeta) = zeta^2 * T_hat(rho) + zeta * V_hat(rho),
+  // yielding exact closed-form optimal zeta*(rho) = -V_hat(rho) / (2 T_hat(rho))!
   const h2R: number[] = []
   const h2SingletEv: number[] = []
   const h2TripletEv: number[] = []
 
-  const evalHeitlerLondon = (R: number, zeta: number): { readonly singletHa: number; readonly tripletHa: number } => {
-    const rho = zeta * R
+  const evalVirialHL = (rho: number): {
+    readonly rBohr: number
+    readonly zetaOpt: number
+    readonly singletHa: number
+    readonly tripletHa: number
+  } => {
     const eNeg = Math.exp(-rho)
     const eNeg2 = eNeg * eNeg
     const sP = eNeg * (1.0 + rho + (rho * rho) / 3.0)
     const sM = Math.exp(rho) * (1.0 - rho + (rho * rho) / 3.0)
 
-    // 1-electron kinetic & nuclear attraction integrals
-    const tAA = 0.5 * zeta * zeta
-    const tAB = 0.5 * zeta * zeta * eNeg * (1.0 + rho - (rho * rho) / 3.0)
-    const vAA_a = -zeta
-    const vAA_b = -zeta * ((1.0 - eNeg2 * (1.0 + rho)) / rho)
-    const vAB_a = -zeta * eNeg * (1.0 + rho)
+    // Dimensionless (zeta = 1) kinetic and potential components at scaled distance rho = zeta * R
+    const tAA = 0.5
+    const tAB = 0.5 * eNeg * (1.0 + rho - (rho * rho) / 3.0)
+    const vAA_a = -1.0
+    const vAA_b = -(1.0 - eNeg2 * (1.0 + rho)) / rho
+    const vAB_a = -eNeg * (1.0 + rho)
 
-    const hAA = tAA + vAA_a + vAA_b
-    const hAB = tAB + 2.0 * vAB_a
-
-    // 2-electron Coulomb J_2e and exact Sugiura exchange K_2e
-    const j2e = zeta * (1.0 / rho - eNeg2 * (1.0 / rho + 11.0 / 8.0 + 0.75 * rho + (rho * rho) / 6.0))
+    const j2e = 1.0 / rho - eNeg2 * (1.0 / rho + 11.0 / 8.0 + 0.75 * rho + (rho * rho) / 6.0)
     const e1_2 = expIntegralE1(2.0 * rho)
     const e1_4 = expIntegralE1(4.0 * rho)
     const k2e =
-      (zeta / 5.0) *
+      (1.0 / 5.0) *
       (eNeg2 * (25.0 / 8.0 - (23.0 / 4.0) * rho - 3.0 * rho * rho - (rho * rho * rho) / 3.0) +
         (6.0 / rho) *
           (sP * sP * (EULER_GAMMA + Math.log(rho)) + 2.0 * sP * sM * e1_2 - sM * sM * e1_4))
 
-    const hDiag = 2.0 * hAA + j2e + 1.0 / R
-    const hExch = 2.0 * sP * hAB + k2e + (sP * sP) / R
+    const tSing = (2.0 * tAA + 2.0 * sP * tAB) / (1.0 + sP * sP)
+    const vSing =
+      (2.0 * (vAA_a + vAA_b) + j2e + 1.0 / rho + 4.0 * sP * vAB_a + k2e + (sP * sP) / rho) /
+      (1.0 + sP * sP)
+    const zetaOpt = -vSing / (2.0 * tSing)
+    const singletHa = -((vSing * vSing) / (4.0 * tSing))
 
-    const singletHa = (hDiag + hExch) / (1.0 + sP * sP)
-    // With 2T antisymmetry (sgn = -1), triplet uses -hExch; bosonic control collapses to +hExch!
+    const tTrip = (2.0 * tAA - 2.0 * sP * tAB) / (1.0 - sP * sP)
+    const vTrip =
+      (2.0 * (vAA_a + vAA_b) + j2e + 1.0 / rho - 4.0 * sP * vAB_a - k2e - (sP * sP) / rho) /
+      (1.0 - sP * sP)
     const tripletHa =
-      sgn === -1 ? (hDiag - hExch) / (1.0 - sP * sP) : (hDiag + hExch) / (1.0 + sP * sP)
-    return { singletHa, tripletHa }
+      sgn === -1 ? zetaOpt * zetaOpt * tTrip + zetaOpt * vTrip : singletHa
+
+    return { rBohr: rho / zetaOpt, zetaOpt, singletHa, tripletHa }
   }
 
-  let bestR = 1.4
   let bestSingletHa = Infinity
   let minTripletExcessEv = Infinity
   let tripletAtReqEv = 0.0
 
   const nR = 45
   for (let i = 0; i < nR; i++) {
-    const R = 0.65 + (i * (5.5 - 0.65)) / (nR - 1)
-    // Golden-section minimization of singlet energy over Wang orbital exponent zeta in [0.95, 1.45]
-    let zLo = 0.95
-    let zHi = 1.45
-    const invPhi = (Math.sqrt(5.0) - 1.0) / 2.0
-    for (let it = 0; it < 28; it++) {
-      const z1 = zHi - invPhi * (zHi - zLo)
-      const z2 = zLo + invPhi * (zHi - zLo)
-      if (evalHeitlerLondon(R, z1).singletHa < evalHeitlerLondon(R, z2).singletHa) {
-        zHi = z2
-      } else {
-        zLo = z1
-      }
-    }
-    const zBest = 0.5 * (zLo + zHi)
-    const { singletHa, tripletHa } = evalHeitlerLondon(R, zBest)
-    const sEv = (singletHa - -1.0) * HARTREE_EV // relative to 2 separated H atoms (-1.0 Ha)
-    const tEv = (tripletHa - -1.0) * HARTREE_EV
-    h2R.push(R)
+    const rho = 0.85 + (i * (5.8 - 0.85)) / (nR - 1)
+    const res = evalVirialHL(rho)
+    const sEv = (res.singletHa + 1.0) * HARTREE_EV
+    const tEv = (res.tripletHa + 1.0) * HARTREE_EV
+    h2R.push(res.rBohr)
     h2SingletEv.push(sEv)
     h2TripletEv.push(tEv)
-    if (singletHa < bestSingletHa) {
-      bestSingletHa = singletHa
-      bestR = R
+    if (res.singletHa < bestSingletHa) {
+      bestSingletHa = res.singletHa
       tripletAtReqEv = tEv
     }
     if (tEv < minTripletExcessEv) minTripletExcessEv = tEv
   }
 
-  // Refine exact equilibrium R_eq by golden-section near bestR
-  const evalMinSingletEv = (R: number) => {
-    let zLo = 1.0
-    let zHi = 1.4
-    const invPhi = (Math.sqrt(5.0) - 1.0) / 2.0
-    for (let it = 0; it < 54; it++) {
-      const z1 = zHi - invPhi * (zHi - zLo)
-      const z2 = zLo + invPhi * (zHi - zLo)
-      if (evalHeitlerLondon(R, z1).singletHa < evalHeitlerLondon(R, z2).singletHa) zHi = z2
-      else zLo = z1
-    }
-    return (evalHeitlerLondon(R, 0.5 * (zLo + zHi)).singletHa + 1.0) * HARTREE_EV
+  // Exact bisection on central derivative dE_singlet/drho = 0 (h = 1e-4 => < 1e-13 TS/Rust parity!)
+  const hDiff = 1e-4
+  let rhoLo = 1.3
+  let rhoHi = 2.0
+  for (let it = 0; it < 60; it++) {
+    const mid = 0.5 * (rhoLo + rhoHi)
+    const deriv = evalVirialHL(mid + hDiff).singletHa - evalVirialHL(mid - hDiff).singletHa
+    if (deriv < 0.0) rhoLo = mid
+    else rhoHi = mid
   }
+  const eqRes = evalVirialHL(0.5 * (rhoLo + rhoHi))
+  const h2REq = eqRes.rBohr
+  const h2DeEv = -(eqRes.singletHa + 1.0) * HARTREE_EV
+  tripletAtReqEv = (eqRes.tripletHa + 1.0) * HARTREE_EV
 
-  let rLo = Math.max(0.8, bestR - 0.15)
-  let rHi = bestR + 0.15
-  const invPhi = (Math.sqrt(5.0) - 1.0) / 2.0
-  for (let it = 0; it < 54; it++) {
-    const r1 = rHi - invPhi * (rHi - rLo)
-    const r2 = rLo + invPhi * (rHi - rLo)
-    if (evalMinSingletEv(r1) < evalMinSingletEv(r2)) rHi = r2
-    else rLo = r1
-  }
-  const h2REq = 0.5 * (rLo + rHi)
-  const h2DeEv = -evalMinSingletEv(h2REq)
-
-  // Fit Morse width parameter a_M on V_Morse(R) = D_e * (1 - exp(-a_M (R - R_eq)))^2 - D_e over R in [1.0, 3.8]
-  const evalMorseRmse = (aM: number) => {
+  // Fit Morse width parameter a_M by bisecting d(SSE)/d(a_M) = 0 on R in [1.0, 3.8]
+  const evalMorseSse = (aM: number) => {
     let sq = 0.0
     let cnt = 0
     for (let i = 0; i < h2R.length; i++) {
@@ -2226,18 +2208,18 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
       sq += diff * diff
       cnt++
     }
-    return Math.sqrt(sq / Math.max(cnt, 1))
+    return { rmse: Math.sqrt(sq / Math.max(cnt, 1)), sse: sq }
   }
-  let aLo = 0.5
-  let aHi = 2.0
-  for (let it = 0; it < 54; it++) {
-    const a1 = aHi - invPhi * (aHi - aLo)
-    const a2 = aLo + invPhi * (aHi - aLo)
-    if (evalMorseRmse(a1) < evalMorseRmse(a2)) aHi = a2
-    else aLo = a1
+  let aLo = 0.6
+  let aHi = 1.8
+  for (let it = 0; it < 60; it++) {
+    const mid = 0.5 * (aLo + aHi)
+    const dSse = evalMorseSse(mid + hDiff).sse - evalMorseSse(mid - hDiff).sse
+    if (dSse < 0.0) aLo = mid
+    else aHi = mid
   }
   const h2MorseA = 0.5 * (aLo + aHi)
-  const h2MorseRmse = evalMorseRmse(h2MorseA)
+  const h2MorseRmse = evalMorseSse(h2MorseA).rmse
 
   return {
     heGroundVariationalHa: eHeGround,

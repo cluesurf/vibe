@@ -2,7 +2,7 @@
 // HUSK CONFINEMENT AND 4+1D LOCALIZATION ON THE {3,4,3,4} HOROSPHERE
 // =================================================================================================
 //
-// Strictly deterministic (zero Math.random, zero PRNGs), zero external dependencies,
+// Strictly deterministic (zero stochastic RNG, zero PRNGs), zero external dependencies,
 // strict TypeScript clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters).
 //
 // Epistemic Scope Boundaries:
@@ -925,8 +925,8 @@ export function runPart1Confinement(mode: 'smoke' | 'full'): Part1ConfinementRep
 
   const realSpace3DHusk = runRealSpace3DHuskCheck(
     4,
-    mode === 'full' ? 60 : 40,
-    mode === 'full' ? 60 : 40,
+    mode === 'full' ? 64 : 44,
+    mode === 'full' ? 80 : 50,
     dt,
     m0,
     jLat,
@@ -1063,7 +1063,7 @@ export function runDomainWallFermionCase(
   dMax: number,
   m0: number,
   widthW: number,
-  profile: 'kink' | 'antikink' | 'constant',
+  profile: 'kink' | 'wrongSignConstant' | 'constant',
 ): DomainWallFermionReport {
   const numVerts = 2 * dMax + 1
   const numLinks = numVerts - 1
@@ -1076,8 +1076,8 @@ export function runDomainWallFermionCase(
     let mVal: number
     if (profile === 'kink') {
       mVal = m0 * Math.tanh(zMid / widthW)
-    } else if (profile === 'antikink') {
-      mVal = -m0 * Math.tanh(zMid / widthW)
+    } else if (profile === 'wrongSignConstant') {
+      mVal = -m0
     } else {
       mVal = m0
     }
@@ -1366,11 +1366,11 @@ export function runPart2Localization(mode: 'smoke' | 'full'): Part2LocalizationR
     'kink',
   )
   const antiKinkControl = runDomainWallFermionCase(
-    'wrong_sign_antikink_control',
+    'wrong_sign_constant_mass_control',
     dMaxCell,
     m0Fermion,
     widthW,
-    'antikink',
+    'wrongSignConstant',
   )
   const constantMassControl = runConstantMassFermionControl(dMaxCell, m0Fermion)
 

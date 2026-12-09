@@ -134,7 +134,7 @@ theorem thm_hcl_evanescent_bulk_reflection_and_band_trichotomy :
          ∀ D : Nat, |ψ D| ≤ r ^ D * |ψ 0|)) ∧
     (∀ (J mBulk E q : ℝ), 0 < J → mBulk ≤ E → E ≤ mBulk + 4 * J →
        let c := bulkDispersionParam J mBulk E
-       -1 ≤ c ∧ c ≤ 1 ∧ 0 ≤ 1 - c ^ 2 ∧
+       (-1 : ℝ) ≤ c ∧ c ≤ 1 ∧ 0 ≤ 1 - c ^ 2 ∧
        (Real.cos q = c →
          ∀ D : Nat,
            J * Real.cos (q * ((D + 2 : Nat) : ℝ)) + J * Real.cos (q * (D : ℝ)) =
@@ -178,7 +178,7 @@ theorem thm_hcl_evanescent_bulk_reflection_and_band_trichotomy :
       simp_rw [hPowEq]
       rw [hGeom]
       have hDenPos : 0 < 1 - r ^ 2 := by linarith
-      have hPowPos : 0 < (r ^ 2) ^ N := pow_pos (mul_pos hRPos hRPos) N
+      have hPowPos : 0 < (r ^ 2) ^ N := pow_pos (sq_pos_of_pos hRPos) N
       have hRewrite : ((r ^ 2) ^ N - 1) / (r ^ 2 - 1) = (1 - (r ^ 2) ^ N) / (1 - r ^ 2) := by
         have hNe1 : r ^ 2 - 1 ≠ 0 := by linarith
         have hNe2 : 1 - r ^ 2 ≠ 0 := by linarith
@@ -365,7 +365,8 @@ private theorem hcl_warped_geom_sum {lam : ℝ} (hLam : 1 < lam) :
   have h1 : lam ^ 2 ≠ 0 := ne_of_gt hLam2Pos
   have h2 : lam ^ 2 - 1 ≠ 0 := by linarith
   have h3 : (lam ^ 2)⁻¹ - 1 ≠ 0 := by linarith
-  field_simp [h1, h2, h3]
+  have h4 : 1 - lam ^ 2 ≠ 0 := by linarith
+  field_simp [h1, h2, h3, h4]
   ring
 
 private theorem hcl_jackiw_rebbi_annihilated {M : Nat} (m : Fin M → ℝ) (l : Fin M) :
@@ -537,6 +538,25 @@ noncomputable def radialWarpO41 (ξ x1 x2 x3 x4 x5 : ℝ) : ℝ × ℝ × ℝ ×
 noncomputable def huskBoostSO31 (φ t x1 x2 x3 : ℝ) : ℝ × ℝ × ℝ × ℝ :=
   (Real.cosh φ * t + Real.sinh φ * x1, Real.sinh φ * t + Real.cosh φ * x1, x2, x3)
 
+private theorem hcl_one_le_cosh (x : ℝ) : 1 ≤ Real.cosh x := by
+  rw [Real.cosh_eq, Real.exp_neg]
+  have hPos : 0 < Real.exp x := Real.exp_pos x
+  have hNe : Real.exp x ≠ 0 := ne_of_gt hPos
+  have hSq : 0 ≤ (Real.exp x - 1) ^ 2 := sq_nonneg _
+  have hMul : 2 * Real.exp x ≤ Real.exp x * Real.exp x + 1 := by nlinarith
+  have hDiv : 2 ≤ Real.exp x + (Real.exp x)⁻¹ := by
+    have hEq : (Real.exp x + (Real.exp x)⁻¹) * Real.exp x = Real.exp x * Real.exp x + 1 := by
+      field_simp [hNe]
+    nlinarith
+  linarith
+
+private theorem hcl_sinh_ne_zero {x : ℝ} (hx : x ≠ 0) : Real.sinh x ≠ 0 := by
+  intro h0
+  rw [Real.sinh_eq] at h0
+  have hEq : Real.exp x = Real.exp (-x) := by linarith
+  have hArg : x = -x := Real.exp_injective hEq
+  exact hx (by linarith)
+
 /-- Headline Theorem 5 (Algebraic Signature and Stabilizer Separation of Spatial `O^+(4,1)`
     vs Spacetime `SO^+(3,1)`):
     1. Signature invariant separation: `trace(diag(1,1,1,1,-1)) = 3 != 2 = trace(diag(-1,1,1,1))`.
@@ -579,7 +599,7 @@ theorem thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation :
   · intro ξ x1 x2 x3 x4 x5
     dsimp only [radialWarpO41, quadForm41]
     have hId : Real.cosh ξ ^ 2 - Real.sinh ξ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq ξ
-    refine ⟨?_, Real.one_le_cosh ξ, by ring⟩
+    refine ⟨?_, hcl_one_le_cosh ξ, by ring⟩
     calc
       x1 ^ 2 + x2 ^ 2 + x3 ^ 2 +
           (Real.cosh ξ * x4 + Real.sinh ξ * x5) ^ 2 -
@@ -605,7 +625,7 @@ theorem thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation :
                 ring
         _ = 1 * (-(t ^ 2) + x1 ^ 2) + x2 ^ 2 + x3 ^ 2 := by rw [hId]
         _ = -(t ^ 2) + x1 ^ 2 + x2 ^ 2 + x3 ^ 2 := by ring
-    exact ⟨hInv, hId, Real.one_le_cosh φ, fun h0 => by rw [hInv, h0]⟩
+    exact ⟨hInv, hId, hcl_one_le_cosh φ, fun h0 => by rw [hInv, h0]⟩
   · intro φ ω kx ky kz m hShell
     dsimp only [huskBoostSO31]
     have hId : Real.cosh φ ^ 2 - Real.sinh φ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq φ
@@ -619,9 +639,7 @@ theorem thm_hcl_o41_spatial_vs_so31_husk_lorentz_separation :
   · intro ξ hNe
     unfold quadForm13
     have hId : Real.cosh ξ ^ 2 - Real.sinh ξ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq ξ
-    have hSinhNe : Real.sinh ξ ≠ 0 := by
-      intro h0
-      exact hNe (Real.sinh_eq_zero_iff.mp h0)
+    have hSinhNe : Real.sinh ξ ≠ 0 := hcl_sinh_ne_zero hNe
     have hSinhPos : 0 < Real.sinh ξ ^ 2 := sq_pos_of_ne_zero hSinhNe
     nlinarith
 
