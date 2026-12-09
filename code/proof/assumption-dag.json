@@ -1,15 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-<<<<<<< HEAD
-  "moduleCount": 295,
-  "leanModuleCount": 209,
-  "theoremCount": 1655,
-=======
-  "moduleCount": 291,
-  "leanModuleCount": 205,
-  "theoremCount": 1635,
->>>>>>> make
+  "moduleCount": 298,
+  "leanModuleCount": 212,
+  "theoremCount": 1670,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -31,11 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-<<<<<<< HEAD
-    "frontier_boundary": 126,
-=======
-    "frontier_boundary": 122,
->>>>>>> make
+    "frontier_boundary": 129,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -44,11 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-<<<<<<< HEAD
-    "frontier_boundary": 599,
-=======
-    "frontier_boundary": 579,
->>>>>>> make
+    "frontier_boundary": 614,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",

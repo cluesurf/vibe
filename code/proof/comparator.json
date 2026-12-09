@@ -1,20 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-<<<<<<< HEAD
-  "theoremCount": 1655,
-=======
-  "theoremCount": 1635,
->>>>>>> make
+  "theoremCount": 1670,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-<<<<<<< HEAD
-  "definitionCount": 11764,
-=======
-  "definitionCount": 11672,
->>>>>>> make
+  "definitionCount": 11807,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
