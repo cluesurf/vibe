@@ -141,6 +141,8 @@ interface RustCurvePt {
   readonly e_h2_plus_bonding: number
   readonly e_h2_plus_antibonding: number
   readonly e_h2_rhf: number
+  readonly e_h2_rhf_bare: number
+  readonly h2_rhf_commutator_err: number
   readonly e_h2_fci_singlet: number
   readonly e_h2_fci_triplet: number
   readonly h2_corr_energy: number
@@ -194,7 +196,10 @@ interface RustJson {
     readonly d4_pot_rel_anisotropy_r3: number
     readonly z3_pot_rel_anisotropy_r3: number
     readonly d4_pot_isotropy_gain_over_z3: number
-    readonly max_one_body_residual: number
+    readonly max_core_residual: number
+    readonly max_all_orbital_residual: number
+    readonly max_rhf_commutator_err: number
+    readonly all_rhf_variational_bounds_hold: boolean
     readonly h_d4_e_1s: number
     readonly h_d4_e_2s: number
     readonly h_d4_e_2p: number
@@ -328,6 +333,14 @@ async function main(): Promise<void> {
       const tsS = at(p1.suites, sIdx)
       const rsS = at(r1.suites, sIdx)
       assert(tsS.nSites === rsS.n_sites && tsS.hilbertDim === rsS.hilbert_dim, `Suite[${sIdx}] dims`)
+      assert(
+        tsS.edRes0 < 1e-11 && tsS.edRes1 < 1e-11,
+        `N=${tsS.nSites} TS ED residuals < 1e-11 (res0=${tsS.edRes0}, res1=${tsS.edRes1})`,
+      )
+      assert(
+        rsS.ed_res0 < 1e-11 && rsS.ed_res1 < 1e-11,
+        `N=${tsS.nSites} Rust ED residuals < 1e-11 (res0=${rsS.ed_res0}, res1=${rsS.ed_res1})`,
+      )
       assert(tsS.monotonicConvergence && rsS.monotonic_convergence, `N=${tsS.nSites} monotonic convergence`)
       assert(tsS.allVariationalBoundsHold && rsS.all_variational_bounds_hold, `N=${tsS.nSites} variational bounds`)
       assert(tsS.allTempleBoundsHold && rsS.all_temple_bounds_hold, `N=${tsS.nSites} Temple bounds`)
@@ -368,7 +381,22 @@ async function main(): Promise<void> {
     assertClose(p2.gCoulUnified, G_COUL_3D, 1e-12, 'Unified g_coul = 14.0')
     assert(p2.singletFciDim === 21 && p2.tripletFciDim === 15, 'M=6 FCI dims (21 singlet, 15 triplet)')
     assert(p2.d4GaussResidual < 1e-14 && p2.z3GaussResidual < 1e-14, '3D Gauss residuals < 1e-14')
-    assert(p2.maxOneBodyResidual < 1e-11, `Core 3D orbital residual < 1e-11, got ${p2.maxOneBodyResidual}`)
+    assert(
+      p2.maxCoreResidual < 1e-11 && r2.max_core_residual < 1e-11,
+      `Core 3D orbital residual < 1e-11 (ts=${p2.maxCoreResidual}, rs=${r2.max_core_residual})`,
+    )
+    assert(
+      p2.maxAllOrbitalResidual < 1e-11 && r2.max_all_orbital_residual < 1e-11,
+      `All-orbital 3D residual < 1e-11 (ts=${p2.maxAllOrbitalResidual}, rs=${r2.max_all_orbital_residual})`,
+    )
+    assert(
+      p2.maxRhfCommutatorErr < 1e-11 && r2.max_rhf_commutator_err < 1e-11,
+      `RHF Fock-density commutator ||[F,P]||_F < 1e-11 (ts=${p2.maxRhfCommutatorErr}, rs=${r2.max_rhf_commutator_err})`,
+    )
+    assert(
+      p2.allRhfVariationalBoundsHold && r2.all_rhf_variational_bounds_hold,
+      'All RHF variational bounds and orbital Hessian stability must hold',
+    )
     const minPotGain = ALLOW_SMOKE ? 2.0 : 8.0
     assert(p2.d4PotIsotropyGainOverZ3 > minPotGain, `D_4 potential isotropy gain > ${minPotGain}x`)
     if (!ALLOW_SMOKE) {
@@ -391,7 +419,10 @@ async function main(): Promise<void> {
     assert(p2.h2SingletInnerWallBarrier > 0.03, 'H_2 repulsive inner wall at R = 0')
     assert(p2.h2TripletIsUnbound && r2.h2_triplet_is_unbound, 'H_2 Pauli triplet unbound at all finite R')
     assert(p2.h2SingletTripletSplitEq > 0.05, 'H_2 singlet-triplet exchange splitting > 0.05')
-    assert(p2.h2RhfStaticCorrErrorFar > 3.0, 'H_2 RHF static correlation failure at large R')
+    assert(
+      p2.h2RhfStaticCorrErrorFar > 1.0 && p2.h2RhfStaticCorrErrorFar < 2.5,
+      `H_2 RHF static correlation error at large R must be in (1.0, 2.5), got ${p2.h2RhfStaticCorrErrorFar}`,
+    )
     assert(p2.h2D4R3IsotropyGainOverZ3 > 20.0, 'H_2 |R|=3 D_4 rotational isotropy gain > 20x')
     assert(
       p2.h2D4AxialVsDiagBindDiff < p2.h2Z3AxialVsDiagBindDiff,
@@ -418,8 +449,21 @@ async function main(): Promise<void> {
       const tc = at(p2.curve, i)
       const rc = at(r2.curve, i)
       assert(tc.r === rc.r && tc.h2TripletDoubleOcc === 0.0, `curve[${i}]`)
+      assert(
+        tc.eH2Rhf <= tc.eH2RhfBare + 1e-12 && rc.e_h2_rhf <= rc.e_h2_rhf_bare + 1e-12,
+        `curve[${i}] R=${tc.r} RHF variational bound E_RHF <= E_bare`,
+      )
+      assert(
+        tc.eH2FciSinglet <= tc.eH2Rhf + 1e-12 && rc.e_h2_fci_singlet <= rc.e_h2_rhf + 1e-12,
+        `curve[${i}] R=${tc.r} FCI <= RHF variational bound`,
+      )
+      assert(
+        tc.h2RhfCommutatorErr < 1e-11 && rc.h2_rhf_commutator_err < 1e-11,
+        `curve[${i}] R=${tc.r} RHF commutator ||[F,P]||_F < 1e-11`,
+      )
       assertClose(tc.eH2PlusBonding, rc.e_h2_plus_bonding, PARITY_TOL, `curve[${i}] H2+`)
       assertClose(tc.eH2Rhf, rc.e_h2_rhf, PARITY_TOL, `curve[${i}] H2 RHF`)
+      assertClose(tc.eH2RhfBare, rc.e_h2_rhf_bare, PARITY_TOL, `curve[${i}] H2 RHF bare`)
       assertClose(tc.eH2FciSinglet, rc.e_h2_fci_singlet, PARITY_TOL, `curve[${i}] H2 FCI S`)
       assertClose(tc.eH2FciTriplet, rc.e_h2_fci_triplet, PARITY_TOL, `curve[${i}] H2 FCI T`)
     }
@@ -525,6 +569,7 @@ async function main(): Promise<void> {
       f2.h2_plus_dissociation_energy.toFixed(6),
       f2.h2_singlet_dissociation_energy.toFixed(6),
       f2.h2_singlet_inner_wall_barrier.toFixed(6),
+      Math.abs(f2.h2_rhf_e_eq).toFixed(6),
       f2.h2_rhf_static_corr_error_far.toFixed(6),
       f2.h2_d4_r3_isotropy_gain_over_z3.toFixed(6),
       'thm_mbtn_exponential_hilbert_vs_ttn_parameter_separation',
@@ -578,11 +623,20 @@ async function main(): Promise<void> {
       },
       {
         id: 'M02',
-        name: 'underestimate-temple-energy-variance',
-        description: 'Shrinking live sigma_H^2 by 1e-4 violates Kato-Temple lower bound E_temple <= E_0',
+        name: 'admix-excited-non-eigenstate-into-ttn-root',
+        description: 'Unitary 0.45 rad rotation of converged TTN root into orthogonal excited subspace blows up live energy variance and Kato-Temple width while preserving ||psi|| = 1',
         run: () => {
-          const m1 = runPart1ManyBodyTtn(true, { shrinkTempleVariance: true, sizesOverride: [6] })
-          assertMutantRejected(() => m1.allSuitesVerified, 'M02-shrunk-temple-variance')
+          const m1 = runPart1ManyBodyTtn(true, { admixExcitedRootState: true, sizesOverride: [6] })
+          const s = at(m1.suites, 0)
+          const best = at(s.runs, s.runs.length - 1)
+          assert(best.stateNormErr < 1e-12 && best.treeVsFullConsistency < 1e-11, 'M02 must remain normalized TTN state')
+          assertMutantRejected(
+            () =>
+              best.e0TtnFullEval - best.templeLowerBound < 1e-3 &&
+              best.energyVariance < 1e-3 &&
+              best.e0Err < 1e-4,
+            'M02-admix-excited-non-eigenstate',
+          )
         },
       },
       {

@@ -5,7 +5,7 @@
 //
 // Strictly deterministic (exact 64-bit SplitMix64 streams ONLY for 80-Pauli single-shot qLDPC noise
 // trials and Wolff+Metropolis Monte Carlo sweeps; zero non-deterministic RNG; zero PRNGs in LPS graph builds,
-// GF(27) MDS checks, deflated A^2 eigenvalue iteration, G_{16384}/O(5, F_5) B_2 census, or CVM).
+// GF(27) MDS checks, deflated Lanczos eigenvalue certification, G_{16384}/O(5, F_5) B_2 census, or CVM).
 // Bit-for-bit algorithm parity with
 // code/compute/physics/expander-qldpc-nonabelian-quotients-rust/src/main.rs.
 
@@ -26,8 +26,15 @@ const GOLDEN_HI = 0x9e3779b9
 const GOLDEN_LO = 0x7f4a7c15
 const MUL1_HI = 0xbf58476d
 const MUL1_LO = 0x1ce4e5b9
+const MUL1_LO_0 = MUL1_LO & 0xffff
+const MUL1_LO_1 = MUL1_LO >>> 16
+const MUL1_LO_0_S16 = MUL1_LO_0 * 65536
 const MUL2_HI = 0x94d049bb
 const MUL2_LO = 0x133111eb
+const MUL2_LO_0 = MUL2_LO & 0xffff
+const MUL2_LO_1 = MUL2_LO >>> 16
+const MUL2_LO_0_S16 = MUL2_LO_0 * 65536
+const INV_2POW32 = 1 / 4294967296
 
 function splitmix64Mix(zIn: bigint): bigint {
   let z = zIn & MASK64
@@ -66,36 +73,18 @@ export class DetRng {
     {
       const a0 = zLo & 0xffff
       const a1 = zLo >>> 16
-      const b0 = MUL1_LO & 0xffff
-      const b1 = MUL1_LO >>> 16
-      const p00 = a0 * b0
-      const p01 = a0 * b1
-      const p10 = a1 * b0
-      const p11 = a1 * b1
-      const mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
-      const nLo = ((p00 & 0xffff) | ((mid & 0xffff) << 16)) >>> 0
-      const carry = (mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11
-      const nHi = (carry + Math.imul(zHi, MUL1_LO) + Math.imul(zLo, MUL1_HI)) >>> 0
-      zHi = nHi
-      zLo = nLo
+      const carry = Math.floor((a0 * MUL1_LO + a1 * MUL1_LO_0_S16) * INV_2POW32) + a1 * MUL1_LO_1
+      zHi = (carry + Math.imul(zHi, MUL1_LO) + Math.imul(zLo, MUL1_HI)) >>> 0
+      zLo = Math.imul(zLo, MUL1_LO) >>> 0
     }
     zLo = (zLo ^ ((zLo >>> 27) | (zHi << 5))) >>> 0
     zHi = (zHi ^ (zHi >>> 27)) >>> 0
     {
       const a0 = zLo & 0xffff
       const a1 = zLo >>> 16
-      const b0 = MUL2_LO & 0xffff
-      const b1 = MUL2_LO >>> 16
-      const p00 = a0 * b0
-      const p01 = a0 * b1
-      const p10 = a1 * b0
-      const p11 = a1 * b1
-      const mid = (p00 >>> 16) + (p01 & 0xffff) + (p10 & 0xffff)
-      const nLo = ((p00 & 0xffff) | ((mid & 0xffff) << 16)) >>> 0
-      const carry = (mid >>> 16) + (p01 >>> 16) + (p10 >>> 16) + p11
-      const nHi = (carry + Math.imul(zHi, MUL2_LO) + Math.imul(zLo, MUL2_HI)) >>> 0
-      zHi = nHi
-      zLo = nLo
+      const carry = Math.floor((a0 * MUL2_LO + a1 * MUL2_LO_0_S16) * INV_2POW32) + a1 * MUL2_LO_1
+      zHi = (carry + Math.imul(zHi, MUL2_LO) + Math.imul(zLo, MUL2_HI)) >>> 0
+      zLo = Math.imul(zLo, MUL2_LO) >>> 0
     }
     this.outLo = (zLo ^ ((zLo >>> 31) | (zHi << 1))) >>> 0
     this.outHi = (zHi ^ (zHi >>> 31)) >>> 0
@@ -469,10 +458,71 @@ function buildPaley37Graph(): number[][] {
   return Array.from({ length: 37 }, (_, u) => qrVec.map((d) => (u + d) % 37))
 }
 
+function tridiagQl(d: Float64Array, e: Float64Array, z: Float64Array[], mLen: number): void {
+  if (mLen <= 1) return
+  e[mLen - 1] = 0
+  for (let l = 0; l < mLen; l++) {
+    let iter = 0
+    while (true) {
+      let m = l
+      while (m + 1 < mLen) {
+        const dd = Math.abs(d[m]!) + Math.abs(d[m + 1]!)
+        if (Math.abs(e[m]!) <= 1e-15 * dd) break
+        m++
+      }
+      if (m === l) break
+      iter++
+      if (iter > 60) break
+      let g = (d[l + 1]! - d[l]!) / (2 * e[l]!)
+      let r = Math.hypot(g, 1)
+      g = d[m]! - d[l]! + e[l]! / (g + (g >= 0 ? r : -r))
+      let s = 1
+      let c = 1
+      let p = 0
+      let brokeZero = false
+      for (let i = m - 1; i >= l; i--) {
+        const f = s * e[i]!
+        const b = c * e[i]!
+        r = Math.hypot(f, g)
+        e[i + 1] = r
+        if (r === 0) {
+          d[i + 1] = d[i + 1]! - p
+          e[m] = 0
+          brokeZero = true
+          break
+        }
+        s = f / r
+        c = g / r
+        g = d[i + 1]! - p
+        const t = (d[i]! - g) * s + 2 * c * b
+        p = s * t
+        d[i + 1] = g + p
+        g = c * t - b
+        for (let k = 0; k < mLen; k++) {
+          const zk = z[k]!
+          const fk = zk[i + 1]!
+          zk[i + 1] = s * zk[i]! + c * fk
+          zk[i] = c * zk[i]! - s * fk
+        }
+      }
+      if (brokeZero) continue
+      d[l] = d[l]! - p
+      e[l] = g
+      e[m] = 0
+    }
+  }
+}
+
 export function analyze18RegGraph(
   adj: readonly (readonly number[])[],
-  iters: number,
-): { readonly simpleAndSymmetric: boolean; readonly bipartite: boolean; readonly lambda2: number } {
+  maxLanczos = 96,
+): {
+  readonly simpleAndSymmetric: boolean
+  readonly bipartite: boolean
+  readonly lambda2: number
+  readonly lambda2Residual: number
+  readonly lambda2Upper: number
+} {
   const n = adj.length
   let simpleAndSymmetric = true
   for (let u = 0; u < n; u++) {
@@ -485,82 +535,210 @@ export function analyze18RegGraph(
     }
   }
   const color = new Int8Array(n).fill(-1)
-  color[0] = 0
   const queue = new Int32Array(n)
-  let qHead = 0
-  let qTail = 0
-  queue[qTail++] = 0
   let bipartite = true
-  while (qHead < qTail) {
-    const u = queue[qHead++]!
-    const cu = color[u]!
-    for (const v of adj[u]!) {
-      if (color[v]! === -1) {
-        color[v] = 1 - cu
-        queue[qTail++] = v
-      } else if (color[v]! === cu) {
-        bipartite = false
+  let components = 0
+  for (let start = 0; start < n; start++) {
+    if (color[start]! !== -1) continue
+    components++
+    color[start] = 0
+    let qHead = 0
+    let qTail = 0
+    queue[qTail++] = start
+    while (qHead < qTail) {
+      const u = queue[qHead++]!
+      const cu = color[u]!
+      for (const v of adj[u]!) {
+        if (color[v]! === -1) {
+          color[v] = 1 - cu
+          queue[qTail++] = v
+        } else if (color[v]! === cu) {
+          bipartite = false
+        }
       }
     }
   }
-  const vec = new Float64Array(n)
-  for (let i = 0; i < n; i++) {
-    vec[i] = ((Math.imul(i, 2654435761) >>> 0) / 4294967296) - 0.5
-  }
-  const orth = (v: Float64Array): void => {
+  const connected = components === 1
+  const deflateBipartite = connected && bipartite
+
+  const projectTriv = (v: Float64Array): void => {
     let s1 = 0
     let s2 = 0
     for (let i = 0; i < n; i++) {
       s1 += v[i]!
-      if (bipartite) s2 += color[i] === 1 ? -v[i]! : v[i]!
+      if (deflateBipartite) s2 += color[i] === 1 ? -v[i]! : v[i]!
     }
     s1 /= n
     s2 /= n
-    let norm = 0
     for (let i = 0; i < n; i++) {
       let val = v[i]! - s1
-      if (bipartite) val -= color[i] === 1 ? -s2 : s2
+      if (deflateBipartite) val -= color[i] === 1 ? -s2 : s2
       v[i] = val
-      norm += val * val
     }
-    const invN = 1 / Math.sqrt(norm)
-    for (let i = 0; i < n; i++) v[i] = v[i]! * invN
   }
+
   const adjFlat = new Int32Array(n * 18)
   for (let u = 0; u < n; u++) {
     const row = adj[u]!
     const off = u * 18
     for (let j = 0; j < 18; j++) adjFlat[off + j] = row[j]!
   }
-  orth(vec)
-  const tmp = new Float64Array(n)
-  const out = new Float64Array(n)
-  let lam2 = 0
-  for (let it = 0; it < iters; it++) {
-    for (let u = 0; u < n; u++) {
-      const off = u * 18
-      let s = 0
-      for (let j = 0; j < 18; j++) s += vec[adjFlat[off + j]!]!
-      tmp[u] = s
-    }
-    for (let u = 0; u < n; u++) {
-      const off = u * 18
-      let s = 0
-      for (let j = 0; j < 18; j++) s += tmp[adjFlat[off + j]!]!
-      out[u] = s
-    }
-    orth(out)
-    let num = 0
-    for (let u = 0; u < n; u++) {
-      const off = u * 18
-      let s = 0
-      for (let j = 0; j < 18; j++) s += out[adjFlat[off + j]!]!
-      num += s * s
-    }
-    lam2 = Math.sqrt(num)
-    vec.set(out)
+
+  const trivDim = deflateBipartite ? 2 : 1
+  const mCap = Math.max(1, Math.min(Math.max(0, n - trivDim), maxLanczos))
+
+  const q0 = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    q0[i] = ((Math.imul(i, 2654435761) >>> 0) / 4294967296) - 0.5
   }
-  return { simpleAndSymmetric, bipartite, lambda2: lam2 }
+  projectTriv(q0)
+  let n0 = 0
+  for (let i = 0; i < n; i++) n0 += q0[i]! * q0[i]!
+  n0 = Math.sqrt(n0)
+  for (let i = 0; i < n; i++) q0[i] = q0[i]! / n0
+
+  const bestV = q0.slice()
+  let lam2Computed = 0
+  let rNorm = Number.POSITIVE_INFINITY
+  const w = new Float64Array(n)
+  const u1 = new Float64Array(n)
+  const u2 = new Float64Array(n)
+
+  for (let restart = 0; restart < 3; restart++) {
+    const qs: Float64Array[] = [bestV.slice()]
+    const alpha: number[] = []
+    const beta: number[] = []
+
+    for (let j = 0; j < mCap; j++) {
+      const qj = qs[j]!
+      for (let u = 0; u < n; u++) {
+        const off = u * 18
+        let s = 0
+        for (let t = 0; t < 18; t++) s += qj[adjFlat[off + t]!]!
+        w[u] = s
+      }
+      projectTriv(w)
+      let aj = 0
+      for (let i = 0; i < n; i++) aj += qj[i]! * w[i]!
+      alpha.push(aj)
+      for (let i = 0; i < n; i++) w[i] = w[i]! - aj * qj[i]!
+      if (j > 0) {
+        const bjPrev = beta[j - 1]!
+        const qPrev = qs[j - 1]!
+        for (let i = 0; i < n; i++) w[i] = w[i]! - bjPrev * qPrev[i]!
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < qs.length; k++) {
+          const qk = qs[k]!
+          let h = 0
+          for (let i = 0; i < n; i++) h += qk[i]! * w[i]!
+          for (let i = 0; i < n; i++) w[i] = w[i]! - h * qk[i]!
+        }
+        projectTriv(w)
+      }
+      let b2 = 0
+      for (let i = 0; i < n; i++) b2 += w[i]! * w[i]!
+      const bj = Math.sqrt(b2)
+      beta.push(bj)
+      if (bj < 1e-13) break
+      if (j + 1 < mCap) {
+        const invB = 1 / bj
+        const qNext = new Float64Array(n)
+        for (let i = 0; i < n; i++) qNext[i] = w[i]! * invB
+        qs.push(qNext)
+      }
+    }
+
+    const m = alpha.length
+    const d = Float64Array.from(alpha)
+    const e = Float64Array.from(beta)
+    const z: Float64Array[] = Array.from({ length: m }, (_, i) => {
+      const row = new Float64Array(m)
+      row[i] = 1
+      return row
+    })
+    tridiagQl(d, e, z, m)
+
+    let kBest = 0
+    for (let k = 1; k < m; k++) {
+      if (Math.abs(d[k]!) > Math.abs(d[kBest]!)) kBest = k
+    }
+
+    bestV.fill(0)
+    for (let j = 0; j < m; j++) {
+      const coeff = z[j]![kBest]!
+      const qj = qs[j]!
+      for (let i = 0; i < n; i++) bestV[i] = bestV[i]! + coeff * qj[i]!
+    }
+    projectTriv(bestV)
+    let vn2 = 0
+    for (let i = 0; i < n; i++) vn2 += bestV[i]! * bestV[i]!
+    const vn = Math.sqrt(vn2)
+    for (let i = 0; i < n; i++) bestV[i] = bestV[i]! / vn
+
+    for (let u = 0; u < n; u++) {
+      const off = u * 18
+      let s = 0
+      for (let t = 0; t < 18; t++) s += bestV[adjFlat[off + t]!]!
+      u1[u] = s
+    }
+    for (let u = 0; u < n; u++) {
+      const off = u * 18
+      let s = 0
+      for (let t = 0; t < 18; t++) s += u1[adjFlat[off + t]!]!
+      u2[u] = s
+    }
+    let mu = 0
+    for (let i = 0; i < n; i++) mu += bestV[i]! * u2[i]!
+    let r2 = 0
+    for (let i = 0; i < n; i++) {
+      const diff = u2[i]! - mu * bestV[i]!
+      r2 += diff * diff
+    }
+    rNorm = Math.sqrt(r2)
+    lam2Computed = Math.sqrt(Math.max(0, mu))
+    if (rNorm < 1e-10) break
+  }
+
+  const lambda2Upper = Math.sqrt(Math.max(0, lam2Computed * lam2Computed + rNorm))
+  return {
+    simpleAndSymmetric,
+    bipartite,
+    lambda2: lam2Computed,
+    lambda2Residual: rNorm,
+    lambda2Upper,
+  }
+}
+
+function hasWeight2KernelVectorGf27(hloc: readonly (readonly number[])[], inv: Uint8Array): boolean {
+  const rows = hloc.length
+  const cols = hloc[0]!.length
+  for (let c1 = 0; c1 < cols; c1++) {
+    for (let c2 = c1 + 1; c2 < cols; c2++) {
+      // Find first nonzero row in c1 or c2 to fix ratio alpha = -h[r][c2] / h[r][c1]
+      let pivotRow = -1
+      for (let r = 0; r < rows; r++) {
+        if (hloc[r]![c1]! !== 0 || hloc[r]![c2]! !== 0) {
+          pivotRow = r
+          break
+        }
+      }
+      if (pivotRow === -1) return true
+      const a = hloc[pivotRow]![c1]!
+      const b = hloc[pivotRow]![c2]!
+      if (a === 0 || b === 0) continue
+      const ratio = GF27_MUL_TAB[b * 27 + inv[a]!]!
+      let dep = true
+      for (let r = 0; r < rows; r++) {
+        if (GF27_MUL_TAB[ratio * 27 + hloc[r]![c1]!]! !== hloc[r]![c2]!) {
+          dep = false
+          break
+        }
+      }
+      if (dep) return true
+    }
+  }
+  return false
 }
 
 export interface ExpanderRungReport {
@@ -573,6 +751,8 @@ export interface ExpanderRungReport {
   readonly bipartite: boolean
   readonly simpleAndSymmetric: boolean
   readonly lambda2Computed: number
+  readonly lambda2Residual: number
+  readonly lambda2Upper: number
   readonly satisfiesRamanujan: boolean
   readonly marginDelta0MinusLam2: number
   readonly mTrits: number
@@ -583,6 +763,7 @@ export interface ExpanderRungReport {
   readonly classicalRate: number
   readonly sipserSpielmanDeltaCl: number
   readonly dClLowerBound: number
+  readonly dClRamanujanUnconditional: number
   readonly surpassesCeiling17: boolean
   readonly nData4DUpper: number
   readonly kLogical4DLower: number
@@ -608,6 +789,7 @@ export interface ExpanderTowerReport {
   readonly mackayDaveyCeilingV217: number
   readonly allRungsSurpassCeiling: boolean
   readonly maxCertifiedDCl: number
+  readonly maxCertifiedDClRamanujanUnconditional: number
   readonly logDistVsLogNSlope: number
   readonly rungs: readonly ExpanderRungReport[]
 }
@@ -649,12 +831,12 @@ export function runPart1aExpanderTower(
   }
 
   const ramanujanCap = 2 * Math.sqrt(17)
-  const localDelta0 = corruptLocalCodeDuplicateCol ? 2 : 9
+  const localDelta0 = hasWeight2KernelVectorGf27(hloc, inv) ? 2 : 9
   const asymptoticDeltaCl = (localDelta0 - ramanujanCap) / (6 * (18 - ramanujanCap))
   const asymptoticRate4DFloor = 1 / 401
   const asymptoticDist4DCoeff = (9 * asymptoticDeltaCl) / Math.sqrt(401)
 
-  const powerIters = smoke ? 45 : 70
+  const maxLanczos = smoke ? 56 : 64
   const specs: ReadonlyArray<readonly [string, string, number, number[][], boolean]> = [
     ['k19', 'complete', 0, buildK19Graph(), true],
     ['paley37', 'paley', 37, buildPaley37Graph(), true],
@@ -671,9 +853,10 @@ export function runPart1aExpanderTower(
   for (const [name, family, primeQ, adj, doExactRank] of specs) {
     const numVertices = adj.length
     const numEdges = numVertices * 9
-    const { simpleAndSymmetric, bipartite, lambda2 } = analyze18RegGraph(adj, powerIters)
-    const satisfiesRamanujan = lambda2 <= ramanujanCap + 1e-6
-    const marginDelta0MinusLam2 = localDelta0 - lambda2
+    const { simpleAndSymmetric, bipartite, lambda2, lambda2Residual, lambda2Upper } =
+      analyze18RegGraph(adj, maxLanczos)
+    const satisfiesRamanujan = lambda2Upper <= ramanujanCap + 1e-6
+    const marginDelta0MinusLam2 = localDelta0 - lambda2Upper
     const mTrits = numEdges * 3
     const r0RawTrits = numVertices * 24
     const r0EffectiveTrits = doExactRank
@@ -681,8 +864,9 @@ export function runPart1aExpanderTower(
       : r0RawTrits
     const kClLower = mTrits - r0EffectiveTrits
     const classicalRate = kClLower / mTrits
-    const sipserSpielmanDeltaCl = (localDelta0 - lambda2) / (6 * (18 - lambda2))
-    const dClLowerBound = Math.max(0, Math.ceil(mTrits * sipserSpielmanDeltaCl))
+    const sipserSpielmanDeltaCl = (localDelta0 - lambda2Upper) / (6 * (18 - lambda2Upper))
+    const dClLowerBound = Math.max(0, Math.ceil(mTrits * sipserSpielmanDeltaCl - 1e-12))
+    const dClRamanujanUnconditional = Math.max(0, Math.ceil(mTrits * asymptoticDeltaCl - 1e-12))
     const nData4DUpper = mTrits * mTrits + 5 * r0EffectiveTrits * r0EffectiveTrits
     const kLogical4DLower = kClLower * kClLower
     const rate4DLower = kLogical4DLower / nData4DUpper
@@ -699,6 +883,8 @@ export function runPart1aExpanderTower(
       bipartite,
       simpleAndSymmetric,
       lambda2Computed: lambda2,
+      lambda2Residual,
+      lambda2Upper,
       satisfiesRamanujan,
       marginDelta0MinusLam2,
       mTrits,
@@ -709,6 +895,7 @@ export function runPart1aExpanderTower(
       classicalRate,
       sipserSpielmanDeltaCl,
       dClLowerBound,
+      dClRamanujanUnconditional,
       surpassesCeiling17: dClLowerBound > 17,
       nData4DUpper,
       kLogical4DLower,
@@ -718,8 +905,12 @@ export function runPart1aExpanderTower(
   }
   const allRungsSurpassCeiling = rungs.every((r) => r.surpassesCeiling17)
   let maxCertifiedDCl = 0
+  let maxCertifiedDClRamanujanUnconditional = 0
   for (const r of rungs) {
     if (r.dClLowerBound > maxCertifiedDCl) maxCertifiedDCl = r.dClLowerBound
+    if (r.dClRamanujanUnconditional > maxCertifiedDClRamanujanUnconditional) {
+      maxCertifiedDClRamanujanUnconditional = r.dClRamanujanUnconditional
+    }
   }
   const logDistVsLogNSlope = olsSlope(xs, ys)
 
@@ -741,6 +932,7 @@ export function runPart1aExpanderTower(
     mackayDaveyCeilingV217: 17,
     allRungsSurpassCeiling,
     maxCertifiedDCl,
+    maxCertifiedDClRamanujanUnconditional,
     logDistVsLogNSlope,
     rungs,
   }
@@ -1337,7 +1529,7 @@ function repairMetaSyndrome(code: HomProd4DCode, sNoisy: Uint8Array, mHat: Uint8
   }
 }
 
-function decodeHz(
+export function decodeHz(
   code: HomProd4DCode,
   synIn: Uint8Array,
   useCluster: boolean,
@@ -1559,7 +1751,7 @@ export interface SingleShot4DReport {
   readonly metaSuppressionRatioP010: number
 }
 
-function runSingleShotSweep(
+export function runSingleShotSweep(
   name: string,
   graphName: string,
   localCode: string,
@@ -1701,7 +1893,7 @@ function runSingleShotSweep(
 }
 
 export function runPart1bSingleShot(smoke: boolean): SingleShot4DReport {
-  const trials = smoke ? 8 : 16
+  const trials = smoke ? 12 : 24
   const pGrid = [0.002, 0.005, 0.01, 0.02, 0.035]
 
   const c5 = build4dHomprodFromCompleteTanner(5, [[1, 1, 1, 1]])
@@ -2297,7 +2489,9 @@ export interface KikuchiCvmReport {
   readonly isingBetaU: number
   readonly isingBetaCvm: number
   readonly potts3BetaU: number
+  readonly potts3BetaBetheSpinodal: number
   readonly potts3BetaCvm: number
+  readonly potts3SpinodalShift: number
 }
 
 function cvmIsingSchur(beta: number, z: number, nSq: number): number {
@@ -2469,7 +2663,7 @@ function cvmPotts3Schur(beta: number, z: number, nSq: number): number {
     u = eb / (eb + 2)
   } else {
     let lo = 0
-    let hi = beta * 2 + 1
+    let hi = Math.min(beta * 3, 0.45)
     for (let it = 0; it < 80; it++) {
       const mid = 0.5 * (lo + hi)
       const uMid = sqU(mid)
@@ -2545,8 +2739,9 @@ export function solveKikuchiCvm3434(nSq = 24): KikuchiCvmReport {
   }
   const potts3BetaCvm = 0.5 * (plo + phi)
 
+  const potts3BetaBetheSpinodal = Math.log(25 / 22)
   let ulo = 0.05
-  let uhi = Math.log(25 / 22)
+  let uhi = potts3BetaBetheSpinodal
   for (let it = 0; it < 80; it++) {
     const mid = 0.5 * (ulo + uhi)
     const w = Math.exp(mid)
@@ -2570,7 +2765,9 @@ export function solveKikuchiCvm3434(nSq = 24): KikuchiCvmReport {
     isingBetaU: Math.atanh(1 / 23),
     isingBetaCvm,
     potts3BetaU: 0.5 * (ulo + uhi),
+    potts3BetaBetheSpinodal,
     potts3BetaCvm,
+    potts3SpinodalShift: potts3BetaCvm - potts3BetaBetheSpinodal,
   }
 }
 
@@ -2584,16 +2781,67 @@ export interface McPoint {
   readonly errBinderU4: number
   readonly antipodeCorr: number
   readonly errAntipodeCorr: number
+  readonly tauInt: number
+  readonly nEff: number
+  readonly hotMeanAbsM: number
+  readonly coldMeanAbsM: number
+  readonly hotColdSigma: number
 }
 
 function meanAndSem(vals: readonly number[]): readonly [number, number] {
   const k = vals.length
+  if (k === 0) return [0, 0]
   let mu = 0
   for (const v of vals) mu += v
   mu /= k
+  if (k < 2) return [mu, 0]
   let varSum = 0
   for (const v of vals) varSum += (v - mu) * (v - mu)
-  return [mu, Math.sqrt(varSum / Math.max(1, k - 1) / k)]
+  return [mu, Math.sqrt(varSum / (k - 1) / k)]
+}
+
+function madrasSokalTauInt(seriesByChain: readonly (readonly number[])[]): number {
+  const kChains = seriesByChain.length
+  if (kChains === 0) return 0.5
+  const l = seriesByChain[0]!.length
+  if (l < 4) return 0.5
+  let c0 = 0
+  const means: number[] = []
+  for (let ci = 0; ci < kChains; ci++) {
+    const s = seriesByChain[ci]!
+    let mu = 0
+    for (let t = 0; t < l; t++) mu += s[t]!
+    mu /= l
+    means.push(mu)
+    let v = 0
+    for (let t = 0; t < l; t++) {
+      const d = s[t]! - mu
+      v += d * d
+    }
+    c0 += v / l
+  }
+  c0 /= kChains
+  if (c0 <= 1e-18) return 0.5
+  const maxLag = Math.floor(l / 2)
+  let tau = 0.5
+  for (let lag = 1; lag <= maxLag; lag++) {
+    let ck = 0
+    for (let ci = 0; ci < kChains; ci++) {
+      const s = seriesByChain[ci]!
+      const mu = means[ci]!
+      let sum = 0
+      for (let t = 0; t < l - lag; t++) {
+        sum += (s[t]! - mu) * (s[t + lag]! - mu)
+      }
+      ck += sum / l
+    }
+    ck /= kChains
+    const rho = ck / c0
+    if (rho <= 0) break
+    tau += rho
+    if (lag >= 5 * tau) break
+  }
+  return Math.max(0.5, tau)
 }
 
 export function runMcSweep(
@@ -2616,6 +2864,15 @@ export function runMcSweep(
   let clStamp = 0
   const isingExp = new Float64Array(49)
   const pottsExp = new Float64Array(25)
+  const pottsW: ReadonlyArray<Int8Array> = Array.from({ length: 9 }, (_, idx) => {
+    const o = Math.floor(idx / 3)
+    const p = idx % 3
+    const arr = new Int8Array(3)
+    arr[o] = 1
+    arr[p] = -1
+    return arr
+  })
+  const pottsProp = new Uint8Array([1, 2, 2, 0, 0, 1])
   const SQRT3_HALF = 0.8660254037844386
   const points: McPoint[] = []
 
@@ -2629,6 +2886,7 @@ export function runMcSweep(
     const chChi: number[] = []
     const chU4: number[] = []
     const chCorr: number[] = []
+    const seriesByChain: number[][] = []
 
     for (let ch = 0; ch < nChains; ch++) {
       const rng = DetRng.fromStream(BASE_SEED, streamBase + BigInt(bi) * 41n + BigInt(ch) * 7n)
@@ -2642,6 +2900,7 @@ export function runMcSweep(
       let m2Sum = 0
       let m4Sum = 0
       let corrSum = 0
+      const mSeries: number[] = []
 
       for (let sw = 0; sw < total; sw++) {
         if (sw % metroStride === 0) {
@@ -2649,9 +2908,14 @@ export function runMcSweep(
             for (let u = 0; u < n; u++) {
               const spU = spins[u]!
               const su = 1 - (spU << 1)
-              const off = u * 24
-              let ones = 0
-              for (let a = 0; a < 24; a++) ones += spins[nbFlat[off + a]!]!
+              const o = u * 24
+              const ones =
+                spins[nbFlat[o]!]! + spins[nbFlat[o + 1]!]! + spins[nbFlat[o + 2]!]! + spins[nbFlat[o + 3]!]! +
+                spins[nbFlat[o + 4]!]! + spins[nbFlat[o + 5]!]! + spins[nbFlat[o + 6]!]! + spins[nbFlat[o + 7]!]! +
+                spins[nbFlat[o + 8]!]! + spins[nbFlat[o + 9]!]! + spins[nbFlat[o + 10]!]! + spins[nbFlat[o + 11]!]! +
+                spins[nbFlat[o + 12]!]! + spins[nbFlat[o + 13]!]! + spins[nbFlat[o + 14]!]! + spins[nbFlat[o + 15]!]! +
+                spins[nbFlat[o + 16]!]! + spins[nbFlat[o + 17]!]! + spins[nbFlat[o + 18]!]! + spins[nbFlat[o + 19]!]! +
+                spins[nbFlat[o + 20]!]! + spins[nbFlat[o + 21]!]! + spins[nbFlat[o + 22]!]! + spins[nbFlat[o + 23]!]!
               const nbSum = 24 - (ones << 1)
               const de = 2 * su * nbSum
               if (de <= 0 || rng.nextUnit() < isingExp[de]!) spins[u] = spU ^ 1
@@ -2659,16 +2923,16 @@ export function runMcSweep(
           } else {
             for (let u = 0; u < n; u++) {
               const oldS = spins[u]!
-              const propS = (oldS + 1 + rng.nextUsize(2)) % 3
-              const off = u * 24
-              let sameOld = 0
-              let sameNew = 0
-              for (let a = 0; a < 24; a++) {
-                const sv = spins[nbFlat[off + a]!]!
-                if (sv === oldS) sameOld++
-                else if (sv === propS) sameNew++
-              }
-              const de = sameOld - sameNew
+              const propS = pottsProp[(oldS << 1) | rng.nextUsize(2)]!
+              const w = pottsW[oldS * 3 + propS]!
+              const o = u * 24
+              const de =
+                w[spins[nbFlat[o]!]!]! + w[spins[nbFlat[o + 1]!]!]! + w[spins[nbFlat[o + 2]!]!]! + w[spins[nbFlat[o + 3]!]!]! +
+                w[spins[nbFlat[o + 4]!]!]! + w[spins[nbFlat[o + 5]!]!]! + w[spins[nbFlat[o + 6]!]!]! + w[spins[nbFlat[o + 7]!]!]! +
+                w[spins[nbFlat[o + 8]!]!]! + w[spins[nbFlat[o + 9]!]!]! + w[spins[nbFlat[o + 10]!]!]! + w[spins[nbFlat[o + 11]!]!]! +
+                w[spins[nbFlat[o + 12]!]!]! + w[spins[nbFlat[o + 13]!]!]! + w[spins[nbFlat[o + 14]!]!]! + w[spins[nbFlat[o + 15]!]!]! +
+                w[spins[nbFlat[o + 16]!]!]! + w[spins[nbFlat[o + 17]!]!]! + w[spins[nbFlat[o + 18]!]!]! + w[spins[nbFlat[o + 19]!]!]! +
+                w[spins[nbFlat[o + 20]!]!]! + w[spins[nbFlat[o + 21]!]!]! + w[spins[nbFlat[o + 22]!]!]! + w[spins[nbFlat[o + 23]!]!]!
               if (de <= 0 || rng.nextUnit() < pottsExp[de]!) spins[u] = propS
             }
           }
@@ -2676,19 +2940,21 @@ export function runMcSweep(
         for (let wStep = 0; wStep < wolffPerSweep; wStep++) {
           const seed = rng.nextUsize(n)
           const oldS = spins[seed]!
-          const newS = qStates === 2 ? oldS ^ 1 : (oldS + 1 + rng.nextUsize(2)) % 3
+          const newS = qStates === 2 ? oldS ^ 1 : pottsProp[(oldS << 1) | rng.nextUsize(2)]!
           clStamp = (clStamp + 1) >>> 0
+          const stamp = clStamp
           let sp = 0
-          inCl[seed] = clStamp
+          inCl[seed] = stamp
           spins[seed] = newS
           stack[sp++] = seed
           while (sp > 0) {
             const u = stack[--sp]!
             const off = u * 24
-            for (let a = 0; a < 24; a++) {
-              const v = nbFlat[off + a]!
-              if (inCl[v]! !== clStamp && spins[v]! === oldS && rng.nextUnit() < pAdd) {
-                inCl[v] = clStamp
+            const end = off + 24
+            for (let a = off; a < end; a++) {
+              const v = nbFlat[a]!
+              if (inCl[v]! !== stamp && spins[v]! === oldS && rng.nextUnit() < pAdd) {
+                inCl[v] = stamp
                 spins[v] = newS
                 stack[sp++] = v
               }
@@ -2726,6 +2992,7 @@ export function runMcSweep(
             absM = Math.hypot(re, im) / n
             ac = 1.5 * (same / n) - 0.5
           }
+          mSeries.push(absM)
           m1Sum += absM
           m2Sum += absM * absM
           m4Sum += absM * absM * absM * absM
@@ -2748,12 +3015,25 @@ export function runMcSweep(
       chChi.push(chi)
       chU4.push(u4)
       chCorr.push(corrSum / measSweeps)
+      seriesByChain.push(mSeries)
     }
 
     const [meanAbsM, errAbsM] = meanAndSem(chM)
     const [susceptibility, errSusceptibility] = meanAndSem(chChi)
     const [binderU4, errBinderU4] = meanAndSem(chU4)
     const [antipodeCorr, errAntipodeCorr] = meanAndSem(chCorr)
+    const tauInt = madrasSokalTauInt(seriesByChain)
+    const nEff = (nChains * measSweeps) / (2 * tauInt)
+    const hotVals: number[] = []
+    const coldVals: number[] = []
+    for (let i = 0; i < chM.length; i++) {
+      if (i % 2 === 0) hotVals.push(chM[i]!)
+      else coldVals.push(chM[i]!)
+    }
+    const [hotMeanAbsM, hotSem] = meanAndSem(hotVals)
+    const [coldMeanAbsM, coldSem] = meanAndSem(coldVals)
+    const hcErr = Math.hypot(hotSem, coldSem)
+    const hotColdSigma = hcErr > 1e-12 ? Math.abs(coldMeanAbsM - hotMeanAbsM) / hcErr : 0
     points.push({
       beta,
       meanAbsM,
@@ -2764,6 +3044,11 @@ export function runMcSweep(
       errBinderU4,
       antipodeCorr,
       errAntipodeCorr,
+      tauInt,
+      nEff,
+      hotMeanAbsM,
+      coldMeanAbsM,
+      hotColdSigma,
     })
   }
   return points
@@ -2824,11 +3109,11 @@ export function runExpanderQldpcAndNonAbelianSuite(smoke = false): ExpanderQldpc
   const { graph: m512Graph, report: m512AbelianControl } = buildM512Control()
   const kikuchiCvm3434 = solveKikuchiCvm3434(24)
 
-  const chains = smoke ? 4 : 6
-  const isingThermSweeps = smoke ? 6 : 8
-  const isingMeasSweeps = smoke ? 6 : 8
-  const pottsThermSweeps = smoke ? 6 : 8
-  const pottsMeasSweeps = smoke ? 6 : 8
+  const chains = 4
+  const isingThermSweeps = smoke ? 12 : 16
+  const isingMeasSweeps = smoke ? 12 : 20
+  const pottsThermSweeps = smoke ? 16 : 24
+  const pottsMeasSweeps = smoke ? 12 : 20
   const wolffPerSweep = 1
   const metroStride = 1
 

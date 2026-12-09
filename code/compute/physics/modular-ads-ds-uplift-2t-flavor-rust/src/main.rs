@@ -932,6 +932,30 @@ fn find_kklt_barrier(c_up: f64, sigma_min: f64) -> f64 {
     0.5 * (lo + hi)
 }
 
+fn find_kklt_inflection_sigma(sigma_lo: f64, sigma_hi: f64) -> f64 {
+    // Solve d/dsigma (2 sigma^3 V_0'(sigma)) = 0 <=> d2v0(sigma) + 3 * dv0(sigma) / sigma = 0
+    // where V_0 is the bare KKLT AdS potential (c_up = 0).
+    let eval_g = |sig: f64| -> f64 {
+        let (_, dv0, d2v0) = eval_kklt_v_and_derivs(sig, 0.0);
+        d2v0 + 3.0 * dv0 / sig
+    };
+    let mut lo = sigma_lo;
+    let mut hi = sigma_hi;
+    while eval_g(hi) > 0.0 && hi < 1000.0 {
+        lo = hi;
+        hi += 20.0;
+    }
+    for _ in 0..100 {
+        let mid = 0.5 * (lo + hi);
+        if eval_g(mid) > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
 struct ModelBResult {
     sigma_ads: f64,
     v_ads: f64,
@@ -990,34 +1014,16 @@ fn run_model_b_kklt() -> ModelBResult {
     let delta_v_barrier = v_barrier - v_ds;
     let (v_asymptotic_sigma500, _, _) = eval_kklt_v_and_derivs(500.0, c_up_ds);
 
-    // Find exact Kallosh-Linde critical runaway ceiling c_up_crit where local minimum ceases to exist
+    // Find exact Kallosh-Linde critical runaway ceiling c_up_crit by bisecting the exact
+    // inflection condition d2v0(sigma) + 3 * dv0(sigma) / sigma = 0 where minimum and barrier merge.
+    let sigma_c = find_kklt_inflection_sigma(sigma_ads, sigma_barrier);
+    let (_, dv0_c, _) = eval_kklt_v_and_derivs(sigma_c, 0.0);
+    let c_up_crit = 2.0 * sigma_c * sigma_c * sigma_c * dv0_c;
     let has_min = |c: f64| -> bool {
-        // Scan sigma in [sigma_ads, 220] for dv crossing from negative to positive
-        let mut prev_dv = eval_kklt_v_and_derivs(sigma_ads, c).1;
-        for i in 1..=220 {
-            let sig = sigma_ads + (i as f64) * 0.5;
-            let dv = eval_kklt_v_and_derivs(sig, c).1;
-            if prev_dv < 0.0 && dv >= 0.0 {
-                return true;
-            }
-            prev_dv = dv;
-        }
-        false
+        let dv_start = eval_kklt_v_and_derivs(sigma_ads, c).1;
+        let dv_inflect = eval_kklt_v_and_derivs(sigma_c, c).1;
+        dv_start < 0.0 && dv_inflect > 0.0
     };
-    let mut r_lo = c_up_ds;
-    let mut r_hi = c_up_ds * 3.0;
-    while has_min(r_hi) {
-        r_hi *= 1.5;
-    }
-    for _ in 0..80 {
-        let mid = 0.5 * (r_lo + r_hi);
-        if has_min(mid) {
-            r_lo = mid;
-        } else {
-            r_hi = mid;
-        }
-    }
-    let c_up_crit = 0.5 * (r_lo + r_hi);
     let destabilized_above_crit = !has_min(c_up_crit * 1.02);
 
     ModelBResult {
@@ -2259,6 +2265,13 @@ mod tests {
         assert!(b.v_asymptotic_sigma500 > 0.0 && b.v_asymptotic_sigma500 < b.v_barrier);
         assert!(b.c_up_crit > b.c_up_ds);
         assert!(b.destabilized_above_crit);
+        let sigma_c = find_kklt_inflection_sigma(b.sigma_ads, b.sigma_barrier);
+        let (_, dv0_c, d2v0_c) = eval_kklt_v_and_derivs(sigma_c, 0.0);
+        let inflect_rel = (d2v0_c + 3.0 * dv0_c / sigma_c).abs() / d2v0_c.abs().max(1e-30);
+        assert!(inflect_rel < 1e-13);
+        let (_, dv_crit, d2v_crit) = eval_kklt_v_and_derivs(sigma_c, b.c_up_crit);
+        assert!(dv_crit.abs() < 1e-26);
+        assert!(d2v_crit.abs() < 1e-26);
     }
 
     #[test]

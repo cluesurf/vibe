@@ -39,11 +39,11 @@
     },
     "model_b_kklt_finite_barrier": {
       "big_a": 1.000000000000,
-      "c_up_crit": 3.887777252334e-10,
+      "c_up_crit": 3.887786831112e-10,
       "c_up_ds": 1.037996187268e-10,
       "delta_v_barrier": 1.123734717176e-15,
       "destabilized_above_crit": true,
-      "runaway_ratio_crit_over_ds": 3.745463904417,
+      "runaway_ratio_crit_over_ds": 3.745473132560,
       "sigma_ads": 113.589124073558,
       "sigma_barrier": 141.846642064225,
       "sigma_ds": 114.396554811620,
@@ -161,5 +161,5 @@
       "v_us": 0.225054360592
     }
   },
-  "wall_ms": 82.637375000000
+  "wall_ms": 77.656833000000
 }

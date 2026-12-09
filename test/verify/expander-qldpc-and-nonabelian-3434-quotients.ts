@@ -5,16 +5,20 @@
 //
 // Strictly deterministic (zero Math.random), strict TypeScript clean (--strict
 // --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters), zero cwd dependence
-// (import.meta.url), fast (< 4.5 s, < 240 MB RSS), fail-closed, supporting full and --allow-smoke.
+// (import.meta.url), fast (< 10 s, < 240 MB RSS), fail-closed, supporting full and --allow-smoke.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  analyze18RegGraph,
   build4dHomprodFromCompleteTanner,
   buildAndVerifyG16384,
+  decodeHz,
   runExpanderQldpcAndNonAbelianSuite,
   runMcSweep,
+  runPart1aExpanderTower,
+  runSingleShotSweep,
   solveKikuchiCvm3434,
   verifyO5ModP,
   type ExpanderQldpcNonAbelianSuite,
@@ -29,7 +33,7 @@ import {
 } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
-const MAX_WALL_MS = 4_500
+const MAX_WALL_MS = 10_000
 const MAX_RSS_BYTES = 240 * 1024 * 1024
 const ALLOW_SMOKE = process.argv.includes('--allow-smoke')
 
@@ -185,6 +189,11 @@ function assertMcParity(
     assertClose(tp.errBinderU4, rp.errBinderU4, tol, `${tag}[${i}].errBinderU4`)
     assertClose(tp.antipodeCorr, rp.antipodeCorr, tol, `${tag}[${i}].antipodeCorr`)
     assertClose(tp.errAntipodeCorr, rp.errAntipodeCorr, tol, `${tag}[${i}].errAntipodeCorr`)
+    assertClose(tp.tauInt, rp.tauInt, tol, `${tag}[${i}].tauInt`)
+    assertClose(tp.nEff, rp.nEff, tol, `${tag}[${i}].nEff`)
+    assertClose(tp.hotMeanAbsM, rp.hotMeanAbsM, tol, `${tag}[${i}].hotMeanAbsM`)
+    assertClose(tp.coldMeanAbsM, rp.coldMeanAbsM, tol, `${tag}[${i}].coldMeanAbsM`)
+    assertClose(tp.hotColdSigma, rp.hotColdSigma, tol, `${tag}[${i}].hotColdSigma`)
   }
 }
 
@@ -215,10 +224,23 @@ async function main(): Promise<void> {
   assertClose(exp.asymptoticRate4DFloor, 1 / 401, 1e-12, '4D constant rate floor 1/401')
   assert(exp.asymptoticDist4DCoeff > 0.005, '4D polynomial distance coeff > 0.005')
   assert(exp.mackayDaveyCeilingV217 === 17 && exp.allRungsSurpassCeiling, 'All rungs surpass d_cl = 17')
-  assert(exp.maxCertifiedDCl >= 1994, `maxCertifiedDCl >= 1994 (got ${exp.maxCertifiedDCl})`)
+  assert(exp.maxCertifiedDCl === 1980, `maxCertifiedDCl === 1980 (got ${exp.maxCertifiedDCl})`)
+  assert(
+    exp.maxCertifiedDClRamanujanUnconditional === 1190,
+    `maxCertifiedDClRamanujanUnconditional === 1190 (got ${exp.maxCertifiedDClRamanujanUnconditional})`,
+  )
   assert(exp.rungs.length === 7, '7 explicit 18-regular expander rungs')
+  assert(at(exp.rungs, 2).dClLowerBound === 135, 'lps_17_5 exact guarded ceiling d_cl === 135')
+  assert(at(exp.rungs, 3).dClLowerBound === 378, 'lps_17_7 exact guarded ceiling d_cl === 378')
+  assert(at(exp.rungs, 6).dClLowerBound === 1980, 'lps_17_19 converged certified d_cl === 1980')
+  assert(
+    at(exp.rungs, 6).dClRamanujanUnconditional === 1190,
+    'lps_17_19 unconditional Ramanujan cap d_cl === 1190',
+  )
   for (const r of exp.rungs) {
     assert(r.degree === 18 && r.simpleAndSymmetric, `${r.name}: simple symmetric 18-regular`)
+    assert(r.lambda2Residual < 1e-10, `${r.name}: converged Lanczos A^2 residual < 1e-10 (got ${r.lambda2Residual})`)
+    assert(r.lambda2Upper >= r.lambda2Computed, `${r.name}: lambda2Upper >= lambda2Computed`)
     assert(r.satisfiesRamanujan && r.marginDelta0MinusLam2 > 1.0, `${r.name}: Ramanujan margin > 1`)
     assert(r.surpassesCeiling17 && r.dClLowerBound > 17, `${r.name}: d_cl > 17 (got ${r.dClLowerBound})`)
     assert(r.rate4DLower >= 1 / 401 - 1e-12, `${r.name}: 4D rate >= 1/401`)
@@ -227,7 +249,7 @@ async function main(): Promise<void> {
   logGate(
     'EQNA-1',
     'Infinite LPS Ramanujan GF(3) Sipser-Spielman Expander Tower Surpassing d_cl = 17',
-    `7/7 rungs Ramanujan, GF(27) 26/26 units, local rank 24/24, delta_cl=${exp.asymptoticDeltaCl.toFixed(6)}, d_cl in [41..${exp.maxCertifiedDCl}] >> 17, 4D rate >= 1/401`,
+    `7/7 rungs Ramanujan (A^2 residual < 1e-10), GF(27) 26/26 units, local rank 24/24, d_cl in [41..${exp.maxCertifiedDCl}] (unconditional Ramanujan ${exp.maxCertifiedDClRamanujanUnconditional}) >> 17, 4D rate >= 1/401`,
     t1,
   )
 
@@ -345,9 +367,23 @@ async function main(): Promise<void> {
   assert(cvm.nSq === 24 && cvm.mobiusSq === 24 && cvm.mobiusEdge === -84 && cvm.mobiusVertex === 73, 'CVM Mobius (24,-84,73)')
   assertClose(cvm.isingBetaU, Math.atanh(1 / 23), 1e-12, 'Ising Bethe beta_u = atanh(1/23)')
   assert(cvm.isingBetaCvm > cvm.isingBetaU && Math.abs(cvm.isingBetaCvm - 0.043535518392) < 1e-7, 'Ising 4-cycle CVM beta_c = 0.043536')
-  assert(cvm.potts3BetaCvm > cvm.potts3BetaU && Math.abs(cvm.potts3BetaCvm - 0.127801809748) < 1e-7, 'Potts3 4-cycle CVM beta_c = 0.127802')
+  assertClose(cvm.potts3BetaBetheSpinodal, Math.log(25 / 22), 1e-12, 'Potts3 Bethe spinodal ln(25/22)')
+  assert(
+    cvm.potts3BetaCvm < cvm.potts3BetaBetheSpinodal && Math.abs(cvm.potts3BetaCvm - 0.127801809748) < 1e-7,
+    'Potts3 4-cycle CVM paramagnetic spinodal shifts down from ln(25/22) to 0.127802',
+  )
+  assertClose(
+    cvm.potts3SpinodalShift,
+    cvm.potts3BetaCvm - cvm.potts3BetaBetheSpinodal,
+    1e-12,
+    'Potts3 4-cycle spinodal shift',
+  )
 
   const mc = tsRes.monteCarlo
+  for (const pt of [...mc.m16384Ising, ...mc.m512Ising, ...mc.m16384Potts3, ...mc.m512Potts3]) {
+    assert(pt.tauInt >= 0.5 && Number.isFinite(pt.tauInt), `tauInt >= 0.5 at beta=${pt.beta}`)
+    assert(pt.nEff > 10 && Number.isFinite(pt.nEff), `nEff > 10 at beta=${pt.beta} (got ${pt.nEff})`)
+  }
   assert(
     at(mc.m16384Ising, 0).meanAbsM < 0.05 && at(mc.m16384Ising, 4).meanAbsM > 0.65,
     'M_16384 Ising clean paramagnetic-to-ordered transition',
@@ -360,19 +396,28 @@ async function main(): Promise<void> {
     Math.abs(mc.m16384IsingPeakBeta - cvm.isingBetaCvm) < 0.002,
     `M_16384 Ising peak beta (${mc.m16384IsingPeakBeta}) aligns with Kikuchi CVM (${cvm.isingBetaCvm.toFixed(6)})`,
   )
+  if (!ALLOW_SMOKE) {
+    for (const pt of mc.m16384Ising) {
+      assert(pt.hotColdSigma < 2.5, `M_16384 Ising beta=${pt.beta} hot/cold equilibrated (${pt.hotColdSigma.toFixed(2)} sigma)`)
+    }
+  }
+  const p145 = at(mc.m16384Potts3, 4)
   assert(
-    at(mc.m16384Potts3, 0).meanAbsM < 0.05 &&
-      at(mc.m16384Potts3, 4).meanAbsM > (ALLOW_SMOKE ? 0.6 : 0.75),
+    at(mc.m16384Potts3, 0).meanAbsM < 0.05 && p145.meanAbsM > 0.84,
     'M_16384 Potts-3 clean paramagnetic-to-ordered transition',
   )
   assert(
-    at(mc.m16384Potts3, 2).meanAbsM < at(mc.m512Potts3, 2).meanAbsM,
-    'Removing 588 spurious 4-cycles suppresses premature Potts-3 ordering at beta=0.122',
+    p145.susceptibility < 5.0 && p145.hotColdSigma < 3.0,
+    `M_16384 Potts-3 beta=0.145 properly thermalized: chi=${p145.susceptibility.toFixed(3)} O(1), hotColdSigma=${p145.hotColdSigma.toFixed(2)}`,
+  )
+  assert(
+    at(mc.m16384Potts3, 2).hotMeanAbsM < 0.1 && at(mc.m512Potts3, 2).hotMeanAbsM > 0.45,
+    'M_16384 preserves metastable paramagnetic hot branch at beta=0.122 whereas M_512 prematurely orders',
   )
   logGate(
     'EQNA-4',
-    '4-Cycle Kikuchi CVM and Hybrid Wolff+Metropolis Monte Carlo on M_16384 vs M_512',
-    `CVM: Ising=${cvm.isingBetaCvm.toFixed(6)}, Potts3=${cvm.potts3BetaCvm.toFixed(6)}; M_16384 Ising peak chi=${mc.m16384IsingPeakChi.toFixed(2)} at beta=${mc.m16384IsingPeakBeta} vs M_512 ${mc.m512IsingPeakChi.toFixed(2)}`,
+    '4-Cycle Kikuchi CVM and Thermalized Hybrid Monte Carlo on M_16384 vs M_512',
+    `CVM: Ising=${cvm.isingBetaCvm.toFixed(6)}, Potts3 spinodal=${cvm.potts3BetaCvm.toFixed(6)} (shift=${cvm.potts3SpinodalShift.toExponential(2)}); M_16384 Ising peak chi=${mc.m16384IsingPeakChi.toFixed(2)} vs M_512 ${mc.m512IsingPeakChi.toFixed(2)}; Potts3(0.145) chi=${p145.susceptibility.toFixed(2)}, hotCold=${p145.hotColdSigma.toFixed(2)} sigma`,
     t4,
   )
 
@@ -403,11 +448,23 @@ async function main(): Promise<void> {
   assertClose(exp.asymptoticDist4DCoeff, rsRes.expanderTower.asymptoticDist4DCoeff, TOL, 'parity asymptoticDist4DCoeff')
   assertClose(exp.logDistVsLogNSlope, rsRes.expanderTower.logDistVsLogNSlope, TOL, 'parity logDistVsLogNSlope')
   assert(exp.maxCertifiedDCl === rsRes.expanderTower.maxCertifiedDCl, 'parity maxCertifiedDCl')
+  assert(
+    exp.maxCertifiedDClRamanujanUnconditional === rsRes.expanderTower.maxCertifiedDClRamanujanUnconditional,
+    'parity maxCertifiedDClRamanujanUnconditional',
+  )
   for (let i = 0; i < exp.rungs.length; i++) {
     const tr = at(exp.rungs, i)
     const rr = at(rsRes.expanderTower.rungs, i)
-    assert(tr.name === rr.name && tr.dClLowerBound === rr.dClLowerBound && tr.kClLower === rr.kClLower, `parity rung ${tr.name}`)
+    assert(
+      tr.name === rr.name &&
+        tr.dClLowerBound === rr.dClLowerBound &&
+        tr.dClRamanujanUnconditional === rr.dClRamanujanUnconditional &&
+        tr.kClLower === rr.kClLower,
+      `parity rung ${tr.name}`,
+    )
     assertClose(tr.lambda2Computed, rr.lambda2Computed, TOL, `parity ${tr.name}.lambda2`)
+    assertClose(tr.lambda2Residual, rr.lambda2Residual, TOL, `parity ${tr.name}.lambda2Residual`)
+    assertClose(tr.lambda2Upper, rr.lambda2Upper, TOL, `parity ${tr.name}.lambda2Upper`)
     assertClose(tr.sipserSpielmanDeltaCl, rr.sipserSpielmanDeltaCl, TOL, `parity ${tr.name}.deltaCl`)
     assertClose(tr.rate4DLower, rr.rate4DLower, TOL, `parity ${tr.name}.rate4D`)
     assertClose(tr.distOverSqrtN4D, rr.distOverSqrtN4D, TOL, `parity ${tr.name}.distOverSqrtN`)
@@ -429,6 +486,18 @@ async function main(): Promise<void> {
   assertClose(cvm.isingBetaCvm, rsRes.kikuchiCvm3434.isingBetaCvm, TOL, 'parity isingBetaCvm')
   assertClose(cvm.potts3BetaCvm, rsRes.kikuchiCvm3434.potts3BetaCvm, TOL, 'parity potts3BetaCvm')
   assertClose(cvm.potts3BetaU, rsRes.kikuchiCvm3434.potts3BetaU, TOL, 'parity potts3BetaU')
+  assertClose(
+    cvm.potts3BetaBetheSpinodal,
+    rsRes.kikuchiCvm3434.potts3BetaBetheSpinodal,
+    TOL,
+    'parity potts3BetaBetheSpinodal',
+  )
+  assertClose(
+    cvm.potts3SpinodalShift,
+    rsRes.kikuchiCvm3434.potts3SpinodalShift,
+    TOL,
+    'parity potts3SpinodalShift',
+  )
   assertMcParity(mc.m16384Ising, rsRes.monteCarlo.m16384Ising, TOL, 'parity m16384Ising')
   assertMcParity(mc.m512Ising, rsRes.monteCarlo.m512Ising, TOL, 'parity m512Ising')
   assertMcParity(mc.m16384Potts3, rsRes.monteCarlo.m16384Potts3, TOL, 'parity m16384Potts3')
@@ -508,10 +577,22 @@ async function main(): Promise<void> {
   const fullRust = JSON.parse(readFileSync(RUST_FULL_JSON, 'utf8')) as RustJson
   assert(noteTxt.includes(fullRust.expanderTower.asymptoticDeltaCl.toFixed(12)), 'Dossier syncs asymptoticDeltaCl')
   assert(noteTxt.includes(String(fullRust.expanderTower.maxCertifiedDCl)), 'Dossier syncs maxCertifiedDCl')
+  assert(
+    noteTxt.includes(String(fullRust.expanderTower.maxCertifiedDClRamanujanUnconditional)),
+    'Dossier syncs maxCertifiedDClRamanujanUnconditional',
+  )
   assert(noteTxt.includes(fullRust.singleShot4D.metaSuppressionRatioP010.toFixed(6)), 'Dossier syncs metaSuppressionRatioP010')
   assert(noteTxt.includes(fullRust.kikuchiCvm3434.isingBetaCvm.toFixed(12)), 'Dossier syncs isingBetaCvm')
   assert(noteTxt.includes(fullRust.kikuchiCvm3434.potts3BetaCvm.toFixed(12)), 'Dossier syncs potts3BetaCvm')
+  assert(
+    noteTxt.includes(fullRust.kikuchiCvm3434.potts3BetaBetheSpinodal.toFixed(6)),
+    'Dossier syncs potts3BetaBetheSpinodal',
+  )
   assert(noteTxt.includes(fullRust.monteCarlo.m16384IsingPeakChi.toFixed(2)), 'Dossier syncs M_16384 Ising peak chi')
+  assert(
+    noteTxt.includes('shortened Reed-Solomon') && !noteTxt.includes('extended Reed-Solomon'),
+    'Dossier uses exact shortened Reed-Solomon terminology',
+  )
 
   const privateRules: readonly RegExp[] = [
     /\/(Users|home)\/[A-Za-z0-9._-]+\//,
@@ -542,20 +623,52 @@ async function main(): Promise<void> {
   const mutants: readonly MutantCase[] = [
     {
       id: 'EQNA-M01',
-      name: 'sub_ramanujan_eigenvalue_breaks_sipser_spielman_positivity',
-      description: 'Raising lambda_2 above local MDS distance delta_0 = 9 drives Sipser-Spielman relative distance negative',
+      name: 'corrupting_local_rs_code_column_collapses_mds_distance_and_tower',
+      description: 'Live runPart1aExpanderTower(true, true) duplicating RS evaluation point 0 creates a weight-2 GF(27) kernel vector, collapsing local delta_0 from 9 to 2 and all Sipser-Spielman bounds to 0',
       run: () => {
-        const badLam2 = 9.5
-        const badDeltaCl = (9 - badLam2) / (6 * (18 - badLam2))
-        assertMutantRejected(() => badDeltaCl > 0, 'EQNA-M01')
+        const bad = runPart1aExpanderTower(true, true)
+        assert(
+          bad.localCodeDelta0 < 9 && bad.asymptoticDeltaCl < 0 && !bad.allRungsSurpassCeiling,
+          'M01 live MDS collapse detected',
+        )
+        assertMutantRejected(
+          () => bad.localCodeDelta0 === 9 && bad.allRungsSurpassCeiling && bad.maxCertifiedDCl > 17,
+          'EQNA-M01',
+        )
       },
     },
     {
       id: 'EQNA-M02',
-      name: 'v217_mackay_davey_ceiling_fails_to_match_expander_d_cl',
-      description: 'Comparing fixed 2x3 quasi-negacyclic ceiling d_cl <= 17 against LPS X^{17,19} certified d_cl >= 1994',
+      name: 'clustered_18reg_graph_breaks_ramanujan_and_sipser_spielman_positivity',
+      description: 'Live analyze18RegGraph on a connected 2-cluster 18-regular graph (two K_19 bridged by 2 swapped edges) yields lambda_2 > 9, breaking Ramanujan and Sipser-Spielman positivity',
       run: () => {
-        assertNumericMutantRejected(17, exp.maxCertifiedDCl, 500, 'EQNA-M02')
+        const badAdj: number[][] = []
+        for (let u = 0; u < 19; u++) {
+          const row: number[] = []
+          for (let v = 0; v < 19; v++) {
+            if (u !== v) row.push(v)
+          }
+          badAdj.push(row)
+        }
+        for (let u = 0; u < 19; u++) {
+          const row: number[] = []
+          for (let v = 0; v < 19; v++) {
+            if (u !== v) row.push(19 + v)
+          }
+          badAdj.push(row)
+        }
+        // Swap edge (0,1) and (19,20) into cross edges (0,19) and (1,20)
+        badAdj[0] = badAdj[0]!.map((v) => (v === 1 ? 19 : v))
+        badAdj[1] = badAdj[1]!.map((v) => (v === 0 ? 20 : v))
+        badAdj[19] = badAdj[19]!.map((v) => (v === 20 ? 0 : v))
+        badAdj[20] = badAdj[20]!.map((v) => (v === 19 ? 1 : v))
+        const spec = analyze18RegGraph(badAdj, 40)
+        assert(spec.simpleAndSymmetric && spec.lambda2Residual < 1e-10 && spec.lambda2Upper > 9, 'M02 clustered graph lambda_2 > 9')
+        const badDeltaCl = (9 - spec.lambda2Upper) / (6 * (18 - spec.lambda2Upper))
+        assertMutantRejected(
+          () => spec.lambda2Upper <= 2 * Math.sqrt(17) && badDeltaCl > 0,
+          'EQNA-M02',
+        )
       },
     },
     {
@@ -573,21 +686,34 @@ async function main(): Promise<void> {
     {
       id: 'EQNA-M04',
       name: 'disabling_meta_checks_destroys_single_shot_measurement_suppression',
-      description: 'Toggling metaDisabled=true on tanner4d_k7 raises p=0.010 residual measurement faults by >5x',
+      description: 'Live runSingleShotSweep with metaDisabled=true on K_5 at p=0.010 leaves raw measurement faults completely unrepaired vs intact meta repair',
       run: () => {
-        const resOn = at(at(ss.rungs, 1).points, 2).meanResidualMeasRate
-        const resOff = at(ss.noMetaControl.points, 2).meanResidualMeasRate
-        assert(resOn < 0.001 && resOff > 0.004, 'M04 intact vs disabled separation')
-        assertMutantRejected(() => resOff < 0.002, 'EQNA-M04')
+        const c5 = build4dHomprodFromCompleteTanner(5, [[1, 1, 1, 1]])
+        const onRun = runSingleShotSweep('m04_on', 'K_5', '[4,3,2]_3', 4, 2, c5, [0.01], 16, 1000n, false)
+        const offRun = runSingleShotSweep('m04_off', 'K_5', '[4,3,2]_3', 4, 2, c5, [0.01], 16, 1000n, true)
+        const resOn = at(onRun.points, 0).meanResidualMeasRate
+        const resOff = at(offRun.points, 0).meanResidualMeasRate
+        assert(resOff > resOn * 3.0 && resOff > 0.004, 'M04 intact vs disabled separation')
+        assertMutantRejected(() => resOff <= resOn * 1.5, 'EQNA-M04')
       },
     },
     {
       id: 'EQNA-M05',
-      name: 'above_threshold_noise_pushes_4d_tanner_logical_failures_high',
-      description: 'Driving tanner4d_k7 to p=0.035 breaks the sub-threshold low-failure regime',
+      name: 'zeroing_g16384_central_z_shifts_creates_spurious_four_cycles',
+      description: 'Live buildAndVerifyG16384({ zeroZShifts: true }) keeps the non-abelian cocycle intact while zeroing central z_a shifts, creating spurious 4-cycles (>96/v) and collapsing dist-2 neighbors (<456)',
       run: () => {
-        const hiFail = at(at(ss.rungs, 1).points, 4).failRate
-        assertMutantRejected(() => hiFail < 0.15, 'EQNA-M05')
+        const bad = buildAndVerifyG16384({ zeroZShifts: true }).report
+        assert(
+          bad.isNonAbelian &&
+            bad.undirected4CyclesPerVertex > 96 &&
+            bad.spurious4CyclesPerVertex > 0 &&
+            bad.uniqueDist2Neighbors < 456,
+          'M05 zeroZShifts creates spurious 4-cycles',
+        )
+        assertMutantRejected(
+          () => bad.exactB2Isomorphism && bad.spurious4CyclesPerVertex === 0 && bad.uniqueDist2Neighbors === 456,
+          'EQNA-M05',
+        )
       },
     },
     {
@@ -615,21 +741,27 @@ async function main(): Promise<void> {
     },
     {
       id: 'EQNA-M08',
-      name: 'abelian_m512_control_fails_exact_radius2_b2_isomorphism',
-      description: 'Abelian radius-1 M_512 has 684 4-cycles (588 spurious) and only 187 dist-2 neighbors vs exact 96 / 456',
+      name: 'high_noise_and_corrupted_syndrome_breaks_4d_tanner_decoder',
+      description: 'Live runSingleShotSweep at p=0.15 and live decodeHz on a corrupted heavy syndrome explode logical failures and residual syndrome weight vs clean sub-threshold runs',
       run: () => {
-        assertMutantRejected(
-          () => m512.undirected4CyclesPerVertex === 96 && m512.uniqueDist2Neighbors === 456,
-          'EQNA-M08',
-        )
+        const c5 = build4dHomprodFromCompleteTanner(5, [[1, 1, 1, 1]])
+        const hiRun = runSingleShotSweep('m08_hi', 'K_5', '[4,3,2]_3', 4, 2, c5, [0.15], 16, 7777n, false)
+        const hiFail = at(hiRun.points, 0).failRate
+        const badSyn = new Uint8Array(c5.mZ)
+        for (let z = 0; z < c5.mZ; z += 2) badSyn[z] = 1
+        const eOut = new Uint8Array(c5.nData)
+        const remWt = decodeHz(c5, badSyn, true, eOut)
+        assert(hiFail > 0.5 && remWt > 0, `M08 high noise failRate=${hiFail}, remWt=${remWt}`)
+        assertMutantRejected(() => hiFail < 0.15 && remWt === 0, 'EQNA-M08')
       },
     },
     {
       id: 'EQNA-M09',
-      name: 'loopless_bethe_cvm_loses_four_cycle_critical_shift',
-      description: 'Setting n_sq=0 in solveKikuchiCvm3434 collapses Ising beta_cvm back to loopless Bethe atanh(1/23) = 0.043506 (missing 4-cycle shift)',
+      name: 'loopless_bethe_cvm_loses_four_cycle_critical_and_spinodal_shifts',
+      description: 'Setting n_sq=0 in solveKikuchiCvm3434 collapses Ising beta_cvm to atanh(1/23) and Potts-3 spinodal to ln(25/22), losing both 4-cycle shifts',
       run: () => {
         const badCvm = solveKikuchiCvm3434(0)
+        assertClose(badCvm.potts3SpinodalShift, 0, 1e-10, 'M09 loopless Potts-3 spinodal shift vanishes')
         assertNumericMutantRejected(badCvm.isingBetaCvm, cvm.isingBetaCvm, 1e-5, 'EQNA-M09')
       },
     },

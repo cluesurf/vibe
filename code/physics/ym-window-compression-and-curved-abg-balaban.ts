@@ -477,10 +477,7 @@ export function su2CenteredL8NormIv(bIv: Iv, nBins: number): Iv {
     const th = ivNew(a, b)
     const dth = ivSub(ivPoint(b), ivPoint(a))
     const cIv = cosIvOn0Pi(th)
-    const sIv = ivNew(
-      Math.min(sinIvPoint0Pi(a).lo, sinIvPoint0Pi(b).lo),
-      a <= 0.5 * Math.PI && b >= 0.5 * Math.PI ? 1 : Math.max(sinIvPoint0Pi(a).hi, sinIvPoint0Pi(b).hi),
-    )
+    const sIv = sinIvOn0Pi(th)
     const fIv = ivSub(ivDiv(expIvAny(ivMul(bIv, cIv)), z1), IV_ONE)
     const fAbs = ivNew(0, ivAbsHi(fIv))
     acc = ivAdd(acc, ivMul(ivMul(ivMul(ivPow(fAbs, 8), ivSq(sIv)), dth), ivDiv(two, piV)))
@@ -1401,15 +1398,13 @@ export function certifyDiscreteD4FeynmanBzIv(
 ): { certified: boolean; minIvPivotLo: number } {
   const roots24 = d4AllRoots24()
   const pos12 = d4PosRoots12()
-  const shell2 = d4Shell2_24()
   const tris32 = d4Tris32(pos12)
   const piV = piIv()
   const gammaIv = ivPoint(gammaF)
   const alphaIv = ivPoint(alphaF)
   const cInfIv = ivRat(Math.round(cInfTarget * 1e6), 1e6)
-  const halfIv = ivPoint(0.5)
-  const eighthIv = ivPoint(0.125)
-  const inv16Iv = ivPoint(1 / 16)
+  const eightIv = ivPoint(8)
+  const inv32Iv = ivPoint(1 / 32)
   let minPiv = Number.POSITIVE_INFINITY
 
   for (let i0 = 0; i0 <= lVol; i0++) {
@@ -1425,11 +1420,9 @@ export function certifyDiscreteD4FeynmanBzIv(
           ]
           let s1 = IV_ZERO
           for (const r of roots24) s1 = ivAdd(s1, cosIvAny(dotIvSite(kIv, r)))
-          let s2 = IV_ZERO
-          for (const v of shell2) s2 = ivAdd(s2, cosIvAny(dotIvSite(kIv, v)))
-          const q0 = ivMul(ivAdd(ivAdd(IV_ONE, ivMul(halfIv, s1)), ivMul(eighthIv, s2)), inv16Iv)
-          const q0Sq = ivSq(q0)
-          const qSq: Iv[] = new Array(12)
+          const sIv = ivMul(ivAdd(eightIv, s1), inv32Iv)
+          const s4 = ivSq(ivSq(sIv))
+          const qSq: Iv[] = new Array(12).fill(s4)
           const phC: Iv[] = new Array(12)
           const phS: Iv[] = new Array(12)
           const d0Re: Iv[] = new Array(12)
@@ -1442,7 +1435,6 @@ export function certifyDiscreteD4FeynmanBzIv(
             phS[a] = sm
             d0Re[a] = ivSub(cm, IV_ONE)
             d0Im[a] = sm
-            qSq[a] = ivMul(q0Sq, ivScalePow2(ivClampNonneg(ivAdd(IV_ONE, cm)), 0.5))
           }
           const mre: Iv[] = new Array(144).fill(IV_ZERO)
           const mim: Iv[] = new Array(144).fill(IV_ZERO)
@@ -1542,15 +1534,30 @@ export function evaluateCurvedAbgUniformIv(
   deltaBg: number,
 ): CurvedAbgUniformPoint {
   const c0Iv = ivPoint(cInfZero)
-  const dIv = ivPoint(deltaBg)
   const two = ivPoint(2)
   const three = ivPoint(3)
   const r0 = nColors === 2 ? IV_ONE : ivDiv(two, ivSqrt(three))
+  const kLink = ivPoint(8 + 12 * alphaF + 2.25 * gammaF)
+  if (deltaBg === 0) {
+    const cCov0 = ivAdd(ivMul(ivPoint(4), ivSqrt(ivMul(c0Iv, kLink))), ivPoint(48))
+    return {
+      nColors,
+      deltaBg: 0,
+      etaLinkUb: 0,
+      deltaWUb: 0,
+      deltaFUb: 0,
+      gMinLo: 1,
+      cCovLinear: cCov0.hi,
+      cInfCurvedExactLo: cInfZero,
+      cInfCurvedWeylLo: cInfZero,
+      certifiedPositive: cInfZero > 0,
+    }
+  }
+  const dIv = ivPoint(deltaBg)
   const etaLink = ivMul(two, dIv)
   const deltaW = ivMul(ivMul(three, r0), dIv)
   const deltaF = ivMul(ivPoint(6), dIv)
   const gMin = ivSub(IV_ONE, ivScalePow2(ivSq(deltaW), 0.5))
-  const kLink = ivPoint(8 + 12 * alphaF + 4 * gammaF)
   const sqrtGc0 = ivSqrt(ivMul(gMin, c0Iv))
   const penLink = ivMul(ivSqrt(kLink), etaLink)
   const margin = ivSub(sqrtGc0, penLink)
@@ -1707,7 +1714,10 @@ export function auditDuhamelF1Samples(n: number): DuhamelF1AuditSample[] {
     const e12 = matExpC(n, s12)
     const ef1 = matExpC(n, f1)
     const twoFactorLhs = normK(u12.map((z, i) => cSub(z, e12[i]!)))
-    const twoFactorRhs = normK(a1) * normK(a2)
+    const ab = matMulC(n, a1, a2)
+    const ba = matMulC(n, a2, a1)
+    const comm12 = ab.map((z, i) => cSub(z, ba[i]!))
+    const twoFactorRhs = 0.5 * normK(comm12)
     const threeFactorLhs = normK(up.map((z, i) => cSub(z, ef1[i]!)))
     const n1 = normK(a1), n2 = normK(a2), n3 = normK(a3), nf = normK(f1)
     const threeFactorRhs = delta * nf + Math.min(n1 * n2, n2 * n3)
@@ -1950,13 +1960,17 @@ export function meanPlaqSu2(torus: D4CubicTorus, links: readonly Quat[]): number
   return acc / torus.nTris
 }
 
+// Exact SU(2) Wilson gradient-flow force corresponding to dU/dt = -((W - W^dag)/2) U,
+// unified identically with Rust `wilson_flow_force_su2` (prefactor -1.0 on quaternion vector part).
+// On 4D D_4, <v, H_0(k) v> / (||v||^2 k^2) = 2/3, so lattice flow time t corresponds to
+// continuum diffusion time t_eff = (2/3) t.
 function computeWilsonFlowForceSu2(
   torus: D4CubicTorus,
   links: readonly Quat[],
   out: Float64Array,
   flipSign = false,
 ): void {
-  const s = flipSign ? 0.5 : -0.5
+  const s = flipSign ? 1.0 : -1.0
   for (let e = 0; e < torus.nLinks; e++) {
     let sw = 0, sx = 0, sy = 0, sz = 0
     for (const st of torus.staples[e]!) {
@@ -1973,6 +1987,30 @@ function computeWilsonFlowForceSu2(
     out[e * 3 + 1] = s * om.y
     out[e * 3 + 2] = s * om.z
   }
+}
+
+export function runWilsonFlowRk3ParityCheck(
+  torus4: D4CubicTorus,
+  dt: number,
+  steps: number,
+): { eTrace: number[]; link0After: [number, number, number, number] } {
+  const links: Quat[] = Array.from({ length: torus4.nLinks }, (_, e) =>
+    qExpSu2(
+      0.35 * Math.sin(e * 0.7 + 0.1),
+      -0.42 * Math.cos(e * 1.1 + 0.3),
+      0.29 * Math.sin(e * 1.9 - 0.2),
+    ),
+  )
+  const z0 = new Float64Array(torus4.nLinks * 3)
+  const z1 = new Float64Array(torus4.nLinks * 3)
+  const z2 = new Float64Array(torus4.nLinks * 3)
+  const eTrace: number[] = [32 * (1 - meanPlaqSu2(torus4, links))]
+  for (let step = 0; step < steps; step++) {
+    wilsonFlowRk3StepSu2(torus4, links, z0, z1, z2, dt)
+    eTrace.push(32 * (1 - meanPlaqSu2(torus4, links)))
+  }
+  const q0 = links[0]!
+  return { eTrace, link0After: [q0.w, q0.x, q0.y, q0.z] }
 }
 
 export function wilsonFlowRk3StepSu2(

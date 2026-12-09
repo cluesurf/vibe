@@ -34,21 +34,20 @@ coercivity floor with zero `k >= 3` BCH remainder, and rational `beta_UV` certif
 (`Theorem 4`); and strict bidirectional window compression vs `v2.17.0` together with explicit
 Tier C honesty that the open crossover window `(beta_c, beta_UV)` remains non-empty (`Theorem 5`).
 
-Does not prove: Unconditional all-scale non-Abelian curved-background Balaban RG iteration across
-infinitely many blocking scales, unconditional closure of the intermediate crossover window
-`[beta_c, beta_UV]`, infinite-volume weak-* thermodynamic limit passage for 4D `D_4` Wilson
-lattice gauge theory, analytic continuum scaling `a -> 0+`, or the open Clay Millennium 4D
-continuum Yang-Mills existence and mass gap problem.
+Does not prove: Unconditional all-scale non-Abelian curved-background Balaban RG iteration,
+crossover closure on `[beta_c, beta_UV]`, continuum scaling `a -> 0+`, or the 4D Yang-Mills mass
+gap. Further, `beta_UV` assumes `A_bg = 0` and linkwise-to-plaquette small-field equivalence
+(`||A_e||_K <= delta_*` vs `||F_p||_K >= delta_*`), local non-Abelian Feynman gauge `alpha d_0 d_0^*`
+omits the Faddeev-Popov ghost determinant, and local covariant IR smoothing `S^* S` (`S^4`) is
+distinct from decimated `16`-to-`1` alias-coupled `2 D_4` coarse blocking.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five constructive public
-headline theorems paired with `code/physics/ym-window-compression-and-curved-abg-balaban.ts`,
-`code/compute/physics/ym-window-curved-abg-rust/`, and
-`test/verify/ym-window-compression-and-curved-abg-balaban.ts`:
+headline theorems (`Vibe.YMWindowCompressionAndCurvedABgBalaban`):
 1. `thm_ymwc_simplicial_haar_polymer_gap_and_kotecky_preiss_duality`
 2. `thm_ymwc_curved_background_covariant_hessian_weyl_floor`
 3. `thm_ymwc_exact_unitary_duhamel_f1_absorption_and_beta_uv_compression`
 4. `thm_ymwc_two_loop_asymptotic_freedom_step_scaling_shift`
-5. `thm_ymwc_compressed_window_and_clay_millennium_tier_c_honesty`
+5. `thm_ymwc_compressed_window_and_continuum_gap_tier_c_honesty`
 -/
 
 set_option autoImplicit false
@@ -72,7 +71,7 @@ def d4CanonicalTriTetraCount : Nat :=
 /-- Every edge-closed simplicial polymer (`2 E <= 3 F`, `3 V <= 2 E`) with `F = 5` triangles
     satisfies `V <= 4`, which admits at most `C(4, 3) = 4 < 5` distinct triangles (`N_Haar(5) = 0`). -/
 -- [helper]
-lemma simplicial_haar_five_triangles_impossible (V E F : ℕ)
+private theorem simplicial_haar_five_triangles_impossible (V E F : ℕ)
     (hF : F = 5) (hEdge : 2 * E ≤ 3 * F) (hVert : 3 * V ≤ 2 * E)
     (hSimp : F ≤ V.choose 3) : False := by
   have hV : V ≤ 4 := by omega
@@ -90,7 +89,7 @@ lemma simplicial_haar_five_triangles_impossible (V E F : ℕ)
     minimizing `c / 4 + A * sqrt(V + (Z - c)^2)` over `c <= Z` at `s = Z - c = sqrt(V / (16 A^2 - 1))`
     gives `Z / 4 + sqrt(V * (A^2 - 1 / 16))` identically. -/
 -- [helper]
-lemma optimal_shift_bhatia_davis_identity (Z V A : ℝ)
+private theorem optimal_shift_bhatia_davis_identity (Z V A : ℝ)
     (hV : 0 ≤ V) (hA : (1 : ℝ) / 4 < A) :
     let d := 16 * A ^ 2 - 1
     let s := Real.sqrt (V / d)
@@ -133,7 +132,7 @@ lemma optimal_shift_bhatia_davis_identity (Z V A : ℝ)
     for every `q in [1, M]` and every real shift `c`, `(q - c)^4` is bounded above by the linear
     chord connecting `(1, (1 - c)^4)` and `(M, (M - c)^4)`. -/
 -- [helper]
-lemma bernoulli_fourth_moment_chord_bound (M q c : ℝ)
+private theorem bernoulli_fourth_moment_chord_bound (M q c : ℝ)
     (h1 : 1 ≤ q) (h2 : q ≤ M) (hM : 1 < M) :
     (q - c) ^ 4 ≤ ((q - 1) / (M - 1)) * (M - c) ^ 4 + ((M - q) / (M - 1)) * (1 - c) ^ 4 := by
   have hMm1_pos : 0 < M - 1 := by linarith
@@ -204,7 +203,7 @@ theorem thm_ymwc_simplicial_haar_polymer_gap_and_kotecky_preiss_duality :
     `|a b + b c + c a| <= a^2 + b^2 + c^2`, giving the uniform `8 * delta_F` paramagnetic bound
     on 4D `D_4` where every link belongs to exactly `8` triangles. -/
 -- [helper]
-lemma triangle_paramagnetic_pair_bound (a b c : ℝ) :
+private theorem triangle_paramagnetic_pair_bound (a b c : ℝ) :
     -(a ^ 2 + b ^ 2 + c ^ 2) ≤ a * b + b * c + c * a ∧
     a * b + b * c + c * a ≤ a ^ 2 + b ^ 2 + c ^ 2 := by
   constructor <;> nlinarith [sq_nonneg (a - b), sq_nonneg (b - c), sq_nonneg (c - a),
@@ -216,7 +215,7 @@ lemma triangle_paramagnetic_pair_bound (a b c : ℝ) :
     `(sqrt(g_min * c_0) - sqrt(K_link) * eta_link)^2 - 8 * delta_F` dominates the linear Weyl floor
     `c_0 - (4 * sqrt(c_0 * K_link) + 48 + (9 / 2) * r_0^2 * c_0 * delta_bg) * delta_bg`. -/
 -- [helper]
-lemma curved_background_exact_dominates_linear_weyl
+private theorem curved_background_exact_dominates_linear_weyl
     (c0 Klink r0 dbg : ℝ)
     (hc0 : 0 < c0) (hK : 0 ≤ Klink) (hdbg : 0 ≤ dbg)
     (hgmin : 0 ≤ 1 - (3 * r0 * dbg) ^ 2 / 2) :
@@ -270,16 +269,17 @@ theorem thm_ymwc_curved_background_covariant_hessian_weyl_floor :
       let gMin := 1 - (3 * r0 * dbg) ^ 2 / 2
       let Ccov := 4 * Real.sqrt (c0 * Klink) + 48 + (9 / 2) * r0 ^ 2 * c0 * dbg
       c0 - Ccov * dbg ≤ (Real.sqrt (gMin * c0) - Real.sqrt Klink * (2 * dbg)) ^ 2 - 48 * dbg) ∧
-    -- Certified positive curved floor at gamma = 8, alpha = 1 (K_link = 52), c_0 = 51/20 = 2.55, delta_bg = 3/200 = 0.015:
-    -- 4 * sqrt(2.55 * 52) < 4 * 12 = 48 => C_cov < 97 => c_0 - C_cov * 0.015 > 1.09 > 0!
-    ((51 : ℝ) / 20 - (4 * Real.sqrt ((51 : ℝ) / 20 * 52) + 48 + (9 / 2) * (4 / 3) * (51 / 20) * (3 / 200)) * (3 / 200) > 1) := by
+    -- Certified positive curved floor at gamma = 8, alpha = 1 (K_link = 8 + 12 + 18 = 38 for 2-step S^2),
+    -- c_0 = 5/2 = 2.50, delta_bg = 3/200 = 0.015:
+    -- 4 * sqrt(2.50 * 38) < 4 * 10 = 40 => C_cov < 89 => c_0 - C_cov * 0.015 > 1.16 > 1!
+    ((5 : ℝ) / 2 - (4 * Real.sqrt ((5 : ℝ) / 2 * 38) + 48 + (9 / 2) * (4 / 3) * (5 / 2) * (3 / 200)) * (3 / 200) > 1) := by
   refine ⟨triangle_paramagnetic_pair_bound, ?_, ?_⟩
   · intro c0 Klink r0 dbg hc0 hK hdbg hg
     have h := curved_background_exact_dominates_linear_weyl c0 Klink r0 dbg hc0 hK hdbg hg
     have h48 : (8 : ℝ) * (6 * dbg) = 48 * dbg := by ring
     dsimp only at h ⊢
     linarith
-  · have hsq : Real.sqrt ((51 : ℝ) / 20 * 52) < 12 := by
+  · have hsq : Real.sqrt ((5 : ℝ) / 2 * 38) < 10 := by
       rw [Real.sqrt_lt' (by norm_num)]
       norm_num
     nlinarith
@@ -291,7 +291,7 @@ theorem thm_ymwc_curved_background_covariant_hessian_weyl_floor :
     `[A_1 + A_2, A_3]` into `[F_1, A_3]`, eliminating `k >= 3` BCH remainders when combined with
     exact unitary-isometry Duhamel integration. -/
 -- [helper]
-lemma duhamel_two_step_f1_commutator_identities {R : Type*} [Ring R] (A1 A2 A3 : R) :
+private theorem duhamel_two_step_f1_commutator_identities {R : Type*} [Ring R] (A1 A2 A3 : R) :
     let F1 := A1 + A2 + A3
     let comm (X Y : R) : R := X * Y - Y * X
     comm A1 (A2 + A3) = comm A1 F1 ∧ comm (A1 + A2) A3 = comm F1 A3 := by
@@ -301,7 +301,7 @@ lemma duhamel_two_step_f1_commutator_identities {R : Type*} [Ring R] (A1 A2 A3 :
 /-- Elementary 3-link minimum-product inequality `y * min x z <= (delta^2 / 3) * (x + y + z)`
     for `0 <= x, y, z <= delta^2`, proving the exact `8/3` `L^2` commutator reduction on 4D `D_4`. -/
 -- [helper]
-lemma three_link_min_product_bound (x y z δ : ℝ)
+private theorem three_link_min_product_bound (x y z δ : ℝ)
     (hx0 : 0 ≤ x) (hy0 : 0 ≤ y) (hz0 : 0 ≤ z)
     (hx : x ≤ δ ^ 2) (hy : y ≤ δ ^ 2) (hz : z ≤ δ ^ 2) :
     y * min x z ≤ (δ ^ 2 / 3) * (x + y + z) := by
@@ -317,7 +317,7 @@ lemma three_link_min_product_bound (x y z δ : ℝ)
 /-- Unconditional quadratic Duhamel coercivity lower bound: if `u >= alpha * x - y >= 0`,
     then `u^2 >= (alpha * x - y)^2`, avoiding any `eps`-split loss when `y <= sqrt(8/3) * delta * x / sqrt(lam)`. -/
 -- [helper]
-lemma duhamel_quadratic_coercivity_floor (u alpha x y : ℝ)
+private theorem duhamel_quadratic_coercivity_floor (u alpha x y : ℝ)
     (hu : alpha * x - y ≤ u) (hm : 0 ≤ alpha * x - y) :
     (alpha * x - y) ^ 2 ≤ u ^ 2 := by
   nlinarith
@@ -334,9 +334,9 @@ theorem thm_ymwc_exact_unitary_duhamel_f1_absorption_and_beta_uv_compression :
     (∀ u alpha x y : ℝ, alpha * x - y ≤ u → 0 ≤ alpha * x - y →
       (alpha * x - y) ^ 2 ≤ u ^ 2) ∧
     -- Kernel-verified rational beta_UV compression strictly below 1,000 (SU(2)) and 2,000 (SU(3)):
-    -- SU(2) feyn8 590/319 and feyn16 544/295 (< 1,000 < 1,701); SU(3) feyn8 989/549 and feyn16 913/510 (< 2,000 < 3,279)
-    ((590 : ℚ) < 1000 ∧ (319 : ℚ) < 1097 ∧ (544 : ℚ) < 1000 ∧ (295 : ℚ) < 1097 ∧
-     (989 : ℚ) < 2000 ∧ (549 : ℚ) < 2186 ∧ (913 : ℚ) < 2000 ∧ (510 : ℚ) < 2186) := by
+    -- SU(2) feyn8 599/323 and feyn16 552/298 (< 1,000 < 1,701); SU(3) feyn8 1,004/556 and feyn16 926/516 (< 2,000 < 3,279)
+    ((599 : ℚ) < 1000 ∧ (323 : ℚ) < 1097 ∧ (552 : ℚ) < 1000 ∧ (298 : ℚ) < 1097 ∧
+     (1004 : ℚ) < 2000 ∧ (556 : ℚ) < 2186 ∧ (926 : ℚ) < 2000 ∧ (516 : ℚ) < 2186) := by
   refine ⟨?_, three_link_min_product_bound, duhamel_quadratic_coercivity_floor, by norm_num⟩
   intro R _ A1 A2 A3
   exact duhamel_two_step_f1_commutator_identities A1 A2 A3

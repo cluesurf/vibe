@@ -781,7 +781,7 @@ fn sl2c_face_kernel_cp1(
 
     // 2-panel split in cos(theta) in [-1, 1] with adaptive split near the north-pole peak cos(theta) = 1
     let two_j = 2.0 * j_spin;
-    let width = (12.0 / (two_j + 2.0)).min(1.0);
+    let width = (28.0 / (two_j + 2.0)).min(1.0);
     let split = 1.0 - width;
     let panels = [(-1.0, split), (split, 1.0)];
 
@@ -1048,10 +1048,11 @@ fn sl2c_action_for_g(b: &Boundary4Simplex, gs: &[Mat2C; 5], gamma: f64) -> C64 {
         let (a, bb) = b.faces[fi];
         let ga_dag = gs[a].dag();
         let gb_dag = gs[bb].dag();
-        // Exact analytical extremum over z in CP^1 for face (a, bb):
-        // At collinearity, z_a = (g_a^dag)^{-1} xi_ab and z_b = (g_b^dag)^{-1} J xi_ba.
-        // We compute the exact Hermitian-normalized midpoint spinor z_* maximizing Re(S_ab)
-        // (and refine via 2D Newton on S^2 for off-critical points like non-closure!).
+        // Midpoint-spinor saddle evaluation over z in CP^1 for face (a, bb):
+        // At collinear critical points, z_a = (g_a^dag)^{-1} xi_ab and z_b = (g_b^dag)^{-1} J xi_ba
+        // coincide, so the Hermitian-normalized midpoint spinor z_* is exact at critical points and
+        // provides the midpoint-spinor Hessian approximation for the 23D transverse Gaussian prefactor
+        // (while the live 1D rapidity integral integrates the full CP^1 face kernel over S^2 directly).
         let ga_inv_dag = Mat2C {
             m: [
                 [ga_dag.m[1][1], ga_dag.m[0][1].scale(-1.0)],
@@ -1151,6 +1152,7 @@ fn complex_det(n: usize, a_in: &[C64]) -> C64 {
 #[derive(Clone, Debug)]
 struct BdfghLambdaRow {
     lambda: f64,
+    amp_1d_plus_abs: f64,
     amp_plus_abs: f64,
     amp_plus_arg: f64,
     amp_full_abs: f64,
@@ -1168,6 +1170,8 @@ struct BdfghSectorReport {
     freq_extracted: f64,
     freq_rel_err: f64,
     hessian_det_abs: f64,
+    hessian_singular: bool,
+    power_law_slope_1d: f64,
     power_law_slope: f64,
     rows: Vec<BdfghLambdaRow>,
 }
@@ -1292,13 +1296,17 @@ fn eval_bdfgh_sector(
             h_rr = h_rr.add(h24[i * 24 + j].scale(v_tan[i] * v_tan[j]));
         }
     }
-    // Exact transverse 23x23 determinant factor: |det H_perp|^{-1/2} = (|det H_24| / |h_rr|)^{-1/2} * ||v||
-    // so that (live 1D integral over r ~ (2pi/lam)^{1/2} |h_rr|^{-1/2}) * ((2pi/lam)^{23/2} |det H_perp|^{-1/2})
-    // equals (2pi/lam)^{12} |det H_24|^{-1/2} EXACTLY!
-    let det_perp_inv_sqrt = if hessian_det_abs > 1e-8 && h_rr.abs() > 1e-12 {
+    // Exact transverse 23x23 determinant factor when 24D Hessian is non-degenerate:
+    // |det H_perp|^{-1/2} = (|det H_24| / |h_rr|)^{-1/2} so that
+    //   (live 1D integral over r ~ (2pi/lam)^{1/2} |h_rr|^{-1/2}) * ((2pi/lam)^{23/2} |det H_perp|^{-1/2})
+    // equals (2pi/lam)^{12} |det H_24|^{-1/2}.
+    // When the 24D Hessian is singular (|det H_24| <= 1e-8, e.g. degenerate vector geometry),
+    // the non-degenerate 23D Gaussian formula is invalid and MUST NOT be applied!
+    let hessian_singular = hessian_det_abs <= 1e-8 || h_rr.abs() <= 1e-12;
+    let det_perp_inv_sqrt = if !hessian_singular {
         (h_rr.abs() / hessian_det_abs).sqrt()
     } else {
-        1.0
+        0.0
     };
 
     // 3. LIVE SL(2, C) quadrature over r using exact CP^1 face kernels K_{lam j_f, gamma}(g_a(r), g_b(r))
@@ -1306,12 +1314,12 @@ fn eval_bdfgh_sector(
     //    Uses 3-panel Gauss-Legendre on [0, 1.6] concentrated around the numerically discovered saddle r_*
     //    (zero Regge angle or exact_boost_rapidity passed in; purely adaptive resolution of the peak).
     let mut rows = Vec::with_capacity(lambdas.len());
-    let h_rr_scale = h_rr.abs().max(1.0);
+    let h_rr_scale = (-h_rr.re).max(0.5 * h_rr.abs()).max(1.0);
     for &lam in lambdas {
         let mut amp_plus = C64::ZERO;
         let mut amp_minus = C64::ZERO;
         let r_max = 1.6_f64;
-        let sig_r = (6.0 / (lam * h_rr_scale).sqrt()).clamp(0.03, 0.35);
+        let sig_r = (6.0 / (lam * h_rr_scale).sqrt()).clamp(0.03, 0.45);
         let a_win = (r_star - sig_r).max(0.0);
         let b_win = (r_star + sig_r).min(r_max);
         let panels = [(0.0, a_win), (a_win, b_win), (b_win, r_max)];
@@ -1365,30 +1373,36 @@ fn eval_bdfgh_sector(
                 amp_minus = amp_minus.add(prod_m.scale(wt));
             }
         }
-        // Include exact 23D transverse Gaussian prefactor (2 pi / lam)^{23/2} |det H_perp|^{-1/2}
-        let trans_pref = (2.0 * PI / lam).powf(11.5) * det_perp_inv_sqrt;
-        let ap = amp_plus.scale(trans_pref);
-        let af = amp_plus.add(amp_minus).scale(trans_pref);
+        let amp_1d_plus_abs = amp_plus.abs();
+        let (ap, af, lam12_scaled) = if !hessian_singular {
+            let trans_pref = (2.0 * PI / lam).powf(11.5) * det_perp_inv_sqrt;
+            let ap_v = amp_plus.scale(trans_pref);
+            let af_v = amp_plus.add(amp_minus).scale(trans_pref);
+            (ap_v, af_v, ap_v.abs() * lam.powi(12))
+        } else {
+            // Singular 24D Hessian: report raw live 1D rapidity integral honestly without bogus 23D prefactor
+            (amp_plus, amp_plus.add(amp_minus), 0.0)
+        };
         rows.push(BdfghLambdaRow {
             lambda: lam,
+            amp_1d_plus_abs,
             amp_plus_abs: ap.abs(),
             amp_plus_arg: ap.arg(),
             amp_full_abs: af.abs(),
-            lambda12_scaled_abs: ap.abs() * lam.powi(12),
+            lambda12_scaled_abs: lam12_scaled,
         });
     }
 
-    // Extract oscillation frequency d arg(A_v^+) / d lambda from the largest two lambdas (unwrapped)
+    // Extract oscillation frequency d arg(A_v^+) / d lambda from the largest two sub-Nyquist lambdas
+    // using standard principal-branch unwrapping into (-pi, pi] (ZERO guided unwrapping!).
     let exact_gamma_regge = gamma * b.exact_regge_action;
     let n_r = rows.len();
     let d_lam = rows[n_r - 1].lambda - rows[n_r - 2].lambda;
     let mut d_arg = rows[n_r - 1].amp_plus_arg - rows[n_r - 2].amp_plus_arg;
-    // Unwrap nearest to the saddle's own Im(S_star) * d_lam (NOT exact_gamma_regge!)
-    let target_darg = s_star.im * d_lam;
-    while d_arg - target_darg > PI {
+    while d_arg > PI {
         d_arg -= 2.0 * PI;
     }
-    while d_arg - target_darg < -PI {
+    while d_arg <= -PI {
         d_arg += 2.0 * PI;
     }
     let freq_extracted = d_arg / d_lam;
@@ -1398,23 +1412,29 @@ fn eval_bdfgh_sector(
         freq_extracted.abs()
     };
 
-    // Power-law slope of ln |A_v^+(lambda)| vs ln lambda across the asymptotic tail (lambda >= 2)
+    // Power-law slope of BOTH raw live 1D rapidity integral ln |A_{1D}^+| and total ln |A_v^+| vs ln lambda
     let mut sx = 0.0;
+    let mut sy_1d = 0.0;
     let mut sy = 0.0;
     let mut sxx = 0.0;
+    let mut sxy_1d = 0.0;
     let mut sxy = 0.0;
     let mut cnt = 0.0;
     for row in &rows {
-        if row.lambda >= 2.0 && row.amp_plus_abs > 1e-300 {
+        if row.lambda >= 2.0 && row.amp_1d_plus_abs > 1e-300 && row.amp_plus_abs > 1e-300 {
             let lx = row.lambda.ln();
+            let ly_1d = row.amp_1d_plus_abs.ln();
             let ly = row.amp_plus_abs.ln();
             sx += lx;
+            sy_1d += ly_1d;
             sy += ly;
             sxx += lx * lx;
+            sxy_1d += lx * ly_1d;
             sxy += lx * ly;
             cnt += 1.0;
         }
     }
+    let power_law_slope_1d = (cnt * sxy_1d - sx * sy_1d) / (cnt * sxx - sx * sx);
     let power_law_slope = (cnt * sxy - sx * sy) / (cnt * sxx - sx * sx);
 
     BdfghSectorReport {
@@ -1427,6 +1447,8 @@ fn eval_bdfgh_sector(
         freq_extracted,
         freq_rel_err,
         hessian_det_abs,
+        hessian_singular,
+        power_law_slope_1d,
         power_law_slope,
         rows,
     }
@@ -1856,10 +1878,18 @@ fn solve_york_lichnerowicz(
     m_scalar: f64,
     is_d4: bool,
 ) -> (Vec<f64>, f64, f64) {
+    // Exact York-Lichnerowicz equation on flat-conformal periodic 3-torus (K = K_0, A_ij = 0, Pi = 0):
+    //   Lap(psi) = c_pot * psi^5 + c_grad * psi
+    // where:
+    //   c_grad = -(kappa / 8) * |grad Phi|^2                 (multiplies psi^1)
+    //   c_pot  = (1/12) * K_0^2 - (kappa / 8) * m^2 * Phi^2  (multiplies psi^5)
+    // Solved via projected zero-mean Newton-CG with exact derivative
+    //   d/dpsi (c_pot * psi^5 + c_grad * psi) = 5 * c_pot * psi^4 + c_grad.
     let l = g.l;
     let n3 = l * l * l;
     let m2 = m_scalar * m_scalar;
-    let mut c_mat = vec![0.0; n3];
+    let mut c_grad = vec![0.0; n3];
+    let mut c_mass = vec![0.0; n3];
     for i in 0..l {
         for j in 0..l {
             for k in 0..l {
@@ -1868,60 +1898,85 @@ fn solve_york_lichnerowicz(
                 let gy = d1_axis(s_phi, g, i, j, k, 1, is_d4);
                 let gz = d1_axis(s_phi, g, i, j, k, 2, is_d4);
                 let sv = s_phi[p];
-                c_mat[p] = (kappa / 8.0) * (gx * gx + gy * gy + gz * gz + m2 * sv * sv);
+                c_grad[p] = -(kappa / 8.0) * (gx * gx + gy * gy + gz * gz);
+                c_mass[p] = (kappa / 8.0) * m2 * sv * sv;
             }
         }
     }
     let mut psi = vec![1.0; n3];
-    let mut u = vec![0.0; n3];
-    let mut rhs = vec![0.0; n3];
+    let mut c_pot = vec![0.0; n3];
+    let mut diag_j = vec![0.0; n3];
+    let mut delta = vec![0.0; n3];
     let mut r = vec![0.0; n3];
     let mut p_dir = vec![0.0; n3];
     let mut ap = vec![0.0; n3];
     let mut lap = vec![0.0; n3];
     let mut l1 = vec![0.0; n3];
-    let mut k0_sq = 0.0;
-    let mut max_res = 0.0;
 
-    for _pic in 0..14 {
+    for _newt in 0..14 {
         let mut num = 0.0;
         let mut den = 0.0;
         for p in 0..n3 {
             let pv = psi[p];
-            num += c_mat[p] * pv;
-            den += pv * pv * pv * pv * pv;
+            let pv5 = pv * pv * pv * pv * pv;
+            num += (-c_grad[p]) * pv + c_mass[p] * pv5;
+            den += pv5;
         }
-        k0_sq = (12.0 * num / den).max(0.0);
+        let k0_sq = (12.0 * num / den).max(0.0);
+        laplacian_field(&psi, g, is_d4, &mut l1, &mut lap);
+
+        let mut max_res = 0.0_f64;
+        let mut mean_r = 0.0;
         for p in 0..n3 {
             let pv = psi[p];
-            rhs[p] = (k0_sq / 12.0) * pv * pv * pv * pv * pv - c_mat[p] * pv;
+            let pv4 = pv * pv * pv * pv;
+            let pv5 = pv4 * pv;
+            let cp = (k0_sq / 12.0) - c_mass[p];
+            c_pot[p] = cp;
+            diag_j[p] = 5.0 * cp * pv4 + c_grad[p];
+            // Residual F(psi) = Lap(psi) - (c_pot * psi^5 + c_grad * psi); Newton solves (-Lap + diag_j) delta = F(psi)
+            let fv = lap[p] - (cp * pv5 + c_grad[p] * pv);
+            r[p] = fv;
+            mean_r += fv;
+            if fv.abs() > max_res {
+                max_res = fv.abs();
+            }
         }
-        let mut mean_rhs = 0.0;
-        for &v in &rhs { mean_rhs += v; }
-        mean_rhs /= n3 as f64;
-        for v in &mut rhs { *v -= mean_rhs; }
-
-        // Conjugate Gradient on (-Laplacian) u = -rhs (SPD on zero-mean subspace)
-        laplacian_field(&u, g, is_d4, &mut l1, &mut ap);
+        if max_res < 1e-13 {
+            break;
+        }
+        mean_r /= n3 as f64;
+        delta.fill(0.0);
         let mut rr = 0.0;
         for p in 0..n3 {
-            r[p] = (-rhs[p]) - (-ap[p]);
+            r[p] -= mean_r;
             p_dir[p] = r[p];
             rr += r[p] * r[p];
         }
+        // Projected zero-mean CG on SPD operator P(-Lap + diag_j)P delta = P F(psi)
         for _cg in 0..140 {
-            if rr < 1e-28 { break; }
+            if rr < 1e-28 {
+                break;
+            }
             laplacian_field(&p_dir, g, is_d4, &mut l1, &mut ap);
+            let mut mean_ap = 0.0;
+            for p in 0..n3 {
+                ap[p] = -ap[p] + diag_j[p] * p_dir[p];
+                mean_ap += ap[p];
+            }
+            mean_ap /= n3 as f64;
             let mut pap = 0.0;
             for p in 0..n3 {
-                ap[p] = -ap[p];
+                ap[p] -= mean_ap;
                 pap += p_dir[p] * ap[p];
             }
-            if pap <= 1e-30 { break; }
+            if pap <= 1e-30 {
+                break;
+            }
             let alpha_cg = rr / pap;
             let mut rr_new = 0.0;
             for p in 0..n3 {
-                u[p] += alpha_cg * p_dir[p];
+                delta[p] += alpha_cg * p_dir[p];
                 r[p] -= alpha_cg * ap[p];
                 rr_new += r[p] * r[p];
             }
@@ -1931,19 +1986,34 @@ fn solve_york_lichnerowicz(
             }
             rr = rr_new;
         }
-        let mut mean_u = 0.0;
-        for &v in &u { mean_u += v; }
-        mean_u /= n3 as f64;
-        for p in 0..n3 { psi[p] = 1.0 + (u[p] - mean_u); }
-
-        laplacian_field(&psi, g, is_d4, &mut l1, &mut lap);
-        max_res = 0.0;
-        for p in 0..n3 {
-            let pv = psi[p];
-            let res = (lap[p] - ((k0_sq / 12.0) * pv.powi(5) - c_mat[p] * pv)).abs();
-            if res > max_res { max_res = res; }
+        let mut mean_d = 0.0;
+        for &v in &delta {
+            mean_d += v;
         }
-        if max_res < 1e-13 { break; }
+        mean_d /= n3 as f64;
+        for p in 0..n3 {
+            psi[p] += delta[p] - mean_d;
+        }
+    }
+    // Recompute exact final residual after last Newton update
+    let mut num = 0.0;
+    let mut den = 0.0;
+    for p in 0..n3 {
+        let pv = psi[p];
+        let pv5 = pv * pv * pv * pv * pv;
+        num += (-c_grad[p]) * pv + c_mass[p] * pv5;
+        den += pv5;
+    }
+    let k0_sq = (12.0 * num / den).max(0.0);
+    laplacian_field(&psi, g, is_d4, &mut l1, &mut lap);
+    let mut max_res = 0.0_f64;
+    for p in 0..n3 {
+        let pv = psi[p];
+        let cp = (k0_sq / 12.0) - c_mass[p];
+        let res = (lap[p] - (cp * pv.powi(5) + c_grad[p] * pv)).abs();
+        if res > max_res {
+            max_res = res;
+        }
     }
     (psi, k0_sq.sqrt(), max_res)
 }
@@ -2706,6 +2776,7 @@ struct WaveZoneBssnReport {
     t_end: f64,
     n_steps: usize,
     initial_lich_res: f64,
+    initial_ham_l2: f64,
     final_ham_l2: f64,
     final_mom_l2: f64,
     max_scalar_at_r1: f64,
@@ -2797,13 +2868,18 @@ fn run_wave_zone_bssn(
     let mut best_r2_t = 0.0;
     let mut best_r2_sample = AxisWeylSample::default();
 
+    let mut initial_ham = 0.0;
     let mut final_ham = 0.0;
     let mut final_mom = 0.0;
 
     for step in 0..=n_steps {
         let t_now = (step as f64) * dt;
+        let is_first = step == 0;
         let is_last = step == n_steps;
-        let (ham, mom, s1, s2) = bssn_rhs_and_extract(&st, &grid, kappa, m_scalar, is_d4, Some((r1, r2)), is_last, &mut k1, &mut scratch);
+        let (ham, mom, s1, s2) = bssn_rhs_and_extract(&st, &grid, kappa, m_scalar, is_d4, Some((r1, r2)), is_first || is_last, &mut k1, &mut scratch);
+        if is_first {
+            initial_ham = ham;
+        }
         if is_last {
             final_ham = ham;
             final_mom = mom;
@@ -2924,6 +3000,7 @@ fn run_wave_zone_bssn(
         t_end,
         n_steps,
         initial_lich_res: lich_res,
+        initial_ham_l2: initial_ham,
         final_ham_l2: final_ham,
         final_mom_l2: final_mom,
         max_scalar_at_r1: max_s1,
@@ -3307,7 +3384,9 @@ struct CurvedD4EpsRow {
     max_gw_err: f64,
     min_hw_abs_eig: f64,
     hk_trace: f64,
+    hk_trace_no_spin: f64,
     delta_hk_trace: f64,
+    delta_spin_hk_trace: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -3321,9 +3400,12 @@ struct CurvedD4OverlapReport {
     slope_delta_hk_vs_int_r: f64,
     intercept_at_zero: f64,
     r2_linearity: f64,
+    spin_slope: f64,
+    spin_intercept: f64,
+    spin_r2: f64,
 }
 
-fn eval_curved_d4_overlap_for_eps(
+fn eval_curved_d4_overlap_single(
     l: usize,
     eps: f64,
     m0: f64,
@@ -3332,7 +3414,9 @@ fn eval_curved_d4_overlap_for_eps(
     gam5_diag: &[f64; 4],
     roots: &[[i32; 4]],
     check_full_equiv: bool,
-) -> CurvedD4EpsRow {
+    spin_scale: f64,
+    compute_diagnostics: bool,
+) -> (f64, f64, f64, f64, f64, f64, f64, f64) {
     let k_wave = 2.0 * PI / (l as f64);
     let sigma_at = |x0: f64, x1: f64| -> f64 {
         eps * ((k_wave * x0).cos() + (k_wave * x1).cos())
@@ -3353,18 +3437,20 @@ fn eval_curved_d4_overlap_for_eps(
     let mut sites: Vec<[usize; 4]> = Vec::new();
     let mut int_sqrt_g_r = 0.0;
     let vol_per_site = 2.0; // D_4 checkerboard unit cell volume = 2
-    for x0 in 0..l {
-        for x1 in 0..l {
-            for x2 in 0..l {
-                for x3 in 0..l {
-                    if (x0 + x1 + x2 + x3) % 2 == 0 {
-                        sites.push([x0, x1, x2, x3]);
-                        let s = sigma_at(x0 as f64, x1 as f64);
-                        let ds = dsigma_at(x0 as f64, x1 as f64);
-                        let ls = lap_sigma_at(x0 as f64, x1 as f64);
-                        let r_scalar = -6.0 * (-2.0 * s).exp() * (ls + ds[0] * ds[0] + ds[1] * ds[1]);
-                        let sqrt_g = (4.0 * s).exp();
-                        int_sqrt_g_r += vol_per_site * sqrt_g * r_scalar;
+    if compute_diagnostics {
+        for x0 in 0..l {
+            for x1 in 0..l {
+                for x2 in 0..l {
+                    for x3 in 0..l {
+                        if (x0 + x1 + x2 + x3) % 2 == 0 {
+                            sites.push([x0, x1, x2, x3]);
+                            let s = sigma_at(x0 as f64, x1 as f64);
+                            let ds = dsigma_at(x0 as f64, x1 as f64);
+                            let ls = lap_sigma_at(x0 as f64, x1 as f64);
+                            let r_scalar = -6.0 * (-2.0 * s).exp() * (ls + ds[0] * ds[0] + ds[1] * ds[1]);
+                            let sqrt_g = (4.0 * s).exp();
+                            int_sqrt_g_r += vol_per_site * sqrt_g * r_scalar;
+                        }
                     }
                 }
             }
@@ -3387,11 +3473,13 @@ fn eval_curved_d4_overlap_for_eps(
                 let xm0 = (x0 as f64) + 0.5 * (e[0] as f64);
                 let xm1 = (x1 as f64) + 0.5 * (e[1] as f64);
                 let ds_mid = dsigma_at(xm0, xm1);
-                let om = spin4_exp_from_bivector(gam, e, ds_mid, 1.0);
-                let om_h = spin4_exp_from_bivector(gam, e, ds_mid, 0.5);
-                let prod = mat4_mul(&mat4_dag(&om), &om);
-                let u_err = mat4_frob_diff(&prod, &mat4_id());
-                if u_err > max_unit_err { max_unit_err = u_err; }
+                let om = spin4_exp_from_bivector(gam, e, ds_mid, 1.0 * spin_scale);
+                let om_h = spin4_exp_from_bivector(gam, e, ds_mid, 0.5 * spin_scale);
+                if compute_diagnostics {
+                    let prod = mat4_mul(&mat4_dag(&om), &om);
+                    let u_err = mat4_frob_diff(&prod, &mat4_id());
+                    if u_err > max_unit_err { max_unit_err = u_err; }
+                }
                 omegas[b_idx][ri] = om;
                 omega_halves[b_idx][ri] = om_h;
                 weights[b_idx][ri] = (-0.5 * (s_x + s_y)).exp();
@@ -3400,27 +3488,29 @@ fn eval_curved_d4_overlap_for_eps(
     }
 
     // Check triangular D_4 plaquette holonomies (e1 + e2 + e3 = 0, all in D_4 roots)
-    let mut root_map: BTreeMap<[i32; 4], usize> = BTreeMap::new();
-    for (ri, &e) in roots.iter().enumerate() {
-        root_map.insert(e, ri);
-    }
     let mut max_plaq_norm = 0.0_f64;
-    for x0 in 0..l {
-        for x1 in 0..l {
-            for (r1_i, &e1) in roots.iter().enumerate() {
-                let y0 = ((x0 as i32 + e1[0]).rem_euclid(l as i32)) as usize;
-                let y1 = ((x1 as i32 + e1[1]).rem_euclid(l as i32)) as usize;
-                for (r2_i, &e2) in roots.iter().enumerate() {
-                    let e3 = [-(e1[0] + e2[0]), -(e1[1] + e2[1]), -(e1[2] + e2[2]), -(e1[3] + e2[3])];
-                    if let Some(&r3_i) = root_map.get(&e3) {
-                        let z0 = ((y0 as i32 + e2[0]).rem_euclid(l as i32)) as usize;
-                        let z1 = ((y1 as i32 + e2[1]).rem_euclid(l as i32)) as usize;
-                        let u1 = &omegas[x0 * l + x1][r1_i];
-                        let u2 = &omegas[y0 * l + y1][r2_i];
-                        let u3 = &omegas[z0 * l + z1][r3_i];
-                        let hol = mat4_mul(&mat4_mul(u1, u2), u3);
-                        let diff = mat4_frob_diff(&hol, &mat4_id());
-                        if diff > max_plaq_norm { max_plaq_norm = diff; }
+    if compute_diagnostics {
+        let mut root_map: BTreeMap<[i32; 4], usize> = BTreeMap::new();
+        for (ri, &e) in roots.iter().enumerate() {
+            root_map.insert(e, ri);
+        }
+        for x0 in 0..l {
+            for x1 in 0..l {
+                for (r1_i, &e1) in roots.iter().enumerate() {
+                    let y0 = ((x0 as i32 + e1[0]).rem_euclid(l as i32)) as usize;
+                    let y1 = ((x1 as i32 + e1[1]).rem_euclid(l as i32)) as usize;
+                    for (r2_i, &e2) in roots.iter().enumerate() {
+                        let e3 = [-(e1[0] + e2[0]), -(e1[1] + e2[1]), -(e1[2] + e2[2]), -(e1[3] + e2[3])];
+                        if let Some(&r3_i) = root_map.get(&e3) {
+                            let z0 = ((y0 as i32 + e2[0]).rem_euclid(l as i32)) as usize;
+                            let z1 = ((y1 as i32 + e2[1]).rem_euclid(l as i32)) as usize;
+                            let u1 = &omegas[x0 * l + x1][r1_i];
+                            let u2 = &omegas[y0 * l + y1][r2_i];
+                            let u3 = &omegas[z0 * l + z1][r3_i];
+                            let hol = mat4_mul(&mat4_mul(u1, u2), u3);
+                            let diff = mat4_frob_diff(&hol, &mat4_id());
+                            if diff > max_plaq_norm { max_plaq_norm = diff; }
+                        }
                     }
                 }
             }
@@ -3444,10 +3534,29 @@ fn eval_curved_d4_overlap_for_eps(
         gam_dot_e[ri] = m;
     }
 
+    let n_base = l * l;
+    let mut dirac_blks = vec![vec![mat4_zero(); 24]; n_base];
+    for bx in 0..n_base {
+        for ri in 0..24 {
+            let om_h = &omega_halves[bx][ri];
+            dirac_blks[bx][ri] = mat4_mul(&mat4_mul(om_h, &gam_dot_e[ri]), om_h);
+        }
+    }
+
     // Exact block diagonalization across the 8 independent (k2, k3) sectors of the 4D D_4 torus:
     // n2 in 0..4, n3 in 0..2 => 8 blocks of size (16 * 4) = 64 x 64 = exact full 512 x 512 spectrum!
-    let n_base = l * l;
     let dim_blk = n_base * 4;
+    let half_dim = dim_blk / 2;
+    let mut neg_idx = Vec::with_capacity(half_dim);
+    let mut pos_idx = Vec::with_capacity(half_dim);
+    for r in 0..dim_blk {
+        if gam5_diag[r % 4] < 0.0 {
+            neg_idx.push(r);
+        } else {
+            pos_idx.push(r);
+        }
+    }
+
     let mut max_herm_err = 0.0_f64;
     let mut max_gw_err = 0.0_f64;
     let mut min_hw_eig = f64::INFINITY;
@@ -3487,10 +3596,7 @@ fn eval_curved_d4_overlap_for_eps(
                         let by = y0 * l + y1;
                         let w = weights[bx][ri];
                         let phase = C64::cis(k2 * (e[2] as f64) + k3 * (e[3] as f64));
-                        // Curved Dirac hopping: (w / 24) Omega_half (gamma . e) Omega_half
-                        // Curved Wilson hopping: -(w^2 / 12) Omega
-                        let om_h = &omega_halves[bx][ri];
-                        let dirac_blk = mat4_mul(&mat4_mul(om_h, &gam_dot_e[ri]), om_h);
+                        let dirac_blk = &dirac_blks[bx][ri];
                         let om = &omegas[bx][ri];
                         for r in 0..4 {
                             let row = bx * 4 + r;
@@ -3510,16 +3616,17 @@ fn eval_curved_d4_overlap_for_eps(
                 }
             }
 
-            // Check exact Hermiticity ||H_W - H_W^dag||_F
-            let mut h_err2 = 0.0;
-            for r in 0..dim_blk {
-                for c in 0..dim_blk {
-                    let dr = hw_re[r * dim_blk + c] - hw_re[c * dim_blk + r];
-                    let di = hw_im[r * dim_blk + c] + hw_im[c * dim_blk + r];
-                    h_err2 += dr * dr + di * di;
+            if compute_diagnostics {
+                let mut h_err2 = 0.0;
+                for r in 0..dim_blk {
+                    for c in 0..dim_blk {
+                        let dr = hw_re[r * dim_blk + c] - hw_re[c * dim_blk + r];
+                        let di = hw_im[r * dim_blk + c] + hw_im[c * dim_blk + r];
+                        h_err2 += dr * dr + di * di;
+                    }
                 }
+                max_herm_err = max_herm_err.max(h_err2.sqrt());
             }
-            max_herm_err = max_herm_err.max(h_err2.sqrt());
 
             if check_full_equiv {
                 blk_mats_re.push(hw_re.clone());
@@ -3532,8 +3639,7 @@ fn eval_curved_d4_overlap_for_eps(
                 if ev.abs() < min_hw_eig { min_hw_eig = ev.abs(); }
             }
 
-            // Construct exact curved lattice Neuberger overlap operator D_ov = I + gamma_5 sgn(H_W)
-            // sgn(H_W)_{rc} = sum_m sgn(ev_m) v_{r, m} v_{c, m}^*
+            // Construct exact sgn(H_W)_{rc} = sum_m sgn(ev_m) v_{r, m} v_{c, m}^*
             let mut sgn_re = vec![0.0; dim_blk * dim_blk];
             let mut sgn_im = vec![0.0; dim_blk * dim_blk];
             for m in 0..dim_blk {
@@ -3550,55 +3656,69 @@ fn eval_curved_d4_overlap_for_eps(
                     }
                 }
             }
-            let mut dov_re = vec![0.0; dim_blk * dim_blk];
-            let mut dov_im = vec![0.0; dim_blk * dim_blk];
-            for r in 0..dim_blk {
-                let g5 = gam5_diag[r % 4];
-                for c in 0..dim_blk {
-                    dov_re[r * dim_blk + c] = (if r == c { 1.0 } else { 0.0 }) + g5 * sgn_re[r * dim_blk + c];
-                    dov_im[r * dim_blk + c] = g5 * sgn_im[r * dim_blk + c];
-                }
-            }
 
-            // Verify exact Ginsparg-Wilson identity ||D_ov gamma_5 + gamma_5 D_ov - D_ov gamma_5 D_ov||_F
-            // and compute D_ov^dag D_ov for exact heat-kernel trace Tr(exp(-t D_ov^dag D_ov))!
-            let mut gw_err2 = 0.0;
-            let mut dd_re = vec![0.0; dim_blk * dim_blk];
-            let mut dd_im = vec![0.0; dim_blk * dim_blk];
-            for r in 0..dim_blk {
-                let g5_r = gam5_diag[r % 4];
-                for c in 0..dim_blk {
-                    let g5_c = gam5_diag[c % 4];
-                    let lhs_re = dov_re[r * dim_blk + c] * (g5_c + g5_r);
-                    let lhs_im = dov_im[r * dim_blk + c] * (g5_c + g5_r);
-                    let mut rhs_re = 0.0;
-                    let mut rhs_im = 0.0;
-                    let mut ddr = 0.0;
-                    let mut ddi = 0.0;
-                    for k in 0..dim_blk {
-                        let g5_k = gam5_diag[k % 4];
-                        let a_r = dov_re[r * dim_blk + k];
-                        let a_i = dov_im[r * dim_blk + k];
-                        let b_r = dov_re[k * dim_blk + c];
-                        let b_i = dov_im[k * dim_blk + c];
-                        rhs_re += g5_k * (a_r * b_r - a_i * b_i);
-                        rhs_im += g5_k * (a_r * b_i + a_i * b_r);
-                        let da_r = dov_re[k * dim_blk + r];
-                        let da_i = -dov_im[k * dim_blk + r];
-                        ddr += da_r * b_r - da_i * b_i;
-                        ddi += da_r * b_i + da_i * b_r;
+            if compute_diagnostics {
+                let mut dov_re = vec![0.0; dim_blk * dim_blk];
+                let mut dov_im = vec![0.0; dim_blk * dim_blk];
+                for r in 0..dim_blk {
+                    let g5 = gam5_diag[r % 4];
+                    for c in 0..dim_blk {
+                        dov_re[r * dim_blk + c] = (if r == c { 1.0 } else { 0.0 }) + g5 * sgn_re[r * dim_blk + c];
+                        dov_im[r * dim_blk + c] = g5 * sgn_im[r * dim_blk + c];
                     }
-                    let dr = lhs_re - rhs_re;
-                    let di = lhs_im - rhs_im;
-                    gw_err2 += dr * dr + di * di;
-                    dd_re[r * dim_blk + c] = ddr;
-                    dd_im[r * dim_blk + c] = ddi;
+                }
+                let mut gw_err2 = 0.0;
+                for r in 0..dim_blk {
+                    let g5_r = gam5_diag[r % 4];
+                    for c in 0..dim_blk {
+                        let g5_c = gam5_diag[c % 4];
+                        let lhs_re = dov_re[r * dim_blk + c] * (g5_c + g5_r);
+                        let lhs_im = dov_im[r * dim_blk + c] * (g5_c + g5_r);
+                        let mut rhs_re = 0.0;
+                        let mut rhs_im = 0.0;
+                        for k in 0..dim_blk {
+                            let g5_k = gam5_diag[k % 4];
+                            let a_r = dov_re[r * dim_blk + k];
+                            let a_i = dov_im[r * dim_blk + k];
+                            let b_r = dov_re[k * dim_blk + c];
+                            let b_i = dov_im[k * dim_blk + c];
+                            rhs_re += g5_k * (a_r * b_r - a_i * b_i);
+                            rhs_im += g5_k * (a_r * b_i + a_i * b_r);
+                        }
+                        let dr = lhs_re - rhs_re;
+                        let di = lhs_im - rhs_im;
+                        gw_err2 += dr * dr + di * di;
+                    }
+                }
+                max_gw_err = max_gw_err.max(gw_err2.sqrt());
+            }
+
+            // Exact chiral block decomposition of D_ov^dag D_ov = 2 I + gamma_5 S + S gamma_5:
+            // commutes identically with gamma_5, decoupling into two half_dim x half_dim Hermitian blocks:
+            //   (g5 = -1): 2 I - 2 S_{--}   and   (g5 = +1): 2 I + 2 S_{++}.
+            let mut dd_neg_re = vec![0.0; half_dim * half_dim];
+            let mut dd_neg_im = vec![0.0; half_dim * half_dim];
+            let mut dd_pos_re = vec![0.0; half_dim * half_dim];
+            let mut dd_pos_im = vec![0.0; half_dim * half_dim];
+            for a in 0..half_dim {
+                let ra = neg_idx[a];
+                let pa = pos_idx[a];
+                for b in 0..half_dim {
+                    let rb = neg_idx[b];
+                    let pb = pos_idx[b];
+                    let d_ab = if a == b { 2.0 } else { 0.0 };
+                    dd_neg_re[a * half_dim + b] = d_ab - 2.0 * sgn_re[ra * dim_blk + rb];
+                    dd_neg_im[a * half_dim + b] = -2.0 * sgn_im[ra * dim_blk + rb];
+                    dd_pos_re[a * half_dim + b] = d_ab + 2.0 * sgn_re[pa * dim_blk + pb];
+                    dd_pos_im[a * half_dim + b] = 2.0 * sgn_im[pa * dim_blk + pb];
                 }
             }
-            max_gw_err = max_gw_err.max(gw_err2.sqrt());
-
-            let (dd_eigs, _, _) = hermitian_eigen(dim_blk, &dd_re, &dd_im);
-            for &lam_sq in &dd_eigs {
+            let (neg_eigs, _, _) = hermitian_eigen(half_dim, &dd_neg_re, &dd_neg_im);
+            let (pos_eigs, _, _) = hermitian_eigen(half_dim, &dd_pos_re, &dd_pos_im);
+            for &lam_sq in &neg_eigs {
+                hk_trace += (-t_hk * lam_sq.max(0.0)).exp();
+            }
+            for &lam_sq in &pos_eigs {
                 hk_trace += (-t_hk * lam_sq.max(0.0)).exp();
             }
         }
@@ -3607,7 +3727,6 @@ fn eval_curved_d4_overlap_for_eps(
     // Optional full 512x512 position-space vs block-diagonal Fourier unitary equivalence check
     let mut block_equiv_err = 0.0_f64;
     if check_full_equiv {
-        // Test action of full 512-dim position-space H_W on a deterministic Bloch vector for (n2=1, n3=1)
         let n2_t = 1usize;
         let n3_t = 1usize;
         let k2 = 2.0 * PI * (n2_t as f64) / (l as f64);
@@ -3615,14 +3734,12 @@ fn eval_curved_d4_overlap_for_eps(
         let blk_idx = n2_t * (l / 2) + n3_t;
         let mut site_idx: BTreeMap<[usize; 4], usize> = BTreeMap::new();
         for (si, &s) in sites.iter().enumerate() { site_idx.insert(s, si); }
-        // Base amplitude phi(x0, x1, spin)
         let mut phi_re = vec![0.0; dim_blk];
         let mut phi_im = vec![0.0; dim_blk];
         for i in 0..dim_blk {
             phi_re[i] = ((i as f64) * 0.73 + 0.19).cos();
             phi_im[i] = ((i as f64) * 1.17 - 0.31).sin();
         }
-        // Full 512-vector psi(x0,x1,x2,x3,s) = exp(i(k2 x2 + k3 x3)) phi(x0,x1,s)
         let n_sites = sites.len();
         let mut psi_re = vec![0.0; n_sites * 4];
         let mut psi_im = vec![0.0; n_sites * 4];
@@ -3635,7 +3752,6 @@ fn eval_curved_d4_overlap_for_eps(
                 psi_im[si * 4 + s] = v.im;
             }
         }
-        // Apply position-space H_W directly on all 128 sites and compare against H_W^{(k2,k3)} phi
         let mut err2 = 0.0;
         for (si, &[x0, x1, x2, x3]) in sites.iter().enumerate() {
             let bx = x0 * l + x1;
@@ -3655,8 +3771,7 @@ fn eval_curved_d4_overlap_for_eps(
                     ];
                     let yi = site_idx[&y];
                     let w = weights[bx][ri];
-                    let om_h = &omega_halves[bx][ri];
-                    let dirac_blk = mat4_mul(&mat4_mul(om_h, &gam_dot_e[ri]), om_h);
+                    let dirac_blk = &dirac_blks[bx][ri];
                     let om = &omegas[bx][ri];
                     for c in 0..4 {
                         let hop = dirac_blk[r][c].scale(w / 24.0).sub(om[r][c].scale(w * w / 12.0)).scale(g5);
@@ -3664,7 +3779,6 @@ fn eval_curved_d4_overlap_for_eps(
                         out_full = out_full.add(hop.mul(pv));
                     }
                 }
-                // Block-diagonal prediction
                 let row = bx * 4 + r;
                 let mut out_blk = C64::ZERO;
                 for col in 0..dim_blk {
@@ -3679,6 +3793,26 @@ fn eval_curved_d4_overlap_for_eps(
         block_equiv_err = err2.sqrt();
     }
 
+    (int_sqrt_g_r, max_unit_err, max_plaq_norm, max_herm_err, block_equiv_err, max_gw_err, min_hw_eig, hk_trace)
+}
+
+fn eval_curved_d4_overlap_for_eps(
+    l: usize,
+    eps: f64,
+    m0: f64,
+    t_hk: f64,
+    gam: &[Mat4C; 4],
+    gam5_diag: &[f64; 4],
+    roots: &[[i32; 4]],
+    check_full_equiv: bool,
+) -> CurvedD4EpsRow {
+    let (int_sqrt_g_r, max_unit_err, max_plaq_norm, max_herm_err, block_equiv_err, max_gw_err, min_hw_eig, hk_trace) =
+        eval_curved_d4_overlap_single(l, eps, m0, t_hk, gam, gam5_diag, roots, check_full_equiv, 1.0, true);
+    let hk_trace_no_spin = if eps.abs() < 1e-15 {
+        hk_trace
+    } else {
+        eval_curved_d4_overlap_single(l, eps, m0, t_hk, gam, gam5_diag, roots, false, 0.0, false).7
+    };
     CurvedD4EpsRow {
         eps,
         int_sqrt_g_r,
@@ -3689,8 +3823,34 @@ fn eval_curved_d4_overlap_for_eps(
         max_gw_err,
         min_hw_abs_eig: min_hw_eig,
         hk_trace,
+        hk_trace_no_spin,
         delta_hk_trace: 0.0,
+        delta_spin_hk_trace: hk_trace - hk_trace_no_spin,
     }
+}
+
+fn ols_fit(xs: &[f64], ys: &[f64]) -> (f64, f64, f64) {
+    let n = xs.len() as f64;
+    let mut sx = 0.0;
+    let mut sy = 0.0;
+    let mut sxx = 0.0;
+    let mut sxy = 0.0;
+    let mut syy = 0.0;
+    for i in 0..xs.len() {
+        let x = xs[i];
+        let y = ys[i];
+        sx += x;
+        sy += y;
+        sxx += x * x;
+        sxy += x * y;
+        syy += y * y;
+    }
+    let slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    let intercept = (sy - slope * sx) / n;
+    let num = n * sxy - sx * sy;
+    let den = ((n * sxx - sx * sx) * (n * syy - sy * sy)).sqrt();
+    let r2 = if den > 1e-30 { (num / den).powi(2) } else { 0.0 };
+    (slope, intercept, r2)
 }
 
 fn run_curved_d4_overlap_suite(eps_list: &[f64]) -> CurvedD4OverlapReport {
@@ -3710,19 +3870,11 @@ fn run_curved_d4_overlap_suite(eps_list: &[f64]) -> CurvedD4OverlapReport {
         r.delta_hk_trace = r.hk_trace - flat_hk;
     }
 
-    // Linear regression of delta_hk_trace vs int_sqrt_g_r across all rows
-    let n = rows.len() as f64;
-    let mut sx = 0.0; let mut sy = 0.0; let mut sxx = 0.0; let mut sxy = 0.0; let mut syy = 0.0;
-    for r in &rows {
-        let x = r.int_sqrt_g_r;
-        let y = r.delta_hk_trace;
-        sx += x; sy += y; sxx += x * x; sxy += x * y; syy += y * y;
-    }
-    let slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
-    let intercept = (sy - slope * sx) / n;
-    let num = n * sxy - sx * sy;
-    let den = ((n * sxx - sx * sx) * (n * syy - sy * sy)).sqrt();
-    let r2 = if den > 1e-30 { (num / den).powi(2) } else { 0.0 };
+    let xs: Vec<f64> = rows.iter().map(|r| r.int_sqrt_g_r).collect();
+    let ys_tot: Vec<f64> = rows.iter().map(|r| r.delta_hk_trace).collect();
+    let ys_spin: Vec<f64> = rows.iter().map(|r| r.delta_spin_hk_trace).collect();
+    let (slope, intercept, r2) = ols_fit(&xs, &ys_tot);
+    let (spin_slope, spin_intercept, spin_r2) = ols_fit(&xs, &ys_spin);
 
     CurvedD4OverlapReport {
         l,
@@ -3734,6 +3886,9 @@ fn run_curved_d4_overlap_suite(eps_list: &[f64]) -> CurvedD4OverlapReport {
         slope_delta_hk_vs_int_r: slope,
         intercept_at_zero: intercept,
         r2_linearity: r2,
+        spin_slope,
+        spin_intercept,
+        spin_r2,
     }
 }
 
@@ -3860,21 +4015,27 @@ fn main() {
     }
 
     // Direct BDFGH coherent-state SL(2, C) asymptotics across all 3 boundary sectors (NO Regge put in by hand!)
+    // Sub-Nyquist spacing dLam = 15 (< pi / 0.1752 = 17.93) guarantees |dArg| < pi with principal-branch unwrapping!
     let lambdas: Vec<f64> = if is_smoke {
-        vec![100.0, 120.0, 140.0, 160.0]
+        vec![130.0, 145.0, 160.0, 175.0]
     } else {
-        vec![100.0, 120.0, 140.0, 160.0, 180.0]
+        vec![130.0, 145.0, 160.0, 175.0, 190.0]
     };
     let gamma_bdfgh = 0.80;
-    let (gl_bdfgh_x, gl_bdfgh_w) = gauss_legendre(10);
-    let (gl_bdfgh_r_x, gl_bdfgh_r_w) = gauss_legendre(10);
+    let (n_gl_cp1, n_phi_cp1, n_gl_r) = if is_smoke {
+        (14usize, 10usize, 20usize)
+    } else {
+        (16usize, 12usize, 24usize)
+    };
+    let (gl_bdfgh_x, gl_bdfgh_w) = gauss_legendre(n_gl_cp1);
+    let (gl_bdfgh_r_x, gl_bdfgh_r_w) = gauss_legendre(n_gl_r);
     let b_lor = build_lorentzian_simplex_boundary("lorentzian_nondegenerate", 0.32, 0.0);
     let b_vec = build_lorentzian_simplex_boundary("degenerate_vector_geometry", 0.0, 0.0);
     let b_nc = build_lorentzian_simplex_boundary("non_closure_impossible", 0.32, 0.75);
 
-    let rep_lor = eval_bdfgh_sector(&b_lor, gamma_bdfgh, &lambdas, &gl_bdfgh_x, &gl_bdfgh_w, 6, &gl_bdfgh_r_x, &gl_bdfgh_r_w);
-    let rep_vec = eval_bdfgh_sector(&b_vec, gamma_bdfgh, &lambdas, &gl_bdfgh_x, &gl_bdfgh_w, 6, &gl_bdfgh_r_x, &gl_bdfgh_r_w);
-    let rep_nc = eval_bdfgh_sector(&b_nc, gamma_bdfgh, &lambdas, &gl_bdfgh_x, &gl_bdfgh_w, 6, &gl_bdfgh_r_x, &gl_bdfgh_r_w);
+    let rep_lor = eval_bdfgh_sector(&b_lor, gamma_bdfgh, &lambdas, &gl_bdfgh_x, &gl_bdfgh_w, n_phi_cp1, &gl_bdfgh_r_x, &gl_bdfgh_r_w);
+    let rep_vec = eval_bdfgh_sector(&b_vec, gamma_bdfgh, &lambdas, &gl_bdfgh_x, &gl_bdfgh_w, n_phi_cp1, &gl_bdfgh_r_x, &gl_bdfgh_r_w);
+    let rep_nc = eval_bdfgh_sector(&b_nc, gamma_bdfgh, &lambdas, &gl_bdfgh_x, &gl_bdfgh_w, n_phi_cp1, &gl_bdfgh_r_x, &gl_bdfgh_r_w);
 
     let t_p1 = t0.elapsed().as_secs_f64() * 1000.0;
     // ---------- PART 2 ----------
@@ -3914,22 +4075,22 @@ fn main() {
         println!("  K5 A_v(j={:.1}, dl={}): re={:.6e}, |A_v|={:.6e}", j, dl, re, ab);
     }
     for rep in [&rep_lor, &rep_vec, &rep_nc] {
-        println!("  BDFGH [{}]: closure={:.2e} r*={:.6} ReS={:.3e} ImS={:.6} exact_gS={:.6} freq={:.6} rel_err={:.3e} |detH|={:.3e} slope={:.4}",
-            rep.label, rep.closure_defect, rep.saddle_rapidity, rep.saddle_re_action, rep.saddle_im_action, rep.exact_gamma_regge, rep.freq_extracted, rep.freq_rel_err, rep.hessian_det_abs, rep.power_law_slope);
+        println!("  BDFGH [{}]: closure={:.2e} r*={:.6} ReS={:.3e} ImS={:.6} exact_gS={:.6} freq={:.6} rel_err={:.3e} |detH|={:.3e} sing={} slope1D={:.4} slope={:.4}",
+            rep.label, rep.closure_defect, rep.saddle_rapidity, rep.saddle_re_action, rep.saddle_im_action, rep.exact_gamma_regge, rep.freq_extracted, rep.freq_rel_err, rep.hessian_det_abs, rep.hessian_singular, rep.power_law_slope_1d, rep.power_law_slope);
         for row in &rep.rows {
-            println!("    lam={:.0}: |A+|={:.4e} arg={:+.5} |Afull|={:.4e} lam^12|A+|={:.4e}",
-                row.lambda, row.amp_plus_abs, row.amp_plus_arg, row.amp_full_abs, row.lambda12_scaled_abs);
+            println!("    lam={:.0}: |A1D+|={:.4e} |A+|={:.4e} arg={:+.5} |Afull|={:.4e} lam^12|A+|={:.4e}",
+                row.lambda, row.amp_1d_plus_abs, row.amp_plus_abs, row.amp_plus_arg, row.amp_full_abs, row.lambda12_scaled_abs);
         }
     }
     for r in [&bssn_d4_plus, &bssn_d4_cross, &bssn_z3_plus, &bssn_z3_cross, &bssn_d4_sph] {
-        println!("Part 2 [{} {} L={}]: |Phi(r1)|={:.2e} |Phi(r2)|={:.2e} t1={:.2} t2={:.2} |Psi4(r1)|={:.4e} |Psi4(r2)|={:.4e} |B/E|(r1)={:.4} |B/E|(r2)={:.4} out/in(r1)={:.2} out/in(r2)={:.2} peeling={:.4} (tidal={:.4}) H={:.2e} M={:.2e}",
-            r.stencil, r.quadrupole, r.l, r.max_scalar_at_r1, r.max_scalar_at_r2, r.t_peak_r1, r.t_peak_r2, r.r1_psi4_peak, r.r2_psi4_peak, r.r1_b_over_e_at_peak, r.r2_b_over_e_at_peak, r.r1_out_in_ratio, r.r2_out_in_ratio, r.peeling_ratio_r_psi4, r.tidal_r3_prediction, r.final_ham_l2, r.final_mom_l2);
+        println!("Part 2 [{} {} L={}]: H0={:.2e} |Phi(r1)|={:.2e} |Phi(r2)|={:.2e} t1={:.2} t2={:.2} |Psi4(r1)|={:.4e} |Psi4(r2)|={:.4e} |B/E|(r1)={:.4} |B/E|(r2)={:.4} out/in(r1)={:.2} out/in(r2)={:.2} peeling={:.4} (tidal={:.4}) H={:.2e} M={:.2e}",
+            r.stencil, r.quadrupole, r.l, r.initial_ham_l2, r.max_scalar_at_r1, r.max_scalar_at_r2, r.t_peak_r1, r.t_peak_r2, r.r1_psi4_peak, r.r2_psi4_peak, r.r1_b_over_e_at_peak, r.r2_b_over_e_at_peak, r.r1_out_in_ratio, r.r2_out_in_ratio, r.peeling_ratio_r_psi4, r.tidal_r3_prediction, r.final_ham_l2, r.final_mom_l2);
     }
-    println!("Part 3 [Curved 4D D4 Overlap L={} dim={}]: slope={:.6e} intercept={:.3e} R2={:.6}",
-        p3.l, p3.hilbert_dim, p3.slope_delta_hk_vs_int_r, p3.intercept_at_zero, p3.r2_linearity);
+    println!("Part 3 [Curved 4D D4 Overlap L={} dim={}]: totSlope={:.6e} totR2={:.6} | spinSlope={:.6e} spinInt={:.3e} spinR2={:.6}",
+        p3.l, p3.hilbert_dim, p3.slope_delta_hk_vs_int_r, p3.r2_linearity, p3.spin_slope, p3.spin_intercept, p3.spin_r2);
     for r in &p3.rows {
-        println!("  eps={:.2}: intSqrtgR={:.5} unit={:.2e} plaq={:.4} herm={:.2e} equiv={:.2e} GW={:.2e} min|Hw|={:.4} HK={:.6} dHK={:+.6e}",
-            r.eps, r.int_sqrt_g_r, r.max_link_unitarity_err, r.max_plaquette_holonomy_norm, r.max_hw_hermiticity_err, r.block_equiv_err, r.max_gw_err, r.min_hw_abs_eig, r.hk_trace, r.delta_hk_trace);
+        println!("  eps={:.2}: intSqrtgR={:.5} unit={:.2e} plaq={:.4} herm={:.2e} equiv={:.2e} GW={:.2e} min|Hw|={:.4} HK={:.6} HK0={:.6} dHK={:+.6e} dSpinHK={:+.6e}",
+            r.eps, r.int_sqrt_g_r, r.max_link_unitarity_err, r.max_plaquette_holonomy_norm, r.max_hw_hermiticity_err, r.block_equiv_err, r.max_gw_err, r.min_hw_abs_eig, r.hk_trace, r.hk_trace_no_spin, r.delta_hk_trace, r.delta_spin_hk_trace);
     }
 
     let bdfgh_json = |rep: &BdfghSectorReport| -> String {
@@ -3938,8 +4099,9 @@ fn main() {
             .iter()
             .map(|r| {
                 format!(
-                    "{{\"lambda\":{},\"ampPlusAbs\":{},\"ampPlusArg\":{},\"ampFullAbs\":{},\"lambda12ScaledAbs\":{}}}",
+                    "{{\"lambda\":{},\"amp1dPlusAbs\":{},\"ampPlusAbs\":{},\"ampPlusArg\":{},\"ampFullAbs\":{},\"lambda12ScaledAbs\":{}}}",
                     fmt_f64(r.lambda),
+                    fmt_f64(r.amp_1d_plus_abs),
                     fmt_f64(r.amp_plus_abs),
                     fmt_f64(r.amp_plus_arg),
                     fmt_f64(r.amp_full_abs),
@@ -3948,7 +4110,7 @@ fn main() {
             })
             .collect();
         format!(
-            "{{\"label\":\"{}\",\"closureDefect\":{},\"saddleRapidity\":{},\"saddleReAction\":{},\"saddleImAction\":{},\"exactGammaRegge\":{},\"freqExtracted\":{},\"freqRelErr\":{},\"hessianDetAbs\":{},\"powerLawSlope\":{},\"rows\":[{}]}}",
+            "{{\"label\":\"{}\",\"closureDefect\":{},\"saddleRapidity\":{},\"saddleReAction\":{},\"saddleImAction\":{},\"exactGammaRegge\":{},\"freqExtracted\":{},\"freqRelErr\":{},\"hessianDetAbs\":{},\"hessianSingular\":{},\"powerLawSlope1D\":{},\"powerLawSlope\":{},\"rows\":[{}]}}",
             rep.label,
             fmt_f64(rep.closure_defect),
             fmt_f64(rep.saddle_rapidity),
@@ -3958,13 +4120,15 @@ fn main() {
             fmt_f64(rep.freq_extracted),
             fmt_f64(rep.freq_rel_err),
             fmt_f64(rep.hessian_det_abs),
+            if rep.hessian_singular { "true" } else { "false" },
+            fmt_f64(rep.power_law_slope_1d),
             fmt_f64(rep.power_law_slope),
             rows_s.join(","),
         )
     };
     let bssn_json = |r: &WaveZoneBssnReport| -> String {
         format!(
-            "{{\"l\":{},\"h\":{},\"stencil\":\"{}\",\"quadrupole\":\"{}\",\"rSrc\":{},\"r1\":{},\"r2\":{},\"tEnd\":{},\"nSteps\":{},\"initialLichRes\":{},\"finalHamL2\":{},\"finalMomL2\":{},\"maxScalarAtR1\":{},\"maxScalarAtR2\":{},\"maxStressAtR1\":{},\"maxStressAtR2\":{},\"tPeakR1\":{},\"tPeakR2\":{},\"r1Psi4Peak\":{},\"r2Psi4Peak\":{},\"r1Psi0AtPeak\":{},\"r2Psi0AtPeak\":{},\"r1BOverEAtPeak\":{},\"r2BOverEAtPeak\":{},\"r1OutInRatio\":{},\"r2OutInRatio\":{},\"peelingRatioRPsi4\":{},\"tidalR3Prediction\":{},\"arrivalDelay\":{},\"expectedDelay\":{}}}",
+            "{{\"l\":{},\"h\":{},\"stencil\":\"{}\",\"quadrupole\":\"{}\",\"rSrc\":{},\"r1\":{},\"r2\":{},\"tEnd\":{},\"nSteps\":{},\"initialLichRes\":{},\"initialHamL2\":{},\"finalHamL2\":{},\"finalMomL2\":{},\"maxScalarAtR1\":{},\"maxScalarAtR2\":{},\"maxStressAtR1\":{},\"maxStressAtR2\":{},\"tPeakR1\":{},\"tPeakR2\":{},\"r1Psi4Peak\":{},\"r2Psi4Peak\":{},\"r1Psi0AtPeak\":{},\"r2Psi0AtPeak\":{},\"r1BOverEAtPeak\":{},\"r2BOverEAtPeak\":{},\"r1OutInRatio\":{},\"r2OutInRatio\":{},\"peelingRatioRPsi4\":{},\"tidalR3Prediction\":{},\"arrivalDelay\":{},\"expectedDelay\":{}}}",
             r.l,
             fmt_f64(r.h),
             r.stencil,
@@ -3975,6 +4139,7 @@ fn main() {
             fmt_f64(r.t_end),
             r.n_steps,
             fmt_f64(r.initial_lich_res),
+            fmt_f64(r.initial_ham_l2),
             fmt_f64(r.final_ham_l2),
             fmt_f64(r.final_mom_l2),
             fmt_f64(r.max_scalar_at_r1),
@@ -4014,7 +4179,7 @@ fn main() {
         .iter()
         .map(|r| {
             format!(
-                "{{\"eps\":{},\"intSqrtGR\":{},\"maxLinkUnitarityErr\":{},\"maxPlaquetteHolonomyNorm\":{},\"maxHwHermiticityErr\":{},\"blockEquivErr\":{},\"maxGwErr\":{},\"minHwAbsEig\":{},\"hkTrace\":{},\"deltaHkTrace\":{}}}",
+                "{{\"eps\":{},\"intSqrtGR\":{},\"maxLinkUnitarityErr\":{},\"maxPlaquetteHolonomyNorm\":{},\"maxHwHermiticityErr\":{},\"blockEquivErr\":{},\"maxGwErr\":{},\"minHwAbsEig\":{},\"hkTrace\":{},\"hkTraceNoSpin\":{},\"deltaHkTrace\":{},\"deltaSpinHkTrace\":{}}}",
                 fmt_f64(r.eps),
                 fmt_f64(r.int_sqrt_g_r),
                 fmt_f64(r.max_link_unitarity_err),
@@ -4024,7 +4189,9 @@ fn main() {
                 fmt_f64(r.max_gw_err),
                 fmt_f64(r.min_hw_abs_eig),
                 fmt_f64(r.hk_trace),
+                fmt_f64(r.hk_trace_no_spin),
                 fmt_f64(r.delta_hk_trace),
+                fmt_f64(r.delta_spin_hk_trace),
             )
         })
         .collect();
@@ -4038,7 +4205,7 @@ fn main() {
         exact_rapidity_err, d4_wave_aniso, z3_wave_aniso);
 
     let full_json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1LiveSl2cEprl\": {{\n    \"gamma\": {},\n    \"max3jOrthErr\": {},\n    \"bePentagonErr\": {},\n    \"boostR0Err\": {},\n    \"boostGammaConjErr\": {},\n    \"boostGroupLawErr\": {},\n    \"faceKernelBoostErr\": {},\n    \"b4GammaConjErr\": {},\n    \"b4RmaxConvErr\": {},\n    \"exactRapidityErr\": {},\n    \"k5VertexRows\": [{}],\n    \"bdfghLorentzian\": {},\n    \"bdfghVectorGeometry\": {},\n    \"bdfghNonClosure\": {}\n  }},\n  \"part2WaveZoneBssn\": {{\n    \"d4Plus\": {},\n    \"d4Cross\": {},\n    \"z3Plus\": {},\n    \"z3Cross\": {},\n    \"d4SphericalControl\": {},\n    \"d4WaveAnisotropy\": {},\n    \"z3WaveAnisotropy\": {}\n  }},\n  \"part3CurvedD4Overlap\": {{\n    \"l\": {},\n    \"nSites\": {},\n    \"hilbertDim\": {},\n    \"m0\": {},\n    \"tHk\": {},\n    \"rows\": [{}],\n    \"slopeDeltaHkVsIntR\": {},\n    \"interceptAtZero\": {},\n    \"r2Linearity\": {}\n  }}\n}}\n",
+        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1LiveSl2cEprl\": {{\n    \"gamma\": {},\n    \"max3jOrthErr\": {},\n    \"bePentagonErr\": {},\n    \"boostR0Err\": {},\n    \"boostGammaConjErr\": {},\n    \"boostGroupLawErr\": {},\n    \"faceKernelBoostErr\": {},\n    \"b4GammaConjErr\": {},\n    \"b4RmaxConvErr\": {},\n    \"exactRapidityErr\": {},\n    \"k5VertexRows\": [{}],\n    \"bdfghLorentzian\": {},\n    \"bdfghVectorGeometry\": {},\n    \"bdfghNonClosure\": {}\n  }},\n  \"part2WaveZoneBssn\": {{\n    \"d4Plus\": {},\n    \"d4Cross\": {},\n    \"z3Plus\": {},\n    \"z3Cross\": {},\n    \"d4SphericalControl\": {},\n    \"d4WaveAnisotropy\": {},\n    \"z3WaveAnisotropy\": {}\n  }},\n  \"part3CurvedD4Overlap\": {{\n    \"l\": {},\n    \"nSites\": {},\n    \"hilbertDim\": {},\n    \"m0\": {},\n    \"tHk\": {},\n    \"rows\": [{}],\n    \"slopeDeltaHkVsIntR\": {},\n    \"interceptAtZero\": {},\n    \"r2Linearity\": {},\n    \"spinSlope\": {},\n    \"spinIntercept\": {},\n    \"spinR2\": {}\n  }}\n}}\n",
         mode,
         fmt_f64(elapsed_ms),
         fmt_f64(gamma_eprl),
@@ -4071,6 +4238,9 @@ fn main() {
         fmt_f64(p3.slope_delta_hk_vs_int_r),
         fmt_f64(p3.intercept_at_zero),
         fmt_f64(p3.r2_linearity),
+        fmt_f64(p3.spin_slope),
+        fmt_f64(p3.spin_intercept),
+        fmt_f64(p3.spin_r2),
     );
 
     if let Some(path) = out_path {
@@ -4141,10 +4311,12 @@ mod tests {
     fn test_curved_d4_overlap_gw_and_unitarity() {
         let rep = run_curved_d4_overlap_suite(&[0.0, 0.05, 0.10]);
         assert!(rep.rows[0].delta_hk_trace.abs() < 1e-14);
+        assert!(rep.rows[0].delta_spin_hk_trace.abs() < 1e-14);
         assert!(rep.rows[2].max_link_unitarity_err < 1e-14);
         assert!(rep.rows[2].max_plaquette_holonomy_norm > 0.1);
         assert!(rep.rows[2].max_hw_hermiticity_err < 1e-14);
         assert!(rep.rows[2].max_gw_err < 1e-13);
         assert!(rep.r2_linearity > 0.999);
+        assert!(rep.spin_r2 > 0.999 && rep.spin_slope.abs() > 1e-3);
     }
 }

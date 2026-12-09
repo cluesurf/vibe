@@ -39,6 +39,7 @@ import {
   phi1BhatiaDavisL4OnZIv,
   quatNormSq,
   quatRandomHaar,
+  runWilsonFlowRk3ParityCheck,
   wilsonFlowRk3StepSu2,
 } from '../../code/physics/ym-window-compression-and-curved-abg-balaban'
 import {
@@ -57,6 +58,10 @@ const RUST_DIR = path.join(ROOT, 'code/compute/physics/ym-window-curved-abg-rust
 const JSON_PATH = path.join(RUST_DIR, ALLOW_SMOKE ? 'results-smoke.json' : 'results-full.json')
 const LEAN_PATH = path.join(ROOT, 'code/proof/Vibe/YMWindowCompressionAndCurvedABgBalaban.lean')
 const RUST_SRC_PATH = path.join(RUST_DIR, 'src/main.rs')
+const RUST_SU3_IV_PATH = path.join(RUST_DIR, 'src/su3_iv.rs')
+const TS_ENGINE_PATH = path.join(ROOT, 'code/physics/ym-window-compression-and-curved-abg-balaban.ts')
+const SMOKE_JSON_PATH = path.join(RUST_DIR, 'results-smoke.json')
+const FULL_JSON_PATH = path.join(RUST_DIR, 'results-full.json')
 const CARGO_PATH = path.join(RUST_DIR, 'Cargo.toml')
 const NOTE_PATH = path.join(ROOT, 'note/ym-window-compression-and-curved-abg-balaban.md')
 
@@ -110,6 +115,7 @@ interface RustSu3Ml {
 interface RustBzCert {
   bz_domain: string
   gauge_fixing: string
+  ir_regulator: string
   certified: boolean
   b4_symmetry_order: number
   gamma_blocking: number
@@ -136,6 +142,7 @@ interface RustCurvedPt {
 }
 
 interface RustLiveL4 {
+  operator_kind: string
   n_colors: number
   lattice_l: number
   n_sites: number
@@ -145,6 +152,9 @@ interface RustLiveL4 {
   max_link_norm_k: number
   max_plaq_f_norm: number
   hessian_fd_rel_err: number
+  sym_rel_err: number
+  lanczos_steps: number
+  ritz_res: number
   uniform_floor_lo: number
   live_min_eig_est: number
   live_exceeds_uniform_floor: boolean
@@ -185,6 +195,8 @@ interface RustFlowPoint {
   plaq_err: number
   hot_cold_sigma: number
   tau_int_plaq: number
+  n_flow_meas: number
+  tau_int_phi: number
   flow_monotone_violations: number
   c_ref: number
   t0: number
@@ -290,8 +302,12 @@ interface RustOutput {
     continuous_bz_feynman_g16: RustBzCert
     curved_abg_uniform_su2_sweep: RustCurvedPt[]
     curved_abg_uniform_su3_sweep: RustCurvedPt[]
+    live_l4_flat_su2: RustLiveL4
+    live_l4_flat_su3: RustLiveL4
     live_l4_curved_abg_su2: RustLiveL4
     live_l4_curved_abg_su3: RustLiveL4
+    live_l4_qbox_companion_su2_flat: RustLiveL4
+    live_l4_qbox_companion_su2_curved: RustLiveL4
     duhamel_f1_su2_samples: RustDuhamelSample[]
     duhamel_f1_su3_samples: RustDuhamelSample[]
     su2_uv_bz200_10pct: RustUvPoint
@@ -309,12 +325,20 @@ interface RustOutput {
   }
   part3_wilson_flow_step_scaling: {
     torus_family: string
+    flow_time_continuum_scale_factor: number
     flow_dt: number
     flow_steps: number
     c_ref: number
     c_l_step_ratio: number
     total_flow_monotone_violations: number
     max_hot_cold_sigma: number
+    wilson_flow_rk3_parity_check: {
+      lattice_l: number
+      dt: number
+      steps: number
+      e_trace: number[]
+      link0_after: number[]
+    }
     scaling_points: RustFlowPoint[]
     two_loop_step_scaling: {
       n_colors: number
@@ -322,8 +346,11 @@ interface RustOutput {
       b1_exact: number
       beta_fine_l8: number
       phi_target_l8: number
+      phi_target_l8_err: number
       beta_coarse_l4_matched: number
+      beta_coarse_l4_matched_err: number
       delta_beta_live_l4_from_l8: number
+      delta_beta_live_l4_from_l8_err: number
       delta_beta_1loop_d4: number
       delta_beta_2loop_d4: number
       sign_matches_asymptotic_freedom: boolean
@@ -358,6 +385,8 @@ async function main(): Promise<void> {
   check('tier_b.wilson_flow_monotone', data.epistemic_boundaries.live_l6_l8_wilson_flow_step_scaling_monotone === true)
 
   const rustSrc = fs.readFileSync(RUST_SRC_PATH, 'utf8')
+  const rustSu3IvSrc = fs.readFileSync(RUST_SU3_IV_PATH, 'utf8')
+  const tsEngineSrc = fs.readFileSync(TS_ENGINE_PATH, 'utf8')
   const cargoSrc = fs.readFileSync(CARGO_PATH, 'utf8')
   const leanSrc = fs.readFileSync(LEAN_PATH, 'utf8')
   check('rust.forbid_unsafe', rustSrc.includes('#![forbid(unsafe_code)]'))
@@ -369,7 +398,12 @@ async function main(): Promise<void> {
   check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustCodeOnly))
   check('rust.zero_deps', !/\[dependencies\]\s*\n\s*[a-zA-Z]/.test(cargoSrc))
   check('lean.module_line1', leanSrc.startsWith('module\n'))
-  check('lean.no_sorry_axiom', !/\bsorry\b|\badmit\b|\baxiom\b|\bopaque\b|\bnative_decide\b|\bopen Classical\b/.test(leanSrc))
+  check(
+    'lean.no_sorry_axiom_lemma_unsafe',
+    !/\bsorry\b|\badmit\b|\baxiom\b|\bopaque\b|\bnative_decide\b|\bopen Classical\b|\blemma\b|\bunsafe\b|\bimplemented_by\b/.test(
+      leanSrc,
+    ),
+  )
   check('lean.no_blanket_mathlib', !/^\s*(public\s+)?import Mathlib\s*$/m.test(leanSrc))
   const leanLines = leanSrc.split('\n')
   const docCloseIdx = leanLines.findIndex((l) => l.trim() === '-/')
@@ -377,7 +411,15 @@ async function main(): Promise<void> {
   check('lean.has_scope_and_does_not_prove', leanSrc.includes('Scope:') && leanSrc.includes('Does not prove:'))
   const thmMatches = leanSrc.match(/^theorem thm_ymwc_/gm) ?? []
   check('lean.five_headline_theorems', thmMatches.length === 5, `found ${thmMatches.length}`)
-  check('hygiene.no_private_literals', !/\/Users\/|\.worktree\/|note\/project\/|mac-mini|MacBook/.test(leanSrc + rustSrc))
+  const privateRe = /\/Users\/|\.worktree\/|note\/project\/|mac-mini|MacBook/
+  check('hygiene.no_private_literals_code', !privateRe.test(leanSrc + rustSrc + rustSu3IvSrc + tsEngineSrc))
+  check('hygiene.no_private_literals_json', !privateRe.test(raw))
+  if (fs.existsSync(SMOKE_JSON_PATH)) {
+    check('hygiene.no_private_literals_smoke', !privateRe.test(fs.readFileSync(SMOKE_JSON_PATH, 'utf8')))
+  }
+  if (fs.existsSync(FULL_JSON_PATH)) {
+    check('hygiene.no_private_literals_full', !privateRe.test(fs.readFileSync(FULL_JSON_PATH, 'utf8')))
+  }
 
   // ===============================================================================================
   // GATE 2: PART 1 — CHARACTER-EXPANSION KP + S^3 4TH MOMENT + SIMULTANEOUS-Z SU(2)/SU(3) PARITY
@@ -464,6 +506,7 @@ async function main(): Promise<void> {
   ] as const) {
     check(`p2.bz.${tag}.certified`, bz.certified && bz.min_iv_pivot_lo > 0 && bz.b4_symmetry_order === 384)
     check(`p2.bz.${tag}.gauge_local`, bz.gauge_fixing === 'local_feynman_d0_d0star')
+    check(`p2.bz.${tag}.ir_regulator`, bz.ir_regulator === 'local_covariant_2step_heat_kernel_s4')
     for (const lCheck of [4, 8]) {
       const tsDisc = certifyDiscreteD4FeynmanBzIv(lCheck, bz.gamma_blocking, bz.alpha_feyn, bz.c_inf_zero_iv)
       const rDisc = bz.discrete_volumes_checked.find((d) => d.l === lCheck)
@@ -480,6 +523,9 @@ async function main(): Promise<void> {
       p2.continuous_bz_feynman_g8.alpha_feyn,
       rPt.delta_bg,
     )
+    if (rPt.delta_bg === 0) {
+      check('p2.curved.su2.d0_exact_zero', rPt.eta_link_ub === 0 && rPt.delta_w_ub === 0 && rPt.delta_f_ub === 0)
+    }
     assertClose(`p2.curved.su2.d${rPt.delta_bg}.exact`, tsPt.cInfCurvedExactLo, rPt.c_inf_curved_exact_lo, 1e-9)
     assertClose(`p2.curved.su2.d${rPt.delta_bg}.weyl`, tsPt.cInfCurvedWeylLo, rPt.c_inf_curved_weyl_lo, 1e-9)
     assertClose(`p2.curved.su2.d${rPt.delta_bg}.ccov`, tsPt.cCovLinear, rPt.c_cov_linear, 1e-9)
@@ -493,20 +539,55 @@ async function main(): Promise<void> {
       p2.continuous_bz_feynman_g8.alpha_feyn,
       rPt.delta_bg,
     )
+    if (rPt.delta_bg === 0) {
+      check('p2.curved.su3.d0_exact_zero', rPt.eta_link_ub === 0 && rPt.delta_w_ub === 0 && rPt.delta_f_ub === 0)
+    }
     assertClose(`p2.curved.su3.d${rPt.delta_bg}.exact`, tsPt.cInfCurvedExactLo, rPt.c_inf_curved_exact_lo, 1e-9)
     assertClose(`p2.curved.su3.d${rPt.delta_bg}.weyl`, tsPt.cInfCurvedWeylLo, rPt.c_inf_curved_weyl_lo, 1e-9)
   }
-  check('p2.live_l4.su2', p2.live_l4_curved_abg_su2.live_exceeds_uniform_floor && p2.live_l4_curved_abg_su2.hessian_fd_rel_err < 1e-7 && p2.live_l4_curved_abg_su2.dim_hessian === 4608)
-  check('p2.live_l4.su3', p2.live_l4_curved_abg_su3.live_exceeds_uniform_floor && p2.live_l4_curved_abg_su3.hessian_fd_rel_err < 1e-7 && p2.live_l4_curved_abg_su3.dim_hessian === 12288)
+  for (const [tag, x, expDim] of [
+    ['flat_su2', p2.live_l4_flat_su2, 4608],
+    ['flat_su3', p2.live_l4_flat_su3, 12288],
+    ['curved_su2', p2.live_l4_curved_abg_su2, 4608],
+    ['curved_su3', p2.live_l4_curved_abg_su3, 12288],
+  ] as const) {
+    check(
+      `p2.live_l4.${tag}`,
+      x.operator_kind === 'unified_local_covariant_s4_feynman' &&
+        x.live_exceeds_uniform_floor &&
+        x.hessian_fd_rel_err < 1e-7 &&
+        x.sym_rel_err < 1e-12 &&
+        x.ritz_res < 1e-6 &&
+        x.dim_hessian === expDim,
+    )
+  }
+  assertClose('p2.live_l4.flat_su2_exact_bz', p2.live_l4_flat_su2.live_min_eig_est, 2.74856717, 1e-6)
+  assertClose('p2.live_l4.flat_su3_exact_bz', p2.live_l4_flat_su3.live_min_eig_est, 2.74856717, 1e-6)
+  check(
+    'p2.live_l4.qbox_flat_companion',
+    p2.live_l4_qbox_companion_su2_flat.operator_kind === 'companion_qbox_8site_coarse_block' &&
+      p2.live_l4_qbox_companion_su2_flat.ritz_res < 1e-6 &&
+      p2.live_l4_qbox_companion_su2_flat.live_min_eig_est > 2.0,
+  )
+  check(
+    'p2.live_l4.qbox_curved_companion',
+    p2.live_l4_qbox_companion_su2_curved.operator_kind === 'companion_qbox_8site_coarse_block' &&
+      p2.live_l4_qbox_companion_su2_curved.ritz_res < 1e-6 &&
+      p2.live_l4_qbox_companion_su2_curved.live_min_eig_est > 2.0,
+  )
 
   const tsDuh2 = auditDuhamelF1Samples(2)
   const tsDuh3 = auditDuhamelF1Samples(3)
   for (let i = 0; i < tsDuh2.length; i++) {
-    assertClose(`p2.duhamel.su2.${i}.lhs3`, tsDuh2[i]!.threeFactorLhs, p2.duhamel_f1_su2_samples[i]!.three_factor_lhs, 1e-9)
-    assertClose(`p2.duhamel.su2.${i}.rhs3`, tsDuh2[i]!.threeFactorRhs, p2.duhamel_f1_su2_samples[i]!.three_factor_rhs, 1e-9)
+    assertClose(`p2.duhamel.su2.${i}.lhs2`, tsDuh2[i]!.twoFactorLhs, p2.duhamel_f1_su2_samples[i]!.two_factor_lhs, 1e-12)
+    assertClose(`p2.duhamel.su2.${i}.rhs2`, tsDuh2[i]!.twoFactorRhs, p2.duhamel_f1_su2_samples[i]!.two_factor_rhs, 1e-12)
+    assertClose(`p2.duhamel.su2.${i}.lhs3`, tsDuh2[i]!.threeFactorLhs, p2.duhamel_f1_su2_samples[i]!.three_factor_lhs, 1e-12)
+    assertClose(`p2.duhamel.su2.${i}.rhs3`, tsDuh2[i]!.threeFactorRhs, p2.duhamel_f1_su2_samples[i]!.three_factor_rhs, 1e-12)
     check(`p2.duhamel.su2.${i}.holds`, tsDuh2[i]!.boundHolds)
-    assertClose(`p2.duhamel.su3.${i}.lhs3`, tsDuh3[i]!.threeFactorLhs, p2.duhamel_f1_su3_samples[i]!.three_factor_lhs, 1e-9)
-    assertClose(`p2.duhamel.su3.${i}.rhs3`, tsDuh3[i]!.threeFactorRhs, p2.duhamel_f1_su3_samples[i]!.three_factor_rhs, 1e-9)
+    assertClose(`p2.duhamel.su3.${i}.lhs2`, tsDuh3[i]!.twoFactorLhs, p2.duhamel_f1_su3_samples[i]!.two_factor_lhs, 1e-12)
+    assertClose(`p2.duhamel.su3.${i}.rhs2`, tsDuh3[i]!.twoFactorRhs, p2.duhamel_f1_su3_samples[i]!.two_factor_rhs, 1e-12)
+    assertClose(`p2.duhamel.su3.${i}.lhs3`, tsDuh3[i]!.threeFactorLhs, p2.duhamel_f1_su3_samples[i]!.three_factor_lhs, 1e-12)
+    assertClose(`p2.duhamel.su3.${i}.rhs3`, tsDuh3[i]!.threeFactorRhs, p2.duhamel_f1_su3_samples[i]!.three_factor_rhs, 1e-12)
     check(`p2.duhamel.su3.${i}.holds`, tsDuh3[i]!.boundHolds)
   }
 
@@ -556,8 +637,24 @@ async function main(): Promise<void> {
   }
 
   const p3 = data.part3_wilson_flow_step_scaling
+  assertClose('p3.flow_time_scale_2_3', p3.flow_time_continuum_scale_factor, 2 / 3, 1e-12)
+  const rRk3 = p3.wilson_flow_rk3_parity_check
+  const tsRk3 = runWilsonFlowRk3ParityCheck(t4, rRk3.dt, rRk3.steps)
+  check('p3.rk3_parity_len', tsRk3.eTrace.length === rRk3.e_trace.length && rRk3.link0_after.length === 4)
+  for (let s = 0; s < tsRk3.eTrace.length; s++) {
+    assertClose(`p3.rk3_parity.e_${s}`, tsRk3.eTrace[s]!, rRk3.e_trace[s]!, 1e-12)
+  }
+  for (let c = 0; c < 4; c++) {
+    assertClose(`p3.rk3_parity.link0_${c}`, tsRk3.link0After[c]!, rRk3.link0_after[c]!, 1e-12)
+  }
   check('p3.rust_zero_violations', p3.total_flow_monotone_violations === 0)
   check('p3.rust_thermalized', p3.max_hot_cold_sigma <= 3.0, `max_hc_sigma=${p3.max_hot_cold_sigma}`)
+  for (const pt of p3.scaling_points) {
+    check(
+      `p3.autocorr_L${pt.lattice_l}_b${pt.beta}`,
+      pt.tau_int_phi >= 0.5 && pt.phi_gf_err > 0 && pt.t0_err > 0 && pt.n_flow_meas >= 8,
+    )
+  }
   const l4Pts = p3.scaling_points.filter((p) => p.lattice_l === 4)
   const l6Pts = p3.scaling_points.filter((p) => p.lattice_l === 6)
   const l8Pts = p3.scaling_points.filter((p) => p.lattice_l === 8)
@@ -568,6 +665,10 @@ async function main(): Promise<void> {
   check('p3.l8_t0_monotone', l8Pts[l8Pts.length - 1]!.t0 > l8Pts[0]!.t0)
 
   const ss = p3.two_loop_step_scaling
+  check(
+    'p3.ss.err_propagated',
+    ss.phi_target_l8_err > 0 && ss.beta_coarse_l4_matched_err > 0 && ss.delta_beta_live_l4_from_l8_err > 0,
+  )
   const tsSs = computeTwoLoopStepScalingFormula(ss.n_colors, ss.beta_fine_l8)
   assertClose('p3.ss.b0', tsSs.b0Exact, ss.b0_exact, 1e-9)
   assertClose('p3.ss.b1', tsSs.b1Exact, ss.b1_exact, 1e-9)

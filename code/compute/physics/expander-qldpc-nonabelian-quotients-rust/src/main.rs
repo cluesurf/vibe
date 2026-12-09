@@ -375,7 +375,72 @@ fn build_paley37_graph() -> Vec<Vec<usize>> {
         .collect()
 }
 
-fn analyze_18reg_graph(adj: &[Vec<usize>], iters: usize) -> (bool, bool, f64) {
+fn tridiag_ql(d: &mut [f64], e: &mut [f64], z: &mut [Vec<f64>]) {
+    let n = d.len();
+    if n <= 1 {
+        return;
+    }
+    e[n - 1] = 0.0;
+    for l in 0..n {
+        let mut iter = 0usize;
+        loop {
+            let mut m = l;
+            while m + 1 < n {
+                let dd = d[m].abs() + d[m + 1].abs();
+                if e[m].abs() <= 1e-15 * dd {
+                    break;
+                }
+                m += 1;
+            }
+            if m == l {
+                break;
+            }
+            iter += 1;
+            if iter > 60 {
+                break;
+            }
+            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
+            let mut r = g.hypot(1.0);
+            g = d[m] - d[l] + e[l] / (g + if g >= 0.0 { r } else { -r });
+            let mut s = 1.0;
+            let mut c = 1.0;
+            let mut p = 0.0;
+            let mut broke_zero = false;
+            for i in (l..m).rev() {
+                let f = s * e[i];
+                let b = c * e[i];
+                r = f.hypot(g);
+                e[i + 1] = r;
+                if r == 0.0 {
+                    d[i + 1] -= p;
+                    e[m] = 0.0;
+                    broke_zero = true;
+                    break;
+                }
+                s = f / r;
+                c = g / r;
+                g = d[i + 1] - p;
+                let t = (d[i] - g) * s + 2.0 * c * b;
+                p = s * t;
+                d[i + 1] = g + p;
+                g = c * t - b;
+                for zk in z.iter_mut() {
+                    let fk = zk[i + 1];
+                    zk[i + 1] = s * zk[i] + c * fk;
+                    zk[i] = c * zk[i] - s * fk;
+                }
+            }
+            if broke_zero {
+                continue;
+            }
+            d[l] -= p;
+            e[l] = g;
+            e[m] = 0.0;
+        }
+    }
+}
+
+fn analyze_18reg_graph(adj: &[Vec<usize>], max_lanczos: usize) -> (bool, bool, f64, f64, f64) {
     let n = adj.len();
     let mut simple_sym = true;
     for (u, row) in adj.iter().enumerate() {
@@ -392,84 +457,191 @@ fn analyze_18reg_graph(adj: &[Vec<usize>], iters: usize) -> (bool, bool, f64) {
             }
         }
     }
-    // BFS bipartiteness check
+    // Multi-component BFS connectivity and bipartiteness check
     let mut color = vec![-1i8; n];
-    color[0] = 0;
-    let mut queue = VecDeque::new();
-    queue.push_back(0usize);
     let mut bipartite = true;
-    while let Some(u) = queue.pop_front() {
-        for &v in &adj[u] {
-            if color[v] == -1 {
-                color[v] = 1 - color[u];
-                queue.push_back(v);
-            } else if color[v] == color[u] {
-                bipartite = false;
+    let mut components = 0usize;
+    let mut queue = VecDeque::new();
+    for start in 0..n {
+        if color[start] != -1 {
+            continue;
+        }
+        components += 1;
+        color[start] = 0;
+        queue.push_back(start);
+        while let Some(u) = queue.pop_front() {
+            for &v in &adj[u] {
+                if color[v] == -1 {
+                    color[v] = 1 - color[u];
+                    queue.push_back(v);
+                } else if color[v] == color[u] {
+                    bipartite = false;
+                }
             }
         }
     }
-    // Deterministic power iteration on A^2 orthogonalized against trivial eigenspace(s)
-    let mut vec = vec![0.0f64; n];
-    for (i, slot) in vec.iter_mut().enumerate() {
-        let h = ((i as u32).wrapping_mul(2654435761)) as f64 / 4294967296.0;
-        *slot = h - 0.5;
-    }
-    let orth = |v: &mut [f64]| {
+    let connected = components == 1;
+    let deflate_bipartite = connected && bipartite;
+
+    let project_triv = |v: &mut [f64]| {
         let mut s1 = 0.0;
         let mut s2 = 0.0;
         for i in 0..n {
             s1 += v[i];
-            if bipartite {
+            if deflate_bipartite {
                 s2 += if color[i] == 1 { -v[i] } else { v[i] };
             }
         }
         s1 /= n as f64;
         s2 /= n as f64;
-        let mut norm = 0.0;
         for i in 0..n {
             v[i] -= s1;
-            if bipartite {
+            if deflate_bipartite {
                 v[i] -= if color[i] == 1 { -s2 } else { s2 };
             }
-            norm += v[i] * v[i];
-        }
-        let inv_n = 1.0 / norm.sqrt();
-        for x in v.iter_mut() {
-            *x *= inv_n;
         }
     };
-    orth(&mut vec);
-    let mut tmp = vec![0.0f64; n];
-    let mut out = vec![0.0f64; n];
-    let mut lam2 = 0.0;
-    for _ in 0..iters {
-        for u in 0..n {
-            let mut s = 0.0;
-            for &v in &adj[u] {
-                s += vec[v];
-            }
-            tmp[u] = s;
-        }
-        for u in 0..n {
-            let mut s = 0.0;
-            for &v in &adj[u] {
-                s += tmp[v];
-            }
-            out[u] = s;
-        }
-        orth(&mut out);
-        let mut num = 0.0;
-        for u in 0..n {
-            let mut s = 0.0;
-            for &v in &adj[u] {
-                s += out[v];
-            }
-            num += s * s;
-        }
-        lam2 = num.sqrt();
-        vec.copy_from_slice(&out);
+
+    let triv_dim = if deflate_bipartite { 2 } else { 1 };
+    let m_cap = (n.saturating_sub(triv_dim)).min(max_lanczos).max(1);
+
+    let mut q0 = vec![0.0f64; n];
+    for (i, slot) in q0.iter_mut().enumerate() {
+        let h = ((i as u32).wrapping_mul(2654435761)) as f64 / 4294967296.0;
+        *slot = h - 0.5;
     }
-    (simple_sym, bipartite, lam2)
+    project_triv(&mut q0);
+    let n0 = q0.iter().map(|&x| x * x).sum::<f64>().sqrt();
+    for x in &mut q0 {
+        *x /= n0;
+    }
+
+    let mut best_v = q0.clone();
+    let mut lam2_computed = 0.0;
+    let mut r_norm = f64::INFINITY;
+
+    for _restart in 0..3 {
+        let mut qs: Vec<Vec<f64>> = Vec::with_capacity(m_cap);
+        qs.push(best_v.clone());
+        let mut alpha: Vec<f64> = Vec::with_capacity(m_cap);
+        let mut beta: Vec<f64> = Vec::with_capacity(m_cap);
+        let mut w = vec![0.0f64; n];
+
+        for j in 0..m_cap {
+            for u in 0..n {
+                let mut s = 0.0;
+                for &v in &adj[u] {
+                    s += qs[j][v];
+                }
+                w[u] = s;
+            }
+            project_triv(&mut w);
+            let mut aj = 0.0;
+            for i in 0..n {
+                aj += qs[j][i] * w[i];
+            }
+            alpha.push(aj);
+            for i in 0..n {
+                w[i] -= aj * qs[j][i];
+            }
+            if j > 0 {
+                let bj_prev = beta[j - 1];
+                for i in 0..n {
+                    w[i] -= bj_prev * qs[j - 1][i];
+                }
+            }
+            // Two-pass full reorthogonalization against qs[0..=j] and trivial eigenspace
+            for _ in 0..2 {
+                for qk in &qs {
+                    let mut h = 0.0;
+                    for i in 0..n {
+                        h += qk[i] * w[i];
+                    }
+                    for i in 0..n {
+                        w[i] -= h * qk[i];
+                    }
+                }
+                project_triv(&mut w);
+            }
+            let bj = w.iter().map(|&x| x * x).sum::<f64>().sqrt();
+            beta.push(bj);
+            if bj < 1e-13 {
+                break;
+            }
+            if j + 1 < m_cap {
+                let inv_b = 1.0 / bj;
+                let mut q_next = vec![0.0f64; n];
+                for i in 0..n {
+                    q_next[i] = w[i] * inv_b;
+                }
+                qs.push(q_next);
+            }
+        }
+
+        let m = alpha.len();
+        let mut d = alpha;
+        let mut e = beta;
+        let mut z = vec![vec![0.0f64; m]; m];
+        for i in 0..m {
+            z[i][i] = 1.0;
+        }
+        tridiag_ql(&mut d, &mut e, &mut z);
+
+        let mut k_best = 0usize;
+        for k in 1..m {
+            if d[k].abs() > d[k_best].abs() {
+                k_best = k;
+            }
+        }
+
+        best_v.fill(0.0);
+        for j in 0..m {
+            let coeff = z[j][k_best];
+            for i in 0..n {
+                best_v[i] += coeff * qs[j][i];
+            }
+        }
+        project_triv(&mut best_v);
+        let vn = best_v.iter().map(|&x| x * x).sum::<f64>().sqrt();
+        for x in &mut best_v {
+            *x /= vn;
+        }
+
+        // Exact Rayleigh quotient and residual on A^2
+        let mut u1 = vec![0.0f64; n];
+        for u in 0..n {
+            let mut s = 0.0;
+            for &v in &adj[u] {
+                s += best_v[v];
+            }
+            u1[u] = s;
+        }
+        let mut u2 = vec![0.0f64; n];
+        for u in 0..n {
+            let mut s = 0.0;
+            for &v in &adj[u] {
+                s += u1[v];
+            }
+            u2[u] = s;
+        }
+        let mut mu = 0.0;
+        for i in 0..n {
+            mu += best_v[i] * u2[i];
+        }
+        let mut r2 = 0.0;
+        for i in 0..n {
+            let diff = u2[i] - mu * best_v[i];
+            r2 += diff * diff;
+        }
+        r_norm = r2.sqrt();
+        lam2_computed = mu.max(0.0).sqrt();
+        if r_norm < 1e-10 {
+            break;
+        }
+    }
+
+    let lam2_upper = (lam2_computed * lam2_computed + r_norm).max(0.0).sqrt();
+    (simple_sym, bipartite, lam2_computed, r_norm, lam2_upper)
 }
 
 struct ExpanderRungReport {
@@ -482,6 +654,8 @@ struct ExpanderRungReport {
     bipartite: bool,
     simple_and_symmetric: bool,
     lambda2_computed: f64,
+    lambda2_residual: f64,
+    lambda2_upper: f64,
     satisfies_ramanujan: bool,
     margin_delta0_minus_lam2: f64,
     m_trits: usize,
@@ -492,6 +666,7 @@ struct ExpanderRungReport {
     classical_rate: f64,
     sipser_spielman_delta_cl: f64,
     d_cl_lower_bound: usize,
+    d_cl_ramanujan_unconditional: usize,
     surpasses_ceiling_17: bool,
     n_data_4d_upper: u64,
     k_logical_4d_lower: u64,
@@ -517,6 +692,7 @@ struct ExpanderTowerReport {
     mackay_davey_ceiling_v217: usize,
     all_rungs_surpass_ceiling: bool,
     max_certified_d_cl: usize,
+    max_certified_d_cl_ramanujan_unconditional: usize,
     log_dist_vs_log_n_slope: f64,
     rungs: Vec<ExpanderRungReport>,
 }
@@ -554,7 +730,7 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
     let asymptotic_rate_4d_floor = 1.0 / 401.0;
     let asymptotic_dist_4d_coeff = 9.0 * asymptotic_delta_cl / 401.0f64.sqrt();
 
-    let power_iters = if smoke { 45 } else { 70 };
+    let max_lanczos = if smoke { 56 } else { 64 };
     let specs: Vec<(&str, &str, i64, Vec<Vec<usize>>, bool)> = vec![
         ("k19", "complete", 0, build_k19_graph(), true),
         ("paley37", "paley", 37, build_paley37_graph(), true),
@@ -571,9 +747,10 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
     for (name, family, prime_q, adj, do_exact_rank) in specs {
         let n_verts = adj.len();
         let num_edges = n_verts * 9;
-        let (simple_and_symmetric, bipartite, lam2) = analyze_18reg_graph(&adj, power_iters);
-        let satisfies_ramanujan = lam2 <= ramanujan_cap + 1e-6;
-        let margin = 9.0 - lam2;
+        let (simple_and_symmetric, bipartite, lam2, lam2_res, lam2_upper) =
+            analyze_18reg_graph(&adj, max_lanczos);
+        let satisfies_ramanujan = lam2_upper <= ramanujan_cap + 1e-6;
+        let margin = 9.0 - lam2_upper;
         let m_trits = num_edges * 3;
         let r0_raw_trits = n_verts * 24;
         let r0_effective_trits = if do_exact_rank {
@@ -583,8 +760,10 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
         };
         let k_cl_lower = m_trits - r0_effective_trits;
         let classical_rate = (k_cl_lower as f64) / (m_trits as f64);
-        let ss_delta_cl = (9.0 - lam2) / (6.0 * (18.0 - lam2));
-        let d_cl_lower_bound = ((m_trits as f64) * ss_delta_cl).ceil() as usize;
+        let ss_delta_cl = (9.0 - lam2_upper) / (6.0 * (18.0 - lam2_upper));
+        let d_cl_lower_bound = (((m_trits as f64) * ss_delta_cl) - 1e-12).ceil().max(0.0) as usize;
+        let d_cl_ramanujan_unconditional =
+            (((m_trits as f64) * asymptotic_delta_cl) - 1e-12).ceil().max(0.0) as usize;
         let n_data_4d_upper =
             (m_trits as u64) * (m_trits as u64) + 5 * (r0_effective_trits as u64) * (r0_effective_trits as u64);
         let k_logical_4d_lower = (k_cl_lower as u64) * (k_cl_lower as u64);
@@ -602,6 +781,8 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
             bipartite,
             simple_and_symmetric,
             lambda2_computed: lam2,
+            lambda2_residual: lam2_res,
+            lambda2_upper: lam2_upper,
             satisfies_ramanujan,
             margin_delta0_minus_lam2: margin,
             m_trits,
@@ -612,6 +793,7 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
             classical_rate,
             sipser_spielman_delta_cl: ss_delta_cl,
             d_cl_lower_bound,
+            d_cl_ramanujan_unconditional,
             surpasses_ceiling_17: d_cl_lower_bound > 17,
             n_data_4d_upper,
             k_logical_4d_lower,
@@ -621,6 +803,11 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
     }
     let all_rungs_surpass_ceiling = rungs.iter().all(|r| r.surpasses_ceiling_17);
     let max_certified_d_cl = rungs.iter().map(|r| r.d_cl_lower_bound).max().unwrap_or(0);
+    let max_certified_d_cl_ramanujan_unconditional = rungs
+        .iter()
+        .map(|r| r.d_cl_ramanujan_unconditional)
+        .max()
+        .unwrap_or(0);
     let log_dist_vs_log_n_slope = ols_slope(&xs, &ys);
 
     ExpanderTowerReport {
@@ -641,6 +828,7 @@ fn run_part1a_expander_tower(smoke: bool) -> ExpanderTowerReport {
         mackay_davey_ceiling_v217: 17,
         all_rungs_surpass_ceiling,
         max_certified_d_cl,
+        max_certified_d_cl_ramanujan_unconditional,
         log_dist_vs_log_n_slope,
         rungs,
     }
@@ -1659,7 +1847,7 @@ struct SingleShot4DReport {
 }
 
 fn run_part1b_single_shot(smoke: bool) -> SingleShot4DReport {
-    let trials = if smoke { 8 } else { 16 };
+    let trials = if smoke { 12 } else { 24 };
     let p_grid = [0.002, 0.005, 0.010, 0.020, 0.035];
 
     let b5 = build_complete_tanner_gf3(5, &[vec![1, 1, 1, 1]]);
@@ -2410,7 +2598,7 @@ fn cvm_potts3_schur(beta: f64, z: f64, n_sq: f64) -> f64 {
         (beta, eb / (eb + 2.0))
     } else {
         let mut lo = 0.0;
-        let mut hi = beta * 2.0 + 1.0;
+        let mut hi = (beta * 3.0).min(0.45);
         for _ in 0..80 {
             let mid = 0.5 * (lo + hi);
             let u_mid = sq_u(mid);
@@ -2473,7 +2661,9 @@ struct KikuchiCvmReport {
     ising_beta_u: f64,
     ising_beta_cvm: f64,
     potts3_beta_u: f64,
+    potts3_beta_bethe_spinodal: f64,
     potts3_beta_cvm: f64,
+    potts3_spinodal_shift: f64,
 }
 
 fn solve_kikuchi_cvm_3434() -> KikuchiCvmReport {
@@ -2492,10 +2682,11 @@ fn solve_kikuchi_cvm_3434() -> KikuchiCvmReport {
         if cvm_potts3_schur(mid, 24.0, 24.0) > 0.0 { plo = mid; } else { phi = mid; }
     }
     let potts3_beta_cvm = 0.5 * (plo + phi);
+    let potts3_beta_bethe_spinodal = (25.0f64 / 22.0).ln();
 
-    // Solve Potts-3 Bethe b=23 beta_u
+    // Solve Potts-3 Bethe b=23 ordered-branch uniqueness threshold beta_u
     let mut ulo = 0.05;
-    let mut uhi = (25.0f64 / 22.0).ln();
+    let mut uhi = potts3_beta_bethe_spinodal;
     for _ in 0..80 {
         let mid = 0.5 * (ulo + uhi);
         let w = mid.exp();
@@ -2518,7 +2709,9 @@ fn solve_kikuchi_cvm_3434() -> KikuchiCvmReport {
         ising_beta_u: (1.0f64 / 23.0).atanh(),
         ising_beta_cvm,
         potts3_beta_u: 0.5 * (ulo + uhi),
+        potts3_beta_bethe_spinodal,
         potts3_beta_cvm,
+        potts3_spinodal_shift: potts3_beta_cvm - potts3_beta_bethe_spinodal,
     }
 }
 
@@ -2532,13 +2725,70 @@ struct McPoint {
     err_binder_u4: f64,
     antipode_corr: f64,
     err_antipode_corr: f64,
+    tau_int: f64,
+    n_eff: f64,
+    hot_mean_abs_m: f64,
+    cold_mean_abs_m: f64,
+    hot_cold_sigma: f64,
 }
 
 fn mean_and_sem(vals: &[f64]) -> (f64, f64) {
+    if vals.is_empty() {
+        return (0.0, 0.0);
+    }
     let k = vals.len() as f64;
     let mu = vals.iter().sum::<f64>() / k;
-    let var = vals.iter().map(|&v| (v - mu) * (v - mu)).sum::<f64>() / (vals.len().saturating_sub(1).max(1) as f64);
+    if vals.len() < 2 {
+        return (mu, 0.0);
+    }
+    let var = vals.iter().map(|&v| (v - mu) * (v - mu)).sum::<f64>() / ((vals.len() - 1) as f64);
     (mu, (var / k).sqrt())
+}
+
+fn madras_sokal_tau_int(series_by_chain: &[Vec<f64>]) -> f64 {
+    let k_chains = series_by_chain.len();
+    if k_chains == 0 {
+        return 0.5;
+    }
+    let l = series_by_chain[0].len();
+    if l < 4 {
+        return 0.5;
+    }
+    let mut c0 = 0.0;
+    let mut means = Vec::with_capacity(k_chains);
+    for s in series_by_chain {
+        let mu = s.iter().sum::<f64>() / (l as f64);
+        means.push(mu);
+        let v = s.iter().map(|&x| (x - mu) * (x - mu)).sum::<f64>() / (l as f64);
+        c0 += v;
+    }
+    c0 /= k_chains as f64;
+    if c0 <= 1e-18 {
+        return 0.5;
+    }
+    let max_lag = l / 2;
+    let mut tau = 0.5;
+    for lag in 1..=max_lag {
+        let mut ck = 0.0;
+        for (ci, s) in series_by_chain.iter().enumerate() {
+            let mu = means[ci];
+            let mut sum = 0.0;
+            for t in 0..(l - lag) {
+                sum += (s[t] - mu) * (s[t + lag] - mu);
+            }
+            ck += sum / (l as f64);
+        }
+        ck /= k_chains as f64;
+        let rho = ck / c0;
+        if rho <= 0.0 {
+            break;
+        }
+        tau += rho;
+        if (lag as f64) >= 5.0 * tau {
+            break;
+        }
+    }
+    tau.max(0.5)
 }
 
 fn run_mc_sweep(
@@ -2574,6 +2824,7 @@ fn run_mc_sweep(
         let mut ch_chi = Vec::with_capacity(n_chains);
         let mut ch_u4 = Vec::with_capacity(n_chains);
         let mut ch_corr = Vec::with_capacity(n_chains);
+        let mut series_by_chain: Vec<Vec<f64>> = Vec::with_capacity(n_chains);
 
         for ch in 0..n_chains {
             let mut rng = DetRng::from_stream(BASE_SEED, stream_base + (bi as u64) * 41 + (ch as u64) * 7);
@@ -2589,6 +2840,7 @@ fn run_mc_sweep(
             let mut m2_sum = 0.0;
             let mut m4_sum = 0.0;
             let mut corr_sum = 0.0;
+            let mut m_series = Vec::with_capacity(meas_sweeps);
 
             for sw in 0..total {
                 if sw % metro_stride == 0 {
@@ -2684,6 +2936,7 @@ fn run_mc_sweep(
                             1.5 * ((same as f64) / (n as f64)) - 0.5,
                         )
                     };
+                    m_series.push(abs_m);
                     m1_sum += abs_m;
                     m2_sum += abs_m * abs_m;
                     m4_sum += abs_m * abs_m * abs_m * abs_m;
@@ -2706,11 +2959,24 @@ fn run_mc_sweep(
             ch_chi.push(chi);
             ch_u4.push(u4);
             ch_corr.push(corr_sum / mf);
+            series_by_chain.push(m_series);
         }
         let (mean_abs_m, err_abs_m) = mean_and_sem(&ch_m);
         let (susceptibility, err_susceptibility) = mean_and_sem(&ch_chi);
         let (binder_u4, err_binder_u4) = mean_and_sem(&ch_u4);
         let (antipode_corr, err_antipode_corr) = mean_and_sem(&ch_corr);
+        let tau_int = madras_sokal_tau_int(&series_by_chain);
+        let n_eff = ((n_chains * meas_sweeps) as f64) / (2.0 * tau_int);
+        let hot_vals: Vec<f64> = ch_m.iter().enumerate().filter(|(i, _)| i % 2 == 0).map(|(_, &v)| v).collect();
+        let cold_vals: Vec<f64> = ch_m.iter().enumerate().filter(|(i, _)| i % 2 == 1).map(|(_, &v)| v).collect();
+        let (hot_mean_abs_m, hot_sem) = mean_and_sem(&hot_vals);
+        let (cold_mean_abs_m, cold_sem) = mean_and_sem(&cold_vals);
+        let hc_err = (hot_sem * hot_sem + cold_sem * cold_sem).sqrt();
+        let hot_cold_sigma = if hc_err > 1e-12 {
+            (cold_mean_abs_m - hot_mean_abs_m).abs() / hc_err
+        } else {
+            0.0
+        };
         points.push(McPoint {
             beta,
             mean_abs_m,
@@ -2721,6 +2987,11 @@ fn run_mc_sweep(
             err_binder_u4,
             antipode_corr,
             err_antipode_corr,
+            tau_int,
+            n_eff,
+            hot_mean_abs_m,
+            cold_mean_abs_m,
+            hot_cold_sigma,
         });
     }
     points
@@ -2754,7 +3025,7 @@ fn serialize_mc_points(pts: &[McPoint]) -> String {
     for (i, pt) in pts.iter().enumerate() {
         if i > 0 { out.push(','); }
         out.push_str(&format!(
-            "{{\"beta\":{},\"meanAbsM\":{},\"errAbsM\":{},\"susceptibility\":{},\"errSusceptibility\":{},\"binderU4\":{},\"errBinderU4\":{},\"antipodeCorr\":{},\"errAntipodeCorr\":{}}}",
+            "{{\"beta\":{},\"meanAbsM\":{},\"errAbsM\":{},\"susceptibility\":{},\"errSusceptibility\":{},\"binderU4\":{},\"errBinderU4\":{},\"antipodeCorr\":{},\"errAntipodeCorr\":{},\"tauInt\":{},\"nEff\":{},\"hotMeanAbsM\":{},\"coldMeanAbsM\":{},\"hotColdSigma\":{}}}",
             fmt_f64(pt.beta),
             fmt_f64(pt.mean_abs_m),
             fmt_f64(pt.err_abs_m),
@@ -2764,6 +3035,11 @@ fn serialize_mc_points(pts: &[McPoint]) -> String {
             fmt_f64(pt.err_binder_u4),
             fmt_f64(pt.antipode_corr),
             fmt_f64(pt.err_antipode_corr),
+            fmt_f64(pt.tau_int),
+            fmt_f64(pt.n_eff),
+            fmt_f64(pt.hot_mean_abs_m),
+            fmt_f64(pt.cold_mean_abs_m),
+            fmt_f64(pt.hot_cold_sigma),
         ));
     }
     out.push(']');
@@ -2807,11 +3083,11 @@ fn run_suite(smoke: bool) -> String {
     let (m512_graph, m512_rep) = build_m512_control();
     let cvm = solve_kikuchi_cvm_3434();
 
-    let n_chains = if smoke { 4 } else { 6 };
-    let ising_therm = if smoke { 6 } else { 8 };
-    let ising_meas = if smoke { 6 } else { 8 };
-    let potts_therm = if smoke { 6 } else { 8 };
-    let potts_meas = if smoke { 6 } else { 8 };
+    let n_chains = 4usize;
+    let ising_therm = if smoke { 12 } else { 16 };
+    let ising_meas = if smoke { 12 } else { 20 };
+    let potts_therm = if smoke { 16 } else { 24 };
+    let potts_meas = if smoke { 12 } else { 20 };
     let wolff_per_sweep = 1usize;
     let metro_stride = 1usize;
 
@@ -2844,13 +3120,15 @@ fn run_suite(smoke: bool) -> String {
     for (i, r) in exp.rungs.iter().enumerate() {
         if i > 0 { exp_rungs_json.push(','); }
         exp_rungs_json.push_str(&format!(
-            "{{\"name\":\"{}\",\"family\":\"{}\",\"primeQ\":{},\"numVertices\":{},\"numEdges\":{},\"degree\":{},\"bipartite\":{},\"simpleAndSymmetric\":{},\"lambda2Computed\":{},\"satisfiesRamanujan\":{},\"marginDelta0MinusLam2\":{},\"mTrits\":{},\"r0RawTrits\":{},\"exactRankChecked\":{},\"r0EffectiveTrits\":{},\"kClLower\":{},\"classicalRate\":{},\"sipserSpielmanDeltaCl\":{},\"dClLowerBound\":{},\"surpassesCeiling17\":{},\"nData4DUpper\":{},\"kLogical4DLower\":{},\"rate4DLower\":{},\"distOverSqrtN4D\":{}}}",
+            "{{\"name\":\"{}\",\"family\":\"{}\",\"primeQ\":{},\"numVertices\":{},\"numEdges\":{},\"degree\":{},\"bipartite\":{},\"simpleAndSymmetric\":{},\"lambda2Computed\":{},\"lambda2Residual\":{},\"lambda2Upper\":{},\"satisfiesRamanujan\":{},\"marginDelta0MinusLam2\":{},\"mTrits\":{},\"r0RawTrits\":{},\"exactRankChecked\":{},\"r0EffectiveTrits\":{},\"kClLower\":{},\"classicalRate\":{},\"sipserSpielmanDeltaCl\":{},\"dClLowerBound\":{},\"dClRamanujanUnconditional\":{},\"surpassesCeiling17\":{},\"nData4DUpper\":{},\"kLogical4DLower\":{},\"rate4DLower\":{},\"distOverSqrtN4D\":{}}}",
             r.name, r.family, r.prime_q, r.num_vertices, r.num_edges, r.degree,
             r.bipartite, r.simple_and_symmetric, fmt_f64(r.lambda2_computed),
+            fmt_f64(r.lambda2_residual), fmt_f64(r.lambda2_upper),
             r.satisfies_ramanujan, fmt_f64(r.margin_delta0_minus_lam2),
             r.m_trits, r.r0_raw_trits, r.exact_rank_checked, r.r0_effective_trits,
             r.k_cl_lower, fmt_f64(r.classical_rate), fmt_f64(r.sipser_spielman_delta_cl),
-            r.d_cl_lower_bound, r.surpasses_ceiling_17, r.n_data_4d_upper, r.k_logical_4d_lower,
+            r.d_cl_lower_bound, r.d_cl_ramanujan_unconditional, r.surpasses_ceiling_17,
+            r.n_data_4d_upper, r.k_logical_4d_lower,
             fmt_f64(r.rate_4d_lower), fmt_f64(r.dist_over_sqrt_n_4d)
         ));
     }
@@ -2869,13 +3147,14 @@ fn run_suite(smoke: bool) -> String {
     );
 
     format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"expanderTower\": {{\"fieldOrder\":{},\"gf27UnitsVerified\":{},\"localCodeDelta\":{},\"localCodeK0\":{},\"localCodeDelta0\":{},\"gf3LocalCheckRows\":{},\"gf3LocalCols\":{},\"gf3LocalRank\":{},\"gf3LocalMaxRowWeight\":{},\"gf3LocalMaxColWeight\":{},\"ramanujanLambda2Cap\":{},\"asymptoticDeltaCl\":{},\"asymptoticRate4DFloor\":{},\"asymptoticDist4DCoeff\":{},\"mackayDaveyCeilingV217\":{},\"allRungsSurpassCeiling\":{},\"maxCertifiedDCl\":{},\"logDistVsLogNSlope\":{},\"rungs\":{}}},\n  \"singleShot4D\": {{\"trialsPerPoint\":{},\"rungs\":{},\"noMetaControl\":{},\"metaSuppressionRatioP010\":{}}},\n  \"nonAbelianQuotients\": {{\"g16384\":{{\"name\":\"m16384_nonabelian_3434\",\"order\":{},\"abelianQuotientOrder\":{},\"commutatorOrder\":{},\"isNonAbelian\":{},\"degree\":{},\"bipartite\":{},\"diameter\":{},\"involutionCount\":{},\"distinctGeneratorCount\":{},\"commutingPairsTotal\":{},\"commutingRidgePairs\":{},\"nonCommutingNonRidgePairs\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"ridgeLabeled4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"squaresPerVertexNSq\":{},\"totalSquares\":{},\"uniqueDist2Neighbors\":{},\"b2BallSize\":{},\"injectivityRadius\":{},\"exactB2Isomorphism\":{},\"bfsShells\":{},\"maxNontrivEigAbs\":{},\"spectralGap\":{},\"allVerticesVerified\":{}}},\"o5Mod5Witness\":{{\"name\":\"o5_f5_lorentz_3434\",\"fieldModulus\":{},\"orthogonalityVerified\":{},\"involutionCount\":{},\"distinctGeneratorCount\":{},\"commutingPairsTotal\":{},\"commutingRidgePairs\":{},\"nonCommutingNonRidgePairs\":{},\"triangles\":{},\"uniqueDist2Neighbors\":{},\"spurious4Cycles\":{},\"exactB2Isomorphism\":{}}},\"m512AbelianControl\":{{\"name\":\"m512_abelian_control\",\"order\":{},\"isNonAbelian\":{},\"degree\":{},\"diameter\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"ridgeLabeled4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"uniqueDist2Neighbors\":{},\"injectivityRadius\":{},\"maxNontrivEigAbs\":{},\"spectralGap\":{}}}}},\n  \"kikuchiCvm3434\": {{\"nSq\":{},\"mobiusSq\":{},\"mobiusEdge\":{},\"mobiusVertex\":{},\"isingBetaU\":{},\"isingBetaCvm\":{},\"potts3BetaU\":{},\"potts3BetaCvm\":{}}},\n  \"monteCarlo\": {{\"chains\":{},\"isingThermSweeps\":{},\"isingMeasSweeps\":{},\"pottsThermSweeps\":{},\"pottsMeasSweeps\":{},\"wolffPerSweep\":{},\"metroStride\":{},\"m16384Ising\":{},\"m512Ising\":{},\"m16384Potts3\":{},\"m512Potts3\":{},\"m16384IsingPeakBeta\":{},\"m16384IsingPeakChi\":{},\"m512IsingPeakBeta\":{},\"m512IsingPeakChi\":{},\"m16384Potts3PeakBeta\":{},\"m16384Potts3PeakChi\":{},\"m512Potts3PeakBeta\":{},\"m512Potts3PeakChi\":{},\"isingBinderShiftAt0445\":{},\"potts3BinderShiftAt122\":{}}}\n}}\n",
+        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"expanderTower\": {{\"fieldOrder\":{},\"gf27UnitsVerified\":{},\"localCodeDelta\":{},\"localCodeK0\":{},\"localCodeDelta0\":{},\"gf3LocalCheckRows\":{},\"gf3LocalCols\":{},\"gf3LocalRank\":{},\"gf3LocalMaxRowWeight\":{},\"gf3LocalMaxColWeight\":{},\"ramanujanLambda2Cap\":{},\"asymptoticDeltaCl\":{},\"asymptoticRate4DFloor\":{},\"asymptoticDist4DCoeff\":{},\"mackayDaveyCeilingV217\":{},\"allRungsSurpassCeiling\":{},\"maxCertifiedDCl\":{},\"maxCertifiedDClRamanujanUnconditional\":{},\"logDistVsLogNSlope\":{},\"rungs\":{}}},\n  \"singleShot4D\": {{\"trialsPerPoint\":{},\"rungs\":{},\"noMetaControl\":{},\"metaSuppressionRatioP010\":{}}},\n  \"nonAbelianQuotients\": {{\"g16384\":{{\"name\":\"m16384_nonabelian_3434\",\"order\":{},\"abelianQuotientOrder\":{},\"commutatorOrder\":{},\"isNonAbelian\":{},\"degree\":{},\"bipartite\":{},\"diameter\":{},\"involutionCount\":{},\"distinctGeneratorCount\":{},\"commutingPairsTotal\":{},\"commutingRidgePairs\":{},\"nonCommutingNonRidgePairs\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"ridgeLabeled4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"squaresPerVertexNSq\":{},\"totalSquares\":{},\"uniqueDist2Neighbors\":{},\"b2BallSize\":{},\"injectivityRadius\":{},\"exactB2Isomorphism\":{},\"bfsShells\":{},\"maxNontrivEigAbs\":{},\"spectralGap\":{},\"allVerticesVerified\":{}}},\"o5Mod5Witness\":{{\"name\":\"o5_f5_lorentz_3434\",\"fieldModulus\":{},\"orthogonalityVerified\":{},\"involutionCount\":{},\"distinctGeneratorCount\":{},\"commutingPairsTotal\":{},\"commutingRidgePairs\":{},\"nonCommutingNonRidgePairs\":{},\"triangles\":{},\"uniqueDist2Neighbors\":{},\"spurious4Cycles\":{},\"exactB2Isomorphism\":{}}},\"m512AbelianControl\":{{\"name\":\"m512_abelian_control\",\"order\":{},\"isNonAbelian\":{},\"degree\":{},\"diameter\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"ridgeLabeled4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"uniqueDist2Neighbors\":{},\"injectivityRadius\":{},\"maxNontrivEigAbs\":{},\"spectralGap\":{}}}}},\n  \"kikuchiCvm3434\": {{\"nSq\":{},\"mobiusSq\":{},\"mobiusEdge\":{},\"mobiusVertex\":{},\"isingBetaU\":{},\"isingBetaCvm\":{},\"potts3BetaU\":{},\"potts3BetaBetheSpinodal\":{},\"potts3BetaCvm\":{},\"potts3SpinodalShift\":{}}},\n  \"monteCarlo\": {{\"chains\":{},\"isingThermSweeps\":{},\"isingMeasSweeps\":{},\"pottsThermSweeps\":{},\"pottsMeasSweeps\":{},\"wolffPerSweep\":{},\"metroStride\":{},\"m16384Ising\":{},\"m512Ising\":{},\"m16384Potts3\":{},\"m512Potts3\":{},\"m16384IsingPeakBeta\":{},\"m16384IsingPeakChi\":{},\"m512IsingPeakBeta\":{},\"m512IsingPeakChi\":{},\"m16384Potts3PeakBeta\":{},\"m16384Potts3PeakChi\":{},\"m512Potts3PeakBeta\":{},\"m512Potts3PeakChi\":{},\"isingBinderShiftAt0445\":{},\"potts3BinderShiftAt122\":{}}}\n}}\n",
         if smoke { "smoke" } else { "full" },
         fmt_f64(elapsed_ms),
         exp.field_order, exp.gf27_units_verified, exp.local_code_delta, exp.local_code_k0, exp.local_code_delta0,
         exp.gf3_local_check_rows, exp.gf3_local_cols, exp.gf3_local_rank, exp.gf3_local_max_row_weight, exp.gf3_local_max_col_weight,
         fmt_f64(exp.ramanujan_lambda2_cap), fmt_f64(exp.asymptotic_delta_cl), fmt_f64(exp.asymptotic_rate_4d_floor), fmt_f64(exp.asymptotic_dist_4d_coeff),
-        exp.mackay_davey_ceiling_v217, exp.all_rungs_surpass_ceiling, exp.max_certified_d_cl, fmt_f64(exp.log_dist_vs_log_n_slope),
+        exp.mackay_davey_ceiling_v217, exp.all_rungs_surpass_ceiling, exp.max_certified_d_cl, exp.max_certified_d_cl_ramanujan_unconditional,
+        fmt_f64(exp.log_dist_vs_log_n_slope),
         exp_rungs_json,
         ss.trials_per_point, ss_rungs_json, serialize_ss_rung(&ss.no_meta_control), fmt_f64(ss.meta_suppression_ratio_p010),
         g16384_rep.order, g16384_rep.abelian_quotient_order, g16384_rep.commutator_order, g16384_rep.is_non_abelian,
@@ -2892,7 +3171,7 @@ fn run_suite(smoke: bool) -> String {
         m512_rep.undirected_4cycles_per_vertex, m512_rep.ridge_labeled_4cycles_per_vertex, m512_rep.spurious_4cycles_per_vertex,
         m512_rep.unique_dist2_neighbors, m512_rep.injectivity_radius, fmt_f64(m512_rep.max_nontriv_eig_abs), fmt_f64(m512_rep.spectral_gap),
         cvm.n_sq, cvm.mobius_sq, cvm.mobius_edge, cvm.mobius_vertex, fmt_f64(cvm.ising_beta_u), fmt_f64(cvm.ising_beta_cvm),
-        fmt_f64(cvm.potts3_beta_u), fmt_f64(cvm.potts3_beta_cvm),
+        fmt_f64(cvm.potts3_beta_u), fmt_f64(cvm.potts3_beta_bethe_spinodal), fmt_f64(cvm.potts3_beta_cvm), fmt_f64(cvm.potts3_spinodal_shift),
         n_chains, ising_therm, ising_meas, potts_therm, potts_meas, wolff_per_sweep, metro_stride,
         serialize_mc_points(&m16384_ising), serialize_mc_points(&m512_ising), serialize_mc_points(&m16384_potts), serialize_mc_points(&m512_potts),
         fmt_f64(m16_ipb), fmt_f64(m16_ipc), fmt_f64(m512_ipb), fmt_f64(m512_ipc),
@@ -2932,11 +3211,18 @@ mod tests {
         assert_eq!(rep.gf27_units_verified, 26);
         assert_eq!(rep.gf3_local_rank, 24);
         assert!(rep.all_rungs_surpass_ceiling);
-        assert!(rep.max_certified_d_cl >= 1900);
+        assert_eq!(rep.max_certified_d_cl, 1980);
+        assert_eq!(rep.max_certified_d_cl_ramanujan_unconditional, 1190);
+        assert_eq!(rep.rungs[2].d_cl_lower_bound, 135);
+        assert_eq!(rep.rungs[3].d_cl_lower_bound, 378);
+        assert_eq!(rep.rungs[6].d_cl_lower_bound, 1980);
+        assert_eq!(rep.rungs[6].d_cl_ramanujan_unconditional, 1190);
         for r in &rep.rungs {
             assert!(r.simple_and_symmetric);
+            assert!(r.lambda2_residual < 1e-10);
+            assert!(r.lambda2_upper >= r.lambda2_computed);
             assert!(r.satisfies_ramanujan);
-            assert!(r.margin_delta0_minus_lam2 > 0.7);
+            assert!(r.margin_delta0_minus_lam2 > 1.0);
             assert!(r.d_cl_lower_bound > 17);
         }
     }
@@ -2986,5 +3272,19 @@ mod tests {
             assert_eq!(r.symplectic_violations, 0);
         }
         assert!(ss.meta_suppression_ratio_p010 > 3.0);
+    }
+
+    #[test]
+    fn test_cvm_spinodal_and_potts_ordered_thermalization() {
+        let cvm = solve_kikuchi_cvm_3434();
+        assert!((cvm.potts3_beta_bethe_spinodal - (25.0f64 / 22.0).ln()).abs() < 1e-12);
+        assert!(cvm.potts3_spinodal_shift < 0.0 && cvm.potts3_spinodal_shift.abs() < 1e-4);
+        let (g, _) = build_and_verify_g16384();
+        let pts = run_mc_sweep(&g, 3, &[0.145], 4, 24, 20, 1, 1, 30000);
+        let p = &pts[0];
+        assert!(p.mean_abs_m > 0.84);
+        assert!(p.susceptibility < 5.0);
+        assert!(p.tau_int >= 0.5 && p.n_eff > 10.0);
+        assert!(p.hot_cold_sigma < 3.0);
     }
 }

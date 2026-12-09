@@ -525,7 +525,15 @@ fn solve_full_3pow_n_ed(n_sites: usize, h_field: f64, diag: &[f64]) -> ExactEdRe
         let x = (idx + 1) as f64;
         *val = 0.5 + 0.73 * (0.73 * x).cos() + 0.67 * (1.19 * x).sin();
     }
-    let steps = if dim <= 81 { 65 } else { 70 };
+    let steps = if dim <= 81 {
+        65
+    } else if dim <= 729 {
+        70
+    } else if dim <= 6561 {
+        85
+    } else {
+        102
+    };
     let (evals, evecs) = lanczos_lowest(dim, steps, 2, &v0, |inp, out| {
         apply_z3_clock_full(n_sites, h_field, diag, inp, out);
     });
@@ -2118,44 +2126,92 @@ fn build_3d_gauss_coulomb_kernel(l: usize, kind: StencilKind) -> LatticeCoulombK
 
 fn apply_3d_one_body(
     l: usize,
-    nbrs: &[(isize, isize, isize, f64)],
-    w_sum: f64,
+    kind: StencilKind,
     v_ext: &[f64],
     psi: &[f64],
     out: &mut [f64],
 ) {
-    let half_w = 0.5 * w_sum;
-    for x in 0..l {
-        for y in 0..l {
-            for z in 0..l {
-                let idx = (x * l + y) * l + z;
-                let mut val = (half_w + v_ext[idx]) * psi[idx];
-                for &(dx, dy, dz, w) in nbrs {
-                    let nx = (x as isize + dx).rem_euclid(l as isize) as usize;
-                    let ny = (y as isize + dy).rem_euclid(l as isize) as usize;
-                    let nz = (z as isize + dz).rem_euclid(l as isize) as usize;
-                    val -= 0.5 * w * psi[(nx * l + ny) * l + nz];
+    let ll = l * l;
+    match kind {
+        StencilKind::CubicZ3 => {
+            for x in 0..l {
+                let xm = (if x == 0 { l - 1 } else { x - 1 }) * ll;
+                let x0 = x * ll;
+                let xp = (if x + 1 == l { 0 } else { x + 1 }) * ll;
+                for y in 0..l {
+                    let ym = (if y == 0 { l - 1 } else { y - 1 }) * l;
+                    let y0 = y * l;
+                    let yp = (if y + 1 == l { 0 } else { y + 1 }) * l;
+                    let base = x0 + y0;
+                    for z in 0..l {
+                        let zm = if z == 0 { l - 1 } else { z - 1 };
+                        let zp = if z + 1 == l { 0 } else { z + 1 };
+                        let idx = base + z;
+                        let sum6 = psi[xm + y0 + z]
+                            + psi[xp + y0 + z]
+                            + psi[x0 + ym + z]
+                            + psi[x0 + yp + z]
+                            + psi[base + zm]
+                            + psi[base + zp];
+                        out[idx] = (3.0 + v_ext[idx]) * psi[idx] - 0.5 * sum6;
+                    }
                 }
-                out[idx] = val;
+            }
+        }
+        StencilKind::D4Projected => {
+            let inv6 = 1.0 / 6.0;
+            let inv12 = 1.0 / 12.0;
+            for x in 0..l {
+                let xm = (if x == 0 { l - 1 } else { x - 1 }) * ll;
+                let x0 = x * ll;
+                let xp = (if x + 1 == l { 0 } else { x + 1 }) * ll;
+                for y in 0..l {
+                    let ym = (if y == 0 { l - 1 } else { y - 1 }) * l;
+                    let y0 = y * l;
+                    let yp = (if y + 1 == l { 0 } else { y + 1 }) * l;
+                    let base = x0 + y0;
+                    for z in 0..l {
+                        let zm = if z == 0 { l - 1 } else { z - 1 };
+                        let zp = if z + 1 == l { 0 } else { z + 1 };
+                        let idx = base + z;
+                        let sum_axial = psi[xm + y0 + z]
+                            + psi[xp + y0 + z]
+                            + psi[x0 + ym + z]
+                            + psi[x0 + yp + z]
+                            + psi[base + zm]
+                            + psi[base + zp];
+                        let sum_diag = psi[xm + ym + z]
+                            + psi[xm + yp + z]
+                            + psi[xp + ym + z]
+                            + psi[xp + yp + z]
+                            + psi[xm + y0 + zm]
+                            + psi[xm + y0 + zp]
+                            + psi[xp + y0 + zm]
+                            + psi[xp + y0 + zp]
+                            + psi[x0 + ym + zm]
+                            + psi[x0 + ym + zp]
+                            + psi[x0 + yp + zm]
+                            + psi[x0 + yp + zp];
+                        out[idx] = (2.0 + v_ext[idx]) * psi[idx] - inv6 * sum_axial - inv12 * sum_diag;
+                    }
+                }
             }
         }
     }
 }
 
-/// Deterministic LCAO-seeded Block-Lanczos solver for lowest `m_orb` 3D orbitals (converges all
-/// bound atomic and molecular orbitals cleanly to < 1e-11 residual).
+/// Deterministic LCAO-seeded Block-Lanczos solver for lowest `m_orb` 3D orbitals, returning
+/// `(evals, evecs, max_core_residual, max_all_orbital_residual)` explicitly without masking.
 fn solve_3d_one_body_block_lanczos(
     l: usize,
     kind: StencilKind,
     v_ext: &[f64],
     m_orb: usize,
     nuclei: &[(usize, usize, usize, f64)],
-) -> (Vec<f64>, Vec<Vec<f64>>, f64) {
+) -> (Vec<f64>, Vec<Vec<f64>>, f64, f64) {
     let n3 = l * l * l;
-    let nbrs = stencil_neighbors(kind);
-    let w_sum: f64 = nbrs.iter().map(|n| n.3).sum();
-    let block_size = (m_orb + 1).min(n3);
-    let n_blocks = 9usize;
+    let block_size = (m_orb + 2).min(n3);
+    let max_k = 56usize.max(block_size * 6).min(n3);
 
     // Build deterministic LCAO initial block centered directly on the nuclei
     let mut seeds: Vec<Vec<f64>> = vec![vec![0.0_f64; n3]; block_size];
@@ -2275,22 +2331,33 @@ fn solve_3d_one_body_block_lanczos(
 
     let mut evals_out = vec![0.0_f64; m_orb];
     let mut evecs_out = vec![vec![0.0_f64; n3]; m_orb];
-    let mut max_res = 1.0_f64;
+    let mut max_core_res = 1.0_f64;
+    let mut max_all_res = 1.0_f64;
+    let mut locked_vecs: Vec<Vec<f64>> = Vec::new();
+    let mut locked_hvecs: Vec<Vec<f64>> = Vec::new();
 
-    // Thick-restart cycles: converge all core bound orbitals (< -0.3) to < 1e-11
-    for _cycle in 0..7 {
-        let mut basis: Vec<Vec<f64>> = Vec::with_capacity(block_size * n_blocks);
-        let mut h_basis: Vec<Vec<f64>> = Vec::with_capacity(block_size * n_blocks);
+    // Thick-restart cycles with exact Ritz locking & adaptive Krylov depth (fixed max_k budget)
+    for _cycle in 0..18 {
+        let active_count = cur_block.len().max(1);
+        let n_blocks = ((max_k.saturating_sub(locked_vecs.len())) / active_count).clamp(6, 18);
+        let mut basis: Vec<Vec<f64>> = Vec::with_capacity(max_k);
+        let mut h_basis: Vec<Vec<f64>> = Vec::with_capacity(max_k);
+        for v in &locked_vecs {
+            basis.push(v.clone());
+        }
+        for hv in &locked_hvecs {
+            h_basis.push(hv.clone());
+        }
+        let mut block_start = basis.len();
         for v in &cur_block {
             basis.push(v.clone());
         }
-        let mut block_start = 0usize;
         for step in 0..n_blocks {
             let block_end = basis.len();
             let mut next_block: Vec<Vec<f64>> = Vec::with_capacity(block_end - block_start);
             for idx_b in block_start..block_end {
                 let mut hv = vec![0.0_f64; n3];
-                apply_3d_one_body(l, &nbrs, w_sum, v_ext, &basis[idx_b], &mut hv);
+                apply_3d_one_body(l, kind, v_ext, &basis[idx_b], &mut hv);
                 if step + 1 < n_blocks {
                     next_block.push(hv.clone());
                 }
@@ -2303,7 +2370,12 @@ fn solve_3d_one_body_block_lanczos(
                 }
                 block_start = basis.len();
                 for v in next_block {
-                    basis.push(v);
+                    if basis.len() < max_k {
+                        basis.push(v);
+                    }
+                }
+                if basis.len() == block_start {
+                    break;
                 }
             }
         }
@@ -2321,8 +2393,10 @@ fn solve_3d_one_body_block_lanczos(
 
         let keep_block = block_size.min(k);
         let mut restart_vecs: Vec<Vec<f64>> = Vec::with_capacity(keep_block);
-        max_res = 0.0;
-        let mut bound_res = 0.0_f64;
+        let mut restart_hvecs: Vec<Vec<f64>> = Vec::with_capacity(keep_block);
+        let mut restart_res: Vec<f64> = Vec::with_capacity(keep_block);
+        let mut cycle_all_res = 0.0_f64;
+        let mut cycle_core_res = 0.0_f64;
         for m in 0..keep_block {
             let mut phi = vec![0.0_f64; n3];
             let mut h_phi = vec![0.0_f64; n3];
@@ -2340,31 +2414,45 @@ fn solve_3d_one_body_block_lanczos(
             let mut res_sq = 0.0_f64;
             for i in 0..n3 {
                 phi[i] *= inv;
+                h_phi[i] *= inv;
                 if m < m_orb {
-                    let r_i = h_phi[i] * inv - vals[m] * phi[i];
+                    let r_i = h_phi[i] - vals[m] * phi[i];
                     res_sq += r_i * r_i;
                 }
             }
+            let r_m = res_sq.sqrt();
             if m < m_orb {
-                let r_m = res_sq.sqrt();
                 evals_out[m] = vals[m];
-                max_res = max_res.max(r_m);
+                cycle_all_res = cycle_all_res.max(r_m);
                 if vals[m] < -0.3 {
-                    bound_res = bound_res.max(r_m);
+                    cycle_core_res = cycle_core_res.max(r_m);
                 }
                 evecs_out[m] = phi.clone();
             }
             restart_vecs.push(phi);
+            restart_hvecs.push(h_phi);
+            restart_res.push(r_m);
         }
-        max_res = bound_res;
-        if bound_res < 1e-11 {
+        max_core_res = cycle_core_res;
+        max_all_res = cycle_all_res;
+        if cycle_all_res < 1e-12 {
             break;
         }
-        cur_block = restart_vecs;
-        orthonormalize_block(&mut cur_block, &[]);
+        // Lock leading converged orbitals (< 1e-12) so Krylov expansion focuses only on active orbitals
+        let mut n_lock = 0usize;
+        while n_lock < m_orb && n_lock + 2 <= keep_block && restart_res[n_lock] < 1e-12 {
+            n_lock += 1;
+        }
+        locked_vecs = restart_vecs[..n_lock].to_vec();
+        locked_hvecs = restart_hvecs[..n_lock].to_vec();
+        cur_block = restart_vecs[n_lock..].to_vec();
+        orthonormalize_block(&mut cur_block, &locked_vecs);
+        if cur_block.is_empty() {
+            break;
+        }
     }
 
-    (evals_out, evecs_out, max_res)
+    (evals_out, evecs_out, max_core_res, max_all_res)
 }
 
 /// Fast separable 3D complex DFT of a real 3D field `f` of shape `L x L x L`.
@@ -2513,6 +2601,9 @@ fn compute_3d_eri_tensor(
 
 struct TwoElectron3DSolution {
     e_rhf: f64,
+    e_rhf_bare: f64,
+    rhf_commutator_err: f64,
+    rhf_variational_holds: bool,
     e_fci_singlet_0: f64,
     e_fci_singlet_1: f64,
     e_fci_triplet_0: f64,
@@ -2542,12 +2633,25 @@ fn solve_3d_two_electron_rhf_and_fci(
         }
     };
 
-    // 1. Restricted Hartree-Fock (RHF) for 2 electrons in 1 spatial orbital c = sum_p c_p phi_p
-    // Fock matrix: F_{pq} = eps_p delta_{pq} + sum_{r,s} c_r c_s (pq|rs)
-    let mut c_hf = vec![0.0_f64; m];
-    c_hf[0] = 1.0;
-    let mut e_rhf = 0.0_f64;
-    for _iter in 0..30 {
+    let eval_rhf_energy = |c: &[f64]| -> f64 {
+        let mut e1 = 0.0_f64;
+        for p in 0..m {
+            e1 += c[p] * c[p] * eps[p];
+        }
+        let mut e2 = 0.0_f64;
+        for p in 0..m {
+            for q in 0..m {
+                for r in 0..m {
+                    for s in 0..m {
+                        e2 += c[p] * c[q] * c[r] * c[s] * get_eri(p, q, r, s);
+                    }
+                }
+            }
+        }
+        2.0 * e1 + e2 + v_nn
+    };
+
+    let build_fock = |c: &[f64]| -> Vec<f64> {
         let mut fock = vec![0.0_f64; m * m];
         for p in 0..m {
             fock[p * m + p] = eps[p];
@@ -2555,7 +2659,7 @@ fn solve_3d_two_electron_rhf_and_fci(
                 let mut j_pq = 0.0_f64;
                 for r in 0..m {
                     for s in 0..m {
-                        j_pq += c_hf[r] * c_hf[s] * get_eri(p, q, r, s);
+                        j_pq += c[r] * c[s] * get_eri(p, q, r, s);
                     }
                 }
                 fock[p * m + q] += j_pq;
@@ -2564,40 +2668,150 @@ fn solve_3d_two_electron_rhf_and_fci(
                 }
             }
         }
-        let (_, vecs) = symmetric_eigen(&fock, m);
+        fock
+    };
+
+    let commutator_norm = |fock: &[f64], c: &[f64]| -> f64 {
+        let mut fc = vec![0.0_f64; m];
+        for i in 0..m {
+            let mut s = 0.0_f64;
+            for k in 0..m {
+                s += fock[i * m + k] * c[k];
+            }
+            fc[i] = s;
+        }
+        let mut sq = 0.0_f64;
+        for i in 0..m {
+            for j in 0..m {
+                let d = fc[i] * c[j] - c[i] * fc[j];
+                sq += d * d;
+            }
+        }
+        sq.sqrt()
+    };
+
+    // 1. Restricted Hartree-Fock (RHF) for 2 electrons in 1 spatial orbital c = sum_p c_p phi_p
+    //    Saunders-Hillier adaptive level-shifted Roothaan SCF with monotone energy guard and
+    //    exact Fock-density commutator ||[F, P]||_F < 1e-11 and orbital convergence ||dc||_2 < 1e-11.
+    let mut c_hf = vec![0.0_f64; m];
+    c_hf[0] = 1.0;
+    let e_rhf_bare = eval_rhf_energy(&c_hf);
+    let mut e_rhf = e_rhf_bare;
+    let mut j_max = 0.0_f64;
+    for p in 0..m {
+        j_max = j_max.max(get_eri(p, p, p, p));
+    }
+    let mut shift = if include_ee { (2.5 * j_max).max(1.0) } else { 0.0 };
+    let shift_min = if include_ee { 1.15 * j_max } else { 0.0 };
+
+    for _iter in 0..300 {
+        let fock = build_fock(&c_hf);
+        let comm_err = commutator_norm(&fock, &c_hf);
+
+        let mut f_shift = fock.clone();
+        if shift > 0.0 {
+            for p in 0..m {
+                for q in 0..m {
+                    let q_pq = if p == q { 1.0 } else { 0.0 } - c_hf[p] * c_hf[q];
+                    f_shift[p * m + q] += shift * q_pq;
+                }
+            }
+        }
+        let (_, vecs) = symmetric_eigen(&f_shift, m);
         let mut c_new = vec![0.0_f64; m];
         for p in 0..m {
             c_new[p] = vecs[p * m];
         }
-        // Phase alignment for deterministic damping
         if dot(&c_hf, &c_new) < 0.0 {
             for v in &mut c_new {
                 *v = -*v;
             }
         }
-        // Evaluate E_RHF = 2 sum_p c_p^2 eps_p + sum_{p,q,r,s} c_p c_q c_r c_s (pq|rs) + v_nn
-        let mut e1 = 0.0_f64;
-        for p in 0..m {
-            e1 += c_new[p] * c_new[p] * eps[p];
-        }
-        let mut e2 = 0.0_f64;
-        for p in 0..m {
-            for q in 0..m {
-                for r in 0..m {
-                    for s in 0..m {
-                        e2 += c_new[p] * c_new[q] * c_new[r] * c_new[s] * get_eri(p, q, r, s);
-                    }
-                }
+        let c_nrm = norm2(&c_new);
+        if c_nrm > 1e-15 {
+            for v in &mut c_new {
+                *v /= c_nrm;
             }
         }
-        let e_next = 2.0 * e1 + e2 + v_nn;
-        let diff = (e_next - e_rhf).abs();
+        let e_next = eval_rhf_energy(&c_new);
+        if e_next > e_rhf + 1e-13 {
+            shift = (shift * 2.0).max(1.0);
+            continue;
+        }
+        let mut c_diff_sq = 0.0_f64;
+        for p in 0..m {
+            let d = c_new[p] - c_hf[p];
+            c_diff_sq += d * d;
+        }
+        let c_diff = c_diff_sq.sqrt();
         c_hf = c_new;
         e_rhf = e_next;
-        if diff < 1e-13 {
+        if include_ee {
+            shift = (shift * 0.92).max(shift_min);
+        }
+        if comm_err < 1e-11 && c_diff < 1e-11 {
             break;
         }
     }
+
+    let fock_final = build_fock(&c_hf);
+    let rhf_commutator_err = commutator_norm(&fock_final, &c_hf);
+    let (f_evals, f_vecs) = symmetric_eigen(&fock_final, m);
+    let mut f_occ = 0.0_f64;
+    for p in 0..m {
+        for q in 0..m {
+            f_occ += c_hf[p] * fock_final[p * m + q] * c_hf[q];
+        }
+    }
+    // Check exact (m-1)x(m-1) RHF orbital Hessian stability on tangent space v _|_ c_hf:
+    // H_orb[a,b] = (f_a - f_occ) delta_ab + 2 (v_a c_hf | v_b c_hf)
+    let mut occ_idx = 0usize;
+    let mut best_ov = -1.0_f64;
+    for col in 0..m {
+        let mut ov = 0.0_f64;
+        for p in 0..m {
+            ov += c_hf[p] * f_vecs[p * m + col];
+        }
+        if ov.abs() > best_ov {
+            best_ov = ov.abs();
+            occ_idx = col;
+        }
+    }
+    let mut virt_cols: Vec<usize> = Vec::with_capacity(m - 1);
+    for col in 0..m {
+        if col != occ_idx {
+            virt_cols.push(col);
+        }
+    }
+    let mv = virt_cols.len();
+    let mut h_orb = vec![0.0_f64; mv * mv];
+    for a in 0..mv {
+        let ca = virt_cols[a];
+        h_orb[a * mv + a] = f_evals[ca] - f_occ;
+        for b in a..mv {
+            let cb = virt_cols[b];
+            let mut exch = 0.0_f64;
+            for p in 0..m {
+                let va_p = f_vecs[p * m + ca];
+                for q in 0..m {
+                    let c_q = c_hf[q];
+                    for r in 0..m {
+                        let vb_r = f_vecs[r * m + cb];
+                        for s in 0..m {
+                            exch += va_p * c_q * vb_r * c_hf[s] * get_eri(p, q, r, s);
+                        }
+                    }
+                }
+            }
+            h_orb[a * mv + b] += 2.0 * exch;
+            if a != b {
+                h_orb[b * mv + a] += 2.0 * exch;
+            }
+        }
+    }
+    let (h_orb_evals, _) = symmetric_eigen(&h_orb, mv);
+    let min_hess_eig = if mv > 0 { h_orb_evals[0] } else { 0.0 };
+    let hessian_stable = min_hess_eig >= -1e-9;
 
     // 2. Full Configuration Interaction (FCI) in antisymmetrized Singlet (M(M+1)/2) basis
     let mut sing_pairs: Vec<(usize, usize)> = Vec::new();
@@ -2667,8 +2881,16 @@ fn solve_3d_two_electron_rhf_and_fci(
     }
     let (t_vals, _) = symmetric_eigen(&h_t, dim_t);
 
+    let rhf_variational_holds = e_rhf <= e_rhf_bare + 1e-12
+        && s_vals[0] <= e_rhf + 1e-12
+        && rhf_commutator_err < 1e-11
+        && hessian_stable;
+
     TwoElectron3DSolution {
         e_rhf,
+        e_rhf_bare,
+        rhf_commutator_err,
+        rhf_variational_holds,
         e_fci_singlet_0: s_vals[0],
         e_fci_singlet_1: s_vals[1],
         e_fci_triplet_0: t_vals[0],
@@ -2714,6 +2936,8 @@ struct H2CurvePoint3D {
     e_h2_plus_bonding: f64,
     e_h2_plus_antibonding: f64,
     e_h2_rhf: f64,
+    e_h2_rhf_bare: f64,
+    h2_rhf_commutator_err: f64,
     e_h2_fci_singlet: f64,
     e_h2_fci_triplet: f64,
     h2_corr_energy: f64,
@@ -2748,7 +2972,10 @@ struct Part2Full3DAtomsResult {
     d4_pot_rel_anisotropy_r3: f64,
     z3_pot_rel_anisotropy_r3: f64,
     d4_pot_isotropy_gain_over_z3: f64,
-    max_one_body_residual: f64,
+    max_core_residual: f64,
+    max_all_orbital_residual: f64,
+    max_rhf_commutator_err: f64,
+    all_rhf_variational_bounds_hold: bool,
 
     // Hydrogen (Z = 1)
     h_d4_e_1s: f64,
@@ -2810,19 +3037,24 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
 
     let k_d4 = build_3d_gauss_coulomb_kernel(l, StencilKind::D4Projected);
     let k_z3 = build_3d_gauss_coulomb_kernel(l, StencilKind::CubicZ3);
-    let mut max_res = 0.0_f64;
+    let mut max_core_res = 0.0_f64;
+    let mut max_all_res = 0.0_f64;
+    let mut max_rhf_comm = 0.0_f64;
+    let mut all_rhf_var = true;
 
     // 1. Hydrogen (Z = 1) at origin on 3D D_4 and 3D Z^3 (5 orbitals: 1s, 2s, 2p_x, 2p_y, 2p_z)
     let nuc_h = [(0usize, 0usize, 0usize, 1.0)];
     let v_h_d4 = build_nuc_potential(&k_d4, g_coul, &nuc_h);
-    let (h_d4_evals, _, h_d4_res) =
+    let (h_d4_evals, _, h_d4_core_res, h_d4_all_res) =
         solve_3d_one_body_block_lanczos(l, StencilKind::D4Projected, &v_h_d4, 5, &nuc_h);
-    max_res = max_res.max(h_d4_res);
+    max_core_res = max_core_res.max(h_d4_core_res);
+    max_all_res = max_all_res.max(h_d4_all_res);
 
     let v_h_z3 = build_nuc_potential(&k_z3, g_coul, &nuc_h);
-    let (h_z3_evals, _, h_z3_res) =
+    let (h_z3_evals, _, h_z3_core_res, h_z3_all_res) =
         solve_3d_one_body_block_lanczos(l, StencilKind::CubicZ3, &v_h_z3, 5, &nuc_h);
-    max_res = max_res.max(h_z3_res);
+    max_core_res = max_core_res.max(h_z3_core_res);
+    max_all_res = max_all_res.max(h_z3_all_res);
 
     let h_d4_e_1s = h_d4_evals[0];
     let h_d4_e_2s = h_d4_evals[1];
@@ -2832,11 +3064,14 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
     // 2. Helium (Z = 2) on full 3D D_4 lattice
     let nuc_he = [(0usize, 0usize, 0usize, 2.0)];
     let v_he_d4 = build_nuc_potential(&k_d4, g_coul, &nuc_he);
-    let (he_evals, he_orbs, he_res) =
+    let (he_evals, he_orbs, he_core_res, he_all_res) =
         solve_3d_one_body_block_lanczos(l, StencilKind::D4Projected, &v_he_d4, m_orb, &nuc_he);
-    max_res = max_res.max(he_res);
+    max_core_res = max_core_res.max(he_core_res);
+    max_all_res = max_all_res.max(he_all_res);
     let he_eri = compute_3d_eri_tensor(l, &k_d4, g_coul, &he_orbs);
     let he_sol = solve_3d_two_electron_rhf_and_fci(&he_evals, &he_orbs, &he_eri, 0.0, include_ee);
+    max_rhf_comm = max_rhf_comm.max(he_sol.rhf_commutator_err);
+    all_rhf_var = all_rhf_var && he_sol.rhf_variational_holds;
     let he_no_ee = 2.0 * he_evals[0];
 
     // 3. H_2^+ & H_2 axial potential energy curve on full 3D D_4 lattice (R = 0..r_max)
@@ -2847,11 +3082,15 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
             // United-atom limit R = 0 has identical nuclear potential to He (Z = 2) plus V_nn(0)
             let v_nn = g_coul * k_d4.v_real[0];
             let m_sol = solve_3d_two_electron_rhf_and_fci(&he_evals, &he_orbs, &he_eri, v_nn, include_ee);
+            max_rhf_comm = max_rhf_comm.max(m_sol.rhf_commutator_err);
+            all_rhf_var = all_rhf_var && m_sol.rhf_variational_holds;
             curve.push(H2CurvePoint3D {
                 r,
                 e_h2_plus_bonding: he_evals[0] + v_nn,
                 e_h2_plus_antibonding: he_evals[1] + v_nn,
                 e_h2_rhf: m_sol.e_rhf,
+                e_h2_rhf_bare: m_sol.e_rhf_bare,
+                h2_rhf_commutator_err: m_sol.rhf_commutator_err,
                 e_h2_fci_singlet: m_sol.e_fci_singlet_0,
                 e_h2_fci_triplet: m_sol.e_fci_triplet_0,
                 h2_corr_energy: m_sol.e_corr,
@@ -2863,17 +3102,22 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
         let nuclei = vec![(0, 0, 0, 1.0), (r, 0, 0, 1.0)];
         let v_nn = g_coul * k_d4.v_real[(r * l) * l];
         let v_mol = build_nuc_potential(&k_d4, g_coul, &nuclei);
-        let (m_evals, m_orbs, m_res) =
+        let (m_evals, m_orbs, m_core_res, m_all_res) =
             solve_3d_one_body_block_lanczos(l, StencilKind::D4Projected, &v_mol, m_orb, &nuclei);
-        max_res = max_res.max(m_res);
+        max_core_res = max_core_res.max(m_core_res);
+        max_all_res = max_all_res.max(m_all_res);
         let m_eri = compute_3d_eri_tensor(l, &k_d4, g_coul, &m_orbs);
         let m_sol = solve_3d_two_electron_rhf_and_fci(&m_evals, &m_orbs, &m_eri, v_nn, include_ee);
+        max_rhf_comm = max_rhf_comm.max(m_sol.rhf_commutator_err);
+        all_rhf_var = all_rhf_var && m_sol.rhf_variational_holds;
 
         curve.push(H2CurvePoint3D {
             r,
             e_h2_plus_bonding: m_evals[0] + v_nn,
             e_h2_plus_antibonding: m_evals[1] + v_nn,
             e_h2_rhf: m_sol.e_rhf,
+            e_h2_rhf_bare: m_sol.e_rhf_bare,
+            h2_rhf_commutator_err: m_sol.rhf_commutator_err,
             e_h2_fci_singlet: m_sol.e_fci_singlet_0,
             e_h2_fci_triplet: m_sol.e_fci_triplet_0,
             h2_corr_energy: m_sol.e_corr,
@@ -2923,22 +3167,28 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
         } else {
             let v_nn_d4 = g_coul * k_d4.v_real[(dx * l + dy) * l + dz];
             let v_ext_d4 = build_nuc_potential(&k_d4, g_coul, &nuclei);
-            let (ev_d4, orb_d4, res_d4) =
+            let (ev_d4, orb_d4, core_d4, all_d4) =
                 solve_3d_one_body_block_lanczos(l, StencilKind::D4Projected, &v_ext_d4, m_orb, &nuclei);
-            max_res = max_res.max(res_d4);
+            max_core_res = max_core_res.max(core_d4);
+            max_all_res = max_all_res.max(all_d4);
             let eri_d4 = compute_3d_eri_tensor(l, &k_d4, g_coul, &orb_d4);
             let sol_d4 =
                 solve_3d_two_electron_rhf_and_fci(&ev_d4, &orb_d4, &eri_d4, v_nn_d4, include_ee);
+            max_rhf_comm = max_rhf_comm.max(sol_d4.rhf_commutator_err);
+            all_rhf_var = all_rhf_var && sol_d4.rhf_variational_holds;
             sol_d4.e_fci_singlet_0
         };
 
         let v_nn_z3 = g_coul * k_z3.v_real[(dx * l + dy) * l + dz];
         let v_ext_z3 = build_nuc_potential(&k_z3, g_coul, &nuclei);
-        let (ev_z3, orb_z3, res_z3) =
+        let (ev_z3, orb_z3, core_z3, all_z3) =
             solve_3d_one_body_block_lanczos(l, StencilKind::CubicZ3, &v_ext_z3, m_orb, &nuclei);
-        max_res = max_res.max(res_z3);
+        max_core_res = max_core_res.max(core_z3);
+        max_all_res = max_all_res.max(all_z3);
         let eri_z3 = compute_3d_eri_tensor(l, &k_z3, g_coul, &orb_z3);
         let sol_z3 = solve_3d_two_electron_rhf_and_fci(&ev_z3, &orb_z3, &eri_z3, v_nn_z3, include_ee);
+        max_rhf_comm = max_rhf_comm.max(sol_z3.rhf_commutator_err);
+        all_rhf_var = all_rhf_var && sol_z3.rhf_variational_holds;
 
         orientations.push(H2OrientationSample {
             label: label.to_string(),
@@ -2975,7 +3225,10 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
         d4_pot_rel_anisotropy_r3: k_d4.pot_rel_anisotropy_r3,
         z3_pot_rel_anisotropy_r3: k_z3.pot_rel_anisotropy_r3,
         d4_pot_isotropy_gain_over_z3: k_z3.pot_rel_anisotropy_r3 / k_d4.pot_rel_anisotropy_r3.max(1e-15),
-        max_one_body_residual: max_res,
+        max_core_residual: max_core_res,
+        max_all_orbital_residual: max_all_res,
+        max_rhf_commutator_err: max_rhf_comm,
+        all_rhf_variational_bounds_hold: all_rhf_var,
         h_d4_e_1s,
         h_d4_e_2s,
         h_d4_e_2p,
@@ -3190,7 +3443,10 @@ fn serialize_results(
     j2.insert("d4_pot_rel_anisotropy_r3".into(), JVal::Num(p2.d4_pot_rel_anisotropy_r3));
     j2.insert("z3_pot_rel_anisotropy_r3".into(), JVal::Num(p2.z3_pot_rel_anisotropy_r3));
     j2.insert("d4_pot_isotropy_gain_over_z3".into(), JVal::Num(p2.d4_pot_isotropy_gain_over_z3));
-    j2.insert("max_one_body_residual".into(), JVal::Num(p2.max_one_body_residual));
+    j2.insert("max_core_residual".into(), JVal::Num(p2.max_core_residual));
+    j2.insert("max_all_orbital_residual".into(), JVal::Num(p2.max_all_orbital_residual));
+    j2.insert("max_rhf_commutator_err".into(), JVal::Num(p2.max_rhf_commutator_err));
+    j2.insert("all_rhf_variational_bounds_hold".into(), JVal::Bool(p2.all_rhf_variational_bounds_hold));
     j2.insert("h_d4_e_1s".into(), JVal::Num(p2.h_d4_e_1s));
     j2.insert("h_d4_e_2s".into(), JVal::Num(p2.h_d4_e_2s));
     j2.insert("h_d4_e_2p".into(), JVal::Num(p2.h_d4_e_2p));
@@ -3243,6 +3499,8 @@ fn serialize_results(
             cm.insert("e_h2_plus_bonding".into(), JVal::Num(pt.e_h2_plus_bonding));
             cm.insert("e_h2_plus_antibonding".into(), JVal::Num(pt.e_h2_plus_antibonding));
             cm.insert("e_h2_rhf".into(), JVal::Num(pt.e_h2_rhf));
+            cm.insert("e_h2_rhf_bare".into(), JVal::Num(pt.e_h2_rhf_bare));
+            cm.insert("h2_rhf_commutator_err".into(), JVal::Num(pt.h2_rhf_commutator_err));
             cm.insert("e_h2_fci_singlet".into(), JVal::Num(pt.e_h2_fci_singlet));
             cm.insert("e_h2_fci_triplet".into(), JVal::Num(pt.e_h2_fci_triplet));
             cm.insert("h2_corr_energy".into(), JVal::Num(pt.h2_corr_energy));
@@ -3396,7 +3654,7 @@ mod tests {
         let k = build_3d_gauss_coulomb_kernel(l, StencilKind::D4Projected);
         let nuc = [(0usize, 0usize, 0usize, 1.0)];
         let v_ext = build_nuc_potential(&k, G_COUL_3D, &nuc);
-        let (_, orbs, _) =
+        let (_, orbs, _, _) =
             solve_3d_one_body_block_lanczos(l, StencilKind::D4Projected, &v_ext, 3, &nuc);
         let eri_dft = compute_3d_eri_tensor(l, &k, G_COUL_3D, &orbs);
         let m = orbs.len();
@@ -3450,6 +3708,15 @@ mod tests {
         let p1 = run_part1_many_body_ttn(false);
         assert!(p1.many_body_3_pow_n_tensor_product);
         assert!(p1.all_suites_verified);
+        for s in &p1.suites {
+            assert!(
+                s.ed_res0 < 1e-11 && s.ed_res1 < 1e-11,
+                "N={} ED residuals too large: res0={:.3e}, res1={:.3e}",
+                s.n_sites,
+                s.ed_res0,
+                s.ed_res1
+            );
+        }
         assert!(p1.max_isometry_err_all < 1e-12);
         assert!(p1.max_tree_vs_full_consistency < 1e-11);
         assert!(p1.n10_chi18_err < 1e-6, "N=10 chi=18 err={}", p1.n10_chi18_err);
@@ -3463,7 +3730,15 @@ mod tests {
         let p2 = run_part2_full_3d_atoms(false, None, true);
         assert!(p2.d4_gauss_residual < 1e-14);
         assert!(p2.z3_gauss_residual < 1e-14);
-        assert!(p2.max_one_body_residual < 1e-11);
+        assert!(p2.max_core_residual < 1e-11, "core res={:.3e}", p2.max_core_residual);
+        assert!(p2.max_all_orbital_residual < 1e-11, "all orb res={:.3e}", p2.max_all_orbital_residual);
+        assert!(p2.max_rhf_commutator_err < 1e-11, "rhf comm={:.3e}", p2.max_rhf_commutator_err);
+        assert!(p2.all_rhf_variational_bounds_hold);
+        for pt in &p2.curve {
+            assert!(pt.e_h2_rhf <= pt.e_h2_rhf_bare + 1e-12, "R={} RHF > bare", pt.r);
+            assert!(pt.e_h2_fci_singlet <= pt.e_h2_rhf + 1e-12, "R={} FCI > RHF", pt.r);
+            assert!(pt.h2_rhf_commutator_err < 1e-11, "R={} comm={:.3e}", pt.r, pt.h2_rhf_commutator_err);
+        }
         assert!(p2.d4_pot_isotropy_gain_over_z3 > 8.0);
         assert!(p2.h_d4_e_1s < p2.h_d4_e_2s && p2.h_d4_e_2s < p2.h_d4_e_2p && p2.h_d4_e_2p < 0.0);
         assert!(p2.he_fci_1s2_singlet_energy < p2.he_rhf_1s2_energy);
@@ -3477,7 +3752,11 @@ mod tests {
         assert!(p2.h2_r_eq >= 1 && p2.h2_singlet_dissociation_energy > 0.025);
         assert!(p2.h2_singlet_inner_wall_barrier > 0.03);
         assert!(p2.h2_triplet_is_unbound);
-        assert!(p2.h2_rhf_static_corr_error_far > 0.05);
+        assert!(
+            p2.h2_rhf_static_corr_error_far > 1.0 && p2.h2_rhf_static_corr_error_far < 2.5,
+            "RHF static corr far={}",
+            p2.h2_rhf_static_corr_error_far
+        );
         assert!(p2.h2_d4_r3_isotropy_gain_over_z3 > 10.0);
     }
 
@@ -3486,7 +3765,10 @@ mod tests {
         let p2 = run_part2_full_3d_atoms(true, None, true);
         assert_eq!(p2.lattice_side, 8);
         assert!(p2.d4_gauss_residual < 1e-14);
-        assert!(p2.max_one_body_residual < 1e-11);
+        assert!(p2.max_core_residual < 1e-11);
+        assert!(p2.max_all_orbital_residual < 1e-11);
+        assert!(p2.max_rhf_commutator_err < 1e-11);
+        assert!(p2.all_rhf_variational_bounds_hold);
         assert!(p2.he_fci_1s2_singlet_energy < p2.he_plus_e_1s);
         assert!(p2.he_hund_ortho_para_split > 0.01);
         assert!(p2.h2_r_eq >= 1 && p2.h2_singlet_dissociation_energy > 0.025);

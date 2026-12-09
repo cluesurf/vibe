@@ -628,6 +628,24 @@ function spinorNormSq(v: readonly [C64, C64]): number {
   return cNormSq(v[0]) + cNormSq(v[1])
 }
 
+const PHI_TRIG_CACHE = new Map<number, { readonly cosPhi: Float64Array; readonly sinPhi: Float64Array }>()
+
+function getPhiTrig(nPhi: number): { readonly cosPhi: Float64Array; readonly sinPhi: Float64Array } {
+  const hit = PHI_TRIG_CACHE.get(nPhi)
+  if (hit !== undefined) return hit
+  const cosPhi = new Float64Array(nPhi)
+  const sinPhi = new Float64Array(nPhi)
+  const dphi = (2 * PI) / nPhi
+  for (let ip = 0; ip < nPhi; ip++) {
+    const phi = ip * dphi
+    cosPhi[ip] = Math.cos(phi)
+    sinPhi[ip] = Math.sin(phi)
+  }
+  const entry = { cosPhi, sinPhi }
+  PHI_TRIG_CACHE.set(nPhi, entry)
+  return entry
+}
+
 export function sl2cFaceKernelCp1(
   gA: Mat2C,
   gB: Mat2C,
@@ -686,20 +704,13 @@ export function sl2cFaceKernelCp1(
   const y1r = jXiBa[1].re; const y1i = jXiBa[1].im
 
   const twoJ = 2 * jSpin
-  const width = Math.min(1, 12 / (twoJ + 2))
+  const width = Math.min(1, 28 / (twoJ + 2))
   const split = 1 - width
   const panels: readonly (readonly [number, number])[] = [
     [-1, split],
     [split, 1],
   ]
-  const dphi = (2 * PI) / nPhi
-  const cosPhi = new Float64Array(nPhi)
-  const sinPhi = new Float64Array(nPhi)
-  for (let ip = 0; ip < nPhi; ip++) {
-    const phi = ip * dphi
-    cosPhi[ip] = Math.cos(phi)
-    sinPhi[ip] = Math.sin(phi)
-  }
+  const { cosPhi, sinPhi } = getPhiTrig(nPhi)
   let sumRe = 0
   let sumIm = 0
   for (const [lo, hi] of panels) {
@@ -1011,6 +1022,7 @@ function complexDet(n: number, aIn: readonly C64[]): C64 {
 
 export interface BdfghLambdaRow {
   readonly lambda: number
+  readonly amp1dPlusAbs: number
   readonly ampPlusAbs: number
   readonly ampPlusArg: number
   readonly ampFullAbs: number
@@ -1027,6 +1039,8 @@ export interface BdfghSectorReport {
   readonly freqExtracted: number
   readonly freqRelErr: number
   readonly hessianDetAbs: number
+  readonly hessianSingular: boolean
+  readonly powerLawSlope1D: number
   readonly powerLawSlope: number
   readonly rows: readonly BdfghLambdaRow[]
 }
@@ -1160,8 +1174,9 @@ export function evalBdfghSector(
     }
   }
   const hrrAbs = Math.hypot(hrrRe, hrrIm)
-  const detPerpInvSqrt = hessianDetAbs > 1e-8 && hrrAbs > 1e-12 ? Math.sqrt(hrrAbs / hessianDetAbs) : 1
-  const hrrScale = Math.max(hrrAbs, 1)
+  const hessianSingular = hessianDetAbs <= 1e-8 || hrrAbs <= 1e-12
+  const detPerpInvSqrt = !hessianSingular ? Math.sqrt(hrrAbs / hessianDetAbs) : 0
+  const hrrScale = Math.max(-hrrRe, 0.5 * hrrAbs, 1)
 
   const rows: BdfghLambdaRow[] = []
   for (const lam of lambdas) {
@@ -1170,7 +1185,7 @@ export function evalBdfghSector(
     let ampMRe = 0
     let ampMIm = 0
     const rMax = 1.6
-    const sigR = Math.min(0.35, Math.max(0.03, 6 / Math.sqrt(lam * hrrScale)))
+    const sigR = Math.min(0.45, Math.max(0.03, 6 / Math.sqrt(lam * hrrScale)))
     const aWin = Math.max(0, rStar - sigR)
     const bWin = Math.min(rMax, rStar + sigR)
     const panels: readonly (readonly [number, number])[] = [
@@ -1226,16 +1241,27 @@ export function evalBdfghSector(
         ampMIm += wt * prodM.im
       }
     }
-    const transPref = Math.pow((2 * PI) / lam, 11.5) * detPerpInvSqrt
-    const ap: C64 = { re: ampPRe * transPref, im: ampPIm * transPref }
-    const af: C64 = { re: (ampPRe + ampMRe) * transPref, im: (ampPIm + ampMIm) * transPref }
-    const apAbs = cAbs(ap)
+    const amp1dPlusAbs = Math.hypot(ampPRe, ampPIm)
+    let ap: C64
+    let af: C64
+    let lam12Scaled: number
+    if (!hessianSingular) {
+      const transPref = Math.pow((2 * PI) / lam, 11.5) * detPerpInvSqrt
+      ap = { re: ampPRe * transPref, im: ampPIm * transPref }
+      af = { re: (ampPRe + ampMRe) * transPref, im: (ampPIm + ampMIm) * transPref }
+      lam12Scaled = cAbs(ap) * Math.pow(lam, 12)
+    } else {
+      ap = { re: ampPRe, im: ampPIm }
+      af = { re: ampPRe + ampMRe, im: ampPIm + ampMIm }
+      lam12Scaled = 0
+    }
     rows.push({
       lambda: lam,
-      ampPlusAbs: apAbs,
+      amp1dPlusAbs,
+      ampPlusAbs: cAbs(ap),
       ampPlusArg: cArg(ap),
       ampFullAbs: cAbs(af),
-      lambda12ScaledAbs: apAbs * Math.pow(lam, 12),
+      lambda12ScaledAbs: lam12Scaled,
     })
   }
 
@@ -1245,9 +1271,8 @@ export function evalBdfghSector(
   const rLast = at(rows, nR - 1)
   const dLam = rLast.lambda - rPrev.lambda
   let dArg = rLast.ampPlusArg - rPrev.ampPlusArg
-  const targetDarg = sStar.im * dLam
-  while (dArg - targetDarg > PI) dArg -= 2 * PI
-  while (dArg - targetDarg < -PI) dArg += 2 * PI
+  while (dArg > PI) dArg -= 2 * PI
+  while (dArg <= -PI) dArg += 2 * PI
   const freqExtracted = dArg / dLam
   const freqRelErr =
     Math.abs(exactGammaRegge) > 1e-12
@@ -1255,21 +1280,27 @@ export function evalBdfghSector(
       : Math.abs(freqExtracted)
 
   let sx = 0
+  let sy1d = 0
   let sy = 0
   let sxx = 0
+  let sxy1d = 0
   let sxy = 0
   let cnt = 0
   for (const row of rows) {
-    if (row.lambda >= 2 && row.ampPlusAbs > 1e-300) {
+    if (row.lambda >= 2 && row.amp1dPlusAbs > 1e-300 && row.ampPlusAbs > 1e-300) {
       const lx = Math.log(row.lambda)
+      const ly1d = Math.log(row.amp1dPlusAbs)
       const ly = Math.log(row.ampPlusAbs)
       sx += lx
+      sy1d += ly1d
       sy += ly
       sxx += lx * lx
+      sxy1d += lx * ly1d
       sxy += lx * ly
       cnt += 1
     }
   }
+  const powerLawSlope1D = (cnt * sxy1d - sx * sy1d) / (cnt * sxx - sx * sx)
   const powerLawSlope = (cnt * sxy - sx * sy) / (cnt * sxx - sx * sx)
 
   return {
@@ -1282,6 +1313,8 @@ export function evalBdfghSector(
     freqExtracted,
     freqRelErr,
     hessianDetAbs,
+    hessianSingular,
+    powerLawSlope1D,
     powerLawSlope,
     rows,
   }
@@ -1626,6 +1659,43 @@ function laplacianFieldInto(
   }
 }
 
+interface YorkWorkspace {
+  readonly cGrad: Float64Array
+  readonly cMass: Float64Array
+  readonly psi: Float64Array
+  readonly cPot: Float64Array
+  readonly diagJ: Float64Array
+  readonly delta: Float64Array
+  readonly r: Float64Array
+  readonly pDir: Float64Array
+  readonly ap: Float64Array
+  readonly lap: Float64Array
+  readonly l1: Float64Array
+}
+
+let CACHED_YORK_WS: YorkWorkspace | null = null
+let CACHED_YORK_N3 = 0
+
+function getYorkWorkspace(n3: number): YorkWorkspace {
+  if (CACHED_YORK_WS !== null && CACHED_YORK_N3 === n3) return CACHED_YORK_WS
+  const ws: YorkWorkspace = {
+    cGrad: new Float64Array(n3),
+    cMass: new Float64Array(n3),
+    psi: new Float64Array(n3),
+    cPot: new Float64Array(n3),
+    diagJ: new Float64Array(n3),
+    delta: new Float64Array(n3),
+    r: new Float64Array(n3),
+    pDir: new Float64Array(n3),
+    ap: new Float64Array(n3),
+    lap: new Float64Array(n3),
+    l1: new Float64Array(n3),
+  }
+  CACHED_YORK_WS = ws
+  CACHED_YORK_N3 = n3
+  return ws
+}
+
 function solveYorkLichnerowicz(
   sPhi: Float64Array,
   g: BssnGrid,
@@ -1636,7 +1706,8 @@ function solveYorkLichnerowicz(
   const l = g.l
   const n3 = g.n3
   const m2 = mScalar * mScalar
-  const cMat = new Float64Array(n3)
+  const yws = getYorkWorkspace(n3)
+  const { cGrad, cMass, psi, cPot, diagJ, delta, r, pDir, ap, lap, l1 } = yws
   for (let i = 0; i < l; i++) {
     for (let j = 0; j < l; j++) {
       for (let k = 0; k < l; k++) {
@@ -1645,44 +1716,47 @@ function solveYorkLichnerowicz(
         const gy = d1Axis(sPhi, g, i, j, k, 1, isD4)
         const gz = d1Axis(sPhi, g, i, j, k, 2, isD4)
         const sv = sPhi[p]!
-        cMat[p] = (kappa / 8) * (gx * gx + gy * gy + gz * gz + m2 * sv * sv)
+        cGrad[p] = -(kappa / 8) * (gx * gx + gy * gy + gz * gz)
+        cMass[p] = (kappa / 8) * m2 * sv * sv
       }
     }
   }
-  const psi = new Float64Array(n3).fill(1)
-  const u = new Float64Array(n3)
-  const rhs = new Float64Array(n3)
-  const r = new Float64Array(n3)
-  const pDir = new Float64Array(n3)
-  const ap = new Float64Array(n3)
-  const lap = new Float64Array(n3)
-  const l1 = new Float64Array(n3)
-  let k0Sq = 0
-  let maxRes = 0
+  psi.fill(1)
 
-  for (let pic = 0; pic < 14; pic++) {
+  for (let newt = 0; newt < 14; newt++) {
     let num = 0
     let den = 0
     for (let p = 0; p < n3; p++) {
       const pv = psi[p]!
-      num += cMat[p]! * pv
-      den += pv * pv * pv * pv * pv
+      const pv5 = pv * pv * pv * pv * pv
+      num += -cGrad[p]! * pv + cMass[p]! * pv5
+      den += pv5
     }
-    k0Sq = Math.max(0, (12 * num) / den)
-    let meanRhs = 0
+    const k0Sq = Math.max(0, (12 * num) / den)
+    laplacianFieldInto(psi, g, isD4, l1, lap)
+
+    let maxRes = 0
+    let meanR = 0
     for (let p = 0; p < n3; p++) {
       const pv = psi[p]!
-      const rv = (k0Sq / 12) * pv * pv * pv * pv * pv - cMat[p]! * pv
-      rhs[p] = rv
-      meanRhs += rv
+      const pv4 = pv * pv * pv * pv
+      const pv5 = pv4 * pv
+      const cp = k0Sq / 12 - cMass[p]!
+      cPot[p] = cp
+      diagJ[p] = 5 * cp * pv4 + cGrad[p]!
+      const fv = lap[p]! - (cp * pv5 + cGrad[p]! * pv)
+      r[p] = fv
+      meanR += fv
+      const af = Math.abs(fv)
+      if (af > maxRes) maxRes = af
     }
-    meanRhs /= n3
-    for (let p = 0; p < n3; p++) rhs[p] = rhs[p]! - meanRhs
+    if (maxRes < 1e-13) break
 
-    laplacianFieldInto(u, g, isD4, l1, ap)
+    meanR /= n3
+    delta.fill(0)
     let rr = 0
     for (let p = 0; p < n3; p++) {
-      const rv = -rhs[p]! - -ap[p]!
+      const rv = r[p]! - meanR
       r[p] = rv
       pDir[p] = rv
       rr += rv * rv
@@ -1690,9 +1764,16 @@ function solveYorkLichnerowicz(
     for (let cg = 0; cg < 140; cg++) {
       if (rr < 1e-28) break
       laplacianFieldInto(pDir, g, isD4, l1, ap)
+      let meanAp = 0
+      for (let p = 0; p < n3; p++) {
+        const av = -ap[p]! + diagJ[p]! * pDir[p]!
+        ap[p] = av
+        meanAp += av
+      }
+      meanAp /= n3
       let pap = 0
       for (let p = 0; p < n3; p++) {
-        const av = -ap[p]!
+        const av = ap[p]! - meanAp
         ap[p] = av
         pap += pDir[p]! * av
       }
@@ -1700,7 +1781,7 @@ function solveYorkLichnerowicz(
       const alphaCg = rr / pap
       let rrNew = 0
       for (let p = 0; p < n3; p++) {
-        u[p] = u[p]! + alphaCg * pDir[p]!
+        delta[p] = delta[p]! + alphaCg * pDir[p]!
         const rv = r[p]! - alphaCg * ap[p]!
         r[p] = rv
         rrNew += rv * rv
@@ -1709,19 +1790,29 @@ function solveYorkLichnerowicz(
       for (let p = 0; p < n3; p++) pDir[p] = r[p]! + betaCg * pDir[p]!
       rr = rrNew
     }
-    let meanU = 0
-    for (let p = 0; p < n3; p++) meanU += u[p]!
-    meanU /= n3
-    for (let p = 0; p < n3; p++) psi[p] = 1 + (u[p]! - meanU)
+    let meanD = 0
+    for (let p = 0; p < n3; p++) meanD += delta[p]!
+    meanD /= n3
+    for (let p = 0; p < n3; p++) psi[p] = psi[p]! + (delta[p]! - meanD)
+  }
 
-    laplacianFieldInto(psi, g, isD4, l1, lap)
-    maxRes = 0
-    for (let p = 0; p < n3; p++) {
-      const pv = psi[p]!
-      const res = Math.abs(lap[p]! - ((k0Sq / 12) * pv * pv * pv * pv * pv - cMat[p]! * pv))
-      if (res > maxRes) maxRes = res
-    }
-    if (maxRes < 1e-13) break
+  let num = 0
+  let den = 0
+  for (let p = 0; p < n3; p++) {
+    const pv = psi[p]!
+    const pv5 = pv * pv * pv * pv * pv
+    num += -cGrad[p]! * pv + cMass[p]! * pv5
+    den += pv5
+  }
+  const k0Sq = Math.max(0, (12 * num) / den)
+  laplacianFieldInto(psi, g, isD4, l1, lap)
+  let maxRes = 0
+  for (let p = 0; p < n3; p++) {
+    const pv = psi[p]!
+    const pv5 = pv * pv * pv * pv * pv
+    const cp = k0Sq / 12 - cMass[p]!
+    const res = Math.abs(lap[p]! - (cp * pv5 + cGrad[p]! * pv))
+    if (res > maxRes) maxRes = res
   }
   return { psi, k0: Math.sqrt(k0Sq), maxRes }
 }
@@ -2628,6 +2719,7 @@ export interface WaveZoneBssnReport {
   readonly tEnd: number
   readonly nSteps: number
   readonly initialLichRes: number
+  readonly initialHamL2: number
   readonly finalHamL2: number
   readonly finalMomL2: number
   readonly maxScalarAtR1: number
@@ -2769,13 +2861,18 @@ export function runWaveZoneBssn(
   let bestR2Amp = -1
   let bestR2T = 0
   let bestR2Sample = ZERO_SAMPLE
+  let initialHam = 0
   let finalHam = 0
   let finalMom = 0
 
   for (let step = 0; step <= nSteps; step++) {
     const tNow = step * dt
+    const isFirst = step === 0
     const isLast = step === nSteps
-    const res = bssnRhsAndExtract(st, grid, kappa, mScalar, isD4, [r1, r2], isLast, k1, scratch, bSign)
+    const res = bssnRhsAndExtract(st, grid, kappa, mScalar, isD4, [r1, r2], isFirst || isLast, k1, scratch, bSign)
+    if (isFirst) {
+      initialHam = res.hamL2
+    }
     if (isLast) {
       finalHam = res.hamL2
       finalMom = res.momL2
@@ -2870,6 +2967,7 @@ export function runWaveZoneBssn(
     tEnd,
     nSteps,
     initialLichRes: lichRes,
+    initialHamL2: initialHam,
     finalHamL2: finalHam,
     finalMomL2: finalMom,
     maxScalarAtR1: maxS1,
@@ -2903,12 +3001,6 @@ function mat4Zero(): C64[][] {
   return Array.from({ length: 4 }, () => [C_ZERO, C_ZERO, C_ZERO, C_ZERO])
 }
 
-function mat4Id(): C64[][] {
-  const m = mat4Zero()
-  for (let i = 0; i < 4; i++) m[i]![i] = C_ONE
-  return m
-}
-
 function mat4Mul(a: Mat4C, b: Mat4C): C64[][] {
   const c = mat4Zero()
   for (let i = 0; i < 4; i++) {
@@ -2929,67 +3021,8 @@ function mat4Mul(a: Mat4C, b: Mat4C): C64[][] {
   return c
 }
 
-function mat4Dag(a: Mat4C): C64[][] {
-  const c = mat4Zero()
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      const aji = a[j]![i]!
-      c[i]![j] = { re: aji.re, im: -aji.im }
-    }
-  }
-  return c
-}
-
-function mat4FrobDiff(a: Mat4C, b: Mat4C): number {
-  let s = 0
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      const dr = a[i]![j]!.re - b[i]![j]!.re
-      const di = a[i]![j]!.im - b[i]![j]!.im
-      s += dr * dr + di * di
-    }
-  }
-  return Math.sqrt(s)
-}
-
 const MAT4_TMP_RE = new Float64Array(16)
 const MAT4_TMP_IM = new Float64Array(16)
-
-function mat4TripleDiffId(a: Mat4C, b: Mat4C, c: Mat4C): number {
-  for (let i = 0; i < 4; i++) {
-    const ai = a[i]!
-    for (let j = 0; j < 4; j++) {
-      let sr = 0
-      let si = 0
-      for (let k = 0; k < 4; k++) {
-        const aik = ai[k]!
-        const bkj = b[k]![j]!
-        sr += aik.re * bkj.re - aik.im * bkj.im
-        si += aik.re * bkj.im + aik.im * bkj.re
-      }
-      MAT4_TMP_RE[i * 4 + j] = sr
-      MAT4_TMP_IM[i * 4 + j] = si
-    }
-  }
-  let s = 0
-  for (let i = 0; i < 4; i++) {
-    const i4 = i * 4
-    for (let j = 0; j < 4; j++) {
-      let sr = 0
-      let si = 0
-      for (let k = 0; k < 4; k++) {
-        const tr = MAT4_TMP_RE[i4 + k]!
-        const ti = MAT4_TMP_IM[i4 + k]!
-        const ckj = c[k]![j]!
-        sr += tr * ckj.re - ti * ckj.im
-        si += tr * ckj.im + ti * ckj.re
-      }
-      const dr = sr - (i === j ? 1 : 0)
-      s += dr * dr + si * si
-    }
-  }
-  return Math.sqrt(s)
-}
 
 function buildEuclideanGammas(): { readonly gam: readonly Mat4C[]; readonly gam5Diag: readonly [number, number, number, number] } {
   const z = C_ZERO
@@ -3023,47 +3056,81 @@ function buildEuclideanGammas(): { readonly gam: readonly Mat4C[]; readonly gam5
   return { gam, gam5Diag: [-1, -1, 1, 1] }
 }
 
-function spin4ExpFromBivector(
+const SPIN4_X_RE = new Float64Array(16)
+const SPIN4_X_IM = new Float64Array(16)
+interface GamProdEntry {
+  readonly a: number
+  readonly b: number
+  readonly re: Float64Array
+  readonly im: Float64Array
+}
+
+let CACHED_GAM_PROD: readonly GamProdEntry[] | null = null
+
+function getGamProd(gam: readonly Mat4C[]): readonly GamProdEntry[] {
+  if (CACHED_GAM_PROD !== null) return CACHED_GAM_PROD
+  const list: GamProdEntry[] = []
+  for (let a = 0; a < 4; a++) {
+    for (let b = a + 1; b < 4; b++) {
+      const gab = mat4Mul(gam[a]!, gam[b]!)
+      const re = new Float64Array(16)
+      const im = new Float64Array(16)
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          re[r * 4 + c] = gab[r]![c]!.re
+          im[r * 4 + c] = gab[r]![c]!.im
+        }
+      }
+      list.push({ a, b, re, im })
+    }
+  }
+  CACHED_GAM_PROD = list
+  return list
+}
+
+function spin4ExpFromBivectorInto(
   gam: readonly Mat4C[],
   e: readonly [number, number, number, number],
   dsigma: readonly [number, number, number, number],
   scale: number,
-): C64[][] {
-  const x = mat4Zero()
-  for (let a = 0; a < 4; a++) {
-    for (let b = a + 1; b < 4; b++) {
-      const w = scale * 0.5 * (e[a]! * dsigma[b]! - e[b]! * dsigma[a]!)
-      if (Math.abs(w) < 1e-18) continue
-      const gab = mat4Mul(gam[a]!, gam[b]!)
-      for (let r = 0; r < 4; r++) {
-        for (let c = 0; c < 4; c++) {
-          x[r]![c] = cAdd(x[r]![c]!, cScale(gab[r]![c]!, w))
-        }
-      }
+  outRe: Float64Array,
+  outIm: Float64Array,
+  off: number,
+): void {
+  SPIN4_X_RE.fill(0)
+  SPIN4_X_IM.fill(0)
+  const prods = getGamProd(gam)
+  for (let pi = 0; pi < prods.length; pi++) {
+    const pr = prods[pi]!
+    const w = scale * 0.5 * (e[pr.a]! * dsigma[pr.b]! - e[pr.b]! * dsigma[pr.a]!)
+    if (Math.abs(w) < 1e-18) continue
+    for (let idx = 0; idx < 16; idx++) {
+      SPIN4_X_RE[idx] = SPIN4_X_RE[idx]! + pr.re[idx]! * w
+      SPIN4_X_IM[idx] = SPIN4_X_IM[idx]! + pr.im[idx]! * w
     }
   }
-  const expSu2 = (b00: C64, b01: C64): readonly (readonly C64[])[] => {
-    const vz = b00.im
-    const vx = b01.im
-    const vy = b01.re
+  for (let idx = 0; idx < 16; idx++) {
+    outRe[off + idx] = 0
+    outIm[off + idx] = 0
+  }
+  for (let blk = 0; blk < 2; blk++) {
+    const bOff = blk === 0 ? 0 : 10
+    const vz = SPIN4_X_IM[bOff]!
+    const vx = SPIN4_X_IM[bOff + 1]!
+    const vy = SPIN4_X_RE[bOff + 1]!
     const th = Math.hypot(vx, vy, vz)
     const c = Math.cos(th)
     const sinc = th < 1e-12 ? 1 - (th * th) / 6 : Math.sin(th) / th
-    return [
-      [cNew(c, sinc * vz), cNew(sinc * vy, sinc * vx)],
-      [cNew(-sinc * vy, sinc * vx), cNew(c, -sinc * vz)],
-    ]
+    const r0 = blk * 2
+    outRe[off + r0 * 4 + r0] = c
+    outIm[off + r0 * 4 + r0] = sinc * vz
+    outRe[off + r0 * 4 + r0 + 1] = sinc * vy
+    outIm[off + r0 * 4 + r0 + 1] = sinc * vx
+    outRe[off + (r0 + 1) * 4 + r0] = -sinc * vy
+    outIm[off + (r0 + 1) * 4 + r0] = sinc * vx
+    outRe[off + (r0 + 1) * 4 + r0 + 1] = c
+    outIm[off + (r0 + 1) * 4 + r0 + 1] = -sinc * vz
   }
-  const ul = expSu2(x[0]![0]!, x[0]![1]!)
-  const ur = expSu2(x[2]![2]!, x[2]![3]!)
-  const out = mat4Zero()
-  for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 2; c++) {
-      out[r]![c] = ul[r]![c]!
-      out[2 + r]![2 + c] = ur[r]![c]!
-    }
-  }
-  return out
 }
 
 function buildD4Roots(): readonly (readonly [number, number, number, number])[] {
@@ -3324,7 +3391,9 @@ export interface CurvedD4EpsRow {
   readonly maxGwErr: number
   readonly minHwAbsEig: number
   readonly hkTrace: number
+  readonly hkTraceNoSpin: number
   readonly deltaHkTrace: number
+  readonly deltaSpinHkTrace: number
 }
 
 export interface CurvedD4OverlapReport {
@@ -3337,20 +3406,252 @@ export interface CurvedD4OverlapReport {
   readonly slopeDeltaHkVsIntR: number
   readonly interceptAtZero: number
   readonly r2Linearity: number
+  readonly spinSlope: number
+  readonly spinIntercept: number
+  readonly spinR2: number
 }
 
-export function evalCurvedD4OverlapForEps(
+interface OverlapWorkspace {
+  readonly hwRe: Float64Array
+  readonly hwIm: Float64Array
+  readonly sgnRe: Float64Array
+  readonly sgnIm: Float64Array
+  readonly dovRe: Float64Array
+  readonly dovIm: Float64Array
+  readonly ddNegRe: Float64Array
+  readonly ddNegIm: Float64Array
+  readonly ddPosRe: Float64Array
+  readonly ddPosIm: Float64Array
+  readonly negIdx: Int32Array
+  readonly posIdx: Int32Array
+  readonly omRe: Float64Array
+  readonly omIm: Float64Array
+  readonly omHRe: Float64Array
+  readonly omHIm: Float64Array
+  readonly dirRe: Float64Array
+  readonly dirIm: Float64Array
+  readonly weights: Float64Array
+}
+
+const OVERLAP_WORKSPACE_CACHE = new Map<number, OverlapWorkspace>()
+
+function getOverlapWorkspace(dimBlk: number, gam5Diag: readonly [number, number, number, number]): OverlapWorkspace {
+  const hit = OVERLAP_WORKSPACE_CACHE.get(dimBlk)
+  if (hit !== undefined) return hit
+  const halfDim = dimBlk >> 1
+  const nBase = dimBlk >> 2
+  const negIdx = new Int32Array(halfDim)
+  const posIdx = new Int32Array(halfDim)
+  let ni = 0
+  let pi = 0
+  for (let r = 0; r < dimBlk; r++) {
+    if (gam5Diag[r & 3]! < 0) negIdx[ni++] = r
+    else posIdx[pi++] = r
+  }
+  const ws: OverlapWorkspace = {
+    hwRe: new Float64Array(dimBlk * dimBlk),
+    hwIm: new Float64Array(dimBlk * dimBlk),
+    sgnRe: new Float64Array(dimBlk * dimBlk),
+    sgnIm: new Float64Array(dimBlk * dimBlk),
+    dovRe: new Float64Array(dimBlk * dimBlk),
+    dovIm: new Float64Array(dimBlk * dimBlk),
+    ddNegRe: new Float64Array(halfDim * halfDim),
+    ddNegIm: new Float64Array(halfDim * halfDim),
+    ddPosRe: new Float64Array(halfDim * halfDim),
+    ddPosIm: new Float64Array(halfDim * halfDim),
+    negIdx,
+    posIdx,
+    omRe: new Float64Array(nBase * 24 * 16),
+    omIm: new Float64Array(nBase * 24 * 16),
+    omHRe: new Float64Array(nBase * 24 * 16),
+    omHIm: new Float64Array(nBase * 24 * 16),
+    dirRe: new Float64Array(nBase * 24 * 16),
+    dirIm: new Float64Array(nBase * 24 * 16),
+    weights: new Float64Array(nBase * 24),
+  }
+  OVERLAP_WORKSPACE_CACHE.set(dimBlk, ws)
+  return ws
+}
+
+let CACHED_D4_STATIC: {
+  readonly gam: readonly Mat4C[]
+  readonly gam5Diag: readonly [number, number, number, number]
+  readonly roots: readonly (readonly [number, number, number, number])[]
+  readonly gamDotERe: Float64Array
+  readonly gamDotEIm: Float64Array
+  readonly rootMap: ReadonlyMap<string, number>
+} | null = null
+
+function getD4Static() {
+  if (CACHED_D4_STATIC !== null) return CACHED_D4_STATIC
+  const { gam, gam5Diag } = buildEuclideanGammas()
+  const roots = buildD4Roots()
+  const rootMap = new Map<string, number>()
+  const gamDotERe = new Float64Array(24 * 16)
+  const gamDotEIm = new Float64Array(24 * 16)
+  for (let ri = 0; ri < 24; ri++) {
+    const e = roots[ri]!
+    rootMap.set(`${e[0]},${e[1]},${e[2]},${e[3]}`, ri)
+    const off = ri * 16
+    for (let mu = 0; mu < 4; mu++) {
+      if (e[mu] !== 0) {
+        const sc = e[mu]!
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const gmc = gam[mu]![r]![c]!
+            gamDotERe[off + r * 4 + c] = gamDotERe[off + r * 4 + c]! + gmc.re * sc
+            gamDotEIm[off + r * 4 + c] = gamDotEIm[off + r * 4 + c]! + gmc.im * sc
+          }
+        }
+      }
+    }
+  }
+  CACHED_D4_STATIC = { gam, gam5Diag, roots, gamDotERe, gamDotEIm, rootMap }
+  return CACHED_D4_STATIC
+}
+
+function setMat4IdFlat(re: Float64Array, im: Float64Array, off: number): void {
+  for (let i = 0; i < 16; i++) {
+    re[off + i] = 0
+    im[off + i] = 0
+  }
+  re[off] = 1
+  re[off + 5] = 1
+  re[off + 10] = 1
+  re[off + 15] = 1
+}
+
+function mat4UnitErrFlat(re: Float64Array, im: Float64Array, off: number): number {
+  let s = 0
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        // (om^dag)_{ik} = conj(om_{ki})
+        const ar = re[off + k * 4 + i]!
+        const ai = -im[off + k * 4 + i]!
+        const br = re[off + k * 4 + j]!
+        const bi = im[off + k * 4 + j]!
+        sr += ar * br - ai * bi
+        si += ar * bi + ai * br
+      }
+      const dr = sr - (i === j ? 1 : 0)
+      s += dr * dr + si * si
+    }
+  }
+  return Math.sqrt(s)
+}
+
+function mat4TripleDiffIdFlat(
+  re: Float64Array,
+  im: Float64Array,
+  off1: number,
+  off2: number,
+  off3: number,
+): number {
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const ar = re[off1 + i * 4 + k]!
+        const ai = im[off1 + i * 4 + k]!
+        const br = re[off2 + k * 4 + j]!
+        const bi = im[off2 + k * 4 + j]!
+        sr += ar * br - ai * bi
+        si += ar * bi + ai * br
+      }
+      MAT4_TMP_RE[i * 4 + j] = sr
+      MAT4_TMP_IM[i * 4 + j] = si
+    }
+  }
+  let s = 0
+  for (let i = 0; i < 4; i++) {
+    const i4 = i * 4
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const tr = MAT4_TMP_RE[i4 + k]!
+        const ti = MAT4_TMP_IM[i4 + k]!
+        const cr = re[off3 + k * 4 + j]!
+        const ci = im[off3 + k * 4 + j]!
+        sr += tr * cr - ti * ci
+        si += tr * ci + ti * cr
+      }
+      const dr = sr - (i === j ? 1 : 0)
+      s += dr * dr + si * si
+    }
+  }
+  return Math.sqrt(s)
+}
+
+function mat4SandwichFlat(
+  hRe: Float64Array,
+  hIm: Float64Array,
+  hOff: number,
+  gRe: Float64Array,
+  gIm: Float64Array,
+  gOff: number,
+  outRe: Float64Array,
+  outIm: Float64Array,
+  outOff: number,
+): void {
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const ar = hRe[hOff + i * 4 + k]!
+        const ai = hIm[hOff + i * 4 + k]!
+        const br = gRe[gOff + k * 4 + j]!
+        const bi = gIm[gOff + k * 4 + j]!
+        sr += ar * br - ai * bi
+        si += ar * bi + ai * br
+      }
+      MAT4_TMP_RE[i * 4 + j] = sr
+      MAT4_TMP_IM[i * 4 + j] = si
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < 4; k++) {
+        const tr = MAT4_TMP_RE[i * 4 + k]!
+        const ti = MAT4_TMP_IM[i * 4 + k]!
+        const cr = hRe[hOff + k * 4 + j]!
+        const ci = hIm[hOff + k * 4 + j]!
+        sr += tr * cr - ti * ci
+        si += tr * ci + ti * cr
+      }
+      outRe[outOff + i * 4 + j] = sr
+      outIm[outOff + i * 4 + j] = si
+    }
+  }
+}
+
+function evalCurvedD4OverlapSingle(
   l: number,
   eps: number,
   m0: number,
   tHk: number,
   checkFullEquiv: boolean,
-  opts: { readonly spinScale?: number; readonly gwSgnScale?: number } = {},
-): CurvedD4EpsRow {
-  const spinScale = opts.spinScale ?? 1
-  const gwSgnScale = opts.gwSgnScale ?? 1
-  const { gam, gam5Diag } = buildEuclideanGammas()
-  const roots = buildD4Roots()
+  spinScale: number,
+  gwSgnScale: number,
+  computeDiagnostics: boolean,
+): {
+  readonly intSqrtGR: number
+  readonly maxUnitErr: number
+  readonly maxPlaqNorm: number
+  readonly maxHermErr: number
+  readonly blockEquivErr: number
+  readonly maxGwErr: number
+  readonly minHwEig: number
+  readonly hkTrace: number
+} {
+  const { gam, gam5Diag, roots, gamDotERe, gamDotEIm, rootMap } = getD4Static()
   const kWave = (2 * PI) / l
   const sigmaAt = (x0: number, x1: number): number => eps * (Math.cos(kWave * x0) + Math.cos(kWave * x1))
   const dsigmaAt = (x0: number, x1: number): readonly [number, number, number, number] => [
@@ -3364,28 +3665,32 @@ export function evalCurvedD4OverlapForEps(
 
   const sites: Array<readonly [number, number, number, number]> = []
   let intSqrtGR = 0
-  for (let x0 = 0; x0 < l; x0++) {
-    for (let x1 = 0; x1 < l; x1++) {
-      for (let x2 = 0; x2 < l; x2++) {
-        for (let x3 = 0; x3 < l; x3++) {
-          if (((x0 + x1 + x2 + x3) & 1) === 0) {
-            sites.push([x0, x1, x2, x3])
-            const s = sigmaAt(x0, x1)
-            const ds = dsigmaAt(x0, x1)
-            const ls = lapSigmaAt(x0, x1)
-            const rScalar = -6 * Math.exp(-2 * s) * (ls + ds[0] * ds[0] + ds[1] * ds[1])
-            intSqrtGR += 2 * Math.exp(4 * s) * rScalar
+  if (computeDiagnostics) {
+    for (let x0 = 0; x0 < l; x0++) {
+      for (let x1 = 0; x1 < l; x1++) {
+        for (let x2 = 0; x2 < l; x2++) {
+          for (let x3 = 0; x3 < l; x3++) {
+            if (((x0 + x1 + x2 + x3) & 1) === 0) {
+              sites.push([x0, x1, x2, x3])
+              const s = sigmaAt(x0, x1)
+              const ds = dsigmaAt(x0, x1)
+              const ls = lapSigmaAt(x0, x1)
+              const rScalar = -6 * Math.exp(-2 * s) * (ls + ds[0] * ds[0] + ds[1] * ds[1])
+              intSqrtGR += 2 * Math.exp(4 * s) * rScalar
+            }
           }
         }
       }
     }
   }
 
+  const dimBlk = l * l * 4
+  const halfDim = dimBlk >> 1
+  const ows = getOverlapWorkspace(dimBlk, gam5Diag)
+  const { hwRe, hwIm, sgnRe, sgnIm, dovRe, dovIm, ddNegRe, ddNegIm, ddPosRe, ddPosIm, negIdx, posIdx, omRe, omIm, omHRe, omHIm, dirRe, dirIm, weights } = ows
+
   let maxUnitErr = 0
-  const omegas: C64[][][][] = Array.from({ length: l * l }, () => [])
-  const omegaHalves: C64[][][][] = Array.from({ length: l * l }, () => [])
-  const weights: number[][] = Array.from({ length: l * l }, () => [])
-  const id4 = mat4Id()
+  const isZeroSpin = spinScale === 0 || Math.abs(eps) < 1e-15
   for (let x0 = 0; x0 < l; x0++) {
     for (let x1 = 0; x1 < l; x1++) {
       const sX = sigmaAt(x0, x1)
@@ -3395,88 +3700,67 @@ export function evalCurvedD4OverlapForEps(
         const y0 = remEuclid(x0 + e[0], l)
         const y1 = remEuclid(x1 + e[1], l)
         const sY = sigmaAt(y0, y1)
-        const dsMid = dsigmaAt(x0 + 0.5 * e[0], x1 + 0.5 * e[1])
-        const om = spin4ExpFromBivector(gam, e, dsMid, 1 * spinScale)
-        const omH = spin4ExpFromBivector(gam, e, dsMid, 0.5 * spinScale)
-        const uErr = mat4FrobDiff(mat4Mul(mat4Dag(om), om), id4)
-        if (uErr > maxUnitErr) maxUnitErr = uErr
-        omegas[bIdx]!.push(om)
-        omegaHalves[bIdx]!.push(omH)
-        weights[bIdx]!.push(Math.exp(-0.5 * (sX + sY)))
+        const flatIdx = bIdx * 24 + ri
+        const off = flatIdx * 16
+        weights[flatIdx] = Math.exp(-0.5 * (sX + sY))
+        if (isZeroSpin) {
+          setMat4IdFlat(omRe, omIm, off)
+          setMat4IdFlat(omHRe, omHIm, off)
+          const gOff = ri * 16
+          for (let i = 0; i < 16; i++) {
+            dirRe[off + i] = gamDotERe[gOff + i]!
+            dirIm[off + i] = gamDotEIm[gOff + i]!
+          }
+        } else {
+          const dsMid = dsigmaAt(x0 + 0.5 * e[0], x1 + 0.5 * e[1])
+          spin4ExpFromBivectorInto(gam, e, dsMid, 1 * spinScale, omRe, omIm, off)
+          spin4ExpFromBivectorInto(gam, e, dsMid, 0.5 * spinScale, omHRe, omHIm, off)
+          if (computeDiagnostics) {
+            const uErr = mat4UnitErrFlat(omRe, omIm, off)
+            if (uErr > maxUnitErr) maxUnitErr = uErr
+          }
+          mat4SandwichFlat(omHRe, omHIm, off, gamDotERe, gamDotEIm, ri * 16, dirRe, dirIm, off)
+        }
       }
     }
   }
 
-  const rootMap = new Map<string, number>()
-  for (let ri = 0; ri < 24; ri++) {
-    const e = roots[ri]!
-    rootMap.set(`${e[0]},${e[1]},${e[2]},${e[3]}`, ri)
-  }
   let maxPlaqNorm = 0
-  for (let x0 = 0; x0 < l; x0++) {
-    for (let x1 = 0; x1 < l; x1++) {
-      for (let r1i = 0; r1i < 24; r1i++) {
-        const e1 = roots[r1i]!
-        const y0 = remEuclid(x0 + e1[0], l)
-        const y1 = remEuclid(x1 + e1[1], l)
-        for (let r2i = 0; r2i < 24; r2i++) {
-          const e2 = roots[r2i]!
-          const r3i = rootMap.get(`${-(e1[0] + e2[0])},${-(e1[1] + e2[1])},${-(e1[2] + e2[2])},${-(e1[3] + e2[3])}`)
-          if (r3i !== undefined) {
-            const z0 = remEuclid(y0 + e2[0], l)
-            const z1 = remEuclid(y1 + e2[1], l)
-            const diff = mat4TripleDiffId(
-              omegas[x0 * l + x1]![r1i]!,
-              omegas[y0 * l + y1]![r2i]!,
-              omegas[z0 * l + z1]![r3i]!,
-            )
-            if (diff > maxPlaqNorm) maxPlaqNorm = diff
+  if (computeDiagnostics && !isZeroSpin) {
+    for (let x0 = 0; x0 < l; x0++) {
+      for (let x1 = 0; x1 < l; x1++) {
+        for (let r1i = 0; r1i < 24; r1i++) {
+          const e1 = roots[r1i]!
+          const y0 = remEuclid(x0 + e1[0], l)
+          const y1 = remEuclid(x1 + e1[1], l)
+          for (let r2i = 0; r2i < 24; r2i++) {
+            const e2 = roots[r2i]!
+            const r3i = rootMap.get(`${-(e1[0] + e2[0])},${-(e1[1] + e2[1])},${-(e1[2] + e2[2])},${-(e1[3] + e2[3])}`)
+            if (r3i !== undefined) {
+              const z0 = remEuclid(y0 + e2[0], l)
+              const z1 = remEuclid(y1 + e2[1], l)
+              const diff = mat4TripleDiffIdFlat(
+                omRe,
+                omIm,
+                ((x0 * l + x1) * 24 + r1i) * 16,
+                ((y0 * l + y1) * 24 + r2i) * 16,
+                ((z0 * l + z1) * 24 + r3i) * 16,
+              )
+              if (diff > maxPlaqNorm) maxPlaqNorm = diff
+            }
           }
         }
       }
     }
   }
 
-  const gamDotE: C64[][][] = []
-  for (let ri = 0; ri < 24; ri++) {
-    const e = roots[ri]!
-    const m = mat4Zero()
-    for (let mu = 0; mu < 4; mu++) {
-      if (e[mu] !== 0) {
-        const sc = e[mu]!
-        for (let r = 0; r < 4; r++) {
-          for (let c = 0; c < 4; c++) {
-            m[r]![c] = cAdd(m[r]![c]!, cScale(gam[mu]![r]![c]!, sc))
-          }
-        }
-      }
-    }
-    gamDotE.push(m)
-  }
-
-  const diracBlks: C64[][][][] = Array.from({ length: l * l }, () => [])
-  for (let bx = 0; bx < l * l; bx++) {
-    for (let ri = 0; ri < 24; ri++) {
-      const omH = omegaHalves[bx]![ri]!
-      diracBlks[bx]!.push(mat4Mul(mat4Mul(omH, gamDotE[ri]!), omH))
-    }
-  }
-
-  const dimBlk = l * l * 4
   let maxHermErr = 0
   let maxGwErr = 0
   let minHwEig = Infinity
   let hkTrace = 0
   const blkReList: Float64Array[] = []
   const blkImList: Float64Array[] = []
-  const hwRe = new Float64Array(dimBlk * dimBlk)
-  const hwIm = new Float64Array(dimBlk * dimBlk)
-  const sgnRe = new Float64Array(dimBlk * dimBlk)
-  const sgnIm = new Float64Array(dimBlk * dimBlk)
-  const dovRe = new Float64Array(dimBlk * dimBlk)
-  const dovIm = new Float64Array(dimBlk * dimBlk)
-  const ddRe = new Float64Array(dimBlk * dimBlk)
-  const ddIm = new Float64Array(dimBlk * dimBlk)
+  const diagShift = 1 + gwSgnScale * gwSgnScale
 
   for (let n2 = 0; n2 < l; n2++) {
     for (let n3 = 0; n3 < l >> 1; n3++) {
@@ -3490,7 +3774,7 @@ export function evalCurvedD4OverlapForEps(
           const bx = x0 * l + x1
           let diagW = 0
           for (let ri = 0; ri < 24; ri++) {
-            const w = weights[bx]![ri]!
+            const w = weights[bx * 24 + ri]!
             diagW += w * w
           }
           const diagVal = diagW / 12 - m0
@@ -3503,25 +3787,22 @@ export function evalCurvedD4OverlapForEps(
             const y0 = remEuclid(x0 + e[0], l)
             const y1 = remEuclid(x1 + e[1], l)
             const by = y0 * l + y1
-            const w = weights[bx]![ri]!
+            const flatIdx = bx * 24 + ri
+            const off = flatIdx * 16
+            const w = weights[flatIdx]!
             const w24 = w / 24
             const w2_12 = (w * w) / 12
             const ang = k2 * e[2] + k3 * e[3]
             const phRe = Math.cos(ang)
             const phIm = Math.sin(ang)
-            const diracBlk = diracBlks[bx]![ri]!
-            const om = omegas[bx]![ri]!
             for (let r = 0; r < 4; r++) {
               const row = bx * 4 + r
               const g5 = gam5Diag[r]!
-              const dRow = diracBlk[r]!
-              const oRow = om[r]!
+              const rOff = off + r * 4
               for (let c = 0; c < 4; c++) {
                 const col = by * 4 + c
-                const dc = dRow[c]!
-                const oc = oRow[c]!
-                const br = dc.re * w24 - oc.re * w2_12
-                const bi = dc.im * w24 - oc.im * w2_12
+                const br = dirRe[rOff + c]! * w24 - omRe[rOff + c]! * w2_12
+                const bi = dirIm[rOff + c]! * w24 - omIm[rOff + c]! * w2_12
                 hwRe[row * dimBlk + col] = hwRe[row * dimBlk + col]! + g5 * (br * phRe - bi * phIm)
                 hwIm[row * dimBlk + col] = hwIm[row * dimBlk + col]! + g5 * (br * phIm + bi * phRe)
               }
@@ -3530,15 +3811,17 @@ export function evalCurvedD4OverlapForEps(
         }
       }
 
-      let hErr2 = 0
-      for (let r = 0; r < dimBlk; r++) {
-        for (let c = 0; c < dimBlk; c++) {
-          const dr = hwRe[r * dimBlk + c]! - hwRe[c * dimBlk + r]!
-          const di = hwIm[r * dimBlk + c]! + hwIm[c * dimBlk + r]!
-          hErr2 += dr * dr + di * di
+      if (computeDiagnostics) {
+        let hErr2 = 0
+        for (let r = 0; r < dimBlk; r++) {
+          for (let c = 0; c < dimBlk; c++) {
+            const dr = hwRe[r * dimBlk + c]! - hwRe[c * dimBlk + r]!
+            const di = hwIm[r * dimBlk + c]! + hwIm[c * dimBlk + r]!
+            hErr2 += dr * dr + di * di
+          }
         }
+        maxHermErr = Math.max(maxHermErr, Math.sqrt(hErr2))
       }
-      maxHermErr = Math.max(maxHermErr, Math.sqrt(hErr2))
       if (checkFullEquiv) {
         blkReList.push(new Float64Array(hwRe))
         blkImList.push(new Float64Array(hwIm))
@@ -3566,50 +3849,61 @@ export function evalCurvedD4OverlapForEps(
           }
         }
       }
-      for (let r = 0; r < dimBlk; r++) {
-        const g5 = gam5Diag[r & 3]!
-        for (let c = 0; c < dimBlk; c++) {
-          dovRe[r * dimBlk + c] = (r === c ? 1 : 0) + g5 * sgnRe[r * dimBlk + c]!
-          dovIm[r * dimBlk + c] = g5 * sgnIm[r * dimBlk + c]!
-        }
-      }
 
-      let gwErr2 = 0
-      for (let r = 0; r < dimBlk; r++) {
-        const g5R = gam5Diag[r & 3]!
-        for (let c = 0; c < dimBlk; c++) {
-          const g5C = gam5Diag[c & 3]!
-          const lhsRe = dovRe[r * dimBlk + c]! * (g5C + g5R)
-          const lhsIm = dovIm[r * dimBlk + c]! * (g5C + g5R)
-          let rhsRe = 0
-          let rhsIm = 0
-          let ddr = 0
-          let ddi = 0
-          for (let k = 0; k < dimBlk; k++) {
-            const g5K = gam5Diag[k & 3]!
-            const aR = dovRe[r * dimBlk + k]!
-            const aI = dovIm[r * dimBlk + k]!
-            const bR = dovRe[k * dimBlk + c]!
-            const bI = dovIm[k * dimBlk + c]!
-            rhsRe += g5K * (aR * bR - aI * bI)
-            rhsIm += g5K * (aR * bI + aI * bR)
-            const daR = dovRe[k * dimBlk + r]!
-            const daI = -dovIm[k * dimBlk + r]!
-            ddr += daR * bR - daI * bI
-            ddi += daR * bI + daI * bR
+      if (computeDiagnostics) {
+        for (let r = 0; r < dimBlk; r++) {
+          const g5 = gam5Diag[r & 3]!
+          for (let c = 0; c < dimBlk; c++) {
+            dovRe[r * dimBlk + c] = (r === c ? 1 : 0) + g5 * sgnRe[r * dimBlk + c]!
+            dovIm[r * dimBlk + c] = g5 * sgnIm[r * dimBlk + c]!
           }
-          const dr = lhsRe - rhsRe
-          const di = lhsIm - rhsIm
-          gwErr2 += dr * dr + di * di
-          ddRe[r * dimBlk + c] = ddr
-          ddIm[r * dimBlk + c] = ddi
+        }
+        let gwErr2 = 0
+        for (let r = 0; r < dimBlk; r++) {
+          const g5R = gam5Diag[r & 3]!
+          for (let c = 0; c < dimBlk; c++) {
+            const g5C = gam5Diag[c & 3]!
+            const lhsRe = dovRe[r * dimBlk + c]! * (g5C + g5R)
+            const lhsIm = dovIm[r * dimBlk + c]! * (g5C + g5R)
+            let rhsRe = 0
+            let rhsIm = 0
+            for (let k = 0; k < dimBlk; k++) {
+              const g5K = gam5Diag[k & 3]!
+              const aR = dovRe[r * dimBlk + k]!
+              const aI = dovIm[r * dimBlk + k]!
+              const bR = dovRe[k * dimBlk + c]!
+              const bI = dovIm[k * dimBlk + c]!
+              rhsRe += g5K * (aR * bR - aI * bI)
+              rhsIm += g5K * (aR * bI + aI * bR)
+            }
+            const dr = lhsRe - rhsRe
+            const di = lhsIm - rhsIm
+            gwErr2 += dr * dr + di * di
+          }
+        }
+        maxGwErr = Math.max(maxGwErr, Math.sqrt(gwErr2))
+      }
+
+      for (let a = 0; a < halfDim; a++) {
+        const ra = negIdx[a]!
+        const pa = posIdx[a]!
+        for (let b = 0; b < halfDim; b++) {
+          const rb = negIdx[b]!
+          const pb = posIdx[b]!
+          const dAb = a === b ? diagShift : 0
+          ddNegRe[a * halfDim + b] = dAb - 2 * sgnRe[ra * dimBlk + rb]!
+          ddNegIm[a * halfDim + b] = -2 * sgnIm[ra * dimBlk + rb]!
+          ddPosRe[a * halfDim + b] = dAb + 2 * sgnRe[pa * dimBlk + pb]!
+          ddPosIm[a * halfDim + b] = 2 * sgnIm[pa * dimBlk + pb]!
         }
       }
-      maxGwErr = Math.max(maxGwErr, Math.sqrt(gwErr2))
-
-      const { eigenvalues: ddEigs } = hermitianEigen(dimBlk, ddRe, ddIm)
-      for (let m = 0; m < dimBlk; m++) {
-        hkTrace += Math.exp(-tHk * Math.max(0, ddEigs[m]!))
+      const { eigenvalues: negEigs } = hermitianEigen(halfDim, ddNegRe, ddNegIm)
+      for (let m = 0; m < halfDim; m++) {
+        hkTrace += Math.exp(-tHk * Math.max(0, negEigs[m]!))
+      }
+      const { eigenvalues: posEigs } = hermitianEigen(halfDim, ddPosRe, ddPosIm)
+      for (let m = 0; m < halfDim; m++) {
+        hkTrace += Math.exp(-tHk * Math.max(0, posEigs[m]!))
       }
     }
   }
@@ -3653,7 +3947,7 @@ export function evalCurvedD4OverlapForEps(
       const ph = cCis(k2 * x2 + k3 * x3)
       let diagW = 0
       for (let ri = 0; ri < 24; ri++) {
-        const w = weights[bx]![ri]!
+        const w = weights[bx * 24 + ri]!
         diagW += w * w
       }
       const diagVal = diagW / 12 - m0
@@ -3665,12 +3959,16 @@ export function evalCurvedD4OverlapForEps(
           const yi = siteIdx.get(
             `${remEuclid(x0 + e[0], l)},${remEuclid(x1 + e[1], l)},${remEuclid(x2 + e[2], l)},${remEuclid(x3 + e[3], l)}`,
           )!
-          const w = weights[bx]![ri]!
-          const omH = omegaHalves[bx]![ri]!
-          const diracBlk = mat4Mul(mat4Mul(omH, gamDotE[ri]!), omH)
-          const om = omegas[bx]![ri]!
+          const flatIdx = bx * 24 + ri
+          const off = flatIdx * 16 + r * 4
+          const w = weights[flatIdx]!
+          const w24 = w / 24
+          const w2_12 = (w * w) / 12
           for (let c = 0; c < 4; c++) {
-            const hop = cScale(cSub(cScale(diracBlk[r]![c]!, w / 24), cScale(om[r]![c]!, (w * w) / 12)), g5)
+            const hop = cScale(
+              cNew(dirRe[off + c]! * w24 - omRe[off + c]! * w2_12, dirIm[off + c]! * w24 - omIm[off + c]! * w2_12),
+              g5,
+            )
             const pv = cNew(psiRe[yi * 4 + c]!, psiIm[yi * 4 + c]!)
             outFull = cAdd(outFull, cMul(hop, pv))
           }
@@ -3690,17 +3988,71 @@ export function evalCurvedD4OverlapForEps(
   }
 
   return {
-    eps,
     intSqrtGR,
-    maxLinkUnitarityErr: maxUnitErr,
-    maxPlaquetteHolonomyNorm: maxPlaqNorm,
-    maxHwHermiticityErr: maxHermErr,
+    maxUnitErr,
+    maxPlaqNorm,
+    maxHermErr,
     blockEquivErr,
     maxGwErr,
-    minHwAbsEig: minHwEig,
+    minHwEig,
     hkTrace,
-    deltaHkTrace: 0,
   }
+}
+
+export function evalCurvedD4OverlapForEps(
+  l: number,
+  eps: number,
+  m0: number,
+  tHk: number,
+  checkFullEquiv: boolean,
+  opts: { readonly spinScale?: number; readonly gwSgnScale?: number } = {},
+): CurvedD4EpsRow {
+  const spinScale = opts.spinScale ?? 1
+  const gwSgnScale = opts.gwSgnScale ?? 1
+  const main = evalCurvedD4OverlapSingle(l, eps, m0, tHk, checkFullEquiv, spinScale, gwSgnScale, true)
+  const hkTraceNoSpin =
+    Math.abs(eps) < 1e-15 || spinScale === 0
+      ? main.hkTrace
+      : evalCurvedD4OverlapSingle(l, eps, m0, tHk, false, 0, gwSgnScale, false).hkTrace
+
+  return {
+    eps,
+    intSqrtGR: main.intSqrtGR,
+    maxLinkUnitarityErr: main.maxUnitErr,
+    maxPlaquetteHolonomyNorm: main.maxPlaqNorm,
+    maxHwHermiticityErr: main.maxHermErr,
+    blockEquivErr: main.blockEquivErr,
+    maxGwErr: main.maxGwErr,
+    minHwAbsEig: main.minHwEig,
+    hkTrace: main.hkTrace,
+    hkTraceNoSpin,
+    deltaHkTrace: 0,
+    deltaSpinHkTrace: main.hkTrace - hkTraceNoSpin,
+  }
+}
+
+function olsFit(xs: readonly number[], ys: readonly number[]): { readonly slope: number; readonly intercept: number; readonly r2: number } {
+  const n = xs.length
+  let sx = 0
+  let sy = 0
+  let sxx = 0
+  let sxy = 0
+  let syy = 0
+  for (let i = 0; i < n; i++) {
+    const x = xs[i]!
+    const y = ys[i]!
+    sx += x
+    sy += y
+    sxx += x * x
+    sxy += x * y
+    syy += y * y
+  }
+  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+  const intercept = (sy - slope * sx) / n
+  const num = n * sxy - sx * sy
+  const den = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy))
+  const r2 = den > 1e-30 ? (num / den) * (num / den) : 0
+  return { slope, intercept, r2 }
 }
 
 export function runCurvedD4OverlapSuite(
@@ -3720,20 +4072,9 @@ export function runCurvedD4OverlapSuite(
     deltaHkTrace: r.hkTrace - flatHk,
   }))
 
-  const n = rows.length
-  let sx = 0; let sy = 0; let sxx = 0; let sxy = 0; let syy = 0
-  for (const r of rows) {
-    sx += r.intSqrtGR
-    sy += r.deltaHkTrace
-    sxx += r.intSqrtGR * r.intSqrtGR
-    sxy += r.intSqrtGR * r.deltaHkTrace
-    syy += r.deltaHkTrace * r.deltaHkTrace
-  }
-  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx)
-  const intercept = (sy - slope * sx) / n
-  const num = n * sxy - sx * sy
-  const den = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy))
-  const r2 = den > 1e-30 ? (num / den) * (num / den) : 0
+  const xs = rows.map((r) => r.intSqrtGR)
+  const totFit = olsFit(xs, rows.map((r) => r.deltaHkTrace))
+  const spinFit = olsFit(xs, rows.map((r) => r.deltaSpinHkTrace))
 
   return {
     l,
@@ -3742,9 +4083,12 @@ export function runCurvedD4OverlapSuite(
     m0,
     tHk,
     rows,
-    slopeDeltaHkVsIntR: slope,
-    interceptAtZero: intercept,
-    r2Linearity: r2,
+    slopeDeltaHkVsIntR: totFit.slope,
+    interceptAtZero: totFit.intercept,
+    r2Linearity: totFit.r2,
+    spinSlope: spinFit.slope,
+    spinIntercept: spinFit.intercept,
+    spinR2: spinFit.r2,
   }
 }
 
@@ -3866,17 +4210,20 @@ export function runFullLiveSl2cEprlWaveBssnOverlapSuite(
     return { jSpin: 0.5 * dj, deltaL: dl, ampRe: av.re, ampAbs: cAbs(av) }
   })
 
-  const lambdas = isSmoke ? [100, 120, 140, 160] : [100, 120, 140, 160, 180]
+  const lambdas = isSmoke ? [130, 145, 160, 175] : [130, 145, 160, 175, 190]
   const gammaBdfgh = 0.8
-  const glBdfgh = gaussLegendre(10)
-  const glBdfghR = gaussLegendre(10)
+  const nGlCp1 = isSmoke ? 14 : 16
+  const nPhiCp1 = isSmoke ? 10 : 12
+  const nGlR = isSmoke ? 20 : 24
+  const glBdfgh = gaussLegendre(nGlCp1)
+  const glBdfghR = gaussLegendre(nGlR)
   const bLor = buildLorentzianSimplexBoundary('lorentzian_nondegenerate', 0.32, 0)
   const bVec = buildLorentzianSimplexBoundary('degenerate_vector_geometry', 0, 0)
   const bNc = buildLorentzianSimplexBoundary('non_closure_impossible', 0.32, 0.75)
 
-  const repLor = evalBdfghSector(bLor, gammaBdfgh, lambdas, glBdfgh.x, glBdfgh.w, 6, glBdfghR.x, glBdfghR.w)
-  const repVec = evalBdfghSector(bVec, gammaBdfgh, lambdas, glBdfgh.x, glBdfgh.w, 6, glBdfghR.x, glBdfghR.w)
-  const repNc = evalBdfghSector(bNc, gammaBdfgh, lambdas, glBdfgh.x, glBdfgh.w, 6, glBdfghR.x, glBdfghR.w)
+  const repLor = evalBdfghSector(bLor, gammaBdfgh, lambdas, glBdfgh.x, glBdfgh.w, nPhiCp1, glBdfghR.x, glBdfghR.w)
+  const repVec = evalBdfghSector(bVec, gammaBdfgh, lambdas, glBdfgh.x, glBdfgh.w, nPhiCp1, glBdfghR.x, glBdfghR.w)
+  const repNc = evalBdfghSector(bNc, gammaBdfgh, lambdas, glBdfgh.x, glBdfgh.w, nPhiCp1, glBdfghR.x, glBdfghR.w)
   const exactRapidityErr = Math.abs(repLor.saddleRapidity - bLor.exactBoostRapidity)
 
   // Part 2

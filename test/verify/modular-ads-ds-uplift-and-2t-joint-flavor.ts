@@ -22,10 +22,24 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   C_ONE,
-  TARGET_DCP_DEG,
-  TARGET_JCP_QUARK,
   SIGMA_DCP_DEG,
   SIGMA_JCP_QUARK,
+  SIGMA_MC_MT,
+  SIGMA_MD_MB,
+  SIGMA_MS_MB,
+  SIGMA_MU_MT,
+  SIGMA_VUB,
+  SIGMA_VUS,
+  SIGMA_VCB,
+  TARGET_DCP_DEG,
+  TARGET_JCP_QUARK,
+  TARGET_MC_MT,
+  TARGET_MD_MB,
+  TARGET_MS_MB,
+  TARGET_MU_MT,
+  TARGET_VUB,
+  TARGET_VUS,
+  TARGET_VCB,
   block3From2,
   buildMd2THol,
   buildMu2THol,
@@ -38,10 +52,12 @@ import {
   eval2TForms,
   evalCfiqlAndGrad,
   evalJUpliftAndGrad,
+  evalKkltVAndDerivs,
   evalLeptonSeesaw,
   evalPInvariant,
   evalPUpliftAndGrad,
   evalQuark2T,
+  findKkltInflectionSigma,
   kkltHasLocalMinimum,
   matDagger,
   matDiffRel,
@@ -332,6 +348,16 @@ async function main(): Promise<void> {
   assertClose(tB.deltaVBarrier, rB.delta_v_barrier, 1e-11, 'Model B delta_v_barrier TS vs Rust')
   assertClose(tB.cUpCrit, rB.c_up_crit, 1e-11, 'Model B c_up_crit TS vs Rust')
   assert(tB.destabilizedAboveCrit === true, 'TS Model B must destabilize above c_up_crit')
+  const sigmaC = findKkltInflectionSigma(tB.sigmaAds, tB.sigmaBarrier)
+  const bareAtC = evalKkltVAndDerivs(sigmaC, 0)
+  const inflectRelErr =
+    Math.abs(bareAtC.d2v + (3 * bareAtC.dv) / sigmaC) / Math.max(Math.abs(bareAtC.d2v), 1e-30)
+  assert(inflectRelErr < 1e-13, `Model B KKLT inflection residual must be < 1e-13 (got ${inflectRelErr})`)
+  const critAtC = evalKkltVAndDerivs(sigmaC, tB.cUpCrit)
+  assert(
+    Math.abs(critAtC.dv) < 1e-26 && Math.abs(critAtC.d2v) < 1e-26,
+    `Model B KKLT at (sigma_c, c_up_crit) must satisfy dv=d2v=0 (got dv=${critAtC.dv}, d2v=${critAtC.d2v})`,
+  )
 
   console.log(
     `  [PASS] MDUF-1: Part 1 Model A (tau_dS=${rA.tau_ds_re.toFixed(6)}+${rA.tau_ds_im.toFixed(6)}i, V_dS=${rA.v_total_ds.toExponential(3)}, SL(2,Z)<=${Math.max(rA.sl2z_s_rel_err, rA.sl2z_t_rel_err, rA.sl2z_st_rel_err).toExponential(2)}) + Model B KKLT (ratio=${rB.runaway_ratio_crit_over_ds.toFixed(3)}) + TS/Rust parity`,
@@ -515,6 +541,7 @@ async function main(): Promise<void> {
     fA.hess_eig_min.toFixed(12),
     fA.v_at_omega.toFixed(12),
     fB.sigma_ds.toFixed(12),
+    fB.c_up_crit.toExponential(12),
     fB.runaway_ratio_crit_over_ds.toFixed(12),
     fL.delta_cp_deg_out_of_sample.toFixed(12),
     fL.chi2_8_with_dcp.toFixed(12),
@@ -536,6 +563,19 @@ async function main(): Promise<void> {
   ]
   for (const tok of requiredVerbatimTokens) {
     assert(dossier.includes(tok), `Dossier must contain verbatim token: ${tok}`)
+  }
+  const quarkTargetSyncNeedles = [
+    `${TARGET_MU_MT.toExponential(2)} +/- ${(SIGMA_MU_MT * 1e5).toFixed(2)}e-5`,
+    `${TARGET_MC_MT.toFixed(5)} +/- ${SIGMA_MC_MT.toFixed(5)}`,
+    `${TARGET_MD_MB.toFixed(5)} +/- ${SIGMA_MD_MB.toFixed(5)}`,
+    `${TARGET_MS_MB.toFixed(4)} +/- ${SIGMA_MS_MB.toFixed(4)}`,
+    `${TARGET_VUS.toFixed(5)} +/- ${SIGMA_VUS.toFixed(5)}`,
+    `${TARGET_VCB.toFixed(5)} +/- ${SIGMA_VCB.toFixed(5)}`,
+    `${TARGET_VUB.toFixed(6)} +/- ${SIGMA_VUB.toFixed(6)}`,
+    `${TARGET_JCP_QUARK.toExponential(2)} +/- ${(SIGMA_JCP_QUARK * 1e5).toFixed(2)}e-5`,
+  ]
+  for (const syncNeedle of quarkTargetSyncNeedles) {
+    assert(dossier.includes(syncNeedle), `Dossier must contain verbatim quark PDG 2024 target syncNeedle: ${syncNeedle}`)
   }
   assert(!dossier.includes('\u2014'), 'Dossier must contain zero em-dashes')
   assert(!dossier.includes(';'), 'Dossier must contain zero semicolons in prose')

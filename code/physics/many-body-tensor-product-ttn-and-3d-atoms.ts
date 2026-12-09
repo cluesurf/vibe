@@ -457,7 +457,7 @@ function solveFull3PowNEd(nSites: number, hField: number, diag: Float64Array): E
     const x = idx + 1
     v0[idx] = 0.5 + 0.73 * Math.cos(0.73 * x) + 0.67 * Math.sin(1.19 * x)
   }
-  const steps = dim <= 81 ? 65 : 70
+  const steps = dim <= 81 ? 65 : dim <= 729 ? 70 : dim <= 6561 ? 85 : 102
   const { values: evals, vectors: evecs } = lanczosLowest(dim, steps, 2, v0, (inp, out) => {
     applyZ3ClockFull(nSites, hField, diag, inp, out)
   })
@@ -1338,7 +1338,7 @@ export interface Part1ManyBodyTtnResult {
 
 export interface Part1MutantOptions {
   readonly scaleIsometryNonUnit?: boolean
-  readonly shrinkTempleVariance?: boolean
+  readonly admixExcitedRootState?: boolean
   readonly clampChiTo1?: boolean
   readonly flipTransverseFieldSign?: boolean
   readonly zeroChiralCoupling?: boolean
@@ -1466,6 +1466,30 @@ export function runManyBodyTtnSingle(
     tRoot = rt.vec
   }
 
+  if (opts.admixExcitedRootState === true && dRoot >= 2) {
+    // Physical unitary rotation of converged TTN root tensor into an orthogonal excited subspace
+    const uOrth = new Float64Array(dRoot)
+    for (let i = 0; i < dRoot; i++) uOrth[i] = Math.sin((i + 1) * 1.37) + 0.5 * Math.cos((i + 1) * 2.11)
+    const proj = dot(tRoot, uOrth)
+    for (let i = 0; i < dRoot; i++) uOrth[i] = (uOrth[i] as number) - proj * (tRoot[i] as number)
+    const uNrm = norm2(uOrth)
+    if (uNrm > 1e-12) {
+      const invU = 1.0 / uNrm
+      const theta = 0.45
+      const ct = Math.cos(theta)
+      const st = Math.sin(theta)
+      for (let i = 0; i < dRoot; i++) {
+        tRoot[i] = ct * (tRoot[i] as number) + st * ((uOrth[i] as number) * invU)
+      }
+      const lOps = at(nodes, leftId).ops
+      const rOps = at(nodes, rightId).ops
+      const hRootOut = new Float64Array(dRoot)
+      const tmpRoot = new Float64Array(dRoot)
+      applyPairH(lOps, rOps, jCoup, gChiral, tRoot, hRootOut, tmpRoot)
+      eTree = dot(tRoot, hRootOut)
+    }
+  }
+
   if (opts.scaleIsometryNonUnit === true) {
     for (let idx = 0; idx < nodes.length; idx++) {
       const nd = at(nodes, idx)
@@ -1500,8 +1524,7 @@ export function runManyBodyTtnSingle(
     const rI = (hPsi[i] as number) - e0FullEval * (psi[i] as number)
     varSq += rI * rI
   }
-  const varScale = opts.shrinkTempleVariance === true ? 1e-4 : 1.0
-  const energyVariance = (varScale * varSq) / (psiNorm * psiNorm)
+  const energyVariance = varSq / (psiNorm * psiNorm)
   const energyStd = Math.sqrt(energyVariance)
 
   const e1Lower = ed.e1 - (ed.res1 + 1e-11)
@@ -1814,26 +1837,76 @@ function build3dGaussCoulombKernel(
 
 function apply3dOneBody(
   l: number,
-  nbrs: readonly Neighbor[],
-  wSum: number,
+  kind: StencilKind,
   vExt: Float64Array,
   psi: Float64Array,
   out: Float64Array,
 ): void {
-  const halfW = 0.5 * wSum
-  for (let x = 0; x < l; x++) {
-    for (let y = 0; y < l; y++) {
-      for (let z = 0; z < l; z++) {
-        const idx = (x * l + y) * l + z
-        let val = (halfW + (vExt[idx] as number)) * (psi[idx] as number)
-        for (let k = 0; k < nbrs.length; k++) {
-          const nb = at(nbrs, k)
-          const nx = modPos(x + nb.dx, l)
-          const ny = modPos(y + nb.dy, l)
-          const nz = modPos(z + nb.dz, l)
-          val -= 0.5 * nb.w * (psi[(nx * l + ny) * l + nz] as number)
+  const ll = l * l
+  if (kind === 'z3') {
+    for (let x = 0; x < l; x++) {
+      const xm = (x === 0 ? l - 1 : x - 1) * ll
+      const x0 = x * ll
+      const xp = (x + 1 === l ? 0 : x + 1) * ll
+      for (let y = 0; y < l; y++) {
+        const ym = (y === 0 ? l - 1 : y - 1) * l
+        const y0 = y * l
+        const yp = (y + 1 === l ? 0 : y + 1) * l
+        const base = x0 + y0
+        for (let z = 0; z < l; z++) {
+          const zm = z === 0 ? l - 1 : z - 1
+          const zp = z + 1 === l ? 0 : z + 1
+          const idx = base + z
+          const sum6 =
+            (psi[xm + y0 + z] as number) +
+            (psi[xp + y0 + z] as number) +
+            (psi[x0 + ym + z] as number) +
+            (psi[x0 + yp + z] as number) +
+            (psi[base + zm] as number) +
+            (psi[base + zp] as number)
+          out[idx] = (3.0 + (vExt[idx] as number)) * (psi[idx] as number) - 0.5 * sum6
         }
-        out[idx] = val
+      }
+    }
+  } else {
+    const inv6 = 1.0 / 6.0
+    const inv12 = 1.0 / 12.0
+    for (let x = 0; x < l; x++) {
+      const xm = (x === 0 ? l - 1 : x - 1) * ll
+      const x0 = x * ll
+      const xp = (x + 1 === l ? 0 : x + 1) * ll
+      for (let y = 0; y < l; y++) {
+        const ym = (y === 0 ? l - 1 : y - 1) * l
+        const y0 = y * l
+        const yp = (y + 1 === l ? 0 : y + 1) * l
+        const base = x0 + y0
+        for (let z = 0; z < l; z++) {
+          const zm = z === 0 ? l - 1 : z - 1
+          const zp = z + 1 === l ? 0 : z + 1
+          const idx = base + z
+          const sumAxial =
+            (psi[xm + y0 + z] as number) +
+            (psi[xp + y0 + z] as number) +
+            (psi[x0 + ym + z] as number) +
+            (psi[x0 + yp + z] as number) +
+            (psi[base + zm] as number) +
+            (psi[base + zp] as number)
+          const sumDiag =
+            (psi[xm + ym + z] as number) +
+            (psi[xm + yp + z] as number) +
+            (psi[xp + ym + z] as number) +
+            (psi[xp + yp + z] as number) +
+            (psi[xm + y0 + zm] as number) +
+            (psi[xm + y0 + zp] as number) +
+            (psi[xp + y0 + zm] as number) +
+            (psi[xp + y0 + zp] as number) +
+            (psi[x0 + ym + zm] as number) +
+            (psi[x0 + ym + zp] as number) +
+            (psi[x0 + yp + zm] as number) +
+            (psi[x0 + yp + zp] as number)
+          out[idx] =
+            (2.0 + (vExt[idx] as number)) * (psi[idx] as number) - inv6 * sumAxial - inv12 * sumDiag
+        }
       }
     }
   }
@@ -1846,19 +1919,59 @@ interface Nucleus {
   readonly charge: number
 }
 
+interface BlockLanczosWorkspace {
+  readonly n3: number
+  readonly maxK: number
+  readonly blockSize: number
+  readonly basisPool: readonly Float64Array[]
+  readonly hBasisPool: readonly Float64Array[]
+  readonly rVecPool: readonly Float64Array[]
+  readonly rHVecPool: readonly Float64Array[]
+  readonly nextPool: readonly Float64Array[]
+  readonly hProjPool: Float64Array
+}
+
+let cachedBlockLanczosWs: BlockLanczosWorkspace | null = null
+
+function getBlockLanczosWorkspace(n3: number, maxK: number, blockSize: number): BlockLanczosWorkspace {
+  if (
+    cachedBlockLanczosWs !== null &&
+    cachedBlockLanczosWs.n3 === n3 &&
+    cachedBlockLanczosWs.maxK >= maxK &&
+    cachedBlockLanczosWs.blockSize >= blockSize
+  ) {
+    return cachedBlockLanczosWs
+  }
+  const ws: BlockLanczosWorkspace = {
+    n3,
+    maxK,
+    blockSize,
+    basisPool: Array.from({ length: maxK }, () => new Float64Array(n3)),
+    hBasisPool: Array.from({ length: maxK }, () => new Float64Array(n3)),
+    rVecPool: Array.from({ length: blockSize }, () => new Float64Array(n3)),
+    rHVecPool: Array.from({ length: blockSize }, () => new Float64Array(n3)),
+    nextPool: Array.from({ length: blockSize }, () => new Float64Array(n3)),
+    hProjPool: new Float64Array(maxK * maxK),
+  }
+  cachedBlockLanczosWs = ws
+  return ws
+}
+
 function solve3dOneBodyBlockLanczos(
   l: number,
   kind: StencilKind,
   vExt: Float64Array,
   mOrb: number,
   nuclei: readonly Nucleus[],
-): { readonly evals: Float64Array; readonly orbs: readonly Float64Array[]; readonly maxRes: number } {
+): {
+  readonly evals: Float64Array
+  readonly orbs: readonly Float64Array[]
+  readonly maxCoreRes: number
+  readonly maxAllRes: number
+} {
   const n3 = l * l * l
-  const nbrs = stencilNeighbors(kind)
-  let wSum = 0.0
-  for (const nb of nbrs) wSum += nb.w
-  const blockSize = Math.min(mOrb + 1, n3)
-  const nBlocks = 9
+  const blockSize = Math.min(mOrb + 2, n3)
+  const maxK = Math.min(n3, Math.max(56, blockSize * 6))
 
   const seeds: Float64Array[] = Array.from({ length: blockSize }, () => new Float64Array(n3))
   const lf = l
@@ -1964,36 +2077,93 @@ function solve3dOneBodyBlockLanczos(
   }
 
   let curBlock = orthonormalizeBlock(seeds, [])
+  const ws = getBlockLanczosWorkspace(n3, maxK, blockSize)
+  const { basisPool, hBasisPool, rVecPool, rHVecPool, nextPool, hProjPool } = ws
+
   const evalsOut = new Float64Array(mOrb)
   const evecsOut: Float64Array[] = Array.from({ length: mOrb }, () => new Float64Array(n3))
-  let maxRes = 1.0
+  let maxCoreRes = 1.0
+  let maxAllRes = 1.0
 
-  for (let cycle = 0; cycle < 7; cycle++) {
-    const basis: Float64Array[] = curBlock.map((v) => new Float64Array(v))
-    const hBasis: Float64Array[] = []
-    let blockStart = 0
+  // Initial orthonormal block lives in rVecPool[0..curCount]
+  let curCount = 0
+  for (let b = 0; b < curBlock.length; b++) {
+    at(rVecPool, b).set(at(curBlock, b))
+    curCount++
+  }
+  let nLocked = 0
+
+  for (let cycle = 0; cycle < 18; cycle++) {
+    const activeCount = Math.max(1, curCount - nLocked)
+    const nBlocks = Math.max(6, Math.min(18, Math.floor(Math.max(0, maxK - nLocked) / activeCount)))
+    let k = 0
+    for (let i = 0; i < nLocked; i++) {
+      at(basisPool, k).set(at(rVecPool, i))
+      at(hBasisPool, k).set(at(rHVecPool, i))
+      k++
+    }
+    let blockStart = k
+    for (let i = nLocked; i < curCount; i++) {
+      at(basisPool, k).set(at(rVecPool, i))
+      k++
+    }
     for (let step = 0; step < nBlocks; step++) {
-      const blockEnd = basis.length
-      const nextBlock: Float64Array[] = []
+      const blockEnd = k
+      let nextCount = 0
       for (let idxB = blockStart; idxB < blockEnd; idxB++) {
-        const hv = new Float64Array(n3)
-        apply3dOneBody(l, nbrs, wSum, vExt, at(basis, idxB), hv)
-        if (step + 1 < nBlocks) nextBlock.push(new Float64Array(hv))
-        hBasis.push(hv)
+        const hv = at(hBasisPool, idxB)
+        apply3dOneBody(l, kind, vExt, at(basisPool, idxB), hv)
+        if (step + 1 < nBlocks) {
+          at(nextPool, nextCount).set(hv)
+          nextCount++
+        }
       }
       if (step + 1 < nBlocks) {
-        const orth = orthonormalizeBlock(nextBlock, basis)
-        if (orth.length === 0) break
-        blockStart = basis.length
-        for (const v of orth) basis.push(v)
+        let keptCount = 0
+        for (let nb = 0; nb < nextCount; nb++) {
+          const v = at(nextPool, nb)
+          const nBefore = norm2(v)
+          for (let p = 0; p < k; p++) {
+            const pv = at(basisPool, p)
+            const c = dot(pv, v)
+            for (let i = 0; i < n3; i++) v[i] = (v[i] as number) - c * (pv[i] as number)
+          }
+          for (let p = 0; p < keptCount; p++) {
+            const pv = at(basisPool, k + p)
+            const c = dot(pv, v)
+            for (let i = 0; i < n3; i++) v[i] = (v[i] as number) - c * (pv[i] as number)
+          }
+          if (norm2(v) < 0.7 * nBefore) {
+            for (let p = 0; p < k; p++) {
+              const pv = at(basisPool, p)
+              const c = dot(pv, v)
+              for (let i = 0; i < n3; i++) v[i] = (v[i] as number) - c * (pv[i] as number)
+            }
+            for (let p = 0; p < keptCount; p++) {
+              const pv = at(basisPool, k + p)
+              const c = dot(pv, v)
+              for (let i = 0; i < n3; i++) v[i] = (v[i] as number) - c * (pv[i] as number)
+            }
+          }
+          const nrm = norm2(v)
+          if (nrm > 1e-12 && k + keptCount < maxK) {
+            const inv = 1.0 / nrm
+            const dst = at(basisPool, k + keptCount)
+            for (let i = 0; i < n3; i++) dst[i] = (v[i] as number) * inv
+            keptCount++
+          }
+        }
+        if (keptCount === 0) break
+        blockStart = k
+        k += keptCount
       }
     }
 
-    const k = basis.length
-    const hProj = new Float64Array(k * k)
+    const hProj = hProjPool.subarray(0, k * k)
     for (let i = 0; i < k; i++) {
+      const bi = at(basisPool, i)
       for (let j = i; j < k; j++) {
-        const val = dot(at(basis, i), at(hBasis, j))
+        const val = dot(bi, at(hBasisPool, j))
         hProj[i * k + j] = val
         hProj[j * k + i] = val
       }
@@ -2001,15 +2171,18 @@ function solve3dOneBodyBlockLanczos(
     const { values: vals, vectors: vecs } = symmetricEigen(hProj, k)
 
     const keepBlock = Math.min(blockSize, k)
-    const restartVecs: Float64Array[] = []
-    let boundRes = 0.0
+    const restartRes = new Float64Array(keepBlock)
+    let cycleAllRes = 0.0
+    let cycleCoreRes = 0.0
     for (let m = 0; m < keepBlock; m++) {
-      const phi = new Float64Array(n3)
-      const hPhi = new Float64Array(n3)
+      const phi = at(rVecPool, m)
+      const hPhi = at(rHVecPool, m)
+      phi.fill(0.0)
+      hPhi.fill(0.0)
       for (let j = 0; j < k; j++) {
         const c = vecs[j * k + m] as number
-        const bj = at(basis, j)
-        const hbj = at(hBasis, j)
+        const bj = at(basisPool, j)
+        const hbj = at(hBasisPool, j)
         for (let i = 0; i < n3; i++) {
           phi[i] = (phi[i] as number) + c * (bj[i] as number)
           hPhi[i] = (hPhi[i] as number) + c * (hbj[i] as number)
@@ -2021,26 +2194,61 @@ function solve3dOneBodyBlockLanczos(
       const vm = vals[m] as number
       for (let i = 0; i < n3; i++) {
         const pVal = (phi[i] as number) * inv
+        const hpVal = (hPhi[i] as number) * inv
         phi[i] = pVal
+        hPhi[i] = hpVal
         if (m < mOrb) {
-          const rI = (hPhi[i] as number) * inv - vm * pVal
+          const rI = hpVal - vm * pVal
           resSq += rI * rI
         }
       }
+      const rM = Math.sqrt(resSq)
+      restartRes[m] = rM
       if (m < mOrb) {
-        const rM = Math.sqrt(resSq)
         evalsOut[m] = vm
-        if (vm < -0.3 && rM > boundRes) boundRes = rM
-        evecsOut[m] = new Float64Array(phi)
+        if (rM > cycleAllRes) cycleAllRes = rM
+        if (vm < -0.3 && rM > cycleCoreRes) cycleCoreRes = rM
+        at(evecsOut, m).set(phi)
       }
-      restartVecs.push(phi)
     }
-    maxRes = boundRes
-    if (boundRes < 1e-11) break
-    curBlock = orthonormalizeBlock(restartVecs, [])
+    maxCoreRes = cycleCoreRes
+    maxAllRes = cycleAllRes
+    if (cycleAllRes < 1e-12) break
+    let nLock = 0
+    while (nLock < mOrb && nLock + 2 <= keepBlock && (restartRes[nLock] as number) < 1e-12) {
+      nLock++
+    }
+    nLocked = nLock
+    // Re-orthonormalize active restart vectors rVecPool[nLock..keepBlock] against rVecPool[0..nLock]
+    let writeIdx = nLock
+    for (let m = nLock; m < keepBlock; m++) {
+      const v = at(rVecPool, m)
+      const nBefore = norm2(v)
+      for (let p = 0; p < writeIdx; p++) {
+        const pv = at(rVecPool, p)
+        const c = dot(pv, v)
+        for (let i = 0; i < n3; i++) v[i] = (v[i] as number) - c * (pv[i] as number)
+      }
+      if (norm2(v) < 0.7 * nBefore) {
+        for (let p = 0; p < writeIdx; p++) {
+          const pv = at(rVecPool, p)
+          const c = dot(pv, v)
+          for (let i = 0; i < n3; i++) v[i] = (v[i] as number) - c * (pv[i] as number)
+        }
+      }
+      const nrm = norm2(v)
+      if (nrm > 1e-12) {
+        const inv = 1.0 / nrm
+        const dst = at(rVecPool, writeIdx)
+        for (let i = 0; i < n3; i++) dst[i] = (v[i] as number) * inv
+        writeIdx++
+      }
+    }
+    curCount = writeIdx
+    if (curCount <= nLocked) break
   }
 
-  return { evals: evalsOut, orbs: evecsOut, maxRes }
+  return { evals: evalsOut, orbs: evecsOut, maxCoreRes, maxAllRes }
 }
 
 function dft3dReal(
@@ -2048,10 +2256,12 @@ function dft3dReal(
   f: Float64Array,
   cosTab: Float64Array,
   sinTab: Float64Array,
+  r1: Float64Array,
+  i1: Float64Array,
+  r2: Float64Array,
+  i2: Float64Array,
 ): { readonly re: Float64Array; readonly im: Float64Array } {
   const n3 = l * l * l
-  const r1 = new Float64Array(n3)
-  const i1 = new Float64Array(n3)
   for (let x = 0; x < l; x++) {
     for (let y = 0; y < l; y++) {
       const xy = (x * l + y) * l
@@ -2069,8 +2279,6 @@ function dft3dReal(
       }
     }
   }
-  const r2 = new Float64Array(n3)
-  const i2 = new Float64Array(n3)
   for (let x = 0; x < l; x++) {
     for (let ky = 0; ky < l; ky++) {
       const kOff = ky * l
@@ -2148,11 +2356,15 @@ function compute3dEriTensor(
   const rhoR: Float64Array[] = []
   const rhoI: Float64Array[] = []
   const prod = new Float64Array(n3)
+  const r1 = new Float64Array(n3)
+  const i1 = new Float64Array(n3)
+  const r2 = new Float64Array(n3)
+  const i2 = new Float64Array(n3)
   for (const [p, q] of pairs) {
     const op = at(orbitals, p)
     const oq = at(orbitals, q)
     for (let idx = 0; idx < n3; idx++) prod[idx] = (op[idx] as number) * (oq[idx] as number)
-    const { re, im } = dft3dReal(l, prod, cosTab, sinTab)
+    const { re, im } = dft3dReal(l, prod, cosTab, sinTab, r1, i1, r2, i2)
     rhoR.push(re)
     rhoI.push(im)
   }
@@ -2196,6 +2408,9 @@ function compute3dEriTensor(
 
 interface TwoElectron3DSolution {
   readonly eRhf: number
+  readonly eRhfBare: number
+  readonly rhfCommutatorErr: number
+  readonly rhfVariationalHolds: boolean
   readonly eFciSinglet0: number
   readonly eFciSinglet1: number
   readonly eFciTriplet0: number
@@ -2221,11 +2436,28 @@ function solve3dTwoElectronRhfAndFci(
   const getEri = (p: number, q: number, r: number, s: number): number =>
     includeEe ? (eri[((p * m + q) * m + r) * m + s] as number) : 0.0
 
-  // 1. RHF SCF
-  let cHf = new Float64Array(m)
-  cHf[0] = 1.0
-  let eRhf = 0.0
-  for (let iter = 0; iter < 30; iter++) {
+  const evalRhfEnergy = (c: Float64Array): number => {
+    let e1 = 0.0
+    for (let p = 0; p < m; p++) e1 += (c[p] as number) * (c[p] as number) * (eps[p] as number)
+    let e2 = 0.0
+    for (let p = 0; p < m; p++) {
+      for (let q = 0; q < m; q++) {
+        for (let r = 0; r < m; r++) {
+          for (let s = 0; s < m; s++) {
+            e2 +=
+              (c[p] as number) *
+              (c[q] as number) *
+              (c[r] as number) *
+              (c[s] as number) *
+              getEri(p, q, r, s)
+          }
+        }
+      }
+    }
+    return 2.0 * e1 + e2 + vNn
+  }
+
+  const buildFock = (c: Float64Array): Float64Array => {
     const fock = new Float64Array(m * m)
     for (let p = 0; p < m; p++) {
       fock[p * m + p] = eps[p] as number
@@ -2233,42 +2465,135 @@ function solve3dTwoElectronRhfAndFci(
         let jPq = 0.0
         for (let r = 0; r < m; r++) {
           for (let s = 0; s < m; s++) {
-            jPq += (cHf[r] as number) * (cHf[s] as number) * getEri(p, q, r, s)
+            jPq += (c[r] as number) * (c[s] as number) * getEri(p, q, r, s)
           }
         }
         fock[p * m + q] = (fock[p * m + q] as number) + jPq
         if (p !== q) fock[q * m + p] = (fock[q * m + p] as number) + jPq
       }
     }
-    const { vectors: vecs } = symmetricEigen(fock, m)
+    return fock
+  }
+
+  const commutatorNorm = (fock: Float64Array, c: Float64Array): number => {
+    const fc = new Float64Array(m)
+    for (let i = 0; i < m; i++) {
+      let s = 0.0
+      for (let k = 0; k < m; k++) s += (fock[i * m + k] as number) * (c[k] as number)
+      fc[i] = s
+    }
+    let sq = 0.0
+    for (let i = 0; i < m; i++) {
+      for (let j = 0; j < m; j++) {
+        const d = (fc[i] as number) * (c[j] as number) - (c[i] as number) * (fc[j] as number)
+        sq += d * d
+      }
+    }
+    return Math.sqrt(sq)
+  }
+
+  // 1. Saunders-Hillier adaptive level-shifted Roothaan SCF with monotone energy guard and
+  //    exact Fock-density commutator ||[F, P]||_F < 1e-11 and orbital convergence ||dc||_2 < 1e-11.
+  let cHf = new Float64Array(m)
+  cHf[0] = 1.0
+  const eRhfBare = evalRhfEnergy(cHf)
+  let eRhf = eRhfBare
+  let jMax = 0.0
+  for (let p = 0; p < m; p++) jMax = Math.max(jMax, getEri(p, p, p, p))
+  let shift = includeEe ? Math.max(2.5 * jMax, 1.0) : 0.0
+  const shiftMin = includeEe ? 1.15 * jMax : 0.0
+
+  for (let iter = 0; iter < 300; iter++) {
+    const fock = buildFock(cHf)
+    const commErr = commutatorNorm(fock, cHf)
+
+    const fShift = new Float64Array(fock)
+    if (shift > 0.0) {
+      for (let p = 0; p < m; p++) {
+        for (let q = 0; q < m; q++) {
+          const qPq = (p === q ? 1.0 : 0.0) - (cHf[p] as number) * (cHf[q] as number)
+          fShift[p * m + q] = (fShift[p * m + q] as number) + shift * qPq
+        }
+      }
+    }
+    const { vectors: vecs } = symmetricEigen(fShift, m)
     const cNew = new Float64Array(m)
     for (let p = 0; p < m; p++) cNew[p] = vecs[p * m] as number
     if (dot(cHf, cNew) < 0.0) {
       for (let p = 0; p < m; p++) cNew[p] = -(cNew[p] as number)
     }
-    let e1 = 0.0
-    for (let p = 0; p < m; p++) e1 += (cNew[p] as number) * (cNew[p] as number) * (eps[p] as number)
-    let e2 = 0.0
+    const cNrm = norm2(cNew)
+    if (cNrm > 1e-15) {
+      const invC = 1.0 / cNrm
+      for (let p = 0; p < m; p++) cNew[p] = (cNew[p] as number) * invC
+    }
+    const eNext = evalRhfEnergy(cNew)
+    if (eNext > eRhf + 1e-13) {
+      shift = Math.max(shift * 2.0, 1.0)
+      continue
+    }
+    let cDiffSq = 0.0
     for (let p = 0; p < m; p++) {
-      for (let q = 0; q < m; q++) {
-        for (let r = 0; r < m; r++) {
-          for (let s = 0; s < m; s++) {
-            e2 +=
-              (cNew[p] as number) *
-              (cNew[q] as number) *
-              (cNew[r] as number) *
-              (cNew[s] as number) *
-              getEri(p, q, r, s)
+      const d = (cNew[p] as number) - (cHf[p] as number)
+      cDiffSq += d * d
+    }
+    const cDiff = Math.sqrt(cDiffSq)
+    cHf = cNew
+    eRhf = eNext
+    if (includeEe) shift = Math.max(shift * 0.92, shiftMin)
+    if (commErr < 1e-11 && cDiff < 1e-11) break
+  }
+
+  const fockFinal = buildFock(cHf)
+  const rhfCommutatorErr = commutatorNorm(fockFinal, cHf)
+  const { values: fEvals, vectors: fVecs } = symmetricEigen(fockFinal, m)
+  let fOcc = 0.0
+  for (let p = 0; p < m; p++) {
+    for (let q = 0; q < m; q++) {
+      fOcc += (cHf[p] as number) * (fockFinal[p * m + q] as number) * (cHf[q] as number)
+    }
+  }
+  let occIdx = 0
+  let bestOv = -1.0
+  for (let col = 0; col < m; col++) {
+    let ov = 0.0
+    for (let p = 0; p < m; p++) ov += (cHf[p] as number) * (fVecs[p * m + col] as number)
+    if (Math.abs(ov) > bestOv) {
+      bestOv = Math.abs(ov)
+      occIdx = col
+    }
+  }
+  const virtCols: number[] = []
+  for (let col = 0; col < m; col++) {
+    if (col !== occIdx) virtCols.push(col)
+  }
+  const mv = virtCols.length
+  const hOrb = new Float64Array(mv * mv)
+  for (let a = 0; a < mv; a++) {
+    const ca = at(virtCols, a)
+    hOrb[a * mv + a] = (fEvals[ca] as number) - fOcc
+    for (let b = a; b < mv; b++) {
+      const cb = at(virtCols, b)
+      let exch = 0.0
+      for (let p = 0; p < m; p++) {
+        const vaP = fVecs[p * m + ca] as number
+        for (let q = 0; q < m; q++) {
+          const cQ = cHf[q] as number
+          for (let r = 0; r < m; r++) {
+            const vbR = fVecs[r * m + cb] as number
+            for (let s = 0; s < m; s++) {
+              exch += vaP * cQ * vbR * (cHf[s] as number) * getEri(p, q, r, s)
+            }
           }
         }
       }
+      hOrb[a * mv + b] = (hOrb[a * mv + b] as number) + 2.0 * exch
+      if (a !== b) hOrb[b * mv + a] = (hOrb[b * mv + a] as number) + 2.0 * exch
     }
-    const eNext = 2.0 * e1 + e2 + vNn
-    const diff = Math.abs(eNext - eRhf)
-    cHf = cNew
-    eRhf = eNext
-    if (diff < 1e-13) break
   }
+  const { values: hOrbEvals } = symmetricEigen(hOrb, mv)
+  const minHessEig = mv > 0 ? (hOrbEvals[0] as number) : 0.0
+  const hessianStable = minHessEig >= -1e-9
 
   // 2. Singlet FCI
   const singPairs: [number, number][] = []
@@ -2327,8 +2652,17 @@ function solve3dTwoElectronRhfAndFci(
   }
   const { values: tVals } = symmetricEigen(hT, dimT)
 
+  const rhfVariationalHolds =
+    eRhf <= eRhfBare + 1e-12 &&
+    (sVals[0] as number) <= eRhf + 1e-12 &&
+    rhfCommutatorErr < 1e-11 &&
+    hessianStable
+
   return {
     eRhf,
+    eRhfBare,
+    rhfCommutatorErr,
+    rhfVariationalHolds,
     eFciSinglet0: sVals[0] as number,
     eFciSinglet1: sVals[1] as number,
     eFciTriplet0: tVals[0] as number,
@@ -2373,6 +2707,8 @@ export interface H2CurvePoint3D {
   readonly eH2PlusBonding: number
   readonly eH2PlusAntibonding: number
   readonly eH2Rhf: number
+  readonly eH2RhfBare: number
+  readonly h2RhfCommutatorErr: number
   readonly eH2FciSinglet: number
   readonly eH2FciTriplet: number
   readonly h2CorrEnergy: number
@@ -2406,7 +2742,10 @@ export interface Part2Full3DAtomsResult {
   readonly d4PotRelAnisotropyR3: number
   readonly z3PotRelAnisotropyR3: number
   readonly d4PotIsotropyGainOverZ3: number
-  readonly maxOneBodyResidual: number
+  readonly maxCoreResidual: number
+  readonly maxAllOrbitalResidual: number
+  readonly maxRhfCommutatorErr: number
+  readonly allRhfVariationalBoundsHold: boolean
   readonly hD4E1s: number
   readonly hD4E2s: number
   readonly hD4E2p: number
@@ -2475,17 +2814,22 @@ export function runPart2Full3DAtoms(
 
   const kD4 = build3dGaussCoulombKernel(l, primaryKind, opts.corruptGaussPoisson === true)
   const kZ3 = build3dGaussCoulombKernel(l, 'z3', false)
-  let maxRes = 0.0
+  let maxCoreRes = 0.0
+  let maxAllRes = 0.0
+  let maxRhfComm = 0.0
+  let allRhfVar = true
 
   // 1. Hydrogen (Z = 1)
   const nucH: readonly Nucleus[] = [{ x: 0, y: 0, z: 0, charge: 1.0 }]
   const vHD4 = buildNucPotential(kD4, gCoul, nucH)
   const hD4 = solve3dOneBodyBlockLanczos(l, primaryKind, vHD4, 5, nucH)
-  maxRes = Math.max(maxRes, hD4.maxRes)
+  maxCoreRes = Math.max(maxCoreRes, hD4.maxCoreRes)
+  maxAllRes = Math.max(maxAllRes, hD4.maxAllRes)
 
   const vHZ3 = buildNucPotential(kZ3, gCoul, nucH)
   const hZ3 = solve3dOneBodyBlockLanczos(l, 'z3', vHZ3, 5, nucH)
-  maxRes = Math.max(maxRes, hZ3.maxRes)
+  maxCoreRes = Math.max(maxCoreRes, hZ3.maxCoreRes)
+  maxAllRes = Math.max(maxAllRes, hZ3.maxAllRes)
 
   const hD4E1s = hD4.evals[0] as number
   const hD4E2s = hD4.evals[1] as number
@@ -2496,9 +2840,12 @@ export function runPart2Full3DAtoms(
   const nucHe: readonly Nucleus[] = [{ x: 0, y: 0, z: 0, charge: 2.0 }]
   const vHeD4 = buildNucPotential(kD4, gCoul, nucHe)
   const heRes = solve3dOneBodyBlockLanczos(l, primaryKind, vHeD4, mOrb, nucHe)
-  maxRes = Math.max(maxRes, heRes.maxRes)
+  maxCoreRes = Math.max(maxCoreRes, heRes.maxCoreRes)
+  maxAllRes = Math.max(maxAllRes, heRes.maxAllRes)
   const heEri = compute3dEriTensor(l, kD4, gCoul, heRes.orbs)
   const heSol = solve3dTwoElectronRhfAndFci(heRes.evals, heRes.orbs, heEri, 0.0, includeEe, flipTriplet)
+  maxRhfComm = Math.max(maxRhfComm, heSol.rhfCommutatorErr)
+  allRhfVar = allRhfVar && heSol.rhfVariationalHolds
   const heNoEe = 2.0 * (heRes.evals[0] as number)
 
   // 3. H_2^+ & H_2 axial curve (R = 0..rMax)
@@ -2515,11 +2862,15 @@ export function runPart2Full3DAtoms(
         includeEe,
         flipTriplet,
       )
+      maxRhfComm = Math.max(maxRhfComm, mSol.rhfCommutatorErr)
+      allRhfVar = allRhfVar && mSol.rhfVariationalHolds
       curve.push({
         r,
         eH2PlusBonding: (heRes.evals[0] as number) + vNn,
         eH2PlusAntibonding: (heRes.evals[1] as number) + vNn,
         eH2Rhf: mSol.eRhf,
+        eH2RhfBare: mSol.eRhfBare,
+        h2RhfCommutatorErr: mSol.rhfCommutatorErr,
         eH2FciSinglet: mSol.eFciSinglet0,
         eH2FciTriplet: mSol.eFciTriplet0,
         h2CorrEnergy: mSol.eCorr,
@@ -2535,14 +2886,19 @@ export function runPart2Full3DAtoms(
     const vNn = includeNn ? gCoul * (kD4.vReal[r * l * l] as number) : 0.0
     const vMol = buildNucPotential(kD4, gCoul, nuclei)
     const mRes = solve3dOneBodyBlockLanczos(l, primaryKind, vMol, mOrb, nuclei)
-    maxRes = Math.max(maxRes, mRes.maxRes)
+    maxCoreRes = Math.max(maxCoreRes, mRes.maxCoreRes)
+    maxAllRes = Math.max(maxAllRes, mRes.maxAllRes)
     const mEri = compute3dEriTensor(l, kD4, gCoul, mRes.orbs)
     const mSol = solve3dTwoElectronRhfAndFci(mRes.evals, mRes.orbs, mEri, vNn, includeEe, flipTriplet)
+    maxRhfComm = Math.max(maxRhfComm, mSol.rhfCommutatorErr)
+    allRhfVar = allRhfVar && mSol.rhfVariationalHolds
     curve.push({
       r,
       eH2PlusBonding: (mRes.evals[0] as number) + vNn,
       eH2PlusAntibonding: (mRes.evals[1] as number) + vNn,
       eH2Rhf: mSol.eRhf,
+      eH2RhfBare: mSol.eRhfBare,
+      h2RhfCommutatorErr: mSol.rhfCommutatorErr,
       eH2FciSinglet: mSol.eFciSinglet0,
       eH2FciTriplet: mSol.eFciTriplet0,
       h2CorrEnergy: mSol.eCorr,
@@ -2599,7 +2955,8 @@ export function runPart2Full3DAtoms(
       const vNnD4 = includeNn ? gCoul * (kD4.vReal[(sp.dx * l + sp.dy) * l + sp.dz] as number) : 0.0
       const vExtD4 = buildNucPotential(kD4, gCoul, nuclei)
       const resD4 = solve3dOneBodyBlockLanczos(l, primaryKind, vExtD4, mOrb, nuclei)
-      maxRes = Math.max(maxRes, resD4.maxRes)
+      maxCoreRes = Math.max(maxCoreRes, resD4.maxCoreRes)
+      maxAllRes = Math.max(maxAllRes, resD4.maxAllRes)
       const eriD4 = compute3dEriTensor(l, kD4, gCoul, resD4.orbs)
       const solD4 = solve3dTwoElectronRhfAndFci(
         resD4.evals,
@@ -2609,13 +2966,16 @@ export function runPart2Full3DAtoms(
         includeEe,
         flipTriplet,
       )
+      maxRhfComm = Math.max(maxRhfComm, solD4.rhfCommutatorErr)
+      allRhfVar = allRhfVar && solD4.rhfVariationalHolds
       eD4Singlet = solD4.eFciSinglet0
     }
 
     const vNnZ3 = includeNn ? gCoul * (kZ3.vReal[(sp.dx * l + sp.dy) * l + sp.dz] as number) : 0.0
     const vExtZ3 = buildNucPotential(kZ3, gCoul, nuclei)
     const resZ3 = solve3dOneBodyBlockLanczos(l, 'z3', vExtZ3, mOrb, nuclei)
-    maxRes = Math.max(maxRes, resZ3.maxRes)
+    maxCoreRes = Math.max(maxCoreRes, resZ3.maxCoreRes)
+    maxAllRes = Math.max(maxAllRes, resZ3.maxAllRes)
     const eriZ3 = compute3dEriTensor(l, kZ3, gCoul, resZ3.orbs)
     const solZ3 = solve3dTwoElectronRhfAndFci(
       resZ3.evals,
@@ -2625,6 +2985,8 @@ export function runPart2Full3DAtoms(
       includeEe,
       flipTriplet,
     )
+    maxRhfComm = Math.max(maxRhfComm, solZ3.rhfCommutatorErr)
+    allRhfVar = allRhfVar && solZ3.rhfVariationalHolds
 
     orientations.push({
       label: sp.label,
@@ -2661,7 +3023,10 @@ export function runPart2Full3DAtoms(
     d4PotRelAnisotropyR3: kD4.potRelAnisotropyR3,
     z3PotRelAnisotropyR3: kZ3.potRelAnisotropyR3,
     d4PotIsotropyGainOverZ3: kZ3.potRelAnisotropyR3 / Math.max(kD4.potRelAnisotropyR3, 1e-15),
-    maxOneBodyResidual: maxRes,
+    maxCoreResidual: maxCoreRes,
+    maxAllOrbitalResidual: maxAllRes,
+    maxRhfCommutatorErr: maxRhfComm,
+    allRhfVariationalBoundsHold: allRhfVar,
     hD4E1s,
     hD4E2s,
     hD4E2p,

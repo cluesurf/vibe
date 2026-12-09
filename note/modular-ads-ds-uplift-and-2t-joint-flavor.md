@@ -2,7 +2,7 @@
 
 This dossier documents the `modular-ads-ds-uplift-and-2t-joint-flavor` module for `@cluesurf/vibe` `v2.18.0`. It closes two open Tier C frontiers from `v2.17.0` using strictly deterministic Rust (`code/compute/physics/modular-ads-ds-uplift-2t-flavor-rust/`), independent TypeScript (`code/physics/modular-ads-ds-uplift-and-2t-joint-flavor.ts`), a fail-closed verifier with 10 live perturbed-computation negative-control mutants (`test/verify/modular-ads-ds-uplift-and-2t-joint-flavor.ts`), and 5 constructive Lean `4.35.0` theorems (`code/proof/Vibe/ModularAdSDeSitterUpliftAnd2TJointFlavor.lean`).
 
-Full deterministic Rust execution completed in `340.505417` ms (`results-full.json`), and smoke mode completed in `82.637375` ms (`results-smoke.json`), with exact machine-level agreement on every reported physical observable.
+Full deterministic Rust execution completed in `397.358000` ms (`results-full.json`), and smoke mode completed in `77.656833` ms (`results-smoke.json`), with exact machine-level agreement on every reported physical observable.
 
 ## Part 1 Explicit Modular AdS to de Sitter Uplift
 
@@ -74,11 +74,11 @@ To benchmark against the classic non-modular runaway uplift of Kachru-Kallosh-Li
 | `V_barrier` | `1.124734717176e-15` |
 | `Delta V_barrier = V_barrier - V_dS` | `1.123734717176e-15` |
 | `V_total(sigma = 500)` | `1.037996187268e-16` |
-| Kallosh-Linde critical ceiling `C_up_crit` | `3.887777252334e-10` |
-| Runaway ratio `C_up_crit / C_up_dS` | `3.745463904417` |
+| Kallosh-Linde critical ceiling `C_up_crit` | `3.887786831112e-10` |
+| Runaway ratio `C_up_crit / C_up_dS` | `3.745473132560` |
 | Destabilized above `C_up_crit` | `true` |
 
-The warped KKLT control exhibits a positive finite tunneling barrier `Delta V_barrier = 1.123734717176e-15 > 0` separating the metastable de Sitter minimum from runaway decompactification, and destabilizes cleanly whenever `C_up > C_up_crit` (`3.745463904417` times `C_up_dS`), reproducing the Kallosh-Linde runaway bound.
+The warped KKLT control exhibits a positive finite tunneling barrier `Delta V_barrier = 1.123734717176e-15 > 0` separating the metastable de Sitter minimum from runaway decompactification, and destabilizes cleanly whenever `C_up > C_up_crit` (`3.745473132560` times `C_up_dS`, obtained via exact inflection-point bisection of `V_0''(sigma) + 3 V_0'(sigma) / sigma = 0`), reproducing the Kallosh-Linde runaway bound.
 
 ## Part 2 Native 24 Cell 2T Double Cover Modular Forms and Joint Flavor
 
@@ -106,7 +106,7 @@ All weight-1 through weight-6 `2T` vector-valued modular forms (`Y_2^{(1)}`, `Y_
 
 ### Overconstrained Lepton Seesaw Sector at Uplifted tau_dS
 
-Freezing the modulus strictly to the uplifted de Sitter minimum `tau_dS = 0.492358674059 + 0.875093916589 i` (`0` free modulus parameters), the `A_4 = 2T / {+1, -1}` Type-I seesaw lepton sector uses 6 real generalized-CP couplings (`a_1 = -0.500473004369`, `a_2 = 1.683805646776`, `c_a = 0.512770697826`, `g_D = -48.786581253611`, `g_R = -1.123482422146`, `s_nu = 0.002731744262`) fitted solely to the 7 non-CP observables (`dof_fitted = 1`). The Dirac CP phase `delta_CP` is evaluated purely out of sample (`n_obs_measured = 8`, `dof_measured = 2`), while `Sigma m_nu` and `|m_bb|` are kept strictly separate as 2 unmeasured predictions.
+Freezing the modulus strictly to the uplifted de Sitter minimum `tau_dS = 0.492358674059 + 0.875093916589 i` (`0` free modulus parameters), the `A_4 = 2T / {+1, -1}` Type-I seesaw lepton sector assigns left-handed doublets `L ~ 3` (`k_L = 2`), right-handed charged leptons `E^c ~ 3` (`k_{E^c} = 4`), right-handed neutrinos `N^c ~ 3` (`k_{N^c} = 2`), and Higgs doublets `H_u, H_d ~ 1` (`k_{H_u} = k_{H_d} = 0`), yielding modular weights `6` for `M_e`, `4` for `M_D`, and `4` for `M_R`. Candidly, this lepton sector is a minimal restricted sub-model with zero hidden parameters: `M_e` omits `Y_{3,1}^{(6)}`, `M_D` omits `Y_{1'}^{(4)}`, and `M_R` omits `Y_1^{(4)}`, contrasted with the `2T` spinorial quark sector below which retains 100% of symmetry-allowed operators. Its 6 real generalized-CP couplings (`a_1 = -0.500473004369`, `a_2 = 1.683805646776`, `c_a = 0.512770697826`, `g_D = -48.786581253611`, `g_R = -1.123482422146`, `s_nu = 0.002731744262`) are fitted solely to the 7 non-CP observables (`dof_fitted = 1`). The Dirac CP phase `delta_CP` is evaluated purely out of sample (`n_obs_measured = 8`, `dof_measured = 2`), while `Sigma m_nu` and `|m_bb|` are kept strictly separate as 2 unmeasured predictions.
 
 | Lepton Observable | Value at `tau_dS` |
 | --- | --- |
@@ -143,16 +143,16 @@ Because `2' x 2 = 1'' + 3` contains no trivial singlet and no weight-1 singlet o
 - Down-quark couplings: `d_1 = -0.361556925873`, `d_2 = 0.019107088285`, `d_3 = -0.010583464047`, `d_4 = -25.353310111799`
 - Dimensionless coupling spread `max(|c|) / min(|c|) = 3294.661386540895`
 
-| Quark Observable | Value at `tau_dS` | Target |
+| Quark Observable | Value at `tau_dS` | PDG 2024 Target (`+/- sigma`) |
 | --- | --- | --- |
-| `m_u / m_t` | `1.269998912379e-5` | `1.27e-5` |
-| `m_c / m_t` | `0.007360005853` | `0.00736` |
-| `m_d / m_b` | `0.001109506469` | `0.00111` |
-| `m_s / m_b` | `0.022222346559` | `0.0222` |
-| `|V_us|` | `0.225054360592` | `0.22500` |
-| `|V_cb|` | `0.042163121587` | `0.04182` |
-| `|V_ub|` | `0.003779875602` | `0.00369` |
-| `J_CP` (quark CKM) | `3.060371551649e-5` | `3.12e-5` |
+| `m_u / m_t` | `1.269998912379e-5` | `1.27e-5 +/- 0.30e-5` |
+| `m_c / m_t` | `0.007360005853` | `0.00736 +/- 0.00025` |
+| `m_d / m_b` | `0.001109506469` | `0.00111 +/- 0.00012` |
+| `m_s / m_b` | `0.022222346559` | `0.0222 +/- 0.0015` |
+| `|V_us|` | `0.225054360592` | `0.22501 +/- 0.00068` |
+| `|V_cb|` | `0.042163121587` | `0.04183 +/- 0.00079` |
+| `|V_ub|` | `0.003779875602` | `0.003732 +/- 0.000090` |
+| `J_CP` (quark CKM) | `3.060371551649e-5` | `3.12e-5 +/- 0.09e-5` |
 | Quark `chi^2` (`dof_quark = 1`) | `0.904231676205` | |
 | Quark `chi^2 / dof` | `0.904231676205` | |
 | `M_u` `2T` `S` / `T` covariance error | `5.016771041083e-15` / `2.684444677828e-15` | |
@@ -181,7 +181,7 @@ Unmeasured neutrino predictions (`Sigma m_nu = 0.062607699615 eV` and `|m_bb| = 
 `code/proof/Vibe/ModularAdSDeSitterUpliftAnd2TJointFlavor.lean` provides 5 constructive `public theorem` obligations (`0` warnings, `0` errors, `0` axioms beyond Lean's standard core, `0` `sorry`):
 
 1. `thm_mduf_modular_invariant_uplift_and_positivity` proves exact `SL(2, Z)` invariance of `P(tau) = (2 Im tau) |eta(tau)|^4`, exact `SL(2, Z)` invariance of the `j`-threshold nilpotent Goldstino uplift `V_uplift(tau)`, and strict positivity `V_uplift(tau) > 0` across the upper half-plane.
-2. `thm_mduf_ads_to_ds_uplift_and_barrier_condition` proves the exact AdS-to-dS uplift positivity window, strict local stability via Hessian trace and determinant positivity, positive barrier heights `V_barrier - V_dS > 0`, and positive excess energy against fixed points and asymptotic decompactification.
+2. `thm_mduf_ads_to_ds_uplift_and_barrier_condition` proves the exact KKLT (2003) no-scale cancellation identity, the AdS-to-dS uplift positivity window (`vAdS + vUp > 0` iff `vUp > -vAdS`), abstract barrier positivity (`V_barrier - V_dS > 0` and `V_barrier > 0` under the barrier gap hypothesis), and `2 x 2` Sylvester positive-definiteness from positive Hessian trace and determinant.
 3. `thm_mduf_binary_tetrahedral_2t_presentation_and_spinor_sign` proves the exact binary tetrahedral double-cover matrix relations `rho_2(S)^2 = -I_2`, `rho_2(S)^4 = +I_2`, `rho_2(T)^3 = +I_2`, and `(rho_2(S) rho_2(T))^3 = -I_2` together with the contrasting bosonic quotient identity `rho_3(S)^2 = +I_3` on `A_4`.
 4. `thm_mduf_2t_tensor_decomposition_and_bilinear_covariance` proves the exact `2 x 2 = 1' + 3` tensor decomposition under `S` and `T` and exposes exact `S` and `T` bilinear matrix covariance of `anti2x2`, `sym2x2Shift1`, `sym2x2Shift2`, and `colFromD` directly in the theorem return type.
 5. `thm_mduf_honest_joint_lepton_quark_dof_and_cp_flip` proves the exact zero-hidden-parameter joint lepton plus `2T` quark degree-of-freedom arithmetic (`7 - 6 = 1`, `8 - 6 = 2`, `8 - 7 = 1`, `10 - 9 = 1`, `15 - 13 = 2`, `16 - 13 = 3`, `17 - 15 = 2`, `18 - 15 = 3`) and exact CP-conjugate invariance of every `|U_{ij}|^2` alongside strict negation `J_CP(U^*) = -J_CP(U)`.

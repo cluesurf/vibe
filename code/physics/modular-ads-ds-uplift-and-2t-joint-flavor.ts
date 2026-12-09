@@ -805,14 +805,30 @@ export function evalKkltVAndDerivs(
   return { v: vAds + vUp, dv, d2v }
 }
 
-export function kkltHasLocalMinimum(cUp: number, sigmaStart: number): boolean {
-  let prevDv = evalKkltVAndDerivs(sigmaStart, cUp).dv
-  for (let i = 1; i <= 220; i++) {
-    const dv = evalKkltVAndDerivs(sigmaStart + i * 0.5, cUp).dv
-    if (prevDv < 0 && dv >= 0) return true
-    prevDv = dv
+export function findKkltInflectionSigma(sigmaLo: number, sigmaHi = sigmaLo + 60): number {
+  const evalG = (sig: number): number => {
+    const { dv, d2v } = evalKkltVAndDerivs(sig, 0)
+    return d2v + (3 * dv) / sig
   }
-  return false
+  let lo = sigmaLo
+  let hi = sigmaHi
+  while (evalG(hi) > 0 && hi < 1000) {
+    lo = hi
+    hi += 20
+  }
+  for (let i = 0; i < 100; i++) {
+    const mid = 0.5 * (lo + hi)
+    if (evalG(mid) > 0) lo = mid
+    else hi = mid
+  }
+  return 0.5 * (lo + hi)
+}
+
+export function kkltHasLocalMinimum(cUp: number, sigmaStart: number): boolean {
+  const sigmaC = findKkltInflectionSigma(sigmaStart)
+  const dvStart = evalKkltVAndDerivs(sigmaStart, cUp).dv
+  const dvInflect = evalKkltVAndDerivs(sigmaC, cUp).dv
+  return dvStart < 0 && dvInflect > 0
 }
 
 function findKkltMin(cUp: number, seed: number): number | null {
@@ -903,15 +919,9 @@ export function runModelBKklt(): ModelBResult {
   const deltaVBarrier = vBarrier - vDs
   const vAsymptoticSigma500 = evalKkltVAndDerivs(500, cUpDs).v
 
-  let rLo = cUpDs
-  let rHi = cUpDs * 3
-  while (kkltHasLocalMinimum(rHi, sigmaAds)) rHi *= 1.5
-  for (let i = 0; i < 80; i++) {
-    const mid = 0.5 * (rLo + rHi)
-    if (kkltHasLocalMinimum(mid, sigmaAds)) rLo = mid
-    else rHi = mid
-  }
-  const cUpCrit = 0.5 * (rLo + rHi)
+  const sigmaC = findKkltInflectionSigma(sigmaAds, sigmaBarrier)
+  const dv0C = evalKkltVAndDerivs(sigmaC, 0).dv
+  const cUpCrit = 2 * sigmaC * sigmaC * sigmaC * dv0C
   const destabilizedAboveCrit = !kkltHasLocalMinimum(cUpCrit * 1.02, sigmaAds)
 
   return {

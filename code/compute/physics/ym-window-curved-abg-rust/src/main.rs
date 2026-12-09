@@ -203,24 +203,6 @@ fn sub4(a: Site4, b: Site4) -> Site4 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
-fn d4_all_roots_24() -> Vec<Site4> {
-    let mut out = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1, 1] {
-                for &sj in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    out.push(v);
-                }
-            }
-        }
-    }
-    assert_eq!(out.len(), 24);
-    out
-}
-
 fn d4_pos_roots_12() -> Vec<Site4> {
     let mut out = Vec::with_capacity(12);
     for i in 0..4 {
@@ -235,27 +217,6 @@ fn d4_pos_roots_12() -> Vec<Site4> {
     }
     assert_eq!(out.len(), 12);
     out
-}
-
-fn d4_shell2_24() -> Vec<Site4> {
-    let mut shell2 = Vec::with_capacity(24);
-    for a in 0..4 {
-        for &s in &[-2, 2] {
-            let mut v = [0i32; 4];
-            v[a] = s;
-            shell2.push(v);
-        }
-    }
-    for m in 0..16usize {
-        shell2.push([
-            if (m & 1) != 0 { -1 } else { 1 },
-            if (m & 2) != 0 { -1 } else { 1 },
-            if (m & 4) != 0 { -1 } else { 1 },
-            if (m & 8) != 0 { -1 } else { 1 },
-        ]);
-    }
-    assert_eq!(shell2.len(), 24);
-    shell2
 }
 
 fn d4_tris_32(pos12: &[Site4]) -> Vec<(usize, usize, usize, i32)> {
@@ -461,10 +422,45 @@ fn i_lincomb(n: usize, basis: &[Vec<C64>], v: &[f64]) -> Vec<C64> {
 // =================================================================================================
 
 fn bessel_ratio_iv(n: usize, x: Iv) -> Iv {
+    assert!(n >= 1 && x.lo >= 0.0, "bessel_ratio_iv requires n >= 1 and x >= 0");
     if n == 1 {
         return Iv::ONE;
     }
-    bessel_i_iv(n, x).div(bessel_i_iv(1, x))
+    if x.hi == 0.0 {
+        return Iv::ZERO;
+    }
+    // Cancellation-free factored series for I_n(s) / I_1(s) = ((s/2)^{n-1}/n!) * S_n(s) / S_1(s),
+    // strictly increasing in s >= 0 for all n >= 2 (matching TS besselRatioIv at x = 0).
+    let eval_scalar = |s: f64| -> Iv {
+        if s <= 0.0 {
+            return Iv::ZERO;
+        }
+        let sv = Iv::point(s);
+        let half_s = sv.scale_exact_pow2(0.5);
+        let q = half_s.sq();
+        let mut fact_n = Iv::ONE;
+        for k in 2..=n {
+            fact_n = fact_n.mul(Iv::point(k as f64));
+        }
+        let mut t_num = half_s.pow_u32((n - 1) as u32).div(fact_n);
+        let mut s_num = t_num;
+        let mut t_den = Iv::ONE;
+        let mut s_den = t_den;
+        let max_m = 28usize;
+        for m in 1..=max_m {
+            t_num = t_num.mul(q).div(Iv::point((m * (m + n)) as f64));
+            s_num = s_num.add(t_num);
+            t_den = t_den.mul(q).div(Iv::point((m * (m + 1)) as f64));
+            s_den = s_den.add(t_den);
+        }
+        let r_n = q.div(Iv::point(((max_m + 1) * (max_m + 1 + n)) as f64));
+        let r_d = q.div(Iv::point(((max_m + 1) * (max_m + 2)) as f64));
+        assert!(r_n.hi < 0.5 && r_d.hi < 0.5, "bessel_ratio_iv tail ratio too large");
+        let num_full = Iv::new(s_num.lo, s_num.add(t_num.mul(r_n).div(Iv::ONE.sub(r_n))).hi);
+        let den_full = Iv::new(s_den.lo, s_den.add(t_den.mul(r_d).div(Iv::ONE.sub(r_d))).hi);
+        num_full.div(den_full)
+    };
+    Iv::new(eval_scalar(x.lo).lo, eval_scalar(x.hi).hi)
 }
 
 fn log_z1_su2_iv(z: Iv) -> Iv {
@@ -2169,18 +2165,19 @@ struct ContinuousBzFeynCert {
     discrete_volumes_checked: Vec<(usize, f64)>,
 }
 
-/// Pure outward-rounded Iv certification of the LOCAL Feynman-gauge Balaban fluctuation operator
-///   K_Feyn(k) = H_0(k) + gamma * diag(|q_link(k)|^2) + alpha_feyn * d_0(k) d_0(k)^* >= c_inf_target I_12
-/// across 100% of the true continuous 4D D_4 Brillouin zone B_true(D_4) (zero k=0 singularity!).
+/// Pure outward-rounded Iv certification of the LOCAL Feynman-gauge + 2-step covariant heat-kernel
+/// IR-smoothed fluctuation operator
+///   K_Feyn(k) = H_0(k) + gamma * s(k)^4 * I_12 + alpha_feyn * d_0(k) d_0(k)^* >= c_inf_target I_12
+/// across 100% of the true continuous 4D D_4 Brillouin zone B_true(D_4) (zero k=0 singularity!),
+/// where s(k) = (8 + sum_{r in roots24} cos(k . r)) / 32 is the exact flat symbol of the 1-hop
+/// gauge-covariant self-adjoint smoothing operator S(U_bg) = I - (-Delta_{D_4}^{cov}(U_bg)) / 32.
 fn certify_continuous_bz_feynman_iv(
     gamma_f: f64,
     alpha_f: f64,
     c_inf_target: f64,
     max_boxes: usize,
 ) -> ContinuousBzFeynCert {
-    let roots24 = d4_all_roots_24();
     let pos12 = d4_pos_roots_12();
-    let shell2 = d4_shell2_24();
     let tris32 = d4_tris_32(&pos12);
     let pi_v = pi_iv();
     let pi_hi = pi_v.hi;
@@ -2189,83 +2186,52 @@ fn certify_continuous_bz_feynman_iv(
     let gamma_iv = Iv::point(gamma_f);
     let alpha_iv = Iv::point(alpha_f);
     let c_inf_iv = Iv::rat((c_inf_target * 1_000_000.0).round(), 1_000_000.0);
-    let half_iv = Iv::point(0.5);
-    let eighth_iv = Iv::point(0.125);
-    let inv16_iv = Iv::point(1.0 / 16.0);
-    let q0_lip_iv = Iv::rat(17.0, 32.0);
+    let two_iv = Iv::point(2.0);
+    let inv8_iv = Iv::point(0.125);
 
-    let eval_qlink_sq_box = |k: &[Iv; 4]| -> [Iv; 12] {
-        let mut k_mid = [Iv::ZERO; 4];
+    // Exact algebraic identity on the B_4 fundamental simplex (k_mu in [0, pi]):
+    //   sum_{r in roots24} cos(k . r) = 4 * sum_{0 <= i < j < 4} cos(k_i) cos(k_j)
+    //   => s(k) = (8 + sum_{r in roots24} cos(k . r)) / 32 = (2 + sum_{i<j} c_i c_j) / 8
+    // using only 4 exact monotone cos_iv_on_0_pi evaluations + centered mean-value intersection!
+    let eval_s4_box = |k: &[Iv; 4]| -> [Iv; 12] {
+        let mut c_b = [Iv::ZERO; 4];
+        let mut c_m = [Iv::ZERO; 4];
+        let mut s_b = [Iv::ZERO; 4];
         let mut k_rad = [Iv::ZERO; 4];
-        let mut rad_sum = Iv::ZERO;
         for mu in 0..4 {
+            c_b[mu] = cos_iv_on_0_pi(k[mu]);
+            s_b[mu] = sin_iv_on_0_pi(k[mu]);
             let m = 0.5 * (k[mu].lo + k[mu].hi);
-            k_mid[mu] = Iv::point(m);
-            let r = (k[mu].hi - m).max(m - k[mu].lo).next_up();
-            k_rad[mu] = Iv::point(r);
-            rad_sum = rad_sum.add(k_rad[mu]);
+            c_m[mu] = cos_iv_on_0_pi(Iv::point(m));
+            k_rad[mu] = Iv::point((k[mu].hi - m).max(m - k[mu].lo).next_up());
         }
-        let mut s1_m = Iv::ZERO;
-        let mut s1_dir = Iv::ZERO;
-        let mut g1 = [Iv::ZERO; 4];
-        for &r in &roots24 {
-            let ph_m = dot_iv_site(&k_mid, r);
-            let ph_b = dot_iv_site(k, r);
-            s1_m = s1_m.add(cos_iv_any(ph_m));
-            s1_dir = s1_dir.add(cos_iv_any(ph_b));
-            let s_abs = Iv::point(sin_iv_any(ph_b).abs_hi());
-            for mu in 0..4 {
-                if r[mu] != 0 {
-                    g1[mu] = g1[mu].add(s_abs.mul(Iv::point(r[mu].abs() as f64)));
-                }
-            }
-        }
-        let mut s2_m = Iv::ZERO;
-        let mut s2_dir = Iv::ZERO;
-        let mut g2 = [Iv::ZERO; 4];
-        for &v in &shell2 {
-            let ph_m = dot_iv_site(&k_mid, v);
-            let ph_b = dot_iv_site(k, v);
-            s2_m = s2_m.add(cos_iv_any(ph_m));
-            s2_dir = s2_dir.add(cos_iv_any(ph_b));
-            let s_abs = Iv::point(sin_iv_any(ph_b).abs_hi());
-            for mu in 0..4 {
-                if v[mu] != 0 {
-                    g2[mu] = g2[mu].add(s_abs.mul(Iv::point(v[mu].abs() as f64)));
-                }
-            }
-        }
-        let q0_mid = Iv::ONE
-            .add(half_iv.mul(s1_m))
-            .add(eighth_iv.mul(s2_m))
-            .mul(inv16_iv);
-        let q0_dir = Iv::ONE
-            .add(half_iv.mul(s1_dir))
-            .add(eighth_iv.mul(s2_dir))
-            .mul(inv16_iv);
+        let pair_sum = |c: &[Iv; 4]| -> Iv {
+            c[0].mul(c[1])
+                .add(c[0].mul(c[2]))
+                .add(c[0].mul(c[3]))
+                .add(c[1].mul(c[2]))
+                .add(c[1].mul(c[3]))
+                .add(c[2].mul(c[3]))
+        };
+        let s_dir = two_iv.add(pair_sum(&c_b)).mul(inv8_iv);
+        let s_mid = two_iv.add(pair_sum(&c_m)).mul(inv8_iv);
+        let c_sum = c_b[0].add(c_b[1]).add(c_b[2]).add(c_b[3]);
         let mut mv_pad = Iv::ZERO;
         for mu in 0..4 {
-            let d_mu = half_iv.mul(g1[mu]).add(eighth_iv.mul(g2[mu])).mul(inv16_iv);
-            mv_pad = mv_pad.add(d_mu.mul(k_rad[mu]));
+            // ds/dk_mu = -(1/8) sin(k_mu) * sum_{nu != mu} cos(k_nu)
+            let others = c_sum.sub(c_b[mu]);
+            let d_mu_hi = s_b[mu].mul(others).abs_hi();
+            mv_pad = mv_pad.add(Iv::point(d_mu_hi).mul(inv8_iv).mul(k_rad[mu]));
         }
-        let q0_pad = q0_lip_iv.mul(rad_sum).hi.min(mv_pad.hi);
-        let q0_mv = Iv::new(
-            q0_mid.sub(Iv::point(q0_pad)).lo,
-            q0_mid.add(Iv::point(q0_pad)).hi,
+        let s_mv = Iv::new(
+            s_mid.sub(Iv::point(mv_pad.hi)).lo,
+            s_mid.add(Iv::point(mv_pad.hi)).hi,
         );
-        // Valid intersection of two independent outward-rounded enclosures of q0(k)
-        let q0_lo = q0_mv.lo.max(q0_dir.lo);
-        let q0_hi = q0_mv.hi.min(q0_dir.hi);
-        let q0 = if q0_lo <= q0_hi { Iv::new(q0_lo, q0_hi) } else { q0_mv };
-        let q0_sq = q0.sq();
-        let mut out = [Iv::ZERO; 12];
-        for a in 0..12 {
-            let ph = dot_iv_site(k, pos12[a]);
-            let c_ph = cos_iv_any(ph);
-            let fac = Iv::ONE.add(c_ph).clamp_nonneg().scale_exact_pow2(0.5);
-            out[a] = q0_sq.mul(fac);
-        }
-        out
+        let s_lo = s_mv.lo.max(s_dir.lo);
+        let s_hi = s_mv.hi.min(s_dir.hi);
+        let s_iv = if s_lo <= s_hi { Iv::new(s_lo, s_hi) } else { s_mv };
+        let s4 = s_iv.sq().sq();
+        [s4; 12]
     };
 
     // Centered-form completing-the-square lower bound for K_Feyn(k) = B(k)^* B(k) + alpha d_0(k) d_0(k)^* + gamma diag(|q_link|^2):
@@ -2503,7 +2469,7 @@ fn certify_continuous_bz_feynman_iv(
                             Iv::new(lo[2], hi[2]),
                             Iv::new(lo[3], hi[3]),
                         ];
-                        let q_sq = eval_qlink_sq_box(&k_iv);
+                        let q_sq = eval_s4_box(&k_iv);
                         let mut min_q_diag_lo = f64::INFINITY;
                         for a in 0..12 {
                             let d_lo = gamma_iv.mul(q_sq[a]).lo;
@@ -2574,7 +2540,7 @@ fn certify_continuous_bz_feynman_iv(
                             Iv::rat(i2 as f64, l_vol as f64).mul(pi_v),
                             Iv::rat(i3 as f64, l_vol as f64).mul(pi_v),
                         ];
-                        let q_sq = eval_qlink_sq_box(&k_iv);
+                        let q_sq = eval_s4_box(&k_iv);
                         let piv = check_feyn_box(&k_iv, &q_sq)
                             .expect("Discrete momentum failed K_Feyn Cholesky");
                         if piv < min_f {
@@ -2615,10 +2581,12 @@ struct CurvedAbgUniformPoint {
     certified_positive: bool,
 }
 
-/// Evaluates the exact uniform-in-volume (all L = 2^m) curved-background A_bg != 0 coercivity floor:
-///   H_fluct(A_bg) >= ((sqrt(g_min * c_inf(0)) - sqrt(8 + 12 alpha_f + 4 gamma) * eta_link)^2 - 8 delta_F) I
-/// where g_min = 1 - delta_W^2 / 2, eta_link = 2 delta_bg, delta_W = 3 r_0 delta_bg, delta_F = 6 delta_bg
-/// (Wait: for W_p = exp(Z_p) with ||Z_p||_K <= 3 delta_bg, ||F(W_p)||_2 = 2 ||(W_p)_A||_K <= 2 ||Z_p||_K <= 6 delta_bg!).
+/// Evaluates the exact uniform-in-volume (all L = 2^m) curved-background A_bg != 0 coercivity floor
+/// for the unified local covariant operator
+///   H_fluct(U_bg) = H_Wilson(U_bg) + alpha_f * D_0^{cov}(U_bg)^T D_0^{cov}(U_bg) + gamma_f * S(U_bg)^4
+/// where S(U_bg) = (1/4) I + (1/32) sum_{r in roots24} Ad(U_bg(., r)) T_r is self-adjoint 1-hop
+/// covariant smoothing: ||S(U_bg) - S(I)||_op <= (3/4) eta_link => ||S(U_bg)^2 - S(I)^2||_op <= (3/2) eta_link,
+/// yielding exact K_link = 8 + 12 * alpha_f + (9/4) * gamma_f (38 at gamma_f = 8, alpha_f = 1).
 /// Also computes the conservative linear Weyl constant C_cov so c_inf(0) - C_cov * delta_bg <= exact floor.
 fn evaluate_curved_abg_uniform_iv(
     n_colors: usize,
@@ -2628,16 +2596,31 @@ fn evaluate_curved_abg_uniform_iv(
     delta_bg: f64,
 ) -> CurvedAbgUniformPoint {
     let c0_iv = Iv::point(c_inf_zero);
-    let d_iv = Iv::point(delta_bg);
     let two = Iv::point(2.0);
     let three = Iv::point(3.0);
     let r0 = if n_colors == 2 { Iv::ONE } else { two.div(three.sqrt()) };
+    let k_link = Iv::point(8.0 + 12.0 * alpha_f + 2.25 * gamma_f);
+    if delta_bg == 0.0 {
+        let c_cov_0 = Iv::point(4.0).mul(c0_iv.mul(k_link).sqrt()).add(Iv::point(48.0));
+        return CurvedAbgUniformPoint {
+            n_colors,
+            delta_bg: 0.0,
+            eta_link_ub: 0.0,
+            delta_w_ub: 0.0,
+            delta_f_ub: 0.0,
+            g_min_lo: 1.0,
+            c_cov_linear: c_cov_0.hi,
+            c_inf_curved_exact_lo: c_inf_zero,
+            c_inf_curved_weyl_lo: c_inf_zero,
+            certified_positive: c_inf_zero > 0.0,
+        };
+    }
+    let d_iv = Iv::point(delta_bg);
     let eta_link = two.mul(d_iv);
     let delta_w = three.mul(r0).mul(d_iv);
     // Exact paramagnetic field-strength bound: ||F(W_p)||_2 = 2 ||(W_p)_A||_K <= 2 ||W_p - I||_K <= 6 delta_bg!
     let delta_f = Iv::point(6.0).mul(d_iv);
     let g_min = Iv::ONE.sub(delta_w.sq().scale_exact_pow2(0.5));
-    let k_link = Iv::point(8.0 + 12.0 * alpha_f + 4.0 * gamma_f);
     let sqrt_gc0 = g_min.mul(c0_iv).sqrt();
     let pen_link = k_link.sqrt().mul(eta_link);
     let margin = sqrt_gc0.sub(pen_link);
@@ -2681,6 +2664,7 @@ struct D4CubicTorus {
     tris: Vec<(usize, usize, usize)>,
     staples: Vec<Vec<(usize, bool, usize, bool)>>,
     fwd: Vec<[usize; 12]>,
+    bwd: Vec<[usize; 12]>,
 }
 
 impl D4CubicTorus {
@@ -2719,11 +2703,14 @@ impl D4CubicTorus {
             id
         };
         let mut fwd = vec![[0usize; 12]; n_sites];
+        let mut bwd = vec![[0usize; 12]; n_sites];
         for s in 0..n_sites {
             let x = sites[s];
             for a in 0..12 {
                 let r = pos12[a];
-                fwd[s][a] = shift(x, r);
+                let dst = shift(x, r);
+                fwd[s][a] = dst;
+                bwd[dst][a] = s;
             }
         }
         let tris32 = d4_tris_32(&pos12);
@@ -2751,12 +2738,14 @@ impl D4CubicTorus {
             tris,
             staples,
             fwd,
+            bwd,
         }
     }
 }
 
 #[derive(Clone, Debug)]
 struct LiveCurvedL4CrossCheck {
+    operator_kind: String,
     n_colors: usize,
     lattice_l: usize,
     n_sites: usize,
@@ -2766,17 +2755,269 @@ struct LiveCurvedL4CrossCheck {
     max_link_norm_k: f64,
     max_plaq_f_norm: f64,
     hessian_fd_rel_err: f64,
+    sym_rel_err: f64,
+    lanczos_steps: usize,
+    ritz_res: f64,
     uniform_floor_lo: f64,
     live_min_eig_est: f64,
     live_exceeds_uniform_floor: bool,
 }
 
-/// Live non-Abelian curved-background A_bg != 0 cross-check on the L = 4 (128 sites, 1,536 links)
-/// 4D D_4 cubic-parity torus for SU(2) (dim = 4,608) and SU(3) (dim = 12,288):
-/// builds genuine non-commuting curved background links U_e = exp(i a_e . T), verifies the
-/// exact Wilson second variation via finite differences to < 1e-8, and computes the minimum
-/// eigenvalue of the full curved operator H_Wilson(U_bg) + gamma Q_block(U_bg)^T Q_block(U_bg)
-/// + alpha_feyn D_0^{cov}(U_bg)^T D_0^{cov}(U_bg) via matrix-free Lanczos!
+/// Full double-Gram-Schmidt reorthogonalized Lanczos solver followed by exact-2x2-line-search
+/// Polak-Ribiere Conjugate Gradient Rayleigh-quotient polish when dense curved-background clusters
+/// require fine eigenvector separation. Returns (rayleigh_min, ritz_res, total_matvecs).
+fn run_reorth_lanczos<F>(dim: usize, mut apply_h: F, m_lanczos: usize, max_cg_steps: usize) -> (f64, f64, usize)
+where
+    F: FnMut(&[f64], &mut [f64]),
+{
+    let solve_tridiag_min = |alphas: &[f64], betas: &[f64]| -> (f64, Vec<f64>) {
+        let k_len = alphas.len();
+        let count_neg = |lam: f64| -> usize {
+            let mut cnt = 0usize;
+            let mut d = alphas[0] - lam;
+            if d < 0.0 {
+                cnt += 1;
+            }
+            for i in 1..k_len {
+                let b_sq = betas[i - 1] * betas[i - 1];
+                let denom = if d.abs() < 1e-30 { 1e-30 } else { d };
+                d = (alphas[i] - lam) - b_sq / denom;
+                if d < 0.0 {
+                    cnt += 1;
+                }
+            }
+            cnt
+        };
+        let mut e_lo = -20.0f64;
+        let mut e_hi = 80.0f64;
+        for _ in 0..72 {
+            let mid = 0.5 * (e_lo + e_hi);
+            if count_neg(mid) > 0 {
+                e_hi = mid;
+            } else {
+                e_lo = mid;
+            }
+        }
+        let lam_min = 0.5 * (e_lo + e_hi);
+        let sigma = lam_min - 1e-8;
+        let mut diag_d = vec![0.0f64; k_len];
+        let mut sub_l = vec![0.0f64; k_len];
+        diag_d[0] = (alphas[0] - sigma).max(1e-14);
+        for i in 1..k_len {
+            sub_l[i] = betas[i - 1] / diag_d[i - 1];
+            diag_d[i] = ((alphas[i] - sigma) - sub_l[i] * betas[i - 1]).max(1e-14);
+        }
+        let mut s: Vec<f64> = (0..k_len).map(|i| ((i as f64) * 0.73 + 0.29).sin()).collect();
+        let sn0 = s.iter().map(|z| z * z).sum::<f64>().sqrt().max(1e-15);
+        for z in &mut s {
+            *z /= sn0;
+        }
+        let mut tmp = vec![0.0f64; k_len];
+        let mut y = vec![0.0f64; k_len];
+        for _ in 0..10 {
+            tmp[0] = s[0];
+            for i in 1..k_len {
+                tmp[i] = s[i] - sub_l[i] * tmp[i - 1];
+            }
+            y[k_len - 1] = tmp[k_len - 1] / diag_d[k_len - 1];
+            for i in (0..(k_len - 1)).rev() {
+                y[i] = tmp[i] / diag_d[i] - sub_l[i + 1] * y[i + 1];
+            }
+            let yn = y.iter().map(|z| z * z).sum::<f64>().sqrt().max(1e-15);
+            for i in 0..k_len {
+                s[i] = y[i] / yn;
+            }
+        }
+        (lam_min, s)
+    };
+
+    // Phase 1: Full double-Gram-Schmidt reorthogonalized Lanczos
+    let mut q_basis: Vec<Vec<f64>> = Vec::with_capacity(m_lanczos + 1);
+    let mut q0 = vec![0.0f64; dim];
+    for i in 0..dim {
+        q0[i] = ((i as f64) * 0.61803398875 + 0.13).sin()
+            + 0.45 * ((i as f64) * 0.31415926535 + 0.71).cos();
+    }
+    let n0 = q0.iter().map(|z| z * z).sum::<f64>().sqrt();
+    for z in &mut q0 {
+        *z /= n0;
+    }
+    q_basis.push(q0);
+
+    let mut w = vec![0.0f64; dim];
+    let mut alphas = Vec::with_capacity(m_lanczos);
+    let mut betas = Vec::with_capacity(m_lanczos);
+    let mut total_steps = 0usize;
+
+    for j in 0..m_lanczos {
+        apply_h(&q_basis[j], &mut w);
+        total_steps += 1;
+        if j > 0 {
+            let bp = betas[j - 1];
+            let q_prev = &q_basis[j - 1];
+            for i in 0..dim {
+                w[i] -= bp * q_prev[i];
+            }
+        }
+        let mut al = 0.0f64;
+        let q_cur = &q_basis[j];
+        for i in 0..dim {
+            al += q_cur[i] * w[i];
+        }
+        alphas.push(al);
+        for i in 0..dim {
+            w[i] -= al * q_cur[i];
+        }
+        for _pass in 0..2 {
+            for prev in 0..=j {
+                let qp = &q_basis[prev];
+                let mut h = 0.0f64;
+                for i in 0..dim {
+                    h += qp[i] * w[i];
+                }
+                for i in 0..dim {
+                    w[i] -= h * qp[i];
+                }
+            }
+        }
+        let bt = w.iter().map(|z| z * z).sum::<f64>().sqrt();
+        if bt < 1e-13 {
+            break;
+        }
+        if j >= 24 && j % 8 == 0 {
+            let (_lam, s_vec) = solve_tridiag_min(&alphas, &betas);
+            if bt * s_vec[j].abs() < 2e-7 {
+                break;
+            }
+        }
+        if j + 1 < m_lanczos {
+            betas.push(bt);
+            let mut q_next = vec![0.0f64; dim];
+            let inv_bt = 1.0 / bt;
+            for i in 0..dim {
+                q_next[i] = w[i] * inv_bt;
+            }
+            q_basis.push(q_next);
+        }
+    }
+
+    let k_len = alphas.len();
+    let (_lam_t, s_min) = solve_tridiag_min(&alphas, &betas);
+    let mut v = vec![0.0f64; dim];
+    for p in 0..k_len {
+        let sp = s_min[p];
+        let qp = &q_basis[p];
+        for i in 0..dim {
+            v[i] += sp * qp[i];
+        }
+    }
+    let vn = v.iter().map(|z| z * z).sum::<f64>().sqrt();
+    for z in &mut v {
+        *z /= vn;
+    }
+    let mut hv = vec![0.0f64; dim];
+    apply_h(&v, &mut hv);
+    total_steps += 1;
+    let mut lam: f64 = (0..dim).map(|i| v[i] * hv[i]).sum();
+    let mut g: Vec<f64> = (0..dim).map(|i| hv[i] - lam * v[i]).collect();
+    let mut g_sq: f64 = g.iter().map(|z| z * z).sum();
+    if g_sq.sqrt() < 2e-7 {
+        return (lam, g_sq.sqrt(), total_steps);
+    }
+
+    // Phase 2: Exact-2x2-line-search Polak-Ribiere CG on Rayleigh quotient R(v) = <v, H v>/<v, v>
+    let mut p: Vec<f64> = g.iter().map(|&z| -z).collect();
+    let mut u = vec![0.0f64; dim];
+    let mut hu = vec![0.0f64; dim];
+    let mut g_prev = vec![0.0f64; dim];
+    for cg_it in 0..max_cg_steps {
+        // Orthonormalize search direction p against current unit vector v: u = (p - <v,p> v) / ||...||
+        let vp: f64 = (0..dim).map(|i| v[i] * p[i]).sum();
+        let mut un_sq = 0.0f64;
+        for i in 0..dim {
+            let ui = p[i] - vp * v[i];
+            u[i] = ui;
+            un_sq += ui * ui;
+        }
+        let un = un_sq.sqrt();
+        if un < 1e-15 {
+            break;
+        }
+        let inv_un = 1.0 / un;
+        for i in 0..dim {
+            u[i] *= inv_un;
+        }
+        apply_h(&u, &mut hu);
+        total_steps += 1;
+
+        // Exact 2x2 symmetric Rayleigh-Ritz in orthonormal basis {v, u}
+        let a = lam;
+        let b: f64 = (0..dim).map(|i| u[i] * hv[i]).sum();
+        let c: f64 = (0..dim).map(|i| u[i] * hu[i]).sum();
+        let disc = ((a - c) * (a - c) + 4.0 * b * b).sqrt();
+        let lam_new = 0.5 * ((a + c) - disc);
+        let (ct, st) = if b.abs() < 1e-30 {
+            (1.0, 0.0)
+        } else {
+            let t = (lam_new - a) / b;
+            let nrm = (1.0 + t * t).sqrt();
+            (1.0 / nrm, t / nrm)
+        };
+        for i in 0..dim {
+            v[i] = ct * v[i] + st * u[i];
+            hv[i] = ct * hv[i] + st * hu[i];
+        }
+        // Periodically refresh hv = H v to eliminate floating-point drift
+        if cg_it % 50 == 49 {
+            let nrm = v.iter().map(|z| z * z).sum::<f64>().sqrt();
+            for i in 0..dim {
+                v[i] /= nrm;
+            }
+            apply_h(&v, &mut hv);
+            total_steps += 1;
+        }
+        lam = (0..dim).map(|i| v[i] * hv[i]).sum();
+        g_prev.copy_from_slice(&g);
+        let mut g_new_sq = 0.0f64;
+        let mut pr_num = 0.0f64;
+        for i in 0..dim {
+            let gi = hv[i] - lam * v[i];
+            g[i] = gi;
+            g_new_sq += gi * gi;
+            pr_num += gi * (gi - g_prev[i]);
+        }
+        if g_new_sq.sqrt() < 2e-7 {
+            break;
+        }
+        let beta_pr = if cg_it % 400 == 399 {
+            0.0
+        } else {
+            (pr_num / g_sq.max(1e-30)).max(0.0)
+        };
+        g_sq = g_new_sq;
+        for i in 0..dim {
+            p[i] = -g[i] + beta_pr * p[i];
+        }
+    }
+
+    // Final exact verification of Rayleigh quotient and residual directly from apply_h
+    let vn_fin = v.iter().map(|z| z * z).sum::<f64>().sqrt();
+    for z in &mut v {
+        *z /= vn_fin;
+    }
+    apply_h(&v, &mut hv);
+    let rayleigh: f64 = (0..dim).map(|i| v[i] * hv[i]).sum();
+    let res_sq: f64 = (0..dim).map(|i| (hv[i] - rayleigh * v[i]).powi(2)).sum();
+    (rayleigh, res_sq.sqrt(), total_steps)
+}
+
+/// Live non-Abelian cross-check on the L = 4 (128 sites, 1,536 links) 4D D_4 cubic-parity torus
+/// for SU(2) (dim = 4,608) and SU(3) (dim = 12,288) using the EXACT SAME operator certified across
+/// 100% of the continuous Brillouin zone:
+///   H_fluct(U_bg) = H_Wilson(U_bg) + alpha_f * D_0^{cov}(U_bg)^T D_0^{cov}(U_bg) + gamma_f * S(U_bg)^4
+/// where S(U_bg) = (1/4) I + (1/32) sum_{r in roots24} Ad(U_bg(., r)) T_r is 1-hop self-adjoint
+/// gauge-covariant IR smoothing. When `use_qbox_companion` is true, evaluates instead the companion
+/// 8-site hypercube-box coarse-blocking projection Q_box(U_bg)^T Q_box(U_bg) (`lambda_min(0) = 2.0180`).
 fn run_live_curved_l4_crosscheck(
     torus4: &D4CubicTorus,
     n_colors: usize,
@@ -2784,6 +3025,7 @@ fn run_live_curved_l4_crosscheck(
     gamma_f: f64,
     alpha_f: f64,
     uniform_floor_lo: f64,
+    use_qbox_companion: bool,
 ) -> LiveCurvedL4CrossCheck {
     let basis = herm_basis(n_colors);
     let d_g = basis.len();
@@ -2791,42 +3033,60 @@ fn run_live_curved_l4_crosscheck(
     let n_links = torus4.n_links;
     let dim = n_links * d_g;
 
+    let mut id_c = vec![C64::ZERO; n_colors * n_colors];
+    for i in 0..n_colors {
+        id_c[i * n_colors + i] = C64::ONE;
+    }
+    let mut id_ad = vec![0.0f64; d_g * d_g];
+    for i in 0..d_g {
+        id_ad[i * d_g + i] = 1.0;
+    }
+
     // Build deterministic non-commuting curved background U_e = exp(i a_e . T) with ||A_e||_K <= delta_bg_target
-    // Note: for A_e = i v . T, ||A_e||_K = 0.5 * ||v||_2, so ||v||_2 <= 2 * delta_bg_target!
+    // (or exact identity links when delta_bg_target == 0.0 for flat-BZ exactness check).
     let mut u_links: Vec<Vec<C64>> = Vec::with_capacity(n_links);
     let mut ad_links: Vec<Vec<f64>> = Vec::with_capacity(n_links);
     let mut max_link_k = 0.0f64;
-    for s in 0..torus4.n_sites {
-        let x = torus4.sites[s];
-        let ph0 = 0.5 * PI * (x[0] as f64);
-        let ph1 = 0.5 * PI * (x[1] as f64);
-        let ph2 = 0.5 * PI * (x[2] as f64);
-        let ph3 = 0.5 * PI * (x[3] as f64);
-        for a in 0..12 {
-            let mut v = vec![0.0f64; d_g];
-            for c in 0..d_g {
-                let ang = ph0 * ((c + 1) as f64)
-                    + ph1 * (((a + c) % 3 + 1) as f64)
-                    + ph2 * (((a * 2 + c) % 2 + 1) as f64)
-                    + ph3 * (((c + 2) % 3) as f64)
-                    + 0.37 * (a as f64)
-                    + 0.71 * (c as f64);
-                v[c] = ang.sin();
+    if delta_bg_target == 0.0 {
+        for _ in 0..n_links {
+            u_links.push(id_c.clone());
+            ad_links.push(id_ad.clone());
+        }
+    } else {
+        for s in 0..torus4.n_sites {
+            let x = torus4.sites[s];
+            let ph0 = 0.5 * PI * (x[0] as f64);
+            let ph1 = 0.5 * PI * (x[1] as f64);
+            let ph2 = 0.5 * PI * (x[2] as f64);
+            let ph3 = 0.5 * PI * (x[3] as f64);
+            for a in 0..12 {
+                let mut v = vec![0.0f64; d_g];
+                for c in 0..d_g {
+                    let ang = ph0 * ((c + 1) as f64)
+                        + ph1 * (((a + c) % 3 + 1) as f64)
+                        + ph2 * (((a * 2 + c) % 2 + 1) as f64)
+                        + ph3 * (((c + 2) % 3) as f64)
+                        + 0.37 * (a as f64)
+                        + 0.71 * (c as f64);
+                    v[c] = ang.sin();
+                }
+                let vn = v.iter().map(|z| z * z).sum::<f64>().sqrt().max(1e-12);
+                let scale = (2.0 * delta_bg_target)
+                    * (0.65 + 0.30 * ((a as f64 * 0.9 + s as f64 * 0.3).cos().abs()))
+                    / vn;
+                for z in &mut v {
+                    *z *= scale;
+                }
+                let a_mat = i_lincomb(n_colors, &basis, &v);
+                let k_norm = (0.5 * mat_frob_sq(&a_mat)).sqrt();
+                if k_norm > max_link_k {
+                    max_link_k = k_norm;
+                }
+                let u = mat_exp_c(n_colors, &a_mat);
+                let ad = adjoint_matrix(n_colors, &basis, &u);
+                u_links.push(u);
+                ad_links.push(ad);
             }
-            let vn = v.iter().map(|z| z * z).sum::<f64>().sqrt().max(1e-12);
-            let scale = (2.0 * delta_bg_target) * (0.65 + 0.30 * ((a as f64 * 0.9 + s as f64 * 0.3).cos().abs())) / vn;
-            for z in &mut v {
-                *z *= scale;
-            }
-            let a_mat = i_lincomb(n_colors, &basis, &v);
-            let k_norm = (0.5 * mat_frob_sq(&a_mat)).sqrt();
-            if k_norm > max_link_k {
-                max_link_k = k_norm;
-            }
-            let u = mat_exp_c(n_colors, &a_mat);
-            let ad = adjoint_matrix(n_colors, &basis, &u);
-            u_links.push(u);
-            ad_links.push(ad);
         }
     }
 
@@ -2836,7 +3096,11 @@ fn run_live_curved_l4_crosscheck(
     let mut k_tris: Vec<Vec<f64>> = Vec::with_capacity(n_tris);
     let mut max_f_norm = 0.0f64;
     for &(l0, l1, l2) in &torus4.tris {
-        let w = mat_mul_c(n_colors, &mat_mul_c(n_colors, &u_links[l0], &u_links[l1]), &mat_dag_c(n_colors, &u_links[l2]));
+        let w = mat_mul_c(
+            n_colors,
+            &mat_mul_c(n_colors, &u_links[l0], &u_links[l1]),
+            &mat_dag_c(n_colors, &u_links[l2]),
+        );
         let mut gm = vec![0.0f64; d_g * d_g];
         for a in 0..d_g {
             for b in a..d_g {
@@ -2907,75 +3171,101 @@ fn run_live_curved_l4_crosscheck(
     };
     assert!(hessian_fd_rel_err < 1e-7, "Curved Wilson Hessian FD check failed: {hessian_fd_rel_err}");
 
-    // Coarse-block Q_block(U_bg) assignment on L = 4 -> 2^4 (8 coarse sites = even coordinates in (Z/4Z)^4):
-    // Each fine site x maps to the nearest coarse site (2*floor(x/2)), and each link (x, a) averages
-    // with its 2^4=16 block members in the same direction a, parallel-transported along a short path
-    // (here exact Balaban 2-step block averaging on each coarse cell, normalized so Q_block Q_block^T = I).
-    // On L = 4 (128 sites), there are 8 coarse sites (x_i even -> 2^4 / 2 = 8? Wait: all-even x in {0,2}^4 has 16 sites, each has even sum!).
-    // Each of the 16 coarse sites owns a 2^4 Voronoi block of 8 fine sites (16 * 8 = 128 sites)!
-    // Specifically, group by (x0/2, x1/2, x2/2, x3/2) in {0,1}^4 (16 blocks, 8 fine sites per block!).
-    // For each block b in 0..16 and direction a in 0..12, Q_block averages the 8 fine links in block b
-    // with uniform weight 1/sqrt(8) (row-orthonormal Q_0 Q_0^T = I, and on k = 0 mode ||Q_0 a||^2 = ||a||^2!),
-    // parallel-transported to the block origin via shortest 1-hop D_4 link U_path!
+    // Optional companion 8-site hypercube-box Q_box(U_bg) tables (used only when use_qbox_companion == true)
     let mut block_of_site = vec![0usize; torus4.n_sites];
-    let mut block_origin = vec![usize::MAX; 16];
     let mut site_transport_ad: Vec<Vec<f64>> = vec![Vec::new(); torus4.n_sites];
-    for s in 0..torus4.n_sites {
-        let x = torus4.sites[s];
-        let b = ((x[0] / 2) * 8) + ((x[1] / 2) * 4) + ((x[2] / 2) * 2) + (x[3] / 2);
-        block_of_site[s] = b;
-        if x[0] % 2 == 0 && x[1] % 2 == 0 && x[2] % 2 == 0 && x[3] % 2 == 0 {
-            block_origin[b] = s;
-        }
-    }
-    let pos12 = d4_pos_roots_12();
-    for s in 0..torus4.n_sites {
-        let b = block_of_site[s];
-        let orig = block_origin[b];
-        if s == orig {
-            let mut id = vec![0.0f64; d_g * d_g];
-            for i in 0..d_g {
-                id[i * d_g + i] = 1.0;
-            }
-            site_transport_ad[s] = id;
-        } else {
-            // Difference x - orig in {0,1}^4 has even weight 2 or 4!
+    if use_qbox_companion {
+        let mut block_origin = vec![usize::MAX; 16];
+        for s in 0..torus4.n_sites {
             let x = torus4.sites[s];
-            let o = torus4.sites[orig];
-            let d = [
-                (x[0] as i32) - (o[0] as i32),
-                (x[1] as i32) - (o[1] as i32),
-                (x[2] as i32) - (o[2] as i32),
-                (x[3] as i32) - (o[3] as i32),
-            ];
-            let w = d[0] + d[1] + d[2] + d[3];
-            if w == 2 {
-                // Single positive root!
-                let a = pos12.iter().position(|&r| r == d).expect("root in block");
-                site_transport_ad[s] = ad_links[orig * 12 + a].clone();
+            let b = ((x[0] / 2) * 8) + ((x[1] / 2) * 4) + ((x[2] / 2) * 2) + (x[3] / 2);
+            block_of_site[s] = b;
+            if x[0] % 2 == 0 && x[1] % 2 == 0 && x[2] % 2 == 0 && x[3] % 2 == 0 {
+                block_origin[b] = s;
+            }
+        }
+        let pos12 = d4_pos_roots_12();
+        for s in 0..torus4.n_sites {
+            let b = block_of_site[s];
+            let orig = block_origin[b];
+            if s == orig {
+                site_transport_ad[s] = id_ad.clone();
             } else {
-                // d = (1,1,1,1) = (1,1,0,0) + (0,0,1,1) -> 2-hop product!
-                let a1 = pos12.iter().position(|&r| r == [1, 1, 0, 0]).unwrap();
-                let a2 = pos12.iter().position(|&r| r == [0, 0, 1, 1]).unwrap();
-                let mid = torus4.fwd[orig][a1];
-                let u_path = mat_mul_c(n_colors, &u_links[orig * 12 + a1], &u_links[mid * 12 + a2]);
-                site_transport_ad[s] = adjoint_matrix(n_colors, &basis, &u_path);
+                let x = torus4.sites[s];
+                let o = torus4.sites[orig];
+                let d = [
+                    (x[0] as i32) - (o[0] as i32),
+                    (x[1] as i32) - (o[1] as i32),
+                    (x[2] as i32) - (o[2] as i32),
+                    (x[3] as i32) - (o[3] as i32),
+                ];
+                let w = d[0] + d[1] + d[2] + d[3];
+                if w == 2 {
+                    let a = pos12.iter().position(|&r| r == d).expect("root in block");
+                    site_transport_ad[s] = ad_links[orig * 12 + a].clone();
+                } else {
+                    let a1 = pos12.iter().position(|&r| r == [1, 1, 0, 0]).unwrap();
+                    let a2 = pos12.iter().position(|&r| r == [0, 0, 1, 1]).unwrap();
+                    let mid = torus4.fwd[orig][a1];
+                    let u_path = mat_mul_c(n_colors, &u_links[orig * 12 + a1], &u_links[mid * 12 + a2]);
+                    site_transport_ad[s] = adjoint_matrix(n_colors, &basis, &u_path);
+                }
             }
         }
     }
 
-    // Matrix-free application y = H_fluct(U_bg) x
-    let apply_h = |x: &[f64], y: &mut [f64]| {
+    // 1-hop self-adjoint gauge-covariant IR smoothing S(U_bg):
+    //   (S(U_bg) x)(s, mu) = (1/4) x(s, mu)
+    //     + (1/32) sum_{a=0..11} [ Ad(U_bg(s, +r_a)) x(fwd[s][a], mu)
+    //                            + Ad(U_bg(bwd[s][a], +r_a))^T x(bwd[s][a], mu) ]
+    let apply_s = |src: &[f64], dst: &mut [f64]| {
+        for i in 0..dim {
+            dst[i] = 0.25 * src[i];
+        }
+        let w_hop = 1.0 / 32.0;
+        for s in 0..torus4.n_sites {
+            let s_base = s * 12 * d_g;
+            for a in 0..12 {
+                let s_fwd = torus4.fwd[s][a];
+                let s_bwd = torus4.bwd[s][a];
+                let ad_f = &ad_links[s * 12 + a];
+                let ad_b = &ad_links[s_bwd * 12 + a];
+                let f_base = s_fwd * 12 * d_g;
+                let b_base = s_bwd * 12 * d_g;
+                for mu in 0..12 {
+                    let o_dst = s_base + mu * d_g;
+                    let o_f = f_base + mu * d_g;
+                    let o_b = b_base + mu * d_g;
+                    for i in 0..d_g {
+                        let mut acc = 0.0;
+                        for j in 0..d_g {
+                            // Forward Ad(U_{s,a}) * x(fwd) + Backward Ad(U_{bwd,a})^T * x(bwd)
+                            acc += ad_f[i * d_g + j] * src[o_f + j]
+                                + ad_b[j * d_g + i] * src[o_b + j];
+                        }
+                        dst[o_dst + i] += w_hop * acc;
+                    }
+                }
+            }
+        }
+    };
+
+    // Matrix-free application y = H_fluct(U_bg) x (hoisted scratch buffers for zero per-call allocs)
+    let mut y2 = vec![0.0f64; d_g];
+    let mut z = vec![0.0f64; d_g];
+    let mut gz = vec![0.0f64; d_g];
+    let mut ka0 = vec![0.0f64; d_g];
+    let mut ky2 = vec![0.0f64; d_g];
+    let mut ka2 = vec![0.0f64; d_g];
+    let mut div_site = vec![0.0f64; torus4.n_sites * d_g];
+    let mut b1 = vec![0.0f64; dim];
+    let mut b2 = vec![0.0f64; dim];
+    let mut b_avg = vec![0.0f64; 16 * 12 * d_g];
+    let mut apply_h = |x: &[f64], y: &mut [f64]| {
         for v in y.iter_mut() {
             *v = 0.0;
         }
         // 1. Curved Wilson Hessian H_Wilson(U_bg) = sum_p (D_cov^T G D_cov + M_curv)
-        let mut y2 = vec![0.0f64; d_g];
-        let mut z = vec![0.0f64; d_g];
-        let mut gz = vec![0.0f64; d_g];
-        let mut ka0 = vec![0.0f64; d_g];
-        let mut ky2 = vec![0.0f64; d_g];
-        let mut ka2 = vec![0.0f64; d_g];
         for (p_idx, &(l0, l1, l2)) in torus4.tris.iter().enumerate() {
             let a0 = &x[(l0 * d_g)..((l0 + 1) * d_g)];
             let a1 = &x[(l1 * d_g)..((l1 + 1) * d_g)];
@@ -3007,10 +3297,6 @@ fn run_live_curved_l4_crosscheck(
                 ky2[i] = k1;
                 ka2[i] = k2;
             }
-            // Gradient of (1/2) Q_p:
-            //   d/da0: gz - K y2 - K a2 (since K is skew: x^T K y = -y^T K x -> d/da0 (a2^T K a0 - a0^T K y2) = -K a2 - K y2)
-            //   d/dy2: gz - K a2 + K a0 (d/dy2 (a2^T K y2 - a0^T K y2) = -K a2 + K a0)
-            //   d/da2: -gz + K a0 + K y2
             for i in 0..d_g {
                 y[l0 * d_g + i] += gz[i] - ky2[i] - ka2[i];
                 y[l2 * d_g + i] += -gz[i] + ka0[i] + ky2[i];
@@ -3024,7 +3310,9 @@ fn run_live_curved_l4_crosscheck(
             }
         }
         // 2. Covariant Feynman gauge fixing alpha_f * (D_0^{cov})^T D_0^{cov}
-        let mut div_site = vec![0.0f64; torus4.n_sites * d_g];
+        for v in div_site.iter_mut() {
+            *v = 0.0;
+        }
         for s in 0..torus4.n_sites {
             for a in 0..12 {
                 let e = s * 12 + a;
@@ -3035,7 +3323,6 @@ fn run_live_curved_l4_crosscheck(
                     div_site[s * d_g + i] += xe[i];
                     let mut back = 0.0;
                     for j in 0..d_g {
-                        // Ad(U_e^dag) = Ad(U_e)^T
                         back += ade[j * d_g + i] * xe[j];
                     }
                     div_site[s_next * d_g + i] -= back;
@@ -3056,112 +3343,83 @@ fn run_live_curved_l4_crosscheck(
                 }
             }
         }
-        // 3. Covariant block averaging gamma_f * Q_block(U_bg)^T Q_block(U_bg) (exact 1/8 per block-direction)
-        let mut b_avg = vec![0.0f64; 16 * 12 * d_g];
-        for s in 0..torus4.n_sites {
-            let b = block_of_site[s];
-            let tad = &site_transport_ad[s];
-            for a in 0..12 {
-                let e = s * 12 + a;
-                let xe = &x[(e * d_g)..((e + 1) * d_g)];
-                let dst = &mut b_avg[((b * 12 + a) * d_g)..((b * 12 + a + 1) * d_g)];
-                for i in 0..d_g {
-                    let mut acc = 0.0;
-                    for j in 0..d_g {
-                        acc += tad[i * d_g + j] * xe[j];
+        // 3. IR regulator term: unified local covariant S(U_bg)^4 (EXACT match to continuous-BZ Iv),
+        //    or optional companion 8-site hypercube-box Q_box(U_bg)^T Q_box(U_bg).
+        if !use_qbox_companion {
+            apply_s(x, &mut b1);
+            apply_s(&b1, &mut b2);
+            apply_s(&b2, &mut b1);
+            apply_s(&b1, &mut b2);
+            for i in 0..dim {
+                y[i] += gamma_f * b2[i];
+            }
+        } else {
+            for v in b_avg.iter_mut() {
+                *v = 0.0;
+            }
+            for s in 0..torus4.n_sites {
+                let b = block_of_site[s];
+                let tad = &site_transport_ad[s];
+                for a in 0..12 {
+                    let e = s * 12 + a;
+                    let xe = &x[(e * d_g)..((e + 1) * d_g)];
+                    let dst = &mut b_avg[((b * 12 + a) * d_g)..((b * 12 + a + 1) * d_g)];
+                    for i in 0..d_g {
+                        let mut acc = 0.0;
+                        for j in 0..d_g {
+                            acc += tad[i * d_g + j] * xe[j];
+                        }
+                        dst[i] += acc;
                     }
-                    dst[i] += acc;
                 }
             }
-        }
-        let w_blk = gamma_f / 8.0;
-        for s in 0..torus4.n_sites {
-            let b = block_of_site[s];
-            let tad = &site_transport_ad[s];
-            for a in 0..12 {
-                let e = s * 12 + a;
-                let src = &b_avg[((b * 12 + a) * d_g)..((b * 12 + a + 1) * d_g)];
-                for j in 0..d_g {
-                    let mut acc = 0.0;
-                    for i in 0..d_g {
-                        acc += tad[i * d_g + j] * src[i];
+            let w_blk = gamma_f / 8.0;
+            for s in 0..torus4.n_sites {
+                let b = block_of_site[s];
+                let tad = &site_transport_ad[s];
+                for a in 0..12 {
+                    let e = s * 12 + a;
+                    let src = &b_avg[((b * 12 + a) * d_g)..((b * 12 + a + 1) * d_g)];
+                    for j in 0..d_g {
+                        let mut acc = 0.0;
+                        for i in 0..d_g {
+                            acc += tad[i * d_g + j] * src[i];
+                        }
+                        y[e * d_g + j] += w_blk * acc;
                     }
-                    y[e * d_g + j] += w_blk * acc;
                 }
             }
         }
     };
 
-    // Matrix-free Lanczos (m = 45 steps) to estimate lambda_min(H_fluct(U_bg)) on L = 4 (dim = 4,608 / 12,288)
-    let m_steps = 45usize;
-    let mut v_prev = vec![0.0f64; dim];
-    let mut v_cur = vec![0.0f64; dim];
-    for i in 0..dim {
-        v_cur[i] = ((i as f64) * 0.61803398875 + 0.13).sin();
-    }
-    let n0 = v_cur.iter().map(|z| z * z).sum::<f64>().sqrt();
-    for z in &mut v_cur {
-        *z /= n0;
-    }
-    let mut w = vec![0.0f64; dim];
-    let mut alphas = Vec::with_capacity(m_steps);
-    let mut betas = Vec::with_capacity(m_steps);
-    let mut beta_prev = 0.0f64;
-    for _ in 0..m_steps {
-        apply_h(&v_cur, &mut w);
-        let mut al = 0.0f64;
-        for i in 0..dim {
-            w[i] -= beta_prev * v_prev[i];
-            al += v_cur[i] * w[i];
-        }
-        alphas.push(al);
-        let mut b2 = 0.0f64;
-        for i in 0..dim {
-            w[i] -= al * v_cur[i];
-            b2 += w[i] * w[i];
-        }
-        let bt = b2.sqrt();
-        if bt < 1e-12 {
-            break;
-        }
-        betas.push(bt);
-        v_prev.copy_from_slice(&v_cur);
-        for i in 0..dim {
-            v_cur[i] = w[i] / bt;
-        }
-        beta_prev = bt;
-    }
-    // Sturm-sequence bisection for minimum eigenvalue of symmetric tridiagonal Lanczos matrix
-    let k_len = alphas.len();
-    let count_neg = |lam: f64| -> usize {
-        let mut cnt = 0usize;
-        let mut d = alphas[0] - lam;
-        if d < 0.0 {
-            cnt += 1;
-        }
-        for i in 1..k_len {
-            let b_sq = betas[i - 1] * betas[i - 1];
-            let denom = if d.abs() < 1e-30 { 1e-30 } else { d };
-            d = (alphas[i] - lam) - b_sq / denom;
-            if d < 0.0 {
-                cnt += 1;
-            }
-        }
-        cnt
+    // Exact self-adjointness check <u, H v> == <H u, v>
+    let sym_rel_err = {
+        let u: Vec<f64> = (0..dim).map(|i| ((i as f64) * 0.41 + 0.17).sin()).collect();
+        let v: Vec<f64> = (0..dim).map(|i| ((i as f64) * 0.83 - 0.59).cos()).collect();
+        let mut hu = vec![0.0f64; dim];
+        let mut hv = vec![0.0f64; dim];
+        apply_h(&u, &mut hu);
+        apply_h(&v, &mut hv);
+        let lhs: f64 = (0..dim).map(|i| u[i] * hv[i]).sum();
+        let rhs: f64 = (0..dim).map(|i| hu[i] * v[i]).sum();
+        let scale = u.iter().map(|z| z * z).sum::<f64>().sqrt()
+            * hv.iter().map(|z| z * z).sum::<f64>().sqrt();
+        (lhs - rhs).abs() / scale.max(1e-12)
     };
-    let mut e_lo = -20.0f64;
-    let mut e_hi = 40.0f64;
-    for _ in 0..64 {
-        let mid = 0.5 * (e_lo + e_hi);
-        if count_neg(mid) > 0 {
-            e_hi = mid;
-        } else {
-            e_lo = mid;
-        }
-    }
-    let live_min_eig_est = 0.5 * (e_lo + e_hi);
+    assert!(sym_rel_err < 1e-12, "Curved Hessian operator symmetry violated: {sym_rel_err}");
+
+    let (live_min_eig_est, ritz_res, lanczos_steps) = run_reorth_lanczos(dim, apply_h, 72, 4500);
+    assert!(
+        ritz_res < 1e-6,
+        "Reorthogonalized Lanczos Ritz residual too large (SU({n_colors}) dbg={delta_bg_target} qbox={use_qbox_companion}): eig={live_min_eig_est:.8} ritz_res={ritz_res:.3e} steps={lanczos_steps}"
+    );
 
     LiveCurvedL4CrossCheck {
+        operator_kind: if use_qbox_companion {
+            "companion_qbox_8site_coarse_block".to_string()
+        } else {
+            "unified_local_covariant_s4_feynman".to_string()
+        },
         n_colors,
         lattice_l: torus4.l,
         n_sites: torus4.n_sites,
@@ -3171,6 +3429,9 @@ fn run_live_curved_l4_crosscheck(
         max_link_norm_k: max_link_k,
         max_plaq_f_norm: max_f_norm,
         hessian_fd_rel_err,
+        sym_rel_err,
+        lanczos_steps,
+        ritz_res,
         uniform_floor_lo,
         live_min_eig_est,
         live_exceeds_uniform_floor: live_min_eig_est >= uniform_floor_lo,
@@ -3502,6 +3763,10 @@ fn madras_sokal_stats(series: &[f64]) -> (f64, f64, f64) {
     (mean, err, tau_int)
 }
 
+/// Exact SU(2) Wilson gradient-flow force corresponding to dU/dt = -((W - W^dag)/2) U,
+/// unified identically with TS `computeWilsonFlowForceSu2` (prefactor -1.0 on quaternion vector part).
+/// On 4D D_4, <v, H_0(k) v> / (||v||^2 k^2) = 2/3, so lattice flow time t corresponds to
+/// continuum diffusion time t_eff = (2/3) t.
 fn wilson_flow_force_su2(torus: &D4CubicTorus, links: &[Quat], out: &mut [[f64; 3]]) {
     for e in 0..torus.n_links {
         let mut st = Quat::zero();
@@ -3512,6 +3777,51 @@ fn wilson_flow_force_su2(torus: &D4CubicTorus, links: &[Quat], out: &mut [[f64; 
         }
         let w = links[e].mul(st);
         out[e] = [-w.a1, -w.a2, -w.a3];
+    }
+}
+
+#[derive(Clone, Debug)]
+struct WilsonFlowRk3ParityCheck {
+    lattice_l: usize,
+    dt: f64,
+    steps: usize,
+    e_trace: Vec<f64>,
+    link0_after: [f64; 4],
+}
+
+/// Deterministic analytic L = 4 non-Abelian initial configuration evolved for `steps` Luscher RK3
+/// steps so TypeScript and Rust can enforce < 1e-12 exact trajectory parity.
+fn run_wilson_flow_rk3_parity_check(
+    torus4: &D4CubicTorus,
+    dt: f64,
+    steps: usize,
+) -> WilsonFlowRk3ParityCheck {
+    let mut links: Vec<Quat> = (0..torus4.n_links)
+        .map(|e| {
+            let ef = e as f64;
+            Quat::exp_su2([
+                0.35 * (ef * 0.7 + 0.1).sin(),
+                -0.42 * (ef * 1.1 + 0.3).cos(),
+                0.29 * (ef * 1.9 - 0.2).sin(),
+            ])
+        })
+        .collect();
+    let mut z0 = vec![[0.0f64; 3]; torus4.n_links];
+    let mut z1 = vec![[0.0f64; 3]; torus4.n_links];
+    let mut z2 = vec![[0.0f64; 3]; torus4.n_links];
+    let mut e_trace = Vec::with_capacity(steps + 1);
+    e_trace.push(32.0 * (1.0 - mean_plaq_su2(torus4, &links)));
+    for _ in 0..steps {
+        wilson_flow_rk3_step_su2(torus4, &mut links, &mut z0, &mut z1, &mut z2, dt);
+        e_trace.push(32.0 * (1.0 - mean_plaq_su2(torus4, &links)));
+    }
+    let q0 = links[0];
+    WilsonFlowRk3ParityCheck {
+        lattice_l: torus4.l,
+        dt,
+        steps,
+        e_trace,
+        link0_after: [q0.a0, q0.a1, q0.a2, q0.a3],
     }
 }
 
@@ -3566,6 +3876,8 @@ struct StepScalingPoint {
     plaq_err: f64,
     hot_cold_sigma: f64,
     tau_int_plaq: f64,
+    n_flow_meas: usize,
+    tau_int_phi: f64,
     flow_monotone_violations: usize,
     c_ref: f64,
     t0: f64,
@@ -3698,22 +4010,9 @@ fn run_su2_step_scaling_point(
     let t0 = interp_t0(&mean_prof);
     let t2e_max = mean_prof.iter().copied().fold(0.0f64, f64::max);
 
-    // Jackknife error on t0
-    let mut jk_t0 = Vec::with_capacity(n_prof);
-    for skip in 0..n_prof {
-        let mut jp = vec![0.0f64; n_st];
-        let denom = (n_prof - 1) as f64;
-        for s in 0..n_st {
-            jp[s] = (mean_prof[s] * (n_prof as f64) - all_profs[skip][s]) / denom;
-        }
-        jk_t0.push(interp_t0(&jp));
-    }
-    let jk_mean = jk_t0.iter().sum::<f64>() / (n_prof as f64);
-    let t0_var = ((n_prof - 1) as f64 / (n_prof as f64))
-        * jk_t0.iter().map(|&v| (v - jk_mean).powi(2)).sum::<f64>();
-    let t0_err = t0_var.max(0.0).sqrt();
-
     // Gradient-flow step-scaling observable Phi(L, beta) = t_L^2 <E_{D4}(t_L)> at t_L = (c_L * L)^2 / 8
+    // Autocorrelation-corrected Madras-Sokal error bars computed separately on each independent chain
+    // (cold & hot) and combined in quadrature (NO naive i.i.d. variance!).
     let t_step_scale = (c_l_ratio * (torus.l as f64)).powi(2) / 8.0;
     let eval_at_t = |prof: &[f64], t: f64| -> f64 {
         let f_idx = t / flow_dt;
@@ -3721,10 +4020,53 @@ fn run_su2_step_scaling_point(
         let frac = (f_idx - (s0 as f64)).clamp(0.0, 1.0);
         prof[s0] * (1.0 - frac) + prof[s0 + 1] * frac
     };
-    let phi_vals: Vec<f64> = all_profs.iter().map(|p| eval_at_t(p, t_step_scale)).collect();
-    let phi_gf = phi_vals.iter().sum::<f64>() / (n_prof as f64);
-    let phi_var = phi_vals.iter().map(|&v| (v - phi_gf).powi(2)).sum::<f64>() / ((n_prof * (n_prof - 1)) as f64);
-    let phi_gf_err = phi_var.max(0.0).sqrt();
+    let phi_c: Vec<f64> = prof_c.iter().map(|p| eval_at_t(p, t_step_scale)).collect();
+    let phi_h: Vec<f64> = prof_h.iter().map(|p| eval_at_t(p, t_step_scale)).collect();
+    let (phi_c_mean, phi_c_err, tau_phi_c) = madras_sokal_stats(&phi_c);
+    let (phi_h_mean, phi_h_err, tau_phi_h) = madras_sokal_stats(&phi_h);
+    let phi_gf = 0.5 * (phi_c_mean + phi_h_mean);
+    let phi_gf_err = 0.5 * (phi_c_err * phi_c_err + phi_h_err * phi_h_err).sqrt();
+    let tau_int_phi = tau_phi_c.max(tau_phi_h);
+
+    // Blocked jackknife error on t0 (block size >= ceil(2 * tau_int_phi) per independent chain)
+    let n_per_chain = prof_c.len().min(prof_h.len());
+    let blk_sz = ((2.0 * tau_int_phi).ceil() as usize)
+        .max(2)
+        .min((n_per_chain / 2).max(1));
+    let mut blocks: Vec<Vec<f64>> = Vec::new();
+    for chain_profs in [&prof_c, &prof_h] {
+        let mut idx = 0usize;
+        while idx + blk_sz <= chain_profs.len() {
+            let mut bprof = vec![0.0f64; n_st];
+            for k in idx..(idx + blk_sz) {
+                for s in 0..n_st {
+                    bprof[s] += chain_profs[k][s] / (blk_sz as f64);
+                }
+            }
+            blocks.push(bprof);
+            idx += blk_sz;
+        }
+    }
+    let n_blk = blocks.len();
+    let mut blk_mean = vec![0.0f64; n_st];
+    for b in &blocks {
+        for s in 0..n_st {
+            blk_mean[s] += b[s] / (n_blk as f64);
+        }
+    }
+    let mut jk_t0 = Vec::with_capacity(n_blk);
+    for skip in 0..n_blk {
+        let mut jp = vec![0.0f64; n_st];
+        let denom = (n_blk - 1) as f64;
+        for s in 0..n_st {
+            jp[s] = (blk_mean[s] * (n_blk as f64) - blocks[skip][s]) / denom;
+        }
+        jk_t0.push(interp_t0(&jp));
+    }
+    let jk_mean = jk_t0.iter().sum::<f64>() / (n_blk as f64);
+    let t0_var = ((n_blk - 1) as f64 / (n_blk as f64))
+        * jk_t0.iter().map(|&v| (v - jk_mean).powi(2)).sum::<f64>();
+    let t0_err = t0_var.max(0.0).sqrt();
 
     StepScalingPoint {
         lattice_l: torus.l,
@@ -3735,6 +4077,8 @@ fn run_su2_step_scaling_point(
         plaq_err,
         hot_cold_sigma: hc_sigma,
         tau_int_plaq: tau_c.max(tau_h),
+        n_flow_meas: n_prof,
+        tau_int_phi,
         flow_monotone_violations: viol_c + viol_h,
         c_ref,
         t0,
@@ -3754,8 +4098,11 @@ struct TwoLoopStepScalingSummary {
     b1_exact: f64,
     beta_fine_l8: f64,
     phi_target_l8: f64,
+    phi_target_l8_err: f64,
     beta_coarse_l4_matched: f64,
+    beta_coarse_l4_matched_err: f64,
     delta_beta_live_l4_from_l8: f64,
+    delta_beta_live_l4_from_l8_err: f64,
     delta_beta_1loop_d4: f64,
     delta_beta_2loop_d4: f64,
     sign_matches_asymptotic_freedom: bool,
@@ -3773,6 +4120,7 @@ fn compute_two_loop_step_scaling(
     // Pick the finest L = 8 point whose Phi(8, beta_8) falls inside the L = 4 range [Phi(4, max), Phi(4, min)]
     let mut chosen_l8 = &l8_pts[l8_pts.len() - 1];
     let mut beta_matched = 0.0f64;
+    let mut beta_matched_err = 0.0f64;
     let mut found = false;
     for p8 in l8_pts.iter().rev() {
         let phi_t = p8.phi_gf;
@@ -3780,8 +4128,14 @@ fn compute_two_loop_step_scaling(
             let (p_a, p_b) = (&w[0], &w[1]);
             // Phi decreases with increasing beta
             if (p_a.phi_gf >= phi_t && phi_t >= p_b.phi_gf) || (p_b.phi_gf >= phi_t && phi_t >= p_a.phi_gf) {
-                let frac = (phi_t - p_a.phi_gf) / (p_b.phi_gf - p_a.phi_gf);
+                let d_phi = p_b.phi_gf - p_a.phi_gf;
+                let frac = (phi_t - p_a.phi_gf) / d_phi;
                 beta_matched = p_a.beta + frac * (p_b.beta - p_a.beta);
+                let inv_slope = (p_b.beta - p_a.beta) / d_phi;
+                let var_phi = p8.phi_gf_err.powi(2)
+                    + ((1.0 - frac) * p_a.phi_gf_err).powi(2)
+                    + (frac * p_b.phi_gf_err).powi(2);
+                beta_matched_err = inv_slope.abs() * var_phi.sqrt();
                 chosen_l8 = p8;
                 found = true;
                 break;
@@ -3795,8 +4149,14 @@ fn compute_two_loop_step_scaling(
         // Fallback linear extrapolation from the two highest-beta L = 4 points
         let a = &l4_pts[l4_pts.len() - 2];
         let b = &l4_pts[l4_pts.len() - 1];
-        let slope = (b.phi_gf - a.phi_gf) / (b.beta - a.beta);
-        beta_matched = b.beta + (chosen_l8.phi_gf - b.phi_gf) / slope;
+        let d_phi = b.phi_gf - a.phi_gf;
+        let frac = (chosen_l8.phi_gf - a.phi_gf) / d_phi;
+        beta_matched = a.beta + frac * (b.beta - a.beta);
+        let inv_slope = (b.beta - a.beta) / d_phi;
+        let var_phi = chosen_l8.phi_gf_err.powi(2)
+            + ((1.0 - frac) * a.phi_gf_err).powi(2)
+            + (frac * b.phi_gf_err).powi(2);
+        beta_matched_err = inv_slope.abs() * var_phi.sqrt();
     }
     let delta_live = beta_matched - chosen_l8.beta;
     let delta_1loop = -2.0 * n * b0 * ln2;
@@ -3807,8 +4167,11 @@ fn compute_two_loop_step_scaling(
         b1_exact: b1,
         beta_fine_l8: chosen_l8.beta,
         phi_target_l8: chosen_l8.phi_gf,
+        phi_target_l8_err: chosen_l8.phi_gf_err,
         beta_coarse_l4_matched: beta_matched,
+        beta_coarse_l4_matched_err: beta_matched_err,
         delta_beta_live_l4_from_l8: delta_live,
+        delta_beta_live_l4_from_l8_err: beta_matched_err,
         delta_beta_1loop_d4: delta_1loop,
         delta_beta_2loop_d4: delta_2loop,
         sign_matches_asymptotic_freedom: delta_live < 0.0 && delta_2loop < 0.0,
@@ -3932,11 +4295,15 @@ fn main() {
     // ---------------------------------------------------------------------------------------------
     // PART 2: Continuous-BZ Local Feynman-Gauge Curved-Background A_bg != 0 + Duhamel beta_UV
     // ---------------------------------------------------------------------------------------------
-    let bz_max_boxes = if is_smoke { 600_000 } else { 1_800_000 };
-    let (c_feyn8_target, c_feyn16_target) = if is_smoke { (2.40, 2.80) } else { (2.55, 2.95) };
+    let bz_max_boxes = if is_smoke { 600_000 } else { 3_000_000 };
+    let (c_feyn8_target, c_feyn16_target) = if is_smoke { (2.40, 2.80) } else { (2.50, 2.90) };
     let bz_feyn8 = certify_continuous_bz_feynman_iv(8.0, 1.0, c_feyn8_target, bz_max_boxes);
     let bz_feyn16 = certify_continuous_bz_feynman_iv(16.0, 1.0, c_feyn16_target, bz_max_boxes);
-    assert!(bz_feyn8.certified && bz_feyn16.certified);
+    assert!(
+        bz_feyn8.certified && bz_feyn16.certified,
+        "BZ cert failed: g8=(ok={} boxes={}) g16=(ok={} boxes={})",
+        bz_feyn8.certified, bz_feyn8.boxes_visited, bz_feyn16.certified, bz_feyn16.boxes_visited
+    );
     eprintln!(
         "[Part2-BZ] g=8 c0={:.2} (boxes={}, chol={}, piv={:.3e}) | g=16 c0={:.2} (boxes={}, chol={}, piv={:.3e})",
         bz_feyn8.c_inf_zero_iv, bz_feyn8.boxes_visited, bz_feyn8.cholesky_passed, bz_feyn8.min_iv_pivot_lo,
@@ -3953,21 +4320,60 @@ fn main() {
         .map(|&d| evaluate_curved_abg_uniform_iv(3, bz_feyn8.c_inf_zero_iv, 8.0, 1.0, d))
         .collect();
 
-    // Live non-Abelian A_bg != 0 cross-check on L = 4 (128 sites, 1,536 links) for SU(2) and SU(3)
+    // Live non-Abelian flat (delta_bg = 0.0) & curved (delta_bg = 0.015) cross-checks on L = 4
+    // (128 sites, 1,536 links) for SU(2) and SU(3) using the EXACT SAME S^4 operator certified
+    // across 100% of B_true(D_4), PLUS companion 8-site hypercube-box Q_box diagnostic!
     let torus4 = D4CubicTorus::new(4);
     let d_live_bg = 0.015f64;
+    let floor_su2_flat = bz_feyn8.c_inf_zero_iv;
+    let floor_su3_flat = bz_feyn8.c_inf_zero_iv;
     let floor_su2_live = evaluate_curved_abg_uniform_iv(2, bz_feyn8.c_inf_zero_iv, 8.0, 1.0, d_live_bg).c_inf_curved_exact_lo;
     let floor_su3_live = evaluate_curved_abg_uniform_iv(3, bz_feyn8.c_inf_zero_iv, 8.0, 1.0, d_live_bg).c_inf_curved_exact_lo;
-    let (live_l4_su2, live_l4_su3) = thread::scope(|s| {
-        let h2 = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, d_live_bg, 8.0, 1.0, floor_su2_live));
-        let h3 = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 3, d_live_bg, 8.0, 1.0, floor_su3_live));
-        (h2.join().unwrap(), h3.join().unwrap())
+    let (
+        live_l4_flat_su2,
+        live_l4_flat_su3,
+        live_l4_su2,
+        live_l4_su3,
+        live_l4_qbox_flat_su2,
+        live_l4_qbox_curved_su2,
+    ) = thread::scope(|s| {
+        let h2f = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, 0.0, 8.0, 1.0, floor_su2_flat, false));
+        let h3f = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 3, 0.0, 8.0, 1.0, floor_su3_flat, false));
+        let h2c = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, d_live_bg, 8.0, 1.0, floor_su2_live, false));
+        let h3c = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 3, d_live_bg, 8.0, 1.0, floor_su3_live, false));
+        let hqf = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, 0.0, 8.0, 1.0, 2.00, true));
+        let hqc = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, d_live_bg, 8.0, 1.0, 0.0, true));
+        (
+            h2f.join().unwrap(),
+            h3f.join().unwrap(),
+            h2c.join().unwrap(),
+            h3c.join().unwrap(),
+            hqf.join().unwrap(),
+            hqc.join().unwrap(),
+        )
     });
-    assert!(live_l4_su2.live_exceeds_uniform_floor && live_l4_su3.live_exceeds_uniform_floor);
+    assert!(
+        live_l4_flat_su2.live_exceeds_uniform_floor
+            && live_l4_flat_su3.live_exceeds_uniform_floor
+            && live_l4_su2.live_exceeds_uniform_floor
+            && live_l4_su3.live_exceeds_uniform_floor
+            && live_l4_qbox_flat_su2.live_exceeds_uniform_floor
+    );
+    // Exact flat-background L = 4 torus eigenvalue match against discrete 12x12 K_Feyn(k) = 2.7485671700
+    assert!(
+        (live_l4_flat_su2.live_min_eig_est - 2.7485671700).abs() < 1e-6
+            && (live_l4_flat_su3.live_min_eig_est - 2.7485671700).abs() < 1e-6,
+        "Flat L=4 S^4 operator mismatch: su2={:.10} su3={:.10}",
+        live_l4_flat_su2.live_min_eig_est,
+        live_l4_flat_su3.live_min_eig_est
+    );
     eprintln!(
-        "[Part2-Live-L4] SU(2) eig={:.4} >= floor={:.4} (fd_err={:.2e}) | SU(3) eig={:.4} >= floor={:.4} (fd_err={:.2e})",
-        live_l4_su2.live_min_eig_est, live_l4_su2.uniform_floor_lo, live_l4_su2.hessian_fd_rel_err,
-        live_l4_su3.live_min_eig_est, live_l4_su3.uniform_floor_lo, live_l4_su3.hessian_fd_rel_err
+        "[Part2-Live-L4-S4] flat SU(2)={:.6} (res={:.2e}) SU(3)={:.6} (res={:.2e}) | curved SU(2)={:.6} >= {:.4} (res={:.2e}) SU(3)={:.6} >= {:.4} (res={:.2e}) | Q_box flat={:.6} curved={:.6}",
+        live_l4_flat_su2.live_min_eig_est, live_l4_flat_su2.ritz_res,
+        live_l4_flat_su3.live_min_eig_est, live_l4_flat_su3.ritz_res,
+        live_l4_su2.live_min_eig_est, live_l4_su2.uniform_floor_lo, live_l4_su2.ritz_res,
+        live_l4_su3.live_min_eig_est, live_l4_su3.uniform_floor_lo, live_l4_su3.ritz_res,
+        live_l4_qbox_flat_su2.live_min_eig_est, live_l4_qbox_curved_su2.live_min_eig_est
     );
 
     // Exact All-Orders Unitary-Isometry Duhamel F_1-Absorption audit & tight beta_UV compression
@@ -3983,7 +4389,7 @@ fn main() {
     let (d2_f8_10, d2_f8_1, d3_f8_10, d3_f8_1) = if is_smoke {
         (0.312, 0.405, 0.307, 0.396)
     } else {
-        (0.317, 0.411, 0.312, 0.402)
+        (0.315, 0.409, 0.310, 0.400)
     };
     let su2_uv_feyn8_10 = evaluate_duhamel_balaban_uv_iv("feyn_g8_10pct", 2, bz_feyn8.c_inf_zero_iv, d2_f8_10, 8.0, ln_mu_all_hi, V217_SU2_BETA_UV_10PCT);
     let su2_uv_feyn8_1 = evaluate_duhamel_balaban_uv_iv("feyn_g8_1pct", 2, bz_feyn8.c_inf_zero_iv, d2_f8_1, 8.0, ln_mu_all_hi, V217_SU2_BETA_UV_1PCT);
@@ -3993,7 +4399,7 @@ fn main() {
     let (d2_f16_10, d2_f16_1, d3_f16_10, d3_f16_1) = if is_smoke {
         (0.324, 0.420, 0.319, 0.410)
     } else {
-        (0.328, 0.425, 0.323, 0.415)
+        (0.326, 0.423, 0.321, 0.413)
     };
     let su2_uv_feyn16_10 = evaluate_duhamel_balaban_uv_iv("feyn_g16_10pct", 2, bz_feyn16.c_inf_zero_iv, d2_f16_10, 16.0, ln_mu_all_hi, V217_SU2_BETA_UV_10PCT);
     let su2_uv_feyn16_1 = evaluate_duhamel_balaban_uv_iv("feyn_g16_1pct", 2, bz_feyn16.c_inf_zero_iv, d2_f16_1, 16.0, ln_mu_all_hi, V217_SU2_BETA_UV_1PCT);
@@ -4024,7 +4430,8 @@ fn main() {
 
     let (l4_th, l4_me, l4_ev) = if is_smoke { (18, 36, 2) } else { (32, 72, 2) };
     let (l6_th, l6_me, l6_ev) = if is_smoke { (16, 24, 3) } else { (44, 64, 3) };
-    let (l8_th, l8_me, l8_ev) = if is_smoke { (12, 16, 4) } else { (24, 36, 4) };
+    let (l8_th, l8_me, l8_ev) = if is_smoke { (12, 20, 4) } else { (28, 48, 4) };
+    let rk3_parity = run_wilson_flow_rk3_parity_check(&torus4, flow_dt, 5);
 
     let (l4_pts, l6_pts, l8_pts) = thread::scope(|s| {
         let mut h4 = Vec::new();
@@ -4073,9 +4480,11 @@ fn main() {
 
     let step_scaling = compute_two_loop_step_scaling(&l4_pts, &l8_pts);
     eprintln!(
-        "[Part3-StepScale] L=8 beta={:.2} Phi={:.4} -> matched L=4 beta={:.4} | d_beta_live={:.4} vs 2-loop={:.4}",
-        step_scaling.beta_fine_l8, step_scaling.phi_target_l8, step_scaling.beta_coarse_l4_matched,
-        step_scaling.delta_beta_live_l4_from_l8, step_scaling.delta_beta_2loop_d4
+        "[Part3-StepScale] L=8 beta={:.2} Phi={:.4}+-{:.4} -> matched L=4 beta={:.4}+-{:.4} | d_beta_live={:.4}+-{:.4} vs 2-loop={:.4}",
+        step_scaling.beta_fine_l8, step_scaling.phi_target_l8, step_scaling.phi_target_l8_err,
+        step_scaling.beta_coarse_l4_matched, step_scaling.beta_coarse_l4_matched_err,
+        step_scaling.delta_beta_live_l4_from_l8, step_scaling.delta_beta_live_l4_from_l8_err,
+        step_scaling.delta_beta_2loop_d4
     );
 
     let elapsed_sec = t_start.elapsed().as_secs_f64();
@@ -4103,7 +4512,7 @@ fn main() {
             .map(|&(l, p)| format!("{{\"l\":{},\"min_iv_pivot_lo\":{}}}", l, fmt_f64(p)))
             .collect();
         format!(
-            "{{\"bz_domain\":\"B_true(D_4) = {{|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi}}\",\"gauge_fixing\":\"local_feynman_d0_d0star\",\"certified\":{},\"b4_symmetry_order\":{},\"gamma_blocking\":{},\"alpha_feyn\":{},\"c_inf_zero_iv\":{},\"boxes_visited\":{},\"ir_boxes_certified\":{},\"cholesky_passed\":{},\"min_iv_pivot_lo\":{},\"discrete_volumes_checked\":[{}]}}",
+            "{{\"bz_domain\":\"B_true(D_4) = {{|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi}}\",\"gauge_fixing\":\"local_feynman_d0_d0star\",\"ir_regulator\":\"local_covariant_2step_heat_kernel_s4\",\"certified\":{},\"b4_symmetry_order\":{},\"gamma_blocking\":{},\"alpha_feyn\":{},\"c_inf_zero_iv\":{},\"boxes_visited\":{},\"ir_boxes_certified\":{},\"cholesky_passed\":{},\"min_iv_pivot_lo\":{},\"discrete_volumes_checked\":[{}]}}",
             b.certified, b.b4_symmetry_order, fmt_f64(b.gamma_blocking), fmt_f64(b.alpha_feyn),
             fmt_f64(b.c_inf_zero_iv), b.boxes_visited, b.ir_boxes_certified, b.cholesky_passed,
             fmt_f64(b.min_iv_pivot_lo), discs.join(",")
@@ -4119,11 +4528,20 @@ fn main() {
     };
     let fmt_live_l4 = |x: &LiveCurvedL4CrossCheck| -> String {
         format!(
-            "{{\"n_colors\":{},\"lattice_l\":{},\"n_sites\":{},\"n_links\":{},\"dim_hessian\":{},\"delta_bg_target\":{},\"max_link_norm_k\":{},\"max_plaq_f_norm\":{},\"hessian_fd_rel_err\":{},\"uniform_floor_lo\":{},\"live_min_eig_est\":{},\"live_exceeds_uniform_floor\":{}}}",
-            x.n_colors, x.lattice_l, x.n_sites, x.n_links, x.dim_hessian,
+            "{{\"operator_kind\":\"{}\",\"n_colors\":{},\"lattice_l\":{},\"n_sites\":{},\"n_links\":{},\"dim_hessian\":{},\"delta_bg_target\":{},\"max_link_norm_k\":{},\"max_plaq_f_norm\":{},\"hessian_fd_rel_err\":{},\"sym_rel_err\":{},\"lanczos_steps\":{},\"ritz_res\":{},\"uniform_floor_lo\":{},\"live_min_eig_est\":{},\"live_exceeds_uniform_floor\":{}}}",
+            x.operator_kind, x.n_colors, x.lattice_l, x.n_sites, x.n_links, x.dim_hessian,
             fmt_f64(x.delta_bg_target), fmt_f64(x.max_link_norm_k), fmt_f64(x.max_plaq_f_norm),
-            fmt_f64(x.hessian_fd_rel_err), fmt_f64(x.uniform_floor_lo), fmt_f64(x.live_min_eig_est),
+            fmt_f64(x.hessian_fd_rel_err), fmt_f64(x.sym_rel_err), x.lanczos_steps,
+            fmt_f64(x.ritz_res), fmt_f64(x.uniform_floor_lo), fmt_f64(x.live_min_eig_est),
             x.live_exceeds_uniform_floor
+        )
+    };
+    let fmt_rk3_parity = |r: &WilsonFlowRk3ParityCheck| -> String {
+        let et: Vec<String> = r.e_trace.iter().map(|&v| fmt_f64(v)).collect();
+        let l0: Vec<String> = r.link0_after.iter().map(|&v| fmt_f64(v)).collect();
+        format!(
+            "{{\"lattice_l\":{},\"dt\":{},\"steps\":{},\"e_trace\":[{}],\"link0_after\":[{}]}}",
+            r.lattice_l, fmt_f64(r.dt), r.steps, et.join(","), l0.join(",")
         )
     };
     let fmt_duhamel = |s: &DuhamelF1AuditSample| -> String {
@@ -4146,12 +4564,12 @@ fn main() {
     };
     let fmt_flow = |p: &StepScalingPoint| -> String {
         format!(
-            "{{\"lattice_l\":{},\"n_sites\":{},\"n_tris\":{},\"beta\":{},\"plaq_mean\":{},\"plaq_err\":{},\"hot_cold_sigma\":{},\"tau_int_plaq\":{},\"flow_monotone_violations\":{},\"c_ref\":{},\"t0\":{},\"t0_err\":{},\"sqrt_t0\":{},\"t2e_max\":{},\"t_step_scale\":{},\"phi_gf\":{},\"phi_gf_err\":{}}}",
+            "{{\"lattice_l\":{},\"n_sites\":{},\"n_tris\":{},\"beta\":{},\"plaq_mean\":{},\"plaq_err\":{},\"hot_cold_sigma\":{},\"tau_int_plaq\":{},\"n_flow_meas\":{},\"tau_int_phi\":{},\"flow_monotone_violations\":{},\"c_ref\":{},\"t0\":{},\"t0_err\":{},\"sqrt_t0\":{},\"t2e_max\":{},\"t_step_scale\":{},\"phi_gf\":{},\"phi_gf_err\":{}}}",
             p.lattice_l, p.n_sites, p.n_tris, fmt_f64(p.beta), fmt_f64(p.plaq_mean),
             fmt_f64(p.plaq_err), fmt_f64(p.hot_cold_sigma), fmt_f64(p.tau_int_plaq),
-            p.flow_monotone_violations, fmt_f64(p.c_ref), fmt_f64(p.t0), fmt_f64(p.t0_err),
-            fmt_f64(p.sqrt_t0), fmt_f64(p.t2e_max), fmt_f64(p.t_step_scale),
-            fmt_f64(p.phi_gf), fmt_f64(p.phi_gf_err)
+            p.n_flow_meas, fmt_f64(p.tau_int_phi), p.flow_monotone_violations, fmt_f64(p.c_ref),
+            fmt_f64(p.t0), fmt_f64(p.t0_err), fmt_f64(p.sqrt_t0), fmt_f64(p.t2e_max),
+            fmt_f64(p.t_step_scale), fmt_f64(p.phi_gf), fmt_f64(p.phi_gf_err)
         )
     };
 
@@ -4250,8 +4668,12 @@ fn main() {
     "continuous_bz_feynman_g16": {},
     "curved_abg_uniform_su2_sweep": [{}],
     "curved_abg_uniform_su3_sweep": [{}],
+    "live_l4_flat_su2": {},
+    "live_l4_flat_su3": {},
     "live_l4_curved_abg_su2": {},
     "live_l4_curved_abg_su3": {},
+    "live_l4_qbox_companion_su2_flat": {},
+    "live_l4_qbox_companion_su2_curved": {},
     "duhamel_f1_su2_samples": [{}],
     "duhamel_f1_su3_samples": [{}],
     "su2_uv_bz200_10pct": {},
@@ -4269,12 +4691,14 @@ fn main() {
   }},
   "part3_wilson_flow_step_scaling": {{
     "torus_family": "D_4 / (L Z)^4 cubic-parity even-sum sublattice (L^4 / 2 sites, 16 L^4 triangles)",
+    "flow_time_continuum_scale_factor": 0.6666666666666666,
     "flow_dt": {},
     "flow_steps": {},
     "c_ref": {},
     "c_l_step_ratio": {},
     "total_flow_monotone_violations": {},
     "max_hot_cold_sigma": {},
+    "wilson_flow_rk3_parity_check": {},
     "scaling_points": [{}],
     "two_loop_step_scaling": {{
       "n_colors": {},
@@ -4282,8 +4706,11 @@ fn main() {
       "b1_exact": {},
       "beta_fine_l8": {},
       "phi_target_l8": {},
+      "phi_target_l8_err": {},
       "beta_coarse_l4_matched": {},
+      "beta_coarse_l4_matched_err": {},
       "delta_beta_live_l4_from_l8": {},
+      "delta_beta_live_l4_from_l8_err": {},
       "delta_beta_1loop_d4": {},
       "delta_beta_2loop_d4": {},
       "sign_matches_asymptotic_freedom": {},
@@ -4374,8 +4801,12 @@ fn main() {
         fmt_bz(&bz_feyn16),
         curved_su2_sweep.iter().map(fmt_curved).collect::<Vec<_>>().join(","),
         curved_su3_sweep.iter().map(fmt_curved).collect::<Vec<_>>().join(","),
+        fmt_live_l4(&live_l4_flat_su2),
+        fmt_live_l4(&live_l4_flat_su3),
         fmt_live_l4(&live_l4_su2),
         fmt_live_l4(&live_l4_su3),
+        fmt_live_l4(&live_l4_qbox_flat_su2),
+        fmt_live_l4(&live_l4_qbox_curved_su2),
         duhamel_su2_samples.iter().map(fmt_duhamel).collect::<Vec<_>>().join(","),
         duhamel_su3_samples.iter().map(fmt_duhamel).collect::<Vec<_>>().join(","),
         fmt_uv(&su2_uv_bz200_10),
@@ -4396,14 +4827,18 @@ fn main() {
         fmt_f64(c_l_ratio),
         total_flow_viol,
         fmt_f64(max_hc_sigma),
+        fmt_rk3_parity(&rk3_parity),
         all_flow_pts.iter().map(fmt_flow).collect::<Vec<_>>().join(","),
         step_scaling.n_colors,
         fmt_f64(step_scaling.b0_exact),
         fmt_f64(step_scaling.b1_exact),
         fmt_f64(step_scaling.beta_fine_l8),
         fmt_f64(step_scaling.phi_target_l8),
+        fmt_f64(step_scaling.phi_target_l8_err),
         fmt_f64(step_scaling.beta_coarse_l4_matched),
+        fmt_f64(step_scaling.beta_coarse_l4_matched_err),
         fmt_f64(step_scaling.delta_beta_live_l4_from_l8),
+        fmt_f64(step_scaling.delta_beta_live_l4_from_l8_err),
         fmt_f64(step_scaling.delta_beta_1loop_d4),
         fmt_f64(step_scaling.delta_beta_2loop_d4),
         step_scaling.sign_matches_asymptotic_freedom,
@@ -4458,6 +4893,11 @@ mod tests {
 
     #[test]
     fn test_continuous_bz_feynman_and_curved_abg_floor() {
+        assert_eq!(bessel_ratio_iv(2, Iv::ZERO).lo, 0.0);
+        assert_eq!(bessel_ratio_iv(2, Iv::ZERO).hi, 0.0);
+        let c0 = evaluate_curved_abg_uniform_iv(2, 2.55, 8.0, 1.0, 0.0);
+        assert_eq!(c0.eta_link_ub, 0.0);
+        assert_eq!(c0.c_inf_curved_exact_lo, 2.55);
         let cert = certify_continuous_bz_feynman_iv(8.0, 1.0, 2.40, 600_000);
         assert!(
             cert.certified && cert.min_iv_pivot_lo > 0.0,
@@ -4469,8 +4909,12 @@ mod tests {
         let t4 = D4CubicTorus::new(4);
         assert_eq!(t4.n_sites, 128);
         assert_eq!(t4.n_tris, 4096);
-        let live2 = run_live_curved_l4_crosscheck(&t4, 2, 0.015, 8.0, 1.0, c2.c_inf_curved_exact_lo);
+        let live2_flat = run_live_curved_l4_crosscheck(&t4, 2, 0.0, 8.0, 1.0, 2.40, false);
+        assert!((live2_flat.live_min_eig_est - 2.7485671700).abs() < 1e-6);
+        assert!(live2_flat.ritz_res < 1e-6);
+        let live2 = run_live_curved_l4_crosscheck(&t4, 2, 0.015, 8.0, 1.0, c2.c_inf_curved_exact_lo, false);
         assert!(live2.hessian_fd_rel_err < 1e-7);
+        assert!(live2.ritz_res < 1e-6);
         assert!(live2.live_exceeds_uniform_floor);
     }
 

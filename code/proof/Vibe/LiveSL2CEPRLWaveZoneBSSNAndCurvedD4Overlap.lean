@@ -75,15 +75,28 @@ def lewcModSq (z : ℝ × ℝ) : ℝ :=
     Does not prove: Convergence of finite-panel Gauss-Legendre quadrature over `r in [0, R_max]`. -/
 theorem thm_lewc_sl2c_booster_reduction_and_gamma_conjugation :
     (∀ x : ℝ, lewcBoostScaleSq 0 x = 1 ∧ lewcBoostPolar 0 x = x) ∧
+    (∀ r x : ℝ, |x| ≤ 1 → 0 < lewcBoostScaleSq r x) ∧
     (∀ r x : ℝ, lewcBoostScaleSq r x ≠ 0 →
       HasDerivAt (lewcBoostPolar r) (1 / (lewcBoostScaleSq r x) ^ 2) x) ∧
     (∀ rho L : ℝ,
       let zPos := (Real.cos (rho * L), Real.sin (rho * L))
       let zNeg := (Real.cos ((-rho) * L), Real.sin ((-rho) * L))
       zNeg = lewcConjPair zPos ∧ lewcModSq zNeg = lewcModSq zPos) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro x
     simp [lewcBoostScaleSq, lewcBoostPolar]
+  · intro r x hx
+    unfold lewcBoostScaleSq
+    have hch_pos : 0 < Real.cosh r := Real.cosh_pos r
+    have hch_sq : Real.cosh r ^ 2 - Real.sinh r ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq r
+    have hx_le : x ≤ 1 := (abs_le.mp hx).2
+    have hx_ge : -1 ≤ x := (abs_le.mp hx).1
+    have hx_sq : x ^ 2 ≤ 1 := by nlinarith
+    have hsh_nonneg : 0 ≤ Real.sinh r ^ 2 := sq_nonneg (Real.sinh r)
+    have hprod_sq : (x * Real.sinh r) ^ 2 ≤ Real.sinh r ^ 2 := by nlinarith
+    by_contra hle
+    have hge : Real.cosh r - x * Real.sinh r ≤ 0 := le_of_not_gt hle
+    nlinarith
   · intro r x hne
     have hnum : HasDerivAt (fun t : ℝ => t * Real.cosh r - Real.sinh r) (Real.cosh r) x := by
       have h1 : HasDerivAt (fun t : ℝ => t * Real.cosh r) (1 * Real.cosh r) x :=

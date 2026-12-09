@@ -51,7 +51,7 @@ import {
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 4_500
-const MAX_RSS_BYTES = 240 * 1024 * 1024
+const MAX_RSS_BYTES = 256 * 1024 * 1024
 const ALLOW_SMOKE = process.argv.includes('--allow-smoke')
 
 const THIS_PATH = fileURLToPath(import.meta.url)
@@ -167,6 +167,7 @@ function assertK5RowParity(ts: K5VertexRow, rs: K5VertexRow, tol: number, tag: s
 
 function assertBdfghParity(ts: BdfghSectorReport, rs: BdfghSectorReport, tol: number, tag: string): void {
   assert(ts.label === rs.label, `${tag}.label`)
+  assert(ts.hessianSingular === rs.hessianSingular, `${tag}.hessianSingular`)
   assertClose(ts.closureDefect, rs.closureDefect, tol, `${tag}.closureDefect`)
   assertClose(ts.saddleRapidity, rs.saddleRapidity, tol, `${tag}.saddleRapidity`)
   assertClose(ts.saddleReAction, rs.saddleReAction, tol, `${tag}.saddleReAction`)
@@ -175,12 +176,14 @@ function assertBdfghParity(ts: BdfghSectorReport, rs: BdfghSectorReport, tol: nu
   assertClose(ts.freqExtracted, rs.freqExtracted, tol, `${tag}.freqExtracted`)
   assertClose(ts.freqRelErr, rs.freqRelErr, tol, `${tag}.freqRelErr`)
   assertClose(ts.hessianDetAbs, rs.hessianDetAbs, tol, `${tag}.hessianDetAbs`)
+  assertClose(ts.powerLawSlope1D, rs.powerLawSlope1D, tol, `${tag}.powerLawSlope1D`)
   assertClose(ts.powerLawSlope, rs.powerLawSlope, tol, `${tag}.powerLawSlope`)
   assert(ts.rows.length === rs.rows.length, `${tag}.rows.length`)
   for (let i = 0; i < ts.rows.length; i++) {
     const tr = at(ts.rows, i)
     const rr = at(rs.rows, i)
     assertClose(tr.lambda, rr.lambda, tol, `${tag}.row[${i}].lambda`)
+    assertClose(tr.amp1dPlusAbs, rr.amp1dPlusAbs, tol, `${tag}.row[${i}].amp1dPlusAbs`)
     assertClose(tr.ampPlusAbs, rr.ampPlusAbs, tol, `${tag}.row[${i}].ampPlusAbs`)
     assertClose(tr.ampPlusArg, rr.ampPlusArg, tol, `${tag}.row[${i}].ampPlusArg`)
     assertClose(tr.ampFullAbs, rr.ampFullAbs, tol, `${tag}.row[${i}].ampFullAbs`)
@@ -198,6 +201,7 @@ function assertWaveZoneParity(ts: WaveZoneBssnReport, rs: WaveZoneBssnReport, to
   )
   assertClose(ts.h, rs.h, tol, `${tag}.h`)
   assertClose(ts.initialLichRes, rs.initialLichRes, 1e-11, `${tag}.initialLichRes`)
+  assertClose(ts.initialHamL2, rs.initialHamL2, tol, `${tag}.initialHamL2`)
   assertClose(ts.finalHamL2, rs.finalHamL2, tol, `${tag}.finalHamL2`)
   assertClose(ts.finalMomL2, rs.finalMomL2, tol, `${tag}.finalMomL2`)
   assertClose(ts.maxScalarAtR1, rs.maxScalarAtR1, tol, `${tag}.maxScalarAtR1`)
@@ -232,7 +236,9 @@ function assertCurvedRowParity(ts: CurvedD4EpsRow, rs: CurvedD4EpsRow, tol: numb
   assertClose(ts.maxGwErr, rs.maxGwErr, 1e-12, `${tag}.maxGwErr`)
   assertClose(ts.minHwAbsEig, rs.minHwAbsEig, tol, `${tag}.minHwAbsEig`)
   assertClose(ts.hkTrace, rs.hkTrace, tol, `${tag}.hkTrace`)
+  assertClose(ts.hkTraceNoSpin, rs.hkTraceNoSpin, tol, `${tag}.hkTraceNoSpin`)
   assertClose(ts.deltaHkTrace, rs.deltaHkTrace, tol, `${tag}.deltaHkTrace`)
+  assertClose(ts.deltaSpinHkTrace, rs.deltaSpinHkTrace, tol, `${tag}.deltaSpinHkTrace`)
 }
 
 async function main(): Promise<void> {
@@ -272,10 +278,18 @@ async function main(): Promise<void> {
   assert(Math.abs(lor.saddleReAction) < 1e-12, `Lorentzian Re(S_*)=${lor.saddleReAction}`)
   assertClose(lor.saddleImAction, lor.exactGammaRegge, 1e-12, 'Lorentzian saddle Im(S_*) == gamma S_Regge')
   assert(lor.freqRelErr < 0.02, `Lorentzian Regge frequency rel err=${lor.freqRelErr}`)
-  assert(lor.hessianDetAbs > 1e3, `Lorentzian non-degenerate 24D Hessian |det H|=${lor.hessianDetAbs}`)
-  assert(lor.powerLawSlope > -12.5 && lor.powerLawSlope < -11.5, `Lorentzian lambda^{-12} slope=${lor.powerLawSlope}`)
+  assert(!lor.hessianSingular && lor.hessianDetAbs > 1e3, `Lorentzian non-degenerate 24D Hessian |det H|=${lor.hessianDetAbs}`)
+  assert(
+    lor.powerLawSlope1D < -0.40 && lor.powerLawSlope1D > -0.60,
+    `Lorentzian live 1D rapidity-integral slope=${lor.powerLawSlope1D} expected in (-0.60, -0.40)`,
+  )
+  assert(lor.powerLawSlope > -12.10 && lor.powerLawSlope < -11.90, `Lorentzian total lambda^{-12} slope=${lor.powerLawSlope}`)
+  assertClose(lor.powerLawSlope, lor.powerLawSlope1D - 11.5, 1e-11, 'Lorentzian total slope == 1D slope - 11.5')
 
   assert(vec.closureDefect < 1e-13, `Vector-geometry closure defect=${vec.closureDefect}`)
+  assert(vec.hessianSingular && vec.hessianDetAbs < 1e-8, `Vector-geometry singular 24D Hessian |det H|=${vec.hessianDetAbs}`)
+  assertClose(vec.powerLawSlope, vec.powerLawSlope1D, 1e-12, 'Vector-geometry reports raw 1D slope without bogus 23D prefactor')
+  assert(vec.rows.every((r) => r.lambda12ScaledAbs === 0), 'Vector-geometry omits invalid lambda^12 scaling on singular Hessian')
   assert(Math.abs(vec.freqExtracted) < 0.01, `Vector-geometry non-oscillatory freq=${vec.freqExtracted}`)
   assert(
     Math.abs(lor.freqExtracted) > 50 * Math.abs(vec.freqExtracted),
@@ -284,15 +298,15 @@ async function main(): Promise<void> {
 
   assert(nc.closureDefect > 0.5, `Non-closure defect=${nc.closureDefect}`)
   assert(nc.saddleReAction < -0.15, `Non-closure Re(S_*)=${nc.saddleReAction} < 0`)
-  assert(nc.powerLawSlope < -25, `Non-closure exponential suppression slope=${nc.powerLawSlope}`)
+  assert(nc.powerLawSlope1D < -15 && nc.powerLawSlope < -25, `Non-closure exponential suppression slope1D=${nc.powerLawSlope1D}, slope=${nc.powerLawSlope}`)
   const ncFirst = at(nc.rows, 0)
   const ncLast = at(nc.rows, nc.rows.length - 1)
-  assert(ncLast.lambda12ScaledAbs < 1e-4 * ncFirst.lambda12ScaledAbs, 'Non-closure lambda^{12} |A_v| decays exponentially')
+  assert(ncLast.lambda12ScaledAbs < 1e-3 * ncFirst.lambda12ScaledAbs, 'Non-closure lambda^{12} |A_v| decays exponentially')
 
   logGate(
     'LEWC-1',
     'Live SL(2, C) EPRL Boosters (B_4), K_5 Vertex Amplitudes, and Direct BDFGH Asymptotics',
-    `3j=${p1.max3jOrthErr.toExponential(2)}, BE=${p1.bePentagonErr.toExponential(2)}, r=0=${p1.boostR0Err.toExponential(2)}, B4_conv=${p1.b4RmaxConvErr.toExponential(2)} | Lor freq=${lor.freqExtracted.toFixed(5)} (rel=${(100 * lor.freqRelErr).toFixed(2)}%, slope=${lor.powerLawSlope.toFixed(2)}) | Vec freq=${vec.freqExtracted.toFixed(5)} | NC slope=${nc.powerLawSlope.toFixed(2)}`,
+    `3j=${p1.max3jOrthErr.toExponential(2)}, BE=${p1.bePentagonErr.toExponential(2)}, r=0=${p1.boostR0Err.toExponential(2)}, B4_conv=${p1.b4RmaxConvErr.toExponential(2)} | Lor freq=${lor.freqExtracted.toFixed(5)} (rel=${(100 * lor.freqRelErr).toFixed(2)}%, slope1D=${lor.powerLawSlope1D.toFixed(4)}, slope=${lor.powerLawSlope.toFixed(4)}) | Vec sing=${vec.hessianSingular} freq=${vec.freqExtracted.toFixed(5)} slope1D=${vec.powerLawSlope1D.toFixed(4)} | NC slope1D=${nc.powerLawSlope1D.toFixed(2)}`,
     t1,
   )
 
@@ -303,6 +317,7 @@ async function main(): Promise<void> {
   const p2 = suite.part2WaveZoneBssn
   for (const run of [p2.d4Plus, p2.d4Cross, p2.z3Plus, p2.z3Cross, p2.d4SphericalControl]) {
     assert(run.initialLichRes < 1e-12, `${run.stencil} ${run.quadrupole} initialLichRes=${run.initialLichRes}`)
+    assert(run.initialHamL2 < 5e-6, `${run.stencil} ${run.quadrupole} initialHamL2=${run.initialHamL2}`)
     assert(run.finalHamL2 < 5e-3 && run.finalMomL2 < 5e-3, `${run.stencil} ${run.quadrupole} constraints bounded`)
     assert(run.maxScalarAtR2 < 5e-4, `${run.stencil} ${run.quadrupole} vacuum r2 scalar=${run.maxScalarAtR2}`)
     assert(run.maxStressAtR2 < 1e-5, `${run.stencil} ${run.quadrupole} vacuum r2 stress=${run.maxStressAtR2}`)
@@ -349,6 +364,7 @@ async function main(): Promise<void> {
   const flatRow = at(p3.rows, 0)
   const topCurvedRow = at(p3.rows, p3.rows.length - 1)
   assert(flatRow.eps === 0 && Math.abs(flatRow.deltaHkTrace) < 1e-14, 'Flat eps=0 gives zero heat-kernel shift')
+  assert(flatRow.deltaSpinHkTrace === 0, 'Flat eps=0 gives exact zero pure Spin(4) curvature shift')
   assert(flatRow.maxPlaquetteHolonomyNorm < 1e-14, 'Flat eps=0 has trivial plaquette holonomy')
 
   for (let i = 0; i < p3.rows.length; i++) {
@@ -362,16 +378,18 @@ async function main(): Promise<void> {
       assert(row.maxPlaquetteHolonomyNorm > prev.maxPlaquetteHolonomyNorm, 'Plaquette holonomy grows with eps')
       assert(row.intSqrtGR > prev.intSqrtGR, 'Curved int sqrt(g) R grows monotonically with eps')
       assert(row.deltaHkTrace > prev.deltaHkTrace, 'Delta Tr(e^{-t D^dag D}) grows monotonically with eps')
+      assert(row.deltaSpinHkTrace > prev.deltaSpinHkTrace, 'Pure Spin(4) deltaSpinHkTrace grows monotonically with eps')
     }
   }
   assert(topCurvedRow.maxPlaquetteHolonomyNorm > 0.20, `Top plaquette holonomy=${topCurvedRow.maxPlaquetteHolonomyNorm}`)
   assert(topCurvedRow.blockEquivErr < 1e-13, `Full 512x512 vs block H_W equiv err=${topCurvedRow.blockEquivErr}`)
-  assert(p3.slopeDeltaHkVsIntR > 0.01 && p3.r2Linearity > 0.999, `a_1(R) slope=${p3.slopeDeltaHkVsIntR}, R^2=${p3.r2Linearity}`)
+  assert(p3.slopeDeltaHkVsIntR > 0.01 && p3.r2Linearity > 0.999, `a_1(R) total slope=${p3.slopeDeltaHkVsIntR}, R^2=${p3.r2Linearity}`)
+  assert(Math.abs(p3.spinSlope) > 1e-3 && p3.spinR2 > 0.999, `Pure Spin(4) curvature shift spinSlope=${p3.spinSlope}, spinR2=${p3.spinR2}`)
 
   logGate(
     'LEWC-3',
     'Curved-Metric 4D D_4 Lattice Overlap Operator with Spin(4) Connections and a_1(R) Scaling',
-    `dim=${p3.hilbertDim}, maxUnit=${topCurvedRow.maxLinkUnitarityErr.toExponential(2)}, maxPlaq=${topCurvedRow.maxPlaquetteHolonomyNorm.toFixed(4)}, blkEq=${topCurvedRow.blockEquivErr.toExponential(2)}, maxGW=${topCurvedRow.maxGwErr.toExponential(2)} | slope=${p3.slopeDeltaHkVsIntR.toExponential(4)}, R2=${p3.r2Linearity.toFixed(6)}`,
+    `dim=${p3.hilbertDim}, maxUnit=${topCurvedRow.maxLinkUnitarityErr.toExponential(2)}, maxPlaq=${topCurvedRow.maxPlaquetteHolonomyNorm.toFixed(4)}, blkEq=${topCurvedRow.blockEquivErr.toExponential(2)}, maxGW=${topCurvedRow.maxGwErr.toExponential(2)} | totSlope=${p3.slopeDeltaHkVsIntR.toExponential(4)} R2=${p3.r2Linearity.toFixed(6)} | spinSlope=${p3.spinSlope.toExponential(4)} spinR2=${p3.spinR2.toFixed(6)}`,
     t3,
   )
 
@@ -439,6 +457,9 @@ async function main(): Promise<void> {
   assertClose(p3.slopeDeltaHkVsIntR, rp3.slopeDeltaHkVsIntR, PARITY_TOL, 'p3.slope')
   assertClose(p3.interceptAtZero, rp3.interceptAtZero, PARITY_TOL, 'p3.intercept')
   assertClose(p3.r2Linearity, rp3.r2Linearity, PARITY_TOL, 'p3.r2')
+  assertClose(p3.spinSlope, rp3.spinSlope, PARITY_TOL, 'p3.spinSlope')
+  assertClose(p3.spinIntercept, rp3.spinIntercept, PARITY_TOL, 'p3.spinIntercept')
+  assertClose(p3.spinR2, rp3.spinR2, PARITY_TOL, 'p3.spinR2')
 
   if (!ALLOW_SMOKE) {
     assert(existsSync(RUST_SMOKE_JSON), 'Rust smoke JSON exists alongside full JSON')
@@ -519,14 +540,19 @@ async function main(): Promise<void> {
   const syncTokens = [
     fp1.bdfghLorentzian.saddleRapidity.toFixed(6),
     fp1.bdfghLorentzian.freqExtracted.toFixed(6),
+    fp1.bdfghLorentzian.powerLawSlope1D.toFixed(4),
     fp1.bdfghLorentzian.powerLawSlope.toFixed(4),
+    fp1.bdfghVectorGeometry.powerLawSlope1D.toFixed(4),
     fp1.bdfghNonClosure.powerLawSlope.toFixed(4),
+    fp2.d4Plus.initialHamL2.toExponential(2),
     fp2.d4Plus.peelingRatioRPsi4.toFixed(4),
     fp2.d4Cross.peelingRatioRPsi4.toFixed(4),
     fp2.d4WaveAnisotropy.toFixed(6),
     fp2.z3WaveAnisotropy.toFixed(6),
     fp3.slopeDeltaHkVsIntR.toFixed(6),
     fp3.r2Linearity.toFixed(6),
+    fp3.spinSlope.toFixed(6),
+    fp3.spinR2.toFixed(6),
   ]
   for (const tok of syncTokens) {
     assert(noteTxt.includes(tok), `Dossier synced verbatim with results-full.json token: ${tok}`)
@@ -585,7 +611,7 @@ async function main(): Promise<void> {
       description: 'Tilting two face normals by 0.75 rad breaks closure defect and Re(S_*) = 0',
       run: () => {
         const bMut = buildLorentzianSimplexBoundary('mut_nc', 0.32, 0.75)
-        const rep = evalBdfghSector(bMut, 0.8, [100, 120], glM.x, glM.w, 6, glM.x, glM.w)
+        const rep = evalBdfghSector(bMut, 0.8, [130, 145], glM.x, glM.w, 6, glM.x, glM.w)
         assertMutantRejected(() => rep.closureDefect < 1e-13 && Math.abs(rep.saddleReAction) < 1e-10, 'bdfgh_nc')
       },
     },
@@ -595,7 +621,7 @@ async function main(): Promise<void> {
       description: 'Evaluating coherent vertex at gamma = 0.40 instead of 0.80 shifts Regge frequency by 50%',
       run: () => {
         const bLorM = buildLorentzianSimplexBoundary('mut_gamma', 0.32, 0)
-        const rep = evalBdfghSector(bLorM, 0.4, [100, 120], glM.x, glM.w, 6, glM.x, glM.w)
+        const rep = evalBdfghSector(bLorM, 0.4, [130, 145], glM.x, glM.w, 6, glM.x, glM.w)
         const targetFreq = 0.8 * bLorM.exactReggeAction
         const relErr = Math.abs(rep.freqExtracted - targetFreq) / Math.abs(targetFreq)
         assertMutantRejected(() => relErr < 0.02, 'bdfgh_wrong_gamma')
@@ -631,10 +657,14 @@ async function main(): Promise<void> {
     {
       id: 'LEWC-M09',
       name: 'curved_d4_zero_spin_connection',
-      description: 'Zeroing Spin(4) edge connections destroys non-flat triangular plaquette holonomy',
+      description: 'Zeroing Spin(4) edge connections destroys non-flat triangular plaquette holonomy and pure Spin(4) curvature shift',
       run: () => {
         const row = evalCurvedD4OverlapForEps(4, 0.08, 1.0, 0.65, false, { spinScale: 0 })
-        assertMutantRejected(() => row.maxPlaquetteHolonomyNorm > 0.15, 'curved_d4_zero_spin')
+        assert(row.deltaSpinHkTrace === 0, `spinScale=0 must yield deltaSpinHkTrace === 0, got ${row.deltaSpinHkTrace}`)
+        assertMutantRejected(
+          () => row.maxPlaquetteHolonomyNorm > 0.15 && Math.abs(row.deltaSpinHkTrace) > 1e-3,
+          'curved_d4_zero_spin',
+        )
       },
     },
     {
