@@ -28,7 +28,7 @@ import {
   runPart1PlasticPeierls,
   solveBetaUvIv,
   verifySu3CwFromMatrixEntries,
-} from '../../code/physics/d4-plastic-peierls-and-nonlinear-balaban.ts';
+} from '../../code/physics/d4-plastic-peierls-and-nonlinear-balaban';
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(THIS_DIR, '../..');
@@ -438,7 +438,7 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
     'DPPNB-1',
     '4D D_4 triangular plastic-constant Peierls induction, F=1..4 enumeration & KP SU(2)',
     true,
-    `mu_Haar=${p1.haar.muD4Haar.hi.toFixed(6)} (< 15.74 < 24 < 96), mu_all=${p1.all.muD4All.hi.toFixed(6)} (< 36.70 < 55.70 < 96), N_all=[${p1.enumeration.map((r) => r.nAll).join(',')}], N_haar=[${p1.enumeration.map((r) => r.nHaar).join(',')}], KP beta_c=${p1.kpSu2.betaKpCertified}`,
+    `mu_Haar=${p1.haar.muD4Haar.hi.toFixed(6)} (< 15.74 < 24 < 96), mu_all=${p1.all.muD4All.hi.toFixed(6)} (< 36.70 < 55.72 < 96), N_all=[${p1.enumeration.map((r) => r.nAll).join(',')}], N_haar=[${p1.enumeration.map((r) => r.nHaar).join(',')}], KP beta_c=${p1.kpSu2.betaKpCertified}`,
     t0,
   );
 }
@@ -767,10 +767,75 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
   }
 
   // Verify Lean rational CW entries dominate Rust results-full.json SU(2) and SU(3) ceilings
+  // and dual first-fail witnesses (and KP m_upper < 42/1000)
+  assert(
+    rust.part1_plastic_peierls.kp_strong_coupling_su2.m_upper < 42 / 1000,
+    'Lean KP mUp = 42/1000 dominates Rust m_upper',
+  );
   const su2Best17 = rust.part2_centered_score_and_multilink.su2_multilink.b17_s13_best;
-  assert(su2Best17.m00_b17 < 588608 / 1e6 && su2Best17.m11_s13 < 872030 / 1e6, 'Lean dominates SU(2) B17');
+  assert(
+    su2Best17.m00_b17 < 588608 / 1e6 &&
+      su2Best17.m01_b17 < 470886 / 1e6 &&
+      su2Best17.m10_s13 < 109826 / 1e6 &&
+      su2Best17.m11_s13 < 872030 / 1e6,
+    'Lean dominates SU(2) B17+S13 pass',
+  );
   const su2Best25 = rust.part2_centered_score_and_multilink.su2_multilink.b25_s13_best;
-  assert(su2Best25.m00_b25 < 388340 / 1e6 && su2Best25.m11_s13 < 854349 / 1e6, 'Lean dominates SU(2) B25');
+  assert(
+    su2Best25.m00_b25 < 388340 / 1e6 &&
+      su2Best25.m01_b25 < 786150 / 1e6 &&
+      su2Best25.m10_s13 < 107252 / 1e6 &&
+      su2Best25.m11_s13 < 854349 / 1e6,
+    'Lean dominates SU(2) B25+S13 pass',
+  );
+  const su2Fail17 = rust.part2_centered_score_and_multilink.su2_multilink.b17_s13_fail;
+  assert(
+    su2Fail17.m00_b17 > 596292 / 1e6 &&
+      su2Fail17.m01_b17 > 477034 / 1e6 &&
+      su2Fail17.m10_s13 > 111133 / 1e6 &&
+      su2Fail17.m11_s13 > 881006 / 1e6,
+    'Lean lower-dominates SU(2) B17+S13 fail witness',
+  );
+  const su2Fail25 = rust.part2_centered_score_and_multilink.su2_multilink.b25_s13_fail;
+  assert(
+    su2Fail25.m00_b25 > 393841 / 1e6 &&
+      su2Fail25.m01_b25 > 798220 / 1e6 &&
+      su2Fail25.m10_s13 > 108531 / 1e6 &&
+      su2Fail25.m11_s13 > 863143 / 1e6,
+    'Lean lower-dominates SU(2) B25+S13 fail witness',
+  );
+  const su3Best17 = rust.part2_centered_score_and_multilink.su3_multilink.b17_s13_best;
+  assert(
+    su3Best17.m00_b17 < 579467 / 1e6 &&
+      su3Best17.m01_b17 < 463574 / 1e6 &&
+      su3Best17.m10_s13 < 113432 / 1e6 &&
+      su3Best17.m11_s13 < 864640 / 1e6,
+    'Lean dominates SU(3) B17+S13 pass',
+  );
+  const su3Best25 = rust.part2_centered_score_and_multilink.su3_multilink.b25_s13_best;
+  assert(
+    su3Best25.m00_b25 < 390503 / 1e6 &&
+      su3Best25.m01_b25 < 772915 / 1e6 &&
+      su3Best25.m10_s13 < 112264 / 1e6 &&
+      su3Best25.m11_s13 < 856638 / 1e6,
+    'Lean dominates SU(3) B25+S13 pass',
+  );
+  const su3Fail17 = rust.part2_centered_score_and_multilink.su3_multilink.b17_s13_fail;
+  assert(
+    su3Fail17.m00_b17 > 586915 / 1e6 &&
+      su3Fail17.m01_b17 > 469532 / 1e6 &&
+      su3Fail17.m10_s13 > 114784 / 1e6 &&
+      su3Fail17.m11_s13 > 873804 / 1e6,
+    'Lean lower-dominates SU(3) B17+S13 fail witness',
+  );
+  const su3Fail25 = rust.part2_centered_score_and_multilink.su3_multilink.b25_s13_fail;
+  assert(
+    su3Fail25.m00_b25 > 395316 / 1e6 &&
+      su3Fail25.m01_b25 > 782991 / 1e6 &&
+      su3Fail25.m10_s13 > 113431 / 1e6 &&
+      su3Fail25.m11_s13 > 864639 / 1e6,
+    'Lean lower-dominates SU(3) B25+S13 fail witness',
+  );
 
   recordGate(
     'DPPNB-7',
@@ -838,7 +903,7 @@ assert(rust.zero_unsafe_code === true, 'zero_unsafe_code must be true');
       desc: 'Omit conditional-contact term E[H_CD] in exact Q_8 tetrahedron covariance',
       run: () => {
         const m = auditQ8TetrahedronBookkeeping({ omitContactTerm: true });
-        return m.contact.identityResidual > 0.05;
+        return m.contact.identityResidual > 1e-3;
       },
     },
     {

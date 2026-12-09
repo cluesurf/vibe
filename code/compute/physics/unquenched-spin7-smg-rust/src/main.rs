@@ -476,13 +476,42 @@ fn complex_lu(n: usize, mat_re: &[f64], mat_im: &[f64]) -> ComplexLu {
     }
 }
 
-/// Computes exact `A^{-1}` from `ComplexLu` in row-major `(inv_re, inv_im)`.
+/// Computes exact `A^{-1}` from `ComplexLu` in row-major `(inv_re, inv_im)` using
+/// contiguous row-vectorized forward/back substitution for SIMD throughput.
 fn complex_lu_inverse(lu: &ComplexLu) -> (Vec<f64>, Vec<f64>) {
     let n = lu.n;
     let mut inv_re = vec![0.0_f64; n * n];
     let mut inv_im = vec![0.0_f64; n * n];
-    let mut rhs_re = vec![0.0_f64; n];
-    let mut rhs_im = vec![0.0_f64; n];
+
+    // Initialize inv = P (row i has 1.0 at column lu.piv[i])
+    for i in 0..n {
+        inv_re[i * n + lu.piv[i]] = 1.0;
+    }
+
+    // Row-vectorized forward substitution L Y = P
+    for i in 1..n {
+        let row_i = i * n;
+        for j in 0..i {
+            let lr = lu.re[row_i + j];
+            let li = lu.im[row_i + j];
+            if lr == 0.0 && li == 0.0 {
+                continue;
+            }
+            let row_j = j * n;
+            let (head_r, tail_r) = inv_re.split_at_mut(row_i);
+            let (head_i, tail_i) = inv_im.split_at_mut(row_i);
+            let yj_r = &head_r[row_j..(row_j + n)];
+            let yj_i = &head_i[row_j..(row_j + n)];
+            let yi_r = &mut tail_r[..n];
+            let yi_i = &mut tail_i[..n];
+            for c in 0..n {
+                let yr = yj_r[c];
+                let yi = yj_i[c];
+                yi_r[c] -= lr * yr - li * yi;
+                yi_i[c] -= lr * yi + li * yr;
+            }
+        }
+    }
 
     // Precompute reciprocals of U diagonal
     let mut d_re = vec![0.0_f64; n];
@@ -495,48 +524,38 @@ fn complex_lu_inverse(lu: &ComplexLu) -> (Vec<f64>, Vec<f64>) {
         d_im[i] = -ui / d2;
     }
 
-    for col in 0..n {
-        for i in 0..n {
-            rhs_re[i] = if lu.piv[i] == col { 1.0 } else { 0.0 };
-            rhs_im[i] = 0.0;
-        }
-        // Forward substitution L y = P e_col
-        for i in 0..n {
-            let row = i * n;
-            let mut sr = rhs_re[i];
-            let mut si = rhs_im[i];
-            for j in 0..i {
-                let lr = lu.re[row + j];
-                let li = lu.im[row + j];
-                let yr = rhs_re[j];
-                let yi = rhs_im[j];
-                sr -= lr * yr - li * yi;
-                si -= lr * yi + li * yr;
+    // Row-vectorized back substitution U X = Y
+    for i in (0..n).rev() {
+        let row_i = i * n;
+        for j in (i + 1)..n {
+            let ur = lu.re[row_i + j];
+            let ui = lu.im[row_i + j];
+            if ur == 0.0 && ui == 0.0 {
+                continue;
             }
-            rhs_re[i] = sr;
-            rhs_im[i] = si;
-        }
-        // Back substitution U x = y
-        for i in (0..n).rev() {
-            let row = i * n;
-            let mut sr = rhs_re[i];
-            let mut si = rhs_im[i];
-            for j in (i + 1)..n {
-                let ur = lu.re[row + j];
-                let ui = lu.im[row + j];
-                let xr = rhs_re[j];
-                let xi = rhs_im[j];
-                sr -= ur * xr - ui * xi;
-                si -= ur * xi + ui * xr;
+            let row_j = j * n;
+            let (head_r, tail_r) = inv_re.split_at_mut(row_j);
+            let (head_i, tail_i) = inv_im.split_at_mut(row_j);
+            let xi_r = &mut head_r[row_i..(row_i + n)];
+            let xi_i = &mut head_i[row_i..(row_i + n)];
+            let xj_r = &tail_r[..n];
+            let xj_i = &tail_i[..n];
+            for c in 0..n {
+                let xr = xj_r[c];
+                let xi = xj_i[c];
+                xi_r[c] -= ur * xr - ui * xi;
+                xi_i[c] -= ur * xi + ui * xr;
             }
-            let dr = d_re[i];
-            let di = d_im[i];
-            let xr = sr * dr - si * di;
-            let xi = sr * di + si * dr;
-            rhs_re[i] = xr;
-            rhs_im[i] = xi;
-            inv_re[i * n + col] = xr;
-            inv_im[i * n + col] = xi;
+        }
+        let dr = d_re[i];
+        let di = d_im[i];
+        let xi_r = &mut inv_re[row_i..(row_i + n)];
+        let xi_i = &mut inv_im[row_i..(row_i + n)];
+        for c in 0..n {
+            let sr = xi_r[c];
+            let si = xi_i[c];
+            xi_r[c] = sr * dr - si * di;
+            xi_i[c] = sr * di + si * dr;
         }
     }
     (inv_re, inv_im)
@@ -593,8 +612,8 @@ fn pfaffian_log_complex(n: usize, mat_re: &[f64], mat_im: &[f64]) -> (f64, f64) 
                 vr[j] = q.re;
                 vi[j] = q.im;
             }
-            // Update trailing submatrix A[j, k] += v[j] * A[i+1, k] - A[i+1, j] * v[k]
-            // (preserving exact skew-symmetry)
+            // Update trailing submatrix A[j, k] += A[i+1, j] * v[k] - v[j] * A[i+1, k]
+            // (exact skew-symmetric Schur complement D + C^T B^{-1} C)
             let row_ip1 = (i + 1) * n;
             for j in (i + 2)..n {
                 let vj = C64::new(vr[j], vi[j]);
@@ -602,7 +621,7 @@ fn pfaffian_log_complex(n: usize, mat_re: &[f64], mat_im: &[f64]) -> (f64, f64) 
                 for k in (j + 1)..n {
                     let vk = C64::new(vr[k], vi[k]);
                     let a_ip1_k = C64::new(re[row_ip1 + k], im[row_ip1 + k]);
-                    let delta = vj.mul(a_ip1_k).sub(a_ip1_j.mul(vk));
+                    let delta = a_ip1_j.mul(vk).sub(vj.mul(a_ip1_k));
                     re[j * n + k] += delta.re;
                     im[j * n + k] += delta.im;
                     re[k * n + j] -= delta.re;
@@ -1286,7 +1305,7 @@ fn solve_fermion(
 
     // Helper: compute 16x16 block (G_{eo})[e, o] = -sum_{o2 in nbr(e)} (K_{e,o2} otimes A_e^{-1}) S^{-1}[o2, o]
     // and (G_{oe})[o, e] = -sum_{o1 in nbr(e)} S^{-1}[o, o1] (K_{o1,e} otimes A_e^{-1})
-    let compute_geo_block = |e: usize, o: usize| -> ([[C64; 16]; 16]) {
+    let compute_geo_block = |e: usize, o: usize| -> [[C64; 16]; 16] {
         let mut blk = [[C64::ZERO; 16]; 16];
         let inv_e = &a_even_inv[e];
         let col_base = o * 16;
@@ -1319,7 +1338,7 @@ fn solve_fermion(
         blk
     };
 
-    let compute_goe_block = |o: usize, e: usize| -> ([[C64; 16]; 16]) {
+    let compute_goe_block = |o: usize, e: usize| -> [[C64; 16]; 16] {
         let mut blk = [[C64::ZERO; 16]; 16];
         let inv_e = &a_even_inv[e];
         let row_base = o * 16;
@@ -1354,7 +1373,7 @@ fn solve_fermion(
         blk
     };
 
-    let compute_gee_block = |e1: usize, e2: usize| -> ([[C64; 16]; 16]) {
+    let compute_gee_block = |e1: usize, e2: usize| -> [[C64; 16]; 16] {
         // G_{ee}[e1, e2] = delta_{e1,e2} D_{e1}^{-1} - sum_{o2 in nbr(e2)} G_{eo}[e1, o2] (K_{o2, e2} otimes A_{e2}^{-1})
         // Equivalently: delta D^{-1} + sum_{o1 in nbr(e1), o2 in nbr(e2)} (K_{e1,o1} otimes A_{e1}^{-1}) S^{-1}[o1, o2] (K_{o2,e2} otimes A_{e2}^{-1})
         let mut blk = [[C64::ZERO; 16]; 16];
@@ -1651,15 +1670,18 @@ impl Momenta {
     }
 }
 
-fn total_forces(
+fn total_forces_and_action(
     geom: &LatticeGeom,
     cfg: &FieldConfig,
     p: &ActionParams,
     gammas: &[[[f64; 8]; 8]; 7],
-) -> (Vec<[f64; 3]>, Vec<[f64; 8]>) {
+) -> (f64, Vec<[f64; 3]>, Vec<[f64; 8]>) {
+    let sb = bosonic_action(geom, cfg, p);
     let (mut fu, mut fphi) = bosonic_forces(geom, cfg, p);
+    let mut s_tot = sb;
     if p.unquenched {
         let fs = solve_fermion(geom, cfg, p.g_smg, p.m_break, gammas, true, false);
+        s_tot -= fs.log_det_re;
         for i in 0..fu.len() {
             for k in 0..3 {
                 fu[i][k] += fs.force_u[i][k];
@@ -1678,6 +1700,16 @@ fn total_forces(
             fphi[x][a] -= d * cfg.rotors[x][a];
         }
     }
+    (s_tot, fu, fphi)
+}
+
+fn total_forces(
+    geom: &LatticeGeom,
+    cfg: &FieldConfig,
+    p: &ActionParams,
+    gammas: &[[[f64; 8]; 8]; 7],
+) -> (Vec<[f64; 3]>, Vec<[f64; 8]>) {
+    let (_, fu, fphi) = total_forces_and_action(geom, cfg, p, gammas);
     (fu, fphi)
 }
 
@@ -1776,9 +1808,18 @@ fn hmc_trajectory(
 ) -> (bool, f64) {
     let cfg_old = cfg.clone();
     let mut mom = Momenta::sample_stream(geom, cfg, rng);
-    let h0 = mom.kinetic() + total_action(geom, cfg, p, gammas);
-    leapfrog_integrate(geom, cfg, &mut mom, p, gammas, n_steps, dt);
-    let h1 = mom.kinetic() + total_action(geom, cfg, p, gammas);
+    let (s0, fu0, fphi0) = total_forces_and_action(geom, cfg, p, gammas);
+    let h0 = mom.kinetic() + s0;
+    kick_momenta(&mut mom, &fu0, &fphi0, 0.5 * dt);
+    let mut s1 = s0;
+    for step in 0..n_steps {
+        drift_fields(cfg, &mut mom, dt);
+        let (s_cur, fu, fphi) = total_forces_and_action(geom, cfg, p, gammas);
+        s1 = s_cur;
+        let h = if step + 1 == n_steps { 0.5 * dt } else { dt };
+        kick_momenta(&mut mom, &fu, &fphi, h);
+    }
+    let h1 = mom.kinetic() + s1;
     let dh = h1 - h0;
     let u = rng.next_f64();
     let accept = dh.is_finite() && (dh <= 0.0 || u < (-dh).exp());
@@ -3243,7 +3284,7 @@ fn main() {
         (36, 80, 2, 6, 8)
     };
     let (l6_therm, l6_meas, l6_skip, l6_steps, l6_blocks) = if smoke {
-        (4, 8, 1, 4, 4)
+        (3, 6, 1, 4, 3)
     } else {
         (24, 48, 2, 5, 6)
     };
@@ -3269,7 +3310,7 @@ fn main() {
     let n_threads = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4)
-        .min(12);
+        .min(15);
 
     // Parallel helper executing an indexed list of independent jobs deterministically
     let run_par = |tasks: Vec<Box<dyn FnOnce() -> SweepRow + Send>>| -> Vec<SweepRow> {
@@ -3336,7 +3377,7 @@ fn main() {
         .map(|(bi, gi, b, g)| {
             let gammas_c = gammas;
             let seed = 0x4000_0000_u64 + (bi as u64) * 1009 + (gi as u64) * 37;
-            let dt_u = if g == 0.0 { 0.085 } else if g <= 1.0 { 0.05 } else { 0.075 };
+            let dt_u = if g == 0.0 { 0.095 } else if g <= 1.0 { 0.055 } else { 0.09 };
             Box::new(move || {
                 run_sweep_point(
                     &[4, 4],
@@ -3363,7 +3404,14 @@ fn main() {
         .map(|(bi, gi, b, g)| {
             let gammas_c = gammas;
             let seed = 0x6000_0000_u64 + (bi as u64) * 1009 + (gi as u64) * 37;
-            let dt_u = if g == 0.0 { 0.07 } else if g <= 1.0 { 0.045 } else { 0.065 };
+            let dt_u = if g == 0.0 {
+                if b >= 3.5 { 0.045 } else { 0.06 }
+            } else if g <= 1.0 {
+                0.05
+            } else {
+                0.08
+            };
+            let steps_u = if g == 0.0 { l6_steps + 3 } else { l6_steps };
             Box::new(move || {
                 run_sweep_point(
                     &[6, 6],
@@ -3375,7 +3423,7 @@ fn main() {
                     l6_therm,
                     l6_meas,
                     l6_skip,
-                    l6_steps,
+                    steps_u,
                     0.09,
                     dt_u,
                     l6_blocks,
@@ -3408,10 +3456,12 @@ fn main() {
     });
 
     // 6. Golterman-Shamir Spontaneous & Explicit Symmetry-Breaking Positive Controls (parallelized)
-    let gs_l4_therm = if smoke { 10 } else { 36 };
-    let gs_l4_meas = if smoke { 16 } else { 80 };
-    let gs_l6_therm = if smoke { 6 } else { 24 };
+    let gs_l4_therm = if smoke { 8 } else { 36 };
+    let gs_l4_meas = if smoke { 12 } else { 80 };
+    let gs_l6_therm = if smoke { 8 } else { 24 };
     let gs_l6_meas = if smoke { 10 } else { 48 };
+    let gs_l6_skip = if smoke { 1 } else { 2 };
+    let gs_higgs_l6_dt = if smoke { 0.042 } else { 0.055 };
 
     let (
         ferro_higgs_l4_zero,
@@ -3431,7 +3481,7 @@ fn main() {
         let h2 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8002, gs_l6_therm, gs_l6_meas, 2, 5, 0.055, l6_blocks, true).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8002, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, gs_higgs_l6_dt, l6_blocks, true).0
         });
         let h3 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
@@ -3441,27 +3491,27 @@ fn main() {
         let h4 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8004, gs_l6_therm, gs_l6_meas, 2, 5, 0.055, l6_blocks, true).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8004, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, gs_higgs_l6_dt, l6_blocks, true).0
         });
         let h5 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8005, gs_l4_therm, gs_l4_meas, 2, 6, 0.075, l4_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8005, gs_l4_therm, gs_l4_meas, 2, 6, 0.085, l4_blocks, false).0
         });
         let h6 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8006, gs_l6_therm, gs_l6_meas, 2, 5, 0.065, l6_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8006, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, 0.075, l6_blocks, false).0
         });
         let h7 = s.spawn(|| {
             let gl = LatticeGeom::new(&[4, 4]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8007, gs_l4_therm, gs_l4_meas, 2, 6, 0.065, l4_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8007, gs_l4_therm, gs_l4_meas, 2, 6, 0.075, l4_blocks, false).0
         });
         let h8 = s.spawn(|| {
             let gl = LatticeGeom::new(&[6, 6]);
             let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8008, gs_l6_therm, gs_l6_meas, 2, 5, 0.06, l6_blocks, false).0
+            run_hmc_ensemble(&gl, &p, &gammas, 0x8008, gs_l6_therm, gs_l6_meas, gs_l6_skip, 5, 0.07, l6_blocks, false).0
         });
         (
             h1.join().expect("gs1"),

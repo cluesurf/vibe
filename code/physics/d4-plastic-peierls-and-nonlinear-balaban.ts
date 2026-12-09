@@ -631,13 +631,17 @@ export function certifyKpSu2D4Iv(zStarHaar: Iv, h3Haar: Iv): KpSu2Result {
 
   const evalBeta = (beta: number): { ok: boolean; bL8: number; mUp: number; rStar: number; sixR: number } => {
     const bIv = ivRat(Math.round(beta * 10000), 10000);
-    const e2b = ivExpNonneg(ivMul(ivPoint(2), bIv));
-    const bL8Iv = ivMul(ivMul(bIv, e2b), root8);
-    const mIv = ivMul(bL8Iv, expADelta);
+    const dIv = ivDiv(ivSq(bIv), ivMul(ivPoint(2), ivSub(IV_ONE, bIv)));
+    const num = ivAdd(ivAdd(ivMul(bIv, root8), dIv), dIv);
+    const bL8Iv = ivDiv(num, ivSub(IV_ONE, dIv));
+    const mIv = ivMul(expADelta, bL8Iv);
+    if (mIv.hi >= zStarHaar.lo) {
+      return { ok: false, bL8: bL8Iv.hi, mUp: mIv.hi, rStar: Infinity, sixR: Infinity };
+    }
     const ratio = ivDiv(mIv, zStarHaar);
     const rStarIv = ivMul(ivMul(mIv, ivPow(ratio, 3)), h3Haar);
     const sixRIv = ivMul(ivPoint(6), rStarIv);
-    const ok = ratio.hi < 1 && sixRIv.hi < aIv.lo;
+    const ok = sixRIv.hi < aIv.lo;
     return { ok, bL8: bL8Iv.hi, mUp: mIv.hi, rStar: rStarIv.hi, sixR: sixRIv.hi };
   };
 
@@ -713,8 +717,8 @@ export function runPart1PlasticPeierls(powerOverride?: number): Part1Report {
   const rawEnum = enumerateD4ConnectedTriangles(4);
   const enumeration: EnumSizeRecord[] = rawEnum.map((row, idx) => {
     const f = idx + 1;
-    const bAll = ivMul(all.h3All, ivPow(all.muD4All, f)).hi;
-    const bHaar = ivMul(haar.h3Haar, ivPow(haar.muD4Haar, f)).hi;
+    const bAll = ivMul(all.h3All, ivPow(all.muD4All, f - 1)).hi;
+    const bHaar = ivMul(haar.h3Haar, ivPow(haar.muD4Haar, f - 1)).hi;
     return {
       f,
       nAll: row.nAll,
@@ -1287,14 +1291,14 @@ export function auditQ8TetrahedronBookkeeping(
   const usedHcd = perturb?.omitContactTerm ? 0 : eHcd;
   const identityResidual = Math.abs(covFine - (covCoarse + usedHcd));
 
-  const fK = nK / zK;
-  const fK1 = nK1 / zK1;
+  const fK = nK / (kappaK * zK);
+  const fK1 = nK1 / (kappaK1 * zK1);
+  const naiveUncenteredMark = nK1 / kappaK1 - cK * (nK / kappaK);
   const hKCentered = perturb?.omitDenominatorCentering
-    ? nK1 - cK * nK
-    : (nK1 - cK * nK) - fK * (zK1 - cK * zK);
+    ? naiveUncenteredMark
+    : naiveUncenteredMark - fK * (zK1 - cK * zK);
   const rhsZK1Df = zK1 * (fK1 - fK);
   const markIdentityResidual = Math.abs(hKCentered - rhsZK1Df);
-  const naiveUncenteredMark = nK1 - cK * nK;
   const injectedDenominatorBias = Math.abs(naiveUncenteredMark - rhsZK1Df);
   const eligibilitySymDiff = Math.abs(eligKCount - eligK1Count);
 
@@ -1439,52 +1443,59 @@ export interface BchSample {
 }
 
 export function auditBchSamples(n: 2 | 3, deltaList?: readonly number[]): BchSample[] {
-  const mkBasis = (): [CMat, CMat, CMat] => {
-    const t1 = cmatZero(n);
-    const t2 = cmatZero(n);
-    const t3 = cmatZero(n);
-    if (n === 2) {
-      t1.im[1] = 1;
-      t1.im[2] = 1;
-      t2.re[1] = 1;
-      t2.re[2] = -1;
-      t3.im[0] = 1;
-      t3.im[3] = -1;
-    } else {
-      t1.im[1] = 1;
-      t1.im[3] = 1;
-      t2.re[2] = 1;
-      t2.re[6] = -1;
-      t3.im[5] = 1;
-      t3.im[7] = 1;
-    }
-    return [t1, t2, t3];
+  const su2Gen = (v: readonly [number, number, number]): CMat => {
+    const m = cmatZero(2);
+    m.im[0] = v[2];
+    m.re[1] = v[1];
+    m.im[1] = v[0];
+    m.re[2] = -v[1];
+    m.im[2] = v[0];
+    m.im[3] = -v[2];
+    return m;
   };
-  const [b1, b2, b3] = mkBasis();
-  const normOp = (m: CMat): CMat => {
-    let f = Math.sqrt(cmatFrobSq(m));
-    if (n === 2) f /= Math.SQRT2;
-    else f /= Math.SQRT2;
-    return cmatScale(m, 1 / f);
+  const su3Gen = (v: readonly number[]): CMat => {
+    const s3 = 1 / Math.sqrt(3);
+    const h = 0.5;
+    const m = cmatZero(3);
+    m.im[0] = h * (v[2]! + v[7]! * s3);
+    m.re[1] = h * v[1]!;
+    m.im[1] = h * v[0]!;
+    m.re[2] = h * v[4]!;
+    m.im[2] = h * v[3]!;
+    m.re[3] = -h * v[1]!;
+    m.im[3] = h * v[0]!;
+    m.im[4] = h * (-v[2]! + v[7]! * s3);
+    m.re[5] = h * v[6]!;
+    m.im[5] = h * v[5]!;
+    m.re[6] = -h * v[4]!;
+    m.im[6] = h * v[3]!;
+    m.re[7] = -h * v[6]!;
+    m.im[7] = h * v[5]!;
+    m.im[8] = h * (-2 * v[7]! * s3);
+    return m;
   };
-  const u1 = normOp(b1);
-  const u2 = normOp(b2);
-  const u3 = normOp(b3);
-  const deltas = deltaList ?? [0.01, 0.02, 0.05, 0.1, 0.15];
+  const deltas = deltaList ?? [0.002, 0.01, 0.03, 0.08, 0.15];
 
   return deltas.map((delta) => {
-    const a1 = cmatScale(u1, 0.9 * delta);
-    const a2 = cmatScale(u2, 0.85 * delta);
-    const a3 = cmatScale(u3, 0.8 * delta);
+    let a1: CMat;
+    let a2: CMat;
+    let a3: CMat;
+    if (n === 2) {
+      a1 = su2Gen([delta, 0, 0]);
+      a2 = su2Gen([0, delta, 0]);
+      a3 = su2Gen([0.6 * delta, 0, 0.8 * delta]);
+    } else {
+      const normTo = (m: CMat): CMat => cmatScale(m, delta / Math.sqrt(cmatFrobSq(m)));
+      a1 = normTo(su3Gen([1.0, 0.2, 0.3, 0.0, 0.0, 0.1, 0.0, 0.2]));
+      a2 = normTo(su3Gen([0.0, 0.5, -0.2, 0.7, 0.1, 0.0, 0.3, -0.1]));
+      a3 = normTo(su3Gen([-0.4, 0.1, 0.2, 0.2, 0.6, -0.5, 0.2, 0.3]));
+    }
     const uP = cmatMul(cmatMul(cmatExp(a1), cmatExp(a2)), cmatExp(a3));
     const exactAction = 1 - cmatReTr(uP) / n;
     const f1 = cmatAdd(cmatAdd(a1, a2), a3);
     const quadAction = cmatFrobSq(f1) / (2 * n);
-    const c12 = cmatComm(a1, a2);
-    const c13 = cmatComm(a1, a3);
-    const c23 = cmatComm(a2, a3);
-    const commSum = cmatAdd(cmatAdd(c12, c13), c23);
-    const cubicBch = -cmatReTr(cmatMul(commSum, f1)) / (2 * n);
+    const comm = cmatComm(a1, a2);
+    const cubicBch = -cmatReTr(cmatMul(comm, f1)) / (2 * n);
     const remainder = Math.abs(exactAction - quadAction);
     const analyticUb = (4.5 * Math.pow(delta, 3)) / (1 - 0.75 * delta);
     const cubicResidual = Math.abs(exactAction - (quadAction + cubicBch));
@@ -1496,7 +1507,7 @@ export function auditBchSamples(n: 2 | 3, deltaList?: readonly number[]): BchSam
       remainder,
       analyticUb,
       cubicResidual,
-      boundHolds: remainder <= analyticUb && cubicResidual <= 16 * Math.pow(delta, 4),
+      boundHolds: remainder <= analyticUb && cubicResidual <= 6 * Math.pow(delta, 4),
     };
   });
 }

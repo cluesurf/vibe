@@ -1,0 +1,99 @@
+{
+  "schema": "vibe.congruence_qldpc_qpu_eeg_prereg.v1",
+  "mode": "full",
+  "elapsed_ms": 1084.212,
+  "part1_qldpc_congruence_tower": {
+    "base_chi": 4,
+    "rate_floor_exact": 0.2222222222222222,
+    "tower_rungs": [
+      {"name": "Abelian Control Z_5 x Z_5", "deck_group": "Z_5 x Z_5", "is_non_abelian": false, "involution_count": 0, "cover_degree": 25, "chi": 100, "f_vector": [25, 200, 450, 200, 25], "n": 450, "k": 146, "rate": 0.324444444444, "hx_max_wt": 10, "hz_max_wt": 10, "mx_max_wt": 16, "mz_max_wt": 16, "z_chain_defects": [0, 0, 0], "gf3_chain_defects": [0, 0, 0], "hx_lz_defects": 0, "hz_lx_defects": 0, "primal_vs_dual_hz_lz_nonzero": 2720, "symplectic_pairing_rank": 146, "symplectic_identity_defects": 0, "dz_kunneth_exact": 4, "dx_kunneth_exact": 4, "commutator_wt4_trap": true},
+      {"name": "Rung 1 SL(2,F_2) x SL(2,F_2)", "deck_group": "SL(2,F_2)=S_3 x SL(2,F_2)=S_3", "is_non_abelian": true, "involution_count": 6, "cover_degree": 36, "chi": 144, "f_vector": [36, 288, 648, 288, 36], "n": 648, "k": 198, "rate": 0.305555555556, "hx_max_wt": 10, "hz_max_wt": 10, "mx_max_wt": 16, "mz_max_wt": 16, "z_chain_defects": [0, 0, 0], "gf3_chain_defects": [0, 0, 0], "hx_lz_defects": 0, "hz_lx_defects": 0, "primal_vs_dual_hz_lz_nonzero": 4408, "symplectic_pairing_rank": 198, "symplectic_identity_defects": 0, "dz_kunneth_exact": 4, "dx_kunneth_exact": 4, "commutator_wt4_trap": false},
+      {"name": "Rung 2 Heis(F_2) x Heis(F_2)", "deck_group": "Heis(F_2) x Heis(F_2)", "is_non_abelian": true, "involution_count": 10, "cover_degree": 64, "chi": 256, "f_vector": [64, 512, 1152, 512, 64], "n": 1152, "k": 326, "rate": 0.282986111111, "hx_max_wt": 10, "hz_max_wt": 10, "mx_max_wt": 16, "mz_max_wt": 16, "z_chain_defects": [0, 0, 0], "gf3_chain_defects": [0, 0, 0], "hx_lz_defects": 0, "hz_lx_defects": 0, "primal_vs_dual_hz_lz_nonzero": 9214, "symplectic_pairing_rank": 326, "symplectic_identity_defects": 0, "dz_kunneth_exact": 4, "dx_kunneth_exact": 4, "commutator_wt4_trap": false},
+      {"name": "Rung 3 PSL(2,F_3) x PSL(2,F_3)", "deck_group": "PSL(2,F_3)=A_4 x PSL(2,F_3)=A_4", "is_non_abelian": true, "involution_count": 6, "cover_degree": 144, "chi": 576, "f_vector": [144, 1152, 2592, 1152, 144], "n": 2592, "k": 678, "rate": 0.261574074074, "hx_max_wt": 10, "hz_max_wt": 10, "mx_max_wt": 16, "mz_max_wt": 16, "z_chain_defects": [0, 0, 0], "gf3_chain_defects": [0, 0, 0], "hx_lz_defects": 0, "hz_lx_defects": 0, "primal_vs_dual_hz_lz_nonzero": 32946, "symplectic_pairing_rank": 678, "symplectic_identity_defects": 0, "dz_kunneth_exact": 9, "dx_kunneth_exact": 9, "commutator_wt4_trap": false},
+      {"name": "Rung 4 SL(2,F_3) x SL(2,F_3)", "deck_group": "SL(2,F_3) x SL(2,F_3)", "is_non_abelian": true, "involution_count": 2, "cover_degree": 576, "chi": 2304, "f_vector": [576, 4608, 10368, 4608, 576], "n": 10368, "k": 2502, "rate": 0.241319444444, "hx_max_wt": 10, "hz_max_wt": 10, "mx_max_wt": 16, "mz_max_wt": 16, "z_chain_defects": [0, 0, 0], "gf3_chain_defects": [0, 0, 0], "hx_lz_defects": 0, "hz_lx_defects": 0, "primal_vs_dual_hz_lz_nonzero": 217096, "symplectic_pairing_rank": 2502, "symplectic_identity_defects": 0, "dz_kunneth_exact": 9, "dx_kunneth_exact": 9, "commutator_wt4_trap": false},
+      {"name": "Rung 5 Heis(F_3) x Heis(F_3)", "deck_group": "Heis(F_3) x Heis(F_3)", "is_non_abelian": true, "involution_count": 0, "cover_degree": 729, "chi": 2916, "f_vector": [729, 5832, 13122, 5832, 729], "n": 13122, "k": 3138, "rate": 0.239140374943, "hx_max_wt": 10, "hz_max_wt": 10, "mx_max_wt": 16, "mz_max_wt": 16, "z_chain_defects": [0, 0, 0], "gf3_chain_defects": [0, 0, 0], "hx_lz_defects": 0, "hz_lx_defects": 0, "primal_vs_dual_hz_lz_nonzero": 301468, "symplectic_pairing_rank": 3138, "symplectic_identity_defects": 0, "dz_kunneth_exact": 9, "dx_kunneth_exact": 9, "commutator_wt4_trap": false}
+    ],
+    "arithmetic_trace_tower": [
+      {"p": 3, "psl2_index": 12, "gamma_min_entries": [-2, 3, 3, -5], "gamma_min_det": 1, "gamma_min_trace": -7, "abs_trace_lower_bound": 7, "geodesic_systole_lower": 3.849694600477, "log_index_ratio": 1.549231075061, "words_checked": 16, "all_words_satisfy_bound": true},
+      {"p": 5, "psl2_index": 60, "gamma_min_entries": [-9, 25, 5, -14], "gamma_min_det": 1, "gamma_min_trace": -23, "abs_trace_lower_bound": 23, "geodesic_systole_lower": 6.267196947890, "log_index_ratio": 1.530696025370, "words_checked": 16, "all_words_satisfy_bound": true},
+      {"p": 7, "psl2_index": 168, "gamma_min_entries": [-20, 77, 7, -27], "gamma_min_det": 1, "gamma_min_trace": -47, "abs_trace_lower_bound": 47, "geodesic_systole_lower": 7.699389200954, "log_index_ratio": 1.502623599991, "words_checked": 16, "all_words_satisfy_bound": true},
+      {"p": 11, "psl2_index": 660, "gamma_min_entries": [-54, 319, 11, -65], "gamma_min_det": 1, "gamma_min_trace": -119, "abs_trace_lower_bound": 119, "geodesic_systole_lower": 9.558105738297, "log_index_ratio": 1.472235465908, "words_checked": 16, "all_words_satisfy_bound": true},
+      {"p": 13, "psl2_index": 1092, "gamma_min_entries": [-77, 533, 13, -90], "gamma_min_det": 1, "gamma_min_trace": -167, "abs_trace_lower_bound": 167, "geodesic_systole_lower": 10.235915908114, "log_index_ratio": 1.463158670461, "words_checked": 16, "all_words_satisfy_bound": true},
+      {"p": 17, "psl2_index": 2448, "gamma_min_entries": [-135, 1207, 17, -152], "gamma_min_det": 1, "gamma_min_trace": -287, "abs_trace_lower_bound": 287, "geodesic_systole_lower": 11.318940150098, "log_index_ratio": 1.450583301460, "words_checked": 16, "all_words_satisfy_bound": true},
+      {"p": 19, "psl2_index": 3420, "gamma_min_entries": [-170, 1691, 19, -189], "gamma_min_det": 1, "gamma_min_trace": -359, "abs_trace_lower_bound": 359, "geodesic_systole_lower": 11.766629258605, "log_index_ratio": 1.445994456254, "words_checked": 16, "all_words_satisfy_bound": true}
+    ],
+    "zero_noise_control_fail_rate": 0.000000000000,
+    "single_shot_multi_round": [
+      {"code_name": "Rung 1 SL(2,F_2) x SL(2,F_2)", "rounds": 1, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.020833333333, "mean_residual_syndrome_wt": 0.083333333333, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 3 PSL(2,F_3) x PSL(2,F_3)", "rounds": 1, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.000000000000, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "2D Toric Control (L=5)", "rounds": 1, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.000000000000, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 1 SL(2,F_2) x SL(2,F_2)", "rounds": 2, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.020833333333, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 3 PSL(2,F_3) x PSL(2,F_3)", "rounds": 2, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.000000000000, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "2D Toric Control (L=5)", "rounds": 2, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.020833333333, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 1 SL(2,F_2) x SL(2,F_2)", "rounds": 4, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.083333333333, "mean_residual_syndrome_wt": 0.416666666667, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 3 PSL(2,F_3) x PSL(2,F_3)", "rounds": 4, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.000000000000, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "2D Toric Control (L=5)", "rounds": 4, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.104166666667, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 1 SL(2,F_2) x SL(2,F_2)", "rounds": 8, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.187500000000, "mean_residual_syndrome_wt": 0.625000000000, "meta_violations_after_repair": 0},
+      {"code_name": "Rung 3 PSL(2,F_3) x PSL(2,F_3)", "rounds": 8, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.083333333333, "mean_residual_syndrome_wt": 0.708333333333, "meta_violations_after_repair": 0},
+      {"code_name": "2D Toric Control (L=5)", "rounds": 8, "trials": 48, "p_data": 0.001500, "p_meas": 0.025000, "logical_fail_rate": 0.125000000000, "mean_residual_syndrome_wt": 0.000000000000, "meta_violations_after_repair": 0}
+    ],
+    "epistemic_boundaries": {
+      "logarithmic_congruence_systole_proved": true,
+      "finite_tower_dual_cocycle_symplectic_rank_proved": true,
+      "asymptotic_polynomial_distance_conjecture_proved": false,
+      "infinite_volume_4d_threshold_proved": false
+    }
+  },
+  "part2_cloud_qpu_package": {
+    "qasm3_gate_library_sha256": "d2b213f3c1f4199a6ee55034abfb7d2cf1e8aee3280b0fa841149612fbd2a12e",
+    "gate_unitary_audits": [
+      {"gate": "x3_qutrit", "n_qutrits": 1, "unitarity_err": 0.0000000000000000e0, "leakage_amp": 0.0000000000000000e0, "subspace_match_err": 0.0000000000000000e0, "passed_zero_leakage": true},
+      {"gate": "z3_qutrit", "n_qutrits": 1, "unitarity_err": 2.2204460492503131e-16, "leakage_amp": 0.0000000000000000e0, "subspace_match_err": 0.0000000000000000e0, "passed_zero_leakage": true},
+      {"gate": "t3_diag", "n_qutrits": 1, "unitarity_err": 0.0000000000000000e0, "leakage_amp": 0.0000000000000000e0, "subspace_match_err": 1.5700924586837752e-16, "passed_zero_leakage": true},
+      {"gate": "h3_qutrit", "n_qutrits": 1, "unitarity_err": 4.4408920985006262e-16, "leakage_amp": 0.0000000000000000e0, "subspace_match_err": 3.1401849173675503e-16, "passed_zero_leakage": true},
+      {"gate": "sum3_qutrit", "n_qutrits": 2, "unitarity_err": 0.0000000000000000e0, "leakage_amp": 0.0000000000000000e0, "subspace_match_err": 0.0000000000000000e0, "passed_zero_leakage": true}
+    ],
+    "broken_x3_negative_control": {"gate": "x3_broken_negative_control", "leakage_amp": 1.000000000000, "rejected": true},
+    "bare_leakage_exact": {"intra_num": 12, "intra_den": 45, "intra_rate": 0.266666666666667, "inter_nums": [44, 44, 44, 44], "inter_den": 135, "inter_rate": 0.325925925925926},
+    "petz_vs_clifford_6qubit": [
+      {"regime": "stabilizer_baseline", "petz_tr_dist": 1.665334536937735e-16, "clifford_tr_dist": 1.665334536937735e-16, "petz_rec_entropy": -2.220446049250313e-16, "clifford_rec_entropy": -2.220446049250313e-16, "petz_cancels_control": true},
+      {"regime": "coherent_zz_050_crosscut", "petz_tr_dist": 1.665334536937735e-16, "clifford_tr_dist": 2.408299281124676e-1, "petz_rec_entropy": -2.220446049250313e-16, "clifford_rec_entropy": 2.490071198089142e-1, "petz_cancels_control": true},
+      {"regime": "coherent_zx_040_kept", "petz_tr_dist": 3.885780586188048e-16, "clifford_tr_dist": 6.893711808774375e-2, "petz_rec_entropy": -8.881784197001256e-16, "clifford_rec_entropy": 2.966328201022032e-1, "petz_cancels_control": true},
+      {"regime": "bare_u_magic_d10_crosscut", "petz_tr_dist": 3.322363711798808e-2, "clifford_tr_dist": 3.131146251122178e-1, "petz_rec_entropy": 1.345818978868070e-1, "clifford_rec_entropy": 4.213007098296518e-1, "petz_cancels_control": false}
+    ],
+    "golay_11_1_5_distillation": {"p_in": 0.010000, "p_out_leading": 0.000055000000, "suppression_factor": 181.818182},
+    "shot_budgets": {"hoeffding_3sigma_eps002": 33039, "hoeffding_5sigma_eps002": 75326, "over_cap_guardrail_rejected": true},
+    "backend_budgets": [
+      {"backend": "IBM Open Plan (Heron/Nighthawk)", "stage": "Stage-1 4q-6q leakage+Petz", "shots": 20000, "per_task_usd": 0.000000, "per_shot_usd": 0.000000, "estimated_usd": 0.000000, "hard_cap_usd": 0.000000, "approved_within_cap": true, "break_even_p2q_star": 1.300000e-3},
+      {"backend": "AWS Braket Rigetti Cepheus", "stage": "Stage-1 4q-6q leakage+Petz", "shots": 10000, "per_task_usd": 0.300000, "per_shot_usd": 0.000425, "estimated_usd": 4.550000, "hard_cap_usd": 50.000000, "approved_within_cap": true, "break_even_p2q_star": 1.300000e-3},
+      {"backend": "AWS Braket IQM Garnet", "stage": "Stage-1 4q-6q leakage+Petz", "shots": 10000, "per_task_usd": 0.300000, "per_shot_usd": 0.001450, "estimated_usd": 14.800000, "hard_cap_usd": 50.000000, "approved_within_cap": true, "break_even_p2q_star": 1.300000e-3},
+      {"backend": "AWS Braket AQT IBEX-Q1", "stage": "Stage-2 24q shadow calibration", "shots": 10000, "per_task_usd": 0.300000, "per_shot_usd": 0.023500, "estimated_usd": 235.300000, "hard_cap_usd": 300.000000, "approved_within_cap": true, "break_even_p2q_star": 1.300000e-3},
+      {"backend": "AWS Braket IonQ Forte-1", "stage": "Stage-2 24q shadow calibration", "shots": 10000, "per_task_usd": 0.300000, "per_shot_usd": 0.080000, "estimated_usd": 800.300000, "hard_cap_usd": 1000.000000, "approved_within_cap": true, "break_even_p2q_star": 1.300000e-3},
+      {"backend": "Native Ba-137 12-ion (29 MS)", "stage": "Stage-3 FLM + [[11,1,5]]_3 Golay", "shots": 1200000, "per_task_usd": 0.000000, "per_shot_usd": 0.000000, "estimated_usd": 0.000000, "hard_cap_usd": 0.000000, "approved_within_cap": true, "break_even_p2q_star": 6.870000e-3}
+    ]
+  },
+  "part3_eeg_unity_prereg": {
+    "prereg_spec_sha256": "759660b6cd38e374d726e2bfa3a3df3a36204af1d803d1b54e89cabfee6056d9",
+    "cohorts": ["10.17863/CAM.68959", "OpenNeuro:ds004370"],
+    "phantom_epoch_samples": 512,
+    "capacity_norm_awake": 0.441068247623,
+    "sedation_states": [
+      {"state": "baseline_awake", "shrinkage_delta": 0.010998824426, "min_cmi_ssa": 9.665652224410515e-3, "b_int_whole": 0.441068247623, "e_ext_whole": 0.143564587554, "u_whole": 0.674507089713, "u_left": 0.036587206261, "u_right": 0.000000000000, "autonomous_count": 2, "laminar_crossings": 0, "no_penalty_crossings": 22051, "blanket_cmi": 0.074276895241, "wiener_f_root": 0.998712398956, "petz_exp_bound": 0.963542725916},
+      {"state": "mild_sedation", "shrinkage_delta": 0.016053835360, "min_cmi_ssa": 1.190482459075204e-2, "b_int_whole": 0.260217647575, "e_ext_whole": 0.166157003705, "u_whole": 0.213256439059, "u_left": 0.103188434155, "u_right": 0.000000000000, "autonomous_count": 2, "laminar_crossings": 0, "no_penalty_crossings": 1982, "blanket_cmi": 0.085716904002, "wiener_f_root": 0.998325518330, "petz_exp_bound": 0.958046990104},
+      {"state": "moderate_sedation", "shrinkage_delta": 0.024611913052, "min_cmi_ssa": 1.675837017334747e-2, "b_int_whole": 0.164661220036, "e_ext_whole": 0.204712059570, "u_whole": 0.000000000000, "u_left": 0.034159016105, "u_right": 0.000000000000, "autonomous_count": 1, "laminar_crossings": 0, "no_penalty_crossings": 61, "blanket_cmi": 0.105346630585, "wiener_f_root": 0.997697767307, "petz_exp_bound": 0.948689884342},
+      {"state": "recovery", "shrinkage_delta": 0.012471122417, "min_cmi_ssa": 1.009850474104712e-2, "b_int_whole": 0.348904371086, "e_ext_whole": 0.148683750626, "u_whole": 0.453944761472, "u_left": 0.149226792076, "u_right": 0.000000000000, "autonomous_count": 2, "laminar_crossings": 0, "no_penalty_crossings": 15924, "blanket_cmi": 0.077846381860, "wiener_f_root": 0.998590936912, "petz_exp_bound": 0.961824583161}
+    ],
+    "callosotomy_ablation": [
+      {"p_cut": 0.00, "u_whole": 0.674507089713, "hemi_margin_left": 0.016137454951, "hemi_margin_right": -0.070304683447, "macro_margin": 0.297503660069, "laminar_crossings": 0},
+      {"p_cut": 0.25, "u_whole": 0.174204680597, "hemi_margin_left": 0.241887759243, "hemi_margin_right": 0.155445620845, "macro_margin": 0.076836153199, "laminar_crossings": 0},
+      {"p_cut": 0.50, "u_whole": 0.000000000000, "hemi_margin_left": 0.366828909911, "hemi_margin_right": 0.280386771513, "macro_margin": -0.054008392348, "laminar_crossings": 0},
+      {"p_cut": 0.75, "u_whole": 0.000000000000, "hemi_margin_left": 0.428407363929, "hemi_margin_right": 0.341965225530, "macro_margin": -0.129094230521, "laminar_crossings": 0},
+      {"p_cut": 1.00, "u_whole": 0.000000000000, "hemi_margin_left": 0.439133350953, "hemi_margin_right": 0.352691212554, "macro_margin": -0.161636939176, "laminar_crossings": 0}
+    ],
+    "negative_controls": {"phase_scrambled_u_awake": 0.000000000000, "phase_scrambled_u_moderate": 0.000000000000, "channel_shuffled_hemi_u_avg": 0.000000000000, "raw_un_csd_smudged_inter_mi": 1.182972585203, "csd_deconvolved_inter_mi": 0.000000000000},
+    "epistemic_boundaries": {
+      "phantom_estimator_frozen_and_validated": true,
+      "real_human_eeg_ingested": false
+    }
+  }
+}

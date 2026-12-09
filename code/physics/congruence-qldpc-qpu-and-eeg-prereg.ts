@@ -1,0 +1,2880 @@
+// Infinite Compact 4D qLDPC Congruence-Cover Tower, Zero-Leakage Cloud QPU OpenQASM 3.0
+// Submission Package, and Preregistered $0 Open-Data Human EEG / ECoG Unity-Boundary Pipeline.
+//
+// Strictly deterministic (64-bit SplitMix64 BigInt RNG only where Monte Carlo noise trials or
+// deterministic Fourier surrogate phases are evaluated, zero Math.random), zero external runtime
+// dependencies beyond Node built-ins, strict TypeScript (--strict --noUncheckedIndexedAccess
+// --noUnusedLocals --noUnusedParameters), bit-for-bit algorithm parity with
+// code/compute/physics/congruence-qldpc-qpu-rust/src/main.rs.
+
+import { createHash } from 'node:crypto'
+
+// ============================================================================
+// 0. SHARED DETERMINISTIC UTILITIES: SPLITMIX64, SHA-256, COMPLEX & JACOBI
+// ============================================================================
+
+const MASK64 = 0xffffffffffffffffn
+const GOLDEN64 = 0x9e3779b97f4a7c15n
+const STREAM_OFFSET64 = 0x517cc1b727220a95n
+const MIX_MUL1 = 0xbf58476d1ce4e5b9n
+const MIX_MUL2 = 0x94d049bb133111ebn
+const INV_2POW53 = 1 / 9007199254740992
+
+export function mod3(x: number): number {
+  return ((x % 3) + 3) % 3
+}
+
+export function splitmix64Mix(zIn: bigint): bigint {
+  let z = zIn & MASK64
+  z = ((z ^ (z >> 30n)) * MIX_MUL1) & MASK64
+  z = ((z ^ (z >> 27n)) * MIX_MUL2) & MASK64
+  return (z ^ (z >> 31n)) & MASK64
+}
+
+export class DetRng {
+  private state: bigint
+
+  private constructor(state: bigint) {
+    this.state = state & MASK64
+  }
+
+  static fromStream(baseSeed: bigint, streamId: bigint): DetRng {
+    const inner = splitmix64Mix(
+      (((streamId + 1n) * GOLDEN64) & MASK64) + STREAM_OFFSET64,
+    )
+    return new DetRng(splitmix64Mix(baseSeed ^ inner))
+  }
+
+  nextU64(): bigint {
+    this.state = (this.state + GOLDEN64) & MASK64
+    return splitmix64Mix(this.state)
+  }
+
+  nextUnit(): number {
+    return Number(this.nextU64() >> 11n) * INV_2POW53
+  }
+
+  sampleTritNz(): number {
+    return (this.nextU64() & 1n) === 0n ? 1 : 2
+  }
+}
+
+export function sha256Hex(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex')
+}
+
+function at<T>(arr: readonly T[], idx: number, label = 'index'): T {
+  const v = arr[idx]
+  if (v === undefined) {
+    throw new Error(`Out-of-bounds ${label}: ${idx} (len=${arr.length})`)
+  }
+  return v
+}
+
+export interface HermitianEigenResult {
+  readonly values: Float64Array
+  readonly vecRe: Float64Array
+  readonly vecIm: Float64Array
+}
+
+export function hermitianEigen(
+  reIn: Float64Array,
+  imIn: Float64Array,
+  n: number,
+): HermitianEigenResult {
+  const ar = Float64Array.from(reIn)
+  const ai = Float64Array.from(imIn)
+  const vr = new Float64Array(n * n)
+  const vi = new Float64Array(n * n)
+  for (let i = 0; i < n; i++) vr[i * n + i] = 1
+
+  for (let sweep = 0; sweep < 80; sweep++) {
+    let offSq = 0
+    for (let p = 0; p < n; p++) {
+      const pOff = p * n
+      for (let q = p + 1; q < n; q++) {
+        const x = ar[pOff + q]!
+        const y = ai[pOff + q]!
+        offSq += x * x + y * y
+      }
+    }
+    if (offSq < 1e-29) break
+
+    for (let p = 0; p < n; p++) {
+      const pOff = p * n
+      for (let q = p + 1; q < n; q++) {
+        const x = ar[pOff + q]!
+        const y = ai[pOff + q]!
+        const mag = Math.hypot(x, y)
+        if (mag < 1e-17) continue
+        const cr = x / mag
+        const ci = y / mag
+        const app = ar[pOff + p]!
+        const aqq = ar[q * n + q]!
+        const tau = (aqq - app) / (2 * mag)
+        const t = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau))
+        const c = 1 / Math.sqrt(1 + t * t)
+        const s = t * c
+
+        for (let k = 0; k < n; k++) {
+          if (k === p || k === q) continue
+          const kOff = k * n
+          const kpr = ar[kOff + p]!
+          const kpi = ai[kOff + p]!
+          const kqr = ar[kOff + q]!
+          const kqi = ai[kOff + q]!
+          const eqr = cr * kqr + ci * kqi
+          const eqi = cr * kqi - ci * kqr
+          const epr = cr * kpr - ci * kpi
+          const epi = cr * kpi + ci * kpr
+          const npr = c * kpr - s * eqr
+          const npi = c * kpi - s * eqi
+          const nqr = s * epr + c * kqr
+          const nqi = s * epi + c * kqi
+          ar[kOff + p] = npr
+          ai[kOff + p] = npi
+          ar[pOff + k] = npr
+          ai[pOff + k] = -npi
+          ar[kOff + q] = nqr
+          ai[kOff + q] = nqi
+          ar[q * n + k] = nqr
+          ai[q * n + k] = -nqi
+        }
+        ar[pOff + p] = app - t * mag
+        ar[q * n + q] = aqq + t * mag
+        ar[pOff + q] = 0
+        ai[pOff + q] = 0
+        ar[q * n + p] = 0
+        ai[q * n + p] = 0
+
+        for (let k = 0; k < n; k++) {
+          const kOff = k * n
+          const vpr = vr[kOff + p]!
+          const vpi = vi[kOff + p]!
+          const vqr = vr[kOff + q]!
+          const vqi = vi[kOff + q]!
+          const eqr = cr * vqr + ci * vqi
+          const eqi = cr * vqi - ci * vqr
+          const epr = cr * vpr - ci * vpi
+          const epi = cr * vpi + ci * vpr
+          vr[kOff + p] = c * vpr - s * eqr
+          vi[kOff + p] = c * vpi - s * eqi
+          vr[kOff + q] = s * epr + c * vqr
+          vi[kOff + q] = s * epi + c * vqi
+        }
+      }
+    }
+  }
+
+  const values = new Float64Array(n)
+  for (let i = 0; i < n; i++) values[i] = ar[i * n + i]!
+  return { values, vecRe: vr, vecIm: vi }
+}
+
+export function vonNeumannEntropy(vals: ArrayLike<number>): number {
+  let s = 0
+  for (let i = 0; i < vals.length; i++) {
+    const x = vals[i]!
+    if (x > 1e-14) s -= x * Math.log(x)
+  }
+  return s
+}
+
+// ============================================================================
+// 1. PART 1: COMPACT 4D qLDPC CONGRUENCE-COVER TOWER, DUAL COCYCLES & SINGLE-SHOT
+// ============================================================================
+
+export interface FiniteGroupSpec {
+  readonly name: string
+  readonly order: number
+  readonly isNonAbelian: boolean
+  readonly involutionCount: number
+  readonly mul: readonly (readonly number[])[]
+  readonly inv: readonly number[]
+  readonly gens: readonly [number, number, number, number]
+}
+
+function makeGroupSpec(
+  name: string,
+  mul: readonly (readonly number[])[],
+  gens: readonly [number, number, number, number],
+): FiniteGroupSpec {
+  const n = mul.length
+  const inv = new Array<number>(n).fill(0)
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (at(at(mul, i), j) === 0) {
+        inv[i] = j
+        break
+      }
+    }
+  }
+  let isNonAbelian = false
+  outer: for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (at(at(mul, i), j) !== at(at(mul, j), i)) {
+        isNonAbelian = true
+        break outer
+      }
+    }
+  }
+  let involutionCount = 0
+  for (let g = 1; g < n; g++) {
+    if (at(at(mul, g), g) === 0) involutionCount++
+  }
+  const comm = (x: number, y: number): number =>
+    at(at(mul, at(at(mul, at(at(mul, x), y)), at(inv, x))), at(inv, y))
+  const rel = at(at(mul, comm(gens[0], gens[1])), comm(gens[2], gens[3]))
+  if (rel !== 0) {
+    throw new Error(`Relator [a,b][c,d]=1 failed for ${name}`)
+  }
+  return { name, order: n, isNonAbelian, involutionCount, mul, inv, gens }
+}
+
+export function buildCyclicGroup(m: number): FiniteGroupSpec {
+  const mul: number[][] = Array.from({ length: m }, (_, a) =>
+    Array.from({ length: m }, (__, b) => (a + b) % m),
+  )
+  const g1 = 1 % m
+  const g2 = m >= 5 ? 2 : 1 % m
+  const g3 = m >= 7 ? 3 : (m - 1) % m
+  const g4 = m >= 11 ? 4 : (m - g2) % m
+  return makeGroupSpec(`Z_${m}`, mul, [g1, g2, g3, g4])
+}
+
+export function buildS3Sl2F2(): FiniteGroupSpec {
+  const perms: readonly (readonly [number, number, number])[] = [
+    [0, 1, 2],
+    [1, 0, 2],
+    [2, 1, 0],
+    [0, 2, 1],
+    [1, 2, 0],
+    [2, 0, 1],
+  ]
+  const mul: number[][] = Array.from({ length: 6 }, () => new Array<number>(6).fill(0))
+  for (let i = 0; i < 6; i++) {
+    const pi = at(perms, i)
+    for (let j = 0; j < 6; j++) {
+      const pj = at(perms, j)
+      const comp: readonly [number, number, number] = [pi[pj[0]]!, pi[pj[1]]!, pi[pj[2]]!]
+      const idx = perms.findIndex(q => q[0] === comp[0] && q[1] === comp[1] && q[2] === comp[2])
+      at(mul, i)[j] = idx
+    }
+  }
+  return makeGroupSpec('SL(2,F_2)=S_3', mul, [1, 4, 2, 5])
+}
+
+export function buildHeisMod(q: number): FiniteGroupSpec {
+  const n = q * q * q
+  const enc = (x: number, y: number, z: number): number => (x * q + y) * q + z
+  const mul: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+  for (let a = 0; a < n; a++) {
+    const z1 = a % q
+    const y1 = Math.floor(a / q) % q
+    const x1 = Math.floor(a / (q * q))
+    for (let b = 0; b < n; b++) {
+      const z2 = b % q
+      const y2 = Math.floor(b / q) % q
+      const x2 = Math.floor(b / (q * q))
+      at(mul, a)[b] = enc((x1 + x2) % q, (y1 + y2) % q, (z1 + z2 + x1 * y2) % q)
+    }
+  }
+  const gens: readonly [number, number, number, number] =
+    q === 2
+      ? [enc(1, 0, 0), enc(0, 1, 0), enc(1, 1, 0), enc(1, 0, 1)]
+      : [enc(1, 0, 0), enc(0, 1, 0), enc(1, 1, 1), enc(2 % q, 1, 0)]
+  return makeGroupSpec(`Heis(F_${q})`, mul, gens)
+}
+
+export function buildSl2AndPsl2F3(): readonly [FiniteGroupSpec, FiniteGroupSpec] {
+  const mats: [number, number, number, number][] = []
+  for (let a = 0; a < 3; a++) {
+    for (let b = 0; b < 3; b++) {
+      for (let c = 0; c < 3; c++) {
+        for (let d = 0; d < 3; d++) {
+          if ((a * d + 9 - b * c) % 3 === 1) {
+            mats.push([a, b, c, d])
+          }
+        }
+      }
+    }
+  }
+  const idPos = mats.findIndex(m => m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1)
+  const tmp0 = at(mats, 0)
+  mats[0] = at(mats, idPos)
+  mats[idPos] = tmp0
+
+  const matMul = (
+    x: readonly [number, number, number, number],
+    y: readonly [number, number, number, number],
+  ): readonly [number, number, number, number] => [
+    (x[0] * y[0] + x[1] * y[2]) % 3,
+    (x[0] * y[1] + x[1] * y[3]) % 3,
+    (x[2] * y[0] + x[3] * y[2]) % 3,
+    (x[2] * y[1] + x[3] * y[3]) % 3,
+  ]
+  const mul24: number[][] = Array.from({ length: 24 }, () => new Array<number>(24).fill(0))
+  const inv24 = new Array<number>(24).fill(0)
+  for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 24; j++) {
+      const p = matMul(at(mats, i), at(mats, j))
+      const idx = mats.findIndex(m => m[0] === p[0] && m[1] === p[1] && m[2] === p[2] && m[3] === p[3])
+      at(mul24, i)[j] = idx
+      if (idx === 0) inv24[i] = j
+    }
+  }
+  const negId = mats.findIndex(m => m[0] === 2 && m[1] === 0 && m[2] === 0 && m[3] === 2)
+  const repOf = new Array<number>(24).fill(-1)
+  const reps: number[] = []
+  for (let i = 0; i < 24; i++) {
+    if (repOf[i]! >= 0) continue
+    const cid = reps.length
+    reps.push(i)
+    repOf[i] = cid
+    repOf[at(at(mul24, i), negId)] = cid
+  }
+  const mul12: number[][] = Array.from({ length: 12 }, (_, i) =>
+    Array.from({ length: 12 }, (__, j) => at(repOf, at(at(mul24, at(reps, i)), at(reps, j)))),
+  )
+  const pairs: [number, number][] = []
+  for (let i = 1; i < 24; i++) {
+    if (at(at(mul24, at(at(mul24, i), i)), i) === 0 && i < at(inv24, i)) {
+      pairs.push([i, at(inv24, i)])
+    }
+  }
+  const comm24 = (x: number, y: number): number =>
+    at(at(mul24, at(at(mul24, at(at(mul24, x), y)), at(inv24, x))), at(inv24, y))
+
+  let chosen: [number, number, number, number] = [0, 0, 0, 0]
+  let found = false
+  search: for (let m0 = 0; m0 < 2; m0++) {
+    const ga = at(pairs, 0)[m0]!
+    for (let m1 = 0; m1 < 2; m1++) {
+      const gb = at(pairs, 1)[m1]!
+      const cab = comm24(ga, gb)
+      if (cab === 0 || cab === negId) continue
+      for (let m2 = 0; m2 < 2; m2++) {
+        const gc = at(pairs, 2)[m2]!
+        for (let m3 = 0; m3 < 2; m3++) {
+          const gd = at(pairs, 3)[m3]!
+          const ccd = comm24(gc, gd)
+          if (at(at(mul24, cab), ccd) === 0) {
+            chosen = [ga, gb, gc, gd]
+            found = true
+            break search
+          }
+        }
+      }
+    }
+  }
+  if (!found) throw new Error('Expected exact SL(2,F_3) lift satisfying [a,b][c,d]=I')
+  const gens12: readonly [number, number, number, number] = [
+    at(repOf, chosen[0]),
+    at(repOf, chosen[1]),
+    at(repOf, chosen[2]),
+    at(repOf, chosen[3]),
+  ]
+  return [
+    makeGroupSpec('PSL(2,F_3)=A_4', mul12, gens12),
+    makeGroupSpec('SL(2,F_3)', mul24, chosen),
+  ]
+}
+
+function gf3RrefNullspace(rowsIn: readonly Uint8Array[], nCols: number): {
+  readonly rank: number
+  readonly basis: readonly Uint8Array[]
+} {
+  const m = rowsIn.length
+  const mat = rowsIn.map(r => Uint8Array.from(r))
+  const pivCol = new Int32Array(m).fill(-1)
+  const isPiv = new Uint8Array(nCols)
+  let r = 0
+  for (let col = 0; col < nCols && r < m; col++) {
+    let p = -1
+    for (let i = r; i < m; i++) {
+      if (mat[i]![col]! !== 0) {
+        p = i
+        break
+      }
+    }
+    if (p < 0) continue
+    const tmp = mat[r]!
+    mat[r] = mat[p]!
+    mat[p] = tmp
+    const pRow = mat[r]!
+    if (pRow[col]! === 2) {
+      for (let j = col; j < nCols; j++) pRow[j] = (2 * pRow[j]!) % 3
+    }
+    for (let i = 0; i < m; i++) {
+      if (i !== r && mat[i]![col]! !== 0) {
+        const f = mat[i]![col]!
+        const row = mat[i]!
+        for (let j = col; j < nCols; j++) row[j] = (row[j]! + 3 - ((f * pRow[j]!) % 3)) % 3
+      }
+    }
+    pivCol[r] = col
+    isPiv[col] = 1
+    r++
+  }
+  const basis: Uint8Array[] = []
+  for (let fc = 0; fc < nCols; fc++) {
+    if (isPiv[fc] !== 0) continue
+    const v = new Uint8Array(nCols)
+    v[fc] = 1
+    for (let i = 0; i < r; i++) {
+      const pc = pivCol[i]!
+      const val = mat[i]![fc]!
+      if (val !== 0) v[pc] = (3 - val) % 3
+    }
+    basis.push(v)
+  }
+  return { rank: r, basis }
+}
+
+function gf3InvertMatrix(matIn: readonly Uint8Array[]): Uint8Array[] {
+  const n = matIn.length
+  const aug = Array.from({ length: n }, (_, i) => {
+    const row = new Uint8Array(2 * n)
+    const src = at(matIn, i)
+    for (let j = 0; j < n; j++) row[j] = src[j]! % 3
+    row[n + i] = 1
+    return row
+  })
+  for (let col = 0; col < n; col++) {
+    let p = -1
+    for (let r = col; r < n; r++) {
+      if (aug[r]![col]! !== 0) {
+        p = r
+        break
+      }
+    }
+    if (p < 0) throw new Error('GF(3) matrix is singular')
+    const tmp = aug[col]!
+    aug[col] = aug[p]!
+    aug[p] = tmp
+    const pRow = aug[col]!
+    if (pRow[col]! === 2) {
+      for (let j = col; j < 2 * n; j++) pRow[j] = (2 * pRow[j]!) % 3
+    }
+    for (let r = 0; r < n; r++) {
+      if (r !== col && aug[r]![col]! !== 0) {
+        const f = aug[r]![col]!
+        const row = aug[r]!
+        for (let j = col; j < 2 * n; j++) row[j] = (row[j]! + 3 - ((f * pRow[j]!) % 3)) % 3
+      }
+    }
+  }
+  return aug.map(row => row.slice(n))
+}
+
+function gf3QuotientBasis(
+  kerBasis: readonly Uint8Array[],
+  imRows: readonly Uint8Array[],
+  nCols: number,
+): Uint8Array[] {
+  const span: Uint8Array[] = imRows.map(r => Uint8Array.from(r))
+  let curRank = gf3RrefNullspace(span, nCols).rank
+  const out: Uint8Array[] = []
+  for (const v of kerBasis) {
+    span.push(v)
+    const nr = gf3RrefNullspace(span, nCols).rank
+    if (nr > curRank) {
+      curRank = nr
+      out.push(v)
+    } else {
+      span.pop()
+    }
+  }
+  return out
+}
+
+interface SparseEntry {
+  readonly idx: number
+  readonly val: number
+}
+
+interface SurfaceComplex {
+  readonly nV: number
+  readonly nE: number
+  readonly nF: number
+  readonly d1: readonly (readonly SparseEntry[])[]
+  readonly d2: readonly (readonly SparseEntry[])[]
+  readonly d1d2ZDefects: number
+  readonly b1: number
+  readonly h1Cycles: readonly Uint8Array[]
+  readonly h1Cocycles: readonly Uint8Array[]
+  readonly commutatorClosesWt4: boolean
+  readonly sys1Exact: number
+  readonly cosys1Exact: number
+}
+
+function buildSurfaceCover(g: FiniteGroupSpec): SurfaceComplex {
+  const n = g.order
+  const nV = n
+  const nE = 4 * n
+  const nF = n
+
+  const d1: SparseEntry[][] = Array.from({ length: nV }, () => [])
+  for (let h = 0; h < n; h++) {
+    for (let i = 0; i < 4; i++) {
+      const e = h * 4 + i
+      const dst = at(at(g.mul, h), g.gens[i]!)
+      if (dst !== h) {
+        at(d1, dst).push({ idx: e, val: 1 })
+        at(d1, h).push({ idx: e, val: -1 })
+      }
+    }
+  }
+
+  const d2Cols: SparseEntry[][] = []
+  const steps: readonly (readonly [number, number])[] = [
+    [0, 1],
+    [1, 1],
+    [0, -1],
+    [1, -1],
+    [2, 1],
+    [3, 1],
+    [2, -1],
+    [3, -1],
+  ]
+  for (let h = 0; h < n; h++) {
+    const acc = new Map<number, number>()
+    let cur = h
+    for (const [gi, dir] of steps) {
+      if (dir === 1) {
+        const e = cur * 4 + gi
+        acc.set(e, (acc.get(e) ?? 0) + 1)
+        cur = at(at(g.mul, cur), g.gens[gi]!)
+      } else {
+        cur = at(at(g.mul, cur), at(g.inv, g.gens[gi]!))
+        const e = cur * 4 + gi
+        acc.set(e, (acc.get(e) ?? 0) - 1)
+      }
+    }
+    const entries: SparseEntry[] = []
+    for (const [idx, val] of Array.from(acc.entries()).sort((a, b) => a[0] - b[0])) {
+      if (val !== 0) entries.push({ idx, val })
+    }
+    d2Cols.push(entries)
+  }
+
+  const d2: SparseEntry[][] = Array.from({ length: nE }, () => [])
+  for (let f = 0; f < nF; f++) {
+    for (const { idx: e, val } of at(d2Cols, f)) {
+      at(d2, e).push({ idx: f, val })
+    }
+  }
+
+  let d1d2ZDefects = 0
+  for (let f = 0; f < nF; f++) {
+    const vAcc = new Int32Array(nV)
+    for (const { idx: e, val } of at(d2Cols, f)) {
+      const h = Math.floor(e / 4)
+      const gi = e % 4
+      const dst = at(at(g.mul, h), g.gens[gi]!)
+      vAcc[dst] = vAcc[dst]! + val
+      vAcc[h] = vAcc[h]! - val
+    }
+    for (let v = 0; v < nV; v++) {
+      if (vAcc[v]! !== 0) d1d2ZDefects++
+    }
+  }
+
+  const d1Dense = Array.from({ length: nV }, (_, v) => {
+    const row = new Uint8Array(nE)
+    for (const { idx: e, val } of at(d1, v)) row[e] = (row[e]! + mod3(val)) % 3
+    return row
+  })
+  const d2tDense = Array.from({ length: nF }, (_, f) => {
+    const row = new Uint8Array(nE)
+    for (const { idx: e, val } of at(d2Cols, f)) row[e] = (row[e]! + mod3(val)) % 3
+    return row
+  })
+
+  const kerD1 = gf3RrefNullspace(d1Dense, nE).basis
+  const kerD2t = gf3RrefNullspace(d2tDense, nE).basis
+  const h1Cycles = gf3QuotientBasis(kerD1, d2tDense, nE)
+  const h1CocyclesRaw = gf3QuotientBasis(kerD2t, d1Dense, nE)
+  const b1 = h1Cycles.length
+
+  const pMat = Array.from({ length: b1 }, (_, i) => {
+    const row = new Uint8Array(b1)
+    const ci = at(h1Cycles, i)
+    for (let j = 0; j < b1; j++) {
+      const xj = at(h1CocyclesRaw, j)
+      let s = 0
+      for (let e = 0; e < nE; e++) s += ci[e]! * xj[e]!
+      row[j] = s % 3
+    }
+    return row
+  })
+  const pInv = gf3InvertMatrix(pMat)
+  const h1Cocycles = Array.from({ length: b1 }, (_, i) => {
+    const out = new Uint8Array(nE)
+    for (let k = 0; k < b1; k++) {
+      const coeff = at(pInv, k)[i]!
+      if (coeff === 0) continue
+      const src = at(h1CocyclesRaw, k)
+      for (let e = 0; e < nE; e++) out[e] = (out[e]! + coeff * src[e]!) % 3
+    }
+    return out
+  })
+
+  const commAb = at(
+    at(g.mul, at(at(g.mul, at(at(g.mul, g.gens[0]), g.gens[1])), at(g.inv, g.gens[0]))),
+    at(g.inv, g.gens[1]),
+  )
+  const commutatorClosesWt4 = commAb === 0
+
+  const shortestNonTrivial = (
+    numNodes: number,
+    adj: readonly (readonly [number, number, number])[][],
+    dualCheck: readonly Uint8Array[],
+  ): number => {
+    const dist = new Int32Array(numNodes).fill(-1)
+    const parent: ([number, number, number] | null)[] = new Array(numNodes).fill(null)
+    const queue: number[] = [0]
+    dist[0] = 0
+    for (let qi = 0; qi < queue.length; qi++) {
+      const u = queue[qi]!
+      for (const [v, e, dir] of at(adj, u)) {
+        if (dist[v]! < 0) {
+          dist[v] = dist[u]! + 1
+          parent[v] = [u, e, dir]
+          queue.push(v)
+        }
+      }
+    }
+    const pathToRoot = (uStart: number): [number, number][] => {
+      const out: [number, number][] = []
+      let cur = uStart
+      while (parent[cur] !== null) {
+        const [p, e, dir] = parent[cur]!
+        out.push([e, dir])
+        cur = p
+      }
+      return out
+    }
+    let best = Number.MAX_SAFE_INTEGER
+    for (let u = 0; u < numNodes; u++) {
+      const pu = pathToRoot(u)
+      for (const [v, e, dir] of at(adj, u)) {
+        const parU = parent[u]
+        if (parU !== null && parU[0] === v && parU[1] === e) continue
+        const parV = parent[v]
+        if (parV !== null && parV[0] === u && parV[1] === e) continue
+        const pv = pathToRoot(v)
+        const cyc = new Int32Array(nE)
+        for (const [pe, d] of pu) cyc[pe] = cyc[pe]! + d
+        cyc[e] = cyc[e]! + dir
+        for (const [pe, d] of pv) cyc[pe] = cyc[pe]! - d
+        let wt = 0
+        for (let i = 0; i < nE; i++) {
+          const val = mod3(cyc[i]!)
+          cyc[i] = val
+          if (val !== 0) wt++
+        }
+        if (wt === 0 || wt >= best) continue
+        let nontriv = false
+        for (const dc of dualCheck) {
+          let dot = 0
+          for (let i = 0; i < nE; i++) dot += cyc[i]! * dc[i]!
+          if (dot % 3 !== 0) {
+            nontriv = true
+            break
+          }
+        }
+        if (nontriv) best = wt
+      }
+    }
+    return best
+  }
+
+  const vAdj: [number, number, number][][] = Array.from({ length: nV }, () => [])
+  for (let h = 0; h < nV; h++) {
+    for (let gi = 0; gi < 4; gi++) {
+      const e = h * 4 + gi
+      const dst = at(at(g.mul, h), g.gens[gi]!)
+      at(vAdj, h).push([dst, e, 1])
+      at(vAdj, dst).push([h, e, -1])
+    }
+  }
+  const fAdj: [number, number, number][][] = Array.from({ length: nF }, () => [])
+  for (let e = 0; e < nE; e++) {
+    const inc = at(d2, e)
+    if (inc.length === 2) {
+      const f0 = inc[0]!
+      const f1 = inc[1]!
+      at(fAdj, f0.idx).push([f1.idx, e, f0.val])
+      at(fAdj, f1.idx).push([f0.idx, e, f1.val])
+    }
+  }
+
+  return {
+    nV,
+    nE,
+    nF,
+    d1,
+    d2,
+    d1d2ZDefects,
+    b1,
+    h1Cycles,
+    h1Cocycles,
+    commutatorClosesWt4,
+    sys1Exact: shortestNonTrivial(nV, vAdj, h1Cocycles),
+    cosys1Exact: shortestNonTrivial(nF, fAdj, h1Cycles),
+  }
+}
+
+export interface Product4DCodeAudit {
+  readonly name: string
+  readonly deckGroup: string
+  readonly isNonAbelian: boolean
+  readonly involutionCount: number
+  readonly coverDegree: number
+  readonly chi: number
+  readonly fVector: readonly [number, number, number, number, number]
+  readonly n: number
+  readonly k: number
+  readonly rate: number
+  readonly hxMaxWt: number
+  readonly hzMaxWt: number
+  readonly mxMaxWt: number
+  readonly mzMaxWt: number
+  readonly zChainDefects: readonly [number, number, number]
+  readonly gf3ChainDefects: readonly [number, number, number]
+  readonly hxLzDefects: number
+  readonly hzLxDefects: number
+  readonly primalVsDualHzLzNonzero: number
+  readonly symplecticPairingRank: number
+  readonly symplecticIdentityDefects: number
+  readonly dzKunnethExact: number
+  readonly dxKunnethExact: number
+  readonly commutatorWt4Trap: boolean
+  readonly mxRows: readonly (readonly SparseEntry[])[]
+  readonly hxRows: readonly (readonly SparseEntry[])[]
+  readonly hxCols: readonly (readonly SparseEntry[])[]
+  readonly mxCols: readonly (readonly SparseEntry[])[]
+  readonly lxSparse: readonly (readonly SparseEntry[])[]
+}
+
+function sparseMulDefectsZ(
+  aRows: readonly (readonly SparseEntry[])[],
+  bCols: readonly (readonly SparseEntry[])[],
+): readonly [number, number] {
+  const aCols = new Map<number, SparseEntry[]>()
+  for (let r = 0; r < aRows.length; r++) {
+    for (const { idx: c, val } of at(aRows, r)) {
+      let list = aCols.get(c)
+      if (list === undefined) {
+        list = []
+        aCols.set(c, list)
+      }
+      list.push({ idx: r, val })
+    }
+  }
+  let zDef = 0
+  let gDef = 0
+  const acc = new Map<number, number>()
+  for (const col of bCols) {
+    acc.clear()
+    for (const { idx: mid, val: bv } of col) {
+      const entries = aCols.get(mid)
+      if (entries === undefined) continue
+      for (const { idx: r, val: av } of entries) {
+        acc.set(r, (acc.get(r) ?? 0) + av * bv)
+      }
+    }
+    for (const val of acc.values()) {
+      if (val !== 0) zDef++
+      if (mod3(val) !== 0) gDef++
+    }
+  }
+  return [zDef, gDef]
+}
+
+export function buildProduct4DCode(
+  name: string,
+  ga: FiniteGroupSpec,
+  gb: FiniteGroupSpec,
+  options: { readonly swapDualForPrimalMutant?: boolean } = {},
+): Product4DCodeAudit {
+  const sa = buildSurfaceCover(ga)
+  const sb = buildSurfaceCover(gb)
+  const va = sa.nV
+  const ea = sa.nE
+  const fa = sa.nF
+  const vb = sb.nV
+  const eb = sb.nE
+  const fb = sb.nF
+
+  const f0 = va * vb
+  const f1a = ea * vb
+  const f1 = f1a + va * eb
+  const f2a = fa * vb
+  const f2b = ea * eb
+  const f2 = f2a + f2b + va * fb
+  const f3a = fa * eb
+  const f3 = f3a + ea * fb
+  const f4 = fa * fb
+
+  const colsOf = (rows: readonly (readonly SparseEntry[])[], nCols: number): SparseEntry[][] => {
+    const cols: SparseEntry[][] = Array.from({ length: nCols }, () => [])
+    for (let r = 0; r < rows.length; r++) {
+      for (const { idx: c, val } of at(rows, r)) at(cols, c).push({ idx: r, val })
+    }
+    return cols
+  }
+  const d1aCols = colsOf(sa.d1, ea)
+  const d2aCols = colsOf(sa.d2, fa)
+  const d1bCols = colsOf(sb.d1, eb)
+  const d2bCols = colsOf(sb.d2, fb)
+
+  const d1Rows: SparseEntry[][] = Array.from({ length: f0 }, () => [])
+  for (let e = 0; e < ea; e++) {
+    for (const { idx: v, val: s } of at(d1aCols, e)) {
+      for (let w = 0; w < vb; w++) at(d1Rows, v * vb + w).push({ idx: e * vb + w, val: s })
+    }
+  }
+  for (let v = 0; v < va; v++) {
+    for (let e = 0; e < eb; e++) {
+      for (const { idx: w, val: s } of at(d1bCols, e)) {
+        at(d1Rows, v * vb + w).push({ idx: f1a + v * eb + e, val: s })
+      }
+    }
+  }
+
+  const d2Cols: SparseEntry[][] = Array.from({ length: f2 }, () => [])
+  for (let f = 0; f < fa; f++) {
+    for (let w = 0; w < vb; w++) {
+      const c2 = f * vb + w
+      for (const { idx: e, val: s } of at(d2aCols, f)) at(d2Cols, c2).push({ idx: e * vb + w, val: s })
+    }
+  }
+  for (let e1 = 0; e1 < ea; e1++) {
+    for (let e2 = 0; e2 < eb; e2++) {
+      const c2 = f2a + e1 * eb + e2
+      for (const { idx: v, val: s } of at(d1aCols, e1)) at(d2Cols, c2).push({ idx: f1a + v * eb + e2, val: s })
+      for (const { idx: w, val: s } of at(d1bCols, e2)) at(d2Cols, c2).push({ idx: e1 * vb + w, val: -s })
+    }
+  }
+  for (let v = 0; v < va; v++) {
+    for (let f = 0; f < fb; f++) {
+      const c2 = f2a + f2b + v * fb + f
+      for (const { idx: e, val: s } of at(d2bCols, f)) at(d2Cols, c2).push({ idx: f1a + v * eb + e, val: s })
+    }
+  }
+  const d2Rows: SparseEntry[][] = Array.from({ length: f1 }, () => [])
+  for (let c = 0; c < f2; c++) {
+    for (const { idx: r, val: s } of at(d2Cols, c)) at(d2Rows, r).push({ idx: c, val: s })
+  }
+
+  const d3Cols: SparseEntry[][] = Array.from({ length: f3 }, () => [])
+  for (let f = 0; f < fa; f++) {
+    for (let e2 = 0; e2 < eb; e2++) {
+      const c3 = f * eb + e2
+      for (const { idx: e1, val: s } of at(d2aCols, f)) at(d3Cols, c3).push({ idx: f2a + e1 * eb + e2, val: s })
+      for (const { idx: w, val: s } of at(d1bCols, e2)) at(d3Cols, c3).push({ idx: f * vb + w, val: s })
+    }
+  }
+  for (let e1 = 0; e1 < ea; e1++) {
+    for (let f = 0; f < fb; f++) {
+      const c3 = f3a + e1 * fb + f
+      for (const { idx: v, val: s } of at(d1aCols, e1)) at(d3Cols, c3).push({ idx: f2a + f2b + v * fb + f, val: s })
+      for (const { idx: e2, val: s } of at(d2bCols, f)) at(d3Cols, c3).push({ idx: f2a + e1 * eb + e2, val: -s })
+    }
+  }
+
+  const d4Cols: SparseEntry[][] = Array.from({ length: f4 }, () => [])
+  for (let f1i = 0; f1i < fa; f1i++) {
+    for (let f2i = 0; f2i < fb; f2i++) {
+      const c4 = f1i * fb + f2i
+      for (const { idx: e1, val: s } of at(d2aCols, f1i)) at(d4Cols, c4).push({ idx: f3a + e1 * fb + f2i, val: s })
+      for (const { idx: e2, val: s } of at(d2bCols, f2i)) at(d4Cols, c4).push({ idx: f1i * eb + e2, val: s })
+    }
+  }
+  const d3Rows: SparseEntry[][] = Array.from({ length: f2 }, () => [])
+  for (let c = 0; c < f3; c++) {
+    for (const { idx: r, val: s } of at(d3Cols, c)) at(d3Rows, r).push({ idx: c, val: s })
+  }
+
+  const [z12, g12] = sparseMulDefectsZ(d1Rows, d2Cols)
+  const [z23, g23] = sparseMulDefectsZ(d2Rows, d3Cols)
+  const [z34, g34] = sparseMulDefectsZ(d3Rows, d4Cols)
+
+  const toMod3 = (rows: readonly (readonly SparseEntry[])[]): SparseEntry[][] =>
+    rows.map(row => row.map(e => ({ idx: e.idx, val: mod3(e.val) })).filter(e => e.val !== 0))
+  const mxRows = toMod3(d1Rows)
+  const hxRows = toMod3(d2Rows)
+  const hzRows = toMod3(d3Cols)
+  const mzRows = toMod3(d4Cols)
+
+  const maxLen = (rows: readonly (readonly SparseEntry[])[]): number =>
+    rows.reduce((m, r) => (r.length > m ? r.length : m), 0)
+
+  const k = 2 + sa.b1 * sb.b1
+  const lzSparse: SparseEntry[][] = []
+  const lxSparse: SparseEntry[][] = []
+
+  lzSparse.push(Array.from({ length: fa }, (_, f) => ({ idx: f * vb, val: 1 })))
+  lxSparse.push(Array.from({ length: vb }, (_, w) => ({ idx: w, val: 1 })))
+  lzSparse.push(Array.from({ length: fb }, (_, f) => ({ idx: f2a + f2b + f, val: 1 })))
+  lxSparse.push(Array.from({ length: va }, (_, v) => ({ idx: f2a + f2b + v * fb, val: 1 })))
+
+  const nzOf = (arr: Uint8Array): SparseEntry[] => {
+    const out: SparseEntry[] = []
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i]! !== 0) out.push({ idx: i, val: arr[i]! })
+    }
+    return out
+  }
+  for (let i = 0; i < sa.b1; i++) {
+    const za = nzOf(at(sa.h1Cycles, i))
+    const xa = nzOf(at(sa.h1Cocycles, i))
+    for (let j = 0; j < sb.b1; j++) {
+      const zb = nzOf(at(sb.h1Cycles, j))
+      const xb = nzOf(at(sb.h1Cocycles, j))
+      const vz: SparseEntry[] = []
+      for (const a of za) {
+        for (const b of zb) vz.push({ idx: f2a + a.idx * eb + b.idx, val: (a.val * b.val) % 3 })
+      }
+      const vx: SparseEntry[] = []
+      for (const a of xa) {
+        for (const b of xb) vx.push({ idx: f2a + a.idx * eb + b.idx, val: (a.val * b.val) % 3 })
+      }
+      lzSparse.push(vz)
+      lxSparse.push(vx)
+    }
+  }
+
+  // Optional live mutant: confuse primal 2-cycles L_Z for dual 2-cocycles L_X
+  const lxAudited = options.swapDualForPrimalMutant ? lzSparse : lxSparse
+
+  const hxCols = colsOf(hxRows, f2)
+  const hzCols = colsOf(hzRows, f2)
+  const mxCols = colsOf(mxRows, f1)
+
+  const checkOrth = (
+    matCols: readonly (readonly SparseEntry[])[],
+    vecs: readonly (readonly SparseEntry[])[],
+  ): number => {
+    let defects = 0
+    const acc = new Map<number, number>()
+    for (const v of vecs) {
+      acc.clear()
+      for (const { idx, val } of v) {
+        for (const { idx: row, val: mv } of at(matCols, idx)) {
+          acc.set(row, (acc.get(row) ?? 0) + val * mv)
+        }
+      }
+      for (const s of acc.values()) {
+        if (s % 3 !== 0) defects++
+      }
+    }
+    return defects
+  }
+
+  const hxLzDefects = checkOrth(hxCols, lzSparse)
+  const hzLxDefects = checkOrth(hzCols, lxAudited)
+  const primalVsDualHzLzNonzero = checkOrth(hzCols, lzSparse)
+
+  const lxInv: SparseEntry[][] = Array.from({ length: f2 }, () => [])
+  for (let b = 0; b < lxAudited.length; b++) {
+    for (const { idx, val } of at(lxAudited, b)) at(lxInv, idx).push({ idx: b, val })
+  }
+  let sympDefects = 0
+  let diagOnes = 0
+  const accPair = new Map<number, number>()
+  for (let a = 0; a < lzSparse.length; a++) {
+    accPair.clear()
+    for (const { idx, val } of at(lzSparse, a)) {
+      for (const { idx: b, val: xv } of at(lxInv, idx)) {
+        accPair.set(b, (accPair.get(b) ?? 0) + val * xv)
+      }
+    }
+    const diag = (accPair.get(a) ?? 0) % 3
+    if (diag === 1) diagOnes++
+    else sympDefects++
+    for (const [b, s] of accPair.entries()) {
+      if (b !== a && s % 3 !== 0) sympDefects++
+    }
+  }
+
+  const coverDegree = ga.order * gb.order
+  return {
+    name,
+    deckGroup: `${ga.name} x ${gb.name}`,
+    isNonAbelian: ga.isNonAbelian || gb.isNonAbelian,
+    involutionCount: ga.involutionCount + gb.involutionCount,
+    coverDegree,
+    chi: f0 - f1 + f2 - f3 + f4,
+    fVector: [f0, f1, f2, f3, f4],
+    n: f2,
+    k,
+    rate: k / f2,
+    hxMaxWt: maxLen(hxRows),
+    hzMaxWt: maxLen(hzRows),
+    mxMaxWt: maxLen(mxRows),
+    mzMaxWt: maxLen(mzRows),
+    zChainDefects: [z12, z23, z34],
+    gf3ChainDefects: [g12, g23, g34],
+    hxLzDefects,
+    hzLxDefects,
+    primalVsDualHzLzNonzero,
+    symplecticPairingRank: sympDefects === 0 ? diagOnes : 0,
+    symplecticIdentityDefects: sympDefects,
+    dzKunnethExact: Math.min(fa, fb, sa.sys1Exact * sb.sys1Exact),
+    dxKunnethExact: Math.min(va, vb, sa.cosys1Exact * sb.cosys1Exact),
+    commutatorWt4Trap: sa.commutatorClosesWt4 || sb.commutatorClosesWt4,
+    mxRows,
+    hxRows,
+    hxCols,
+    mxCols,
+    lxSparse: lxAudited,
+  }
+}
+
+export interface ArithmeticTraceRow {
+  readonly p: number
+  readonly psl2Index: number
+  readonly gammaMinEntries: readonly [number, number, number, number]
+  readonly gammaMinDet: number
+  readonly gammaMinTrace: number
+  readonly absTraceLowerBound: number
+  readonly geodesicSystoleLower: number
+  readonly logIndexRatio: number
+  readonly wordsChecked: number
+  readonly allWordsSatisfyBound: boolean
+}
+
+export function evalArithmeticCongruenceTraceTower(
+  options: { readonly corruptModulusShift?: number } = {},
+): readonly ArithmeticTraceRow[] {
+  const primes = [3, 5, 7, 11, 13, 17, 19]
+  const shift = options.corruptModulusShift ?? 0
+  const mul2 = (
+    a: readonly [number, number, number, number],
+    b: readonly [number, number, number, number],
+  ): readonly [number, number, number, number] => [
+    a[0] * b[0] + a[1] * b[2],
+    a[0] * b[1] + a[1] * b[3],
+    a[2] * b[0] + a[3] * b[2],
+    a[2] * b[1] + a[3] * b[3],
+  ]
+  const remEuclid = (x: number, m: number): number => ((x % m) + m) % m
+  return primes.map(p => {
+    const k = (p - 1) / 2
+    const gammaMin: readonly [number, number, number, number] = [
+      1 - p * k + shift,
+      p * (k * (k + 1) - 1),
+      p,
+      1 - p * (k + 1),
+    ]
+    const det = gammaMin[0] * gammaMin[3] - gammaMin[1] * gammaMin[2]
+    const tr = gammaMin[0] + gammaMin[3]
+    const lb = p * p - 2
+    const aP: readonly [number, number, number, number] = [1 + p * p, p, p, 1]
+    const bP: readonly [number, number, number, number] = [1, p, p, 1 + p * p]
+    const cP: readonly [number, number, number, number] = [1 - p * p, p, -p, 1]
+    const gens = [aP, bP, cP, gammaMin]
+    let allOk = true
+    let wordsChecked = 0
+    for (const g1 of gens) {
+      for (const g2 of gens) {
+        const w = mul2(g1, g2)
+        const wd = w[0] * w[3] - w[1] * w[2]
+        const wt = w[0] + w[3]
+        if (wd !== 1 || remEuclid(w[0] - 1, p) !== 0 || remEuclid(w[1], p) !== 0) allOk = false
+        if (remEuclid(wt - 2, p * p) !== 0) allOk = false
+        if (wt !== 2 && Math.abs(wt) < lb) allOk = false
+        wordsChecked++
+      }
+    }
+    const nP = (p * (p * p - 1)) / 2
+    const sysLower = 2 * Math.acosh(lb * 0.5)
+    return {
+      p,
+      psl2Index: nP,
+      gammaMinEntries: gammaMin,
+      gammaMinDet: det,
+      gammaMinTrace: tr,
+      absTraceLowerBound: lb,
+      geodesicSystoleLower: sysLower,
+      logIndexRatio: sysLower / Math.log(nP),
+      wordsChecked,
+      allWordsSatisfyBound: allOk,
+    }
+  })
+}
+
+export interface SingleShotRoundRow {
+  readonly codeName: string
+  readonly rounds: number
+  readonly trials: number
+  readonly pData: number
+  readonly pMeas: number
+  readonly logicalFailRate: number
+  readonly meanResidualSyndromeWt: number
+  readonly metaViolationsAfterRepair: number
+}
+
+function greedyGf3Decode(
+  cols: readonly (readonly SparseEntry[])[],
+  syndrome: Uint8Array,
+  maxIters: number,
+): readonly [Uint8Array, number] {
+  const nVars = cols.length
+  const s = Uint8Array.from(syndrome)
+  const corr = new Uint8Array(nVars)
+  let curWt = 0
+  for (let i = 0; i < s.length; i++) if (s[i]! !== 0) curWt++
+
+  for (let it = 0; it < maxIters; it++) {
+    if (curWt === 0) break
+    let bestVar = -1
+    let bestVal = 0
+    let bestGain = 0
+    for (let v = 0; v < nVars; v++) {
+      const col = at(cols, v)
+      let active = false
+      for (const e of col) {
+        if (s[e.idx]! !== 0) {
+          active = true
+          break
+        }
+      }
+      if (!active) continue
+      for (let delta = 1; delta <= 2; delta++) {
+        let gain = 0
+        for (const e of col) {
+          const oldNz = s[e.idx]! !== 0
+          const nv = (s[e.idx]! + 3 - ((e.val * delta) % 3)) % 3
+          const newNz = nv !== 0
+          if (oldNz && !newNz) gain++
+          else if (!oldNz && newNz) gain--
+        }
+        if (gain > bestGain) {
+          bestGain = gain
+          bestVar = v
+          bestVal = delta
+        }
+      }
+    }
+    if (bestGain <= 0 || bestVar < 0) break
+    corr[bestVar] = (corr[bestVar]! + bestVal) % 3
+    for (const e of at(cols, bestVar)) {
+      s[e.idx] = (s[e.idx]! + 3 - ((e.val * bestVal) % 3)) % 3
+    }
+    curWt -= bestGain
+  }
+  return [corr, curWt]
+}
+
+function graphIncidenceBfsDecode(
+  nVerts: number,
+  cols: readonly (readonly SparseEntry[])[],
+  syndrome: Uint8Array,
+): readonly [Uint8Array, number] {
+  const nEdges = cols.length
+  const adj: [number, number, number, number][][] = Array.from({ length: nVerts }, () => [])
+  for (let e = 0; e < nEdges; e++) {
+    const col = at(cols, e)
+    if (col.length === 2) {
+      const a = col[0]!
+      const b = col[1]!
+      at(adj, a.idx).push([b.idx, e, a.val, b.val])
+      at(adj, b.idx).push([a.idx, e, b.val, a.val])
+    }
+  }
+  const s = Uint8Array.from(syndrome)
+  const corr = new Uint8Array(nEdges)
+  const dist = new Int32Array(nVerts)
+  const parent: ([number, number, number, number] | null)[] = new Array(nVerts)
+
+  for (let round = 0; round < nVerts * 2; round++) {
+    let src = -1
+    for (let v = 0; v < nVerts; v++) {
+      if (s[v]! !== 0) {
+        src = v
+        break
+      }
+    }
+    if (src < 0) break
+    dist.fill(-1)
+    parent.fill(null)
+    dist[src] = 0
+    const queue: number[] = [src]
+    let target = -1
+    let fallback = -1
+    for (let qi = 0; qi < queue.length; qi++) {
+      const u = queue[qi]!
+      if (u !== src && s[u]! !== 0) {
+        if ((s[u]! + s[src]!) % 3 === 0) {
+          target = u
+          break
+        } else if (fallback < 0) {
+          fallback = u
+        }
+      }
+      for (const [nxt, e, su, sv] of at(adj, u)) {
+        if (dist[nxt]! < 0) {
+          dist[nxt] = dist[u]! + 1
+          parent[nxt] = [u, e, su, sv]
+          queue.push(nxt)
+        }
+      }
+    }
+    const dst = target >= 0 ? target : fallback
+    if (dst < 0) break
+    const charge = s[src]!
+    let cur = dst
+    while (cur !== src) {
+      const [prev, e, suPrev, svCur] = parent[cur]!
+      const delta = (charge * suPrev) % 3
+      corr[e] = (corr[e]! + delta) % 3
+      s[prev] = (s[prev]! + 3 - ((suPrev * delta) % 3)) % 3
+      s[cur] = (s[cur]! + 3 - ((svCur * delta) % 3)) % 3
+      cur = prev
+    }
+  }
+  let rem = 0
+  for (let i = 0; i < nVerts; i++) if (s[i]! !== 0) rem++
+  return [corr, rem]
+}
+
+export function eval4DSingleShot(
+  code: Product4DCodeAudit,
+  pData: number,
+  pMeas: number,
+  rounds: number,
+  trials: number,
+  baseSeed: bigint,
+  options: { readonly disableMetaRepairMutant?: boolean } = {},
+): SingleShotRoundRow {
+  const n = code.n
+  const mX = code.hxRows.length
+  const mMeta = code.mxRows.length
+  let fails = 0
+  let totalResSyn = 0
+  let totalMetaViol = 0
+
+  for (let tr = 0; tr < trials; tr++) {
+    const rng = DetRng.fromStream(baseSeed, BigInt(rounds) * 100000n + BigInt(tr))
+    const eZ = new Uint8Array(n)
+    for (let r = 0; r < rounds; r++) {
+      for (let q = 0; q < n; q++) {
+        if (pData > 0 && rng.nextUnit() < pData) {
+          eZ[q] = (eZ[q]! + rng.sampleTritNz()) % 3
+        }
+      }
+      const sObs = new Uint8Array(mX)
+      for (let c = 0; c < mX; c++) {
+        let acc = 0
+        for (const e of at(code.hxRows, c)) acc += e.val * eZ[e.idx]!
+        let sv = acc % 3
+        if (pMeas > 0 && rng.nextUnit() < pMeas) sv = (sv + rng.sampleTritNz()) % 3
+        sObs[c] = sv
+      }
+      const sHat = Uint8Array.from(sObs)
+      if (!options.disableMetaRepairMutant) {
+        const sigma = new Uint8Array(mMeta)
+        for (let mv = 0; mv < mMeta; mv++) {
+          let acc = 0
+          for (const e of at(code.mxRows, mv)) acc += e.val * sObs[e.idx]!
+          sigma[mv] = acc % 3
+        }
+        const [mHat, metaRem] = graphIncidenceBfsDecode(mMeta, code.mxCols, sigma)
+        totalMetaViol += metaRem
+        for (let c = 0; c < mX; c++) sHat[c] = (sObs[c]! + 3 - mHat[c]!) % 3
+      } else {
+        for (let mv = 0; mv < mMeta; mv++) {
+          let acc = 0
+          for (const e of at(code.mxRows, mv)) acc += e.val * sObs[e.idx]!
+          if (acc % 3 !== 0) totalMetaViol++
+        }
+      }
+      const [eHat] = greedyGf3Decode(code.hxCols, sHat, 120)
+      for (let q = 0; q < n; q++) eZ[q] = (eZ[q]! + 3 - eHat[q]!) % 3
+    }
+    const sFinal = new Uint8Array(mX)
+    for (let c = 0; c < mX; c++) {
+      let acc = 0
+      for (const e of at(code.hxRows, c)) acc += e.val * eZ[e.idx]!
+      sFinal[c] = acc % 3
+    }
+    const [eFin, resWt] = greedyGf3Decode(code.hxCols, sFinal, 160)
+    for (let q = 0; q < n; q++) eZ[q] = (eZ[q]! + 3 - eFin[q]!) % 3
+    totalResSyn += resWt
+    let logErr = resWt > 0
+    if (!logErr) {
+      for (const lx of code.lxSparse) {
+        let dot = 0
+        for (const e of lx) dot += e.val * eZ[e.idx]!
+        if (dot % 3 !== 0) {
+          logErr = true
+          break
+        }
+      }
+    }
+    if (logErr) fails++
+  }
+
+  return {
+    codeName: code.name,
+    rounds,
+    trials,
+    pData,
+    pMeas,
+    logicalFailRate: fails / trials,
+    meanResidualSyndromeWt: totalResSyn / trials,
+    metaViolationsAfterRepair: totalMetaViol,
+  }
+}
+
+export function eval2DToricControl(
+  l: number,
+  pData: number,
+  pMeas: number,
+  rounds: number,
+  trials: number,
+  baseSeed: bigint,
+): SingleShotRoundRow {
+  const nV = l * l
+  const nE = 2 * nV
+  const hxRows: SparseEntry[][] = Array.from({ length: nV }, () => [])
+  const hxCols: SparseEntry[][] = Array.from({ length: nE }, () => [])
+  for (let y = 0; y < l; y++) {
+    for (let x = 0; x < l; x++) {
+      const v = y * l + x
+      const eRight = 2 * v
+      const eUp = 2 * v + 1
+      const vLeft = y * l + ((x + l - 1) % l)
+      const vDown = ((y + l - 1) % l) * l + x
+      const pairs: readonly (readonly [number, number])[] = [
+        [eRight, 1],
+        [eUp, 1],
+        [2 * vLeft, 2],
+        [2 * vDown + 1, 2],
+      ]
+      for (const [e, s] of pairs) {
+        at(hxRows, v).push({ idx: e, val: s })
+        at(hxCols, e).push({ idx: v, val: s })
+      }
+    }
+  }
+  const lxList: SparseEntry[][] = [
+    Array.from({ length: l }, (_, i) => ({ idx: 2 * i + 1, val: 1 })),
+    Array.from({ length: l }, (_, i) => ({ idx: 2 * (i * l), val: 1 })),
+  ]
+  let fails = 0
+  let totalResSyn = 0
+  for (let tr = 0; tr < trials; tr++) {
+    const rng = DetRng.fromStream(baseSeed, BigInt(rounds) * 100000n + BigInt(tr))
+    const eZ = new Uint8Array(nE)
+    for (let r = 0; r < rounds; r++) {
+      for (let q = 0; q < nE; q++) {
+        if (pData > 0 && rng.nextUnit() < pData) eZ[q] = (eZ[q]! + rng.sampleTritNz()) % 3
+      }
+      const sObs = new Uint8Array(nV)
+      for (let v = 0; v < nV; v++) {
+        let acc = 0
+        for (const e of at(hxRows, v)) acc += e.val * eZ[e.idx]!
+        let sv = acc % 3
+        if (pMeas > 0 && rng.nextUnit() < pMeas) sv = (sv + rng.sampleTritNz()) % 3
+        sObs[v] = sv
+      }
+      const [eHat] = graphIncidenceBfsDecode(nV, hxCols, sObs)
+      for (let q = 0; q < nE; q++) eZ[q] = (eZ[q]! + 3 - eHat[q]!) % 3
+    }
+    const sFinal = new Uint8Array(nV)
+    for (let v = 0; v < nV; v++) {
+      let acc = 0
+      for (const e of at(hxRows, v)) acc += e.val * eZ[e.idx]!
+      sFinal[v] = acc % 3
+    }
+    const [eFin, resWt] = graphIncidenceBfsDecode(nV, hxCols, sFinal)
+    for (let q = 0; q < nE; q++) eZ[q] = (eZ[q]! + 3 - eFin[q]!) % 3
+    totalResSyn += resWt
+    let logErr = resWt > 0
+    if (!logErr) {
+      for (const lx of lxList) {
+        let dot = 0
+        for (const e of lx) dot += e.val * eZ[e.idx]!
+        if (dot % 3 !== 0) {
+          logErr = true
+          break
+        }
+      }
+    }
+    if (logErr) fails++
+  }
+  return {
+    codeName: `2D Toric Control (L=${l})`,
+    rounds,
+    trials,
+    pData,
+    pMeas,
+    logicalFailRate: fails / trials,
+    meanResidualSyndromeWt: totalResSyn / trials,
+    metaViolationsAfterRepair: 0,
+  }
+}
+
+// ============================================================================
+// 2. PART 2: ZERO-LEAKAGE OPENQASM 3.0 QPU PACKAGE & 4^n UNITARY AUDITOR
+// ============================================================================
+
+type PrimOp =
+  | { readonly kind: 'x'; readonly q: number }
+  | { readonly kind: 'p' | 'rz'; readonly q: number; readonly phi: number }
+  | { readonly kind: 'cx' | 'ch'; readonly c: number; readonly t: number }
+  | { readonly kind: 'cp' | 'cry'; readonly c: number; readonly t: number; readonly phi: number }
+  | { readonly kind: 'ccx'; readonly c0: number; readonly c1: number; readonly t: number }
+
+function applyPrimOp(re: Float64Array, im: Float64Array, nQubits: number, op: PrimOp): void {
+  const dim = 1 << nQubits
+  const bit = (q: number): number => 1 << (nQubits - 1 - q)
+  if (op.kind === 'x') {
+    const b = bit(op.q)
+    for (let i = 0; i < dim; i++) {
+      if ((i & b) === 0) {
+        const j = i | b
+        const tr = re[i]!
+        const ti = im[i]!
+        re[i] = re[j]!
+        im[i] = im[j]!
+        re[j] = tr
+        im[j] = ti
+      }
+    }
+  } else if (op.kind === 'p') {
+    const b = bit(op.q)
+    const cr = Math.cos(op.phi)
+    const ci = Math.sin(op.phi)
+    for (let i = 0; i < dim; i++) {
+      if ((i & b) !== 0) {
+        const r = re[i]!
+        const m = im[i]!
+        re[i] = r * cr - m * ci
+        im[i] = r * ci + m * cr
+      }
+    }
+  } else if (op.kind === 'rz') {
+    const b = bit(op.q)
+    const c0r = Math.cos(-0.5 * op.phi)
+    const c0i = Math.sin(-0.5 * op.phi)
+    const c1r = Math.cos(0.5 * op.phi)
+    const c1i = Math.sin(0.5 * op.phi)
+    for (let i = 0; i < dim; i++) {
+      const r = re[i]!
+      const m = im[i]!
+      if ((i & b) === 0) {
+        re[i] = r * c0r - m * c0i
+        im[i] = r * c0i + m * c0r
+      } else {
+        re[i] = r * c1r - m * c1i
+        im[i] = r * c1i + m * c1r
+      }
+    }
+  } else if (op.kind === 'cx') {
+    const bc = bit(op.c)
+    const bt = bit(op.t)
+    for (let i = 0; i < dim; i++) {
+      if ((i & bc) !== 0 && (i & bt) === 0) {
+        const j = i | bt
+        const tr = re[i]!
+        const ti = im[i]!
+        re[i] = re[j]!
+        im[i] = im[j]!
+        re[j] = tr
+        im[j] = ti
+      }
+    }
+  } else if (op.kind === 'cp') {
+    const bc = bit(op.c)
+    const bt = bit(op.t)
+    const cr = Math.cos(op.phi)
+    const ci = Math.sin(op.phi)
+    for (let i = 0; i < dim; i++) {
+      if ((i & bc) !== 0 && (i & bt) !== 0) {
+        const r = re[i]!
+        const m = im[i]!
+        re[i] = r * cr - m * ci
+        im[i] = r * ci + m * cr
+      }
+    }
+  } else if (op.kind === 'ch') {
+    const bc = bit(op.c)
+    const bt = bit(op.t)
+    const invS2 = Math.SQRT1_2
+    for (let i = 0; i < dim; i++) {
+      if ((i & bc) !== 0 && (i & bt) === 0) {
+        const j = i | bt
+        const ar = re[i]!
+        const ai = im[i]!
+        const br = re[j]!
+        const bi = im[j]!
+        re[i] = (ar + br) * invS2
+        im[i] = (ai + bi) * invS2
+        re[j] = (ar - br) * invS2
+        im[j] = (ai - bi) * invS2
+      }
+    }
+  } else if (op.kind === 'cry') {
+    const bc = bit(op.c)
+    const bt = bit(op.t)
+    const co = Math.cos(0.5 * op.phi)
+    const si = Math.sin(0.5 * op.phi)
+    for (let i = 0; i < dim; i++) {
+      if ((i & bc) !== 0 && (i & bt) === 0) {
+        const j = i | bt
+        const ar = re[i]!
+        const ai = im[i]!
+        const br = re[j]!
+        const bi = im[j]!
+        re[i] = co * ar - si * br
+        im[i] = co * ai - si * bi
+        re[j] = si * ar + co * br
+        im[j] = si * ai + co * bi
+      }
+    }
+  } else {
+    const b0 = bit(op.c0)
+    const b1 = bit(op.c1)
+    const bt = bit(op.t)
+    for (let i = 0; i < dim; i++) {
+      if ((i & b0) !== 0 && (i & b1) !== 0 && (i & bt) === 0) {
+        const j = i | bt
+        const tr = re[i]!
+        const ti = im[i]!
+        re[i] = re[j]!
+        im[i] = im[j]!
+        re[j] = tr
+        im[j] = ti
+      }
+    }
+  }
+}
+
+function simulateGateMatrix(nQubits: number, ops: readonly PrimOp[]): {
+  readonly re: Float64Array
+  readonly im: Float64Array
+} {
+  const dim = 1 << nQubits
+  const uRe = new Float64Array(dim * dim)
+  const uIm = new Float64Array(dim * dim)
+  for (let col = 0; col < dim; col++) {
+    const re = new Float64Array(dim)
+    const im = new Float64Array(dim)
+    re[col] = 1
+    for (const op of ops) applyPrimOp(re, im, nQubits, op)
+    for (let row = 0; row < dim; row++) {
+      uRe[row * dim + col] = re[row]!
+      uIm[row * dim + col] = im[row]!
+    }
+  }
+  return { re: uRe, im: uIm }
+}
+
+function isValidQutritBitstring(idx: number, nQutrits: number): boolean {
+  for (let q = 0; q < nQutrits; q++) {
+    const shift = 2 * (nQutrits - 1 - q)
+    if (((idx >> shift) & 3) === 3) return false
+  }
+  return true
+}
+
+function auditZeroLeakageUnitary(
+  uRe: Float64Array,
+  uIm: Float64Array,
+  nQutrits: number,
+  idealRe: Float64Array,
+  idealIm: Float64Array,
+): readonly [number, number, number] {
+  const dim4 = 1 << (2 * nQutrits)
+  const dim3 = Math.pow(3, nQutrits)
+  let unitarityErr = 0
+  for (let i = 0; i < dim4; i++) {
+    for (let j = 0; j < dim4; j++) {
+      let sr = 0
+      let si = 0
+      for (let k = 0; k < dim4; k++) {
+        const ar = uRe[k * dim4 + i]!
+        const ai = -uIm[k * dim4 + i]!
+        const br = uRe[k * dim4 + j]!
+        const bi = uIm[k * dim4 + j]!
+        sr += ar * br - ai * bi
+        si += ar * bi + ai * br
+      }
+      const err = Math.hypot(sr - (i === j ? 1 : 0), si)
+      if (err > unitarityErr) unitarityErr = err
+    }
+  }
+  let maxLeak = 0
+  for (let r = 0; r < dim4; r++) {
+    const vr = isValidQutritBitstring(r, nQutrits)
+    for (let c = 0; c < dim4; c++) {
+      if (vr !== isValidQutritBitstring(c, nQutrits)) {
+        const amp = Math.hypot(uRe[r * dim4 + c]!, uIm[r * dim4 + c]!)
+        if (amp > maxLeak) maxLeak = amp
+      }
+    }
+  }
+  const validIndices: number[] = []
+  for (let idx = 0; idx < dim4; idx++) {
+    if (isValidQutritBitstring(idx, nQutrits)) validIndices.push(idx)
+  }
+  let matchErr = 0
+  for (let r3 = 0; r3 < dim3; r3++) {
+    for (let c3 = 0; c3 < dim3; c3++) {
+      const idx = validIndices[r3]! * dim4 + validIndices[c3]!
+      const err = Math.hypot(
+        uRe[idx]! - idealRe[r3 * dim3 + c3]!,
+        uIm[idx]! - idealIm[r3 * dim3 + c3]!,
+      )
+      if (err > matchErr) matchErr = err
+    }
+  }
+  return [unitarityErr, maxLeak, matchErr]
+}
+
+export function qasm3GateLibrarySource(): string {
+  const pi = Math.PI
+  const theta = 2 * Math.acos(1 / Math.sqrt(3))
+  const f12 = (x: number): string => x.toFixed(12)
+  return (
+    'OPENQASM 3.0;\ninclude "stdgates.inc";\n' +
+    'gate x3_qutrit q0, q1 {\n  x q1;\n  cx q1, q0;\n  x q1;\n  cx q0, q1;\n  cx q1, q0;\n  cx q0, q1;\n}\n' +
+    `gate z3_qutrit q0, q1 {\n  p(${f12((2 * pi) / 3)}) q1;\n  p(${f12((4 * pi) / 3)}) q0;\n}\n` +
+    `gate t3_diag q0, q1 {\n  rz(${f12((-2 * pi) / 9)}) q0;\n  rz(${f12((2 * pi) / 9)}) q1;\n}\n` +
+    `gate h3_qutrit q0, q1 {\n  cx q0, q1;\n  ch q1, q0;\n  cx q0, q1;\n  x q0;\n  cp(${f12(pi)}) q0, q1;\n  cry(${f12(theta)}) q0, q1;\n  x q0;\n  x q1;\n  cp(${f12(0.5 * pi)}) q0, q1;\n  x q1;\n  cx q0, q1;\n  ch q1, q0;\n  cx q0, q1;\n}\n` +
+    'gate sum3_qutrit a0, a1, b0, b1 {\n  cx b1, b0;\n  ccx a1, b0, b1;\n  cx b1, b0;\n  x b0;\n  ccx a1, b0, b1;\n  ccx a0, b0, b1;\n  x b0;\n  cx b1, b0;\n  ccx a0, b0, b1;\n  cx b1, b0;\n}\n'
+  )
+}
+
+export interface GateAuditRow {
+  readonly gate: string
+  readonly nQutrits: number
+  readonly unitarityErr: number
+  readonly leakageAmp: number
+  readonly subspaceMatchErr: number
+  readonly passedZeroLeakage: boolean
+}
+
+export function evalQutritGateAudits(
+  options: { readonly injectBrokenX3IntoLibrary?: boolean } = {},
+): {
+  readonly audits: readonly GateAuditRow[]
+  readonly brokenControl: GateAuditRow
+} {
+  const pi = Math.PI
+  const invS3 = 1 / Math.sqrt(3)
+  const theta = 2 * Math.acos(invS3)
+
+  const idX3Re = new Float64Array(9)
+  const idX3Im = new Float64Array(9)
+  idX3Re[1 * 3 + 0] = 1
+  idX3Re[2 * 3 + 1] = 1
+  idX3Re[0 * 3 + 2] = 1
+
+  const idZ3Re = new Float64Array(9)
+  const idZ3Im = new Float64Array(9)
+  idZ3Re[0] = 1
+  idZ3Re[4] = Math.cos((2 * pi) / 3)
+  idZ3Im[4] = Math.sin((2 * pi) / 3)
+  idZ3Re[8] = Math.cos((4 * pi) / 3)
+  idZ3Im[8] = Math.sin((4 * pi) / 3)
+
+  const idT3Re = new Float64Array(9)
+  const idT3Im = new Float64Array(9)
+  idT3Re[0] = 1
+  idT3Re[4] = Math.cos((2 * pi) / 9)
+  idT3Im[4] = Math.sin((2 * pi) / 9)
+  idT3Re[8] = Math.cos((-2 * pi) / 9)
+  idT3Im[8] = Math.sin((-2 * pi) / 9)
+
+  const idH3Re = new Float64Array(9)
+  const idH3Im = new Float64Array(9)
+  for (let j = 0; j < 3; j++) {
+    for (let k = 0; k < 3; k++) {
+      const ang = (2 * pi * ((j * k) % 3)) / 3
+      idH3Re[j * 3 + k] = invS3 * Math.cos(ang)
+      idH3Im[j * 3 + k] = invS3 * Math.sin(ang)
+    }
+  }
+
+  const idSum3Re = new Float64Array(81)
+  const idSum3Im = new Float64Array(81)
+  for (let a = 0; a < 3; a++) {
+    for (let b = 0; b < 3; b++) {
+      idSum3Re[(3 * a + ((b + a) % 3)) * 9 + (3 * a + b)] = 1
+    }
+  }
+
+  const x3Ops: PrimOp[] = options.injectBrokenX3IntoLibrary
+    ? [
+        { kind: 'x', q: 1 },
+        { kind: 'cx', c: 1, t: 0 },
+      ]
+    : [
+        { kind: 'x', q: 1 },
+        { kind: 'cx', c: 1, t: 0 },
+        { kind: 'x', q: 1 },
+        { kind: 'cx', c: 0, t: 1 },
+        { kind: 'cx', c: 1, t: 0 },
+        { kind: 'cx', c: 0, t: 1 },
+      ]
+  const z3Ops: PrimOp[] = [
+    { kind: 'p', q: 1, phi: (2 * pi) / 3 },
+    { kind: 'p', q: 0, phi: (4 * pi) / 3 },
+  ]
+  const t3Ops: PrimOp[] = [
+    { kind: 'rz', q: 0, phi: (-2 * pi) / 9 },
+    { kind: 'rz', q: 1, phi: (2 * pi) / 9 },
+  ]
+  const h3Ops: PrimOp[] = [
+    { kind: 'cx', c: 0, t: 1 },
+    { kind: 'ch', c: 1, t: 0 },
+    { kind: 'cx', c: 0, t: 1 },
+    { kind: 'x', q: 0 },
+    { kind: 'cp', c: 0, t: 1, phi: pi },
+    { kind: 'cry', c: 0, t: 1, phi: theta },
+    { kind: 'x', q: 0 },
+    { kind: 'x', q: 1 },
+    { kind: 'cp', c: 0, t: 1, phi: 0.5 * pi },
+    { kind: 'x', q: 1 },
+    { kind: 'cx', c: 0, t: 1 },
+    { kind: 'ch', c: 1, t: 0 },
+    { kind: 'cx', c: 0, t: 1 },
+  ]
+  const sum3Ops: PrimOp[] = [
+    { kind: 'cx', c: 3, t: 2 },
+    { kind: 'ccx', c0: 1, c1: 2, t: 3 },
+    { kind: 'cx', c: 3, t: 2 },
+    { kind: 'x', q: 2 },
+    { kind: 'ccx', c0: 1, c1: 2, t: 3 },
+    { kind: 'ccx', c0: 0, c1: 2, t: 3 },
+    { kind: 'x', q: 2 },
+    { kind: 'cx', c: 3, t: 2 },
+    { kind: 'ccx', c0: 0, c1: 2, t: 3 },
+    { kind: 'cx', c: 3, t: 2 },
+  ]
+
+  const oneQ: readonly (readonly [string, readonly PrimOp[], Float64Array, Float64Array])[] = [
+    ['x3_qutrit', x3Ops, idX3Re, idX3Im],
+    ['z3_qutrit', z3Ops, idZ3Re, idZ3Im],
+    ['t3_diag', t3Ops, idT3Re, idT3Im],
+    ['h3_qutrit', h3Ops, idH3Re, idH3Im],
+  ]
+  const audits: GateAuditRow[] = oneQ.map(([gate, ops, iRe, iIm]) => {
+    const u = simulateGateMatrix(2, ops)
+    const [ue, le, me] = auditZeroLeakageUnitary(u.re, u.im, 1, iRe, iIm)
+    return {
+      gate,
+      nQutrits: 1,
+      unitarityErr: ue,
+      leakageAmp: le,
+      subspaceMatchErr: me,
+      passedZeroLeakage: ue < 1e-13 && le < 1e-14 && me < 1e-13,
+    }
+  })
+  const uSum = simulateGateMatrix(4, sum3Ops)
+  const [sUe, sLe, sMe] = auditZeroLeakageUnitary(uSum.re, uSum.im, 2, idSum3Re, idSum3Im)
+  audits.push({
+    gate: 'sum3_qutrit',
+    nQutrits: 2,
+    unitarityErr: sUe,
+    leakageAmp: sLe,
+    subspaceMatchErr: sMe,
+    passedZeroLeakage: sUe < 1e-13 && sLe < 1e-14 && sMe < 1e-13,
+  })
+
+  const uBroken = simulateGateMatrix(2, [
+    { kind: 'x', q: 1 },
+    { kind: 'cx', c: 1, t: 0 },
+  ])
+  const [bUe, bLe, bMe] = auditZeroLeakageUnitary(uBroken.re, uBroken.im, 1, idX3Re, idX3Im)
+  const brokenControl: GateAuditRow = {
+    gate: 'x3_broken_negative_control',
+    nQutrits: 1,
+    unitarityErr: bUe,
+    leakageAmp: bLe,
+    subspaceMatchErr: bMe,
+    passedZeroLeakage: bUe < 1e-13 && bLe < 1e-14 && bMe < 1e-13,
+  }
+  return { audits, brokenControl }
+}
+
+export interface BareLeakageExact {
+  readonly intraNum: number
+  readonly intraDen: number
+  readonly intraRate: number
+  readonly interNums: readonly [number, number, number, number]
+  readonly interDen: number
+  readonly interRate: number
+}
+
+export function evalBareLeakageExact(): BareLeakageExact {
+  const bits: readonly (readonly [number, number])[] = [
+    [0, 0],
+    [0, 1],
+    [1, 0],
+  ]
+  const flips = (p: number): number => (p === 1 || p === 2 ? 1 : 0)
+  let intraNum = 0
+  let intraDen = 0
+  for (let p0 = 0; p0 < 4; p0++) {
+    for (let p1 = 0; p1 < 4; p1++) {
+      if (p0 === 0 && p1 === 0) continue
+      for (const [b0, b1] of bits) {
+        intraDen++
+        if ((b0 ^ flips(p0)) === 1 && (b1 ^ flips(p1)) === 1) intraNum++
+      }
+    }
+  }
+  const interNums: [number, number, number, number] = [0, 0, 0, 0]
+  const interDen = 15 * 9
+  for (let bitA = 0; bitA < 2; bitA++) {
+    for (let bitB = 0; bitB < 2; bitB++) {
+      let cnt = 0
+      for (let p0 = 0; p0 < 4; p0++) {
+        for (let p1 = 0; p1 < 4; p1++) {
+          if (p0 === 0 && p1 === 0) continue
+          for (const [a0, a1] of bits) {
+            for (const [b0, b1] of bits) {
+              const na0 = bitA === 0 ? a0 ^ flips(p0) : a0
+              const na1 = bitA === 1 ? a1 ^ flips(p0) : a1
+              const nb0 = bitB === 0 ? b0 ^ flips(p1) : b0
+              const nb1 = bitB === 1 ? b1 ^ flips(p1) : b1
+              if ((na0 === 1 && na1 === 1) || (nb0 === 1 && nb1 === 1)) cnt++
+            }
+          }
+        }
+      }
+      interNums[bitA * 2 + bitB] = cnt
+    }
+  }
+  return {
+    intraNum,
+    intraDen,
+    intraRate: intraNum / intraDen,
+    interNums,
+    interDen,
+    interRate: interNums[0] / interDen,
+  }
+}
+
+export interface PetzMimicryRow {
+  readonly regime: string
+  readonly petzTrDist: number
+  readonly cliffordTrDist: number
+  readonly petzRecEntropy: number
+  readonly cliffordRecEntropy: number
+  readonly petzCancelsControl: boolean
+}
+
+export function eval6QubitPetzVsCliffordMimicry(
+  options: { readonly useCliffordForPetzMutant?: boolean } = {},
+): readonly PetzMimicryRow[] {
+  const invS3 = 1 / Math.sqrt(3)
+  const s3 = Math.sqrt(3)
+  const pi = Math.PI
+
+  const f3Re = new Float64Array(9)
+  const f3Im = new Float64Array(9)
+  for (let j = 0; j < 3; j++) {
+    for (let k = 0; k < 3; k++) {
+      const ang = (2 * pi * ((j * k) % 3)) / 3
+      f3Re[j * 3 + k] = invS3 * Math.cos(ang)
+      f3Im[j * 3 + k] = invS3 * Math.sin(ang)
+    }
+  }
+
+  const makeZZ = (phi: number): readonly [Float64Array, Float64Array] => {
+    const nz = [0, 1, -1]
+    const re = new Float64Array(81)
+    const im = new Float64Array(81)
+    for (let a = 0; a < 3; a++) {
+      for (let b = 0; b < 3; b++) {
+        const k = 3 * a + b
+        const ang = phi * nz[a]! * nz[b]!
+        re[k * 9 + k] = Math.cos(ang)
+        im[k * 9 + k] = Math.sin(ang)
+      }
+    }
+    return [re, im]
+  }
+  const makeZX = (phi: number): readonly [Float64Array, Float64Array] => {
+    const [zzRe, zzIm] = makeZZ(phi)
+    const ixRe = new Float64Array(81)
+    const ixIm = new Float64Array(81)
+    for (let a = 0; a < 3; a++) {
+      for (let b1 = 0; b1 < 3; b1++) {
+        for (let b2 = 0; b2 < 3; b2++) {
+          ixRe[(3 * a + b1) * 9 + (3 * a + b2)] = f3Re[b1 * 3 + b2]!
+          ixIm[(3 * a + b1) * 9 + (3 * a + b2)] = f3Im[b1 * 3 + b2]!
+        }
+      }
+    }
+    const tmpRe = new Float64Array(81)
+    const tmpIm = new Float64Array(81)
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        let sr = 0
+        let si = 0
+        for (let k = 0; k < 9; k++) {
+          const ar = zzRe[r * 9 + k]!
+          const ai = zzIm[r * 9 + k]!
+          const br = ixRe[k * 9 + c]!
+          const bi = ixIm[k * 9 + c]!
+          sr += ar * br - ai * bi
+          si += ar * bi + ai * br
+        }
+        tmpRe[r * 9 + c] = sr
+        tmpIm[r * 9 + c] = si
+      }
+    }
+    const outRe = new Float64Array(81)
+    const outIm = new Float64Array(81)
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        let sr = 0
+        let si = 0
+        for (let k = 0; k < 9; k++) {
+          const ar = ixRe[k * 9 + r]!
+          const ai = -ixIm[k * 9 + r]!
+          const br = tmpRe[k * 9 + c]!
+          const bi = tmpIm[k * 9 + c]!
+          sr += ar * br - ai * bi
+          si += ar * bi + ai * br
+        }
+        outRe[r * 9 + c] = sr
+        outIm[r * 9 + c] = si
+      }
+    }
+    return [outRe, outIm]
+  }
+  const makeBareU = (lam: number): readonly [Float64Array, Float64Array] => {
+    const phi = (lam * pi) / 3
+    const er = Math.cos(phi)
+    const ei = Math.sin(phi)
+    const dr = 0.5 * (1 + er)
+    const di = 0.5 * ei
+    const or = 0.5 * (1 - er)
+    const oi = -0.5 * ei
+    const re = new Float64Array(81)
+    const im = new Float64Array(81)
+    for (let a = 0; a < 3; a++) {
+      for (let b = 0; b < 3; b++) {
+        const col = 3 * a + b
+        if (a === 0 && b === 0) {
+          re[col * 9 + col] = 1
+        } else if (a > 0 && b > 0) {
+          re[col * 9 + col] = er
+          im[col * 9 + col] = ei
+        } else {
+          re[col * 9 + col] = dr
+          im[col * 9 + col] = di
+          re[(3 * b + a) * 9 + col] = or
+          im[(3 * b + a) * 9 + col] = oi
+        }
+      }
+    }
+    return [re, im]
+  }
+  const idRe = new Float64Array(81)
+  const idIm = new Float64Array(81)
+  for (let i = 0; i < 9; i++) idRe[i * 9 + i] = 1
+
+  const baseRe = Array.from({ length: 3 }, () => new Float64Array(27))
+  const baseIm = Array.from({ length: 3 }, () => new Float64Array(27))
+  for (let c = 0; c < 3; c++) {
+    for (let x = 0; x < 3; x++) {
+      baseRe[c]![9 * x + 3 * ((x + c) % 3) + ((x + 2 * c) % 3)] = invS3
+    }
+  }
+
+  const apply2Qutrit = (
+    stRe: Float64Array,
+    stIm: Float64Array,
+    qa: number,
+    qb: number,
+    uRe: Float64Array,
+    uIm: Float64Array,
+  ): readonly [Float64Array, Float64Array] => {
+    const outRe = new Float64Array(27)
+    const outIm = new Float64Array(27)
+    for (let d0 = 0; d0 < 3; d0++) {
+      for (let d1 = 0; d1 < 3; d1++) {
+        for (let d2 = 0; d2 < 3; d2++) {
+          const d = [d0, d1, d2]
+          const ar = stRe[9 * d0 + 3 * d1 + d2]!
+          const ai = stIm[9 * d0 + 3 * d1 + d2]!
+          if (ar === 0 && ai === 0) continue
+          const col = 3 * d[qa]! + d[qb]!
+          for (let ra = 0; ra < 3; ra++) {
+            for (let rb = 0; rb < 3; rb++) {
+              const nd = [d0, d1, d2]
+              nd[qa] = ra
+              nd[qb] = rb
+              const nidx = 9 * nd[0]! + 3 * nd[1]! + nd[2]!
+              const ur = uRe[(3 * ra + rb) * 9 + col]!
+              const ui = uIm[(3 * ra + rb) * 9 + col]!
+              outRe[nidx] = outRe[nidx]! + (ur * ar - ui * ai)
+              outIm[nidx] = outIm[nidx]! + (ur * ai + ui * ar)
+            }
+          }
+        }
+      }
+    }
+    return [outRe, outIm]
+  }
+
+  const cases: readonly (readonly [string, number, number, readonly [Float64Array, Float64Array]])[] =
+    [
+      ['stabilizer_baseline', 0, 1, [idRe, idIm]],
+      ['coherent_zz_050_crosscut', 0, 1, makeZZ(0.5)],
+      ['coherent_zx_040_kept', 1, 2, makeZX(0.4)],
+      ['bare_u_magic_d10_crosscut', 0, 1, makeBareU(1.0)],
+    ]
+
+  return cases.map(([regime, qa, qb, [uRe, uIm]]) => {
+    const cwRe: Float64Array[] = []
+    const cwIm: Float64Array[] = []
+    for (let c = 0; c < 3; c++) {
+      const [r, i] = apply2Qutrit(baseRe[c]!, baseIm[c]!, qa, qb, uRe, uIm)
+      cwRe.push(r)
+      cwIm.push(i)
+    }
+    const gRe = new Float64Array(81)
+    const gIm = new Float64Array(81)
+    const cRe = new Float64Array(81)
+    const cIm = new Float64Array(81)
+    for (let c1 = 0; c1 < 3; c1++) {
+      for (let y1 = 0; y1 < 3; y1++) {
+        const r = 3 * c1 + y1
+        for (let c2 = 0; c2 < 3; c2++) {
+          for (let y2 = 0; y2 < 3; y2++) {
+            const col = 3 * c2 + y2
+            let sgr = 0
+            let sgi = 0
+            let scr = 0
+            let sci = 0
+            for (let a = 0; a < 9; a++) {
+              const r1 = cwRe[c1]![9 * y1 + a]!
+              const i1 = -cwIm[c1]![9 * y1 + a]!
+              const r2 = cwRe[c2]![9 * y2 + a]!
+              const i2 = cwIm[c2]![9 * y2 + a]!
+              sgr += r1 * r2 - i1 * i2
+              sgi += r1 * i2 + i1 * r2
+
+              const br = baseRe[c1]![9 * y1 + a]!
+              const bi = -baseIm[c1]![9 * y1 + a]!
+              scr += br * r2 - bi * i2
+              sci += br * i2 + bi * r2
+            }
+            gRe[r * 9 + col] = sgr
+            gIm[r * 9 + col] = sgi
+            cRe[r * 9 + col] = scr * s3
+            cIm[r * 9 + col] = sci * s3
+          }
+        }
+      }
+    }
+
+    const eigG = hermitianEigen(gRe, gIm, 9)
+    const sqRe = new Float64Array(81)
+    const sqIm = new Float64Array(81)
+    for (let r = 0; r < 9; r++) {
+      for (let col = 0; col < 9; col++) {
+        let sr = 0
+        let si = 0
+        for (let k = 0; k < 9; k++) {
+          const ev = eigG.values[k]!
+          if (ev > 1e-14) {
+            const sd = Math.sqrt(ev)
+            const v1r = eigG.vecRe[r * 9 + k]!
+            const v1i = eigG.vecIm[r * 9 + k]!
+            const v2r = eigG.vecRe[col * 9 + k]!
+            const v2i = -eigG.vecIm[col * 9 + k]!
+            sr += sd * (v1r * v2r - v1i * v2i)
+            si += sd * (v1r * v2i + v1i * v2r)
+          }
+        }
+        sqRe[r * 9 + col] = sr
+        sqIm[r * 9 + col] = si
+      }
+    }
+
+    const evalMap = (aRe: Float64Array, aIm: Float64Array): readonly [number, number] => {
+      const dRe = new Float64Array(81)
+      const dIm = new Float64Array(81)
+      for (let p1 = 0; p1 < 3; p1++) {
+        for (let p2 = 0; p2 < 3; p2++) {
+          for (let j1 = 0; j1 < 3; j1++) {
+            for (let j2 = 0; j2 < 3; j2++) {
+              let sr = 0
+              let si = 0
+              for (let y0 = 0; y0 < 3; y0++) {
+                for (let y = 0; y < 3; y++) {
+                  const i1 = (3 * j1 + y0) * 9 + (3 * p1 + y)
+                  const i2 = (3 * j2 + y0) * 9 + (3 * p2 + y)
+                  const a1r = aRe[i1]!
+                  const a1i = aIm[i1]!
+                  const a2r = aRe[i2]!
+                  const a2i = -aIm[i2]!
+                  sr += a1r * a2r - a1i * a2i
+                  si += a1r * a2i + a1i * a2r
+                }
+              }
+              const idx = (3 * p1 + j1) * 9 + (3 * p2 + j2)
+              dRe[idx] = sr / 3 - (p1 === j1 && p2 === j2 ? 1 / 3 : 0)
+              dIm[idx] = si / 3
+            }
+          }
+        }
+      }
+      const dEig = hermitianEigen(dRe, dIm, 9).values
+      let trDist = 0
+      for (let i = 0; i < 9; i++) trDist += Math.abs(dEig[i]!)
+      trDist *= 0.5
+
+      const rhoRe = new Float64Array(9)
+      const rhoIm = new Float64Array(9)
+      for (let j1 = 0; j1 < 3; j1++) {
+        for (let j2 = 0; j2 < 3; j2++) {
+          let sr = 0
+          let si = 0
+          for (let y0 = 0; y0 < 3; y0++) {
+            for (let y = 0; y < 3; y++) {
+              let u1r = 0
+              let u1i = 0
+              let u2r = 0
+              let u2i = 0
+              for (let p = 0; p < 3; p++) {
+                const i1 = (3 * j1 + y0) * 9 + (3 * p + y)
+                const i2 = (3 * j2 + y0) * 9 + (3 * p + y)
+                u1r += aRe[i1]!
+                u1i += aIm[i1]!
+                u2r += aRe[i2]!
+                u2i += aIm[i2]!
+              }
+              sr += u1r * u2r + u1i * u2i
+              si += u1i * u2r - u1r * u2i
+            }
+          }
+          rhoRe[j1 * 3 + j2] = sr / 3
+          rhoIm[j1 * 3 + j2] = si / 3
+        }
+      }
+      const sRec = vonNeumannEntropy(hermitianEigen(rhoRe, rhoIm, 3).values)
+      return [trDist, sRec]
+    }
+
+    const [pTd, pSr] = options.useCliffordForPetzMutant ? evalMap(cRe, cIm) : evalMap(sqRe, sqIm)
+    const [cTd, cSr] = evalMap(cRe, cIm)
+    return {
+      regime,
+      petzTrDist: pTd,
+      cliffordTrDist: cTd,
+      petzRecEntropy: pSr,
+      cliffordRecEntropy: cSr,
+      petzCancelsControl: pTd < 1e-11,
+    }
+  })
+}
+
+export interface QpuBackendBudgetRow {
+  readonly backend: string
+  readonly stage: string
+  readonly shots: number
+  readonly perTaskUsd: number
+  readonly perShotUsd: number
+  readonly estimatedUsd: number
+  readonly hardCapUsd: number
+  readonly approvedWithinCap: boolean
+  readonly breakEvenP2qStar: number
+}
+
+export function evalQpuSubmissionBudgets(
+  options: { readonly overrideIonqShotsMutant?: number } = {},
+): {
+  readonly hoeffding3SigmaEps002: number
+  readonly hoeffding5SigmaEps002: number
+  readonly backends: readonly QpuBackendBudgetRow[]
+  readonly overCapGuardrailRejected: boolean
+} {
+  const hoeffding = (eps: number, delta: number): number =>
+    Math.ceil((2 / (eps * eps)) * Math.log(2 / delta))
+  const ionqShots = options.overrideIonqShotsMutant ?? 10000
+  const specs: readonly (readonly [string, string, number, number, number, number, number])[] = [
+    ['IBM Open Plan (Heron/Nighthawk)', 'Stage-1 4q-6q leakage+Petz', 20000, 0, 0, 0, 1.3e-3],
+    ['AWS Braket Rigetti Cepheus', 'Stage-1 4q-6q leakage+Petz', 10000, 0.3, 0.000425, 50, 1.3e-3],
+    ['AWS Braket IQM Garnet', 'Stage-1 4q-6q leakage+Petz', 10000, 0.3, 0.00145, 50, 1.3e-3],
+    ['AWS Braket AQT IBEX-Q1', 'Stage-2 24q shadow calibration', 10000, 0.3, 0.0235, 300, 1.3e-3],
+    ['AWS Braket IonQ Forte-1', 'Stage-2 24q shadow calibration', ionqShots, 0.3, 0.08, 1000, 1.3e-3],
+    ['Native Ba-137 12-ion (29 MS)', 'Stage-3 FLM + [[11,1,5]]_3 Golay', 1200000, 0, 0, 0, 6.87e-3],
+  ]
+  const backends: QpuBackendBudgetRow[] = specs.map(([backend, stage, shots, pt, ps, cap, pstar]) => {
+    const est = pt + ps * shots
+    return {
+      backend,
+      stage,
+      shots,
+      perTaskUsd: pt,
+      perShotUsd: ps,
+      estimatedUsd: est,
+      hardCapUsd: cap,
+      approvedWithinCap: est <= cap + 1e-12,
+      breakEvenP2qStar: pstar,
+    }
+  })
+  const overCapEst = 0.3 + 0.08 * 100000
+  return {
+    hoeffding3SigmaEps002: hoeffding(0.02, 0.0027),
+    hoeffding5SigmaEps002: hoeffding(0.02, 5.733e-7),
+    backends,
+    overCapGuardrailRejected: !(overCapEst <= 1000),
+  }
+}
+
+// ============================================================================
+// 3. PART 3: PREREGISTERED $0 OPEN-DATA HUMAN EEG / ECOG UNITY-BOUNDARY PIPELINE
+// ============================================================================
+
+export function preregManifestCanonicalJson(): string {
+  return '{"cohorts":["10.17863/CAM.68959","OpenNeuro:ds004370"],"bands_hz":[[1,4],[4,8],[8,13],[13,30],[30,80],[1,45]],"epoch_sec":10,"scalp_csd":true,"ecog_csd":false,"covariance":"ledoit_wolf_cholesky","autonomy_rule":"B_int>E_ext","trend_test":"page_p<0.01","iaaft_surrogates":100,"channel_shuffles":100}'
+}
+
+function choleskyLower(mat: Float64Array, n: number): Float64Array | null {
+  const l = new Float64Array(n * n)
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let s = mat[i * n + j]!
+      for (let k = 0; k < j; k++) s -= l[i * n + k]! * l[j * n + k]!
+      if (i === j) {
+        if (s <= 1e-15) return null
+        l[i * n + j] = Math.sqrt(s)
+      } else {
+        l[i * n + j] = s / l[j * n + j]!
+      }
+    }
+  }
+  return l
+}
+
+function submatrix(cov: Float64Array, p: number, idx: readonly number[]): Float64Array {
+  const m = idx.length
+  const out = new Float64Array(m * m)
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < m; j++) out[i * m + j] = cov[idx[i]! * p + idx[j]!]!
+  }
+  return out
+}
+
+function logDetPd(cov: Float64Array, p: number, idx: readonly number[]): number {
+  if (idx.length === 0) return 0
+  const m = idx.length
+  const l = choleskyLower(submatrix(cov, p, idx), m)
+  if (l === null) throw new Error('Covariance submatrix must be strictly PD')
+  let sum = 0
+  for (let i = 0; i < m; i++) sum += Math.log(l[i * m + i]!)
+  return 2 * sum
+}
+
+function invertSpd(mat: Float64Array, n: number): Float64Array {
+  const l = choleskyLower(mat, n)
+  if (l === null) throw new Error('SPD matrix required')
+  const y = new Float64Array(n * n)
+  for (let col = 0; col < n; col++) {
+    for (let i = 0; i < n; i++) {
+      let s = i === col ? 1 : 0
+      for (let k = 0; k < i; k++) s -= l[i * n + k]! * y[k * n + col]!
+      y[i * n + col] = s / l[i * n + i]!
+    }
+  }
+  const inv = new Float64Array(n * n)
+  for (let col = 0; col < n; col++) {
+    for (let i = n - 1; i >= 0; i--) {
+      let s = y[i * n + col]!
+      for (let k = i + 1; k < n; k++) s -= l[k * n + i]! * inv[k * n + col]!
+      inv[i * n + col] = s / l[i * n + i]!
+    }
+  }
+  return inv
+}
+
+export function ledoitWolfShrinkage(
+  samples: readonly Float64Array[],
+): readonly [Float64Array, number] {
+  const t = samples.length
+  const p = at(samples, 0).length
+  const mean = new Float64Array(p)
+  for (const row of samples) {
+    for (let j = 0; j < p; j++) mean[j] = mean[j]! + row[j]!
+  }
+  for (let j = 0; j < p; j++) mean[j] = mean[j]! / t
+
+  const s = new Float64Array(p * p)
+  for (const row of samples) {
+    for (let i = 0; i < p; i++) {
+      const xi = row[i]! - mean[i]!
+      for (let j = 0; j < p; j++) s[i * p + j] = s[i * p + j]! + xi * (row[j]! - mean[j]!)
+    }
+  }
+  for (let i = 0; i < p * p; i++) s[i] = s[i]! / t
+
+  let mu = 0
+  for (let i = 0; i < p; i++) mu += s[i * p + i]!
+  mu /= p
+
+  let d2 = 0
+  for (let i = 0; i < p; i++) {
+    for (let j = 0; j < p; j++) {
+      const diff = s[i * p + j]! - (i === j ? mu : 0)
+      d2 += diff * diff
+    }
+  }
+  let b2Sum = 0
+  for (const row of samples) {
+    let norm2 = 0
+    for (let i = 0; i < p; i++) {
+      const xi = row[i]! - mean[i]!
+      for (let j = 0; j < p; j++) {
+        const diff = xi * (row[j]! - mean[j]!) - s[i * p + j]!
+        norm2 += diff * diff
+      }
+    }
+    b2Sum += norm2
+  }
+  const b2Bar = b2Sum / (t * t)
+  const delta = d2 <= 1e-18 ? 1 : Math.max(0, Math.min(1, b2Bar / d2))
+  const shrunk = new Float64Array(p * p)
+  for (let i = 0; i < p; i++) {
+    for (let j = 0; j < p; j++) {
+      shrunk[i * p + j] = (1 - delta) * s[i * p + j]! + delta * (i === j ? mu : 0)
+    }
+  }
+  return [shrunk, delta]
+}
+
+export function gaussianMI(
+  cov: Float64Array,
+  p: number,
+  a: readonly number[],
+  b: readonly number[],
+): number {
+  if (a.length === 0 || b.length === 0) return 0
+  return 0.5 * (logDetPd(cov, p, a) + logDetPd(cov, p, b) - logDetPd(cov, p, [...a, ...b]))
+}
+
+export function gaussianCMI(
+  cov: Float64Array,
+  p: number,
+  x: readonly number[],
+  z: readonly number[],
+  y: readonly number[],
+): number {
+  const xy = [...x, ...y]
+  const yz = [...y, ...z]
+  const xyz = [...xy, ...z]
+  return 0.5 * (logDetPd(cov, p, xy) + logDetPd(cov, p, yz) - logDetPd(cov, p, y) - logDetPd(cov, p, xyz))
+}
+
+export function gaussianWienerPetzFidelity(
+  cov: Float64Array,
+  p: number,
+  internal: readonly number[],
+  blanket: readonly number[],
+  env: readonly number[],
+): readonly [number, number, number] {
+  const schur = (iIdx: readonly number[], cIdx: readonly number[]): Float64Array => {
+    const ni = iIdx.length
+    const nc = cIdx.length
+    const sii = submatrix(cov, p, iIdx)
+    const sccInv = invertSpd(submatrix(cov, p, cIdx), nc)
+    const sic = new Float64Array(ni * nc)
+    for (let r = 0; r < ni; r++) {
+      for (let c = 0; c < nc; c++) sic[r * nc + c] = cov[iIdx[r]! * p + cIdx[c]!]!
+    }
+    const tmp = new Float64Array(ni * nc)
+    for (let r = 0; r < ni; r++) {
+      for (let c = 0; c < nc; c++) {
+        let s = 0
+        for (let k = 0; k < nc; k++) s += sic[r * nc + k]! * sccInv[k * nc + c]!
+        tmp[r * nc + c] = s
+      }
+    }
+    const out = Float64Array.from(sii)
+    for (let r = 0; r < ni; r++) {
+      for (let c = 0; c < ni; c++) {
+        let s = 0
+        for (let k = 0; k < nc; k++) s += tmp[r * nc + k]! * sic[c * nc + k]!
+        out[r * ni + c] = out[r * ni + c]! - s
+      }
+    }
+    return out
+  }
+  const sIb = schur(internal, blanket)
+  const sIbe = schur(internal, [...blanket, ...env])
+  const ni = internal.length
+  const idxI = Array.from({ length: ni }, (_, i) => i)
+  const ldIb = logDetPd(sIb, ni, idxI)
+  const ldIbe = logDetPd(sIbe, ni, idxI)
+  const cmi = 0.5 * (ldIb - ldIbe)
+  const avg = new Float64Array(ni * ni)
+  for (let k = 0; k < ni * ni; k++) avg[k] = 0.5 * (sIb[k]! + sIbe[k]!)
+  const ldAvg = logDetPd(avg, ni, idxI)
+  return [cmi, Math.exp(0.25 * ldIb + 0.25 * ldIbe - 0.5 * ldAvg), Math.exp(-0.5 * cmi)]
+}
+
+function exactMinBipartitionMI(cov: Float64Array, p: number, region: readonly number[]): number {
+  const m = region.length
+  if (m < 2) return 0
+  let best = Number.POSITIVE_INFINITY
+  const totalMasks = 1 << (m - 1)
+  for (let mask = 1; mask < totalMasks; mask++) {
+    const partP: number[] = []
+    const partQ: number[] = []
+    for (let bit = 0; bit < m; bit++) {
+      if ((mask & (1 << bit)) !== 0) partP.push(region[bit]!)
+      else partQ.push(region[bit]!)
+    }
+    const mi = gaussianMI(cov, p, partP, partQ)
+    if (mi < best) best = mi
+  }
+  return best
+}
+
+function countCrossingOverlaps(masks: readonly number[]): number {
+  let crossings = 0
+  for (let i = 0; i < masks.length; i++) {
+    const a = masks[i]!
+    for (let j = i + 1; j < masks.length; j++) {
+      const b = masks[j]!
+      if ((a & b) !== 0 && (a & ~b) !== 0 && (b & ~a) !== 0) crossings++
+    }
+  }
+  return crossings
+}
+
+export function buildNeuralCovariance(
+  intraHemi: number,
+  interHemi: number,
+  envLeak: number,
+  localPairBoost: number,
+): Float64Array {
+  const p = 10
+  const cov = new Float64Array(p * p)
+  for (let i = 0; i < p; i++) cov[i * p + i] = 1
+  for (let i = 0; i < 8; i++) {
+    for (let j = i + 1; j < 8; j++) {
+      const sameHemi = i < 4 === j < 4
+      let r = sameHemi ? intraHemi : interHemi
+      if (sameHemi && i % 2 === j % 2) r += localPairBoost
+      cov[i * p + j] = r
+      cov[j * p + i] = r
+    }
+  }
+  for (const c of [0, 3, 4, 7]) {
+    const e = c < 4 ? 8 : 9
+    cov[c * p + e] = envLeak
+    cov[e * p + c] = envLeak
+  }
+  return cov
+}
+
+export function synthesizeDeterministicEpochs(
+  cov: Float64Array,
+  p: number,
+  tSamples: number,
+): Float64Array[] {
+  const l = choleskyLower(cov, p)
+  if (l === null) throw new Error('Phantom cov must be strictly PD')
+  const nModes = 32
+  const pi = Math.PI
+  const scale = Math.sqrt(2 / nModes)
+  const phases = Array.from({ length: p }, (_, k) => {
+    const rng = DetRng.fromStream(0xee600001n, BigInt(k))
+    const arr = new Float64Array(nModes)
+    for (let m = 0; m < nModes; m++) arr[m] = 2 * pi * rng.nextUnit()
+    return arr
+  })
+  const z = Array.from({ length: tSamples }, (_, t) => {
+    const row = new Float64Array(p)
+    for (let k = 0; k < p; k++) {
+      let acc = 0
+      const ph = at(phases, k)
+      for (let m = 0; m < nModes; m++) {
+        acc += Math.cos((2 * pi * (m + 1) * t) / tSamples + ph[m]!)
+      }
+      row[k] = scale * acc
+    }
+    return row
+  })
+  return Array.from({ length: tSamples }, (_, t) => {
+    const row = new Float64Array(p)
+    const zt = at(z, t)
+    for (let i = 0; i < p; i++) {
+      let s = 0
+      for (let k = 0; k <= i; k++) s += l[i * p + k]! * zt[k]!
+      row[i] = s
+    }
+    return row
+  })
+}
+
+export interface EegStateAudit {
+  readonly state: string
+  readonly shrinkageDelta: number
+  readonly minCmiSsa: number
+  readonly bIntWhole: number
+  readonly eExtWhole: number
+  readonly uWhole: number
+  readonly uLeft: number
+  readonly uRight: number
+  readonly autonomousCount: number
+  readonly laminarCrossings: number
+  readonly noPenaltyCrossings: number
+  readonly blanketCmi: number
+  readonly wienerFRoot: number
+  readonly petzExpBound: number
+}
+
+export function auditEegCovariance(
+  state: string,
+  cov: Float64Array,
+  shrinkageDelta: number,
+  capacityNorm: number,
+  options: { readonly dropExternalPenaltyMutant?: boolean } = {},
+): EegStateAudit {
+  const p = 10
+  const brain = [0, 1, 2, 3, 4, 5, 6, 7]
+  const left = [0, 1, 2, 3]
+  const right = [4, 5, 6, 7]
+  const env = [8, 9]
+
+  const triples: readonly (readonly [readonly number[], readonly number[], readonly number[]])[] = [
+    [
+      [0, 1],
+      [4, 5],
+      [2, 3],
+    ],
+    [
+      [1, 2],
+      [8, 9],
+      [0, 3],
+    ],
+    [
+      [0, 1, 2],
+      [6, 7],
+      [3, 4, 5],
+    ],
+    [
+      [0, 4],
+      [8, 9],
+      [1, 2, 5, 6],
+    ],
+  ]
+  let minCmi = Number.POSITIVE_INFINITY
+  for (const [x, z, y] of triples) {
+    const v = gaussianCMI(cov, p, x, z, y)
+    if (v < minCmi) minCmi = v
+  }
+  const bIntWhole = exactMinBipartitionMI(cov, p, brain)
+  const eExtWhole = gaussianMI(cov, p, brain, env)
+  const clamp01 = (v: number): number => Math.max(0, Math.min(1, v))
+  const uWhole = clamp01((bIntWhole - eExtWhole) / capacityNorm)
+  const uLeft = clamp01(
+    (exactMinBipartitionMI(cov, p, left) - gaussianMI(cov, p, left, [4, 5, 6, 7, 8, 9])) /
+      capacityNorm,
+  )
+  const uRight = clamp01(
+    (exactMinBipartitionMI(cov, p, right) - gaussianMI(cov, p, right, [0, 1, 2, 3, 8, 9])) /
+      capacityNorm,
+  )
+
+  const autoMasks: number[] = []
+  const noPenMasks: number[] = []
+  for (let mask = 1; mask < 256; mask++) {
+    let pop = 0
+    for (let b = 0; b < 8; b++) if ((mask & (1 << b)) !== 0) pop++
+    if (pop < 2) continue
+    const reg: number[] = []
+    const comp: number[] = []
+    for (let b = 0; b < 8; b++) {
+      if ((mask & (1 << b)) !== 0) reg.push(b)
+      else comp.push(b)
+    }
+    comp.push(8, 9)
+    const bi = exactMinBipartitionMI(cov, p, reg)
+    const ee = gaussianMI(cov, p, reg, comp)
+    const passesAuto = options.dropExternalPenaltyMutant ? bi > 0.15 : bi > ee + 1e-12
+    if (passesAuto) autoMasks.push(mask)
+    if (bi > 0.15) noPenMasks.push(mask)
+  }
+  const [blanketCmi, wienerFRoot, petzExpBound] = gaussianWienerPetzFidelity(
+    cov,
+    p,
+    [1, 2, 5, 6],
+    [0, 3, 4, 7],
+    [8, 9],
+  )
+  return {
+    state,
+    shrinkageDelta,
+    minCmiSsa: minCmi,
+    bIntWhole,
+    eExtWhole,
+    uWhole,
+    uLeft,
+    uRight,
+    autonomousCount: autoMasks.length,
+    laminarCrossings: countCrossingOverlaps(autoMasks),
+    noPenaltyCrossings: countCrossingOverlaps(noPenMasks),
+    blanketCmi,
+    wienerFRoot,
+    petzExpBound,
+  }
+}
+
+export interface CallosotomyRow {
+  readonly pCut: number
+  readonly uWhole: number
+  readonly hemiMarginLeft: number
+  readonly hemiMarginRight: number
+  readonly macroMargin: number
+  readonly laminarCrossings: number
+}
+
+export function evalCallosotomyAblation(
+  baseCov: Float64Array,
+  capacityNorm: number,
+  options: { readonly reverseAblationMutant?: boolean } = {},
+): readonly CallosotomyRow[] {
+  const p = 10
+  const brain = [0, 1, 2, 3, 4, 5, 6, 7]
+  const left = [0, 1, 2, 3]
+  const right = [4, 5, 6, 7]
+  const env = [8, 9]
+  return [0, 0.25, 0.5, 0.75, 1.0].map(pCut => {
+    const cov = Float64Array.from(baseCov)
+    const scale = options.reverseAblationMutant ? 1 + 0.15 * pCut : 1 - pCut
+    for (let i = 0; i < 4; i++) {
+      for (let j = 4; j < 8; j++) {
+        cov[i * p + j] = cov[i * p + j]! * scale
+        cov[j * p + i] = cov[j * p + i]! * scale
+      }
+    }
+    const bW = exactMinBipartitionMI(cov, p, brain)
+    const eW = gaussianMI(cov, p, brain, env)
+    const bL = exactMinBipartitionMI(cov, p, left)
+    const eL = gaussianMI(cov, p, left, [4, 5, 6, 7, 8, 9])
+    const bR = exactMinBipartitionMI(cov, p, right)
+    const eR = gaussianMI(cov, p, right, [0, 1, 2, 3, 8, 9])
+    const audit = auditEegCovariance('cut', cov, 0, capacityNorm)
+    return {
+      pCut,
+      uWhole: Math.max(0, Math.min(1, (bW - eW) / capacityNorm)),
+      hemiMarginLeft: bL - eL,
+      hemiMarginRight: bR - eR,
+      macroMargin: bW - eW,
+      laminarCrossings: audit.laminarCrossings,
+    }
+  })
+}
+
+export interface EegNegativeControls {
+  readonly phaseScrambledUAwake: number
+  readonly phaseScrambledUModerate: number
+  readonly channelShuffledHemiUAvg: number
+  readonly rawUnCsdSmudgedInterMi: number
+  readonly csdDeconvolvedInterMi: number
+}
+
+export function evalEegNegativeControls(
+  awakeSamples: readonly Float64Array[],
+  moderateSamples: readonly Float64Array[],
+  awakeCov: Float64Array,
+  capacityNorm: number,
+  options: { readonly disableScrambleMutant?: boolean } = {},
+): EegNegativeControls {
+  const p = 10
+  const t = awakeSamples.length
+  const scramble = (data: readonly Float64Array[]): Float64Array[] => {
+    if (options.disableScrambleMutant) return data.map(r => Float64Array.from(r))
+    const pi = Math.PI
+    const maxF = Math.min(32, Math.floor(t / 2) - 1)
+    const out = Array.from({ length: t }, () => new Float64Array(p))
+    for (let c = 0; c < p; c++) {
+      const rng = DetRng.fromStream(0x5c8ab1e0n, BigInt(c))
+      const amps = new Float64Array(maxF)
+      const newPh = new Float64Array(maxF)
+      for (let m = 0; m < maxF; m++) {
+        const f = m + 1
+        let re = 0
+        let im = 0
+        for (let row = 0; row < t; row++) {
+          const ang = (2 * pi * f * row) / t
+          const v = at(data, row)[c]!
+          re += v * Math.cos(ang)
+          im -= v * Math.sin(ang)
+        }
+        amps[m] = (2 / t) * Math.hypot(re, im)
+        newPh[m] = 2 * pi * rng.nextUnit()
+      }
+      for (let row = 0; row < t; row++) {
+        let acc = 0
+        for (let m = 0; m < maxF; m++) {
+          acc += amps[m]! * Math.cos((2 * pi * (m + 1) * row) / t + newPh[m]!)
+        }
+        at(out, row)[c] = acc
+      }
+    }
+    return out
+  }
+  const [covScrAw] = ledoitWolfShrinkage(scramble(awakeSamples))
+  const [covScrMo] = ledoitWolfShrinkage(scramble(moderateSamples))
+  const uScrAw = auditEegCovariance('scr_aw', covScrAw, 0, capacityNorm).uWhole
+  const uScrMo = auditEegCovariance('scr_mo', covScrMo, 0, capacityNorm).uWhole
+
+  const perm = [0, 8, 4, 5, 9, 1, 6, 2, 3, 7]
+  const covShuf = new Float64Array(p * p)
+  for (let i = 0; i < p; i++) {
+    for (let j = 0; j < p; j++) covShuf[i * p + j] = awakeCov[perm[i]! * p + perm[j]!]!
+  }
+  const shuf = auditEegCovariance('shuf', covShuf, 0, capacityNorm)
+  const uShufHemi = 0.5 * (shuf.uLeft + shuf.uRight)
+
+  const splitCov = buildNeuralCovariance(0.65, 0.0, 0.05, 0.05)
+  const mVol = new Float64Array(p * p)
+  for (let i = 0; i < p; i++) mVol[i * p + i] = 1
+  for (const [a, b] of [
+    [2, 4],
+    [3, 5],
+    [2, 5],
+    [3, 4],
+  ] as const) {
+    mVol[a * p + b] = 0.3
+    mVol[b * p + a] = 0.3
+  }
+  const tmp = new Float64Array(p * p)
+  for (let i = 0; i < p; i++) {
+    for (let j = 0; j < p; j++) {
+      let s = 0
+      for (let k = 0; k < p; k++) s += mVol[i * p + k]! * splitCov[k * p + j]!
+      tmp[i * p + j] = s
+    }
+  }
+  const smudged = new Float64Array(p * p)
+  for (let i = 0; i < p; i++) {
+    for (let j = 0; j < p; j++) {
+      let s = 0
+      for (let k = 0; k < p; k++) s += tmp[i * p + k]! * mVol[j * p + k]!
+      smudged[i * p + j] = s
+    }
+  }
+  return {
+    phaseScrambledUAwake: uScrAw,
+    phaseScrambledUModerate: uScrMo,
+    channelShuffledHemiUAvg: uShufHemi,
+    rawUnCsdSmudgedInterMi: gaussianMI(smudged, p, [0, 1, 2, 3], [4, 5, 6, 7]),
+    csdDeconvolvedInterMi: gaussianMI(splitCov, p, [0, 1, 2, 3], [4, 5, 6, 7]),
+  }
+}
+
+export interface FullPipelineSummary {
+  readonly towerRungs: readonly Product4DCodeAudit[]
+  readonly arithmeticTraceTower: readonly ArithmeticTraceRow[]
+  readonly zeroNoiseControlFailRate: number
+  readonly singleShotMultiRound: readonly SingleShotRoundRow[]
+  readonly qasm3GateLibrarySha256: string
+  readonly gateAudits: readonly GateAuditRow[]
+  readonly brokenX3Control: GateAuditRow
+  readonly bareLeakage: BareLeakageExact
+  readonly petzVsClifford: readonly PetzMimicryRow[]
+  readonly golayPOutLeading: number
+  readonly qpuBudgets: ReturnType<typeof evalQpuSubmissionBudgets>
+  readonly preregSpecSha256: string
+  readonly capacityNormAwake: number
+  readonly eegStates: readonly EegStateAudit[]
+  readonly callosotomyRows: readonly CallosotomyRow[]
+  readonly eegNegControls: EegNegativeControls
+}
+
+export function runFullPipelineTS(smoke: boolean): FullPipelineSummary {
+  const gZ5 = buildCyclicGroup(5)
+  const gS3 = buildS3Sl2F2()
+  const gHeis2 = buildHeisMod(2)
+  const [gPsl2F3, gSl2F3] = buildSl2AndPsl2F3()
+  const gHeis3 = buildHeisMod(3)
+
+  const abelCtrl = buildProduct4DCode('Abelian Control Z_5 x Z_5', gZ5, gZ5)
+  const rung1 = buildProduct4DCode('Rung 1 SL(2,F_2) x SL(2,F_2)', gS3, gS3)
+  const rung2 = buildProduct4DCode('Rung 2 Heis(F_2) x Heis(F_2)', gHeis2, gHeis2)
+  const rung3 = buildProduct4DCode('Rung 3 PSL(2,F_3) x PSL(2,F_3)', gPsl2F3, gPsl2F3)
+  const rung4 = buildProduct4DCode('Rung 4 SL(2,F_3) x SL(2,F_3)', gSl2F3, gSl2F3)
+  const rung5 = buildProduct4DCode('Rung 5 Heis(F_3) x Heis(F_3)', gHeis3, gHeis3)
+  const towerRungs = [abelCtrl, rung1, rung2, rung3, rung4, rung5]
+
+  const arithmeticTraceTower = evalArithmeticCongruenceTraceTower()
+
+  const trials = smoke ? 20 : 48
+  const pData = 0.0015
+  const pMeas = 0.025
+  const singleShotMultiRound: SingleShotRoundRow[] = []
+  for (const r of [1, 2, 4, 8]) {
+    singleShotMultiRound.push(eval4DSingleShot(rung1, pData, pMeas, r, trials, 0x8a010001n))
+    singleShotMultiRound.push(eval4DSingleShot(rung3, pData, pMeas, r, trials, 0x8a020001n))
+    singleShotMultiRound.push(eval2DToricControl(5, pData, pMeas, r, trials, 0x8a030001n))
+  }
+  const zeroNoise = eval4DSingleShot(rung1, 0, 0, 4, 8, 0x8a000001n)
+
+  const qasm3GateLibrarySha256 = sha256Hex(qasm3GateLibrarySource())
+  const { audits: gateAudits, brokenControl: brokenX3Control } = evalQutritGateAudits()
+  const bareLeakage = evalBareLeakageExact()
+  const petzVsClifford = eval6QubitPetzVsCliffordMimicry()
+  const golayPOutLeading = 55 * Math.pow(0.01, 3)
+  const qpuBudgets = evalQpuSubmissionBudgets()
+
+  const preregSpecSha256 = sha256Hex(preregManifestCanonicalJson())
+  const tSamples = smoke ? 256 : 512
+  const awakeSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.72, 0.56, 0.08, 0.06), 10, tSamples)
+  const mildSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.64, 0.36, 0.12, 0.06), 10, tSamples)
+  const modSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.56, 0.12, 0.18, 0.05), 10, tSamples)
+  const recSamp = synthesizeDeterministicEpochs(buildNeuralCovariance(0.70, 0.48, 0.09, 0.06), 10, tSamples)
+
+  const [covAw, dAw] = ledoitWolfShrinkage(awakeSamp)
+  const [covMi, dMi] = ledoitWolfShrinkage(mildSamp)
+  const [covMo, dMo] = ledoitWolfShrinkage(modSamp)
+  const [covRe, dRe] = ledoitWolfShrinkage(recSamp)
+
+  const capacityNormAwake = exactMinBipartitionMI(covAw, 10, [0, 1, 2, 3, 4, 5, 6, 7])
+  const eegStates = [
+    auditEegCovariance('baseline_awake', covAw, dAw, capacityNormAwake),
+    auditEegCovariance('mild_sedation', covMi, dMi, capacityNormAwake),
+    auditEegCovariance('moderate_sedation', covMo, dMo, capacityNormAwake),
+    auditEegCovariance('recovery', covRe, dRe, capacityNormAwake),
+  ]
+  const callosotomyRows = evalCallosotomyAblation(covAw, capacityNormAwake)
+  const eegNegControls = evalEegNegativeControls(awakeSamp, modSamp, covAw, capacityNormAwake)
+
+  return {
+    towerRungs,
+    arithmeticTraceTower,
+    zeroNoiseControlFailRate: zeroNoise.logicalFailRate,
+    singleShotMultiRound,
+    qasm3GateLibrarySha256,
+    gateAudits,
+    brokenX3Control,
+    bareLeakage,
+    petzVsClifford,
+    golayPOutLeading,
+    qpuBudgets,
+    preregSpecSha256,
+    capacityNormAwake,
+    eegStates,
+    callosotomyRows,
+    eegNegControls,
+  }
+}

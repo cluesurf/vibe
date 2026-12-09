@@ -402,7 +402,7 @@ private theorem dppnb_all_witness_rat :
   · norm_num
 
 private theorem dppnb_kp_su2_d4_rat :
-    let mUp : ℚ := 41 / 1000
+    let mUp : ℚ := 42 / 1000
     let rStar : ℚ := mUp * (mUp / dppnbZHaarRat) ^ 3 * dppnbHHaarRat ^ 3
     mUp < dppnbZHaarRat ∧ 6 * rStar < 1 / 4 := by
   dsimp only [dppnbZHaarRat, dppnbHHaarRat, dppnbUHaarRat]
@@ -440,8 +440,8 @@ theorem thm_dppnb_d4_triangular_plastic_peierls_induction :
     ((∀ N : ℕ, dppnbBranchSum true (dppnbZAllRat : ℝ) N [1, 1, 1] ≤ (dppnbHAllRat : ℝ) ^ 3) ∧
       (dppnbMuAllRat : ℝ) < 3670 / 100 ∧ (3670 / 100 : ℝ) < (21 : ℝ) ^ 21 / (20 : ℝ) ^ 20 ∧
       ((21 : ℝ) ^ 21 / (20 : ℝ) ^ 20) < 96) ∧
-    ((41 / 1000 : ℚ) < dppnbZHaarRat ∧
-      6 * ((41 / 1000 : ℚ) * ((41 / 1000 : ℚ) / dppnbZHaarRat) ^ 3 * dppnbHHaarRat ^ 3) < 1 / 4) := by
+    ((42 / 1000 : ℚ) < dppnbZHaarRat ∧
+      6 * ((42 / 1000 : ℚ) * ((42 / 1000 : ℚ) / dppnbZHaarRat) ^ 3 * dppnbHHaarRat ^ 3) < 1 / 4) := by
   have hinc := dppnb_d4_incidence_decide
   have hhw := dppnb_haar_witness_rat
   have haw := dppnb_all_witness_rat
@@ -681,8 +681,7 @@ private theorem dppnb_tv_sharpening :
 
 /-- Conservative rational CW pass/fail certificates dominating the pure-interval Rust ladder:
     SU(2) B_17+S_13 (`0.332` pass / `0.333` fail), SU(2) B_25+S_13 (`0.330` pass / `0.331` fail),
-    SU(3) B_17+S_13 (`0.611` pass / `0.612` fail), SU(3) B_25+S_13 (`0.609` pass / `0.610` fail).
-    (SU(3) exact rational entries will be synced verbatim to `results-full.json` once finished.) -/
+    SU(3) B_17+S_13 (`0.611` pass / `0.612` fail), SU(3) B_25+S_13 (`0.610` pass / `0.611` fail). -/
 private theorem dppnb_multilink_cw_certificates :
     -- SU(2) B_17+S_13 pass at beta = 0.332 (> prior 0.325)
     dppnbCwCert (588608 / 1000000) (470886 / 1000000) (109826 / 1000000) (872030 / 1000000)
@@ -692,8 +691,21 @@ private theorem dppnb_multilink_cw_certificates :
       (129877 / 100000) (993645 / 1000000) ∧
     -- SU(2) dual first-fails right above ceilings (0.333 for B_17+S_13, 0.331 for B_25+S_13)
     dppnbCwFailWitness (596292 / 1000000) (477034 / 1000000) (111133 / 1000000) (881006 / 1000000) ∧
-    dppnbCwFailWitness (393841 / 1000000) (798220 / 1000000) (108531 / 1000000) (863143 / 1000000) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+    dppnbCwFailWitness (393841 / 1000000) (798220 / 1000000) (108531 / 1000000) (863143 / 1000000) ∧
+    -- SU(3) B_17+S_13 pass at beta = 0.611 (> prior 0.607)
+    dppnbCwCert (579467 / 1000000) (463574 / 1000000) (113432 / 1000000) (864640 / 1000000)
+      (112350 / 100000) (992083 / 1000000) ∧
+    -- SU(3) B_25+S_13 pass at beta = 0.610 (> prior 0.606)
+    dppnbCwCert (390503 / 1000000) (772915 / 1000000) (112264 / 1000000) (856638 / 1000000)
+      (126980 / 100000) (999194 / 1000000) ∧
+    -- SU(3) dual first-fails right above ceilings (0.612 for B_17+S_13, 0.611 for B_25+S_13)
+    dppnbCwFailWitness (586915 / 1000000) (469532 / 1000000) (114784 / 1000000) (873804 / 1000000) ∧
+    dppnbCwFailWitness (395316 / 1000000) (782991 / 1000000) (113431 / 1000000) (864639 / 1000000) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold dppnbCwCert; norm_num
+  · unfold dppnbCwCert; norm_num
+  · unfold dppnbCwFailWitness; refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, Or.inl (by norm_num)⟩
+  · unfold dppnbCwFailWitness; refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, Or.inl (by norm_num)⟩
   · unfold dppnbCwCert; norm_num
   · unfold dppnbCwCert; norm_num
   · unfold dppnbCwFailWitness; refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, Or.inl (by norm_num)⟩
@@ -710,8 +722,9 @@ private theorem dppnb_multilink_cw_certificates :
     4. Exact `su(3)` trace-projection Frobenius norm bound `3(s_1^2 + s_2^2 + s_3^2) - (s_1 + s_2 + s_3)^2 <= 8`
        for all `s_1, s_2, s_3 in [-1, 1]` (attaining `8` at `(1, 1, -1)`), proving `||proj_{su(3)}(A)||_F <= sqrt(8/3) ||A||_op`.
     5. Exact Weitz matrix-power geometric contraction `v_k <= rho^k v_0`, dual first-fail
-       non-contraction obstruction, and certified rational Collatz-Wielandt push strictly past
-       prior `SU(2)` ceilings (`0.325` and `0.323`). -/
+       non-contraction obstruction, and certified rational Collatz-Wielandt pass and dual
+       first-fail certificates strictly exceeding prior `SU(2)` (`0.325`/`0.323` -> `0.332`/`0.330`)
+       and `SU(3)` (`0.607`/`0.606` -> `0.611`/`0.610`) records. -/
 theorem thm_dppnb_s3_centered_score_haar_variance_and_multilink_dobrushin :
     ((∀ i : Fin 4, (∑ g : Fin 24, dppnbHurwitzCoord2 g i) = 0) ∧
       (∀ i j : Fin 4,
@@ -742,14 +755,21 @@ theorem thm_dppnb_s3_centered_score_haar_variance_and_multilink_dobrushin :
       dppnbCwCert (388340 / 1000000) (786150 / 1000000) (107252 / 1000000) (854349 / 1000000)
         (129877 / 100000) (993645 / 1000000) ∧
       dppnbCwFailWitness (596292 / 1000000) (477034 / 1000000) (111133 / 1000000) (881006 / 1000000) ∧
-      dppnbCwFailWitness (393841 / 1000000) (798220 / 1000000) (108531 / 1000000) (863143 / 1000000)) := by
+      dppnbCwFailWitness (393841 / 1000000) (798220 / 1000000) (108531 / 1000000) (863143 / 1000000) ∧
+      dppnbCwCert (579467 / 1000000) (463574 / 1000000) (113432 / 1000000) (864640 / 1000000)
+        (112350 / 100000) (992083 / 1000000) ∧
+      dppnbCwCert (390503 / 1000000) (772915 / 1000000) (112264 / 1000000) (856638 / 1000000)
+        (126980 / 100000) (999194 / 1000000) ∧
+      dppnbCwFailWitness (586915 / 1000000) (469532 / 1000000) (114784 / 1000000) (873804 / 1000000) ∧
+      dppnbCwFailWitness (395316 / 1000000) (782991 / 1000000) (113431 / 1000000) (864639 / 1000000)) := by
   have h2t := dppnb_2t_haar_cov_decide
   have htv := dppnb_tv_sharpening
   have hcw := dppnb_multilink_cw_certificates
   refine ⟨h2t, ⟨dppnb_jensen_cosh_ge_one, htv.1, htv.2.1, htv.2.2⟩,
     dppnb_phi_cov_le_at_one, ⟨dppnb_su3_proj_frob_bound, by norm_num⟩,
     ⟨dppnb_weitz_geometric_decay, dppnb_cw_fail_implies_no_contraction,
-      hcw.1, hcw.2.1, hcw.2.2.1, hcw.2.2.2⟩⟩
+      hcw.1, hcw.2.1, hcw.2.2.1, hcw.2.2.2.1,
+      hcw.2.2.2.2.1, hcw.2.2.2.2.2.1, hcw.2.2.2.2.2.2.1, hcw.2.2.2.2.2.2.2⟩⟩
 
 /-! ## Section 3: Exact Law of Total Covariance with Conditional Contact & Cutoff Mark -/
 
@@ -979,8 +999,8 @@ private theorem dppnb_harmonic_resistance_law (c₀ σ₁ σ₂ γ₁ γ₂ : �
        and exact `D_4` instantiations (`1/264 -> 4/1057`, `12 -> 3`).
     4. Verified strictly positive small-field nonlinear stability margins on both the optical
        `4^4 -> 2^4 -> 1^4` block (`lambda_act = 3/2`, `delta_* = 2/100`, margin `> 3/4`) and
-       the isolated 24-cell `73 -> 24 -> 8` block (`lambda_act = 42/1000`, `delta_* = 5/10000`,
-       margin `> 21/1000`). -/
+       the isolated 24-cell `73 -> 24 -> 8` block (`lambda_act = 29/1000`, `delta_* = 4/10000`,
+       margin `> 14/1000`). -/
 theorem thm_dppnb_nonlinear_small_field_balaban_hessian_stability :
     (∀ (lamMin C_nl δ normSq Qval Sval : ℝ),
       0 < lamMin - C_nl * δ →
