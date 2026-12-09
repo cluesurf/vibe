@@ -1249,10 +1249,11 @@ fn build_24d_lefschetz_thimble(
 }
 
 /// Evaluate the live 24D non-factorized SL(2, C)^4 Lefschetz-thimble integral around saddle `gs_star`
-/// across ALL `lambdas` simultaneously using a SINGLE FIXED lambda-independent Veach MIS proposal
-/// density p_mix(y) = (1/4) sum_{m=0..4} N(0, sigma_m^2 I_24) with deterministic antithetic 24D
-/// Korobov QMC, nonlinear holomorphic contour deformation z(y) = T_re y + i(tau T_im y + beta_nl q(y)/(1 + ||y||^2)),
-/// and exact 24x24 complex Jacobian determinant det(dz/dy) evaluated via LU at EVERY sample point!
+/// across ALL `lambdas` simultaneously using a SINGLE FIXED lambda-independent 5-stratum Veach MIS
+/// proposal density (4 isotropic 24D Gaussians + 1 isotropic 24D exponential tail) with deterministic
+/// antithetic 48D Besicovitch-Weyl irrational prime-square-root QMC, nonlinear holomorphic contour
+/// deformation z(y) = T_re y + i(tau T_im y + beta_nl q(y)/(1 + ||y||^2)), and exact 24x24 complex
+/// Jacobian determinant det(dz/dy) evaluated via LU at EVERY sample point!
 ///
 /// Returns (amplitudes_per_lambda, avg_phase_at_mid_lambda, mean_abs_jacobian_det).
 fn integrate_24d_thimble_mis(
@@ -1313,9 +1314,9 @@ fn integrate_24d_thimble_mis(
     // Per-tetrahedron pole-free holomorphic tube envelope g_t(v_t^2) = 1 / (1 + ||v_t||^2 / M_tet^2)
     // for each tetrahedron block t in 0..4 (6 real SL(2, C) coordinates per tetrahedron):
     //   1. Exact tangent Lefschetz thimble at the saddle (g_t(0) = 1, dg_t/dy(0) = 0),
-    //   2. Strictly bounds ||Im(z_t(y))|| <= M_tet / 2 = 0.425 on EVERY tetrahedron independently
-    //      (keeping |Im(theta_ab)| <= 0.85 << pi - 2 alpha = 1.92 so ZERO complex poles can EVER
-    //      be crossed, while keeping g_t >= 0.94 across the entire 24D peak shell!),
+    //   2. Strictly bounds ||Im(z_t(y))|| <= M_tet / 2 = 0.35 on EVERY tetrahedron independently
+    //      (keeping |Im(theta_ab)| <= 0.70 << pi - 2 alpha = 1.92 so ZERO complex poles can EVER
+    //      be crossed, while keeping g_t close to 1 across the entire 24D peak shell!),
     //   3. Decays smoothly to 0 as O(1/||y||) at infinity so Cauchy's theorem holds identically!
     let m_tet_sq = 0.70_f64 * 0.70_f64;
     let inv_m_tet_sq = 1.0 / m_tet_sq;
@@ -2006,6 +2007,18 @@ struct HyperboloidalRadialRun {
 }
 
 #[derive(Clone, Copy, Debug)]
+struct Scri3dIsotropyRung {
+    l_grid: usize,
+    d4_news_l2_axis: f64,
+    d4_news_l2_diag: f64,
+    z3_news_l2_axis: f64,
+    z3_news_l2_diag: f64,
+    d4_anisotropy: f64,
+    z3_anisotropy: f64,
+    d4_over_z3_gain: f64,
+}
+
+#[derive(Clone, Copy, Debug)]
 struct Part2HyperboloidalScriReport {
     s_scri: f64,
     t_end: f64,
@@ -2020,6 +2033,10 @@ struct Part2HyperboloidalScriReport {
     z3_convergence_order: f64,
     dirichlet_box_reflection_ratio: f64,
     sommerfeld_box_reflection_ratio: f64,
+    lebedev26_y20_axis_norm_err: f64,
+    lebedev26_y20_diag_norm_err: f64,
+    lebedev26_oh_l0_null_err: f64,
+    scri_3d_rungs: [Scri3dIsotropyRung; 3],
     l_3d_coarse: usize,
     l_3d_fine: usize,
     d4_3d_scri_anisotropy_coarse: f64,
@@ -3179,7 +3196,7 @@ fn nonconformal_invariants_on_d4(l: usize, mode: &str, eps: f64) -> (f64, f64, f
                     }
                     let (sig, sig0, sig1, lap_sig, phi, phi0, phi1, phi00, phi11, phi01) =
                         nonconformal_fields_at(mode, k_wave, eps, x0 as f64, x1 as f64);
-                    let det_g = (4.0 * sig).exp() * (2.0 * phi).exp() * (-2.0 * phi).exp();
+                    let det_g = (8.0 * sig).exp() * (2.0 * phi).exp() * (-2.0 * phi).exp();
                     let d_err = (det_g - 1.0).abs();
                     if d_err > max_det_err {
                         max_det_err = d_err;

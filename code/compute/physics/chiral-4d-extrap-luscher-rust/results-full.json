@@ -1,8 +1,8 @@
 {
   "mode": "full",
-  "elapsedMs": 2.750103491700000e4,
-  "part1ElapsedMs": 2.271918783300000e4,
-  "part2ElapsedMs": 4.355174333000000e3,
+  "elapsedMs": 2.873205870800000e4,
+  "part1ElapsedMs": 2.384587829200000e4,
+  "part2ElapsedMs": 4.448546709000000e3,
   "determinismNote": "Strictly deterministic: fixed-seed 64-bit SplitMix64 Box-Muller momentum refreshment in Part 1 4D HMC; zero PRNG in Part 2 4D Luscher 2-torus holonomy and Witten spectral flow.",
   "fixedCouplingScopeNote": "Fixed-coupling (beta_g = 2.0, g_smg = 2.5, strong-coupling gapped regime a*m > 1) 4D finite-volume (1/V) scaling tower on [2,2,2,2], [2,2,2,4], [2,2,4,4], and [2,4,4,4] (L_0 = 2 slab, short L_t = 4, dof = 1 3-point fit on matched L_t = 4 volumes), NOT a continuum a -> 0+ extrapolation.",
   "tierCBoundaryNote": "Tier C finite-volume milestone: closes fixed-coupling 4-volume (V=16->32->64->128) dynamically gauged 4D SU(2) x Spin(7) unquenched SMG HMC/RHMC with exact periodic acosh 1/V gap fits, non-Abelian SU(2)_L and mixed SU(2)_L x U(1)_Y Luscher 2-torus curvature audits, and pure-SU(2)_L pi_4(SU(2)) M-refined Witten holonomy; analytic proof of infinite-volume continuum (a -> 0+) 3+1D non-Abelian chiral gauge measure existence and local covariant measure current j_eta across all rough SU(3) x SU(2) x U(1) gauge orbits remains Tier C open.",

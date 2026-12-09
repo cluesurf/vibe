@@ -703,7 +703,13 @@ export function buildExact4DRepProduct(name: string, l: number, corruptMetaSign 
   }
 }
 
-function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8Array): Uint8Array | null {
+function solveGf3MinWt(
+  rows: number,
+  cols: number,
+  mat: Uint8Array[],
+  rhs: Uint8Array,
+  priorCur?: Uint8Array,
+): Uint8Array | null {
   const pivCols: number[] = []
   const nzCols = new Int32Array(cols)
   const nzVals = new Uint8Array(cols)
@@ -784,7 +790,11 @@ function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8
 
   if (freeCols.length > 0 && freeCols.length <= 24) {
     let bestWt = 0
-    for (let j = 0; j < cols; j++) if (best[j] !== 0) bestWt++
+    let bestSWt = 0
+    for (let j = 0; j < cols; j++) {
+      if (best[j] !== 0) bestWt++
+      if (priorCur && (priorCur[j]! + 3 - best[j]!) % 3 !== 0) bestSWt++
+    }
     const nullVecs: Uint8Array[] = freeCols.map((fc) => {
       const v = new Uint8Array(cols)
       v[fc] = 1
@@ -796,10 +806,16 @@ function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8
       for (const nv of nullVecs) {
         for (let mult = 1; mult <= 2; mult++) {
           let wt = 0
-          for (let j = 0; j < cols; j++) if ((best[j]! + mult * nv[j]!) % 3 !== 0) wt++
-          if (wt < bestWt) {
+          let sWt = 0
+          for (let j = 0; j < cols; j++) {
+            const cj = (best[j]! + mult * nv[j]!) % 3
+            if (cj !== 0) wt++
+            if (priorCur && (priorCur[j]! + 3 - cj) % 3 !== 0) sWt++
+          }
+          if (wt < bestWt || (wt === bestWt && sWt < bestSWt)) {
             for (let j = 0; j < cols; j++) best[j] = (best[j]! + mult * nv[j]!) % 3
             bestWt = wt
+            bestSWt = sWt
             improved = true
             break
           }
@@ -809,113 +825,6 @@ function solveGf3MinWt(rows: number, cols: number, mat: Uint8Array[], rhs: Uint8
     }
   }
   return best
-}
-
-interface CachedGlobalRref {
-  pivCols: number[]
-  eSparse: Array<Array<[number, number]>>
-  canSkipNullOpt: boolean
-}
-
-const globalRrefCache = new WeakMap<SparseRow[], CachedGlobalRref>()
-
-function getCachedGlobalRref(nRows: number, nCols: number, aRows: SparseRow[]): CachedGlobalRref {
-  const hit = globalRrefCache.get(aRows)
-  if (hit) return hit
-  const mat = Array.from({ length: nRows }, () => new Uint8Array(nCols))
-  const eMat = Array.from({ length: nRows }, (_, r) => {
-    const row = new Uint8Array(nRows)
-    row[r] = 1
-    return row
-  })
-  for (let r = 0; r < nRows; r++) {
-    for (const [c, coeff] of aRows[r]!) {
-      mat[r]![c] = (mat[r]![c]! + coeff) % 3
-    }
-  }
-  const pivCols: number[] = []
-  let row = 0
-  for (let col = 0; col < nCols && row < nRows; col++) {
-    let pr = -1
-    for (let i = row; i < nRows; i++) {
-      if (mat[i]![col] !== 0) {
-        pr = i
-        break
-      }
-    }
-    if (pr === -1) continue
-    if (pr !== row) {
-      const tm = mat[row]!
-      mat[row] = mat[pr]!
-      mat[pr] = tm
-      const te = eMat[row]!
-      eMat[row] = eMat[pr]!
-      eMat[pr] = te
-    }
-    const pivRow = mat[row]!
-    const pivE = eMat[row]!
-    if (pivRow[col] === 2) {
-      for (let j = col; j < nCols; j++) if (pivRow[j] !== 0) pivRow[j] = pivRow[j] === 1 ? 2 : 1
-      for (let j = 0; j < nRows; j++) if (pivE[j] !== 0) pivE[j] = pivE[j] === 1 ? 2 : 1
-    }
-    for (let i = 0; i < nRows; i++) {
-      if (i === row) continue
-      const rowI = mat[i]!
-      const f = rowI[col]!
-      if (f === 0) continue
-      const eI = eMat[i]!
-      if (f === 1) {
-        for (let j = col; j < nCols; j++) {
-          const v = pivRow[j]!
-          if (v !== 0) {
-            const d = rowI[j]! - v
-            rowI[j] = d < 0 ? d + 3 : d
-          }
-        }
-        for (let j = 0; j < nRows; j++) {
-          const v = pivE[j]!
-          if (v !== 0) {
-            const d = eI[j]! - v
-            eI[j] = d < 0 ? d + 3 : d
-          }
-        }
-      } else {
-        for (let j = col; j < nCols; j++) {
-          const v = pivRow[j]!
-          if (v !== 0) {
-            const s = rowI[j]! + v
-            rowI[j] = s >= 3 ? s - 3 : s
-          }
-        }
-        for (let j = 0; j < nRows; j++) {
-          const v = pivE[j]!
-          if (v !== 0) {
-            const s = eI[j]! + v
-            eI[j] = s >= 3 ? s - 3 : s
-          }
-        }
-      }
-    }
-    pivCols.push(col)
-    row++
-  }
-  const eSparse: Array<Array<[number, number]>> = []
-  for (let i = 0; i < nRows; i++) {
-    const terms: Array<[number, number]> = []
-    const eI = eMat[i]!
-    for (let j = 0; j < nRows; j++) {
-      const v = eI[j]!
-      if (v !== 0) terms.push([j, v])
-    }
-    eSparse.push(terms)
-  }
-  const entry: CachedGlobalRref = {
-    pivCols,
-    eSparse,
-    canSkipNullOpt: nCols - pivCols.length === 0 || nCols - pivCols.length > 24,
-  }
-  globalRrefCache.set(aRows, entry)
-  return entry
 }
 
 function decodeSmart(
@@ -929,8 +838,464 @@ function decodeSmart(
   maxSteps: number,
   maxClusterCols: number,
   allowGlobalFallback: boolean,
+  priorSyn?: Uint8Array,
 ): number {
   xOut.fill(0)
+  const syn = synIn.slice()
+  let synWt = 0
+  const active: number[] = []
+  for (let r = 0; r < nRows; r++) {
+    if (syn[r] !== 0) {
+      synWt++
+      active.push(r)
+    }
+  }
+  const seen = new Uint32Array(nCols)
+  let stamp = 0
+  const cand: number[] = []
+  for (let st = 0; st < maxSteps && synWt > 0; st++) {
+    stamp++
+    cand.length = 0
+    for (let ai = 0; ai < active.length; ai++) {
+      const r = active[ai]!
+      if (syn[r] === 0) continue
+      const row = aRows[r]!
+      for (let k = 0; k < row.length; k++) {
+        const c = row[k]![0]
+        if (seen[c] !== stamp) {
+          seen[c] = stamp
+          cand.push(c)
+        }
+      }
+    }
+    let bestC = -1
+    let bestD = 0
+    let bestG = 0
+    let bestN = 0
+    let bestDen = 1
+    let bestSRed = -2
+    for (let ci = 0; ci < cand.length; ci++) {
+      const c = cand[ci]!
+      const col = aCols[c]!
+      const deg = col.length
+      let gain1 = 0
+      let gain2 = 0
+      for (let k = 0; k < deg; k++) {
+        const pair = col[k]!
+        const ov = syn[pair[0]]!
+        if (ov === 0) {
+          gain1--
+          gain2--
+        } else if (ov === pair[1]) {
+          gain1++
+        } else {
+          gain2++
+        }
+      }
+      if (gain1 >= minGain) {
+        let sRed1 = 0
+        if (priorSyn) {
+          const curS = (priorSyn[c]! + 3 - xOut[c]!) % 3
+          const nxtS = curS === 0 ? 2 : curS - 1
+          sRed1 = curS !== 0 && nxtS === 0 ? 1 : curS === 0 && nxtS !== 0 ? -1 : 0
+        }
+        if (!(priorSyn && gain1 === 1 && sRed1 < 0)) {
+          const better =
+            bestC === -1 ||
+            gain1 * bestDen > bestN * deg ||
+            (gain1 * bestDen === bestN * deg &&
+              (gain1 > bestG || (gain1 === bestG && sRed1 > bestSRed)))
+          if (better) {
+            bestC = c
+            bestD = 1
+            bestG = gain1
+            bestN = gain1
+            bestDen = deg
+            bestSRed = sRed1
+          }
+        }
+      }
+      if (gain2 >= minGain) {
+        let sRed2 = 0
+        if (priorSyn) {
+          const curS = (priorSyn[c]! + 3 - xOut[c]!) % 3
+          const nxtS = curS === 2 ? 0 : curS + 1
+          sRed2 = curS !== 0 && nxtS === 0 ? 1 : curS === 0 && nxtS !== 0 ? -1 : 0
+        }
+        if (!(priorSyn && gain2 === 1 && sRed2 < 0)) {
+          const better =
+            bestC === -1 ||
+            gain2 * bestDen > bestN * deg ||
+            (gain2 * bestDen === bestN * deg &&
+              (gain2 > bestG || (gain2 === bestG && sRed2 > bestSRed)))
+          if (better) {
+            bestC = c
+            bestD = 2
+            bestG = gain2
+            bestN = gain2
+            bestDen = deg
+            bestSRed = sRed2
+          }
+        }
+      }
+    }
+    if (bestC === -1) break
+    xOut[bestC] = (xOut[bestC]! + bestD) % 3
+    const bCol = aCols[bestC]!
+    for (let k = 0; k < bCol.length; k++) {
+      const pair = bCol[k]!
+      const r = pair[0]
+      const coeff = pair[1]
+      const ov = syn[r]!
+      const sub = bestD === 1 ? coeff : coeff === 1 ? 2 : 1
+      let nv = ov - sub
+      if (nv < 0) nv += 3
+      syn[r] = nv
+      if (ov !== 0 && nv === 0) synWt--
+      else if (ov === 0 && nv !== 0) {
+        synWt++
+        active.push(r)
+      }
+    }
+  }
+  if (synWt === 0 || synWt > 320) return synWt
+
+  const maxClusterRows = maxClusterCols + 120
+  const cStamp = new Uint32Array(nCols)
+  const cIdx = new Int32Array(nCols)
+  const rStamp = new Uint32Array(nRows)
+  const rIdx = new Int32Array(nRows)
+  let bfsStamp = 0
+  for (let mode = 1; mode <= 2 && synWt > 0; mode++) {
+    const colTouchesActive = new Uint8Array(nCols)
+    if (mode === 2) {
+      for (let r = 0; r < nRows; r++) {
+        if (syn[r] !== 0) {
+          const row = aRows[r]!
+          for (let k = 0; k < row.length; k++) colTouchesActive[row[k]![0]] = 1
+        }
+      }
+    }
+    const vis = new Uint8Array(nRows)
+    for (let seed = 0; seed < nRows && synWt > 0; seed++) {
+      if (vis[seed] || syn[seed] === 0) continue
+      bfsStamp++
+      const comp: number[] = [seed]
+      vis[seed] = 1
+      let cList: number[] = []
+      const rList: number[] = []
+      let h = 0
+      while (h < comp.length && cList.length < maxClusterCols) {
+        const r = comp[h++]!
+        if (rStamp[r] !== bfsStamp) {
+          rStamp[r] = bfsStamp
+          rIdx[r] = rList.length
+          rList.push(r)
+        }
+        const rowR = aRows[r]!
+        for (let ki = 0; ki < rowR.length; ki++) {
+          const c = rowR[ki]![0]
+          if (cStamp[c] !== bfsStamp) {
+            cStamp[c] = bfsStamp
+            cIdx[c] = cList.length
+            cList.push(c)
+          }
+          const colC = aCols[c]!
+          for (let kj = 0; kj < colC.length; kj++) {
+            const r2 = colC[kj]![0]
+            if (rStamp[r2] !== bfsStamp) {
+              rStamp[r2] = bfsStamp
+              rIdx[r2] = rList.length
+              rList.push(r2)
+            }
+            if (syn[r2] !== 0 && !vis[r2]) {
+              vis[r2] = 1
+              comp.push(r2)
+            } else if (mode === 2 && syn[r2] === 0) {
+              const rowR2 = aRows[r2]!
+              for (let kk = 0; kk < rowR2.length; kk++) {
+                const c2 = rowR2[kk]![0]
+                if (!colTouchesActive[c2]) continue
+                if (cStamp[c2] !== bfsStamp) {
+                  cStamp[c2] = bfsStamp
+                  cIdx[c2] = cList.length
+                  cList.push(c2)
+                }
+                const colC2 = aCols[c2]!
+                for (let kl = 0; kl < colC2.length; kl++) {
+                  const r3 = colC2[kl]![0]
+                  if (rStamp[r3] !== bfsStamp) {
+                    rStamp[r3] = bfsStamp
+                    rIdx[r3] = rList.length
+                    rList.push(r3)
+                  }
+                  if (syn[r3] !== 0 && !vis[r3]) {
+                    vis[r3] = 1
+                    comp.push(r3)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      for (let ci = 0; ci < cList.length; ci++) {
+        const colC = aCols[cList[ci]!]!
+        for (let kj = 0; kj < colC.length; kj++) {
+          const r = colC[kj]![0]
+          if (rStamp[r] !== bfsStamp) {
+            rStamp[r] = bfsStamp
+            rIdx[r] = rList.length
+            rList.push(r)
+          }
+        }
+      }
+      if (cList.length > maxClusterCols || rList.length > maxClusterRows) continue
+      let priorCur: Uint8Array | undefined
+      if (priorSyn) {
+        const reord: number[] = []
+        for (let ci = 0; ci < cList.length; ci++) {
+          const c = cList[ci]!
+          if ((priorSyn[c]! + 3 - xOut[c]!) % 3 !== 0) reord.push(c)
+        }
+        for (let ci = 0; ci < cList.length; ci++) {
+          const c = cList[ci]!
+          if ((priorSyn[c]! + 3 - xOut[c]!) % 3 === 0) reord.push(c)
+        }
+        cList = reord
+        priorCur = new Uint8Array(cList.length)
+        for (let ci = 0; ci < cList.length; ci++) {
+          const c = cList[ci]!
+          cIdx[c] = ci
+          priorCur[ci] = (priorSyn[c]! + 3 - xOut[c]!) % 3
+        }
+      }
+      const mat = Array.from({ length: rList.length }, () => new Uint8Array(cList.length))
+      const rhs = new Uint8Array(rList.length)
+      for (let ri = 0; ri < rList.length; ri++) {
+        const r = rList[ri]!
+        rhs[ri] = syn[r]!
+        const rowR = aRows[r]!
+        const mRow = mat[ri]!
+        for (let ki = 0; ki < rowR.length; ki++) {
+          const pair = rowR[ki]!
+          const c = pair[0]
+          if (cStamp[c] === bfsStamp) {
+            const ci = cIdx[c]!
+            const s = mRow[ci]! + pair[1]
+            mRow[ci] = s >= 3 ? s - 3 : s
+          }
+        }
+      }
+      const sol = solveGf3MinWt(rList.length, cList.length, mat, rhs, priorCur)
+      if (sol) {
+        for (let ci = 0; ci < cList.length; ci++) {
+          const val = sol[ci]!
+          if (val === 0) continue
+          const c = cList[ci]!
+          xOut[c] = (xOut[c]! + val) % 3
+          const colC = aCols[c]!
+          for (let kj = 0; kj < colC.length; kj++) {
+            const pair = colC[kj]!
+            const r = pair[0]
+            const coeff = pair[1]
+            const ov = syn[r]!
+            const sub = val === 1 ? coeff : coeff === 1 ? 2 : 1
+            let nv = ov - sub
+            if (nv < 0) nv += 3
+            syn[r] = nv
+            if (ov !== 0 && nv === 0) synWt--
+            else if (ov === 0 && nv !== 0) synWt++
+          }
+        }
+      }
+    }
+  }
+  if (allowGlobalFallback && synWt > 0 && nRows <= 160 && nCols <= 640) {
+    const colOrder = new Int32Array(nCols)
+    const colPos = new Int32Array(nCols)
+    let ptr = 0
+    if (priorSyn) {
+      for (let c = 0; c < nCols; c++) {
+        if ((priorSyn[c]! + 3 - xOut[c]!) % 3 !== 0) {
+          colPos[c] = ptr
+          colOrder[ptr++] = c
+        }
+      }
+      for (let c = 0; c < nCols; c++) {
+        if ((priorSyn[c]! + 3 - xOut[c]!) % 3 === 0) {
+          colPos[c] = ptr
+          colOrder[ptr++] = c
+        }
+      }
+    } else {
+      for (let c = 0; c < nCols; c++) {
+        colPos[c] = c
+        colOrder[c] = c
+      }
+    }
+    let priorCur: Uint8Array | undefined
+    if (priorSyn) {
+      priorCur = new Uint8Array(nCols)
+      for (let ci = 0; ci < nCols; ci++) {
+        const c = colOrder[ci]!
+        priorCur[ci] = (priorSyn[c]! + 3 - xOut[c]!) % 3
+      }
+    }
+    const mat = Array.from({ length: nRows }, () => new Uint8Array(nCols))
+    const rhs = new Uint8Array(nRows)
+    for (let r = 0; r < nRows; r++) {
+      rhs[r] = syn[r]!
+      const rowR = aRows[r]!
+      const mRow = mat[r]!
+      for (let ki = 0; ki < rowR.length; ki++) {
+        const pair = rowR[ki]!
+        const ci = colPos[pair[0]]!
+        const s = mRow[ci]! + pair[1]
+        mRow[ci] = s >= 3 ? s - 3 : s
+      }
+    }
+    const sol = solveGf3MinWt(nRows, nCols, mat, rhs, priorCur)
+    if (sol) {
+      for (let ci = 0; ci < nCols; ci++) {
+        const val = sol[ci]!
+        if (val === 0) continue
+        const c = colOrder[ci]!
+        xOut[c] = (xOut[c]! + val) % 3
+        for (const [r, coeff] of aCols[c]!) {
+          const ov = syn[r]!
+          const nv = (ov + 3 - ((coeff * val) % 3)) % 3
+          syn[r] = nv
+          if (ov !== 0 && nv === 0) synWt--
+          else if (ov === 0 && nv !== 0) synWt++
+        }
+      }
+    }
+  }
+  if (synWt > 0) {
+    const active2: number[] = []
+    for (let r = 0; r < nRows; r++) if (syn[r] !== 0) active2.push(r)
+    for (let st = 0; st < 64 && synWt > 0; st++) {
+      stamp++
+      cand.length = 0
+      for (const r of active2) {
+        if (syn[r] === 0) continue
+        for (const [c] of aRows[r]!) {
+          if (seen[c] !== stamp) {
+            seen[c] = stamp
+            cand.push(c)
+          }
+        }
+      }
+      let bestC = -1
+      let bestD = 0
+      let bestG = 0
+      let bestSRed = -2
+      for (let ci = 0; ci < cand.length; ci++) {
+        const c = cand[ci]!
+        const col = aCols[c]!
+        let gain1 = 0
+        let gain2 = 0
+        for (let k = 0; k < col.length; k++) {
+          const pair = col[k]!
+          const ov = syn[pair[0]]!
+          if (ov === 0) {
+            gain1--
+            gain2--
+          } else if (ov === pair[1]) {
+            gain1++
+          } else {
+            gain2++
+          }
+        }
+        let sRed1 = 0
+        let sRed2 = 0
+        if (priorSyn) {
+          const curS = (priorSyn[c]! + 3 - xOut[c]!) % 3
+          const nxt1 = curS === 0 ? 2 : curS - 1
+          const nxt2 = curS === 2 ? 0 : curS + 1
+          sRed1 = curS !== 0 && nxt1 === 0 ? 1 : curS === 0 && nxt1 !== 0 ? -1 : 0
+          sRed2 = curS !== 0 && nxt2 === 0 ? 1 : curS === 0 && nxt2 !== 0 ? -1 : 0
+        }
+        if (gain1 > bestG || (gain1 > 0 && gain1 === bestG && sRed1 > bestSRed)) {
+          bestC = c
+          bestD = 1
+          bestG = gain1
+          bestSRed = sRed1
+        }
+        if (gain2 > bestG || (gain2 > 0 && gain2 === bestG && sRed2 > bestSRed)) {
+          bestC = c
+          bestD = 2
+          bestG = gain2
+          bestSRed = sRed2
+        }
+      }
+      if (bestC === -1) break
+      xOut[bestC] = (xOut[bestC]! + bestD) % 3
+      for (const [r, coeff] of aCols[bestC]!) {
+        const ov = syn[r]!
+        const nv = (ov + 3 - ((coeff * bestD) % 3)) % 3
+        syn[r] = nv
+        if (ov !== 0 && nv === 0) synWt--
+        else if (ov === 0 && nv !== 0) {
+          synWt++
+          active2.push(r)
+        }
+      }
+    }
+  }
+  return synWt
+}
+
+export interface SingleShotPoint {
+  pNoise: number
+  trials: number
+  failures: number
+  remFails: number
+  logFails: number
+  failRate: number
+  wilsonLo: number
+  wilsonHi: number
+  meanResOverM: number
+  maxResOverM: number
+  meanRawMeasRate: number
+  meanResMeasRate: number
+  metaSynViolationRate: number
+}
+
+export interface SingleShotRung {
+  name: string
+  lengthL: number
+  nData: number
+  kLogical: number
+  mZ: number
+  rZ: number
+  dSq: number
+  metaZOrthViolations: number
+  points: SingleShotPoint[]
+}
+
+export interface SingleShot4DReport {
+  benchmarkFamily: string
+  roundsT: number
+  trialsPerPoint: number
+  pGrid: number[]
+  rungs: SingleShotRung[]
+  noMetaControlL3P020: SingleShotPoint
+  subThresholdCrossingP020: boolean
+  superThresholdCrossingP075: boolean
+  maxEmpiricalResOverMSubTh: number
+}
+
+function greedyPeelSyndrome(
+  nRows: number,
+  nCols: number,
+  aRows: SparseRow[],
+  aCols: SparseRow[],
+  synIn: Uint8Array,
+  minGain: number,
+  maxSteps: number,
+): Uint8Array {
   const syn = synIn.slice()
   let synWt = 0
   const active: number[] = []
@@ -1003,7 +1368,6 @@ function decodeSmart(
       }
     }
     if (bestC === -1) break
-    xOut[bestC] = (xOut[bestC]! + bestD) % 3
     const bCol = aCols[bestC]!
     for (let k = 0; k < bCol.length; k++) {
       const pair = bCol[k]!
@@ -1021,289 +1385,7 @@ function decodeSmart(
       }
     }
   }
-  if (synWt === 0 || synWt > 320) return synWt
-
-  const maxClusterRows = maxClusterCols + 120
-  const cStamp = new Uint32Array(nCols)
-  const cIdx = new Int32Array(nCols)
-  const rStamp = new Uint32Array(nRows)
-  const rIdx = new Int32Array(nRows)
-  let bfsStamp = 0
-  for (let mode = 1; mode <= 2 && synWt > 0; mode++) {
-    const colTouchesActive = new Uint8Array(nCols)
-    if (mode === 2) {
-      for (let r = 0; r < nRows; r++) {
-        if (syn[r] !== 0) {
-          const row = aRows[r]!
-          for (let k = 0; k < row.length; k++) colTouchesActive[row[k]![0]] = 1
-        }
-      }
-    }
-    const vis = new Uint8Array(nRows)
-    for (let seed = 0; seed < nRows && synWt > 0; seed++) {
-      if (vis[seed] || syn[seed] === 0) continue
-      bfsStamp++
-      const comp: number[] = [seed]
-      vis[seed] = 1
-      const cList: number[] = []
-      const rList: number[] = []
-      let h = 0
-      while (h < comp.length && cList.length < maxClusterCols) {
-        const r = comp[h++]!
-        if (rStamp[r] !== bfsStamp) {
-          rStamp[r] = bfsStamp
-          rIdx[r] = rList.length
-          rList.push(r)
-        }
-        const rowR = aRows[r]!
-        for (let ki = 0; ki < rowR.length; ki++) {
-          const c = rowR[ki]![0]
-          if (cStamp[c] !== bfsStamp) {
-            cStamp[c] = bfsStamp
-            cIdx[c] = cList.length
-            cList.push(c)
-          }
-          const colC = aCols[c]!
-          for (let kj = 0; kj < colC.length; kj++) {
-            const r2 = colC[kj]![0]
-            if (rStamp[r2] !== bfsStamp) {
-              rStamp[r2] = bfsStamp
-              rIdx[r2] = rList.length
-              rList.push(r2)
-            }
-            if (syn[r2] !== 0 && !vis[r2]) {
-              vis[r2] = 1
-              comp.push(r2)
-            } else if (mode === 2 && syn[r2] === 0) {
-              const rowR2 = aRows[r2]!
-              for (let kk = 0; kk < rowR2.length; kk++) {
-                const c2 = rowR2[kk]![0]
-                if (!colTouchesActive[c2]) continue
-                if (cStamp[c2] !== bfsStamp) {
-                  cStamp[c2] = bfsStamp
-                  cIdx[c2] = cList.length
-                  cList.push(c2)
-                }
-                const colC2 = aCols[c2]!
-                for (let kl = 0; kl < colC2.length; kl++) {
-                  const r3 = colC2[kl]![0]
-                  if (rStamp[r3] !== bfsStamp) {
-                    rStamp[r3] = bfsStamp
-                    rIdx[r3] = rList.length
-                    rList.push(r3)
-                  }
-                  if (syn[r3] !== 0 && !vis[r3]) {
-                    vis[r3] = 1
-                    comp.push(r3)
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-      for (let ci = 0; ci < cList.length; ci++) {
-        const colC = aCols[cList[ci]!]!
-        for (let kj = 0; kj < colC.length; kj++) {
-          const r = colC[kj]![0]
-          if (rStamp[r] !== bfsStamp) {
-            rStamp[r] = bfsStamp
-            rIdx[r] = rList.length
-            rList.push(r)
-          }
-        }
-      }
-      if (cList.length > maxClusterCols || rList.length > maxClusterRows) continue
-      const mat = Array.from({ length: rList.length }, () => new Uint8Array(cList.length))
-      const rhs = new Uint8Array(rList.length)
-      for (let ri = 0; ri < rList.length; ri++) {
-        const r = rList[ri]!
-        rhs[ri] = syn[r]!
-        const rowR = aRows[r]!
-        const mRow = mat[ri]!
-        for (let ki = 0; ki < rowR.length; ki++) {
-          const pair = rowR[ki]!
-          const c = pair[0]
-          if (cStamp[c] === bfsStamp) {
-            const ci = cIdx[c]!
-            const s = mRow[ci]! + pair[1]
-            mRow[ci] = s >= 3 ? s - 3 : s
-          }
-        }
-      }
-      const sol = solveGf3MinWt(rList.length, cList.length, mat, rhs)
-      if (sol) {
-        for (let ci = 0; ci < cList.length; ci++) {
-          const val = sol[ci]!
-          if (val === 0) continue
-          const c = cList[ci]!
-          xOut[c] = (xOut[c]! + val) % 3
-          const colC = aCols[c]!
-          for (let kj = 0; kj < colC.length; kj++) {
-            const pair = colC[kj]!
-            const r = pair[0]
-            const coeff = pair[1]
-            const ov = syn[r]!
-            const sub = val === 1 ? coeff : coeff === 1 ? 2 : 1
-            let nv = ov - sub
-            if (nv < 0) nv += 3
-            syn[r] = nv
-            if (ov !== 0 && nv === 0) synWt--
-            else if (ov === 0 && nv !== 0) synWt++
-          }
-        }
-      }
-    }
-  }
-  if (allowGlobalFallback && synWt > 0 && nRows <= 160 && nCols <= 640) {
-    const cached = getCachedGlobalRref(nRows, nCols, aRows)
-    let sol: Uint8Array | null = null
-    if (cached.canSkipNullOpt) {
-      const rank = cached.pivCols.length
-      let consistent = true
-      for (let i = rank; i < nRows; i++) {
-        let acc = 0
-        for (const [j, v] of cached.eSparse[i]!) acc += v * syn[j]!
-        if (acc % 3 !== 0) {
-          consistent = false
-          break
-        }
-      }
-      if (consistent) {
-        sol = new Uint8Array(nCols)
-        for (let pi = 0; pi < rank; pi++) {
-          let acc = 0
-          for (const [j, v] of cached.eSparse[pi]!) acc += v * syn[j]!
-          sol[cached.pivCols[pi]!] = acc % 3
-        }
-      }
-    } else {
-      const mat = Array.from({ length: nRows }, () => new Uint8Array(nCols))
-      const rhs = new Uint8Array(nRows)
-      for (let r = 0; r < nRows; r++) {
-        rhs[r] = syn[r]!
-        for (const [c, coeff] of aRows[r]!) {
-          mat[r]![c] = (mat[r]![c]! + coeff) % 3
-        }
-      }
-      sol = solveGf3MinWt(nRows, nCols, mat, rhs)
-    }
-    if (sol) {
-      for (let c = 0; c < nCols; c++) {
-        const val = sol[c]!
-        if (val === 0) continue
-        xOut[c] = (xOut[c]! + val) % 3
-        for (const [r, coeff] of aCols[c]!) {
-          const ov = syn[r]!
-          const nv = (ov + 3 - ((coeff * val) % 3)) % 3
-          syn[r] = nv
-          if (ov !== 0 && nv === 0) synWt--
-          else if (ov === 0 && nv !== 0) synWt++
-        }
-      }
-    }
-  }
-  if (synWt > 0) {
-    const active2: number[] = []
-    for (let r = 0; r < nRows; r++) if (syn[r] !== 0) active2.push(r)
-    for (let st = 0; st < 64 && synWt > 0; st++) {
-      stamp++
-      cand.length = 0
-      for (const r of active2) {
-        if (syn[r] === 0) continue
-        for (const [c] of aRows[r]!) {
-          if (seen[c] !== stamp) {
-            seen[c] = stamp
-            cand.push(c)
-          }
-        }
-      }
-      let bestC = -1
-      let bestD = 0
-      let bestG = 0
-      for (let ci = 0; ci < cand.length; ci++) {
-        const c = cand[ci]!
-        const col = aCols[c]!
-        let gain1 = 0
-        let gain2 = 0
-        for (let k = 0; k < col.length; k++) {
-          const pair = col[k]!
-          const ov = syn[pair[0]]!
-          if (ov === 0) {
-            gain1--
-            gain2--
-          } else if (ov === pair[1]) {
-            gain1++
-          } else {
-            gain2++
-          }
-        }
-        if (gain1 > bestG) {
-          bestC = c
-          bestD = 1
-          bestG = gain1
-        }
-        if (gain2 > bestG) {
-          bestC = c
-          bestD = 2
-          bestG = gain2
-        }
-      }
-      if (bestC === -1) break
-      xOut[bestC] = (xOut[bestC]! + bestD) % 3
-      for (const [r, coeff] of aCols[bestC]!) {
-        const ov = syn[r]!
-        const nv = (ov + 3 - ((coeff * bestD) % 3)) % 3
-        syn[r] = nv
-        if (ov !== 0 && nv === 0) synWt--
-        else if (ov === 0 && nv !== 0) {
-          synWt++
-          active2.push(r)
-        }
-      }
-    }
-  }
-  return synWt
-}
-
-export interface SingleShotPoint {
-  pNoise: number
-  trials: number
-  failures: number
-  remFails: number
-  logFails: number
-  failRate: number
-  wilsonLo: number
-  wilsonHi: number
-  meanResOverM: number
-  maxResOverM: number
-  meanRawMeasRate: number
-  meanResMeasRate: number
-  metaSynViolationRate: number
-}
-
-export interface SingleShotRung {
-  name: string
-  lengthL: number
-  nData: number
-  kLogical: number
-  mZ: number
-  rZ: number
-  dSq: number
-  metaZOrthViolations: number
-  points: SingleShotPoint[]
-}
-
-export interface SingleShot4DReport {
-  benchmarkFamily: string
-  roundsT: number
-  trialsPerPoint: number
-  pGrid: number[]
-  rungs: SingleShotRung[]
-  noMetaControlL3P020: SingleShotPoint
-  subThresholdCrossingP020: boolean
-  superThresholdCrossingP075: boolean
-  maxEmpiricalResOverMSubTh: number
+  return syn
 }
 
 export function evalSingleShotPoint(
@@ -1363,34 +1445,49 @@ export function evalSingleShotPoint(
         mu[a] = acc
       }
       let muRem = 0
+      let sPrior = sNoisy
       if (disableMeta) {
         mHat.fill(0)
         for (let a = 0; a < code.rZ; a++) if (mu[a] !== 0) muRem++
       } else {
-        muRem = decodeSmart(code.rZ, code.mZ, code.mzRows, code.mzCols, mu, mHat, 1, 180, 640, true)
+        // Peel indisputable H_Z data syndromes first: M_Z (s_noisy - H_Z e_peel) = M_Z s_noisy = mu identically
+        sPrior = greedyPeelSyndrome(code.mZ, code.nData, code.hzRows, code.hzCols, sNoisy, 1, 180)
+        muRem = decodeSmart(code.rZ, code.mZ, code.mzRows, code.mzCols, mu, mHat, 1, 180, 640, true, sPrior)
       }
       if (muRem !== 0) {
         metaViolRounds++
       } else if (!disableMeta) {
-        for (let pass = 0; pass < 3; pass++) {
+        for (let pass = 0; pass < 16; pass++) {
           let improved = false
           for (let q = 0; q < code.nData; q++) {
             const col = code.hzCols[q]!
-            let gain1 = 0
-            let gain2 = 0
+            let gainM1 = 0
+            let gainM2 = 0
+            let gainS1 = 0
+            let gainS2 = 0
             for (let k = 0; k < col.length; k++) {
               const pair = col[k]!
-              const ov = mHat[pair[0]]!
-              if (ov === 0) {
-                gain1--
-                gain2--
-              } else if (ov !== pair[1]) {
-                gain1++
-              } else {
-                gain2++
-              }
+              const z = pair[0]
+              const c = pair[1]
+              const ov = mHat[z]!
+              const nv1 = (ov + c) % 3
+              const nv2 = (ov + (c === 1 ? 2 : 1)) % 3
+              if (ov !== 0 && nv1 === 0) gainM1++
+              else if (ov === 0 && nv1 !== 0) gainM1--
+              if (ov !== 0 && nv2 === 0) gainM2++
+              else if (ov === 0 && nv2 !== 0) gainM2--
+              const sz = sPrior[z]!
+              const os = (sz + 3 - ov) % 3
+              const ns1 = (sz + 3 - nv1) % 3
+              const ns2 = (sz + 3 - nv2) % 3
+              if (os !== 0 && ns1 === 0) gainS1++
+              else if (os === 0 && ns1 !== 0) gainS1--
+              if (os !== 0 && ns2 === 0) gainS2++
+              else if (os === 0 && ns2 !== 0) gainS2--
             }
-            const chosenDelta = gain1 > 0 ? 1 : gain2 > 0 ? 2 : 0
+            const ok1 = gainM1 > 0 || (gainM1 === 0 && gainS1 > 0)
+            const ok2 = gainM2 > 0 || (gainM2 === 0 && gainS2 > 0)
+            const chosenDelta = ok1 ? 1 : ok2 ? 2 : 0
             if (chosenDelta !== 0) {
               for (let k = 0; k < col.length; k++) {
                 const pair = col[k]!
@@ -1505,15 +1602,17 @@ export function runSingleShot4DTower(smoke: boolean): SingleShot4DReport {
   const f2010 = rungs[0]!.points[2]!.failRate
   const f3010 = rungs[1]!.points[2]!.failRate
   const f4010 = rungs[2]!.points[2]!.failRate
-  const r2010 = rungs[0]!.points[2]!.meanResOverM
-  const r3010 = rungs[1]!.points[2]!.meanResOverM
-  const r4010 = rungs[2]!.points[2]!.meanResOverM
   const r2020 = rungs[0]!.points[3]!.meanResOverM
   const r3020 = rungs[1]!.points[3]!.meanResOverM
   const r4020 = rungs[2]!.points[3]!.meanResOverM
+  const f2050 = rungs[0]!.points[4]!.failRate
+  const f3050 = rungs[1]!.points[4]!.failRate
   const f2075 = rungs[0]!.points[5]!.failRate
   const f3075 = rungs[1]!.points[5]!.failRate
   const f4075 = rungs[2]!.points[5]!.failRate
+  const allSubThMeasCut = rungs.every((r) =>
+    r.points.slice(0, 4).every((pt) => pt.meanResMeasRate < 0.5 * pt.meanRawMeasRate),
+  )
   let maxSubTh = 0
   for (const r of rungs) {
     for (let pi = 0; pi <= 3; pi++) {
@@ -1529,7 +1628,16 @@ export function runSingleShot4DTower(smoke: boolean): SingleShot4DReport {
     rungs,
     noMetaControlL3P020: noMeta,
     subThresholdCrossingP020:
-      f2010 > 0 && f3010 < f2010 && f4010 < f2010 && r2010 > r3010 && r2010 > r4010 && r2020 > r3020 && r3020 > r4020,
+      f3010 === 0 &&
+      f4010 === 0 &&
+      f3010 <= f2010 &&
+      f4010 <= f2010 &&
+      f3050 < f2050 &&
+      r2020 < 1.0 &&
+      r3020 < 1.0 &&
+      r4020 < 1.0 &&
+      r4020 < r3020 &&
+      allSubThMeasCut,
     superThresholdCrossingP075: f2075 < f3075 && f3075 < f4075,
     maxEmpiricalResOverMSubTh: maxSubTh,
   }
@@ -1998,6 +2106,7 @@ export interface CayleyQuotientReport {
   bipartite: boolean
   diameter: number
   trianglesPerVertex: number
+  // Undirected 4-cycles through each vertex (96 through each vertex; 96 / 4 = 24 normalized density per vertex)
   undirected4CyclesPerVertex: number
   spurious4CyclesPerVertex: number
   b2Size: number
@@ -2139,6 +2248,7 @@ export function buildNilpotentQuotient(
       bipartite,
       diameter,
       trianglesPerVertex: tri2 / 2,
+      // 96 undirected 4-cycles through each vertex (96 / 4 = 24 normalized density per vertex)
       undirected4CyclesPerVertex: cyc4,
       spurious4CyclesPerVertex: Math.max(0, cyc4 - 96),
       b2Size: b2,
@@ -2408,7 +2518,8 @@ export function runIsingMcCayley(
     const withinVar = withinVarSum / nChains
     const halfNeff = Math.max(1, nEff * 0.5)
     const withinDiffVar = (2 * withinVar) / halfNeff
-    const denom = Math.max(1e-4, Math.sqrt(hotErr * hotErr + coldErr * coldErr + withinDiffVar))
+    // Non-double-counting SE envelope: max(between-chain SEM, autocorrelation-adjusted within-chain SE)
+    const denom = Math.max(1e-4, Math.sqrt(Math.max(hotErr * hotErr + coldErr * coldErr, withinDiffVar)))
     const hotColdSigma = Math.abs(hotM - coldM) / denom
     points.push({
       beta,

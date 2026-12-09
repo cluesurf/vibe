@@ -7,6 +7,7 @@ public import Mathlib.Basic.Complex.Basic
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -400,6 +401,8 @@ theorem thm_f24s_pure_weyl_ricci_flat_separation_and_a2_scaling :
           (8 * ((-k0 ^ 2 * phi) ^ 2 + (-k1 ^ 2 * phi) ^ 2 + 2 * (-k0 * k1 * phi) ^ 2))
           (2 * ((-k0 ^ 2 * phi) + (-k1 ^ 2 * phi)) ^ 2)
           0 =
+        f24sShearWeylSq (-k0 ^ 2 * phi) (-k1 ^ 2 * phi) (-k0 * k1 * phi) ∧
+      f24sShearWeylSq (-k0 ^ 2 * phi) (-k1 ^ 2 * phi) (-k0 * k1 * phi) =
         4 * (k0 ^ 2 + k1 ^ 2) ^ 2 * phi ^ 2 ∧
       (0 < k0 ^ 2 + k1 ^ 2 → phi ≠ 0 → 0 < 4 * (k0 ^ 2 + k1 ^ 2) ^ 2 * phi ^ 2)) ∧
     (∀ gradPhiSq : ℝ, (-2 * gradPhiSq) ^ 2 = 4 * gradPhiSq ^ 2) ∧
@@ -417,7 +420,7 @@ theorem thm_f24s_pure_weyl_ricci_flat_separation_and_a2_scaling :
     rw [one_mul, one_mul, ← Real.exp_add]
     simp
   · intro k0 k1 phi
-    refine ⟨by unfold f24sWeylSq; ring, ?_⟩
+    refine ⟨by unfold f24sWeylSq f24sShearWeylSq; ring, by unfold f24sShearWeylSq; ring, ?_⟩
     intro hk hphi
     have hksq : 0 < (k0 ^ 2 + k1 ^ 2) ^ 2 := sq_pos_of_pos hk
     have hpsq : 0 < phi ^ 2 := sq_pos_of_ne_zero hphi

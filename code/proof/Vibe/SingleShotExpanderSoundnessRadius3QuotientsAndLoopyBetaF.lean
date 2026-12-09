@@ -51,8 +51,10 @@ Scope: Constructive Lean 4.35.0 formalization of five structural theorems:
 Does not prove: Deligne's Weil-conjecture Ramanujan bound `lambda_2(X^{17, q}) <= 2 sqrt 17`,
 unconditional 4D `X^{17, q}` instantiation of `C_ss^{box}` / `C_res^{box}` (which requires two
 Tier C hypotheses: full mixed `C_2` product-expansion soundness and global surjectivity
-`ker(H^T) = 0`), the tighter Rust-witnessed Depth-7 spectral refinement `U_7`, or the exact
-single-point infinite-volume value of `beta_f^{LRO}({3,4,3,4})`.
+`ker(H^T) = 0`), the inherited automaton-bijection boundary on `U_4` from `Vibe.SpectralDepth4Bracket`
+(`W(Gamma_24)` to the `2,197`-state table `SpectralDepth4Data`, verified in `spectral-survivor-elim-rust`),
+the tighter Rust-witnessed Depth-7 spectral refinement `U_7`, or the exact single-point
+infinite-volume value of `beta_f^{LRO}({3,4,3,4})`.
 
 Headlines: `thm_ssrl_sipser_spielman_coboundary_expansion_and_linear_soundness`,
 `thm_ssrl_4d_homological_product_o1_single_shot_soundness`,
@@ -1219,7 +1221,7 @@ matrix (hence zero spurious `<= 6`-cycles in the Cayley graph of `im(phi_{11})`)
 exact commuting-triple count (`96`, giving `12` 3-cubes/v) and 6-cycle decomposition `672 + 1344 + 288 = 2304`.
 
 Does not prove: Radius-4 injectivity (`|B_4| = 162,049`) inside the Lean kernel (verified in Rust
-and TypeScript at `p = 23` and `p = 29`).
+and TypeScript at `p = 23`).
 -/
 theorem thm_ssrl_radius3_b3_8857_injectivity_and_6cycle_freeness :
     ((∑ _a : Fin 24, (1 : ℕ)) = 24 ∧
@@ -1404,13 +1406,16 @@ Bethe: `atanh(1/23) < 0.04351 < 0.043532 < atanh(500/11493)`, (2) unconditional 
 `h_E = 24 - U_4 > 12.5543 > 12.55` chained directly to `Vibe.SpectralDepth4Bracket.thm_sd4_combined_spectral_bracket`,
 (3) Benjamini-Schramm positive exploration drift `r (1 + h) - 1 > 0 <-> r > 1 / (1 + h)`,
 (4) Grimmett `q = 2` (Ising) and `q = 3` (Potts-3) FK-free stochastic domination equivalences
-giving `beta_c^{FK,free}(Ising) <= (1/2) ln(1 + 2/h) < 0.0740` (`> 34x` tighter than `2.566`) and
-`beta_c^{FK,free}(Potts-3) <= ln(1 + 3/h) < 0.215` (`> 27x` tighter than `5.948`), and
+giving `beta_c^{FK,free}(Ising) <= (1/2) ln(1 + 2/h) < 0.0740` (`> 34x` tighter than the legacy
+Peierls LRO ceiling `2.566` previously serving as the only available upper bound on `beta_c^{FK,free}`)
+and `beta_c^{FK,free}(Potts-3) <= ln(1 + 3/h) < 0.215` (`> 27x` tighter than legacy `5.948`), and
 (5) exact Grimmett free-boundary Peierls cutset equivalence `q e^{-beta_q} / (1 + (q-1) e^{-beta_q}) <= 1/mu <-> ln(q mu - (q-1)) <= beta_q`
 with `mu_cut = 23 (23/22)^22` (`Delta_plaq = 24`) proving `beta_f^{LRO}(Ising) <= (1/2) ln(2 mu_cut - 1) < 2.40`
-and `beta_f^{LRO}(Potts-3) <= ln(3 mu_cut - 2) < 5.21`.
+and `beta_f^{LRO}(Potts-3) <= ln(3 mu_cut - 2) < 5.21` (tightening `beta_f^{LRO}` from `2.566` and `5.948`).
 
-Does not prove: The tighter Rust-witnessed Depth-7 spectral upper bound `U_7` refinement inside Lean
+Does not prove: The inherited automaton-bijection boundary on `U_4` from `Vibe.SpectralDepth4Bracket`
+(`W(Gamma_24)` to the `2,197`-state table `SpectralDepth4Data`, verified in `spectral-survivor-elim-rust`),
+the tighter Rust-witnessed Depth-7 spectral upper bound `U_7` refinement inside Lean
 (which sharpens `0.07391` to `0.07390` numerically), or the exact single-point infinite-volume value
 of `beta_f^{LRO}({3,4,3,4})` inside `(beta_c^{FK,free}, beta_f^{LRO,upper}]` (kept candidly Tier C).
 -/

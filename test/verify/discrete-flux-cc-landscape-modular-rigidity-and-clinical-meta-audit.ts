@@ -27,6 +27,8 @@ import {
   TAU_DS_IM,
   TAU_DS_RE,
   audit2TWeight7Weight8Covariance,
+  auditQuarkPairSl2zInvariance,
+  auditQuarkSectorMatrixStCovariance,
   bpLog10SpacingAndVacua,
   buildWarped3434FluxSpectrum,
   cNew,
@@ -47,6 +49,7 @@ import {
   studentTCritTwoSided,
   studentTTwoSidedTail,
   verifyArchiveSha256Bytes,
+  weightSectorNParams,
 } from '../../code/physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit'
 import {
   assertMutantRejected,
@@ -175,7 +178,22 @@ interface RustResults {
       tau_ds_re: number
       tau_ds_im: number
       weight7_weight8_max_cov_err: number
+      sector_matrix_st_max_cov_err: number
+      winners_max_sl2z_dchi2: number
+      winners_max_sl2z_djcp: number
+      all_overconstrained_max_sl2z_rel_dchi2: number
+      all_overconstrained_max_sl2z_dobs: number
       unbiased_identical_search_all_13_overconstrained: boolean
+      opt_4_8_chi2: number
+      opt_4_8_mu_mt: number
+      opt_4_8_mc_mt: number
+      opt_4_8_v_us: number
+      opt_4_8_jcp: number
+      opt_4_8_comm_det_abs: number
+      opt_4_8_max_abs_coupling: number
+      opt_4_8_sl2z_max_dchi2: number
+      opt_4_8_sl2z_max_djcp: number
+      opt_4_8_best_params: number[]
       opt_6_6_chi2: number
       opt_6_6_mu_mt: number
       opt_6_6_mc_mt: number
@@ -183,6 +201,8 @@ interface RustResults {
       opt_6_6_jcp: number
       opt_6_6_comm_det_abs: number
       opt_6_6_max_abs_coupling: number
+      opt_6_6_sl2z_max_dchi2: number
+      opt_6_6_sl2z_max_djcp: number
       opt_6_6_best_params: number[]
       opt_8_4_chi2: number
       opt_8_4_mu_mt: number
@@ -191,6 +211,8 @@ interface RustResults {
       opt_8_4_jcp: number
       opt_8_4_comm_det_abs: number
       opt_8_4_max_abs_coupling: number
+      opt_8_4_sl2z_max_dchi2: number
+      opt_8_4_sl2z_max_djcp: number
       opt_8_4_best_params: number[]
       ablation_single_op_comm_det: number
       ablation_block_diag_vcb: number
@@ -213,6 +235,9 @@ interface RustResults {
         chi2_per_dof: number | null
         jcp: number | null
         max_abs_coupling: number | null
+        sl2z_max_dchi2: number | null
+        sl2z_max_djcp: number | null
+        sl2z_max_dobs: number | null
         passes_overconstrained_chi2_lt_2: boolean
       }>
       overconstrained_chi2_lt_2_winners: string[]
@@ -471,29 +496,72 @@ async function main(): Promise<void> {
   )
 
   // --------------------------------------------------------------------------
-  // GATE FCY-2: Unbiased 2T Yukawa Rigidity ((6,6) & (8,4)) & Pell k=19 Lock
+  // GATE FCY-2: Covariant 2T Yukawa Rigidity ((4,8), (6,6), (8,4)) & Pell k=19 Lock
   // --------------------------------------------------------------------------
   const r2a = r.part2_modular_rigidity_and_k19_lock.part2a_2t_modular_yukawa_rigidity
   const r2b = r.part2_modular_rigidity_and_k19_lock.part2b_k19_diophantine_lock
 
   const tauTest = cNew(0.27, 1.31)
   const tsCovErr = audit2TWeight7Weight8Covariance(tauTest)
-  assert(tsCovErr < 1e-12 && r2a.weight7_weight8_max_cov_err < 1e-12, 'Weight 7/8 2T covariance')
+  const tsSectorMatCovErr = auditQuarkSectorMatrixStCovariance(tauTest)
+  assert(tsCovErr < 1e-12 && r2a.weight7_weight8_max_cov_err < 1e-12, 'Weight 7/8 2T multiplet covariance')
+  assert(
+    tsSectorMatCovErr < 1e-12 && r2a.sector_matrix_st_max_cov_err < 1e-12,
+    'All 8 (k, is_up) quark sector matrix-level S and T covariance < 1e-12',
+  )
+  assert(weightSectorNParams(4, true) === 2, 'k_u = 4 includes legal 2T-covariant Y1\'^(4) giving n_u(4) = 2')
 
   const tauDs = cNew(TAU_DS_RE, TAU_DS_IM)
   const fDs = eval2TFormsExt(tauDs)
 
-  // Independently re-evaluate BOTH unbiased dof=1 winners (6,6) AND (8,4) in TS!
+  // Verify exact n_u, n_d, and dof across all 16 grid rows (including all 4 k_u = 4 rows!)
+  for (const g of r2a.discrete_weight_grid_16) {
+    const expNu = weightSectorNParams(g.k_u, true)
+    const expNd = weightSectorNParams(g.k_d, false)
+    assert(
+      g.n_params_u === expNu &&
+        g.n_params_d === expNd &&
+        g.n_params_total === expNu + expNd &&
+        g.dof_quark === 8 - (expNu + expNd),
+      `Exact 2T operator count and dof on (${g.k_u},${g.k_d})`,
+    )
+  }
+
+  // Independently re-evaluate ALL THREE dof=1 pairs (4,8), (6,6), and (8,4) in TS + live SL(2, Z) invariance!
   assert(r2a.unbiased_identical_search_all_13_overconstrained === true, 'Unbiased 13-pair search flag')
+  const tsOpt48 = evalQuarkPair(fDs, tauDs, 4, 8, r2a.opt_4_8_best_params)
   const tsOpt66 = evalQuarkPair(fDs, tauDs, 6, 6, r2a.opt_6_6_best_params)
   const tsOpt84 = evalQuarkPair(fDs, tauDs, 8, 4, r2a.opt_8_4_best_params)
-  assertClose(tsOpt66.chi2, r2a.opt_6_6_chi2, 1e-7, 'Unbiased (6,6) chi2 parity')
-  assertClose(tsOpt66.jcp, r2a.opt_6_6_jcp, 1e-9, 'Unbiased (6,6) J_CP parity')
-  assertClose(tsOpt84.chi2, r2a.opt_8_4_chi2, 1e-7, 'Unbiased (8,4) chi2 parity')
-  assertClose(tsOpt84.jcp, r2a.opt_8_4_jcp, 1e-9, 'Unbiased (8,4) J_CP parity')
-  assert(tsOpt66.chi2 < 2.0 && tsOpt84.chi2 < 2.0, 'Both (6,6) and (8,4) pass chi^2/dof < 2.0')
+  assertClose(tsOpt48.chi2, r2a.opt_4_8_chi2, 1e-7, 'Unbiased covariant (4,8) chi2 parity')
+  assertClose(tsOpt48.jcp, r2a.opt_4_8_jcp, 1e-9, 'Unbiased covariant (4,8) J_CP parity')
+  assertClose(tsOpt66.chi2, r2a.opt_6_6_chi2, 1e-7, 'Unbiased covariant (6,6) chi2 parity')
+  assertClose(tsOpt66.jcp, r2a.opt_6_6_jcp, 1e-9, 'Unbiased covariant (6,6) J_CP parity')
+  assertClose(tsOpt84.chi2, r2a.opt_8_4_chi2, 1e-7, 'Unbiased covariant (8,4) chi2 parity')
+  assertClose(tsOpt84.jcp, r2a.opt_8_4_jcp, 1e-9, 'Unbiased covariant (8,4) J_CP parity')
+  assert(tsOpt48.chi2 < 2.0 && tsOpt66.chi2 < 2.0, 'Both covariant (4,8) and (6,6) pass chi^2/dof < 2.0')
+  assert(tsOpt84.chi2 > 1000.0, 'True SL(2,Z)-covariant (8,4) with Y1\'^(8) fails J_CP (chi^2 > 1000)')
 
-  // Verify null emission on all 3 underconstrained dof <= 0 pairs & exact winner sets
+  // Live physical SL(2, Z) invariance (tau -> tau + 1 and tau -> -1/tau) on EVERY winner & (8,4)
+  const sl2z48 = auditQuarkPairSl2zInvariance(tauDs, 4, 8, r2a.opt_4_8_best_params)
+  const sl2z66 = auditQuarkPairSl2zInvariance(tauDs, 6, 6, r2a.opt_6_6_best_params)
+  const sl2z84 = auditQuarkPairSl2zInvariance(tauDs, 8, 4, r2a.opt_8_4_best_params)
+  assert(
+    sl2z48.maxDchi2 < 1e-9 &&
+      sl2z48.maxDjcp < 1e-12 &&
+      r2a.opt_4_8_sl2z_max_dchi2 < 1e-9 &&
+      r2a.opt_4_8_sl2z_max_djcp < 1e-12 &&
+      sl2z66.maxDchi2 < 1e-9 &&
+      sl2z66.maxDjcp < 1e-12 &&
+      r2a.opt_6_6_sl2z_max_dchi2 < 1e-9 &&
+      r2a.opt_6_6_sl2z_max_djcp < 1e-12 &&
+      r2a.winners_max_sl2z_dchi2 < 1e-9 &&
+      r2a.winners_max_sl2z_djcp < 1e-12 &&
+      sl2z84.maxRelDchi2 < 1e-10 &&
+      sl2z84.maxDobs < 1e-12,
+    'Physical SL(2, Z) invariance (|Delta chi^2| < 1e-9, |Delta J_CP| < 1e-12) on every winning pair and covariant (8,4)',
+  )
+
+  // Verify null emission on all 3 underconstrained dof <= 0 pairs & exact covariant winner sets
   const underRows = r2a.discrete_weight_grid_16.filter((g) => g.dof_quark <= 0)
   assert(
     underRows.length === 3 &&
@@ -503,33 +571,27 @@ async function main(): Promise<void> {
           g.chi2 === null &&
           g.chi2_per_dof === null &&
           g.jcp === null &&
+          g.sl2z_max_dchi2 === null &&
           !g.passes_overconstrained_chi2_lt_2,
       ),
     'All 3 dof <= 0 pairs must emit null (not 0.0) for chi2/dof',
   )
   assert(
     r2a.overconstrained_chi2_lt_2_winners.length === 2 &&
+      r2a.overconstrained_chi2_lt_2_winners.includes('(4,8)') &&
       r2a.overconstrained_chi2_lt_2_winners.includes('(6,6)') &&
-      r2a.overconstrained_chi2_lt_2_winners.includes('(8,4)') &&
+      !r2a.overconstrained_chi2_lt_2_winners.includes('(8,4)') &&
       r2a.overconstrained_max_weight_le_6_winners.length === 1 &&
       r2a.overconstrained_max_weight_le_6_winners[0] === '(6,6)' &&
       r2a.unique_overconstrained_winner_at_max_weight_le_6_is_6_6 &&
       r2a.algebraic_min_dimless_couplings_combined_ud === 3 &&
       r2a.empirical_pdg_min_dimless_couplings_combined_ud === 7 &&
       r2a.zero_free_param_sm_yukawas === false,
-    'Exact unbiased winner sets ((6,6) & (8,4); unique (6,6) at max weight <= 6) and algebraic(3)/PDG(7) separation',
+    'Exact covariant winner sets ((4,8) & (6,6); unique (6,6) at max weight <= 6) and algebraic(3)/PDG(7) separation',
   )
 
-  // Live algebraic ablations
-  const pBlockDiag = [
-    r2a.opt_6_6_best_params[0]! * 1e-4,
-    r2a.opt_6_6_best_params[1]! * 1e-4,
-    0,
-    r2a.opt_6_6_best_params[3]! * 1e-4,
-    r2a.opt_6_6_best_params[4]! * 1e-4,
-    r2a.opt_6_6_best_params[5]! * 1e-4,
-    0,
-  ]
+  // Live algebraic ablations (scale-independent light-generation block-diagonal regime)
+  const pBlockDiag = [1e-4, -1.3e-4, 0, 9e-5, -1.1e-4, 7e-5, 0]
   const tsBlockDiag = evalQuarkPair(fDs, tauDs, 6, 6, pBlockDiag)
   assert(
     tsBlockDiag.vCb < 1e-14 &&
@@ -573,7 +635,7 @@ async function main(): Promise<void> {
   assertClose(tsCoupled942.rStar, r2b.gw_casimir_9_4_2_r_star, 1e-10, 'Coupled (9,4,2) r_star')
   assert(r2b.zero_free_param_k19_from_bare_geometry === false, 'zero_free_param_k19_from_bare_geometry = false')
   console.log(
-    `  [PASS] FCY-2: Unbiased 2T winners (6,6) chi2=${tsOpt66.chi2.toFixed(4)} & (8,4) chi2=${tsOpt84.chi2.toFixed(4)} (null on dof<=0), Pell k=19 under M_Pl_red (shifts to k=20 under M_Pl)`,
+    `  [PASS] FCY-2: Covariant 2T sector S/T err=${tsSectorMatCovErr.toExponential(2)}, winners (4,8) chi2=${tsOpt48.chi2.toFixed(4)} & (6,6) chi2=${tsOpt66.chi2.toFixed(4)} (covariant (8,4)=${tsOpt84.chi2.toFixed(1)}, SL(2,Z) dchi2=${Math.max(sl2z48.maxDchi2, sl2z66.maxDchi2).toExponential(2)}), Pell k=19 under M_Pl_red`,
   )
 
   // --------------------------------------------------------------------------
@@ -722,10 +784,16 @@ async function main(): Promise<void> {
   const requiredTokens = [
     '-164.958472014137',
     '-101.921474145663',
+    '12.997433613155',
     '108.169555948743',
     '0x3c2a92bdbfc28e7c4627aa8cde1',
-    '0.036211335991',
-    '0.014045963478',
+    'all 9 weight-7 and weight-8 multiplets (18 live',
+    '1.784542896900e-14',
+    '0.024753978800',
+    '0.036211336024',
+    '1200.201544210975',
+    '3.453862196245e-12',
+    '1.929953419300e-11',
     'N/A (dof <= 0, unoptimized)',
     '5965.531213323145',
     '1.525878906250e-5',
@@ -829,11 +897,15 @@ async function main(): Promise<void> {
     },
     {
       id: 'FCY-M3',
-      name: 'Corrupt weight-8 2T triplet cyclic shift',
-      description: 'Removing the Z_3 cyclic shift on Y_{3,2}^{(8)} destroys live 2T T-covariance',
+      name: 'Corrupt weight-8 2T triplet cyclic shift and inject illegal y8_1pp into M_u(k_u=8)',
+      description: 'Corrupting Y_{3,2}^{(8)} or replacing legal Y_1\'^(8) with illegal Y_1\'\'^(8) breaks live 2T S/T matrix covariance and physical SL(2,Z) invariance',
       run: () => {
-        const mutErr = audit2TWeight7Weight8Covariance(tauTest, true)
-        assertMutantRejected(() => mutErr < 1e-10, 'M3 corrupted weight-8 cyclic shift breaks T-covariance')
+        const mutMultErr = audit2TWeight7Weight8Covariance(tauTest, true)
+        const mutMatErr = auditQuarkSectorMatrixStCovariance(tauTest, true)
+        const mutSl2z = auditQuarkPairSl2zInvariance(tauDs, 8, 4, r2a.opt_8_4_best_params, true)
+        assertMutantRejected(() => mutMultErr < 1e-10, 'M3a corrupted weight-8 cyclic shift breaks T-covariance')
+        assertMutantRejected(() => mutMatErr < 1e-10, 'M3b illegal y8_1pp in M_u(8) breaks matrix-level T-covariance')
+        assertMutantRejected(() => mutSl2z.maxDchi2 < 1e-4, 'M3c illegal y8_1pp breaks physical SL(2,Z) chi^2 invariance')
       },
     },
     {

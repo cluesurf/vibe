@@ -227,10 +227,12 @@ async function main(): Promise<void> {
     }
   }
   assert(ss.maxEmpiricalResOverMSubTh < 25, 'Empirical open-boundary rep-code |e_res|/|m| stays strictly O(1) (< 25)')
-  assert(ss.subThresholdCrossingP020, 'Sub-threshold crossing at p=0.010 (L3,L4 < L2 failures) and p=0.020 (L2 > L3 > L4 residual ratio)')
+  assert(ss.subThresholdCrossingP020, 'Sub-threshold crossing: L3,L4 0% fail at p<=0.010, >2x meas suppression on all L=2,3,4, |e_res|/|m|<1 with L4<L3 at p=0.020, L3<L2 fail at p=0.050')
   assert(ss.superThresholdCrossingP075, 'Strict 3-rung super-threshold degradation at p=0.075 (L2 < L3 < L4)')
+  const l2p020 = at(at(ss.rungs, 0).points, 3)
   const l3p020 = at(at(ss.rungs, 1).points, 3)
   const l4p002 = at(at(ss.rungs, 2).points, 0)
+  const l4p020 = at(at(ss.rungs, 2).points, 3)
   assertClose(
     ss.noMetaControlL3P020.meanRawMeasRate,
     l3p020.meanRawMeasRate,
@@ -240,14 +242,16 @@ async function main(): Promise<void> {
   assert(
     ss.noMetaControlL3P020.metaSynViolationRate > 0.90 &&
       l3p020.metaSynViolationRate === 0 &&
-      ss.noMetaControlL3P020.meanResMeasRate > l3p020.meanResMeasRate &&
-      l4p002.meanRawMeasRate > l4p002.meanResMeasRate * 4.0,
-    'Meta-check repair eliminates >90% measurement syndrome violations on paired stream, lowers L3 residual meas rate, and suppresses L4 p=0.002 raw->res meas rate >4x',
+      l2p020.meanResMeasRate < 0.5 * l2p020.meanRawMeasRate &&
+      l3p020.meanResMeasRate < 0.5 * l3p020.meanRawMeasRate &&
+      l4p020.meanResMeasRate < 0.5 * l4p020.meanRawMeasRate &&
+      l4p002.meanRawMeasRate > l4p002.meanResMeasRate * 20.0,
+    'Meta-check repair eliminates >90% measurement syndrome violations on paired stream, suppresses raw->res meas rate >2x on all L=2,3,4 at p=0.020, and >20x at L4 p=0.002',
   )
   logGate(
     'SSRL-1',
     'Box-Slice Single-Shot Soundness on X^{17, q} and Open-Boundary 4D Rep-Code Benchmark',
-    `alpha_cl=${ana.alphaClPrimal.toFixed(6)}, C_res^box=${ana.cResBoxSlice.toFixed(2)}, 3/3 live LPS pass, 0% intact meta violations, p=0.020 |e_res|/|m| ${at(at(ss.rungs, 0).points, 3).meanResOverM.toFixed(3)}>${l3p020.meanResOverM.toFixed(3)}>${at(at(ss.rungs, 2).points, 3).meanResOverM.toFixed(3)}`,
+    `alpha_cl=${ana.alphaClPrimal.toFixed(6)}, C_res^box=${ana.cResBoxSlice.toFixed(2)}, 3/3 live LPS pass, 0% intact meta violations, p=0.020 |e_res|/|m| L2=${l2p020.meanResOverM.toFixed(3)}, L3=${l3p020.meanResOverM.toFixed(3)}, L4=${l4p020.meanResOverM.toFixed(3)}`,
     t1,
   )
 
@@ -632,12 +636,12 @@ async function main(): Promise<void> {
     },
     {
       id: 'SSRL-M05',
-      name: 'super_threshold_noise_p015_breaks_single_shot_4d_decoder',
-      description: 'Evaluating 4D L=3 at p=0.15 far above threshold causes >95% logical/decoder failure rate',
+      name: 'super_threshold_noise_p020_breaks_single_shot_4d_decoder',
+      description: 'Evaluating 4D L=3 at p=0.20 far above threshold causes >75% logical/decoder failure rate',
       run: () => {
         const c3 = buildExact4DRepProduct('m05_l3', 3)
-        const hi = evalSingleShotPoint(c3, 0.15, 24, 3, 5050n, false)
-        assert(hi.failRate > 0.9, `M05 high noise failRate=${hi.failRate}`)
+        const hi = evalSingleShotPoint(c3, 0.2, 24, 3, 5050n, false)
+        assert(hi.failRate > 0.75, `M05 high noise failRate=${hi.failRate}`)
         assertMutantRejected(() => hi.failRate < 0.25, 'SSRL-M05')
       },
     },

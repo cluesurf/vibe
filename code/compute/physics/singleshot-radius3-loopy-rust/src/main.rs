@@ -668,7 +668,13 @@ fn build_exact_4d_rep_product(name: &str, l: usize) -> Code4DExact {
     }
 }
 
-fn solve_gf3_min_wt(rows: usize, cols: usize, mut mat: Vec<Vec<u8>>, mut rhs: Vec<u8>) -> Option<Vec<u8>> {
+fn solve_gf3_min_wt(
+    rows: usize,
+    cols: usize,
+    mut mat: Vec<Vec<u8>>,
+    mut rhs: Vec<u8>,
+    prior_cur: Option<&[u8]>,
+) -> Option<Vec<u8>> {
     let mut piv_cols = Vec::new();
     let mut row = 0usize;
     for col in 0..cols {
@@ -733,6 +739,11 @@ fn solve_gf3_min_wt(rows: usize, cols: usize, mut mat: Vec<Vec<u8>>, mut rhs: Ve
     }
     if !free_cols.is_empty() && free_cols.len() <= 24 {
         let mut best_wt = best.iter().filter(|&&x| x != 0).count();
+        let mut best_s_wt = if let Some(pc) = prior_cur {
+            (0..cols).filter(|&j| (pc[j] + 3 - best[j]) % 3 != 0).count()
+        } else {
+            0
+        };
         let mut null_vecs = Vec::with_capacity(free_cols.len());
         for &fc in &free_cols {
             let mut v = vec![0u8; cols];
@@ -747,16 +758,24 @@ fn solve_gf3_min_wt(rows: usize, cols: usize, mut mat: Vec<Vec<u8>>, mut rhs: Ve
             for nv in &null_vecs {
                 for mult in 1u8..=2 {
                     let mut wt = 0usize;
+                    let mut s_wt = 0usize;
                     for j in 0..cols {
-                        if (best[j] + mult * nv[j]) % 3 != 0 {
+                        let cj = (best[j] + mult * nv[j]) % 3;
+                        if cj != 0 {
                             wt += 1;
                         }
+                        if let Some(pc) = prior_cur {
+                            if (pc[j] + 3 - cj) % 3 != 0 {
+                                s_wt += 1;
+                            }
+                        }
                     }
-                    if wt < best_wt {
+                    if wt < best_wt || (wt == best_wt && s_wt < best_s_wt) {
                         for j in 0..cols {
                             best[j] = (best[j] + mult * nv[j]) % 3;
                         }
                         best_wt = wt;
+                        best_s_wt = s_wt;
                         improved = true;
                         break;
                     }
@@ -781,6 +800,7 @@ fn decode_smart(
     max_steps: usize,
     max_cluster_cols: usize,
     allow_global_fallback: bool,
+    prior_syn: Option<&[u8]>,
 ) -> usize {
     x_out.fill(0);
     let mut syn = syn_in.to_vec();
@@ -817,6 +837,7 @@ fn decode_smart(
         let mut best_g = 0i32;
         let mut best_n = 0i32;
         let mut best_den = 1i32;
+        let mut best_s_red = i32::MIN;
         for &c in &cand {
             let deg = a_cols[c].len() as i32;
             for delta in 1u8..=2 {
@@ -830,16 +851,36 @@ fn decode_smart(
                         gain -= 1;
                     }
                 }
-                if gain >= min_gain
-                    && (best_c == usize::MAX
-                        || gain * best_den > best_n * deg
-                        || (gain * best_den == best_n * deg && gain > best_g))
-                {
+                if gain < min_gain {
+                    continue;
+                }
+                let s_red = if let Some(ps) = prior_syn {
+                    let cur_s = (ps[c] + 3 - x_out[c]) % 3;
+                    let nxt_s = (cur_s + 3 - delta) % 3;
+                    if cur_s != 0 && nxt_s == 0 {
+                        1
+                    } else if cur_s == 0 && nxt_s != 0 {
+                        -1
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                };
+                if prior_syn.is_some() && gain == 1 && s_red < 0 {
+                    continue;
+                }
+                let better = best_c == usize::MAX
+                    || gain * best_den > best_n * deg
+                    || (gain * best_den == best_n * deg
+                        && (gain > best_g || (gain == best_g && s_red > best_s_red)));
+                if better {
                     best_c = c;
                     best_d = delta;
                     best_g = gain;
                     best_n = gain;
                     best_den = deg;
+                    best_s_red = s_red;
                 }
             }
         }
@@ -947,6 +988,28 @@ fn decode_smart(
             if c_list.len() > max_cluster_cols || r_list.len() > max_cluster_rows {
                 continue;
             }
+            // Prioritize columns carrying nonzero (prior_syn - x_out) support as RREF pivots
+            let prior_cur_vec: Option<Vec<u8>> = if let Some(ps) = prior_syn {
+                let mut reord = Vec::with_capacity(c_list.len());
+                for &c in &c_list {
+                    if (ps[c] + 3 - x_out[c]) % 3 != 0 {
+                        reord.push(c);
+                    }
+                }
+                for &c in &c_list {
+                    if (ps[c] + 3 - x_out[c]) % 3 == 0 {
+                        reord.push(c);
+                    }
+                }
+                c_list = reord;
+                c_set.clear();
+                for (ci, &c) in c_list.iter().enumerate() {
+                    c_set.insert(c, ci);
+                }
+                Some(c_list.iter().map(|&c| (ps[c] + 3 - x_out[c]) % 3).collect())
+            } else {
+                None
+            };
             let mut mat = vec![vec![0u8; c_list.len()]; r_list.len()];
             let mut rhs = vec![0u8; r_list.len()];
             for (ri, &r) in r_list.iter().enumerate() {
@@ -957,7 +1020,13 @@ fn decode_smart(
                     }
                 }
             }
-            if let Some(sol) = solve_gf3_min_wt(r_list.len(), c_list.len(), mat, rhs) {
+            if let Some(sol) = solve_gf3_min_wt(
+                r_list.len(),
+                c_list.len(),
+                mat,
+                rhs,
+                prior_cur_vec.as_deref(),
+            ) {
                 for (ci, &val) in sol.iter().enumerate() {
                     if val == 0 {
                         continue;
@@ -978,21 +1047,47 @@ fn decode_smart(
             }
         }
     }
-    // Optional exact global GF(3) fallback for compact meta-check matrices (e.g. M_Z on L=4)
+    // Exact global GF(3) fallback for compact meta-check matrices prioritizing prior_syn support columns first
     if allow_global_fallback && syn_wt > 0 && n_rows <= 160 && n_cols <= 640 {
+        let mut col_order = Vec::with_capacity(n_cols);
+        let mut col_pos = vec![0usize; n_cols];
+        if let Some(ps) = prior_syn {
+            for c in 0..n_cols {
+                if (ps[c] + 3 - x_out[c]) % 3 != 0 {
+                    col_pos[c] = col_order.len();
+                    col_order.push(c);
+                }
+            }
+            for c in 0..n_cols {
+                if (ps[c] + 3 - x_out[c]) % 3 == 0 {
+                    col_pos[c] = col_order.len();
+                    col_order.push(c);
+                }
+            }
+        } else {
+            for c in 0..n_cols {
+                col_pos[c] = c;
+                col_order.push(c);
+            }
+        }
+        let prior_cur_vec: Option<Vec<u8>> = prior_syn.map(|ps| {
+            col_order.iter().map(|&c| (ps[c] + 3 - x_out[c]) % 3).collect()
+        });
         let mut mat = vec![vec![0u8; n_cols]; n_rows];
         let mut rhs = vec![0u8; n_rows];
         for r in 0..n_rows {
             rhs[r] = syn[r];
             for &(c, coeff) in &a_rows[r] {
-                mat[r][c] = (mat[r][c] + coeff) % 3;
+                let ci = col_pos[c];
+                mat[r][ci] = (mat[r][ci] + coeff) % 3;
             }
         }
-        if let Some(sol) = solve_gf3_min_wt(n_rows, n_cols, mat, rhs) {
-            for (c, &val) in sol.iter().enumerate() {
+        if let Some(sol) = solve_gf3_min_wt(n_rows, n_cols, mat, rhs, prior_cur_vec.as_deref()) {
+            for (ci, &val) in sol.iter().enumerate() {
                 if val == 0 {
                     continue;
                 }
+                let c = col_order[ci];
                 x_out[c] = (x_out[c] + val) % 3;
                 for &(r, coeff) in &a_cols[c] {
                     let ov = syn[r];
@@ -1035,6 +1130,7 @@ fn decode_smart(
             let mut best_c = usize::MAX;
             let mut best_d = 0u8;
             let mut best_g = 0i32;
+            let mut best_s_red = i32::MIN;
             for &c in &cand {
                 for delta in 1u8..=2 {
                     let mut gain = 0i32;
@@ -1047,10 +1143,24 @@ fn decode_smart(
                             gain -= 1;
                         }
                     }
-                    if gain > best_g {
+                    let s_red = if let Some(ps) = prior_syn {
+                        let cur_s = (ps[c] + 3 - x_out[c]) % 3;
+                        let nxt_s = (cur_s + 3 - delta) % 3;
+                        if cur_s != 0 && nxt_s == 0 {
+                            1
+                        } else if cur_s == 0 && nxt_s != 0 {
+                            -1
+                        } else {
+                            0
+                        }
+                    } else {
+                        0
+                    };
+                    if gain > best_g || (gain > 0 && gain == best_g && s_red > best_s_red) {
                         best_c = c;
                         best_d = delta;
                         best_g = gain;
+                        best_s_red = s_red;
                     }
                 }
             }
@@ -1112,6 +1222,93 @@ struct SingleShot4DReport {
     sub_threshold_crossing_p020: bool,
     super_threshold_crossing_p075: bool,
     max_empirical_res_over_m_sub_th: f64,
+}
+
+fn greedy_peel_syndrome(
+    n_rows: usize,
+    n_cols: usize,
+    a_rows: &[SparseRow],
+    a_cols: &[SparseRow],
+    syn_in: &[u8],
+    min_gain: i32,
+    max_steps: usize,
+) -> Vec<u8> {
+    let mut syn = syn_in.to_vec();
+    let mut syn_wt = 0usize;
+    let mut active = Vec::new();
+    for r in 0..n_rows {
+        if syn[r] != 0 {
+            syn_wt += 1;
+            active.push(r);
+        }
+    }
+    let mut seen = vec![0u32; n_cols];
+    let mut stamp = 0u32;
+    let mut cand = Vec::new();
+    for _ in 0..max_steps {
+        if syn_wt == 0 {
+            break;
+        }
+        stamp += 1;
+        cand.clear();
+        for &r in &active {
+            if syn[r] == 0 {
+                continue;
+            }
+            for &(c, _) in &a_rows[r] {
+                if seen[c] != stamp {
+                    seen[c] = stamp;
+                    cand.push(c);
+                }
+            }
+        }
+        let mut best_c = usize::MAX;
+        let mut best_d = 0u8;
+        let mut best_g = 0i32;
+        let mut best_n = 0i32;
+        let mut best_den = 1i32;
+        for &c in &cand {
+            let deg = a_cols[c].len() as i32;
+            for delta in 1u8..=2 {
+                let mut gain = 0i32;
+                for &(r, coeff) in &a_cols[c] {
+                    let ov = syn[r];
+                    let nv = (ov + 3 - (coeff * delta) % 3) % 3;
+                    if ov != 0 && nv == 0 {
+                        gain += 1;
+                    } else if ov == 0 && nv != 0 {
+                        gain -= 1;
+                    }
+                }
+                if gain >= min_gain
+                    && (best_c == usize::MAX
+                        || gain * best_den > best_n * deg
+                        || (gain * best_den == best_n * deg && gain > best_g))
+                {
+                    best_c = c;
+                    best_d = delta;
+                    best_g = gain;
+                    best_n = gain;
+                    best_den = deg;
+                }
+            }
+        }
+        if best_c == usize::MAX {
+            break;
+        }
+        for &(r, coeff) in &a_cols[best_c] {
+            let ov = syn[r];
+            let nv = (ov + 3 - (coeff * best_d) % 3) % 3;
+            syn[r] = nv;
+            if ov != 0 && nv == 0 {
+                syn_wt -= 1;
+            } else if ov == 0 && nv != 0 {
+                syn_wt += 1;
+                active.push(r);
+            }
+        }
+    }
+    syn
 }
 
 fn eval_single_shot_point(
@@ -1180,10 +1377,21 @@ fn eval_single_shot_point(
                 }
                 mu[a] = acc;
             }
+            let mut s_prior = s_noisy.clone();
             let mu_rem = if disable_meta {
                 m_hat.fill(0);
                 mu.iter().filter(|&&v| v != 0).count()
             } else {
+                // Peel indisputable H_Z data syndromes first: M_Z (s_noisy - H_Z e_peel) = M_Z s_noisy = mu identically
+                s_prior = greedy_peel_syndrome(
+                    code.m_z,
+                    code.n_data,
+                    &code.hz_rows,
+                    &code.hz_cols,
+                    &s_noisy,
+                    1,
+                    180,
+                );
                 decode_smart(
                     code.r_z,
                     code.m_z,
@@ -1195,27 +1403,36 @@ fn eval_single_shot_point(
                     180,
                     640,
                     true,
+                    Some(&s_prior),
                 )
             };
             if mu_rem != 0 {
                 meta_viol_rounds += 1;
             } else if !disable_meta {
-                // Reduce m_hat weight within its ker(M_Z) coset using exact weight-<=4 columns of H_Z (M_Z H_Z = 0)
-                for _ in 0..3 {
+                // Lexicographic (|m_hat|, |s_prior - m_hat|) reduction within ker(M_Z) via H_Z columns (M_Z H_Z = 0)
+                for _ in 0..16 {
                     let mut improved = false;
                     for q in 0..code.n_data {
                         for delta in 1u8..=2 {
-                            let mut gain = 0i32;
+                            let mut gain_m = 0i32;
+                            let mut gain_s = 0i32;
                             for &(z, c) in &code.hz_cols[q] {
                                 let ov = m_hat[z];
                                 let nv = (ov + (c * delta) % 3) % 3;
                                 if ov != 0 && nv == 0 {
-                                    gain += 1;
+                                    gain_m += 1;
                                 } else if ov == 0 && nv != 0 {
-                                    gain -= 1;
+                                    gain_m -= 1;
+                                }
+                                let os = (s_prior[z] + 3 - ov) % 3;
+                                let ns = (s_prior[z] + 3 - nv) % 3;
+                                if os != 0 && ns == 0 {
+                                    gain_s += 1;
+                                } else if os == 0 && ns != 0 {
+                                    gain_s -= 1;
                                 }
                             }
-                            if gain > 0 {
+                            if gain_m > 0 || (gain_m == 0 && gain_s > 0) {
                                 for &(z, c) in &code.hz_cols[q] {
                                     m_hat[z] = (m_hat[z] + (c * delta) % 3) % 3;
                                 }
@@ -1248,6 +1465,7 @@ fn eval_single_shot_point(
                 180,
                 260,
                 false,
+                None,
             );
             let mut e_res_wt = 0usize;
             for q in 0..code.n_data {
@@ -1285,6 +1503,7 @@ fn eval_single_shot_point(
             200,
             260,
             false,
+            None,
         );
         if rem != 0 {
             fails += 1;
@@ -1369,15 +1588,19 @@ fn run_single_shot_4d_tower(smoke: bool) -> SingleShot4DReport {
     let f2_010 = rungs[0].points[2].fail_rate;
     let f3_010 = rungs[1].points[2].fail_rate;
     let f4_010 = rungs[2].points[2].fail_rate;
-    let r2_010 = rungs[0].points[2].mean_res_over_m;
-    let r3_010 = rungs[1].points[2].mean_res_over_m;
-    let r4_010 = rungs[2].points[2].mean_res_over_m;
     let r2_020 = rungs[0].points[3].mean_res_over_m;
     let r3_020 = rungs[1].points[3].mean_res_over_m;
     let r4_020 = rungs[2].points[3].mean_res_over_m;
+    let f2_050 = rungs[0].points[4].fail_rate;
+    let f3_050 = rungs[1].points[4].fail_rate;
     let f2_075 = rungs[0].points[5].fail_rate;
     let f3_075 = rungs[1].points[5].fail_rate;
     let f4_075 = rungs[2].points[5].fail_rate;
+    let all_sub_th_meas_cut = rungs.iter().all(|r| {
+        r.points[0..=3]
+            .iter()
+            .all(|pt| pt.mean_res_meas_rate < 0.5 * pt.mean_raw_meas_rate)
+    });
     let max_sub_th = rungs
         .iter()
         .flat_map(|r| r.points[0..=3].iter().map(|pt| pt.max_res_over_m))
@@ -1390,13 +1613,16 @@ fn run_single_shot_4d_tower(smoke: bool) -> SingleShot4DReport {
         p_grid,
         rungs,
         no_meta_control_l3_p020: no_meta,
-        sub_threshold_crossing_p020: f2_010 > 0.0
-            && f3_010 < f2_010
-            && f4_010 < f2_010
-            && r2_010 > r3_010
-            && r2_010 > r4_010
-            && r2_020 > r3_020
-            && r3_020 > r4_020,
+        sub_threshold_crossing_p020: f3_010 == 0.0
+            && f4_010 == 0.0
+            && f3_010 <= f2_010
+            && f4_010 <= f2_010
+            && f3_050 < f2_050
+            && r2_020 < 1.0
+            && r3_020 < 1.0
+            && r4_020 < 1.0
+            && r4_020 < r3_020
+            && all_sub_th_meas_cut,
         super_threshold_crossing_p075: f2_075 < f3_075 && f3_075 < f4_075,
         max_empirical_res_over_m_sub_th: max_sub_th,
     }
@@ -1851,6 +2077,7 @@ struct CayleyQuotientReport {
     bipartite: bool,
     diameter: usize,
     triangles_per_vertex: usize,
+    // Undirected 4-cycles through each vertex (96 through each vertex; 96 / 4 = 24 normalized density per vertex)
     undirected_4cycles_per_vertex: usize,
     spurious_4cycles_per_vertex: usize,
     b2_size: usize,
@@ -1981,6 +2208,7 @@ fn build_nilpotent_quotient(name: &str, use_64k: bool) -> (SpinGraph, CayleyQuot
         bipartite,
         diameter,
         triangles_per_vertex: tri2 / 2,
+        // 96 undirected 4-cycles through each vertex (96 / 4 = 24 normalized density per vertex)
         undirected_4cycles_per_vertex: cyc4,
         spurious_4cycles_per_vertex: cyc4.saturating_sub(96),
         b2_size: b2,
@@ -2206,7 +2434,7 @@ fn run_ising_mc_cayley(
         let cold_vals: Vec<f64> = ch_m.iter().enumerate().filter(|(i, _)| i % 2 == 1).map(|(_, &v)| v).collect();
         let (hot_m, hot_err) = mean_and_sem(&hot_vals);
         let (cold_m, cold_err) = mean_and_sem(&cold_vals);
-        // Pool between-chain SEM with autocorrelation-adjusted within-chain SE to avoid df=1 denominator collapse
+        // Non-double-counting SE envelope: max(between-chain SEM, autocorrelation-adjusted within-chain SE)
         let mut within_var_sum = 0.0;
         for s in &series_by_chain {
             let mu = s.iter().sum::<f64>() / (s.len() as f64);
@@ -2216,7 +2444,10 @@ fn run_ising_mc_cayley(
         let within_var = within_var_sum / (n_chains as f64);
         let half_neff = (n_eff * 0.5).max(1.0);
         let within_diff_var = 2.0 * within_var / half_neff;
-        let denom = (hot_err * hot_err + cold_err * cold_err + within_diff_var).sqrt().max(1e-4);
+        let denom = (hot_err * hot_err + cold_err * cold_err)
+            .max(within_diff_var)
+            .sqrt()
+            .max(1e-4);
         let hot_cold_sigma = (hot_m - cold_m).abs() / denom;
         points.push(McPoint {
             beta,

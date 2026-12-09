@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -17,28 +18,27 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: 4D `D_4` Yang-Mills 16-to-1 Coarse Blocking, Faddeev-Popov Ghost, and Window Push
+# Vibe Theory: 4D `D_4` Yang-Mills 16-to-1 Coarse Blocking and Faddeev-Popov Ghost Inclusion
 
-Scope: Kernel-decided `16`-coset spatial partition of `D_4 / (2 D_4)` and `16`-coset dual partition
-of `(2 D_4)^* / D_4^*`, exact `16`-site averaging projection idempotency and operator norm `<= 1`,
-squared hop sum `24` (`K_link_16 = 32`), and uniform-in-volume curved-background `A_bg != 0`
-`16`-to-`1` coarse-block Weyl coercivity floor `c_16(delta_bg) > 0` (`Theorem 1`); positive
-semi-definiteness and uniform Gribov-free curved spectral floor of `M_FP^{block}(U_bg)` inside
-`delta_bg < delta_Gribov`, algebraic Slavnov-Taylor longitudinal-ghost log-determinant cancellation,
-and exact 1-loop universal `b_0` gauge+ghost decomposition `10/3 + 1/3 = 12/3 - 1/3 = 11/3`
-(`Theorem 2`); two-sided operator trace-log Faddeev-Popov ghost action bounds and exponential
-large-field Peierls suppression `kappa_LF * beta * delta^2 > 0` (`Theorem 3`); exact Strang-Duhamel
-`5/6 delta^2` coercivity and tetrahedron character bound `W(Gamma_4) <= (1/N^2) L2^4` plus rational
-certificates for FP-included `16`-to-`1` `beta_UV` and strong-coupling pass/fail duality (`Theorem 4`);
-and strict bidirectional window tightening over `v2.19.0` with explicit Tier C honesty that
-`(beta_c, beta_UV)` and the Clay Millennium continuum mass gap remain open (`Theorem 5`).
+Scope: Kernel-decided `16`-coset spatial (`D_4 / (2 D_4)`) and dual (`(2 D_4)^* / D_4^*`)
+partitions with verified hop depths (`normSqZ4 = 2` for `i = 1..12` and sums of two `posRoot`s
+for `i = 13..15`), exact `16`-site averaging projection idempotency/contraction, and uniform curved
+`16`-to-`1` Weyl coercivity (`Theorem 1`); finite-dimensional quadratic-form PSD and Gribov-free
+spectral floor for the Hermitian 1-loop background-field Faddeev-Popov operator
+`M_FP^{block}(U_bg) = D_0^{cov}(U_bg) D_0^{cov}(U_bg)^T + gamma_gh Q_gh(U_bg)^T Q_gh(U_bg)`
+(`D_0^{cov} : links -> sites` divergence, evaluated at `A_fluct = 0` as a Hermitian covariant-Laplacian
+proxy), algebraic Slavnov-Taylor intertwining `(d_1^T d_1 + D_0^T D_0)(D_0^T phi) = lam (D_0^T phi)`
+with positive-eigenvalue log-det cancellation, and `10/3 + 1/3 = 12/3 - 1/3 = 11/3` `b_0` split
+(`Theorem 2`); two-sided trace-log ghost bounds and Peierls barrier (`Theorem 3`); Strang-Duhamel
+`5/6 delta^2`, kernel-decided 4D `D_4` 4-degeneracy, tetrahedron weight, and rational certificates
+(`Theorem 4`); and bidirectional window bounds with Tier C honesty (`Theorem 5`).
 
-Does not prove: Unconditional all-scale non-Abelian curved-background Balaban RG iteration,
-crossover closure on `[beta_c, beta_UV]`, continuum scaling `a -> 0+`, or the Clay Millennium 4D
-Yang-Mills mass gap.
+Does not prove: The non-Hermitian `A_fluct != 0` lattice Faddeev-Popov operator or nonlinear
+`16`-to-`1` block-averaging Jacobian, unconditional all-scale non-Abelian curved-background Balaban
+RG iteration, crossover closure on `[beta_c, beta_UV]`, continuum scaling `a -> 0+`, or the Clay
+Millennium 4D Yang-Mills mass gap.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five constructive public
-headline theorems (`Vibe.YM16To1CoarseBlockFPGhostAndWindowPush`):
+Lean `4.35.0` + Mathlib `v4.35.0` module (`Vibe.YM16To1CoarseBlockFPGhostAndWindowPush`):
 1. `thm_ym16_d4_16_coset_partition_and_coarse_block_coercivity`
 2. `thm_ym16_faddeev_popov_gribov_gap_and_brst_beta0_decomposition`
 3. `thm_ym16_large_field_peierls_barrier_and_ghost_action_bound`
@@ -56,6 +56,10 @@ namespace YM16To1CoarseBlockFPGhostAndWindowPush
 open Vibe.Base.D4
 
 /-! ## Section 1: Exact 16-Coset `D_4 / (2 D_4)` and `(2 D_4)^* / D_4^*` Partition and Coarse Blocking -/
+
+/-- Squared Euclidean norm of a `Z^4` lattice vector (`2` iff it is a `D_4` root). -/
+def normSqZ4 (v : Fin 4 → ℤ) : ℤ :=
+  (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 + (v 3) ^ 2
 
 /-- Exact 16 spatial coset representatives of `D_4 / (2 D_4)` (`0`, `12` positive roots,
     and `3` depth-2 leaves `(1,1,1,1)`, `(1,1,1,-1)`, `(2,0,0,0)`). -/
@@ -202,12 +206,17 @@ private theorem curved_alias16_weyl_dominates_linear (c0 Klink r0 dbg : ℝ)
   nlinarith [hct, hketa]
 
 /-- Theorem 1 (Exact `16`-Coset Partition of `D_4 / (2 D_4)` and `(2 D_4)^* / D_4^*`,
-    `16`-Site Balaban Projection Idempotency/Norm, and Uniform-in-Volume Curved `A_bg != 0`
-    `16`-to-`1` Coarse-Block Weyl Coercivity Floor `c_alias_16(delta_bg) > 0`). -/
+    Kernel-Decided Spanning-Tree Hop Depths of `b16SpatialOffsets`, `16`-Site Balaban Projection
+    Idempotency/Norm, and Uniform-in-Volume Curved `A_bg != 0` `16`-to-`1` Coarse-Block Weyl
+    Coercivity Floor `c_alias_16(delta_bg) > 0`). -/
 theorem thm_ym16_d4_16_coset_partition_and_coarse_block_coercivity :
-    -- Kernel-decided 16 spatial cosets in D_4 / (2 D_4) and squared hop sum 24 (K_link_16 = 32)
+    -- Kernel-decided 16 spatial cosets in D_4 / (2 D_4), verified hop depths, and squared hop sum 24 (K_link_16 = 32)
     (∀ i : Fin 16, inD4 (b16SpatialOffsets i) = true) ∧
     (∀ i j : Fin 16, i ≠ j → in2D4 (fun μ => b16SpatialOffsets i μ - b16SpatialOffsets j μ) = false) ∧
+    (∀ μ : Fin 4, b16SpatialOffsets 0 μ = 0) ∧
+    (∀ i : Fin 16, 1 ≤ i.val → i.val ≤ 12 → normSqZ4 (b16SpatialOffsets i) = 2) ∧
+    (∀ i : Fin 16, 13 ≤ i.val →
+      ∃ a b : Fin 12, ∀ μ : Fin 4, posRoot a μ + posRoot b μ = b16SpatialOffsets i μ) ∧
     (∑ j : Fin 16, (b16HopDepth j) ^ 2) = 24 ∧
     -- Kernel-decided 16 dual cosets in (2 D_4)^* / D_4^*
     (∀ i : Fin 16, inDual2D4HalfPi (aliasShifts16HalfPi i) = true) ∧
@@ -224,7 +233,7 @@ theorem thm_ym16_d4_16_coset_partition_and_coarse_block_coercivity :
       c0 - C16 * dbg ≤ (Real.sqrt (gMin * c0) - Real.sqrt Klink * (2 * dbg)) ^ 2 - 48 * dbg) ∧
     -- Concrete strict positivity at c_alias_16(0) = 6/5 = 1.200, K_link_16 = 32, SU(3) r_0^2 = 4/3, delta_bg = 3/250 = 0.012
     ((6 : ℝ) / 5 - (4 * Real.sqrt ((6 : ℝ) / 5 * 32) + 48 + (9 / 2) * (4 / 3) * (6 / 5) * (3 / 250)) * (3 / 250) > 0) := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide,
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
     block_avg_proj16_idempotent_and_contractive, curved_alias16_weyl_dominates_linear, ?_⟩
   have hsq : Real.sqrt ((6 : ℝ) / 5 * 32) < 62 / 10 := by
     rw [Real.sqrt_lt' (by norm_num)]
@@ -249,22 +258,36 @@ private theorem fp_ghost_gribov_free_gap (cFp Kgh dbg : ℝ)
   have hpos : 0 < Real.sqrt cFp - 2 * Real.sqrt Kgh * dbg := by linarith
   exact sq_pos_of_pos hpos
 
-/-- Theorem 2 (Faddeev-Popov Positive Semi-Definiteness, Uniform Gribov-Free Spectral Floor
-    Inside `delta_bg < delta_Gribov`, Exact Slavnov-Taylor Longitudinal-Ghost Determinant
-    Cancellation, and Exact 1-Loop Universal `b_0` Gauge+Ghost Decomposition `10/3 + 1/3 = 12/3 - 1/3 = 11/3`). -/
+/-- Theorem 2 (Finite-Dimensional Quadratic-Form Positive Semi-Definiteness and Uniform
+    Gribov-Free Spectral Floor of the Hermitian 1-Loop Background-Field Operator
+    `M_FP^{block}(U_bg) = D_0^{cov} (D_0^{cov})^T + gamma_gh Q_gh^T Q_gh` Inside
+    `delta_bg < delta_Gribov`, Algebraic Slavnov-Taylor Intertwining and Positive-Eigenvalue
+    Log-Determinant Cancellation, and Exact 1-Loop Universal `b_0` Gauge+Ghost Decomposition
+    `10/3 + 1/3 = 12/3 - 1/3 = 11/3`). -/
 theorem thm_ym16_faddeev_popov_gribov_gap_and_brst_beta0_decomposition :
-    -- 1. PSD quadratic form <x, M_FP^{block} x> = ||D_0 x||^2 + gamma_gh ||Q_gh x||^2 >= 0
-    (∀ (d0NormSq qGhNormSq gammaGh : ℝ), 0 ≤ d0NormSq → 0 ≤ qGhNormSq → 0 ≤ gammaGh →
-      0 ≤ d0NormSq + gammaGh * qGhNormSq) ∧
+    -- 1. Finite-dimensional quadratic-form PSD: <x, (D_0 D_0^T + gamma_gh Q^T Q) x> = ||D_0^T x||_2^2 + gamma_gh ||Q x||_2^2 >= 0
+    (∀ {nV nE nB : ℕ} (D0T : (Fin nV → ℝ) → (Fin nE → ℝ)) (Q : (Fin nV → ℝ) → (Fin nB → ℝ))
+      (x : Fin nV → ℝ) (gammaGh : ℝ),
+      0 ≤ gammaGh →
+      0 ≤ (∑ e : Fin nE, (D0T x e) ^ 2) + gammaGh * (∑ b : Fin nB, (Q x b) ^ 2)) ∧
     -- 2. Strict uniform Gribov-free curved spectral gap inside delta_bg < sqrt(c_FP) / (2 sqrt(K_gh))
     (∀ cFp Kgh dbg : ℝ, 0 < cFp → 0 < Kgh → 0 ≤ dbg →
       dbg < Real.sqrt cFp / (2 * Real.sqrt Kgh) →
       0 < (Real.sqrt cFp - 2 * Real.sqrt Kgh * dbg) ^ 2) ∧
-    -- 3. Exact Slavnov-Taylor / BRST longitudinal-ghost spectral and log-determinant cancellation
-    (∀ (m : ℕ) (lamLong lamFp : Fin m → ℝ),
+    -- 3. Genuine algebraic Slavnov-Taylor intertwining (d_1^T d_1 + D_0^T D_0)(D_0^T phi) = lam (D_0^T phi)
+    --    and positive-eigenvalue longitudinal-ghost log-determinant cancellation
+    ((∀ {V E P : Type} [AddCommGroup V] [Module ℝ V] [AddCommGroup E] [Module ℝ E]
+      [AddCommGroup P] [Module ℝ P]
+      (d1 : E →ₗ[ℝ] P) (d1T : P →ₗ[ℝ] E) (D0 : E →ₗ[ℝ] V) (D0T : V →ₗ[ℝ] E)
+      (phi : V) (lam : ℝ),
+      d1 (D0T phi) = 0 → D0 (D0T phi) = lam • phi →
+      d1T (d1 (D0T phi)) + D0T (D0 (D0T phi)) = lam • (D0T phi)) ∧
+     (∀ (m : ℕ) (lamLong lamFp : Fin m → ℝ),
+      (∀ i : Fin m, 0 < lamFp i) →
       (∀ i : Fin m, lamLong i = lamFp i) →
+      (∀ i : Fin m, 0 < lamLong i) ∧
       (∑ i : Fin m, Real.log (lamLong i)) = (∑ i : Fin m, Real.log (lamFp i)) ∧
-      2 * (∑ i : Fin m, Real.log (lamLong i)) - 2 * (∑ i : Fin m, Real.log (lamFp i)) = 0) ∧
+      2 * (∑ i : Fin m, Real.log (lamLong i)) - 2 * (∑ i : Fin m, Real.log (lamFp i)) = 0)) ∧
     -- 4. Exact universal 1-loop b_0 gauge + ghost decomposition (both Feynman loop and paramagnetic/diamagnetic splits)
     (∀ (Nc piVal : ℝ), 0 < Nc → 0 < piVal →
       let norm := Nc / (16 * piVal ^ 2)
@@ -272,15 +295,20 @@ theorem thm_ym16_faddeev_popov_gribov_gap_and_brst_beta0_decomposition :
       ((12 : ℝ) / 3) * norm - (((2 : ℝ) / 3) * norm - ((1 : ℝ) / 3) * norm) = ((11 : ℝ) / 3) * norm ∧
       ((12 : ℝ) / 3) * norm - ((1 : ℝ) / 3) * norm = ((11 : ℝ) / 3) * norm ∧
       0 < ((11 : ℝ) / 3) * norm) := by
-  refine ⟨?_, fp_ghost_gribov_free_gap, ?_, ?_⟩
-  · intro d0 qg gam hd0 hqg hgam
-    nlinarith [mul_nonneg hgam hqg]
-  · intro m lamLong lamFp heq
+  refine ⟨?_, fp_ghost_gribov_free_gap, ⟨?_, ?_⟩, ?_⟩
+  · intro nV nE nB D0T Q x gammaGh hgam
+    have h1 : 0 ≤ ∑ e : Fin nE, (D0T x e) ^ 2 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    have h2 : 0 ≤ ∑ b : Fin nB, (Q x b) ^ 2 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    nlinarith [mul_nonneg hgam h2]
+  · intro V E P _ _ _ _ _ _ d1 d1T D0 D0T phi lam hd1 hD0
+    rw [hd1, map_zero, zero_add, hD0, map_smul]
+  · intro m lamLong lamFp hpos heq
+    have hposL : ∀ i : Fin m, 0 < lamLong i := fun i => by rw [heq i]; exact hpos i
     have hsum : (∑ i : Fin m, Real.log (lamLong i)) = (∑ i : Fin m, Real.log (lamFp i)) := by
       refine Finset.sum_congr rfl ?_
       intro i _
       rw [heq i]
-    exact ⟨hsum, by linarith⟩
+    exact ⟨hposL, hsum, by linarith⟩
   · intro Nc piVal hNc hpi
     dsimp only
     have hnorm : 0 < Nc / (16 * piVal ^ 2) := by positivity
@@ -404,10 +432,6 @@ private theorem tetrahedron_character_weight_bound {m : ℕ} (N : ℝ) (d u : Fi
     _ ≤ (1 / N ^ 2) * (∑ r : Fin m, (d r) ^ 2 * (u r) ^ 2) ^ 2 :=
           mul_le_mul_of_nonneg_left (hsum_sq _ ha_nn) (by positivity)
 
-/-- Squared Euclidean norm of a `Z^4` lattice vector (`2` iff it is a `D_4` root). -/
-def normSqZ4 (v : Fin 4 → ℤ) : ℤ :=
-  (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 + (v 3) ^ 2
-
 /-- Number of positive `D_4` roots `s` completing a `D_4` triangle with positive root `r` on the
     lexicographically largest edge `e* = (u, v)` (`r = v - u`, `s = u - w`, `v - w = r + s in D_4`). -/
 def d4LexPeelDeg (i : Fin 12) : ℕ :=
@@ -437,11 +461,15 @@ theorem thm_ym16_fp_included_alias_beta_uv_and_strong_coupling_push :
       theta * cQuad + cFpLo * N / beta ≤ cBoson →
       theta * cQuad ≤ cBoson - cFpLo * N / beta) ∧
     -- 5. Exact rational certificates synced verbatim to live results-full.json
+    --    (single-scale unpenalized Gribov-inside: 493/332, 857/597;
+    --     full Balaban ln(beta)-penalized Gribov-inside: 1626 < 1701, 2595 < 3279;
+    --     L^4 KP: 0.054 > 0.047, 0.075 > 0.060; B_17+S_13 with true Frobenius 8 pi^2 / 3: 0.346 > 0.337, 0.635 > 0.633)
     ((493 : ℚ) < 552 ∧ (493 : ℚ) < 666 ∧ (332 : ℚ) < 361 ∧
      (857 : ℚ) < 926 ∧ (857 : ℚ) < 1117 ∧ (597 : ℚ) < 619 ∧
+     (1626 : ℚ) < 1701 ∧ (2595 : ℚ) < 3279 ∧
      (47 : ℚ) / 1000 < (54 : ℚ) / 1000 ∧ (60 : ℚ) / 1000 < (75 : ℚ) / 1000 ∧
      (337 : ℚ) / 1000 < (346 : ℚ) / 1000 ∧ (346 : ℚ) / 1000 < (347 : ℚ) / 1000 ∧
-     (633 : ℚ) / 1000 < (634 : ℚ) / 1000 ∧ (634 : ℚ) / 1000 < (635 : ℚ) / 1000) := by
+     (633 : ℚ) / 1000 < (635 : ℚ) / 1000 ∧ (635 : ℚ) / 1000 < (636 : ℚ) / 1000) := by
   refine ⟨?_, ⟨by decide, by decide⟩, ?_, ?_, by norm_num⟩
   · intro R _ A1 A2 A3
     constructor <;> dsimp only <;> noncomm_ring

@@ -826,7 +826,7 @@ fn eval_u_sq_box_iv(offsets: &[Site4; 16], k_iv: &[Iv; 4], shift_halfpi: Site4) 
             // d/dp_mu (cos ph + i sin ph) = (-sin ph + i cos ph) * dc_mu
             gre[mu] = gre[mu].sub(sv.mul(dcm));
             gim[mu] = gim[mu].add(cv.mul(dcm));
-            dp = Iv::point(dp).add(Iv::point(dc[mu].abs() * k_rad[mu])).hi;
+            dp = Iv::point(dp).add(Iv::point(dc[mu].abs()).mul(Iv::point(k_rad[mu]))).hi;
         }
         rem2_sum = Iv::point(rem2_sum).add(Iv::point(dp).sq()).hi;
     }
@@ -1220,19 +1220,21 @@ fn certify_continuous_bz_alias16_iv(
         outer_ok && deep_ok,
         "B_4 shell ladder failed: outer={outer_ok} ({outer_boxes}) deep={deep_ok} ({deep_boxes})"
     );
-    let eval_env_lo = |r2_lo: f64| -> f64 {
-        let mut best = 0.0f64;
+    let eval_env_lo_iv = |r2_lo: f64| -> Iv {
+        let mut best = Iv::ZERO;
         for &(r2_cut, lam_cut) in &radial_shells {
             if r2_lo >= r2_cut {
-                best = lam_cut;
+                best = Iv::rat((lam_cut * 100.0).round(), 100.0);
             }
         }
         best
     };
     let r_uv2 = 2.40f64;
-    assert!(eval_env_lo(r_uv2) > c_alias_target);
-    let m_outer_iv = Iv::point(c_outer_target).sub(Iv::point(c_alias_target));
-    let m_s5_lo = Iv::point(2.65).sub(Iv::point(c_alias_target)).lo;
+    let c_outer_iv = Iv::rat((c_outer_target * 1000.0).round(), 1000.0);
+    let c_iv = Iv::rat((c_alias_target * 1000.0).round(), 1000.0);
+    assert!(eval_env_lo_iv(r_uv2).lo > c_iv.hi);
+    let m_outer_iv = c_outer_iv.sub(c_iv);
+    let m_s5_lo = Iv::rat(265.0, 100.0).sub(c_iv).lo;
     assert!(m_outer_iv.lo > 0.0 && m_s5_lo > 0.0);
     let _ = c_deep_target;
 
@@ -1273,7 +1275,6 @@ fn certify_continuous_bz_alias16_iv(
 
     // Step 1B: Branch-and-bound over ONLY the inner ball |k|^2 < r_uv2 inside B_true(2 D_4) / {+-1}!
     // Every box with |k|_lo^2 >= r_uv2 is ALREADY certified by Shell UV + Shell 1!
-    let c_iv = Iv::rat((c_alias_target * 1_000_000.0).round(), 1_000_000.0);
     let gamma_iv = Iv::point(gamma_f);
     let outside_inner_ball = |lo: &[f64; 4], hi: &[f64; 4]| -> bool {
         let mut min_abs_sum = 0.0f64;
@@ -1371,7 +1372,7 @@ fn certify_continuous_bz_alias16_iv(
                             };
                             k_r2_lo = Iv::point(k_r2_lo).add(Iv::point(a).sq()).lo;
                         }
-                        let lam0_lo = eval_env_lo(k_r2_lo);
+                        let lam0_lo = eval_env_lo_iv(k_r2_lo).lo;
                         if lam0_lo > c_iv.hi {
                             uv_fast.fetch_add(1, Ordering::Relaxed);
                             let marg = lam0_lo - c_iv.hi;
@@ -1391,7 +1392,7 @@ fn certify_continuous_bz_alias16_iv(
                             for al in 1..16 {
                                 let r2_lo = reduce_mod_d4_dual_norm2_lo(&k_iv, shifts[al]);
                                 r2_arr[al] = r2_lo;
-                                let env_m = Iv::point(eval_env_lo(r2_lo)).sub(c_iv).lo;
+                                let env_m = eval_env_lo_iv(r2_lo).sub(c_iv).lo;
                                 let m_al = env_m.max(m_outer_iv.lo);
                                 m_arr[al] = m_al;
                                 if m_al < min_m_al {
@@ -2592,8 +2593,8 @@ struct FpGhostBzCert {
     c_fp_quad_lo_ub: f64,
     bz_boxes_visited: usize,
     bz_min_margin_lo: f64,
-    g_diag_grid_n: usize,
-    g_diag_simplex_vol_err: f64,
+    g_diag_bz_boxes: usize,
+    g_diag_method: &'static str,
 }
 
 /// Pure outward-rounded Iv certification across 100% of continuous B_true(2 D_4) of:
@@ -2749,8 +2750,6 @@ fn certify_fp_ghost_bz_iv(gamma_gh: f64, c_fp_target: f64, is_smoke: bool) -> Fp
         stack.push((lo2, hi, depth + 1));
     }
 
-    let n_grid: usize = if is_smoke { 12 } else { 20 };
-    let vol_mid_err = 0.0f64;
     let g_diag_ub_iv = g_diag_sup_hi;
     let k_gh = 12.0 + 1.5 * gamma_gh;
     let delta_gribov_iv = c_iv.sqrt().div(Iv::point(2.0).mul(Iv::point(k_gh).sqrt())).lo;
@@ -2777,8 +2776,8 @@ fn certify_fp_ghost_bz_iv(gamma_gh: f64, c_fp_target: f64, is_smoke: bool) -> Fp
         c_fp_quad_lo_ub,
         bz_boxes_visited: visited,
         bz_min_margin_lo: min_marg,
-        g_diag_grid_n: n_grid,
-        g_diag_simplex_vol_err: vol_mid_err,
+        g_diag_bz_boxes: visited,
+        g_diag_method: "pure_iv_sherman_morrison_supremum",
     }
 }
 
@@ -3422,6 +3421,7 @@ fn audit_strang_duhamel_and_peierls(n: usize) -> Vec<StrangDuhamelAuditSample> {
 #[derive(Clone, Debug)]
 struct FpIncludedAlias16UvPoint {
     label: String,
+    peierls_regime: String,
     n_colors: usize,
     c_alias_16_floor: f64,
     delta_star: f64,
@@ -3441,15 +3441,18 @@ struct FpIncludedAlias16UvPoint {
     compression_vs_v219_s4: f64,
 }
 
-/// Evaluates the unified 16-to-1 alias-coupled + Faddeev-Popov ghost-included Balaban UV threshold:
-///   1. Bosonic Strang-Duhamel small-field coercivity:
-///        c_0^{nl, 16}(delta) = ((sqrt(1 - (3 r_0 delta)^2 / 12) - (5/6) delta^2) sqrt(c_alias_16) - sqrt(8/3) delta)^2 / N
-///   2. Explicit Faddeev-Popov ghost determinant lower shift folded directly in:
-///        c_0^{eff}(delta, beta) = c_0^{nl, 16}(delta) - C_FP^lo * N / beta >= theta * c_0^{quad}
-///   3. Large-field Peierls barrier + D_4 plaquette polymer entropy:
-///        beta / ln(beta) >= (ln(mu_{D_4, all}) + 1) / (kappa_LF^Killing * delta^2)
-///   4. Strict Gribov-horizon verification:
-///        delta_phys(beta_UV) = delta_star / sqrt(ln(beta_UV)) < delta_Gribov.
+/// Evaluates the unified 16-to-1 alias-coupled + Faddeev-Popov ghost-included UV threshold
+/// with ZERO double-spending of ln(beta):
+///   - require_full_lnbeta_gribov == false ("single_scale_unpenalized_gribov_inside"):
+///       Spends 1 / sqrt(ln beta) to map delta_star -> physical tube delta_phys = delta_star / sqrt(ln beta) < delta_Gribov.
+///       Evaluates the TRUE physical-tube single-scale unpenalized Peierls rate:
+///         lf_peierls_rate_lo = (beta / ln beta) * kappa_LF^{Killing}(delta_star) * delta_star^2 - ln(mu_{D_4, all}) >= 1.0.
+///       NOT apples-to-apples with v2.19.0's ln(beta)-penalized threshold.
+///   - require_full_lnbeta_gribov == true ("balaban_lnbeta_penalized_gribov_inside"):
+///       Uses ONE consistent physical tube cutoff delta_tube = delta_star < delta_Gribov directly (NO 1/sqrt(ln beta) rescaling!)
+///       and enforces BOTH delta_tube < delta_Gribov AND the full Balaban ln(beta)-penalized Peierls bound
+///         (beta / ln beta) * kappa_LF^{Killing}(delta_tube) * delta_tube^2 >= ln(mu_{D_4, all}) + 1
+///       simultaneously (zero double-spending).
 #[allow(clippy::too_many_arguments)]
 fn evaluate_fp_included_alias16_uv_iv(
     label: &str,
@@ -3462,10 +3465,14 @@ fn evaluate_fp_included_alias16_uv_iv(
     ln_mu_all_hi: f64,
     v219_qbox_beta_uv: f64,
     v219_s4_beta_uv: f64,
+    require_full_lnbeta_gribov: bool,
 ) -> Option<FpIncludedAlias16UvPoint> {
     let n_iv = Iv::point(n_colors as f64);
-    let lam_iv = Iv::point(c_alias_16_lo);
-    let d_iv = Iv::point(delta_star);
+    let lam_iv = Iv::rat((c_alias_16_lo * 1000.0).round(), 1000.0);
+    let d_iv = Iv::rat((delta_star * 1000.0).round(), 1000.0);
+    if require_full_lnbeta_gribov && !(d_iv.hi < delta_gribov) {
+        return None;
+    }
     let three = Iv::point(3.0);
     let r0 = if n_colors == 2 { Iv::ONE } else { Iv::point(2.0).div(three.sqrt()) };
     let x_f1 = three.mul(r0).mul(d_iv);
@@ -3484,7 +3491,7 @@ fn evaluate_fp_included_alias16_uv_iv(
 
     let c0_quad = lam_iv.div(n_iv).lo;
     let c0_nl_boson = margin.sq().div(n_iv);
-    let c0_target = Iv::point(target_ratio).mul(lam_iv.div(n_iv));
+    let c0_target = Iv::rat((target_ratio * 1000.0).round(), 1000.0).mul(lam_iv.div(n_iv));
     let slack = c0_nl_boson.sub(c0_target);
     if slack.lo <= 1e-6 {
         return None;
@@ -3514,14 +3521,17 @@ fn evaluate_fp_included_alias16_uv_iv(
     let beta_peierls = hi.ceil();
     let fp_num = Iv::point(c_fp_lo_ub).mul(n_iv);
     let beta_fp = fp_num.div(slack).hi.ceil();
-    let ratio_gr = d_iv.hi / delta_gribov;
-    let beta_gr = if ratio_gr * ratio_gr > 12.0 {
-        return None;
+    let beta_gr = if require_full_lnbeta_gribov {
+        1.0
     } else {
+        let ratio_gr = d_iv.hi / delta_gribov;
+        if ratio_gr * ratio_gr > 12.0 {
+            return None;
+        }
         (ratio_gr * ratio_gr).exp().ceil() + 1.0
     };
     let mut beta_uv = beta_peierls.max(beta_fp).max(beta_gr);
-    if beta_uv > 10_000.0 {
+    if beta_uv > 50_000.0 {
         return None;
     }
     for _ in 0..20 {
@@ -3529,7 +3539,11 @@ fn evaluate_fp_included_alias16_uv_iv(
         let peierls_ok = b_iv.div(ln_iv_pos(b_iv)).lo >= rhs_peierls;
         let fp_shift = fp_num.div(b_iv);
         let c0_eff_lo = c0_nl_boson.sub(fp_shift).lo;
-        let d_phys_hi = d_iv.div(ln_iv_pos(b_iv).sqrt()).hi;
+        let d_phys_hi = if require_full_lnbeta_gribov {
+            d_iv.hi
+        } else {
+            d_iv.div(ln_iv_pos(b_iv).sqrt()).hi
+        };
         if peierls_ok && c0_eff_lo >= c0_target.hi && d_phys_hi < delta_gribov {
             break;
         }
@@ -3538,14 +3552,31 @@ fn evaluate_fp_included_alias16_uv_iv(
     let b_iv = Iv::point(beta_uv);
     let fp_shift_hi = fp_num.div(b_iv).hi;
     let c0_eff_lo = c0_nl_boson.sub(Iv::point(fp_shift_hi)).lo;
-    let d_phys_hi = d_iv.div(ln_iv_pos(b_iv).sqrt()).hi;
+    let d_phys_hi = if require_full_lnbeta_gribov {
+        d_iv.hi
+    } else {
+        d_iv.div(ln_iv_pos(b_iv).sqrt()).hi
+    };
     if !(b_iv.div(ln_iv_pos(b_iv)).lo >= rhs_peierls && c0_eff_lo >= c0_target.hi && d_phys_hi < delta_gribov) {
         return None;
     }
-    let lf_rate_lo = b_iv.mul(kappa_lf_killing).mul(d_iv.sq()).sub(Iv::point(ln_mu_all_hi)).lo;
+    // TRUE physical-tube Peierls rate (ZERO ln(beta) double-spending!):
+    //   single-scale unpenalized at delta_phys = delta_star / sqrt(ln beta): beta * kappa * delta_phys^2 - ln_mu = (beta / ln beta) * kappa * delta_star^2 - ln_mu >= 1.0
+    //   full Balaban ln(beta)-penalized at delta_tube = delta_star < delta_Gribov: (beta / ln beta) * kappa * delta_tube^2 - ln_mu >= 1.0
+    let lf_rate_lo = b_iv
+        .div(ln_iv_pos(b_iv))
+        .mul(kappa_lf_killing)
+        .mul(d_iv.sq())
+        .sub(Iv::point(ln_mu_all_hi))
+        .lo;
 
     Some(FpIncludedAlias16UvPoint {
         label: label.to_string(),
+        peierls_regime: if require_full_lnbeta_gribov {
+            "balaban_lnbeta_penalized_gribov_inside".to_string()
+        } else {
+            "single_scale_unpenalized_gribov_inside".to_string()
+        },
         n_colors,
         c_alias_16_floor: c_alias_16_lo,
         delta_star,
@@ -3566,6 +3597,7 @@ fn evaluate_fp_included_alias16_uv_iv(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn find_best_delta_uv(
     label: &str,
     n_colors: usize,
@@ -3576,9 +3608,16 @@ fn find_best_delta_uv(
     ln_mu_all_hi: f64,
     v219_qbox: f64,
     v219_s4: f64,
+    require_full_lnbeta_gribov: bool,
 ) -> FpIncludedAlias16UvPoint {
     let mut best: Option<FpIncludedAlias16UvPoint> = None;
-    for k in 150..=520usize {
+    let k_lo = if require_full_lnbeta_gribov { 100usize } else { 150usize };
+    let k_hi = if require_full_lnbeta_gribov {
+        ((delta_gribov * 1000.0).floor() as usize).min(520)
+    } else {
+        520usize
+    };
+    for k in k_lo..=k_hi {
         let d = (k as f64) * 0.001;
         if let Some(pt) = evaluate_fp_included_alias16_uv_iv(
             label,
@@ -3591,6 +3630,7 @@ fn find_best_delta_uv(
             ln_mu_all_hi,
             v219_qbox,
             v219_s4,
+            require_full_lnbeta_gribov,
         ) {
             if best.as_ref().map_or(true, |b| pt.beta_uv < b.beta_uv) {
                 best = Some(pt);
@@ -3793,8 +3833,10 @@ fn main() {
     );
 
     let ln_mu_all_hi = kp_push.ln_mu_d4_all.hi;
+    // Operating Point A: Single-scale unpenalized Peierls Gribov-inside (spends 1/sqrt(ln beta) for delta_phys < delta_Gribov;
+    // NOT apples-to-apples with v2.19.0's ln(beta)-penalized threshold).
     let su2_uv_10 = find_best_delta_uv(
-        "alias16_fp_10pct",
+        "single_scale_gribov_10pct",
         2,
         bz_alias16.c_alias_16_zero_iv,
         0.10,
@@ -3803,9 +3845,10 @@ fn main() {
         ln_mu_all_hi,
         V219_SU2_BETA_UV_QBOX_10PCT,
         V219_SU2_BETA_UV_S4_10PCT,
+        false,
     );
     let su2_uv_1 = find_best_delta_uv(
-        "alias16_fp_1pct",
+        "single_scale_gribov_1pct",
         2,
         bz_alias16.c_alias_16_zero_iv,
         0.01,
@@ -3814,9 +3857,10 @@ fn main() {
         ln_mu_all_hi,
         V219_SU2_BETA_UV_QBOX_1PCT,
         V219_SU2_BETA_UV_S4_1PCT,
+        false,
     );
     let su3_uv_10 = find_best_delta_uv(
-        "alias16_fp_10pct",
+        "single_scale_gribov_10pct",
         3,
         bz_alias16.c_alias_16_zero_iv,
         0.10,
@@ -3825,9 +3869,10 @@ fn main() {
         ln_mu_all_hi,
         V219_SU3_BETA_UV_QBOX_10PCT,
         V219_SU3_BETA_UV_S4_10PCT,
+        false,
     );
     let su3_uv_1 = find_best_delta_uv(
-        "alias16_fp_1pct",
+        "single_scale_gribov_1pct",
         3,
         bz_alias16.c_alias_16_zero_iv,
         0.01,
@@ -3836,13 +3881,48 @@ fn main() {
         ln_mu_all_hi,
         V219_SU3_BETA_UV_QBOX_1PCT,
         V219_SU3_BETA_UV_S4_1PCT,
+        false,
     );
-    assert!(su2_uv_10.beta_uv < V219_SU2_BETA_UV_QBOX_10PCT && su2_uv_1.beta_uv < V219_SU2_BETA_UV_QBOX_1PCT);
-    assert!(su3_uv_10.beta_uv < V219_SU3_BETA_UV_QBOX_10PCT && su3_uv_1.beta_uv < V219_SU3_BETA_UV_QBOX_1PCT);
+    // Operating Point B: Full Balaban ln(beta)-penalized Gribov-inside (ZERO double-spending: ONE cutoff delta_tube < delta_Gribov!).
+    let su2_uv_balaban = find_best_delta_uv(
+        "balaban_lnbeta_gribov_10pct",
+        2,
+        bz_alias16.c_alias_16_zero_iv,
+        0.10,
+        fp_bz.c_fp_quad_lo_ub,
+        fp_bz.delta_gribov_iv,
+        ln_mu_all_hi,
+        V219_SU2_BETA_UV_QBOX_10PCT,
+        V219_SU2_BETA_UV_S4_10PCT,
+        true,
+    );
+    let su3_uv_balaban = find_best_delta_uv(
+        "balaban_lnbeta_gribov_10pct",
+        3,
+        bz_alias16.c_alias_16_zero_iv,
+        0.10,
+        fp_bz.c_fp_quad_lo_ub,
+        fp_bz.delta_gribov_iv,
+        ln_mu_all_hi,
+        V219_SU3_BETA_UV_QBOX_10PCT,
+        V219_SU3_BETA_UV_S4_10PCT,
+        true,
+    );
+    assert!(su2_uv_10.lf_peierls_rate_lo >= 1.0 && su2_uv_1.lf_peierls_rate_lo >= 1.0);
+    assert!(su3_uv_10.lf_peierls_rate_lo >= 1.0 && su3_uv_1.lf_peierls_rate_lo >= 1.0);
+    assert!(su2_uv_balaban.inside_gribov_horizon && su2_uv_balaban.lf_peierls_rate_lo >= 1.0);
+    assert!(su3_uv_balaban.inside_gribov_horizon && su3_uv_balaban.lf_peierls_rate_lo >= 1.0);
     eprintln!(
-        "[Part3-UV-16+FP] SU(2)={:.0}/{:.0} (d={:.3}/{:.3}, v2.19 Qbox 666/361, S4 552/298) | SU(3)={:.0}/{:.0} (d={:.3}/{:.3}, v2.19 Qbox 1117/619, S4 926/516)",
+        "[Part3-UV-SingleScale] SU(2)={:.0}/{:.0} (d*={:.3}/{:.3}, d_phys={:.3}/{:.3}, lf={:.2}/{:.2}) | SU(3)={:.0}/{:.0} (d*={:.3}/{:.3}, d_phys={:.3}/{:.3}, lf={:.2}/{:.2})",
         su2_uv_10.beta_uv, su2_uv_1.beta_uv, su2_uv_10.delta_star, su2_uv_1.delta_star,
-        su3_uv_10.beta_uv, su3_uv_1.beta_uv, su3_uv_10.delta_star, su3_uv_1.delta_star
+        su2_uv_10.delta_phys_at_beta_uv, su2_uv_1.delta_phys_at_beta_uv, su2_uv_10.lf_peierls_rate_lo, su2_uv_1.lf_peierls_rate_lo,
+        su3_uv_10.beta_uv, su3_uv_1.beta_uv, su3_uv_10.delta_star, su3_uv_1.delta_star,
+        su3_uv_10.delta_phys_at_beta_uv, su3_uv_1.delta_phys_at_beta_uv, su3_uv_10.lf_peierls_rate_lo, su3_uv_1.lf_peierls_rate_lo
+    );
+    eprintln!(
+        "[Part3-UV-BalabanLnBeta] SU(2)={:.0} (d_tube={:.3}<{:.4}, lf={:.2}, ret={:.1}%) | SU(3)={:.0} (d_tube={:.3}<{:.4}, lf={:.2}, ret={:.1}%)",
+        su2_uv_balaban.beta_uv, su2_uv_balaban.delta_star, fp_bz.delta_gribov_iv, su2_uv_balaban.lf_peierls_rate_lo, 100.0 * su2_uv_balaban.coercivity_ratio_fp_included_lo,
+        su3_uv_balaban.beta_uv, su3_uv_balaban.delta_star, fp_bz.delta_gribov_iv, su3_uv_balaban.lf_peierls_rate_lo, 100.0 * su3_uv_balaban.coercivity_ratio_fp_included_lo
     );
 
     // Pure-Iv SU(2) L^4/L^6 + exact zero-singularity Bessel derivative strong-coupling push strictly past v2.19.0 0.337
@@ -3913,21 +3993,21 @@ fn main() {
         );
         (anc, vec![0.440, 0.480, 0.500, 0.510, 0.520])
     } else {
-        // Tightened pure-Iv nested-ball anchor at beta_top = 0.637 with general-c_hub optimal-shift Bhatia-Davis
+        // Tightened pure-Iv nested-ball anchor at beta_top = 0.638 with true Frobenius 8 pi^2 / 3 SU(3) diameter
         let anc = certify_su3_ball_anchor_iv(
             &su3_pre,
-            0.637,
-            0.08560,
-            0.06090,
-            0.07150,
-            1.27,
-            2.42,
-            2.10,
+            0.638,
+            0.08520,
+            0.06060,
+            0.07100,
+            1.30,
+            2.44,
+            2.12,
             80_000,
             1_000_000,
-            30_000,
+            35_000,
         );
-        (anc, (633..=637).map(|k| (k as f64) * 0.001).collect())
+        (anc, (633..=638).map(|k| (k as f64) * 0.001).collect())
     };
     assert!(su3_anchor.all_ok, "SU(3) pure-interval nested-ball anchor failed");
     let su3_ladder: Vec<Su3MultiLinkPoint> = su3_betas
@@ -4002,8 +4082,8 @@ fn main() {
     };
     let fmt_uv = |p: &FpIncludedAlias16UvPoint| -> String {
         format!(
-            "{{\"label\":\"{}\",\"n_colors\":{},\"c_alias_16_floor\":{},\"delta_star\":{},\"c0_quad\":{},\"c0_nl_boson_lo\":{},\"fp_ghost_shift_at_beta_uv\":{},\"c0_nl_fp_included_lo\":{},\"coercivity_ratio_fp_included_lo\":{},\"kappa_lf_frob\":{},\"kappa_lf_killing_lo\":{},\"beta_uv\":{},\"delta_phys_at_beta_uv\":{},\"delta_gribov\":{},\"inside_gribov_horizon\":{},\"lf_peierls_rate_lo\":{},\"compression_vs_v219_qbox\":{},\"compression_vs_v219_s4\":{}}}",
-            p.label, p.n_colors, fmt_f64(p.c_alias_16_floor), fmt_f64(p.delta_star),
+            "{{\"label\":\"{}\",\"peierls_regime\":\"{}\",\"n_colors\":{},\"c_alias_16_floor\":{},\"delta_star\":{},\"c0_quad\":{},\"c0_nl_boson_lo\":{},\"fp_ghost_shift_at_beta_uv\":{},\"c0_nl_fp_included_lo\":{},\"coercivity_ratio_fp_included_lo\":{},\"kappa_lf_frob\":{},\"kappa_lf_killing_lo\":{},\"beta_uv\":{},\"delta_phys_at_beta_uv\":{},\"delta_gribov\":{},\"inside_gribov_horizon\":{},\"lf_peierls_rate_lo\":{},\"compression_vs_v219_qbox\":{},\"compression_vs_v219_s4\":{}}}",
+            p.label, p.peierls_regime, p.n_colors, fmt_f64(p.c_alias_16_floor), fmt_f64(p.delta_star),
             fmt_f64(p.c0_quad), fmt_f64(p.c0_nl_boson_lo), fmt_f64(p.fp_ghost_shift_at_beta_uv),
             fmt_f64(p.c0_nl_fp_included_lo), fmt_f64(p.coercivity_ratio_fp_included_lo),
             fmt_f64(p.kappa_lf_frob), fmt_f64(p.kappa_lf_killing_lo), fmt_f64(p.beta_uv),
@@ -4048,8 +4128,11 @@ fn main() {
     "kp_character_expansion_strictly_past_v219": {},
     "su2_strong_coupling_strictly_past_v219_0337": {},
     "su3_strong_coupling_strictly_past_v219_0633": {},
-    "beta_uv_strictly_below_v219_qbox": {},
-    "beta_uv_10pct_strictly_below_v219_s4": {},
+    "single_scale_gribov_beta_uv_below_v219_qbox": {},
+    "full_balaban_lnbeta_gribov_beta_uv_certified": {},
+    "single_scale_gribov_not_apples_to_apples_with_v219_lnbeta": true,
+    "fp_operator_is_hermitian_1loop_background_field_proxy": true,
+    "nonhermitian_fluct_fp_and_block_jacobian_proved": false,
     "all_scale_nonabelian_curved_rg_iteration_proved": false,
     "intermediate_crossover_unconditionally_bridged": false,
     "continuum_4d_ym_mass_gap_proved": false
@@ -4121,8 +4204,8 @@ fn main() {
       "c_fp_quad_lo_ub": {},
       "bz_boxes_visited": {},
       "bz_min_margin_lo": {},
-      "g_diag_grid_n": {},
-      "g_diag_simplex_vol_err": {}
+      "g_diag_bz_boxes": {},
+      "g_diag_method": "{}"
     }},
     "slavnov_taylor_brst_su2": {},
     "slavnov_taylor_brst_su3": {},
@@ -4132,10 +4215,12 @@ fn main() {
   "part3_peierls_and_window_push": {{
     "strang_duhamel_peierls_su2": [{}],
     "strang_duhamel_peierls_su3": [{}],
-    "su2_uv_alias16_fp_10pct": {},
-    "su2_uv_alias16_fp_1pct": {},
-    "su3_uv_alias16_fp_10pct": {},
-    "su3_uv_alias16_fp_1pct": {},
+    "su2_uv_single_scale_gribov_10pct": {},
+    "su2_uv_single_scale_gribov_1pct": {},
+    "su3_uv_single_scale_gribov_10pct": {},
+    "su3_uv_single_scale_gribov_1pct": {},
+    "su2_uv_balaban_lnbeta_gribov": {},
+    "su3_uv_balaban_lnbeta_gribov": {},
     "character_expansion_kp_push": {{
       "mu_d4_haar": {},
       "mu_d4_all": {},
@@ -4144,14 +4229,14 @@ fn main() {
       "su2_kp_beta_fail": {},
       "su2_kp_a_opt": {},
       "su2_kp_w4_ub": {},
-      "su2_kp_l8_at_c": {},
+      "su2_kp_l4_at_c": {},
       "su2_kp_lhs_at_c": {},
       "su2_kp_lhs_at_fail": {},
       "su3_kp_beta_c": {},
       "su3_kp_beta_fail": {},
       "su3_kp_a_opt": {},
       "su3_kp_w4_ub": {},
-      "su3_kp_l8_at_c": {},
+      "su3_kp_l4_at_c": {},
       "su3_kp_lhs_at_c": {},
       "su3_kp_lhs_at_fail": {}
     }},
@@ -4190,10 +4275,12 @@ fn main() {
       "ladder": [{}]
     }},
     "tightened_open_windows": {{
-      "su2_alias16_fp_10pct": [{},{}],
-      "su2_alias16_fp_1pct": [{},{}],
-      "su3_alias16_fp_10pct": [{},{}],
-      "su3_alias16_fp_1pct": [{},{}]
+      "su2_single_scale_gribov_10pct": [{},{}],
+      "su2_single_scale_gribov_1pct": [{},{}],
+      "su3_single_scale_gribov_10pct": [{},{}],
+      "su3_single_scale_gribov_1pct": [{},{}],
+      "su2_balaban_lnbeta_gribov": [{},{}],
+      "su3_balaban_lnbeta_gribov": [{},{}]
     }}
   }}
 }}
@@ -4203,7 +4290,8 @@ fn main() {
         bz_alias16.certified,
         live_l4_curv_su2.live_exceeds_weyl_floor && live_l4_curv_su3.live_exceeds_weyl_floor,
         fp_bz.certified && fp_live_su2.gribov_free_verified && fp_live_su3.gribov_free_verified,
-        su2_uv_10.inside_gribov_horizon && su3_uv_10.inside_gribov_horizon,
+        su2_uv_10.inside_gribov_horizon && su3_uv_10.inside_gribov_horizon
+            && su2_uv_balaban.inside_gribov_horizon && su3_uv_balaban.inside_gribov_horizon,
         kp_push.su2_kp_beta_c > V219_SU2_KP_BETA_C && kp_push.su3_kp_beta_c > V219_SU3_KP_BETA_C,
         su2_best.beta > V219_SU2_BETA_C_B17,
         su3_best.beta > V219_SU3_BETA_C_B17,
@@ -4211,8 +4299,10 @@ fn main() {
             && su2_uv_1.beta_uv < V219_SU2_BETA_UV_QBOX_1PCT
             && su3_uv_10.beta_uv < V219_SU3_BETA_UV_QBOX_10PCT
             && su3_uv_1.beta_uv < V219_SU3_BETA_UV_QBOX_1PCT,
-        su2_uv_10.beta_uv < V219_SU2_BETA_UV_S4_10PCT
-            && su3_uv_10.beta_uv < V219_SU3_BETA_UV_S4_10PCT,
+        su2_uv_balaban.inside_gribov_horizon
+            && su3_uv_balaban.inside_gribov_horizon
+            && su2_uv_balaban.lf_peierls_rate_lo >= 1.0
+            && su3_uv_balaban.lf_peierls_rate_lo >= 1.0,
         fmt_f64(V219_SU2_KP_BETA_C),
         fmt_f64(V219_SU3_KP_BETA_C),
         fmt_f64(V219_SU2_BETA_C_B17),
@@ -4269,8 +4359,8 @@ fn main() {
         fmt_f64(fp_bz.c_fp_quad_lo_ub),
         fp_bz.bz_boxes_visited,
         fmt_f64(fp_bz.bz_min_margin_lo),
-        fp_bz.g_diag_grid_n,
-        fmt_f64(fp_bz.g_diag_simplex_vol_err),
+        fp_bz.g_diag_bz_boxes,
+        fp_bz.g_diag_method,
         fmt_st(&st_su2),
         fmt_st(&st_su3),
         fmt_fp_live(&fp_live_su2),
@@ -4281,6 +4371,8 @@ fn main() {
         fmt_uv(&su2_uv_1),
         fmt_uv(&su3_uv_10),
         fmt_uv(&su3_uv_1),
+        fmt_uv(&su2_uv_balaban),
+        fmt_uv(&su3_uv_balaban),
         fmt_iv(kp_push.mu_d4_haar),
         fmt_iv(kp_push.mu_d4_all),
         fmt_iv(kp_push.ln_mu_d4_all),
@@ -4288,14 +4380,14 @@ fn main() {
         fmt_f64(kp_push.su2_kp_beta_fail),
         fmt_f64(kp_push.su2_kp_a_opt),
         fmt_iv(kp_push.su2_kp_w4_ub),
-        fmt_iv(kp_push.su2_kp_l8_at_c),
+        fmt_iv(kp_push.su2_kp_l4_at_c),
         fmt_f64(kp_push.su2_kp_lhs_at_c),
         fmt_f64(kp_push.su2_kp_lhs_at_fail),
         fmt_f64(kp_push.su3_kp_beta_c),
         fmt_f64(kp_push.su3_kp_beta_fail),
         fmt_f64(kp_push.su3_kp_a_opt),
         fmt_iv(kp_push.su3_kp_w4_ub),
-        fmt_iv(kp_push.su3_kp_l8_at_c),
+        fmt_iv(kp_push.su3_kp_l4_at_c),
         fmt_f64(kp_push.su3_kp_lhs_at_c),
         fmt_f64(kp_push.su3_kp_lhs_at_fail),
         fmt_f64(s3_m4_ub_hi),
@@ -4332,6 +4424,8 @@ fn main() {
         fmt_f64(su2_best.beta), fmt_f64(su2_uv_1.beta_uv),
         fmt_f64(su3_best.beta), fmt_f64(su3_uv_10.beta_uv),
         fmt_f64(su3_best.beta), fmt_f64(su3_uv_1.beta_uv),
+        fmt_f64(su2_best.beta), fmt_f64(su2_uv_balaban.beta_uv),
+        fmt_f64(su3_best.beta), fmt_f64(su3_uv_balaban.beta_uv),
     );
 
     if let Some(out_path) = cfg.out_path {

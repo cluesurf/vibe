@@ -275,37 +275,41 @@ function cosIvPoint0Pi(x: number): Iv {
   return ivNew(Math.max(-1, ivSub(sum, ivPoint(err)).lo), Math.min(1, ivAdd(sum, ivPoint(err)).hi))
 }
 
-export function cosIvAny(x: Iv): Iv {
-  const twoPi = ivScalePow2(piIv(), 2)
-  if (x.hi - x.lo >= twoPi.lo) return ivNew(-1, 1)
-  const n = Math.floor(x.lo / (2 * Math.PI))
-  const shifted = ivSub(x, ivMul(ivPoint(n), twoPi))
-  const a = shifted.lo
-  const b = shifted.hi
-  const piLo = piIv().lo
+function cosIvOn0Pi(u: Iv): Iv {
   const piHi = piIv().hi
-  const twoPiLo = twoPi.lo
-  const twoPiHi = twoPi.hi
-  const evalPt = (t: number): Iv => {
-    let u = t
-    while (u < 0) u += 2 * Math.PI
-    while (u >= 2 * Math.PI) u -= 2 * Math.PI
-    const r = u <= Math.PI ? u : Math.max(0, 2 * Math.PI - u)
-    return cosIvPoint0Pi(r)
-  }
-  const ca = evalPt(a)
-  const cb = evalPt(b)
-  let lo = Math.min(ca.lo, cb.lo)
-  let hi = Math.max(ca.hi, cb.hi)
-  for (const m of [-2, -1, 0, 1, 2, 3]) {
-    const pLo = m * piLo
-    const pHi = m * piHi
-    if (a <= pHi && b >= pLo) {
-      if ((m & 1) === 0) hi = 1
-      else lo = -1
+  const a = Math.max(0, Math.min(u.lo, piHi))
+  const b = Math.max(a, Math.min(u.hi, piHi))
+  // cos is strictly decreasing on [0, pi], so [cos(b).lo, cos(a).hi] is an exact outward enclosure.
+  const cb = cosIvPoint0Pi(b)
+  const ca = cosIvPoint0Pi(a)
+  return ivNew(Math.max(-1, cb.lo), Math.min(1, ca.hi))
+}
+
+export function cosIvAny(x: Iv): Iv {
+  const piV = piIv()
+  const twoPi = ivScalePow2(piV, 2)
+  if (x.hi - x.lo >= twoPi.lo) return ivNew(-1, 1)
+  const kShift = Math.floor(x.lo / (2 * Math.PI))
+  const shift = ivMul(ivPoint(kShift), twoPi)
+  const y = ivSub(x, shift)
+  let lo = 1
+  let hi = -1
+  for (let k = -2; k <= 6; k++) {
+    const pStart = ivMul(ivPoint(k), piV)
+    const pEnd = ivMul(ivPoint(k + 1), piV)
+    const a = Math.max(y.lo, pStart.lo)
+    const b = Math.min(y.hi, pEnd.hi)
+    if (a <= b) {
+      const uLo = Math.max(0, ivSub(ivPoint(a), pStart).lo)
+      const uHi = Math.min(piV.hi, ivSub(ivPoint(b), pStart).hi)
+      if (uLo <= uHi) {
+        const c = cosIvOn0Pi(ivNew(uLo, uHi))
+        const val = (k & 1) === 0 ? c : ivNeg(c)
+        if (val.lo < lo) lo = val.lo
+        if (val.hi > hi) hi = val.hi
+      }
     }
   }
-  if (a <= twoPiHi && b >= twoPiLo) hi = 1
   return ivNew(Math.max(-1, lo), Math.min(1, hi))
 }
 
@@ -1336,6 +1340,7 @@ export function auditStrangDuhamelAndPeierls(n: number): StrangDuhamelSampleResu
 
 export interface FpIncludedAlias16UvResult {
   readonly label: string
+  readonly peierlsRegime: string
   readonly nColors: number
   readonly c0Quad: number
   readonly c0NlBosonLo: number
@@ -1360,10 +1365,33 @@ export function evaluateFpIncludedAlias16UvIv(
   deltaGribov: number,
   lnMuAllHi: number,
   strangCoeffOverride?: number,
+  requireFullLnBetaGribov = false,
 ): FpIncludedAlias16UvResult {
   const nIv = ivPoint(nColors)
-  const lamIv = ivPoint(cAlias16Lo)
-  const dIv = ivPoint(deltaStar)
+  const lamIv = ivRat(Math.round(cAlias16Lo * 1000), 1000)
+  const dIv = ivRat(Math.round(deltaStar * 1000), 1000)
+  const regime = requireFullLnBetaGribov
+    ? 'balaban_lnbeta_penalized_gribov_inside'
+    : 'single_scale_unpenalized_gribov_inside'
+  const c0Quad = ivDiv(lamIv, nIv).lo
+  if (requireFullLnBetaGribov && !(dIv.hi < deltaGribov)) {
+    return {
+      label,
+      peierlsRegime: regime,
+      nColors,
+      c0Quad,
+      c0NlBosonLo: -1,
+      fpGhostShiftAtBetaUv: 0,
+      c0NlFpIncludedLo: -1,
+      coercivityRatioFpIncludedLo: -1,
+      kappaLfFrob: 1 / (2 * nColors),
+      kappaLfKillingLo: 0,
+      betaUv: Infinity,
+      deltaPhysAtBetaUv: dIv.hi,
+      insideGribovHorizon: false,
+      lfPeierlsRateLo: -1,
+    }
+  }
   const three = ivPoint(3)
   const r0 = nColors === 2 ? IV_ONE : ivDiv(ivPoint(2), ivSqrt(three))
   const xF1 = ivMul(ivMul(three, r0), dIv)
@@ -1374,10 +1402,10 @@ export function evaluateFpIncludedAlias16UvIv(
   const effSqrtLam = ivMul(ivSub(curvF1, strangPen), ivSqrt(lamIv))
   const sqrtM = ivMul(ivSqrt(ivRat(8, 3)), dIv)
   const margin = ivSub(effSqrtLam, sqrtM)
-  const c0Quad = ivDiv(lamIv, nIv).lo
   if (!(margin.lo > 0)) {
     return {
       label,
+      peierlsRegime: regime,
       nColors,
       c0Quad,
       c0NlBosonLo: -1,
@@ -1412,26 +1440,39 @@ export function evaluateFpIncludedAlias16UvIv(
   }
   let betaUv = Math.ceil(hi)
   const fpNum = ivMul(ivPoint(cFpLoUb), nIv)
-  const c0Target = ivMul(ivPoint(targetRatio), ivDiv(lamIv, nIv))
-  while (betaUv < 10_000) {
+  const c0Target = ivMul(ivRat(Math.round(targetRatio * 1000), 1000), ivDiv(lamIv, nIv))
+  const slack = ivSub(c0NlBoson, c0Target)
+  if (slack.lo > 1e-6) {
+    betaUv = Math.max(betaUv, Math.ceil(ivDiv(fpNum, slack).hi))
+  }
+  if (!requireFullLnBetaGribov) {
+    const ratioGr = dIv.hi / deltaGribov
+    betaUv = Math.max(betaUv, Math.ceil(Math.exp(ratioGr * ratioGr)) + 1)
+  }
+  while (betaUv < 50_000) {
     const bIv = ivPoint(betaUv)
     const peierlsOk = ivDiv(bIv, lnIvPos(bIv)).lo >= rhsPeierls
     const fpShift = ivDiv(fpNum, bIv)
     const c0EffLo = ivSub(c0NlBoson, fpShift).lo
-    const dPhysHi = ivDiv(dIv, ivSqrt(lnIvPos(bIv))).hi
+    const dPhysHi = requireFullLnBetaGribov
+      ? dIv.hi
+      : ivDiv(dIv, ivSqrt(lnIvPos(bIv))).hi
     if (peierlsOk && c0EffLo >= c0Target.hi && dPhysHi < deltaGribov) break
     betaUv += 1
   }
   const bIv = ivPoint(betaUv)
   const fpShiftHi = ivDiv(fpNum, bIv).hi
   const c0EffLo = ivSub(c0NlBoson, ivPoint(fpShiftHi)).lo
-  const dPhysHi = ivDiv(dIv, ivSqrt(lnIvPos(bIv))).hi
+  const dPhysHi = requireFullLnBetaGribov
+    ? dIv.hi
+    : ivDiv(dIv, ivSqrt(lnIvPos(bIv))).hi
   const lfRateLo = ivSub(
-    ivMul(ivMul(bIv, kappaLfKilling), ivSq(dIv)),
+    ivMul(ivMul(ivDiv(bIv, lnIvPos(bIv)), kappaLfKilling), ivSq(dIv)),
     ivPoint(lnMuAllHi),
   ).lo
   return {
     label,
+    peierlsRegime: regime,
     nColors,
     c0Quad,
     c0NlBosonLo: c0NlBoson.lo,
@@ -1538,14 +1579,14 @@ export function certifyKpExactTetraPushIv(isSmoke: boolean): KpExactTetraPushRes
   const lnMuAll = lnIvPos(muAll)
   const deltaMass = ivRat(2, 1000)
 
-  const evalKp = (w4Iv: Iv, l8Iv: Iv): { ok: boolean; aOpt: number; lhs: number } => {
+  const evalKp = (w4Iv: Iv, l4Iv: Iv): { ok: boolean; aOpt: number; lhs: number } => {
     let bestOk = false
     let bestA = 0.06
     let bestRatio = Number.POSITIVE_INFINITY
     for (let ia = 10; ia <= 150; ia++) {
       const aIv = ivRat(ia, 500)
       const eAd = expIvNonneg(ivAdd(aIv, deltaMass))
-      const me = ivMul(eAd, l8Iv)
+      const me = ivMul(eAd, l4Iv)
       const q = ivMul(me, muHaar)
       if (q.hi >= 0.995) continue
       const r4 = ivMul(ivMul(ivPoint(3), ivPow(eAd, 4)), w4Iv)
@@ -1566,7 +1607,7 @@ export function certifyKpExactTetraPushIv(isSmoke: boolean): KpExactTetraPushRes
     if (!bestOk) {
       const aIv = ivRat(Math.round(bestA * 500), 500)
       const eAd = expIvNonneg(ivAdd(aIv, deltaMass))
-      const me = ivMul(eAd, l8Iv)
+      const me = ivMul(eAd, l4Iv)
       const q = ivMul(me, muHaar)
       const lhsHi =
         q.hi >= 0.995

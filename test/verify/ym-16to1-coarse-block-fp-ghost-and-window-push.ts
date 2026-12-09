@@ -165,6 +165,7 @@ interface RustStrangSample {
 
 interface RustUvPoint {
   label: string
+  peierls_regime: string
   n_colors: number
   c_alias_16_floor: number
   delta_star: number
@@ -230,8 +231,11 @@ interface RustOutput {
     kp_character_expansion_strictly_past_v219: boolean
     su2_strong_coupling_strictly_past_v219_0337: boolean
     su3_strong_coupling_strictly_past_v219_0633: boolean
-    beta_uv_strictly_below_v219_qbox: boolean
-    beta_uv_10pct_strictly_below_v219_s4: boolean
+    single_scale_gribov_beta_uv_below_v219_qbox: boolean
+    full_balaban_lnbeta_gribov_beta_uv_certified: boolean
+    single_scale_gribov_not_apples_to_apples_with_v219_lnbeta: boolean
+    fp_operator_is_hermitian_1loop_background_field_proxy: boolean
+    nonhermitian_fluct_fp_and_block_jacobian_proved: boolean
     all_scale_nonabelian_curved_rg_iteration_proved: boolean
     intermediate_crossover_unconditionally_bridged: boolean
     continuum_4d_ym_mass_gap_proved: boolean
@@ -289,8 +293,8 @@ interface RustOutput {
       c_fp_quad_lo_ub: number
       bz_boxes_visited: number
       bz_min_margin_lo: number
-      g_diag_grid_n: number
-      g_diag_simplex_vol_err: number
+      g_diag_bz_boxes: number
+      g_diag_method: string
     }
     slavnov_taylor_brst_su2: RustSlavnovTaylor
     slavnov_taylor_brst_su3: RustSlavnovTaylor
@@ -300,10 +304,12 @@ interface RustOutput {
   part3_peierls_and_window_push: {
     strang_duhamel_peierls_su2: RustStrangSample[]
     strang_duhamel_peierls_su3: RustStrangSample[]
-    su2_uv_alias16_fp_10pct: RustUvPoint
-    su2_uv_alias16_fp_1pct: RustUvPoint
-    su3_uv_alias16_fp_10pct: RustUvPoint
-    su3_uv_alias16_fp_1pct: RustUvPoint
+    su2_uv_single_scale_gribov_10pct: RustUvPoint
+    su2_uv_single_scale_gribov_1pct: RustUvPoint
+    su3_uv_single_scale_gribov_10pct: RustUvPoint
+    su3_uv_single_scale_gribov_1pct: RustUvPoint
+    su2_uv_balaban_lnbeta_gribov: RustUvPoint
+    su3_uv_balaban_lnbeta_gribov: RustUvPoint
     character_expansion_kp_push: {
       mu_d4_haar: [number, number]
       mu_d4_all: [number, number]
@@ -312,14 +318,14 @@ interface RustOutput {
       su2_kp_beta_fail: number
       su2_kp_a_opt: number
       su2_kp_w4_ub: [number, number]
-      su2_kp_l8_at_c: [number, number]
+      su2_kp_l4_at_c: [number, number]
       su2_kp_lhs_at_c: number
       su2_kp_lhs_at_fail: number
       su3_kp_beta_c: number
       su3_kp_beta_fail: number
       su3_kp_a_opt: number
       su3_kp_w4_ub: [number, number]
-      su3_kp_l8_at_c: [number, number]
+      su3_kp_l4_at_c: [number, number]
       su3_kp_lhs_at_c: number
       su3_kp_lhs_at_fail: number
     }
@@ -385,8 +391,11 @@ async function main(): Promise<void> {
   check('tier_a.fp_folded_into_uv', eb.fp_ghost_determinant_folded_into_beta_uv === true)
   check('tier_a.peierls', eb.large_field_peierls_barrier_verified === true)
   check('tier_a.kp_past_v219', eb.kp_character_expansion_strictly_past_v219 === true)
-  check('tier_a.uv_below_qbox', eb.beta_uv_strictly_below_v219_qbox === true)
-  check('tier_a.uv_10pct_below_s4', eb.beta_uv_10pct_strictly_below_v219_s4 === true)
+  check('tier_a.single_scale_uv_below_qbox', eb.single_scale_gribov_beta_uv_below_v219_qbox === true)
+  check('tier_a.balaban_lnbeta_gribov_uv', eb.full_balaban_lnbeta_gribov_beta_uv_certified === true)
+  check('tier_c.single_scale_honesty', eb.single_scale_gribov_not_apples_to_apples_with_v219_lnbeta === true)
+  check('tier_c.fp_1loop_proxy_honesty', eb.fp_operator_is_hermitian_1loop_background_field_proxy === true)
+  check('tier_c.nonhermitian_fp_open', eb.nonhermitian_fluct_fp_and_block_jacobian_proved === false)
   if (!ALLOW_SMOKE) {
     check('tier_a.su2_past_0337', eb.su2_strong_coupling_strictly_past_v219_0337 === true)
     check('tier_a.su3_past_0633', eb.su3_strong_coupling_strictly_past_v219_0633 === true)
@@ -516,7 +525,8 @@ async function main(): Promise<void> {
       fpBz.g_diag_ub_iv > 0 &&
       fpBz.g_diag_ub_iv <= 0.12 &&
       fpBz.c_fp_quad_lo_ub > 0 &&
-      fpBz.g_diag_simplex_vol_err < 1e-12,
+      fpBz.g_diag_bz_boxes === fpBz.bz_boxes_visited &&
+      fpBz.g_diag_method === 'pure_iv_sherman_morrison_supremum',
   )
   const tsGrib = evaluateFpGhostGribovFloorIv(fpBz.c_fp_zero_iv, fpBz.gamma_gh, p2.live_l4_curved_fp_su2.delta_bg_target)
   assertClose('p2.fp_bz.delta_gribov', tsGrib.deltaGribovLo, fpBz.delta_gribov_iv, 1e-9)
@@ -590,13 +600,15 @@ async function main(): Promise<void> {
   check('p3.kp.dual_fail', rKp.su2_kp_lhs_at_c < rKp.su2_kp_a_opt && rKp.su2_kp_lhs_at_fail >= rKp.su2_kp_a_opt)
   check('p3.kp.su3_dual_fail', rKp.su3_kp_lhs_at_c < rKp.su3_kp_a_opt && rKp.su3_kp_lhs_at_fail >= rKp.su3_kp_a_opt)
 
-  const uvChecks: Array<[string, RustUvPoint, number, number, number]> = [
-    ['su2_10', p3.su2_uv_alias16_fp_10pct, 0.1, V219_SU2_BETA_UV_QBOX_10PCT, V219_SU2_BETA_UV_S4_10PCT],
-    ['su2_1', p3.su2_uv_alias16_fp_1pct, 0.01, V219_SU2_BETA_UV_QBOX_1PCT, V219_SU2_BETA_UV_S4_1PCT],
-    ['su3_10', p3.su3_uv_alias16_fp_10pct, 0.1, V219_SU3_BETA_UV_QBOX_10PCT, V219_SU3_BETA_UV_S4_10PCT],
-    ['su3_1', p3.su3_uv_alias16_fp_1pct, 0.01, V219_SU3_BETA_UV_QBOX_1PCT, V219_SU3_BETA_UV_S4_1PCT],
+  const uvChecks: Array<[string, RustUvPoint, number, boolean]> = [
+    ['su2_single_10', p3.su2_uv_single_scale_gribov_10pct, 0.1, false],
+    ['su2_single_1', p3.su2_uv_single_scale_gribov_1pct, 0.01, false],
+    ['su3_single_10', p3.su3_uv_single_scale_gribov_10pct, 0.1, false],
+    ['su3_single_1', p3.su3_uv_single_scale_gribov_1pct, 0.01, false],
+    ['su2_balaban_lnb', p3.su2_uv_balaban_lnbeta_gribov, 0.1, true],
+    ['su3_balaban_lnb', p3.su3_uv_balaban_lnbeta_gribov, 0.1, true],
   ]
-  for (const [tag, rUv, ratio, v219Qbox, v219S4] of uvChecks) {
+  for (const [tag, rUv, ratio, isFullLnBeta] of uvChecks) {
     const tsUv = evaluateFpIncludedAlias16UvIv(
       rUv.label,
       rUv.n_colors,
@@ -606,16 +618,20 @@ async function main(): Promise<void> {
       fpBz.c_fp_quad_lo_ub,
       fpBz.delta_gribov_iv,
       tsKp.lnMuD4All.hi,
+      undefined,
+      isFullLnBeta,
     )
     assertClose(`p3.uv.${tag}.c0_nl_fp`, tsUv.c0NlFpIncludedLo, rUv.c0_nl_fp_included_lo, 1e-9)
     assertClose(`p3.uv.${tag}.beta_uv`, tsUv.betaUv, rUv.beta_uv, 1e-9)
+    assertClose(`p3.uv.${tag}.delta_phys`, tsUv.deltaPhysAtBetaUv, rUv.delta_phys_at_beta_uv, 1e-9)
     assertClose(`p3.uv.${tag}.lf_rate`, tsUv.lfPeierlsRateLo, rUv.lf_peierls_rate_lo, 1e-9)
     check(
-      `p3.uv.${tag}.beats_v219_and_gribov`,
+      `p3.uv.${tag}.gribov_and_honest_peierls_rate`,
       rUv.inside_gribov_horizon &&
-        rUv.beta_uv < v219Qbox &&
-        (ratio >= 0.05 ? rUv.beta_uv < v219S4 : true) &&
-        rUv.lf_peierls_rate_lo > 0,
+        rUv.peierls_regime === tsUv.peierlsRegime &&
+        rUv.lf_peierls_rate_lo >= 1.0 &&
+        rUv.lf_peierls_rate_lo < 5.0 &&
+        (isFullLnBeta ? Math.abs(rUv.delta_phys_at_beta_uv - rUv.delta_star) < 1e-12 : true),
     )
   }
 
@@ -660,6 +676,22 @@ async function main(): Promise<void> {
       rSu3.b17_s13_first_fail_rho_hi >= 1 &&
       rSu3.global_min_iv_pivot_lo > 0,
   )
+  // Live TS Collatz-Wielandt 2x2 pure-Iv parity on SU(3) certified and dual first-fail matrices
+  const tsSu3CwBest = collatzWielandt2x2Iv(
+    ivPoint(rSu3.b17_s13_best.m00_b17),
+    ivPoint(rSu3.b17_s13_best.m01_b17),
+    ivPoint(rSu3.b17_s13_best.m10_s13),
+    ivPoint(rSu3.b17_s13_best.m11_s13),
+  )
+  const tsSu3CwFail = collatzWielandt2x2Iv(
+    ivPoint(rSu3.b17_s13_fail.m00_b17),
+    ivPoint(rSu3.b17_s13_fail.m01_b17),
+    ivPoint(rSu3.b17_s13_fail.m10_s13),
+    ivPoint(rSu3.b17_s13_fail.m11_s13),
+  )
+  assertClose('p3.su3.cw_best_rho', tsSu3CwBest.rho.hi, rSu3.b17_s13_best.rho_b17_s13_hi, 1e-7)
+  assertClose('p3.su3.cw_fail_rho', tsSu3CwFail.rho.hi, rSu3.b17_s13_fail.rho_b17_s13_hi, 1e-7)
+  check('p3.su3.cw_pass_and_dual_fail', tsSu3CwBest.rho.hi < 1 && tsSu3CwFail.rho.hi >= 1)
   if (!ALLOW_SMOKE) {
     check('p3.su3.beats_v219', rSu3.b17_s13_certified_beta > V219_SU3_BETA_C_B17)
   }
@@ -827,8 +859,18 @@ async function main(): Promise<void> {
     check('note.sync_su3_kp', noteSrc.includes(rKp.su3_kp_beta_c.toFixed(3)))
     check('note.sync_su2_beta_c', noteSrc.includes(rSu2.b17_s13_certified_beta.toFixed(3)))
     check('note.sync_su3_beta_c', noteSrc.includes(rSu3.b17_s13_certified_beta.toFixed(3)))
-    check('note.sync_su2_uv_10', noteSrc.includes(String(Math.round(p3.su2_uv_alias16_fp_10pct.beta_uv))))
-    check('note.sync_su3_uv_10', noteSrc.includes(String(Math.round(p3.su3_uv_alias16_fp_10pct.beta_uv))))
+    check('note.sync_su2_uv_single_10', noteSrc.includes(String(Math.round(p3.su2_uv_single_scale_gribov_10pct.beta_uv))))
+    check('note.sync_su3_uv_single_10', noteSrc.includes(String(Math.round(p3.su3_uv_single_scale_gribov_10pct.beta_uv))))
+    check(
+      'note.sync_su2_uv_balaban',
+      noteSrc.includes(Math.round(p3.su2_uv_balaban_lnbeta_gribov.beta_uv).toLocaleString('en-US')) ||
+        noteSrc.includes(String(Math.round(p3.su2_uv_balaban_lnbeta_gribov.beta_uv))),
+    )
+    check(
+      'note.sync_su3_uv_balaban',
+      noteSrc.includes(Math.round(p3.su3_uv_balaban_lnbeta_gribov.beta_uv).toLocaleString('en-US')) ||
+        noteSrc.includes(String(Math.round(p3.su3_uv_balaban_lnbeta_gribov.beta_uv))),
+    )
   }
 
   const elapsedMs = (performance.now() - t0).toFixed(1)

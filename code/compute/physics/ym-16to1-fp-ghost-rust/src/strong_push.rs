@@ -245,24 +245,27 @@ pub(crate) struct CharacterExpansionKpPush {
     pub(crate) su2_kp_beta_fail: f64,
     pub(crate) su2_kp_a_opt: f64,
     pub(crate) su2_kp_w4_ub: Iv,
-    pub(crate) su2_kp_l8_at_c: Iv,
+    pub(crate) su2_kp_l4_at_c: Iv,
     pub(crate) su2_kp_lhs_at_c: f64,
     pub(crate) su2_kp_lhs_at_fail: f64,
     pub(crate) su3_kp_beta_c: f64,
     pub(crate) su3_kp_beta_fail: f64,
     pub(crate) su3_kp_a_opt: f64,
     pub(crate) su3_kp_w4_ub: Iv,
-    pub(crate) su3_kp_l8_at_c: Iv,
+    pub(crate) su3_kp_l4_at_c: Iv,
     pub(crate) su3_kp_lhs_at_c: f64,
     pub(crate) su3_kp_lhs_at_fail: f64,
 }
 
 /// Exact 4D D_4 lexicographic edge-peeling 4-degeneracy theorem (every finite triangle polymer
-/// has an extreme edge incident to at most 4 triangles, yielding |W(Gamma)| <= ||f_p||_{L^4}^{|Gamma|})
+/// has a lexicographically largest edge e* = (u, v) incident to at most 4 triangles, yielding
+/// M(Gamma) = int prod |f_p| <= ||f_p||_{L^4}^{|Gamma|} and hence |W(Gamma)| <= ||f_p||_{L^4}^{|Gamma|})
 /// combined with exact tetrahedron character bound W(Gamma_4) <= (1 / N^2) ||f_p||_{L^2}^4,
 /// N_Haar(4) = 3, and N_Haar(5) = 0.
 pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansionKpPush {
-    // Verify exact 4-degeneracy across all 12 positive D_4 roots under lexicographic order
+    // Verify exact max-edge peeling 4-degeneracy across all 12 positive D_4 roots:
+    // for e* = (u, v) with r = v - u > 0 and third vertex w < u with s = u - w > 0,
+    // the third edge vector v - w = r + s must satisfy ||r + s||^2 = 2.
     let mut pos_roots: Vec<[i32; 4]> = Vec::new();
     for i in 0..4 {
         for j in (i + 1)..4 {
@@ -279,19 +282,18 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
     for &r in &pos_roots {
         let mut deg = 0usize;
         for &s in &pos_roots {
-            if s > r {
-                let diff = [s[0] - r[0], s[1] - r[1], s[2] - r[2], s[3] - r[3]];
-                let n2 = diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2] + diff[3] * diff[3];
-                if n2 == 2 {
-                    deg += 1;
-                }
+            let sum = [r[0] + s[0], r[1] + s[1], r[2] + s[2], r[3] + s[3]];
+            let n2 = sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2] + sum[3] * sum[3];
+            if n2 == 2 {
+                deg += 1;
             }
         }
+        assert!(deg <= 4);
         if deg > max_peel_deg {
             max_peel_deg = deg;
         }
     }
-    assert_eq!(max_peel_deg, 4, "D_4 lexicographic edge-peeling degeneracy must equal 4");
+    assert_eq!(max_peel_deg, 4, "D_4 lexicographic max-edge peeling degeneracy must equal 4");
 
     let mut lo = 1.13f64;
     let mut hi = 1.15f64;
@@ -315,14 +317,14 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
     let h3_haar = h_haar.pow_u32(3);
     let delta_mass = Iv::rat(2.0, 1000.0);
 
-    let eval_kp = |w4_iv: Iv, l8_iv: Iv| -> (bool, f64, f64) {
+    let eval_kp = |w4_iv: Iv, l4_iv: Iv| -> (bool, f64, f64) {
         let mut best_ok = false;
         let mut best_a = 0.06f64;
         let mut best_ratio_lhs = f64::INFINITY;
         for ia in 10..=150usize {
             let a_iv = Iv::rat(ia as f64, 500.0);
             let e_ad = exp_iv_nonneg(a_iv.add(delta_mass));
-            let me = e_ad.mul(l8_iv);
+            let me = e_ad.mul(l4_iv);
             let q = me.mul(mu_haar);
             if q.hi >= 0.995 {
                 continue;
@@ -348,7 +350,7 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
         if !best_ok {
             let a_iv = Iv::rat((best_a * 500.0).round(), 500.0);
             let e_ad = exp_iv_nonneg(a_iv.add(delta_mass));
-            let me = e_ad.mul(l8_iv);
+            let me = e_ad.mul(l4_iv);
             let q = me.mul(mu_haar);
             let lhs_hi = if q.hi >= 0.995 {
                 f64::INFINITY
@@ -373,7 +375,7 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
     let mut su2_f = 0.0f64;
     let mut su2_a = 0.0f64;
     let mut su2_w4 = Iv::ZERO;
-    let mut su2_l8 = Iv::ZERO;
+    let mut su2_l4 = Iv::ZERO;
     let mut su2_lhs_c = 0.0f64;
     let mut su2_lhs_f = 0.0f64;
     for k in 47..=95usize {
@@ -390,7 +392,7 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
             su2_c = b;
             su2_a = a_opt;
             su2_w4 = w4_ub;
-            su2_l8 = l4;
+            su2_l4 = l4;
             su2_lhs_c = lhs;
         } else if su2_c > 0.0 {
             su2_f = b;
@@ -403,7 +405,7 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
     let mut su3_f = 0.0f64;
     let mut su3_a = 0.0f64;
     let mut su3_w4 = Iv::ZERO;
-    let mut su3_l8 = Iv::ZERO;
+    let mut su3_l4 = Iv::ZERO;
     let mut su3_lhs_c = 0.0f64;
     let mut su3_lhs_f = 0.0f64;
     for k in 60..=120usize {
@@ -420,7 +422,7 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
             su3_c = b;
             su3_a = a_opt;
             su3_w4 = w4_ub;
-            su3_l8 = l4;
+            su3_l4 = l4;
             su3_lhs_c = lhs;
         } else if su3_c > 0.0 {
             su3_f = b;
@@ -437,14 +439,14 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
         su2_kp_beta_fail: su2_f,
         su2_kp_a_opt: su2_a,
         su2_kp_w4_ub: su2_w4,
-        su2_kp_l8_at_c: su2_l8,
+        su2_kp_l4_at_c: su2_l4,
         su2_kp_lhs_at_c: su2_lhs_c,
         su2_kp_lhs_at_fail: su2_lhs_f,
         su3_kp_beta_c: su3_c,
         su3_kp_beta_fail: su3_f,
         su3_kp_a_opt: su3_a,
         su3_kp_w4_ub: su3_w4,
-        su3_kp_l8_at_c: su3_l8,
+        su3_kp_l4_at_c: su3_l4,
         su3_kp_lhs_at_c: su3_lhs_c,
         su3_kp_lhs_at_fail: su3_lhs_f,
     }
@@ -1625,7 +1627,8 @@ pub(crate) struct Su3MultiLinkPoint {
 /// Evaluates SU(3) B_17 + S_13 contraction from a pure-Iv nested-ball anchor using:
 /// 1. Exact optimal-shift Bhatia-Davis Bound_2: c_hub + bd * sqrt(A^2 - c_hub^2) (generalizing 1/4 -> c_hub!),
 /// 2. Dense 17-shift two-point Bernoulli L^4 Bound_3, and
-/// 3. Exact Lipschitz variance symmetry vh = vf on SU(3) (diameter 2 pi / sqrt(3)).
+/// 3. Exact Lipschitz variance symmetry vh = vf on SU(3) under the Frobenius metric matching -Delta U = (8/3) U
+///    (Frobenius diameter 2 pi sqrt(2/3), squared diameter 8 pi^2 / 3).
 pub(crate) fn evaluate_su3_from_anchor_opt_iv(
     anc: &Su3BallAnchor,
     su3_proj_det1_ub: f64,
@@ -1686,7 +1689,7 @@ pub(crate) fn evaluate_su3_from_anchor_opt_iv(
         .div(one.sub(a1_arm))
         .add(two.mul(r_nl_arm).div(denom_arm));
 
-    let d_su3_sq = four.mul(pi_iv().sq()).div(three);
+    let d_su3_sq = eight.mul(pi_iv().sq()).div(three);
     let g_su3_max = Iv::point(4.5).mul(x_iv);
     let g_su3_l4 = Iv::point(4.5).sqrt().mul(anc.vmax8_iv.sqrt().sqrt()).mul(x_iv);
     let n_z = 384usize;

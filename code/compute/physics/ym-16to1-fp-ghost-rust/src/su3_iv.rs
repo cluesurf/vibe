@@ -2966,9 +2966,9 @@ pub(crate) fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_c
     let (v_tol, e_tol) = if !deep_mode {
         (0.006f64, 0.006f64)
     } else if r_cap > 7.5 {
-        (0.028f64, 0.040f64)
+        (0.026f64, 0.036f64)
     } else {
-        (0.0170f64, 0.0225f64)
+        (0.0158f64, 0.0205f64)
     };
     let mut seeds: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
         vec![(0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, pi_hi, 0)];
