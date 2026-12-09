@@ -135,11 +135,13 @@ def cglmp3DetScore (a1 a2 b1 b2 : Fin 3) : Int :=
 noncomputable def deerChsh (η V : ℝ) : ℝ :=
   2 * Real.sqrt 2 * V * η ^ 2 + 2 * (1 - η) ^ 2
 
-/-- Loophole-free Eberhard Bell functional `J(eta, V, r)` for efficiency `eta`, visibility `V`,
-    and state tilt `r > 0`. -/
+/-- Exact closed-form quantum Eberhard Bell functional `J(eta, V, r)` for the tilted dephased state
+    `rho_r(V) = (1 / (1 + r^2)) (|00><00| + r^2 |11><11| + V r (|00><11| + |11><00|))`
+    at the exact quantum POVM angles `t_2 = atan(sqrt(r))` and `t_1 = -atan(r^(3/2))`. -/
 noncomputable def deerEberhardJ (η V r : ℝ) : ℝ :=
-  (r ^ 2 * η / ((1 + r ^ 2) * (1 + r))) *
-    (η * (3 + r) - 2 * (1 + r) - 2 * η * (1 - V) / (1 + r))
+  (r ^ 2 * η / ((1 + r ^ 2) * (1 - r + r ^ 2) ^ 2)) *
+    (η * (3 - 4 * r + 3 * r ^ 2) - 2 * (1 - r + r ^ 2) -
+      2 * η * (1 - V) * (1 + r ^ 4) / (1 + r) ^ 2)
 
 private theorem deer_lhv_chsh_bound (a0 a1 b0 b1 : Int)
     (ha0 : a0 = 1 ∨ a0 = -1) (ha1 : a1 = 1 ∨ a1 = -1)
@@ -154,23 +156,25 @@ private theorem deer_lhv_cglmp3_bound (a1 a2 b1 b2 : Fin 3) :
   revert a1 a2 b1 b2
   decide
 
-/-- Headline Theorem 2 (LHV Ceilings vs Quantum Tsirelson Clearance & 1/12–1/24 Dilution Wall):
+/-- Headline Theorem 2 (LHV Ceilings vs Quantum Tsirelson Clearance & 1/12-1/24 Dilution Wall):
     1. Every deterministic CHSH local hidden variable strategy obeys `|S_LHV| ≤ 2`, and every
        deterministic qutrit CGLMP_3 strategy across all `3^4 = 81` assignments obeys `I_3 ≤ 2`.
     2. The optimal quantum Bell correlator achieves `S_Q = 2 sqrt(2)` with `S_Q^2 = 8 > 4`
-       and `2 < S_Q`.
+       and `2 < S_Q`, and the exact quantum Eberhard POVM clears `J(7/10, 1, 1/10) > 0`
+       immediately above the `eta > 2/3` Eberhard efficiency threshold.
     3. Bare-`U` 0-link isotropic dilution (`eta = 1/12` and `eta = 1/24`) strictly fails both
-       CHSH (`S < 2`) and Eberhard (`J < 0` for all `r > 0`), and dephasing (`V = 1/4`) also
-       strictly fails for all `eta ∈ (0, 1]`.
+       CHSH (`S < 2`) and exact quantum Eberhard (`J < 0` for all `r > 0`), and dephasing
+       (`V = 1/4`) also strictly fails for all `eta ∈ (0, 1]` and all `r > 0`.
     4. Guided confining waveguide transport (`eta ≥ 975/1000`, `V ≥ 99/100`) strictly clears
-       `S > 2.65 > 2` and loophole-free Eberhard `J(eta, V, 1/4) > 0`. -/
+       `S > 2.65 > 2` and loophole-free exact quantum Eberhard `J(eta, V, 1/4) > 0`. -/
 theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
     (∀ a0 a1 b0 b1 : Int,
        (a0 = 1 ∨ a0 = -1) → (a1 = 1 ∨ a1 = -1) → (b0 = 1 ∨ b0 = -1) → (b1 = 1 ∨ b1 = -1) →
        -2 ≤ a0 * b0 + a0 * b1 + a1 * b0 - a1 * b1 ∧
        a0 * b0 + a0 * b1 + a1 * b0 - a1 * b1 ≤ 2) ∧
     (∀ a1 a2 b1 b2 : Fin 3, cglmp3DetScore a1 a2 b1 b2 ≤ 2) ∧
-    ((2 * Real.sqrt 2 : ℝ) ^ 2 = 8 ∧ (2 : ℝ) < 2 * Real.sqrt 2) ∧
+    ((2 * Real.sqrt 2 : ℝ) ^ 2 = 8 ∧ (2 : ℝ) < 2 * Real.sqrt 2 ∧
+      0 < deerEberhardJ (7 / 10) 1 (1 / 10)) ∧
     (deerChsh (1 / 12) 1 < 2 ∧ deerChsh (1 / 24) 1 < 2 ∧
       (∀ r : ℝ, 0 < r → deerEberhardJ (1 / 12) 1 r < 0 ∧ deerEberhardJ (1 / 24) 1 r < 0)) ∧
     (∀ η : ℝ, 0 < η → η ≤ 1 →
@@ -181,27 +185,41 @@ theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
     Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
   have hSqrt2Lt : Real.sqrt 2 < (14143 / 10000 : ℝ) :=
     Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
+  have hQuadPos : ∀ r : ℝ, 0 < 1 - r + r ^ 2 := by
+    intro r
+    nlinarith [sq_nonneg (r - 1 / 2)]
   refine ⟨deer_lhv_chsh_bound, deer_lhv_cglmp3_bound, ?_, ?_, ?_, ?_⟩
-  · constructor
+  · refine ⟨?_, ?_, ?_⟩
     · have hSq : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
       nlinarith
     · linarith
+    · unfold deerEberhardJ
+      norm_num
   · refine ⟨?_, ?_, ?_⟩
     · unfold deerChsh; nlinarith
     · unfold deerChsh; nlinarith
     · intro r hr
+      have hu : 0 < 1 - r + r ^ 2 := hQuadPos r
       constructor
       · unfold deerEberhardJ
-        have hPre : 0 < r ^ 2 * (1 / 12 : ℝ) / ((1 + r ^ 2) * (1 + r)) := by positivity
-        have hNeg : (1 / 12 : ℝ) * (3 + r) - 2 * (1 + r) - 2 * (1 / 12 : ℝ) * (1 - 1) / (1 + r) < 0 := by
-          have h0 : 2 * (1 / 12 : ℝ) * (1 - 1 : ℝ) / (1 + r) = 0 := by ring
-          rw [h0]; linarith
+        have hPre : 0 < r ^ 2 * (1 / 12 : ℝ) / ((1 + r ^ 2) * (1 - r + r ^ 2) ^ 2) := by
+          positivity
+        have hNeg :
+            (1 / 12 : ℝ) * (3 - 4 * r + 3 * r ^ 2) - 2 * (1 - r + r ^ 2) -
+              2 * (1 / 12 : ℝ) * (1 - 1) * (1 + r ^ 4) / (1 + r) ^ 2 < 0 := by
+          have h0 : 2 * (1 / 12 : ℝ) * (1 - 1 : ℝ) * (1 + r ^ 4) / (1 + r) ^ 2 = 0 := by ring
+          rw [h0]
+          nlinarith [sq_nonneg (r - 10 / 21)]
         exact mul_neg_of_pos_of_neg hPre hNeg
       · unfold deerEberhardJ
-        have hPre : 0 < r ^ 2 * (1 / 24 : ℝ) / ((1 + r ^ 2) * (1 + r)) := by positivity
-        have hNeg : (1 / 24 : ℝ) * (3 + r) - 2 * (1 + r) - 2 * (1 / 24 : ℝ) * (1 - 1) / (1 + r) < 0 := by
-          have h0 : 2 * (1 / 24 : ℝ) * (1 - 1 : ℝ) / (1 + r) = 0 := by ring
-          rw [h0]; linarith
+        have hPre : 0 < r ^ 2 * (1 / 24 : ℝ) / ((1 + r ^ 2) * (1 - r + r ^ 2) ^ 2) := by
+          positivity
+        have hNeg :
+            (1 / 24 : ℝ) * (3 - 4 * r + 3 * r ^ 2) - 2 * (1 - r + r ^ 2) -
+              2 * (1 / 24 : ℝ) * (1 - 1) * (1 + r ^ 4) / (1 + r) ^ 2 < 0 := by
+          have h0 : 2 * (1 / 24 : ℝ) * (1 - 1 : ℝ) * (1 + r ^ 4) / (1 + r) ^ 2 = 0 := by ring
+          rw [h0]
+          nlinarith [sq_nonneg (r - 22 / 45)]
         exact mul_neg_of_pos_of_neg hPre hNeg
   · intro η hηPos hηLe1
     have hη2Pos : 0 < η ^ 2 := sq_pos_of_pos hηPos
@@ -215,19 +233,31 @@ theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
       nlinarith
     · intro r hr
       unfold deerEberhardJ
-      have hPre : 0 < r ^ 2 * η / ((1 + r ^ 2) * (1 + r)) := by positivity
-      have h1rPos : 0 < 1 + r := by linarith
-      have hNumNeg : (η * (3 + r) - 2 * (1 + r)) * (1 + r) - 2 * η * (1 - 1 / 4 : ℝ) < 0 := by
-        have hPoly : (η * (3 + r) - 2 * (1 + r)) * (1 + r) - 2 * η * (1 - 1 / 4 : ℝ) =
-            η * (3 / 2 + 4 * r + r ^ 2) - (2 + 4 * r + 2 * r ^ 2) := by ring
-        rw [hPoly]
-        have hPosP : 0 < (3 / 2 : ℝ) + 4 * r + r ^ 2 := by positivity
-        nlinarith
-      have hIn : η * (3 + r) - 2 * (1 + r) - 2 * η * (1 - 1 / 4 : ℝ) / (1 + r) =
-          ((η * (3 + r) - 2 * (1 + r)) * (1 + r) - 2 * η * (1 - 1 / 4 : ℝ)) / (1 + r) := by
-        field_simp [ne_of_gt h1rPos]
-      rw [hIn]
-      exact mul_neg_of_pos_of_neg hPre (div_neg_of_neg_of_pos hNumNeg h1rPos)
+      have hu : 0 < 1 - r + r ^ 2 := hQuadPos r
+      have hPre : 0 < r ^ 2 * η / ((1 + r ^ 2) * (1 - r + r ^ 2) ^ 2) := by positivity
+      have hDenPos : 0 < (1 + r) ^ 2 := by positivity
+      have hCoeffLt :
+          (3 - 4 * r + 3 * r ^ 2) - 2 * (1 - 1 / 4 : ℝ) * (1 + r ^ 4) / (1 + r) ^ 2 <
+            2 * (1 - r + r ^ 2) := by
+        rw [sub_lt_iff_lt_add, ← sub_lt_iff_lt_add']
+        have hSub : (3 - 4 * r + 3 * r ^ 2) - 2 * (1 - r + r ^ 2) = (1 - r) ^ 2 := by ring
+        rw [hSub, lt_div_iff₀ hDenPos]
+        have hDiff : 2 * (1 - 1 / 4 : ℝ) * (1 + r ^ 4) - (1 - r) ^ 2 * (1 + r) ^ 2 =
+            (1 + 4 * r ^ 2 + r ^ 4) / 2 := by ring
+        have hPosD : 0 < (1 + 4 * r ^ 2 + r ^ 4) / 2 := by positivity
+        linarith
+      have hBrack :
+          η * (3 - 4 * r + 3 * r ^ 2) - 2 * (1 - r + r ^ 2) -
+            2 * η * (1 - 1 / 4 : ℝ) * (1 + r ^ 4) / (1 + r) ^ 2 =
+          η * ((3 - 4 * r + 3 * r ^ 2) - 2 * (1 - 1 / 4 : ℝ) * (1 + r ^ 4) / (1 + r) ^ 2) -
+            2 * (1 - r + r ^ 2) := by ring
+      rw [hBrack]
+      have hMul :
+          η * ((3 - 4 * r + 3 * r ^ 2) - 2 * (1 - 1 / 4 : ℝ) * (1 + r ^ 4) / (1 + r) ^ 2) <
+            η * (2 * (1 - r + r ^ 2)) :=
+        mul_lt_mul_of_pos_left hCoeffLt hηPos
+      have hEtaLe : η * (2 * (1 - r + r ^ 2)) ≤ 2 * (1 - r + r ^ 2) := by nlinarith
+      exact mul_neg_of_pos_of_neg hPre (by linarith)
   · intro η V hηLo hηHi hVLo hVHi
     have hηPos : 0 < η := by linarith
     have hη2Pos : 0 < η ^ 2 := sq_pos_of_pos hηPos
@@ -239,10 +269,16 @@ theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
         nlinarith [sq_nonneg (η - 975 / 1000)]
       linarith
     · unfold deerEberhardJ
-      have hPre : 0 < (1 / 4 : ℝ) ^ 2 * η / ((1 + (1 / 4 : ℝ) ^ 2) * (1 + 1 / 4)) := by positivity
-      have hIn : 0 < η * (3 + 1 / 4) - 2 * (1 + 1 / 4) - 2 * η * (1 - V) / (1 + 1 / 4) := by
-        have hEq : η * (3 + 1 / 4) - 2 * (1 + 1 / 4) - 2 * η * (1 - V) / (1 + 1 / 4) =
-            (13 / 4 : ℝ) * η - 5 / 2 - (8 / 5 : ℝ) * η * (1 - V) := by ring
+      have hPre :
+          0 < (1 / 4 : ℝ) ^ 2 * η / ((1 + (1 / 4 : ℝ) ^ 2) * (1 - 1 / 4 + (1 / 4 : ℝ) ^ 2) ^ 2) := by
+        positivity
+      have hIn :
+          0 < η * (3 - 4 * (1 / 4) + 3 * (1 / 4 : ℝ) ^ 2) - 2 * (1 - 1 / 4 + (1 / 4 : ℝ) ^ 2) -
+            2 * η * (1 - V) * (1 + (1 / 4 : ℝ) ^ 4) / (1 + 1 / 4) ^ 2 := by
+        have hEq :
+            η * (3 - 4 * (1 / 4) + 3 * (1 / 4 : ℝ) ^ 2) - 2 * (1 - 1 / 4 + (1 / 4 : ℝ) ^ 2) -
+              2 * η * (1 - V) * (1 + (1 / 4 : ℝ) ^ 4) / (1 + 1 / 4) ^ 2 =
+            (35 / 16 : ℝ) * η - 13 / 8 - (257 / 200 : ℝ) * η * (1 - V) := by ring
         rw [hEq]
         nlinarith
       exact mul_pos hPre hIn
@@ -597,17 +633,188 @@ theorem thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap :
 def ame43State (a b c d : Fin 3) : NinthLoc6 :=
   if c = a + b ∧ d = a + 2 * b then NinthLoc6.inv3 else 0
 
-/-- Acin-canonical 3-qubit pairwise tangle `τ(A:B) = 4 l0^2 l3^2`. -/
-def ckwTauAB (l0 l3 : ℝ) : ℝ := 4 * l0 ^ 2 * l3 ^ 2
+/-- Explicit 8-amplitude real Acin canonical 3-qubit pure statevector `ψ : Fin 2 → Fin 2 → Fin 2 → ℝ`:
+    `l0 |000⟩ + l1 |100⟩ + l2 |101⟩ + l3 |110⟩ + l4 |111⟩`. -/
+def acinState (l0 l1 l2 l3 l4 : ℝ) (a b c : Fin 2) : ℝ :=
+  if a.val = 0 then
+    if b.val = 0 ∧ c.val = 0 then l0 else 0
+  else
+    if b.val = 0 then
+      if c.val = 0 then l1 else l2
+    else
+      if c.val = 0 then l3 else l4
 
-/-- Acin-canonical 3-qubit pairwise tangle `τ(A:C) = 4 l0^2 l2^2`. -/
-def ckwTauAC (l0 l2 : ℝ) : ℝ := 4 * l0 ^ 2 * l2 ^ 2
+/-- Exact `2 × 2` reduced density matrix `ρ_A = Tr_{BC}(|ψ⟩⟨ψ|)` of any 8-amplitude 3-qubit state. -/
+def rhoA3 (ψ : Fin 2 → Fin 2 → Fin 2 → ℝ) (a₁ a₂ : Fin 2) : ℝ :=
+  ∑ b : Fin 2, ∑ c : Fin 2, ψ a₁ b c * ψ a₂ b c
 
-/-- Acin-canonical 3-qubit residual 3-tangle `τ_3 = 4 l0^2 l4^2`. -/
-def ckwTau3 (l0 l4 : ℝ) : ℝ := 4 * l0 ^ 2 * l4 ^ 2
+/-- Exact bipartite tangle `τ(A:BC) = 4 det(ρ_A)` derived from `ρ_A = Tr_{BC}(|ψ⟩⟨ψ|)`. -/
+def ckwTauABCFromState (ψ : Fin 2 → Fin 2 → Fin 2 → ℝ) : ℝ :=
+  4 * (rhoA3 ψ 0 0 * rhoA3 ψ 1 1 - rhoA3 ψ 0 1 * rhoA3 ψ 1 0)
 
-/-- Acin-canonical 3-qubit bipartite tangle `τ(A:BC) = 4 det(ρ_A) = 4 l0^2 (l2^2 + l3^2 + l4^2)`. -/
-def ckwTauABC (l0 l2 l3 l4 : ℝ) : ℝ := 4 * l0 ^ 2 * (l2 ^ 2 + l3 ^ 2 + l4 ^ 2)
+/-- Exact `4 × 4` reduced density matrix `ρ_{AB} = Tr_C(|ψ⟩⟨ψ|)` indexed by `Fin 4`. -/
+def rhoAB3 (ψ : Fin 2 → Fin 2 → Fin 2 → ℝ) (i j : Fin 4) : ℝ :=
+  let a1 : Fin 2 := ⟨i.val / 2, by omega⟩
+  let b1 : Fin 2 := ⟨i.val % 2, by omega⟩
+  let a2 : Fin 2 := ⟨j.val / 2, by omega⟩
+  let b2 : Fin 2 := ⟨j.val % 2, by omega⟩
+  ∑ c : Fin 2, ψ a1 b1 c * ψ a2 b2 c
+
+/-- Exact `4 × 4` reduced density matrix `ρ_{AC} = Tr_B(|ψ⟩⟨ψ|)` indexed by `Fin 4`. -/
+def rhoAC3 (ψ : Fin 2 → Fin 2 → Fin 2 → ℝ) (i j : Fin 4) : ℝ :=
+  let a1 : Fin 2 := ⟨i.val / 2, by omega⟩
+  let c1 : Fin 2 := ⟨i.val % 2, by omega⟩
+  let a2 : Fin 2 := ⟨j.val / 2, by omega⟩
+  let c2 : Fin 2 := ⟨j.val % 2, by omega⟩
+  ∑ b : Fin 2, ψ a1 b c1 * ψ a2 b c2
+
+/-- Explicit `4 × 4` real matrix multiplication `(A B)_{i,j} = ∑_k A_{i,k} B_{k,j}`. -/
+def matMul4 (A B : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  fun i j => ∑ k : Fin 4, A i k * B k j
+
+/-- Wootters spin-flip operator `σ_y ⊗ σ_y` on `Fin 4`. -/
+def woottersFlip4 : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![0, 0, 0, -1;
+     0, 0, 1, 0;
+     0, 1, 0, 0;
+     -1, 0, 0, 0]
+
+/-- Exact `4 × 4` Wootters matrix product `M(ρ) = ρ (σ_y ⊗ σ_y) ρ (σ_y ⊗ σ_y)` for real `ρ`. -/
+def woottersProd4 (ρ : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  matMul4 (matMul4 (matMul4 ρ woottersFlip4) ρ) woottersFlip4
+
+/-- Exact rank-`≤ 2` Wootters concurrence squared `C(ρ)^2 = Tr(M) - 2 sqrt((Tr(M)^2 - Tr(M^2))/2)`
+    computed directly from the `4 × 4` matrix product `M(ρ) = ρ (σ_y ⊗ σ_y) ρ (σ_y ⊗ σ_y)`. -/
+noncomputable def woottersTangle4 (ρ : Matrix (Fin 4) (Fin 4) ℝ) : ℝ :=
+  let M := woottersProd4 ρ
+  let tr1 : ℝ := ∑ i : Fin 4, M i i
+  let tr2 : ℝ := ∑ i : Fin 4, matMul4 M M i i
+  tr1 - 2 * Real.sqrt ((tr1 ^ 2 - tr2) / 2)
+
+/-- Exact Coffman-Kundu-Wootters Cayley hyperdeterminant 3-tangle `τ_3(ψ) = 4 |d_1 - 2 d_2 + 4 d_3|`
+    directly on an arbitrary 8-amplitude pure 3-qubit state `ψ : Fin 2 → Fin 2 → Fin 2 → ℝ`. -/
+def cayleyTau3 (ψ : Fin 2 → Fin 2 → Fin 2 → ℝ) : ℝ :=
+  let a000 := ψ 0 0 0
+  let a001 := ψ 0 0 1
+  let a010 := ψ 0 1 0
+  let a011 := ψ 0 1 1
+  let a100 := ψ 1 0 0
+  let a101 := ψ 1 0 1
+  let a110 := ψ 1 1 0
+  let a111 := ψ 1 1 1
+  let d1 := a000 ^ 2 * a111 ^ 2 + a001 ^ 2 * a110 ^ 2 + a010 ^ 2 * a101 ^ 2 + a100 ^ 2 * a011 ^ 2
+  let d2 :=
+    a000 * a111 * a011 * a100 + a000 * a111 * a101 * a010 + a000 * a111 * a110 * a001 +
+    a011 * a100 * a101 * a010 + a011 * a100 * a110 * a001 + a101 * a010 * a110 * a001
+  let d3 := a000 * a110 * a101 * a011 + a111 * a001 * a010 * a100
+  4 * |d1 - 2 * d2 + 4 * d3|
+
+private theorem deer_acin_tauABC (l0 l1 l2 l3 l4 : ℝ) :
+    ckwTauABCFromState (acinState l0 l1 l2 l3 l4) = 4 * l0 ^ 2 * (l2 ^ 2 + l3 ^ 2 + l4 ^ 2) := by
+  unfold ckwTauABCFromState rhoA3
+  simp only [Fin.sum_univ_two, acinState]
+  norm_num
+  ring
+
+private theorem deer_acin_cayley_tau3 (l0 l1 l2 l3 l4 : ℝ) :
+    cayleyTau3 (acinState l0 l1 l2 l3 l4) = 4 * l0 ^ 2 * l4 ^ 2 := by
+  unfold cayleyTau3
+  simp only [acinState]
+  norm_num
+  ring
+
+private def acinRhoABMat (l0 l1 l2 l3 l4 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![l0 ^ 2, 0, l0 * l1, l0 * l3;
+     0, 0, 0, 0;
+     l1 * l0, 0, l1 ^ 2 + l2 ^ 2, l1 * l3 + l2 * l4;
+     l3 * l0, 0, l3 * l1 + l4 * l2, l3 ^ 2 + l4 ^ 2]
+
+private def acinRFMat (l0 l1 l2 l3 l4 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![-(l0 * l3), l0 * l1, 0, -(l0 ^ 2);
+     0, 0, 0, 0;
+     -(l1 * l3 + l2 * l4), l1 ^ 2 + l2 ^ 2, 0, -(l1 * l0);
+     -(l3 ^ 2 + l4 ^ 2), l3 * l1 + l4 * l2, 0, -(l3 * l0)]
+
+private def acinRFRMat (l0 l1 l2 l3 l4 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![-(2 * l0 ^ 3 * l3), 0, -(l0 * l3 * (l0 * l1) + l0 ^ 2 * (l3 * l1 + l4 * l2)),
+       -(l0 ^ 2 * (2 * l3 ^ 2 + l4 ^ 2));
+     0, 0, 0, 0;
+     -((l1 * l3 + l2 * l4) * l0 ^ 2 + l1 * l0 * (l3 * l0)), 0,
+       -((l1 * l3 + l2 * l4) * (l0 * l1) + l1 * l0 * (l3 * l1 + l4 * l2)),
+       -((l1 * l3 + l2 * l4) * (l0 * l3) + l1 * l0 * (l3 ^ 2 + l4 ^ 2));
+     -(l0 ^ 2 * (2 * l3 ^ 2 + l4 ^ 2)), 0,
+       -((l3 ^ 2 + l4 ^ 2) * (l0 * l1) + l3 * l0 * (l3 * l1 + l4 * l2)),
+       -(2 * l0 * l3 * (l3 ^ 2 + l4 ^ 2))]
+
+private def acinMABExact (l0 l1 l2 l3 l4 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![l0 ^ 2 * (2 * l3 ^ 2 + l4 ^ 2), -(l0 * l3 * (l0 * l1) + l0 ^ 2 * (l3 * l1 + l4 * l2)), 0,
+       2 * l0 ^ 3 * l3;
+     0, 0, 0, 0;
+     (l1 * l3 + l2 * l4) * (l0 * l3) + l1 * l0 * (l3 ^ 2 + l4 ^ 2),
+       -((l1 * l3 + l2 * l4) * (l0 * l1) + l1 * l0 * (l3 * l1 + l4 * l2)), 0,
+       (l1 * l3 + l2 * l4) * l0 ^ 2 + l1 * l0 * (l3 * l0);
+     2 * l0 * l3 * (l3 ^ 2 + l4 ^ 2),
+       -((l3 ^ 2 + l4 ^ 2) * (l0 * l1) + l3 * l0 * (l3 * l1 + l4 * l2)), 0,
+       l0 ^ 2 * (2 * l3 ^ 2 + l4 ^ 2)]
+
+private theorem deer_acin_rhoAB_eq (l0 l1 l2 l3 l4 : ℝ) :
+    rhoAB3 (acinState l0 l1 l2 l3 l4) = acinRhoABMat l0 l1 l2 l3 l4 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    (simp [rhoAB3, acinState, acinRhoABMat, Fin.sum_univ_two]; try ring)
+
+private theorem deer_acin_rhoAC_eq (l0 l1 l2 l3 l4 : ℝ) :
+    rhoAC3 (acinState l0 l1 l2 l3 l4) = acinRhoABMat l0 l1 l3 l2 l4 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    (simp [rhoAC3, acinState, acinRhoABMat, Fin.sum_univ_two]; try ring)
+
+private theorem deer_acin_rf_eq (l0 l1 l2 l3 l4 : ℝ) :
+    matMul4 (acinRhoABMat l0 l1 l2 l3 l4) woottersFlip4 = acinRFMat l0 l1 l2 l3 l4 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [matMul4, acinRhoABMat, woottersFlip4, acinRFMat, Fin.sum_univ_four]
+
+private theorem deer_acin_rfr_eq (l0 l1 l2 l3 l4 : ℝ) :
+    matMul4 (acinRFMat l0 l1 l2 l3 l4) (acinRhoABMat l0 l1 l2 l3 l4) =
+      acinRFRMat l0 l1 l2 l3 l4 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    (simp [matMul4, acinRFMat, acinRhoABMat, acinRFRMat, Fin.sum_univ_four]; try ring)
+
+private theorem deer_acin_woottersProd_eq (l0 l1 l2 l3 l4 : ℝ) :
+    woottersProd4 (acinRhoABMat l0 l1 l2 l3 l4) = acinMABExact l0 l1 l2 l3 l4 := by
+  unfold woottersProd4
+  rw [deer_acin_rf_eq, deer_acin_rfr_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [matMul4, acinRFRMat, woottersFlip4, acinMABExact, Fin.sum_univ_four]
+
+private theorem deer_acin_woottersTangle_mat (l0 l1 l2 l3 l4 : ℝ) :
+    woottersTangle4 (acinRhoABMat l0 l1 l2 l3 l4) = 4 * l0 ^ 2 * l3 ^ 2 := by
+  unfold woottersTangle4
+  rw [deer_acin_woottersProd_eq]
+  have hTr1 :
+      (∑ i : Fin 4, acinMABExact l0 l1 l2 l3 l4 i i) = 2 * l0 ^ 2 * (2 * l3 ^ 2 + l4 ^ 2) := by
+    simp [Fin.sum_univ_four, acinMABExact]
+    ring
+  have hTr2 :
+      ((∑ i : Fin 4, acinMABExact l0 l1 l2 l3 l4 i i) ^ 2 -
+       ∑ i : Fin 4, matMul4 (acinMABExact l0 l1 l2 l3 l4) (acinMABExact l0 l1 l2 l3 l4) i i) / 2 =
+        (l0 ^ 2 * l4 ^ 2) ^ 2 := by
+    simp [Fin.sum_univ_four, matMul4, acinMABExact]
+    ring
+  dsimp only
+  rw [hTr2, hTr1, Real.sqrt_sq (by positivity)]
+  ring
+
+private theorem deer_acin_wootters_ab (l0 l1 l2 l3 l4 : ℝ) :
+    woottersTangle4 (rhoAB3 (acinState l0 l1 l2 l3 l4)) = 4 * l0 ^ 2 * l3 ^ 2 := by
+  rw [deer_acin_rhoAB_eq, deer_acin_woottersTangle_mat]
+
+private theorem deer_acin_wootters_ac (l0 l1 l2 l3 l4 : ℝ) :
+    woottersTangle4 (rhoAC3 (acinState l0 l1 l2 l3 l4)) = 4 * l0 ^ 2 * l2 ^ 2 := by
+  rw [deer_acin_rhoAC_eq, deer_acin_woottersTangle_mat]
 
 private theorem deer_ame43_norm :
     (∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, ∑ d : Fin 3,
@@ -715,9 +922,12 @@ private theorem deer_ame43_cut_ad (a₁ d₁ a₂ d₂ : Fin 3) :
     1. The 9-term 4-qutrit `AME(4, 3)` state in `ℤ[ζ_9][1/6]` has exact unit norm and yields
        exact maximally mixed reduced density matrix `I_9 / 9` across ALL THREE balanced
        2-vs-2 bipartitions (`{A,B}|{C,D}`, `{A,C}|{B,D}`, `{A,D}|{B,C}`).
-    2. Across the universal Acin 5-parameter 3-qubit canonical form `(l0, l2, l3, l4 : ℝ)`,
-       exact Coffman-Kundu-Wootters tangle monogamy `τ(A:B) + τ(A:C) ≤ τ(A:BC)` holds with exact
-       non-negative 3-tangle slack `τ_3 = 4 l0^2 l4^2 ≥ 0`. -/
+    2. Directly from the 8-amplitude real Acin canonical pure 3-qubit statevector
+       `ψ = acinState l0 l1 l2 l3 l4`, its exact `2 × 2` partial trace `ρ_A`, its exact `4 × 4`
+       partial traces `ρ_{AB}, ρ_{AC}`, the `4 × 4` Wootters spin-flip matrix products
+       `M(ρ) = ρ (σ_y ⊗ σ_y) ρ (σ_y ⊗ σ_y)`, and the Cayley hyperdeterminant `τ_3(ψ)`:
+       exact Coffman-Kundu-Wootters tangle monogamy
+       `C(ρ_{AB})^2 + C(ρ_{AC})^2 + τ_3(ψ) = 4 det(ρ_A)` holds unconditionally with `τ_3(ψ) ≥ 0`. -/
 theorem thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy :
     ((∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, ∑ d : Fin 3,
         star (ame43State a b c d) * ame43State a b c d) = 1) ∧
@@ -730,13 +940,16 @@ theorem thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy :
     (∀ a₁ d₁ a₂ d₂ : Fin 3,
        (∑ b : Fin 3, ∑ c : Fin 3, ame43State a₁ b c d₁ * star (ame43State a₂ b c d₂)) =
          if a₁ = a₂ ∧ d₁ = d₂ then qutritInv9 else 0) ∧
-    (∀ l0 l2 l3 l4 : ℝ,
-       ckwTauAB l0 l3 + ckwTauAC l0 l2 + ckwTau3 l0 l4 = ckwTauABC l0 l2 l3 l4 ∧
-       0 ≤ ckwTau3 l0 l4 ∧
-       ckwTauAB l0 l3 + ckwTauAC l0 l2 ≤ ckwTauABC l0 l2 l3 l4) := by
+    (∀ l0 l1 l2 l3 l4 : ℝ,
+       let ψ := acinState l0 l1 l2 l3 l4
+       woottersTangle4 (rhoAB3 ψ) + woottersTangle4 (rhoAC3 ψ) + cayleyTau3 ψ =
+         ckwTauABCFromState ψ ∧
+       0 ≤ cayleyTau3 ψ ∧
+       woottersTangle4 (rhoAB3 ψ) + woottersTangle4 (rhoAC3 ψ) ≤ ckwTauABCFromState ψ) := by
   refine ⟨deer_ame43_norm, deer_ame43_cut_ab, deer_ame43_cut_ac, deer_ame43_cut_ad, ?_⟩
-  intro l0 l2 l3 l4
-  unfold ckwTauAB ckwTauAC ckwTau3 ckwTauABC
+  intro l0 l1 l2 l3 l4
+  dsimp only
+  rw [deer_acin_wootters_ab, deer_acin_wootters_ac, deer_acin_cayley_tau3, deer_acin_tauABC]
   refine ⟨by ring, by positivity, ?_⟩
   nlinarith [sq_nonneg (l0 * l4)]
 

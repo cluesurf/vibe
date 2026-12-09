@@ -160,12 +160,18 @@ check(
 );
 
 const tsPage = runCoupledUnitaryPageCurve(tsRunB2, 6);
-check(tsPage.turnoverVerified, "TS N=6 coupled unitary Page curve turns over cleanly");
+check(tsPage.turnoverVerified, "TS N=6 Hayward extremal-remnant unitary Page curve turns over onto remnant plateau");
+check(tsPage.completeEvapTurnoverVerified, "TS N=6 stylized complete-evaporation Page benchmark returns to 0");
 check(tsPage.maxPurityErr < 1e-13, `TS Page global purity error < 1e-13 (${tsPage.maxPurityErr})`);
 check(tsPage.maxSchmidtGap < 1e-12, `TS Page Schmidt symmetry S(R)=S(BH) (${tsPage.maxSchmidtGap})`);
 check(tsPage.allSubadditivityOk, "TS Page satisfies exact Hilbert-cut subadditivity at every beat");
-check(tsPage.finalSRadUnitary < 1e-12, "TS Page returns to 0 at complete evaporation");
-check(tsPage.finalSHawkingTraceout > 5.99, "TS Hawking trace-out diverges to 6 bits");
+check(
+  tsPage.finalSRadUnitary > 0.05 && Math.abs(tsPage.finalSRadUnitary - tsPage.finalSBhRemnant) < 1e-11,
+  `TS Hayward remnant Page curve plateaus at nonzero S_rad=S_BH (${tsPage.finalSRadUnitary})`,
+);
+check(tsPage.completeEvapFinalSRadUnitary < 1e-12, "TS stylized complete-evaporation benchmark returns to 0");
+check(tsPage.completeEvapFinalSHawkingTraceout > 5.99, "TS mixed-state Hawking trace-out diverges to 6 bits");
+assertClose(tsPage.completeEvapFinalHawkingPurity, 1 / 64, 1e-12, "TS mixed-state Hawking purity at N=6 is 2^-6");
 
 const tsPetz = runHaydenPreskillPetzRecovery();
 check(tsPetz.scramblerUnitarityErr < 1e-13, "TS Petz scrambler is unitary to < 1e-13");
@@ -191,17 +197,29 @@ check(
   tsSpin10.m0Eq1RLich < -0.45 && tsSpin10.m0Eq1RLich > -0.48,
   `TS r_lich(m_0=1.0) in (-0.48, -0.45): got ${tsSpin10.m0Eq1RLich}`,
 );
-check(
-  tsSpin10.spin10_220HPositiveWindow !== null &&
-    tsSpin10.spin10_220HPositiveWindow[0] === 0.25 &&
-    tsSpin10.spin10_220HPositiveWindow[1] === 1.4,
-  `TS Spin(10) 220H positive m_0 window is [0.25, 1.40], got ${JSON.stringify(tsSpin10.spin10_220HPositiveWindow)}`,
+assertClose(
+  tsSpin10.m0Eq1WWeyl,
+  -2 + 3 * tsSpin10.m0Eq1RLich,
+  1e-12,
+  "TS w_Weyl = -2 + 3 * r_lich at m_0 = 1.0",
 );
 check(
-  tsSpin10.spin10_307HPositiveWindow !== null &&
-    tsSpin10.spin10_307HPositiveWindow[0] === 0.25 &&
-    tsSpin10.spin10_307HPositiveWindow[1] === 1.5,
-  "TS Spin(10) 307H positive m_0 window spans [0.25, 1.50]",
+  tsSpin10.m0Eq1Spin10N0Min > 340,
+  `TS Spin(10) N_0,min(1.0) > 340 under full w_Weyl = -2 + 3*r_lich (got ${tsSpin10.m0Eq1Spin10N0Min})`,
+);
+check(
+  tsSpin10.spin10_220HRepulsiveEverywhere && tsSpin10.spin10_220HPositiveWindow === null,
+  "TS Spin(10) 220H is repulsive across all m_0 in [0.25, 1.50] under w_Weyl = -2 + 3*r_lich",
+);
+check(
+  tsSpin10.spin10_307HRepulsiveEverywhere && tsSpin10.spin10_307HPositiveWindow === null,
+  "TS Spin(10) 307H is repulsive across all m_0 in [0.25, 1.50] under w_Weyl = -2 + 3*r_lich",
+);
+check(
+  tsSpin10.spin10_472HPositiveWindow !== null &&
+    tsSpin10.spin10_472HPositiveWindow[0] === 0.25 &&
+    tsSpin10.spin10_472HPositiveWindow[1] === 1.5,
+  "TS Spin(10) 472H remains positive across [0.25, 1.50] under continuum w_geom = -2 ansatz",
 );
 
 // =============================================================================
@@ -325,13 +343,20 @@ for (const [tag, doc] of [
     assertClose(rbox.final_m_dyn as number, tsRunBox.finalMDyn, 1e-11, "TS vs Rust D_4 box final M_dyn");
   }
 
-  // Page curve audit
+  // Page curve audit (Hayward extremal remnant + stylized M->0 benchmark + explicit mixed Hawking trace-out)
   const page = p1.page_curve as Record<string, unknown>;
   check(page.n_total_qubits === 8, `${tag}: Rust Page curve uses N=8 qubits`);
-  check(page.turnover_verified === true && page.all_subadditivity_ok === true, `${tag}: Page curve turnover & subadditivity verified`);
+  check(page.turnover_verified === true && page.all_subadditivity_ok === true, `${tag}: Hayward remnant Page turnover & subadditivity verified`);
+  check(page.complete_evap_turnover_verified === true, `${tag}: Stylized complete-evaporation Page benchmark verified`);
   check((page.peak_s_rad as number) > 3.0, `${tag}: Page peak S_rad > 3.0 bits`);
-  check((page.final_s_rad_unitary as number) < 1e-10, `${tag}: Unitary Page returns to 0`);
-  assertClose(page.final_s_hawking_traceout as number, 8.0, 1e-9, `${tag}: Hawking trace-out diverges to 8 bits`);
+  check(
+    (page.final_s_rad_unitary as number) > 0.05 &&
+      Math.abs((page.final_s_rad_unitary as number) - (page.final_s_bh_remnant as number)) < 1e-11,
+    `${tag}: Hayward remnant retains nonzero S_rad = S_BH (${page.final_s_rad_unitary})`,
+  );
+  check((page.complete_evap_final_s_rad_unitary as number) < 1e-10, `${tag}: Stylized M->0 unitary Page returns to 0`);
+  assertClose(page.complete_evap_final_s_hawking_traceout as number, 8.0, 1e-9, `${tag}: Mixed-state Hawking trace-out diverges to 8 bits`);
+  assertClose(page.complete_evap_final_hawking_purity as number, 1 / 256, 1e-12, `${tag}: Mixed-state Hawking purity at N=8 is 2^-8`);
   check((page.max_purity_err as number) < 1e-13, `${tag}: Page global purity < 1e-13`);
   check((page.max_schmidt_gap as number) < 1e-12, `${tag}: Page Schmidt symmetry < 1e-12`);
   const pageSamples = page.samples as Array<Record<string, number | boolean>>;
@@ -353,13 +378,16 @@ for (const [tag, doc] of [
     assertClose(petzSteps[k]!.f_petz_nonunitary_hawking!, 0.25, 1e-12, `${tag}: Petz Hawking stuck at 0.25`);
   }
 
-  // Curved-overlap Spin(10) m_0 scan cross-parity
+  // Curved-overlap Spin(10) m_0 scan cross-parity (w_Weyl = -2 + 3 * r_lich)
   const s10 = p1.curved_overlap_spin10_audit as Record<string, unknown>;
   check((s10.max_fd_err as number) < 1e-9, `${tag}: Lichnerowicz analytic vs FD derivative < 1e-9`);
   assertClose(s10.i0_coord as number, tsSpin10.i0Coord, 5e-4, `${tag}: TS vs Rust D_4 I_0`);
   assertClose(s10.m0_eq_1_r_lich as number, tsSpin10.m0Eq1RLich, 2e-3, `${tag}: TS vs Rust r_lich(m_0=1.0)`);
+  assertClose(s10.m0_eq_1_w_weyl as number, -2 + 3 * (s10.m0_eq_1_r_lich as number), 1e-11, `${tag}: Rust w_Weyl = -2 + 3 * r_lich`);
   check(s10.m0_eq_1_bare_fermion_repulsive === true, `${tag}: Rust bare fermion repulsive at m_0=1.0`);
   check(s10.m0_eq_1_sm_repulsive === true, `${tag}: Rust SM+3nuR repulsive at m_0=1.0`);
+  check(s10.spin10_220h_repulsive_everywhere === true && s10.spin10_220h_positive_m0_window === null, `${tag}: Rust Spin(10) 220H repulsive everywhere`);
+  check(s10.spin10_307h_repulsive_everywhere === true && s10.spin10_307h_positive_m0_window === null, `${tag}: Rust Spin(10) 307H repulsive everywhere`);
   const s10Rows = s10.m0_scan as Array<Record<string, number>>;
   check(s10Rows.length === 10, `${tag}: Spin(10) m_0 scan has 10 points`);
 

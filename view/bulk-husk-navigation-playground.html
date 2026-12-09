@@ -408,28 +408,28 @@
       <div class="section">
         <div class="section-title">
           <span>Strict No-Signaling &amp; Viability</span>
-          <span class="tag tag-emerald">Tier A</span>
+          <span class="tag tag-emerald">Tier A Live</span>
         </div>
         <div class="metric-grid">
           <div class="metric">
             <div class="metric-label">Lieb-Robinson Outside</div>
-            <div class="metric-val" style="color:#6ee7b7">0.00e+0</div>
+            <div class="metric-val" id="mLiebRob" style="color:#6ee7b7">--</div>
           </div>
           <div class="metric">
             <div class="metric-label">||&rho;_A(U_B)-&rho;_A(I)||</div>
-            <div class="metric-val" style="color:#6ee7b7">&lt; 1e-15</div>
+            <div class="metric-val" id="mPartialTrace" style="color:#6ee7b7">--</div>
           </div>
           <div class="metric">
             <div class="metric-label">[[24,1,8]]_3 Erasures</div>
-            <div class="metric-val">7/24 exact</div>
+            <div class="metric-val" id="mErasures">--</div>
           </div>
           <div class="metric">
             <div class="metric-label">Surfer Trapped Hits</div>
-            <div class="metric-val" id="mSurferHits" style="color:#6ee7b7">0 (Greedy: 5)</div>
+            <div class="metric-val" id="mSurferHits" style="color:#6ee7b7">--</div>
           </div>
         </div>
         <div class="note-box">
-          Epistemic scope: DTS shortcuts, 60-square slipstreams, [[24,1,8]]_3 erasure recovery, and Lieb-Robinson / partial-trace no-signaling are Tier A exact discrete theorems. Induced bulk warp and RK4 null lensing are Tier B effective geometry; full 4D continuum Einstein backreaction remains Tier C open.
+          Epistemic scope: DTS shortcuts, 60-square slipstreams, [[24,1,8]]_3 erasure recovery, and Lieb-Robinson / partial-trace no-signaling are Tier A exact discrete theorems verified live in this browser. Induced bulk warp and RK4 null lensing are Tier B effective geometry; full 4D continuum Einstein backreaction remains Tier C open.
         </div>
       </div>
     </aside>
@@ -551,41 +551,450 @@
         trappedZones: [{ x: 4.0, y: 0.0, r: 2.1 }],
         draggingBulk: false,
         wakeHistoryOpen: [],
-        wakeHistoryBox: []
+        wakeHistoryBox: [],
+        liveDeltaS: 0
       };
 
+      function shannonBits(vals) {
+        var h = 0;
+        for (var i = 0; i < vals.length; i++) {
+          if (vals[i] > 1e-15) h -= vals[i] * (Math.log(vals[i]) / Math.LN2);
+        }
+        return h;
+      }
+
+      function jacobiSymEigs(mat) {
+        var n = mat.length;
+        var a = mat.map(function (r) { return r.slice(); });
+        for (var iter = 0; iter < 60 * n * n; iter++) {
+          var p = 0, q = 1, maxOff = 0;
+          for (var i = 0; i < n; i++) {
+            for (var j = i + 1; j < n; j++) {
+              var v = Math.abs(a[i][j]);
+              if (v > maxOff) { maxOff = v; p = i; q = j; }
+            }
+          }
+          if (maxOff < 1e-14) break;
+          var app = a[p][p], aqq = a[q][q], apq = a[p][q];
+          var tau = (aqq - app) / (2 * apq);
+          var t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+          var c = 1 / Math.sqrt(1 + t * t), s = t * c;
+          for (var k = 0; k < n; k++) {
+            if (k !== p && k !== q) {
+              var akp = a[k][p], akq = a[k][q];
+              a[k][p] = a[p][k] = c * akp - s * akq;
+              a[k][q] = a[q][k] = s * akp + c * akq;
+            }
+          }
+          a[p][p] = app - t * apq;
+          a[q][q] = aqq + t * apq;
+          a[p][q] = a[q][p] = 0;
+        }
+        var out = [];
+        for (var d = 0; d < n; d++) out.push(a[d][d]);
+        out.sort(function (x, y) { return y - x; });
+        return out;
+      }
+
       function recomputeWakeCurves() {
+        // Genuine 4x4 unitary collision model: rho' = U_swap (rho_husk (x) rho_bath) U_swap^T
+        function tensor2(a, b) {
+          var o = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+          for (var i = 0; i < 2; i++)
+            for (var j = 0; j < 2; j++)
+              for (var k = 0; k < 2; k++)
+                for (var l = 0; l < 2; l++)
+                  o[i * 2 + k][j * 2 + l] = a[i][j] * b[k][l];
+          return o;
+        }
+        function conj4(u, r) {
+          var tmp = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+          for (var i = 0; i < 4; i++)
+            for (var j = 0; j < 4; j++) {
+              var s = 0;
+              for (var k = 0; k < 4; k++) s += u[i][k] * r[k][j];
+              tmp[i][j] = s;
+            }
+          var out = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+          for (var i2 = 0; i2 < 4; i2++)
+            for (var j2 = 0; j2 < 4; j2++) {
+              var s2 = 0;
+              for (var k2 = 0; k2 < 4; k2++) s2 += tmp[i2][k2] * u[j2][k2];
+              out[i2][j2] = s2;
+            }
+          return out;
+        }
+        function ptB(r) {
+          return [[r[0][0] + r[1][1], r[0][2] + r[1][3]], [r[2][0] + r[3][1], r[2][2] + r[3][3]]];
+        }
+        function ptA(r) {
+          return [[r[0][0] + r[2][2], r[0][1] + r[2][3]], [r[1][0] + r[3][2], r[1][1] + r[3][3]]];
+        }
+        function pswap(ang) {
+          var c = Math.cos(ang), s = Math.sin(ang);
+          return [[1,0,0,0],[0,c,-s,0],[0,s,c,0],[0,0,0,1]];
+        }
+
+        var coldCount = 0;
+        for (var i = 0; i < 18; i++) if (!state.hotCones[i]) coldCount++;
+        var uWaste = pswap(0.75);
+        var uCoolOpen = pswap(coldCount > 0 ? 1.25 : 0.0);
+        var uCoolBox = pswap(1.25);
+        var pCold = coldCount > 0 ? Math.min(0.45, 0.015 + 0.06 * Math.max(0, 1 - coldCount / 13.0)) : 0.45;
+        var rhoWaste = [[0.5, 0], [0, 0.5]];
+        var rhoCold = [[1 - pCold, 0], [0, pCold]];
+
+        var rhoOpen = [[0.75, 0], [0, 0.25]];
+        var rhoBox = [[0.75, 0], [0, 0.25]];
+        var boxModes = [
+          [[0.985, 0], [0, 0.015]],
+          [[0.985, 0], [0, 0.015]],
+          [[0.985, 0], [0, 0.015]]
+        ];
+
         var openArr = [];
         var boxArr = [];
-        var nOpen = 0.25;
-        var nBox = 0.25;
-        var boxModes = [0.015, 0.015, 0.015];
-        var coldCount = 0;
-        for (var i = 0; i < 18; i++) {
-          if (!state.hotCones[i]) coldCount++;
-        }
-        var th = coldCount > 0 ? 1.05 : 0.0;
-        var c2 = Math.cos(th) * Math.cos(th);
-        var s2 = Math.sin(th) * Math.sin(th);
-        var c2Box = Math.cos(1.05) * Math.cos(1.05);
-        var s2Box = Math.sin(1.05) * Math.sin(1.05);
-        var coldFactor = coldCount / 13.0;
-        var bathTemp = coldCount > 0 ? 0.015 + 0.06 * Math.max(0, 1 - coldFactor) : 0.90;
+        var maxDeltaS = 0;
 
         for (var t = 0; t < 48; t++) {
-          nOpen += 0.18;
-          nBox += 0.18;
-          nOpen = c2 * nOpen + s2 * bathTemp;
+          var jwo = tensor2(rhoOpen, rhoWaste);
+          var swo0 = shannonBits(jacobiSymEigs(jwo));
+          var jwo1 = conj4(uWaste, jwo);
+          var swo1 = shannonBits(jacobiSymEigs(jwo1));
+          maxDeltaS = Math.max(maxDeltaS, Math.abs(swo1 - swo0));
+          rhoOpen = ptB(jwo1);
+
+          var jws1 = conj4(uWaste, tensor2(rhoBox, rhoWaste));
+          rhoBox = ptB(jws1);
+
+          var jco = tensor2(rhoOpen, rhoCold);
+          var sco0 = shannonBits(jacobiSymEigs(jco));
+          var jco1 = conj4(uCoolOpen, jco);
+          var sco1 = shannonBits(jacobiSymEigs(jco1));
+          maxDeltaS = Math.max(maxDeltaS, Math.abs(sco1 - sco0));
+          rhoOpen = ptB(jco1);
+
           var bs = t % 3;
-          var oldB = boxModes[bs];
-          var nextBox = c2Box * nBox + s2Box * oldB;
-          boxModes[bs] = s2Box * nBox + c2Box * oldB;
-          nBox = nextBox;
-          openArr.push(1.0 / (1.0 + 2.0 * nOpen));
-          boxArr.push(1.0 / (1.0 + 2.0 * nBox));
+          var jcb = tensor2(rhoBox, boxModes[bs]);
+          var scb0 = shannonBits(jacobiSymEigs(jcb));
+          var jcb1 = conj4(uCoolBox, jcb);
+          var scb1 = shannonBits(jacobiSymEigs(jcb1));
+          maxDeltaS = Math.max(maxDeltaS, Math.abs(scb1 - scb0));
+          rhoBox = ptB(jcb1);
+          boxModes[bs] = ptA(jcb1);
+
+          var eO = jacobiSymEigs(rhoOpen);
+          var eB = jacobiSymEigs(rhoBox);
+          openArr.push(Math.max(0, Math.min(1, eO[0] - eO[1])));
+          boxArr.push(Math.max(0, Math.min(1, eB[0] - eB[1])));
         }
         state.wakeHistoryOpen = openArr;
         state.wakeHistoryBox = boxArr;
+        state.liveDeltaS = maxDeltaS;
+      }
+
+      // Live JS Tier-A Audit 1: Exact 16x16 4-site 1-hop Lieb-Robinson commutator norm
+      function computeLiveLiebRobinson(depthD) {
+        var dim = 16;
+        var th = 0.72 + 0.05 * depthD;
+        function cMul(a, b) { return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]; }
+        function cAdd(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+        function matMul(A, B) {
+          var C = new Array(dim);
+          for (var i = 0; i < dim; i++) {
+            C[i] = new Array(dim);
+            for (var j = 0; j < dim; j++) {
+              var sr = 0, si = 0;
+              for (var k = 0; k < dim; k++) {
+                var a = A[i][k], b = B[k][j];
+                sr += a[0] * b[0] - a[1] * b[1];
+                si += a[0] * b[1] + a[1] * b[0];
+              }
+              C[i][j] = [sr, si];
+            }
+          }
+          return C;
+        }
+        function matDag(A) {
+          var C = new Array(dim);
+          for (var i = 0; i < dim; i++) {
+            C[i] = new Array(dim);
+            for (var j = 0; j < dim; j++) C[i][j] = [A[j][i][0], -A[j][i][1]];
+          }
+          return C;
+        }
+        function gate(qa, qb, angle) {
+          var U = new Array(dim);
+          var c = [Math.cos(angle), 0], is = [0, Math.sin(angle)];
+          for (var i = 0; i < dim; i++) {
+            U[i] = new Array(dim);
+            for (var j = 0; j < dim; j++) U[i][j] = [0, 0];
+          }
+          for (var st = 0; st < dim; st++) {
+            var ba = (st >> qa) & 1, bb = (st >> qb) & 1;
+            if (ba === bb) {
+              U[st][st] = cAdd(c, is);
+            } else {
+              var sw = st ^ (1 << qa) ^ (1 << qb);
+              U[st][st] = c;
+              U[sw][st] = is;
+            }
+          }
+          return U;
+        }
+        function commNorm(A, B) {
+          var AB = matMul(A, B), BA = matMul(B, A);
+          var s = 0;
+          for (var i = 0; i < dim; i++)
+            for (var j = 0; j < dim; j++) {
+              var dr = AB[i][j][0] - BA[i][j][0];
+              var di = AB[i][j][1] - BA[i][j][1];
+              s += dr * dr + di * di;
+            }
+          return Math.sqrt(s);
+        }
+        var O0 = new Array(dim), O3 = new Array(dim);
+        for (var i = 0; i < dim; i++) {
+          O0[i] = new Array(dim);
+          O3[i] = new Array(dim);
+          for (var j = 0; j < dim; j++) { O0[i][j] = [0, 0]; O3[i][j] = [0, 0]; }
+          O0[i][i] = [(i & 1) === 0 ? 1 : -1, 0];
+          O3[i][i ^ 8] = [1, 0];
+        }
+        var U01 = gate(0, 1, th), U12 = gate(1, 2, th), U23 = gate(2, 3, th);
+        var O0t1 = matMul(matMul(matDag(U01), O0), U01);
+        var O0t2 = matMul(matMul(matDag(U12), O0t1), U12);
+        var O0t3 = matMul(matMul(matDag(U23), O0t2), U23);
+        var outNorm = Math.max(commNorm(O0t1, O3), commNorm(O0t2, O3));
+        var inNorm = commNorm(O0t3, O3);
+        return { outside: outNorm, inside: inNorm };
+      }
+
+      // Live JS Tier-A Audit 2: Exact 3x3 qutrit bipartite partial-trace no-signaling norm
+      function computeLivePartialTraceNoSignaling(depthD) {
+        var dimA = 3, dimB = 3, dimAB = 9;
+        var invS3 = 1 / Math.sqrt(3);
+        var phiP = new Array(dimAB);
+        var psiAsym = new Array(dimAB);
+        for (var i = 0; i < dimAB; i++) { phiP[i] = [0, 0]; psiAsym[i] = [0, 0]; }
+        phiP[0] = [invS3, 0]; phiP[4] = [invS3, 0]; phiP[8] = [invS3, 0];
+        psiAsym[1] = [Math.sqrt(0.6), 0];
+        psiAsym[6] = [Math.sqrt(0.4) * Math.cos(0.8), Math.sqrt(0.4) * Math.sin(0.8)];
+
+        var rhoAB = new Array(dimAB);
+        for (var r = 0; r < dimAB; r++) {
+          rhoAB[r] = new Array(dimAB);
+          for (var c = 0; c < dimAB; c++) {
+            var pR = phiP[r][0] * phiP[c][0] + phiP[r][1] * phiP[c][1];
+            var pI = phiP[r][1] * phiP[c][0] - phiP[r][0] * phiP[c][1];
+            var aR = psiAsym[r][0] * psiAsym[c][0] + psiAsym[r][1] * psiAsym[c][1];
+            var aI = psiAsym[r][1] * psiAsym[c][0] - psiAsym[r][0] * psiAsym[c][1];
+            rhoAB[r][c] = [0.85 * pR + 0.15 * aR, 0.85 * pI + 0.15 * aI];
+          }
+        }
+        function ptB3(rho) {
+          var out = new Array(dimA);
+          for (var i2 = 0; i2 < dimA; i2++) {
+            out[i2] = new Array(dimA);
+            for (var j2 = 0; j2 < dimA; j2++) {
+              var sr = 0, si = 0;
+              for (var b = 0; b < dimB; b++) {
+                sr += rho[i2 * dimB + b][j2 * dimB + b][0];
+                si += rho[i2 * dimB + b][j2 * dimB + b][1];
+              }
+              out[i2][j2] = [sr, si];
+            }
+          }
+          return out;
+        }
+        var rhoARef = ptB3(rhoAB);
+        var om = [Math.cos(2 * Math.PI / 3), Math.sin(2 * Math.PI / 3)];
+        var om2 = [Math.cos(4 * Math.PI / 3), Math.sin(4 * Math.PI / 3)];
+        var phase1 = [Math.cos(2 * Math.PI / 9 + depthD), Math.sin(2 * Math.PI / 9 + depthD)];
+        var phase2 = [Math.cos(8 * Math.PI / 9 - depthD), Math.sin(8 * Math.PI / 9 - depthD)];
+        var unitaries = [
+          [[[0,0],[0,0],[1,0]], [[1,0],[0,0],[0,0]], [[0,0],[1,0],[0,0]]],
+          [[[1,0],[0,0],[0,0]], [[0,0],phase1,[0,0]], [[0,0],[0,0],phase2]],
+          [[[invS3,0],[invS3,0],[invS3,0]],
+           [[invS3,0],[invS3*om[0],invS3*om[1]],[invS3*om2[0],invS3*om2[1]]],
+           [[invS3,0],[invS3*om2[0],invS3*om2[1]],[invS3*om[0],invS3*om[1]]]]
+        ];
+        var maxDrift = 0;
+        for (var uIdx = 0; uIdx < unitaries.length; uIdx++) {
+          var uB = unitaries[uIdx];
+          // Compute (I_3 (x) U_B) rho_AB (I_3 (x) U_B^dag) directly
+          var tmp = new Array(dimAB);
+          for (var i3 = 0; i3 < dimAB; i3++) {
+            tmp[i3] = new Array(dimAB);
+            var a3 = Math.floor(i3 / dimB), b3 = i3 % dimB;
+            for (var j3 = 0; j3 < dimAB; j3++) {
+              var sr = 0, si = 0;
+              for (var k = 0; k < dimB; k++) {
+                var u = uB[b3][k], rv = rhoAB[a3 * dimB + k][j3];
+                sr += u[0] * rv[0] - u[1] * rv[1];
+                si += u[0] * rv[1] + u[1] * rv[0];
+              }
+              tmp[i3][j3] = [sr, si];
+            }
+          }
+          var after = new Array(dimAB);
+          for (var i4 = 0; i4 < dimAB; i4++) {
+            after[i4] = new Array(dimAB);
+            for (var j4 = 0; j4 < dimAB; j4++) {
+              var aj = Math.floor(j4 / dimB), bj = j4 % dimB;
+              var sr2 = 0, si2 = 0;
+              for (var k2 = 0; k2 < dimB; k2++) {
+                var tv = tmp[i4][aj * dimB + k2], ud = [uB[bj][k2][0], -uB[bj][k2][1]];
+                sr2 += tv[0] * ud[0] - tv[1] * ud[1];
+                si2 += tv[0] * ud[1] + tv[1] * ud[0];
+              }
+              after[i4][j4] = [sr2, si2];
+            }
+          }
+          var rhoANew = ptB3(after);
+          var dSq = 0;
+          for (var r2 = 0; r2 < dimA; r2++)
+            for (var c2 = 0; c2 < dimA; c2++) {
+              var dr = rhoANew[r2][c2][0] - rhoARef[r2][c2][0];
+              var di = rhoANew[r2][c2][1] - rhoARef[r2][c2][1];
+              dSq += dr * dr + di * di;
+            }
+          maxDrift = Math.max(maxDrift, Math.sqrt(dSq));
+        }
+        return maxDrift;
+      }
+
+      // Live JS Tier-A Audit 3: Real GF(3) Gaussian-elimination [[24, 1, 8]]_3 erasure recovery
+      var HOLO_CODE = (function () {
+        var lineOf = [0,1,1,0,2,3,3,2,4,5,5,4,6,7,7,6,8,9,9,8,10,11,11,10];
+        var signOf = [1,1,2,2,1,1,2,2,1,1,2,2,1,1,2,2,1,1,2,2,1,1,2,2];
+        function slotBank(slot) {
+          if (slot <= 3 || slot >= 20) return 0;
+          if ((slot >= 4 && slot <= 7) || (slot >= 16 && slot <= 19)) return 1;
+          return 2;
+        }
+        var w9Rows = [
+          [[0,0,1],[0,1,2],[1,10,2],[1,11,1]],
+          [[0,2,1],[0,3,2],[1,8,2],[1,9,1]],
+          [[0,4,1],[0,5,2],[1,6,2],[1,7,1]],
+          [[0,6,1],[0,7,2],[1,5,2],[1,6,2],[1,7,2]],
+          [[0,8,1],[0,9,2],[1,3,2],[1,8,2],[1,9,2]],
+          [[0,10,1],[0,11,2],[1,1,2],[1,10,2],[1,11,2]],
+          [[1,0,1],[1,1,1],[1,10,2],[1,11,2]],
+          [[1,2,1],[1,3,1],[1,8,2],[1,9,2]],
+          [[1,4,1],[1,5,1],[1,6,2],[1,7,2]]
+        ];
+        var lvmRows = [
+          [[0,0,1],[0,5,2],[0,9,2],[0,10,2],[0,11,1]],
+          [[0,1,1],[0,5,2],[0,9,1]],
+          [[0,2,1],[0,5,2],[0,10,2]],
+          [[0,3,1],[0,5,2],[0,11,1]],
+          [[0,4,1],[0,5,2],[0,10,2],[0,11,1]],
+          [[0,6,1],[0,9,2],[0,10,2]],
+          [[0,7,1],[0,9,2],[0,11,1]],
+          [[0,8,1],[0,9,2],[0,10,2],[0,11,1]],
+          [[1,0,1],[1,3,1],[1,5,1],[1,7,1],[1,9,1],[1,10,2]],
+          [[1,1,1],[1,3,1],[1,5,1],[1,6,2],[1,8,2],[1,10,2]],
+          [[1,2,1],[1,3,2],[1,6,1],[1,7,2],[1,10,1],[1,11,1]],
+          [[1,4,1],[1,5,2],[1,8,1],[1,9,2],[1,10,1],[1,11,2]]
+        ];
+        var checks = [];
+        var allX = new Array(48).fill(0);
+        var allZ = new Array(48).fill(0);
+        for (var r = 0; r < 24; r++) { allX[r] = 1; allZ[24 + r] = 1; }
+        checks.push(allX);
+        checks.push(allZ);
+
+        for (var i = 0; i < w9Rows.length; i++) {
+          var lv = [new Array(12).fill(0), new Array(12).fill(0)];
+          for (var t = 0; t < w9Rows[i].length; t++) lv[w9Rows[i][t][0]][w9Rows[i][t][1]] = w9Rows[i][t][2];
+          var row = new Array(48).fill(0);
+          for (var d = 0; d < 24; d++) {
+            row[d] = lv[0][lineOf[d]];
+            row[24 + d] = lv[1][lineOf[d]];
+          }
+          checks.push(row);
+        }
+        for (var j = 0; j < lvmRows.length; j++) {
+          var lv2 = [new Array(12).fill(0), new Array(12).fill(0)];
+          for (var t2 = 0; t2 < lvmRows[j].length; t2++) lv2[lvmRows[j][t2][0]][lvmRows[j][t2][1]] = lvmRows[j][t2][2];
+          var row2 = new Array(48).fill(0);
+          for (var d2 = 0; d2 < 24; d2++) {
+            var sg = signOf[d2];
+            row2[d2] = (sg * lv2[0][lineOf[d2]]) % 3;
+            row2[24 + d2] = (sg * lv2[1][lineOf[d2]]) % 3;
+          }
+          checks.push(row2);
+        }
+        var lx = new Array(48).fill(0);
+        var lz = new Array(48).fill(0);
+        for (var q = 0; q < 24; q++) {
+          var b = slotBank(q);
+          var coeff = b === 0 ? 1 : (b === 1 ? 2 : 0);
+          lx[q] = coeff;
+          lz[24 + q] = coeff;
+        }
+        return { checks: checks, lx: lx, lz: lz };
+      })();
+
+      function canCleanLogicalGF3(checks, logical, erasedSites) {
+        // Solve sum_r c_r * checks[r][col] = logical[col] (mod 3) for all col in erasedSites (both X & Z blocks)
+        var cols = [];
+        for (var i = 0; i < erasedSites.length; i++) {
+          cols.push(erasedSites[i]);
+          cols.push(24 + erasedSites[i]);
+        }
+        var nEq = cols.length;
+        var nVar = checks.length;
+        var aug = [];
+        for (var e = 0; e < nEq; e++) {
+          var row = new Array(nVar + 1);
+          var col = cols[e];
+          for (var v = 0; v < nVar; v++) row[v] = checks[v][col];
+          row[nVar] = logical[col];
+          aug.push(row);
+        }
+        var pr = 0;
+        for (var c = 0; c < nVar && pr < nEq; c++) {
+          var piv = -1;
+          for (var r = pr; r < nEq; r++) {
+            if (aug[r][c] !== 0) { piv = r; break; }
+          }
+          if (piv < 0) continue;
+          var tmp = aug[pr]; aug[pr] = aug[piv]; aug[piv] = tmp;
+          var inv = aug[pr][c] === 1 ? 1 : 2;
+          for (var k = c; k <= nVar; k++) aug[pr][k] = (aug[pr][k] * inv) % 3;
+          for (var r2 = 0; r2 < nEq; r2++) {
+            if (r2 !== pr && aug[r2][c] !== 0) {
+              var f = aug[r2][c];
+              for (var k2 = c; k2 <= nVar; k2++) {
+                aug[r2][k2] = (aug[r2][k2] + (3 - f) * aug[pr][k2]) % 3;
+              }
+            }
+          }
+          pr++;
+        }
+        for (var r3 = pr; r3 < nEq; r3++) {
+          if (aug[r3][nVar] !== 0) return false;
+        }
+        return true;
+      }
+
+      function computeLiveErasureAudit() {
+        // Deterministic 7-of-24 erasure pattern derived from live state (R + hotCones)
+        var seed = state.R;
+        for (var c = 0; c < 18; c++) if (state.hotCones[c]) seed = (seed * 31 + c + 7) % 10007;
+        var sites7 = [];
+        var used = {};
+        var cur = seed % 24;
+        while (sites7.length < 7) {
+          if (!used[cur]) { used[cur] = true; sites7.push(cur); }
+          cur = (cur + 5) % 24;
+        }
+        var ok7 = canCleanLogicalGF3(HOLO_CODE.checks, HOLO_CODE.lx, sites7) &&
+                  canCleanLogicalGF3(HOLO_CODE.checks, HOLO_CODE.lz, sites7);
+        var blocked8 = !canCleanLogicalGF3(HOLO_CODE.checks, HOLO_CODE.lx, [0,1,2,3,4,5,6,7]);
+        return { ok7: ok7, blocked8: blocked8 };
       }
 
       var canvas = document.getElementById('mainCanvas');
@@ -684,28 +1093,39 @@
           ? state.wakeHistoryOpen[state.wakeHistoryOpen.length - 1]
           : state.wakeHistoryBox[state.wakeHistoryBox.length - 1];
         setText('mWakeCoh', coh.toFixed(3));
-        setText('mDeltaS', '0.00e+0');
+        setText('mDeltaS', state.liveDeltaS.toExponential(2));
 
         var D = state.bulkDepth;
         var warp = Math.pow(LAMBDA, -D);
         var zEff = 0.6 * Math.pow(LAMBDA, D);
         var gm = 0.04;
-        var phi0 = -gm / zEff;
-        var zGrav = 1 / Math.sqrt(1 + 2 * phi0) - 1;
+        var bx = state.bulkX;
+        var by = state.bulkY;
+        var rOrig2 = bx * bx + by * by + zEff * zEff;
+        var phi0 = -gm / Math.sqrt(rOrig2);
+        var zGrav = 1 / Math.sqrt(Math.max(0.05, 1 + 2 * phi0)) - 1;
         var h = 0.35;
-        var phiMid = -gm / Math.sqrt(0.25 * h * h + zEff * zEff);
-        var phiOut = -gm / Math.sqrt(0.75 * h * h + zEff * zEff);
+        var phiMid = -gm / Math.sqrt((0.5 * h - bx) * (0.5 * h - bx) + by * by + zEff * zEff);
+        var phiOut = -gm / Math.sqrt((0.5 * Math.sqrt(3) * h - bx) * (0.5 * Math.sqrt(3) * h - bx) + by * by + zEff * zEff);
         var radL = h * Math.sqrt(1 - 2 * phiMid);
         var outL = h * Math.sqrt(1 - 2 * phiOut);
         var cosT = Math.max(-1, Math.min(1, (2 * radL * radL - outL * outL) / (2 * radL * radL)));
         var regge = 2 * Math.PI - 6 * Math.acos(cosT);
-        var raySample = traceRayRK4(2.0, 0, 0, D, gm, 0.6);
+        var raySample = traceRayRK4(2.0, bx, by, D, gm, 0.6);
 
         setText('valDepth', D.toFixed(2));
         setText('mWarp', warp.toFixed(4));
         setText('mRedshift', zGrav.toFixed(4));
         setText('mRegge', regge.toFixed(5));
         setText('mDeflect', raySample.deflection.toFixed(4) + ' rad');
+
+        // Run all 3 live Tier-A browser audits on every parameter update (zero hardcoded metrics)
+        var lr = computeLiveLiebRobinson(D);
+        var ptDrift = computeLivePartialTraceNoSignaling(D);
+        var er = computeLiveErasureAudit();
+        setText('mLiebRob', lr.outside.toExponential(2) + ' (in:' + lr.inside.toFixed(2) + ')');
+        setText('mPartialTrace', ptDrift.toExponential(2));
+        setText('mErasures', (er.ok7 ? '7/24 OK' : '7/24 FAIL') + (er.blocked8 ? ', d=8 block' : ', d=8 leak'));
 
         var surf = computeSurferPaths();
         setText('mSurferHits', surf.sHits + ' (Greedy: ' + surf.gHits + ')');
@@ -1152,6 +1572,7 @@
               var sc = Math.min(rect.width, rect.height) / 18;
               state.bulkX = (mx - rect.width * 0.5) / sc;
               state.bulkY = -(my - rect.height * 0.52) / sc;
+              updateReadouts();
             } else if (state.mode === 'surfer') {
               var sxScale = (rect.width - 180) / 8.5;
               var syScale = Math.min(sxScale, rect.height * 0.11);
@@ -1168,6 +1589,7 @@
             var sc = Math.min(rect.width, rect.height) / 18;
             state.bulkX = (ev.clientX - rect.left - rect.width * 0.5) / sc;
             state.bulkY = -(ev.clientY - rect.top - rect.height * 0.52) / sc;
+            updateReadouts();
           });
           window.addEventListener('pointerup', function () {
             state.draggingBulk = false;

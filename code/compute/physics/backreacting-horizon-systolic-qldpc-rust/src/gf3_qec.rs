@@ -115,8 +115,8 @@ pub fn mix64(mut z: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// Pure deterministic hash-stream generator for reproducible QEC fault patterns and cover search
-/// (zero OS entropy, zero external crates).
+/// Deterministic SplitMix64 hash-stream generator (`DetFaultStream`) for reproducible QEC
+/// circuit-level fault sampling and cover search (zero OS entropy, zero external crates).
 #[derive(Clone)]
 pub struct DetFaultStream {
     state: u64,

@@ -1544,26 +1544,79 @@ pub struct PageCurveBeatSample {
     pub s_bh_unitary: f64,
     pub s_page_bound: f64,
     pub s_hawking_traceout: f64,
+    pub hawking_purity: f64,
     pub global_purity: f64,
     pub subadditivity_ok: bool,
 }
 
 pub struct PageCurveResult {
     pub n_total_qubits: usize,
+    pub remnant_area_fraction: f64,
+    pub final_n_bh_remnant_qubits: f64,
     pub peak_beat: usize,
     pub peak_s_rad: f64,
     pub final_s_rad_unitary: f64,
+    pub final_s_bh_remnant: f64,
     pub final_s_hawking_traceout: f64,
+    pub final_hawking_purity: f64,
     pub max_purity_err: f64,
     pub max_schmidt_gap: f64,
     pub all_subadditivity_ok: bool,
     pub turnover_verified: bool,
+    pub complete_evap_peak_beat: usize,
+    pub complete_evap_peak_s_rad: f64,
+    pub complete_evap_final_s_rad_unitary: f64,
+    pub complete_evap_final_s_hawking_traceout: f64,
+    pub complete_evap_final_hawking_purity: f64,
+    pub complete_evap_turnover_verified: bool,
     pub samples: Vec<PageCurveBeatSample>,
 }
 
-/// Couples the live shrinking horizon `M(t)` directly to an exact `N = 8` (+ 1 emission auxiliary = 9 qubits,
-/// `dim = 512`) purely unitary BH + Radiation quantum register, computing live `S_rad(t)`, `S_BH(t)`,
-/// exact Page turnover past `t_Page`, and the non-unitary Hawking trace-out negative control.
+/// Computes the explicit non-unitary Hawking thermal trace-out entropy and purity from
+/// reduced density matrices: each of the `m_floor` fully emitted modes carries the `2 x 2`
+/// maximally mixed state `rho_full = Tr_partner(|Phi+><Phi+|) = I_2 / 2`, while a partially
+/// emitted mode with swap angle `alpha = (pi / 2) * frac` is constructed as a live 3-qubit
+/// pair-creation state `|Psi_{P,M,A}(alpha)>` traced over `(P, M)` via exact Jacobi
+/// eigendecomposition of its reduced density matrix.
+fn hawking_mixed_traceout_entropy_and_purity(m_floor: usize, frac: f64) -> (f64, f64) {
+    let rho_full = vec![
+        vec![C64::new(0.5, 0.0), C64::zero()],
+        vec![C64::zero(), C64::new(0.5, 0.0)],
+    ];
+    let (eigs_full, _) = hermitian_jacobi_eigs(&rho_full);
+    let s_full = von_neumann_bits(&eigs_full);
+    let p_full: f64 = eigs_full.iter().map(|e| e * e).sum();
+
+    let mut s_tot = (m_floor as f64) * s_full;
+    let mut p_tot = p_full.powi(m_floor as i32);
+
+    if frac > 1e-12 {
+        // 3 qubits: q0 = interior partner P, q1 = horizon mode M, q2 = exterior mode A.
+        // Start in |Phi+>_{PM} |0>_A = (|000> + |110>) / sqrt(2), then apply U_pswap(M, A; alpha).
+        let mut psi3 = vec![C64::zero(); 8];
+        let inv_s2 = 1.0 / SQRT_2;
+        psi3[0] = C64::new(inv_s2, 0.0); // |0_P 0_M 0_A>
+        psi3[3] = C64::new(inv_s2, 0.0); // |1_P 1_M 0_A>
+        apply_partial_swap(&mut psi3, 1, 2, 0.5 * PI * frac);
+        let (s_part, p_part) = exact_bipartite_entropy_bits(&psi3, 3, 1 << 2);
+        s_tot += s_part;
+        p_tot *= p_part;
+    }
+
+    (s_tot, p_tot)
+}
+
+/// Evaluates an `N = 8` (+ 1 emission auxiliary = 9 qubits, `dim = 512`) deterministic unitary
+/// BH + Radiation quantum register driven by the dynamical Hayward trajectory `R_out(t)`:
+/// 1. **Primary Hayward extremal-remnant trajectory**: scales remaining BH qubit capacity by
+///    the horizon area ratio `A(t) / A(0) = (R_out(t) / R_out(0))^2`, retaining the nonzero
+///    extremal Hayward core (`M_crit = 1.299`, `R_ext = 1.732`) so `S_rad(t)` turns over past
+///    Page time and plateaus at the nonzero remnant entanglement entropy `S_rad(end) = S_BH(end) > 0`.
+/// 2. **Stylized complete-evaporation (`M -> 0`, zero-remnant) unitary Page benchmark**:
+///    driven by normalized excess-mass progress `emit_fraction / max_emit` so `S_rad(end) -> 0`.
+/// Both compare against an explicit mixed-state Hawking thermal trace-out reduced density matrix.
+/// Note: the 9-qubit register uses the `{3,4,3,4}` bath geometry trajectory as a coupling dial
+/// rather than extracting qubits directly from the single-particle bath wavefunction.
 pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> PageCurveResult {
     let n_sys = 8usize;
     let aux_q = 8usize;
@@ -1571,17 +1624,15 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
     let dim = 1usize << n_tot;
 
     // Precompute exact unitary checkpoint states |Psi_m> after m = 0..8 complete emissions,
-    // each time scrambling ONLY the remaining BH qubits {m, ..., 7} before emitting mode m!
+    // each time scrambling ONLY the remaining BH qubits {m, ..., 7} before emitting mode m.
     let mut checkpoints: Vec<Vec<C64>> = Vec::with_capacity(n_sys + 1);
     let mut psi = vec![C64::zero(); dim];
     psi[0] = C64::new(1.0, 0.0);
-    // Initial internal BH scrambling on all 8 BH qubits
     let all_bh: Vec<usize> = (0..n_sys).collect();
     apply_deterministic_scrambler(&mut psi, &all_bh, 0, 5);
     checkpoints.push(psi.clone());
 
     for m in 0..n_sys {
-        // Complete emission of qubit m (relabeled from BH into Rad), then scramble remaining BH {m+1..7}
         let rem_bh: Vec<usize> = ((m + 1)..n_sys).collect();
         if rem_bh.len() >= 2 {
             apply_deterministic_scrambler(&mut psi, &rem_bh, m + 1, 4);
@@ -1589,26 +1640,7 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
         checkpoints.push(psi.clone());
     }
 
-    // Map bath trajectory emission fraction onto [0, 8] smoothly (and add final complete-evaporation endpoint)
-    let max_emit = bath_run
-        .samples
-        .iter()
-        .map(|s| s.emit_fraction)
-        .fold(0.0_f64, f64::max)
-        .max(1e-9);
-
-    let mut samples = Vec::with_capacity(bath_run.samples.len());
-    let mut max_purity_err = 0.0_f64;
-    let mut max_schmidt_gap = 0.0_f64;
-    let mut all_sub_ok = true;
-    let mut peak_s_rad = -1.0_f64;
-    let mut peak_beat = 0usize;
-
-    for s in &bath_run.samples {
-        // Normalize progress across the evaporation trajectory so complete evaporation reaches n_rad = 8
-        let progress = (s.emit_fraction / max_emit).clamp(0.0, 1.0);
-        let n_rad_eff = (n_sys as f64) * progress;
-        let n_bh_eff = (n_sys as f64) - n_rad_eff;
+    let eval_at = |n_rad_eff: f64| -> (f64, f64, f64, f64, f64, f64, bool) {
         let m_floor = (n_rad_eff.floor() as usize).min(n_sys);
         let frac = (n_rad_eff - (m_floor as f64)).clamp(0.0, 1.0);
 
@@ -1618,7 +1650,6 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
             rad_mask |= 1 << q;
         }
         if m_floor < n_sys && frac > 1e-12 {
-            // Continuously rotate BH mode `m_floor` into auxiliary radiation qubit `aux_q`
             let alpha = 0.5 * PI * frac;
             apply_partial_swap(&mut st, m_floor, aux_q, alpha);
             rad_mask |= 1 << aux_q;
@@ -1626,22 +1657,46 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
 
         let norm_sq: f64 = st.iter().map(|z| z.norm_sq()).sum();
         let global_purity = norm_sq * norm_sq;
-        max_purity_err = max_purity_err.max((global_purity - 1.0).abs());
-
         let (s_rad, _) = exact_bipartite_entropy_bits(&st, n_tot, rad_mask);
         let bh_mask = ((1usize << n_tot) - 1) ^ rad_mask;
         let (s_bh, _) = exact_bipartite_entropy_bits(&st, n_tot, bh_mask);
-        max_schmidt_gap = max_schmidt_gap.max((s_rad - s_bh).abs());
+        let (s_hawk, p_hawk) = hawking_mixed_traceout_entropy_and_purity(m_floor, frac);
 
-        // Exact integer Hilbert-dimension bound for the active cut:
-        // when partial swap is active, Rad has m_floor + 1 qubits and BH has n_sys - m_floor qubits
         let cut_bound = if m_floor < n_sys && frac > 1e-12 {
             ((m_floor + 1).min(n_sys - m_floor)) as f64
         } else {
             (m_floor.min(n_sys - m_floor)) as f64
         };
-        let s_page_bound = cut_bound;
-        let sub_ok = s_rad <= s_page_bound + 1e-9 && s_rad >= -1e-12;
+        let sub_ok = s_rad <= cut_bound + 1e-9 && s_rad >= -1e-12;
+        (s_rad, s_bh, cut_bound, s_hawk, p_hawk, global_purity, sub_ok)
+    };
+
+    // 1. Primary Hayward extremal-remnant trajectory scaled by actual horizon area A(t) / A(0)
+    let r_out_init = bath_run
+        .samples
+        .first()
+        .map(|s| s.r_out)
+        .unwrap_or(1.0)
+        .max(1e-9);
+    let area_init = r_out_init * r_out_init;
+    let r_ext = 3.0_f64.sqrt() * bath_run.l0;
+    let remnant_area_fraction = ((r_ext * r_ext) / area_init).clamp(0.0, 1.0);
+
+    let mut samples = Vec::with_capacity(bath_run.samples.len());
+    let mut max_purity_err = 0.0_f64;
+    let mut max_schmidt_gap = 0.0_f64;
+    let mut all_sub_ok = true;
+    let mut peak_s_rad = -1.0_f64;
+    let mut peak_beat = 0usize;
+
+    for s in &bath_run.samples {
+        let area_frac = ((s.r_out * s.r_out) / area_init).clamp(0.0, 1.0);
+        let n_bh_eff = (n_sys as f64) * area_frac;
+        let n_rad_eff = (n_sys as f64) - n_bh_eff;
+
+        let (s_rad, s_bh, s_page_bound, s_hawk, p_hawk, global_purity, sub_ok) = eval_at(n_rad_eff);
+        max_purity_err = max_purity_err.max((global_purity - 1.0).abs());
+        max_schmidt_gap = max_schmidt_gap.max((s_rad - s_bh).abs());
         if !sub_ok {
             all_sub_ok = false;
         }
@@ -1660,27 +1715,82 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
             s_rad_unitary: s_rad,
             s_bh_unitary: s_bh,
             s_page_bound,
-            s_hawking_traceout: n_rad_eff, // Non-unitary Hawking thermal trace-out: grows linearly with zero turnover
+            s_hawking_traceout: s_hawk,
+            hawking_purity: p_hawk,
             global_purity,
             subadditivity_ok: sub_ok,
         });
     }
 
-    let final_s = samples.last().map(|s| s.s_rad_unitary).unwrap_or(0.0);
-    let final_h = samples.last().map(|s| s.s_hawking_traceout).unwrap_or(0.0);
-    let turnover_verified =
-        peak_s_rad > 3.0 && peak_beat > 0 && peak_beat < samples.len() - 1 && final_s < 1e-9 && final_h > 7.99;
+    let last_rem = samples.last().expect("page curve samples non-empty");
+    let final_s = last_rem.s_rad_unitary;
+    let final_s_bh = last_rem.s_bh_unitary;
+    let final_h = last_rem.s_hawking_traceout;
+    let final_hp = last_rem.hawking_purity;
+    let final_n_bh_remnant_qubits = last_rem.n_bh_eff;
+    let turnover_verified = peak_s_rad > 3.0
+        && peak_beat > 0
+        && peak_beat < samples.len() - 1
+        && final_s > 0.05
+        && final_s < 0.5 * peak_s_rad
+        && (final_s - final_s_bh).abs() < 1e-11
+        && final_h > final_s + 5.0;
+
+    // 2. Stylized complete-evaporation (M -> 0, zero-remnant) unitary Page benchmark
+    let max_emit = bath_run
+        .samples
+        .iter()
+        .map(|s| s.emit_fraction)
+        .fold(0.0_f64, f64::max)
+        .max(1e-9);
+    let mut ce_peak_s = -1.0_f64;
+    let mut ce_peak_beat = 0usize;
+    let mut ce_final_s = 0.0_f64;
+    let mut ce_final_h = 0.0_f64;
+    let mut ce_final_hp = 1.0_f64;
+    for s in &bath_run.samples {
+        let progress = (s.emit_fraction / max_emit).clamp(0.0, 1.0);
+        let n_rad_ce = (n_sys as f64) * progress;
+        let (s_rad, s_bh, _, s_hawk, p_hawk, global_purity, sub_ok) = eval_at(n_rad_ce);
+        max_purity_err = max_purity_err.max((global_purity - 1.0).abs());
+        max_schmidt_gap = max_schmidt_gap.max((s_rad - s_bh).abs());
+        if !sub_ok {
+            all_sub_ok = false;
+        }
+        if s_rad > ce_peak_s {
+            ce_peak_s = s_rad;
+            ce_peak_beat = s.beat;
+        }
+        ce_final_s = s_rad;
+        ce_final_h = s_hawk;
+        ce_final_hp = p_hawk;
+    }
+    let ce_turnover_verified = ce_peak_s > 3.0
+        && ce_peak_beat > 0
+        && ce_peak_beat < bath_run.samples.len() - 1
+        && ce_final_s < 1e-9
+        && ce_final_h > 7.99;
 
     PageCurveResult {
         n_total_qubits: n_sys,
+        remnant_area_fraction,
+        final_n_bh_remnant_qubits,
         peak_beat,
         peak_s_rad,
         final_s_rad_unitary: final_s,
+        final_s_bh_remnant: final_s_bh,
         final_s_hawking_traceout: final_h,
+        final_hawking_purity: final_hp,
         max_purity_err,
         max_schmidt_gap,
         all_subadditivity_ok: all_sub_ok,
         turnover_verified,
+        complete_evap_peak_beat: ce_peak_beat,
+        complete_evap_peak_s_rad: ce_peak_s,
+        complete_evap_final_s_rad_unitary: ce_final_s,
+        complete_evap_final_s_hawking_traceout: ce_final_h,
+        complete_evap_final_hawking_purity: ce_final_hp,
+        complete_evap_turnover_verified: ce_turnover_verified,
         samples,
     }
 }
@@ -1989,15 +2099,36 @@ fn overlap_delta_and_klich(m0: f64, b: f64, s2: f64) -> (f64, f64) {
     }
 }
 
+/// 4D Seeley-DeWitt Weyl fermion induced-gravity weight under the continuum covariant-Laplacian
+/// geometric term (`w_geom = -2`) plus the measured lattice Lichnerowicz scalar shift (`+3 * r_lich`):
+/// `w_Weyl(r_lich) = -2 + 3 * r_lich`.
+/// Calibration check: in the continuum IR (`r_lich = +1`), `-2 + 3 = +1`.
+/// Note: computing the lattice covariant-Laplacian geometric curvature term `w_geom` on a genuinely
+/// curved background remains an explicit Tier C open boundary.
 #[inline]
-pub fn sakharov_neff(n0: f64, n_weyl: f64, n1: f64, xi: f64, r_f: f64) -> f64 {
-    n0 * (1.0 - 6.0 * xi) + n_weyl * r_f - 4.0 * n1
+pub fn weyl_seeley_dewitt_weight(r_lich: f64) -> f64 {
+    -2.0 + 3.0 * r_lich
+}
+
+#[inline]
+pub fn sakharov_neff(n0: f64, n_weyl: f64, n1: f64, xi: f64, r_lich: f64) -> f64 {
+    n0 * (1.0 - 6.0 * xi) + n_weyl * weyl_seeley_dewitt_weight(r_lich) - 4.0 * n1
+}
+
+/// Exact minimum real scalar multiplicity `N_0,min(r_lich)` required for attractive `N_eff > 0`
+/// in `Spin(10)` (`N_Weyl = 48`, `N_1 = 45`, `xi = 0`) under `w_Weyl = -2 + 3 * r_lich`:
+/// `N_0,min = 4 * 45 - 48 * (-2 + 3 * r_lich) = 276 - 144 * r_lich`.
+#[inline]
+pub fn spin10_min_scalars_for_attractive(r_lich: f64) -> f64 {
+    4.0 * 45.0 - 48.0 * weyl_seeley_dewitt_weight(r_lich)
 }
 
 #[derive(Clone)]
 pub struct CurvedOverlapM0Row {
     pub m0: f64,
     pub r_lich_ov: f64,
+    pub w_weyl: f64,
+    pub spin10_n0_min: f64,
     pub neff_bare_fermion_16: f64,
     pub neff_bare_fermion_48: f64,
     pub neff_sm_plus_3nur: f64,
@@ -2012,11 +2143,15 @@ pub struct CurvedOverlapSpin10Audit {
     pub max_fd_err: f64,
     pub m0_scan: Vec<CurvedOverlapM0Row>,
     pub m0_eq_1_r_lich: f64,
+    pub m0_eq_1_w_weyl: f64,
+    pub m0_eq_1_spin10_n0_min: f64,
     pub m0_eq_1_bare_fermion_repulsive: bool,
     pub m0_eq_1_sm_repulsive: bool,
-    pub spin10_220h_positive_m0_window: [f64; 2],
-    pub spin10_307h_positive_m0_window: [f64; 2],
-    pub spin10_472h_positive_m0_window: [f64; 2],
+    pub spin10_220h_repulsive_everywhere: bool,
+    pub spin10_307h_repulsive_everywhere: bool,
+    pub spin10_220h_positive_m0_window: Option<[f64; 2]>,
+    pub spin10_307h_positive_m0_window: Option<[f64; 2]>,
+    pub spin10_472h_positive_m0_window: Option<[f64; 2]>,
 }
 
 pub fn run_curved_overlap_spin10_m0_audit(is_smoke: bool) -> CurvedOverlapSpin10Audit {
@@ -2070,12 +2205,22 @@ pub fn run_curved_overlap_spin10_m0_audit(is_smoke: bool) -> CurvedOverlapSpin10
     let mut m0_scan = Vec::with_capacity(m0_vals.len());
     let mut m0_eq_1_r_lich = 0.0_f64;
 
-    let mut win220 = [f64::INFINITY, f64::NEG_INFINITY];
-    let mut win307 = [f64::INFINITY, f64::NEG_INFINITY];
-    let mut win472 = [f64::INFINITY, f64::NEG_INFINITY];
+    let mut win220: Option<[f64; 2]> = None;
+    let mut win307: Option<[f64; 2]> = None;
+    let mut win472: Option<[f64; 2]> = None;
+
+    let update_win = |win: &mut Option<[f64; 2]>, m0: f64| match win {
+        None => *win = Some([m0, m0]),
+        Some([lo, hi]) => {
+            *lo = lo.min(m0);
+            *hi = hi.max(m0);
+        }
+    };
 
     for (j, &m0) in m0_vals.iter().enumerate() {
         let r_lich = extrap[1 + j] / i0_coord;
+        let w_weyl = weyl_seeley_dewitt_weight(r_lich);
+        let spin10_n0_min = spin10_min_scalars_for_attractive(r_lich);
         if (m0 - 1.0).abs() < 1e-12 {
             m0_eq_1_r_lich = r_lich;
         }
@@ -2087,20 +2232,19 @@ pub fn run_curved_overlap_spin10_m0_audit(is_smoke: bool) -> CurvedOverlapSpin10
         let n_307 = sakharov_neff(307.0, 48.0, 45.0, 0.0, r_lich);
         let n_472 = sakharov_neff(472.0, 48.0, 45.0, 0.0, r_lich);
         if n_220 > 0.0 {
-            win220[0] = win220[0].min(m0);
-            win220[1] = win220[1].max(m0);
+            update_win(&mut win220, m0);
         }
         if n_307 > 0.0 {
-            win307[0] = win307[0].min(m0);
-            win307[1] = win307[1].max(m0);
+            update_win(&mut win307, m0);
         }
         if n_472 > 0.0 {
-            win472[0] = win472[0].min(m0);
-            win472[1] = win472[1].max(m0);
+            update_win(&mut win472, m0);
         }
         m0_scan.push(CurvedOverlapM0Row {
             m0,
             r_lich_ov: r_lich,
+            w_weyl,
+            spin10_n0_min,
             neff_bare_fermion_16: n_b16,
             neff_bare_fermion_48: n_b48,
             neff_sm_plus_3nur: n_sm,
@@ -2111,13 +2255,20 @@ pub fn run_curved_overlap_spin10_m0_audit(is_smoke: bool) -> CurvedOverlapSpin10
         });
     }
 
+    let spin10_220h_repulsive_everywhere = m0_scan.iter().all(|r| r.neff_spin10_220h < 0.0);
+    let spin10_307h_repulsive_everywhere = m0_scan.iter().all(|r| r.neff_spin10_307h < 0.0);
+
     CurvedOverlapSpin10Audit {
         i0_coord,
         max_fd_err,
         m0_scan,
         m0_eq_1_r_lich,
+        m0_eq_1_w_weyl: weyl_seeley_dewitt_weight(m0_eq_1_r_lich),
+        m0_eq_1_spin10_n0_min: spin10_min_scalars_for_attractive(m0_eq_1_r_lich),
         m0_eq_1_bare_fermion_repulsive: sakharov_neff(0.0, 48.0, 0.0, 0.0, m0_eq_1_r_lich) < 0.0,
         m0_eq_1_sm_repulsive: sakharov_neff(4.0, 48.0, 12.0, 0.0, m0_eq_1_r_lich) < 0.0,
+        spin10_220h_repulsive_everywhere,
+        spin10_307h_repulsive_everywhere,
         spin10_220h_positive_m0_window: win220,
         spin10_307h_positive_m0_window: win307,
         spin10_472h_positive_m0_window: win472,

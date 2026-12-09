@@ -180,7 +180,7 @@
       <div class="badges">
         <span class="badge badge-violet" id="waveBadge">Wave: 0</span>
         <span class="badge badge-emerald" id="hashConsBadge">Hash-Consing: ON</span>
-        <span class="badge badge-blue" id="sinkBadge">Wake Sink 18^D: 18</span>
+        <span class="badge badge-blue" id="sinkBadge">Wake Deltas: 0 (0 snapshots)</span>
       </div>
     </header>
 
@@ -191,6 +191,7 @@
       <button id="btnPresetTree">Parallel Tree Sum</button>
       <button id="btnPresetChurch">Church 2^2</button>
       <button id="btnPresetPyramid">Shared Pyramid</button>
+      <button id="btnPresetCapture">Capture-Avoid Beta</button>
     </div>
 
     <div class="scrubber-row">
@@ -366,19 +367,7 @@
         return { root: root, nodes: nodes }
       }
 
-      function cloneGraph(g) {
-        return {
-          root: g.root,
-          nodes: g.nodes.map(function (n) {
-            return {
-              id: n.id, k: n.k, val: n.val, name: n.name, param: n.param,
-              op: n.op, depth: n.depth, slot: n.slot, ch: n.ch.slice()
-            }
-          })
-        }
-      }
-
-      function reachableIds(g) {
+      function reachableIds(g, startId) {
         const seen = new Set()
         const order = []
         function dfs(id) {
@@ -389,8 +378,12 @@
           if (!n) return
           for (let i = 0; i < n.ch.length; i++) dfs(n.ch[i])
         }
-        dfs(g.root)
+        dfs(startId === undefined ? g.root : startId)
         return order
+      }
+
+      function reachableSet(g, startId) {
+        return new Set(reachableIds(g, startId))
       }
 
       function termString(g, id, lim) {
@@ -414,8 +407,7 @@
         return fnv32(g.root + '|' + sig)
       }
 
-      function hashConsGraph(g) {
-        const ids = reachableIds(g)
+      function hashConsGraph(g, recordPreImage) {
         const keyToCanon = new Map()
         const remap = new Map()
         let merges = 0
@@ -423,7 +415,14 @@
           if (remap.has(id)) return remap.get(id)
           const n = g.nodes[id]
           const newCh = n.ch.map(canon)
-          n.ch = newCh
+          let changed = newCh.length !== n.ch.length
+          for (let i = 0; !changed && i < newCh.length; i++) {
+            if (newCh[i] !== n.ch[i]) changed = true
+          }
+          if (changed) {
+            if (recordPreImage) recordPreImage(id)
+            n.ch = newCh
+          }
           const key = n.k + '|' + String(n.val) + '|' + String(n.name) + '|' + String(n.param) + '|' + String(n.op) + '|' + newCh.join(',')
           if (keyToCanon.has(key)) {
             const target = keyToCanon.get(key)
@@ -439,6 +438,55 @@
         return merges
       }
 
+      function collectFreeVars(g, startId) {
+        const free = new Set()
+        const visited = new Set()
+        function walk(id, bound) {
+          const key = id + '|' + Array.from(bound).sort().join(',')
+          if (visited.has(key)) return
+          visited.add(key)
+          const n = g.nodes[id]
+          if (!n) return
+          if (n.k === 'VAR') {
+            if (!bound.has(n.name)) free.add(n.name)
+            return
+          }
+          if (n.k === 'LAM') {
+            const nextBound = new Set(bound)
+            nextBound.add(n.param)
+            walk(n.ch[0], nextBound)
+            return
+          }
+          for (let i = 0; i < n.ch.length; i++) walk(n.ch[i], bound)
+        }
+        walk(startId, new Set())
+        return free
+      }
+
+      function collectAllNames(g, startId, outSet) {
+        const ids = reachableIds(g, startId)
+        for (let i = 0; i < ids.length; i++) {
+          const n = g.nodes[ids[i]]
+          if (!n) continue
+          if (n.k === 'VAR' && n.name) outSet.add(n.name)
+          if (n.k === 'LAM' && n.param) outSet.add(n.param)
+        }
+      }
+
+      let alphaCounter = 0
+
+      function freshBinderName(baseName, forbidden) {
+        const stem = baseName.replace(/_[0-9]+$/, '')
+        while (true) {
+          alphaCounter++
+          const cand = stem + '_' + alphaCounter
+          if (!forbidden.has(cand)) {
+            forbidden.add(cand)
+            return cand
+          }
+        }
+      }
+
       function findActiveRedexes(g) {
         const ids = reachableIds(g)
         const redexes = []
@@ -449,38 +497,79 @@
             const l = g.nodes[n.ch[0]]
             const r = g.nodes[n.ch[1]]
             if (l && r && l.k === 'NUM' && r.k === 'NUM') {
-              redexes.push({ id: id, rule: 'OP2-NUM-NUM' })
+              redexes.push({ id: id, rule: 'OP2-NUM-NUM', depth: n.depth })
             }
           } else if (n.k === 'APP') {
             const fn = g.nodes[n.ch[0]]
             if (fn && fn.k === 'LAM') {
-              redexes.push({ id: id, rule: 'APP-LAM' })
+              redexes.push({ id: id, rule: 'APP-LAM', depth: n.depth })
             }
           }
         }
         return redexes
       }
 
-      function substituteSubgraph(g, bodyId, paramName, argId, shareArg) {
-        const memo = new Map()
-        function go(id) {
-          if (memo.has(id)) return memo.get(id)
-          const n = g.nodes[id]
-          if (n.k === 'VAR' && n.name === paramName) {
-            if (shareArg) return argId
-            return cloneSubtree(argId)
+      function selectMaximalParallelRedexes(g, redexes) {
+        // Build read footprint for each candidate redex so any two selected redexes
+        // satisfy w1 != w2, w1 not in read(R2), and w2 not in read(R1).
+        // Prioritize innermost OP2-NUM-NUM first, then innermost APP-LAM, so all
+        // disjoint arithmetic AND beta redexes fire simultaneously in one parallel wave.
+        const annotated = redexes.map(function (rx) {
+          const readSet = new Set([rx.id])
+          const n = g.nodes[rx.id]
+          if (rx.rule === 'OP2-NUM-NUM') {
+            readSet.add(n.ch[0])
+            readSet.add(n.ch[1])
+          } else {
+            const lamId = n.ch[0]
+            const argId = n.ch[1]
+            readSet.add(lamId)
+            const lamNode = g.nodes[lamId]
+            const bodyIds = reachableIds(g, lamNode.ch[0])
+            for (let i = 0; i < bodyIds.length; i++) readSet.add(bodyIds[i])
+            const argIds = reachableIds(g, argId)
+            for (let i = 0; i < argIds.length; i++) readSet.add(argIds[i])
           }
-          if (n.k === 'LAM' && n.param === paramName) return id
-          const newId = g.nodes.length
-          const copy = {
-            id: newId, k: n.k, val: n.val, name: n.name, param: n.param,
-            op: n.op, depth: n.depth, slot: (n.slot + 3) % 24, ch: []
+          return { rx: rx, readSet: readSet }
+        })
+
+        annotated.sort(function (a, b) {
+          const pa = a.rx.rule === 'OP2-NUM-NUM' ? 0 : 1
+          const pb = b.rx.rule === 'OP2-NUM-NUM' ? 0 : 1
+          if (pa !== pb) return pa - pb
+          if (b.rx.depth !== a.rx.depth) return b.rx.depth - a.rx.depth
+          return a.rx.id - b.rx.id
+        })
+
+        const chosen = []
+        for (let i = 0; i < annotated.length; i++) {
+          const cand = annotated[i]
+          let conflict = false
+          for (let j = 0; j < chosen.length; j++) {
+            const prev = chosen[j]
+            if (
+              cand.rx.id === prev.rx.id ||
+              cand.readSet.has(prev.rx.id) ||
+              prev.readSet.has(cand.rx.id)
+            ) {
+              conflict = true
+              break
+            }
           }
-          g.nodes.push(copy)
-          memo.set(id, newId)
-          copy.ch = n.ch.map(go)
-          return newId
+          if (!conflict) chosen.push(cand)
         }
+        return chosen.map(function (c) { return c.rx })
+      }
+
+      // Capture-avoiding substitution with alpha-renaming whenever an inner binder
+      // collides with any free variable of the substituted argument subgraph.
+      function substituteSubgraph(g, bodyId, paramName, argId, shareArg) {
+        const argFree = collectFreeVars(g, argId)
+        const forbidden = new Set(argFree)
+        forbidden.add(paramName)
+        collectAllNames(g, bodyId, forbidden)
+        collectAllNames(g, argId, forbidden)
+
         function cloneSubtree(id) {
           const n = g.nodes[id]
           const newId = g.nodes.length
@@ -492,76 +581,195 @@
           copy.ch = n.ch.map(cloneSubtree)
           return newId
         }
-        return go(bodyId)
-      }
 
-      function fireParallelWave(g, useHashCons) {
-        const redexes = findActiveRedexes(g)
-        if (redexes.length === 0) return null
-        const beforeDigest = graphDigest(g)
-        const next = cloneGraph(g)
-        let fired = 0
-        const firedLabels = []
-
-        // First execute all arithmetic OP2-NUM-NUM in parallel
-        for (let i = 0; i < redexes.length; i++) {
-          const rx = redexes[i]
-          if (rx.rule !== 'OP2-NUM-NUM') continue
-          const n = next.nodes[rx.id]
-          const l = next.nodes[n.ch[0]]
-          const r = next.nodes[n.ch[1]]
-          let out = 0
-          if (n.op === '+') out = l.val + r.val
-          else if (n.op === '-') out = l.val - r.val
-          else if (n.op === '*') out = l.val * r.val
-          n.k = 'NUM'
-          n.val = out
-          n.op = undefined
-          n.ch = []
-          fired++
-          firedLabels.push('OP2(#' + rx.id + '=>' + out + ')')
+        const memo = new Map()
+        function envKey(env) {
+          const keys = Object.keys(env).sort()
+          let s = ''
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i]
+            const v = env[k]
+            s += k + ':' + v.kind + (v.name ? '=' + v.name : '') + ';'
+          }
+          return s
         }
 
-        // If no OP2 fired (or in parallel with disjoint APP-LAM), fire outermost APP-LAM beta redexes
-        const appRedexes = redexes.filter(function (rx) { return rx.rule === 'APP-LAM' })
-        if (appRedexes.length > 0 && fired === 0) {
-          const rx = appRedexes[0]
-          const appNode = next.nodes[rx.id]
-          const lamNode = next.nodes[appNode.ch[0]]
-          const argId = appNode.ch[1]
-          const resId = substituteSubgraph(next, lamNode.ch[0], lamNode.param, argId, useHashCons)
-          const resNode = next.nodes[resId]
-          appNode.k = resNode.k
-          appNode.val = resNode.val
-          appNode.name = resNode.name
-          appNode.param = resNode.param
-          appNode.op = resNode.op
-          appNode.ch = resNode.ch.slice()
-          fired++
-          firedLabels.push('BETA(#' + rx.id + ', \\' + lamNode.param + ')')
+        function go(id, env) {
+          const ek = envKey(env)
+          if (ek === '') return id
+          const mk = id + '|' + ek
+          if (memo.has(mk)) return memo.get(mk)
+
+          const n = g.nodes[id]
+          if (n.k === 'NUM') return id
+          if (n.k === 'VAR') {
+            const act = env[n.name]
+            if (!act) return id
+            if (act.kind === 'subst') {
+              const res = shareArg ? argId : cloneSubtree(argId)
+              if (shareArg) memo.set(mk, res)
+              return res
+            }
+            const newId = g.nodes.length
+            g.nodes.push({
+              id: newId, k: 'VAR', val: undefined, name: act.name, param: undefined,
+              op: undefined, depth: n.depth, slot: (n.slot + 3) % 24, ch: []
+            })
+            memo.set(mk, newId)
+            return newId
+          }
+          if (n.k === 'LAM') {
+            const nextEnv = Object.assign({}, env)
+            let newParam = n.param
+            if (n.param === paramName) {
+              delete nextEnv[paramName]
+            } else if (nextEnv[paramName] && nextEnv[paramName].kind === 'subst' && argFree.has(n.param)) {
+              newParam = freshBinderName(n.param, forbidden)
+              nextEnv[n.param] = { kind: 'rename', name: newParam }
+            } else if (nextEnv[n.param]) {
+              delete nextEnv[n.param]
+            }
+            const newBody = go(n.ch[0], nextEnv)
+            if (newParam === n.param && newBody === n.ch[0]) {
+              memo.set(mk, id)
+              return id
+            }
+            const newId = g.nodes.length
+            g.nodes.push({
+              id: newId, k: 'LAM', val: undefined, name: undefined, param: newParam,
+              op: undefined, depth: n.depth, slot: (n.slot + 3) % 24, ch: [newBody]
+            })
+            memo.set(mk, newId)
+            return newId
+          }
+          const newCh = n.ch.map(function (c) { return go(c, env) })
+          let changed = false
+          for (let i = 0; i < newCh.length; i++) {
+            if (newCh[i] !== n.ch[i]) changed = true
+          }
+          if (!changed) {
+            memo.set(mk, id)
+            return id
+          }
+          const newId = g.nodes.length
+          g.nodes.push({
+            id: newId, k: n.k, val: n.val, name: n.name, param: n.param,
+            op: n.op, depth: n.depth, slot: (n.slot + 3) % 24, ch: newCh
+          })
+          memo.set(mk, newId)
+          return newId
+        }
+
+        const initEnv = {}
+        initEnv[paramName] = { kind: 'subst' }
+        return go(bodyId, initEnv)
+      }
+
+      function applyForwardWaveInPlace(g, useHashCons) {
+        const redexes = findActiveRedexes(g)
+        if (redexes.length === 0) return null
+        const waveRedexes = selectMaximalParallelRedexes(g, redexes)
+        if (waveRedexes.length === 0) return null
+
+        const beforeDigest = graphDigest(g)
+        const prevRoot = g.root
+        const prevNodeLen = g.nodes.length
+        const prevAlphaCounter = alphaCounter
+
+        // Minimal reversible wake delta: save ONLY pre-mutation fields for pre-existing nodes touched in this wave.
+        const mutatedMap = new Map()
+        function recordPreImage(id) {
+          if (id >= prevNodeLen || mutatedMap.has(id)) return
+          const n = g.nodes[id]
+          mutatedMap.set(id, {
+            id: n.id, k: n.k, val: n.val, name: n.name, param: n.param,
+            op: n.op, depth: n.depth, slot: n.slot, ch: n.ch.slice()
+          })
+        }
+
+        let fired = 0
+        const firedLabels = []
+        for (let i = 0; i < waveRedexes.length; i++) {
+          const rx = waveRedexes[i]
+          if (rx.rule === 'OP2-NUM-NUM') {
+            recordPreImage(rx.id)
+            const n = g.nodes[rx.id]
+            const l = g.nodes[n.ch[0]]
+            const r = g.nodes[n.ch[1]]
+            let out = 0
+            if (n.op === '+') out = l.val + r.val
+            else if (n.op === '-') out = l.val - r.val
+            else if (n.op === '*') out = l.val * r.val
+            n.k = 'NUM'
+            n.val = out
+            n.name = undefined
+            n.param = undefined
+            n.op = undefined
+            n.ch = []
+            fired++
+            firedLabels.push('OP2(#' + rx.id + '=>' + out + ')')
+          } else if (rx.rule === 'APP-LAM') {
+            recordPreImage(rx.id)
+            const appNode = g.nodes[rx.id]
+            const lamNode = g.nodes[appNode.ch[0]]
+            const argId = appNode.ch[1]
+            const resId = substituteSubgraph(g, lamNode.ch[0], lamNode.param, argId, useHashCons)
+            const resNode = g.nodes[resId]
+            appNode.k = resNode.k
+            appNode.val = resNode.val
+            appNode.name = resNode.name
+            appNode.param = resNode.param
+            appNode.op = resNode.op
+            appNode.ch = resNode.ch.slice()
+            fired++
+            firedLabels.push('BETA(#' + rx.id + ', \\' + lamNode.param + ')')
+          }
         }
 
         let merges = 0
         if (useHashCons) {
-          merges = hashConsGraph(next)
+          merges = hashConsGraph(g, recordPreImage)
         }
+        const afterDigest = graphDigest(g)
+        const mutatedNodes = Array.from(mutatedMap.values())
         return {
-          graph: next,
+          prevRoot: prevRoot,
+          prevNodeLen: prevNodeLen,
+          prevAlphaCounter: prevAlphaCounter,
+          mutatedNodes: mutatedNodes,
+          allocatedCount: g.nodes.length - prevNodeLen,
+          beforeDigest: beforeDigest,
+          afterDigest: afterDigest,
+          rules: firedLabels,
           fired: fired,
-          merges: merges,
-          wakeRecord: {
-            beforeDigest: beforeDigest,
-            afterDigest: graphDigest(next),
-            rules: firedLabels,
-            merges: merges
-          }
+          merges: merges
         }
       }
 
-      // State: coupled (timeline of reversible states via wake records)
+      function invertWakeDeltaInPlace(g, delta) {
+        g.root = delta.prevRoot
+        g.nodes.length = delta.prevNodeLen
+        alphaCounter = delta.prevAlphaCounter
+        for (let i = 0; i < delta.mutatedNodes.length; i++) {
+          const rec = delta.mutatedNodes[i]
+          const target = g.nodes[rec.id]
+          target.k = rec.k
+          target.val = rec.val
+          target.name = rec.name
+          target.param = rec.param
+          target.op = rec.op
+          target.depth = rec.depth
+          target.slot = rec.slot
+          target.ch = rec.ch.slice()
+        }
+        return graphDigest(g) === delta.beforeDigest
+      }
+
+      // Live state: ONE mutable term-graph + minimal reversible wake-delta stack (0 full-graph snapshots).
       let useHashCons = true
-      let history = []
-      let cursor = 0
+      let liveGraph = { root: 0, nodes: [] }
+      let wakeStack = []
+      let maxReachedWave = 0
       let totalInteractions = 0
       let totalMerges = 0
       let digest0 = ''
@@ -570,15 +778,17 @@
         const src = document.getElementById('exprInput').value
         try {
           const ast = parseExpr(src)
+          alphaCounter = 0
           const g = astToGraph(ast)
           let initMerges = 0
-          if (useHashCons) initMerges = hashConsGraph(g)
-          digest0 = graphDigest(g)
-          history = [{ graph: g, interactions: 0, merges: initMerges, wake: null }]
-          cursor = 0
+          if (useHashCons) initMerges = hashConsGraph(g, null)
+          liveGraph = g
+          digest0 = graphDigest(liveGraph)
+          wakeStack = []
+          maxReachedWave = 0
           totalInteractions = 0
           totalMerges = initMerges
-          setStatus('Compiled expression onto {3,4,3,4} Poincare disk. Initial digest = ' + digest0 + ' (hash-consing ' + (useHashCons ? 'ON' : 'OFF') + ').')
+          setStatus('Compiled onto {3,4,3,4} Poincare disk with 0 graph snapshots. Initial digest = ' + digest0 + ' (hash-consing ' + (useHashCons ? 'ON' : 'OFF') + ').')
           renderAll()
         } catch (err) {
           setStatus('Parse error: ' + err.message)
@@ -591,41 +801,37 @@
       }
 
       function stepForward() {
-        if (cursor < history.length - 1) {
-          cursor++
-          renderAll()
-          return true
-        }
-        const cur = history[cursor]
-        const step = fireParallelWave(cur.graph, useHashCons)
-        if (!step) {
-          setStatus('Normal form reached at wave ' + cursor + ': ' + termString(cur.graph, cur.graph.root, 32))
+        const delta = applyForwardWaveInPlace(liveGraph, useHashCons)
+        if (!delta) {
+          setStatus('Normal form reached at wave ' + wakeStack.length + ': ' + termString(liveGraph, liveGraph.root, 32))
           renderAll()
           return false
         }
-        history.push({
-          graph: step.graph,
-          interactions: cur.interactions + step.fired,
-          merges: cur.merges + step.merges,
-          wake: step.wakeRecord
-        })
-        cursor = history.length - 1
+        wakeStack.push(delta)
+        if (wakeStack.length > maxReachedWave) maxReachedWave = wakeStack.length
+        totalInteractions += delta.fired
+        totalMerges += delta.merges
+        setStatus('Wave ' + wakeStack.length + ' fired ' + delta.fired + ' parallel redex(es) [wake delta: ' + delta.mutatedNodes.length + ' mutated, ' + delta.allocatedCount + ' alloc]. Digest ' + delta.beforeDigest + ' -> ' + delta.afterDigest + '.')
         renderAll()
         return true
       }
 
       function stepBackward() {
-        if (cursor > 0) {
-          cursor--
-          const cur = history[cursor]
-          const dNow = graphDigest(cur.graph)
-          if (cursor === 0 && dNow === digest0) {
-            setStatus('EXACT WAKE-SINK REWIND TO t = 0: Graph digest ' + dNow + ' matches initial digest ' + digest0 + ' bit-for-bit (0 drift).')
-          } else {
-            setStatus('Rewound via {3,4,3,4} wake sink to wave ' + cursor + ' (digest ' + dNow + ').')
-          }
-          renderAll()
+        if (wakeStack.length === 0) return false
+        const delta = wakeStack.pop()
+        const exactOk = invertWakeDeltaInPlace(liveGraph, delta)
+        totalInteractions -= delta.fired
+        totalMerges -= delta.merges
+        const dNow = graphDigest(liveGraph)
+        if (wakeStack.length === 0 && exactOk && dNow === digest0) {
+          setStatus('EXACT INVERSE WAKE-DELTA REWIND TO t = 0: Graph digest ' + dNow + ' matches initial digest ' + digest0 + ' bit-for-bit (0 snapshots, 0 drift).')
+        } else if (exactOk) {
+          setStatus('Inverted wake delta to wave ' + wakeStack.length + ' (' + delta.mutatedNodes.length + ' node(s) restored, ' + delta.allocatedCount + ' reclaimed, digest ' + dNow + ').')
+        } else {
+          setStatus('WARNING: Inverse wake-delta digest mismatch at wave ' + wakeStack.length + ': got ' + dNow + ' expected ' + delta.beforeDigest + '.')
         }
+        renderAll()
+        return true
       }
 
       function drawDisk(g) {
@@ -658,7 +864,7 @@
         ctx.setLineDash([])
 
         const ids = reachableIds(g)
-        const redexSet = new Set(findActiveRedexes(g).map(function (r) { return r.id }))
+        const redexSet = new Set(selectMaximalParallelRedexes(g, findActiveRedexes(g)).map(function (r) { return r.id }))
         const posMap = new Map()
         const byDepth = new Map()
 
@@ -726,38 +932,35 @@
       }
 
       function renderAll() {
-        const entry = history[cursor]
-        if (!entry) return
-        const g = entry.graph
+        const g = liveGraph
         drawDisk(g)
 
-        const rx = findActiveRedexes(g)
+        const allRx = findActiveRedexes(g)
+        const nextWaveRx = selectMaximalParallelRedexes(g, allRx)
         const dNow = graphDigest(g)
         const term = termString(g, g.root, 24)
-        const sinkCap = Math.pow(18, Math.max(1, cursor))
+        const wave = wakeStack.length
 
-        document.getElementById('waveBadge').textContent = 'Wave: ' + cursor
+        document.getElementById('waveBadge').textContent = 'Wave: ' + wave
         document.getElementById('hashConsBadge').textContent = 'Hash-Consing: ' + (useHashCons ? 'ON' : 'OFF')
-        document.getElementById('sinkBadge').textContent = 'Wake Sink 18^D: ' + (sinkCap > 1e6 ? sinkCap.toExponential(1) : String(sinkCap))
-        document.getElementById('mActive').textContent = String(rx.length)
-        document.getElementById('mInteractions').textContent = String(entry.interactions)
-        document.getElementById('mMerges').textContent = String(entry.merges)
+        document.getElementById('sinkBadge').textContent = 'Wake Deltas: ' + wave + ' (0 snapshots)'
+        document.getElementById('mActive').textContent = String(nextWaveRx.length)
+        document.getElementById('mInteractions').textContent = String(totalInteractions)
+        document.getElementById('mMerges').textContent = String(totalMerges)
         document.getElementById('mResult').textContent = term.length > 26 ? term.slice(0, 26) + '...' : term
         document.getElementById('mDigest0').textContent = digest0
         document.getElementById('mDigestNow').textContent = dNow
 
         const slider = document.getElementById('timeSlider')
-        slider.max = String(history.length - 1)
-        slider.value = String(cursor)
-        document.getElementById('sliderLabel').textContent = cursor + ' / ' + (history.length - 1)
+        slider.max = String(maxReachedWave)
+        slider.value = String(wave)
+        document.getElementById('sliderLabel').textContent = wave + ' / ' + maxReachedWave
 
-        const lines = ['Term: ' + term, 'Reachable Nodes: ' + reachableIds(g).length, '']
-        lines.push('Wake Sink History:')
-        for (let i = 1; i <= cursor; i++) {
-          const w = history[i].wake
-          if (w) {
-            lines.push('  wave ' + i + ': ' + w.rules.join(', ') + ' | merges=' + w.merges + ' | ' + w.beforeDigest + ' -> ' + w.afterDigest)
-          }
+        const lines = ['Term: ' + term, 'Reachable Nodes: ' + reachableIds(g).length + ' (arena len: ' + g.nodes.length + ')', '']
+        lines.push('Minimal Reversible Wake-Delta Stack (0 full-graph snapshots):')
+        for (let i = 0; i < wakeStack.length; i++) {
+          const w = wakeStack[i]
+          lines.push('  wave ' + (i + 1) + ': ' + w.rules.join(', ') + ' | delta=(' + w.mutatedNodes.length + ' mut, ' + w.allocatedCount + ' alloc) | merges=' + w.merges + ' | ' + w.beforeDigest + ' -> ' + w.afterDigest)
         }
         document.getElementById('logBox').textContent = lines.join('\n')
       }
@@ -780,6 +983,10 @@
           document.getElementById('exprInput').value = 'let a = (2 + 3) in let b = (a + a) in let c = (b + b) in (c + c)'
           compileCurrent()
         })
+        document.getElementById('btnPresetCapture').addEventListener('click', function () {
+          document.getElementById('exprInput').value = '(\\x.\\y. x + y) y'
+          compileCurrent()
+        })
         document.getElementById('btnStep').addEventListener('click', stepForward)
         document.getElementById('btnBack').addEventListener('click', stepBackward)
         document.getElementById('btnRunAll').addEventListener('click', function () {
@@ -787,11 +994,19 @@
           while (guard < 40 && stepForward()) guard++
         })
         document.getElementById('btnRewindZero').addEventListener('click', function () {
-          while (cursor > 0) stepBackward()
+          while (wakeStack.length > 0) stepBackward()
         })
         document.getElementById('timeSlider').addEventListener('input', function (e) {
-          cursor = Number(e.target.value)
-          renderAll()
+          const target = Math.max(0, Number(e.target.value) | 0)
+          let guard = 0
+          while (wakeStack.length > target && guard < 80) {
+            stepBackward()
+            guard++
+          }
+          while (wakeStack.length < target && guard < 80) {
+            if (!stepForward()) break
+            guard++
+          }
         })
         compileCurrent()
       }

@@ -883,24 +883,23 @@ export function runWakeRudderController(
   //   (1) Shift each cone's deep shells outward by 1 shell (cyclic permutation within cone's cold sink depth),
   //   (2) Pick the coldest non-hot cone balanced across banks 0, 1, 2,
   //   (3) Apply an exact Givens rotation theta = 1.22 rad swapping husk noise into the fresh cold cone port!
-  const shellsPerCone = Math.max(ticks + 2, 28)
+  const coldConesAvailable = Math.max(1, 18 - hotSet.size)
+  const shellsPerCone = Math.max(4, Math.ceil(ticks / coldConesAvailable) + 1)
   const totalModes = 1 + 18 * shellsPerCone
   const modeIdx = (cone: number, shell: number): number => 1 + cone * shellsPerCone + shell
 
-  // Initial state: mixed ensemble over 2 orthogonal basis states (pure-state global probabilities invariant under U!)
-  // Also track exact per-mode energy/occupation in single-excitation Fock subspace (exact L2 norm preserved!).
-  const occActive = new Float64Array(totalModes)
+  // Initial mode excitations: husk mode 0 plus hot cones; cold cone shells start in cold vacuum.
+  const occInit = new Float64Array(totalModes)
   const occBlind = new Float64Array(totalModes)
   const occBox = new Float64Array(1 + 3) // sealed 4-mode reflecting box
 
-  // Seed husk with coherent signal + heat excitation; pre-heat the hot cones!
-  occActive[0] = 0.85
+  occInit[0] = 0.85
   occBlind[0] = 0.85
   occBox[0] = 0.85
   for (let c = 0; c < 18; c++) {
     if (hotSet.has(c)) {
       for (let sh = 0; sh < shellsPerCone; sh++) {
-        occActive[modeIdx(c, sh)] = 0.90
+        occInit[modeIdx(c, sh)] = 0.90
         occBlind[modeIdx(c, sh)] = 0.90
       }
     }
@@ -909,22 +908,27 @@ export function runWakeRudderController(
   occBox[2] = 0.68
   occBox[3] = 0.75
 
-  // Track exact global Shannon entropy of normalized probability vector p_k = |psi_k|^2 for a pure wave
-  // evolving by orthogonal permutation + Givens rotations, AND exact spectral eigenvalues of global rho!
-  // For exact global density matrix rho(0) = sum_k w_k |k><k|, unitary evolution U rho(0) U^dag preserves
-  // every eigenvalue w_k identically -> global von Neumann entropy S(U rho U^dag) = S(rho) to machine precision!
-  const dimRho = 6
-  const weights = [0.42, 0.25, 0.14, 0.09, 0.06, 0.04]
-  const globalEntropyInitial = shannonEntropy(weights)
+  // Build the LIVE totalModes x totalModes global density matrix rhoLive = diag(occInit / zSum)
+  // and LIVE orthogonal evolution operator uLive = I. Every cyclic shell shift and 2-mode Givens
+  // cooling swap on chosenCone acts directly on BOTH uLive and rhoLive (zero disconnected matrices).
+  let zSum = 0
+  for (let i = 0; i < totalModes; i++) zSum += at(occInit, i)
+  const initWeights: number[] = Array.from({ length: totalModes }, (_, i) => at(occInit, i) / zSum)
+  const globalEntropyInitial = shannonEntropy(initWeights)
 
-  // Explicitly construct and multiply 6 x 6 unitary matrix U_total across all ticks to verify U^dag U = I
-  let uMat: number[][] = Array.from({ length: dimRho }, (_, i) =>
-    Array.from({ length: dimRho }, (_, j) => (i === j ? 1 : 0)),
-  )
+  const uLive: number[][] = Array.from({ length: totalModes }, (_, i) => {
+    const row = new Array<number>(totalModes).fill(0)
+    row[i] = 1
+    return row
+  })
+  const rhoLive: number[][] = Array.from({ length: totalModes }, (_, i) => {
+    const row = new Array<number>(totalModes).fill(0)
+    row[i] = at(initWeights, i)
+    return row
+  })
 
   const bankUses: [number, number, number] = [0, 0, 0]
   let hotConeEverSelected = false
-  let maxUnitarityErr = 0
   let maxNormErr = 0
 
   const givensTheta = 1.28 // sin^2(1.28) ~ 0.917 strong cooling coupling into fresh cold cone
@@ -933,13 +937,14 @@ export function runWakeRudderController(
   const c2 = cG * cG
   const s2 = sG * sG
 
-  // Also evolve a unit-norm complex amplitude vector of length totalModes to check exact L2 norm!
+  // Also track a live unit-norm single-excitation amplitude vector across all totalModes
   const psiActive = new Float64Array(totalModes)
   psiActive[0] = 1.0
   const coneTemp = new Float64Array(18)
   for (let c = 0; c < 18; c++) {
     coneTemp[c] = hotSet.has(c) ? 0.95 : 0.02
   }
+  const touchedModes = new Set<number>([0])
 
   for (let t = 0; t < ticks; t++) {
     // Select coldest available non-hot cone, tie-breaking by least-used 16-cell bank for 6+6+6 balance
@@ -961,25 +966,67 @@ export function runWakeRudderController(
     const chosenBank = at(coneToBank, chosenCone)
     bankUses[chosenBank] = at(bankUses, chosenBank) + 1
 
-    // 1. Outward hyperbolic shift inside chosen cone (exact cyclic unitary shift on shell ring)
-    const lastActiveOcc = at(occActive, modeIdx(chosenCone, shellsPerCone - 1))
-    const lastPsi = at(psiActive, modeIdx(chosenCone, shellsPerCone - 1))
-    for (let sh = shellsPerCone - 1; sh >= 1; sh--) {
-      occActive[modeIdx(chosenCone, sh)] = at(occActive, modeIdx(chosenCone, sh - 1))
-      psiActive[modeIdx(chosenCone, sh)] = at(psiActive, modeIdx(chosenCone, sh - 1))
-    }
-    occActive[modeIdx(chosenCone, 0)] = lastActiveOcc
-    psiActive[modeIdx(chosenCone, 0)] = lastPsi
+    // 1. Outward hyperbolic shift inside chosenCone (exact cyclic permutation on uLive, rhoLive, psiActive)
+    const baseSh = modeIdx(chosenCone, 0)
+    const lastIdx = baseSh + shellsPerCone - 1
+    for (let sh = 0; sh < shellsPerCone; sh++) touchedModes.add(baseSh + sh)
 
-    // 2. Exact 2-mode Givens unitary swap between husk (mode 0) and fresh cold cone mouth (shell 0)
-    const mouthIdx = modeIdx(chosenCone, 0)
-    const hOld = at(occActive, 0)
-    const mOld = at(occActive, mouthIdx)
+    const lastPsi = at(psiActive, lastIdx)
+    for (let sh = shellsPerCone - 1; sh >= 1; sh--) {
+      psiActive[baseSh + sh] = at(psiActive, baseSh + sh - 1)
+    }
+    psiActive[baseSh] = lastPsi
+
+    const savedURow = at(uLive, lastIdx)
+    for (let sh = shellsPerCone - 1; sh >= 1; sh--) {
+      uLive[baseSh + sh] = at(uLive, baseSh + sh - 1)
+    }
+    uLive[baseSh] = savedURow
+
+    // Cyclic row shift then cyclic column shift on rhoLive: rho <- P rho P^T
+    const savedRhoRow = at(rhoLive, lastIdx)
+    for (let sh = shellsPerCone - 1; sh >= 1; sh--) {
+      rhoLive[baseSh + sh] = at(rhoLive, baseSh + sh - 1)
+    }
+    rhoLive[baseSh] = savedRhoRow
+    for (let r = 0; r < totalModes; r++) {
+      const row = at(rhoLive, r)
+      const savedCol = at(row, lastIdx)
+      for (let sh = shellsPerCone - 1; sh >= 1; sh--) {
+        row[baseSh + sh] = at(row, baseSh + sh - 1)
+      }
+      row[baseSh] = savedCol
+    }
+
+    // 2. Exact 2-mode Givens unitary swap between husk (mode 0) and fresh cold cone mouth (baseSh)
+    const mouthIdx = baseSh
     const damp = corruptNonUnitaryDamp ? 0.85 : 1.0
-    // Incoherent thermal occupation transfer under exact unitary beam-splitter U_Givens:
-    // n'_0 = c^2 n_0 + s^2 n_m, n'_m = s^2 n_0 + c^2 n_m (exact sum preservation!)
-    occActive[0] = (c2 * hOld + s2 * mOld) * damp
-    occActive[mouthIdx] = (s2 * hOld + c2 * mOld) * damp
+    const rowU0 = at(uLive, 0)
+    const rowUM = at(uLive, mouthIdx)
+    for (let col = 0; col < totalModes; col++) {
+      const va = at(rowU0, col)
+      const vb = at(rowUM, col)
+      rowU0[col] = (cG * va - sG * vb) * damp
+      rowUM[col] = (sG * va + cG * vb) * damp
+    }
+
+    // Apply G to rows (0, mouthIdx) of rhoLive, then G^T to cols (0, mouthIdx): rho <- G rho G^T
+    const rowR0 = at(rhoLive, 0)
+    const rowRM = at(rhoLive, mouthIdx)
+    for (let col = 0; col < totalModes; col++) {
+      const va = at(rowR0, col)
+      const vb = at(rowRM, col)
+      rowR0[col] = (cG * va - sG * vb) * damp
+      rowRM[col] = (sG * va + cG * vb) * damp
+    }
+    for (let r = 0; r < totalModes; r++) {
+      const row = at(rhoLive, r)
+      const va = at(row, 0)
+      const vb = at(row, mouthIdx)
+      row[0] = (cG * va - sG * vb) * damp
+      row[mouthIdx] = (sG * va + cG * vb) * damp
+    }
+
     coneTemp[chosenCone] = at(coneTemp, chosenCone) + 0.03
 
     // Exact wave-amplitude Givens rotation
@@ -1004,56 +1051,40 @@ export function runWakeRudderController(
     occBlind[0] = c2 * bhOld + s2 * bmOld
     occBlind[bMouth] = s2 * bhOld + c2 * bmOld
 
-    // Sealed reflecting box control: cycles among only 3 hot reflecting box modes (back-reflection!)
+    // Sealed reflecting box control: cycles among only 3 hot reflecting box modes (back-reflection)
     const boxSlot = 1 + (t % 3)
     const xhOld = at(occBox, 0)
     const xmOld = at(occBox, boxSlot)
     occBox[0] = c2 * xhOld + s2 * xmOld
     occBox[boxSlot] = s2 * xhOld + c2 * xmOld
-
-    // Multiply exact 6x6 Givens rotation into U_total to certify U^dag U = I
-    const iA = t % (dimRho - 1)
-    const iB = iA + 1
-    const nextU = uMat.map(row => row.slice())
-    for (let col = 0; col < dimRho; col++) {
-      const va = at(at(uMat, iA), col)
-      const vb = at(at(uMat, iB), col)
-      at(nextU, iA)[col] = (cG * va - sG * vb) * damp
-      at(nextU, iB)[col] = (sG * va + cG * vb) * damp
-    }
-    uMat = nextU
   }
 
-  // Compute exact unitarity error ||U^T U - I||_F and global entropy of rho' = U diag(w) U^T
+  // Compute exact unitarity error ||U_live^T U_live - I||_F directly on the live totalModes x totalModes operator
   let uErrSq = 0
-  for (let i = 0; i < dimRho; i++) {
-    for (let j = 0; j < dimRho; j++) {
+  for (let i = 0; i < totalModes; i++) {
+    for (let j = 0; j < totalModes; j++) {
       let s = 0
-      for (let k = 0; k < dimRho; k++) {
-        s += at(at(uMat, k), i) * at(at(uMat, k), j)
+      for (let k = 0; k < totalModes; k++) {
+        s += at(at(uLive, k), i) * at(at(uLive, k), j)
       }
       const d = s - (i === j ? 1 : 0)
       uErrSq += d * d
     }
   }
-  maxUnitarityErr = Math.sqrt(uErrSq)
+  const maxUnitarityErr = Math.sqrt(uErrSq)
 
-  // Compute exact eigenvalues of rho' = U diag(w) U^T via Jacobi symmetric eigensolver
-  const rhoPrime: number[][] = Array.from({ length: dimRho }, () => new Array<number>(dimRho).fill(0))
-  for (let i = 0; i < dimRho; i++) {
-    for (let j = 0; j < dimRho; j++) {
-      let s = 0
-      for (let k = 0; k < dimRho; k++) {
-        s += at(at(uMat, i), k) * at(weights, k) * at(at(uMat, j), k)
-      }
-      at(rhoPrime, i)[j] = s
-    }
+  // Compute exact eigenvalues directly on the live evolved rhoLive:
+  // block-diagonalize over touchedModes (exact Jacobi) plus untouched strictly diagonal modes.
+  const coupledIdx = Array.from(touchedModes).sort((a, b) => a - b)
+  const coupledSub: number[][] = coupledIdx.map(r => coupledIdx.map(c => at(at(rhoLive, r), c)))
+  const allEvals = jacobiSymmetricEigenvalues(coupledSub)
+  for (let i = 0; i < totalModes; i++) {
+    if (!touchedModes.has(i)) allEvals.push(at(at(rhoLive, i), i))
   }
-  const evals = jacobiSymmetricEigenvalues(rhoPrime)
-  const globalEntropyFinal = shannonEntropy(evals)
+  const globalEntropyFinal = shannonEntropy(allEvals)
   const globalEntropyDrift = Math.abs(globalEntropyFinal - globalEntropyInitial)
 
-  const finalActive = at(occActive, 0)
+  const finalActive = Math.max(0, zSum * at(at(rhoLive, 0), 0))
   const finalBlind = at(occBlind, 0)
   const finalBox = at(occBox, 0)
 
@@ -1263,16 +1294,24 @@ export function runReversibleLookaheadSurfer(
   const trace: LookaheadStepLog[] = []
 
   for (let tick = 0; tick < maxSteps; tick++) {
-    // Reversible bulk counterfactual probe: encode current state into normalized |psi0>, evolve U^k,
-    // then rewind (U^dag)^k and certify zero drift!
-    const psi0: Complex[] = Array.from({ length: dim }, (_, i) =>
-      cMul(cMake(1 / Math.sqrt(dim), 0), cExpI(0.19 * (tick + 1) * (i + 1) + 0.11 * sx - 0.07 * sy)),
-    )
-    let psi = psi0
-    for (let j = 0; j < lookaheadK; j++) psi = matVec(uProbe, psi)
-    for (let j = 0; j < lookaheadK; j++) psi = matVec(uDag, psi)
-    const drift = vecDiffNorm(psi, psi0)
-    if (drift > maxRewindDrift) maxRewindDrift = drift
+    // Scope disclosure: action viability `isViableK` is a deterministic classical depth-k graph
+    // search over `Win_k(G_viable)`, paired directly at each candidate action with a live 6x6
+    // unitary counterfactual-probe rewind check `U_probe^k / (U_probe^dag)^k` whose diagonal phase
+    // encodes the candidate's outgoing expansion `v_out(nx, ny)`.
+    let tickDrift = 0
+    const runProbeRewind = (cx: number, cy: number): number => {
+      const vLocal = huskOutgoingExpansion(cx, cy)
+      const psi0: Complex[] = Array.from({ length: dim }, (_, i) =>
+        cMul(
+          cMake(1 / Math.sqrt(dim), 0),
+          cExpI(0.19 * (tick + 1) * (i + 1) + 0.11 * cx - 0.07 * cy + 0.05 * Math.max(-2, Math.min(2, vLocal))),
+        ),
+      )
+      let psi = psi0
+      for (let j = 0; j < lookaheadK; j++) psi = matVec(uProbe, psi)
+      for (let j = 0; j < lookaheadK; j++) psi = matVec(uDag, psi)
+      return vecDiffNorm(psi, psi0)
+    }
 
     // Surfer picks best viable action in Win_k(G_viable) minimizing distance to goal
     let bestAct = at(actions, 0)
@@ -1281,6 +1320,8 @@ export function runReversibleLookaheadSurfer(
       for (const act of actions) {
         const nx = sx + act.dx
         const ny = sy + act.dy
+        const dCand = runProbeRewind(nx, ny)
+        if (dCand > tickDrift) tickDrift = dCand
         if (!isViableK(nx, ny, lookaheadK)) continue
         const distGoal = Math.hypot(goalX - nx, goalY - ny)
         const vOutNext = huskOutgoingExpansion(nx, ny)
@@ -1292,7 +1333,10 @@ export function runReversibleLookaheadSurfer(
       }
       sx += bestAct.dx
       sy += bestAct.dy
+    } else {
+      tickDrift = runProbeRewind(sx, sy)
     }
+    if (tickDrift > maxRewindDrift) maxRewindDrift = tickDrift
 
     const vSurfer = huskOutgoingExpansion(sx, sy)
     if (vSurfer < minSurferVout) minSurferVout = vSurfer
@@ -1305,7 +1349,7 @@ export function runReversibleLookaheadSurfer(
       outgoingExpansionVout: vSurfer,
       viable: vSurfer >= 0,
       chosenAction: bestAct.name,
-      rewindDrift: drift,
+      rewindDrift: tickDrift,
     })
 
     // Lookahead-0 greedy negative control: walks straight toward goal ignoring horizon expansion!
@@ -1732,46 +1776,152 @@ export interface ThermodynamicCoolingReport {
 }
 
 /**
- * Coupler 2 (Tier A/B): Thermodynamic Wake-Sink Cooling and Husk Work Coupler.
- * Simulates unitary evolution of a 2-level coherent husk oscillator (signal + thermal mode)
- * driven by a periodic work cycle and coupled to either:
- *   (A) Active 18-cone cold bulk bath (fresh cold downward cones across B_0..B_2), OR
- *   (B) Sealed reflecting finite box negative control (same coupling, closed reflections).
- * Proves sustained coherence and positive extractable ergotropy/work under cold-cone venting
- * alongside exact global reversibility U^dag U = I and Delta S_global = 0 (< 1e-14).
+ * Coupler 2 (Tier A/B): Genuine Unitary Collision-Model Thermodynamic Wake-Sink Cooling Coupler.
+ * Evolves a 2-level husk quantum battery (`H_husk = |1><1|`) through three strictly unitary
+ * density-matrix steps per tick (zero ad-hoc heat injection, zero bath overwrites, zero
+ * disconnected check matrices):
+ *   1. Unitary waste-heat collision `U_swap(chi)` with a maximally mixed noise mode `I_2 / 2`.
+ *   2. Unitary cooling collision `U_swap(theta)` with either:
+ *      (A) a fresh, never-reused cold downward bulk-cone mode `rho_cone = diag(1 - p_c, p_c)`
+ *          drawn from the `18^D` cusp sink, OR
+ *      (B) one of 3 recycled modes in a sealed reflecting finite box (retaining back-reflected heat).
+ *   3. Exact unitary charging drive `R_y(phi)` and exact quantum ergotropy readout
+ *      `W(rho_husk) = Tr(H rho_husk) - Tr(H rho_passive) = rho_11 - lambda_min(rho_husk)`,
+ *      followed by unitary work extraction `R_y(-phi)`.
+ * Certifies `||U_swap^T U_swap - I_4||_F < 1e-14` and `|S(rho'_joint) - S(rho_joint)| < 1e-14`
+ * directly on the live evolved `4 x 4` joint state at every collision.
  */
 export function runThermodynamicCoolingCoupler(
   ticks = 32,
   corruptFreezeBath = false,
 ): ThermodynamicCoolingReport {
-  // Represent the global state via an exact unitary-evolved finite density spectrum (6x6) for
-  // global entropy invariance plus exact Gaussian-unitary covariance matrices (beam-splitter + drive)
-  // for the husk oscillator coupled to the 18-cone bath vs sealed 4-mode box.
-  const nBathOpen = 18 * 4
-  const nBathSealed = 3
+  type Mat2 = [[number, number], [number, number]]
 
-  // Mode occupations (average quanta n_i >= 0) and coherent amplitude alpha_0 of the husk oscillator:
-  // Ergotropy of a displaced thermal mode (alpha, n_th) with omega = 1 is E_erg = |alpha|^2 (coherent
-  // extractable work), while purity / coherence metric is C = 1 / (1 + 2 n_th) in (0, 1].
-  let nHuskOpen = 0.25
-  let alphaOpen = 1.0
-  const bathOpen = new Float64Array(nBathOpen).fill(0.015)
+  const tensor2x2 = (a: Mat2, b: Mat2): number[][] => {
+    const out: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        for (let k = 0; k < 2; k++) {
+          for (let l = 0; l < 2; l++) {
+            at(out, i * 2 + k)[j * 2 + l] = at(at(a, i), j) * at(at(b, k), l)
+          }
+        }
+      }
+    }
+    return out
+  }
 
-  let nHuskSealed = 0.25
-  let alphaSealed = 1.0
-  const bathSealed = new Float64Array(nBathSealed).fill(0.015)
+  const partialTraceSecond2x2 = (rho4: number[][]): Mat2 => [
+    [at(at(rho4, 0), 0) + at(at(rho4, 1), 1), at(at(rho4, 0), 2) + at(at(rho4, 1), 3)],
+    [at(at(rho4, 2), 0) + at(at(rho4, 3), 1), at(at(rho4, 2), 2) + at(at(rho4, 3), 3)],
+  ]
 
-  // Track exact 4x4 global unitary evolution for U^dag U = I and Delta S_global = 0 verification
-  const gWeights = [0.46, 0.28, 0.16, 0.10]
-  const sInit = shannonEntropy(gWeights)
-  let uGlob: number[][] = Array.from({ length: 4 }, (_, i) =>
-    Array.from({ length: 4 }, (_, j) => (i === j ? 1 : 0)),
-  )
+  const partialTraceFirst2x2 = (rho4: number[][]): Mat2 => [
+    [at(at(rho4, 0), 0) + at(at(rho4, 2), 2), at(at(rho4, 0), 1) + at(at(rho4, 2), 3)],
+    [at(at(rho4, 1), 0) + at(at(rho4, 3), 2), at(at(rho4, 1), 1) + at(at(rho4, 3), 3)],
+  ]
 
-  const thetaCouple = corruptFreezeBath ? 0.0 : 1.05 // beam-splitter swap angle into cold cone
-  const c2 = Math.cos(thetaCouple) ** 2
-  const s2 = Math.sin(thetaCouple) ** 2
-  const heatInjectPerWorkCycle = 0.18 // waste heat produced on husk per work stroke
+  const buildPartialSwap4 = (angle: number): number[][] => {
+    const c = Math.cos(angle)
+    const s = Math.sin(angle)
+    return [
+      [1, 0, 0, 0],
+      [0, c, -s, 0],
+      [0, s, c, 0],
+      [0, 0, 0, 1],
+    ]
+  }
+
+  const conjugate4 = (u: number[][], rho: number[][]): number[][] => {
+    const tmp: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        let sum = 0
+        for (let k = 0; k < 4; k++) sum += at(at(u, i), k) * at(at(rho, k), j)
+        at(tmp, i)[j] = sum
+      }
+    }
+    const out: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        let sum = 0
+        for (let k = 0; k < 4; k++) sum += at(at(tmp, i), k) * at(at(u, j), k)
+        at(out, i)[j] = sum
+      }
+    }
+    return out
+  }
+
+  const unitarityErr4 = (u: number[][]): number => {
+    let errSq = 0
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        let s = 0
+        for (let k = 0; k < 4; k++) s += at(at(u, k), i) * at(at(u, k), j)
+        const d = s - (i === j ? 1 : 0)
+        errSq += d * d
+      }
+    }
+    return Math.sqrt(errSq)
+  }
+
+  const applyRy2 = (rho: Mat2, phi: number): Mat2 => {
+    const c = Math.cos(0.5 * phi)
+    const s = Math.sin(0.5 * phi)
+    const u: Mat2 = [
+      [c, -s],
+      [s, c],
+    ]
+    const tmp: Mat2 = [
+      [u[0][0] * rho[0][0] + u[0][1] * rho[1][0], u[0][0] * rho[0][1] + u[0][1] * rho[1][1]],
+      [u[1][0] * rho[0][0] + u[1][1] * rho[1][0], u[1][0] * rho[0][1] + u[1][1] * rho[1][1]],
+    ]
+    return [
+      [tmp[0][0] * u[0][0] + tmp[0][1] * u[0][1], tmp[0][0] * u[1][0] + tmp[0][1] * u[1][1]],
+      [tmp[1][0] * u[0][0] + tmp[1][1] * u[0][1], tmp[1][0] * u[1][0] + tmp[1][1] * u[1][1]],
+    ]
+  }
+
+  const exactErgotropyAndBloch = (rho: Mat2): { ergotropy: number; blochRadius: number } => {
+    const evals = jacobiSymmetricEigenvalues([
+      [rho[0][0], rho[0][1]],
+      [rho[1][0], rho[1][1]],
+    ])
+    const lamMax = at(evals, 0)
+    const lamMin = at(evals, 1)
+    // Exact Allahverdyan-Balia-Nieuwenhuizen ergotropy for H = |1><1|:
+    // W(rho) = Tr(H rho) - Tr(H rho_passive) = rho_11 - lambda_min(rho) >= 0.
+    const ergotropy = Math.max(0, rho[1][1] - lamMin)
+    const blochRadius = Math.max(0, Math.min(1, lamMax - lamMin))
+    return { ergotropy, blochRadius }
+  }
+
+  const chiWaste = 0.75
+  const thetaCool = corruptFreezeBath ? 0.0 : 1.25
+  const phiDrive = 2.4
+  const uWaste = buildPartialSwap4(chiWaste)
+  const uCool = buildPartialSwap4(thetaCool)
+  const maxUnitarityErr = Math.max(unitarityErr4(uWaste), unitarityErr4(uCool))
+
+  const rhoWaste: Mat2 = [
+    [0.5, 0.0],
+    [0.0, 0.5],
+  ]
+  const pCold = 0.015
+  const makeFreshColdCone = (): Mat2 => [
+    [1.0 - pCold, 0.0],
+    [0.0, pCold],
+  ]
+
+  let rhoHuskOpen: Mat2 = [
+    [0.75, 0.0],
+    [0.0, 0.25],
+  ]
+  let rhoHuskSealed: Mat2 = [
+    [0.75, 0.0],
+    [0.0, 0.25],
+  ]
+  const bathSealed: Mat2[] = [makeFreshColdCone(), makeFreshColdCone(), makeFreshColdCone()]
 
   let sumCohOpen = 0
   let sumCohSealed = 0
@@ -1781,62 +1931,49 @@ export function runThermodynamicCoolingCoupler(
   const samples: CoolingTickSample[] = []
 
   for (let t = 0; t < ticks; t++) {
-    // 1. Husk performs work stroke (produces waste heat on husk thermal mode)
-    nHuskOpen += heatInjectPerWorkCycle
-    nHuskSealed += heatInjectPerWorkCycle
+    // 1. Unitary waste-heat collision with a fresh maximally mixed waste mode I_2 / 2
+    const jointWOpen = tensor2x2(rhoHuskOpen, rhoWaste)
+    const sWBefore = shannonEntropy(jacobiSymmetricEigenvalues(jointWOpen))
+    const jointWOpenAfter = conjugate4(uWaste, jointWOpen)
+    const sWAfter = shannonEntropy(jacobiSymmetricEigenvalues(jointWOpenAfter))
+    const driftW = Math.abs(sWAfter - sWBefore)
+    rhoHuskOpen = partialTraceSecond2x2(jointWOpenAfter)
 
-    // 2. Open 18-cone bulk bath: couples husk thermal mode to a fresh cold downward cone slot
-    //    (each cone's 18^D exponential sink provides fresh cold modes with zero echo return!)
-    const freshSlot = t % nBathOpen
-    const coldVal = 0.015 // fresh outward cusp shell enters at vacuum temperature
-    bathOpen[freshSlot] = coldVal
-    const nextHuskOpen = c2 * nHuskOpen + s2 * at(bathOpen, freshSlot)
-    const nextBathOpen = s2 * nHuskOpen + c2 * at(bathOpen, freshSlot)
-    nHuskOpen = nextHuskOpen
-    bathOpen[freshSlot] = nextBathOpen
-    // Coherent drive maintains alphaOpen inversely damped by thermal noise on husk
-    alphaOpen = 1.0 / (1.0 + 0.35 * nHuskOpen)
+    const jointWSealed = tensor2x2(rhoHuskSealed, rhoWaste)
+    const jointWSealedAfter = conjugate4(uWaste, jointWSealed)
+    rhoHuskSealed = partialTraceSecond2x2(jointWSealedAfter)
 
-    // 3. Sealed reflecting box: same unitary coupling, but finite 3-mode box traps & reflects waste!
-    const boxSlot = t % nBathSealed
-    const nextHuskSealed = c2 * nHuskSealed + s2 * at(bathSealed, boxSlot)
-    const nextBathSealed = s2 * nHuskSealed + c2 * at(bathSealed, boxSlot)
-    nHuskSealed = nextHuskSealed
-    bathSealed[boxSlot] = nextBathSealed
-    alphaSealed = 1.0 / (1.0 + 0.35 * nHuskSealed)
+    // 2A. Open 18-cone bulk bath: unitary collision with a FRESH, never-reused cold downward cone
+    const freshColdCone = makeFreshColdCone()
+    const jointCOpen = tensor2x2(rhoHuskOpen, freshColdCone)
+    const sCBefore = shannonEntropy(jacobiSymmetricEigenvalues(jointCOpen))
+    const jointCOpenAfter = conjugate4(uCool, jointCOpen)
+    const sCAfter = shannonEntropy(jacobiSymmetricEigenvalues(jointCOpenAfter))
+    const driftC = Math.abs(sCAfter - sCBefore)
+    rhoHuskOpen = partialTraceSecond2x2(jointCOpenAfter)
 
-    // 4. Exact global unitary step on 4-mode joint verifier (certifies U^dag U = I and Delta S_global = 0)
-    const p = t % 3
-    const q = p + 1
-    const c = Math.cos(thetaCouple)
-    const s = Math.sin(thetaCouple)
-    const nextU = uGlob.map(r => r.slice())
-    for (let col = 0; col < 4; col++) {
-      const vp = at(at(uGlob, p), col)
-      const vq = at(at(uGlob, q), col)
-      at(nextU, p)[col] = c * vp - s * vq
-      at(nextU, q)[col] = s * vp + c * vq
-    }
-    uGlob = nextU
+    // 2B. Sealed 3-mode reflecting box: identical unitary collision reusing finite 3-mode box slots
+    const boxSlot = t % bathSealed.length
+    const jointCSealed = tensor2x2(rhoHuskSealed, at(bathSealed, boxSlot))
+    const sSBefore = shannonEntropy(jacobiSymmetricEigenvalues(jointCSealed))
+    const jointCSealedAfter = conjugate4(uCool, jointCSealed)
+    const sSAfter = shannonEntropy(jacobiSymmetricEigenvalues(jointCSealedAfter))
+    const driftS = Math.abs(sSAfter - sSBefore)
+    rhoHuskSealed = partialTraceSecond2x2(jointCSealedAfter)
+    bathSealed[boxSlot] = partialTraceFirst2x2(jointCSealedAfter)
 
-    const rho: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
-    for (let i = 0; i < 4; i++) {
-      for (let j = 0; j < 4; j++) {
-        let sum = 0
-        for (let k = 0; k < 4; k++) {
-          sum += at(at(uGlob, i), k) * at(gWeights, k) * at(at(uGlob, j), k)
-        }
-        at(rho, i)[j] = sum
-      }
-    }
-    const sNow = shannonEntropy(jacobiSymmetricEigenvalues(rho))
-    const drift = Math.abs(sNow - sInit)
+    const drift = Math.max(driftW, driftC, driftS)
     if (drift > maxGlobalEntropyDrift) maxGlobalEntropyDrift = drift
 
-    const cohOpen = 1.0 / (1.0 + 2.0 * nHuskOpen)
-    const cohSealed = 1.0 / (1.0 + 2.0 * nHuskSealed)
-    const ergOpen = alphaOpen * alphaOpen * cohOpen
-    const ergSealed = alphaSealed * alphaSealed * cohSealed
+    // 3. Unitary charging stroke R_y(phiDrive) -> exact quantum ergotropy W(rho) = rho_11 - lambda_min
+    const chargedOpen = applyRy2(rhoHuskOpen, phiDrive)
+    const chargedSealed = applyRy2(rhoHuskSealed, phiDrive)
+    const { ergotropy: ergOpen, blochRadius: cohOpen } = exactErgotropyAndBloch(chargedOpen)
+    const { ergotropy: ergSealed, blochRadius: cohSealed } = exactErgotropyAndBloch(chargedSealed)
+
+    // 4. Unitary work extraction R_y(-phiDrive) returning the husk battery to its cooled state
+    rhoHuskOpen = applyRy2(chargedOpen, -phiDrive)
+    rhoHuskSealed = applyRy2(chargedSealed, -phiDrive)
 
     sumCohOpen += cohOpen
     sumCohSealed += cohSealed
@@ -1853,18 +1990,6 @@ export function runThermodynamicCoolingCoupler(
     })
   }
 
-  let uErrSq = 0
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      let s = 0
-      for (let k = 0; k < 4; k++) {
-        s += at(at(uGlob, k), i) * at(at(uGlob, k), j)
-      }
-      const d = s - (i === j ? 1 : 0)
-      uErrSq += d * d
-    }
-  }
-
   const last = at(samples, samples.length - 1)
   return {
     epistemicTier: 'Tier A/B',
@@ -1876,7 +2001,7 @@ export function runThermodynamicCoolingCoupler(
     cumulativeWorkOpen: cumWorkOpen,
     cumulativeWorkSealed: cumWorkSealed,
     workAdvantageRatio: cumWorkSealed > 1e-12 ? cumWorkOpen / cumWorkSealed : Number.POSITIVE_INFINITY,
-    maxUnitarityErr: Math.sqrt(uErrSq),
+    maxUnitarityErr,
     maxGlobalEntropyDrift,
     samples,
   }
@@ -2379,13 +2504,58 @@ export function runSynchronizerAndNoSignalingAudit(
   }
 
   // --- Audit C: Explicit Gisin-Polchinski Nonlinear State-Dependent Cheat Negative Control ---
-  // On 2-qubit Bell state |Phi^+> = (|00>+|11>)/sqrt(2):
-  //   If Alice measures Z, Bob holds ensemble {(1/2, |0>), (1/2, |1>)}; nonlinear selector V(|0>)=I, V(|1>)=X
-  //   collapses Bob's reduced state to rho_B(Z) = |0><0| = [[1,0],[0,0]].
-  //   If Alice measures X, Bob holds ensemble {(1/2, |+>), (1/2, |->)}; same selector leaves
-  //   rho_B(X) = (1/2)(|+><+| + |-><-|) = [[0.5,0],[0,0.5]].
-  //   Exact trace distance D(rho_B(Z), rho_B(X)) = 0.5 ||diag(0.5, -0.5)||_1 = 0.5!
-  const nonlinearCheatTraceDistance = 0.5 * (Math.abs(1.0 - 0.5) + Math.abs(0.0 - 0.5))
+  // Explicitly construct 2-qubit Bell state |Phi^+> = (|00> + |11>) / sqrt(2), project Alice's
+  // qubit in Z basis {|0>, |1>} vs X basis {|+>, |->}, apply the state-dependent nonlinear selector
+  // V(|phi>) (Pauli X when Bloch z < -0.5, identity otherwise) to each post-measurement pure branch
+  // of Bob, assemble Bob's reduced density matrices rho_B(Z) and rho_B(X), and compute their exact
+  // trace distance D(rho_B(Z), rho_B(X)) = (1/2) Tr |rho_B(Z) - rho_B(X)| from eigenvalues.
+  const invSqrt2 = 1 / Math.sqrt(2)
+  const psiBell: readonly Complex[] = [cMake(invSqrt2), cMake(0), cMake(0), cMake(invSqrt2)]
+  const projectAliceAndApplyNonlinear = (
+    aliceBasis: ReadonlyArray<readonly [Complex, Complex]>,
+  ): [[number, number], [number, number]] => {
+    const rhoB: [[number, number], [number, number]] = [
+      [0, 0],
+      [0, 0],
+    ]
+    for (const braA of aliceBasis) {
+      // Unnormalized Bob branch |phi_B> = (<braA| tensor I) |Phi^+>
+      const b0 = cAdd(cMul(cConj(braA[0]), at(psiBell, 0)), cMul(cConj(braA[1]), at(psiBell, 2)))
+      const b1 = cAdd(cMul(cConj(braA[0]), at(psiBell, 1)), cMul(cConj(braA[1]), at(psiBell, 3)))
+      const prob = cAbsSq(b0) + cAbsSq(b1)
+      if (prob < 1e-15) continue
+      const invN = 1 / Math.sqrt(prob)
+      let f0 = cMul(b0, cMake(invN))
+      let f1 = cMul(b1, cMake(invN))
+      // Nonlinear state-dependent selector V(|phi>): flip |1> -> |0> if Bloch z < -0.5
+      const blochZ = cAbsSq(f0) - cAbsSq(f1)
+      if (blochZ < -0.5) {
+        const tmp = f0
+        f0 = f1
+        f1 = tmp
+      }
+      rhoB[0][0] += prob * cAbsSq(f0)
+      rhoB[0][1] += prob * (f0.re * f1.re + f0.im * f1.im)
+      rhoB[1][0] += prob * (f1.re * f0.re + f1.im * f0.im)
+      rhoB[1][1] += prob * cAbsSq(f1)
+    }
+    return rhoB
+  }
+  const rhoBZ = projectAliceAndApplyNonlinear([
+    [cMake(1), cMake(0)],
+    [cMake(0), cMake(1)],
+  ])
+  const rhoBX = projectAliceAndApplyNonlinear([
+    [cMake(invSqrt2), cMake(invSqrt2)],
+    [cMake(invSqrt2), cMake(-invSqrt2)],
+  ])
+  const deltaRho = [
+    [rhoBZ[0][0] - rhoBX[0][0], rhoBZ[0][1] - rhoBX[0][1]],
+    [rhoBZ[1][0] - rhoBX[1][0], rhoBZ[1][1] - rhoBX[1][1]],
+  ]
+  const deltaEvals = jacobiSymmetricEigenvalues(deltaRho)
+  const nonlinearCheatTraceDistance =
+    0.5 * (Math.abs(at(deltaEvals, 0)) + Math.abs(at(deltaEvals, 1)))
 
   const zeroFtlSignalingCertified =
     outsideNorm < 1e-14 &&

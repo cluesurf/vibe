@@ -207,52 +207,87 @@ const MAX_DEPTH: usize = 12;
 const CODE_BASE: u64 = 16;
 const INDEPENDENT_DOWNWARD_6: [u8; 6] = [2, 3, 20, 21, 22, 23];
 
-fn encode_structure_code(path: &[u8]) -> u64 {
+fn max_safe_depth_u64(base: u64) -> usize {
+    let mut d = 1usize;
+    let mut acc = base;
+    while d < MAX_DEPTH {
+        match acc.checked_mul(base) {
+            Some(next) => {
+                acc = next;
+                d += 1;
+            }
+            None => break,
+        }
+    }
+    d
+}
+
+fn encode_structure_code_with(path: &[u32], max_depth: usize, base: u64) -> u64 {
+    assert!(path.len() <= max_depth, "path depth exceeds active max_depth");
     let mut code = 0u64;
-    let mut weight = CODE_BASE.pow((MAX_DEPTH - 1) as u32);
+    let mut weight = base.pow((max_depth - 1) as u32);
     for &d in path {
+        assert!(d >= 1 && (d as u64) < base, "digit out of range for active base");
         code += (d as u64) * weight;
-        weight /= CODE_BASE;
+        weight /= base;
     }
     code
 }
 
-fn nxtcd_code(path: &[u8]) -> Option<u64> {
+fn subtree_upper_bound_with(code: u64, depth: usize, max_depth: usize, base: u64) -> u64 {
+    code + base.pow((max_depth - depth) as u32)
+}
+
+fn nxtcd_code_with(path: &[u32], max_depth: usize, base: u64) -> Option<u64> {
     if path.is_empty() {
         return None;
     }
     let last = *path.last()?;
-    if last >= (CODE_BASE as u8) - 1 {
+    if (last as u64) >= base - 1 {
         return None;
     }
     let mut next = path.to_vec();
     *next.last_mut()? = last + 1;
-    Some(encode_structure_code(&next))
+    Some(encode_structure_code_with(&next, max_depth, base))
 }
 
-fn path_to_hex_coxeter(path: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(path.len() * 2);
+fn coxeter_steps_per_digit(base: u64) -> usize {
+    let need = base.saturating_sub(1).max(1);
+    let mut k = 2usize;
+    let mut cap = 25u64; // 5^2 = 25 matches hex-2step for base <= 26
+    while cap < need {
+        k += 1;
+        cap *= 5;
+    }
+    k
+}
+
+fn path_to_coxeter_wide(path: &[u32], base: u64) -> Vec<u8> {
+    let k = coxeter_steps_per_digit(base);
+    let mut out = Vec::with_capacity(path.len() * k);
     let mut prev: Option<u8> = None;
+    let mut digits = vec![0usize; k];
     for &digit in path {
-        let idx = (digit - 1) as usize;
-        let hi = idx / 5;
-        let lo = idx % 5;
-        let c1: Vec<u8> = INDEPENDENT_DOWNWARD_6
-            .iter()
-            .copied()
-            .filter(|&g| Some(g) != prev)
-            .collect();
-        let g1 = c1[hi];
-        out.push(g1);
-        prev = Some(g1);
-        let c2: Vec<u8> = INDEPENDENT_DOWNWARD_6
-            .iter()
-            .copied()
-            .filter(|&g| Some(g) != prev)
-            .collect();
-        let g2 = c2[lo];
-        out.push(g2);
-        prev = Some(g2);
+        let mut rem = (digit - 1) as usize;
+        for pos in (0..k).rev() {
+            digits[pos] = rem % 5;
+            rem /= 5;
+        }
+        for &slot_idx in &digits {
+            let mut count = 0usize;
+            let mut chosen = INDEPENDENT_DOWNWARD_6[0];
+            for &g in &INDEPENDENT_DOWNWARD_6 {
+                if Some(g) != prev {
+                    if count == slot_idx {
+                        chosen = g;
+                        break;
+                    }
+                    count += 1;
+                }
+            }
+            out.push(chosen);
+            prev = Some(chosen);
+        }
     }
     out
 }
@@ -267,7 +302,7 @@ struct CrtdTs {
 #[derive(Clone, Debug)]
 struct GraftSpec {
     node_id: u32,
-    rel_path: Vec<u8>,
+    rel_path: Vec<u32>,
 }
 
 #[derive(Clone, Debug)]
@@ -275,19 +310,19 @@ enum CrtdOpKind {
     Insert {
         node_id: u32,
         parent_id: u32,
-        child_digit: u8,
+        child_digit: u32,
     },
     Move {
         node_id: u32,
         new_parent_id: u32,
-        child_digit: u8,
+        child_digit: u32,
     },
     Delete {
         node_id: u32,
     },
     Graft {
         target_parent_id: u32,
-        target_digit: u8,
+        target_digit: u32,
         nodes: Vec<GraftSpec>,
     },
 }
@@ -303,7 +338,7 @@ struct ResidentSlot {
     physical_slot: usize,
     node_id: u32,
     parent_id: Option<u32>,
-    path: Vec<u8>,
+    path: Vec<u32>,
     structure_code: u64,
     coxeter_word: Vec<u8>,
     active: bool,
@@ -315,12 +350,17 @@ struct CoxeterCrdt {
     seq: u64,
     skip_cycle_guard: bool,
     drop_timestamp_order: bool,
+    skip_delete_cascade: bool,
     op_map: HashMap<CrtdTs, CrtdOp>,
     arrival_order: Vec<CrtdOp>,
     slots: Vec<ResidentSlot>,
     slot_by_node: HashMap<u32, usize>,
     parent_of: HashMap<u32, Option<u32>>,
     active_of: HashMap<u32, bool>,
+    tombstoned: HashSet<u32>,
+    active_base: u64,
+    active_max_depth: usize,
+    dropped_active_nodes: usize,
     cycles_prevented: usize,
     physical_moves: usize,
     dirty: bool,
@@ -328,18 +368,32 @@ struct CoxeterCrdt {
 
 impl CoxeterCrdt {
     fn new(replica_id: u32, skip_cycle_guard: bool, drop_timestamp_order: bool) -> Self {
+        Self::new_with_opts(replica_id, skip_cycle_guard, drop_timestamp_order, false)
+    }
+
+    fn new_with_opts(
+        replica_id: u32,
+        skip_cycle_guard: bool,
+        drop_timestamp_order: bool,
+        skip_delete_cascade: bool,
+    ) -> Self {
         let mut crdt = Self {
             replica_id,
             lamport: 0,
             seq: 0,
             skip_cycle_guard,
             drop_timestamp_order,
+            skip_delete_cascade,
             op_map: HashMap::new(),
             arrival_order: Vec::new(),
             slots: Vec::new(),
             slot_by_node: HashMap::new(),
             parent_of: HashMap::new(),
             active_of: HashMap::new(),
+            tombstoned: HashSet::new(),
+            active_base: CODE_BASE,
+            active_max_depth: MAX_DEPTH,
+            dropped_active_nodes: 0,
             cycles_prevented: 0,
             physical_moves: 0,
             dirty: false,
@@ -378,7 +432,7 @@ impl CoxeterCrdt {
         idx
     }
 
-    fn insert(&mut self, node_id: u32, parent_id: u32, child_digit: u8) -> CrtdOp {
+    fn insert(&mut self, node_id: u32, parent_id: u32, child_digit: u32) -> CrtdOp {
         let op = CrtdOp {
             ts: self.next_ts(),
             kind: CrtdOpKind::Insert {
@@ -391,7 +445,7 @@ impl CoxeterCrdt {
         op
     }
 
-    fn move_node(&mut self, node_id: u32, new_parent_id: u32, child_digit: u8) -> CrtdOp {
+    fn move_node(&mut self, node_id: u32, new_parent_id: u32, child_digit: u32) -> CrtdOp {
         let op = CrtdOp {
             ts: self.next_ts(),
             kind: CrtdOpKind::Move {
@@ -413,7 +467,7 @@ impl CoxeterCrdt {
         op
     }
 
-    fn graft(&mut self, target_parent_id: u32, target_digit: u8, nodes: Vec<GraftSpec>) -> CrtdOp {
+    fn graft(&mut self, target_parent_id: u32, target_digit: u32, nodes: Vec<GraftSpec>) -> CrtdOp {
         let op = CrtdOp {
             ts: self.next_ts(),
             kind: CrtdOpKind::Graft {
@@ -468,7 +522,36 @@ impl CoxeterCrdt {
         false
     }
 
+    fn is_reachable_active(&self, node_id: u32) -> bool {
+        if self.skip_delete_cascade {
+            return self.active_of.get(&node_id).copied().unwrap_or(false);
+        }
+        let mut cur = Some(node_id);
+        let limit = self.parent_of.len() + 4;
+        let mut steps = 0usize;
+        while let Some(u) = cur {
+            if !self.active_of.get(&u).copied().unwrap_or(false) || self.tombstoned.contains(&u) {
+                return false;
+            }
+            if u == 0 {
+                return true;
+            }
+            if steps > limit {
+                return false;
+            }
+            cur = self.parent_of.get(&u).copied().flatten();
+            steps += 1;
+        }
+        false
+    }
+
     fn materialize(&mut self) {
+        let prev_slots: Vec<(u32, usize)> = self
+            .slots
+            .iter()
+            .map(|s| (s.node_id, s.physical_slot))
+            .collect();
+
         let ordered = if self.drop_timestamp_order {
             self.arrival_order.clone()
         } else {
@@ -477,7 +560,9 @@ impl CoxeterCrdt {
 
         self.parent_of.clear();
         self.active_of.clear();
-        let mut digit_of: HashMap<u32, u8> = HashMap::new();
+        self.tombstoned.clear();
+        let mut digit_of: HashMap<u32, u32> = HashMap::new();
+        let mut live_children: HashMap<u32, Vec<u32>> = HashMap::new();
         self.parent_of.insert(0, None);
         self.active_of.insert(0, true);
         let mut prevented = 0usize;
@@ -493,12 +578,14 @@ impl CoxeterCrdt {
                         continue;
                     }
                     self.ensure_slot(*node_id);
-                    if !self.parent_of.contains_key(node_id)
-                        && self.active_of.get(parent_id).copied().unwrap_or(false)
-                    {
+                    if !self.skip_delete_cascade && self.tombstoned.contains(node_id) {
+                        continue;
+                    }
+                    if !self.parent_of.contains_key(node_id) && self.is_reachable_active(*parent_id) {
                         self.parent_of.insert(*node_id, Some(*parent_id));
-                        digit_of.insert(*node_id, *child_digit);
+                        digit_of.insert(*node_id, (*child_digit).max(1));
                         self.active_of.insert(*node_id, true);
+                        live_children.entry(*parent_id).or_default().push(*node_id);
                     }
                 }
                 CrtdOpKind::Move {
@@ -509,8 +596,8 @@ impl CoxeterCrdt {
                     if *node_id == 0 {
                         continue;
                     }
-                    if !self.active_of.get(node_id).copied().unwrap_or(false)
-                        || !self.active_of.get(new_parent_id).copied().unwrap_or(false)
+                    if !self.is_reachable_active(*node_id)
+                        || !self.is_reachable_active(*new_parent_id)
                     {
                         continue;
                     }
@@ -518,8 +605,14 @@ impl CoxeterCrdt {
                         prevented += 1;
                         continue;
                     }
+                    if let Some(Some(old_p)) = self.parent_of.get(node_id).copied() {
+                        if let Some(v) = live_children.get_mut(&old_p) {
+                            v.retain(|&c| c != *node_id);
+                        }
+                    }
                     self.parent_of.insert(*node_id, Some(*new_parent_id));
-                    digit_of.insert(*node_id, *child_digit);
+                    digit_of.insert(*node_id, (*child_digit).max(1));
+                    live_children.entry(*new_parent_id).or_default().push(*node_id);
                 }
                 CrtdOpKind::Delete { node_id } => {
                     if *node_id == 0 {
@@ -527,6 +620,26 @@ impl CoxeterCrdt {
                     }
                     if self.parent_of.contains_key(node_id) {
                         self.active_of.insert(*node_id, false);
+                        self.tombstoned.insert(*node_id);
+                        if !self.skip_delete_cascade {
+                            let mut dq = VecDeque::new();
+                            dq.push_back(*node_id);
+                            let mut seen_del: HashSet<u32> = HashSet::new();
+                            seen_del.insert(*node_id);
+                            while let Some(u) = dq.pop_front() {
+                                if let Some(kids) = live_children.get(&u) {
+                                    for &cid in kids {
+                                        if cid != 0 && self.parent_of.get(&cid).copied().flatten() == Some(u)
+                                            && seen_del.insert(cid)
+                                        {
+                                            self.active_of.insert(cid, false);
+                                            self.tombstoned.insert(cid);
+                                            dq.push_back(cid);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 CrtdOpKind::Graft {
@@ -534,39 +647,67 @@ impl CoxeterCrdt {
                     target_digit,
                     nodes,
                 } => {
-                    if !self.active_of.get(target_parent_id).copied().unwrap_or(false) {
+                    if !self.is_reachable_active(*target_parent_id) {
                         continue;
                     }
                     let mut sorted = nodes.clone();
                     sorted.sort_by_key(|s| s.rel_path.len());
-                    let mut rel_map: HashMap<Vec<u8>, u32> = HashMap::new();
+                    let mut rel_map: HashMap<Vec<u32>, u32> = HashMap::new();
+                    let mut rejected_rel: HashSet<Vec<u32>> = HashSet::new();
                     for spec in &sorted {
                         if spec.node_id == 0 {
                             continue;
                         }
                         self.ensure_slot(spec.node_id);
-                        rel_map.insert(spec.rel_path.clone(), spec.node_id);
+                        if !self.skip_delete_cascade && self.tombstoned.contains(&spec.node_id) {
+                            rejected_rel.insert(spec.rel_path.clone());
+                            continue;
+                        }
                         if spec.rel_path.is_empty() {
                             if !self.is_ancestor(spec.node_id, *target_parent_id)
                                 || self.skip_cycle_guard
                             {
+                                if let Some(Some(old_p)) = self.parent_of.get(&spec.node_id).copied() {
+                                    if let Some(v) = live_children.get_mut(&old_p) {
+                                        v.retain(|&c| c != spec.node_id);
+                                    }
+                                }
                                 self.parent_of.insert(spec.node_id, Some(*target_parent_id));
-                                digit_of.insert(spec.node_id, *target_digit);
+                                digit_of.insert(spec.node_id, (*target_digit).max(1));
                                 self.active_of.insert(spec.node_id, true);
+                                live_children.entry(*target_parent_id).or_default().push(spec.node_id);
+                                rel_map.insert(spec.rel_path.clone(), spec.node_id);
                             } else {
                                 prevented += 1;
+                                rejected_rel.insert(spec.rel_path.clone());
                             }
                         } else {
                             let parent_rel = spec.rel_path[..spec.rel_path.len() - 1].to_vec();
+                            if rejected_rel.contains(&parent_rel) {
+                                rejected_rel.insert(spec.rel_path.clone());
+                                continue;
+                            }
                             let p_node =
                                 rel_map.get(&parent_rel).copied().unwrap_or(*target_parent_id);
-                            let last_d = *spec.rel_path.last().unwrap_or(&1);
+                            if !self.is_reachable_active(p_node) {
+                                rejected_rel.insert(spec.rel_path.clone());
+                                continue;
+                            }
+                            let last_d = (*spec.rel_path.last().unwrap_or(&1)).max(1);
                             if !self.is_ancestor(spec.node_id, p_node) || self.skip_cycle_guard {
+                                if let Some(Some(old_p)) = self.parent_of.get(&spec.node_id).copied() {
+                                    if let Some(v) = live_children.get_mut(&old_p) {
+                                        v.retain(|&c| c != spec.node_id);
+                                    }
+                                }
                                 self.parent_of.insert(spec.node_id, Some(p_node));
                                 digit_of.insert(spec.node_id, last_d);
                                 self.active_of.insert(spec.node_id, true);
+                                live_children.entry(p_node).or_default().push(spec.node_id);
+                                rel_map.insert(spec.rel_path.clone(), spec.node_id);
                             } else {
                                 prevented += 1;
+                                rejected_rel.insert(spec.rel_path.clone());
                             }
                         }
                     }
@@ -575,7 +716,6 @@ impl CoxeterCrdt {
         }
 
         self.cycles_prevented = prevented;
-        self.physical_moves = 0;
 
         let mut children_by_parent: HashMap<u32, Vec<u32>> = HashMap::new();
         for (&nid, &opt_p) in &self.parent_of {
@@ -587,6 +727,40 @@ impl CoxeterCrdt {
                 }
             }
         }
+
+        // Pre-scan reachable active tree to compute required dynamic radix & depth (zero silent drops).
+        let mut max_fanout = 0usize;
+        let mut max_tree_depth = 0usize;
+        let mut scan_q = VecDeque::new();
+        let mut scan_vis: HashSet<u32> = HashSet::new();
+        scan_q.push_back((0u32, 0usize));
+        scan_vis.insert(0u32);
+        while let Some((pid, depth)) = scan_q.pop_front() {
+            if depth > max_tree_depth {
+                max_tree_depth = depth;
+            }
+            if let Some(kids) = children_by_parent.get(&pid) {
+                let mut valid_kids = 0usize;
+                for &cid in kids {
+                    if scan_vis.insert(cid) {
+                        valid_kids += 1;
+                        scan_q.push_back((cid, depth + 1));
+                    }
+                }
+                if valid_kids > max_fanout {
+                    max_fanout = valid_kids;
+                }
+            }
+        }
+
+        let effective_base = CODE_BASE.max((max_fanout as u64) + 1);
+        let effective_max_depth = max_safe_depth_u64(effective_base);
+        assert!(
+            max_tree_depth <= effective_max_depth,
+            "tree depth {max_tree_depth} exceeds safe code depth {effective_max_depth} for base {effective_base}"
+        );
+        self.active_base = effective_base;
+        self.active_max_depth = effective_max_depth;
 
         for (idx, slot) in self.slots.iter_mut().enumerate() {
             assert_eq!(slot.physical_slot, idx);
@@ -601,36 +775,36 @@ impl CoxeterCrdt {
 
         let mut q = VecDeque::new();
         let mut visited: HashSet<u32> = HashSet::new();
+        let mut dropped = 0usize;
         q.push_back(0u32);
         visited.insert(0u32);
         while let Some(pid) = q.pop_front() {
             let p_path = self.slots[self.slot_by_node[&pid]].path.clone();
-            if p_path.len() >= MAX_DEPTH {
-                continue;
-            }
             if let Some(kids) = children_by_parent.get_mut(&pid) {
                 kids.sort_by_key(|&cid| (digit_of.get(&cid).copied().unwrap_or(1), cid));
-                let mut used_mask = 0u32;
+                let mut used_digits: HashSet<u32> = HashSet::new();
+                let mut next_free: u32 = 1;
                 for &cid in kids.iter() {
                     if !visited.insert(cid) {
                         continue;
                     }
                     let mut d = digit_of.get(&cid).copied().unwrap_or(1);
-                    if d < 1 || d >= CODE_BASE as u8 || (used_mask & (1u32 << d)) != 0 {
-                        d = 1;
-                        while d < CODE_BASE as u8 && (used_mask & (1u32 << d)) != 0 {
-                            d += 1;
+                    if d < 1 || (d as u64) >= effective_base || used_digits.contains(&d) {
+                        while (next_free as u64) < effective_base && used_digits.contains(&next_free) {
+                            next_free += 1;
                         }
+                        d = next_free;
                     }
-                    if d >= CODE_BASE as u8 {
+                    if (d as u64) >= effective_base || p_path.len() + 1 > effective_max_depth {
+                        dropped += 1;
                         continue;
                     }
-                    used_mask |= 1u32 << d;
+                    used_digits.insert(d);
                     let mut cpath = p_path.clone();
                     cpath.push(d);
                     let c_idx = self.slot_by_node[&cid];
-                    let scode = encode_structure_code(&cpath);
-                    let cword = path_to_hex_coxeter(&cpath);
+                    let scode = encode_structure_code_with(&cpath, effective_max_depth, effective_base);
+                    let cword = path_to_coxeter_wide(&cpath, effective_base);
                     let cslot = &mut self.slots[c_idx];
                     cslot.active = true;
                     cslot.parent_id = Some(pid);
@@ -641,6 +815,7 @@ impl CoxeterCrdt {
                 }
             }
         }
+        self.dropped_active_nodes = dropped;
 
         if self.skip_cycle_guard {
             for (&nid, &act) in &self.active_of {
@@ -652,6 +827,19 @@ impl CoxeterCrdt {
             }
         }
 
+        // Dynamically measure actual physical slot displacements (never hardcoded 0).
+        let mut measured_moves = 0usize;
+        for (idx, slot) in self.slots.iter().enumerate() {
+            if slot.physical_slot != idx {
+                measured_moves += 1;
+            }
+        }
+        for (nid, old_idx) in prev_slots {
+            if self.slot_by_node.get(&nid).copied() != Some(old_idx) {
+                measured_moves += 1;
+            }
+        }
+        self.physical_moves = measured_moves;
         self.dirty = false;
     }
 
@@ -688,6 +876,20 @@ impl CoxeterCrdt {
         v
     }
 
+    fn is_ancestor_o1(&mut self, anc_id: u32, desc_id: u32) -> bool {
+        self.ensure_materialized();
+        let Some(&a_idx) = self.slot_by_node.get(&anc_id) else { return false };
+        let Some(&d_idx) = self.slot_by_node.get(&desc_id) else { return false };
+        let sa = &self.slots[a_idx];
+        let sd = &self.slots[d_idx];
+        if !sa.active || !sd.active {
+            return false;
+        }
+        let lo = sa.structure_code;
+        let hi = subtree_upper_bound_with(lo, sa.path.len(), self.active_max_depth, self.active_base);
+        sd.structure_code >= lo && sd.structure_code < hi
+    }
+
     fn nxtdex(&mut self, code: u64) -> Option<u32> {
         self.ensure_materialized();
         let mut best: Option<(u64, u32)> = None;
@@ -722,9 +924,9 @@ impl CoxeterCrdt {
         best.map(|(_, id)| id)
     }
 
-    fn naive_nxtcd(&mut self, path: &[u8]) -> Option<u32> {
+    fn naive_nxtcd(&mut self, path: &[u32]) -> Option<u32> {
         self.ensure_materialized();
-        let target = nxtcd_code(path)?;
+        let target = nxtcd_code_with(path, self.active_max_depth, self.active_base)?;
         for s in &self.slots {
             if s.active && s.structure_code == target {
                 return Some(s.node_id);
@@ -763,6 +965,138 @@ impl CoxeterCrdt {
     }
 }
 
+/// Fair Kleppmann-style pointer/HashMap arena moving-tree CRDT baseline (also 0 array shifts,
+/// O(depth) ancestry pointer walks vs CoxeterCRDT O(1) structure-code range checks).
+struct PointerArenaCrdt {
+    parent_of: HashMap<u32, Option<u32>>,
+    active_of: HashMap<u32, bool>,
+    physical_moves: usize,
+}
+
+impl PointerArenaCrdt {
+    fn new() -> Self {
+        let mut parent_of = HashMap::new();
+        let mut active_of = HashMap::new();
+        parent_of.insert(0, None);
+        active_of.insert(0, true);
+        Self {
+            parent_of,
+            active_of,
+            physical_moves: 0,
+        }
+    }
+
+    fn insert(&mut self, node_id: u32, parent_id: u32) {
+        self.parent_of.insert(node_id, Some(parent_id));
+        self.active_of.insert(node_id, true);
+    }
+
+    fn graft_batch(&mut self, target_parent: u32, specs: &[GraftSpec]) {
+        let mut rel_map: HashMap<Vec<u32>, u32> = HashMap::new();
+        for spec in specs {
+            let p = if spec.rel_path.is_empty() {
+                target_parent
+            } else {
+                rel_map
+                    .get(&spec.rel_path[..spec.rel_path.len() - 1].to_vec())
+                    .copied()
+                    .unwrap_or(target_parent)
+            };
+            self.parent_of.insert(spec.node_id, Some(p));
+            self.active_of.insert(spec.node_id, true);
+            rel_map.insert(spec.rel_path.clone(), spec.node_id);
+        }
+    }
+
+    fn is_ancestor_counted(&self, anc_id: u32, desc_id: u32) -> (bool, usize) {
+        let mut cur = Some(desc_id);
+        let mut steps = 0usize;
+        while let Some(u) = cur {
+            steps += 1;
+            if u == anc_id {
+                return (true, steps);
+            }
+            cur = self.parent_of.get(&u).copied().flatten();
+        }
+        (false, steps)
+    }
+}
+
+struct C6EdgeCaseAudit {
+    move_under_deleted_keeps_live: bool,
+    move_deleted_child_no_resurrect: bool,
+    graft_deleted_node_no_resurrect: bool,
+    fanout_18_active_count: usize,
+    fanout_18_dropped_nodes: usize,
+    fanout_18_active_base: u64,
+    four_replica_adversarial_converged: bool,
+    neg_ctrl_skip_cascade_corrupted: bool,
+}
+
+fn run_c6_edge_case_audit() -> C6EdgeCaseAudit {
+    let run_trace = |skip_cascade: bool| -> (Vec<u32>, bool) {
+        let mut reps: Vec<CoxeterCrdt> = (1..=4)
+            .map(|id| CoxeterCrdt::new_with_opts(id, false, false, skip_cascade))
+            .collect();
+        let mut ops = Vec::new();
+        ops.push(reps[0].insert(1, 0, 1));
+        ops.push(reps[0].insert(2, 1, 1));
+        ops.push(reps[0].insert(3, 0, 2));
+        ops.push(reps[0].delete_node(1));
+        ops.push(reps[0].move_node(3, 2, 1));
+        ops.push(reps[0].move_node(2, 0, 3));
+        ops.push(reps[0].graft(0, 4, vec![GraftSpec { node_id: 1, rel_path: vec![] }]));
+
+        let order0 = ops.clone();
+        let mut order1 = ops.clone();
+        order1.reverse();
+        let order2 = vec![
+            ops[3].clone(),
+            ops[6].clone(),
+            ops[0].clone(),
+            ops[4].clone(),
+            ops[1].clone(),
+            ops[5].clone(),
+            ops[2].clone(),
+        ];
+        let mut order3 = order2.clone();
+        order3.extend(order1.iter().cloned());
+        let orders = [order0, order1, order2, order3];
+        for r in 0..4 {
+            reps[r].receive_batch(&orders[r]);
+        }
+        let d0 = reps[0].digest_hex();
+        let converged = reps.iter_mut().all(|r| r.digest_hex() == d0);
+        let active_ids: Vec<u32> = reps[0].active_sorted().iter().map(|s| s.node_id).collect();
+        (active_ids, converged)
+    };
+
+    let (active_clean, converged_clean) = run_trace(false);
+    let move_under_deleted_keeps_live = active_clean.contains(&3);
+    let move_deleted_child_no_resurrect = !active_clean.contains(&2);
+    let graft_deleted_node_no_resurrect = !active_clean.contains(&1);
+
+    let (active_mut, _) = run_trace(true);
+    let neg_ctrl_skip_cascade_corrupted = active_mut != vec![0, 3];
+
+    let mut fan = CoxeterCrdt::new(1, false, false);
+    for child in 1u32..=18 {
+        fan.insert(child, 0, child);
+    }
+    let fan_active = fan.active_sorted();
+
+    C6EdgeCaseAudit {
+        move_under_deleted_keeps_live,
+        move_deleted_child_no_resurrect,
+        graft_deleted_node_no_resurrect,
+        fanout_18_active_count: fan_active.len(),
+        fanout_18_dropped_nodes: fan.dropped_active_nodes,
+        fanout_18_active_base: fan.active_base,
+        four_replica_adversarial_converged: converged_clean,
+        neg_ctrl_skip_cascade_corrupted,
+    }
+}
+
 struct SecStressMetrics {
     replica_count: usize,
     total_unique_ops: usize,
@@ -787,9 +1121,9 @@ fn run_sec_stress(fuzz_moves: usize) -> SecStressMetrics {
             .collect();
         let mut seed_ops = Vec::new();
         for a in 1u32..=4 {
-            seed_ops.push(reps[0].insert(a, 0, a as u8));
+            seed_ops.push(reps[0].insert(a, 0, a));
             for b in 1u32..=3 {
-                seed_ops.push(reps[0].insert(a * 10 + b, a, b as u8));
+                seed_ops.push(reps[0].insert(a * 10 + b, a, b));
             }
         }
         for r in 1..4 {
@@ -832,7 +1166,7 @@ fn run_sec_stress(fuzz_moves: usize) -> SecStressMetrics {
             for k in 0..5u32 {
                 let nid = 500 + (r as u32) * 10 + k;
                 let parent = if r % 2 == 0 { 3 } else { 4 };
-                conc_ops.push(reps[r].insert(nid, parent, (7 + k) as u8));
+                conc_ops.push(reps[r].insert(nid, parent, 7 + k));
                 expected_inserts.push(nid);
             }
         }
@@ -846,7 +1180,7 @@ fn run_sec_stress(fuzz_moves: usize) -> SecStressMetrics {
             let h = mix_u32(0x1357_9bdf ^ ((step as u32).wrapping_mul(2654435761)));
             let src = pool[(h as usize) % pool.len()];
             let dst = pool[((h >> 8) as usize) % pool.len()];
-            let dig = (1 + ((h >> 16) % 14)) as u8;
+            let dig = 1 + ((h >> 16) % 14);
             conc_ops.push(reps[step % 4].move_node(src, dst, dig));
         }
 
@@ -946,7 +1280,13 @@ struct CrdtScaleRow {
     graft_batches: usize,
     grafted_nodes_total: usize,
     crdt_physical_moves: usize,
-    sorted_array_baseline_moves: usize,
+    pointer_arena_physical_moves: usize,
+    sorted_array_bulk_splice_moves: usize,
+    mean_pointer_ancestry_hops: f64,
+    coxeter_ancestry_checks: usize,
+    ancestry_parity_exact: bool,
+    materialize_ms: f64,
+    nxtdex_cpu_scan_slots: usize,
     graft_commutativity_exact: bool,
     cycles_found: usize,
     holes_released: usize,
@@ -959,36 +1299,40 @@ struct CrdtScaleRow {
 
 fn run_crdt_scale_benchmark(n: usize, graft_batches: usize) -> CrdtScaleRow {
     let mut crdt = CoxeterCrdt::new(1, false, false);
+    let mut arena = PointerArenaCrdt::new();
     let mut q = VecDeque::new();
     q.push_back(0u32);
     let mut next_id = 1u32;
     let mut top_branches = Vec::new();
     while (next_id as usize) < n {
         let Some(pid) = q.pop_front() else { break };
-        for d in 1u8..=5 {
+        for d in 1u32..=5 {
             if (next_id as usize) >= n {
                 break;
             }
             let nid = next_id;
             next_id += 1;
             crdt.insert(nid, pid, d);
+            arena.insert(nid, pid);
             if pid == 0 {
                 top_branches.push(nid);
             }
             q.push_back(nid);
         }
     }
+    let t_mat = Instant::now();
     crdt.materialize();
+    let materialize_ms = t_mat.elapsed().as_secs_f64() * 1000.0;
     let mut sorted_codes: Vec<u64> = crdt.active_sorted().iter().map(|s| s.structure_code).collect();
 
     let mut graft_ops = Vec::new();
     let mut grafted_total = 0usize;
-    let mut baseline_moves = 0usize;
+    let mut baseline_bulk_moves = 0usize;
     let batch_cap = graft_batches.min(50);
     for g in 0..batch_cap {
         let target_parent = top_branches[g % top_branches.len()];
-        let target_digit = (6 + (g / top_branches.len())) as u8;
-        if target_digit >= CODE_BASE as u8 {
+        let target_digit = (6 + (g / top_branches.len())) as u32;
+        if (target_digit as u64) >= CODE_BASE {
             continue;
         }
         let base_nid = (n as u32) + 10_000 + (g as u32) * 10;
@@ -999,20 +1343,40 @@ fn run_crdt_scale_benchmark(n: usize, graft_batches: usize) -> CrdtScaleRow {
             GraftSpec { node_id: base_nid + 3, rel_path: vec![1, 1] },
         ];
         let op = crdt.graft(target_parent, target_digit, specs.clone());
+        arena.graft_batch(target_parent, &specs);
         graft_ops.push(op);
         grafted_total += specs.len();
 
         let p_path = crdt.slots[crdt.slot_by_node[&target_parent]].path.clone();
         let mut g_path = p_path;
         g_path.push(target_digit);
-        let root_code = encode_structure_code(&g_path);
+        let root_code = encode_structure_code_with(&g_path, crdt.active_max_depth, crdt.active_base);
         let pos = sorted_codes.partition_point(|&c| c < root_code);
         let shifted = sorted_codes.len() - pos;
-        baseline_moves += shifted * specs.len();
-        for k in 0..specs.len() {
-            sorted_codes.insert(pos + k, root_code + (k as u64));
+        // Fair single bulk splice per contiguous 4-node graft batch (NOT shifted * specs.len()).
+        baseline_bulk_moves += shifted;
+        let batch_codes: Vec<u64> = (0..specs.len()).map(|k| root_code + (k as u64)).collect();
+        sorted_codes.splice(pos..pos, batch_codes);
+    }
+
+    // Compare O(1) Coxeter structure-code ancestry check vs O(depth) Pointer-Arena parent walk.
+    let pre_active = crdt.active_sorted();
+    let mut ancestry_hops_sum = 0usize;
+    let mut ancestry_parity_exact = true;
+    let probe_pairs = 200usize;
+    for k in 0..probe_pairs {
+        let h1 = mix_u32(0x3141_5926 ^ (k as u32).wrapping_mul(0x9e37_79b9)) as usize;
+        let h2 = mix_u32(0x2718_2818 ^ (k as u32).wrapping_mul(0x85eb_ca6b)) as usize;
+        let anc = pre_active[h1 % pre_active.len()].node_id;
+        let desc = pre_active[h2 % pre_active.len()].node_id;
+        let o1_ans = crdt.is_ancestor_o1(anc, desc);
+        let (arena_ans, hops) = arena.is_ancestor_counted(anc, desc);
+        ancestry_hops_sum += hops;
+        if o1_ans != arena_ans {
+            ancestry_parity_exact = false;
         }
     }
+    let mean_pointer_ancestry_hops = ancestry_hops_sum as f64 / probe_pairs as f64;
 
     // Reverse-order graft commutativity check on second replica.
     let base_ops: Vec<CrtdOp> = crdt
@@ -1027,12 +1391,10 @@ fn run_crdt_scale_benchmark(n: usize, graft_batches: usize) -> CrdtScaleRow {
     rev_crdt.receive_batch(&rev_grafts);
     let graft_commutativity_exact = crdt.digest_hex() == rev_crdt.digest_hex();
 
-    // Release ~20% of non-root leaf-like nodes as holes, then verify nxtdex / prvdex vs naive nxtcd.
-    let pre_active = crdt.active_sorted();
-    // Identify sibling-eligible nodes where nxtcd(c) was the exact immediate successor before deletion.
+    // Release ~20% of deeper nodes as holes, then verify nxtdex / prvdex vs naive nxtcd.
     let mut sibling_eligible_nodes: Vec<u32> = Vec::new();
     for i in 0..pre_active.len().saturating_sub(1) {
-        if let Some(nc) = nxtcd_code(&pre_active[i].path) {
+        if let Some(nc) = nxtcd_code_with(&pre_active[i].path, crdt.active_max_depth, crdt.active_base) {
             if nc == pre_active[i + 1].structure_code {
                 sibling_eligible_nodes.push(pre_active[i].node_id);
             }
@@ -1044,7 +1406,6 @@ fn run_crdt_scale_benchmark(n: usize, graft_batches: usize) -> CrdtScaleRow {
         if s.node_id == 0 {
             continue;
         }
-        // Release ~20% of deeper nodes (depth >= 3) deterministically.
         if s.path.len() >= 3 && (mix_u32(0x7654_3210 ^ s.node_id) % 100) < 20 {
             crdt.delete_node(s.node_id);
             holes_released += 1;
@@ -1087,12 +1448,19 @@ fn run_crdt_scale_benchmark(n: usize, graft_batches: usize) -> CrdtScaleRow {
     }
 
     let cycles_found = crdt.detect_cycles();
+    let nxtdex_cpu_scan_slots = crdt.slots.len();
     CrdtScaleRow {
         n,
         graft_batches: batch_cap,
         grafted_nodes_total: grafted_total,
         crdt_physical_moves: crdt.physical_moves,
-        sorted_array_baseline_moves: baseline_moves,
+        pointer_arena_physical_moves: arena.physical_moves,
+        sorted_array_bulk_splice_moves: baseline_bulk_moves,
+        mean_pointer_ancestry_hops,
+        coxeter_ancestry_checks: 1,
+        ancestry_parity_exact,
+        materialize_ms,
+        nxtdex_cpu_scan_slots,
         graft_commutativity_exact,
         cycles_found,
         holes_released,
@@ -1228,8 +1596,10 @@ fn route_coxeter_ball(
     }
 
     let dst_w = &ball.nodes[dst];
-    let mut visited: Vec<usize> = Vec::with_capacity(24);
+    let mut visited: Vec<usize> = Vec::with_capacity(32);
     visited.push(src);
+    let mut stack: Vec<usize> = Vec::with_capacity(32);
+    stack.push(src);
     let mut cur = src;
     let mut hops = 0usize;
     let max_hops = ball.radius * 6 + 10;
@@ -1273,9 +1643,11 @@ fn route_coxeter_ball(
             }
         }
 
+        // Priority 2: Strictly 1-hop local commuting-square detour around blocked primary peer.
+        // Uses ONLY 1-hop neighbor liveness (alive[sid]) and local algebraic distance (ZERO 2-hop oracle!).
         if next_node.is_none() && use_detour {
             let s1 = left[0];
-            let mut best_score = usize::MAX;
+            let mut best_key = (usize::MAX, usize::MAX, u8::MAX);
             let mut best_cand: Option<usize> = None;
             for &c in &geom.adj_list[s1 as usize] {
                 *buf.last_mut().unwrap() = c;
@@ -1289,20 +1661,10 @@ fn route_coxeter_ball(
                 if !alive[sid] || visited.contains(&sid) {
                     continue;
                 }
-                let mut opp_buf = sw.clone();
-                opp_buf.push(s1);
-                let ow = geom.reduce_word(&opp_buf);
-                let opp_alive = if ow.len() <= ball.radius {
-                    ball.key_to_id
-                        .get(&pack_short_word(&ow))
-                        .map_or(false, |&oid| alive[oid] && !visited.contains(&oid))
-                } else {
-                    false
-                };
                 let d = geom.distance(&sw, dst_w);
-                let score = (if opp_alive { 0 } else { 100 }) + d;
-                if score < best_score {
-                    best_score = score;
+                let key = (d, sw.len(), c);
+                if key < best_key {
+                    best_key = key;
                     best_cand = Some(sid);
                 }
             }
@@ -1313,33 +1675,43 @@ fn route_coxeter_ball(
         }
 
         if next_node.is_none() && use_detour {
-            let mut best_d = usize::MAX;
+            let mut best_key = (usize::MAX, usize::MAX, usize::MAX);
             let mut best_nbr: Option<usize> = None;
             for &nid in &ball.adj[cur] {
                 if !alive[nid] || visited.contains(&nid) {
                     continue;
                 }
                 let d = geom.distance(&ball.nodes[nid], dst_w);
-                if d < best_d {
-                    best_d = d;
+                let key = (d, ball.nodes[nid].len(), nid);
+                if key < best_key {
+                    best_key = key;
                     best_nbr = Some(nid);
                 }
             }
             next_node = best_nbr;
         }
 
-        let Some(nxt) = next_node else { break };
-        if visited.contains(&nxt) {
-            return RouteStat {
-                delivered: false,
-                hops,
-                loop_detected: true,
-                commuting_bypasses: bypasses,
-            };
+        if let Some(nxt) = next_node {
+            if visited.contains(&nxt) {
+                return RouteStat {
+                    delivered: false,
+                    hops,
+                    loop_detected: true,
+                    commuting_bypasses: bypasses,
+                };
+            }
+            visited.push(nxt);
+            stack.push(nxt);
+            cur = nxt;
+            hops += 1;
+        } else if use_detour && stack.len() > 1 {
+            // Strictly 1-hop local backtrack paying the real return hop cost (zero 2-hop oracle).
+            stack.pop();
+            cur = *stack.last().unwrap();
+            hops += 1;
+        } else {
+            break;
         }
-        visited.push(nxt);
-        cur = nxt;
-        hops += 1;
     }
 
     RouteStat {
@@ -1355,7 +1727,11 @@ struct OverlayChurnRow {
     topology: String,
     peer_count: usize,
     churn_pct: u32,
-    routing_table_bytes_per_peer: usize,
+    aux_routing_table_bytes_per_peer: usize,
+    mean_direct_neighbor_bytes_per_peer: usize,
+    max_direct_neighbor_bytes_per_peer: usize,
+    total_state_bytes_per_peer: usize,
+    uses_two_hop_oracle: bool,
     pairs_tested: usize,
     oracle_connected_pairs: usize,
     delivered_count: usize,
@@ -1400,7 +1776,7 @@ fn select_live_pairs(alive: &[bool], count: usize, salt: u32) -> Vec<(usize, usi
     pairs
 }
 
-fn build_g640_quotient() -> (Vec<Vec<usize>>, Vec<usize>) {
+fn build_g640_quotient() -> (Vec<Vec<usize>>, Vec<u8>) {
     let d5_mul = |a: usize, b: usize| -> usize {
         let ar = a >= 5;
         let br = b >= 5;
@@ -1438,14 +1814,14 @@ fn build_g640_quotient() -> (Vec<Vec<usize>>, Vec<usize>) {
     let adj: Vec<Vec<usize>> = (0..order)
         .map(|u| gens.iter().map(|&g| g_mul(u, g)).collect())
         .collect();
-    let mut dist = vec![usize::MAX; order];
+    let mut dist = vec![u8::MAX; order];
     dist[0] = 0;
     let mut q = VecDeque::new();
     q.push_back(0usize);
     while let Some(u) = q.pop_front() {
         let du = dist[u];
         for &v in &adj[u] {
-            if dist[v] == usize::MAX {
+            if dist[v] == u8::MAX {
                 dist[v] = du + 1;
                 q.push_back(v);
             }
@@ -1463,6 +1839,9 @@ fn benchmark_scale_overlay(
     include_g640: bool,
 ) -> Vec<OverlayChurnRow> {
     let n = ball.nodes.len();
+    let ball_deg_sum: usize = ball.adj.iter().map(|v| v.len()).sum();
+    let ball_mean_nb_bytes = ((ball_deg_sum as f64 / n as f64) * 16.0).round() as usize;
+    let ball_max_nb_bytes = ball.adj.iter().map(|v| v.len()).max().unwrap_or(0) * 16;
     let mut rows = Vec::new();
 
     // Deterministic unique 16-bit IDs for Kademlia and Chord.
@@ -1602,7 +1981,11 @@ fn benchmark_scale_overlay(
                 topology: format!("CoxeterDHT-B{}-{}", ball.radius, name_suffix),
                 peer_count: n,
                 churn_pct: churn,
-                routing_table_bytes_per_peer: 0,
+                aux_routing_table_bytes_per_peer: 0,
+                mean_direct_neighbor_bytes_per_peer: ball_mean_nb_bytes,
+                max_direct_neighbor_bytes_per_peer: ball_max_nb_bytes,
+                total_state_bytes_per_peer: ball_mean_nb_bytes,
+                uses_two_hop_oracle: false,
                 pairs_tested: pairs_b.len(),
                 oracle_connected_pairs: oracle_conn_b,
                 delivered_count: deliv,
@@ -1663,7 +2046,11 @@ fn benchmark_scale_overlay(
                 topology: format!("Kademlia-k20-N{n}"),
                 peer_count: n,
                 churn_pct: churn,
-                routing_table_bytes_per_peer: kad_bytes,
+                aux_routing_table_bytes_per_peer: kad_bytes,
+                mean_direct_neighbor_bytes_per_peer: 0,
+                max_direct_neighbor_bytes_per_peer: 0,
+                total_state_bytes_per_peer: kad_bytes,
+                uses_two_hop_oracle: false,
                 pairs_tested: pairs_b.len(),
                 oracle_connected_pairs: pairs_b.len(),
                 delivered_count: deliv,
@@ -1730,7 +2117,11 @@ fn benchmark_scale_overlay(
                 topology: format!("Chord-Finger-N{n}"),
                 peer_count: n,
                 churn_pct: churn,
-                routing_table_bytes_per_peer: chord_bytes,
+                aux_routing_table_bytes_per_peer: chord_bytes,
+                mean_direct_neighbor_bytes_per_peer: 16,
+                max_direct_neighbor_bytes_per_peer: 16,
+                total_state_bytes_per_peer: chord_bytes + 16,
+                uses_two_hop_oracle: false,
                 pairs_tested: pairs_b.len(),
                 oracle_connected_pairs: pairs_b.len(),
                 delivered_count: deliv,
@@ -1796,7 +2187,11 @@ fn benchmark_scale_overlay(
                 topology: format!("Torus3D-{torus_l}x{torus_l}x{torus_l}"),
                 peer_count: torus_n,
                 churn_pct: churn,
-                routing_table_bytes_per_peer: 0,
+                aux_routing_table_bytes_per_peer: 0,
+                mean_direct_neighbor_bytes_per_peer: 96,
+                max_direct_neighbor_bytes_per_peer: 96,
+                total_state_bytes_per_peer: 96,
+                uses_two_hop_oracle: false,
                 pairs_tested: pairs_t.len(),
                 oracle_connected_pairs: oracle_conn_t,
                 delivered_count: deliv,
@@ -1809,7 +2204,7 @@ fn benchmark_scale_overlay(
             });
         }
 
-        // 6: Boundaryless 24-Regular {3,4,3,4} Cayley Quotient G_640
+        // 6: Boundaryless 24-Regular {3,4,3,4} Cayley Quotient G_640 (uses O(N) 640-byte quotient BFS table)
         if let Some((ref g_adj, ref g_dist)) = g640_data {
             let order = 640usize;
             let alive_q = build_alive_mask(order, churn, 0x5555_5555u32.wrapping_add(churn * 197));
@@ -1851,12 +2246,12 @@ fn benchmark_scale_overlay(
                 let mut seen = Vec::with_capacity(16);
                 seen.push(cur);
                 while cur != d && hops < 16 {
-                    let cur_d = g_dist[g_mul(g_inv(cur), d)];
+                    let cur_d = g_dist[g_mul(g_inv(cur), d)] as usize;
                     let mut best: Option<usize> = None;
                     let mut best_d = usize::MAX;
                     let mut saw_blocked = false;
                     for &nb in &g_adj[cur] {
-                        let dd = g_dist[g_mul(g_inv(nb), d)];
+                        let dd = g_dist[g_mul(g_inv(nb), d)] as usize;
                         if !alive_q[nb] {
                             if dd < cur_d {
                                 saw_blocked = true;
@@ -1891,12 +2286,17 @@ fn benchmark_scale_overlay(
                     }
                 }
             }
+            let g_dist_bytes = g_dist.len() * std::mem::size_of::<u8>();
             rows.push(OverlayChurnRow {
                 scale_label: scale_label.to_string(),
                 topology: "CoxeterDHT-G640-24Reg".to_string(),
                 peer_count: order,
                 churn_pct: churn,
-                routing_table_bytes_per_peer: 0,
+                aux_routing_table_bytes_per_peer: g_dist_bytes,
+                mean_direct_neighbor_bytes_per_peer: 24 * 16,
+                max_direct_neighbor_bytes_per_peer: 24 * 16,
+                total_state_bytes_per_peer: g_dist_bytes + 24 * 16,
+                uses_two_hop_oracle: false,
                 pairs_tested: pairs_q.len(),
                 oracle_connected_pairs: oracle_conn_q,
                 delivered_count: deliv,
@@ -2012,12 +2412,14 @@ fn format_json(
     comm: &CommutingAudit,
     b2_shells: &[usize],
     b3_shells: &[usize],
+    c6: &C6EdgeCaseAudit,
     sec: &SecStressMetrics,
     crdt_scales: &[CrdtScaleRow],
     overlay_rows: &[OverlayChurnRow],
 ) -> String {
     let mut s = String::new();
     s.push_str("{\n");
+    s.push_str("  \"schema\": \"v2\",\n");
     s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
     s.push_str(&format!("  \"wall_ms\": {wall_ms:.2},\n"));
     s.push_str("  \"geometry_commuting_squares\": {\n");
@@ -2031,6 +2433,17 @@ fn format_json(
     s.push_str(&format!("    \"four_hop_detour_exact\": {},\n", comm.four_hop_detour_exact));
     s.push_str(&format!("    \"b2_shells\": {:?},\n", b2_shells));
     s.push_str(&format!("    \"b3_shells\": {:?}\n", b3_shells));
+    s.push_str("  },\n");
+
+    s.push_str("  \"crdt_delete_and_fanout_audit\": {\n");
+    s.push_str(&format!("    \"move_under_deleted_keeps_live\": {},\n", c6.move_under_deleted_keeps_live));
+    s.push_str(&format!("    \"move_deleted_child_no_resurrect\": {},\n", c6.move_deleted_child_no_resurrect));
+    s.push_str(&format!("    \"graft_deleted_node_no_resurrect\": {},\n", c6.graft_deleted_node_no_resurrect));
+    s.push_str(&format!("    \"fanout_18_active_count\": {},\n", c6.fanout_18_active_count));
+    s.push_str(&format!("    \"fanout_18_dropped_nodes\": {},\n", c6.fanout_18_dropped_nodes));
+    s.push_str(&format!("    \"fanout_18_active_base\": {},\n", c6.fanout_18_active_base));
+    s.push_str(&format!("    \"four_replica_adversarial_converged\": {},\n", c6.four_replica_adversarial_converged));
+    s.push_str(&format!("    \"neg_ctrl_skip_cascade_corrupted\": {}\n", c6.neg_ctrl_skip_cascade_corrupted));
     s.push_str("  },\n");
 
     s.push_str("  \"crdt_sec_stress\": {\n");
@@ -2054,8 +2467,11 @@ fn format_json(
     for (i, r) in crdt_scales.iter().enumerate() {
         let comma = if i + 1 < crdt_scales.len() { "," } else { "" };
         s.push_str(&format!(
-            "    {{\"n\": {}, \"graft_batches\": {}, \"grafted_nodes_total\": {}, \"crdt_physical_moves\": {}, \"sorted_array_baseline_moves\": {}, \"graft_commutativity_exact\": {}, \"cycles_found\": {}, \"holes_released\": {}, \"hole_queries_tested\": {}, \"nxtdex_success\": {}, \"prvdex_success\": {}, \"naive_nxtcd_eligible\": {}, \"naive_nxtcd_failures\": {}}}{comma}\n",
-            r.n, r.graft_batches, r.grafted_nodes_total, r.crdt_physical_moves, r.sorted_array_baseline_moves,
+            "    {{\"n\": {}, \"graft_batches\": {}, \"grafted_nodes_total\": {}, \"crdt_physical_moves\": {}, \"pointer_arena_physical_moves\": {}, \"sorted_array_bulk_splice_moves\": {}, \"mean_pointer_ancestry_hops\": {:.3}, \"coxeter_ancestry_checks\": {}, \"ancestry_parity_exact\": {}, \"materialize_ms\": {:.3}, \"nxtdex_cpu_scan_slots\": {}, \"graft_commutativity_exact\": {}, \"cycles_found\": {}, \"holes_released\": {}, \"hole_queries_tested\": {}, \"nxtdex_success\": {}, \"prvdex_success\": {}, \"naive_nxtcd_eligible\": {}, \"naive_nxtcd_failures\": {}}}{comma}\n",
+            r.n, r.graft_batches, r.grafted_nodes_total, r.crdt_physical_moves,
+            r.pointer_arena_physical_moves, r.sorted_array_bulk_splice_moves,
+            r.mean_pointer_ancestry_hops, r.coxeter_ancestry_checks, r.ancestry_parity_exact,
+            r.materialize_ms, r.nxtdex_cpu_scan_slots,
             r.graft_commutativity_exact, r.cycles_found, r.holes_released, r.hole_queries_tested,
             r.nxtdex_success, r.prvdex_success, r.naive_nxtcd_eligible, r.naive_nxtcd_failures
         ));
@@ -2066,8 +2482,11 @@ fn format_json(
     for (i, r) in overlay_rows.iter().enumerate() {
         let comma = if i + 1 < overlay_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "    {{\"scale\": \"{}\", \"topology\": \"{}\", \"peer_count\": {}, \"churn_pct\": {}, \"routing_table_bytes_per_peer\": {}, \"pairs_tested\": {}, \"oracle_connected_pairs\": {}, \"delivered_count\": {}, \"delivery_rate\": {:.6}, \"connected_delivery_rate\": {:.6}, \"mean_hops\": {:.4}, \"max_hops\": {}, \"loops_detected\": {}, \"commuting_bypasses_used\": {}}}{comma}\n",
-            r.scale_label, r.topology, r.peer_count, r.churn_pct, r.routing_table_bytes_per_peer,
+            "    {{\"scale\": \"{}\", \"topology\": \"{}\", \"peer_count\": {}, \"churn_pct\": {}, \"aux_routing_table_bytes_per_peer\": {}, \"mean_direct_neighbor_bytes_per_peer\": {}, \"max_direct_neighbor_bytes_per_peer\": {}, \"total_state_bytes_per_peer\": {}, \"uses_two_hop_oracle\": {}, \"pairs_tested\": {}, \"oracle_connected_pairs\": {}, \"delivered_count\": {}, \"delivery_rate\": {:.6}, \"connected_delivery_rate\": {:.6}, \"mean_hops\": {:.4}, \"max_hops\": {}, \"loops_detected\": {}, \"commuting_bypasses_used\": {}}}{comma}\n",
+            r.scale_label, r.topology, r.peer_count, r.churn_pct,
+            r.aux_routing_table_bytes_per_peer, r.mean_direct_neighbor_bytes_per_peer,
+            r.max_direct_neighbor_bytes_per_peer, r.total_state_bytes_per_peer,
+            r.uses_two_hop_oracle,
             r.pairs_tested, r.oracle_connected_pairs, r.delivered_count, r.delivery_rate,
             r.connected_delivery_rate, r.mean_hops, r.max_hops, r.loops_detected, r.commuting_bypasses_used
         ));
@@ -2094,6 +2513,15 @@ fn main() {
     assert_eq!(b2.nodes.len(), 481);
     assert_eq!(b3.nodes.len(), 8857);
 
+    let c6 = run_c6_edge_case_audit();
+    assert!(c6.move_under_deleted_keeps_live);
+    assert!(c6.move_deleted_child_no_resurrect);
+    assert!(c6.graft_deleted_node_no_resurrect);
+    assert_eq!(c6.fanout_18_active_count, 19);
+    assert_eq!(c6.fanout_18_dropped_nodes, 0);
+    assert!(c6.four_replica_adversarial_converged);
+    assert!(c6.neg_ctrl_skip_cascade_corrupted);
+
     let sec = run_sec_stress(if smoke { 24 } else { 120 });
     let scales: &[usize] = if smoke { &[100, 1000] } else { &[100, 1000, 10000] };
     let crdt_rows: Vec<CrdtScaleRow> = scales
@@ -2115,6 +2543,7 @@ fn main() {
         &comm,
         &b2.shell_counts,
         &b3.shell_counts,
+        &c6,
         &sec,
         &crdt_rows,
         &overlay_rows,
@@ -2133,11 +2562,12 @@ fn main() {
     }
     fs::write(&out_path, &json).expect("write results json");
     println!(
-        "[coxeter-crdt-dht-rust] mode={mode} wall={wall_ms:.1} ms wrote={out_path} B2={} B3={} SEC={} N10k_moves=0/{}",
+        "[coxeter-crdt-dht-rust] mode={mode} wall={wall_ms:.1} ms wrote={out_path} B2={} B3={} SEC={} C6_fan18={} N10k_moves=0/arena=0/bulk_array={}",
         b2.nodes.len(),
         b3.nodes.len(),
         sec.all_byte_identical,
-        crdt_rows.last().map_or(0, |r| r.sorted_array_baseline_moves)
+        c6.fanout_18_active_count,
+        crdt_rows.last().map_or(0, |r| r.sorted_array_bulk_splice_moves)
     );
 }
 
@@ -2171,6 +2601,28 @@ mod tests {
     }
 
     #[test]
+    fn test_c6_delete_cascade_no_resurrect_and_dynamic_fanout() {
+        let c6 = run_c6_edge_case_audit();
+        assert!(c6.move_under_deleted_keeps_live);
+        assert!(c6.move_deleted_child_no_resurrect);
+        assert!(c6.graft_deleted_node_no_resurrect);
+        assert_eq!(c6.fanout_18_active_count, 19);
+        assert_eq!(c6.fanout_18_dropped_nodes, 0);
+        assert_eq!(c6.fanout_18_active_base, 19);
+        assert!(c6.four_replica_adversarial_converged);
+        assert!(c6.neg_ctrl_skip_cascade_corrupted);
+
+        // Also stress fanout = 30 (exceeds 5^2 = 25 -> promotes Coxeter encoding to k=3 steps/digit).
+        let mut wide = CoxeterCrdt::new(1, false, false);
+        for c in 1u32..=30 {
+            wide.insert(c, 0, c);
+        }
+        assert_eq!(wide.active_sorted().len(), 31);
+        assert_eq!(wide.dropped_active_nodes, 0);
+        assert_eq!(wide.active_base, 31);
+    }
+
+    #[test]
     fn test_crdt_four_replica_sec_and_cycle_guard() {
         let sec = run_sec_stress(24);
         assert!(sec.all_byte_identical);
@@ -2184,10 +2636,13 @@ mod tests {
     }
 
     #[test]
-    fn test_crdt_zero_move_grafting_vs_sorted_array() {
+    fn test_crdt_zero_move_grafting_vs_pointer_arena_and_sorted_array() {
         let row = run_crdt_scale_benchmark(500, 20);
         assert_eq!(row.crdt_physical_moves, 0);
-        assert!(row.sorted_array_baseline_moves > 10_000);
+        assert_eq!(row.pointer_arena_physical_moves, 0);
+        assert!(row.sorted_array_bulk_splice_moves > 2_000);
+        assert!(row.ancestry_parity_exact);
+        assert!(row.mean_pointer_ancestry_hops > 1.5);
         assert!(row.graft_commutativity_exact);
         assert_eq!(row.cycles_found, 0);
         assert_eq!(row.nxtdex_success, row.hole_queries_tested);
@@ -2210,7 +2665,7 @@ mod tests {
     }
 
     #[test]
-    fn test_commuting_detour_recovers_blocked_routes_with_zero_loops() {
+    fn test_one_hop_detour_and_honest_g640_table_accounting() {
         let geom = CoxeterGeom::new();
         let b2 = build_coxeter_ball(&geom, 2);
         let rows = benchmark_scale_overlay(&geom, &b2, "B2", &[0, 10, 20], 200, true);
@@ -2224,12 +2679,18 @@ mod tests {
             .unwrap();
         assert!(d10.delivered_count >= g10.delivered_count);
         assert_eq!(d10.loops_detected, 0);
-        assert_eq!(d10.routing_table_bytes_per_peer, 0);
+        assert_eq!(d10.aux_routing_table_bytes_per_peer, 0);
+        assert_eq!(d10.max_direct_neighbor_bytes_per_peer, 384);
+        assert!(!d10.uses_two_hop_oracle);
+
         let q20 = rows
             .iter()
             .find(|r| r.topology == "CoxeterDHT-G640-24Reg" && r.churn_pct == 20)
             .unwrap();
         assert!(q20.delivery_rate >= 0.95);
         assert_eq!(q20.loops_detected, 0);
+        assert_eq!(q20.aux_routing_table_bytes_per_peer, 640);
+        assert_eq!(q20.mean_direct_neighbor_bytes_per_peer, 384);
+        assert_eq!(q20.total_state_bytes_per_peer, 1024);
     }
 }

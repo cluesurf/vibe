@@ -215,9 +215,16 @@ fn main() {
         );
     }
     println!(
-        "  Page curve (N=8 unitary vs Hawking): peak S_rad={:.4} at beat {}, final S_rad={:.2e} vs S_Hawking={:.4}, max_schmidt_gap={:.2e}",
+        "  Page curve (N=8 Hayward remnant): peak S_rad={:.4} at beat {}, final S_rad={:.4} (= S_BH={:.4}, n_rem={:.3}) vs S_Hawking={:.4} (purity={:.4}), max_schmidt_gap={:.2e}",
         page_curve.peak_s_rad, page_curve.peak_beat, page_curve.final_s_rad_unitary,
-        page_curve.final_s_hawking_traceout, page_curve.max_schmidt_gap
+        page_curve.final_s_bh_remnant, page_curve.final_n_bh_remnant_qubits,
+        page_curve.final_s_hawking_traceout, page_curve.final_hawking_purity, page_curve.max_schmidt_gap
+    );
+    println!(
+        "  Page curve (N=8 stylized M->0 benchmark): peak S_rad={:.4} at beat {}, final S_rad={:.2e} vs S_Hawking={:.4} (purity={:.6})",
+        page_curve.complete_evap_peak_s_rad, page_curve.complete_evap_peak_beat,
+        page_curve.complete_evap_final_s_rad_unitary, page_curve.complete_evap_final_s_hawking_traceout,
+        page_curve.complete_evap_final_hawking_purity
     );
     println!("  Hayden-Preskill Petz recovery (Old BH vs Young BH vs Non-Unitary):");
     for st in &petz_recovery.steps {
@@ -228,10 +235,11 @@ fn main() {
         );
     }
     println!(
-        "  Curved-overlap Spin(10) m_0 scan: r_lich(m_0=1.0)={:.6}, bare_repulsive={}, SM_repulsive={}, 220H_win={:?}, 307H_win={:?}",
-        spin10_audit.m0_eq_1_r_lich, spin10_audit.m0_eq_1_bare_fermion_repulsive,
-        spin10_audit.m0_eq_1_sm_repulsive, spin10_audit.spin10_220h_positive_m0_window,
-        spin10_audit.spin10_307h_positive_m0_window
+        "  Curved-overlap Spin(10) m_0 scan (w_Weyl = -2 + 3*r_lich): r_lich(1.0)={:.6}, w_Weyl(1.0)={:.6}, N0_min(1.0)={:.2}, 220H_rep_all={}, 307H_rep_all={}, 220H_win={:?}, 307H_win={:?}, 472H_win={:?}",
+        spin10_audit.m0_eq_1_r_lich, spin10_audit.m0_eq_1_w_weyl, spin10_audit.m0_eq_1_spin10_n0_min,
+        spin10_audit.spin10_220h_repulsive_everywhere, spin10_audit.spin10_307h_repulsive_everywhere,
+        spin10_audit.spin10_220h_positive_m0_window, spin10_audit.spin10_307h_positive_m0_window,
+        spin10_audit.spin10_472h_positive_m0_window
     );
 
     // =============================================================================================
@@ -595,21 +603,31 @@ fn main() {
     // Page curve JSON
     js.push_str("    \"page_curve\": {\n");
     js.push_str(&format!("      \"n_total_qubits\": {},\n", page_curve.n_total_qubits));
+    js.push_str(&format!("      \"remnant_area_fraction\": {},\n", fmt_f64(page_curve.remnant_area_fraction)));
+    js.push_str(&format!("      \"final_n_bh_remnant_qubits\": {},\n", fmt_f64(page_curve.final_n_bh_remnant_qubits)));
     js.push_str(&format!("      \"peak_beat\": {},\n", page_curve.peak_beat));
     js.push_str(&format!("      \"peak_s_rad\": {},\n", fmt_f64(page_curve.peak_s_rad)));
     js.push_str(&format!("      \"final_s_rad_unitary\": {},\n", fmt_f64(page_curve.final_s_rad_unitary)));
+    js.push_str(&format!("      \"final_s_bh_remnant\": {},\n", fmt_f64(page_curve.final_s_bh_remnant)));
     js.push_str(&format!("      \"final_s_hawking_traceout\": {},\n", fmt_f64(page_curve.final_s_hawking_traceout)));
+    js.push_str(&format!("      \"final_hawking_purity\": {},\n", fmt_f64(page_curve.final_hawking_purity)));
     js.push_str(&format!("      \"max_purity_err\": {},\n", fmt_f64(page_curve.max_purity_err)));
     js.push_str(&format!("      \"max_schmidt_gap\": {},\n", fmt_f64(page_curve.max_schmidt_gap)));
     js.push_str(&format!("      \"all_subadditivity_ok\": {},\n", page_curve.all_subadditivity_ok));
     js.push_str(&format!("      \"turnover_verified\": {},\n", page_curve.turnover_verified));
+    js.push_str(&format!("      \"complete_evap_peak_beat\": {},\n", page_curve.complete_evap_peak_beat));
+    js.push_str(&format!("      \"complete_evap_peak_s_rad\": {},\n", fmt_f64(page_curve.complete_evap_peak_s_rad)));
+    js.push_str(&format!("      \"complete_evap_final_s_rad_unitary\": {},\n", fmt_f64(page_curve.complete_evap_final_s_rad_unitary)));
+    js.push_str(&format!("      \"complete_evap_final_s_hawking_traceout\": {},\n", fmt_f64(page_curve.complete_evap_final_s_hawking_traceout)));
+    js.push_str(&format!("      \"complete_evap_final_hawking_purity\": {},\n", fmt_f64(page_curve.complete_evap_final_hawking_purity)));
+    js.push_str(&format!("      \"complete_evap_turnover_verified\": {},\n", page_curve.complete_evap_turnover_verified));
     js.push_str("      \"samples\": [\n");
     for (si, s) in page_curve.samples.iter().enumerate() {
         js.push_str(&format!(
-            "        {{\"beat\": {}, \"u\": {}, \"m_dyn\": {}, \"r_out\": {}, \"n_rad_eff\": {}, \"n_bh_eff\": {}, \"s_rad_unitary\": {}, \"s_bh_unitary\": {}, \"s_page_bound\": {}, \"s_hawking_traceout\": {}, \"global_purity\": {}, \"subadditivity_ok\": {}}}{}\n",
+            "        {{\"beat\": {}, \"u\": {}, \"m_dyn\": {}, \"r_out\": {}, \"n_rad_eff\": {}, \"n_bh_eff\": {}, \"s_rad_unitary\": {}, \"s_bh_unitary\": {}, \"s_page_bound\": {}, \"s_hawking_traceout\": {}, \"hawking_purity\": {}, \"global_purity\": {}, \"subadditivity_ok\": {}}}{}\n",
             s.beat, fmt_f64(s.u), fmt_f64(s.m_dyn), fmt_f64(s.r_out),
             fmt_f64(s.n_rad_eff), fmt_f64(s.n_bh_eff), fmt_f64(s.s_rad_unitary), fmt_f64(s.s_bh_unitary),
-            fmt_f64(s.s_page_bound), fmt_f64(s.s_hawking_traceout), fmt_f64(s.global_purity),
+            fmt_f64(s.s_page_bound), fmt_f64(s.s_hawking_traceout), fmt_f64(s.hawking_purity), fmt_f64(s.global_purity),
             s.subadditivity_ok,
             if si + 1 < page_curve.samples.len() { "," } else { "" }
         ));
@@ -632,24 +650,33 @@ fn main() {
     }
     js.push_str("      ]\n    },\n");
 
-    // Curved-overlap Spin(10) m_0 scan JSON
+    // Curved-overlap Spin(10) m_0 scan JSON (w_Weyl = -2 + 3 * r_lich)
+    let fmt_opt_win = |w: Option<[f64; 2]>| match w {
+        None => "null".to_string(),
+        Some([lo, hi]) => format!("[{}, {}]", fmt_f64(lo), fmt_f64(hi)),
+    };
     js.push_str("    \"curved_overlap_spin10_audit\": {\n");
     js.push_str(&format!("      \"i0_coord\": {},\n", fmt_f64(spin10_audit.i0_coord)));
     js.push_str(&format!("      \"max_fd_err\": {},\n", fmt_f64(spin10_audit.max_fd_err)));
     js.push_str(&format!("      \"m0_eq_1_r_lich\": {},\n", fmt_f64(spin10_audit.m0_eq_1_r_lich)));
+    js.push_str(&format!("      \"m0_eq_1_w_weyl\": {},\n", fmt_f64(spin10_audit.m0_eq_1_w_weyl)));
+    js.push_str(&format!("      \"m0_eq_1_spin10_n0_min\": {},\n", fmt_f64(spin10_audit.m0_eq_1_spin10_n0_min)));
     js.push_str(&format!("      \"m0_eq_1_bare_fermion_repulsive\": {},\n", spin10_audit.m0_eq_1_bare_fermion_repulsive));
     js.push_str(&format!("      \"m0_eq_1_sm_repulsive\": {},\n", spin10_audit.m0_eq_1_sm_repulsive));
-    js.push_str(&format!("      \"spin10_220h_positive_m0_window\": [{}, {}],\n", fmt_f64(spin10_audit.spin10_220h_positive_m0_window[0]), fmt_f64(spin10_audit.spin10_220h_positive_m0_window[1])));
-    js.push_str(&format!("      \"spin10_307h_positive_m0_window\": [{}, {}],\n", fmt_f64(spin10_audit.spin10_307h_positive_m0_window[0]), fmt_f64(spin10_audit.spin10_307h_positive_m0_window[1])));
-    js.push_str(&format!("      \"spin10_472h_positive_m0_window\": [{}, {}],\n", fmt_f64(spin10_audit.spin10_472h_positive_m0_window[0]), fmt_f64(spin10_audit.spin10_472h_positive_m0_window[1])));
+    js.push_str(&format!("      \"spin10_220h_repulsive_everywhere\": {},\n", spin10_audit.spin10_220h_repulsive_everywhere));
+    js.push_str(&format!("      \"spin10_307h_repulsive_everywhere\": {},\n", spin10_audit.spin10_307h_repulsive_everywhere));
+    js.push_str(&format!("      \"spin10_220h_positive_m0_window\": {},\n", fmt_opt_win(spin10_audit.spin10_220h_positive_m0_window)));
+    js.push_str(&format!("      \"spin10_307h_positive_m0_window\": {},\n", fmt_opt_win(spin10_audit.spin10_307h_positive_m0_window)));
+    js.push_str(&format!("      \"spin10_472h_positive_m0_window\": {},\n", fmt_opt_win(spin10_audit.spin10_472h_positive_m0_window)));
     js.push_str("      \"m0_scan\": [\n");
     for (mi, row) in spin10_audit.m0_scan.iter().enumerate() {
         js.push_str(&format!(
-            "        {{\"m0\": {}, \"r_lich_ov\": {}, \"neff_bare_fermion_16\": {}, \"neff_bare_fermion_48\": {}, \"neff_sm_plus_3nur\": {}, \"neff_spin10_10h\": {}, \"neff_spin10_220h\": {}, \"neff_spin10_307h\": {}, \"neff_spin10_472h\": {}}}{}\n",
-            fmt_f64(row.m0), fmt_f64(row.r_lich_ov), fmt_f64(row.neff_bare_fermion_16),
-            fmt_f64(row.neff_bare_fermion_48), fmt_f64(row.neff_sm_plus_3nur),
-            fmt_f64(row.neff_spin10_10h), fmt_f64(row.neff_spin10_220h),
-            fmt_f64(row.neff_spin10_307h), fmt_f64(row.neff_spin10_472h),
+            "        {{\"m0\": {}, \"r_lich_ov\": {}, \"w_weyl\": {}, \"spin10_n0_min\": {}, \"neff_bare_fermion_16\": {}, \"neff_bare_fermion_48\": {}, \"neff_sm_plus_3nur\": {}, \"neff_spin10_10h\": {}, \"neff_spin10_220h\": {}, \"neff_spin10_307h\": {}, \"neff_spin10_472h\": {}}}{}\n",
+            fmt_f64(row.m0), fmt_f64(row.r_lich_ov), fmt_f64(row.w_weyl), fmt_f64(row.spin10_n0_min),
+            fmt_f64(row.neff_bare_fermion_16), fmt_f64(row.neff_bare_fermion_48),
+            fmt_f64(row.neff_sm_plus_3nur), fmt_f64(row.neff_spin10_10h),
+            fmt_f64(row.neff_spin10_220h), fmt_f64(row.neff_spin10_307h),
+            fmt_f64(row.neff_spin10_472h),
             if mi + 1 < spin10_audit.m0_scan.len() { "," } else { "" }
         ));
     }
@@ -724,7 +751,9 @@ fn main() {
     js.push_str("  \"open_boundaries\": {\n");
     js.push_str("    \"full_continuum_4d_nonperturbative_quantum_gravity_proved\": false,\n");
     js.push_str("    \"microscopic_horizon_evaporation_from_unmodified_bare_U_proved\": false,\n");
+    js.push_str("    \"full_curved_background_overlap_a1_geometric_weight_computed\": false,\n");
     js.push_str("    \"bare_fermion_or_minimal_higgs_curved_overlap_g_ind_positive\": false,\n");
+    js.push_str("    \"spin10_220h_or_307h_positive_under_full_weyl_weight\": false,\n");
     js.push_str("    \"asymptotic_power_law_distance_family_n_to_infinity_proved\": false,\n");
     js.push_str("    \"infinite_volume_single_shot_threshold_theorem_proved\": false\n");
     js.push_str("  }\n");
@@ -780,6 +809,10 @@ mod tests {
         let r_hyp = run_closed_loop_backreacting_bath("B2", "b2", &b2, &gens.opp, &coin, true, 3.0, 1.0, 1.05, 0.8, 40);
         let pc = run_coupled_unitary_page_curve(&r_hyp);
         assert!(pc.turnover_verified);
+        assert!(pc.complete_evap_turnover_verified);
+        assert!(pc.final_s_rad_unitary > 0.05 && (pc.final_s_rad_unitary - pc.final_s_bh_remnant).abs() < 1e-11);
+        assert!(pc.complete_evap_final_s_rad_unitary < 1e-9);
+        assert!((pc.complete_evap_final_hawking_purity - (1.0 / 256.0)).abs() < 1e-12);
         assert!(pc.max_purity_err < 1e-12);
         assert!(pc.max_schmidt_gap < 1e-11);
         assert!(pc.all_subadditivity_ok);
@@ -797,10 +830,16 @@ mod tests {
         let audit = run_curved_overlap_spin10_m0_audit(true);
         assert!(audit.max_fd_err < 1e-8);
         assert!(audit.m0_eq_1_r_lich < -0.45 && audit.m0_eq_1_r_lich > -0.49);
+        assert!((audit.m0_eq_1_w_weyl - (-2.0 + 3.0 * audit.m0_eq_1_r_lich)).abs() < 1e-12);
+        assert!(audit.m0_eq_1_spin10_n0_min > 340.0);
         assert!(audit.m0_eq_1_bare_fermion_repulsive);
         assert!(audit.m0_eq_1_sm_repulsive);
-        assert!(audit.spin10_307h_positive_m0_window[0] <= 0.251);
-        assert!(audit.spin10_307h_positive_m0_window[1] >= 1.499);
+        assert!(audit.spin10_220h_repulsive_everywhere);
+        assert!(audit.spin10_307h_repulsive_everywhere);
+        assert!(audit.spin10_220h_positive_m0_window.is_none());
+        assert!(audit.spin10_307h_positive_m0_window.is_none());
+        let w472 = audit.spin10_472h_positive_m0_window.expect("472_H positive under w_geom=-2");
+        assert!(w472[0] <= 0.251 && w472[1] >= 1.499);
     }
 
     #[test]

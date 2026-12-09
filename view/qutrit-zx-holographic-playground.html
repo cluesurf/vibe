@@ -147,19 +147,19 @@
     <header>
       <div>
         <h1>Qutrit ZX Optimizer and 24-Cell Holographic Erasure Sandbox</h1>
-        <p class="sub">Exact Z[zeta_9][1/6] qutrit ZX T3-count optimization paired with live GF(3) symplectic erasure recovery on the [[24, 1, 8]]_3 24-cell holographic code</p>
+        <p class="sub">Exact ℤ[ζ₉][1/6] qutrit ZX T₃-count optimization paired with live GF(3) symplectic erasure recovery on the [[24, 1, 8]]₃ 24-cell holographic code</p>
       </div>
       <div class="badges">
-        <span class="badge badge-violet" id="ringBadge">Ring: Z[zeta_9][1/6] (0 Floats)</span>
-        <span class="badge badge-emerald" id="codeBadge">Code: [[24, 1, 8]]_3 (d = 8)</span>
+        <span class="badge badge-violet" id="ringBadge">Ring: ℤ[ζ₉][1/6] (0 Floats)</span>
+        <span class="badge badge-emerald" id="codeBadge">Code: [[24, 1, 8]]₃ (d = 8)</span>
       </div>
     </header>
 
     <div class="two-col">
-      <!-- PANEL A: Exact Z[zeta_9][1/6] Qutrit ZX T3 Optimizer -->
+      <!-- PANEL A: Exact ℤ[ζ₉][1/6] Qutrit ZX T3 Optimizer -->
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">Exact Z[zeta_9][1/6] Qutrit ZX T3-Optimizer</div>
+          <div class="panel-title">Exact ℤ[ζ₉][1/6] Qutrit ZX T₃-Optimizer</div>
           <div class="panel-meta" id="zxCounts">T3: 0 | Spiders: 0</div>
         </div>
         <div class="btn-row">
@@ -179,7 +179,7 @@
         <div class="svg-wrap">
           <svg id="zxSvg" viewBox="0 0 560 190"></svg>
         </div>
-        <div id="zxBanner" class="banner ok">Exact 3x3 cyclotomic matrix verified over Z[zeta_9][1/6].</div>
+        <div id="zxBanner" class="banner ok">Exact 3x3 cyclotomic matrix verified over ℤ[ζ₉][1/6].</div>
         <div class="mono-box" id="zxMatrixBox"></div>
       </div>
 
@@ -252,7 +252,7 @@
         return true
       }
 
-      // Scaled 3x3 matrix over Z[zeta_9][1/3]: { m: 3x3 of z9, den: BigInt }
+      // Scaled 3x3 matrix over ℤ[ζ₉][1/6]: { m: 3x3 of z9, den: BigInt }
       function matId() {
         return {
           den: 1n,
@@ -302,7 +302,7 @@
         return true
       }
 
-      // Exact unitary H3 = ((w - w^2) / 3) * F3 in Z[zeta_9][1/3], where (w - w^2)^2 = -3
+      // Exact unitary H3 = ((w - w^2) / 3) * F3 in ℤ[ζ₉][1/6], where (w - w^2)^2 = -3
       const S_UNIT = z9Sub(z9Pow(3), z9Pow(6))
       const S_CONJ = z9Sub(z9Pow(6), z9Pow(3))
       const H3_MAT = {
@@ -476,7 +476,7 @@
         document.getElementById('zxCounts').textContent = 'T3: ' + countT3(zxCurrent) + ' (was ' + countT3(zxInitial) + ') | Spiders: ' + zxCurrent.length
         const bEl = document.getElementById('zxBanner')
         bEl.className = 'banner ' + (eq ? 'ok' : 'fail')
-        bEl.textContent = zxLastRule + ' | Exact Z[zeta_9][1/3] Matrix Equivalence: ' + (eq ? 'EXACT MATCH (0 DRIFT)' : 'MISMATCH')
+        bEl.textContent = zxLastRule + ' | Exact ℤ[ζ₉][1/6] Matrix Equivalence: ' + (eq ? 'EXACT MATCH (0 DRIFT)' : 'MISMATCH')
 
         const rows = curMat.m.map(function (row) {
           return '[ ' + row.map(formatZ9).join(' ,  ') + ' ]'

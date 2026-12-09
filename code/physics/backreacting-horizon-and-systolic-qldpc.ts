@@ -1082,14 +1082,77 @@ export function exactBipartiteEntropyBits(
 
 export interface PageCurveResult {
   nTotalQubits: number;
+  remnantAreaFraction: number;
+  finalNBhRemnantQubits: number;
   peakBeat: number;
   peakSRad: number;
   finalSRadUnitary: number;
+  finalSBhRemnant: number;
   finalSHawkingTraceout: number;
+  finalHawkingPurity: number;
   maxPurityErr: number;
   maxSchmidtGap: number;
   allSubadditivityOk: boolean;
   turnoverVerified: boolean;
+  completeEvapPeakBeat: number;
+  completeEvapPeakSRad: number;
+  completeEvapFinalSRadUnitary: number;
+  completeEvapFinalSHawkingTraceout: number;
+  completeEvapFinalHawkingPurity: number;
+  completeEvapTurnoverVerified: boolean;
+}
+
+/**
+ * Computes explicit mixed-state Hawking thermal trace-out entropy and purity from
+ * reduced density matrices: each of the `mFloor` fully emitted modes carries
+ * `rho_full = I_2 / 2` (diagonalized via Jacobi), and any partially emitted mode is
+ * built as a 3-qubit pair-creation state `U_pswap(M, A; alpha) |Phi+>_{PM} |0>_A`
+ * traced over `(P, M)`.
+ */
+function hawkingMixedTraceoutEntropyAndPurity(
+  mFloor: number,
+  frac: number,
+): { entropy: number; purity: number } {
+  const rhoFull: C64[][] = [
+    [{ re: 0.5, im: 0 }, c0()],
+    [c0(), { re: 0.5, im: 0 }],
+  ];
+  const eigsFull = hermitianJacobiEigs(rhoFull).eigs;
+  const sFull = vonNeumannBits(eigsFull);
+  let pFull = 0;
+  for (const e of eigsFull) pFull += e * e;
+
+  let sTot = mFloor * sFull;
+  let pTot = Math.pow(pFull, mFloor);
+
+  if (frac > 1e-12) {
+    const psi3: C64[] = Array.from({ length: 8 }, c0);
+    const invS2 = 1 / SQRT2;
+    psi3[0] = { re: invS2, im: 0 };
+    psi3[3] = { re: invS2, im: 0 };
+    applyPartialSwap(psi3, 1, 2, 0.5 * PI * frac);
+    // Explicit 2x2 reduced density matrix on exterior qubit 2 (bit mask 1 << 2)
+    const rhoA: C64[][] = [
+      [c0(), c0()],
+      [c0(), c0()],
+    ];
+    for (let pm = 0; pm < 4; pm++) {
+      const a0 = psi3[pm]!;
+      const a1 = psi3[pm | 4]!;
+      rhoA[0]![0] = cAdd(rhoA[0]![0]!, cMul(a0, cConj(a0)));
+      rhoA[0]![1] = cAdd(rhoA[0]![1]!, cMul(a0, cConj(a1)));
+      rhoA[1]![0] = cAdd(rhoA[1]![0]!, cMul(a1, cConj(a0)));
+      rhoA[1]![1] = cAdd(rhoA[1]![1]!, cMul(a1, cConj(a1)));
+    }
+    const eigsPart = hermitianJacobiEigs(rhoA).eigs;
+    const sPart = vonNeumannBits(eigsPart);
+    let pPart = 0;
+    for (const e of eigsPart) pPart += e * e;
+    sTot += sPart;
+    pTot *= pPart;
+  }
+
+  return { entropy: sTot, purity: pTot };
 }
 
 export function runCoupledUnitaryPageCurve(
@@ -1119,22 +1182,7 @@ export function runCoupledUnitaryPageCurve(
     checkpoints.push(psi.map((z) => ({ re: z.re, im: z.im })));
   }
 
-  let maxEmit = 1e-9;
-  for (const s of bathRun.samples) {
-    if (s.emitFraction > maxEmit) maxEmit = s.emitFraction;
-  }
-
-  let maxPurityErr = 0;
-  let maxSchmidtGap = 0;
-  let allSubOk = true;
-  let peakSRad = -1;
-  let peakBeat = 0;
-  let finalSRad = 0;
-  let finalSHawking = 0;
-
-  for (const s of bathRun.samples) {
-    const progress = Math.min(1, Math.max(0, s.emitFraction / maxEmit));
-    const nRadEff = nSys * progress;
+  const evalAt = (nRadEff: number) => {
     const mFloor = Math.min(nSys, Math.floor(nRadEff));
     const frac = Math.min(1, Math.max(0, nRadEff - mFloor));
 
@@ -1148,47 +1196,119 @@ export function runCoupledUnitaryPageCurve(
 
     let normSq = 0;
     for (const z of st) normSq += cNormSq(z);
-    const pErr = Math.abs(normSq * normSq - 1);
-    if (pErr > maxPurityErr) maxPurityErr = pErr;
+    const purityErr = Math.abs(normSq * normSq - 1);
 
     const sRad = exactBipartiteEntropyBits(st, nTot, radMask);
     const bhMask = ((1 << nTot) - 1) ^ radMask;
     const sBh = exactBipartiteEntropyBits(st, nTot, bhMask);
     const sGap = Math.abs(sRad - sBh);
-    if (sGap > maxSchmidtGap) maxSchmidtGap = sGap;
+    const hawk = hawkingMixedTraceoutEntropyAndPurity(mFloor, frac);
 
     const cutBound =
       mFloor < nSys && frac > 1e-12
         ? Math.min(mFloor + 1, nSys - mFloor)
         : Math.min(mFloor, nSys - mFloor);
-    if (!(sRad <= cutBound + 1e-9 && sRad >= -1e-12)) {
-      allSubOk = false;
-    }
-    if (sRad > peakSRad) {
-      peakSRad = sRad;
+    const subOk = sRad <= cutBound + 1e-9 && sRad >= -1e-12;
+    return { sRad, sBh, purityErr, sGap, subOk, sHawk: hawk.entropy, pHawk: hawk.purity };
+  };
+
+  // 1. Primary Hayward extremal-remnant trajectory scaled by horizon area A(t) / A(0)
+  const rOutInit = Math.max(1e-9, bathRun.samples[0]?.rOut ?? 1);
+  const areaInit = rOutInit * rOutInit;
+  const rExt = Math.sqrt(3) * bathRun.l0;
+  const remnantAreaFraction = Math.min(1, Math.max(0, (rExt * rExt) / areaInit));
+
+  let maxPurityErr = 0;
+  let maxSchmidtGap = 0;
+  let allSubOk = true;
+  let peakSRad = -1;
+  let peakBeat = 0;
+  let finalSRad = 0;
+  let finalSBh = 0;
+  let finalSHawking = 0;
+  let finalHawkingPurity = 1;
+  let finalNBhRemnantQubits = nSys;
+
+  for (const s of bathRun.samples) {
+    const areaFrac = Math.min(1, Math.max(0, (s.rOut * s.rOut) / areaInit));
+    const nBhEff = nSys * areaFrac;
+    const nRadEff = nSys - nBhEff;
+    const ev = evalAt(nRadEff);
+    if (ev.purityErr > maxPurityErr) maxPurityErr = ev.purityErr;
+    if (ev.sGap > maxSchmidtGap) maxSchmidtGap = ev.sGap;
+    if (!ev.subOk) allSubOk = false;
+    if (ev.sRad > peakSRad) {
+      peakSRad = ev.sRad;
       peakBeat = s.beat;
     }
-    finalSRad = sRad;
-    finalSHawking = nRadEff;
+    finalSRad = ev.sRad;
+    finalSBh = ev.sBh;
+    finalSHawking = ev.sHawk;
+    finalHawkingPurity = ev.pHawk;
+    finalNBhRemnantQubits = nBhEff;
   }
 
   const turnoverVerified =
     peakSRad > 0.35 * nSys &&
     peakBeat > 0 &&
     peakBeat < bathRun.samples.length - 1 &&
-    finalSRad < 1e-9 &&
-    finalSHawking > nSys - 1e-6;
+    finalSRad > 0.05 &&
+    finalSRad < 0.6 * peakSRad &&
+    Math.abs(finalSRad - finalSBh) < 1e-11 &&
+    finalSHawking > finalSRad + 3.0;
+
+  // 2. Stylized complete-evaporation (M -> 0, zero-remnant) unitary Page benchmark
+  let maxEmit = 1e-9;
+  for (const s of bathRun.samples) {
+    if (s.emitFraction > maxEmit) maxEmit = s.emitFraction;
+  }
+  let cePeakSRad = -1;
+  let cePeakBeat = 0;
+  let ceFinalSRad = 0;
+  let ceFinalSHawk = 0;
+  let ceFinalPHawk = 1;
+  for (const s of bathRun.samples) {
+    const progress = Math.min(1, Math.max(0, s.emitFraction / maxEmit));
+    const ev = evalAt(nSys * progress);
+    if (ev.purityErr > maxPurityErr) maxPurityErr = ev.purityErr;
+    if (ev.sGap > maxSchmidtGap) maxSchmidtGap = ev.sGap;
+    if (!ev.subOk) allSubOk = false;
+    if (ev.sRad > cePeakSRad) {
+      cePeakSRad = ev.sRad;
+      cePeakBeat = s.beat;
+    }
+    ceFinalSRad = ev.sRad;
+    ceFinalSHawk = ev.sHawk;
+    ceFinalPHawk = ev.pHawk;
+  }
+
+  const completeEvapTurnoverVerified =
+    cePeakSRad > 0.35 * nSys &&
+    cePeakBeat > 0 &&
+    cePeakBeat < bathRun.samples.length - 1 &&
+    ceFinalSRad < 1e-9 &&
+    ceFinalSHawk > nSys - 1e-6;
 
   return {
     nTotalQubits: nSys,
+    remnantAreaFraction,
+    finalNBhRemnantQubits,
     peakBeat,
     peakSRad,
     finalSRadUnitary: finalSRad,
+    finalSBhRemnant: finalSBh,
     finalSHawkingTraceout: finalSHawking,
+    finalHawkingPurity,
     maxPurityErr,
     maxSchmidtGap,
     allSubadditivityOk: allSubOk,
     turnoverVerified,
+    completeEvapPeakBeat: cePeakBeat,
+    completeEvapPeakSRad: cePeakSRad,
+    completeEvapFinalSRadUnitary: ceFinalSRad,
+    completeEvapFinalSHawkingTraceout: ceFinalSHawk,
+    completeEvapFinalHawkingPurity: ceFinalPHawk,
+    completeEvapTurnoverVerified,
   };
 }
 
@@ -1391,6 +1511,8 @@ export function runHaydenPreskillPetzRecovery(): PetzRecoveryResult {
 export interface Spin10M0Point {
   m0: number;
   rLichOv: number;
+  wWeyl: number;
+  spin10N0Min: number;
   neffBareFermion16: number;
   neffBareFermion48: number;
   neffSmPlus3Nur: number;
@@ -1403,10 +1525,15 @@ export interface Spin10M0Point {
 export interface CurvedOverlapSpin10Audit {
   i0Coord: number;
   m0Eq1RLich: number;
+  m0Eq1WWeyl: number;
+  m0Eq1Spin10N0Min: number;
   m0Eq1BareFermionRepulsive: boolean;
   m0Eq1SmRepulsive: boolean;
+  spin10_220HRepulsiveEverywhere: boolean;
+  spin10_307HRepulsiveEverywhere: boolean;
   spin10_220HPositiveWindow: [number, number] | null;
   spin10_307HPositiveWindow: [number, number] | null;
+  spin10_472HPositiveWindow: [number, number] | null;
   points: Spin10M0Point[];
 }
 
@@ -1454,14 +1581,32 @@ export function overlapDeltaAndKlich(
   return { deltaOv, kLich };
 }
 
+/**
+ * 4D Seeley-DeWitt Weyl fermion induced-gravity weight under the continuum
+ * covariant-Laplacian curvature term (-2) plus the measured lattice Lichnerowicz
+ * scalar shift (+3 * rLich): `w_Weyl(rLich) = -2 + 3 * rLich` (continuum IR rLich = 1 -> +1).
+ * Full curved-background lattice computation of the geometric `-nabla^2` term remains Tier C open.
+ */
+export function weylSeeleyDewittWeight(rLich: number): number {
+  return -2 + 3 * rLich;
+}
+
 export function sakharovNeff(
   n0: number,
   nWeyl: number,
   n1: number,
   xi: number,
-  rF: number,
+  rLich: number,
 ): number {
-  return n0 * (1 - 6 * xi) + nWeyl * rF - 4 * n1;
+  return n0 * (1 - 6 * xi) + nWeyl * weylSeeleyDewittWeight(rLich) - 4 * n1;
+}
+
+/**
+ * Exact minimum real scalar multiplicity `N_0,min(rLich)` for attractive `N_eff > 0`
+ * in `Spin(10)` (`N_Weyl = 48, N_1 = 45, xi = 0`): `276 - 144 * rLich`.
+ */
+export function spin10MinScalarsForAttractive(rLich: number): number {
+  return 4 * 45 - 48 * weylSeeleyDewittWeight(rLich);
 }
 
 function integrateD4BzBatch(
@@ -1550,6 +1695,8 @@ export function runCurvedOverlapSpin10Audit(
     return {
       m0,
       rLichOv,
+      wWeyl: weylSeeleyDewittWeight(rLichOv),
+      spin10N0Min: spin10MinScalarsForAttractive(rLichOv),
       neffBareFermion16: sakharovNeff(0, 16, 0, 0, rLichOv),
       neffBareFermion48: sakharovNeff(0, 48, 0, 0, rLichOv),
       neffSmPlus3Nur: sakharovNeff(4, 48, 12, 0, rLichOv),
@@ -1572,10 +1719,15 @@ export function runCurvedOverlapSpin10Audit(
   return {
     i0Coord,
     m0Eq1RLich: m0One.rLichOv,
+    m0Eq1WWeyl: m0One.wWeyl,
+    m0Eq1Spin10N0Min: m0One.spin10N0Min,
     m0Eq1BareFermionRepulsive: m0One.neffBareFermion48 < 0,
     m0Eq1SmRepulsive: m0One.neffSmPlus3Nur < 0,
+    spin10_220HRepulsiveEverywhere: points.every((pt) => pt.neffSpin10_220H < 0),
+    spin10_307HRepulsiveEverywhere: points.every((pt) => pt.neffSpin10_307H < 0),
     spin10_220HPositiveWindow: windowOf((pt) => pt.neffSpin10_220H > 0),
     spin10_307HPositiveWindow: windowOf((pt) => pt.neffSpin10_307H > 0),
+    spin10_472HPositiveWindow: windowOf((pt) => pt.neffSpin10_472H > 0),
     points,
   };
 }

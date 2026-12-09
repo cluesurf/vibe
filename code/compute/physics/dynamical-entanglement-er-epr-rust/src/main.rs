@@ -207,9 +207,12 @@ fn chsh_with_loss(eta: f64, visibility: f64) -> f64 {
 }
 
 fn eberhard_j_analytic(eta: f64, visibility: f64, tilt_r: f64) -> f64 {
-    let pre = (tilt_r * tilt_r * eta) / ((1.0 + tilt_r * tilt_r) * (1.0 + tilt_r));
-    pre * (eta * (3.0 + tilt_r) - 2.0 * (1.0 + tilt_r)
-        - (2.0 * eta * (1.0 - visibility)) / (1.0 + tilt_r))
+    let r2 = tilt_r * tilt_r;
+    let r4 = r2 * r2;
+    let u = 1.0 - tilt_r + r2;
+    let pre = (r2 * eta) / ((1.0 + r2) * u * u);
+    let deph_term = (2.0 * eta * (1.0 - visibility) * (1.0 + r4)) / ((1.0 + tilt_r) * (1.0 + tilt_r));
+    pre * (eta * (3.0 - 4.0 * tilt_r + 3.0 * r2) - 2.0 * u - deph_term)
 }
 
 fn audit_lhv_ceilings() -> (usize, i32, usize, i32) {
@@ -319,14 +322,33 @@ fn mat_unit_err_3(u: &[[C64; 3]; 3]) -> f64 {
     err2.sqrt()
 }
 
+struct ExactJoint2 {
+    rho_both: [[C64; 4]; 4],
+    diag_only_a: [f64; 2],
+    diag_only_b: [f64; 2],
+    p_none: f64,
+}
+
+struct ExactJoint3 {
+    rho_both: [[C64; 9]; 9],
+    diag_only_a: [f64; 3],
+    diag_only_b: [f64; 3],
+    p_none: f64,
+}
+
 fn measure_qubit_joint(
     rho4: &[[C64; 4]; 4],
     eta_a: f64,
     eta_b: f64,
     ua: &[[C64; 2]; 2],
     ub: &[[C64; 2]; 2],
+    exact_joint: Option<&ExactJoint2>,
 ) -> [f64; 4] {
-    let mut p_cond = [0.0; 4];
+    let rho_use = match exact_joint {
+        Some(ej) => &ej.rho_both,
+        None => rho4,
+    };
+    let mut p_mat = [0.0; 4];
     for a_out in 0..2 {
         for b_out in 0..2 {
             let mut prob = 0.0;
@@ -334,29 +356,51 @@ fn measure_qubit_joint(
                 let bra = ua[a_out][i >> 1].mul(ub[b_out][i & 1]);
                 for j in 0..4 {
                     let ket = ua[a_out][j >> 1].mul(ub[b_out][j & 1]).conj();
-                    prob += bra.mul(rho4[i][j].mul(ket)).re;
+                    prob += bra.mul(rho_use[i][j].mul(ket)).re;
                 }
             }
-            p_cond[a_out * 2 + b_out] = prob;
+            p_mat[a_out * 2 + b_out] = prob;
         }
     }
-    let pa0 = p_cond[0] + p_cond[1];
-    let pa1 = p_cond[2] + p_cond[3];
-    let pb0 = p_cond[0] + p_cond[2];
-    let pb1 = p_cond[1] + p_cond[3];
+    if let Some(ej) = exact_joint {
+        let mut poa = [0.0; 2];
+        let mut pob = [0.0; 2];
+        for out in 0..2 {
+            for s in 0..2 {
+                poa[out] += ua[out][s].abs_sq() * ej.diag_only_a[s];
+                pob[out] += ub[out][s].abs_sq() * ej.diag_only_b[s];
+            }
+        }
+        return [
+            p_mat[0] + poa[0] + pob[0] + ej.p_none,
+            p_mat[1] + pob[1],
+            p_mat[2] + poa[1],
+            p_mat[3],
+        ];
+    }
+    let pa0 = p_mat[0] + p_mat[1];
+    let pa1 = p_mat[2] + p_mat[3];
+    let pb0 = p_mat[0] + p_mat[2];
+    let pb1 = p_mat[1] + p_mat[3];
     let pb = eta_a * eta_b;
     let poa = eta_a * (1.0 - eta_b);
     let pob = (1.0 - eta_a) * eta_b;
     let pn = (1.0 - eta_a) * (1.0 - eta_b);
     [
-        pb * p_cond[0] + poa * pa0 + pob * pb0 + pn,
-        pb * p_cond[1] + pob * pb1,
-        pb * p_cond[2] + poa * pa1,
-        pb * p_cond[3],
+        pb * p_mat[0] + poa * pa0 + pob * pb0 + pn,
+        pb * p_mat[1] + pob * pb1,
+        pb * p_mat[2] + poa * pa1,
+        pb * p_mat[3],
     ]
 }
 
-fn eval_chsh(rho4: &[[C64; 4]; 4], eta_a: f64, eta_b: f64, xy_plane: bool) -> (f64, f64) {
+fn eval_chsh(
+    rho4: &[[C64; 4]; 4],
+    eta_a: f64,
+    eta_b: f64,
+    xy_plane: bool,
+    exact_joint: Option<&ExactJoint2>,
+) -> (f64, f64) {
     let (a0, a1, b0, b1) = if xy_plane {
         (
             qubit_gate_xy(0.0),
@@ -377,14 +421,20 @@ fn eval_chsh(rho4: &[[C64; 4]; 4], eta_a: f64, eta_b: f64, xy_plane: bool) -> (f
         .max(mat_unit_err_2(&b0))
         .max(mat_unit_err_2(&b1));
     let corr = |p: [f64; 4]| p[0] - p[1] - p[2] + p[3];
-    let s = corr(measure_qubit_joint(rho4, eta_a, eta_b, &a0, &b0))
-        + corr(measure_qubit_joint(rho4, eta_a, eta_b, &a0, &b1))
-        + corr(measure_qubit_joint(rho4, eta_a, eta_b, &a1, &b0))
-        - corr(measure_qubit_joint(rho4, eta_a, eta_b, &a1, &b1));
+    let s = corr(measure_qubit_joint(rho4, eta_a, eta_b, &a0, &b0, exact_joint))
+        + corr(measure_qubit_joint(rho4, eta_a, eta_b, &a0, &b1, exact_joint))
+        + corr(measure_qubit_joint(rho4, eta_a, eta_b, &a1, &b0, exact_joint))
+        - corr(measure_qubit_joint(rho4, eta_a, eta_b, &a1, &b1, exact_joint));
     (s, u_err)
 }
 
-fn eval_eberhard(rho4: &[[C64; 4]; 4], eta_a: f64, eta_b: f64, tilt_r: f64) -> f64 {
+fn eval_eberhard(
+    rho4: &[[C64; 4]; 4],
+    eta_a: f64,
+    eta_b: f64,
+    tilt_r: f64,
+    exact_joint: Option<&ExactJoint2>,
+) -> f64 {
     let t2 = tilt_r.sqrt().atan();
     let t1 = -(tilt_r.powf(1.5)).atan();
     let gate_a = |t: f64| -> [[C64; 2]; 2] {
@@ -399,6 +449,10 @@ fn eval_eberhard(rho4: &[[C64; 4]; 4], eta_a: f64, eta_b: f64, tilt_r: f64) -> f
             [C64::new(t.cos(), 0.0), C64::new(t.sin(), 0.0)],
         ]
     };
+    let rho_use = match exact_joint {
+        Some(ej) => &ej.rho_both,
+        None => rho4,
+    };
     let eval_pair = |ua: &[[C64; 2]; 2], ub: &[[C64; 2]; 2]| -> (f64, f64, f64, f64, f64) {
         let mut pc = [0.0; 4];
         for ao in 0..2 {
@@ -408,11 +462,20 @@ fn eval_eberhard(rho4: &[[C64; 4]; 4], eta_a: f64, eta_b: f64, tilt_r: f64) -> f
                     let bra = ua[ao][i >> 1].mul(ub[bo][i & 1]);
                     for j in 0..4 {
                         let ket = ua[ao][j >> 1].mul(ub[bo][j & 1]).conj();
-                        prob += bra.mul(rho4[i][j].mul(ket)).re;
+                        prob += bra.mul(rho_use[i][j].mul(ket)).re;
                     }
                 }
                 pc[ao * 2 + bo] = prob;
             }
+        }
+        if let Some(ej) = exact_joint {
+            let mut p0u = 0.0;
+            let mut pu0 = 0.0;
+            for s in 0..2 {
+                p0u += ua[0][s].abs_sq() * ej.diag_only_a[s];
+                pu0 += ub[0][s].abs_sq() * ej.diag_only_b[s];
+            }
+            return (pc[0], pc[1], pc[2], p0u, pu0);
         }
         let pa0 = pc[0] + pc[1];
         let pb0 = pc[0] + pc[2];
@@ -435,7 +498,12 @@ fn eval_eberhard(rho4: &[[C64; 4]; 4], eta_a: f64, eta_b: f64, tilt_r: f64) -> f
     m11.0 - m12.1 - m21.2 - m22.0 - m12.3 - m21.4
 }
 
-fn eval_cglmp3(rho9: &[[C64; 9]; 9], eta_a: f64, eta_b: f64) -> (f64, f64) {
+fn eval_cglmp3(
+    rho9: &[[C64; 9]; 9],
+    eta_a: f64,
+    eta_b: f64,
+    exact_joint: Option<&ExactJoint3>,
+) -> (f64, f64) {
     let ua1 = qutrit_cglmp_gate(0.0, 1.0);
     let ua2 = qutrit_cglmp_gate(0.5, 1.0);
     let ub1 = qutrit_cglmp_gate(-0.25, -1.0);
@@ -445,6 +513,10 @@ fn eval_cglmp3(rho9: &[[C64; 9]; 9], eta_a: f64, eta_b: f64) -> (f64, f64) {
         .max(mat_unit_err_3(&ub1))
         .max(mat_unit_err_3(&ub2));
 
+    let rho_use = match exact_joint {
+        Some(ej) => &ej.rho_both,
+        None => rho9,
+    };
     let joint = |ua: &[[C64; 3]; 3], ub: &[[C64; 3]; 3]| -> [[f64; 3]; 3] {
         let mut pc = [[0.0; 3]; 3];
         for ao in 0..3 {
@@ -454,11 +526,38 @@ fn eval_cglmp3(rho9: &[[C64; 9]; 9], eta_a: f64, eta_b: f64) -> (f64, f64) {
                     let bra = ua[ao][i / 3].mul(ub[bo][i % 3]);
                     for j in 0..9 {
                         let ket = ua[ao][j / 3].mul(ub[bo][j % 3]).conj();
-                        prob += bra.mul(rho9[i][j].mul(ket)).re;
+                        prob += bra.mul(rho_use[i][j].mul(ket)).re;
                     }
                 }
                 pc[ao][bo] = prob;
             }
+        }
+        let mut pt = [[0.0; 3]; 3];
+        if let Some(ej) = exact_joint {
+            let mut poa = [0.0; 3];
+            let mut pob = [0.0; 3];
+            for out in 0..3 {
+                for s in 0..3 {
+                    poa[out] += ua[out][s].abs_sq() * ej.diag_only_a[s];
+                    pob[out] += ub[out][s].abs_sq() * ej.diag_only_b[s];
+                }
+            }
+            for k in 0..3 {
+                for l in 0..3 {
+                    let mut v = pc[k][l];
+                    if l == 0 {
+                        v += poa[k];
+                    }
+                    if k == 0 {
+                        v += pob[l];
+                    }
+                    if k == 0 && l == 0 {
+                        v += ej.p_none;
+                    }
+                    pt[k][l] = v;
+                }
+            }
+            return pt;
         }
         let mut pa = [0.0; 3];
         let mut pb = [0.0; 3];
@@ -468,7 +567,6 @@ fn eval_cglmp3(rho9: &[[C64; 9]; 9], eta_a: f64, eta_b: f64) -> (f64, f64) {
                 pb[l] += pc[k][l];
             }
         }
-        let mut pt = [[0.0; 3]; 3];
         for k in 0..3 {
             for l in 0..3 {
                 let mut v = eta_a * eta_b * pc[k][l];
@@ -953,7 +1051,7 @@ fn build_pair_density_2(
     win_a: &[usize],
     win_b: &[usize],
     dephase_v: f64,
-) -> ([[C64; 4]; 4], f64, f64, f64) {
+) -> ([[C64; 4]; 4], ExactJoint2, f64, f64, f64) {
     let mut ga = [[C64::ZERO; 2]; 2];
     let mut gb = [[C64::ZERO; 2]; 2];
     for s in 0..2 {
@@ -964,23 +1062,34 @@ fn build_pair_density_2(
     }
     let mut eta_a = 0.0;
     let mut eta_b = 0.0;
-    let mut p_coinc = 0.0;
+    let mut p_both = 0.0;
+    let mut p_none = 0.0;
+    let mut diag_only_a = [0.0; 2];
+    let mut diag_only_b = [0.0; 2];
     for s in 0..2 {
         let w = coeffs[s] * coeffs[s];
-        eta_a += w * ga[s][s].re;
-        eta_b += w * gb[s][s].re;
-        p_coinc += w * ga[s][s].re * gb[s][s].re;
+        let pas = ga[s][s].re;
+        let pbs = gb[s][s].re;
+        let qas = (1.0 - pas).max(0.0);
+        let qbs = (1.0 - pbs).max(0.0);
+        eta_a += w * pas;
+        eta_b += w * pbs;
+        p_both += w * pas * pbs;
+        diag_only_a[s] = w * pas * qbs;
+        diag_only_b[s] = w * qas * pbs;
+        p_none += w * qas * qbs;
     }
     let mut rho = [[C64::ZERO; 4]; 4];
+    let mut rho_both = [[C64::ZERO; 4]; 4];
     for s in 0..2 {
         for t in 0..2 {
             let ov = ga[s][t].mul(gb[s][t]);
             let fac = if s == t { 1.0 } else { dephase_v };
-            if p_coinc > 0.0 {
-                rho[s * 2 + s][t * 2 + t] = C64::new(
-                    coeffs[s] * coeffs[t] * ov.re * fac / p_coinc,
-                    coeffs[s] * coeffs[t] * ov.im * fac / p_coinc,
-                );
+            let raw_re = coeffs[s] * coeffs[t] * ov.re * fac;
+            let raw_im = coeffs[s] * coeffs[t] * ov.im * fac;
+            rho_both[s * 2 + s][t * 2 + t] = C64::new(raw_re, raw_im);
+            if p_both > 0.0 {
+                rho[s * 2 + s][t * 2 + t] = C64::new(raw_re / p_both, raw_im / p_both);
             }
         }
     }
@@ -991,7 +1100,18 @@ fn build_pair_density_2(
     } else {
         0.0
     };
-    (rho, eta_a, eta_b, vis)
+    (
+        rho,
+        ExactJoint2 {
+            rho_both,
+            diag_only_a,
+            diag_only_b,
+            p_none,
+        },
+        eta_a,
+        eta_b,
+        vis,
+    )
 }
 
 fn build_pair_density_3(
@@ -1001,7 +1121,7 @@ fn build_pair_density_3(
     win_a: &[usize],
     win_b: &[usize],
     dephase_v: f64,
-) -> ([[C64; 9]; 9], f64, f64) {
+) -> ([[C64; 9]; 9], ExactJoint3, f64, f64) {
     let mut ga = [[C64::ZERO; 3]; 3];
     let mut gb = [[C64::ZERO; 3]; 3];
     for s in 0..3 {
@@ -1012,27 +1132,48 @@ fn build_pair_density_3(
     }
     let mut eta_a = 0.0;
     let mut eta_b = 0.0;
-    let mut p_coinc = 0.0;
+    let mut p_both = 0.0;
+    let mut p_none = 0.0;
+    let mut diag_only_a = [0.0; 3];
+    let mut diag_only_b = [0.0; 3];
     for s in 0..3 {
         let w = coeffs[s] * coeffs[s];
-        eta_a += w * ga[s][s].re;
-        eta_b += w * gb[s][s].re;
-        p_coinc += w * ga[s][s].re * gb[s][s].re;
+        let pas = ga[s][s].re;
+        let pbs = gb[s][s].re;
+        let qas = (1.0 - pas).max(0.0);
+        let qbs = (1.0 - pbs).max(0.0);
+        eta_a += w * pas;
+        eta_b += w * pbs;
+        p_both += w * pas * pbs;
+        diag_only_a[s] = w * pas * qbs;
+        diag_only_b[s] = w * qas * pbs;
+        p_none += w * qas * qbs;
     }
     let mut rho = [[C64::ZERO; 9]; 9];
+    let mut rho_both = [[C64::ZERO; 9]; 9];
     for s in 0..3 {
         for t in 0..3 {
             let ov = ga[s][t].mul(gb[s][t]);
             let fac = if s == t { 1.0 } else { dephase_v };
-            if p_coinc > 0.0 {
-                rho[s * 3 + s][t * 3 + t] = C64::new(
-                    coeffs[s] * coeffs[t] * ov.re * fac / p_coinc,
-                    coeffs[s] * coeffs[t] * ov.im * fac / p_coinc,
-                );
+            let raw_re = coeffs[s] * coeffs[t] * ov.re * fac;
+            let raw_im = coeffs[s] * coeffs[t] * ov.im * fac;
+            rho_both[s * 3 + s][t * 3 + t] = C64::new(raw_re, raw_im);
+            if p_both > 0.0 {
+                rho[s * 3 + s][t * 3 + t] = C64::new(raw_re / p_both, raw_im / p_both);
             }
         }
     }
-    (rho, eta_a, eta_b)
+    (
+        rho,
+        ExactJoint3 {
+            rho_both,
+            diag_only_a,
+            diag_only_b,
+            p_none,
+        },
+        eta_a,
+        eta_b,
+    )
 }
 
 fn run_transport_benchmark(
@@ -1094,7 +1235,7 @@ fn run_transport_benchmark(
             .max(arms_b[s].light_cone_violation);
     }
 
-    let (rho2, eta_a, eta_b, vis) = build_pair_density_2(
+    let (rho2, ej2, eta_a, eta_b, vis) = build_pair_density_2(
         [FRAC_1_SQRT_2, FRAC_1_SQRT_2],
         &arms_a,
         &arms_b,
@@ -1102,12 +1243,12 @@ fn run_transport_benchmark(
         &win_b,
         dephase_v,
     );
-    let (chsh_zx, u1) = eval_chsh(&rho2, eta_a, eta_b, false);
-    let (chsh_xy, u2) = eval_chsh(&rho2, eta_a, eta_b, true);
+    let (chsh_zx, u1) = eval_chsh(&rho2, eta_a, eta_b, false, Some(&ej2));
+    let (chsh_xy, u2) = eval_chsh(&rho2, eta_a, eta_b, true, Some(&ej2));
 
     let tilt_r = 0.25;
     let nr = 1.0_f64.hypot(tilt_r);
-    let (rho_t2, eta_ta, eta_tb, _) = build_pair_density_2(
+    let (rho_t2, ej_t2, eta_ta, eta_tb, _) = build_pair_density_2(
         [1.0 / nr, tilt_r / nr],
         &arms_a,
         &arms_b,
@@ -1115,10 +1256,10 @@ fn run_transport_benchmark(
         &win_b,
         dephase_v,
     );
-    let eberhard_j = eval_eberhard(&rho_t2, eta_ta, eta_tb, tilt_r);
+    let eberhard_j = eval_eberhard(&rho_t2, eta_ta, eta_tb, tilt_r, Some(&ej_t2));
 
     let inv_s3 = 1.0 / 3.0_f64.sqrt();
-    let (rho3, e3a, e3b) = build_pair_density_3(
+    let (rho3, ej3, e3a, e3b) = build_pair_density_3(
         [inv_s3, inv_s3, inv_s3],
         &arms_a,
         &arms_b,
@@ -1126,11 +1267,11 @@ fn run_transport_benchmark(
         &win_b,
         dephase_v,
     );
-    let (cglmp_max, u3) = eval_cglmp3(&rho3, e3a, e3b);
+    let (cglmp_max, u3) = eval_cglmp3(&rho3, e3a, e3b, Some(&ej3));
 
     let g = cglmp3_optimal_tilt_gamma();
     let ng = (2.0 + g * g).sqrt();
-    let (rho_t3, e3ta, e3tb) = build_pair_density_3(
+    let (rho_t3, ej_t3, e3ta, e3tb) = build_pair_density_3(
         [1.0 / ng, g / ng, 1.0 / ng],
         &arms_a,
         &arms_b,
@@ -1138,7 +1279,7 @@ fn run_transport_benchmark(
         &win_b,
         dephase_v,
     );
-    let (cglmp_tilt, u4) = eval_cglmp3(&rho_t3, e3ta, e3tb);
+    let (cglmp_tilt, u4) = eval_cglmp3(&rho_t3, e3ta, e3tb, Some(&ej_t3));
 
     TransportReport {
         lattice: if is_4d { "4D_D4" } else { "3D_434" },
@@ -1421,7 +1562,7 @@ fn audit_exact_cyclotomic_protocols() -> ExactCyclotomicResults {
             }
         }
     }
-    let (swap_uncond_cglmp3, _) = eval_cglmp3(&rho_ab_c, 1.0, 1.0);
+    let (swap_uncond_cglmp3, _) = eval_cglmp3(&rho_ab_c, 1.0, 1.0, None);
 
     let mut swap_all_max = true;
     let mut swap_min = f64::INFINITY;
@@ -1469,7 +1610,7 @@ fn audit_exact_cyclotomic_protocols() -> ExactCyclotomicResults {
                     rho_br[r][col] = kr.mul(cyc9_to_c64(canon[col]).conj());
                 }
             }
-            let (i3, _) = eval_cglmp3(&rho_br, 1.0, 1.0);
+            let (i3, _) = eval_cglmp3(&rho_br, 1.0, 1.0, None);
             swap_min = swap_min.min(i3);
             swap_max = swap_max.max(i3);
         }
@@ -1479,7 +1620,7 @@ fn audit_exact_cyclotomic_protocols() -> ExactCyclotomicResults {
     rho_q[0][3] = C64::new(0.5, 0.0);
     rho_q[3][0] = C64::new(0.5, 0.0);
     rho_q[3][3] = C64::new(0.5, 0.0);
-    let (swap_cond_qubit_chsh, _) = eval_chsh(&rho_q, 1.0, 1.0, false);
+    let (swap_cond_qubit_chsh, _) = eval_chsh(&rho_q, 1.0, 1.0, false, None);
 
     // Delayed-choice unitary commutation (exact Cyc9 + f64 CGLMP_3)
     let mut h3 = [[CYC9_ZERO; 3]; 3];
@@ -2243,6 +2384,28 @@ mod tests {
         assert!((chsh_with_loss(1.0 / 12.0, 1.0) - 1.700197).abs() < 1e-4);
         assert!((chsh_with_loss(1.0 / 24.0, 1.0) - 1.841716).abs() < 1e-4);
         assert!(eberhard_j_analytic(1.0 / 24.0, 1.0, 0.25) < 0.0);
+
+        // Verify exact closed-form Eberhard POVM parity (< 1e-12) across guided and low-eta regimes
+        for &(eta, vis, r) in &[(0.9834, 0.9954, 0.25), (0.70, 1.0, 0.10), (1.0 / 24.0, 1.0, 0.25)] {
+            let norm2 = 1.0 + r * r;
+            let mut rho = [[C64::ZERO; 4]; 4];
+            rho[0][0] = C64::new(1.0 / norm2, 0.0);
+            rho[3][3] = C64::new((r * r) / norm2, 0.0);
+            rho[0][3] = C64::new((vis * r) / norm2, 0.0);
+            rho[3][0] = C64::new((vis * r) / norm2, 0.0);
+            let j_exact = eval_eberhard(&rho, eta, eta, r, None);
+            let j_ana = eberhard_j_analytic(eta, vis, r);
+            assert!(
+                (j_exact - j_ana).abs() < 1e-12,
+                "Eberhard mismatch at eta={} vis={} r={}: {} vs {}",
+                eta,
+                vis,
+                r,
+                j_exact,
+                j_ana
+            );
+        }
+        assert!(eberhard_j_analytic(0.70, 1.0, 0.10) > 0.0);
     }
 
     #[test]

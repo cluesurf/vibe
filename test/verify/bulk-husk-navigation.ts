@@ -376,9 +376,173 @@ check(!/\bMath\.random\b/.test(htmlText), 'Playground contains zero Math.random 
 const scriptMatch = htmlText.match(/<script>([\s\S]*?)<\/script>/)
 check(scriptMatch !== null && scriptMatch[1] !== undefined, 'Playground contains inline <script> block')
 if (scriptMatch && scriptMatch[1]) {
-  // Compile via vm.Script to prove 100% valid JS syntax with zero errors
+  // Compile via vm.Script AND execute live in a mock DOM to verify live audit metrics and Warp drag readouts!
   new vm.Script(scriptMatch[1], { filename: 'bulk-husk-navigation-playground.js' })
   check(true, 'Playground <script> compiles cleanly via Node vm.Script')
+
+  interface MockEl {
+    id: string
+    textContent: string
+    innerHTML: string
+    className: string
+    value: string
+    width: number
+    height: number
+    attrs: Record<string, string>
+    style: Record<string, string>
+    listeners: Record<string, ((ev: unknown) => void)[]>
+    classList: {
+      add: (c: string) => void
+      remove: (c: string) => void
+      toggle: (c: string, f?: boolean) => void
+    }
+    addEventListener: (ev: string, fn: (e: unknown) => void) => void
+    dispatch: (ev: string, payload?: Record<string, unknown>) => void
+    getAttribute: (k: string) => string
+    getBoundingClientRect: () => { left: number; top: number; width: number; height: number }
+    parentElement: { getBoundingClientRect: () => { left: number; top: number; width: number; height: number } }
+    getContext: () => Record<string, unknown>
+    appendChild: () => void
+  }
+  const makeEl = (id: string, attrs: Record<string, string> = {}): MockEl => {
+    const el: MockEl = {
+      id,
+      textContent: '',
+      innerHTML: '',
+      className: '',
+      value: id === 'sliderR' ? '12' : id === 'sliderDepth' ? '1.0' : '0',
+      width: 900,
+      height: 540,
+      attrs,
+      style: {},
+      listeners: {},
+      classList: { add: () => {}, remove: () => {}, toggle: () => {} },
+      addEventListener(ev: string, fn: (e: unknown) => void) {
+        const list = this.listeners[ev] ?? []
+        list.push(fn)
+        this.listeners[ev] = list
+      },
+      dispatch(ev: string, payload: Record<string, unknown> = {}) {
+        const list = this.listeners[ev] ?? []
+        for (const fn of list) {
+          fn({ currentTarget: el, target: el, ...payload })
+        }
+      },
+      getAttribute(k: string) {
+        return this.attrs[k] ?? ''
+      },
+      getBoundingClientRect() {
+        return { left: 0, top: 0, width: 900, height: 540 }
+      },
+      parentElement: {
+        getBoundingClientRect() {
+          return { left: 0, top: 0, width: 900, height: 540 }
+        },
+      },
+      getContext() {
+        return {
+          fillStyle: '',
+          strokeStyle: '',
+          lineWidth: 1,
+          font: '',
+          save: () => {},
+          restore: () => {},
+          scale: () => {},
+          fillRect: () => {},
+          strokeRect: () => {},
+          beginPath: () => {},
+          moveTo: () => {},
+          lineTo: () => {},
+          bezierCurveTo: () => {},
+          arc: () => {},
+          ellipse: () => {},
+          stroke: () => {},
+          fill: () => {},
+          fillText: () => {},
+          setLineDash: () => {},
+        }
+      },
+      appendChild: () => {},
+    }
+    return el
+  }
+  const elements = new Map<string, MockEl>()
+  const getEl = (id: string): MockEl => {
+    let el = elements.get(id)
+    if (!el) {
+      el = makeEl(id)
+      elements.set(id, el)
+    }
+    return el
+  }
+  const tabBtns = ['dts', 'wake', 'warp', 'surfer'].map(mode => makeEl(`tab_${mode}`, { 'data-mode': mode }))
+  const winListeners: Record<string, ((e: unknown) => void)[]> = {}
+  const sandbox = {
+    window: {
+      devicePixelRatio: 1,
+      addEventListener: (ev: string, fn: (e: unknown) => void) => {
+        const list = winListeners[ev] ?? []
+        list.push(fn)
+        winListeners[ev] = list
+      },
+      requestAnimationFrame: () => 1,
+    },
+    document: {
+      getElementById: getEl,
+      createElement: () => makeEl('dyn'),
+      querySelectorAll: (sel: string) => (sel === '.tab-btn' ? tabBtns : []),
+    },
+    Math,
+    Array,
+    Float64Array,
+    Int8Array,
+    Number,
+    String,
+    Object,
+    Map,
+    Set,
+    parseInt,
+    parseFloat,
+    console,
+  }
+  vm.runInContext(scriptMatch[1], vm.createContext(sandbox), {
+    filename: 'bulk-husk-navigation-playground.js',
+  })
+
+  const mDeltaS = elements.get('mDeltaS')?.textContent ?? ''
+  const mLiebRob = elements.get('mLiebRob')?.textContent ?? ''
+  const mPartialTrace = elements.get('mPartialTrace')?.textContent ?? ''
+  const mErasures = elements.get('mErasures')?.textContent ?? ''
+  check(
+    /^[0-9]\.[0-9]{2}e[+-][0-9]+$/.test(mDeltaS),
+    `Playground live mDeltaS formatted from real unitary collision model (got ${mDeltaS})`,
+  )
+  check(
+    mLiebRob.startsWith('0.00e+0') && mLiebRob.includes('in:'),
+    `Playground live Lieb-Robinson commutator computed (got ${mLiebRob})`,
+  )
+  check(
+    /^[0-9]\.[0-9]{2}e-(1[4-9]|2[0-9]|00)$/.test(mPartialTrace) || mPartialTrace === '0.00e+0',
+    `Playground live qutrit partial-trace no-signaling norm < 1e-13 (got ${mPartialTrace})`,
+  )
+  check(
+    mErasures === '7/24 OK, d=8 block',
+    `Playground live GF(3) [[24,1,8]]_3 erasure recovery passed (got ${mErasures})`,
+  )
+
+  // Switch to Warp mode and verify pointer drag updates redshift and deflection live
+  tabBtns[2]!.dispatch('click')
+  const redshiftBefore = elements.get('mRedshift')?.textContent ?? ''
+  const deflectBefore = elements.get('mDeflect')?.textContent ?? ''
+  const canvasEl = elements.get('mainCanvas')!
+  canvasEl.dispatch('pointerdown', { clientX: 600, clientY: 160 })
+  canvasEl.dispatch('pointermove', { clientX: 680, clientY: 110 })
+  const redshiftAfter = elements.get('mRedshift')?.textContent ?? ''
+  const deflectAfter = elements.get('mDeflect')?.textContent ?? ''
+  check(
+    redshiftAfter !== '' && deflectAfter !== '' && (redshiftAfter !== redshiftBefore || deflectAfter !== deflectBefore),
+    `Playground Warp drag updates live readouts (redshift: ${redshiftBefore} -> ${redshiftAfter}, deflect: ${deflectBefore} -> ${deflectAfter})`,
+  )
 }
 
 // =================================================================================================

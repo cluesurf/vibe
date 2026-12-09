@@ -39,7 +39,7 @@ That geometric shortcut carries a mandatory thermodynamic and information-theore
 | `1,024` | `2,048` | `4` | `10` | `204.8×` | `110,298` | `16.751` | `9.07e−6` | `0.9228` |
 | `4,096` | `8,192` | `5` | `12` | `682.7×` | `2,016,114` | `20.943` | `4.96e−7` | `0.9081` |
 
-On a live `24`-port unitary walk over the exact `481`-dock radius-`2` `{3,4,3,4}` Coxeter ball (`1 + 24 + 456` docks), the steered phase-matched geodesic channel reaches target probability `0.9873` (`maxNormErr = 5.81e−14`), whereas the unguided `W(F₄)` branching coin disperses to `4.34e−4` (`maxNormErr = 1.74e−13`), a measured `2,274.7×` coherent focusing gain.
+On a live `24`-port unitary walk over the exact `481`-dock radius-`2` `{3,4,3,4}` Coxeter ball (`1 + 24 + 456` docks), measured at depth `D = 2` (where the exact cusp shell is `N₂ = 330` and the mandatory focusing budget is `log₂ 330 = 8.366` bits, distinct from the `R = 4,096`, `D* = 5`, `20.943`-bit analytical row in the table above), the steered phase-matched geodesic channel reaches target probability `0.9873` (`maxNormErr = 5.81e−14`), whereas the unguided `W(F₄)` branching coin disperses to `4.34e−4` (`maxNormErr = 1.74e−13`), a measured `2,274.7×` coherent focusing gain.
 
 ### Commuting Slipstream Router Across 60 Downward Squares
 
@@ -47,11 +47,11 @@ The `18` downward cusp facets split cleanly into three disjoint inscribed `16`-c
 
 ### Wake Rudder and Negentropy Cooling Across 18 Cones
 
-Routing computation wake into the `18` downward cusp cones avoids saturated or hot cones (`{0, 1, 6, 7, 12}` in the standard benchmark, leaving `13` cold cones) while balancing load evenly across the three `16`-cell banks (`[8, 8, 8]` in the `24`-tick smoke run and `[12, 12, 12]` in the `36`-tick full run). Every cooling step applies exact Givens unitary swaps (`maxUnitarityErr = 2.71e−15`, `maxNormErr = 2.22e−16`) and preserves global von Neumann entropy identically (`globalEntropyDrift = 4.44e−16`), driving active husk coherence to `1.000` compared to `0.233` in the sealed reflecting box control.
+Routing computation wake into the `18` downward cusp cones avoids saturated or hot cones (`{0, 1, 6, 7, 12}` in the standard benchmark, leaving `13` cold cones) while balancing load evenly across the three `16`-cell banks (`[8, 8, 8]` in the `24`-tick smoke run and `[12, 12, 12]` in the `36`-tick full run). Every cooling step applies exact cyclic shell shifts and `2`-mode Givens unitary swaps directly onto the live `73 × 73` joint `(husk + 18 cones × 4 shells)` operator `U_live` and density matrix `ρ_live` (`maxUnitarityErr = 1.80e−15`, `maxNormErr = 2.22e−16`, exact live `globalEntropyDrift = 0.00e+0`), driving active husk coherence to `1.000` compared to `0.233` in the sealed reflecting box control.
 
 ### Reversible Bulk Lookahead and Viability Horizon Surfer
 
-Before committing macroscopic motion on the `D = 0` husk near a trapped surface where outgoing null expansion satisfies `v_out(r) = 1 − (r_trap / r)² < 0`, the viability surfer runs a `k = 3` tick unitary counterfactual probe `U^k` inside a cold bulk cone and rewinds via `(U†)^k`. Across `16` ticks, rewind drift stays at `4.32e−16`, the surfer stays `100%` viable (`0` trapped entries, `minSurferVout = 0.118`) and reaches the goal `(8, 0)`, whereas the lookahead-`0` greedy negative control enters the trapped horizon `5` times.
+Before committing macroscopic motion on the `D = 0` husk near a trapped surface where outgoing null expansion satisfies `v_out(r) = 1 − (r_trap / r)² < 0`, the viability surfer evaluates a deterministic classical depth-`k = 3` viability graph search over `Win_k(G_viable)` paired at every candidate action `(nx, ny)` with a live `6 × 6` unitary counterfactual-probe rewind check `U_probe^k / (U_probe†)^k` whose initial phase encodes the candidate's local outgoing expansion `v_out(nx, ny)`. Across `16` ticks, rewind drift stays at `5.88e−16`, the surfer stays `100%` viable (`0` trapped entries, `minSurferVout = 0.118`) and reaches the goal `(8, 0)`, whereas the lookahead-`0` greedy negative control enters the trapped horizon `5` times.
 
 ## Four Physical Husk-Impact Couplers
 
@@ -61,7 +61,7 @@ Built directly from the full `W(F₄)`-covariant `[[24, 1, 8]]₃` stabilizer ch
 
 ### Thermodynamic Wake-Sink Cooling and Husk Work Coupler
 
-Coupling a driven husk oscillator to fresh cold downward cones sustains high coherence and extractable ergotropy across `48` work strokes (`finalCoherenceOpen = 0.8707`, `cumulativeWorkOpen = 39.60`) while a sealed `3`-mode reflecting box with identical local coupling collapses into back-reflected thermal noise (`finalCoherenceSealed = 0.1852`, `cumulativeWorkSealed = 11.21`, a `3.53×` work advantage). Global joint unitarity holds to `4.86e−15` and global entropy drift stays at `8.88e−16`.
+Evolving a `2`-level husk quantum battery (`H_husk = |1⟩⟨1|`) through a strictly unitary `4 × 4` collision model (`ρ' = U_swap (ρ_husk ⊗ ρ_bath) U_swap†`) against maximally mixed waste-heat collisions (`I₂ / 2`) followed by fresh cold downward-cone collisions (`ρ_cone = diag(0.985, 0.015)`, zero bath-mode overwriting) sustains high Bloch coherence and exact quantum ergotropy `W(ρ_husk) = Tr(H ρ_husk) − Tr(H ρ_passive)` across `48` work strokes (`finalCoherenceOpen = 0.9227`, `cumulativeWorkOpen = 38.45`), while a sealed `3`-mode reflecting box with identical local unitary coupling equilibrates to trapped noise (`finalCoherenceSealed = 0.0008`, `cumulativeWorkSealed = 5.94`, a `6.48×` cumulative ergotropy advantage). Direct verification on the live `4 × 4` joint collision states certifies `maxUnitarityErr = 3.14e−16` and `maxGlobalEntropyDrift = 4.44e−16`.
 
 ### Moving Bulk Warp and Regge Gravitational Shadow Coupler
 

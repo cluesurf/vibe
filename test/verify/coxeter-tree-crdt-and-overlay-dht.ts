@@ -22,6 +22,7 @@ import {
   benchmarkCoxeterCrdtVsSortedArray,
   buildCoxeterOverlayBall,
   routeCoxeterBall,
+  runC6EdgeCaseAudit,
   runMultiReplicaSecStress,
   runOverlayChurnComparison,
 } from '../../code/compute/coxeter-tree-crdt-and-overlay-dht'
@@ -84,7 +85,13 @@ interface RustCrdtScaleRow {
   readonly graft_batches: number
   readonly grafted_nodes_total: number
   readonly crdt_physical_moves: number
-  readonly sorted_array_baseline_moves: number
+  readonly pointer_arena_physical_moves: number
+  readonly sorted_array_bulk_splice_moves: number
+  readonly mean_pointer_ancestry_hops: number
+  readonly coxeter_ancestry_checks: number
+  readonly ancestry_parity_exact: boolean
+  readonly materialize_ms: number
+  readonly nxtdex_cpu_scan_slots: number
   readonly graft_commutativity_exact: boolean
   readonly cycles_found: number
   readonly holes_released: number
@@ -100,7 +107,11 @@ interface RustOverlayRow {
   readonly topology: string
   readonly peer_count: number
   readonly churn_pct: number
-  readonly routing_table_bytes_per_peer: number
+  readonly aux_routing_table_bytes_per_peer: number
+  readonly mean_direct_neighbor_bytes_per_peer: number
+  readonly max_direct_neighbor_bytes_per_peer: number
+  readonly total_state_bytes_per_peer: number
+  readonly uses_two_hop_oracle: boolean
   readonly pairs_tested: number
   readonly oracle_connected_pairs: number
   readonly delivered_count: number
@@ -113,6 +124,7 @@ interface RustOverlayRow {
 }
 
 interface RustResultsPayload {
+  readonly schema: string
   readonly mode: string
   readonly wall_ms: number
   readonly geometry_commuting_squares: {
@@ -126,6 +138,16 @@ interface RustResultsPayload {
     readonly four_hop_detour_exact: boolean
     readonly b2_shells: readonly number[]
     readonly b3_shells: readonly number[]
+  }
+  readonly crdt_delete_and_fanout_audit: {
+    readonly move_under_deleted_keeps_live: boolean
+    readonly move_deleted_child_no_resurrect: boolean
+    readonly graft_deleted_node_no_resurrect: boolean
+    readonly fanout_18_active_count: number
+    readonly fanout_18_dropped_nodes: number
+    readonly fanout_18_active_base: number
+    readonly four_replica_adversarial_converged: boolean
+    readonly neg_ctrl_skip_cascade_corrupted: boolean
   }
   readonly crdt_sec_stress: {
     readonly replica_count: number
@@ -255,16 +277,38 @@ function gate1LiveCrdtSecConvergence(): void {
     'CRDT merge associativity failed',
   )
 
+  // Adversarial C6 delete-cascade, non-resurrection, and dynamic fanout >= 18 audit.
+  const c6 = runC6EdgeCaseAudit()
+  assert(c6.moveUnderDeletedKeepsLive, 'C6: move(3, 2) under deleted ancestor must keep 3 active')
+  assert(c6.moveDeletedChildNoResurrect, 'C6: move(2, 0) must not resurrect deleted child 2')
+  assert(c6.graftDeletedNodeNoResurrect, 'C6: graft onto deleted node 1 must not resurrect 1')
+  assert(
+    c6.fanout18ActiveCount === 19 && c6.fanout18DroppedNodes === 0 && c6.fanout18ActiveBase === 19,
+    `C6: 18-child dynamic fanout failed (active=${c6.fanout18ActiveCount}, dropped=${c6.fanout18DroppedNodes}, base=${c6.fanout18ActiveBase})`,
+  )
+  assert(c6.fourReplicaAdversarialConverged, 'C6: 4-replica adversarial delete/move/graft SEC failed')
+  assert(c6.negCtrlSkipCascadeCorrupted, 'C6: disabling delete cascade must expose corruption')
+
+  // Also test fanout = 30 (exceeds 5^2 = 25 -> promotes wide Coxeter encoding with 0 drops).
+  const wide = new CoxeterCRDT(99)
+  for (let child = 1; child <= 30; child++) {
+    wide.insert(child, 0, child, `w_${child}`)
+  }
+  assert(
+    wide.getActiveSlotsSorted().length === 31 && wide.droppedActiveCount === 0 && wide.currentBase === 31,
+    'C6: 30-child wide fanout must retain all 31 active nodes with 0 drops',
+  )
+
   recordGate(
     'CDHT-1',
-    'Live TS CoxeterCRDT 4-Replica SEC Convergence and Cycle-Safe Moves',
-    `4/4 replicas byte-identical (digest=${rep.commonDigestHex}, ops=${rep.totalUniqueOps}, deliveries=${rep.deliveriesTested}), cycles=0 (${rep.cyclesPreventedPerReplica} prevented/replica), lost_inserts=0, graft_moves=0, hole_skipping=100%`,
+    'Live TS CoxeterCRDT 4-Replica SEC Convergence, Cycle Guard, Delete Cascade, and Dynamic Fanout',
+    `4/4 replicas byte-identical (digest=${rep.commonDigestHex}, ops=${rep.totalUniqueOps}, deliveries=${rep.deliveriesTested}), cycles=0 (${rep.cyclesPreventedPerReplica} prevented/replica), lost_inserts=0, graft_moves=0, hole_skipping=100%, C6_fan18=19/19(base=19,drops=0), C6_fan30=31/31`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE CDHT-2: LIVE TS CoxeterCRDT ZERO-MOVE GRAFTING SCALING BENCHMARK
+// GATE CDHT-2: LIVE TS CoxeterCRDT ZERO-MOVE GRAFTING VS POINTER ARENA AND SORTED ARRAY
 // =================================================================================================
 
 function gate2LiveCrdtScalingBenchmark(): void {
@@ -272,8 +316,17 @@ function gate2LiveCrdtScalingBenchmark(): void {
   const r1k = benchmarkCoxeterCrdtVsSortedArray(1000, 20)
   assert(r1k.crdtPhysicalMoves === 0, `Expected 0 CRDT moves, got ${r1k.crdtPhysicalMoves}`)
   assert(
-    r1k.sortedArrayBaselineMoves > 20_000,
-    `Expected > 20,000 sorted-array shifts at N=1,000, got ${r1k.sortedArrayBaselineMoves}`,
+    r1k.pointerArenaPhysicalMoves === 0,
+    `Pointer-Arena baseline must likewise report 0 array shifts, got ${r1k.pointerArenaPhysicalMoves}`,
+  )
+  assert(
+    r1k.sortedArrayBulkSpliceMoves > 4_000,
+    `Expected > 4,000 sorted-array bulk-splice shifts at N=1,000, got ${r1k.sortedArrayBulkSpliceMoves}`,
+  )
+  assert(r1k.ancestryParityExact, 'O(1) structure-code ancestry check must match O(depth) Pointer-Arena')
+  assert(
+    r1k.meanPointerAncestryHops > 2.0 && r1k.coxeterAncestryChecks === 1,
+    `Expected Pointer-Arena ancestry hops > 2.0 vs 1 check, got ${r1k.meanPointerAncestryHops}`,
   )
   assert(r1k.incomparableCommutativityExact, 'Reverse-order incomparable graft commutativity failed')
   assert(r1k.cyclesFound === 0, `Expected 0 cycles at N=1,000, got ${r1k.cyclesFound}`)
@@ -281,8 +334,8 @@ function gate2LiveCrdtScalingBenchmark(): void {
 
   recordGate(
     'CDHT-2',
-    'Live TS CoxeterCRDT Zero-Move Incomparable Subtree Grafting Benchmark',
-    `N=${r1k.nodeCount}, batches=${r1k.graftBatches} (${r1k.graftedNodesTotal} nodes): CRDT moves=0 vs sorted-array shifts=${r1k.sortedArrayBaselineMoves}, commute=exact, cycles=0, nxtdex=${r1k.nxtdexVerifiedCount}/40 across ${r1k.holesReleased} holes`,
+    'Live TS CoxeterCRDT vs Pointer-Arena and Bulk-Splice Sorted-Array Benchmark',
+    `N=${r1k.nodeCount}, batches=${r1k.graftBatches} (${r1k.graftedNodesTotal} nodes): CRDT moves=0, PointerArena moves=0 (ancestry ${r1k.meanPointerAncestryHops.toFixed(2)} hops vs 1 O(1) check), bulk-splice sorted-array shifts=${r1k.sortedArrayBulkSpliceMoves}, mat=${r1k.materializeMs.toFixed(2)} ms, scan_slots=${r1k.nxtdexCpuScanSlots}, commute=exact, cycles=0`,
     t0,
   )
 }
@@ -349,26 +402,40 @@ function gate4LiveOverlayChurnComparison(): void {
     return r
   }
 
-  // Zero loops across EVERY topology and EVERY churn rate.
+  // Zero loops and zero 2-hop global liveness oracle across EVERY topology and churn rate.
   for (const r of rows) {
     assert(r.loopsDetected === 0, `Loop detected in ${r.topology} @ ${r.churnPct}%: ${r.loopsDetected}`)
+    assert(!r.usesTwoHopOracle, `2-hop global liveness oracle must not be used in ${r.topology}`)
   }
 
-  // 0% churn exact delivery and memory separation.
+  // 0% churn exact delivery and honest auxiliary-table vs direct-neighbor memory separation.
   const c0 = findRow('CoxeterDHT-B2-Detour', 0)
   const k0 = findRow('Kademlia-k20-N481', 0)
   const ch0 = findRow('Chord-Finger-N481', 0)
   const t0Row = findRow('Torus3D-8x8x8', 0)
   const q0 = findRow('CoxeterDHT-G640-24Reg', 0)
 
-  assert(c0.routingTableBytesPerPeer === 0 && q0.routingTableBytesPerPeer === 0, 'CoxeterDHT must use 0 B/peer')
-  assert(k0.routingTableBytesPerPeer > 1000, `Expected Kademlia > 1000 B/peer, got ${k0.routingTableBytesPerPeer}`)
-  assert(ch0.routingTableBytesPerPeer > 100, `Expected Chord > 100 B/peer, got ${ch0.routingTableBytesPerPeer}`)
+  assert(
+    c0.auxRoutingTableBytesPerPeer === 0 && c0.maxDirectNeighborBytesPerPeer === 384,
+    `Expected B_2 aux=0 B and max_nb=384 B, got aux=${c0.auxRoutingTableBytesPerPeer}, max_nb=${c0.maxDirectNeighborBytesPerPeer}`,
+  )
+  assert(
+    q0.auxRoutingTableBytesPerPeer === 640 && q0.meanDirectNeighborBytesPerPeer === 384,
+    `Expected honest G_640 O(N) table=640 B + nb=384 B, got aux=${q0.auxRoutingTableBytesPerPeer}, nb=${q0.meanDirectNeighborBytesPerPeer}`,
+  )
+  assert(
+    k0.auxRoutingTableBytesPerPeer > 1000,
+    `Expected Kademlia > 1000 B/peer, got ${k0.auxRoutingTableBytesPerPeer}`,
+  )
+  assert(
+    ch0.auxRoutingTableBytesPerPeer > 100,
+    `Expected Chord > 100 B/peer, got ${ch0.auxRoutingTableBytesPerPeer}`,
+  )
   assert(c0.deliveryRate === 1.0 && c0.maxHops <= 4, `B_2 @ 0% failed: rate=${c0.deliveryRate}, max=${c0.maxHops}`)
   assert(c0.meanHops < t0Row.meanHops, `Expected B_2 mean hops < 3D Torus (${c0.meanHops} vs ${t0Row.meanHops})`)
   assert(q0.deliveryRate === 1.0 && q0.maxHops <= 3, `G_640 @ 0% failed: rate=${q0.deliveryRate}, max=${q0.maxHops}`)
 
-  // Commuting-square detour outperforms pure greedy at 20% and 30% churn.
+  // Strictly 1-hop commuting-square detour outperforms pure greedy at 20% and 30% churn.
   const g20 = findRow('CoxeterDHT-B2-Greedy', 20)
   const d20 = findRow('CoxeterDHT-B2-Detour', 20)
   const g30 = findRow('CoxeterDHT-B2-Greedy', 30)
@@ -377,18 +444,18 @@ function gate4LiveOverlayChurnComparison(): void {
 
   assert(
     d20.deliveredCount > g20.deliveredCount,
-    `Expected B_2 Detour > Greedy at 20% churn (${d20.deliveredCount} vs ${g20.deliveredCount})`,
+    `Expected B_2 1-hop Detour > Greedy at 20% churn (${d20.deliveredCount} vs ${g20.deliveredCount})`,
   )
   assert(
     d30.deliveredCount > g30.deliveredCount,
-    `Expected B_2 Detour > Greedy at 30% churn (${d30.deliveredCount} vs ${g30.deliveredCount})`,
+    `Expected B_2 1-hop Detour > Greedy at 30% churn (${d30.deliveredCount} vs ${g30.deliveredCount})`,
   )
   assert(q30.deliveryRate >= 0.98, `Expected G_640 24-regular >= 98% at 30% churn, got ${q30.deliveryRate}`)
 
   recordGate(
     'CDHT-4',
-    'Live TS CoxeterDHT vs Kademlia, Chord, 3D Torus, and G_640 Churn Comparison',
-    `0 B/peer vs Kademlia ${k0.routingTableBytesPerPeer} B & Chord ${ch0.routingTableBytesPerPeer} B; 0 loops across ${rows.length} runs; B_2@20% Detour ${(d20.connectedDeliveryRate * 100).toFixed(1)}% vs Greedy ${(g20.connectedDeliveryRate * 100).toFixed(1)}% of connected; G_640@30%=${(q30.deliveryRate * 100).toFixed(1)}%`,
+    'Live TS CoxeterDHT (Strictly 1-Hop) vs Kademlia, Chord, 3D Torus, and G_640',
+    `B_2 aux=0 B (nb=${c0.meanDirectNeighborBytesPerPeer} B mean / 384 B max), G_640 aux=640 B + nb=384 B, Kademlia ${k0.auxRoutingTableBytesPerPeer} B, Chord ${ch0.auxRoutingTableBytesPerPeer}+16 B; 0 loops & 0 2-hop oracle across ${rows.length} runs; B_2@20% Detour ${(d20.connectedDeliveryRate * 100).toFixed(1)}% vs Greedy ${(g20.connectedDeliveryRate * 100).toFixed(1)}% of connected; G_640@30%=${(q30.deliveryRate * 100).toFixed(1)}%`,
     t0,
   )
 }
@@ -415,6 +482,7 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
   const smoke = JSON.parse(readFileSync(RUST_SMOKE_PATH, 'utf8')) as RustResultsPayload
   const full = JSON.parse(readFileSync(RUST_FULL_PATH, 'utf8')) as RustResultsPayload
 
+  assert(smoke.schema === 'v2' && full.schema === 'v2', 'Expected Rust results schema v2')
   assert(smoke.mode === 'smoke' && full.mode === 'full', 'Unexpected Rust result modes')
   assert(full.wall_ms < 4000, `Rust full benchmark exceeded 4 s budget: ${full.wall_ms} ms`)
 
@@ -423,6 +491,20 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
   assert(g.total_commuting_pairs === 96 && g.cross_bank_downward_pairs === 60 && g.intra_bank_downward_pairs === 0, 'Rust commuting pair counts mismatch')
   assert(g.two_hop_endpoint_exact && g.two_hop_intermediates_distinct && g.all_orthogonal_have_four_detours && g.four_hop_detour_exact, 'Rust commuting square proofs failed')
   assert(g.b2_shells.join(',') === '1,24,456' && g.b3_shells.join(',') === '1,24,456,8376', 'Rust B_2/B_3 shell mismatch')
+
+  // C6 delete-cascade, non-resurrection, and dynamic fanout >= 18 audit.
+  const c6 = full.crdt_delete_and_fanout_audit
+  assert(
+    c6.move_under_deleted_keeps_live &&
+      c6.move_deleted_child_no_resurrect &&
+      c6.graft_deleted_node_no_resurrect &&
+      c6.fanout_18_active_count === 19 &&
+      c6.fanout_18_dropped_nodes === 0 &&
+      c6.fanout_18_active_base === 19 &&
+      c6.four_replica_adversarial_converged &&
+      c6.neg_ctrl_skip_cascade_corrupted,
+    'Rust C6 delete-cascade / dynamic-fanout audit failed',
+  )
 
   // CRDT SEC stress & N = 10,000 scaling.
   const sec = full.crdt_sec_stress
@@ -434,8 +516,9 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
 
   const n10k = full.crdt_tree_scaling.find(r => r.n === 10_000)
   assert(n10k !== undefined, 'Missing N = 10,000 CRDT scaling row in results-full.json')
-  assert(n10k.crdt_physical_moves === 0, `Expected 0 CRDT moves at N=10,000, got ${n10k.crdt_physical_moves}`)
-  assert(n10k.sorted_array_baseline_moves > 200_000, `Expected > 200k sorted-array moves at N=10,000, got ${n10k.sorted_array_baseline_moves}`)
+  assert(n10k.crdt_physical_moves === 0 && n10k.pointer_arena_physical_moves === 0, 'Expected 0 moves in CRDT and PointerArena')
+  assert(n10k.sorted_array_bulk_splice_moves > 80_000, `Expected > 80k bulk-splice moves at N=10,000, got ${n10k.sorted_array_bulk_splice_moves}`)
+  assert(n10k.ancestry_parity_exact && n10k.mean_pointer_ancestry_hops > 4.0 && n10k.coxeter_ancestry_checks === 1, 'Rust O(1) vs O(depth) ancestry parity failed')
   assert(n10k.graft_commutativity_exact && n10k.cycles_found === 0, 'Rust N=10,000 CRDT invariants failed')
   assert(n10k.nxtdex_success === n10k.hole_queries_tested && n10k.prvdex_success === n10k.hole_queries_tested, 'Rust N=10,000 hole-skipping failed')
   assert(n10k.naive_nxtcd_failures > 0, 'Rust naive_nxtcd negative control must fail on holes')
@@ -445,6 +528,7 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
   assert(ov.length === 55, `Expected 55 overlay rows (30 B2 + 25 B3), got ${ov.length}`)
   for (const r of ov) {
     assert(r.loops_detected === 0, `Rust loop detected in ${r.topology} @ ${r.churn_pct}%`)
+    assert(!r.uses_two_hop_oracle, `Rust 2-hop oracle disallowed in ${r.topology}`)
   }
   const b3Det0 = ov.find(r => r.topology === 'CoxeterDHT-B3-Detour' && r.churn_pct === 0)
   const torB30 = ov.find(r => r.topology === 'Torus3D-21x21x21' && r.churn_pct === 0)
@@ -459,17 +543,38 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
     b3Det0 && torB30 && kadB30 && chdB30 && b3Gr20 && b3Dt20 && b3Dt30 && g64030,
     'Missing required B_3 or G_640 rows in Rust results-full.json',
   )
-  assert(b3Det0.routing_table_bytes_per_peer === 0 && b3Det0.delivery_rate === 1.0 && b3Det0.max_hops === 6, 'Rust B_3 @ 0% failed')
+  assert(
+    b3Det0.aux_routing_table_bytes_per_peer === 0 &&
+      b3Det0.max_direct_neighbor_bytes_per_peer === 384 &&
+      b3Det0.delivery_rate === 1.0 &&
+      b3Det0.max_hops === 6,
+    'Rust B_3 @ 0% failed',
+  )
   assert(b3Det0.mean_hops < 6.0 && torB30.mean_hops > 15.0, 'Expected B_3 mean hops << 3D Torus 21^3')
-  assert(kadB30.routing_table_bytes_per_peer > 2500 && chdB30.routing_table_bytes_per_peer > 150, 'Expected Kademlia/Chord table memory overhead')
-  assert(b3Dt20.connected_delivery_rate > 0.90 && b3Dt20.delivered_count > b3Gr20.delivered_count * 2, 'Expected B_3 Detour to crush Greedy at 20% churn')
-  assert(b3Dt30.connected_delivery_rate > 0.85, 'Expected B_3 Detour > 85% connected delivery at 30% churn')
-  assert(g64030.delivery_rate >= 0.99, `Expected G_640 @ 30% >= 99%, got ${g64030.delivery_rate}`)
+  assert(
+    kadB30.aux_routing_table_bytes_per_peer > 2500 && chdB30.aux_routing_table_bytes_per_peer > 150,
+    'Expected Kademlia/Chord table memory overhead',
+  )
+  assert(
+    b3Dt20.connected_delivery_rate > 0.60 && b3Dt20.delivered_count > b3Gr20.delivered_count * 2,
+    `Expected B_3 strictly-1-hop Detour > 2x Greedy at 20% churn (${b3Dt20.delivered_count} vs ${b3Gr20.delivered_count})`,
+  )
+  assert(
+    b3Dt30.connected_delivery_rate > 0.50,
+    `Expected B_3 strictly-1-hop Detour > 50% connected delivery at 30% churn, got ${b3Dt30.connected_delivery_rate}`,
+  )
+  assert(
+    g64030.delivery_rate >= 0.99 &&
+      g64030.aux_routing_table_bytes_per_peer === 640 &&
+      g64030.mean_direct_neighbor_bytes_per_peer === 384 &&
+      g64030.total_state_bytes_per_peer === 1024,
+    `Expected G_640 @ 30% >= 99% with honest 640+384=1024 B/peer, got rate=${g64030.delivery_rate}, aux=${g64030.aux_routing_table_bytes_per_peer}`,
+  )
 
   recordGate(
     'CDHT-5',
     'Rust Zero-Dependency Benchmark Audit (Smoke + Full JSON Parity)',
-    `wall=${full.wall_ms.toFixed(1)} ms, N=10k moves=0 vs ${n10k.sorted_array_baseline_moves}, B_3@0% mean=${b3Det0.mean_hops.toFixed(2)} (max 6) vs 3D Torus ${torB30.mean_hops.toFixed(2)} (max 30), B_3@20% Detour ${(b3Dt20.connected_delivery_rate * 100).toFixed(1)}% vs Greedy ${(b3Gr20.connected_delivery_rate * 100).toFixed(1)}%, G_640@30%=${(g64030.delivery_rate * 100).toFixed(1)}%, 0 loops/55 rows`,
+    `wall=${full.wall_ms.toFixed(1)} ms, N=10k moves=0/arena=0/bulk=${n10k.sorted_array_bulk_splice_moves} (ancestry ${n10k.mean_pointer_ancestry_hops.toFixed(2)} vs 1), B_3@0% mean=${b3Det0.mean_hops.toFixed(2)} (max 6) vs 3D Torus ${torB30.mean_hops.toFixed(2)} (max 30), B_3@20% 1-hop Detour ${(b3Dt20.connected_delivery_rate * 100).toFixed(1)}% vs Greedy ${(b3Gr20.connected_delivery_rate * 100).toFixed(1)}%, G_640@30%=${(g64030.delivery_rate * 100).toFixed(1)}% (640B aux+384B nb), 0 loops/55 rows`,
     t0,
   )
   return full
@@ -495,14 +600,14 @@ function gate6SharpNegativeControls(full: RustResultsPayload): void {
   )
   assert(b3Gr30 && b3Dt30, 'Missing B_3 @ 30% rows')
   assert(
-    b3Gr30.delivery_rate < 0.25 && b3Dt30.delivery_rate > b3Gr30.delivery_rate * 3,
-    'Expected honest pure-greedy degradation at 30% churn and sharp commuting-detour lift',
+    b3Gr30.delivery_rate < 0.25 && b3Dt30.delivery_rate > b3Gr30.delivery_rate * 2.4,
+    'Expected honest pure-greedy degradation at 30% churn and sharp 1-hop commuting-detour lift',
   )
 
   recordGate(
     'CDHT-6',
     'Sharp Negative Controls (Cycle Guard, Timestamp Order, Greedy-Only Churn Collapse)',
-    `unguarded cycles=${badCyc.totalCyclesFound}, arrival-order SEC=${badOrd.allByteIdentical}, B_3@30% Greedy=${(b3Gr30.delivery_rate * 100).toFixed(1)}% vs Detour=${(b3Dt30.delivery_rate * 100).toFixed(1)}% (${(b3Dt30.connected_delivery_rate * 100).toFixed(1)}% connected)`,
+    `unguarded cycles=${badCyc.totalCyclesFound}, arrival-order SEC=${badOrd.allByteIdentical}, B_3@30% Greedy=${(b3Gr30.delivery_rate * 100).toFixed(1)}% vs 1-hop Detour=${(b3Dt30.delivery_rate * 100).toFixed(1)}% (${(b3Dt30.connected_delivery_rate * 100).toFixed(1)}% connected)`,
     t0,
   )
 }
@@ -606,7 +711,7 @@ function gate7LeanHygieneAndBudgets(): void {
 // GATE CDHT-8: 10/10 LIVE PERTURBED-COMPUTATION IN-MEMORY MUTANTS KILLED
 // =================================================================================================
 
-async function gate8TenInMemoryMutants(full: RustResultsPayload): Promise<void> {
+async function gate8TenInMemoryMutants(): Promise<void> {
   const t0 = performance.now()
   const b2 = buildCoxeterOverlayBall(2)
 
@@ -631,14 +736,30 @@ async function gate8TenInMemoryMutants(full: RustResultsPayload): Promise<void> 
     },
     {
       id: 'M3',
-      name: 'crdt-force-physical-slot-shift',
-      description: 'Shifting resident physical slots during incomparable grafts violates zero-move invariant',
+      name: 'crdt-skip-delete-cascade-vanish-and-resurrect',
+      description: 'Disabling descendant delete cascade and tombstone checks makes live node 3 vanish and resurrects deleted nodes 1 and 2',
       run: () => {
-        const c = new CoxeterCRDT(1, { corruptForcePhysicalShift: true })
-        c.insert(1, 0, 1, 'b1')
-        c.insert(2, 0, 2, 'b2')
-        c.graft(1, 3, [{ nodeId: 10, relativePath: [], label: 'g1' }])
-        assertMutantRejected(() => c.physicalMovesExecuted === 0, 'M3 physical slot shifts on graft')
+        const clean = new CoxeterCRDT(1)
+        clean.insert(1, 0, 1, 'A')
+        clean.insert(2, 1, 1, 'B')
+        clean.insert(3, 0, 2, 'C')
+        clean.delete(1)
+        clean.move(3, 2, 1)
+        clean.move(2, 0, 3)
+        clean.graft(0, 4, [{ nodeId: 1, relativePath: [], label: 'A_resurrect' }])
+        const cleanIds = clean.getActiveSlotsSorted().map(s => s.nodeId)
+        assert(
+          cleanIds.length === 2 && cleanIds[0] === 0 && cleanIds[1] === 3,
+          `Healthy C6 trace must keep active=[0,3], got [${cleanIds.join(',')}]`,
+        )
+
+        const bad = new CoxeterCRDT(1, { corruptSkipDeleteCascade: true })
+        bad.receiveBatch(clean.exportOps())
+        const badIds = bad.getActiveSlotsSorted().map(s => s.nodeId)
+        assertMutantRejected(
+          () => badIds.length === 2 && badIds[0] === 0 && badIds[1] === 3,
+          'M3 skipping delete cascade vanishes node 3 and resurrects tombstones',
+        )
       },
     },
     {
@@ -752,7 +873,7 @@ async function gate8TenInMemoryMutants(full: RustResultsPayload): Promise<void> 
           if (g.delivered) greedyOk++
           if (d.delivered) detourOk++
         }
-        assert(detourOk >= 35, `Expected commuting-detour to deliver >= 35/40 with dead origin, got ${detourOk}`)
+        assert(detourOk >= 30, `Expected 1-hop commuting-detour to deliver >= 30/40 with dead origin, got ${detourOk}`)
         assertMutantRejected(
           () => greedyOk >= detourOk,
           'M9 greedy-only stalls on dead origin without commuting detours',
@@ -761,16 +882,29 @@ async function gate8TenInMemoryMutants(full: RustResultsPayload): Promise<void> 
     },
     {
       id: 'M10',
-      name: 'cdht-3d-torus-fails-log-diameter-bound',
-      description: 'Asserting {3,4,3,4} B_3 max diameter <= 6 on the matched 21x21x21 3D Torus fails sharply',
+      name: 'cdht-disable-visited-guard-causes-loop',
+      description: 'Disabling the packet-header visited guard during 1-hop commuting detours under churn causes live routing loops',
       run: () => {
-        const tor = full.overlay_churn_benchmarks.find(
-          r => r.topology === 'Torus3D-21x21x21' && r.churn_pct === 0,
-        )
-        assert(tor !== undefined, 'Missing Torus3D-21x21x21 @ 0% row')
+        const alive = new Array<boolean>(b2.nodes.length).fill(true)
+        alive[0] = false
+        for (let i = 1; i < b2.nodes.length; i += 5) alive[i] = false
+        let cleanLoops = 0
+        let badLoops = 0
+        for (let k = 0; k < 40; k++) {
+          const src = 26 + k * 4
+          const dst = 202 + k * 5
+          if (!at(alive, src) || !at(alive, dst)) continue
+          const good = routeCoxeterBall(b2, src, dst, alive, 'commuting-detour')
+          const bad = routeCoxeterBall(b2, src, dst, alive, 'commuting-detour', {
+            corruptDisableVisitedGuard: true,
+          })
+          if (good.loopDetected) cleanLoops++
+          if (bad.loopDetected) badLoops++
+        }
+        assert(cleanLoops === 0, `Healthy router must have 0 loops, got ${cleanLoops}`)
         assertMutantRejected(
-          () => tor.max_hops <= 6 && tor.mean_hops <= 6.0,
-          'M10 3D Torus violates B_3 O(log N) diameter bound',
+          () => badLoops === 0,
+          'M10 disabling visited guard causes live routing loops under churn',
         )
       },
     },
@@ -809,7 +943,7 @@ async function main(): Promise<void> {
   const full = gate5RustBenchmarkAudit()
   gate6SharpNegativeControls(full)
   gate7LeanHygieneAndBudgets()
-  await gate8TenInMemoryMutants(full)
+  await gate8TenInMemoryMutants()
 
   const totalMs = Number((performance.now() - START_MS).toFixed(1))
   const rssMb = Number((process.memoryUsage().rss / (1024 * 1024)).toFixed(1))

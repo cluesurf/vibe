@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "elapsedMs": 2.429,
+  "elapsedMs": 2.490,
   "autopilot": {"casesChecked": 12, "maxStretch": 1.000000000000, "meanStretch": 1.000000000000, "allExactMatches": true, "allHyperboloidExact": true, "routingTableEntries": 0},
   "dts": {
     "rows": [
@@ -14,10 +14,10 @@
     "walkComparison": {"steps": 6, "steeredTargetProb": 0.987268068948, "unguidedTargetProb": 4.340277777777778e-4, "unguidedOriginReturnProb": 6.306334594401998e-3, "steeredMaxNormErr": 5.806466418789569e-14, "unguidedMaxNormErr": 1.737499033538370e-13, "focusingGainRatio": 2274.665631}
   },
   "slipstream": {"totalSquaresChecked": 60, "allCrossBank": true, "allEndpointsExact": true, "allBlockedDocksAvoided": true, "allHolonomiesClosed": true, "maxExtraHopPenalty": 0, "fluxPerPlaquetteRad": 0.349065850399, "maxPhaseAccountingErr": 0.000000000000000e0, "multiObstacleTotalHopsSlipstream": 24, "multiObstacleTotalHopsNaiveBacktrack": 48},
-  "wakeRudder": {"ticks": 24, "coldConeCount": 13, "hotConesAvoided": true, "bankBalance": [8, 8, 8], "finalHuskExcitationActive": 0.000000000000, "finalHuskExcitationBlind": 0.001724477654, "finalHuskExcitationSealedBox": 0.780677855849, "activeHuskCoherence": 1.000000000000, "sealedBoxHuskCoherence": 0.219322144151, "maxUnitarityErr": 1.840416466414573e-15, "maxNormErr": 2.220446049250313e-16, "globalEntropyDrift": 4.440892098500626e-16},
-  "lookahead": {"steps": 16, "lookaheadHorizonK": 3, "maxRewindDrift": 4.317754261380381e-16, "surferTrappedEntries": 0, "greedyTrappedEntries": 5, "surferViableFraction": 1.000000000000, "surferReachedGoal": true, "minSurferVout": 0.118000000000, "minGreedyVout": -1000000.000000000000},
+  "wakeRudder": {"ticks": 24, "coldConeCount": 13, "hotConesAvoided": true, "bankBalance": [8, 8, 8], "finalHuskExcitationActive": 0.000000000000, "finalHuskExcitationBlind": 0.001724477654, "finalHuskExcitationSealedBox": 0.780677855849, "activeHuskCoherence": 1.000000000000, "sealedBoxHuskCoherence": 0.219322144151, "maxUnitarityErr": 1.411123788089269e-15, "maxNormErr": 2.220446049250313e-16, "globalEntropyDrift": 0.000000000000000e0},
+  "lookahead": {"steps": 16, "lookaheadHorizonK": 3, "maxRewindDrift": 5.876386976949624e-16, "surferTrappedEntries": 0, "greedyTrappedEntries": 5, "surferViableFraction": 1.000000000000, "surferReachedGoal": true, "minSurferVout": 0.118000000000, "minGreedyVout": -1000000.000000000000},
   "couplerHolographic": {"epistemicTier": "Tier A", "codeParams": "[[24, 1, 8]]_3", "stabilizerRank": 23, "isotropyDefects": 0, "logicalCommutationMod3": 1, "erasure7PatternsTested": 64, "erasure7RecoveredCount": 64, "erasure8LogicalSupportBlocked": true},
-  "couplerCooling": {"epistemicTier": "Tier A/B", "ticks": 32, "meanCoherenceOpen": 0.868150255437, "meanCoherenceSealed": 0.443378368257, "finalCoherenceOpen": 0.870735606837, "finalCoherenceSealed": 0.252475131239, "cumulativeWorkOpen": 26.361450724204, "cumulativeWorkSealed": 9.936928140776, "workAdvantageRatio": 2.652877262545, "maxUnitarityErr": 2.951453444484715e-15, "maxGlobalEntropyDrift": 4.440892098500626e-16},
+  "couplerCooling": {"epistemicTier": "Tier A/B", "ticks": 32, "meanCoherenceOpen": 0.921926376415, "meanCoherenceSealed": 0.211994764865, "finalCoherenceOpen": 0.922668999945, "finalCoherenceSealed": 0.008360852006, "cumulativeWorkOpen": 25.627985481212, "cumulativeWorkSealed": 5.893093955270, "workAdvantageRatio": 4.348816712534, "maxUnitarityErr": 3.140184917367550e-16, "maxGlobalEntropyDrift": 4.440892098500626e-16},
   "couplerWarpShadow": {
     "epistemicTier": "Tier B induced / Tier C open continuum GR",
     "continuumEinsteinBackreactionStatus": "Tier C (open)",

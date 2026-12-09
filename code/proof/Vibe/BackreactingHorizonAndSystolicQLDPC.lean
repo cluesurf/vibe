@@ -31,12 +31,18 @@ Scope: Constructive formalization of five structural pillars accompanying the pu
    exact extremal zero-temperature coalescence `f_H(M_crit, l_0, sqrt 3 l_0) = 0` with vanishing
    surface gravity `f_H'(M_crit, l_0, sqrt 3 l_0) = 0`.
 2. Fine-grained unitary Page curve turnover and subadditivity bound `S_rad(t) <= min(n_rad(t), n_BH(t))`
-   with exact Schmidt binary purity, exact return to `0` at complete evaporation, strict separation
-   from non-unitary Hawking trace-out divergence past Page time, and the Hayden-Preskill coherent
-   information threshold flip between old and young black holes.
-3. Exact rational sign dichotomy for the curved-overlap Lichnerowicz induced-gravity coefficient
-   `N_eff = N_0 + N_Weyl * r_f - 4 * N_1` separating bare-fermion and minimal-Higgs repulsion
-   (`N_eff < 0` at `m_0 = 1.0`) from rich-scalar `Spin(10)` attraction (`N_0 in {220, 307, 472}`).
+   with exact Schmidt binary purity, extremal-remnant plateau ceiling `S_rad(t_end) <= n_rem` when a
+   nonzero Hayward remnant remains, exact return to `0` at complete zero-remnant evaporation, strict
+   separation from non-unitary Hawking trace-out divergence past Page time, and the stylized asymptotic
+   Hayden-Preskill coherent-information threshold flip between old and young black holes (the subadditivity
+   ceiling is stated as a structural hypothesis in Lean and verified on live 512-dimensional pure states
+   in Rust and TypeScript).
+3. Exact rational sign dichotomy for the flat-space overlap Lichnerowicz diagnostic under the 4D
+   Seeley-DeWitt Weyl fermion weight `w_Weyl(r_lich) = -2 + 3 * r_lich` (continuum covariant-Laplacian
+   curvature `-2` plus lattice Lichnerowicz shift `+3 * r_lich`), proving `Spin(10)` scalar threshold
+   `N_0,min(r_lich) = 276 - 144 * r_lich` and showing that bare fermions, `SM + 3 nu_R`, `Spin(10) 10_H`,
+   `220_H`, and `307_H` all stay strictly negative across the measured negative Lichnerowicz window
+   `r_lich in [-9/10, -1/4]`.
 4. Exact `ZMod 3` CSS chain-complex exactness (`H_X H_Z^T = 0`) and single-shot meta-check
    invariance (`M_X (H_X e + delta) = M_X delta`, zero false positives on clean syndromes), plus
    an explicit 4-simplex chain complex witness verifying `d_1 d_2 = 0`, `d_2 d_3 = 0`, `d_3 d_4 = 0`.
@@ -46,9 +52,11 @@ Scope: Constructive formalization of five structural pillars accompanying the pu
    explicit weight-4 `Z`-logical witness.
 Does not prove: Full continuum 4D non-perturbative quantum gravity (the coupled horizon-bath
 dynamics is a Tier B semi-classical/effective backreaction model), microscopic emergence of
-black-hole evaporation directly from unmodified bare `U`, 4D Brillouin-zone quadrature inside Lean,
-an infinite asymptotic power-law distance family `d = Theta(n^alpha)` as `n -> infinity`, or an
-infinite-volume single-shot circuit threshold theorem.
+black-hole evaporation directly from unmodified bare `U`, full curved-background lattice evaluation
+of the covariant-Laplacian geometric curvature weight `w_geom` in overlap induced gravity (Tier C open),
+4D Brillouin-zone quadrature inside Lean, deriving von Neumann subadditivity directly from reduced
+density matrices inside Lean, an infinite asymptotic power-law distance family `d = Theta(n^alpha)`
+as `n -> infinity`, or an infinite-volume single-shot circuit threshold theorem.
 
 Five unconditional public headline theorems in `Vibe.BackreactingHorizonAndSystolicQLDPC`:
 1. `thm_bhsq_hayward_backreaction_monotone_and_extremal_regular`
@@ -291,19 +299,30 @@ def bhsqBinaryPurity (p : ℝ) : ℝ :=
 noncomputable def bhsqHaydenPreskillCoherentInfo (nB nE k : ℝ) : ℝ :=
   min (nE + k) (nB + 2 - k) - min (1 + nE + k) (nB + 1 - k)
 
-/-- **Headline Theorem 2 (Unitary Page Turnover, Subadditivity Ceiling, and Hayden-Preskill Flip):**
+/-- **Headline Theorem 2 (Unitary Page Turnover, Extremal-Remnant Ceiling, and Hayden-Preskill Flip):**
+    Scope note: Part (2) derives the Page turnover, remnant plateau ceiling, and Hawking trace-out
+    separation structurally from the unitary subadditivity hypothesis
+    `0 ≤ S_rad(t) ≤ min(n_rad(t), n_tot - n_rad(t))` (verified numerically on 512-dimensional
+    unitary pure states in Rust and TypeScript rather than constructed from reduced density matrices
+    inside Lean). Part (3) formalizes the stylized asymptotic Page-entropy Hayden-Preskill formula
+    `bhsqHaydenPreskillCoherentInfo` (while Rust and TypeScript evaluate exact Petz recovery
+    fidelities directly on the 256-dimensional 8-qubit scrambled pure state).
     1. Exact binary Schmidt purity: for every `p ∈ [0, 1]`, `Tr(ρ²) = 1 - 2 p (1 - p) ≤ 1`, with
        `Tr(ρ²) = 1` iff `p = 0 ∨ p = 1` (exact disentanglement).
     2. For any `n_tot > 0` and any fine-grained radiation entropy `S_rad(t)` obeying unitary
        subadditivity `0 ≤ S_rad(t) ≤ min(n_rad(t), n_tot - n_rad(t))` with `0 ≤ n_rad(t) ≤ n_tot`:
-       initial entropy vanishes (`n_rad(0) = 0 → S_rad(0) = 0`), every beat stays below the Page
-       peak (`S_rad(t) ≤ n_tot / 2`), complete evaporation forces exact turnover to zero
-       (`n_rad(T) = n_tot → S_rad(T) = 0`), and every post-Page beat strictly separates from the
-       non-unitary Hawking trace-out control (`S_rad(t) < n_tot / 2 < S_Hawking(n_rad(t))`, with
-       final divergence `S_Hawking(n_tot) - S_rad(T) = n_tot > 0`).
-    3. Exact Hayden-Preskill coherent-information threshold: for an old black hole (`n_E = n_B ≥ 1`),
-       `I_c = -1` at `k = 0` and flips immediately to `I_c = +1` for every `1 ≤ k ≤ n_B + 1`,
-       whereas for a young black hole (`n_E = 0`), `I_c = -1` throughout `0 ≤ k ≤ n_B / 2`. -/
+       - initial entropy vanishes (`n_rad(0) = 0 → S_rad(0) = 0`),
+       - every beat stays below the Page peak (`S_rad(t) ≤ n_tot / 2`),
+       - extremal Hayward remnant endpoint (`0 < n_rem < n_tot / 2`, `n_rad(t_end) = n_tot - n_rem`):
+         `S_rad(t_end) ≤ n_rem < n_tot / 2 < n_tot - n_rem = S_Hawking(t_end)` (turnover onto a
+         remnant-bounded plateau rather than artificial zero),
+       - complete zero-remnant evaporation (`n_rad(T) = n_tot`): `S_rad(T) = 0` and
+         `S_Hawking(n_tot) - S_rad(T) = n_tot > 0`,
+       - every post-Page beat strictly separates from the non-unitary Hawking trace-out control.
+    3. Stylized asymptotic Hayden-Preskill coherent-information threshold: for an old black hole
+       (`n_E = n_B ≥ 1`), `I_c = -1` at `k = 0` and flips immediately to `I_c = +1` for every
+       `1 ≤ k ≤ n_B + 1`, whereas for a young black hole (`n_E = 0`), `I_c = -1` throughout
+       `0 ≤ k ≤ n_B / 2`. -/
 theorem thm_bhsq_unitary_page_turnover_and_subadditivity_bound :
     (∀ p : ℝ, 0 ≤ p → p ≤ 1 →
       bhsqBinaryPurity p = 1 - 2 * p * (1 - p) ∧
@@ -315,6 +334,9 @@ theorem thm_bhsq_unitary_page_turnover_and_subadditivity_bound :
       (∀ t, 0 ≤ sRad t ∧ sRad t ≤ bhsqPageCeiling nTot (nRad t)) →
       (∀ t₀, nRad t₀ = 0 → sRad t₀ = 0) ∧
       (∀ t, sRad t ≤ nTot / 2) ∧
+      (∀ tRem nRem, 0 < nRem → nRem < nTot / 2 → nRad tRem = nTot - nRem →
+        sRad tRem ≤ nRem ∧ sRad tRem < nTot / 2 ∧ nTot / 2 < bhsqHawkingEntropy (nRad tRem) ∧
+        nTot - 2 * nRem ≤ bhsqHawkingEntropy (nRad tRem) - sRad tRem) ∧
       (∀ tF, nRad tF = nTot → sRad tF = 0 ∧ bhsqHawkingEntropy (nRad tF) - sRad tF = nTot) ∧
       (∀ t, nTot / 2 < nRad t →
         sRad t ≤ nTot - nRad t ∧ sRad t < nTot / 2 ∧ nTot / 2 < bhsqHawkingEntropy (nRad t))) ∧
@@ -338,7 +360,7 @@ theorem thm_bhsq_unitary_page_turnover_and_subadditivity_bound :
       · intro hDisj
         rcases hDisj with rfl | rfl <;> norm_num
   · intro nTot nRad sRad _ _ hBound
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro t₀ h0
       have ⟨hLo, hHi⟩ := hBound t₀
       unfold bhsqPageCeiling at hHi
@@ -350,6 +372,12 @@ theorem thm_bhsq_unitary_page_turnover_and_subadditivity_bound :
       have h1 : sRad t ≤ nRad t := le_trans hHi (min_le_left _ _)
       have h2 : sRad t ≤ nTot - nRad t := le_trans hHi (min_le_right _ _)
       linarith
+    · intro tRem nRem hRemPos hRemHalf hRadRem
+      have hHi := (hBound tRem).2
+      unfold bhsqPageCeiling at hHi
+      have hLe : sRad tRem ≤ nTot - nRad tRem := le_trans hHi (min_le_right _ _)
+      unfold bhsqHawkingEntropy
+      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
     · intro tF hF
       have ⟨hLo, hHi⟩ := hBound tF
       unfold bhsqPageCeiling at hHi
@@ -375,62 +403,89 @@ theorem thm_bhsq_unitary_page_turnover_and_subadditivity_bound :
       rw [min_eq_left (by linarith), min_eq_left (by linarith)]
       ring
 
-/-! ## Section 3: Curved-Overlap Lichnerowicz `Spin(10)` Effective Induced-Gravity Dichotomy -/
+/-! ## Section 3: Lichnerowicz-Shift `w_Weyl = -2 + 3 * r_lich` Induced-Gravity Sign Dichotomy -/
 
-/-- Exact rational Sakharov-Visser one-loop induced-gravity coefficient at minimal coupling `ξ = 0`:
-    `N_eff(N₀, N_Weyl, N₁, r_f) = N₀ + N_Weyl · r_f - 4 N₁`. -/
-def bhsqNeffRat (n0 nWeyl n1 rf : ℚ) : ℚ :=
-  n0 + nWeyl * rf - 4 * n1
+/-- Full 4D Seeley-DeWitt Weyl fermion weight decomposing into the continuum covariant-Laplacian
+    geometric curvature term (`-2`) plus the Lichnerowicz scalar shift (`+3 · r_lich`):
+    `w_Weyl(r_lich) = -2 + 3 · r_lich` (calibrating to `w_Weyl(1) = +1` in the continuum IR).
+    Note: computing the curved-background lattice geometric term `w_geom` remains Tier C open. -/
+def bhsqWeylWeightRat (rLich : ℚ) : ℚ :=
+  -2 + 3 * rLich
 
-/-- **Headline Theorem 3 (Curved-Overlap `Spin(10)` Effective Induced-Gravity Sign Dichotomy):**
-    1. Bare fermions (`N₀ = 0, N₁ = 0`, 16-Weyl single generation or 48-Weyl three generations)
-       yield repulsive induced gravity (`N_eff < 0`) if and only if `r_f < 0`.
-    2. Minimal-Higgs `SM + 3 ν_R` (`4, 48, 12`) stays repulsive (`N_eff < 0`) for every `r_f < 11 / 12`,
-       and minimal `Spin(10)` `10_H` (`10, 48, 45`) stays repulsive for every `r_f < 85 / 24`.
-    3. Rich-scalar `Spin(10)` matter content (`N_Weyl = 48, N₁ = 45`) flips the sign sharply:
-       - `10_H + 210_H` (`N₀ = 220`): `N_eff > 0 ↔ -5 / 6 < r_f`,
-       - `10_H + 126_H + 45_H` (`N₀ = 307`): `N_eff > 0 ↔ -127 / 48 < r_f`,
-       - `10_H + 126_H + 210_H` (`N₀ = 472`): `N_eff > 0 ↔ -73 / 12 < r_f`.
-    4. Across the canonical `m₀ = 1.0` curved-overlap bracket `-4671 / 10000 ≤ r_f ≤ -4669 / 10000`,
-       bare fermions, `SM + 3 ν_R`, and `Spin(10) 10_H` are strictly negative (`< 0`), whereas
-       `Spin(10)` `N₀ ∈ {220, 307, 472}` are strictly positive (`> 0`). -/
+/-- Exact rational Sakharov-Visser one-loop induced-gravity coefficient at minimal coupling `ξ = 0`
+    under the continuum geometric curvature term `-2` plus lattice Lichnerowicz shift `+3 · r_lich`:
+    `N_eff(N₀, N_Weyl, N₁, r_lich) = N₀ + N_Weyl · (-2 + 3 · r_lich) - 4 N₁`. -/
+def bhsqNeffRat (n0 nWeyl n1 rLich : ℚ) : ℚ :=
+  n0 + nWeyl * bhsqWeylWeightRat rLich - 4 * n1
+
+/-- Exact minimum real scalar multiplicity `N₀,min(r_lich)` required for attractive `N_eff > 0`
+    in `Spin(10)` (`N_Weyl = 48, N₁ = 45, ξ = 0`): `276 - 144 · r_lich`. -/
+def bhsqSpin10MinScalarsRat (rLich : ℚ) : ℚ :=
+  276 - 144 * rLich
+
+/-- **Headline Theorem 3 (Lichnerowicz-Shift `w_Weyl = -2 + 3 r_lich` `Spin(10)` Sign Dichotomy):**
+    Scope note: This theorem formalizes the exact rational sign dichotomy of
+    `N_eff = N₀ + N_Weyl · (-2 + 3 r_lich) - 4 N₁`, combining the 4D continuum covariant-Laplacian
+    curvature term `w_geom = -2` with the measured flat-space overlap Lichnerowicz ratio `r_lich`.
+    Full curved-background lattice evaluation of `w_geom` remains explicitly Tier C open.
+    1. Continuum IR calibration (`r_lich = 1`): `w_Weyl(1) = +1` and `N₀,min(1) = 132`.
+    2. Bare fermions (`0, 16, 0` and `0, 48, 0`) stay repulsive (`N_eff < 0`) iff `r_lich < 2 / 3`.
+    3. Exact `Spin(10)` (`N_Weyl = 48, N₁ = 45`) scalar threshold:
+       `N_eff > 0 ↔ 276 - 144 · r_lich < N₀`, giving exact thresholds:
+       - `SM + 3 ν_R` (`4, 48, 12`): `N_eff < 0 ↔ r_lich < 35 / 36`,
+       - `Spin(10) 10_H` (`10, 48, 45`): `N_eff < 0 ↔ r_lich < 133 / 72`,
+       - `Spin(10) 220_H` (`220, 48, 45`): `N_eff < 0 ↔ r_lich < 7 / 18`,
+       - `Spin(10) 307_H` (`307, 48, 45`): `N_eff < 0 ↔ r_lich < -31 / 144`,
+       - `Spin(10) 472_H` (`472, 48, 45`): `N_eff > 0 ↔ -49 / 36 < r_lich`.
+    4. Across the entire measured negative Lichnerowicz scan bracket `-9 / 10 ≤ r_lich ≤ -1 / 4`
+       (covering all `m₀ ∈ [0.25, 1.50]`, where `r_lich ∈ [-0.885153, -0.250380]`):
+       `w_Weyl < -2`, `N₀,min ≥ 312`, and bare fermions, `SM + 3 ν_R`, `Spin(10) 10_H`,
+       `Spin(10) 220_H`, AND `Spin(10) 307_H` are ALL strictly negative (`N_eff < 0`), while only
+       `Spin(10) 472_H` stays strictly positive (`N_eff > 0`) under the continuum `w_geom = -2` ansatz. -/
 theorem thm_bhsq_curved_overlap_spin10_effective_sign_dichotomy :
-    (∀ rf : ℚ,
-      (bhsqNeffRat 0 16 0 rf < 0 ↔ rf < 0) ∧
-      (bhsqNeffRat 0 48 0 rf < 0 ↔ rf < 0)) ∧
-    (∀ rf : ℚ,
-      (bhsqNeffRat 4 48 12 rf < 0 ↔ rf < (11 : ℚ) / 12) ∧
-      (bhsqNeffRat 10 48 45 rf < 0 ↔ rf < (85 : ℚ) / 24)) ∧
-    (∀ rf : ℚ,
-      (0 < bhsqNeffRat 220 48 45 rf ↔ -((5 : ℚ) / 6) < rf) ∧
-      (0 < bhsqNeffRat 307 48 45 rf ↔ -((127 : ℚ) / 48) < rf) ∧
-      (0 < bhsqNeffRat 472 48 45 rf ↔ -((73 : ℚ) / 12) < rf)) ∧
-    (∀ rf : ℚ, -((4671 : ℚ) / 10000) ≤ rf → rf ≤ -((4669 : ℚ) / 10000) →
-      bhsqNeffRat 0 16 0 rf < 0 ∧
-      bhsqNeffRat 0 48 0 rf < 0 ∧
-      bhsqNeffRat 4 48 12 rf < 0 ∧
-      bhsqNeffRat 10 48 45 rf < 0 ∧
-      0 < bhsqNeffRat 220 48 45 rf ∧
-      0 < bhsqNeffRat 307 48 45 rf ∧
-      0 < bhsqNeffRat 472 48 45 rf) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro rf
-    unfold bhsqNeffRat
+    (bhsqWeylWeightRat 1 = 1 ∧ bhsqSpin10MinScalarsRat 1 = 132) ∧
+    (∀ rLich : ℚ,
+      (bhsqNeffRat 0 16 0 rLich < 0 ↔ rLich < (2 : ℚ) / 3) ∧
+      (bhsqNeffRat 0 48 0 rLich < 0 ↔ rLich < (2 : ℚ) / 3)) ∧
+    (∀ n0 rLich : ℚ,
+      0 < bhsqNeffRat n0 48 45 rLich ↔ bhsqSpin10MinScalarsRat rLich < n0) ∧
+    (∀ rLich : ℚ,
+      (bhsqNeffRat 4 48 12 rLich < 0 ↔ rLich < (35 : ℚ) / 36) ∧
+      (bhsqNeffRat 10 48 45 rLich < 0 ↔ rLich < (133 : ℚ) / 72) ∧
+      (bhsqNeffRat 220 48 45 rLich < 0 ↔ rLich < (7 : ℚ) / 18) ∧
+      (bhsqNeffRat 307 48 45 rLich < 0 ↔ rLich < -((31 : ℚ) / 144)) ∧
+      (0 < bhsqNeffRat 472 48 45 rLich ↔ -((49 : ℚ) / 36) < rLich)) ∧
+    (∀ rLich : ℚ, -((9 : ℚ) / 10) ≤ rLich → rLich ≤ -((1 : ℚ) / 4) →
+      bhsqWeylWeightRat rLich < -2 ∧
+      (312 : ℚ) ≤ bhsqSpin10MinScalarsRat rLich ∧
+      bhsqNeffRat 0 16 0 rLich < 0 ∧
+      bhsqNeffRat 0 48 0 rLich < 0 ∧
+      bhsqNeffRat 4 48 12 rLich < 0 ∧
+      bhsqNeffRat 10 48 45 rLich < 0 ∧
+      bhsqNeffRat 220 48 45 rLich < 0 ∧
+      bhsqNeffRat 307 48 45 rLich < 0 ∧
+      0 < bhsqNeffRat 472 48 45 rLich) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · unfold bhsqWeylWeightRat bhsqSpin10MinScalarsRat
+    constructor <;> norm_num
+  · intro rLich
+    unfold bhsqNeffRat bhsqWeylWeightRat
     exact ⟨⟨fun h => by linarith, fun h => by linarith⟩,
            ⟨fun h => by linarith, fun h => by linarith⟩⟩
-  · intro rf
-    unfold bhsqNeffRat
-    exact ⟨⟨fun h => by linarith, fun h => by linarith⟩,
-           ⟨fun h => by linarith, fun h => by linarith⟩⟩
-  · intro rf
-    unfold bhsqNeffRat
+  · intro n0 rLich
+    unfold bhsqNeffRat bhsqWeylWeightRat bhsqSpin10MinScalarsRat
+    exact ⟨fun h => by linarith, fun h => by linarith⟩
+  · intro rLich
+    unfold bhsqNeffRat bhsqWeylWeightRat
     exact ⟨⟨fun h => by linarith, fun h => by linarith⟩,
            ⟨fun h => by linarith, fun h => by linarith⟩,
+           ⟨fun h => by linarith, fun h => by linarith⟩,
+           ⟨fun h => by linarith, fun h => by linarith⟩,
            ⟨fun h => by linarith, fun h => by linarith⟩⟩
-  · intro rf hLo hHi
-    unfold bhsqNeffRat
-    refine ⟨by linarith, by linarith, by linarith, by linarith,
-            by linarith, by linarith, by linarith⟩
+  · intro rLich hLo hHi
+    unfold bhsqNeffRat bhsqWeylWeightRat bhsqSpin10MinScalarsRat
+    refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith,
+            by linarith, by linarith, by linarith, by linarith⟩
 
 /-! ## Section 4: `ZMod 3` CSS Chain-Complex Exactness and Single-Shot Meta-Check Soundness -/
 

@@ -264,7 +264,7 @@
     </div>
 
     <div class="foot-note">
-      Exact integer lifting-Verlet forward step: p' = p + F(q) and q' = q + p' with pure integer truncating division and zero floating-point operations. Exact zero-snapshot inverse: q = q' - p' and p = p' - F(q). Both lattices match long-wavelength speed c^2 = 3/16. The D4 2D projection cancels rank-4 angular anisotropy identically (4th-moment ratio 12 = 3 * 4), turning cubic diamond ripples into circular wavefronts while matching Rust and TypeScript FNV-1a checksums bit-for-bit.
+      Exact integer lifting-Verlet forward step: p' = p + F(q) and q' = q + p' with pure integer truncating division and zero floating-point operations. Exact zero-snapshot inverse: q = q' - p' and p = p' - F(q). Both lattices match long-wavelength speed c^2 = 3/16. The D4 2D projection cancels rank-4 angular anisotropy identically (4th-moment ratio 12 = 3 * 4), turning cubic diamond ripples into circular wavefronts while matching Rust and TypeScript FNV-1a checksums bit-for-bit. Precision note: this browser playground stores q and p in signed 32-bit Int32Array registers (exact zero-overflow amplitude ceiling |q|, |p| &lt; 2^31 = 2,147,483,648, corresponding to 1.97 MB for 60 frames of 64x64x2 i32 state), whereas the Rust and TypeScript benchmark engines use 64-bit integers (|q|, |p| &lt; 2^63, 3.93 MB per 60 frames).
     </div>
   </div>
 
@@ -456,6 +456,47 @@
       let playing = false
       let showCircle = true
       let rafId = 0
+      let impulseLog = []
+
+      function applyImpulseEntry(grid, entry, sign) {
+        if (entry.kind === 'bump') {
+          seedRadialBump(grid, entry.gx, entry.gy, sign * entry.amp, entry.rSqMax, true)
+        } else if (entry.kind === 'pKick') {
+          grid.p[entry.site] = (grid.p[entry.site] + sign * entry.dp) | 0
+        }
+      }
+
+      function applyLoggedImpulsesAtTick(t, sign) {
+        if (sign > 0) {
+          for (let i = 0; i < impulseLog.length; i++) {
+            if (impulseLog[i].tick === t) {
+              applyImpulseEntry(cubic, impulseLog[i], 1)
+              applyImpulseEntry(d4, impulseLog[i], 1)
+            }
+          }
+        } else {
+          for (let i = impulseLog.length - 1; i >= 0; i--) {
+            if (impulseLog[i].tick === t) {
+              applyImpulseEntry(cubic, impulseLog[i], -1)
+              applyImpulseEntry(d4, impulseLog[i], -1)
+            }
+          }
+        }
+      }
+
+      function advanceOneTick() {
+        stepForward(cubic)
+        stepForward(d4)
+        tick++
+        applyLoggedImpulsesAtTick(tick, 1)
+      }
+
+      function rewindOneTick() {
+        applyLoggedImpulsesAtTick(tick, -1)
+        stepBackward(cubic)
+        stepBackward(d4)
+        tick--
+      }
 
       function captureBaseline() {
         cubic.q0.set(cubic.q)
@@ -469,6 +510,7 @@
       function resetPulse(dual) {
         playing = false
         tick = 0
+        impulseLog = []
         if (dual) {
           seedRadialBump(cubic, 22, 32, AMPLITUDE, 14, false)
           seedRadialBump(cubic, 42, 32, AMPLITUDE, 14, true)
@@ -479,7 +521,7 @@
           seedRadialBump(d4, 32, 32, AMPLITUDE, 20, false)
         }
         captureBaseline()
-        setBanner('ok', 'Initialized at tick 0 with 0 stored snapshots. D4 FNV-1a digest = ' + d4.initHash + ' (matches Rust and TypeScript bit-for-bit).')
+        setBanner('ok', 'Initialized at tick 0 with 0 stored snapshots (Int32Array, |q|,|p| < 2^31). D4 FNV-1a digest = ' + d4.initHash + ' (matches Rust and TypeScript bit-for-bit).')
         renderAll()
       }
 
@@ -572,9 +614,7 @@
 
       function loop() {
         if (playing) {
-          stepForward(cubic)
-          stepForward(d4)
-          tick++
+          advanceOneTick()
           renderAll()
         }
         rafId = requestAnimationFrame(loop)
@@ -589,7 +629,7 @@
         }
         const liveHash = fnv1a64(d4.q, d4.p)
         if (mQ === 0 && mP === 0 && liveHash === d4.initHash) {
-          setBanner('ok', 'EXACT BIT MATCH AT t = 0: 0 q-mismatches, 0 p-mismatches, 0 snapshots stored, FNV-1a = ' + liveHash + '.')
+          setBanner('ok', 'EXACT BIT MATCH AT t = 0: 0 q-mismatches, 0 p-mismatches, 0 snapshots stored (' + impulseLog.length + ' logged impulse(s) inverted), FNV-1a = ' + liveHash + '.')
         } else {
           setBanner('warn', 'State at tick ' + tick + ' differs from t = 0 baseline (qMismatches=' + mQ + ', pMismatches=' + mP + ').')
         }
@@ -601,8 +641,12 @@
         const gy = Math.max(0, Math.min(SIDE - 1, Math.floor(((evt.clientY - rect.top) / rect.height) * SIDE)))
         seedRadialBump(cubic, gx, gy, AMPLITUDE, 14, true)
         seedRadialBump(d4, gx, gy, AMPLITUDE, 14, true)
-        if (tick === 0) captureBaseline()
-        setBanner('ok', 'Injected simultaneous integer impulse at (' + gx + ', ' + gy + ') on both lattices at tick ' + tick + '.')
+        if (tick === 0) {
+          captureBaseline()
+        } else {
+          impulseLog.push({ kind: 'bump', tick: tick, gx: gx, gy: gy, amp: AMPLITUDE, rSqMax: 14 })
+        }
+        setBanner('ok', 'Injected and logged simultaneous integer impulse at (' + gx + ', ' + gy + ') on both lattices at tick ' + tick + ' (logged impulses = ' + impulseLog.length + ').')
         renderAll()
       }
 
@@ -615,25 +659,19 @@
         })
         document.getElementById('btnStepFwd').addEventListener('click', function () {
           playing = false
-          stepForward(cubic)
-          stepForward(d4)
-          tick++
+          advanceOneTick()
           renderAll()
         })
         document.getElementById('btnStepBack').addEventListener('click', function () {
           playing = false
-          stepBackward(cubic)
-          stepBackward(d4)
-          tick--
+          rewindOneTick()
           if (tick === 0) verifyAtZero()
           renderAll()
         })
         document.getElementById('btnRun200').addEventListener('click', function () {
           playing = false
           for (let i = 0; i < 200; i++) {
-            stepForward(cubic)
-            stepForward(d4)
-            tick++
+            advanceOneTick()
           }
           setBanner('ok', 'Stepped +200 frames to tick ' + tick + ' with 0 snapshots stored. Live D4 FNV-1a = ' + fnv1a64(d4.q, d4.p) + '.')
           renderAll()
@@ -641,9 +679,7 @@
         document.getElementById('btnRewind200').addEventListener('click', function () {
           playing = false
           for (let i = 0; i < 200; i++) {
-            stepBackward(cubic)
-            stepBackward(d4)
-            tick--
+            rewindOneTick()
           }
           if (tick === 0) {
             verifyAtZero()
@@ -654,37 +690,72 @@
         })
         document.getElementById('btnNetcode').addEventListener('click', function () {
           playing = false
-          const auth = createGrid(true)
-          const cli = createGrid(true)
-          seedRadialBump(auth, 32, 32, AMPLITUDE, 20, false)
-          seedRadialBump(cli, 32, 32, AMPLITUDE, 20, false)
+          const authD4 = createGrid(true)
+          const cliD4 = createGrid(true)
+          const authCub = createGrid(false)
+          const cliCub = createGrid(false)
+          seedRadialBump(authD4, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(cliD4, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(authCub, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(cliCub, 32, 32, AMPLITUDE, 20, false)
+          d4.q.set(cliD4.q)
+          d4.p.set(cliD4.p)
+          cubic.q.set(cliCub.q)
+          cubic.p.set(cliCub.p)
+          captureBaseline()
+
           const kickSite = 36 * SIDE + 35
-          for (let t = 0; t < 140; t++) stepForward(auth)
-          auth.p[kickSite] = (auth.p[kickSite] + 500000) | 0
-          for (let t = 0; t < 60; t++) stepForward(auth)
-          const authHash = fnv1a64(auth.q, auth.p)
+          const kickDp = 500000
+          const lagFrames = 60
+          for (let t = 0; t < 140; t++) {
+            stepForward(authD4)
+            stepForward(authCub)
+          }
+          authD4.p[kickSite] = (authD4.p[kickSite] + kickDp) | 0
+          authCub.p[kickSite] = (authCub.p[kickSite] + kickDp) | 0
+          for (let t = 0; t < lagFrames; t++) {
+            stepForward(authD4)
+            stepForward(authCub)
+          }
+          const authHash = fnv1a64(authD4.q, authD4.p)
+          const authCubHash = fnv1a64(authCub.q, authCub.p)
 
-          for (let t = 0; t < 200; t++) stepForward(cli)
-          for (let t = 0; t < 60; t++) stepBackward(cli)
-          cli.p[kickSite] = (cli.p[kickSite] + 500000) | 0
-          for (let t = 0; t < 60; t++) stepForward(cli)
-          const cliHash = fnv1a64(cli.q, cli.p)
+          for (let t = 0; t < 200; t++) {
+            stepForward(cliD4)
+            stepForward(cliCub)
+          }
+          for (let t = 0; t < lagFrames; t++) {
+            stepBackward(cliD4)
+            stepBackward(cliCub)
+          }
+          cliD4.p[kickSite] = (cliD4.p[kickSite] + kickDp) | 0
+          cliCub.p[kickSite] = (cliCub.p[kickSite] + kickDp) | 0
+          for (let t = 0; t < lagFrames; t++) {
+            stepForward(cliD4)
+            stepForward(cliCub)
+          }
+          const cliHash = fnv1a64(cliD4.q, cliD4.p)
+          const cliCubHash = fnv1a64(cliCub.q, cliCub.p)
 
-          d4.q.set(cli.q)
-          d4.p.set(cli.p)
+          d4.q.set(cliD4.q)
+          d4.p.set(cliD4.p)
+          cubic.q.set(cliCub.q)
+          cubic.p.set(cliCub.p)
           tick = 200
+          impulseLog = [{ kind: 'pKick', tick: 140, site: kickSite, dp: kickDp }]
+
+          const ramSavedMb = ((N * lagFrames * 2 * Int32Array.BYTES_PER_ELEMENT) / 1e6).toFixed(2)
+          const exactMatch = authHash === cliHash && authCubHash === cliCubHash
           setBanner(
-            authHash === cliHash ? 'ok' : 'warn',
-            'NETCODE ROLLBACK (t_inject=140, lag=60, 0 snapshots, 3.93 MB saved): Authoritative=' + authHash + ' vs RolledBack=' + cliHash + ' (EXACT MATCH).'
+            exactMatch ? 'ok' : 'warn',
+            'NETCODE ROLLBACK (t_inject=140, lag=' + lagFrames + ', 0 snapshots, ' + ramSavedMb + ' MB Int32 RAM saved): D4 Auth=' + authHash + ' vs RolledBack=' + cliHash + ', Cubic Auth=' + authCubHash + ' vs RolledBack=' + cliCubHash + ' (' + (exactMatch ? 'EXACT MATCH' : 'MISMATCH') + ').'
           )
           renderAll()
         })
         document.getElementById('btnInterfere').addEventListener('click', function () {
           resetPulse(true)
           for (let i = 0; i < 24; i++) {
-            stepForward(cubic)
-            stepForward(d4)
-            tick++
+            advanceOneTick()
           }
           renderAll()
         })

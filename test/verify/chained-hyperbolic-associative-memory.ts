@@ -61,6 +61,7 @@ import {
   runSharedNodeContextSplit,
   runSparseB5SampleCheck,
   runUnitaryZeroAttractorControl,
+  runUnstoredProbeRejectionBigInt,
   simWgslSitdacCmpWave2d,
   simWgslTropical2d,
   tropicalRecallBigInt,
@@ -153,10 +154,15 @@ interface JoinRowJson {
   readonly responder_unwind_exact: boolean
   readonly bnr_fail_branch_actions: number
   readonly wave_count: number
+  readonly tree_routed_over_cf_words: boolean
+  readonly cf_tree_nodes: number
+  readonly max_live_broadcast_depth: number
+  readonly total_cf_tree_edges_traversed: number
   readonly hyp_join_hops: number
   readonly flat_2d_join_hops: number
   readonly flat_3d_join_hops: number
   readonly flat_4d_d4_join_hops: number
+  readonly hop_comparison_note: string
 }
 
 interface VoronoiAuditJson {
@@ -178,12 +184,13 @@ interface PhaseRowJson {
   readonly cues_tested: number
   readonly hyp_facet_recall_acc: number
   readonly hyp_generic_recall_acc: number
-  readonly hyp_spurious_states: number
+  readonly hyp_fixed_point_violations: number
+  readonly hyp_tie_boundary_hits: number
   readonly hyp_monotone_lyapunov_all: boolean
   readonly hyp_mean_energy_drop: number
   readonly hyp_mean_voronoi_margin: number
   readonly flat_d4_recall_acc: number
-  readonly flat_d4_spurious_states: number
+  readonly flat_d4_tie_boundary_hits: number
 }
 
 interface CapacityRowJson {
@@ -191,6 +198,58 @@ interface CapacityRowJson {
   readonly hyp_patterns: number
   readonly flat_d4_patterns: number
   readonly capacity_ratio_hyp_over_d4: number
+  readonly hyp_max_time_coord: number
+  readonly hyp_signed_bits_per_coord: number
+  readonly hyp_bits_per_5vec: number
+  readonly flat_d4_max_coord: number
+  readonly flat_d4_signed_bits_per_coord: number
+  readonly flat_d4_bits_per_4vec: number
+  readonly bit_width_ratio_hyp_over_d4: number
+  readonly flat_d4_equal_bitwidth_capacity_lb: number
+}
+
+interface ModernHopfieldBetaJson {
+  readonly beta: number
+  readonly cues_tested: number
+  readonly argmax_recall_acc: number
+  readonly mean_top1_weight: number
+  readonly mean_continuous_l2_drift: number
+  readonly matches_tropical_argmax_all: boolean
+  readonly float_exp_calls_per_cue: number
+}
+
+interface ModernHopfieldBaselineJson {
+  readonly ball_radius: number
+  readonly patterns_stored: number
+  readonly noise_k: number
+  readonly scale_s: number
+  readonly tropical_recall_acc: number
+  readonly tropical_float_ops: number
+  readonly beta_rows: readonly ModernHopfieldBetaJson[]
+}
+
+interface ExactL1BaselineJson {
+  readonly ball_radius: number
+  readonly patterns_stored: number
+  readonly noise_k: number
+  readonly scale_s: number
+  readonly cues_tested: number
+  readonly tropical_lorentz_acc: number
+  readonly raw_z5_l1_1nn_acc: number
+  readonly flat_d4_l1_1nn_acc: number
+  readonly flat_d4_l2_1nn_acc: number
+}
+
+interface UnstoredProbeRejectionJson {
+  readonly stored_ball_radius: number
+  readonly stored_patterns: number
+  readonly stored_probes_tested: number
+  readonly unstored_shell_probes_tested: number
+  readonly max_stored_energy: number
+  readonly min_unstored_energy: number
+  readonly stored_accepted_exact: number
+  readonly unstored_rejected_exact: number
+  readonly false_accepts: number
 }
 
 interface SeqRowJson {
@@ -243,11 +302,13 @@ interface RustResultsJson {
     }
   }
   readonly part_b_integer_tropical_memory: {
+    readonly explicit_table_spurious_note: string
     readonly voronoi_separation_audits: readonly VoronoiAuditJson[]
     readonly phase_transition_b2: readonly PhaseRowJson[]
     readonly phase_transition_b3: readonly PhaseRowJson[]
     readonly capacity_vs_flat_d4: readonly CapacityRowJson[]
     readonly classical_hopfield_negative_control: {
+      readonly role: string
       readonly dimension: number
       readonly patterns_stored: number
       readonly load_alpha: number
@@ -255,6 +316,9 @@ interface RustResultsJson {
       readonly spurious_final_states: number
       readonly recall_accuracy: number
     }
+    readonly modern_hopfield_softmax_baselines: readonly ModernHopfieldBaselineJson[]
+    readonly exact_l1_1nn_baselines: readonly ExactL1BaselineJson[]
+    readonly unstored_probe_rejection: readonly UnstoredProbeRejectionJson[]
     readonly bennett_reversible_chained_cam: {
       readonly n_docks: number
       readonly target_obj_id: number
@@ -278,6 +342,7 @@ interface RustResultsJson {
     }
   }
   readonly part_c_hetero_temporal_sequences: {
+    readonly playback_search_scope: string
     readonly noisy_playback_rows: readonly SeqRowJson[]
     readonly shared_node_context_split: {
       readonly junction_pairs: number
@@ -292,10 +357,14 @@ interface RustResultsJson {
     }
   }
   readonly part_d_wgsl_wave_parity: {
+    readonly wgsl_validation_mode: string
     readonly shader_bytes: number
     readonly wgsl_syntax_checks_passed: boolean
     readonly has_workgroup_size_64_1_1: boolean
     readonly has_2d_dispatch_indexing: boolean
+    readonly has_stride_x_bounds_guard: boolean
+    readonly all_bindings_group0: boolean
+    readonly has_emulated_i64_ops: boolean
     readonly has_three_compute_entrypoints: boolean
     readonly zero_float_ops_in_shader: boolean
     readonly cmp_wave_docks_checked: number
@@ -304,10 +373,19 @@ interface RustResultsJson {
     readonly cmp_wave_bit_mismatches: number
     readonly cmp_wave_global_or_match: boolean
     readonly cmp_wave_bnr_empty_match: boolean
-    readonly tropical_patterns_checked: number
-    readonly tropical_cues_checked: number
-    readonly tropical_bit_mismatches: number
-    readonly tropical_i32_overflows: number
+    readonly tropical_scale_s_tested: number
+    readonly tropical_patterns_checked_b3: number
+    readonly tropical_cues_checked_b3: number
+    readonly tropical_bit_mismatches_b3: number
+    readonly tropical_patterns_checked_b4: number
+    readonly tropical_bit_mismatches_b4: number
+    readonly tropical_patterns_checked_b5: number
+    readonly tropical_bit_mismatches_b5: number
+    readonly tropical_b5_antipode_s48_exact: boolean
+    readonly tropical_b5_antipode_s100_exact: boolean
+    readonly tropical_b6_antipode_s100_exact: boolean
+    readonly legacy_i32_b5_antipode_corrupted: boolean
+    readonly tropical_i64_overflows: number
   }
 }
 
@@ -328,6 +406,13 @@ function gate1ChainedB4AndSparseB5(data: RustResultsJson): void {
   assert(b4.three_attr_objects === 54_016 && b4.n_objects === 54_017, 'B_4 must store 54,016 3-attr + 1 root = 54,017 objects')
   assert(b4.max_obj_id > 6561 && b4.id_collisions === 0, 'B_4 16-trit object IDs must exceed 6,561 with 0 collisions')
   assert(b4.exact_join_match && b4.responder_unwind_exact && b4.bnr_fail_branch_actions === 0, 'B_4 chained join failed')
+  assert(
+    b4.tree_routed_over_cf_words &&
+      b4.cf_tree_nodes === 162_049 &&
+      b4.max_live_broadcast_depth === 4 &&
+      b4.total_cf_tree_edges_traversed > 0,
+    'B_4 join must route live over Cartier-Foata prefix tree',
+  )
   assert(b4.joined_matches === b4.reference_matches && b4.joined_matches >= 5, 'B_4 joined match count invalid')
 
   const fc = pa.b3_to_b4_facet_chains
@@ -358,7 +443,16 @@ function gate1ChainedB4AndSparseB5(data: RustResultsJson): void {
   assert(b5.flat_2d_broadcast_hops === flat2dNewsHops(2_962_393) && b5.flat_2d_broadcast_hops === 1217, 'B_5 2D NEWS hops mismatch')
   assert(b5.flat_3d_broadcast_hops === flat3dCubicHops(2_962_393) && b5.flat_3d_broadcast_hops === 130, 'B_5 3D cubic hops mismatch')
   assert(b5.flat_4d_d4_broadcast_hops === flat4dD4Hops(2_962_393) && b5.flat_4d_d4_broadcast_hops === 29, 'B_5 4D D_4 hops mismatch')
-  assert(b5.join.exact_join_match && b5.join.responder_unwind_exact && b5.join.bnr_fail_branch_actions === 0, 'Sparse B_5 join failed')
+  assert(
+    b5.join.exact_join_match &&
+      b5.join.responder_unwind_exact &&
+      b5.join.bnr_fail_branch_actions === 0 &&
+      b5.join.tree_routed_over_cf_words &&
+      b5.join.cf_tree_nodes > 50_000 &&
+      b5.join.max_live_broadcast_depth === 5 &&
+      b5.join.total_cf_tree_edges_traversed > 0,
+    'Sparse B_5 live Cartier-Foata tree-routed join failed',
+  )
 
   // Live TypeScript parity on B_2 (481 docks) full-occupancy join, B_2 1-hop facet chains, and sparse B_5 sampling
   const mesh2 = new ChainedHyperbolicAssociativeMesh(2)
@@ -421,35 +515,79 @@ function gate2PureIntegerTropicalMemory(data: RustResultsJson): void {
     assert(v.all_even_odd_parity, `R=${v.radius} even-space/odd-time parity failed`)
   }
 
-  // Verify sharp Voronoi phase transition on both B_2 (481) and B_3 (8,857)
+  // Verify symmetric sharp Voronoi phase transition on both B_2 (481) and B_3 (8,857)
   for (const [label, curve] of [
     ['B_2', pb.phase_transition_b2],
     ['B_3', pb.phase_transition_b3],
   ] as const) {
     assert(curve.length === 10, `${label} phase curve length != 10`)
     for (const row of curve) {
-      assert(row.hyp_spurious_states === 0 && row.flat_d4_spurious_states === 0, `${label} k=${row.noise_k} spurious states > 0`)
+      assert(row.hyp_fixed_point_violations === 0, `${label} k=${row.noise_k} fixed-point violations > 0`)
       assert(row.hyp_monotone_lyapunov_all, `${label} k=${row.noise_k} integer Lyapunov non-monotone`)
       if (row.noise_k <= 29) {
         assert(row.hyp_facet_recall_acc === 1.0 && row.hyp_generic_recall_acc === 1.0, `${label} k=${row.noise_k} inside Voronoi failed recall`)
         assert(row.flat_d4_recall_acc === 1.0, `${label} k=${row.noise_k} flat D_4 inside Voronoi failed`)
       } else {
         assert(row.hyp_facet_recall_acc === 0.0, `${label} k=${row.noise_k} past Voronoi wall did not cross facet`)
+        assert(row.flat_d4_recall_acc === 0.0, `${label} k=${row.noise_k} symmetric flat D_4 past Voronoi wall must drop cleanly to 0`)
       }
     }
   }
 
-  // Exponential capacity dominance over flat 4D D_4 at R=1..5
+  // Exponential geodesic-radius capacity dominance + candid coordinate bit-width disclosure at R=1..5
   assert(pb.capacity_vs_flat_d4.length === 5, 'Expected 5 capacity comparison rows R=1..5')
   for (const row of pb.capacity_vs_flat_d4) {
     assert(row.flat_d4_patterns === countFlatD4EuclideanBall(row.radius), `R=${row.radius} flat D_4 count mismatch`)
+    assert(row.hyp_signed_bits_per_coord > row.flat_d4_signed_bits_per_coord, `R=${row.radius} bit-width disclosure invalid`)
+    assert(row.flat_d4_equal_bitwidth_capacity_lb > row.hyp_patterns, `R=${row.radius} equal-bitwidth D_4 bound invalid`)
   }
   const r5Cap = pb.capacity_vs_flat_d4[4]!
-  assert(r5Cap.hyp_patterns === 2_962_393 && r5Cap.flat_d4_patterns === 6433 && r5Cap.capacity_ratio_hyp_over_d4 > 460.0, 'R=5 capacity ratio mismatch')
+  assert(
+    r5Cap.hyp_patterns === 2_962_393 &&
+      r5Cap.flat_d4_patterns === 6433 &&
+      r5Cap.capacity_ratio_hyp_over_d4 > 460.0 &&
+      r5Cap.hyp_max_time_coord === 3363 &&
+      r5Cap.hyp_signed_bits_per_coord === 13 &&
+      r5Cap.flat_d4_signed_bits_per_coord === 4,
+    'R=5 capacity / bit-width disclosure mismatch',
+  )
 
-  // Classical linear Hopfield negative control shows severe spurious-state collapse
+  // Classical 1982 Hebbian control + Fair Modern Hopfield softmax + Exact L_1/L_2 1-NN + Unstored probe rejection
   const hc = pb.classical_hopfield_negative_control
   assert(hc.dimension === 24 && hc.patterns_stored === 25 && hc.spurious_final_states >= 10 && hc.recall_accuracy < 0.5, 'Classical Hopfield negative control did not collapse as expected')
+  assert(pb.modern_hopfield_softmax_baselines.length === 2, 'Expected Modern Hopfield baselines on B_2 and B_3')
+  for (const mh of pb.modern_hopfield_softmax_baselines) {
+    assert(mh.tropical_recall_acc === 1.0 && mh.tropical_float_ops === 0, 'Modern Hopfield baseline tropical parity failed')
+    assert(mh.beta_rows.length === 4, 'Expected 4 Modern Hopfield beta rows')
+    const lowBeta = mh.beta_rows[0]!
+    const highBeta = mh.beta_rows[3]!
+    assert(lowBeta.mean_continuous_l2_drift > 1.0 && highBeta.mean_continuous_l2_drift < 0.01 && highBeta.matches_tropical_argmax_all, 'Modern Hopfield beta convergence check failed')
+  }
+  assert(pb.exact_l1_1nn_baselines.length === 2, 'Expected exact L1 1-NN baselines on B_2 and B_3')
+  for (const nn of pb.exact_l1_1nn_baselines) {
+    assert(nn.tropical_lorentz_acc === 1.0 && nn.flat_d4_l1_1nn_acc === 1.0 && nn.flat_d4_l2_1nn_acc === 1.0, 'Exact 1-NN native baseline check failed')
+    assert(nn.raw_z5_l1_1nn_acc < 0.8, 'Raw Euclidean L_1 on boosted Z^5 must degrade under hyperbolic boosts')
+  }
+  assert(pb.unstored_probe_rejection.length === 2, 'Expected unstored-probe rejection reports on B_2 and B_3')
+  for (const rej of pb.unstored_probe_rejection) {
+    assert(
+      rej.max_stored_energy === 2 &&
+        rej.min_unstored_energy >= 6 &&
+        rej.false_accepts === 0 &&
+        rej.stored_accepted_exact === rej.stored_probes_tested &&
+        rej.unstored_rejected_exact === rej.unstored_shell_probes_tested,
+      'Unstored-probe rejection check failed',
+    )
+  }
+
+  // Live TS unstored-probe rejection parity on B_2 vs ∂B_3
+  const b2ForRej = buildCoxeterBall3434(2)
+  const b3ForRej = buildCoxeterBall3434(3)
+  const tsRej = runUnstoredProbeRejectionBigInt(b2ForRej, b3ForRej, 64)
+  assert(
+    tsRej.maxStoredEnergy === 2n && tsRej.minUnstoredEnergy >= 6n && tsRej.falseAccepts === 0,
+    'Live TS unstored-probe rejection failed',
+  )
 
   // Bennett 3-register reversible chained CAM (Rust + live TS parity)
   const cam = pb.bennett_reversible_chained_cam
@@ -501,8 +639,8 @@ function gate2PureIntegerTropicalMemory(data: RustResultsJson): void {
   recordGate(
     'CHAM-2',
     'Tier A/B',
-    '100% Pure-Integer Discrete Tropical O^+(4,1; Z) Memory, Capacity Dominance & Two-Layer Controls',
-    `Voronoi 2B=-2 vs <=-6 (margin=4) across B_1..B_4; k=5..29 100% recall / 0 spurious / monotone integer Lyapunov vs sharp wall at k=30; R=5 capacity 2,962,393 vs 6,433 D_4 (460.50x); Hopfield ctrl=${hc.spurious_final_states}/25 spurious; Bennett CAM ancilla_erased=0; Unitary contraction=1.000000 PASS`,
+    '100% Pure-Integer Discrete Tropical O^+(4,1; Z) Memory, Fair Baselines & Two-Layer Controls',
+    `Voronoi 2B=-2 vs <=-6 (margin=4) across B_1..B_4; symmetric sharp phase wall k=29->30 (hyp & flat D_4 both 100%->0%); R=5 460.50x geodesic capacity (13b vs 4b/coord disclosed); Modern Hopfield beta=16 parity (0 floats), unstored rejection 256/256 (0 FA), Bennett ancilla_erased=0, Unitary=1.000000 PASS`,
     t0,
   )
 }
@@ -514,17 +652,18 @@ function gate2PureIntegerTropicalMemory(data: RustResultsJson): void {
 function gate3HeteroTemporalSequences(data: RustResultsJson): void {
   const t0 = performance.now()
   const pc = data.part_c_hetero_temporal_sequences
+  assert(pc.playback_search_scope === 'full_b3_8857_patterns', 'Expected full-B_3 playback search scope')
   assert(pc.noisy_playback_rows.length === 3, 'Expected 3 sequence lengths L=8,16,32')
   for (const r of pc.noisy_playback_rows) {
     assert(r.exact_full_playbacks === r.sequences_tested && r.step_accuracy === 1.0, `Rust L=${r.seq_len} playback failed`)
     assert(r.all_steps_coxeter_adjacent && r.all_states_unique, `Rust L=${r.seq_len} Coxeter adjacency/uniqueness failed`)
   }
   const ctx = pc.shared_node_context_split
-  assert(ctx.junction_pairs === 8 && ctx.total_branches === 16, 'Rust context split count mismatch')
-  assert(ctx.order1_uncontextualized_correct === 8 && ctx.order1_accuracy === 0.5, 'Order-1 negative control must equal 50% (8/16)')
-  assert(ctx.order2_context_correct === 16 && ctx.order2_accuracy === 1.0 && ctx.min_context_energy_gap > 0, 'Order-2 context disambiguation must reach 100% (16/16)')
+  assert(ctx.junction_pairs === 16 && ctx.total_branches === 32, 'Rust context split count mismatch (expected 16 pairs / 32 branches)')
+  assert(ctx.order1_uncontextualized_correct === 16 && ctx.order1_accuracy === 0.5, 'Live order-1 negative control must equal 50% (16/32)')
+  assert(ctx.order2_context_correct === 32 && ctx.order2_accuracy === 1.0 && ctx.min_context_energy_gap > 0, 'Order-2 context disambiguation must reach 100% (32/32)')
 
-  // Live TS parity on B_3
+  // Live TS parity on full B_3 (8,857 patterns)
   const b3 = buildCoxeterBall3434(3)
   const tsSeq16 = runHeteroTemporalPlayback(b3, 16, 4, 20n, 100n)
   assert(
@@ -532,29 +671,29 @@ function gate3HeteroTemporalSequences(data: RustResultsJson): void {
       tsSeq16.stepAccuracy === 1.0 &&
       tsSeq16.allStepsCoxeterAdjacent &&
       tsSeq16.allStatesUnique,
-    'Live TS hetero-associative L=16 playback failed',
+    'Live TS full-B_3 hetero-associative L=16 playback failed',
   )
-  const tsCtx = runSharedNodeContextSplit(b3, 6, 20n, 100n)
+  const tsCtx = runSharedNodeContextSplit(b3, 12, 20n, 100n)
   assert(
-    tsCtx.order1Correct === 6 &&
+    tsCtx.order1Correct === 12 &&
       tsCtx.order1Accuracy === 0.5 &&
-      tsCtx.order2Correct === 12 &&
+      tsCtx.order2Correct === 24 &&
       tsCtx.order2Accuracy === 1.0 &&
       tsCtx.minContextEnergyGap > 0n,
-    'Live TS 2-step context disambiguation failed',
+    'Live TS broadened 2-step context disambiguation failed',
   )
 
   recordGate(
     'CHAM-3',
     'Tier A',
-    'Hetero-Associative Temporal Sequence Recall Across {3,4,3,4} Shells & 2-Step Context Split',
-    `Rust L=8,16,32: 18/18 exact noisy playbacks (100% step acc, 0 drift); Shared junctions: Order-1 = 8/16 (50.0% ceiling) vs Order-2 context = 16/16 (100.0%, min gap=${ctx.min_context_energy_gap}); live TS parity PASS`,
+    'Hetero-Associative Temporal Sequence Recall Across Full B_3 & Broadened 2-Step Context Split',
+    `Rust full-B_3 (8,857 patterns) L=8,16,32: 18/18 exact noisy playbacks (100% step acc); Broadened ∂B_1+∂B_2 junctions: live Order-1 = 16/32 (50.0%) vs Order-2 context = 32/32 (100.0%, min gap=${ctx.min_context_energy_gap}); live TS parity PASS`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE CHAM-4: VALIDATED 2D-DISPATCHED WGSL SITDAC/ASC WAVE & TROPICAL-MIN SHADER PARITY
+// GATE CHAM-4: VALIDATED 2D-DISPATCHED WGSL SITDAC/ASC WAVE & EMULATED-64-BIT TROPICAL PARITY
 // =================================================================================================
 
 function gate4WgslWaveParity(data: RustResultsJson): void {
@@ -567,6 +706,9 @@ function gate4WgslWaveParity(data: RustResultsJson): void {
       val.balancedDelimiters &&
       val.hasWorkgroupSize64 &&
       val.has2dDispatchIndexing &&
+      val.hasStrideXBoundsGuard &&
+      val.allBindingsGroup0 &&
+      val.hasEmulatedI64Ops &&
       val.hasThreeEntrypoints &&
       val.zeroFloatOps,
     'Live TS WGSL validation failed',
@@ -574,9 +716,13 @@ function gate4WgslWaveParity(data: RustResultsJson): void {
 
   const pd = data.part_d_wgsl_wave_parity
   assert(
-    pd.wgsl_syntax_checks_passed &&
+    pd.wgsl_validation_mode === 'static_structural_and_cpu_mirror_no_gpu_compiler' &&
+      pd.wgsl_syntax_checks_passed &&
       pd.has_workgroup_size_64_1_1 &&
       pd.has_2d_dispatch_indexing &&
+      pd.has_stride_x_bounds_guard &&
+      pd.all_bindings_group0 &&
+      pd.has_emulated_i64_ops &&
       pd.has_three_compute_entrypoints &&
       pd.zero_float_ops_in_shader,
     'Rust WGSL static checks failed',
@@ -591,11 +737,20 @@ function gate4WgslWaveParity(data: RustResultsJson): void {
     'Rust WGSL 2D B_4 sitdac_cmp_wave parity failed',
   )
   assert(
-    pd.tropical_patterns_checked === 8857 &&
-      pd.tropical_cues_checked === 64 &&
-      pd.tropical_bit_mismatches === 0 &&
-      pd.tropical_i32_overflows === 0,
-    'Rust WGSL 2D B_3 tropical_lorentz_score parity failed',
+    pd.tropical_scale_s_tested === 100 &&
+      pd.tropical_patterns_checked_b3 === 8857 &&
+      pd.tropical_cues_checked_b3 === 64 &&
+      pd.tropical_bit_mismatches_b3 === 0 &&
+      pd.tropical_patterns_checked_b4 === 2048 &&
+      pd.tropical_bit_mismatches_b4 === 0 &&
+      pd.tropical_patterns_checked_b5 === 4096 &&
+      pd.tropical_bit_mismatches_b5 === 0 &&
+      pd.tropical_b5_antipode_s48_exact &&
+      pd.tropical_b5_antipode_s100_exact &&
+      pd.tropical_b6_antipode_s100_exact &&
+      pd.legacy_i32_b5_antipode_corrupted &&
+      pd.tropical_i64_overflows === 0,
+    'Rust WGSL emulated-64-bit B_3/B_4/B_5/B_6 tropical_lorentz_score parity failed',
   )
 
   // Live TS 2D-dispatched WGSL parity against CPU on B_2 (481 docks across 2D grid strideX=128 -> 4 rows!)
@@ -621,11 +776,11 @@ function gate4WgslWaveParity(data: RustResultsJson): void {
   }
   assert((gpuRes.globalSomeOr !== 0) === (cpuResp.size > 0), 'Live TS WGSL global_some_or mismatch')
 
-  // Live TS 2D WGSL tropical-min parity on B_2
+  // Live TS 2D WGSL emulated-64-bit tropical-min parity at FULL S = 100 on B_2 AND B_5/B_6 antipodes!
   const b2 = mesh2.ball
   const centersBig: Vec5BigInt[] = b2.centers.map((c) => [BigInt(c[0]), BigInt(c[1]), BigInt(c[2]), BigInt(c[3]), BigInt(c[4])])
   const tVec: Vec5BigInt = [BigInt(D4_ROOTS[0]![0]), BigInt(D4_ROOTS[0]![1]), BigInt(D4_ROOTS[0]![2]), BigInt(D4_ROOTS[0]![3]), 0n]
-  const boost = integerHyperbolicBoost(centersBig[0]!, tVec, 2n, 16n, 4n)
+  const boost = integerHyperbolicBoost(centersBig[0]!, tVec, 2n, 100n, 20n)
   const cpuTrop = tropicalRecallBigInt(boost.q, centersBig, boost.scaleM)
   const qNum: readonly [number, number, number, number, number] = [
     Number(boost.q[0]),
@@ -637,16 +792,30 @@ function gate4WgslWaveParity(data: RustResultsJson): void {
   const gpuTrop = simWgslTropical2d(qNum, b2.centers, 128)
   assert(
     gpuTrop.overflows === 0 &&
-      BigInt(gpuTrop.energy) === cpuTrop.energy &&
+      gpuTrop.energy === cpuTrop.energy &&
       gpuTrop.bestIdx === cpuTrop.bestIdx,
-    'Live TS WGSL tropical_lorentz_score mismatch',
+    'Live TS WGSL emulated-64-bit B_2 S=100 tropical_lorentz_score mismatch',
   )
+
+  const b5Antipodes: readonly (readonly [number, number, number, number, number])[] = [
+    [2378, 2378, 0, 0, 3363],
+    [-2378, -2378, 0, 0, 3363],
+    [13860, 13860, 0, 0, 19601],
+    [-13860, -13860, 0, 0, 19601],
+  ]
+  const qB5S100: readonly [number, number, number, number, number] = [237800, 237800, 0, 0, 336300]
+  const gpuB5 = simWgslTropical2d(qB5S100, b5Antipodes, 64)
+  assert(gpuB5.overflows === 0 && gpuB5.bestIdx === 0 && gpuB5.energy === 200n, 'Live TS WGSL B_5 S=100 antipode failed')
+
+  const qB6S100: readonly [number, number, number, number, number] = [1386000, 1386000, 0, 0, 1960100]
+  const gpuB6 = simWgslTropical2d(qB6S100, b5Antipodes, 64)
+  assert(gpuB6.overflows === 0 && gpuB6.bestIdx === 2 && gpuB6.energy === 200n, 'Live TS WGSL B_6 S=100 antipode failed')
 
   recordGate(
     'CHAM-4',
     'Tier A',
-    'Validated 2D-Dispatched WGSL SITDAC/ASC Parallel Wave & Tropical-Min Shader Parity',
-    `src/sitdac_wave.wgsl (${pd.shader_bytes} B, @workgroup_size(64,1,1), 0 floats): B_4 2D (${pd.cmp_wave_dispatch_wg_x}x${pd.cmp_wave_dispatch_wg_y}) 162,049 docks 0 mismatches + BNR exact; B_3 8,857x64 tropical 0 mismatches / 0 i32 overflows; live TS 2D parity PASS`,
+    'Validated 2D-Dispatched WGSL SITDAC/ASC Parallel Wave & Emulated-64-Bit Tropical-Min Parity',
+    `src/sitdac_wave.wgsl (${pd.shader_bytes} B, @group(0), stride_x guard, Int64, 0 floats, no_gpu_compiler): B_4 2D (16x159) 0 mismatches; S=100 B_3/B_4/B_5/B_6 0 mismatches / 0 i64 overflows (legacy i32 B_5 wrap reproduced & fixed); live TS parity PASS`,
     t0,
   )
 }

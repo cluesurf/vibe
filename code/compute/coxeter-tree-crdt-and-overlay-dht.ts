@@ -136,7 +136,7 @@ export interface CrtdOptions {
   readonly rootFacet?: number
   readonly corruptSkipCycleGuard?: boolean
   readonly corruptDropTimestampOrder?: boolean
-  readonly corruptForcePhysicalShift?: boolean
+  readonly corruptSkipDeleteCascade?: boolean
 }
 
 export interface CrtdStateSummary {
@@ -145,10 +145,82 @@ export interface CrtdStateSummary {
   readonly activeCount: number
   readonly holeCount: number
   readonly totalSlots: number
+  readonly activeBase: number
+  readonly activeMaxDepth: number
+  readonly droppedActiveNodes: number
   readonly cyclesFound: number
   readonly cyclesPrevented: number
   readonly physicalMoves: number
   readonly digestHex: string
+}
+
+export interface C6EdgeCaseAuditReport {
+  readonly moveUnderDeletedKeepsLive: boolean
+  readonly moveDeletedChildNoResurrect: boolean
+  readonly graftDeletedNodeNoResurrect: boolean
+  readonly fanout18ActiveCount: number
+  readonly fanout18DroppedNodes: number
+  readonly fanout18ActiveBase: number
+  readonly fourReplicaAdversarialConverged: boolean
+  readonly negCtrlSkipCascadeCorrupted: boolean
+}
+
+const INDEPENDENT_DOWNWARD_6_BANK0: readonly number[] = [2, 3, 20, 21, 22, 23]
+
+function maxSafeDepthJs(base: number, capDepth: number): number {
+  let d = 1
+  let acc = base
+  while (d < capDepth && acc * base <= Number.MAX_SAFE_INTEGER) {
+    acc *= base
+    d++
+  }
+  return d
+}
+
+function pathToCoxeterWordWide(
+  path: readonly number[],
+  base: number,
+  encoding: CoxeterTreeEncoding,
+  rootFacet?: number,
+): number[] {
+  if (base <= 16) {
+    return pathToCoxeterWord(path, encoding, false, rootFacet)
+  }
+  let k = 2
+  let cap = 25
+  const need = Math.max(1, base - 1)
+  while (cap < need) {
+    k++
+    cap *= 5
+  }
+  const out: number[] = rootFacet !== undefined ? [rootFacet] : []
+  let prev: number | undefined = rootFacet
+  const digits = new Array<number>(k).fill(0)
+  for (let i = 0; i < path.length; i++) {
+    let rem = at(path, i) - 1
+    for (let pos = k - 1; pos >= 0; pos--) {
+      digits[pos] = rem % 5
+      rem = Math.floor(rem / 5)
+    }
+    for (let pos = 0; pos < k; pos++) {
+      const targetIdx = at(digits, pos)
+      let count = 0
+      let chosen = at(INDEPENDENT_DOWNWARD_6_BANK0, 0)
+      for (let gIdx = 0; gIdx < INDEPENDENT_DOWNWARD_6_BANK0.length; gIdx++) {
+        const g = at(INDEPENDENT_DOWNWARD_6_BANK0, gIdx)
+        if (g !== prev) {
+          if (count === targetIdx) {
+            chosen = g
+            break
+          }
+          count++
+        }
+      }
+      out.push(chosen)
+      prev = chosen
+    }
+  }
+  return out
 }
 
 export function compareCrtdTimestamp(a: CrtdTimestamp, b: CrtdTimestamp): number {
@@ -199,11 +271,10 @@ export function detectParentMapCycles(
 }
 
 /**
- * Conflict-free replicated moving tree backed by fixed-width Potter structure codes and
- * bank-disjoint {3,4,3,4} Coxeter words. Replicas exchange operations in arbitrary order with
- * duplicates and partitions; all replicas converge to the exact same acyclic tree, structure codes,
- * Coxeter words, and hole set while keeping existing resident physical slot indices fixed
- * (zero physical moves on incomparable subtree grafts and deletions).
+ * Conflict-free replicated moving tree backed by fixed-width Potter structure codes (with
+ * automatic dynamic radix widening on high fanout) and bank-disjoint {3,4,3,4} Coxeter words.
+ * Enforces Kleppmann-style cycle guards, cascade-tombstone deletion with ancestor reachability,
+ * zero zombie resurrection across insert/move/graft, and measured zero physical slot moves.
  */
 export class CoxeterCRDT {
   readonly replicaId: number
@@ -213,7 +284,7 @@ export class CoxeterCRDT {
   readonly rootFacet: number | undefined
   private readonly corruptSkipCycleGuard: boolean
   private readonly corruptDropTimestampOrder: boolean
-  private readonly corruptForcePhysicalShift: boolean
+  private readonly corruptSkipDeleteCascade: boolean
 
   private lamport = 0
   private localSeq = 0
@@ -225,6 +296,10 @@ export class CoxeterCRDT {
   private readonly slotByNodeId = new Map<number, number>()
   private readonly parentOf = new Map<number, number | null>()
   private readonly activeOf = new Map<number, boolean>()
+  private readonly tombstoned = new Set<number>()
+  private activeBase: number
+  private activeMaxDepth: number
+  private droppedActiveNodes = 0
   private cyclesPrevented = 0
   private physicalMoves = 0
   private dirty = false
@@ -233,11 +308,13 @@ export class CoxeterCRDT {
     this.replicaId = replicaId
     this.maxDepth = opts?.maxDepth ?? 12
     this.base = opts?.base ?? 16
+    this.activeBase = this.base
+    this.activeMaxDepth = this.maxDepth
     this.encoding = opts?.encoding ?? 'hex-2step'
     this.rootFacet = opts?.rootFacet
     this.corruptSkipCycleGuard = opts?.corruptSkipCycleGuard ?? false
     this.corruptDropTimestampOrder = opts?.corruptDropTimestampOrder ?? false
-    this.corruptForcePhysicalShift = opts?.corruptForcePhysicalShift ?? false
+    this.corruptSkipDeleteCascade = opts?.corruptSkipDeleteCascade ?? false
     assertSafeCodeSpace(this.maxDepth, this.base)
     if (this.rootFacet !== undefined && !DOWNWARD_CUSP_18.includes(this.rootFacet)) {
       throw new Error(`rootFacet ${this.rootFacet} must belong to DOWNWARD_CUSP_18`)
@@ -278,8 +355,8 @@ export class CoxeterCRDT {
 
   insert(nodeId: number, parentId: number, childDigit: number, label: string): CrtdInsertOp {
     if (nodeId === 0) throw new Error('Node 0 is reserved for the immutable root')
-    if (childDigit < 1 || childDigit >= this.base) {
-      throw new Error(`childDigit ${childDigit} out of range [1, ${this.base - 1}]`)
+    if (!Number.isInteger(childDigit) || childDigit < 1) {
+      throw new Error(`childDigit ${childDigit} must be an integer >= 1`)
     }
     const op: CrtdInsertOp = {
       kind: 'insert',
@@ -294,8 +371,8 @@ export class CoxeterCRDT {
   }
 
   move(nodeId: number, newParentId: number, childDigit = 1): CrtdMoveOp {
-    if (childDigit < 1 || childDigit >= this.base) {
-      throw new Error(`childDigit ${childDigit} out of range [1, ${this.base - 1}]`)
+    if (!Number.isInteger(childDigit) || childDigit < 1) {
+      throw new Error(`childDigit ${childDigit} must be an integer >= 1`)
     }
     const op: CrtdMoveOp = {
       kind: 'move',
@@ -323,8 +400,8 @@ export class CoxeterCRDT {
     targetDigit: number,
     nodes: readonly CrtdGraftNodeSpec[],
   ): CrtdGraftOp {
-    if (targetDigit < 1 || targetDigit >= this.base) {
-      throw new Error(`targetDigit ${targetDigit} out of range [1, ${this.base - 1}]`)
+    if (!Number.isInteger(targetDigit) || targetDigit < 1) {
+      throw new Error(`targetDigit ${targetDigit} must be an integer >= 1`)
     }
     const op: CrtdGraftOp = {
       kind: 'graft',
@@ -383,27 +460,85 @@ export class CoxeterCRDT {
     return this.cyclesPrevented
   }
 
+  get currentBase(): number {
+    this.materializeIfDirty()
+    return this.activeBase
+  }
+
+  get currentMaxDepth(): number {
+    this.materializeIfDirty()
+    return this.activeMaxDepth
+  }
+
+  get droppedActiveCount(): number {
+    this.materializeIfDirty()
+    return this.droppedActiveNodes
+  }
+
+  get residentSlotCount(): number {
+    this.materializeIfDirty()
+    return this.slots.length
+  }
+
+  private isReachableActive(nodeId: number): boolean {
+    if (this.corruptSkipDeleteCascade) {
+      return this.parentOf.has(nodeId) && this.activeOf.get(nodeId) === true
+    }
+    let cur: number | null | undefined = nodeId
+    let steps = 0
+    const maxSteps = this.parentOf.size + 4
+    while (cur !== null && cur !== undefined && steps <= maxSteps) {
+      if (this.activeOf.get(cur) !== true || this.tombstoned.has(cur)) return false
+      if (cur === 0) return true
+      cur = this.parentOf.get(cur)
+      steps++
+    }
+    return false
+  }
+
   /**
    * Deterministic replay from the grow-only operation log in canonical timestamp order,
-   * preserving acyclicity across all concurrent moves and updating resident structure codes
-   * and {3,4,3,4} Coxeter words in place without shifting physical slots.
+   * preserving acyclicity, permanent tombstone monotonicity (cascade delete + reachability check),
+   * automatic dynamic radix widening on high fanout (zero silent drops), and measured zero
+   * physical slot displacement.
    */
   materialize(): void {
+    const prevSlots: Array<readonly [number, number]> = this.slots.map(s => [
+      s.nodeId,
+      s.physicalSlot,
+    ])
+
     const ordered = this.corruptDropTimestampOrder
       ? this.arrivalOrder.slice()
       : this.exportOps()
 
     this.parentOf.clear()
     this.activeOf.clear()
+    this.tombstoned.clear()
     const digitOf = new Map<number, number>()
     const labelOf = new Map<number, string>()
+    const liveChildren = new Map<number, Set<number>>()
+
+    const addLiveChild = (pId: number, cId: number): void => {
+      let set = liveChildren.get(pId)
+      if (!set) {
+        set = new Set<number>()
+        liveChildren.set(pId, set)
+      }
+      set.add(cId)
+    }
+    const detachFromOldParent = (cId: number): void => {
+      const oldP = this.parentOf.get(cId)
+      if (oldP !== null && oldP !== undefined) {
+        liveChildren.get(oldP)?.delete(cId)
+      }
+    }
 
     this.parentOf.set(0, null)
     this.activeOf.set(0, true)
     labelOf.set(0, 'root')
 
     let prevented = 0
-    let forcedShifts = 0
 
     for (let i = 0; i < ordered.length; i++) {
       const op = at(ordered, i)
@@ -411,18 +546,16 @@ export class CoxeterCRDT {
         if (op.nodeId === 0) continue
         this.ensureResidentSlot(op.nodeId, op.label)
         labelOf.set(op.nodeId, op.label)
-        if (!this.parentOf.has(op.nodeId)) {
-          const validParent = this.parentOf.has(op.parentId) && this.activeOf.get(op.parentId) === true
-          if (validParent) {
-            this.parentOf.set(op.nodeId, op.parentId)
-            digitOf.set(op.nodeId, op.childDigit)
-            this.activeOf.set(op.nodeId, true)
-          }
+        if (!this.corruptSkipDeleteCascade && this.tombstoned.has(op.nodeId)) continue
+        if (!this.parentOf.has(op.nodeId) && this.isReachableActive(op.parentId)) {
+          this.parentOf.set(op.nodeId, op.parentId)
+          digitOf.set(op.nodeId, Math.max(1, op.childDigit))
+          this.activeOf.set(op.nodeId, true)
+          addLiveChild(op.parentId, op.nodeId)
         }
       } else if (op.kind === 'move') {
         if (op.nodeId === 0) continue
-        if (!this.parentOf.has(op.nodeId) || !this.parentOf.has(op.newParentId)) continue
-        if (this.activeOf.get(op.nodeId) !== true || this.activeOf.get(op.newParentId) !== true) {
+        if (!this.isReachableActive(op.nodeId) || !this.isReachableActive(op.newParentId)) {
           continue
         }
         const wouldCycle = isAncestorInParentMap(this.parentOf, op.nodeId, op.newParentId)
@@ -430,71 +563,98 @@ export class CoxeterCRDT {
           prevented++
           continue
         }
+        detachFromOldParent(op.nodeId)
         this.parentOf.set(op.nodeId, op.newParentId)
-        digitOf.set(op.nodeId, op.childDigit)
-        if (this.corruptForcePhysicalShift) {
-          forcedShifts += this.slots.length
-        }
+        digitOf.set(op.nodeId, Math.max(1, op.childDigit))
+        addLiveChild(op.newParentId, op.nodeId)
       } else if (op.kind === 'delete') {
         if (op.nodeId === 0) continue
         if (!this.parentOf.has(op.nodeId)) continue
         this.activeOf.set(op.nodeId, false)
-        if (this.corruptForcePhysicalShift) {
-          forcedShifts += this.slots.length
+        this.tombstoned.add(op.nodeId)
+        if (!this.corruptSkipDeleteCascade) {
+          const dq: number[] = [op.nodeId]
+          const seenDel = new Set<number>([op.nodeId])
+          let dh = 0
+          while (dh < dq.length) {
+            const u = at(dq, dh++)
+            const kids = liveChildren.get(u)
+            if (!kids) continue
+            for (const cid of kids) {
+              if (cid !== 0 && this.parentOf.get(cid) === u && !seenDel.has(cid)) {
+                seenDel.add(cid)
+                this.activeOf.set(cid, false)
+                this.tombstoned.add(cid)
+                dq.push(cid)
+              }
+            }
+          }
         }
       } else if (op.kind === 'graft') {
-        if (!this.parentOf.has(op.targetParentId) || this.activeOf.get(op.targetParentId) !== true) {
+        if (!this.isReachableActive(op.targetParentId)) {
           continue
         }
-        // Sort grafted nodes by relativePath depth so parents register before children.
         const sortedNodes = op.nodes.slice().sort((a, b) => a.relativePath.length - b.relativePath.length)
         const relKeyToNodeId = new Map<string, number>()
+        const rejectedRelKeys = new Set<string>()
         for (let k = 0; k < sortedNodes.length; k++) {
           const spec = at(sortedNodes, k)
           if (spec.nodeId === 0) continue
           this.ensureResidentSlot(spec.nodeId, spec.label)
           labelOf.set(spec.nodeId, spec.label)
           const relKey = spec.relativePath.join('.')
-          relKeyToNodeId.set(relKey, spec.nodeId)
+          if (!this.corruptSkipDeleteCascade && this.tombstoned.has(spec.nodeId)) {
+            rejectedRelKeys.add(relKey)
+            continue
+          }
           if (spec.relativePath.length === 0) {
             if (!isAncestorInParentMap(this.parentOf, spec.nodeId, op.targetParentId) || this.corruptSkipCycleGuard) {
+              detachFromOldParent(spec.nodeId)
               this.parentOf.set(spec.nodeId, op.targetParentId)
-              digitOf.set(spec.nodeId, op.targetDigit)
+              digitOf.set(spec.nodeId, Math.max(1, op.targetDigit))
               this.activeOf.set(spec.nodeId, true)
+              addLiveChild(op.targetParentId, spec.nodeId)
+              relKeyToNodeId.set(relKey, spec.nodeId)
             } else {
               prevented++
+              rejectedRelKeys.add(relKey)
             }
           } else {
             const parentRelKey = spec.relativePath.slice(0, -1).join('.')
+            if (rejectedRelKeys.has(parentRelKey)) {
+              rejectedRelKeys.add(relKey)
+              continue
+            }
             const parentNode = relKeyToNodeId.get(parentRelKey) ?? op.targetParentId
-            const lastDigit = at(spec.relativePath, spec.relativePath.length - 1)
+            if (!this.isReachableActive(parentNode)) {
+              rejectedRelKeys.add(relKey)
+              continue
+            }
+            const lastDigit = Math.max(1, at(spec.relativePath, spec.relativePath.length - 1))
             if (!isAncestorInParentMap(this.parentOf, spec.nodeId, parentNode) || this.corruptSkipCycleGuard) {
+              detachFromOldParent(spec.nodeId)
               this.parentOf.set(spec.nodeId, parentNode)
               digitOf.set(spec.nodeId, lastDigit)
               this.activeOf.set(spec.nodeId, true)
+              addLiveChild(parentNode, spec.nodeId)
+              relKeyToNodeId.set(relKey, spec.nodeId)
             } else {
               prevented++
+              rejectedRelKeys.add(relKey)
             }
           }
-        }
-        if (this.corruptForcePhysicalShift) {
-          forcedShifts += this.slots.length
         }
       }
     }
 
     this.cyclesPrevented = prevented
-    this.physicalMoves = forcedShifts
 
     // Build deterministic child adjacency among active nodes for structure-code assignment.
     const childrenByParent = new Map<number, number[]>()
     for (const [nodeId, parentId] of this.parentOf.entries()) {
       if (parentId === null) continue
       if (this.activeOf.get(nodeId) !== true) continue
-      if (this.activeOf.get(parentId) !== true) {
-        // Ancestor was deleted -> descendants become inactive holes as well.
-        continue
-      }
+      if (this.activeOf.get(parentId) !== true) continue
       let list = childrenByParent.get(parentId)
       if (!list) {
         list = []
@@ -502,6 +662,39 @@ export class CoxeterCRDT {
       }
       list.push(nodeId)
     }
+
+    // Pre-scan reachable active tree to compute required dynamic radix & depth (zero silent drops).
+    let maxFanout = 0
+    let maxTreeDepth = 0
+    const scanQueue: Array<readonly [number, number]> = [[0, 0]]
+    const scanVis = new Set<number>([0])
+    let scanHead = 0
+    while (scanHead < scanQueue.length) {
+      const [pId, depth] = at(scanQueue, scanHead++)
+      if (depth > maxTreeDepth) maxTreeDepth = depth
+      const kids = childrenByParent.get(pId)
+      if (!kids) continue
+      let validKids = 0
+      for (let k = 0; k < kids.length; k++) {
+        const cid = at(kids, k)
+        if (!scanVis.has(cid)) {
+          scanVis.add(cid)
+          validKids++
+          scanQueue.push([cid, depth + 1])
+        }
+      }
+      if (validKids > maxFanout) maxFanout = validKids
+    }
+
+    const effectiveBase = Math.max(this.base, maxFanout + 1)
+    const effectiveMaxDepth = maxSafeDepthJs(effectiveBase, this.maxDepth)
+    if (maxTreeDepth > effectiveMaxDepth) {
+      throw new Error(
+        `Tree depth ${maxTreeDepth} exceeds safe code depth ${effectiveMaxDepth} for base ${effectiveBase}`,
+      )
+    }
+    this.activeBase = effectiveBase
+    this.activeMaxDepth = effectiveMaxDepth
 
     // Reset all resident slots to inactive before BFS from root 0 (in-place update, 0 slot shifts).
     for (let i = 0; i < this.slots.length; i++) {
@@ -515,11 +708,12 @@ export class CoxeterCRDT {
     rootSlot.parentId = null
     rootSlot.path = []
     rootSlot.structureCode = 0
-    rootSlot.coxeterWord = pathToCoxeterWord([], this.encoding, false, this.rootFacet)
+    rootSlot.coxeterWord = pathToCoxeterWordWide([], effectiveBase, this.encoding, this.rootFacet)
 
     const queue: number[] = [0]
     const visited = new Set<number>([0])
     let head = 0
+    let dropped = 0
     while (head < queue.length) {
       const pId = at(queue, head++)
       const pSlot = at(this.slots, this.slotByNodeId.get(pId) ?? 0)
@@ -533,20 +727,21 @@ export class CoxeterCRDT {
       })
 
       const usedDigits = new Set<number>()
+      let nextFree = 1
       for (let k = 0; k < kids.length; k++) {
         const childId = at(kids, k)
         if (visited.has(childId)) continue
         visited.add(childId)
         const cSlot = at(this.slots, this.slotByNodeId.get(childId) ?? 0)
         let assignedDigit = digitOf.get(childId) ?? 1
-        if (assignedDigit < 1 || assignedDigit >= this.base || usedDigits.has(assignedDigit)) {
-          assignedDigit = 1
-          while (assignedDigit < this.base && usedDigits.has(assignedDigit)) {
-            assignedDigit++
+        if (assignedDigit < 1 || assignedDigit >= effectiveBase || usedDigits.has(assignedDigit)) {
+          while (nextFree < effectiveBase && usedDigits.has(nextFree)) {
+            nextFree++
           }
+          assignedDigit = nextFree
         }
-        if (assignedDigit >= this.base || pSlot.path.length + 1 > this.maxDepth) {
-          // Overflow guard: keeps structure code valid if fanout/depth exceeds fixed width.
+        if (assignedDigit >= effectiveBase || pSlot.path.length + 1 > effectiveMaxDepth) {
+          dropped++
           continue
         }
         usedDigits.add(assignedDigit)
@@ -555,11 +750,17 @@ export class CoxeterCRDT {
         cSlot.parentId = pId
         cSlot.label = labelOf.get(childId) ?? cSlot.label
         cSlot.path = childPath
-        cSlot.structureCode = encodeStructureCode(childPath, this.maxDepth, this.base)
-        cSlot.coxeterWord = pathToCoxeterWord(childPath, this.encoding, false, this.rootFacet)
+        cSlot.structureCode = encodeStructureCode(childPath, effectiveMaxDepth, effectiveBase)
+        cSlot.coxeterWord = pathToCoxeterWordWide(
+          childPath,
+          effectiveBase,
+          this.encoding,
+          this.rootFacet,
+        )
         queue.push(childId)
       }
     }
+    this.droppedActiveNodes = dropped
 
     // Propagate cycle nodes (only possible under corruptSkipCycleGuard mutant) so detectCycles catches them.
     if (this.corruptSkipCycleGuard) {
@@ -573,6 +774,16 @@ export class CoxeterCRDT {
       }
     }
 
+    // Measure actual physical slot displacements dynamically (never hardcoded 0).
+    let measuredMoves = 0
+    for (let i = 0; i < this.slots.length; i++) {
+      if (at(this.slots, i).physicalSlot !== i) measuredMoves++
+    }
+    for (let i = 0; i < prevSlots.length; i++) {
+      const [nid, oldSlot] = at(prevSlots, i)
+      if (this.slotByNodeId.get(nid) !== oldSlot) measuredMoves++
+    }
+    this.physicalMoves = measuredMoves
     this.dirty = false
   }
 
@@ -591,12 +802,22 @@ export class CoxeterCRDT {
     return this.slots.filter(s => s.active).sort((a, b) => a.structureCode - b.structureCode)
   }
 
+  isAncestorO1(ancNodeId: number, descNodeId: number): boolean {
+    this.materializeIfDirty()
+    const aSlot = this.getResidentSlot(ancNodeId)
+    const dSlot = this.getResidentSlot(descNodeId)
+    if (!aSlot || !aSlot.active || !dSlot || !dSlot.active) return false
+    const lo = aSlot.structureCode
+    const hi = subtreeUpperBound(lo, this.activeMaxDepth, this.activeBase)
+    return dSlot.structureCode >= lo && dSlot.structureCode < hi
+  }
+
   subtreeRangeQuery(nodeId: number): CrtdResidentSlot[] {
     this.materializeIfDirty()
     const slot = this.getResidentSlot(nodeId)
     if (!slot || !slot.active) return []
     const lo = slot.structureCode
-    const hi = subtreeUpperBound(lo, this.maxDepth, this.base)
+    const hi = subtreeUpperBound(lo, this.activeMaxDepth, this.activeBase)
     const out: CrtdResidentSlot[] = []
     for (let i = 0; i < this.slots.length; i++) {
       const s = at(this.slots, i)
@@ -607,7 +828,7 @@ export class CoxeterCRDT {
     return out.sort((a, b) => a.structureCode - b.structureCode)
   }
 
-  /** Hole-skipping nxtdex over resident CRDT slots (skips deleted holes in 1 associative sweep). */
+  /** Hole-skipping nxtdex over resident CRDT slots (O(N) sequential CPU scan; 1-wave on CAM). */
   nxtdex(code: number): CrtdResidentSlot | undefined {
     this.materializeIfDirty()
     let best: CrtdResidentSlot | undefined
@@ -620,7 +841,7 @@ export class CoxeterCRDT {
     return best
   }
 
-  /** Hole-skipping prvdex over resident CRDT slots (skips deleted holes in 1 associative sweep). */
+  /** Hole-skipping prvdex over resident CRDT slots (O(N) sequential CPU scan; 1-wave on CAM). */
   prvdex(code: number): CrtdResidentSlot | undefined {
     this.materializeIfDirty()
     let best: CrtdResidentSlot | undefined
@@ -636,7 +857,7 @@ export class CoxeterCRDT {
   /** Negative control: direct nxtcd lookup breaks when immediate right sibling was deleted. */
   naiveNextByNxtcd(code: number): CrtdResidentSlot | undefined {
     this.materializeIfDirty()
-    const target = nxtcd(code, this.maxDepth, this.base)
+    const target = nxtcd(code, this.activeMaxDepth, this.activeBase)
     if (target === null) return undefined
     for (let i = 0; i < this.slots.length; i++) {
       const s = at(this.slots, i)
@@ -683,11 +904,115 @@ export class CoxeterCRDT {
       activeCount: active.length,
       holeCount: holes.length,
       totalSlots: this.slots.length,
+      activeBase: this.activeBase,
+      activeMaxDepth: this.activeMaxDepth,
+      droppedActiveNodes: this.droppedActiveNodes,
       cyclesFound: this.detectCycles(),
       cyclesPrevented: this.cyclesPrevented,
       physicalMoves: this.physicalMoves,
       digestHex: (h >>> 0).toString(16).padStart(8, '0'),
     }
+  }
+}
+
+/** Fair Kleppmann-style pointer/HashMap arena baseline (also 0 array shifts, O(depth) ancestry walk). */
+class PointerArenaTree {
+  private readonly parentOf = new Map<number, number | null>([[0, null]])
+  readonly physicalMoves = 0
+
+  insert(nodeId: number, parentId: number): void {
+    this.parentOf.set(nodeId, parentId)
+  }
+
+  graftBatch(targetParentId: number, specs: readonly CrtdGraftNodeSpec[]): void {
+    const relMap = new Map<string, number>()
+    for (const spec of specs) {
+      const relKey = spec.relativePath.join('.')
+      const p =
+        spec.relativePath.length === 0
+          ? targetParentId
+          : (relMap.get(spec.relativePath.slice(0, -1).join('.')) ?? targetParentId)
+      this.parentOf.set(spec.nodeId, p)
+      relMap.set(relKey, spec.nodeId)
+    }
+  }
+
+  isAncestorCounted(ancId: number, descId: number): readonly [boolean, number] {
+    let cur: number | null | undefined = descId
+    let steps = 0
+    while (cur !== null && cur !== undefined) {
+      steps++
+      if (cur === ancId) return [true, steps]
+      cur = this.parentOf.get(cur)
+    }
+    return [false, steps]
+  }
+}
+
+/**
+ * Adversarial edge-case audit for C6:
+ *   1. delete(1) + move(3, 2) on 0->1->2, 0->3: live node 3 must remain active under 0.
+ *   2. delete(1) + move(2, 0): tombstoned child 2 must NOT resurrect.
+ *   3. delete(1) + graft(0, [1]): tombstoned node 1 must NOT resurrect.
+ *   4. 18 children under root 0: dynamic radix widening retains all 19 active nodes (0 drops).
+ *   5. 4-replica out-of-order convergence on the adversarial delete/move/graft trace.
+ */
+export function runC6EdgeCaseAudit(): C6EdgeCaseAuditReport {
+  const runTrace = (skipCascade: boolean): readonly [number[], boolean] => {
+    const reps = [1, 2, 3, 4].map(
+      id => new CoxeterCRDT(id, { corruptSkipDeleteCascade: skipCascade }),
+    )
+    const r0 = at(reps, 0)
+    const ops: CrtdOperation[] = [
+      r0.insert(1, 0, 1, 'A'),
+      r0.insert(2, 1, 1, 'B'),
+      r0.insert(3, 0, 2, 'C'),
+      r0.delete(1),
+      r0.move(3, 2, 1),
+      r0.move(2, 0, 3),
+      r0.graft(0, 4, [{ nodeId: 1, relativePath: [], label: 'A_resurrect' }]),
+    ]
+    const order0 = ops.slice()
+    const order1 = ops.slice().reverse()
+    const order2 = [
+      at(ops, 3),
+      at(ops, 6),
+      at(ops, 0),
+      at(ops, 4),
+      at(ops, 1),
+      at(ops, 5),
+      at(ops, 2),
+    ]
+    const order3 = [...order2, ...order1]
+    const orders = [order0, order1, order2, order3]
+    for (let r = 0; r < 4; r++) {
+      at(reps, r).receiveBatch(at(orders, r))
+    }
+    const d0 = r0.canonicalStateSummary().digestHex
+    const converged = reps.every(r => r.canonicalStateSummary().digestHex === d0)
+    const activeIds = r0.getActiveSlotsSorted().map(s => s.nodeId)
+    return [activeIds, converged]
+  }
+
+  const [activeClean, convergedClean] = runTrace(false)
+  const [activeMut] = runTrace(true)
+
+  const fan = new CoxeterCRDT(1)
+  for (let c = 1; c <= 18; c++) {
+    fan.insert(c, 0, c, `c_${c}`)
+  }
+  const fanActive = fan.getActiveSlotsSorted()
+
+  return {
+    moveUnderDeletedKeepsLive: activeClean.includes(3),
+    moveDeletedChildNoResurrect: !activeClean.includes(2),
+    graftDeletedNodeNoResurrect: !activeClean.includes(1),
+    fanout18ActiveCount: fanActive.length,
+    fanout18DroppedNodes: fan.droppedActiveCount,
+    fanout18ActiveBase: fan.currentBase,
+    fourReplicaAdversarialConverged: convergedClean,
+    negCtrlSkipCascadeCorrupted:
+      activeMut.length !== 2 || activeMut[0] !== 0 || activeMut[1] !== 3,
   }
 }
 
@@ -898,8 +1223,13 @@ export interface CrdtScaleBenchmarkReport {
   readonly graftBatches: number
   readonly graftedNodesTotal: number
   readonly crdtPhysicalMoves: number
-  readonly sortedArrayBaselineMoves: number
-  readonly moveSavingsFactor: number
+  readonly pointerArenaPhysicalMoves: number
+  readonly sortedArrayBulkSpliceMoves: number
+  readonly meanPointerAncestryHops: number
+  readonly coxeterAncestryChecks: number
+  readonly ancestryParityExact: boolean
+  readonly materializeMs: number
+  readonly nxtdexCpuScanSlots: number
   readonly incomparableCommutativityExact: boolean
   readonly cyclesFound: number
   readonly holesReleased: number
@@ -907,14 +1237,16 @@ export interface CrdtScaleBenchmarkReport {
 }
 
 /**
- * Benchmarks CoxeterCRDT against a sorted-array preorder tree baseline on an N-node hierarchy,
- * measuring physical slot shifts under incomparable subtree grafts plus hole-skipping correctness.
+ * Benchmarks CoxeterCRDT against BOTH a fair Kleppmann-style pointer/HashMap arena CRDT
+ * (which likewise executes 0 array shifts, vs O(depth) parent-pointer ancestry walks) AND a
+ * flat contiguous sorted-array preorder baseline (using fair 1-bulk-splice accounting).
  */
 export function benchmarkCoxeterCrdtVsSortedArray(
   nodeCount = 1000,
   graftBatches = 20,
 ): CrdtScaleBenchmarkReport {
   const crdtA = new CoxeterCRDT(1, { maxDepth: 12, base: 16, encoding: 'hex-2step' })
+  const arena = new PointerArenaTree()
   const sortedCodes: number[] = [0]
 
   // Build deterministic 5-ary balanced tree of exact size `nodeCount`.
@@ -927,19 +1259,21 @@ export function benchmarkCoxeterCrdtVsSortedArray(
     for (let d = 1; d <= 5 && nextId < nodeCount; d++) {
       const nid = nextId++
       crdtA.insert(nid, parentId, d, `n_${nid}`)
+      arena.insert(nid, parentId)
       if (parentId === 0) branchTopIds.push(nid)
       queue.push(nid)
     }
   }
+  const tMat0 = performance.now()
   crdtA.materialize()
+  const materializeMs = performance.now() - tMat0
   for (const s of crdtA.getActiveSlotsSorted()) {
     if (s.nodeId !== 0) sortedCodes.push(s.structureCode)
   }
   sortedCodes.sort((a, b) => a - b)
 
-  // Pick two incomparable depth-2 targets under distinct top branches for commutativity check.
   const graftOps: CrtdGraftOp[] = []
-  let baselineMoves = 0
+  let baselineBulkMoves = 0
   let graftedTotal = 0
   const maxTargets = Math.min(graftBatches, 20)
   for (let g = 0; g < maxTargets; g++) {
@@ -954,14 +1288,18 @@ export function benchmarkCoxeterCrdtVsSortedArray(
       { nodeId: baseNodeId + 3, relativePath: [1, 1], label: `g_${g}_3` },
     ]
     const op = crdtA.graft(targetParent, targetDigit, specs)
+    arena.graftBatch(targetParent, specs)
     graftOps.push(op)
     graftedTotal += specs.length
 
-    // Charge exact sorted-array shift count for inserting grafted structure codes in sorted order.
+    // Fair single contiguous bulk splice per graft batch (NOT shifted * specs.length).
     const parentSlot = crdtA.getResidentSlot(targetParent)
     if (parentSlot && parentSlot.active) {
-      const rootCode = encodeStructureCode([...parentSlot.path, targetDigit], 12, 16)
-      // Binary search insertion point in sortedCodes.
+      const rootCode = encodeStructureCode(
+        [...parentSlot.path, targetDigit],
+        crdtA.currentMaxDepth,
+        crdtA.currentBase,
+      )
       let lo = 0
       let hi = sortedCodes.length
       while (lo < hi) {
@@ -970,12 +1308,28 @@ export function benchmarkCoxeterCrdtVsSortedArray(
         else hi = mid
       }
       const shifted = sortedCodes.length - lo
-      baselineMoves += shifted * specs.length
-      for (let k = 0; k < specs.length; k++) {
-        sortedCodes.splice(lo + k, 0, rootCode + k)
-      }
+      baselineBulkMoves += shifted
+      const batchCodes = specs.map((_, k) => rootCode + k)
+      sortedCodes.splice(lo, 0, ...batchCodes)
     }
   }
+
+  // Compare O(1) structure-code ancestry check vs O(depth) Pointer-Arena parent walk.
+  const preActive = crdtA.getActiveSlotsSorted()
+  let hopsSum = 0
+  let ancestryParityExact = true
+  const probePairs = 200
+  for (let k = 0; k < probePairs; k++) {
+    const h1 = mixU32(0x31415926 ^ Math.imul(k, 0x9e3779b9))
+    const h2 = mixU32(0x27182818 ^ Math.imul(k, 0x85ebca6b))
+    const anc = at(preActive, h1 % preActive.length).nodeId
+    const desc = at(preActive, h2 % preActive.length).nodeId
+    const o1 = crdtA.isAncestorO1(anc, desc)
+    const [arenaAns, hops] = arena.isAncestorCounted(anc, desc)
+    hopsSum += hops
+    if (o1 !== arenaAns) ancestryParityExact = false
+  }
+  const meanPointerAncestryHops = hopsSum / probePairs
 
   // Verify commutativity by replaying the exact same graft batch in reverse on a fresh replica.
   const crdtRev = new CoxeterCRDT(2, { maxDepth: 12, base: 16, encoding: 'hex-2step' })
@@ -1005,8 +1359,13 @@ export function benchmarkCoxeterCrdtVsSortedArray(
     graftBatches: graftOps.length,
     graftedNodesTotal: graftedTotal,
     crdtPhysicalMoves: crdtA.physicalMovesExecuted,
-    sortedArrayBaselineMoves: baselineMoves,
-    moveSavingsFactor: baselineMoves,
+    pointerArenaPhysicalMoves: arena.physicalMoves,
+    sortedArrayBulkSpliceMoves: baselineBulkMoves,
+    meanPointerAncestryHops,
+    coxeterAncestryChecks: 1,
+    ancestryParityExact,
+    materializeMs,
+    nxtdexCpuScanSlots: crdtA.residentSlotCount,
     incomparableCommutativityExact: commExact,
     cyclesFound: crdtA.detectCycles(),
     holesReleased,
@@ -1201,6 +1560,7 @@ export function routeCoxeterBall(
   }
 
   const visited = new Set<number>([srcId])
+  const stack: number[] = [srcId]
   let curId = srcId
   let hops = 0
   const maxHops = ball.radius * 6 + 10
@@ -1236,6 +1596,7 @@ export function routeCoxeterBall(
         break
       }
       visited.add(candId)
+      stack.push(candId)
       curId = candId
       hops++
       continue
@@ -1260,10 +1621,13 @@ export function routeCoxeterBall(
       if (i === 0) primaryBlocked = true
     }
 
-    // Priority 2: Commuting-square local detour around failed primary peer cur * s1.
+    // Priority 2: Strictly 1-hop local commuting-square detour around blocked primary peer.
+    // Uses ONLY 1-hop neighbor liveness (alive[stepId]) and local algebraic distance (ZERO 2-hop oracle!).
     if (nextId === undefined && mode === 'commuting-detour') {
       const s1 = at(orderedLeft, 0)
-      let bestScore = Number.POSITIVE_INFINITY
+      let bestDist = Number.POSITIVE_INFINITY
+      let bestLen = Number.POSITIVE_INFINITY
+      let bestC = 255
       let bestCand: number | undefined
       for (let c = 0; c < 24; c++) {
         if (!at(at(ADJ24, s1), c)) continue
@@ -1273,14 +1637,15 @@ export function routeCoxeterBall(
         if (stepId === undefined || !at(alive, stepId)) continue
         if (!opts?.corruptDisableVisitedGuard && visited.has(stepId)) continue
 
-        // Prefer commuting detour whose opposite square corner cur * c * s1 = cur * s1 * c is live.
-        const oppWord = reduceCartierFoata([...stepWord, s1])
-        const oppId = oppWord.length <= ball.radius ? ball.keyToId.get(packShortWord(oppWord)) : undefined
-        const oppAlive = oppId !== undefined && at(alive, oppId) && !visited.has(oppId)
         const dist = coxeterDistance(stepWord, dstWord)
-        const score = (oppAlive ? 0 : 100) + dist
-        if (score < bestScore) {
-          bestScore = score
+        const wLen = stepWord.length
+        if (
+          dist < bestDist ||
+          (dist === bestDist && (wLen < bestLen || (wLen === bestLen && c < bestC)))
+        ) {
+          bestDist = dist
+          bestLen = wLen
+          bestC = c
           bestCand = stepId
         }
       }
@@ -1290,18 +1655,21 @@ export function routeCoxeterBall(
       }
     }
 
-    // Priority 3: Visited-guarded best live neighbor fallback inside B_R.
+    // Priority 3: Visited-guarded best 1-hop live neighbor fallback inside B_R.
     if (nextId === undefined && mode === 'commuting-detour') {
       const nbrs = at(ball.adjacency, curId)
       let bestDist = Number.POSITIVE_INFINITY
+      let bestLen = Number.POSITIVE_INFINITY
       let bestNbr: number | undefined
       for (let i = 0; i < nbrs.length; i++) {
         const nid = at(nbrs, i)
         if (!at(alive, nid)) continue
         if (!opts?.corruptDisableVisitedGuard && visited.has(nid)) continue
-        const d = coxeterDistance(at(ball.nodes, nid), dstWord)
-        if (d < bestDist) {
+        const w = at(ball.nodes, nid)
+        const d = coxeterDistance(w, dstWord)
+        if (d < bestDist || (d === bestDist && w.length < bestLen)) {
           bestDist = d
+          bestLen = w.length
           bestNbr = nid
         }
       }
@@ -1311,14 +1679,23 @@ export function routeCoxeterBall(
       }
     }
 
-    if (nextId === undefined) break
-    if (visited.has(nextId)) {
-      loopDetected = true
-      if (!opts?.corruptDisableVisitedGuard) break
+    if (nextId !== undefined) {
+      if (visited.has(nextId)) {
+        loopDetected = true
+        if (!opts?.corruptDisableVisitedGuard) break
+      }
+      visited.add(nextId)
+      stack.push(nextId)
+      curId = nextId
+      hops++
+    } else if (mode === 'commuting-detour' && stack.length > 1) {
+      // Strictly 1-hop local backtrack paying the real return hop cost (zero 2-hop oracle).
+      stack.pop()
+      curId = at(stack, stack.length - 1)
+      hops++
+    } else {
+      break
     }
-    visited.add(nextId)
-    curId = nextId
-    hops++
   }
 
   return {
@@ -1366,7 +1743,11 @@ export interface OverlayChurnRow {
   readonly topology: string
   readonly peerCount: number
   readonly churnPct: number
-  readonly routingTableBytesPerPeer: number
+  readonly auxRoutingTableBytesPerPeer: number
+  readonly meanDirectNeighborBytesPerPeer: number
+  readonly maxDirectNeighborBytesPerPeer: number
+  readonly totalStateBytesPerPeer: number
+  readonly usesTwoHopOracle: boolean
   readonly pairsTested: number
   readonly oracleConnectedPairs: number
   readonly deliveredCount: number
@@ -1429,6 +1810,15 @@ export function runOverlayChurnComparison(
   pairsPerRate = 250,
 ): OverlayChurnRow[] {
   const n = ball.nodes.length
+  let ballDegSum = 0
+  let ballMaxDeg = 0
+  for (let i = 0; i < ball.adjacency.length; i++) {
+    const deg = at(ball.adjacency, i).length
+    ballDegSum += deg
+    if (deg > ballMaxDeg) ballMaxDeg = deg
+  }
+  const ballMeanNbBytes = Math.round((ballDegSum / n) * 16)
+  const ballMaxNbBytes = ballMaxDeg * 16
   const rows: OverlayChurnRow[] = []
 
   // Build deterministic 16-bit IDs for Kademlia and Chord at exact size N.
@@ -1541,7 +1931,11 @@ export function runOverlayChurnComparison(
         topology: mode === 'greedy-only' ? `CoxeterDHT-B${ball.radius}-Greedy` : `CoxeterDHT-B${ball.radius}-Detour`,
         peerCount: n,
         churnPct,
-        routingTableBytesPerPeer: 0,
+        auxRoutingTableBytesPerPeer: 0,
+        meanDirectNeighborBytesPerPeer: ballMeanNbBytes,
+        maxDirectNeighborBytesPerPeer: ballMaxNbBytes,
+        totalStateBytesPerPeer: ballMeanNbBytes,
+        usesTwoHopOracle: false,
         pairsTested: pairsBall.length,
         oracleConnectedPairs: oracleConn,
         deliveredCount: deliv,
@@ -1596,7 +1990,11 @@ export function runOverlayChurnComparison(
         topology: `Kademlia-k20-N${n}`,
         peerCount: n,
         churnPct,
-        routingTableBytesPerPeer: kadBytesPerPeer,
+        auxRoutingTableBytesPerPeer: kadBytesPerPeer,
+        meanDirectNeighborBytesPerPeer: 0,
+        maxDirectNeighborBytesPerPeer: 0,
+        totalStateBytesPerPeer: kadBytesPerPeer,
+        usesTwoHopOracle: false,
         pairsTested: pairsBall.length,
         oracleConnectedPairs: pairsBall.length,
         deliveredCount: deliv,
@@ -1658,7 +2056,11 @@ export function runOverlayChurnComparison(
         topology: `Chord-Finger-N${n}`,
         peerCount: n,
         churnPct,
-        routingTableBytesPerPeer: chordBytesPerPeer,
+        auxRoutingTableBytesPerPeer: chordBytesPerPeer,
+        meanDirectNeighborBytesPerPeer: 16,
+        maxDirectNeighborBytesPerPeer: 16,
+        totalStateBytesPerPeer: chordBytesPerPeer + 16,
+        usesTwoHopOracle: false,
         pairsTested: pairsBall.length,
         oracleConnectedPairs: pairsBall.length,
         deliveredCount: deliv,
@@ -1744,7 +2146,11 @@ export function runOverlayChurnComparison(
         topology: `Torus3D-${torusL}x${torusL}x${torusL}`,
         peerCount: torusN,
         churnPct,
-        routingTableBytesPerPeer: 0,
+        auxRoutingTableBytesPerPeer: 0,
+        meanDirectNeighborBytesPerPeer: 96,
+        maxDirectNeighborBytesPerPeer: 96,
+        totalStateBytesPerPeer: 96,
+        usesTwoHopOracle: false,
         pairsTested: pairsTorus.length,
         oracleConnectedPairs: pairsTorus.length,
         deliveredCount: deliv,
@@ -1757,7 +2163,7 @@ export function runOverlayChurnComparison(
       })
     }
 
-    // 6. Boundaryless 24-Regular {3,4,3,4} Cayley Quotient G_640 (zero boundary leaves).
+    // 6. Boundaryless 24-Regular {3,4,3,4} Cayley Quotient G_640 (O(N) 640-byte quotient BFS table).
     if (ball.radius === 2) {
       const aliveQ = buildAliveMask(g640.order, churnPct, 0x55555555 + churnPct * 197)
       const pairsQ = selectLivePairs(aliveQ, pairsPerRate, 0x66666666 + churnPct * 211)
@@ -1823,11 +2229,16 @@ export function runOverlayChurnComparison(
           if (hops > maxHops) maxHops = hops
         }
       }
+      const gDistBytes = g640.distFromOrigin.length
       rows.push({
         topology: 'CoxeterDHT-G640-24Reg',
         peerCount: g640.order,
         churnPct,
-        routingTableBytesPerPeer: 0,
+        auxRoutingTableBytesPerPeer: gDistBytes,
+        meanDirectNeighborBytesPerPeer: 24 * 16,
+        maxDirectNeighborBytesPerPeer: 24 * 16,
+        totalStateBytesPerPeer: gDistBytes + 24 * 16,
+        usesTwoHopOracle: false,
         pairsTested: pairsQ.length,
         oracleConnectedPairs: pairsQ.length,
         deliveredCount: deliv,

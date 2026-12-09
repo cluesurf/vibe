@@ -246,8 +246,15 @@ export function chshZXWithLoss(eta: number, visibility: number): number {
 }
 
 export function eberhardJAnalytic(eta: number, visibility: number, tiltR: number): number {
-  const pre = (tiltR * tiltR * eta) / ((1 + tiltR * tiltR) * (1 + tiltR))
-  return pre * (eta * (3 + tiltR) - 2 * (1 + tiltR) - (2 * eta * (1 - visibility)) / (1 + tiltR))
+  // Exact closed-form quantum Eberhard POVM value J(eta, V, r) for the tilted dephased state
+  // rho_r(V) = (1/(1+r^2)) (|00><00| + r^2 |11><11| + V r (|00><11| + |11><00|))
+  // at exact Eberhard angles t_2 = atan(sqrt(r)), t_1 = -atan(r^(3/2)).
+  const r2 = tiltR * tiltR
+  const r4 = r2 * r2
+  const u = 1 - tiltR + r2
+  const pre = (r2 * eta) / ((1 + r2) * u * u)
+  const dephTerm = (2 * eta * (1 - visibility) * (1 + r4)) / ((1 + tiltR) * (1 + tiltR))
+  return pre * (eta * (3 - 4 * tiltR + 3 * r2) - 2 * u - dephTerm)
 }
 
 export interface LhvCeilingAudit {
@@ -383,10 +390,20 @@ function matrixUnitaryError3(U: readonly (readonly Complex64[])[]): number {
   return Math.sqrt(err2)
 }
 
+export interface ExactSpatialArrivalJoint {
+  readonly rhoBoth: readonly (readonly Complex64[])[]
+  readonly diagOnlyA: readonly number[]
+  readonly diagOnlyB: readonly number[]
+  readonly pBoth: number
+  readonly pOnlyA: number
+  readonly pOnlyB: number
+  readonly pNone: number
+}
+
 /**
  * Computes exact joint 2-qubit outcome probabilities P(a, b) with local unitary analyzers
- * (U_A x U_B) acting on an evolved 4x4 bipartite density matrix rho (plus loophole-free
- * no-detection weights etaA, etaB mapped to deterministic outcome +1 -> index 0).
+ * (U_A x U_B) acting on an evolved 4x4 bipartite density matrix rho (using exact spatial-window
+ * joint overlaps when supplied, or uniform efficiencies etaA, etaB otherwise).
  */
 function measureQubitJointProbs(
   rho4: readonly (readonly Complex64[])[],
@@ -394,9 +411,10 @@ function measureQubitJointProbs(
   etaB: number,
   uA: readonly [readonly [Complex64, Complex64], readonly [Complex64, Complex64]],
   uB: readonly [readonly [Complex64, Complex64], readonly [Complex64, Complex64]],
+  exactJoint?: ExactSpatialArrivalJoint,
 ): readonly [number, number, number, number] {
-  // Conditional probabilities when BOTH arrive (from rotated rho_hit = (U_A x U_B) rho (U_A^dag x U_B^dag)):
-  const pCond = [0, 0, 0, 0]
+  const rhoUse = exactJoint ? exactJoint.rhoBoth : rho4
+  const pMat = [0, 0, 0, 0]
   for (let aOut = 0; aOut < 2; aOut++) {
     for (let bOut = 0; bOut < 2; bOut++) {
       let prob = 0
@@ -408,19 +426,39 @@ function measureQubitJointProbs(
           const aj = j >> 1
           const bj = j & 1
           const ket = cConj(cMul(at(at(uA, aOut), aj), at(at(uB, bOut), bj)))
-          const term = cMul(bra, cMul(at(at(rho4, i), j), ket))
+          const term = cMul(bra, cMul(at(at(rhoUse, i), j), ket))
           prob += term.re
         }
       }
-      pCond[aOut * 2 + bOut] = prob
+      pMat[aOut * 2 + bOut] = prob
     }
   }
 
-  // Marginal probabilities when only one arm arrives (the missed arm reports outcome 0 -> +1):
-  const pA0 = at(pCond, 0) + at(pCond, 1)
-  const pA1 = at(pCond, 2) + at(pCond, 3)
-  const pB0 = at(pCond, 0) + at(pCond, 2)
-  const pB1 = at(pCond, 1) + at(pCond, 3)
+  if (exactJoint) {
+    const pOnlyA = [0, 0]
+    const pOnlyB = [0, 0]
+    for (let out = 0; out < 2; out++) {
+      let sA = 0
+      let sB = 0
+      for (let s = 0; s < 2; s++) {
+        sA += cAbsSq(at(at(uA, out), s)) * at(exactJoint.diagOnlyA, s)
+        sB += cAbsSq(at(at(uB, out), s)) * at(exactJoint.diagOnlyB, s)
+      }
+      pOnlyA[out] = sA
+      pOnlyB[out] = sB
+    }
+    return [
+      at(pMat, 0) + at(pOnlyA, 0) + at(pOnlyB, 0) + exactJoint.pNone,
+      at(pMat, 1) + at(pOnlyB, 1),
+      at(pMat, 2) + at(pOnlyA, 1),
+      at(pMat, 3),
+    ]
+  }
+
+  const pA0 = at(pMat, 0) + at(pMat, 1)
+  const pA1 = at(pMat, 2) + at(pMat, 3)
+  const pB0 = at(pMat, 0) + at(pMat, 2)
+  const pB1 = at(pMat, 1) + at(pMat, 3)
 
   const pBoth = etaA * etaB
   const pOnlyA = etaA * (1 - etaB)
@@ -428,10 +466,10 @@ function measureQubitJointProbs(
   const pNone = (1 - etaA) * (1 - etaB)
 
   return [
-    pBoth * at(pCond, 0) + pOnlyA * pA0 + pOnlyB * pB0 + pNone,
-    pBoth * at(pCond, 1) + pOnlyB * pB1,
-    pBoth * at(pCond, 2) + pOnlyA * pA1,
-    pBoth * at(pCond, 3),
+    pBoth * at(pMat, 0) + pOnlyA * pA0 + pOnlyB * pB0 + pNone,
+    pBoth * at(pMat, 1) + pOnlyB * pB1,
+    pBoth * at(pMat, 2) + pOnlyA * pA1,
+    pBoth * at(pMat, 3),
   ]
 }
 
@@ -444,6 +482,7 @@ export function evaluateChshFromEvolvedState(
   etaA: number,
   etaB: number,
   plane: 'ZX' | 'XY',
+  exactJoint?: ExactSpatialArrivalJoint,
 ): { readonly S: number; readonly maxAnalyzerUnitErr: number } {
   const gate = plane === 'ZX' ? qubitAnalyzerGateY : qubitAnalyzerGateXY
   // Optimal angles for |Phi+> = (|00> + |11>)/sqrt(2):
@@ -461,17 +500,17 @@ export function evaluateChshFromEvolvedState(
     matrixUnitaryError2(b1),
   )
 
-  const e00 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a0, b0))
-  const e01 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a0, b1))
-  const e10 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a1, b0))
-  const e11 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a1, b1))
+  const e00 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a0, b0, exactJoint))
+  const e01 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a0, b1, exactJoint))
+  const e10 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a1, b0, exactJoint))
+  const e11 = correlatorFromProbs(measureQubitJointProbs(rho4, etaA, etaB, a1, b1, exactJoint))
   const S = e00 + e01 + e10 - e11
   return { S, maxAnalyzerUnitErr }
 }
 
 /**
  * Evaluates loophole-free Eberhard J directly from evolved 4x4 tilted state rho4
- * with explicit local SU(2) analyzer gates and finite arrival efficiencies (etaA, etaB):
+ * with explicit local SU(2) analyzer gates and exact spatial-window arrival outcomes:
  *   J = P(o, o | a1, b1) - P(o, e | a1, b2) - P(e, o | a2, b1) - P(o, o | a2, b2)
  *       - P(o, u | a1, b2) - P(u, o | a2, b1)
  * where 'o' (ordinary) = outcome 0, 'e' (extraordinary) = outcome 1, 'u' = undetected.
@@ -482,17 +521,14 @@ export function evaluateEberhardFromEvolvedState(
   etaA: number,
   etaB: number,
   tiltR: number,
+  exactJoint?: ExactSpatialArrivalJoint,
 ): number {
-  // For |psi_r> = (|00> + r |11>) / sqrt(1 + r^2) with local Ry(2*theta) analyzers:
-  // Optimal Eberhard angles (tan(theta_1) = sqrt(r) for symmetric choice or exact closed-form):
-  // Let a2 = 2*atan(sqrt(r)), b2 = -2*atan(sqrt(r)), a1 = -2*atan(r^(3/2))?
-  // Let's optimize deterministically over the canonical symmetric family (a1, b1 = -a1; a2, b2 = -a2)
-  // evaluated strictly on the evolved rho4 with explicit local unitary gates!
   const evalPair = (
     uA: readonly [readonly [Complex64, Complex64], readonly [Complex64, Complex64]],
     uB: readonly [readonly [Complex64, Complex64], readonly [Complex64, Complex64]],
   ): { p00: number; p01: number; p10: number; p0u: number; pu0: number } => {
-    const pCond = [0, 0, 0, 0]
+    const rhoUse = exactJoint ? exactJoint.rhoBoth : rho4
+    const pMat = [0, 0, 0, 0]
     for (let aOut = 0; aOut < 2; aOut++) {
       for (let bOut = 0; bOut < 2; bOut++) {
         let prob = 0
@@ -504,18 +540,33 @@ export function evaluateEberhardFromEvolvedState(
             const aj = j >> 1
             const bj = j & 1
             const ket = cConj(cMul(at(at(uA, aOut), aj), at(at(uB, bOut), bj)))
-            prob += cMul(bra, cMul(at(at(rho4, i), j), ket)).re
+            prob += cMul(bra, cMul(at(at(rhoUse, i), j), ket)).re
           }
         }
-        pCond[aOut * 2 + bOut] = prob
+        pMat[aOut * 2 + bOut] = prob
       }
     }
-    const pA0 = at(pCond, 0) + at(pCond, 1)
-    const pB0 = at(pCond, 0) + at(pCond, 2)
+    if (exactJoint) {
+      let p0u = 0
+      let pu0 = 0
+      for (let s = 0; s < 2; s++) {
+        p0u += cAbsSq(at(at(uA, 0), s)) * at(exactJoint.diagOnlyA, s)
+        pu0 += cAbsSq(at(at(uB, 0), s)) * at(exactJoint.diagOnlyB, s)
+      }
+      return {
+        p00: at(pMat, 0),
+        p01: at(pMat, 1),
+        p10: at(pMat, 2),
+        p0u,
+        pu0,
+      }
+    }
+    const pA0 = at(pMat, 0) + at(pMat, 1)
+    const pB0 = at(pMat, 0) + at(pMat, 2)
     return {
-      p00: etaA * etaB * at(pCond, 0),
-      p01: etaA * etaB * at(pCond, 1),
-      p10: etaA * etaB * at(pCond, 2),
+      p00: etaA * etaB * at(pMat, 0),
+      p01: etaA * etaB * at(pMat, 1),
+      p10: etaA * etaB * at(pMat, 2),
       p0u: etaA * (1 - etaB) * pA0,
       pu0: (1 - etaA) * etaB * pB0,
     }
@@ -615,6 +666,7 @@ export function evaluateCglmp3FromEvolvedState(
   rho9: readonly (readonly Complex64[])[],
   etaA: number,
   etaB: number,
+  exactJoint?: ExactSpatialArrivalJoint,
 ): { readonly I3: number; readonly maxAnalyzerUnitErr: number } {
   const uA1 = qutritCglmpAnalyzerGate(0, 1)
   const uA2 = qutritCglmpAnalyzerGate(0.5, 1)
@@ -629,7 +681,8 @@ export function evaluateCglmp3FromEvolvedState(
   )
 
   const jointGrid = (uA: Complex64[][], uB: Complex64[][]): number[][] => {
-    const pCond: number[][] = [
+    const rhoUse = exactJoint ? exactJoint.rhoBoth : rho9
+    const pMat: number[][] = [
       [0, 0, 0],
       [0, 0, 0],
       [0, 0, 0],
@@ -645,18 +698,10 @@ export function evaluateCglmp3FromEvolvedState(
             const aj = Math.floor(j / 3)
             const bj = j % 3
             const ket = cConj(cMul(at(at(uA, aOut), aj), at(at(uB, bOut), bj)))
-            prob += cMul(bra, cMul(at(at(rho9, i), j), ket)).re
+            prob += cMul(bra, cMul(at(at(rhoUse, i), j), ket)).re
           }
         }
-        at(pCond, aOut)[bOut] = prob
-      }
-    }
-    const pA = [0, 0, 0]
-    const pB = [0, 0, 0]
-    for (let k = 0; k < 3; k++) {
-      for (let l = 0; l < 3; l++) {
-        pA[k] = at(pA, k) + at(at(pCond, k), l)
-        pB[l] = at(pB, l) + at(at(pCond, k), l)
+        at(pMat, aOut)[bOut] = prob
       }
     }
     const pTot: number[][] = [
@@ -664,9 +709,41 @@ export function evaluateCglmp3FromEvolvedState(
       [0, 0, 0],
       [0, 0, 0],
     ]
+    if (exactJoint) {
+      const pOnlyA = [0, 0, 0]
+      const pOnlyB = [0, 0, 0]
+      for (let out = 0; out < 3; out++) {
+        let sA = 0
+        let sB = 0
+        for (let s = 0; s < 3; s++) {
+          sA += cAbsSq(at(at(uA, out), s)) * at(exactJoint.diagOnlyA, s)
+          sB += cAbsSq(at(at(uB, out), s)) * at(exactJoint.diagOnlyB, s)
+        }
+        pOnlyA[out] = sA
+        pOnlyB[out] = sB
+      }
+      for (let k = 0; k < 3; k++) {
+        for (let l = 0; l < 3; l++) {
+          let v = at(at(pMat, k), l)
+          if (l === 0) v += at(pOnlyA, k)
+          if (k === 0) v += at(pOnlyB, l)
+          if (k === 0 && l === 0) v += exactJoint.pNone
+          at(pTot, k)[l] = v
+        }
+      }
+      return pTot
+    }
+    const pA = [0, 0, 0]
+    const pB = [0, 0, 0]
     for (let k = 0; k < 3; k++) {
       for (let l = 0; l < 3; l++) {
-        let v = etaA * etaB * at(at(pCond, k), l)
+        pA[k] = at(pA, k) + at(at(pMat, k), l)
+        pB[l] = at(pB, l) + at(at(pMat, k), l)
+      }
+    }
+    for (let k = 0; k < 3; k++) {
+      for (let l = 0; l < 3; l++) {
+        let v = etaA * etaB * at(at(pMat, k), l)
         if (l === 0) v += etaA * (1 - etaB) * at(pA, k)
         if (k === 0) v += (1 - etaA) * etaB * at(pB, l)
         if (k === 0 && l === 0) v += (1 - etaA) * (1 - etaB)
@@ -1188,6 +1265,7 @@ function buildEvolvedPairDensity(opts: {
   readonly dephaseV: number
 }): {
   readonly rho: Complex64[][]
+  readonly exactJoint: ExactSpatialArrivalJoint
   readonly etaA: number
   readonly etaB: number
   readonly visibility: number
@@ -1197,8 +1275,11 @@ function buildEvolvedPairDensity(opts: {
   const rho: Complex64[][] = Array.from({ length: d2 }, () =>
     Array.from({ length: d2 }, () => ({ re: 0, im: 0 })),
   )
+  const rhoBoth: Complex64[][] = Array.from({ length: d2 }, () =>
+    Array.from({ length: d2 }, () => ({ re: 0, im: 0 })),
+  )
 
-  // Compute exact Gram overlaps G_A[s][t] = <phi_A^t | phi_A^s>_{W_A} and G_B[s][t]
+  // Compute exact spatial-window Gram overlaps G_A[s][t] = <phi_A^t | P_{W_A} | phi_A^s> and G_B[s][t]
   const gA: Complex64[][] = []
   const gB: Complex64[][] = []
   for (let s = 0; s < dim; s++) {
@@ -1214,20 +1295,33 @@ function buildEvolvedPairDensity(opts: {
 
   let etaA = 0
   let etaB = 0
-  let pCoinc = 0
+  let pBoth = 0
+  let pOnlyA = 0
+  let pOnlyB = 0
+  let pNone = 0
+  const diagOnlyA: number[] = []
+  const diagOnlyB: number[] = []
   for (let s = 0; s < dim; s++) {
     const cs = at(branchCoeffs, s)
     const w = cs * cs
     const pAs = at(at(gA, s), s).re
     const pBs = at(at(gB, s), s).re
+    const qAs = Math.max(0, 1 - pAs)
+    const qBs = Math.max(0, 1 - pBs)
     etaA += w * pAs
     etaB += w * pBs
-    pCoinc += w * pAs * pBs
+    pBoth += w * pAs * pBs
+    const oa = w * pAs * qBs
+    const ob = w * qAs * pBs
+    diagOnlyA.push(oa)
+    diagOnlyB.push(ob)
+    pOnlyA += oa
+    pOnlyB += ob
+    pNone += w * qAs * qBs
   }
 
-  // Raw conditional density matrix rho_{ss, tt} = (c_s c_t / pCoinc) * G_A[s][t] * G_B[s][t]
-  // with local station phase calibration (constant deterministic phase gauge on local station
-  // canceling the mean spin-link relative phase, keeping any irreducible mismatch/dephasing!)
+  // Exact unnormalized joint-arrival state rhoBoth_{ss, tt} = c_s c_t G_A[s][t] G_B[s][t] * factor
+  // and conditional post-arrival state rho = rhoBoth / pBoth.
   for (let s = 0; s < dim; s++) {
     for (let t = 0; t < dim; t++) {
       const cs = at(branchCoeffs, s)
@@ -1236,9 +1330,12 @@ function buildEvolvedPairDensity(opts: {
       const factor = s === t ? 1 : dephaseV
       const idxS = s * dim + s
       const idxT = t * dim + t
+      const rawRe = cs * ct * overlap.re * factor
+      const rawIm = cs * ct * overlap.im * factor
+      at(rhoBoth, idxS)[idxT] = { re: rawRe, im: rawIm }
       at(rho, idxS)[idxT] =
-        pCoinc > 0
-          ? { re: (cs * ct * overlap.re * factor) / pCoinc, im: (cs * ct * overlap.im * factor) / pCoinc }
+        pBoth > 0
+          ? { re: rawRe / pBoth, im: rawIm / pBoth }
           : { re: 0, im: 0 }
     }
   }
@@ -1249,7 +1346,13 @@ function buildEvolvedPairDensity(opts: {
   const off01Re = at(at(rho, 0), dim + 1).re
   const visibility = d00 > 0 && d11 > 0 ? Math.max(0, off01Re) / Math.sqrt(d00 * d11) : 0
 
-  return { rho, etaA, etaB, visibility }
+  return {
+    rho,
+    exactJoint: { rhoBoth, diagOnlyA, diagOnlyB, pBoth, pOnlyA, pOnlyB, pNone },
+    etaA,
+    etaB,
+    visibility,
+  }
 }
 
 export function runDynamicalTransportBenchmark(opts: {
@@ -1331,8 +1434,8 @@ export function runDynamicalTransportBenchmark(opts: {
       windowB,
       dephaseV,
     })
-    const chshZXRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'ZX')
-    const chshXYRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'XY')
+    const chshZXRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'ZX', bell2.exactJoint)
+    const chshXYRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'XY', bell2.exactJoint)
 
     const tiltR = 0.25
     const normR = Math.hypot(1, tiltR)
@@ -1350,6 +1453,7 @@ export function runDynamicalTransportBenchmark(opts: {
       tilted2.etaA,
       tilted2.etaB,
       tiltR,
+      tilted2.exactJoint,
     )
 
     const bell3 = buildEvolvedPairDensity({
@@ -1361,7 +1465,7 @@ export function runDynamicalTransportBenchmark(opts: {
       windowB,
       dephaseV,
     })
-    const cglmp3MaxRes = evaluateCglmp3FromEvolvedState(bell3.rho, bell3.etaA, bell3.etaB)
+    const cglmp3MaxRes = evaluateCglmp3FromEvolvedState(bell3.rho, bell3.etaA, bell3.etaB, bell3.exactJoint)
 
     const gOpt = CGLMP3_OPTIMAL_TILT_GAMMA
     const normG = Math.sqrt(2 + gOpt * gOpt)
@@ -1374,7 +1478,12 @@ export function runDynamicalTransportBenchmark(opts: {
       windowB,
       dephaseV,
     })
-    const cglmp3TiltRes = evaluateCglmp3FromEvolvedState(tilted3.rho, tilted3.etaA, tilted3.etaB)
+    const cglmp3TiltRes = evaluateCglmp3FromEvolvedState(
+      tilted3.rho,
+      tilted3.etaA,
+      tilted3.etaB,
+      tilted3.exactJoint,
+    )
 
     const maxAnalyzerUnitErr = Math.max(
       chshZXRes.maxAnalyzerUnitErr,
@@ -1468,8 +1577,8 @@ export function runDynamicalTransportBenchmark(opts: {
       windowB,
       dephaseV,
     })
-    const chshZXRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'ZX')
-    const chshXYRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'XY')
+    const chshZXRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'ZX', bell2.exactJoint)
+    const chshXYRes = evaluateChshFromEvolvedState(bell2.rho, bell2.etaA, bell2.etaB, 'XY', bell2.exactJoint)
 
     const tiltR = 0.25
     const normR = Math.hypot(1, tiltR)
@@ -1487,6 +1596,7 @@ export function runDynamicalTransportBenchmark(opts: {
       tilted2.etaA,
       tilted2.etaB,
       tiltR,
+      tilted2.exactJoint,
     )
 
     const bell3 = buildEvolvedPairDensity({
@@ -1498,7 +1608,7 @@ export function runDynamicalTransportBenchmark(opts: {
       windowB,
       dephaseV,
     })
-    const cglmp3MaxRes = evaluateCglmp3FromEvolvedState(bell3.rho, bell3.etaA, bell3.etaB)
+    const cglmp3MaxRes = evaluateCglmp3FromEvolvedState(bell3.rho, bell3.etaA, bell3.etaB, bell3.exactJoint)
 
     const gOpt = CGLMP3_OPTIMAL_TILT_GAMMA
     const normG = Math.sqrt(2 + gOpt * gOpt)
@@ -1511,7 +1621,12 @@ export function runDynamicalTransportBenchmark(opts: {
       windowB,
       dephaseV,
     })
-    const cglmp3TiltRes = evaluateCglmp3FromEvolvedState(tilted3.rho, tilted3.etaA, tilted3.etaB)
+    const cglmp3TiltRes = evaluateCglmp3FromEvolvedState(
+      tilted3.rho,
+      tilted3.etaA,
+      tilted3.etaB,
+      tilted3.exactJoint,
+    )
 
     const maxAnalyzerUnitErr = Math.max(
       chshZXRes.maxAnalyzerUnitErr,

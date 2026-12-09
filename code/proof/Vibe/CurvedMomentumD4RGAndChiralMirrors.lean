@@ -233,6 +233,104 @@ private theorem cmrg_cDot_neg_right {n : ℕ} (x y : Fin n → ℂ) :
   unfold cmrgCDot
   simp only [mul_neg, Finset.sum_neg_distrib]
 
+private theorem cmrg_cMatVec_add {m n : ℕ}
+    (A B : Matrix (Fin m) (Fin n) ℂ) (x : Fin n → ℂ) :
+    cmrgCMatVec (A + B) x = fun i => cmrgCMatVec A x i + cmrgCMatVec B x i := by
+  funext i
+  unfold cmrgCMatVec
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp [Matrix.add_apply, add_mul]
+
+private theorem cmrg_cMatVec_sub {m n : ℕ}
+    (A B : Matrix (Fin m) (Fin n) ℂ) (x : Fin n → ℂ) :
+    cmrgCMatVec (A - B) x = fun i => cmrgCMatVec A x i - cmrgCMatVec B x i := by
+  funext i
+  unfold cmrgCMatVec
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp [Matrix.sub_apply, sub_mul]
+
+private theorem cmrg_cMatVec_vec_add {m n : ℕ}
+    (A : Matrix (Fin m) (Fin n) ℂ) (x y : Fin n → ℂ) :
+    cmrgCMatVec A (fun j => x j + y j) = fun i => cmrgCMatVec A x i + cmrgCMatVec A y i := by
+  funext i
+  unfold cmrgCMatVec
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => by ring
+
+private theorem cmrg_cMatVec_smul {m n : ℕ}
+    (c : ℂ) (A : Matrix (Fin m) (Fin n) ℂ) (x : Fin n → ℂ) :
+    cmrgCMatVec (c • A) x = fun i => c * cmrgCMatVec A x i := by
+  funext i
+  unfold cmrgCMatVec
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp [Matrix.smul_apply, mul_assoc]
+
+private theorem cmrg_cDot_add_right {n : ℕ} (x y z : Fin n → ℂ) :
+    cmrgCDot x (fun i => y i + z i) = cmrgCDot x y + cmrgCDot x z := by
+  unfold cmrgCDot
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => by ring
+
+private theorem cmrg_cDot_add_left {n : ℕ} (x y z : Fin n → ℂ) :
+    cmrgCDot (fun i => x i + y i) z = cmrgCDot x z + cmrgCDot y z := by
+  unfold cmrgCDot
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => by
+    rw [star_add]
+    ring
+
+private theorem cmrg_cDot_sub_right {n : ℕ} (x y z : Fin n → ℂ) :
+    cmrgCDot x (fun i => y i - z i) = cmrgCDot x y - cmrgCDot x z := by
+  unfold cmrgCDot
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => by ring
+
+private theorem cmrg_cQuad_add {n : ℕ}
+    (A B : Matrix (Fin n) (Fin n) ℂ) (x : Fin n → ℂ) :
+    cmrgCQuad (A + B) x = cmrgCQuad A x + cmrgCQuad B x := by
+  unfold cmrgCQuad
+  rw [cmrg_cMatVec_add, cmrg_cDot_add_right]
+
+private theorem cmrg_cQuad_sub {n : ℕ}
+    (A B : Matrix (Fin n) (Fin n) ℂ) (x : Fin n → ℂ) :
+    cmrgCQuad (A - B) x = cmrgCQuad A x - cmrgCQuad B x := by
+  unfold cmrgCQuad
+  rw [cmrg_cMatVec_sub, cmrg_cDot_sub_right]
+
+private theorem cmrg_cQuad_smul_one_re {n : ℕ} (mu : ℝ) (x : Fin n → ℂ) :
+    (cmrgCQuad ((mu : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ)) x).re = mu * cmrgCNormSq x := by
+  unfold cmrgCQuad
+  rw [cmrg_cMatVec_smul, cmrg_cMatVec_one, cmrg_cDot_smul_right,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
+    cmrg_cDot_self_re]
+
+private theorem cmrg_cQuad_gram_re {n : ℕ}
+    (L : Matrix (Fin n) (Fin n) ℂ) (x : Fin n → ℂ) :
+    (cmrgCQuad (L * Lᴴ) x).re = cmrgCNormSq (cmrgCMatVec Lᴴ x) := by
+  unfold cmrgCQuad
+  rw [cmrg_cMatVec_mul, cmrg_cDot_matVec_adj, cmrg_cDot_self_re]
+
+/-- Block saddle-point Hermitian quadratic form `<u, A u> + <u, B v> + <v, B^H u> + <v, C v>`. -/
+def cmrgBlockSaddleQuad {n m : ℕ}
+    (A : Matrix (Fin n) (Fin n) ℂ)
+    (B : Matrix (Fin n) (Fin m) ℂ)
+    (C : Matrix (Fin m) (Fin m) ℂ)
+    (u : Fin n → ℂ) (v : Fin m → ℂ) : ℂ :=
+  cmrgCQuad A u + cmrgCDot u (cmrgCMatVec B v) + cmrgCDot v (cmrgCMatVec Bᴴ u) + cmrgCQuad C v
+
+/-- Explicit symmetric `8 x 8` outward-rounded off-diagonal upper-bound matrix (`354/1000` on
+    nearest-neighbor circulant edges, dominating `|1/4 +- i/4| = sqrt(1/8) < 354/1000`). -/
+noncomputable def cmrgGershDemoBound8 : Fin 8 → Fin 8 → ℝ :=
+  fun i j =>
+    if i ≠ j ∧ (j.val = (i.val + 1) % 8 ∨ i.val = (j.val + 1) % 8) then (354 / 1000 : ℝ) else 0
+
+/-- Concrete `8 x 8` real circulant witness matrix with diagonal `4` and neighbor entries `354/1000`. -/
+noncomputable def cmrgGershDemoReal8 : Fin 8 → Fin 8 → ℝ :=
+  fun i j => if i = j then 4 else cmrgGershDemoBound8 i j
+
 /-! ## Section 1: Outward-Rounded Interval Gershgorin and Cholesky/Schur Coercivity Soundness -/
 
 private theorem cmrg_offdiag_amgm_bound {n : ℕ}
@@ -325,15 +423,25 @@ private theorem cmrg_offdiag_amgm_bound {n : ℕ}
        off-diagonal absolute upper bounds `|H i j| <= mHi i j` (`i != j`), and ANY floor `c > 0`
        certified by `c <= dLo i - sum_{j != i} mHi i j` for all `i`, EVERY vector `x` satisfies
        `c * ||x||^2 <= <x, H x>` and every nonzero `x` satisfies `0 < <x, H x>`.
-    2. **Outward-rounded Cholesky / Schur positive-definiteness certificate soundness:** Whenever
-       a shifted matrix `H - mu I` admits a Cholesky factorization `L L^T` up to an outward-rounded
-       error bound `|<x, E x>| <= eps ||x||^2` with `p^2 > eps` where `||L^T x||^2 >= p^2 ||x||^2`,
-       every vector satisfies `(mu + p^2 - eps) ||x||^2 <= <x, H x>`.
-    3. **Certified 2-step harmonic-resistance RG floor and rational `k != 0` `4^4` `D_4` witnesses:**
-       Proves exact 2-step harmonic positivity `c_2 = cmrgHarmonicStep (cmrgHarmonicStep c0 g1) g2 > 0`
-       and certifies the exact rational enclosures matching the Rust pure-interval `4^4` `D_4`
-       nonzero-momentum bounds (`SU(2)` full-BZ Step-2 floor `>= 1144 / 1000`, `SU(3)` `k != 0`
-       Step-2 floor `>= 1233 / 1000`, and Gershgorin interval witness `>= 329 / 100`). -/
+    2. **Constructive outward-rounded Hermitian Cholesky and block saddle-point Schur-complement
+       coercivity soundness:**
+       (a) For ANY complex matrices `H, L, E : Matrix (Fin n) (Fin n) ℂ` satisfying
+           `H - mu • I = L * L^H + E` with outward-rounded remainder bound
+           `|Re <x, E x>| <= eps ||x||^2`, EVERY vector `x` satisfies
+           `(mu - eps) ||x||^2 + ||L^H x||^2 <= Re <x, H x>` and `(mu - eps) ||x||^2 <= Re <x, H x>`,
+           so `eps < mu` constructively guarantees `0 < Re <x, H x>` for every nonzero `x`;
+       (b) For ANY Hermitian block saddle matrix `(A, B, C)` with `A^H = A` and `A * X = B`,
+           `cmrgBlockSaddleQuad A B C u v = <u + X v, A (u + X v)> + <v, (C - B^H X) v>`
+           identically, so positive semidefiniteness (resp. strict positive definiteness) of the
+           shifted un-inverted saddle matrix `(A, B, C - mu • I)` constructively certifies
+           `mu ||v||^2 <= Re <v, (C - B^H X) v>` (resp. strict `<` for every nonzero `v`).
+    3. **Certified 2-step harmonic-resistance RG floor:** Proves exact 2-step harmonic positivity
+       `0 < cmrgHarmonicStep (cmrgHarmonicStep c0 g1) g2 < c0` for all `c0, g1, g2 > 0`.
+    4. **Concrete `4^4` `D_4` rational witnesses and instantiated `8 x 8` Gershgorin matrix witness:**
+       Certifies the exact rational harmonic enclosures matching the Rust pure-interval `k != 0`
+       floors (`SU(2)` full-BZ Step-2 `>= 1144 / 1000`, `SU(3)` `k != 0` Step-2 `>= 1233 / 1000`)
+       AND constructs the explicit `8 x 8` circulant Gershgorin witness (`|1/4 +- i/4|^2 <= (354/1000)^2`,
+       row margin `>= 329 / 100`, and `(329 / 100) ||x||^2 <= <x, cmrgGershDemoReal8 x>` for all `x`). -/
 theorem thm_cmrg_outward_interval_coercivity_certificate_sound :
     (∀ {n : ℕ} (H mHi : Fin n → Fin n → ℝ) (dLo : Fin n → ℝ) (c : ℝ),
       0 < c →
@@ -343,25 +451,60 @@ theorem thm_cmrg_outward_interval_coercivity_certificate_sound :
       (∀ i, c ≤ dLo i - ∑ j : Fin n, if i = j then (0 : ℝ) else mHi i j) →
       (∀ x : Fin n → ℝ, c * cmrgRealNormSq x ≤ cmrgRealQuad H x) ∧
       (∀ x : Fin n → ℝ, (∃ i, x i ≠ 0) → 0 < cmrgRealQuad H x)) ∧
-    (∀ {n : ℕ} (H : Fin n → Fin n → ℝ) (mu p eps : ℝ),
-      0 ≤ eps → eps < p ^ 2 →
-      (∀ x : Fin n → ℝ, (mu + p ^ 2 - eps) * cmrgRealNormSq x ≤ cmrgRealQuad H x) →
-      (0 ≤ mu → ∀ x : Fin n → ℝ, (∃ i, x i ≠ 0) → 0 < cmrgRealQuad H x)) ∧
+    ((∀ {n : ℕ} (H L E : Matrix (Fin n) (Fin n) ℂ) (mu eps : ℝ),
+        H - (mu : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ) = L * Lᴴ + E →
+        (∀ x : Fin n → ℂ, |(cmrgCQuad E x).re| ≤ eps * cmrgCNormSq x) →
+        (∀ x : Fin n → ℂ,
+          (mu - eps) * cmrgCNormSq x + cmrgCNormSq (cmrgCMatVec Lᴴ x) ≤ (cmrgCQuad H x).re ∧
+          (mu - eps) * cmrgCNormSq x ≤ (cmrgCQuad H x).re) ∧
+        (eps < mu → ∀ x : Fin n → ℂ, (∃ i, x i ≠ 0) → 0 < (cmrgCQuad H x).re)) ∧
+     (∀ {n m : ℕ}
+        (A : Matrix (Fin n) (Fin n) ℂ)
+        (B : Matrix (Fin n) (Fin m) ℂ)
+        (C : Matrix (Fin m) (Fin m) ℂ)
+        (X : Matrix (Fin n) (Fin m) ℂ)
+        (mu : ℝ),
+        Aᴴ = A →
+        A * X = B →
+        (∀ (u : Fin n → ℂ) (v : Fin m → ℂ),
+          cmrgBlockSaddleQuad A B C u v =
+          cmrgCQuad A (fun i => u i + cmrgCMatVec X v i) + cmrgCQuad (C - Bᴴ * X) v) ∧
+        ((∀ (u : Fin n → ℂ) (v : Fin m → ℂ),
+            0 ≤ (cmrgBlockSaddleQuad A B (C - (mu : ℂ) • 1) u v).re) →
+          ∀ v : Fin m → ℂ, mu * cmrgCNormSq v ≤ (cmrgCQuad (C - Bᴴ * X) v).re) ∧
+        ((∀ (u : Fin n → ℂ) (v : Fin m → ℂ),
+            ((∃ i, u i ≠ 0) ∨ (∃ j, v j ≠ 0)) →
+            0 < (cmrgBlockSaddleQuad A B (C - (mu : ℂ) • 1) u v).re) →
+          ∀ v : Fin m → ℂ, (∃ j, v j ≠ 0) →
+            mu * cmrgCNormSq v < (cmrgCQuad (C - Bᴴ * X) v).re))) ∧
     (∀ c0 g1 g2 : ℝ, 0 < c0 → 0 < g1 → 0 < g2 →
       0 < cmrgHarmonicStep (cmrgHarmonicStep c0 g1) g2 ∧
       cmrgHarmonicStep (cmrgHarmonicStep c0 g1) g2 < c0) ∧
-    (let c0Su2Bz : ℚ := 1293 / 1000
-     let c2Su2Bz : ℚ := 1144 / 1000
-     let c0Su3K : ℚ := 1328 / 1000
-     let c2Su3K : ℚ := 1233 / 1000
-     let g : ℚ := 8
-     let h1Su2 : ℚ := (c0Su2Bz * g) / (c0Su2Bz + g)
-     let h2Su2 : ℚ := (h1Su2 * g) / (h1Su2 + g)
-     let h1Su3 : ℚ := (c0Su3K * g) / (c0Su3K + g)
-     let h2Su3 : ℚ := (h1Su3 * g) / (h1Su3 + g)
-     0 < h2Su2 ∧ h2Su2 < c2Su2Bz ∧ 0 < h2Su3 ∧ h2Su3 < c2Su3K) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro n H mHi dLo c hc hDiag hSymB hOffB hRow
+    ((let c0Su2Bz : ℚ := 1293 / 1000
+      let c2Su2Bz : ℚ := 1144 / 1000
+      let c0Su3K : ℚ := 1328 / 1000
+      let c2Su3K : ℚ := 1233 / 1000
+      let g : ℚ := 8
+      let h1Su2 : ℚ := (c0Su2Bz * g) / (c0Su2Bz + g)
+      let h2Su2 : ℚ := (h1Su2 * g) / (h1Su2 + g)
+      let h1Su3 : ℚ := (c0Su3K * g) / (c0Su3K + g)
+      let h2Su3 : ℚ := (h1Su3 * g) / (h1Su3 + g)
+      0 < h2Su2 ∧ h2Su2 < c2Su2Bz ∧ 0 < h2Su3 ∧ h2Su3 < c2Su3K) ∧
+     ((1 / 4 : ℚ) ^ 2 + (1 / 4 : ℚ) ^ 2 ≤ (354 / 1000 : ℚ) ^ 2 ∧
+      (∀ i : Fin 8,
+        (329 / 100 : ℝ) ≤ (4 : ℝ) - ∑ j : Fin 8, if i = j then (0 : ℝ) else cmrgGershDemoBound8 i j) ∧
+      (∀ x : Fin 8 → ℝ,
+        (329 / 100 : ℝ) * cmrgRealNormSq x ≤ cmrgRealQuad cmrgGershDemoReal8 x))) := by
+  have hGersh :
+      ∀ {n : ℕ} (H mHi : Fin n → Fin n → ℝ) (dLo : Fin n → ℝ) (c : ℝ),
+        0 < c →
+        (∀ i, dLo i ≤ H i i) →
+        (∀ i j, mHi i j = mHi j i) →
+        (∀ i j, i ≠ j → |H i j| ≤ mHi i j) →
+        (∀ i, c ≤ dLo i - ∑ j : Fin n, if i = j then (0 : ℝ) else mHi i j) →
+        (∀ x : Fin n → ℝ, c * cmrgRealNormSq x ≤ cmrgRealQuad H x) ∧
+        (∀ x : Fin n → ℝ, (∃ i, x i ≠ 0) → 0 < cmrgRealQuad H x) := by
+    intro n H mHi dLo c hc hDiag hSymB hOffB hRow
     have hQuadBound : ∀ x : Fin n → ℝ, c * cmrgRealNormSq x ≤ cmrgRealQuad H x := by
       intro x
       have hDecomp :
@@ -405,10 +548,100 @@ theorem thm_cmrg_outward_interval_coercivity_certificate_sound :
     have hNPos : 0 < cmrgRealNormSq x := cmrg_real_normSq_pos_of_ne x hNe
     have hB := hQuadBound x
     nlinarith
-  · intro n H mu p eps _ hEps hLower hMu x hNe
-    have hNPos : 0 < cmrgRealNormSq x := cmrg_real_normSq_pos_of_ne x hNe
-    have hB := hLower x
+  refine ⟨hGersh, ⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩
+  · intro n H L E mu eps hDecomp hErr
+    have hEqH : H = (mu : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ) + (L * Lᴴ + E) := by
+      rw [← hDecomp]
+      abel
+    have hQuadAll : ∀ x : Fin n → ℂ,
+        (mu - eps) * cmrgCNormSq x + cmrgCNormSq (cmrgCMatVec Lᴴ x) ≤ (cmrgCQuad H x).re ∧
+        (mu - eps) * cmrgCNormSq x ≤ (cmrgCQuad H x).re := by
+      intro x
+      have hSplit :
+          (cmrgCQuad H x).re =
+          mu * cmrgCNormSq x + cmrgCNormSq (cmrgCMatVec Lᴴ x) + (cmrgCQuad E x).re := by
+        rw [hEqH, cmrg_cQuad_add, cmrg_cQuad_add, Complex.add_re, Complex.add_re,
+          cmrg_cQuad_smul_one_re, cmrg_cQuad_gram_re]
+        ring
+      have hELo : -(eps * cmrgCNormSq x) ≤ (cmrgCQuad E x).re := (abs_le.mp (hErr x)).1
+      have hGramNonneg : 0 ≤ cmrgCNormSq (cmrgCMatVec Lᴴ x) := cmrg_cNormSq_nonneg _
+      constructor <;> linarith
+    refine ⟨hQuadAll, ?_⟩
+    intro hMuGt x hNe
+    have hNPos : 0 < cmrgCNormSq x := cmrg_cNormSq_pos_of_ne x hNe
+    have hLo := (hQuadAll x).2
     nlinarith
+  · intro n m A B C X mu hAHerm hAX
+    have hXHA : Xᴴ * A = Bᴴ := by
+      calc
+        Xᴴ * A = Xᴴ * Aᴴ := by rw [hAHerm]
+        _ = (A * X)ᴴ := (Matrix.conjTranspose_mul A X).symm
+        _ = Bᴴ := by rw [hAX]
+    have hXHB : Xᴴ * B = Bᴴ * X := by
+      calc
+        Xᴴ * B = Xᴴ * (A * X) := by rw [hAX]
+        _ = (Xᴴ * A) * X := (Matrix.mul_assoc Xᴴ A X).symm
+        _ = Bᴴ * X := by rw [hXHA]
+    have hSchurId : ∀ (C' : Matrix (Fin m) (Fin m) ℂ) (u : Fin n → ℂ) (v : Fin m → ℂ),
+        cmrgBlockSaddleQuad A B C' u v =
+        cmrgCQuad A (fun i => u i + cmrgCMatVec X v i) + cmrgCQuad (C' - Bᴴ * X) v := by
+      intro C' u v
+      have hExpandA :
+          cmrgCQuad A (fun i => u i + cmrgCMatVec X v i) =
+          cmrgCQuad A u + cmrgCDot u (cmrgCMatVec B v) +
+          cmrgCDot v (cmrgCMatVec Bᴴ u) + cmrgCQuad (Bᴴ * X) v := by
+        unfold cmrgCQuad
+        rw [cmrg_cMatVec_vec_add, cmrg_cDot_add_left, cmrg_cDot_add_right, cmrg_cDot_add_right]
+        have h1 : cmrgCMatVec A (cmrgCMatVec X v) = cmrgCMatVec B v := by
+          rw [← cmrg_cMatVec_mul, hAX]
+        have h2 : cmrgCDot (cmrgCMatVec X v) (cmrgCMatVec A u) = cmrgCDot v (cmrgCMatVec Bᴴ u) := by
+          have hAdj : cmrgCDot v (cmrgCMatVec Xᴴ (cmrgCMatVec A u)) =
+              cmrgCDot (cmrgCMatVec X v) (cmrgCMatVec A u) := by
+            rw [cmrg_cDot_matVec_adj, Matrix.conjTranspose_conjTranspose]
+          rw [← hAdj, ← cmrg_cMatVec_mul, hXHA]
+        have h3 : cmrgCDot (cmrgCMatVec X v) (cmrgCMatVec B v) = cmrgCDot v (cmrgCMatVec (Bᴴ * X) v) := by
+          have hAdj : cmrgCDot v (cmrgCMatVec Xᴴ (cmrgCMatVec B v)) =
+              cmrgCDot (cmrgCMatVec X v) (cmrgCMatVec B v) := by
+            rw [cmrg_cDot_matVec_adj, Matrix.conjTranspose_conjTranspose]
+          rw [← hAdj, ← cmrg_cMatVec_mul, hXHB]
+        rw [h1, h2, h3]
+        ring
+      rw [hExpandA, cmrg_cQuad_sub]
+      unfold cmrgBlockSaddleQuad
+      ring
+    refine ⟨hSchurId C, ?_, ?_⟩
+    · intro hPsd v
+      let u0 : Fin n → ℂ := fun i => -(cmrgCMatVec X v i)
+      have hZeroSum : (fun i => u0 i + cmrgCMatVec X v i) = (fun _ => 0) := by
+        funext i
+        dsimp only [u0]
+        ring
+      have hSpec := hPsd u0 v
+      rw [hSchurId (C - (mu : ℂ) • 1) u0 v, hZeroSum] at hSpec
+      have hA0 : cmrgCQuad A (fun _ => 0) = 0 := by
+        unfold cmrgCQuad
+        rw [cmrg_cMatVec_zero, cmrg_cDot_zero_right]
+      have hReord : C - (mu : ℂ) • (1 : Matrix (Fin m) (Fin m) ℂ) - Bᴴ * X =
+          (C - Bᴴ * X) - (mu : ℂ) • (1 : Matrix (Fin m) (Fin m) ℂ) := by
+        abel
+      rw [hA0, zero_add, hReord, cmrg_cQuad_sub, Complex.sub_re, cmrg_cQuad_smul_one_re] at hSpec
+      linarith
+    · intro hPd v hNzV
+      let u0 : Fin n → ℂ := fun i => -(cmrgCMatVec X v i)
+      have hZeroSum : (fun i => u0 i + cmrgCMatVec X v i) = (fun _ => 0) := by
+        funext i
+        dsimp only [u0]
+        ring
+      have hSpec := hPd u0 v (Or.inr hNzV)
+      rw [hSchurId (C - (mu : ℂ) • 1) u0 v, hZeroSum] at hSpec
+      have hA0 : cmrgCQuad A (fun _ => 0) = 0 := by
+        unfold cmrgCQuad
+        rw [cmrg_cMatVec_zero, cmrg_cDot_zero_right]
+      have hReord : C - (mu : ℂ) • (1 : Matrix (Fin m) (Fin m) ℂ) - Bᴴ * X =
+          (C - Bᴴ * X) - (mu : ℂ) • (1 : Matrix (Fin m) (Fin m) ℂ) := by
+        abel
+      rw [hA0, zero_add, hReord, cmrg_cQuad_sub, Complex.sub_re, cmrg_cQuad_smul_one_re] at hSpec
+      linarith
   · intro c0 g1 g2 hc0 hg1 hg2
     unfold cmrgHarmonicStep
     have h1Pos : 0 < (c0 * g1) / (c0 + g1) := div_pos (mul_pos hc0 hg1) (add_pos hc0 hg1)
@@ -424,6 +657,32 @@ theorem thm_cmrg_outward_interval_coercivity_certificate_sound :
       linarith
     exact ⟨h2Pos, h2Lt⟩
   · norm_num
+  · have hRow8 : ∀ i : Fin 8,
+        (329 / 100 : ℝ) ≤ (4 : ℝ) - ∑ j : Fin 8, if i = j then (0 : ℝ) else cmrgGershDemoBound8 i j := by
+      intro i
+      fin_cases i <;>
+        simp [Fin.sum_univ_eight, cmrgGershDemoBound8] <;>
+        norm_num
+    refine ⟨by norm_num, hRow8, ?_⟩
+    refine (hGersh cmrgGershDemoReal8 cmrgGershDemoBound8 (fun _ => (4 : ℝ)) (329 / 100 : ℝ)
+      (by norm_num) ?_ ?_ ?_ hRow8).1
+    · intro i
+      simp [cmrgGershDemoReal8]
+    · intro i j
+      unfold cmrgGershDemoBound8
+      have hIff :
+          (i ≠ j ∧ (j.val = (i.val + 1) % 8 ∨ i.val = (j.val + 1) % 8)) ↔
+          (j ≠ i ∧ (i.val = (j.val + 1) % 8 ∨ j.val = (i.val + 1) % 8)) := by
+        constructor <;> rintro ⟨hne, h | h⟩
+        · exact ⟨hne.symm, Or.inr h⟩
+        · exact ⟨hne.symm, Or.inl h⟩
+        · exact ⟨hne.symm, Or.inr h⟩
+        · exact ⟨hne.symm, Or.inl h⟩
+      simp [hIff]
+    · intro i j hNe
+      unfold cmrgGershDemoReal8 cmrgGershDemoBound8
+      simp only [hNe, ↓reduceIte]
+      split_ifs <;> norm_num
 
 /-! ## Section 2: Exact Non-Abelian Unitary Gauge Covariance Preserving Spectrum and Zero Modes -/
 

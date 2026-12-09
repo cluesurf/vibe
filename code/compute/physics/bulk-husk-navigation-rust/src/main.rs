@@ -839,23 +839,40 @@ struct WakeRudderSummary {
 
 fn run_wake_rudder(ticks: usize, hot_cones: &[usize]) -> WakeRudderSummary {
     let hot_set: HashSet<usize> = hot_cones.iter().copied().collect();
-    let shells_per_cone = ticks.max(26) + 2;
+    let cold_cones_avail = (18 - hot_set.len()).max(1);
+    let shells_per_cone = ((ticks + cold_cones_avail - 1) / cold_cones_avail + 1).max(4);
     let total_modes = 1 + 18 * shells_per_cone;
     let mode_idx = |c: usize, sh: usize| 1 + c * shells_per_cone + sh;
 
-    let mut occ_active = vec![0.0f64; total_modes];
+    let mut occ_init = vec![0.0f64; total_modes];
     let mut occ_blind = vec![0.0f64; total_modes];
     let mut occ_box = [0.85, 0.72, 0.68, 0.75];
-    occ_active[0] = 0.85;
+    occ_init[0] = 0.85;
     occ_blind[0] = 0.85;
     for c in 0..18 {
         if hot_set.contains(&c) {
             for sh in 0..shells_per_cone {
-                occ_active[mode_idx(c, sh)] = 0.90;
+                occ_init[mode_idx(c, sh)] = 0.90;
                 occ_blind[mode_idx(c, sh)] = 0.90;
             }
         }
     }
+
+    let z_sum: f64 = occ_init.iter().sum();
+    let init_weights: Vec<f64> = occ_init.iter().map(|&v| v / z_sum).collect();
+    let s_init = shannon_entropy(&init_weights);
+
+    // LIVE total_modes x total_modes orthogonal operator u_live and density matrix rho_live
+    let mut u_live: Vec<Vec<f64>> = (0..total_modes)
+        .map(|i| (0..total_modes).map(|j| if i == j { 1.0 } else { 0.0 }).collect())
+        .collect();
+    let mut rho_live: Vec<Vec<f64>> = (0..total_modes)
+        .map(|i| {
+            let mut row = vec![0.0; total_modes];
+            row[i] = init_weights[i];
+            row
+        })
+        .collect();
 
     let mut psi_active = vec![0.0f64; total_modes];
     psi_active[0] = 1.0;
@@ -866,13 +883,6 @@ fn run_wake_rudder(ticks: usize, hot_cones: &[usize]) -> WakeRudderSummary {
         }
     }
 
-    let weights = [0.42, 0.25, 0.14, 0.09, 0.06, 0.04];
-    let s_init = shannon_entropy(&weights);
-    let dim_rho = 6usize;
-    let mut u_mat: Vec<Vec<f64>> = (0..dim_rho)
-        .map(|i| (0..dim_rho).map(|j| if i == j { 1.0 } else { 0.0 }).collect())
-        .collect();
-
     let c_g = 1.28f64.cos();
     let s_g = 1.28f64.sin();
     let c2 = c_g * c_g;
@@ -881,6 +891,8 @@ fn run_wake_rudder(ticks: usize, hot_cones: &[usize]) -> WakeRudderSummary {
     let mut bank_uses = [0usize; 3];
     let mut hot_ever = false;
     let mut max_norm_err = 0.0f64;
+    let mut touched: HashSet<usize> = HashSet::new();
+    touched.insert(0);
 
     for t in 0..ticks {
         let mut chosen = None;
@@ -909,20 +921,59 @@ fn run_wake_rudder(ticks: usize, hot_cones: &[usize]) -> WakeRudderSummary {
         let cb = slot_bank_index(DOWNWARD_CUSP_18[chosen_cone]);
         bank_uses[cb] += 1;
 
-        let last_occ = occ_active[mode_idx(chosen_cone, shells_per_cone - 1)];
-        let last_psi = psi_active[mode_idx(chosen_cone, shells_per_cone - 1)];
-        for sh in (1..shells_per_cone).rev() {
-            occ_active[mode_idx(chosen_cone, sh)] = occ_active[mode_idx(chosen_cone, sh - 1)];
-            psi_active[mode_idx(chosen_cone, sh)] = psi_active[mode_idx(chosen_cone, sh - 1)];
+        let base_sh = mode_idx(chosen_cone, 0);
+        let last_idx = base_sh + shells_per_cone - 1;
+        for sh in 0..shells_per_cone {
+            touched.insert(base_sh + sh);
         }
-        occ_active[mode_idx(chosen_cone, 0)] = last_occ;
-        psi_active[mode_idx(chosen_cone, 0)] = last_psi;
 
-        let mouth = mode_idx(chosen_cone, 0);
-        let h_old = occ_active[0];
-        let m_old = occ_active[mouth];
-        occ_active[0] = c2 * h_old + s2 * m_old;
-        occ_active[mouth] = s2 * h_old + c2 * m_old;
+        // 1. Exact cyclic outward shift on psi_active, u_live, and rho_live
+        let last_psi = psi_active[last_idx];
+        for sh in (1..shells_per_cone).rev() {
+            psi_active[base_sh + sh] = psi_active[base_sh + sh - 1];
+        }
+        psi_active[base_sh] = last_psi;
+
+        let saved_u_row = u_live[last_idx].clone();
+        for sh in (1..shells_per_cone).rev() {
+            u_live[base_sh + sh] = u_live[base_sh + sh - 1].clone();
+        }
+        u_live[base_sh] = saved_u_row;
+
+        let saved_rho_row = rho_live[last_idx].clone();
+        for sh in (1..shells_per_cone).rev() {
+            rho_live[base_sh + sh] = rho_live[base_sh + sh - 1].clone();
+        }
+        rho_live[base_sh] = saved_rho_row;
+        for r in 0..total_modes {
+            let saved_col = rho_live[r][last_idx];
+            for sh in (1..shells_per_cone).rev() {
+                rho_live[r][base_sh + sh] = rho_live[r][base_sh + sh - 1];
+            }
+            rho_live[r][base_sh] = saved_col;
+        }
+
+        // 2. Exact 2-mode Givens rotation on (0, mouth) for u_live, rho_live, and psi_active
+        let mouth = base_sh;
+        for col in 0..total_modes {
+            let va = u_live[0][col];
+            let vb = u_live[mouth][col];
+            u_live[0][col] = c_g * va - s_g * vb;
+            u_live[mouth][col] = s_g * va + c_g * vb;
+        }
+        for col in 0..total_modes {
+            let va = rho_live[0][col];
+            let vb = rho_live[mouth][col];
+            rho_live[0][col] = c_g * va - s_g * vb;
+            rho_live[mouth][col] = s_g * va + c_g * vb;
+        }
+        for r in 0..total_modes {
+            let va = rho_live[r][0];
+            let vb = rho_live[r][mouth];
+            rho_live[r][0] = c_g * va - s_g * vb;
+            rho_live[r][mouth] = s_g * va + c_g * vb;
+        }
+
         cone_temp[chosen_cone] += 0.03;
 
         let p0 = psi_active[0];
@@ -944,53 +995,44 @@ fn run_wake_rudder(ticks: usize, hot_cones: &[usize]) -> WakeRudderSummary {
         let xm = occ_box[bs];
         occ_box[0] = c2 * xh + s2 * xm;
         occ_box[bs] = s2 * xh + c2 * xm;
-
-        let ia = t % (dim_rho - 1);
-        let ib = ia + 1;
-        let mut next_u = u_mat.clone();
-        for col in 0..dim_rho {
-            let va = u_mat[ia][col];
-            let vb = u_mat[ib][col];
-            next_u[ia][col] = c_g * va - s_g * vb;
-            next_u[ib][col] = s_g * va + c_g * vb;
-        }
-        u_mat = next_u;
     }
 
     let mut u_err_sq = 0.0;
-    for i in 0..dim_rho {
-        for j in 0..dim_rho {
+    for i in 0..total_modes {
+        for j in 0..total_modes {
             let mut s = 0.0;
-            for k in 0..dim_rho {
-                s += u_mat[k][i] * u_mat[k][j];
+            for k in 0..total_modes {
+                s += u_live[k][i] * u_live[k][j];
             }
             let d = s - if i == j { 1.0 } else { 0.0 };
             u_err_sq += d * d;
         }
     }
 
-    let mut rho_prime = vec![vec![0.0; dim_rho]; dim_rho];
-    for i in 0..dim_rho {
-        for j in 0..dim_rho {
-            let mut s = 0.0;
-            for k in 0..dim_rho {
-                s += u_mat[i][k] * weights[k] * u_mat[j][k];
-            }
-            rho_prime[i][j] = s;
+    let mut coupled_idx: Vec<usize> = touched.iter().copied().collect();
+    coupled_idx.sort_unstable();
+    let coupled_sub: Vec<Vec<f64>> = coupled_idx
+        .iter()
+        .map(|&r| coupled_idx.iter().map(|&c| rho_live[r][c]).collect())
+        .collect();
+    let mut all_evals = jacobi_symmetric_eigenvalues(&coupled_sub);
+    for i in 0..total_modes {
+        if !touched.contains(&i) {
+            all_evals.push(rho_live[i][i]);
         }
     }
-    let evals = jacobi_symmetric_eigenvalues(&rho_prime);
-    let s_final = shannon_entropy(&evals);
+    let s_final = shannon_entropy(&all_evals);
+    let final_active = (z_sum * rho_live[0][0]).max(0.0);
 
     WakeRudderSummary {
         ticks,
         cold_cone_count: 18 - hot_set.len(),
         hot_cones_avoided: !hot_ever,
         bank_balance: bank_uses,
-        final_husk_excitation_active: occ_active[0],
+        final_husk_excitation_active: final_active,
         final_husk_excitation_blind: occ_blind[0],
         final_husk_excitation_sealed_box: occ_box[0],
-        active_husk_coherence: (1.0 - occ_active[0]).max(0.0),
+        active_husk_coherence: (1.0 - final_active).max(0.0),
         sealed_box_husk_coherence: (1.0 - occ_box[0]).max(0.0),
         max_unitarity_err: u_err_sq.sqrt(),
         max_norm_err,
@@ -1090,26 +1132,30 @@ fn run_lookahead_surfer(max_steps: usize, lookahead_k: usize) -> LookaheadSummar
     let mut min_gv = f64::INFINITY;
 
     for tick in 0..max_steps {
-        let mut psi0 = [C64::ZERO; DIM];
-        let inv = 1.0 / (DIM as f64).sqrt();
-        for i in 0..DIM {
-            psi0[i] = C64::new(inv, 0.0).mul(C64::exp_i(
-                0.19 * ((tick + 1) as f64) * ((i + 1) as f64) + 0.11 * (sx as f64)
-                    - 0.07 * (sy as f64),
-            ));
-        }
-        let mut psi = psi0;
-        for _ in 0..lookahead_k {
-            psi = mat_vec(&u_probe, &psi);
-        }
-        for _ in 0..lookahead_k {
-            psi = mat_vec(&u_dag, &psi);
-        }
-        let drift: f64 = (0..DIM)
-            .map(|i| psi[i].sub(psi0[i]).abs_sq())
-            .sum::<f64>()
-            .sqrt();
-        max_drift = max_drift.max(drift);
+        let run_probe_rewind = |cx: i32, cy: i32| -> f64 {
+            let v_loc = husk_outgoing_expansion(cx as f64, cy as f64).clamp(-2.0, 2.0);
+            let mut psi0 = [C64::ZERO; DIM];
+            let inv = 1.0 / (DIM as f64).sqrt();
+            for i in 0..DIM {
+                psi0[i] = C64::new(inv, 0.0).mul(C64::exp_i(
+                    0.19 * ((tick + 1) as f64) * ((i + 1) as f64)
+                        + 0.11 * (cx as f64)
+                        - 0.07 * (cy as f64)
+                        + 0.05 * v_loc,
+                ));
+            }
+            let mut psi = psi0;
+            for _ in 0..lookahead_k {
+                psi = mat_vec(&u_probe, &psi);
+            }
+            for _ in 0..lookahead_k {
+                psi = mat_vec(&u_dag, &psi);
+            }
+            (0..DIM)
+                .map(|i| psi[i].sub(psi0[i]).abs_sq())
+                .sum::<f64>()
+                .sqrt()
+        };
 
         if !(sx == 8 && sy == 0) {
             let mut best_act = actions[0];
@@ -1117,6 +1163,7 @@ fn run_lookahead_surfer(max_steps: usize, lookahead_k: usize) -> LookaheadSummar
             for &act in &actions {
                 let nx = sx + act.0;
                 let ny = sy + act.1;
+                max_drift = max_drift.max(run_probe_rewind(nx, ny));
                 if !is_viable_k(nx, ny, lookahead_k, &actions) {
                     continue;
                 }
@@ -1130,6 +1177,8 @@ fn run_lookahead_surfer(max_steps: usize, lookahead_k: usize) -> LookaheadSummar
             }
             sx += best_act.0;
             sy += best_act.1;
+        } else {
+            max_drift = max_drift.max(run_probe_rewind(sx, sy));
         }
         let vs = husk_outgoing_expansion(sx as f64, sy as f64);
         min_sv = min_sv.min(vs);
@@ -1431,24 +1480,127 @@ struct CoolingSummary {
 }
 
 fn run_cooling_coupler(ticks: usize) -> CoolingSummary {
-    let n_open = 72usize;
-    let n_sealed = 3usize;
-    let mut n_husk_open = 0.25f64;
-    let mut bath_open = vec![0.015f64; n_open];
-    let mut n_husk_sealed = 0.25f64;
-    let mut bath_sealed = vec![0.015f64; n_sealed];
+    type Mat2 = [[f64; 2]; 2];
 
-    let g_weights = [0.46, 0.28, 0.16, 0.10];
-    let s_init = shannon_entropy(&g_weights);
-    let mut u_glob: Vec<Vec<f64>> = (0..4)
-        .map(|i| (0..4).map(|j| if i == j { 1.0 } else { 0.0 }).collect())
-        .collect();
+    let tensor2x2 = |a: Mat2, b: Mat2| -> Vec<Vec<f64>> {
+        let mut out = vec![vec![0.0; 4]; 4];
+        for i in 0..2 {
+            for j in 0..2 {
+                for k in 0..2 {
+                    for l in 0..2 {
+                        out[i * 2 + k][j * 2 + l] = a[i][j] * b[k][l];
+                    }
+                }
+            }
+        }
+        out
+    };
+    let pt_second = |r: &[Vec<f64>]| -> Mat2 {
+        [
+            [r[0][0] + r[1][1], r[0][2] + r[1][3]],
+            [r[2][0] + r[3][1], r[2][2] + r[3][3]],
+        ]
+    };
+    let pt_first = |r: &[Vec<f64>]| -> Mat2 {
+        [
+            [r[0][0] + r[2][2], r[0][1] + r[2][3]],
+            [r[1][0] + r[3][2], r[1][1] + r[3][3]],
+        ]
+    };
+    let build_pswap4 = |ang: f64| -> Vec<Vec<f64>> {
+        let c = ang.cos();
+        let s = ang.sin();
+        vec![
+            vec![1.0, 0.0, 0.0, 0.0],
+            vec![0.0, c, -s, 0.0],
+            vec![0.0, s, c, 0.0],
+            vec![0.0, 0.0, 0.0, 1.0],
+        ]
+    };
+    let conjugate4 = |u: &[Vec<f64>], rho: &[Vec<f64>]| -> Vec<Vec<f64>> {
+        let mut tmp = vec![vec![0.0; 4]; 4];
+        for i in 0..4 {
+            for j in 0..4 {
+                let mut acc = 0.0;
+                for k in 0..4 {
+                    acc += u[i][k] * rho[k][j];
+                }
+                tmp[i][j] = acc;
+            }
+        }
+        let mut out = vec![vec![0.0; 4]; 4];
+        for i in 0..4 {
+            for j in 0..4 {
+                let mut acc = 0.0;
+                for k in 0..4 {
+                    acc += tmp[i][k] * u[j][k];
+                }
+                out[i][j] = acc;
+            }
+        }
+        out
+    };
+    let unitarity_err4 = |u: &[Vec<f64>]| -> f64 {
+        let mut err_sq = 0.0;
+        for i in 0..4 {
+            for j in 0..4 {
+                let mut acc = 0.0;
+                for k in 0..4 {
+                    acc += u[k][i] * u[k][j];
+                }
+                let d = acc - if i == j { 1.0 } else { 0.0 };
+                err_sq += d * d;
+            }
+        }
+        err_sq.sqrt()
+    };
+    let apply_ry2 = |rho: Mat2, phi: f64| -> Mat2 {
+        let c = (0.5 * phi).cos();
+        let s = (0.5 * phi).sin();
+        let u = [[c, -s], [s, c]];
+        let tmp = [
+            [
+                u[0][0] * rho[0][0] + u[0][1] * rho[1][0],
+                u[0][0] * rho[0][1] + u[0][1] * rho[1][1],
+            ],
+            [
+                u[1][0] * rho[0][0] + u[1][1] * rho[1][0],
+                u[1][0] * rho[0][1] + u[1][1] * rho[1][1],
+            ],
+        ];
+        [
+            [
+                tmp[0][0] * u[0][0] + tmp[0][1] * u[0][1],
+                tmp[0][0] * u[1][0] + tmp[0][1] * u[1][1],
+            ],
+            [
+                tmp[1][0] * u[0][0] + tmp[1][1] * u[0][1],
+                tmp[1][0] * u[1][0] + tmp[1][1] * u[1][1],
+            ],
+        ]
+    };
+    let exact_erg_bloch = |rho: Mat2| -> (f64, f64) {
+        let evals = jacobi_symmetric_eigenvalues(&[
+            vec![rho[0][0], rho[0][1]],
+            vec![rho[1][0], rho[1][1]],
+        ]);
+        let lam_max = evals[0];
+        let lam_min = evals[1];
+        let erg = (rho[1][1] - lam_min).max(0.0);
+        let bloch = (lam_max - lam_min).clamp(0.0, 1.0);
+        (erg, bloch)
+    };
 
-    let th = 1.05f64;
-    let c = th.cos();
-    let s = th.sin();
-    let c2 = c * c;
-    let s2 = s * s;
+    let u_waste = build_pswap4(0.75);
+    let u_cool = build_pswap4(1.25);
+    let phi_drive = 2.4f64;
+    let max_u_err = unitarity_err4(&u_waste).max(unitarity_err4(&u_cool));
+
+    let rho_waste: Mat2 = [[0.5, 0.0], [0.0, 0.5]];
+    let fresh_cold: Mat2 = [[0.985, 0.0], [0.0, 0.015]];
+    let mut rho_husk_open: Mat2 = [[0.75, 0.0], [0.0, 0.25]];
+    let mut rho_husk_sealed: Mat2 = [[0.75, 0.0], [0.0, 0.25]];
+    let mut bath_sealed: [Mat2; 3] = [fresh_cold; 3];
 
     let mut sum_coh_open = 0.0;
     let mut sum_coh_sealed = 0.0;
@@ -1459,68 +1611,47 @@ fn run_cooling_coupler(ticks: usize) -> CoolingSummary {
     let mut last_coh_sealed = 0.0;
 
     for t in 0..ticks {
-        n_husk_open += 0.18;
-        n_husk_sealed += 0.18;
+        let jw_o = tensor2x2(rho_husk_open, rho_waste);
+        let sw_b = shannon_entropy(&jacobi_symmetric_eigenvalues(&jw_o));
+        let jw_o_a = conjugate4(&u_waste, &jw_o);
+        let sw_a = shannon_entropy(&jacobi_symmetric_eigenvalues(&jw_o_a));
+        max_drift = max_drift.max((sw_a - sw_b).abs());
+        rho_husk_open = pt_second(&jw_o_a);
 
-        let slot_o = t % n_open;
-        bath_open[slot_o] = 0.015;
-        let nho = c2 * n_husk_open + s2 * bath_open[slot_o];
-        let nbo = s2 * n_husk_open + c2 * bath_open[slot_o];
-        n_husk_open = nho;
-        bath_open[slot_o] = nbo;
-        let alpha_o = 1.0 / (1.0 + 0.35 * n_husk_open);
+        let jw_s = tensor2x2(rho_husk_sealed, rho_waste);
+        let jw_s_a = conjugate4(&u_waste, &jw_s);
+        rho_husk_sealed = pt_second(&jw_s_a);
 
-        let slot_s = t % n_sealed;
-        let nhs = c2 * n_husk_sealed + s2 * bath_sealed[slot_s];
-        let nbs = s2 * n_husk_sealed + c2 * bath_sealed[slot_s];
-        n_husk_sealed = nhs;
-        bath_sealed[slot_s] = nbs;
-        let alpha_s = 1.0 / (1.0 + 0.35 * n_husk_sealed);
+        let jc_o = tensor2x2(rho_husk_open, fresh_cold);
+        let sc_b = shannon_entropy(&jacobi_symmetric_eigenvalues(&jc_o));
+        let jc_o_a = conjugate4(&u_cool, &jc_o);
+        let sc_a = shannon_entropy(&jacobi_symmetric_eigenvalues(&jc_o_a));
+        max_drift = max_drift.max((sc_a - sc_b).abs());
+        rho_husk_open = pt_second(&jc_o_a);
 
-        let p = t % 3;
-        let q = p + 1;
-        let mut next_u = u_glob.clone();
-        for col in 0..4 {
-            let vp = u_glob[p][col];
-            let vq = u_glob[q][col];
-            next_u[p][col] = c * vp - s * vq;
-            next_u[q][col] = s * vp + c * vq;
-        }
-        u_glob = next_u;
+        let slot = t % 3;
+        let jc_s = tensor2x2(rho_husk_sealed, bath_sealed[slot]);
+        let ss_b = shannon_entropy(&jacobi_symmetric_eigenvalues(&jc_s));
+        let jc_s_a = conjugate4(&u_cool, &jc_s);
+        let ss_a = shannon_entropy(&jacobi_symmetric_eigenvalues(&jc_s_a));
+        max_drift = max_drift.max((ss_a - ss_b).abs());
+        rho_husk_sealed = pt_second(&jc_s_a);
+        bath_sealed[slot] = pt_first(&jc_s_a);
 
-        let mut rho = vec![vec![0.0; 4]; 4];
-        for i in 0..4 {
-            for j in 0..4 {
-                let mut acc = 0.0;
-                for k in 0..4 {
-                    acc += u_glob[i][k] * g_weights[k] * u_glob[j][k];
-                }
-                rho[i][j] = acc;
-            }
-        }
-        let s_now = shannon_entropy(&jacobi_symmetric_eigenvalues(&rho));
-        max_drift = max_drift.max((s_now - s_init).abs());
+        let ch_o = apply_ry2(rho_husk_open, phi_drive);
+        let ch_s = apply_ry2(rho_husk_sealed, phi_drive);
+        let (erg_o, coh_o) = exact_erg_bloch(ch_o);
+        let (erg_s, coh_s) = exact_erg_bloch(ch_s);
 
-        let coh_o = 1.0 / (1.0 + 2.0 * n_husk_open);
-        let coh_s = 1.0 / (1.0 + 2.0 * n_husk_sealed);
+        rho_husk_open = apply_ry2(ch_o, -phi_drive);
+        rho_husk_sealed = apply_ry2(ch_s, -phi_drive);
+
         sum_coh_open += coh_o;
         sum_coh_sealed += coh_s;
-        cum_work_open += alpha_o * alpha_o * coh_o;
-        cum_work_sealed += alpha_s * alpha_s * coh_s;
+        cum_work_open += erg_o;
+        cum_work_sealed += erg_s;
         last_coh_open = coh_o;
         last_coh_sealed = coh_s;
-    }
-
-    let mut u_err_sq = 0.0;
-    for i in 0..4 {
-        for j in 0..4 {
-            let mut acc = 0.0;
-            for k in 0..4 {
-                acc += u_glob[k][i] * u_glob[k][j];
-            }
-            let d = acc - if i == j { 1.0 } else { 0.0 };
-            u_err_sq += d * d;
-        }
     }
 
     CoolingSummary {
@@ -1532,7 +1663,7 @@ fn run_cooling_coupler(ticks: usize) -> CoolingSummary {
         cumulative_work_open: cum_work_open,
         cumulative_work_sealed: cum_work_sealed,
         work_advantage_ratio: cum_work_open / cum_work_sealed,
-        max_unitarity_err: u_err_sq.sqrt(),
+        max_unitarity_err: max_u_err,
         max_global_entropy_drift: max_drift,
     }
 }
@@ -1867,7 +1998,46 @@ fn run_no_signaling_audit() -> NoSignalingSummary {
         max_pt_drift = max_pt_drift.max(mat_frob_diff_c(&rho_a_new, &rho_a_ref));
     }
 
-    let nl_cheat = 0.5;
+    // Explicit Gisin-Polchinski nonlinear state-dependent cheat negative control on 2-qubit |Phi+>
+    let inv_s2 = 1.0 / 2.0f64.sqrt();
+    let psi_bell = [C64::new(inv_s2, 0.0), C64::ZERO, C64::ZERO, C64::new(inv_s2, 0.0)];
+    let project_and_nonlinear = |alice_basis: &[[C64; 2]; 2]| -> [[f64; 2]; 2] {
+        let mut rho_b = [[0.0f64; 2]; 2];
+        for bra in alice_basis {
+            let b0 = bra[0].conj().mul(psi_bell[0]).add(bra[1].conj().mul(psi_bell[2]));
+            let b1 = bra[0].conj().mul(psi_bell[1]).add(bra[1].conj().mul(psi_bell[3]));
+            let prob = b0.abs_sq() + b1.abs_sq();
+            if prob < 1e-15 {
+                continue;
+            }
+            let inv_n = 1.0 / prob.sqrt();
+            let mut f0 = b0.mul(C64::new(inv_n, 0.0));
+            let mut f1 = b1.mul(C64::new(inv_n, 0.0));
+            let bloch_z = f0.abs_sq() - f1.abs_sq();
+            if bloch_z < -0.5 {
+                std::mem::swap(&mut f0, &mut f1);
+            }
+            rho_b[0][0] += prob * f0.abs_sq();
+            rho_b[0][1] += prob * (f0.re * f1.re + f0.im * f1.im);
+            rho_b[1][0] += prob * (f1.re * f0.re + f1.im * f0.im);
+            rho_b[1][1] += prob * f1.abs_sq();
+        }
+        rho_b
+    };
+    let rho_bz = project_and_nonlinear(&[
+        [C64::ONE, C64::ZERO],
+        [C64::ZERO, C64::ONE],
+    ]);
+    let rho_bx = project_and_nonlinear(&[
+        [C64::new(inv_s2, 0.0), C64::new(inv_s2, 0.0)],
+        [C64::new(inv_s2, 0.0), C64::new(-inv_s2, 0.0)],
+    ]);
+    let delta_rho = vec![
+        vec![rho_bz[0][0] - rho_bx[0][0], rho_bz[0][1] - rho_bx[0][1]],
+        vec![rho_bz[1][0] - rho_bx[1][0], rho_bz[1][1] - rho_bx[1][1]],
+    ];
+    let delta_evals = jacobi_symmetric_eigenvalues(&delta_rho);
+    let nl_cheat = 0.5 * (delta_evals[0].abs() + delta_evals[1].abs());
     let certified = outside < 1e-14 && inside > 0.1 && max_pt_drift < 1e-14 && nl_cheat >= 0.45;
 
     NoSignalingSummary {

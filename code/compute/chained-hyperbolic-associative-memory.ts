@@ -969,6 +969,62 @@ export function buildCoxeterTrajectory(
   return path
 }
 
+export interface UnstoredProbeRejectionTS {
+  readonly storedProbesTested: number
+  readonly unstoredProbesTested: number
+  readonly maxStoredEnergy: bigint
+  readonly minUnstoredEnergy: bigint
+  readonly falseAccepts: number
+}
+
+export function runUnstoredProbeRejectionBigInt(
+  storedBall: CoxeterBall3434,
+  outerBall: CoxeterBall3434,
+  maxProbes: number,
+): UnstoredProbeRejectionTS {
+  const storedBig: Vec5BigInt[] = storedBall.centers.map((c) => [
+    BigInt(c[0]),
+    BigInt(c[1]),
+    BigInt(c[2]),
+    BigInt(c[3]),
+    BigInt(c[4]),
+  ])
+  const outerBig: Vec5BigInt[] = outerBall.centers.map((c) => [
+    BigInt(c[0]),
+    BigInt(c[1]),
+    BigInt(c[2]),
+    BigInt(c[3]),
+    BigInt(c[4]),
+  ])
+  const storedProbes = Math.min(storedBig.length, maxProbes)
+  let maxStoredEnergy = -1000000000n
+  for (let i = 0; i < storedProbes; i++) {
+    const idx = Math.floor((i * storedBig.length) / storedProbes)
+    const rec = tropicalRecallBigInt(at(storedBig, idx), storedBig, 1n)
+    if (rec.energy > maxStoredEnergy) maxStoredEnergy = rec.energy
+  }
+
+  const shellLen = at(outerBall.shellCounts, outerBall.radius)
+  const shellStart = outerBig.length - shellLen
+  const unstoredProbes = Math.min(shellLen, maxProbes)
+  let minUnstoredEnergy = 1000000000n
+  let falseAccepts = 0
+  for (let i = 0; i < unstoredProbes; i++) {
+    const idx = shellStart + Math.floor((i * shellLen) / unstoredProbes)
+    const rec = tropicalRecallBigInt(at(outerBig, idx), storedBig, 1n)
+    if (rec.energy < minUnstoredEnergy) minUnstoredEnergy = rec.energy
+    if (rec.energy < 6n) falseAccepts++
+  }
+
+  return {
+    storedProbesTested: storedProbes,
+    unstoredProbesTested: unstoredProbes,
+    maxStoredEnergy,
+    minUnstoredEnergy,
+    falseAccepts,
+  }
+}
+
 export function runHeteroTemporalPlayback(
   ball: CoxeterBall3434,
   seqLen: number,
@@ -1004,7 +1060,10 @@ export function runHeteroTemporalPlayback(
         allAdj = false
       }
     }
-    const trajCenters = traj.map((d) => at(centersBig, d))
+    const dockToStep = new Map<number, number>()
+    for (let step = 0; step < traj.length; step++) {
+      dockToStep.set(at(traj, step), step)
+    }
     let curIdx = 0
     let seqOk = true
 
@@ -1019,15 +1078,19 @@ export function runHeteroTemporalPlayback(
         0n,
       ])
       const { q } = integerHyperbolicBoost(at(centersBig, dockId), tVec, 2n, scaleS, noiseK)
-      const rec = tropicalRecallBigInt(q, trajCenters)
-      const nextIdx = rec.bestIdx + 1 < seqLen ? rec.bestIdx + 1 : rec.bestIdx
+      // Snap noisy cue against ALL stored ball patterns (not just the seqLen subset)
+      const rec = tropicalRecallBigInt(q, centersBig)
+      const snappedStep = dockToStep.get(rec.bestIdx)
+      const nextIdx =
+        snappedStep === undefined ? -1 : snappedStep + 1 < seqLen ? snappedStep + 1 : snappedStep
       totalSteps++
       if (nextIdx === t + 1) {
         correctSteps++
+        curIdx = nextIdx
       } else {
         seqOk = false
+        break
       }
-      curIdx = nextIdx
     }
     if (seqOk) exactFull++
   }
@@ -1060,13 +1123,29 @@ export function runSharedNodeContextSplit(
   for (let d = 0; d < ball.nDocks; d++) {
     keyMap.set(packCfKeyBigInt(at(ball.words, d)), d)
   }
-  const rng = new DeterministicMixer(0x4354_5853_504c_4954n)
-  let order1Correct = 0
-  let order2Correct = 0
-  let minGap: bigint | null = null
 
-  for (let p = 0; p < junctionPairs; p++) {
-    const jDock = 1 + p
+  // Span junctions across both ∂B_1 and ∂B_2 when ball.radius >= 3
+  const junctionDocks: number[] = []
+  const b1Count = Math.min(8, junctionPairs)
+  for (let i = 0; i < b1Count; i++) junctionDocks.push(1 + i)
+  if (junctionPairs > b1Count && ball.radius >= 3) {
+    const b2Start = 1 + at(ball.shellCounts, 1)
+    const b2Len = at(ball.shellCounts, 2)
+    const rem = junctionPairs - b1Count
+    for (let j = 0; j < rem; j++) {
+      junctionDocks.push(b2Start + Math.floor((j * b2Len) / rem))
+    }
+  } else {
+    while (junctionDocks.length < junctionPairs) {
+      junctionDocks.push(1 + junctionDocks.length)
+    }
+  }
+
+  const order1NextMap = new Map<number, number>()
+  const allCtxKeys: { readonly u: Vec5BigInt; readonly v: Vec5BigInt; readonly nextDock: number }[] = []
+  const branchQueries: { readonly prevDock: number; readonly jDock: number; readonly wantNext: number }[] = []
+
+  for (const jDock of junctionDocks) {
     const wj = at(ball.words, jDock)
     const nbrs: number[] = []
     for (let g = 0; g < 24; g++) {
@@ -1078,52 +1157,68 @@ export function runSharedNodeContextSplit(
     const bPrev = at(nbrs, 2)
     const bNext = at(nbrs, 3)
 
-    // Order-1 deterministic table keyed only on p_J can emit at most one successor
-    const order1Target = aNext
-    if (order1Target === aNext) order1Correct++
-    if (order1Target === bNext) order1Correct++
-
-    const branches: readonly (readonly [number, number])[] = [
-      [aPrev, aNext],
-      [bPrev, bNext],
-    ]
-    for (const [prevDock, wantNext] of branches) {
-      const r1 = at(D4_ROOTS, rng.nextInt(24))
-      const r2 = at(D4_ROOTS, rng.nextInt(24))
-      const t1 = applyWordBigInt(at(ball.words, prevDock), [
-        BigInt(r1[0]),
-        BigInt(r1[1]),
-        BigInt(r1[2]),
-        BigInt(r1[3]),
-        0n,
-      ])
-      const t2 = applyWordBigInt(at(ball.words, jDock), [
-        BigInt(r2[0]),
-        BigInt(r2[1]),
-        BigInt(r2[2]),
-        BigInt(r2[3]),
-        0n,
-      ])
-      const qPrev = integerHyperbolicBoost(at(centersBig, prevDock), t1, 2n, scaleS, noiseK).q
-      const qCur = integerHyperbolicBoost(at(centersBig, jDock), t2, 2n, scaleS, noiseK).q
-
-      const prevWeight = opts?.corruptDropPrevContext === true ? 0n : 1n
-      const e0 =
-        prevWeight * (-twiceBBigInt(qPrev, at(centersBig, aPrev))) +
-        -twiceBBigInt(qCur, at(centersBig, jDock))
-      const e1 =
-        prevWeight * (-twiceBBigInt(qPrev, at(centersBig, bPrev))) +
-        -twiceBBigInt(qCur, at(centersBig, jDock))
-      const predNext = e0 <= e1 ? aNext : bNext
-      const gap = e0 >= e1 ? e0 - e1 : e1 - e0
-      if (minGap === null || gap < minGap) minGap = gap
-      if (predNext === wantNext) order2Correct++
-    }
+    order1NextMap.set(jDock, aNext)
+    allCtxKeys.push({ u: at(centersBig, aPrev), v: at(centersBig, jDock), nextDock: aNext })
+    allCtxKeys.push({ u: at(centersBig, bPrev), v: at(centersBig, jDock), nextDock: bNext })
+    branchQueries.push({ prevDock: aPrev, jDock, wantNext: aNext })
+    branchQueries.push({ prevDock: bPrev, jDock, wantNext: bNext })
   }
 
-  const totalBranches = junctionPairs * 2
+  const rng = new DeterministicMixer(0x4354_5853_504c_4954n)
+  let order1Correct = 0
+  let order2Correct = 0
+  let minGap: bigint | null = null
+  const prevWeight = opts?.corruptDropPrevContext === true ? 0n : 1n
+
+  for (const { prevDock, jDock, wantNext } of branchQueries) {
+    const r1 = at(D4_ROOTS, rng.nextInt(24))
+    const r2 = at(D4_ROOTS, rng.nextInt(24))
+    const t1 = applyWordBigInt(at(ball.words, prevDock), [
+      BigInt(r1[0]),
+      BigInt(r1[1]),
+      BigInt(r1[2]),
+      BigInt(r1[3]),
+      0n,
+    ])
+    const t2 = applyWordBigInt(at(ball.words, jDock), [
+      BigInt(r2[0]),
+      BigInt(r2[1]),
+      BigInt(r2[2]),
+      BigInt(r2[3]),
+      0n,
+    ])
+    const qPrev = integerHyperbolicBoost(at(centersBig, prevDock), t1, 2n, scaleS, noiseK).q
+    const qCur = integerHyperbolicBoost(at(centersBig, jDock), t2, 2n, scaleS, noiseK).q
+
+    // LIVE order-1 tropical recall across ALL ball patterns
+    const rec1 = tropicalRecallBigInt(qCur, centersBig)
+    if (order1NextMap.get(rec1.bestIdx) === wantNext) {
+      order1Correct++
+    }
+
+    // LIVE order-2 product-hyperboloid tropical recall across ALL stored context entries
+    let bestE: bigint | null = null
+    let secondE: bigint | null = null
+    let bestNext = -1
+    for (const entry of allCtxKeys) {
+      const e =
+        prevWeight * -twiceBBigInt(qPrev, entry.u) + -twiceBBigInt(qCur, entry.v)
+      if (bestE === null || e < bestE) {
+        secondE = bestE
+        bestE = e
+        bestNext = entry.nextDock
+      } else if (secondE === null || e < secondE) {
+        secondE = e
+      }
+    }
+    const gap = bestE !== null && secondE !== null ? secondE - bestE : 0n
+    if (minGap === null || gap < minGap) minGap = gap
+    if (bestNext === wantNext) order2Correct++
+  }
+
+  const totalBranches = branchQueries.length
   return {
-    junctionPairs,
+    junctionPairs: junctionDocks.length,
     totalBranches,
     order1Correct,
     order1Accuracy: order1Correct / totalBranches,
@@ -1134,7 +1229,7 @@ export function runSharedNodeContextSplit(
 }
 
 // =================================================================================================
-// 5. WGSL 2D-DISPATCH VALIDATOR & BIT-FOR-BIT PARITY SIMULATORS
+// 5. WGSL 2D-DISPATCH VALIDATOR & BIT-FOR-BIT EMULATED-64-BIT PARITY SIMULATORS
 // =================================================================================================
 
 export interface WgslValidationReport {
@@ -1142,6 +1237,9 @@ export interface WgslValidationReport {
   readonly balancedDelimiters: boolean
   readonly hasWorkgroupSize64: boolean
   readonly has2dDispatchIndexing: boolean
+  readonly hasStrideXBoundsGuard: boolean
+  readonly allBindingsGroup0: boolean
+  readonly hasEmulatedI64Ops: boolean
   readonly hasThreeEntrypoints: boolean
   readonly zeroFloatOps: boolean
 }
@@ -1180,6 +1278,19 @@ export function validateWgslSource(src: string): WgslValidationReport {
   const has2dDispatchIndexing =
     code.includes('gid.y * params.stride_x + gid.x') &&
     code.includes('gid.y * tparams.stride_x + gid.x')
+  const hasStrideXBoundsGuard =
+    code.includes('gid.x < params.stride_x') &&
+    code.includes('gid.x < tparams.stride_x')
+  const allBindingsGroup0 =
+    !code.includes('@group(1)') && code.includes('@group(0) @binding(4)')
+  const hasEmulatedI64Ops =
+    code.includes('struct Int64') &&
+    code.includes('fn i32_mul_i64') &&
+    code.includes('fn i64_add') &&
+    code.includes('fn i64_sub') &&
+    code.includes('fn i64_shl1') &&
+    code.includes('fn i64_neg') &&
+    code.includes('fn i64_lt')
   const hasThreeEntrypoints =
     code.includes('fn sitdac_cmp_wave') &&
     code.includes('fn tropical_lorentz_score') &&
@@ -1198,11 +1309,17 @@ export function validateWgslSource(src: string): WgslValidationReport {
       balancedDelimiters &&
       hasWorkgroupSize64 &&
       has2dDispatchIndexing &&
+      hasStrideXBoundsGuard &&
+      allBindingsGroup0 &&
+      hasEmulatedI64Ops &&
       hasThreeEntrypoints &&
       zeroFloatOps,
     balancedDelimiters,
     hasWorkgroupSize64,
     has2dDispatchIndexing,
+    hasStrideXBoundsGuard,
+    allBindingsGroup0,
+    hasEmulatedI64Ops,
     hasThreeEntrypoints,
     zeroFloatOps,
   }
@@ -1235,9 +1352,10 @@ export function simWgslSitdacCmpWave2d(
       const wgOr = new Uint32Array(64)
       for (let lx = 0; lx < 64; lx++) {
         const gx = wx * 64 + lx
+        const inBounds = gx < strideX
         const dockId = opts?.corruptDropYStride === true ? gx : wy * strideX + gx
         let matched = 0
-        if (dockId < nDocks) {
+        if (inBounds && dockId < nDocks) {
           const d = at(docks, dockId)
           if ((d.busyAndScope & 3) === 3) {
             const attrVal = (d.bank2Packed >>> 4) & 255
@@ -1265,13 +1383,86 @@ export function simWgslSitdacCmpWave2d(
   return { responders, globalSomeOr, wgX, wgY }
 }
 
+interface WgslInt64TS {
+  readonly lo: number
+  readonly hi: number
+}
+
+const WGSL_I64_MAX: WgslInt64TS = { lo: 0xffffffff, hi: 0x7fffffff }
+
+function wgslI64ToBigInt(v: WgslInt64TS): bigint {
+  return (BigInt(v.hi | 0) << 32n) | BigInt(v.lo >>> 0)
+}
+
+function wgslI64Add(a: WgslInt64TS, b: WgslInt64TS): WgslInt64TS {
+  const lo = ((a.lo >>> 0) + (b.lo >>> 0)) >>> 0
+  const carry = lo < (a.lo >>> 0) ? 1 : 0
+  const hi = ((a.hi >>> 0) + (b.hi >>> 0) + carry) | 0
+  return { lo, hi }
+}
+
+function wgslI64Neg(a: WgslInt64TS): WgslInt64TS {
+  const invLo = (~a.lo) >>> 0
+  const invHi = (~a.hi) >>> 0
+  const lo = (invLo + 1) >>> 0
+  const carry = lo === 0 ? 1 : 0
+  const hi = (invHi + carry) | 0
+  return { lo, hi }
+}
+
+function wgslI64Sub(a: WgslInt64TS, b: WgslInt64TS): WgslInt64TS {
+  return wgslI64Add(a, wgslI64Neg(b))
+}
+
+function wgslI64Shl1(a: WgslInt64TS): WgslInt64TS {
+  const carry = (a.lo >>> 31) & 1
+  const lo = (a.lo << 1) >>> 0
+  const hi = (((a.hi >>> 0) << 1) | carry) | 0
+  return { lo, hi }
+}
+
+function wgslU32MulU64(a: number, b: number): WgslInt64TS {
+  const au = a >>> 0
+  const bu = b >>> 0
+  const aLo = au & 65535
+  const aHi = au >>> 16
+  const bLo = bu & 65535
+  const bHi = bu >>> 16
+  const p00 = Math.imul(aLo, bLo) >>> 0
+  const p01 = Math.imul(aLo, bHi) >>> 0
+  const p10 = Math.imul(aHi, bLo) >>> 0
+  const p11 = Math.imul(aHi, bHi) >>> 0
+  const mid1 = ((p00 >>> 16) + (p01 & 65535) + (p10 & 65535)) >>> 0
+  const lo = ((p00 & 65535) | ((mid1 & 65535) << 16)) >>> 0
+  const hi = (p11 + (p01 >>> 16) + (p10 >>> 16) + (mid1 >>> 16)) | 0
+  return { lo, hi }
+}
+
+function wgslI32MulI64(a: number, b: number): WgslInt64TS {
+  const ai = a | 0
+  const bi = b | 0
+  const negA = ai < 0
+  const negB = bi < 0
+  const ua = negA ? (((~ai) >>> 0) + 1) >>> 0 : ai >>> 0
+  const ub = negB ? (((~bi) >>> 0) + 1) >>> 0 : bi >>> 0
+  const prod = wgslU32MulU64(ua, ub)
+  return negA !== negB ? wgslI64Neg(prod) : prod
+}
+
+function wgslI64Lt(a: WgslInt64TS, b: WgslInt64TS): boolean {
+  return a.hi < b.hi || (a.hi === b.hi && (a.lo >>> 0) < (b.lo >>> 0))
+}
+
+function wgslI64Eq(a: WgslInt64TS, b: WgslInt64TS): boolean {
+  return a.hi === b.hi && (a.lo >>> 0) === (b.lo >>> 0)
+}
+
+/** Exact bit-for-bit TS CPU mirror of WGSL 2-pass emulated 64-bit tropical_lorentz_score. */
 export function simWgslTropical2d(
   q: readonly [number, number, number, number, number],
   patterns: readonly (readonly [number, number, number, number, number])[],
   strideX: number,
-): { readonly energy: number; readonly bestIdx: number; readonly overflows: number } {
-  const I32_MAX = 2147483647
-  const I32_MIN = -2147483648
+): { readonly energy: bigint; readonly bestIdx: number; readonly overflows: number } {
   const U32_MAX = 4294967295
   if (strideX <= 0 || strideX % 64 !== 0) {
     throw new Error(`strideX must be a positive multiple of 64, got ${strideX}`)
@@ -1280,66 +1471,96 @@ export function simWgslTropical2d(
   const wgX = strideX / 64
   const wgY = Math.ceil(n / strideX)
   const nWg = wgX * wgY
-  const wgMinsE = new Int32Array(nWg).fill(I32_MAX)
+  const wgMinsLo = new Uint32Array(nWg).fill(WGSL_I64_MAX.lo)
+  const wgMinsHi = new Int32Array(nWg).fill(WGSL_I64_MAX.hi)
   const wgMinsI = new Uint32Array(nWg).fill(U32_MAX)
   let overflows = 0
 
-  const isBetter = (ec: number, ic: number, eb: number, ib: number): boolean =>
-    ec < eb || (ec === eb && ic < ib)
+  const isBetter = (ec: WgslInt64TS, ic: number, eb: WgslInt64TS, ib: number): boolean =>
+    wgslI64Lt(ec, eb) || (wgslI64Eq(ec, eb) && ic < ib)
 
   for (let wy = 0; wy < wgY; wy++) {
     for (let wx = 0; wx < wgX; wx++) {
-      const wgE = new Int32Array(64).fill(I32_MAX)
+      const wgLo = new Uint32Array(64).fill(WGSL_I64_MAX.lo)
+      const wgHi = new Int32Array(64).fill(WGSL_I64_MAX.hi)
       const wgI = new Uint32Array(64).fill(U32_MAX)
       for (let lx = 0; lx < 64; lx++) {
-        const idx = wy * strideX + (wx * 64 + lx)
-        if (idx < n) {
+        const gx = wx * 64 + lx
+        const inBounds = gx < strideX
+        const idx = wy * strideX + gx
+        if (inBounds && idx < n) {
           const p = at(patterns, idx)
-          const rawDot = q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3] - q[4] * p[4]
-          const e = -2 * rawDot
-          if (!Number.isInteger(e) || e > I32_MAX || e < I32_MIN) {
+          let dotB = wgslI32MulI64(q[0], p[0])
+          dotB = wgslI64Add(dotB, wgslI32MulI64(q[1], p[1]))
+          dotB = wgslI64Add(dotB, wgslI32MulI64(q[2], p[2]))
+          dotB = wgslI64Add(dotB, wgslI32MulI64(q[3], p[3]))
+          dotB = wgslI64Sub(dotB, wgslI32MulI64(q[4], p[4]))
+          const laneE = wgslI64Neg(wgslI64Shl1(dotB))
+
+          const exactBig =
+            -2n *
+            (BigInt(q[0]) * BigInt(p[0]) +
+              BigInt(q[1]) * BigInt(p[1]) +
+              BigInt(q[2]) * BigInt(p[2]) +
+              BigInt(q[3]) * BigInt(p[3]) -
+              BigInt(q[4]) * BigInt(p[4]))
+          if (wgslI64ToBigInt(laneE) !== exactBig) {
             overflows++
-          } else {
-            wgE[lx] = e
-            wgI[lx] = idx
           }
+          wgLo[lx] = laneE.lo
+          wgHi[lx] = laneE.hi
+          wgI[lx] = idx
         }
       }
       for (let stride = 32; stride > 0; stride >>>= 1) {
         for (let lx = 0; lx < stride; lx++) {
-          if (isBetter(wgE[lx + stride]!, wgI[lx + stride]!, wgE[lx]!, wgI[lx]!)) {
-            wgE[lx] = wgE[lx + stride]!
+          const other: WgslInt64TS = { lo: wgLo[lx + stride]!, hi: wgHi[lx + stride]! }
+          const cur: WgslInt64TS = { lo: wgLo[lx]!, hi: wgHi[lx]! }
+          if (isBetter(other, wgI[lx + stride]!, cur, wgI[lx]!)) {
+            wgLo[lx] = other.lo
+            wgHi[lx] = other.hi
             wgI[lx] = wgI[lx + stride]!
           }
         }
       }
       const wgId = wy * wgX + wx
-      wgMinsE[wgId] = wgE[0]!
+      wgMinsLo[wgId] = wgLo[0]!
+      wgMinsHi[wgId] = wgHi[0]!
       wgMinsI[wgId] = wgI[0]!
     }
   }
 
-  const wgE = new Int32Array(64).fill(I32_MAX)
+  const wgLo = new Uint32Array(64).fill(WGSL_I64_MAX.lo)
+  const wgHi = new Int32Array(64).fill(WGSL_I64_MAX.hi)
   const wgI = new Uint32Array(64).fill(U32_MAX)
   for (let lx = 0; lx < 64; lx++) {
-    let bestE = I32_MAX
+    let bestE: WgslInt64TS = WGSL_I64_MAX
     let bestI = U32_MAX
     for (let i = lx; i < nWg; i += 64) {
-      if (isBetter(wgMinsE[i]!, wgMinsI[i]!, bestE, bestI)) {
-        bestE = wgMinsE[i]!
+      const cand: WgslInt64TS = { lo: wgMinsLo[i]!, hi: wgMinsHi[i]! }
+      if (isBetter(cand, wgMinsI[i]!, bestE, bestI)) {
+        bestE = cand
         bestI = wgMinsI[i]!
       }
     }
-    wgE[lx] = bestE
+    wgLo[lx] = bestE.lo
+    wgHi[lx] = bestE.hi
     wgI[lx] = bestI
   }
   for (let stride = 32; stride > 0; stride >>>= 1) {
     for (let lx = 0; lx < stride; lx++) {
-      if (isBetter(wgE[lx + stride]!, wgI[lx + stride]!, wgE[lx]!, wgI[lx]!)) {
-        wgE[lx] = wgE[lx + stride]!
+      const other: WgslInt64TS = { lo: wgLo[lx + stride]!, hi: wgHi[lx + stride]! }
+      const cur: WgslInt64TS = { lo: wgLo[lx]!, hi: wgHi[lx]! }
+      if (isBetter(other, wgI[lx + stride]!, cur, wgI[lx]!)) {
+        wgLo[lx] = other.lo
+        wgHi[lx] = other.hi
         wgI[lx] = wgI[lx + stride]!
       }
     }
   }
-  return { energy: wgE[0]!, bestIdx: wgI[0]!, overflows }
+  return {
+    energy: wgslI64ToBigInt({ lo: wgLo[0]!, hi: wgHi[0]! }),
+    bestIdx: wgI[0]!,
+    overflows,
+  }
 }

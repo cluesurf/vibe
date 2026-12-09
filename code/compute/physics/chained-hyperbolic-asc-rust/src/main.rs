@@ -776,6 +776,105 @@ impl ChainedClause {
     }
 }
 
+struct CfPrefixTree {
+    depths: Vec<u8>,
+    dock_of_node: Vec<Option<usize>>,
+    node_of_dock: Vec<usize>,
+    child_offsets: Vec<usize>,
+    child_nodes: Vec<usize>,
+}
+
+impl CfPrefixTree {
+    fn from_words(words: &[CfWord]) -> Self {
+        let mut depths: Vec<u8> = vec![0];
+        let mut dock_of_node: Vec<Option<usize>> = vec![None];
+        let mut temp_children: Vec<Vec<(u8, usize)>> = vec![Vec::new()];
+        let mut node_of_dock: Vec<usize> = vec![0; words.len()];
+
+        for (dock_idx, w) in words.iter().enumerate() {
+            let mut cur = 0usize;
+            for i in 0..(w.len as usize) {
+                let g = w.gens[i];
+                let next = if let Some(&(_, cid)) = temp_children[cur].iter().find(|&&(cg, _)| cg == g) {
+                    cid
+                } else {
+                    let nid = depths.len();
+                    depths.push((i + 1) as u8);
+                    dock_of_node.push(None);
+                    temp_children.push(Vec::new());
+                    temp_children[cur].push((g, nid));
+                    nid
+                };
+                cur = next;
+            }
+            assert!(
+                dock_of_node[cur].is_none(),
+                "duplicate Cartier-Foata word bound to two docks"
+            );
+            dock_of_node[cur] = Some(dock_idx);
+            node_of_dock[dock_idx] = cur;
+        }
+
+        let mut child_offsets = Vec::with_capacity(depths.len() + 1);
+        let mut child_nodes = Vec::with_capacity(depths.len());
+        child_offsets.push(0);
+        for ch in &temp_children {
+            for &(_, cid) in ch {
+                child_nodes.push(cid);
+            }
+            child_offsets.push(child_nodes.len());
+        }
+
+        Self {
+            depths,
+            dock_of_node,
+            node_of_dock,
+            child_offsets,
+            child_nodes,
+        }
+    }
+
+    fn eval_wave(
+        &self,
+        docks: &[ChainedDock],
+        clause: ChainedClause,
+        responders_out: &mut Vec<usize>,
+    ) -> (bool, u64, u64) {
+        responders_out.clear();
+        let mut stack = Vec::with_capacity(64);
+        stack.push(0usize);
+        let mut max_depth: u64 = 0;
+        let mut edges_traversed: u64 = 0;
+
+        while let Some(u) = stack.pop() {
+            let du = self.depths[u] as u64;
+            if du > max_depth {
+                max_depth = du;
+            }
+            if let Some(di) = self.dock_of_node[u] {
+                let d = &docks[di];
+                if d.busy {
+                    let (attr, val) = d.read_attr_and_val();
+                    if cmp_eval_u32(clause.obj_lo_op, d.bank0, clause.obj_lo_val)
+                        && cmp_eval_u32(clause.obj_hi_op, d.bank1, clause.obj_hi_val)
+                        && cmp_eval_u32(clause.attr_op, attr, clause.attr_val)
+                        && cmp_eval_u32(clause.val_op, val, clause.val_val)
+                    {
+                        responders_out.push(di);
+                    }
+                }
+            }
+            let start = self.child_offsets[u];
+            let end = self.child_offsets[u + 1];
+            edges_traversed += ((end - start) as u64) * 2;
+            for idx in (start..end).rev() {
+                stack.push(self.child_nodes[idx]);
+            }
+        }
+        (!responders_out.is_empty(), 2 * max_depth, edges_traversed)
+    }
+}
+
 struct ChainedJoinBench {
     n_docks: usize,
     occupied_docks: usize,
@@ -792,6 +891,10 @@ struct ChainedJoinBench {
     responder_unwind_exact: bool,
     bnr_fail_branch_actions: usize,
     wave_count: usize,
+    tree_routed_over_cf_words: bool,
+    cf_tree_nodes: usize,
+    max_live_broadcast_depth: u64,
+    total_cf_tree_edges_traversed: u64,
     hyp_join_hops: u64,
     flat_2d_join_hops: u64,
     flat_3d_join_hops: u64,
@@ -821,23 +924,24 @@ fn eval_chained_wave(
 }
 
 fn run_full_b4_chained_join_benchmark(
-    n_docks: usize,
-    radius: u64,
+    cf_words: &[CfWord],
+    expected_depth_bound: u64,
     address_space_n: u64,
     seed: u64,
 ) -> (ChainedJoinBench, Vec<ChainedDock>) {
+    let n_docks = cf_words.len();
+    let tree = CfPrefixTree::from_words(cf_words);
     let mut docks = vec![ChainedDock::empty(); n_docks];
     let mut rng = SplitMix64::new(seed);
     let three_attr_objects = n_docks / 3;
     let rem = n_docks % 3;
 
-    // Select a sparse ~0.12% class=2 rate so full B_4 join completes rapidly (< 50 ms) while still
-    // exercising ~65 candidates and ~15+ multi-wave joined matches over ALL 162,049 occupied docks!
+    // Select a sparse ~0.12% class=2 rate so full B_4 / sparse B_5 join completes rapidly while
+    // exercising multi-wave joined matches routed over the live Cartier-Foata prefix tree.
     let mut ref_set: HashSet<u64> = HashSet::new();
     let mut seen_ids: HashSet<u64> = HashSet::with_capacity(three_attr_objects + rem);
     let mut id_collisions = 0usize;
 
-    // Use object IDs spanning above the old 3^8 = 6,561 cap right up to 100,000 + obj!
     let base_id: u64 = 100_000;
     let mut max_obj_id = 0u64;
 
@@ -865,7 +969,6 @@ fn run_full_b4_chained_join_benchmark(
             1 + (rng.next_usize(100) as u32)
         };
 
-        // Interleave across all three thirds of the ball so 100% of docks are filled
         docks[obj].write_attr_record(obj_id, 1, cls);
         docks[three_attr_objects + obj].write_attr_record(obj_id, 2, score);
         docks[2 * three_attr_objects + obj].write_attr_record(obj_id, 3, energy);
@@ -875,7 +978,6 @@ fn run_full_b4_chained_join_benchmark(
         }
     }
 
-    // Fill any remainder docks (e.g. 162,049 % 3 = 1) with terminal metadata object so occupancy = 100.0%
     for r in 0..rem {
         let dock_idx = 3 * three_attr_objects + r;
         let obj_id = base_id + (three_attr_objects as u64) + (r as u64);
@@ -892,17 +994,24 @@ fn run_full_b4_chained_join_benchmark(
     let vacant_docks = n_docks - occupied_docks;
 
     // Multi-wave andcons(andfor X: attr=1, val=2 -> andif X, attr=2, val>=70 -> andif X, attr=3, val<=35)
+    // genuinely broadcast down and reduced up through the live Cartier-Foata prefix tree.
     let mut wave_count = 0usize;
+    let mut live_hyp_join_hops = 0u64;
+    let mut total_cf_tree_edges_traversed = 0u64;
+    let mut max_live_broadcast_depth = 0u64;
     let mut outer_resp = Vec::new();
     let mut mid_resp = Vec::new();
     let mut inner_resp = Vec::new();
 
-    let outer_ok = eval_chained_wave(
+    let (outer_ok, hops0, edges0) = tree.eval_wave(
         &docks,
         ChainedClause::from_obj(false, 0, CMP_EQ, 1, CMP_EQ, 2),
         &mut outer_resp,
     );
     wave_count += 1;
+    live_hyp_join_hops += hops0;
+    total_cf_tree_edges_traversed += edges0;
+    max_live_broadcast_depth = max_live_broadcast_depth.max(hops0 / 2);
     let class_candidates = outer_resp.len();
 
     let mut joined: HashSet<u64> = HashSet::new();
@@ -913,29 +1022,36 @@ fn run_full_b4_chained_join_benchmark(
         let saved_outer = outer_resp.clone();
         for &cand_dock in &saved_outer {
             let x_id = docks[cand_dock].read_obj_id_from_trits();
-            let mid_ok = eval_chained_wave(
+            let (mid_ok, hops_m, edges_m) = tree.eval_wave(
                 &docks,
                 ChainedClause::from_obj(true, x_id, CMP_EQ, 2, CMP_GE, 70),
                 &mut mid_resp,
             );
             wave_count += 1;
+            live_hyp_join_hops += hops_m;
+            total_cf_tree_edges_traversed += edges_m;
+            max_live_broadcast_depth = max_live_broadcast_depth.max(hops_m / 2);
             if !mid_ok {
                 continue;
             }
             let saved_mid = mid_resp.clone();
-            let inner_ok = eval_chained_wave(
+            let (inner_ok, hops_i, edges_i) = tree.eval_wave(
                 &docks,
                 ChainedClause::from_obj(true, x_id, CMP_EQ, 3, CMP_LE, 35),
                 &mut inner_resp,
             );
             wave_count += 1;
+            live_hyp_join_hops += hops_i;
+            total_cf_tree_edges_traversed += edges_i;
+            max_live_broadcast_depth = max_live_broadcast_depth.max(hops_i / 2);
             if inner_ok {
-                // Verify inner responder matches exact dock, then restore middle mask on unwind
                 if inner_resp.len() != 1 || docks[inner_resp[0]].read_obj_id_from_trits() != x_id {
                     responder_unwind_exact = false;
                 }
+                if (tree.depths[tree.node_of_dock[inner_resp[0]]] as u64) > expected_depth_bound {
+                    responder_unwind_exact = false;
+                }
                 joined.insert(x_id);
-                // Restore middle responder mask & verify
                 mid_resp = saved_mid;
                 if mid_resp.len() != 1 || docks[mid_resp[0]].read_obj_id_from_trits() != x_id {
                     responder_unwind_exact = false;
@@ -943,24 +1059,25 @@ fn run_full_b4_chained_join_benchmark(
                 surviving_outer_docks.push(cand_dock);
             }
         }
-        // Unwind to outer responders
         outer_resp = surviving_outer_docks;
         if outer_resp.len() != joined.len() {
             responder_unwind_exact = false;
         }
     }
 
-    // BNR fail-branch short-circuit test (impossible value >= 700 on attr=2 -> 0 actions)
+    // BNR fail-branch short-circuit test over the live Cartier-Foata prefix tree
     let mut bnr_fail_branch_actions = 0usize;
     let mut fail_resp = Vec::new();
-    if eval_chained_wave(
+    let (fail_ok, _, _) = tree.eval_wave(
         &docks,
         ChainedClause::from_obj(false, 0, CMP_EQ, 2, CMP_GE, 700),
         &mut fail_resp,
-    ) {
+    );
+    if fail_ok {
         bnr_fail_branch_actions += fail_resp.len();
     }
 
+    assert_eq!(max_live_broadcast_depth, expected_depth_bound);
     let exact_join_match = joined == ref_set;
     let f2 = flat_2d_news_hops(address_space_n);
     let f3 = flat_3d_cubic_hops(address_space_n);
@@ -982,7 +1099,11 @@ fn run_full_b4_chained_join_benchmark(
         responder_unwind_exact,
         bnr_fail_branch_actions,
         wave_count,
-        hyp_join_hops: (wave_count as u64) * 2 * radius,
+        tree_routed_over_cf_words: true,
+        cf_tree_nodes: tree.depths.len(),
+        max_live_broadcast_depth,
+        total_cf_tree_edges_traversed,
+        hyp_join_hops: live_hyp_join_hops,
         flat_2d_join_hops: (wave_count as u64) * 2 * f2,
         flat_3d_join_hops: (wave_count as u64) * 2 * f3,
         flat_4d_d4_join_hops: (wave_count as u64) * 2 * f4,
@@ -1130,13 +1251,15 @@ fn run_sparse_b5_benchmark(
     roots: &[[i32; 4]; 24],
     adj24: &[[bool; 24]; 24],
     target_sparse: usize,
-) -> SparseB5Report {
+) -> (SparseB5Report, Vec<CfWord>, Vec<[i64; 5]>) {
     let shells = exact_ball_shells_3434(5);
     let b5_shell_count = shells[5];
     let b5_total_address_space: u64 = shells.iter().sum();
 
     let mut keys: HashSet<u64> = HashSet::with_capacity(target_sparse);
     let mut centers: HashSet<[i64; 5]> = HashSet::with_capacity(target_sparse);
+    let mut b5_words: Vec<CfWord> = Vec::with_capacity(target_sparse);
+    let mut b5_centers: Vec<[i64; 5]> = Vec::with_capacity(target_sparse);
     let mut all_depth_5_canonical = true;
     let mut all_on_hyperboloid = true;
     let mut all_even_odd_parity = true;
@@ -1148,7 +1271,7 @@ fn run_sparse_b5_benchmark(
     let b4_shell_len = b4.shell_counts[4];
     let mut count = 0usize;
     let mut cursor = 0usize;
-    let stride = 31usize; // coprime to 153,192 (since 153,192 = 8 * 3 * 6383, 6383 = 13 * 491)
+    let stride = 31usize;
 
     while count < target_sparse {
         let parent_idx = b4_shell_start + (cursor % b4_shell_len);
@@ -1170,7 +1293,6 @@ fn run_sparse_b5_benchmark(
             if keys.contains(&k) {
                 continue;
             }
-            // Verify idempotence of Cartier-Foata canonical form
             let nw_check = reduce_cf(&nw.gens[..5], adj24);
             if nw_check != nw {
                 all_depth_5_canonical = false;
@@ -1188,19 +1310,27 @@ fn run_sparse_b5_benchmark(
             if !centers.insert(c) {
                 center_collisions += 1;
             }
+            b5_words.push(nw);
+            b5_centers.push(c);
             count += 1;
             break;
         }
     }
 
-    let (join, _) =
-        run_full_b4_chained_join_benchmark(target_sparse, 5, b5_total_address_space, 0x4235_4a4f_494e_0005);
+    // Bind every sparse B_5 record directly onto its actual depth-5 Cartier-Foata word node
+    // and route every join wave across the live depth-5 Cartier-Foata prefix tree.
+    let (join, _) = run_full_b4_chained_join_benchmark(
+        &b5_words,
+        5,
+        b5_total_address_space,
+        0x4235_4a4f_494e_0005,
+    );
 
     let f2 = flat_2d_news_hops(b5_total_address_space);
     let f3 = flat_3d_cubic_hops(b5_total_address_space);
     let f4 = flat_4d_d4_hops(b5_total_address_space);
 
-    SparseB5Report {
+    let report = SparseB5Report {
         b5_shell_count,
         b5_total_address_space,
         sparse_records_stored: count,
@@ -1209,15 +1339,16 @@ fn run_sparse_b5_benchmark(
         all_even_odd_parity,
         key_collisions,
         center_collisions,
-        hyp_broadcast_hops: 5,
+        hyp_broadcast_hops: join.max_live_broadcast_depth,
         flat_2d_broadcast_hops: f2,
         flat_3d_broadcast_hops: f3,
         flat_4d_d4_broadcast_hops: f4,
-        speedup_vs_2d: (f2 as f64) / 5.0,
-        speedup_vs_3d: (f3 as f64) / 5.0,
-        speedup_vs_4d_d4: (f4 as f64) / 5.0,
+        speedup_vs_2d: (f2 as f64) / (join.max_live_broadcast_depth as f64),
+        speedup_vs_3d: (f3 as f64) / (join.max_live_broadcast_depth as f64),
+        speedup_vs_4d_d4: (f4 as f64) / (join.max_live_broadcast_depth as f64),
         join,
-    }
+    };
+    (report, b5_words, b5_centers)
 }
 
 // =================================================================================================
@@ -1275,8 +1406,9 @@ fn integer_hyperbolic_boost(
 }
 
 #[inline]
-fn flat_d4_tropical_recall_i64(q: &[i64; 4], patterns: &[[i64; 4]], scale: i64) -> (i64, usize) {
+fn flat_d4_tropical_recall_i64(q: &[i64; 4], patterns: &[[i64; 4]], scale: i64) -> (i64, usize, i64) {
     let mut best_e = i64::MAX;
+    let mut second_e = i64::MAX;
     let mut best_idx = 0usize;
     for (idx, p) in patterns.iter().enumerate() {
         let d0 = q[0] - scale * p[0];
@@ -1285,11 +1417,19 @@ fn flat_d4_tropical_recall_i64(q: &[i64; 4], patterns: &[[i64; 4]], scale: i64) 
         let d3 = q[3] - scale * p[3];
         let e = d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3;
         if e < best_e {
+            second_e = best_e;
             best_e = e;
             best_idx = idx;
+        } else if e < second_e {
+            second_e = e;
         }
     }
-    (best_e, best_idx)
+    let margin = if second_e == i64::MAX {
+        0
+    } else {
+        second_e - best_e
+    };
+    (best_e, best_idx, margin)
 }
 
 struct VoronoiSeparationAudit {
@@ -1348,12 +1488,13 @@ struct TropicalPhaseRow {
     cues_tested: usize,
     hyp_facet_recall_acc: f64,
     hyp_generic_recall_acc: f64,
-    hyp_spurious_states: usize,
+    hyp_fixed_point_violations: usize,
+    hyp_tie_boundary_hits: usize,
     hyp_monotone_lyapunov_all: bool,
     hyp_mean_energy_drop: f64,
     hyp_mean_voronoi_margin: f64,
     flat_d4_recall_acc: f64,
-    flat_d4_spurious_states: usize,
+    flat_d4_tie_boundary_hits: usize,
 }
 
 struct CapacityComparisonRow {
@@ -1361,9 +1502,26 @@ struct CapacityComparisonRow {
     hyp_patterns: u64,
     flat_d4_patterns: u64,
     capacity_ratio_hyp_over_d4: f64,
+    hyp_max_time_coord: u64,
+    hyp_signed_bits_per_coord: u32,
+    hyp_bits_per_5vec: u32,
+    flat_d4_max_coord: u64,
+    flat_d4_signed_bits_per_coord: u32,
+    flat_d4_bits_per_4vec: u32,
+    bit_width_ratio_hyp_over_d4: f64,
+    flat_d4_equal_bitwidth_capacity_lb: u64,
+}
+
+fn signed_bits_for_mag(max_abs: u64) -> u32 {
+    if max_abs == 0 {
+        2
+    } else {
+        1 + (64 - max_abs.leading_zeros())
+    }
 }
 
 struct ClassicalHopfieldControl {
+    role: &'static str,
     dimension: usize,
     patterns_stored: usize,
     load_alpha: f64,
@@ -1372,9 +1530,52 @@ struct ClassicalHopfieldControl {
     recall_accuracy: f64,
 }
 
-/// Classical Hebbian linear outer-product Hopfield network (bipolar {-1,+1}^24, M=25 patterns)
-/// demonstrating spurious-state collapse above the ~0.138 N load limit vs zero spurious states
-/// in discrete tropical Voronoi associative memory.
+struct ModernHopfieldBetaRow {
+    beta: f64,
+    cues_tested: usize,
+    argmax_recall_acc: f64,
+    mean_top1_weight: f64,
+    mean_continuous_l2_drift: f64,
+    matches_tropical_argmax_all: bool,
+    float_exp_calls_per_cue: usize,
+}
+
+struct ModernHopfieldBaseline {
+    ball_radius: usize,
+    patterns_stored: usize,
+    noise_k: i64,
+    scale_s: i64,
+    tropical_recall_acc: f64,
+    tropical_float_ops: usize,
+    beta_rows: Vec<ModernHopfieldBetaRow>,
+}
+
+struct ExactL1OneNnBaseline {
+    ball_radius: usize,
+    patterns_stored: usize,
+    noise_k: i64,
+    scale_s: i64,
+    cues_tested: usize,
+    tropical_lorentz_acc: f64,
+    raw_z5_l1_1nn_acc: f64,
+    flat_d4_l1_1nn_acc: f64,
+    flat_d4_l2_1nn_acc: f64,
+}
+
+struct UnstoredProbeRejectionReport {
+    stored_ball_radius: usize,
+    stored_patterns: usize,
+    stored_probes_tested: usize,
+    unstored_shell_probes_tested: usize,
+    max_stored_energy: i64,
+    min_unstored_energy: i64,
+    stored_accepted_exact: usize,
+    unstored_rejected_exact: usize,
+    false_accepts: usize,
+}
+
+/// Classical 1982 Hebbian linear outer-product Hopfield network (bipolar {-1,+1}^24, M=25 patterns)
+/// intentionally overloaded at alpha = 1.042 (> 0.138 N classical limit) as a classical control.
 fn run_classical_hopfield_negative_control() -> ClassicalHopfieldControl {
     const DIM: usize = 24;
     const M: usize = 25;
@@ -1423,12 +1624,273 @@ fn run_classical_hopfield_negative_control() -> ClassicalHopfieldControl {
         }
     }
     ClassicalHopfieldControl {
+        role: "classical_1982_hebbian_overloaded_control_above_0.138N",
         dimension: DIM,
         patterns_stored: M,
         load_alpha: (M as f64) / (DIM as f64),
         exact_fixed_points,
         spurious_final_states,
         recall_accuracy: (exact_fixed_points as f64) / (M as f64),
+    }
+}
+
+/// Fair Modern Hopfield (Ramsauer / Demircigil exponential softmax energy) + exact brute-force
+/// integer L_1 / L_2 1-NN comparison on the exact same B_R stored patterns and noisy cues.
+fn run_modern_hopfield_and_1nn_baselines(
+    ball: &CoxeterBall,
+    roots: &[[i32; 4]; 24],
+    cues_tested: usize,
+) -> (ModernHopfieldBaseline, ExactL1OneNnBaseline) {
+    let scale_s: i64 = 100;
+    let noise_k: i64 = 20; // strictly inside Voronoi radius (k_crit = 29.29)
+    let interior_count = (ball.words.len() - ball.shell_counts[ball.radius]).max(1);
+    let mut rng = SplitMix64::new(0x4d4f_4448_4f50_0001 ^ (ball.radius as u64));
+
+    let mut cues: Vec<(usize, [i64; 5], i64)> = Vec::with_capacity(cues_tested);
+    for c_idx in 0..cues_tested {
+        let target_idx = (c_idx * interior_count) / cues_tested;
+        let r = roots[rng.next_usize(24)];
+        let t_vec = apply_word_i64(
+            &ball.words[target_idx],
+            &[r[0] as i64, r[1] as i64, r[2] as i64, r[3] as i64, 0],
+            roots,
+        );
+        let (q, m_scale) = integer_hyperbolic_boost(&ball.centers[target_idx], &t_vec, 2, scale_s, noise_k);
+        cues.push((target_idx, q, m_scale));
+    }
+
+    let mut trop_hits = 0usize;
+    let mut trop_preds = Vec::with_capacity(cues_tested);
+    let mut raw_z5_l1_hits = 0usize;
+
+    for &(target_idx, q, m_scale) in &cues {
+        let (_, pred_t, _) = tropical_recall_i64(&q, &ball.centers);
+        if pred_t == target_idx {
+            trop_hits += 1;
+        }
+        trop_preds.push(pred_t);
+
+        // Brute-force integer L_1 1-NN directly on rescaled Z^5 coordinates (q vs m_scale * p_mu)
+        let mut best_l1 = i128::MAX;
+        let mut best_l1_idx = 0usize;
+        for (idx, p) in ball.centers.iter().enumerate() {
+            let mut d: i128 = 0;
+            for c in 0..5 {
+                let diff = (q[c] as i128) - (m_scale as i128) * (p[c] as i128);
+                d += diff.abs();
+            }
+            if d < best_l1 {
+                best_l1 = d;
+                best_l1_idx = idx;
+            }
+        }
+        if best_l1_idx == target_idx {
+            raw_z5_l1_hits += 1;
+        }
+    }
+
+    // Modern Hopfield softmax retrieval across inverse temperatures beta = 0.5, 1.0, 4.0, 16.0
+    // Score s_mu = B(q, p_mu) / m_scale = -cosh(d_H(q/m_scale, p_mu)), so exact target has highest score.
+    let betas = [0.5f64, 1.0f64, 4.0f64, 16.0f64];
+    let mut beta_rows = Vec::with_capacity(betas.len());
+    let n_pat = ball.centers.len();
+    for &beta in &betas {
+        let mut hits = 0usize;
+        let mut top1_w_sum = 0.0f64;
+        let mut l2_drift_sum = 0.0f64;
+        let mut matches_trop_all = true;
+
+        for (ci, &(target_idx, q, m_scale)) in cues.iter().enumerate() {
+            let inv_m = 1.0 / (m_scale as f64);
+            let mut max_logit = f64::NEG_INFINITY;
+            let mut logits = Vec::with_capacity(n_pat);
+            for p in &ball.centers {
+                let sim = (mink_dot_i64(&q, p) as f64) * inv_m; // negative cosh(dist)
+                let lg = beta * sim;
+                if lg > max_logit {
+                    max_logit = lg;
+                }
+                logits.push(lg);
+            }
+            let mut sum_w = 0.0f64;
+            let mut best_w = -1.0f64;
+            let mut best_idx = 0usize;
+            let mut bary = [0.0f64; 5];
+            for (idx, &lg) in logits.iter().enumerate() {
+                let w = (lg - max_logit).exp();
+                sum_w += w;
+                if w > best_w {
+                    best_w = w;
+                    best_idx = idx;
+                }
+                let p = ball.centers[idx];
+                for c in 0..5 {
+                    bary[c] += w * (p[c] as f64);
+                }
+            }
+            let top1_prob = best_w / sum_w;
+            top1_w_sum += top1_prob;
+            let pt = ball.centers[target_idx];
+            let mut l2_sq = 0.0f64;
+            for c in 0..5 {
+                let d = bary[c] / sum_w - (pt[c] as f64);
+                l2_sq += d * d;
+            }
+            l2_drift_sum += l2_sq.sqrt();
+            if best_idx == target_idx {
+                hits += 1;
+            }
+            if best_idx != trop_preds[ci] {
+                matches_trop_all = false;
+            }
+        }
+        beta_rows.push(ModernHopfieldBetaRow {
+            beta,
+            cues_tested,
+            argmax_recall_acc: (hits as f64) / (cues_tested as f64),
+            mean_top1_weight: top1_w_sum / (cues_tested as f64),
+            mean_continuous_l2_drift: l2_drift_sum / (cues_tested as f64),
+            matches_tropical_argmax_all: matches_trop_all,
+            float_exp_calls_per_cue: n_pat,
+        });
+    }
+
+    // Native flat 4D D_4 L_1 and L_2 1-NN comparison at matched eta / r_V for noise_k = 20
+    let voronoi_r = 3.0f64.acosh() * 0.5;
+    let cosh_eta = ((scale_s * scale_s + 2 * noise_k * noise_k) as f64)
+        / ((scale_s * scale_s - 2 * noise_k * noise_k) as f64);
+    let ratio = cosh_eta.acosh() / voronoi_r;
+    let flat_scale: i64 = 200;
+    let d_step = (ratio * 100.0).round() as i64;
+    let flat_pts = build_flat_d4_euclidean_ball(ball.radius as i64);
+    let r2_limit = 2 * (ball.radius as i64) * (ball.radius as i64);
+    let interior_flat: Vec<usize> = flat_pts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| {
+            roots.iter().all(|rt| {
+                let nx0 = p[0] + rt[0] as i64;
+                let nx1 = p[1] + rt[1] as i64;
+                let nx2 = p[2] + rt[2] as i64;
+                let nx3 = p[3] + rt[3] as i64;
+                nx0 * nx0 + nx1 * nx1 + nx2 * nx2 + nx3 * nx3 <= r2_limit
+            })
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let flat_pool = if interior_flat.is_empty() {
+        vec![0]
+    } else {
+        interior_flat
+    };
+    let mut flat_l1_hits = 0usize;
+    let mut flat_l2_hits = 0usize;
+    for c_idx in 0..cues_tested {
+        let f_target_idx = flat_pool[c_idx % flat_pool.len()];
+        let fp = flat_pts[f_target_idx];
+        let r = roots[rng.next_usize(24)];
+        let fq = [
+            flat_scale * fp[0] + d_step * (r[0] as i64),
+            flat_scale * fp[1] + d_step * (r[1] as i64),
+            flat_scale * fp[2] + d_step * (r[2] as i64),
+            flat_scale * fp[3] + d_step * (r[3] as i64),
+        ];
+        let (_, pred_l2, _) = flat_d4_tropical_recall_i64(&fq, &flat_pts, flat_scale);
+        if pred_l2 == f_target_idx {
+            flat_l2_hits += 1;
+        }
+        let mut best_l1 = i64::MAX;
+        let mut best_l1_idx = 0usize;
+        for (idx, p) in flat_pts.iter().enumerate() {
+            let d = (fq[0] - flat_scale * p[0]).abs()
+                + (fq[1] - flat_scale * p[1]).abs()
+                + (fq[2] - flat_scale * p[2]).abs()
+                + (fq[3] - flat_scale * p[3]).abs();
+            if d < best_l1 {
+                best_l1 = d;
+                best_l1_idx = idx;
+            }
+        }
+        if best_l1_idx == f_target_idx {
+            flat_l1_hits += 1;
+        }
+    }
+
+    let mh = ModernHopfieldBaseline {
+        ball_radius: ball.radius,
+        patterns_stored: n_pat,
+        noise_k,
+        scale_s,
+        tropical_recall_acc: (trop_hits as f64) / (cues_tested as f64),
+        tropical_float_ops: 0,
+        beta_rows,
+    };
+    let nn = ExactL1OneNnBaseline {
+        ball_radius: ball.radius,
+        patterns_stored: n_pat,
+        noise_k,
+        scale_s,
+        cues_tested,
+        tropical_lorentz_acc: (trop_hits as f64) / (cues_tested as f64),
+        raw_z5_l1_1nn_acc: (raw_z5_l1_hits as f64) / (cues_tested as f64),
+        flat_d4_l1_1nn_acc: (flat_l1_hits as f64) / (cues_tested as f64),
+        flat_d4_l2_1nn_acc: (flat_l2_hits as f64) / (cues_tested as f64),
+    };
+    (mh, nn)
+}
+
+/// Real non-tautological unstored-probe rejection test:
+/// Queries stored centers in B_R (exact E_trop = 2) vs unstored centers from shell ∂B_{R+1}
+/// (guaranteed E_trop >= 6 by Theorem 2's even-space / odd-time O^+(4,1; Z) separation).
+fn run_unstored_probe_rejection_test(
+    stored_ball: &CoxeterBall,
+    outer_ball: &CoxeterBall,
+    max_probes: usize,
+) -> UnstoredProbeRejectionReport {
+    let n_stored = stored_ball.centers.len();
+    let stored_probes = n_stored.min(max_probes);
+    let mut max_stored_e = i64::MIN;
+    let mut stored_accepted = 0usize;
+    for i in 0..stored_probes {
+        let idx = (i * n_stored) / stored_probes;
+        let (e, pred_idx, _) = tropical_recall_i64(&stored_ball.centers[idx], &stored_ball.centers);
+        if e > max_stored_e {
+            max_stored_e = e;
+        }
+        if e == 2 && pred_idx == idx {
+            stored_accepted += 1;
+        }
+    }
+
+    let shell_start = outer_ball.centers.len() - outer_ball.shell_counts[outer_ball.radius];
+    let shell_len = outer_ball.shell_counts[outer_ball.radius];
+    let unstored_probes = shell_len.min(max_probes);
+    let mut min_unstored_e = i64::MAX;
+    let mut unstored_rejected = 0usize;
+    let mut false_accepts = 0usize;
+    for i in 0..unstored_probes {
+        let idx = shell_start + (i * shell_len) / unstored_probes;
+        let (e, _, _) = tropical_recall_i64(&outer_ball.centers[idx], &stored_ball.centers);
+        if e < min_unstored_e {
+            min_unstored_e = e;
+        }
+        if e >= 6 {
+            unstored_rejected += 1;
+        } else {
+            false_accepts += 1;
+        }
+    }
+
+    UnstoredProbeRejectionReport {
+        stored_ball_radius: stored_ball.radius,
+        stored_patterns: n_stored,
+        stored_probes_tested: stored_probes,
+        unstored_shell_probes_tested: unstored_probes,
+        max_stored_energy: max_stored_e,
+        min_unstored_energy: min_unstored_e,
+        stored_accepted_exact: stored_accepted,
+        unstored_rejected_exact: unstored_rejected,
+        false_accepts,
     }
 }
 
@@ -1441,7 +1903,30 @@ fn run_tropical_phase_curve(
     let k_levels: [i64; 10] = [5, 10, 15, 20, 25, 28, 29, 30, 36, 44];
     let voronoi_r = 3.0f64.acosh() * 0.5;
     let flat_pts = build_flat_d4_euclidean_ball(ball.radius as i64);
+    let r2_limit = 2 * (ball.radius as i64) * (ball.radius as i64);
     let mut rows = Vec::with_capacity(k_levels.len());
+
+    // Restrict flat interior strictly to points whose ALL 24 D_4 nearest neighbors lie inside the ball,
+    // matching hyperbolic `depth < radius` so facet spillover crosses cleanly into a stored neighbor.
+    let interior_flat: Vec<usize> = flat_pts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| {
+            roots.iter().all(|rt| {
+                let nx0 = p[0] + rt[0] as i64;
+                let nx1 = p[1] + rt[1] as i64;
+                let nx2 = p[2] + rt[2] as i64;
+                let nx3 = p[3] + rt[3] as i64;
+                nx0 * nx0 + nx1 * nx1 + nx2 * nx2 + nx3 * nx3 <= r2_limit
+            })
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let flat_pool = if interior_flat.is_empty() {
+        vec![0]
+    } else {
+        interior_flat
+    };
 
     // Generic multi-root integer tangent vector at c_0: u = (2, 1, 1, 0, 0) has B(u,u) = 6 (non-facet aligned)
     let generic_u: [i64; 5] = [2, 1, 1, 0, 0];
@@ -1456,19 +1941,17 @@ fn run_tropical_phase_curve(
 
         let mut facet_hits = 0usize;
         let mut generic_hits = 0usize;
-        let mut hyp_spurious = 0usize;
+        let mut hyp_fp_violations = 0usize;
+        let mut hyp_tie_hits = 0usize;
         let mut monotone_all = true;
         let mut drop_sum = 0.0f64;
         let mut margin_sum = 0.0f64;
 
-        // Matching k_gen for generic_norm_t = 6 so norm_t * k_gen^2 matches 2 * k^2 closely
         let k_gen = (((2.0 * (k as f64) * (k as f64)) / (generic_norm_t as f64)).sqrt().round()
             as i64)
             .max(1);
 
-        let n_pat = ball.centers.len();
         for c_idx in 0..cues_per_level {
-            // Restrict target selection to interior patterns (depth < radius) for facet spillover fairness
             let target_idx = (c_idx * (ball.words.len() - ball.shell_counts[ball.radius]).max(1))
                 / cues_per_level;
             let p_target = ball.centers[target_idx];
@@ -1486,13 +1969,13 @@ fn run_tropical_phase_curve(
             debug_assert_eq!(mink_dot_i64(&q, &q), -m_scale * m_scale);
 
             let (e0, pred_idx, margin) = tropical_recall_i64(&q, &ball.centers);
-            if pred_idx >= n_pat {
-                hyp_spurious += 1;
+            if margin == 0 {
+                hyp_tie_hits += 1;
             }
             if pred_idx == target_idx {
                 facet_hits += 1;
             }
-            // Exact integer Lyapunov check after 1-step snap q_next = m_scale * p_{pred_idx}
+            // Exact integer Lyapunov and 2-step iterative fixed-point stability check
             let p_pred = ball.centers[pred_idx];
             let q_next = [
                 m_scale * p_pred[0],
@@ -1504,6 +1987,7 @@ fn run_tropical_phase_curve(
             let (e1, pred1, _) = tropical_recall_i64(&q_next, &ball.centers);
             if e1 > e0 || pred1 != pred_idx || e1 != 2 * m_scale {
                 monotone_all = false;
+                hyp_fp_violations += 1;
             }
             drop_sum += ((e0 - e1) as f64) / (2.0 * (m_scale as f64));
             margin_sum += (margin as f64) / (2.0 * (m_scale as f64));
@@ -1518,24 +2002,11 @@ fn run_tropical_phase_curve(
             }
         }
 
-        // Apples-to-apples flat 4D D_4 pure-integer Euclidean tropical test at identical eta / r_V
-        // Nearest neighbor vector is a D_4 root r_a (length sqrt(2)), Voronoi wall is at 0.5 * r_a.
-        // Scale by flat_scale = 200 so wall is at offset 100 * r_a; displacement step d_step = round(ratio * 100).
+        // Symmetric flat 4D D_4 pure-integer Euclidean tropical test at identical eta / r_V
         let flat_scale: i64 = 200;
         let d_step = (ratio * 100.0).round() as i64;
         let mut flat_hits = 0usize;
-        let mut flat_spurious = 0usize;
-        let interior_flat: Vec<usize> = flat_pts
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + p[3] * p[3] < 2 * (ball.radius as i64) * (ball.radius as i64))
-            .map(|(i, _)| i)
-            .collect();
-        let flat_pool = if interior_flat.is_empty() {
-            vec![0]
-        } else {
-            interior_flat
-        };
+        let mut flat_ties = 0usize;
         for c_idx in 0..cues_per_level {
             let f_target_idx = flat_pool[c_idx % flat_pool.len()];
             let fp = flat_pts[f_target_idx];
@@ -1546,9 +2017,9 @@ fn run_tropical_phase_curve(
                 flat_scale * fp[2] + d_step * (r[2] as i64),
                 flat_scale * fp[3] + d_step * (r[3] as i64),
             ];
-            let (_, pred_f) = flat_d4_tropical_recall_i64(&fq, &flat_pts, flat_scale);
-            if pred_f >= flat_pts.len() {
-                flat_spurious += 1;
+            let (_, pred_f, margin_f) = flat_d4_tropical_recall_i64(&fq, &flat_pts, flat_scale);
+            if margin_f == 0 {
+                flat_ties += 1;
             }
             if pred_f == f_target_idx {
                 flat_hits += 1;
@@ -1563,12 +2034,13 @@ fn run_tropical_phase_curve(
             cues_tested: cues_per_level,
             hyp_facet_recall_acc: (facet_hits as f64) / (cues_per_level as f64),
             hyp_generic_recall_acc: (generic_hits as f64) / (cues_per_level as f64),
-            hyp_spurious_states: hyp_spurious,
+            hyp_fixed_point_violations: hyp_fp_violations,
+            hyp_tie_boundary_hits: hyp_tie_hits,
             hyp_monotone_lyapunov_all: monotone_all,
             hyp_mean_energy_drop: drop_sum / (cues_per_level as f64),
             hyp_mean_voronoi_margin: margin_sum / (cues_per_level as f64),
             flat_d4_recall_acc: (flat_hits as f64) / (cues_per_level as f64),
-            flat_d4_spurious_states: flat_spurious,
+            flat_d4_tie_boundary_hits: flat_ties,
         });
     }
 
@@ -1898,7 +2370,10 @@ fn run_hetero_sequence_benchmarks(
                 }
             }
 
-            let traj_centers: Vec<[i64; 5]> = traj.iter().map(|&d| b3.centers[d]).collect();
+            let mut dock_to_step: HashMap<usize, usize> = HashMap::with_capacity(seq_len);
+            for (step, &d) in traj.iter().enumerate() {
+                dock_to_step.insert(d, step);
+            }
             let mut cur_state_idx = 0usize;
             let mut seq_exact = true;
 
@@ -1914,20 +2389,26 @@ fn run_hetero_sequence_benchmarks(
                 );
                 let (q_noisy, _) = integer_hyperbolic_boost(&p_cur, &t_vec, 2, scale_s, noise_k);
 
-                // Pure-integer tropical hetero-associative snap + transition t -> t + 1
-                let (_, snapped_t, _) = tropical_recall_i64(&q_noisy, &traj_centers);
-                let next_t = if snapped_t + 1 < seq_len {
-                    snapped_t + 1
-                } else {
-                    snapped_t
+                // Snap noisy cue against ALL 8,857 B_3 stored patterns (not just the seq_len subset!)
+                let (_, snapped_dock, _) = tropical_recall_i64(&q_noisy, &b3.centers);
+                let next_t = match dock_to_step.get(&snapped_dock) {
+                    Some(&snapped_t) => {
+                        if snapped_t + 1 < seq_len {
+                            snapped_t + 1
+                        } else {
+                            snapped_t
+                        }
+                    }
+                    None => usize::MAX,
                 };
                 total_steps += 1;
                 if next_t == t + 1 {
                     correct_steps += 1;
+                    cur_state_idx = next_t;
                 } else {
                     seq_exact = false;
+                    break;
                 }
-                cur_state_idx = next_t;
             }
             if seq_exact {
                 exact_full += 1;
@@ -1946,15 +2427,25 @@ fn run_hetero_sequence_benchmarks(
         });
     }
 
-    // Shared-node branching junction experiment (8 pairs = 16 branches sharing interior junction p_J)
-    let junction_pairs = 8usize;
-    let mut order1_correct = 0usize;
-    let mut order2_correct = 0usize;
-    let mut min_ctx_gap = i64::MAX;
+    // Broadened shared-node branching junction experiment:
+    // 16 distinct junction docks spanning BOTH ∂B_1 (8 junctions) and ∂B_2 (8 junctions) = 32 branches.
+    // Order-1 baseline runs LIVE tropical_recall_i64 against ALL 8,857 B_3 patterns + order-1 map lookup.
+    // Order-2 context recall searches across ALL 32 stored context-pair entries simultaneously!
+    let mut junction_docks: Vec<usize> = Vec::with_capacity(16);
+    for d in 1..=8usize {
+        junction_docks.push(d); // 8 interior junctions on ∂B_1
+    }
+    let b2_start = 1 + b3.shell_counts[1];
+    let b2_len = b3.shell_counts[2];
+    for j in 0..8usize {
+        junction_docks.push(b2_start + (j * b2_len) / 8); // 8 interior junctions on ∂B_2
+    }
+    let junction_pairs = junction_docks.len();
+    let mut order1_next_map: HashMap<usize, usize> = HashMap::with_capacity(junction_pairs);
+    let mut all_ctx_keys: Vec<([i64; 5], [i64; 5], usize)> = Vec::with_capacity(junction_pairs * 2);
+    let mut branch_queries: Vec<(usize, usize, usize)> = Vec::with_capacity(junction_pairs * 2);
 
-    for pair_idx in 0..junction_pairs {
-        // Junction dock p_J on shell B_1 (docks 1..=8), which has 24 distinct Coxeter neighbors in B_0 U B_2!
-        let j_dock = 1 + pair_idx;
+    for &j_dock in &junction_docks {
         let wj = b3.words[j_dock];
         let mut raw = [0u8; 8];
         raw[..(wj.len as usize)].copy_from_slice(&wj.gens[..(wj.len as usize)]);
@@ -1974,56 +2465,66 @@ fn run_hetero_sequence_benchmarks(
         let b_prev = nbrs[2];
         let b_next = nbrs[3];
 
-        // Order-1 transition table keyed ONLY on p_J stores deterministic single target a_next (collision!)
-        let order1_out_for_j = a_next;
-        if order1_out_for_j == a_next {
+        // Order-1 deterministic successor map can store only one target per shared junction j_dock
+        order1_next_map.insert(j_dock, a_next);
+        all_ctx_keys.push((b3.centers[a_prev], b3.centers[j_dock], a_next));
+        all_ctx_keys.push((b3.centers[b_prev], b3.centers[j_dock], b_next));
+        branch_queries.push((a_prev, j_dock, a_next));
+        branch_queries.push((b_prev, j_dock, b_next));
+    }
+
+    let mut order1_correct = 0usize;
+    let mut order2_correct = 0usize;
+    let mut min_ctx_gap = i64::MAX;
+
+    for &(prev_dock, j_dock, expected_next) in &branch_queries {
+        let r1 = roots[rng.next_usize(24)];
+        let r2 = roots[rng.next_usize(24)];
+        let t1 = apply_word_i64(
+            &b3.words[prev_dock],
+            &[r1[0] as i64, r1[1] as i64, r1[2] as i64, r1[3] as i64, 0],
+            roots,
+        );
+        let t2 = apply_word_i64(
+            &b3.words[j_dock],
+            &[r2[0] as i64, r2[1] as i64, r2[2] as i64, r2[3] as i64, 0],
+            roots,
+        );
+        let (q_prev, _) =
+            integer_hyperbolic_boost(&b3.centers[prev_dock], &t1, 2, scale_s, noise_k);
+        let (q_cur, _) =
+            integer_hyperbolic_boost(&b3.centers[j_dock], &t2, 2, scale_s, noise_k);
+
+        // LIVE order-1 tropical recall on noisy q_cur against ALL 8,857 B_3 patterns
+        let (_, snapped_j, _) = tropical_recall_i64(&q_cur, &b3.centers);
+        if order1_next_map.get(&snapped_j) == Some(&expected_next) {
             order1_correct += 1;
         }
-        if order1_out_for_j == b_next {
-            order1_correct += 1;
+
+        // LIVE order-2 product-hyperboloid tropical recall against ALL 32 stored context entries
+        let mut best_e = i64::MAX;
+        let mut second_e = i64::MAX;
+        let mut best_next = usize::MAX;
+        for &(u, v, nxt) in &all_ctx_keys {
+            let e = -2 * mink_dot_i64(&q_prev, &u) - 2 * mink_dot_i64(&q_cur, &v);
+            if e < best_e {
+                second_e = best_e;
+                best_e = e;
+                best_next = nxt;
+            } else if e < second_e {
+                second_e = e;
+            }
         }
-
-        // Order-2 context-window pure-integer tropical table stores ((a_prev, j_dock) -> a_next) and ((b_prev, j_dock) -> b_next)
-        let ctx_keys = [
-            (b3.centers[a_prev], b3.centers[j_dock], a_next),
-            (b3.centers[b_prev], b3.centers[j_dock], b_next),
-        ];
-
-        for &(prev_dock, expected_next) in &[(a_prev, a_next), (b_prev, b_next)] {
-            let r1 = roots[rng.next_usize(24)];
-            let r2 = roots[rng.next_usize(24)];
-            let t1 = apply_word_i64(
-                &b3.words[prev_dock],
-                &[r1[0] as i64, r1[1] as i64, r1[2] as i64, r1[3] as i64, 0],
-                roots,
-            );
-            let t2 = apply_word_i64(
-                &b3.words[j_dock],
-                &[r2[0] as i64, r2[1] as i64, r2[2] as i64, r2[3] as i64, 0],
-                roots,
-            );
-            let (q_prev, _) =
-                integer_hyperbolic_boost(&b3.centers[prev_dock], &t1, 2, scale_s, noise_k);
-            let (q_cur, _) =
-                integer_hyperbolic_boost(&b3.centers[j_dock], &t2, 2, scale_s, noise_k);
-
-            // Additive pure-integer product-hyperboloid tropical energy
-            let e0 = -2 * mink_dot_i64(&q_prev, &ctx_keys[0].0)
-                - 2 * mink_dot_i64(&q_cur, &ctx_keys[0].1);
-            let e1 = -2 * mink_dot_i64(&q_prev, &ctx_keys[1].0)
-                - 2 * mink_dot_i64(&q_cur, &ctx_keys[1].1);
-            let pred_next = if e0 <= e1 { ctx_keys[0].2 } else { ctx_keys[1].2 };
-            let gap = (e0 - e1).abs();
-            if gap < min_ctx_gap {
-                min_ctx_gap = gap;
-            }
-            if pred_next == expected_next {
-                order2_correct += 1;
-            }
+        let gap = second_e - best_e;
+        if gap < min_ctx_gap {
+            min_ctx_gap = gap;
+        }
+        if best_next == expected_next {
+            order2_correct += 1;
         }
     }
 
-    let total_branches = junction_pairs * 2;
+    let total_branches = branch_queries.len();
     let ctx_report = ContextBranchReport {
         junction_pairs,
         total_branches,
@@ -2040,14 +2541,18 @@ fn run_hetero_sequence_benchmarks(
 }
 
 // =================================================================================================
-// 6. VALIDATED 2D-DISPATCHED WGSL SITDAC/ASC WAVE & TROPICAL-MIN PARITY
+// 6. VALIDATED 2D-DISPATCHED WGSL SITDAC/ASC WAVE & EMULATED-64-BIT TROPICAL-MIN PARITY
 // =================================================================================================
 
 struct WgslParityReport {
+    wgsl_validation_mode: &'static str,
     shader_bytes: usize,
     wgsl_syntax_checks_passed: bool,
     has_workgroup_size_64_1_1: bool,
     has_2d_dispatch_indexing: bool,
+    has_stride_x_bounds_guard: bool,
+    all_bindings_group0: bool,
+    has_emulated_i64_ops: bool,
     has_three_compute_entrypoints: bool,
     zero_float_ops_in_shader: bool,
     cmp_wave_docks_checked: usize,
@@ -2056,14 +2561,22 @@ struct WgslParityReport {
     cmp_wave_bit_mismatches: usize,
     cmp_wave_global_or_match: bool,
     cmp_wave_bnr_empty_match: bool,
-    tropical_patterns_checked: usize,
-    tropical_cues_checked: usize,
-    tropical_bit_mismatches: usize,
-    tropical_i32_overflows: usize,
+    tropical_scale_s_tested: i64,
+    tropical_patterns_checked_b3: usize,
+    tropical_cues_checked_b3: usize,
+    tropical_bit_mismatches_b3: usize,
+    tropical_patterns_checked_b4: usize,
+    tropical_bit_mismatches_b4: usize,
+    tropical_patterns_checked_b5: usize,
+    tropical_bit_mismatches_b5: usize,
+    tropical_b5_antipode_s48_exact: bool,
+    tropical_b5_antipode_s100_exact: bool,
+    tropical_b6_antipode_s100_exact: bool,
+    legacy_i32_b5_antipode_corrupted: bool,
+    tropical_i64_overflows: usize,
 }
 
-fn validate_wgsl_source(src: &str) -> (bool, bool, bool, bool, bool) {
-    // Strip // line comments before checking tokens and delimiters
+fn validate_wgsl_source(src: &str) -> (bool, bool, bool, bool, bool, bool, bool, bool) {
     let code: String = src
         .lines()
         .map(|l| match l.find("//") {
@@ -2073,7 +2586,6 @@ fn validate_wgsl_source(src: &str) -> (bool, bool, bool, bool, bool) {
         .collect::<Vec<&str>>()
         .join("\n");
 
-    // Check balanced {}, (), []
     let mut brace = 0i32;
     let mut paren = 0i32;
     let mut brack = 0i32;
@@ -2109,6 +2621,16 @@ fn validate_wgsl_source(src: &str) -> (bool, bool, bool, bool, bool) {
     let has_wg_64 = code.contains("@workgroup_size(64, 1, 1)");
     let has_2d = code.contains("gid.y * params.stride_x + gid.x")
         && code.contains("gid.y * tparams.stride_x + gid.x");
+    let has_stride_guard = code.contains("gid.x < params.stride_x")
+        && code.contains("gid.x < tparams.stride_x");
+    let all_group0 = !code.contains("@group(1)") && code.contains("@group(0) @binding(4)");
+    let has_emulated_i64 = code.contains("struct Int64")
+        && code.contains("fn i32_mul_i64")
+        && code.contains("fn i64_add")
+        && code.contains("fn i64_sub")
+        && code.contains("fn i64_shl1")
+        && code.contains("fn i64_neg")
+        && code.contains("fn i64_lt");
     let has_entries = code.contains("fn sitdac_cmp_wave")
         && code.contains("fn tropical_lorentz_score")
         && code.contains("fn tropical_reduce_workgroups")
@@ -2120,8 +2642,155 @@ fn validate_wgsl_source(src: &str) -> (bool, bool, bool, bool, bool) {
         && !code.contains("log(")
         && !code.contains("sqrt(");
 
-    let all_ok = balanced && has_wg_64 && has_2d && has_entries && zero_floats;
-    (all_ok, has_wg_64, has_2d, has_entries, zero_floats)
+    let all_ok = balanced
+        && has_wg_64
+        && has_2d
+        && has_stride_guard
+        && all_group0
+        && has_emulated_i64
+        && has_entries
+        && zero_floats;
+    (
+        all_ok,
+        has_wg_64,
+        has_2d,
+        has_stride_guard,
+        all_group0,
+        has_emulated_i64,
+        has_entries,
+        zero_floats,
+    )
+}
+
+/// Bit-exact Rust mirror of WGSL `struct Int64 { lo: u32, hi: i32 }` operations in `sitdac_wave.wgsl`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct WgslInt64 {
+    lo: u32,
+    hi: i32,
+}
+
+impl WgslInt64 {
+    const MAX: WgslInt64 = WgslInt64 {
+        lo: u32::MAX,
+        hi: i32::MAX,
+    };
+
+    #[inline]
+    fn to_i64(self) -> i64 {
+        ((self.hi as i64) << 32) | (self.lo as i64)
+    }
+
+    #[inline]
+    fn add(a: Self, b: Self) -> Self {
+        let lo = a.lo.wrapping_add(b.lo);
+        let carry = if lo < a.lo { 1u32 } else { 0u32 };
+        let hi_u = (a.hi as u32)
+            .wrapping_add(b.hi as u32)
+            .wrapping_add(carry);
+        Self {
+            lo,
+            hi: hi_u as i32,
+        }
+    }
+
+    #[inline]
+    fn neg(a: Self) -> Self {
+        let inv_lo = !a.lo;
+        let inv_hi = !(a.hi as u32);
+        let lo = inv_lo.wrapping_add(1u32);
+        let carry = if lo == 0u32 { 1u32 } else { 0u32 };
+        let hi_u = inv_hi.wrapping_add(carry);
+        Self {
+            lo,
+            hi: hi_u as i32,
+        }
+    }
+
+    #[inline]
+    fn sub(a: Self, b: Self) -> Self {
+        Self::add(a, Self::neg(b))
+    }
+
+    #[inline]
+    fn shl1(a: Self) -> Self {
+        let carry = a.lo >> 31;
+        let lo = a.lo << 1;
+        let hi_u = ((a.hi as u32) << 1) | carry;
+        Self {
+            lo,
+            hi: hi_u as i32,
+        }
+    }
+
+    #[inline]
+    fn u32_mul_u64(a: u32, b: u32) -> Self {
+        let a_lo = a & 65535u32;
+        let a_hi = a >> 16;
+        let b_lo = b & 65535u32;
+        let b_hi = b >> 16;
+        let p00 = a_lo.wrapping_mul(b_lo);
+        let p01 = a_lo.wrapping_mul(b_hi);
+        let p10 = a_hi.wrapping_mul(b_lo);
+        let p11 = a_hi.wrapping_mul(b_hi);
+        let mid1 = (p00 >> 16)
+            .wrapping_add(p01 & 65535u32)
+            .wrapping_add(p10 & 65535u32);
+        let lo = (p00 & 65535u32) | ((mid1 & 65535u32) << 16);
+        let hi_u = p11
+            .wrapping_add(p01 >> 16)
+            .wrapping_add(p10 >> 16)
+            .wrapping_add(mid1 >> 16);
+        Self {
+            lo,
+            hi: hi_u as i32,
+        }
+    }
+
+    #[inline]
+    fn i32_mul_i64(a: i32, b: i32) -> Self {
+        let neg_a = a < 0;
+        let neg_b = b < 0;
+        let ua = if neg_a {
+            (!(a as u32)).wrapping_add(1u32)
+        } else {
+            a as u32
+        };
+        let ub = if neg_b {
+            (!(b as u32)).wrapping_add(1u32)
+        } else {
+            b as u32
+        };
+        let prod = Self::u32_mul_u64(ua, ub);
+        if neg_a != neg_b {
+            Self::neg(prod)
+        } else {
+            prod
+        }
+    }
+
+    #[inline]
+    fn lt(a: Self, b: Self) -> bool {
+        (a.hi < b.hi) || (a.hi == b.hi && a.lo < b.lo)
+    }
+}
+
+/// Exact i128 reference tropical recall for verifying 64-bit WGSL parity without overflow.
+fn tropical_recall_i128(q: &[i64; 5], patterns: &[[i64; 5]]) -> (i128, usize) {
+    let mut best_e = i128::MAX;
+    let mut best_idx = 0usize;
+    for (idx, p) in patterns.iter().enumerate() {
+        let dot: i128 = (q[0] as i128) * (p[0] as i128)
+            + (q[1] as i128) * (p[1] as i128)
+            + (q[2] as i128) * (p[2] as i128)
+            + (q[3] as i128) * (p[3] as i128)
+            - (q[4] as i128) * (p[4] as i128);
+        let e = -2i128 * dot;
+        if e < best_e {
+            best_e = e;
+            best_idx = idx;
+        }
+    }
+    (best_e, best_idx)
 }
 
 #[derive(Clone, Copy)]
@@ -2151,9 +2820,10 @@ fn sim_wgsl_sitdac_cmp_wave(
             for lx in 0..64u32 {
                 let gx = wx * 64 + lx;
                 let gy = wy;
+                let in_bounds = gx < stride_x;
                 let dock_id = gy * stride_x + gx;
                 let mut matched = 0u32;
-                if dock_id < n_docks {
+                if in_bounds && dock_id < n_docks {
                     let d = docks[dock_id as usize];
                     if (d.busy_and_scope & 3u32) == 3u32 {
                         let attr_val = (d.bank2_packed >> 4) & 255;
@@ -2185,49 +2855,54 @@ fn sim_wgsl_sitdac_cmp_wave(
     (responders, global_some_or, wg_x, wg_y)
 }
 
-/// Exact bit-for-bit CPU execution of 2-pass WGSL `tropical_lorentz_score` + `tropical_reduce_workgroups`
-/// using exact signed 32-bit checked integer arithmetic.
-fn sim_wgsl_tropical_2d(
+/// Exact bit-for-bit CPU mirror of 2-pass WGSL `tropical_lorentz_score` + `tropical_reduce_workgroups`
+/// executing the exact emulated dual-word `Int64 { lo: u32, hi: i32 }` arithmetic from `sitdac_wave.wgsl`.
+fn sim_wgsl_tropical_2d_i64(
     q: &[i32; 5],
     patterns: &[[i32; 5]],
     stride_x: u32,
-) -> (i32, u32, usize) {
+) -> (i64, u32, usize) {
     let n_patterns = patterns.len() as u32;
     assert_eq!(stride_x % 64, 0);
     let wg_x = stride_x / 64;
     let wg_y = n_patterns.div_ceil(stride_x);
     let n_wg = (wg_x * wg_y) as usize;
-    let mut wg_mins = vec![(i32::MAX, u32::MAX); n_wg];
+    let mut wg_mins = vec![(WgslInt64::MAX, u32::MAX); n_wg];
     let mut overflows = 0usize;
 
-    let is_better = |ec: i32, ic: u32, eb: i32, ib: u32| -> bool {
-        ec < eb || (ec == eb && ic < ib)
+    let is_better = |ec: WgslInt64, ic: u32, eb: WgslInt64, ib: u32| -> bool {
+        WgslInt64::lt(ec, eb) || (ec == eb && ic < ib)
     };
 
     for wy in 0..wg_y {
         for wx in 0..wg_x {
-            let mut wg_e = [i32::MAX; 64];
+            let mut wg_e = [WgslInt64::MAX; 64];
             let mut wg_idx = [u32::MAX; 64];
             for lx in 0..64u32 {
-                let idx = wy * stride_x + (wx * 64 + lx);
-                if idx < n_patterns {
+                let gx = wx * 64 + lx;
+                let in_bounds = gx < stride_x;
+                let idx = wy * stride_x + gx;
+                if in_bounds && idx < n_patterns {
                     let p = patterns[idx as usize];
-                    let checked_dot = q[0]
-                        .checked_mul(p[0])
-                        .and_then(|s| s.checked_add(q[1].checked_mul(p[1])?))
-                        .and_then(|s| s.checked_add(q[2].checked_mul(p[2])?))
-                        .and_then(|s| s.checked_add(q[3].checked_mul(p[3])?))
-                        .and_then(|s| s.checked_sub(q[4].checked_mul(p[4])?))
-                        .and_then(|b| (-2i32).checked_mul(b));
-                    match checked_dot {
-                        Some(e) => {
-                            wg_e[lx as usize] = e;
-                            wg_idx[lx as usize] = idx;
-                        }
-                        None => {
-                            overflows += 1;
-                        }
+                    let mut dot_b = WgslInt64::i32_mul_i64(q[0], p[0]);
+                    dot_b = WgslInt64::add(dot_b, WgslInt64::i32_mul_i64(q[1], p[1]));
+                    dot_b = WgslInt64::add(dot_b, WgslInt64::i32_mul_i64(q[2], p[2]));
+                    dot_b = WgslInt64::add(dot_b, WgslInt64::i32_mul_i64(q[3], p[3]));
+                    dot_b = WgslInt64::sub(dot_b, WgslInt64::i32_mul_i64(q[4], p[4]));
+                    let lane_e = WgslInt64::neg(WgslInt64::shl1(dot_b));
+
+                    // Cross-check against exact i128 to catch any i64 overflow!
+                    let exact_128: i128 = -2i128
+                        * ((q[0] as i128) * (p[0] as i128)
+                            + (q[1] as i128) * (p[1] as i128)
+                            + (q[2] as i128) * (p[2] as i128)
+                            + (q[3] as i128) * (p[3] as i128)
+                            - (q[4] as i128) * (p[4] as i128));
+                    if (lane_e.to_i64() as i128) != exact_128 {
+                        overflows += 1;
                     }
+                    wg_e[lx as usize] = lane_e;
+                    wg_idx[lx as usize] = idx;
                 }
             }
             let mut stride = 32usize;
@@ -2246,10 +2921,10 @@ fn sim_wgsl_tropical_2d(
     }
 
     // Pass 2: tropical_reduce_workgroups (@workgroup_size(64, 1, 1))
-    let mut wg_e = [i32::MAX; 64];
+    let mut wg_e = [WgslInt64::MAX; 64];
     let mut wg_idx = [u32::MAX; 64];
     for lx in 0..64usize {
-        let mut best_e = i32::MAX;
+        let mut best_e = WgslInt64::MAX;
         let mut best_i = u32::MAX;
         let mut i = lx;
         while i < n_wg {
@@ -2273,16 +2948,39 @@ fn sim_wgsl_tropical_2d(
         }
         stride >>= 1;
     }
-    (wg_e[0], wg_idx[0], overflows)
+    (wg_e[0].to_i64(), wg_idx[0], overflows)
+}
+
+/// Legacy wrapping 32-bit i32 dot product used strictly as a regression negative control
+/// to confirm that naive i32 wraps and corrupts argmin on B_5 antipodes while Int64 passes.
+fn legacy_wrapping_i32_tropical_score(q: &[i32; 5], p: &[i32; 5]) -> i32 {
+    let dot = q[0]
+        .wrapping_mul(p[0])
+        .wrapping_add(q[1].wrapping_mul(p[1]))
+        .wrapping_add(q[2].wrapping_mul(p[2]))
+        .wrapping_add(q[3].wrapping_mul(p[3]))
+        .wrapping_sub(q[4].wrapping_mul(p[4]));
+    (-2i32).wrapping_mul(dot)
 }
 
 fn run_wgsl_parity_audit(
     b4_docks: &[ChainedDock],
     b3: &CoxeterBall,
+    b4: &CoxeterBall,
+    b5_sample_centers: &[[i64; 5]],
     roots: &[[i32; 4]; 24],
     tropical_cues: usize,
 ) -> WgslParityReport {
-    let (all_ok, has_wg64, has_2d, has_entries, zero_floats) = validate_wgsl_source(WGSL_SOURCE);
+    let (
+        all_ok,
+        has_wg64,
+        has_2d,
+        has_stride_guard,
+        all_group0,
+        has_emulated_i64,
+        has_entries,
+        zero_floats,
+    ) = validate_wgsl_source(WGSL_SOURCE);
 
     // Pack all 162,049 B_4 docks into WGSL storage layout
     let wgsl_docks: Vec<WgslDockWord> = b4_docks
@@ -2299,7 +2997,7 @@ fn run_wgsl_parity_audit(
         })
         .collect();
 
-    let stride_x = 1024u32; // 16 workgroups per row -> (16, 159) 2D grid covering 162,049 docks!
+    let stride_x = 1024u32;
     let clause = ChainedClause::from_obj(false, 0, CMP_EQ, 2, CMP_GE, 70);
     let mut cpu_resp_ids = Vec::new();
     let cpu_some = eval_chained_wave(b4_docks, clause, &mut cpu_resp_ids);
@@ -2317,24 +3015,22 @@ fn run_wgsl_parity_audit(
     }
     let global_or_match = (gpu_some != 0) == cpu_some;
 
-    // Empty BNR check (value >= 700 -> global_some_or == 0)
     let bnr_clause = ChainedClause::from_obj(false, 0, CMP_EQ, 2, CMP_GE, 700);
     let (bnr_bits, bnr_or, _, _) = sim_wgsl_sitdac_cmp_wave(&wgsl_docks, stride_x, bnr_clause);
     let bnr_empty_match = bnr_or == 0 && bnr_bits.iter().all(|&b| b == 0);
 
-    // Tropical Lorentz i32 WGSL vs i64 Rust CPU parity across all 8,857 B_3 patterns
-    let pats_i32: Vec<[i32; 5]> = b3
+    // 1. Full B_3 (8,857 patterns) at FULL S = 100, k = 20 (NO shrinking S to 16!)
+    let s_full: i64 = 100;
+    let k_full: i64 = 20;
+    let pats_b3_i32: Vec<[i32; 5]> = b3
         .centers
         .iter()
         .map(|c| [c[0] as i32, c[1] as i32, c[2] as i32, c[3] as i32, c[4] as i32])
         .collect();
 
-    let mut trop_mismatches = 0usize;
+    let mut trop_mismatches_b3 = 0usize;
     let mut trop_overflows = 0usize;
     let mut rng = SplitMix64::new(0x5747_534c_5452_4f50);
-    let s_wgsl: i64 = 16; // Safe i32 headroom (>200x margin on B_3!)
-    let k_wgsl: i64 = 4; // 4/16 = 0.25 < 1 - 1/sqrt(2) = 0.2929 (inside Voronoi basin)
-
     for c_idx in 0..tropical_cues {
         let target_idx = (c_idx * b3.centers.len()) / tropical_cues;
         let r = roots[rng.next_usize(24)];
@@ -2343,27 +3039,153 @@ fn run_wgsl_parity_audit(
             &[r[0] as i64, r[1] as i64, r[2] as i64, r[3] as i64, 0],
             roots,
         );
-        let (q64, _) = integer_hyperbolic_boost(&b3.centers[target_idx], &t_vec, 2, s_wgsl, k_wgsl);
+        let (q64, _) = integer_hyperbolic_boost(&b3.centers[target_idx], &t_vec, 2, s_full, k_full);
         let q32 = [
-            q64[0] as i32,
-            q64[1] as i32,
-            q64[2] as i32,
-            q64[3] as i32,
-            q64[4] as i32,
+            i32::try_from(q64[0]).expect("q0 fits i32"),
+            i32::try_from(q64[1]).expect("q1 fits i32"),
+            i32::try_from(q64[2]).expect("q2 fits i32"),
+            i32::try_from(q64[3]).expect("q3 fits i32"),
+            i32::try_from(q64[4]).expect("q4 fits i32"),
         ];
-        let (cpu_e, cpu_idx, _) = tropical_recall_i64(&q64, &b3.centers);
-        let (gpu_e, gpu_idx, ovf) = sim_wgsl_tropical_2d(&q32, &pats_i32, stride_x);
+        let (cpu_e, cpu_idx) = tropical_recall_i128(&q64, &b3.centers);
+        let (gpu_e, gpu_idx, ovf) = sim_wgsl_tropical_2d_i64(&q32, &pats_b3_i32, stride_x);
         trop_overflows += ovf;
-        if (gpu_e as i64) != cpu_e || (gpu_idx as usize) != cpu_idx {
-            trop_mismatches += 1;
+        if (gpu_e as i128) != cpu_e || (gpu_idx as usize) != cpu_idx {
+            trop_mismatches_b3 += 1;
         }
     }
 
+    // 2. B_4 extreme + strided sample (up to 2,048 patterns, always including max |p_4|=577 antipodes) at S = 100
+    let mut b4_pats_64: Vec<[i64; 5]> = Vec::new();
+    let b4_step = (b4.centers.len() / 2046).max(1);
+    for idx in (0..b4.centers.len()).step_by(b4_step).take(2046) {
+        b4_pats_64.push(b4.centers[idx]);
+    }
+    b4_pats_64.push([408, 408, 0, 0, 577]);
+    b4_pats_64.push([-408, -408, 0, 0, 577]);
+    let b4_pats_32: Vec<[i32; 5]> = b4_pats_64
+        .iter()
+        .map(|c| [c[0] as i32, c[1] as i32, c[2] as i32, c[3] as i32, c[4] as i32])
+        .collect();
+    let mut trop_mismatches_b4 = 0usize;
+    let b4_probe_count = 16usize.min(b4_pats_64.len());
+    for i in 0..b4_probe_count {
+        let idx = if i == b4_probe_count - 1 {
+            b4_pats_64.len() - 2 // extreme (408, 408, 0, 0, 577)
+        } else {
+            (i * b4_pats_64.len()) / b4_probe_count
+        };
+        let p = b4_pats_64[idx];
+        let q64 = [s_full * p[0], s_full * p[1], s_full * p[2], s_full * p[3], s_full * p[4]];
+        let q32 = [q64[0] as i32, q64[1] as i32, q64[2] as i32, q64[3] as i32, q64[4] as i32];
+        let (cpu_e, cpu_idx) = tropical_recall_i128(&q64, &b4_pats_64);
+        let (gpu_e, gpu_idx, ovf) = sim_wgsl_tropical_2d_i64(&q32, &b4_pats_32, stride_x);
+        trop_overflows += ovf;
+        if (gpu_e as i128) != cpu_e || (gpu_idx as usize) != cpu_idx {
+            trop_mismatches_b4 += 1;
+        }
+    }
+
+    // 3. Real B_5 sample (up to 4,096 patterns + exact depth-5 antipodes p=(2378,2378,0,0,3363) & p'=(-2378,-2378,0,0,3363))
+    let b5_p_ext: [i64; 5] = [2378, 2378, 0, 0, 3363];
+    let b5_p_anti: [i64; 5] = [-2378, -2378, 0, 0, 3363];
+    debug_assert_eq!(mink_dot_i64(&b5_p_ext, &b5_p_ext), -1);
+    debug_assert_eq!(mink_dot_i64(&b5_p_anti, &b5_p_anti), -1);
+
+    let mut b5_pats_64: Vec<[i64; 5]> = Vec::new();
+    let b5_step = (b5_sample_centers.len() / 4094).max(1);
+    for c in b5_sample_centers.iter().step_by(b5_step).take(4094) {
+        if *c != b5_p_ext && *c != b5_p_anti {
+            b5_pats_64.push(*c);
+        }
+    }
+    let ext_idx_b5 = b5_pats_64.len();
+    b5_pats_64.push(b5_p_ext);
+    b5_pats_64.push(b5_p_anti);
+    let b5_pats_32: Vec<[i32; 5]> = b5_pats_64
+        .iter()
+        .map(|c| [c[0] as i32, c[1] as i32, c[2] as i32, c[3] as i32, c[4] as i32])
+        .collect();
+
+    let mut trop_mismatches_b5 = 0usize;
+    let b5_probe_count = 16usize.min(b5_pats_64.len());
+    for i in 0..b5_probe_count {
+        let idx = (i * b5_pats_64.len()) / b5_probe_count;
+        let p = b5_pats_64[idx];
+        let q64 = [s_full * p[0], s_full * p[1], s_full * p[2], s_full * p[3], s_full * p[4]];
+        let q32 = [q64[0] as i32, q64[1] as i32, q64[2] as i32, q64[3] as i32, q64[4] as i32];
+        let (cpu_e, cpu_idx) = tropical_recall_i128(&q64, &b5_pats_64);
+        let (gpu_e, gpu_idx, ovf) = sim_wgsl_tropical_2d_i64(&q32, &b5_pats_32, stride_x);
+        trop_overflows += ovf;
+        if (gpu_e as i128) != cpu_e || (gpu_idx as usize) != cpu_idx {
+            trop_mismatches_b5 += 1;
+        }
+    }
+
+    // Dedicated B_5 antipodal overflow regression check at S = 48 and S = 100
+    let q_b5_s48_64 = [48 * b5_p_ext[0], 48 * b5_p_ext[1], 0, 0, 48 * b5_p_ext[4]];
+    let q_b5_s48_32 = [
+        q_b5_s48_64[0] as i32,
+        q_b5_s48_64[1] as i32,
+        0,
+        0,
+        q_b5_s48_64[4] as i32,
+    ];
+    let (cpu_e48, cpu_i48) = tropical_recall_i128(&q_b5_s48_64, &b5_pats_64);
+    let (gpu_e48, gpu_i48, ovf48) = sim_wgsl_tropical_2d_i64(&q_b5_s48_32, &b5_pats_32, stride_x);
+    trop_overflows += ovf48;
+    let b5_s48_exact = (gpu_e48 as i128) == cpu_e48 && (gpu_i48 as usize) == cpu_i48 && cpu_i48 == ext_idx_b5;
+
+    let q_b5_s100_64 = [100 * b5_p_ext[0], 100 * b5_p_ext[1], 0, 0, 100 * b5_p_ext[4]];
+    let q_b5_s100_32 = [
+        q_b5_s100_64[0] as i32,
+        q_b5_s100_64[1] as i32,
+        0,
+        0,
+        q_b5_s100_64[4] as i32,
+    ];
+    let (cpu_e100, cpu_i100) = tropical_recall_i128(&q_b5_s100_64, &b5_pats_64);
+    let (gpu_e100, gpu_i100, ovf100) = sim_wgsl_tropical_2d_i64(&q_b5_s100_32, &b5_pats_32, stride_x);
+    trop_overflows += ovf100;
+    let b5_s100_exact =
+        (gpu_e100 as i128) == cpu_e100 && (gpu_i100 as usize) == cpu_i100 && cpu_i100 == ext_idx_b5;
+
+    // Verify legacy 32-bit i32 indeed corrupts B_5 antipode at S = 48 (antipode beats exact target!)
+    let leg_self = legacy_wrapping_i32_tropical_score(
+        &q_b5_s48_32,
+        &[b5_p_ext[0] as i32, b5_p_ext[1] as i32, 0, 0, b5_p_ext[4] as i32],
+    );
+    let leg_anti = legacy_wrapping_i32_tropical_score(
+        &q_b5_s48_32,
+        &[b5_p_anti[0] as i32, b5_p_anti[1] as i32, 0, 0, b5_p_anti[4] as i32],
+    );
+    let legacy_i32_b5_corrupted = leg_anti < leg_self;
+
+    // 4. Extreme B_6 antipodal probe at S = 100: p=(13860,13860,0,0,19601) vs antipode
+    let b6_ext: [i64; 5] = [13860, 13860, 0, 0, 19601];
+    let b6_anti: [i64; 5] = [-13860, -13860, 0, 0, 19601];
+    debug_assert_eq!(mink_dot_i64(&b6_ext, &b6_ext), -1);
+    let b6_pats_64 = vec![b6_ext, b6_anti, [0, 0, 0, 0, 1]];
+    let b6_pats_32: Vec<[i32; 5]> = b6_pats_64
+        .iter()
+        .map(|c| [c[0] as i32, c[1] as i32, c[2] as i32, c[3] as i32, c[4] as i32])
+        .collect();
+    let q_b6_64 = [100 * b6_ext[0], 100 * b6_ext[1], 0, 0, 100 * b6_ext[4]];
+    let q_b6_32 = [q_b6_64[0] as i32, q_b6_64[1] as i32, 0, 0, q_b6_64[4] as i32];
+    let (cpu_b6_e, cpu_b6_i) = tropical_recall_i128(&q_b6_64, &b6_pats_64);
+    let (gpu_b6_e, gpu_b6_i, ovf_b6) = sim_wgsl_tropical_2d_i64(&q_b6_32, &b6_pats_32, 64);
+    trop_overflows += ovf_b6;
+    let b6_s100_exact = (gpu_b6_e as i128) == cpu_b6_e && (gpu_b6_i as usize) == cpu_b6_i && cpu_b6_i == 0;
+
     WgslParityReport {
+        wgsl_validation_mode: "static_structural_and_cpu_mirror_no_gpu_compiler",
         shader_bytes: WGSL_SOURCE.len(),
         wgsl_syntax_checks_passed: all_ok,
         has_workgroup_size_64_1_1: has_wg64,
         has_2d_dispatch_indexing: has_2d,
+        has_stride_x_bounds_guard: has_stride_guard,
+        all_bindings_group0: all_group0,
+        has_emulated_i64_ops: has_emulated_i64,
         has_three_compute_entrypoints: has_entries,
         zero_float_ops_in_shader: zero_floats,
         cmp_wave_docks_checked: b4_docks.len(),
@@ -2372,10 +3194,19 @@ fn run_wgsl_parity_audit(
         cmp_wave_bit_mismatches: cmp_mismatches,
         cmp_wave_global_or_match: global_or_match,
         cmp_wave_bnr_empty_match: bnr_empty_match,
-        tropical_patterns_checked: b3.centers.len(),
-        tropical_cues_checked: tropical_cues,
-        tropical_bit_mismatches: trop_mismatches,
-        tropical_i32_overflows: trop_overflows,
+        tropical_scale_s_tested: s_full,
+        tropical_patterns_checked_b3: b3.centers.len(),
+        tropical_cues_checked_b3: tropical_cues,
+        tropical_bit_mismatches_b3: trop_mismatches_b3,
+        tropical_patterns_checked_b4: b4_pats_64.len(),
+        tropical_bit_mismatches_b4: trop_mismatches_b4,
+        tropical_patterns_checked_b5: b5_pats_64.len(),
+        tropical_bit_mismatches_b5: trop_mismatches_b5,
+        tropical_b5_antipode_s48_exact: b5_s48_exact,
+        tropical_b5_antipode_s100_exact: b5_s100_exact,
+        tropical_b6_antipode_s100_exact: b6_s100_exact,
+        legacy_i32_b5_antipode_corrupted: legacy_i32_b5_corrupted,
+        tropical_i64_overflows: trop_overflows,
     }
 }
 
@@ -2411,10 +3242,15 @@ fn format_join_json(j: &ChainedJoinBench, indent: &str) -> String {
          {indent}  \"responder_unwind_exact\": {},\n\
          {indent}  \"bnr_fail_branch_actions\": {},\n\
          {indent}  \"wave_count\": {},\n\
+         {indent}  \"tree_routed_over_cf_words\": {},\n\
+         {indent}  \"cf_tree_nodes\": {},\n\
+         {indent}  \"max_live_broadcast_depth\": {},\n\
+         {indent}  \"total_cf_tree_edges_traversed\": {},\n\
          {indent}  \"hyp_join_hops\": {},\n\
          {indent}  \"flat_2d_join_hops\": {},\n\
          {indent}  \"flat_3d_join_hops\": {},\n\
-         {indent}  \"flat_4d_d4_join_hops\": {}\n\
+         {indent}  \"flat_4d_d4_join_hops\": {},\n\
+         {indent}  \"hop_comparison_note\": \"hyp_join_hops measured live from Cartier-Foata prefix-tree broadcast/reduce traversal; flat_*_join_hops are analytical lattice diameter bounds\"\n\
          {indent}}}",
         j.n_docks,
         j.occupied_docks,
@@ -2431,6 +3267,10 @@ fn format_join_json(j: &ChainedJoinBench, indent: &str) -> String {
         j.responder_unwind_exact,
         j.bnr_fail_branch_actions,
         j.wave_count,
+        j.tree_routed_over_cf_words,
+        j.cf_tree_nodes,
+        j.max_live_broadcast_depth,
+        j.total_cf_tree_edges_traversed,
         j.hyp_join_hops,
         j.flat_2d_join_hops,
         j.flat_3d_join_hops,
@@ -2456,22 +3296,23 @@ fn main() {
     assert!(b3.all_on_hyperboloid && b3.all_centers_unique && b3.all_even_odd_parity);
     assert!(b4.all_on_hyperboloid && b4.all_centers_unique && b4.all_even_odd_parity);
 
-    let (sparse_b5_target, phase_cues_b2, phase_cues_b3, wgsl_cues) = match cfg.mode {
-        RunMode::Smoke => (6_000usize, 24usize, 16usize, 16usize),
-        RunMode::Full => (50_000usize, 64usize, 48usize, 64usize),
+    let (sparse_b5_target, phase_cues_b2, phase_cues_b3, wgsl_cues, baseline_cues) = match cfg.mode {
+        RunMode::Smoke => (6_000usize, 24usize, 16usize, 16usize, 24usize),
+        RunMode::Full => (50_000usize, 64usize, 48usize, 64usize, 48usize),
     };
 
     // Part A: Full B_4 100% chained occupancy, 1-hop Cartier-Foata chains, and Sparse B_5
     let (b4_join, b4_docks) = run_full_b4_chained_join_benchmark(
-        b4.words.len(),
+        &b4.words,
         4,
         b4.words.len() as u64,
         0x4234_4a4f_494e_0004,
     );
     let facet_chains = run_facet_linked_chain_benchmark(&b4, &adj24);
-    let sparse_b5 = run_sparse_b5_benchmark(&b4, &roots, &adj24, sparse_b5_target);
+    let (sparse_b5, _b5_words, b5_centers) =
+        run_sparse_b5_benchmark(&b4, &roots, &adj24, sparse_b5_target);
 
-    // Part B: Pure-integer discrete tropical O^+(4,1; Z) memory, capacity, phase curve, & two-layer controls
+    // Part B: Pure-integer discrete tropical O^+(4,1; Z) memory, capacity + bit-width, phase curve, & fair baselines
     let voronoi_audits = vec![
         audit_voronoi_separation(&b1, 25),
         audit_voronoi_separation(&b2, 481),
@@ -2481,31 +3322,70 @@ fn main() {
     let phase_b2 = run_tropical_phase_curve(&b2, &roots, phase_cues_b2);
     let phase_b3 = run_tropical_phase_curve(&b3, &roots, phase_cues_b3);
 
+    // Exact maximum |p_4| per Coxeter radius R = 1..5 (verified directly from balls and Pell recurrence 3, 17, 99, 577, 3363)
+    let hyp_max_p4_by_r: [u64; 6] = [
+        1,
+        b1.centers.iter().map(|c| c[4] as u64).max().unwrap_or(1),
+        b2.centers.iter().map(|c| c[4] as u64).max().unwrap_or(1),
+        b3.centers.iter().map(|c| c[4] as u64).max().unwrap_or(1),
+        b4.centers.iter().map(|c| c[4] as u64).max().unwrap_or(1),
+        3363u64.max(b5_centers.iter().map(|c| c[4] as u64).max().unwrap_or(1)),
+    ];
     let shells = exact_ball_shells_3434(5);
     let mut cum = 0u64;
     let mut capacity_rows = Vec::new();
     for r in 0..=5 {
         cum += shells[r];
         if r >= 1 {
-            let flat_c = count_flat_d4_euclidean_ball(r as i64);
+            let flat_pts_r = build_flat_d4_euclidean_ball(r as i64);
+            let flat_c = flat_pts_r.len() as u64;
+            assert_eq!(flat_c, count_flat_d4_euclidean_ball(r as i64));
+            let flat_max_coord = flat_pts_r
+                .iter()
+                .flat_map(|p| p.iter().map(|&v| v.unsigned_abs()))
+                .max()
+                .unwrap_or(1);
+            let hyp_max_p4 = hyp_max_p4_by_r[r];
+            let hyp_bits = signed_bits_for_mag(hyp_max_p4);
+            let flat_bits = signed_bits_for_mag(flat_max_coord);
+            let hyp_5vec_bits = 5 * hyp_bits;
+            let flat_4vec_bits = 4 * flat_bits;
+            // Lower bound on flat D_4 integer points fitting inside [-2^(hyp_bits-1), 2^(hyp_bits-1)-1]^4:
+            // half of all 4-tuples have even coordinate sum -> (2^hyp_bits)^4 / 2 = 2^(4*hyp_bits - 1)
+            let eq_shift = (4 * hyp_bits - 1).min(63);
+            let flat_eq_bw_lb = 1u64 << eq_shift;
             capacity_rows.push(CapacityComparisonRow {
                 radius: r,
                 hyp_patterns: cum,
                 flat_d4_patterns: flat_c,
                 capacity_ratio_hyp_over_d4: (cum as f64) / (flat_c as f64),
+                hyp_max_time_coord: hyp_max_p4,
+                hyp_signed_bits_per_coord: hyp_bits,
+                hyp_bits_per_5vec: hyp_5vec_bits,
+                flat_d4_max_coord: flat_max_coord,
+                flat_d4_signed_bits_per_coord: flat_bits,
+                flat_d4_bits_per_4vec: flat_4vec_bits,
+                bit_width_ratio_hyp_over_d4: (hyp_5vec_bits as f64) / (flat_4vec_bits as f64),
+                flat_d4_equal_bitwidth_capacity_lb: flat_eq_bw_lb,
             });
         }
     }
 
     let hopfield_ctrl = run_classical_hopfield_negative_control();
+    let (modern_hopfield_b2, exact_1nn_b2) =
+        run_modern_hopfield_and_1nn_baselines(&b2, &roots, baseline_cues);
+    let (modern_hopfield_b3, exact_1nn_b3) =
+        run_modern_hopfield_and_1nn_baselines(&b3, &roots, baseline_cues.min(32));
+    let unstored_b2 = run_unstored_probe_rejection_test(&b2, &b3, 256);
+    let unstored_b3 = run_unstored_probe_rejection_test(&b3, &b4, 256);
     let bennett_cam = run_bennett_chained_cam(b3.words.len());
     let unitary_ctrl = run_unitary_zero_attractor_control(&b1, &adj24, &antipode24);
 
     // Part C: Hetero-associative temporal sequence recall & 2-step context branch disambiguation
     let (seq_rows, ctx_report) = run_hetero_sequence_benchmarks(&b3, &roots, &adj24);
 
-    // Part D: Validated 2D-dispatched WGSL SITDAC/ASC parallel wave shader parity
-    let wgsl_report = run_wgsl_parity_audit(&b4_docks, &b3, &roots, wgsl_cues);
+    // Part D: Validated 2D-dispatched WGSL SITDAC/ASC parallel wave & emulated Int64 parity
+    let wgsl_report = run_wgsl_parity_audit(&b4_docks, &b3, &b4, &b5_centers, &roots, wgsl_cues);
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
@@ -2547,12 +3427,13 @@ fn main() {
                      \"cues_tested\": {},\n\
                      \"hyp_facet_recall_acc\": {},\n\
                      \"hyp_generic_recall_acc\": {},\n\
-                     \"hyp_spurious_states\": {},\n\
+                     \"hyp_fixed_point_violations\": {},\n\
+                     \"hyp_tie_boundary_hits\": {},\n\
                      \"hyp_monotone_lyapunov_all\": {},\n\
                      \"hyp_mean_energy_drop\": {},\n\
                      \"hyp_mean_voronoi_margin\": {},\n\
                      \"flat_d4_recall_acc\": {},\n\
-                     \"flat_d4_spurious_states\": {}\n\
+                     \"flat_d4_tie_boundary_hits\": {}\n\
                      }}",
                     r.noise_k,
                     r.scale_s,
@@ -2561,12 +3442,13 @@ fn main() {
                     r.cues_tested,
                     fmt_f64(r.hyp_facet_recall_acc),
                     fmt_f64(r.hyp_generic_recall_acc),
-                    r.hyp_spurious_states,
+                    r.hyp_fixed_point_violations,
+                    r.hyp_tie_boundary_hits,
                     r.hyp_monotone_lyapunov_all,
                     fmt_f64(r.hyp_mean_energy_drop),
                     fmt_f64(r.hyp_mean_voronoi_margin),
                     fmt_f64(r.flat_d4_recall_acc),
-                    r.flat_d4_spurious_states
+                    r.flat_d4_tie_boundary_hits
                 )
             })
             .collect::<Vec<String>>()
@@ -2581,15 +3463,126 @@ fn main() {
                  \"radius\": {},\n\
                  \"hyp_patterns\": {},\n\
                  \"flat_d4_patterns\": {},\n\
-                 \"capacity_ratio_hyp_over_d4\": {}\n\
+                 \"capacity_ratio_hyp_over_d4\": {},\n\
+                 \"hyp_max_time_coord\": {},\n\
+                 \"hyp_signed_bits_per_coord\": {},\n\
+                 \"hyp_bits_per_5vec\": {},\n\
+                 \"flat_d4_max_coord\": {},\n\
+                 \"flat_d4_signed_bits_per_coord\": {},\n\
+                 \"flat_d4_bits_per_4vec\": {},\n\
+                 \"bit_width_ratio_hyp_over_d4\": {},\n\
+                 \"flat_d4_equal_bitwidth_capacity_lb\": {}\n\
                  }}",
                 c.radius,
                 c.hyp_patterns,
                 c.flat_d4_patterns,
-                fmt_f64(c.capacity_ratio_hyp_over_d4)
+                fmt_f64(c.capacity_ratio_hyp_over_d4),
+                c.hyp_max_time_coord,
+                c.hyp_signed_bits_per_coord,
+                c.hyp_bits_per_5vec,
+                c.flat_d4_max_coord,
+                c.flat_d4_signed_bits_per_coord,
+                c.flat_d4_bits_per_4vec,
+                fmt_f64(c.bit_width_ratio_hyp_over_d4),
+                c.flat_d4_equal_bitwidth_capacity_lb
             )
         })
         .collect();
+
+    let fmt_mh = |m: &ModernHopfieldBaseline| -> String {
+        let rows: Vec<String> = m
+            .beta_rows
+            .iter()
+            .map(|b| {
+                format!(
+                    "          {{\n\
+                     \"beta\": {},\n\
+                     \"cues_tested\": {},\n\
+                     \"argmax_recall_acc\": {},\n\
+                     \"mean_top1_weight\": {},\n\
+                     \"mean_continuous_l2_drift\": {},\n\
+                     \"matches_tropical_argmax_all\": {},\n\
+                     \"float_exp_calls_per_cue\": {}\n\
+                     }}",
+                    fmt_f64(b.beta),
+                    b.cues_tested,
+                    fmt_f64(b.argmax_recall_acc),
+                    fmt_f64(b.mean_top1_weight),
+                    fmt_f64(b.mean_continuous_l2_drift),
+                    b.matches_tropical_argmax_all,
+                    b.float_exp_calls_per_cue
+                )
+            })
+            .collect();
+        format!(
+            "{{\n\
+             \"ball_radius\": {},\n\
+             \"patterns_stored\": {},\n\
+             \"noise_k\": {},\n\
+             \"scale_s\": {},\n\
+             \"tropical_recall_acc\": {},\n\
+             \"tropical_float_ops\": {},\n\
+             \"beta_rows\": [\n{}\n        ]\n\
+             }}",
+            m.ball_radius,
+            m.patterns_stored,
+            m.noise_k,
+            m.scale_s,
+            fmt_f64(m.tropical_recall_acc),
+            m.tropical_float_ops,
+            rows.join(",\n")
+        )
+    };
+
+    let fmt_1nn = |n: &ExactL1OneNnBaseline| -> String {
+        format!(
+            "{{\n\
+             \"ball_radius\": {},\n\
+             \"patterns_stored\": {},\n\
+             \"noise_k\": {},\n\
+             \"scale_s\": {},\n\
+             \"cues_tested\": {},\n\
+             \"tropical_lorentz_acc\": {},\n\
+             \"raw_z5_l1_1nn_acc\": {},\n\
+             \"flat_d4_l1_1nn_acc\": {},\n\
+             \"flat_d4_l2_1nn_acc\": {}\n\
+             }}",
+            n.ball_radius,
+            n.patterns_stored,
+            n.noise_k,
+            n.scale_s,
+            n.cues_tested,
+            fmt_f64(n.tropical_lorentz_acc),
+            fmt_f64(n.raw_z5_l1_1nn_acc),
+            fmt_f64(n.flat_d4_l1_1nn_acc),
+            fmt_f64(n.flat_d4_l2_1nn_acc),
+        )
+    };
+
+    let fmt_unstored = |u: &UnstoredProbeRejectionReport| -> String {
+        format!(
+            "{{\n\
+             \"stored_ball_radius\": {},\n\
+             \"stored_patterns\": {},\n\
+             \"stored_probes_tested\": {},\n\
+             \"unstored_shell_probes_tested\": {},\n\
+             \"max_stored_energy\": {},\n\
+             \"min_unstored_energy\": {},\n\
+             \"stored_accepted_exact\": {},\n\
+             \"unstored_rejected_exact\": {},\n\
+             \"false_accepts\": {}\n\
+             }}",
+            u.stored_ball_radius,
+            u.stored_patterns,
+            u.stored_probes_tested,
+            u.unstored_shell_probes_tested,
+            u.max_stored_energy,
+            u.min_unstored_energy,
+            u.stored_accepted_exact,
+            u.unstored_rejected_exact,
+            u.false_accepts,
+        )
+    };
 
     let seq_json: Vec<String> = seq_rows
         .iter()
@@ -2657,11 +3650,13 @@ fn main() {
            }}\n\
          }},\n\
          \"part_b_integer_tropical_memory\": {{\n\
+           \"explicit_table_spurious_note\": \"Any explicit-table 1-NN argmin (tropical O+(4,1; Z), flat D4 1-NN, L1 1-NN, or beta->inf Modern Hopfield) returns an index in 0..M and has 0 out-of-table spurious states by construction; real discrimination is verified via fixed-point stability, tie-boundary counts, and unstored-probe rejection.\",\n\
            \"voronoi_separation_audits\": [\n{}\n           ],\n\
            \"phase_transition_b2\": [\n{}\n           ],\n\
            \"phase_transition_b3\": [\n{}\n           ],\n\
            \"capacity_vs_flat_d4\": [\n{}\n           ],\n\
            \"classical_hopfield_negative_control\": {{\n\
+             \"role\": \"{}\",\n\
              \"dimension\": {},\n\
              \"patterns_stored\": {},\n\
              \"load_alpha\": {},\n\
@@ -2669,6 +3664,9 @@ fn main() {
              \"spurious_final_states\": {},\n\
              \"recall_accuracy\": {}\n\
            }},\n\
+           \"modern_hopfield_softmax_baselines\": [\n      {},\n      {}\n           ],\n\
+           \"exact_l1_1nn_baselines\": [\n      {},\n      {}\n           ],\n\
+           \"unstored_probe_rejection\": [\n      {},\n      {}\n           ],\n\
            \"bennett_reversible_chained_cam\": {{\n\
              \"n_docks\": {},\n\
              \"target_obj_id\": {},\n\
@@ -2692,6 +3690,7 @@ fn main() {
            }}\n\
          }},\n\
          \"part_c_hetero_temporal_sequences\": {{\n\
+           \"playback_search_scope\": \"full_b3_8857_patterns\",\n\
            \"noisy_playback_rows\": [\n{}\n           ],\n\
            \"shared_node_context_split\": {{\n\
              \"junction_pairs\": {},\n\
@@ -2706,10 +3705,14 @@ fn main() {
            }}\n\
          }},\n\
          \"part_d_wgsl_wave_parity\": {{\n\
+           \"wgsl_validation_mode\": \"{}\",\n\
            \"shader_bytes\": {},\n\
            \"wgsl_syntax_checks_passed\": {},\n\
            \"has_workgroup_size_64_1_1\": {},\n\
            \"has_2d_dispatch_indexing\": {},\n\
+           \"has_stride_x_bounds_guard\": {},\n\
+           \"all_bindings_group0\": {},\n\
+           \"has_emulated_i64_ops\": {},\n\
            \"has_three_compute_entrypoints\": {},\n\
            \"zero_float_ops_in_shader\": {},\n\
            \"cmp_wave_docks_checked\": {},\n\
@@ -2718,10 +3721,19 @@ fn main() {
            \"cmp_wave_bit_mismatches\": {},\n\
            \"cmp_wave_global_or_match\": {},\n\
            \"cmp_wave_bnr_empty_match\": {},\n\
-           \"tropical_patterns_checked\": {},\n\
-           \"tropical_cues_checked\": {},\n\
-           \"tropical_bit_mismatches\": {},\n\
-           \"tropical_i32_overflows\": {}\n\
+           \"tropical_scale_s_tested\": {},\n\
+           \"tropical_patterns_checked_b3\": {},\n\
+           \"tropical_cues_checked_b3\": {},\n\
+           \"tropical_bit_mismatches_b3\": {},\n\
+           \"tropical_patterns_checked_b4\": {},\n\
+           \"tropical_bit_mismatches_b4\": {},\n\
+           \"tropical_patterns_checked_b5\": {},\n\
+           \"tropical_bit_mismatches_b5\": {},\n\
+           \"tropical_b5_antipode_s48_exact\": {},\n\
+           \"tropical_b5_antipode_s100_exact\": {},\n\
+           \"tropical_b6_antipode_s100_exact\": {},\n\
+           \"legacy_i32_b5_antipode_corrupted\": {},\n\
+           \"tropical_i64_overflows\": {}\n\
          }}\n\
         }}\n",
         cfg.mode.as_str(),
@@ -2759,12 +3771,19 @@ fn main() {
         fmt_phase(&phase_b2),
         fmt_phase(&phase_b3),
         cap_json.join(",\n"),
+        hopfield_ctrl.role,
         hopfield_ctrl.dimension,
         hopfield_ctrl.patterns_stored,
         fmt_f64(hopfield_ctrl.load_alpha),
         hopfield_ctrl.exact_fixed_points,
         hopfield_ctrl.spurious_final_states,
         fmt_f64(hopfield_ctrl.recall_accuracy),
+        fmt_mh(&modern_hopfield_b2),
+        fmt_mh(&modern_hopfield_b3),
+        fmt_1nn(&exact_1nn_b2),
+        fmt_1nn(&exact_1nn_b3),
+        fmt_unstored(&unstored_b2),
+        fmt_unstored(&unstored_b3),
         bennett_cam.n_docks,
         bennett_cam.target_obj_id,
         bennett_cam.matched_docks,
@@ -2792,10 +3811,14 @@ fn main() {
         ctx_report.order2_context_correct,
         fmt_f64(ctx_report.order2_accuracy),
         ctx_report.min_context_energy_gap,
+        wgsl_report.wgsl_validation_mode,
         wgsl_report.shader_bytes,
         wgsl_report.wgsl_syntax_checks_passed,
         wgsl_report.has_workgroup_size_64_1_1,
         wgsl_report.has_2d_dispatch_indexing,
+        wgsl_report.has_stride_x_bounds_guard,
+        wgsl_report.all_bindings_group0,
+        wgsl_report.has_emulated_i64_ops,
         wgsl_report.has_three_compute_entrypoints,
         wgsl_report.zero_float_ops_in_shader,
         wgsl_report.cmp_wave_docks_checked,
@@ -2804,10 +3827,19 @@ fn main() {
         wgsl_report.cmp_wave_bit_mismatches,
         wgsl_report.cmp_wave_global_or_match,
         wgsl_report.cmp_wave_bnr_empty_match,
-        wgsl_report.tropical_patterns_checked,
-        wgsl_report.tropical_cues_checked,
-        wgsl_report.tropical_bit_mismatches,
-        wgsl_report.tropical_i32_overflows,
+        wgsl_report.tropical_scale_s_tested,
+        wgsl_report.tropical_patterns_checked_b3,
+        wgsl_report.tropical_cues_checked_b3,
+        wgsl_report.tropical_bit_mismatches_b3,
+        wgsl_report.tropical_patterns_checked_b4,
+        wgsl_report.tropical_bit_mismatches_b4,
+        wgsl_report.tropical_patterns_checked_b5,
+        wgsl_report.tropical_bit_mismatches_b5,
+        wgsl_report.tropical_b5_antipode_s48_exact,
+        wgsl_report.tropical_b5_antipode_s100_exact,
+        wgsl_report.tropical_b6_antipode_s100_exact,
+        wgsl_report.legacy_i32_b5_antipode_corrupted,
+        wgsl_report.tropical_i64_overflows,
     );
 
     let out_p = Path::new(&cfg.out_path);
@@ -2819,7 +3851,7 @@ fn main() {
     fs::write(out_p, json).expect("write results json");
 
     println!(
-        "[chained-hyperbolic-asc-rust] mode={} wall={:.1} ms | B_4={}/{} ({:.1}%) objs={} matches={}/{} | B_5={} sparse={} (5 vs {} 2D / {} 3D / {} 4D) | WGSL cmp_err={} trop_err={} ovf={}",
+        "[chained-hyperbolic-asc-rust] mode={} wall={:.1} ms | B_4={}/{} ({:.1}%) objs={} matches={}/{} | B_5={} sparse={} cf_tree={} | WGSL cmp_err={} b3_err={} b4_err={} b5_err={} ovf={}",
         cfg.mode.as_str(),
         wall_ms,
         b4_join.occupied_docks,
@@ -2830,12 +3862,12 @@ fn main() {
         b4_join.reference_matches,
         sparse_b5.b5_total_address_space,
         sparse_b5.sparse_records_stored,
-        sparse_b5.flat_2d_broadcast_hops,
-        sparse_b5.flat_3d_broadcast_hops,
-        sparse_b5.flat_4d_d4_broadcast_hops,
+        sparse_b5.join.cf_tree_nodes,
         wgsl_report.cmp_wave_bit_mismatches,
-        wgsl_report.tropical_bit_mismatches,
-        wgsl_report.tropical_i32_overflows,
+        wgsl_report.tropical_bit_mismatches_b3,
+        wgsl_report.tropical_bit_mismatches_b4,
+        wgsl_report.tropical_bit_mismatches_b5,
+        wgsl_report.tropical_i64_overflows,
     );
 }
 
@@ -2963,15 +3995,51 @@ mod tests {
         let roots = build_d4_roots();
         let adj24 = build_adj24(&roots);
         let b2 = build_coxeter_ball(2, &roots, &adj24);
-        let (_, b2_docks) = run_full_b4_chained_join_benchmark(b2.words.len(), 2, 481, 0x1234);
-        let rep = run_wgsl_parity_audit(&b2_docks, &b2, &roots, 16);
+        let b3 = build_coxeter_ball(3, &roots, &adj24);
+        let (_, b2_docks) = run_full_b4_chained_join_benchmark(&b2.words, 2, 481, 0x1234);
+        let b5_sample = vec![[2378, 2378, 0, 0, 3363], [-2378, -2378, 0, 0, 3363], [0, 0, 0, 0, 1]];
+        let rep = run_wgsl_parity_audit(&b2_docks, &b2, &b3, &b5_sample, &roots, 16);
         assert!(rep.wgsl_syntax_checks_passed);
         assert!(rep.has_workgroup_size_64_1_1 && rep.has_2d_dispatch_indexing);
+        assert!(rep.has_stride_x_bounds_guard && rep.all_bindings_group0 && rep.has_emulated_i64_ops);
         assert!(rep.has_three_compute_entrypoints && rep.zero_float_ops_in_shader);
         assert_eq!(rep.cmp_wave_bit_mismatches, 0);
         assert!(rep.cmp_wave_global_or_match && rep.cmp_wave_bnr_empty_match);
-        assert_eq!(rep.tropical_bit_mismatches, 0);
-        assert_eq!(rep.tropical_i32_overflows, 0);
+        assert_eq!(rep.tropical_bit_mismatches_b3, 0);
+        assert_eq!(rep.tropical_bit_mismatches_b4, 0);
+        assert_eq!(rep.tropical_bit_mismatches_b5, 0);
+        assert!(rep.tropical_b5_antipode_s48_exact);
+        assert!(rep.tropical_b5_antipode_s100_exact);
+        assert!(rep.tropical_b6_antipode_s100_exact);
+        assert!(rep.legacy_i32_b5_antipode_corrupted);
+        assert_eq!(rep.tropical_i64_overflows, 0);
+    }
+
+    #[test]
+    fn test_wgsl_emulated_i64_edge_cases() {
+        let vals = [i32::MIN, -1_000_000_000, -3363, -1, 0, 1, 3363, 19_601, 1_000_000_000, i32::MAX];
+        for &a in &vals {
+            for &b in &vals {
+                let prod = WgslInt64::i32_mul_i64(a, b).to_i64();
+                assert_eq!(prod, (a as i64) * (b as i64));
+            }
+        }
+    }
+
+    #[test]
+    fn test_unstored_probe_rejection_and_modern_baselines() {
+        let roots = build_d4_roots();
+        let adj24 = build_adj24(&roots);
+        let b2 = build_coxeter_ball(2, &roots, &adj24);
+        let b3 = build_coxeter_ball(3, &roots, &adj24);
+        let rej = run_unstored_probe_rejection_test(&b2, &b3, 64);
+        assert_eq!(rej.max_stored_energy, 2);
+        assert!(rej.min_unstored_energy >= 6);
+        assert_eq!(rej.false_accepts, 0);
+        let (mh, nn) = run_modern_hopfield_and_1nn_baselines(&b2, &roots, 16);
+        assert!((mh.tropical_recall_acc - 1.0).abs() < 1e-12);
+        assert!(mh.beta_rows.last().unwrap().matches_tropical_argmax_all);
+        assert!((nn.flat_d4_l2_1nn_acc - 1.0).abs() < 1e-12);
     }
 
     #[test]

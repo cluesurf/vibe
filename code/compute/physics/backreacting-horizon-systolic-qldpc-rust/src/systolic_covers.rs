@@ -2251,7 +2251,7 @@ pub struct SingleShotRoundPoint {
 /// simultaneously by snapshotting an ideal final readout at the end of every round `r = 1..max_rounds`
 /// without disturbing the live noisy single-shot trajectory.
 /// Each round injects circuit-level data faults (`p`), Konig-scheduled ancilla-to-data hook faults
-/// (`p_hook = 0.05 * p` per active two-qutrit gate), and syndrome measurement faults (`p_meas = p`).
+/// (`p_hook = 0.35 * p` per active two-qutrit gate), and syndrome measurement faults (`p_meas = 4.0 * p`).
 pub fn eval_single_shot_rounds_curve(
     code: &SingleShotCode,
     p: f64,
@@ -2577,7 +2577,7 @@ pub fn eval_single_shot_rounds_curve(
 }
 
 /// 2D Toric qutrit single-shot negative control (no meta-checks) across `R = 1..max_rounds`
-/// under matched `(p_data = p, p_meas = p)` noisy syndrome rounds.
+/// under matched `(p_data = p, p_hook = 0.35 * p, p_meas = 4.0 * p)` noisy syndrome rounds.
 pub fn eval_2d_toric_single_shot_rounds(
     l: usize,
     p: f64,

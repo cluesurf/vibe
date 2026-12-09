@@ -12,13 +12,14 @@ Every result below is separated into three strict epistemic tiers:
    - `thm_bhsq_curved_overlap_spin10_effective_sign_dichotomy`
    - `thm_bhsq_gf3_chain_complex_exactness_and_metacheck_sound`
    - `thm_bhsq_exhaustive_low_weight_logical_exclusion_certificate`
-2. **Tier B (Deterministic finite-system computation in pure Rust and TypeScript):** Zero-dependency Rust implementation (`code/compute/physics/backreacting-horizon-systolic-qldpc-rust/`, `0` `unsafe`, `6/6` unit tests) cross-checked against an independent deterministic TypeScript engine (`code/physics/backreacting-horizon-and-systolic-qldpc.ts`) and gated by `test/verify/backreacting-horizon-and-systolic-qldpc.ts` (`10/10` live perturbed-computation mutants killed).
+2. **Tier B (Deterministic finite-system computation in pure Rust and TypeScript):** Zero-dependency Rust implementation (`code/compute/physics/backreacting-horizon-systolic-qldpc-rust/`, `0` `unsafe`, `6/6` unit tests, zero `Math.random` or OS entropy, using a deterministic SplitMix64 stream `DetFaultStream` solely for reproducible QEC circuit-level fault sampling and cover search) cross-checked against an independent deterministic TypeScript engine (`code/physics/backreacting-horizon-and-systolic-qldpc.ts`) and gated by `test/verify/backreacting-horizon-and-systolic-qldpc.ts` (`10/10` live perturbed-computation mutants killed).
 3. **Tier C (Explicit open boundaries):** All continuum, asymptotic, and microscopic gaps remain explicitly unproved and are logged in `open_boundaries` inside both JSON result artifacts.
 
 **Does not prove:**
 - Full continuum 4D non-perturbative quantum gravity. The coupled horizon-bath system is a Tier B semi-classical effective backreaction model in which outgoing unitary bath energy flux dynamically updates the Hayward mass parameter `M(t)` and horizon radii `(R_in(t), R_out(t))` beat by beat.
 - Microscopic emergence of horizon evaporation directly from unmodified bare `U` without the explicit unitary horizon-bath emitter coupling.
-- Positive induced Newton constant `G_ind > 0` for bare overlap fermions or minimal-Higgs content at `m_0 = 1.0`. At `m_0 = 1.0`, bare overlap fermions yield `r_lich = -0.467023 < 0` (repulsive), and positive `N_eff > 0` requires a scalar-rich `Spin(10)` sector (`N_0 >= 220` real scalars).
+- Full curved-background lattice evaluation of the overlap Dirac heat-kernel `a_1` coefficient. The flat-space Brillouin-zone quadrature measures only the scalar Lichnerowicz shift ratio `r_lich(m_0)` and combines it with the continuum covariant-Laplacian geometric curvature weight `w_geom = -2` (`w_Weyl = -2 + 3 * r_lich`). Computing the lattice `-nabla^2` spin-connection curvature term `w_geom` on a genuinely curved discrete background remains explicitly Tier C open.
+- Positive induced Newton constant `G_ind > 0` for bare overlap fermions, the Standard Model (`N_0 = 4, N_Weyl = 48, N_1 = 12`), or `Spin(10)` embeddings with `10_H`, `220_H`, or `307_H` across `m_0 in [0.25, 1.50]`. Under the full Weyl weight `w_Weyl = -2 + 3 * r_lich`, all of these stay strictly repulsive (`N_eff < 0`), raising the minimum `Spin(10)` scalar multiplicity to `N_0,min(r_lich) = 276 - 144 * r_lich >= 312.05`.
 - An infinite asymptotic power-law distance family `d = Theta(n^alpha)` as `n -> infinity`, or an infinite-volume single-shot circuit threshold theorem. The exact branch-and-bound certificates prove finite-size low-weight exclusion (`d_Z >= 6` up to `n = 22,320`) on explicit compact covers.
 
 ## Part 1 Dynamically Backreacting Regular Hayward Horizon and Unitary Bath
@@ -50,10 +51,10 @@ On the `8,857`-dock `{3,4,3,4}` `B_3` ball (`[1, 24, 456, 8376]` hyperbolic shel
 
 ### Live Unitary Page Curve Turnover and Hayden-Preskill Petz Recovery
 
-Coupling the shrinking `B_3` trajectory directly to a deterministic unitary `N = 8` (+1 emission auxiliary = `9` qubits, `dim = 512`) BH + Radiation register produces an exact live Page turnover (`max_purity_err < 4e-15`, exact Schmidt symmetry `max |S(R) - S(BH)| = 0.00e0`, exact Hilbert-cut subadditivity `S(R) <= s_page_bound` at all `53` beats):
+Driving a deterministic unitary `N = 8` (+1 emission auxiliary = `9` qubits, `dim = 512`) BH + Radiation register from the live `B_3` horizon trajectory separates the actual Hayward extremal-remnant evolution from a stylized zero-remnant complete-evaporation benchmark (`max_purity_err = 4.00e-15`, exact Schmidt symmetry `max |S(R) - S(BH)| = 0.00e0`, exact Hilbert-cut subadditivity `S(R) <= s_page_bound` at all `53` beats). Note that the 9-qubit register uses the `{3,4,3,4}` bath's horizon-area and mass-loss profile as an effective coupling dial rather than extracting qubit modes directly from the single-particle bath wavefunction. Both trajectories are benchmarked against an explicit mixed-state Hawking thermal trace-out reduced density matrix (diagonalizing `I_2 / 2` per fully emitted mode and partial-tracing a live 3-qubit pair-creation state `|Psi_{P,M,A}(alpha)>` for partial emission):
 
-- **Peak unitary radiation entropy:** `S_rad = 3.4268` bits at beat `11` (`3.4207` bits at beat `14` in the 40-beat smoke run).
-- **Complete evaporation endpoint:** `S_rad(final) = 0.00e0` bits vs the non-unitary Hawking trace-out control `S_Hawking(final) = 8.0000` bits.
+- **Primary Hayward extremal-remnant trajectory (area-scaled `n_BH(t) = 8 * (R_out(t) / R_out(0))^2`):** Because evaporation halts near the nonzero extremal core (`M_crit = 1.2990`, `R_ext = 1.7321`, remnant area fraction `8.85%`, final `n_BH = 0.775` qubits at beat `52`), unitary radiation entropy peaks at `S_rad = 3.4231` bits (beat `10`) and turns over onto a strictly positive remnant-entanglement plateau `S_rad(final) = S_BH(remnant) = 0.9895` bits (bounded by the 1-qubit active cut), versus the explicit mixed-state Hawking trace-out control `S_Hawking(final) = 7.3270` bits (purity `0.006933`).
+- **Stylized complete-evaporation (`M -> 0`, zero-remnant) unitary Page benchmark (normalized excess-mass progress):** Peaks at `S_rad = 3.4268` bits (beat `11`, `3.4207` bits at beat `14` in the 40-beat smoke run) and purifies completely to `S_rad(final) = 0.00e0` bits versus the mixed-state Hawking trace-out control `S_Hawking(final) = 8.0000` bits (purity `2^-8 = 0.00390625`).
 
 Exact Hayden-Preskill Petz recovery on a 4-qubit unitary scrambler (`scrambler_unitarity_err = 3.07e-15`, verified identically in Rust and TypeScript to `< 1e-12`) separates an old maximally entangled black hole (`n_E = 3` early radiation qubits) from a young unentangled black hole (`n_E = 0`) and a non-unitary Hawking trace-out channel (`F = 0.25`):
 
@@ -65,24 +66,24 @@ Exact Hayden-Preskill Petz recovery on a 4-qubit unitary scrambler (`scrambler_u
 | 3 | 0.9953 | +0.9866 | 0.8786 | +0.6555 | 0.2500 |
 | 4 | 1.0000 | +1.0000 | 1.0000 | +1.0000 | 0.2500 |
 
-### Curved-Overlap `D_4` Lichnerowicz `Spin(10)` Mass Scan
+### Flat-Space Overlap `D_4` Lichnerowicz Shift and `Spin(10)` Induced-Gravity Diagnostic
 
-Evaluating the `D_4` Wilson-overlap Lichnerowicz curvature kernel across `m_0 in [0.25, 1.50]` via `S_4`-reduced Brillouin-zone quadrature (`L = 16, 24, 32, 48` Neville extrapolation, `I_0 = 0.138230473537`, analytic vs finite-difference residual `3.25e-12`) yields the exact Sakharov-Visser coefficient `N_eff = N_0 + N_Weyl * r_lich(m_0) - 4 * N_1` (minimal coupling `xi = 0`):
+In 4D Seeley-DeWitt Sakharov induced gravity (normalized so 1 minimally coupled real scalar contributes `+1` and 1 massless gauge vector contributes `-4`), the continuum IR weight `+1` of 1 Weyl fermion decomposes into `-2` from the covariant-Laplacian `-nabla^2` geometric curvature term plus `+3` from the Lichnerowicz scalar shift `+R/4` (`-2 + 3 = +1`). Evaluating the flat-space `D_4` Wilson-overlap Lichnerowicz curvature ratio `r_lich(m_0)` across `m_0 in [0.25, 1.50]` via `S_4`-reduced Brillouin-zone quadrature (`L = 16, 24, 32, 48` Neville extrapolation from `results-full.json`, `I_0 = 0.138230474740`, analytic vs finite-difference residual `3.25e-12`) and combining it with the continuum geometric curvature weight `w_geom = -2` gives `w_Weyl(m_0) = -2 + 3 * r_lich(m_0)`, `N_eff = N_0 + N_Weyl * w_Weyl(m_0) - 4 * N_1` (`xi = 0`), and minimum `Spin(10)` scalar threshold `N_0,min(r_lich) = 276 - 144 * r_lich`:
 
-| `m_0` | `r_lich(m_0)` | Bare `16` Weyl | Bare `48` Weyl | SM + `3 nu_R` | `Spin(10)` `10_H` | `Spin(10)` `220_H` | `Spin(10)` `307_H` | `Spin(10)` `472_H` |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.25 | -0.250415 | -4.01 | -12.02 | -56.02 | -182.02 | +27.98 | +114.98 | +279.98 |
-| 0.40 | -0.278215 | -4.45 | -13.35 | -57.35 | -183.35 | +26.65 | +113.65 | +278.65 |
-| 0.55 | -0.311432 | -4.98 | -14.95 | -58.95 | -184.95 | +25.05 | +112.05 | +277.05 |
-| 0.70 | -0.351987 | -5.63 | -16.90 | -60.90 | -186.90 | +23.10 | +110.10 | +275.10 |
-| 0.85 | -0.402561 | -6.44 | -19.32 | -63.32 | -189.32 | +20.68 | +107.68 | +272.68 |
-| 1.00 | -0.467023 | -7.47 | -22.42 | -66.42 | -192.42 | +17.58 | +104.58 | +269.58 |
-| 1.15 | -0.551172 | -8.82 | -26.46 | -70.46 | -196.46 | +13.54 | +100.54 | +265.54 |
-| 1.30 | -0.664005 | -10.62 | -31.87 | -75.87 | -201.87 | +8.13 | +95.13 | +260.13 |
-| 1.40 | -0.761952 | -12.19 | -36.57 | -80.57 | -206.57 | +3.43 | +90.43 | +255.43 |
-| 1.50 | -0.885153 | -14.16 | -42.49 | -86.49 | -212.49 | -2.49 | +84.51 | +249.51 |
+| `m_0` | `r_lich(m_0)` | `w_Weyl` | `N_0,min` | Bare `16` Weyl | Bare `48` Weyl | SM + `3 nu_R` | `Spin(10)` `10_H` | `Spin(10)` `220_H` | `Spin(10)` `307_H` | `Spin(10)` `472_H` |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.25 | -0.250380 | -2.751141 | 312.05 | -44.02 | -132.05 | -176.05 | -302.05 | -92.05 | -5.05 | +159.95 |
+| 0.40 | -0.278214 | -2.834641 | 316.06 | -45.35 | -136.06 | -180.06 | -306.06 | -96.06 | -9.06 | +155.94 |
+| 0.55 | -0.311431 | -2.934294 | 320.85 | -46.95 | -140.85 | -184.85 | -310.85 | -100.85 | -13.85 | +151.15 |
+| 0.70 | -0.351987 | -3.055961 | 326.69 | -48.90 | -146.69 | -190.69 | -316.69 | -106.69 | -19.69 | +145.31 |
+| 0.85 | -0.402561 | -3.207683 | 333.97 | -51.32 | -153.97 | -197.97 | -323.97 | -113.97 | -26.97 | +138.03 |
+| 1.00 | -0.467023 | -3.401069 | 343.25 | -54.42 | -163.25 | -207.25 | -333.25 | -123.25 | -36.25 | +128.75 |
+| 1.15 | -0.551172 | -3.653515 | 355.37 | -58.46 | -175.37 | -219.37 | -345.37 | -135.37 | -48.37 | +116.63 |
+| 1.30 | -0.664005 | -3.992014 | 371.62 | -63.87 | -191.62 | -235.62 | -361.62 | -151.62 | -64.62 | +100.38 |
+| 1.40 | -0.761952 | -4.285856 | 385.72 | -68.57 | -205.72 | -249.72 | -375.72 | -165.72 | -78.72 | +86.28 |
+| 1.50 | -0.885153 | -4.655459 | 403.46 | -74.49 | -223.46 | -267.46 | -393.46 | -183.46 | -96.46 | +68.54 |
 
-Candid physical finding: `r_lich(m_0)` remains strictly negative across the entire topological overlap window `[0.25, 1.50]`. Bare overlap fermions, the Standard Model (`N_0 = 4, N_Weyl = 48, N_1 = 12`), and minimal `Spin(10)` (`10_H`) remain repulsive (`N_eff < 0`) everywhere in `[0.25, 1.50]`. Attractive induced gravity (`N_eff > 0`) opens cleanly for scalar-rich `Spin(10)` embeddings (`220_H` across `[0.25, 1.40]`, and `307_H` / `472_H` across the full `[0.25, 1.50]` scan).
+Candid physical finding: because `r_lich(m_0) < 0` across the entire topological overlap window `[0.25, 1.50]`, including the full Seeley-DeWitt Weyl weight `w_Weyl = -2 + 3 * r_lich` drives each Weyl fermion even more negative (`-2.751` at `m_0 = 0.25` to `-4.655` at `m_0 = 1.50`). Consequently, bare overlap fermions, the Standard Model (`N_0 = 4, N_Weyl = 48, N_1 = 12`), and `Spin(10)` embeddings with `10_H`, `220_H`, AND `307_H` are ALL strictly repulsive (`N_eff < 0`) everywhere across `[0.25, 1.50]` (the minimum `Spin(10)` scalar multiplicity rises from `312.05` at `m_0 = 0.25` to `343.25` at `m_0 = 1.00` and `403.46` at `m_0 = 1.50`). Only `472_H` stays positive across `[0.25, 1.50]` under the continuum `w_geom = -2` ansatz, and full curved-background lattice computation of the overlap `a_1` geometric weight `w_geom` remains explicitly Tier C open.
 
 ## Part 2 Systole-Certified Compact 4D Hyperbolic qLDPC Covers
 

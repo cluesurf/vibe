@@ -227,20 +227,29 @@ interface MockElement {
   height: number
   classList: { toggle: (c: string, f?: boolean) => void }
   listeners: Record<string, ((evt: unknown) => void)[]>
+  children: MockElement[]
   addEventListener: (ev: string, fn: (evt: unknown) => void) => void
   click: () => void
   getContext: () => Record<string, unknown>
-  appendChild: () => void
+  appendChild: (child: MockElement) => void
   querySelectorAll: () => readonly unknown[]
   getAttribute: () => string
   getBoundingClientRect: () => { left: number; top: number; width: number; height: number }
 }
 
 function makeMockElement(id: string): MockElement {
+  let htmlStore = ''
+  const children: MockElement[] = []
   const el: MockElement = {
     id,
     textContent: '',
-    innerHTML: '',
+    get innerHTML() {
+      return htmlStore
+    },
+    set innerHTML(v: string) {
+      htmlStore = v
+      if (v === '') children.length = 0
+    },
     className: '',
     value: 'let d = (\\x. x + x) in d (d (3 + 4))',
     max: '0',
@@ -248,6 +257,7 @@ function makeMockElement(id: string): MockElement {
     height: 384,
     classList: { toggle: () => {} },
     listeners: {},
+    children,
     addEventListener(ev: string, fn: (evt: unknown) => void) {
       const list = this.listeners[ev] ?? []
       list.push(fn)
@@ -287,7 +297,9 @@ function makeMockElement(id: string): MockElement {
         setLineDash: () => {},
       }
     },
-    appendChild: () => {},
+    appendChild: (child: MockElement) => {
+      children.push(child)
+    },
     querySelectorAll: () => [],
     getAttribute: () => '0',
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 384, height: 384 }),
@@ -553,6 +565,7 @@ async function main(): Promise<void> {
           initHash === rbD4_2d.initialDigestHex,
           `d4 playground init hash ${initHash} != TS/Rust ${rbD4_2d.initialDigestHex}`,
         )
+        assert(html.includes('2^31'), 'd4 playground must disclose Int32 2^31 precision bound')
         els.get('btnRun200')?.click()
         const fwdHash = els.get('hashLiveD4')?.textContent ?? ''
         assert(
@@ -565,18 +578,71 @@ async function main(): Promise<void> {
           rewHash === rbD4_2d.initialDigestHex,
           `d4 playground -200 hash ${rewHash} != init ${rbD4_2d.initialDigestHex}`,
         )
-        summaries.push(`d4-wave(hash=${initHash})`)
+        // Interactive click at tick > 0 must be logged and inverted bit-exact on rewind
+        els.get('btnStepFwd')?.click()
+        els.get('canvasD4')?.click()
+        els.get('btnStepFwd')?.click()
+        els.get('btnStepBack')?.click()
+        els.get('btnStepBack')?.click()
+        assert(
+          (els.get('hashLiveD4')?.textContent ?? '') === rbD4_2d.initialDigestHex,
+          'd4 playground failed to invert logged canvas impulse on rewind',
+        )
+        // Netcode rollback must report exact Int32 1.97 MB RAM saved and update both D4 and Cubic
+        els.get('btnNetcode')?.click()
+        const ncBanner = els.get('verifyBanner')?.textContent ?? ''
+        assert(
+          ncBanner.includes('1.97 MB') && ncBanner.includes('EXACT MATCH') && ncBanner.includes('Cubic Auth='),
+          `d4 netcode banner unexpected: ${ncBanner}`,
+        )
+        summaries.push(`d4-wave(hash=${initHash}, netcode=1.97MB)`)
       } else if (p.endsWith('coxeter-crdt-playground.html')) {
         els.get('btnCyclicScenario')?.click()
         els.get('btnSync')?.click()
         const badge = els.get('syncBadge')?.textContent ?? ''
         const cycles = els.get('cyclesBadge')?.textContent ?? ''
         const prevented = els.get('mPrevented')?.textContent ?? ''
+        const movesBadge = els.get('movesBadge')?.textContent ?? ''
         assert(badge.startsWith('CONVERGED'), `CRDT playground failed to converge: ${badge}`)
         assert(cycles === 'Cycles: 0', `CRDT playground had cycles: ${cycles}`)
         assert(Number(prevented) >= 1, `CRDT playground did not prevent cycle: ${prevented}`)
-        summaries.push(`coxeter-crdt(${badge}, blocked=${prevented})`)
+        assert(movesBadge === 'Slot Relocations: 0', `unexpected movesBadge: ${movesBadge}`)
+        // True from-scratch reverse-order audit on empty replicas
+        els.get('btnRevAudit')?.click()
+        const revBanner = els.get('statusBanner')?.textContent ?? ''
+        assert(
+          revBanner.includes('FRESH-REPLICA COMMUTATIVITY AUDIT') && revBanner.includes('EXACT MATCH'),
+          `CRDT reverse audit failed: ${revBanner}`,
+        )
+        // 18-sibling fanout must produce 18 distinct collision-free codes and Coxeter words
+        els.get('btnReset')?.click()
+        for (let k = 0; k < 18; k++) els.get('aInsert')?.click()
+        const slotRows = els.get('slotsA')?.children ?? []
+        const activeCodes = new Set<string>()
+        const activeWords = new Set<string>()
+        let activeCount = 0
+        for (const tr of slotRows) {
+          if (!tr.innerHTML.includes('ACTIVE')) continue
+          activeCount++
+          const cells = [...tr.innerHTML.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1] ?? '')
+          activeCodes.add(cells[3] ?? '')
+          activeWords.add(cells[4] ?? '')
+        }
+        assert(activeCount >= 22, `expected >= 22 active nodes after 18 inserts, got ${activeCount}`)
+        assert(activeCodes.size === activeCount, `Potter code collision: ${activeCodes.size} != ${activeCount}`)
+        assert(activeWords.size === activeCount, `Coxeter word collision: ${activeWords.size} != ${activeCount}`)
+        // Deleting parent #1 must cascade-tombstone child #3 (zero unreachable ACTIVE orphans with code 0x00)
+        els.get('btnReset')?.click()
+        els.get('aDelete')?.click()
+        const afterDelRows = els.get('slotsA')?.children ?? []
+        const activeAfterDel = afterDelRows.filter(tr => tr.innerHTML.includes('ACTIVE'))
+        assert(
+          activeAfterDel.length === 3 && !activeAfterDel.some(tr => tr.innerHTML.includes('Docs')),
+          `deleted parent #1 failed to cascade child #3 (Docs): active=${activeAfterDel.length}`,
+        )
+        summaries.push(`coxeter-crdt(${badge}, blocked=${prevented}, 18-sib-unique)`)
       } else if (p.endsWith('vibenet-playground.html')) {
+        assert(!/\bcloneGraph\b/.test(html), 'vibenet must not use full-graph cloneGraph snapshots')
         const d0 = els.get('mDigest0')?.textContent ?? ''
         assert(d0.length === 8, `vibenet initial digest invalid: ${d0}`)
         els.get('btnRunAll')?.click()
@@ -584,19 +650,55 @@ async function main(): Promise<void> {
         assert(resVal === '28', `vibenet default expr expected 28, got ${resVal}`)
         els.get('btnRewindZero')?.click()
         const dRew = els.get('mDigestNow')?.textContent ?? ''
-        assert(dRew === d0, `vibenet rewind mismatch: ${dRew} != ${d0}`)
-        summaries.push(`vibenet(val=${resVal}, rewind=${dRew})`)
+        assert(dRew === d0, `vibenet inverse wake-delta rewind mismatch: ${dRew} != ${d0}`)
+        // Capture-avoiding beta reduction: (\x.\y. x + y) y must alpha-rename bound y -> y_1
+        els.get('btnPresetCapture')?.click()
+        const dCap0 = els.get('mDigest0')?.textContent ?? ''
+        els.get('btnRunAll')?.click()
+        const capRes = els.get('mResult')?.textContent ?? ''
+        assert(
+          capRes === '(\\y_1. (y + y_1))',
+          `vibenet capture-avoiding beta failed: got ${capRes}`,
+        )
+        els.get('btnRewindZero')?.click()
+        assert(
+          (els.get('mDigestNow')?.textContent ?? '') === dCap0,
+          'vibenet capture preset rewind failed',
+        )
+        // Genuine parallel disjoint beta redexes firing simultaneously in wave 1
+        const exprEl = els.get('exprInput')
+        if (exprEl) exprEl.value = '((\\x. x + 1) 2) + ((\\y. y * 3) 4)'
+        els.get('btnCompile')?.click()
+        const dPar0 = els.get('mDigest0')?.textContent ?? ''
+        els.get('btnStep')?.click()
+        assert(
+          (els.get('mInteractions')?.textContent ?? '') === '2',
+          `vibenet failed to fire 2 disjoint APP-LAM redexes in parallel wave 1: got ${els.get('mInteractions')?.textContent}`,
+        )
+        els.get('btnRunAll')?.click()
+        assert((els.get('mResult')?.textContent ?? '') === '15', `vibenet parallel expr expected 15, got ${els.get('mResult')?.textContent}`)
+        els.get('btnRewindZero')?.click()
+        assert((els.get('mDigestNow')?.textContent ?? '') === dPar0, 'vibenet parallel expr rewind failed')
+        // Church 2^2 = 4 with alpha-renaming
+        els.get('btnPresetChurch')?.click()
+        els.get('btnRunAll')?.click()
+        assert((els.get('mResult')?.textContent ?? '') === '4', `vibenet Church 2^2 expected 4, got ${els.get('mResult')?.textContent}`)
+        summaries.push(`vibenet(val=${resVal}, par=2, cap=OK, rewind=${dRew})`)
       } else if (p.endsWith('qutrit-zx-holographic-playground.html')) {
         els.get('zxOptAll')?.click()
         const zxBanner = els.get('zxBanner')?.textContent ?? ''
         assert(zxBanner.includes('EXACT MATCH'), `qutrit ZX optimizer failed: ${zxBanner}`)
+        assert(
+          zxBanner.includes('1/6]') && !html.includes('1/3]'),
+          `qutrit ZX ring label must consistently use 1/6, got: ${zxBanner}`,
+        )
         els.get('hcErase7Of8')?.click()
         const b7 = els.get('hcBanner')?.textContent ?? ''
         assert(b7.includes('100% RECOVERED'), `[[24,1,8]]_3 7-erasure recovery failed: ${b7}`)
         els.get('hcErase8Fail')?.click()
         const b8 = els.get('hcBanner')?.textContent ?? ''
         assert(b8.includes('FAILED AT 8 ERASURES'), `[[24,1,8]]_3 8-erasure fail gate failed: ${b8}`)
-        summaries.push(`qutrit-zx-holo(7->OK, 8->FAIL)`)
+        summaries.push(`qutrit-zx-holo(ring=1/6, 7->OK, 8->FAIL)`)
       }
     }
     recordGate(

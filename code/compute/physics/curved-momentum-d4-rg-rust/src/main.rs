@@ -1794,10 +1794,15 @@ impl D4Torus4Geometry {
         (h_tot, h_kin, m_curv, max_f_sq.sqrt(), max_spatial_f_var)
     }
 
-    /// Parallel-transported 1-step Balaban blocking operator Q_1(U): 48 d_G -> 8 d_G.
+    /// Parallel-transported 1-step 1D longitudinal-slice plus root-group covariant blocking
+    /// operator Q_1(U): 48 d_G -> 8 d_G at fixed transverse Bloch momentum q_perp.
+    /// NOTE: Q_1 and Q_2 coarsen only along the 4-slice longitudinal direction (4 -> 2 -> 1 slices,
+    /// i.e. 256 -> 128 -> 64 sites on D_4 / 4 D_4) plus grouping the 12 roots into four triples
+    /// within each fixed q_perp sector. This is NOT full 4D 2^4 transverse-folding Balaban blocking
+    /// (which would couple 8 transverse q_perp sectors per step to coarsen 256 -> 16 -> 1).
     /// Block (B in {0, 1}, g in {0..3}) averages 6 fine links across slices {2B, 2B+1} and
     /// 3 roots in group g, parallel-transporting slice 2B+1 back to root 2B along step_root
-    /// (which has delta_perp = 0 and m . delta = +1 for all three momentum sectors!).
+    /// (which has delta_perp = 0 and m . delta = +1 for all three momentum sectors).
     fn assemble_covariant_q1_iv(&self, tbl: &LieGroupTables, links: &[Vec<CIv>]) -> Vec<CIv> {
         let d = tbl.d;
         let rows = 8 * d;
@@ -1838,7 +1843,9 @@ impl D4Torus4Geometry {
         q1
     }
 
-    /// Parallel-transported 2-step Balaban blocking operator Q_2(U): 8 d_G -> 4 d_G.
+    /// Parallel-transported 2-step 1D longitudinal-slice covariant blocking operator
+    /// Q_2(U): 8 d_G -> 4 d_G at fixed transverse Bloch momentum q_perp (coarsening 2 -> 1
+    /// longitudinal slices, 128 -> 64 sites, not full 4D 2^4 transverse-folding blocking).
     /// Super-block g averages coarse blocks B=0 (root slice 0) and B=1 (root slice 2),
     /// transporting slice 2 back to slice 0 via P_{0<-2} = U_{0, step_root} U_{1, step_root}.
     fn assemble_covariant_q2_iv(&self, tbl: &LieGroupTables, links: &[Vec<CIv>]) -> Vec<CIv> {
@@ -2001,6 +2008,18 @@ struct FullBzSu2SweepSummary {
 }
 
 #[derive(Clone, Debug)]
+struct QPerpZeroSectorReport {
+    group: String,
+    momentum_label: String,
+    epsilon: f64,
+    q_perp: [i32; 3],
+    step0_min_eig: f64,
+    step0_zero_modes: usize,
+    step0_iv_pd_ok: bool,
+    step0_iv_certified_floor: f64,
+}
+
+#[derive(Clone, Debug)]
 struct Part1Results {
     torus_sites: usize,
     torus_edges: usize,
@@ -2011,6 +2030,8 @@ struct Part1Results {
     su3_step2_saddle_dim: usize,
     gershgorin_demo_lb_iv: f64,
     points: Vec<MomentumPointReport>,
+    su3_multisector_audits: Vec<MomentumPointReport>,
+    q_perp_zero_sector_audits: Vec<QPerpZeroSectorReport>,
     full_bz_su2: Vec<FullBzSu2SweepSummary>,
     gauge_cov_and_controls: Vec<MomentumGaugeCovReport>,
 }
