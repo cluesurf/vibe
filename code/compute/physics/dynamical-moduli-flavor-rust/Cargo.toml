@@ -1,0 +1,12 @@
+[package]
+name = "dynamical-moduli-flavor-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Dynamical SL(2,Z)-invariant modular potential V(tau) spontaneously stabilizing tau_* near omega, overconstrained dof >= +4 A_4-covariant charged-lepton + Type-I seesaw neutrino and shared-modulus quark predictions, and coupled 2-field Goldberger-Wise + Chern-Simons bulk-flux stabilization of k*_tot = 19 with HL-LHC/FCC-hh collider falsifiability"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
