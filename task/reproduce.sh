@@ -165,6 +165,20 @@ DEFAULT_RUST_CRATES=(
   "multi-plaq-gauge-chiral-rust"
   "hyperbolic-qldpc-vaidya-rust"
   "hyperbolic-interaction-net-rust"
+  "associative-hyperbolic-inet-rust"
+  "chained-hyperbolic-asc-rust"
+  "linked-qca-persistent-carrier-rust"
+  "unitary-local-lorentz-rust"
+  "curved-momentum-d4-rg-rust"
+  "backreacting-horizon-systolic-qldpc-rust"
+  "hyperbolic-vector-index-rust"
+  "coxeter-crdt-dht-rust"
+  "reversible-bijective-db-rust"
+  "isotropic-rollback-wave-rust"
+  "bulk-husk-navigation-rust"
+  "dynamical-entanglement-er-epr-rust"
+  "ftq-hyperbolic-qutrit-rust"
+  "covariant-multiloop-lorentz-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -192,8 +206,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 137
-                 zero-dependency Rust crates (135 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 151
+                 zero-dependency Rust crates (149 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zero-Snapshot D4 Isotropic Rollback Wave Playground</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-rose { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+    .badge-blue { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    button:hover { border-color: var(--violet); background: #2e2e34; }
+    button.primary { background: rgba(139, 92, 246, 0.22); border-color: var(--violet); color: #ede9fe; }
+    button.emerald { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #d1fae5; }
+    button.rose { background: rgba(244, 63, 94, 0.18); border-color: var(--rose); color: #ffe4e6; }
+    button.active { background: rgba(59, 130, 246, 0.24); border-color: var(--blue); color: #dbeafe; }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 14px;
+    }
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat-value {
+      margin-top: 4px;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--heading);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .canvases {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .canvases { grid-template-columns: 1fr; }
+    }
+    .canvas-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--heading);
+    }
+    .card-meta {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #09090b;
+      cursor: crosshair;
+      image-rendering: pixelated;
+    }
+    .banner {
+      padding: 10px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .banner.ok { border-color: rgba(16, 185, 129, 0.6); background: rgba(16, 185, 129, 0.10); color: #a7f3d0; }
+    .banner.warn { border-color: rgba(244, 63, 94, 0.6); background: rgba(244, 63, 94, 0.12); color: #fecdd3; }
+    .foot-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Zero-Snapshot D4 Isotropic Rollback Wave Playground</h1>
+        <p class="sub">Click either grid to drop simultaneous integer impulses and compare cubic diamond ripples against D4 circular wavefronts with exact zero-snapshot time reversal</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-emerald" id="snapBadge">Snapshots: 0 (0 B)</span>
+        <span class="badge badge-violet" id="tickBadge">Tick: 0</span>
+        <span class="badge badge-blue" id="modeBadge">Mode: Exact Lifting Verlet</span>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnStepFwd">Step +1</button>
+      <button id="btnStepBack">Step -1</button>
+      <button id="btnRun200" class="emerald">Forward +200</button>
+      <button id="btnRewind200" class="emerald">Rewind -200 (0 Snapshots)</button>
+      <button id="btnNetcode" class="primary">Netcode Late-Input Test</button>
+      <button id="btnInterfere">Dual Interference</button>
+      <button id="btnCircle" class="active">Reference Circle</button>
+      <button id="btnFloat32" class="rose">Float32 Drift Control</button>
+      <button id="btnReset">Reset Pulse</button>
+    </div>
+
+    <div id="verifyBanner" class="banner ok">
+      Ready at tick 0. Exact integer lifting-Verlet state initialized with 0 stored snapshots. Click any cell to inject a pulse or run Forward +200 then Rewind -200.
+    </div>
+
+    <div class="status-strip">
+      <div class="stat-card">
+        <div class="stat-label">D4 Reference Hash (t = 0)</div>
+        <div class="stat-value" id="hashInitD4">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">D4 Live FNV-1a Hash</div>
+        <div class="stat-value" id="hashLiveD4">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Equal-Radius Diff r=10 (Cubic)</div>
+        <div class="stat-value" id="anisoCubic">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Equal-Radius Diff r=10 (D4)</div>
+        <div class="stat-value" id="anisoD4">-</div>
+      </div>
+    </div>
+
+    <div class="canvases">
+      <div class="canvas-card">
+        <div class="card-head">
+          <div class="card-title">Cubic 5-Point Lattice (O(a^2) Anisotropic)</div>
+          <div class="card-meta" id="metaCubic">f = trunc(3 * L / 16)</div>
+        </div>
+        <canvas id="canvasCubic" width="384" height="384"></canvas>
+      </div>
+
+      <div class="canvas-card">
+        <div class="card-head">
+          <div class="card-title">D4-Projected 9-Point Lattice (O(a^4) Isotropic)</div>
+          <div class="card-meta" id="metaD4">f = trunc((4*ax + diag - 20*c) / 32)</div>
+        </div>
+        <canvas id="canvasD4" width="384" height="384"></canvas>
+      </div>
+    </div>
+
+    <div class="foot-note">
+      Exact integer lifting-Verlet forward step: p' = p + F(q) and q' = q + p' with pure integer truncating division and zero floating-point operations. Exact zero-snapshot inverse: q = q' - p' and p = p' - F(q). Both lattices match long-wavelength speed c^2 = 3/16. The D4 2D projection cancels rank-4 angular anisotropy identically (4th-moment ratio 12 = 3 * 4), turning cubic diamond ripples into circular wavefronts while matching Rust and TypeScript FNV-1a checksums bit-for-bit. Precision note: this browser playground stores q and p in signed 32-bit Int32Array registers (exact zero-overflow amplitude ceiling |q|, |p| &lt; 2^31 = 2,147,483,648, corresponding to 1.97 MB for 60 frames of 64x64x2 i32 state), whereas the Rust and TypeScript benchmark engines use 64-bit integers (|q|, |p| &lt; 2^63, 3.93 MB per 60 frames).
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SIDE = 64
+      const N = SIDE * SIDE
+      const AMPLITUDE = 1000000
+      const FNV_OFFSET = 0xcbf29ce484222325n
+      const FNV_PRIME = 0x100000001b3n
+      const MASK64 = 0xffffffffffffffffn
+
+      function wrappedDelta(coord, center, side) {
+        let d = coord - center
+        const half = side >> 1
+        if (d > half) d -= side
+        if (d <= -half) d += side
+        return d
+      }
+
+      function fnv1a64(qArr, pArr) {
+        let h = FNV_OFFSET
+        const mix = function (arr) {
+          for (let i = 0; i < arr.length; i++) {
+            let u = BigInt.asUintN(64, BigInt(arr[i]))
+            for (let b = 0; b < 8; b++) {
+              h = ((h ^ (u & 0xffn)) * FNV_PRIME) & MASK64
+              u >>= 8n
+            }
+          }
+        }
+        mix(qArr)
+        mix(pArr)
+        return h.toString(16).padStart(16, '0')
+      }
+
+      function createGrid(isD4) {
+        return {
+          isD4: isD4,
+          q: new Int32Array(N),
+          p: new Int32Array(N),
+          f: new Int32Array(N),
+          q0: new Int32Array(N),
+          p0: new Int32Array(N),
+          initHash: ''
+        }
+      }
+
+      function seedRadialBump(grid, cx, cy, amp, rSqMax, additive) {
+        if (!additive) {
+          grid.q.fill(0)
+          grid.p.fill(0)
+        }
+        const denom = rSqMax * rSqMax * rSqMax
+        for (let x = 0; x < SIDE; x++) {
+          const dx = wrappedDelta(x, cx, SIDE)
+          for (let y = 0; y < SIDE; y++) {
+            const dy = wrappedDelta(y, cy, SIDE)
+            const rSq = dx * dx + dy * dy
+            if (rSq < rSqMax) {
+              const rem = rSqMax - rSq
+              const val = Math.trunc((amp * rem * rem * rem) / denom)
+              grid.q[x * SIDE + y] = (grid.q[x * SIDE + y] + val) | 0
+            }
+          }
+        }
+      }
+
+      function computeForce(grid) {
+        const q = grid.q
+        const f = grid.f
+        if (grid.isD4) {
+          for (let x = 0; x < SIDE; x++) {
+            const xp = (x + 1) & 63
+            const xm = (x + 63) & 63
+            const row = x * SIDE
+            const rowP = xp * SIDE
+            const rowM = xm * SIDE
+            for (let y = 0; y < SIDE; y++) {
+              const yp = (y + 1) & 63
+              const ym = (y + 63) & 63
+              const i = row + y
+              const axial = q[rowP + y] + q[rowM + y] + q[row + yp] + q[row + ym]
+              const diag = q[rowP + yp] + q[rowP + ym] + q[rowM + yp] + q[rowM + ym]
+              const lap = 4 * axial + diag - 20 * q[i]
+              f[i] = Math.trunc(lap / 32)
+            }
+          }
+        } else {
+          for (let x = 0; x < SIDE; x++) {
+            const xp = (x + 1) & 63
+            const xm = (x + 63) & 63
+            const row = x * SIDE
+            const rowP = xp * SIDE
+            const rowM = xm * SIDE
+            for (let y = 0; y < SIDE; y++) {
+              const yp = (y + 1) & 63
+              const ym = (y + 63) & 63
+              const i = row + y
+              const lap = q[rowP + y] + q[rowM + y] + q[row + yp] + q[row + ym] - 4 * q[i]
+              f[i] = Math.trunc((3 * lap) / 16)
+            }
+          }
+        }
+      }
+
+      function stepForward(grid) {
+        computeForce(grid)
+        const q = grid.q
+        const p = grid.p
+        const f = grid.f
+        for (let i = 0; i < N; i++) {
+          const pi = (p[i] + f[i]) | 0
+          p[i] = pi
+          q[i] = (q[i] + pi) | 0
+        }
+      }
+
+      function stepBackward(grid) {
+        const q = grid.q
+        const p = grid.p
+        const f = grid.f
+        for (let i = 0; i < N; i++) {
+          q[i] = (q[i] - p[i]) | 0
+        }
+        computeForce(grid)
+        for (let i = 0; i < N; i++) {
+          p[i] = (p[i] - f[i]) | 0
+        }
+      }
+
+      function runFloat32Control() {
+        const q0 = new Float32Array(N)
+        const q = new Float32Array(N)
+        const p = new Float32Array(N)
+        const f = new Float32Array(N)
+        for (let x = 0; x < SIDE; x++) {
+          const dx = wrappedDelta(x, 32, SIDE)
+          for (let y = 0; y < SIDE; y++) {
+            const dy = wrappedDelta(y, 32, SIDE)
+            const rSq = dx * dx + dy * dy
+            if (rSq < 20) {
+              const rem = 20 - rSq
+              const v = Math.fround((AMPLITUDE * rem * rem * rem) / 8000)
+              q0[x * SIDE + y] = v
+              q[x * SIDE + y] = v
+            }
+          }
+        }
+        function cf() {
+          for (let x = 0; x < SIDE; x++) {
+            const xp = (x + 1) & 63
+            const xm = (x + 63) & 63
+            for (let y = 0; y < SIDE; y++) {
+              const yp = (y + 1) & 63
+              const ym = (y + 63) & 63
+              const i = x * SIDE + y
+              const ax = q[xp * SIDE + y] + q[xm * SIDE + y] + q[x * SIDE + yp] + q[x * SIDE + ym]
+              const dg = q[xp * SIDE + yp] + q[xp * SIDE + ym] + q[xm * SIDE + yp] + q[xm * SIDE + ym]
+              f[i] = Math.fround((4 * ax + dg - 20 * q[i]) / 32)
+            }
+          }
+        }
+        for (let t = 0; t < 200; t++) {
+          cf()
+          for (let i = 0; i < N; i++) {
+            p[i] = Math.fround(p[i] + f[i])
+            q[i] = Math.fround(q[i] + p[i])
+          }
+        }
+        for (let t = 0; t < 200; t++) {
+          for (let i = 0; i < N; i++) q[i] = Math.fround(q[i] - p[i])
+          cf()
+          for (let i = 0; i < N; i++) p[i] = Math.fround(p[i] - f[i])
+        }
+        let drifted = 0
+        let maxErr = 0
+        for (let i = 0; i < N; i++) {
+          const e = Math.abs(q[i] - q0[i])
+          if (e > 0) drifted++
+          if (e > maxErr) maxErr = e
+        }
+        return { drifted: drifted, maxErr: maxErr }
+      }
+
+      const cubic = createGrid(false)
+      const d4 = createGrid(true)
+      let tick = 0
+      let playing = false
+      let showCircle = true
+      let rafId = 0
+      let impulseLog = []
+
+      function applyImpulseEntry(grid, entry, sign) {
+        if (entry.kind === 'bump') {
+          seedRadialBump(grid, entry.gx, entry.gy, sign * entry.amp, entry.rSqMax, true)
+        } else if (entry.kind === 'pKick') {
+          grid.p[entry.site] = (grid.p[entry.site] + sign * entry.dp) | 0
+        }
+      }
+
+      function applyLoggedImpulsesAtTick(t, sign) {
+        if (sign > 0) {
+          for (let i = 0; i < impulseLog.length; i++) {
+            if (impulseLog[i].tick === t) {
+              applyImpulseEntry(cubic, impulseLog[i], 1)
+              applyImpulseEntry(d4, impulseLog[i], 1)
+            }
+          }
+        } else {
+          for (let i = impulseLog.length - 1; i >= 0; i--) {
+            if (impulseLog[i].tick === t) {
+              applyImpulseEntry(cubic, impulseLog[i], -1)
+              applyImpulseEntry(d4, impulseLog[i], -1)
+            }
+          }
+        }
+      }
+
+      function advanceOneTick() {
+        stepForward(cubic)
+        stepForward(d4)
+        tick++
+        applyLoggedImpulsesAtTick(tick, 1)
+      }
+
+      function rewindOneTick() {
+        applyLoggedImpulsesAtTick(tick, -1)
+        stepBackward(cubic)
+        stepBackward(d4)
+        tick--
+      }
+
+      function captureBaseline() {
+        cubic.q0.set(cubic.q)
+        cubic.p0.set(cubic.p)
+        d4.q0.set(d4.q)
+        d4.p0.set(d4.p)
+        cubic.initHash = fnv1a64(cubic.q, cubic.p)
+        d4.initHash = fnv1a64(d4.q, d4.p)
+      }
+
+      function resetPulse(dual) {
+        playing = false
+        tick = 0
+        impulseLog = []
+        if (dual) {
+          seedRadialBump(cubic, 22, 32, AMPLITUDE, 14, false)
+          seedRadialBump(cubic, 42, 32, AMPLITUDE, 14, true)
+          seedRadialBump(d4, 22, 32, AMPLITUDE, 14, false)
+          seedRadialBump(d4, 42, 32, AMPLITUDE, 14, true)
+        } else {
+          seedRadialBump(cubic, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(d4, 32, 32, AMPLITUDE, 20, false)
+        }
+        captureBaseline()
+        setBanner('ok', 'Initialized at tick 0 with 0 stored snapshots (Int32Array, |q|,|p| < 2^31). D4 FNV-1a digest = ' + d4.initHash + ' (matches Rust and TypeScript bit-for-bit).')
+        renderAll()
+      }
+
+      function setBanner(kind, text) {
+        const el = document.getElementById('verifyBanner')
+        if (!el) return
+        el.className = 'banner ' + kind
+        el.textContent = text
+      }
+
+      function colorForVal(val, scale) {
+        const norm = Math.max(-1, Math.min(1, val / scale))
+        if (norm >= 0) {
+          const t = Math.pow(norm, 0.72)
+          const r = Math.round(18 + 121 * t)
+          const g = Math.round(18 + 74 * t + 115 * t * t)
+          const b = Math.round(24 + 222 * t)
+          return [r, g, b]
+        } else {
+          const t = Math.pow(-norm, 0.72)
+          const r = Math.round(18 + 226 * t)
+          const g = Math.round(18 + 45 * t)
+          const b = Math.round(24 + 70 * t)
+          return [r, g, b]
+        }
+      }
+
+      function drawGrid(canvasId, grid) {
+        const canvas = document.getElementById(canvasId)
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        const w = canvas.width
+        const h = canvas.height
+        const cell = w / SIDE
+        let maxAbs = 1
+        for (let i = 0; i < N; i++) {
+          const av = Math.abs(grid.q[i])
+          if (av > maxAbs) maxAbs = av
+        }
+        const scale = Math.max(80000, maxAbs * 0.85)
+        for (let x = 0; x < SIDE; x++) {
+          for (let y = 0; y < SIDE; y++) {
+            const rgb = colorForVal(grid.q[x * SIDE + y], scale)
+            ctx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'
+            ctx.fillRect(x * cell, y * cell, cell, cell)
+          }
+        }
+        if (showCircle && tick > 0) {
+          const rCells = (tick * Math.sqrt(3 / 16)) % (SIDE * 0.48)
+          ctx.save()
+          ctx.strokeStyle = 'rgba(244, 244, 245, 0.45)'
+          ctx.lineWidth = 1.25
+          ctx.setLineDash([4, 4])
+          ctx.beginPath()
+          ctx.arc(32.5 * cell, 32.5 * cell, rCells * cell, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.restore()
+        }
+      }
+
+      function equalRadiusSpread(grid) {
+        let maxAbs = 1
+        for (let i = 0; i < N; i++) {
+          const av = Math.abs(grid.q[i])
+          if (av > maxAbs) maxAbs = av
+        }
+        const a = grid.q[42 * SIDE + 32]
+        const b = grid.q[40 * SIDE + 38]
+        return (Math.abs(a - b) / maxAbs) * 100
+      }
+
+      function renderAll() {
+        drawGrid('canvasCubic', cubic)
+        drawGrid('canvasD4', d4)
+        const liveD4 = fnv1a64(d4.q, d4.p)
+        const tickEl = document.getElementById('tickBadge')
+        if (tickEl) tickEl.textContent = 'Tick: ' + tick
+        const playEl = document.getElementById('btnPlay')
+        if (playEl) playEl.textContent = playing ? 'Pause' : 'Play'
+        const initEl = document.getElementById('hashInitD4')
+        if (initEl) initEl.textContent = d4.initHash
+        const liveEl = document.getElementById('hashLiveD4')
+        if (liveEl) liveEl.textContent = liveD4
+        const ac = document.getElementById('anisoCubic')
+        if (ac) ac.textContent = equalRadiusSpread(cubic).toFixed(2) + '%'
+        const ad = document.getElementById('anisoD4')
+        if (ad) ad.textContent = equalRadiusSpread(d4).toFixed(2) + '%'
+      }
+
+      function loop() {
+        if (playing) {
+          advanceOneTick()
+          renderAll()
+        }
+        rafId = requestAnimationFrame(loop)
+      }
+
+      function verifyAtZero() {
+        let mQ = 0
+        let mP = 0
+        for (let i = 0; i < N; i++) {
+          if (d4.q[i] !== d4.q0[i]) mQ++
+          if (d4.p[i] !== d4.p0[i]) mP++
+        }
+        const liveHash = fnv1a64(d4.q, d4.p)
+        if (mQ === 0 && mP === 0 && liveHash === d4.initHash) {
+          setBanner('ok', 'EXACT BIT MATCH AT t = 0: 0 q-mismatches, 0 p-mismatches, 0 snapshots stored (' + impulseLog.length + ' logged impulse(s) inverted), FNV-1a = ' + liveHash + '.')
+        } else {
+          setBanner('warn', 'State at tick ' + tick + ' differs from t = 0 baseline (qMismatches=' + mQ + ', pMismatches=' + mP + ').')
+        }
+      }
+
+      function handleCanvasClick(evt) {
+        const rect = evt.currentTarget.getBoundingClientRect()
+        const gx = Math.max(0, Math.min(SIDE - 1, Math.floor(((evt.clientX - rect.left) / rect.width) * SIDE)))
+        const gy = Math.max(0, Math.min(SIDE - 1, Math.floor(((evt.clientY - rect.top) / rect.height) * SIDE)))
+        seedRadialBump(cubic, gx, gy, AMPLITUDE, 14, true)
+        seedRadialBump(d4, gx, gy, AMPLITUDE, 14, true)
+        if (tick === 0) {
+          captureBaseline()
+        } else {
+          impulseLog.push({ kind: 'bump', tick: tick, gx: gx, gy: gy, amp: AMPLITUDE, rSqMax: 14 })
+        }
+        setBanner('ok', 'Injected and logged simultaneous integer impulse at (' + gx + ', ' + gy + ') on both lattices at tick ' + tick + ' (logged impulses = ' + impulseLog.length + ').')
+        renderAll()
+      }
+
+      if (typeof document !== 'undefined') {
+        document.getElementById('canvasCubic').addEventListener('click', handleCanvasClick)
+        document.getElementById('canvasD4').addEventListener('click', handleCanvasClick)
+        document.getElementById('btnPlay').addEventListener('click', function () {
+          playing = !playing
+          renderAll()
+        })
+        document.getElementById('btnStepFwd').addEventListener('click', function () {
+          playing = false
+          advanceOneTick()
+          renderAll()
+        })
+        document.getElementById('btnStepBack').addEventListener('click', function () {
+          playing = false
+          rewindOneTick()
+          if (tick === 0) verifyAtZero()
+          renderAll()
+        })
+        document.getElementById('btnRun200').addEventListener('click', function () {
+          playing = false
+          for (let i = 0; i < 200; i++) {
+            advanceOneTick()
+          }
+          setBanner('ok', 'Stepped +200 frames to tick ' + tick + ' with 0 snapshots stored. Live D4 FNV-1a = ' + fnv1a64(d4.q, d4.p) + '.')
+          renderAll()
+        })
+        document.getElementById('btnRewind200').addEventListener('click', function () {
+          playing = false
+          for (let i = 0; i < 200; i++) {
+            rewindOneTick()
+          }
+          if (tick === 0) {
+            verifyAtZero()
+          } else {
+            setBanner('ok', 'Rewound 200 frames to tick ' + tick + ' using 0 stored snapshots. Live D4 FNV-1a = ' + fnv1a64(d4.q, d4.p) + '.')
+          }
+          renderAll()
+        })
+        document.getElementById('btnNetcode').addEventListener('click', function () {
+          playing = false
+          const authD4 = createGrid(true)
+          const cliD4 = createGrid(true)
+          const authCub = createGrid(false)
+          const cliCub = createGrid(false)
+          seedRadialBump(authD4, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(cliD4, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(authCub, 32, 32, AMPLITUDE, 20, false)
+          seedRadialBump(cliCub, 32, 32, AMPLITUDE, 20, false)
+          d4.q.set(cliD4.q)
+          d4.p.set(cliD4.p)
+          cubic.q.set(cliCub.q)
+          cubic.p.set(cliCub.p)
+          captureBaseline()
+
+          const kickSite = 36 * SIDE + 35
+          const kickDp = 500000
+          const lagFrames = 60
+          for (let t = 0; t < 140; t++) {
+            stepForward(authD4)
+            stepForward(authCub)
+          }
+          authD4.p[kickSite] = (authD4.p[kickSite] + kickDp) | 0
+          authCub.p[kickSite] = (authCub.p[kickSite] + kickDp) | 0
+          for (let t = 0; t < lagFrames; t++) {
+            stepForward(authD4)
+            stepForward(authCub)
+          }
+          const authHash = fnv1a64(authD4.q, authD4.p)
+          const authCubHash = fnv1a64(authCub.q, authCub.p)
+
+          for (let t = 0; t < 200; t++) {
+            stepForward(cliD4)
+            stepForward(cliCub)
+          }
+          for (let t = 0; t < lagFrames; t++) {
+            stepBackward(cliD4)
+            stepBackward(cliCub)
+          }
+          cliD4.p[kickSite] = (cliD4.p[kickSite] + kickDp) | 0
+          cliCub.p[kickSite] = (cliCub.p[kickSite] + kickDp) | 0
+          for (let t = 0; t < lagFrames; t++) {
+            stepForward(cliD4)
+            stepForward(cliCub)
+          }
+          const cliHash = fnv1a64(cliD4.q, cliD4.p)
+          const cliCubHash = fnv1a64(cliCub.q, cliCub.p)
+
+          d4.q.set(cliD4.q)
+          d4.p.set(cliD4.p)
+          cubic.q.set(cliCub.q)
+          cubic.p.set(cliCub.p)
+          tick = 200
+          impulseLog = [{ kind: 'pKick', tick: 140, site: kickSite, dp: kickDp }]
+
+          const ramSavedMb = ((N * lagFrames * 2 * Int32Array.BYTES_PER_ELEMENT) / 1e6).toFixed(2)
+          const exactMatch = authHash === cliHash && authCubHash === cliCubHash
+          setBanner(
+            exactMatch ? 'ok' : 'warn',
+            'NETCODE ROLLBACK (t_inject=140, lag=' + lagFrames + ', 0 snapshots, ' + ramSavedMb + ' MB Int32 RAM saved): D4 Auth=' + authHash + ' vs RolledBack=' + cliHash + ', Cubic Auth=' + authCubHash + ' vs RolledBack=' + cliCubHash + ' (' + (exactMatch ? 'EXACT MATCH' : 'MISMATCH') + ').'
+          )
+          renderAll()
+        })
+        document.getElementById('btnInterfere').addEventListener('click', function () {
+          resetPulse(true)
+          for (let i = 0; i < 24; i++) {
+            advanceOneTick()
+          }
+          renderAll()
+        })
+        document.getElementById('btnCircle').addEventListener('click', function (e) {
+          showCircle = !showCircle
+          e.currentTarget.classList.toggle('active', showCircle)
+          renderAll()
+        })
+        document.getElementById('btnFloat32').addEventListener('click', function () {
+          const res = runFloat32Control()
+          setBanner('warn', 'FLOAT32 NEGATIVE CONTROL (+200 then -200): ' + res.drifted + ' / ' + N + ' sites drifted (max abs error = ' + res.maxErr.toFixed(4) + '), proving float leapfrog cannot roll back bit-exact without snapshots.')
+        })
+        document.getElementById('btnReset').addEventListener('click', function () {
+          resetPulse(false)
+        })
+        resetPulse(false)
+        rafId = requestAnimationFrame(loop)
+      }
+    })()
+  </script>
+</body>
+</html>

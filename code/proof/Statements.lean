@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,420` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,490` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2312,7 +2312,133 @@ private def manifest_ReversibleInteractionNets3434 : List Unit := [
   checkHeadline (@Vibe.ReversibleInteractionNets3434.thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence)
 ]
 
-/-- Complete `1,420`-theorem manifest aggregator summing ALL `219` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.AssociativeHyperbolicInteractionNet` (5 headline theorems). -/
+private def manifest_AssociativeHyperbolicInteractionNet : List Unit := [
+  checkHeadline (@Vibe.AssociativeHyperbolicInteractionNet.thm_ahin_associative_hashcons_congruence_soundness),
+  checkHeadline (@Vibe.AssociativeHyperbolicInteractionNet.thm_ahin_dynamic_cone_rebalance_zero_collision),
+  checkHeadline (@Vibe.AssociativeHyperbolicInteractionNet.thm_ahin_qutrit_zx_phase_gadget_optimizer_exact),
+  checkHeadline (@Vibe.AssociativeHyperbolicInteractionNet.thm_ahin_bennett_pebbling_wake_reclamation_bijective),
+  checkHeadline (@Vibe.AssociativeHyperbolicInteractionNet.thm_ahin_local_24port_combinator_packet_reversibility)
+]
+
+/-- `Vibe.ChainedHyperbolicAssociativeMemory` (5 headline theorems). -/
+private def manifest_ChainedHyperbolicAssociativeMemory : List Unit := [
+  checkHeadline (@Vibe.ChainedHyperbolicAssociativeMemory.thm_cham_chained_record_injectivity_and_b4_capacity),
+  checkHeadline (@Vibe.ChainedHyperbolicAssociativeMemory.thm_cham_tropical_lorentz_voronoi_separation_and_descent),
+  checkHeadline (@Vibe.ChainedHyperbolicAssociativeMemory.thm_cham_hetero_associative_sequence_uniqueness_and_context_split),
+  checkHeadline (@Vibe.ChainedHyperbolicAssociativeMemory.thm_cham_b5_hyperbolic_volume_dominance_over_d4),
+  checkHeadline (@Vibe.ChainedHyperbolicAssociativeMemory.thm_cham_bennett_chained_cam_vs_unitary_no_attractor)
+]
+
+/-- `Vibe.LinkedQCAPersistentCarrier` (5 headline theorems). -/
+private def manifest_LinkedQCAPersistentCarrier : List Unit := [
+  checkHeadline (@Vibe.LinkedQCAPersistentCarrier.thm_lqpc_gauss_invariant_confining_carrier_unitarity.{0}),
+  checkHeadline (@Vibe.LinkedQCAPersistentCarrier.thm_lqpc_confining_gap_prevents_ballistic_dilution),
+  checkHeadline (@Vibe.LinkedQCAPersistentCarrier.thm_lqpc_c_odd_cycle_mean_nonvanishing_and_c_even_zero),
+  checkHeadline (@Vibe.LinkedQCAPersistentCarrier.thm_lqpc_wilson_memory_counterfactual_separation),
+  checkHeadline (@Vibe.LinkedQCAPersistentCarrier.thm_lqpc_zero_link_bare_u_obstruction_preserved)
+]
+
+/-- `Vibe.UnitaryLocalLorentzBalancing` (5 headline theorems). -/
+private def manifest_UnitaryLocalLorentzBalancing : List Unit := [
+  checkHeadline (@Vibe.UnitaryLocalLorentzBalancing.thm_ullb_unitary_12frame_register_bijection_and_exact_epoch_cancel.{0}),
+  checkHeadline (@Vibe.UnitaryLocalLorentzBalancing.thm_ullb_asynchronous_offset_invariance_across_docks),
+  checkHeadline (@Vibe.UnitaryLocalLorentzBalancing.thm_ullb_partial_epoch_o_inv_t_envelope_bound),
+  checkHeadline (@Vibe.UnitaryLocalLorentzBalancing.thm_ullb_static_rate_bias_nonvanishing_floor),
+  checkHeadline (@Vibe.UnitaryLocalLorentzBalancing.thm_ullb_fixed_clock_vs_unitary_cycle_separation)
+]
+
+/-- `Vibe.CurvedMomentumD4RGAndChiralMirrors` (5 headline theorems). -/
+private def manifest_CurvedMomentumD4RGAndChiralMirrors : List Unit := [
+  checkHeadline (@Vibe.CurvedMomentumD4RGAndChiralMirrors.thm_cmrg_outward_interval_coercivity_certificate_sound),
+  checkHeadline (@Vibe.CurvedMomentumD4RGAndChiralMirrors.thm_cmrg_nonabelian_gauge_covariance_preserves_spectrum),
+  checkHeadline (@Vibe.CurvedMomentumD4RGAndChiralMirrors.thm_cmrg_unfixed_gauge_zero_mode_obstruction),
+  checkHeadline (@Vibe.CurvedMomentumD4RGAndChiralMirrors.thm_cmrg_ginsparg_wilson_chiral_zero_mode_and_wall_decay),
+  checkHeadline (@Vibe.CurvedMomentumD4RGAndChiralMirrors.thm_cmrg_smg_bilinear_vanishing_vs_golterman_shamir_control)
+]
+
+/-- `Vibe.BackreactingHorizonAndSystolicQLDPC` (5 headline theorems). -/
+private def manifest_BackreactingHorizonAndSystolicQLDPC : List Unit := [
+  checkHeadline (@Vibe.BackreactingHorizonAndSystolicQLDPC.thm_bhsq_hayward_backreaction_monotone_and_extremal_regular),
+  checkHeadline (@Vibe.BackreactingHorizonAndSystolicQLDPC.thm_bhsq_unitary_page_turnover_and_subadditivity_bound),
+  checkHeadline (@Vibe.BackreactingHorizonAndSystolicQLDPC.thm_bhsq_curved_overlap_spin10_effective_sign_dichotomy),
+  checkHeadline (@Vibe.BackreactingHorizonAndSystolicQLDPC.thm_bhsq_gf3_chain_complex_exactness_and_metacheck_sound),
+  checkHeadline (@Vibe.BackreactingHorizonAndSystolicQLDPC.thm_bhsq_exhaustive_low_weight_logical_exclusion_certificate)
+]
+
+/-- `Vibe.HyperbolicVectorIndexAndTriBankFilter` (5 headline theorems). -/
+private def manifest_HyperbolicVectorIndexAndTriBankFilter : List Unit := [
+  checkHeadline (@Vibe.HyperbolicVectorIndexAndTriBankFilter.thm_hvit_e8_membership_and_voronoi_bound),
+  checkHeadline (@Vibe.HyperbolicVectorIndexAndTriBankFilter.thm_hvit_tribank_48bit_packing_injective_and_zero_fn),
+  checkHeadline (@Vibe.HyperbolicVectorIndexAndTriBankFilter.thm_hvit_tribank_o1_lca_upper_bound_sound),
+  checkHeadline (@Vibe.HyperbolicVectorIndexAndTriBankFilter.thm_hvit_ternary_5trit_byte_packing_and_mulfree_dot),
+  checkHeadline (@Vibe.HyperbolicVectorIndexAndTriBankFilter.thm_hvit_deterministic_hyperbolic_routing_loop_free)
+]
+
+/-- `Vibe.CoxeterTreeCRDTAndOverlayDHT` (5 headline theorems). -/
+private def manifest_CoxeterTreeCRDTAndOverlayDHT : List Unit := [
+  checkHeadline (@Vibe.CoxeterTreeCRDTAndOverlayDHT.thm_ccrdt_join_semilattice_comm_assoc_idem),
+  checkHeadline (@Vibe.CoxeterTreeCRDTAndOverlayDHT.thm_ccrdt_cycle_free_concurrent_move_invariant),
+  checkHeadline (@Vibe.CoxeterTreeCRDTAndOverlayDHT.thm_ccrdt_incomparable_graft_zero_move_commute),
+  checkHeadline (@Vibe.CoxeterTreeCRDTAndOverlayDHT.thm_cdht_commuting_square_detour_preserves_endpoint),
+  checkHeadline (@Vibe.CoxeterTreeCRDTAndOverlayDHT.thm_cdht_zero_table_routing_terminates_and_log_diameter.{0})
+]
+
+/-- `Vibe.ReversibleBijectiveDBAndAscLog` (5 headline theorems). -/
+private def manifest_ReversibleBijectiveDBAndAscLog : List Unit := [
+  checkHeadline (@Vibe.ReversibleBijectiveDBAndAscLog.thm_rbda_asclog_multiview_completeness_and_index_ratio),
+  checkHeadline (@Vibe.ReversibleBijectiveDBAndAscLog.thm_rbda_datalog_monotone_fixpoint_termination),
+  checkHeadline (@Vibe.ReversibleBijectiveDBAndAscLog.thm_rbda_wakedb_sum3_tx_bijection_and_arbitrary_scrub),
+  checkHeadline (@Vibe.ReversibleBijectiveDBAndAscLog.thm_rbda_bijective_fsm_automatic_saga_rollback),
+  checkHeadline (@Vibe.ReversibleBijectiveDBAndAscLog.thm_rbda_congruence_closure_preserves_relational_denotation)
+]
+
+/-- `Vibe.IsotropicRollbackWaveEngine` (5 headline theorems). -/
+private def manifest_IsotropicRollbackWaveEngine : List Unit := [
+  checkHeadline (@Vibe.IsotropicRollbackWaveEngine.thm_irwe_lifting_verlet_step_exact_bijection),
+  checkHeadline (@Vibe.IsotropicRollbackWaveEngine.thm_irwe_multistep_zero_snapshot_rollback_exact),
+  checkHeadline (@Vibe.IsotropicRollbackWaveEngine.thm_irwe_late_input_rollback_matches_authoritative),
+  checkHeadline (@Vibe.IsotropicRollbackWaveEngine.thm_irwe_d4_fourth_moment_isotropy_cancels_oa2),
+  checkHeadline (@Vibe.IsotropicRollbackWaveEngine.thm_irwe_lossy_bitshift_non_invertible_control)
+]
+
+/-- `Vibe.BulkHuskNavigation` (5 headline theorems). -/
+private def manifest_BulkHuskNavigation : List Unit := [
+  checkHeadline (@Vibe.BulkHuskNavigation.thm_bhn_dive_traverse_surface_shortcut_and_focusing_cost),
+  checkHeadline (@Vibe.BulkHuskNavigation.thm_bhn_commuting_square_slipstream_exact_bypass),
+  checkHeadline (@Vibe.BulkHuskNavigation.thm_bhn_reversible_bulk_lookahead_and_wake_rudder_bijection),
+  checkHeadline (@Vibe.BulkHuskNavigation.thm_bhn_bulk_depth_warp_shadow_monotone),
+  checkHeadline (@Vibe.BulkHuskNavigation.thm_bhn_strict_one_hop_locality_and_partial_trace_no_signaling)
+]
+
+/-- `Vibe.DynamicalEntanglementAndEREPR` (5 headline theorems). -/
+private def manifest_DynamicalEntanglementAndEREPR : List Unit := [
+  checkHeadline (@Vibe.DynamicalEntanglementAndEREPR.thm_deer_partial_trace_no_signaling_exact),
+  checkHeadline (@Vibe.DynamicalEntanglementAndEREPR.thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall),
+  checkHeadline (@Vibe.DynamicalEntanglementAndEREPR.thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap),
+  checkHeadline (@Vibe.DynamicalEntanglementAndEREPR.thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy),
+  checkHeadline (@Vibe.DynamicalEntanglementAndEREPR.thm_deer_hyperbolic_bulk_chord_log_vs_husk_linear)
+]
+
+/-- `Vibe.FaultTolerantHyperbolicQutritComputer` (5 headline theorems). -/
+private def manifest_FaultTolerantHyperbolicQutritComputer : List Unit := [
+  checkHeadline (@Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_golay11_distillation_beats_bare),
+  checkHeadline (@Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_ame43_all_bipartitions_bijective),
+  checkHeadline (@Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_quantum_switch_noncommutative_witness),
+  checkHeadline (@Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_qasc_reversible_comparator_bijection),
+  checkHeadline (@Vibe.FaultTolerantHyperbolicQutritComputer.thm_ftq_single_shot_spacetime_advantage)
+]
+
+/-- `Vibe.CovariantMultiloopLorentzProtection` (5 headline theorems). -/
+private def manifest_CovariantMultiloopLorentzProtection : List Unit := [
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_discrete_conjugacy_forces_equal_step_weights_and_ward_zero),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_local_12_144_odometer_bijection_all_async_offsets),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_three_bank_1728_odometer_bijection),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_all_order_wf4_orbit_annihilates_rank2_quadrupole),
+  checkHeadline (@Vibe.CovariantMultiloopLorentzProtection.thm_cmlp_f4_coxeter_order12_zero_extra_bits_vs_v1_obstruction)
+]
+
+/-- Complete `1,490`-theorem manifest aggregator summing ALL `233` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2532,4 +2658,18 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CurvedBackgroundD4BalabanRG.length +
   manifest_MultiPlaquetteGaugeAndChiralMirrors.length +
   manifest_HyperbolicQLDPCScalingAndVaidyaHorizon.length +
-  manifest_ReversibleInteractionNets3434.length
+  manifest_ReversibleInteractionNets3434.length +
+  manifest_AssociativeHyperbolicInteractionNet.length +
+  manifest_ChainedHyperbolicAssociativeMemory.length +
+  manifest_LinkedQCAPersistentCarrier.length +
+  manifest_UnitaryLocalLorentzBalancing.length +
+  manifest_CurvedMomentumD4RGAndChiralMirrors.length +
+  manifest_BackreactingHorizonAndSystolicQLDPC.length +
+  manifest_HyperbolicVectorIndexAndTriBankFilter.length +
+  manifest_CoxeterTreeCRDTAndOverlayDHT.length +
+  manifest_ReversibleBijectiveDBAndAscLog.length +
+  manifest_IsotropicRollbackWaveEngine.length +
+  manifest_BulkHuskNavigation.length +
+  manifest_DynamicalEntanglementAndEREPR.length +
+  manifest_FaultTolerantHyperbolicQutritComputer.length +
+  manifest_CovariantMultiloopLorentzProtection.length

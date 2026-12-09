@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VibeNet AHIN Parallel Lambda and Time-Travel Term-Graph IDE</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 650; color: var(--heading); }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-blue { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+
+    .editor-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      align-items: center;
+    }
+    input[type="text"] {
+      flex: 1 1 340px;
+      background: #141417;
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--violet); background: #2e2e34; }
+    button.primary { background: rgba(139, 92, 246, 0.22); border-color: var(--violet); color: #ede9fe; }
+    button.emerald { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #d1fae5; }
+    button.blue { background: rgba(59, 130, 246, 0.22); border-color: var(--blue); color: #dbeafe; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-title { font-size: 14px; font-weight: 650; color: var(--heading); }
+    canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 520px;
+      background: #111114;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      display: block;
+    }
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    input[type="range"] { flex: 1; accent-color: var(--violet); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .m-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .m-label { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .m-val { margin-top: 3px; font-size: 14px; font-weight: 650; color: var(--heading); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .log-box {
+      background: #141417;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .banner {
+      padding: 9px 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.10);
+      color: #a7f3d0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>VibeNet AHIN Parallel Lambda and Time-Travel Term-Graph IDE</h1>
+        <p class="sub">Compile lambda and arithmetic terms into a {3,4,3,4} hyperbolic interaction net with associative hash-consing and exact step-by-step wake-sink time travel</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet" id="waveBadge">Wave: 0</span>
+        <span class="badge badge-emerald" id="hashConsBadge">Hash-Consing: ON</span>
+        <span class="badge badge-blue" id="sinkBadge">Wake Deltas: 0 (0 snapshots)</span>
+      </div>
+    </header>
+
+    <div class="editor-bar">
+      <input id="exprInput" type="text" value="let d = (\x. x + x) in d (d (3 + 4))" />
+      <button id="btnCompile" class="primary">Compile Net</button>
+      <button id="btnToggleHC" class="emerald">Toggle Hash-Consing</button>
+      <button id="btnPresetTree">Parallel Tree Sum</button>
+      <button id="btnPresetChurch">Church 2^2</button>
+      <button id="btnPresetPyramid">Shared Pyramid</button>
+      <button id="btnPresetCapture">Capture-Avoid Beta</button>
+    </div>
+
+    <div class="scrubber-row">
+      <button id="btnBack">Step Back</button>
+      <button id="btnStep" class="primary">Fire Parallel Wave</button>
+      <button id="btnRunAll" class="emerald">Reduce to Normal Form</button>
+      <button id="btnRewindZero" class="blue">Rewind to t = 0</button>
+      <input id="timeSlider" type="range" min="0" max="0" value="0" />
+      <span class="badge" id="sliderLabel">0 / 0</span>
+    </div>
+
+    <div id="statusBanner" class="banner">Compiled expression onto the {3,4,3,4} Poincare disk.</div>
+
+    <div class="main-grid">
+      <div class="panel">
+        <div class="panel-title">Hyperbolic {3,4,3,4} Poincare Disk Term-Graph Map</div>
+        <canvas id="diskCanvas" width="560" height="560"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Reduction Telemetry and Coupled Wake-Sink Log</div>
+        <div class="metrics">
+          <div class="m-card"><div class="m-label">Active Redexes (Next Wave)</div><div class="m-val" id="mActive">0</div></div>
+          <div class="m-card"><div class="m-label">Total Interactions Fired</div><div class="m-val" id="mInteractions">0</div></div>
+          <div class="m-card"><div class="m-label">Hash-Cons Merges Saved</div><div class="m-val" id="mMerges">0</div></div>
+          <div class="m-card"><div class="m-label">Current Value / Normal Form</div><div class="m-val" id="mResult">-</div></div>
+          <div class="m-card"><div class="m-label">t = 0 Graph Digest</div><div class="m-val" id="mDigest0">-</div></div>
+          <div class="m-card"><div class="m-label">Live Graph Digest</div><div class="m-val" id="mDigestNow">-</div></div>
+        </div>
+        <div class="panel-title">Current Term Readback and Wake Records</div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function fnv32(str) {
+        let h = 0x811c9dc5
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i)
+          h = Math.imul(h, 0x01000193) >>> 0
+        }
+        return h.toString(16).padStart(8, '0')
+      }
+
+      function tokenize(src) {
+        const tokens = []
+        let i = 0
+        while (i < src.length) {
+          const ch = src[i]
+          if (/\s/.test(ch)) { i++; continue }
+          if ('()\\.+-*='.indexOf(ch) >= 0) {
+            tokens.push({ t: ch, v: ch })
+            i++
+            continue
+          }
+          if (/[0-9]/.test(ch)) {
+            let s = ''
+            while (i < src.length && /[0-9]/.test(src[i])) s += src[i++]
+            tokens.push({ t: 'NUM', v: Number(s) })
+            continue
+          }
+          if (/[A-Za-z_]/.test(ch)) {
+            let s = ''
+            while (i < src.length && /[A-Za-z0-9_]/.test(src[i])) s += src[i++]
+            if (s === 'let' || s === 'in') tokens.push({ t: s, v: s })
+            else tokens.push({ t: 'ID', v: s })
+            continue
+          }
+          throw new Error('Unexpected char: ' + ch)
+        }
+        tokens.push({ t: 'EOF', v: '' })
+        return tokens
+      }
+
+      function parseExpr(src) {
+        const toks = tokenize(src)
+        let pos = 0
+        function peek() { return toks[pos] }
+        function eat(kind) {
+          const cur = toks[pos]
+          if (kind && cur.t !== kind) throw new Error('Expected ' + kind + ' got ' + cur.t)
+          pos++
+          return cur
+        }
+        function pExpr() {
+          if (peek().t === 'let') {
+            eat('let')
+            const name = eat('ID').v
+            eat('=')
+            const val = pExpr()
+            eat('in')
+            const body = pExpr()
+            return { k: 'APP', fn: { k: 'LAM', param: name, body: body }, arg: val }
+          }
+          if (peek().t === '\\') {
+            eat('\\')
+            const name = eat('ID').v
+            eat('.')
+            const body = pExpr()
+            return { k: 'LAM', param: name, body: body }
+          }
+          return pAdd()
+        }
+        function pAdd() {
+          let left = pMul()
+          while (peek().t === '+' || peek().t === '-') {
+            const op = eat().t
+            const right = pMul()
+            left = { k: 'OP2', op: op, left: left, right: right }
+          }
+          return left
+        }
+        function pMul() {
+          let left = pApp()
+          while (peek().t === '*') {
+            const op = eat().t
+            const right = pApp()
+            left = { k: 'OP2', op: op, left: left, right: right }
+          }
+          return left
+        }
+        function pApp() {
+          let fn = pAtom()
+          while (peek().t === 'NUM' || peek().t === 'ID' || peek().t === '(' || peek().t === '\\') {
+            const arg = pAtom()
+            fn = { k: 'APP', fn: fn, arg: arg }
+          }
+          return fn
+        }
+        function pAtom() {
+          const cur = peek()
+          if (cur.t === 'NUM') { eat(); return { k: 'NUM', val: cur.v } }
+          if (cur.t === 'ID') { eat(); return { k: 'VAR', name: cur.v } }
+          if (cur.t === '(') {
+            eat('(')
+            const inner = pExpr()
+            eat(')')
+            return inner
+          }
+          if (cur.t === '\\') return pExpr()
+          throw new Error('Unexpected token ' + cur.t)
+        }
+        return pExpr()
+      }
+
+      // Represent term-graph as explicit indexed nodes (supports structural hash-consing DAG sharing!)
+      function astToGraph(ast) {
+        const nodes = []
+        function build(e, depth, slot) {
+          const id = nodes.length
+          if (e.k === 'NUM') {
+            nodes.push({ id: id, k: 'NUM', val: e.val, depth: depth, slot: slot % 24, ch: [] })
+          } else if (e.k === 'VAR') {
+            nodes.push({ id: id, k: 'VAR', name: e.name, depth: depth, slot: slot % 24, ch: [] })
+          } else if (e.k === 'LAM') {
+            const node = { id: id, k: 'LAM', param: e.param, depth: depth, slot: slot % 24, ch: [] }
+            nodes.push(node)
+            node.ch = [build(e.body, depth + 1, slot * 3 + 1)]
+          } else if (e.k === 'APP') {
+            const node = { id: id, k: 'APP', depth: depth, slot: slot % 24, ch: [] }
+            nodes.push(node)
+            node.ch = [build(e.fn, depth + 1, slot * 3 + 2), build(e.arg, depth + 1, slot * 3 + 5)]
+          } else if (e.k === 'OP2') {
+            const node = { id: id, k: 'OP2', op: e.op, depth: depth, slot: slot % 24, ch: [] }
+            nodes.push(node)
+            node.ch = [build(e.left, depth + 1, slot * 3 + 3), build(e.right, depth + 1, slot * 3 + 7)]
+          }
+          return id
+        }
+        const root = build(ast, 0, 0)
+        return { root: root, nodes: nodes }
+      }
+
+      function reachableIds(g, startId) {
+        const seen = new Set()
+        const order = []
+        function dfs(id) {
+          if (seen.has(id)) return
+          seen.add(id)
+          order.push(id)
+          const n = g.nodes[id]
+          if (!n) return
+          for (let i = 0; i < n.ch.length; i++) dfs(n.ch[i])
+        }
+        dfs(startId === undefined ? g.root : startId)
+        return order
+      }
+
+      function reachableSet(g, startId) {
+        return new Set(reachableIds(g, startId))
+      }
+
+      function termString(g, id, lim) {
+        if (lim <= 0) return '...'
+        const n = g.nodes[id]
+        if (!n) return '?'
+        if (n.k === 'NUM') return String(n.val)
+        if (n.k === 'VAR') return n.name
+        if (n.k === 'LAM') return '(\\' + n.param + '. ' + termString(g, n.ch[0], lim - 1) + ')'
+        if (n.k === 'APP') return '(' + termString(g, n.ch[0], lim - 1) + ' ' + termString(g, n.ch[1], lim - 1) + ')'
+        if (n.k === 'OP2') return '(' + termString(g, n.ch[0], lim - 1) + ' ' + n.op + ' ' + termString(g, n.ch[1], lim - 1) + ')'
+        return '?'
+      }
+
+      function graphDigest(g) {
+        const ids = reachableIds(g)
+        const sig = ids.map(function (id) {
+          const n = g.nodes[id]
+          return id + ':' + n.k + ':' + (n.val !== undefined ? n.val : (n.op || n.param || n.name || '')) + '[' + n.ch.join(',') + ']'
+        }).join(';')
+        return fnv32(g.root + '|' + sig)
+      }
+
+      function hashConsGraph(g, recordPreImage) {
+        const keyToCanon = new Map()
+        const remap = new Map()
+        let merges = 0
+        function canon(id) {
+          if (remap.has(id)) return remap.get(id)
+          const n = g.nodes[id]
+          const newCh = n.ch.map(canon)
+          let changed = newCh.length !== n.ch.length
+          for (let i = 0; !changed && i < newCh.length; i++) {
+            if (newCh[i] !== n.ch[i]) changed = true
+          }
+          if (changed) {
+            if (recordPreImage) recordPreImage(id)
+            n.ch = newCh
+          }
+          const key = n.k + '|' + String(n.val) + '|' + String(n.name) + '|' + String(n.param) + '|' + String(n.op) + '|' + newCh.join(',')
+          if (keyToCanon.has(key)) {
+            const target = keyToCanon.get(key)
+            if (target !== id) merges++
+            remap.set(id, target)
+            return target
+          }
+          keyToCanon.set(key, id)
+          remap.set(id, id)
+          return id
+        }
+        g.root = canon(g.root)
+        return merges
+      }
+
+      function collectFreeVars(g, startId) {
+        const free = new Set()
+        const visited = new Set()
+        function walk(id, bound) {
+          const key = id + '|' + Array.from(bound).sort().join(',')
+          if (visited.has(key)) return
+          visited.add(key)
+          const n = g.nodes[id]
+          if (!n) return
+          if (n.k === 'VAR') {
+            if (!bound.has(n.name)) free.add(n.name)
+            return
+          }
+          if (n.k === 'LAM') {
+            const nextBound = new Set(bound)
+            nextBound.add(n.param)
+            walk(n.ch[0], nextBound)
+            return
+          }
+          for (let i = 0; i < n.ch.length; i++) walk(n.ch[i], bound)
+        }
+        walk(startId, new Set())
+        return free
+      }
+
+      function collectAllNames(g, startId, outSet) {
+        const ids = reachableIds(g, startId)
+        for (let i = 0; i < ids.length; i++) {
+          const n = g.nodes[ids[i]]
+          if (!n) continue
+          if (n.k === 'VAR' && n.name) outSet.add(n.name)
+          if (n.k === 'LAM' && n.param) outSet.add(n.param)
+        }
+      }
+
+      let alphaCounter = 0
+
+      function freshBinderName(baseName, forbidden) {
+        const stem = baseName.replace(/_[0-9]+$/, '')
+        while (true) {
+          alphaCounter++
+          const cand = stem + '_' + alphaCounter
+          if (!forbidden.has(cand)) {
+            forbidden.add(cand)
+            return cand
+          }
+        }
+      }
+
+      function findActiveRedexes(g) {
+        const ids = reachableIds(g)
+        const redexes = []
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i]
+          const n = g.nodes[id]
+          if (n.k === 'OP2') {
+            const l = g.nodes[n.ch[0]]
+            const r = g.nodes[n.ch[1]]
+            if (l && r && l.k === 'NUM' && r.k === 'NUM') {
+              redexes.push({ id: id, rule: 'OP2-NUM-NUM', depth: n.depth })
+            }
+          } else if (n.k === 'APP') {
+            const fn = g.nodes[n.ch[0]]
+            if (fn && fn.k === 'LAM') {
+              redexes.push({ id: id, rule: 'APP-LAM', depth: n.depth })
+            }
+          }
+        }
+        return redexes
+      }
+
+      function selectMaximalParallelRedexes(g, redexes) {
+        // Build read footprint for each candidate redex so any two selected redexes
+        // satisfy w1 != w2, w1 not in read(R2), and w2 not in read(R1).
+        // Prioritize innermost OP2-NUM-NUM first, then innermost APP-LAM, so all
+        // disjoint arithmetic AND beta redexes fire simultaneously in one parallel wave.
+        const annotated = redexes.map(function (rx) {
+          const readSet = new Set([rx.id])
+          const n = g.nodes[rx.id]
+          if (rx.rule === 'OP2-NUM-NUM') {
+            readSet.add(n.ch[0])
+            readSet.add(n.ch[1])
+          } else {
+            const lamId = n.ch[0]
+            const argId = n.ch[1]
+            readSet.add(lamId)
+            const lamNode = g.nodes[lamId]
+            const bodyIds = reachableIds(g, lamNode.ch[0])
+            for (let i = 0; i < bodyIds.length; i++) readSet.add(bodyIds[i])
+            const argIds = reachableIds(g, argId)
+            for (let i = 0; i < argIds.length; i++) readSet.add(argIds[i])
+          }
+          return { rx: rx, readSet: readSet }
+        })
+
+        annotated.sort(function (a, b) {
+          const pa = a.rx.rule === 'OP2-NUM-NUM' ? 0 : 1
+          const pb = b.rx.rule === 'OP2-NUM-NUM' ? 0 : 1
+          if (pa !== pb) return pa - pb
+          if (b.rx.depth !== a.rx.depth) return b.rx.depth - a.rx.depth
+          return a.rx.id - b.rx.id
+        })
+
+        const chosen = []
+        for (let i = 0; i < annotated.length; i++) {
+          const cand = annotated[i]
+          let conflict = false
+          for (let j = 0; j < chosen.length; j++) {
+            const prev = chosen[j]
+            if (
+              cand.rx.id === prev.rx.id ||
+              cand.readSet.has(prev.rx.id) ||
+              prev.readSet.has(cand.rx.id)
+            ) {
+              conflict = true
+              break
+            }
+          }
+          if (!conflict) chosen.push(cand)
+        }
+        return chosen.map(function (c) { return c.rx })
+      }
+
+      // Capture-avoiding substitution with alpha-renaming whenever an inner binder
+      // collides with any free variable of the substituted argument subgraph.
+      function substituteSubgraph(g, bodyId, paramName, argId, shareArg) {
+        const argFree = collectFreeVars(g, argId)
+        const forbidden = new Set(argFree)
+        forbidden.add(paramName)
+        collectAllNames(g, bodyId, forbidden)
+        collectAllNames(g, argId, forbidden)
+
+        function cloneSubtree(id) {
+          const n = g.nodes[id]
+          const newId = g.nodes.length
+          const copy = {
+            id: newId, k: n.k, val: n.val, name: n.name, param: n.param,
+            op: n.op, depth: n.depth + 1, slot: (n.slot + 7) % 24, ch: []
+          }
+          g.nodes.push(copy)
+          copy.ch = n.ch.map(cloneSubtree)
+          return newId
+        }
+
+        const memo = new Map()
+        function envKey(env) {
+          const keys = Object.keys(env).sort()
+          let s = ''
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i]
+            const v = env[k]
+            s += k + ':' + v.kind + (v.name ? '=' + v.name : '') + ';'
+          }
+          return s
+        }
+
+        function go(id, env) {
+          const ek = envKey(env)
+          if (ek === '') return id
+          const mk = id + '|' + ek
+          if (memo.has(mk)) return memo.get(mk)
+
+          const n = g.nodes[id]
+          if (n.k === 'NUM') return id
+          if (n.k === 'VAR') {
+            const act = env[n.name]
+            if (!act) return id
+            if (act.kind === 'subst') {
+              const res = shareArg ? argId : cloneSubtree(argId)
+              if (shareArg) memo.set(mk, res)
+              return res
+            }
+            const newId = g.nodes.length
+            g.nodes.push({
+              id: newId, k: 'VAR', val: undefined, name: act.name, param: undefined,
+              op: undefined, depth: n.depth, slot: (n.slot + 3) % 24, ch: []
+            })
+            memo.set(mk, newId)
+            return newId
+          }
+          if (n.k === 'LAM') {
+            const nextEnv = Object.assign({}, env)
+            let newParam = n.param
+            if (n.param === paramName) {
+              delete nextEnv[paramName]
+            } else if (nextEnv[paramName] && nextEnv[paramName].kind === 'subst' && argFree.has(n.param)) {
+              newParam = freshBinderName(n.param, forbidden)
+              nextEnv[n.param] = { kind: 'rename', name: newParam }
+            } else if (nextEnv[n.param]) {
+              delete nextEnv[n.param]
+            }
+            const newBody = go(n.ch[0], nextEnv)
+            if (newParam === n.param && newBody === n.ch[0]) {
+              memo.set(mk, id)
+              return id
+            }
+            const newId = g.nodes.length
+            g.nodes.push({
+              id: newId, k: 'LAM', val: undefined, name: undefined, param: newParam,
+              op: undefined, depth: n.depth, slot: (n.slot + 3) % 24, ch: [newBody]
+            })
+            memo.set(mk, newId)
+            return newId
+          }
+          const newCh = n.ch.map(function (c) { return go(c, env) })
+          let changed = false
+          for (let i = 0; i < newCh.length; i++) {
+            if (newCh[i] !== n.ch[i]) changed = true
+          }
+          if (!changed) {
+            memo.set(mk, id)
+            return id
+          }
+          const newId = g.nodes.length
+          g.nodes.push({
+            id: newId, k: n.k, val: n.val, name: n.name, param: n.param,
+            op: n.op, depth: n.depth, slot: (n.slot + 3) % 24, ch: newCh
+          })
+          memo.set(mk, newId)
+          return newId
+        }
+
+        const initEnv = {}
+        initEnv[paramName] = { kind: 'subst' }
+        return go(bodyId, initEnv)
+      }
+
+      function applyForwardWaveInPlace(g, useHashCons) {
+        const redexes = findActiveRedexes(g)
+        if (redexes.length === 0) return null
+        const waveRedexes = selectMaximalParallelRedexes(g, redexes)
+        if (waveRedexes.length === 0) return null
+
+        const beforeDigest = graphDigest(g)
+        const prevRoot = g.root
+        const prevNodeLen = g.nodes.length
+        const prevAlphaCounter = alphaCounter
+
+        // Minimal reversible wake delta: save ONLY pre-mutation fields for pre-existing nodes touched in this wave.
+        const mutatedMap = new Map()
+        function recordPreImage(id) {
+          if (id >= prevNodeLen || mutatedMap.has(id)) return
+          const n = g.nodes[id]
+          mutatedMap.set(id, {
+            id: n.id, k: n.k, val: n.val, name: n.name, param: n.param,
+            op: n.op, depth: n.depth, slot: n.slot, ch: n.ch.slice()
+          })
+        }
+
+        let fired = 0
+        const firedLabels = []
+        for (let i = 0; i < waveRedexes.length; i++) {
+          const rx = waveRedexes[i]
+          if (rx.rule === 'OP2-NUM-NUM') {
+            recordPreImage(rx.id)
+            const n = g.nodes[rx.id]
+            const l = g.nodes[n.ch[0]]
+            const r = g.nodes[n.ch[1]]
+            let out = 0
+            if (n.op === '+') out = l.val + r.val
+            else if (n.op === '-') out = l.val - r.val
+            else if (n.op === '*') out = l.val * r.val
+            n.k = 'NUM'
+            n.val = out
+            n.name = undefined
+            n.param = undefined
+            n.op = undefined
+            n.ch = []
+            fired++
+            firedLabels.push('OP2(#' + rx.id + '=>' + out + ')')
+          } else if (rx.rule === 'APP-LAM') {
+            recordPreImage(rx.id)
+            const appNode = g.nodes[rx.id]
+            const lamNode = g.nodes[appNode.ch[0]]
+            const argId = appNode.ch[1]
+            const resId = substituteSubgraph(g, lamNode.ch[0], lamNode.param, argId, useHashCons)
+            const resNode = g.nodes[resId]
+            appNode.k = resNode.k
+            appNode.val = resNode.val
+            appNode.name = resNode.name
+            appNode.param = resNode.param
+            appNode.op = resNode.op
+            appNode.ch = resNode.ch.slice()
+            fired++
+            firedLabels.push('BETA(#' + rx.id + ', \\' + lamNode.param + ')')
+          }
+        }
+
+        let merges = 0
+        if (useHashCons) {
+          merges = hashConsGraph(g, recordPreImage)
+        }
+        const afterDigest = graphDigest(g)
+        const mutatedNodes = Array.from(mutatedMap.values())
+        return {
+          prevRoot: prevRoot,
+          prevNodeLen: prevNodeLen,
+          prevAlphaCounter: prevAlphaCounter,
+          mutatedNodes: mutatedNodes,
+          allocatedCount: g.nodes.length - prevNodeLen,
+          beforeDigest: beforeDigest,
+          afterDigest: afterDigest,
+          rules: firedLabels,
+          fired: fired,
+          merges: merges
+        }
+      }
+
+      function invertWakeDeltaInPlace(g, delta) {
+        g.root = delta.prevRoot
+        g.nodes.length = delta.prevNodeLen
+        alphaCounter = delta.prevAlphaCounter
+        for (let i = 0; i < delta.mutatedNodes.length; i++) {
+          const rec = delta.mutatedNodes[i]
+          const target = g.nodes[rec.id]
+          target.k = rec.k
+          target.val = rec.val
+          target.name = rec.name
+          target.param = rec.param
+          target.op = rec.op
+          target.depth = rec.depth
+          target.slot = rec.slot
+          target.ch = rec.ch.slice()
+        }
+        return graphDigest(g) === delta.beforeDigest
+      }
+
+      // Live state: ONE mutable term-graph + minimal reversible wake-delta stack (0 full-graph snapshots).
+      let useHashCons = true
+      let liveGraph = { root: 0, nodes: [] }
+      let wakeStack = []
+      let maxReachedWave = 0
+      let totalInteractions = 0
+      let totalMerges = 0
+      let digest0 = ''
+
+      function compileCurrent() {
+        const src = document.getElementById('exprInput').value
+        try {
+          const ast = parseExpr(src)
+          alphaCounter = 0
+          const g = astToGraph(ast)
+          let initMerges = 0
+          if (useHashCons) initMerges = hashConsGraph(g, null)
+          liveGraph = g
+          digest0 = graphDigest(liveGraph)
+          wakeStack = []
+          maxReachedWave = 0
+          totalInteractions = 0
+          totalMerges = initMerges
+          setStatus('Compiled onto {3,4,3,4} Poincare disk with 0 graph snapshots. Initial digest = ' + digest0 + ' (hash-consing ' + (useHashCons ? 'ON' : 'OFF') + ').')
+          renderAll()
+        } catch (err) {
+          setStatus('Parse error: ' + err.message)
+        }
+      }
+
+      function setStatus(msg) {
+        const el = document.getElementById('statusBanner')
+        if (el) el.textContent = msg
+      }
+
+      function stepForward() {
+        const delta = applyForwardWaveInPlace(liveGraph, useHashCons)
+        if (!delta) {
+          setStatus('Normal form reached at wave ' + wakeStack.length + ': ' + termString(liveGraph, liveGraph.root, 32))
+          renderAll()
+          return false
+        }
+        wakeStack.push(delta)
+        if (wakeStack.length > maxReachedWave) maxReachedWave = wakeStack.length
+        totalInteractions += delta.fired
+        totalMerges += delta.merges
+        setStatus('Wave ' + wakeStack.length + ' fired ' + delta.fired + ' parallel redex(es) [wake delta: ' + delta.mutatedNodes.length + ' mutated, ' + delta.allocatedCount + ' alloc]. Digest ' + delta.beforeDigest + ' -> ' + delta.afterDigest + '.')
+        renderAll()
+        return true
+      }
+
+      function stepBackward() {
+        if (wakeStack.length === 0) return false
+        const delta = wakeStack.pop()
+        const exactOk = invertWakeDeltaInPlace(liveGraph, delta)
+        totalInteractions -= delta.fired
+        totalMerges -= delta.merges
+        const dNow = graphDigest(liveGraph)
+        if (wakeStack.length === 0 && exactOk && dNow === digest0) {
+          setStatus('EXACT INVERSE WAKE-DELTA REWIND TO t = 0: Graph digest ' + dNow + ' matches initial digest ' + digest0 + ' bit-for-bit (0 snapshots, 0 drift).')
+        } else if (exactOk) {
+          setStatus('Inverted wake delta to wave ' + wakeStack.length + ' (' + delta.mutatedNodes.length + ' node(s) restored, ' + delta.allocatedCount + ' reclaimed, digest ' + dNow + ').')
+        } else {
+          setStatus('WARNING: Inverse wake-delta digest mismatch at wave ' + wakeStack.length + ': got ' + dNow + ' expected ' + delta.beforeDigest + '.')
+        }
+        renderAll()
+        return true
+      }
+
+      function drawDisk(g) {
+        const canvas = document.getElementById('diskCanvas')
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        const w = canvas.width
+        const h = canvas.height
+        const cx = w / 2
+        const cy = h / 2
+        const R = Math.min(w, h) * 0.45
+
+        ctx.clearRect(0, 0, w, h)
+        // Disk boundary + horosphere depth rings
+        ctx.strokeStyle = '#3f3f46'
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(cx, cy, R, 0, Math.PI * 2)
+        ctx.stroke()
+
+        for (let d = 1; d <= 4; d++) {
+          const rd = R * Math.tanh(d * 0.42)
+          ctx.strokeStyle = 'rgba(63, 63, 70, 0.55)'
+          ctx.setLineDash([3, 4])
+          ctx.beginPath()
+          ctx.arc(cx, cy, rd, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.setLineDash([])
+
+        const ids = reachableIds(g)
+        const redexSet = new Set(selectMaximalParallelRedexes(g, findActiveRedexes(g)).map(function (r) { return r.id }))
+        const posMap = new Map()
+        const byDepth = new Map()
+
+        for (let i = 0; i < ids.length; i++) {
+          const n = g.nodes[ids[i]]
+          if (!byDepth.has(n.depth)) byDepth.set(n.depth, [])
+          byDepth.get(n.depth).push(n.id)
+        }
+        byDepth.forEach(function (list, depth) {
+          const rad = depth === 0 ? 0 : R * Math.tanh(depth * 0.45)
+          for (let j = 0; j < list.length; j++) {
+            const angle = (j / list.length) * Math.PI * 2 - Math.PI / 2 + depth * 0.35
+            posMap.set(list[j], { x: cx + rad * Math.cos(angle), y: cy + rad * Math.sin(angle) })
+          }
+        })
+
+        // Draw edges (hyperbolic curved chords toward origin)
+        for (let i = 0; i < ids.length; i++) {
+          const n = g.nodes[ids[i]]
+          const p1 = posMap.get(n.id)
+          const isRx = redexSet.has(n.id)
+          for (let c = 0; c < n.ch.length; c++) {
+            const p2 = posMap.get(n.ch[c])
+            if (!p1 || !p2) continue
+            ctx.strokeStyle = isRx ? '#10b981' : '#52525b'
+            ctx.lineWidth = isRx ? 2.4 : 1.4
+            ctx.beginPath()
+            ctx.moveTo(p1.x, p1.y)
+            const mx = (p1.x + p2.x) * 0.5 * 0.88 + cx * 0.12
+            const my = (p1.y + p2.y) * 0.5 * 0.88 + cy * 0.12
+            ctx.quadraticCurveTo(mx, my, p2.x, p2.y)
+            ctx.stroke()
+          }
+        }
+
+        // Draw nodes
+        for (let i = 0; i < ids.length; i++) {
+          const n = g.nodes[ids[i]]
+          const p = posMap.get(n.id)
+          if (!p) continue
+          const isRx = redexSet.has(n.id)
+          let fill = '#3b82f6'
+          if (n.k === 'NUM') fill = '#10b981'
+          else if (n.k === 'LAM') fill = '#8b5cf6'
+          else if (n.k === 'OP2') fill = '#f59e0b'
+          else if (n.k === 'APP') fill = '#f43f5e'
+
+          ctx.fillStyle = fill
+          ctx.beginPath()
+          ctx.arc(p.x, p.y, isRx ? 16 : 13, 0, Math.PI * 2)
+          ctx.fill()
+          if (isRx) {
+            ctx.strokeStyle = '#f4f4f5'
+            ctx.lineWidth = 2
+            ctx.stroke()
+          }
+
+          ctx.fillStyle = '#09090b'
+          ctx.font = 'bold 11px ui-monospace, Menlo, monospace'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          const lbl = n.k === 'NUM' ? String(n.val) : n.k === 'OP2' ? n.op : n.k === 'LAM' ? '\\' + n.param : n.k === 'VAR' ? n.name : '@'
+          ctx.fillText(lbl, p.x, p.y)
+        }
+      }
+
+      function renderAll() {
+        const g = liveGraph
+        drawDisk(g)
+
+        const allRx = findActiveRedexes(g)
+        const nextWaveRx = selectMaximalParallelRedexes(g, allRx)
+        const dNow = graphDigest(g)
+        const term = termString(g, g.root, 24)
+        const wave = wakeStack.length
+
+        document.getElementById('waveBadge').textContent = 'Wave: ' + wave
+        document.getElementById('hashConsBadge').textContent = 'Hash-Consing: ' + (useHashCons ? 'ON' : 'OFF')
+        document.getElementById('sinkBadge').textContent = 'Wake Deltas: ' + wave + ' (0 snapshots)'
+        document.getElementById('mActive').textContent = String(nextWaveRx.length)
+        document.getElementById('mInteractions').textContent = String(totalInteractions)
+        document.getElementById('mMerges').textContent = String(totalMerges)
+        document.getElementById('mResult').textContent = term.length > 26 ? term.slice(0, 26) + '...' : term
+        document.getElementById('mDigest0').textContent = digest0
+        document.getElementById('mDigestNow').textContent = dNow
+
+        const slider = document.getElementById('timeSlider')
+        slider.max = String(maxReachedWave)
+        slider.value = String(wave)
+        document.getElementById('sliderLabel').textContent = wave + ' / ' + maxReachedWave
+
+        const lines = ['Term: ' + term, 'Reachable Nodes: ' + reachableIds(g).length + ' (arena len: ' + g.nodes.length + ')', '']
+        lines.push('Minimal Reversible Wake-Delta Stack (0 full-graph snapshots):')
+        for (let i = 0; i < wakeStack.length; i++) {
+          const w = wakeStack[i]
+          lines.push('  wave ' + (i + 1) + ': ' + w.rules.join(', ') + ' | delta=(' + w.mutatedNodes.length + ' mut, ' + w.allocatedCount + ' alloc) | merges=' + w.merges + ' | ' + w.beforeDigest + ' -> ' + w.afterDigest)
+        }
+        document.getElementById('logBox').textContent = lines.join('\n')
+      }
+
+      if (typeof document !== 'undefined') {
+        document.getElementById('btnCompile').addEventListener('click', compileCurrent)
+        document.getElementById('btnToggleHC').addEventListener('click', function () {
+          useHashCons = !useHashCons
+          compileCurrent()
+        })
+        document.getElementById('btnPresetTree').addEventListener('click', function () {
+          document.getElementById('exprInput').value = '((1 + 2) + (3 + 4)) + ((5 + 6) + (7 + 8))'
+          compileCurrent()
+        })
+        document.getElementById('btnPresetChurch').addEventListener('click', function () {
+          document.getElementById('exprInput').value = 'let two = (\\f.\\x. f (f x)) in two two (\\n. n + 1) 0'
+          compileCurrent()
+        })
+        document.getElementById('btnPresetPyramid').addEventListener('click', function () {
+          document.getElementById('exprInput').value = 'let a = (2 + 3) in let b = (a + a) in let c = (b + b) in (c + c)'
+          compileCurrent()
+        })
+        document.getElementById('btnPresetCapture').addEventListener('click', function () {
+          document.getElementById('exprInput').value = '(\\x.\\y. x + y) y'
+          compileCurrent()
+        })
+        document.getElementById('btnStep').addEventListener('click', stepForward)
+        document.getElementById('btnBack').addEventListener('click', stepBackward)
+        document.getElementById('btnRunAll').addEventListener('click', function () {
+          let guard = 0
+          while (guard < 40 && stepForward()) guard++
+        })
+        document.getElementById('btnRewindZero').addEventListener('click', function () {
+          while (wakeStack.length > 0) stepBackward()
+        })
+        document.getElementById('timeSlider').addEventListener('input', function (e) {
+          const target = Math.max(0, Number(e.target.value) | 0)
+          let guard = 0
+          while (wakeStack.length > target && guard < 80) {
+            stepBackward()
+            guard++
+          }
+          while (wakeStack.length < target && guard < 80) {
+            if (!stepForward()) break
+            guard++
+          }
+        })
+        compileCurrent()
+      }
+    })()
+  </script>
+</body>
+</html>

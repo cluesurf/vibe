@@ -1,0 +1,12 @@
+[package]
+name = "coxeter-crdt-dht-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Hyperbolic {3,4,3,4} Tree CRDT (CoxeterCRDT) and Zero-Table Hyperbolic Overlay Mesh (CoxeterDHT) with 60-commuting-square local detours benchmarked against Kademlia, Chord, and 3D Torus under live churn"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
