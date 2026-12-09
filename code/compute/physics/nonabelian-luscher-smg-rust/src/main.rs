@@ -921,75 +921,138 @@ fn complex_lu_log_det(mat: &[C64], n: usize) -> (f64, f64) {
     (log_abs, wrapped)
 }
 
-/// Cache-friendly complex dense LU log-determinant and inverse `M^{-1}` (`n x n`).
-/// Solves each RHS column in a contiguous local slice `x[0..n]` before writing into `inv`.
+/// SIMD-friendly complex dense LU log-determinant and inverse `M^{-1}` (`n x n`) using split
+/// `re`/`im` buffers and row-major forward/back substitution over all `n` RHS columns simultaneously.
 fn complex_lu_log_det_and_inv(mat: &[C64], n: usize) -> (f64, f64, Vec<C64>) {
-    let mut a = mat.to_vec();
+    let nn = n * n;
+    let mut ar = vec![0.0_f64; nn];
+    let mut ai = vec![0.0_f64; nn];
+    for i in 0..nn {
+        ar[i] = mat[i].re;
+        ai[i] = mat[i].im;
+    }
     let mut perm: Vec<usize> = (0..n).collect();
     let mut log_abs = 0.0_f64;
     let mut phase = 0.0_f64;
     for col in 0..n {
         let mut piv = col;
-        let mut max_v = a[col * n + col].abs();
+        let mut max_v2 = ar[col * n + col] * ar[col * n + col] + ai[col * n + col] * ai[col * n + col];
         for row in (col + 1)..n {
-            let v = a[row * n + col].abs();
-            if v > max_v {
-                max_v = v;
+            let rr = ar[row * n + col];
+            let ri = ai[row * n + col];
+            let v2 = rr * rr + ri * ri;
+            if v2 > max_v2 {
+                max_v2 = v2;
                 piv = row;
             }
         }
-        assert!(max_v > 1e-15, "Singular complex matrix in LU inversion");
+        assert!(max_v2 > 1e-30, "Singular complex matrix in LU inversion");
         if piv != col {
             perm.swap(col, piv);
+            let c_off = col * n;
+            let p_off = piv * n;
             for j in 0..n {
-                a.swap(col * n + j, piv * n + j);
+                ar.swap(c_off + j, p_off + j);
+                ai.swap(c_off + j, p_off + j);
             }
             phase += PI;
         }
-        let diag = a[col * n + col];
-        log_abs += diag.abs().ln();
-        phase += diag.im.atan2(diag.re);
-        let inv_diag = C64::ONE.div(diag);
+        let dr = ar[col * n + col];
+        let di = ai[col * n + col];
+        let d2 = dr * dr + di * di;
+        log_abs += 0.5 * d2.ln();
+        phase += di.atan2(dr);
+        let idr = dr / d2;
+        let idi = -di / d2;
+        let c_off = col * n;
         for row in (col + 1)..n {
-            let f = a[row * n + col].mul(inv_diag);
-            a[row * n + col] = f;
-            if f.re == 0.0 && f.im == 0.0 {
+            let r_off = row * n;
+            let rr = ar[r_off + col];
+            let ri = ai[r_off + col];
+            let fr = rr * idr - ri * idi;
+            let fi = rr * idi + ri * idr;
+            ar[r_off + col] = fr;
+            ai[r_off + col] = fi;
+            if fr == 0.0 && fi == 0.0 {
                 continue;
             }
-            let r_off = row * n;
-            let c_off = col * n;
+            let (c_ar, r_ar) = ar.split_at_mut(r_off);
+            let (c_ai, r_ai) = ai.split_at_mut(r_off);
+            let src_r = &c_ar[c_off..c_off + n];
+            let src_i = &c_ai[c_off..c_off + n];
+            let dst_r = &mut r_ar[..n];
+            let dst_i = &mut r_ai[..n];
             for j in (col + 1)..n {
-                a[r_off + j] = a[r_off + j].sub(f.mul(a[c_off + j]));
+                let cr = src_r[j];
+                let ci = src_i[j];
+                dst_r[j] -= fr * cr - fi * ci;
+                dst_i[j] -= fr * ci + fi * cr;
             }
         }
     }
-    // Precompute diagonal reciprocals for fast back-substitution
-    let mut inv_diag = vec![C64::ZERO; n];
+    // Row-major forward and back substitution across all `n` RHS columns (100% contiguous SIMD inner loops!)
+    let mut xr = vec![0.0_f64; nn];
+    let mut xi = vec![0.0_f64; nn];
     for i in 0..n {
-        inv_diag[i] = C64::ONE.div(a[i * n + i]);
+        xr[i * n + perm[i]] = 1.0;
     }
-    let mut inv = vec![C64::ZERO; n * n];
-    let mut x_col = vec![C64::ZERO; n];
-    for rhs_col in 0..n {
-        for i in 0..n {
-            let mut s = if perm[i] == rhs_col { C64::ONE } else { C64::ZERO };
-            let i_off = i * n;
-            for j in 0..i {
-                s = s.sub(a[i_off + j].mul(x_col[j]));
+    for j in 0..n {
+        for i in (j + 1)..n {
+            let lr = ar[i * n + j];
+            let li = ai[i * n + j];
+            if lr == 0.0 && li == 0.0 {
+                continue;
             }
-            x_col[i] = s;
-        }
-        for i in (0..n).rev() {
-            let mut s = x_col[i];
-            let i_off = i * n;
-            for j in (i + 1)..n {
-                s = s.sub(a[i_off + j].mul(x_col[j]));
+            let (top_r, bot_r) = xr.split_at_mut(i * n);
+            let (top_i, bot_i) = xi.split_at_mut(i * n);
+            let src_r = &top_r[j * n..(j + 1) * n];
+            let src_i = &top_i[j * n..(j + 1) * n];
+            let dst_r = &mut bot_r[..n];
+            let dst_i = &mut bot_i[..n];
+            for k in 0..n {
+                let sr = src_r[k];
+                let si = src_i[k];
+                dst_r[k] -= lr * sr - li * si;
+                dst_i[k] -= lr * si + li * sr;
             }
-            x_col[i] = s.mul(inv_diag[i]);
         }
-        for i in 0..n {
-            inv[i * n + rhs_col] = x_col[i];
+    }
+    for j in (0..n).rev() {
+        let dr = ar[j * n + j];
+        let di = ai[j * n + j];
+        let d2 = dr * dr + di * di;
+        let idr = dr / d2;
+        let idi = -di / d2;
+        let j_off = j * n;
+        for k in 0..n {
+            let sr = xr[j_off + k];
+            let si = xi[j_off + k];
+            xr[j_off + k] = sr * idr - si * idi;
+            xi[j_off + k] = sr * idi + si * idr;
         }
+        for i in 0..j {
+            let ur = ar[i * n + j];
+            let ui = ai[i * n + j];
+            if ur == 0.0 && ui == 0.0 {
+                continue;
+            }
+            let (top_r, bot_r) = xr.split_at_mut(j_off);
+            let (top_i, bot_i) = xi.split_at_mut(j_off);
+            let dst_r = &mut top_r[i * n..(i + 1) * n];
+            let dst_i = &mut top_i[i * n..(i + 1) * n];
+            let src_r = &bot_r[..n];
+            let src_i = &bot_i[..n];
+            for k in 0..n {
+                let sr = src_r[k];
+                let si = src_i[k];
+                dst_r[k] -= ur * sr - ui * si;
+                dst_i[k] -= ur * si + ui * sr;
+            }
+        }
+    }
+    let mut inv = vec![C64::ZERO; nn];
+    for i in 0..nn {
+        inv[i] = C64::new(xr[i], xi[i]);
     }
     let wrapped = (phase + PI).rem_euclid(2.0 * PI) - PI;
     (log_abs, wrapped, inv)
@@ -2282,23 +2345,34 @@ fn run_part1c_combined_su2_u1y(
                 let h1 = 0.04 / scale;
                 let h2 = 0.5 * h1;
                 let h3 = 0.25 * h1;
+                let h4 = 0.125 * h1;
                 let (fp1, bp1, mc1) = eval_f_and_barg(is_d, y, h1);
                 let (fm1, bm1, _) = eval_f_and_barg(is_d, y, -h1);
                 let (fp2, bp2, _) = eval_f_and_barg(is_d, y, h2);
                 let (fm2, bm2, _) = eval_f_and_barg(is_d, y, -h2);
                 let (fp3, bp3, _) = eval_f_and_barg(is_d, y, h3);
                 let (fm3, bm3, _) = eval_f_and_barg(is_d, y, -h3);
-                let rich = |p1: f64, m1: f64, p2: f64, m2: f64, p3: f64, m3: f64| -> f64 {
+                let (fp4, bp4, _) = eval_f_and_barg(is_d, y, h4);
+                let (fm4, bm4, _) = eval_f_and_barg(is_d, y, -h4);
+                let rich8 = |p1: f64, m1: f64, p2: f64, m2: f64, p3: f64, m3: f64, p4: f64, m4: f64| -> f64 {
                     let d1 = (p1 - m1) / (2.0 * h1);
                     let d2 = (p2 - m2) / (2.0 * h2);
                     let d3 = (p3 - m3) / (2.0 * h3);
+                    let d4 = (p4 - m4) / (2.0 * h4);
                     let r12 = (4.0 * d2 - d1) / 3.0;
                     let r23 = (4.0 * d3 - d2) / 3.0;
-                    (16.0 * r23 - r12) / 15.0
+                    let r34 = (4.0 * d4 - d3) / 3.0;
+                    let q123 = (16.0 * r23 - r12) / 15.0;
+                    let q234 = (16.0 * r34 - r23) / 15.0;
+                    (64.0 * q234 - q123) / 63.0
                 };
                 (
                     (is_d, yn, yd),
-                    (rich(fp1, fm1, fp2, fm2, fp3, fm3), rich(bp1, bm1, bp2, bm2, bp3, bm3), mc1),
+                    (
+                        rich8(fp1, fm1, fp2, fm2, fp3, fm3, fp4, fm4),
+                        rich8(bp1, bm1, bp2, bm2, bp3, bm3, bp4, bm4),
+                        mc1,
+                    ),
                 )
             }));
         }
@@ -2727,13 +2801,13 @@ fn build_su2_q2_control_path_links(torus: &D4Torus, s_param: f64) -> Vec<[Quat; 
                     } else {
                         Quat::ID
                     };
-                    let u1 = Quat::from_exp([0.0, 0.0, s01 * f01 * (x0 as f64)]);
+                    let u1 = Quat::from_exp([0.0, 0.0, s01 * f01 * ((x0 as f64) - 1.5)]);
                     let u2 = if x2 == dims[2] - 1 && x3 == 1 {
                         Quat::from_exp([s23 * PI, 0.0, 0.0])
                     } else {
                         Quat::ID
                     };
-                    let u3 = Quat::from_exp([0.0, 0.0, s23 * f23 * (x2 as f64)]);
+                    let u3 = Quat::from_exp([0.0, 0.0, s23 * f23 * ((x2 as f64) - 1.5)]);
                     links[idx] = [u0, u1, u2, u3];
                 }
             }
@@ -4448,8 +4522,8 @@ fn run_smg_single_chain(
     // Always initialize from an unbiased symmetric hot start (even for kappa_rotor > 0 Higgs controls!)
     let mut cfg = SmgFieldConfig::random(lat, &mut rng);
     let base_dt = if lat.l >= 8 { 0.055 } else if lat.l >= 6 { 0.065 } else { 0.075 };
-    let dt = if p.kappa_rotor > 2.0 { base_dt * 0.72 } else { base_dt };
-    let n_steps = 5;
+    let dt = if p.kappa_rotor > 2.0 { base_dt * 0.85 } else { base_dt };
+    let n_steps = if p.kappa_rotor > 2.0 { 7 } else { 5 };
 
     for _ in 0..n_therm {
         hmc_step(lat, &mut cfg, &p, gammas, &mut rng, dt, n_steps);
@@ -5018,7 +5092,7 @@ fn main() {
                 });
                 let hw_q2 = s2.spawn(|| {
                     evaluate_witten_sector(
-                        "su2_two_instanton_q_plus2_even_control",
+                        "su2_smooth_q_plus2_even_control",
                         2,
                         torus_ref,
                         g4_ref,
@@ -5100,12 +5174,12 @@ fn main() {
                 let mut hs_higgs = Vec::new();
                 for &l in volumes {
                     let (nc, nt, nm_c, ns_skip) = match (is_smoke, l) {
-                        (true, 4) => (2, 20, 6, 1),
-                        (true, 6) => (2, 20, 6, 1),
-                        (true, _) => (2, 20, 6, 1),
-                        (false, 4) => (4, 28, 20, 2),
-                        (false, 6) => (4, 28, 16, 2),
-                        (false, _) => (4, 28, 14, 2),
+                        (true, 4) => (2, 28, 6, 1),
+                        (true, 6) => (2, 28, 6, 1),
+                        (true, _) => (2, 28, 6, 1),
+                        (false, 4) => (4, 40, 20, 2),
+                        (false, 6) => (4, 40, 16, 2),
+                        (false, _) => (4, 40, 14, 2),
                     };
                     let seed = 0x8200_0000_u64 + (l as u64) * 10000 + 7;
                     hs_higgs.push(s2.spawn(move || {
@@ -5285,7 +5359,6 @@ mod tests {
         let w1 = evaluate_witten_sector("bpst", 1, &torus, &g, &w8, 10, |sp| {
             build_su2_bpst_path_links(&torus, sp, 0.90, 1.50, true)
         });
-        eprintln!("w1={:?}", w1);
         assert!(w1.real_structure_max_imag_err < 1e-13);
         assert!(w1.gw_relation_err < 1e-12);
         assert!((w1.index_trace_val - 1.0).abs() < 1e-10, "w1 index={}", w1.index_trace_val);
@@ -5299,7 +5372,6 @@ mod tests {
         let w2 = evaluate_witten_sector("q2", 2, &torus, &g, &w8, 12, |sp| {
             build_su2_q2_control_path_links(&torus, sp)
         });
-        eprintln!("w2={:?}", w2);
         assert!(w2.min_link_sum_norm > 0.5, "Q=+2 minLinkSumNorm={}", w2.min_link_sum_norm);
         assert_eq!((w2.zero_mode_n_plus, w2.zero_mode_n_minus), (2, 0));
         assert_eq!(w2.spectral_crossings, 2);

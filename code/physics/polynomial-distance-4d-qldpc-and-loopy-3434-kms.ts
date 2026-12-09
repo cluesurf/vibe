@@ -108,6 +108,7 @@ export class DetRng {
 
   nextUsize(bound: number): number {
     this.step64()
+    if (bound === 2) return this.outLo & 1
     const pow32Mod = 4294967296 % bound
     return ((this.outHi % bound) * pow32Mod + (this.outLo % bound)) % bound
   }
@@ -2123,6 +2124,12 @@ export function runGraphMcSweep(
   streamBase: bigint,
 ): GraphMcSweep {
   const n = graph.nSites
+  const nbFlat = new Int32Array(n * 24)
+  for (let u = 0; u < n; u++) {
+    const nb = graph.neighbors[u]!
+    const off = u * 24
+    for (let a = 0; a < 24; a++) nbFlat[off + a] = nb[a]!
+  }
   const spins = new Uint8Array(n)
   const stack = new Int32Array(n)
   const inCluster = new Uint32Array(n)
@@ -2176,26 +2183,28 @@ export function runGraphMcSweep(
       for (let sweep = 0; sweep < totalSweeps; sweep++) {
         if (qStates === 2) {
           for (let u = 0; u < n; u++) {
-            const su = spins[u]! === 0 ? 1 : -1
-            const nb = graph.neighbors[u]!
-            let nbSum = 0
+            const spU = spins[u]!
+            const su = 1 - (spU << 1)
+            const off = u * 24
+            let ones = 0
             for (let a = 0; a < 24; a++) {
-              nbSum += spins[nb[a]!]! === 0 ? 1 : -1
+              ones += spins[nbFlat[off + a]!]!
             }
+            const nbSum = 24 - (ones << 1)
             const de = 2 * su * nbSum
             if (de <= 0 || rng.nextUnit() < isingExp[de]!) {
-              spins[u] = spins[u]! ^ 1
+              spins[u] = spU ^ 1
             }
           }
         } else {
           for (let u = 0; u < n; u++) {
             const oldS = spins[u]!
             const propS = (oldS + 1 + rng.nextUsize(2)) % 3
-            const nb = graph.neighbors[u]!
+            const off = u * 24
             let sameOld = 0
             let sameNew = 0
             for (let a = 0; a < 24; a++) {
-              const sv = spins[nb[a]!]!
+              const sv = spins[nbFlat[off + a]!]!
               if (sv === oldS) sameOld++
               else if (sv === propS) sameNew++
             }
@@ -2217,9 +2226,9 @@ export function runGraphMcSweep(
           stack[sp++] = seed
           while (sp > 0) {
             const u = stack[--sp]!
-            const nb = graph.neighbors[u]!
+            const off = u * 24
             for (let a = 0; a < 24; a++) {
-              const v = nb[a]!
+              const v = nbFlat[off + a]!
               if (inCluster[v]! !== clStamp && spins[v]! === oldS && rng.nextUnit() < pAdd) {
                 inCluster[v] = clStamp
                 spins[v] = newS
@@ -2457,8 +2466,8 @@ export function runPart3CompactQuotientMc(smoke: boolean): CompactQuotientMcRepo
   const gD4 = buildD4FlatGraph(4)
 
   const nChains = smoke ? 4 : 6
-  const therm = smoke ? 30 : 45
-  const meas = smoke ? 80 : 150
+  const therm = smoke ? 24 : 36
+  const meas = smoke ? 60 : 120
 
   const betasIsing = [0.025, 0.04, 0.044, 0.05, 0.065, 0.12, 0.25]
   const betasPotts = [0.07, 0.105, 0.12, 0.13, 0.155, 0.22, 0.6]

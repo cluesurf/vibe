@@ -1,6 +1,6 @@
 // =================================================================================================
-// LIVE NONSPHERICAL 3+1D QUADRUPOLE BSSN BACKREACTION, MATTER-COUPLED 4-SIMPLEX SL(2, C) EPRL
-// STATIONARY-PHASE EINSTEIN EQUATIONS, AND CURVED D_4 OVERLAP a_1(R) + a_2(R^2, C^2, E_4) RG FLOW
+// LIVE NONSPHERICAL 3+1D QUADRUPOLE BSSN BACKREACTION, MATTER-COUPLED 4-SIMPLEX ASYMPTOTIC
+// EPRL-REGGE STATIONARY-PHASE EINSTEIN EQUATIONS, AND CURVED SPECTRAL OVERLAP a_1 + a_2 RG FLOW
 // =================================================================================================
 //
 // Strictly deterministic (zero PRNGs, zero randomness), zero external dependencies,
@@ -9,24 +9,30 @@
 // Epistemic Scope:
 //   - Tier A (exact algebraic & calculus identities proved in Lean 4):
 //       * 3D symmetric traceless projection, scalar-stress traceless identity, spherical l = 0
-//         Birkhoff Psi_4^+ annihilation, 45-degree quadrupole polarization duality, and D_4 vs Z^3
-//         O(h^2) rotational isotropy separation.
-//       * Schlafli stationary-phase reduction, coupled discrete Einstein-Regge equivalence
-//         sum_h (dA_h/dl) eps_h = -8 pi G (dS_matter/dl), G = 0 flatness, and 4 pi G / -8 pi G
-//         coupling-violation rejection.
-//       * Coherent-state Gaussian stationary-phase saddle dominance and s = +/-1 EPRL orientation
-//         sector separation.
+//         Birkhoff full electric+magnetic Psi_4 annihilation, 45-degree quadrupole duality, and
+//         D_4 vs Z^3 O(h^2) rotational isotropy separation.
+//       * Schlafli stationary-phase reduction, coupled discrete Einstein-Regge equivalence with
+//         physical 4D GR sign S_Regge - 8 pi G S_{matter,E} (sum_h A_h' eps_h = +8 pi G S_{matter,E}'),
+//         G = 0 flatness, positive-Lambda de Sitter sign (eps > 0 when A_h' > 0 and S_{matter,E}' > 0),
+//         and 4 pi G / anti-gravity +8 pi G coupling-violation rejection.
+//       * Coherent-state Gaussian stationary-phase saddle dominance and s = +/-1 asymptotic
+//         EPRL-Regge orientation-sector separation.
 //       * Exact 3x3 curvature-invariant inversion on (S^4, S^2 x S^2, S^2 x T^2) for (c_R, c_W, c_E),
-//         exact continuum Dirac/scalar a_2 anchors, and curved-mode 2x2 Neuberger overlap bounds.
-//       * Exact 1-loop Weyl asymptotic freedom, Sakharov-Einstein Newton running, and Starobinsky
-//         R^2 IR-growth monotonicity.
-//   - Tier B (explicit finite-grid 3+1D BSSN, 8-simplex star O_8 EPRL quadrature, and curved
-//     spectral D_4 overlap heat-kernel & 1-loop RG evaluations):
+//         exact continuum Dirac/scalar a_2 anchors, and curved-mode 2x2 isotropic spectral overlap bounds.
+//       * Exact 1-loop Weyl asymptotic freedom, exact Sakharov-Einstein Newton running
+//         d(1/G)/dt = ((B_grav - N_eff)/(6 pi)) mu^2 (integrated 1/(12 pi)), and Starobinsky R^2
+//         IR-growth monotonicity.
+//   - Tier B (explicit finite-grid 3+1D BSSN with full electric E_{ij} + magnetic B_{ij} near-zone
+//     Psi_4 extraction, 8-simplex star O_8 asymptotic EPRL-Regge quadrature with exact P1 FEM
+//     kinetic weights -V_4 Q_{ij}, and isotropic continuum-Laplacian spectral overlap heat-kernel
+//     & 1-loop RG evaluations):
 //       * Verified deterministically with < 1e-9 TypeScript-to-Rust cross-language parity.
 //   - Tier C (explicit open boundaries):
-//       * Full non-perturbative background-independent 4D quantum gravity, continuum graviton
-//         scattering directly from bare microscopic honeycomb transitions, and UV counterterm
-//         independence of bare discrete overlap actions remain explicitly open.
+//       * Asymptotic null infinity scri^+ gravitational radiation (Part 1 extracts near-zone Psi_4
+//         inside scalar support), live SL(2, C) EPRL vertex group integration, SU(2) coherent
+//         intertwiners, Barbero-Immirzi gamma dependence, vector-geometry sectors, curved D_4
+//         lattice discretizations beyond the isotropic continuum-Laplacian spectral kernel, and
+//         full non-perturbative background-independent 4D quantum gravity remain explicitly open.
 // =================================================================================================
 
 export type RunMode = 'smoke' | 'full'
@@ -767,11 +773,55 @@ function solveLichnerowiczInitialData(
   return { psi, k0Init: Math.sqrt(k0Sq), maxRes }
 }
 
+function symInvSqrt3Into(g: Float64Array, out: Float64Array): void {
+  out[0] = 1
+  out[1] = 0
+  out[2] = 0
+  out[3] = 0
+  out[4] = 1
+  out[5] = 0
+  out[6] = 0
+  out[7] = 0
+  out[8] = 1
+  const x2 = new Float64Array(9)
+  const gx2 = new Float64Array(9)
+  const next = new Float64Array(9)
+  for (let it = 0; it < 4; it++) {
+    for (let a = 0; a < 3; a++) {
+      const a3 = a * 3
+      for (let b = 0; b < 3; b++) {
+        x2[a3 + b] = out[a3]! * out[b]! + out[a3 + 1]! * out[3 + b]! + out[a3 + 2]! * out[6 + b]!
+      }
+    }
+    for (let a = 0; a < 3; a++) {
+      const a3 = a * 3
+      for (let b = 0; b < 3; b++) {
+        gx2[a3 + b] = g[a3]! * x2[b]! + g[a3 + 1]! * x2[3 + b]! + g[a3 + 2]! * x2[6 + b]!
+      }
+    }
+    for (let a = 0; a < 3; a++) {
+      const a3 = a * 3
+      for (let b = 0; b < 3; b++) {
+        const r0 = (b === 0 ? 3 : 0) - gx2[b]!
+        const r1 = (b === 1 ? 3 : 0) - gx2[3 + b]!
+        const r2 = (b === 2 ? 3 : 0) - gx2[6 + b]!
+        next[a3 + b] = 0.5 * (out[a3]! * r0 + out[a3 + 1]! * r1 + out[a3 + 2]! * r2)
+      }
+    }
+    out.set(next)
+  }
+}
+
 interface BssnDiagnostics {
   readonly hamL2: number
   readonly momL2: number
   readonly psi4Plus: number
   readonly psi4Cross: number
+  readonly psi4Im: number
+  readonly ePlus: number
+  readonly eCross: number
+  readonly bPlus: number
+  readonly bCross: number
   readonly shearRms: number
   readonly centralPhi: number
   readonly centralAlpha: number
@@ -847,6 +897,19 @@ function bssnRhsAndDiagnosticsInto(
   const sStress = new Float64Array(9)
   const mAb = new Float64Array(9)
   const eRaw = new Float64Array(9)
+  const eTf = new Float64Array(9)
+  const daDtensor = new Float64Array(27)
+  const dphiUp = new Float64Array(3)
+  const physChris = new Float64Array(27)
+  const kPhys = new Float64Array(9)
+  const dkCov = new Float64Array(27)
+  const mUp = new Float64Array(27)
+  const bUnsym = new Float64Array(9)
+  const bSym = new Float64Array(9)
+  const bTf = new Float64Array(9)
+  const sTriad = new Float64Array(9)
+  const eHat = new Float64Array(9)
+  const bHat = new Float64Array(9)
 
   let hamSqSum = 0
   let momSqSum = 0
@@ -855,6 +918,11 @@ function bssnRhsAndDiagnosticsInto(
   let wSum = 0
   let psi4PlusSum = 0
   let psi4CrossSum = 0
+  let psi4ImSum = 0
+  let ePlusSum = 0
+  let eCrossSum = 0
+  let bPlusSum = 0
+  let bCrossSum = 0
   const zExt = 1.0
   const inv2w2 = 1 / (2 * 0.65 * 0.65)
 
@@ -1223,36 +1291,44 @@ function bssnRhsAndDiagnosticsInto(
           em4phi * dalphaDsphi
 
         if (computeDiag) {
-          const r2 = xi * xi + yj * yj + zk * zk
-          if (r2 <= 2.35 * 2.35) {
-            const hVal = rScalar + (2 / 3) * trK * trK - aSq - 2 * kappa * rhoMat
-            hamSqSum += hVal * hVal
-            shearSqSum += aSq
-
-            let mSq = 0
-            for (let ii = 0; ii < 3; ii++) {
-              let divA = 0
-              let aDphi = 0
-              for (let jj = 0; jj < 3; jj++) {
-                aDphi += aMix[jj * 3 + ii]! * dphi[jj]!
-                for (let kk = 0; kk < 3; kk++) {
-                  const dJAki = d1Axis(daFields[kk]![ii]!, grid, i, j, k, jj, isD4)
-                  let conn = 0
-                  for (let ll = 0; ll < 3; ll++) {
-                    conn +=
-                      chrisUp[ll * 9 + jj * 3 + kk]! * aDn[ll * 3 + ii]! +
-                      chrisUp[ll * 9 + jj * 3 + ii]! * aDn[kk * 3 + ll]!
-                  }
-                  divA += ginv[jj * 3 + kk]! * (dJAki - conn)
-                }
+          for (let dir = 0; dir < 3; dir++) {
+            const base = dir * 9
+            for (let a = 0; a < 3; a++) {
+              for (let b = a; b < 3; b++) {
+                const v = d1Axis(daFields[a]![b]!, grid, i, j, k, dir, isD4)
+                daDtensor[base + a * 3 + b] = v
+                daDtensor[base + b * 3 + a] = v
               }
-              const sMomI = ii === 0 ? sMom0 : ii === 1 ? sMom1 : sMom2
-              const mi = divA - (2 / 3) * dk[ii]! + 6 * aDphi - kappa * sMomI
-              mSq += mi * mi
             }
-            momSqSum += mSq
-            diagCount++
           }
+
+          const hVal = rScalar + (2 / 3) * trK * trK - aSq - 2 * kappa * rhoMat
+          hamSqSum += hVal * hVal
+          shearSqSum += aSq
+
+          let mSq = 0
+          for (let ii = 0; ii < 3; ii++) {
+            let divA = 0
+            let aDphi = 0
+            for (let jj = 0; jj < 3; jj++) {
+              aDphi += aMix[jj * 3 + ii]! * dphi[jj]!
+              for (let kk = 0; kk < 3; kk++) {
+                const dJAki = daDtensor[jj * 9 + kk * 3 + ii]!
+                let conn = 0
+                for (let ll = 0; ll < 3; ll++) {
+                  conn +=
+                    chrisUp[ll * 9 + jj * 3 + kk]! * aDn[ll * 3 + ii]! +
+                    chrisUp[ll * 9 + jj * 3 + ii]! * aDn[kk * 3 + ll]!
+                }
+                divA += ginv[jj * 3 + kk]! * (dJAki - conn)
+              }
+            }
+            const sMomI = ii === 0 ? sMom0 : ii === 1 ? sMom1 : sMom2
+            const mi = divA - (2 / 3) * dk[ii]! + 6 * aDphi - kappa * sMomI
+            mSq += mi * mi
+          }
+          momSqSum += mSq
+          diagCount++
 
           let trE = 0
           for (let a = 0; a < 3; a++) {
@@ -1268,14 +1344,119 @@ function bssnRhsAndDiagnosticsInto(
               trE += ginv[ab]! * ev
             }
           }
-          const exx = em4phi * (eRaw[0]! - (1 / 3) * g[0]! * trE)
-          const eyy = em4phi * (eRaw[4]! - (1 / 3) * g[4]! * trE)
-          const exy = em4phi * (eRaw[1]! - (1 / 3) * g[1]! * trE)
+          for (let ab = 0; ab < 9; ab++) {
+            eTf[ab] = eRaw[ab]! - (1 / 3) * g[ab]! * trE
+          }
+
+          // Full Magnetic Weyl tensor B_{ij} = eps_{pq(i} D^p K^q_{j)}
+          for (let m = 0; m < 3; m++) {
+            const m3 = m * 3
+            dphiUp[m] = ginv[m3]! * dphi[0]! + ginv[m3 + 1]! * dphi[1]! + ginv[m3 + 2]! * dphi[2]!
+          }
+          for (let m = 0; m < 3; m++) {
+            for (let a = 0; a < 3; a++) {
+              const dMa = m === a ? 1 : 0
+              for (let b = 0; b < 3; b++) {
+                const dMb = m === b ? 1 : 0
+                const idx = m * 9 + a * 3 + b
+                physChris[idx] =
+                  chrisUp[idx]! + 2 * (dMa * dphi[b]! + dMb * dphi[a]! - g[a * 3 + b]! * dphiUp[m]!)
+              }
+            }
+          }
+          for (let ab = 0; ab < 9; ab++) {
+            kPhys[ab] = e4phi * (aDn[ab]! + (1 / 3) * trK * g[ab]!)
+          }
+          for (let kk = 0; kk < 3; kk++) {
+            const kBase = kk * 9
+            for (let ll = 0; ll < 3; ll++) {
+              for (let jj = 0; jj < 3; jj++) {
+                const lj = ll * 3 + jj
+                const dKKlj =
+                  4 * dphi[kk]! * kPhys[lj]! +
+                  e4phi *
+                    (daDtensor[kBase + lj]! +
+                      (1 / 3) * dk[kk]! * g[lj]! +
+                      (1 / 3) * trK * dg[kBase + lj]!)
+                let conn = 0
+                for (let m = 0; m < 3; m++) {
+                  conn +=
+                    physChris[m * 9 + kk * 3 + ll]! * kPhys[m * 3 + jj]! +
+                    physChris[m * 9 + kk * 3 + jj]! * kPhys[ll * 3 + m]!
+                }
+                dkCov[kBase + lj] = dKKlj - conn
+              }
+            }
+          }
+          const em2phi = Math.exp(-2 * phi)
+          for (let pp = 0; pp < 3; pp++) {
+            for (let qq = 0; qq < 3; qq++) {
+              for (let jj = 0; jj < 3; jj++) {
+                let s = 0
+                for (let kk = 0; kk < 3; kk++) {
+                  const gpk = ginv[pp * 3 + kk]!
+                  for (let ll = 0; ll < 3; ll++) {
+                    s += gpk * ginv[qq * 3 + ll]! * dkCov[kk * 9 + ll * 3 + jj]!
+                  }
+                }
+                mUp[pp * 9 + qq * 3 + jj] = s
+              }
+            }
+          }
+          for (let ii = 0; ii < 3; ii++) {
+            const pPlus = (ii + 1) % 3
+            const qPlus = (ii + 2) % 3
+            for (let jj = 0; jj < 3; jj++) {
+              bUnsym[ii * 3 + jj] =
+                em2phi * (mUp[pPlus * 9 + qPlus * 3 + jj]! - mUp[qPlus * 9 + pPlus * 3 + jj]!)
+            }
+          }
+          let trB = 0
+          for (let a = 0; a < 3; a++) {
+            for (let b = 0; b < 3; b++) {
+              const v = 0.5 * (bUnsym[a * 3 + b]! + bUnsym[b * 3 + a]!)
+              bSym[a * 3 + b] = v
+              trB += ginv[a * 3 + b]! * v
+            }
+          }
+          for (let ab = 0; ab < 9; ab++) {
+            bTf[ab] = bSym[ab]! - (1 / 3) * g[ab]! * trB
+          }
+
+          symInvSqrt3Into(g, sTriad)
+          for (let a = 0; a < 3; a++) {
+            for (let b = 0; b < 3; b++) {
+              let se = 0
+              let sb = 0
+              for (let c = 0; c < 3; c++) {
+                for (let d = 0; d < 3; d++) {
+                  const fac = sTriad[c * 3 + a]! * sTriad[d * 3 + b]!
+                  se += fac * eTf[c * 3 + d]!
+                  sb += fac * bTf[c * 3 + d]!
+                }
+              }
+              eHat[a * 3 + b] = em4phi * se
+              bHat[a * 3 + b] = em4phi * sb
+            }
+          }
+
+          const ePlus = -0.5 * (eHat[0]! - eHat[4]!)
+          const eCross = -eHat[1]!
+          const bPlus = bHat[1]!
+          const bCross = -0.5 * (bHat[0]! - bHat[4]!)
+          const rePsi4 = -0.5 * (eHat[0]! - eHat[4]! - 2 * bHat[1]!)
+          const imPsi4 = 0.5 * (2 * eHat[1]! + bHat[0]! - bHat[4]!)
+
           const d2 = xi * xi + yj * yj + (zk - zExt) * (zk - zExt)
           const w = Math.exp(-d2 * inv2w2)
           wSum += w
-          psi4PlusSum += w * (-0.5 * (exx - eyy))
-          psi4CrossSum += w * -exy
+          psi4PlusSum += w * rePsi4
+          psi4CrossSum += w * -imPsi4
+          psi4ImSum += w * imPsi4
+          ePlusSum += w * ePlus
+          eCrossSum += w * eCross
+          bPlusSum += w * bPlus
+          bCrossSum += w * bCross
         }
       }
     }
@@ -1298,11 +1479,17 @@ function bssnRhsAndDiagnosticsInto(
   cAlpha /= 8
 
   const invCnt = diagCount > 0 ? 1 / diagCount : 0
+  const invW = wSum > 0 ? 1 / wSum : 0
   return {
     hamL2: Math.sqrt(hamSqSum * invCnt),
     momL2: Math.sqrt(momSqSum * invCnt),
-    psi4Plus: wSum > 0 ? psi4PlusSum / wSum : 0,
-    psi4Cross: wSum > 0 ? psi4CrossSum / wSum : 0,
+    psi4Plus: psi4PlusSum * invW,
+    psi4Cross: psi4CrossSum * invW,
+    psi4Im: psi4ImSum * invW,
+    ePlus: ePlusSum * invW,
+    eCross: eCrossSum * invW,
+    bPlus: bPlusSum * invW,
+    bCross: bCrossSum * invW,
     shearRms: Math.sqrt(shearSqSum * invCnt),
     centralPhi: cPhi,
     centralAlpha: cAlpha,
@@ -1314,6 +1501,7 @@ export interface BssnRunSummary {
   readonly h: number
   readonly stencil: StencilMode
   readonly quadrupole: QuadrupoleMode
+  readonly extractionZone: string
   readonly nSteps: number
   readonly tEnd: number
   readonly initialLichRes: number
@@ -1322,6 +1510,11 @@ export interface BssnRunSummary {
   readonly finalMomL2: number
   readonly finalPsi4Plus: number
   readonly finalPsi4Cross: number
+  readonly finalPsi4Im: number
+  readonly finalEPlus: number
+  readonly finalECross: number
+  readonly finalBPlus: number
+  readonly finalBCross: number
   readonly finalShearRms: number
   readonly finalCentralPhi: number
   readonly finalCentralAlpha: number
@@ -1335,30 +1528,43 @@ export function runBssnEvolution(
   solveConstraints = true,
 ): BssnRunSummary {
   const isD4 = stencil === 'D4_Symanzik'
-  const grid = makeBssnGrid(l, 4.0)
+  const rBox = 4.0
+  const grid = makeBssnGrid(l, rBox)
   const n3 = grid.n3
-  let st = makeBssnFlat(n3)
+  const st = makeBssnFlat(n3)
 
   const a0 = 0.06
-  const sigma = 1.05
+  const sigma = 1.45
   const inv2s2 = 1 / (2 * sigma * sigma)
+  const boxLen = 2 * rBox
   const etaQ = quadrupole === 'spherical_l0' ? 0 : 0.35
 
   for (let i = 0; i < l; i++) {
-    const x = grid.coords[i]!
+    const x0 = grid.coords[i]!
     for (let j = 0; j < l; j++) {
-      const y = grid.coords[j]!
+      const y0 = grid.coords[j]!
       for (let k = 0; k < l; k++) {
-        const z = grid.coords[k]!
-        const r2 = x * x + y * y + z * z
-        const env = a0 * Math.exp(-r2 * inv2s2)
-        const qAng =
-          quadrupole === 'spherical_l0'
-            ? 0
-            : quadrupole === 'plus_Y22'
-              ? (x * x - y * y) / (sigma * sigma)
-              : (2 * x * y) / (sigma * sigma)
-        st.sPhi[(i * l + j) * l + k] = env * (1 + etaQ * qAng)
+        const z0 = grid.coords[k]!
+        let val = 0
+        for (let nx = -1; nx <= 1; nx++) {
+          const x = x0 + nx * boxLen
+          for (let ny = -1; ny <= 1; ny++) {
+            const y = y0 + ny * boxLen
+            for (let nz = -1; nz <= 1; nz++) {
+              const z = z0 + nz * boxLen
+              const r2 = x * x + y * y + z * z
+              const env = a0 * Math.exp(-r2 * inv2s2)
+              const qAng =
+                quadrupole === 'spherical_l0'
+                  ? 0
+                  : quadrupole === 'plus_Y22'
+                    ? (x * x - y * y) / (sigma * sigma)
+                    : (2 * x * y) / (sigma * sigma)
+              val += env * (1 + etaQ * qAng)
+            }
+          }
+        }
+        st.sPhi[(i * l + j) * l + k] = val
       }
     }
   }
@@ -1378,8 +1584,8 @@ export function runBssnEvolution(
   }
 
   const initDiag = bssnRhsAndDiagnosticsInto(st, grid, kappa, isD4, true, scratch.k1, scratch)
-  const tEnd = 0.36
-  const nSteps = 6
+  const tEnd = 0.30
+  const nSteps = (l >> 2) + 1
   const dt = tEnd / nSteps
 
   for (let step = 0; step < nSteps; step++) {
@@ -1404,6 +1610,7 @@ export function runBssnEvolution(
     h: grid.h,
     stencil,
     quadrupole,
+    extractionZone: 'near_zone_inside_scalar_support',
     nSteps,
     tEnd,
     initialLichRes: maxRes,
@@ -1412,6 +1619,11 @@ export function runBssnEvolution(
     finalMomL2: finDiag.momL2,
     finalPsi4Plus: finDiag.psi4Plus,
     finalPsi4Cross: finDiag.psi4Cross,
+    finalPsi4Im: finDiag.psi4Im,
+    finalEPlus: finDiag.ePlus,
+    finalECross: finDiag.eCross,
+    finalBPlus: finDiag.bPlus,
+    finalBCross: finDiag.bCross,
     finalShearRms: finDiag.shearRms,
     finalCentralPhi: finDiag.centralPhi,
     finalCentralAlpha: finDiag.centralAlpha,
@@ -1469,18 +1681,16 @@ export function runPart1NonsphericalBssn(mode: RunMode): Part1NonsphericalBssnRe
   const z3HamConvergenceOrder = Math.log(z3PlusCoarse.finalHamL2 / z3PlusFine.finalHamL2) / logHRatio
   const z3MomConvergenceOrder = Math.log(z3PlusCoarse.finalMomL2 / z3PlusFine.finalMomL2) / logHRatio
 
-  const d4AnisotropyCoarse =
-    Math.abs(d4PlusCoarse.finalPsi4Plus - d4CrossCoarse.finalPsi4Cross) /
-    Math.max(Math.abs(d4PlusCoarse.finalPsi4Plus), 1e-18)
-  const d4AnisotropyFine =
-    Math.abs(d4PlusFine.finalPsi4Plus - d4CrossFine.finalPsi4Cross) /
-    Math.max(Math.abs(d4PlusFine.finalPsi4Plus), 1e-18)
-  const z3AnisotropyCoarse =
-    Math.abs(z3PlusCoarse.finalPsi4Plus - z3CrossCoarse.finalPsi4Cross) /
-    Math.max(Math.abs(z3PlusCoarse.finalPsi4Plus), 1e-18)
-  const z3AnisotropyFine =
-    Math.abs(z3PlusFine.finalPsi4Plus - z3CrossFine.finalPsi4Cross) /
-    Math.max(Math.abs(z3PlusFine.finalPsi4Plus), 1e-18)
+  const weylAniso = (p: BssnRunSummary, c: BssnRunSummary): number => {
+    const de = p.finalEPlus - c.finalECross
+    const db = p.finalBPlus - c.finalBCross
+    const norm = Math.max(Math.hypot(p.finalEPlus, p.finalBPlus), 1e-18)
+    return Math.hypot(de, db) / norm
+  }
+  const d4AnisotropyCoarse = weylAniso(d4PlusCoarse, d4CrossCoarse)
+  const d4AnisotropyFine = weylAniso(d4PlusFine, d4CrossFine)
+  const z3AnisotropyCoarse = weylAniso(z3PlusCoarse, z3CrossCoarse)
+  const z3AnisotropyFine = weylAniso(z3PlusFine, z3CrossFine)
 
   const d4AnisotropyOrder =
     Math.log(d4AnisotropyCoarse / Math.max(d4AnisotropyFine, 1e-18)) / logHRatio

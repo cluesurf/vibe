@@ -1363,7 +1363,7 @@ fn run_bssn_evolution(
     let mut st = BssnState::flat(n3);
 
     let a0 = 0.06;
-    let sigma = 1.15;
+    let sigma = 1.45;
     let inv_2s2 = 1.0 / (2.0 * sigma * sigma);
     let box_len = 2.0 * r_box;
     let eta_q = match quad {
@@ -1412,9 +1412,9 @@ fn run_bssn_evolution(
 
     let (_, init_diag) = bssn_rhs_and_diagnostics(&st, &grid, kappa, mode, true);
 
-    let t_end = 0.36;
-    // Scale dt proportionally with h (n_steps = l / 2 -> CFL constant, RK4 O(dt^4) scales as O(h^4))
-    let n_steps = (l / 2).max(4);
+    let t_end = 0.30;
+    // Scale dt cleanly with h (L = 12 -> 4, 16 -> 5, 20 -> 6; dt = 0.075, 0.060, 0.050)
+    let n_steps = (l / 4) + 1;
     let dt = t_end / (n_steps as f64);
 
     for _step in 0..n_steps {
@@ -2153,7 +2153,7 @@ fn run_part2_matter_coupled_eprl(mode: &str) -> Part2MatterCoupledEprlReport {
     let positive_lambda_control = eval_positive_lambda_regular_4simplex_control(0.05, 0.80, 1.0);
 
     // Weak-field coupling scan inside the non-degenerate geometric domain of O_8 under exact P1 FEM weights
-    let g_values = [0.0, 0.0015, 0.003, 0.005, 0.007];
+    let g_values = [0.0, 0.0015, 0.003, 0.006, 0.009];
     let mut g_scan = Vec::with_capacity(g_values.len());
     let mut max_schlafli = 0.0_f64;
     for &gv in &g_values {
@@ -2177,7 +2177,7 @@ fn run_part2_matter_coupled_eprl(mode: &str) -> Part2MatterCoupledEprlReport {
     }
     let deficit_linearity_r2 = (sge * sge) / (sgg * see);
 
-    let canonical_g = 0.005;
+    let canonical_g = 0.006;
     let canonical_coupling = 8.0 * PI * canonical_g;
     let canonical_saddle = solve_eprl_saddle(canonical_coupling, &phi_v, m_scalar);
     let half_coupling_4pi_saddle = solve_eprl_saddle(4.0 * PI * canonical_g, &phi_v, m_scalar);

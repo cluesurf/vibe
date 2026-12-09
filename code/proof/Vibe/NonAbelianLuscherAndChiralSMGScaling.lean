@@ -37,14 +37,18 @@ multiplicative) and exact universal `n x n` projector differential Bianchi ident
 `d_s F_{tu} + d_t F_{us} + d_u F_{st} = 0`;
 (3) Exact 4D `SU(2)` real structure `B_8 = C_- otimes J` (`B_8^T = B_8`, `B_8^2 = I`), exact
 Hermitian overlap chiral pairing `{(g5 + S), (g5 - S)} = 0`, exact `O(n)` real Berry holonomy
-quantization `det(O) in {-1, +1}`, and exact Witten global anomaly parity `(-1)^{N_d (2k + 1)}`
-showing single-doublet obstruction (`-1`) versus Standard Model four-doublet cancellation (`+1`);
+quantization `det(O) in {-1, +1}`, and exact instanton-sector `Z_2` parity `(-1)^{N_d (2k + 1)}`
+probed by the `2 pi` global `SU(2)` center rotation `g(theta) = exp(i (theta / 2) sigma_3)` (the
+instanton-sector corollary of Witten's `SU(2)` global anomaly, not an explicit lattice
+`pi_4(SU(2))` large gauge transformation), showing single-doublet obstruction (`-1`) versus
+Standard Model four-doublet cancellation (`+1`);
 (4) Exact finite-`L_s` 5D domain-wall `gamma_5`-Hermiticity and Ginsparg-Wilson defect identity
 `g5 D_DW + D_DW g5 - 2 D_DW g5 D_DW = (1/2) g5 (1 - T_s^2)` together with strict exponential decay
 `dwDefect(lam^L) <= 4 lam^L` for `0 < lam < 1` contrasted with the `M_5 = 0` non-chiral control;
-(5) Exact finite-volume scaling separation between broken Higgs `chi_28(V) ~ m_0^2 V` divergence
-and symmetric gapped SMG `chi_28(V) <= C_0` uniform boundedness with `O(1 / sqrt(V))` vanishing
-condensate and positive composite mass-gap ratio preservation.
+(5) Exact finite-volume scaling separation on the simulated `2D` (`1+1D`) staggered lattice
+(`V = L^2`) between broken Higgs `chi_28(V) ~ m_0^2 V` divergence and symmetric gapped SMG
+`chi_28(V) <= C_0` uniform boundedness with `O(1 / sqrt(V))` vanishing condensate and positive
+composite mass-gap ratio preservation.
 
 Does not prove: Existence of an infinite-volume (`L -> infinity`) or continuum (`a -> 0+`)
 3+1D non-Abelian chiral lattice gauge theory, non-perturbative construction of an infinite-volume
@@ -387,13 +391,17 @@ def realStructBlock4 : Matrix (Fin 4) (Fin 4) ℝ :=
     (`T^2 = +1`, guaranteeing real-symmetric `H_W` and absence of Kramers quadrupling of chiral
     modes), exact Hermitian overlap chiral anticommutation `{(g5 + S), (g5 - S)} = 0` and exact
     `+-mu` eigenvalue pairing `A v = mu v -> A ((g5 - S) v) = (-mu) ((g5 - S) v)`, exact `O(n)`
-    real Berry holonomy `Z_2`-quantization `O^T O = 1 -> det(O) in {+1, -1}`, and exact Witten
-    global anomaly sign law `(-1)^{N_d (2k + 1)}` yielding `-1` for a single `SU(2)` Weyl doublet
-    or any odd doublet count and `+1` for the Standard Model `4` doublets per generation.
+    real Berry holonomy `Z_2`-quantization `O^T O = 1 -> det(O) in {+1, -1}`, and exact
+    instanton-sector `Z_2` parity law `(-1)^{N_d (2k + 1)}` probed by the `2 pi` global `SU(2)`
+    center rotation (the instanton-sector corollary of Witten's `SU(2)` global anomaly, not an
+    explicit lattice `pi_4(SU(2))` large gauge transformation), yielding `-1` for a single `SU(2)`
+    Weyl doublet or any odd doublet count and `+1` for the Standard Model `4` doublets per
+    generation.
 
     Scope: Exact finite-dimensional matrix algebra, orthogonal determinant quantization, and integer
     parity.
-    Does not prove: Homotopy group isomorphism `pi_4(SU(2)) = Z_2` in continuum algebraic topology. -/
+    Does not prove: Homotopy group isomorphism `pi_4(SU(2)) = Z_2` in continuum algebraic topology
+    or an explicit lattice `pi_4(SU(2))` large gauge transformation. -/
 theorem thm_nalc_witten_su2_global_anomaly_real_structure_and_sign_cancellation :
     (realStructBlock4ᵀ = realStructBlock4 ∧
       realStructBlock4 * realStructBlock4 = 1) ∧
@@ -582,14 +590,15 @@ theorem thm_nalc_domain_wall_gw_defect_and_exponential_mirror_decoupling :
 def chi28Susceptibility (V bSqSum : ℝ) : ℝ :=
   V * bSqSum
 
-/-- Headline Theorem 5: Exact finite-volume thermodynamic scaling separation between a broken
-    Golterman-Shamir Higgs phase (`chi_28(V) >= m_0^2 V`, diverging linearly with volume `V = L^2`
-    so `chi_28(8^2) / chi_28(4^2) = 4` at constant condensate `m_0 > 0`) and a symmetric gapped
-    SMG phase (`chi_28(V) <= C_0` uniformly for all `V >= 1`, forcing the RMS bilinear condensate
-    squared `bSq <= C_0 / V` to decay inversely with volume), paired with exact positive mass-gap
-    correlator ratio preservation.
+/-- Headline Theorem 5: Exact finite-volume thermodynamic scaling separation on a `2D` (`1+1D`)
+    staggered lattice (`V = L^2`) between a broken Golterman-Shamir Higgs phase (`chi_28(V) >= m_0^2 V`,
+    diverging linearly with volume `V = L^2` so `chi_28(8^2) / chi_28(4^2) = 4` at constant
+    condensate `m_0 > 0`) and a symmetric gapped SMG phase (`chi_28(V) <= C_0` uniformly for all
+    `V >= 1`, forcing the RMS bilinear condensate squared `bSq <= C_0 / V` to decay inversely with
+    volume), paired with exact positive mass-gap correlator ratio preservation.
 
-    Scope: Exact algebraic scaling inequalities for finite-volume susceptibilities and correlators.
+    Scope: Exact algebraic scaling inequalities for finite-volume susceptibilities and correlators
+    paired with the simulated `2D` (`1+1D`) staggered HMC benchmark.
     Does not prove: Absence of a first-order phase transition at volumes larger than `L = 8` or
     continuum `a -> 0+` convergence in 3+1D. -/
 theorem thm_nalc_smg_finite_volume_susceptibility_scaling_separation :

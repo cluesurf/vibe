@@ -17,6 +17,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   ALPHA_EM_IR,
+  M_ELECTRON_GEV,
   runPart1ExactTtnDecimation,
   runPart284StepRgFlow,
   runPart3MultiscaleAtomsAndMolecules,
@@ -97,6 +98,14 @@ function recordGate(id: string, title: string, detail: string, t0: number): void
   console.log(`       ${detail}`)
 }
 
+function assertCloseOpt(a: number | null, b: number | null, tol: number, label: string): void {
+  if (a === null || b === null) {
+    assert(a === null && b === null, `${label}: null parity mismatch (ts=${a}, rs=${b})`)
+    return
+  }
+  assertClose(a, b, tol, label)
+}
+
 interface RustTtnLevel {
   readonly level: number
   readonly dim_in: number
@@ -105,9 +114,10 @@ interface RustTtnLevel {
   readonly isometry_err: number
   readonly b_op_norm: number
   readonly delta_gap_0: number
-  readonly delta_gap_1: number
-  readonly eps_0: number
-  readonly eps_1: number
+  readonly delta_gap_1: number | null
+  readonly eps_0: number | null
+  readonly eps_1: number | null
+  readonly e1_certified: boolean
   readonly certified: boolean
 }
 
@@ -120,14 +130,15 @@ interface RustTtnRun {
   readonly e1_exact: number
   readonly gap_exact: number
   readonly e0_ttn: number
-  readonly e1_ttn: number
-  readonly gap_ttn: number
+  readonly e1_ttn: number | null
+  readonly gap_ttn: number | null
   readonly e0_err: number
-  readonly gap_err: number
-  readonly eps_0_sum: number
-  readonly eps_1_sum: number
+  readonly gap_err: number | null
+  readonly eps_0_sum: number | null
+  readonly eps_1_sum: number | null
   readonly max_isometry_err: number
   readonly min_delta_gap_0: number
+  readonly e1_certified: boolean
   readonly bound_e0_satisfied: boolean
   readonly bound_gap_satisfied: boolean
   readonly certified: boolean
@@ -137,6 +148,8 @@ interface RustTtnRun {
 interface RustRgStep {
   readonly n: number
   readonly regime_tag: string
+  readonly certification_regime: string
+  readonly error_status: string
   readonly length_m: number
   readonly energy_gev: number
   readonly t_eff: number
@@ -146,8 +159,11 @@ interface RustRgStep {
   readonly m_eff: number
   readonly c_aniso_d4: number
   readonly c_aniso_z3: number
-  readonly eps_step: number
-  readonly eps_cum: number
+  readonly eps_step: number | null
+  readonly eps_cum_schur: number | null
+  readonly ode_step_halving_err: number | null
+  readonly perturbative_truncation_est: number | null
+  readonly schur_operator_certified: boolean
   readonly step_certified: boolean
 }
 
@@ -166,6 +182,8 @@ interface RustJson {
   readonly mode: string
   readonly wall_ms: number
   readonly part1_exact_ttn: {
+    readonly hilbert_space_structure: string
+    readonly many_body_3_pow_n_tensor_product: boolean
     readonly max_full_chi_energy_err: number
     readonly max_full_chi_gap_err: number
     readonly max_isometry_err_all: number
@@ -192,6 +210,7 @@ interface RustJson {
     readonly alpha_s_at_mz: number
     readonly alpha_em_uv_planck: number
     readonly alpha_em_ir_bohr: number
+    readonly m_eff_uv_planck: number
     readonly t_eff_84: number
     readonly g_eff_84: number
     readonly m_eff_84: number
@@ -202,13 +221,36 @@ interface RustJson {
     readonly d4_step_contraction_ratio: number
     readonly z3_step_contraction_ratio: number
     readonly d4_over_z3_anisotropy_advantage_84: number
-    readonly eps_cum_84: number
+    readonly certified_schur_steps: number
+    readonly perturbative_rg_steps: number
+    readonly uncertified_nonperturbative_steps: number
     readonly all_85_points_certified: boolean
+    readonly eps_cum_schur_0_4: number
+    readonly eps_sum_perturbative_uv_5_63: number
+    readonly eps_sum_perturbative_qed_69_84: number
+    readonly qcd_seam_start_step: number
+    readonly qcd_seam_end_step: number
+    readonly qcd_seam_start_length_fm: number
     readonly qcd_step_n66_length_fm: number
     readonly bohr_step_n84_in_a0: number
+    readonly curve_provenance: {
+      readonly alpha_s: string
+      readonly alpha_em: string
+      readonly m_eff: string
+      readonly t_eff: string
+      readonly c_aniso_d4: string
+      readonly c_aniso_z3: string
+    }
     readonly steps: readonly RustRgStep[]
   }
   readonly part3_atoms_and_molecules: {
+    readonly units_convention: string
+    readonly hydrogen_solver_geometry: string
+    readonly helium_and_molecule_solver_geometry: string
+    readonly handoff_alpha_em_84: number
+    readonly handoff_c_aniso_d4_84: number
+    readonly e_atom_lattice_units: number
+    readonly g_mol_lattice_units: number
     readonly lattice_side: number
     readonly d4_gauss_residual: number
     readonly z3_gauss_residual: number
@@ -257,8 +299,10 @@ interface RustJson {
   readonly epistemic_ledger: {
     readonly zero_external_cornell_or_coulomb_formula: boolean
     readonly zero_external_slater_fit: boolean
-    readonly exact_schur_complement_ttn_bound_verified: boolean
-    readonly certified_84_step_rg_compression_verified: boolean
+    readonly part1_single_particle_direct_sum_not_many_body_3_pow_n: boolean
+    readonly exact_schur_complement_restricted_to_part1_n0_to_n4: boolean
+    readonly part2_nonperturbative_qcd_seam_explicitly_uncertified: boolean
+    readonly part3_dimensionless_lattice_units_and_1d_axial_slice_disclosed: boolean
     readonly every_rg_regime_explicitly_tagged: boolean
     readonly qcd_confinement_step_derived_analytically_from_scratch: boolean
     readonly direct_planck_to_bohr_single_tick_simulation_possible: boolean
@@ -269,23 +313,27 @@ function checkTtnRunParity(ts: TtnRunResult, rs: RustTtnRun, label: string): voi
   assert(ts.label === rs.label, `${label} label parity`)
   assert(ts.nSites === rs.n_sites && ts.chi === rs.chi && ts.fullDim === rs.full_dim, `${label} dims parity`)
   assert(ts.certified === rs.certified, `${label} certified parity`)
+  assert(ts.e1Certified === rs.e1_certified, `${label} e1_certified parity`)
   assert(ts.boundE0Satisfied === rs.bound_e0_satisfied, `${label} bound_e0 parity`)
   assert(ts.boundGapSatisfied === rs.bound_gap_satisfied, `${label} bound_gap parity`)
   assertClose(ts.e0Exact, rs.e0_exact, PARITY_TOL, `${label} e0_exact`)
   assertClose(ts.e1Exact, rs.e1_exact, PARITY_TOL, `${label} e1_exact`)
   assertClose(ts.e0Ttn, rs.e0_ttn, PARITY_TOL, `${label} e0_ttn`)
-  assertClose(ts.e1Ttn, rs.e1_ttn, PARITY_TOL, `${label} e1_ttn`)
+  assertCloseOpt(ts.e1Ttn, rs.e1_ttn, PARITY_TOL, `${label} e1_ttn`)
   assertClose(ts.e0Err, rs.e0_err, PARITY_TOL, `${label} e0_err`)
-  assertClose(ts.gapErr, rs.gap_err, PARITY_TOL, `${label} gap_err`)
-  assertClose(ts.eps0Sum, rs.eps_0_sum, PARITY_TOL, `${label} eps_0_sum`)
-  assertClose(ts.eps1Sum, rs.eps_1_sum, PARITY_TOL, `${label} eps_1_sum`)
+  assertCloseOpt(ts.gapErr, rs.gap_err, PARITY_TOL, `${label} gap_err`)
+  assertCloseOpt(ts.eps0Sum, rs.eps_0_sum, PARITY_TOL, `${label} eps_0_sum`)
+  assertCloseOpt(ts.eps1Sum, rs.eps_1_sum, PARITY_TOL, `${label} eps_1_sum`)
   assert(ts.levels.length === rs.levels.length, `${label} level count parity`)
   for (let i = 0; i < ts.levels.length; i++) {
     const tl = at(ts.levels, i)
     const rl = at(rs.levels, i)
     assert(tl.dimIn === rl.dim_in && tl.dimKept === rl.dim_kept, `${label}[${i}] dims`)
+    assert(tl.e1Certified === rl.e1_certified && tl.certified === rl.certified, `${label}[${i}] cert`)
     assertClose(tl.bOpNorm, rl.b_op_norm, PARITY_TOL, `${label}[${i}] b_op_norm`)
-    assertClose(tl.eps0, rl.eps_0, PARITY_TOL, `${label}[${i}] eps_0`)
+    assertCloseOpt(tl.deltaGap1, rl.delta_gap_1, PARITY_TOL, `${label}[${i}] delta_gap_1`)
+    assertCloseOpt(tl.eps0, rl.eps_0, PARITY_TOL, `${label}[${i}] eps_0`)
+    assertCloseOpt(tl.eps1, rl.eps_1, PARITY_TOL, `${label}[${i}] eps_1`)
   }
 }
 
@@ -305,8 +353,22 @@ async function main(): Promise<void> {
     const el = rust.epistemic_ledger
     assert(el.zero_external_cornell_or_coulomb_formula === true, 'Zero external Cornell/Coulomb must be true')
     assert(el.zero_external_slater_fit === true, 'Zero external Slater fit must be true')
-    assert(el.exact_schur_complement_ttn_bound_verified === true, 'Schur-complement TTN bound must be true')
-    assert(el.certified_84_step_rg_compression_verified === true, '84-step RG compression must be true')
+    assert(
+      el.part1_single_particle_direct_sum_not_many_body_3_pow_n === true,
+      'Part 1 single-particle direct-sum disclosure must be true',
+    )
+    assert(
+      el.exact_schur_complement_restricted_to_part1_n0_to_n4 === true,
+      'Exact Schur certification restricted to Part 1 n=0..4 must be true',
+    )
+    assert(
+      el.part2_nonperturbative_qcd_seam_explicitly_uncertified === true,
+      'Part 2 nonperturbative QCD seam explicitly uncertified must be true',
+    )
+    assert(
+      el.part3_dimensionless_lattice_units_and_1d_axial_slice_disclosed === true,
+      'Part 3 dimensionless lattice units & 1D axial-slice disclosure must be true',
+    )
     assert(el.every_rg_regime_explicitly_tagged === true, 'Every RG regime must be explicitly tagged')
     assert(
       el.qcd_confinement_step_derived_analytically_from_scratch === false,
@@ -319,23 +381,49 @@ async function main(): Promise<void> {
     recordGate(
       'RUSTTN-G1',
       'Schema and explicit Tier C epistemic ledger honesty',
-      `mode=${rust.mode}, rust_wall=${rust.wall_ms.toFixed(1)} ms, literal_single_tick=false, qcd_analytic=false`,
+      `mode=${rust.mode}, rust_wall=${rust.wall_ms.toFixed(1)} ms, single_particle_direct_sum=true, schur_only_n0_4=true, literal_single_tick=false`,
       t0,
     )
   }
 
-  // Gate 2: Part 1 Exact-Error Certified Microscopic TTN Decimation & TS-vs-Rust Parity
+  // Gate 2: Part 1 Exact-Error Certified Single-Particle Hierarchical Subspace Decimation & Parity
   {
     const t0 = performance.now()
     const p1 = ts.part1
     const r1 = rust.part1_exact_ttn
+    assert(
+      p1.hilbertSpaceStructure === 'single_particle_direct_sum_3N_binary_tree_subspace_decimation' &&
+        r1.hilbert_space_structure === p1.hilbertSpaceStructure,
+      'Part 1 hilbert_space_structure disclosure parity',
+    )
+    assert(!p1.manyBody3PowNTensorProduct && !r1.many_body_3_pow_n_tensor_product, 'Many-body 3^N must be false')
     assert(p1.maxFullChiEnergyErr < 1e-12 && r1.max_full_chi_energy_err < 1e-12, 'Full-chi energy err < 1e-12')
     assert(p1.maxFullChiGapErr < 1e-12 && r1.max_full_chi_gap_err < 1e-12, 'Full-chi gap err < 1e-12')
     assert(p1.maxIsometryErrAll < 1e-13 && r1.max_isometry_err_all < 1e-13, 'Isometry err < 1e-13')
     assert(p1.allCertifiedBoundsHold && r1.all_certified_bounds_hold, 'All certified Schur bounds hold')
     assert(p1.aggressiveErrorJumpRatio > 100.0, `Expected >100x aggressive chi=1 jump, got ${p1.aggressiveErrorJumpRatio}`)
+    assert(!p1.block32AggressiveChi1Control.e1Certified, 'chi=1 must not certify e1 when dim_kept < 2')
+    assert(p1.block32AggressiveChi1Control.e1Ttn === null, 'chi=1 e1Ttn must be null')
+    assert(p1.block32AggressiveChi1Control.eps1Sum === null, 'chi=1 eps1Sum must be null')
+    assert(!at(p1.block32AggressiveChi1Control.levels, 4).e1Certified, 'chi=1 level 4 e1Certified must be false')
+    assert(at(p1.block32AggressiveChi1Control.levels, 4).eps1 === null, 'chi=1 level 4 eps1 must be null')
     assert(!p1.block32AggressiveChi1Control.boundGapSatisfied, 'Aggressive chi=1 must break excited gap bound')
     assert(!p1.block32BadProjectorControl.certified, 'Bad-projector control must fail certification')
+    assert(p1.block32BadProjectorControl.eps0Sum === null, 'Bad-projector eps0Sum must be null')
+
+    // Coupled 3D 2x2x2 D_4 cube (t_cov != 0): non-trivial monotonic convergence chi = 4 -> 6 -> 8 -> full
+    const c4 = at(p1.cube3dD4Compressed, 0)
+    const c6 = at(p1.cube3dD4Compressed, 1)
+    const c8 = at(p1.cube3dD4Compressed, 2)
+    assert(c4.e0Err > 1e-6, `3D cube chi=4 must be non-trivial with t_cov != 0, got ${c4.e0Err}`)
+    assert(
+      c4.e0Err > c6.e0Err && c6.e0Err > c8.e0Err && c8.e0Err > p1.cube3dD4Full.e0Err,
+      '3D cube e0Err must decrease monotonically from chi=4 -> 6 -> 8 -> full',
+    )
+    assert(
+      c4.eps0Sum !== null && c6.eps0Sum !== null && c8.eps0Sum !== null && c4.eps0Sum > c6.eps0Sum && c6.eps0Sum > c8.eps0Sum,
+      '3D cube eps0Sum must decrease monotonically from chi=4 -> 6 -> 8',
+    )
 
     checkTtnRunParity(p1.block8Full, r1.block8_full, 'block8_full')
     checkTtnRunParity(p1.block16Full, r1.block16_full, 'block16_full')
@@ -357,20 +445,28 @@ async function main(): Promise<void> {
     }
     recordGate(
       'RUSTTN-G2',
-      'Part 1: Exact-error certified TTN decimation (2^3, 2^4, 2^5, 3D D_4) & < 1e-9 parity',
-      `full_err=${p1.maxFullChiEnergyErr.toExponential(2)}, iso_err=${p1.maxIsometryErrAll.toExponential(2)}, chi1_jump=${p1.aggressiveErrorJumpRatio.toFixed(1)}x, bad_proj_cert=false`,
+      'Part 1: Single-particle hierarchical subspace decimation (1D + coupled 3D D_4) & < 1e-9 parity',
+      `full_err=${p1.maxFullChiEnergyErr.toExponential(2)}, 3d_chi4->8=${c4.e0Err.toExponential(2)}->${c8.e0Err.toExponential(2)}, chi1_e1_cert=false, bad_proj_cert=false`,
       t0,
     )
   }
 
-  // Gate 3: Part 2 Continuous 84-Step Scale-Doubling RG Flow & Exact Anisotropy Contraction
+  // Gate 3: Part 2 Continuous 84-Step Scale-Doubling RG Flow & Honest Three-Regime Certification
   {
     const t0 = performance.now()
     const p2 = ts.part2
     const r2 = rust.part2_rg_flow_84
     assert(p2.nRgSteps === 84 && r2.n_rg_steps === 84, 'N_RG = 84')
     assert(p2.steps.length === 85 && r2.steps.length === 85, '85 flow points (n = 0..84)')
-    assert(p2.all85PointsCertified && r2.all_85_points_certified, 'All 85 RG points certified')
+    assert(!p2.all85PointsCertified && !r2.all_85_points_certified, 'all_85_points_certified must be FALSE')
+    assert(p2.certifiedSchurSteps === 5 && r2.certified_schur_steps === 5, 'Exactly 5 Schur-certified steps (n=0..4)')
+    assert(p2.perturbativeRgSteps === 75 && r2.perturbative_rg_steps === 75, '75 perturbative RG steps')
+    assert(
+      p2.uncertifiedNonperturbativeSteps === 5 && r2.uncertified_nonperturbative_steps === 5,
+      '5 uncertified nonperturbative QCD seam steps (n=64..68)',
+    )
+    assert(p2.qcdSeamStartStep === 64 && r2.qcd_seam_start_step === 64, 'QCD seam starts at n=64 (alpha_s >= 0.5)')
+    assert(p2.qcdSeamEndStep === 68 && r2.qcd_seam_end_step === 68, 'QCD seam ends at n=68')
     assert(p2.direct3dSites10BohrBox > 3.5e76, 'Tier C literal site count > 3.5e76')
     assert(p2.algorithmicCompressionVsSteps > 4e74, 'Algorithmic step compression > 4e74x')
     assert(p2.d4OverZ3AnisotropyAdvantage84 > 3e50, 'D_4 over Z^3 advantage > 3e50x')
@@ -378,42 +474,100 @@ async function main(): Promise<void> {
     assertClose(p2.z3StepContractionRatio, 0.25, 1e-14, 'Z^3 1/4 step contraction')
     assertClose(p2.alphaSAtMz, 0.118, 1e-6, 'alpha_s(M_Z) = 0.118')
     assertClose(p2.alphaEmIrBohr, ALPHA_EM_IR, 1e-12, 'alpha_em(84) = 1/137.035999084')
+    assert(p2.mEffUvPlanck < M_ELECTRON_GEV, '1-loop QED mass anomalous dimension decreases m_eff toward UV')
+    assertClose(p2.mEff84, M_ELECTRON_GEV, 1e-10, '1-loop QED mass anomalous dimension recovers m_e at IR')
 
     assertClose(p2.scaleFactor2Pow84, r2.scale_factor_2_pow_84, PARITY_TOL, '2^84 parity')
     assertClose(p2.direct3dSites10BohrBox, r2.direct_3d_sites_10_bohr_box, PARITY_TOL, 'literal sites parity')
     assertClose(p2.alphaSAtMz, r2.alpha_s_at_mz, PARITY_TOL, 'alpha_s_at_mz parity')
     assertClose(p2.alphaEmUvPlanck, r2.alpha_em_uv_planck, PARITY_TOL, 'alpha_em_uv parity')
     assertClose(p2.alphaEmIrBohr, r2.alpha_em_ir_bohr, PARITY_TOL, 'alpha_em_ir parity')
+    assertClose(p2.mEffUvPlanck, r2.m_eff_uv_planck, PARITY_TOL, 'm_eff_uv parity')
+    assertClose(p2.mEff84, r2.m_eff_84, PARITY_TOL, 'm_eff_84 parity')
     assertClose(p2.cAnisoD484, r2.c_aniso_d4_84, PARITY_TOL, 'c_aniso_d4_84 parity')
     assertClose(p2.cAnisoZ384, r2.c_aniso_z3_84, PARITY_TOL, 'c_aniso_z3_84 parity')
-    assertClose(p2.epsCum84, r2.eps_cum_84, PARITY_TOL, 'eps_cum_84 parity')
+    assertClose(p2.epsCumSchur04, r2.eps_cum_schur_0_4, PARITY_TOL, 'eps_cum_schur_0_4 parity')
+    assertClose(p2.epsSumPerturbativeUv563, r2.eps_sum_perturbative_uv_5_63, PARITY_TOL, 'eps_sum_pert_uv parity')
+    assertClose(p2.epsSumPerturbativeQed6984, r2.eps_sum_perturbative_qed_69_84, PARITY_TOL, 'eps_sum_pert_qed parity')
 
     for (let i = 0; i < p2.steps.length; i++) {
       const tsS = at(p2.steps, i)
       const rsS = at(r2.steps, i)
       assert(tsS.n === rsS.n && tsS.regimeTag === rsS.regime_tag, `RG step ${i} tag parity`)
-      assert(tsS.stepCertified && rsS.step_certified, `RG step ${i} certified`)
+      assert(
+        tsS.certificationRegime === rsS.certification_regime && tsS.errorStatus === rsS.error_status,
+        `RG step ${i} certification regime parity`,
+      )
+      assert(
+        tsS.schurOperatorCertified === rsS.schur_operator_certified && tsS.stepCertified === rsS.step_certified,
+        `RG step ${i} cert bool parity`,
+      )
+      if (i <= 4) {
+        assert(tsS.certificationRegime === 'schur_operator_certified' && tsS.schurOperatorCertified && tsS.stepCertified, `step ${i} Schur`)
+        assert(tsS.epsStep !== null && tsS.epsCumSchur !== null, `step ${i} Schur non-null`)
+      } else if (i <= 63) {
+        assert(tsS.certificationRegime === 'perturbative_rg_window' && !tsS.schurOperatorCertified && !tsS.stepCertified, `step ${i} pert UV`)
+        assert(tsS.alphaS < 0.5 && tsS.epsStep !== null && tsS.epsCumSchur === null, `step ${i} pert UV bounds`)
+      } else if (i <= 68) {
+        assert(
+          tsS.certificationRegime === 'non_perturbative_qcd_hadronization_seam' &&
+            !tsS.schurOperatorCertified &&
+            !tsS.stepCertified &&
+            tsS.epsStep === null &&
+            tsS.epsCumSchur === null,
+          `step ${i} uncertified QCD seam`,
+        )
+      } else {
+        assert(tsS.certificationRegime === 'perturbative_rg_window' && !tsS.schurOperatorCertified && !tsS.stepCertified, `step ${i} pert QED`)
+        assert(tsS.epsStep !== null && tsS.epsCumSchur === null, `step ${i} pert QED bounds`)
+      }
       assertClose(tsS.tEff, rsS.t_eff, PARITY_TOL, `RG[${i}] t_eff`)
       assertClose(tsS.gEff, rsS.g_eff, PARITY_TOL, `RG[${i}] g_eff`)
+      assertClose(tsS.alphaS, rsS.alpha_s, PARITY_TOL, `RG[${i}] alpha_s`)
+      assertClose(tsS.alphaEm, rsS.alpha_em, PARITY_TOL, `RG[${i}] alpha_em`)
+      assertClose(tsS.mEff, rsS.m_eff, PARITY_TOL, `RG[${i}] m_eff`)
       assertClose(tsS.cAnisoD4, rsS.c_aniso_d4, PARITY_TOL, `RG[${i}] c_aniso_d4`)
-      assertClose(tsS.epsCum, rsS.eps_cum, PARITY_TOL, `RG[${i}] eps_cum`)
-      if (i > 0) {
-        assert(tsS.epsCum >= at(p2.steps, i - 1).epsCum, `RG[${i}] eps_cum monotonic`)
+      assertCloseOpt(tsS.epsStep, rsS.eps_step, PARITY_TOL, `RG[${i}] eps_step`)
+      assertCloseOpt(tsS.epsCumSchur, rsS.eps_cum_schur, PARITY_TOL, `RG[${i}] eps_cum_schur`)
+      assertCloseOpt(tsS.odeStepHalvingErr, rsS.ode_step_halving_err, 1e-8, `RG[${i}] ode_err`)
+      assertCloseOpt(tsS.perturbativeTruncationEst, rsS.perturbative_truncation_est, PARITY_TOL, `RG[${i}] pert_est`)
+      if (i > 0 && i <= 4) {
+        const prev = at(p2.steps, i - 1).epsCumSchur
+        assert(tsS.epsCumSchur !== null && prev !== null && tsS.epsCumSchur >= prev, `RG[${i}] eps_cum_schur monotonic`)
       }
     }
     recordGate(
       'RUSTTN-G3',
-      'Part 2: 84-step scale-doubling RG flow (ell_P -> a_0), D_4/Z^3 scaling, & < 1e-9 parity',
-      `comp=${p2.algorithmicCompressionVsSteps.toExponential(2)}x, D4_adv=${p2.d4OverZ3AnisotropyAdvantage84.toExponential(2)}x, eps_cum=${p2.epsCum84.toFixed(6)}, r_66=${p2.qcdStepN66LengthFm.toFixed(2)} fm`,
+      'Part 2: 84-step RG flow with honest 3-regime certification (5 Schur / 75 pert / 5 uncert QCD)',
+      `schur=5 (eps=${p2.epsCumSchur04.toFixed(6)}), pert=75, uncert_qcd=5 (n=64..68), m_uv=${p2.mEffUvPlanck.toFixed(6)}->m_84=${p2.mEff84.toFixed(9)} GeV`,
       t0,
     )
   }
 
-  // Gate 4: Part 3 Live H, He, H_2^+, H_2 Spectra from n = 84 D_4 Operator & TS-vs-Rust Parity
+  // Gate 4: Part 3 Live H, He, H_2^+, H_2 Spectra in Disclosed Dimensionless Lattice Units & Parity
   {
     const t0 = performance.now()
     const p3 = ts.part3
     const r3 = rust.part3_atoms_and_molecules
+    assert(
+      p3.unitsConvention === 'dimensionless_lattice_units' && r3.units_convention === p3.unitsConvention,
+      'Part 3 dimensionless_lattice_units disclosure',
+    )
+    assert(
+      p3.hydrogenSolverGeometry === '3d_d4_periodic_lattice' &&
+        r3.hydrogen_solver_geometry === p3.hydrogenSolverGeometry,
+      'Part 3 Hydrogen 3D D_4 geometry disclosure',
+    )
+    assert(
+      p3.heliumAndMoleculeSolverGeometry === '1d_axial_slice_tight_binding_in_3d_d4_gauss_potential' &&
+        r3.helium_and_molecule_solver_geometry === p3.heliumAndMoleculeSolverGeometry,
+      'Part 3 He/H_2 1D axial-slice disclosure',
+    )
+    assertClose(p3.eAtomLatticeUnits, 56.0, 1e-12, 'e_atom = 56.0 lattice units')
+    assertClose(p3.gMolLatticeUnits, 16.0, 1e-12, 'g_mol = 16.0 lattice units')
+    assertClose(p3.handoffAlphaEm84, r3.handoff_alpha_em_84, PARITY_TOL, 'handoff alpha_em parity')
+    assertClose(p3.handoffCAnisoD484, r3.handoff_c_aniso_d4_84, PARITY_TOL, 'handoff c_aniso_d4 parity')
+
     assert(p3.d4GaussResidual < 1e-14 && p3.z3GaussResidual < 1e-14, 'Gauss residuals < 1e-14')
     assert(p3.hMaxFullLatticeResidual < 1e-12, 'H full-lattice eigen residual < 1e-12')
     const minIsoGain = ALLOW_SMOKE ? 2.0 : 8.0
@@ -457,7 +611,7 @@ async function main(): Promise<void> {
     }
     recordGate(
       'RUSTTN-G4',
-      'Part 3: Live H, He, H_2^+, H_2 spectra from n = 84 D_4 operator & < 1e-9 parity',
+      'Part 3: Live H (3D D_4) & He/H_2^+/H_2 (1D axial slice) in lattice units & < 1e-9 parity',
       `D4_iso=${p3.d4IsotropyGainOverZ3.toFixed(3)}x, He_split=${p3.hePauliSingletTripletSplit.toFixed(3)}, H2+_De=${p3.h2PlusDissociationEnergy.toFixed(3)}, H2_De=${p3.h2SingletDissociationEnergy.toFixed(3)}, triplet_unbound=true`,
       t0,
     )
@@ -472,6 +626,7 @@ async function main(): Promise<void> {
     assert(leanLines[0]?.trim() === 'module', 'Lean line 1 must be `module`')
     const head60 = leanLines.slice(0, 60).join('\n')
     assert(head60.includes('Scope:') && head60.includes('Does not prove:'), 'Lean top 60 lines need Scope:/Does not prove:')
+    assert(leanSrc.includes('Rayleigh-Ritz / Courant-Fischer'), 'Lean Does not prove must disclose Rayleigh-Ritz / Courant-Fischer')
     assert(leanSrc.includes('set_option autoImplicit false'), 'Missing set_option autoImplicit false')
 
     const stripped = leanSrc.replace(/\/-[\s\S]*?-\//g, '').replace(/--[^\n]*/g, '')
@@ -508,11 +663,12 @@ async function main(): Promise<void> {
     assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'Rust missing #![forbid(unsafe_code)]')
     assert(rustSrc.includes('#![deny(warnings)]'), 'Rust missing #![deny(warnings)]')
     assert(!/\bHashMap\b|\bHashSet\b/.test(rustCode), 'Rust must not use HashMap or HashSet')
+    assert(!rustSrc.includes('certify_rg_step_block_operator'), 'Synthetic 8x8 toy matrix must be removed from Rust')
 
     recordGate(
       'RUSTTN-G5',
       'Constructive Lean 4.35.0 (5 thm_rusttn_*) & Rust source integrity',
-      'module line 1, 5/5 thm_rusttn_* clean, 0 banned tokens, Rust forbid(unsafe_code)+deny(warnings)+0 HashMap',
+      'module line 1, 5/5 thm_rusttn_* clean, 0 banned tokens, 0 synthetic 8x8 toy matrix, Rust forbid(unsafe_code)+deny(warnings)',
       t0,
     )
   }
@@ -538,7 +694,11 @@ async function main(): Promise<void> {
     const f3 = rustFull.part3_atoms_and_molecules
     const syncTokens = [
       f1.aggressive_error_jump_ratio.toFixed(2),
-      f2.eps_cum_84.toFixed(6),
+      at(f1.cube3d_d4_compressed, 0).e0_err.toFixed(6),
+      at(f1.cube3d_d4_compressed, 1).e0_err.toFixed(6),
+      f2.eps_cum_schur_0_4.toFixed(6),
+      f2.m_eff_uv_planck.toFixed(6),
+      f2.qcd_seam_start_length_fm.toFixed(6),
       f2.qcd_step_n66_length_fm.toFixed(6),
       f2.bohr_step_n84_in_a0.toFixed(6),
       f3.d4_isotropy_gain_over_z3.toFixed(6),

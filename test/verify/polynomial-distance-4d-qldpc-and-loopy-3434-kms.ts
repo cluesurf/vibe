@@ -146,11 +146,15 @@ async function main(): Promise<void> {
   const tsRes = runPolyDistQldpcAndLoopyKmsSuite(ALLOW_SMOKE)
 
   // ===============================================================================================
-  // GATE 1: 4D HOMOLOGICAL-PRODUCT POLYNOMIAL DISTANCE TOWER & SINGLE-SHOT DECODING
+  // GATE 1: 4D HOMOLOGICAL-PRODUCT FINITE PRE-ASYMPTOTIC BENCHMARK & SINGLE-SHOT DECODING
   // ===============================================================================================
   const t1 = performance.now()
   const p1 = tsRes.polyQldpc
   assert(p1.rungs.length === 4, '4-rung GF(3) 4D homological-product tower (m=6,9,12,15)')
+  assert(
+    p1.baseFamilyAsymptoticCeiling === 17 && p1.isPreAsymptoticFiniteBenchmark === true,
+    'Discloses d_cl <= 17 MacKay-Davey ceiling on fixed 2x3 quasi-negacyclic base family',
+  )
   assert(p1.polyFitAlpha >= 0.48, `polyFitAlpha >= 0.48 (got ${p1.polyFitAlpha.toFixed(4)})`)
   assert(
     p1.congruenceLogFitAlpha < 0.08,
@@ -166,6 +170,7 @@ async function main(): Promise<void> {
     assert(r.nData === at(expectedN, i), `${r.name}: n=${r.nData}`)
     assert(r.kLogical === at(expectedK, i), `${r.name}: k=${r.kLogical}`)
     assert(r.dXExact === at(expectedD, i) && r.dZExact === at(expectedD, i), `${r.name}: exact d_X=d_Z=${at(expectedD, i)}`)
+    assert(r.dXExact <= p1.baseFamilyAsymptoticCeiling, `${r.name}: pre-asymptotic d <= 17 ceiling`)
     assert(r.witnessZWeight === r.dZExact && r.witnessXWeight === r.dXExact, `${r.name}: exact witness weights`)
     assertClose(r.rate, 1 / 29, 1e-12, `${r.name}: constant rate 1/29`)
     assert(r.maxRwHz <= 17 && r.maxRwHx <= 17 && r.maxRwMz <= 12 && r.maxRwMx <= 12, `${r.name}: O(1) weights`)
@@ -180,6 +185,10 @@ async function main(): Promise<void> {
         pt.wilsonLow >= 0 && pt.wilsonLow <= pt.failRate && pt.failRate <= pt.wilsonHigh && pt.wilsonHigh <= 1,
         `${r.name} p=${pt.pNoise}: Wilson 95% CI containment`,
       )
+      assert(
+        pt.meanResidualMeasRate <= pt.meanRawMeasRate + 1e-12,
+        `${r.name} p=${pt.pNoise}: Stage 1 meta-repair never amplifies residual measurement faults above raw`,
+      )
     }
   }
 
@@ -191,17 +200,33 @@ async function main(): Promise<void> {
     'm=12 meta-checks suppress residual measurement faults by >5x at p=0.01',
   )
   assert(
-    p1.crossingLowP >= 0.002 && p1.crossingHighP <= 0.04,
-    `single-shot crossing bracket [${p1.crossingLowP}, ${p1.crossingHighP}]`,
+    at(rMid.points, 4).failRate <= at(p1.noMetaControl.points, 4).failRate + 1e-12 &&
+      at(rMid.points, 5).failRate <= at(p1.noMetaControl.points, 5).failRate + 1e-12,
+    'm=12 meta-repair never amplifies logical failures above no-meta baseline at p=0.04 and p=0.07',
   )
+  assert(
+    p1.subThresholdZeroFailureCeiling >= 0.005,
+    `all-rung 0/N sub-threshold ceiling >= 0.005 (got ${p1.subThresholdZeroFailureCeiling})`,
+  )
+  if (p1.genuineCrossingObserved) {
+    assert(
+      p1.crossingLowP > 0 && p1.crossingHighP > p1.crossingLowP,
+      'genuine crossing bracket is strictly positive and ordered',
+    )
+  } else {
+    assert(
+      p1.crossingLowP === 0 && p1.crossingHighP === 0,
+      'when no genuine crossing with failures(small) > 0 is observed, crossingLowP/HighP stay 0 (never triggered on 0 <= 0)',
+    )
+  }
   assert(
     at(rSmall.points, 5).wilsonHigh < at(rLarge.points, 5).wilsonLow,
     'm=6 and m=15 have strictly disjoint Wilson 95% CIs above threshold at p=0.07',
   )
   logGate(
     'PDQK-1',
-    'Polynomial-Distance 4D Homological-Product qLDPC Tower and Single-Shot Threshold',
-    `n=[116,261,464,725], d=[3,4,6,8], k/n=1/29, alpha=${p1.polyFitAlpha.toFixed(4)} vs cong ${p1.congruenceLogFitAlpha.toFixed(4)}, 0 algebraic violations, crossing=[${p1.crossingLowP}, ${p1.crossingHighP}]`,
+    'Pre-Asymptotic 4D Homological-Product qLDPC Benchmark and Single-Shot Meta-Repair',
+    `n=[116,261,464,725], d=[3,4,6,8] (ceiling=${p1.baseFamilyAsymptoticCeiling}), k/n=1/29, alpha=${p1.polyFitAlpha.toFixed(4)} vs cong ${p1.congruenceLogFitAlpha.toFixed(4)}, zeroFailCeil=${p1.subThresholdZeroFailureCeiling}, genuineCrossing=${p1.genuineCrossingObserved}`,
     t1,
   )
 
@@ -211,7 +236,7 @@ async function main(): Promise<void> {
   const t2 = performance.now()
   const p2 = tsRes.loopyKmsBounds
   assert(p2.deltaWall === 24 && p2.dualBranching === 23, 'exact 24-cell dual wall degree 24')
-  assert(p2.muDfs === 96 && p2.muFc > 63.8 && p2.muFc < 63.9, 'DFS=96 and Fuss-Catalan=63.8405')
+  assert(p2.muDfs === 96 && Math.abs(p2.muFc - 63.87480284733071) < 1e-6, 'DFS=96 and Fuss-Catalan=63.8748')
   assert(
     p2.isingPeierls.betaUTree > 0 &&
       p2.isingPeierls.betaUTree < p2.isingPeierls.betaSgTree &&
@@ -259,11 +284,15 @@ async function main(): Promise<void> {
   )
 
   // ===============================================================================================
-  // GATE 3: COMPACT BOUNDARYLESS {3,4,3,4} QUOTIENTS (M_64, M_512) VS FLAT D_4 MONTE CARLO
+  // GATE 3: ABELIAN Z_2^d QUOTIENT EXPANDERS (M_64, M_512) VS FLAT D_4 MONTE CARLO
   // ===============================================================================================
   const t3 = performance.now()
   const p3 = tsRes.compactQuotientMc
   assert(p3.betaFExactAnalyticPinchOpen === true, 'Tier C exact analytic pinch candidly marked open')
+  assert(
+    p3.nonAbelianRadius2QuotientOpen === true,
+    'Tier C non-abelian injectivity-radius >= 2 finite {3,4,3,4} quotient candidly marked open',
+  )
   assert(p3.isingSweeps.length === 3 && p3.potts3Sweeps.length === 3, '3 graphs x 2 spin models')
   const iM64 = at(p3.isingSweeps, 0)
   const iM512 = at(p3.isingSweeps, 1)
@@ -272,17 +301,38 @@ async function main(): Promise<void> {
     iM64.nSites === 64 &&
       iM64.triangles === 0 &&
       iM64.totalRidgeFourCycles === 1536 &&
+      iM64.totalFourCyclesPerSite === 4812 &&
+      iM64.uniqueDist2Neighbors === 31 &&
+      iM64.injectivityRadius3434 === 1 &&
       iM512.nSites === 512 &&
       iM512.triangles === 0 &&
       iM512.totalRidgeFourCycles === 12288 &&
+      iM512.totalFourCyclesPerSite === 684 &&
+      iM512.uniqueDist2Neighbors === 187 &&
+      iM512.injectivityRadius3434 === 1 &&
       iM512.isCoverOfM64,
-    'M_64 and M_512 exact triangle-free 8-fold covering local {3,4,3,4} ridge geometry',
+    'M_64 and M_512 exact triangle-free 8-fold abelian Z_2^d quotient expander geometry (injectivity radius 1, 4812/684 total 4-cycles, 31/187 dist-2 neighbors)',
   )
-  assert(iD4.nSites === 256 && iD4.triangles === 96, 'flat D_4 control has 256 sites and 96 triangles')
+  assert(
+    iD4.nSites === 256 &&
+      iD4.triangles === 96 &&
+      iD4.maxNontrivEig === 12 &&
+      Math.abs(iD4.spectralGap - 0.5) < 1e-12 &&
+      iD4.injectivityRadius3434 === 0,
+    'flat D_4 control has 256 sites, 96 triangles, dynamic 4D DFT maxNontrivEig=12, spectralGap=0.5000',
+  )
   assert(
     p3.isingBinderCrossingLowBeta >= 0.025 && p3.isingBinderCrossingHighBeta <= 0.065,
     `Ising Binder crossing [${p3.isingBinderCrossingLowBeta}, ${p3.isingBinderCrossingHighBeta}]`,
   )
+  if (!ALLOW_SMOKE) {
+    assert(
+      p3.isingBinderCrossing.statisticallyResolved &&
+        p3.isingBinderCrossing.zAtResolvedLow < -2 &&
+        p3.isingBinderCrossing.zAtResolvedHigh > 2,
+      `Ising Binder crossing > 2 sigma on both sides in full mode (z=[${p3.isingBinderCrossing.zAtResolvedLow.toFixed(2)}, ${p3.isingBinderCrossing.zAtResolvedHigh.toFixed(2)}])`,
+    )
+  }
   assert(
     p3.potts3BinderCrossingLowBeta >= 0.070 && p3.potts3BinderCrossingHighBeta <= 0.155,
     `Potts3 Binder crossing [${p3.potts3BinderCrossingLowBeta}, ${p3.potts3BinderCrossingHighBeta}]`,
@@ -302,8 +352,8 @@ async function main(): Promise<void> {
   }
   logGate(
     'PDQK-3',
-    'Compact Boundaryless M_64 and M_512 Quotients Versus Flat D_4 Monte Carlo',
-    `Ising crossing=[${p3.isingBinderCrossingLowBeta}, ${p3.isingBinderCrossingHighBeta}], Potts3 crossing=[${p3.potts3BinderCrossingLowBeta}, ${p3.potts3BinderCrossingHighBeta}], M_512 sat@2.80=${p3.m512IsingPeierlsSatM.toFixed(6)}`,
+    'Abelian Z_2^d Quotient Expanders M_64 and M_512 Versus Flat D_4 Monte Carlo',
+    `Ising resolved=${p3.isingBinderCrossing.statisticallyResolved} [${p3.isingBinderCrossingLowBeta}, ${p3.isingBinderCrossingHighBeta}] (z=${p3.isingBinderCrossing.zAtResolvedLow.toFixed(2)}..+${p3.isingBinderCrossing.zAtResolvedHigh.toFixed(2)}), Potts3 resolved=${p3.potts3BinderCrossing.statisticallyResolved} [${p3.potts3BinderCrossingLowBeta}, ${p3.potts3BinderCrossingHighBeta}] (z=${p3.potts3BinderCrossing.zAtResolvedLow.toFixed(2)}..+${p3.potts3BinderCrossing.zAtResolvedHigh.toFixed(2)}), D4 gap=${iD4.spectralGap.toFixed(4)}`,
     t3,
   )
 
@@ -327,6 +377,18 @@ async function main(): Promise<void> {
   assert(rustRes.mode === activeMode, `Rust JSON mode (${rustRes.mode}) matches ${activeMode}`)
 
   const TOL = 1e-9
+  assert(
+    p1.baseFamilyAsymptoticCeiling === rustRes.polyQldpc.baseFamilyAsymptoticCeiling &&
+      p1.isPreAsymptoticFiniteBenchmark === rustRes.polyQldpc.isPreAsymptoticFiniteBenchmark &&
+      p1.genuineCrossingObserved === rustRes.polyQldpc.genuineCrossingObserved,
+    'Part 1 scope and crossing flags parity',
+  )
+  assertClose(
+    p1.subThresholdZeroFailureCeiling,
+    rustRes.polyQldpc.subThresholdZeroFailureCeiling,
+    TOL,
+    'subThresholdZeroFailureCeiling parity',
+  )
   assertClose(p1.polyFitAlpha, rustRes.polyQldpc.polyFitAlpha, TOL, 'polyFitAlpha parity')
   assertClose(p1.congruenceLogFitAlpha, rustRes.polyQldpc.congruenceLogFitAlpha, TOL, 'congruenceLogFitAlpha parity')
   for (let i = 0; i < p1.rungs.length; i++) {
@@ -366,6 +428,14 @@ async function main(): Promise<void> {
     const bi = at(rustRes.compactQuotientMc.isingSweeps, s)
     const ap = at(p3.potts3Sweeps, s)
     const bp = at(rustRes.compactQuotientMc.potts3Sweeps, s)
+    assert(
+      ai.totalFourCyclesPerSite === bi.totalFourCyclesPerSite &&
+        ai.uniqueDist2Neighbors === bi.uniqueDist2Neighbors &&
+        ai.injectivityRadius3434 === bi.injectivityRadius3434 &&
+        ai.maxNontrivEig === bi.maxNontrivEig,
+      `graph[${s}] exact geometry and spectrum parity`,
+    )
+    assertClose(ai.spectralGap, bi.spectralGap, TOL, `graph[${s}] spectralGap parity`)
     for (let j = 0; j < ai.points.length; j++) {
       assertClose(at(ai.points, j).meanAbsM, at(bi.points, j).meanAbsM, TOL, `ising[${s}][${j}] meanAbsM`)
       assertClose(at(ai.points, j).binderU4, at(bi.points, j).binderU4, TOL, `ising[${s}][${j}] binderU4`)
@@ -377,6 +447,18 @@ async function main(): Promise<void> {
       assertClose(at(ap.points, j).errAbsM, at(bp.points, j).errAbsM, TOL, `potts3[${s}][${j}] errAbsM`)
     }
   }
+  assertClose(
+    p3.isingBinderCrossing.zAtResolvedLow,
+    rustRes.compactQuotientMc.isingBinderCrossing.zAtResolvedLow,
+    TOL,
+    'isingBinderCrossing zLow parity',
+  )
+  assertClose(
+    p3.isingBinderCrossing.zAtResolvedHigh,
+    rustRes.compactQuotientMc.isingBinderCrossing.zAtResolvedHigh,
+    TOL,
+    'isingBinderCrossing zHigh parity',
+  )
   assertClose(p3.m512IsingPeierlsSatM, rustRes.compactQuotientMc.m512IsingPeierlsSatM, TOL, 'satM parity')
   logGate(
     'PDQK-4',

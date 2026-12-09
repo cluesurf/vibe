@@ -1220,6 +1220,7 @@ function buildD4HwSu2U1(
   rW: number,
   m0: number,
   gammas: readonly (readonly (readonly C64[])[])[],
+  antiperiodicDir: number | null = null,
 ): CMat {
   const ns = torus.sites.length
   const n = 8 * ns
@@ -1231,8 +1232,14 @@ function buildD4HwSu2U1(
     for (const e of D4_ROOTS) {
       const y = torus.shiftVec(x, e)
       const sy = torus.siteIndex(y)
+      let bcSign = 1.0
+      if (antiperiodicDir !== null) {
+        const next = x[antiperiodicDir]! + e[antiperiodicDir]!
+        if (next < 0 || next >= torus.dims[antiperiodicDir]!) bcSign = -1.0
+      }
       const u2 = qToMat2(su2D4Link(torus, su2Links, x, e))
-      const ph = u1Links ? u1D4Link(torus, u1Links, x, e) : C_ONE
+      const phRaw = u1Links ? u1D4Link(torus, u1Links, x, e) : C_ONE
+      const ph = cScale(phRaw, bcSign)
       const u: Mat2 = [
         [cMul(u2[0][0], ph), cMul(u2[0][1], ph)],
         [cMul(u2[1][0], ph), cMul(u2[1][1], ph)],
@@ -1547,10 +1554,6 @@ function bargmannPlaquettePhase(
   return complexLuLogDet(loop).phase
 }
 
-function wrapPhaseMod2Pi(phi: number): number {
-  return ((((phi + PI) % (2.0 * PI)) + 2.0 * PI) % (2.0 * PI)) - PI
-}
-
 function buildNonAbelianSu2BgLinks(
   torus: D4Torus,
   epsBg: number,
@@ -1858,8 +1861,10 @@ export function probeWessZumino3Cube(flipOneFace = false): {
   const fx1 = bargmannPlaquettePhase(bases[1]!, bases[3]!, bases[7]!, bases[5]!, n)
   const maxAbsFace = Math.max(Math.abs(fz0), Math.abs(fz1), Math.abs(fy0), Math.abs(fy1), Math.abs(fx0), Math.abs(fx1))
   const sgnFlip = flipOneFace ? -1.0 : 1.0
-  const sum = wrapPhaseMod2Pi(sgnFlip * fz1 - fz0 - fy1 + fy0 + fx1 - fx0)
-  return { maxAbsFace, sumErr: Math.abs(sum) }
+  const rawSum = sgnFlip * fz1 - fz0 - fy1 + fy0 + fx1 - fx0
+  const chern = Math.round(rawSum / (2.0 * PI))
+  const residual = rawSum - 2.0 * PI * chern
+  return { maxAbsFace, sumErr: Math.abs(residual) }
 }
 
 function buildRealBasisW8(): readonly (readonly C64[])[] {
@@ -1969,28 +1974,26 @@ export function probeWittenBpstSector(opts?: {
   const ns = torus.sites.length
   const n = 8 * ns
   const scale = opts?.scale ?? 1.5
+  const apDir = 0
   const pathLinks = (sp: number): Quat[][] => {
     if (!opts?.q2EvenControl) return buildBpstPathLinks(torus, sp, 0.9, scale)
     const dims = torus.dims
     const total = dims[0] * dims[1] * dims[2] * dims[3]
     const f01 = (2.0 * PI) / (dims[0] * dims[1])
     const f23 = (-2.0 * PI) / (dims[2] * dims[3])
+    const s01 = sp
+    const s23 = sp * (0.85 + 0.15 * sp)
     const links: Quat[][] = new Array(total)
     for (let x0 = 0; x0 < dims[0]; x0++) {
       for (let x1 = 0; x1 < dims[1]; x1++) {
         for (let x2 = 0; x2 < dims[2]; x2++) {
           for (let x3 = 0; x3 < dims[3]; x3++) {
             const idx = torus.ambientIdx(x0, x1, x2, x3)
-            const a0 = x0 === dims[0] - 1 ? -f01 * dims[0] * x1 : 0.0
-            const a1 = f01 * x0
-            const a2 = x2 === dims[2] - 1 ? -f23 * dims[2] * x3 : 0.0
-            const a3 = f23 * x2
-            links[idx] = [
-              qFromExp(0, 0, sp * a0),
-              qFromExp(0, 0, sp * a1),
-              qFromExp(0, 0, sp * a2),
-              qFromExp(0, 0, sp * a3),
-            ]
+            const u0 = x0 === dims[0] - 1 && x1 === 1 ? qFromExp(s01 * PI, 0, 0) : Q_ID
+            const u1 = qFromExp(0, 0, s01 * f01 * (x0 - 1.5))
+            const u2 = x2 === dims[2] - 1 && x3 === 1 ? qFromExp(s23 * PI, 0, 0) : Q_ID
+            const u3 = qFromExp(0, 0, s23 * f23 * (x2 - 1.5))
+            links[idx] = [u0, u1, u2, u3]
           }
         }
       }
@@ -1999,7 +2002,7 @@ export function probeWittenBpstSector(opts?: {
   }
 
   const countNeg = (sp: number): number => {
-    const rhw = hwSu2ToRealBasis(buildD4HwSu2U1(torus, pathLinks(sp), null, 1.0, 1.0, gammas), ns, w8)
+    const rhw = hwSu2ToRealBasis(buildD4HwSu2U1(torus, pathLinks(sp), null, 1.0, 1.0, gammas, apDir), ns, w8)
     return realSymmetricNegCount(rhw, n)
   }
 
@@ -2021,7 +2024,7 @@ export function probeWittenBpstSector(opts?: {
 
     if (bracket) {
       let [lo, hi, nLo] = bracket
-      for (let it = 0; it < 30; it++) {
+      for (let it = 0; it < 34; it++) {
         const mid = 0.5 * (lo + hi)
         if (countNeg(mid) === nLo) lo = mid
         else hi = mid
@@ -2031,13 +2034,14 @@ export function probeWittenBpstSector(opts?: {
   }
 
   const links1 = pathLinks(1.0)
-  const rhw1 = hwSu2ToRealBasis(buildD4HwSu2U1(torus, links1, null, 1.0, 1.0, gammas), ns, w8)
+  const rhw1 = hwSu2ToRealBasis(buildD4HwSu2U1(torus, links1, null, 1.0, 1.0, gammas, apDir), ns, w8)
   const ev1 = realSymmetricJacobi(rhw1, n, true)
   let kChiral = 0
   for (let i = 0; i < n; i++) if (ev1.vals[i]! < 0) kChiral++
   const indexTraceVal = kChiral - n / 2
 
-  // Closed 2 pi SU(2) center-loop Kato-Bargmann real holonomy
+  // Closed 2 pi global SU(2) center-rotation Kato-Bargmann real holonomy probing instanton Z_2 parity
+  // (-1)^{dim P_+} (the instanton-sector corollary of Witten's SU(2) anomaly, not an explicit pi_4(SU(2)) map)
   const nLoop = opts?.nLoop ?? 8
   const vZero = new Float64Array(kChiral * n)
   for (let k = 0; k < kChiral; k++) {
@@ -2050,7 +2054,7 @@ export function probeWittenBpstSector(opts?: {
     const gTh = qFromExp(0, 0, 0.5 * th)
     const gThC = qConj(gTh)
     const rot: Quat[][] = links1.map((row) => row.map((u) => qNorm(qMul(qMul(gTh, u), gThC))))
-    const rhwT = hwSu2ToRealBasis(buildD4HwSu2U1(torus, rot, null, 1.0, 1.0, gammas), ns, w8)
+    const rhwT = hwSu2ToRealBasis(buildD4HwSu2U1(torus, rot, null, 1.0, 1.0, gammas, apDir), ns, w8)
     const evT = realSymmetricJacobi(rhwT, n, true)
     const vCur = new Float64Array(kChiral * n)
     for (let k = 0; k < kChiral; k++) vCur.set(evT.vecs.subarray(k * n, (k + 1) * n), k * n)
