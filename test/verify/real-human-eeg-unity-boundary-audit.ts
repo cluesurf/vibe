@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url'
 import {
   choleskyLower,
   evalVolumeConductionModel,
+  pageLK3,
   PIN_DS004541_SHA256,
   PIN_DS005620_SHA256,
   PIN_SLEEP_EDFX_SHA256,
@@ -103,8 +104,10 @@ interface RustWilcoxon {
 
 interface RustPageL {
   readonly n_subjects: number
+  readonly n_tied_subjects: number
   readonly l_stat: number
   readonly null_mean: number
+  readonly null_var: number
   readonly null_std: number
   readonly z_score: number
   readonly p_exact_greater: number
@@ -215,8 +218,17 @@ interface RustDs4541Montage {
     readonly p_value_i_lr_ge: number
     readonly obs_group_mean_b_int_8ch: number
     readonly shuf_mean_b_int_8ch: number
-    readonly obs_meanmat_12ch_b_int: number
-    readonly shuf_meanmat_12ch_b_int_mean: number
+    readonly obs_meanmat_i_lr: number
+    readonly shuf_meanmat_i_lr_mean: number
+    readonly shuf_meanmat_i_lr_std: number
+    readonly obs_meanmat_core8_b_int: number
+    readonly shuf_meanmat_core8_b_int_mean: number
+    readonly shuf_meanmat_core8_b_int_std: number
+    readonly obs_meanmat_core8_e_ext: number
+    readonly shuf_meanmat_core8_e_ext_mean: number
+    readonly obs_meanmat_core8_margin: number
+    readonly shuf_meanmat_core8_margin_mean: number
+    readonly shuf_meanmat_core8_margin_std: number
   }
   readonly subjects: readonly {
     readonly subject_id: string
@@ -359,6 +371,11 @@ interface RustResultsJson {
   readonly structural_invariants: {
     readonly total_real_human_subjects: number
     readonly total_real_matrices_audited: number
+    readonly cholesky_pd_matrices_checked: number
+    readonly wiener_petz_matrices_checked: number
+    readonly ssa_cmi_matrices_checked: number
+    readonly laminar_matrices_checked: number
+    readonly corr_vs_cov_matrices_checked: number
     readonly global_min_cholesky_diag: number
     readonly global_min_cmi_ssa: number
     readonly global_min_wiener_petz_gap: number
@@ -388,8 +405,10 @@ function checkWilcoxonParity(tsW: WilcoxonResult, rsW: RustWilcoxon, label: stri
 
 function checkPageParity(tsP: PageLResult, rsP: RustPageL, label: string): void {
   assert(tsP.nSubjects === rsP.n_subjects, `${label} n_subjects parity`)
+  assert(tsP.nTiedSubjects === rsP.n_tied_subjects, `${label} n_tied_subjects parity`)
   assertClose(tsP.lStat, rsP.l_stat, PARITY_TOL, `${label} l_stat parity`)
   assertClose(tsP.nullMean, rsP.null_mean, PARITY_TOL, `${label} null_mean parity`)
+  assertClose(tsP.nullVar, rsP.null_var, PARITY_TOL, `${label} null_var parity`)
   assertClose(tsP.nullStd, rsP.null_std, PARITY_TOL, `${label} null_std parity`)
   assertClose(tsP.zScore, rsP.z_score, PARITY_TOL, `${label} z_score parity`)
   assertClose(tsP.pExactGreater, rsP.p_exact_greater, PARITY_TOL, `${label} p_exact_greater parity`)
@@ -422,13 +441,43 @@ async function main(): Promise<void> {
     'sleep-edfx SHA-256 pin matches in TS and Rust',
   )
   assert(ts.allPinsVerified && rust.input_sha256.all_pins_verified, 'All dataset pins verified')
-  assert(ts.globalMinCholeskyDiag > 0.01, `Global min Cholesky diag > 0.01 (${ts.globalMinCholeskyDiag.toFixed(6)})`)
-  assert(ts.globalMinCmiSsa >= 0, `Global min SSA CMI >= 0 (${ts.globalMinCmiSsa.toExponential(3)})`)
+  assert(
+    ts.choleskyPdMatricesChecked === 211 &&
+      rust.structural_invariants.cholesky_pd_matrices_checked === 211 &&
+      ts.wienerPetzMatricesChecked === 190 &&
+      rust.structural_invariants.wiener_petz_matrices_checked === 190 &&
+      ts.ssaCmiMatricesChecked === 154 &&
+      rust.structural_invariants.ssa_cmi_matrices_checked === 154 &&
+      ts.laminarMatricesChecked === 154 &&
+      rust.structural_invariants.laminar_matrices_checked === 154 &&
+      ts.corrVsCovMatricesChecked === 76 &&
+      rust.structural_invariants.corr_vs_cov_matrices_checked === 76,
+    'Exact per-invariant matrix denominators match in TS and Rust (211 Cholesky, 190 Wiener/Petz, 154 SSA/laminar, 76 corr-vs-cov)',
+  )
+  assert(
+    ts.globalMinCholeskyDiag > 0.01,
+    `All 211/211 matrices satisfy zero-ridge Cholesky min diag > 0.01 (${ts.globalMinCholeskyDiag.toFixed(6)})`,
+  )
+  assert(
+    ts.globalMinCmiSsa >= 0,
+    `All 154/154 >= 6-ch fixed-montage matrices satisfy SSA CMI >= 0 (${ts.globalMinCmiSsa.toExponential(3)})`,
+  )
   assert(
     ts.globalMinWienerPetzGap >= 0 && ts.globalMaxWienerFRoot <= 1 + 1e-12,
-    `All 211 matrices satisfy exp(-I/2) <= F_root <= 1 (min gap=${ts.globalMinWienerPetzGap.toExponential(3)})`,
+    `All 190/190 fixed-montage matrices satisfy exp(-I/2) <= F_root <= 1 (min gap=${ts.globalMinWienerPetzGap.toExponential(3)})`,
   )
-  assert(ts.maxCorrVsCovScaleErr < 1e-12, `Max corr-vs-cov MI scale err < 1e-12 (${ts.maxCorrVsCovScaleErr.toExponential(3)})`)
+  assert(
+    ts.maxCorrVsCovScaleErr > 0 &&
+      ts.maxCorrVsCovScaleErr < 1e-12 &&
+      rust.structural_invariants.max_corr_vs_cov_scale_err > 0,
+    `All 76/76 ds005620 matrices preserve nonzero corr-vs-cov MI scale err < 1e-12 (${ts.maxCorrVsCovScaleErr.toExponential(3)})`,
+  )
+  assertClose(
+    ts.maxCorrVsCovScaleErr,
+    rust.structural_invariants.max_corr_vs_cov_scale_err,
+    1e-14,
+    'max_corr_vs_cov_scale_err scientific-notation JSON parity',
+  )
 
   // =========================================================================
   // GATE RHEG-2: Cohort 1 OpenNeuro ds005620 (N = 19, Raw vs CAR)
@@ -504,6 +553,26 @@ async function main(): Promise<void> {
     checkPageParity(tsM.pageCmiLrMid, rsM.page_cmi_lr_mid, `${label} page_cmi_lr_mid`)
     assertClose(tsM.shuffles.shufMeanILr, rsM.shuffles.shuf_mean_i_lr, PARITY_TOL, `${label} shuf_mean_i_lr`)
     assertClose(tsM.shuffles.shufMeanBInt8ch, rsM.shuffles.shuf_mean_b_int_8ch, PARITY_TOL, `${label} shuf_mean_b_int_8ch`)
+    assertClose(tsM.shuffles.obsMeanmatILr, rsM.shuffles.obs_meanmat_i_lr, PARITY_TOL, `${label} obs_meanmat_i_lr`)
+    assertClose(tsM.shuffles.shufMeanmatILrMean, rsM.shuffles.shuf_meanmat_i_lr_mean, PARITY_TOL, `${label} shuf_meanmat_i_lr_mean`)
+    assertClose(tsM.shuffles.shufMeanmatILrStd, rsM.shuffles.shuf_meanmat_i_lr_std, PARITY_TOL, `${label} shuf_meanmat_i_lr_std`)
+    assertClose(tsM.shuffles.obsMeanmatCore8BInt, rsM.shuffles.obs_meanmat_core8_b_int, PARITY_TOL, `${label} obs_meanmat_core8_b_int`)
+    assertClose(tsM.shuffles.shufMeanmatCore8BIntMean, rsM.shuffles.shuf_meanmat_core8_b_int_mean, PARITY_TOL, `${label} shuf_meanmat_core8_b_int_mean`)
+    assertClose(tsM.shuffles.shufMeanmatCore8BIntStd, rsM.shuffles.shuf_meanmat_core8_b_int_std, PARITY_TOL, `${label} shuf_meanmat_core8_b_int_std`)
+    assertClose(tsM.shuffles.obsMeanmatCore8EExt, rsM.shuffles.obs_meanmat_core8_e_ext, PARITY_TOL, `${label} obs_meanmat_core8_e_ext`)
+    assertClose(tsM.shuffles.shufMeanmatCore8EExtMean, rsM.shuffles.shuf_meanmat_core8_e_ext_mean, PARITY_TOL, `${label} shuf_meanmat_core8_e_ext_mean`)
+    assertClose(tsM.shuffles.obsMeanmatCore8Margin, rsM.shuffles.obs_meanmat_core8_margin, PARITY_TOL, `${label} obs_meanmat_core8_margin`)
+    assertClose(tsM.shuffles.shufMeanmatCore8MarginMean, rsM.shuffles.shuf_meanmat_core8_margin_mean, PARITY_TOL, `${label} shuf_meanmat_core8_margin_mean`)
+    assertClose(tsM.shuffles.shufMeanmatCore8MarginStd, rsM.shuffles.shuf_meanmat_core8_margin_std, PARITY_TOL, `${label} shuf_meanmat_core8_margin_std`)
+    assert(
+      Math.abs(tsM.shuffles.obsMeanmatILr - tsM.shuffles.shufMeanmatILrMean) > 1e-3 &&
+        tsM.shuffles.shufMeanmatILrStd > 1e-3 &&
+        Math.abs(tsM.shuffles.obsMeanmatCore8BInt - tsM.shuffles.shufMeanmatCore8BIntMean) > 1e-4 &&
+        tsM.shuffles.shufMeanmatCore8BIntStd > 1e-4 &&
+        Math.abs(tsM.shuffles.obsMeanmatCore8Margin - tsM.shuffles.shufMeanmatCore8MarginMean) > 1e-3 &&
+        tsM.shuffles.shufMeanmatCore8MarginStd > 1e-3,
+      `${label} mean_mat_12 anatomical subset shuffles are non-vacuous (obs != shuf, positive shuffle std)`,
+    )
     for (let i = 0; i < 7; i++) {
       const tSub = tsM.subjects[i]!
       const rSub = rsM.subjects[i]!
@@ -547,6 +616,74 @@ async function main(): Promise<void> {
   checkWilcoxonParity(tsSl.wilcoxon6x6NremVsFourier, rsSl.wilcoxon_6x6_nrem_vs_fourier, 'sleep nrem vs fourier')
   checkWilcoxonParity(tsSl.wilcoxon6x6RemVsFourier, rsSl.wilcoxon_6x6_rem_vs_fourier, 'sleep rem vs fourier')
   checkPageParity(tsSl.page4x4UWhole, rsSl.page_4x4_u_whole, 'sleep page_4x4_u_whole')
+  assert(
+    tsSl.page4x4UWhole.nTiedSubjects === 4 &&
+      tsSl.page4x4UWhole.lStat === 126 &&
+      tsSl.page4x4UWhole.nullVar === 22 &&
+      Math.abs(tsSl.page4x4UWhole.nullStd - Math.sqrt(22)) < 1e-12 &&
+      Math.abs(tsSl.page4x4UWhole.zScore - -18 / Math.sqrt(22)) < 1e-12 &&
+      Math.abs(tsSl.page4x4UWhole.pExactLess - 1.9338635497637556e-5) < 1e-10,
+    `sleep-edfx 4x4 u_whole exact half-integer tie-conditional Page's L (4/12 tied, Var=22, z=${tsSl.page4x4UWhole.zScore.toFixed(6)}, p_lt=${tsSl.page4x4UWhole.pExactLess.toExponential(5)})`,
+  )
+  {
+    // Direct brute-force 6^4 enumeration verification of half-integer tie-conditional Page's L DP
+    const bfRows: readonly (readonly [number, number, number])[] = [
+      [3, 2, 1],
+      [0, 0, 1],
+      [5, 2, 2],
+      [4, 4, 4],
+    ]
+    const dpRes = pageLK3(bfRows)
+    const mr = [
+      [3, 2, 1],
+      [1.5, 1.5, 3],
+      [3, 1.5, 1.5],
+      [2, 2, 2],
+    ] as const
+    const perms = [
+      [0, 1, 2],
+      [0, 2, 1],
+      [1, 0, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [2, 1, 0],
+    ] as const
+    const obsL = mr.reduce((acc, r) => acc + r[0] + 2 * r[1] + 3 * r[2], 0)
+    let tot = 0
+    let ge = 0
+    let le = 0
+    let s1 = 0
+    let s2 = 0
+    for (const p0 of perms) {
+      const l0 = mr[0][p0[0]!]! + 2 * mr[0][p0[1]!]! + 3 * mr[0][p0[2]!]!
+      for (const p1 of perms) {
+        const l1 = mr[1][p1[0]!]! + 2 * mr[1][p1[1]!]! + 3 * mr[1][p1[2]!]!
+        for (const p2 of perms) {
+          const l2 = mr[2][p2[0]!]! + 2 * mr[2][p2[1]!]! + 3 * mr[2][p2[2]!]!
+          for (const p3 of perms) {
+            const l3 = mr[3][p3[0]!]! + 2 * mr[3][p3[1]!]! + 3 * mr[3][p3[2]!]!
+            const l = l0 + l1 + l2 + l3
+            tot++
+            s1 += l
+            s2 += l * l
+            if (l >= obsL - 1e-12) ge++
+            if (l <= obsL + 1e-12) le++
+          }
+        }
+      }
+    }
+    const bfMean = s1 / tot
+    const bfVar = s2 / tot - bfMean * bfMean
+    assert(
+      dpRes.nTiedSubjects === 3 &&
+        Math.abs(dpRes.lStat - obsL) < 1e-14 &&
+        Math.abs(dpRes.nullMean - bfMean) < 1e-12 &&
+        Math.abs(dpRes.nullVar - bfVar) < 1e-12 &&
+        Math.abs(dpRes.pExactGreater - ge / tot) < 1e-14 &&
+        Math.abs(dpRes.pExactLess - le / tot) < 1e-14,
+      'TS half-integer tie-conditional Page L DP matches exact 6^4 brute-force enumeration',
+    )
+  }
   checkPageParity(tsSl.pageLzcMean, rsSl.page_lzc_mean, 'sleep page_lzc_mean')
   assertClose(tsSl.shuffles.shufWake6x6IFpzPzMean, rsSl.shuffles.shuf_wake_6x6_i_fpz_pz_mean, PARITY_TOL, 'sleep shuf 6x6 i_fpz_pz')
   assertClose(tsSl.shuffles.shufNrem4x4UWholeMean, rsSl.shuffles.shuf_nrem_4x4_u_whole_mean, PARITY_TOL, 'sleep shuf nrem 4x4 u_whole')
@@ -576,7 +713,10 @@ async function main(): Promise<void> {
   // GATE RHEG-5: Structural Invariants, Volume Conduction, Dossier & Lean Hygiene
   // =========================================================================
   section('RHEG-5: Structural Invariants, Volume Conduction, Dossier Sync & Lean Hygiene')
-  assert(ts.totalLaminarCrossings === 0 && rust.structural_invariants.total_laminar_crossings === 0, '0 autonomous laminar crossings across all 211 real human matrices')
+  assert(
+    ts.totalLaminarCrossings === 0 && rust.structural_invariants.total_laminar_crossings === 0,
+    '0 autonomous laminar crossings across all 154/154 >= 6-ch fixed-montage real human matrices',
+  )
   assert(
     ts.totalNopenCrossings === rust.structural_invariants.total_nopen_crossings &&
       ts.totalNopenCrossings > 1_000_000,
@@ -633,8 +773,14 @@ async function main(): Promise<void> {
       dossierText.includes('0.526712') &&
       dossierText.includes('1,739,565') &&
       dossierText.includes('0.694676') &&
+      dossierText.includes('-3.8376') &&
+      dossierText.includes('0.000019') &&
+      dossierText.includes('211/211') &&
+      dossierText.includes('190/190') &&
+      dossierText.includes('154/154') &&
+      dossierText.includes('76/76') &&
       dossierText.includes('thm_rheg_volume_conduction_mixing_inflation'),
-    'Dossier verbatim-synced to results-full.json hashes, metrics, and Lean theorems',
+    'Dossier verbatim-synced to results-full.json hashes, metrics, exact denominators, and Lean theorems',
   )
 
   // Lean hygiene audit

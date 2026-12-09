@@ -618,6 +618,9 @@ fn s4_doublet_yukawa(d: Vec2C) -> Mat3C {
 
 /// Exact S_4-covariant 3' x 3' -> 3' antisymmetric Yukawa bilinear M_{S4,3'}(Y_3, Y_4, Y_5):
 /// satisfies S^T M(Y) S = M(rho_S(3') Y) and T^T M(Y) T = M(rho_T(3') Y).
+/// Note: every 3 x 3 skew-symmetric matrix has det = 0 identically for all tau in H, so this
+/// contraction is tracked separately as a universally skew-symmetric control rather than a
+/// fixed-point-specific obstruction.
 fn s4_triplet_yukawa(t: Vec3C) -> Mat3C {
     let y3 = t[0];
     let y4 = t[1];
@@ -627,6 +630,149 @@ fn s4_triplet_yukawa(t: Vec3C) -> Mat3C {
         [y4.neg(), C64::zero(), y3],
         [y5, y3.neg(), C64::zero()],
     ]
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum A4SingletRep {
+    One,
+    OnePrime,
+    OneDoublePrime,
+}
+
+/// Exact A_4 Clebsch-Gordan row contraction for a right-handed singlet f^c ~ rep
+/// coupled to a left-handed triplet Q_L ~ 3 and an A_4 modular-form triplet Y ~ 3:
+///   rep = 1   : (Y x Q)_1   = Y_0 Q_0 + Y_2 Q_1 + Y_1 Q_2 -> [Y_0, Y_2, Y_1]
+///   rep = 1'' : (Y x Q)_{1'}  = Y_1 Q_0 + Y_0 Q_1 + Y_2 Q_2 -> [Y_1, Y_0, Y_2]
+///   rep = 1'  : (Y x Q)_{1''} = Y_2 Q_0 + Y_1 Q_1 + Y_0 Q_2 -> [Y_2, Y_1, Y_0]
+fn a4_contract_row(rep: A4SingletRep, y: Vec3C) -> Vec3C {
+    match rep {
+        A4SingletRep::One => [y[0], y[2], y[1]],
+        A4SingletRep::OneDoublePrime => [y[1], y[0], y[2]],
+        A4SingletRep::OnePrime => [y[2], y[1], y[0]],
+    }
+}
+
+fn rho_a4_singlet_t(rep: A4SingletRep) -> C64 {
+    match rep {
+        A4SingletRep::One => C64::one(),
+        A4SingletRep::OnePrime => C64::omega(),
+        A4SingletRep::OneDoublePrime => C64::omega2(),
+    }
+}
+
+fn a4_rho3_s_mat() -> Mat3C {
+    let t = 1.0 / 3.0;
+    [
+        [C64::new(-t, 0.0), C64::new(2.0 * t, 0.0), C64::new(2.0 * t, 0.0)],
+        [C64::new(2.0 * t, 0.0), C64::new(-t, 0.0), C64::new(2.0 * t, 0.0)],
+        [C64::new(2.0 * t, 0.0), C64::new(2.0 * t, 0.0), C64::new(-t, 0.0)],
+    ]
+}
+
+fn a4_rho3_t_dag_mat() -> Mat3C {
+    [
+        [C64::one(), C64::zero(), C64::zero()],
+        [C64::zero(), C64::omega2(), C64::zero()],
+        [C64::zero(), C64::zero(), C64::omega()],
+    ]
+}
+
+fn vec3_scale(v: Vec3C, s: f64) -> Vec3C {
+    [v[0].scale(s), v[1].scale(s), v[2].scale(s)]
+}
+
+fn vec3_add(a: Vec3C, b: Vec3C) -> Vec3C {
+    [a[0].add(b[0]), a[1].add(b[1]), a[2].add(b[2])]
+}
+
+/// Canonical Kahler normalization M_phys(tau) = diag((2 Im tau)^{k_i / 2}) * M_hol(tau).
+/// Under tau -> -1/tau, Im(-1/tau) = Im(tau) / |tau|^2 cancels |(-tau)^{k_i}| exactly,
+/// making physical singular values and CKM observables strictly SL(2, Z)-invariant.
+fn apply_kahler_weights(m: &Mat3C, tau: C64, weights: [usize; 3]) -> Mat3C {
+    let two_im = 2.0 * tau.im;
+    [
+        vec3_scale(m[0], two_im.powf(0.5 * (weights[0] as f64))),
+        vec3_scale(m[1], two_im.powf(0.5 * (weights[1] as f64))),
+        vec3_scale(m[2], two_im.powf(0.5 * (weights[2] as f64))),
+    ]
+}
+
+/// Exact A_4-covariant, modular-weight-homogeneous (2, 4, 6) holomorphic Yukawa matrix:
+///   L or Q_L ~ 3 (columns), f^c ~ (1, 1', 1'') (rows) with row weights (k_0, k_1, k_2) = (2, 4, 6):
+///     Row 0 (w2, 1)   : c0 * (Y^{(2)}_3 x Q)_1
+///     Row 1 (w4, 1')  : c1 * (Y^{(4)}_3 x Q)_{1''}
+///     Row 2 (w6, 1'') : (c2a * Y^{(6)}_{3,1} + c2b * Y^{(6)}_{3,2}) x Q -> 1'
+fn build_a4_w246_hol(tau: C64, c0: f64, c1: f64, c2a: f64, c2b: f64) -> Mat3C {
+    let y2 = modular_a4_y2(tau);
+    let y4 = modular_a4_y4(y2).y3;
+    let y6 = modular_a4_y6(y2);
+    let y6_comb = vec3_add(vec3_scale(y6.y3_1, c2a), vec3_scale(y6.y3_2, c2b));
+    [
+        vec3_scale(a4_contract_row(A4SingletRep::One, y2), c0),
+        vec3_scale(a4_contract_row(A4SingletRep::OnePrime, y4), c1),
+        a4_contract_row(A4SingletRep::OneDoublePrime, y6_comb),
+    ]
+}
+
+/// Exact A_4-covariant, modular-weight-homogeneous (6, 6, 4) holomorphic Yukawa matrix:
+///   Q_L ~ 3 (columns), d^c ~ (1, 1'', 1') (rows) with row weights (k_0, k_1, k_2) = (6, 6, 4):
+///     Row 0 (w6, 1)   : (d0a * Y^{(6)}_{3,1} + d0b * Y^{(6)}_{3,2}) x Q -> 1
+///     Row 1 (w6, 1'') : (d1a * Y^{(6)}_{3,1} + d1b * Y^{(6)}_{3,2}) x Q -> 1'
+///     Row 2 (w4, 1')  : d2 * (Y^{(4)}_3 x Q)_{1''}
+fn build_a4_w664_hol(tau: C64, d0a: f64, d0b: f64, d1a: f64, d1b: f64, d2: f64) -> Mat3C {
+    let y2 = modular_a4_y2(tau);
+    let y4 = modular_a4_y4(y2).y3;
+    let y6 = modular_a4_y6(y2);
+    let row0_y = vec3_add(vec3_scale(y6.y3_1, d0a), vec3_scale(y6.y3_2, d0b));
+    let row1_y = vec3_add(vec3_scale(y6.y3_1, d1a), vec3_scale(y6.y3_2, d1b));
+    [
+        a4_contract_row(A4SingletRep::One, row0_y),
+        a4_contract_row(A4SingletRep::OneDoublePrime, row1_y),
+        vec3_scale(a4_contract_row(A4SingletRep::OnePrime, y4), d2),
+    ]
+}
+
+/// Live S- and T-covariance check on an A_4 holomorphic Yukawa matrix M(tau):
+///   S: M(-1/tau) = diag((-tau)^{k_i}) * M(tau) * rho_3(S)^T
+///   T: M(tau + 1) = rho_R(T)^* * M(tau) * rho_3(T)^dag
+/// plus physical SL(2, Z) invariance of singular values under Kahler normalization.
+fn check_a4_matrix_covariance<F>(
+    tau: C64,
+    weights: [usize; 3],
+    reps: [A4SingletRep; 3],
+    builder: F,
+) -> (f64, f64, f64, f64)
+where
+    F: Fn(C64) -> Mat3C,
+{
+    let m_t = builder(tau);
+    let m_s = builder(mobius_s(tau));
+    let m_p = builder(mobius_t(tau));
+    let neg_tau = tau.neg();
+    let s_mat = a4_rho3_s_mat();
+    let t_dag = a4_rho3_t_dag_mat();
+    let m_t_s = m3_mul(&m_t, &s_mat);
+    let m_t_t = m3_mul(&m_t, &t_dag);
+    let mut s_err = 0.0_f64;
+    let mut t_err = 0.0_f64;
+    for i in 0..3 {
+        let fac_s = neg_tau.pow_nat(weights[i]);
+        let fac_t = rho_a4_singlet_t(reps[i]).conj();
+        for j in 0..3 {
+            s_err = s_err.max(m_s[i][j].sub(fac_s.mul(m_t_s[i][j])).abs());
+            t_err = t_err.max(m_p[i][j].sub(fac_t.mul(m_t_t[i][j])).abs());
+        }
+    }
+    let (sv_t, _) = left_svd_masses(&apply_kahler_weights(&m_t, tau, weights));
+    let (sv_s, _) = left_svd_masses(&apply_kahler_weights(&m_s, mobius_s(tau), weights));
+    let (sv_p, _) = left_svd_masses(&apply_kahler_weights(&m_p, mobius_t(tau), weights));
+    let mut sv_s_err = 0.0_f64;
+    let mut sv_t_err = 0.0_f64;
+    for i in 0..3 {
+        sv_s_err = sv_s_err.max((sv_t[i] - sv_s[i]).abs());
+        sv_t_err = sv_t_err.max((sv_t[i] - sv_p[i]).abs());
+    }
+    (s_err, t_err, sv_s_err, sv_t_err)
 }
 
 // =================================================================================================
@@ -1066,61 +1212,34 @@ where
     simplex[0].clone()
 }
 
-/// Minimal A_4 Z_3^{ST}-hierarchical charged-lepton texture around tau = omega:
-/// M_e(tau, a1, a2) = diag(a1 * y_hat_0, a2 * y_hat_1, y_hat_2) * G_e0
-/// where G_e0 is a fixed parameter-free O(1) mixing matrix (identity + 1/3 off-diag).
-fn eval_lepton_hierarchical(tau: C64, a1: f64, a2: f64) -> (f64, f64, f64) {
-    let (_, y_hat) = y2_in_st_eigenbasis(tau);
-    let m: Mat3C = [
-        [y_hat[0].scale(a1), C64::zero(), C64::zero()],
-        [C64::zero(), y_hat[1].scale(a2), C64::zero()],
-        [C64::zero(), C64::zero(), y_hat[2]],
-    ];
-    let (sv, _) = left_svd_masses(&m);
+/// Genuine A_4-covariant, modular-weight-homogeneous (2, 4, 6) charged-lepton texture:
+///   L ~ 3, e^c ~ (1, 1', 1'') with row weights (2, 4, 6):
+///     M_e^{hol}(tau; a1, a2) = [ (Y^{(2)}_3 L)_1, a1 (Y^{(4)}_3 L)_{1''}, a2 (Y^{(6)}_{3,1} L)_{1'} ]
+///     M_e^{phys}(tau; a1, a2) = diag((2 Im tau)^1, (2 Im tau)^2, (2 Im tau)^3) * M_e^{hol}(tau; a1, a2).
+/// Near tau = omega, all three rows share identical Z_3^{ST} charge so singular values scale as
+/// 1 : |u| : |u|^2 automatically while maintaining exact S and T covariance (< 1e-13).
+fn eval_lepton_a4_w246(tau: C64, a1: f64, a2: f64) -> (f64, f64, f64) {
+    let m_hol = build_a4_w246_hol(tau, 1.0, a1, a2, 0.0);
+    let m_phys = apply_kahler_weights(&m_hol, tau, [2, 4, 6]);
+    let (sv, _) = left_svd_masses(&m_phys);
     (sv[0] / sv[2], sv[1] / sv[2], tau.sub(C64::omega()).abs())
 }
 
-/// Minimal gCP-conserving A_4 hierarchical quark texture near tau = omega:
-/// Complex tau = (Re tau, Im tau) is the ONLY source of CP violation; ALL 6 coupling parameters
-/// are real O(1) superpotential ratios!
-///   M_u(tau; g_u1, g_u2, c_u) = diag(g_u1 * y_hat_0, g_u2 * y_hat_1, y_hat_2) *
-///       [[1, c_u, 0], [c_u, 1, c_u], [0, c_u, 1]]
-///   M_d(tau; g_d1, g_d2, c_d12, c_d23, c_d13) = diag(g_d1 * y_hat_0, g_d2 * y_hat_1, y_hat_2) *
-///       [[1, c_d12, c_d13], [c_d12, 1, c_d23], [c_d13, c_d23, 1]]
-/// Wait: to test minimal gCP with complex tau supplying J_CP, recall M^dag M acquires relative
-/// phases between columns whenever rows have different modular weights (y_hat_0 ~ u^2, y_hat_1 ~ u,
-/// y_hat_2 ~ 1) AND M is evaluated as M_q = G_q * diag(y_hat_0, y_hat_1, y_hat_2) (right-handed
-/// modular charges, so H_q = M_q M_q^dag has real G_q and diagonal |y_hat|^2 — wait: in left-handed
-/// modular charges M_q = diag(y_hat_0, y_hat_1, y_hat_2) * G_q, H_q = M_q^dag M_q has NO complex
-/// phases from diag(y_hat) because y_hat^* y_hat = |y_hat|^2 is real!
-/// For complex tau to supply J_CP != 0 with ALL real couplings, the left-handed triplet must couple
-/// to DIFFERENT modular forms across columns, i.e., M_q = G_q^L * C_ST(y_hat) where
-/// C_ST(y_hat)_{ij} carries different powers of u, specifically:
-///   M_q(tau) = diag(a_0, a_1, a_2) * [[y_hat_0, b_1 y_hat_1, b_2 y_hat_2],
-///                                     [b_3 y_hat_0, y_hat_1, b_4 y_hat_2],
-///                                     [b_5 y_hat_0, b_6 y_hat_1, y_hat_2]]
-/// WAIT: check H = M^dag M for M_{ij} = g_{ij} y_hat_j!
-/// (M^dag M)_{jk} = sum_i g_{ij} g_{ik} conj(y_hat_j) y_hat_k = (G^T G)_{jk} * conj(y_hat_j) y_hat_k!
-/// That's just a pure diagonal phase rephasing D^dag (G^T G) D, which cancels in CKM if both M_u and
-/// M_d use the SAME D!
-/// To get genuine PHYSICAL CP violation J_CP != 0 solely from complex tau (with ALL real couplings),
-/// M_u and M_d must combine TWO distinct modular weights/multiplets (e.g. weight-2 Y^{(2)} and
-/// weight-4 Y^{(4)}_3, which have DIFFERENT complex phase ratios at generic tau)!
-/// Let's build M_u and M_d using BOTH live Y^{(2)}(tau) and live Y^{(4)}_3(tau) in the ST-eigenbasis!
-fn y4_in_st_eigenbasis(tau: C64) -> Vec3C {
-    let u = cayley_u_around_omega(tau);
-    let y2 = modular_a4_y2(tau);
-    let y4 = modular_a4_y4(y2).y3;
-    let u_st = unitary_st_eigenbasis();
-    let u_st_dag = m3_dag(&u_st);
-    let y_rot = m3_vec(&u_st_dag, y4);
-    let one_minus_u = C64::one().sub(u);
-    let factor = one_minus_u.pow_nat(4);
-    [
-        y_rot[0].div(factor),
-        y_rot[1].div(factor),
-        y_rot[2].div(factor),
-    ]
+fn coupling_max_over_min(vals: &[f64]) -> f64 {
+    let mut lo = f64::INFINITY;
+    let mut hi = 0.0_f64;
+    for &v in vals {
+        let a = v.abs();
+        if a > 0.0 {
+            lo = lo.min(a);
+            hi = hi.max(a);
+        }
+    }
+    if lo.is_finite() && lo > 0.0 {
+        hi / lo
+    } else {
+        f64::INFINITY
+    }
 }
 
 struct QuarkFitEval {
@@ -1136,79 +1255,29 @@ struct QuarkFitEval {
     rel_rms_all8: f64,
 }
 
-/// Evaluate minimal gCP-conserving A_4 weight-(2,4) hierarchical quark texture with 8 real
-/// dimensionless parameters:
-///   p = [tau_re, tau_im, a_u1, a_u2, a_d1, a_d2, c_12, c_23, c_13, c_4]
-/// Wait: we want exact minimal parameter count! Let's use 8 real dimensionless parameters for the
-/// 8 dimensionless quark observables (4 mass ratios + 4 CKM) so every parameter is O(1) and real
-/// (except tau = tau_re + i tau_im which breaks CP spontaneously!):
-///   p = [tau_re, tau_im, a_u1, a_u2, a_d1, a_d2, k_12, k_23]  (8 real dimensionless parameters!)
-/// Let's check: can 8 real parameters (with all couplings real, CP purely from tau) fit ALL 4 CKM
-/// observables (|V_us|, |V_cb|, |V_ub|, J_CP) AND ALL 4 quark mass ratios?
-/// Let's include a fixed-topology weight-4 mixing term weighted by k_12, k_23 and test!
-/// Specifically:
-///   M_u = [[a_u1 * y2[0], 0, 0],
-///          [0, a_u2 * y2[1], 0],
-///          [0, 0, y2[2]]]  (diagonalized in ST-basis up to O(u^3); up sector has 2 ratios a_u1, a_u2)
-///   M_d = [[a_d1 * y2[0],            k_12 * a_d2 * y2[1],      k_13_eff * y4[1]],
-///          [k_12 * a_d1 * y2[0],     a_d2 * y2[1],             k_23 * y2[2]],
-///          [0,                       k_23 * y4[2],             y2[2]]]
-/// Wait: look at M_d's (0, 2) and (2, 1) entries using live y4 (weight-4) while (0, 1) and (1, 2)
-/// use live y2 (weight-2)! Because y4[1] / y2[1] and y4[2] / y2[2] carry DIFFERENT phases from tau,
-/// the interference between y2 and y4 generates J_CP != 0 with ZERO complex coupling parameters!
-/// Even cleaner: add `k_13` as 9th parameter (total 9 real dimensionless params: 2 from tau + 4
-/// mass ratios + 3 real mixing couplings), so we can ALSO audit the 8-param vs 9-param fit!
-fn eval_quark_gcp_modular(p: &[f64; 9]) -> QuarkFitEval {
+/// Genuine A_4-covariant, modular-weight-homogeneous, gCP-conserving quark texture with
+/// EXACT parameter count n_params = 8 for n_obs = 8 dimensionless observables (dof = 0):
+///   p = [tau_re, tau_im, a_u1, a_u2, d_0a, d_0b, d_1a, d_1b]
+///   - Q_L ~ 3 (columns)
+///   - Up sector:   u^c ~ (1, 1', 1'') at row weights (2, 4, 6):
+///       Row 0 (w2, 1):   1 * (Y^{(2)}_3 Q_L)_1
+///       Row 1 (w4, 1'):  a_u1 * (Y^{(4)}_3 Q_L)_{1''}
+///       Row 2 (w6, 1''): a_u2 * (Y^{(6)}_{3,1} Q_L)_{1'}
+///   - Down sector: d^c ~ (1, 1'', 1') at row weights (6, 6, 4):
+///       Row 0 (w6, 1):   (d_0a Y^{(6)}_{3,1} + d_0b Y^{(6)}_{3,2}) Q_L -> 1
+///       Row 1 (w6, 1''): (d_1a Y^{(6)}_{3,1} + d_1b Y^{(6)}_{3,2}) Q_L -> 1'
+///       Row 2 (w4, 1'):  1 * (Y^{(4)}_3 Q_L)_{1''}
+/// Every coupling is strictly real (gCP); complex tau is the sole source of CP violation.
+/// Both M_u^{hol} and M_d^{hol} satisfy exact S and T modular covariance (< 1e-12), and
+/// Kahler normalization diag((2 Im tau)^{k_i/2}) makes all masses and CKM strictly SL(2, Z)-invariant.
+fn eval_quark_a4_covariant_8param(p: &[f64; 8]) -> QuarkFitEval {
     let tau = C64::new(p[0], p[1]);
-    let (_, y2) = y2_in_st_eigenbasis(tau);
-    let y4 = y4_in_st_eigenbasis(tau);
-    let a_u1 = p[2];
-    let a_u2 = p[3];
-    let a_d1 = p[4];
-    let a_d2 = p[5];
-    let k_12 = p[6];
-    let k_23 = p[7];
-    let k_13 = p[8];
-
-    // Up-quark matrix: real diagonal O(1) couplings times weight-2 ST-basis triplet y2
-    // plus tiny fixed weight-4 symmetry-allowed (0,1) term (0.1 * y4[0])? Keep M_u purely diagonal
-    // in weight-2 + 1 fixed real Clebsch (1.0) so up-sector has 0 extra mixing parameters:
-    let m_u: Mat3C = [
-        [y2[0].scale(a_u1), C64::zero(), C64::zero()],
-        [C64::zero(), y2[1].scale(a_u2), C64::zero()],
-        [C64::zero(), C64::zero(), y2[2]],
-    ];
-    // Down-quark matrix: weight-2 diagonal + real mixing (k_12, k_23, k_13) mixing weight-2 & weight-4
-    // (remember left_svd_masses diagonalizes M^dag M, i.e., columns are left-handed quark doublets Q_L):
-    // Put mixing in rows/columns of M_d so U_dL rotates Q_L!
-    // Left-handed basis = columns of M_d:
-    //   M_d = [[a_d1 y2[0],             k_12 a_d1 y2[0],         k_13 y4[0]],
-    //          [k_12 a_d2 y2[1],        a_d2 y2[1],              k_23 a_d2 y2[1]],
-    //          [k_13 y4[1],             k_23 y2[2],              y2[2]]]
-    // Wait: let's check scaling of columns:
-    //   row 0 has scale ~ u^2 (a_d1 y2[0]), row 1 ~ u (a_d2 y2[1]), row 2 ~ 1 (y2[2]).
-    //   In H_d = M_d^dag M_d:
-    //     H_{22} ~ |y2[2]|^2 ~ 1
-    //     H_{12} ~ conj(k_23 y2[2]) y2[2] = k_23 |y2[2]|^2  => |V_cb| ~ k_23 !
-    //     H_{02} ~ conj(k_13 y4[1]) y2[2]                  => |V_ub| ~ k_13 |y4[1]/y2[2]| ~ k_13 |u| !
-    //     H_{01} ~ conj(k_12 a_d2 y2[1]) (a_d2 y2[1]) + conj(k_13 y4[1]) (k_23 y2[2])
-    //            => |V_us| ~ k_12 (from row 1)!
-    //   AND look at the Jarlskog phase in H_{01} H_{12} H_{20}:
-    //     arg(H_{01}) ~ 0 (from real k_12 |y2[1]|^2),
-    //     arg(H_{12}) ~ 0 (from real k_23 |y2[2]|^2),
-    //     arg(H_{20}) = arg(conj(y2[2]) * k_13 y4[1]) = arg(y4[1] / y2[2]) != 0 (purely from complex tau)!
-    //   HOLD ON! That's a 100% genuine, transparent gCP-conserving modular mechanism:
-    //   ALL 7 couplings (a_u1, a_u2, a_d1, a_d2, k_12, k_23, k_13) are STRICTLY REAL, and
-    //   complex tau alone supplies the exact CKM Jarlskog phase via arg(y4[1] / y2[2])!
-    let m_d: Mat3C = [
-        [y2[0].scale(a_d1), C64::zero(), C64::zero()],
-        [
-            y2[1].scale(k_12 * a_d2),
-            y2[1].scale(a_d2),
-            C64::zero(),
-        ],
-        [y4[0].scale(k_13), y2[2].scale(k_23), y2[2]],
-    ];
+    let m_u = apply_kahler_weights(&build_a4_w246_hol(tau, 1.0, p[2], p[3], 0.0), tau, [2, 4, 6]);
+    let m_d = apply_kahler_weights(
+        &build_a4_w664_hol(tau, p[4], p[5], p[6], p[7], 1.0),
+        tau,
+        [6, 6, 4],
+    );
 
     let (sv_u, u_ul) = left_svd_masses(&m_u);
     let (sv_d, u_dl) = left_svd_masses(&m_d);
@@ -1444,7 +1513,88 @@ fn run_audit(mode: RunMode) -> String {
         cov_rows.push(audit_fixed_point_cov(label, tau));
     }
 
+    // Generic interior control point tau_gen = 0.23 + 1.17 i proving which textures are
+    // genuinely full-rank & non-degenerate away from fixed points vs universally skew-symmetric.
+    let tau_gen = C64::new(0.23, 1.17);
+    let mut generic_control_rows: Vec<ZeroParamTextureRow> = Vec::new();
+    {
+        let y2 = modular_a4_y2(tau_gen);
+        let y4 = modular_a4_y4(y2);
+        let y6 = modular_a4_y6(y2);
+        let s4 = modular_s4_y2(tau_gen);
+        let m_a4_w2_circ = a4_circulant([1.0, 1.0, 1.0], y2);
+        let m_a4_w2_wein = a4_weinberg(y2);
+        let m_a4_w4_circ = a4_circulant([1.0, 1.0, 1.0], y4.y3);
+        let m_a4_w6_t1 = a4_circulant([1.0, 1.0, 1.0], y6.y3_1);
+        let m_a4_w6_t2 = a4_circulant([1.0, 1.0, 1.0], y6.y3_2);
+        let m_s4_w2_2 = s4_doublet_yukawa(s4.doublet);
+        let m_s4_w2_3p = s4_triplet_yukawa(s4.triplet);
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "A4_W2_circulant",
+            "A4",
+            2,
+            &m_a4_w2_circ,
+            &m_a4_w2_wein,
+        ));
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "A4_W2_weinberg",
+            "A4",
+            2,
+            &m_a4_w2_wein,
+            &m_a4_w2_circ,
+        ));
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "A4_W4_circulant",
+            "A4",
+            4,
+            &m_a4_w4_circ,
+            &m_a4_w2_wein,
+        ));
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "A4_W6_triplet1_circulant",
+            "A4",
+            6,
+            &m_a4_w6_t1,
+            &m_a4_w2_wein,
+        ));
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "A4_W6_triplet2_circulant",
+            "A4",
+            6,
+            &m_a4_w6_t2,
+            &m_a4_w2_wein,
+        ));
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "S4_W2_doublet_bilinear",
+            "S4",
+            2,
+            &m_s4_w2_2,
+            &m_s4_w2_3p,
+        ));
+        generic_control_rows.push(evaluate_zero_param_texture(
+            "tau_gen",
+            "S4_W2_triplet_bilinear",
+            "S4",
+            2,
+            &m_s4_w2_3p,
+            &m_s4_w2_2,
+        ));
+    }
+    let n_generic_unobstructed = generic_control_rows
+        .iter()
+        .filter(|r| !r.obstructed)
+        .count();
+
+    // Fixed-point-specific zero-parameter textures (6 generic-rank-3 textures x 3 fixed points = 18)
+    // kept strictly separate from the 3 universally skew-symmetric S4_W2_triplet_bilinear controls.
     let mut zp_rows: Vec<ZeroParamTextureRow> = Vec::new();
+    let mut skew_control_rows: Vec<ZeroParamTextureRow> = Vec::new();
     for &(label, tau) in &fixed_points {
         let y2 = modular_a4_y2(tau);
         let y4 = modular_a4_y4(y2);
@@ -1507,7 +1657,7 @@ fn run_audit(mode: RunMode) -> String {
             &m_s4_w2_2,
             &m_s4_w2_3p,
         ));
-        zp_rows.push(evaluate_zero_param_texture(
+        skew_control_rows.push(evaluate_zero_param_texture(
             label,
             "S4_W2_triplet_bilinear",
             "S4",
@@ -1519,12 +1669,15 @@ fn run_audit(mode: RunMode) -> String {
 
     let n_zp_total = zp_rows.len();
     let n_zp_obstructed = zp_rows.iter().filter(|r| r.obstructed).count();
+    let n_skew_controls = skew_control_rows.len();
     let max_fp_jcp = zp_rows
         .iter()
+        .chain(skew_control_rows.iter())
         .map(|r| r.j_cp_abs)
         .fold(0.0_f64, f64::max);
     let max_fp_comm_det = zp_rows
         .iter()
+        .chain(skew_control_rows.iter())
         .map(|r| r.comm_det_vs_partner)
         .fold(0.0_f64, f64::max);
 
@@ -1554,7 +1707,7 @@ fn run_audit(mode: RunMode) -> String {
     }
 
     // -------------------------------------------------------------------------
-    // PART 2: MINIMAL |tau - omega| = eps HIERARCHY & MIN-PARAMETER FITS
+    // PART 2: MINIMAL |tau - omega| = eps HIERARCHY & A_4-COVARIANT FITS (dof >= 0)
     // -------------------------------------------------------------------------
     let eps_list: &[f64] = match mode {
         RunMode::Smoke => &[0.01, 0.03, 0.05],
@@ -1565,111 +1718,202 @@ fn run_audit(mode: RunMode) -> String {
         .map(|&e| eval_departure_scaling_row(e))
         .collect();
 
-    // 2a. Charged-lepton pure-modulus fit (n_params = 2: Re tau, Im tau; a1 = a2 = 1 fixed)
+    // 2a. Charged-lepton pure-modulus A_4 weight-(2,4,6) fit:
+    //     n_obs = 2, n_params = 2 (Re tau, Im tau; couplings fixed to a1 = a2 = 1), dof = 0.
     let target_me_mtau = PDG_M_E_MEV / PDG_M_TAU_BASELINE_MEV;
     let target_mmu_mtau = PDG_M_MU_MEV / PDG_M_TAU_BASELINE_MEV;
     let (lep2_best, _) = nelder_mead(
-        &[-0.47, 0.89],
+        &[-0.48, 0.89],
         &[0.015, 0.015],
-        if mode == RunMode::Smoke { 300 } else { 800 },
+        if mode == RunMode::Smoke { 400 } else { 1200 },
         |x| {
-            if x[1] < 0.65 || x[1] > 1.5 || x[0] < -0.6 || x[0] > 0.1 {
+            if x[1] < 0.866 || x[1] > 2.0 || x[0] < -0.50 || x[0] > 0.0 {
                 return 1e9;
             }
-            let (r1, r2, _) = eval_lepton_hierarchical(C64::new(x[0], x[1]), 1.0, 1.0);
+            let (r1, r2, _) = eval_lepton_a4_w246(C64::new(x[0], x[1]), 1.0, 1.0);
             let e1 = (r1 / target_me_mtau).ln();
             let e2 = (r2 / target_mmu_mtau).ln();
             e1 * e1 + e2 * e2
         },
     );
     let (lep2_me_mtau, lep2_mmu_mtau, lep2_eps) =
-        eval_lepton_hierarchical(C64::new(lep2_best[0], lep2_best[1]), 1.0, 1.0);
+        eval_lepton_a4_w246(C64::new(lep2_best[0], lep2_best[1]), 1.0, 1.0);
     let lep2_rel_err_me = (lep2_me_mtau - target_me_mtau).abs() / target_me_mtau;
     let lep2_rel_err_mmu = (lep2_mmu_mtau - target_mmu_mtau).abs() / target_mmu_mtau;
 
-    // 2b. Charged-lepton minimal O(1) superpotential-ratio fit (n_params = 4 ratios: tau_re, tau_im, a1, a2)
-    // Fixing tau near omega with |eps| ~ 0.04, solve exact O(1) (a1, a2) + optimize (tau_re, tau_im, a1, a2).
-    let (lep4_best, _) = nelder_mead(
-        &[-0.485, 0.895, 0.5, 1.5],
-        &[0.008, 0.008, 0.2, 0.2],
-        if mode == RunMode::Smoke { 500 } else { 1500 },
+    // 2b. Charged-lepton CP-boundary exact-count A_4 weight-(2,4,6) fit:
+    //     Fix Re(tau) = -1/2 (gCP boundary) and a1 = 1; vary ONLY (Im tau, a2).
+    //     n_obs = 2, n_params = 2, dof = 0 (exact-count, zero over-parameterization), O(1) coupling!
+    let (lep_cp_coarse, _) = nelder_mead(
+        &[0.90, 0.8],
+        &[0.02, 0.2],
+        if mode == RunMode::Smoke { 800 } else { 2000 },
         |x| {
-            if x[1] < 0.7 || x[1] > 1.3 || x[2] <= 0.05 || x[3] <= 0.05 || x[2] > 10.0 || x[3] > 10.0 {
+            if x[0] < 0.8665 || x[0] > 2.0 || x[1] <= 1e-4 {
                 return 1e9;
             }
-            let (r1, r2, _) = eval_lepton_hierarchical(C64::new(x[0], x[1]), x[2], x[3]);
+            let (r1, r2, _) = eval_lepton_a4_w246(C64::new(-0.5, x[0]), 1.0, x[1]);
             let e1 = (r1 - target_me_mtau) / target_me_mtau;
             let e2 = (r2 - target_mmu_mtau) / target_mmu_mtau;
-            // Mild naturalness anchor keeping |a1|, |a2| near O(1) without spoiling exact fit
-            e1 * e1 + e2 * e2 + 1e-16 * ((x[2] - 1.0).powi(2) + (x[3] - 1.0).powi(2))
+            e1 * e1 + e2 * e2
         },
     );
-    let (lep4_me_mtau, lep4_mmu_mtau, lep4_eps) =
-        eval_lepton_hierarchical(C64::new(lep4_best[0], lep4_best[1]), lep4_best[2], lep4_best[3]);
-    let lep4_rel_err_me = (lep4_me_mtau - target_me_mtau).abs() / target_me_mtau;
-    let lep4_rel_err_mmu = (lep4_mmu_mtau - target_mmu_mtau).abs() / target_mmu_mtau;
+    let (lep_cp_best, _) = nelder_mead(
+        &lep_cp_coarse,
+        &[1e-4, 1e-3],
+        if mode == RunMode::Smoke { 800 } else { 2500 },
+        |x| {
+            if x[0] < 0.8665 || x[0] > 2.0 || x[1] <= 1e-4 {
+                return 1e9;
+            }
+            let (r1, r2, _) = eval_lepton_a4_w246(C64::new(-0.5, x[0]), 1.0, x[1]);
+            let e1 = (r1 - target_me_mtau) / target_me_mtau;
+            let e2 = (r2 - target_mmu_mtau) / target_mmu_mtau;
+            e1 * e1 + e2 * e2
+        },
+    );
+    let (lep_cp_me_mtau, lep_cp_mmu_mtau, lep_cp_eps) =
+        eval_lepton_a4_w246(C64::new(-0.5, lep_cp_best[0]), 1.0, lep_cp_best[1]);
+    let lep_cp_rel_err_me = (lep_cp_me_mtau - target_me_mtau).abs() / target_me_mtau;
+    let lep_cp_rel_err_mmu = (lep_cp_mmu_mtau - target_mmu_mtau).abs() / target_mmu_mtau;
+    let lep_cp_max_over_min = coupling_max_over_min(&[1.0, 1.0, lep_cp_best[1]]);
 
-    // 2c. Quark CKM + mass ratios minimal gCP-conserving modular fit (9 real dimensionless params:
-    //     2 from complex tau + 4 real O(1) mass ratios + 3 real O(1) mixing ratios; CP purely from tau).
-    let mut q_best_x = vec![-0.44, 0.90, 0.05, 0.35, 1.5, 1.0, 0.23, 0.042, 0.12];
-    let mut q_best_loss = f64::INFINITY;
-    let q_starts: &[[f64; 9]] = match mode {
+    // 2c. Quark CKM + mass ratios exact-count gCP-conserving A_4-covariant fit:
+    //     M_u ~ W(2,4,6) [2 ratios: a_u1, a_u2], M_d ~ W(6,6,4) [4 ratios: d_0a, d_0b, d_1a, d_1b],
+    //     plus shared complex tau_FD strictly in the SL(2, Z) fundamental domain (|tau| > 1).
+    //     n_obs = 8, n_params = 8, dof = 0 (exact-count; ALL couplings strictly real, CP purely from tau).
+    let mut q_x = vec![-0.488, 0.888, 0.045, 0.0005, -60.0, 0.055, 6.5, 8.5];
+    let q_stages: &[([f64; 8], usize)] = match mode {
         RunMode::Smoke => &[
-            [-0.47, 0.90, 0.02, 0.15, 1.5, 0.5, 0.23, 0.042, 0.03],
-            [-0.45, 0.92, 0.01, 0.10, 0.8, 0.3, 0.23, 0.042, 0.02],
+            ([0.005, 0.005, 0.005, 1e-4, 4.0, 0.005, 0.5, 0.5], 2500),
+            ([5e-4, 5e-4, 5e-4, 1e-5, 0.4, 5e-4, 0.05, 0.05], 3000),
+            ([5e-5, 5e-5, 5e-5, 1e-6, 0.04, 5e-5, 0.005, 0.005], 3000),
         ],
         RunMode::Full => &[
-            [-0.47, 0.90, 0.02, 0.15, 1.5, 0.5, 0.23, 0.042, 0.03],
-            [-0.45, 0.92, 0.01, 0.10, 0.8, 0.3, 0.23, 0.042, 0.02],
-            [-0.48, 0.89, 0.05, 0.22, 2.5, 0.7, 0.23, 0.042, 0.05],
-            [-0.42, 0.95, 0.005, 0.08, 0.4, 0.2, 0.23, 0.042, 0.015],
+            ([0.008, 0.008, 0.008, 2e-4, 6.0, 0.008, 0.8, 0.8], 4000),
+            ([1e-3, 1e-3, 1e-3, 2e-5, 0.8, 1e-3, 0.1, 0.1], 5000),
+            ([1e-4, 1e-4, 1e-4, 2e-6, 0.08, 1e-4, 0.01, 0.01], 6000),
+            ([1e-5, 1e-5, 1e-5, 2e-7, 0.008, 1e-5, 0.001, 0.001], 6000),
         ],
     };
-    let q_step = [0.015, 0.015, 0.01, 0.05, 0.4, 0.15, 0.03, 0.008, 0.01];
-    let q_iters = if mode == RunMode::Smoke { 1500 } else { 4000 };
-    for start in q_starts {
-        let (sol, loss) = nelder_mead(start, &q_step, q_iters, |x| {
-            if x[1] < 0.86 || x[1] > 1.50 || x[0] < -0.50 || x[0] > 0.10 {
+    for (step, iters) in q_stages {
+        let (sol, _) = nelder_mead(&q_x, step, *iters, |x| {
+            let tau_norm_sq = x[0] * x[0] + x[1] * x[1];
+            if x[0] < -0.50 || x[0] > 0.0 || x[1] < 0.866 || x[1] > 2.0 || tau_norm_sq < 1.0 {
                 return 1e9;
             }
-            if x[2] <= 1e-4 || x[3] <= 1e-4 || x[4] <= 1e-4 || x[5] <= 1e-4 {
-                return 1e9;
-            }
-            let arr = [x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[8]];
-            let ev = eval_quark_gcp_modular(&arr);
+            let arr = [x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]];
+            let ev = eval_quark_a4_covariant_8param(&arr);
             ev.rel_rms_all8 * ev.rel_rms_all8
         });
-        if loss < q_best_loss {
-            q_best_loss = loss;
-            q_best_x = sol;
-        }
+        q_x = sol;
     }
-    // Polish best quark solution with tighter simplex
-    let q_step_fine = [0.002, 0.002, 0.002, 0.008, 0.04, 0.02, 0.004, 0.001, 0.002];
-    let (q_polished, _) = nelder_mead(&q_best_x, &q_step_fine, q_iters, |x| {
-        if x[1] < 0.86 || x[1] > 1.50 || x[0] < -0.50 || x[0] > 0.10 {
-            return 1e9;
-        }
-        if x[2] <= 1e-4 || x[3] <= 1e-4 || x[4] <= 1e-4 || x[5] <= 1e-4 {
-            return 1e9;
-        }
-        let arr = [x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[8]];
-        let ev = eval_quark_gcp_modular(&arr);
-        ev.rel_rms_all8 * ev.rel_rms_all8
-    });
-    let q_arr = [
-        q_polished[0],
-        q_polished[1],
-        q_polished[2],
-        q_polished[3],
-        q_polished[4],
-        q_polished[5],
-        q_polished[6],
-        q_polished[7],
-        q_polished[8],
-    ];
-    let q_eval = eval_quark_gcp_modular(&q_arr);
-    let q_tau_eps = C64::new(q_arr[0], q_arr[1]).sub(C64::omega()).abs();
+    let q_arr = [q_x[0], q_x[1], q_x[2], q_x[3], q_x[4], q_x[5], q_x[6], q_x[7]];
+    let q_eval = eval_quark_a4_covariant_8param(&q_arr);
+    let q_tau = C64::new(q_arr[0], q_arr[1]);
+    let q_tau_abs = q_tau.abs();
+    let q_tau_eps = q_tau.sub(C64::omega()).abs();
+    let q_u_max_over_min = coupling_max_over_min(&[1.0, q_arr[2], q_arr[3]]);
+    let q_d_max_over_min = coupling_max_over_min(&[q_arr[4], q_arr[5], q_arr[6], q_arr[7], 1.0]);
+    let q_comb_max_over_min = coupling_max_over_min(&[
+        1.0, q_arr[2], q_arr[3], q_arr[4], q_arr[5], q_arr[6], q_arr[7],
+    ]);
+
+    // 2d. Joint Charged-Lepton + Quark fit sharing ONE common modulus tau_FD:
+    //     n_obs = 10 (8 quark + 2 charged-lepton), n_params = 10 (tau_FD + 6 quark + 2 lepton), dof = 0.
+    let (joint_e_coarse, _) = nelder_mead(
+        &[6.5, 2.3],
+        &[0.8, 0.4],
+        if mode == RunMode::Smoke { 800 } else { 2000 },
+        |pe| {
+            if pe[0] <= 1e-4 || pe[1] <= 1e-4 {
+                return 1e9;
+            }
+            let (r1, r2, _) = eval_lepton_a4_w246(q_tau, pe[0], pe[1]);
+            let e1 = (r1 - target_me_mtau) / target_me_mtau;
+            let e2 = (r2 - target_mmu_mtau) / target_mmu_mtau;
+            e1 * e1 + e2 * e2
+        },
+    );
+    let (joint_e_best, _) = nelder_mead(
+        &joint_e_coarse,
+        &[1e-3, 1e-3],
+        if mode == RunMode::Smoke { 800 } else { 2500 },
+        |pe| {
+            if pe[0] <= 1e-4 || pe[1] <= 1e-4 {
+                return 1e9;
+            }
+            let (r1, r2, _) = eval_lepton_a4_w246(q_tau, pe[0], pe[1]);
+            let e1 = (r1 - target_me_mtau) / target_me_mtau;
+            let e2 = (r2 - target_mmu_mtau) / target_mmu_mtau;
+            e1 * e1 + e2 * e2
+        },
+    );
+    let (joint_me_mtau, joint_mmu_mtau, _) =
+        eval_lepton_a4_w246(q_tau, joint_e_best[0], joint_e_best[1]);
+    let joint_rel_err_me = (joint_me_mtau - target_me_mtau).abs() / target_me_mtau;
+    let joint_rel_err_mmu = (joint_mmu_mtau - target_mmu_mtau).abs() / target_mmu_mtau;
+    let joint_rms_all10 = ((q_eval.rel_rms_all8 * q_eval.rel_rms_all8 * 8.0
+        + joint_rel_err_me * joint_rel_err_me
+        + joint_rel_err_mmu * joint_rel_err_mmu)
+        / 10.0)
+        .sqrt();
+    let joint_e_max_over_min = coupling_max_over_min(&[1.0, joint_e_best[0], joint_e_best[1]]);
+
+    // 2e. Live S- and T-covariance matrix audit on M_e(tau), M_u(tau), M_d(tau) at tau_FD,
+    //     plus physical SL(2, Z) CKM invariance and Re(tau) = -1/2 gCP J_CP vanishing check.
+    let (me_s_err, me_t_err, me_sv_s_err, me_sv_t_err) = check_a4_matrix_covariance(
+        q_tau,
+        [2, 4, 6],
+        [
+            A4SingletRep::One,
+            A4SingletRep::OnePrime,
+            A4SingletRep::OneDoublePrime,
+        ],
+        |t| build_a4_w246_hol(t, 1.0, joint_e_best[0], joint_e_best[1], 0.0),
+    );
+    let (mu_s_err, mu_t_err, mu_sv_s_err, mu_sv_t_err) = check_a4_matrix_covariance(
+        q_tau,
+        [2, 4, 6],
+        [
+            A4SingletRep::One,
+            A4SingletRep::OnePrime,
+            A4SingletRep::OneDoublePrime,
+        ],
+        |t| build_a4_w246_hol(t, 1.0, q_arr[2], q_arr[3], 0.0),
+    );
+    let (md_s_err, md_t_err, md_sv_s_err, md_sv_t_err) = check_a4_matrix_covariance(
+        q_tau,
+        [6, 6, 4],
+        [
+            A4SingletRep::One,
+            A4SingletRep::OneDoublePrime,
+            A4SingletRep::OnePrime,
+        ],
+        |t| build_a4_w664_hol(t, q_arr[4], q_arr[5], q_arr[6], q_arr[7], 1.0),
+    );
+    let q_tau_s = mobius_s(q_tau);
+    let q_tau_t = mobius_t(q_tau);
+    let q_eval_s = eval_quark_a4_covariant_8param(&[
+        q_tau_s.re, q_tau_s.im, q_arr[2], q_arr[3], q_arr[4], q_arr[5], q_arr[6], q_arr[7],
+    ]);
+    let q_eval_t = eval_quark_a4_covariant_8param(&[
+        q_tau_t.re, q_tau_t.im, q_arr[2], q_arr[3], q_arr[4], q_arr[5], q_arr[6], q_arr[7],
+    ]);
+    let ckm_s_inv_err = (q_eval.abs_vus - q_eval_s.abs_vus)
+        .abs()
+        .max((q_eval.abs_vcb - q_eval_s.abs_vcb).abs())
+        .max((q_eval.abs_vub - q_eval_s.abs_vub).abs())
+        .max((q_eval.j_cp - q_eval_s.j_cp).abs());
+    let ckm_t_inv_err = (q_eval.abs_vus - q_eval_t.abs_vus)
+        .abs()
+        .max((q_eval.abs_vcb - q_eval_t.abs_vcb).abs())
+        .max((q_eval.abs_vub - q_eval_t.abs_vub).abs())
+        .max((q_eval.j_cp - q_eval_t.j_cp).abs());
+    let q_eval_cp_boundary = eval_quark_a4_covariant_8param(&[
+        -0.5, q_arr[1], q_arr[2], q_arr[3], q_arr[4], q_arr[5], q_arr[6], q_arr[7],
+    ]);
+    let cp_boundary_jcp_abs = q_eval_cp_boundary.j_cp;
 
     // -------------------------------------------------------------------------
     // PART 3: EXACT PELL k = 19 BRACKET & INTEGER-FLUX GOLDBERGER-WISE SCAN

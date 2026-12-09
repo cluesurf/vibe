@@ -152,16 +152,31 @@ async function main(): Promise<void> {
   const t1 = performance.now()
   assert(tsRes.qldpc.polynomialDistanceOpen === true, 'Tier C polynomial distance candidly marked open')
   assert(tsRes.qldpc.congruenceRows.length === 8, '8 odd primes p=3..23 audited')
-  assert(tsRes.qldpc.minRatioPsl2 > 1.4, `minRatioPsl2 > 1.4 (got ${tsRes.qldpc.minRatioPsl2})`)
-  assert(tsRes.qldpc.minRatioO5 > 0.33, `minRatioO5 > 0.33 (got ${tsRes.qldpc.minRatioO5})`)
+  assert(tsRes.qldpc.minRatioSl2 > 1.4, `minRatioSl2 > 1.4 (got ${tsRes.qldpc.minRatioSl2})`)
+  assert(
+    tsRes.qldpc.minRatioO5 > 0.19 && tsRes.qldpc.minRatioO5 < 0.21,
+    `genuine 4D vector-rep minRatioO5 in (0.19, 0.21) (got ${tsRes.qldpc.minRatioO5})`,
+  )
+
+  const w7 = tsRes.qldpc.o41WitnessP7
+  assert(w7.prime === 7 && w7.isOrth && w7.det === 1 && w7.congruentModP, 'M_7 in Gamma_4(7) <= SO^+(4,1; Z)')
+  assert(w7.trace === 201 && w7.traceModP2 === 5, 'tr(M_7) = 201 == 5 (mod 49)')
+  assertClose(w7.translationLength, Math.acosh(99), 1e-12, 'M_7 translation length acosh(99)')
+  assertClose(w7.boundO41, Math.acosh(51 / 2), 1e-12, 'O(4,1) bound acosh(51/2)')
+  assert(w7.beatsO41Bound && w7.belowSl2SpinorBound, 'M_7 obeys O(4,1) vector bound and refutes 2D SL(2) spinor factor-of-2')
 
   for (let i = 0; i < tsRes.qldpc.congruenceRows.length; i++) {
     const r = at(tsRes.qldpc.congruenceRows, i)
     assert(r.sharpWitnessDet === 1, `p=${r.prime}: det(M_sharp)=1`)
     assert(r.sharpWitnessAbsTrace === r.prime * r.prime - 2, `p=${r.prime}: |tr|=p^2-2`)
+    assert(
+      r.systoleLowerBoundO41 < r.systoleLowerBoundSl2,
+      `p=${r.prime}: vector O(4,1) systole bound strictly below 2D SL(2) spinor bound`,
+    )
     if (i > 0) {
       const prev = at(tsRes.qldpc.congruenceRows, i - 1)
-      assert(r.systoleLowerBound > prev.systoleLowerBound, `systole strictly grows at p=${r.prime}`)
+      assert(r.systoleLowerBoundSl2 > prev.systoleLowerBoundSl2, `SL2 systole strictly grows at p=${r.prime}`)
+      assert(r.systoleLowerBoundO41 > prev.systoleLowerBoundO41, `O(4,1) systole strictly grows at p=${r.prime}`)
     }
   }
 
@@ -191,8 +206,8 @@ async function main(): Promise<void> {
   assert(mra.nData === 1472 && mra.kLogical === 18 && mra.rZ === 256, 'M_RA compact n=1472,k=18,rZ=256')
   assert(t2L2.rZ === 0 && t2L4.rZ === 0, '2D toric controls have 0 local meta-checks')
   assert(
-    tsRes.qldpc.d4CrossingLowP >= 0.005 && tsRes.qldpc.d4CrossingHighP <= 0.07,
-    `4D single-shot crossing bracket [${tsRes.qldpc.d4CrossingLowP}, ${tsRes.qldpc.d4CrossingHighP}]`,
+    tsRes.qldpc.toric4dCrossingLowP >= 0.005 && tsRes.qldpc.toric4dCrossingHighP <= 0.07,
+    `toric4d single-shot crossing bracket [${tsRes.qldpc.toric4dCrossingLowP}, ${tsRes.qldpc.toric4dCrossingHighP}]`,
   )
   // Above-threshold strictly disjoint Wilson 95% CI separation at p = 0.07 (index 5)
   assert(
@@ -208,15 +223,35 @@ async function main(): Promise<void> {
     at(mra.points, 2).meanResidualMeasRate < 0.0025 && at(mra.points, 2).failRate <= 0.02,
     'M_RA compact suppresses measurement errors and failures at p=0.01',
   )
-  // 2D toric degrades with L at p=0.07 (index 5) and p=0.11 (index 6)
+  // Verify 2D toric at m_err = 0 matches standard 2D ideal decoding cleanly (no spurious failure)
+  const ideal2dL2 = runSingleShotSweep(buildToric2dCode(2), [0.01], 80, 5000n, false, true)
+  const ideal2dL4 = runSingleShotSweep(buildToric2dCode(4), [0.01], 80, 7000n, false, true)
   assert(
-    at(t2L4.points, 6).wilsonLow > at(t2L2.points, 6).wilsonHigh,
-    '2D toric degrades significantly from L=2 to L=4 at p=0.11',
+    at(ideal2dL2.points, 0).meanResidualMeasRate === 0 && at(ideal2dL4.points, 0).meanResidualMeasRate === 0,
+    '2D toric at m_err=0 has zero measurement residual',
   )
+  assert(
+    at(ideal2dL4.points, 0).failRate <= at(ideal2dL2.points, 0).failRate + 0.03,
+    '2D toric at m_err=0 matches standard 2D ideal decoding cleanly',
+  )
+  // Under noisy readout (m_err != 0) with the IDENTICAL ideal follow-up decoder, 2D toric degrades with L
+  assert(
+    at(t2L4.points, 2).failRate > at(t2L2.points, 2).failRate &&
+      at(t2L4.points, 5).failRate > at(t2L2.points, 5).failRate &&
+      at(t2L4.points, 6).failRate > at(t2L2.points, 6).failRate,
+    '2D toric degrades from L=2 to L=4 under noisy readout even with symmetric ideal follow-up',
+  )
+  if (!ALLOW_SMOKE) {
+    assert(
+      at(t2L4.points, 2).wilsonLow > at(t4L4.points, 2).wilsonHigh &&
+        at(t2L4.points, 2).wilsonLow > at(mra.points, 2).wilsonHigh,
+      'At p=0.01, 2D toric L=4 has strictly disjoint Wilson 95% CI above 4D toric4d_L4 and mra_compact',
+    )
+  }
   logGate(
     'AQNT-1',
     'Principal Congruence Systolic Growth and Finite-Size Single-Shot Crossings',
-    `8 primes (min ratios PSL2=${tsRes.qldpc.minRatioPsl2.toFixed(4)}, O5=${tsRes.qldpc.minRatioO5.toFixed(4)}), 10 complexes 0 violations, crossing [${tsRes.qldpc.d4CrossingLowP}, ${tsRes.qldpc.d4CrossingHighP}]`,
+    `8 primes (min ratios SL2=${tsRes.qldpc.minRatioSl2.toFixed(4)}, O5=${tsRes.qldpc.minRatioO5.toFixed(4)}), M_7 witness l=${w7.translationLength.toFixed(4)}>${w7.boundO41.toFixed(4)}, 10 complexes 0 violations, toric4d crossing [${tsRes.qldpc.toric4dCrossingLowP}, ${tsRes.qldpc.toric4dCrossingHighP}]`,
     t1,
   )
 
@@ -323,17 +358,47 @@ async function main(): Promise<void> {
   assert(rustRes.mode === activeMode, `Rust JSON mode (${rustRes.mode}) matches ${activeMode}`)
 
   const TOL = 1e-9
-  assertClose(tsRes.qldpc.minRatioPsl2, rustRes.qldpc.minRatioPsl2, TOL, 'minRatioPsl2 parity')
+  assertClose(tsRes.qldpc.minRatioSl2, rustRes.qldpc.minRatioSl2, TOL, 'minRatioSl2 parity')
   assertClose(tsRes.qldpc.minRatioO5, rustRes.qldpc.minRatioO5, TOL, 'minRatioO5 parity')
-  assertClose(tsRes.qldpc.d4CrossingLowP, rustRes.qldpc.d4CrossingLowP, TOL, 'd4CrossingLowP parity')
-  assertClose(tsRes.qldpc.d4CrossingHighP, rustRes.qldpc.d4CrossingHighP, TOL, 'd4CrossingHighP parity')
+  assertClose(
+    tsRes.qldpc.toric4dCrossingLowP,
+    rustRes.qldpc.toric4dCrossingLowP,
+    TOL,
+    'toric4dCrossingLowP parity',
+  )
+  assertClose(
+    tsRes.qldpc.toric4dCrossingHighP,
+    rustRes.qldpc.toric4dCrossingHighP,
+    TOL,
+    'toric4dCrossingHighP parity',
+  )
+  assert(
+    tsRes.qldpc.o41WitnessP7.isOrth === rustRes.qldpc.o41WitnessP7.isOrth &&
+      tsRes.qldpc.o41WitnessP7.det === rustRes.qldpc.o41WitnessP7.det &&
+      tsRes.qldpc.o41WitnessP7.trace === rustRes.qldpc.o41WitnessP7.trace &&
+      tsRes.qldpc.o41WitnessP7.traceModP2 === rustRes.qldpc.o41WitnessP7.traceModP2,
+    'o41WitnessP7 exact integer parity',
+  )
+  assertClose(
+    tsRes.qldpc.o41WitnessP7.translationLength,
+    rustRes.qldpc.o41WitnessP7.translationLength,
+    TOL,
+    'o41WitnessP7 translationLength parity',
+  )
+  assertClose(
+    tsRes.qldpc.o41WitnessP7.boundO41,
+    rustRes.qldpc.o41WitnessP7.boundO41,
+    TOL,
+    'o41WitnessP7 boundO41 parity',
+  )
 
   for (let i = 0; i < tsRes.qldpc.congruenceRows.length; i++) {
     const a = at(tsRes.qldpc.congruenceRows, i)
     const b = at(rustRes.qldpc.congruenceRows, i)
     assert(a.prime === b.prime && a.psl2Order === b.psl2Order && a.o5Order === b.o5Order, `congruence row ${i} exact strings`)
-    assertClose(a.systoleLowerBound, b.systoleLowerBound, TOL, `congruence row ${i} systole`)
-    assertClose(a.ratioPsl2, b.ratioPsl2, TOL, `congruence row ${i} ratioPsl2`)
+    assertClose(a.systoleLowerBoundSl2, b.systoleLowerBoundSl2, TOL, `congruence row ${i} systoleSl2`)
+    assertClose(a.systoleLowerBoundO41, b.systoleLowerBoundO41, TOL, `congruence row ${i} systoleO41`)
+    assertClose(a.ratioSl2, b.ratioSl2, TOL, `congruence row ${i} ratioSl2`)
     assertClose(a.ratioO5, b.ratioO5, TOL, `congruence row ${i} ratioO5`)
   }
 
@@ -469,7 +534,7 @@ async function main(): Promise<void> {
   for (const thm of expectedTheorems) {
     assert(noteTxt.includes(thm), `Dossier cites Lean theorem ${thm}`)
   }
-  assert(!/\b(?:Phase|Frontier|Track|WP-\d+|FP-\d+)\b/.test(noteTxt), 'Dossier has zero phase/frontier/WP/FP tags')
+  assert(!/\b(?:Phase|Frontier|Track|WP-\d+|FP-\d+|B-\d+)\b/.test(noteTxt), 'Dossier has zero phase/frontier/WP/FP/B-XX tags')
 
   const privateRules: readonly RegExp[] = [
     /\/(Users|home)\/[A-Za-z0-9._-]+\//,
@@ -512,15 +577,18 @@ async function main(): Promise<void> {
     {
       id: 'AQNT-M02',
       name: 'disabling_meta_checks_destroys_single_shot_suppression',
-      description: 'Disabling M_Z meta-check repair on toric4d_L3 breaks measurement suppression at p=0.01',
+      description: 'Toggling ONLY repairMetaSyndrome on toric4d_L3 (keeping ideal follow-up identical) degrades residual measurement rate from ~1.39e-3 back to raw ~6.75e-3',
       run: () => {
         const c = buildToric4dCode(3)
-        const broken = runSingleShotSweep(c, [0.01], 60, 3400n, true)
-        const pt = at(broken.points, 0)
-        assertMutantRejected(
-          () => pt.meanResidualMeasRate < 0.0025 && pt.failRate < 0.05,
-          'AQNT-M02',
+        const intact = runSingleShotSweep(c, [0.01], 120, 3400n, false)
+        const broken = runSingleShotSweep(c, [0.01], 120, 3400n, true)
+        const ptIntact = at(intact.points, 0)
+        const ptBroken = at(broken.points, 0)
+        assert(
+          ptIntact.meanResidualMeasRate < 0.002 && ptBroken.meanResidualMeasRate > 0.0055,
+          `AQNT-M02 intact=${ptIntact.meanResidualMeasRate.toExponential(3)} vs broken=${ptBroken.meanResidualMeasRate.toExponential(3)}`,
         )
+        assertMutantRejected(() => ptBroken.meanResidualMeasRate < 0.0025, 'AQNT-M02')
       },
     },
     {

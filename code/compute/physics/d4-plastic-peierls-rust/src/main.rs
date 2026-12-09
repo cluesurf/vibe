@@ -27,7 +27,7 @@ mod su3_iv {
 
 
 
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::f64::consts::PI;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -1478,7 +1478,7 @@ pub(crate) fn wg3_val_iv(p: usize, cyc: &[usize]) -> Iv {
 pub(crate) struct WeingartenSU3Iv {
     pub(crate) perms: Vec<Vec<Vec<usize>>>,
     pub(crate) perm_diff_wg: Vec<Vec<Iv>>,
-    pub(crate) cache: HashMap<(Vec<u8>, Vec<u8>), Iv>,
+    pub(crate) cache: BTreeMap<(Vec<u8>, Vec<u8>), Iv>,
 }
 
 impl WeingartenSU3Iv {
@@ -1511,7 +1511,7 @@ impl WeingartenSU3Iv {
         Self {
             perms,
             perm_diff_wg,
-            cache: HashMap::new(),
+            cache: BTreeMap::new(),
         }
     }
 
@@ -1838,7 +1838,7 @@ pub(crate) fn build_exact_dyadic_sector_basis(wg: &mut WeingartenSU3Iv, target_w
             }
         }
     }
-    let mut seen: HashSet<(Vec<u8>, Vec<u8>)> = HashSet::new();
+    let mut seen: BTreeSet<(Vec<u8>, Vec<u8>)> = BTreeSet::new();
     let mut try_push = |r_u: Vec<u8>, c_u: Vec<u8>, r_b: Vec<u8>, c_b: Vec<u8>| {
         if w_of(&r_u, &c_u, &r_b, &c_b) != target_w {
             return;

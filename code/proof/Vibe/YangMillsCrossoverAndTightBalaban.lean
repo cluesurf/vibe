@@ -34,19 +34,21 @@ link-pair majorant `a b + a c + b c <= delta (a + b + c)`, and all-orders `k >= 
 tail majorant `x^(k-1) / k! <= (x^2 / 6)(x / 4)^(k - 3)` (Theorem 3); exact Wilson-action curvature
 lower bound `1 - cos phi >= phi^2 / 2 - phi^4 / 24`, variational 2-step Balaban harmonic-resistance
 propagation `1 / c_2^{nl} = sigma_1^2 sigma_2^2 / c_0^{nl} + sigma_2^2 / gamma_1 + 1 / gamma_2` for
-both `SU(2)` and `SU(3)` on the `4^4 -> 2^4 -> 1^4` `D_4` torus, `beta / log beta` monotonicity on
-`[e, infty)`, and kernel-certified `> 300x` UV threshold compression below `1,295,542` (`SU(2)`) and
-`2,512,024` (`SU(3)`) with exact `1 - delta^2 / 12` and `1 - delta^2 / 9` curvature factors
-(Theorem 4); and exact Metropolis detailed balance for symmetric kernels `q(M) = q(M^dag)`, exact
-`Delta(27)` discrete action gap `S_p(g) >= 1` for all non-identity elements contrasting continuous
-`SU(2)`/`SU(3)`, exact Creutz ratio perimeter-and-corner cancellation extracting area-law string
-tension `sigma`, Madras-Sokal `tau_int >= 1/2` variance-inflation positivity, and explicit Tier C
-honesty that the remaining intermediate coupling window `0 < beta_c < beta_UV` stays open as `a -> 0+`
-(Theorem 5).
+both `SU(2)` and `SU(3)` on the finite `4^4 -> 2^4 -> 1^4` zero-background (`A_bg = 0`) `D_4` torus,
+`beta / log beta` monotonicity on `[e, infty)`, and kernel-certified `> 300x` compression of the
+finite-torus `A_bg = 0` 2-step UV threshold `beta_UV` below `1,295,542` (`SU(2)`) and `2,512,024`
+(`SU(3)`) with exact `1 - delta^2 / 12` and `1 - delta^2 / 9` curvature factors under the explicit
+linkwise-to-plaquette small-field hypothesis (Theorem 4); and exact Metropolis detailed balance for
+symmetric kernels `q(M) = q(M^dag)`, exact `Delta(27)` discrete action gap `S_p(g) >= 1` for all
+non-identity elements contrasting continuous `SU(2)`/`SU(3)`, exact Creutz ratio perimeter-and-corner
+cancellation extracting area-law string tension `sigma`, Madras-Sokal `tau_int >= 1/2`
+variance-inflation positivity, and explicit Tier C honesty that the remaining intermediate coupling
+window `0 < beta_c < beta_UV` stays open as `a -> 0+` (Theorem 5).
 Does not prove: All-scale `k -> infty` non-Abelian non-zero-background (`A_bg != 0`) Balaban RG
-iteration, infinite-volume weak-* thermodynamic limit passage for 4D `D_4` Wilson lattice gauge
-theory, unconditional analytic closure of the remaining intermediate-coupling crossover window
-`[beta_c, beta_UV]` between the certified strong-coupling and weak-coupling regimes, continuum
+iteration, removal of the finite-torus `4^4 -> 2^4 -> 1^4` `A_bg = 0` or linkwise-to-plaquette
+small-field hypotheses, infinite-volume weak-* thermodynamic limit passage for 4D `D_4` Wilson
+lattice gauge theory, unconditional analytic closure of the remaining intermediate-coupling crossover
+window `[beta_c, beta_UV]` between the certified strong-coupling and weak-coupling regimes, continuum
 scaling `a -> 0+`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap
 problem.
 
@@ -624,16 +626,16 @@ private theorem ymcb_tight_balaban_coercivity_and_uv_proof :
         (7155 : ℝ) / (887560 / 100000 : ℝ) := by norm_num
     linarith
 
-/-- **Headline Theorem 4 (Tight 2-Step Balaban Coercivity, Exact Wilson Curvature Lower Bound & `> 327x` UV Compression):**
-    Scope: Proves the exact all-angle Wilson-action curvature lower bound
-    `1 - cos phi >= phi^2 / 2 - phi^4 / 24`, the exact 2-step Balaban harmonic-resistance
-    coercivity propagation `1 / c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`,
-    strict monotonicity of `beta / log beta` on `[e, infty)`, and kernel-certified `SU(2)`
-    (`delta_* = 0.139`, `beta_UV <= 3,953`, `> 327x` compression vs `1,295,542`) and `SU(3)`
-    (`delta_* = 0.131`, `beta_UV <= 7,155`, `> 351x` compression vs `2,512,024`) nonlinear
-    Balaban stability floors and curvature-corrected UV thresholds using unrestricted `mu_{D4, all}`.
-    Does not prove: All-scale `k -> infty` non-zero-background Balaban RG iteration, infinite-volume
-    thermodynamic limit, or unconditional closure of the remaining intermediate window `[beta_c, beta_UV]`. -/
+/-- **Headline Theorem 4 (Tight 2-Step Balaban Coercivity, Curvature Bound & `> 327x` UV Compression):**
+    Scope: Proves `1 - cos phi >= phi^2 / 2 - phi^4 / 24`, the 2-step Balaban harmonic-resistance
+    law `1 / c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`, monotonicity of
+    `beta / log beta` on `[e, infty)`, and kernel-certified `SU(2)` (`delta_* = 0.139`, `beta_UV <= 3,953`,
+    `> 327x` vs `1,295,542`) and `SU(3)` (`delta_* = 0.131`, `beta_UV <= 7,155`, `> 351x` vs `2,512,024`)
+    thresholds using unrestricted `mu_{D4, all}` for the finite `4^4 -> 2^4 -> 1^4` `A_bg = 0` 2-step
+    problem under the linkwise-to-plaquette small-field hypothesis (`lam_0 > 1.527864` certified by
+    255/255 pure-`Iv` Hermitian Cholesky checks).
+    Does not prove: All-scale `k -> infty` `A_bg != 0` Balaban RG, removal of the finite-torus or
+    linkwise-to-plaquette hypotheses, infinite-volume limit, or closure of `[beta_c, beta_UV]`. -/
 theorem thm_ymcb_tight_balaban_twostep_schur_and_uv_compression :
     (∀ φ : ℝ, φ ^ 2 / 2 - φ ^ 4 / 24 ≤ 1 - Real.cos φ) ∧
     (∀ c₀ σ₁ σ₂ γ₁ γ₂ : ℝ, 0 < c₀ → 0 < γ₁ → 0 < γ₂ →

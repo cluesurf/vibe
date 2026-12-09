@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "wall_ms": 104.898,
+  "wall_ms": 81.311,
   "part1": {
     "t_hop": 0.500000000000000,
     "g_e_sq": 1.200000000000000,
@@ -82,6 +82,7 @@
     "three_boson_core_energy": -28.589646446329965,
     "three_particle_pauli_gap": 12.066556427759991,
     "curve": [
+      {"r": 0, "e_singlet": -5.685449120717172, "e_triplet": -2.731305624746480, "split_triplet_minus_singlet": 2.954143495970692, "singlet_double_occ": 0.776258605330618, "triplet_double_occ": 0.0},
       {"r": 1, "e_singlet": -6.121548358569864, "e_triplet": -5.274148734361816, "split_triplet_minus_singlet": 0.847399624208048, "singlet_double_occ": 0.157786692055422, "triplet_double_occ": 0.0},
       {"r": 2, "e_singlet": -5.777701487672129, "e_triplet": -5.684052308757888, "split_triplet_minus_singlet": 0.093649178914241, "singlet_double_occ": 0.017806532768913, "triplet_double_occ": 0.0},
       {"r": 3, "e_singlet": -5.735791294994316, "e_triplet": -5.728302653887356, "split_triplet_minus_singlet": 0.007488641106960, "singlet_double_occ": 0.001200142166265, "triplet_double_occ": 0.0},
@@ -106,6 +107,9 @@
     "tree_late_peak_p2p": 0.059656916260054,
     "box_revival_peak_p2p": 0.953419961508397,
     "revival_suppression_ratio": 15.981717146630460,
+    "unphased_tree_late_peak_p2p": 0.953419961508398,
+    "phased_box_revival_peak_p2p": 0.810926752438612,
+    "fair_phased_revival_suppression_ratio": 13.593172481521794,
     "unitarity_err": 7.525055756673715e-16,
     "max_norm_drift": 2.220446049250313e-15,
     "max_energy_drift": 3.375077994860476e-14,

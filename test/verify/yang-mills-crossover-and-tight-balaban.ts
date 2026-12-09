@@ -188,6 +188,7 @@ interface RustMcPoint {
   plaq_mean: number;
   plaq_err: number;
   tau_int_plaq: number;
+  plaquette_susceptibility: number;
   specific_heat_cv: number;
   w11: number;
   w22: number;
@@ -213,6 +214,8 @@ interface RustDelta27Point {
   plaq_hot_err: number;
   hysteresis_gap: number;
   hysteresis_sigma: number;
+  plaq_susc_cold: number;
+  plaq_susc_hot: number;
   cv_cold: number;
   cv_hot: number;
 }
@@ -303,11 +306,17 @@ interface RustResults {
   part2_tight_balaban_uv_compression: {
     torus4_twostep_schur: {
       lambda_min_step0_phys: number;
+      lambda_min_step0_phys_cert_lo: number;
+      lambda_min_step0_phys_iv_cholesky_passed: number;
+      lambda_min_step0_phys_min_iv_pivot_lo: number;
+      lambda_min_step0_phys_iv_certified: boolean;
       lambda_min_step0_opt: number;
       lambda_min_step1_phys: number;
       lambda_min_step1_opt: number;
       lambda_min_step2_opt: number;
       lambda_min_step2_opt_iv: [number, number];
+      step2_n_acoustic_modes: number;
+      step2_n_optical_modes: number;
       max_aliasing_err: number;
     };
     chordal_bch_su2_samples: RustBchSample[];
@@ -338,6 +347,8 @@ interface RustResults {
     su3_meas_sweeps: number;
     su2_max_hot_cold_sigma: number;
     su3_max_hot_cold_sigma: number;
+    su2_max_plaquette_susceptibility: number;
+    su3_max_plaquette_susceptibility: number;
     su2_max_specific_heat_cv: number;
     su3_max_specific_heat_cv: number;
     su2_scan: RustMcPoint[];
@@ -391,7 +402,7 @@ async function main(): Promise<void> {
   }
 
   // -----------------------------------------------------------------------------------------------
-  // G2: Part 1A — Character-Expansion KP & SU(2) Pure-Interval Strong-Coupling Push (< 1e-9 parity)
+  // G2: Part 1A: Character-Expansion KP & SU(2) Pure-Interval Strong-Coupling Push (< 1e-9 parity)
   // -----------------------------------------------------------------------------------------------
   const kpTs = certifyCharacterExpansionKpIv();
   const k3Ts = certifyS3K3SharpSupIv(
@@ -408,7 +419,9 @@ async function main(): Promise<void> {
     assertClose(kpTs.lnMuD4All.lo, kpR.ln_mu_d4_all[0], 1e-9, 'ln_mu_d4_all.lo');
     assertClose(kpTs.lnMuD4All.hi, kpR.ln_mu_d4_all[1], 1e-9, 'ln_mu_d4_all.hi');
     assertClose(kpTs.su2KpBetaC, kpR.su2_kp_beta_c, 1e-12, 'su2_kp_beta_c');
+    assertClose(kpTs.su2KpBetaFail, kpR.su2_kp_beta_fail, 1e-12, 'su2_kp_beta_fail');
     assertClose(kpTs.su3KpBetaC, kpR.su3_kp_beta_c, 1e-12, 'su3_kp_beta_c');
+    assertClose(kpTs.su3KpBetaFail, kpR.su3_kp_beta_fail, 1e-12, 'su3_kp_beta_fail');
 
     const su2R = rust.part1_strong_coupling_push.su2_multilink;
     assert(k3Ts.certified && su2R.k3_sharp_sup.certified, 'S^3 sharp k3 sup must be certified');
@@ -442,7 +455,7 @@ async function main(): Promise<void> {
   }
 
   // -----------------------------------------------------------------------------------------------
-  // G3: Part 1B — SU(3) det(U)=+1 Projection Bound & Multi-Link Collatz-Wielandt Push (< 1e-9 parity)
+  // G3: Part 1B: SU(3) det(U)=+1 Projection Bound & Multi-Link Collatz-Wielandt Push (< 1e-9 parity)
   // -----------------------------------------------------------------------------------------------
   const projTs = certifySu3Det1ProjBoundIv();
   {
@@ -487,21 +500,36 @@ async function main(): Promise<void> {
   }
 
   // -----------------------------------------------------------------------------------------------
-  // G4: Part 2 — Tight Chordal-Commutator BCH, 4^4 -> 2^4 -> 1^4 Schur & >327x/>351x UV Compression
+  // G4: Part 2: Tight Chordal-Commutator BCH, 4^4 -> 2^4 -> 1^4 Schur & >327x/>351x UV Compression
   // -----------------------------------------------------------------------------------------------
   const torusTs = buildTorus4TwoStepBalabanEigs();
-  const lam0Lo = Math.max(1.527864, torusTs.lam0Phys - 1e-9);
+  assert(
+    torusTs.lam0PhysIvCertified && torusTs.lam0PhysIvCholeskyPassed === 255 && torusTs.lam0PhysMinIvPivotLo > 0,
+    'TS pure-interval Hermitian Cholesky certification of lam0_phys failed',
+  );
+  const lam0Lo = torusTs.lam0PhysCertLo;
   const su2Bal10Ts = evaluateTightBalabanIv(2, lam0Lo, 0.139, kpTs.lnMuD4All.hi, V215_SU2_BETA_UV);
   const su3Bal10Ts = evaluateTightBalabanIv(3, lam0Lo, 0.131, kpTs.lnMuD4All.hi, V215_SU3_BETA_UV);
   {
     const t0 = performance.now();
     const p2 = rust.part2_tight_balaban_uv_compression;
-    assertClose(torusTs.lam0Phys, p2.torus4_twostep_schur.lambda_min_step0_phys, 1e-9, 'lam0_phys');
-    assertClose(torusTs.lam0Opt, p2.torus4_twostep_schur.lambda_min_step0_opt, 1e-9, 'lam0_opt');
-    assertClose(torusTs.lam1Phys, p2.torus4_twostep_schur.lambda_min_step1_phys, 1e-9, 'lam1_phys');
-    assertClose(torusTs.lam1Opt, p2.torus4_twostep_schur.lambda_min_step1_opt, 1e-9, 'lam1_opt');
-    assertClose(torusTs.lam2Opt, p2.torus4_twostep_schur.lambda_min_step2_opt, 1e-11, 'lam2_opt');
-    assert(p2.torus4_twostep_schur.max_aliasing_err < 1e-13, 'aliasing err must be 0');
+    const tR = p2.torus4_twostep_schur;
+    assert(
+      tR.lambda_min_step0_phys_iv_certified &&
+        tR.lambda_min_step0_phys_iv_cholesky_passed === 255 &&
+        tR.lambda_min_step0_phys_min_iv_pivot_lo > 0,
+      'Rust pure-interval Hermitian Cholesky certification of lam0_phys failed',
+    );
+    assertClose(torusTs.lam0PhysCertLo, tR.lambda_min_step0_phys_cert_lo, 1e-12, 'lam0_phys_cert_lo');
+    assertClose(torusTs.lam0PhysMinIvPivotLo, tR.lambda_min_step0_phys_min_iv_pivot_lo, 1e-11, 'lam0_min_iv_pivot_lo');
+    assertClose(torusTs.lam0Phys, tR.lambda_min_step0_phys, 1e-9, 'lam0_phys');
+    assertClose(torusTs.lam0Opt, tR.lambda_min_step0_opt, 1e-9, 'lam0_opt');
+    assertClose(torusTs.lam1Phys, tR.lambda_min_step1_phys, 1e-9, 'lam1_phys');
+    assertClose(torusTs.lam1Opt, tR.lambda_min_step1_opt, 1e-9, 'lam1_opt');
+    assertClose(torusTs.lam2Opt, tR.lambda_min_step2_opt, 1e-11, 'lam2_opt');
+    assert(torusTs.step2NAcousticModes === 4 && tR.step2_n_acoustic_modes === 4, 'step2 acoustic modes must be 4');
+    assert(torusTs.step2NOpticalModes === 8 && tR.step2_n_optical_modes === 8, 'step2 optical modes must be 8');
+    assert(tR.max_aliasing_err < 1e-13, 'aliasing err must be 0');
 
     const bch2Ts = auditTightChordalBchSamples(2);
     const bch3Ts = auditTightChordalBchSamples(3);
@@ -558,7 +586,7 @@ async function main(): Promise<void> {
   }
 
   // -----------------------------------------------------------------------------------------------
-  // G5: Part 3 — Live 4D D_4 Crossover MC, Detailed Balance, Creutz Law & Delta(27) Negative Control
+  // G5: Part 3: Live 4D D_4 Crossover MC, Detailed Balance, Creutz Law & Delta(27) Negative Control
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now();
@@ -587,7 +615,16 @@ async function main(): Promise<void> {
         const pt = scan[i]!;
         assert(pt.hot_cold_sigma <= 2.0, `${name} beta=${pt.beta} hot_cold_sigma=${pt.hot_cold_sigma} > 2.0`);
         assert(pt.tau_int_plaq >= 0.5, `${name} beta=${pt.beta} tau_int_plaq < 0.5`);
-        assert(pt.specific_heat_cv > 0 && pt.specific_heat_cv < 2.0, `${name} beta=${pt.beta} C_V out of smooth range`);
+        assert(
+          pt.plaquette_susceptibility > 0 && pt.plaquette_susceptibility < 2.0,
+          `${name} beta=${pt.beta} plaquette_susceptibility out of smooth range`,
+        );
+        assertClose(
+          pt.specific_heat_cv,
+          pt.beta * pt.beta * pt.plaquette_susceptibility,
+          1e-12,
+          `${name} beta=${pt.beta} C_V = beta^2 chi_P`,
+        );
         if (i > 0) {
           assert(pt.plaq_mean > scan[i - 1]!.plaq_mean, `${name} P(beta) not monotonically increasing`);
         }
@@ -616,7 +653,7 @@ async function main(): Promise<void> {
     recordGate(
       'G5',
       'Part 3: Live 4D D_4 crossover MC thermalization, Creutz ratios, glueball & Delta(27) negative control',
-      `L=${p3.lattice_l} (${p3.n_triangles} tris), hc_sig=(${p3.su2_max_hot_cold_sigma.toFixed(2)}, ${p3.su3_max_hot_cold_sigma.toFixed(2)}), max_CV=(${p3.su2_max_specific_heat_cv.toFixed(3)}, ${p3.su3_max_specific_heat_cv.toFixed(3)}), d27_hyst=${d27R.max_hysteresis_gap.toFixed(3)} (${d27R.max_hysteresis_sigma.toFixed(1)}sig), db_diff=${dbTs.diff.toFixed(4)}`,
+      `L=${p3.lattice_l} (${p3.n_triangles} tris), hc_sig=(${p3.su2_max_hot_cold_sigma.toFixed(2)}, ${p3.su3_max_hot_cold_sigma.toFixed(2)}), max_chiP=(${p3.su2_max_plaquette_susceptibility.toFixed(3)}, ${p3.su3_max_plaquette_susceptibility.toFixed(3)}), max_CV=(${p3.su2_max_specific_heat_cv.toFixed(3)}, ${p3.su3_max_specific_heat_cv.toFixed(3)}), d27_hyst=${d27R.max_hysteresis_gap.toFixed(3)} (${d27R.max_hysteresis_sigma.toFixed(1)}sig), db_diff=${dbTs.diff.toFixed(4)}`,
       t0,
     );
   }

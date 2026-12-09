@@ -1469,7 +1469,7 @@ fn run_part3_two_composite_pauli_molecule(smoke: bool) -> Part3Result {
     let r_max = if smoke { 5usize } else { 6usize };
     let mut curve: Vec<MolCurvePoint> = Vec::new();
 
-    for r in 1..=r_max {
+    for r in 0..=r_max {
         let c1 = (m_sites - 1 - r) / 2;
         let c2 = c1 + r;
         let v_cc = g_mol * g_lat[r];
@@ -1741,6 +1741,9 @@ struct Part4Result {
     tree_late_peak_p2p: f64,
     box_revival_peak_p2p: f64,
     revival_suppression_ratio: f64,
+    unphased_tree_late_peak_p2p: f64,
+    phased_box_revival_peak_p2p: f64,
+    fair_phased_revival_suppression_ratio: f64,
     unitarity_err: f64,
     max_norm_drift: f64,
     max_energy_drift: f64,
@@ -1775,7 +1778,7 @@ fn build_tree_capture_h(
             let parent = level_start + k;
             for c in 0..b {
                 let child = diag.len();
-                let det = if b > 1 && d >= 1 {
+                let det = if dephase_w != 0.0 && d >= 1 {
                     dephase_w
                         * (1.618033988749895 * PI * ((child as f64) * 1.37 + (c as f64) * 0.73))
                             .sin()
@@ -1820,6 +1823,8 @@ fn run_part4_microscopic_radiative_capture(part2: &Part2Result) -> Part4Result {
 
     let h_tree = build_tree_capture_h(b, depth, omega_21, g_eff, t_eff, dephase_w, 0.0);
     let h_box = build_tree_capture_h(1, depth, omega_21, g_eff, t_eff, 0.0, 0.0);
+    let h_unphased_tree = build_tree_capture_h(b, depth, omega_21, g_eff, t_eff, 0.0, 0.0);
+    let h_phased_box = build_tree_capture_h(1, depth, omega_21, g_eff, t_eff, dephase_w, 0.0);
     let h_zero = build_tree_capture_h(b, depth, omega_21, 0.0, t_eff, dephase_w, 0.0);
     let h_detuned = build_tree_capture_h(b, depth, omega_21, g_eff, t_eff, dephase_w, 3.5);
 
@@ -1852,12 +1857,22 @@ fn run_part4_microscopic_radiative_capture(part2: &Part2Result) -> Part4Result {
     let mut box_im = vec![0.0_f64; h_box.dim];
     box_re[0] = 1.0;
 
+    let mut unphased_tree_re = vec![0.0_f64; h_unphased_tree.dim];
+    let mut unphased_tree_im = vec![0.0_f64; h_unphased_tree.dim];
+    unphased_tree_re[0] = 1.0;
+
+    let mut phased_box_re = vec![0.0_f64; h_phased_box.dim];
+    let mut phased_box_im = vec![0.0_f64; h_phased_box.dim];
+    phased_box_re[0] = 1.0;
+
     let mut max_norm_drift = 0.0_f64;
     let mut max_energy_drift = 0.0_f64;
     let mut late_peak_p2p = 0.0_f64;
     let mut late_sum_p1s = 0.0_f64;
     let mut late_cnt = 0usize;
     let mut box_revival_peak = 0.0_f64;
+    let mut unphased_tree_late_peak = 0.0_f64;
+    let mut phased_box_revival_peak = 0.0_f64;
 
     for s in 1..=n_steps {
         let t = (s as f64) * dt;
@@ -1879,11 +1894,26 @@ fn run_part4_microscopic_radiative_capture(part2: &Part2Result) -> Part4Result {
         box_im = bi;
         let p2p_box = box_re[0] * box_re[0] + box_im[0] * box_im[0];
 
+        let (ur, ui) =
+            step_sparse_chebyshev(&h_unphased_tree, &unphased_tree_re, &unphased_tree_im, dt);
+        unphased_tree_re = ur;
+        unphased_tree_im = ui;
+        let p2p_unphased_tree =
+            unphased_tree_re[0] * unphased_tree_re[0] + unphased_tree_im[0] * unphased_tree_im[0];
+
+        let (pr, pi) = step_sparse_chebyshev(&h_phased_box, &phased_box_re, &phased_box_im, dt);
+        phased_box_re = pr;
+        phased_box_im = pi;
+        let p2p_phased_box =
+            phased_box_re[0] * phased_box_re[0] + phased_box_im[0] * phased_box_im[0];
+
         if t >= 2.0 * t_wall {
             late_peak_p2p = late_peak_p2p.max(p2p_tree);
             late_sum_p1s += 1.0 - p2p_tree;
             late_cnt += 1;
             box_revival_peak = box_revival_peak.max(p2p_box);
+            unphased_tree_late_peak = unphased_tree_late_peak.max(p2p_unphased_tree);
+            phased_box_revival_peak = phased_box_revival_peak.max(p2p_phased_box);
         }
     }
     let tree_final_p2p = tree_re[0] * tree_re[0] + tree_im[0] * tree_im[0];
@@ -1936,6 +1966,9 @@ fn run_part4_microscopic_radiative_capture(part2: &Part2Result) -> Part4Result {
         tree_late_peak_p2p: late_peak_p2p,
         box_revival_peak_p2p: box_revival_peak,
         revival_suppression_ratio: box_revival_peak / late_peak_p2p,
+        unphased_tree_late_peak_p2p: unphased_tree_late_peak,
+        phased_box_revival_peak_p2p: phased_box_revival_peak,
+        fair_phased_revival_suppression_ratio: phased_box_revival_peak / late_peak_p2p,
         unitarity_err,
         max_norm_drift,
         max_energy_drift,
@@ -1951,15 +1984,18 @@ fn run_part4_microscopic_radiative_capture(part2: &Part2Result) -> Part4Result {
 // =================================================================================================
 
 /// Compute exact 12-edge electric fluxes and 9-vertex matter charges on the 2x2 4-plaquette
-/// open-boundary lattice for basis state (matter_sector in 0..9, m in Z_3^4).
+/// open-boundary lattice for the 729 = 81 x 9 Hilbert-space decomposition:
+///   - Exact unconstrained 3^4 = 81-state 4-plaquette pure-gauge loop space (m in Z_3^4),
+///   - Tensored with the 9-sector vacuum plus single outer-boundary dipole matter space
+///     (excluding multi-pair and interior-edge dipoles).
 /// Vertices: v = 3*y + x for x,y in 0..3.
 /// Horizontal edges (0..6): (x,y)->(x+1,y) indexed by 2*y + x for x in 0..2, y in 0..3.
 /// Vertical edges (6..12): (x,y)->(x,y+1) indexed by 6 + 3*y + x for x in 0..3, y in 0..2.
 /// Plaquettes: p0=(0,0), p1=(1,0), p2=(0,1), p3=(1,1) oriented counterclockwise.
-/// Matter sector:
+/// Matter sector (9 sectors = 1 vacuum + 8 single outer-boundary dipoles):
 ///   0: vacuum (0 pairs)
-///   1..=4: M_p (counterclockwise dipole on boundary edge of plaquette p = sec-1)
-///   5..=8: Mbar_p (clockwise dipole on boundary edge of plaquette p = sec-5)
+///   1..=4: M_p (counterclockwise single dipole on outer boundary edge of plaquette p = sec-1)
+///   5..=8: Mbar_p (clockwise single dipole on outer boundary edge of plaquette p = sec-5)
 fn ks2x2_edges_and_charges(sec: usize, m: [i32; 4]) -> ([i32; 12], [i32; 9]) {
     let mut e = [0i32; 12];
     // Horizontal edges:
@@ -2665,6 +2701,9 @@ fn serialize_results(
     s.push_str(&format!("    \"tree_late_peak_p2p\": {},\n", fmt_f64(p4.tree_late_peak_p2p)));
     s.push_str(&format!("    \"box_revival_peak_p2p\": {},\n", fmt_f64(p4.box_revival_peak_p2p)));
     s.push_str(&format!("    \"revival_suppression_ratio\": {},\n", fmt_f64(p4.revival_suppression_ratio)));
+    s.push_str(&format!("    \"unphased_tree_late_peak_p2p\": {},\n", fmt_f64(p4.unphased_tree_late_peak_p2p)));
+    s.push_str(&format!("    \"phased_box_revival_peak_p2p\": {},\n", fmt_f64(p4.phased_box_revival_peak_p2p)));
+    s.push_str(&format!("    \"fair_phased_revival_suppression_ratio\": {},\n", fmt_f64(p4.fair_phased_revival_suppression_ratio)));
     s.push_str(&format!("    \"unitarity_err\": {},\n", fmt_f64(p4.unitarity_err)));
     s.push_str(&format!("    \"max_norm_drift\": {},\n", fmt_f64(p4.max_norm_drift)));
     s.push_str(&format!("    \"max_energy_drift\": {},\n", fmt_f64(p4.max_energy_drift)));
@@ -2809,6 +2848,8 @@ mod tests {
     #[test]
     fn test_part3_two_composite_pauli_molecular_splitting() {
         let p3 = run_part3_two_composite_pauli_molecule(true);
+        assert_eq!(p3.curve[0].r, 0);
+        assert!(p3.curve[0].e_singlet > p3.e_singlet_eq);
         assert!(p3.r_eq >= 1 && p3.r_eq < 5);
         assert!(p3.e_singlet_eq < p3.e_triplet_eq);
         assert!(p3.dissociation_energy > 0.3);
@@ -2826,6 +2867,9 @@ mod tests {
         assert_eq!(p4.box_bath_sites, 6);
         assert!(p4.tree_late_mean_p1s > 0.95);
         assert!(p4.revival_suppression_ratio > 10.0);
+        assert!((p4.unphased_tree_late_peak_p2p - p4.box_revival_peak_p2p).abs() < 1e-12);
+        assert!(p4.phased_box_revival_peak_p2p > 0.75);
+        assert!(p4.fair_phased_revival_suppression_ratio > 10.0);
         assert!(p4.unitarity_err < 1e-14);
         assert!(p4.max_norm_drift < 1e-13);
         assert!(p4.max_energy_drift < 1e-12);

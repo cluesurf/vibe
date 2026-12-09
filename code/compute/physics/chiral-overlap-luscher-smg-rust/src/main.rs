@@ -930,8 +930,10 @@ struct OverlapAuditRow {
     modified_chiral_err: f64,
     index_trace_val: f64,
     index_integer: i32,
+    zero_mode_count: usize,
     zero_mode_n_plus: i32,
     zero_mode_n_minus: i32,
+    zero_mode_chirality_max_err: f64,
     zero_mode_max_norm: f64,
     first_nonzero_sv: f64,
 }
@@ -1062,32 +1064,74 @@ fn evaluate_overlap_operator(
     let index_trace_val = 0.5 * tr_gh_minus_g5;
     let index_integer = index_trace_val.round() as i32;
 
-    // Direct zero-mode chiral count via D_ov^dag D_ov eigenvalues
+    // Direct zero-mode chiral count via D_ov^dag D_ov kernel V_0 and exact diagonalization of
+    // the Hermitian projected chirality matrix V_0^dag gamma_5 V_0. Because [D_ov^dag D_ov, gamma_5] = 0,
+    // gamma_5 preserves ker(D_ov^dag D_ov), so every eigenvalue is +-1 even for degenerate kernels.
     let dov_dag = cmat_dag(&d_ov, n);
     let h_sq = cmat_mul(&dov_dag, &d_ov, n);
     let (sq_eigs, sq_vecs) = hermitian_jacobi(&h_sq, n);
-    let mut n_plus = 0_i32;
-    let mut n_minus = 0_i32;
+    let mut zero_mode_cols: Vec<usize> = Vec::new();
     let mut zero_mode_max_norm = 0.0_f64;
     let mut first_nonzero_sv = f64::INFINITY;
     for k in 0..n {
         let sv = sq_eigs[k].max(0.0).sqrt();
         if sv < 1e-7 {
             zero_mode_max_norm = zero_mode_max_norm.max(sv);
-            let vk = &sq_vecs[k * n..(k + 1) * n];
-            let mut chir = 0.0_f64;
-            for i in 0..n {
-                chir += g5_at(i) * vk[i].norm_sq();
-            }
-            if chir > 0.5 {
-                n_plus += 1;
-            } else if chir < -0.5 {
-                n_minus += 1;
-            }
+            zero_mode_cols.push(k);
         } else if sv < first_nonzero_sv {
             first_nonzero_sv = sv;
         }
     }
+    let zero_mode_count = zero_mode_cols.len();
+    let mut n_plus = 0_i32;
+    let mut n_minus = 0_i32;
+    let mut zero_mode_chirality_max_err = 0.0_f64;
+    if zero_mode_count > 0 {
+        let m0 = zero_mode_count;
+        let mut g5_sub = vec![C64::ZERO; m0 * m0];
+        for a in 0..m0 {
+            let va = &sq_vecs[zero_mode_cols[a] * n..(zero_mode_cols[a] + 1) * n];
+            for b in a..m0 {
+                let vb = &sq_vecs[zero_mode_cols[b] * n..(zero_mode_cols[b] + 1) * n];
+                let mut sum = C64::ZERO;
+                for i in 0..n {
+                    sum = sum.add(va[i].conj().mul(vb[i]).scale(g5_at(i)));
+                }
+                if a == b {
+                    g5_sub[a * m0 + a] = C64::new(sum.re, 0.0);
+                } else {
+                    g5_sub[a * m0 + b] = sum;
+                    g5_sub[b * m0 + a] = sum.conj();
+                }
+            }
+        }
+        let (chir_eigs, _) = hermitian_jacobi(&g5_sub, m0);
+        for &ce in &chir_eigs {
+            let err = (ce - 1.0).abs().min((ce + 1.0).abs());
+            zero_mode_chirality_max_err = zero_mode_chirality_max_err.max(err);
+            assert!(
+                err < 1e-10,
+                "{}: zero-mode chirality eigenvalue {} deviates from +-1 by {:.3e}",
+                label,
+                ce,
+                err
+            );
+            if ce > 0.0 {
+                n_plus += 1;
+            } else {
+                n_minus += 1;
+            }
+        }
+    }
+    assert_eq!(
+        (n_plus + n_minus) as usize,
+        zero_mode_count,
+        "{}: zero-mode chirality count mismatch ({} + {} != {})",
+        label,
+        n_plus,
+        n_minus,
+        zero_mode_count
+    );
 
     OverlapAuditRow {
         label: label.to_string(),
@@ -1105,8 +1149,10 @@ fn evaluate_overlap_operator(
         modified_chiral_err,
         index_trace_val,
         index_integer,
+        zero_mode_count,
         zero_mode_n_plus: n_plus,
         zero_mode_n_minus: n_minus,
+        zero_mode_chirality_max_err,
         zero_mode_max_norm,
         first_nonzero_sv,
     }
@@ -2814,15 +2860,15 @@ fn mean_and_tau_err(series: &[f64]) -> (f64, f64, f64) {
     (mean, err, tau)
 }
 
+/// Single-step log-ratio effective mass `m_eff = max(0, ln(|C(0)| / |C(1)|))`.
+/// On `L_t = 4` (`4 x 4`) this extracts the `dt = 0 -> 1` decay rate directly; on `L_t = 2`
+/// (`2 x 2 x 2`) the forward (`dt = 1`) and backward (`dt = L_t - 1 = 1`) images coincide, so
+/// `ln(|C(0)| / |C(1)|)` provides a conservative lower bound on the gap (underestimating large
+/// masses by `ln 2`).
 fn eff_mass_from_correlator(c: &[f64]) -> f64 {
     let c0 = c[0].abs().max(1e-18);
     let c1 = c[1].abs().max(1e-18);
-    if c.len() >= 4 && c[2].abs() > 1e-16 && c[1].abs() > c[2].abs() {
-        // cosh effective mass or direct log ratio C(0)/C(1) when L_t = 4 has antiperiodic midpoint node
-        (c0 / c1).ln().max(0.0)
-    } else {
-        (c0 / c1).ln().max(0.0)
-    }
+    (c0 / c1).ln().max(0.0)
 }
 
 #[derive(Clone, Debug)]
@@ -3292,7 +3338,7 @@ fn fmt_f64(v: f64) -> String {
 
 fn overlap_row_json(r: &OverlapAuditRow) -> String {
     format!(
-        "{{\"label\":\"{}\",\"group\":\"{}\",\"dims\":[{},{},{},{}],\"nSites\":{},\"matrixDim\":{},\"expectedQTop\":{},\"hwHermiticityErr\":{},\"minAbsHwEig\":{},\"signSqErr\":{},\"g5HermiticityErr\":{},\"gwRelationErr\":{},\"gammaHat5SqErr\":{},\"modifiedChiralErr\":{},\"indexTraceVal\":{},\"indexInteger\":{},\"zeroModeNPlus\":{},\"zeroModeNMinus\":{},\"zeroModeMaxNorm\":{},\"firstNonzeroSv\":{}}}",
+        "{{\"label\":\"{}\",\"group\":\"{}\",\"dims\":[{},{},{},{}],\"nSites\":{},\"matrixDim\":{},\"expectedQTop\":{},\"hwHermiticityErr\":{},\"minAbsHwEig\":{},\"signSqErr\":{},\"g5HermiticityErr\":{},\"gwRelationErr\":{},\"gammaHat5SqErr\":{},\"modifiedChiralErr\":{},\"indexTraceVal\":{},\"indexInteger\":{},\"zeroModeCount\":{},\"zeroModeNPlus\":{},\"zeroModeNMinus\":{},\"zeroModeChiralityMaxErr\":{},\"zeroModeMaxNorm\":{},\"firstNonzeroSv\":{}}}",
         r.label,
         r.group,
         r.dims[0], r.dims[1], r.dims[2], r.dims[3],
@@ -3308,8 +3354,10 @@ fn overlap_row_json(r: &OverlapAuditRow) -> String {
         fmt_f64(r.modified_chiral_err),
         fmt_f64(r.index_trace_val),
         r.index_integer,
+        r.zero_mode_count,
         r.zero_mode_n_plus,
         r.zero_mode_n_minus,
+        fmt_f64(r.zero_mode_chirality_max_err),
         fmt_f64(r.zero_mode_max_norm),
         fmt_f64(r.first_nonzero_sv),
     )
@@ -3414,7 +3462,7 @@ fn main() {
         gs_higgs_control,
         gs_explicit_control,
     ) = thread::scope(|s| {
-        // Thread 1: Part 1 — 4D D_4 Neuberger Overlap & Atiyah-Singer Index
+        // Thread 1: Part 1: 4D D_4 Neuberger Overlap & Atiyah-Singer Index
         let h_ov = s.spawn(|| {
             let u1_specs: &[(&str, i32, i32, f64)] = &[
                 ("d4_u1_q_plus1", 1, -1, 0.0),
@@ -3451,7 +3499,7 @@ fn main() {
             out
         });
 
-        // Thread 2: Part 2 — Live Luscher Berry Curvature (2D + 4D D_4 with parallel distinct charges)
+        // Thread 2: Part 2: Live Luscher Berry Curvature (2D + 4D D_4 with parallel distinct charges)
         let h_lusch = s.spawn(|| {
             let l2d = if is_smoke { 4 } else { 6 };
             let l2_sets = vec![
@@ -3521,7 +3569,7 @@ fn main() {
             (l2_sets, l2_parity, l4_sets)
         });
 
-        // Thread 3: Part 3 — Simultaneously Dynamically Gauged SU(2) x Spin(7) Unquenched SMG HMC
+        // Thread 3: Part 3: Simultaneously Dynamically Gauged SU(2) x Spin(7) Unquenched SMG HMC
         let h_smg = s.spawn(|| {
             let (n_therm, n_meas, n_skip) = if is_smoke { (4, 12, 1) } else { (16, 64, 2) };
             let g_values: &[f64] = &[0.0, 0.5, 1.5, 2.5, 3.0];
@@ -3693,7 +3741,7 @@ mod tests {
     fn test_4d_d4_overlap_instanton_indices() {
         let g = build_dirac_gammas_4d();
         let torus = D4Torus::new([4, 2, 4, 2]);
-        for &(m01, m23) in &[(1, -1), (1, 1), (0, 0)] {
+        for &(m01, m23, exp_np, exp_nm) in &[(1, -1, 1, 0), (1, 1, 0, 1), (0, 0, 2, 2)] {
             let expected_q = -(m01 * m23);
             let links = build_u1_constant_flux_links([4, 2, 4, 2], m01, m23, 1.0, 0.0, 0.0);
             let hw = build_d4_hw_u1(&torus, &links, 1.0, 1.0, &g);
@@ -3703,6 +3751,10 @@ mod tests {
             assert!(ov.gamma_hat5_sq_err < 1e-12, "gh5^2 err {}", ov.gamma_hat5_sq_err);
             assert!(ov.modified_chiral_err < 1e-12, "mod chiral err {}", ov.modified_chiral_err);
             assert_eq!(ov.index_integer, expected_q, "index mismatch for ({m01},{m23})");
+            assert_eq!(ov.zero_mode_n_plus, exp_np, "n_+ mismatch for ({m01},{m23})");
+            assert_eq!(ov.zero_mode_n_minus, exp_nm, "n_- mismatch for ({m01},{m23})");
+            assert_eq!(ov.zero_mode_count, (exp_np + exp_nm) as usize);
+            assert!(ov.zero_mode_chirality_max_err < 1e-10);
             assert_eq!(ov.zero_mode_n_plus - ov.zero_mode_n_minus, expected_q);
         }
     }

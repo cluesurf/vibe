@@ -368,7 +368,13 @@ export function certifyCharacterExpansionKpIv(): CharacterExpansionKpResult {
   for (let k = 1; k <= 200; k++) {
     const b = k * 0.001;
     const bIv = ivRat(k, 1000);
-    if (kpOk(ivMul(ivMul(b8Su2, expAd), expM1IvNonneg(bIv)))) su2C = b;
+    const z1Su2 = ivDiv(ivMul(ivPoint(2), besselIIv(1, bIv)), bIv);
+    if (z1Su2.lo < 1.0) throw new Error(`SU(2) Z_1(beta) < 1 at beta=${b}`);
+    const wL8Su2 = ivDiv(
+      ivAdd(ivMul(b8Su2, expM1IvNonneg(bIv)), ivClampNonneg(ivSub(z1Su2, IV_ONE))),
+      z1Su2,
+    );
+    if (kpOk(ivMul(expAd, wL8Su2))) su2C = b;
     else {
       su2F = b;
       break;
@@ -381,7 +387,14 @@ export function certifyCharacterExpansionKpIv(): CharacterExpansionKpResult {
   for (let k = 1; k <= 250; k++) {
     const b = k * 0.001;
     const bIv = ivRat(k, 1000);
-    if (kpOk(ivMul(ivMul(b8Su3, expAd), expM1IvNonneg(bIv)))) su3C = b;
+    const xIv = ivDiv(bIv, ivPoint(3));
+    const z1Su3 = su3BarsGreenCoeffIv(0, 0, xIv);
+    if (z1Su3.lo < 1.0) throw new Error(`SU(3) Z_1(beta) < 1 at beta=${b}`);
+    const wL8Su3 = ivDiv(
+      ivAdd(ivMul(b8Su3, expM1IvNonneg(bIv)), ivClampNonneg(ivSub(z1Su3, IV_ONE))),
+      z1Su3,
+    );
+    if (kpOk(ivMul(expAd, wL8Su3))) su3C = b;
     else {
       su3F = b;
       break;
@@ -447,9 +460,11 @@ export function certifyS3K3SharpSupIv(rMax: number, nSub: number): S3K3SharpSupR
     }
     const ratio = ivDiv(qIv, ivPoint((maxM + 1) * (maxM + 2)));
     const tailFac = ivDiv(ratio, ivSub(IV_ONE, ratio));
+    const ratioDa = ivDiv(qIv, ivPoint(maxM * (maxM + 3)));
+    const tailFacDa = ivDiv(ratioDa, ivSub(IV_ONE, ratioDa));
     const f1aFull = ivNew(f1a.lo, ivAdd(f1a, ivMul(lastF1, tailFac)).hi);
     const f2aFull = ivNew(f2a.lo, ivAdd(f2a, ivMul(lastF2, tailFac)).hi);
-    const daFull = ivNew(da.lo, ivAdd(da, ivMul(lastDa, tailFac)).hi);
+    const daFull = ivNew(da.lo, ivAdd(da, ivMul(lastDa, tailFacDa)).hi);
     const f1 = ivAdd(IV_ONE, ivMul(xIv, f1aFull));
     const f2 = ivAdd(IV_ONE, ivMul(xIv, f2aFull));
     const dVal = ivAdd(ivRat(1, 24), ivMul(xIv, daFull));
@@ -1010,11 +1025,54 @@ export function auditTightChordalBchSamples(n: number): TightBchSampleResult[] {
 
 export interface Torus4BalabanSpectrum {
   readonly lam0Phys: number;
+  readonly lam0PhysCertLo: number;
+  readonly lam0PhysIvCholeskyPassed: number;
+  readonly lam0PhysMinIvPivotLo: number;
+  readonly lam0PhysIvCertified: boolean;
   readonly lam0Opt: number;
   readonly lam1Phys: number;
   readonly lam1Opt: number;
   readonly lam2Opt: number;
+  readonly step2NAcousticModes: number;
+  readonly step2NOpticalModes: number;
   readonly maxAliasingErr: number;
+}
+
+function herm12CholeskyPdIv(mre: readonly Iv[], mim: readonly Iv[]): number | null {
+  const lre: Iv[] = new Array(144).fill(IV_ZERO);
+  const lim: Iv[] = new Array(144).fill(IV_ZERO);
+  let minPivLo = Infinity;
+  for (let i = 0; i < 12; i++) {
+    for (let j = 0; j <= i; j++) {
+      if (i === j) {
+        let sr = mre[i * 12 + i]!;
+        for (let k = 0; k < i; k++) {
+          const r1 = lre[i * 12 + k]!;
+          const i1 = lim[i * 12 + k]!;
+          sr = ivSub(sr, ivAdd(ivSq(r1), ivSq(i1)));
+        }
+        if (!(sr.lo > 0) || !Number.isFinite(sr.hi)) return null;
+        if (sr.lo < minPivLo) minPivLo = sr.lo;
+        lre[i * 12 + i] = ivSqrt(sr);
+        lim[i * 12 + i] = IV_ZERO;
+      } else {
+        let sr = mre[i * 12 + j]!;
+        let si = mim[i * 12 + j]!;
+        for (let k = 0; k < j; k++) {
+          const r1 = lre[i * 12 + k]!;
+          const i1 = lim[i * 12 + k]!;
+          const r2 = lre[j * 12 + k]!;
+          const i2 = ivNeg(lim[j * 12 + k]!);
+          sr = ivSub(sr, ivSub(ivMul(r1, r2), ivMul(i1, i2)));
+          si = ivSub(si, ivAdd(ivMul(r1, i2), ivMul(i1, r2)));
+        }
+        const diagJ = lre[j * 12 + j]!;
+        lre[i * 12 + j] = ivDiv(sr, diagJ);
+        lim[i * 12 + j] = ivDiv(si, diagJ);
+      }
+    }
+  }
+  return minPivLo;
 }
 
 export function buildTorus4TwoStepBalabanEigs(): Torus4BalabanSpectrum {
@@ -1084,6 +1142,18 @@ export function buildTorus4TwoStepBalabanEigs(): Torus4BalabanSpectrum {
       }
     }
   }
+  const mod4 = (d: number): number => ((d % 4) + 4) % 4;
+  const cosQuarterExact = (d: number): number => {
+    const r = mod4(d);
+    return r === 0 ? 1 : r === 2 ? -1 : 0;
+  };
+  const expIQuarterExact = (d: number): readonly [number, number] => {
+    const r = mod4(d);
+    if (r === 0) return [1, 0];
+    if (r === 1) return [0, 1];
+    if (r === 2) return [-1, 0];
+    return [0, -1];
+  };
   const phaseRad = (k: V4, v: V4): number => {
     const nv = d4Prim(v);
     return 0.5 * Math.PI * (k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3]);
@@ -1094,6 +1164,19 @@ export function buildTorus4TwoStepBalabanEigs(): Torus4BalabanSpectrum {
     let s2 = 0;
     for (const v of shell2) s2 += Math.cos(phaseRad(k, v));
     return (1 + 0.5 * s1 + 0.125 * s2) / 16;
+  };
+  const q0AtIv = (k: V4): Iv => {
+    let s1Int = 0;
+    for (const r of roots24) {
+      const nv = d4Prim(r);
+      s1Int += cosQuarterExact(k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3]);
+    }
+    let s2Int = 0;
+    for (const v of shell2) {
+      const nv = d4Prim(v);
+      s2Int += cosQuarterExact(k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3]);
+    }
+    return ivScalePow2(ivPoint(8 + 4 * s1Int + s2Int), 1 / 128);
   };
   const qLinkAt = (k: V4): C64[] => {
     const q0 = q0At(k);
@@ -1199,25 +1282,111 @@ export function buildTorus4TwoStepBalabanEigs(): Torus4BalabanSpectrum {
   for (let s = 1; s < 16; s++) {
     const ks: V4 = [(s & 1) * 2, ((s >> 1) & 1) * 2, ((s >> 2) & 1) * 2, ((s >> 3) & 1) * 2];
     maxAliasingErr = Math.max(maxAliasingErr, Math.abs(q0At(ks)));
+    const qIv = q0AtIv(ks);
+    if (qIv.lo !== 0 || qIv.hi !== 0) throw new Error(`Nonzero coset aliasing at s=${s}`);
   }
+  const q0ZeroIv = q0AtIv([0, 0, 0, 0]);
+  if (q0ZeroIv.lo !== 1 || q0ZeroIv.hi !== 1) throw new Error('q0(0) != 1 in exact Iv');
+
   const h0Zero = h0At([0, 0, 0, 0]);
   const lam0Opt = herm12Eigs(h0Zero)[4]!;
+
+  // Pure outward-rounded Iv Hermitian Cholesky certification across all 255 nonzero k in (Z/4Z)^4
+  const lam0CertVal = 1.527864;
+  const lam0CertIv = ivRat(1_527_864, 1_000_000);
   let lam0Phys = Infinity;
+  let lam0PhysIvCholeskyPassed = 0;
+  let lam0PhysMinIvPivotLo = Infinity;
+  let lam0PhysIvCertified = true;
+
   for (let k0 = 0; k0 < 4; k0++) {
     for (let k1 = 0; k1 < 4; k1++) {
       for (let k2 = 0; k2 < 4; k2++) {
         for (let k3 = 0; k3 < 4; k3++) {
           if (k0 === 0 && k1 === 0 && k2 === 0 && k3 === 0) continue;
-          const e = herm12Eigs(h0At([k0, k1, k2, k3]));
+          const kv: V4 = [k0, k1, k2, k3];
+          const e = herm12Eigs(h0At(kv));
           if (e[1]! < lam0Phys) lam0Phys = e[1]!;
+
+          const d0Re = new Int32Array(12);
+          const d0Im = new Int32Array(12);
+          let d0N2 = 0;
+          for (let a = 0; a < 12; a++) {
+            const nv = d4Prim(pos12[a]!);
+            const [er, ei] = expIQuarterExact(k0 * nv[0] + k1 * nv[1] + k2 * nv[2] + k3 * nv[3]);
+            d0Re[a] = er - 1;
+            d0Im[a] = ei;
+            d0N2 += d0Re[a]! * d0Re[a]! + d0Im[a]! * d0Im[a]!;
+          }
+          const hReInt = new Int32Array(144);
+          const hImInt = new Int32Array(144);
+          for (const [a, b, c, sgn] of tris32) {
+            const rr = new Int32Array(12);
+            const ri = new Int32Array(12);
+            rr[a] = 1;
+            rr[b] = -1;
+            const nv = d4Prim(pos12[sgn === 1 ? a : b]!);
+            const [er, ei] = expIQuarterExact(k0 * nv[0] + k1 * nv[1] + k2 * nv[2] + k3 * nv[3]);
+            rr[c] = sgn === 1 ? er : -er;
+            ri[c] = sgn === 1 ? ei : -ei;
+            for (let i = 0; i < 12; i++) {
+              if (rr[i] === 0 && ri[i] === 0) continue;
+              for (let j = 0; j < 12; j++) {
+                if (rr[j] === 0 && ri[j] === 0) continue;
+                hReInt[i * 12 + j] = hReInt[i * 12 + j]! + rr[i]! * rr[j]! + ri[i]! * ri[j]!;
+                hImInt[i * 12 + j] = hImInt[i * 12 + j]! + rr[i]! * ri[j]! - ri[i]! * rr[j]!;
+              }
+            }
+          }
+          for (let i = 0; i < 12; i++) {
+            let zr = 0;
+            let zi = 0;
+            for (let j = 0; j < 12; j++) {
+              zr += hReInt[i * 12 + j]! * d0Re[j]! - hImInt[i * 12 + j]! * d0Im[j]!;
+              zi += hReInt[i * 12 + j]! * d0Im[j]! + hImInt[i * 12 + j]! * d0Re[j]!;
+            }
+            if (zr !== 0 || zi !== 0) {
+              throw new Error(`Exact integer H_0(k) d_0(k) != 0 at k=${kv.join(',')}`);
+            }
+          }
+
+          const invD0N2 = ivDiv(ivPoint(2), ivPoint(d0N2));
+          const mre: Iv[] = new Array(144).fill(IV_ZERO);
+          const mim: Iv[] = new Array(144).fill(IV_ZERO);
+          for (let i = 0; i < 12; i++) {
+            for (let j = 0; j <= i; j++) {
+              const pgReInt = d0Re[i]! * d0Re[j]! + d0Im[i]! * d0Im[j]!;
+              const pgImInt = d0Im[i]! * d0Re[j]! - d0Re[i]! * d0Im[j]!;
+              let reIv = ivAdd(ivPoint(hReInt[i * 12 + j]!), ivMul(ivPoint(pgReInt), invD0N2));
+              const imIv = ivAdd(ivPoint(hImInt[i * 12 + j]!), ivMul(ivPoint(pgImInt), invD0N2));
+              if (i === j) reIv = ivSub(reIv, lam0CertIv);
+              mre[i * 12 + j] = reIv;
+              mim[i * 12 + j] = i === j ? IV_ZERO : imIv;
+            }
+          }
+          const pivLo = herm12CholeskyPdIv(mre, mim);
+          if (pivLo !== null) {
+            lam0PhysIvCholeskyPassed++;
+            if (pivLo < lam0PhysMinIvPivotLo) lam0PhysMinIvPivotLo = pivLo;
+          } else {
+            lam0PhysIvCertified = false;
+          }
         }
       }
     }
   }
+
   let lam1Phys = Infinity;
   const gamma1 = 8;
-  for (let cIdx = 1; cIdx < 16; cIdx++) {
+  const gamma2 = 8;
+  const heff1ByCoarse: C64[][] = [];
+  for (let cIdx = 0; cIdx < 16; cIdx++) {
     const bk: V4 = [cIdx & 1, (cIdx >> 1) & 1, (cIdx >> 2) & 1, (cIdx >> 3) & 1];
+    if (cIdx === 0) {
+      const factor = gamma1 / (lam0Opt + gamma1);
+      heff1ByCoarse.push(h0Zero.map((z) => cScale(z, factor)));
+      continue;
+    }
     const d0C = d0At([(2 * bk[0]) % 4, (2 * bk[1]) % 4, (2 * bk[2]) % 4, (2 * bk[3]) % 4]);
     const d0Cn2 = d0C.reduce((acc, z) => acc + cNormSq(z), 0);
     const sMat: C64[] = new Array(144).fill(C_ZERO);
@@ -1270,10 +1439,72 @@ export function buildTorus4TwoStepBalabanEigs(): Torus4BalabanSpectrum {
     }
     const eigs = herm12Eigs(hEff);
     if (eigs[1]! < lam1Phys) lam1Phys = eigs[1]!;
+    heff1ByCoarse.push(hEff);
   }
-  const lam1Opt = (gamma1 * lam0Opt) / (lam0Opt + gamma1);
-  const lam2Opt = 1 / (1 / 12 + 1 / 8 + 1 / 8);
-  return { lam0Phys, lam0Opt, lam1Phys, lam1Opt, lam2Opt, maxAliasingErr };
+  const lam1Opt = herm12Eigs(heff1ByCoarse[0]!)[4]!;
+
+  // Step 2 (2^4 -> 1^4, gamma_2 = 8) genuine Schur complement matrix computation
+  const s2Mat: C64[] = new Array(144).fill(C_ZERO);
+  for (let i = 0; i < 12; i++) s2Mat[i * 12 + i] = { re: 1 / gamma2, im: 0 };
+  for (let cIdx = 0; cIdx < 16; cIdx++) {
+    const bk2x: V4 = [(cIdx & 1) * 2, ((cIdx >> 1) & 1) * 2, ((cIdx >> 2) & 1) * 2, ((cIdx >> 3) & 1) * 2];
+    const q2K = qLinkAt(bk2x);
+    if (cIdx === 0) {
+      const invSq = 1 / (lam1Opt * lam1Opt);
+      const h1Zero = heff1ByCoarse[0]!;
+      for (let i = 0; i < 12; i++) {
+        for (let j = 0; j < 12; j++) {
+          const pinvIj = cScale(h1Zero[i * 12 + j]!, invSq);
+          s2Mat[i * 12 + j] = cAdd(s2Mat[i * 12 + j]!, cMul(cMul(q2K[i]!, pinvIj), cConj(q2K[j]!)));
+        }
+      }
+    } else {
+      const q2NormSq = q2K.reduce((acc, z) => acc + cNormSq(z), 0);
+      if (q2NormSq >= 1e-24) {
+        throw new Error(`Step 2 aliasing failed on coset cIdx=${cIdx}: ||q2||^2=${q2NormSq}`);
+      }
+    }
+  }
+  const pOpt: C64[] = new Array(144).fill(C_ZERO);
+  const pAco: C64[] = new Array(144).fill(C_ZERO);
+  for (let i = 0; i < 12; i++) {
+    for (let j = 0; j < 12; j++) {
+      const rr = dot4(pos12[i]!, pos12[j]!) / 6;
+      pAco[i * 12 + j] = { re: rr, im: 0 };
+      pOpt[i * 12 + j] = { re: (i === j ? 1 : 0) - rr, im: 0 };
+    }
+  }
+  const s2Reg = matMulC(12, matMulC(12, pOpt, s2Mat), pOpt);
+  for (let i = 0; i < 12; i++) {
+    for (let j = 0; j < 12; j++) {
+      s2Reg[i * 12 + j] = cAdd(s2Reg[i * 12 + j]!, pAco[i * 12 + j]!);
+    }
+  }
+  const heff2 = invertHerm12Pd(s2Reg);
+  for (let i = 0; i < 12; i++) {
+    for (let j = 0; j < 12; j++) {
+      heff2[i * 12 + j] = cSub(heff2[i * 12 + j]!, pAco[i * 12 + j]!);
+    }
+  }
+  const eigs2 = herm12Eigs(heff2);
+  const step2NAcousticModes = eigs2.filter((e) => Math.abs(e) < 1e-10).length;
+  const lam2Opt = eigs2[4]!;
+  const step2NOpticalModes = eigs2.filter((e) => Math.abs(e - lam2Opt) < 1e-10 && e > 1.0).length;
+
+  return {
+    lam0Phys,
+    lam0PhysCertLo: lam0CertVal,
+    lam0PhysIvCholeskyPassed,
+    lam0PhysMinIvPivotLo,
+    lam0PhysIvCertified,
+    lam0Opt,
+    lam1Phys,
+    lam1Opt,
+    lam2Opt,
+    step2NAcousticModes,
+    step2NOpticalModes,
+    maxAliasingErr,
+  };
 }
 
 export interface TightBalabanPointResult {
@@ -1422,43 +1653,42 @@ export function checkSinglePlaquetteDetailedBalance(beta: number): {
   readonly diff: number;
 } {
   const rng = new SplitMix64(0xcafebabe12345678n);
+  // Start from fixed cold state u = (1, 0, 0, 0) and evolve the single persistent quaternion
+  // strictly via the symmetrized Metropolis kernel q(M) = q(M^dag) across burn-in + measurement.
+  let u0 = 1.0;
+  let u1 = 0.0;
+  let u2 = 0.0;
+  let u3 = 0.0;
   let acc = 0;
-  const nSamples = 8_000;
-  for (let step = 0; step < nSamples + 400; step++) {
-    // Exact Kennedy-Pendleton draw + symmetrized Metropolis step q(M) = q(M^dag)
-    let x0 = 0;
-    for (;;) {
-      const r1 = rng.uniformOpen();
-      const r2 = rng.uniformOpen();
-      const r3 = rng.uniformOpen();
-      const c = Math.cos(2 * Math.PI * r2);
-      const lamSq = -(Math.log(r1) + c * c * Math.log(r3)) / (2 * beta);
-      if (lamSq > 1) continue;
-      const r4 = rng.uniformOpen();
-      if (r4 * r4 <= 1 - lamSq) {
-        x0 = 1 - 2 * lamSq;
-        break;
-      }
-    }
-    const r = Math.sqrt(Math.max(0, 1 - x0 * x0));
-    const cosTh = 2 * rng.uniformOpen() - 1;
-    const sinTh = Math.sqrt(Math.max(0, 1 - cosTh * cosTh));
-    const phi = 2 * Math.PI * rng.uniformOpen();
-    let u0 = x0;
-    const u1 = r * sinTh * Math.cos(phi);
-    const u2 = r * sinTh * Math.sin(phi);
-    const u3 = r * cosTh;
-    // Symmetrized proposal M with q(M) = q(M^dag)
-    const eps = 0.35;
+  const nBurn = 1_000;
+  const nSamples = 25_000;
+  const eps = 0.45;
+  for (let step = 0; step < nBurn + nSamples; step++) {
     const mx = eps * (2 * rng.uniformOpen() - 1);
     const my = eps * (2 * rng.uniformOpen() - 1);
     const mz = eps * (2 * rng.uniformOpen() - 1);
     const mn = Math.sqrt(1 + mx * mx + my * my + mz * mz);
     const m0 = 1 / mn;
-    const cand0 = m0 * u0 - (mx / mn) * u1 - (my / mn) * u2 - (mz / mn) * u3;
-    const ds = beta * (cand0 - u0);
-    if (ds >= 0 || rng.uniformOpen() < Math.exp(ds)) u0 = cand0;
-    if (step >= 400) acc += u0;
+    const m1 = mx / mn;
+    const m2 = my / mn;
+    const m3 = mz / mn;
+    let c0 = m0 * u0 - m1 * u1 - m2 * u2 - m3 * u3;
+    let c1 = m0 * u1 + m1 * u0 + m2 * u3 - m3 * u2;
+    let c2 = m0 * u2 - m1 * u3 + m2 * u0 + m3 * u1;
+    let c3 = m0 * u3 + m1 * u2 - m2 * u1 + m3 * u0;
+    const cn = Math.sqrt(c0 * c0 + c1 * c1 + c2 * c2 + c3 * c3);
+    c0 /= cn;
+    c1 /= cn;
+    c2 /= cn;
+    c3 /= cn;
+    const ds = beta * (c0 - u0);
+    if (ds >= 0 || rng.uniformOpen() < Math.exp(ds)) {
+      u0 = c0;
+      u1 = c1;
+      u2 = c2;
+      u3 = c3;
+    }
+    if (step >= nBurn) acc += u0;
   }
   const mcMean = acc / nSamples;
   const exactIv = besselRatioIv(2, ivPoint(beta));

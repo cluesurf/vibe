@@ -796,8 +796,10 @@ fn wilcoxon_signed_rank(diffs: &[f64]) -> WilcoxonResult {
 #[derive(Clone, Debug)]
 struct PageLResult {
     n_subjects: usize,
+    n_tied_subjects: usize,
     l_stat: f64,
     null_mean: f64,
+    null_var: f64,
     null_std: f64,
     z_score: f64,
     p_exact_greater: f64,
@@ -807,9 +809,20 @@ struct PageLResult {
 
 fn page_l_k3(rows: &[[f64; 3]]) -> PageLResult {
     let n = rows.len();
-    let mut l_stat = 0.0;
+    let max_sum_2 = 28 * n;
+    let mut dp = vec![0.0f64; max_sum_2 + 1];
+    dp[0] = 1.0;
+
+    let mut obs_sum_2: usize = 0;
+    let mut n_tied_subjects: usize = 0;
+    let mut null_var: f64 = 0.0;
+
+    let untied_steps: [(usize, f64); 4] = [(20, 1.0), (22, 2.0), (26, 2.0), (28, 1.0)];
+    let tie2_steps: [(usize, f64); 3] = [(21, 1.0), (24, 1.0), (27, 1.0)];
+    let tie3_steps: [(usize, f64); 1] = [(24, 1.0)];
+
     for row in rows {
-        let mut ranks = [0.0; 3];
+        let mut r2 = [0usize; 3];
         for j in 0..3 {
             let mut less = 0usize;
             let mut eq = 0usize;
@@ -820,45 +833,56 @@ fn page_l_k3(rows: &[[f64; 3]]) -> PageLResult {
                     eq += 1;
                 }
             }
-            ranks[j] = less as f64 + 0.5 * (eq + 1) as f64;
+            r2[j] = 2 * less + eq + 1;
         }
-        l_stat += 1.0 * ranks[0] + 2.0 * ranks[1] + 3.0 * ranks[2];
+        debug_assert_eq!(r2[0] + r2[1] + r2[2], 12);
+        obs_sum_2 += r2[0] + 2 * r2[1] + 3 * r2[2];
+
+        let steps: &[(usize, f64)] = if r2[0] == r2[1] && r2[1] == r2[2] {
+            n_tied_subjects += 1;
+            &tie3_steps
+        } else if r2[0] == r2[1] || r2[1] == r2[2] || r2[0] == r2[2] {
+            n_tied_subjects += 1;
+            null_var += 1.5;
+            &tie2_steps
+        } else {
+            null_var += 2.0;
+            &untied_steps
+        };
+
+        let mut next = vec![0.0f64; max_sum_2 + 1];
+        for s in 0..=max_sum_2 {
+            let cur = dp[s];
+            if cur == 0.0 {
+                continue;
+            }
+            for &(delta2, mult) in steps {
+                next[s + delta2] += cur * mult;
+            }
+        }
+        dp = next;
     }
+
     let nf = n as f64;
+    let l_stat = 0.5 * (obs_sum_2 as f64);
     let null_mean = 12.0 * nf;
-    let null_std = (2.0 * nf).sqrt();
+    let null_std = null_var.sqrt();
     let z_score = if null_std > 0.0 {
         (l_stat - null_mean) / null_std
     } else {
         0.0
     };
-    let max_sum = 14 * n;
-    let mut dp = vec![0.0f64; max_sum + 1];
-    dp[0] = 1.0;
-    let step_weights: [(usize, f64); 4] = [(10, 1.0), (11, 2.0), (13, 2.0), (14, 1.0)];
-    for _ in 0..n {
-        let mut next = vec![0.0f64; max_sum + 1];
-        for s in 0..=max_sum {
-            let cur = dp[s];
-            if cur == 0.0 {
-                continue;
-            }
-            for &(delta, mult) in &step_weights {
-                next[s + delta] += cur * mult;
-            }
-        }
-        dp = next;
-    }
+
     let total: f64 = dp.iter().sum();
-    let thr_ge = (l_stat - 1e-12).ceil().max(0.0) as usize;
-    let tail_ge: f64 = dp[thr_ge.min(max_sum + 1)..].iter().sum();
-    let thr_le = (l_stat + 1e-12).floor().max(0.0) as usize;
-    let tail_le: f64 = dp[..=thr_le.min(max_sum)].iter().sum();
+    let tail_ge: f64 = dp[obs_sum_2.min(max_sum_2 + 1)..].iter().sum();
+    let tail_le: f64 = dp[..=obs_sum_2.min(max_sum_2)].iter().sum();
     let p_norm_greater = 0.5 * erfc_approx(z_score / std::f64::consts::SQRT_2);
     PageLResult {
         n_subjects: n,
+        n_tied_subjects,
         l_stat,
         null_mean,
+        null_var,
         null_std,
         z_score,
         p_exact_greater: tail_ge / total,
@@ -888,6 +912,12 @@ fn permute_matrix(mat: &[f64], p: usize, perm: &[usize]) -> Vec<f64> {
 
 fn mean_slice(xs: &[f64]) -> f64 {
     xs.iter().sum::<f64>() / (xs.len() as f64)
+}
+
+fn std_slice(xs: &[f64]) -> f64 {
+    let m = mean_slice(xs);
+    let var = xs.iter().map(|&x| (x - m) * (x - m)).sum::<f64>() / (xs.len() as f64);
+    var.sqrt()
 }
 
 fn p95_slice(xs: &[f64]) -> f64 {
@@ -1261,8 +1291,17 @@ struct Ds4541ShuffleSummary {
     p_value_i_lr_ge: f64,
     obs_group_mean_b_int_8ch: f64,
     shuf_mean_b_int_8ch: f64,
-    obs_meanmat_12ch_b_int: f64,
-    shuf_meanmat_12ch_b_int_mean: f64,
+    obs_meanmat_i_lr: f64,
+    shuf_meanmat_i_lr_mean: f64,
+    shuf_meanmat_i_lr_std: f64,
+    obs_meanmat_core8_b_int: f64,
+    shuf_meanmat_core8_b_int_mean: f64,
+    shuf_meanmat_core8_b_int_std: f64,
+    obs_meanmat_core8_e_ext: f64,
+    shuf_meanmat_core8_e_ext_mean: f64,
+    obs_meanmat_core8_margin: f64,
+    shuf_meanmat_core8_margin_mean: f64,
+    shuf_meanmat_core8_margin_std: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -1414,10 +1453,10 @@ fn audit_ds004541_montage(
         .map(|r| r.baseline.b_int_12 - r.loc.b_int_12)
         .collect();
 
-    let scalp12: [usize; 12] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
     let left5: [usize; 5] = [0, 1, 2, 3, 4];
     let right5: [usize; 5] = [7, 8, 9, 10, 11];
     let core8: [usize; 8] = [0, 1, 2, 3, 7, 8, 9, 10];
+    let outer4: [usize; 4] = [4, 5, 6, 11];
 
     let obs_group_mean_i_lr = mean_slice(
         &rows
@@ -1431,11 +1470,17 @@ fn audit_ds004541_montage(
             .map(|m| exact_min_bipartition_mi(m, 12, &core8))
             .collect::<Vec<_>>(),
     );
-    let obs_meanmat_12ch_b_int = exact_min_bipartition_mi(&mean_mat_12, 12, &scalp12);
+    let obs_meanmat_i_lr = gaussian_mi(&mean_mat_12, 12, &left5, &right5);
+    let obs_meanmat_core8_b_int = exact_min_bipartition_mi(&mean_mat_12, 12, &core8);
+    let obs_meanmat_core8_e_ext = gaussian_mi(&mean_mat_12, 12, &core8, &outer4);
+    let obs_meanmat_core8_margin = obs_meanmat_core8_b_int - obs_meanmat_core8_e_ext;
 
     let mut shuf_lr = Vec::with_capacity(n_shuffles);
     let mut shuf_b8 = Vec::with_capacity(n_shuffles);
-    let mut shuf_mm_b = Vec::with_capacity(n_shuffles);
+    let mut shuf_mm_i_lr = Vec::with_capacity(n_shuffles);
+    let mut shuf_mm_b8 = Vec::with_capacity(n_shuffles);
+    let mut shuf_mm_e8 = Vec::with_capacity(n_shuffles);
+    let mut shuf_mm_m8 = Vec::with_capacity(n_shuffles);
 
     for s in 0..n_shuffles {
         let mut rng = DetRng::from_stream(shuffle_seed, s as u64);
@@ -1451,7 +1496,12 @@ fn audit_ds004541_montage(
         shuf_b8.push(sum_b8 / n);
         let perm_mm = fisher_yates_perm(12, &mut rng);
         let pm_mm = permute_matrix(&mean_mat_12, 12, &perm_mm);
-        shuf_mm_b.push(exact_min_bipartition_mi(&pm_mm, 12, &scalp12));
+        shuf_mm_i_lr.push(gaussian_mi(&pm_mm, 12, &left5, &right5));
+        let b8_mm = exact_min_bipartition_mi(&pm_mm, 12, &core8);
+        let e8_mm = gaussian_mi(&pm_mm, 12, &core8, &outer4);
+        shuf_mm_b8.push(b8_mm);
+        shuf_mm_e8.push(e8_mm);
+        shuf_mm_m8.push(b8_mm - e8_mm);
     }
     let ge_lr = shuf_lr
         .iter()
@@ -1500,8 +1550,17 @@ fn audit_ds004541_montage(
             p_value_i_lr_ge: (1 + ge_lr) as f64 / (n_shuffles + 1) as f64,
             obs_group_mean_b_int_8ch,
             shuf_mean_b_int_8ch: mean_slice(&shuf_b8),
-            obs_meanmat_12ch_b_int,
-            shuf_meanmat_12ch_b_int_mean: mean_slice(&shuf_mm_b),
+            obs_meanmat_i_lr,
+            shuf_meanmat_i_lr_mean: mean_slice(&shuf_mm_i_lr),
+            shuf_meanmat_i_lr_std: std_slice(&shuf_mm_i_lr),
+            obs_meanmat_core8_b_int,
+            shuf_meanmat_core8_b_int_mean: mean_slice(&shuf_mm_b8),
+            shuf_meanmat_core8_b_int_std: std_slice(&shuf_mm_b8),
+            obs_meanmat_core8_e_ext,
+            shuf_meanmat_core8_e_ext_mean: mean_slice(&shuf_mm_e8),
+            obs_meanmat_core8_margin,
+            shuf_meanmat_core8_margin_mean: mean_slice(&shuf_mm_m8),
+            shuf_meanmat_core8_margin_std: std_slice(&shuf_mm_m8),
         },
         subjects: rows,
     }
@@ -1960,6 +2019,11 @@ struct FullAuditResult {
     ds004541_good_tsv: Ds4541GoodTsvAudit,
     sleep_edfx: SleepCohortAudit,
     volume_conduction: Vec<VolumeConductionRow>,
+    cholesky_pd_matrices_checked: usize,
+    wiener_petz_matrices_checked: usize,
+    ssa_cmi_matrices_checked: usize,
+    laminar_matrices_checked: usize,
+    corr_vs_cov_matrices_checked: usize,
     global_min_cholesky_diag: f64,
     global_min_cmi_ssa: f64,
     global_min_wiener_petz_gap: f64,
@@ -2018,6 +2082,11 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
     let sleep_edfx = audit_sleep_edfx(&j3, n_shuffles);
     let volume_conduction = eval_volume_conduction_model();
 
+    let mut cholesky_pd_matrices_checked = 0usize;
+    let mut wiener_petz_matrices_checked = 0usize;
+    let mut ssa_cmi_matrices_checked = 0usize;
+    let mut laminar_matrices_checked = 0usize;
+    let mut corr_vs_cov_matrices_checked = 0usize;
     let mut global_min_cholesky_diag = f64::INFINITY;
     let mut global_min_cmi_ssa = f64::INFINITY;
     let mut global_min_wiener_petz_gap = f64::INFINITY;
@@ -2029,6 +2098,11 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
     for m in [&ds005620_raw, &ds005620_car] {
         for s in &m.subjects {
             for st in [&s.awake, &s.propofol] {
+                cholesky_pd_matrices_checked += 1;
+                ssa_cmi_matrices_checked += 1;
+                wiener_petz_matrices_checked += 1;
+                laminar_matrices_checked += 1;
+                corr_vs_cov_matrices_checked += 1;
                 global_min_cholesky_diag = global_min_cholesky_diag.min(st.min_cholesky_diag);
                 global_min_cmi_ssa = global_min_cmi_ssa.min(st.min_cmi_ssa);
                 global_min_wiener_petz_gap =
@@ -2043,6 +2117,10 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
     for m in [&ds004541_raw, &ds004541_car] {
         for s in &m.subjects {
             for st in [&s.baseline, &s.loc, &s.roc] {
+                cholesky_pd_matrices_checked += 1;
+                ssa_cmi_matrices_checked += 1;
+                wiener_petz_matrices_checked += 1;
+                laminar_matrices_checked += 1;
                 global_min_cholesky_diag = global_min_cholesky_diag.min(st.min_cholesky_diag);
                 global_min_cmi_ssa = global_min_cmi_ssa.min(st.min_cmi_ssa);
                 global_min_wiener_petz_gap =
@@ -2054,6 +2132,7 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
         }
     }
     for s in &ds004541_good_tsv.subjects {
+        cholesky_pd_matrices_checked += 3;
         global_min_cholesky_diag = global_min_cholesky_diag
             .min(s.baseline_min_chol)
             .min(s.loc_min_chol)
@@ -2061,6 +2140,10 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
     }
     for s in &sleep_edfx.subjects {
         for st in [&s.wake, &s.nrem_n3, &s.rem] {
+            cholesky_pd_matrices_checked += 2;
+            ssa_cmi_matrices_checked += 1;
+            wiener_petz_matrices_checked += 2;
+            laminar_matrices_checked += 1;
             global_min_cholesky_diag = global_min_cholesky_diag
                 .min(st.min_cholesky_diag_6x6)
                 .min(st.min_cholesky_diag_4x4);
@@ -2094,6 +2177,11 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
         ds004541_good_tsv,
         sleep_edfx,
         volume_conduction,
+        cholesky_pd_matrices_checked,
+        wiener_petz_matrices_checked,
+        ssa_cmi_matrices_checked,
+        laminar_matrices_checked,
+        corr_vs_cov_matrices_checked,
         global_min_cholesky_diag,
         global_min_cmi_ssa,
         global_min_wiener_petz_gap,
@@ -2110,6 +2198,17 @@ fn fmt_f(x: f64) -> String {
     }
     let clean = if x.abs() < 1e-18 { 0.0 } else { x };
     format!("{:.12}", clean)
+}
+
+fn fmt_sci(x: f64) -> String {
+    if !x.is_finite() {
+        panic!("Non-finite float encountered during JSON serialization");
+    }
+    if x == 0.0 {
+        "0.0".to_string()
+    } else {
+        format!("{:.15e}", x)
+    }
 }
 
 fn json_wilcoxon(w: &WilcoxonResult) -> String {
@@ -2129,10 +2228,12 @@ fn json_wilcoxon(w: &WilcoxonResult) -> String {
 
 fn json_page(p: &PageLResult) -> String {
     format!(
-        "{{\"n_subjects\":{},\"l_stat\":{},\"null_mean\":{},\"null_std\":{},\"z_score\":{},\"p_exact_greater\":{},\"p_exact_less\":{},\"p_norm_greater\":{}}}",
+        "{{\"n_subjects\":{},\"n_tied_subjects\":{},\"l_stat\":{},\"null_mean\":{},\"null_var\":{},\"null_std\":{},\"z_score\":{},\"p_exact_greater\":{},\"p_exact_less\":{},\"p_norm_greater\":{}}}",
         p.n_subjects,
+        p.n_tied_subjects,
         fmt_f(p.l_stat),
         fmt_f(p.null_mean),
+        fmt_f(p.null_var),
         fmt_f(p.null_std),
         fmt_f(p.z_score),
         fmt_f(p.p_exact_greater),
@@ -2157,7 +2258,7 @@ fn json_ds5620_state(st: &Ds5620StateMetrics) -> String {
         st.laminar_core_auto_count,
         st.laminar_core_crossings,
         st.laminar_core_nopen_crossings,
-        fmt_f(st.corr_vs_cov_max_diff),
+        fmt_sci(st.corr_vs_cov_max_diff),
     )
 }
 
@@ -2252,7 +2353,7 @@ fn json_ds4541_montage(m: &Ds4541MontageAudit) -> String {
         .collect();
     let sh = &m.shuffles;
     format!(
-        "{{\"montage\":\"{}\",\"mean_baseline_b_int\":{},\"mean_loc_b_int\":{},\"mean_roc_b_int\":{},\"loc_lt_baseline_b_int_count\":{},\"mean_baseline_i_lr\":{},\"mean_loc_i_lr\":{},\"mean_roc_i_lr\":{},\"mean_baseline_cmi_lr_mid\":{},\"mean_loc_cmi_lr_mid\":{},\"mean_roc_cmi_lr_mid\":{},\"page_b_int\":{},\"wilcoxon_b_int_base_minus_loc\":{},\"page_i_lr\":{},\"page_cmi_lr_mid\":{},\"shuffles\":{{\"n_shuffles\":{},\"obs_group_mean_i_lr\":{},\"shuf_mean_i_lr\":{},\"shuf_p95_i_lr\":{},\"p_value_i_lr_ge\":{},\"obs_group_mean_b_int_8ch\":{},\"shuf_mean_b_int_8ch\":{},\"obs_meanmat_12ch_b_int\":{},\"shuf_meanmat_12ch_b_int_mean\":{}}},\"subjects\":[{}]}}",
+        "{{\"montage\":\"{}\",\"mean_baseline_b_int\":{},\"mean_loc_b_int\":{},\"mean_roc_b_int\":{},\"loc_lt_baseline_b_int_count\":{},\"mean_baseline_i_lr\":{},\"mean_loc_i_lr\":{},\"mean_roc_i_lr\":{},\"mean_baseline_cmi_lr_mid\":{},\"mean_loc_cmi_lr_mid\":{},\"mean_roc_cmi_lr_mid\":{},\"page_b_int\":{},\"wilcoxon_b_int_base_minus_loc\":{},\"page_i_lr\":{},\"page_cmi_lr_mid\":{},\"shuffles\":{{\"n_shuffles\":{},\"obs_group_mean_i_lr\":{},\"shuf_mean_i_lr\":{},\"shuf_p95_i_lr\":{},\"p_value_i_lr_ge\":{},\"obs_group_mean_b_int_8ch\":{},\"shuf_mean_b_int_8ch\":{},\"obs_meanmat_i_lr\":{},\"shuf_meanmat_i_lr_mean\":{},\"shuf_meanmat_i_lr_std\":{},\"obs_meanmat_core8_b_int\":{},\"shuf_meanmat_core8_b_int_mean\":{},\"shuf_meanmat_core8_b_int_std\":{},\"obs_meanmat_core8_e_ext\":{},\"shuf_meanmat_core8_e_ext_mean\":{},\"obs_meanmat_core8_margin\":{},\"shuf_meanmat_core8_margin_mean\":{},\"shuf_meanmat_core8_margin_std\":{}}},\"subjects\":[{}]}}",
         m.montage,
         fmt_f(m.mean_baseline_b_int),
         fmt_f(m.mean_loc_b_int),
@@ -2275,8 +2376,17 @@ fn json_ds4541_montage(m: &Ds4541MontageAudit) -> String {
         fmt_f(sh.p_value_i_lr_ge),
         fmt_f(sh.obs_group_mean_b_int_8ch),
         fmt_f(sh.shuf_mean_b_int_8ch),
-        fmt_f(sh.obs_meanmat_12ch_b_int),
-        fmt_f(sh.shuf_meanmat_12ch_b_int_mean),
+        fmt_f(sh.obs_meanmat_i_lr),
+        fmt_f(sh.shuf_meanmat_i_lr_mean),
+        fmt_f(sh.shuf_meanmat_i_lr_std),
+        fmt_f(sh.obs_meanmat_core8_b_int),
+        fmt_f(sh.shuf_meanmat_core8_b_int_mean),
+        fmt_f(sh.shuf_meanmat_core8_b_int_std),
+        fmt_f(sh.obs_meanmat_core8_e_ext),
+        fmt_f(sh.shuf_meanmat_core8_e_ext_mean),
+        fmt_f(sh.obs_meanmat_core8_margin),
+        fmt_f(sh.shuf_meanmat_core8_margin_mean),
+        fmt_f(sh.shuf_meanmat_core8_margin_std),
         subs.join(","),
     )
 }
@@ -2425,7 +2535,7 @@ fn serialize_results(r: &FullAuditResult) -> String {
         })
         .collect();
     format!(
-        "{{\n  \"schema\": \"vibe-real-human-eeg-unity-boundary-audit-v1\",\n  \"mode\": \"{}\",\n  \"n_shuffles\": {},\n  \"input_sha256\": {{\n    \"ds005620\": \"{}\",\n    \"ds004541\": \"{}\",\n    \"sleep_edfx\": \"{}\",\n    \"all_pins_verified\": {}\n  }},\n  \"cohort1_ds005620\": {{\n    \"dataset_id\": \"ds005620\",\n    \"subject_count\": {},\n    \"emg_subject_count\": {},\n    \"raw\": {},\n    \"car\": {}\n  }},\n  \"cohort2_ds004541\": {{\n    \"dataset_id\": \"ds004541\",\n    \"subject_count\": {},\n    \"raw\": {},\n    \"car\": {},\n    \"good_tsv_primary\": {}\n  }},\n  \"cohort3_sleep_edfx\": {},\n  \"volume_conduction_model\": [{}],\n  \"structural_invariants\": {{\n    \"total_real_human_subjects\": 38,\n    \"total_real_matrices_audited\": 211,\n    \"global_min_cholesky_diag\": {},\n    \"global_min_cmi_ssa\": {},\n    \"global_min_wiener_petz_gap\": {},\n    \"global_max_wiener_f_root\": {},\n    \"total_laminar_crossings\": {},\n    \"total_nopen_crossings\": {},\n    \"max_corr_vs_cov_scale_err\": {}\n  }},\n  \"epistemic_boundaries\": {{\n    \"real_human_eeg_ingested\": true,\n    \"volume_conduction_scalp_confound_demonstrated\": true,\n    \"prospective_intracranial_ecog_ds004370_ingested\": false,\n    \"prospective_affective_seeg_exp34_ingested\": false,\n    \"prospective_clinical_callosotomy_tmseeg_exp35_ingested\": false\n  }}\n}}\n",
+        "{{\n  \"schema\": \"vibe-real-human-eeg-unity-boundary-audit-v1\",\n  \"mode\": \"{}\",\n  \"n_shuffles\": {},\n  \"input_sha256\": {{\n    \"ds005620\": \"{}\",\n    \"ds004541\": \"{}\",\n    \"sleep_edfx\": \"{}\",\n    \"all_pins_verified\": {}\n  }},\n  \"cohort1_ds005620\": {{\n    \"dataset_id\": \"ds005620\",\n    \"subject_count\": {},\n    \"emg_subject_count\": {},\n    \"raw\": {},\n    \"car\": {}\n  }},\n  \"cohort2_ds004541\": {{\n    \"dataset_id\": \"ds004541\",\n    \"subject_count\": {},\n    \"raw\": {},\n    \"car\": {},\n    \"good_tsv_primary\": {}\n  }},\n  \"cohort3_sleep_edfx\": {},\n  \"volume_conduction_model\": [{}],\n  \"structural_invariants\": {{\n    \"total_real_human_subjects\": 38,\n    \"total_real_matrices_audited\": {},\n    \"cholesky_pd_matrices_checked\": {},\n    \"wiener_petz_matrices_checked\": {},\n    \"ssa_cmi_matrices_checked\": {},\n    \"laminar_matrices_checked\": {},\n    \"corr_vs_cov_matrices_checked\": {},\n    \"global_min_cholesky_diag\": {},\n    \"global_min_cmi_ssa\": {},\n    \"global_min_wiener_petz_gap\": {},\n    \"global_max_wiener_f_root\": {},\n    \"total_laminar_crossings\": {},\n    \"total_nopen_crossings\": {},\n    \"max_corr_vs_cov_scale_err\": {}\n  }},\n  \"epistemic_boundaries\": {{\n    \"real_human_eeg_ingested\": true,\n    \"volume_conduction_scalp_confound_demonstrated\": true,\n    \"prospective_intracranial_ecog_ds004370_ingested\": false,\n    \"prospective_affective_seeg_exp34_ingested\": false,\n    \"prospective_clinical_callosotomy_tmseeg_exp35_ingested\": false\n  }}\n}}\n",
         r.mode,
         r.n_shuffles,
         r.sha_ds005620,
@@ -2442,13 +2552,19 @@ fn serialize_results(r: &FullAuditResult) -> String {
         json_ds4541_good_tsv(&r.ds004541_good_tsv),
         json_sleep_cohort(&r.sleep_edfx),
         vc_rows.join(","),
+        r.cholesky_pd_matrices_checked,
+        r.cholesky_pd_matrices_checked,
+        r.wiener_petz_matrices_checked,
+        r.ssa_cmi_matrices_checked,
+        r.laminar_matrices_checked,
+        r.corr_vs_cov_matrices_checked,
         fmt_f(r.global_min_cholesky_diag),
         fmt_f(r.global_min_cmi_ssa),
         fmt_f(r.global_min_wiener_petz_gap),
         fmt_f(r.global_max_wiener_f_root),
         r.total_laminar_crossings,
         r.total_nopen_crossings,
-        fmt_f(r.max_corr_vs_cov_scale_err),
+        fmt_sci(r.max_corr_vs_cov_scale_err),
     )
 }
 
@@ -2533,8 +2649,10 @@ mod tests {
     fn test_page_l_and_wilcoxon_exact_moments() {
         let rows = vec![[1.0, 2.0, 3.0]; 7];
         let p = page_l_k3(&rows);
+        assert_eq!(p.n_tied_subjects, 0);
         assert!((p.l_stat - 98.0).abs() < 1e-12);
         assert!((p.null_mean - 84.0).abs() < 1e-12);
+        assert!((p.null_var - 14.0).abs() < 1e-12);
         assert!((p.null_std - 14.0f64.sqrt()).abs() < 1e-12);
 
         let diffs = vec![1.0, 2.0, 3.0, 4.0, 5.0];
@@ -2545,24 +2663,145 @@ mod tests {
     }
 
     #[test]
+    fn test_page_l_tie_conditional_dp_vs_brute_force() {
+        // Mixed dataset: 2 untied, 2 two-way ties (both lower-tie and upper-tie), 1 three-way tie
+        let rows = vec![
+            [3.0, 2.0, 1.0],
+            [0.0, 0.0, 1.0],
+            [5.0, 2.0, 2.0],
+            [4.0, 4.0, 4.0],
+            [1.0, 3.0, 2.0],
+        ];
+        let res = page_l_k3(&rows);
+        assert_eq!(res.n_subjects, 5);
+        assert_eq!(res.n_tied_subjects, 3);
+
+        // Compute midranks for each subject and brute-force enumerate all 6^5 = 7776 permutations
+        let midranks: Vec<[f64; 3]> = rows
+            .iter()
+            .map(|row| {
+                let mut r = [0.0; 3];
+                for j in 0..3 {
+                    let mut less = 0usize;
+                    let mut eq = 0usize;
+                    for m in 0..3 {
+                        if row[m] < row[j] - 1e-15 {
+                            less += 1;
+                        } else if (row[m] - row[j]).abs() <= 1e-15 {
+                            eq += 1;
+                        }
+                    }
+                    r[j] = less as f64 + 0.5 * (eq + 1) as f64;
+                }
+                r
+            })
+            .collect();
+        let perms: [[usize; 3]; 6] = [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ];
+        let mut obs_l = 0.0;
+        for r in &midranks {
+            obs_l += r[0] + 2.0 * r[1] + 3.0 * r[2];
+        }
+
+        let mut total_count = 0usize;
+        let mut ge_count = 0usize;
+        let mut le_count = 0usize;
+        let mut sum_l = 0.0;
+        let mut sum_l2 = 0.0;
+        for p0 in &perms {
+            let l0 = midranks[0][p0[0]] + 2.0 * midranks[0][p0[1]] + 3.0 * midranks[0][p0[2]];
+            for p1 in &perms {
+                let l1 = midranks[1][p1[0]] + 2.0 * midranks[1][p1[1]] + 3.0 * midranks[1][p1[2]];
+                for p2 in &perms {
+                    let l2 =
+                        midranks[2][p2[0]] + 2.0 * midranks[2][p2[1]] + 3.0 * midranks[2][p2[2]];
+                    for p3 in &perms {
+                        let l3 = midranks[3][p3[0]]
+                            + 2.0 * midranks[3][p3[1]]
+                            + 3.0 * midranks[3][p3[2]];
+                        for p4 in &perms {
+                            let l4 = midranks[4][p4[0]]
+                                + 2.0 * midranks[4][p4[1]]
+                                + 3.0 * midranks[4][p4[2]];
+                            let l = l0 + l1 + l2 + l3 + l4;
+                            total_count += 1;
+                            sum_l += l;
+                            sum_l2 += l * l;
+                            if l >= obs_l - 1e-12 {
+                                ge_count += 1;
+                            }
+                            if l <= obs_l + 1e-12 {
+                                le_count += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let bf_mean = sum_l / (total_count as f64);
+        let bf_var = (sum_l2 / (total_count as f64)) - bf_mean * bf_mean;
+        let bf_std = bf_var.sqrt();
+        let bf_p_ge = (ge_count as f64) / (total_count as f64);
+        let bf_p_le = (le_count as f64) / (total_count as f64);
+
+        assert!((res.l_stat - obs_l).abs() < 1e-14);
+        assert!((res.null_mean - bf_mean).abs() < 1e-12);
+        assert!((res.null_var - bf_var).abs() < 1e-12);
+        assert!((res.null_std - bf_std).abs() < 1e-12);
+        assert!((res.p_exact_greater - bf_p_ge).abs() < 1e-14);
+        assert!((res.p_exact_less - bf_p_le).abs() < 1e-14);
+    }
+
+    #[test]
     fn test_real_human_eeg_smoke_audit() {
         let res = run_full_audit(true);
         assert!(res.all_pins_verified);
         assert_eq!(res.ds005620_raw.subjects.len(), 19);
         assert_eq!(res.ds004541_raw.subjects.len(), 7);
         assert_eq!(res.sleep_edfx.subjects.len(), 12);
+        assert_eq!(res.cholesky_pd_matrices_checked, 211);
+        assert_eq!(res.wiener_petz_matrices_checked, 190);
+        assert_eq!(res.ssa_cmi_matrices_checked, 154);
+        assert_eq!(res.laminar_matrices_checked, 154);
+        assert_eq!(res.corr_vs_cov_matrices_checked, 76);
         assert!(res.global_min_cholesky_diag > 0.0);
         assert!(res.global_min_cmi_ssa >= -1e-12);
         assert!(res.global_min_wiener_petz_gap >= -1e-12);
         assert!(res.global_max_wiener_f_root <= 1.0 + 1e-12);
         assert_eq!(res.total_laminar_crossings, 0);
         assert!(res.total_nopen_crossings > 0);
-        assert!(res.max_corr_vs_cov_scale_err < 1e-12);
+        assert!(res.max_corr_vs_cov_scale_err > 0.0 && res.max_corr_vs_cov_scale_err < 1e-12);
         assert_eq!(res.ds005620_raw.drop_count_margin, 18);
         assert!(res.ds005620_raw.wilcoxon_margin.p_exact_greater < 1e-4);
         assert_eq!(res.ds005620_car.drop_count_margin, 14);
         assert!(res.ds005620_car.wilcoxon_margin.p_exact_greater < 0.01);
         assert!(res.sleep_edfx.wilcoxon_6x6_wake_vs_fourier.p_exact_greater < 0.001);
         assert!(res.sleep_edfx.wilcoxon_6x6_wake_vs_time_rev.p_exact_greater < 0.001);
+        // Verify exact tie-conditional Page's L on sleep_edfx 4x4 u_whole (4/12 tied subjects)
+        let pu = &res.sleep_edfx.page_4x4_u_whole;
+        assert_eq!(pu.n_tied_subjects, 4);
+        assert!((pu.l_stat - 126.0).abs() < 1e-12);
+        assert!((pu.null_var - 22.0).abs() < 1e-12);
+        assert!((pu.null_std - 22.0f64.sqrt()).abs() < 1e-12);
+        assert!((pu.z_score - (-18.0 / 22.0f64.sqrt())).abs() < 1e-12);
+        assert!((pu.p_exact_less - 1.9338635497637556e-5).abs() < 1e-10);
+        // Verify non-vacuous anatomical subset shuffles on ds004541 mean_mat_12
+        for sh in [&res.ds004541_raw.shuffles, &res.ds004541_car.shuffles] {
+            assert!((sh.obs_meanmat_i_lr - sh.shuf_meanmat_i_lr_mean).abs() > 1e-3);
+            assert!(sh.shuf_meanmat_i_lr_std > 1e-3);
+            assert!((sh.obs_meanmat_core8_b_int - sh.shuf_meanmat_core8_b_int_mean).abs() > 1e-4);
+            assert!(sh.shuf_meanmat_core8_b_int_std > 1e-4);
+            assert!((sh.obs_meanmat_core8_margin - sh.shuf_meanmat_core8_margin_mean).abs() > 1e-3);
+            assert!(sh.shuf_meanmat_core8_margin_std > 1e-3);
+        }
+        // Verify scientific notation preserves tiny nonzero scale error in serialized JSON
+        let json = serialize_results(&res);
+        assert!(json.contains("\"max_corr_vs_cov_scale_err\": 3.71"));
     }
 }

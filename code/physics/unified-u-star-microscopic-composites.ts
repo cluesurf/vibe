@@ -1380,7 +1380,7 @@ export function runPart3TwoCompositePauliMolecule(opts: Part3Options = {}): Part
   const invS2 = 1.0 / Math.sqrt(2.0)
   const curve: MolCurvePoint[] = []
 
-  for (let r = 1; r <= rMax; r++) {
+  for (let r = 0; r <= rMax; r++) {
     const c1 = Math.floor((mSites - 1 - r) / 2)
     const c2 = c1 + r
     const vCc = gMol * atNum(gLat, r)
@@ -1644,6 +1644,9 @@ export interface Part4Result {
   readonly treeLatePeakP2p: number
   readonly boxRevivalPeakP2p: number
   readonly revivalSuppressionRatio: number
+  readonly unphasedTreeLatePeakP2p: number
+  readonly phasedBoxRevivalPeakP2p: number
+  readonly fairPhasedRevivalSuppressionRatio: number
   readonly unitarityErr: number
   readonly maxNormDrift: number
   readonly maxEnergyDrift: number
@@ -1677,7 +1680,7 @@ function buildTreeCaptureH(
       for (let c = 0; c < b; c++) {
         const child = diagArr.length
         const det =
-          b > 1 && d >= 1
+          dephaseW !== 0.0 && d >= 1
             ? dephaseW * Math.sin(1.618033988749895 * Math.PI * (child * 1.37 + c * 0.73))
             : 0.0
         diagArr.push(omega21 + detuning + det)
@@ -1714,11 +1717,13 @@ export function runPart4MicroscopicRadiativeCapture(
   const d1s2p = part2.microscopicDipole1s2p
   const gDipBare = opts.zeroDipoleCoupling ? 0.0 : 9.4
   const gEff = gDipBare * d1s2p
-  const dephaseW = opts.collapseTreeTo1D ? 0.0 : 0.78
+  const dephaseW = 0.78
   const detuneMain = opts.detuneCapture ? 3.5 : 0.0
 
   const hTree = buildTreeCaptureH(b, depth, omega21, gEff, tEff, dephaseW, detuneMain)
   const hBox = buildTreeCaptureH(1, depth, omega21, gEff, tEff, 0.0, 0.0)
+  const hUnphasedTree = buildTreeCaptureH(3, depth, omega21, gEff, tEff, 0.0, 0.0)
+  const hPhasedBox = buildTreeCaptureH(1, depth, omega21, gEff, tEff, dephaseW, 0.0)
   const hZero = buildTreeCaptureH(3, depth, omega21, 0.0, tEff, 0.78, 0.0)
   const hDetuned = buildTreeCaptureH(3, depth, omega21, 9.4 * d1s2p, tEff, 0.78, 3.5)
 
@@ -1751,12 +1756,22 @@ export function runPart4MicroscopicRadiativeCapture(
   let boxIm = new Float64Array(hBox.dim)
   boxRe[0] = 1.0
 
+  let unphasedTreeRe = new Float64Array(hUnphasedTree.dim)
+  let unphasedTreeIm = new Float64Array(hUnphasedTree.dim)
+  unphasedTreeRe[0] = 1.0
+
+  let phasedBoxRe = new Float64Array(hPhasedBox.dim)
+  let phasedBoxIm = new Float64Array(hPhasedBox.dim)
+  phasedBoxRe[0] = 1.0
+
   let maxNormDrift = 0.0
   let maxEnergyDrift = 0.0
   let latePeakP2p = 0.0
   let lateSumP1s = 0.0
   let lateCnt = 0
   let boxRevivalPeak = 0.0
+  let unphasedTreeLatePeak = 0.0
+  let phasedBoxRevivalPeak = 0.0
 
   for (let s = 1; s <= nSteps; s++) {
     const t = s * dt
@@ -1777,11 +1792,27 @@ export function runPart4MicroscopicRadiativeCapture(
     boxIm = nxtBox.im
     const p2pBox = atNum(boxRe, 0) * atNum(boxRe, 0) + atNum(boxIm, 0) * atNum(boxIm, 0)
 
+    const nxtUnphasedTree = stepSparseChebyshev(hUnphasedTree, unphasedTreeRe, unphasedTreeIm, dt)
+    unphasedTreeRe = nxtUnphasedTree.re
+    unphasedTreeIm = nxtUnphasedTree.im
+    const p2pUnphasedTree =
+      atNum(unphasedTreeRe, 0) * atNum(unphasedTreeRe, 0) +
+      atNum(unphasedTreeIm, 0) * atNum(unphasedTreeIm, 0)
+
+    const nxtPhasedBox = stepSparseChebyshev(hPhasedBox, phasedBoxRe, phasedBoxIm, dt)
+    phasedBoxRe = nxtPhasedBox.re
+    phasedBoxIm = nxtPhasedBox.im
+    const p2pPhasedBox =
+      atNum(phasedBoxRe, 0) * atNum(phasedBoxRe, 0) +
+      atNum(phasedBoxIm, 0) * atNum(phasedBoxIm, 0)
+
     if (t >= 2.0 * tWall) {
       if (p2pTree > latePeakP2p) latePeakP2p = p2pTree
       lateSumP1s += 1.0 - p2pTree
       lateCnt++
       if (p2pBox > boxRevivalPeak) boxRevivalPeak = p2pBox
+      if (p2pUnphasedTree > unphasedTreeLatePeak) unphasedTreeLatePeak = p2pUnphasedTree
+      if (p2pPhasedBox > phasedBoxRevivalPeak) phasedBoxRevivalPeak = p2pPhasedBox
     }
   }
 
@@ -1832,6 +1863,9 @@ export function runPart4MicroscopicRadiativeCapture(
     treeLatePeakP2p: latePeakP2p,
     boxRevivalPeakP2p: boxRevivalPeak,
     revivalSuppressionRatio: boxRevivalPeak / latePeakP2p,
+    unphasedTreeLatePeakP2p: unphasedTreeLatePeak,
+    phasedBoxRevivalPeakP2p: phasedBoxRevivalPeak,
+    fairPhasedRevivalSuppressionRatio: phasedBoxRevivalPeak / latePeakP2p,
     unitarityErr,
     maxNormDrift,
     maxEnergyDrift,
@@ -1846,6 +1880,9 @@ export function runPart4MicroscopicRadiativeCapture(
 //         CONTINUUM a -> a/2 -> a/4 CONVERGENCE, AND 10^25 PLANCK-TO-BOHR CEILING
 // =================================================================================================
 
+// 729 = 81 x 9 Hilbert-space decomposition: exact unconstrained 3^4 = 81-state 4-plaquette
+// pure-gauge loop space tensored with the 9-sector vacuum plus single outer-boundary dipole
+// matter space (excluding multi-pair and interior-edge dipoles).
 function ks2x2EdgesAndCharges(
   sec: number,
   m: readonly [number, number, number, number],

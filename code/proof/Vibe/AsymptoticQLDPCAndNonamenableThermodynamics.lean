@@ -26,8 +26,10 @@ Scope: Constructive Lean 4.35.0 formalization of five structural theorems accomp
 `test/verify/asymptotic-qldpc-and-nonamenable-thermodynamics.ts`:
 1. Principal congruence subgroup `Gamma(p) <= SL(2, Z)` quadratic trace identity, universal
    non-parabolic trace lower bound `|tr(M)| >= p^2 - 2`, constructive sharpness witness
-   achieving `|tr(M_sharp(p))| = p^2 - 2`, and logarithmic systolic growth bounds
-   `ln(p^2 - 2) >= (1/2) ln(|PSL(2, F_p)|)` and `ln(p^2 - 2) >= (1/7) ln(|O(5, F_p)|)`.
+   achieving `|tr(M_sharp(p))| = p^2 - 2`, exact `5 x 5` orthogonal Lorentz congruence trace
+   identity `2 tr(A) = -p tr(J A^T J A)` yielding `tr(I_5 + p A) = 5 + p^2 q` for odd `p`,
+   and separated logarithmic systolic bounds `ln(p^2 - 2) >= (1/2) ln(|PSL(2, F_p)|)` (2D spinor)
+   and `acosh((p^2 + 2)/2) >= (1/6) ln(|O(5, F_p)|)` (4D vector representation).
 2. Exact Bethe/Cayley tree non-amenable thermodynamic threshold ordering `0 < beta_u < beta_SG`
    for `q = 2` Ising and `beta_lin < beta_SG` for `q = 3` Potts across every branching factor
    `b >= 2` (covering `b = 17` and `b = 23`), together with exact window collapse at `b = 1`.
@@ -97,6 +99,34 @@ noncomputable def psl2OrderReal (p : ℝ) : ℝ :=
 def o5OrderReal (p : ℝ) : ℝ :=
   2 * p ^ 4 * (p ^ 2 - 1) * (p ^ 4 - 1)
 
+/-- Diagonal `5 x 5` Lorentz metric `J = diag(-1, 1, 1, 1, 1)` on `Z^{4,1}`. -/
+def lorentzJ : Matrix (Fin 5) (Fin 5) ℤ :=
+  Matrix.of fun i j => if i = j then (if i = 0 then -1 else 1) else 0
+
+/-- Trace of a `5 x 5` integer matrix. -/
+def tr5 (M : Matrix (Fin 5) (Fin 5) ℤ) : ℤ :=
+  ∑ i : Fin 5, M i i
+
+/-- Congruence-level `5 x 5` perturbation matrix `I_5 + p * A`. -/
+def congruenceLift5 (p : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ) : Matrix (Fin 5) (Fin 5) ℤ :=
+  Matrix.of fun i j => (if i = j then (1 : ℤ) else 0) + p * A i j
+
+/-- Explicit `p = 7` integer perturbation matrix `A_7` giving
+    `M_7 = I_5 + 7 A_7 = [[99,70,70],[70,50,49],[70,49,50]] (+) I_2 in Gamma_4(7) <= SO^+(4,1; Z)`. -/
+def o41WitnessA7 : Matrix (Fin 5) (Fin 5) ℤ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => 14
+    | 0, 1 => 10
+    | 0, 2 => 10
+    | 1, 0 => 10
+    | 1, 1 => 7
+    | 1, 2 => 7
+    | 2, 0 => 10
+    | 2, 1 => 7
+    | 2, 2 => 7
+    | _, _ => 0
+
 private theorem aqnt_congruence_det_trace (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ)
     (hDet : det2 (congruenceLift p A) = 1) :
     p * tr2 A = -p ^ 2 * det2 A := by
@@ -114,19 +144,86 @@ private theorem aqnt_congruence_trace_formula (p : ℤ)
   simp only [Matrix.of_apply, ↓reduceIte]
   linarith
 
+private theorem aqnt_orth5_diag_entry (p : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ)
+    (hOrth : (congruenceLift5 p A)ᵀ * lorentzJ * congruenceLift5 p A = lorentzJ) :
+    2 * p * tr5 A = -p ^ 2 * tr5 (lorentzJ * Aᵀ * lorentzJ * A) := by
+  have h0 := congr_fun (congr_fun hOrth 0) 0
+  have h1 := congr_fun (congr_fun hOrth 1) 1
+  have h2 := congr_fun (congr_fun hOrth 2) 2
+  have h3 := congr_fun (congr_fun hOrth 3) 3
+  have h4 := congr_fun (congr_fun hOrth 4) 4
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, congruenceLift5, lorentzJ,
+    Matrix.of_apply, Fin.sum_univ_five] at h0 h1 h2 h3 h4
+  norm_num at h0 h1 h2 h3 h4
+  unfold tr5
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, lorentzJ, Matrix.of_apply,
+    Fin.sum_univ_five]
+  norm_num
+  linarith
+
+private theorem aqnt_orth5_congruence_trace (p : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ)
+    (hp : 3 ≤ p)
+    (hOrth : (congruenceLift5 p A)ᵀ * lorentzJ * congruenceLift5 p A = lorentzJ) :
+    2 * tr5 A = -p * tr5 (lorentzJ * Aᵀ * lorentzJ * A) ∧
+    (p % 2 = 1 → ∃ q : ℤ, tr5 A = p * q ∧ tr5 (congruenceLift5 p A) = 5 + p ^ 2 * q) := by
+  have hMul := aqnt_orth5_diag_entry p A hOrth
+  have hFac : p * (2 * tr5 A + p * tr5 (lorentzJ * Aᵀ * lorentzJ * A)) = 0 := by linarith
+  have hpNe : p ≠ 0 := by omega
+  have hZero : 2 * tr5 A + p * tr5 (lorentzJ * Aᵀ * lorentzJ * A) = 0 :=
+    (mul_eq_zero.mp hFac).resolve_left hpNe
+  have hMain : 2 * tr5 A = -p * tr5 (lorentzJ * Aᵀ * lorentzJ * A) := by linarith
+  refine ⟨hMain, ?_⟩
+  intro hOdd
+  set Q : ℤ := -tr5 (lorentzJ * Aᵀ * lorentzJ * A)
+  have hEq : 2 * tr5 A = p * Q := by linarith
+  have hQEven : Q % 2 = 0 := by
+    have hMod : (p * Q) % 2 = 0 := by omega
+    rw [Int.mul_emod, hOdd] at hMod
+    omega
+  refine ⟨Q / 2, ?_, ?_⟩
+  · have hQ2 : Q = 2 * (Q / 2) := by omega
+    have h2 : 2 * tr5 A = 2 * (p * (Q / 2)) := by
+      calc
+        2 * tr5 A = p * Q := hEq
+        _ = p * (2 * (Q / 2)) := by rw [← hQ2]
+        _ = 2 * (p * (Q / 2)) := by ring
+    omega
+  · have hQ2 : Q = 2 * (Q / 2) := by omega
+    have hTrA : tr5 A = p * (Q / 2) := by
+      have h2 : 2 * tr5 A = 2 * (p * (Q / 2)) := by
+        calc
+          2 * tr5 A = p * Q := hEq
+          _ = p * (2 * (Q / 2)) := by rw [← hQ2]
+          _ = 2 * (p * (Q / 2)) := by ring
+      omega
+    have hLiftTr : tr5 (congruenceLift5 p A) = 5 + p * tr5 A := by
+      unfold tr5 congruenceLift5
+      simp only [Matrix.of_apply, Fin.sum_univ_five, ↓reduceIte]
+      ring
+    rw [hLiftTr, hTrA]
+    ring
+
 /-- Headline Theorem 1 (`thm_aqnt_congruence_trace_systole_lower_bound`):
-    1. Every matrix `M = I + p A` in `Gamma(p) <= SL(2, Z)` (`p >= 3`) satisfies the exact
+    1. Every matrix `M = I_2 + p A` in `Gamma(p) <= SL(2, Z)` (`p >= 3`) satisfies the exact
        quadratic trace identity `tr2 M = 2 - p^2 * det2 A`.
     2. Every non-parabolic element (`tr2 M != 2` and `tr2 M != -2`) satisfies the universal
        trace-norm lower bound `|tr2 M| >= p^2 - 2`.
     3. The constructive witness `congruenceLift p (sharpWitnessA p)` lies in `Gamma(p)` with
        `det2 = 1` and achieves the bound sharply (`|tr2| = p^2 - 2`).
-    4. For every real level `p >= 3`, the logarithmic trace growth beats both finite-group
-       logarithms uniformly: `Real.log (p^2 - 2) >= (1 / 2) * Real.log (psl2OrderReal p)` and
-       `Real.log (p^2 - 2) >= (1 / 7) * Real.log (o5OrderReal p)`.
+    4. Every `5 x 5` orthogonal Lorentz congruence matrix `M = I_5 + p A` satisfying
+       `M^T J M = J` (`J = diag(-1, 1, 1, 1, 1)`, `p >= 3`) obeys the exact orthogonal trace
+       identity `2 * tr5 A = -p * tr5 (J A^T J A)`, forcing `p | tr5 A` and
+       `tr5 (I_5 + p A) = 5 + p^2 * q` for every odd `p` (verified concretely on the `p = 7`
+       witness `M_7 = I_5 + 7 o41WitnessA7` with `tr5 M_7 = 201 = 5 + 4 * 49`).
+    5. For every real level `p >= 3`, the 2D `SL(2, Z)` spinor bound and the 4D `O^+(4, 1; Z)`
+       vector-representation bound `acosh((p^2 + 2) / 2)` stay cleanly separated and beat their
+       respective finite-group logarithms:
+       `(1 / 2) * Real.log (psl2OrderReal p) <= Real.log (p^2 - 2)` and
+       `(1 / 6) * Real.log (o5OrderReal p) <= Real.log ((p^2 + 2) / 2 + sqrt(((p^2 + 2) / 2)^2 - 1))`.
 
-    Scope: Exact algebraic trace-norm and logarithmic group-order bounds for principal
-    congruence kernels `Gamma(p) <= SL(2, Z)` and orthogonal congruence quotients `O(5, F_p)`.
+    Scope: Exact algebraic trace identities, sharpness/Lorentz witnesses, and separated
+    logarithmic group-order bounds for `Gamma(p) <= SL(2, Z)` (spinor) and
+    `Gamma_4(p) <= O^+(4, 1; Z)` (vector representation).
     Does not prove: Polynomial homological 2-systole distance scaling `d = Theta(n^alpha)`
     (`alpha > 0`) on compact 4D hyperbolic manifolds. -/
 theorem thm_aqnt_congruence_trace_systole_lower_bound :
@@ -141,10 +238,17 @@ theorem thm_aqnt_congruence_trace_systole_lower_bound :
     (∀ p : ℤ, 3 ≤ p →
       det2 (congruenceLift p (sharpWitnessA p)) = 1 ∧
       |tr2 (congruenceLift p (sharpWitnessA p))| = p ^ 2 - 2) ∧
+    ((∀ (p : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ), 3 ≤ p →
+      (congruenceLift5 p A)ᵀ * lorentzJ * congruenceLift5 p A = lorentzJ →
+      2 * tr5 A = -p * tr5 (lorentzJ * Aᵀ * lorentzJ * A) ∧
+      (p % 2 = 1 → ∃ q : ℤ, tr5 A = p * q ∧ tr5 (congruenceLift5 p A) = 5 + p ^ 2 * q)) ∧
+      ((congruenceLift5 7 o41WitnessA7)ᵀ * lorentzJ * congruenceLift5 7 o41WitnessA7 = lorentzJ ∧
+        tr5 (congruenceLift5 7 o41WitnessA7) = 201)) ∧
     (∀ p : ℝ, 3 ≤ p →
       (1 / 2 : ℝ) * Real.log (psl2OrderReal p) ≤ Real.log (p ^ 2 - 2) ∧
-      (1 / 7 : ℝ) * Real.log (o5OrderReal p) ≤ Real.log (p ^ 2 - 2)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+      (1 / 6 : ℝ) * Real.log (o5OrderReal p) ≤
+        Real.log ((p ^ 2 + 2) / 2 + Real.sqrt (((p ^ 2 + 2) / 2) ^ 2 - 1))) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro p A _ hDet
     exact aqnt_congruence_trace_formula p A hDet
   · intro p A hp hDet hNe2 _
@@ -180,6 +284,14 @@ theorem thm_aqnt_congruence_trace_systole_lower_bound :
     refine ⟨hDet, ?_⟩
     rw [hTr, abs_of_nonpos (by linarith)]
     ring
+  · refine ⟨?_, ?_, ?_⟩
+    · intro p A hp hOrth
+      exact aqnt_orth5_congruence_trace p A hp hOrth
+    · ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [Matrix.mul_apply, Matrix.transpose_apply, congruenceLift5, lorentzJ, o41WitnessA7,
+          Fin.sum_univ_five]
+    · simp [tr5, congruenceLift5, o41WitnessA7, Fin.sum_univ_five]
   · intro p hp
     have hpPos : 0 < p := by linarith
     have hp2Ge9 : 9 ≤ p ^ 2 := by nlinarith
@@ -204,28 +316,30 @@ theorem thm_aqnt_congruence_trace_systole_lower_bound :
       rw [Real.log_pow] at hLog
       push_cast at hLog
       linarith
-    · have hPow : o5OrderReal p ≤ (p ^ 2 - 2) ^ 7 := by
+    · have hO5LeP12 : o5OrderReal p ≤ (p ^ 2) ^ 6 := by
         unfold o5OrderReal
-        have hGe7 : 7 ≤ p ^ 2 - 2 := by linarith
-        have hDom : (7 : ℝ) / 9 * p ^ 2 ≤ p ^ 2 - 2 := by nlinarith
-        have hDomPow : ((7 : ℝ) / 9 * p ^ 2) ^ 7 ≤ (p ^ 2 - 2) ^ 7 :=
-          pow_le_pow_left₀ (by positivity) hDom 7
+        have hA : (p ^ 2 - 1) * (p ^ 4 - 1) ≤ p ^ 6 := by nlinarith
         have hUpper : 2 * p ^ 4 * (p ^ 2 - 1) * (p ^ 4 - 1) ≤ 2 * p ^ 10 := by
-          have hA : (p ^ 2 - 1) * (p ^ 4 - 1) ≤ p ^ 6 := by nlinarith
           nlinarith [pow_nonneg (le_of_lt hpPos) 4]
-        have hCoeff : 2 * p ^ 10 ≤ ((7 : ℝ) / 9 * p ^ 2) ^ 7 := by
-          have hP4 : (81 : ℝ) ≤ p ^ 4 := by nlinarith
-          have hFactor : (2 : ℝ) ≤ (7 / 9 : ℝ) ^ 7 * 81 := by norm_num
-          have hMul : 2 * p ^ 10 ≤ (7 / 9 : ℝ) ^ 7 * p ^ 4 * p ^ 10 := by
-            have h1 : (2 : ℝ) ≤ (7 / 9 : ℝ) ^ 7 * p ^ 4 := by nlinarith
-            nlinarith [pow_nonneg (le_of_lt hpPos) 10]
-          calc
-            2 * p ^ 10 ≤ (7 / 9 : ℝ) ^ 7 * p ^ 4 * p ^ 10 := hMul
-            _ = ((7 : ℝ) / 9 * p ^ 2) ^ 7 := by ring
+        have hTwo : 2 * p ^ 10 ≤ p ^ 12 := by
+          have : 2 ≤ p ^ 2 := by linarith
+          nlinarith [pow_nonneg (le_of_lt hpPos) 10]
+        calc
+          2 * p ^ 4 * (p ^ 2 - 1) * (p ^ 4 - 1) ≤ 2 * p ^ 10 := hUpper
+          _ ≤ p ^ 12 := hTwo
+          _ = (p ^ 2) ^ 6 := by ring
+      have hLog1 := Real.log_le_log hO5Pos hO5LeP12
+      rw [Real.log_pow] at hLog1
+      push_cast at hLog1
+      have hP2Pos : 0 < p ^ 2 := by positivity
+      have hRadGe : (p ^ 2 / 2) ^ 2 ≤ ((p ^ 2 + 2) / 2) ^ 2 - 1 := by nlinarith
+      have hSqrtGe : p ^ 2 / 2 ≤ Real.sqrt (((p ^ 2 + 2) / 2) ^ 2 - 1) := by
+        have hS := Real.sqrt_le_sqrt hRadGe
+        rw [Real.sqrt_sq (by positivity)] at hS
+        exact hS
+      have hArgGe : p ^ 2 ≤ (p ^ 2 + 2) / 2 + Real.sqrt (((p ^ 2 + 2) / 2) ^ 2 - 1) := by
         linarith
-      have hLog := Real.log_le_log hO5Pos hPow
-      rw [Real.log_pow] at hLog
-      push_cast at hLog
+      have hLog2 := Real.log_le_log hP2Pos hArgGe
       linarith
 
 /-! ## Section 2: Bethe/Cayley Tree Uniqueness vs Reconstruction Threshold Ordering -/

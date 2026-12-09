@@ -518,8 +518,10 @@ export function wilcoxonSignedRank(diffs: readonly number[]): WilcoxonResult {
 
 export interface PageLResult {
   readonly nSubjects: number
+  readonly nTiedSubjects: number
   readonly lStat: number
   readonly nullMean: number
+  readonly nullVar: number
   readonly nullStd: number
   readonly zScore: number
   readonly pExactGreater: number
@@ -529,9 +531,29 @@ export interface PageLResult {
 
 export function pageLK3(rows: readonly (readonly [number, number, number])[]): PageLResult {
   const n = rows.length
-  let lStat = 0
+  const maxSum2 = 28 * n
+  let dp = new Float64Array(maxSum2 + 1)
+  dp[0] = 1
+
+  let obsSum2 = 0
+  let nTiedSubjects = 0
+  let nullVar = 0
+
+  const untiedSteps: readonly (readonly [number, number])[] = [
+    [20, 1],
+    [22, 2],
+    [26, 2],
+    [28, 1],
+  ]
+  const tie2Steps: readonly (readonly [number, number])[] = [
+    [21, 1],
+    [24, 1],
+    [27, 1],
+  ]
+  const tie3Steps: readonly (readonly [number, number])[] = [[24, 1]]
+
   for (const row of rows) {
-    const ranks = [0, 0, 0]
+    const r2 = [0, 0, 0]
     for (let j = 0; j < 3; j++) {
       let less = 0
       let eq = 0
@@ -539,49 +561,55 @@ export function pageLK3(rows: readonly (readonly [number, number, number])[]): P
         if (row[m]! < row[j]! - 1e-15) less++
         else if (Math.abs(row[m]! - row[j]!) <= 1e-15) eq++
       }
-      ranks[j] = less + 0.5 * (eq + 1)
+      r2[j] = 2 * less + eq + 1
     }
-    lStat += 1 * ranks[0]! + 2 * ranks[1]! + 3 * ranks[2]!
-  }
-  const nullMean = 12 * n
-  const nullStd = Math.sqrt(2 * n)
-  const zScore = nullStd > 0 ? (lStat - nullMean) / nullStd : 0
-  const maxSum = 14 * n
-  let dp = new Float64Array(maxSum + 1)
-  dp[0] = 1
-  const stepWeights: readonly (readonly [number, number])[] = [
-    [10, 1],
-    [11, 2],
-    [13, 2],
-    [14, 1],
-  ]
-  for (let sIdx = 0; sIdx < n; sIdx++) {
-    const next = new Float64Array(maxSum + 1)
-    for (let s = 0; s <= maxSum; s++) {
+    obsSum2 += r2[0]! + 2 * r2[1]! + 3 * r2[2]!
+
+    let steps: readonly (readonly [number, number])[]
+    if (r2[0] === r2[1] && r2[1] === r2[2]) {
+      nTiedSubjects++
+      steps = tie3Steps
+    } else if (r2[0] === r2[1] || r2[1] === r2[2] || r2[0] === r2[2]) {
+      nTiedSubjects++
+      nullVar += 1.5
+      steps = tie2Steps
+    } else {
+      nullVar += 2.0
+      steps = untiedSteps
+    }
+
+    const next = new Float64Array(maxSum2 + 1)
+    for (let s = 0; s <= maxSum2; s++) {
       const cur = dp[s]!
       if (cur === 0) continue
-      for (const [delta, mult] of stepWeights) {
-        next[s + delta] = next[s + delta]! + cur * mult
+      for (const [delta2, mult] of steps) {
+        next[s + delta2] = next[s + delta2]! + cur * mult
       }
     }
     dp = next
   }
+
+  const lStat = 0.5 * obsSum2
+  const nullMean = 12 * n
+  const nullStd = Math.sqrt(nullVar)
+  const zScore = nullStd > 0 ? (lStat - nullMean) / nullStd : 0
+
   let total = 0
   let tailGe = 0
   let tailLe = 0
-  const thrGe = Math.max(0, Math.ceil(lStat - 1e-12))
-  const thrLe = Math.max(0, Math.floor(lStat + 1e-12))
-  for (let s = 0; s <= maxSum; s++) {
+  for (let s = 0; s <= maxSum2; s++) {
     const v = dp[s]!
     total += v
-    if (s >= thrGe) tailGe += v
-    if (s <= thrLe) tailLe += v
+    if (s >= obsSum2) tailGe += v
+    if (s <= obsSum2) tailLe += v
   }
   const pNormGreater = 0.5 * erfcApprox(zScore / Math.SQRT2)
   return {
     nSubjects: n,
+    nTiedSubjects,
     lStat,
     nullMean,
+    nullVar,
     nullStd,
     zScore,
     pExactGreater: tailGe / total,
@@ -616,6 +644,16 @@ function meanArr(xs: readonly number[]): number {
   let s = 0
   for (const x of xs) s += x
   return s / xs.length
+}
+
+function stdArr(xs: readonly number[]): number {
+  const m = meanArr(xs)
+  let s = 0
+  for (const x of xs) {
+    const d = x - m
+    s += d * d
+  }
+  return Math.sqrt(s / xs.length)
 }
 
 function p95Arr(xs: readonly number[]): number {
@@ -1004,8 +1042,17 @@ export interface Ds4541ShuffleSummary {
   readonly pValueILrGe: number
   readonly obsGroupMeanBInt8ch: number
   readonly shufMeanBInt8ch: number
-  readonly obsMeanmat12chBInt: number
-  readonly shufMeanmat12chBIntMean: number
+  readonly obsMeanmatILr: number
+  readonly shufMeanmatILrMean: number
+  readonly shufMeanmatILrStd: number
+  readonly obsMeanmatCore8BInt: number
+  readonly shufMeanmatCore8BIntMean: number
+  readonly shufMeanmatCore8BIntStd: number
+  readonly obsMeanmatCore8EExt: number
+  readonly shufMeanmatCore8EExtMean: number
+  readonly obsMeanmatCore8Margin: number
+  readonly shufMeanmatCore8MarginMean: number
+  readonly shufMeanmatCore8MarginStd: number
 }
 
 export interface Ds4541MontageAudit {
@@ -1133,18 +1180,24 @@ function auditDs4541Montage(
   const n = rows.length
   for (let k = 0; k < 144; k++) meanMat12[k] = meanMat12[k]! / n
 
-  const scalp12 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
   const left5 = [0, 1, 2, 3, 4]
   const right5 = [7, 8, 9, 10, 11]
   const core8 = [0, 1, 2, 3, 7, 8, 9, 10]
+  const outer4 = [4, 5, 6, 11]
 
   const obsGroupMeanILr = meanArr(rows.map(r => r.baseline.iLeftRight))
   const obsGroupMeanBInt8ch = meanArr(baseMats.map(m => exactMinBipartitionMI(m, 12, core8)))
-  const obsMeanmat12chBInt = exactMinBipartitionMI(meanMat12, 12, scalp12)
+  const obsMeanmatILr = gaussianMI(meanMat12, 12, left5, right5)
+  const obsMeanmatCore8BInt = exactMinBipartitionMI(meanMat12, 12, core8)
+  const obsMeanmatCore8EExt = gaussianMI(meanMat12, 12, core8, outer4)
+  const obsMeanmatCore8Margin = obsMeanmatCore8BInt - obsMeanmatCore8EExt
 
   const shufLr: number[] = []
   const shufB8: number[] = []
-  const shufMmB: number[] = []
+  const shufMmILr: number[] = []
+  const shufMmB8: number[] = []
+  const shufMmE8: number[] = []
+  const shufMmM8: number[] = []
   for (let s = 0; s < nShuffles; s++) {
     const rng = DetRng.fromStream(shuffleSeed, BigInt(s))
     let sumLr = 0
@@ -1159,7 +1212,12 @@ function auditDs4541Montage(
     shufB8.push(sumB8 / n)
     const permMm = fisherYatesPerm(12, rng, options.disableShuffleMutant)
     const pmMm = permuteMatrix(meanMat12, 12, permMm)
-    shufMmB.push(exactMinBipartitionMI(pmMm, 12, scalp12))
+    shufMmILr.push(gaussianMI(pmMm, 12, left5, right5))
+    const b8Mm = exactMinBipartitionMI(pmMm, 12, core8)
+    const e8Mm = gaussianMI(pmMm, 12, core8, outer4)
+    shufMmB8.push(b8Mm)
+    shufMmE8.push(e8Mm)
+    shufMmM8.push(b8Mm - e8Mm)
   }
   const geLr = shufLr.filter(v => v >= obsGroupMeanILr - 1e-12).length
 
@@ -1190,8 +1248,17 @@ function auditDs4541Montage(
       pValueILrGe: (1 + geLr) / (nShuffles + 1),
       obsGroupMeanBInt8ch,
       shufMeanBInt8ch: meanArr(shufB8),
-      obsMeanmat12chBInt,
-      shufMeanmat12chBIntMean: meanArr(shufMmB),
+      obsMeanmatILr,
+      shufMeanmatILrMean: meanArr(shufMmILr),
+      shufMeanmatILrStd: stdArr(shufMmILr),
+      obsMeanmatCore8BInt,
+      shufMeanmatCore8BIntMean: meanArr(shufMmB8),
+      shufMeanmatCore8BIntStd: stdArr(shufMmB8),
+      obsMeanmatCore8EExt,
+      shufMeanmatCore8EExtMean: meanArr(shufMmE8),
+      obsMeanmatCore8Margin,
+      shufMeanmatCore8MarginMean: meanArr(shufMmM8),
+      shufMeanmatCore8MarginStd: stdArr(shufMmM8),
     },
   }
 }
@@ -1579,6 +1646,11 @@ export interface RealHumanEegAuditSummary {
   readonly ds004541GoodTsv: Ds4541GoodTsvAudit
   readonly sleepEdfx: SleepCohortAudit
   readonly volumeConduction: readonly VolumeConductionRow[]
+  readonly choleskyPdMatricesChecked: number
+  readonly wienerPetzMatricesChecked: number
+  readonly ssaCmiMatricesChecked: number
+  readonly laminarMatricesChecked: number
+  readonly corrVsCovMatricesChecked: number
   readonly globalMinCholeskyDiag: number
   readonly globalMinCmiSsa: number
   readonly globalMinWienerPetzGap: number
@@ -1627,6 +1699,11 @@ export function runRealHumanEegAuditTS(
     invertSignMutant: options.invertVolumeConductionSignMutant,
   })
 
+  let choleskyPdMatricesChecked = 0
+  let wienerPetzMatricesChecked = 0
+  let ssaCmiMatricesChecked = 0
+  let laminarMatricesChecked = 0
+  let corrVsCovMatricesChecked = 0
   let globalMinCholeskyDiag = Number.POSITIVE_INFINITY
   let globalMinCmiSsa = Number.POSITIVE_INFINITY
   let globalMinWienerPetzGap = Number.POSITIVE_INFINITY
@@ -1638,6 +1715,11 @@ export function runRealHumanEegAuditTS(
   for (const m of [ds005620Raw, ds005620Car]) {
     for (const s of m.subjects) {
       for (const st of [s.awake, s.propofol]) {
+        choleskyPdMatricesChecked++
+        ssaCmiMatricesChecked++
+        wienerPetzMatricesChecked++
+        laminarMatricesChecked++
+        corrVsCovMatricesChecked++
         globalMinCholeskyDiag = Math.min(globalMinCholeskyDiag, st.minCholeskyDiag)
         globalMinCmiSsa = Math.min(globalMinCmiSsa, st.minCmiSsa)
         globalMinWienerPetzGap = Math.min(globalMinWienerPetzGap, st.wienerFRoot - st.petzExpBound)
@@ -1651,6 +1733,10 @@ export function runRealHumanEegAuditTS(
   for (const m of [ds004541Raw, ds004541Car]) {
     for (const s of m.subjects) {
       for (const st of [s.baseline, s.loc, s.roc]) {
+        choleskyPdMatricesChecked++
+        ssaCmiMatricesChecked++
+        wienerPetzMatricesChecked++
+        laminarMatricesChecked++
         globalMinCholeskyDiag = Math.min(globalMinCholeskyDiag, st.minCholeskyDiag)
         globalMinCmiSsa = Math.min(globalMinCmiSsa, st.minCmiSsa)
         globalMinWienerPetzGap = Math.min(globalMinWienerPetzGap, st.wienerFRoot - st.petzExpBound)
@@ -1661,6 +1747,7 @@ export function runRealHumanEegAuditTS(
     }
   }
   for (const s of ds004541GoodTsv.subjects) {
+    choleskyPdMatricesChecked += 3
     globalMinCholeskyDiag = Math.min(
       globalMinCholeskyDiag,
       s.baselineMinChol,
@@ -1670,6 +1757,10 @@ export function runRealHumanEegAuditTS(
   }
   for (const s of sleepEdfx.subjects) {
     for (const st of [s.wake, s.nremN3, s.rem]) {
+      choleskyPdMatricesChecked += 2
+      ssaCmiMatricesChecked++
+      wienerPetzMatricesChecked += 2
+      laminarMatricesChecked++
       globalMinCholeskyDiag = Math.min(
         globalMinCholeskyDiag,
         st.minCholeskyDiag6x6,
@@ -1701,6 +1792,11 @@ export function runRealHumanEegAuditTS(
     ds004541GoodTsv,
     sleepEdfx,
     volumeConduction,
+    choleskyPdMatricesChecked,
+    wienerPetzMatricesChecked,
+    ssaCmiMatricesChecked,
+    laminarMatricesChecked,
+    corrVsCovMatricesChecked,
     globalMinCholeskyDiag,
     globalMinCmiSsa,
     globalMinWienerPetzGap,

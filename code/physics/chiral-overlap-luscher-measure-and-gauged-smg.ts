@@ -125,6 +125,19 @@ function cmatMul(a: CMat, b: CMat): CMat {
   return out
 }
 
+function cmatDag(a: CMat): CMat {
+  const n = a.n
+  const out = makeCMat(n)
+  for (let i = 0; i < n; i++) {
+    const iOff = i * n
+    for (let j = 0; j < n; j++) {
+      out.re[j * n + i] = a.re[iOff + j]!
+      out.im[j * n + i] = -a.im[iOff + j]!
+    }
+  }
+  return out
+}
+
 /** Complex Hermitian cyclic Jacobi eigensolver (`A V = V diag(vals)`). */
 function hermitianJacobi(mat: CMat): {
   readonly vals: Float64Array
@@ -632,6 +645,10 @@ export interface OverlapProbeReport {
   readonly modifiedChiralErr: number
   readonly indexTraceVal: number
   readonly indexInteger: number
+  readonly zeroModeCount: number
+  readonly zeroModeNPlus: number
+  readonly zeroModeNMinus: number
+  readonly zeroModeChiralityMaxErr: number
 }
 
 export function probeD4OverlapInstanton(opts: {
@@ -640,6 +657,7 @@ export function probeD4OverlapInstanton(opts: {
   readonly m0?: number
   readonly corruptSignEig?: boolean
   readonly corruptBackwardSign?: boolean
+  readonly resolveZeroModes?: boolean
 }): OverlapProbeReport {
   const torus = new D4Torus([4, 2, 4, 2])
   const gammas = buildDiracGammas4d()
@@ -754,6 +772,73 @@ export function probeD4OverlapInstanton(opts: {
   let tr = 0.0
   for (let i = 0; i < n; i++) tr += gHat5.re[i * n + i]! - g5At(i)
   const indexTraceVal = 0.5 * tr
+
+  let zeroModeCount = 0
+  let zeroModeNPlus = 0
+  let zeroModeNMinus = 0
+  let zeroModeChiralityMaxErr = 0.0
+  const shouldResolveZeroModes =
+    opts.resolveZeroModes ?? !(opts.corruptSignEig || opts.corruptBackwardSign)
+  if (shouldResolveZeroModes) {
+    // Mirror Rust: collect all zero-mode eigenvectors V_0 of D_ov^dag D_ov (sv < 1e-7),
+    // form and diagonalize the Hermitian matrix V_0^dag gamma_5 V_0, and assert every
+    // eigenvalue lies within 1e-10 of +-1 with n_+ + n_- == V_0.cols.
+    const hSq = cmatMul(cmatDag(dOv), dOv)
+    const sqEv = hermitianJacobi(hSq)
+    const zeroCols: number[] = []
+    for (let k = 0; k < n; k++) {
+      const sv = Math.sqrt(Math.max(sqEv.vals[k]!, 0.0))
+      if (sv < 1e-7) zeroCols.push(k)
+    }
+    zeroModeCount = zeroCols.length
+    if (zeroModeCount > 0) {
+      const m0Sub = zeroModeCount
+      const g5Sub = makeCMat(m0Sub)
+      for (let a = 0; a < m0Sub; a++) {
+        const aOff = zeroCols[a]! * n
+        for (let b = a; b < m0Sub; b++) {
+          const bOff = zeroCols[b]! * n
+          let sr = 0.0
+          let si = 0.0
+          for (let i = 0; i < n; i++) {
+            const gi = g5At(i)
+            const ar = sqEv.vecRe[aOff + i]!
+            const ai = -sqEv.vecIm[aOff + i]!
+            const br = sqEv.vecRe[bOff + i]!
+            const bi = sqEv.vecIm[bOff + i]!
+            sr += gi * (ar * br - ai * bi)
+            si += gi * (ar * bi + ai * br)
+          }
+          if (a === b) {
+            g5Sub.re[a * m0Sub + a] = sr
+            g5Sub.im[a * m0Sub + a] = 0.0
+          } else {
+            g5Sub.re[a * m0Sub + b] = sr
+            g5Sub.im[a * m0Sub + b] = si
+            g5Sub.re[b * m0Sub + a] = sr
+            g5Sub.im[b * m0Sub + a] = -si
+          }
+        }
+      }
+      const chirEv = hermitianJacobi(g5Sub)
+      for (let k = 0; k < m0Sub; k++) {
+        const ce = chirEv.vals[k]!
+        const err = Math.min(Math.abs(ce - 1.0), Math.abs(ce + 1.0))
+        if (err > zeroModeChiralityMaxErr) zeroModeChiralityMaxErr = err
+        if (err >= 1e-10) {
+          throw new Error(`Zero-mode chirality eigenvalue ${ce} deviates from +-1 by ${err.toExponential(3)}`)
+        }
+        if (ce > 0.0) zeroModeNPlus++
+        else zeroModeNMinus++
+      }
+    }
+    if (zeroModeNPlus + zeroModeNMinus !== zeroModeCount) {
+      throw new Error(
+        `Zero-mode chirality count mismatch: ${zeroModeNPlus} + ${zeroModeNMinus} !== ${zeroModeCount}`,
+      )
+    }
+  }
+
   return {
     hwHermiticityErr,
     minAbsHwEig,
@@ -763,6 +848,10 @@ export function probeD4OverlapInstanton(opts: {
     modifiedChiralErr,
     indexTraceVal,
     indexInteger: Math.round(indexTraceVal),
+    zeroModeCount,
+    zeroModeNPlus,
+    zeroModeNMinus,
+    zeroModeChiralityMaxErr,
   }
 }
 

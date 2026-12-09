@@ -14,17 +14,17 @@ Every run of the Rust and TypeScript verifiers hashes the raw bytes of all three
 
 ## Cross-Cohort Structural Invariants
 
-All mathematical invariants proved for positive-definite Gaussian states hold with zero exceptions across all `38` real human subjects and all `211` real human matrices.
+All mathematical invariants proved for positive-definite Gaussian states hold with zero exceptions across every applicable real human matrix. Each invariant is verified against its exact applicable denominator across the `38` participants (`211/211` zero-ridge Cholesky PD across every cohort matrix, `190/190` Wiener/Petz across all fixed-montage matrices excluding the `21` variable-`k` `good_tsv_primary` matrices that lack a midline conditioning partition, `154/154` SSA CMI and laminar non-crossing across all `>= 6`-channel fixed-montage matrices excluding the `21` variable-`k` `good_tsv_primary` and `36` `4x4` sleep matrices, and `76/76` correlation-vs-covariance scale invariance across all `ds005620` raw and CAR matrices carrying per-channel variances).
 
-| Structural Invariant | Observed Across All `211` Real Human Matrices | Exact Requirement | Status |
-| --- | --- | --- | --- |
-| Zero-ridge Cholesky minimum diagonal | `0.015366195434` | `> 0` | Pass |
-| Minimum Gaussian SSA conditional mutual information | `0.000043354942` nats | `>= 0` | Pass |
-| Minimum Wiener/Petz gap `F_root - exp(-I/2)` | `+0.000102593704` | `>= 0` | Pass |
-| Maximum Wiener/Petz root fidelity `F_root` | `0.999999991167` | `<= 1` | Pass |
-| Autonomous laminar crossing overlaps | `0` | `= 0` | Pass |
-| Crossing overlaps when external penalty `E_ext` is dropped | `1,739,565` | `> 0` control | Pass |
-| Maximum correlation vs covariance MI scale error (`ds005620`) | `3.713e-13` nats | `< 1e-12` | Pass |
+| Structural Invariant | Matrices Checked | Observed Value | Exact Requirement | Status |
+| --- | --- | --- | --- | --- |
+| Zero-ridge Cholesky minimum diagonal | `211/211` | `0.015366195434` | `> 0` | Pass |
+| Minimum Gaussian SSA conditional mutual information | `154/154` | `0.000043354942` nats | `>= 0` | Pass |
+| Minimum Wiener/Petz gap `F_root - exp(-I/2)` | `190/190` | `+0.000102593704` | `>= 0` | Pass |
+| Maximum Wiener/Petz root fidelity `F_root` | `190/190` | `0.999999991167` | `<= 1` | Pass |
+| Autonomous laminar crossing overlaps | `154/154` | `0` | `= 0` | Pass |
+| Crossing overlaps when external penalty `E_ext` is dropped | `154/154` | `1,739,565` | `> 0` control | Pass |
+| Maximum correlation vs covariance MI scale error (`ds005620`) | `76/76` | `3.713e-13` nats | `< 1e-12` | Pass |
 
 ## Cohort 1 OpenNeuro Propofol Sedation
 
@@ -57,7 +57,7 @@ Cohort 2 audits all `7` surgical general anesthesia patients in OpenNeuro `ds004
 | Clean `good_tsv_primary` `h_eig_norm` | Spectral complexity | Drops at LOC | Recovers at ROC | `L = 92`, `z = +2.1381`, `p_gt = 0.021133` | `W+ = 23`, `p_gt = 0.078125` |
 | Clean `good_tsv_primary` `lzc_norm` | Lempel-Ziv complexity | Drops at LOC | Recovers at ROC | `L = 90`, `z = +1.6036`, `p_gt = 0.071577` | `W+ = 25`, `p_gt = 0.039063` |
 
-On `ds004541`, zero-lag Gaussian `B_int` and midline-conditioned `I(L; R | Mid)` are statistically null (`p = 0.3476` CAR, `p = 0.7442` raw) on the small `N = 7` clinical sample with `60.7%` optode-displaced common-12 slots, whereas scale-invariant eigenvalue entropy `h_eig_norm` on the clean `good_tsv_primary` subset captures the `loc < roc < baseline` anesthesia trajectory (`L = 92`, `p = 0.021133`) and `lzc_norm` drops from baseline to LOC (`W+ = 25`, `p = 0.039063`). Across `100` Fisher-Yates channel-label shuffles on `common_12` baseline, real anatomical `I(L; R)` (`1.268616` raw, `1.660816` CAR) again lies strictly below `100/100` shuffled cuts (`2.440769` raw, `2.427371` CAR), confirming the anatomical inter-hemispheric bottleneck.
+On `ds004541`, zero-lag Gaussian `B_int` and midline-conditioned `I(L; R | Mid)` are statistically null (`p = 0.3476` CAR, `p = 0.7442` raw) on the small `N = 7` clinical sample with `60.7%` optode-displaced common-12 slots, whereas scale-invariant eigenvalue entropy `h_eig_norm` on the clean `good_tsv_primary` subset captures the `loc < roc < baseline` anesthesia trajectory (`L = 92`, `p = 0.021133`) and `lzc_norm` drops from baseline to LOC (`W+ = 25`, `p = 0.039063`). Across `100` Fisher-Yates channel-label shuffles on `common_12` baseline, real anatomical `I(L; R)` (`1.268616` raw, `1.660816` CAR) again lies strictly below `100/100` shuffled cuts (`2.440769` raw, `2.427371` CAR), and anatomical subset shuffles on the 12-channel cohort mean matrix confirm the same separation (`left5 vs right5` `I(L; R)` `0.930891` vs shuffled `1.546244 +/- 0.417851` raw and `1.030314` vs `1.498534 +/- 0.330087` CAR, and `core8` margin `-0.915589` vs `-1.693803 +/- 0.455339` raw and `-0.865553` vs `-1.414218 +/- 0.372983` CAR), confirming the anatomical inter-hemispheric bottleneck.
 
 ## Cohort 3 PhysioNet Within-Subject Sleep
 
@@ -71,10 +71,10 @@ Cohort 3 audits all `12` Night-1 subjects (`SC4001` through `SC4121`, excluding 
 | `4x4` cortical `B_int` (`Fpz-Cz; Pz-Oz`) | `0.043302` | `0.148499` | `0.107956` | `L = 128`, `z = -3.2660`, `p_lt = 0.000451` (NREM highest) | Reversed by slow-wave synchrony |
 | `4x4` peripheral `E_ext` (`cortex; EOG,EMG`) | `0.096540` | `0.044266` | `0.076730` | Wake highest (blinks and muscle tone) | Ocular and EMG coupling drops in NREM |
 | `4x4` raw margin `B_int - E_ext` | `-0.053238` | `+0.104232` | `+0.031227` | `L = 127`, `z = -3.4701`, `p_lt = 0.000177` (NREM highest) | Physiological sign reversal |
-| `4x4` graded unity `u_whole` | `0.081065` | `0.694676` | `0.276751` | `L = 126`, `z = -3.6742`, `p_lt = 0.000062` (NREM highest) | `W+ = 1, W- = 77`, `p_lt = 0.000488` |
+| `4x4` graded unity `u_whole` | `0.081065` | `0.694676` | `0.276751` | `L = 126`, `z = -3.8376`, `p_lt = 0.000019` (`4/12` tied, `Var = 22.0`, NREM highest) | `W+ = 1, W- = 77`, `p_lt = 0.000488` |
 | Reference `lzc_mean` | `0.721280` | `0.355330` | `0.599311` | `L = 167`, `z = +4.6949`, `p_gt = 1.149e-8` | Strong awake > REM > NREM separation |
 
-Cohort 3 demonstrates two sharp empirical boundaries simultaneously. On the `6x6` multi-band cortical envelope matrix, real `B_int` is directionally ordered `nrem < rem < wake` in cohort mean (`0.010690 < 0.013243 < 0.013776`) though statistically non-significant across `N = 12` on two bipolar channels (`L = 147`, `p = 0.3072`), while decisively beating both archived Bluestein Fourier-angle surrogates (`26.3x` wake, `10.0x` NREM, `20.9x` REM) and time-reversed surrogates (`5.7x` wake) in `12/12` subjects (`W+ = 78, W- = 0, p = 0.000244`). Conversely, on the `4x4` 1 Hz RMS cortical-vs-peripheral matrix, naive `u_whole` exhibits a statistically decisive sign reversal (`wake = 0.081065`, `rem = 0.276751`, `nrem_n3 = 0.694676`, `p_lt = 0.000062`, beating `100` channel-label shuffles in NREM `0.694676` vs `0.113534`, `p = 0.009901`) because wake eye blinks and submental EMG inflate `E_ext` (`0.096540`) while deep slow-wave sleep quiets EOG and EMG (`0.044266`) and synchronizes low-frequency cortical envelopes (`0.148499`).
+Cohort 3 demonstrates two sharp empirical boundaries simultaneously. On the `6x6` multi-band cortical envelope matrix, real `B_int` is directionally ordered `nrem < rem < wake` in cohort mean (`0.010690 < 0.013243 < 0.013776`) though statistically non-significant across `N = 12` on two bipolar channels (`L = 147`, `p = 0.3072`), while decisively beating both archived Bluestein Fourier-angle surrogates (`26.3x` wake, `10.0x` NREM, `20.9x` REM) and time-reversed surrogates (`5.7x` wake) in `12/12` subjects (`W+ = 78, W- = 0, p = 0.000244`). Conversely, on the `4x4` 1 Hz RMS cortical-vs-peripheral matrix, naive `u_whole` exhibits a statistically decisive sign reversal (`wake = 0.081065`, `rem = 0.276751`, `nrem_n3 = 0.694676`, exact half-integer tie-conditional Page's `L = 126`, `4/12` two-way tied subjects, `null_var = 22.0`, `null_std = 4.690416`, `z = -3.837613`, `p_lt = 1.9339e-5`, beating `100` channel-label shuffles in NREM `0.694676` vs `0.113534`, `p = 0.009901`) because wake eye blinks and submental EMG inflate `E_ext` (`0.096540`) while deep slow-wave sleep quiets EOG and EMG (`0.044266`) and synchronizes low-frequency cortical envelopes (`0.148499`).
 
 ## Scalp Volume-Conduction Mixing Inflation Analysis
 

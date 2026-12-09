@@ -3817,9 +3817,13 @@ fn certify_s3_k3_sharp_sup_iv(r_max: f64, n_sub: usize) -> S3K3SharpSup {
         let ratio = q_iv.div(Iv::point(((max_m + 1) * (max_m + 2)) as f64));
         assert!(ratio.hi < 0.1);
         let tail_fac = ratio.div(Iv::ONE.sub(ratio));
+        // For D_a(x), t_da(m + 1) / t_da(m) = q / (m * (m + 3)), bounded at m = max_m by q / (max_m * (max_m + 3)).
+        let ratio_da = q_iv.div(Iv::point((max_m * (max_m + 3)) as f64));
+        assert!(ratio_da.hi < 0.1);
+        let tail_fac_da = ratio_da.div(Iv::ONE.sub(ratio_da));
         let f1a_full = Iv::new(f1a.lo, f1a.add(last_f1_term.mul(tail_fac)).hi);
         let f2a_full = Iv::new(f2a.lo, f2a.add(last_f2_term.mul(tail_fac)).hi);
-        let da_full = Iv::new(da.lo, da.add(last_da_term.mul(tail_fac)).hi);
+        let da_full = Iv::new(da.lo, da.add(last_da_term.mul(tail_fac_da)).hi);
         let f1 = Iv::ONE.add(x_iv.mul(f1a_full));
         let f2 = Iv::ONE.add(x_iv.mul(f2a_full));
         let d_val = Iv::rat(1.0, 24.0).add(x_iv.mul(da_full));
@@ -4965,11 +4969,14 @@ fn certify_character_expansion_kp_iv() -> CharacterExpansionKp {
     let mu_all = Iv::point(14.0).pow_u32(14).div(Iv::point(13.0).pow_u32(13));
     let ln_mu_all = ln_iv_pos(mu_all);
 
-    // Kotecky-Preiss with a = 0.25, delta = 0.05 on 4D D_4 triangular plaquettes:
-    // SU(2): character activity B_{SU(2)}(beta) = (7/128)^{1/8} * (I_2(beta)/I_1(beta)) * 4 ?
-    // Exact L^8 Finner hypergraph Holder bound:
-    //   M(beta) = (E_Haar[phi^8])^{1/8} * exp(a + delta) * (exp(beta) - 1) for SU(2) (E[phi^8] = 7/128)
-    //   and SU(3) (|phi| <= 1, E_Haar[phi^8] <= 1/27, exact character ratio c10/c00).
+    // Kotecky-Preiss with a = 0.25, delta = 0.05 on 4D D_4 triangular plaquettes.
+    // Centered plaquette activity w_p(U) = exp(beta * phi(U)) / Z_1(beta) - 1 has E_Haar[w_p] = 0,
+    // which kills single-edge dangling triangles and justifies mu_{D4, Haar}.
+    // By Minkowski's inequality in L^8(Haar) and |exp(beta * u) - 1| <= |u| * (exp(beta) - 1) on [-1, 1]:
+    //   ||w_p||_{L^8} <= (||phi||_{L^8} * (exp(beta) - 1) + (Z_1(beta) - 1)) / Z_1(beta),
+    //   M(beta) = exp(a + delta) * ||w_p||_{L^8},
+    // with exact Z_1^{SU(2)}(beta) = 2 I_1(beta) / beta, E_{SU(2)}[phi^8] = 7/128,
+    // and exact Z_1^{SU(3)}(beta) = c_{0,0}(beta / 3), E_{SU(3)}[phi^8] <= E_{SU(3)}[phi^2] = 1/18.
     let a_iv = Iv::point(0.25);
     let d_iv = Iv::point(0.05);
     let exp_ad = exp_iv_nonneg(a_iv.add(d_iv));
@@ -4993,7 +5000,13 @@ fn certify_character_expansion_kp_iv() -> CharacterExpansionKp {
     for k in 1..=200usize {
         let b = (k as f64) * 0.001;
         let b_iv = Iv::rat(k as f64, 1000.0);
-        let m_iv = b8_su2.mul(exp_ad).mul(exp_m1_iv_nonneg(b_iv));
+        let z1_su2 = Iv::point(2.0).mul(bessel_i_iv(1, b_iv)).div(b_iv);
+        assert!(z1_su2.lo >= 1.0, "SU(2) Z_1(beta) must be >= 1 at beta={b}");
+        let w_l8_su2 = b8_su2
+            .mul(exp_m1_iv_nonneg(b_iv))
+            .add(z1_su2.sub(Iv::ONE).clamp_nonneg())
+            .div(z1_su2);
+        let m_iv = exp_ad.mul(w_l8_su2);
         if kp_ok(m_iv) {
             su2_c = b;
         } else {
@@ -5002,9 +5015,6 @@ fn certify_character_expansion_kp_iv() -> CharacterExpansionKp {
         }
     }
 
-    // SU(3): character expansion weight per triangle u_f(beta) = c_{1,0}(beta/3)/c_{0,0}(beta/3),
-    // with exact 2-conjugate factor 2 * 3 * u_f + higher irreps bounded by exp_m1(beta) * (E[phi^8])^{1/8}.
-    // Using exact (E_{SU(3)}[(Re Tr U / 3)^2]) = 1/18 and |Re Tr U / 3| <= 1 => E[phi^8] <= E[phi^2] = 1/18.
     let b8_su3 = Iv::rat(1.0, 18.0).sqrt().sqrt().sqrt();
     let mut su3_c = 0.0f64;
     let mut su3_f = 0.0f64;
@@ -5012,10 +5022,13 @@ fn certify_character_expansion_kp_iv() -> CharacterExpansionKp {
         let b = (k as f64) * 0.001;
         let b_iv = Iv::rat(k as f64, 1000.0);
         let x_iv = b_iv.div(Iv::point(3.0));
-        let u_fund = su3_bars_green_coeff_iv(1, 0, x_iv)
-            .div(su3_bars_green_coeff_iv(0, 0, x_iv));
-        // Effective triangle weight bounded conservatively by min(exp_m1(b) * (1/18)^{1/8}, 6 u_fund + exp_m1(b) - b/3)
-        let m_iv = b8_su3.mul(exp_ad).mul(exp_m1_iv_nonneg(b_iv).add(u_fund.mul(Iv::ZERO)));
+        let z1_su3 = su3_bars_green_coeff_iv(0, 0, x_iv);
+        assert!(z1_su3.lo >= 1.0, "SU(3) Z_1(beta) must be >= 1 at beta={b}");
+        let w_l8_su3 = b8_su3
+            .mul(exp_m1_iv_nonneg(b_iv))
+            .add(z1_su3.sub(Iv::ONE).clamp_nonneg())
+            .div(z1_su3);
+        let m_iv = exp_ad.mul(w_l8_su3);
         if kp_ok(m_iv) {
             su3_c = b;
         } else {
@@ -5278,12 +5291,59 @@ fn audit_tight_chordal_bch_samples(n: usize) -> Vec<TightBchSample> {
 #[derive(Clone, Debug)]
 struct Torus4TwoStepBalaban {
     lam0_phys: f64,
+    lam0_phys_cert_lo: f64,
+    lam0_phys_iv_cholesky_passed: usize,
+    lam0_phys_min_iv_pivot_lo: f64,
+    lam0_phys_iv_certified: bool,
     lam0_opt: f64,
     lam1_phys: f64,
     lam1_opt: f64,
     lam2_opt: f64,
     lam2_opt_iv: Iv,
+    step2_n_acoustic_modes: usize,
+    step2_n_optical_modes: usize,
     max_aliasing_err: f64,
+}
+
+fn herm12_cholesky_pd_iv(mre: &[Iv; 144], mim: &[Iv; 144]) -> Option<f64> {
+    let mut lre = [Iv::ZERO; 144];
+    let mut lim = [Iv::ZERO; 144];
+    let mut min_piv_lo = f64::INFINITY;
+    for i in 0..12 {
+        for j in 0..=i {
+            if i == j {
+                let mut sr = mre[i * 12 + i];
+                for k in 0..i {
+                    let r1 = lre[i * 12 + k];
+                    let i1 = lim[i * 12 + k];
+                    sr = sr.sub(r1.sq().add(i1.sq()));
+                }
+                if !(sr.lo > 0.0) || !sr.hi.is_finite() {
+                    return None;
+                }
+                if sr.lo < min_piv_lo {
+                    min_piv_lo = sr.lo;
+                }
+                lre[i * 12 + i] = sr.sqrt();
+                lim[i * 12 + i] = Iv::ZERO;
+            } else {
+                let mut sr = mre[i * 12 + j];
+                let mut si = mim[i * 12 + j];
+                for k in 0..j {
+                    let r1 = lre[i * 12 + k];
+                    let i1 = lim[i * 12 + k];
+                    let r2 = lre[j * 12 + k];
+                    let i2 = lim[j * 12 + k].neg();
+                    sr = sr.sub(r1.mul(r2).sub(i1.mul(i2)));
+                    si = si.sub(r1.mul(i2).add(i1.mul(r2)));
+                }
+                let diag_j = lre[j * 12 + j];
+                lre[i * 12 + j] = sr.div(diag_j);
+                lim[i * 12 + j] = si.div(diag_j);
+            }
+        }
+    }
+    Some(min_piv_lo)
 }
 
 fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
@@ -5305,6 +5365,7 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
             if (m & 8) != 0 { -1 } else { 1 },
         ]);
     }
+    assert_eq!(shell2.len(), 24);
     let mut tris32: Vec<(usize, usize, usize, i32)> = Vec::new();
     for a in 0..12 {
         for b in (a + 1)..12 {
@@ -5327,6 +5388,21 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
         let d = k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3];
         0.5 * PI * (d as f64)
     };
+    let cos_quarter_turn_exact = |d: i32| -> i32 {
+        match d.rem_euclid(4) {
+            0 => 1,
+            2 => -1,
+            _ => 0,
+        }
+    };
+    let exp_i_quarter_exact = |d: i32| -> (i32, i32) {
+        match d.rem_euclid(4) {
+            0 => (1, 0),
+            1 => (0, 1),
+            2 => (-1, 0),
+            _ => (0, -1),
+        }
+    };
     let q0_at = |k: [i32; 4]| -> f64 {
         let mut s1 = 0.0f64;
         for &r in &roots24 {
@@ -5337,6 +5413,23 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
             s2 += phase_rad(k, v).cos();
         }
         (1.0 + 0.5 * s1 + 0.125 * s2) / 16.0
+    };
+    let q0_at_iv = |k: [i32; 4]| -> Iv {
+        let mut s1_int = 0i32;
+        for &r in &roots24 {
+            let nv = d4_prim_coords(r);
+            s1_int += cos_quarter_turn_exact(
+                k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3],
+            );
+        }
+        let mut s2_int = 0i32;
+        for &v in &shell2 {
+            let nv = d4_prim_coords(v);
+            s2_int += cos_quarter_turn_exact(
+                k[0] * nv[0] + k[1] * nv[1] + k[2] * nv[2] + k[3] * nv[3],
+            );
+        }
+        Iv::point((8 + 4 * s1_int + s2_int) as f64).scale_exact_pow2(1.0 / 128.0)
     };
     let q_link_at = |k: [i32; 4]| -> [C64; 12] {
         let q0 = q0_at(k);
@@ -5478,6 +5571,7 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
         inv
     };
 
+    // 1. Exact zero aliasing across all 15 nonzero cosets (both f64 and exact dyadic Iv)
     let mut max_aliasing_err = 0.0f64;
     for s in 1..16usize {
         let ks = [
@@ -5487,13 +5581,26 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
             (((s >> 3) & 1) as i32) * 2,
         ];
         max_aliasing_err = max_aliasing_err.max(q0_at(ks).abs());
+        let q_iv = q0_at_iv(ks);
+        assert!(q_iv.lo == 0.0 && q_iv.hi == 0.0, "Nonzero coset aliasing at s={s}");
     }
     assert!(max_aliasing_err < 1e-14);
+    let q0_zero_iv = q0_at_iv([0, 0, 0, 0]);
+    assert!(q0_zero_iv.lo == 1.0 && q0_zero_iv.hi == 1.0);
 
+    // 2. Step 0 fine-field spectrum across ALL 256 momenta k in (Z/4Z)^4 + pure outward-rounded Iv
+    //    Hermitian Cholesky certification of H_0(k) + 2 P_gauge(k) - lam0_cert I_12 > 0 for all 255 k != 0.
     let h0_zero = h0_at([0, 0, 0, 0]);
     let eigs0_zero = herm12_eigs(&h0_zero);
+    assert!(eigs0_zero[3].abs() < 1e-11 && (eigs0_zero[4] - 12.0).abs() < 1e-11);
     let lam0_opt = eigs0_zero[4];
+
+    let lam0_cert_val = 1.527864f64;
+    let lam0_cert_iv = Iv::rat(1_527_864.0, 1_000_000.0);
     let mut lam0_phys = f64::INFINITY;
+    let mut lam0_phys_iv_cholesky_passed = 0usize;
+    let mut lam0_phys_min_iv_pivot_lo = f64::INFINITY;
+    let mut lam0_phys_iv_certified = true;
     for k0 in 0..4 {
         for k1 in 0..4 {
             for k2 in 0..4 {
@@ -5501,15 +5608,115 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
                     if k0 == 0 && k1 == 0 && k2 == 0 && k3 == 0 {
                         continue;
                     }
-                    let eigs = herm12_eigs(&h0_at([k0, k1, k2, k3]));
+                    let kv = [k0, k1, k2, k3];
+                    let eigs = herm12_eigs(&h0_at(kv));
+                    assert!(eigs[0].abs() < 1e-11, "Fine gauge zero mode drifted at k={kv:?}");
                     if eigs[1] < lam0_phys {
                         lam0_phys = eigs[1];
+                    }
+
+                    // Exact Gaussian-integer H_0(k) and d_0(k) on (Z/4Z)^4
+                    let mut d0_re = [0i32; 12];
+                    let mut d0_im = [0i32; 12];
+                    let mut d0_n2 = 0i32;
+                    for a in 0..12 {
+                        let nv = d4_prim_coords(pos12[a]);
+                        let d = kv[0] * nv[0] + kv[1] * nv[1] + kv[2] * nv[2] + kv[3] * nv[3];
+                        let (er, ei) = exp_i_quarter_exact(d);
+                        d0_re[a] = er - 1;
+                        d0_im[a] = ei;
+                        d0_n2 += d0_re[a] * d0_re[a] + d0_im[a] * d0_im[a];
+                    }
+                    assert!(d0_n2 > 0, "d_0(k) vanished at nonzero k={kv:?}");
+
+                    let mut h_re_int = [0i32; 144];
+                    let mut h_im_int = [0i32; 144];
+                    for &(a, b, c, sgn) in &tris32 {
+                        let mut rr = [0i32; 12];
+                        let mut ri = [0i32; 12];
+                        rr[a] = 1;
+                        rr[b] = -1;
+                        if sgn == 1 {
+                            let nv = d4_prim_coords(pos12[a]);
+                            let d = kv[0] * nv[0] + kv[1] * nv[1] + kv[2] * nv[2] + kv[3] * nv[3];
+                            let (er, ei) = exp_i_quarter_exact(d);
+                            rr[c] = er;
+                            ri[c] = ei;
+                        } else {
+                            let nv = d4_prim_coords(pos12[b]);
+                            let d = kv[0] * nv[0] + kv[1] * nv[1] + kv[2] * nv[2] + kv[3] * nv[3];
+                            let (er, ei) = exp_i_quarter_exact(d);
+                            rr[c] = -er;
+                            ri[c] = -ei;
+                        }
+                        for i in 0..12 {
+                            if rr[i] == 0 && ri[i] == 0 {
+                                continue;
+                            }
+                            for j in 0..12 {
+                                if rr[j] == 0 && ri[j] == 0 {
+                                    continue;
+                                }
+                                // conj(row[i]) * row[j]
+                                h_re_int[i * 12 + j] += rr[i] * rr[j] + ri[i] * ri[j];
+                                h_im_int[i * 12 + j] += rr[i] * ri[j] - ri[i] * rr[j];
+                            }
+                        }
+                    }
+                    // Verify exact integer gauge invariance H_0(k) d_0(k) = 0
+                    for i in 0..12 {
+                        let mut zr = 0i32;
+                        let mut zi = 0i32;
+                        for j in 0..12 {
+                            zr += h_re_int[i * 12 + j] * d0_re[j] - h_im_int[i * 12 + j] * d0_im[j];
+                            zi += h_re_int[i * 12 + j] * d0_im[j] + h_im_int[i * 12 + j] * d0_re[j];
+                        }
+                        assert_eq!(zr, 0, "Exact integer H_0(k) d_0(k) Re != 0 at k={kv:?}");
+                        assert_eq!(zi, 0, "Exact integer H_0(k) d_0(k) Im != 0 at k={kv:?}");
+                    }
+
+                    // Build M(k) = H_0(k) + 2 P_gauge(k) - lam0_cert_iv * I_12 in pure outward-rounded Iv.
+                    // Since H_0(k) d_0(k) = 0 and P_gauge(k) = d_0 d_0^* / ||d_0||^2, M(k) > 0 certifies
+                    // lambda_min(H_0(k)|_{d_0^perp}) > lam0_cert_iv.hi >= 1.527864 unconditionally.
+                    let inv_d0_n2 = Iv::point(2.0).div(Iv::point(d0_n2 as f64));
+                    let mut mre = [Iv::ZERO; 144];
+                    let mut mim = [Iv::ZERO; 144];
+                    for i in 0..12 {
+                        for j in 0..=i {
+                            let pg_re_int = d0_re[i] * d0_re[j] + d0_im[i] * d0_im[j];
+                            let pg_im_int = d0_im[i] * d0_re[j] - d0_re[i] * d0_im[j];
+                            let mut re_iv = Iv::point(h_re_int[i * 12 + j] as f64)
+                                .add(Iv::point(pg_re_int as f64).mul(inv_d0_n2));
+                            let im_iv = Iv::point(h_im_int[i * 12 + j] as f64)
+                                .add(Iv::point(pg_im_int as f64).mul(inv_d0_n2));
+                            if i == j {
+                                re_iv = re_iv.sub(lam0_cert_iv);
+                            }
+                            mre[i * 12 + j] = re_iv;
+                            mim[i * 12 + j] = if i == j { Iv::ZERO } else { im_iv };
+                        }
+                    }
+                    match herm12_cholesky_pd_iv(&mre, &mim) {
+                        Some(piv_lo) => {
+                            lam0_phys_iv_cholesky_passed += 1;
+                            if piv_lo < lam0_phys_min_iv_pivot_lo {
+                                lam0_phys_min_iv_pivot_lo = piv_lo;
+                            }
+                        }
+                        None => {
+                            lam0_phys_iv_certified = false;
+                        }
                     }
                 }
             }
         }
     }
+    assert!(
+        lam0_phys_iv_certified && lam0_phys_iv_cholesky_passed == 255 && lam0_phys_min_iv_pivot_lo > 0.0,
+        "Pure-interval Hermitian Cholesky certification of H_0(k) + 2 P_gauge(k) - 1.527864 I_12 > 0 failed"
+    );
 
+    // 3. Step 1 (4^4 -> 2^4, gamma_1 = 8) exact momentum-fiber Schur complement across all 16 coarse K
     let gamma1 = 8.0f64;
     let gamma2 = 8.0f64;
     let mut heff1_by_coarse: Vec<Vec<C64>> = Vec::with_capacity(16);
@@ -5593,6 +5800,7 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
                 }
             }
             let eigs = herm12_eigs(&heff_k);
+            assert!(eigs[0].abs() < 1e-11, "Step 1 coarse gauge zero mode drifted");
             if eigs[1] < lam1_phys {
                 lam1_phys = eigs[1];
             }
@@ -5600,19 +5808,119 @@ fn build_torus4_twostep_balaban_eigs() -> Torus4TwoStepBalaban {
         }
     }
     let lam1_opt = herm12_eigs(&heff1_by_coarse[0])[4];
+
+    // 4. Step 2 (2^4 -> 1^4, gamma_2 = 8) genuine Schur complement matrix computation over all 16 coarse K
+    let mut s2_mat = vec![C64::ZERO; 144];
+    for i in 0..12 {
+        s2_mat[i * 12 + i] = C64(1.0 / gamma2, 0.0);
+    }
+    for c_idx in 0..16usize {
+        let big_k_2x = [
+            ((c_idx & 1) as i32) * 2,
+            (((c_idx >> 1) & 1) as i32) * 2,
+            (((c_idx >> 2) & 1) as i32) * 2,
+            (((c_idx >> 3) & 1) as i32) * 2,
+        ];
+        let q2_k = q_link_at(big_k_2x);
+        if c_idx == 0 {
+            let inv_sq = 1.0 / (lam1_opt * lam1_opt);
+            for i in 0..12 {
+                for j in 0..12 {
+                    let pinv_ij = heff1_by_coarse[0][i * 12 + j].scale(inv_sq);
+                    let term = q2_k[i].mul(pinv_ij).mul(q2_k[j].conj());
+                    s2_mat[i * 12 + j] = s2_mat[i * 12 + j].add(term);
+                }
+            }
+        } else {
+            let q2_norm_sq: f64 = q2_k.iter().map(|z| z.norm_sq()).sum();
+            assert!(
+                q2_norm_sq < 1e-24,
+                "Step 2 aliasing must vanish on nonzero coset c_idx={c_idx}: ||q2||^2={q2_norm_sq}"
+            );
+        }
+    }
+    let mut p_opt = vec![C64::ZERO; 144];
+    let mut p_aco = vec![C64::ZERO; 144];
+    for i in 0..12 {
+        for j in 0..12 {
+            let rr = (dot4(pos12[i], pos12[j]) as f64) / 6.0;
+            p_aco[i * 12 + j] = C64(rr, 0.0);
+            p_opt[i * 12 + j] = C64((if i == j { 1.0 } else { 0.0 }) - rr, 0.0);
+        }
+    }
+    let tmp2 = mat_mul_c(12, &p_opt, &s2_mat);
+    let mut s2_reg = mat_mul_c(12, &tmp2, &p_opt);
+    for i in 0..12 {
+        for j in 0..12 {
+            s2_reg[i * 12 + j] = s2_reg[i * 12 + j].add(p_aco[i * 12 + j]);
+        }
+    }
+    let mut heff2 = invert_herm12_pd(&s2_reg);
+    for i in 0..12 {
+        for j in 0..12 {
+            heff2[i * 12 + j] = heff2[i * 12 + j].sub(p_aco[i * 12 + j]);
+        }
+    }
+    let eigs2 = herm12_eigs(&heff2);
+    let step2_n_aco = eigs2.iter().filter(|&&e| e.abs() < 1e-10).count();
+    let step2_n_opt = eigs2
+        .iter()
+        .filter(|&&e| (e - eigs2[4]).abs() < 1e-10 && e > 1.0)
+        .count();
+    assert_eq!(step2_n_aco, 4);
+    assert_eq!(step2_n_opt, 8);
+    let lam2_opt = eigs2[4];
+
+    // Exact pure-interval verification of H_0(0) = 12 P_opt and harmonic resistance lam2_opt_iv
+    let mut h0_zero_iv = vec![Iv::ZERO; 144];
+    for &(a, b, c, sgn) in &tris32 {
+        let mut row = [0i32; 12];
+        row[a] = 1;
+        row[b] = -1;
+        row[c] = sgn;
+        for i in 0..12 {
+            if row[i] == 0 {
+                continue;
+            }
+            for j in 0..12 {
+                if row[j] == 0 {
+                    continue;
+                }
+                h0_zero_iv[i * 12 + j] = h0_zero_iv[i * 12 + j].add(Iv::point((row[i] * row[j]) as f64));
+            }
+        }
+    }
+    let twelve = Iv::point(12.0);
+    let six = Iv::point(6.0);
+    for i in 0..12 {
+        for j in 0..12 {
+            let exact_p_opt = Iv::point(if i == j { 1.0 } else { 0.0 })
+                .sub(Iv::point(dot4(pos12[i], pos12[j]) as f64).div(six));
+            let diff = h0_zero_iv[i * 12 + j].sub(twelve.mul(exact_p_opt));
+            assert!(diff.abs_hi() < 1e-12, "H_0(0) != 12 P_opt at ({i},{j})");
+        }
+    }
     let lam2_opt_iv = Iv::ONE.div(
         Iv::ONE
-            .div(Iv::point(12.0))
+            .div(twelve)
             .add(Iv::ONE.div(Iv::point(gamma1)))
             .add(Iv::ONE.div(Iv::point(gamma2))),
     );
+    assert!((lam2_opt - 0.5 * (lam2_opt_iv.lo + lam2_opt_iv.hi)).abs() < 1e-12);
+
     Torus4TwoStepBalaban {
         lam0_phys,
+        lam0_phys_cert_lo: lam0_cert_val,
+        lam0_phys_iv_cholesky_passed,
+        lam0_phys_min_iv_pivot_lo,
+        lam0_phys_iv_certified,
         lam0_opt,
         lam1_phys,
         lam1_opt,
-        lam2_opt: 0.5 * (lam2_opt_iv.lo + lam2_opt_iv.hi),
+        lam2_opt,
         lam2_opt_iv,
+        step2_n_acoustic_modes: step2_n_aco,
+        step2_n_optical_modes: step2_n_opt,
         max_aliasing_err,
     }
 }
@@ -6213,6 +6521,7 @@ struct CrossoverPoint {
     plaq_mean: f64,
     plaq_err: f64,
     tau_int_plaq: f64,
+    plaquette_susceptibility: f64,
     specific_heat_cv: f64,
     w11: f64,
     w22: f64,
@@ -6239,33 +6548,30 @@ fn summarize_chains(torus: &D4Torus, beta: f64, cold: &ChainRecord, hot: &ChainR
     } else {
         0.0
     };
-    let mut all_p = Vec::with_capacity(cold.plaq_series.len() + hot.plaq_series.len());
-    all_p.extend_from_slice(&cold.plaq_series);
-    all_p.extend_from_slice(&hot.plaq_series);
     let p_mean = 0.5 * (pc + ph);
     let p_err = 0.5 * comb_err;
     let tau_int = 0.5 * (tau_c + tau_h);
 
-    // Within-chain variance for specific heat C_V = N_p * Var(P) (avoids artificial inflation from hysteresis)
+    // Within-chain variance for plaquette susceptibility chi_P = N_p * Var(P)
+    // and thermodynamic specific heat C_V = beta^2 * chi_P (avoids artificial inflation from hysteresis).
     let var_of = |xs: &[f64], m: f64| -> f64 {
         xs.iter().map(|&x| (x - m).powi(2)).sum::<f64>() / (xs.len() as f64)
     };
-    let cv = (torus.n_tris as f64) * 0.5 * (var_of(&cold.plaq_series, pc) + var_of(&hot.plaq_series, ph));
+    let plaq_susc =
+        (torus.n_tris as f64) * 0.5 * (var_of(&cold.plaq_series, pc) + var_of(&hot.plaq_series, ph));
+    let cv = beta * beta * plaq_susc;
 
-    let concat = |a: &[f64], b: &[f64]| -> Vec<f64> {
-        let mut v = Vec::with_capacity(a.len() + b.len());
-        v.extend_from_slice(a);
-        v.extend_from_slice(b);
-        v
+    // Run Madras-Sokal autocorrelation statistics per chain (cold and hot separately)
+    // and combine in quadrature to avoid seam artifacts at chain concatenation boundaries.
+    let combine_two_chains = |cold_s: &[f64], hot_s: &[f64]| -> (f64, f64) {
+        let (mc, ec, _) = madras_sokal_stats(cold_s);
+        let (mh, eh, _) = madras_sokal_stats(hot_s);
+        (0.5 * (mc + mh), 0.5 * (ec * ec + eh * eh).sqrt())
     };
-    let w11_all = concat(&cold.w11_series, &hot.w11_series);
-    let w12_all = concat(&cold.w12_series, &hot.w12_series);
-    let w21_all = concat(&cold.w21_series, &hot.w21_series);
-    let w22_all = concat(&cold.w22_series, &hot.w22_series);
-    let (w11, w11_err, _) = madras_sokal_stats(&w11_all);
-    let (w12, w12_err, _) = madras_sokal_stats(&w12_all);
-    let (w21, w21_err, _) = madras_sokal_stats(&w21_all);
-    let (w22, w22_err, _) = madras_sokal_stats(&w22_all);
+    let (w11, w11_err) = combine_two_chains(&cold.w11_series, &hot.w11_series);
+    let (w12, w12_err) = combine_two_chains(&cold.w12_series, &hot.w12_series);
+    let (w21, w21_err) = combine_two_chains(&cold.w21_series, &hot.w21_series);
+    let (w22, w22_err) = combine_two_chains(&cold.w22_series, &hot.w22_series);
 
     let (chi11, chi11_err) = if w11 > 1e-12 {
         (-w11.ln(), w11_err / w11)
@@ -6289,7 +6595,7 @@ fn summarize_chains(torus: &D4Torus, beta: f64, cold: &ChainRecord, hot: &ChainR
         (0.0, 0.0)
     };
 
-    // 0++ Glueball time-slice connected correlator C(0), C(1) with per-measurement series + tau_int error
+    // 0++ Glueball time-slice connected correlator C(0), C(1) with per-chain Madras-Sokal errors combined in quadrature
     let l = torus.l;
     let compute_corr_series = |rec: &ChainRecord| -> (Vec<f64>, Vec<f64>) {
         let m = rec.slice_o_series.len();
@@ -6312,10 +6618,8 @@ fn summarize_chains(torus: &D4Torus, beta: f64, cold: &ChainRecord, hot: &ChainR
     };
     let (c0_c, c1_c) = compute_corr_series(cold);
     let (c0_h, c1_h) = compute_corr_series(hot);
-    let c0_all = concat(&c0_c, &c0_h);
-    let c1_all = concat(&c1_c, &c1_h);
-    let (c0_m, c0_err, _) = madras_sokal_stats(&c0_all);
-    let (c1_m, c1_err, _) = madras_sokal_stats(&c1_all);
+    let (c0_m, c0_err) = combine_two_chains(&c0_c, &c0_h);
+    let (c1_m, c1_err) = combine_two_chains(&c1_c, &c1_h);
     let glueball_snr_valid = c0_m > 0.0 && c1_m > 2.0 * c1_err && c1_m < c0_m;
     let (m0pp, m0pp_err) = if glueball_snr_valid {
         let val = (c0_m / c1_m).ln();
@@ -6335,6 +6639,7 @@ fn summarize_chains(torus: &D4Torus, beta: f64, cold: &ChainRecord, hot: &ChainR
         plaq_mean: p_mean,
         plaq_err: p_err,
         tau_int_plaq: tau_int,
+        plaquette_susceptibility: plaq_susc,
         specific_heat_cv: cv,
         w11,
         w22,
@@ -6602,6 +6907,8 @@ struct Delta27Point {
     plaq_hot_err: f64,
     hysteresis_gap: f64,
     hysteresis_sigma: f64,
+    plaq_susc_cold: f64,
+    plaq_susc_hot: f64,
     cv_cold: f64,
     cv_hot: f64,
 }
@@ -6674,8 +6981,8 @@ fn run_delta27_point(
         let var = p_series.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / (p_series.len() as f64);
         (mean, err, (torus.n_tris as f64) * var)
     };
-    let (pc, pc_err, cv_c) = run_one(false, seed_base ^ 0x1111_2222_3333_4444);
-    let (ph, ph_err, cv_h) = run_one(true, seed_base ^ 0x5555_6666_7777_8888);
+    let (pc, pc_err, susc_c) = run_one(false, seed_base ^ 0x1111_2222_3333_4444);
+    let (ph, ph_err, susc_h) = run_one(true, seed_base ^ 0x5555_6666_7777_8888);
     let gap = (pc - ph).abs();
     let comb = (pc_err * pc_err + ph_err * ph_err).sqrt();
     let sig = if comb > 1e-12 { gap / comb } else if gap > 1e-6 { 1e6 } else { 0.0 };
@@ -6687,8 +6994,10 @@ fn run_delta27_point(
         plaq_hot_err: ph_err,
         hysteresis_gap: gap,
         hysteresis_sigma: sig,
-        cv_cold: cv_c,
-        cv_hot: cv_h,
+        plaq_susc_cold: susc_c,
+        plaq_susc_hot: susc_h,
+        cv_cold: beta * beta * susc_c,
+        cv_hot: beta * beta * susc_h,
     }
 }
 
@@ -6785,7 +7094,7 @@ fn fmt_balaban_pt(p: &TightBalabanPoint) -> String {
 
 fn fmt_mc_pt(p: &CrossoverPoint) -> String {
     format!(
-        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hot_cold_sigma\":{},\"plaq_mean\":{},\"plaq_err\":{},\"tau_int_plaq\":{},\"specific_heat_cv\":{},\"w11\":{},\"w22\":{},\"w22_err\":{},\"chi11\":{},\"chi11_err\":{},\"chi22\":{},\"chi22_err\":{},\"chi22_snr_valid\":{},\"glueball_c0\":{},\"glueball_c1\":{},\"glueball_c1_err\":{},\"glueball_m0pp\":{},\"glueball_m0pp_err\":{},\"glueball_snr_valid\":{}}}",
+        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hot_cold_sigma\":{},\"plaq_mean\":{},\"plaq_err\":{},\"tau_int_plaq\":{},\"plaquette_susceptibility\":{},\"specific_heat_cv\":{},\"w11\":{},\"w22\":{},\"w22_err\":{},\"chi11\":{},\"chi11_err\":{},\"chi22\":{},\"chi22_err\":{},\"chi22_snr_valid\":{},\"glueball_c0\":{},\"glueball_c1\":{},\"glueball_c1_err\":{},\"glueball_m0pp\":{},\"glueball_m0pp_err\":{},\"glueball_snr_valid\":{}}}",
         fmt_f64(p.beta),
         fmt_f64(p.plaq_cold),
         fmt_f64(p.plaq_cold_err),
@@ -6795,6 +7104,7 @@ fn fmt_mc_pt(p: &CrossoverPoint) -> String {
         fmt_f64(p.plaq_mean),
         fmt_f64(p.plaq_err),
         fmt_f64(p.tau_int_plaq),
+        fmt_f64(p.plaquette_susceptibility),
         fmt_f64(p.specific_heat_cv),
         fmt_f64(p.w11),
         fmt_f64(p.w22),
@@ -6815,7 +7125,7 @@ fn fmt_mc_pt(p: &CrossoverPoint) -> String {
 
 fn fmt_d27_pt(p: &Delta27Point) -> String {
     format!(
-        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hysteresis_gap\":{},\"hysteresis_sigma\":{},\"cv_cold\":{},\"cv_hot\":{}}}",
+        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hysteresis_gap\":{},\"hysteresis_sigma\":{},\"plaq_susc_cold\":{},\"plaq_susc_hot\":{},\"cv_cold\":{},\"cv_hot\":{}}}",
         fmt_f64(p.beta),
         fmt_f64(p.plaq_cold),
         fmt_f64(p.plaq_cold_err),
@@ -6823,6 +7133,8 @@ fn fmt_d27_pt(p: &Delta27Point) -> String {
         fmt_f64(p.plaq_hot_err),
         fmt_f64(p.hysteresis_gap),
         fmt_f64(p.hysteresis_sigma),
+        fmt_f64(p.plaq_susc_cold),
+        fmt_f64(p.plaq_susc_hot),
         fmt_f64(p.cv_cold),
         fmt_f64(p.cv_hot),
     )
@@ -6967,8 +7279,13 @@ fn main() {
     let bch_su2 = audit_tight_chordal_bch_samples(2);
     let bch_su3 = audit_tight_chordal_bch_samples(3);
     let torus4_bal = build_torus4_twostep_balaban_eigs();
-    // Conservative outward lower bound on computed lam0_phys = 1.527864045000
-    let lam0_lo = (torus4_bal.lam0_phys - 1e-9).max(1.527864);
+    // Certified strictly by 255/255 pure outward-rounded Iv Hermitian Cholesky calls
+    // on H_0(k) + 2 P_gauge(k) - (1527864 / 1000000) I_12 > 0 (zero f64 clamp).
+    assert!(
+        torus4_bal.lam0_phys_iv_certified && torus4_bal.lam0_phys_iv_cholesky_passed == 255,
+        "Part 2 pure-interval Hermitian Cholesky certification of lam0_phys failed"
+    );
+    let lam0_lo = torus4_bal.lam0_phys_cert_lo;
     let ln_mu_all_hi = kp.ln_mu_d4_all.hi;
 
     let su2_bal_50pct = evaluate_tight_balaban_iv("coercivity_50pct", 2, lam0_lo, 0.066, ln_mu_all_hi, V215_SU2_BETA_UV);
@@ -7073,6 +7390,14 @@ fn main() {
 
     let su2_max_hc_sigma = su2_mc_scan.iter().map(|p| p.hot_cold_sigma).fold(0.0f64, f64::max);
     let su3_max_hc_sigma = su3_mc_scan.iter().map(|p| p.hot_cold_sigma).fold(0.0f64, f64::max);
+    let su2_max_plaq_susc = su2_mc_scan
+        .iter()
+        .map(|p| p.plaquette_susceptibility)
+        .fold(0.0f64, f64::max);
+    let su3_max_plaq_susc = su3_mc_scan
+        .iter()
+        .map(|p| p.plaquette_susceptibility)
+        .fold(0.0f64, f64::max);
     let su2_max_cv = su2_mc_scan.iter().map(|p| p.specific_heat_cv).fold(0.0f64, f64::max);
     let su3_max_cv = su3_mc_scan.iter().map(|p| p.specific_heat_cv).fold(0.0f64, f64::max);
     let d27_max_hyst_gap = d27_scan.iter().map(|p| p.hysteresis_gap).fold(0.0f64, f64::max);
@@ -7198,11 +7523,17 @@ fn main() {
   "part2_tight_balaban_uv_compression": {{
     "torus4_twostep_schur": {{
       "lambda_min_step0_phys": {},
+      "lambda_min_step0_phys_cert_lo": {},
+      "lambda_min_step0_phys_iv_cholesky_passed": {},
+      "lambda_min_step0_phys_min_iv_pivot_lo": {},
+      "lambda_min_step0_phys_iv_certified": {},
       "lambda_min_step0_opt": {},
       "lambda_min_step1_phys": {},
       "lambda_min_step1_opt": {},
       "lambda_min_step2_opt": {},
       "lambda_min_step2_opt_iv": {},
+      "step2_n_acoustic_modes": {},
+      "step2_n_optical_modes": {},
       "max_aliasing_err": {}
     }},
     "chordal_bch_su2_samples": [
@@ -7241,6 +7572,8 @@ fn main() {
     "su3_meas_sweeps": {},
     "su2_max_hot_cold_sigma": {},
     "su3_max_hot_cold_sigma": {},
+    "su2_max_plaquette_susceptibility": {},
+    "su3_max_plaquette_susceptibility": {},
     "su2_max_specific_heat_cv": {},
     "su3_max_specific_heat_cv": {},
     "su2_scan": [
@@ -7324,11 +7657,17 @@ fn main() {
         fmt_su3_pt(&su3_b25_fail),
         su3_ladder_json.join(",\n        "),
         fmt_f64(torus4_bal.lam0_phys),
+        fmt_f64(torus4_bal.lam0_phys_cert_lo),
+        torus4_bal.lam0_phys_iv_cholesky_passed,
+        fmt_f64(torus4_bal.lam0_phys_min_iv_pivot_lo),
+        torus4_bal.lam0_phys_iv_certified,
         fmt_f64(torus4_bal.lam0_opt),
         fmt_f64(torus4_bal.lam1_phys),
         fmt_f64(torus4_bal.lam1_opt),
         fmt_f64(torus4_bal.lam2_opt),
         fmt_iv(torus4_bal.lam2_opt_iv),
+        torus4_bal.step2_n_acoustic_modes,
+        torus4_bal.step2_n_optical_modes,
         fmt_f64(torus4_bal.max_aliasing_err),
         bch_su2_json.join(",\n      "),
         bch_su3_json.join(",\n      "),
@@ -7358,6 +7697,8 @@ fn main() {
         su3_meas,
         fmt_f64(su2_max_hc_sigma),
         fmt_f64(su3_max_hc_sigma),
+        fmt_f64(su2_max_plaq_susc),
+        fmt_f64(su3_max_plaq_susc),
         fmt_f64(su2_max_cv),
         fmt_f64(su3_max_cv),
         su2_mc_json.join(",\n      "),
@@ -7411,11 +7752,15 @@ mod tests {
         assert!(s2.iter().all(|s| s.bound_holds));
         assert!(s3.iter().all(|s| s.bound_holds));
         let torus = build_torus4_twostep_balaban_eigs();
+        assert!(torus.lam0_phys_iv_certified && torus.lam0_phys_iv_cholesky_passed == 255);
+        assert!(torus.lam0_phys_min_iv_pivot_lo > 0.0);
         assert!(torus.lam0_phys > 1.527 && torus.lam0_phys < 1.528);
+        assert_eq!(torus.step2_n_acoustic_modes, 4);
+        assert_eq!(torus.step2_n_optical_modes, 8);
         assert!((torus.lam2_opt - 3.0).abs() < 1e-11);
         let kp = certify_character_expansion_kp_iv();
-        let b2 = evaluate_tight_balaban_iv("su2_10pct", 2, 1.527864, 0.139, kp.ln_mu_d4_all.hi, V215_SU2_BETA_UV);
-        let b3 = evaluate_tight_balaban_iv("su3_10pct", 3, 1.527864, 0.131, kp.ln_mu_d4_all.hi, V215_SU3_BETA_UV);
+        let b2 = evaluate_tight_balaban_iv("su2_10pct", 2, torus.lam0_phys_cert_lo, 0.139, kp.ln_mu_d4_all.hi, V215_SU2_BETA_UV);
+        let b3 = evaluate_tight_balaban_iv("su3_10pct", 3, torus.lam0_phys_cert_lo, 0.131, kp.ln_mu_d4_all.hi, V215_SU3_BETA_UV);
         assert!(b2.compression_vs_v215 > 300.0);
         assert!(b3.compression_vs_v215 > 300.0);
         assert!(b2.c0_nl_lo > 0.0 && b2.c2_nl_lo > 0.0);
@@ -7501,20 +7846,23 @@ mod tests {
 
     #[test]
     fn test_detailed_balance_single_plaquette_exact_expectation() {
-        // Single SU(2) variable with linear tilt beta * u_0: exact <u_0> = I_2(beta)/I_1(beta)
+        // Single SU(2) variable with linear tilt beta * u_0: exact <u_0> = I_2(beta)/I_1(beta).
+        // Start from a fixed cold state u = I and update the single persistent state strictly
+        // via the symmetrized Metropolis kernel q(M) = q(M^dag) across burn-in + measurement.
         let beta = 1.6f64;
         let mut rng = SplitMix64::new(0xCAFE_BABE_1234_5678);
+        let mut u = Quat::identity();
         let mut acc = 0.0f64;
-        let n_samples = 12_000usize;
-        for step in 0..(n_samples + 500) {
-            let mut u = sample_su2_kp(beta, &mut rng);
-            let m = Quat::random_symmetric_proposal(0.35, &mut rng);
+        let n_burn = 1_000usize;
+        let n_samples = 40_000usize;
+        for step in 0..(n_burn + n_samples) {
+            let m = Quat::random_symmetric_proposal(0.45, &mut rng);
             let cand = m.mul(u).normalize();
             let ds = beta * (cand.a0 - u.a0);
             if ds >= 0.0 || rng.uniform_open() < ds.exp() {
                 u = cand;
             }
-            if step >= 500 {
+            if step >= n_burn {
                 acc += u.a0;
             }
         }

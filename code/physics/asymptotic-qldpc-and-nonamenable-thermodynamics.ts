@@ -294,18 +294,87 @@ export interface CongruenceRow {
   readonly lnO5Order: number
   readonly sharpWitnessDet: number
   readonly sharpWitnessAbsTrace: number
-  readonly systoleLowerBound: number
-  readonly ratioPsl2: number
+  readonly systoleLowerBoundSl2: number
+  readonly systoleLowerBoundO41: number
+  readonly ratioSl2: number
   readonly ratioO5: number
+}
+
+export interface O41WitnessP7 {
+  readonly prime: number
+  readonly isOrth: boolean
+  readonly det: number
+  readonly congruentModP: boolean
+  readonly trace: number
+  readonly traceModP2: number
+  readonly translationLength: number
+  readonly boundO41: number
+  readonly boundSl2Spinor: number
+  readonly beatsO41Bound: boolean
+  readonly belowSl2SpinorBound: boolean
+}
+
+export function verifyO41WitnessP7(): O41WitnessP7 {
+  const p = 7
+  const m: readonly (readonly number[])[] = [
+    [99, 70, 70, 0, 0],
+    [70, 50, 49, 0, 0],
+    [70, 49, 50, 0, 0],
+    [0, 0, 0, 1, 0],
+    [0, 0, 0, 0, 1],
+  ]
+  const jDiag: readonly number[] = [-1, 1, 1, 1, 1]
+  let isOrth = true
+  for (let a = 0; a < 5; a++) {
+    for (let b = 0; b < 5; b++) {
+      let acc = 0
+      for (let k = 0; k < 5; k++) {
+        acc += m[k]![a]! * jDiag[k]! * m[k]![b]!
+      }
+      const expected = a === b ? jDiag[a]! : 0
+      if (acc !== expected) isOrth = false
+    }
+  }
+  const det =
+    m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) -
+    m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) +
+    m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!)
+  let congruentModP = true
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 5; j++) {
+      const diff = m[i]![j]! - (i === j ? 1 : 0)
+      if (diff % p !== 0) congruentModP = false
+    }
+  }
+  let trace = 0
+  for (let i = 0; i < 5; i++) trace += m[i]![i]!
+  const traceModP2 = ((trace % (p * p)) + p * p) % (p * p)
+  const translationLength = Math.acosh(99)
+  const boundO41 = Math.acosh((p * p + 2) / 2)
+  const boundSl2Spinor = 2 * Math.acosh((p * p - 2) / 2)
+  return {
+    prime: 7,
+    isOrth,
+    det,
+    congruentModP,
+    trace,
+    traceModP2,
+    translationLength,
+    boundO41,
+    boundSl2Spinor,
+    beatsO41Bound: translationLength >= boundO41,
+    belowSl2SpinorBound: translationLength < boundSl2Spinor,
+  }
 }
 
 export function computeCongruenceTower(primes: readonly number[] = [3, 5, 7, 11, 13, 17, 19, 23]): {
   readonly rows: CongruenceRow[]
-  readonly minRatioPsl2: number
+  readonly minRatioSl2: number
   readonly minRatioO5: number
+  readonly o41WitnessP7: O41WitnessP7
 } {
   const rows: CongruenceRow[] = []
-  let minRatioPsl2 = Number.POSITIVE_INFINITY
+  let minRatioSl2 = Number.POSITIVE_INFINITY
   let minRatioO5 = Number.POSITIVE_INFINITY
 
   for (const p of primes) {
@@ -327,10 +396,11 @@ export function computeCongruenceTower(primes: readonly number[] = [3, 5, 7, 11,
     const sharpWitnessDet = m00 * m11 - m01 * m10
     const sharpWitnessAbsTrace = Math.abs(m00 + m11)
 
-    const systoleLowerBound = 2 * Math.acosh(sharpWitnessAbsTrace / 2)
-    const ratioPsl2 = systoleLowerBound / lnPsl2Order
-    const ratioO5 = systoleLowerBound / lnO5Order
-    if (ratioPsl2 < minRatioPsl2) minRatioPsl2 = ratioPsl2
+    const systoleLowerBoundSl2 = 2 * Math.acosh(sharpWitnessAbsTrace / 2)
+    const systoleLowerBoundO41 = Math.acosh((p * p + 2) / 2)
+    const ratioSl2 = systoleLowerBoundSl2 / lnPsl2Order
+    const ratioO5 = systoleLowerBoundO41 / lnO5Order
+    if (ratioSl2 < minRatioSl2) minRatioSl2 = ratioSl2
     if (ratioO5 < minRatioO5) minRatioO5 = ratioO5
 
     rows.push({
@@ -342,12 +412,13 @@ export function computeCongruenceTower(primes: readonly number[] = [3, 5, 7, 11,
       lnO5Order,
       sharpWitnessDet,
       sharpWitnessAbsTrace,
-      systoleLowerBound,
-      ratioPsl2,
+      systoleLowerBoundSl2,
+      systoleLowerBoundO41,
+      ratioSl2,
       ratioO5,
     })
   }
-  return { rows, minRatioPsl2, minRatioO5 }
+  return { rows, minRatioSl2, minRatioO5, o41WitnessP7: verifyO41WitnessP7() }
 }
 
 type SparseRow = Array<readonly [number, number]>
@@ -1323,6 +1394,128 @@ function solveGf3Linear(
   return x
 }
 
+function decode2dToricBfs(
+  code: CssCodeComplex,
+  sTarget: Uint8Array,
+  routeStrayToOrigin: boolean,
+): { eHat: Uint8Array; synWt: number } {
+  const l = code.sideL
+  const hEdge = (x: number, y: number): number => (x * l + y) * 2
+  const vEdge = (x: number, y: number): number => (x * l + y) * 2 + 1
+
+  const syn = new Uint8Array(sTarget)
+  const eHat = new Uint8Array(code.nData)
+
+  const applyStep = (cur: number, next: number, edge: number, cCur: number, cNext: number): void => {
+    const delta = (syn[cur]! * cCur) % 3
+    if (delta !== 0) {
+      syn[cur] = (syn[cur]! + 3 - ((cCur * delta) % 3)) % 3
+      syn[next] = (syn[next]! + 3 - ((cNext * delta) % 3)) % 3
+      eHat[edge] = (eHat[edge]! + delta) % 3
+    }
+  }
+
+  for (;;) {
+    const active: number[] = []
+    for (let p = 0; p < code.mZ; p++) {
+      if (syn[p] !== 0) active.push(p)
+    }
+    if (active.length < 2) break
+
+    let bestDist = Number.MAX_SAFE_INTEGER
+    let bestNeutral = 2
+    let bestU = 0
+    let bestV = 0
+    for (let i = 0; i < active.length; i++) {
+      const u = active[i]!
+      const xu = Math.floor(u / l)
+      const yu = u % l
+      for (let j = i + 1; j < active.length; j++) {
+        const v = active[j]!
+        const xv = Math.floor(v / l)
+        const yv = v % l
+        const dxPos = (xv + l - xu) % l
+        const dxNeg = (xu + l - xv) % l
+        const dyPos = (yv + l - yu) % l
+        const dyNeg = (yu + l - yv) % l
+        const dist = Math.min(dxPos, dxNeg) + Math.min(dyPos, dyNeg)
+        const neutral = (syn[u]! + syn[v]!) % 3 === 0 ? 0 : 1
+        if (dist < bestDist || (dist === bestDist && neutral < bestNeutral)) {
+          bestDist = dist
+          bestNeutral = neutral
+          bestU = u
+          bestV = v
+        }
+      }
+    }
+
+    let x = Math.floor(bestU / l)
+    let y = bestU % l
+    const xv = Math.floor(bestV / l)
+    const yv = bestV % l
+    const dxPos = (xv + l - x) % l
+    const dxNeg = (x + l - xv) % l
+    if (dxPos <= dxNeg) {
+      for (let step = 0; step < dxPos; step++) {
+        const nx = (x + 1) % l
+        applyStep(x * l + y, nx * l + y, vEdge(nx, y), 1, 2)
+        x = nx
+      }
+    } else {
+      for (let step = 0; step < dxNeg; step++) {
+        const nx = (x + l - 1) % l
+        applyStep(x * l + y, nx * l + y, vEdge(x, y), 2, 1)
+        x = nx
+      }
+    }
+    const dyPos = (yv + l - y) % l
+    const dyNeg = (y + l - yv) % l
+    if (dyPos <= dyNeg) {
+      for (let step = 0; step < dyPos; step++) {
+        const ny = (y + 1) % l
+        applyStep(x * l + y, x * l + ny, hEdge(x, ny), 2, 1)
+        y = ny
+      }
+    } else {
+      for (let step = 0; step < dyNeg; step++) {
+        const ny = (y + l - 1) % l
+        applyStep(x * l + y, x * l + ny, hEdge(x, y), 1, 2)
+        y = ny
+      }
+    }
+  }
+
+  if (routeStrayToOrigin) {
+    let stray = -1
+    for (let p = 0; p < code.mZ; p++) {
+      if (syn[p] !== 0) {
+        stray = p
+        break
+      }
+    }
+    if (stray >= 0) {
+      let x = Math.floor(stray / l)
+      let y = stray % l
+      while (x > 0) {
+        const nx = x - 1
+        applyStep(x * l + y, nx * l + y, vEdge(x, y), 2, 1)
+        x = nx
+      }
+      while (y > 0) {
+        const ny = y - 1
+        applyStep(x * l + y, x * l + ny, hEdge(x, y), 1, 2)
+        y = ny
+      }
+    }
+  }
+
+  let synWt = 0
+  for (let p = 0; p < code.mZ; p++) {
+    if (syn[p] !== 0) synWt++
+  }
+  return { eHat, synWt }
+}
+
 function decodeHzSparse(
   code: CssCodeComplex,
   sTarget: Uint8Array,
@@ -1400,6 +1593,14 @@ function decodeHzSparse(
   }
 
   if (synWt === 0 || !useClusterRref || synWt > 128) return { eHat, synWt }
+
+  if (code.rZ === 0) {
+    const { eHat: e2d, synWt: remWt } = decode2dToricBfs(code, syn, false)
+    for (let q = 0; q < code.nData; q++) {
+      eHat[q] = (eHat[q]! + e2d[q]!) % 3
+    }
+    return { eHat, synWt: remWt }
+  }
 
   const visitedZ = new Uint8Array(code.mZ)
   for (let seedZ = 0; seedZ < code.mZ; seedZ++) {
@@ -1548,6 +1749,7 @@ export function runSingleShotSweep(
   trials: number,
   streamBase: bigint,
   disableMeta = false,
+  zeroMeasNoise = false,
 ): SingleShotCodeReport {
   const points: SingleShotPoint[] = []
   const eData = new Uint8Array(code.nData)
@@ -1568,7 +1770,7 @@ export function runSingleShotSweep(
         eData[q] = rng.nextUnit() < pNoise ? rng.samplePauli80XTrit() : 0
       }
       for (let z = 0; z < code.mZ; z++) {
-        mErr[z] = rng.nextUnit() < pNoise ? rng.samplePauli80XTrit() : 0
+        mErr[z] = !zeroMeasNoise && rng.nextUnit() < pNoise ? rng.samplePauli80XTrit() : 0
       }
       for (let z = 0; z < code.mZ; z++) {
         let acc = mErr[z]!
@@ -1585,7 +1787,10 @@ export function runSingleShotSweep(
         sRep[z] = (sNoisy[z]! + 3 - mHat[z]!) % 3
       }
 
-      const { eHat: eHat1 } = decodeHzSparse(code, sRep, 6, false)
+      const { eHat: eHat1 } =
+        code.rZ === 0
+          ? decode2dToricBfs(code, sRep, true)
+          : decodeHzSparse(code, sRep, 6, false)
       for (let q = 0; q < code.nData; q++) {
         eRem[q] = (eData[q]! + 3 - eHat1[q]!) % 3
       }
@@ -1599,45 +1804,21 @@ export function runSingleShotSweep(
         sIdeal[z] = acc
       }
 
+      // Identical Bombín / Campbell ideal-readout follow-up criterion across ALL codes and disableMeta
       let failed = false
-      if (code.rZ === 0 || disableMeta) {
-        let resNz = false
-        for (let z = 0; z < code.mZ; z++) {
-          if (sIdeal[z] !== 0) {
-            resNz = true
-            break
-          }
-        }
-        if (resNz) {
-          failed = true
-        } else {
-          for (const row of code.lxRows) {
-            let acc = 0
-            for (const [q, c] of row) {
-              const eq = eRem[q]!
-              if (eq !== 0) acc = (acc + c * eq) % 3
-            }
-            if (acc !== 0) {
-              failed = true
-              break
-            }
-          }
-        }
+      const { eHat: eHat2, synWt } = decodeHzSparse(code, sIdeal, 8, true)
+      if (synWt > 0) {
+        failed = true
       } else {
-        const { eHat: eHat2, synWt } = decodeHzSparse(code, sIdeal, 8, true)
-        if (synWt > 0) {
-          failed = true
-        } else {
-          for (const row of code.lxRows) {
-            let acc = 0
-            for (const [q, c] of row) {
-              const ef = (eRem[q]! + 3 - eHat2[q]!) % 3
-              if (ef !== 0) acc = (acc + c * ef) % 3
-            }
-            if (acc !== 0) {
-              failed = true
-              break
-            }
+        for (const row of code.lxRows) {
+          let acc = 0
+          for (const [q, c] of row) {
+            const ef = (eRem[q]! + 3 - eHat2[q]!) % 3
+            if (ef !== 0) acc = (acc + c * ef) % 3
+          }
+          if (acc !== 0) {
+            failed = true
+            break
           }
         }
       }
@@ -2264,11 +2445,12 @@ export function evaluatePointerRegime(
 export interface AsymptoticQldpcThermoFullSuite {
   readonly mode: 'smoke' | 'full'
   readonly qldpc: {
-    readonly minRatioPsl2: number
+    readonly minRatioSl2: number
     readonly minRatioO5: number
+    readonly o41WitnessP7: O41WitnessP7
     readonly polynomialDistanceOpen: boolean
-    readonly d4CrossingLowP: number
-    readonly d4CrossingHighP: number
+    readonly toric4dCrossingLowP: number
+    readonly toric4dCrossingHighP: number
     readonly congruenceRows: CongruenceRow[]
     readonly singleShotReports: SingleShotCodeReport[]
   }
@@ -2286,7 +2468,7 @@ export interface AsymptoticQldpcThermoFullSuite {
 }
 
 export function runAsymptoticQldpcAndThermoSuite(smoke: boolean): AsymptoticQldpcThermoFullSuite {
-  const { rows: congruenceRows, minRatioPsl2, minRatioO5 } = computeCongruenceTower()
+  const { rows: congruenceRows, minRatioSl2, minRatioO5, o41WitnessP7 } = computeCongruenceTower()
 
   const pGrid = [0.002, 0.005, 0.01, 0.02, 0.04, 0.07, 0.11]
   const trials = smoke ? 50 : 120
@@ -2315,16 +2497,16 @@ export function runAsymptoticQldpcAndThermoSuite(smoke: boolean): AsymptoticQldp
     runSingleShotSweep(t2dL4, pGrid, trials, 7000n),
   ]
 
-  let d4CrossingLowP = pGrid[0]!
-  let d4CrossingHighP = pGrid[pGrid.length - 1]!
+  let toric4dCrossingLowP = pGrid[0]!
+  let toric4dCrossingHighP = pGrid[pGrid.length - 1]!
   for (let i = 1; i < pGrid.length - 1; i++) {
     const r2A = singleShotReports[3]!.points[i]!.failRate
     const r4A = singleShotReports[5]!.points[i]!.failRate
     const r2B = singleShotReports[3]!.points[i + 1]!.failRate
     const r4B = singleShotReports[5]!.points[i + 1]!.failRate
     if (r4A <= r2A && r4B > r2B) {
-      d4CrossingLowP = pGrid[i]!
-      d4CrossingHighP = pGrid[i + 1]!
+      toric4dCrossingLowP = pGrid[i]!
+      toric4dCrossingHighP = pGrid[i + 1]!
     }
   }
 
@@ -2349,11 +2531,12 @@ export function runAsymptoticQldpcAndThermoSuite(smoke: boolean): AsymptoticQldp
   return {
     mode: smoke ? 'smoke' : 'full',
     qldpc: {
-      minRatioPsl2,
+      minRatioSl2,
       minRatioO5,
+      o41WitnessP7,
       polynomialDistanceOpen: true,
-      d4CrossingLowP,
-      d4CrossingHighP,
+      toric4dCrossingLowP,
+      toric4dCrossingHighP,
       congruenceRows,
       singleShotReports,
     },

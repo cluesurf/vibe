@@ -263,15 +263,86 @@ struct CongruenceRow {
     ln_o5_order: f64,
     sharp_witness_det: i64,
     sharp_witness_abs_trace: i64,
-    systole_lower_bound: f64,
-    ratio_psl2: f64,
+    systole_lower_bound_sl2: f64,
+    systole_lower_bound_o41: f64,
+    ratio_sl2: f64,
     ratio_o5: f64,
 }
 
-fn compute_congruence_tower() -> (Vec<CongruenceRow>, f64, f64) {
+#[derive(Clone, Debug)]
+struct O41WitnessP7 {
+    prime: u64,
+    is_orth: bool,
+    det: i64,
+    congruent_mod_p: bool,
+    trace: i64,
+    trace_mod_p2: i64,
+    translation_length: f64,
+    bound_o41: f64,
+    bound_sl2_spinor: f64,
+    beats_o41_bound: bool,
+    below_sl2_spinor_bound: bool,
+}
+
+fn verify_o41_witness_p7() -> O41WitnessP7 {
+    let p: i64 = 7;
+    let m: [[i64; 5]; 5] = [
+        [99, 70, 70, 0, 0],
+        [70, 50, 49, 0, 0],
+        [70, 49, 50, 0, 0],
+        [0, 0, 0, 1, 0],
+        [0, 0, 0, 0, 1],
+    ];
+    let j_diag: [i64; 5] = [-1, 1, 1, 1, 1];
+    let mut is_orth = true;
+    for a in 0..5 {
+        for b in 0..5 {
+            let mut acc = 0i64;
+            for k in 0..5 {
+                acc += m[k][a] * j_diag[k] * m[k][b];
+            }
+            let expected = if a == b { j_diag[a] } else { 0 };
+            if acc != expected {
+                is_orth = false;
+            }
+        }
+    }
+    let det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+        - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+        + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    let mut congruent_mod_p = true;
+    for i in 0..5 {
+        for j in 0..5 {
+            let diff = m[i][j] - if i == j { 1 } else { 0 };
+            if diff % p != 0 {
+                congruent_mod_p = false;
+            }
+        }
+    }
+    let trace: i64 = (0..5).map(|i| m[i][i]).sum();
+    let trace_mod_p2 = trace.rem_euclid(p * p);
+    let translation_length = 99.0_f64.acosh();
+    let bound_o41 = (((p * p + 2) as f64) / 2.0).acosh();
+    let bound_sl2_spinor = 2.0 * (((p * p - 2) as f64) / 2.0).acosh();
+    O41WitnessP7 {
+        prime: 7,
+        is_orth,
+        det,
+        congruent_mod_p,
+        trace,
+        trace_mod_p2,
+        translation_length,
+        bound_o41,
+        bound_sl2_spinor,
+        beats_o41_bound: translation_length >= bound_o41,
+        below_sl2_spinor_bound: translation_length < bound_sl2_spinor,
+    }
+}
+
+fn compute_congruence_tower() -> (Vec<CongruenceRow>, f64, f64, O41WitnessP7) {
     let primes: [u64; 8] = [3, 5, 7, 11, 13, 17, 19, 23];
     let mut rows = Vec::with_capacity(primes.len());
-    let mut min_psl = f64::INFINITY;
+    let mut min_sl2 = f64::INFINITY;
     let mut min_o5 = f64::INFINITY;
 
     for &p in &primes {
@@ -289,7 +360,7 @@ fn compute_congruence_tower() -> (Vec<CongruenceRow>, f64, f64) {
             + (pf * pf - 1.0).ln()
             + (pf.powi(4) - 1.0).ln();
 
-        // Sharp witness M_p = [[1 - p^2, -p], [p, 1]] in Gamma(p) <= SL(2, Z)
+        // Sharp 2D spinor witness M_p = [[1 - p^2, -p], [p, 1]] in Gamma(p) <= SL(2, Z)
         let pi = p as i64;
         let m00 = 1 - pi * pi;
         let m01 = -pi;
@@ -298,11 +369,15 @@ fn compute_congruence_tower() -> (Vec<CongruenceRow>, f64, f64) {
         let det = m00 * m11 - m01 * m10;
         let abs_tr = (m00 + m11).abs();
 
-        let sys_lb = 2.0 * (((abs_tr as f64) / 2.0).acosh());
-        let r_psl = sys_lb / ln_psl2;
-        let r_o5 = sys_lb / ln_o5;
-        if r_psl < min_psl {
-            min_psl = r_psl;
+        // 2D SL(2, Z) spinor systole paired strictly with ln|PSL(2, F_p)|
+        let sys_lb_sl2 = 2.0 * (((abs_tr as f64) / 2.0).acosh());
+        // 4D O^+(4, 1; Z) vector-representation systole from tr(I_5 + p A) == 5 (mod p^2):
+        // tr(M) >= 5 + p^2 => 2 cosh(l) >= tr(M) - 3 >= p^2 + 2 => l >= acosh((p^2 + 2) / 2)
+        let sys_lb_o41 = (((pi * pi + 2) as f64) / 2.0).acosh();
+        let r_sl2 = sys_lb_sl2 / ln_psl2;
+        let r_o5 = sys_lb_o41 / ln_o5;
+        if r_sl2 < min_sl2 {
+            min_sl2 = r_sl2;
         }
         if r_o5 < min_o5 {
             min_o5 = r_o5;
@@ -316,12 +391,14 @@ fn compute_congruence_tower() -> (Vec<CongruenceRow>, f64, f64) {
             ln_o5_order: ln_o5,
             sharp_witness_det: det,
             sharp_witness_abs_trace: abs_tr,
-            systole_lower_bound: sys_lb,
-            ratio_psl2: r_psl,
+            systole_lower_bound_sl2: sys_lb_sl2,
+            systole_lower_bound_o41: sys_lb_o41,
+            ratio_sl2: r_sl2,
             ratio_o5: r_o5,
         });
     }
-    (rows, min_psl, min_o5)
+    let witness_p7 = verify_o41_witness_p7();
+    (rows, min_sl2, min_o5, witness_p7)
 }
 
 #[derive(Clone, Debug)]
@@ -1411,9 +1488,151 @@ fn solve_gf3_linear(
     Some(x)
 }
 
+/// Minimum-distance torus defect pairing decoder for 2D toric qutrit codes (`r_z == 0`,
+/// plaquette index `p = x * L + y`). Iteratively pairs closest nonzero defects (breaking ties
+/// by opposite-charge neutralization, then lexicographically) along shortest periodic torus paths.
+/// When `route_stray_to_origin == true` (noisy single-shot Stage 2), any leftover stray defect
+/// caused by measurement faults (`sum s_rep != 0 mod 3`) is routed to the reference plaquette
+/// `(0, 0)` along the direct non-wrapping grid path `(x, y) -> (0, y) -> (0, 0)`, legitimately
+/// inducing `O(L)` residual data strings under noisy readout while leaving noiseless (`m_err = 0`)
+/// syndromes untouched.
+fn decode_2d_toric_bfs(
+    code: &CssCodeComplex,
+    s_target: &[u8],
+    route_stray_to_origin: bool,
+) -> (Vec<u8>, usize) {
+    let l = code.side_l;
+    let h_edge = |x: usize, y: usize| -> usize { (x * l + y) * 2 };
+    let v_edge = |x: usize, y: usize| -> usize { (x * l + y) * 2 + 1 };
+
+    let mut syn = s_target.to_vec();
+    let mut e_hat = vec![0u8; code.n_data];
+
+    let apply_step = |cur: usize,
+                      next: usize,
+                      edge: usize,
+                      c_cur: u8,
+                      c_next: u8,
+                      syn: &mut [u8],
+                      e_hat: &mut [u8]| {
+        let delta = (syn[cur] * c_cur) % 3;
+        if delta != 0 {
+            syn[cur] = (syn[cur] + 3 - (c_cur * delta) % 3) % 3;
+            syn[next] = (syn[next] + 3 - (c_next * delta) % 3) % 3;
+            e_hat[edge] = (e_hat[edge] + delta) % 3;
+        }
+    };
+
+    loop {
+        let mut active: Vec<usize> = Vec::new();
+        for (p, &v) in syn.iter().enumerate() {
+            if v != 0 {
+                active.push(p);
+            }
+        }
+        if active.len() < 2 {
+            break;
+        }
+        let mut best_dist = usize::MAX;
+        let mut best_neutral = 2usize;
+        let mut best_u = 0usize;
+        let mut best_v = 0usize;
+        for i in 0..active.len() {
+            let u = active[i];
+            let xu = u / l;
+            let yu = u % l;
+            for j in (i + 1)..active.len() {
+                let v = active[j];
+                let xv = v / l;
+                let yv = v % l;
+                let dx_pos = (xv + l - xu) % l;
+                let dx_neg = (xu + l - xv) % l;
+                let dy_pos = (yv + l - yu) % l;
+                let dy_neg = (yu + l - yv) % l;
+                let dist = dx_pos.min(dx_neg) + dy_pos.min(dy_neg);
+                let neutral = if (syn[u] + syn[v]) % 3 == 0 { 0 } else { 1 };
+                if dist < best_dist || (dist == best_dist && neutral < best_neutral) {
+                    best_dist = dist;
+                    best_neutral = neutral;
+                    best_u = u;
+                    best_v = v;
+                }
+            }
+        }
+
+        let mut x = best_u / l;
+        let mut y = best_u % l;
+        let xv = best_v / l;
+        let yv = best_v % l;
+        let dx_pos = (xv + l - x) % l;
+        let dx_neg = (x + l - xv) % l;
+        if dx_pos <= dx_neg {
+            for _ in 0..dx_pos {
+                let nx = (x + 1) % l;
+                let cur = x * l + y;
+                let nxt = nx * l + y;
+                apply_step(cur, nxt, v_edge(nx, y), 1, 2, &mut syn, &mut e_hat);
+                x = nx;
+            }
+        } else {
+            for _ in 0..dx_neg {
+                let nx = (x + l - 1) % l;
+                let cur = x * l + y;
+                let nxt = nx * l + y;
+                apply_step(cur, nxt, v_edge(x, y), 2, 1, &mut syn, &mut e_hat);
+                x = nx;
+            }
+        }
+        let dy_pos = (yv + l - y) % l;
+        let dy_neg = (y + l - yv) % l;
+        if dy_pos <= dy_neg {
+            for _ in 0..dy_pos {
+                let ny = (y + 1) % l;
+                let cur = x * l + y;
+                let nxt = x * l + ny;
+                apply_step(cur, nxt, h_edge(x, ny), 2, 1, &mut syn, &mut e_hat);
+                y = ny;
+            }
+        } else {
+            for _ in 0..dy_neg {
+                let ny = (y + l - 1) % l;
+                let cur = x * l + y;
+                let nxt = x * l + ny;
+                apply_step(cur, nxt, h_edge(x, y), 1, 2, &mut syn, &mut e_hat);
+                y = ny;
+            }
+        }
+    }
+
+    if route_stray_to_origin {
+        if let Some(stray) = (0..code.m_z).find(|&p| syn[p] != 0) {
+            let mut x = stray / l;
+            let mut y = stray % l;
+            while x > 0 {
+                let nx = x - 1;
+                let cur = x * l + y;
+                let nxt = nx * l + y;
+                apply_step(cur, nxt, v_edge(x, y), 2, 1, &mut syn, &mut e_hat);
+                x = nx;
+            }
+            while y > 0 {
+                let ny = y - 1;
+                let cur = x * l + y;
+                let nxt = x * l + ny;
+                apply_step(cur, nxt, h_edge(x, y), 1, 2, &mut syn, &mut e_hat);
+                y = ny;
+            }
+        }
+    }
+
+    let rem_wt = syn.iter().filter(|&&v| v != 0).count();
+    (e_hat, rem_wt)
+}
+
 /// Sparse greedy GF(3) flip decoder + local Union-Find / connected-cluster GF(3) RREF peeling
-/// on `H_Z * e_hat = s_target (mod 3)`. Clears all small localized syndrome loops cleanly while
-/// declaring failure on percolating clusters (> 128 checks) above threshold.
+/// on `H_Z * e_hat = s_target (mod 3)` (plus exact minimum-distance 2D torus pairing fallback
+/// when `use_cluster_rref && code.r_z == 0`). Clears all small localized syndrome loops cleanly
+/// while declaring failure on percolating clusters (> 128 checks) above threshold.
 fn decode_hz_sparse(
     code: &CssCodeComplex,
     s_target: &[u8],
@@ -1506,6 +1725,14 @@ fn decode_hz_sparse(
 
     if syn_wt == 0 || !use_cluster_rref || syn_wt > 128 {
         return (e_hat, syn_wt);
+    }
+
+    if code.r_z == 0 {
+        let (e_2d, rem_wt) = decode_2d_toric_bfs(code, &syn, false);
+        for q in 0..code.n_data {
+            e_hat[q] = (e_hat[q] + e_2d[q]) % 3;
+        }
+        return (e_hat, rem_wt);
     }
 
     // Local connected-cluster GF(3) RREF peeling for residual localized syndrome loops:
@@ -1680,6 +1907,7 @@ fn run_single_shot_sweep(
     p_grid: &[f64],
     trials: u64,
     stream_base: u64,
+    zero_meas_noise: bool,
 ) -> SingleShotCodeReport {
     let mut points = Vec::with_capacity(p_grid.len());
     for (pi, &p_noise) in p_grid.iter().enumerate() {
@@ -1704,7 +1932,7 @@ fn run_single_shot_sweep(
                 }
             }
             for z in 0..code.m_z {
-                if rng.next_unit() < p_noise {
+                if !zero_meas_noise && rng.next_unit() < p_noise {
                     m_err[z] = rng.sample_pauli80_x_trit();
                 } else {
                     m_err[z] = 0;
@@ -1733,13 +1961,18 @@ fn run_single_shot_sweep(
             }
 
             // Stage 2: Single-shot data recovery on s_rep
-            let (e_hat1, _) = decode_hz_sparse(code, &s_rep, 6, false);
+            // (4D codes: local sparse flip; 2D toric: minimum-distance BFS pairing + stray-to-origin)
+            let (e_hat1, _) = if code.r_z == 0 {
+                decode_2d_toric_bfs(code, &s_rep, true)
+            } else {
+                decode_hz_sparse(code, &s_rep, 6, false)
+            };
             for q in 0..code.n_data {
                 e_rem[q] = (e_data[q] + 3 - e_hat1[q]) % 3;
             }
 
-            // Ideal readout check (Bombín / Campbell single-shot criterion):
-            // Compute ideal noiseless syndrome s_ideal = H_Z * e_rem and run ideal decoder.
+            // Stage 3: Identical Bombín / Campbell ideal-readout follow-up criterion across ALL codes:
+            // Compute ideal noiseless syndrome s_ideal = H_Z * e_rem and run ideal follow-up decoder.
             for z in 0..code.m_z {
                 let mut acc = 0u8;
                 for &(q, c) in &code.hz_rows[z] {
@@ -1751,59 +1984,25 @@ fn run_single_shot_sweep(
                 s_ideal[z] = acc;
             }
 
-            let failed = if code.r_z == 0 {
-                // On 2D toric control (no local meta-checks), single-shot noisy syndrome leaves
-                // un-repaired measurement defects; evaluate whether the single-shot round itself
-                // cleared the syndrome without logical error (plus check residual ideal syndrome).
-                let mut res_s_nz = false;
-                for z in 0..code.m_z {
-                    if s_ideal[z] != 0 {
-                        res_s_nz = true;
+            let (e_hat2, rem_wt) = decode_hz_sparse(code, &s_ideal, 8, true);
+            let failed = if rem_wt > 0 {
+                true
+            } else {
+                let mut log_err = false;
+                for row in &code.lx_rows {
+                    let mut acc = 0u8;
+                    for &(q, c) in row {
+                        let ef = (e_rem[q] + 3 - e_hat2[q]) % 3;
+                        if ef != 0 {
+                            acc = (acc + c * ef) % 3;
+                        }
+                    }
+                    if acc != 0 {
+                        log_err = true;
                         break;
                     }
                 }
-                if res_s_nz {
-                    true
-                } else {
-                    let mut log_err = false;
-                    for row in &code.lx_rows {
-                        let mut acc = 0u8;
-                        for &(q, c) in row {
-                            let eq = e_rem[q];
-                            if eq != 0 {
-                                acc = (acc + c * eq) % 3;
-                            }
-                        }
-                        if acc != 0 {
-                            log_err = true;
-                            break;
-                        }
-                    }
-                    log_err
-                }
-            } else {
-                // On 4D single-shot codes: run ideal cluster follow-up decoding on s_ideal; fail if
-                // ideal decoder leaves any uncancelled check OR any logical 2-cocycle L_X * e_final != 0.
-                let (e_hat2, rem_wt) = decode_hz_sparse(code, &s_ideal, 8, true);
-                if rem_wt > 0 {
-                    true
-                } else {
-                    let mut log_err = false;
-                    for row in &code.lx_rows {
-                        let mut acc = 0u8;
-                        for &(q, c) in row {
-                            let ef = (e_rem[q] + 3 - e_hat2[q]) % 3;
-                            if ef != 0 {
-                                acc = (acc + c * ef) % 3;
-                            }
-                        }
-                        if acc != 0 {
-                            log_err = true;
-                            break;
-                        }
-                    }
-                    log_err
-                }
+                log_err
             };
 
             if failed {
@@ -2526,12 +2725,13 @@ fn evaluate_pointer_regime(name: &str, mode: usize) -> PointerRegimeReport {
 struct FullSuiteOutput {
     mode: String,
     congruence_rows: Vec<CongruenceRow>,
-    min_ratio_psl2: f64,
+    min_ratio_sl2: f64,
     min_ratio_o5: f64,
+    o41_witness_p7: O41WitnessP7,
     polynomial_distance_open: bool,
     single_shot_reports: Vec<SingleShotCodeReport>,
-    d4_crossing_low_p: f64,
-    d4_crossing_high_p: f64,
+    toric4d_crossing_low_p: f64,
+    toric4d_crossing_high_p: f64,
     bethe_reports: Vec<BetheTreeReport>,
     d4_control: Vec<D4PatchControlPoint>,
     c_port_bits: f64,
@@ -2544,7 +2744,7 @@ struct FullSuiteOutput {
 
 fn run_suite(smoke: bool) -> FullSuiteOutput {
     let t0 = Instant::now();
-    let (congruence_rows, min_ratio_psl2, min_ratio_o5) = compute_congruence_tower();
+    let (congruence_rows, min_ratio_sl2, min_ratio_o5, o41_witness_p7) = compute_congruence_tower();
 
     let p_grid = [0.002, 0.005, 0.010, 0.020, 0.040, 0.070, 0.110];
     let trials: u64 = if smoke { 50 } else { 120 };
@@ -2561,16 +2761,16 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
     let t2d_l4 = build_toric_2d_code(4);
 
     let single_shot_reports = vec![
-        run_single_shot_sweep(&d4_l2, &p_grid, trials, 1000),
-        run_single_shot_sweep(&d4_l3, &p_grid, trials, 2000),
-        run_single_shot_sweep(&d4_l4, &p_grid, trials, 3000),
-        run_single_shot_sweep(&t4d_l2, &p_grid, trials, 3200),
-        run_single_shot_sweep(&t4d_l3, &p_grid, trials, 3400),
-        run_single_shot_sweep(&t4d_l4, &p_grid, trials, 3600),
-        run_single_shot_sweep(&mra, &p_grid, trials, 4000),
-        run_single_shot_sweep(&t2d_l2, &p_grid, trials, 5000),
-        run_single_shot_sweep(&t2d_l3, &p_grid, trials, 6000),
-        run_single_shot_sweep(&t2d_l4, &p_grid, trials, 7000),
+        run_single_shot_sweep(&d4_l2, &p_grid, trials, 1000, false),
+        run_single_shot_sweep(&d4_l3, &p_grid, trials, 2000, false),
+        run_single_shot_sweep(&d4_l4, &p_grid, trials, 3000, false),
+        run_single_shot_sweep(&t4d_l2, &p_grid, trials, 3200, false),
+        run_single_shot_sweep(&t4d_l3, &p_grid, trials, 3400, false),
+        run_single_shot_sweep(&t4d_l4, &p_grid, trials, 3600, false),
+        run_single_shot_sweep(&mra, &p_grid, trials, 4000, false),
+        run_single_shot_sweep(&t2d_l2, &p_grid, trials, 5000, false),
+        run_single_shot_sweep(&t2d_l3, &p_grid, trials, 6000, false),
+        run_single_shot_sweep(&t2d_l4, &p_grid, trials, 7000, false),
     ];
 
     // Identify finite-size crossing bracket between toric4d L=2 and L=4 (clean d=4 -> 9 -> 16 crossing)
@@ -2609,12 +2809,13 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
     FullSuiteOutput {
         mode: if smoke { "smoke" } else { "full" }.to_string(),
         congruence_rows,
-        min_ratio_psl2,
+        min_ratio_sl2,
         min_ratio_o5,
+        o41_witness_p7,
         polynomial_distance_open: true,
         single_shot_reports,
-        d4_crossing_low_p: cross_lo,
-        d4_crossing_high_p: cross_hi,
+        toric4d_crossing_low_p: cross_lo,
+        toric4d_crossing_high_p: cross_hi,
         bethe_reports,
         d4_control,
         c_port_bits,
@@ -2641,24 +2842,61 @@ fn to_json(out: &FullSuiteOutput) -> String {
     s.push_str(&format!("  \"elapsedMs\": {},\n", fmt_f64(out.elapsed_ms)));
     s.push_str("  \"qldpc\": {\n");
     s.push_str(&format!(
-        "    \"minRatioPsl2\": {},\n",
-        fmt_f64(out.min_ratio_psl2)
+        "    \"minRatioSl2\": {},\n",
+        fmt_f64(out.min_ratio_sl2)
     ));
     s.push_str(&format!(
         "    \"minRatioO5\": {},\n",
         fmt_f64(out.min_ratio_o5)
     ));
+    s.push_str("    \"o41WitnessP7\": {\n");
+    s.push_str(&format!("      \"prime\": {},\n", out.o41_witness_p7.prime));
+    s.push_str(&format!(
+        "      \"isOrth\": {},\n",
+        out.o41_witness_p7.is_orth
+    ));
+    s.push_str(&format!("      \"det\": {},\n", out.o41_witness_p7.det));
+    s.push_str(&format!(
+        "      \"congruentModP\": {},\n",
+        out.o41_witness_p7.congruent_mod_p
+    ));
+    s.push_str(&format!("      \"trace\": {},\n", out.o41_witness_p7.trace));
+    s.push_str(&format!(
+        "      \"traceModP2\": {},\n",
+        out.o41_witness_p7.trace_mod_p2
+    ));
+    s.push_str(&format!(
+        "      \"translationLength\": {},\n",
+        fmt_f64(out.o41_witness_p7.translation_length)
+    ));
+    s.push_str(&format!(
+        "      \"boundO41\": {},\n",
+        fmt_f64(out.o41_witness_p7.bound_o41)
+    ));
+    s.push_str(&format!(
+        "      \"boundSl2Spinor\": {},\n",
+        fmt_f64(out.o41_witness_p7.bound_sl2_spinor)
+    ));
+    s.push_str(&format!(
+        "      \"beatsO41Bound\": {},\n",
+        out.o41_witness_p7.beats_o41_bound
+    ));
+    s.push_str(&format!(
+        "      \"belowSl2SpinorBound\": {}\n",
+        out.o41_witness_p7.below_sl2_spinor_bound
+    ));
+    s.push_str("    },\n");
     s.push_str(&format!(
         "    \"polynomialDistanceOpen\": {},\n",
         out.polynomial_distance_open
     ));
     s.push_str(&format!(
-        "    \"d4CrossingLowP\": {},\n",
-        fmt_f64(out.d4_crossing_low_p)
+        "    \"toric4dCrossingLowP\": {},\n",
+        fmt_f64(out.toric4d_crossing_low_p)
     ));
     s.push_str(&format!(
-        "    \"d4CrossingHighP\": {},\n",
-        fmt_f64(out.d4_crossing_high_p)
+        "    \"toric4dCrossingHighP\": {},\n",
+        fmt_f64(out.toric4d_crossing_high_p)
     ));
     s.push_str("    \"congruenceRows\": [\n");
     for (i, r) in out.congruence_rows.iter().enumerate() {
@@ -2684,12 +2922,16 @@ fn to_json(out: &FullSuiteOutput) -> String {
             r.sharp_witness_abs_trace
         ));
         s.push_str(&format!(
-            "        \"systoleLowerBound\": {},\n",
-            fmt_f64(r.systole_lower_bound)
+            "        \"systoleLowerBoundSl2\": {},\n",
+            fmt_f64(r.systole_lower_bound_sl2)
         ));
         s.push_str(&format!(
-            "        \"ratioPsl2\": {},\n",
-            fmt_f64(r.ratio_psl2)
+            "        \"systoleLowerBoundO41\": {},\n",
+            fmt_f64(r.systole_lower_bound_o41)
+        ));
+        s.push_str(&format!(
+            "        \"ratioSl2\": {},\n",
+            fmt_f64(r.ratio_sl2)
         ));
         s.push_str(&format!("        \"ratioO5\": {}\n", fmt_f64(r.ratio_o5)));
         s.push_str(if i + 1 < out.congruence_rows.len() {
@@ -3007,18 +3249,43 @@ mod tests {
 
     #[test]
     fn test_congruence_systolic_growth_and_witness() {
-        let (rows, min_psl, min_o5) = compute_congruence_tower();
+        let (rows, min_sl2, min_o5, witness_p7) = compute_congruence_tower();
         assert_eq!(rows.len(), 8);
-        assert!(min_psl > 0.80);
-        assert!(min_o5 > 0.27);
+        assert!(min_sl2 > 1.40);
+        assert!(min_o5 > 0.19 && min_o5 < 0.21);
         for w in rows.windows(2) {
-            assert!(w[1].systole_lower_bound > w[0].systole_lower_bound);
+            assert!(w[1].systole_lower_bound_sl2 > w[0].systole_lower_bound_sl2);
+            assert!(w[1].systole_lower_bound_o41 > w[0].systole_lower_bound_o41);
             assert_eq!(w[0].sharp_witness_det, 1);
             assert_eq!(
                 w[0].sharp_witness_abs_trace,
                 (w[0].prime as i64) * (w[0].prime as i64) - 2
             );
         }
+        assert_eq!(witness_p7.prime, 7);
+        assert!(witness_p7.is_orth);
+        assert_eq!(witness_p7.det, 1);
+        assert!(witness_p7.congruent_mod_p);
+        assert_eq!(witness_p7.trace, 201);
+        assert_eq!(witness_p7.trace_mod_p2, 5);
+        assert!(witness_p7.beats_o41_bound);
+        assert!(witness_p7.below_sl2_spinor_bound);
+    }
+
+    #[test]
+    fn test_2d_toric_noiseless_vs_noisy_single_shot() {
+        let c2 = build_toric_2d_code(2);
+        let c4 = build_toric_2d_code(4);
+        // Under m_err = 0 (zero measurement noise), 2D toric single-shot matches exact 2D ideal decoding
+        let ideal2 = run_single_shot_sweep(&c2, &[0.01, 0.02], 80, 5000, true);
+        let ideal4 = run_single_shot_sweep(&c4, &[0.01, 0.02], 80, 7000, true);
+        assert_eq!(ideal2.points[0].mean_residual_meas_rate, 0.0);
+        assert_eq!(ideal4.points[0].mean_residual_meas_rate, 0.0);
+        assert!(ideal4.points[0].fail_rate <= ideal2.points[0].fail_rate + 0.03);
+        // Under noisy readout (m_err != 0) with the IDENTICAL ideal follow-up decoder, 2D toric degrades with L
+        let noisy2 = run_single_shot_sweep(&c2, &[0.07, 0.11], 120, 5000, false);
+        let noisy4 = run_single_shot_sweep(&c4, &[0.07, 0.11], 120, 7000, false);
+        assert!(noisy4.points[1].fail_rate > noisy2.points[1].fail_rate);
     }
 
     #[test]

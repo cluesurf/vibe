@@ -192,6 +192,9 @@ interface RustJson {
     readonly tree_late_peak_p2p: number
     readonly box_revival_peak_p2p: number
     readonly revival_suppression_ratio: number
+    readonly unphased_tree_late_peak_p2p: number
+    readonly phased_box_revival_peak_p2p: number
+    readonly fair_phased_revival_suppression_ratio: number
     readonly unitarity_err: number
     readonly max_norm_drift: number
     readonly max_energy_drift: number
@@ -325,6 +328,9 @@ async function main(): Promise<void> {
     const t0 = performance.now()
     const p3 = report.part3
     const r3 = rust.part3
+    assert(at(p3.curve, 0).r === 0 && at(r3.curve, 0).r === 0, 'P3 curve starts at R=0')
+    assert(at(p3.curve, 0).eSinglet > p3.eSingletEq, 'P3 repulsive inner wall E_singlet(0) > E_singlet(R_eq)')
+    assert(p3.rEq === 1, 'P3 equilibrium R_eq = 1')
     assert(p3.eSingletEq < p3.eTripletEq, 'E_singlet(R_eq) < E_triplet(R_eq)')
     assert(p3.dissociationEnergy > 0.3, 'molecular binding dissociation energy')
     assert(p3.singletTripletSplitEq > 0.8, 'singlet-triplet Pauli splitting')
@@ -360,7 +366,20 @@ async function main(): Promise<void> {
     const r4 = rust.part4
     assert(p4.treeBathSites === 364 && p4.boxBathSites === 6, 'bath sizes 364 vs 6')
     assert(p4.treeFinalP1s > 0.99 && p4.treeLateMeanP1s > 0.98, 'P_1s capture saturation')
-    assert(p4.revivalSuppressionRatio > 10.0, '> 10x revival suppression vs equal-depth 1D chain')
+    assert(p4.revivalSuppressionRatio > 10.0, '> 10x revival suppression vs equal-depth unphased 1D chain')
+    assert(
+      Math.abs(p4.unphasedTreeLatePeakP2p - p4.boxRevivalPeakP2p) < 1e-12,
+      'exact S_3 s-wave collapse on unphased b=3 tree matching b=1 chain (< 1e-12)',
+    )
+    assert(
+      Math.abs(r4.unphased_tree_late_peak_p2p - r4.box_revival_peak_p2p) < 1e-12,
+      'Rust exact S_3 s-wave collapse on unphased b=3 tree (< 1e-12)',
+    )
+    assert(p4.phasedBoxRevivalPeakP2p > 0.75, 'phased b=1 chain still suffers coherent revivals')
+    assert(
+      p4.fairPhasedRevivalSuppressionRatio > 10.0,
+      '> 10x fair phased revival suppression vs equal-depth phased 1D chain (dephase_w=0.78)',
+    )
     assert(p4.unitarityErr < 1e-14 && p4.maxNormDrift < 1e-13 && p4.rewindErr < 1e-13, 'Part 4 exact unitarity/rewind')
     assert(Math.abs(p4.zeroDipoleFinalP1s) < 1e-13, 'zero dipole control')
     assert(p4.detunedFinalP1s < 0.05, 'off-resonant detuned control')
@@ -371,11 +390,29 @@ async function main(): Promise<void> {
     assertClose(p4.treeLateMeanP1s, r4.tree_late_mean_p1s, PARITY_TOL, 'P4 tree_late_mean_p1s parity')
     assertClose(p4.boxRevivalPeakP2p, r4.box_revival_peak_p2p, PARITY_TOL, 'P4 box_revival_peak parity')
     assertClose(p4.revivalSuppressionRatio, r4.revival_suppression_ratio, PARITY_TOL, 'P4 suppression parity')
+    assertClose(
+      p4.unphasedTreeLatePeakP2p,
+      r4.unphased_tree_late_peak_p2p,
+      PARITY_TOL,
+      'P4 unphased_tree_late_peak parity',
+    )
+    assertClose(
+      p4.phasedBoxRevivalPeakP2p,
+      r4.phased_box_revival_peak_p2p,
+      PARITY_TOL,
+      'P4 phased_box_revival_peak parity',
+    )
+    assertClose(
+      p4.fairPhasedRevivalSuppressionRatio,
+      r4.fair_phased_revival_suppression_ratio,
+      PARITY_TOL,
+      'P4 fair_phased_suppression parity',
+    )
     assertClose(p4.detunedFinalP1s, r4.detuned_final_p1s, PARITY_TOL, 'P4 detuned parity')
     recordGate(
       'UUMC-G4',
       'Part 4: Autonomous microscopic 2p -> 1s radiative capture into b=3, D=5 tree bath',
-      `P_1s(T)=${p4.treeFinalP1s.toFixed(4)}, late_mean=${p4.treeLateMeanP1s.toFixed(4)}, revival suppression=${p4.revivalSuppressionRatio.toFixed(2)}x (box=${p4.boxRevivalPeakP2p.toFixed(4)}), unitarity=${p4.unitarityErr.toExponential(1)}, rewind=${p4.rewindErr.toExponential(1)}`,
+      `P_1s(T)=${p4.treeFinalP1s.toFixed(4)}, late_mean=${p4.treeLateMeanP1s.toFixed(4)}, fair phased suppression=${p4.fairPhasedRevivalSuppressionRatio.toFixed(2)}x (phased box=${p4.phasedBoxRevivalPeakP2p.toFixed(4)}, unphased s-wave collapse diff=${Math.abs(p4.unphasedTreeLatePeakP2p - p4.boxRevivalPeakP2p).toExponential(1)}), unitarity=${p4.unitarityErr.toExponential(1)}, rewind=${p4.rewindErr.toExponential(1)}`,
       t0,
     )
   }
@@ -566,11 +603,11 @@ async function main(): Promise<void> {
       {
         id: 'M07',
         name: 'collapse-branching-tree-to-1d-chain',
-        description: 'Collapsing b=3, D=5 tree to equal-depth 1D chain destroys revival suppression',
+        description: 'Collapsing b=3, D=5 phased tree to equal-depth phased 1D chain destroys fair revival suppression',
         run: () => {
           const m4 = runPart4MicroscopicRadiativeCapture(baseP2Smoke, { collapseTreeTo1D: true })
           assertMutantRejected(
-            () => m4.revivalSuppressionRatio > 10.0 && m4.treeLateMeanP1s > 0.90,
+            () => m4.fairPhasedRevivalSuppressionRatio > 10.0 && m4.revivalSuppressionRatio > 10.0 && m4.treeLateMeanP1s > 0.90,
             'M07-tree-revival-suppression',
           )
         },

@@ -157,8 +157,10 @@ interface OverlapAuditRow {
   readonly modifiedChiralErr: number
   readonly indexTraceVal: number
   readonly indexInteger: number
+  readonly zeroModeCount: number
   readonly zeroModeNPlus: number
   readonly zeroModeNMinus: number
+  readonly zeroModeChiralityMaxErr: number
   readonly zeroModeMaxNorm: number
   readonly firstNonzeroSv: number
 }
@@ -257,6 +259,16 @@ async function main(): Promise<void> {
   let maxG5HErr = 0
   let maxGh5SqErr = 0
   let maxModChiralErr = 0
+  const expectedZeroModes: Record<string, readonly [number, number]> = {
+    d4_u1_q_plus1: [1, 0],
+    d4_u1_q_minus1: [0, 1],
+    d4_u1_q_zero: [2, 2],
+    d4_u1_q_plus1_perturbed: [1, 0],
+    d4_su2_q_plus2_gauged: [2, 0],
+    d4_su2_q_minus2_gauged: [0, 2],
+    d4_su2_q_zero_gauged: [0, 0],
+  }
+  let maxZeroModeChirErr = 0
   for (const row of rs.overlapInstantonAudits) {
     assert(row.hwHermiticityErr < 1e-13, `${row.label}: H_W Hermiticity err ${row.hwHermiticityErr}`)
     assert(row.minAbsHwEig > 0.1, `${row.label}: H_W spectral gap too small ${row.minAbsHwEig}`)
@@ -271,18 +283,47 @@ async function main(): Promise<void> {
     )
     assert(row.indexInteger === row.expectedQTop, `${row.label}: indexInteger mismatch`)
     assert(
+      row.zeroModeChiralityMaxErr < 1e-10,
+      `${row.label}: zero-mode chirality eigenvalue err ${row.zeroModeChiralityMaxErr} >= 1e-10`,
+    )
+    assert(
+      row.zeroModeNPlus + row.zeroModeNMinus === row.zeroModeCount,
+      `${row.label}: n_+ + n_- = ${row.zeroModeNPlus + row.zeroModeNMinus} != zeroModeCount=${row.zeroModeCount}`,
+    )
+    assert(
       row.zeroModeNPlus - row.zeroModeNMinus === row.expectedQTop,
       `${row.label}: zero mode n_+ - n_- = ${row.zeroModeNPlus - row.zeroModeNMinus} != ${row.expectedQTop}`,
     )
+    const expPair = expectedZeroModes[row.label]
+    if (expPair !== undefined) {
+      assert(
+        row.zeroModeNPlus === expPair[0] && row.zeroModeNMinus === expPair[1],
+        `${row.label}: expected (n_+, n_-) = (${expPair[0]}, ${expPair[1]}), got (${row.zeroModeNPlus}, ${row.zeroModeNMinus})`,
+      )
+      assert(
+        row.zeroModeCount === expPair[0] + expPair[1],
+        `${row.label}: expected zeroModeCount=${expPair[0] + expPair[1]}, got ${row.zeroModeCount}`,
+      )
+    }
     maxGwErr = Math.max(maxGwErr, row.gwRelationErr)
     maxG5HErr = Math.max(maxG5HErr, row.g5HermiticityErr)
     maxGh5SqErr = Math.max(maxGh5SqErr, row.gammaHat5SqErr)
     maxModChiralErr = Math.max(maxModChiralErr, row.modifiedChiralErr)
+    maxZeroModeChirErr = Math.max(maxZeroModeChirErr, row.zeroModeChiralityMaxErr)
   }
+  const tsQZero = probeD4OverlapInstanton({ m01: 0, m23: 0 })
+  assert(
+    tsQZero.zeroModeCount === 4 && tsQZero.zeroModeNPlus === 2 && tsQZero.zeroModeNMinus === 2,
+    `TS d4_u1_q_zero expected (2, 2) across 4 zero modes, got (${tsQZero.zeroModeNPlus}, ${tsQZero.zeroModeNMinus}) / ${tsQZero.zeroModeCount}`,
+  )
+  assert(
+    tsQZero.zeroModeChiralityMaxErr < 1e-10,
+    `TS d4_u1_q_zero chirality err ${tsQZero.zeroModeChiralityMaxErr} >= 1e-10`,
+  )
   logGate(
     'COLG-1',
     'Live 4D D_4 Neuberger Overlap GW Algebra and Exact Integer Atiyah-Singer Index',
-    `${rs.overlapInstantonAudits.length} backgrounds (U(1) Q in {-1,0,+1}${ALLOW_SMOKE ? '' : ' + SU(2) Q in {-2,0,+2}'}), max GW err=${maxGwErr.toExponential(2)}, g5H=${maxG5HErr.toExponential(2)}, gh5^2=${maxGh5SqErr.toExponential(2)}`,
+    `${rs.overlapInstantonAudits.length} backgrounds (U(1) Q in {-1,0,+1}${ALLOW_SMOKE ? '' : ' + SU(2) Q in {-2,0,+2}'}, d4_u1_q_zero=(2,2)), max GW err=${maxGwErr.toExponential(2)}, g5H=${maxG5HErr.toExponential(2)}, gh5^2=${maxGh5SqErr.toExponential(2)}, chirErr=${maxZeroModeChirErr.toExponential(2)}`,
     t1,
   )
 
@@ -473,6 +514,10 @@ async function main(): Promise<void> {
 
   const noteTxt = readFileSync(NOTE_PATH, 'utf8')
   assert(!/[—–;]/.test(noteTxt), 'Dossier contains zero em-dashes, en-dashes, or semicolons')
+  assert(!/[—–]/.test(rustTxt), 'Rust source contains zero em-dashes or en-dashes')
+  assert(!/[—–]/.test(tsTxt), 'TypeScript engine contains zero em-dashes or en-dashes')
+  assert(!noteTxt.includes('O(eps^5)'), 'Dossier uses O(q^5 eps^3) rather than O(eps^5)')
+  assert(noteTxt.includes('O(q^5 eps^3)'), 'Dossier documents O(q^5 eps^3) finite-field scaling')
   assert(!/\b(FP-\d+|IMP-\d+|WP-\d+)\b/.test(noteTxt), 'Dossier contains zero internal tracking IDs')
   for (const line of noteTxt.split('\n')) {
     if (line.startsWith('#')) {
@@ -509,7 +554,7 @@ async function main(): Promise<void> {
       name: 'positive_mass_kills_4d_d4_instanton_index',
       description: 'Replacing supercritical overlap mass m0 = +1 with subcritical m0 = -1 collapses the Q = +1 index to 0',
       run: () => {
-        const bad = probeD4OverlapInstanton({ m01: 1, m23: -1, m0: -1.0 })
+        const bad = probeD4OverlapInstanton({ m01: 1, m23: -1, m0: -1.0, resolveZeroModes: false })
         assertNumericMutantRejected(bad.indexTraceVal, 1.0, 0.1, 'COLG-M02-idx')
       },
     },
@@ -518,7 +563,7 @@ async function main(): Promise<void> {
       name: 'corrupted_backward_hopping_breaks_hw_hermiticity',
       description: 'Flipping backward Dirac hopping sign on D_4 destroys exact H_W Hermiticity (and therefore gamma_5-Hermiticity of D_W)',
       run: () => {
-        const good = probeD4OverlapInstanton({ m01: 1, m23: -1 })
+        const good = probeD4OverlapInstanton({ m01: 1, m23: -1, resolveZeroModes: false })
         assert(good.hwHermiticityErr < 1e-14, `Healthy H_W Hermiticity err=${good.hwHermiticityErr}`)
         const bad = probeD4OverlapInstanton({ m01: 1, m23: -1, corruptBackwardSign: true })
         assertNumericMutantRejected(bad.hwHermiticityErr, 0.0, 1e-2, 'COLG-M03-hwh')
