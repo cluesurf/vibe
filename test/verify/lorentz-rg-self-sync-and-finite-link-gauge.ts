@@ -39,6 +39,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CRAB_NEBULA_BOUND,
+  type Mat9,
   gammaLvMatrix9,
   mat9Vec,
   pwLinkDim,
@@ -852,9 +853,18 @@ async function gate5LiveMutants(): Promise<void> {
       run: () => {
         assertMutantRejected(() => {
           const m = gammaLvMatrix9(smCouplingsAtMz(), 1)
-          const bad = m.map((row, idx) =>
-            idx === 0 ? row.map((v, j) => (j === 0 ? v + 0.05 : v)) : [...row],
-          )
+          const r0 = m[0]
+          const bad: Mat9 = [
+            [r0[0] + 0.05, r0[1], r0[2], r0[3], r0[4], r0[5], r0[6], r0[7], r0[8]],
+            m[1],
+            m[2],
+            m[3],
+            m[4],
+            m[5],
+            m[6],
+            m[7],
+            m[8],
+          ]
           const res = mat9Vec(bad, [1, 1, 1, 1, 1, 1, 1, 1, 1])
           const err = Math.max(...res.map((x) => Math.abs(x)))
           assert(err < 1e-12, `Perturbed 9-species gamma_LV violated Ward shift null mode: err=${err}`)
