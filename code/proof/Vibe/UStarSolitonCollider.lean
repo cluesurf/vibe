@@ -23,19 +23,21 @@ import Mathlib.Tactic.Ring
 
 Scope: Five constructive Lean 4.35.0 theorems formalizing the algebraic and analytic invariants
 of the discrete `U_*` topological soliton collider:
-1. Exact `243`-state `Z_3` Kogut-Susskind meson+link Gauss law on `(x_q, x_a, e_0..e_2)`:
-   exact invariance under lockstep quark/antiquark hops and magnetic winding shifts, strict
-   violation under unshifted hopping, global charge neutrality, and all-time `[U^t, G_v] = 0`.
-2. Exact `n x n` and `2 x 2` unitary S-matrix column probability conservation, multi-channel
-   forward optical theorem `2 Im f = |t - 1|^2 + |r|^2`, and partial-wave `2 Im f = |f|^2`.
-3. Exact relativistic dispersion `omega(k)^2 = m^2 + c^2 k^2` strict subluminality `|v_g| < c`,
+1. Exact `243`-state (`Fintype.card Meson3State = 243`) `Z_3` Kogut-Susskind meson+link Gauss law
+   on `(x_q, x_a, e_0..e_2)`: invariance under lockstep hops and winding shifts, strict violation
+   under unshifted hopping, charge neutrality, and all-time `[U^t, G_v] = 0`.
+2. Exact `n x n` and `2 x 2` unitary S-matrix column conservation, multi-channel forward optical
+   theorem `2 Im f = |t - 1|^2 + |r|^2`, and partial-wave `2 Im f = |f|^2`.
+3. Exact relativistic dispersion `omega(k)^2 = m^2 + c^2 k^2` subluminality `|v_g| < c`,
    monotonicity, and discrete chiral walk light-cone bound `cos(theta) |sin(k)| < sin(omega)`.
-4. Exact universal `2T = SL(2, 3)` spinor (`rho_2`) vs integer-spin boson (`rho_3`) quaternion
-   homomorphisms and exchange-monodromy dichotomy `rho_2(j^-1 i^-1 j i) = -I_2` vs `+I_3`.
+4. Exact universal `2T = SL(2, 3)` spinor (`rho_2`) vs integer-spin adjoint boson (`rho_3`,
+   factoring through `A_4 = 2T/{+-1}`) unitarity, homomorphisms, and exchange dichotomy `-I_2` vs `+I_3`.
 5. Constructive Tier C countermodel proving `g_conf = 0` bare `U_0` has zero confining string
    gap and exact Brillouin-zone periodicity separating finite-lattice collisions from 3+1D QCD.
-Does not prove: Infinite-volume 3+1D continuum QCD hadron scattering amplitudes or non-perturbative
-hadron mass spectrum derivation from bare 0-link `U_0` without link confinement coupling `g_conf`.
+Does not prove: Full dynamical 4D two-soliton scattering (Part 1 `D_4` vs `Z^4` isotropy is an
+analytic 4D lift of 1D `(m_eff, c_eff)`, Part 2 collides reduced 1D 2-component chiral walkers with
+prescribed 3-site channel potentials, Part 3 uses an explicitly prescribed configuration-space `2T`
+T-junction connection), nor infinite-volume 3+1D continuum QCD hadron scattering from bare `U_0`.
 -/
 
 set_option autoImplicit false
@@ -56,6 +58,16 @@ structure Meson3State where
   xq : Fin 3
   xa : Fin 3
   links : Fin 3 → ZMod 3
+
+/-- Computable bijection identifying `Meson3State` with `Fin 3 x Fin 3 x (Fin 3 -> ZMod 3)`. -/
+def meson3StateEquiv : Meson3State ≃ Fin 3 × Fin 3 × (Fin 3 → ZMod 3) where
+  toFun s := (s.xq, s.xa, s.links)
+  invFun p := ⟨p.1, p.2.1, p.2.2⟩
+  left_inv s := by cases s; rfl
+  right_inv p := by rcases p with ⟨_, _, _⟩; rfl
+
+instance : Fintype Meson3State :=
+  Fintype.ofEquiv _ meson3StateEquiv.symm
 
 /-- Next vertex `(v + 1) mod 3` around the periodic ring. -/
 def nextRing3 (v : Fin 3) : Fin 3 :=
@@ -173,13 +185,18 @@ private theorem comm_pow_of_comm {n : ℕ} {U G : Matrix (Fin n) (Fin n) ℂ}
         _ = G * (U ^ k * U) := Matrix.mul_assoc _ _ _
         _ = G * U ^ (k + 1) := by rw [pow_succ]
 
+private theorem meson3State_card : Fintype.card Meson3State = 243 := by
+  rw [Fintype.card_congr meson3StateEquiv]
+  simp [Fintype.card_prod, Fintype.card_pi]
+
 /-- **Headline Theorem 1 (`thm_ussc_gauss_law_commutation_and_soliton_charge_conservation`):**
-    Scope: Proves exact `Z_3` Kogut-Susskind vertex Gauss invariance on the full `243`-state
-    meson+link space under lockstep quark hops, lockstep antiquark hops, and magnetic winding
-    shifts, strict violation under unshifted hopping, global matter and Gauss charge neutrality,
-    and all-time matrix commutation `[U^t, G_v] = 0`.
+    Scope: Proves exact cardinality `Fintype.card Meson3State = 243` and exact `Z_3` Kogut-Susskind
+    vertex Gauss invariance on the full `243`-state meson+link space under lockstep quark hops,
+    lockstep antiquark hops, and magnetic winding shifts, strict violation under unshifted hopping,
+    global matter and Gauss charge neutrality, and all-time matrix commutation `[U^t, G_v] = 0`.
     Does not prove: Continuum `SU(3)` non-Abelian Gauss-law quantization. -/
 theorem thm_ussc_gauss_law_commutation_and_soliton_charge_conservation :
+    Fintype.card Meson3State = 243 ∧
     (∀ (k v : Fin 3) (s : Meson3State), s.xq = k →
       meson3GaussCharge v (meson3QuarkHop k s) = meson3GaussCharge v s) ∧
     (∀ (k v : Fin 3) (s : Meson3State), s.xa = k →
@@ -193,7 +210,7 @@ theorem thm_ussc_gauss_law_commutation_and_soliton_charge_conservation :
     (∀ (n : ℕ) (q : Fin n → Fin 3) (omega : ℂ) (U : Matrix (Fin n) (Fin n) ℂ),
       preservesZ3Charge q U →
       ∀ t : ℕ, (U ^ t) * z3GaussOp q omega = z3GaussOp q omega * (U ^ t)) := by
-  refine ⟨meson3QuarkHop_preserves_gauss, meson3AntiquarkHop_preserves_gauss,
+  refine ⟨meson3State_card, meson3QuarkHop_preserves_gauss, meson3AntiquarkHop_preserves_gauss,
     meson3BrokenQuarkHop_violates_gauss, meson3WindingShift_preserves_gauss,
     meson3GaussCharge_sum_zero, meson3MatterCharge_neutral, ?_⟩
   intro n q omega U hPres
@@ -340,7 +357,7 @@ theorem thm_ussc_relativistic_dispersion_group_velocity_bound :
     have hLhsNN : 0 ≤ Real.cos theta * |Real.sin k| := mul_nonneg (le_of_lt hCosThPos) (abs_nonneg _)
     nlinarith
 
-/-! ## Section 4: `2T = SL(2, 3)` Spinor vs Integer-Spin Boson Exchange-Phase Dichotomy -/
+/-! ## Section 4: `2T = SL(2, 3)` Spinor vs Integer-Spin Adjoint Boson (`A_4 = 2T/{+-1}`) Exchange Dichotomy -/
 
 /-- Quaternion `q = a + b i + c j + d k` with real components (representing `2T = SL(2, 3)`). -/
 structure QuatR where
@@ -367,8 +384,8 @@ def qMul (x y : QuatR) : QuatR :=
 def rho2 (q : QuatR) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![⟨q.a, q.d⟩, ⟨q.b, q.c⟩; ⟨-q.b, q.c⟩, ⟨q.a, -q.d⟩]
 
-/-- `3`-dimensional integer-spin `SO(3)` adjoint representation `rho_3 : 2T -> M_3(R)` in exact
-    homogeneous form (equals `1 - 2(c^2+d^2)` on the diagonal for every unit quaternion). -/
+/-- `3`-dimensional integer-spin `SO(3)` adjoint representation `rho_3 : 2T -> M_3(R)` factoring
+    through `A_4 = 2T/{+-1}` in exact homogeneous form. -/
 def rho3 (q : QuatR) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![q.a ^ 2 + q.b ^ 2 - q.c ^ 2 - q.d ^ 2, 2 * (q.b * q.c - q.a * q.d), 2 * (q.b * q.d + q.a * q.c);
      2 * (q.b * q.c + q.a * q.d), q.a ^ 2 - q.b ^ 2 + q.c ^ 2 - q.d ^ 2, 2 * (q.c * q.d - q.a * q.b);
@@ -390,6 +407,22 @@ private theorem rho3_mul (x y : QuatR) : rho3 (qMul x y) = rho3 x * rho3 y := by
     simp [rho3, qMul, Matrix.mul_apply, Fin.sum_univ_three] <;>
     ring
 
+private theorem rho2_unitary (q : QuatR) (hq : isUnitQuat q) :
+    (rho2 q)ᴴ * rho2 q = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  unfold isUnitQuat at hq
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rho2, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two] <;>
+    apply Complex.ext <;> simp <;> nlinarith [hq]
+
+private theorem rho3_orthogonal (q : QuatR) (hq : isUnitQuat q) :
+    (rho3 q)ᵀ * rho3 q = (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
+  unfold isUnitQuat at hq
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rho3, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_three] <;>
+    nlinarith [hq, sq_nonneg (q.a ^ 2 + q.b ^ 2 + q.c ^ 2 + q.d ^ 2 - 1)]
+
 private theorem commutator_ij_eq_neg_one :
     qMul (qMul (qConj qJ) (qConj qI)) (qMul qJ qI) = qNegOne := by
   unfold qMul qConj qI qJ qNegOne
@@ -397,13 +430,19 @@ private theorem commutator_ij_eq_neg_one :
   norm_num
 
 /-- **Headline Theorem 4 (`thm_ussc_2t_spinor_vs_boson_exchange_phase_dichotomy`):**
-    Scope: Proves the universal `2T = SL(2, 3)` spinor (`rho_2`) and integer-spin boson (`rho_3`)
+    Scope: Proves exact identity mapping (`rho_2(1) = I_2`, `rho_3(1) = I_3`), unitarity and
+    orthogonality for every unit quaternion (`isUnitQuat q`), the universal `2T = SL(2, 3)`
+    spinor (`rho_2`) and integer-spin adjoint boson (`rho_3`, factoring through `A_4 = 2T/{+-1}`)
     homomorphism laws, the exact non-Abelian `2T` T-junction exchange commutator
     `j^-1 i^-1 j i = -1`, the sharp algebraic monodromy dichotomy `rho_2(-1) = -I_2` (`-1` fermion)
     versus `rho_3(-1) = +I_3` (`+1` boson) under identical closed braiding transport, and exact
     double-exchange triviality `(-I_2)^2 = +I_2` and `(+I_3)^2 = +I_3`.
-    Does not prove: Relativistic 3+1D QFT spin-statistics theorem from Wightman axioms alone. -/
+    Does not prove: Relativistic 3+1D QFT spin-statistics theorem from Wightman axioms alone, nor
+    dynamical emergence of the prescribed T-junction `2T` gauge connection from 4D plaquettes. -/
 theorem thm_ussc_2t_spinor_vs_boson_exchange_phase_dichotomy :
+    rho2 qOne = (1 : Matrix (Fin 2) (Fin 2) ℂ) ∧
+    rho3 qOne = (1 : Matrix (Fin 3) (Fin 3) ℝ) ∧
+    (∀ q : QuatR, isUnitQuat q → (rho2 q)ᴴ * rho2 q = 1 ∧ (rho3 q)ᵀ * rho3 q = 1) ∧
     (∀ x y : QuatR, rho2 (qMul x y) = rho2 x * rho2 y) ∧
     (∀ x y : QuatR, rho3 (qMul x y) = rho3 x * rho3 y) ∧
     qMul (qMul (qConj qJ) (qConj qI)) (qMul qJ qI) = qNegOne ∧
@@ -413,6 +452,12 @@ theorem thm_ussc_2t_spinor_vs_boson_exchange_phase_dichotomy :
     rho3 (qConj qJ) * rho3 (qConj qI) * rho3 qJ * rho3 qI = (1 : Matrix (Fin 3) (Fin 3) ℝ) ∧
     rho2 qNegOne * rho2 qNegOne = (1 : Matrix (Fin 2) (Fin 2) ℂ) ∧
     rho3 qNegOne * rho3 qNegOne = (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
+  have hR2One : rho2 qOne = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [rho2, qOne] <;> apply Complex.ext <;> simp
+  have hR3One : rho3 qOne = (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [rho3, qOne]
   have hR2Neg : rho2 qNegOne = -(1 : Matrix (Fin 2) (Fin 2) ℂ) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [rho2, qNegOne] <;> apply Complex.ext <;> simp
@@ -439,7 +484,8 @@ theorem thm_ussc_2t_spinor_vs_boson_exchange_phase_dichotomy :
       _ = rho3 (qMul (qMul (qConj qJ) (qConj qI)) (qMul qJ qI)) := (rho3_mul _ _).symm
       _ = rho3 qNegOne := by rw [commutator_ij_eq_neg_one]
       _ = (1 : Matrix (Fin 3) (Fin 3) ℝ) := hR3Neg
-  refine ⟨rho2_mul, rho3_mul, commutator_ij_eq_neg_one, hR2Neg, hR3Neg, hR2Comm, hR3Comm, ?_, ?_⟩
+  refine ⟨hR2One, hR3One, fun q hq => ⟨rho2_unitary q hq, rho3_orthogonal q hq⟩,
+    rho2_mul, rho3_mul, commutator_ij_eq_neg_one, hR2Neg, hR3Neg, hR2Comm, hR3Comm, ?_, ?_⟩
   · rw [hR2Neg]; simp
   · rw [hR3Neg]; simp
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env tsx
 // Fail-closed verifier for d4-loop-bootstrap-sdp
-// Supports --json and --allow-smoke. Runs 10/10 live perturbed-computation mutants.
+// Supports --json and --allow-smoke. Runs 12/12 live perturbed-computation mutants.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   auditD4GeometryAndWf4Ts,
+  auditPerDirectionStaplePairClassTs,
   checkSu2MandelstamOnDeterministicQuaternionsTs,
   computeSu2PlaquetteSdResidualTs,
   d4Su2GibbsBogoliubovFLowerTs,
@@ -14,6 +15,8 @@ import {
   rat,
   verifyExactRationalLdltTs,
   verifyRationalDualCertTs,
+  verifySparseRationalDualCertTs,
+  z4Su2GibbsBogoliubovFLowerTs,
   type D4LoopBootstrapSdpPayload,
 } from '../../code/compute/physics/d4-loop-bootstrap-sdp'
 import {
@@ -118,24 +121,41 @@ async function main(): Promise<void> {
     for (const [re, label] of bannedPatterns) {
       assert(!re.test(src), `Banned Lean token found: ${label}`)
     }
+    assert(!src.includes('\u2014'), 'Em-dash found in Lean file')
 
-    // Verify Lean synced rational certificate constants match live Rust JSON exact numerators/denominators
-    for (const entry of payload.lean_rational_dual_certificates) {
+    // Verify Lean kernel sparse active-block rational certificates match live Rust JSON exact numerators/denominators
+    assert(
+      payload.lean_kernel_sparse_certificates.length === 3,
+      `Expected 3 Lean-kernel sparse cert pairs (got ${payload.lean_kernel_sparse_certificates.length})`,
+    )
+    for (const entry of payload.lean_kernel_sparse_certificates) {
       const loNum = entry.lower_cert.bound_num
       const loDen = entry.lower_cert.bound_den
       const hiNum = entry.upper_cert.bound_num.replace(/^-/, '')
       const hiDen = entry.upper_cert.bound_den
-      assert(src.includes(`${loNum} / ${loDen}`), `Lean missing exact lower cert ${loNum}/${loDen} @ beta=${entry.beta}`)
-      assert(src.includes(`${hiNum} / ${hiDen}`), `Lean missing exact upper cert ${hiNum}/${hiDen} @ beta=${entry.beta}`)
+      assert(
+        src.includes(`${loNum} / ${loDen}`),
+        `Lean missing exact kernel lower cert ${loNum}/${loDen} @ beta=${entry.beta}`,
+      )
+      assert(
+        src.includes(`${hiNum} / ${hiDen}`),
+        `Lean missing exact kernel upper cert ${hiNum}/${hiDen} @ beta=${entry.beta}`,
+      )
     }
+    assert(
+      src.includes('evalDualBoundScaledZ_sound') &&
+        src.includes('thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality.2'),
+      'Lean Theorem 4 must directly instantiate Theorem 3 via evalDualBoundScaledZ_sound',
+    )
 
-    return `5/5 thm_dlbs_* theorems, header closes line ${closeIdx + 1}, 0 banned tokens, 6/6 Lean rational cert literals synced`
+    return `5/5 thm_dlbs_* theorems, header closes line ${closeIdx + 1}, 0 banned tokens, 0 em-dashes, 6/6 Lean kernel Theorem 3 certs synced`
   })
 
-  // Gate 2: Part 1 D4 geometry, W(F4) vs B4 symmetry, and loop orbit TS <-> Rust parity
-  await runGate('G02', 'Part 1 D4 geometry, W(F4) symmetry, and loop orbit parity', () => {
+  // Gate 2: Part 1 D4 geometry, W(F4) vs B4 symmetry, dynamic L=4 SD tri_mult, per-dir staple table, and loop orbit parity
+  await runGate('G02', 'Part 1 D4 geometry, W(F4) symmetry, tri_mult, and per-dir staple parity', () => {
     const ts = auditD4GeometryAndWf4Ts()
     const p1 = payload.part1_geometry_and_orbits
+    const p2 = payload.part2_sd_and_rp_structure
     assert(ts.numRoots === 24 && p1.num_d4_roots === 24, 'Expected 24 D4 roots')
     assert(ts.trianglesPerLink === 8 && p1.triangles_per_link === 8, 'Expected 8 triangles/link')
     assert(
@@ -159,18 +179,40 @@ async function main(): Promise<void> {
         d4L4.raw_rooted_nb_loops === ts.d4L4RawLoops,
       'D4 L=4 orbit/raw count mismatch',
     )
-    const sdMult = payload.part2_sd_and_rp_structure.d4_su2_plaquette_sd_multiplicities
+    const sdMult = p2.d4_su2_plaquette_sd_multiplicities
     assert(
       sdMult.w4_a === ts.sdPlaquetteMultiplicities.w4A &&
         sdMult.w4_b === ts.sdPlaquetteMultiplicities.w4B &&
         sdMult.w4_rhomb === ts.sdPlaquetteMultiplicities.w4Rhomb,
       '3-cube staple multiplicity mismatch',
     )
-    return `24 roots, 8 tri/link, 96 incident/site (32 unique), |W(F4)|=1152=3*|B4|, D4 L=3(1), L=4(4 from ${ts.d4L4RawLoops})`
+    // Dynamic TS L=4 SD triangle multiplicities (2, 1, 1, 0) parity with Rust
+    const triTs = ts.d4L4SdTriangleMultiplicities
+    const triRs = p2.d4_l4_sd_triangle_multiplicities
+    assert(
+      triTs.w4A === 2 &&
+        triTs.w4B === 1 &&
+        triTs.w4Rhomb === 1 &&
+        triTs.w4Sq === 0 &&
+        triRs.w4_a === triTs.w4A &&
+        triRs.w4_b === triTs.w4B &&
+        triRs.w4_rhomb === triTs.w4Rhomb &&
+        triRs.w4_sq === triTs.w4Sq,
+      `D4 L=4 SD tri_mult mismatch: TS=${JSON.stringify(triTs)} vs Rust=${JSON.stringify(triRs)}`,
+    )
+    assert(
+      p2.z4_expanded_sdp_vars === 14 &&
+        p2.z4_l6_sd_plaquette_multiplicities.w6_bent === 1 &&
+        p2.z4_l6_sd_plaquette_multiplicities.w6_rect === 1,
+      'Z4 expanded L=6 SD structure mismatch',
+    )
+    const perDir = auditPerDirectionStaplePairClassTs()
+    assert(perDir.all12Exact1331 && perDir.misclassifiedPairCount === 0, 'Per-dir 8x8 staple table failed')
+    return `24 roots, 8 tri/link, 96/site, |W(F4)|=1152=3*|B4|, tri_mult=(2,1,1,0), 12/12 per-dir staple tables exact`
   })
 
-  // Gate 3: Part 2 SU(2) Mandelstam & live Schwinger-Dyson residual parity
-  await runGate('G03', 'Part 2 SU(2) Mandelstam and live SD residual parity', () => {
+  // Gate 3: Part 2 SU(2) Mandelstam, live Schwinger-Dyson residual parity, and strong-coupling w4_a/w4_b separation
+  await runGate('G03', 'Part 2 SU(2) Mandelstam, live SD residual, and w4_a/w4_b orbit separation', () => {
     const mandErr = checkSu2MandelstamOnDeterministicQuaternionsTs()
     assert(mandErr < 1e-13, `SU(2) Mandelstam error too large: ${mandErr}`)
     let maxSdRes = 0
@@ -183,79 +225,149 @@ async function main(): Promise<void> {
       maxSdRes = Math.max(maxSdRes, Math.abs(tsRes))
       assert(Math.abs(tsRes) < 3e-3, `Live MC SD residual too large @ beta=${row.beta}: ${tsRes}`)
     }
-    return `Mandelstam err=${mandErr.toExponential(2)}, max |SD_res|=${maxSdRes.toExponential(2)} (<3e-3), TS-Rust parity=${maxParityDiff.toExponential(2)}`
+    // Verify strong-coupling K_4 double-tiling orbit separation: w4_a / w4_b ~ 2 (catches dir-0 staple-class bug!)
+    const strongRow = payload.part3_and_4_bootstrap_vs_mc_sweep[0]!
+    const ratio = strongRow.mc_l4_d4_su2.w4_a / strongRow.mc_l4_d4_su2.w4_b
+    assert(
+      strongRow.beta <= 0.501 && ratio > 1.65 && ratio < 2.35,
+      `Strong-coupling w4_a/w4_b=${ratio.toFixed(3)} @ beta=${strongRow.beta} outside [1.65, 2.35]`,
+    )
+    return `Mandelstam err=${mandErr.toExponential(2)}, max |SD_res|=${maxSdRes.toExponential(2)}, w4_a/w4_b=${ratio.toFixed(3)} @ beta=${strongRow.beta}, parity=${maxParityDiff.toExponential(2)}`
   })
 
-  // Gate 4: Part 3 Independent exact BigInt rational LDL^T dual SDP certificate verification
-  await runGate('G04', 'Part 3 exact BigInt rational LDL^T dual SDP certificates', () => {
-    const certs = payload.lean_rational_dual_certificates
-    assert(certs.length === 3, `Expected 3 crossover certificate pairs (got ${certs.length})`)
-    let verifiedCount = 0
-    for (const entry of certs) {
+  // Gate 4: Part 3 Independent exact BigInt rational LDL^T verification (6/6 full 21-block AND 6/6 Lean-kernel sparse)
+  await runGate('G04', 'Part 3 exact BigInt rational LDL^T dual SDP certificates (full + Lean-kernel sparse)', () => {
+    const fullCerts = payload.lean_rational_dual_certificates
+    const sparseCerts = payload.lean_kernel_sparse_certificates
+    assert(fullCerts.length === 3, `Expected 3 full crossover certificate pairs (got ${fullCerts.length})`)
+    assert(sparseCerts.length === 3, `Expected 3 sparse Lean-kernel certificate pairs (got ${sparseCerts.length})`)
+    let verifiedFull = 0
+    for (const entry of fullCerts) {
       const loRes = verifyRationalDualCertTs(entry.beta_num, entry.beta_den, false, entry.lower_cert)
       assert(
         loRes.passed && loRes.exactBoundMatch && loRes.allLdltPassed,
-        `Lower cert failed @ beta=${entry.beta}: ${loRes.reason}`,
+        `Full lower cert failed @ beta=${entry.beta}: ${loRes.reason}`,
       )
-      assert(loRes.computedF64 > 0.04, `Lower bound must be strictly positive (>0.04) @ beta=${entry.beta}`)
+      assert(loRes.computedF64 > 0.04, `Full lower bound must be >0.04 @ beta=${entry.beta}`)
 
       const hiRes = verifyRationalDualCertTs(entry.beta_num, entry.beta_den, true, entry.upper_cert)
       assert(
         hiRes.passed && hiRes.exactBoundMatch && hiRes.allLdltPassed,
-        `Upper cert failed @ beta=${entry.beta}: ${hiRes.reason}`,
+        `Full upper cert failed @ beta=${entry.beta}: ${hiRes.reason}`,
       )
       const hiBound = -hiRes.computedF64
-      assert(loRes.computedF64 < hiBound && hiBound < 0.90, `Invalid bracket [${loRes.computedF64}, ${hiBound}] @ beta=${entry.beta}`)
-      verifiedCount += 2
+      assert(loRes.computedF64 < hiBound && hiBound < 0.90, `Invalid full bracket [${loRes.computedF64}, ${hiBound}] @ beta=${entry.beta}`)
+      verifiedFull += 2
     }
-    return `${verifiedCount}/6 exact BigInt rational LDL^T certificates verified bit-for-bit against Rust JSON`
+
+    let verifiedSparse = 0
+    for (const entry of sparseCerts) {
+      const loRes = verifySparseRationalDualCertTs(
+        entry.beta_num,
+        entry.beta_den,
+        false,
+        entry.lower_cert,
+        entry.lower_active_block_indices,
+      )
+      assert(
+        loRes.passed && loRes.exactBoundMatch && loRes.allLdltPassed,
+        `Sparse Lean-kernel lower cert failed @ beta=${entry.beta}: ${loRes.reason}`,
+      )
+      assert(loRes.computedF64 > 0.04, `Sparse lower bound must be >0.04 @ beta=${entry.beta}`)
+
+      const hiRes = verifySparseRationalDualCertTs(
+        entry.beta_num,
+        entry.beta_den,
+        true,
+        entry.upper_cert,
+        entry.upper_active_block_indices,
+      )
+      assert(
+        hiRes.passed && hiRes.exactBoundMatch && hiRes.allLdltPassed,
+        `Sparse Lean-kernel upper cert failed @ beta=${entry.beta}: ${hiRes.reason}`,
+      )
+      const hiBound = -hiRes.computedF64
+      assert(loRes.computedF64 < hiBound && hiBound < 0.90, `Invalid sparse bracket [${loRes.computedF64}, ${hiBound}] @ beta=${entry.beta}`)
+      verifiedSparse += 2
+    }
+    return `${verifiedFull}/6 full 21-block + ${verifiedSparse}/6 sparse Lean-kernel exact BigInt rational LDL^T certs verified bit-for-bit`
   })
 
-  // Gate 5: Part 3 & 4 Crossover sweep, Gibbs-Bogoliubov parity, D4 vs Z4 win, and live MC containment
-  await runGate('G05', 'Part 3-4 crossover brackets, Gibbs-Bogoliubov, D4 vs Z4, and live MC', () => {
+  // Gate 5: Part 3 & 4 Crossover sweep, D4 & Z4 Gibbs-Bogoliubov parity, continuum-matched D4 vs Z4 win, and live MC
+  await runGate('G05', 'Part 3-4 crossover brackets, D4/Z4 Gibbs-Bogoliubov, continuum D4 vs Z4, and live MC', () => {
     const rows = payload.part3_and_4_bootstrap_vs_mc_sweep
     assert(rows.length >= (ALLOW_SMOKE ? 4 : 10), `Expected sweep rows (got ${rows.length})`)
     assert(payload.summary.all_mc_inside_compact_rat_brackets, 'Some MC fell outside compact rat bracket')
     assert(payload.summary.all_mc_inside_expanded_rat_brackets, 'Some MC fell outside expanded rat bracket')
     assert(payload.summary.all_mc_inside_combined_brackets, 'Some MC fell outside combined bracket')
 
-    let fHiCurve: [number, number][] = [[0, 0]]
-    let d4BeatsZ4All = true
+    const d4FHiCurve: [number, number][] = [[0, 0]]
+    const z4ContFHiCurve: [number, number][] = [[0, 0]]
+    let d4BeatsZ4ContAll = true
     let maxHotCold = 0
     for (const row of rows) {
       const [eLo, eHi] = row.d4_su2_expanded_rat
       const [cLo, cHi] = row.d4_su2_combined_certified
+      const [rLo, rHi] = row.d4_su2_rhombus_bracket
+      const [infLo, infHi] = row.d4_su_inf_bracket
+      const [su3Lo, su3Hi] = row.d4_su3_bracket
       const mc = row.mc_l4_d4_su2
+
       assert(eLo > 0.03 && eLo < eHi && eHi < 0.99, `Expanded bracket invalid @ beta=${row.beta}`)
       assert(cLo >= eLo - 1e-12 && Math.abs(cHi - eHi) < 1e-12, `Combined bracket mismatch @ beta=${row.beta}`)
+      // Verify certified auxiliary brackets obey exact group trace ranges with zero uncertified float drift
+      assert(rLo >= -1.001 && rHi <= 1.001 && rLo < rHi, `Rhombus bracket out of range @ beta=${row.beta}: [${rLo}, ${rHi}]`)
+      assert(infLo >= -1.001 && infHi <= 1.001 && infLo < infHi, `SU(inf) bracket out of range @ beta=${row.beta}`)
+      assert(su3Lo >= -0.501 && su3Hi <= 1.001 && su3Lo < su3Hi, `SU(3) bracket out of range @ beta=${row.beta}`)
+
       assert(
         mc.u_p_mean >= cLo - 3 * mc.u_p_err && mc.u_p_mean <= cHi + 3 * mc.u_p_err,
         `MC ${mc.u_p_mean} outside combined [${cLo}, ${cHi}] @ beta=${row.beta}`,
       )
       maxHotCold = Math.max(maxHotCold, mc.hot_cold_diff)
       assert(mc.hot_cold_diff < 0.015, `Hot/cold thermalization gap too large @ beta=${row.beta}: ${mc.hot_cold_diff}`)
-      if (!(row.d4_su2_combined_width < row.z4_su2_matched_width)) {
-        d4BeatsZ4All = false
+      assertClose(row.z4_su2_continuum_beta, 2 * row.beta, 1e-12, `Continuum Z4 beta = 2*beta_D4 @ beta=${row.beta}`)
+      if (!(row.d4_su2_combined_width < row.z4_su2_continuum_width)) {
+        d4BeatsZ4ContAll = false
       }
 
-      // Independent TS Gibbs-Bogoliubov parity check
-      const [prevB, prevF] = fHiCurve[fHiCurve.length - 1]!
+      // Independent TS D4 Gibbs-Bogoliubov parity check
+      const [prevB, prevF] = d4FHiCurve[d4FHiCurve.length - 1]!
       const curF = prevF + (row.beta - prevB) * eHi
       const fVarTs = d4Su2GibbsBogoliubovFLowerTs(row.beta)
       let gbTs = 0
-      for (const [b0, f0] of fHiCurve) {
+      for (const [b0, f0] of d4FHiCurve) {
         if (row.beta > b0 + 1e-9) {
           gbTs = Math.max(gbTs, (fVarTs - f0) / (row.beta - b0))
         }
       }
-      assertClose(gbTs, row.d4_su2_gibbs_bogoliubov_lo, 1e-9, `Gibbs-Bogoliubov parity @ beta=${row.beta}`)
-      fHiCurve.push([row.beta, curF])
+      assertClose(gbTs, row.d4_su2_gibbs_bogoliubov_lo, 1e-9, `D4 Gibbs-Bogoliubov parity @ beta=${row.beta}`)
+      d4FHiCurve.push([row.beta, curF])
+
+      // Independent TS Z4 continuum Gibbs-Bogoliubov parity check
+      const [z4PrevB, z4PrevF] = z4ContFHiCurve[z4ContFHiCurve.length - 1]!
+      const z4CurF = z4PrevF + (row.z4_su2_continuum_beta - z4PrevB) * row.z4_su2_continuum_expanded_rat[1]
+      const z4FVarTs = z4Su2GibbsBogoliubovFLowerTs(row.z4_su2_continuum_beta)
+      let z4GbTs = 0
+      for (const [b0, f0] of z4ContFHiCurve) {
+        if (row.z4_su2_continuum_beta > b0 + 1e-9) {
+          z4GbTs = Math.max(z4GbTs, (z4FVarTs - f0) / (row.z4_su2_continuum_beta - b0))
+        }
+      }
+      const expectedZ4CombLo = Math.max(row.z4_su2_continuum_expanded_rat[0], z4GbTs)
+      assertClose(
+        expectedZ4CombLo,
+        row.z4_su2_continuum_combined[0],
+        1e-9,
+        `Z4 continuum Gibbs-Bogoliubov parity @ beta_Z4=${row.z4_su2_continuum_beta}`,
+      )
+      z4ContFHiCurve.push([row.z4_su2_continuum_beta, z4CurF])
     }
-    assert(d4BeatsZ4All, 'D4 expanded/combined width must strictly beat matched Z4 at every beta')
-    return `${rows.length}/${rows.length} beta points: 100% MC in bracket, max hot-cold=${maxHotCold.toFixed(5)}, D4 strictly tighter than Z4 everywhere, GB parity <1e-9`
+    assert(d4BeatsZ4ContAll, 'D4 combined width must strictly beat continuum-matched Z4 (beta_Z4=2*beta_D4) at every beta')
+    return `${rows.length}/${rows.length} beta points: 100% MC in bracket, max hot-cold=${maxHotCold.toFixed(5)}, D4 strictly beats continuum Z4 everywhere, D4+Z4 GB parity <1e-9`
   })
 
-  // Gate 6: 10/10 live perturbed-computation mutant suite
+  // Gate 6: 12/12 live perturbed-computation mutant suite
   const beta1Pair = payload.lean_rational_dual_certificates.find((c) => c.beta_num === 1 && c.beta_den === 1)!
   assert(beta1Pair !== undefined, 'Missing beta=1.0 certificate pair for mutant suite')
   const beta1Row = payload.part3_and_4_bootstrap_vs_mc_sweep.find((r) => r.beta_num === 1 && r.beta_den === 1)!
@@ -338,13 +450,13 @@ async function main(): Promise<void> {
     },
     {
       id: 'M08',
-      name: 'corrupt_certified_bound_numerator',
-      description: 'Bumping certified bound numerator by +1 fails bit-for-bit rational certificate check',
+      name: 'perturb_dual_cholesky_l_entry',
+      description: 'Perturbing an off-diagonal entry of L_k inside Y_k = L_k D_k L_k^T alters the live dual bound',
       run: () => {
         const res = verifyRationalDualCertTs(1, 1, false, beta1Pair.lower_cert, {
-          corruptBoundNum: true,
+          perturbLEntry: { blockIdx: 1, row: 1, col: 0, delta: 250 },
         })
-        assertMutantRejected(() => res.passed && res.exactBoundMatch, 'M08 exact numerator match')
+        assertMutantRejected(() => res.passed && res.exactBoundMatch, 'M08 live L_k matrix perturbation')
       },
     },
     {
@@ -368,14 +480,34 @@ async function main(): Promise<void> {
         assertMutantRejected(() => cm.exceedsExpBound, 'M10 Tier C gapless countermodel violation')
       },
     },
+    {
+      id: 'M11',
+      name: 'omit_box_residual_absorption_in_dual_bound',
+      description: 'Omitting exact |x_i| <= 1 box-residual absorption invalidates the certified dual bound',
+      run: () => {
+        const res = verifyRationalDualCertTs(1, 1, false, beta1Pair.lower_cert, {
+          omitBoxResidualAbsorption: true,
+        })
+        assertMutantRejected(() => res.passed && res.exactBoundMatch, 'M11 box residual absorption')
+      },
+    },
+    {
+      id: 'M12',
+      name: 'reuse_dir0_staple_pair_class_across_directions',
+      description: 'Reusing dir-0 staple pair classes for all 12 D4 directions scrambles 44%-52% of loop pairs',
+      run: () => {
+        const aud = auditPerDirectionStaplePairClassTs({ reuseDir0ForAllDirs: true })
+        assertMutantRejected(() => aud.all12Exact1331 && aud.misclassifiedPairCount === 0, 'M12 per-dir staple classes')
+      },
+    },
   ]
 
   let mutantSummary = { killed: 0, survived: 0, total: mutants.length }
-  await runGate('G06', '10/10 live perturbed-computation mutant suite', async () => {
+  await runGate('G06', '12/12 live perturbed-computation mutant suite', async () => {
     const res = await runMutantSuite(mutants)
     mutantSummary = { killed: res.killed, survived: res.survived, total: res.total }
     const survivors = res.results.filter((r) => !r.killed).map((r) => `${r.id}(${r.reason})`)
-    assert(res.survived === 0 && res.killed === 10, `Mutants survived: ${survivors.join(', ')}`)
+    assert(res.survived === 0 && res.killed === 12, `Mutants survived: ${survivors.join(', ')}`)
     return `${res.killed}/${res.total} live computational mutants killed (0 survived)`
   })
 

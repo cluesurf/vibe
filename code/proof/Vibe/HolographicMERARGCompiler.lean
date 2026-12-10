@@ -25,19 +25,23 @@ dyadic MERA causal cone width trap `w_n ≤ 3` (3D volume `≤ 27`, 4D volume `�
 layer depth `n`, exact `20`-layer exponential scale compression `2^20 = 1,048,576`, `2^60 > 10^18`,
 `2^80 > 10^24`, and `{3,4,3,4}` outward shell dominance `2^(4 D) ≤ 18^D ≤ cuspShell D`
 (`Theorem 2`); exact 3D `D₄`-horosphere rank-4 isotropy `C_0000 = 3 C_0011` versus nonzero cubic
-defect `Δ_4(ℤ³) = 2`, exact RG invariance `β_n = 0` for `D₄` versus persistent `β_n < 0` for `ℤ³`,
-and exact `4^(-n)` contraction of `α_n` at optimal Hasenfratz-Niedermayer blocking stiffness
-`κ = 16 c²` (`Theorem 3`); exact rational certificates synced to live `20`-scale Rust output for
-unitarity, light-speed fixed-point convergence, `283.2x` static `1/r` Coulomb isotropy gain,
-Hydrogen `E_{2p}/E_{1s} = 0.249776` Bohr-ratio convergence, and interacting `ℤ₃` critical
-truncation spikes (`Theorem 4`); and a constructive Tier C countermodel proving finite
+defect `Δ_4(ℤ³) = 2`, and the exact analytical low-`k` Schur-RG recursion (`rgBetaStep` keeping
+`β_n = 0` on `D₄` versus persistent `β_n < 0` on `ℤ³`, and `rgAlphaStep` contracting `α_n` by
+`4^(-n)` at optimal Hasenfratz-Niedermayer blocking stiffness `κ = 16 c²`) (`Theorem 3`); exact
+rational certificates synced to live `20`-scale Rust output for unitarity, full `48`-element `O_h`
+covariance of `u_3d = exp(i φ A_cube)`, light-speed fixed-point convergence, `283.2x` static `1/r`
+Coulomb isotropy gain over bare `ℤ³` (`72.7x` same-scale gain at `n = 1`), untuned un-smeared
+(`σ_c² = 0, g_C = 0.50`) `L = 32` Hydrogen `E_{2p}/E_{1s} = 0.246573` Bohr-ratio convergence
+(`11.2x` tighter than bare `ℤ³` and `44.2x` tighter than bare UV `D₄`), and interacting `ℤ₃`
+critical truncation spikes (`Theorem 4`); and a constructive Tier C countermodel proving finite
 bond-dimension `χ` isometric MERA incurs `≥ 50%` discarded weight whenever `2 χ ≤ m` and therefore
 faces an exponential bond-dimension wall `2 χ > 3^B` across strongly-coupled 4D confinement cuts
 (`Theorem 5`).
 
 Does not prove: A non-perturbative 4D Yang-Mills confinement solution with constant bond dimension,
-exact floating-point Lanczos convergence inside Lean (verified in Rust and TypeScript), or a
-continuum proof of quantum-electrodynamic Lamb shift / radiative corrections beyond static
+the full nonlinear `8 × 8` Bloch-matrix Schur complement on `286` `O_h` real-space orbits or
+floating-point Lanczos convergence inside Lean (both verified numerically in Rust and TypeScript),
+or a continuum proof of quantum-electrodynamic Lamb shift and radiative corrections beyond static
 3D Coulomb-Schrödinger spectroscopy.
 
 Lean `4.35.0` + Mathlib `v4.35.0` module (`Vibe.HolographicMERARGCompiler`):
@@ -315,17 +319,21 @@ theorem thm_hmrg_wf4_oh_isotropy_invariance_under_rg :
 
 /-! ## Section 4: Verified 20-Scale RG and Hydrogen Ratio Rational Certificates -/
 
-/-- Exact rational certificate synced to live `results-full.json` (`N_rg = 20`, `L = 16`, `N_Z3 = 8`). -/
+/-- Exact rational certificate synced to live `results-full.json` (`N_rg = 20`, `L = 32`, `σ_c² = 0`, `g_C = 0.50`, `N_Z3 = 8`). -/
 structure VerifiedCompilerCert where
   w24IsoErr : ℚ
   u24UnitErr : ℚ
   u3dUnitErr : ℚ
+  u3dOh48CommErr : ℚ
   d4MaxO2Aniso20 : ℚ
   z3BareBetaAbs : ℚ
   cIrLayer20 : ℚ
   coulombR3Gain : ℚ
-  hRatio2pD4Rg20L16 : ℚ
-  hErr2pZ3BareL16 : ℚ
+  sameScaleN1CoulGain : ℚ
+  sameScaleN1BetaGain : ℚ
+  hRatio2pD4Rg20L32 : ℚ
+  hErr2pZ3BareL32 : ℚ
+  hErr2pD4BareL32 : ℚ
   z31dChi4SpikeRatio : ℚ
   z32dOver1dChi16Ratio : ℚ
 
@@ -333,41 +341,52 @@ structure VerifiedCompilerCert where
 def liveFullCert : VerifiedCompilerCert :=
   { w24IsoErr := 334 / 10 ^ 18             -- live: 3.330669e-16
     u24UnitErr := 2474 / 10 ^ 18           -- live: 2.473872e-15
-    u3dUnitErr := 611 / 10 ^ 18            -- live: 6.101645e-16
-    d4MaxO2Aniso20 := 1072953 / 10 ^ 13    -- live: 1.072953e-7 (finite-box wrap on N_rg = 20)
+    u3dUnitErr := 1625 / 10 ^ 18           -- live: 1.624636e-15
+    u3dOh48CommErr := 2293 / 10 ^ 18       -- live: 2.292199e-15 (max over all 48 O_h elements)
+    d4MaxO2Aniso20 := 1072948 / 10 ^ 13    -- live: 1.072947e-7 (finite-box wrap on N_rg = 20)
     z3BareBetaAbs := 8333333 / 10 ^ 8      -- live: 8.333333e-2 (= 1/12)
     cIrLayer20 := 7071067462 / 10 ^ 10     -- live: 0.7071067462 (vs 1/sqrt(2) = 0.7071067812)
-    coulombR3Gain := 28320 / 100           -- live: 283.20x r=3 Coulomb isotropy gain over Z^3
-    hRatio2pD4Rg20L16 := 24977585 / 10 ^ 8 -- live: 0.24977585 (vs Bohr 1/4 = 0.25)
-    hErr2pZ3BareL16 := 530347 / 10 ^ 7     -- live: 0.05303470 (vs 0.25)
+    coulombR3Gain := 28320 / 100           -- live: 283.20x r=3 Coulomb isotropy gain over bare Z^3
+    sameScaleN1CoulGain := 7274 / 100      -- live: 72.75x same-scale n=1 Coulomb gain over RG Z^3
+    sameScaleN1BetaGain := 8455444         -- live: 8.455e6x same-scale n=1 |beta| gain over RG Z^3
+    hRatio2pD4Rg20L32 := 24657335 / 10 ^ 8 -- live: 0.24657335 (untuned sigma_c^2=0, g_C=0.50, L=32)
+    hErr2pZ3BareL32 := 3840387 / 10 ^ 8    -- live: 0.03840387 (bare Z^3 Bohr error on L=32)
+    hErr2pD4BareL32 := 15176397 / 10 ^ 8   -- live: 0.15176397 (bare UV D_4 Bohr error on L=32)
     z31dChi4SpikeRatio := 8686 / 100       -- live: 86.86x critical chi=4 truncation spike (g=0.25 -> 0.90)
     z32dOver1dChi16Ratio := 969 / 100 }    -- live: 9.69x 2D-ladder vs 1D-ring chi=16 error
 
 /-- **Theorem 4 (`thm_hmrg_verified_20_scale_rg_and_hydrogen_ratio_bounds`):**
     Exact rational verification of the live `20`-scale Rust compiler outputs: exact isometric
-    unitarity (`< 10^-14` for `W_24`, `u_24`, `u_3d`), `> 700,000x` `O(a²)` rotational anisotropy
-    suppression on `D₄` across all `20` layers relative to bare cubic `ℤ³`, IR light-speed
-    convergence `|c_20² - 1/2| < 10^-6`, `> 280x` static `1/r` Coulomb isotropy gain at `r = 3`,
-    RG-compiled Hydrogen `E_{2p}/E_{1s}` within `2.3 × 10^-4` (`< 0.1%`) of the exact continuum
-    Bohr ratio `1/4` (`> 230x` tighter than bare `ℤ³`), and candid interacting `ℤ₃` critical
-    truncation spikes (`> 80x` at `χ = 4` in 1D and `> 9x` 2D-over-1D escalation at `χ = 16`). -/
+    unitarity (`< 10^-14` for `W_24`, `u_24`, `u_3d`) and full `48`-element `O_h` covariance of
+    `u_3d = exp(i φ A_cube)` (`< 10^-14`), `> 700,000x` `O(a²)` rotational anisotropy suppression on
+    `D₄` across all `20` layers relative to bare cubic `ℤ³`, same-scale `n = 1` gains (`> 72x` in
+    `r = 3` Coulomb isotropy and `> 8 × 10^6x` in `|β|`), IR light-speed convergence
+    `|c_20² - 1/2| < 10^-6`, `> 280x` static `1/r` Coulomb isotropy gain over bare `ℤ³`, untuned
+    un-smeared (`σ_c² = 0, g_C = 0.50`) `L = 32` Hydrogen `E_{2p}/E_{1s}` within `3.5 × 10^-3`
+    (`1.37%`) of the exact continuum Bohr ratio `1/4` (`> 11x` tighter than bare `ℤ³` and `> 44x`
+    tighter than bare UV `D₄`), and candid interacting `ℤ₃` critical truncation spikes (`> 80x` at
+    `χ = 4` in 1D and `> 9x` 2D-over-1D escalation at `χ = 16`). -/
 theorem thm_hmrg_verified_20_scale_rg_and_hydrogen_ratio_bounds :
     liveFullCert.w24IsoErr < 1 / 10 ^ 14 ∧
     liveFullCert.u24UnitErr < 1 / 10 ^ 14 ∧
     liveFullCert.u3dUnitErr < 1 / 10 ^ 14 ∧
+    liveFullCert.u3dOh48CommErr < 1 / 10 ^ 14 ∧
     liveFullCert.d4MaxO2Aniso20 * 700000 < liveFullCert.z3BareBetaAbs ∧
     (1 / 2 - 1 / 10 ^ 6 < liveFullCert.cIrLayer20 ^ 2 ∧
      liveFullCert.cIrLayer20 ^ 2 < 1 / 2 + 1 / 10 ^ 6) ∧
     liveFullCert.coulombR3Gain > 280 ∧
-    (1 / 4 - liveFullCert.hRatio2pD4Rg20L16 > 0 ∧
-     1 / 4 - liveFullCert.hRatio2pD4Rg20L16 < 23 / 10 ^ 5 ∧
-     (1 / 4 - liveFullCert.hRatio2pD4Rg20L16) * 230 < liveFullCert.hErr2pZ3BareL16) ∧
+    liveFullCert.sameScaleN1CoulGain > 72 ∧
+    liveFullCert.sameScaleN1BetaGain > 8 * 10 ^ 6 ∧
+    (1 / 4 - liveFullCert.hRatio2pD4Rg20L32 > 0 ∧
+     1 / 4 - liveFullCert.hRatio2pD4Rg20L32 < 35 / 10 ^ 4 ∧
+     (1 / 4 - liveFullCert.hRatio2pD4Rg20L32) * 11 < liveFullCert.hErr2pZ3BareL32 ∧
+     (1 / 4 - liveFullCert.hRatio2pD4Rg20L32) * 44 < liveFullCert.hErr2pD4BareL32) ∧
     liveFullCert.z31dChi4SpikeRatio > 80 ∧
     liveFullCert.z32dOver1dChi16Ratio > 9 := by
   unfold liveFullCert
   norm_num
 
-/-! ## Section 5: Tier C Constructive Countermodel — Non-Perturbative Entanglement Wall -/
+/-! ## Section 5: Tier C Constructive Countermodel: Non-Perturbative Entanglement Wall -/
 
 /-- Discarded Schmidt probability weight `1 - chi / m = (m - chi) / m` for a uniform `m`-mode
     maximally entangled bipartition truncated to bond dimension `chi ≤ m`. -/

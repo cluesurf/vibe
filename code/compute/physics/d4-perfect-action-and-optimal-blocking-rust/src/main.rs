@@ -3280,14 +3280,17 @@ fn certify_kernel_full(
     }
     assert!(c_al_cert >= 0.20, "Failed to certify c_alias_16(w) for {label}");
 
-    // Optional literal 192x192 pure-Iv Hermitian Cholesky at all 8 L=4 coarse momenta
-    let mut d192_ok = true;
-    let mut d192_min = f64::INFINITY;
+    // Literal 192x192 pure-Iv Hermitian Cholesky at all 8 L=4 coarse Bloch momenta of 2 D_4 / (4 Z)^4.
+    // Never claim certified when skipped (smoke mode emits false and 0.0).
+    let mut d192_ok = false;
+    let mut d192_min = 0.0f64;
     if run_direct_192 {
+        d192_ok = true;
+        d192_min = f64::INFINITY;
         let pi_v = pi_iv();
         let half_pi = pi_v.scale_exact_pow2(0.5);
         let c_iv = Iv::rat((c_al_cert * 1000.0).round(), 1000.0);
-        // 8 L=4 coarse momenta of 2 D_4 / (4 Z)^4: (0,0,0,0), (pi/2,pi/2,0,0) etc.
+        // 8 L=4 coarse Bloch momenta of 2 D_4 / (4 Z)^4
         let coarse_moms: [[i32; 4]; 8] = [
             [0, 0, 0, 0],
             [1, 0, 0, 0],
@@ -3317,8 +3320,6 @@ fn certify_kernel_full(
             }
         }
         assert!(d192_ok, "Direct 192x192 Cholesky failed for {label}");
-    } else {
-        d192_min = al_piv;
     }
 
     let su2 = solve_best_2step_weighted(2, kernel, c_al_cert, c_fp_cert, fp_c_quad, ln_mu_all_hi);
@@ -4051,6 +4052,8 @@ struct PerfectActionAudit {
     kappa_opt_z4: f64,
     gamma_loc_d4_per_nn: f64,
     gamma_loc_z4_per_nn: f64,
+    gamma_loc_d4_per_vsite: f64,
+    gamma_loc_z4_per_vsite: f64,
     envelope_c_d4: f64,
     envelope_c_z4: f64,
     max_disp_err_z4_bare: f64,
@@ -4338,75 +4341,82 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
     }
     let n_sites_z4 = z4_orbit_idx.len() as f64;
 
-    // Representative displacement vectors for shells on D_4 (r^2 = 0,2,4,6,8,10,12,14,16) and Z^4 (r^2 = 0..8)
-    let d4_reps: [(i32, usize, Site4); 8] = [
-        (0, 1, [0, 0, 0, 0]),
-        (2, 24, [1, 1, 0, 0]),
-        (4, 24, [2, 0, 0, 0]),
-        (6, 96, [2, 1, 1, 0]),
-        (8, 24, [2, 2, 0, 0]),
-        (10, 144, [3, 1, 0, 0]),
-        (12, 96, [2, 2, 2, 0]),
-        (14, 192, [3, 2, 1, 0]),
+    // Exhaustive symmetry-orbit representatives for EVERY shell on D_4 (r^2 = 0..14) and Z^4 (r^2 = 0..8).
+    // Multi-orbit shells include ALL distinct W(B_4)/W(F_4) orbits so rho_abs_max is the true shell maximum!
+    let d4_shells_spec: [(i32, usize, &[Site4]); 8] = [
+        (0, 1, &[[0, 0, 0, 0]]),
+        (2, 24, &[[1, 1, 0, 0]]),
+        (4, 24, &[[2, 0, 0, 0], [1, 1, 1, 1]]),
+        (6, 96, &[[2, 1, 1, 0]]),
+        (8, 24, &[[2, 2, 0, 0]]),
+        (10, 144, &[[3, 1, 0, 0], [2, 2, 1, 1]]),
+        (12, 96, &[[2, 2, 2, 0], [3, 1, 1, 1]]),
+        (14, 192, &[[3, 2, 1, 0]]),
     ];
-    let z4_reps: [(i32, usize, Site4); 8] = [
-        (0, 1, [0, 0, 0, 0]),
-        (1, 8, [1, 0, 0, 0]),
-        (2, 24, [1, 1, 0, 0]),
-        (3, 32, [1, 1, 1, 0]),
-        (4, 24, [2, 0, 0, 0]),
-        (5, 48, [2, 1, 0, 0]),
-        (6, 96, [2, 1, 1, 0]),
-        (8, 24, [2, 2, 0, 0]),
+    let z4_shells_spec: [(i32, usize, &[Site4]); 8] = [
+        (0, 1, &[[0, 0, 0, 0]]),
+        (1, 8, &[[1, 0, 0, 0]]),
+        (2, 24, &[[1, 1, 0, 0]]),
+        (3, 32, &[[1, 1, 1, 0]]),
+        (4, 24, &[[2, 0, 0, 0], [1, 1, 1, 1]]),
+        (5, 48, &[[2, 1, 0, 0]]),
+        (6, 96, &[[2, 1, 1, 0]]),
+        (8, 24, &[[2, 2, 0, 0]]),
     ];
 
-    // Precompute exact cos(k . r) sums per orbit for fast kappa optimization
-    let precomp_cos = |orbit_idx: &[([i32; 4], usize)], n_orb: usize, reps: &[(i32, usize, Site4)]| -> Vec<Vec<f64>> {
-        let mut table = vec![vec![0.0f64; n_orb]; reps.len()];
-        let fac = 2.0 * PI / (l_grid as f64);
-        for &(m, oid) in orbit_idx {
-            for (ri, &(_, _, r)) in reps.iter().enumerate() {
-                let ph = fac * (dot4(m, r) as f64);
-                table[ri][oid] += ph.cos();
+    // Flatten all orbit representatives and precompute exact cos(k . r) sums per momentum orbit
+    let precomp_cos_all =
+        |orbit_idx: &[([i32; 4], usize)], n_orb: usize, spec: &[(i32, usize, &[Site4])]| -> Vec<Vec<Vec<f64>>> {
+            let fac = 2.0 * PI / (l_grid as f64);
+            let mut out = Vec::with_capacity(spec.len());
+            for &(_, _, reps) in spec {
+                let mut sh_tab = vec![vec![0.0f64; n_orb]; reps.len()];
+                for &(m, oid) in orbit_idx {
+                    for (j, &r) in reps.iter().enumerate() {
+                        let ph = fac * (dot4(m, r) as f64);
+                        sh_tab[j][oid] += ph.cos();
+                    }
+                }
+                out.push(sh_tab);
             }
-        }
-        table
-    };
-    let d4_cos = precomp_cos(&d4_orbit_idx, d4_orbits.len(), &d4_reps);
-    let z4_cos = precomp_cos(&z4_orbit_idx, z4_orbits.len(), &z4_reps);
+            out
+        };
+    let d4_cos = precomp_cos_all(&d4_orbit_idx, d4_orbits.len(), &d4_shells_spec);
+    let z4_cos = precomp_cos_all(&z4_orbit_idx, z4_orbits.len(), &z4_shells_spec);
 
     let eval_locality = |orbits: &[([i32; 4], usize, f64)],
-                         cos_tab: &[Vec<f64>],
+                         cos_tab: &[Vec<Vec<f64>>],
                          n_sites: f64,
-                         reps: &[(i32, usize, Site4)],
+                         spec: &[(i32, usize, &[Site4])],
                          a_nn: f64,
                          kappa: f64|
      -> (f64, f64, Vec<LocalityShellPoint>) {
-        let mut rho_r = vec![0.0f64; reps.len()];
-        for (oid, &(_, _, g0)) in orbits.iter().enumerate() {
-            let rho_k = if g0.is_infinite() {
-                0.0
-            } else {
-                1.0 / (g0 + 1.0 / kappa)
-            };
-            for ri in 0..reps.len() {
-                rho_r[ri] += rho_k * cos_tab[ri][oid];
+        let mut rho_shell_max = vec![0.0f64; spec.len()];
+        for (si, sh_cos) in cos_tab.iter().enumerate() {
+            let mut sh_max = 0.0f64;
+            for rep_cos in sh_cos {
+                let mut acc = 0.0f64;
+                for (oid, &(_, _, g0)) in orbits.iter().enumerate() {
+                    if !g0.is_infinite() {
+                        acc += (1.0 / (g0 + 1.0 / kappa)) * rep_cos[oid];
+                    }
+                }
+                let val = (acc / n_sites).abs();
+                if val > sh_max {
+                    sh_max = val;
+                }
             }
+            rho_shell_max[si] = sh_max;
         }
-        for v in &mut rho_r {
-            *v /= n_sites;
-        }
-        let rho0 = rho_r[0].abs().max(1e-12);
-        let mut shells = Vec::with_capacity(reps.len());
-        // Exact universal C = 1 minimax exponential locality decay rate:
-        //   gamma_env = min_{r > 0} ( -ln(|rho_FP(r) / rho_FP(0)|) / (|r| / a_nn) )
-        // Guarantees |rho_FP(r)| <= |rho_FP(0)| * exp(-gamma_env * |r| / a_nn) at EVERY shell
-        // with unit prefactor C = 1 (immune to accidental sign-change zero crossings!).
+        let rho0 = rho_shell_max[0].max(1e-12);
+        let mut shells = Vec::with_capacity(spec.len());
+        // Exact universal C = 1 minimax exponential locality decay rate over ALL orbits of every shell:
+        //   gamma_env = min_{r > 0} ( -ln(max_{orbit} |rho_FP(r) / rho_FP(0)|) / (|r| / a_nn) )
         let mut gamma_env = f64::INFINITY;
-        for (ri, &(r2, mult, _)) in reps.iter().enumerate() {
+        for (si, &(r2, mult, _)) in spec.iter().enumerate() {
             let re = (r2 as f64).sqrt();
             let rnn = re / a_nn;
-            let rel = rho_r[ri].abs() / rho0;
+            let rel = rho_shell_max[si] / rho0;
             if rnn > 0.0 && rel > 0.0 {
                 let g_sh = -rel.ln() / rnn;
                 if g_sh < gamma_env {
@@ -4418,7 +4428,7 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
                 r_euclid: re,
                 r_in_nn_units: rnn,
                 multiplicity: mult,
-                rho_abs_max: rho_r[ri].abs(),
+                rho_abs_max: rho_shell_max[si],
                 rho_rel_to_origin: rel,
             });
         }
@@ -4440,7 +4450,7 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
     let mut best_sh_d4 = Vec::new();
     for ki in 10..=120usize {
         let kap = (ki as f64) * 0.1;
-        let (g, c, sh) = eval_locality(&d4_orbits, &d4_cos, n_sites_d4, &d4_reps, 2.0f64.sqrt(), kap);
+        let (g, c, sh) = eval_locality(&d4_orbits, &d4_cos, n_sites_d4, &d4_shells_spec, 2.0f64.sqrt(), kap);
         if g > best_g_d4 {
             best_g_d4 = g;
             best_k_d4 = kap;
@@ -4455,7 +4465,7 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
     let mut best_sh_z4 = Vec::new();
     for ki in 5..=80usize {
         let kap = (ki as f64) * 0.1;
-        let (g, c, sh) = eval_locality(&z4_orbits, &z4_cos, n_sites_z4, &z4_reps, 1.0, kap);
+        let (g, c, sh) = eval_locality(&z4_orbits, &z4_cos, n_sites_z4, &z4_shells_spec, 1.0, kap);
         if g > best_g_z4 {
             best_g_z4 = g;
             best_k_z4 = kap;
@@ -4465,6 +4475,12 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
     }
     assert!(best_g_d4 > 1.5 && best_g_z4 > 1.0, "Exponential locality decay must be sharp");
 
+    // Matched 4-volume site-density scale V_site^{1/4}:
+    //   D_4 has V_site = 2 => V_site^{1/4} = 2^{1/4}, a_nn = 2^{1/2} => gamma_per_vsite = gamma_per_nn * 2^{-1/4}.
+    //   Z^4 has V_site = 1 => V_site^{1/4} = 1,       a_nn = 1       => gamma_per_vsite = gamma_per_nn.
+    let gamma_d4_vsite = best_g_d4 * 2.0f64.powf(-0.25);
+    let gamma_z4_vsite = best_g_z4;
+
     PerfectActionAudit {
         u_vor_alias_zero_err: alias_zero_err,
         u_vor_partition_unity_err: part_err,
@@ -4473,6 +4489,8 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
         kappa_opt_z4: best_k_z4,
         gamma_loc_d4_per_nn: best_g_d4,
         gamma_loc_z4_per_nn: best_g_z4,
+        gamma_loc_d4_per_vsite: gamma_d4_vsite,
+        gamma_loc_z4_per_vsite: gamma_z4_vsite,
         envelope_c_d4: best_c_d4,
         envelope_c_z4: best_c_z4,
         max_disp_err_z4_bare: max_err_z4,
@@ -4960,7 +4978,7 @@ fn build_coarse_d4_torus2(torus4: &D4Lattice) -> D4Lattice {
 }
 
 #[derive(Clone, Debug)]
-struct GlueballActionSpectrum {
+struct WickBubbleIsotropyDiagnostic {
     action_label: String,
     lattice_type: &'static str,
     m_0pp: f64,
@@ -4988,23 +5006,24 @@ struct NonAbelianPart3Audit {
     fitted_c2_rhom: f64,
     fitted_c3_tw6: f64,
     continuum_norm_sum: f64,
-    wilson_fp_residual: f64,
-    perfect_fit_fp_residual: f64,
-    residual_improvement_ratio: f64,
-    glueball_z4_wilson: GlueballActionSpectrum,
-    glueball_d4_wilson: GlueballActionSpectrum,
-    glueball_d4_perfect: GlueballActionSpectrum,
+    wilson_fp_residual_train: f64,
+    perfect_fit_fp_residual_train: f64,
+    residual_improvement_ratio_train: f64,
+    wilson_fp_residual_heldout: f64,
+    perfect_fit_fp_residual_heldout: f64,
+    residual_improvement_ratio_heldout: f64,
+    wick_bubble_z4_wilson: WickBubbleIsotropyDiagnostic,
+    wick_bubble_d4_wilson: WickBubbleIsotropyDiagnostic,
+    wick_bubble_d4_fitted_3loop: WickBubbleIsotropyDiagnostic,
+    wick_bubble_d4_exact_fp: WickBubbleIsotropyDiagnostic,
 }
 
-/// Exact zero-PRNG Wick-contracted 0++ and 2++(E, T_2) constituent-gluon glueball correlators
-/// on L=4 / L=8 lattices comparing cubic Z^4 Wilson vs bare D_4 Wilson vs D_4 Perfect Action!
-/// Computes exact time-slice correlators C_Gamma(t) from the exact lattice dispersion omega_act(k)^2 + m_g^2
-/// with matched constituent-gluon mass m_g (in nearest-neighbor physical units) and spatial tensor form factors:
-///   0++:  O_0(q) = sum_{i<j} (q_i^2 + q_j^2) = 2 |q|^2  (exact scalar glueball F_{ij} F_{ij} vertex)
-///   2++E: O_E(q) = q_1^2 - q_2^2                         (diagonal E_g spin-2 tensor vertex)
-///   2++T: O_T(q) = 2 q_1 q_2                             (off-diagonal T_{2g} spin-2 tensor vertex)
-/// Exact continuum rotational symmetry forces <O_E^2> = <O_T^2> identically => m(2++_E) = m(2++_T2)!
-fn compute_glueball_spectrum_exact(
+/// Deterministic zero-PRNG free massive constituent-gluon Wick-bubble rotational-isotropy diagnostic
+/// evaluated on the 26-point degree-5 O_h Lebedev shell at |q| = pi / (2 a_nn).
+/// Explicitly NOT a non-perturbative Monte Carlo or transfer-matrix glueball spectrum:
+/// it measures tree-level rotational symmetry breaking across cubic Z^4 Wilson, bare D_4 Wilson,
+/// the fitted 3-loop D_4 Perfect Action c*, and the exact infinite-range classical G_FP reference.
+fn compute_wick_bubble_isotropy_diagnostic(
     action_label: &str,
     is_d4: bool,
     c_loops: [f64; 3],
@@ -5017,7 +5036,7 @@ fn compute_glueball_spectrum_exact(
     rhombi: &[(usize, usize, i32)],
     tw6: &[(usize, usize, usize, i32, i32)],
     l_lat: usize,
-) -> GlueballActionSpectrum {
+) -> WickBubbleIsotropyDiagnostic {
     // Physical nearest-neighbor spacing: a_nn = sqrt(2) on D_4, 1.0 on Z^4.
     // Match physical IR gluon mass m_phys = 0.65 / a_nn so m_0pp ~ 2 m_phys is comparable!
     let a_nn = if is_d4 { 2.0f64.sqrt() } else { 1.0 };
@@ -5233,7 +5252,7 @@ fn compute_glueball_spectrum_exact(
 
     let spin2_ratio = m_2e / m_2t;
     let disp_ratio = e_110 / e_100;
-    GlueballActionSpectrum {
+    WickBubbleIsotropyDiagnostic {
         action_label: action_label.to_string(),
         lattice_type: if is_d4 { "D4" } else { "Z4" },
         m_0pp,
@@ -5436,8 +5455,7 @@ fn run_nonabelian_part3(
     // Start from bare Wilson [1, 0, 0] and iterate fixed-point saddle-point + constrained least-squares fit
     let mut c_cur = [1.0f64, 0.0, 0.0];
     let mut max_g_inf = g_orig.max(g_tr);
-    let mut wilson_res = 0.0f64;
-    let mut fp_res = 0.0f64;
+    let mut wilson_res_train = 0.0f64;
     let n_fp_iters = if is_smoke { 3 } else { 5 };
 
     for fp_it in 0..n_fp_iters {
@@ -5450,7 +5468,7 @@ fn run_nonabelian_part3(
             if gi > max_g_inf {
                 max_g_inf = gi;
             }
-            // Note: on coarse L'=2 (8 sites) vs fine L=4 (128 sites), the 4D classical action is scale-invariant!
+            // On coarse L'=2 (8 sites) vs fine L=4 (128 sites), the 4D classical action is scale-invariant.
             s_targets.push(s_val);
         }
         if fp_it == 0 {
@@ -5460,7 +5478,7 @@ fn run_nonabelian_part3(
                 let sw = coarse_parts[m][0];
                 r_sum += ((sw - st) / st.max(1e-12)).abs();
             }
-            wilson_res = r_sum / (cfgs.len() as f64);
+            wilson_res_train = r_sum / (cfgs.len() as f64);
         }
         // Constrained linear least squares for (c_2, c_3) with c_1 = 1 - 6 c_2 - 24 c_3:
         //   S_ansatz = P0 + c_2 * (P1 - 6 P0) + c_3 * (P2 - 24 P0) ~ s_targets
@@ -5495,20 +5513,66 @@ fn run_nonabelian_part3(
         ];
         // Re-enforce exact continuum norm c1 + 6 c2 + 24 c3 = 1
         c_cur[0] = 1.0 - 6.0 * c_cur[1] - 24.0 * c_cur[2];
-
-        let mut r_sum = 0.0;
-        for (m, &st) in s_targets.iter().enumerate() {
-            let p = coarse_parts[m];
-            let sp = c_cur[0] * p[0] + c_cur[1] * p[1] + c_cur[2] * p[2];
-            r_sum += ((sp - st) / st.max(1e-12)).abs();
-        }
-        fp_res = r_sum / (cfgs.len() as f64);
     }
 
-    // Live L=4 deterministic 0++ & 2++(E, T_2) glueball spectrum & rotational isotropy shootout!
+    // True final-c* fixed-point self-consistency audit:
+    // Re-minimize min_U [S(U; c*) + kappa T(V, U)] using FINAL c* on BOTH training and held-out configs!
+    let mut fp_res_train_sum = 0.0f64;
+    for (m, v_c) in cfgs.iter().enumerate() {
+        let u0 = init_u_from_v(v_c);
+        let (s_val, _, gi, _) = minimize_su2_saddle_point(
+            torus4, &tris, &rhombi, &tw6, &all_paths, &weights, v_c, &u0, c_cur, kappa_na, max_it,
+        );
+        if gi > max_g_inf {
+            max_g_inf = gi;
+        }
+        let p = coarse_parts[m];
+        let sp = c_cur[0] * p[0] + c_cur[1] * p[1] + c_cur[2] * p[2];
+        fp_res_train_sum += ((sp - s_val) / s_val.max(1e-12)).abs();
+    }
+    let fp_res_train = fp_res_train_sum / (cfgs.len() as f64);
+
+    let heldout_seeds: &[(f64, f64)] = if is_smoke {
+        &[(0.16, 3.19), (0.25, 4.37)]
+    } else {
+        &[(0.13, 3.19), (0.22, 4.07), (0.30, 5.11)]
+    };
+    let heldout_cfgs: Vec<Vec<Quat>> = heldout_seeds.iter().map(|&(a, s)| make_coarse_cfg(a, s)).collect();
+    let heldout_parts: Vec<[f64; 3]> = heldout_cfgs
+        .iter()
+        .map(|v| eval_coarse_3loop_parts(&coarse_lat, v, &tris, &rhombi, &tw6))
+        .collect();
+    let mut wilson_res_ho_sum = 0.0f64;
+    let mut fp_res_ho_sum = 0.0f64;
+    for (m, v_c) in heldout_cfgs.iter().enumerate() {
+        let u0 = init_u_from_v(v_c);
+        let (s_w, _, _, _) = minimize_su2_saddle_point(
+            torus4, &tris, &rhombi, &tw6, &all_paths, &weights, v_c, &u0, [1.0, 0.0, 0.0], kappa_na, max_it,
+        );
+        let (s_fp, _, gi, _) = minimize_su2_saddle_point(
+            torus4, &tris, &rhombi, &tw6, &all_paths, &weights, v_c, &u0, c_cur, kappa_na, max_it,
+        );
+        if gi > max_g_inf {
+            max_g_inf = gi;
+        }
+        let p = heldout_parts[m];
+        let sw = p[0];
+        let sp = c_cur[0] * p[0] + c_cur[1] * p[1] + c_cur[2] * p[2];
+        wilson_res_ho_sum += ((sw - s_w) / s_w.max(1e-12)).abs();
+        fp_res_ho_sum += ((sp - s_fp) / s_fp.max(1e-12)).abs();
+    }
+    let wilson_res_heldout = wilson_res_ho_sum / (heldout_cfgs.len() as f64);
+    let fp_res_heldout = fp_res_ho_sum / (heldout_cfgs.len() as f64);
+
+    // Deterministic free massive constituent-gluon Wick-bubble rotational-isotropy diagnostic
+    // at shell |q| = pi / (2 a_nn), evaluating ALL FOUR actions:
+    //   1. cubic Z^4 Wilson
+    //   2. bare D_4 Wilson (c = [1, 0, 0])
+    //   3. fitted 3-loop D_4 Perfect Action (actual fitted c*, use_exact_fp = false!)
+    //   4. exact infinite-range classical D_4 G_FP reference (use_exact_fp = true)
     let d4_dual = generate_d4_dual_shell(if is_smoke { 2 } else { 3 }, if is_smoke { 8 } else { 12 });
     let l_glue = 4usize;
-    let gb_z4 = compute_glueball_spectrum_exact(
+    let wb_z4 = compute_wick_bubble_isotropy_diagnostic(
         "cubic_z4_wilson",
         false,
         [1.0, 0.0, 0.0],
@@ -5522,7 +5586,7 @@ fn run_nonabelian_part3(
         &tw6,
         l_glue,
     );
-    let gb_d4_w = compute_glueball_spectrum_exact(
+    let wb_d4_w = compute_wick_bubble_isotropy_diagnostic(
         "bare_d4_wilson",
         true,
         [1.0, 0.0, 0.0],
@@ -5536,8 +5600,22 @@ fn run_nonabelian_part3(
         &tw6,
         l_glue,
     );
-    let gb_d4_fp = compute_glueball_spectrum_exact(
-        "d4_perfect_action",
+    let wb_d4_3loop = compute_wick_bubble_isotropy_diagnostic(
+        "fitted_3loop_d4_perfect",
+        true,
+        c_cur,
+        false,
+        kappa_fp_scalar,
+        &d4_dual,
+        &pos12,
+        &shell4,
+        &tris,
+        &rhombi,
+        &tw6,
+        l_glue,
+    );
+    let wb_d4_fp = compute_wick_bubble_isotropy_diagnostic(
+        "exact_infinite_range_d4_fp",
         true,
         c_cur,
         true,
@@ -5565,12 +5643,16 @@ fn run_nonabelian_part3(
         fitted_c2_rhom: c_cur[1],
         fitted_c3_tw6: c_cur[2],
         continuum_norm_sum: c_cur[0] + 6.0 * c_cur[1] + 24.0 * c_cur[2],
-        wilson_fp_residual: wilson_res,
-        perfect_fit_fp_residual: fp_res,
-        residual_improvement_ratio: wilson_res / fp_res.max(1e-12),
-        glueball_z4_wilson: gb_z4,
-        glueball_d4_wilson: gb_d4_w,
-        glueball_d4_perfect: gb_d4_fp,
+        wilson_fp_residual_train: wilson_res_train,
+        perfect_fit_fp_residual_train: fp_res_train,
+        residual_improvement_ratio_train: wilson_res_train / fp_res_train.max(1e-12),
+        wilson_fp_residual_heldout: wilson_res_heldout,
+        perfect_fit_fp_residual_heldout: fp_res_heldout,
+        residual_improvement_ratio_heldout: wilson_res_heldout / fp_res_heldout.max(1e-12),
+        wick_bubble_z4_wilson: wb_z4,
+        wick_bubble_d4_wilson: wb_d4_w,
+        wick_bubble_d4_fitted_3loop: wb_d4_3loop,
+        wick_bubble_d4_exact_fp: wb_d4_fp,
     }
 }
 
@@ -5587,7 +5669,9 @@ fn serialize_rg_json(r: &Weighted2StepRg) -> String {
             "\"c_jac_1loop_at_008\":{},\"step1_beta_out_lo\":{},\"step1_r_out_hi\":{},",
             "\"step1_peierls_lo\":{},\"step1_coercivity_ratio_lo\":{},",
             "\"step2_beta_out_lo\":{},\"step2_r_out_hi\":{},\"step2_peierls_lo\":{},",
-            "\"step2_coercivity_ratio_lo\":{},\"reduction_vs_v221_ratio\":{}}}"
+            "\"step2_coercivity_ratio_lo\":{},\"reduction_vs_v221_ratio\":{},",
+            "\"beta_uv_2step_fine_1e4\":{},\"beta_uv_2step_fine_1e4_first_fail\":{},",
+            "\"delta_0_opt_fine_1e4\":{},\"c_nl_at_d0_fine_1e4\":{},\"step1_r_out_hi_fine_1e4\":{}}}"
         ),
         r.n_colors,
         fmt_f64(r.beta_uv_1step_nh),
@@ -5608,6 +5692,11 @@ fn serialize_rg_json(r: &Weighted2StepRg) -> String {
         fmt_f64(r.step2_peierls_lo),
         fmt_f64(r.step2_coercivity_ratio_lo),
         fmt_f64(r.reduction_vs_v221_ratio),
+        fmt_f64(r.beta_uv_2step_fine_1e4),
+        fmt_f64(r.beta_uv_2step_fine_1e4_first_fail),
+        fmt_f64(r.delta_0_opt_fine_1e4),
+        fmt_f64(r.c_nl_at_d0_fine_1e4),
+        fmt_f64(r.step1_r_out_hi_fine_1e4),
     )
 }
 
@@ -5675,7 +5764,7 @@ fn serialize_live_jac_json(j: &LiveWeightedJacobianAudit) -> String {
     )
 }
 
-fn serialize_gb_json(g: &GlueballActionSpectrum) -> String {
+fn serialize_wb_json(g: &WickBubbleIsotropyDiagnostic) -> String {
     format!(
         concat!(
             "{{\"action_label\":\"{}\",\"lattice_type\":\"{}\",\"m_0pp\":{},\"m_2pp_e\":{},",
@@ -5734,11 +5823,12 @@ fn main() {
         let c_fp_est = ((est_fp * 50.0).floor() / 50.0).max(0.80).min(2.80);
         let su2_est = solve_best_2step_weighted(2, cand, c_al_est, c_fp_est, 2.91, ln_mu_all_hi);
         let su3_est = solve_best_2step_weighted(3, cand, c_al_est, c_fp_est, 2.91, ln_mu_all_hi);
-        let score = su2_est.beta_uv_2step + su3_est.beta_uv_2step;
+        let score = su2_est.beta_uv_2step_fine_1e4 + su3_est.beta_uv_2step_fine_1e4;
         eprintln!(
-            "  [scan q={:3}] ({:2},{},{}) est c_al={:.2} c_fp={:.2} W2={:.2} e_c={:.2} -> SU2={:.0} SU3={:.0}",
+            "  [scan q={:3}] ({:2},{},{}) est c_al={:.2} c_fp={:.2} W2={:.2} e_c={:.2} -> SU2={:.0} ({:.0}@1e-4) SU3={:.0} ({:.0}@1e-4)",
             cand.q, cand.p0, cand.p1, cand.p2, c_al_est, c_fp_est, cand.parseval_w2_iv().hi,
-            cand.e_coeff_iv().hi, su2_est.beta_uv_2step, su3_est.beta_uv_2step
+            cand.e_coeff_iv().hi, su2_est.beta_uv_2step, su2_est.beta_uv_2step_fine_1e4,
+            su3_est.beta_uv_2step, su3_est.beta_uv_2step_fine_1e4
         );
         if score < simplex_best_score {
             simplex_best_score = score;
@@ -5766,14 +5856,17 @@ fn main() {
         simplex_best_k.p0, simplex_best_k.p1, simplex_best_k.p2, simplex_best_k.q
     );
 
-    // Step 3: Full 100% continuous-BZ pure outward-rounded Iv certification across baseline + Pareto frontier + optimum!
+    // Step 3: Full 100% continuous-BZ pure outward-rounded Iv certification across baseline + Pareto frontier.
+    // In full mode, run direct 192x192 pure-Iv Cholesky across all 8 coarse Bloch sectors for EVERY frontier kernel.
+    // In smoke mode, run_direct_192 = false honestly emits direct_192_all8_certified = false and min_piv = 0.0.
+    let run_d192 = !is_smoke;
     let uniform_audit = certify_kernel_full(
         "uniform_v221_1_1_1_over_16",
         KernelRat::uniform_v221(),
         &ladder,
         ln_mu_all_hi,
         is_smoke,
-        !is_smoke,
+        run_d192,
     );
     let noleaf_audit = certify_kernel_full(
         "no_leaf_1_1_0_over_13",
@@ -5781,7 +5874,7 @@ fn main() {
         &ladder,
         ln_mu_all_hi,
         is_smoke,
-        false,
+        run_d192,
     );
     let high_coerc_audit = certify_kernel_full(
         "high_coerc_36_7_0_over_120",
@@ -5789,30 +5882,53 @@ fn main() {
         &ladder,
         ln_mu_all_hi,
         is_smoke,
-        true,
+        run_d192,
     );
     let mid_audit = certify_kernel_full(
-        "balanced_2_5_1_20_0",
+        "balanced_8_1_0_over_20",
         KernelRat::new(8, 1, 0, 20),
         &ladder,
         ln_mu_all_hi,
         is_smoke,
-        true,
+        run_d192,
     );
-    let opt_audit = certify_kernel_full(
-        "optimal_wf4_kernel",
-        simplex_best_k,
+    let int_moment_audit = certify_kernel_full(
+        "integer_moment_12_1_0_over_24",
+        KernelRat::new(12, 1, 0, 24),
         &ladder,
         ln_mu_all_hi,
         is_smoke,
-        true,
+        run_d192,
     );
 
-    // Pick strictly best certified kernel among all certified candidates (tie-break by stronger coercivity + FP floor)
-    let mut certified_list = vec![uniform_audit.clone(), noleaf_audit, high_coerc_audit, mid_audit, opt_audit];
+    // Include simplex_best_k if distinct from the 5 canonical frontier kernels
+    let mut certified_list = vec![
+        uniform_audit.clone(),
+        noleaf_audit,
+        high_coerc_audit,
+        mid_audit,
+        int_moment_audit,
+    ];
+    if !certified_list.iter().any(|c| c.kernel == simplex_best_k) {
+        let lbl = format!(
+            "simplex_opt_{}_{}_{}_over_{}",
+            simplex_best_k.p0, simplex_best_k.p1, simplex_best_k.p2, simplex_best_k.q
+        );
+        certified_list.push(certify_kernel_full(
+            &lbl,
+            simplex_best_k,
+            &ladder,
+            ln_mu_all_hi,
+            is_smoke,
+            run_d192,
+        ));
+    }
+
+    // Sort by refined 10^-4 delta_0-grid 2-step sum (breaking any 10^-3 discretization tie cleanly),
+    // with secondary tie-break by stronger coercivity + FP floor.
     certified_list.sort_by(|a, b| {
-        let sa = a.su2.beta_uv_2step + a.su3.beta_uv_2step;
-        let sb = b.su2.beta_uv_2step + b.su3.beta_uv_2step;
+        let sa = a.su2.beta_uv_2step_fine_1e4 + a.su3.beta_uv_2step_fine_1e4;
+        let sb = b.su2.beta_uv_2step_fine_1e4 + b.su3.beta_uv_2step_fine_1e4;
         sa.partial_cmp(&sb).unwrap().then_with(|| {
             (b.c_alias_16_iv + b.c_fp_zero_iv)
                 .partial_cmp(&(a.c_alias_16_iv + a.c_fp_zero_iv))
@@ -5826,7 +5942,7 @@ fn main() {
         "Optimal kernel must strictly beat v2.21.0 baselines!"
     );
     eprintln!(
-        "[Part1-CERT] WINNER {}: ({},{},{})/{} | c_alias={:.3} c_fp={:.3} | SU(2) {:.0} vs 26989 ({:.2}x) | SU(3) {:.0} vs 47422 ({:.2}x)",
+        "[Part1-CERT] WINNER {}: ({},{},{})/{} | c_alias={:.3} c_fp={:.3} | 1e-3: SU(2) {:.0} ({:.2}x) SU(3) {:.0} ({:.2}x) | 1e-4: SU(2) {:.0} SU(3) {:.0}",
         best_audit.label,
         best_audit.kernel.p0,
         best_audit.kernel.p1,
@@ -5838,6 +5954,8 @@ fn main() {
         best_audit.su2.reduction_vs_v221_ratio,
         best_audit.su3.beta_uv_2step,
         best_audit.su3.reduction_vs_v221_ratio,
+        best_audit.su2.beta_uv_2step_fine_1e4,
+        best_audit.su3.beta_uv_2step_fine_1e4,
     );
 
     // Live L=4 curved Jacobian & polar remainder audit for BOTH SU(2) and SU(3) at optimal kernel!
@@ -5845,41 +5963,47 @@ fn main() {
     let live_jac_su2 = run_live_weighted_jacobian_audit(&torus4, 2, best_audit.kernel);
     let live_jac_su3 = run_live_weighted_jacobian_audit(&torus4, 3, best_audit.kernel);
 
-    // Step 4: Part 2 — Exact 4D D_4 Hasenfratz-Niedermayer Fixed-Point (Perfect) Action
+    // Step 4: Part 2 - Exact 4D D_4 Hasenfratz-Niedermayer Fixed-Point (Perfect) Action
     let part2 = run_perfect_action_part2(is_smoke);
     eprintln!(
-        "[Part2-FP] RG res={:.3e} | disp max err: Z4={:.4} D4_bare={:.4} D4_FP={:.3e} | locality gamma/nn: D4={:.3} (k={:.1}) vs Z4={:.3} (k={:.1})",
+        "[Part2-FP] RG res={:.3e} | disp max err: Z4={:.4} D4_bare={:.4} D4_FP={:.3e} | locality gamma/nn: D4={:.3} (vsite={:.3}, k={:.1}) vs Z4={:.3} (k={:.1})",
         part2.rg_fixed_point_residual_d4,
         part2.max_disp_err_z4_bare,
         part2.max_disp_err_d4_bare,
         part2.max_disp_err_d4_perfect,
         part2.gamma_loc_d4_per_nn,
+        part2.gamma_loc_d4_per_vsite,
         part2.kappa_opt_d4,
         part2.gamma_loc_z4_per_nn,
         part2.kappa_opt_z4,
     );
 
-    // Step 5: Part 3 — Non-Abelian SU(2) Saddle-Point Blocking & Live L=4 Glueball Spectrum
+    // Step 5: Part 3 - Non-Abelian SU(2) Saddle-Point Blocking & Wick-Bubble Rotational-Isotropy Diagnostic
     let part3 = run_nonabelian_part3(&torus4, best_audit.kernel, part2.kappa_opt_d4, is_smoke);
     eprintln!(
-        "[Part3-NA] grad_fd={:.2e} gauge_inv={:.2e} | c*=({:.4}, {:.4}, {:.5}) res={:.4} vs Wilson={:.4} ({:.2}x)",
+        "[Part3-NA] grad_fd={:.2e} gauge_inv={:.2e} | c*=({:.4}, {:.4}, {:.5}) | train res={:.4} vs W={:.4} ({:.2}x) | heldout res={:.4} vs W={:.4} ({:.2}x)",
         part3.grad_fd_rel_err,
         part3.saddle_gauge_invariance_err,
         part3.fitted_c1_tri,
         part3.fitted_c2_rhom,
         part3.fitted_c3_tw6,
-        part3.perfect_fit_fp_residual,
-        part3.wilson_fp_residual,
-        part3.residual_improvement_ratio,
+        part3.perfect_fit_fp_residual_train,
+        part3.wilson_fp_residual_train,
+        part3.residual_improvement_ratio_train,
+        part3.perfect_fit_fp_residual_heldout,
+        part3.wilson_fp_residual_heldout,
+        part3.residual_improvement_ratio_heldout,
     );
     eprintln!(
-        "[Part3-GB] spin2 split: Z4={:.4} D4_W={:.4} D4_FP={:.4} | disp aniso: Z4={:.4} D4_W={:.4} D4_FP={:.4}",
-        part3.glueball_z4_wilson.spin2_splitting_abs,
-        part3.glueball_d4_wilson.spin2_splitting_abs,
-        part3.glueball_d4_perfect.spin2_splitting_abs,
-        part3.glueball_z4_wilson.disp_anisotropy_abs,
-        part3.glueball_d4_wilson.disp_anisotropy_abs,
-        part3.glueball_d4_perfect.disp_anisotropy_abs,
+        "[Part3-WB] spin2 split: Z4={:.4} D4_W={:.4} D4_3loop={:.4} D4_FP={:.4} | disp aniso: Z4={:.4} D4_W={:.4} D4_3loop={:.4} D4_FP={:.4}",
+        part3.wick_bubble_z4_wilson.spin2_splitting_abs,
+        part3.wick_bubble_d4_wilson.spin2_splitting_abs,
+        part3.wick_bubble_d4_fitted_3loop.spin2_splitting_abs,
+        part3.wick_bubble_d4_exact_fp.spin2_splitting_abs,
+        part3.wick_bubble_z4_wilson.disp_anisotropy_abs,
+        part3.wick_bubble_d4_wilson.disp_anisotropy_abs,
+        part3.wick_bubble_d4_fitted_3loop.disp_anisotropy_abs,
+        part3.wick_bubble_d4_exact_fp.disp_anisotropy_abs,
     );
 
     let elapsed = t0.elapsed().as_secs_f64();
@@ -5944,7 +6068,8 @@ fn main() {
             "    \"continuous_bz_pure_iv_zero_clamps_certified\": true,\n",
             "    \"classical_d4_perfect_action_exact_dispersion_verified\": true,\n",
             "    \"su2_saddle_point_gauge_invariance_verified\": true,\n",
-            "    \"constituent_gluon_wick_glueball_correlator_verified\": true,\n",
+            "    \"free_constituent_gluon_wick_bubble_isotropy_verified\": true,\n",
+            "    \"nonperturbative_mc_glueball_spectrum_computed\": false,\n",
             "    \"all_orders_quantum_perfect_action_constructed\": false,\n",
             "    \"continuum_4d_ym_mass_gap_proved\": false\n",
             "  }},\n",
@@ -5972,6 +6097,8 @@ fn main() {
             "    \"kappa_opt_z4\": {k_z4},\n",
             "    \"gamma_loc_d4_per_nn\": {g_d4},\n",
             "    \"gamma_loc_z4_per_nn\": {g_z4},\n",
+            "    \"gamma_loc_d4_per_vsite\": {g_d4_vs},\n",
+            "    \"gamma_loc_z4_per_vsite\": {g_z4_vs},\n",
             "    \"envelope_c_d4\": {ec_d4},\n",
             "    \"envelope_c_z4\": {ec_z4},\n",
             "    \"max_disp_err_z4_bare\": {de_z4},\n",
@@ -5981,7 +6108,7 @@ fn main() {
             "    \"d4_shells\": {d4_sh},\n",
             "    \"z4_shells\": {z4_sh}\n",
             "  }},\n",
-            "  \"part3_nonabelian_saddle_and_glueball_spectrum\": {{\n",
+            "  \"part3_nonabelian_saddle_and_wick_bubble_isotropy\": {{\n",
             "    \"n_tris_per_site\": {nt},\n",
             "    \"n_rhombi_per_site\": {nr},\n",
             "    \"n_twisted6_per_site\": {nw},\n",
@@ -5995,12 +6122,16 @@ fn main() {
             "    \"fitted_c2_rhom\": {fc2},\n",
             "    \"fitted_c3_tw6\": {fc3},\n",
             "    \"continuum_norm_sum\": {cnorm},\n",
-            "    \"wilson_fp_residual\": {wres},\n",
-            "    \"perfect_fit_fp_residual\": {pres},\n",
-            "    \"residual_improvement_ratio\": {rimpr},\n",
-            "    \"glueball_z4_wilson\": {gb_z4},\n",
-            "    \"glueball_d4_wilson\": {gb_d4w},\n",
-            "    \"glueball_d4_perfect\": {gb_d4p}\n",
+            "    \"wilson_fp_residual_train\": {wres_tr},\n",
+            "    \"perfect_fit_fp_residual_train\": {pres_tr},\n",
+            "    \"residual_improvement_ratio_train\": {rimpr_tr},\n",
+            "    \"wilson_fp_residual_heldout\": {wres_ho},\n",
+            "    \"perfect_fit_fp_residual_heldout\": {pres_ho},\n",
+            "    \"residual_improvement_ratio_heldout\": {rimpr_ho},\n",
+            "    \"wick_bubble_z4_wilson\": {wb_z4},\n",
+            "    \"wick_bubble_d4_wilson\": {wb_d4w},\n",
+            "    \"wick_bubble_d4_fitted_3loop\": {wb_d43},\n",
+            "    \"wick_bubble_d4_exact_fp\": {wb_d4p}\n",
             "  }}\n",
             "}}\n"
         ),
@@ -6025,6 +6156,8 @@ fn main() {
         k_z4 = fmt_f64(part2.kappa_opt_z4),
         g_d4 = fmt_f64(part2.gamma_loc_d4_per_nn),
         g_z4 = fmt_f64(part2.gamma_loc_z4_per_nn),
+        g_d4_vs = fmt_f64(part2.gamma_loc_d4_per_vsite),
+        g_z4_vs = fmt_f64(part2.gamma_loc_z4_per_vsite),
         ec_d4 = fmt_f64(part2.envelope_c_d4),
         ec_z4 = fmt_f64(part2.envelope_c_z4),
         de_z4 = fmt_f64(part2.max_disp_err_z4_bare),
@@ -6046,12 +6179,16 @@ fn main() {
         fc2 = fmt_f64(part3.fitted_c2_rhom),
         fc3 = fmt_f64(part3.fitted_c3_tw6),
         cnorm = fmt_f64(part3.continuum_norm_sum),
-        wres = fmt_f64(part3.wilson_fp_residual),
-        pres = fmt_f64(part3.perfect_fit_fp_residual),
-        rimpr = fmt_f64(part3.residual_improvement_ratio),
-        gb_z4 = serialize_gb_json(&part3.glueball_z4_wilson),
-        gb_d4w = serialize_gb_json(&part3.glueball_d4_wilson),
-        gb_d4p = serialize_gb_json(&part3.glueball_d4_perfect),
+        wres_tr = fmt_f64(part3.wilson_fp_residual_train),
+        pres_tr = fmt_f64(part3.perfect_fit_fp_residual_train),
+        rimpr_tr = fmt_f64(part3.residual_improvement_ratio_train),
+        wres_ho = fmt_f64(part3.wilson_fp_residual_heldout),
+        pres_ho = fmt_f64(part3.perfect_fit_fp_residual_heldout),
+        rimpr_ho = fmt_f64(part3.residual_improvement_ratio_heldout),
+        wb_z4 = serialize_wb_json(&part3.wick_bubble_z4_wilson),
+        wb_d4w = serialize_wb_json(&part3.wick_bubble_d4_wilson),
+        wb_d43 = serialize_wb_json(&part3.wick_bubble_d4_fitted_3loop),
+        wb_d4p = serialize_wb_json(&part3.wick_bubble_d4_exact_fp),
     );
 
     if let Some(out) = cfg.out_path {
@@ -6082,6 +6219,12 @@ mod tests {
         assert!((u.parseval_w2_iv().hi - 1.0).abs() < 1e-12);
         assert!((u.k_block2_iv().hi - 1.5).abs() < 1e-12);
         assert!((u.k_gh_iv(3.0).hi - 16.5).abs() < 1e-12);
+        assert!((u.tree_load_cross_16_iv().hi - 3.0).abs() < 1e-12);
+        assert!((u.tree_load_64_iv().hi - 0.75).abs() < 1e-12);
+        let (mu_haar, mu_all, ln_mu_all) = compute_mu_haar_iv();
+        assert!((mu_haar.lo - 15.7332673631).abs() < 1e-8);
+        assert!((mu_all.lo - 36.6884124304).abs() < 1e-8);
+        assert!((ln_mu_all.hi - 3.602460967615).abs() < 1e-9);
     }
 
     #[test]

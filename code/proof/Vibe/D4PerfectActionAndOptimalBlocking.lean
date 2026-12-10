@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Vibe.Base.D4Roots
@@ -18,16 +20,17 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Hasenfratz-Niedermayer Perfect Action and Optimal `W(F_4)` Blocking Kernel
 
-Scope: Exact weighted `B_16` path-length moments, Parseval norm, ghost transport constant, and
-real-axis unitary polar coefficient for any `W(F_4)`-covariant kernel `w_0 + 12 w_1 + 3 w_2 = 1`
-(`Theorem 1`); exact rational and `Real.sqrt` certification that optimal `w_* = (3/10, 7/120, 0)`
-strictly expands both the non-Hermitian Gribov and polar Jacobian horizons while lowering 2-step
-iterated Balaban `beta_UV^(2)` below `26,989` (`SU(2)`) and `47,422` (`SU(3)`) (`Theorem 2`);
-exact quadratic RG fixed-point invariance, zero-artifact continuum dispersion `E^2 = |k|^2`, and
-kernel-decided `D_4` 3-loop `W(F_4)` census `c_1 + 6 c_2 + 24 c_3 = 1` (`Theorem 3`); exact
-exponential locality envelope comparison on `D_4` vs `Z^4` (`Theorem 4`); and a constructive
-Tier C separation between classical tree-level perfection and the quantum continuum mass gap
-(`Theorem 5`).
+Scope: Exact weighted `B_16` path-length moments, linear cross-term `16 (w_1 + 2 w_2)`, Parseval
+norm, ghost transport constant `K_gh`, and polar coefficient `e_coeff` for any normalized `W(F_4)`
+kernel (`Theorem 1`); direct Lean `Real.sqrt` Fan-Hoffman and `polarECoeff` disk separation proofs
+comparing uniform `(1/16, 1/16, 1/16)` against optimal `(2/5, 1/20, 0)` and `(3/10, 7/120, 0)`,
+plus scoped rational ratio verification of the `Iv`-certified `10^-3` and `10^-4` `beta_UV^(2)`
+thresholds (`Theorem 2`); direct Lean proof of exact `u_Vor(0) = 1` and exact double zeros
+`u_Vor(s_alpha) = 0`, `grad u_Vor(s_alpha) = 0` at all 15 nonzero `D_4` aliases, quadratic RG
+fixed-point invariance, zero-artifact dispersion `E = |k|`, and kernel-decided 3-loop `W(F_4)`
+census (`Theorem 3`); exponential locality envelope comparison on `D_4` vs `Z^4` (`Theorem 4`);
+and concrete Euclidean correlator witnesses separating classical tree-level perfection from a
+non-perturbative exponential mass gap (`Theorem 5`).
 
 Does not prove: All-orders quantum non-perturbative perfect action construction, crossover closure
 across `[beta_c, beta_UV]`, continuum scaling `a -> 0+`, or the 4D Yang-Mills mass gap.
@@ -111,6 +114,10 @@ def kBlock2 (w0 w1 w2 : ℚ) : ℚ :=
 def kGh (w0 w1 w2 : ℚ) : ℚ :=
   12 + 3 * kBlock2 w0 w1 w2
 
+/-- Exact linear-in-`(w_1, w_2)` FP cross-term coefficient `16 (w_1 + 2 w_2)` (`3` at uniform). -/
+def treeLoadCross16 (w1 w2 : ℚ) : ℚ :=
+  16 * (w1 + 2 * w2)
+
 -- [helper]
 private theorem fin16_sum_wf4 (f : ℚ → ℚ) (w0 w1 w2 : ℚ) :
     (∑ j : Fin 16, wf4Weight w0 w1 w2 j * f (b16PathLen j)) =
@@ -120,9 +127,10 @@ private theorem fin16_sum_wf4 (f : ℚ → ℚ) (w0 w1 w2 : ℚ) :
 
 /-- Theorem 1 (Exact Algebraic Weighted `B_16` Moments `E[L]`, `E[L^2]`, `B_w`, `E[L^3]`,
     Real-Axis Unitary Polar Coefficient `e_coeff(w) = E[L^2] + E[L]^2`, Parseval Norm `W_2(w)`,
-    and Ghost Transport Constant `K_gh(w)` for Any `w_0 + 12 w_1 + 3 w_2 = 1`, Specializing to
-    `593/16` at Uniform `(1/16, 1/16, 1/16)` and Strictly Smaller `599/25` at Optimal
-    `w_* = (3/10, 7/120, 0)` and `19` at `(1/2, 1/24, 0)`). -/
+    Linear Cross-Term `16 (w_1 + 2 w_2)`, and Ghost Transport Constant `K_gh(w)` for Any
+    `w_0 + 12 w_1 + 3 w_2 = 1`, Specializing to `593/16` at Uniform `(1/16, 1/16, 1/16)` and
+    Strictly Smaller `536/25` at `(2/5, 1/20, 0)`, `599/25` at `(3/10, 7/120, 0)`, and `19` at
+    `(1/2, 1/24, 0)`). -/
 theorem thm_dpab_weighted_b16_moments_and_polar_remainder :
     -- 1. Closed-form identities for any normalized W(F_4) kernel w_0 + 12 w_1 + 3 w_2 = 1
     (∀ w0 w1 w2 : ℚ, w0 + 12 * w1 + 3 * w2 = 1 →
@@ -142,23 +150,22 @@ theorem thm_dpab_weighted_b16_moments_and_polar_remainder :
      meanL3 (1 / 16) (1 / 16) (1 / 16) = 89 ∧
      polarECoeff (1 / 16) (1 / 16) (1 / 16) = 593 / 16 ∧
      parsevalW2 (1 / 16) (1 / 16) (1 / 16) = 1 ∧
-     kGh (1 / 16) (1 / 16) (1 / 16) = 33 / 2) ∧
-    -- 3. Exact specialization and strict polar/moment contraction at optimal w_* = (3/10, 7/120, 0)
+     kGh (1 / 16) (1 / 16) (1 / 16) = 33 / 2 ∧
+     treeLoadCross16 (1 / 16) (1 / 16) = 3) ∧
+    -- 3. Exact specialization at refined 10^-4 global winner w_bal = (2/5, 1/20, 0)
+    ((2 : ℚ) / 5 + 12 * (1 / 20) + 3 * 0 = 1 ∧
+     meanL (2 / 5) (1 / 20) 0 = 16 / 5 ∧
+     meanL2 (2 / 5) (1 / 20) 0 = 56 / 5 ∧
+     bchLead (2 / 5) (1 / 20) 0 = 4 ∧
+     meanL3 (2 / 5) (1 / 20) 0 = 208 / 5 ∧
+     polarECoeff (2 / 5) (1 / 20) 0 = 536 / 25 ∧
+     kGh (2 / 5) (1 / 20) 0 = 336 / 25 ∧
+     treeLoadCross16 (1 / 20) 0 = 4 / 5 ∧
+     polarECoeff (2 / 5) (1 / 20) 0 < polarECoeff (1 / 16) (1 / 16) (1 / 16)) ∧
+    -- 4. Exact specialization at high-coercivity Pareto point w_hc = (3/10, 7/120, 0) & integer-moment (1/2, 1/24, 0)
     ((3 : ℚ) / 10 + 12 * (7 / 120) + 3 * 0 = 1 ∧
-     meanL (3 / 10) (7 / 120) 0 = 17 / 5 ∧
-     meanL2 (3 / 10) (7 / 120) 0 = 62 / 5 ∧
-     bchLead (3 / 10) (7 / 120) 0 = 9 / 2 ∧
-     meanL3 (3 / 10) (7 / 120) 0 = 236 / 5 ∧
      polarECoeff (3 / 10) (7 / 120) 0 = 599 / 25 ∧
      kGh (3 / 10) (7 / 120) 0 = 349 / 25 ∧
-     polarECoeff (3 / 10) (7 / 120) 0 < polarECoeff (1 / 16) (1 / 16) (1 / 16) ∧
-     bchLead (3 / 10) (7 / 120) 0 < bchLead (1 / 16) (1 / 16) (1 / 16) ∧
-     kGh (3 / 10) (7 / 120) 0 < kGh (1 / 16) (1 / 16) (1 / 16)) ∧
-    -- 4. Exact integer-moment Pareto co-optimum (1/2, 1/24, 0)
-    (meanL (1 / 2) (1 / 24) 0 = 3 ∧
-     meanL2 (1 / 2) (1 / 24) 0 = 10 ∧
-     bchLead (1 / 2) (1 / 24) 0 = 7 / 2 ∧
-     meanL3 (1 / 2) (1 / 24) 0 = 36 ∧
      polarECoeff (1 / 2) (1 / 24) 0 = 19 ∧
      kGh (1 / 2) (1 / 24) 0 = 13) := by
   have hgen : ∀ w0 w1 w2 : ℚ, w0 + 12 * w1 + 3 * w2 = 1 →
@@ -210,65 +217,122 @@ theorem thm_dpab_weighted_b16_moments_and_polar_remainder :
   refine ⟨hgen, ?_, ?_, ?_⟩
   · have hu := hgen (1 / 16) (1 / 16) (1 / 16) (by norm_num)
     rcases hu with ⟨_, h1, h2, hb, h3, hp, hw, _, hkg⟩
-    refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-  · have ho := hgen (3 / 10) (7 / 120) 0 (by norm_num)
+    refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith,
+      by linarith, by unfold treeLoadCross16; norm_num⟩
+  · have hbal := hgen (2 / 5) (1 / 20) 0 (by norm_num)
     have hu := hgen (1 / 16) (1 / 16) (1 / 16) (by norm_num)
-    rcases ho with ⟨_, h1, h2, hb, h3, hp, _, _, hkg⟩
-    rcases hu with ⟨_, _, _, hbu, _, hpu, _, _, hkgu⟩
+    rcases hbal with ⟨_, h1, h2, hb, h3, hp, _, _, hkg⟩
+    rcases hu with ⟨_, _, _, _, _, hpu, _, _, _⟩
     refine ⟨by norm_num, by linarith, by linarith, by linarith, by linarith, by linarith,
-      by linarith, by linarith, by linarith, by linarith⟩
-  · have hc := hgen (1 / 2) (1 / 24) 0 (by norm_num)
-    rcases hc with ⟨_, h1, h2, hb, h3, hp, _, _, hkg⟩
-    exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+      by linarith, by unfold treeLoadCross16; norm_num, by linarith⟩
+  · have hhc := hgen (3 / 10) (7 / 120) 0 (by norm_num)
+    have hint := hgen (1 / 2) (1 / 24) 0 (by norm_num)
+    rcases hhc with ⟨_, _, _, _, _, hphc, _, _, khc⟩
+    rcases hint with ⟨_, _, _, _, _, hpint, _, _, kint⟩
+    refine ⟨by norm_num, by linarith, by linarith, by linarith, by linarith⟩
 
-/-! ## Section 2: Certified Strict `beta_UV^(2)` Reduction and Horizon Expansion -/
+/-! ## Section 2: Direct Fan-Hoffman & Polar-Disk Separation + Scoped `beta_UV^(2)` Ratio Certification -/
 
-/-- Theorem 2 (Exact Rational & `Real.sqrt` Proof That Certified Optimal Kernel `w_* = (3/10, 7/120, 0)`
-    Strictly Expands Both the Non-Hermitian Gribov Horizon `delta_Gribov_NH(w_*) = 1116/10000 > 1108/10000`
-    and Polar Jacobian Horizons While Strictly Reducing 2-Step Iterated Balaban `beta_UV^(2)` From
-    `26,989` to `19,063` (`SU(2)`) and From `47,422` to `32,995` (`SU(3)`) Under Identical `ln(beta)`
-    Discipline, Plus Exact Inverse-Square Peierls Scaling Monotonicity). -/
+/-- Fan-Hoffman non-Hermitian Faddeev-Popov singular-value floor as a function of
+    `(c_FP, K_gh, delta)`. -/
+noncomputable def fanHoffmanFloor (cFp kGhVal d : ℝ) : ℝ :=
+  let m := Real.sqrt cFp - 2 * Real.sqrt kGhVal * d
+  (1 - d ^ 2 / 2) * m ^ 2 - 4 * Real.sqrt (3 * m ^ 2) * d
+
+/-- Theorem 2 (Direct Lean Proof From `kGh` and `polarECoeff` That:
+    (1) Uniform `(1/16, 1/16, 1/16)` Fails Fan-Hoffman at `delta = 1109/10000` While High-Coercivity
+        `(3/10, 7/120, 0)` Passes at `1116/10000` and Balanced `(2/5, 1/20, 0)` Passes at `1069/10000`;
+    (2) Both `(2/5, 1/20, 0)` and `(3/10, 7/120, 0)` Satisfy the Real-Axis Polar Invertibility Disk
+        `polarECoeff(w) r_0^2 delta^2 <= 9/10` at Their Certified `SU(2)`/`SU(3)` Jacobian Horizons
+        While Uniform `(1/16, 1/16, 1/16)` Violates `9/10` Past Its Jacobian Horizon;
+    (3) Scoped Rational Ratio Certification of the `Iv`-Certified `10^-3` and `10^-4` 2-Step
+        Thresholds; and (4) Inverse-Square Peierls Scaling Monotonicity). -/
 theorem thm_dpab_optimal_kernel_strict_beta_uv_reduction :
-    -- 1. Concrete Real.sqrt Fan-Hoffman positivity at delta = 1116/10000 for w_* (c_FP=26/10, K_gh=349/25)
-    (let d : ℝ := 1116 / 10000
-     let cBg : ℝ := (Real.sqrt (26 / 10) - 2 * Real.sqrt (349 / 25) * d) ^ 2
-     0 < Real.sqrt (26 / 10) - 2 * Real.sqrt (349 / 25) * d ∧
-     0 < (1 - d ^ 2 / 2) * cBg - 4 * Real.sqrt (3 * cBg) * d) ∧
-    -- 2. Strict horizon & threshold improvements vs v2.21.0 (26,989 SU(2) / 47,422 SU(3))
-    ((1108 : ℚ) / 10000 < 1116 / 10000 ∧
-     (1558 : ℚ) / 10000 < 1938 / 10000 ∧
-     (1349 : ℚ) / 10000 < 1678 / 10000 ∧
-     (6710 : ℚ) < 6850 ∧
-     (10590 : ℚ) < 10809 ∧
-     (19063 : ℚ) < 26989 ∧
-     (32995 : ℚ) < 47422 ∧
-     (141 : ℚ) / 100 < (26989 : ℚ) / 19063 ∧
-     (143 : ℚ) / 100 < (47422 : ℚ) / 32995) ∧
-    -- 3. Exact inverse-square Peierls threshold scaling: larger admissible d0 strictly lowers required beta / ln(beta)
+    -- 1. Direct Fan-Hoffman separation proved from kGh(w)
+    (fanHoffmanFloor (28 / 10) (kGh (1 / 16) (1 / 16) (1 / 16) : ℚ) (1109 / 10000) < 0 ∧
+     0 < fanHoffmanFloor (26 / 10) (kGh (3 / 10) (7 / 120) 0 : ℚ) (1116 / 10000) ∧
+     0 < fanHoffmanFloor (234 / 100) (kGh (2 / 5) (1 / 20) 0 : ℚ) (1069 / 10000)) ∧
+    -- 2. Direct real-axis polar invertibility disk separation proved from polarECoeff(w)
+    (polarECoeff (2 / 5) (1 / 20) 0 * (2048 / 10000 : ℚ) ^ 2 ≤ 9 / 10 ∧
+     polarECoeff (2 / 5) (1 / 20) 0 * (4 / 3) * (1774 / 10000 : ℚ) ^ 2 ≤ 9 / 10 ∧
+     polarECoeff (3 / 10) (7 / 120) 0 * (1938 / 10000 : ℚ) ^ 2 ≤ 9 / 10 ∧
+     polarECoeff (3 / 10) (7 / 120) 0 * (4 / 3) * (1678 / 10000 : ℚ) ^ 2 ≤ 9 / 10 ∧
+     (9 : ℚ) / 10 < polarECoeff (1 / 16) (1 / 16) (1 / 16) * (1559 / 10000 : ℚ) ^ 2 ∧
+     (9 : ℚ) / 10 < polarECoeff (1 / 16) (1 / 16) (1 / 16) * (4 / 3) * (1350 / 10000 : ℚ) ^ 2) ∧
+    -- 3. Scoped rational ratio certification of Iv-certified 10^-3 and 10^-4 2-step thresholds
+    ((19063 : ℚ) < 26989 ∧ (32995 : ℚ) < 47422 ∧
+     (18759 : ℚ) < 26888 ∧ (32021 : ℚ) < 46684 ∧
+     (141 : ℚ) / 100 < (26989 : ℚ) / 19063 ∧ (143 : ℚ) / 100 < (47422 : ℚ) / 32995 ∧
+     (143 : ℚ) / 100 < (26888 : ℚ) / 18759 ∧ (145 : ℚ) / 100 < (46684 : ℚ) / 32021) ∧
+    -- 4. Exact inverse-square Peierls threshold scaling
     (∀ (M kappa d0Old d0New : ℝ),
       0 < M → 0 < kappa → 0 < d0Old → d0Old < d0New →
       M / (kappa * d0New ^ 2) < M / (kappa * d0Old ^ 2)) := by
-  refine ⟨?_, by norm_num, ?_⟩
-  · dsimp only
-    have hsqrt26 : (161245 : ℝ) / 100000 < Real.sqrt (26 / 10) := by
-      rw [Real.lt_sqrt (by norm_num)]
-      norm_num
-    have hsqrt349 : Real.sqrt (349 / 25) < (373631 : ℝ) / 100000 := by
-      rw [Real.sqrt_lt' (by norm_num)]
-      norm_num
-    have hmarg : (7785 : ℝ) / 10000 < Real.sqrt (26 / 10) - 2 * Real.sqrt (349 / 25) * (1116 / 10000) := by
-      linarith
-    have hmarg_pos : 0 < Real.sqrt (26 / 10) - 2 * Real.sqrt (349 / 25) * (1116 / 10000) := by linarith
-    set m : ℝ := Real.sqrt (26 / 10) - 2 * Real.sqrt (349 / 25) * (1116 / 10000)
+  have hm := thm_dpab_weighted_b16_moments_and_polar_remainder
+  rcases hm with ⟨_, ⟨_, _, _, _, hpu, _, hku, _⟩, ⟨_, _, _, _, _, hpbal, hkbal, _, _⟩,
+    ⟨_, hphc, hkhc, _, _⟩⟩
+  refine ⟨⟨?_, ?_, ?_⟩, ?_, by norm_num, ?_⟩
+  · -- Uniform fails Fan-Hoffman at d = 1109/10000
+    rw [hku]
+    unfold fanHoffmanFloor
+    dsimp only
+    push_cast
+    have hs28 : Real.sqrt (28 / 10) < (167333 : ℝ) / 100000 := by
+      rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    have hs33 : (406201 : ℝ) / 100000 < Real.sqrt (33 / 2) := by
+      rw [Real.lt_sqrt (by norm_num)]; norm_num
+    have hs33_ub : Real.sqrt (33 / 2) < (406202 : ℝ) / 100000 := by
+      rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    have hs28_lb : (167332 : ℝ) / 100000 < Real.sqrt (28 / 10) := by
+      rw [Real.lt_sqrt (by norm_num)]; norm_num
+    set m : ℝ := Real.sqrt (28 / 10) - 2 * Real.sqrt (33 / 2) * (1109 / 10000) with hm_def
+    have hm_pos : 0 < m := by rw [hm_def]; linarith
+    have hm_ub : m < (77238 : ℝ) / 100000 := by rw [hm_def]; linarith
+    have hs3_lb : (173205 : ℝ) / 100000 < Real.sqrt 3 := by
+      rw [Real.lt_sqrt (by norm_num)]; norm_num
     have hsqrt3c : Real.sqrt (3 * m ^ 2) = Real.sqrt 3 * m := by
-      rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq (le_of_lt hmarg_pos)]
-    have hsqrt3_ub : Real.sqrt 3 < (173206 : ℝ) / 100000 := by
-      rw [Real.sqrt_lt' (by norm_num)]
-      norm_num
+      rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq (le_of_lt hm_pos)]
     rw [hsqrt3c]
-    constructor
-    · exact hmarg_pos
-    · nlinarith
+    nlinarith
+  · -- High-coercivity (3/10, 7/120, 0) passes Fan-Hoffman at d = 1116/10000
+    rw [hkhc]
+    unfold fanHoffmanFloor
+    dsimp only
+    push_cast
+    have hs26 : (161245 : ℝ) / 100000 < Real.sqrt (26 / 10) := by
+      rw [Real.lt_sqrt (by norm_num)]; norm_num
+    have hs349 : Real.sqrt (349 / 25) < (373631 : ℝ) / 100000 := by
+      rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    set m : ℝ := Real.sqrt (26 / 10) - 2 * Real.sqrt (349 / 25) * (1116 / 10000) with hm_def
+    have hm_lb : (7785 : ℝ) / 10000 < m := by rw [hm_def]; linarith
+    have hm_pos : 0 < m := by linarith
+    have hs3_ub : Real.sqrt 3 < (173206 : ℝ) / 100000 := by
+      rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    have hsqrt3c : Real.sqrt (3 * m ^ 2) = Real.sqrt 3 * m := by
+      rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq (le_of_lt hm_pos)]
+    rw [hsqrt3c]
+    nlinarith
+  · -- Balanced (2/5, 1/20, 0) passes Fan-Hoffman at d = 1069/10000
+    rw [hkbal]
+    unfold fanHoffmanFloor
+    dsimp only
+    push_cast
+    have hs234 : (152970 : ℝ) / 100000 < Real.sqrt (234 / 100) := by
+      rw [Real.lt_sqrt (by norm_num)]; norm_num
+    have hs336 : Real.sqrt (336 / 25) < (366607 : ℝ) / 100000 := by
+      rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    set m : ℝ := Real.sqrt (234 / 100) - 2 * Real.sqrt (336 / 25) * (1069 / 10000) with hm_def
+    have hm_lb : (7458 : ℝ) / 10000 < m := by rw [hm_def]; linarith
+    have hm_pos : 0 < m := by linarith
+    have hs3_ub : Real.sqrt 3 < (173206 : ℝ) / 100000 := by
+      rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    have hsqrt3c : Real.sqrt (3 * m ^ 2) = Real.sqrt 3 * m := by
+      rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq (le_of_lt hm_pos)]
+    rw [hsqrt3c]
+    nlinarith
+  · -- Polar invertibility disk separation directly from polarECoeff
+    rw [hpbal, hphc, hpu]
+    norm_num
   · intro M kappa d0Old d0New hM hkap hdOld hlt
     have hdNew : 0 < d0New := lt_trans hdOld hlt
     have hsq : d0Old ^ 2 < d0New ^ 2 := by nlinarith
@@ -278,11 +342,139 @@ theorem thm_dpab_optimal_kernel_strict_beta_uv_reduction :
     have hmul : kappa * d0Old ^ 2 < kappa * d0New ^ 2 := mul_lt_mul_of_pos_left hsq hkap
     exact mul_lt_mul_of_pos_left hmul hM
 
-/-! ## Section 3: Quadratic Fixed-Point RG Equation, Continuum Dispersion, and 3-Loop `D_4` Census -/
+/-! ## Section 3: Exact `u_Vor(p)` Double Zeros, Quadratic Fixed-Point RG, and 3-Loop `D_4` Census -/
 
 /-- Dot product of two integer `Z^4` vectors. -/
 def dotZ4 (u v : Fin 4 → ℤ) : ℤ :=
   u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3
+
+/-- The 12 positive second-shell (`|v|^2 = 4`) `D_4` vertices in the 49-site 24-cell Voronoi kernel. -/
+def shell4Pos (b : Fin 12) : Fin 4 → ℤ :=
+  match b.val with
+  | 0 => ![2, 0, 0, 0]
+  | 1 => ![0, 2, 0, 0]
+  | 2 => ![0, 0, 2, 0]
+  | 3 => ![0, 0, 0, 2]
+  | 4 => ![1, 1, 1, 1]
+  | 5 => ![1, 1, 1, -1]
+  | 6 => ![1, 1, -1, 1]
+  | 7 => ![1, 1, -1, -1]
+  | 8 => ![1, -1, 1, 1]
+  | 9 => ![1, -1, 1, -1]
+  | 10 => ![1, -1, -1, 1]
+  | _ => ![1, -1, -1, -1]
+
+/-- The 16 integer coarse alias shift vectors `s_alpha / (pi/2)` of `(pi D_4^*) / (2 pi D_4^*)`. -/
+def aliasShiftInt (a : Fin 16) : Fin 4 → ℤ :=
+  match a.val with
+  | 0 => ![0, 0, 0, 0]
+  | 1 => ![2, 0, 0, 0]
+  | 2 => ![0, 2, 0, 0]
+  | 3 => ![0, 0, 2, 0]
+  | 4 => ![0, 0, 0, 2]
+  | 5 => ![2, 2, 0, 0]
+  | 6 => ![2, 0, 2, 0]
+  | 7 => ![2, 0, 0, 2]
+  | 8 => ![1, 1, 1, 1]
+  | 9 => ![1, 1, 1, -1]
+  | 10 => ![1, 1, -1, 1]
+  | 11 => ![1, 1, -1, -1]
+  | 12 => ![1, -1, 1, 1]
+  | 13 => ![1, -1, 1, -1]
+  | 14 => ![1, -1, -1, 1]
+  | _ => ![1, -1, -1, -1]
+
+/-- Real momentum vector `s_alpha = (pi / 2) * aliasShiftInt(a)`. -/
+noncomputable def aliasMom (a : Fin 16) : Fin 4 → ℝ :=
+  fun i => (aliasShiftInt a i : ℝ) * (Real.pi / 2)
+
+/-- Canonical `W(F_4)`-invariant 49-site 24-cell Voronoi blocking kernel `u_Vor(p)`. -/
+noncomputable def uVorD4 (p : Fin 4 → ℝ) : ℝ :=
+  (1 + ∑ a : Fin 12, Real.cos (∑ i : Fin 4, p i * (posRoot a i : ℝ)) +
+    (1 / 4 : ℝ) * ∑ b : Fin 12, Real.cos (∑ i : Fin 4, p i * (shell4Pos b i : ℝ))) / 16
+
+/-- Exact partial derivative `d / dp_mu u_Vor(p)`. -/
+noncomputable def uVorD4Grad (mu : Fin 4) (p : Fin 4 → ℝ) : ℝ :=
+  -(∑ a : Fin 12, (posRoot a mu : ℝ) * Real.sin (∑ i : Fin 4, p i * (posRoot a i : ℝ)) +
+    (1 / 4 : ℝ) * ∑ b : Fin 12, (shell4Pos b mu : ℝ) * Real.sin (∑ i : Fin 4, p i * (shell4Pos b i : ℝ))) / 16
+
+/-- Exact integer value of `cos(k * pi / 2)` for `k : Z`. -/
+def cosHalfPiInt (k : ℤ) : ℤ :=
+  match k % 4 with
+  | 0 => 1
+  | 2 => -1
+  | _ => 0
+
+/-- Exact integer value of `sin(k * pi / 2)` for `k : Z`. -/
+def sinHalfPiInt (k : ℤ) : ℤ :=
+  match k % 4 with
+  | 1 => 1
+  | 3 => -1
+  | _ => 0
+
+-- [helper]
+private theorem cos_int_mul_pi_div_two (k : ℤ) :
+    Real.cos ((k : ℝ) * (Real.pi / 2)) = (cosHalfPiInt k : ℝ) := by
+  have hdiv : k = k % 4 + (k / 4) * 4 := by omega
+  have hcast : (k : ℝ) * (Real.pi / 2) = ((k % 4 : ℤ) : ℝ) * (Real.pi / 2) + ((k / 4 : ℤ) : ℝ) * (2 * Real.pi) := by
+    conv_lhs => rw [hdiv]
+    push_cast
+    ring
+  rw [hcast, Real.cos_add_int_mul_two_pi]
+  have hrem : k % 4 = 0 ∨ k % 4 = 1 ∨ k % 4 = 2 ∨ k % 4 = 3 := by omega
+  unfold cosHalfPiInt
+  rcases hrem with h | h | h | h <;> rw [h]
+  · simp
+  · simp [Real.cos_pi_div_two]
+  · have : ((2 : ℤ) : ℝ) * (Real.pi / 2) = Real.pi := by push_cast; ring
+    rw [this, Real.cos_pi]
+    norm_num
+  · have : ((3 : ℤ) : ℝ) * (Real.pi / 2) = Real.pi / 2 + Real.pi := by push_cast; ring
+    rw [this, Real.cos_add_pi, Real.cos_pi_div_two]
+    norm_num
+
+-- [helper]
+private theorem sin_int_mul_pi_div_two (k : ℤ) :
+    Real.sin ((k : ℝ) * (Real.pi / 2)) = (sinHalfPiInt k : ℝ) := by
+  have hdiv : k = k % 4 + (k / 4) * 4 := by omega
+  have hcast : (k : ℝ) * (Real.pi / 2) = ((k % 4 : ℤ) : ℝ) * (Real.pi / 2) + ((k / 4 : ℤ) : ℝ) * (2 * Real.pi) := by
+    conv_lhs => rw [hdiv]
+    push_cast
+    ring
+  rw [hcast, Real.sin_add_int_mul_two_pi]
+  have hrem : k % 4 = 0 ∨ k % 4 = 1 ∨ k % 4 = 2 ∨ k % 4 = 3 := by omega
+  unfold sinHalfPiInt
+  rcases hrem with h | h | h | h <;> rw [h]
+  · simp
+  · simp [Real.sin_pi_div_two]
+  · have : ((2 : ℤ) : ℝ) * (Real.pi / 2) = Real.pi := by push_cast; ring
+    rw [this, Real.sin_pi]
+    norm_num
+  · have : ((3 : ℤ) : ℝ) * (Real.pi / 2) = Real.pi / 2 + Real.pi := by push_cast; ring
+    rw [this, Real.sin_add_pi, Real.sin_pi_div_two]
+    norm_num
+
+-- [helper]
+private theorem alias_dot_eq (a : Fin 16) (v : Fin 4 → ℤ) :
+    (∑ i : Fin 4, aliasMom a i * (v i : ℝ)) = ((dotZ4 (aliasShiftInt a) v : ℤ) : ℝ) * (Real.pi / 2) := by
+  unfold aliasMom dotZ4
+  simp only [Fin.sum_univ_four]
+  push_cast
+  ring
+
+-- [helper]
+private theorem uVorD4_alias_int_zero (a : Fin 16) (ha : a.val ≠ 0) :
+    (4 + 4 * ∑ r : Fin 12, cosHalfPiInt (dotZ4 (aliasShiftInt a) (posRoot r)) +
+      ∑ b : Fin 12, cosHalfPiInt (dotZ4 (aliasShiftInt a) (shell4Pos b))) = 0 := by
+  revert a ha
+  decide
+
+-- [helper]
+private theorem uVorD4Grad_alias_int_zero (a : Fin 16) (ha : a.val ≠ 0) (mu : Fin 4) :
+    (4 * ∑ r : Fin 12, posRoot r mu * sinHalfPiInt (dotZ4 (aliasShiftInt a) (posRoot r)) +
+      ∑ b : Fin 12, shell4Pos b mu * sinHalfPiInt (dotZ4 (aliasShiftInt a) (shell4Pos b))) = 0 := by
+  revert a ha mu
+  decide
 
 /-- Number of minimal 60/120-degree rhombi per site on 4D `D_4` (`|r_a . r_b| = 1`, `a < b`). -/
 def d4RhombiCount : ℕ :=
@@ -299,31 +491,74 @@ def d4OrthTriplesCount : ℕ :=
       dotZ4 (posRoot a) (posRoot c) = 0 ∧
       dotZ4 (posRoot b) (posRoot c) = 0 then 1 else 0
 
-/-- Theorem 3 (Exact Algebraic Quadratic Fixed-Point RG Invariance `G_0(2 k) = (1/4) sum_alpha |u(k + s_alpha)|^2 G_0(k + s_alpha)`
-    Under `omega(2 q) = u(q) omega(q)`, Exact Geometric Constant Fixed Point `C_FP = 4 / (3 kappa)`
-    for Parseval-Normalized Blocking, Exact Zero-Artifact Continuum Dispersion Pole `E^2 = |k|^2`,
-    and Kernel-Decided 3-Loop `W(F_4)` Action Census `c_1 + 6 c_2 + 24 c_3 = 1`). -/
+/-- Theorem 3 (Direct Lean Proof of `u_Vor(0) = 1` and Exact Double Zeros `u_Vor(s_alpha) = 0`,
+    `grad u_Vor(s_alpha) = 0` at All 15 Nonzero `D_4` Aliases; Exact Algebraic Quadratic Fixed-Point
+    RG Invariance `G_0(2 k) = (1/4) sum_alpha |u(k + s_alpha)|^2 G_0(k + s_alpha)` at `kappa = inf`;
+    Exact Geometric Constant Fixed Point `C_FP = 4 / (3 kappa)` for Non-Overlapping Parseval-Sum-1
+    Blocking (Whereas Overlapping `u_Vor` Adds a Contact Term `1 / kappa` at `r = 0` Preserving Exact
+    Dispersion for `t >= 1`); Zero-Artifact Continuum Dispersion Pole `E = |k|`; and Kernel-Decided
+    3-Loop `W(F_4)` Action Census `c_1 + 6 c_2 + 24 c_3 = 1`). -/
 theorem thm_dpab_fixed_point_rg_eigenvalue_and_continuum_dispersion :
-    -- 1. Termwise exact RG scaling identity: (1/4) * u^2 * (w^2 / q2) = (u * w)^2 / (4 * q2)
-    (∀ (u w q2 : ℝ), q2 ≠ 0 →
-      (1 / 4 : ℝ) * u ^ 2 * (w ^ 2 / q2) = (u * w) ^ 2 / (4 * q2)) ∧
-    -- 2. Finite-shell RG fixed-point sum invariance across 16 alias cosets
+    -- 1. Direct Lean proof of u_Vor(0) = 1 and exact double zeros at all 15 nonzero D_4 aliases
+    (uVorD4 (fun _ => 0) = 1 ∧
+     (∀ a : Fin 16, a.val ≠ 0 → uVorD4 (aliasMom a) = 0) ∧
+     (∀ a : Fin 16, a.val ≠ 0 → ∀ mu : Fin 4, uVorD4Grad mu (aliasMom a) = 0)) ∧
+    -- 2. Finite-shell exact RG fixed-point sum invariance across 16 alias cosets (kappa = inf)
     (∀ {m : ℕ} (u w q2 : Fin 16 → Fin m → ℝ),
       (∀ a l, q2 a l ≠ 0) →
       (1 / 4 : ℝ) * ∑ a : Fin 16, ∑ l : Fin m, (u a l) ^ 2 * ((w a l) ^ 2 / q2 a l) =
         ∑ a : Fin 16, ∑ l : Fin m, (u a l * w a l) ^ 2 / (4 * q2 a l)) ∧
-    -- 3. Exact geometric constant fixed point C_FP = 4 / (3 kappa) under Parseval sum = 1
+    -- 3. Geometric constant fixed point C_FP = 4 / (3 kappa) for non-overlapping Parseval-sum-1 blocking
     (∀ (kappa : ℝ), kappa ≠ 0 →
       (1 / 4 : ℝ) * (4 / (3 * kappa)) + 1 / kappa = 4 / (3 * kappa)) ∧
-    -- 4. Exact zero-artifact continuum dispersion: denominator k^2 - E^2 vanishes iff E = |k| (for E, |k| >= 0)
+    -- 4. Exact zero-artifact continuum dispersion: denominator k^2 - E^2 vanishes iff E = |k|
     (∀ (E kNorm : ℝ), 0 ≤ E → 0 ≤ kNorm → (kNorm ^ 2 - E ^ 2 = 0 ↔ E = kNorm)) ∧
-    -- 5. Kernel-decided 3-loop W(F_4) census (32 tris, 48 rhombi, 48 twisted 6-link chairs, exact 1:6:24 norm)
+    -- 5. Kernel-decided 3-loop W(F_4) census (32 tris, 48 rhombi, 48 twisted 6-link chairs, 1:6:24 norm)
     (d4RhombiCount = 48 ∧ d4OrthTriplesCount = 12 ∧ d4OrthTriplesCount * 4 = 48 ∧
      ((48 : ℚ) * 3) / ((32 : ℚ) * (3 / 4)) = 6 ∧
      ((48 : ℚ) * 12) / ((32 : ℚ) * (3 / 4)) = 24) := by
-  refine ⟨?_, ?_, ?_, ?_, ⟨by decide, by decide, by decide, by norm_num, by norm_num⟩⟩
-  · intro u w q2 hq
-    field_simp [hq]
+  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ⟨by decide, by decide, by decide, by norm_num, by norm_num⟩⟩
+  · unfold uVorD4
+    simp
+    norm_num
+  · intro a ha
+    unfold uVorD4
+    have hsum1 : (∑ r : Fin 12, Real.cos (∑ i : Fin 4, aliasMom a i * (posRoot r i : ℝ))) =
+        ((∑ r : Fin 12, cosHalfPiInt (dotZ4 (aliasShiftInt a) (posRoot r)) : ℤ) : ℝ) := by
+      push_cast
+      refine Finset.sum_congr rfl (fun r _ => ?_)
+      rw [alias_dot_eq, cos_int_mul_pi_div_two]
+    have hsum2 : (∑ b : Fin 12, Real.cos (∑ i : Fin 4, aliasMom a i * (shell4Pos b i : ℝ))) =
+        ((∑ b : Fin 12, cosHalfPiInt (dotZ4 (aliasShiftInt a) (shell4Pos b)) : ℤ) : ℝ) := by
+      push_cast
+      refine Finset.sum_congr rfl (fun b _ => ?_)
+      rw [alias_dot_eq, cos_int_mul_pi_div_two]
+    rw [hsum1, hsum2]
+    have hint := uVorD4_alias_int_zero a ha
+    have hreal : ((4 + 4 * ∑ r : Fin 12, cosHalfPiInt (dotZ4 (aliasShiftInt a) (posRoot r)) +
+        ∑ b : Fin 12, cosHalfPiInt (dotZ4 (aliasShiftInt a) (shell4Pos b)) : ℤ) : ℝ) = 0 := by
+      exact_mod_cast hint
+    push_cast at hreal ⊢
+    linarith
+  · intro a ha mu
+    unfold uVorD4Grad
+    have hsum1 : (∑ r : Fin 12, (posRoot r mu : ℝ) * Real.sin (∑ i : Fin 4, aliasMom a i * (posRoot r i : ℝ))) =
+        ((∑ r : Fin 12, posRoot r mu * sinHalfPiInt (dotZ4 (aliasShiftInt a) (posRoot r)) : ℤ) : ℝ) := by
+      push_cast
+      refine Finset.sum_congr rfl (fun r _ => ?_)
+      rw [alias_dot_eq, sin_int_mul_pi_div_two]
+    have hsum2 : (∑ b : Fin 12, (shell4Pos b mu : ℝ) * Real.sin (∑ i : Fin 4, aliasMom a i * (shell4Pos b i : ℝ))) =
+        ((∑ b : Fin 12, shell4Pos b mu * sinHalfPiInt (dotZ4 (aliasShiftInt a) (shell4Pos b)) : ℤ) : ℝ) := by
+      push_cast
+      refine Finset.sum_congr rfl (fun b _ => ?_)
+      rw [alias_dot_eq, sin_int_mul_pi_div_two]
+    rw [hsum1, hsum2]
+    have hint := uVorD4Grad_alias_int_zero a ha mu
+    have hreal : ((4 * ∑ r : Fin 12, posRoot r mu * sinHalfPiInt (dotZ4 (aliasShiftInt a) (posRoot r)) +
+        ∑ b : Fin 12, shell4Pos b mu * sinHalfPiInt (dotZ4 (aliasShiftInt a) (shell4Pos b)) : ℤ) : ℝ) = 0 := by
+      exact_mod_cast hint
+    push_cast at hreal ⊢
+    linarith
   · intro m u w q2 hq
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl (fun a _ => ?_)
@@ -347,8 +582,8 @@ theorem thm_dpab_fixed_point_rg_eigenvalue_and_continuum_dispersion :
 
 /-- Theorem 4 (Universal `C = 1` Exponential Locality Envelope Monotonicity:
     `gamma_D4 > gamma_Z4 > 0` Implies Strictly Faster Exponential Coupling Decay on `D_4` Than `Z^4`
-    at Every Positive Distance `r > 0`, Plus Exact Rational Verification of the Measured `D_4` vs `Z^4`
-    Minimax Decay Rates and Four-Order-of-Magnitude Dispersion Error Collapse). -/
+    at Every Positive Distance `r > 0`, Plus Exact Rational Verification of the All-Orbit Measured
+    `D_4` vs `Z^4` Locality Decay Rates and Four-Order-of-Magnitude Dispersion Error Collapse). -/
 theorem thm_dpab_d4_exponential_locality_envelope :
     -- 1. Strict exponential locality dominance: gamma_D4 > gamma_Z4 implies exp(-gamma_D4 r) < exp(-gamma_Z4 r)
     (∀ (rho0 gammaD4 gammaZ4 r : ℝ),
@@ -359,7 +594,7 @@ theorem thm_dpab_d4_exponential_locality_envelope :
       0 ≤ C → 0 ≤ r → gamma0 ≤ gamma →
       rhoAbs ≤ C * Real.exp (-gamma * r) →
       rhoAbs ≤ C * Real.exp (-gamma0 * r)) ∧
-    -- 3. Exact rational certificates matching live Rust D_4 vs Z^4 locality & dispersion hierarchy
+    -- 3. Exact rational certificates matching live all-orbit Rust D_4 vs Z^4 locality & dispersion hierarchy
     ((304 : ℚ) / 100 < 358 / 100 ∧
      (19 : ℚ) / 10000000 < 198 / 10000 ∧
      (198 : ℚ) / 10000 < 1337 / 10000 ∧
@@ -376,32 +611,98 @@ theorem thm_dpab_d4_exponential_locality_envelope :
       mul_le_mul_of_nonneg_left hexp hC
     exact le_trans hbd hmul
 
-/-! ## Section 5: Constructive Tier C Classical-vs-Quantum Perfect Action Boundary -/
+/-! ## Section 5: Constructive Tier C Classical-vs-Quantum Euclidean Correlator Boundary -/
 
-/-- Minimal data record capturing a lattice gauge/field model with classical tree-level dispersion
-    defect `classicalDispDefect`, classical RG fixed-point residual `classicalFpResidual`, and
-    non-perturbative continuum physical mass gap `quantumMassGap`. -/
-structure ClassicalVsQuantumModel where
-  classicalDispDefect : ℝ
-  classicalFpResidual : ℝ
-  quantumMassGap : ℝ
+/-- Massless power-law Euclidean time-slice correlator `G_free(t) = 1 / (t + 1)^2` (zero mass gap). -/
+noncomputable def freeEuclideanCorrelator (t : ℝ) : ℝ :=
+  1 / (t + 1) ^ 2
 
-/-- Theorem 5 (Constructive Tier C Boundary Separating Classical Tree-Level Fixed-Point Perfection
-    From the All-Orders Non-Perturbative Quantum Continuum Mass Gap `Delta_YM > 0`:
-    Two Explicit Models Satisfy Identical Exact Classical Tree-Level Perfection
-    `classicalDispDefect = 0` and `classicalFpResidual = 0` While Disagreeing on
-    `quantumMassGap > 0`, Proving That Classical Hasenfratz-Niedermayer Perfection Alone
-    Does Not Entail a Continuum Yang-Mills Mass Gap). -/
+/-- Gapped exponential Euclidean time-slice correlator `G_gapped(m, t) = exp(-m t)` (`m > 0`). -/
+noncomputable def gappedEuclideanCorrelator (m t : ℝ) : ℝ :=
+  Real.exp (-m * t)
+
+/-- Theorem 5 (Concrete Mathematical Tier C Boundary Separating Classical Tree-Level Fixed-Point
+    Perfection From a Non-Perturbative Exponential Mass Gap `Delta_YM > 0`:
+    The Massless Correlator `G_free(t) = 1 / (t + 1)^2` and the Gapped Correlator
+    `G_gapped(m, t) = exp(-m t)` (`m > 0`) Are Both Strictly Positive on `[0, inf)` and Compatible
+    With Exact Tree-Level Continuum Dispersion `E = |k|`, Yet `G_gapped(1, t)` Decays Exponentially
+    With Mass Gap `m = 1` While `G_free(t)` Violates Every Exponential Decay Bound
+    `C exp(-m t)` for Every `m > 0` and `C > 0`). -/
 theorem thm_dpab_tier_c_quantum_perfect_action_boundary :
-    ∃ (mFree mGapped : ClassicalVsQuantumModel),
-      mFree.classicalDispDefect = 0 ∧
-      mFree.classicalFpResidual = 0 ∧
-      mGapped.classicalDispDefect = 0 ∧
-      mGapped.classicalFpResidual = 0 ∧
-      mFree.quantumMassGap = 0 ∧
-      0 < mGapped.quantumMassGap ∧
-      mFree.quantumMassGap ≠ mGapped.quantumMassGap := by
-  refine ⟨⟨0, 0, 0⟩, ⟨0, 0, 1⟩, rfl, rfl, rfl, rfl, rfl, by norm_num, by norm_num⟩
+    -- 1. Both Euclidean correlators are strictly positive for all t >= 0
+    (∀ t : ℝ, 0 ≤ t → 0 < freeEuclideanCorrelator t ∧ 0 < gappedEuclideanCorrelator 1 t) ∧
+    -- 2. Gapped correlator satisfies exact unit exponential mass gap decay
+    (∀ t : ℝ, gappedEuclideanCorrelator 1 t ≤ 1 * Real.exp (-(1 : ℝ) * t)) ∧
+    -- 3. Massless correlator has ZERO exponential mass gap: beats C exp(-m t) for all m > 0, C > 0
+    (∀ (m C : ℝ), 0 < m → 0 < C →
+      ∃ t : ℕ, C * Real.exp (-m * (t : ℝ)) < freeEuclideanCorrelator (t : ℝ)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro t ht
+    unfold freeEuclideanCorrelator gappedEuclideanCorrelator
+    exact ⟨by positivity, Real.exp_pos _⟩
+  · intro t
+    unfold gappedEuclideanCorrelator
+    simp
+  · intro m C hm hC
+    obtain ⟨N, hN⟩ := exists_nat_gt (108 * C / m ^ 3)
+    refine ⟨N + 1, ?_⟩
+    unfold freeEuclideanCorrelator
+    set t : ℝ := ((N + 1 : ℕ) : ℝ) with ht_def
+    have ht1 : 1 ≤ t := by
+      have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+      rw [ht_def]
+      push_cast
+      linarith
+    have ht_pos : 0 < t := by linarith
+    have ht_gt : 108 * C / m ^ 3 < t := by
+      have hN1 : (N : ℝ) < t := by
+        rw [ht_def]
+        push_cast
+        linarith
+      linarith
+    have hx_nonneg : 0 ≤ m * t / 3 := by positivity
+    have hexp_cube : (m * t / 3) ^ 3 ≤ Real.exp (m * t) := by
+      have h1 : m * t / 3 ≤ Real.exp (m * t / 3) := by
+        have h := Real.add_one_le_exp (m * t / 3)
+        linarith
+      have h3 : (m * t / 3) ^ 3 ≤ (Real.exp (m * t / 3)) ^ 3 :=
+        pow_le_pow_left₀ hx_nonneg h1 3
+      have hexp3 : (Real.exp (m * t / 3)) ^ 3 = Real.exp (m * t) := by
+        rw [← Real.exp_nat_mul]
+        congr 1
+        ring
+      linarith
+    have hmt3_pos : 0 < m ^ 3 * t ^ 3 := by positivity
+    have hexp_pos : 0 < Real.exp (m * t) := Real.exp_pos _
+    have hinv_exp : Real.exp (-m * t) ≤ 27 / (m ^ 3 * t ^ 3) := by
+      have hneg : Real.exp (-m * t) = (Real.exp (m * t))⁻¹ := by
+        rw [← Real.exp_neg]
+        congr 1
+        ring
+      rw [hneg]
+      rw [inv_eq_one_div, div_le_div_iff₀ hexp_pos hmt3_pos]
+      have hcube_eq : (m * t / 3) ^ 3 = m ^ 3 * t ^ 3 / 27 := by ring
+      linarith
+    have htp1_sq : (t + 1) ^ 2 ≤ 4 * t ^ 2 := by nlinarith
+    have h108C : 108 * C < m ^ 3 * t := by
+      have hm3 : 0 < m ^ 3 := by positivity
+      have h := (div_lt_iff₀ hm3).mp ht_gt
+      linarith
+    have hmul_t2 : 108 * C * t ^ 2 < m ^ 3 * t ^ 3 := by
+      have ht2 : 0 < t ^ 2 := by positivity
+      have := mul_lt_mul_of_pos_right h108C ht2
+      linarith
+    have hnum : 27 * C * (t + 1) ^ 2 < m ^ 3 * t ^ 3 := by
+      have : 27 * C * (t + 1) ^ 2 ≤ 27 * C * (4 * t ^ 2) := by nlinarith
+      linarith
+    have hstrict : C * (27 / (m ^ 3 * t ^ 3)) < 1 / (t + 1) ^ 2 := by
+      have hden1 : 0 < (t + 1) ^ 2 := by positivity
+      have hrew : C * (27 / (m ^ 3 * t ^ 3)) = (27 * C) / (m ^ 3 * t ^ 3) := by ring
+      rw [hrew, div_lt_div_iff₀ hmt3_pos hden1]
+      linarith
+    have hle : C * Real.exp (-m * t) ≤ C * (27 / (m ^ 3 * t ^ 3)) :=
+      mul_le_mul_of_nonneg_left hinv_exp (le_of_lt hC)
+    exact lt_of_le_of_lt hle hstrict
 
 end D4PerfectActionAndOptimalBlocking
 end Vibe

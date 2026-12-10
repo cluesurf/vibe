@@ -44,25 +44,29 @@ Because every `D₄` root satisfies `|r_0| ≤ 1`, no `D₄` triangle crosses th
 
 ## Part 3 and Part 4: Certified Crossover Brackets vs Live `L = 4` `D₄` Monte Carlo
 
-Every lower and upper bound in the expanded `D₄` `SU(2)` column is certified by an explicit arbitrary-precision rational dual witness `(ν_ℚ, {L_k, D_k > 0})` verified via exact rational `LDLᵀ` factorization (`Y_k = L_k D_k L_kᵀ`) with exact `|x_i| ≤ 1` box-residual absorption. At `β ≥ 1.50`, the combined lower bound also incorporates the non-circular inductive Gibbs-Bogoliubov convexity bound `(F_var(β) - F_hi(β_0)) / (β - β_0)` built strictly from previously certified SDP upper bounds `u_P^{hi}(t)` for `t < β`.
+Every lower and upper bound across all solves (`compact`, `expanded`, `rhombus`, `SU(∞)`, `SU(3)`, continuum-matched `ℤ⁴`, and bare `ℤ⁴`) is convergence-asserted (`primal_res < 1e-5`, `dual_res < 1e-5`, `gap < 1e-4`) and certified by an explicit arbitrary-precision rational dual witness `(ν_ℚ, {L_k, D_k > 0})` verified via exact rational `LDLᵀ` factorization (`Y_k = L_k D_k L_kᵀ`) with exact `|x_i| ≤ 1` box-residual absorption. At `β ≥ 1.50` (and for `ℤ⁴` at `β_{Z4} ≥ 2.0`), the combined lower bound also incorporates the non-circular inductive Gibbs-Bogoliubov convexity bound `(F_var(β) - F_hi(β_0)) / (β - β_0)` built strictly from previously certified SDP upper bounds `u_P^{hi}(t)` for `t < β`.
 
-| `β` | `D₄` `SU(2)` Expanded Rational `[lo, hi]` | `D₄` Combined Certified `[lo, hi]` (Width) | Live `L = 4` MC `⟨P⟩ ± err` | Live `SD(P)` Residual | Matched `ℤ⁴` Width | `D₄` `SU(3)` `[lo, hi]` |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `0.20` | `[+0.03140, +0.13614]` | `[+0.03140, +0.13614]` (`0.1047`) | `+0.05039 ± 0.00032` | `+9.54e-5` | `0.28350` | `[-0.1029, +0.2250]` |
-| `0.35` | `[+0.04121, +0.33575]` | `[+0.04121, +0.33575]` (`0.2945`) | `+0.08910 ± 0.00039` | `-8.87e-6` | `0.44912` | `[-0.1813, +0.3822]` |
-| `0.50` | `[+0.04485, +0.50604]` | `[+0.04485, +0.50604]` (`0.4612`) | `+0.12999 ± 0.00037` | `+4.07e-5` | `0.56794` | `[-0.2606, +0.5177]` |
-| `0.75` | `[+0.04681, +0.65671]` | `[+0.04681, +0.65671]` (`0.6099`) | `+0.20473 ± 0.00050` | `-3.92e-5` | `0.69151` | `[-0.3952, +0.6320]` |
-| `1.00` | `[+0.04642, +0.73881]` | `[+0.04642, +0.73881]` (`0.6924`) | `+0.29812 ± 0.00028` | `+2.66e-5` | `0.76274` | `[-0.5000, +0.7042]` |
-| `1.50` | `[+0.04439, +0.82384]` | `[+0.06027, +0.82384]` (`0.7636`) | `+0.59715 ± 0.00060` | `+4.84e-4` | `0.83859` | `[-0.5000, +0.7885]` |
-| `2.00` | `[+0.04197, +0.86722]` | `[+0.20878, +0.86722]` (`0.6584`) | `+0.71681 ± 0.00028` | `-3.63e-4` | `0.87787` | `[-0.5000, +0.8358]` |
-| `3.00` | `[+0.03830, +0.91108]` | `[+0.40392, +0.91108]` (`0.5072`) | `+0.81864 ± 0.00022` | `-6.57e-4` | `0.91791` | `[-0.5000, +0.8867]` |
-| `4.00` | `[+0.03534, +0.93322]` | `[+0.51916, +0.93322]` (`0.4141`) | `+0.86617 ± 0.00009` | `-4.02e-4` | `0.93820` | `[-0.5000, +0.9136]` |
-| `6.00` | `[+0.03122, +0.95540]` | `[+0.64911, +0.95540]` (`0.3063`) | `+0.91204 ± 0.00010` | `+2.82e-5` | `0.95865` | `[-0.5000, +0.9414]` |
+For an apples-to-apples lattice comparison against hypercubic `ℤ⁴`, we match tree-level continuum coupling `β_{Z4} = 2 β_{D4}` (since `β_{D4} = 2 / g₀²` with `32` triangles/site and `β_{Z4} = 4 / g₀²` with `6` squares/site give the identical continuum `∫ F_{μν}^2 d^4 x` prefactor) and equip `ℤ⁴` with the exact same next-order machinery (`14`-variable expanded SDP with `L = 6` Schwinger-Dyson equations `SD(w_{6,bent}), SD(w_{6,rect})`, two `4×4` closed-loop Gram blocks, and `ℤ⁴` Gibbs-Bogoliubov lower bound `F_{Z4}(β) ≥ β r(α)⁴ - (2/3) D_KL(ν_α || μ)`). We also report bare-`β` `ℤ⁴` (`β_{Z4} = β_{D4}`) explicitly labeled as bare.
+
+Live `SU(2)` Monte Carlo runs on the periodic `L = 4` `D₄` torus (`128` even-sum sites, `1,536` links, `4,096` triangular plaquettes, shortest Polyakov loop length `4`) using exact Kennedy-Pendleton heat-bath updates with `150` thermalization sweeps and `300` measurement sweeps from both hot and cold starts (`600` measured sweeps total per `β`, using per-direction `12 × 8 × 8` staple pair-class lookup tables).
+
+| `β_{D4}` | `D₄` `SU(2)` Combined `[lo, hi]` (Width) | `ℤ⁴` Cont. (`2β`) Width | `ℤ⁴` Bare (`β`) Width | Live `L = 4` MC `⟨P⟩ ± err` | `w_{4,a}/w_{4,b}` | Live `SD(P)` Res | `D₄` `SU(3)` `[lo, hi]` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `0.20` | `[+0.03140, +0.13614]` (`0.1047`) | `0.2432` | `0.0675` | `+0.05039 ± 0.00032` | `1.94` | `+9.54e-5` | `[-0.1030, +0.2250]` |
+| `0.35` | `[+0.04121, +0.33575]` (`0.2945`) | `0.4909` | `0.1948` | `+0.08910 ± 0.00039` | `1.87` | `-8.87e-6` | `[-0.1813, +0.3822]` |
+| `0.50` | `[+0.04485, +0.50604]` (`0.4612`) | `0.6193` | `0.3377` | `+0.12999 ± 0.00037` | `1.88` | `+4.07e-5` | `[-0.2607, +0.5178]` |
+| `0.75` | `[+0.04681, +0.65671]` (`0.6099`) | `0.7286` | `0.5190` | `+0.20473 ± 0.00050` | `1.75` | `-3.92e-5` | `[-0.3952, +0.6320]` |
+| `1.00` | `[+0.04642, +0.73881]` (`0.6924`) | `0.7862` | `0.6193` | `+0.29812 ± 0.00028` | `1.54` | `+2.66e-5` | `[-0.5001, +0.7043]` |
+| `1.50` | `[+0.06027, +0.82384]` (`0.7636`) | `0.8464` | `0.7286` | `+0.59715 ± 0.00060` | `1.13` | `+4.84e-4` | `[-0.5001, +0.7885]` |
+| `2.00` | `[+0.20878, +0.86722]` (`0.6584`) | `0.7245` | `0.7862` | `+0.71681 ± 0.00028` | `1.08` | `-3.63e-4` | `[-0.5001, +0.8359]` |
+| `3.00` | `[+0.40392, +0.91108]` (`0.5072`) | `0.5510` | `0.8464` | `+0.81864 ± 0.00022` | `1.04` | `-6.57e-4` | `[-0.5001, +0.8868]` |
+| `4.00` | `[+0.51916, +0.93322]` (`0.4141`) | `0.4466` | `0.7197` | `+0.86617 ± 0.00009` | `1.03` | `-4.02e-4` | `[-0.5001, +0.9136]` |
+| `6.00` | `[+0.64911, +0.95540]` (`0.3063`) | `0.3273` | `0.5435` | `+0.91204 ± 0.00010` | `1.02` | `+2.82e-5` | `[-0.5001, +0.9415]` |
 
 Key empirical and certified findings:
-1. Every live `L = 4` `D₄` `SU(2)` Monte Carlo measurement (`10/10` couplings, hot-vs-cold start parity `< 0.0012`) sits strictly inside all three certified brackets (`compact`, `expanded`, and `combined`), and satisfies the exact `D₄` Schwinger-Dyson equation `SD(P)` with residual `≤ 6.6 × 10⁻⁴`.
-2. `D₄` strictly outperforms matched-basis hypercubic `ℤ⁴` at every single coupling in `[0.20, 6.00]`, achieving `2.71×` tighter width at `β = 0.20` and `3.13×` tighter width at `β = 6.00`.
-3. All `6/6` rational dual `LDLᵀ` certificates at `β ∈ {0.50, 1.00, 2.00}` are independently re-verified bit-for-bit in exact `BigInt` rational arithmetic in TypeScript and synchronized with Lean `4.35.0` (`Vibe.D4LoopBootstrapSDP`).
+1. Every live `L = 4` `D₄` `SU(2)` Monte Carlo measurement (`10/10` couplings, hot-vs-cold start parity `< 0.0012`) sits strictly inside all three certified brackets (`compact`, `expanded`, and `combined`), satisfies `SD(P)` with residual `≤ 6.6 × 10⁻⁴`, and reproduces the exact strong-coupling `K₄` double-tiling orbit ratio `w_{4,a} / w_{4,b} = 1.94` at `β = 0.20` (approaching `2:1`).
+2. At tree-level continuum-matched coupling (`β_{Z4} = 2 β_{D4}`) with full `L = 6` SD and Gibbs-Bogoliubov parity on both lattices, `D₄` strictly beats `ℤ⁴` across all `10/10` couplings (`2.32×` tighter at `β = 0.20`, `1.34×` tighter at `β = 0.50`, `1.14×` tighter at `β = 1.00`, `1.10×` tighter at `β = 2.00`, and `1.07×` tighter at `β = 6.00`). At bare equal `β`, `ℤ⁴` is narrower only in the strong-coupling regime (`β ≤ 1.50`) where `β_{Z4} = β` sits at twice the bare coupling `g₀²`, while `D₄` becomes strictly tighter for `β ≥ 2.00`.
+3. **Formal vs Exact-BigInt Certificate Scope:** Inside the Lean `4.35.0` kernel (`Vibe.D4LoopBootstrapSDP`, Theorem 4), Theorem 3 (`thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality`) is instantiated directly on `6` concrete sparse active-block rational `LDLᵀ` dual witnesses (`3` active PSD blocks for lower bounds, `5` active PSD blocks for upper bounds), kernel-proving unconditional two-sided crossover brackets `[+0.04203, +0.50617]` (`β = 1/2`), `[+0.04478, +0.73890]` (`β = 1`), and `[+0.04112, +0.86729]` (`β = 2`) for every feasible `19`-variable `D₄` `SU(2)` expectation vector. All `6/6` full `21`-block certificates (`[+0.04485, +0.50604]`, `[+0.04642, +0.73881]`, `[+0.04197, +0.86722]`) and all `6/6` sparse Lean-kernel certificates are independently re-verified bit-for-bit in Rust and TypeScript exact `BigInt` rational arithmetic.
 
 ## Honest Crossover Bottleneck and Tier C Boundary
 

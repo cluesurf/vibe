@@ -20,8 +20,8 @@ export const C_STAR = 1.0 / Math.SQRT2
 export const KAPPA_OPT = 16.0 * C_STAR_SQ
 export const MADELUNG_SC = 2.83729747948549
 export const N_RG_LAYERS = 20
-export const G_COULOMB_LAT = 0.85
-export const SIGMA_CORE_SQ = 0.04
+export const G_COULOMB_LAT = 0.5
+export const SIGMA_CORE_SQ = 0.0
 export const Z3_VACUUM_PIN_H = 0.02
 
 export interface C64 {
@@ -324,6 +324,8 @@ export interface Part1TS {
   readonly v3dIsometryErrOp: number
   readonly wv3dOrthogonalityErrOp: number
   readonly u3dUnitarityErrOp: number
+  readonly u3dOh48GroupOrder: number
+  readonly u3dOh48MaxCommErrFrob: number
   readonly u3dNontrivialDistFrob: number
   readonly d4C0000: number
   readonly d4C0011: number
@@ -340,7 +342,8 @@ export interface Part1TS {
   readonly scaleCompression3d20Log10: number
   readonly scaleCompression4d20Log10: number
   readonly brokenWBadIsometryErrOp: number
-  readonly brokenWBadAnisoLayer20: number
+  readonly brokenWBadZeroModeGap: number
+  readonly brokenWBadAnisoBloch: number
   readonly brokenWBadNormDrift: number
 }
 
@@ -364,7 +367,7 @@ export function buildD4Roots(): [number, number, number, number][] {
 export function build3dMeraBlockOperators(
   phiAngle = Math.PI / 7.0,
   perturbW0 = 0.0,
-): { w3d: Float64Array; v3d: Float64Array; u3d: Float64Array } {
+): { w3d: Float64Array; v3d: Float64Array; u3d: C64[] } {
   const invS8 = 1.0 / Math.sqrt(8.0)
   const h8 = new Float64Array(64)
   for (let r = 0; r < 8; r++) {
@@ -386,6 +389,38 @@ export function build3dMeraBlockOperators(
     }
   }
 
+  // Exact 8x8 cube adjacency matrix A_cube (vertices adjacent iff differing in 1 bit)
+  // and exact O_h-covariant unitary disentangler u_3d(phi) = exp(i * phi * A_cube).
+  const aCube = new Float64Array(64)
+  for (let r1 = 0; r1 < 8; r1++) {
+    for (let r2 = 0; r2 < 8; r2++) {
+      const diff = r1 ^ r2
+      if (diff === 1 || diff === 2 || diff === 4) {
+        aCube[r1 * 8 + r2] = 1
+      }
+    }
+  }
+  const { evals: evalsC, evecs: evecsC } = symmetricEigen(aCube, 8)
+  const u3d: C64[] = new Array<C64>(64).fill(C0)
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 8; j++) {
+      let re = 0
+      let im = 0
+      for (let k = 0; k < 8; k++) {
+        const ang = phiAngle * (evalsC[k] ?? 0)
+        const w = (evecsC[i * 8 + k] ?? 0) * (evecsC[j * 8 + k] ?? 0)
+        re += Math.cos(ang) * w
+        im += Math.sin(ang) * w
+      }
+      u3d[i * 8 + j] = c64(re, im)
+    }
+  }
+
+  return { w3d, v3d, u3d }
+}
+
+export function buildBrokenOhT1uT2gRotation(phiAngle = Math.PI / 7.0): C64[] {
+  const { w3d, v3d } = build3dMeraBlockOperators(phiAngle, 0)
   const cphi = Math.cos(phiAngle)
   const sphi = Math.sin(phiAngle)
   const r7 = new Float64Array(49)
@@ -396,8 +431,7 @@ export function build3dMeraBlockOperators(
     r7[(3 + a) * 7 + a] = sphi
   }
   r7[6 * 7 + 6] = 1.0
-
-  const u3d = new Float64Array(64)
+  const out: C64[] = new Array<C64>(64).fill(C0)
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
       let val = (w3d[i] ?? 0) * (w3d[j] ?? 0)
@@ -406,11 +440,87 @@ export function build3dMeraBlockOperators(
           val += (v3d[i * 7 + a] ?? 0) * (r7[a * 7 + b] ?? 0) * (v3d[j * 7 + b] ?? 0)
         }
       }
-      u3d[i * 8 + j] = val
+      out[i * 8 + j] = c64(val, 0)
     }
   }
+  return out
+}
 
-  return { w3d, v3d, u3d }
+export function maxOh48CommErr(u: readonly C64[]): { groupOrder: number; maxErrFrob: number } {
+  const perms: readonly [number, number, number][] = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ]
+  let count = 0
+  let maxErr = 0
+  for (const perm of perms) {
+    for (let flips = 0; flips < 8; flips++) {
+      count++
+      const map = new Int32Array(8)
+      for (let r = 0; r < 8; r++) {
+        const bits = [(r >> 2) & 1, (r >> 1) & 1, r & 1]
+        const nb0 = (bits[perm[0]] ?? 0) ^ ((flips >> 2) & 1)
+        const nb1 = (bits[perm[1]] ?? 0) ^ ((flips >> 1) & 1)
+        const nb2 = (bits[perm[2]] ?? 0) ^ (flips & 1)
+        map[r] = (nb0 << 2) | (nb1 << 1) | nb2
+      }
+      let errSq = 0
+      for (let i = 0; i < 8; i++) {
+        const mi = map[i] ?? 0
+        for (let j = 0; j < 8; j++) {
+          const mj = map[j] ?? 0
+          errSq += cNormSq(cSub(u[mi * 8 + mj] ?? C0, u[i * 8 + j] ?? C0))
+        }
+      }
+      const err = Math.sqrt(errSq)
+      if (err > maxErr) maxErr = err
+    }
+  }
+  return { groupOrder: count, maxErrFrob: maxErr }
+}
+
+export function buildBareD4Bloch8x8(kx: number, ky: number, kz: number): C64[] {
+  const invS8 = 1.0 / Math.sqrt(8.0)
+  const fMat: C64[] = new Array<C64>(64).fill(C0)
+  const lamAlias = new Float64Array(8)
+  for (let a = 0; a < 8; a++) {
+    const ax = (a >> 2) & 1
+    const ay = (a >> 1) & 1
+    const az = a & 1
+    const qx = 0.5 * kx + Math.PI * ax
+    const qy = 0.5 * ky + Math.PI * ay
+    const qz = 0.5 * kz + Math.PI * az
+    const cx = Math.cos(qx)
+    const cy = Math.cos(qy)
+    const cz = Math.cos(qz)
+    lamAlias[a] = (1.0 / 3.0) * (3.0 - cx - cy - cz + (3.0 - cx * cy - cy * cz - cz * cx))
+    for (let r = 0; r < 8; r++) {
+      const rx = (r >> 2) & 1
+      const ry = (r >> 1) & 1
+      const rz = r & 1
+      const phase = qx * rx + qy * ry + qz * rz
+      fMat[a * 8 + r] = c64(Math.cos(phase) * invS8, Math.sin(phase) * invS8)
+    }
+  }
+  const mMat: C64[] = new Array<C64>(64).fill(C0)
+  for (let r1 = 0; r1 < 8; r1++) {
+    for (let r2 = 0; r2 < 8; r2++) {
+      let re = 0
+      let im = 0
+      for (let a = 0; a < 8; a++) {
+        const t = cMul(cConj(fMat[a * 8 + r1] ?? C0), fMat[a * 8 + r2] ?? C0)
+        const la = lamAlias[a] ?? 0
+        re += t.re * la
+        im += t.im * la
+      }
+      mMat[r1 * 8 + r2] = c64(re, im)
+    }
+  }
+  return mMat
 }
 
 export function causalConeStep(w: number): number {
@@ -598,21 +708,21 @@ export function runPart1TS(opts?: {
   }
   const wv3dOrthogonalityErrOp = Math.sqrt(wvSq)
 
-  const u3dErr = new Float64Array(64)
+  const u3dErr: C64[] = new Array<C64>(64).fill(C0)
   let u3dNontrivialSq = 0
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
-      let s = 0
+      let s = C0
       for (let k = 0; k < 8; k++) {
-        s += (u3d[k * 8 + i] ?? 0) * (u3d[k * 8 + j] ?? 0)
+        s = cAdd(s, cMul(cConj(u3d[k * 8 + i] ?? C0), u3d[k * 8 + j] ?? C0))
       }
-      const dIj = i === j ? 1 : 0
-      u3dErr[i * 8 + j] = s - dIj
-      const diff = (u3d[i * 8 + j] ?? 0) - dIj
-      u3dNontrivialSq += diff * diff
+      const dIj = i === j ? C1 : C0
+      u3dErr[i * 8 + j] = cSub(s, dIj)
+      u3dNontrivialSq += cNormSq(cSub(u3d[i * 8 + j] ?? C0, dIj))
     }
   }
-  const u3dUnitarityErrOp = realMatOpNorm(u3dErr, 8, 8)
+  const u3dUnitarityErrOp = complexOpNorm(u3dErr, 8)
+  const { groupOrder: u3dOh48GroupOrder, maxErrFrob: u3dOh48MaxCommErrFrob } = maxOh48CommErr(u3d)
   const u3dNontrivialDistFrob = Math.sqrt(u3dNontrivialSq)
 
   let d4C0000 = 0
@@ -649,17 +759,24 @@ export function runPart1TS(opts?: {
   let wBadNormSq = 0
   for (const x of wBad) wBadNormSq += x * x
   const brokenWBadIsometryErrOp = Math.abs(wBadNormSq - 1.0)
-  let cxBad = C_STAR_SQ
-  let cyBad = C_STAR_SQ
-  let normAcc = 1.0
-  let asymAniso20 = 0.0
-  for (let l = 0; l < N_RG_LAYERS; l++) {
-    normAcc *= wBadNormSq
-    const wxRatio = (4 * 0.48 * 0.24) / (4 * 0.48 * 0.48 * 0.5 + 4 * 0.24 * 0.24 * 0.5)
-    cxBad = 0.5 * cxBad + 0.5 * C_STAR_SQ * wxRatio
-    cyBad = 0.5 * cyBad + 0.5 * C_STAR_SQ
-    asymAniso20 = Math.abs(cyBad - cxBad) / cyBad
+  const evalSBad = (kx: number, ky: number, kz: number): number => {
+    const m0 = buildBareD4Bloch8x8(kx, ky, kz)
+    let acc = 0
+    for (let i = 0; i < 8; i++) {
+      const wi = wBad[i] ?? 0
+      for (let j = 0; j < 8; j++) {
+        acc += wi * (m0[i * 8 + j]?.re ?? 0) * (wBad[j] ?? 0)
+      }
+    }
+    return 4.0 * acc
   }
+  const sBad0 = evalSBad(0, 0, 0)
+  const kpBad = 0.4
+  const dsBadX = evalSBad(kpBad, 0, 0) - sBad0
+  const dsBadY = evalSBad(0, kpBad, 0) - sBad0
+  const brokenWBadZeroModeGap = sBad0
+  const brokenWBadAnisoBloch = Math.abs(dsBadY - dsBadX) / Math.max(1e-15, Math.abs(dsBadY))
+  const brokenWBadNormDrift = Math.abs(Math.pow(wBadNormSq, N_RG_LAYERS) - 1.0)
 
   return {
     d4RootCount: roots.length,
@@ -676,6 +793,8 @@ export function runPart1TS(opts?: {
     v3dIsometryErrOp,
     wv3dOrthogonalityErrOp,
     u3dUnitarityErrOp,
+    u3dOh48GroupOrder,
+    u3dOh48MaxCommErrFrob,
     u3dNontrivialDistFrob,
     d4C0000,
     d4C0011,
@@ -692,8 +811,9 @@ export function runPart1TS(opts?: {
     scaleCompression3d20Log10: 3 * N_RG_LAYERS * Math.LOG10E * Math.LN2,
     scaleCompression4d20Log10: 4 * N_RG_LAYERS * Math.LOG10E * Math.LN2,
     brokenWBadIsometryErrOp,
-    brokenWBadAnisoLayer20: asymAniso20,
-    brokenWBadNormDrift: Math.abs(normAcc - 1.0),
+    brokenWBadZeroModeGap,
+    brokenWBadAnisoBloch,
+    brokenWBadNormDrift,
   }
 }
 
@@ -915,7 +1035,7 @@ export function exactBlockSchurMeraEval(
   basis: OhLatticeBasis,
   w3d: Float64Array,
   v3d: Float64Array,
-  u3d: Float64Array,
+  u3d: readonly C64[],
   kx: number,
   ky: number,
   kz: number,
@@ -1008,29 +1128,21 @@ export function exactBlockSchurMeraEval(
   const tmp: C64[] = new Array<C64>(64).fill(C0)
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
-      let re = 0
-      let im = 0
+      let s = C0
       for (let k = 0; k < 8; k++) {
-        const uki = u3d[k * 8 + i] ?? 0
-        const mkj = mMat[k * 8 + j] ?? C0
-        re += uki * mkj.re
-        im += uki * mkj.im
+        s = cAdd(s, cMul(cConj(u3d[k * 8 + i] ?? C0), mMat[k * 8 + j] ?? C0))
       }
-      tmp[i * 8 + j] = c64(re, im)
+      tmp[i * 8 + j] = s
     }
   }
   const mTilde: C64[] = new Array<C64>(64).fill(C0)
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
-      let re = 0
-      let im = 0
+      let s = C0
       for (let k = 0; k < 8; k++) {
-        const ukj = u3d[k * 8 + j] ?? 0
-        const tik = tmp[i * 8 + k] ?? C0
-        re += tik.re * ukj
-        im += tik.im * ukj
+        s = cAdd(s, cMul(tmp[i * 8 + k] ?? C0, u3d[k * 8 + j] ?? C0))
       }
-      mTilde[i * 8 + j] = c64(re, im)
+      mTilde[i * 8 + j] = s
     }
   }
 
@@ -1046,7 +1158,7 @@ export function rgStepOperator(
   basis: OhLatticeBasis,
   w3d: Float64Array,
   v3d: Float64Array,
-  u3d: Float64Array,
+  u3d: readonly C64[],
   kappa = KAPPA_OPT,
 ): { nextOp: OhStencilOperator; maxDisInvErr: number } {
   const twoPiOverN = (2.0 * Math.PI) / basis.n
@@ -1237,6 +1349,10 @@ export interface Part2TS {
   readonly d4MaxO2AnisoAll20: number
   readonly d4MaxDisentanglerInvErr: number
   readonly d4CoulombR3GainOverZ3Bare: number
+  readonly sameScaleN0CoulombGain: number
+  readonly sameScaleN1CoulombGain: number
+  readonly sameScaleN2CoulombGain: number
+  readonly sameScaleN1BetaGain: number
   readonly d4Snapshots: ReadonlyMap<number, OhStencilOperator>
   readonly z3BareOperator: OhStencilOperator
   readonly basis: OhLatticeBasis
@@ -1317,6 +1433,10 @@ export function runPart2TS(nRgGrid: number, kappa = KAPPA_OPT): Part2TS {
     d4MaxO2AnisoAll20: maxO2D4,
     d4MaxDisentanglerInvErr: maxDisErr,
     d4CoulombR3GainOverZ3Bare: z3BareRow.coulombR3Aniso / Math.max(1e-15, d4FinalRow.coulombR3Aniso),
+    sameScaleN0CoulombGain: z3RgFlow[0]!.coulombR3Aniso / Math.max(1e-15, d4Flow[0]!.coulombR3Aniso),
+    sameScaleN1CoulombGain: z3RgFlow[1]!.coulombR3Aniso / Math.max(1e-15, d4Flow[1]!.coulombR3Aniso),
+    sameScaleN2CoulombGain: z3RgFlow[2]!.coulombR3Aniso / Math.max(1e-15, d4Flow[2]!.coulombR3Aniso),
+    sameScaleN1BetaGain: Math.abs(z3RgFlow[1]!.betaAnisoO2) / Math.max(1e-15, Math.abs(d4Flow[1]!.betaAnisoO2)),
     d4Snapshots,
     z3BareOperator: z3_0,
     basis,
@@ -1521,21 +1641,50 @@ export function solveRgHydrogenSpectrumTS(
   const sMat = buildDstOdd(l)
 
   const dimEee = m * m * m
+  const lamCache = new Float64Array(dimEee)
+  for (let a = 0; a < m; a++) {
+    const pa = twoPi * a
+    for (let b = a; b < m; b++) {
+      const pb = twoPi * b
+      for (let c = b; c < m; c++) {
+        if (a === 0 && b === 0 && c === 0) continue
+        lamCache[(a * m + b) * m + c] = op.eval(basis, pa, pb, twoPi * c) / C_STAR_SQ
+      }
+    }
+  }
+  const lookupLam = (kx: number, ky: number, kz: number): number => {
+    let a = kx
+    let b = ky
+    let c = kz
+    if (a > b) {
+      const t = a
+      a = b
+      b = t
+    }
+    if (b > c) {
+      const t = b
+      b = c
+      c = t
+    }
+    if (a > b) {
+      const t = a
+      a = b
+      b = t
+    }
+    return lamCache[(a * m + b) * m + c] ?? 1
+  }
+
   const tEee = new Float64Array(dimEee)
   const gHatEee = new Float64Array(dimEee)
   const invN3 = 1.0 / (l * l * l)
   for (let kx = 0; kx < m; kx++) {
-    const px = twoPi * kx
     for (let ky = 0; ky < m; ky++) {
-      const py = twoPi * ky
       for (let kz = 0; kz < m; kz++) {
         if (kx === 0 && ky === 0 && kz === 0) continue
-        const pz = twoPi * kz
-        const lam = op.eval(basis, px, py, pz) / C_STAR_SQ
-        const formF = Math.exp(-SIGMA_CORE_SQ * lam)
+        const lam = lookupLam(kx, ky, kz)
         const idx = (kx * m + ky) * m + kz
         tEee[idx] = 0.5 * lam
-        gHatEee[idx] = (invN3 * formF) / lam
+        gHatEee[idx] = invN3 / lam
       }
     }
   }
@@ -1543,12 +1692,9 @@ export function solveRgHydrogenSpectrumTS(
   const dimOee = mo * m * m
   const tOee = new Float64Array(dimOee)
   for (let kx = 0; kx < mo; kx++) {
-    const px = twoPi * (kx + 1)
     for (let ky = 0; ky < m; ky++) {
-      const py = twoPi * ky
       for (let kz = 0; kz < m; kz++) {
-        const pz = twoPi * kz
-        const lam = op.eval(basis, px, py, pz) / C_STAR_SQ
+        const lam = lookupLam(kx + 1, ky, kz)
         tOee[(kx * m + ky) * m + kz] = 0.5 * lam
       }
     }
@@ -1604,13 +1750,14 @@ export function solveRgHydrogenSpectrumTS(
         const ws = Math.sqrt(ax * ay * az)
         wSqrt[idx] = ws
         const r = Math.sqrt(x * x + y * y + z * z)
-        v0A1g[idx] = ws * Math.exp(-0.5 * r)
+        v0A1g[idx] = ws * (Math.exp(-0.5 * r) + 0.5 * Math.exp(-0.25 * r))
       }
     }
   }
 
+  const symOrig = new Float64Array(dimEee)
   const symA1g = (v: Float64Array): void => {
-    const orig = new Float64Array(v)
+    symOrig.set(v)
     for (let x = 0; x < m; x++) {
       for (let y = 0; y < m; y++) {
         for (let z = 0; z < m; z++) {
@@ -1621,19 +1768,21 @@ export function solveRgHydrogenSpectrumTS(
           const i4 = (z * m + x) * m + y
           const i5 = (z * m + y) * m + x
           const acc =
-            (orig[i0] ?? 0) / (wSqrt[i0] ?? 1) +
-            (orig[i1] ?? 0) / (wSqrt[i1] ?? 1) +
-            (orig[i2] ?? 0) / (wSqrt[i2] ?? 1) +
-            (orig[i3] ?? 0) / (wSqrt[i3] ?? 1) +
-            (orig[i4] ?? 0) / (wSqrt[i4] ?? 1) +
-            (orig[i5] ?? 0) / (wSqrt[i5] ?? 1)
+            (symOrig[i0] ?? 0) / (wSqrt[i0] ?? 1) +
+            (symOrig[i1] ?? 0) / (wSqrt[i1] ?? 1) +
+            (symOrig[i2] ?? 0) / (wSqrt[i2] ?? 1) +
+            (symOrig[i3] ?? 0) / (wSqrt[i3] ?? 1) +
+            (symOrig[i4] ?? 0) / (wSqrt[i4] ?? 1) +
+            (symOrig[i5] ?? 0) / (wSqrt[i5] ?? 1)
           v[i0] = (acc / 6.0) * (wSqrt[i0] ?? 1)
         }
       }
     }
   }
 
-  const eigsS = lanczosLowest(dimEee, 2, 55, v0A1g, (vecIn) => {
+  const lanczosIters = l >= 24 ? 145 : 100
+
+  const eigsS = lanczosLowest(dimEee, 2, lanczosIters, v0A1g, (vecIn) => {
     const vk = apply3dSep(vecIn, cMat, m, cMat, m, cMat, m)
     for (let i = 0; i < dimEee; i++) vk[i] = (vk[i] ?? 0) * (tEee[i] ?? 0)
     const out = apply3dSep(vk, cMat, m, cMat, m, cMat, m)
@@ -1650,12 +1799,12 @@ export function solveRgHydrogenSpectrumTS(
       for (let z = 0; z < m; z++) {
         const az = z === 0 || z === m - 1 ? 1.0 : 2.0
         const r = Math.sqrt(rx * rx + y * y + z * z)
-        v0P[(x * m + y) * m + z] = Math.sqrt(2.0 * ay * az) * rx * Math.exp(-0.35 * r)
+        v0P[(x * m + y) * m + z] = Math.sqrt(2.0 * ay * az) * rx * Math.exp(-0.25 * r)
       }
     }
   }
 
-  const eigsP = lanczosLowest(dimOee, 1, 55, v0P, (vecIn) => {
+  const eigsP = lanczosLowest(dimOee, 1, lanczosIters, v0P, (vecIn) => {
     const vk = apply3dSep(vecIn, sMat, mo, cMat, m, cMat, m)
     for (let i = 0; i < dimOee; i++) vk[i] = (vk[i] ?? 0) * (tOee[i] ?? 0)
     const out = apply3dSep(vk, sMat, mo, cMat, m, cMat, m)
@@ -1828,12 +1977,12 @@ export interface Part3TS {
 
 export function runPart3TS(modeFull: boolean, p2: Part2TS): Part3TS {
   const hydrogenRows: HydrogenRowTS[] = []
-  const boxSizes = modeFull ? [12, 16] : [12]
-  const snapLayers = modeFull ? [0, 1, 2, 5, 10, 20] : [0, 2, 20]
+  const boxSizes = modeFull ? [16, 20, 24, 32] : [16, 20]
 
   for (const l of boxSizes) {
     hydrogenRows.push(solveRgHydrogenSpectrumTS('z3_bare_control', 0, p2.z3BareOperator, p2.basis, l))
-    for (const layer of snapLayers) {
+    const layers = !modeFull ? [0, 20] : l === 16 ? [0, 1, 2, 5, 10, 20] : l === 32 ? [0, 2, 20] : [0, 20]
+    for (const layer of layers) {
       const op = p2.d4Snapshots.get(layer)!
       hydrogenRows.push(solveRgHydrogenSpectrumTS(`d4_mera_rg_n${layer}`, layer, op, p2.basis, l))
     }

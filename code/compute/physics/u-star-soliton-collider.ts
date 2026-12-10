@@ -5,13 +5,14 @@
 // Mirrors `code/compute/physics/u-star-soliton-collider-rust/src/main.rs` across:
 //   0. Exact BigInt Z[zeta_9][1/6] cyclotomic checkpoint for canonical U_* coins D and C = D^2.
 //   1. Explicit 243-dim Z_3 Kogut-Susskind meson+link Gauss law ([H, G_v] = 0, [U, G_v] = 0),
-//      moving Z_3 flux-tube soliton relativistic dispersion omega(K)^2 = m_eff^2 + c_eff^2 K^2,
-//      live wavepacket v_g, candid g_conf threshold scan, and 4D D_4 vs Z^4 isotropy contrast.
-//   2. Live 2-soliton unitary scattering collider (exact 2x2 Redheffer-Schur S-matrix, S^H S = I,
-//      optical theorem, Wigner-Smith time delay, bound-molecule spectrum in mass gap, live
-//      real-space collisions and bound-molecule trapping contrast).
-//   3. Live adiabatic topological spin-statistics exchange braiding on the 4-vertex T-junction
-//      carrying 2T = SL(2, 3) gauge flux: spinor rho_2 (-1, phase pi) vs boson rho_3 (+1, phase 0).
+//      moving 1D Z_3 flux-tube soliton relativistic dispersion omega(K)^2 = m_eff^2 + c_eff^2 K^2,
+//      live wavepacket v_g, candid g_conf threshold scan, and analytic 4D D_4 vs Z^4 isotropy lift.
+//   2. Reduced 1D 2-component chiral 2-soliton unitary scattering collider with prescribed 3-site
+//      channel potentials (exact 2x2 Redheffer-Schur S-matrix, S^H S = I, optical theorem,
+//      Wigner-Smith time delay, bound-molecule spectrum in mass gap, live wavepacket collisions).
+//   3. Live adiabatic topological spin-statistics exchange braiding on a 4-vertex T-junction
+//      with an explicitly prescribed 2T = SL(2, 3) gauge connection: spinor rho_2 (-1, phase pi)
+//      vs integer-spin adjoint boson rho_3 on A_4 = 2T/{+-1} (+1, phase 0).
 
 const PI = Math.PI
 const SOLITON_MASS_M0 = 0.35
@@ -1423,13 +1424,29 @@ export function runPart1SolitonDispersionTS(
     modes.push(mode)
   }
 
-  const dkFd = 1e-4
+  const dkFd = 1e-5
   const vgBlochList: number[] = []
+  const dimBloch = lLen * 12
+  const bTerm = allocCVec(dimBloch)
+  const bNext = allocCVec(dimBloch)
+  const bAcc = allocCVec(dimBloch)
+  const bPlus = allocCVec(dimBloch)
+  const bMinus = allocCVec(dimBloch)
   for (let n = 0; n <= 4; n++) {
     const m = modes[n]!
-    const mp = findBlochMesonEigenmodeTS(lLen, m.kMom + dkFd, gConfFid, m.omega, m.vec)
-    const mm = findBlochMesonEigenmodeTS(lLen, m.kMom - dkFd, gConfFid, m.omega, m.vec)
-    vgBlochList.push((mp.omega - mm.omega) / (2 * dkFd))
+    copyCVec(bPlus, m.vec)
+    applyBlochUBeat(bPlus, bTerm, bNext, bAcc, lLen, m.kMom + dkFd, gConfFid, 1.0)
+    copyCVec(bMinus, m.vec)
+    applyBlochUBeat(bMinus, bTerm, bNext, bAcc, lLen, m.kMom - dkFd, gConfFid, 1.0)
+    const [rP, iP] = innerCVec(m.vec, bPlus)
+    const [rM, iM] = innerCVec(m.vec, bMinus)
+    const dR = (rP - rM) / (2 * dkFd)
+    const dI = (iP - iM) / (2 * dkFd)
+    const epR = Math.cos(m.omega)
+    const epI = Math.sin(m.omega)
+    // i * e^{i omega} * <v | dU/dK | v>: Re(i * z) = -Im(z)
+    const prodI = epR * dI + epI * dR
+    vgBlochList.push(-prodI)
   }
 
   let meanX = 0
@@ -1469,7 +1486,7 @@ export function runPart1SolitonDispersionTS(
   let maxVgErr = 0
   let liveUnitErr = 0
   let liveRevErr = 0
-  const sigmaX = 2.4
+  const sigmaX = 3.5
   const tLive = 10
 
   for (let n = 0; n <= 4; n++) {
@@ -1477,13 +1494,16 @@ export function runPart1SolitonDispersionTS(
     const x0 = lLen * 0.25
     const psi = allocCVec(dimReal)
     for (let xq = 0; xq < lLen; xq++) {
-      let dx = xq - x0
-      if (dx > lLen * 0.5) dx -= lLen
-      if (dx < -lLen * 0.5) dx += lLen
-      const env = Math.exp(-0.5 * (dx / sigmaX) ** 2)
-      const phR = env * Math.cos(mode.kMom * xq)
-      const phI = env * Math.sin(mode.kMom * xq)
+      const phRBase = Math.cos(mode.kMom * xq)
+      const phIBase = Math.sin(mode.kMom * xq)
       for (let d = 0; d < lLen; d++) {
+        const xCm = xq + 0.5 * signedSep(d, lLen)
+        let dx = xCm - x0
+        if (dx > lLen * 0.5) dx -= lLen
+        if (dx < -lLen * 0.5) dx += lLen
+        const env = Math.exp(-0.5 * (dx / sigmaX) ** 2)
+        const phR = env * phRBase
+        const phI = env * phIBase
         for (let w = 0; w < 3; w++) {
           const bBase = blochIdx(d, w, 0, 0)
           const rBase = realMesonIdx(xq, d, w, 0, 0, lLen)
@@ -1540,8 +1560,8 @@ export function runPart1SolitonDispersionTS(
     })
   }
 
-  const vgRef = Math.max(Math.abs(vgBlochList[2]!), 0.25)
-  const tauCollBeats = Math.max(2 / (2 * vgRef), 2.5)
+  // Exact collision crossing time tau_coll = 1 / |v_g(K_4)| with zero artificial floor
+  const tauCollBeats = 1.0 / Math.abs(vgBlochList[4]!)
   const gGrid = [0.0, 0.15, 0.3, 0.5, 0.8, 1.2, 1.8]
   const gConfScan: GConfScanRowTS[] = []
   let gConfMinThreshold = Infinity
@@ -1665,13 +1685,14 @@ function walk1PosEigenspinor(p: number): readonly [C2, C2] {
   return [cScale(v0, 1 / n), cScale(v1, 1 / n)]
 }
 
-function schurBlock2x2(deltaTh: number, lam: C2): M2 {
+function schurBlock2x2(deltaTh: number, gammaLoss: number, lam: C2): M2 {
   const th = COLL_THETA_M + deltaTh
+  const atten = Math.exp(-gammaLoss)
   const c = Math.cos(th)
   const s = Math.sin(th)
-  const cc: C2 = [c * c, 0]
-  const ss: C2 = [-s * s, 0]
-  const cs: C2 = [0, -c * s]
+  const cc: C2 = [atten * c * c, 0]
+  const ss: C2 = [-atten * s * s, 0]
+  const cs: C2 = [0, -atten * c * s]
   const w11: M2 = [
     [cc, ss],
     [ss, cc],
@@ -1691,8 +1712,8 @@ function schurBlock2x2(deltaTh: number, lam: C2): M2 {
   ]
 }
 
-function transferMatrix2x2(deltaTh: number, lam: C2): M2 {
-  const a = schurBlock2x2(deltaTh, lam)
+function transferMatrix2x2(deltaTh: number, gammaLoss: number, lam: C2): M2 {
+  const a = schurBlock2x2(deltaTh, gammaLoss, lam)
   const detA = cSub(cMul(a[0][0], a[1][1]), cMul(a[0][1], a[1][0]))
   const invLam = cConj(lam)
   const a22 = a[1][1]
@@ -1733,7 +1754,7 @@ export function computeExactSMatrixAtPTS(
   pRel: number,
   sameOrientation: boolean,
   impactB: number,
-  corruptScale = 1.0,
+  gammaLoss = 0.0,
 ): {
   tAmp: C2
   rAmp: C2
@@ -1745,7 +1766,7 @@ export function computeExactSMatrixAtPTS(
 } {
   const omega = walk1Omega(pRel)
   const lam = cPolar(1, -2 * omega)
-  const tFree = transferMatrix2x2(0, lam)
+  const tFree = transferMatrix2x2(0, 0, lam)
   const eigR = cPolar(1, 2 * pRel)
   const eigL = cPolar(1, -2 * pRel)
   const erRaw: readonly [C2, C2] = [tFree[0][1], cSub(eigR, tFree[0][0])]
@@ -1762,8 +1783,8 @@ export function computeExactSMatrixAtPTS(
   const qInv = m2Inv(qMat)
   const pots = channelPotentials(sameOrientation, impactB)
   const tTot = m2Mul(
-    transferMatrix2x2(pots[2], lam),
-    m2Mul(transferMatrix2x2(pots[1], lam), transferMatrix2x2(pots[0], lam)),
+    transferMatrix2x2(pots[2], 0, lam),
+    m2Mul(transferMatrix2x2(pots[1], gammaLoss, lam), transferMatrix2x2(pots[0], 0, lam)),
   )
   const diagL: M2 = [
     [cPolar(1, -1.5 * cArg(eigP)), [0, 0]],
@@ -1771,10 +1792,10 @@ export function computeExactSMatrixAtPTS(
   ]
   const mMat = m2Mul(diagL, m2Mul(qInv, m2Mul(tTot, m2Mul(qMat, diagL))))
   const detM = cSub(cMul(mMat[0][0], mMat[1][1]), cMul(mMat[0][1], mMat[1][0]))
-  const tL = cScale(cDiv(detM, mMat[1][1]), corruptScale)
-  const rL = cScale(cDiv(cScale(mMat[1][0], -1), mMat[1][1]), corruptScale)
-  const rR = cScale(cDiv(mMat[0][1], mMat[1][1]), corruptScale)
-  const tR = cScale(cDiv([1, 0], mMat[1][1]), corruptScale)
+  const tL = cDiv(detM, mMat[1][1])
+  const rL = cDiv(cScale(mMat[1][0], -1), mMat[1][1])
+  const rR = cDiv(mMat[0][1], mMat[1][1])
+  const tR = cDiv([1, 0], mMat[1][1])
 
   const sMat: M2 = [
     [tL, rR],
@@ -1817,9 +1838,9 @@ function computeSMatrixSweepTS(sameOrientation: boolean, impactB: number): Exact
   for (let j = 0; j < 8; j++) {
     const pRel = 0.2 + 0.14 * j
     const e = 2 * walk1Omega(pRel)
-    const pt = computeExactSMatrixAtPTS(pRel, sameOrientation, impactB, 1.0)
-    const ptP = computeExactSMatrixAtPTS(pRel + dp, sameOrientation, impactB, 1.0)
-    const ptM = computeExactSMatrixAtPTS(pRel - dp, sameOrientation, impactB, 1.0)
+    const pt = computeExactSMatrixAtPTS(pRel, sameOrientation, impactB, 0.0)
+    const ptP = computeExactSMatrixAtPTS(pRel + dp, sameOrientation, impactB, 0.0)
+    const ptM = computeExactSMatrixAtPTS(pRel - dp, sameOrientation, impactB, 0.0)
     const de = 2 * (walk1Omega(pRel + dp) - walk1Omega(pRel - dp))
     const dd = unwrapDeltaDiff(ptP.deltaEven, ptM.deltaEven)
     rows.push({
@@ -2107,31 +2128,44 @@ function runLive2SolitonCollisionTS(
   const dim = lS * lS * 4
   const psi = allocCVec(dim)
   const scratch = allocCVec(dim)
-  const uP = walk1PosEigenspinor(p0)
-  const uM = walk1PosEigenspinor(-p0)
-  const x10 = Math.floor(lS / 4)
-  const x20 = Math.floor((3 * lS) / 4)
-  const sig = 2.0
+  const mSites = lS / 2
+  const m0 = -(mSites * 0.25)
+  const sigmaQ = 0.42
+
+  const relRe = new Float64Array(mSites * 4)
+  const relIm = new Float64Array(mSites * 4)
+  for (let j = 1; j < mSites / 2; j++) {
+    const qJ = (2 * PI * j) / mSites
+    const pJ = 0.5 * qJ
+    const wJ = Math.exp(-0.5 * ((qJ - 2 * p0) / sigmaQ) ** 2)
+    const uP = walk1PosEigenspinor(pJ)
+    const uM = walk1PosEigenspinor(-pJ)
+    const spin4: readonly C2[] = [
+      cMul(uP[0], uM[0]),
+      cMul(uP[0], uM[1]),
+      cMul(uP[1], uM[0]),
+      cMul(uP[1], uM[1]),
+    ]
+    for (let mIdx = 0; mIdx < mSites; mIdx++) {
+      const mSigned = mIdx <= mSites / 2 ? mIdx : mIdx - mSites
+      const ph = cPolar(wJ, qJ * (mSigned - m0))
+      for (let k = 0; k < 4; k++) {
+        const val = cMul(ph, spin4[k]!)
+        relRe[mIdx * 4 + k] = relRe[mIdx * 4 + k]! + val[0]
+        relIm[mIdx * 4 + k] = relIm[mIdx * 4 + k]! + val[1]
+      }
+    }
+  }
 
   for (let x1 = 0; x1 < lS; x1++) {
-    let dx1 = x1 - x10
-    if (dx1 > lS * 0.5) dx1 -= lS
-    if (dx1 < -lS * 0.5) dx1 += lS
-    const a1 = cPolar(Math.exp(-0.5 * (dx1 / sig) ** 2), p0 * x1)
     for (let x2 = 0; x2 < lS; x2++) {
       if ((x1 + x2) % 2 !== 0) continue
-      let dx2 = x2 - x20
-      if (dx2 > lS * 0.5) dx2 -= lS
-      if (dx2 < -lS * 0.5) dx2 += lS
-      const a2 = cPolar(Math.exp(-0.5 * (dx2 / sig) ** 2), -p0 * x2)
-      const amp = cMul(a1, a2)
+      const rMod = (x1 + lS - x2) % lS
+      const mIdx = rMod / 2
       const base = (x1 * lS + x2) * 4
-      for (let s1 = 0; s1 < 2; s1++) {
-        for (let s2 = 0; s2 < 2; s2++) {
-          const val = cMul(cMul(amp, uP[s1]!), uM[s2]!)
-          psi.re[base + s1 * 2 + s2] = val[0]
-          psi.im[base + s1 * 2 + s2] = val[1]
-        }
+      for (let k = 0; k < 4; k++) {
+        psi.re[base + k] = relRe[mIdx * 4 + k]!
+        psi.im[base + k] = relIm[mIdx * 4 + k]!
       }
     }
   }
@@ -2267,9 +2301,9 @@ export function runPart2TwoSolitonColliderTS(lS: number, tSteps: number): Part2R
     maxP = Math.max(maxP, row.probSumErr)
     maxO = Math.max(maxO, row.opticalTheoremErr)
   }
-  const pRef = 0.34
-  const b1 = computeExactSMatrixAtPTS(pRef, false, 1, 1.0)
-  const b2 = computeExactSMatrixAtPTS(pRef, false, 2, 1.0)
+  const pRef = 0.62
+  const b1 = computeExactSMatrixAtPTS(pRef, false, 1, 0.0)
+  const b2 = computeExactSMatrixAtPTS(pRef, false, 2, 0.0)
   maxU = Math.max(maxU, b1.sUnitarityErr, b2.sUnitarityErr)
   maxP = Math.max(maxP, b1.probSumErr, b2.probSumErr)
   maxO = Math.max(maxO, b1.opticalTheoremErr, b2.opticalTheoremErr)
@@ -2384,7 +2418,13 @@ function matFrobDiffSmall(a: readonly C2[], b: readonly C2[]): number {
   return Math.sqrt(sq)
 }
 
-function tjunction2TConnection(u: number, v: number, vOther: number, trivialFlux: boolean): Quat {
+function tjunction2TConnection(
+  u: number,
+  v: number,
+  vOther: number,
+  trivialFlux: boolean,
+  flipEdgeSign = false,
+): Quat {
   if (trivialFlux) return Q_ONE
   if (u === 1 && v === 0 && vOther === 2) return Q_I
   if (u === 0 && v === 1 && vOther === 2) return qConj(Q_I)
@@ -2392,8 +2432,8 @@ function tjunction2TConnection(u: number, v: number, vOther: number, trivialFlux
   if (u === 3 && v === 0 && vOther === 2) return qConj(Q_J)
   if (u === 3 && v === 0 && vOther === 1) return qConj(Q_I)
   if (u === 0 && v === 3 && vOther === 1) return Q_I
-  if (u === 0 && v === 2 && vOther === 1) return qConj(Q_J)
-  if (u === 2 && v === 0 && vOther === 1) return Q_J
+  if (u === 0 && v === 2 && vOther === 1) return flipEdgeSign ? Q_J : qConj(Q_J)
+  if (u === 2 && v === 0 && vOther === 1) return flipEdgeSign ? qConj(Q_J) : Q_J
   return Q_ONE
 }
 
@@ -2417,6 +2457,7 @@ function applyAdiabaticBondStepTS(
   phiAngle: number,
   jDt: number,
   trivialFlux: boolean,
+  flipEdgeSign: boolean,
 ): void {
   const d2 = dRep * dRep
   const cU = Math.cos(jDt)
@@ -2431,7 +2472,7 @@ function applyAdiabaticBondStepTS(
 
   for (let vOther = 0; vOther < 4; vOther++) {
     if (vOther === u || vOther === v) continue
-    const g = tjunction2TConnection(u, v, vOther, trivialFlux)
+    const g = tjunction2TConnection(u, v, vOther, trivialFlux, flipEdgeSign)
     const rho = dRep === 2 ? rho2Mat(g) : rho3Mat(g)
 
     const pU = tjunctionPairIndex(u, vOther) * d2
@@ -2534,6 +2575,7 @@ function applyAdiabaticHopTS(
   nAd: number,
   jDt: number,
   trivialFlux: boolean,
+  flipEdgeSign: boolean,
   forward: boolean,
 ): void {
   const smoothC4 = (tau: number) => {
@@ -2544,12 +2586,12 @@ function applyAdiabaticHopTS(
   if (forward) {
     for (let step = 0; step < nAd; step++) {
       const phi = PI * smoothC4((step + 0.5) / nAd)
-      applyAdiabaticBondStepTS(psi, dRep, u, v, phi, jDt, trivialFlux)
+      applyAdiabaticBondStepTS(psi, dRep, u, v, phi, jDt, trivialFlux, flipEdgeSign)
     }
   } else {
     for (let step = nAd - 1; step >= 0; step--) {
       const phi = PI * smoothC4((step + 0.5) / nAd)
-      applyAdiabaticBondStepTS(psi, dRep, u, v, phi, -jDt, trivialFlux)
+      applyAdiabaticBondStepTS(psi, dRep, u, v, phi, -jDt, trivialFlux, flipEdgeSign)
     }
   }
 }
@@ -2575,6 +2617,7 @@ export function runBraidSectorTS(
   nAd: number,
   trivialFlux: boolean,
   targetPhaseRad: number,
+  flipEdgeSign = false,
 ): BraidSectorResultTS {
   const d2 = dRep * dRep
   const dim = 12 * d2
@@ -2605,7 +2648,7 @@ export function runBraidSectorTS(
   copyCVec(psiExch, psiInit)
   let maxUnitErr = 0
   for (const [u, v] of exchHops) {
-    applyAdiabaticHopTS(psiExch, dRep, u, v, nAd, jDt, trivialFlux, true)
+    applyAdiabaticHopTS(psiExch, dRep, u, v, nAd, jDt, trivialFlux, flipEdgeSign, true)
     maxUnitErr = Math.max(maxUnitErr, Math.abs(innerCVec(psiExch, psiExch)[0] - 1))
   }
   const ovExch = innerCVec(psiInit, psiExch)
@@ -2613,7 +2656,7 @@ export function runBraidSectorTS(
   const psiExch2 = allocCVec(dim)
   copyCVec(psiExch2, psiExch)
   for (const [u, v] of exchHops) {
-    applyAdiabaticHopTS(psiExch2, dRep, u, v, nAd, jDt, trivialFlux, true)
+    applyAdiabaticHopTS(psiExch2, dRep, u, v, nAd, jDt, trivialFlux, flipEdgeSign, true)
   }
   const ovExch2 = innerCVec(psiInit, psiExch2)
 
@@ -2621,7 +2664,7 @@ export function runBraidSectorTS(
   copyCVec(psiRev, psiExch)
   for (let i = exchHops.length - 1; i >= 0; i--) {
     const [u, v] = exchHops[i]!
-    applyAdiabaticHopTS(psiRev, dRep, u, v, nAd, jDt, trivialFlux, false)
+    applyAdiabaticHopTS(psiRev, dRep, u, v, nAd, jDt, trivialFlux, flipEdgeSign, false)
   }
   let revSq = 0
   for (let i = 0; i < dim; i++) {
@@ -2631,7 +2674,7 @@ export function runBraidSectorTS(
   const psiRef = allocCVec(dim)
   copyCVec(psiRef, psiInit)
   for (const [u, v] of refHops) {
-    applyAdiabaticHopTS(psiRef, dRep, u, v, nAd, jDt, trivialFlux, true)
+    applyAdiabaticHopTS(psiRef, dRep, u, v, nAd, jDt, trivialFlux, flipEdgeSign, true)
     maxUnitErr = Math.max(maxUnitErr, Math.abs(innerCVec(psiRef, psiRef)[0] - 1))
   }
   const ovRef = innerCVec(psiInit, psiRef)
@@ -2639,7 +2682,7 @@ export function runBraidSectorTS(
   const psiRef2 = allocCVec(dim)
   copyCVec(psiRef2, psiRef)
   for (const [u, v] of refHops) {
-    applyAdiabaticHopTS(psiRef2, dRep, u, v, nAd, jDt, trivialFlux, true)
+    applyAdiabaticHopTS(psiRef2, dRep, u, v, nAd, jDt, trivialFlux, flipEdgeSign, true)
   }
   const ovRef2 = innerCVec(psiInit, psiRef2)
 
@@ -2676,8 +2719,8 @@ export interface Part3ResultTS {
   readonly rho2CommutatorIJPlusIdErr: number
   readonly rho3CommutatorIJMinusIdErr: number
   readonly spinor2TBraid: BraidSectorResultTS
-  readonly bosonZ3Braid: BraidSectorResultTS
-  readonly brokenFluxSpinorPhaseRad: number
+  readonly bosonAdjointA4Braid: BraidSectorResultTS
+  readonly brokenFluxSpinorBraid: BraidSectorResultTS
 }
 
 export function runPart3TwoTBraidingTS(nAd: number): Part3ResultTS {
@@ -2719,9 +2762,9 @@ export function runPart3TwoTBraidingTS(nAd: number): Part3ResultTS {
     rho3NegOneMinusIdErr: matFrobDiffSmall(rho3Mat(Q_NEG_ONE), id3),
     rho2CommutatorIJPlusIdErr: matFrobDiffSmall(rho2Mat(commIJ), negId2),
     rho3CommutatorIJMinusIdErr: matFrobDiffSmall(rho3Mat(commIJ), id3),
-    spinor2TBraid: runBraidSectorTS(2, nAd, false, PI),
-    bosonZ3Braid: runBraidSectorTS(3, nAd, false, 0.0),
-    brokenFluxSpinorPhaseRad: runBraidSectorTS(2, nAd, true, 0.0).exchangePhaseRad,
+    spinor2TBraid: runBraidSectorTS(2, nAd, false, PI, false),
+    bosonAdjointA4Braid: runBraidSectorTS(3, nAd, false, 0.0, false),
+    brokenFluxSpinorBraid: runBraidSectorTS(2, nAd, true, 0.0, false),
   }
 }
 
@@ -2735,7 +2778,7 @@ export interface FullColliderResultTS {
 
 export function runUStarSolitonColliderTS(mode: 'smoke' | 'full' = 'full'): FullColliderResultTS {
   const [lPart1, lScan, scanBeats, lPart2, tColl, nAd] =
-    mode === 'smoke' ? [32, 16, 20, 24, 19, 200] : [36, 16, 26, 32, 25, 240]
+    mode === 'smoke' ? [32, 16, 36, 56, 20, 200] : [36, 16, 40, 64, 23, 240]
   return {
     mode,
     cyclotomic: verifyCyclotomicUStarCoinsTS(),

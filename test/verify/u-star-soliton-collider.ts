@@ -12,13 +12,14 @@
  *           live wavepacket v_g vs d(omega)/dK, candid g_conf threshold scan (g_conf_min = 0.30 vs
  *           g_conf = 0 unconfined negative control), 4D D_4 vs Z^4 isotropy (> 700x at |k| = 0.25),
  *           and TS<->Rust f64 parity (< 1e-9).
- *   USSC-2: Live 2-soliton unitary scattering collider (exact 2x2 S^H S = I < 1e-12, optical theorem
- *           < 1e-12, opposite-orientation bound molecule in mass gap vs zero bound state for
- *           same-orientation, live 4096-dim collisions & molecule trapping contrast) + TS<->Rust parity.
+ *   USSC-2: Reduced 1D 2-soliton unitary scattering collider (exact 2x2 S^H S = I < 1e-12, optical
+ *           theorem < 1e-12, opposite-orientation bound molecule in mass gap vs zero bound state for
+ *           same-orientation, live pure positive-energy collisions with live_free_b2 trans > 0.95 &
+ *           refl < 0.02, and molecule trapping contrast) + full TS<->Rust parity.
  *   USSC-3: Live adiabatic topological spin-statistics exchange braiding on 4-vertex T-junction
- *           carrying 2T = SL(2, 3) gauge flux: 2T spinor rho_2 (-1, phase pi to < 1e-11) vs
- *           integer-spin Z_3 boson rho_3 (+1, phase 0 to < 1e-11), double exchange +1, broken-flux
- *           negative control, and TS<->Rust parity (< 1e-9).
+ *           with prescribed 2T = SL(2, 3) gauge connection: 2T spinor rho_2 (-1, phase pi to < 1e-11)
+ *           vs integer-spin adjoint boson rho_3 on A_4 = 2T/{+-1} (+1, phase 0 to < 1e-11), double
+ *           exchange +1, full broken-flux negative control struct, and TS<->Rust parity (< 1e-9).
  *   USSC-4: Lean 4.35.0 static hygiene (module line 1, Scope/Does not prove < line 58, 5 public
  *           thm_ussc_* headlines, 0 sorry, 0 axiom, 0 native_decide, 0 classical) and dossier
  *           verbatim sync + prose hygiene (zero private leaks).
@@ -230,8 +231,8 @@ interface RustOutput {
     readonly rho2_commutator_ij_plus_id_err: number
     readonly rho3_commutator_ij_minus_id_err: number
     readonly spinor_2t_braid: RustBraidSector
-    readonly boson_z3_braid: RustBraidSector
-    readonly broken_flux_spinor_phase_rad: number
+    readonly boson_adjoint_a4_braid: RustBraidSector
+    readonly broken_flux_spinor_braid: RustBraidSector
   }
 }
 
@@ -303,6 +304,13 @@ async function main(): Promise<void> {
   assertClose(p1.cEff, rp1.c_eff, PARITY_TOL, 'c_eff TS<->Rust')
   assertClose(p1.dispersionR2, rp1.dispersion_r2, PARITY_TOL, 'dispersion R^2 TS<->Rust')
   assertClose(p1.maxVgBlochVsLiveErr, rp1.max_vg_bloch_vs_live_err, PARITY_TOL, 'max v_g err TS<->Rust')
+  assertClose(p1.tauCollBeats, rp1.tau_coll_beats, PARITY_TOL, 'tau_coll_beats TS<->Rust')
+  assertClose(
+    p1.tauCollBeats,
+    1 / Math.abs(p1.dispersionRows[4]!.vGBloch),
+    1e-12,
+    'Honest tau_coll = 1 / |v_g(K_4)| without artificial floor',
+  )
   assertClose(p1.gConfMinThreshold, rp1.g_conf_min_threshold, PARITY_TOL, 'g_conf_min TS<->Rust')
 
   for (let i = 0; i < p1.dispersionRows.length; i++) {
@@ -353,17 +361,28 @@ async function main(): Promise<void> {
     `Opposite-orientation bound molecule in gap (E_mol=${p2.boundMoleculeOpposite.energyMol.toFixed(4)}, E_bind=${p2.boundMoleculeOpposite.bindingEnergy.toFixed(4)})`,
   )
   assert(!p2.boundMoleculeSame.foundInGap, 'Same-orientation repulsive channel has zero bound states in gap')
-  assert(p2.liveOppositeB0.unitarityMaxErr < 1e-13, 'Live 4096-dim opposite collision unitarity < 1e-13')
-  assert(p2.liveOppositeB0.reversalErr < 1e-13, 'Live 4096-dim opposite collision reversal < 1e-13')
+  assert(p2.liveOppositeB0.unitarityMaxErr < 1e-13, 'Live opposite collision unitarity < 1e-13')
+  assert(p2.liveOppositeB0.reversalErr < 1e-13, 'Live opposite collision reversal < 1e-13')
+  assert(p2.liveFreeB2.unitarityMaxErr < 1e-13, 'Live free b=2 control unitarity < 1e-13')
+  assert(p2.liveFreeB2.reversalErr < 1e-13, 'Live free b=2 control reversal < 1e-13')
   assert(
-    p2.liveTransRatioOppVsSame > 2.0,
-    `Opposite vs same live transmission contrast > 2x (${p2.liveTransRatioOppVsSame.toFixed(3)}x)`,
+    p2.liveFreeB2.postTransProb > 0.95 && p2.liveFreeB2.postReflProb < 0.02,
+    `Live free b=2 control clean ballistic transmission (trans=${p2.liveFreeB2.postTransProb.toFixed(5)} > 0.95, refl=${p2.liveFreeB2.postReflProb.toFixed(5)} < 0.02)`,
   )
   assert(
-    p2.moleculeTrappingRatioOppVsSame > 2.0,
-    `Opposite vs same live molecule trapping contrast > 2.0x (${p2.moleculeTrappingRatioOppVsSame.toFixed(3)}x)`,
+    p2.liveOppositeB0.postTransProb > 0.90 && p2.liveSameB0.postReflProb > 0.65,
+    `Live collisions track exact S-matrix (opp trans=${p2.liveOppositeB0.postTransProb.toFixed(4)}, same refl=${p2.liveSameB0.postReflProb.toFixed(4)})`,
+  )
+  assert(
+    p2.liveTransRatioOppVsSame > 3.0,
+    `Opposite vs same live transmission contrast > 3x (${p2.liveTransRatioOppVsSame.toFixed(3)}x)`,
+  )
+  assert(
+    p2.moleculeTrappingRatioOppVsSame > 4.0,
+    `Opposite vs same live molecule trapping contrast > 4x (${p2.moleculeTrappingRatioOppVsSame.toFixed(3)}x)`,
   )
 
+  assertClose(p2.pRef, rp2.p_ref, PARITY_TOL, 'p_ref TS<->Rust')
   assertClose(p2.oppositeB1T2, rp2.opposite_b1_t2, PARITY_TOL, 'b=1 |t|^2 TS<->Rust')
   assertClose(
     p2.boundMoleculeOpposite.energyMol,
@@ -371,18 +390,18 @@ async function main(): Promise<void> {
     PARITY_TOL,
     'Bound molecule energy TS<->Rust',
   )
-  assertClose(
-    p2.liveOppositeB0.postTransProb,
-    rp2.live_opposite_b0.post_trans_prob,
-    PARITY_TOL,
-    'Live opposite post_trans TS<->Rust',
-  )
-  assertClose(
-    p2.liveSameB0.postReflProb,
-    rp2.live_same_b0.post_refl_prob,
-    PARITY_TOL,
-    'Live same post_refl TS<->Rust',
-  )
+  assertClose(p2.liveOppositeB0.postTransProb, rp2.live_opposite_b0.post_trans_prob, PARITY_TOL, 'Live opposite post_trans TS<->Rust')
+  assertClose(p2.liveOppositeB0.postReflProb, rp2.live_opposite_b0.post_refl_prob, PARITY_TOL, 'Live opposite post_refl TS<->Rust')
+  assertClose(p2.liveOppositeB0.dwellProbMean, rp2.live_opposite_b0.dwell_prob_mean, PARITY_TOL, 'Live opposite dwell_mean TS<->Rust')
+  assertClose(p2.liveOppositeB0.dwellProbPeak, rp2.live_opposite_b0.dwell_prob_peak, PARITY_TOL, 'Live opposite dwell_peak TS<->Rust')
+  assertClose(p2.liveSameB0.postTransProb, rp2.live_same_b0.post_trans_prob, PARITY_TOL, 'Live same post_trans TS<->Rust')
+  assertClose(p2.liveSameB0.postReflProb, rp2.live_same_b0.post_refl_prob, PARITY_TOL, 'Live same post_refl TS<->Rust')
+  assertClose(p2.liveSameB0.dwellProbMean, rp2.live_same_b0.dwell_prob_mean, PARITY_TOL, 'Live same dwell_mean TS<->Rust')
+  assertClose(p2.liveSameB0.dwellProbPeak, rp2.live_same_b0.dwell_prob_peak, PARITY_TOL, 'Live same dwell_peak TS<->Rust')
+  assertClose(p2.liveFreeB2.postTransProb, rp2.live_free_b2.post_trans_prob, PARITY_TOL, 'Live free b=2 post_trans TS<->Rust')
+  assertClose(p2.liveFreeB2.postReflProb, rp2.live_free_b2.post_refl_prob, PARITY_TOL, 'Live free b=2 post_refl TS<->Rust')
+  assertClose(p2.liveFreeB2.dwellProbMean, rp2.live_free_b2.dwell_prob_mean, PARITY_TOL, 'Live free b=2 dwell_mean TS<->Rust')
+  assertClose(p2.liveFreeB2.dwellProbPeak, rp2.live_free_b2.dwell_prob_peak, PARITY_TOL, 'Live free b=2 dwell_peak TS<->Rust')
   assertClose(
     p2.liveMolTrapOppMean,
     rp2.live_mol_trap_opp_mean,
@@ -410,9 +429,9 @@ async function main(): Promise<void> {
   }
 
   // ==========================================================================
-  // Gate USSC-3: Live Adiabatic 2T Spinor (-1) vs Z_3 Boson (+1) Exchange Braiding
+  // Gate USSC-3: Live Adiabatic 2T Spinor (-1) vs Adjoint Boson (rho_3, A_4 = 2T/{+-1}) (+1) Braiding
   // ==========================================================================
-  section('USSC-3: Live Adiabatic 2T Spinor (-1) vs Z_3 Boson (+1) Exchange Braiding')
+  section('USSC-3: Live Adiabatic 2T Spinor (-1) vs Adjoint Boson (rho_3, A_4) (+1) Exchange Braiding')
   const p3 = ts.part3
   const rp3 = rust.part3_2t_braiding
 
@@ -423,42 +442,46 @@ async function main(): Promise<void> {
     p3.rho2CommutatorIJPlusIdErr < 1e-13 && p3.rho3CommutatorIJMinusIdErr < 1e-13,
     '2T commutator j^-1 i^-1 j i = -1 yields -I_2 vs +I_3',
   )
-  assert(p3.spinor2TBraid.adiabaticFidelity > 0.999999999, `Spinor adiabatic fidelity > 1 - 1e-9`)
-  assert(p3.bosonZ3Braid.adiabaticFidelity > 0.999999999, `Boson adiabatic fidelity > 1 - 1e-9`)
+  assert(p3.spinor2TBraid.adiabaticFidelity > 0.999999999, 'Spinor adiabatic fidelity > 1 - 1e-9')
+  assert(p3.bosonAdjointA4Braid.adiabaticFidelity > 0.999999999, 'Adjoint boson adiabatic fidelity > 1 - 1e-9')
+  assert(p3.brokenFluxSpinorBraid.adiabaticFidelity > 0.999999999, 'Broken-flux spinor control fidelity > 1 - 1e-9')
   assert(p3.spinor2TBraid.unitarityMaxErr < 1e-12 && p3.spinor2TBraid.reversalErr < 1e-12, 'Spinor braid unitarity & reversal < 1e-12')
-  assert(p3.bosonZ3Braid.unitarityMaxErr < 1e-12 && p3.bosonZ3Braid.reversalErr < 1e-12, 'Boson braid unitarity & reversal < 1e-12')
+  assert(p3.bosonAdjointA4Braid.unitarityMaxErr < 1e-12 && p3.bosonAdjointA4Braid.reversalErr < 1e-12, 'Adjoint boson braid unitarity & reversal < 1e-12')
+  assert(p3.brokenFluxSpinorBraid.unitarityMaxErr < 1e-12 && p3.brokenFluxSpinorBraid.reversalErr < 1e-12, 'Broken-flux spinor unitarity & reversal < 1e-12')
   assert(
     p3.spinor2TBraid.phaseErrFromTarget < 1e-11,
     `2T spinor exchange phase = pi to < 1e-11 (err=${p3.spinor2TBraid.phaseErrFromTarget.toExponential(3)})`,
   )
   assert(
-    p3.bosonZ3Braid.phaseErrFromTarget < 1e-11,
-    `Z_3 boson exchange phase = 0 to < 1e-11 (err=${p3.bosonZ3Braid.phaseErrFromTarget.toExponential(3)})`,
+    p3.bosonAdjointA4Braid.phaseErrFromTarget < 1e-11,
+    `Adjoint boson (rho_3, A_4) exchange phase = 0 to < 1e-11 (err=${p3.bosonAdjointA4Braid.phaseErrFromTarget.toExponential(3)})`,
   )
   assert(
     Math.abs(p3.spinor2TBraid.doubleExchangeRatioRe - 1) < 1e-11,
     '2T spinor double exchange returns +1',
   )
-  assert(Math.abs(p3.brokenFluxSpinorPhaseRad) < 1e-11, 'Broken-flux spinor control collapses phase to 0')
+  assert(
+    p3.brokenFluxSpinorBraid.phaseErrFromTarget < 1e-11 &&
+      Math.abs(p3.brokenFluxSpinorBraid.exchangeRatioRe - 1) < 1e-11,
+    'Broken-flux spinor control collapses exchange phase to 0 (+1)',
+  )
 
-  assertClose(
-    p3.spinor2TBraid.exchangePhaseRad,
-    rp3.spinor_2t_braid.exchange_phase_rad,
-    PARITY_TOL,
-    'Spinor exchange phase TS<->Rust',
-  )
-  assertClose(
-    p3.bosonZ3Braid.exchangePhaseRad,
-    rp3.boson_z3_braid.exchange_phase_rad,
-    PARITY_TOL,
-    'Boson exchange phase TS<->Rust',
-  )
-  assertClose(
-    p3.spinor2TBraid.adiabaticFidelity,
-    rp3.spinor_2t_braid.adiabatic_fidelity,
-    PARITY_TOL,
-    'Spinor adiabatic fidelity TS<->Rust',
-  )
+  for (const [label, tb, rb] of [
+    ['Spinor 2T', p3.spinor2TBraid, rp3.spinor_2t_braid],
+    ['Adjoint Boson A_4', p3.bosonAdjointA4Braid, rp3.boson_adjoint_a4_braid],
+    ['Broken-Flux Spinor', p3.brokenFluxSpinorBraid, rp3.broken_flux_spinor_braid],
+  ] as const) {
+    assert(tb.repDim === rb.rep_dim && tb.hilbertDim === rb.hilbert_dim, `${label} dims match`)
+    assertClose(tb.adiabaticFidelity, rb.adiabatic_fidelity, PARITY_TOL, `${label} fidelity TS<->Rust`)
+    assertClose(tb.unitarityMaxErr, rb.unitarity_max_err, PARITY_TOL, `${label} unitarity TS<->Rust`)
+    assertClose(tb.reversalErr, rb.reversal_err, PARITY_TOL, `${label} reversal TS<->Rust`)
+    assertClose(tb.exchangeRatioRe, rb.exchange_ratio_re, PARITY_TOL, `${label} ratio_re TS<->Rust`)
+    assertClose(tb.exchangeRatioIm, rb.exchange_ratio_im, PARITY_TOL, `${label} ratio_im TS<->Rust`)
+    assertClose(tb.exchangePhaseRad, rb.exchange_phase_rad, PARITY_TOL, `${label} phase TS<->Rust`)
+    assertClose(tb.phaseErrFromTarget, rb.phase_err_from_target, PARITY_TOL, `${label} phase_err TS<->Rust`)
+    assertClose(tb.doubleExchangeRatioRe, rb.double_exchange_ratio_re, PARITY_TOL, `${label} double_re TS<->Rust`)
+    assertClose(tb.doubleExchangeRatioIm, rb.double_exchange_ratio_im, PARITY_TOL, `${label} double_im TS<->Rust`)
+  }
 
   // ==========================================================================
   // Gate USSC-4: Lean 4.35.0 Static Hygiene & Dossier Sync
@@ -492,15 +515,23 @@ async function main(): Promise<void> {
     '0.999652',
     '1.3451',
     '0.5730',
+    '0.009366',
+    '6.6174',
     '720.92x',
     'g_conf_min = 0.30',
     '6.6594e-15',
     '0.8933',
     '0.2067',
-    '2.201x',
-    '2.549x',
+    '0.9905',
+    '0.00493',
+    '0.9569',
+    '0.7120',
+    '3.350x',
+    '5.159x',
     '3.141592653589780',
     '1.3323e-14',
+    '2.1538e-14',
+    'A_4 = 2T/{+-1}',
     'thm_ussc_gauss_law_commutation_and_soliton_charge_conservation',
     'thm_ussc_two_body_unitary_smatrix_optical_theorem',
     'thm_ussc_relativistic_dispersion_group_velocity_bound',
@@ -529,7 +560,7 @@ async function main(): Promise<void> {
       name: 'unconfined_g0_soliton_disperses',
       description: 'Setting g_conf = 0 (bare U_0) breaks >= 5 tau_coll moving soliton localization',
       run: () => {
-        const row = runGConfSingleScanTS(16, 20, 0.0, 4.0)
+        const row = runGConfSingleScanTS(16, 36, 0.0, p1.tauCollBeats)
         assertMutantRejected(() => row.survives5Coll, 'M2 g_conf=0 survival')
       },
     },
@@ -538,19 +569,19 @@ async function main(): Promise<void> {
       name: 'subthreshold_g015_fails_5tau_coll',
       description: 'Sub-threshold coupling g_conf = 0.15 fails >= 5 tau_coll localization',
       run: () => {
-        const row = runGConfSingleScanTS(16, 20, 0.15, 4.0)
+        const row = runGConfSingleScanTS(16, 36, 0.15, p1.tauCollBeats)
         assertMutantRejected(() => row.survives5Coll, 'M3 sub-threshold g_conf=0.15')
       },
     },
     {
       id: 'M4',
-      name: 'corrupted_smatrix_violates_unitarity_and_optical',
-      description: 'Damping 2-body S-matrix by 0.95 breaks S^H S = I and optical theorem',
+      name: 'absorptive_optical_potential_violates_smatrix_unitarity',
+      description: 'Physical non-Hermitian absorptive loss gamma_loss = 0.15 inside core Schur block breaks S^H S = I and optical theorem',
       run: () => {
-        const pt = computeExactSMatrixAtPTS(0.34, false, 0, 0.95)
+        const pt = computeExactSMatrixAtPTS(0.62, false, 0, 0.15)
         assertMutantRejected(
           () => pt.sUnitarityErr < 1e-12 && pt.opticalTheoremErr < 1e-12,
-          'M4 non-unitary S-matrix',
+          'M4 non-Hermitian absorptive S-matrix',
         )
       },
     },
@@ -568,7 +599,7 @@ async function main(): Promise<void> {
       name: 'separated_b2_has_zero_scattering',
       description: 'Impact parameter b = 2 has zero flux overlap and fails nontrivial phase shift gate',
       run: () => {
-        const pt = computeExactSMatrixAtPTS(0.34, false, 2, 1.0)
+        const pt = computeExactSMatrixAtPTS(0.62, false, 2, 0.0)
         assertMutantRejected(() => Math.abs(pt.deltaEven) > 0.01, 'M6 separated b=2 phase')
       },
     },
@@ -577,26 +608,26 @@ async function main(): Promise<void> {
       name: 'trivial_flux_destroys_fermionic_braid_phase',
       description: 'Replacing 2T commutator flux with trivial Abelian flux collapses spinor phase to 0',
       run: () => {
-        const b = runBraidSectorTS(2, 80, true, Math.PI)
+        const b = runBraidSectorTS(2, 80, true, Math.PI, false)
         assertNumericMutantRejected(b.exchangePhaseRad, Math.PI, 1e-3, 'M7 trivial flux spinor phase')
       },
     },
     {
       id: 'M8',
-      name: 'boson_rho3_rejects_fermionic_pi_phase',
-      description: 'Integer-spin boson rho_3 yields +1 (phase 0) and rejects fermionic -1 (phase pi)',
+      name: 'adjoint_boson_rho3_rejects_fermionic_pi_phase',
+      description: 'Integer-spin adjoint boson rho_3 (A_4 = 2T/{+-1}) yields +1 (phase 0) and rejects fermionic -1 (phase pi)',
       run: () => {
-        const b = runBraidSectorTS(3, 80, false, Math.PI)
-        assertNumericMutantRejected(b.exchangePhaseRad, Math.PI, 1e-3, 'M8 boson rejects pi')
+        const b = runBraidSectorTS(3, 80, false, Math.PI, false)
+        assertNumericMutantRejected(b.exchangePhaseRad, Math.PI, 1e-3, 'M8 adjoint boson rejects pi')
       },
     },
     {
       id: 'M9',
-      name: 'double_exchange_spinor_rejects_minus_one',
-      description: 'Double exchange U_exch^2 on 2T spinor returns +1 and rejects -1',
+      name: 'flipped_tjunction_edge_sign_destroys_fermionic_phase',
+      description: 'Active structural sign flip on T-junction edge (0,2,1) cancels commutator holonomy to +1 and rejects pi',
       run: () => {
-        const b = runBraidSectorTS(2, 80, false, Math.PI)
-        assertNumericMutantRejected(b.doubleExchangeRatioRe, -1.0, 1e-3, 'M9 double exchange != -1')
+        const b = runBraidSectorTS(2, 80, false, Math.PI, true)
+        assertNumericMutantRejected(b.exchangePhaseRad, Math.PI, 1e-3, 'M9 flipped edge sign rejects pi')
       },
     },
     {
@@ -604,7 +635,7 @@ async function main(): Promise<void> {
       name: 'diabatic_quench_breaks_adiabatic_fidelity',
       description: '1-step sudden quench destroys adiabatic braiding fidelity (< 0.99)',
       run: () => {
-        const b = runBraidSectorTS(2, 1, false, Math.PI)
+        const b = runBraidSectorTS(2, 1, false, Math.PI, false)
         assertMutantRejected(() => b.adiabaticFidelity > 0.99, 'M10 diabatic quench fidelity')
       },
     },

@@ -12,8 +12,8 @@ const C_STAR: f64 = 1.0 / SQRT_2;
 const KAPPA_OPT: f64 = 16.0 * C_STAR_SQ; // Optimal Hasenfratz-Niedermayer Gaussian blocking stiffness = 8.0
 const MADELUNG_SC: f64 = 2.83729747948549; // Exact simple-cubic Wigner-Madelung constant
 const N_RG_LAYERS: usize = 20;
-const G_COULOMB_LAT: f64 = 0.85; // Dimensionless lattice Bohr coupling (a_0 = 1/g_C = 1.176 sites)
-const SIGMA_CORE_SQ: f64 = 0.04; // Minimal 0.28-cell isotropic Gauss-law nuclear form factor exp(-sigma_c^2 L_n(K))
+const G_COULOMB_LAT: f64 = 0.50; // Physically resolved untuned Bohr coupling (a_0 = 1/g_C = 2.0 sites)
+const SIGMA_CORE_SQ: f64 = 0.0; // Strictly zero nuclear smearing (exact point-source lattice Gauss law)
 const Z3_VACUUM_PIN_H: f64 = 0.02; // Infinitesimal site-0 symmetry-breaking pin selecting pure vacuum (no ln 3 cat state)
 
 #[derive(Clone, Copy)]
@@ -331,6 +331,8 @@ struct Part1Result {
     v3d_isometry_err_op: f64,
     wv3d_orthogonality_err_op: f64,
     u3d_unitarity_err_op: f64,
+    u3d_oh48_group_order: usize,
+    u3d_oh48_max_comm_err_frob: f64,
     u3d_nontrivial_dist_frob: f64,
     d4_c0000: f64,
     d4_c0011: f64,
@@ -347,7 +349,8 @@ struct Part1Result {
     scale_compression_3d_20_log10: f64,
     scale_compression_4d_20_log10: f64,
     broken_w_bad_isometry_err_op: f64,
-    broken_w_bad_aniso_layer20: f64,
+    broken_w_bad_zero_mode_gap: f64,
+    broken_w_bad_aniso_bloch: f64,
     broken_w_bad_norm_drift: f64,
 }
 
@@ -368,13 +371,13 @@ fn build_d4_roots() -> Vec<[i32; 4]> {
     roots
 }
 
-fn build_3d_mera_block_operators() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+fn build_3d_mera_block_operators() -> (Vec<f64>, Vec<f64>, Vec<C64>) {
     // 8 vertices of the 2x2x2 horosphere cell indexed by r = (rx << 2) | (ry << 1) | rz.
     // Orthonormal O_h irrep basis H_8:
-    //   col 0: A_1g (monopole, W_3d)
-    //   cols 1,2,3: T_1u (s_x, s_y, s_z dipole)
-    //   cols 4,5,6: T_2g (s_y*s_z, s_z*s_x, s_x*s_y quadrupole)
-    //   col 7: A_2u (s_x*s_y*s_z octupole)
+    //   col 0: A_1g (monopole, W_3d), A_cube eigenvalue +3
+    //   cols 1,2,3: T_1u (s_x, s_y, s_z dipole), A_cube eigenvalue +1
+    //   cols 4,5,6: T_2g (s_y*s_z, s_z*s_x, s_x*s_y quadrupole), A_cube eigenvalue -1
+    //   col 7: A_2u (s_x*s_y*s_z octupole), A_cube eigenvalue -3
     let inv_s8 = 1.0 / 8.0f64.sqrt();
     let mut h8 = vec![0.0; 64];
     for r in 0..8 {
@@ -405,35 +408,110 @@ fn build_3d_mera_block_operators() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
         }
     }
 
-    // Exact O_h-proper-covariant real orthogonal disentangler u_3d = W W^T + V R_7(phi) V^T,
-    // where R_7(phi) rotates each dipole mode s_mu against its dual quadrupole mode s_nu s_rho
-    // by angle phi = pi / 7.
-    let phi = PI / 7.0;
-    let cphi = phi.cos();
-    let sphi = phi.sin();
-    let mut r7 = vec![0.0; 49];
-    for a in 0..3 {
-        r7[a * 7 + a] = cphi;
-        r7[(3 + a) * 7 + (3 + a)] = cphi;
-        r7[a * 7 + (3 + a)] = -sphi;
-        r7[(3 + a) * 7 + a] = sphi;
+    // Build exact 8x8 cube adjacency matrix A_cube (vertices adjacent iff differing in 1 bit)
+    // and compute exact O_h-covariant unitary disentangler u_3d(phi) = exp(i * phi * A_cube)
+    // via exact eigendecomposition of A_cube (commutes with all 48 elements of O_h!).
+    let mut a_cube = vec![0.0; 64];
+    for r1 in 0..8usize {
+        for r2 in 0..8usize {
+            if (r1 ^ r2).count_ones() == 1 {
+                a_cube[r1 * 8 + r2] = 1.0;
+            }
+        }
     }
-    r7[6 * 7 + 6] = 1.0;
-
-    let mut u3d = vec![0.0; 64];
+    let (evals_c, evecs_c) = symmetric_eigen(&a_cube, 8);
+    let phi = PI / 7.0;
+    let mut u3d = vec![C64::ZERO; 64];
     for i in 0..8 {
         for j in 0..8 {
-            let mut val = w3d[i] * w3d[j];
-            for a in 0..7 {
-                for b in 0..7 {
-                    val += v3d[i * 7 + a] * r7[a * 7 + b] * v3d[j * 7 + b];
-                }
+            let mut s = C64::ZERO;
+            for k in 0..8 {
+                let ang = phi * evals_c[k];
+                let w = evecs_c[i * 8 + k] * evecs_c[j * 8 + k];
+                s = s.add(C64::new(ang.cos() * w, ang.sin() * w));
             }
-            u3d[i * 8 + j] = val;
+            u3d[i * 8 + j] = s;
         }
     }
 
     (w3d, v3d, u3d)
+}
+
+/// Verify full 48-element O_h covariance of an 8x8 operator on the 2x2x2 cube:
+/// returns max_{g in O_h} ||[u, P_g]||_F across all 6 axis permutations x 8 reflections.
+fn max_oh48_comm_err(u: &[C64]) -> (usize, f64) {
+    let perms: [[usize; 3]; 6] = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let mut count = 0usize;
+    let mut max_err = 0.0f64;
+    for perm in &perms {
+        for flips in 0..8usize {
+            count += 1;
+            // Map each vertex r = (b0, b1, b2) -> g(r)
+            let mut map = [0usize; 8];
+            for r in 0..8usize {
+                let bits = [(r >> 2) & 1, (r >> 1) & 1, r & 1];
+                let nb0 = bits[perm[0]] ^ ((flips >> 2) & 1);
+                let nb1 = bits[perm[1]] ^ ((flips >> 1) & 1);
+                let nb2 = bits[perm[2]] ^ (flips & 1);
+                map[r] = (nb0 << 2) | (nb1 << 1) | nb2;
+            }
+            // (P_g u P_g^T)_{map[i], map[j]} = u_{i, j}  <=>  ||u P_g - P_g u||_F^2 = sum_{i,j} |u_{map[i], map[j]} - u_{i,j}|^2
+            let mut err_sq = 0.0;
+            for i in 0..8 {
+                for j in 0..8 {
+                    err_sq += u[map[i] * 8 + map[j]].sub(u[i * 8 + j]).norm_sq();
+                }
+            }
+            max_err = max_err.max(err_sq.sqrt());
+        }
+    }
+    (count, max_err)
+}
+
+/// Build the exact 8x8 Hermitian Bloch matrix M_0(K) of the bare D_4 horosphere operator S_0^{D4}.
+fn build_bare_d4_bloch_8x8(kx: f64, ky: f64, kz: f64) -> [C64; 64] {
+    let inv_s8 = 1.0 / 8.0f64.sqrt();
+    let mut f_mat = [C64::ZERO; 64];
+    let mut lam_alias = [0.0f64; 8];
+    for a in 0..8 {
+        let ax = ((a >> 2) & 1) as f64;
+        let ay = ((a >> 1) & 1) as f64;
+        let az = (a & 1) as f64;
+        let qx = 0.5 * kx + PI * ax;
+        let qy = 0.5 * ky + PI * ay;
+        let qz = 0.5 * kz + PI * az;
+        let cx = qx.cos();
+        let cy = qy.cos();
+        let cz = qz.cos();
+        // S_0^{D4}(q) = (1/2) * [(2/3)(3 - cx - cy - cz) + (2/3)(3 - cx*cy - cy*cz - cz*cx)]
+        lam_alias[a] = (1.0 / 3.0) * ((3.0 - cx - cy - cz) + (3.0 - cx * cy - cy * cz - cz * cx));
+        for r in 0..8 {
+            let rx = ((r >> 2) & 1) as f64;
+            let ry = ((r >> 1) & 1) as f64;
+            let rz = (r & 1) as f64;
+            let phase = qx * rx + qy * ry + qz * rz;
+            f_mat[a * 8 + r] = C64::new(phase.cos() * inv_s8, phase.sin() * inv_s8);
+        }
+    }
+    let mut m_mat = [C64::ZERO; 64];
+    for r1 in 0..8 {
+        for r2 in 0..8 {
+            let mut s = C64::ZERO;
+            for a in 0..8 {
+                let term = f_mat[a * 8 + r1].conj().mul(f_mat[a * 8 + r2]);
+                s = s.add(C64::new(term.re * lam_alias[a], term.im * lam_alias[a]));
+            }
+            m_mat[r1 * 8 + r2] = s;
+        }
+    }
+    m_mat
 }
 
 fn causal_cone_step(w: usize) -> usize {
@@ -606,21 +684,21 @@ fn run_part1() -> Part1Result {
     }
     let wv3d_orthogonality_err_op = wv3d.iter().map(|x| x * x).sum::<f64>().sqrt();
 
-    let mut u3d_err = vec![0.0; 64];
+    let mut u3d_err = vec![C64::ZERO; 64];
     let mut u3d_nontrivial_sq = 0.0;
     for i in 0..8 {
         for j in 0..8 {
-            let mut s = 0.0;
+            let mut s = C64::ZERO;
             for k in 0..8 {
-                s += u3d[k * 8 + i] * u3d[k * 8 + j];
+                s = s.add(u3d[k * 8 + i].conj().mul(u3d[k * 8 + j]));
             }
-            let d_ij = if i == j { 1.0 } else { 0.0 };
-            u3d_err[i * 8 + j] = s - d_ij;
-            let diff = u3d[i * 8 + j] - d_ij;
-            u3d_nontrivial_sq += diff * diff;
+            let d_ij = if i == j { C64::ONE } else { C64::ZERO };
+            u3d_err[i * 8 + j] = s.sub(d_ij);
+            u3d_nontrivial_sq += u3d[i * 8 + j].sub(d_ij).norm_sq();
         }
     }
-    let u3d_unitarity_err_op = real_mat_op_norm(&u3d_err, 8, 8);
+    let u3d_unitarity_err_op = complex_herm_op_norm(&u3d_err, 8);
+    let (u3d_oh48_group_order, u3d_oh48_max_comm_err_frob) = max_oh48_comm_err(&u3d);
     let u3d_nontrivial_dist_frob = u3d_nontrivial_sq.sqrt();
 
     // Exact 3D rank-4 moment isotropy on D_4 horosphere vs Z^3 cubic
@@ -659,26 +737,30 @@ fn run_part1() -> Part1Result {
     let causal_cone_w0_3_max_20 = track_cone(3);
 
     // Naive non-isometric / broken-symmetry decimation control (x-biased unnormalized block vector)
+    // Evaluated directly on the real 8x8 Bloch matrix M_0(K) of the bare D_4 horosphere operator.
     let w_bad: [f64; 8] = [
         0.48, 0.48, 0.48, 0.48, // rx = 0 biased high
         0.24, 0.24, 0.24, 0.24, // rx = 1 biased low
     ];
     let w_bad_norm_sq: f64 = w_bad.iter().map(|x| x * x).sum();
     let broken_w_bad_isometry_err_op = (w_bad_norm_sq - 1.0).abs();
-    // Iterate 20 layers of naive broken-symmetry directional kinetic scaling:
-    // x-axis shrinks by asymmetric block factor while y,z keep symmetric factor -> O(1) anisotropy
-    let mut cx_bad = C_STAR_SQ;
-    let mut cy_bad = C_STAR_SQ;
-    let mut norm_acc = 1.0;
-    let mut asym_aniso_20 = 0.0;
-    for _ in 0..N_RG_LAYERS {
-        norm_acc *= w_bad_norm_sq;
-        // Direct non-isometric projection W_bad^T M W_bad rescales x-hopping differently from y,z
-        let wx_ratio = (4.0 * 0.48 * 0.24) / (4.0 * 0.48 * 0.48 * 0.5 + 4.0 * 0.24 * 0.24 * 0.5);
-        cx_bad = 0.5 * cx_bad + 0.5 * C_STAR_SQ * wx_ratio;
-        cy_bad = 0.5 * cy_bad + 0.5 * C_STAR_SQ;
-        asym_aniso_20 = (cy_bad - cx_bad).abs() / cy_bad;
-    }
+    let eval_s_bad = |kx: f64, ky: f64, kz: f64| -> f64 {
+        let m0 = build_bare_d4_bloch_8x8(kx, ky, kz);
+        let mut acc = 0.0;
+        for i in 0..8 {
+            for j in 0..8 {
+                acc += w_bad[i] * m0[i * 8 + j].re * w_bad[j];
+            }
+        }
+        4.0 * acc
+    };
+    let s_bad_0 = eval_s_bad(0.0, 0.0, 0.0);
+    let kp_bad = 0.4;
+    let ds_bad_x = eval_s_bad(kp_bad, 0.0, 0.0) - s_bad_0;
+    let ds_bad_y = eval_s_bad(0.0, kp_bad, 0.0) - s_bad_0;
+    let broken_w_bad_zero_mode_gap = s_bad_0;
+    let broken_w_bad_aniso_bloch = (ds_bad_y - ds_bad_x).abs() / ds_bad_y.abs().max(1e-15);
+    let broken_w_bad_norm_drift = (w_bad_norm_sq.powi(N_RG_LAYERS as i32) - 1.0).abs();
 
     Part1Result {
         d4_root_count: roots.len(),
@@ -695,6 +777,8 @@ fn run_part1() -> Part1Result {
         v3d_isometry_err_op,
         wv3d_orthogonality_err_op,
         u3d_unitarity_err_op,
+        u3d_oh48_group_order,
+        u3d_oh48_max_comm_err_frob,
         u3d_nontrivial_dist_frob,
         d4_c0000,
         d4_c0011,
@@ -711,8 +795,9 @@ fn run_part1() -> Part1Result {
         scale_compression_3d_20_log10: (3.0 * (N_RG_LAYERS as f64)) * 2.0f64.log10(),
         scale_compression_4d_20_log10: (4.0 * (N_RG_LAYERS as f64)) * 2.0f64.log10(),
         broken_w_bad_isometry_err_op,
-        broken_w_bad_aniso_layer20: asym_aniso_20,
-        broken_w_bad_norm_drift: (norm_acc - 1.0).abs(),
+        broken_w_bad_zero_mode_gap,
+        broken_w_bad_aniso_bloch,
+        broken_w_bad_norm_drift,
     }
 }
 
@@ -922,7 +1007,7 @@ fn exact_block_schur_mera_eval(
     basis: &OhLatticeBasis,
     w3d: &[f64],
     v3d: &[f64],
-    u3d: &[f64],
+    u3d: &[C64],
     kx: f64,
     ky: f64,
     kz: f64,
@@ -1006,14 +1091,13 @@ fn exact_block_schur_mera_eval(
         a_val.re - quad.re
     };
 
-    // Apply exact O_h-covariant disentangler M_tilde = u_3d^T M_n u_3d
+    // Apply exact O_h-covariant unitary disentangler M_tilde = u_3d^dag M_n u_3d
     let mut tmp = [C64::ZERO; 64];
     for i in 0..8 {
         for j in 0..8 {
             let mut s = C64::ZERO;
             for k in 0..8 {
-                let u_ki = u3d[k * 8 + i];
-                s = s.add(C64::new(u_ki * m_mat[k * 8 + j].re, u_ki * m_mat[k * 8 + j].im));
+                s = s.add(u3d[k * 8 + i].conj().mul(m_mat[k * 8 + j]));
             }
             tmp[i * 8 + j] = s;
         }
@@ -1023,8 +1107,7 @@ fn exact_block_schur_mera_eval(
         for j in 0..8 {
             let mut s = C64::ZERO;
             for k in 0..8 {
-                let u_kj = u3d[k * 8 + j];
-                s = s.add(C64::new(tmp[i * 8 + k].re * u_kj, tmp[i * 8 + k].im * u_kj));
+                s = s.add(tmp[i * 8 + k].mul(u3d[k * 8 + j]));
             }
             m_tilde[i * 8 + j] = s;
         }
@@ -1044,7 +1127,7 @@ fn rg_step_operator(
     basis: &OhLatticeBasis,
     w3d: &[f64],
     v3d: &[f64],
-    u3d: &[f64],
+    u3d: &[C64],
 ) -> (OhStencilOperator, f64) {
     let n = basis.n;
     let two_pi_over_n = 2.0 * PI / (n as f64);
@@ -1212,6 +1295,10 @@ struct Part2Result {
     d4_max_o2_aniso_all20: f64,
     d4_max_disentangler_inv_err: f64,
     d4_coulomb_r3_gain_over_z3_bare: f64,
+    same_scale_n0_coulomb_gain: f64,
+    same_scale_n1_coulomb_gain: f64,
+    same_scale_n2_coulomb_gain: f64,
+    same_scale_n1_beta_gain: f64,
     d4_operators_snapshots: Vec<(usize, OhStencilOperator)>,
     z3_bare_operator: OhStencilOperator,
 }
@@ -1285,6 +1372,14 @@ fn run_part2(n_rg_grid: usize) -> Part2Result {
     let d4_final_coul = d4_flow[N_RG_LAYERS].coulomb_r3_aniso;
     let d4_coulomb_r3_gain_over_z3_bare =
         z3_bare_coulomb_r3_aniso / d4_final_coul.max(1e-15);
+    let same_scale_n0_coulomb_gain =
+        z3_rg_flow[0].coulomb_r3_aniso / d4_flow[0].coulomb_r3_aniso.max(1e-15);
+    let same_scale_n1_coulomb_gain =
+        z3_rg_flow[1].coulomb_r3_aniso / d4_flow[1].coulomb_r3_aniso.max(1e-15);
+    let same_scale_n2_coulomb_gain =
+        z3_rg_flow[2].coulomb_r3_aniso / d4_flow[2].coulomb_r3_aniso.max(1e-15);
+    let same_scale_n1_beta_gain =
+        z3_rg_flow[1].beta_aniso_o2.abs() / d4_flow[1].beta_aniso_o2.abs().max(1e-15);
 
     Part2Result {
         n_rg_grid,
@@ -1300,6 +1395,10 @@ fn run_part2(n_rg_grid: usize) -> Part2Result {
         d4_max_o2_aniso_all20: max_o2_d4,
         d4_max_disentangler_inv_err: max_dis_err,
         d4_coulomb_r3_gain_over_z3_bare,
+        same_scale_n0_coulomb_gain,
+        same_scale_n1_coulomb_gain,
+        same_scale_n2_coulomb_gain,
+        same_scale_n1_beta_gain,
         d4_operators_snapshots: d4_snapshots,
         z3_bare_operator: z3_0,
     }
@@ -1516,25 +1615,41 @@ fn solve_rg_hydrogen_spectrum(
     let s_mat = build_dst_odd(l);
 
     // Exact RG-compiled dimensionless Laplacian L_n(K) = S_n(K) / c_*^2 on even octant (m, m, m)
-    // and odd-x octant (mo, m, m).
+    // and odd-x octant (mo, m, m), using exact O_h symmetry cache and strictly zero nuclear smearing (sigma_c^2 = 0).
+    let mut lam_cache = vec![0.0; m * m * m];
+    for a in 0..m {
+        let pa = two_pi * (a as f64);
+        for b in a..m {
+            let pb = two_pi * (b as f64);
+            for c in b..m {
+                if a == 0 && b == 0 && c == 0 {
+                    continue;
+                }
+                let pc = two_pi * (c as f64);
+                lam_cache[(a * m + b) * m + c] = op.eval(basis, pa, pb, pc) / C_STAR_SQ;
+            }
+        }
+    }
+    let lookup_lam = |kx: usize, ky: usize, kz: usize| -> f64 {
+        let mut t = [kx, ky, kz];
+        t.sort_unstable();
+        lam_cache[(t[0] * m + t[1]) * m + t[2]]
+    };
+
     let mut t_eee = vec![0.0; m * m * m];
     let mut g_hat_eee = vec![0.0; m * m * m];
     let inv_n3 = 1.0 / ((l * l * l) as f64);
     for kx in 0..m {
-        let px = two_pi * (kx as f64);
         for ky in 0..m {
-            let py = two_pi * (ky as f64);
             for kz in 0..m {
                 let idx = (kx * m + ky) * m + kz;
                 if kx == 0 && ky == 0 && kz == 0 {
                     t_eee[idx] = 0.0;
                     g_hat_eee[idx] = 0.0;
                 } else {
-                    let pz = two_pi * (kz as f64);
-                    let lam = op.eval(basis, px, py, pz) / C_STAR_SQ;
-                    let form_f = (-SIGMA_CORE_SQ * lam).exp();
+                    let lam = lookup_lam(kx, ky, kz);
                     t_eee[idx] = 0.5 * lam; // Kinetic T = p^2 / (2m) with m = 1
-                    g_hat_eee[idx] = (inv_n3 * form_f) / lam;
+                    g_hat_eee[idx] = inv_n3 / lam; // Exact un-smeared point-source lattice Gauss law
                 }
             }
         }
@@ -1542,12 +1657,9 @@ fn solve_rg_hydrogen_spectrum(
 
     let mut t_oee = vec![0.0; mo * m * m];
     for kx in 0..mo {
-        let px = two_pi * ((kx + 1) as f64);
         for ky in 0..m {
-            let py = two_pi * (ky as f64);
             for kz in 0..m {
-                let pz = two_pi * (kz as f64);
-                let lam = op.eval(basis, px, py, pz) / C_STAR_SQ;
+                let lam = lookup_lam(kx + 1, ky, kz);
                 t_oee[(kx * m + ky) * m + kz] = 0.5 * lam;
             }
         }
@@ -1593,8 +1705,9 @@ fn solve_rg_hydrogen_spectrum(
     }
 
     // Solve 1s and 2s in exact A_1g (even-even-even, O_h symmetric) sector via reorthogonalized Lanczos
-    // Initial vector strictly O_h-invariant so Lanczos stays strictly inside A_1g (excludes d_{z^2} even states!)
+    // Initial vector strictly O_h-invariant with both 1s (e^{-r/a0}) and 2s (e^{-r/(2 a0)}) overlap.
     let dim_eee = m * m * m;
+    let mut w_sqrt = vec![0.0; dim_eee];
     let mut v0_a1g = vec![0.0; dim_eee];
     for x in 0..m {
         let ax: f64 = if x == 0 || x == m - 1 { 1.0 } else { 2.0 };
@@ -1602,42 +1715,40 @@ fn solve_rg_hydrogen_spectrum(
             let ay: f64 = if y == 0 || y == m - 1 { 1.0 } else { 2.0 };
             for z in 0..m {
                 let az: f64 = if z == 0 || z == m - 1 { 1.0 } else { 2.0 };
+                let idx = (x * m + y) * m + z;
+                let ws = (ax * ay * az).sqrt();
+                w_sqrt[idx] = ws;
                 let r = ((x * x + y * y + z * z) as f64).sqrt();
-                v0_a1g[(x * m + y) * m + z] = (ax * ay * az).sqrt() * (-0.5 * r).exp();
+                v0_a1g[idx] = ws * ((-0.5 * r).exp() + 0.5 * (-0.25 * r).exp());
             }
         }
     }
     let sym_a1g = |v: &mut [f64]| {
         let orig = v.to_vec();
         for x in 0..m {
-            let ax: f64 = if x == 0 || x == m - 1 { 1.0 } else { 2.0 };
             for y in 0..m {
-                let ay: f64 = if y == 0 || y == m - 1 { 1.0 } else { 2.0 };
                 for z in 0..m {
-                    let az: f64 = if z == 0 || z == m - 1 { 1.0 } else { 2.0 };
-                    let w_xyz = (ax * ay * az).sqrt();
-                    let perms = [
-                        (x, y, z),
-                        (x, z, y),
-                        (y, x, z),
-                        (y, z, x),
-                        (z, x, y),
-                        (z, y, x),
-                    ];
-                    let mut acc = 0.0;
-                    for (px, py, pz) in perms {
-                        let apx: f64 = if px == 0 || px == m - 1 { 1.0 } else { 2.0 };
-                        let apy: f64 = if py == 0 || py == m - 1 { 1.0 } else { 2.0 };
-                        let apz: f64 = if pz == 0 || pz == m - 1 { 1.0 } else { 2.0 };
-                        acc += orig[(px * m + py) * m + pz] / (apx * apy * apz).sqrt();
-                    }
-                    v[(x * m + y) * m + z] = (acc / 6.0) * w_xyz;
+                    let i0 = (x * m + y) * m + z;
+                    let i1 = (x * m + z) * m + y;
+                    let i2 = (y * m + x) * m + z;
+                    let i3 = (y * m + z) * m + x;
+                    let i4 = (z * m + x) * m + y;
+                    let i5 = (z * m + y) * m + x;
+                    let acc = orig[i0] / w_sqrt[i0]
+                        + orig[i1] / w_sqrt[i1]
+                        + orig[i2] / w_sqrt[i2]
+                        + orig[i3] / w_sqrt[i3]
+                        + orig[i4] / w_sqrt[i4]
+                        + orig[i5] / w_sqrt[i5];
+                    v[i0] = (acc / 6.0) * w_sqrt[i0];
                 }
             }
         }
     };
 
-    let eigs_s = lanczos_lowest(dim_eee, 2, 55, &v0_a1g, |vec_in| {
+    let lanczos_iters = if l >= 24 { 145 } else { 100 };
+
+    let eigs_s = lanczos_lowest(dim_eee, 2, lanczos_iters, &v0_a1g, |vec_in| {
         let mut vk = apply_3d_sep(vec_in, &c_mat, m, &c_mat, m, &c_mat, m);
         for i in 0..dim_eee {
             vk[i] *= t_eee[i];
@@ -1660,12 +1771,12 @@ fn solve_rg_hydrogen_spectrum(
             for z in 0..m {
                 let az: f64 = if z == 0 || z == m - 1 { 1.0 } else { 2.0 };
                 let r = (rx * rx + (y * y + z * z) as f64).sqrt();
-                v0_p[(x * m + y) * m + z] = (2.0 * ay * az).sqrt() * rx * (-0.35 * r).exp();
+                v0_p[(x * m + y) * m + z] = (2.0 * ay * az).sqrt() * rx * (-0.25 * r).exp();
             }
         }
     }
 
-    let eigs_p = lanczos_lowest(dim_oee, 1, 55, &v0_p, |vec_in| {
+    let eigs_p = lanczos_lowest(dim_oee, 1, lanczos_iters, &v0_p, |vec_in| {
         let mut vk = apply_3d_sep(vec_in, &s_mat, mo, &c_mat, m, &c_mat, m);
         for i in 0..dim_oee {
             vk[i] *= t_oee[i];
@@ -1867,7 +1978,7 @@ struct Part3Result {
 fn run_part3(mode_full: bool, p2: &Part2Result) -> Part3Result {
     let basis = build_oh_basis(p2.n_rg_grid);
     let mut hydrogen_rows = Vec::new();
-    let box_sizes: Vec<usize> = if mode_full { vec![12, 16] } else { vec![12] };
+    let box_sizes: Vec<usize> = if mode_full { vec![16, 20, 24, 32] } else { vec![16, 20] };
 
     for &l in &box_sizes {
         hydrogen_rows.push(solve_rg_hydrogen_spectrum(
@@ -1878,7 +1989,16 @@ fn run_part3(mode_full: bool, p2: &Part2Result) -> Part3Result {
             l,
         ));
         for &(layer, ref op) in &p2.d4_operators_snapshots {
-            if !mode_full && !matches!(layer, 0 | 2 | 20) {
+            let include = if !mode_full {
+                matches!(layer, 0 | 20)
+            } else if l == 16 {
+                matches!(layer, 0 | 1 | 2 | 5 | 10 | 20)
+            } else if l == 32 {
+                matches!(layer, 0 | 2 | 20)
+            } else {
+                matches!(layer, 0 | 20)
+            };
+            if !include {
                 continue;
             }
             let lbl = format!("d4_mera_rg_n{layer}");
@@ -2004,6 +2124,8 @@ fn serialize_results(
     s.push_str(&format!("    \"v3d_isometry_err_op\": {},\n", fmt_f(p1.v3d_isometry_err_op)));
     s.push_str(&format!("    \"wv3d_orthogonality_err_op\": {},\n", fmt_f(p1.wv3d_orthogonality_err_op)));
     s.push_str(&format!("    \"u3d_unitarity_err_op\": {},\n", fmt_f(p1.u3d_unitarity_err_op)));
+    s.push_str(&format!("    \"u3d_oh48_group_order\": {},\n", p1.u3d_oh48_group_order));
+    s.push_str(&format!("    \"u3d_oh48_max_comm_err_frob\": {},\n", fmt_f(p1.u3d_oh48_max_comm_err_frob)));
     s.push_str(&format!("    \"u3d_nontrivial_dist_frob\": {},\n", fmt_f(p1.u3d_nontrivial_dist_frob)));
     s.push_str(&format!("    \"d4_c0000\": {},\n", fmt_f(p1.d4_c0000)));
     s.push_str(&format!("    \"d4_c0011\": {},\n", fmt_f(p1.d4_c0011)));
@@ -2020,7 +2142,8 @@ fn serialize_results(
     s.push_str(&format!("    \"scale_compression_3d_20_log10\": {},\n", fmt_f(p1.scale_compression_3d_20_log10)));
     s.push_str(&format!("    \"scale_compression_4d_20_log10\": {},\n", fmt_f(p1.scale_compression_4d_20_log10)));
     s.push_str(&format!("    \"broken_w_bad_isometry_err_op\": {},\n", fmt_f(p1.broken_w_bad_isometry_err_op)));
-    s.push_str(&format!("    \"broken_w_bad_aniso_layer20\": {},\n", fmt_f(p1.broken_w_bad_aniso_layer20)));
+    s.push_str(&format!("    \"broken_w_bad_zero_mode_gap\": {},\n", fmt_f(p1.broken_w_bad_zero_mode_gap)));
+    s.push_str(&format!("    \"broken_w_bad_aniso_bloch\": {},\n", fmt_f(p1.broken_w_bad_aniso_bloch)));
     s.push_str(&format!("    \"broken_w_bad_norm_drift\": {}\n", fmt_f(p1.broken_w_bad_norm_drift)));
     s.push_str("  },\n");
 
@@ -2037,6 +2160,10 @@ fn serialize_results(
     s.push_str(&format!("    \"d4_max_o2_aniso_all20\": {},\n", fmt_f(p2.d4_max_o2_aniso_all20)));
     s.push_str(&format!("    \"d4_max_disentangler_inv_err\": {},\n", fmt_f(p2.d4_max_disentangler_inv_err)));
     s.push_str(&format!("    \"d4_coulomb_r3_gain_over_z3_bare\": {},\n", fmt_f(p2.d4_coulomb_r3_gain_over_z3_bare)));
+    s.push_str(&format!("    \"same_scale_n0_coulomb_gain\": {},\n", fmt_f(p2.same_scale_n0_coulomb_gain)));
+    s.push_str(&format!("    \"same_scale_n1_coulomb_gain\": {},\n", fmt_f(p2.same_scale_n1_coulomb_gain)));
+    s.push_str(&format!("    \"same_scale_n2_coulomb_gain\": {},\n", fmt_f(p2.same_scale_n2_coulomb_gain)));
+    s.push_str(&format!("    \"same_scale_n1_beta_gain\": {},\n", fmt_f(p2.same_scale_n1_beta_gain)));
 
     let write_flow = |out: &mut String, rows: &[ScaleRow]| {
         out.push_str("[\n");
@@ -2209,6 +2336,8 @@ mod tests {
         assert!(p1.v3d_isometry_err_op < 1e-14);
         assert!(p1.wv3d_orthogonality_err_op < 1e-14);
         assert!(p1.u3d_unitarity_err_op < 1e-14);
+        assert_eq!(p1.u3d_oh48_group_order, 48);
+        assert!(p1.u3d_oh48_max_comm_err_frob < 1e-14);
         assert!(p1.d4_rank4_defect < 1e-14);
         assert!((p1.z3_rank4_defect - 2.0).abs() < 1e-14);
         assert_eq!(p1.causal_cone_w0_1_max_20, 2);
@@ -2216,7 +2345,8 @@ mod tests {
         assert_eq!(p1.causal_cone_w0_3_max_20, 3);
         assert_eq!(p1.scale_compression_1d_20, 1_048_576);
         assert!(p1.broken_w_bad_isometry_err_op > 0.1);
-        assert!(p1.broken_w_bad_aniso_layer20 > 0.1);
+        assert!(p1.broken_w_bad_zero_mode_gap > 0.5);
+        assert!(p1.broken_w_bad_aniso_bloch > 0.1);
     }
 
     #[test]
@@ -2232,19 +2362,20 @@ mod tests {
         assert!((f20.c_ir - C_STAR).abs() < 1e-4);
         assert!(f20.step_delta_linf < 1e-5);
         assert!(p2.d4_coulomb_r3_gain_over_z3_bare > 10.0);
+        assert!(p2.same_scale_n1_coulomb_gain > 5.0);
     }
 
     #[test]
     fn test_part3_hydrogen_and_z3_entanglement() {
         let p2 = run_part2(14);
         let p3 = run_part3(false, &p2);
-        assert!(p3.hydrogen_rows.len() >= 4);
+        assert!(p3.hydrogen_rows.len() >= 6);
         for row in &p3.hydrogen_rows {
             assert!(row.e_1s < row.e_2p);
             assert!(row.e_1s < row.e_2s);
-            assert!(row.res_1s < 1e-10);
-            assert!(row.res_2s < 1e-10);
-            assert!(row.res_2p < 1e-10);
+            assert!(row.res_1s < 1e-12);
+            assert!(row.res_2s < 1e-12);
+            assert!(row.res_2p < 1e-12);
         }
         assert!(p3.z3_1d_chi4_spike_ratio > 20.0);
         assert!(p3.z3_2d_over_1d_chi16_trunc_ratio > 2.0);

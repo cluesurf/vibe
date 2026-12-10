@@ -14,7 +14,6 @@ export const V221_SU2_BETA_UV_1STEP_NH = 6850.0
 export const V221_SU3_BETA_UV_1STEP_NH = 10809.0
 export const GAMMA_BLOCK = 3.0
 export const GAMMA_GH = 3.0
-export const LN_MU_D4_ALL_HI = 3.602460967615
 
 // =================================================================================================
 // 0. PURE OUTWARD-ROUNDED IEEE-754 INTERVAL ARITHMETIC
@@ -201,6 +200,27 @@ export interface KernelMoments {
   readonly parsevalW2: Iv
   readonly kBlock2: Iv
   readonly kGh: Iv
+  readonly treeLoadCross16: Iv
+  readonly treeLoad64: Iv
+}
+
+export function computeMuHaarIvTs(): { muHaar: Iv; muAll: Iv; lnMuAll: Iv } {
+  let lo = 1.13
+  let hi = 1.15
+  for (let i = 0; i < 70; i++) {
+    const mid = 0.5 * (lo + hi)
+    const mIv = ivPoint(mid)
+    const fIv = ivSub(ivSub(ivPow(mIv, 7), ivPow(mIv, 3)), IV_ONE)
+    if (fIv.hi <= 0) lo = mid
+    else if (fIv.lo >= 0) hi = mid
+    else break
+  }
+  const uHaar = ivNew(lo, hi)
+  const hHaar = ivPow(uHaar, 3)
+  const muHaar = ivDiv(IV_ONE, ivDiv(ivSub(uHaar, IV_ONE), ivSq(hHaar)))
+  const muAll = ivDiv(ivPow(ivPoint(14), 14), ivPow(ivPoint(13), 13))
+  const lnMuAll = lnIvPos(muAll)
+  return { muHaar, muAll, lnMuAll }
 }
 
 export function computeKernelMomentsIv(k: KernelRat): KernelMoments {
@@ -216,7 +236,32 @@ export function computeKernelMomentsIv(k: KernelRat): KernelMoments {
   const parsevalW2 = ivRat(16 * (k.p0 * k.p0 + 12 * k.p1 * k.p1 + 3 * k.p2 * k.p2), k.q * k.q)
   const kBlock2 = ivRat(192 * (k.p1 * k.p1 + k.p2 * k.p2), k.q * k.q)
   const kGh = ivAdd(ivPoint(12), ivMul(ivPoint(GAMMA_GH), kBlock2))
-  return { meanL, meanL2, bchLead, meanL3, lMax, eCoeff, parsevalW2, kBlock2, kGh }
+  const treeLoadCross16 = ivRat(16 * (k.p1 + 2 * k.p2), k.q)
+  const treeLoad64 = ivRat(64 * (k.p1 * k.p1 + 2 * k.p2 * k.p2), k.q * k.q)
+  return {
+    meanL,
+    meanL2,
+    bchLead,
+    meanL3,
+    lMax,
+    eCoeff,
+    parsevalW2,
+    kBlock2,
+    kGh,
+    treeLoadCross16,
+    treeLoad64,
+  }
+}
+
+export function certifyCFpQuadLoUbIv(k: KernelRat, gDiagSupHi: number, cFpZero: number): number {
+  const m = computeKernelMomentsIv(k)
+  const gIv = ivPoint(gDiagSupHi)
+  const gamIv = ivPoint(GAMMA_GH)
+  const cIv = ivRat(Math.round(cFpZero * 1000), 1000)
+  return ivAdd(
+    ivAdd(ivMul(ivPoint(4), gIv), ivMul(m.treeLoadCross16, ivSqrt(ivMul(gamIv, gIv)))),
+    ivDiv(ivMul(m.treeLoad64, gamIv), cIv),
+  ).hi
 }
 
 export function certifyCNlWeightedIv(nColors: number, deltaMax: number, k: KernelRat): number | null {
@@ -360,7 +405,7 @@ export function evaluate2StepWeightedTs(
   deltaGribovNh: number,
   deltaJacHorizon: number,
   cJac1LoopRef: number,
-  lnMuAllHi = LN_MU_D4_ALL_HI,
+  lnMuAllHi = computeMuHaarIvTs().lnMuAll.hi,
   mutateCNlInflation = 1.0,
 ): Ts2StepWeightedResult {
   const rAdmMax = Math.min(deltaGribovNh, deltaJacHorizon)
@@ -467,11 +512,13 @@ export function evaluate2StepWeightedTs(
 type Quat = [number, number, number, number]
 
 function qMul(a: Quat, b: Quat): Quat {
+  // Matches Rust Quat::mul for q = w I + i (x sigma_1 + y sigma_2 + z sigma_3):
+  // (i sigma_1)(i sigma_2) = -sigma_1 sigma_2 = -i sigma_3.
   return [
     a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
-    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
-    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
-    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+    a[0] * b[1] + a[1] * b[0] - a[2] * b[3] + a[3] * b[2],
+    a[0] * b[2] + a[1] * b[3] + a[2] * b[0] - a[3] * b[1],
+    a[0] * b[3] - a[1] * b[2] + a[2] * b[1] + a[3] * b[0],
   ]
 }
 

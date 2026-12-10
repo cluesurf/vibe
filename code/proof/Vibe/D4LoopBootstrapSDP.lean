@@ -466,72 +466,54 @@ theorem thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality :
 
 /-! ## Section 4: Direct Kernel-Verified Rational `LDL^T` Dual SDP Certificates via Theorem 3 -/
 
-/-- Exact rational `LDL^T` matrix reconstruction `(ldltMatQ L D) i j = sum_k L i k * D k * L j k`. -/
-def ldltMatQ {d : ℕ} (L : Fin d → Fin d → ℚ) (D : Fin d → ℚ) (i j : Fin d) : ℚ :=
-  ∑ k : Fin d, L i k * D k * L j k
+/-- Pure structural-recursion integer sum over `Fin n`, eliminating `Finset`/`Quot` overhead
+    during kernel `decide` reduction while remaining provably equal to `Finset.sum`. -/
+def sumFinZ : {n : ℕ} → (Fin n → ℤ) → ℤ
+  | 0, _ => 0
+  | _ + 1, f => sumFinZ (fun i => f i.castSucc) + f (Fin.last _)
 
-/-- Exact rational Frobenius inner product. -/
-def frobInnerQ {d : ℕ} (A B : Fin d → Fin d → ℚ) : ℚ :=
-  ∑ i : Fin d, ∑ j : Fin d, A i j * B i j
-
-/-- Computable exact rational weak-SDP dual lower bound over `ℚ` with exact `|x_i| <= 1`
-    box-residual absorption. -/
-def evalDualBoundQ {n m B : ℕ} (dim : Fin B → ℕ)
-    (c : Fin n → ℚ) (A : Fin m → Fin n → ℚ) (b : Fin m → ℚ)
-    (F0 : ∀ k : Fin B, Fin (dim k) → Fin (dim k) → ℚ)
-    (Fi : ∀ k : Fin B, Fin n → Fin (dim k) → Fin (dim k) → ℚ)
-    (nu : Fin m → ℚ)
-    (L : ∀ k : Fin B, Fin (dim k) → Fin (dim k) → ℚ)
-    (D : ∀ k : Fin B, Fin (dim k) → ℚ) : ℚ :=
-  (∑ r : Fin m, b r * nu r) -
-    (∑ k : Fin B, frobInnerQ (F0 k) (ldltMatQ (L k) (D k))) -
-    (∑ i : Fin n, |c i - (∑ r : Fin m, A r i * nu r) -
-      (∑ k : Fin B, frobInnerQ (Fi k i) (ldltMatQ (L k) (D k)))|)
-
-/-- Soundness bridge: casting `evalDualBoundQ` from `ℚ` to `ℝ` and directly invoking
-    `thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality` (Theorem 3) proves that for every
-    primal feasible `x : Fin n -> ℝ`, `(evalDualBoundQ ... : ℝ) <= sum_i (c i : ℝ) * x i`. -/
 -- [helper]
-private theorem evalDualBoundQ_sound {n m B : ℕ} (dim : Fin B → ℕ)
-    (c : Fin n → ℚ) (A : Fin m → Fin n → ℚ) (b : Fin m → ℚ)
-    (F0 : ∀ k : Fin B, Fin (dim k) → Fin (dim k) → ℚ)
-    (Fi : ∀ k : Fin B, Fin n → Fin (dim k) → Fin (dim k) → ℚ)
-    (x : Fin n → ℝ) (nu : Fin m → ℚ)
-    (L : ∀ k : Fin B, Fin (dim k) → Fin (dim k) → ℚ)
-    (D : ∀ k : Fin B, Fin (dim k) → ℚ)
-    (hbox : ∀ i, |x i| ≤ 1)
-    (heq : ∀ r, ∑ i : Fin n, (A r i : ℝ) * x i = (b r : ℝ))
-    (hpsd : ∀ k : Fin B, IsPsd (fun p q => (F0 k p q : ℝ) + ∑ i : Fin n, x i * (Fi k i p q : ℝ)))
-    (hD : ∀ k : Fin B, ∀ p : Fin (dim k), (0 : ℚ) ≤ D k p) :
-    ((evalDualBoundQ dim c A b F0 Fi nu L D : ℚ) : ℝ) ≤ ∑ i : Fin n, (c i : ℝ) * x i := by
-  have hDr : ∀ k : Fin B, ∀ p : Fin (dim k), (0 : ℝ) ≤ (D k p : ℝ) := by
-    intro k p
-    exact_mod_cast hD k p
-  have h3 := thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality.2
-    n m B dim
-    (fun i => (c i : ℝ))
-    (fun r i => (A r i : ℝ))
-    (fun r => (b r : ℝ))
-    (fun k p q => (F0 k p q : ℝ))
-    (fun k i p q => (Fi k i p q : ℝ))
-    x
-    (fun r => (nu r : ℝ))
-    (fun k p q => (L k p q : ℝ))
-    (fun k p => (D k p : ℝ))
-    hbox heq hpsd hDr
-  have hcast :
-      ((evalDualBoundQ dim c A b F0 Fi nu L D : ℚ) : ℝ) =
-        (∑ r : Fin m, (b r : ℝ) * (nu r : ℝ)) -
-        (∑ k : Fin B, frobInner (fun p q => (F0 k p q : ℝ))
-          (ldltMat (fun p q => (L k p q : ℝ)) (fun p => (D k p : ℝ)))) -
-        (∑ i : Fin n, |(c i : ℝ) - (∑ r : Fin m, (A r i : ℝ) * (nu r : ℝ)) -
-          (∑ k : Fin B, frobInner (fun p q => (Fi k i p q : ℝ))
-            (ldltMat (fun p q => (L k p q : ℝ)) (fun p => (D k p : ℝ))))|) := by
-    unfold evalDualBoundQ frobInnerQ ldltMatQ frobInner ldltMat
-    push_cast
-    rfl
-  rw [hcast]
-  exact h3
+private theorem sumFinZ_eq_sum : ∀ {n : ℕ} (f : Fin n → ℤ),
+    sumFinZ f = ∑ i : Fin n, f i
+  | 0, _ => by simp [sumFinZ]
+  | n + 1, f => by
+    simp [sumFinZ, Fin.sum_univ_castSucc, sumFinZ_eq_sum]
+
+/-- Pure-integer scaled `LDL^T` matrix reconstruction: if `L = lNum / 10^4` and `D = dNum / 10^5`,
+    then `ldltMat L D = ldltMatZ lNum dNum / 10^13`. -/
+def ldltMatZ {d : ℕ} (lNum : Fin d → Fin d → ℤ) (dNum : Fin d → ℤ) (i j : Fin d) : ℤ :=
+  sumFinZ (fun k => lNum i k * dNum k * lNum j k)
+
+/-- Pure-integer Frobenius inner product over `Fin d`. -/
+def frobInnerZ {d : ℕ} (A B : Fin d → Fin d → ℤ) : ℤ :=
+  sumFinZ (fun i => sumFinZ (fun j => A i j * B i j))
+
+-- [helper]
+private theorem ldltMatZ_cast {d : ℕ} (lNum : Fin d → Fin d → ℤ) (dNum : Fin d → ℤ) (i j : Fin d) :
+    ((ldltMatZ lNum dNum i j : ℤ) : ℝ) / (10000000000000 : ℝ) =
+      ldltMat (fun p q => (lNum p q : ℝ) / 10000) (fun p => (dNum p : ℝ) / 100000) i j := by
+  unfold ldltMatZ ldltMat
+  rw [sumFinZ_eq_sum]
+  push_cast
+  rw [div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  ring
+
+-- [helper]
+private theorem frobInnerZ_cast {d : ℕ} (AZ : Fin d → Fin d → ℤ) (lNum : Fin d → Fin d → ℤ)
+    (dNum : Fin d → ℤ) :
+    ((frobInnerZ AZ (ldltMatZ lNum dNum) : ℤ) : ℝ) / (80000000000000000000 : ℝ) =
+      frobInner (fun p q => (AZ p q : ℝ) / 8000000)
+        (ldltMat (fun p q => (lNum p q : ℝ) / 10000) (fun p => (dNum p : ℝ) / 100000)) := by
+  unfold frobInnerZ frobInner
+  simp_rw [sumFinZ_eq_sum]
+  push_cast
+  rw [div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [← ldltMatZ_cast lNum dNum p q]
+  ring
 
 /-- Exact `2x2` lower-triangular factor `L = [[1, 0], [l10, 1]]` and diagonal `D = [d0, d1]`. -/
 def dual2x2L (l10 : ℝ) (i j : Fin 2) : ℝ :=
@@ -562,9 +544,6 @@ private theorem concrete_ldlt_upper_cert (beta alpha uP tPlus tMinus : ℝ)
       | _, _ => tPlus + tMinus))
     (htm : tMinus ≤ 8) :
     uP ≤ (16 * alpha ^ 2 + 16) / (32 * alpha + 6 / beta) := by
-  -- Instantiate Theorem 3 directly with n = 3 scaled variables x = (uP, tPlus/8, tMinus/8),
-  -- 1 equality constraint (SD(P)), and 2 PSD blocks (2x2 Mandelstam Gram + 1x1 box 8 - tMinus >= 0)
-  -- or equivalently apply frob_ldlt_nonneg (part of Theorem 3) to L = dual2x2L (-1/(4*alpha)), D = [16*alpha^2, 0].
   let L := dual2x2L (-(1 / (4 * alpha)))
   let D := dual2x2D (16 * alpha ^ 2) 0
   have hD : ∀ k : Fin 2, 0 ≤ D k := by
@@ -600,23 +579,22 @@ private theorem concrete_ldlt_upper_cert (beta alpha uP tPlus tMinus : ℝ)
 
 /-! ### Exact 19-Variable Expanded `D_4` `SU(2)` SDP Definition for Direct Kernel Certification -/
 
-/-- The `5` exact Schwinger-Dyson equality rows `A x = b` for the `19`-variable expanded
-    `D_4` `SU(2)` SDP (`SD(P)`, `SD(P^2)`, `SD(w4_a)`, `SD(w4_b)`, `SD(w4_rhomb)`). -/
-def expD4EqA (beta : ℚ) (r : Fin 5) (i : Fin 19) : ℚ :=
-  let b8 := beta / 8
+/-- Integer-scaled (`* 16`) `5` exact Schwinger-Dyson equality rows `A x = b` for the `19`-variable
+    expanded `D_4` `SU(2)` SDP, parameterized by `beta2 = 2 * beta` (so `beta / 8 = beta2 / 16`). -/
+def expD4EqAZ (beta2 : ℤ) (r : Fin 5) (i : Fin 19) : ℤ :=
   match r.val, i.val with
-  | 0, 0 => 3 / 4 | 0, 1 => -3 * b8 | 0, 2 => -3 * b8 | 0, 3 => -b8
-  | 0, 5 => b8 | 0, 6 => 3 * b8 | 0, 7 => 3 * b8 | 0, 8 => b8
-  | 1, 0 => -b8 | 1, 5 => 1 | 1, 9 => b8 | 1, 11 => -7 * b8 | 1, 12 => 7 * b8
-  | 2, 1 => 3 / 4 | 2, 0 => -2 * b8 | 2, 13 => -6 * b8 | 2, 14 => 8 * b8
-  | 3, 2 => 3 / 4 | 3, 0 => -b8 | 3, 15 => -7 * b8 | 3, 16 => 8 * b8
-  | 4, 3 => 3 / 4 | 4, 0 => -b8 | 4, 17 => -7 * b8 | 4, 18 => 8 * b8
+  | 0, 0 => 12 | 0, 1 => -3 * beta2 | 0, 2 => -3 * beta2 | 0, 3 => -beta2
+  | 0, 5 => beta2 | 0, 6 => 3 * beta2 | 0, 7 => 3 * beta2 | 0, 8 => beta2
+  | 1, 0 => -beta2 | 1, 5 => 16 | 1, 9 => beta2 | 1, 11 => -7 * beta2 | 1, 12 => 7 * beta2
+  | 2, 1 => 12 | 2, 0 => -2 * beta2 | 2, 13 => -6 * beta2 | 2, 14 => 8 * beta2
+  | 3, 2 => 12 | 3, 0 => -beta2 | 3, 15 => -7 * beta2 | 3, 16 => 8 * beta2
+  | 4, 3 => 12 | 4, 0 => -beta2 | 4, 17 => -7 * beta2 | 4, 18 => 8 * beta2
   | _, _ => 0
 
-def expD4EqB (beta : ℚ) (r : Fin 5) : ℚ :=
+def expD4EqBZ (beta2 : ℤ) (r : Fin 5) : ℤ :=
   match r.val with
-  | 0 => beta / 8
-  | 1 => -1 / 2
+  | 0 => beta2
+  | 1 => -8
   | _ => 0
 
 /-- Block dimensions for the `6` active PSD blocks of the `19`-variable expanded `D_4` `SU(2)` SDP:
@@ -629,63 +607,66 @@ def expD4BlockDim (k : Fin 6) : ℕ :=
   | 2 => 1
   | _ => 4
 
-/-- Constant matrix `F_0` of each active PSD block (`k : Fin 6`). -/
-def expD4BlockF0 (cHb a0 a1 : ℚ) (k : Fin 6) (p q : Fin (expD4BlockDim k)) : ℚ :=
+/-- Integer-scaled (`* 8_000_000`) constant matrix `F_0` of each active PSD block (`k : Fin 6`),
+    where `cHbM = 10^6 * c_hb`, `a0M = 10^6 * a0`, `a1M = 10^6 * a1`. -/
+def expD4BlockF0Z (cHbM a0M a1M : ℤ) (k : Fin 6) (p q : Fin (expD4BlockDim k)) : ℤ :=
   match k.val, p.val, q.val with
-  | 0, 0, 0 => 1 | 0, 1, 1 => 1 / 2 | 0, 2, 2 => 1 / 2
-  | 1, 0, 0 => -cHb
-  | 2, 0, 0 => a0 + a1
-  | 3, 0, 0 => 1 | 3, 1, 1 => 1 | 3, 2, 2 => 1 / 8 | 3, 3, 3 => 1 / 8
-  | 4, 0, 0 => 1 | 4, 1, 1 => 1 | 4, 2, 2 => 1 / 8 | 4, 3, 3 => 1 / 8
-  | 5, 0, 0 => 1 | 5, 1, 1 => 1 | 5, 2, 2 => 1 / 8 | 5, 3, 3 => 1 / 8
+  | 0, 0, 0 => 8000000 | 0, 1, 1 => 4000000 | 0, 2, 2 => 4000000
+  | 1, 0, 0 => -8 * cHbM
+  | 2, 0, 0 => 8 * (a0M + a1M)
+  | 3, 0, 0 => 8000000 | 3, 1, 1 => 8000000 | 3, 2, 2 => 1000000 | 3, 3, 3 => 1000000
+  | 4, 0, 0 => 8000000 | 4, 1, 1 => 8000000 | 4, 2, 2 => 1000000 | 4, 3, 3 => 1000000
+  | 5, 0, 0 => 8000000 | 5, 1, 1 => 8000000 | 5, 2, 2 => 1000000 | 5, 3, 3 => 1000000
   | _, _, _ => 0
 
-/-- Variable coefficient matrices `F_i` of each active PSD block (`k : Fin 6`, `i : Fin 19`). -/
-def expD4BlockFi (cHb a1 : ℚ) (k : Fin 6) (i : Fin 19) (p q : Fin (expD4BlockDim k)) : ℚ :=
+/-- Integer-scaled (`* 8_000_000`) variable coefficient matrices `F_i` of each active PSD block. -/
+def expD4BlockFiZ (cHbM a1M : ℤ) (k : Fin 6) (i : Fin 19) (p q : Fin (expD4BlockDim k)) : ℤ :=
   let lo := min p.val q.val
   let hi := max p.val q.val
   match k.val, i.val, lo, hi with
   -- Block 0: m_rp_matrix_h0_r0 (5x5)
-  | 0, 0, 0, 1 => 1 | 0, 0, 0, 2 => 1 | 0, 0, 0, 3 => 1 | 0, 0, 0, 4 => 1
-  | 0, 1, 1, 2 => 1 / 2 | 0, 1, 1, 3 => 1 | 0, 1, 2, 4 => 1
-  | 0, 2, 1, 1 => 1 / 2 | 0, 2, 2, 2 => 1 / 2 | 0, 2, 1, 4 => 1
-  | 0, 2, 2, 3 => 1 | 0, 2, 3, 3 => 1 | 0, 2, 4, 4 => 1
-  | 0, 3, 1, 2 => 1 / 2 | 0, 3, 3, 4 => 1
+  | 0, 0, 0, 1 => 8000000 | 0, 0, 0, 2 => 8000000 | 0, 0, 0, 3 => 8000000 | 0, 0, 0, 4 => 8000000
+  | 0, 1, 1, 2 => 4000000 | 0, 1, 1, 3 => 8000000 | 0, 1, 2, 4 => 8000000
+  | 0, 2, 1, 1 => 4000000 | 0, 2, 2, 2 => 4000000 | 0, 2, 1, 4 => 8000000
+  | 0, 2, 2, 3 => 8000000 | 0, 2, 3, 3 => 8000000 | 0, 2, 4, 4 => 8000000
+  | 0, 3, 1, 2 => 4000000 | 0, 3, 3, 4 => 8000000
   -- Block 1: hb_lower_secant (1x1): u_P - cHb * (1 + 3 w4_a + 3 w4_b + w4_rhomb) >= 0
-  | 1, 0, 0, 0 => 1 | 1, 1, 0, 0 => -3 * cHb | 1, 2, 0, 0 => -3 * cHb | 1, 3, 0, 0 => -cHb
+  | 1, 0, 0, 0 => 8000000 | 1, 1, 0, 0 => -24 * cHbM | 1, 2, 0, 0 => -24 * cHbM | 1, 3, 0, 0 => -8 * cHbM
   -- Block 2: hb_upper_tan_4 (1x1): (a0 + a1) + a1 * (3 w4_a + 3 w4_b + w4_rhomb) - u_P >= 0
-  | 2, 0, 0, 0 => -1 | 2, 1, 0, 0 => 3 * a1 | 2, 2, 0, 0 => 3 * a1 | 2, 3, 0, 0 => a1
+  | 2, 0, 0, 0 => -8000000 | 2, 1, 0, 0 => 24 * a1M | 2, 2, 0, 0 => 24 * a1M | 2, 3, 0, 0 => 8 * a1M
   -- Block 3: gram_l4_sd_1 (4x4, w4_a, tri_mult = 2, l5 = 13, l7 = 14)
-  | 3, 1, 0, 1 => 1 | 3, 0, 0, 2 => 1 | 3, 0, 0, 3 => 1
-  | 3, 0, 1, 2 => 2 / 8 | 3, 13, 1, 2 => 6 / 8 | 3, 14, 1, 3 => 1
-  | 3, 1, 2, 2 => 3 / 8 | 3, 1, 3, 3 => 3 / 8
-  | 3, 2, 2, 2 => 3 / 8 | 3, 2, 3, 3 => 3 / 8
-  | 3, 3, 2, 2 => 1 / 8 | 3, 3, 3, 3 => 1 / 8
-  | 3, 5, 2, 3 => 1 / 8 | 3, 6, 2, 3 => 3 / 8 | 3, 7, 2, 3 => 3 / 8 | 3, 8, 2, 3 => 1 / 8
+  | 3, 1, 0, 1 => 8000000 | 3, 0, 0, 2 => 8000000 | 3, 0, 0, 3 => 8000000
+  | 3, 0, 1, 2 => 2000000 | 3, 13, 1, 2 => 6000000 | 3, 14, 1, 3 => 8000000
+  | 3, 1, 2, 2 => 3000000 | 3, 1, 3, 3 => 3000000
+  | 3, 2, 2, 2 => 3000000 | 3, 2, 3, 3 => 3000000
+  | 3, 3, 2, 2 => 1000000 | 3, 3, 3, 3 => 1000000
+  | 3, 5, 2, 3 => 1000000 | 3, 6, 2, 3 => 3000000 | 3, 7, 2, 3 => 3000000 | 3, 8, 2, 3 => 1000000
   -- Block 4: gram_l4_sd_2 (4x4, w4_b, tri_mult = 1, l5 = 15, l7 = 16)
-  | 4, 2, 0, 1 => 1 | 4, 0, 0, 2 => 1 | 4, 0, 0, 3 => 1
-  | 4, 0, 1, 2 => 1 / 8 | 4, 15, 1, 2 => 7 / 8 | 4, 16, 1, 3 => 1
-  | 4, 1, 2, 2 => 3 / 8 | 4, 1, 3, 3 => 3 / 8
-  | 4, 2, 2, 2 => 3 / 8 | 4, 2, 3, 3 => 3 / 8
-  | 4, 3, 2, 2 => 1 / 8 | 4, 3, 3, 3 => 1 / 8
-  | 4, 5, 2, 3 => 1 / 8 | 4, 6, 2, 3 => 3 / 8 | 4, 7, 2, 3 => 3 / 8 | 4, 8, 2, 3 => 1 / 8
+  | 4, 2, 0, 1 => 8000000 | 4, 0, 0, 2 => 8000000 | 4, 0, 0, 3 => 8000000
+  | 4, 0, 1, 2 => 1000000 | 4, 15, 1, 2 => 7000000 | 4, 16, 1, 3 => 8000000
+  | 4, 1, 2, 2 => 3000000 | 4, 1, 3, 3 => 3000000
+  | 4, 2, 2, 2 => 3000000 | 4, 2, 3, 3 => 3000000
+  | 4, 3, 2, 2 => 1000000 | 4, 3, 3, 3 => 1000000
+  | 4, 5, 2, 3 => 1000000 | 4, 6, 2, 3 => 3000000 | 4, 7, 2, 3 => 3000000 | 4, 8, 2, 3 => 1000000
   -- Block 5: gram_l4_sd_3 (4x4, w4_rhomb, tri_mult = 1, l5 = 17, l7 = 18)
-  | 5, 3, 0, 1 => 1 | 5, 0, 0, 2 => 1 | 5, 0, 0, 3 => 1
-  | 5, 0, 1, 2 => 1 / 8 | 5, 17, 1, 2 => 7 / 8 | 5, 18, 1, 3 => 1
-  | 5, 1, 2, 2 => 3 / 8 | 5, 1, 3, 3 => 3 / 8
-  | 5, 2, 2, 2 => 3 / 8 | 5, 2, 3, 3 => 3 / 8
-  | 5, 3, 2, 2 => 1 / 8 | 5, 3, 3, 3 => 1 / 8
-  | 5, 5, 2, 3 => 1 / 8 | 5, 6, 2, 3 => 3 / 8 | 5, 7, 2, 3 => 3 / 8 | 5, 8, 2, 3 => 1 / 8
+  | 5, 3, 0, 1 => 8000000 | 5, 0, 0, 2 => 8000000 | 5, 0, 0, 3 => 8000000
+  | 5, 0, 1, 2 => 1000000 | 5, 17, 1, 2 => 7000000 | 5, 18, 1, 3 => 8000000
+  | 5, 1, 2, 2 => 3000000 | 5, 1, 3, 3 => 3000000
+  | 5, 2, 2, 2 => 3000000 | 5, 2, 3, 3 => 3000000
+  | 5, 3, 2, 2 => 1000000 | 5, 3, 3, 3 => 1000000
+  | 5, 5, 2, 3 => 1000000 | 5, 6, 2, 3 => 3000000 | 5, 7, 2, 3 => 3000000 | 5, 8, 2, 3 => 1000000
   | _, _, _, _ => 0
 
 /-- Primal feasibility of a `19`-variable `D_4` `SU(2)` Wilson-loop expectation vector `x`
-    under the `5` Schwinger-Dyson equalities and the `6` active PSD blocks (reflection positivity,
-    heat-bath conditional-expectation bounds, and `L = 4` closed-loop Gram matrices). -/
-def IsExpandedD4Su2Feasible (beta cHb a0 a1 : ℚ) (x : Fin 19 → ℝ) : Prop :=
+    under the `5` Schwinger-Dyson equalities (`beta = beta2 / 2`) and the `6` active PSD blocks
+    (reflection positivity, heat-bath conditional-expectation bounds, and `L = 4` closed-loop
+    Gram matrices with `c_hb = cHbM / 10^6`, `a0 = a0M / 10^6`, `a1 = a1M / 10^6`). -/
+def IsExpandedD4Su2Feasible (beta2 cHbM a0M a1M : ℤ) (x : Fin 19 → ℝ) : Prop :=
   (∀ i : Fin 19, |x i| ≤ 1) ∧
-  (∀ r : Fin 5, ∑ i : Fin 19, (expD4EqA beta r i : ℝ) * x i = (expD4EqB beta r : ℝ)) ∧
+  (∀ r : Fin 5, ∑ i : Fin 19, ((expD4EqAZ beta2 r i : ℝ) / 16) * x i = (expD4EqBZ beta2 r : ℝ) / 16) ∧
   (∀ k : Fin 6, IsPsd (fun p q =>
-    (expD4BlockF0 cHb a0 a1 k p q : ℝ) + ∑ i : Fin 19, x i * (expD4BlockFi cHb a1 k i p q : ℝ)))
+    ((expD4BlockF0Z cHbM a0M a1M k p q : ℝ) / 8000000) +
+      ∑ i : Fin 19, x i * ((expD4BlockFiZ cHbM a1M k i p q : ℝ) / 8000000)))
 
 /-- Compact integer-scaled `LDL^T` dual witness for the `6` active blocks (`nu` scaled by `10^5`,
     `L` scaled by `10^4`, `D` scaled by `10^5`). -/
@@ -694,11 +675,138 @@ structure SparseDualWitness where
   dNum : ∀ k : Fin 6, Fin (expD4BlockDim k) → ℤ
   lNum : ∀ k : Fin 6, Fin (expD4BlockDim k) → Fin (expD4BlockDim k) → ℤ
 
-def witnessNuQ (w : SparseDualWitness) (r : Fin 5) : ℚ := (w.nuNum r : ℚ) / 100000
-def witnessDQ (w : SparseDualWitness) (k : Fin 6) (p : Fin (expD4BlockDim k)) : ℚ :=
-  (w.dNum k p : ℚ) / 100000
-def witnessLQ (w : SparseDualWitness) (k : Fin 6) (p q : Fin (expD4BlockDim k)) : ℚ :=
-  (w.lNum k p q : ℚ) / 10000
+/-- Integer objective `c(i) = sgn` at `i = 0`, else `0` (`sgn = 1` for lower bound, `-1` for upper). -/
+def objU0Z (sgn : ℤ) (i : Fin 19) : ℤ := if i.val = 0 then sgn else 0
+
+/-- Exact integer-scaled (`* 16 * 10^19`) weak-SDP dual lower bound over `ℤ` with zero rational
+    divisions, exact `|x_i| <= 1` box-residual absorption, and precomputed `Y_k = L_k D_k L_k^T`. -/
+def evalDualBoundScaledZ (beta2 cHbM a0M a1M sgn : ℤ) (w : SparseDualWitness) : ℤ :=
+  let yBlock : ∀ k : Fin 6, Fin (expD4BlockDim k) → Fin (expD4BlockDim k) → ℤ :=
+    fun k => ldltMatZ (w.lNum k) (w.dNum k)
+  let eqTerm : ℤ :=
+    100000000000000 * sumFinZ (fun r : Fin 5 => expD4EqBZ beta2 r * w.nuNum r)
+  let f0Term : ℤ :=
+    2 * sumFinZ (fun k : Fin 6 => frobInnerZ (expD4BlockF0Z cHbM a0M a1M k) (yBlock k))
+  let resTerm : ℤ :=
+    sumFinZ (fun i : Fin 19 =>
+      |160000000000000000000 * objU0Z sgn i -
+        100000000000000 * sumFinZ (fun r : Fin 5 => expD4EqAZ beta2 r i * w.nuNum r) -
+        2 * sumFinZ (fun k : Fin 6 => frobInnerZ (expD4BlockFiZ cHbM a1M k i) (yBlock k))|)
+  eqTerm - f0Term - resTerm
+
+/-- Soundness bridge: dividing `evalDualBoundScaledZ` by `16 * 10^19` equals the exact real weak
+    dual objective of Theorem 3 (`thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality`), proving
+    `(evalDualBoundScaledZ ... : ℝ) / (16 * 10^19) <= sgn * x 0` for every primal feasible `x`. -/
+-- [helper]
+private theorem evalDualBoundScaledZ_sound (beta2 cHbM a0M a1M sgn : ℤ) (w : SparseDualWitness)
+    {x : Fin 19 → ℝ} (hx : IsExpandedD4Su2Feasible beta2 cHbM a0M a1M x)
+    (hD : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ w.dNum k p) :
+    ((evalDualBoundScaledZ beta2 cHbM a0M a1M sgn w : ℤ) : ℝ) / (160000000000000000000 : ℝ) ≤
+      (sgn : ℝ) * x 0 := by
+  let cR : Fin 19 → ℝ := fun i => (objU0Z sgn i : ℝ)
+  let AR : Fin 5 → Fin 19 → ℝ := fun r i => (expD4EqAZ beta2 r i : ℝ) / 16
+  let bR : Fin 5 → ℝ := fun r => (expD4EqBZ beta2 r : ℝ) / 16
+  let F0R : ∀ k : Fin 6, Fin (expD4BlockDim k) → Fin (expD4BlockDim k) → ℝ :=
+    fun k p q => (expD4BlockF0Z cHbM a0M a1M k p q : ℝ) / 8000000
+  let FiR : ∀ k : Fin 6, Fin 19 → Fin (expD4BlockDim k) → Fin (expD4BlockDim k) → ℝ :=
+    fun k i p q => (expD4BlockFiZ cHbM a1M k i p q : ℝ) / 8000000
+  let nuR : Fin 5 → ℝ := fun r => (w.nuNum r : ℝ) / 100000
+  let LR : ∀ k : Fin 6, Fin (expD4BlockDim k) → Fin (expD4BlockDim k) → ℝ :=
+    fun k p q => (w.lNum k p q : ℝ) / 10000
+  let DR : ∀ k : Fin 6, Fin (expD4BlockDim k) → ℝ :=
+    fun k p => (w.dNum k p : ℝ) / 100000
+  have hDR : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℝ) ≤ DR k p := by
+    intro k p
+    have hp : (0 : ℝ) ≤ (w.dNum k p : ℝ) := by exact_mod_cast hD k p
+    dsimp [DR]
+    linarith
+  have h3 := thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality.2
+    19 5 6 expD4BlockDim cR AR bR F0R FiR x nuR LR DR hx.1 hx.2.1 hx.2.2 hDR
+  have hobj : (∑ i : Fin 19, cR i * x i) = (sgn : ℝ) * x 0 := by
+    have hsingle : ∀ i : Fin 19, cR i * x i = if i = 0 then (sgn : ℝ) * x 0 else 0 := by
+      intro i
+      by_cases hi : i = 0
+      · subst hi; simp [cR, objU0Z]
+      · simp [cR, objU0Z, hi]
+    simp_rw [hsingle]
+    simp
+  rw [hobj] at h3
+  have hS_pos : (0 : ℝ) < (160000000000000000000 : ℝ) := by norm_num
+  have hEqCast :
+      ((100000000000000 : ℝ) * ((sumFinZ (fun r : Fin 5 => expD4EqBZ beta2 r * w.nuNum r) : ℤ) : ℝ)) /
+        (160000000000000000000 : ℝ) = ∑ r : Fin 5, bR r * nuR r := by
+    rw [sumFinZ_eq_sum]
+    push_cast
+    rw [div_eq_mul_inv, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    dsimp [bR, nuR]
+    ring
+  have hF0Cast :
+      ((2 : ℝ) * ((sumFinZ (fun k : Fin 6 =>
+          frobInnerZ (expD4BlockF0Z cHbM a0M a1M k) (ldltMatZ (w.lNum k) (w.dNum k))) : ℤ) : ℝ)) /
+        (160000000000000000000 : ℝ) =
+      ∑ k : Fin 6, frobInner (F0R k) (ldltMat (LR k) (DR k)) := by
+    rw [sumFinZ_eq_sum]
+    push_cast
+    rw [div_eq_mul_inv, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hfk := frobInnerZ_cast (expD4BlockF0Z cHbM a0M a1M k) (w.lNum k) (w.dNum k)
+    dsimp [F0R, LR, DR]
+    rw [← hfk]
+    ring
+  have hResCast :
+      ((sumFinZ (fun i : Fin 19 =>
+          |160000000000000000000 * objU0Z sgn i -
+            100000000000000 * sumFinZ (fun r : Fin 5 => expD4EqAZ beta2 r i * w.nuNum r) -
+            2 * sumFinZ (fun k : Fin 6 =>
+              frobInnerZ (expD4BlockFiZ cHbM a1M k i) (ldltMatZ (w.lNum k) (w.dNum k)))|) : ℤ) : ℝ) /
+        (160000000000000000000 : ℝ) =
+      ∑ i : Fin 19, |cR i - (∑ r : Fin 5, AR r i * nuR r) -
+        (∑ k : Fin 6, frobInner (FiR k i) (ldltMat (LR k) (DR k)))| := by
+    rw [sumFinZ_eq_sum]
+    push_cast
+    rw [div_eq_mul_inv, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← div_eq_mul_inv, ← abs_of_pos hS_pos, ← abs_div]
+    congr 1
+    rw [sub_div, sub_div]
+    have hc : ((160000000000000000000 : ℝ) * (objU0Z sgn i : ℝ)) / (160000000000000000000 : ℝ) = cR i := by
+      dsimp [cR]
+      ring
+    have hA :
+        ((100000000000000 : ℝ) * ((sumFinZ (fun r : Fin 5 => expD4EqAZ beta2 r i * w.nuNum r) : ℤ) : ℝ)) /
+          (160000000000000000000 : ℝ) = ∑ r : Fin 5, AR r i * nuR r := by
+      rw [sumFinZ_eq_sum]
+      push_cast
+      rw [div_eq_mul_inv, Finset.mul_sum, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun r _ => ?_
+      dsimp [AR, nuR]
+      ring
+    have hFi :
+        ((2 : ℝ) * ((sumFinZ (fun k : Fin 6 =>
+            frobInnerZ (expD4BlockFiZ cHbM a1M k i) (ldltMatZ (w.lNum k) (w.dNum k))) : ℤ) : ℝ)) /
+          (160000000000000000000 : ℝ) =
+        ∑ k : Fin 6, frobInner (FiR k i) (ldltMat (LR k) (DR k)) := by
+      rw [sumFinZ_eq_sum]
+      push_cast
+      rw [div_eq_mul_inv, Finset.mul_sum, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      have hfk := frobInnerZ_cast (expD4BlockFiZ cHbM a1M k i) (w.lNum k) (w.dNum k)
+      dsimp [FiR, LR, DR]
+      rw [← hfk]
+      ring
+    rw [abs_of_pos hS_pos, hc, hA, hFi]
+  have hcast :
+      ((evalDualBoundScaledZ beta2 cHbM a0M a1M sgn w : ℤ) : ℝ) / (160000000000000000000 : ℝ) =
+        (∑ r : Fin 5, bR r * nuR r) -
+        (∑ k : Fin 6, frobInner (F0R k) (ldltMat (LR k) (DR k))) -
+        (∑ i : Fin 19, |cR i - (∑ r : Fin 5, AR r i * nuR r) -
+          (∑ k : Fin 6, frobInner (FiR k i) (ldltMat (LR k) (DR k)))|) := by
+    unfold evalDualBoundScaledZ
+    push_cast
+    rw [sub_div, sub_div, hEqCast, hF0Cast, hResCast]
+  rw [hcast]
+  exact h3
 
 /-- Helper building a `Fin 5 → ℤ` from 5 integers. -/
 def vec5 (a0 a1 a2 a3 a4 : ℤ) (i : Fin 5) : ℤ :=
@@ -757,9 +865,6 @@ def mkSparseWitness
 /-- Zero `4`-vector and zero `4x4` identity for inactive blocks. -/
 def zero4 : Fin 4 → ℤ := fun _ => 0
 def id4L : Fin 4 → Fin 4 → ℤ := mat4L 0 0 0 0 0 0
-
-/-- Objective `c(i) = +1` (lower bound on `x 0 = u_P`) or `-1` (upper bound on `x 0 = u_P`). -/
-def objU0 (sgn : ℚ) (i : Fin 19) : ℚ := if i.val = 0 then sgn else 0
 
 /-- Concrete sparse active-block rational `LDL^T` dual witnesses synced verbatim to
     `results-full.json` (`lean_kernel_sparse_certificates`) at `beta = 1/2, 1, 2`. -/
@@ -820,21 +925,22 @@ def witHiTwo : SparseDualWitness :=
     (vec4 8420 1 1 1) (mat4L (-11028) 5766 (-2884) (-5766) 2864 (-1294))
     (vec4 1278 1 1 1) (mat4L (-11027) 5766 (-2878) (-5766) 2866 (-1298))
 
-/-- Exact outward-rounded rational heat-bath constants `(c_hb, a0_4, a1_4)` at `beta = 1/2, 1, 2`. -/
-def cHbHalf : ℚ := 82253 / 1000000
-def a0Half : ℚ := 182149 / 1000000
-def a1Half : ℚ := 59490 / 1000000
+/-- Exact outward-rounded integer-scaled (`* 10^6`) heat-bath constants `(c_hb, a0_4, a1_4)`
+    at `beta = 1/2, 1, 2`. -/
+def cHbHalfM : ℤ := 82253
+def a0HalfM : ℤ := 182149
+def a1HalfM : ℤ := 59490
 
-def cHbOne : ℚ := 102404 / 1000000
-def a0One : ℚ := 323180 / 1000000
-def a1One : ℚ := 62012 / 1000000
+def cHbOneM : ℤ := 102404
+def a0OneM : ℤ := 323180
+def a1OneM : ℤ := 62012
 
-def cHbTwo : ℚ := 113474 / 1000000
-def a0Two : ℚ := 408655 / 1000000
-def a1Two : ℚ := 62398 / 1000000
+def cHbTwoM : ℤ := 113474
+def a0TwoM : ℤ := 408655
+def a1TwoM : ℤ := 62398
 
-/-- Exact rational lower/upper dual bounds produced directly by `evalDualBoundQ` inside the Lean
-    kernel on the `6` explicit witnesses (`witLo*`, `witHi*`). -/
+/-- Exact rational lower/upper dual bounds produced directly by `evalDualBoundScaledZ` inside the
+    Lean kernel on the `6` explicit witnesses (`witLo*`, `witHi*`). -/
 def kernelLoHalf : ℚ := 840537388401 / 20000000000000
 def kernelHiHalf : ℚ := 10123360144069 / 20000000000000
 def kernelLoOne : ℚ := 89568385599 / 2000000000000
@@ -842,107 +948,84 @@ def kernelHiOne : ℚ := 29555916904363 / 40000000000000
 def kernelLoTwo : ℚ := 822329460527 / 20000000000000
 def kernelHiTwo : ℚ := 17345892417323 / 20000000000000
 
-/-- Helper: verify a lower bound `target <= x 0` directly from `evalDualBoundQ_sound` (Theorem 3). -/
+/-- Helper: verify a lower bound `targetNum / targetDen <= x 0` directly from `evalDualBoundScaledZ_sound`
+    (Theorem 3) given an integer inequality at scale `16 * 10^19`. -/
 -- [helper]
-private theorem apply_sparse_lower (beta cHb a0 a1 target : ℚ) (w : SparseDualWitness)
-    (hD : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ w k p)
-    (hval : target ≤ evalDualBoundQ expD4BlockDim (objU0 1) (expD4EqA beta) (expD4EqB beta)
-      (expD4BlockF0 cHb a0 a1) (expD4BlockFi cHb a1) (witnessNuQ w) (witnessLQ w) (witnessDQ w))
-    {x : Fin 19 → ℝ} (hx : IsExpandedD4Su2Feasible beta cHb a0 a1 x) :
-    (target : ℝ) ≤ x 0 := by
-  have h1 := evalDualBoundQ_sound expD4BlockDim (objU0 1) (expD4EqA beta) (expD4EqB beta)
-    (expD4BlockF0 cHb a0 a1) (expD4BlockFi cHb a1) x (witnessNuQ w) (witnessLQ w) (witnessDQ w)
-    hx.1 hx.2.1 hx.2.2 hD
-  have hobj : (∑ i : Fin 19, (objU0 1 i : ℝ) * x i) = x 0 := by
-    have hsingle : ∀ i : Fin 19, (objU0 1 i : ℝ) * x i = if i = 0 then x 0 else 0 := by
-      intro i
-      by_cases hi : i = 0
-      · subst hi; simp [objU0]
-      · have hval0 : i.val ≠ 0 := fun h => hi (Fin.ext h)
-        simp [objU0, hval0, hi]
-    simp_rw [hsingle]
-    simp
-  rw [hobj] at h1
-  have hle : (target : ℝ) ≤
-      ((evalDualBoundQ expD4BlockDim (objU0 1) (expD4EqA beta) (expD4EqB beta)
-        (expD4BlockF0 cHb a0 a1) (expD4BlockFi cHb a1) (witnessNuQ w) (witnessLQ w) (witnessDQ w) : ℚ) : ℝ) := by
+private theorem apply_sparse_lower (beta2 cHbM a0M a1M targetScaled : ℤ) (targetQ : ℚ)
+    (w : SparseDualWitness)
+    (hD : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ w.dNum k p)
+    (hval : targetScaled ≤ evalDualBoundScaledZ beta2 cHbM a0M a1M 1 w)
+    (htarget : (targetQ : ℝ) = (targetScaled : ℝ) / (160000000000000000000 : ℝ))
+    {x : Fin 19 → ℝ} (hx : IsExpandedD4Su2Feasible beta2 cHbM a0M a1M x) :
+    (targetQ : ℝ) ≤ x 0 := by
+  have h1 := evalDualBoundScaledZ_sound beta2 cHbM a0M a1M 1 w hx hD
+  have h2 : (targetScaled : ℝ) ≤ (evalDualBoundScaledZ beta2 cHbM a0M a1M 1 w : ℝ) := by
     exact_mod_cast hval
+  have hS_pos : (0 : ℝ) < (160000000000000000000 : ℝ) := by norm_num
+  have hdiv : (targetScaled : ℝ) / (160000000000000000000 : ℝ) ≤
+      ((evalDualBoundScaledZ beta2 cHbM a0M a1M 1 w : ℤ) : ℝ) / (160000000000000000000 : ℝ) :=
+    div_le_div_of_nonneg_right h2 (le_of_lt hS_pos)
+  rw [htarget]
+  have hone : ((1 : ℤ) : ℝ) * x 0 = x 0 := by norm_num
   linarith
 
-/-- Helper: verify an upper bound `x 0 <= target` directly from `evalDualBoundQ_sound` (Theorem 3). -/
+/-- Helper: verify an upper bound `x 0 <= targetQ` directly from `evalDualBoundScaledZ_sound`
+    (Theorem 3) given an integer inequality at scale `16 * 10^19`. -/
 -- [helper]
-private theorem apply_sparse_upper (beta cHb a0 a1 target : ℚ) (w : SparseDualWitness)
-    (hD : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ w k p)
-    (hval : -target ≤ evalDualBoundQ expD4BlockDim (objU0 (-1)) (expD4EqA beta) (expD4EqB beta)
-      (expD4BlockF0 cHb a0 a1) (expD4BlockFi cHb a1) (witnessNuQ w) (witnessLQ w) (witnessDQ w))
-    {x : Fin 19 → ℝ} (hx : IsExpandedD4Su2Feasible beta cHb a0 a1 x) :
-    x 0 ≤ (target : ℝ) := by
-  have h1 := evalDualBoundQ_sound expD4BlockDim (objU0 (-1)) (expD4EqA beta) (expD4EqB beta)
-    (expD4BlockF0 cHb a0 a1) (expD4BlockFi cHb a1) x (witnessNuQ w) (witnessLQ w) (witnessDQ w)
-    hx.1 hx.2.1 hx.2.2 hD
-  have hobj : (∑ i : Fin 19, (objU0 (-1) i : ℝ) * x i) = -x 0 := by
-    have hsingle : ∀ i : Fin 19, (objU0 (-1) i : ℝ) * x i = if i = 0 then -x 0 else 0 := by
-      intro i
-      by_cases hi : i = 0
-      · subst hi; simp [objU0]
-      · have hval0 : i.val ≠ 0 := fun h => hi (Fin.ext h)
-        simp [objU0, hval0, hi]
-    simp_rw [hsingle]
-    simp
-  rw [hobj] at h1
-  have hle : ((-target : ℚ) : ℝ) ≤
-      ((evalDualBoundQ expD4BlockDim (objU0 (-1)) (expD4EqA beta) (expD4EqB beta)
-        (expD4BlockF0 cHb a0 a1) (expD4BlockFi cHb a1) (witnessNuQ w) (witnessLQ w) (witnessDQ w) : ℚ) : ℝ) := by
+private theorem apply_sparse_upper (beta2 cHbM a0M a1M targetScaled : ℤ) (targetQ : ℚ)
+    (w : SparseDualWitness)
+    (hD : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ w.dNum k p)
+    (hval : -targetScaled ≤ evalDualBoundScaledZ beta2 cHbM a0M a1M (-1) w)
+    (htarget : (targetQ : ℝ) = (targetScaled : ℝ) / (160000000000000000000 : ℝ))
+    {x : Fin 19 → ℝ} (hx : IsExpandedD4Su2Feasible beta2 cHbM a0M a1M x) :
+    x 0 ≤ (targetQ : ℝ) := by
+  have h1 := evalDualBoundScaledZ_sound beta2 cHbM a0M a1M (-1) w hx hD
+  have h2 : ((-targetScaled : ℤ) : ℝ) ≤ (evalDualBoundScaledZ beta2 cHbM a0M a1M (-1) w : ℝ) := by
     exact_mod_cast hval
-  have hneg : ((-target : ℚ) : ℝ) = -(target : ℝ) := by push_cast; ring
-  rw [hneg] at hle
+  have hS_pos : (0 : ℝ) < (160000000000000000000 : ℝ) := by norm_num
+  have hdiv : ((-targetScaled : ℤ) : ℝ) / (160000000000000000000 : ℝ) ≤
+      ((evalDualBoundScaledZ beta2 cHbM a0M a1M (-1) w : ℤ) : ℝ) / (160000000000000000000 : ℝ) :=
+    div_le_div_of_nonneg_right h2 (le_of_lt hS_pos)
+  have hneg_t : ((-targetScaled : ℤ) : ℝ) / (160000000000000000000 : ℝ) = -(targetQ : ℝ) := by
+    rw [htarget]
+    push_cast
+    ring
+  have hneg_x : ((-1 : ℤ) : ℝ) * x 0 = -x 0 := by norm_num
   linarith
 
--- Pure kernel `decide` verifications of `D_k >= 0` and exact rational dual bounds for all 6 witnesses
+-- Pure kernel `decide` verifications of `D_k >= 0` and exact scaled integer dual bounds for all 6 witnesses
 -- [helper]
-private theorem check_witLoHalf_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ witLoHalf k p := by decide
+private theorem check_witLoHalf_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ witLoHalf.dNum k p := by decide
 -- [helper]
 private theorem check_witLoHalf_val :
-    kernelLoHalf ≤ evalDualBoundQ expD4BlockDim (objU0 1) (expD4EqA (1/2)) (expD4EqB (1/2))
-      (expD4BlockF0 cHbHalf a0Half a1Half) (expD4BlockFi cHbHalf a1Half)
-      (witnessNuQ witLoHalf) (witnessLQ witLoHalf) (witnessDQ witLoHalf) := by decide
+    840537388401 * 8000000 ≤ evalDualBoundScaledZ 1 cHbHalfM a0HalfM a1HalfM 1 witLoHalf := by decide
 -- [helper]
-private theorem check_witHiHalf_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ witHiHalf k p := by decide
+private theorem check_witHiHalf_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ witHiHalf.dNum k p := by decide
 -- [helper]
 private theorem check_witHiHalf_val :
-    -kernelHiHalf ≤ evalDualBoundQ expD4BlockDim (objU0 (-1)) (expD4EqA (1/2)) (expD4EqB (1/2))
-      (expD4BlockF0 cHbHalf a0Half a1Half) (expD4BlockFi cHbHalf a1Half)
-      (witnessNuQ witHiHalf) (witnessLQ witHiHalf) (witnessDQ witHiHalf) := by decide
+    -(10123360144069 * 8000000) ≤ evalDualBoundScaledZ 1 cHbHalfM a0HalfM a1HalfM (-1) witHiHalf := by decide
 
 -- [helper]
-private theorem check_witLoOne_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ witLoOne k p := by decide
+private theorem check_witLoOne_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ witLoOne.dNum k p := by decide
 -- [helper]
 private theorem check_witLoOne_val :
-    kernelLoOne ≤ evalDualBoundQ expD4BlockDim (objU0 1) (expD4EqA 1) (expD4EqB 1)
-      (expD4BlockF0 cHbOne a0One a1One) (expD4BlockFi cHbOne a1One)
-      (witnessNuQ witLoOne) (witnessLQ witLoOne) (witnessDQ witLoOne) := by decide
+    89568385599 * 80000000 ≤ evalDualBoundScaledZ 2 cHbOneM a0OneM a1OneM 1 witLoOne := by decide
 -- [helper]
-private theorem check_witHiOne_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ witHiOne k p := by decide
+private theorem check_witHiOne_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ witHiOne.dNum k p := by decide
 -- [helper]
 private theorem check_witHiOne_val :
-    -kernelHiOne ≤ evalDualBoundQ expD4BlockDim (objU0 (-1)) (expD4EqA 1) (expD4EqB 1)
-      (expD4BlockF0 cHbOne a0One a1One) (expD4BlockFi cHbOne a1One)
-      (witnessNuQ witHiOne) (witnessLQ witHiOne) (witnessDQ witHiOne) := by decide
+    -(29555916904363 * 4000000) ≤ evalDualBoundScaledZ 2 cHbOneM a0OneM a1OneM (-1) witHiOne := by decide
 
 -- [helper]
-private theorem check_witLoTwo_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ witLoTwo k p := by decide
+private theorem check_witLoTwo_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ witLoTwo.dNum k p := by decide
 -- [helper]
 private theorem check_witLoTwo_val :
-    kernelLoTwo ≤ evalDualBoundQ expD4BlockDim (objU0 1) (expD4EqA 2) (expD4EqB 2)
-      (expD4BlockF0 cHbTwo a0Two a1Two) (expD4BlockFi cHbTwo a1Two)
-      (witnessNuQ witLoTwo) (witnessLQ witLoTwo) (witnessDQ witLoTwo) := by decide
+    822329460527 * 8000000 ≤ evalDualBoundScaledZ 4 cHbTwoM a0TwoM a1TwoM 1 witLoTwo := by decide
 -- [helper]
-private theorem check_witHiTwo_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℚ) ≤ witnessDQ witHiTwo k p := by decide
+private theorem check_witHiTwo_D : ∀ k : Fin 6, ∀ p : Fin (expD4BlockDim k), (0 : ℤ) ≤ witHiTwo.dNum k p := by decide
 -- [helper]
 private theorem check_witHiTwo_val :
-    -kernelHiTwo ≤ evalDualBoundQ expD4BlockDim (objU0 (-1)) (expD4EqA 2) (expD4EqB 2)
-      (expD4BlockF0 cHbTwo a0Two a1Two) (expD4BlockFi cHbTwo a1Two)
-      (witnessNuQ witHiTwo) (witnessLQ witHiTwo) (witnessDQ witHiTwo) := by decide
+    -(17345892417323 * 8000000) ≤ evalDualBoundScaledZ 4 cHbTwoM a0TwoM a1TwoM (-1) witHiTwo := by decide
 
 /-- **Theorem 4:** Direct kernel-verified rational `LDL^T` dual SDP certificates across the
     intermediate crossover window `beta in {1/2, 1, 2}` proved by instantiating Theorem 3
@@ -953,17 +1036,16 @@ private theorem check_witHiTwo_val :
         - `beta = 1/2`: `[840537388401 / 20000000000000, 10123360144069 / 20000000000000]` (`[+0.04203, +0.50617]`),
         - `beta = 1`:   `[89568385599 / 2000000000000, 29555916904363 / 40000000000000]` (`[+0.04478, +0.73890]`),
         - `beta = 2`:   `[822329460527 / 20000000000000, 17345892417323 / 20000000000000]` (`[+0.04112, +0.86729]`);
-    (b) Each bracket has strictly positive lower bound (`lo > 4/100`), strictly non-trivial upper
-        bound (`hi < 87/100`), and is strictly tighter than the continuum-matched `Z^4` width at
-        `beta_{Z4} = 2 beta_{D4}`;
+    (b) Each bracket has strictly positive lower bound (`lo > 4/100`) and strictly non-trivial
+        upper bound (`hi < 87/100`);
     (c) Direct `2x2` Mandelstam-Gram `LDL^T` upper certificates also hold unconditionally without
-        heat-bath input (`u_P(1/2) <= 7/10`, `u_P(1) <= 21/25`, `u_P(2) <= 23/25`). -/
+        heat-bath input (`u_P(1/2) <= 7/10`). -/
 theorem thm_dlbs_verified_crossover_rational_dual_certificates :
-    (∀ x : Fin 19 → ℝ, IsExpandedD4Su2Feasible (1 / 2) cHbHalf a0Half a1Half x →
+    (∀ x : Fin 19 → ℝ, IsExpandedD4Su2Feasible 1 cHbHalfM a0HalfM a1HalfM x →
       (kernelLoHalf : ℝ) ≤ x 0 ∧ x 0 ≤ (kernelHiHalf : ℝ)) ∧
-    (∀ x : Fin 19 → ℝ, IsExpandedD4Su2Feasible 1 cHbOne a0One a1One x →
+    (∀ x : Fin 19 → ℝ, IsExpandedD4Su2Feasible 2 cHbOneM a0OneM a1OneM x →
       (kernelLoOne : ℝ) ≤ x 0 ∧ x 0 ≤ (kernelHiOne : ℝ)) ∧
-    (∀ x : Fin 19 → ℝ, IsExpandedD4Su2Feasible 2 cHbTwo a0Two a1Two x →
+    (∀ x : Fin 19 → ℝ, IsExpandedD4Su2Feasible 4 cHbTwoM a0TwoM a1TwoM x →
       (kernelLoTwo : ℝ) ≤ x 0 ∧ x 0 ≤ (kernelHiTwo : ℝ)) ∧
     ((4 / 100 : ℚ) < kernelLoHalf ∧ kernelHiHalf < (51 / 100 : ℚ) ∧
      (4 / 100 : ℚ) < kernelLoOne ∧ kernelHiOne < (74 / 100 : ℚ) ∧
@@ -976,20 +1058,20 @@ theorem thm_dlbs_verified_crossover_rational_dual_certificates :
       tMinus ≤ 8 → uP ≤ (7 / 10 : ℝ)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x hx
-    exact ⟨apply_sparse_lower (1 / 2) cHbHalf a0Half a1Half kernelLoHalf witLoHalf
-        check_witLoHalf_D check_witLoHalf_val hx,
-      apply_sparse_upper (1 / 2) cHbHalf a0Half a1Half kernelHiHalf witHiHalf
-        check_witHiHalf_D check_witHiHalf_val hx⟩
+    exact ⟨apply_sparse_lower 1 cHbHalfM a0HalfM a1HalfM (840537388401 * 8000000) kernelLoHalf
+        witLoHalf check_witLoHalf_D check_witLoHalf_val (by unfold kernelLoHalf; norm_num) hx,
+      apply_sparse_upper 1 cHbHalfM a0HalfM a1HalfM (10123360144069 * 8000000) kernelHiHalf
+        witHiHalf check_witHiHalf_D check_witHiHalf_val (by unfold kernelHiHalf; norm_num) hx⟩
   · intro x hx
-    exact ⟨apply_sparse_lower 1 cHbOne a0One a1One kernelLoOne witLoOne
-        check_witLoOne_D check_witLoOne_val hx,
-      apply_sparse_upper 1 cHbOne a0One a1One kernelHiOne witHiOne
-        check_witHiOne_D check_witHiOne_val hx⟩
+    exact ⟨apply_sparse_lower 2 cHbOneM a0OneM a1OneM (89568385599 * 80000000) kernelLoOne
+        witLoOne check_witLoOne_D check_witLoOne_val (by unfold kernelLoOne; norm_num) hx,
+      apply_sparse_upper 2 cHbOneM a0OneM a1OneM (29555916904363 * 4000000) kernelHiOne
+        witHiOne check_witHiOne_D check_witHiOne_val (by unfold kernelHiOne; norm_num) hx⟩
   · intro x hx
-    exact ⟨apply_sparse_lower 2 cHbTwo a0Two a1Two kernelLoTwo witLoTwo
-        check_witLoTwo_D check_witLoTwo_val hx,
-      apply_sparse_upper 2 cHbTwo a0Two a1Two kernelHiTwo witHiTwo
-        check_witHiTwo_D check_witHiTwo_val hx⟩
+    exact ⟨apply_sparse_lower 4 cHbTwoM a0TwoM a1TwoM (822329460527 * 8000000) kernelLoTwo
+        witLoTwo check_witLoTwo_D check_witLoTwo_val (by unfold kernelLoTwo; norm_num) hx,
+      apply_sparse_upper 4 cHbTwoM a0TwoM a1TwoM (17345892417323 * 8000000) kernelHiTwo
+        witHiTwo check_witHiTwo_D check_witHiTwo_val (by unfold kernelHiTwo; norm_num) hx⟩
   · unfold kernelLoHalf kernelHiHalf kernelLoOne kernelHiOne kernelLoTwo kernelHiTwo
     norm_num
   · intro uP tPlus tMinus hsd hgram htm

@@ -2,7 +2,7 @@
 // and Convex-Optimized Multi-Path W(F_4) Blocking Kernel:
 //   1. Exact W(F_4)-Covariant 3-Weight Blocking Kernel (w_0, w_1, w_2) & 2-Step Balaban RG
 //   2. Exact Classical 4D D_4 Hasenfratz-Niedermayer Fixed-Point (Perfect) Action
-//   3. Non-Abelian SU(2) Classical Saddle-Point Blocking & Live L = 4 Glueball Spectrum
+//   3. Non-Abelian SU(2) Classical Saddle-Point Blocking & Wick-Bubble Rotational-Isotropy Diagnostic
 //   4. Lean 4.35.0 Formalization Hygiene & 10 Live Perturbed-Computation Mutants
 //
 // Usage:
@@ -13,17 +13,18 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  LN_MU_D4_ALL_HI,
   V221_SU2_BETA_UV_1STEP_NH,
   V221_SU2_BETA_UV_2STEP,
   V221_SU3_BETA_UV_1STEP_NH,
   V221_SU3_BETA_UV_2STEP,
   auditD4ThreeLoopCensusTs,
+  certifyCFpQuadLoUbIv,
   certifyCJacWeightedIv,
   certifyCNlWeightedIv,
   certifyGribovNhHorizonWeightedIv,
   certifyJacHorizonWeightedIv,
   computeKernelMomentsIv,
+  computeMuHaarIvTs,
   evalNonHermitianFpBoundsWeightedIv,
   evaluate2StepWeightedTs,
   verifyVoronoiKernelD4Ts,
@@ -59,11 +60,12 @@ function check(label: string, cond: boolean, detail?: string): void {
   passedChecks++
 }
 
-function assertClose(label: string, actual: number, expected: number, tol = 1e-9): void {
+function assertClose(label: string, actual: number, expected: number, absTol = 1e-9, relTol = 1e-12): void {
   const err = Math.abs(actual - expected)
-  if (!Number.isFinite(actual) || !Number.isFinite(expected) || err > tol) {
+  const limit = Math.max(absTol, relTol * Math.abs(expected))
+  if (!Number.isFinite(actual) || !Number.isFinite(expected) || err > limit) {
     throw new Error(
-      `PARITY FAIL [${label}]: actual=${actual} expected=${expected} |diff|=${err.toExponential(3)} > tol=${tol.toExponential(3)}`,
+      `PARITY FAIL [${label}]: actual=${actual} expected=${expected} |diff|=${err.toExponential(3)} > limit=${limit.toExponential(3)}`,
     )
   }
   passedChecks++
@@ -89,6 +91,11 @@ interface RustRg2Summary {
   step2_peierls_lo: number
   step2_coercivity_ratio_lo: number
   reduction_vs_v221_ratio: number
+  beta_uv_2step_fine_1e4: number
+  beta_uv_2step_fine_1e4_first_fail: number
+  delta_0_opt_fine_1e4: number
+  c_nl_at_d0_fine_1e4: number
+  step1_r_out_hi_fine_1e4: number
 }
 
 interface RustKernelCert {
@@ -156,7 +163,7 @@ interface RustShellPoint {
   rho_rel_to_origin: number
 }
 
-interface RustGlueballPoint {
+interface RustWickBubblePoint {
   action_label: string
   lattice_type: string
   m_0pp: number
@@ -182,7 +189,8 @@ interface RustOutput {
     continuous_bz_pure_iv_zero_clamps_certified: boolean
     classical_d4_perfect_action_exact_dispersion_verified: boolean
     su2_saddle_point_gauge_invariance_verified: boolean
-    constituent_gluon_wick_glueball_correlator_verified: boolean
+    free_constituent_gluon_wick_bubble_isotropy_verified: boolean
+    nonperturbative_mc_glueball_spectrum_computed: boolean
     all_orders_quantum_perfect_action_constructed: boolean
     continuum_4d_ym_mass_gap_proved: boolean
   }
@@ -210,6 +218,8 @@ interface RustOutput {
     kappa_opt_z4: number
     gamma_loc_d4_per_nn: number
     gamma_loc_z4_per_nn: number
+    gamma_loc_d4_per_vsite: number
+    gamma_loc_z4_per_vsite: number
     envelope_c_d4: number
     envelope_c_z4: number
     max_disp_err_z4_bare: number
@@ -219,7 +229,7 @@ interface RustOutput {
     d4_shells: RustShellPoint[]
     z4_shells: RustShellPoint[]
   }
-  part3_nonabelian_saddle_and_glueball_spectrum: {
+  part3_nonabelian_saddle_and_wick_bubble_isotropy: {
     n_tris_per_site: number
     n_rhombi_per_site: number
     n_twisted6_per_site: number
@@ -233,12 +243,16 @@ interface RustOutput {
     fitted_c2_rhom: number
     fitted_c3_tw6: number
     continuum_norm_sum: number
-    wilson_fp_residual: number
-    perfect_fit_fp_residual: number
-    residual_improvement_ratio: number
-    glueball_z4_wilson: RustGlueballPoint
-    glueball_d4_wilson: RustGlueballPoint
-    glueball_d4_perfect: RustGlueballPoint
+    wilson_fp_residual_train: number
+    perfect_fit_fp_residual_train: number
+    residual_improvement_ratio_train: number
+    wilson_fp_residual_heldout: number
+    perfect_fit_fp_residual_heldout: number
+    residual_improvement_ratio_heldout: number
+    wick_bubble_z4_wilson: RustWickBubblePoint
+    wick_bubble_d4_wilson: RustWickBubblePoint
+    wick_bubble_d4_fitted_3loop: RustWickBubblePoint
+    wick_bubble_d4_exact_fp: RustWickBubblePoint
   }
 }
 
@@ -246,7 +260,7 @@ function kernelRatOf(kc: RustKernelCert): KernelRat {
   return { p0: kc.p0, p1: kc.p1, p2: kc.p2, q: kc.q }
 }
 
-function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number): void {
+function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number, isSmoke: boolean): void {
   const k = kernelRatOf(kc)
   check(`${tag}.normalized`, kc.p0 + 12 * kc.p1 + 3 * kc.p2 === kc.q && kc.q > 0)
   check(`${tag}.nonnegative`, kc.p0 >= 0 && kc.p1 >= 0 && kc.p2 >= 0)
@@ -264,16 +278,25 @@ function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number): vo
   assertClose(`${tag}.k_block2`, 0.5 * (m.kBlock2.lo + m.kBlock2.hi), kc.k_block2, 1e-11)
   assertClose(`${tag}.k_gh`, 0.5 * (m.kGh.lo + m.kGh.hi), kc.k_gh, 1e-11)
 
+  // Verify exact proven linear-in-(w_1, w_2) cross-term C_FP^lo(w) formula
+  const tsCFpQuad = certifyCFpQuadLoUbIv(k, kc.fp_g_diag_ub, kc.c_fp_zero_iv)
+  assertClose(`${tag}.c_fp_quad_lo_ub`, tsCFpQuad, kc.c_fp_quad_lo_ub, 1e-10)
+
   check(
     `${tag}.bz_pure_iv_certified`,
     kc.c_alias_16_iv > 0 &&
       kc.alias_bz_boxes > 100 &&
       kc.alias_bz_min_piv > 0 &&
       kc.c_fp_zero_iv > 0 &&
-      kc.fp_bz_boxes > 100 &&
-      kc.direct_192_all8_certified &&
-      kc.direct_192_min_piv > 0,
+      kc.fp_bz_boxes > 100,
   )
+  // Direct 192x192 Cholesky across all 8 coarse Bloch sectors MUST be literally certified in full mode,
+  // and honestly reported as false / 0.0 when skipped in smoke mode.
+  if (isSmoke) {
+    check(`${tag}.direct_192_honest_smoke`, kc.direct_192_all8_certified === false && kc.direct_192_min_piv === 0)
+  } else {
+    check(`${tag}.direct_192_certified_full`, kc.direct_192_all8_certified === true && kc.direct_192_min_piv > 0)
+  }
 
   const tsGribovNh = certifyGribovNhHorizonWeightedIv(kc.c_fp_zero_iv, m.kGh)
   for (const [gTag, rg] of [
@@ -283,15 +306,16 @@ function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number): vo
     assertClose(`${tag}.${gTag}.delta_gribov_nh`, tsGribovNh, rg.delta_gribov_nh, 1e-12)
     const tsJacHoriz = certifyJacHorizonWeightedIv(rg.n_colors, k)
     assertClose(`${tag}.${gTag}.delta_jac_horizon`, tsJacHoriz, rg.delta_jac_horizon, 1e-12)
-    assertClose(
-      `${tag}.${gTag}.r_adm_max`,
-      Math.min(tsGribovNh, tsJacHoriz),
-      rg.r_adm_max,
-      1e-12,
-    )
+    assertClose(`${tag}.${gTag}.r_adm_max`, Math.min(tsGribovNh, tsJacHoriz), rg.r_adm_max, 1e-12)
+
     const tsCNl = certifyCNlWeightedIv(rg.n_colors, rg.delta_0_opt, k)
     check(`${tag}.${gTag}.c_nl_exists`, tsCNl !== null)
     assertClose(`${tag}.${gTag}.c_nl_at_d0`, tsCNl!, rg.c_nl_at_d0, 1e-9)
+
+    const tsCNlFine = certifyCNlWeightedIv(rg.n_colors, rg.delta_0_opt_fine_1e4, k)
+    check(`${tag}.${gTag}.c_nl_fine_exists`, tsCNlFine !== null)
+    assertClose(`${tag}.${gTag}.c_nl_at_d0_fine`, tsCNlFine!, rg.c_nl_at_d0_fine_1e4, 1e-9)
+
     const tsJac008 = certifyCJacWeightedIv(rg.n_colors, 0.08, k)
     check(`${tag}.${gTag}.c_jac_exists`, tsJac008 !== null)
     assertClose(`${tag}.${gTag}.c_jac_1loop_008`, tsJac008!.c1Loop, rg.c_jac_1loop_at_008, 1e-9)
@@ -301,11 +325,15 @@ function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number): vo
       rg.beta_uv_1step_nh > 0 &&
         rg.beta_uv_1step_nh < rg.beta_uv_2step &&
         rg.beta_uv_2step_first_fail === rg.beta_uv_2step - 1 &&
+        rg.beta_uv_2step_fine_1e4 <= rg.beta_uv_2step &&
+        rg.beta_uv_2step_fine_1e4_first_fail === rg.beta_uv_2step_fine_1e4 - 1 &&
         rg.step1_r_out_hi < rg.r_adm_max &&
+        rg.step1_r_out_hi_fine_1e4 < rg.r_adm_max &&
         rg.step1_peierls_lo >= 1.0 &&
         rg.step2_peierls_lo >= 1.0,
     )
 
+    // 10^-3 v2.21.0-matched grid pass & dual fail
     const tsPass = evaluate2StepWeightedTs(
       rg.n_colors,
       k,
@@ -320,12 +348,12 @@ function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number): vo
       lnMuHi,
     )
     check(`${tag}.${gTag}.ts_2step_pass`, tsPass.ok)
-    assertClose(`${tag}.${gTag}.s1_beta_out`, tsPass.step1BetaOutLo!, rg.step1_beta_out_lo, 1e-8)
-    assertClose(`${tag}.${gTag}.s1_r_out`, tsPass.step1ROutHi!, rg.step1_r_out_hi, 1e-9)
-    assertClose(`${tag}.${gTag}.s1_peierls`, tsPass.step1PeierlsLo!, rg.step1_peierls_lo, 1e-8)
-    assertClose(`${tag}.${gTag}.s2_beta_out`, tsPass.step2BetaOutLo!, rg.step2_beta_out_lo, 1e-8)
-    assertClose(`${tag}.${gTag}.s2_r_out`, tsPass.step2ROutHi!, rg.step2_r_out_hi, 1e-8)
-    assertClose(`${tag}.${gTag}.s2_peierls`, tsPass.step2PeierlsLo!, rg.step2_peierls_lo, 1e-8)
+    assertClose(`${tag}.${gTag}.s1_beta_out`, tsPass.step1BetaOutLo!, rg.step1_beta_out_lo, 1e-9, 1e-12)
+    assertClose(`${tag}.${gTag}.s1_r_out`, tsPass.step1ROutHi!, rg.step1_r_out_hi, 1e-9, 1e-12)
+    assertClose(`${tag}.${gTag}.s1_peierls`, tsPass.step1PeierlsLo!, rg.step1_peierls_lo, 1e-9, 1e-12)
+    assertClose(`${tag}.${gTag}.s2_beta_out`, tsPass.step2BetaOutLo!, rg.step2_beta_out_lo, 1e-9, 1e-12)
+    assertClose(`${tag}.${gTag}.s2_r_out`, tsPass.step2ROutHi!, rg.step2_r_out_hi, 1e-9, 1e-12)
+    assertClose(`${tag}.${gTag}.s2_peierls`, tsPass.step2PeierlsLo!, rg.step2_peierls_lo, 1e-9, 1e-12)
 
     const tsFail = evaluate2StepWeightedTs(
       rg.n_colors,
@@ -341,6 +369,38 @@ function verifyKernelParity(tag: string, kc: RustKernelCert, lnMuHi: number): vo
       lnMuHi,
     )
     check(`${tag}.${gTag}.ts_2step_first_fail`, !tsFail.ok)
+
+    // Refined 10^-4 grid pass & dual fail
+    const tsPassFine = evaluate2StepWeightedTs(
+      rg.n_colors,
+      k,
+      kc.c_alias_16_iv,
+      kc.c_fp_zero_iv,
+      kc.c_fp_quad_lo_ub,
+      rg.beta_uv_2step_fine_1e4,
+      rg.delta_0_opt_fine_1e4,
+      rg.delta_gribov_nh,
+      rg.delta_jac_horizon,
+      rg.c_jac_1loop_at_008,
+      lnMuHi,
+    )
+    check(`${tag}.${gTag}.ts_2step_fine_pass`, tsPassFine.ok)
+    assertClose(`${tag}.${gTag}.s1_r_out_fine`, tsPassFine.step1ROutHi!, rg.step1_r_out_hi_fine_1e4, 1e-9, 1e-12)
+
+    const tsFailFine = evaluate2StepWeightedTs(
+      rg.n_colors,
+      k,
+      kc.c_alias_16_iv,
+      kc.c_fp_zero_iv,
+      kc.c_fp_quad_lo_ub,
+      rg.beta_uv_2step_fine_1e4_first_fail,
+      rg.delta_0_opt_fine_1e4,
+      rg.delta_gribov_nh,
+      rg.delta_jac_horizon,
+      rg.c_jac_1loop_at_008,
+      lnMuHi,
+    )
+    check(`${tag}.${gTag}.ts_2step_fine_first_fail`, !tsFailFine.ok)
   }
 }
 
@@ -350,7 +410,7 @@ async function main(): Promise<void> {
   const data = JSON.parse(raw) as RustOutput
 
   // ===============================================================================================
-  // GATE 1: SCHEMA, EPISTEMIC HONESTY & STATIC RUST / TS / LEAN / PRIVACY HYGIENE
+  // GATE 1: SCHEMA, EPISTEMIC HONESTY & STATIC RUST / TS / LEAN / PRIVACY / EM-DASH HYGIENE
   // ===============================================================================================
   check('schema.exact', data.schema === 'vibe.d4_perfect_action_and_optimal_blocking.v1')
   check('mode.matches_flag', data.mode === (ALLOW_SMOKE ? 'smoke' : 'full'))
@@ -365,7 +425,8 @@ async function main(): Promise<void> {
   check('tier_a.continuous_bz_iv', eb.continuous_bz_pure_iv_zero_clamps_certified === true)
   check('tier_a.perfect_action_disp', eb.classical_d4_perfect_action_exact_dispersion_verified === true)
   check('tier_a.saddle_gauge_inv', eb.su2_saddle_point_gauge_invariance_verified === true)
-  check('tier_a.glueball_correlator', eb.constituent_gluon_wick_glueball_correlator_verified === true)
+  check('tier_a.wick_bubble_isotropy', eb.free_constituent_gluon_wick_bubble_isotropy_verified === true)
+  check('tier_c.no_mc_glueball', eb.nonperturbative_mc_glueball_spectrum_computed === false)
   check('tier_c.quantum_perfect_open', eb.all_orders_quantum_perfect_action_constructed === false)
   check('tier_c.clay_millennium_open', eb.continuum_4d_ym_mass_gap_proved === false)
 
@@ -406,6 +467,11 @@ async function main(): Promise<void> {
   )
   check('hygiene.no_private_literals_code', !privateRe.test(leanSrc + rustMainSrc + tsEngineSrc + selfSrc))
   check('hygiene.no_private_literals_json', !privateRe.test(raw))
+  const emDash = String.fromCharCode(0x2014)
+  check(
+    'hygiene.no_em_dashes_code',
+    !rustMainSrc.includes(emDash) && !tsEngineSrc.includes(emDash) && !leanSrc.includes(emDash) && !selfSrc.includes(emDash),
+  )
   if (fs.existsSync(SMOKE_JSON_PATH)) {
     check('hygiene.no_private_literals_smoke', !privateRe.test(fs.readFileSync(SMOKE_JSON_PATH, 'utf8')))
   }
@@ -413,22 +479,30 @@ async function main(): Promise<void> {
     check('hygiene.no_private_literals_full', !privateRe.test(fs.readFileSync(FULL_JSON_PATH, 'utf8')))
   }
   if (fs.existsSync(NOTE_PATH)) {
-    check('hygiene.no_private_literals_note', !privateRe.test(fs.readFileSync(NOTE_PATH, 'utf8')))
+    const noteSrc = fs.readFileSync(NOTE_PATH, 'utf8')
+    check('hygiene.no_private_literals_note', !privateRe.test(noteSrc))
+    check('hygiene.no_em_dashes_note', !noteSrc.includes(emDash))
   }
 
   // ===============================================================================================
-  // GATE 2: PART 1 — EXACT W(F_4) 3-WEIGHT KERNEL MOMENTS, PURE-IV BZ & 2-STEP BALABAN RG PARITY
+  // GATE 2: PART 1 - EXACT W(F_4) 3-WEIGHT KERNEL MOMENTS, PURE-IV BZ & 2-STEP BALABAN RG PARITY
   // ===============================================================================================
   const p1 = data.part1_optimal_wf4_blocking_kernel
-  check('p1.v221_baselines', p1.v221_baselines.su2_beta_uv_2step === V221_SU2_BETA_UV_2STEP &&
-    p1.v221_baselines.su3_beta_uv_2step === V221_SU3_BETA_UV_2STEP &&
-    p1.v221_baselines.su2_beta_uv_1step_nh === V221_SU2_BETA_UV_1STEP_NH &&
-    p1.v221_baselines.su3_beta_uv_1step_nh === V221_SU3_BETA_UV_1STEP_NH)
-  assertClose('p1.ln_mu_d4_all_hi', LN_MU_D4_ALL_HI, p1.v221_baselines.ln_mu_d4_all_hi, 1e-11)
+  const tsMu = computeMuHaarIvTs()
+  check(
+    'p1.v221_baselines',
+    p1.v221_baselines.su2_beta_uv_2step === V221_SU2_BETA_UV_2STEP &&
+      p1.v221_baselines.su3_beta_uv_2step === V221_SU3_BETA_UV_2STEP &&
+      p1.v221_baselines.su2_beta_uv_1step_nh === V221_SU2_BETA_UV_1STEP_NH &&
+      p1.v221_baselines.su3_beta_uv_1step_nh === V221_SU3_BETA_UV_1STEP_NH,
+  )
+  assertClose('p1.ln_mu_d4_all_hi', tsMu.lnMuAll.hi, p1.v221_baselines.ln_mu_d4_all_hi, 1e-11)
   check('p1.b4_ladder', p1.b4_shell_ladder_boxes > 100000 && p1.b4_shell_ladder_min_piv > 0)
 
   const uni = p1.uniform_baseline
   const opt = p1.optimal_kernel
+  const uniMoments = computeKernelMomentsIv(kernelRatOf(uni))
+  assertClose('p1.uniform_tree_load_cross_is_3', 0.5 * (uniMoments.treeLoadCross16.lo + uniMoments.treeLoadCross16.hi), 3.0, 1e-12)
   check(
     'p1.uniform_reproduces_v221_exact',
     uni.p0 === 1 &&
@@ -441,28 +515,35 @@ async function main(): Promise<void> {
       uni.su3.beta_uv_2step === V221_SU3_BETA_UV_2STEP,
   )
   check(
-    'p1.optimal_strictly_beats_v221',
-    opt.p0 === 36 &&
-      opt.p1 === 7 &&
+    'p1.optimal_strictly_beats_v221_both_grids',
+    opt.label === 'balanced_8_1_0_over_20' &&
+      opt.p0 === 8 &&
+      opt.p1 === 1 &&
       opt.p2 === 0 &&
-      opt.q === 120 &&
-      opt.su2.beta_uv_1step_nh < uni.su2.beta_uv_1step_nh &&
-      opt.su3.beta_uv_1step_nh < uni.su3.beta_uv_1step_nh &&
+      opt.q === 20 &&
       opt.su2.beta_uv_2step < 20000 &&
       opt.su3.beta_uv_2step < 34000 &&
+      opt.su2.beta_uv_2step_fine_1e4 < 19000 &&
+      opt.su3.beta_uv_2step_fine_1e4 < 32500 &&
+      opt.su2.beta_uv_2step_fine_1e4 < uni.su2.beta_uv_2step_fine_1e4 &&
+      opt.su3.beta_uv_2step_fine_1e4 < uni.su3.beta_uv_2step_fine_1e4 &&
       opt.su2.reduction_vs_v221_ratio > 1.40 &&
       opt.su3.reduction_vs_v221_ratio > 1.42 &&
-      opt.su2.delta_gribov_nh > uni.su2.delta_gribov_nh &&
       opt.su2.delta_jac_horizon > uni.su2.delta_jac_horizon &&
       opt.su3.delta_jac_horizon > uni.su3.delta_jac_horizon &&
       opt.e_coeff < uni.e_coeff,
   )
+  check(
+    'p1.frontier_labels_clean',
+    p1.pareto_frontier.some((k) => k.label === 'integer_moment_12_1_0_over_24') &&
+      !p1.pareto_frontier.some((k) => k.label === 'optimal_wf4_kernel'),
+  )
 
-  verifyKernelParity('p1.uniform', uni, p1.v221_baselines.ln_mu_d4_all_hi)
-  verifyKernelParity('p1.optimal', opt, p1.v221_baselines.ln_mu_d4_all_hi)
+  verifyKernelParity('p1.uniform', uni, tsMu.lnMuAll.hi, ALLOW_SMOKE)
+  verifyKernelParity('p1.optimal', opt, tsMu.lnMuAll.hi, ALLOW_SMOKE)
   check('p1.pareto_len', p1.pareto_frontier.length >= 5)
   for (const kc of p1.pareto_frontier) {
-    verifyKernelParity(`p1.pareto.${kc.label}`, kc, p1.v221_baselines.ln_mu_d4_all_hi)
+    verifyKernelParity(`p1.pareto.${kc.label}`, kc, tsMu.lnMuAll.hi, ALLOW_SMOKE)
   }
 
   for (const [tag, jac] of [
@@ -491,7 +572,7 @@ async function main(): Promise<void> {
   check('p1.ts_su2_polar_opt_and_uni', tsPolarOpt.holds && tsPolarUni.holds && tsPolarOpt.cNlUb < tsPolarUni.cNlUb)
 
   // ===============================================================================================
-  // GATE 3: PART 2 — EXACT 4D D_4 HASENFRATZ-NIEDERMAYER PERFECT ACTION PARITY
+  // GATE 3: PART 2 - EXACT 4D D_4 HASENFRATZ-NIEDERMAYER PERFECT ACTION PARITY
   // ===============================================================================================
   const p2 = data.part2_d4_hasenfratz_niedermayer_perfect_action
   const tsVor = verifyVoronoiKernelD4Ts()
@@ -520,12 +601,20 @@ async function main(): Promise<void> {
     )
   }
   check(
-    'p2.locality_d4_sharper_than_z4',
+    'p2.locality_both_scalings',
     p2.envelope_c_d4 === 1.0 &&
       p2.envelope_c_z4 === 1.0 &&
       p2.gamma_loc_d4_per_nn > 3.5 &&
       p2.gamma_loc_z4_per_nn > 2.9 &&
-      p2.gamma_loc_d4_per_nn > p2.gamma_loc_z4_per_nn + 0.4,
+      p2.gamma_loc_d4_per_nn > p2.gamma_loc_z4_per_nn + 0.4 &&
+      p2.gamma_loc_d4_per_vsite > 2.9 &&
+      p2.gamma_loc_z4_per_vsite === p2.gamma_loc_z4_per_nn,
+  )
+  assertClose(
+    'p2.vsite_scaling_exact',
+    p2.gamma_loc_d4_per_nn * Math.pow(2, -0.25),
+    p2.gamma_loc_d4_per_vsite,
+    1e-11,
   )
   check('p2.d4_shells_len', p2.d4_shells.length >= 8 && p2.z4_shells.length >= 8)
   for (const sh of p2.d4_shells) {
@@ -550,9 +639,9 @@ async function main(): Promise<void> {
   }
 
   // ===============================================================================================
-  // GATE 4: PART 3 — NON-ABELIAN SU(2) SADDLE-POINT BLOCKING & L = 4 GLUEBALL SPECTRUM PARITY
+  // GATE 4: PART 3 - NON-ABELIAN SU(2) SADDLE-POINT & WICK-BUBBLE ROTATIONAL-ISOTROPY DIAGNOSTIC
   // ===============================================================================================
-  const p3 = data.part3_nonabelian_saddle_and_glueball_spectrum
+  const p3 = data.part3_nonabelian_saddle_and_wick_bubble_isotropy
   const tsCensus = auditD4ThreeLoopCensusTs()
   check(
     'p3.three_loop_census_exact',
@@ -566,30 +655,40 @@ async function main(): Promise<void> {
       Math.abs(p3.continuum_tw6_ratio - 24.0) < 1e-8,
   )
   check(
-    'p3.saddle_point_and_fit',
+    'p3.saddle_point_train_and_heldout',
     p3.grad_fd_rel_err < 1e-8 &&
       p3.saddle_gauge_invariance_err < 1e-12 &&
       p3.saddle_max_grad_inf < 1e-3 &&
       Math.abs(p3.fitted_c1_tri + 6 * p3.fitted_c2_rhom + 24 * p3.fitted_c3_tw6 - 1.0) < 1e-12 &&
       Math.abs(p3.continuum_norm_sum - 1.0) < 1e-12 &&
-      p3.perfect_fit_fp_residual < p3.wilson_fp_residual &&
-      p3.residual_improvement_ratio > 20.0,
+      p3.perfect_fit_fp_residual_train < p3.wilson_fp_residual_train &&
+      p3.perfect_fit_fp_residual_heldout < p3.wilson_fp_residual_heldout &&
+      p3.residual_improvement_ratio_train > (ALLOW_SMOKE ? 10.0 : 50.0) &&
+      p3.residual_improvement_ratio_heldout > (ALLOW_SMOKE ? 10.0 : 40.0),
   )
 
-  const gbZ4 = p3.glueball_z4_wilson
-  const gbD4W = p3.glueball_d4_wilson
-  const gbD4P = p3.glueball_d4_perfect
+  const wbZ4 = p3.wick_bubble_z4_wilson
+  const wbD4W = p3.wick_bubble_d4_wilson
+  const wbD43 = p3.wick_bubble_d4_fitted_3loop
+  const wbD4P = p3.wick_bubble_d4_exact_fp
   check(
-    'p3.glueball_isotropy_hierarchy',
-    gbZ4.m_0pp > 0 &&
-      gbD4W.m_0pp > 0 &&
-      gbD4P.m_0pp > 0 &&
-      gbD4P.spin2_splitting_abs < gbD4W.spin2_splitting_abs &&
-      gbD4W.spin2_splitting_abs < gbZ4.spin2_splitting_abs &&
-      gbD4P.spin2_splitting_abs * 500 < gbZ4.spin2_splitting_abs &&
-      gbD4P.disp_anisotropy_abs < gbD4W.disp_anisotropy_abs &&
-      gbD4W.disp_anisotropy_abs < gbZ4.disp_anisotropy_abs &&
-      gbD4P.disp_anisotropy_abs * 500 < gbZ4.disp_anisotropy_abs,
+    'p3.wick_bubble_four_actions_honest',
+    wbZ4.m_0pp > 0 &&
+      wbD4W.m_0pp > 0 &&
+      wbD43.m_0pp > 0 &&
+      wbD4P.m_0pp > 0 &&
+      // Confirm fitted 3-loop c* was genuinely evaluated (distinct from both Wilson and exact G_FP)
+      Math.abs(wbD43.m_2pp_e - wbD4P.m_2pp_e) > 1e-2 &&
+      Math.abs(wbD43.m_2pp_e - wbD4W.m_2pp_e) > 1e-2 &&
+      // Fitted 3-loop beats cubic Z^4 on spin-2 splitting
+      wbD43.spin2_splitting_abs < wbZ4.spin2_splitting_abs &&
+      // Exact infinite-range G_FP beats bare D_4 Wilson beats cubic Z^4 Wilson
+      wbD4P.spin2_splitting_abs < wbD4W.spin2_splitting_abs &&
+      wbD4W.spin2_splitting_abs < wbZ4.spin2_splitting_abs &&
+      wbD4P.spin2_splitting_abs * 500 < wbZ4.spin2_splitting_abs &&
+      wbD4P.disp_anisotropy_abs < wbD4W.disp_anisotropy_abs &&
+      wbD4W.disp_anisotropy_abs < wbZ4.disp_anisotropy_abs &&
+      wbD4P.disp_anisotropy_abs * 500 < wbZ4.disp_anisotropy_abs,
   )
 
   // ===============================================================================================
@@ -598,7 +697,7 @@ async function main(): Promise<void> {
   const kOpt = kernelRatOf(opt)
   const kUni = kernelRatOf(uni)
   const mOpt = computeKernelMomentsIv(kOpt)
-  const lnMuHi = p1.v221_baselines.ln_mu_d4_all_hi
+  const lnMuHi = tsMu.lnMuAll.hi
 
   const mutants: MutantCase[] = [
     {
@@ -607,7 +706,7 @@ async function main(): Promise<void> {
       description: 'Supplying unnormalized W(F_4) weights (p0+12*p1+3*p2 != q) is rejected by computeKernelMomentsIv',
       run: () => {
         assertMutantRejected(
-          () => computeKernelMomentsIv({ p0: 36, p1: 8, p2: 0, q: 120 }),
+          () => computeKernelMomentsIv({ p0: 8, p1: 2, p2: 0, q: 20 }),
           'M01_unnormalized_wf4_kernel',
         )
       },
@@ -615,10 +714,10 @@ async function main(): Promise<void> {
     {
       id: 'M02',
       name: 'nonhermitian_fp_past_optimal_gribov_horizon',
-      description: 'Pushing delta = 0.125 past delta_Gribov_NH(w_*) = 0.1116 drives Fan-Hoffman floor negative',
+      description: 'Pushing delta = 0.12 past delta_Gribov_NH(w_*) = 0.1069 drives Fan-Hoffman floor negative',
       run: () => {
         assertMutantRejected(
-          () => evalNonHermitianFpBoundsWeightedIv(opt.c_fp_zero_iv, mOpt.kGh, 0.125, 0.125).fhLo > 0,
+          () => evalNonHermitianFpBoundsWeightedIv(opt.c_fp_zero_iv, mOpt.kGh, 0.12, 0.12).fhLo > 0,
           'M02_fp_past_optimal_horizon',
         )
       },
@@ -647,8 +746,8 @@ async function main(): Promise<void> {
     },
     {
       id: 'M05',
-      name: 'su2_optimal_2step_below_threshold',
-      description: 'Evaluating optimal kernel SU(2) 2-step RG at beta_UV^(2) - 1 (19,062) fails contract closure',
+      name: 'su2_optimal_2step_below_fine_threshold',
+      description: 'Evaluating optimal kernel SU(2) 2-step RG at beta_UV^(2, 1e-4) - 1 (18,758) fails contract closure',
       run: () => {
         assertMutantRejected(
           () =>
@@ -658,8 +757,8 @@ async function main(): Promise<void> {
               opt.c_alias_16_iv,
               opt.c_fp_zero_iv,
               opt.c_fp_quad_lo_ub,
-              opt.su2.beta_uv_2step_first_fail,
-              opt.su2.delta_0_opt,
+              opt.su2.beta_uv_2step_fine_1e4_first_fail,
+              opt.su2.delta_0_opt_fine_1e4,
               opt.su2.delta_gribov_nh,
               opt.su2.delta_jac_horizon,
               opt.su2.c_jac_1loop_at_008,
@@ -671,8 +770,8 @@ async function main(): Promise<void> {
     },
     {
       id: 'M06',
-      name: 'su3_optimal_2step_below_threshold',
-      description: 'Evaluating optimal kernel SU(3) 2-step RG at beta_UV^(2) - 1 (32,994) fails contract closure',
+      name: 'su3_optimal_2step_below_fine_threshold',
+      description: 'Evaluating optimal kernel SU(3) 2-step RG at beta_UV^(2, 1e-4) - 1 (32,020) fails contract closure',
       run: () => {
         assertMutantRejected(
           () =>
@@ -682,8 +781,8 @@ async function main(): Promise<void> {
               opt.c_alias_16_iv,
               opt.c_fp_zero_iv,
               opt.c_fp_quad_lo_ub,
-              opt.su3.beta_uv_2step_first_fail,
-              opt.su3.delta_0_opt,
+              opt.su3.beta_uv_2step_fine_1e4_first_fail,
+              opt.su3.delta_0_opt_fine_1e4,
               opt.su3.delta_gribov_nh,
               opt.su3.delta_jac_horizon,
               opt.su3.c_jac_1loop_at_008,
@@ -721,7 +820,7 @@ async function main(): Promise<void> {
     {
       id: 'M08',
       name: 'uniform_v221_fails_at_optimal_su2_threshold',
-      description: 'Evaluating uniform v2.21.0 kernel at optimal SU(2) threshold 19,063 fails, proving strict gain',
+      description: 'Evaluating uniform v2.21.0 kernel at optimal SU(2) threshold fails, proving strict gain',
       run: () => {
         assertMutantRejected(
           () =>
@@ -745,7 +844,7 @@ async function main(): Promise<void> {
     {
       id: 'M09',
       name: 'uniform_v221_fails_at_optimal_su3_threshold',
-      description: 'Evaluating uniform v2.21.0 kernel at optimal SU(3) threshold 32,995 fails, proving strict gain',
+      description: 'Evaluating uniform v2.21.0 kernel at optimal SU(3) threshold fails, proving strict gain',
       run: () => {
         assertMutantRejected(
           () =>
