@@ -1,0 +1,200 @@
+\section{Fixed Points}
+\label{sec:fixed-points}
+
+The most constrained starting point for modular flavor physics places the complex modulus $\tau$ directly at one of the three orbifold fixed points of the modular group $\mathrm{SL}(2, \mathbb{Z})$: the elliptic point $\tau = i$ stabilized by $S : \tau \mapsto -1/\tau$, the cubic point $\tau = \omega = -\tfrac{1}{2} + i\tfrac{\sqrt{3}}{2}$ stabilized by $ST$, and the cusp $\tau \to i\infty$ stabilized by $T : \tau \mapsto \tau + 1$. If a zero-parameter modular texture could generate three distinct nonzero fermion masses and CP violation at a fixed point, flavor physics would require no continuous modulus displacement at all. The algebraic structure of weight-two, weight-four, and weight-six modular forms rules out that possibility completely.
+
+\subsection{Rank Collapse}
+\label{subsec:rank-collapse}
+
+At finite modular level $N = 3$, the inhomogeneous group $\Gamma_3 \cong A_4$ acts on three generations through the Altarelli--Feruglio triplet representation~\cite{altarelli2005,feruglio2019} with generators $\rho_3(S)$ and $\rho_3(T) = \diag(1, \omega, \omega^2)$. Let $Y(\tau) = (y_1, y_2, y_3)$ denote the normalized weight-two $A_4$ modular triplet built from Dedekind eta derivatives. Evaluated at the three fixed points, residual modular invariance fixes the exact normalized vectors
+\begin{equation}
+\label{eq:fixed-point-vectors}
+Y(i) \;\propto\; \bigl(1,\; 1 - \sqrt{3},\; -2 + \sqrt{3}\bigr),
+\qquad
+Y(\omega) \;\propto\; \bigl(1,\; \omega,\; -\tfrac{1}{2}\omega^2\bigr),
+\qquad
+Y(i\infty) \;=\; (1, 0, 0).
+\end{equation}
+From any triplet $y = (y_1, y_2, y_3)$, the zero-parameter charged-fermion circulant $C(y)$ and the symmetric Weinberg Majorana matrix $M_\nu(y)$ take the forms
+\begin{equation}
+\label{eq:circ-and-weinberg}
+C(y) \;=\;
+\begin{pmatrix}
+y_1 & y_3 & y_2 \\
+y_2 & y_1 & y_3 \\
+y_3 & y_2 & y_1
+\end{pmatrix},
+\qquad
+M_\nu(y) \;=\;
+\begin{pmatrix}
+2y_1 & -y_3 & -y_2 \\
+-y_3 & 2y_2 & -y_1 \\
+-y_2 & -y_1 & 2y_3
+\end{pmatrix}.
+\end{equation}
+Higher-weight $A_4$ forms are generated algebraically by the weight-four singlet $Y_1^{(4)}(y) = y_1^2 + 2y_2 y_3$, the weight-four triplet $Y_3^{(4)}(y) = (y_1^2 - y_2 y_3,\, y_3^2 - y_1 y_2,\, y_2^2 - y_1 y_3)$, the weight-six singlet $Y_1^{(6)}(y) = y_1^3 + y_2^3 + y_3^3 - 3y_1 y_2 y_3$, and the first weight-six triplet $Y_{3,1}^{(6)}(y) = Y_1^{(4)}(y)\,y$.
+
+\begin{theorem}[Fixed-Point Rank Collapse and Degeneracy]
+\label{thm:fixed-point-collapse}
+For every nonzero overall normalization $c \in \mathbb{C}$, the minimal zero-parameter $A_4$ Yukawa matrices evaluated at the fixed-point vectors~\eqref{eq:fixed-point-vectors} obey the following exact obstructions:
+\begin{enumerate}
+\item At $\tau = i$, setting $M_i = C(c\,Y(i))$ and $M_{\nu,i} = M_\nu(c\,Y(i))$, both determinants vanish ($\det M_i = 0$ and $\det M_{\nu,i} = 0$), the weight-six singlet vanishes ($Y_1^{(6)}(c\,Y(i)) = 0$), and $M_{\nu,i}$ obeys the minimal cubic identity
+\begin{equation}
+\label{eq:mnu-i-cubic}
+M_{\nu,i}^3 \;=\; 18\,(2 - \sqrt{3})\,c^2\,M_{\nu,i},
+\end{equation}
+forcing a $(0, m, m)$ singular-value spectrum.
+\item At $\tau = \omega$, setting $M_\omega = C(c\,Y(\omega))$ and $H_{\nu,\omega} = M_\nu(c\,Y(\omega))^\dagger M_\nu(c\,Y(\omega))$, the charged-fermion matrix is triply degenerate, the weight-four singlet and first weight-six triplet vanish identically, and $H_{\nu,\omega}$ satisfies a quadratic minimal polynomial:
+\begin{equation}
+\label{eq:omega-degeneracy}
+M_\omega^\dagger M_\omega \;=\; \tfrac{9}{4}|c|^2 I_3,
+\qquad
+Y_1^{(4)}(c\,Y(\omega)) \;=\; 0,
+\qquad
+\bigl(H_{\nu,\omega} - \tfrac{9}{4}|c|^2 I_3\bigr)\bigl(H_{\nu,\omega} - 9|c|^2 I_3\bigr) \;=\; 0,
+\end{equation}
+forcing a $(1, 1, 2)$ neutrino singular-value degeneracy.
+\item At $\tau = i\infty$, $C(c\,Y(i\infty)) = c\,I_3$, $Y_3^{(4)}(c\,Y(i\infty)) = c^2\,Y(i\infty)$, and $H_{\nu,\infty} = M_\nu(c\,Y(i\infty))^\dagger M_\nu(c\,Y(i\infty))$ satisfies
+\begin{equation}
+\label{eq:cusp-degeneracy}
+\bigl(H_{\nu,\infty} - |c|^2 I_3\bigr)\bigl(H_{\nu,\infty} - 4|c|^2 I_3\bigr) \;=\; 0,
+\end{equation}
+again forcing triple degeneracy for charged fermions and $(1, 1, 2)$ degeneracy for neutrinos.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At $\tau = i$, the components of $Y(i)$ sum to $1 + (1 - \sqrt{3}) + (-2 + \sqrt{3}) = 0$, so the all-ones vector $(1,1,1)^\top$ lies in the kernel of $C(Y(i))$ and the vector $(1,1,1)^\top$ also annihilates $M_\nu(Y(i))$ because $2y_1 - y_2 - y_3 = 3y_1$ cancels with the other row sums by direct expansion, giving $\det M_i = \det M_{\nu,i} = 0$ and $Y_1^{(6)}(Y(i)) = (y_1 + y_2 + y_3)(y_1^2 + y_2^2 + y_3^2 - y_1 y_2 - y_2 y_3 - y_3 y_1) = 0$. Expanding $M_{\nu,i}^3$ entrywise using $(\sqrt{3})^2 = 3$ yields~\eqref{eq:mnu-i-cubic}. At $\tau = \omega$, direct contraction with $\omega^3 = 1$ and $\omega^2 + \omega + 1 = 0$ gives $Y_1^{(4)}(Y(\omega)) = 1 + 2\omega(-\omega^2/2) = 0$, $Y_{3,1}^{(6)}(Y(\omega)) = 0$, $M_\omega^\dagger M_\omega = \tfrac{9}{4}|c|^2 I_3$, and the explicit Hermitian matrix product verifying~\eqref{eq:omega-degeneracy}. At $\tau = i\infty$, $C(c\,Y(i\infty))$ is diagonal $c\,I_3$ and $H_{\nu,\infty} = |c|^2 \diag(4, 1, 1)$, proving~\eqref{eq:cusp-degeneracy}. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+To verify that these obstructions are genuinely fixed-point phenomena rather than artifacts of the matrix constructions, Table~\ref{tab:fixed-points} audits all $18$ fixed-point-specific zero-parameter textures across $A_4$ (weights $2, 4, 6$) and level-$4$ $S_4$ (weight-$2$ doublet bilinear) alongside an interior control point $\tau_{\mathrm{gen}} = 0.23 + 1.17i$ and the universally skew-symmetric $S_4$ triplet bilinear~\cite{pollard2026repo}. Every single fixed-point-specific texture is obstructed ($18/18$), whereas all $6$ corresponding textures become full rank and non-degenerate at $\tau_{\mathrm{gen}}$. By contrast, the $S_4$ triplet bilinear collapses at $\tau_{\mathrm{gen}}$ as well because any $3 \times 3$ skew-symmetric matrix has zero determinant everywhere on $\mathbb{H}$.
+
+\begin{table}[tb]
+\centering
+\caption{Zero-parameter modular Yukawa audit across the three $\mathrm{SL}(2, \mathbb{Z})$ fixed points and the generic interior control $\tau_{\mathrm{gen}} = 0.23 + 1.17i$ (normalized singular values $s_1/s_3, s_2/s_3, 1$)~\cite{pollard2026repo}.}
+\label{tab:fixed-points}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Texture Class & $\tau = i$ & $\tau = \omega$ & $\tau = i\infty$ & Control $\tau_{\mathrm{gen}}$ \\
+\midrule
+$A_4$ $W=2$ circulant & $(0, 1, 1)$ & $(1, 1, 1)$ & $(1, 1, 1)$ & $(0.417, 0.909, 1)$ \\
+$A_4$ $W=2$ Weinberg & $(0, 1, 1)$ & $(0.5, 0.5, 1)$ & $(0.5, 0.5, 1)$ & $(0.263, 0.737, 1)$ \\
+$A_4$ $W=4$ circulant & $(0, 0, 1)$ & $(1, 1, 1)$ & $(1, 1, 1)$ & $(0.417, 0.459, 1)$ \\
+$A_4$ $W=6$ triplet $1$ & $(0, 1, 1)$ & $(0, 0, 0)$ & $(1, 1, 1)$ & $(0.417, 0.909, 1)$ \\
+$A_4$ $W=6$ triplet $2$ & $(0, 1, 1)$ & $(1, 1, 1)$ & $(0, 0, 0)$ & $(0.417, 0.909, 1)$ \\
+$S_4$ $W=2$ doublet & $(0, 1, 1)$ & $(1, 1, 1)$ & $(0.5, 0.5, 1)$ & $(0.335, 0.756, 1)$ \\
+\midrule
+$S_4$ $W=2$ triplet (skew) & $(0, 1, 1)$ & $(0, 1, 1)$ & $(0, 1, 1)$ & $(0, 1, 1)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CP Vanishing}
+\label{subsec:cp-vanishing}
+
+Even when independent real couplings $a = (a_0, a_1, a_2) \in \mathbb{R}^3$ are restored as row weights in $M_f(a, y) = \diag(a)\,C(y)$, fixed-point residual symmetries still forbid CP violation. Under generalized CP symmetry $\tau \mapsto -\bar{\tau}$ combined with a unitary basis transformation $X$, all three fixed points leave the Hermitian mass-squared matrices $H_k = M_k^\dagger M_k$ invariant under $H_k \mapsto X^\dagger H_k^\top X$. That single relation annihilates the Jarlskog commutator determinant~\cite{jarlskog1985}.
+
+\begin{theorem}[Generalized-CP Jarlskog Vanishing]
+\label{thm:cp-vanishing}
+Let $H_1, H_2, X \in \mathbb{C}^{3 \times 3}$ with $X^\dagger X = X X^\dagger = I_3$.
+\begin{enumerate}
+\item If $X^\dagger H_1^\top X = H_1$ and $X^\dagger H_2^\top X = H_2$, then the commutator $[H_1, H_2] = H_1 H_2 - H_2 H_1$ satisfies
+\begin{equation}
+\label{eq:gcp-commutator}
+X^\dagger [H_1, H_2]^\top X \;=\; -[H_1, H_2],
+\qquad
+\det [H_1, H_2] \;=\; 0.
+\end{equation}
+\item For any real matrix $V \in \mathbb{R}^{3 \times 3}$, the quartic Jarlskog invariant $J_{\mathrm{CP}}(V) = \impart(V_{01} V_{12} V_{02}^* V_{11}^*)$ vanishes identically.
+\item For all real coupling vectors $a, b \in \mathbb{R}^3$ and real triplets $y \in \mathbb{R}^3$ (covering $\tau = i$ and $\tau = i\infty$ with $X = I_3$), and at $\tau = \omega$ (with unitary $X = \rho_T = \diag(1, \omega, \omega^2)$), both $\det[H_f(a), H_f(b)] = 0$ and $\det[H_f(a), H_\nu] = 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Taking the transpose reverses matrix multiplication, so
+\begin{equation}
+X^\dagger [H_1, H_2]^\top X
+\;=\; X^\dagger (H_2^\top H_1^\top - H_1^\top H_2^\top) X
+\;=\; (X^\dagger H_2^\top X)(X^\dagger H_1^\top X) - (X^\dagger H_1^\top X)(X^\dagger H_2^\top X)
+\;=\; -[H_1, H_2].
+\end{equation}
+Taking determinants on a $3 \times 3$ matrix yields $\det[H_1, H_2] = (-1)^3 \det[H_1, H_2] = -\det[H_1, H_2]$, forcing $\det[H_1, H_2] = 0$. For real $y$ and $a$, $H_f(a, y)$ and $H_\nu(y)$ are real symmetric, satisfying the hypothesis with $X = I_3$. At $\tau = \omega$, direct entrywise algebra using $\omega^* = \omega^2$ and $\omega^3 = 1$ verifies $\rho_T^\dagger H_f(a, Y(\omega))^\top \rho_T = H_f(a, Y(\omega))$ and $\rho_T^\dagger H_\nu(Y(\omega))^\top \rho_T = H_\nu(Y(\omega))$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Across all $18$ audited fixed-point textures in Table~\ref{tab:fixed-points}, numerical $q$-series evaluation confirms $\max |J_{\mathrm{CP}}| = 1.80 \times 10^{-17}$ and $\max |\det[H_1, H_2]| = 8.24 \times 10^{-44}$, matching Theorem~\ref{thm:cp-vanishing} to floating-point precision. Reproducing both three distinct generations and observable CP violation therefore requires moving $\tau$ off the fixed points and off the CP-conserving boundary $\repart\tau \in \{0, \pm 1/2\}$.
+
+\subsection{Koide Identity}
+\label{subsec:koide}
+
+Before departing from $\tau = \omega$, the residual cyclic $\mathbb{Z}_3$ structure of $A_4$ also illuminates an empirical charged-lepton regularity that has persisted since 1983: the Koide mass quotient~\cite{koide1983}
+\begin{equation}
+\label{eq:koide-def}
+Q(m_0, m_1, m_2) \;=\; \frac{m_0 + m_1 + m_2}{\bigl(\sqrt{m_0} + \sqrt{m_1} + \sqrt{m_2}\bigr)^2}.
+\end{equation}
+Parameterizing three nonnegative mass roots through a $\mathbb{Z}_3$-symmetric cosine modulation $s_k(\theta) = 1 + \sqrt{2}\cos(\theta + 2\pi k/3)$ ($k \in \{0, 1, 2\}$) realizes $Q = 2/3$ identically as a trace ratio of a $3 \times 3$ Hermitian $\mathbb{Z}_3$-circulant matrix $K(M, \theta)$ with diagonal entries $\sqrt{M}/3$ and off-diagonal entries $(\sqrt{2M}/6)\,e^{\pm i\theta}$.
+
+\begin{theorem}[Exact Koide Trace Identity]
+\label{thm:koide}
+For every angle $\theta \in \mathbb{R}$ and scale $M > 0$:
+\begin{enumerate}
+\item The $\mathbb{Z}_3$-symmetric root factors $s_k(\theta) = 1 + \sqrt{2}\cos(\theta + 2\pi k/3)$ satisfy $\sum_{k=0}^{2} s_k(\theta) = 3$ and $\sum_{k=0}^{2} s_k(\theta)^2 = 6$, yielding the exact ratio
+\begin{equation}
+\label{eq:koide-alg}
+\frac{s_0(\theta)^2 + s_1(\theta)^2 + s_2(\theta)^2}{\bigl(s_0(\theta) + s_1(\theta) + s_2(\theta)\bigr)^2} \;=\; \frac{2}{3}.
+\end{equation}
+\item Whenever $s_0(\theta), s_1(\theta), s_2(\theta) \ge 0$, the masses $m_k = M\,s_k(\theta)^2$ obey $Q(m_0, m_1, m_2) = 2/3$.
+\item The Hermitian $\mathbb{Z}_3$-circulant matrix $K(M, \theta)$ satisfies $\Tr K = \sqrt{M}$ and $\Tr(K^\dagger K) = \frac{2}{3}M$, giving $\Tr(K^\dagger K)/(\Tr K)^2 = 2/3$ independently of $M$ and $\theta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $\cos(\theta + 2\pi/3) = -\tfrac{1}{2}\cos\theta - \tfrac{\sqrt{3}}{2}\sin\theta$ and $\cos(\theta + 4\pi/3) = -\tfrac{1}{2}\cos\theta + \tfrac{\sqrt{3}}{2}\sin\theta$ yields $\sum_k \cos(\theta + 2\pi k/3) = 0$ and $\sum_k \cos^2(\theta + 2\pi k/3) = \tfrac{3}{2}$, which immediately gives $\sum_k s_k = 3$ and $\sum_k s_k^2 = 3 + 2(\tfrac{3}{2}) = 6$. Nonnegativity of $s_k$ gives $\sqrt{m_k} = \sqrt{M}\,s_k$, canceling $M$ in~\eqref{eq:koide-def}. Direct evaluation of the diagonal of $K^\dagger K$ sums three diagonal terms $(M/9)$ and six off-diagonal terms $(M/18)$ to $\tfrac{2}{3}M$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Evaluating~\eqref{eq:koide-def} on PDG~2024 charged-lepton masses~\cite{pdg2024} yields $Q_{e\mu\tau} = 0.6666645$, within $3.30 \times 10^{-6}$ of $2/3$ (matching $\theta_0 = 0.222230\,\mathrm{rad}$ and predicting $m_\tau = 1776.97\,\mathrm{MeV}$ from $m_e$ and $m_\mu$). By contrast, running quark triplets depart sharply from $2/3$ ($Q_{uct} = 0.8489$, a $27.3\%$ deviation, and $Q_{dsb} = 0.7314$, a $9.7\%$ deviation, while $Q_{cbt} = 0.6694$). Theorem~\ref{thm:koide} thus cleanly isolates what $\mathbb{Z}_3$ circulant algebra guarantees ($Q = 2/3$ once equal diagonal and off-diagonal amplitudes are imposed) while leaving the empirical phase $\theta_0 \approx 2/9$ and the quark-sector breaking outside bare fixed-point symmetry.
+
+\subsection{Departure Scaling}
+\label{subsec:departure-scaling}
+
+Moving $\tau$ slightly away from $\tau = \omega$ introduces the canonical small expansion variable
+\begin{equation}
+\label{eq:u-param}
+u \;=\; \frac{\tau - \omega}{\tau - \omega^2},
+\qquad
+\tau \;\mapsto\; ST(\tau) \implies u \;\mapsto\; \omega^2 u.
+\end{equation}
+Because the unbroken $\mathbb{Z}_3^{ST}$ generator rotates $u$ by $\omega^2$, the three flavor rows of any modular Yukawa matrix decompose into $\mathbb{Z}_3^{ST}$ charge eigenstates carrying leading powers $1$, $u$, and $u^2$~\cite{novichkov2021}. Writing $M(u) = \diag(u^2, u, 1)\,G$ for an $\mathcal{O}(1)$ coupling matrix $G \in \mathbb{R}^{3 \times 3}$, the exact Cauchy--Binet spectral invariants of $H(u) = M(u)^\top M(u)$ lock the three singular values into two-sided geometric brackets.
+
+\begin{theorem}[Near-$\omega$ Hierarchical Scaling]
+\label{thm:departure-scaling}
+Let $G \in \mathbb{R}^{3 \times 3}$ have row squared norms $r_i^2 = \|G_{i,\cdot}\|_2^2$ and pairwise row cross-product squared norms $c_{ij}^2 = \|G_{i,\cdot} \times G_{j,\cdot}\|_2^2$.
+\begin{enumerate}
+\item Any quadratic polynomial vector $v(u) = (a_0 + a_1 u + a_2 u^2,\; b_0 + b_1 u + b_2 u^2,\; c_0 + c_1 u + c_2 u^2)$ satisfying $v(\omega^2 u) = (\omega v_0(u),\; \omega^2 v_1(u),\; v_2(u))$ for all $u \in \mathbb{C}$ obeys $a_0 = a_1 = b_0 = b_2 = c_1 = c_2 = 0$, leaving the exact leading structure $(a_2 u^2,\, b_1 u,\, c_0)$.
+\item For every $u \in \mathbb{R}$, the trace $e_1 = \Tr H(u)$, second elementary invariant $e_2(H(u))$, and determinant $e_3 = \det H(u)$ satisfy
+\begin{align}
+\label{eq:cauchy-binet}
+e_1 &= r_2^2 + r_1^2 u^2 + r_0^2 u^4, \qquad
+e_2 \;=\; u^2 \bigl(c_{12}^2 + c_{02}^2 u^2 + c_{01}^2 u^4\bigr), \qquad
+e_3 \;=\; u^6 (\det G)^2.
+\end{align}
+\item For every $u > 0$ and every $G$ with $r_2^2 > 0$, $c_{12}^2 > 0$, and $\det G \ne 0$, the ordered singular values $0 < s_1 \le s_2 \le s_3$ of $M(u)$ satisfy the universal two-sided bounds
+\begin{equation}
+\label{eq:sv-brackets}
+\frac{r_2^2}{3} \le s_3^2 \le e_1,
+\qquad
+\frac{c_{12}^2 u^2}{3 e_1} \le s_2^2 \le \frac{3 e_2}{r_2^2},
+\qquad
+\frac{u^4 (\det G)^2}{B_2(u)} \le s_1^2 \le \frac{3 u^4 (\det G)^2}{c_{12}^2},
+\end{equation}
+where $B_2(u) = c_{12}^2 + c_{02}^2 u^2 + c_{01}^2 u^4$. Hence $s_3 = \Theta(1)$, $s_2 = \Theta(u)$, and $s_1 = \Theta(u^2)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Evaluating the $\mathbb{Z}_3^{ST}$ equivariance equation at $u \in \{0, 1, -1\}$ isolates each coefficient against the nonzero factors $\omega - 1$, $\omega^2 - 1$, and $\omega^2 - \omega$, proving part~1. Expanding $H(u) = G^\top \diag(u^4, u^2, 1)\,G$ proves~\eqref{eq:cauchy-binet} by direct polynomial identity. For ordered eigenvalues $s_1^2 \le s_2^2 \le s_3^2$, the elementary inequalities $\tfrac{1}{3}e_1 \le s_3^2 \le e_1$, $\tfrac{1}{3}e_2 \le s_2^2 s_3^2 \le e_2$, and $s_1^2 = e_3 / (s_2^2 s_3^2)$ combine with $e_1 \ge r_2^2$ and $B_2(u) \ge c_{12}^2$ to yield every inequality in~\eqref{eq:sv-brackets}. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Direct $q$-series evaluation of the rotated weight-two $A_4$ triplet across $\epsilon = |\tau - \omega| \in [0.005, 0.10]$ confirms Theorem~\ref{thm:departure-scaling}: $|\hat{Y}_1|/|u|$ locks tightly to $3.6729$ and $|\hat{Y}_0|/|u|^2$ locks to $4.7399$, while the singular-value ratios $s_2/s_3$ and $s_1/s_3$ fall from $0.119$ and $8.72 \times 10^{-3}$ at $\epsilon = 0.10$ down to $6.29 \times 10^{-3}$ and $2.41 \times 10^{-5}$ at $\epsilon = 0.005$. At a small displacement $\epsilon \approx 0.01$, a single modulus generates a realistic hierarchy without tuning Yukawa entries by five orders of magnitude. Yet this immediately raises a harder question: can one dynamically stabilized modulus $\tau$ fit both leptons and quarks simultaneously in an overconstrained model, or does projective $A_4$ break down when both sectors share $\tau$?

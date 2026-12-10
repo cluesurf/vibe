@@ -1,0 +1,209 @@
+\section{Warp Sensitivity}
+\label{sec:warp-sensitivity}
+
+Both the modular flavor cutoff and the warped flux spectrum in Section~\ref{sec:flux-landscapes} invoke the radial horosphere geometry of the $\{3,4,3,4\}$ honeycomb. Moving inward from one flat cubic horosphere $\{4,3,4\}$ to the next multiplies proper radial distances by the exact hyperbolic shift $\eta_0 = \arccosh 3 \approx 1.762747$, corresponding to the single-shell warp factor
+\begin{equation}
+\label{eq:lambda-r}
+\lambda_R \;=\; e^{\eta_0} \;=\; 3 + 2\sqrt{2} \;\approx\; 5.828427.
+\end{equation}
+Because $\lambda_R$ is a fundamental unit in $\mathbb{Z}[\sqrt{2}]$, integer powers $\lambda_R^k$ jump by factors of nearly six per shell, creating a sparse discrete ladder of infrared cutoffs $\Lambda_{\mathrm{IR}}(k) = M_{\mathrm{UV}} / \lambda_R^k$. Auditing this ladder reveals both a sharp Diophantine selection at a fixed ultraviolet anchor and an equally sharp sensitivity when that ultraviolet anchor is changed.
+
+\subsection{Pell Ladder}
+\label{subsec:pell-ladder}
+
+Define the integer Pell sequence $(a_n, b_n)$ recursively by $(a_0, b_0) = (1, 0)$ and
+\begin{equation}
+\label{eq:pell-rec}
+a_{n+1} \;=\; 3 a_n + 4 b_n,
+\qquad
+b_{n+1} \;=\; 2 a_n + 3 b_n.
+\end{equation}
+In warped extra-dimensional phenomenology~\cite{randall1999,csaki2007}, the first Kaluza--Klein gluon mass sits at $m_{\mathrm{KK},g}(k) \approx 2.45\,\Lambda_{\mathrm{IR}}(k)$, tree-level electroweak oblique corrections scale as $S_{\mathrm{tree}} = 6\pi v_{\mathrm{EW}}^2 / \Lambda_{\mathrm{IR}}^2$ (imposing $\Lambda_{\mathrm{IR}} \ge 2575.6\,\mathrm{GeV}$ for $S_{\mathrm{tree}} \le 0.17$), direct LHC resonance searches require $m_{\mathrm{KK},g} \ge 4279\,\mathrm{GeV}$ ($\Lambda_{\mathrm{IR}} \ge 1746.5\,\mathrm{GeV}$), and an empirical electroweak naturalness window $\Lambda_{\mathrm{IR}} \le 15{,}000\,\mathrm{GeV}$ separates TeV-scale shells from heavily tuned multi-tens-of-TeV shells.
+
+\begin{theorem}[Pell Diophantine Intersection and Anchor Shift]
+\label{thm:pell-anchor}
+Let $\lambda_R = 3 + 2\sqrt{2}$, $M_{\mathrm{Pl,red}} = 2.4353232 \times 10^{18}\,\mathrm{GeV}$, and let $M_{\mathrm{Pl}} \in (1.2208899, 1.2208901) \times 10^{19}\,\mathrm{GeV}$ denote the unreduced Planck scale $\sqrt{8\pi}\,M_{\mathrm{Pl,red}}$.
+\begin{enumerate}
+\item For every $n \in \mathbb{N}$, the Pell recurrence~\eqref{eq:pell-rec} obeys the exact algebraic expansion and unit norm
+\begin{equation}
+\label{eq:pell-norm}
+\lambda_R^n \;=\; a_n + b_n\sqrt{2},
+\qquad
+a_n^2 - 2 b_n^2 \;=\; 1,
+\end{equation}
+with exact $64$-bit integers $a_{19} = 175{,}568{,}277{,}047{,}523$, $b_{19} = 124{,}145{,}519{,}261{,}542$, $a_{20} = 1{,}023{,}286{,}908{,}188{,}737$, and $b_{20} = 723{,}573{,}111{,}879{,}672$.
+\item Under the reduced Planck anchor $M_{\mathrm{Pl,red}}$, $k = 19$ is the unique integer shell in both $[2575.6, 15000]\,\mathrm{GeV}$ and $[1746.5, 15000]\,\mathrm{GeV}$:
+\begin{equation}
+\label{eq:k19-unique}
+\Lambda_{\mathrm{IR}}(18) > 40{,}423\,\mathrm{GeV},
+\qquad
+6935 < \Lambda_{\mathrm{IR}}(19) < 6936\,\mathrm{GeV},
+\qquad
+\Lambda_{\mathrm{IR}}(20) < 1190\,\mathrm{GeV},
+\end{equation}
+with $2.45\,\Lambda_{\mathrm{IR}}(20) < 2916\,\mathrm{GeV} < 4279\,\mathrm{GeV} < 2.45\,\Lambda_{\mathrm{IR}}(19)$ and quadratic tuning jump $\lambda_R^2 = 17 + 12\sqrt{2} > 33$ per shell.
+\item Switching the ultraviolet anchor from $M_{\mathrm{Pl,red}}$ to unreduced $M_{\mathrm{Pl}}$ pushes $k = 19$ above the naturalness ceiling and shifts the unique viable shell by one integer step to $k = 20$:
+\begin{equation}
+\label{eq:unred-shift}
+\frac{M_{\mathrm{Pl}}}{\lambda_R^{19}} \;>\; 34{,}769\,\mathrm{GeV},
+\qquad
+5965 \;<\; \frac{M_{\mathrm{Pl}}}{\lambda_R^{20}} \;<\; 5966\,\mathrm{GeV}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Induction on $n$ with $(\sqrt{2})^2 = 2$ proves~\eqref{eq:pell-norm}, and exact integer evaluation certifies $(a_{18}, b_{18})$, $(a_{19}, b_{19})$, and $(a_{20}, b_{20})$. Combining the certified rational bracket $1.414213562 < \sqrt{2} < 1.414213563$ with~\eqref{eq:pell-norm} yields tight numerical brackets for $\lambda_R^{18}$, $\lambda_R^{19}$, and $\lambda_R^{20}$. Monotonicity of $k \mapsto \lambda_R^k$ ($\lambda_R > 1$) excludes $k \le 18$ above $15{,}000\,\mathrm{GeV}$ and $k \ge 20$ below $1190\,\mathrm{GeV}$ under $M_{\mathrm{Pl,red}}$, proving~\eqref{eq:k19-unique}, while the identical bracket applied to $M_{\mathrm{Pl}}$ proves~\eqref{eq:unred-shift}. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.82, transform shape]
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.05) {Pell horosphere warp ladder $\Lambda_{\mathrm{IR}}(k) = M_{\mathrm{UV}} / (3 + 2\sqrt{2})^k$ across $k = 16,\dots,22$};
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.38) rectangle (14.95, 3.78);
+
+  % x: k in 16..22 -> x(k) = 1.65 + (k - 16)*1.85 -> 16:1.65, 17:3.50, 18:5.35, 19:7.20, 20:9.05, 21:10.90, 22:12.75
+  % y: log10(Lambda/GeV) in [1.0, 7.0] -> y(v) = 0.50 + (v - 1.0)*0.50 -> v=1:0.50, v=2:1.00, v=3:1.50, v=4:2.00, v=5:2.50, v=6:3.00, v=7:3.50
+  % Check bands:
+  % Hard exclusion < 2575.6 GeV (log10 = 3.411) -> y = 1.705
+  % Naturalness > 15000 GeV (log10 = 4.176) -> y = 2.088
+  % Viable window [3.411, 4.176] -> y in [1.705, 2.088]
+
+  % Shaded bands
+  \fill[twPink!10] (1.05, 0.45) rectangle (13.65, 1.705);
+  \fill[twEmerald!11] (1.05, 1.705) rectangle (13.65, 2.088);
+  \fill[twZincRule!28] (1.05, 2.088) rectangle (13.65, 3.55);
+
+  % Band labels on right
+  \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (13.72, 1.08) {Excluded};
+  \node[font=\tiny, text=twPink, anchor=west] at (13.72, 0.84) {EWPT / LHC};
+  \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (13.72, 1.90) {Viable};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (13.72, 2.86) {Naturalness};
+  \node[font=\tiny, text=twZinc, anchor=west] at (13.72, 2.62) {disfavored};
+
+  % Axes
+  \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (13.70, 0.45);
+  \node[font=\scriptsize, text=twZinc, anchor=north east] at (13.70, 0.35) {Shell $k$};
+  \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (1.05, 3.65);
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (1.12, 3.58) {$\log_{10}(\Lambda_{\mathrm{IR}}/\mathrm{GeV})$};
+
+  % Horizontal grid
+  \foreach \v/\lbl in {2/10^2, 3/10^3, 4/10^4, 5/10^5, 6/10^6} {
+    \pgfmathsetmacro{\yy}{0.50 + (\v - 1.0)*0.50}
+    \draw[twZincRule, line width=0.35pt] (1.05, \yy) -- (13.65, \yy);
+    \draw[twZinc, line width=0.5pt] (0.99, \yy) -- (1.11, \yy);
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (0.94, \yy) {$\lbl$};
+  }
+  \draw[twPink, densely dashed, line width=0.8pt] (1.05, 1.705) -- (13.65, 1.705);
+  \draw[twZinc, densely dashed, line width=0.8pt] (1.05, 2.088) -- (13.65, 2.088);
+
+  % X ticks
+  \foreach \k in {16, 17, 18, 19, 20, 21, 22} {
+    \pgfmathsetmacro{\xx}{1.65 + (\k - 16)*1.85}
+    \draw[twZincRule, line width=0.35pt] (\xx, 0.45) -- (\xx, 3.55);
+    \draw[twZinc, line width=0.5pt] (\xx, 0.39) -- (\xx, 0.51);
+    \node[font=\scriptsize, text=twZinc] at (\xx, 0.16) {$k = \k$};
+  }
+
+  % Reduced M_Pl curve (twBlue):
+  % k=16: 6.138 (y=3.069), 17: 5.372 (2.686), 18: 4.607 (2.303), 19: 3.841 (1.921), 20: 3.076 (1.538), 21: 2.310 (1.155), 22: 1.544 (0.772)
+  \draw[twBlue, line width=1.45pt]
+    (1.65, 3.069) -- (3.50, 2.686) -- (5.35, 2.303) -- (7.20, 1.921) -- (9.05, 1.538) -- (10.90, 1.155) -- (12.75, 0.772);
+  \foreach \x/\y in {1.65/3.069, 3.50/2.686, 5.35/2.303, 7.20/1.921, 9.05/1.538, 10.90/1.155, 12.75/0.772} {
+    \fill[twBlue] (\x, \y) circle (2.2pt);
+  }
+
+  % Unreduced M_Pl = sqrt(8 pi) M_Pl_red curve (+0.7001 in log10 -> +0.350 in y) (twViolet):
+  % k=16: 6.838 (3.419), 17: 6.072 (3.036), 18: 5.307 (2.653), 19: 4.541 (2.271), 20: 3.776 (1.888), 21: 3.010 (1.505), 22: 2.245 (1.122)
+  \draw[twViolet, line width=1.35pt, densely dashed]
+    (1.65, 3.419) -- (3.50, 3.036) -- (5.35, 2.653) -- (7.20, 2.271) -- (9.05, 1.888) -- (10.90, 1.505) -- (12.75, 1.122);
+  \foreach \x/\y in {1.65/3.419, 3.50/3.036, 5.35/2.653, 7.20/2.271, 9.05/1.888, 10.90/1.505, 12.75/1.122} {
+    \fill[twViolet] (\x, \y) circle (2.0pt);
+  }
+
+  % Callout rings on the two viable hits
+  \draw[twEmerald, line width=1.1pt] (7.20, 1.921) circle (5.0pt);
+  \node[font=\scriptsize\bfseries, text=twBlue, anchor=east, fill=white, inner sep=1pt] at (6.92, 1.90) {$k=19$: $6.94\,\mathrm{TeV}$};
+
+  \draw[twEmerald, line width=1.1pt] (9.05, 1.888) circle (5.0pt);
+  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (9.32, 1.90) {$k=20$: $5.97\,\mathrm{TeV}$};
+
+  % Legend lower-left
+  \fill[white] (1.35, 0.58) rectangle (6.20, 1.32);
+  \draw[twZincRule, line width=0.5pt] (1.35, 0.58) rectangle (6.20, 1.32);
+  \draw[twBlue, line width=1.45pt] (1.52, 1.11) -- (2.00, 1.11);
+  \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (2.10, 1.11) {$M_{\mathrm{UV}} = M_{\mathrm{Pl,red}} \implies k = 19$};
+  \draw[twViolet, line width=1.35pt, densely dashed] (1.52, 0.78) -- (2.00, 0.78);
+  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (2.10, 0.78) {$M_{\mathrm{UV}} = \sqrt{8\pi}\,M_{\mathrm{Pl,red}} \implies k = 20$};
+\end{tikzpicture}
+\caption{Exact Pell horosphere warp ladder $\Lambda_{\mathrm{IR}}(k) = M_{\mathrm{UV}} / (3 + 2\sqrt{2})^k$ for both the reduced Planck anchor $M_{\mathrm{Pl,red}}$ (solid blue, unique viable shell $k = 19$) and the unreduced Planck mass $M_{\mathrm{Pl}}$ (dashed violet, shifting uniquely to $k = 20$), separating hard EWPT/LHC exclusions ($k \ge 20$ under $M_{\mathrm{Pl,red}}$) from empirical naturalness ($k \le 18$)~\cite{pollard2026repo}.}
+\label{fig:pell-ladder}
+\end{figure}
+
+Table~\ref{tab:pell-shells} separates hard experimental exclusions from empirical naturalness across shells $k = 16$ through $22$~\cite{pollard2026repo}. Under $M_{\mathrm{Pl,red}}$, shells $k \ge 20$ are hard excluded by both electroweak precision $S_{\mathrm{tree}}$ and direct LHC Kaluza--Klein gluon bounds, whereas shells $k \le 18$ are not experimentally ruled out but incur a $33.97\times$ step in Barbieri--Giudice top-loop fine-tuning $\Delta_{\mathrm{BG}}$ at every decrement ($\Delta_{\mathrm{BG}} = 229.1$ at $k = 19$ versus $7782.7$ at $k = 18$). Figure~\ref{fig:pell-ladder} makes the anchor dependence unmistakable: multiplying $M_{\mathrm{UV}}$ by $\sqrt{8\pi} \approx 5.013$ nearly equals one Pell step $\lambda_R \approx 5.828$, translating the entire discrete ladder by one shell from $k = 19$ to $k = 20$. Bare hyperbolic geometry therefore fixes the spacing $\lambda_R$, not the ultraviolet anchor convention.
+
+\begin{table}[tb]
+\centering
+\caption{Discrete Pell warp shells $k = 16,\dots,22$ on $\{3,4,3,4\}$ contrasting reduced $M_{\mathrm{Pl,red}}$ with unreduced $M_{\mathrm{Pl}} = \sqrt{8\pi}\,M_{\mathrm{Pl,red}}$~\cite{pollard2026repo}.}
+\label{tab:pell-shells}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$k$ & $\Lambda_{\mathrm{IR}}^{(M_{\mathrm{Pl,red}})}\;[\mathrm{GeV}]$ & $m_{\mathrm{KK},g}\;[\mathrm{GeV}]$ & $S_{\mathrm{tree}}$ & $\Delta_{\mathrm{BG}}$ & $\Lambda_{\mathrm{IR}}^{(M_{\mathrm{Pl}})}\;[\mathrm{GeV}]$ & Status ($M_{\mathrm{Pl,red}}$) \\
+\midrule
+$16$ & $1.373 \times 10^6$ & $3.364 \times 10^6$ & $6.06 \times 10^{-7}$ & $8.98 \times 10^6$ & $6.884 \times 10^6$ & Naturalness disfavored \\
+$17$ & $2.356 \times 10^5$ & $5.772 \times 10^5$ & $2.06 \times 10^{-5}$ & $2.64 \times 10^5$ & $1.181 \times 10^6$ & Naturalness disfavored \\
+$18$ & $40{,}423.3$ & $99{,}037.1$ & $6.99 \times 10^{-4}$ & $7{,}782.7$ & $2.026 \times 10^5$ & Naturalness disfavored \\
+$19$ & $6{,}935.54$ & $16{,}992.1$ & $0.0238$ & $229.1$ & $34{,}769.7$ & Unique viable ($M_{\mathrm{Pl,red}}$) \\
+$20$ & $1{,}189.95$ & $2{,}915.4$ & $0.807$ & $6.74$ & $5{,}965.53$ & Excluded ($M_{\mathrm{Pl,red}}$) / viable ($M_{\mathrm{Pl}}$) \\
+$21$ & $204.16$ & $500.2$ & $27.42$ & $0.199$ & $1{,}023.5$ & Hard excluded \\
+$22$ & $35.03$ & $85.8$ & $931.3$ & $0.0058$ & $175.6$ & Hard excluded \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Coupled Stabilization}
+\label{subsec:coupled-stabilization}
+
+To test whether a dynamical bulk mechanism can lock onto the discrete shell $k = 19$ without continuous parameter tuning, we couple a Goldberger--Wise bulk scalar~\cite{goldberger1999} of quantized squared mass $m_\phi^2 = M_{\mathrm{bulk}} / 24$ ($\epsilon = \sqrt{4 + m_\phi^2} - 2$) and integer brane-flux ratio $v_0 = N_{\mathrm{UV}} / N_{\mathrm{IR}}$ to a Chern--Simons bulk-flux field $\chi$ and the warped five-dimensional $\mathrm{AdS}_5$ Casimir potential $V_{\mathrm{Cas}}(r) = C_{\mathrm{Cas}} / (1 - e^{-\eta_0 r})^4$ with $C_{\mathrm{Cas}} = -3\zeta(5)/(64\pi^2)$. Setting $\rho(r) = e^{-\epsilon\eta_0 r}$ and $c_1(r) = (4 + 2\epsilon) / (1 - e^{-2(2+\epsilon)\eta_0 r})$, the effective two-field potential is $V_{\mathrm{eff}}(r, \chi) = e^{-4\eta_0 r}\,U(r, \chi)$ with unwarped core
+\begin{equation}
+\label{eq:coupled-gw}
+U(r, \chi) \;=\; \frac{1}{2}\!\left(c_1(r)\,(\chi - v_0\rho(r))^2 - \epsilon\chi^2\right) + \frac{1}{2}\gamma_{\mathrm{CS}}(\chi - v_{\mathrm{IR}})^2 + V_{\mathrm{Cas}}(r).
+\end{equation}
+
+\begin{theorem}[Two-Field Elimination and Collider Bounds]
+\label{thm:coupled-radion}
+Assume $A = c_1 - \epsilon + \gamma_{\mathrm{CS}} > 0$ in~\eqref{eq:coupled-gw}, and let $\Lambda_{\mathrm{IR}} \in (6935, 6936)\,\mathrm{GeV}$, $j_1 \in (3.8317, 3.8318)$, and $\pi \in (3.1415, 3.1416)$.
+\begin{enumerate}
+\item At fixed radius $r$, the unique global minimizer $\chi_*(r) = (c_1 v_0 \rho + \gamma_{\mathrm{CS}} v_{\mathrm{IR}}) / A$ completes the square exactly:
+\begin{equation}
+\label{eq:chi-elim}
+U(r, \chi) \;=\; U(r, \chi_*) + \frac{1}{2} A\,(\chi - \chi_*)^2 \;\ge\; U(r, \chi_*).
+\end{equation}
+\item Any symmetric $2 \times 2$ Hessian $H$ with $H_{rr} > 0$ and $\det H > 0$ is strictly positive definite, and any invertible lower-triangular canonical kinetic congruence $M^2 = J^{-\top} H J^{-1}$ preserves $\det M^2 = (J_{00} J_{11})^2 \det H > 0$ and $\Tr M^2 > 0$.
+\item At the locked shell $k = 19$, the first Kaluza--Klein gluon ($m_{g,\mathrm{KK}} = 2.45\,\Lambda_{\mathrm{IR}}$), first Kaluza--Klein graviton ($m_{G,\mathrm{KK}} = j_1 \Lambda_{\mathrm{IR}}$), and oblique parameter $S_{\mathrm{tree}} = 6\pi v_{\mathrm{EW}}^2 / \Lambda_{\mathrm{IR}}^2$ satisfy
+\begin{equation}
+\label{eq:k19-collider}
+14{,}000 < m_{g,\mathrm{KK}} < 20{,}000\,\mathrm{GeV},
+\qquad
+26{,}570 < m_{G,\mathrm{KK}} < 28{,}000\,\mathrm{GeV},
+\qquad
+0 < S_{\mathrm{tree}} < 0.025,
+\end{equation}
+alongside the exact one-loop QCD heavy-top matching and bulk-gluon decoupling identities~\cite{csaki2007}:
+\begin{equation}
+\label{eq:trace-anomaly}
+b_3^{(6)} - \frac{1}{2}\!\left(-\frac{4}{3}\right) \;=\; 11 - \frac{2}{3}\cdot 5 \;=\; \frac{23}{3},
+\qquad
+b_3^{(6)} - b_3^{\mathrm{elem}} - \frac{1}{2}\!\left(-\frac{4}{3}\right) \;=\; 7 - \frac{23}{3} + \frac{2}{3} \;=\; 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding the right-hand side of~\eqref{eq:chi-elim} reproduces~\eqref{eq:coupled-gw} identically. For any invertible lower-triangular matrix $J^{-1}$, direct determinant expansion yields $\det(J^{-\top} H J^{-1}) = (J_{00} J_{11})^2 (H_{rr} H_{\chi\chi} - H_{r\chi}^2) > 0$, while strict positive-definiteness of $H$ implies $(M^2)_{00} > 0$ and $H_{\chi\chi} > 0 \implies (M^2)_{11} > 0$, so $\Tr M^2 > 0$. Substituting the certified brackets for $\Lambda_{\mathrm{IR}}$, $j_1$, and $\pi$ with $v_{\mathrm{EW}} = 246.22\,\mathrm{GeV}$ establishes~\eqref{eq:k19-collider}, and rational arithmetic verifies~\eqref{eq:trace-anomaly}. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Scanning all $1{,}728$ integer triples $(N_{\mathrm{UV}}, N_{\mathrm{IR}}, M_{\mathrm{bulk}}) \in \{1,\dots,12\}^3$ ($1{,}128$ distinct coprime ratios) at $\gamma_{\mathrm{CS}} = 4$ yields $13$ distinct coprime triples locking directly onto $k_* = 19$ ($5$ of $540$ in the uncoupled Goldberger--Wise scan). The canonical coprime benchmark $(9, 4, 2)$ ($\epsilon = 0.02073$) stabilizes cleanly at $r_* = 19.0154$, $\chi_* = 1.0647$ (nearest integer shell $k_* = 19$, relative gradient $1.33 \times 10^{-15}$, Hessian $\det = 0.579$, $\Tr = 8.096$), yielding a light radion of mass $m_{\mathrm{rad}} = 395.1\,\mathrm{GeV}$ at $k = 19$ ($384.5\,\mathrm{GeV}$ at $r_*$), heavy bulk scalar $m_\chi = 21.46\,\mathrm{TeV}$, Kaluza--Klein gluon $m_{g,\mathrm{KK}} = 16.99\,\mathrm{TeV}$ (above the $14\,\mathrm{TeV}$ HL-LHC kinematic reach and within $5\sigma$ FCC-hh discovery), Kaluza--Klein graviton $m_{G,\mathrm{KK}} = 26.57\,\mathrm{TeV}$ (within $95\%$ CL FCC-hh reach), $S_{\mathrm{tree}} = 0.0238$, and custodial $T = 9.03 \times 10^{-5}$. Because the trace-anomaly identity~\eqref{eq:trace-anomaly} removes $b_3^{\mathrm{elem}} = 23/3$ for bulk gluons, gluon-fusion radion production drops by an order of magnitude from IR-brane gluons ($105.7\,\mathrm{fb}$ at HL-LHC, $2441.8\,\mathrm{fb}$ at FCC-hh) to bulk gluons ($9.17\,\mathrm{fb}$ at HL-LHC, $211.8\,\mathrm{fb}$ at FCC-hh), keeping the $395\,\mathrm{GeV}$ radion directly testable without violating existing LHC bounds. Still, the discrete flux integers $(9, 4, 2)$ and the quantized mass ansatz $m_\phi^2 = M_{\mathrm{bulk}}/24$ are inputs rather than theorems of bare $\{3,4,3,4\}$ geometry.

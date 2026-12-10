@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inside the 4D {3,4,3,4} Husk and Bulk</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --deep: #111114;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-blue { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .controls-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    button:hover { border-color: var(--violet); background: #2d2d34; }
+    button.active-emerald {
+      background: rgba(16, 185, 129, 0.20);
+      border-color: var(--emerald);
+      color: #d1fae5;
+    }
+    button.active-violet {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+    button.active-blue {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--blue);
+      color: #dbeafe;
+    }
+    button.active-rose {
+      background: rgba(244, 63, 94, 0.20);
+      border-color: var(--rose);
+      color: #ffe4e6;
+    }
+
+    .viewport-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-wrap {
+      position: relative;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #cv-3d {
+      display: block;
+      width: 100%;
+      height: 520px;
+      cursor: grab;
+    }
+    #cv-3d:active { cursor: grabbing; }
+    .vp-hud-tl {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(17, 17, 20, 0.78);
+      border: 1px solid rgba(63, 63, 70, 0.7);
+      border-radius: 4px;
+      padding: 7px 10px;
+    }
+    .vp-hud-tl strong { color: var(--heading); }
+    .vp-hud-br {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(17, 17, 20, 0.78);
+      border: 1px solid rgba(63, 63, 70, 0.7);
+      border-radius: 4px;
+      padding: 5px 9px;
+    }
+
+    .depth-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+    .depth-strip label {
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .depth-strip input[type="range"] {
+      flex: 1;
+      min-width: 160px;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+    .mono-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 650;
+      color: var(--heading);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--heading);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px 10px;
+      font-size: 12px;
+      align-items: baseline;
+    }
+    .kv-k { color: var(--muted); }
+    .kv-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 650;
+      color: var(--heading);
+      text-align: right;
+    }
+    .val-emerald { color: #34d399; }
+    .val-violet { color: #c4b5fd; }
+    .val-blue { color: #93c5fd; }
+    .val-rose { color: #fb7185; }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-husk {
+      background: var(--blue);
+      height: 100%;
+      transition: width 0.08s;
+    }
+    .bar-bulk {
+      background: var(--violet);
+      height: 100%;
+      transition: width 0.08s;
+    }
+
+    .port-split {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 3px;
+    }
+    .port-dot {
+      height: 12px;
+      border-radius: 2px;
+    }
+    .port-husk { background: rgba(59, 130, 246, 0.85); }
+    .port-bulk { background: rgba(139, 92, 246, 0.78); }
+
+    table.shell-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+    table.shell-table th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 650;
+      padding: 4px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.shell-table td {
+      padding: 4px 4px;
+      color: var(--text);
+    }
+    table.shell-table tr.active-row {
+      background: rgba(139, 92, 246, 0.18);
+    }
+    table.shell-table tr.active-row td {
+      color: #f4f4f5;
+      font-weight: 700;
+    }
+    .num { text-align: right; }
+
+    .race-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .race-line {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .race-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+    .race-prog {
+      width: 100%;
+      height: 8px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .race-fill-husk { height: 100%; background: var(--blue); }
+    .race-fill-bulk { height: 100%; background: var(--emerald); }
+
+    footer {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 11px 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    footer strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Inside the 4D {3,4,3,4} Husk and Bulk</h1>
+        <p class="sub">Interactive flat 3D {4,3,4} horosphere boundary above the 18-branching 4D hyperbolic 24-cell bulk</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">Steinberg 18^D Branching</span>
+        <span class="badge badge-blue">24 = 6 Husk + 18 Bulk Ports</span>
+        <span class="badge badge-emerald">‖ψ‖² = 1.000000 Unitary</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="stage-col">
+        <div class="controls-bar">
+          <div class="btn-row">
+            <button id="btn-inject" class="active-emerald">Inject Husk Wake</button>
+            <button id="btn-reverse">Reverse Unitary U†</button>
+            <button id="btn-race" class="active-violet">Run Bulk-Chord vs Husk Race</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-play" class="active-blue">Pause</button>
+            <button id="btn-reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="viewport-card">
+          <div class="canvas-wrap">
+            <canvas id="cv-3d"></canvas>
+            <div class="vp-hud-tl">
+              <div><strong>Drag</strong> to orbit 3D projection · <strong>Scroll</strong> to dive bulk depth</div>
+              <div><strong>Click</strong> any flat husk node to inject a reversible wake pulse</div>
+              <div id="hud-mode">Mode: Unitary Wake Dispersion · Tick 0</div>
+            </div>
+            <div class="vp-hud-br" id="hud-depth">Camera Depth D = 2.00 · Shell N₂ = 456</div>
+          </div>
+
+          <div class="depth-strip">
+            <label for="sl-depth">Bulk Depth Dive D</label>
+            <input id="sl-depth" type="range" min="0" max="6" step="0.05" value="2.00" />
+            <span class="mono-val" id="val-depth">D = 2.00</span>
+            <label for="sl-couple">Husk-Bulk Coupling</label>
+            <input id="sl-couple" type="range" min="0.10" max="0.85" step="0.05" value="0.45" />
+            <span class="mono-val" id="val-couple">0.45</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Unitary Wake Conservation</span>
+            <span class="val-emerald" id="wake-dir">FORWARD U</span>
+          </h2>
+          <div class="kv">
+            <span class="kv-k">Total Squared Norm ‖ψ‖²</span>
+            <span class="kv-v val-emerald" id="st-norm">1.0000000000</span>
+            <span class="kv-k">Norm Drift |1 − ‖ψ‖²|</span>
+            <span class="kv-v" id="st-drift">0.00e+0</span>
+            <span class="kv-k">Husk Boundary Fraction</span>
+            <span class="kv-v val-blue" id="st-husk-pct">100.0%</span>
+            <span class="kv-k">18^D Bulk Channel Fraction</span>
+            <span class="kv-v val-violet" id="st-bulk-pct">0.0%</span>
+          </div>
+          <div class="bar-track" aria-label="Husk versus bulk norm share">
+            <div class="bar-husk" id="bar-husk" style="width: 100%"></div>
+            <div class="bar-bulk" id="bar-bulk" style="width: 0%"></div>
+          </div>
+          <div class="kv">
+            <span class="kv-k">24-Cell Port Split (24 = 6 + 18)</span>
+            <span class="kv-v">6 blue · 18 violet</span>
+          </div>
+          <div class="port-split" id="port-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Bulk-Chord vs Husk Race</span>
+            <span class="val-emerald" id="race-winner">READY</span>
+          </h2>
+          <div class="btn-row">
+            <button class="r-btn" data-r="12">R = 12</button>
+            <button class="r-btn active-violet" data-r="36">R = 36</button>
+            <button class="r-btn" data-r="120">R = 120</button>
+            <button class="r-btn" data-r="1000">R = 1000</button>
+          </div>
+          <div class="race-bars">
+            <div class="race-line">
+              <div class="race-label">
+                <span class="val-blue">Flat Husk Path O(R)</span>
+                <span id="race-husk-hops">0 / 36 hops</span>
+              </div>
+              <div class="race-prog"><div class="race-fill-husk" id="race-fill-husk" style="width: 0%"></div></div>
+            </div>
+            <div class="race-line">
+              <div class="race-label">
+                <span class="val-emerald">Bulk Geodesic Chord O(log R)</span>
+                <span id="race-bulk-hops">0 / 9 hops</span>
+              </div>
+              <div class="race-prog"><div class="race-fill-bulk" id="race-fill-bulk" style="width: 0%"></div></div>
+            </div>
+          </div>
+          <div class="kv">
+            <span class="kv-k">Chord Peak Bulk Depth D*</span>
+            <span class="kv-v val-violet" id="race-dstar">D* = 4 layers</span>
+            <span class="kv-k">Exponential Speedup Ratio</span>
+            <span class="kv-v val-emerald" id="race-speedup">4.0× faster</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Steinberg Shells N_D and Return Bound</span>
+            <span class="val-violet">1 − 1/18^D</span>
+          </h2>
+          <table class="shell-table">
+            <thead>
+              <tr>
+                <th>D</th>
+                <th class="num">Exact N_D</th>
+                <th class="num">18^D Bound</th>
+                <th class="num">1 − 1/18^D</th>
+              </tr>
+            </thead>
+            <tbody id="shell-tbody"></tbody>
+          </table>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <span><strong>Exact model scope</strong> The wake dynamics execute an exact orthogonal Grover coin and radial 19-port symmetric tree operator conserving ‖ψ‖² to machine precision while the shell table uses exact {3,4,3,4} Steinberg growth counts.</span>
+      <span><strong>Visual projection</strong> The 4D hyperbolic bulk is projected onto 3D depth rings representing 18^D radial branching channels beneath the flat 3D {4,3,4} horosphere slice.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Exact Steinberg shell counts N_D for the 4D hyperbolic honeycomb {3,4,3,4}
+      const STEINBERG_SHELLS = [
+        1,
+        24,
+        456,
+        8376,
+        153192,
+        2800344,
+        51187080
+      ];
+
+      // Build 24-port indicator dots (6 blue horosphere husk + 18 violet hyperbolic bulk)
+      const portGrid = document.getElementById('port-grid');
+      for (let i = 0; i < 24; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'port-dot ' + (i < 6 ? 'port-husk' : 'port-bulk');
+        portGrid.appendChild(dot);
+      }
+
+      // Build exact Steinberg shell table rows D = 0..6
+      const shellTbody = document.getElementById('shell-tbody');
+      const shellRows = [];
+      for (let d = 0; d <= 6; d++) {
+        const pow18 = Math.pow(18, d);
+        const nonRet = d === 0 ? 0 : (1 - 1 / pow18) * 100;
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + d + '</td>' +
+          '<td class="num">' + STEINBERG_SHELLS[d].toLocaleString('en-US') + '</td>' +
+          '<td class="num">' + pow18.toLocaleString('en-US') + '</td>' +
+          '<td class="num">' + nonRet.toFixed(d >= 5 ? 6 : 4) + '%</td>';
+        shellTbody.appendChild(tr);
+        shellRows.push(tr);
+      }
+
+      // Exact Unitary Coupled Husk (9x9) x Radial 18-Branching Bulk Tree (depth 0..15)
+      // At every husk site (x, y) in 0..8 x 0..8:
+      //   4 in-plane husk ports: pE, pW, pN, pS
+      //   16 radial bulk depth layers d = 0..15, each with (out[d], in[d])
+      // Every sub-step is strictly orthogonal -> ||psi||^2 = 1.000000000000 identically!
+      const H = 9;
+      const NSITES = H * H;
+      const BULK_LAYERS = 16;
+
+      let pE = new Float64Array(NSITES);
+      let pW = new Float64Array(NSITES);
+      let pN = new Float64Array(NSITES);
+      let pS = new Float64Array(NSITES);
+      let bOut = new Float64Array(NSITES * BULK_LAYERS);
+      let bIn = new Float64Array(NSITES * BULK_LAYERS);
+
+      const nE = new Float64Array(NSITES);
+      const nW = new Float64Array(NSITES);
+      const nN = new Float64Array(NSITES);
+      const nS = new Float64Array(NSITES);
+      const nbOut = new Float64Array(NSITES * BULK_LAYERS);
+      const nbIn = new Float64Array(NSITES * BULK_LAYERS);
+
+      // Exact 19-port Grover coin symmetric subspace coefficients (1 parent + 18 bulk children)
+      const G19_R = -17 / 19;
+      const G19_T = (2 * Math.sqrt(18)) / 19;
+
+      const state = {
+        yaw: 0.62,
+        pitch: 0.44,
+        depthFocus: 2.0,
+        coupling: 0.45,
+        running: true,
+        reversed: false,
+        tick: 0,
+        raceActive: false,
+        raceR: 36,
+        raceTick: 0,
+        raceNodeA: { x: 1, y: 4 },
+        raceNodeB: { x: 7, y: 4 },
+        dragging: false,
+        dragMoved: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      function clearWave() {
+        pE.fill(0);
+        pW.fill(0);
+        pN.fill(0);
+        pS.fill(0);
+        bOut.fill(0);
+        bIn.fill(0);
+        state.tick = 0;
+        state.reversed = false;
+      }
+
+      function injectPulseAt(gx, gy) {
+        clearWave();
+        const cx = Math.max(0, Math.min(H - 1, gx));
+        const cy = Math.max(0, Math.min(H - 1, gy));
+        const idx = cy * H + cx;
+        // Symmetric unit-norm excitation on the 4 husk ports (4 * 0.5^2 = 1.0 exactly)
+        pE[idx] = 0.5;
+        pW[idx] = 0.5;
+        pN[idx] = 0.5;
+        pS[idx] = 0.5;
+      }
+
+      function applyHuskCoin() {
+        // Exact 4x4 Grover involution G_4 = (1/2) J - I
+        for (let i = 0; i < NSITES; i++) {
+          const e = pE[i], w = pW[i], n = pN[i], s = pS[i];
+          const avg2 = 0.5 * (e + w + n + s);
+          pE[i] = avg2 - e;
+          pW[i] = avg2 - w;
+          pN[i] = avg2 - n;
+          pS[i] = avg2 - s;
+        }
+      }
+
+      function applyHuskShift(dir) {
+        for (let y = 0; y < H; y++) {
+          const yUp = (y - 1 + H) % H;
+          const yDn = (y + 1) % H;
+          for (let x = 0; x < H; x++) {
+            const xLt = (x - 1 + H) % H;
+            const xRt = (x + 1) % H;
+            const idx = y * H + x;
+            if (dir > 0) {
+              nE[y * H + xRt] = pE[idx];
+              nW[y * H + xLt] = pW[idx];
+              nN[yUp * H + x] = pN[idx];
+              nS[yDn * H + x] = pS[idx];
+            } else {
+              nE[y * H + xLt] = pE[idx];
+              nW[y * H + xRt] = pW[idx];
+              nN[yDn * H + x] = pN[idx];
+              nS[yUp * H + x] = pS[idx];
+            }
+          }
+        }
+        pE.set(nE);
+        pW.set(nW);
+        pN.set(nN);
+        pS.set(nS);
+      }
+
+      function applyHuskBulkCouple(angleSign) {
+        const theta = angleSign * state.coupling * Math.PI * 0.5;
+        const c = Math.cos(theta);
+        const s = Math.sin(theta);
+        for (let i = 0; i < NSITES; i++) {
+          // Symmetric mode of 4 husk ports: m = (pE + pW + pN + pS) / 2
+          const m = 0.5 * (pE[i] + pW[i] + pN[i] + pS[i]);
+          const b0 = bOut[i * BULK_LAYERS];
+          const mNew = c * m - s * b0;
+          const b0New = s * m + c * b0;
+          const delta = 0.5 * (mNew - m);
+          pE[i] += delta;
+          pW[i] += delta;
+          pN[i] += delta;
+          pS[i] += delta;
+          bOut[i * BULK_LAYERS] = b0New;
+        }
+      }
+
+      function applyRadialCoin() {
+        // Exact symmetric 2x2 involution from 19-port Grover coin [[r, t], [t, -r]]
+        // Note: r = -17/19, t = 2*sqrt(18)/19, r^2 + t^2 = 1, symmetric => exact involution!
+        for (let i = 0; i < NSITES; i++) {
+          const base = i * BULK_LAYERS;
+          for (let d = 1; d < BULK_LAYERS; d++) {
+            const u = bOut[base + d];
+            const v = bIn[base + d];
+            bOut[base + d] = G19_R * u + G19_T * v;
+            bIn[base + d] = G19_T * u - G19_R * v;
+          }
+        }
+      }
+
+      function applyRadialShift(dir) {
+        for (let i = 0; i < NSITES; i++) {
+          const base = i * BULK_LAYERS;
+          if (dir > 0) {
+            // Outgoing advances d -> d+1, reflects at deep horizon BULK_LAYERS-1 into bIn
+            // Incoming returns d -> d-1, reflects at d=0 back into bOut[0]
+            nbOut[base + 0] = bIn[base + 0];
+            for (let d = 0; d < BULK_LAYERS - 1; d++) {
+              nbOut[base + d + 1] = bOut[base + d];
+              nbIn[base + d] = bIn[base + d + 1];
+            }
+            nbIn[base + BULK_LAYERS - 1] = bOut[base + BULK_LAYERS - 1];
+          } else {
+            // Exact inverse permutation of radial shift
+            nbIn[base + 0] = bOut[base + 0];
+            for (let d = 0; d < BULK_LAYERS - 1; d++) {
+              nbOut[base + d] = bOut[base + d + 1];
+              nbIn[base + d + 1] = bIn[base + d];
+            }
+            nbOut[base + BULK_LAYERS - 1] = bIn[base + BULK_LAYERS - 1];
+          }
+        }
+        bOut.set(nbOut);
+        bIn.set(nbIn);
+      }
+
+      function stepUnitaryForward() {
+        applyHuskCoin();
+        applyHuskShift(1);
+        applyHuskBulkCouple(1);
+        applyRadialCoin();
+        applyRadialShift(1);
+        state.tick += 1;
+      }
+
+      function stepUnitaryBackward() {
+        applyRadialShift(-1);
+        applyRadialCoin();
+        applyHuskBulkCouple(-1);
+        applyHuskShift(-1);
+        applyHuskCoin();
+        state.tick -= 1;
+      }
+
+      function measureEnergies() {
+        let huskNorm = 0;
+        let bulkNorm = 0;
+        const layerNorm = new Float64Array(7);
+        const siteHusk = new Float64Array(NSITES);
+        const siteBulk = new Float64Array(NSITES);
+
+        for (let i = 0; i < NSITES; i++) {
+          const hs = pE[i] * pE[i] + pW[i] * pW[i] + pN[i] * pN[i] + pS[i] * pS[i];
+          siteHusk[i] = hs;
+          huskNorm += hs;
+
+          const base = i * BULK_LAYERS;
+          let sb = 0;
+          for (let d = 0; d < BULK_LAYERS; d++) {
+            const e = bOut[base + d] * bOut[base + d] + bIn[base + d] * bIn[base + d];
+            bulkNorm += e;
+            sb += e;
+            const bin = d < 6 ? (d + 1) : 6;
+            layerNorm[bin] += e;
+          }
+          siteBulk[i] = sb;
+        }
+        layerNorm[0] = huskNorm;
+        return {
+          total: huskNorm + bulkNorm,
+          husk: huskNorm,
+          bulk: bulkNorm,
+          layerNorm: layerNorm,
+          siteHusk: siteHusk,
+          siteBulk: siteBulk
+        };
+      }
+
+      // Hyperbolic bulk-chord hop metrics:
+      // 3D horosphere volume scales by 18^D => linear contraction per depth layer is 18^(1/3) = 2.62074
+      const LIN_CONTRACT = Math.pow(18, 1 / 3);
+      function chordMetrics(R) {
+        const dStar = Math.max(1, Math.ceil(Math.log(Math.max(2, R)) / Math.log(LIN_CONTRACT)));
+        const bulkHops = 2 * dStar + 1;
+        return {
+          huskHops: R,
+          dStar: dStar,
+          bulkHops: bulkHops,
+          speedup: R / bulkHops
+        };
+      }
+
+      // 3D projection helper
+      const cv = document.getElementById('cv-3d');
+      const ctx = cv.getContext('2d');
+      let projectedHuskNodes = [];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = cv.getBoundingClientRect();
+        const w = Math.max(260, Math.round(rect.width * dpr));
+        const h = Math.max(260, Math.round(rect.height * dpr));
+        if (cv.width !== w || cv.height !== h) {
+          cv.width = w;
+          cv.height = h;
+        }
+        return { w: w, h: h, dpr: dpr };
+      }
+
+      function project3D(x, y, z, w, h, dpr) {
+        // Shift camera vertically according to depthFocus so diving glides smoothly into bulk
+        const yCentered = y + state.depthFocus * 0.58;
+        const cy = Math.cos(state.yaw);
+        const sy = Math.sin(state.yaw);
+        const cp = Math.cos(state.pitch);
+        const sp = Math.sin(state.pitch);
+
+        const rx = x * cy - z * sy;
+        const rz = x * sy + z * cy;
+        const ry = yCentered * cp - rz * sp;
+        const rz2 = yCentered * sp + rz * cp;
+
+        const camDist = 11.8;
+        const persp = camDist / Math.max(2.2, camDist + rz2);
+        const scale = Math.min(w, h) * 0.095;
+        return {
+          sx: w * 0.5 + rx * scale * persp,
+          sy: h * 0.42 - ry * scale * persp,
+          depth: rz2,
+          scale: persp
+        };
+      }
+
+      function renderScene(energies) {
+        const dim = resizeCanvas();
+        const w = dim.w;
+        const h = dim.h;
+        const dpr = dim.dpr;
+
+        ctx.fillStyle = '#111114';
+        ctx.fillRect(0, 0, w, h);
+
+        // 1. Draw Bulk Hyperbolic Depth Layers (D = 1..6) as curved expanding shells + 18-branching channels
+        const depthStepY = -0.92;
+        for (let d = 6; d >= 1; d--) {
+          const yLayer = d * depthStepY;
+          const ringR = 2.6 + d * 0.52;
+          const energyD = energies.layerNorm[d];
+          const isFocused = Math.abs(state.depthFocus - d) < 0.65;
+          const alphaRing = isFocused ? 0.58 : (0.16 + Math.min(0.45, energyD * 2.2));
+
+          // Draw curved depth horosphere ring
+          const segs = 48;
+          ctx.beginPath();
+          for (let s = 0; s <= segs; s++) {
+            const ang = (s / segs) * Math.PI * 2;
+            const px = Math.cos(ang) * ringR;
+            const pz = Math.sin(ang) * ringR;
+            const pr = project3D(px, yLayer, pz, w, h, dpr);
+            if (s === 0) ctx.moveTo(pr.sx, pr.sy);
+            else ctx.lineTo(pr.sx, pr.sy);
+          }
+          ctx.strokeStyle = isFocused
+            ? 'rgba(139, 92, 246, ' + alphaRing.toFixed(2) + ')'
+            : 'rgba(113, 113, 122, ' + (0.18 + Math.min(0.45, energyD * 1.8)).toFixed(2) + ')';
+          ctx.lineWidth = (isFocused ? 1.8 : 1.0) * dpr;
+          ctx.stroke();
+
+          // Draw 18 representative hyperbolic branching filaments descending from layer d-1 to d
+          const prevY = (d - 1) * depthStepY;
+          const prevR = d === 1 ? 2.1 : (2.6 + (d - 1) * 0.52);
+          const branches = 18;
+          for (let b = 0; b < branches; b++) {
+            const a0 = ((b + d * 0.37) / branches) * Math.PI * 2;
+            const a1 = ((b + (d + 0.5) * 0.37) / branches) * Math.PI * 2;
+            const p0 = project3D(Math.cos(a0) * prevR * 0.72, prevY, Math.sin(a0) * prevR * 0.72, w, h, dpr);
+            const p1 = project3D(Math.cos(a1) * ringR * 0.94, yLayer, Math.sin(a1) * ringR * 0.94, w, h, dpr);
+
+            const glow = Math.min(1, energyD * 3.4);
+            ctx.strokeStyle = glow > 0.08
+              ? 'rgba(139, 92, 246, ' + (0.14 + glow * 0.65).toFixed(2) + ')'
+              : 'rgba(63, 63, 70, 0.22)';
+            ctx.lineWidth = (0.8 + glow * 1.6) * dpr;
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(p1.sx, p1.sy);
+            ctx.stroke();
+          }
+
+          // Label depth layer on the right rim
+          const lblPos = project3D(ringR + 0.35, yLayer, 0, w, h, dpr);
+          ctx.fillStyle = isFocused ? '#c4b5fd' : '#71717a';
+          ctx.font = '600 ' + Math.round(10 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillText('D=' + d + ' · N=' + STEINBERG_SHELLS[d].toLocaleString('en-US'), lblPos.sx + 4 * dpr, lblPos.sy + 3 * dpr);
+        }
+
+        // 2. Draw Flat 3D {4,3,4} Horosphere Husk at D = 0 (9x9 lattice slice)
+        const spacing = 0.68;
+        const half = (H - 1) * 0.5;
+        projectedHuskNodes = [];
+
+        // Grid links
+        for (let gy = 0; gy < H; gy++) {
+          for (let gx = 0; gx < H; gx++) {
+            const wx = (gx - half) * spacing;
+            const wz = (gy - half) * spacing;
+            const idx = gy * H + gx;
+            const p = project3D(wx, 0, wz, w, h, dpr);
+            projectedHuskNodes.push({ gx: gx, gy: gy, sx: p.sx, sy: p.sy, depth: p.depth, scale: p.scale, idx: idx });
+
+            if (gx + 1 < H) {
+              const pR = project3D((gx + 1 - half) * spacing, 0, wz, w, h, dpr);
+              const eLink = 0.5 * (energies.siteHusk[idx] + energies.siteHusk[idx + 1]);
+              ctx.strokeStyle = eLink > 0.005
+                ? 'rgba(59, 130, 246, ' + Math.min(0.95, 0.32 + eLink * 6.0).toFixed(2) + ')'
+                : 'rgba(82, 82, 91, 0.42)';
+              ctx.lineWidth = (1.0 + Math.min(2.2, eLink * 10)) * dpr;
+              ctx.beginPath();
+              ctx.moveTo(p.sx, p.sy);
+              ctx.lineTo(pR.sx, pR.sy);
+              ctx.stroke();
+            }
+            if (gy + 1 < H) {
+              const pD = project3D(wx, 0, (gy + 1 - half) * spacing, w, h, dpr);
+              const eLink = 0.5 * (energies.siteHusk[idx] + energies.siteHusk[idx + H]);
+              ctx.strokeStyle = eLink > 0.005
+                ? 'rgba(59, 130, 246, ' + Math.min(0.95, 0.32 + eLink * 6.0).toFixed(2) + ')'
+                : 'rgba(82, 82, 91, 0.42)';
+              ctx.lineWidth = (1.0 + Math.min(2.2, eLink * 10)) * dpr;
+              ctx.beginPath();
+              ctx.moveTo(p.sx, p.sy);
+              ctx.lineTo(pD.sx, pD.sy);
+              ctx.stroke();
+            }
+
+            // Vertical bulk wake drop beam under excited husk nodes
+            const sb = energies.siteBulk[idx];
+            if (sb > 0.004) {
+              const dropDepth = Math.min(5.5, 1.0 + sb * 14);
+              const pBot = project3D(wx, dropDepth * depthStepY, wz, w, h, dpr);
+              ctx.strokeStyle = 'rgba(139, 92, 246, ' + Math.min(0.9, 0.25 + sb * 3.8).toFixed(2) + ')';
+              ctx.lineWidth = (1.3 + Math.min(2.8, sb * 8)) * dpr;
+              ctx.beginPath();
+              ctx.moveTo(p.sx, p.sy);
+              ctx.lineTo(pBot.sx, pBot.sy);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw husk nodes back-to-front
+        const sortedNodes = projectedHuskNodes.slice().sort(function (a, b) { return b.depth - a.depth; });
+        for (let k = 0; k < sortedNodes.length; k++) {
+          const nd = sortedNodes[k];
+          const eh = energies.siteHusk[nd.idx];
+          const eb = energies.siteBulk[nd.idx];
+          const isA = nd.gx === state.raceNodeA.x && nd.gy === state.raceNodeA.y;
+          const isB = nd.gx === state.raceNodeB.x && nd.gy === state.raceNodeB.y;
+
+          const rad = (2.8 + Math.min(5.5, Math.sqrt(eh) * 11) + (isA || isB ? 2.2 : 0)) * nd.scale * dpr;
+          ctx.beginPath();
+          ctx.arc(nd.sx, nd.sy, rad, 0, Math.PI * 2);
+          if (isA) {
+            ctx.fillStyle = '#10b981';
+          } else if (isB) {
+            ctx.fillStyle = '#f43f5e';
+          } else if (eh > 0.004) {
+            ctx.fillStyle = 'rgba(59, 130, 246, ' + Math.min(1, 0.45 + Math.sqrt(eh) * 2.2).toFixed(2) + ')';
+          } else if (eb > 0.008) {
+            ctx.fillStyle = 'rgba(139, 92, 246, ' + Math.min(0.9, 0.35 + Math.sqrt(eb) * 2).toFixed(2) + ')';
+          } else {
+            ctx.fillStyle = '#52525b';
+          }
+          ctx.fill();
+        }
+
+        // 3. Draw Bulk-Chord vs Husk Race Arc and Live Racing Packets
+        const ax = (state.raceNodeA.x - half) * spacing;
+        const az = (state.raceNodeA.y - half) * spacing;
+        const bx = (state.raceNodeB.x - half) * spacing;
+        const bz = (state.raceNodeB.y - half) * spacing;
+        const metrics = chordMetrics(state.raceR);
+        const arcDepthY = Math.min(5.6, metrics.dStar * 0.85) * depthStepY;
+
+        // Flat husk route line (blue dashed)
+        const pA = project3D(ax, 0, az, w, h, dpr);
+        const pB = project3D(bx, 0, bz, w, h, dpr);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.72)';
+        ctx.setLineDash([5 * dpr, 4 * dpr]);
+        ctx.lineWidth = 2.0 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(pA.sx, pA.sy);
+        ctx.lineTo(pB.sx, pB.sy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Hyperbolic geodesic chord diving into bulk (emerald/violet smooth curve)
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+        ctx.lineWidth = 2.2 * dpr;
+        ctx.beginPath();
+        const arcSteps = 44;
+        for (let s = 0; s <= arcSteps; s++) {
+          const u = s / arcSteps;
+          const ux = ax + (bx - ax) * u;
+          const uz = az + (bz - az) * u;
+          const uy = Math.sin(u * Math.PI) * arcDepthY;
+          const pu = project3D(ux, uy, uz, w, h, dpr);
+          if (s === 0) ctx.moveTo(pu.sx, pu.sy);
+          else ctx.lineTo(pu.sx, pu.sy);
+        }
+        ctx.stroke();
+
+        // Labels for A and B
+        ctx.font = '700 ' + Math.round(11 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('A', pA.sx - 12 * dpr, pA.sy - 8 * dpr);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText('B (R=' + state.raceR + ')', pB.sx + 8 * dpr, pB.sy - 8 * dpr);
+
+        // Live racing packets
+        if (state.raceActive || state.raceTick > 0) {
+          const huskFrac = Math.min(1, state.raceTick / metrics.huskHops);
+          const bulkFrac = Math.min(1, state.raceTick / metrics.bulkHops);
+
+          // Husk packet (blue glowing orb)
+          const hx = ax + (bx - ax) * huskFrac;
+          const hz = az + (bz - az) * huskFrac;
+          const ph = project3D(hx, 0.08, hz, w, h, dpr);
+          ctx.fillStyle = '#60a5fa';
+          ctx.beginPath();
+          ctx.arc(ph.sx, ph.sy, 6.2 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f4f4f5';
+          ctx.lineWidth = 1.4 * dpr;
+          ctx.stroke();
+
+          // Bulk chord packet (emerald glowing orb diving deep)
+          const kx = ax + (bx - ax) * bulkFrac;
+          const kz = az + (bz - az) * bulkFrac;
+          const ky = Math.sin(bulkFrac * Math.PI) * arcDepthY;
+          const pk = project3D(kx, ky, kz, w, h, dpr);
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath();
+          ctx.arc(pk.sx, pk.sy, 6.8 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f4f4f5';
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.stroke();
+        }
+      }
+
+      // Controls and Telemetry Updates
+      const slDepth = document.getElementById('sl-depth');
+      const slCouple = document.getElementById('sl-couple');
+      const valDepth = document.getElementById('val-depth');
+      const valCouple = document.getElementById('val-couple');
+      const btnInject = document.getElementById('btn-inject');
+      const btnReverse = document.getElementById('btn-reverse');
+      const btnRace = document.getElementById('btn-race');
+      const btnPlay = document.getElementById('btn-play');
+      const btnReset = document.getElementById('btn-reset');
+      const rButtons = Array.prototype.slice.call(document.querySelectorAll('.r-btn'));
+
+      function updateUI(energies) {
+        const dInt = Math.max(0, Math.min(6, Math.round(state.depthFocus)));
+        valDepth.textContent = 'D = ' + state.depthFocus.toFixed(2);
+        valCouple.textContent = state.coupling.toFixed(2);
+        document.getElementById('hud-depth').textContent =
+          'Camera Depth D = ' + state.depthFocus.toFixed(2) + ' · Shell N_' + dInt + ' = ' + STEINBERG_SHELLS[dInt].toLocaleString('en-US');
+
+        for (let d = 0; d <= 6; d++) {
+          shellRows[d].className = d === dInt ? 'active-row' : '';
+        }
+
+        const drift = Math.abs(1 - energies.total);
+        const huskPct = (energies.husk / Math.max(1e-12, energies.total)) * 100;
+        const bulkPct = (energies.bulk / Math.max(1e-12, energies.total)) * 100;
+
+        document.getElementById('st-norm').textContent = energies.total.toFixed(10);
+        document.getElementById('st-drift').textContent = drift.toExponential(2);
+        document.getElementById('st-husk-pct').textContent = huskPct.toFixed(1) + '%';
+        document.getElementById('st-bulk-pct').textContent = bulkPct.toFixed(1) + '%';
+        document.getElementById('bar-husk').style.width = Math.max(0, Math.min(100, huskPct)).toFixed(1) + '%';
+        document.getElementById('bar-bulk').style.width = Math.max(0, Math.min(100, bulkPct)).toFixed(1) + '%';
+
+        const wakeDir = document.getElementById('wake-dir');
+        wakeDir.textContent = state.reversed ? 'REVERSE U†' : 'FORWARD U';
+        wakeDir.className = state.reversed ? 'val-violet' : 'val-emerald';
+
+        document.getElementById('hud-mode').textContent =
+          (state.raceActive ? 'Mode: Bulk-Chord vs Husk Race' : 'Mode: Unitary Wake Dispersion') + ' · Tick ' + state.tick;
+
+        // Race telemetry
+        const m = chordMetrics(state.raceR);
+        const hDone = Math.min(m.huskHops, Math.floor(state.raceTick));
+        const bDone = Math.min(m.bulkHops, Math.floor(state.raceTick));
+        document.getElementById('race-husk-hops').textContent = hDone + ' / ' + m.huskHops + ' hops';
+        document.getElementById('race-bulk-hops').textContent = bDone + ' / ' + m.bulkHops + ' hops';
+        document.getElementById('race-fill-husk').style.width = ((hDone / m.huskHops) * 100).toFixed(1) + '%';
+        document.getElementById('race-fill-bulk').style.width = ((bDone / m.bulkHops) * 100).toFixed(1) + '%';
+        document.getElementById('race-dstar').textContent = 'D* = ' + m.dStar + ' layers';
+        document.getElementById('race-speedup').textContent = m.speedup.toFixed(1) + '× faster';
+
+        const winEl = document.getElementById('race-winner');
+        if (state.raceTick <= 0) {
+          winEl.textContent = 'READY';
+          winEl.className = 'val-violet';
+        } else if (bDone >= m.bulkHops && hDone < m.huskHops) {
+          winEl.textContent = 'BULK ARRIVED';
+          winEl.className = 'val-emerald';
+        } else if (hDone >= m.huskHops) {
+          winEl.textContent = 'BOTH FINISHED';
+          winEl.className = 'val-blue';
+        } else {
+          winEl.textContent = 'RACING';
+          winEl.className = 'val-violet';
+        }
+      }
+
+      // Pointer drag to orbit and click husk node to inject pulse
+      cv.addEventListener('pointerdown', function (e) {
+        state.dragging = true;
+        state.dragMoved = false;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        if (Math.abs(dx) + Math.abs(dy) > 3) state.dragMoved = true;
+        state.yaw += dx * 0.008;
+        state.pitch = Math.max(-0.25, Math.min(1.25, state.pitch + dy * 0.006));
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      cv.addEventListener('pointerup', function (e) {
+        if (!state.dragging) return;
+        state.dragging = false;
+        if (!state.dragMoved) {
+          const rect = cv.getBoundingClientRect();
+          const dpr = cv.width / Math.max(1, rect.width);
+          const mx = (e.clientX - rect.left) * dpr;
+          const my = (e.clientY - rect.top) * dpr;
+          let best = null;
+          let bestD2 = 36 * dpr * 36 * dpr;
+          for (let i = 0; i < projectedHuskNodes.length; i++) {
+            const nd = projectedHuskNodes[i];
+            const d2 = (nd.sx - mx) * (nd.sx - mx) + (nd.sy - my) * (nd.sy - my);
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              best = nd;
+            }
+          }
+          if (best) {
+            injectPulseAt(best.gx, best.gy);
+          }
+        }
+      });
+      cv.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        state.depthFocus = Math.max(0, Math.min(6, state.depthFocus + e.deltaY * 0.003));
+        slDepth.value = state.depthFocus.toFixed(2);
+      }, { passive: false });
+
+      slDepth.addEventListener('input', function () {
+        state.depthFocus = parseFloat(slDepth.value);
+      });
+      slCouple.addEventListener('input', function () {
+        state.coupling = parseFloat(slCouple.value);
+      });
+
+      btnInject.addEventListener('click', function () {
+        state.raceActive = false;
+        injectPulseAt(4, 4);
+      });
+      btnReverse.addEventListener('click', function () {
+        state.reversed = !state.reversed;
+        btnReverse.className = state.reversed ? 'active-violet' : '';
+      });
+      btnRace.addEventListener('click', function () {
+        state.raceActive = true;
+        state.raceTick = 0.01;
+      });
+      btnPlay.addEventListener('click', function () {
+        state.running = !state.running;
+        btnPlay.textContent = state.running ? 'Pause' : 'Play';
+        btnPlay.className = state.running ? 'active-blue' : '';
+      });
+      btnReset.addEventListener('click', function () {
+        state.yaw = 0.62;
+        state.pitch = 0.44;
+        state.depthFocus = 2.0;
+        slDepth.value = '2.00';
+        state.raceActive = false;
+        state.raceTick = 0;
+        btnReverse.className = '';
+        injectPulseAt(4, 4);
+      });
+
+      rButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.raceR = parseInt(btn.getAttribute('data-r'), 10);
+          rButtons.forEach(function (b) { b.className = 'r-btn'; });
+          btn.className = 'r-btn active-violet';
+          state.raceActive = true;
+          state.raceTick = 0.01;
+        });
+      });
+
+      // Deterministic startup: inject center pulse and run live
+      injectPulseAt(4, 4);
+
+      let lastTs = 0;
+      let stepAccum = 0;
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (state.running) {
+          stepAccum += dt;
+          while (stepAccum >= 0.14) {
+            if (state.reversed) {
+              if (state.tick > 0) {
+                stepUnitaryBackward();
+              } else {
+                state.reversed = false;
+                btnReverse.className = '';
+              }
+            } else {
+              stepUnitaryForward();
+            }
+            stepAccum -= 0.14;
+          }
+
+          if (state.raceActive) {
+            const m = chordMetrics(state.raceR);
+            const hopRate = Math.max(4.5, m.huskHops / 5.5);
+            state.raceTick += dt * hopRate;
+            if (state.raceTick >= m.huskHops) {
+              state.raceTick = m.huskHops;
+              state.raceActive = false;
+            }
+          }
+        }
+
+        const energies = measureEnergies();
+        updateUI(energies);
+        renderScene(energies);
+
+        window.requestAnimationFrame(loop);
+      }
+
+      window.requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

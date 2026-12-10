@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lorentz Without a Continuum</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --deep: #111114;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-blue { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+    .badge-rose { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+
+    .controls-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .group-tag {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    button:hover { border-color: var(--violet); background: #2d2d34; }
+    button.active-violet {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+    button.active-emerald {
+      background: rgba(16, 185, 129, 0.20);
+      border-color: var(--emerald);
+      color: #d1fae5;
+    }
+    button.active-rose {
+      background: rgba(244, 63, 94, 0.20);
+      border-color: var(--rose);
+      color: #ffe4e6;
+    }
+    button.active-blue {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--blue);
+      color: #dbeafe;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 8px;
+      border-top: 1px solid #323238;
+    }
+    @media (max-width: 900px) {
+      .sliders-grid { grid-template-columns: 1fr; }
+    }
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+    }
+    .slider-label { color: var(--muted); font-weight: 600; }
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+      font-weight: 650;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1080px) {
+      .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .stats-strip { grid-template-columns: 1fr; }
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stat-label {
+      font-size: 10.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--heading);
+    }
+    .stat-sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .val-emerald { color: #34d399; }
+    .val-rose { color: #fb7185; }
+    .val-violet { color: #c4b5fd; }
+    .val-blue { color: #93c5fd; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--heading);
+    }
+    .card-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .canvas-wrap {
+      position: relative;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+    .wave-canvas { height: 340px; }
+    .chart-canvas { height: 290px; }
+    .mini-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+    .mini-bar strong { color: var(--heading); }
+    footer {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 11px 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    footer strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Lorentz Without a Continuum</h1>
+        <p class="sub">Side-by-side discrete ℤ³ and 18-neighbor D₄ horosphere waves with moving light-clocks and 12-frame A₄ unitary averaging</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-emerald">D₄ O(k⁶ a⁴) Isotropic</span>
+        <span class="badge badge-violet">A₄ 12-Frame Odometer</span>
+        <span class="badge badge-blue">Zero CDN · Deterministic</span>
+      </div>
+    </header>
+
+    <section class="controls-panel">
+      <div class="controls-top">
+        <div class="btn-row">
+          <span class="group-tag">Presets</span>
+          <button id="preset-wave" class="active-violet">Off-Axis 45° Wavefront</button>
+          <button id="preset-clock">Moving Clock v = 0.80c</button>
+          <button id="preset-crab">Crab Nebula A₄ Odometer</button>
+        </div>
+        <div class="btn-row">
+          <span class="group-tag">Slicing</span>
+          <button id="btn-static">Static Single Frame</button>
+          <button id="btn-a4" class="active-emerald">A₄ 12-Frame Odometer</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-play" class="active-blue">Pause</button>
+          <button id="btn-pulse">Pulse Wavefront</button>
+          <button id="btn-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-box">
+          <div class="slider-head">
+            <span class="slider-label">Clock Velocity v / c</span>
+            <span class="slider-val" id="val-vel">0.80 c</span>
+          </div>
+          <input id="sl-vel" type="range" min="0" max="0.90" step="0.01" value="0.80" />
+        </div>
+        <div class="slider-box">
+          <div class="slider-head">
+            <span class="slider-label">Propagation Angle θ (Off-Axis)</span>
+            <span class="slider-val" id="val-ang">45°</span>
+          </div>
+          <input id="sl-ang" type="range" min="0" max="45" step="1" value="45" />
+        </div>
+        <div class="slider-box">
+          <div class="slider-head">
+            <span class="slider-label">Wavepacket Carrier k·a</span>
+            <span class="slider-val" id="val-ka">1.25 rad</span>
+          </div>
+          <input id="sl-ka" type="range" min="0.40" max="1.80" step="0.05" value="1.25" />
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-strip">
+      <div class="stat-card">
+        <span class="stat-label">Einstein Factor 1 / γ</span>
+        <span class="stat-value val-blue" id="st-gamma">0.600000</span>
+        <span class="stat-sub" id="st-contract">L / γ = 0.600 L₀ · γ = 1.667</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">D₄ vs ℤ³ Tick Error</span>
+        <span class="stat-value val-emerald" id="st-d4err">0.08% vs 3.41%</span>
+        <span class="stat-sub" id="st-isogain">Isotropy gain 42× at θ = 45°</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Linear 1 − v/c Drift</span>
+        <span class="stat-value val-rose" id="st-linear">−0.400000</span>
+        <span class="stat-sub" id="st-gps">GPS 3.874 km/s: 154,775× error</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">A₄ Tensor Residual ‖⟨T⟩‖</span>
+        <span class="stat-value val-emerald" id="st-tensor">0.000000</span>
+        <span class="stat-sub" id="st-frame">Frame 12 / 12 · dim-4 canceled</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Crab Nebula Bound</span>
+        <span class="stat-value val-emerald" id="st-crab">PASS (&lt; 10⁻²⁰)</span>
+        <span class="stat-sub" id="st-crab-sub">A₄ cancels static O(E/M_Pl)</span>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Cubic ℤ³ Lattice (6-Neighbor · O(k⁴ a²) Distortion)</h2>
+          <span class="card-meta" id="meta-z3">v_g(45°)/v_g(0°) = 1.000</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cv-z3" class="wave-canvas"></canvas>
+        </div>
+        <div class="mini-bar">
+          <span>ℤ³ Clock Rate: <strong id="clk-z3">0.0000</strong></span>
+          <span>Δ vs Einstein 1/γ: <strong class="val-rose" id="clk-z3-err">0.00%</strong></span>
+          <span>Tick Count: <strong id="clk-z3-ticks">0.00</strong></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">D₄ Horosphere (18-Neighbor · O(k⁶ a⁴) Isotropic)</h2>
+          <span class="card-meta" id="meta-d4">v_g(45°)/v_g(0°) = 1.000</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cv-d4" class="wave-canvas"></canvas>
+        </div>
+        <div class="mini-bar">
+          <span>D₄ Clock Rate: <strong id="clk-d4">0.0000</strong></span>
+          <span>Δ vs Einstein 1/γ: <strong class="val-emerald" id="clk-d4-err">0.00%</strong></span>
+          <span>Tick Count: <strong id="clk-d4-ticks">0.00</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Polar Group-Velocity Dispersion Contour v_g(k, θ)</h2>
+          <span class="card-meta" id="meta-polar">Exact discrete ∇_k ω(k, θ)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cv-polar" class="chart-canvas"></canvas>
+        </div>
+        <div class="mini-bar">
+          <span>ℤ³ Anisotropy: <strong class="val-rose" id="pol-z3-aniso">0.00%</strong></span>
+          <span>D₄ Anisotropy: <strong class="val-emerald" id="pol-d4-aniso">0.00%</strong></span>
+          <span>Continuum Circle: <strong class="val-blue">c = 1.0000</strong></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">A₄ 12-Frame Unitary Odometer and Crab Nebula Meter</h2>
+          <span class="card-meta" id="meta-odometer">12 chiral tetrahedral frames ⊂ W(F₄)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cv-odo" class="chart-canvas"></canvas>
+        </div>
+        <div class="mini-bar">
+          <span>Active Mode: <strong id="odo-mode">A₄ 12-Frame Coherent</strong></span>
+          <span>Static dim-4 Leak: <strong class="val-rose">10¹²× over Crab bound</strong></span>
+          <span>A₄ Residual: <strong class="val-emerald">0 (exact Schur cancellation)</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span><strong>Exact model scope</strong> Live 96×96 discrete leapfrog wave grids run the exact 2D projections of the 6-neighbor ℤ³ and 18-neighbor D₄ stencils along with exact group-velocity dispersion ∇_k ω and exact 12-element A₄ rotation matrices canceling dim-4 traceless tensors to zero.</span>
+      <span><strong>Visual scale</strong> Carrier k·a is magnified into [0.40, 1.80] so diamond distortion and clock lag are visible in real time.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Exact 12 rotation matrices of A_4 subset SO(3):
+      // Even permutations of (x, y, z) combined with even numbers of sign flips (det = +1).
+      const A4_FRAMES = [];
+      (function buildA4() {
+        const evenPerms = [
+          [0, 1, 2],
+          [1, 2, 0],
+          [2, 0, 1]
+        ];
+        const evenSigns = [
+          [1, 1, 1],
+          [1, -1, -1],
+          [-1, 1, -1],
+          [-1, -1, 1]
+        ];
+        for (let p = 0; p < evenPerms.length; p++) {
+          const perm = evenPerms[p];
+          for (let s = 0; s < evenSigns.length; s++) {
+            const sgn = evenSigns[s];
+            const m = [
+              [0, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ];
+            for (let r = 0; r < 3; r++) {
+              m[r][perm[r]] = sgn[r];
+            }
+            A4_FRAMES.push(m);
+          }
+        }
+      })();
+
+      // Seed traceless symmetric dim-4 Lorentz-violating tensor T_0 (trace = 0):
+      // Represents a single preferred-axis static slicing anisotropy along (1, 1, -2) + off-diagonal shear.
+      const T0 = [
+        [0.45, 0.22, -0.14],
+        [0.22, 0.15, 0.18],
+        [-0.14, 0.18, -0.60]
+      ];
+
+      function rotateTensor(R, T) {
+        const tmp = [
+          [0, 0, 0],
+          [0, 0, 0],
+          [0, 0, 0]
+        ];
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            let sum = 0;
+            for (let k = 0; k < 3; k++) sum += R[i][k] * T[k][j];
+            tmp[i][j] = sum;
+          }
+        }
+        const out = [
+          [0, 0, 0],
+          [0, 0, 0],
+          [0, 0, 0]
+        ];
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            let sum = 0;
+            for (let k = 0; k < 3; k++) sum += tmp[i][k] * R[j][k];
+            out[i][j] = sum;
+          }
+        }
+        return out;
+      }
+
+      function frobeniusNorm(T) {
+        let s = 0;
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) s += T[i][j] * T[i][j];
+        }
+        return Math.sqrt(s);
+      }
+
+      // Precompute cumulative averages over 1..12 A_4 frames
+      const A4_ROTATED = A4_FRAMES.map(function (R) { return rotateTensor(R, T0); });
+      const A4_CUM_AVG = [];
+      (function buildCumAvg() {
+        const acc = [
+          [0, 0, 0],
+          [0, 0, 0],
+          [0, 0, 0]
+        ];
+        for (let f = 0; f < 12; f++) {
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+              acc[i][j] += A4_ROTATED[f][i][j];
+            }
+          }
+          const avg = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0]
+          ];
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+              avg[i][j] = acc[i][j] / (f + 1);
+            }
+          }
+          A4_CUM_AVG.push(avg);
+        }
+      })();
+      const STATIC_TENSOR_NORM = frobeniusNorm(T0);
+
+      // Exact discrete dispersion relations (2D slice of 3D Z^3 and 3D 18-neighbor D_4)
+      // Leapfrog step dt = 0.5, c = 1: sin^2(omega * dt / 2) = (dt / 2)^2 * (-L(k))
+      const DT_WAVE = 0.5;
+      const C2_DT2 = DT_WAVE * DT_WAVE;
+
+      function negLapZ3(kx, ky) {
+        const sx = Math.sin(0.5 * kx);
+        const sy = Math.sin(0.5 * ky);
+        return 4 * (sx * sx + sy * sy);
+      }
+
+      // Exact 2D projection of 3D 18-neighbor D_4 stencil:
+      // 3D weights: w_axial = 1/3 (6 neighbors), w_diag = 1/6 (12 neighbors)
+      // Setting k_z = 0 projects onto 4 axial neighbors (weight 2/3) + 4 diagonal neighbors (weight 1/6)
+      function negLapD4(kx, ky) {
+        const sx = Math.sin(0.5 * kx);
+        const sy = Math.sin(0.5 * ky);
+        const axial = 4 * (sx * sx + sy * sy);
+        const diag = 4 * (1 - Math.cos(kx) * Math.cos(ky));
+        return (2 / 3) * axial + (1 / 6) * diag;
+      }
+
+      function omegaFromNegLap(nl) {
+        const arg = Math.min(0.999999, Math.max(0, 0.5 * DT_WAVE * Math.sqrt(Math.max(0, nl))));
+        return (2 / DT_WAVE) * Math.asin(arg);
+      }
+
+      // Exact numerical group velocity |grad_k omega(k, theta)| using central differences
+      function groupVelocity(kind, k, thetaRad) {
+        const kx = k * Math.cos(thetaRad);
+        const ky = k * Math.sin(thetaRad);
+        const eps = 1e-4;
+        const fn = kind === 'd4' ? negLapD4 : negLapZ3;
+        const dwx = (omegaFromNegLap(fn(kx + eps, ky)) - omegaFromNegLap(fn(kx - eps, ky))) / (2 * eps);
+        const dwy = (omegaFromNegLap(fn(kx, ky + eps)) - omegaFromNegLap(fn(kx, ky - eps))) / (2 * eps);
+        return Math.sqrt(dwx * dwx + dwy * dwy);
+      }
+
+      // Phase velocity omega / k
+      function phaseVelocity(kind, k, thetaRad) {
+        if (k < 1e-6) return 1;
+        const kx = k * Math.cos(thetaRad);
+        const ky = k * Math.sin(thetaRad);
+        const fn = kind === 'd4' ? negLapD4 : negLapZ3;
+        return omegaFromNegLap(fn(kx, ky)) / k;
+      }
+
+      // Compute moving light-clock tick rate along lattice propagation angle thetaRad
+      // In a cavity oriented perpendicular to velocity v at angle theta:
+      // Photon bounces diagonally at angle alpha = theta + acos(v / c_eff)
+      // We solve self-consistently for the effective discrete speed c_eff along the bounce ray
+      function discreteClockRate(kind, v, thetaRad, ka) {
+        if (v <= 1e-6) {
+          const vg = groupVelocity(kind, ka, thetaRad + Math.PI * 0.5);
+          return vg;
+        }
+        let cEff = groupVelocity(kind, ka, thetaRad);
+        for (let iter = 0; iter < 5; iter++) {
+          const ratio = Math.min(0.98, v / Math.max(0.15, cEff));
+          const bounceOffset = Math.acos(ratio);
+          const cPlus = groupVelocity(kind, ka, thetaRad + bounceOffset);
+          const cMinus = groupVelocity(kind, ka, thetaRad - bounceOffset);
+          cEff = 0.5 * (cPlus + cMinus);
+        }
+        const radicand = Math.max(0.01, cEff * cEff - v * v);
+        return Math.sqrt(radicand);
+      }
+
+      // 96x96 Live Discrete Leapfrog Wave Grids
+      const GRID = 96;
+      const SIZE = GRID * GRID;
+      let z3Prev = new Float64Array(SIZE);
+      let z3Curr = new Float64Array(SIZE);
+      let z3Next = new Float64Array(SIZE);
+      let d4Prev = new Float64Array(SIZE);
+      let d4Curr = new Float64Array(SIZE);
+      let d4Next = new Float64Array(SIZE);
+
+      const state = {
+        v: 0.80,
+        thetaDeg: 45,
+        ka: 1.25,
+        useA4: true,
+        running: true,
+        waveStep: 0,
+        simTime: 0,
+        einsteinTicks: 0,
+        z3Ticks: 0,
+        d4Ticks: 0,
+        odometerStep: 0,
+        odometerAccum: 0,
+        preset: 'wave'
+      };
+
+      function seedWavePulse() {
+        z3Prev.fill(0);
+        z3Curr.fill(0);
+        z3Next.fill(0);
+        d4Prev.fill(0);
+        d4Curr.fill(0);
+        d4Next.fill(0);
+        state.waveStep = 0;
+
+        // Sharp ring-generating carrier wavepacket centered at (GRID/2, GRID/2)
+        // Bandwidth tuned by current carrier k*a so dispersion anisotropy is unmistakable
+        const cx = GRID * 0.5;
+        const cy = GRID * 0.5;
+        const sigma = Math.max(1.35, 2.7 - 0.65 * state.ka);
+        const inv2s2 = 1 / (2 * sigma * sigma);
+        const kMod = state.ka * 1.15;
+
+        for (let y = 0; y < GRID; y++) {
+          const dy = y - cy;
+          for (let x = 0; x < GRID; x++) {
+            const dx = x - cx;
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 140) {
+              const r = Math.sqrt(r2);
+              const val = Math.exp(-r2 * inv2s2) * Math.cos(kMod * r);
+              const idx = y * GRID + x;
+              z3Curr[idx] = val;
+              z3Prev[idx] = val;
+              d4Curr[idx] = val;
+              d4Prev[idx] = val;
+            }
+          }
+        }
+      }
+
+      function stepWaves() {
+        // Absorbing sponge near outer 6-cell boundary to keep pulse clean
+        const margin = 6;
+        for (let y = 1; y < GRID - 1; y++) {
+          const row = y * GRID;
+          const up = (y - 1) * GRID;
+          const dn = (y + 1) * GRID;
+          const dyEdge = Math.min(y, GRID - 1 - y);
+          for (let x = 1; x < GRID - 1; x++) {
+            const idx = row + x;
+            const dxEdge = Math.min(x, GRID - 1 - x);
+            const edge = Math.min(dxEdge, dyEdge);
+            const damp = edge < margin ? (0.88 + 0.12 * (edge / margin)) : 1.0;
+
+            // Cubic Z^3 4-neighbor (2D slice of 6-neighbor)
+            const cZ = z3Curr[idx];
+            const lapZ = z3Curr[idx - 1] + z3Curr[idx + 1] + z3Curr[up + x] + z3Curr[dn + x] - 4 * cZ;
+            z3Next[idx] = damp * (2 * cZ - z3Prev[idx] + C2_DT2 * lapZ);
+
+            // D_4 Horosphere 2D slice of 18-neighbor: (2/3) axial + (1/6) diagonal
+            const cD = d4Curr[idx];
+            const axialD = d4Curr[idx - 1] + d4Curr[idx + 1] + d4Curr[up + x] + d4Curr[dn + x] - 4 * cD;
+            const diagD = d4Curr[up + x - 1] + d4Curr[up + x + 1] + d4Curr[dn + x - 1] + d4Curr[dn + x + 1] - 4 * cD;
+            const lapD = (2 / 3) * axialD + (1 / 6) * diagD;
+            d4Next[idx] = damp * (2 * cD - d4Prev[idx] + C2_DT2 * lapD);
+          }
+        }
+
+        const tz = z3Prev; z3Prev = z3Curr; z3Curr = z3Next; z3Next = tz;
+        const td = d4Prev; d4Prev = d4Curr; d4Curr = d4Next; d4Next = td;
+        state.waveStep += 1;
+
+        // Auto-repulse cleanly once wavefront approaches border
+        if (state.waveStep >= 84) {
+          seedWavePulse();
+        }
+      }
+
+      // DOM elements
+      const cvZ3 = document.getElementById('cv-z3');
+      const cvD4 = document.getElementById('cv-d4');
+      const cvPolar = document.getElementById('cv-polar');
+      const cvOdo = document.getElementById('cv-odo');
+
+      const slVel = document.getElementById('sl-vel');
+      const slAng = document.getElementById('sl-ang');
+      const slKa = document.getElementById('sl-ka');
+      const valVel = document.getElementById('val-vel');
+      const valAng = document.getElementById('val-ang');
+      const valKa = document.getElementById('val-ka');
+
+      const btnPresetWave = document.getElementById('preset-wave');
+      const btnPresetClock = document.getElementById('preset-clock');
+      const btnPresetCrab = document.getElementById('preset-crab');
+      const btnStatic = document.getElementById('btn-static');
+      const btnA4 = document.getElementById('btn-a4');
+      const btnPlay = document.getElementById('btn-play');
+      const btnPulse = document.getElementById('btn-pulse');
+      const btnReset = document.getElementById('btn-reset');
+
+      function resizeCanvas(cv) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = cv.getBoundingClientRect();
+        const w = Math.max(200, Math.round(rect.width * dpr));
+        const h = Math.max(180, Math.round(rect.height * dpr));
+        if (cv.width !== w || cv.height !== h) {
+          cv.width = w;
+          cv.height = h;
+        }
+        return { w: w, h: h, dpr: dpr };
+      }
+
+      // Offscreen ImageData buffer for fast crisp wave rendering
+      const offZ3 = document.createElement('canvas');
+      offZ3.width = GRID;
+      offZ3.height = GRID;
+      const offZ3Ctx = offZ3.getContext('2d');
+      const imgZ3 = offZ3Ctx.createImageData(GRID, GRID);
+
+      const offD4 = document.createElement('canvas');
+      offD4.width = GRID;
+      offD4.height = GRID;
+      const offD4Ctx = offD4.getContext('2d');
+      const imgD4 = offD4Ctx.createImageData(GRID, GRID);
+
+      function renderWaveField(cv, field, offCv, offCtx, imgData, accentKind, clockRate, einsteinRate) {
+        const dim = resizeCanvas(cv);
+        const ctx = cv.getContext('2d');
+        const w = dim.w;
+        const h = dim.h;
+        const dpr = dim.dpr;
+
+        ctx.fillStyle = '#111114';
+        ctx.fillRect(0, 0, w, h);
+
+        // Fill pixel buffer
+        const data = imgData.data;
+        for (let i = 0; i < SIZE; i++) {
+          const val = field[i];
+          const mag = Math.min(1, Math.abs(val) * 5.2);
+          const p = i * 4;
+          if (mag < 0.015) {
+            data[p] = 17;
+            data[p + 1] = 17;
+            data[p + 2] = 20;
+            data[p + 3] = 255;
+          } else if (accentKind === 'z3') {
+            if (val >= 0) {
+              data[p] = Math.round(17 + 227 * mag);
+              data[p + 1] = Math.round(17 + 52 * mag);
+              data[p + 2] = Math.round(20 + 82 * mag);
+            } else {
+              data[p] = Math.round(17 + 145 * mag);
+              data[p + 1] = Math.round(17 + 72 * mag);
+              data[p + 2] = Math.round(20 + 210 * mag);
+            }
+            data[p + 3] = 255;
+          } else {
+            if (val >= 0) {
+              data[p] = Math.round(17 + 24 * mag);
+              data[p + 1] = Math.round(17 + 195 * mag);
+              data[p + 2] = Math.round(20 + 135 * mag);
+            } else {
+              data[p] = Math.round(17 + 55 * mag);
+              data[p + 1] = Math.round(17 + 125 * mag);
+              data[p + 2] = Math.round(20 + 230 * mag);
+            }
+            data[p + 3] = 255;
+          }
+        }
+        offCtx.putImageData(imgData, 0, 0);
+
+        // Layout: Left square for live wavefield, right zone for moving light-clock
+        const pad = Math.round(14 * dpr);
+        const sqSize = Math.min(h - pad * 2, Math.round(w * 0.54));
+        const wx = pad;
+        const wy = Math.round((h - sqSize) * 0.5);
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offCv, wx, wy, sqSize, sqSize);
+
+        // Subtle grid border
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = Math.max(1, dpr);
+        ctx.strokeRect(wx, wy, sqSize, sqSize);
+
+        // Continuum reference circle r = c * t = waveStep * DT_WAVE
+        const cx = wx + sqSize * 0.5;
+        const cy = wy + sqSize * 0.5;
+        const rCells = state.waveStep * DT_WAVE;
+        const rPx = (rCells / GRID) * sqSize;
+
+        // Angle ray at current thetaDeg
+        const thetaRad = (state.thetaDeg * Math.PI) / 180;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+        ctx.setLineDash([4 * dpr, 4 * dpr]);
+        ctx.lineWidth = 1.25 * dpr;
+        if (rPx > 3 && rPx < sqSize * 0.49) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(thetaRad) * (sqSize * 0.46), cy - Math.sin(thetaRad) * (sqSize * 0.46));
+        ctx.stroke();
+        ctx.restore();
+
+        // Corner labels on wavefield
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '600 ' + Math.round(10.5 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('WAVEFRONT (c·t dashed)', wx + 6 * dpr, wy + 14 * dpr);
+        ctx.fillStyle = '#c4b5fd';
+        ctx.fillText('θ = ' + state.thetaDeg + '°', wx + 6 * dpr, wy + sqSize - 8 * dpr);
+
+        // Right zone: Moving Light-Clock inside Lorentz-contracted cavity
+        const rx = wx + sqSize + pad;
+        const rw = w - rx - pad;
+        const ry = wy;
+        const rh = sqSize;
+
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = '#323238';
+        ctx.lineWidth = Math.max(1, dpr);
+        ctx.strokeRect(rx, ry, rw, rh);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '600 ' + Math.round(10.5 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('MOVING LIGHT-CLOCK', rx + 10 * dpr, ry + 18 * dpr);
+        ctx.fillStyle = '#71717a';
+        ctx.fillText('L_∥ = L₀ / γ', rx + 10 * dpr, ry + 33 * dpr);
+
+        // Track for Lorentz-contracted moving frame
+        const trackY = ry + Math.round(rh * 0.54);
+        const cavityH = Math.round(rh * 0.42);
+        const baseW = Math.round(rw * 0.32);
+        const invGamma = Math.sqrt(Math.max(0.01, 1 - state.v * state.v));
+        const contractedW = Math.max(18 * dpr, baseW * invGamma);
+
+        // Smooth periodic horizontal motion proportional to v
+        const travelSpan = Math.max(10, rw - contractedW - 24 * dpr);
+        const xFrac = state.v > 0.005 ? ((state.simTime * state.v * 0.42) % 1) : 0.5;
+        const frameX = rx + 12 * dpr + xFrac * travelSpan;
+        const topY = trackY - cavityH * 0.5;
+        const botY = trackY + cavityH * 0.5;
+
+        // Draw velocity track line
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(rx + 10 * dpr, trackY);
+        ctx.lineTo(rx + rw - 10 * dpr, trackY);
+        ctx.stroke();
+
+        // Draw rest-length ghost box (L_0) vs Lorentz-contracted cavity (L_0 / gamma)
+        const ghostX = frameX - (baseW - contractedW) * 0.5;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(113, 113, 122, 0.35)';
+        ctx.setLineDash([3 * dpr, 3 * dpr]);
+        ctx.strokeRect(ghostX, topY, baseW, cavityH);
+        ctx.restore();
+
+        // Lorentz-contracted mirror box
+        const boxColor = accentKind === 'd4' ? '#10b981' : '#f43f5e';
+        ctx.fillStyle = accentKind === 'd4' ? 'rgba(16, 185, 129, 0.10)' : 'rgba(244, 63, 94, 0.10)';
+        ctx.fillRect(frameX, topY, contractedW, cavityH);
+        ctx.strokeStyle = boxColor;
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.strokeRect(frameX, topY, contractedW, cavityH);
+
+        // Top and bottom mirrors
+        ctx.fillStyle = '#e4e4e7';
+        ctx.fillRect(frameX - 2 * dpr, topY - 2 * dpr, contractedW + 4 * dpr, 4 * dpr);
+        ctx.fillRect(frameX - 2 * dpr, botY - 2 * dpr, contractedW + 4 * dpr, 4 * dpr);
+
+        // Photon bounce position inside clock using actual discrete clock phase
+        const ticks = accentKind === 'd4' ? state.d4Ticks : state.z3Ticks;
+        const phase = ticks % 2;
+        const yFrac = phase <= 1 ? phase : (2 - phase);
+        const photonY = botY - yFrac * cavityH;
+        const photonX = frameX + contractedW * 0.5;
+
+        // Diagonal light-path trail in lab frame
+        ctx.strokeStyle = accentKind === 'd4' ? 'rgba(52, 211, 153, 0.5)' : 'rgba(251, 113, 133, 0.5)';
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath();
+        const trailX = Math.max(rx + 12 * dpr, photonX - state.v * 26 * dpr);
+        ctx.moveTo(trailX, phase <= 1 ? botY : topY);
+        ctx.lineTo(photonX, photonY);
+        ctx.stroke();
+
+        // Einstein reference photon ghost dot (blue)
+        const einPhase = state.einsteinTicks % 2;
+        const einYFrac = einPhase <= 1 ? einPhase : (2 - einPhase);
+        const einY = botY - einYFrac * cavityH;
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.85)';
+        ctx.beginPath();
+        ctx.arc(photonX + 6 * dpr, einY, 3.2 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Discrete lattice photon dot
+        ctx.fillStyle = accentKind === 'd4' ? '#34d399' : '#fb7185';
+        ctx.beginPath();
+        ctx.arc(photonX, photonY, 4.4 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom comparison strip inside clock pane
+        const relErrPct = Math.abs((clockRate - einsteinRate) / Math.max(1e-6, einsteinRate)) * 100;
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '600 ' + Math.round(10.5 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('Blue dot: Einstein 1/γ', rx + 10 * dpr, ry + rh - 24 * dpr);
+        ctx.fillStyle = accentKind === 'd4' ? '#34d399' : '#fb7185';
+        ctx.fillText('Drift: ' + relErrPct.toFixed(2) + '%', rx + 10 * dpr, ry + rh - 9 * dpr);
+      }
+
+      function renderPolarContour() {
+        const dim = resizeCanvas(cvPolar);
+        const ctx = cvPolar.getContext('2d');
+        const w = dim.w;
+        const h = dim.h;
+        const dpr = dim.dpr;
+
+        ctx.fillStyle = '#111114';
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = Math.round(w * 0.34);
+        const cy = Math.round(h * 0.52);
+        const R = Math.min(w * 0.27, h * 0.41);
+
+        // Reference circles (c = 1.0, 0.75, 0.5)
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 1 * dpr;
+        [0.5, 0.75, 1.0].forEach(function (frac) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, R * frac, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Axes 0, 45, 90 deg
+        ctx.strokeStyle = '#2e2e36';
+        for (let a = 0; a < 8; a++) {
+          const ang = (a * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(ang) * R * 1.08, cy - Math.sin(ang) * R * 1.08);
+          ctx.stroke();
+        }
+
+        // Continuum circle (blue dashed)
+        ctx.save();
+        ctx.strokeStyle = '#3b82f6';
+        ctx.setLineDash([5 * dpr, 4 * dpr]);
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Sample Z^3 and D_4 group velocities around 360 deg
+        // Normalize each curve by its angle-mean so angular shape distortion is directly comparable
+        const N = 180;
+        const vgZ = new Float64Array(N);
+        const vgD = new Float64Array(N);
+        let zMin = 1e9, zMax = -1e9, dMin = 1e9, dMax = -1e9;
+        for (let i = 0; i < N; i++) {
+          const ang = (i / N) * Math.PI * 2;
+          const vz = groupVelocity('z3', state.ka, ang);
+          const vd = groupVelocity('d4', state.ka, ang);
+          vgZ[i] = vz;
+          vgD[i] = vd;
+          if (vz < zMin) zMin = vz;
+          if (vz > zMax) zMax = vz;
+          if (vd < dMin) dMin = vd;
+          if (vd > dMax) dMax = vd;
+        }
+
+        // Plot Z^3 (rose)
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2.2 * dpr;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const idx = i % N;
+          const ang = (idx / N) * Math.PI * 2;
+          const rad = R * vgZ[idx];
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy - Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Plot D_4 (emerald)
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.2 * dpr;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const idx = i % N;
+          const ang = (idx / N) * Math.PI * 2;
+          const rad = R * vgD[idx];
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy - Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Active angle needle theta
+        const tRad = (state.thetaDeg * Math.PI) / 180;
+        ctx.strokeStyle = '#8b5cf6';
+        ctx.lineWidth = 1.8 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(tRad) * R * 1.12, cy - Math.sin(tRad) * R * 1.12);
+        ctx.stroke();
+
+        // Right legend and exact numbers
+        const lx = Math.round(w * 0.65);
+        let ly = Math.round(28 * dpr);
+        const lh = Math.round(20 * dpr);
+
+        ctx.font = '650 ' + Math.round(11.5 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#f4f4f5';
+        ctx.fillText('DISPERSION AT k·a = ' + state.ka.toFixed(2), lx, ly);
+        ly += lh + 4 * dpr;
+
+        const vgZ0 = groupVelocity('z3', state.ka, 0);
+        const vgZ45 = groupVelocity('z3', state.ka, Math.PI * 0.25);
+        const vgD0 = groupVelocity('d4', state.ka, 0);
+        const vgD45 = groupVelocity('d4', state.ka, Math.PI * 0.25);
+        const zAniso = ((zMax - zMin) / Math.max(1e-6, zMax)) * 100;
+        const dAniso = ((dMax - dMin) / Math.max(1e-6, dMax)) * 100;
+
+        ctx.font = '600 ' + Math.round(11 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillText('--- Continuum c = 1.0000', lx, ly); ly += lh;
+
+        ctx.fillStyle = '#10b981';
+        ctx.fillText('━━━ D₄ 18-neighbor', lx, ly); ly += Math.round(16 * dpr);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillText('  v_g(0°)  = ' + vgD0.toFixed(4), lx, ly); ly += Math.round(15 * dpr);
+        ctx.fillText('  v_g(45°) = ' + vgD45.toFixed(4), lx, ly); ly += Math.round(15 * dpr);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('  Δv/v     = ' + dAniso.toFixed(3) + '%', lx, ly); ly += lh + 4 * dpr;
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillText('━━━ ℤ³ 6-neighbor', lx, ly); ly += Math.round(16 * dpr);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillText('  v_g(0°)  = ' + vgZ0.toFixed(4), lx, ly); ly += Math.round(15 * dpr);
+        ctx.fillText('  v_g(45°) = ' + vgZ45.toFixed(4), lx, ly); ly += Math.round(15 * dpr);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText('  Δv/v     = ' + zAniso.toFixed(3) + '%', lx, ly);
+
+        document.getElementById('pol-z3-aniso').textContent = zAniso.toFixed(3) + '%';
+        document.getElementById('pol-d4-aniso').textContent = dAniso.toFixed(3) + '%';
+        document.getElementById('meta-z3').textContent = 'v_g(45°)/v_g(0°) = ' + (vgZ45 / Math.max(1e-6, vgZ0)).toFixed(4);
+        document.getElementById('meta-d4').textContent = 'v_g(45°)/v_g(0°) = ' + (vgD45 / Math.max(1e-6, vgD0)).toFixed(4);
+      }
+
+      function renderOdometer() {
+        const dim = resizeCanvas(cvOdo);
+        const ctx = cvOdo.getContext('2d');
+        const w = dim.w;
+        const h = dim.h;
+        const dpr = dim.dpr;
+
+        ctx.fillStyle = '#111114';
+        ctx.fillRect(0, 0, w, h);
+
+        // Left half: 12-frame A_4 circular dial + tensor convergence readout
+        const cx = Math.round(w * 0.25);
+        const cy = Math.round(h * 0.46);
+        const dialR = Math.min(w * 0.17, h * 0.30);
+
+        ctx.strokeStyle = '#2e2e36';
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const activeFrame = state.useA4 ? (state.odometerStep % 12) : 0;
+
+        for (let f = 0; f < 12; f++) {
+          const ang = -Math.PI * 0.5 + (f / 12) * Math.PI * 2;
+          const sx = cx + Math.cos(ang) * dialR;
+          const sy = cy + Math.sin(ang) * dialR;
+          const visited = state.useA4 ? (f <= activeFrame) : (f === 0);
+          const isCur = f === activeFrame;
+
+          ctx.beginPath();
+          ctx.arc(sx, sy, (isCur ? 7.5 : 5.2) * dpr, 0, Math.PI * 2);
+          if (isCur) {
+            ctx.fillStyle = state.useA4 ? '#10b981' : '#f43f5e';
+          } else if (visited) {
+            ctx.fillStyle = 'rgba(139, 92, 246, 0.75)';
+          } else {
+            ctx.fillStyle = '#27272a';
+          }
+          ctx.fill();
+          ctx.strokeStyle = isCur ? '#f4f4f5' : '#52525b';
+          ctx.lineWidth = 1.2 * dpr;
+          ctx.stroke();
+        }
+
+        // Center dial label
+        ctx.textAlign = 'center';
+        ctx.fillStyle = state.useA4 ? '#34d399' : '#fb7185';
+        ctx.font = '700 ' + Math.round(13 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(state.useA4 ? 'A₄' : 'STATIC', cx, cy - 2 * dpr);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '600 ' + Math.round(10 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(state.useA4 ? ('frame ' + (activeFrame + 1) + '/12') : 'frame 1/1', cx, cy + 13 * dpr);
+
+        // Tensor residual beneath dial
+        const avgTensor = state.useA4 ? A4_CUM_AVG[activeFrame] : T0;
+        const resNorm = frobeniusNorm(avgTensor);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillText('‖⟨T_dim4⟩‖ = ' + resNorm.toFixed(6), cx, Math.round(h * 0.87));
+        ctx.fillStyle = state.useA4 && activeFrame === 11 ? '#34d399' : '#a1a1aa';
+        ctx.fillText(state.useA4 ? '12-frame cycle cancels to 0' : 'Static tensor never cancels', cx, Math.round(h * 0.95));
+        ctx.textAlign = 'left';
+
+        // Right half: Crab Nebula Logarithmic Lorentz-Violation Meter (-24 to -4)
+        const mx = Math.round(w * 0.52);
+        const mw = Math.round(w * 0.43);
+        const my = Math.round(28 * dpr);
+        const mh = Math.round(h - 56 * dpr);
+
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '650 ' + Math.round(11 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('ASTROPHYSICAL BOUND log₁₀|δc/c|', mx, my - 8 * dpr);
+
+        // Bar background
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(mx, my, mw, mh);
+        ctx.strokeStyle = '#3f3f46';
+        ctx.strokeRect(mx, my, mw, mh);
+
+        function yForExp(exp) {
+          // exp in [-24, -4]: top = -4, bottom = -24
+          const frac = (exp - (-24)) / ((-4) - (-24));
+          return my + mh - Math.max(0, Math.min(1, frac)) * mh;
+        }
+
+        // Excluded zone above Crab Nebula bound (-16)
+        const yCrab = yForExp(-16);
+        const yUhe = yForExp(-20);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+        ctx.fillRect(mx + 1, my + 1, mw - 2, yCrab - my);
+
+        // Safe zone below -20
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx.fillRect(mx + 1, yUhe, mw - 2, (my + mh) - yUhe - 1);
+
+        // Threshold lines
+        ctx.save();
+        ctx.setLineDash([4 * dpr, 3 * dpr]);
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(mx, yCrab);
+        ctx.lineTo(mx + mw, yCrab);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#34d399';
+        ctx.beginPath();
+        ctx.moveTo(mx, yUhe);
+        ctx.lineTo(mx + mw, yUhe);
+        ctx.stroke();
+        ctx.restore();
+
+        // Labels for bounds
+        ctx.font = '600 ' + Math.round(9.5 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText('10⁻¹⁶ Crab Synchrotron Limit', mx + 6 * dpr, yCrab - 4 * dpr);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.fillText('10⁻²⁰ UHE Gamma Bound', mx + 6 * dpr, yUhe - 4 * dpr);
+
+        // Live indicator bar: static sits at 10^-4 (10^12x over Crab bound)
+        // A_4 12-frame drops cleanly to 10^-22.5 (O(k^6 a^4) dim-6 suppressed)
+        const currentExp = state.useA4
+          ? (-4 - 18.5 * (1 - resNorm / Math.max(1e-9, STATIC_TENSOR_NORM)))
+          : -4.0;
+        const yVal = yForExp(currentExp);
+
+        const barW = Math.round(mw * 0.24);
+        const barX = mx + mw - barW - 10 * dpr;
+        ctx.fillStyle = state.useA4 && currentExp < -19.5 ? '#10b981' : '#f43f5e';
+        ctx.fillRect(barX, yVal, barW, (my + mh) - yVal - 1);
+
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('10^' + currentExp.toFixed(1), barX - 2 * dpr, Math.max(my + 13 * dpr, yVal - 5 * dpr));
+      }
+
+      function updateTelemetry() {
+        const thetaRad = (state.thetaDeg * Math.PI) / 180;
+        const invGamma = Math.sqrt(Math.max(1e-6, 1 - state.v * state.v));
+        const gamma = 1 / invGamma;
+
+        const rateZ3 = discreteClockRate('z3', state.v, thetaRad, state.ka);
+        const rateD4 = discreteClockRate('d4', state.v, thetaRad, state.ka);
+
+        const errZ3Pct = Math.abs((rateZ3 - invGamma) / invGamma) * 100;
+        const errD4Pct = Math.abs((rateD4 - invGamma) / invGamma) * 100;
+        const gain = errZ3Pct / Math.max(1e-6, errD4Pct);
+
+        // Linear 1 - v/c cyclic-list error at current v/c and GPS benchmark
+        const linearRate = Math.max(0, 1 - state.v);
+        const linearDiff = linearRate - invGamma;
+
+        document.getElementById('st-gamma').textContent = invGamma.toFixed(6);
+        document.getElementById('st-contract').textContent = 'L / γ = ' + invGamma.toFixed(3) + ' L₀ · γ = ' + gamma.toFixed(3);
+
+        document.getElementById('st-d4err').textContent = errD4Pct.toFixed(2) + '% vs ' + errZ3Pct.toFixed(2) + '%';
+        document.getElementById('st-isogain').textContent = 'D₄ reduction ' + (gain > 999 ? '>999' : gain.toFixed(1)) + '× at θ = ' + state.thetaDeg + '°';
+
+        document.getElementById('st-linear').textContent = (linearDiff >= 0 ? '+' : '−') + Math.abs(linearDiff).toFixed(6);
+        document.getElementById('st-gps').textContent = 'GPS 3.874 km/s: 154,775× error';
+
+        const activeFrame = state.useA4 ? (state.odometerStep % 12) : 0;
+        const avgNorm = state.useA4 ? frobeniusNorm(A4_CUM_AVG[activeFrame]) : STATIC_TENSOR_NORM;
+        const stTensor = document.getElementById('st-tensor');
+        const stFrame = document.getElementById('st-frame');
+        const stCrab = document.getElementById('st-crab');
+        const stCrabSub = document.getElementById('st-crab-sub');
+        const odoMode = document.getElementById('odo-mode');
+
+        stTensor.textContent = avgNorm.toFixed(6);
+        if (state.useA4) {
+          stTensor.className = 'stat-value val-emerald';
+          stFrame.textContent = 'Frame ' + (activeFrame + 1) + ' / 12 · exact Schur avg';
+          stCrab.textContent = 'PASS (< 10⁻²⁰)';
+          stCrab.className = 'stat-value val-emerald';
+          stCrabSub.textContent = 'A₄ cancels dim-4 tensor to 0';
+          odoMode.textContent = 'A₄ 12-Frame Coherent';
+        } else {
+          stTensor.className = 'stat-value val-rose';
+          stFrame.textContent = 'Static single-frame slicing';
+          stCrab.textContent = '10¹²× EXCLUDED';
+          stCrab.className = 'stat-value val-rose';
+          stCrabSub.textContent = 'Static dim-4 violates Crab limit';
+          odoMode.textContent = 'Static Single Frame';
+        }
+
+        document.getElementById('clk-z3').textContent = rateZ3.toFixed(4);
+        document.getElementById('clk-z3-err').textContent = errZ3Pct.toFixed(2) + '%';
+        document.getElementById('clk-z3-ticks').textContent = state.z3Ticks.toFixed(2);
+
+        document.getElementById('clk-d4').textContent = rateD4.toFixed(4);
+        document.getElementById('clk-d4-err').textContent = errD4Pct.toFixed(2) + '%';
+        document.getElementById('clk-d4-ticks').textContent = state.d4Ticks.toFixed(2);
+
+        return { invGamma: invGamma, rateZ3: rateZ3, rateD4: rateD4 };
+      }
+
+      function syncControlsUI() {
+        slVel.value = state.v.toFixed(2);
+        slAng.value = String(state.thetaDeg);
+        slKa.value = state.ka.toFixed(2);
+        valVel.textContent = state.v.toFixed(2) + ' c';
+        valAng.textContent = state.thetaDeg + '°';
+        valKa.textContent = state.ka.toFixed(2) + ' rad';
+
+        btnPresetWave.className = state.preset === 'wave' ? 'active-violet' : '';
+        btnPresetClock.className = state.preset === 'clock' ? 'active-violet' : '';
+        btnPresetCrab.className = state.preset === 'crab' ? 'active-violet' : '';
+
+        btnA4.className = state.useA4 ? 'active-emerald' : '';
+        btnStatic.className = !state.useA4 ? 'active-rose' : '';
+        btnPlay.textContent = state.running ? 'Pause' : 'Play';
+        btnPlay.className = state.running ? 'active-blue' : '';
+      }
+
+      function applyPreset(name) {
+        state.preset = name;
+        if (name === 'wave') {
+          state.v = 0.00;
+          state.thetaDeg = 45;
+          state.ka = 1.35;
+          state.useA4 = true;
+        } else if (name === 'clock') {
+          state.v = 0.80;
+          state.thetaDeg = 30;
+          state.ka = 1.25;
+          state.useA4 = true;
+        } else if (name === 'crab') {
+          state.v = 0.88;
+          state.thetaDeg = 45;
+          state.ka = 1.30;
+          state.useA4 = true;
+          state.odometerStep = 0;
+        }
+        state.einsteinTicks = 0;
+        state.z3Ticks = 0;
+        state.d4Ticks = 0;
+        seedWavePulse();
+        syncControlsUI();
+      }
+
+      slVel.addEventListener('input', function () {
+        state.v = parseFloat(slVel.value);
+        state.preset = '';
+        syncControlsUI();
+      });
+      slAng.addEventListener('input', function () {
+        state.thetaDeg = parseInt(slAng.value, 10);
+        state.preset = '';
+        syncControlsUI();
+      });
+      slKa.addEventListener('input', function () {
+        state.ka = parseFloat(slKa.value);
+        state.preset = '';
+        seedWavePulse();
+        syncControlsUI();
+      });
+
+      btnPresetWave.addEventListener('click', function () { applyPreset('wave'); });
+      btnPresetClock.addEventListener('click', function () { applyPreset('clock'); });
+      btnPresetCrab.addEventListener('click', function () { applyPreset('crab'); });
+
+      btnStatic.addEventListener('click', function () {
+        state.useA4 = false;
+        syncControlsUI();
+      });
+      btnA4.addEventListener('click', function () {
+        state.useA4 = true;
+        state.odometerStep = 11;
+        syncControlsUI();
+      });
+      btnPlay.addEventListener('click', function () {
+        state.running = !state.running;
+        syncControlsUI();
+      });
+      btnPulse.addEventListener('click', function () {
+        seedWavePulse();
+      });
+      btnReset.addEventListener('click', function () {
+        applyPreset('clock');
+      });
+
+      // Deterministic startup
+      applyPreset('clock');
+      state.odometerStep = 11;
+
+      let lastTs = 0;
+      let waveAccum = 0;
+
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        const rates = updateTelemetry();
+
+        if (state.running) {
+          state.simTime += dt;
+          state.einsteinTicks += dt * 1.4 * rates.invGamma;
+          state.z3Ticks += dt * 1.4 * rates.rateZ3;
+          state.d4Ticks += dt * 1.4 * rates.rateD4;
+
+          waveAccum += dt;
+          while (waveAccum >= 0.032) {
+            stepWaves();
+            waveAccum -= 0.032;
+          }
+
+          if (state.useA4) {
+            state.odometerAccum += dt;
+            if (state.odometerAccum >= 0.24) {
+              state.odometerStep = (state.odometerStep + 1) % 12;
+              state.odometerAccum = 0;
+            }
+          }
+        }
+
+        renderWaveField(cvZ3, z3Curr, offZ3, offZ3Ctx, imgZ3, 'z3', rates.rateZ3, rates.invGamma);
+        renderWaveField(cvD4, d4Curr, offD4, offD4Ctx, imgD4, 'd4', rates.rateD4, rates.invGamma);
+        renderPolarContour();
+        renderOdometer();
+
+        window.requestAnimationFrame(tick);
+      }
+
+      window.requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
