@@ -1055,7 +1055,9 @@ fn rk4_sm(mut s: [f64; 5], mu_start: f64, mu_end: f64, steps: usize) -> [f64; 5]
     s
 }
 
-/// Coupled 2-loop SM + Chamseddine-Connes real Majorana singlet sigma RGEs
+/// Coupled 2-loop SM + 1-loop (y_nu, lambda_{H sigma}, lambda_sigma) portal RGEs
+/// (Chamseddine-Connes 2012 / Elias-Miro et al. 2012 approximation; 2-loop portal terms
+/// and the 1-loop Majorana Yukawa y_R loop above m_sigma are explicitly omitted).
 /// State: [g1, g2, g3, yt, ynu, lamH, lamHS, lamS]
 /// Potential: V = lamH (H^dag H)^2 + (1/2) lamHS (H^dag H) s^2 + (1/4) lamS s^4.
 fn beta_coupled_sigma(s: [f64; 8]) -> [f64; 8] {
@@ -1300,6 +1302,10 @@ struct BareCandidateResult {
 struct SigmaSweepRow {
     rho: f64,
     m_sigma_gev: f64,
+    b_over_a2: f64,
+    yt_uv_matched: f64,
+    yt_at_mt: f64,
+    mt_msbar_gev: f64,
     lambda_h_uv: f64,
     lambda_hs_uv: f64,
     lambda_s_uv: f64,
@@ -1311,14 +1317,15 @@ struct SigmaSweepRow {
     vacuum_stable_at_ms: bool,
 }
 
-fn eval_sigma_point(
+fn eval_sigma_given_yt_uv(
     s_uv: [f64; 5],
     lambda_uv: f64,
     m_sigma: f64,
     rho: f64,
+    yt_uv: f64,
     steps_hi: usize,
     steps_lo: usize,
-) -> SigmaSweepRow {
+) -> ([f64; 8], [f64; 5], f64, f64, f64, f64, f64) {
     let g2s = s_uv[1] * s_uv[1];
     let a = 3.0 + rho * rho;
     let b = 3.0 + rho.powi(4);
@@ -1331,8 +1338,8 @@ fn eval_sigma_point(
             s_uv[0],
             s_uv[1],
             s_uv[2],
-            s_uv[3],
-            rho * s_uv[3],
+            yt_uv,
+            rho * yt_uv,
             lam_h_uv,
             lam_hs_uv,
             lam_s_uv,
@@ -1349,6 +1356,52 @@ fn eval_sigma_point(
         M_T_POLE_GEV,
         steps_lo,
     );
+    (s_ms, s_mt, lam_h_uv, lam_hs_uv, lam_s_uv, shift, lam_eff)
+}
+
+/// Evaluate coupled 2-loop SM + 1-loop (y_nu, lambda_{H sigma}, lambda_sigma) portal RGE point,
+/// secant-shooting y_t(Lambda) so that y_t(m_t) = Y_T_MT_PDG = 0.9350 (< 1e-10) consistently
+/// with y_nu = rho * y_t active above m_sigma.
+fn eval_sigma_point(
+    s_uv: [f64; 5],
+    lambda_uv: f64,
+    m_sigma: f64,
+    rho: f64,
+    steps_hi: usize,
+    steps_lo: usize,
+) -> SigmaSweepRow {
+    let a = 3.0 + rho * rho;
+    let b = 3.0 + rho.powi(4);
+    let b_over_a2 = b / (a * a);
+
+    let mut y0 = s_uv[3];
+    let (_, mt0, _, _, _, _, _) =
+        eval_sigma_given_yt_uv(s_uv, lambda_uv, m_sigma, rho, y0, steps_hi, steps_lo);
+    let mut f0 = mt0[3] - Y_T_MT_PDG;
+
+    let mut y1 = y0 * 0.99;
+    let mut res = eval_sigma_given_yt_uv(s_uv, lambda_uv, m_sigma, rho, y1, steps_hi, steps_lo);
+    let mut f1 = res.1[3] - Y_T_MT_PDG;
+
+    for _ in 0..10 {
+        if f1.abs() < 1e-12 {
+            break;
+        }
+        let denom = f1 - f0;
+        if denom.abs() < 1e-18 {
+            break;
+        }
+        let y2 = y1 - f1 * (y1 - y0) / denom;
+        y0 = y1;
+        f0 = f1;
+        y1 = y2;
+        res = eval_sigma_given_yt_uv(s_uv, lambda_uv, m_sigma, rho, y1, steps_hi, steps_lo);
+        f1 = res.1[3] - Y_T_MT_PDG;
+    }
+
+    let (s_ms, s_mt, lam_h_uv, lam_hs_uv, lam_s_uv, shift, lam_eff) = res;
+    let yt_at_mt = s_mt[3];
+    let mt_msbar_gev = yt_at_mt * V_EW_GEV / 2.0f64.sqrt();
     let mh = if s_mt[4] > 0.0 {
         (2.0 * s_mt[4]).sqrt() * V_EW_GEV
     } else {
@@ -1358,6 +1411,10 @@ fn eval_sigma_point(
     SigmaSweepRow {
         rho,
         m_sigma_gev: m_sigma,
+        b_over_a2,
+        yt_uv_matched: y1,
+        yt_at_mt,
+        mt_msbar_gev,
         lambda_h_uv: lam_h_uv,
         lambda_hs_uv: lam_hs_uv,
         lambda_s_uv: lam_s_uv,
@@ -1508,54 +1565,23 @@ fn run_pipeline(mode: &str) -> String {
     // Part 3: Full 2-loop SM RGEs & confrontation against PDG 2026
     let triangle = run_gauge_triangle_audit(rge_steps);
 
-    // Compute SM baseline at m_t -> run up to 1e17 GeV
+    // Compute SM baseline at m_t -> run up to 1e17 GeV (single clean M_Z -> m_t round-trip)
+    let s_mz_tmp = rk4_sm(
+        [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, Y_T_MT_PDG, LAMBDA_H_MT_PDG],
+        M_T_POLE_GEV,
+        M_Z_GEV,
+        rge_steps / 4,
+    );
+    let s_mt_base = rk4_sm(
+        [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, s_mz_tmp[3], s_mz_tmp[4]],
+        M_Z_GEV,
+        M_T_POLE_GEV,
+        rge_steps / 4,
+    );
     let s_mt_pdg_init = [
-        {
-            // Get accurate MS-bar g_i(m_t) by running from M_Z to m_t
-            let s_mz_tmp = rk4_sm(
-                [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, Y_T_MT_PDG, LAMBDA_H_MT_PDG],
-                M_T_POLE_GEV,
-                M_Z_GEV,
-                rge_steps / 4,
-            );
-            let s_mt = rk4_sm(
-                [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, s_mz_tmp[3], s_mz_tmp[4]],
-                M_Z_GEV,
-                M_T_POLE_GEV,
-                rge_steps / 4,
-            );
-            s_mt[0]
-        },
-        {
-            let s_mz_tmp = rk4_sm(
-                [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, Y_T_MT_PDG, LAMBDA_H_MT_PDG],
-                M_T_POLE_GEV,
-                M_Z_GEV,
-                rge_steps / 4,
-            );
-            let s_mt = rk4_sm(
-                [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, s_mz_tmp[3], s_mz_tmp[4]],
-                M_Z_GEV,
-                M_T_POLE_GEV,
-                rge_steps / 4,
-            );
-            s_mt[1]
-        },
-        {
-            let s_mz_tmp = rk4_sm(
-                [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, Y_T_MT_PDG, LAMBDA_H_MT_PDG],
-                M_T_POLE_GEV,
-                M_Z_GEV,
-                rge_steps / 4,
-            );
-            let s_mt = rk4_sm(
-                [triangle.g1_mz, triangle.g2_mz, triangle.g3_mz, s_mz_tmp[3], s_mz_tmp[4]],
-                M_Z_GEV,
-                M_T_POLE_GEV,
-                rge_steps / 4,
-            );
-            s_mt[2]
-        },
+        s_mt_base[0],
+        s_mt_base[1],
+        s_mt_base[2],
         Y_T_MT_PDG,
         LAMBDA_H_MT_PDG,
     ];
@@ -1905,6 +1931,10 @@ fn run_pipeline(mode: &str) -> String {
         buf.push_str(&format!("{}{{\n", indent));
         buf.push_str(&format!("{}  \"rho\": {},\n", indent, fmt_f64(r.rho)));
         buf.push_str(&format!("{}  \"m_sigma_gev\": {},\n", indent, fmt_f64(r.m_sigma_gev)));
+        buf.push_str(&format!("{}  \"b_over_a2\": {},\n", indent, fmt_f64(r.b_over_a2)));
+        buf.push_str(&format!("{}  \"yt_uv_matched\": {},\n", indent, fmt_f64(r.yt_uv_matched)));
+        buf.push_str(&format!("{}  \"yt_at_mt\": {},\n", indent, fmt_f64(r.yt_at_mt)));
+        buf.push_str(&format!("{}  \"mt_msbar_gev\": {},\n", indent, fmt_f64(r.mt_msbar_gev)));
         buf.push_str(&format!("{}  \"lambda_h_uv\": {},\n", indent, fmt_f64(r.lambda_h_uv)));
         buf.push_str(&format!("{}  \"lambda_hs_uv\": {},\n", indent, fmt_f64(r.lambda_hs_uv)));
         buf.push_str(&format!("{}  \"lambda_s_uv\": {},\n", indent, fmt_f64(r.lambda_s_uv)));
@@ -1918,6 +1948,7 @@ fn run_pipeline(mode: &str) -> String {
     };
 
     out.push_str("    \"sigma_singlet_extension\": {\n");
+    out.push_str("      \"rge_approximation\": \"2loop_sm_plus_1loop_sigma_portal_omitting_2loop_portal_and_yr\",\n");
     out.push_str(&format!("      \"rho_stability_wall_3_pow_quarter\": {},\n", fmt_f64(rho_stability_wall)));
     out.push_str(&format!("      \"rho_star_for_125_20_gev\": {},\n", fmt_f64(rho_star)));
     out.push_str("      \"at_rho_star_ms_1e13\": ");
@@ -2103,5 +2134,21 @@ mod tests {
         let tri = run_gauge_triangle_audit(2000);
         assert!(tri.triangle_decades > 3.0 && tri.triangle_decades < 4.0);
         assert!(tri.pati_salam_m_ps_gev > 1e10 && tri.pati_salam_m_ps_gev < 1e15);
+        let s_mz_tmp = rk4_sm(
+            [tri.g1_mz, tri.g2_mz, tri.g3_mz, Y_T_MT_PDG, LAMBDA_H_MT_PDG],
+            M_T_POLE_GEV,
+            M_Z_GEV,
+            500,
+        );
+        let s_mt = rk4_sm(
+            [tri.g1_mz, tri.g2_mz, tri.g3_mz, s_mz_tmp[3], s_mz_tmp[4]],
+            M_Z_GEV,
+            M_T_POLE_GEV,
+            500,
+        );
+        let s_uv = rk4_sm([s_mt[0], s_mt[1], s_mt[2], Y_T_MT_PDG, LAMBDA_H_MT_PDG], M_T_POLE_GEV, 1e17, 2000);
+        let row = eval_sigma_point(s_uv, 1e17, 1e13, 1.24, 500, 1500);
+        assert!((row.yt_at_mt - Y_T_MT_PDG).abs() < 1e-10);
+        assert!(row.mh_pred_gev > 120.0 && row.mh_pred_gev < 135.0);
     }
 }

@@ -1,0 +1,103 @@
+{
+  "schema": "u-star-soliton-collider-v1",
+  "mode": "full",
+  "cyclotomic_checkpoint": {
+    "d_unitarity_exact_zero_drift": true,
+    "d_sq_eq_c_exact": true,
+    "c_unitarity_exact_zero_drift": true
+  },
+  "part1_soliton_dispersion": {
+    "explicit_dim": 243,
+    "physical_gauss_dim": 27,
+    "explicit_unitarity_err": 2.478628428633779e-14,
+    "explicit_hamiltonian_gauss_comm_err": 0.0,
+    "explicit_unitary_gauss_comm_err": 0.0,
+    "explicit_gauss_min_dist_from_id": 2.204540768504860e1,
+    "explicit_gauss_min_pairwise_dist": 2.204540768504860e1,
+    "explicit_gauss_product_err": 9.116851069526750e-15,
+    "explicit_reversal_10beat_err": 1.353903955712722e-14,
+    "broken_lockstep_gauss_comm_err": 3.071295558083318e0,
+    "lattice_l": 36,
+    "g_conf_fiducial": 4.500000000000000e-1,
+    "m_eff": 1.345129414909621e0,
+    "c_eff": 5.729738277198727e-1,
+    "dispersion_r2": 9.996517357725898e-1,
+    "max_vg_bloch_vs_live_err": 2.087043510115549e-2,
+    "live_wavepacket_unitarity_err": 5.773159728050814e-14,
+    "live_wavepacket_reversal_err": 3.970225978796216e-14,
+    "tau_coll_beats": 4.000000000000000e0,
+    "g_conf_min_threshold": 3.000000000000000e-1,
+    "dispersion_rows": [
+        {"mode_n":0,"k_mom":0.0,"omega":1.344752647961267e0,"omega_sq":1.808359684198839e0,"v_g_bloch":0.0,"v_g_live":3.552713678800501e-16,"eigen_residual":2.708452795814404e-15,"bound_prob_r2":9.388253123249775e-1},
+        {"mode_n":1,"k_mom":1.745329251994329e-1,"omega":1.348683081361413e0,"omega_sq":1.818946053950515e0,"v_g_bloch":4.483659742260393e-2,"v_g_live":4.094337667294603e-2,"eigen_residual":2.589751521867313e-15,"bound_prob_r2":9.404628822773834e-1},
+        {"mode_n":2,"k_mom":3.490658503988659e-1,"omega":1.360257156246964e0,"omega_sq":1.850299531121078e0,"v_g_bloch":8.713872108989662e-2,"v_g_live":7.843647122690989e-2,"eigen_residual":2.544487166096653e-15,"bound_prob_r2":9.452252350152542e-1},
+        {"mode_n":3,"k_mom":5.235987755982988e-1,"omega":1.378777280722669e0,"omega_sq":1.901026789836996e0,"v_g_bloch":1.238601244557547e-1,"v_g_live":1.092522879686246e-1,"eigen_residual":2.396867372704854e-15,"bound_prob_r2":9.526513628845492e-1},
+        {"mode_n":4,"k_mom":6.981317007977318e-1,"omega":1.402943493049865e0,"omega_sq":1.968250444690955e0,"v_g_bloch":1.511176670954129e-1,"v_g_live":1.302472319942574e-1,"eigen_residual":2.440069820765511e-15,"bound_prob_r2":9.619563945557830e-1}
+      ],
+    "g_conf_scan": [
+        {"g_conf":0.0,"tau_life_beats":5,"tau_coll_beats":4.000000000000000e0,"life_over_coll":1.250000000000000e0,"survives_5_coll":false,"mean_bound_prob":4.074702310405562e-1,"final_bound_prob":3.618734816567852e-1,"final_rms_width":4.634447564559341e0,"max_norm_err":9.059419880941277e-14},
+        {"g_conf":1.500000000000000e-1,"tau_life_beats":18,"tau_coll_beats":4.000000000000000e0,"life_over_coll":4.500000000000000e0,"survives_5_coll":false,"mean_bound_prob":6.119080758537843e-1,"final_bound_prob":6.340000489670425e-1,"final_rms_width":3.227834759991111e0,"max_norm_err":1.103561686477406e-13},
+        {"g_conf":3.000000000000000e-1,"tau_life_beats":26,"tau_coll_beats":4.000000000000000e0,"life_over_coll":6.500000000000000e0,"survives_5_coll":true,"mean_bound_prob":7.740600430834446e-1,"final_bound_prob":7.770223982666701e-1,"final_rms_width":2.655682444709581e0,"max_norm_err":1.103561686477406e-13},
+        {"g_conf":5.000000000000000e-1,"tau_life_beats":26,"tau_coll_beats":4.000000000000000e0,"life_over_coll":6.500000000000000e0,"survives_5_coll":true,"mean_bound_prob":8.769107979566767e-1,"final_bound_prob":8.714707949580762e-1,"final_rms_width":2.095534162809320e0,"max_norm_err":1.045830089196897e-13},
+        {"g_conf":8.000000000000000e-1,"tau_life_beats":26,"tau_coll_beats":4.000000000000000e0,"life_over_coll":6.500000000000000e0,"survives_5_coll":true,"mean_bound_prob":9.349460768700598e-1,"final_bound_prob":9.160433301776166e-1,"final_rms_width":1.570570977278775e0,"max_norm_err":1.076916333886402e-13},
+        {"g_conf":1.200000000000000e0,"tau_life_beats":26,"tau_coll_beats":4.000000000000000e0,"life_over_coll":6.500000000000000e0,"survives_5_coll":true,"mean_bound_prob":9.701355911690472e-1,"final_bound_prob":9.602200137641606e-1,"final_rms_width":1.177429951242273e0,"max_norm_err":1.061373211541650e-13},
+        {"g_conf":1.800000000000000e0,"tau_life_beats":26,"tau_coll_beats":4.000000000000000e0,"life_over_coll":6.500000000000000e0,"survives_5_coll":true,"mean_bound_prob":9.211545324035464e-1,"final_bound_prob":8.978016599276641e-1,"final_rms_width":1.467088120977842e0,"max_norm_err":1.141309269314661e-13}
+      ],
+    "isotropy_rows": [
+        {"k_norm":2.500000000000000e-1,"d4_aniso_rel":3.030052683232953e-8,"z4_aniso_rel":2.184431263191383e-5,"isotropy_gain_ratio":7.209218754773187e2},
+        {"k_norm":5.000000000000000e-1,"d4_aniso_rel":1.855794225948419e-6,"z4_aniso_rel":3.356716500762276e-4,"isotropy_gain_ratio":1.808776239211973e2},
+        {"k_norm":7.500000000000000e-1,"d4_aniso_rel":1.972829208880203e-5,"z4_aniso_rel":1.594276046269940e-3,"isotropy_gain_ratio":8.081166068982053e1}
+      ]
+  },
+  "part2_two_soliton_collider": {
+    "p_ref": 3.400000000000000e-1,
+    "max_s_unitarity_err": 6.659379067746141e-15,
+    "max_prob_sum_err": 3.108624468950438e-15,
+    "max_optical_theorem_err": 2.664535259100376e-15,
+    "opposite_b1_t2": 7.510551691536589e-1,
+    "opposite_b2_t2": 1.000000000000001e0,
+    "opposite_b2_delta_even": 4.815439093029431e-17,
+    "live_trans_ratio_opp_vs_same": 2.201155360471390e0,
+    "live_mol_trap_opp_mean": 7.158141409049400e-1,
+    "live_mol_trap_same_mean": 2.808297298090648e-1,
+    "live_mol_trap_free_mean": 3.338107498067979e-1,
+    "molecule_trapping_ratio_opp_vs_same": 2.548925789985339e0,
+    "bound_molecule_opposite": {"found_in_gap":true,"energy_mol":8.933463146719487e-1,"binding_energy":2.066536853280514e-1,"eigen_residual":2.034680941668001e-16,"localization_prob_m2":9.321352823745710e-1},
+    "bound_molecule_same": {"found_in_gap":false,"energy_mol":0.0,"binding_energy":0.0,"eigen_residual":0.0,"localization_prob_m2":0.0},
+    "live_opposite_b0": {"unitarity_max_err":1.354472090042691e-14,"reversal_err":6.235294789144878e-15,"dwell_prob_mean":4.237706520158901e-2,"dwell_prob_peak":7.586019855489050e-2,"post_trans_prob":5.199489218994608e-1,"post_refl_prob":4.711163853718262e-1},
+    "live_same_b0": {"unitarity_max_err":1.376676550535194e-14,"reversal_err":5.529220042714066e-15,"dwell_prob_mean":4.277125259560343e-2,"dwell_prob_peak":7.668412555446183e-2,"post_trans_prob":2.362163667484656e-1,"post_refl_prob":7.505552031770825e-1},
+    "live_free_b2": {"unitarity_max_err":1.310063169057685e-14,"reversal_err":5.625752782531505e-15,"dwell_prob_mean":7.722409745484370e-2,"dwell_prob_peak":1.136808461408420e-1,"post_trans_prob":5.682809714093631e-1,"post_refl_prob":3.777585998686790e-1},
+    "opposite_b0_sweep": [
+        {"p_rel":2.000000000000000e-1,"energy_e":1.163396396805586e0,"t_re":2.871629807368395e-1,"t_im":6.443495235930788e-1,"r_re":-6.473865590915242e-1,"r_im":2.885164762146882e-1,"t_prob":4.976488860602942e-1,"r_prob":5.023511139397043e-1,"s_unitarity_err":2.840305503119208e-15,"prob_sum_err":1.554312234475219e-15,"optical_theorem_err":1.554312234475219e-15,"delta_even":9.696519386935335e-1,"delta_odd":1.819026526920680e-1,"time_delay_even":-8.096567403297055e0},
+        {"p_rel":3.400000000000000e-1,"energy_e":1.274545511880968e0,"t_re":5.470158821348360e-1,"t_im":7.246439646489968e-1,"r_re":-3.345145815554891e-1,"r_im":2.525168190770420e-1,"t_prob":8.243352508099693e-1,"r_prob":1.756647491900315e-1,"s_unitarity_err":1.102563821688896e-15,"prob_sum_err":8.881784197001252e-16,"optical_theorem_err":7.771561172376096e-16,"delta_even":6.783311563715917e-1,"delta_odd":2.458511186889092e-1,"time_delay_even":-3.541881043251397e0},
+        {"p_rel":4.800000000000000e-1,"energy_e":1.426666559838854e0,"t_re":7.180590101214573e-1,"t_im":6.574773746567857e-1,"r_re":-1.541641178368963e-1,"r_im":1.683691912714045e-1,"t_prob":9.478852402021866e-1,"r_prob":5.211475979781521e-2,"s_unitarity_err":2.151728511292006e-15,"prob_sum_err":1.776356839400250e-15,"optical_theorem_err":1.776356839400250e-15,"delta_even":4.858509184405131e-1,"delta_odd":2.555334978111670e-1,"time_delay_even":-1.816506851879194e0},
+        {"p_rel":6.200000000000001e-1,"energy_e":1.607945500524010e0,"t_re":8.225969951551714e-1,"t_im":5.522782928280818e-1,"r_re":-7.545193765395995e-2,"r_im":1.123827208108324e-1,"t_prob":9.816771291674176e-1,"r_prob":1.832287083258256e-2,"s_unitarity_err":2.433010126791216e-15,"prob_sum_err":2.220446049250313e-16,"optical_theorem_err":5.551115123125783e-17,"delta_even":3.635200087436766e-1,"delta_odd":2.277411934534705e-1,"time_delay_even":-9.921298971001369e-1},
+        {"p_rel":7.600000000000000e-1,"energy_e":1.809351683626566e0,"t_re":8.876298678909903e-1,"t_im":4.477286231909329e-1,"r_re":-4.861449348326003e-2,"r_im":9.637908811947875e-2,"t_prob":9.883477023966253e-1,"r_prob":1.165229760337618e-2,"s_unitarity_err":2.827682275931168e-15,"prob_sum_err":1.554312234475219e-15,"optical_theorem_err":1.415534356397075e-15,"delta_even":2.876626262518828e-1,"delta_odd":1.795060745760936e-1,"time_delay_even":-5.688502832831984e-1},
+        {"p_rel":9.000000000000001e-1,"energy_e":2.024538356954831e0,"t_re":9.288568976124850e-1,"t_im":3.526177554152802e-1,"r_re":-4.028769809552199e-2,"r_im":1.061248496148003e-1,"t_prob":9.871144176764008e-1,"r_prob":1.288558232359990e-2,"s_unitarity_err":7.176976826118127e-16,"prob_sum_err":6.661338147750939e-16,"optical_theorem_err":7.494005416219807e-16,"delta_even":2.382898012452281e-1,"delta_odd":1.245299140434227e-1,"time_delay_even":-3.821218860365272e-1},
+        {"p_rel":1.040000000000000e0,"energy_e":2.249138379605475e0,"t_re":9.557616280323170e-1,"t_im":2.663937163685497e-1,"r_re":-3.348501270220188e-2,"r_im":1.201368061199437e-1,"t_prob":9.844459017396324e-1,"r_prob":1.555409826036758e-2,"s_unitarity_err":1.392662109233667e-15,"prob_sum_err":0.0,"optical_theorem_err":2.775557561562891e-17,"delta_even":1.984333757185884e-1,"delta_odd":7.339171335416754e-2,"time_delay_even":-3.470021917963981e-1},
+        {"p_rel":1.180000000000000e0,"energy_e":2.480102624229772e0,"t_re":9.746544458425478e-1,"t_im":1.874690916601472e-1,"r_re":-2.305911157138672e-2,"r_im":1.198846455765486e-1,"t_prob":9.850959491285246e-1,"r_prob":1.490405087147632e-2,"s_unitarity_err":4.783993718759597e-15,"prob_sum_err":8.881784197001252e-16,"optical_theorem_err":9.089951014118469e-16,"delta_even":1.562054545085975e-1,"delta_odd":3.381800127880421e-2,"time_delay_even":-3.920396339848694e-1}
+      ],
+    "same_b0_sweep": [
+        {"p_rel":2.000000000000000e-1,"energy_e":1.163396396805586e0,"t_re":-1.424188658930304e-2,"t_im":-3.108468360837508e-2,"r_re":-9.085915048655303e-1,"r_im":4.162840237116168e-1,"t_prob":1.169088888655352e-3,"r_prob":9.988309111113429e-1,"s_unitarity_err":6.659379067746141e-15,"prob_sum_err":1.776356839400250e-15,"optical_theorem_err":1.776356839400250e-15,"delta_even":1.373084416002189e0,"delta_odd":-2.319105184039164e-1,"time_delay_even":-2.943227977508647e0},
+        {"p_rel":3.400000000000000e-1,"energy_e":1.274545511880968e0,"t_re":-4.782688258547689e-2,"t_im":-5.804973424442390e-2,"r_re":-7.696055975212566e-1,"r_im":6.340741612148022e-1,"t_prob":5.657182343693234e-3,"r_prob":9.943428176563053e-1,"s_unitarity_err":6.179621681243844e-15,"prob_sum_err":1.443289932012704e-15,"optical_theorem_err":1.332267629550188e-15,"delta_even":1.263867916456795e0,"delta_odd":-3.822137512223686e-1,"time_delay_even":-1.275685627775791e0},
+        {"p_rel":4.800000000000000e-1,"energy_e":1.426666559838854e0,"t_re":-1.221650183989659e-1,"t_im":-1.053103946299047e-1,"r_re":-6.443756733009876e-1,"r_im":7.475061342359500e-1,"t_prob":2.601457093752594e-2,"r_prob":9.739854290624752e-1,"s_unitarity_err":3.176285790145165e-15,"prob_sum_err":1.110223024625157e-15,"optical_theorem_err":8.881784197001252e-16,"delta_even":1.222116667047122e0,"delta_odd":-5.106776230492133e-1,"time_delay_even":2.121166746878364e-1},
+        {"p_rel":6.200000000000001e-1,"energy_e":1.607945500524010e0,"t_re":-2.743852688772385e-1,"t_im":-2.587396426408299e-1,"r_re":-6.353991130621105e-1,"r_im":6.738208134728003e-1,"t_prob":1.422334784507388e-1,"r_prob":8.577665215492630e-1,"s_unitarity_err":3.641802296806935e-15,"prob_sum_err":1.776356839400250e-15,"optical_theorem_err":1.776356839400250e-15,"delta_even":1.356780316287757e0,"delta_odd":-6.007207499673578e-1,"time_delay_even":3.089028279406177e0},
+        {"p_rel":7.600000000000000e-1,"energy_e":1.809351683626566e0,"t_re":-2.442076428255699e-1,"t_im":-7.734570826837459e-1,"r_re":-5.577744807194741e-1,"r_im":1.761090488590864e-1,"t_prob":6.578732315680721e-1,"r_prob":3.421267684319310e-1,"s_unitarity_err":4.347093812459947e-15,"prob_sum_err":3.108624468950438e-15,"optical_theorem_err":2.664535259100376e-15,"delta_even":-1.250701198956297e0,"delta_odd":-6.259246653007332e-1,"time_delay_even":6.857266104994207e0},
+        {"p_rel":9.000000000000001e-1,"energy_e":2.024538356954831e0,"t_re":3.403309576369262e-1,"t_im":-9.329618457173580e-1,"r_re":-1.101880061359268e-1,"r_im":-4.019498741613559e-2,"t_prob":9.862429662904064e-1,"r_prob":1.375703370959434e-2,"s_unitarity_err":1.514555664299737e-15,"prob_sum_err":6.661338147750939e-16,"optical_theorem_err":6.661338147750939e-16,"delta_even":-6.692858759326689e-1,"delta_odd":-5.517248873718539e-1,"time_delay_even":3.324077875800630e0},
+        {"p_rel":1.040000000000000e0,"energy_e":2.249138379605475e0,"t_re":6.737074095560610e-1,"t_im":-7.340844878623727e-1,"r_re":-6.268181411097475e-2,"r_im":-5.752635195159518e-2,"t_prob":9.927617090109000e-1,"r_prob":7.238290989101592e-3,"s_unitarity_err":4.963836584035554e-15,"prob_sum_err":1.554312234475219e-15,"optical_theorem_err":1.554312234475219e-15,"delta_even":-4.567204011621293e-1,"delta_odd":-3.715392823068849e-1,"time_delay_even":9.585785669540809e-1},
+        {"p_rel":1.180000000000000e0,"energy_e":2.480102624229772e0,"t_re":8.319876572009710e-1,"t_im":-5.129743929941137e-1,"r_re":-1.109033233176633e-1,"r_im":-1.798729086734827e-1,"t_prob":9.553461896024399e-1,"r_prob":4.465381039756119e-2,"s_unitarity_err":2.296595686162212e-15,"prob_sum_err":1.110223024625157e-15,"optical_theorem_err":1.054711873393899e-15,"delta_even":-3.827151197676000e-1,"delta_odd":-1.697955035636646e-1,"time_delay_even":5.135300960671542e-1}
+      ]
+  },
+  "part3_2t_braiding": {
+    "group_2t_order": 24,
+    "rho2_homomorphism_max_err": 0.0,
+    "rho3_homomorphism_max_err": 0.0,
+    "rho2_neg_one_plus_id_err": 0.0,
+    "rho3_neg_one_minus_id_err": 0.0,
+    "rho2_commutator_ij_plus_id_err": 0.0,
+    "rho3_commutator_ij_minus_id_err": 0.0,
+    "spinor_2t_braid": {"rep_dim":2,"hilbert_dim":48,"adiabatic_steps_per_hop":240,"total_unitary_steps":1440,"adiabatic_fidelity":9.999999999999367e-1,"unitarity_max_err":6.927791673660977e-14,"reversal_err":6.878819546547231e-14,"exchange_ratio_re":-1.000000000000009e0,"exchange_ratio_im":1.354472090042886e-14,"exchange_phase_rad":3.141592653589780e0,"phase_err_from_target":1.332267629550188e-14,"double_exchange_ratio_re":1.000000000000075e0,"double_exchange_ratio_im":-1.205147093230999e-13},
+    "boson_z3_braid": {"rep_dim":3,"hilbert_dim":108,"adiabatic_steps_per_hop":240,"total_unitary_steps":1440,"adiabatic_fidelity":9.999999999999414e-1,"unitarity_max_err":6.772360450213455e-14,"reversal_err":6.067461993968764e-14,"exchange_ratio_re":1.000000000000014e0,"exchange_ratio_im":2.153832667773114e-14,"exchange_phase_rad":2.153832667773085e-14,"phase_err_from_target":2.153832667773085e-14,"double_exchange_ratio_re":1.000000000000090e0,"double_exchange_ratio_im":2.209343819004780e-14},
+    "broken_flux_spinor_phase_rad": 2.153832667773085e-14
+  }
+}

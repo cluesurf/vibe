@@ -65,11 +65,13 @@ export const D4_VS_Z4_EXACT_CONSTANTS = {
   z4PlaqsPerLinkCageSize: 6,
   d4UnitCubesPerPlaq: 2,
   z4UnitCubesPerPlaq: 4,
-  d4ReflectionOrbitClasses: 16,
-  z4ReflectionOrbitClasses: 6,
+  d4PureReflectionOrbits: 32,
+  z4PureReflectionOrbits: 24,
+  d4ReflectionTranslationClasses: 16,
+  z4HalfIntReflectionClasses: 6,
   treeLevelBetaRatioD4OverZ4: 0.5,
   minimalCageActionRatioD4OverZ4: 2 / 3,
-  minimalCageVolumeDensityRatioD4OverZ4: 1.5,
+  minimalCageEmbeddingCubeDensityRatioD4OverZ4: 1.5,
   unitCubeSharingRatioD4OverZ4: 0.5,
   oneLoopEquipartitionC1D4: 33 / 64,
   oneLoopEquipartitionC1Z4: 3 / 4,
@@ -363,7 +365,8 @@ export interface D4Triangle {
   readonly dir2: number
   readonly dir3: number
   readonly edges: readonly [number, number, number]
-  readonly orbitClass: number
+  readonly pureReflectionOrbit: number
+  readonly reflectionTranslationClass: number
   readonly unitCubeCount: number
 }
 
@@ -552,7 +555,10 @@ export function buildD4Complex(l: number): D4ComplexTs {
       }
       xorBits[axIdx++] = xbit
     }
-    const orbitClass = constAxis * 4 + xorBits[0]! * 2 + xorBits[1]!
+    const missingCorner = xorBits[0]! * 2 + xorBits[1]!
+    const constParity = remEuclid(spanMins[constAxis]!, 2)
+    const pureReflectionOrbit = constAxis * 8 + constParity * 4 + missingCorner
+    const reflectionTranslationClass = constAxis * 4 + missingCorner
 
     triangles.push({
       verts: [v0, v1, v2],
@@ -560,7 +566,8 @@ export function buildD4Complex(l: number): D4ComplexTs {
       dir2,
       dir3,
       edges: [e01, e12, e02],
-      orbitClass,
+      pureReflectionOrbit,
+      reflectionTranslationClass,
       unitCubeCount,
     })
   }
@@ -666,14 +673,17 @@ export interface CohomologyAuditResult {
   readonly sigmaBoundaryViolations: number
   readonly etaSigmaPairingMod2: number
   readonly etaIsNonCoboundary: boolean
-  readonly orbitClassesCount: number
-  readonly orbitClassSize: number
+  readonly pureReflectionOrbitsCount: number
+  readonly pureReflectionOrbitSize: number
+  readonly reflectionTranslationClassesCount: number
+  readonly reflectionTranslationClassSize: number
   readonly allTrianglesInTwoUnitCubes: boolean
 }
 
 export function auditCohomology(
   cx: D4ComplexTs,
   corruptEtaIndex?: number,
+  dropSigmaTri = false,
 ): CohomologyAuditResult {
   // 1. d^1 o d^0 = 0 (mod 2) on all V basis 0-cochains
   let d1D0Violations = 0
@@ -743,7 +753,8 @@ export function auditCohomology(
   // 5. Closed 2-cycle Sigma_{a,b} & pairing
   const edgePar = new Uint8Array(cx.nLinks)
   let pairing = 0
-  for (const p of cx.sigmaCycleTris) {
+  const sigmaList = dropSigmaTri ? cx.sigmaCycleTris.slice(1) : cx.sigmaCycleTris
+  for (const p of sigmaList) {
     for (const e of cx.triangles[p]!.edges) edgePar[e] = edgePar[e]! ^ 1
     pairing ^= eta[p]!
   }
@@ -752,14 +763,19 @@ export function auditCohomology(
     if (edgePar[e] !== 0) sigmaBoundaryViolations++
   }
 
-  const orbitCounts = new Int32Array(16)
+  const pureOrbitCounts = new Int32Array(32)
+  const transClassCounts = new Int32Array(16)
   let allTwo = true
   for (const tri of cx.triangles) {
-    orbitCounts[tri.orbitClass] = orbitCounts[tri.orbitClass]! + 1
+    pureOrbitCounts[tri.pureReflectionOrbit] = pureOrbitCounts[tri.pureReflectionOrbit]! + 1
+    transClassCounts[tri.reflectionTranslationClass] =
+      transClassCounts[tri.reflectionTranslationClass]! + 1
     if (tri.unitCubeCount !== 2) allTwo = false
   }
   const l4 = cx.l * cx.l * cx.l * cx.l
-  const orbitsExact = orbitCounts.every((c) => c === l4)
+  const halfL4 = l4 / 2
+  const pureOrbitsExact = pureOrbitCounts.every((c) => c === halfL4)
+  const transClassesExact = transClassCounts.every((c) => c === l4)
 
   return {
     eulerCharacteristic: cx.vol - cx.nLinks + cx.nTris - cx.nTets + cx.n16Cells,
@@ -769,12 +785,14 @@ export function auditCohomology(
     d1Omega1Violations,
     d2TwistEtaViolations,
     twistSupportSize: cx.twistSupport.length,
-    sigmaCycleSize: cx.sigmaCycleTris.length,
+    sigmaCycleSize: sigmaList.length,
     sigmaBoundaryViolations,
     etaSigmaPairingMod2: pairing,
     etaIsNonCoboundary: sigmaBoundaryViolations === 0 && pairing === 1 && d2TwistEtaViolations === 0,
-    orbitClassesCount: orbitsExact ? 16 : 0,
-    orbitClassSize: l4,
+    pureReflectionOrbitsCount: pureOrbitsExact ? 32 : 0,
+    pureReflectionOrbitSize: halfL4,
+    reflectionTranslationClassesCount: transClassesExact ? 16 : 0,
+    reflectionTranslationClassSize: l4,
     allTrianglesInTwoUnitCubes: allTwo,
   }
 }
@@ -795,6 +813,7 @@ export interface DecompositionParityTs {
 export function verifySu2DecompositionParity(
   cx: D4ComplexTs,
   corruptPlaqSign = false,
+  mcgMaxSweeps = 60,
 ): DecompositionParityTs {
   const rng = new SplitMix64(0xd470_b001_5202_6001n)
   const u: Quat[] = Array.from({ length: cx.nLinks }, () => quatRandomHaar(rng))
@@ -849,7 +868,7 @@ export function verifySu2DecompositionParity(
   const mcgRBefore = u.reduce((acc, q) => acc + q.a0 * q.a0, 0) / cx.nLinks
   const um = u.slice()
   let prevR = mcgRBefore
-  for (let sweep = 0; sweep < 60; sweep++) {
+  for (let sweep = 0; sweep < mcgMaxSweeps; sweep++) {
     for (let s = 0; s < cx.vol; s++) {
       const m = [
         [0, 0, 0, 0],

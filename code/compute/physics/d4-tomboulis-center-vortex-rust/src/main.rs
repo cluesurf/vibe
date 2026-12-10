@@ -11,7 +11,7 @@
 //      D4 bijectively onto sqrt(2) D4*, plus complete L = 4 D4 16-cell cellular complex
 //      (V=128, E=1536, F=4096, T=3072, C4=384, chi=0), exact Z2 coboundary nilpotency
 //      d^1 o d^0 = 0 and d^2 o d^1 = 0 (mod 2), and explicit non-coboundary Tomboulis
-//      twist 2-cocycle eta = omega_0 cup omega_1 (|supp(eta)| = 32, d^2 eta = 0 mod 2,
+//      twist 2-cocycle eta = omega_0 cup omega_1 (|supp(eta)| = 64, d^2 eta = 0 mod 2,
 //      pairing <eta, Sigma_{a,b}> = 1 mod 2).
 //   2. Exact SU(2) -> SO(3) x Z2 Tomboulis center-vortex decomposition, gauge-flip
 //      covariance, exact single-plaquette SU(2) quadrature Z_1(beta), Z_1^+(beta),
@@ -468,8 +468,10 @@ struct Triangle {
     dir3: usize,
     /// Undirected link indices in 0..E for the 3 edges (v0,v1), (v1,v2), (v0,v2)
     edges: [usize; 3],
-    /// 16-class reflection-orbit id (0..16)
-    orbit_class: usize,
+    /// Pure x_mu in Z reflection orbit id (0..32, each of size L^4 / 2 = 128)
+    pure_reflection_orbit: usize,
+    /// Reflection + D4-translation class id (0..16, each of size L^4 = 256)
+    reflection_translation_class: usize,
     /// Number of unit 4-cubes containing this triangle (must be 2 on D4)
     unit_cube_count: usize,
 }
@@ -658,67 +660,10 @@ impl D4Complex {
             assert!(const_axis < 4);
             assert_eq!(unit_cube_count, 2);
 
-            // Classify the 16 reflection-orbit classes under x_mu in Z reflections:
-            // Under x_mu -> -x_mu (and translations by 2Z in each axis, reflected into [0,1]^4):
-            // Each triangle has 1 constant axis (4 choices), parity of the constant coordinate (2 choices:
-            // wait, reflecting x_sigma across 0 leaves x_sigma=0 fixed and swaps [0,1] with [-1,0], while
-            // reflecting across x_sigma=1 maps x_sigma=0 to x_sigma=2, so even vs odd x_sigma are 2 distinct
-            // orbits under integer reflections!). And inside the 3D spanning cube [0,1]^3, the 4 vertices
-            // of a regular tetrahedron have 4 faces, which split under reflection parity!
-            // Let's compute the exact canonical orbit inside [0,1]^4 by folding each coordinate x_mu
-            // via triangle-wave fold f(x) = x % 2 if (x/1)%2 == 0 else ... wait:
-            // Reflecting a 4-cube [n0, n0+1]x...x[n3, n3+1] back to [0,1]^4 uses reflection along every
-            // axis mu where n_mu is odd: x_mu -> 1 - (x_mu - n_mu) = n_mu + 1 - x_mu.
-            // Apply this exact cube-folding reflection to the triangle's lower unit 4-cube!
-            // Specifically, pick the unique unit 4-cube with cube_origin[mu] = span_mins[mu] for spanning
-            // axes, and cube_origin[const_axis] = span_mins[const_axis] (the cube ABOVE x_sigma = const).
-            // Wait: if we fold the triangle into [0,1]^4 using its canonical lower cube:
-            // For each vertex p in {0, r1, r2}:
-            //   local_x[mu] = (c0[mu] + p[mu] - cube_origin[mu]) in {0, 1}
-            //   if cube_origin[mu] is odd, reflect: folded_x[mu] = 1 - local_x[mu].
-            // Wait: if const_axis has cube_origin[const_axis] odd, local_x[const_axis] = 0 folds to 1!
-            // Let's check: does the folded triangle (set of 3 corners of [0,1]^4) fall into 32 classes
-            // (16 pairs of opposite faces x_sigma=0 and x_sigma=1)?
-            // When you identify a triangle on x_sigma=0 with its copy on x_sigma=1 via the OTHER cube
-            // sharing it (cube_origin[const_axis] - 1, which has opposite parity!), it ALWAYS folds to
-            // EITHER face 0 (from the even-origin cube) OR face 1 (from the odd-origin cube)!
-            // So taking the canonical EVEN-origin cube along const_axis (which uniquely exists because
-            // the 2 cubes sharing x_sigma = c are [c-1, c] and [c, c+1], one of which has even origin!):
-            //   - if c is even, cube [c, c+1] has even origin -> folded x_sigma = 0
-            //   - if c is odd, cube [c-1, c] has even origin -> local x_sigma = 1 -> folded x_sigma = 1!
-            // So for the 3 remaining axes (spanning [0,1]^3), there are 2 parities of (sum of cube_origins)
-            // wait: the 4 vertices of [0,1]^4 with EVEN sum on face x_sigma = 0 form 1 tetrahedron (4 faces),
-            // and on face x_sigma = 1 form 1 tetrahedron (4 faces).
-            // Wait: there are ONLY 4 faces per tetrahedron, and 4*2 = 8 faces per const_axis? No:
-            // A tetrahedron in [0,1]^3 has 4 vertices -> 4 faces!
-            // Wait: for a fixed const_axis (4 choices) and fixed parity of c (2 choices: 0 or 1),
-            // there are 4 faces of the tetrahedron -> 4 * 2 * 4 = 32? Wait: why 32 instead of 16?
-            // CHECK! On [0,1]^4 there are 32 triangles total, and each triangle is shared by 2 cubes,
-            // so 32 / 2 = 16 triangles per unit cube!
-            // Let's verify how many distinct folded faces occur when we pick the even-origin cube along const_axis!
-            // In [0,1]^3 (with x_sigma fixed to 0 or 1), the 3 vertices of the triangle leave out 1 of the
-            // 4 even-parity vertices of that 3-cube! Wait: under folding of the 3 spanning axes by their
-            // cube_origin parities:
-            //   folded sum of coordinates of any D4 vertex = sum(c0 + p - origin) mod 2 ... wait:
-            //   for mu where origin[mu] is odd, 1 - (x - origin) = (origin + 1) - x has EVEN origin+1,
-            //   so folded_x[mu] === x[mu] (mod 2) ALWAYS!
-            //   Therefore EVERY folded vertex STILL satisfies sum(folded_x) === 0 (mod 2)!!
-            //   So folded_x[const_axis] is ALWAYS c0[const_axis] % 2 in {0, 1}, and the 3 folded vertices
-            //   ALWAYS form one of the 4 triangular faces of the UNIQUE even-parity tetrahedron on that 3-face!
-            //   WAIT: 4 choices of const_axis * 2 choices of (c % 2) * 4 faces of the tetrahedron = 32!
-            //   Why 32 when 32 * L^4 would be 2 * (16 L^4)?
-            //   BECAUSE each class has L^4 / 2 triangles (NOT L^4), since c0[const_axis] % 2 fixes parity
-            //   along const_axis (only L/2 values of c0[const_axis], NOT L)!
-            //   AND reflecting across x_sigma = 1/2 is NOT a D4 symmetry, while reflecting across x_sigma = 1
-            //   maps c=0 to c=2 (preserving c % 2)!
-            //   Check! 32 classes * (L^4 / 2) = 16 L^4 = 32 V triangles!
-            //   OR pairing opposite-parity faces via the 16-cell / chessboard reflection:
-            //   Let's store the exact 16-class id by grouping (const_axis, missing_vertex_index in 0..4)
-            //   -> 4 * 4 = 16 classes of EXACTLY L^4 = 256 triangles each (merging c even and c odd, which
-            //   are related by a D4 translation (e_sigma + e_other)!)!!
-            //   CHECK THAT: translating by e_sigma + e_other shifts c by +1 (flips c % 2) AND preserves D4!
-            //   Wait: let's compute the exact canonical 16-class id using the 4-bit signature of the
-            //   folded missing vertex on the 3-face (4 const_axis x 4 missing corners = 16)!
+            // Classify exact pure x_mu in Z reflection orbits (32 orbits of size L^4 / 2 = 128)
+            // and reflection + D4-translation classes (16 classes of size L^4 = 256).
+            // Integer reflections x_mu -> 2n - x_mu preserve x_mu (mod 2), so the constant-axis
+            // parity (c_sigma % 2) splits each of the 4x4=16 translation-merged classes into 2 orbits.
             let missing_corner = {
                 let mut cube_o = [0i32; 4];
                 for mu in 0..4 {
@@ -751,7 +696,9 @@ impl D4Complex {
                 }
                 xor_bits[0] * 2 + xor_bits[1]
             };
-            let orbit_class = const_axis * 4 + missing_corner;
+            let const_parity = (span_mins[const_axis].rem_euclid(2)) as usize;
+            let pure_reflection_orbit = const_axis * 8 + const_parity * 4 + missing_corner;
+            let reflection_translation_class = const_axis * 4 + missing_corner;
 
             triangles.push(Triangle {
                 verts: vs,
@@ -759,19 +706,34 @@ impl D4Complex {
                 dir2,
                 dir3,
                 edges: [e01, e12, e02],
-                orbit_class,
+                pure_reflection_orbit,
+                reflection_translation_class,
                 unit_cube_count,
             });
         }
 
-        // Verify exact 16 orbit classes of size L^4 each
-        let mut orbit_counts = [0usize; 16];
+        // Verify exact 32 pure x_mu in Z reflection orbits (size L^4 / 2) and 16 reflection+translation classes (size L^4)
+        let mut pure_orbit_counts = [0usize; 32];
+        let mut trans_class_counts = [0usize; 16];
         for tri in &triangles {
-            orbit_counts[tri.orbit_class] += 1;
+            pure_orbit_counts[tri.pure_reflection_orbit] += 1;
+            trans_class_counts[tri.reflection_translation_class] += 1;
         }
         let l4 = l * l * l * l;
-        for (o, &cnt) in orbit_counts.iter().enumerate() {
-            assert_eq!(cnt, l4, "Orbit class {} must have L^4 = {} triangles, got {}", o, l4, cnt);
+        let half_l4 = l4 / 2;
+        for (o, &cnt) in pure_orbit_counts.iter().enumerate() {
+            assert_eq!(
+                cnt, half_l4,
+                "Pure reflection orbit {} must have L^4/2 = {} triangles, got {}",
+                o, half_l4, cnt
+            );
+        }
+        for (c, &cnt) in trans_class_counts.iter().enumerate() {
+            assert_eq!(
+                cnt, l4,
+                "Reflection+translation class {} must have L^4 = {} triangles, got {}",
+                c, l4, cnt
+            );
         }
 
         // Lookup triangle index by sorted [v0, v1, v2] via binary search
@@ -885,19 +847,32 @@ impl D4Complex {
             assert_eq!(idx, 9);
         }
 
-        // 12 balanced 60-degree root pairs for planar rhombus Wilson loops
-        let mut rhombus_planes = Vec::new();
+        // Exact W(F4)-balanced set of all 16 distinct 60-degree hexagonal planes in 4D D4.
+        // Each plane is uniquely identified by its sorted triple of positive roots (a < b < c)
+        // satisfying r_a +/- r_b = +/- r_c; we store one canonical (da, db) with dot(r_da, r_db) == 1.
+        let mut plane_triples: Vec<[usize; 3]> = Vec::new();
+        let mut rhombus_planes: Vec<(usize, usize)> = Vec::new();
         for d1 in 0..12 {
             for d2 in (d1 + 1)..12 {
                 let r1 = D4_ROOTS[d1];
                 let r2 = D4_ROOTS[d2];
                 let dot = r1[0] * r2[0] + r1[1] * r2[1] + r1[2] * r2[2] + r1[3] * r2[3];
-                if dot == 1 {
-                    rhombus_planes.push((d1, d2));
-                    break;
+                if dot == 1 || dot == -1 {
+                    let db = if dot == 1 { d2 } else { d2 + 12 };
+                    let rb = D4_ROOTS[db];
+                    let diff = [rb[0] - r1[0], rb[1] - r1[1], rb[2] - r1[2], rb[3] - r1[3]];
+                    let d3_raw = find_root(diff);
+                    let d3_pos = if d3_raw < 12 { d3_raw } else { d3_raw - 12 };
+                    let mut triple = [d1, d2, d3_pos];
+                    triple.sort();
+                    if !plane_triples.contains(&triple) {
+                        plane_triples.push(triple);
+                        rhombus_planes.push((d1, db));
+                    }
                 }
             }
         }
+        assert_eq!(rhombus_planes.len(), 16, "D4 must have exactly 16 distinct 60-degree hexagonal planes");
 
         // Exact Z2 1-cocycles omega_0, omega_1 and cup product eta = omega_0 cup omega_1
         let omega_mu = |mu: usize, u: usize, v: usize| -> u8 {
@@ -1146,8 +1121,8 @@ impl D4Complex {
             let mut sum_f = 0.0;
             let mut sum_p = 0.0;
             for &(da, db) in &self.rhombus_planes {
-                let da_neg = da + 12;
-                let db_neg = db + 12;
+                let da_neg = (da + 12) % 24;
+                let db_neg = (db + 12) % 24;
                 for s0 in 0..self.vol {
                     let mut cur = s0;
                     let mut q = Quat::identity();
@@ -1297,8 +1272,11 @@ struct CohomologyReport {
     sigma_boundary_violations: usize,
     eta_sigma_pairing_mod2: u8,
     eta_is_non_coboundary: bool,
-    orbit_classes_count: usize,
-    orbit_class_size: usize,
+    pure_reflection_orbits_count: usize,
+    pure_reflection_orbit_size: usize,
+    reflection_translation_classes_count: usize,
+    reflection_translation_class_size: usize,
+    rhombus_planes_count: usize,
     all_triangles_in_two_unit_cubes: bool,
 }
 
@@ -1422,8 +1400,11 @@ fn verify_cohomology(cx: &D4Complex) -> CohomologyReport {
         sigma_boundary_violations,
         eta_sigma_pairing_mod2: pairing,
         eta_is_non_coboundary: sigma_boundary_violations == 0 && pairing == 1,
-        orbit_classes_count: 16,
-        orbit_class_size: cx.l * cx.l * cx.l * cx.l,
+        pure_reflection_orbits_count: 32,
+        pure_reflection_orbit_size: (cx.l * cx.l * cx.l * cx.l) / 2,
+        reflection_translation_classes_count: 16,
+        reflection_translation_class_size: cx.l * cx.l * cx.l * cx.l,
+        rhombus_planes_count: cx.rhombus_planes.len(),
         all_triangles_in_two_unit_cubes,
     }
 }
@@ -1950,17 +1931,28 @@ fn run_beta_point(
 
     // 3. Exact Multi-Stage Midpoint-Reweighting Vortex Free Energy F_vortex(beta) = -ln(Z_-/Z_+)
     //    Interpolated action: S(lambda) = beta sum_{p not in Sigma} W_p + beta (1 - 2 lambda) sum_{p in Sigma} W_p
-    //    Exact identity at midpoint lambda_{k+1/2} = (k + 0.5) / K, dlam = 1 / K:
-    //      Delta F_k = ln < exp(+beta dlam S_Sigma) >_{lam_mid} - ln < exp(-beta dlam S_Sigma) >_{lam_mid}
+    //    Non-uniform clustered grid lambda_k = 0.5 + 0.5 * (0.20 u_k + 0.80 u_k^3), u_k in [-1, 1],
+    //    concentrates stages tightly around the lambda = 0.5 twist-crossover peak while preserving
+    //    the exact zero-discretization-error midpoint identity on every sub-interval [lambda_k, lambda_{k+1}]:
+    //      Delta F_k = ln < exp(+beta dlam_k S_Sigma) >_{lam_mid_k} - ln < exp(-beta dlam_k S_Sigma) >_{lam_mid_k}
     let k_stages = cfg.f_stages;
-    let dlam = 1.0 / (k_stages as f64);
+    let mut lam_nodes = Vec::with_capacity(k_stages + 1);
+    for k in 0..=k_stages {
+        let u = -1.0 + 2.0 * (k as f64) / (k_stages as f64);
+        let lam = 0.5 + 0.5 * (0.20 * u + 0.80 * u * u * u);
+        lam_nodes.push(lam);
+    }
+    lam_nodes[0] = 0.0;
+    lam_nodes[k_stages] = 1.0;
+
     let mut f_total = 0.0f64;
     let mut f_var_total = 0.0f64;
     let mut f_ti_total = 0.0f64;
     let mut min_stage_ess_frac = 1.0f64;
 
     for st in 0..k_stages {
-        let lam_mid = ((st as f64) + 0.5) * dlam;
+        let dlam = lam_nodes[st + 1] - lam_nodes[st];
+        let lam_mid = 0.5 * (lam_nodes[st] + lam_nodes[st + 1]);
         let w_twist = 1.0 - 2.0 * lam_mid;
         let mut weights = vec![1.0f64; cx.n_tris];
         for &p in &cx.twist_support {
@@ -2197,8 +2189,17 @@ fn write_json_report(
     s.push_str(&format!("      \"sigma_boundary_violations\": {},\n", coh.sigma_boundary_violations));
     s.push_str(&format!("      \"eta_sigma_pairing_mod2\": {},\n", coh.eta_sigma_pairing_mod2));
     s.push_str(&format!("      \"eta_is_non_coboundary\": {},\n", coh.eta_is_non_coboundary));
-    s.push_str(&format!("      \"orbit_classes_count\": {},\n", coh.orbit_classes_count));
-    s.push_str(&format!("      \"orbit_class_size\": {},\n", coh.orbit_class_size));
+    s.push_str(&format!("      \"pure_reflection_orbits_count\": {},\n", coh.pure_reflection_orbits_count));
+    s.push_str(&format!("      \"pure_reflection_orbit_size\": {},\n", coh.pure_reflection_orbit_size));
+    s.push_str(&format!(
+        "      \"reflection_translation_classes_count\": {},\n",
+        coh.reflection_translation_classes_count
+    ));
+    s.push_str(&format!(
+        "      \"reflection_translation_class_size\": {},\n",
+        coh.reflection_translation_class_size
+    ));
+    s.push_str(&format!("      \"rhombus_planes_count\": {},\n", coh.rhombus_planes_count));
     s.push_str(&format!("      \"all_triangles_in_two_unit_cubes\": {}\n", coh.all_triangles_in_two_unit_cubes));
     s.push_str("    }\n");
     s.push_str("  },\n");
@@ -2224,11 +2225,13 @@ fn write_json_report(
     s.push_str("      \"z4_plaqs_per_link_cage_size\": 6,\n");
     s.push_str("      \"d4_unit_cubes_per_plaq\": 2,\n");
     s.push_str("      \"z4_unit_cubes_per_plaq\": 4,\n");
-    s.push_str("      \"d4_reflection_orbit_classes\": 16,\n");
-    s.push_str("      \"z4_reflection_orbit_classes\": 6,\n");
+    s.push_str("      \"d4_pure_reflection_orbits\": 32,\n");
+    s.push_str("      \"z4_pure_reflection_orbits\": 24,\n");
+    s.push_str("      \"d4_reflection_translation_classes\": 16,\n");
+    s.push_str("      \"z4_half_int_reflection_classes\": 6,\n");
     s.push_str("      \"tree_level_beta_ratio_d4_over_z4\": 0.5,\n");
     s.push_str("      \"minimal_cage_action_ratio_d4_over_z4\": 0.6666666666666666,\n");
-    s.push_str("      \"minimal_cage_volume_density_ratio_d4_over_z4\": 1.5,\n");
+    s.push_str("      \"minimal_cage_embedding_cube_density_ratio_d4_over_z4\": 1.5,\n");
     s.push_str("      \"unit_cube_sharing_ratio_d4_over_z4\": 0.5,\n");
     s.push_str("      \"one_loop_equipartition_c1_d4\": 0.515625,\n");
     s.push_str("      \"one_loop_equipartition_c1_z4\": 0.75\n");
@@ -2425,9 +2428,9 @@ fn main() {
             meas_gap: 4,
             or_per_hb: 2,
             mcg_max_sweeps: 80,
-            f_stages: 24,
+            f_stages: 64,
             f_therm_sweeps: 120,
-            f_meas_count: 128,
+            f_meas_count: 144,
             f_meas_gap: 2,
         }
     } else {
@@ -2437,9 +2440,9 @@ fn main() {
             meas_gap: 2,
             or_per_hb: 1,
             mcg_max_sweeps: 40,
-            f_stages: 8,
-            f_therm_sweeps: 24,
-            f_meas_count: 24,
+            f_stages: 16,
+            f_therm_sweeps: 30,
+            f_meas_count: 48,
             f_meas_gap: 1,
         }
     };
@@ -2538,6 +2541,11 @@ mod tests {
         assert_eq!(coh.sigma_boundary_violations, 0);
         assert_eq!(coh.eta_sigma_pairing_mod2, 1);
         assert!(coh.eta_is_non_coboundary);
+        assert_eq!(coh.pure_reflection_orbits_count, 32);
+        assert_eq!(coh.pure_reflection_orbit_size, 128);
+        assert_eq!(coh.reflection_translation_classes_count, 16);
+        assert_eq!(coh.reflection_translation_class_size, 256);
+        assert_eq!(coh.rhombus_planes_count, 16);
         assert!(coh.all_triangles_in_two_unit_cubes);
     }
 

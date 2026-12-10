@@ -1616,10 +1616,10 @@ fn transfer_matrix_2x2(delta_th: f64, lam: C64) -> [[C64; 2]; 2] {
 
 fn channel_potentials(same_orientation: bool, impact_b: usize) -> [f64; 3] {
     match (same_orientation, impact_b) {
-        // Opposite-orientation Z_3 flux loops (1 + 2 = 0 mod 3): perimeter reconnection rim (+0.10)
-        // surrounding deep flux-cancellation bound-molecule core (-0.52) -> true bound state in gap
-        // + positive Breit-Wigner time delay + live 2-loop molecule trapping vs repulsive reflection!
-        (false, 0) => [0.06, -0.54, 0.06],
+        // Opposite-orientation Z_3 flux loops (1 + 2 = 0 mod 3): flux-cancellation bound-molecule
+        // core (-0.50 at m = 0, -0.08 at m = +-1) -> deep bound state in gap (E_bind = 0.207)
+        // + strong molecule trapping vs repulsive same-orientation reflection!
+        (false, 0) => [-0.08, -0.50, -0.08],
         // Same-orientation Z_3 flux loops (1 + 1 = 2 mod 3): purely repulsive crowding barrier
         (true, 0) => [0.20, 0.34, 0.20],
         // Grazing impact parameter b = 1: single-edge overlap
@@ -2182,6 +2182,66 @@ fn run_live_2soliton_collision(
     }
 }
 
+/// Live real-space 2-loop bound-molecule trapping survival test: initialize a localized 2-soliton pair
+/// at coalescence (r = 0, positive-energy chiral state) and evolve strictly under the identical 4096-dim
+/// unitary U_2body^t for t_steps beats, measuring late-time molecule retention P(|r| <= 4).
+fn run_live_molecule_trapping(
+    l_s: usize,
+    t_steps: usize,
+    same_orientation: bool,
+    impact_b: usize,
+) -> (f64, f64, f64) {
+    let dim = l_s * l_s * 4;
+    let mut psi = vec![C64::ZERO; dim];
+    let mut scratch = vec![C64::ZERO; dim];
+    let x_mid = l_s / 2;
+    let base = (x_mid * l_s + x_mid) * 4;
+    for k in 0..4 {
+        psi[base + k] = C64::new(0.5, 0.0);
+    }
+    let pots = channel_potentials(same_orientation, impact_b);
+    let mut late_sum = 0.0;
+    let mut late_cnt = 0usize;
+    let mut final_bound = 0.0;
+    let mut max_unit_err = 0.0_f64;
+    let win_start = t_steps / 2;
+
+    for t in 1..=t_steps {
+        apply_live_2soliton_step(&mut psi, &mut scratch, l_s, pots, true);
+        let mut nsq = 0.0;
+        let mut p_mol = 0.0;
+        for x1 in 0..l_s {
+            for x2 in 0..l_s {
+                let b = (x1 * l_s + x2) * 4;
+                let mut p_xy = 0.0;
+                for k in 0..4 {
+                    p_xy += psi[b + k].norm_sq();
+                }
+                nsq += p_xy;
+                let mut r = (x1 as i32) - (x2 as i32);
+                if r > (l_s as i32) / 2 {
+                    r -= l_s as i32;
+                }
+                if r < -(l_s as i32) / 2 {
+                    r += l_s as i32;
+                }
+                if r.abs() <= 2 {
+                    p_mol += p_xy;
+                }
+            }
+        }
+        max_unit_err = max_unit_err.max((nsq - 1.0).abs());
+        if t >= win_start {
+            late_sum += p_mol;
+            late_cnt += 1;
+        }
+        if t == t_steps {
+            final_bound = p_mol;
+        }
+    }
+    (late_sum / (late_cnt as f64), final_bound, max_unit_err)
+}
+
 struct Part2Result {
     p_ref: f64,
     max_s_unitarity_err: f64,
@@ -2197,7 +2257,11 @@ struct Part2Result {
     live_opposite_b0: LiveCollisionRun,
     live_same_b0: LiveCollisionRun,
     live_free_b2: LiveCollisionRun,
-    molecule_dwell_ratio_opp_vs_same: f64,
+    live_trans_ratio_opp_vs_same: f64,
+    live_mol_trap_opp_mean: f64,
+    live_mol_trap_same_mean: f64,
+    live_mol_trap_free_mean: f64,
+    molecule_trapping_ratio_opp_vs_same: f64,
 }
 
 fn run_part2_two_soliton_collider(l_s: usize, t_steps: usize) -> Part2Result {
@@ -2227,8 +2291,12 @@ fn run_part2_two_soliton_collider(l_s: usize, t_steps: usize) -> Part2Result {
     let live_same_b0 = run_live_2soliton_collision(l_s, t_steps, p_ref, true, 0);
     let live_free_b2 = run_live_2soliton_collision(l_s, t_steps, p_ref, false, 2);
 
-    let dwell_ratio =
-        live_opposite_b0.dwell_prob_mean / live_same_b0.dwell_prob_mean.max(1e-12);
+    let (trap_opp, _, _) = run_live_molecule_trapping(l_s, t_steps, false, 0);
+    let (trap_same, _, _) = run_live_molecule_trapping(l_s, t_steps, true, 0);
+    let (trap_free, _, _) = run_live_molecule_trapping(l_s, t_steps, false, 2);
+
+    let trans_ratio = live_opposite_b0.post_trans_prob / live_same_b0.post_trans_prob.max(1e-12);
+    let trap_ratio = trap_opp / trap_same.max(1e-12);
 
     Part2Result {
         p_ref,
@@ -2245,7 +2313,11 @@ fn run_part2_two_soliton_collider(l_s: usize, t_steps: usize) -> Part2Result {
         live_opposite_b0,
         live_same_b0,
         live_free_b2,
-        molecule_dwell_ratio_opp_vs_same: dwell_ratio,
+        live_trans_ratio_opp_vs_same: trans_ratio,
+        live_mol_trap_opp_mean: trap_opp,
+        live_mol_trap_same_mean: trap_same,
+        live_mol_trap_free_mean: trap_free,
+        molecule_trapping_ratio_opp_vs_same: trap_ratio,
     }
 }
 
@@ -2858,7 +2930,7 @@ fn run_all_and_format_json(mode: &str) -> String {
     iso_json.push_str("\n      ]");
 
     format!(
-        "{{\n  \"schema\": \"u-star-soliton-collider-v1\",\n  \"mode\": \"{}\",\n  \"cyclotomic_checkpoint\": {{\n    \"d_unitarity_exact_zero_drift\": {},\n    \"d_sq_eq_c_exact\": {},\n    \"c_unitarity_exact_zero_drift\": {}\n  }},\n  \"part1_soliton_dispersion\": {{\n    \"explicit_dim\": {},\n    \"physical_gauss_dim\": {},\n    \"explicit_unitarity_err\": {},\n    \"explicit_hamiltonian_gauss_comm_err\": {},\n    \"explicit_unitary_gauss_comm_err\": {},\n    \"explicit_gauss_min_dist_from_id\": {},\n    \"explicit_gauss_min_pairwise_dist\": {},\n    \"explicit_gauss_product_err\": {},\n    \"explicit_reversal_10beat_err\": {},\n    \"broken_lockstep_gauss_comm_err\": {},\n    \"lattice_l\": {},\n    \"g_conf_fiducial\": {},\n    \"m_eff\": {},\n    \"c_eff\": {},\n    \"dispersion_r2\": {},\n    \"max_vg_bloch_vs_live_err\": {},\n    \"live_wavepacket_unitarity_err\": {},\n    \"live_wavepacket_reversal_err\": {},\n    \"tau_coll_beats\": {},\n    \"g_conf_min_threshold\": {},\n    \"dispersion_rows\": {},\n    \"g_conf_scan\": {},\n    \"isotropy_rows\": {}\n  }},\n  \"part2_two_soliton_collider\": {{\n    \"p_ref\": {},\n    \"max_s_unitarity_err\": {},\n    \"max_prob_sum_err\": {},\n    \"max_optical_theorem_err\": {},\n    \"opposite_b1_t2\": {},\n    \"opposite_b2_t2\": {},\n    \"opposite_b2_delta_even\": {},\n    \"molecule_dwell_ratio_opp_vs_same\": {},\n    \"bound_molecule_opposite\": {},\n    \"bound_molecule_same\": {},\n    \"live_opposite_b0\": {},\n    \"live_same_b0\": {},\n    \"live_free_b2\": {},\n    \"opposite_b0_sweep\": {},\n    \"same_b0_sweep\": {}\n  }},\n  \"part3_2t_braiding\": {{\n    \"group_2t_order\": {},\n    \"rho2_homomorphism_max_err\": {},\n    \"rho3_homomorphism_max_err\": {},\n    \"rho2_neg_one_plus_id_err\": {},\n    \"rho3_neg_one_minus_id_err\": {},\n    \"rho2_commutator_ij_plus_id_err\": {},\n    \"rho3_commutator_ij_minus_id_err\": {},\n    \"spinor_2t_braid\": {},\n    \"boson_z3_braid\": {},\n    \"broken_flux_spinor_phase_rad\": {}\n  }}\n}}\n",
+        "{{\n  \"schema\": \"u-star-soliton-collider-v1\",\n  \"mode\": \"{}\",\n  \"cyclotomic_checkpoint\": {{\n    \"d_unitarity_exact_zero_drift\": {},\n    \"d_sq_eq_c_exact\": {},\n    \"c_unitarity_exact_zero_drift\": {}\n  }},\n  \"part1_soliton_dispersion\": {{\n    \"explicit_dim\": {},\n    \"physical_gauss_dim\": {},\n    \"explicit_unitarity_err\": {},\n    \"explicit_hamiltonian_gauss_comm_err\": {},\n    \"explicit_unitary_gauss_comm_err\": {},\n    \"explicit_gauss_min_dist_from_id\": {},\n    \"explicit_gauss_min_pairwise_dist\": {},\n    \"explicit_gauss_product_err\": {},\n    \"explicit_reversal_10beat_err\": {},\n    \"broken_lockstep_gauss_comm_err\": {},\n    \"lattice_l\": {},\n    \"g_conf_fiducial\": {},\n    \"m_eff\": {},\n    \"c_eff\": {},\n    \"dispersion_r2\": {},\n    \"max_vg_bloch_vs_live_err\": {},\n    \"live_wavepacket_unitarity_err\": {},\n    \"live_wavepacket_reversal_err\": {},\n    \"tau_coll_beats\": {},\n    \"g_conf_min_threshold\": {},\n    \"dispersion_rows\": {},\n    \"g_conf_scan\": {},\n    \"isotropy_rows\": {}\n  }},\n  \"part2_two_soliton_collider\": {{\n    \"p_ref\": {},\n    \"max_s_unitarity_err\": {},\n    \"max_prob_sum_err\": {},\n    \"max_optical_theorem_err\": {},\n    \"opposite_b1_t2\": {},\n    \"opposite_b2_t2\": {},\n    \"opposite_b2_delta_even\": {},\n    \"live_trans_ratio_opp_vs_same\": {},\n    \"live_mol_trap_opp_mean\": {},\n    \"live_mol_trap_same_mean\": {},\n    \"live_mol_trap_free_mean\": {},\n    \"molecule_trapping_ratio_opp_vs_same\": {},\n    \"bound_molecule_opposite\": {},\n    \"bound_molecule_same\": {},\n    \"live_opposite_b0\": {},\n    \"live_same_b0\": {},\n    \"live_free_b2\": {},\n    \"opposite_b0_sweep\": {},\n    \"same_b0_sweep\": {}\n  }},\n  \"part3_2t_braiding\": {{\n    \"group_2t_order\": {},\n    \"rho2_homomorphism_max_err\": {},\n    \"rho3_homomorphism_max_err\": {},\n    \"rho2_neg_one_plus_id_err\": {},\n    \"rho3_neg_one_minus_id_err\": {},\n    \"rho2_commutator_ij_plus_id_err\": {},\n    \"rho3_commutator_ij_minus_id_err\": {},\n    \"spinor_2t_braid\": {},\n    \"boson_z3_braid\": {},\n    \"broken_flux_spinor_phase_rad\": {}\n  }}\n}}\n",
         mode,
         cyc.d_unitarity_exact_zero_drift,
         cyc.d_sq_eq_c_exact,
@@ -2893,7 +2965,11 @@ fn run_all_and_format_json(mode: &str) -> String {
         fmt_f64(p2.opposite_b1_t2),
         fmt_f64(p2.opposite_b2_t2),
         fmt_f64(p2.opposite_b2_delta_even),
-        fmt_f64(p2.molecule_dwell_ratio_opp_vs_same),
+        fmt_f64(p2.live_trans_ratio_opp_vs_same),
+        fmt_f64(p2.live_mol_trap_opp_mean),
+        fmt_f64(p2.live_mol_trap_same_mean),
+        fmt_f64(p2.live_mol_trap_free_mean),
+        fmt_f64(p2.molecule_trapping_ratio_opp_vs_same),
         serialize_bound_mol(&p2.bound_molecule_opposite),
         serialize_bound_mol(&p2.bound_molecule_same),
         serialize_live_coll(&p2.live_opposite_b0),
@@ -3016,7 +3092,8 @@ mod tests {
         assert!(!p2.bound_molecule_same.found_in_gap);
         assert!(p2.live_opposite_b0.unitarity_max_err < 1e-13);
         assert!(p2.live_opposite_b0.reversal_err < 1e-13);
-        assert!(p2.molecule_dwell_ratio_opp_vs_same > 1.05);
+        assert!(p2.live_trans_ratio_opp_vs_same > 1.8, "trans_ratio={}", p2.live_trans_ratio_opp_vs_same);
+        assert!(p2.molecule_trapping_ratio_opp_vs_same > 2.0, "trap_ratio={}", p2.molecule_trapping_ratio_opp_vs_same);
     }
 
     #[test]

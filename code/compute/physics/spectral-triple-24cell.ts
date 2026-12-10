@@ -999,6 +999,9 @@ export function rk4Sm(
 
 type State8 = [number, number, number, number, number, number, number, number]
 
+// Coupled 2-loop SM + 1-loop (y_nu, lambda_{H sigma}, lambda_sigma) portal RGEs
+// (Chamseddine-Connes 2012 / Elias-Miro et al. 2012 approximation; 2-loop portal terms
+// and the 1-loop Majorana Yukawa y_R loop above m_sigma are explicitly omitted).
 function betaCoupledSigma(s: readonly [number, number, number, number, number, number, number, number]): State8 {
   const [g1, g2, g3, yt, ynu, lamH, lamHs, lamS] = s
   const [dg1, dg2, dg3, dyt0, dlam0] = betaSm2Loop([g1, g2, g3, yt, lamH])
@@ -1039,6 +1042,10 @@ function rk4Coupled(s0: State8, muStart: number, muEnd: number, steps: number): 
 export interface SigmaSweepRowTS {
   readonly rho: number
   readonly mSigmaGev: number
+  readonly bOverA2: number
+  readonly ytUvMatched: number
+  readonly ytAtMt: number
+  readonly mtMsbarGev: number
   readonly lambdaHUv: number
   readonly lambdaHsUv: number
   readonly lambdaSUv: number
@@ -1050,6 +1057,35 @@ export interface SigmaSweepRowTS {
   readonly vacuumStableAtMs: boolean
 }
 
+function evalSigmaGivenYtUv(
+  sUv: readonly [number, number, number, number, number],
+  lambdaUv: number,
+  mSigma: number,
+  rho: number,
+  ytUv: number,
+  stepsHi: number,
+  stepsLo: number,
+  applyThresholdShift: boolean,
+) {
+  const g2s = sUv[1] * sUv[1]
+  const a = 3 + rho * rho
+  const b = 3 + rho ** 4
+  const lamHUv = (4 * g2s * b) / (a * a)
+  const lamSUv = 8 * g2s
+  const lamHsUv = (16 * g2s * rho * rho) / a
+
+  const sMs = rk4Coupled(
+    [sUv[0], sUv[1], sUv[2], ytUv, rho * ytUv, lamHUv, lamHsUv, lamSUv],
+    lambdaUv,
+    mSigma,
+    stepsHi,
+  )
+  const shift = applyThresholdShift ? (sMs[6] * sMs[6]) / (4 * sMs[7]) : 0
+  const lamEff = sMs[5] - shift
+  const sMt = rk4Sm([sMs[0], sMs[1], sMs[2], sMs[3], lamEff], mSigma, M_T_POLE_GEV, stepsLo)
+  return { sMs, sMt, lamHUv, lamHsUv, lamSUv, shift, lamEff }
+}
+
 export function evalSigmaPoint(
   sUv: readonly [number, number, number, number, number],
   lambdaUv: number,
@@ -1059,27 +1095,42 @@ export function evalSigmaPoint(
   stepsLo: number,
   applyThresholdShift = true,
 ): SigmaSweepRowTS {
-  const g2s = sUv[1] * sUv[1]
   const a = 3 + rho * rho
   const b = 3 + rho ** 4
-  const lamHUv = (4 * g2s * b) / (a * a)
-  const lamSUv = 8 * g2s
-  const lamHsUv = (16 * g2s * rho * rho) / a
+  const bOverA2 = b / (a * a)
 
-  const sMs = rk4Coupled(
-    [sUv[0], sUv[1], sUv[2], sUv[3], rho * sUv[3], lamHUv, lamHsUv, lamSUv],
-    lambdaUv,
-    mSigma,
-    stepsHi,
-  )
-  const shift = applyThresholdShift ? (sMs[6] * sMs[6]) / (4 * sMs[7]) : 0
-  const lamEff = sMs[5] - shift
-  const sMt = rk4Sm([sMs[0], sMs[1], sMs[2], sMs[3], lamEff], mSigma, M_T_POLE_GEV, stepsLo)
+  let y0 = sUv[3]
+  const r0 = evalSigmaGivenYtUv(sUv, lambdaUv, mSigma, rho, y0, stepsHi, stepsLo, applyThresholdShift)
+  let f0 = r0.sMt[3] - Y_T_MT_PDG
+
+  let y1 = y0 * 0.99
+  let res = evalSigmaGivenYtUv(sUv, lambdaUv, mSigma, rho, y1, stepsHi, stepsLo, applyThresholdShift)
+  let f1 = res.sMt[3] - Y_T_MT_PDG
+
+  for (let iter = 0; iter < 10; iter++) {
+    if (Math.abs(f1) < 1e-12) break
+    const denom = f1 - f0
+    if (Math.abs(denom) < 1e-18) break
+    const y2 = y1 - (f1 * (y1 - y0)) / denom
+    y0 = y1
+    f0 = f1
+    y1 = y2
+    res = evalSigmaGivenYtUv(sUv, lambdaUv, mSigma, rho, y1, stepsHi, stepsLo, applyThresholdShift)
+    f1 = res.sMt[3] - Y_T_MT_PDG
+  }
+
+  const { sMs, sMt, lamHUv, lamHsUv, lamSUv, shift, lamEff } = res
+  const ytAtMt = sMt[3]
+  const mtMsbarGev = (ytAtMt * V_EW_GEV) / Math.SQRT2
   const mh = sMt[4] > 0 ? Math.sqrt(2 * sMt[4]) * V_EW_GEV : -Math.sqrt(-2 * sMt[4]) * V_EW_GEV
 
   return {
     rho,
     mSigmaGev: mSigma,
+    bOverA2,
+    ytUvMatched: y1,
+    ytAtMt,
+    mtMsbarGev,
     lambdaHUv: lamHUv,
     lambdaHsUv: lamHsUv,
     lambdaSUv: lamSUv,

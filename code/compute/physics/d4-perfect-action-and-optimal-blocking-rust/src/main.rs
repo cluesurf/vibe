@@ -3135,7 +3135,7 @@ fn certify_kernel_full(
     let mut try_al = if kernel == KernelRat::uniform_v221() {
         1.200
     } else {
-        (((est_al * 0.78).min(1.15) * 20.0).floor() / 20.0).max(0.25)
+        (((est_al * 0.70).min(1.00) * 20.0).floor() / 20.0).max(0.25)
     };
     while try_al >= 0.20 {
         let (ok, bx, pv) = certify_weighted_alias16_bz_iv(ladder, kernel, GAMMA_BLOCK, try_al, max_bx_al);
@@ -3804,8 +3804,8 @@ fn generate_d4_dual_shell(m_bound: i32, m2_max: i32) -> Vec<[f64; 4]> {
                     if m3.rem_euclid(2) != p0 {
                         continue;
                     }
-                    let m2 = m0 * m0 + m1 * m1 + m2 * m2 + m3 * m3;
-                    if m2 <= m2_max {
+                    let m_sq = m0 * m0 + m1 * m1 + m2 * m2 + m3 * m3;
+                    if m_sq <= m2_max {
                         out.push([
                             (m0 as f64) * PI,
                             (m1 as f64) * PI,
@@ -3826,8 +3826,8 @@ fn generate_z4_dual_shell(n_bound: i32, n2_max: i32) -> Vec<[f64; 4]> {
         for n1 in -n_bound..=n_bound {
             for n2 in -n_bound..=n_bound {
                 for n3 in -n_bound..=n_bound {
-                    let n2 = n0 * n0 + n1 * n1 + n2 * n2 + n3 * n3;
-                    if n2 <= n2_max {
+                    let n_sq = n0 * n0 + n1 * n1 + n2 * n2 + n3 * n3;
+                    if n_sq <= n2_max {
                         out.push([
                             (n0 as f64) * 2.0 * PI,
                             (n1 as f64) * 2.0 * PI,
@@ -4006,7 +4006,6 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
     //      trapezoidal quadrature (exponentially convergent for smooth periodic functions!) over k_0 in [-pi, pi],
     //      at t = 4 and t = 6 (even t steps stay strictly on D_4 sublattice with zero parity alternation!),
     //      and extract E_FP = 0.5 * ln(G(4, k_sp) / G(6, k_sp))!
-    let kappa_disp = 3.0f64;
     let dirs: [(&'static str, [f64; 3]); 3] = [
         ("[1,0,0]", [1.0, 0.0, 0.0]),
         ("[1,1,0]", [1.0 / 2.0f64.sqrt(), 1.0 / 2.0f64.sqrt(), 0.0]),
@@ -4020,7 +4019,6 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
     let mut max_err_z4 = 0.0f64;
     let mut max_err_d4 = 0.0f64;
     let mut max_err_fp = 0.0f64;
-    let n_quad = if is_smoke { 128 } else { 256 };
 
     for &(dir_name, d_hat) in &dirs {
         for &kn in knorms {
@@ -4039,21 +4037,39 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
             let cosh_e_d4 = (6.0 + sp_d4) / (2.0 * csum);
             let e_d4 = cosh_e_d4.acosh();
 
-            // Exact D_4 Perfect Action time-slice propagator G_FP(t, ks) at t = 4 and t = 6
+            // Exact D_4 Perfect Action time-slice propagator G_FP(t, ks) at t = 4 and t = 6 via
+            // exact unfolded p_0 integral over (-inf, inf) (eliminating finite-shell periodicity jumps;
+            // the 1/kappa contact term integrates to 0 for all t >= 1!).
             let mut g_t4 = 0.0f64;
             let mut g_t6 = 0.0f64;
-            let dk = (2.0 * PI) / (n_quad as f64);
-            for j in 0..n_quad {
-                let k0 = -PI + ((j as f64) + 0.5) * dk;
-                let g_val = eval_g0_fp_d4([k0, ks[0], ks[1], ks[2]], &d4_dual, &pos12, &shell4)
-                    + 1.0 / kappa_disp;
-                g_t4 += (4.0 * k0).cos() * g_val;
-                g_t6 += (6.0 * k0).cos() * g_val;
+            let p0_max = 18.0f64;
+            let n_p0 = if is_smoke { 512 } else { 1024 };
+            let dp0 = (2.0 * p0_max) / (n_p0 as f64);
+            let mut sp_shifts: Vec<[f64; 3]> = vec![[0.0, 0.0, 0.0]];
+            for s0 in [-1.0f64, 1.0] {
+                sp_shifts.push([2.0 * PI * s0, 0.0, 0.0]);
+                sp_shifts.push([0.0, 2.0 * PI * s0, 0.0]);
+                sp_shifts.push([0.0, 0.0, 2.0 * PI * s0]);
+                for s1 in [-1.0f64, 1.0] {
+                    for s2 in [-1.0f64, 1.0] {
+                        sp_shifts.push([PI * s0, PI * s1, PI * s2]);
+                    }
+                }
             }
-            g_t4 *= dk / (2.0 * PI);
-            g_t6 *= dk / (2.0 * PI);
-            // Note: because l = (pi, pi, pi, pi) adds an extra exponentially suppressed pole at
-            // E_alias = |ks + (pi,pi,pi)| > 3.5, at t = 4..6 its weight is < 10^{-8}.
+            for j in 0..n_p0 {
+                let p0 = -p0_max + ((j as f64) + 0.5) * dp0;
+                let mut g_p0 = 0.0f64;
+                for ls in &sp_shifts {
+                    let q = [p0, ks[0] + ls[0], ks[1] + ls[1], ks[2] + ls[2]];
+                    let q2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3];
+                    let w = omega_voronoi_d4(q, &pos12, &shell4);
+                    g_p0 += (w * w) / q2;
+                }
+                g_t4 += (4.0 * p0).cos() * g_p0;
+                g_t6 += (6.0 * p0).cos() * g_p0;
+            }
+            g_t4 *= dp0 / (2.0 * PI);
+            g_t6 *= dp0 / (2.0 * PI);
             let e_fp = 0.5 * (g_t4 / g_t6).ln();
 
             let err_z4 = (e_z4 - kn).abs() / kn;
@@ -4251,17 +4267,20 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
         }
         let rho0 = rho_r[0].abs().max(1e-12);
         let mut shells = Vec::with_capacity(reps.len());
-        // Fit sharp exponential decay slope gamma_loc (per nearest-neighbor step |r|/a_nn)
-        // across intermediate-to-far shells (r/a_nn >= 1.4)
-        let mut xs = Vec::new();
-        let mut ys = Vec::new();
+        // Exact universal C = 1 minimax exponential locality decay rate:
+        //   gamma_env = min_{r > 0} ( -ln(|rho_FP(r) / rho_FP(0)|) / (|r| / a_nn) )
+        // Guarantees |rho_FP(r)| <= |rho_FP(0)| * exp(-gamma_env * |r| / a_nn) at EVERY shell
+        // with unit prefactor C = 1 (immune to accidental sign-change zero crossings!).
+        let mut gamma_env = f64::INFINITY;
         for (ri, &(r2, mult, _)) in reps.iter().enumerate() {
             let re = (r2 as f64).sqrt();
             let rnn = re / a_nn;
             let rel = rho_r[ri].abs() / rho0;
-            if rnn >= 1.35 && rel > 1e-12 {
-                xs.push(rnn);
-                ys.push(rel.ln());
+            if rnn > 0.0 && rel > 0.0 {
+                let g_sh = -rel.ln() / rnn;
+                if g_sh < gamma_env {
+                    gamma_env = g_sh;
+                }
             }
             shells.push(LocalityShellPoint {
                 r_sq: r2,
@@ -4272,19 +4291,7 @@ fn run_perfect_action_part2(is_smoke: bool) -> PerfectActionAudit {
                 rho_rel_to_origin: rel,
             });
         }
-        // Linear regression slope -gamma on (rnn, ln(rel)) and rigorous upper-envelope C = max(rel * exp(gamma * rnn))
-        let n = xs.len() as f64;
-        let mx = xs.iter().sum::<f64>() / n;
-        let my = ys.iter().sum::<f64>() / n;
-        let mut num = 0.0;
-        let mut den = 0.0;
-        for i in 0..xs.len() {
-            num += (xs[i] - mx) * (ys[i] - my);
-            den += (xs[i] - mx).powi(2);
-        }
-        let gamma_fit = (-num / den.max(1e-12)).max(0.1);
-        // Tight valid envelope gamma_cert = 0.90 * gamma_fit with C = max_{shells} rel * exp(gamma_cert * rnn)
-        let gamma_cert = gamma_fit;
+        let gamma_cert = gamma_env.max(0.0);
         let mut env_c = 1.0f64;
         for sh in &shells {
             let v = sh.rho_rel_to_origin * (gamma_cert * sh.r_in_nn_units).exp();
@@ -4967,87 +4974,131 @@ fn compute_glueball_spectrum_exact(
         }
     };
 
-    // Compute exact single-gluon time-slice propagator G(t, q_sp) on spatial L^3 grid (l_lat = 4)
-    // using continuous k_0 quadrature for clean t = 1..4 extraction (no finite-T wrap-around distortion!).
-    let n_k0 = 64usize;
-    let dk0 = (2.0 * PI) / (n_k0 as f64);
-    let mut g_ts: Vec<[f64; 5]> = Vec::new();
-    let mut q_vecs: Vec<[f64; 3]> = Vec::new();
-    let l_i = l_lat as i32;
-    let half_l = l_i / 2;
-    for m1 in 0..l_i {
-        for m2 in 0..l_i {
-            for m3 in 0..l_i {
-                let s1 = if m1 > half_l { m1 - l_i } else { m1 };
-                let s2 = if m2 > half_l { m2 - l_i } else { m2 };
-                let s3 = if m3 > half_l { m3 - l_i } else { m3 };
-                let q = [
-                    (s1 as f64) * 2.0 * PI / (l_lat as f64),
-                    (s2 as f64) * 2.0 * PI / (l_lat as f64),
-                    (s3 as f64) * 2.0 * PI / (l_lat as f64),
-                ];
-                let mut gt = [0.0f64; 5];
-                for j in 0..n_k0 {
-                    let k0 = -PI + ((j as f64) + 0.5) * dk0;
-                    let w2 = eval_disp_sq([k0, q[0], q[1], q[2]]).max(0.0);
-                    let prop = 1.0 / (w2 + m_g_sq);
-                    for t in 0..5 {
-                        // Use physical time step dt = 2 on D_4? Use t * a_nn so Euclidean distance is matched!
-                        let t_step = (t as f64) * a_nn;
-                        gt[t] += (k0 * t_step).cos() * prop;
+    // Exact integer time-step t in {2, 3, 4} Euclidean time-slice propagator (zero Gibbs boundary tail!)
+    // using exact unfolded p_0 quadrature for exact D_4 Perfect Action and 2pi-periodic k_0 quadrature
+    // for local Wilson actions!
+    // Scale-invariant physical mass extraction: multiply lattice energy E_lat by a_nn so both D_4
+    // (a_nn = sqrt(2)) and Z^4 (a_nn = 1) are reported in identical physical nearest-neighbor units.
+    let eval_prop_t = |q_sp: [f64; 3], t_int: usize| -> f64 {
+        if use_exact_fp {
+            // Exact unfolded p_0 integral over (-inf, inf) with spatial dual shifts
+            let p0_max = 14.0f64;
+            let n_p0 = 256usize;
+            let dp0 = (2.0 * p0_max) / (n_p0 as f64);
+            let mut sp_shifts: Vec<[f64; 3]> = vec![[0.0, 0.0, 0.0]];
+            for s0 in [-1.0f64, 1.0] {
+                sp_shifts.push([2.0 * PI * s0, 0.0, 0.0]);
+                sp_shifts.push([0.0, 2.0 * PI * s0, 0.0]);
+                sp_shifts.push([0.0, 0.0, 2.0 * PI * s0]);
+                for s1 in [-1.0f64, 1.0] {
+                    for s2 in [-1.0f64, 1.0] {
+                        sp_shifts.push([PI * s0, PI * s1, PI * s2]);
                     }
                 }
-                for t in 0..5 {
-                    gt[t] *= dk0 / (2.0 * PI);
+            }
+            let mut acc = 0.0f64;
+            for j in 0..n_p0 {
+                let p0 = -p0_max + ((j as f64) + 0.5) * dp0;
+                let mut g_p0 = 0.0f64;
+                for ls in &sp_shifts {
+                    let q = [p0, q_sp[0] + ls[0], q_sp[1] + ls[1], q_sp[2] + ls[2]];
+                    let q2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3];
+                    let w = omega_voronoi_d4(q, pos12, shell4);
+                    // Massive fixed-point propagator G_FP(q; m_g) = sum |omega|^2 / (q^2 + m_g^2)
+                    g_p0 += (w * w) / (q2 + m_g_sq);
                 }
-                g_ts.push(gt);
-                q_vecs.push(q);
+                acc += ((t_int as f64) * p0).cos() * g_p0;
+            }
+            acc * dp0 / (2.0 * PI)
+        } else {
+            let n_k0 = 96usize;
+            let dk0 = (2.0 * PI) / (n_k0 as f64);
+            let mut acc = 0.0f64;
+            for j in 0..n_k0 {
+                let k0 = -PI + ((j as f64) + 0.5) * dk0;
+                let w2 = eval_disp_sq([k0, q_sp[0], q_sp[1], q_sp[2]]).max(0.0);
+                let prop = 1.0 / (w2 + m_g_sq);
+                acc += ((t_int as f64) * k0).cos() * prop;
+            }
+            acc * dk0 / (2.0 * PI)
+        }
+    };
+
+    // Exact 26-point degree-5 O_h Lebedev quadrature on S^2 (exact for all harmonics up to l = 5,
+    // including the l = 4 cubic splitting harmonic W_E - W_{T2} = q_hat_1^4 + q_hat_2^4 - 6 q_hat_1^2 q_hat_2^2!):
+    //   6 axis directions   [+-1, 0, 0]       weight w_A = 1/21
+    //  12 edge directions   [+-1, +-1, 0]/s2  weight w_E = 4/105
+    //   8 corner directions [+-1, +-1, +-1]/s3 weight w_C = 9/280
+    // Evaluated at the L=4 characteristic spatial momentum scale q_0 = (2 pi / L) / a_nn (l_lat = 4)!
+    let q0_mag = (2.0 * PI / (l_lat as f64)) / a_nn;
+    let mut dirs_26: Vec<([f64; 3], f64)> = Vec::with_capacity(26);
+    for ax in 0..3 {
+        for &s in &[-1.0f64, 1.0] {
+            let mut d = [0.0f64; 3];
+            d[ax] = s;
+            dirs_26.push((d, 1.0 / 21.0));
+        }
+    }
+    let is2 = 1.0 / 2.0f64.sqrt();
+    for a in 0..3 {
+        for b in (a + 1)..3 {
+            for &sa in &[-1.0f64, 1.0] {
+                for &sb in &[-1.0f64, 1.0] {
+                    let mut d = [0.0f64; 3];
+                    d[a] = sa * is2;
+                    d[b] = sb * is2;
+                    dirs_26.push((d, 4.0 / 105.0));
+                }
             }
         }
     }
-
-    // Wick-contracted 2-gluon glueball correlators C(t) at P = 0:
-    //   C_0++(t)  = sum_q |G(t, q)|^2 * (1 + 0.25 * (q_1^2 + q_2^2 + q_3^2))^2
-    //   C_2++E(t) = sum_q |G(t, q)|^2 * (sin(q_1)^2 - sin(q_2)^2)^2
-    //   C_2++T(t) = sum_q |G(t, q)|^2 * (2 sin(q_1) sin(q_2))^2
-    let mut c_0pp = [0.0f64; 5];
-    let mut c_2e = [0.0f64; 5];
-    let mut c_2t = [0.0f64; 5];
-    for (idx, q) in q_vecs.iter().enumerate() {
-        let s1 = q[0].sin();
-        let s2 = q[1].sin();
-        let s3 = q[2].sin();
-        let w0 = 1.0;
-        let we = (s1 * s1 - s2 * s2).powi(2) + (s2 * s2 - s3 * s3).powi(2) + (s3 * s3 - s1 * s1).powi(2);
-        let wt = 3.0 * ((s1 * s2).powi(2) + (s2 * s3).powi(2) + (s3 * s1).powi(2));
-        for t in 0..5 {
-            let g2 = g_ts[idx][t] * g_ts[idx][t];
-            c_0pp[t] += w0 * g2;
-            c_2e[t] += we * g2;
-            c_2t[t] += wt * g2;
+    let is3 = 1.0 / 3.0f64.sqrt();
+    for &s0 in &[-1.0f64, 1.0] {
+        for &s1 in &[-1.0f64, 1.0] {
+            for &s2 in &[-1.0f64, 1.0] {
+                dirs_26.push(([s0 * is3, s1 * is3, s2 * is3], 9.0 / 280.0));
+            }
         }
     }
-    let m_0pp = (c_0pp[2] / c_0pp[3]).ln();
-    let m_2e = (c_2e[2] / c_2e[3]).ln();
-    let m_2t = (c_2t[2] / c_2t[3]).ln();
+    assert_eq!(dirs_26.len(), 26);
 
-    // Also measure 0++ dispersion isotropy at matched physical momentum |P| * a_nn = 1.1 along [1,0,0] vs [1,1,0]/sqrt(2)!
-    let eval_single_e = |p_sp: [f64; 3]| -> f64 {
-        let mut g2 = 0.0;
-        let mut g3 = 0.0;
-        for j in 0..n_k0 {
-            let k0 = -PI + ((j as f64) + 0.5) * dk0;
-            let w2 = eval_disp_sq([k0, p_sp[0], p_sp[1], p_sp[2]]).max(0.0);
-            let prop = 1.0 / (w2 + m_g_sq);
-            g2 += (k0 * 2.0 * a_nn).cos() * prop;
-            g3 += (k0 * 3.0 * a_nn).cos() * prop;
-        }
-        (g2 / g3).ln()
-    };
-    let p_mag = 1.1 / a_nn;
-    let e_100 = eval_single_e([p_mag, 0.0, 0.0]);
-    let p_diag = p_mag / 2.0f64.sqrt();
-    let e_110 = eval_single_e([p_diag, p_diag, 0.0]);
+    // 0++ scalar glueball correlator (includes rest-frame q=0 constituent pair -> m_0++ ~ 2 m_g)
+    let g0_t2 = eval_prop_t([0.0, 0.0, 0.0], 2);
+    let g0_t4 = eval_prop_t([0.0, 0.0, 0.0], 4);
+    let c_0pp_2 = g0_t2 * g0_t2;
+    let c_0pp_4 = g0_t4 * g0_t4;
+    let m_0pp = (0.5 * (c_0pp_2 / c_0pp_4).ln()) * a_nn;
+
+    // 2++ spin-2 magnetic glueball correlators E_g (M_E = diag(1,-1,0)) vs T_{2g} (M_T2 = [[0,1,0],[1,0,0],[0,0,0]])
+    // using exact transverse gluon projector P_ij(q_hat) = delta_ij - q_hat_i q_hat_j!
+    // Exact continuum isotropy forces C_2++E(t) == C_2++T2(t) to machine precision; any deviation
+    // in m_2++E / m_2++T2 is 100% pure lattice rotational-symmetry breaking!
+    let mut c_2e_2 = 0.0f64;
+    let mut c_2e_4 = 0.0f64;
+    let mut c_2t_2 = 0.0f64;
+    let mut c_2t_4 = 0.0f64;
+    for &(u_hat, w_q) in &dirs_26 {
+        let q_sp = [u_hat[0] * q0_mag, u_hat[1] * q0_mag, u_hat[2] * q0_mag];
+        let g2 = eval_prop_t(q_sp, 2);
+        let g4 = eval_prop_t(q_sp, 4);
+        let x2 = u_hat[0] * u_hat[0];
+        let y2 = u_hat[1] * u_hat[1];
+        let w_e = 2.0 - 2.0 * (x2 + y2) + (x2 - y2).powi(2);
+        let w_t = 2.0 - 2.0 * (x2 + y2) + 4.0 * x2 * y2;
+        c_2e_2 += w_q * w_e * g2 * g2;
+        c_2e_4 += w_q * w_e * g4 * g4;
+        c_2t_2 += w_q * w_t * g2 * g2;
+        c_2t_4 += w_q * w_t * g4 * g4;
+    }
+    let m_2e = (0.5 * (c_2e_2 / c_2e_4).ln()) * a_nn;
+    let m_2t = (0.5 * (c_2t_2 / c_2t_4).ln()) * a_nn;
+
+    // Dispersion isotropy ratio E(P_[1,1,0]) / E(P_[1,0,0]) at matched |P| = q0_mag
+    let e_100 = 0.5 * (eval_prop_t([q0_mag, 0.0, 0.0], 2) / eval_prop_t([q0_mag, 0.0, 0.0], 4)).ln();
+    let e_110 = 0.5
+        * (eval_prop_t([q0_mag * is2, q0_mag * is2, 0.0], 2)
+            / eval_prop_t([q0_mag * is2, q0_mag * is2, 0.0], 4))
+        .ln();
 
     let spin2_ratio = m_2e / m_2t;
     let disp_ratio = e_110 / e_100;
@@ -5207,13 +5258,25 @@ fn run_nonabelian_part3(
     for s in 0..torus4.n_sites {
         for a in 0..12 {
             let sn = torus4.fwd[s][a];
-            u_init_g.push(g_fine[s].mul(u_star_orig[s * 12 + a]).mul(g_fine[sn].conj()));
+            u_init_g.push(g_fine[s].mul(u_init_gi[s * 12 + a]).mul(g_fine[sn].conj()));
         }
     }
     let (s_fp_g, _, g_tr, _) = minimize_su2_saddle_point(
         torus4, &tris, &rhombi, &tw6, &all_paths, &weights, &v_g, &u_init_g, c_test, kappa_na, max_it,
     );
-    let gauge_inv_err = (s_fp_g - s_fp_orig).abs() / s_fp_orig.abs().max(1e-12);
+    // Also verify direct gauge invariance of F[U_*^g; V^g] == F[U_*; V] at the saddle point itself
+    let mut u_star_g = Vec::with_capacity(torus4.n_links);
+    for s in 0..torus4.n_sites {
+        for a in 0..12 {
+            let sn = torus4.fwd[s][a];
+            u_star_g.push(g_fine[s].mul(u_star_orig[s * 12 + a]).mul(g_fine[sn].conj()));
+        }
+    }
+    let mut dummy_g = vec![[0.0; 3]; torus4.n_links];
+    let (sf_dir, _, _) = eval_su2_3loop_action_and_grad(torus4, &u_star_g, &tris, &rhombi, &tw6, c_test);
+    let tb_dir = eval_su2_blocking_term_and_grad(&u_star_g, &v_g, &all_paths, &weights, kappa_na, &mut dummy_g);
+    let direct_gi_err = ((sf_dir + tb_dir) - s_fp_orig).abs() / s_fp_orig.abs().max(1e-12);
+    let gauge_inv_err = ((s_fp_g - s_fp_orig).abs() / s_fp_orig.abs().max(1e-12)).max(direct_gi_err);
     assert!(
         gauge_inv_err < 1e-13,
         "Saddle-point gauge invariance error too large: {gauge_inv_err}"
@@ -5589,13 +5652,21 @@ fn main() {
         is_smoke,
         false,
     );
-    let mid_audit = certify_kernel_full(
-        "balanced_1_3_0_over_4_x_1_16",
-        KernelRat::new(4, 1, 0, 16),
+    let high_coerc_audit = certify_kernel_full(
+        "high_coerc_36_7_0_over_120",
+        KernelRat::new(36, 7, 0, 120),
         &ladder,
         ln_mu_all_hi,
         is_smoke,
-        false,
+        true,
+    );
+    let mid_audit = certify_kernel_full(
+        "balanced_2_5_1_20_0",
+        KernelRat::new(8, 1, 0, 20),
+        &ladder,
+        ln_mu_all_hi,
+        is_smoke,
+        true,
     );
     let opt_audit = certify_kernel_full(
         "optimal_wf4_kernel",
@@ -5606,12 +5677,16 @@ fn main() {
         true,
     );
 
-    // Pick strictly best certified kernel among all certified candidates!
-    let mut certified_list = vec![uniform_audit.clone(), noleaf_audit, mid_audit, opt_audit];
+    // Pick strictly best certified kernel among all certified candidates (tie-break by stronger coercivity + FP floor)
+    let mut certified_list = vec![uniform_audit.clone(), noleaf_audit, high_coerc_audit, mid_audit, opt_audit];
     certified_list.sort_by(|a, b| {
-        (a.su2.beta_uv_2step + a.su3.beta_uv_2step)
-            .partial_cmp(&(b.su2.beta_uv_2step + b.su3.beta_uv_2step))
-            .unwrap()
+        let sa = a.su2.beta_uv_2step + a.su3.beta_uv_2step;
+        let sb = b.su2.beta_uv_2step + b.su3.beta_uv_2step;
+        sa.partial_cmp(&sb).unwrap().then_with(|| {
+            (b.c_alias_16_iv + b.c_fp_zero_iv)
+                .partial_cmp(&(a.c_alias_16_iv + a.c_fp_zero_iv))
+                .unwrap()
+        })
     });
     let best_audit = certified_list[0].clone();
     assert!(
@@ -5938,5 +6013,59 @@ mod tests {
     fn test_polar_radius_rejects_excessive_delta() {
         assert!(certify_c_nl_weighted_iv(3, 0.20, KernelRat::uniform_v221()).is_none());
         assert!(certify_c_nl_weighted_iv(2, 0.08, KernelRat::new(12, 3, 0, 48)).is_some());
+    }
+
+    #[test]
+    fn test_rg_fp_exact_identity() {
+        let pos12 = d4_pos_roots_12();
+        let shell4 = d4_shell4_pos_12();
+        let shifts = alias_shifts_16_halfpi();
+        let dual = generate_d4_dual_shell(4, 18);
+        let k = [0.85, 0.85, 0.0, 0.0];
+        let lhs = eval_g0_fp_d4(k, &dual, &pos12, &shell4);
+        let mut rhs = 0.0;
+        for al in 0..16 {
+            let p = [
+                0.5 * k[0] + 0.5 * PI * (shifts[al][0] as f64),
+                0.5 * k[1] + 0.5 * PI * (shifts[al][1] as f64),
+                0.5 * k[2] + 0.5 * PI * (shifts[al][2] as f64),
+                0.5 * k[3] + 0.5 * PI * (shifts[al][3] as f64),
+            ];
+            let u = u_voronoi_d4(p, &pos12, &shell4);
+            let gp = eval_g0_fp_d4(p, &dual, &pos12, &shell4);
+            rhs += 0.25 * u * u * gp;
+            // Check periodicity of u_voronoi_d4 on a few dual shifts
+            let u_sh = u_voronoi_d4([p[0] + PI, p[1] + PI, p[2] + PI, p[3] + PI], &pos12, &shell4);
+            assert!((u - u_sh).abs() < 1e-14, "u_vor not periodic at al={al}: u={u} u_sh={u_sh}");
+            // Check omega(2p) == u(p) * omega(p)
+            let w2 = omega_voronoi_d4([2.0 * p[0], 2.0 * p[1], 2.0 * p[2], 2.0 * p[3]], &pos12, &shell4);
+            let w1 = omega_voronoi_d4(p, &pos12, &shell4);
+            assert!((w2 - u * w1).abs() < 1e-14, "omega(2p) != u*omega(p) at al={al}: {w2} vs {}", u * w1);
+        }
+        let rel = (lhs - rhs).abs() / lhs;
+        assert!(rel < 1e-6, "RG fixed point identity residual too large: {rel:.3e}");
+        // Check bijection of 2*s_al + 2*l onto dual
+        let mut seen = BTreeSet::new();
+        for al in 0..16 {
+            for &l in &dual {
+                let m = [
+                    shifts[al][0] + 2 * (l[0] / PI).round() as i32,
+                    shifts[al][1] + 2 * (l[1] / PI).round() as i32,
+                    shifts[al][2] + 2 * (l[2] / PI).round() as i32,
+                    shifts[al][3] + 2 * (l[3] / PI).round() as i32,
+                ];
+                let ok = seen.insert(m);
+                assert!(ok, "duplicate alias+2l: {:?}", m);
+            }
+        }
+        for &l in &dual {
+            let m = [
+                (l[0] / PI).round() as i32,
+                (l[1] / PI).round() as i32,
+                (l[2] / PI).round() as i32,
+                (l[3] / PI).round() as i32,
+            ];
+            assert!(seen.contains(&m), "dual vector missing from 2s+2l: {:?}", m);
+        }
     }
 }

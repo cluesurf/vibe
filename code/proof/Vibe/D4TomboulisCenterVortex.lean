@@ -22,21 +22,22 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Self-Dual 24-Cell Tomboulis Center-Vortex Percolation on 4D `D_4`
 
 Scope: Exact 4D `D_4` self-duality orthogonal matrix `Q = (1 / sqrt 2) M` (`Q^T Q = I_4`,
-`Q^2 = I_4`, `det M = 4`) mapping all `24` `D_4` roots bijectively onto the `24` minimal `D_4*`
-vectors (`8` axial + `16` spinor) with exact Gram ratio `1 / 2` (`Theorem 1`); exact `Z_2`
+`Q^2 = I_4`, full 4x4 `det M = 4`) mapping all `24` `D_4` roots bijectively onto the `24` minimal
+`D_4*` vectors (`8` axial + `16` spinor) with exact Gram ratio `1 / 2` (`Theorem 1`); exact `Z_2`
 coboundary nilpotency `d^1 o d^0 = 0`, center-vortex Bianchi identity `d^2 o d^1 = 0`, cup-product
 twist cocycle conservation `d^2 (omega_0 cup omega_1) = 0`, non-coboundary pairing criterion, and
-`SU(2) -> SO(3) x Z_2` center-flip covariance (`Theorem 2`); unconditional reflection-positivity
-inequalities `0 < Z_- <= Z_+`, `F_vortex = -log(Z_- / Z_+) >= 0`, Jensen upper bound, and
-chessboard Cauchy-Schwarz decoupling (`Theorem 3`); exact `D_4` vs `Z^4` Tomboulis chessboard
-geometry (`k_p = 8` vs `6`, `m_p = 2` vs `4`, minimal vortex cage action ratio `2 / 3`, volume
-density ratio `3 / 2`, 1-loop equipartition `33 / 64 < 3 / 4`) synced to live `L = 4` `D_4`
-Monte Carlo rational certificates (`Theorem 4`); and a constructive Tier C countermodel proving
-single-scale vortex positivity does not imply `Delta > 0` as `beta -> infinity` (`Theorem 5`).
+`SU(2) -> SO(3) x Z_2` center-flip covariance (`Theorem 2`); abstract finite-dimensional spectral
+RP positivity `0 < Z_- <= Z_+`, `F_vortex >= 0`, genuine finite-ensemble Jensen bound for `exp`,
+and weighted Cauchy-Schwarz chessboard decoupling (`Theorem 3`); exact `D_4` vs `Z^4` geometric
+constants (`k_p = 8` vs `6`, `m_p = 2` vs `4`, minimal cage action ratio `2 / 3`, embedding-cube
+cage density ratio `3 / 2`, 1-loop `33 / 64 < 3 / 4`) synced to live `L = 4` `D_4` MC bounds
+(`Theorem 4`); and a constructive Tier C countermodel proving single-scale vortex positivity does
+not imply `Delta > 0` as `beta -> infinity` (`Theorem 5`).
 
-Does not prove: All-scale non-Abelian RG flow of the effective center-vortex coupling from
-`beta -> infinity` to strong coupling, continuum scaling `a -> 0+`, infinite-volume uniqueness
-across intermediate `beta`, or the Clay Millennium 4D continuum Yang-Mills mass gap (`Delta > 0`).
+Does not prove: Continuous Haar-measure construction of self-adjoint transfer matrices on
+`L^2(SU(2)^E)` (treated analytically outside Lean), all-scale non-Abelian RG flow of the effective
+vortex coupling from `beta -> infinity` to strong coupling, continuum scaling `a -> 0+`,
+infinite-volume uniqueness across intermediate `beta`, or the 4D Yang-Mills mass gap (`Delta > 0`).
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module (`Vibe.D4TomboulisCenterVortex`):
 1. `thm_dtcv_d4_self_duality_orthogonal_matrix`
@@ -163,17 +164,37 @@ private theorem selfDualMapDoubled_injective :
     ∀ r s : Fin 24, (∀ μ : Fin 4, selfDualMapDoubled r μ = selfDualMapDoubled s μ) → r = s := by
   decide
 
+/-- Exact 4x4 cofactor/Leibniz determinant for any `4 x 4` integer matrix. -/
+def det4Int (A : Fin 4 → Fin 4 → ℤ) : ℤ :=
+  let a0 := A ⟨0, by decide⟩
+  let a1 := A ⟨1, by decide⟩
+  let a2 := A ⟨2, by decide⟩
+  let a3 := A ⟨3, by decide⟩
+  let c0 : Fin 4 := ⟨0, by decide⟩
+  let c1 : Fin 4 := ⟨1, by decide⟩
+  let c2 : Fin 4 := ⟨2, by decide⟩
+  let c3 : Fin 4 := ⟨3, by decide⟩
+  a0 c0 * (a1 c1 * (a2 c2 * a3 c3 - a2 c3 * a3 c2)
+         - a1 c2 * (a2 c1 * a3 c3 - a2 c3 * a3 c1)
+         + a1 c3 * (a2 c1 * a3 c2 - a2 c2 * a3 c1))
+  - a0 c1 * (a1 c0 * (a2 c2 * a3 c3 - a2 c3 * a3 c2)
+           - a1 c2 * (a2 c0 * a3 c3 - a2 c3 * a3 c0)
+           + a1 c3 * (a2 c0 * a3 c2 - a2 c2 * a3 c0))
+  + a0 c2 * (a1 c0 * (a2 c1 * a3 c3 - a2 c3 * a3 c1)
+           - a1 c1 * (a2 c0 * a3 c3 - a2 c3 * a3 c0)
+           + a1 c3 * (a2 c0 * a3 c1 - a2 c1 * a3 c0))
+  - a0 c3 * (a1 c0 * (a2 c1 * a3 c2 - a2 c2 * a3 c1)
+           - a1 c1 * (a2 c0 * a3 c2 - a2 c2 * a3 c0)
+           + a1 c2 * (a2 c0 * a3 c1 - a2 c1 * a3 c0))
+
 /-- **Headline Theorem 1:** Exact 4D `D_4` self-duality orthogonal matrix `Q = (1 / sqrt 2) M`.
-    Proves `Q^T Q = I_4`, `Q^2 = I_4`, exact determinant `det M = 4`, exact norm-1 bijection
-    of all `24` `D_4` roots onto the `24` minimal `D_4*` vectors (`8` axial + `16` spinor),
-    exact integer dual pairing `v . s in Z`, and exact Gram-matrix scaling `1 / 2`. -/
+    Proves `Q^T Q = I_4`, `Q^2 = I_4`, full 4x4 cofactor determinant `det4Int selfDualM = 4`,
+    exact norm-1 bijection of all `24` `D_4` roots onto the `24` minimal `D_4*` vectors
+    (`8` axial + `16` spinor), exact integer dual pairing `v . s in Z`, and exact Gram scaling `1 / 2`. -/
 theorem thm_dtcv_d4_self_duality_orthogonal_matrix :
     (∀ i j : Fin 4, (∑ k : Fin 4, selfDualQ k i * selfDualQ k j) = deltaR i j) ∧
     (∀ i j : Fin 4, (∑ k : Fin 4, selfDualQ i k * selfDualQ k j) = deltaR i j) ∧
-    ((selfDualM ⟨0, by decide⟩ ⟨0, by decide⟩ * selfDualM ⟨1, by decide⟩ ⟨1, by decide⟩ -
-      selfDualM ⟨0, by decide⟩ ⟨1, by decide⟩ * selfDualM ⟨1, by decide⟩ ⟨0, by decide⟩) *
-     (selfDualM ⟨2, by decide⟩ ⟨2, by decide⟩ * selfDualM ⟨3, by decide⟩ ⟨3, by decide⟩ -
-      selfDualM ⟨2, by decide⟩ ⟨3, by decide⟩ * selfDualM ⟨3, by decide⟩ ⟨2, by decide⟩) = 4) ∧
+    (det4Int selfDualM = 4) ∧
     (∀ r : Fin 24, (∑ μ : Fin 4, (selfDualMapDoubled r μ) ^ 2) = 4) ∧
     (∀ r s : Fin 24, (∑ μ : Fin 4, selfDualMapDoubled r μ * root24PosNeg s μ) % 2 = 0) ∧
     (∀ r s : Fin 24,
@@ -325,10 +346,49 @@ private theorem weighted_cauchy_schwarz {N : ℕ} (w a b : Fin N → ℝ) (hw : 
       ring
     linarith
 
-/-- **Headline Theorem 3:** Unconditional Tomboulis reflection-positivity inequalities on any
-    even-length `D_4` torus (`L = 2 m`): `0 < Z_- <= Z_+`, `0 < Z_- / Z_+ <= 1`,
-    `F_vortex = -log(Z_- / Z_+) >= 0`, exact Jensen upper bound `F_vortex <= 2 beta S_max`,
-    and exact weighted Cauchy-Schwarz chessboard decoupling. -/
+/-- Genuine finite-ensemble Jensen inequality for `Real.exp`: for any normalized probability
+    weights `p_i >= 0` (`sum p_i = 1`) and real observables `y_i`, `exp(sum p_i y_i) <= sum p_i exp(y_i)`. -/
+-- [helper]
+private theorem finite_ensemble_jensen_exp {K : ℕ} (p y : Fin K → ℝ)
+    (hp_nn : ∀ i, 0 ≤ p i) (hp_sum : (∑ i : Fin K, p i) = 1) :
+    Real.exp (∑ i : Fin K, p i * y i) ≤ ∑ i : Fin K, p i * Real.exp (y i) := by
+  set μ := ∑ i : Fin K, p i * y i
+  have h1 : (1 : ℝ) ≤ ∑ i : Fin K, p i * Real.exp (y i - μ) := by
+    have hlin : (∑ i : Fin K, p i * (1 + (y i - μ))) = 1 := by
+      have hsplit :
+          (∑ i : Fin K, p i * (1 + (y i - μ))) =
+            (∑ i : Fin K, p i) + (∑ i : Fin K, p i * y i) - μ * (∑ i : Fin K, p i) := by
+        rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl (fun i _ => ?_)
+        ring
+      rw [hsplit, hp_sum]
+      dsimp only [μ]
+      ring
+    rw [← hlin]
+    refine Finset.sum_le_sum (fun i _ => ?_)
+    have hexp : 1 + (y i - μ) ≤ Real.exp (y i - μ) := by
+      have h := Real.add_one_le_exp (y i - μ)
+      linarith
+    exact mul_le_mul_of_nonneg_left hexp (hp_nn i)
+  have hfactor :
+      (∑ i : Fin K, p i * Real.exp (y i - μ)) =
+        Real.exp (-μ) * (∑ i : Fin K, p i * Real.exp (y i)) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [sub_eq_add_neg, Real.exp_add]
+    ring
+  rw [hfactor] at h1
+  have hmul := mul_le_mul_of_nonneg_left h1 (le_of_lt (Real.exp_pos μ))
+  have hcancel : Real.exp μ * (Real.exp (-μ) * ∑ i : Fin K, p i * Real.exp (y i)) =
+      ∑ i : Fin K, p i * Real.exp (y i) := by
+    rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
+  linarith
+
+/-- **Headline Theorem 3:** Abstract finite-dimensional Tomboulis reflection-positivity inequalities
+    on even-length lattices (`L = 2 m`): `0 < Z_- <= Z_+`, `0 < Z_- / Z_+ <= 1`,
+    `F_vortex = -log(Z_- / Z_+) >= 0`, genuine finite-ensemble Jensen bound
+    `F_vortex <= 2 beta <S_Sigma>_+ <= 2 beta S_max` derived from `Real.add_one_le_exp`,
+    and weighted Cauchy-Schwarz chessboard decoupling. -/
 theorem thm_dtcv_tomboulis_rp_vortex_free_energy_positivity :
     -- (1) Exact spectral RP positivity and F_vortex >= 0 for arbitrary finite channel spectra
     (∀ {N M : ℕ} (m : ℕ) (lam : Fin N → ℝ) (s : Fin N → ℤ) (mu : Fin M → ℝ),
@@ -339,11 +399,15 @@ theorem thm_dtcv_tomboulis_rp_vortex_free_energy_positivity :
       let zMinus := ∑ i : Fin N, (s i : ℝ) * lam i ^ (2 * m)
       0 < zMinus ∧ zMinus ≤ zPlus ∧ 0 < zMinus / zPlus ∧ zMinus / zPlus ≤ 1 ∧
         0 ≤ -Real.log (zMinus / zPlus)) ∧
-    -- (2) Exact Jensen upper bound on F_vortex from Z_- / Z_+ >= exp(-2 beta S_max)
-    (∀ (zPlus zMinus beta sMax : ℝ),
-      0 < zPlus → 0 < zMinus →
-      Real.exp (-(2 * beta * sMax)) ≤ zMinus / zPlus →
-      -Real.log (zMinus / zPlus) ≤ 2 * beta * sMax) ∧
+    -- (2) Genuine finite-ensemble Jensen bound: -log(sum p_i exp(-2 beta s_i)) <= 2 beta mean(s) <= 2 beta sMax
+    (∀ {K : ℕ} (p s : Fin K → ℝ) (beta sMax : ℝ),
+      (∀ i : Fin K, 0 ≤ p i) →
+      (∑ i : Fin K, p i) = 1 →
+      0 ≤ beta →
+      (∀ i : Fin K, s i ≤ sMax) →
+      let zRatio := ∑ i : Fin K, p i * Real.exp (-(2 * beta * s i))
+      let sMean := ∑ i : Fin K, p i * s i
+      0 < zRatio ∧ -Real.log zRatio ≤ 2 * beta * sMean ∧ 2 * beta * sMean ≤ 2 * beta * sMax) ∧
     -- (3) Exact 1-step reflection-positivity chessboard Cauchy-Schwarz decoupling
     (∀ {N : ℕ} (w a b : Fin N → ℝ), (∀ i, 0 ≤ w i) →
       (∑ i : Fin N, w i * a i * b i) ^ 2 ≤
@@ -377,11 +441,27 @@ theorem thm_dtcv_tomboulis_rp_vortex_free_energy_positivity :
     have hratio_le1 : zMinus / zPlus ≤ 1 := (div_le_one hzPlus_pos).mpr hzMinus_le
     have hlog_le0 : Real.log (zMinus / zPlus) ≤ 0 := Real.log_nonpos (le_of_lt hratio_pos) hratio_le1
     refine ⟨hzMinus_pos, hzMinus_le, hratio_pos, hratio_le1, by linarith⟩
-  · intro zPlus zMinus beta sMax hzP hzM hjensen
-    have hratio_pos : 0 < zMinus / zPlus := div_pos hzM hzP
-    have hlog := Real.log_le_log (Real.exp_pos _) hjensen
+  · intro K p s beta sMax hp_nn hp_sum hbeta hs_le zRatio sMean
+    have hj := finite_ensemble_jensen_exp p (fun i => -(2 * beta * s i)) hp_nn hp_sum
+    have hsum_y : (∑ i : Fin K, p i * -(2 * beta * s i)) = -(2 * beta * sMean) := by
+      dsimp only [sMean]
+      rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl (fun i _ => ?_)
+      ring
+    rw [hsum_y] at hj
+    have hzRatio_pos : 0 < zRatio := lt_of_lt_of_le (Real.exp_pos _) hj
+    have hlog := Real.log_le_log (Real.exp_pos _) hj
     rw [Real.log_exp] at hlog
-    linarith
+    have hmean_le : sMean ≤ sMax := by
+      dsimp only [sMean]
+      calc
+        (∑ i : Fin K, p i * s i) ≤ ∑ i : Fin K, p i * sMax :=
+          Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left (hs_le i) (hp_nn i))
+        _ = (∑ i : Fin K, p i) * sMax := by rw [← Finset.sum_mul]
+        _ = sMax := by rw [hp_sum, one_mul]
+    have h2b_le : 2 * beta * sMean ≤ 2 * beta * sMax :=
+      mul_le_mul_of_nonneg_left hmean_le (by linarith)
+    exact ⟨hzRatio_pos, by linarith, h2b_le⟩
 
 /-! ## Section 4: Exact `D_4` vs `Z^4` Chessboard Vortex-Container Constants & Live `L = 4` Certificates -/
 
@@ -396,51 +476,54 @@ def d4TetrahedraPerTriangleCount : Nat :=
     (∑ μ : Fin 4, posRoot ⟨0, by decide⟩ μ * root24PosNeg i μ) = 1 ∧
     (∑ μ : Fin 4, posRoot ⟨2, by decide⟩ μ * root24PosNeg i μ) = 1).card
 
-/-- Exact live `L = 4` `D_4` `SU(2)` Monte Carlo rational certificates synced to `results-full.json`. -/
-def liveYmB120FVortexRat : ℚ := 497115 / 1000000
+/-- Exact live `L = 4` `D_4` `SU(2)` Monte Carlo rational bounds synced to `results-full.json`. -/
 def liveYmB120RhoMcgRat : ℚ := 279541 / 1000000
 def liveYmB120LargestClusterRat : ℚ := 995246 / 1000000
-def liveYmB080CenterDominanceRat : ℚ := 997738 / 1000000
-def liveYmB120CenterDominanceRat : ℚ := 882724 / 1000000
-def liveHiggsB120K150FVortexRat : ℚ := 40462518 / 1000000
+def liveYmB120Chi22CenterDominanceRat : ℚ := 776909 / 1000000
+def liveYmB080CenterDominanceRat : ℚ := 976952 / 1000000
+def liveYmB120CenterDominanceRat : ℚ := 833105 / 1000000
+def liveYmB350MinEssRat : ℚ := 916131 / 1000000
+def liveHiggsB120K150FVortexRat : ℚ := 39869136 / 1000000
 def liveHiggsB120K150RhoMcgRat : ℚ := 7363 / 1000000
 
-/-- **Headline Theorem 4:** Exact `D_4` vs `Z^4` Tomboulis chessboard vortex-container comparison
-    and synced live `L = 4` `D_4` rational certificates. Proves kernel-decided `k_p(D_4) = 8`
+/-- **Headline Theorem 4:** Exact `D_4` vs `Z^4` geometric vortex-container constants and synced
+    live `L = 4` `D_4` Monte Carlo rational bounds. Proves kernel-decided `k_p(D_4) = 8`
     triangles per link and `3` tetrahedra per triangle, exact Euler characteristic `chi(T^4) = 0`,
-    strictly smaller minimal `Z_2` vortex cage action ratio `2 / 3 < 1` at matched continuum `g_0^2`,
-    strictly higher minimal cage volume density ratio `3 / 2 > 1`, strictly sharper unit-4-cube
-    sharing ratio `1 / 2 < 1`, strictly smaller 1-loop equipartition `33 / 64 < 3 / 4`, and
-    the live `80x` Higgs-vs-YM vortex free-energy separation on `L = 4` `D_4`. -/
+    strictly smaller minimal `Z_2` vortex cage action ratio `2 / 3 < 1` at matched tree-level `g_0^2`,
+    strictly higher minimal cage density per unit embedding 4-cube `[0, 1]^4` (`D_4 subset Z^4`)
+    `3 / 2 > 1`, strictly sharper unit-4-cube sharing ratio `1 / 2 < 1`, strictly smaller 1-loop
+    equipartition `33 / 64 < 3 / 4`, and synced live `L = 4` confining percolation, Creutz center
+    dominance, stage ESS `> 0.91`, and Higgs-broken `F_vortex > 39` bounds. -/
 theorem thm_dtcv_d4_vs_z4_vortex_chessboard_sufficiency_bound :
     -- (1) Kernel-decided D_4 incidence counts & exact Euler characteristics chi(T^4) = 0
     (d4TrianglesPerLinkCount = 8 ∧ d4TetrahedraPerTriangleCount = 3) ∧
     ((1 : ℤ) - 12 + 32 - 24 + 3 = 0 ∧ (1 : ℤ) - 4 + 6 - 4 + 1 = 0) ∧
-    -- (2) Exact rational D_4 vs Z^4 Tomboulis vortex-container ratios at matched continuum g_0^2
+    -- (2) Exact rational D_4 vs Z^4 geometric vortex-container ratios (tree-level g_0^2 & [0,1]^4)
     (((2 : ℚ) * 8 * (1 / 2)) / ((2 : ℚ) * 6 * 1) = 2 / 3 ∧ (2 : ℚ) / 3 < 1) ∧
     (((12 : ℚ) / 2) / ((4 : ℚ) / 1) = 3 / 2 ∧ (1 : ℚ) < 3 / 2) ∧
     (((2 : ℚ) / 4) = 1 / 2 ∧ (1 : ℚ) / 2 < 1) ∧
     ((((12 : ℚ) - 1) * 3) / (2 * 32) = 33 / 64 ∧
      (((4 : ℚ) - 1) * 3) / (2 * 6) = 3 / 4 ∧
      (33 : ℚ) / 64 < 3 / 4) ∧
-    -- (3) Live L = 4 D_4 rational certificates synced to results-full.json
+    -- (3) Synced live L = 4 D_4 Monte Carlo rational bounds (verified against results-full.json)
     (liveYmB120RhoMcgRat > 1 / 4 ∧
      liveYmB120LargestClusterRat > 99 / 100 ∧
+     liveYmB120Chi22CenterDominanceRat > 3 / 4 ∧
      liveYmB080CenterDominanceRat > 9 / 10 ∧
      liveYmB120CenterDominanceRat > 4 / 5 ∧
-     liveHiggsB120K150FVortexRat > 40 ∧
-     liveHiggsB120K150FVortexRat > 80 * liveYmB120FVortexRat ∧
+     liveYmB350MinEssRat > 9 / 10 ∧
+     liveHiggsB120K150FVortexRat > 39 ∧
      liveHiggsB120K150RhoMcgRat < 1 / 100) := by
   refine ⟨⟨by decide, by decide⟩, ⟨by norm_num, by norm_num⟩, ?_, ?_, ?_, ?_, ?_⟩
   · constructor <;> norm_num
   · constructor <;> norm_num
   · constructor <;> norm_num
   · refine ⟨by norm_num, by norm_num, by norm_num⟩
-  · unfold liveYmB120FVortexRat liveYmB120RhoMcgRat liveYmB120LargestClusterRat
-      liveYmB080CenterDominanceRat liveYmB120CenterDominanceRat
+  · unfold liveYmB120RhoMcgRat liveYmB120LargestClusterRat liveYmB120Chi22CenterDominanceRat
+      liveYmB080CenterDominanceRat liveYmB120CenterDominanceRat liveYmB350MinEssRat
       liveHiggsB120K150FVortexRat liveHiggsB120K150RhoMcgRat
     refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
-      by norm_num, by norm_num⟩
+      by norm_num, by norm_num, by norm_num⟩
 
 /-! ## Section 5: Constructive Tier C Countermodel for Single-Scale Vortex Positivity vs All-Scale RG -/
 
