@@ -2888,7 +2888,79 @@ private def manifest_D4SuperlogBalabanExistenceAndChessboardRP : List Unit := [
   checkHeadline (@Vibe.D4SuperlogBalabanExistenceAndChessboardRP.thm_dsbe_verified_certificates_and_tier_c_mass_gap_independence)
 ]
 
-/-- Complete `1,740`-theorem manifest aggregator summing ALL `283` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4LoopBootstrapSDP` (5 headline theorems). -/
+private def manifest_D4LoopBootstrapSDP : List Unit := [
+  checkHeadline (@Vibe.D4LoopBootstrapSDP.thm_dlbs_d4_incidence_and_wf4_symmetry_compression),
+  checkHeadline (@Vibe.D4LoopBootstrapSDP.thm_dlbs_su2_mandelstam_and_schwinger_dyson_identity),
+  checkHeadline (@Vibe.D4LoopBootstrapSDP.thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality),
+  checkHeadline (@Vibe.D4LoopBootstrapSDP.thm_dlbs_verified_crossover_rational_dual_certificates),
+  checkHeadline (@Vibe.D4LoopBootstrapSDP.thm_dlbs_tier_c_finite_loop_bootstrap_countermodel)
+]
+
+/-- `Vibe.D4TomboulisCenterVortex` (5 headline theorems). -/
+private def manifest_D4TomboulisCenterVortex : List Unit := [
+  checkHeadline (@Vibe.D4TomboulisCenterVortex.thm_dtcv_d4_self_duality_orthogonal_matrix),
+  checkHeadline (@Vibe.D4TomboulisCenterVortex.thm_dtcv_z2_center_vortex_gauge_invariance_and_bianchi),
+  checkHeadline (@Vibe.D4TomboulisCenterVortex.thm_dtcv_tomboulis_rp_vortex_free_energy_positivity),
+  checkHeadline (@Vibe.D4TomboulisCenterVortex.thm_dtcv_d4_vs_z4_vortex_chessboard_sufficiency_bound),
+  checkHeadline (@Vibe.D4TomboulisCenterVortex.thm_dtcv_tier_c_vortex_rg_flow_independence)
+]
+
+/-- `Vibe.SpectralTriple24Cell` (5 headline theorems). -/
+private def manifest_SpectralTriple24Cell : List Unit := [
+  checkHeadline (@Vibe.SpectralTriple24Cell.thm_st24_ko_dimension_six_and_spin10_grading),
+  checkHeadline (@Vibe.SpectralTriple24Cell.thm_st24_order_zero_and_order_one_algebra_selection),
+  checkHeadline (@Vibe.SpectralTriple24Cell.thm_st24_spectral_action_gauge_unification_three_eighths),
+  checkHeadline (@Vibe.SpectralTriple24Cell.thm_st24_higgs_quartic_cauchy_schwarz_and_sigma_shift),
+  checkHeadline (@Vibe.SpectralTriple24Cell.thm_st24_zero_param_falsification_and_tier_c_boundary)
+]
+
+/-- `Vibe.D4PerfectActionAndOptimalBlocking` (5 headline theorems). -/
+private def manifest_D4PerfectActionAndOptimalBlocking : List Unit := [
+  checkHeadline (@Vibe.D4PerfectActionAndOptimalBlocking.thm_dpab_weighted_b16_moments_and_polar_remainder),
+  checkHeadline (@Vibe.D4PerfectActionAndOptimalBlocking.thm_dpab_optimal_kernel_strict_beta_uv_reduction),
+  checkHeadline (@Vibe.D4PerfectActionAndOptimalBlocking.thm_dpab_fixed_point_rg_eigenvalue_and_continuum_dispersion),
+  checkHeadline (@Vibe.D4PerfectActionAndOptimalBlocking.thm_dpab_d4_exponential_locality_envelope),
+  checkHeadline (@Vibe.D4PerfectActionAndOptimalBlocking.thm_dpab_tier_c_quantum_perfect_action_boundary)
+]
+
+/-- `Vibe.UStarSolitonCollider` (5 headline theorems). -/
+private def manifest_UStarSolitonCollider : List Unit := [
+  checkHeadline (@Vibe.UStarSolitonCollider.thm_ussc_gauss_law_commutation_and_soliton_charge_conservation),
+  checkHeadline (@Vibe.UStarSolitonCollider.thm_ussc_two_body_unitary_smatrix_optical_theorem),
+  checkHeadline (@Vibe.UStarSolitonCollider.thm_ussc_relativistic_dispersion_group_velocity_bound),
+  checkHeadline (@Vibe.UStarSolitonCollider.thm_ussc_2t_spinor_vs_boson_exchange_phase_dichotomy),
+  checkHeadline (@Vibe.UStarSolitonCollider.thm_ussc_tier_c_bare_u0_dispersion_and_4d_continuum_boundary)
+]
+
+/-- `Vibe.HolographicMERARGCompiler` (5 headline theorems). -/
+private def manifest_HolographicMERARGCompiler : List Unit := [
+  checkHeadline (@Vibe.HolographicMERARGCompiler.thm_hmrg_isometry_and_disentangler_spectral_preservation),
+  checkHeadline (@Vibe.HolographicMERARGCompiler.thm_hmrg_causal_cone_width_and_exponential_scale_compression),
+  checkHeadline (@Vibe.HolographicMERARGCompiler.thm_hmrg_wf4_oh_isotropy_invariance_under_rg),
+  checkHeadline (@Vibe.HolographicMERARGCompiler.thm_hmrg_verified_20_scale_rg_and_hydrogen_ratio_bounds),
+  checkHeadline (@Vibe.HolographicMERARGCompiler.thm_hmrg_tier_c_nonperturbative_entanglement_wall)
+]
+
+/-- `Vibe.UStarUniquenessClassification` (5 headline theorems). -/
+private def manifest_UStarUniquenessClassification : List Unit := [
+  checkHeadline (@Vibe.UStarUniquenessClassification.thm_usuc_d4_association_scheme_and_commutant_dimension),
+  checkHeadline (@Vibe.UStarUniquenessClassification.thm_usuc_unitary_coin_torus_and_half_coin_rigidity),
+  checkHeadline (@Vibe.UStarUniquenessClassification.thm_usuc_palindromic_strang_t_cpt_invariance),
+  checkHeadline (@Vibe.UStarUniquenessClassification.thm_usuc_minimal_spinor_cover_2t_and_cyclotomic_conductor),
+  checkHeadline (@Vibe.UStarUniquenessClassification.thm_usuc_exact_surviving_moduli_and_tier_c_boundary)
+]
+
+/-- `Vibe.E8MetalNeonLLMEngine` (5 headline theorems). -/
+private def manifest_E8MetalNeonLLMEngine : List Unit := [
+  checkHeadline (@Vibe.E8MetalNeonLLMEngine.thm_emnl_e8_packing_norm_and_240_root_count),
+  checkHeadline (@Vibe.E8MetalNeonLLMEngine.thm_emnl_walsh_hadamard_orthogonality_and_energy_conservation),
+  checkHeadline (@Vibe.E8MetalNeonLLMEngine.thm_emnl_exact_bits_per_weight_accounting),
+  checkHeadline (@Vibe.E8MetalNeonLLMEngine.thm_emnl_verified_real_model_pareto_bounds),
+  checkHeadline (@Vibe.E8MetalNeonLLMEngine.thm_emnl_tier_c_hardware_and_scale_boundary)
+]
+
+/-- Complete `1,780`-theorem manifest aggregator summing ALL `291` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3172,4 +3244,12 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.length +
   manifest_RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.length +
   manifest_GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.length +
-  manifest_D4SuperlogBalabanExistenceAndChessboardRP.length
+  manifest_D4SuperlogBalabanExistenceAndChessboardRP.length +
+  manifest_D4LoopBootstrapSDP.length +
+  manifest_D4TomboulisCenterVortex.length +
+  manifest_SpectralTriple24Cell.length +
+  manifest_D4PerfectActionAndOptimalBlocking.length +
+  manifest_UStarSolitonCollider.length +
+  manifest_HolographicMERARGCompiler.length +
+  manifest_UStarUniquenessClassification.length +
+  manifest_E8MetalNeonLLMEngine.length
