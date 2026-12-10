@@ -1,0 +1,315 @@
+\section{Null Infinity}
+\label{sec:scri}
+
+Classical gravitational radiation is defined unambiguously only at future null infinity $\scri$, where outgoing null rays escape to infinite affine distance and the Bondi mass decreases monotonically by the squared Bondi news~\cite{bondi1962,sachs1962}. Conventional finite-box simulations truncate spacetime at a finite timelike radius $r = R_{\max}$ and attach approximate Sommerfeld conditions, causing spurious reflections that corrupt late-time tails and quasinormal ringdown. Hyperboloidal slices~\cite{zenginoglu2008,zenginoglu2011,ansorg2016} remove the outer boundary problem altogether by curving spacelike slices asymptotically tangent to outgoing null cones and compactifying $r \to \infty$ onto a finite coordinate boundary where every characteristic points strictly outward.
+
+\subsection{Hyperboloidal Slices}
+\label{subsec:hyperboloidal}
+
+In Zengino\u{g}lu's scri-fixing compactification~\cite{zenginoglu2008}, radial coordinate $\rho \in [0, S]$ maps the physical radius via $r(\rho) = \rho / \Omega(\rho)$ with conformal factor $\Omega(\rho) = 1 - (\rho / S)^2$, placing $\scri$ at $\rho = S$. Writing $x = \rho / S \in [0, 1]$, the principal symbol of the conformally rescaled wave operator yields the characteristic polynomial
+\begin{equation}
+\label{eq:zeng-char}
+P(x, c) = c^2 - 4 x c - (1 - x^2)^2 = \bigl(c - (1 + x)^2\bigr)\bigl(c + (1 - x)^2\bigr).
+\end{equation}
+At the outer boundary $x = 1$, the ingoing characteristic speed $c_{\mathrm{in}}(S) = -(1 - 1)^2 = 0$ vanishes identically while the outgoing speed $c_{\mathrm{out}}(S) = (1 + 1)^2 = 4 > 0$ remains strictly positive. No boundary condition is needed or permitted at $\scri$: wave energy exits directly at speed $4$ without reflection.
+
+To preserve exact energy dissipation at the discrete level, we pair the hyperboloidal wave operator with a summation-by-parts (SBP) finite-difference derivative $D$ and diagonal quadrature weights $w$ on $\mathrm{Fin}(n+1)$ satisfying~\cite{strand1994}
+\begin{equation}
+\label{eq:sbp-id}
+\sum_{i=0}^{n} w_i \bigl(u_i (D v)_i + v_i (D u)_i\bigr) = u_n v_n - u_0 v_0.
+\end{equation}
+Expressing the conservative first-order wave equation with time derivative $\Pi = \partial_\tau \Psi$ and spatial coefficients $a(\rho), b(\rho)$ produces a telescoping discrete Bondi energy rate.
+
+\begin{theorem}[Hyperboloidal SBP Dissipation]
+\label{thm:zeng-sbp}
+Let $S > 0$ and let $(w, D)$ satisfy the discrete SBP identity~\eqref{eq:sbp-id} on $\mathrm{Fin}(n+1)$.
+\begin{enumerate}
+\item For all $x, c \in \mathbb{R}$, $P(x, c) = 0$ if and only if $c = (1 + x)^2$ or $c = -(1 - x)^2$. At $\rho = S$, $\Omega(S) = 0$, $c_{\mathrm{in}}(S) = 0$, and $c_{\mathrm{out}}(S) = 4 > 0$, while $\Omega(\rho) > 0$ for every $0 \le \rho < S$.
+\item Whenever inner regularity $\Pi_0 = 0$ and outer $\scri$ values $a_n = 1$, $b_n = 0$ hold, the discrete Bondi energy rate obeys
+\begin{align}
+\frac{\mathrm{d}E_B}{\mathrm{d}\tau}
+&= \frac{1}{4\pi} \sum_{i=0}^{n} w_i \Bigl[\Pi_i\bigl(-a_i(D\Pi)_i - (D(a\Pi))_i + (D(b D\Psi))_i\bigr) + b_i (D\Psi)_i (D\Pi)_i\Bigr] \nonumber \\
+&= -\frac{\Pi_n^2}{4\pi} \le 0, \label{eq:discrete-bondi-linear}
+\end{align}
+with strict inequality whenever the discrete Bondi news $\Pi_n \neq 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) expands $(c - (1+x)^2)(c + (1-x)^2) = c^2 - 4xc - (1-x^2)^2$ and evaluates at $x = 1$. Part~(2) regroups the integrand as
+\[
+-\sum_{i=0}^{n} w_i\bigl[(a_i\Pi_i)(D\Pi)_i + \Pi_i (D(a\Pi))_i\bigr]
++ \sum_{i=0}^{n} w_i\bigl[(b_i(D\Psi)_i)(D\Pi)_i + \Pi_i(D(b D\Psi))_i\bigr],
+\]
+applies~\eqref{eq:sbp-id} to each sum, and substitutes $\Pi_0 = 0$, $a_n = 1$, and $b_n = 0$ to obtain $-\Pi_n^2 / (4\pi)$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Linear hyperboloidal $\scri$ benchmark: radial FD4--Symanzik convergence ladder ($N \in \{80, 160, 320\}$), standalone Strand 4--2 SBP run ($N = 320$), reflecting box controls, and $3$D $D_4$ vs $\mathbb{Z}^3$ Lebedev-$26$ angular isotropy at $L = 25$.}
+\label{tab:linear-scri}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Scheme / Benchmark & Order & Energy Bal. Err. & Reflection / Anisotropy \\
+\midrule
+FD4--Symanzik ($N=80 \to 320$) & $3.984$ & $4.45 \times 10^{-7}$ ($N=320$) & $0.0$ back-reflection \\
+Order-$2$ $\mathbb{Z}^3$ ($N=80 \to 320$) & $2.115$ & $4.71 \times 10^{-10}$ ($N=320$) & $1.63 \times 10^{-7}$ reflection \\
+Strand 4--2 SBP ($N=320$) & -- & $4.76 \times 10^{-10}$ & $5.25 \times 10^{-10}$ reflection \\
+Dirichlet / Sommerfeld boxes & -- & -- & $1.003$ / $1.43 \times 10^{-4}$ refl. \\
+$3$D $L=25$ ($D_4$ vs $\mathbb{Z}^3$) & -- & $1.95 \times 10^{-16}$ ($O_h$ null) & $0.0131$ vs $0.0387$ ($2.97\times$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:linear-scri} separates the radial fourth-order FD4--Symanzik convergence ladder from the standalone $N = 320$ Strand 4--2 SBP run and finite-box controls. The FD4--Symanzik ladder reaches fourth-order convergence ($3.984$) against second-order $\mathbb{Z}^3$ ($2.115$), while the conservative Strand 4--2 SBP operator cuts energy-balance and reflection residuals below $10^{-9}$. In three dimensions, projecting outgoing waves onto $26$-point Lebedev spheres cuts angular anisotropy by $2.97\times$ on $D_4$ relative to $\mathbb{Z}^3$ at $L = 25$, reflecting the fourth-order spherical $5$-design isotropy of the $D_4$ stencil.
+
+\subsection{Nonlinear Backreaction}
+\label{subsec:nonlinear-ekg}
+
+Linear waves test the characteristic structure of $\scri$, but genuine gravitational radiation backreacts nonlinearly on the metric, redshifting central proper time relative to asymptotic Bondi time $u_B$. To test full nonlinear backreaction without artificial walls, we formulate the spherically symmetric Bondi--Sachs Einstein--Klein--Gordon (EKG) system~\cite{christodoulou1986} on the compactified coordinate $\sigma = R_0 / (r + R_0) \in [0, 1]$, mapping future null infinity to $\sigma = 0$ and the regular center $r = 0$ to $\sigma = 1$.
+
+In Bondi--Sachs coordinates $(u, r, \theta, \varphi)$, the spacetime line element reads
+\begin{equation}
+\label{eq:bondi-metric}
+\mathrm{d}s^2 = -\frac{V}{r} e^{2\beta}\,\mathrm{d}u^2 - 2 e^{2\beta}\,\mathrm{d}u\,\mathrm{d}r + r^2\,\mathrm{d}\Omega^2,
+\qquad
+g \equiv \frac{V}{r} = e^{2\beta}\left(1 - \frac{2m}{r}\right),
+\end{equation}
+where $m(u, r) = (r - e^{-2\beta} V)/2$ is the Misner--Sharp mass and $\psi = r\phi$ is the rescaled massless scalar field. Writing $Y = \partial_r \phi$ and $X = \partial_u \phi - g Y / 2$, the coupled hypersurface constraints and evolution law take compactified form
+\begin{align}
+\partial_\sigma \beta &= -\tfrac{1}{2}\,\sigma(1-\sigma)\,(\partial_\sigma \phi)^2, &
+\partial_\sigma(e^{2\beta} m) &= -\tfrac{1}{2}\,R_0 (1-\sigma)^2 e^{2\beta} (\partial_\sigma \phi)^2, \label{eq:ekg-constraints} \\
+\partial_u \psi &= -\tfrac{1}{2}\,\sigma(1-\sigma)\, g\, \partial_\sigma \phi - \tfrac{1}{2}\int_\sigma^1 g\, \partial_{\sigma'}\phi\,\mathrm{d}\sigma', \label{eq:ekg-evol}
+\end{align}
+with boundary conditions $\beta(u, 1) = 0$ and $m(u, 1) = 0$ at the origin. At $\scri$ ($\sigma = 0$), the Bondi mass is $M_B(u) = m(u, 0)$, asymptotic Bondi time advances via $\mathrm{d}u_B = e^{2\beta_\infty(u)}\mathrm{d}u$ with $\beta_\infty(u) = \beta(u, 0)$, and the redshifted Bondi news is $N(u_B) = e^{-2\beta_\infty(u)} \partial_u \psi(u, 0)$.
+
+\begin{theorem}[Nonlinear Bondi--Sachs Laws]
+\label{thm:nonlinear-bondi}
+Let $r > 0$, $R_0 > 0$, and let smooth functions $\beta(r), V(r) \ge 0$ satisfy $\beta'(r) = r Y^2 / 2$ and $V'(r) = e^{2\beta(r)}$.
+\begin{enumerate}
+\item The Misner--Sharp mass satisfies exact radial monotonicity and the integrating-factor identity
+\begin{equation}
+\label{eq:ms-monotone}
+m'(r) = \tfrac{1}{2}\, r^2 e^{-2\beta} \frac{V}{r} Y^2 \ge 0, \qquad
+\bigl(e^{2\beta} m\bigr)' = \tfrac{1}{2}\, r^2 e^{2\beta} Y^2.
+\end{equation}
+\item Under the radial-null constraint and evolution identities
+\begin{equation}
+\label{eq:bianchi-inputs}
+\partial_r g = \frac{e^{2\beta} - g}{r}, \qquad
+\partial_r(r X) = \frac{1}{2}\,g Y, \qquad
+\partial_u m = \frac{1}{4}\,r^2 e^{-2\beta} g^2 Y^2 - r^2 e^{-2\beta} X^2,
+\end{equation}
+the mixed partial derivatives obey exact Bianchi compatibility $\partial_u(\partial_r m) = \partial_r(\partial_u m)$. Inverting the sign of the outgoing flux term $-r^2 e^{-2\beta} X^2$ induces the nonzero algebraic defect
+\begin{equation}
+\label{eq:bianchi-defect}
+\partial_u(\partial_r m)_{\mathrm{inv}} - \partial_r(\partial_u m)_{\mathrm{inv}} = -2 r e^{-2\beta} g X Y \neq 0
+\end{equation}
+whenever $g, X, Y \neq 0$.
+\item In central time $u$ and Bondi time $u_B$, the nonlinear Bondi mass-loss law satisfies
+\begin{equation}
+\label{eq:bondi-mass-loss}
+\frac{\mathrm{d}M_B}{\mathrm{d}u} = -e^{-2\beta_\infty} (\partial_u \psi_0)^2 = -e^{2\beta_\infty} N^2 \le 0
+\quad \Longleftrightarrow \quad
+\frac{\mathrm{d}M_B}{\mathrm{d}u_B} = -N^2 \le 0.
+\end{equation}
+\item The compactification $\sigma(r) = R_0 / (r + R_0)$ obeys
+\begin{equation}
+\label{eq:sigma-reg}
+\sigma'(r) = -\frac{\sigma^2}{R_0}, \qquad
+r \sigma'(r) = -\sigma(1-\sigma), \qquad
+r^2 \sigma'(r) = -R_0 (1-\sigma)^2,
+\end{equation}
+keeping every coefficient in~\eqref{eq:ekg-constraints}--\eqref{eq:ekg-evol} polynomial and regular at both $\sigma = 0$ and $\sigma = 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) differentiates $m(r) = (r - e^{-2\beta}V)/2$ and $e^{2\beta} m = (r e^{2\beta} - V)/2$ using $e^{2\beta} e^{-2\beta} = 1$. Part~(2) expands both mixed derivatives in $(r, e^{\pm 2\beta}, g, X, Y, Y_r)$ and verifies exact cancellation for the physical sign versus the defect $-2 r e^{-2\beta} g X Y$ under flux-sign inversion. Part~(3) substitutes $N = e^{-2\beta_\infty} \partial_u \psi_0$ into $-e^{2\beta_\infty} N^2$. Part~(4) differentiates $R_0(r+R_0)^{-1}$ and substitutes $r = R_0(1-\sigma)/\sigma$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Nonlinear spherical Bondi--Sachs EKG evolution on compactified $\sigma \in [0, 1]$ ($R_0 = 2$, $u_{\mathrm{end}} = 16$). Strong-field amplitude $A = 0.56$ reaches compaction $\max(2m/r) = 0.2059$, redshift $e^{2\beta_\infty} = 1.5104$ ($+51\%$), and orders $p_{\mathrm{bal}} = 3.49$, $p_{\mathrm{wave}} = 4.00$, $p_{\mathrm{Bianchi}} = 3.88$.}
+\label{tab:nonlinear-ekg}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Run & $M_B(0)$ & $\max\frac{2m}{r}$ & $e^{2\beta_\infty}$ & Bal. Err. & Naive Err. & Bianchi Err. & Resid. \\
+\midrule
+Weak ($N=128$)   & $0.002308$ & $0.0020$ & $1.0035$ & $2.39 \times 10^{-5}$ & $2.09 \times 10^{-3}$ & $1.38 \times 10^{-7}$ & $5.10 \times 10^{-8}$ \\
+Strong ($N=64$)  & $0.211806$ & $0.2055$ & $1.5097$ & $2.70 \times 10^{-4}$ & $2.57 \times 10^{-1}$ & $1.67 \times 10^{-4}$ & $1.17 \times 10^{-6}$ \\
+Strong ($N=128$) & $0.211901$ & $0.2058$ & $1.5104$ & $2.40 \times 10^{-5}$ & $2.57 \times 10^{-1}$ & $1.13 \times 10^{-5}$ & $1.17 \times 10^{-6}$ \\
+Strong ($N=256$) & $0.211907$ & $0.2059$ & $1.5104$ & $1.66 \times 10^{-6}$ & $2.57 \times 10^{-1}$ & $7.39 \times 10^{-7}$ & $1.18 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:nonlinear-ekg} contrasts the strong-field ($A = 0.56$) and weak-field ($A = 0.056$) evolutions. In the strong-field regime, central proper time lags asymptotic Bondi time by $+51.0\%$ ($u_B(16) = 17.651$), so omitting the gravitational redshift factor $e^{-2\beta_\infty}$ leaves a flat $25.7\%$ energy-balance error at every resolution. Under the exact nonlinear law~\eqref{eq:bondi-mass-loss}, Bondi balance, waveform, and Strand 4--2 SBP Bianchi residuals all converge at third-to-fourth order with zero upward mass glitch at $N \ge 128$, radiating $99.9998\%$ of the initial mass through $\scri$ compared to $100\%$ energy trapping behind a reflecting Dirichlet wall.
+
+\subsection{Black Hole Ringdown}
+\label{subsec:ringdown}
+
+A second decisive test of compactified null infinity is extracting the complex quasinormal mode (QNM) spectrum of a Schwarzschild black hole directly from a time-domain evolution with zero boundary conditions at both $\scri$ and the future event horizon $\hor$. Adopting the Ansorg--Macedo minimal-gauge hyperboloidal foliation~\cite{ansorg2016,panosso2020} with radial coordinate $\sigma = 2M / r \in [0, 1]$ ($\sigma = 0$ at $\scri$, $\sigma = 1$ at $\hor$) and dimensionless time $\tau = t/(2M) - \sigma^{-1} + \ln\sigma + \ln(1-\sigma)$, the odd-parity Regge--Wheeler perturbation $\Psi(\tau, \sigma)$~\cite{regge1957} with momentum $\Pi = \partial_\tau \Psi$ obeys
+\begin{equation}
+\label{eq:rw-pde}
+w(\sigma)\,\partial_\tau \Pi
+= \partial_\sigma\bigl(p(\sigma)\,\partial_\sigma \Psi\bigr)
++ \partial_\sigma\bigl(q(\sigma)\,\Pi\bigr)
++ q(\sigma)\,\partial_\sigma \Pi
+- W_\ell(\sigma)\,\Psi,
+\end{equation}
+where the metric coefficients and $\ell = 2$ quadrupole barrier are purely polynomial:
+\begin{equation}
+\label{eq:rw-coeffs}
+w(\sigma) = 4(1 + \sigma), \quad
+p(\sigma) = \sigma^2(1 - \sigma), \quad
+q(\sigma) = 1 - 2\sigma^2, \quad
+W_\ell(\sigma) = \ell(\ell + 1) - 3\sigma.
+\end{equation}
+Because $p(\sigma)$ vanishes at both $\sigma = 0$ and $\sigma = 1$ while $q(0) = +1$ and $q(1) = -1$, both boundaries are purely outflowing characteristic horizons.
+
+\begin{theorem}[Regge--Wheeler SBP Dissipation]
+\label{thm:rw-sbp}
+Let $w, p, q, W_\ell$ be defined by~\eqref{eq:rw-coeffs} and let $(h, D)$ satisfy the discrete SBP identity~\eqref{eq:sbp-id} on $\mathrm{Fin}(n+1)$.
+\begin{enumerate}
+\item For every $\sigma > -1$ and $c \in \mathbb{R}$, the characteristic polynomial $w c^2 + 2 q c - p$ has constant discriminant $4 q^2 + 4 w p = 4$ and factors into
+\begin{equation}
+\label{eq:rw-char-factor}
+w(\sigma) c^2 + 2 q(\sigma) c - p(\sigma)
+= 4(1 + \sigma)\bigl(c - c_{\mathrm{in}}(\sigma)\bigr)\bigl(c - c_{\mathrm{out}}(\sigma)\bigr),
+\end{equation}
+with $c_{\mathrm{in}}(\sigma) = \sigma^2 / (2(1+\sigma)) \ge 0$ and $c_{\mathrm{out}}(\sigma) = -(1-\sigma)/2 \le 0$. At $\scri$ ($\sigma = 0$), $c_{\mathrm{in}}(0) = 0$ and $c_{\mathrm{out}}(0) = -1/2 < 0$, while at $\hor$ ($\sigma = 1$), $c_{\mathrm{out}}(1) = 0$ and $c_{\mathrm{in}}(1) = +1/4 > 0$.
+\item For $\ell = 2$ and $\sigma \in [0, 1]$, the potential and weight obey $W_2(\sigma) \ge 3 > 0$ and $w(\sigma) \ge 4$.
+\item Defining the discrete Regge--Wheeler energy
+\begin{equation}
+\label{eq:rw-energy-def}
+E_{\mathrm{RW}} = \frac{1}{2}\sum_{i=0}^{n} h_i \Bigl(w_i \Pi_i^2 + p_i (D\Psi)_i^2 + W_i \Psi_i^2\Bigr)
+\end{equation}
+with $p_0 = p_n = 0$, $q_0 = 1$, and $q_n = -1$, its exact semi-discrete time derivative obeys
+\begin{equation}
+\label{eq:rw-sbp-rate}
+\frac{\mathrm{d}E_{\mathrm{RW}}}{\mathrm{d}\tau} = -\bigl(\Pi_0^2 + \Pi_n^2\bigr) \le 0,
+\end{equation}
+strictly negative whenever energy radiates through $\scri$ ($\Pi_0 \neq 0$) or enters $\hor$ ($\Pi_n \neq 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding the discriminant gives
+\[
+4(1 - 2\sigma^2)^2 + 16(1+\sigma)\sigma^2(1-\sigma)
+= 4(1 - 4\sigma^2 + 4\sigma^4) + 16\sigma^2(1-\sigma^2) = 4,
+\]
+establishing the exact roots in~\eqref{eq:rw-char-factor}. Bounds in~(2) are linear on $[0, 1]$. For~(3), pairing $\Pi_i$ with~\eqref{eq:rw-pde} cancels the potential term and turns the remaining derivatives into two SBP sums~\eqref{eq:sbp-id}, leaving
+\[
+p_n (D\Psi)_n \Pi_n - p_0 (D\Psi)_0 \Pi_0 + q_n \Pi_n^2 - q_0 \Pi_0^2 = -\Pi_n^2 - \Pi_0^2.
+\]
+\end{proof}
+
+\begin{theorem}[Quasinormal Envelope and Richardson Order]
+\label{thm:qnm-richardson}
+For real $(A, \alpha, \Omega, \phi, \tau)$, the damped ringdown waveform $y(\tau) = A e^{-\alpha\tau} \cos(\Omega\tau + \phi)$ obeys $|y(\tau)| \le |A| e^{-\alpha\tau}$ with minimal-gauge frequency conversion $M\omega_{\mathrm{QNM}} = (\Omega - i\alpha)/2$. Furthermore, for any asymptotic order-$p$ grid sequence $u(h) = u_{\mathrm{exact}} + C h^p$ with $C \neq 0$, $h > 0$, and $p \ge 2$,
+\begin{equation}
+\label{eq:richardson}
+\frac{u(h) - u(h/2)}{u(h/2) - u(h/4)} = 2^p, \qquad
+\frac{|u(h/2) - u_{\mathrm{exact}}|}{|u(h) - u_{\mathrm{exact}}|} = 2^{-p} \le \frac{1}{4}, \qquad
+\frac{2^p u(h/2) - u(h)}{2^p - 1} = u_{\mathrm{exact}}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The envelope bound follows from $|\cos(\cdot)| \le 1$, and~\eqref{eq:richardson} cancels $u_{\mathrm{exact}}$ and $C h^p (2^p - 1)$ directly.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Left panel: Ansorg-Macedo characteristic speeds on sigma in [0, 1] with exact tick-aligned grid
+  \begin{scope}[xshift=0cm]
+    \foreach \x in {0, 1.4, 2.8, 4.2, 5.6} {
+      \draw[twZincRule, very thin] (\x,0) -- (\x,3.4);
+    }
+    \foreach \y in {0.367, 1.317, 2.267, 3.217} {
+      \draw[twZincRule, very thin] (0,\y) -- (5.6,\y);
+    }
+    \draw[twZincInk, line width=0.55pt] (0,2.267) -- (5.6,2.267);
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (5.88,0) node[right, twZincInk] {$\sigma$};
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (0,3.62) node[above, twZincInk] {$c(\sigma)$};
+    \node[twZincInk] at (2.8,3.78) {\scriptsize (a) Minimal-gauge outflow};
+    \foreach \x/\lbl in {0/0.0, 1.4/0.25, 2.8/0.50, 4.2/0.75, 5.6/1.0} {
+      \draw[twZincInk] (\x,0) -- (\x,-0.08) node[below, twZinc] {\scriptsize\lbl};
+    }
+    \foreach \y/\lbl in {0.367/-0.50, 1.317/-0.25, 2.267/0.00, 3.217/+0.25} {
+      \draw[twZincInk] (0,\y) -- (-0.08,\y) node[left, twZinc] {\scriptsize\lbl};
+    }
+    \draw[twEmerald, dashed, line width=0.7pt] (0,0) -- (0,3.4);
+    \draw[twPink, dashed, line width=0.7pt] (5.6,0) -- (5.6,3.4);
+    \draw[twBlue, line width=1.3pt, smooth] plot coordinates {(0,2.267) (1.4,2.362) (2.8,2.584) (4.2,2.878) (5.6,3.217)};
+    \draw[twViolet, line width=1.3pt] (0,0.367) -- (5.6,2.267);
+    \fill[twEmerald] (0,2.267) circle (2.0pt);
+    \fill[twEmerald] (0,0.367) circle (2.0pt);
+    \fill[twPink] (5.6,2.267) circle (2.0pt);
+    \fill[twPink] (5.6,3.217) circle (2.0pt);
+    \draw[twEmerald, ->, >=Stealth, line width=0.9pt] (0.55,0.54) -- (0.08,0.39);
+    \draw[twPink, ->, >=Stealth, line width=0.9pt] (5.05,3.09) -- (5.52,3.21);
+    \node[anchor=south west, twEmerald, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (0.14,0.06) {\scriptsize $\scri$: $c_{\mathrm{out}}=-\tfrac{1}{2}$, $c_{\mathrm{in}}=0$};
+    \node[anchor=north west, twPink, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (0.18,3.34) {\scriptsize $\hor$ ($\sigma=1$): $c_{\mathrm{in}}=+\tfrac{1}{4}$, $c_{\mathrm{out}}=0$};
+    \node[twBlue, anchor=north west] at (3.45,2.74) {\scriptsize $c_{\mathrm{in}}(\sigma)$};
+    \node[twViolet, anchor=north west] at (2.75,1.25) {\scriptsize $c_{\mathrm{out}}(\sigma)$};
+  \end{scope}
+
+  % Right panel: Log10 error convergence vs N = 64, 128, 256
+  \begin{scope}[xshift=7.45cm]
+    \draw[twZincRule, very thin] (0,0) grid[xstep=2.7, ystep=0.68] (5.4,3.4);
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (5.65,0) node[right, twZincInk] {$N$};
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (0,3.62) node[above, twZincInk] {$\log_{10}\mathrm{err}$};
+    \node[twZincInk] at (2.7,3.78) {\scriptsize (b) $3$-grid SBP convergence};
+    \foreach \x/\lbl in {0/64, 2.7/128, 5.4/256} {
+      \draw[twZincInk] (\x,0) -- (\x,-0.08) node[below, twZinc] {\scriptsize\lbl};
+    }
+    \foreach \y/\lbl in {0/-7, 0.68/-6, 1.36/-5, 2.04/-4, 2.72/-3, 3.40/-2} {
+      \draw[twZincInk] (0,\y) -- (-0.08,\y) node[left, twZinc] {\scriptsize\lbl};
+    }
+    \draw[twBlue, line width=1.25pt] (0,2.334) -- (2.7,1.618) -- (5.4,0.830);
+    \foreach \p in {(0,2.334),(2.7,1.618),(5.4,0.830)} {\fill[twBlue] \p circle (2.0pt);}
+    \draw[twEmerald, line width=1.25pt] (0,2.191) -- (2.7,1.397) -- (5.4,0.591);
+    \foreach \p in {(0,2.191),(2.7,1.397),(5.4,0.591)} {\fill[twEmerald] \p circle (2.0pt);}
+    \draw[twViolet, line width=1.25pt] (0,3.282) -- (2.7,2.298) -- (5.4,1.282);
+    \foreach \p in {(0,3.282),(2.7,2.298),(5.4,1.282)} {\fill[twViolet] \p circle (2.0pt);}
+    \draw[twViolet, line width=1.1pt] (0.18,0.88) -- (0.62,0.88) node[right, twZincInk] {\scriptsize RW SBP bal.};
+    \draw[twBlue, line width=1.1pt] (0.18,0.56) -- (0.62,0.56) node[right, twZincInk] {\scriptsize Bondi bal. ($p=3.49$)};
+    \draw[twEmerald, line width=1.1pt] (0.18,0.24) -- (0.62,0.24) node[right, twZincInk] {\scriptsize Bianchi ($p=3.88$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Hyperboloidal characteristic structure and high-order SBP convergence. Panel~(a) plots the exact Ansorg--Macedo characteristic speeds on $\sigma = 2M/r \in [0, 1]$ with grid lines aligned to the labeled ticks, showing zero incoming characteristics at both $\scri$ ($\sigma=0$) and $\hor$ ($\sigma=1$). Panel~(b) tracks base-$10$ logarithmic convergence of the Regge--Wheeler SBP energy balance, nonlinear Bondi mass-loss balance, and Strand 4--2 SBP Bianchi residual across $N \in \{64, 128, 256\}$.}
+\label{fig:scri-characteristics}
+\end{figure}
+
+We evolve~\eqref{eq:rw-pde} with Strand 4--2 SBP operators across $N \in \{64, 128, 256\}$ up to $\tau_{\mathrm{end}} = 40$ and extract the fundamental $\ell = 2, n = 0$ frequency strictly blindly via a deterministic two-mode Prony recurrence solved with Durand--Kerner complex roots followed by variable-projection Levenberg--Marquardt refinement, supplying zero knowledge of Leaver's analytic value~\cite{leaver1985}:
+\begin{equation}
+\label{eq:leaver-ref}
+M\omega_{\mathrm{Leaver}} = 0.37367168 - 0.08896232\,i.
+\end{equation}
+
+\begin{table}[tb]
+\centering
+\caption{Schwarzschild hyperboloidal Regge--Wheeler $\ell = 2$ ringdown across $N \in \{64, 128, 256\}$ (waveform order $3.862$, QNM Cauchy order $+1.229$, late-time domain residual $7.57 \times 10^{-8}$).}
+\label{tab:rw-ringdown}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Grid $N$ & SBP Bal. Err. & Instant SBP Err. & Extracted $M\omega_{\mathrm{QNM}}$ & Complex Rel. Err. & Fit $R^2$ \\
+\midrule
+$64$  & $6.69 \times 10^{-3}$ & $2.78 \times 10^{-16}$ & $0.373646 - 0.088940\,i$ & $8.89 \times 10^{-5}$ & $0.9999999992$ \\
+$128$ & $2.39 \times 10^{-4}$ & $5.55 \times 10^{-17}$ & $0.373649 - 0.088945\,i$ & $7.36 \times 10^{-5}$ & $0.9999999989$ \\
+$256$ & $7.67 \times 10^{-6}$ & $2.78 \times 10^{-17}$ & $0.373649 - 0.088948\,i$ & $7.08 \times 10^{-5}$ & $0.9999999988$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:rw-ringdown} and Figure~\ref{fig:scri-characteristics} summarize the Schwarzschild ringdown audit. At $N = 256$, $39.8\%$ of the initial perturbation energy radiates through $\scri$ and $60.2\%$ crosses $\hor$, leaving a late-time domain residual of $7.57 \times 10^{-8}$ (versus $100\%$ reflection for a Dirichlet wall). The semi-discrete SBP identity~\eqref{eq:rw-sbp-rate} holds instantaneously to $2.78 \times 10^{-17}$, and blind two-mode extraction matches Leaver's value~\eqref{eq:leaver-ref} within $7.08 \times 10^{-5}$ complex relative error. Beyond pure gravitational geometry and radiation transport, a complete discrete framework must also support chiral fermions on non-conformally curved $D_4$ backgrounds and non-Abelian gauge fields.

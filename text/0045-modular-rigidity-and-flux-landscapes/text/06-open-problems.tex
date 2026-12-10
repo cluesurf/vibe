@@ -23,12 +23,10 @@ For every $Q_{256} \in (0, (1/24)^{256}]$ and $\pi \in (3.14, 3.15)$, let $\math
 Construct two explicit admissible models sharing the exact same invariant tuple $\mathcal{I}$: $m_A = (\mathcal{I}, 0, 0, \mathrm{false})$ and $m_B = (\mathcal{I}, 1, 1, \mathrm{true})$. Both satisfy $0, 1 < 10^{122}$ and $-1 \le 0, 1 \le 1$, so $m_A, m_B \in \mathcal{M}$. If any function $f$ satisfied $f(\mathcal{I}_m) = \nu_{\mathrm{CC}}(m)$ for all $m \in \mathcal{M}$, evaluating on $m_A$ and $m_B$ would force $0 = f(\mathcal{I}) = 1$, a contradiction. Identical evaluations rule out $g$ (forcing $0 = 1$ in $\mathbb{Q}$) and $h$ (forcing $\mathrm{false} = \mathrm{true}$). Theorem~\ref{thm:bp-quotiented} yields $N_{\mathrm{distinct}}(128, Q_{256}, 1) > 10^{153} > 1$, and $(6, 6) \ne (4, 8)$ holds directly. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Theorem~\ref{thm:countermodel-independence} formalizes a sharp epistemic boundary: the geometric invariants proved in this paper severely constrain admissible flavor textures, flux regimes, and warped shells, yet they cannot by themselves collapse the three remaining selection choices to unique values.
+Theorem~\ref{thm:countermodel-independence} establishes a sharp epistemic boundary: the geometric invariants proved here constrain flavor textures, flux regimes, and warped shells without uniquely fixing the three remaining inputs.
 
 \subsection{Open Questions}
 \label{subsec:open-questions}
-
-Four concrete mathematical and physical boundaries remain open beyond Sections~\ref{sec:fixed-points}--\ref{sec:warp-sensitivity}~\cite{pollard2026repo}.
 
 \paragraph{Dynamical vacuum selection.}
 Theorems~\ref{thm:bp-quotiented} and~\ref{thm:uplift-and-barrier} certify $2^J$-quotiented spacing below $10^{-122}$ and $\mathrm{SL}(2, \mathbb{Z})$-invariant de Sitter uplift, yet neither derives a dynamical measure selecting one vacuum near $2.85 \times 10^{-123}\,M_{\mathrm{Pl}}^4$, nor does the mixed-radix warped witness circumvent Denef--Douglas NP-hardness on unwarped uniform lattices~\cite{denef2006}.

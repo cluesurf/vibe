@@ -22,7 +22,7 @@ In warped extra-dimensional phenomenology~\cite{randall1999,csaki2007}, the firs
 
 \begin{theorem}[Pell Diophantine Intersection and Anchor Shift]
 \label{thm:pell-anchor}
-Let $\lambda_R = 3 + 2\sqrt{2}$, $M_{\mathrm{Pl,red}} = 2.4353232 \times 10^{18}\,\mathrm{GeV}$, and let $M_{\mathrm{Pl}} \in (1.2208899, 1.2208901) \times 10^{19}\,\mathrm{GeV}$ denote the unreduced Planck scale $\sqrt{8\pi}\,M_{\mathrm{Pl,red}}$.
+Let $\lambda_R = 3 + 2\sqrt{2}$, set $M_{\mathrm{Pl,red}} = 2.4353232 \times 10^{18}\,\mathrm{GeV}$, and let $M_{\mathrm{Pl}} = \sqrt{8\pi}\,M_{\mathrm{Pl,red}}$ lie in $(1.2208899, 1.2208901) \times 10^{19}\,\mathrm{GeV}$.
 \begin{enumerate}
 \item For every $n \in \mathbb{N}$, the Pell recurrence~\eqref{eq:pell-rec} obeys the exact algebraic expansion and unit norm
 \begin{equation}
@@ -58,7 +58,7 @@ Induction on $n$ with $(\sqrt{2})^2 = 2$ proves~\eqref{eq:pell-norm}, and exact 
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.82, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.79, transform shape]
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.05) {Pell horosphere warp ladder $\Lambda_{\mathrm{IR}}(k) = M_{\mathrm{UV}} / (3 + 2\sqrt{2})^k$ across $k = 16,\dots,22$};
   \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.38) rectangle (14.95, 3.78);
 
@@ -80,7 +80,7 @@ Induction on $n$ with $(\sqrt{2})^2 = 2$ proves~\eqref{eq:pell-norm}, and exact 
   \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (12.35, 0.45);
   \node[font=\scriptsize, text=twZinc, anchor=west] at (12.42, 0.45) {Shell $k$};
   \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (1.05, 3.65);
-  \node[font=\scriptsize, text=twZinc, anchor=west] at (1.12, 3.58) {$\log_{10}(\Lambda_{\mathrm{IR}}/\mathrm{GeV})$};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (1.12, 3.58) {$\Lambda_{\mathrm{IR}}\;[\mathrm{GeV}]$};
 
   % Horizontal grid
   \foreach \v/\lbl in {2/10^2, 3/10^3, 4/10^4, 5/10^5, 6/10^6} {
@@ -148,7 +148,7 @@ $k$ & $\Lambda_{\mathrm{IR}}^{(M_{\mathrm{Pl,red}})}\;[\mathrm{GeV}]$ & $m_{\mat
 \midrule
 $16$ & $1.373 \times 10^6$ & $3.364 \times 10^6$ & $6.06 \times 10^{-7}$ & $8.98 \times 10^6$ & $6.884 \times 10^6$ & Naturalness disfavored \\
 $17$ & $2.356 \times 10^5$ & $5.772 \times 10^5$ & $2.06 \times 10^{-5}$ & $2.64 \times 10^5$ & $1.181 \times 10^6$ & Naturalness disfavored \\
-$18$ & $40{,}423.3$ & $99{,}037.1$ & $6.99 \times 10^{-4}$ & $7{,}782.7$ & $2.026 \times 10^5$ & Naturalness disfavored \\
+$18$ & $40{,}423.3$ & $99{,}037.1$ & $6.99 \times 10^{-4}$ & $7{,}782.7$ & $2.027 \times 10^5$ & Naturalness disfavored \\
 $19$ & $6{,}935.54$ & $16{,}992.1$ & $0.0238$ & $229.1$ & $34{,}769.7$ & Unique viable ($M_{\mathrm{Pl,red}}$) \\
 $20$ & $1{,}189.95$ & $2{,}915.4$ & $0.807$ & $6.74$ & $5{,}965.53$ & Excluded ($M_{\mathrm{Pl,red}}$) / viable ($M_{\mathrm{Pl}}$) \\
 $21$ & $204.16$ & $500.2$ & $27.42$ & $0.199$ & $1{,}023.5$ & Hard excluded \\
@@ -160,7 +160,18 @@ $22$ & $35.03$ & $85.8$ & $931.3$ & $0.0058$ & $175.6$ & Hard excluded \\
 \subsection{Coupled Stabilization}
 \label{subsec:coupled-stabilization}
 
-To test whether a dynamical bulk mechanism can lock onto the discrete shell $k = 19$ without continuous parameter tuning, we couple a Goldberger--Wise bulk scalar~\cite{goldberger1999} of quantized squared mass $m_\phi^2 = M_{\mathrm{bulk}} / 24$ ($\epsilon = \sqrt{4 + m_\phi^2} - 2$) and integer brane-flux ratio $v_0 = N_{\mathrm{UV}} / N_{\mathrm{IR}}$ to a Chern--Simons bulk-flux field $\chi$ and the warped five-dimensional $\mathrm{AdS}_5$ Casimir potential $V_{\mathrm{Cas}}(r) = C_{\mathrm{Cas}} / (1 - e^{-\eta_0 r})^4$ with $C_{\mathrm{Cas}} = -3\zeta(5)/(64\pi^2)$. Setting $\rho(r) = e^{-\epsilon\eta_0 r}$ and $c_1(r) = (4 + 2\epsilon) / (1 - e^{-2(2+\epsilon)\eta_0 r})$, the effective two-field potential is $V_{\mathrm{eff}}(r, \chi) = e^{-4\eta_0 r}\,U(r, \chi)$ with unwarped core
+To test whether bulk dynamics can lock onto $k = 19$ without continuous tuning, we couple a Goldberger--Wise scalar~\cite{goldberger1999} to a Chern--Simons flux field $\chi$ and the warped $\mathrm{AdS}_5$ Casimir potential. Defining
+\begin{gather}
+\label{eq:gw-defs}
+m_\phi^2 = \frac{M_{\mathrm{bulk}}}{24}, \quad
+\epsilon = \sqrt{4 + m_\phi^2} - 2, \quad
+v_0 = \frac{N_{\mathrm{UV}}}{N_{\mathrm{IR}}}, \quad
+\rho(r) = e^{-\epsilon\eta_0 r}, \nonumber\\
+c_1(r) = \frac{4 + 2\epsilon}{1 - e^{-2(2+\epsilon)\eta_0 r}}, \quad
+C_{\mathrm{Cas}} = -\frac{3\zeta(5)}{64\pi^2}, \quad
+V_{\mathrm{Cas}}(r) = \frac{C_{\mathrm{Cas}}}{(1 - e^{-\eta_0 r})^4},
+\end{gather}
+the effective potential is $V_{\mathrm{eff}}(r, \chi) = e^{-4\eta_0 r}\,U(r, \chi)$ with unwarped potential
 \begin{equation}
 \label{eq:coupled-gw}
 U(r, \chi) \;=\; \frac{1}{2}\!\left(c_1(r)\,(\chi - v_0\rho(r))^2 - \epsilon\chi^2\right) + \frac{1}{2}\gamma_{\mathrm{CS}}(\chi - v_{\mathrm{IR}})^2 + V_{\mathrm{Cas}}(r).
@@ -175,7 +186,7 @@ Assume $A = c_1 - \epsilon + \gamma_{\mathrm{CS}} > 0$ in~\eqref{eq:coupled-gw},
 \label{eq:chi-elim}
 U(r, \chi) \;=\; U(r, \chi_*) + \frac{1}{2} A\,(\chi - \chi_*)^2 \;\ge\; U(r, \chi_*).
 \end{equation}
-\item Any symmetric $2 \times 2$ Hessian $H$ with $H_{rr} > 0$ and $\det H > 0$ is strictly positive definite, and any invertible lower-triangular canonical kinetic congruence $M^2 = J^{-\top} H J^{-1}$ preserves $\det M^2 = (J_{00} J_{11})^2 \det H > 0$ and $\Tr M^2 > 0$.
+\item Any symmetric $2 \times 2$ Hessian $H$ with $H_{rr} > 0$ and $\det H > 0$ is strictly positive definite, and any invertible lower-triangular canonical kinetic transformation $L = J^{-1}$ with diagonal entries $L_{00}, L_{11} \ne 0$ yields $M^2 = L^\top H L$ with $\det M^2 = (L_{00} L_{11})^2 \det H > 0$ and $\Tr M^2 > 0$.
 \item At the locked shell $k = 19$, the first Kaluza--Klein gluon ($m_{g,\mathrm{KK}} = 2.45\,\Lambda_{\mathrm{IR}}$), first Kaluza--Klein graviton ($m_{G,\mathrm{KK}} = j_1 \Lambda_{\mathrm{IR}}$), and oblique parameter $S_{\mathrm{tree}} = 6\pi v_{\mathrm{EW}}^2 / \Lambda_{\mathrm{IR}}^2$ satisfy
 \begin{equation}
 \label{eq:k19-collider}
@@ -196,7 +207,28 @@ b_3^{(6)} - b_3^{\mathrm{elem}} - \frac{1}{2}\!\left(-\frac{4}{3}\right) \;=\; 7
 \end{theorem}
 
 \begin{proof}
-Expanding the right-hand side of~\eqref{eq:chi-elim} reproduces~\eqref{eq:coupled-gw} identically. For any invertible lower-triangular matrix $J^{-1}$, direct determinant expansion yields $\det(J^{-\top} H J^{-1}) = (J_{00} J_{11})^2 (H_{rr} H_{\chi\chi} - H_{r\chi}^2) > 0$, while strict positive-definiteness of $H$ implies $(M^2)_{00} > 0$ and $H_{\chi\chi} > 0 \implies (M^2)_{11} > 0$, so $\Tr M^2 > 0$. Substituting the certified brackets for $\Lambda_{\mathrm{IR}}$, $j_1$, and $\pi$ with $v_{\mathrm{EW}} = 246.22\,\mathrm{GeV}$ establishes~\eqref{eq:k19-collider}, and rational arithmetic verifies~\eqref{eq:trace-anomaly}. Formalized in Lean~4~\cite{pollard2026repo}.
+Expanding the right-hand side of~\eqref{eq:chi-elim} reproduces~\eqref{eq:coupled-gw} identically. For invertible lower-triangular $L = J^{-1}$, determinant expansion gives $\det(L^\top H L) = (L_{00} L_{11})^2 (H_{rr} H_{\chi\chi} - H_{r\chi}^2) > 0$, while positive-definiteness of $H$ implies $(M^2)_{00} = (L e_0)^\top H (L e_0) > 0$ and $(M^2)_{11} = (L e_1)^\top H (L e_1) > 0$, so $\Tr M^2 > 0$. Substituting the certified brackets for $\Lambda_{\mathrm{IR}}$, $j_1$, and $\pi$ with $v_{\mathrm{EW}} = 246.22\,\mathrm{GeV}$ proves~\eqref{eq:k19-collider}, and rational arithmetic verifies~\eqref{eq:trace-anomaly}. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Scanning all $1{,}728$ integer triples $(N_{\mathrm{UV}}, N_{\mathrm{IR}}, M_{\mathrm{bulk}}) \in \{1,\dots,12\}^3$ ($1{,}128$ distinct coprime ratios) at $\gamma_{\mathrm{CS}} = 4$ yields $13$ distinct coprime triples locking directly onto $k_* = 19$ ($5$ of $540$ in the uncoupled Goldberger--Wise scan). The canonical coprime benchmark $(9, 4, 2)$ ($\epsilon = 0.02073$) stabilizes cleanly at $r_* = 19.0154$, $\chi_* = 1.0647$ (nearest integer shell $k_* = 19$, relative gradient $1.33 \times 10^{-15}$, Hessian $\det = 0.579$). At $k = 19$, it predicts a light radion ($m_{\mathrm{rad}} = 395.1\,\mathrm{GeV}$, or $384.5\,\mathrm{GeV}$ at $r_*$), a heavy bulk scalar ($m_\chi = 21.46\,\mathrm{TeV}$), Kaluza--Klein resonances at $m_{g,\mathrm{KK}} = 16.99\,\mathrm{TeV}$ and $m_{G,\mathrm{KK}} = 26.57\,\mathrm{TeV}$ inside FCC-hh reach, and oblique shifts $S_{\mathrm{tree}} = 0.0238$ and custodial $T = 9.03 \times 10^{-5}$. Because the trace-anomaly identity~\eqref{eq:trace-anomaly} removes $b_3^{\mathrm{elem}} = 23/3$ for bulk gluons, gluon-fusion radion production drops by an order of magnitude relative to IR-brane gluons ($9.17\,\mathrm{fb}$ versus $105.7\,\mathrm{fb}$ at HL-LHC, and $211.8\,\mathrm{fb}$ versus $2441.8\,\mathrm{fb}$ at FCC-hh), keeping the radion directly testable without violating LHC bounds. Still, $(9, 4, 2)$ and $m_\phi^2 = M_{\mathrm{bulk}}/24$ remain model inputs rather than bare $\{3,4,3,4\}$ theorems.
+Table~\ref{tab:coupled-k19} summarizes the integer scan over $(N_{\mathrm{UV}}, N_{\mathrm{IR}}, M_{\mathrm{bulk}}) \in \{1,\dots,12\}^3$ at $\gamma_{\mathrm{CS}} = 4$ and its canonical $(9, 4, 2)$ benchmark at $k = 19$~\cite{pollard2026repo}. Because~\eqref{eq:trace-anomaly} cancels $b_3^{\mathrm{elem}} = 23/3$ for bulk gluons, gluon-fusion radion production drops $11.5\times$ relative to IR-brane gluons, keeping the $395\,\mathrm{GeV}$ radion testable at HL-LHC while placing both Kaluza--Klein resonances inside FCC-hh reach. Even so, $(9, 4, 2)$ and $m_\phi^2 = M_{\mathrm{bulk}}/24$ remain model inputs rather than bare $\{3,4,3,4\}$ theorems.
+
+\begin{table}[tb]
+\centering
+\caption{Coupled Goldberger--Wise, Chern--Simons, and $\mathrm{AdS}_5$ Casimir scan ($\gamma_{\mathrm{CS}} = 4$) and canonical $(9, 4, 2)$ benchmark phenomenology at $k = 19$~\cite{csaki2007,pollard2026repo}.}
+\label{tab:coupled-k19}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Sector & Metric & Verified Value & Structural Role \\
+\midrule
+Scan & Locked to $k_* = 19$ & $13 / 1{,}128$ coprime ($1{,}728$ raw) & Uncoupled GW control: $5 / 540$ \\
+Minimum & Benchmark $(9, 4, 2)$ & $r_* = 19.0154,\; \chi_* = 1.0647$ & $\epsilon = 0.0207$, $\det H = 0.579$, $\|\nabla V\|_{\mathrm{rel}} = 1.3{\times}10^{-15}$ \\
+Scalars & $m_{\mathrm{rad}},\,m_\chi$ ($k = 19$) & $395.1$ ($384.5$ at $r_*$)\,$\mathrm{GeV}$, $21.46\,\mathrm{TeV}$ & Light radion plus heavy bulk scalar \\
+KK modes & $m_{g,\mathrm{KK}},\,m_{G,\mathrm{KK}}$ & $16.99\,\mathrm{TeV},\; 26.57\,\mathrm{TeV}$ & $5\sigma$ gluon and $95\%$ CL graviton (FCC-hh) \\
+EWPT & $S_{\mathrm{tree}},\,T_{\mathrm{cust}}$ ($T_{\mathrm{nc}}$) & $0.0238,\; 9.03 \times 10^{-5}$ ($0.0862$) & Compatible with precision bounds \\
+$gg \to \phi$ & Bulk vs.\ IR (HL/FCC) & $9.17/211.8$ vs.\ $105.7/2441.8\,\mathrm{fb}$ & $11.5\times$ bulk-gluon suppression via~\eqref{eq:trace-anomaly} \\
+\bottomrule
+\end{tabular}
+\end{table}

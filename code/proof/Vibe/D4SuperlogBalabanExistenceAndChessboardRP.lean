@@ -727,6 +727,50 @@ private theorem wick_term_at_exp_neg (c : ℝ) (a : ℤ) (k : ℕ) {t : ℝ} :
         = c * (Real.exp (-(8 : ℝ) * t) * Real.exp (-(a : ℝ) * t)) * (t ^ 2 * t ^ k) := by ring
     _ = c * Real.exp (-((a + 8 : ℤ) : ℝ) * t) * t ^ (k + 2) := by rw [hexp_mul, hpow]
 
+/-- Exact finite dominant-term extraction without `classical` filter: among elements of `s`
+    satisfying `P`, extract `νs ∈ s` minimizing `a ν` and, on ties, maximizing `k ν`. -/
+-- [helper]
+private theorem exists_dominant_finset {ι : Type} [DecidableEq ι]
+    (s : Finset ι) (P : ι → Prop) (a : ι → ℤ) (k : ι → ℕ)
+    (hex : ∃ x ∈ s, P x) :
+    ∃ x ∈ s, P x ∧ ∀ y ∈ s, P y → a x ≤ a y ∧ (a y = a x → k y ≤ k x) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    rcases hex with ⟨x, hx, _⟩
+    exact absurd hx (Finset.notMem_empty x)
+  | insert u t hu ih =>
+    by_cases ht : ∃ x ∈ t, P x
+    · obtain ⟨x, hxt, hPx, hmin⟩ := ih ht
+      by_cases hPu : P u
+      · by_cases hbetter : a u < a x ∨ (a u = a x ∧ k x ≤ k u)
+        · refine ⟨u, Finset.mem_insert_self u t, hPu, ?_⟩
+          intro y hy hPy
+          rcases Finset.mem_insert.mp hy with rfl | hyt
+          · exact ⟨le_rfl, fun _ => le_rfl⟩
+          · obtain ⟨hax, hkx⟩ := hmin y hyt hPy
+            rcases hbetter with hlt | ⟨heq, hk⟩
+            · exact ⟨by omega, fun he => by omega⟩
+            · exact ⟨by omega, fun he => le_trans (hkx (by omega)) hk⟩
+        · refine ⟨x, Finset.mem_insert_of_mem hxt, hPx, ?_⟩
+          intro y hy hPy
+          rcases Finset.mem_insert.mp hy with rfl | hyt
+          · exact ⟨by omega, fun he => by omega⟩
+          · exact hmin y hyt hPy
+      · refine ⟨x, Finset.mem_insert_of_mem hxt, hPx, ?_⟩
+        intro y hy hPy
+        rcases Finset.mem_insert.mp hy with rfl | hyt
+        · exact absurd hPy hPu
+        · exact hmin y hyt hPy
+    · rcases hex with ⟨x, hx, hPx⟩
+      rcases Finset.mem_insert.mp hx with hxu | hxt
+      · subst hxu
+        refine ⟨x, Finset.mem_insert_self x t, hPx, ?_⟩
+        intro y hy hPy
+        rcases Finset.mem_insert.mp hy with rfl | hyt
+        · exact ⟨le_rfl, fun _ => le_rfl⟩
+        · exact absurd ⟨y, hyt, hPy⟩ ht
+      · exact absurd ⟨x, hxt, hPx⟩ ht
+
 /-- Exact analytic trace-anomaly non-freeness obstruction for arbitrary finite Wick profiles. -/
 -- [helper]
 private theorem trace_anomaly_excludes_all_finite_wick_profiles
@@ -740,21 +784,11 @@ private theorem trace_anomaly_excludes_all_finite_wick_profiles
   -- Split into Case 1 (all nonzero terms have a ν >= -7) vs Case 2 (some nonzero term has a ν <= -8)
   by_cases hdom : ∃ ν : Fin m, coeff ν ≠ 0 ∧ a ν ≤ -8
   · -- Case 2: Extract unique dominant index ν_* minimizing a ν, then maximizing k ν
-    classical
-    let S : Finset (Fin m) := Finset.univ.filter (fun ν => coeff ν ≠ 0 ∧ a ν ≤ -8)
-    have hSne : S.Nonempty := by
-      rcases hdom with ⟨ν0, h0⟩
-      exact ⟨ν0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩⟩
-    obtain ⟨νa, hνa_mem, hνa_min⟩ := S.exists_min_image a hSne
-    let aStar : ℤ := a νa
-    let Smin : Finset (Fin m) := S.filter (fun ν => a ν = aStar)
-    have hSmin_ne : Smin.Nonempty :=
-      ⟨νa, Finset.mem_filter.mpr ⟨hνa_mem, rfl⟩⟩
-    obtain ⟨νs, hνs_mem, hνs_max⟩ := Smin.exists_max_image k hSmin_ne
-    have hνs_S : νs ∈ S := (Finset.mem_filter.mp hνs_mem).1
-    have haStar_eq : a νs = aStar := (Finset.mem_filter.mp hνs_mem).2
-    have hcStar_ne : coeff νs ≠ 0 := (Finset.mem_filter.mp hνs_S).2.1
-    have haStar_le : aStar ≤ -8 := haStar_eq ▸ (Finset.mem_filter.mp hνs_S).2.2
+    obtain ⟨νs, _, ⟨hcStar_ne, haStar_le⟩, hνs_opt⟩ :=
+      exists_dominant_finset Finset.univ (fun ν => coeff ν ≠ 0 ∧ a ν ≤ -8) a k
+        (let ⟨ν0, h0⟩ := hdom; ⟨ν0, Finset.mem_univ _, h0⟩)
+    let aStar : ℤ := a νs
+    have haStar_eq : a νs = aStar := rfl
     have hcStar_pos : 0 < |coeff νs| := abs_pos.mpr hcStar_ne
     -- Apply hlim with ε = 1 to get δ > 0
     obtain ⟨δ, hδ_pos, hδ⟩ := hlim 1 (by norm_num)
@@ -816,14 +850,12 @@ private theorem trace_anomaly_excludes_all_finite_wick_profiles
         -- Compare a ν against aStar
         have ha_ge : aStar ≤ a ν := by
           by_cases hle8 : a ν ≤ -8
-          · exact hνa_min ν (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc0, hle8⟩)
+          · exact (hνs_opt ν (Finset.mem_univ _) ⟨hc0, hle8⟩).1
           · omega
         by_cases ha_eq : a ν = aStar
         · -- Same power a ν = aStar, so k ν < k νs strictly by injectivity and maximality!
-          have hν_Smin : ν ∈ Smin := by
-            refine Finset.mem_filter.mpr ⟨?_, ha_eq⟩
-            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc0, ha_eq ▸ haStar_le⟩
-          have hk_le : k ν ≤ k νs := hνs_max ν hν_Smin
+          have hk_le : k ν ≤ k νs :=
+            (hνs_opt ν (Finset.mem_univ _) ⟨hc0, ha_eq ▸ haStar_le⟩).2 ha_eq
           have hk_ne : k ν ≠ k νs := by
             intro hkeq
             apply hne

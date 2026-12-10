@@ -3014,6 +3014,12 @@ fn serialize_json(mode: &str, wall_ms: f64, p1: &Pillar1Output, p2: &Pillar2Outp
 fn main() {
     let args: Vec<String> = env::args().collect();
     let smoke = args.iter().any(|a| a == "--smoke");
+    let mut custom_out: Option<PathBuf> = None;
+    for i in 1..args.len() {
+        if args[i] == "--out" && i + 1 < args.len() {
+            custom_out = Some(PathBuf::from(&args[i + 1]));
+        }
+    }
     let mode = if smoke { "smoke" } else { "full" };
 
     let t0 = Instant::now();
@@ -3029,7 +3035,7 @@ fn main() {
         "results-full.json"
     };
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let out_path = manifest_dir.join(out_name);
+    let out_path = custom_out.unwrap_or_else(|| manifest_dir.join(out_name));
     fs::write(&out_path, &json).expect("failed to write JSON results");
 
     let max_scf_res = p1

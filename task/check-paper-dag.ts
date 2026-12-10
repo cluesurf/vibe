@@ -5,7 +5,7 @@
 // Standalone (Node built-ins only), strictly deterministic, zero working-directory dependence
 // (resolves repository root via import.meta.url), fast (< 2 s), fail-closed on structural errors.
 //
-// Parses LaTeX manuscripts (`text/0018-*` through `text/0042-*`) in exact `\input{...}`
+// Parses LaTeX manuscripts (`text/0018-*` through `text/0047-*`, excluding overview monograph `0043`) in exact `\input{...}`
 // document order and audits:
 //   (a) Strict acyclicity of the theorem, lemma, proposition, corollary, definition, and equation
 //       reference graph (0 circular reference cycles via Tarjan SCC).
@@ -159,6 +159,26 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
   {
     id: '0042',
     dir: 'text/0042-multilayer-e8-transformer-quantization-and-phi729-security',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0044',
+    dir: 'text/0044-balaban-ghost-and-yang-mills',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0045',
+    dir: 'text/0045-modular-rigidity-and-flux-landscapes',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0046',
+    dir: 'text/0046-eprl-thimbles-scri-plus-and-overlap',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0047',
+    dir: 'text/0047-single-shot-qldpc-quotients-and-dmrg',
     mainTex: 'paper.tex',
   },
 ]

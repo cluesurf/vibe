@@ -290,6 +290,21 @@ fn parse_cli() -> CliConfig {
                 mode = RunMode::Full;
                 i += 1;
             }
+            "--mode" => {
+                if i + 1 >= args.len() {
+                    eprintln!("--mode requires smoke or full");
+                    process::exit(2);
+                }
+                match args[i + 1].as_str() {
+                    "smoke" => mode = RunMode::Smoke,
+                    "full" => mode = RunMode::Full,
+                    other => {
+                        eprintln!("Unknown --mode: {other}");
+                        process::exit(2);
+                    }
+                }
+                i += 2;
+            }
             other => {
                 if let Some(p) = other.strip_prefix("--out=") {
                     out_path = Some(PathBuf::from(p));

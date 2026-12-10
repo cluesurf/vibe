@@ -3295,7 +3295,7 @@ fn main() {
     let mut output_path: Option<String> = None;
     let mut i = 1usize;
     while i < args.len() {
-        if args[i] == "--output" && i + 1 < args.len() {
+        if (args[i] == "--output" || args[i] == "--out") && i + 1 < args.len() {
             output_path = Some(args[i + 1].clone());
             i += 2;
         } else {

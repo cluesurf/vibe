@@ -79,7 +79,7 @@ Live $q$-series audits of the weight-$1$ through weight-$8$ $2T$ modular multipl
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.80, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
   % Panel (a): SL(2,Z) Fundamental Domain
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.30) {(a) $\mathrm{SL}(2, \mathbb{Z})$ domain and stabilized vacua};
@@ -252,7 +252,7 @@ For arbitrary blocks $A_u, A_d \in \mathbb{C}^{2 \times 2}$, $c \in \mathbb{C}^2
 Expanding the $3 \times 3$ determinant along the bottom row gives $\det(\mathrm{ubt}_3(A_u, c, g_{u3})) = (\det A_u)\,g_{u3}$. When $M_u = g_u B$ and $M_d = g_d B$, $H_u = |g_u|^2 B^\dagger B$ and $H_d = |g_d|^2 B^\dagger B$ are scalar multiples of the same matrix and commute. Direct $2 \times 2$ multiplication yields $A_{\mathrm{anti}}(y_1)^\dagger A_{\mathrm{anti}}(y_1) = |y_1|^2 I_2$. When $c_u = c_d = 0$, $H_u$ and $H_d$ are block diagonal with scalar $(2, 2)$ entries $|g_{u3}|^2$ and $|g_{d3}|^2$, so the entire third row of $H_u H_d - H_d H_u$ vanishes identically and its determinant is zero. The integer degree-of-freedom identities $1+1+1=3$ and $8 - (2+5) = 8 - (3+4) = 8 - (4+3) = 1$ hold by arithmetic. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Theorem~\ref{thm:yukawa-rigidity} explains why the empirical PDG threshold sits strictly above the algebraic floor of $3$. Live ablations at frozen $\tau_{\mathrm{dS}}$ confirm that restricting to $A_{\mathrm{anti}}$ alone locks $m_d/m_s = 1$ and that removing the off-diagonal column $c$ forces $|V_{cb}| = |V_{ub}| = J_{\mathrm{CP}} = 0$. Across all $13$ overconstrained pairs $(k_u, k_d) \in \{2,4,6,8\}^2$ scanned under an identical unbiased multi-start Nelder--Mead protocol (Table~\ref{tab:weight-grid} and Figure~\ref{fig:domain-and-grid}(b)), every assignment with $n_u + n_d \le 6$ fails with $\chi^2 \ge 17.95$. At $n_u + n_d = 7$ ($\mathrm{dof} = 1$), precisely two $\mathrm{SL}(2, \mathbb{Z})$-covariant assignments pass $\chi^2 < 2$: $(4, 8)$ ($\chi^2 = 0.0248$) and $(6, 6)$ ($\chi^2 = 0.0362$, the unique winner at $\max(k_u, k_d) \le 6$ with $20\times$ smaller maximum coupling magnitude $438.3$ versus $9097.9$). By contrast, the third $\mathrm{dof} = 1$ assignment $(8, 4)$ (using the covariant weight-$8$ singlet $Y_{1'}^{(8)}$ rather than an illegal $1''$ contraction) fails $J_{\mathrm{CP}}$ ($\chi^2 = 1200.20$, $J_{\mathrm{CP}} = 2.05 \times 10^{-8}$), demonstrating that passing $\mathrm{dof} = 1$ is not automatic at seven parameters.
+Theorem~\ref{thm:yukawa-rigidity} explains why the empirical PDG threshold sits above the algebraic floor of $3$. Live ablations at frozen $\tau_{\mathrm{dS}}$ confirm that $A_{\mathrm{anti}}$ alone locks $m_d/m_s = 1$ and $c = 0$ forces $|V_{cb}| = |V_{ub}| = J_{\mathrm{CP}} = 0$. Across all $13$ overconstrained pairs $(k_u, k_d) \in \{2,4,6,8\}^2$ under an unbiased multi-start Nelder--Mead scan (Table~\ref{tab:weight-grid}, Figure~\ref{fig:domain-and-grid}(b)), every pair with $n_u + n_d \le 6$ fails ($\chi^2 \ge 17.95$). At $n_u + n_d = 7$ ($\mathrm{dof} = 1$), two $\mathrm{SL}(2, \mathbb{Z})$-covariant pairs pass $\chi^2 < 2$: $(4, 8)$ ($\chi^2 = 0.0248$, $\max|g| = 9097.9$) and $(6, 6)$ ($\chi^2 = 0.0362$, unique at $\max(k_u, k_d) \le 6$ with $20\times$ smaller $\max|g| = 438.3$). The third $\mathrm{dof} = 1$ covariant pair $(8, 4)$ (via $Y_{1'}^{(8)}$) fails $J_{\mathrm{CP}}$ ($\chi^2 = 1200.20$, $J_{\mathrm{CP}} = 2.05 \times 10^{-8}$), showing that seven parameters do not automatically pass.
 
 \begin{table}[tb]
 \centering
@@ -305,7 +305,7 @@ Table~\ref{tab:joint-flavor} reports the bounded-coupling joint $(6, 6)$ benchma
 
 \begin{table}[tb]
 \centering
-\caption{Bounded-coupling joint lepton ($A_4$ seesaw, $\chi^2_{\mathrm{lepton},8} = 3.670$) and quark ($2T$ weight $(6, 6)$, $\max|g| = 34.9$, $\chi^2_{\mathrm{quark}} = 0.904$) benchmark at frozen $\tau_{\mathrm{dS}} = 0.492359 + 0.875094i$ ($\chi^2_{16} = 4.575$, $\mathrm{dof}_{\mathrm{measured}} = 3$, versus unconstrained $\chi^2_{\mathrm{quark}} = 0.0362$ at $\max|g| = 438.3$ in Table~\ref{tab:weight-grid})~\cite{pdg2024,nufit2024,pollard2026repo}.}
+\caption{Bounded-coupling joint benchmark at $\tau_{\mathrm{dS}} = 0.492359 + 0.875094i$: $A_4$ seesaw ($\chi^2_{\mathrm{lepton},8} = 3.670$) plus $2T$ $(6, 6)$ quarks ($\max|g| = 34.9$, $\chi^2_{\mathrm{quark}} = 0.904$, total $\chi^2_{16} = 4.575$, $\mathrm{dof}_{\mathrm{measured}} = 3$, vs.\ unconstrained $\chi^2_{\mathrm{quark}} = 0.0362$ at $\max|g| = 438.3$ in Table~\ref{tab:weight-grid})~\cite{pdg2024,nufit2024,pollard2026repo}.}
 \label{tab:joint-flavor}
 \scriptsize
 \renewcommand{\arraystretch}{1.02}

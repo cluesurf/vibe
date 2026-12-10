@@ -1,7 +1,7 @@
 {
   "title": "Vibe Theory (@cluesurf/vibe): Deterministic Ternary QCA, Lean 4.35.0 Formal Proof Suite, and Pure-Rust Physics Verification Archive",
   "upload_type": "software",
-  "version": "2.20.0",
+  "version": "2.21.0",
   "license": "MIT",
   "access_right": "open",
   "creators": [
@@ -142,6 +142,26 @@
     },
     {
       "identifier": "https://zenodo.org/records/24954646",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://zenodo.org/records/25052034",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://zenodo.org/records/25050367",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://zenodo.org/records/25051152",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://zenodo.org/records/25051178",
       "relation": "isSupplementTo",
       "resource_type": "publication-preprint"
     }

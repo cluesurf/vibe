@@ -1,0 +1,107 @@
+\section{Introduction}
+\label{sec:intro}
+
+Four-dimensional quantum Yang--Mills theory sits at the center of nonperturbative mathematical physics~\cite{jaffe2006,wilson1974}. The Millennium problem separates naturally into two distinct mathematical assertions for any compact simple non-Abelian gauge group $G$: establishing the existence of a nontrivial, relativistic continuum quantum field theory obeying the Osterwalder--Schrader and Wightman axioms~\cite{osterwalder1973,osterwalder1975}, and proving that its physical Hamiltonian possesses a strictly positive spectral mass gap $\Delta > 0$ responsible for short-range nuclear binding.
+
+Recent machine-checked work on the hypercubic lattice $\mathbb{Z}^4$ has transformed the first half of this program~\cite{ymgroup2026,douglas2026shepherding,armstrong2026}. Building on multi-scale renormalization-group methods~\cite{balaban1984,balaban1985,balaban1985b,balaban1989,gawedzki1985,magnen1993,dimock2013}, that Lean~4 formalization and its independent validation establish subsequential continuum Wightman existence for every compact simple non-Abelian matrix group $G$, one-loop asymptotic freedom along a constructed lattice-spacing sequence, and the exact short-distance stress-tensor trace anomaly
+\begin{equation}
+\label{eq:intro-trace-anomaly}
+\lim_{r \downarrow 0} r^8 \log^2(1/r)\, S_{\Theta,\Theta}\!\left(-\frac{r e_0}{2},\, \frac{r e_0}{2}\right) \;=\; \frac{3 \dim_{\mathbb{R}} \mathfrak{g}}{\pi^4},
+\end{equation}
+which rigorously rules out all finite Wick-type free-field models. At the same time, the validation assessments confirm that the second half of the problem remains completely open: the continuum phases extracted by compactness carry only polynomial low-energy bounds, leaving both the positive mass gap $\Delta > 0$ and infinite-volume uniqueness unresolved~\cite{douglas2026shepherding}.
+
+Working on the four-dimensional root lattice $D_4$ rather than $\mathbb{Z}^4$ sharpens both halves of the problem~\cite{celmaster1982}. Define the checkerboard lattice
+\begin{equation}
+\label{eq:d4-def}
+D_4 \;=\; \left\{\, x \in \mathbb{Z}^4 : x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2} \,\right\},
+\end{equation}
+whose $24$ nearest-neighbor vectors are the root system $\pm e_\mu \pm e_\nu$ ($0 \le \mu < \nu \le 3$), organized into $12$ positive link directions $r_0, \dots, r_{11}$ of squared length $2$. Unlike $\mathbb{Z}^4$, which breaks $O(4)$ rotational invariance already at $O(a^2)$ and requires continuum Ward identities and free-Maxwell comparison to restore rotational symmetry, the $D_4$ root system carries the full Weyl symmetry group $W(F_4)$ of order $1{,}152$ and forms a spherical $5$-design:
+\begin{align}
+\label{eq:d4-isotropy}
+\sum_{k=0}^{11} r_{k,\mu}\, r_{k,\nu} &\;=\; 6\,\delta_{\mu\nu}, \\
+\label{eq:d4-isotropy-4}
+\sum_{k=0}^{11} r_{k,\mu}\, r_{k,\nu}\, r_{k,\rho}\, r_{k,\sigma} &\;=\; 2\!\left(\delta_{\mu\nu}\delta_{\rho\sigma} + \delta_{\mu\rho}\delta_{\nu\sigma} + \delta_{\mu\sigma}\delta_{\nu\rho}\right).
+\end{align}
+Every quadratic and quartic lattice dispersion tensor is therefore automatically $O(4)$-isotropic at $O(a^2)$, while reflections across coordinate hyperplanes $x_\mu = \mathrm{const}$ map $D_4$ onto itself and preserve exact Osterwalder--Seiler site-hyperplane reflection positivity~\cite{osterwalder1978,frohlich1978}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
+  % Outer frame
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.55, 4.35);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05, 4.02) {Bidirectional Coupling Regimes on the Four-Dimensional Root Lattice $D_4$};
+
+  \fill[twEmerald!12] (0.55, 0.72) rectangle (5.15, 3.45);
+  \fill[twPink!9]     (5.15, 0.72) rectangle (9.85, 3.45);
+  \fill[twBlue!10]    (9.85, 0.72) rectangle (15.95, 3.45);
+
+  \draw[twEmerald, dashed, line width=0.95pt] (5.15, 0.72) -- (5.15, 3.45);
+  \draw[twBlue, dashed, line width=0.95pt]    (9.85, 0.72) -- (9.85, 3.45);
+
+  % Axis arrow with beta cleanly right of arrowhead
+  \draw[twZincInk, ->, line width=0.9pt] (0.55, 0.72) -- (16.12, 0.72);
+  \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (16.16, 0.72) {$\beta$};
+
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (2.85, 3.14) {Strong Coupling $[0, \beta_c]$\\Mass Gap $\Delta > 0$};
+  \node[font=\scriptsize\bfseries, text=twPink, align=center]    at (7.50, 3.14) {Crossover Wall $(\beta_c, \bar{\beta})$\\Open for Mass Gap $\Delta > 0$};
+  \node[font=\scriptsize\bfseries, text=twBlue, align=center]    at (12.90, 3.14) {Weak Coupling $[\bar{\beta}, \infty)$\\UV Blocking \& Existence};
+
+  \fill[twEmerald] (1.55, 1.92) circle (2.3pt);
+  \draw[twEmerald, line width=0.65pt] (1.55, 0.72) -- (1.55, 1.92);
+  \node[font=\scriptsize, text=twZincInk, align=center, fill=white, inner sep=1.2pt] at (1.75, 2.38) {2-conn FP\\$0.059$ / $0.092$};
+
+  \fill[twEmerald] (4.85, 1.48) circle (2.3pt);
+  \draw[twEmerald, line width=0.65pt] (4.85, 0.72) -- (4.85, 1.48);
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center, fill=white, inner sep=1.2pt] at (3.68, 1.48) {Dobrushin CW\\$0.346$ / $0.635$};
+
+  % Widened crossover note box with generous text clearance
+  \draw[twPink!60, fill=white, rounded corners=2pt, line width=0.6pt] (5.35, 1.16) rectangle (9.65, 2.54);
+  \node[font=\scriptsize, text=twZincInk, align=center] at (7.50, 1.85) {UV existence decouples via\\unit-scale $\bar{\beta}$, chessboard RP.\\Exponential clustering across\\$(\beta_c, \bar{\beta})$ remains open.};
+
+  \fill[twViolet] (10.70, 1.38) circle (2.3pt);
+  \draw[twViolet, line width=0.65pt] (10.70, 0.72) -- (10.70, 1.38);
+  \node[font=\scriptsize, text=twViolet, align=center, fill=white, inner sep=1pt] at (11.00, 1.84) {1-step Herm\\$1{,}626$ / $2{,}595$};
+
+  \fill[twBlue] (12.90, 1.82) circle (2.3pt);
+  \draw[twBlue, line width=0.65pt] (12.90, 0.72) -- (12.90, 1.82);
+  \node[font=\scriptsize, text=twBlue, align=center, fill=white, inner sep=1pt] at (12.90, 2.34) {1-step NH\\$6{,}850$ / $10{,}809$};
+
+  \fill[twZincInk] (15.05, 1.36) circle (2.3pt);
+  \draw[twZincInk, line width=0.65pt] (15.05, 0.72) -- (15.05, 1.36);
+  \node[font=\scriptsize, text=twZincInk, align=center, fill=white, inner sep=1pt] at (14.90, 1.84) {2-step RG\\$26{,}989$ / $47{,}422$};
+
+  \node[font=\scriptsize, text=twZinc] at (0.55, 0.42) {$0$};
+  \node[font=\scriptsize, text=twEmerald] at (5.15, 0.42) {$\beta_c$};
+  \node[font=\scriptsize, text=twBlue] at (9.85, 0.42) {$\bar{\beta}$};
+  \node[font=\scriptsize, text=twZinc] at (15.60, 0.42) {$\infty$};
+
+  \node[font=\scriptsize, text=twZinc] at (8.15, -0.24) {Pairs denote $\mathrm{SU}(2)$ / $\mathrm{SU}(3)$ thresholds. Super-logarithmic $P(\beta)$ drives $a_N \to a_0 = 1$.};
+\end{tikzpicture}
+\caption{Bidirectional coupling structure of four-dimensional $D_4$ lattice Yang--Mills theory for $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$. Unconditional strong-coupling mass gaps hold on $[0, \beta_c]$, explicit $16$-to-$1$ Balaban blocking contracts close on the weak-coupling side, and super-logarithmic UV-to-unit-scale decoupling separates continuum existence at fixed $\bar{\beta}$ from the open crossover wall $(\beta_c, \bar{\beta})$ governing the continuum mass gap.}
+\label{fig:bidirectional-map}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Principal notation for four-dimensional $D_4$ lattice gauge theory, coarse blocking, and strong-coupling bounds.}
+\label{tab:notation}
+\scriptsize
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$D_4$, $2D_4$, $W(F_4)$ & Even-sum integer lattice in $\mathbb{R}^4$, scale-$2$ sublattice ($16$ cosets), and its order-$1{,}152$ Weyl group \\
+$\beta$, $g^2 = 2N/\beta$ & Inverse Wilson lattice coupling and bare squared gauge coupling for $G = \mathrm{SU}(N)$ ($N \in \{2,3\}$) \\
+$\delta_{\mathrm{bg}}$, $\delta_{\mathrm{fluct}}$ & Uniform Killing-norm small-field bounds on background and fluctuation link fields \\
+$M_{\mathrm{FP}}$, $\delta_{\mathrm{Gribov}}^{\mathrm{NH}}$ & Non-Hermitian fluctuation-dependent Faddeev--Popov operator and certified Gribov horizon ($0.1108$) \\
+$Q_{\mathrm{block}}$, $C_{\mathrm{nl}}$, $C_{\mathrm{Jac}}$ & Nonlinear $16$-to-$1$ polar block-averaging map, quadratic remainder constant, and Jacobian shift bound \\
+$P(\beta)$, $t(\beta)$, $L_m$ & Super-logarithmic multiplier $\exp((\log\log\beta)^2)$, threshold $\beta^{-1/2}P(\beta)$, and odd block ratio $2m+3$ \\
+$k_\beta(V, U)$, $\|Z\|_T$ & $W(F_4)$-covariant Haar-normalized random-tag block kernel and $c$-th chessboard reflection-positivity root \\
+$\beta_c$, $\bar{\beta}$ & Certified strong-coupling mass-gap threshold and fixed weak unit-scale coupling for UV decoupling \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This paper develops a bidirectional framework on $D_4$ for $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$, pairing compiled Lean~4 proofs (zero gaps or custom axioms) with outward-rounded interval arithmetic and live finite-torus verifiers~\cite{pollard2026repo,alefeld2000,rump2006} (Figure~\ref{fig:bidirectional-map} and Table~\ref{tab:notation}). Section~\ref{sec:ghost} certifies $16$-to-$1$ blocking $D_4 \to 2D_4$, Hermitian and non-Hermitian Faddeev--Popov horizons, and the nonlinear polar block Jacobian. Section~\ref{sec:iterated} closes a non-circular two-step contract $a \to 2a \to 4a$ with strict asymptotic freedom and zero $\ln\beta$ double-spending, exposing the fixed-radius horizon wall. Section~\ref{sec:existence} transfers the super-logarithmic existence architecture onto $D_4$ via $P(\beta)^2$ dominance, odd ratios $L_m = 2m + 3$, a normalized $W(F_4)$-covariant random-tag kernel, exact $D_4$ tree-gauge counting leaving $b_1(T^4) = 4$ wraps with zero $\log\beta$ per site, and the trace-anomaly obstruction. Section~\ref{sec:strong} develops strong-coupling Dobrushin~\cite{dobrushin1968,dobrushin1985} and $2$-connected Fern\'andez--Procacci bounds~\cite{kotecky1986,fernandez2007} alongside mixed Symanzik actions, and Section~\ref{sec:open} isolates the open crossover wall via constructive countermodels.

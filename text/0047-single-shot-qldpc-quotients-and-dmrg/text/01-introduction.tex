@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:intro}
+
+Discrete physical models built on non-amenable hyperbolic tilings face four tightly coupled combinatorial barriers. First, storing quantum information without repeated syndrome extraction requires four-dimensional homological product codes whose check matrices remain both expanding on mixed cochains and globally surjective under realistic circuit noise~\cite{bombin2015singleshot,campbell2019theory,dinur2023product}. Second, testing bulk thermodynamics or gauge dynamics numerically requires finite non-abelian quotients of the infinite tiling that preserve exact metric balls up to radius four without introducing short spurious loops~\cite{ratcliffe2000hyperbolic,davis2008coxeter}. Third, statistical mechanics on loopy non-amenable graphs splits the unique-Gibbs, spin-glass, and free-boundary long-range-order transitions across three distinct temperature regimes~\cite{lyons2000phase,benjamini2001percolation,grimmett2006rcm}. Fourth, certifying quantum many-body dynamics and local frame isotropy beyond the exact-diagonalization memory wall demands matrix-free tensor compression, constructive eigenvalue brackets, and purely unitary bulk-recoil mechanisms~\cite{white1992dmrg,schollwock2011dmrg,weinstein1934modified,kato1949upper}.
+
+On the four-dimensional paracompact hyperbolic honeycomb $\{3,4,3,4\}$, tiled by regular 24-cells meeting four per triangular ridge with flat Euclidean cubic horospheres $\{4,3,4\}$ at its ideal vertices, these four barriers interact directly. Each 24-cell has $24$ octahedral facets whose Lorentzian unit normals correspond to the $24$ roots of the $D_4$ lattice, so its Coxeter reflection group $W(\{3,4,3,4\})$ is a right-angled group with $96$ commuting ridge pairs and $180$ non-commuting pairs. That single incidence geometry governs the growth of metric balls, the short-cycle census controlling high-temperature series and cluster approximations, the $18$-port outgoing branching factor of a hyperbolic recoil channel, and the $A_4 = 2T/\{\pm 1\}$ tetrahedral symmetry acting on local frames.
+
+\begin{table}[tb]
+\centering
+\caption{Geometric, coding, thermodynamic, and spectral invariants appearing across Sections~\ref{sec:codes}--\ref{sec:open}~\cite{davis2008coxeter,grimmett2006rcm,pollard2026repo}.}
+\label{tab:symbols}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Definition or Exact Value & Role in Analysis \\
+\midrule
+$\{3,4,3,4\}$ & 4D hyperbolic honeycomb of 24-cells & Base 24-regular right-angled Coxeter geometry \\
+$X^{17, q}$ & 18-regular Ramanujan expander ($\lambda_2 \le 2\sqrt{17}$) & Base graph for $[18, 10, 9]_{27}$ 4D product tower \\
+$C_2$ & $(B_2 \otimes B_0^*) \oplus (B_1 \otimes B_1^*) \oplus (B_0 \otimes B_2^*)$ & Mixed 2-cochain space with $(B^*)_k = (B_{2-k})^*$ \\
+$O^+(5, \mathbb{F}_p)$ & Lorentzian congruence quotient ($\eta = \mathrm{diag}(1^4, -1)$) & Finite quotient preserving $B_3$ ($p=11$) and $B_4$ ($p=23$) \\
+$Q_3$ & 3-cube Kikuchi CVM weights $(12, -48, 60, -23)$ & Exact $4$- and $6$-cycle variational free-energy cluster \\
+$U_4$, $h_E$ & Spectral cap $U_4 < 11.4457$, $h_E \ge 24 - U_4 > 12.5543$ & Edge Cheeger bound driving FK-free critical ceilings \\
+$3^{24}$ & $282{,}429{,}536{,}481$ ($2.26\;\mathrm{TB}$ double-precision) & 24-qutrit Hilbert dimension compressed via $\chi=32$ MPS \\
+$A_4$ & Order-12 left unit-quaternion frame group & Annihilates $\mathrm{Sym}^2_0(\mathbb{R}^4)$ under $|\Phi_{\mathrm{sym}}\rangle$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Examining these mechanisms separately obscures where real obstructions sit. Single-shot analyses often assume check surjectivity or evaluate only box-supported error slices while omitting circuit-level hook faults. Small abelian or metabelian quotients collapse $6$- and $8$-cycles, while Bethe-tree approximations erase the $96$ four-cycles through each vertex ($24$ squares per site), hiding opposite-sign Potts loop shifts and seven-fold spin-glass frustration enhancement. Finally, Lindblad models achieve local isotropy only by violating microscopic unitarity, whereas isolated finite unitary cavities inevitably recur.
+
+This work resolves all four sectors in one constructive framework. Every algebraic identity, mixed-cochain splitting lemma, product-expansion bound, finite-field reflection homomorphism, radius-three injectivity certificate, Schur-complement additivity theorem, cluster-variation Möbius identity, five-rung critical-temperature ordering, Kato--Temple spectral bracket, and unitary dark-state theorem is proved in Lean~4 without \code{sorry}, custom axioms, or \code{native\_decide}. Larger finite-tower rank audits, exhaustive $162{,}049$-vertex radius-four quotient checks, order-twelve integer star embeddings, and the twenty-four-qutrit tensor and unitary recoil engines in Section~\ref{sec:tensor} use zero pseudorandom generators, while decoding trials, Monte Carlo sweeps, and $\pm J$ disorder realizations in Sections~\ref{sec:codes}--\ref{sec:thermo} use a fixed-seed deterministic SplitMix64 generator matched bit-for-bit across independent Rust and TypeScript verifiers~\cite{pollard2026repo}. Where an asymptotic or infinite-volume question remains open, we state that boundary alongside the constructive theorem.
+
+Section~\ref{sec:codes} develops mixed-cochain single-shot four-dimensional qutrit codes, GRS twisting, and ten-round phenomenological and circuit-level decoding. Section~\ref{sec:quotients} derives the Steinberg growth series of $\{3,4,3,4\}$ and certifies $O^+(5, \mathbb{F}_p)$ quotients through radius four. Section~\ref{sec:thermo} combines order-twelve star series, $Q_3$ cluster variation, spectral-Cheeger brackets, and cavity BP across the three-regime phase diagram. Section~\ref{sec:tensor} scales matrix-free tensor dynamics to $3^{24}$ states with constructive spectral brackets and unitary $A_4$ anisotropy locking, and Section~\ref{sec:open} collects open problems.

@@ -1,0 +1,201 @@
+\section{Tensor Dynamics}
+\label{sec:tensor}
+
+Quantum many-body dynamics on ternary substrates hits two obstructions: a dense $N$-qutrit state vector requires $8 \cdot 3^N$ bytes in 64-bit double precision ($2.26\;\mathrm{TB}$ at $N = 24$), and recovering local four-dimensional isotropy without non-unitary Lindblad dissipation encounters Poincaré recurrence on any isolated finite cluster. Matrix-free MPO/TTN optimization with constructive Weinstein and Kato--Temple brackets scales to $3^{24}$ states, while unitary recoil into an $18$-port hyperbolic bulk suppresses local frame anisotropy by four orders of magnitude inside the causal window.
+
+\subsection{Matrix-Free Scaling}
+
+An $N$-site qutrit matrix product state (MPS) or tree tensor network with internal bond dimensions $b_{L, i}, b_{R, i} \le \chi$ compresses an exponentially large Hilbert space into polynomial memory whenever bipartite entanglement obeys an area law~\cite{white1992dmrg,schollwock2011dmrg}.
+
+\begin{theorem}[Exponential memory scaling]
+\label{thm:mps-scaling}
+For $N \in \{8, 10, 12, 16, 20, 24\}$, the ternary Hilbert-space dimension equals $3^8 = 6{,}561$, $3^{10} = 59{,}049$, $3^{12} = 531{,}441$, $3^{16} = 43{,}046{,}721$, $3^{20} = 3{,}486{,}784{,}401$, and $3^{24} = 282{,}429{,}536{,}481$, requiring $8 \cdot 3^{24} = 2{,}259{,}436{,}291{,}848 > 2 \times 10^{12}$ bytes in 64-bit double precision. Every MPS with bond dimensions $b_{L, i}, b_{R, i} \le \chi$ satisfies
+\begin{equation}
+  \sum_{i=1}^{N} 3\,b_{L, i}\,b_{R, i} \le 3 N \chi^2.
+\end{equation}
+At $N = 24$ and $\chi = 32$, the ceiling $3 \cdot 24 \cdot 32^2 = 73{,}728$ compresses $3^{24}$ by more than $3.8 \times 10^6\times$, and $3 n \cdot 32^2 < 3^n$ holds for every $n \ge 10$. Conversely, for every $N \ge 170$, dense state storage satisfies $8 \cdot 3^N > 10^{80}$ bytes.
+\end{theorem}
+
+\begin{proof}
+Bounding each site tensor by $3 b_{L,i} b_{R,i} \le 3\chi^2$ and summing over $N$ sites gives $3N\chi^2$. Induction from $n = 10$ ($30{,}720 < 59{,}049$) using $(k+1) \le 3k$ proves $3n \cdot 32^2 < 3^n$ for all $n \ge 10$, while $(10^{10})^8 < (3^{21})^8$ implies $10^{80} < 3^{168} < 8 \cdot 3^N$ for all $N \ge 170$.
+\end{proof}
+
+We implement a strictly deterministic, zero-PRNG two-site DMRG solver with an exact bond-dimension-$6$ MPO for a frustrated next-nearest-neighbor chiral qutrit clock chain ($h_{\mathrm{trans}} = 1.0$, $J_1 = 0.65$, $J_2 = 0.12$, $g_{\mathrm{chiral}} = 0.15$) and evaluate the exact energy variance $\sigma_H^2 = \langle (H - E)^2 \rangle$ via shifted MPO-squared contractions with zero dense allocation above $N = 10$. At $N = 24$ and $\chi = 32$, tapered boundary bonds use $55{,}974$ parameters in $4.709\;\mathrm{MB}$ peak working memory ($5.05 \times 10^6\times$ parameter compression and $4.80 \times 10^5\times$ RAM compression relative to $2.259\;\mathrm{TB}$ dense storage).
+
+\subsection{Spectral Brackets}
+
+Variational energy minimization alone yields only an upper bound $\lambda_0 \le E = \langle \psi | H | \psi \rangle$. Turning a matrix-free DMRG state into a certified eigenvalue bracket requires the exact energy variance $\sigma_H^2 = \langle H^2 \rangle - E^2$ via the classical inequalities of Weinstein~\cite{weinstein1934modified} and Temple--Kato~\cite{temple1928theory,kato1949upper}.
+
+\needspace{7\baselineskip}
+\begin{theorem}[Constructive spectral brackets]
+\label{thm:kato-temple}
+Let $w_i \ge 0$ ($\sum_{i=1}^n w_i = 1$) be spectral weights on eigenvalues $e_1, \dots, e_n$ with lowest eigenvalue $e_0 = e_{i_0}$, mean $E = \sum_i w_i e_i$, and energy variance
+\begin{equation}
+  \sigma_H^2 = \sum_{i=1}^{n} w_i (e_i - E)^2 = \sum_{i=1}^{n} w_i e_i^2 - E^2 \ge 0.
+\end{equation}
+Then:
+\begin{enumerate}
+\item $e_0 \le E$ (Rayleigh--Ritz) and there exists $i$ with $|e_i - E| \le \sigma_H$ (unconditional Weinstein nearest-eigenvalue existence).
+\item If $e_i \ge e_1$ for all $i \ne i_0$ and $E - e_0 \le e_1 - E$, then $E - \sigma_H \le e_0 \le E$.
+\item If $e_i \ge e_1$ for all $i \ne i_0$ and $E < e_1$, then the quadratic-variance Kato--Temple bracket holds,
+\begin{equation}
+  E - \frac{\sigma_H^2}{e_1 - E} \le e_0 \le E,
+\end{equation}
+strictly improving Weinstein whenever $0 < \sigma_H < e_1 - E$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $\sum_i w_i(e_i - E)^2$ yields $\sum_i w_i e_i^2 - E^2 \ge 0$, and minimizing $(e_i - E)^2$ over $i$ proves Weinstein existence. Since $(e_i - e_0)(e_i - e_1) \ge 0$ for every $i$, taking expectations yields $0 \le \sigma_H^2 + (E - e_0)(E - e_1)$, which rearranges directly to Kato--Temple when $E < e_1$ and implies $(E - e_0)^2 \le \sigma_H^2$ when $E - e_0 \le e_1 - E$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Matrix-free MPO-DMRG convergence ($\chi = 32$) and $\chi = 1$ product-state controls across $N = 8\text{--}24$ qutrits ($3^{24} = 282.4 \times 10^9$ states)~\cite{pollard2026repo}. Above $N = 10$, dense allocation is identically zero, Weinstein nearest-eigenvalue radii remain unconditional, and Kato--Temple widths are conditional on no missed level below $E_1^{\mathrm{DMRG}} - \sigma_{H,1}$.}
+\label{tab:dmrg}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$N$ & $\dim \mathcal{H} = 3^N$ & MPS Params & Peak RAM & $E_0^{\mathrm{DMRG}}$ ($\chi=32$) & $\sigma_H$ (Weinstein) & KT Width & $S_{\mathrm{mid}}$ & Cert. Class \\
+\midrule
+$8$ & $6{,}561$ & $6{,}822$ & $2.36\;\mathrm{MB}$ & $-17.355115040$ & $2.49 \times 10^{-6}$ & $5.82 \times 10^{-12}$ & $0.2704$ & ED-certified \\
+$10$ & $59{,}049$ & $12{,}966$ & $2.99\;\mathrm{MB}$ & $-21.758863367$ & $1.18 \times 10^{-5}$ & $1.33 \times 10^{-10}$ & $0.2759$ & ED-certified \\
+$12$ & $531{,}441$ & $19{,}110$ & $3.23\;\mathrm{MB}$ & $-26.162665805$ & $2.34 \times 10^{-5}$ & $5.47 \times 10^{-10}$ & $0.2785$ & Cond. KT \\
+$16$ & $43{,}046{,}721$ & $31{,}398$ & $3.73\;\mathrm{MB}$ & $-34.970298851$ & $4.89 \times 10^{-5}$ & $2.57 \times 10^{-9}$ & $0.2803$ & Cond. KT \\
+$20$ & $3.49 \times 10^9$ & $43{,}686$ & $4.22\;\mathrm{MB}$ & $-43.777936717$ & $8.13 \times 10^{-5}$ & $7.42 \times 10^{-9}$ & $0.2808$ & Cond. KT \\
+$24$ & $2.82 \times 10^{11}$ & $55{,}974$ & $4.71\;\mathrm{MB}$ & $-52.585574904$ & $1.04 \times 10^{-4}$ & $1.24 \times 10^{-8}$ & $0.2809$ & Cond. KT \\
+\midrule
+$24$ ($\chi=1$) & $2.82 \times 10^{11}$ & $72$ & $4.75\;\mathrm{kB}$ & $-47.999995357$ & $4.59 \times 10^{0}$ & $4.59 \times 10^{0}$ & $0.0000$ & Product ctrl \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:dmrg} reports the scaling ladder from $N = 8$ to $N = 24$. At $N = 8$ and $N = 10$, exact diagonalization confirms $E_0^{\mathrm{DMRG}}$ ($\le 9.20 \times 10^{-12}$ error) and dense-versus-MPO-squared variance parity ($\le 1.19 \times 10^{-12}$), certifying Kato--Temple unconditionally. Above $N = 10$, dense allocation is identically zero: central entanglement entropy $S_{\mathrm{mid}}$ saturates at $0.2809$ (confirming area-law scaling against the $\chi = 1$ control at $\sigma_H = 4.59$), the unconditional Weinstein radius reaches $1.04 \times 10^{-4}$ at $N = 24$, and orthogonalized excited-state DMRG locates $E_1^{\mathrm{DMRG}} = -51.709360$ (overlap $4.03 \times 10^{-9}$, $\sigma_{H,1} = 9.64 \times 10^{-3}$), giving a conditional Kato--Temple width of $1.24 \times 10^{-8}$. Keeping ED-certified ($N \le 10$) and conditional ($N \ge 12$) bounds explicitly separated prevents mistaking variational excited-state convergence for an unconditional lower bound on $\lambda_1$.
+
+\subsection{Unitary Locking}
+
+Local rotational isotropy on the $24$-cell vertex figure is governed by the alternating group $A_4 = 2T / \{\pm 1\}$, which acts orthogonally on $\mathbb{R}^4$ by left multiplication of $12$ unit quaternions $L_g \in O(4)$ ($g \in \mathrm{Fin}\,12$). A single fixed orientation $f_0$ in this $12$-state local frame register carries a nonzero traceless symmetric Lorentz-anisotropy quadrupole $Q_0 \in \mathrm{Sym}^2_0(\mathbb{R}^4)$ with $\Tr(Q_0^2) = 3/2$ ($\|Q_0\|_F \approx 1.2247$). To erase local anisotropy without non-unitary dissipation, we couple the frame register $\mathbb{C}^{12}$ unitarily to an $m$-state hyperbolic bulk recoil channel $\mathbb{C}^m$ via the Hermitian block operator
+\begin{equation}
+  H_{\mathrm{int}}(u, v) = \left(\sum_{k=1}^{m} g_{\mathrm{rec}} \phi_k v_k,\;\; \bigl(g_{\mathrm{rec}} \langle \phi_k, u \rangle_{\mathbb{C}^{12}}\bigr)_{k=1}^{m}\right),
+\end{equation}
+whose anisotropic frame modes $\phi_k \in \mathbb{C}^{12}$ are orthogonal to the uniform $A_4$-symmetric state $|\Phi_{\mathrm{sym}}\rangle = \frac{1}{\sqrt{12}} \sum_f |f\rangle$.
+
+\begin{theorem}[Unitary dark-state locking]
+\label{thm:unitary-a4}
+Let $L_g \in O(4)$ ($g \in \mathrm{Fin}\,12$) be the left unit-quaternion matrices of $A_4$ and $Q_g = L_g Q L_g^T$. Then:
+\begin{enumerate}
+\item Every $L_g$ is orthogonal ($L_g L_g^T = I_4$), and for every traceless symmetric $Q \in \mathrm{Sym}^2_0(\mathbb{R}^4)$,
+\begin{equation}
+  \frac{1}{12} \sum_{g \in A_4} Q_g = 0.
+\end{equation}
+\item The block recoil operator $H_{\mathrm{int}}$ is Hermitian on $\mathbb{C}^{12} \times \mathbb{C}^m$, annihilates the dark state $(|\Phi_{\mathrm{sym}}\rangle, 0)$ whenever $\langle \phi_k, \Phi_{\mathrm{sym}} \rangle = 0$ for all $k$, and decouples recoiled bulk probability $p_{\mathrm{bulk}}$ identically from local anisotropy:
+\begin{equation}
+  \sum_{f \in A_4} \left(|\chi_f|^2 + \frac{p_{\mathrm{bulk}}}{12}\right) Q_f = \sum_{f \in A_4} |\chi_f|^2\,Q_f.
+\end{equation}
+\item Every unitary operator $U$ ($U^\dagger U = I$) preserves norm $\|U\psi\|^2 = \|\psi\|^2$ and obeys exact all-time reversal $(U^\dagger)^t U^t \psi = \psi$. If $U^\dagger H U = H$ (isolated frame register), then $(U^\dagger)^t H U^t = H$ for all $t$, and under any frame-diagonal unitary phase evolution starting from $f_0$, $\Tr(Q(t)^2) = 3/2$ holds for all $t \in \mathbb{N}$.
+\item An $18$-port hyperbolic recoil tree of depth $D \ge 1$ strictly dominates a $1$-port chain in state capacity ($D + 1 < 18^D$) and spectral passband half-width ($2 t_{\mathrm{hop}} < 2 t_{\mathrm{hop}}\sqrt{18}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Averaging any traceless symmetric $Q$ over the Klein four-subgroup $\{I, i, j, k\} \subset A_4$ cancels every off-diagonal entry and forces all diagonal entries to $\frac{1}{4}\Tr(Q) = 0$. Decomposing $A_4$ into three cosets yields (1), and linearity gives the decoupling identity in (2). Hermiticity of $H_{\mathrm{int}}$ follows by exchanging finite sums over $f$ and $k$, and $H_{\mathrm{int}}(|\Phi_{\mathrm{sym}}\rangle, 0) = (0, 0)$ follows directly from $\langle \phi_k, \Phi_{\mathrm{sym}} \rangle = 0$. Induction on $t$ proves $(U^\dagger)^t U^t = I$ and conservation of $H$ and $\Tr(Q(t)^2)$ in (3), while induction on $D \ge 1$ gives $D + 1 < 18^D$.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  % Left panel: 7.7cm x 4.65cm
+  \begin{scope}[xshift=0cm]
+    \draw[twZincRule, thick] (0,0) rectangle (7.7,4.65);
+    \node[anchor=north west, twZincInk, font=\scriptsize\bfseries] at (0.18,4.51) {(a) Hilbert dimension $3^N$ vs. $\chi=32$ MPS};
+    \draw[twZinc, ->] (1.34,0.85) -- (7.42,0.85);
+    \draw[twZinc, ->] (1.34,0.85) -- (1.34,3.96);
+    \foreach \dec/\lbl in {3/$10^3$, 6/$10^6$, 9/$10^9$, 12/$10^{12}$} {
+      \pgfmathsetmacro{\yy}{0.85 + (\dec - 3)*0.330}
+      \draw[twZincRule, dashed] (1.34,\yy) -- (7.28,\yy);
+      \node[anchor=east, twZinc] at (1.24,\yy) {\lbl};
+    }
+    \foreach \n in {8, 12, 16, 20, 24} {
+      \pgfmathsetmacro{\xx}{1.58 + (\n - 8)*0.348}
+      \draw[twZinc] (\xx,0.85) -- (\xx,0.75);
+      \node[anchor=north, twZinc] at (\xx,0.72) {\n};
+    }
+    \node[rotate=90, twZincInk] at (0.28,2.38) {Count (log scale)};
+    \node[twZincInk] at (4.38,0.18) {Chain length $N$ (qutrits)};
+    \draw[twPink, very thick]
+      (1.58,1.120) -- (2.28,1.434) -- (2.97,1.749) -- (4.36,2.379) -- (5.76,3.009) -- (7.15,3.639);
+    \foreach \x/\y in {1.58/1.120, 2.28/1.434, 2.97/1.749, 4.36/2.379, 5.76/3.009, 7.15/3.639} {
+      \fill[twPink] (\x,\y) circle (2.1pt);
+    }
+    \draw[twEmerald, very thick]
+      (1.58,1.125) -- (2.28,1.217) -- (2.97,1.273) -- (4.36,1.344) -- (5.76,1.391) -- (7.15,1.427);
+    \foreach \x/\y in {1.58/1.125, 2.28/1.217, 2.97/1.273, 4.36/1.344, 5.76/1.391, 7.15/1.427} {
+      \fill[twEmerald] (\x,\y) circle (2.1pt);
+    }
+    \draw[twBlue, <->, thick] (6.95,1.50) -- (6.95,3.55);
+    \node[anchor=east, twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (6.88,2.52) {$5.05\times 10^6\times$};
+    \fill[white, fill opacity=0.94] (1.46,3.02) rectangle (5.42,3.82);
+    \draw[twPink, very thick] (1.56,3.60) -- (2.02,3.60);
+    \node[anchor=west, twZincInk] at (2.09,3.60) {Dense $3^N$ ($2.26\;\mathrm{TB}$ at $24$)};
+    \draw[twEmerald, very thick] (1.56,3.26) -- (2.02,3.26);
+    \node[anchor=west, twZincInk] at (2.09,3.26) {MPS $\chi=32$ ($4.71\;\mathrm{MB}$)};
+  \end{scope}
+
+  % Right panel: 7.7cm x 4.65cm. Widen left axis margin to 1.48 so y-title stays completely clear of 10^-1!
+  \begin{scope}[xshift=8.2cm]
+    \draw[twZincRule, thick] (0,0) rectangle (7.7,4.65);
+    \node[anchor=north west, twZincInk, font=\scriptsize\bfseries] at (0.18,4.51) {(b) Unitary $A_4$ anisotropy $\|Q\|_F$ ($t=28$)};
+    \draw[twZinc, ->] (1.48,0.85) -- (7.45,0.85);
+    \draw[twZinc, ->] (1.48,0.85) -- (1.48,3.96);
+    \foreach \dec/\lbl in {-4/$10^{-4}$, -3/$10^{-3}$, -2/$10^{-2}$, -1/$10^{-1}$, 0/$10^{0}$} {
+      \pgfmathsetmacro{\yy}{0.85 + (\dec + 4.5)*0.617}
+      \draw[twZincRule, dashed] (1.48,\yy) -- (7.32,\yy);
+      \node[anchor=east, twZinc] at (1.38,\yy) {\lbl};
+    }
+    \node[rotate=90, twZincInk] at (0.28,2.38) {Late mean $\|Q\|_F$};
+    % Bars centered at 2.02, 3.18, 4.34, 5.50, 6.66 (width 0.70)
+    \fill[twPink!80]     (1.67,0.85) rectangle (2.37,3.427);
+    \fill[twViolet!75]   (2.83,0.85) rectangle (3.53,3.203);
+    \fill[twBlue!70]     (3.99,0.85) rectangle (4.69,3.144);
+    \fill[twBlue!45]     (5.15,0.85) rectangle (5.85,2.760);
+    \fill[twEmerald]     (6.31,0.85) rectangle (7.01,1.073);
+    \node[anchor=south, twPink, font=\tiny\bfseries, fill=white, fill opacity=0.94, inner sep=1.2pt] at (2.02,3.46) {$0.475$};
+    \node[anchor=south, twViolet, font=\tiny\bfseries, fill=white, fill opacity=0.94, inner sep=1.2pt] at (3.18,3.24) {$0.206$};
+    \node[anchor=south, twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.94, inner sep=1.2pt] at (4.34,3.18) {$0.165$};
+    \node[anchor=south, twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.94, inner sep=1.2pt] at (5.50,2.80) {$0.039$};
+    \node[anchor=south, twEmerald, font=\tiny\bfseries, fill=white, fill opacity=0.94, inner sep=1.2pt] at (6.66,1.11) {$7.27\!\times\!10^{-5}$};
+    \node[anchor=north, twZincInk, font=\tiny, align=center] at (2.02,0.78) {Isol.\\$g=0$};
+    \node[anchor=north, twZincInk, font=\tiny, align=center] at (3.18,0.78) {1D\\eq.};
+    \node[anchor=north, twZincInk, font=\tiny, align=center] at (4.34,0.78) {1D\\cav.};
+    \node[anchor=north, twZincInk, font=\tiny, align=center] at (5.50,0.78) {Tree\\$b=3$};
+    \node[anchor=north, twEmerald, font=\tiny\bfseries, align=center] at (6.66,0.78) {Bulk\\$18$-pt};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Exponential $3^N$ Hilbert-space growth versus polynomial $\chi=32$ MPS parameter count through $N=24$, showing $5.05 \times 10^6\times$ compression. (b)~Strictly unitary (zero-Lindblad) late-time $A_4$ anisotropy norm $\|Q\|_F$ at $t=28$ comparing the $18$-port hyperbolic bulk against isolated, $1$-port, and $3$-port controls~\cite{pollard2026repo}.}
+\label{fig:tensor-unitary}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Strictly unitary (zero-Lindblad) $A_4$ frame-locking dynamics through $t = 28$ from initial single-frame anisotropy $\|Q_0\|_F = \sqrt{3/2} = 1.2247$~\cite{pollard2026repo}. Every run obeys operator-norm unitarity error $\le 8.2 \times 10^{-16}$ (Frobenius $\le 2.1 \times 10^{-15}$) and time-reversal error $\le 3.3 \times 10^{-15}$.}
+\label{tab:unitary-a4}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Channel Configuration & $b$ & $D$ & Dim & Late Mean $\|Q\|_F$ & Supp. Factor & Late $|\Phi_{\mathrm{sym}}\rangle$ Fid. & Causal Regime \\
+\midrule
+$18$-port $\{3,4,3,4\}$ bulk & $18$ & $64$ & $727$ & $7.27 \times 10^{-5}$ & $16{,}854\times$ & $0.9999997$ & Pre-reflection ($t_{\mathrm{rt}} = 34.2$) \\
+Live phased tree & $3$ & $3$ & $452$ & $3.94 \times 10^{-2}$ & $31.1\times$ & $0.9427$ & Post-reflection dephased \\
+1D band-matched cavity & $1$ & $6$ & $89$ & $1.65 \times 10^{-1}$ & $7.4\times$ & $0.7198$ & Multi-bounce ($t_{\mathrm{rt}} = 3.2$) \\
+Unphased radial shell ($D=3$) & $3$ & $3$ & $56$ & $1.83 \times 10^{-1}$ & $6.7\times$ & $0.6042$ & Multi-bounce ($t_{\mathrm{rt}} = 1.6$) \\
+1D equal-coupling chain & $1$ & $64$ & $727$ & $2.06 \times 10^{-1}$ & $5.9\times$ & $0.4029$ & Outside passband bound \\
+Isolated frame register ($g=0$) & $18$ & $64$ & $727$ & $4.75 \times 10^{-1}$ & $2.6\times$ & $0.0833$ & Exact energy conservation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:unitary-a4} and Figure~\ref{fig:tensor-unitary}(b) quantify the live unitary dynamics starting from a bare single orientation ($\|Q_0\|_F = 1.2247$, frame-register energy $1.800$). Inside the pre-reflection causal window ($t = 28 < t_{\mathrm{rt}} = 34.21$), the $18$-port branching bulk drains anisotropic excitation energy down to $9.68 \times 10^{-7}$, suppressing late-time mean anisotropy by $16{,}854\times$ and lifting symmetric-state fidelity to $0.9999997$ while preserving global time-reversibility ($2.54 \times 10^{-15}$). Every control confirms the physical mechanism. Removing bulk coupling ($g=0$) locks fidelity at $1/12 = 0.0833$ with $6{,}534\times$ higher anisotropy. An equal-dimension $1$-port chain traps an out-of-passband bound state with $2{,}836\times$ higher anisotropy, while a band-matched short cavity rebounds after $t_{\mathrm{rt}} = 3.21$ with $2{,}274\times$ higher anisotropy. Even after boundary reflection, a $40$-node unprojected phased $b = 3$ tree beats its unphased radial-projected $b = 3$ shell control by $4.65\times$ through phase dephasing.

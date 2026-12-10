@@ -1,0 +1,299 @@
+\section{Existence Architecture}
+\label{sec:existence}
+
+To carry ultraviolet blocking from arbitrarily fine spacing $a_N \to 0$ down to a fixed unit scale $a_0 = 1$ at weak coupling $\bar{\beta}$ without hitting a polylogarithmic or Jacobian wall, four structural mechanisms work together on $D_4$: a super-logarithmic small-field threshold with a slowly growing odd block schedule, a globally normalized $W(F_4)$-covariant random-tag block kernel, an exact $D_4$ tree-gauge determinant count that removes $\log\beta$ per site under the chessboard root, and an analytic trace-anomaly obstruction excluding all finite Wick profiles~\cite{ymgroup2026,armstrong2026,pollard2026repo}.
+
+\subsection{Super-Logarithmic Threshold}
+\label{subsec:superlog}
+
+Replace the polylogarithmic small-field cutoff $(\log\beta)^p / \sqrt{\beta}$ by the super-logarithmic multiplier and threshold
+\begin{equation}
+\label{eq:superlog-def}
+P(\beta) \;=\; \exp\!\bigl((\log\log\beta)^2\bigr), \qquad
+t(\beta) \;=\; \beta^{-1/2}\, P(\beta).
+\end{equation}
+Because $P(\beta)^2 = \exp(2(\log\log\beta)^2)$ grows faster than any fixed power $(\log\beta)^k$ while still growing slower than every positive power $\beta^\varepsilon$, the large-field Peierls weight $\exp(-c P(\beta)^2)$ simultaneously crushes all polylogarithmic combinatorial, determinant, and Jacobian factors while the small-field radius $t(\beta)$ still vanishes almost as rapidly as $\beta^{-1/2}$.
+
+To keep cumulative non-one-loop errors negligible across $N$ steps, pair~\eqref{eq:superlog-def} with the slowly growing odd block-ratio schedule
+\begin{equation}
+\label{eq:odd-schedule}
+L_m \;=\; 2m + 3 \quad (m = 0, 1, 2, \dots), \qquad
+\log D_N \;=\; \sum_{m=0}^{N-1} \log L_m,
+\end{equation}
+and the universal one-loop asymptotic-freedom slope $\kappa_G = 2 b_0 = 11 C_{\mathfrak{g}} / (24\pi^2)$ of $g^{-2}$ (matching the $\beta = g^{-2}$ normalization of~\cite{ymgroup2026}, whereas Wilson $\beta = 2N/g^2$ runs with slope $2N\kappa_G = 4N b_0$, giving $\kappa_{\mathrm{SU}(2)} \approx 0.09288$ and $\kappa_{\mathrm{SU}(3)} \approx 0.13932$)~\cite{gross1973,politzer1973}. Odd ratios $L_m \ge 3$ preserve exact site-hyperplane reflection symmetry on $D_4$ at every blocking step.
+
+\begin{theorem}[Super-Logarithmic Dominance and Odd Block Schedule]
+\label{thm:superlog}
+Let $P(\beta)$, $t(\beta)$, $L_m$, and $\log D_N$ be defined by~\eqref{eq:superlog-def}--\eqref{eq:odd-schedule}.
+\begin{enumerate}
+\item (\emph{Polylogarithmic dominance}) For every $C > 0$ and $k \in \mathbb{N}$,
+\begin{equation}
+\label{eq:p2-dominates}
+\beta \;\ge\; \exp\!\bigl(\exp(\max(k, 1) + \max(\log C, 0) + 1)\bigr)
+\quad\Longrightarrow\quad
+C\, (\log\beta)^k \;<\; P(\beta)^2.
+\end{equation}
+\item (\emph{Peierls crushing}) For every $c, C, M > 0$ and $k \in \mathbb{N}$, there exists $\beta_0 > e$ such that for all $\beta \ge \beta_0$,
+\begin{equation}
+\label{eq:peierls-crushing}
+C\, (\log\beta)^k\, \exp\!\bigl(-c\, P(\beta)^2\bigr) \;<\; \frac{1}{M}.
+\end{equation}
+\item (\emph{Almost-square-root shrinking}) For every $\varepsilon \in (0, 1/2)$,
+\begin{equation}
+\label{eq:almost-sqrt}
+\beta \;\ge\; \exp\!\bigl(\exp(\max(6/\varepsilon + 1, 1))\bigr)
+\quad\Longrightarrow\quad
+t(\beta) \;<\; \beta^{-(1/2 - \varepsilon)}.
+\end{equation}
+\item (\emph{Odd schedule decay}) Every $L_m$ is odd with $L_m \ge 3$, and for every $\varepsilon > 0$ and per-step error constant $D_{\mathrm{err}} > 0$, both $\log L_m / \log D_m < \varepsilon$ for all sufficiently large $m$ and $N D_{\mathrm{err}} / \log D_N < \varepsilon$ for all sufficiently large $N$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $u = \log\log\beta$. In Part~(1), the lower bound on $\beta$ gives $u \ge 1$, $u \ge k + 1$, and $u \ge \log C + 1$, so $\log C + k u < 2 u^2$, and exponentiating yields~\eqref{eq:p2-dominates}. Part~(2) applies the same estimate with $u_0 = \max(k/c, 1) + \max(\log(CM)/c, 0) + 1$ together with $2u^2 < \exp(2u^2) = P(\beta)^2$. In Part~(3), $u > 6/\varepsilon$ and $u^3/6 \le e^u = \log\beta$ yield $u^2 < \varepsilon \log\beta$, giving~\eqref{eq:almost-sqrt}. For Part~(4), bounding $\log D_m \ge m\log 3$ and $\log L_m \le 2\sqrt{5m}$ drives $\log L_m / \log D_m \to 0$, while restricting the sum to $m \ge \lfloor N/2 \rfloor$ gives $\log D_N \ge (N/2)\log(N + 2)$, driving $N D_{\mathrm{err}} / \log D_N \to 0$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Outward-rounded interval arithmetic confirms this dominance across $\beta \in [10^3, 10^{300}]$ (Table~\ref{tab:existence-summary}(a)--(b) and Figure~\ref{fig:superlog-peeling}(a)): by $\beta = 10^4$, the Peierls product already drops below $2.72 \times 10^{-70}$, and along the odd schedule $L_m = 2m + 3$ with $D_{\mathrm{err}} = 2$, the cumulative error ratio $N D_{\mathrm{err}} / \log D_N$ declines monotonically from $1.168$ at $N = 4$ to $0.436$ at $N = 128$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
+  % Panel (a): log10(P(beta)^2) vs log10(100 (log beta)^k) across log10(beta) in [4, 300]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.65) {(a) Super-logarithmic $P(\beta)^2$ vs.\ polylogs};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.65, 3.40);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.45, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (7.45, 0.39) {$\beta$};
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.24);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.06, 3.16) {$\log_{10}(\cdot)$};
+
+    \foreach \lbl/\x in {10^4/1.01, 10^9/2.13, 10^{30}/3.81, 10^{100}/5.48, 10^{300}/7.01} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.00);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {$\lbl$};
+    }
+    \foreach \v/\y in {10/0.782, 20/1.502, 30/2.222, 40/2.942} {
+      \draw[twZincRule, line width=0.4pt] (1.00, \y) -- (7.15, \y);
+      \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {$\v$};
+    }
+
+    \draw[twEmerald, line width=1.60pt] (1.01, 0.370) -- (2.13, 0.637) -- (3.10, 0.929) -- (3.81, 1.184) -- (4.77, 1.581) -- (5.48, 1.912) -- (7.01, 2.735);
+    \foreach \x/\y in {1.01/0.370, 2.13/0.637, 3.81/1.184, 5.48/1.912, 7.01/2.735} {\fill[twEmerald] (\x,\y) circle (2.2pt);}
+
+    \draw[twPink, line width=1.25pt, densely dashed] (1.01, 1.039) -- (2.13, 1.344) -- (3.81, 1.795) -- (5.48, 2.247) -- (7.01, 2.659);
+    \draw[twBlue, line width=1.20pt, dotted] (1.01, 0.761) -- (2.13, 0.964) -- (3.81, 1.265) -- (4.77, 1.439) -- (5.48, 1.567) -- (7.01, 1.841);
+    \draw[twViolet, line width=1.15pt] (1.01, 0.484) -- (2.13, 0.585) -- (3.81, 0.736) -- (5.48, 0.886) -- (7.01, 1.024);
+
+    % Legend cleanly raised in upper-left away from pink dashed curve
+    \fill[white] (1.12, 2.04) rectangle (3.36, 2.98);
+    \draw[twZincRule, line width=0.5pt] (1.12, 2.04) rectangle (3.36, 2.98);
+    \draw[twEmerald, line width=1.60pt] (1.22, 2.85) -- (1.48, 2.85);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (1.54, 2.85) {$P(\beta)^2$};
+    \draw[twPink, line width=1.25pt, densely dashed] (1.22, 2.63) -- (1.48, 2.63);
+    \node[font=\tiny, text=twZincInk, anchor=west] at (1.54, 2.63) {$100(\log\beta)^{12}$};
+    \draw[twBlue, line width=1.20pt, dotted] (1.22, 2.41) -- (1.48, 2.41);
+    \node[font=\tiny, text=twZincInk, anchor=west] at (1.54, 2.41) {$100(\log\beta)^8$};
+    \draw[twViolet, line width=1.15pt] (1.22, 2.19) -- (1.48, 2.19);
+    \node[font=\tiny, text=twZincInk, anchor=west] at (1.54, 2.19) {$100(\log\beta)^4$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {$P(\beta)^2$ overtakes every polylog $C(\log\beta)^k$};
+  \end{scope}
+
+  % Panel (b): Chessboard root factor beta^{2 d / c} -> 1 across D4 tori
+  \begin{scope}[xshift=8.35cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.65) {(b) $D_4$ chessboard root $\Phi(\bar{\beta}, d, c) \to 1$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.40);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.40, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (7.42, 0.35) {$c$};
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.24);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.16) {$\Phi$};
+
+    \foreach \lbl/\x in {81/1.35, 256/2.33, 1024/3.51, 4096/4.69, 65536/6.92} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.00);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\lbl};
+    }
+    \foreach \v/\y in {1.0/0.55, 1.5/1.475, 2.0/2.40} {
+      \draw[twZincRule, line width=0.4pt] (1.00, \y) -- (7.15, \y);
+      \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {$\v$};
+    }
+    \draw[twZinc, dashed, line width=0.8pt] (1.00, 0.55) -- (7.15, 0.55);
+
+    \draw[twViolet, line width=1.45pt] (1.35, 2.707) -- (1.74, 1.717) -- (2.33, 1.062) -- (3.51, 0.667) -- (4.69, 0.578) -- (6.92, 0.552);
+    \foreach \x/\y in {1.35/2.707, 1.74/1.717, 2.33/1.062, 6.92/0.552} {\fill[twViolet] (\x,\y) circle (2.2pt);}
+
+    \draw[twBlue, line width=1.40pt] (1.35, 1.172) -- (1.74, 0.922) -- (2.33, 0.728) -- (3.51, 0.593) -- (4.69, 0.561) -- (6.92, 0.551);
+    \foreach \x/\y in {1.35/1.172, 1.74/0.922, 2.33/0.728, 6.92/0.551} {\fill[twBlue] (\x,\y) circle (2.1pt);}
+
+    \fill[white] (3.20, 1.70) rectangle (7.32, 3.06);
+    \draw[twZincRule, line width=0.5pt] (3.20, 1.70) rectangle (7.32, 3.06);
+    \draw[twViolet, line width=1.45pt] (3.34, 2.86) -- (3.64, 2.86);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (3.70, 2.86) {$\mathrm{SU}(3)$ ($d = 8$, $\bar{\beta} = 50$)};
+    \draw[twBlue, line width=1.40pt] (3.34, 2.58) -- (3.64, 2.58);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (3.70, 2.58) {$\mathrm{SU}(2)$ ($d = 3$, $\bar{\beta} = 50$)};
+    \node[font=\scriptsize, text=twEmerald, anchor=west] at (3.34, 2.22) {$11c + 1 = (11c - 3) + 4$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (3.34, 1.92) {$4$ torus wraps $\Rightarrow$ $0\log\bar{\beta}$/site};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.95, -0.24) {Triangle peeling verified on $c = 81, 128, 256$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Ultraviolet existence architecture on four-dimensional $D_4$. (a)~The super-logarithmic weight $P(\beta)^2 = \exp(2(\log\log\beta)^2)$ overtakes every finite polylogarithm $100(\log\beta)^k$, crushing large-field cluster entropy across arbitrary UV scales. (b)~Exact $D_4$ tree-gauge triangle peeling eliminates $11c - 3$ of $11c + 1$ co-tree links, leaving only $b_1(T^4) = 4$ wraps so the $c$-th chessboard root factor $\Phi(\bar{\beta}, d, c)$ decays to $1$ with zero $\log\bar{\beta}$ per site.}
+\label{fig:superlog-peeling}
+\end{figure}
+
+\subsection{Random-Tag Kernel}
+\label{subsec:random-tag}
+
+A globally deterministic polar block-averaging map $Q_{\mathrm{block}}(U)$ breaks down past its Jacobian horizon $\delta_{\mathrm{Jac}}$ on wild large-field patches. Following the symmetry-preserving random-tag construction~\cite{ymgroup2026}, we replace a single map by a finite convex mixture over eligible axial-gauge tags $t \in \{1, \dots, T\}$:
+\begin{align}
+\label{eq:random-tag}
+k_\beta(V, U) &\;=\; \sum_{t=1}^{T} \lambda(U, t)\, \frac{w_\beta\!\bigl(V\, Q_t(U)^{-1}\bigr)}{Z_\beta},
+\qquad
+Z_\beta \;=\; \int_G w_\beta(V)\, dV, \\
+w_\beta(V) &\;=\; \exp\!\Bigl(-\beta\kappa\Bigl(1 - \frac{1}{N}\operatorname{Re}\Tr V\Bigr)\Bigr),
+\end{align}
+where $Q_t(U) \in G$ is the holonomy average for tag $t$, and $\sum_{t=1}^T \lambda(U, t) = 1$ with $\lambda(U, t) \ge 0$. On small-field patches ($\delta_{\mathrm{plaq}} \le 0.04$), $\lambda$ puts full weight on the unique polar holonomy minimizer. Across the transition blend ($\delta_{\mathrm{plaq}} = 0.12$), weight splits between the polar minimizer and four $W(F_4)$-symmetric axial-gauge fallbacks, and on wild large-field patches ($\delta_{\mathrm{plaq}} = 1.85$), $\lambda$ switches to uniform axial fallbacks with zero polar inversion required (Table~\ref{tab:existence-summary}(d)).
+
+\begin{theorem}[Random-Tag Kernel Normalization and Covariance]
+\label{thm:random-tag}
+Let $H$ be any linear right-Haar-invariant integral functional on a group $G$ with $Z_\beta = H(w_\beta) \ne 0$, and let $k_\beta$ be defined by~\eqref{eq:random-tag} with $\sum_{t=1}^T \lambda(U, t) = 1$.
+\begin{enumerate}
+\item (\emph{Everywhere normalization}) For every configuration $U$, small-field or arbitrarily wild large-field, $H\bigl(V \mapsto k_\beta(V, U)\bigr) = 1$.
+\item (\emph{Tag-permutation covariance}) For every permutation $\sigma \in S_T$ representing a $W(F_4)$ lattice symmetry action on eligible tags, permuting $(\lambda, Q) \mapsto (\lambda \circ \sigma, Q \circ \sigma)$ leaves $k_\beta(V, U)$ identically unchanged.
+\item (\emph{Partition-function identity}) For every finite fine-configuration ensemble and density $\rho_{\mathrm{fine}}$ (extending by Fubini's theorem to continuous Haar integration), the coarse density
+\begin{equation}
+\label{eq:coarse-density}
+\rho_{\mathrm{coarse}}(V) \;=\; \sum_U k_\beta(V, U)\,\rho_{\mathrm{fine}}(U)
+\quad\text{satisfies}\quad
+H(\rho_{\mathrm{coarse}}) \;=\; \sum_U \rho_{\mathrm{fine}}(U).
+\end{equation}
+\item (\emph{Positivity and isotropy}) If $Z_\beta > 0$, $w_\beta \ge 0$, and $\lambda \ge 0$, then $k_\beta(V, U) \ge 0$ pointwise, and the underlying $D_4$ link vectors obey the exact rank-$2$ and rank-$4$ isotropy identities~\eqref{eq:d4-isotropy}--\eqref{eq:d4-isotropy-4}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Linearity and right-Haar invariance give $H\bigl(V \mapsto w_\beta(V Q_t(U)^{-1})\bigr) = Z_\beta$ for each tag $t$, so $H(k_\beta(\cdot, U)) = \sum_t \lambda(U, t) = 1$. Tag covariance follows by reindexing,~\eqref{eq:coarse-density} follows by interchanging $\sum_U$ with $H$, and nonnegativity is immediate. Verified in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Live quadrature audits confirm exact normalization even at wild large-field $\delta_{\mathrm{plaq}} = 1.85$: Haar-integral errors stay $\le 1.36 \times 10^{-13}$ ($\mathrm{SU}(2)$) and $\le 2.56 \times 10^{-15}$ ($\mathrm{SU}(3)$), with covariance, partition, unitarity, and determinant errors below $5.83 \times 10^{-15}$ (Table~\ref{tab:existence-summary}(d)).
+
+\begin{table}[tb]
+\centering
+\caption{Verified super-logarithmic dominance, odd block schedule ($D_{\mathrm{err}} = 2$), $D_4$ tree-gauge peeling, and $W(F_4)$-covariant random-tag kernel audits~\cite{pollard2026repo}. In~(a), the interval exponential caps $x < -700$ conservatively at $[0, 10^{-300}]$, so entries for $\beta \ge 10^9$ report the certified upper bound $100(\log\beta)^{12}\cdot 10^{-300}$ while the exact product already lies below $10^{-400{,}000}$ at $\beta = 10^9$.}
+\label{tab:existence-summary}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{\textbf{(a) Super-logarithmic threshold $P(\beta)=\exp((\log\log\beta)^2)$ (certified Peierls UB for $k = 12$)}} \\
+\midrule
+$\beta$ & $P(\beta)^2$ & $t(\beta) = \beta^{-1/2}P(\beta)$ & Peierls UB & Beats $100(\log\beta)^k$ ($4/8/12$) \\
+\midrule
+$10^4$ & $1.914 \times 10^4$ & $1.384$ & $\le 2.714 \times 10^{-70}$ & No / No / No \\
+$10^9$ & $9.573 \times 10^7$ & $0.3094$ & $\le 6.274 \times 10^{-283}$ & Yes / No / No \\
+$10^{60}$ & $1.250 \times 10^{21}$ & $3.536 \times 10^{-20}$ & $\le 4.836 \times 10^{-273}$ & Yes / Yes / No \\
+$10^{300}$ & $1.337 \times 10^{37}$ & $3.656 \times 10^{-132}$ & $\le 1.181 \times 10^{-264}$ & Yes / Yes / Yes \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{(b) Odd block-ratio schedule $L_m = 2m + 3$ ($D_{\mathrm{err}} = 2$, certified upper bounds)}} \\
+\midrule
+Steps $N$ & $L_{N-1}$ & $\log D_N$ & $\log L_{N-1} / \log D_N$ & $N D_{\mathrm{err}} / \log D_N$ \\
+\midrule
+$4$ & $9$ & $6.851$ & $\le 0.3208$ & $\le 1.168$ \\
+$32$ & $65$ & $105.60$ & $\le 0.0396$ & $\le 0.607$ \\
+$128$ & $257$ & $587.68$ & $\le 0.00945$ & $\le 0.436$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{(c) $D_4$ periodic-torus tree-gauge triangle peeling ($\bar{\beta} = 50$ chessboard root factor $\Phi$)}} \\
+\midrule
+Torus ($c$ sites) & Edges / Triangles & Co-tree ($11c+1$) & Peeled ($11c-3$) + Wraps & $\Phi(\bar{\beta}, d, c)$ ($\mathrm{SU}(2)$ / $\mathrm{SU}(3)$) \\
+\midrule
+$c = 81$ (live) & $972$ / $2{,}592$ & $892$ & $888 + 4$ ($\mathbb{F}_2$ verified) & $\le 1.3362$ / $\le 2.1658$ \\
+$c = 128$ (live) & $1{,}536$ / $4{,}096$ & $1{,}409$ & $1{,}405 + 4$ ($\mathbb{F}_2$ verified) & $\le 1.2013$ / $\le 1.6307$ \\
+$c = 256$ (live) & $3{,}072$ / $8{,}192$ & $2{,}817$ & $2{,}813 + 4$ & $\le 1.0961$ / $\le 1.2770$ \\
+$c = 65{,}536$ (analytic) & $786{,}432$ / $2{,}097{,}152$ & $720{,}897$ & -- (analytic $\Phi$) & $\le 1.00036$ / $\le 1.00096$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{(d) Random-tag kernel $k_\beta(V, U)$ across small-field, transition, and wild large-field regimes}} \\
+\midrule
+Regime ($\delta_{\mathrm{plaq}}$) & Polar / Axial weights & $\mathrm{SU}(2)$ Haar err & $\mathrm{SU}(3)$ Haar err & $W(F_4)$ cov.\ / $Z$ pres.\ err \\
+\midrule
+Small field ($0.04$) & $1.00$ / $0.00$ & $\le 5.78 \times 10^{-15}$ & $\le 2.45 \times 10^{-15}$ & $0.0$ / $\le 2.11 \times 10^{-15}$ \\
+Transition ($0.12$) & $0.50$ / $4 \times 0.125$ & $\le 6.22 \times 10^{-15}$ & $\le 2.34 \times 10^{-15}$ & $\le 1.94 \times 10^{-16}$ / $\le 1.00 \times 10^{-15}$ \\
+Wild large ($1.85$) & $0.00$ / $4 \times 0.25$ & $\le 1.36 \times 10^{-13}$ & $\le 2.56 \times 10^{-15}$ & $0.0$ / $\le 1.67 \times 10^{-15}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tree-Gauge Counting}
+\label{subsec:tree-gauge}
+
+Once ultraviolet flow reaches unit scale $a_0 = 1$ at fixed weak coupling $\bar{\beta}$, passing to infinite volume $L_p \to \infty$ requires volume-uniform bounds on reflected chessboard copies~\cite{frohlich1978,osterwalder1978}. A naive Gaussian estimate over $c$-site periodic blocks risks one factor of $g^{-\dim G}$ per site, diverging as $\beta \to \infty$. On $\mathbb{Z}^4$, fixing a maximal spanning tree leaves $4c - (c - 1) = 3c + 1$ free links, of which $3c - 3$ cancel by unit-Jacobian plaquette integrations, leaving only $b_1(T^4) = 4$ topological torus wraps~\cite{ymgroup2026}.
+
+Although $D_4$ has $12$ positive edges and $32$ minimal triangles per site ($8$ triangles per edge) instead of $4$ edges and $6$ squares, the topological cancellation is identical.
+
+\begin{theorem}[$D_4$ Tree-Gauge Determinant Count and Zero $\log\beta$ per Site]
+\label{thm:tree-gauge}
+On every $c$-site four-dimensional $D_4$ periodic torus ($c \ge 1$):
+\begin{enumerate}
+\item (\emph{Local triangle census}) Each $D_4$ site supports exactly $32$ minimal positive-root triangles, and each of the $12$ positive link directions belongs to exactly $8$ triangles.
+\item (\emph{Cycle-space decomposition}) Fixing a spanning tree of $c - 1$ edges leaves exactly
+\begin{equation}
+\label{eq:d4-cotree}
+12c - (c - 1) \;=\; 11c + 1 \;=\; (11c - 3) + 4
+\end{equation}
+free co-tree links, matching the $\mathbb{Z}^4$ decomposition $4c - (c - 1) = (3c - 3) + 4$ and isolating exactly $b_1(T^4) = 4$ unwrapped torus holonomies.
+\item (\emph{Exact Gaussian cancellation}) Integrating $11c - 3$ unit-Jacobian triangle variables against $11c + 1$ co-tree links of Lie-algebra dimension $d = \dim G$ cancels every $c$-dependent power of $g$:
+\begin{equation}
+\label{eq:g-cancel}
+\frac{g^{(11c - 3)d}}{g^{(11c + 1)d}} \;=\; g^{-4d}.
+\end{equation}
+\item (\emph{Chessboard root decay}) Under the $c$-th chessboard root $\|Z\|_T = Z^{1/c}$ and Wilson scaling $g^{-4d/c} = (2N)^{-2d/c}\bar{\beta}^{2d/c} \le \Phi(\bar{\beta}, d, c)$ (since $2N \ge 4$), the residual determinant factor $\Phi(\bar{\beta}, d, c) = \exp\!\bigl(2d \log\bar{\beta} / c\bigr)$ is non-increasing in $c \ge 1$ and satisfies $\Phi(\bar{\beta}, d, c) \to 1$ as $c \to \infty$, contributing zero $\log\bar{\beta}$ per site.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) holds by finite enumeration over the $12$ positive roots in Lean~4~\cite{pollard2026repo}. Parts~(2) and~(3) follow from exact integer arithmetic and $(11c + 1)d = (11c - 3)d + 4d$. Part~(4) follows from monotonicity of $2d\log\bar{\beta}/c$ for $\bar{\beta} \ge 1$ and taking $c > 2d\log\bar{\beta}/\log(1 + \varepsilon)$.
+\end{proof}
+
+Live unit-Jacobian triangle peeling on three $D_4$ tori ($c \in \{81, 128, 256\}$) verifies~\eqref{eq:d4-cotree} constructively, leaving $4$ unwrapped holonomies and matching exact $\mathbb{F}_2$ rank and $b_1 = 4$ on $c = 81, 128$ (Table~\ref{tab:existence-summary}(c) and Figure~\ref{fig:superlog-peeling}(b)). Analytically evaluating $\Phi(50, d, 65{,}536)$ yields $1.00036$ ($\mathrm{SU}(2)$) and $1.00096$ ($\mathrm{SU}(3)$).
+
+\subsection{Trace Anomaly}
+\label{subsec:trace-anomaly}
+
+Combining the chessboard root $\|Z_j\|_T = Z_j^{1/c}$ with Theorem~\ref{thm:tree-gauge} decouples continuum existence from the strong-coupling crossover window completely, while the short-distance trace anomaly~\eqref{eq:intro-trace-anomaly} provides a crisp analytic obstruction separating interacting Yang--Mills theory from every finite Wick-type free-field model.
+
+\begin{theorem}[Chessboard Decoupling and Trace-Anomaly Non-Freeness]
+\label{thm:chessboard-trace}
+Let $\|Z\|_T = Z^{1/c}$ denote the $c$-th chessboard root ($c \ge 1$).
+\begin{enumerate}
+\item (\emph{Chessboard seminorm}) If $Z_{\mathrm{mix}} \ge 0$, $Z_j \ge 0$, and $Z_{\mathrm{mix}}^c \le \prod_{j=1}^c Z_j$, then $Z_{\mathrm{mix}} \le \prod_{j=1}^c \|Z_j\|_T$.
+\item (\emph{UV-to-unit-scale decoupling}) At any fixed weak unit-scale coupling $\bar{\beta} \ge 1$ and constant $M \ge 0$ (independent of strong coupling $\beta_c$), any block partition function satisfying $Z_j \le M^c \exp(2 d \log\bar{\beta})$ obeys the volume-uniform bound
+\begin{equation}
+\label{eq:chessboard-decouple}
+\|Z_j\|_T \;\le\; M\,\Phi(\bar{\beta}, d, c) \;\le\; M\,\exp(2 d \log\bar{\beta}).
+\end{equation}
+\item (\emph{Trace-anomaly obstruction}) For every integer $d_{\mathfrak{g}} = \dim_{\mathbb{R}} \mathfrak{g} \ge 1$ and every finite Wick profile
+\begin{equation}
+\label{eq:wick-profile}
+W(r) \;=\; \sum_{\nu=1}^{m} c_\nu\, r^{a_\nu}\, \bigl(\log(1/r)\bigr)^{k_\nu}
+\end{equation}
+with $c_\nu \in \mathbb{R}$, $a_\nu \in \mathbb{Z}$, $k_\nu \in \mathbb{N}$, and distinct exponent pairs $(a_\nu, k_\nu)$, it is impossible for $W$ to satisfy
+\begin{equation}
+\label{eq:trace-limit}
+\lim_{r \downarrow 0} r^8 \log^2(1/r)\, W(r) \;=\; \frac{3 d_{\mathfrak{g}}}{\pi^4}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) takes $c$-th roots of the nonnegative product inequality, and Part~(2) splits $(M^c \exp(2d\log\bar{\beta}))^{1/c} = M\,\Phi(\bar{\beta}, d, c)$ using $c \ge 1$. For Part~(3), set $L = 3 d_{\mathfrak{g}} / \pi^4 > 0$ and $r = e^{-t}$ ($t \to \infty$), turning the scaled profile into
+\begin{equation*}
+r^8 \log^2(1/r)\, W(r) \;=\; \sum_{\nu=1}^{m} c_\nu\, e^{-(a_\nu + 8)t}\, t^{k_\nu + 2}.
+\end{equation*}
+If every nonzero term has $a_\nu \ge -7$, each term is $O(1/t)$ and the sum vanishes, contradicting $L > 0$. Otherwise, the unique nonzero term minimizing $a_\nu \le -8$ and then maximizing $k_\nu$ grows at least as $|c_{\nu_*}| t^2$ while all remaining terms are $O(1/t)$ relative to it, forcing divergence past $L + 1$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Verified $\pi$-brackets fix $3 d_{\mathfrak{g}} / \pi^4 \approx 0.09239$ ($\mathrm{SU}(2)$) and $0.24638$ ($\mathrm{SU}(3)$), separating interacting scaling sharply from every finite Wick profile (which diverges as $r \downarrow 0$ for $a \le -8$ or vanishes for $a \ge -7$). Because this ultraviolet flow stops at weak unit-scale $\bar{\beta}$ without exponential clustering, proving a mass gap requires strong-coupling bounds.

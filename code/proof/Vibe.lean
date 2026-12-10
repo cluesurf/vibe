@@ -283,6 +283,14 @@ import Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure
 import Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF
 import Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking
 import Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit
+import Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush
+import Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder
+import Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL
+import Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients
+import Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint
+import Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization
+import Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool
+import Vibe.D4SuperlogBalabanExistenceAndChessboardRP
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -534,6 +542,14 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF`: Two-sided Sipser-Spielman coboundary expansion and box-supported `B_2`-slice Campbell-Quintavalle single-shot soundness, exact `O^+(5, F_7)` opposite-pair trace `-1 mod 7` and `8` commuting ridges (`Delta_plaq = 24`), pure-kernel `KeyTree` `8,857`-vertex `B_3` injectivity and `6`-cycle freeness on `O^+(5, F_{11})`, and kernel-chained `U_4` Benjamini-Schramm + Babson-Benjamini-Grimmett loopy `{3,4,3,4}` FK-free/LRO pinch (`< 2.40` Ising, `< 5.21` Potts-3)
 - `Vibe.BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking`: Exponential `3^N` Hilbert vs `N * 3 * chi^2` MPO/TTN memory gap at `N = 24`, constructive Rayleigh-Ritz/Weinstein/Kato-Temple spectral brackets, `A_4` `Sym^2_0(R^4)` annihilation with explicit Hermitian coupled block recoil operator `beuaRecoilOp` and dark-state zero mode, exact all-time unitary reversal with closed-box Poincaré no-go, and bare-`U_0` frame-diagonal quadrupole conservation (`Tr(Q(t)^2) = 3/2`) plus `forall N >= 170, 3^N * 8 > 10^80`
 - `Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit`: Exact `2^J`-quotiented Bousso-Polchinski `M_640` flux spacing below `10^{-122}` at `J = 256, q <= 1/24` contrasted against `J = 128, q = 1/24`, `2T = SL(2, 3)` modular Yukawa parameter rigidity and `(4, 8)`/`(6, 6)` `dof = 1` accounting, Pell `k = 19` (`M_Pl_red`) vs `k = 20` (`M_Pl`) Diophantine sensitivity, Stouffer/O'Brien-Fleming familywise control with exact Stage-1 finite-sample Wilcoxon floors, and constructive countermodel independence of all four Tier C boundaries
+- `Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush`: Exact real-axis unitary polar proof (`593/16`), non-Hermitian Faddeev-Popov Ostrowski/Weyl and Fan-Hoffman spectral floors (`delta_Gribov_NH = 0.1108`), iterated 2-step `D_4` Balaban RG contraction (`beta_UV^(2) = 26,989` SU(2) / `47,422` SU(3)), rigorous `(L^4, L^infty)` 2-connected FP cluster push (`0.059` SU(2) / `0.092` SU(3)) vs Symanzik control, and candid Clay Tier C boundary
+- `Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder`: Exact mixed-`C_2` 4D `GF(3)` homological product gauge invariance and contracting homotopy `H_1(B) = H_1(B*) = 0`, two-term product local-to-global single-shot soundness vs non-expanding base counterexample, GRS twist MDS isometry and 4D Künneth exactness (`d >= 9` on `K_19`, `Paley_37`, `X^{17,5}`, `X^{17,7}`), and sustained `T`-round single-shot accumulation bound
+- `Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL`: Nonlinear hyperboloidal `scri^+` EKG Bondi mass-loss and Strand 4-2 SBP Bianchi identities, Schwarzschild Regge-Wheeler characteristic factorization and blind 2-mode QNM Richardson convergence, 24D `Delta_3` EPRL combinatorics and off-closure flatness suppression, and non-spherical continuum quantum-gravity Tier C boundary
+- `Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients`: Exact Steinberg RACG ball growth `|B_4| = 162,049`, `O^+(5, F_{23})` homomorphism bipartiteness and `p = 11` vs `p = 23` radius-4 quotient separation, star-graph Schur additivity and order-12 loopy `C_4` series contrast, 24-cell `Q_3` Kikuchi CVM and Potts-3 Möbius exactness, and 3-regime spin-glass phase ordering (`beta_c < beta_SG < beta_f`)
+- `Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint`: 3D `D_4` harmonic `e_g`/`t_{2g}` fourth-order isotropy vs `Z^3`, symmetry-classified first-row `H..Ne` Pauli Aufbau (`1s < 2s < 2p`) and molecular geometry, Casimir-Polder `r^{-6}` dipole dispersion scaling, `O(1)`-memory bit-exact reversible lifting-wave recovery, and exact discrete adjoint gradient identity
+- `Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization`: Exact doubled-integer `E_8` Voronoi packing/covering gain over `Z^8`, Walsh-Hadamard Parseval norm and outlier-spreading bound, ternary `[[11, 1, 5]]_3` Golay CSS (`golayH * golayH^T = 0`, exhaustive `d >= 5`) distillation and holographic erasure threshold, QPU breakeven monotonicity and surface-code overhead comparison, and `U_*` gauge-pocket Kraus trace and postselection suppression
+- `Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool`: Quartic `D_4` GW dispersion suppression over quadratic `Z^4`, proper-Planck-distance Kerr echo comb periodicity and time-slide false-alarm bounds, Stouffer multi-site pooling variance and duplicate-subject obstruction, Cochran `Q`/`I^2` heterogeneity bounds (`df = 3`), and empirical null-echo plus clinical boundary independence
+- `Vibe.D4SuperlogBalabanExistenceAndChessboardRP`: Analytic super-logarithmic threshold dominance `P(beta)^2 = exp(2 (log log beta)^2)` and odd block schedule `L_m = 2m + 3`, exact `W(F_4)`-covariant Haar random-tag block kernel, `D_4` torus `11c + 1 -> 4` unit-Jacobian tree-gauge peeling (`0 log beta`/site), chessboard-RP root decoupling and trace-anomaly non-freeness obstruction, and gapless Mass-Gap countermodel independence
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

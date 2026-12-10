@@ -3776,6 +3776,12 @@ fn main() {
     let t0 = Instant::now();
     let args: Vec<String> = env::args().collect();
     let is_smoke = args.iter().any(|a| a == "--smoke");
+    let mut custom_out: Option<std::path::PathBuf> = None;
+    for i in 1..args.len() {
+        if args[i] == "--out" && i + 1 < args.len() {
+            custom_out = Some(std::path::PathBuf::from(&args[i + 1]));
+        }
+    }
     let mode = if is_smoke { "smoke" } else { "full" };
 
     let p1 = run_part1_nonlinear_bondi_ekg(is_smoke);
@@ -3940,7 +3946,7 @@ fn main() {
 
     let out_name = if is_smoke { "results-smoke.json" } else { "results-full.json" };
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out_path = crate_dir.join(out_name);
+    let out_path = custom_out.unwrap_or_else(|| crate_dir.join(out_name));
     fs::write(&out_path, &json).expect("failed to write results json");
 
     println!("=== Nonlinear Hyperboloidal scri^+ Ringdown & Delta_3 24D EPRL [{}] ===", mode);

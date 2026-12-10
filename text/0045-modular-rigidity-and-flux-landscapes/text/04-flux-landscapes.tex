@@ -60,12 +60,12 @@ so the $J = 128, q_i = 1/24$ regime fails to clear $10^{-122}$ once sign degener
 \end{theorem}
 
 \begin{proof}
-Canceling $2^{2m}$ between~\eqref{eq:bp-signed} and~\eqref{eq:bp-distinct} proves~\eqref{eq:bp-reciprocity} directly. Substituting $m = 128$ and $|\Lambda_0| = 1$ simplifies $\Delta\Lambda_{\mathrm{distinct}} = 2^{128} \cdot 127!\,Q_{256} / \pi^{128}$. Partitioning $127!$ into five exact multiplicative blocks certifies $2^{128} \cdot 127! \cdot 100^{128} \cdot 10^{156} < 314^{128} \cdot 24^{256}$ in exact natural-number arithmetic, yielding~\eqref{eq:bp-j256-clear} via~\eqref{eq:bp-reciprocity}. Exact integer inequalities for $m = 64$ using $\pi > 3.14$ certify the $q_i \le 1/48$ upper bound and using $\pi < 3.15$ certify the opposite lower bound~\eqref{eq:bp-j128-fail} for $q_i = 1/24$. Formalized in Lean~4~\cite{pollard2026repo}.
+Canceling $2^{2m}$ between~\eqref{eq:bp-signed} and~\eqref{eq:bp-distinct} proves~\eqref{eq:bp-reciprocity} directly. Substituting $m = 128$ and $|\Lambda_0| = 1$ simplifies $\Delta\Lambda_{\mathrm{distinct}} = 2^{128} \cdot 127!\,Q_{256} / \pi^{128}$. Partitioning $127!$ into five exact multiplicative blocks certifies $2^{128} \cdot 127! \cdot 100^{128} \cdot 10^{156} < 314^{128} \cdot 24^{256}$ in exact natural-number arithmetic, yielding~\eqref{eq:bp-j256-clear} via~\eqref{eq:bp-reciprocity}. Exact integer inequalities for $m = 64$ with $\pi > 3.14$ certify the $q_i \le 1/48$ upper bound, and with $\pi < 3.15$ certify~\eqref{eq:bp-j128-fail} for $q_i = 1/24$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.80, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
   % Panel (a): log10(Delta Lambda_distinct) vs J
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.10) {(a) $2^J$-quotiented spacing $\log_{10}\Delta\Lambda_{\mathrm{distinct}}$};
@@ -213,7 +213,13 @@ Canceling $2^{2m}$ between~\eqref{eq:bp-signed} and~\eqref{eq:bp-distinct} prove
 \label{fig:flux-and-kklt}
 \end{figure}
 
-Table~\ref{tab:bp-grid} compiles the exact signed and $2^J$-quotiented spacings across $(J, q)$ alongside exact Chernoff upper bounds on non-negative integer lattice points inside the ball~\cite{pollard2026repo}. Two computational tracks sharpen the distinction between density and search complexity. On an unwarped uniform $J = 128$ charge spectrum, finding a specific integer vector landing inside $(0, 10^{-122}]$ is an instance of the Denef--Douglas NP-hard subset-sum problem~\cite{denef2006}: a deterministic meet-in-the-middle search of list width $512$ reaches only $\log_{10}|\Lambda| = -16.46$ ($\max n_i = 9$). On a warped $\{3,4,3,4\}$ throat spectrum with $128$ distinct charges descending to shell depth $81$ ($\log_{10} q_{\min} = -63.40$), mixed-radix geometry permits deterministic construction of an exact 513-bit integer witness $\mathbf{n}_* \in \mathbb{Z}^{128}$ ($\max n_* = 35$, $\|\mathbf{n}_*\|_1 = 1081$) attaining $\Lambda_* = 2.844 \times 10^{-123}\,M_{\mathrm{Pl}}^4$ inside $(0, 10^{-122}]$, with $124$ of $128$ single-quantum flips exiting the window. That tractability is strictly a geometric mixed-radix property requiring warped cycles beyond $k = 19$ and a supplied target offset ($2.846 \times 10^{-123}$), not a resolution of Denef--Douglas NP-hardness or a prediction of $\Lambda$.
+Table~\ref{tab:bp-grid} compiles the exact signed and $2^J$-quotiented spacings across $(J, q)$ alongside exact Chernoff upper bounds on non-negative integer lattice points inside the ball~\cite{pollard2026repo}. Two computational controls separate landscape density from search complexity.
+
+\paragraph{Unwarped NP-hardness control.}
+On an unwarped uniform $J = 128$ charge spectrum, finding a specific integer vector landing inside $(0, 10^{-122}]$ is an instance of the Denef--Douglas NP-hard subset-sum problem~\cite{denef2006}: a deterministic meet-in-the-middle search of list width $512$ reaches only $\log_{10}|\Lambda| = -16.46$ ($\max n_i = 9$).
+
+\paragraph{Warped mixed-radix witness.}
+On a warped $\{3,4,3,4\}$ throat spectrum with $128$ distinct charges descending to shell depth $81$ ($\log_{10} q_{\min} = -63.40$), mixed-radix geometry yields a deterministic exact 513-bit integer witness $\mathbf{n}_* \in \mathbb{Z}^{128}$ ($\max n_* = 35$, $\|\mathbf{n}_*\|_1 = 1081$) at $\Lambda_* = 2.844 \times 10^{-123}\,M_{\mathrm{Pl}}^4$ inside $(0, 10^{-122}]$, with $124$ of $128$ single-quantum flips exiting the window. This tractability requires warped cycles beyond $k = 19$ and a supplied target offset ($2.846 \times 10^{-123}$), leaving Denef--Douglas NP-hardness and dynamical selection of $\Lambda$ open.
 
 \begin{table}[tb]
 \centering
@@ -248,7 +254,7 @@ W_{m,n}(\tau) \;=\; \frac{E_6(\tau)^m E_4(\tau)^n}{\eta(\tau)^{6 + 12m + 8n}},
 \qquad
 V_{\mathrm{CFIQL}}(\tau) \;=\; \frac{1}{8 y^3}\left(\frac{4 y^2}{3}\,|D_\tau W|^2 - 3|W|^2\right),
 \end{equation}
-where $D_\tau W = \partial_\tau W + \frac{3i}{2y} W$, the canonical choice $(m, n) = (2, 0)$ yields an interior CP-violating AdS vacuum at $\tau_* = 0.492066 + 0.875394i$ ($V_{\mathrm{AdS}} = -2.4871 \times 10^7$), while $(0, 0)$ sits on the CP-conserving imaginary axis ($\tau = 1.2346i$) and $(0, 1), (0, 2)$ sit strictly at $\tau = i$. To lift $V_{\mathrm{AdS}}$ to positive vacuum energy while preserving exact $\mathrm{SL}(2, \mathbb{Z})$ symmetry, we couple~\eqref{eq:cfiql-def} to a sequestered nilpotent Goldstino $j$-threshold uplift (Model~A)~\cite{leedom2023} and benchmark it against the warped KKLT K\"ahler-modulus control (Model~B)~\cite{kklt2003,kallosh2004}:
+where $D_\tau W = \partial_\tau W + \frac{3i}{2y} W$, the canonical choice $(m, n) = (2, 0)$ yields an interior CP-violating AdS vacuum at $\tau_* = 0.492066 + 0.875394i$ ($V_{\mathrm{AdS}} = -2.4871 \times 10^7$), while $(0, 0)$ sits on the CP-conserving imaginary axis ($\tau = 1.2346i$) and $(0, 1), (0, 2)$ sit strictly at $\tau = i$. To lift $V_{\mathrm{AdS}}$ to positive vacuum energy while preserving exact $\mathrm{SL}(2, \mathbb{Z})$ symmetry, we couple~\eqref{eq:cfiql-def} to a sequestered nilpotent Goldstino $j$-threshold uplift (Model~A)~\cite{leedom2023} and benchmark it against the warped KKLT K\"ahler-modulus control (Model~B)~\cite{kklt2003,kallosh2004} with superpotential $W(\sigma) = W_0 + A e^{-a\sigma}$:
 \begin{align}
 \label{eq:uplift-models}
 V_{\mathrm{up}}(\tau) &\;=\; C_{\mathrm{up}}\!\left(1 + \frac{\alpha}{144}\left|\frac{E_4(\tau)}{\eta(\tau)^8}\right|^2\right),
@@ -257,9 +263,9 @@ P(\tau) \;=\; 2y\,|\eta(\tau)|^4, \nonumber\\
 V_{\mathrm{KKLT}}(\sigma) &\;=\; \frac{a A e^{-a\sigma}}{2\sigma^2}\!\left(\frac{a\sigma}{3} A e^{-a\sigma} + W(\sigma)\right) + \frac{C_{\mathrm{up}}}{4\sigma^2}.
 \end{align}
 
-\begin{theorem}[Modular Invariance, Uplift Positivity, and Barrier Stability]
+\begin{theorem}[Modular Uplift and Barrier Stability]
 \label{thm:uplift-and-barrier}
-Let $\gamma = \bigl(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr)$ satisfy $ad - bc = 1$, $y = \impart\tau > 0$, $j = c\tau + d \ne 0$, $|\chi| = |\chi_\eta| = 1$, $C_{\mathrm{up}} > 0$, and $\alpha \ge 0$.
+Let $\gamma \in \mathrm{SL}(2, \mathbb{Z})$ have integer entries $a, b, c, d$ with $ad - bc = 1$, and assume $y = \impart\tau > 0$, $j = c\tau + d \ne 0$, $|\chi| = |\chi_\eta| = 1$, $C_{\mathrm{up}} > 0$, and $\alpha \ge 0$.
 \begin{enumerate}
 \item Under $\tau' = (a\tau + b)/(c\tau + d)$ with weight-$-3$ superpotential $W' = \chi j^{-3} W$, the K\"ahler connection transforms as $K_{\tau'}(\tau') = j^2 K_\tau(\tau) + 3cj$, canceling the anomalous $-3c\chi j^{-2} W$ derivative term so that $D_{\tau'} W' = \chi j^{-1} D_\tau W$ and $V_{\mathrm{CFIQL}}(\tau') = V_{\mathrm{CFIQL}}(\tau)$ identically, alongside exact CP reflection invariance $V_{\mathrm{CFIQL}}(-\bar{\tau}) = V_{\mathrm{CFIQL}}(\tau)$.
 \item Both $P(\tau)$ and $|E_4(\tau)/\eta(\tau)^8|^2$ are strictly $\mathrm{SL}(2, \mathbb{Z})$ invariant, whence $V_{\mathrm{up}}(\tau)$ and $C_{\mathrm{up}} P(\tau)^{-p}$ are $\mathrm{SL}(2, \mathbb{Z})$ invariant, CP symmetric, and strictly positive ($V_{\mathrm{up}}(\tau) \ge C_{\mathrm{up}} > 0$).
@@ -277,7 +283,7 @@ and any symmetric $2 \times 2$ Hessian with $\Tr H > 0$ and $\det H > 0$ is stri
 Because $ad - bc = 1$, $\impart\tau' = y / |j|^2$, which immediately cancels $|j|^2$ in $P(\tau') = 2(y/|j|^2)(|j|^{1/2}|\eta|^2)^2 = P(\tau)$ and cancels $|j|^8$ in $|j^4 E_4 / (\chi_\eta j^4 \eta^8)|^2$. Direct complex algebra confirms $K_{\tau'}(\tau') = j^2 K_\tau(\tau) + 3cj$, eliminating the anomalous term in $D_{\tau'} W'$ and making $V_{\mathrm{CFIQL}}$ invariant. Expanding the left-hand side of~\eqref{eq:kklt-noscale} cancels the $-3W^2$ terms identically. Finally, $H_{xx}(H_{xx} v_x^2 + 2H_{xy} v_x v_y + H_{yy} v_y^2) = (H_{xx} v_x + H_{xy} v_y)^2 + (\det H) v_y^2 > 0$ whenever $\Tr H > 0$ and $\det H > 0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Table~\ref{tab:uplift} summarizes the numerical verification of Models~A and~B~\cite{pollard2026repo}. In Model~A at $\alpha = 0.005 < \alpha_{\mathrm{crit}} = 0.07505$, uplifting to $V_{\mathrm{dS}} = 1.002 \times 10^{-6}$ shifts the modulus by only $4.19 \times 10^{-4}$ while keeping $\tau_{\mathrm{dS}}$ strictly interior with positive-definite Hessian and confining barriers. Negative-control uplifts $P(\tau)^{-p}$ confirm sensitivity to the functional form: $p = 1$ collapses $|\tau|$ onto the CP-conserving unit arc ($1.000000$), $p = 3$ flips the Hessian at $\omega$ positive ($\lambda_{\min} = 1.66 \times 10^7$), and $q = 1$ ($p = -1$) collapses $\repart\tau$ onto $0.500000$. Model~B confirms the finite KKLT tunneling barrier and Kallosh--Linde destabilization above $C_{\mathrm{crit}} / C_{\mathrm{dS}} = 3.745$ (Figure~\ref{fig:flux-and-kklt}(b)).
+Table~\ref{tab:uplift} summarizes Models~A and~B~\cite{pollard2026repo}. In Model~A at $\alpha = 0.005 < \alpha_{\mathrm{crit}} = 0.07505$, uplifting to $V_{\mathrm{dS}} = 1.002 \times 10^{-6}$ shifts $\tau$ by $4.19 \times 10^{-4}$ while keeping $\tau_{\mathrm{dS}}$ strictly interior with positive-definite Hessian and confining barriers. Negative controls $P(\tau)^{-p}$ confirm functional sensitivity: $p = 1$ collapses $|\tau|$ to $1.000000$, $p = 3$ turns $\omega$ locally stable ($\lambda_{\min} = 1.66 \times 10^7$), and $p = -1$ ($q = 1$) pins $\repart\tau = 0.500000$. Model~B verifies the finite KKLT barrier and Kallosh--Linde destabilization above $C_{\mathrm{crit}} / C_{\mathrm{dS}} = 3.745$ (Figure~\ref{fig:flux-and-kklt}(b)).
 
 \begin{table}[tb]
 \centering

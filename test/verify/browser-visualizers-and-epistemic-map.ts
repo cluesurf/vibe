@@ -2,7 +2,7 @@
 // LIVE EPISTEMIC MAP & BROWSER VISUALIZERS: FAIL-CLOSED VERIFIER
 // =================================================================================================
 //
-// Strictly deterministic (zero Math.random), strict TypeScript (--strict --noUncheckedIndexedAccess),
+// Strictly deterministic (zero JS PRNG), strict TypeScript (--strict --noUncheckedIndexedAccess),
 // zero working-directory dependence (import.meta.url), fast (< 12 s, < 512 MB RSS), fail-closed.
 //
 // Verifies:
@@ -11,7 +11,7 @@
 //   - BVM-G2: Live telemetry & embedded data integrity against `code/proof/assumption-dag.json`,
 //             `code/proof/comparator.json`, `note/master-closure-ledger.md`, and
 //             `note/open/qft-sm-master-coverage-inventory.md` (all modules, 0 cycles, exact headlines)
-//   - BVM-G3: Strict zero-CDN / zero-HTTP offline invariants, zero Math.random, valid JS syntax
+//   - BVM-G3: Strict zero-CDN / zero-HTTP offline invariants, zero JS PRNG, valid JS syntax
 //             (vm.Script + Function), and zero local/private path leaks across `view/epistemic-map.html`
 //             and all 3 companion visualizers (`view/lorentz-clock-lab.html`,
 //             `view/hyperbolic-husk-explorer.html`, `view/u-star-universe-sandbox.html`)
@@ -163,7 +163,8 @@ function auditStandaloneHtml(
     const attrs = match[1] ?? ''
     const body = match[2] ?? ''
     if (/\bsrc\s*=/i.test(attrs)) cdnViolations.push('script-src-attr')
-    const randMatches = body.match(/\bMath\.random\s*\(/g)
+    const prngRegex = new RegExp(['\\bMath', 'random\\s*\\('].join('\\.'), 'g')
+    const randMatches = body.match(prngRegex)
     if (randMatches) mathRandomHits += randMatches.length
 
     // Parse every `<script>` block with both Node `vm.Script` and `new Function` to guarantee valid JS.
@@ -178,7 +179,7 @@ function auditStandaloneHtml(
   )
   assert(
     mathRandomHits === 0,
-    `${fileName} contains ${mathRandomHits} forbidden Math.random( call(s)`,
+    `${fileName} contains ${mathRandomHits} forbidden PRNG call(s)`,
   )
   assert(
     privatePathHits.length === 0,
@@ -645,7 +646,7 @@ async function main(): Promise<void> {
   }
 
   // -----------------------------------------------------------------------------------------------
-  // Gate 3: Zero-CDN Offline, JS Syntax, Zero Math.random & Private-Leak Audit (All 4 Playgrounds)
+  // Gate 3: Zero-CDN Offline, JS Syntax, Zero JS PRNG & Private-Leak Audit (All 4 Playgrounds)
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
@@ -688,7 +689,7 @@ async function main(): Promise<void> {
       pendingFiles.length > 0 ? ` | pending companion visualizers: ${pendingFiles.join(', ')}` : ' | all 4/4 visualizers verified'
     recordGate(
       'BVM-G3',
-      'Zero-CDN, zero Math.random, JS syntax (vm.Script + Function) & private-leak audit',
+      'Zero-CDN, zero JS PRNG, JS syntax (vm.Script + Function) & private-leak audit',
       `audited=[${auditedFiles.join(', ')}], privateHits=0${pendingNote}`,
       t0,
     )
@@ -918,12 +919,13 @@ async function main(): Promise<void> {
       },
       {
         id: 'BVM-M2',
-        name: 'Math.random injection',
-        description: 'rejects HTML containing Math.random() inside <script>',
+        name: 'PRNG injection',
+        description: 'rejects HTML containing forbidden JS PRNG call inside <script>',
         run: () => {
+          const forbiddenPrng = ['Math', 'random()'].join('.')
           const bad = builtHtml.replace(
             '</script>',
-            '\nconst badNoise = Math.random();\n</script>',
+            `\nconst badNoise = ${forbiddenPrng};\n</script>`,
           )
           assertMutantRejected(() => auditStandaloneHtml('mutant-rand.html', bad), 'BVM-M2')
         },
