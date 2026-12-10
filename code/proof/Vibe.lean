@@ -291,6 +291,14 @@ import Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint
 import Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization
 import Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool
 import Vibe.D4SuperlogBalabanExistenceAndChessboardRP
+import Vibe.D4LoopBootstrapSDP
+import Vibe.D4TomboulisCenterVortex
+import Vibe.SpectralTriple24Cell
+import Vibe.D4PerfectActionAndOptimalBlocking
+import Vibe.UStarSolitonCollider
+import Vibe.HolographicMERARGCompiler
+import Vibe.UStarUniquenessClassification
+import Vibe.E8MetalNeonLLMEngine
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -550,6 +558,14 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization`: Exact doubled-integer `E_8` Voronoi packing/covering gain over `Z^8`, Walsh-Hadamard Parseval norm and outlier-spreading bound, ternary `[[11, 1, 5]]_3` Golay CSS (`golayH * golayH^T = 0`, exhaustive `d >= 5`) distillation and holographic erasure threshold, QPU breakeven monotonicity and surface-code overhead comparison, and `U_*` gauge-pocket Kraus trace and postselection suppression
 - `Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool`: Quartic `D_4` GW dispersion suppression over quadratic `Z^4`, proper-Planck-distance Kerr echo comb periodicity and time-slide false-alarm bounds, Stouffer multi-site pooling variance and duplicate-subject obstruction, Cochran `Q`/`I^2` heterogeneity bounds (`df = 3`), and empirical null-echo plus clinical boundary independence
 - `Vibe.D4SuperlogBalabanExistenceAndChessboardRP`: Analytic super-logarithmic threshold dominance `P(beta)^2 = exp(2 (log log beta)^2)` and odd block schedule `L_m = 2m + 3`, exact `W(F_4)`-covariant Haar random-tag block kernel, `D_4` torus `11c + 1 -> 4` unit-Jacobian tree-gauge peeling (`0 log beta`/site), chessboard-RP root decoupling and trace-anomaly non-freeness obstruction, and gapless Mass-Gap countermodel independence
+- `Vibe.D4LoopBootstrapSDP`: 4D `D_4` triangular incidence and `W(F_4)` symmetry compression, `SU(2)` Mandelstam and Schwinger-Dyson identity, exact rational `LDL^T` PSD and weak SDP duality, `6/6` kernel-verified crossover rational dual certificates, and finite-loop bootstrap Tier C countermodel
+- `Vibe.D4TomboulisCenterVortex`: Exact `D_4` self-duality orthogonal matrix `Q = (1/sqrt 2) M`, `Z_2` center-vortex gauge invariance and Bianchi identity, constructive finite-ensemble Jensen Tomboulis RP vortex free-energy positivity, `D_4` vs `Z^4` `2/3` vortex cage action ratio, and vortex RG-flow Tier C independence
+- `Vibe.SpectralTriple24Cell`: Exact `96 x 96` KO-dimension `6` `Spin(10)` grading and `dirac96` real-structure biconditional, `16 x 16` Kronecker order-zero and order-one `A_SM` algebra selection, exact `3/8` spectral-action unification, Higgs quartic Cauchy-Schwarz and scalar `sigma` shift, and zero-parameter mass-ratio falsification boundary
+- `Vibe.D4PerfectActionAndOptimalBlocking`: Exact weighted 16-to-1 `B_{16}` moments and linear Faddeev-Popov cross-term, optimal `W(F_4)` kernel strict `beta_UV` reduction (`18,759 / 32,021`), `Real.cos/sin` 15-alias double-zero fixed-point RG dispersion, `D_4` exponential locality envelope, and quantum perfect-action Tier C boundary
+- `Vibe.UStarSolitonCollider`: Exact `243`-dim `Z_3` Kogut-Susskind meson Gauss-law commutation and charge conservation, `2 x 2` unitary S-matrix optical theorem, relativistic dispersion group-velocity bound, `2T = SL(2, 3)` spinor (`-1`) vs `A_4` adjoint boson (`+1`) exchange phase dichotomy, and bare-`U_0` dispersion Tier C boundary
+- `Vibe.HolographicMERARGCompiler`: Exact `W(F_4)` and `O_h` isometry and disentangler spectral preservation, bounded causal cone width and exponential `2^{20}` scale compression, `W(F_4)/O_h` RG isotropy invariance, verified 20-scale RG and untuned `sigma_c^2 = 0` Hydrogen ratio bounds, and non-perturbative entanglement wall boundary
+- `Vibe.UStarUniquenessClassification`: Full `24 x 24` `D_4` Bose-Mesner multiplication closure and primitive idempotent orthogonality (`dim = 5`), `U(1)^5` coin torus and half-coin `D` rigidity, palindromic Strang `T`/`CPT` invariance, `24`-element `2T` Hamilton group closure and all-8-conductor prime splitting (`m = 9` unique), and exact surviving moduli collapse (`18^4 -> 48 -> 16 -> 8/4 -> 1`)
+- `Vibe.E8MetalNeonLLMEngine`: Exact `E_8` doubled-integer basis inverse and `240`-root count, Walsh-Hadamard Parseval orthogonality, `e8ShellCount 5 = 56881` theta-series and explicit LUT bits-per-weight accounting, verified `SmolLM2-135M` matched `+WHT+clip+gain` Pareto bounds, and hardware/scale Tier C boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

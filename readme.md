@@ -7,7 +7,7 @@
 <br/>
 
 <p align='center'>
-  <a href='https://clue.surf/vibe'><img src='https://github.com/cluesurf/vibe/blob/make/view/vibe-mesh-{7,3}.png?raw=true' alt='Vibe Theory hyperbolic mesh' height='256'/></a>
+  <img src='https://github.com/cluesurf/vibe/blob/make/view/vibe-mesh-{7,3}.png?raw=true' alt='Vibe Theory hyperbolic mesh' height='256'/>
 </p>
 
 <h3 align='center'>Vibe Theory</h3>
@@ -53,20 +53,36 @@ physics frontiers without adopting the experience-first postulate.
 
 ## Start Here
 
-Plain-language guides, interactive browser simulations, and full domain
-breakdowns live on the companion site:
+Everything runs and verifies directly from this repository with zero external
+site dependency:
 
-- [Walkthrough](https://clue.surf/vibe/walkthrough) and
-  [interactive simulations](https://clue.surf/vibe/simulation) at
-  [clue.surf/vibe](https://clue.surf/vibe)
-- [Model rules](https://clue.surf/vibe/model),
-  [domain map](https://clue.surf/vibe/domains), and
-  [closure ledger](https://clue.surf/vibe/ledger)
-- [Open problems](https://clue.surf/vibe/open-problems),
-  [testable predictions](https://clue.surf/vibe/predictions), and
-  [falsification challenges](https://clue.surf/vibe/challenges)
-- [Papers](https://clue.surf/vibe/papers) and
-  [verification results](https://clue.surf/vibe/results)
+- **Run the exact `BigInt` kernel in 5 seconds.** [`test/universe.ts`](test/universe.ts)
+  executes zero-import `ℤ[ζ₉][1/6]` verification of `D₄` isotropy, `{3,4,3,4}`
+  shell growth, memoryless reversal, `W(F₄)^+` covariance, and discrete
+  `T`/`CP`/`CPT` symmetry in under `0.2 s`.
+- **Open the offline interactive playgrounds.** [`view/index.html`](view/index.html)
+  indexes standalone zero-CDN browser simulations you can open locally,
+  including the [Lorentz Clock Lab](view/lorentz-clock-lab.html),
+  [Hyperbolic Husk Explorer](view/hyperbolic-husk-explorer.html),
+  [`U_*` Universe Sandbox](view/u-star-universe-sandbox.html),
+  [Live Lean Epistemic Map](view/epistemic-map.html),
+  [3D `D₄` Atomic Orbitals](view/multiscale-3d-d4-atoms-playground.html), and
+  [2,048-Atom `D₄` Crystal](view/multiscale-many-atom-d4-playground.html).
+- **Read the exact rules and Lean proofs.** [`code/rule/bare-beat.ts`](code/rule/bare-beat.ts)
+  (gauge-link-free base `U`), [`code/rule/canonical-link-beat.ts`](code/rule/canonical-link-beat.ts)
+  (canonical gauge-link base `U_*`), [`code/proof/Vibe/Rule.lean`](code/proof/Vibe/Rule.lean),
+  and the fast `f64` Rust engine in [`code/kernel/`](code/kernel/).
+- **Audit what is proved versus open.** [Master Closure Ledger](note/master-closure-ledger.md)
+  partitions bare-rule theorems, scoped extensions, open physics frontiers, and
+  starting postulates, paired with the
+  [Complete Open Problems and Closure Roadmap](note/open/complete-closure-roadmap.md),
+  [QFT and Standard Model Coverage Inventory](note/open/qft-sm-master-coverage-inventory.md),
+  [Testable Predictions and Experimental Program](note/open/testable-predictions-and-experiments.md),
+  [Open Challenges](note/open-challenges.md), and
+  [Beyond the Status Quo Breakthroughs](note/open/beyond-status-quo-breakthroughs.md).
+- **Read the standalone mathematical physics papers.** Jump directly to
+  [Papers](#papers) below for Zenodo PDFs and full LaTeX sources under
+  [`text/`](text/).
 
 ## 5-Second Quick Start
 
@@ -142,10 +158,12 @@ function applyBeatInverse(state: State): State {
 }
 ```
 
-See [clue.surf/vibe/model](https://clue.surf/vibe/model) for the visual guide,
-and [`code/rule/bare-beat.ts`](code/rule/bare-beat.ts) with
-[`code/proof/Vibe/Rule.lean`](code/proof/Vibe/Rule.lean) for the exact gate
-definitions and unitarity proofs.
+Inspect [`code/rule/bare-beat.ts`](code/rule/bare-beat.ts) and
+[`code/proof/Vibe/Rule.lean`](code/proof/Vibe/Rule.lean) for the exact 0-link
+gate definitions and unitarity proofs, and
+[`code/rule/canonical-link-beat.ts`](code/rule/canonical-link-beat.ts)
+(verified by [`test/conformance-u-star.ts`](test/conformance-u-star.ts)) for
+the canonical link-bearing base `U_*`.
 
 ## Scope and Open Problems
 
@@ -162,10 +180,11 @@ unsolved physics walls:
   universality, 4D `D₄` reflection positivity and strong-coupling mass gaps,
   `Spin(10)/ℤ₆` anomaly cancellation, compact 4D hyperbolic qutrit qLDPC codes,
   reversible agency rollouts venting scratch wake into `≥ 18^D` shells, and the
-  quantum laminarity boundary in
+  quantum laminarity, Petz Markov-blanket recovery, and site-relabeling
+  equivariance theorems in
   [`ExperientialUnityBoundary.lean`](code/proof/Vibe/ExperientialUnityBoundary.lean)
-  (which keeps the experiential valence postulate outside pure third-person
-  math, see [`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)).
+  (which keep the experiential valence postulate `AxiomE` outside pure
+  third-person math, see [`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)).
   Every active Lean bridge module declares explicit `Scope:` and
   `Does not prove:` contracts at the top of the file.
 - **Tier C (negative controls and open frontiers).** Deliberately broken
@@ -174,8 +193,7 @@ unsolved physics walls:
   the continuum Yang-Mills mass gap, dynamical chiral gauge theory, and
   non-perturbative 4D quantum gravity.
 
-Full domain breakdowns live on [clue.surf/vibe/domains](https://clue.surf/vibe/domains)
-and in the main repository dossiers:
+Primary repository ledgers and inventories:
 
 - [Master Closure Ledger](note/master-closure-ledger.md) partitions every
   tracked target into bare-rule theorems, scoped extensions, open physics
@@ -192,8 +210,10 @@ and in the main repository dossiers:
 - [Open Challenges](note/open-challenges.md) and the
   [Open Physics Problems Registry](note/data/physics-problems.json) list
   falsification targets and literature bounds.
-
-- [`code/proof/Vibe/`](code/proof/Vibe/) and [`note/rust-audit-receipts.md`](note/rust-audit-receipts.md) alongside [`note/lean-proof-rigor-audit.md`](note/lean-proof-rigor-audit.md) document formal proof hygiene and independent Rust audit receipts.
+- [Lean Proof Rigor Audit](note/lean-proof-rigor-audit.md) and
+  [Rust Audit Receipts](note/rust-audit-receipts.md) document formal proof
+  hygiene and independent Rust verification receipts across
+  [`code/proof/Vibe/`](code/proof/Vibe/).
 
 ## Proof Rigor and External Cross-Checks
 
@@ -209,7 +229,8 @@ Passing a typechecker only confirms syntactic validity. Every active Lean
   signatures so altering an underlying definition fails closed.
 - **Epistemic dependency DAG.** [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json)
   enforces `0`-cycle layer ordering across active Lean modules, paired with
-  LaTeX paper backward-DAG checks (`pnpm check:paper-dag`).
+  LaTeX paper backward-DAG checks (`pnpm check:paper-dag`) and the interactive
+  dependency explorer in [`view/epistemic-map.html`](view/epistemic-map.html).
 - **Negative-control mutants.** [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts)
   and [`code/verify/mutant.ts`](code/verify/mutant.ts) deliberately break Lean
   proofs, TypeScript verifiers, and external oracles to confirm every gate
@@ -220,14 +241,14 @@ Passing a typechecker only confirms syntactic validity. Every active Lean
   DESI DR1/DR2, and Pantheon+ SH0ES, plus structural equivalences against
   Physlib, `physicslib4`, QICLean, and CSLib (while the Lean suite builds
   directly on Mathlib4). Dedicated suites in [`test/verify/`](test/verify/)
-  audit Planck 2018 PR3 CMB spectra, LZ 2024 dark-matter limits, PhysioNet
-  Sleep-EDF, and OpenNeuro human EEG cohorts. Full benchmark tables live at
-  [clue.surf/vibe/results](https://clue.surf/vibe/results) and
-  [clue.surf/vibe/references](https://clue.surf/vibe/references).
+  audit Planck 2018 PR3 CMB spectra, LZ 2024 dark-matter limits, GWOSC O3/O4
+  strain, PhysioNet Sleep-EDF, and OpenNeuro human EEG/ECoG cohorts.
 
 ## Papers
 
-Full abstracts and reading notes live at [clue.surf/vibe/papers](https://clue.surf/vibe/papers).
+Standalone brand-free mathematical physics preprints with full LaTeX sources
+under [`text/`](text/) and automated backward-DAG verification via
+`pnpm check:paper-dag`:
 
 - [*Discrete Quantum Models on the Four-Dimensional `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/25051178) ([source](text/0047-single-shot-qldpc-quotients-and-dmrg/)). Mixed-`C₂` 4D ternary qLDPC single-shot decoding, `O⁺(5, 𝔽₁₁)` and `O⁺(5, 𝔽₂₃)` congruence quotients up to radius `4`, order-12 loopy `{3,4,3,4}` spin-glass and `Q₃` Kikuchi CVM thermodynamics, and matrix-free 24-qutrit MPO/DMRG with unitary `A₄` recoil locking.
 - [*Constructive Discrete Boundaries for Four-Dimensional Gravity and Chiral Fermions*](https://zenodo.org/records/25051152) ([source](text/0046-eprl-thimbles-scri-plus-and-overlap/)). Non-factorized 24D `SL(2, ℂ)⁴` EPRL Lefschetz-thimble quadrature and closed-interior `Δ₃` flatness suppression, nonlinear hyperboloidal `scri⁺` Bondi-Sachs backreaction and blind Schwarzschild `l = 2` ringdown, and unimodular curved `D₄` overlap fermions with 4D chiral gauge and SMG audits.
@@ -262,12 +283,13 @@ Full abstracts and reading notes live at [clue.surf/vibe/papers](https://clue.su
 ## Repository Layout
 
 - [`test/universe.ts`](test/universe.ts) runs the standalone zero-import `BigInt` base QCA kernel (`< 0.2 s`).
-- [`code/`](code/) holds the Coxeter `{3,4,3,4}` engine, exact `BigInt` 0-link baseline ([`code/rule/bare-beat.ts`](code/rule/bare-beat.ts)) alongside the canonical minimal link-bearing base `U_*` ([`code/rule/canonical-link-beat.ts`](code/rule/canonical-link-beat.ts), verified by [`test/conformance-u-star.ts`](test/conformance-u-star.ts)), fast `f64` Rust kernel ([`code/kernel/`](code/kernel/)), hyperbolic compute and systems runtimes ([`hyperbolic-runtime.ts`](code/compute/hyperbolic-runtime.ts), [`potter-associative-mesh.ts`](code/compute/potter-associative-mesh.ts), [`hyperbolic-knowledge-tree.ts`](code/compute/hyperbolic-knowledge-tree.ts), [`hyperbolic-interaction-net.ts`](code/compute/hyperbolic-interaction-net.ts), [`associative-hyperbolic-interaction-net.ts`](code/compute/associative-hyperbolic-interaction-net.ts), [`chained-hyperbolic-associative-memory.ts`](code/compute/chained-hyperbolic-associative-memory.ts), [`hyperbolic-vector-index-and-tribank-filter.ts`](code/compute/hyperbolic-vector-index-and-tribank-filter.ts), [`coxeter-tree-crdt-and-overlay-dht.ts`](code/compute/coxeter-tree-crdt-and-overlay-dht.ts), [`reversible-bijective-db-and-asclog.ts`](code/compute/reversible-bijective-db-and-asclog.ts), [`isotropic-rollback-wave-engine.ts`](code/compute/isotropic-rollback-wave-engine.ts)), scoped physics frontier engines ([`linked-qca-persistent-carrier.ts`](code/physics/linked-qca-persistent-carrier.ts), [`unitary-local-lorentz-balancing.ts`](code/physics/unitary-local-lorentz-balancing.ts), [`covariant-multiloop-lorentz-protection.ts`](code/physics/covariant-multiloop-lorentz-protection.ts), [`noncyclic-lorentz-chromatic-odometer.ts`](code/physics/noncyclic-lorentz-chromatic-odometer.ts), [`lorentz-rg-self-sync-and-finite-link-gauge.ts`](code/physics/lorentz-rg-self-sync-and-finite-link-gauge.ts), [`quantum-darwinism-and-nonamenable-kms.ts`](code/physics/quantum-darwinism-and-nonamenable-kms.ts), [`curved-d4-overlap-a1-and-area-law-jacobson.ts`](code/physics/curved-d4-overlap-a1-and-area-law-jacobson.ts), [`d4-plastic-peierls-and-nonlinear-balaban.ts`](code/physics/d4-plastic-peierls-and-nonlinear-balaban.ts), [`yang-mills-crossover-and-tight-balaban.ts`](code/physics/yang-mills-crossover-and-tight-balaban.ts), [`unquenched-spin7-chiral-smg.ts`](code/physics/unquenched-spin7-chiral-smg.ts), [`chiral-overlap-luscher-measure-and-gauged-smg.ts`](code/physics/chiral-overlap-luscher-measure-and-gauged-smg.ts), [`hyperbolic-radion-and-modular-flavor.ts`](code/physics/hyperbolic-radion-and-modular-flavor.ts), [`parameter-free-yukawa-and-k19-bounds.ts`](code/physics/parameter-free-yukawa-and-k19-bounds.ts), [`congruence-qldpc-qpu-and-eeg-prereg.ts`](code/physics/congruence-qldpc-qpu-and-eeg-prereg.ts), [`real-human-eeg-unity-boundary-audit.ts`](code/physics/real-human-eeg-unity-boundary-audit.ts), [`asymptotic-qldpc-and-nonamenable-thermodynamics.ts`](code/physics/asymptotic-qldpc-and-nonamenable-thermodynamics.ts), [`multiscale-particles-to-atoms.ts`](code/physics/multiscale-particles-to-atoms.ts), [`unified-u-star-microscopic-composites.ts`](code/physics/unified-u-star-microscopic-composites.ts), [`husk-confinement-and-4p1d-localization.ts`](code/physics/husk-confinement-and-4p1d-localization.ts), [`gauss-codazzi-husk-gravity-and-desitter-drift.ts`](code/physics/gauss-codazzi-husk-gravity-and-desitter-drift.ts), [`dynamical-husk-backreaction-and-quadrupole-gw.ts`](code/physics/dynamical-husk-backreaction-and-quadrupole-gw.ts), [`ym-all-scale-balaban-and-continuum-trajectory.ts`](code/physics/ym-all-scale-balaban-and-continuum-trajectory.ts), [`nonabelian-luscher-measure-and-chiral-smg-scaling.ts`](code/physics/nonabelian-luscher-measure-and-chiral-smg-scaling.ts), [`nonspherical-bssn-eprl-backreaction-and-heat-kernel-rg.ts`](code/physics/nonspherical-bssn-eprl-backreaction-and-heat-kernel-rg.ts), [`dynamical-moduli-stabilization-and-overconstrained-flavor.ts`](code/physics/dynamical-moduli-stabilization-and-overconstrained-flavor.ts), [`renormalized-u-star-ttn-and-multiscale-atoms.ts`](code/physics/renormalized-u-star-ttn-and-multiscale-atoms.ts), [`multiscale-3d-d4-atoms-and-visualization.ts`](code/physics/multiscale-3d-d4-atoms-and-visualization.ts), [`multiscale-d4-wavelet-amr-and-cusp-atoms.ts`](code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.ts), [`multiscale-many-atom-d4-crystal-and-fmm.ts`](code/physics/multiscale-many-atom-d4-crystal-and-fmm.ts), [`polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts`](code/physics/polynomial-distance-4d-qldpc-and-loopy-3434-kms.ts), [`intracranial-ecog-source-localized-eeg-and-callosotomy-audit.ts`](code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.ts), [`expander-qldpc-and-nonabelian-3434-quotients.ts`](code/physics/expander-qldpc-and-nonabelian-3434-quotients.ts), [`lattice-pi4-witten-and-4d-chiral-smg.ts`](code/physics/lattice-pi4-witten-and-4d-chiral-smg.ts), [`live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap.ts`](code/physics/live-sl2c-eprl-wave-zone-bssn-and-curved-d4-overlap.ts), [`modular-ads-ds-uplift-and-2t-joint-flavor.ts`](code/physics/modular-ads-ds-uplift-and-2t-joint-flavor.ts), [`many-body-tensor-product-ttn-and-3d-atoms.ts`](code/physics/many-body-tensor-product-ttn-and-3d-atoms.ts), [`ym-window-compression-and-curved-abg-balaban.ts`](code/physics/ym-window-compression-and-curved-abg-balaban.ts), [`dynamical-4d-self-spontaneous-lorentz-and-ccep.ts`](code/physics/dynamical-4d-self-spontaneous-lorentz-and-ccep.ts), [`ym-16to1-coarse-block-fp-ghost-and-window-push.ts`](code/physics/ym-16to1-coarse-block-fp-ghost-and-window-push.ts), [`full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap.ts`](code/physics/full-24d-eprl-hyperboloidal-scri-plus-and-nonconformal-overlap.ts), [`chiral-4d-continuum-extrapolation-and-nonabelian-measure.ts`](code/physics/chiral-4d-continuum-extrapolation-and-nonabelian-measure.ts), [`single-shot-expander-soundness-radius3-quotients-and-loopy-betaf.ts`](code/physics/single-shot-expander-soundness-radius3-quotients-and-loopy-betaf.ts), [`beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.ts`](code/physics/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.ts), [`discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.ts`](code/physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.ts), [`curved-momentum-d4-rg-and-chiral-mirrors.ts`](code/physics/curved-momentum-d4-rg-and-chiral-mirrors.ts), [`backreacting-horizon-and-systolic-qldpc.ts`](code/physics/backreacting-horizon-and-systolic-qldpc.ts), [`bulk-husk-navigation.ts`](code/physics/bulk-husk-navigation.ts), [`dynamical-entanglement-and-er-epr.ts`](code/physics/dynamical-entanglement-and-er-epr.ts)), and fault-tolerant hyperbolic qutrit hardware compilers ([`hyperbolic-qutrit-compiler.ts`](code/hardware/hyperbolic-qutrit-compiler.ts), [`fault-tolerant-hyperbolic-qutrit-computer.ts`](code/hardware/fault-tolerant-hyperbolic-qutrit-computer.ts)).
-- [`code/proof/`](code/proof/) holds the audited Lean `4.35.0` proof suite (`1,740` headline theorems across `283` active theorem-bearing manifest lists and `312` active Lean modules), transitive definition freeze, and assumption DAG.
-- [`test/verify/`](test/verify/) holds `293` deterministic TypeScript verification suites backed by `201` zero-dependency Rust crates registered in [`task/reproduce.sh`](task/reproduce.sh).
-- [`test/model-table/`](test/model-table/) and [`test/experiment/`](test/experiment/) hold the fail-closed computation classification table and registered reproducible experiments (`pnpm rerun E-GRV-0163`).
-- [`view/`](view/) holds the zero-CDN standalone playgrounds index ([`view/index.html`](view/index.html)) linking all fifteen offline browser simulations ([`lorentz-clock-lab.html`](view/lorentz-clock-lab.html), [`hyperbolic-husk-explorer.html`](view/hyperbolic-husk-explorer.html), [`u-star-universe-sandbox.html`](view/u-star-universe-sandbox.html), [`epistemic-map.html`](view/epistemic-map.html), [`multiscale-3d-d4-atoms-playground.html`](view/multiscale-3d-d4-atoms-playground.html), [`multiscale-many-atom-d4-playground.html`](view/multiscale-many-atom-d4-playground.html), [`d4-rollback-wave-playground.html`](view/d4-rollback-wave-playground.html), [`coxeter-crdt-playground.html`](view/coxeter-crdt-playground.html), [`vibenet-playground.html`](view/vibenet-playground.html), [`qutrit-zx-holographic-playground.html`](view/qutrit-zx-holographic-playground.html), [`bulk-husk-navigation-playground.html`](view/bulk-husk-navigation-playground.html), [`entanglement-er-epr-playground.html`](view/entanglement-er-epr-playground.html), [`multiscale-particles-to-atoms-playground.html`](view/multiscale-particles-to-atoms-playground.html), [`multiscale-zoom.html`](view/multiscale-zoom.html), and [`reversible-pulse-sim.html`](view/reversible-pulse-sim.html)).
-- [`note/`](note/) and [`text/`](text/) hold verification dossiers, open-problem ledgers, methodology notes, and LaTeX manuscript sources.
+- [`code/rule/`](code/rule/) and [`code/algebra/`](code/algebra/) hold the exact `ℤ[ζ₉][1/6]` 0-link base [`bare-beat.ts`](code/rule/bare-beat.ts), canonical link-bearing base [`canonical-link-beat.ts`](code/rule/canonical-link-beat.ts), and Coxeter `{3,4,3,4}` geometry engine.
+- [`code/kernel/`](code/kernel/) and [`code/compute/`](code/compute/) hold the fast `f64` Rust QCA kernel, hyperbolic compute and associative-memory runtimes, and zero-dependency pure-Rust physics engines registered in [`task/reproduce.sh`](task/reproduce.sh).
+- [`code/physics/`](code/physics/) and [`code/hardware/`](code/hardware/) hold TypeScript physics frontier mirrors and fault-tolerant hyperbolic qutrit hardware compilers.
+- [`code/proof/`](code/proof/) holds the audited Lean `4.35.0` proof suite, transitive definition freeze ([`comparator.json`](code/proof/comparator.json)), and epistemic dependency DAG ([`assumption-dag.json`](code/proof/assumption-dag.json)).
+- [`test/verify/`](test/verify/), [`test/model-table/`](test/model-table/), and [`test/experiment/`](test/experiment/) hold the standalone deterministic verification suites, fail-closed model-table audits, and reproducible experiments (`pnpm rerun E-GRV-0163`).
+- [`view/`](view/) holds [`view/index.html`](view/index.html) linking all standalone zero-CDN offline browser playgrounds and the live Lean-DAG explorer [`view/epistemic-map.html`](view/epistemic-map.html).
+- [`note/`](note/) and [`text/`](text/) hold the closure ledgers, open-problem roadmaps, pinned open-data archives, methodology dossiers, and LaTeX manuscript sources.
 
 ## Verification and Reproduction
 
@@ -319,5 +341,4 @@ MIT license. Use, modify, and build on it freely with attribution. See
 
 ## ClueSurf
 
-Made by [ClueSurf](https://clue.surf) · Interactive explorer at
-[clue.surf/vibe](https://clue.surf/vibe).
+Made by [ClueSurf](https://clue.surf).
