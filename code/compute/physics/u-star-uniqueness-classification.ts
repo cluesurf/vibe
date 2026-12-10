@@ -156,11 +156,21 @@ export interface UStarUniquenessPayload {
     readonly wf4_plus_unitary_coin_torus_dim: number
     readonly wf4_plus_unitary_coin_relative_dim: number
     readonly line_local_normalized_coin_dim: number
+    readonly continuous_relative_dim_breakdown: readonly number[]
     readonly full_1_2_4body_continuous_relative_dim: number
+    readonly line_local_isotropic_dim_breakdown: readonly number[]
     readonly line_local_isotropic_1_2_4body_continuous_dim: number
     readonly z9_1_over_6_line_local_isotropic_discrete_count: number
-    readonly minimal_order_conjugate_orientation_count: number
-    readonly canonical_representative_mod_conjugation: number
+    readonly minimal_order_exact_tuple_count: number
+    readonly identity_branch_mpair_filtered_count: number
+    readonly mod_global_conjugation_count: number
+    readonly mod_conj_and_parity_count: number
+    readonly coherent_upper_half_plane_canonical_count: number
+    readonly coupled_meet_eq_d_sq_sign_tuple_count: number
+    readonly coupled_mod_conj_count: number
+    readonly coupled_mod_conj_and_parity_count: number
+    readonly coupled_coherent_canonical_count: number
+    readonly canonical_tuple_exponents_mod18: readonly number[]
     readonly symmetry_and_locality_alone_force_zero_parameters: boolean
     readonly tier_c_boundary_note: string
   }
@@ -449,7 +459,7 @@ export interface Part1AuditTs {
 
 export function auditPart1BoseMesnerTs(
   wf4: WF4DataTs,
-  overrideIdempScale = 24,
+  overrideCharP01 = 8,
   overrideHalfCoinTheta = Math.PI / 3,
 ): Part1AuditTs {
   const dot = (a: readonly number[], b: readonly number[]): number =>
@@ -519,7 +529,7 @@ export function auditPart1BoseMesnerTs(
 
   const irrepDims = [1, 2, 9, 4, 8]
   const charP = [
-    [1, 8, 6, 8, 1],
+    [1, overrideCharP01, 6, 8, 1],
     [1, -4, 6, -4, 1],
     [1, 0, -2, 0, 1],
     [1, 4, 0, -4, -1],
@@ -547,7 +557,7 @@ export function auditPart1BoseMesnerTs(
         for (let j = 0; j < 24; j++) {
           let prod = 0
           for (let k = 0; k < 24; k++) prod += idemp24[r]![i]![k]! * idemp24[s]![k]![j]!
-          const exp = r === s ? overrideIdempScale * idemp24[r]![i]![j]! : 0
+          const exp = r === s ? 24 * idemp24[r]![i]![j]! : 0
           idempotentMaxErr = Math.max(idempotentMaxErr, Math.abs(prod - exp))
         }
       }
@@ -557,7 +567,7 @@ export function auditPart1BoseMesnerTs(
     for (let j = 0; j < 24; j++) {
       let sum = 0
       for (let r = 0; r < 5; r++) sum += idemp24[r]![i]![j]!
-      idempotentMaxErr = Math.max(idempotentMaxErr, Math.abs(sum - (i === j ? overrideIdempScale : 0)))
+      idempotentMaxErr = Math.max(idempotentMaxErr, Math.abs(sum - (i === j ? 24 : 0)))
     }
   }
 
@@ -1216,5 +1226,130 @@ export function auditPart3PalindromicAndGroupsTs(
     w2AllDetOneExact,
     w2TrVhT3Den: Number(trVhT3.den),
     w2EscapesIntegrality: trVhT3.den > 1n,
+  }
+}
+
+// =================================================================================================
+// Part 4 independent mirror: Live Moduli-Space Collapse Enumeration over (Z/18Z)^4
+// =================================================================================================
+
+export interface Part4AuditTs {
+  readonly unrestrictedU24RealDim: number
+  readonly continuousRelativeDimBreakdown: readonly number[]
+  readonly full124BodyContinuousRelativeDim: number
+  readonly lineLocalIsotropicDimBreakdown: readonly number[]
+  readonly lineLocalIsotropicContinuousDim: number
+  readonly totalMu18Pow4Count: number
+  readonly minimalOrderExactTupleCount: number
+  readonly identityBranchMpairFilteredCount: number
+  readonly modGlobalConjugationCount: number
+  readonly modConjAndParityCount: number
+  readonly coherentUpperHalfPlaneCanonicalCount: number
+  readonly coupledMeetEqDSqSignTupleCount: number
+  readonly coupledModConjCount: number
+  readonly coupledModConjAndParityCount: number
+  readonly coupledCoherentCanonicalCount: number
+  readonly canonicalTupleExponentsMod18: readonly number[]
+}
+
+export function auditPart4ModuliCollapseTs(
+  commutantDim = 5,
+  linePairCommutantDim = 3,
+): Part4AuditTs {
+  const orderInMu18 = (k: number): number => (k === 0 ? 1 : 18 / gcdTs(k, 18))
+  const negMod18 = (k: number): number => (18 - (k % 18)) % 18
+  const keyOf = (t: readonly [number, number, number, number]): string =>
+    `${t[0]},${t[1]},${t[2]},${t[3]}`
+
+  const continuousRelativeDimBreakdown = [commutantDim - 1, linePairCommutantDim - 1, 1, 1]
+  const full124BodyContinuousRelativeDim = continuousRelativeDimBreakdown.reduce((a, b) => a + b, 0)
+  const lineLocalIsotropicDimBreakdown = [1, 1, 1, 1]
+  const lineLocalIsotropicContinuousDim = lineLocalIsotropicDimBreakdown.reduce((a, b) => a + b, 0)
+
+  let totalMu18Pow4Count = 0
+  const minOrderTuples: [number, number, number, number][] = []
+  for (let kd = 0; kd < 18; kd++) {
+    for (let kp = 0; kp < 18; kp++) {
+      for (let km = 0; km < 18; km++) {
+        for (let ko = 0; ko < 18; ko++) {
+          totalMu18Pow4Count++
+          if (
+            orderInMu18(kd) === 6 &&
+            orderInMu18(kp) === 18 &&
+            orderInMu18(km) === 3 &&
+            orderInMu18(ko) === 6
+          ) {
+            minOrderTuples.push([kd, kp, km, ko])
+          }
+        }
+      }
+    }
+  }
+
+  let maxRePair = -2
+  for (const t of minOrderTuples) {
+    const re = Math.cos((2 * Math.PI * t[1]) / 18)
+    if (re > maxRePair) maxRePair = re
+  }
+  const idBranchTuples = minOrderTuples.filter(
+    (t) => Math.abs(Math.cos((2 * Math.PI * t[1]) / 18) - maxRePair) < 1e-12,
+  )
+
+  const countOrbits = (
+    tuples: readonly [number, number, number, number][],
+    includeParity: boolean,
+  ): number => {
+    const seen = new Set<string>()
+    let classes = 0
+    for (const t of tuples) {
+      const k = keyOf(t)
+      if (seen.has(k)) continue
+      classes++
+      const conjT: [number, number, number, number] = [
+        negMod18(t[0]),
+        negMod18(t[1]),
+        negMod18(t[2]),
+        negMod18(t[3]),
+      ]
+      seen.add(k)
+      seen.add(keyOf(conjT))
+      if (includeParity) {
+        seen.add(keyOf([t[0], t[1], t[2], negMod18(t[3])]))
+        seen.add(keyOf([conjT[0], conjT[1], conjT[2], negMod18(conjT[3])]))
+      }
+    }
+    return classes
+  }
+
+  const modGlobalConjugationCount = countOrbits(idBranchTuples, false)
+  const modConjAndParityCount = countOrbits(idBranchTuples, true)
+  const coherentTuples = idBranchTuples.filter((t) =>
+    t.every((k) => Math.sin((2 * Math.PI * k) / 18) > 1e-12),
+  )
+
+  const coupledTuples = idBranchTuples.filter((t) => t[2] === (2 * t[0]) % 18)
+  const coupledModConjCount = countOrbits(coupledTuples, false)
+  const coupledModConjAndParityCount = countOrbits(coupledTuples, true)
+  const coupledCoherentCanonicalCount = coupledTuples.filter((t) =>
+    t.every((k) => Math.sin((2 * Math.PI * k) / 18) > 1e-12),
+  ).length
+
+  return {
+    unrestrictedU24RealDim: 24 * 24,
+    continuousRelativeDimBreakdown,
+    full124BodyContinuousRelativeDim,
+    lineLocalIsotropicDimBreakdown,
+    lineLocalIsotropicContinuousDim,
+    totalMu18Pow4Count,
+    minimalOrderExactTupleCount: minOrderTuples.length,
+    identityBranchMpairFilteredCount: idBranchTuples.length,
+    modGlobalConjugationCount,
+    modConjAndParityCount,
+    coherentUpperHalfPlaneCanonicalCount: coherentTuples.length,
+    coupledMeetEqDSqSignTupleCount: coupledTuples.length,
+    coupledModConjCount,
+    coupledModConjAndParityCount,
+    coupledCoherentCanonicalCount,
+    canonicalTupleExponentsMod18: coherentTuples[0] ?? [0, 0, 0, 0],
   }
 }

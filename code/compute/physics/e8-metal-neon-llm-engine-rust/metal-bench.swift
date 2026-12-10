@@ -1,16 +1,18 @@
 // =================================================================================================
-// Apple Silicon Metal GPU Live Benchmark & GPU-vs-CPU Parity Harness for E8 Voronoi LLM Inference
+// Apple Silicon Metal GPU Live Benchmark and GPU-vs-CPU Parity Harness for E8 Voronoi LLM Inference
 // =================================================================================================
 //
 // Compiles `shaders/e8_matvec.metal` online via Metal.framework (`MTLDevice.makeLibrary(source:)`)
-// directly to native Apple Silicon GPU ISA, runs exact GPU-vs-CPU numerical parity checks (< 1e-5),
-// and benchmarks GPU execution time (MTLCommandBuffer.gpuEndTime - gpuStartTime), effective GB/s,
-// GFLOP/s, and linear-only extrapolated decode tok/s across 3 real LLM MLP projection shapes:
+// directly to native Apple Silicon GPU ISA, runs exact GPU-vs-CPU numerical parity checks (< 1e-5)
+// across stride-distributed rows including row 0 and the tail row (rows - 1), rotates weight
+// buffers across > 64 MB per shape to defeat Apple Silicon SLC cache-residency artifacts, and
+// reports median-of-7 GPU execution time (MTLCommandBuffer.gpuEndTime - gpuStartTime), effective
+// GB/s, GFLOP/s, and linear-only extrapolated decode tok/s across 3 real LLM MLP projection shapes:
 //   - SmolLM2-135M gate_proj : [1536 x 576]  (106.17M linear weights total)
 //   - Llama-3.2-1B gate_proj : [8192 x 2048] (973.08M linear weights total)
 //   - Llama-3.2-3B gate_proj : [8192 x 3072] (2,818.57M linear weights total)
 //
-// Zero external dependencies, zero PRNG (deterministic Halton + Rademacher matching Rust & TS).
+// Zero external dependencies, zero PRNG (deterministic Halton + Rademacher matching Rust and TS).
 
 import Foundation
 import Metal
@@ -190,7 +192,6 @@ func encodeE8Voronoi(_ u: [Int], _ bits: UInt32) -> UInt32 {
 
 // Build K=5 E8 spherical shell codebook (56,881 entries of 8 x int8, representing 2*E8)
 func buildE8K5Lut() -> [Int8] {
-    // Enumerate all u in (2Z)^8 U (2Z+1)^8 with sum(u) % 4 == 0 and sum(u^2) <= 40
     var lut: [Int8] = []
     lut.reserveCapacity(56881 * 8)
     let evenCands: [Int] = [0, 2, -2, 4, -4, 6, -6]
@@ -207,7 +208,6 @@ func buildE8K5Lut() -> [Int8] {
         for c in cands {
             let c2 = c * c
             if c2 > remSq { continue }
-            // Prune for odd coset: remaining (left - 1) coords need at least (left - 1) sq
             if cands[0] == 1 && remSq - c2 < (left - 1) { continue }
             cur[dim] = c
             let nextR = ((remMod4 - c) % 4 + 4) % 4
@@ -220,8 +220,7 @@ func buildE8K5Lut() -> [Int8] {
 }
 
 func f32ToF16Bits(_ val: Float) -> UInt16 {
-    let f = Float16(val)
-    return f.bitPattern
+    return Float16(val).bitPattern
 }
 
 func f16BitsToF32(_ bits: UInt16) -> Float {
@@ -232,13 +231,23 @@ func f32ToBf16Bits(_ val: Float) -> UInt16 {
     return UInt16(val.bitPattern >> 16)
 }
 
+func makeRingBuffers(_ device: MTLDevice, _ data: UnsafeRawPointer, _ bytes: Int, _ targetPoolBytes: Int) -> [MTLBuffer] {
+    let minSlots = max(2, min(48, (targetPoolBytes + bytes - 1) / max(bytes, 1)))
+    var ring: [MTLBuffer] = []
+    ring.reserveCapacity(minSlots)
+    for _ in 0..<minSlots {
+        ring.append(device.makeBuffer(bytes: data, length: bytes, options: .storageModeShared)!)
+    }
+    return ring
+}
+
 struct ShapeSpec {
     let id: String
     let label: String
     let rows: Int
     let cols: Int
     let modelLinearWeights: Double
-    let iters: Int
+    let dispatchesPerBatch: Int
 }
 
 struct BenchRow {
@@ -253,6 +262,7 @@ struct BenchRow {
     let projectedLinearOnlyTokS: Double
     let maxAbsErrVsCpu: Double
     let relL2ErrVsCpu: Double
+    let ringBufferSlots: Int
 }
 
 func main() {
@@ -293,7 +303,7 @@ func main() {
 
     let opts = MTLCompileOptions()
     if #available(macOS 15.0, *) {
-        opts.mathMode = .safe // deterministic IEEE rounding for exact GPU-vs-CPU parity
+        opts.mathMode = .safe
     } else {
         opts.fastMathEnabled = false
     }
@@ -326,18 +336,21 @@ func main() {
     let psoE83   = makePSO("e8_3bit_voronoi_matvec")
     let psoE84   = makePSO("e8_4bit_voronoi_matvec")
 
-    // Build shared 56,881-entry K=5 E8 LUT (455 KB)
     let lutBytes = buildE8K5Lut()
     let lutEntries = lutBytes.count / 8
     precondition(lutEntries == 56881, "Expected 56881 E8 K=5 codebook entries, got \(lutEntries)")
     let bufLut = device.makeBuffer(bytes: lutBytes, length: lutBytes.count, options: .storageModeShared)!
 
+    // Rotate weight buffers across >= 72 MB pool per kernel so repeated dispatches exceed Apple Silicon SLC
+    let slcFlushTargetBytes = smoke ? (16 * 1024 * 1024) : (72 * 1024 * 1024)
+    let medianSamples = smoke ? 3 : 7
+
     let shapes: [ShapeSpec] = smoke ? [
-        ShapeSpec(id: "smollm2_135m_mlp_gate", label: "SmolLM2-135M gate_proj [1536x576]", rows: 1536, cols: 576, modelLinearWeights: 106_168_320.0, iters: 16)
+        ShapeSpec(id: "smollm2_135m_mlp_gate", label: "SmolLM2-135M gate_proj [1536x576]", rows: 1536, cols: 576, modelLinearWeights: 106_168_320.0, dispatchesPerBatch: 16)
     ] : [
-        ShapeSpec(id: "smollm2_135m_mlp_gate", label: "SmolLM2-135M gate_proj [1536x576]", rows: 1536, cols: 576, modelLinearWeights: 106_168_320.0, iters: 64),
-        ShapeSpec(id: "llama32_1b_mlp_gate", label: "Llama-3.2-1B gate_proj [8192x2048]", rows: 8192, cols: 2048, modelLinearWeights: 973_078_528.0, iters: 32),
-        ShapeSpec(id: "llama32_3b_mlp_gate", label: "Llama-3.2-3B gate_proj [8192x3072]", rows: 8192, cols: 3072, modelLinearWeights: 2_818_572_288.0, iters: 24)
+        ShapeSpec(id: "smollm2_135m_mlp_gate", label: "SmolLM2-135M gate_proj [1536x576]", rows: 1536, cols: 576, modelLinearWeights: 106_168_320.0, dispatchesPerBatch: 32),
+        ShapeSpec(id: "llama32_1b_mlp_gate", label: "Llama-3.2-1B gate_proj [8192x2048]", rows: 8192, cols: 2048, modelLinearWeights: 973_078_528.0, dispatchesPerBatch: 16),
+        ShapeSpec(id: "llama32_3b_mlp_gate", label: "Llama-3.2-3B gate_proj [8192x3072]", rows: 8192, cols: 3072, modelLinearWeights: 2_818_572_288.0, dispatchesPerBatch: 12)
     ]
 
     var rowsOut: [BenchRow] = []
@@ -352,11 +365,9 @@ func main() {
         let nBlocksRow = cols / 8
         let nGroupsRow = cols / 64
 
-        // Deterministic inputs + signs
         let xVec = deterministicGaussianF32(cols, 77, 1.0)
         let signs = deterministicRademacherF32(cols, 919)
 
-        // CPU reference WHT64
         var xRotCpu = [Float](repeating: 0, count: cols)
         for i in 0..<cols { xRotCpu[i] = xVec[i] * signs[i] }
         for g in 0..<nGroupsRow { fwht64InPlaceF32(&xRotCpu, g * 64) }
@@ -366,7 +377,6 @@ func main() {
         let bufXRot = device.makeBuffer(length: cols * 4, options: .storageModeShared)!
         let bufY = device.makeBuffer(length: rows * 4, options: .storageModeShared)!
 
-        // Run & verify GPU WHT64 parity
         let cbWht = queue.makeCommandBuffer()!
         let encWht = cbWht.makeComputeCommandEncoder()!
         encWht.setComputePipelineState(psoWht)
@@ -384,9 +394,6 @@ func main() {
             maxWhtParityErr = max(maxWhtParityErr, abs(Double(xRotGpuPtr[k]) - Double(xRotCpu[k])))
         }
 
-        // Fast deterministic packed weights (matching real E8 / INT4 / NF4 / BF16 distributions)
-        // Generate one deterministic tile of 16384 weights and tile deterministically with row-dependent mixing
-        // so setup takes < 0.2s even for 25M-weight Llama-3.2-3B while exercising full DRAM buffer footprint!
         let baseTile = deterministicGaussianF32(65536, 131, 0.04)
         var wBf16 = [UInt16](repeating: 0, count: totalW)
         var wInt4 = [UInt8](repeating: 0, count: totalW / 2)
@@ -400,7 +407,6 @@ func main() {
         var wE84 = [UInt32](repeating: 0, count: nBlocks)
         var sE84 = [UInt16](repeating: 0, count: nGroups)
 
-        // Precompute valid E8 3-bit and 4-bit Voronoi codes from 256 deterministic blocks
         var sampleCodes3 = [UInt32](repeating: 0, count: 256)
         var sampleCodes4 = [UInt32](repeating: 0, count: 256)
         for s in 0..<256 {
@@ -423,8 +429,7 @@ func main() {
             sE83[g] = f32ToF16Bits(scVal * 0.5)
             sE84[g] = f32ToF16Bits(scVal * 0.5)
             for j in 0..<64 {
-                let v = baseTile[tBase + j]
-                wBf16[base + j] = f32ToBf16Bits(v)
+                wBf16[base + j] = f32ToBf16Bits(baseTile[tBase + j])
             }
             let pOff = g * 32
             for j in 0..<32 {
@@ -446,18 +451,13 @@ func main() {
             }
         }
 
-        // Upload buffers to Apple Silicon unified memory
-        let bufBf16  = device.makeBuffer(bytes: wBf16, length: wBf16.count * 2, options: .storageModeShared)!
-        let bufInt4  = device.makeBuffer(bytes: wInt4, length: wInt4.count, options: .storageModeShared)!
-        let bufSInt4 = device.makeBuffer(bytes: sInt4, length: sInt4.count * 2, options: .storageModeShared)!
-        let bufNf4   = device.makeBuffer(bytes: wNf4,  length: wNf4.count, options: .storageModeShared)!
-        let bufSNf4  = device.makeBuffer(bytes: sNf4,  length: sNf4.count * 2, options: .storageModeShared)!
-        let bufE82   = device.makeBuffer(bytes: wE82,  length: wE82.count * 2, options: .storageModeShared)!
-        let bufSE82  = device.makeBuffer(bytes: sE82,  length: sE82.count * 2, options: .storageModeShared)!
-        let bufE83   = device.makeBuffer(bytes: wE83,  length: wE83.count, options: .storageModeShared)!
-        let bufSE83  = device.makeBuffer(bytes: sE83,  length: sE83.count * 2, options: .storageModeShared)!
-        let bufE84   = device.makeBuffer(bytes: wE84,  length: wE84.count * 4, options: .storageModeShared)!
-        let bufSE84  = device.makeBuffer(bytes: sE84,  length: sE84.count * 2, options: .storageModeShared)!
+        // Stride-distributed parity sample rows covering row 0, interior rows, and tail row (rows - 1)
+        var parityRows: [Int] = []
+        let nParity = min(32, rows)
+        for idx in 0..<nParity {
+            let r = (idx == nParity - 1) ? (rows - 1) : ((idx * (rows - 1)) / max(nParity - 1, 1))
+            parityRows.append(r)
+        }
 
         var params = MatvecParams(
             rows: UInt32(rows),
@@ -469,19 +469,20 @@ func main() {
         let tgSize  = MTLSize(width: 128, height: 1, depth: 1)
         let flopsPerMv = Double(2 * totalW)
 
-        // CPU parity spot-check rows (first 32 rows for every shape — deterministic & instant)
-        let checkRows = min(32, rows)
-
         func runKernel(
             _ name: String,
             _ bpw: Double,
             _ pso: MTLComputePipelineState,
             _ includeWht: Bool,
-            _ bind: (MTLComputeCommandEncoder) -> Void,
+            _ ringW: [MTLBuffer],
+            _ ringS: [MTLBuffer]?,
+            _ bind: (MTLComputeCommandEncoder, MTLBuffer, MTLBuffer?) -> Void,
             _ cpuRow: (Int) -> Float
         ) {
-            // Warmup (16 dispatches so GPU DVFS reaches steady-state boost clock)
-            for _ in 0..<16 {
+            let nSlots = ringW.count
+            // Warmup across rotated ring buffers
+            for iter in 0..<8 {
+                let slot = iter % nSlots
                 let cb = queue.makeCommandBuffer()!
                 if includeWht {
                     let e0 = cb.makeComputeCommandEncoder()!
@@ -495,19 +496,19 @@ func main() {
                 }
                 let enc = cb.makeComputeCommandEncoder()!
                 enc.setComputePipelineState(pso)
-                bind(enc)
+                bind(enc, ringW[slot], ringS?[slot])
                 enc.dispatchThreadgroups(tgCount, threadsPerThreadgroup: tgSize)
                 enc.endEncoding()
                 cb.commit()
                 cb.waitUntilCompleted()
             }
 
-            // Parity check against CPU reference
+            // Stride-distributed + tail-row parity verification
             let yGpuPtr = bufY.contents().bindMemory(to: Float.self, capacity: rows)
             var maxAbs: Double = 0
             var numSq: Double = 0
             var denSq: Double = 0
-            for r in 0..<checkRows {
+            for r in parityRows {
                 let gVal = Double(yGpuPtr[r])
                 let cVal = Double(cpuRow(r))
                 let diff = abs(gVal - cVal)
@@ -517,30 +518,36 @@ func main() {
             }
             let relL2 = sqrt(numSq / max(denSq, 1e-30))
 
-            // Timed GPU batch (all `sh.iters` dispatches in one command buffer for clean GPU-only timing)
-            let cb = queue.makeCommandBuffer()!
-            for _ in 0..<sh.iters {
-                if includeWht {
-                    let e0 = cb.makeComputeCommandEncoder()!
-                    e0.setComputePipelineState(psoWht)
-                    e0.setBuffer(bufX, offset: 0, index: 0)
-                    e0.setBuffer(bufSigns, offset: 0, index: 1)
-                    e0.setBuffer(bufXRot, offset: 0, index: 2)
-                    e0.dispatchThreadgroups(MTLSize(width: nGroupsRow, height: 1, depth: 1),
-                                            threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-                    e0.endEncoding()
+            // Median-of-N timed batches rotating weight buffers across > 72 MB to defeat SLC residency
+            var sampleSecPerMv: [Double] = []
+            sampleSecPerMv.reserveCapacity(medianSamples)
+            for sIdx in 0..<medianSamples {
+                let cb = queue.makeCommandBuffer()!
+                for d in 0..<sh.dispatchesPerBatch {
+                    let slot = (sIdx * sh.dispatchesPerBatch + d) % nSlots
+                    if includeWht {
+                        let e0 = cb.makeComputeCommandEncoder()!
+                        e0.setComputePipelineState(psoWht)
+                        e0.setBuffer(bufX, offset: 0, index: 0)
+                        e0.setBuffer(bufSigns, offset: 0, index: 1)
+                        e0.setBuffer(bufXRot, offset: 0, index: 2)
+                        e0.dispatchThreadgroups(MTLSize(width: nGroupsRow, height: 1, depth: 1),
+                                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+                        e0.endEncoding()
+                    }
+                    let enc = cb.makeComputeCommandEncoder()!
+                    enc.setComputePipelineState(pso)
+                    bind(enc, ringW[slot], ringS?[slot])
+                    enc.dispatchThreadgroups(tgCount, threadsPerThreadgroup: tgSize)
+                    enc.endEncoding()
                 }
-                let enc = cb.makeComputeCommandEncoder()!
-                enc.setComputePipelineState(pso)
-                bind(enc)
-                enc.dispatchThreadgroups(tgCount, threadsPerThreadgroup: tgSize)
-                enc.endEncoding()
+                cb.commit()
+                cb.waitUntilCompleted()
+                let gpuSec = max(cb.gpuEndTime - cb.gpuStartTime, 1e-9)
+                sampleSecPerMv.append(gpuSec / Double(sh.dispatchesPerBatch))
             }
-            cb.commit()
-            cb.waitUntilCompleted()
-
-            let gpuSec = max(cb.gpuEndTime - cb.gpuStartTime, 1e-9)
-            let secPerMv = gpuSec / Double(sh.iters)
+            sampleSecPerMv.sort()
+            let secPerMv = sampleSecPerMv[sampleSecPerMv.count / 2]
             let usPerMv = secPerMv * 1e6
             let bytesPerMv = Double(totalW) * bpw / 8.0
             let gbS = bytesPerMv / (secPerMv * 1e9)
@@ -559,167 +566,190 @@ func main() {
                 gpuGflopS: gflopS,
                 projectedLinearOnlyTokS: tokS,
                 maxAbsErrVsCpu: maxAbs,
-                relL2ErrVsCpu: relL2
+                relL2ErrVsCpu: relL2,
+                ringBufferSlots: nSlots
             ))
         }
 
-        // 1. BF16
-        runKernel("bf16_metal", 16.0, psoBf16, false, { enc in
-            enc.setBuffer(bufBf16, offset: 0, index: 0)
-            enc.setBuffer(bufX, offset: 0, index: 1)
-            enc.setBuffer(bufY, offset: 0, index: 2)
-            enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 3)
-        }, { r in
-            var s: Float = 0
-            let base = r * cols
-            for c in 0..<cols {
-                s += Float(bitPattern: UInt32(wBf16[base + c]) << 16) * xVec[c]
-            }
-            return s
-        })
+        // Build ring buffers one kernel at a time to keep peak GPU RAM bounded (~100 MB)
+        do {
+            let ringW = wBf16.withUnsafeBytes { makeRingBuffers(device, $0.baseAddress!, wBf16.count * 2, slcFlushTargetBytes) }
+            runKernel("bf16_metal", 16.0, psoBf16, false, ringW, nil, { enc, bw, _ in
+                enc.setBuffer(bw, offset: 0, index: 0)
+                enc.setBuffer(bufX, offset: 0, index: 1)
+                enc.setBuffer(bufY, offset: 0, index: 2)
+                enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 3)
+            }, { r in
+                var s: Float = 0
+                let base = r * cols
+                for c in 0..<cols { s += Float(bitPattern: UInt32(wBf16[base + c]) << 16) * xVec[c] }
+                return s
+            })
+        }
 
-        // 2. INT4 (Q4_K_M-style)
-        runKernel("int4_q4km_metal", 4.25, psoInt4, false, { enc in
-            enc.setBuffer(bufInt4, offset: 0, index: 0)
-            enc.setBuffer(bufSInt4, offset: 0, index: 1)
-            enc.setBuffer(bufX, offset: 0, index: 2)
-            enc.setBuffer(bufY, offset: 0, index: 3)
-            enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
-        }, { r in
-            var s: Float = 0
-            let gBase = r * nGroupsRow
-            for g in 0..<nGroupsRow {
-                let sc = f16BitsToF32(sInt4[gBase + g])
-                let pOff = (gBase + g) * 32
-                var gs: Float = 0
-                for j in 0..<32 {
-                    let b = wInt4[pOff + j]
-                    gs += (Float(b & 0x0f) - 7.5) * xVec[g * 64 + 2 * j]
-                    gs += (Float(b >> 4)   - 7.5) * xVec[g * 64 + 2 * j + 1]
-                }
-                s += gs * sc
+        do {
+            let ringW = wInt4.withUnsafeBytes { makeRingBuffers(device, $0.baseAddress!, wInt4.count, slcFlushTargetBytes) }
+            let ringS = sInt4.withUnsafeBytes { (ptr) -> [MTLBuffer] in
+                (0..<ringW.count).map { _ in device.makeBuffer(bytes: ptr.baseAddress!, length: sInt4.count * 2, options: .storageModeShared)! }
             }
-            return s
-        })
-
-        // 3. NF4
-        runKernel("nf4_metal", 4.25, psoNf4, false, { enc in
-            enc.setBuffer(bufNf4, offset: 0, index: 0)
-            enc.setBuffer(bufSNf4, offset: 0, index: 1)
-            enc.setBuffer(bufX, offset: 0, index: 2)
-            enc.setBuffer(bufY, offset: 0, index: 3)
-            enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
-        }, { r in
-            var s: Float = 0
-            let gBase = r * nGroupsRow
-            for g in 0..<nGroupsRow {
-                let sc = f16BitsToF32(sNf4[gBase + g])
-                let pOff = (gBase + g) * 32
-                var gs: Float = 0
-                for j in 0..<32 {
-                    let b = wNf4[pOff + j]
-                    gs += NF4_LEVELS[Int(b & 0x0f)] * xVec[g * 64 + 2 * j]
-                    gs += NF4_LEVELS[Int(b >> 4)]   * xVec[g * 64 + 2 * j + 1]
-                }
-                s += gs * sc
-            }
-            return s
-        })
-
-        // 4. E8 2-bit Spherical-Shell LUT + online WHT64
-        runKernel("e8_2bit_lut_wht_metal", 2.25, psoE82, true, { enc in
-            enc.setBuffer(bufE82, offset: 0, index: 0)
-            enc.setBuffer(bufLut, offset: 0, index: 1)
-            enc.setBuffer(bufSE82, offset: 0, index: 2)
-            enc.setBuffer(bufXRot, offset: 0, index: 3)
-            enc.setBuffer(bufY, offset: 0, index: 4)
-            enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 5)
-        }, { r in
-            var s: Float = 0
-            let gBase = r * nGroupsRow
-            for g in 0..<nGroupsRow {
-                let sc = f16BitsToF32(sE82[gBase + g])
-                let bBase = (gBase + g) * 8
-                var gs: Float = 0
-                for b in 0..<8 {
-                    let idx = Int(wE82[bBase + b]) * 8
-                    for k in 0..<8 {
-                        gs += Float(lutBytes[idx + k]) * xRotCpu[g * 64 + b * 8 + k]
+            runKernel("int4_sym_metal", 4.25, psoInt4, false, ringW, ringS, { enc, bw, bs in
+                enc.setBuffer(bw, offset: 0, index: 0)
+                enc.setBuffer(bs!, offset: 0, index: 1)
+                enc.setBuffer(bufX, offset: 0, index: 2)
+                enc.setBuffer(bufY, offset: 0, index: 3)
+                enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
+            }, { r in
+                var s: Float = 0
+                let gBase = r * nGroupsRow
+                for g in 0..<nGroupsRow {
+                    let sc = f16BitsToF32(sInt4[gBase + g])
+                    let pOff = (gBase + g) * 32
+                    var gs: Float = 0
+                    for j in 0..<32 {
+                        let b = wInt4[pOff + j]
+                        gs += (Float(b & 0x0f) - 7.5) * xVec[g * 64 + 2 * j]
+                        gs += (Float(b >> 4)   - 7.5) * xVec[g * 64 + 2 * j + 1]
                     }
+                    s += gs * sc
                 }
-                s += gs * sc
-            }
-            return s
-        })
+                return s
+            })
+        }
 
-        // 5. E8 3-bit Voronoi Zero-LUT + online WHT64
-        runKernel("e8_3bit_voronoi_wht_metal", 3.25, psoE83, true, { enc in
-            enc.setBuffer(bufE83, offset: 0, index: 0)
-            enc.setBuffer(bufSE83, offset: 0, index: 1)
-            enc.setBuffer(bufXRot, offset: 0, index: 2)
-            enc.setBuffer(bufY, offset: 0, index: 3)
-            enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
-        }, { r in
-            var s: Float = 0
-            let gBase = r * nGroupsRow
-            for g in 0..<nGroupsRow {
-                let sc = f16BitsToF32(sE83[gBase + g])
-                let bBase = (gBase + g) * 8
-                var gs: Float = 0
-                for b in 0..<8 {
-                    let o = (bBase + b) * 3
-                    let code = UInt32(wE83[o]) | (UInt32(wE83[o + 1]) << 8) | (UInt32(wE83[o + 2]) << 16)
-                    let dec = decodeE8VoronoiCPU(code, 3)
-                    for k in 0..<8 {
-                        gs += dec[k] * xRotCpu[g * 64 + b * 8 + k]
-                    }
-                }
-                s += gs * sc
+        do {
+            let ringW = wNf4.withUnsafeBytes { makeRingBuffers(device, $0.baseAddress!, wNf4.count, slcFlushTargetBytes) }
+            let ringS = sNf4.withUnsafeBytes { (ptr) -> [MTLBuffer] in
+                (0..<ringW.count).map { _ in device.makeBuffer(bytes: ptr.baseAddress!, length: sNf4.count * 2, options: .storageModeShared)! }
             }
-            return s
-        })
+            runKernel("nf4_metal", 4.25, psoNf4, false, ringW, ringS, { enc, bw, bs in
+                enc.setBuffer(bw, offset: 0, index: 0)
+                enc.setBuffer(bs!, offset: 0, index: 1)
+                enc.setBuffer(bufX, offset: 0, index: 2)
+                enc.setBuffer(bufY, offset: 0, index: 3)
+                enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
+            }, { r in
+                var s: Float = 0
+                let gBase = r * nGroupsRow
+                for g in 0..<nGroupsRow {
+                    let sc = f16BitsToF32(sNf4[gBase + g])
+                    let pOff = (gBase + g) * 32
+                    var gs: Float = 0
+                    for j in 0..<32 {
+                        let b = wNf4[pOff + j]
+                        gs += NF4_LEVELS[Int(b & 0x0f)] * xVec[g * 64 + 2 * j]
+                        gs += NF4_LEVELS[Int(b >> 4)]   * xVec[g * 64 + 2 * j + 1]
+                    }
+                    s += gs * sc
+                }
+                return s
+            })
+        }
 
-        // 6. E8 4-bit Voronoi Zero-LUT + online WHT64
-        runKernel("e8_4bit_voronoi_wht_metal", 4.25, psoE84, true, { enc in
-            enc.setBuffer(bufE84, offset: 0, index: 0)
-            enc.setBuffer(bufSE84, offset: 0, index: 1)
-            enc.setBuffer(bufXRot, offset: 0, index: 2)
-            enc.setBuffer(bufY, offset: 0, index: 3)
-            enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
-        }, { r in
-            var s: Float = 0
-            let gBase = r * nGroupsRow
-            for g in 0..<nGroupsRow {
-                let sc = f16BitsToF32(sE84[gBase + g])
-                let bBase = (gBase + g) * 8
-                var gs: Float = 0
-                for b in 0..<8 {
-                    let dec = decodeE8VoronoiCPU(wE84[bBase + b], 4)
-                    for k in 0..<8 {
-                        gs += dec[k] * xRotCpu[g * 64 + b * 8 + k]
-                    }
-                }
-                s += gs * sc
+        do {
+            let ringW = wE82.withUnsafeBytes { makeRingBuffers(device, $0.baseAddress!, wE82.count * 2, slcFlushTargetBytes) }
+            let ringS = sE82.withUnsafeBytes { (ptr) -> [MTLBuffer] in
+                (0..<ringW.count).map { _ in device.makeBuffer(bytes: ptr.baseAddress!, length: sE82.count * 2, options: .storageModeShared)! }
             }
-            return s
-        })
+            let lutAmortizedBpw = 2.25 + Double(lutBytes.count * 8) / sh.modelLinearWeights
+            runKernel("e8_2bit_lut_wht_metal", lutAmortizedBpw, psoE82, true, ringW, ringS, { enc, bw, bs in
+                enc.setBuffer(bw, offset: 0, index: 0)
+                enc.setBuffer(bufLut, offset: 0, index: 1)
+                enc.setBuffer(bs!, offset: 0, index: 2)
+                enc.setBuffer(bufXRot, offset: 0, index: 3)
+                enc.setBuffer(bufY, offset: 0, index: 4)
+                enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 5)
+            }, { r in
+                var s: Float = 0
+                let gBase = r * nGroupsRow
+                for g in 0..<nGroupsRow {
+                    let sc = f16BitsToF32(sE82[gBase + g])
+                    let bBase = (gBase + g) * 8
+                    var gs: Float = 0
+                    for b in 0..<8 {
+                        let idx = Int(wE82[bBase + b]) * 8
+                        for k in 0..<8 { gs += Float(lutBytes[idx + k]) * xRotCpu[g * 64 + b * 8 + k] }
+                    }
+                    s += gs * sc
+                }
+                return s
+            })
+        }
+
+        do {
+            let ringW = wE83.withUnsafeBytes { makeRingBuffers(device, $0.baseAddress!, wE83.count, slcFlushTargetBytes) }
+            let ringS = sE83.withUnsafeBytes { (ptr) -> [MTLBuffer] in
+                (0..<ringW.count).map { _ in device.makeBuffer(bytes: ptr.baseAddress!, length: sE83.count * 2, options: .storageModeShared)! }
+            }
+            runKernel("e8_3bit_voronoi_wht_metal", 3.25, psoE83, true, ringW, ringS, { enc, bw, bs in
+                enc.setBuffer(bw, offset: 0, index: 0)
+                enc.setBuffer(bs!, offset: 0, index: 1)
+                enc.setBuffer(bufXRot, offset: 0, index: 2)
+                enc.setBuffer(bufY, offset: 0, index: 3)
+                enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
+            }, { r in
+                var s: Float = 0
+                let gBase = r * nGroupsRow
+                for g in 0..<nGroupsRow {
+                    let sc = f16BitsToF32(sE83[gBase + g])
+                    let bBase = (gBase + g) * 8
+                    var gs: Float = 0
+                    for b in 0..<8 {
+                        let o = (bBase + b) * 3
+                        let code = UInt32(wE83[o]) | (UInt32(wE83[o + 1]) << 8) | (UInt32(wE83[o + 2]) << 16)
+                        let dec = decodeE8VoronoiCPU(code, 3)
+                        for k in 0..<8 { gs += dec[k] * xRotCpu[g * 64 + b * 8 + k] }
+                    }
+                    s += gs * sc
+                }
+                return s
+            })
+        }
+
+        do {
+            let ringW = wE84.withUnsafeBytes { makeRingBuffers(device, $0.baseAddress!, wE84.count * 4, slcFlushTargetBytes) }
+            let ringS = sE84.withUnsafeBytes { (ptr) -> [MTLBuffer] in
+                (0..<ringW.count).map { _ in device.makeBuffer(bytes: ptr.baseAddress!, length: sE84.count * 2, options: .storageModeShared)! }
+            }
+            runKernel("e8_4bit_voronoi_wht_metal", 4.25, psoE84, true, ringW, ringS, { enc, bw, bs in
+                enc.setBuffer(bw, offset: 0, index: 0)
+                enc.setBuffer(bs!, offset: 0, index: 1)
+                enc.setBuffer(bufXRot, offset: 0, index: 2)
+                enc.setBuffer(bufY, offset: 0, index: 3)
+                enc.setBytes(&params, length: MemoryLayout<MatvecParams>.stride, index: 4)
+            }, { r in
+                var s: Float = 0
+                let gBase = r * nGroupsRow
+                for g in 0..<nGroupsRow {
+                    let sc = f16BitsToF32(sE84[gBase + g])
+                    let bBase = (gBase + g) * 8
+                    var gs: Float = 0
+                    for b in 0..<8 {
+                        let dec = decodeE8VoronoiCPU(wE84[bBase + b], 4)
+                        for k in 0..<8 { gs += dec[k] * xRotCpu[g * 64 + b * 8 + k] }
+                    }
+                    s += gs * sc
+                }
+                return s
+            })
+        }
     }
 
-    // Emit clean public-safe JSON
     var json = "{\n"
     json += "  \"gpu_available\": true,\n"
     json += "  \"gpu_device_name\": \"\(device.name)\",\n"
     json += "  \"gpu_has_unified_memory\": \(device.hasUnifiedMemory ? "true" : "false"),\n"
+    json += "  \"slc_flush_pool_mb\": \(slcFlushTargetBytes / (1024 * 1024)),\n"
+    json += "  \"median_samples\": \(medianSamples),\n"
     json += String(format: "  \"wht64_gpu_vs_cpu_max_abs_err\": %.10e,\n", maxWhtParityErr)
     json += "  \"e8_k5_lut_entries\": \(lutEntries),\n"
     json += "  \"kernels\": [\n"
     for (idx, r) in rowsOut.enumerated() {
         let comma = (idx + 1 == rowsOut.count) ? "" : ","
         json += String(
-            format: "    {\"shape_id\": \"%@\", \"rows\": %d, \"cols\": %d, \"kernel\": \"%@\", \"bpw_effective\": %.4f, \"gpu_us_per_matvec\": %.4f, \"gpu_effective_gb_s\": %.4f, \"gpu_gflop_s\": %.4f, \"projected_linear_only_tok_s\": %.2f, \"max_abs_err_vs_cpu\": %.6e, \"rel_l2_err_vs_cpu\": %.6e}%@\n",
+            format: "    {\"shape_id\": \"%@\", \"rows\": %d, \"cols\": %d, \"kernel\": \"%@\", \"bpw_effective\": %.5f, \"gpu_us_per_matvec\": %.4f, \"gpu_effective_gb_s\": %.4f, \"gpu_gflop_s\": %.4f, \"projected_linear_only_tok_s\": %.2f, \"max_abs_err_vs_cpu\": %.6e, \"rel_l2_err_vs_cpu\": %.6e, \"ring_buffer_slots\": %d}%@\n",
             r.shapeId, r.rows, r.cols, r.kernel, r.bpwEffective,
             r.gpuUsPerMatvec, r.gpuEffectiveGbS, r.gpuGflopS,
-            r.projectedLinearOnlyTokS, r.maxAbsErrVsCpu, r.relL2ErrVsCpu, comma
+            r.projectedLinearOnlyTokS, r.maxAbsErrVsCpu, r.relL2ErrVsCpu, r.ringBufferSlots, comma
         )
     }
     json += "  ]\n"

@@ -63,7 +63,7 @@ kernel void wht64_sign_input(
 }
 
 // -------------------------------------------------------------------------------------------------
-// Exact O(8) Conway-Sloane D8 nearest-point quantizer — 100% register-resident (zero stack spill!)
+// Exact O(8) Conway-Sloane D8 nearest-point quantizer (100% register-resident, zero stack spill)
 // -------------------------------------------------------------------------------------------------
 inline void quantize_d8_f4(
     float4 x0, float4 x1,

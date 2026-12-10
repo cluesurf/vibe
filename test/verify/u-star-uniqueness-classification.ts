@@ -9,6 +9,7 @@ import {
   auditPart1BoseMesnerTs,
   auditPart2TwoBodyAndChiralTs,
   auditPart3PalindromicAndGroupsTs,
+  auditPart4ModuliCollapseTs,
   buildD4AndWf4Ts,
   enumerateKOrbitsTs,
   primeIdealCountInCyclotomicTs,
@@ -99,6 +100,8 @@ async function main(): Promise<void> {
     const header = lines.slice(0, closeIdx + 1).join('\n')
     assert(header.includes('Scope:'), 'Top docstring missing Scope:')
     assert(/Does not prove:\s+\S+/.test(header), 'Top docstring missing non-empty Does not prove:')
+    assert(!src.includes('\u2014'), 'Lean source contains banned em-dash')
+    assert(!header.includes(';'), 'Lean top docstring contains banned semicolon')
 
     const requiredThms = [
       'thm_usuc_d4_association_scheme_and_commutant_dimension',
@@ -143,6 +146,8 @@ async function main(): Promise<void> {
       c3.full_24port_unitary_coin_count,
       c3.full_24port_mod_global_count,
       String(p4.z9_1_over_6_line_local_isotropic_discrete_count),
+      String(p4.minimal_order_exact_tuple_count),
+      String(p4.identity_branch_mpair_filtered_count),
     ]
     for (const lit of requiredLiterals) {
       assert(src.includes(lit), `Lean source missing synced constant literal ${lit}`)
@@ -173,8 +178,10 @@ async function main(): Promise<void> {
     assert(ts.halfCoinDUnitaryErr < 1e-13 && r.half_coin_d_unitary_err < 1e-13, 'D unitarity error')
     assert(ts.halfCoinDSqEqCErr < 1e-13 && r.half_coin_d_sq_eq_c_err < 1e-13, 'D^2 = C error')
     assert(r.real_orthogonal_coin_count === 32 && r.real_orthogonal_mod_sign_count === 16, 'Real coin count mismatch')
+    assert(r.coin_c_order === 3 && r.half_coin_d_order === 6, 'Live C/D matrix order mismatch')
+    assert(eqArr(r.grover24_eigs, [1, -1, -1, -1, -1]) && r.grover24_sqrt_count === 32 && !r.grover24_sqrt_in_z9, 'Grover24 mismatch')
     assert(r.c_line_local_sqrt_count === 4 && r.c_line_local_unique_after_s_wave_and_diag_branch === 1, 'C sqrt rigidity mismatch')
-    return `|W(F4)^+|=576, dim=5, shells=[1,8,6,8,1], irreps=[1,2,9,4,8], idempErr=0, |D_diag|^2=3/4, |C_diag|^2=1/4`
+    return `|W(F4)^+|=576, dim=5, shells=[1,8,6,8,1], irreps=[1,2,9,4,8], idempErr=0, ord(C)=3, ord(D)=6`
   })
 
   // Gate 3: Part 1 Cyclotomic conductor census and m=8 vs m=9 unit rigidity parity
@@ -256,24 +263,84 @@ async function main(): Promise<void> {
     return `BCH slopes=${r.bch_asymmetric_empirical_slope.toFixed(4)}/${r.bch_palindromic_empirical_slope.toFixed(4)}, Q8=8, 2T=24(24-cell), 2O=48, 2I=120, Delta27=27, W2 Tr den=3`
   })
 
-  // Gate 6: Part 4 Candid moduli-space dimension consistency & Tier C boundary guard
-  await runGate('G06', 'Part 4 candid moduli-space dimension consistency', () => {
+  // Gate 6: Part 4 Live Moduli-Space Collapse Rust <-> TS Parity & Tier C Honesty Guard
+  await runGate('G06', 'Part 4 live moduli-space collapse Rust <-> TS parity', () => {
     const m = payload.part4_moduli_space_summary
-    assert(m.unrestricted_u24_real_dim === 576, 'dim U(24) != 576')
-    assert(m.wf4_plus_unitary_coin_torus_dim === 5, 'coin torus dim != 5')
-    assert(m.wf4_plus_unitary_coin_relative_dim === 4, 'coin relative dim != 4')
+    const ts = auditPart4ModuliCollapseTs(
+      payload.part1_coin_commutant_and_cyclotomic.commutant_dim,
+      payload.part2_two_body_and_chiral_threshold.line_pair_commutant_dim,
+    )
+    assert(m.unrestricted_u24_real_dim === ts.unrestrictedU24RealDim && m.unrestricted_u24_real_dim === 576, 'dim U(24) != 576')
+    assert(m.wf4_plus_unitary_coin_torus_dim === 5 && m.wf4_plus_unitary_coin_relative_dim === 4, 'coin torus dims mismatch')
     assert(m.line_local_normalized_coin_dim === 1, 'line-local coin dim != 1')
-    assert(m.full_1_2_4body_continuous_relative_dim === 8, 'full 1+2+4-body continuous dim != 8')
-    assert(m.line_local_isotropic_1_2_4body_continuous_dim === 4, 'line-local isotropic continuous dim != 4')
-    assert(m.z9_1_over_6_line_local_isotropic_discrete_count === 18 ** 4, 'discrete count != 18^4')
-    assert(m.minimal_order_conjugate_orientation_count === 8, 'minimal order orientation count != 8')
-    assert(m.canonical_representative_mod_conjugation === 1, 'canonical rep != 1')
+    assert(
+      eqArr(m.continuous_relative_dim_breakdown, ts.continuousRelativeDimBreakdown) &&
+        eqArr(m.continuous_relative_dim_breakdown, [4, 2, 1, 1]),
+      'continuous relative dim breakdown != [4,2,1,1]',
+    )
+    assert(
+      m.full_1_2_4body_continuous_relative_dim === ts.full124BodyContinuousRelativeDim &&
+        m.full_1_2_4body_continuous_relative_dim === 8,
+      'full 1+2+4-body continuous dim != 8',
+    )
+    assert(
+      eqArr(m.line_local_isotropic_dim_breakdown, ts.lineLocalIsotropicDimBreakdown) &&
+        m.line_local_isotropic_1_2_4body_continuous_dim === ts.lineLocalIsotropicContinuousDim &&
+        m.line_local_isotropic_1_2_4body_continuous_dim === 4,
+      'line-local isotropic continuous dim != 4',
+    )
+    assert(
+      m.z9_1_over_6_line_local_isotropic_discrete_count === ts.totalMu18Pow4Count &&
+        m.z9_1_over_6_line_local_isotropic_discrete_count === 104976,
+      'mu_18^4 discrete count != 104976',
+    )
+    assert(
+      m.minimal_order_exact_tuple_count === ts.minimalOrderExactTupleCount &&
+        m.minimal_order_exact_tuple_count === 48,
+      'minimal order tuple count != 48',
+    )
+    assert(
+      m.identity_branch_mpair_filtered_count === ts.identityBranchMpairFilteredCount &&
+        m.identity_branch_mpair_filtered_count === 16,
+      'identity-branch filtered count != 16',
+    )
+    assert(
+      m.mod_global_conjugation_count === ts.modGlobalConjugationCount &&
+        m.mod_global_conjugation_count === 8,
+      'mod global conj count != 8',
+    )
+    assert(
+      m.mod_conj_and_parity_count === ts.modConjAndParityCount &&
+        m.mod_conj_and_parity_count === 4,
+      'mod <conj, P> count != 4',
+    )
+    assert(
+      m.coherent_upper_half_plane_canonical_count === ts.coherentUpperHalfPlaneCanonicalCount &&
+        m.coherent_upper_half_plane_canonical_count === 1,
+      'coherent Im>0 canonical count != 1',
+    )
+    assert(
+      m.coupled_meet_eq_d_sq_sign_tuple_count === ts.coupledMeetEqDSqSignTupleCount &&
+        m.coupled_meet_eq_d_sq_sign_tuple_count === 8 &&
+        m.coupled_mod_conj_count === ts.coupledModConjCount &&
+        m.coupled_mod_conj_count === 4 &&
+        m.coupled_mod_conj_and_parity_count === ts.coupledModConjAndParityCount &&
+        m.coupled_mod_conj_and_parity_count === 2 &&
+        m.coupled_coherent_canonical_count === ts.coupledCoherentCanonicalCount &&
+        m.coupled_coherent_canonical_count === 1,
+      'coupled sector collapse mismatch',
+    )
+    assert(
+      eqArr(m.canonical_tuple_exponents_mod18, ts.canonicalTupleExponentsMod18) &&
+        eqArr(m.canonical_tuple_exponents_mod18, [3, 1, 6, 3]),
+      'canonical tuple exponents != [3,1,6,3]',
+    )
     assert(m.symmetry_and_locality_alone_force_zero_parameters === false, 'Must candidly report false for symmetry-only 0-param uniqueness')
-    return `576 -> 5 (4 rel) -> 4/8 continuous torus -> 104,976 (18^4) discrete -> 8 conjugate -> 1 canonical`
+    return `576 -> 5 (4 rel) -> [4,2,1,1]=8 / [1,1,1,1]=4 -> 104,976 (18^4) -> 48 -> 16 -> 8 (conj) / 4 (<conj,P>) -> 1 [3,1,6,3]`
   })
 
-  // Gate 7: Open-source hygiene & zero private leaks across all owned files
-  await runGate('G07', 'Open-source hygiene and zero private leaks guard', () => {
+  // Gate 7: Open-source hygiene, zero private leaks, and prose typography guard
+  await runGate('G07', 'Open-source hygiene, zero private leaks, and prose typography guard', () => {
     const ownedFiles = [
       'code/compute/physics/u-star-uniqueness-classification-rust/Cargo.toml',
       'code/compute/physics/u-star-uniqueness-classification-rust/src/main.rs',
@@ -298,17 +365,25 @@ async function main(): Promise<void> {
       }
       checked++
     }
-    return `${checked}/${ownedFiles.length} owned files clean (0 private leaks, 0 PRNG)`
+    const leanSrc = readFileSync(resolve(ROOT, 'code/proof/Vibe/UStarUniquenessClassification.lean'), 'utf8')
+    const noteSrc = readFileSync(resolve(ROOT, 'note/u-star-uniqueness-classification.md'), 'utf8')
+    const jsonSrc = readFileSync(targetPath, 'utf8')
+    assert(!leanSrc.includes('\u2014'), 'Lean source contains em-dash')
+    assert(!noteSrc.includes('\u2014'), 'Note markdown contains em-dash')
+    assert(!noteSrc.includes(';'), 'Note markdown contains semicolon in prose')
+    assert(!jsonSrc.includes('\u2014'), 'Rust JSON contains em-dash')
+    assert(!jsonSrc.includes(';'), 'Rust JSON contains semicolon in prose')
+    return `${checked}/${ownedFiles.length} owned files clean (0 private leaks, 0 PRNG, 0 em-dashes, 0 prose semicolons)`
   })
 
   // Gate 8: 10/10 Live Perturbed-Computation Negative-Control Mutants
   const mutants: readonly MutantCase[] = [
     {
       id: 'M01',
-      name: 'Corrupted Bose-Mesner idempotent scale (23 vs 24)',
-      description: 'perturbing 24*E_r scale to 23 breaks exact idempotence and completeness',
+      name: 'Corrupted Bose-Mesner character entry charP[0][1] (7 instead of 8)',
+      description: 'perturbing an actual idemp24/charP matrix entry breaks exact 24x24 idempotence and completeness',
       run: () => {
-        const mut = auditPart1BoseMesnerTs(wf4, 23, Math.PI / 3)
+        const mut = auditPart1BoseMesnerTs(wf4, 7, Math.PI / 3)
         assertNumericMutantRejected(mut.idempotentMaxErr, 0, 0.5, 'M01 idempotentMaxErr')
       },
     },
@@ -317,7 +392,7 @@ async function main(): Promise<void> {
       name: 'Perturbed half-coin D phase angle (pi/3 + 0.15)',
       description: 'perturbing D eigenvalue angle breaks exact D^2 = C',
       run: () => {
-        const mut = auditPart1BoseMesnerTs(wf4, 24, Math.PI / 3 + 0.15)
+        const mut = auditPart1BoseMesnerTs(wf4, 8, Math.PI / 3 + 0.15)
         assertNumericMutantRejected(mut.halfCoinDSqEqCErr, 0, 1e-6, 'M02 halfCoinDSqEqCErr')
       },
     },
@@ -326,7 +401,7 @@ async function main(): Promise<void> {
       name: 'Opposite sign-branch square root of C (theta = 4pi/3 = -zeta_6)',
       description: 'choosing -zeta_6 flips identity-branch dominance (|D_diag|^2 drops to 1/4 < 3/4)',
       run: () => {
-        const mut = auditPart1BoseMesnerTs(wf4, 24, (4 * Math.PI) / 3)
+        const mut = auditPart1BoseMesnerTs(wf4, 8, (4 * Math.PI) / 3)
         assertMutantRejected(() => mut.halfCoinDDiagProb > mut.halfCoinDOffProb, 'M03 identity-branch dominance')
       },
     },
@@ -350,8 +425,8 @@ async function main(): Promise<void> {
     },
     {
       id: 'M06',
-      name: 'Corrupted M_meet equal-role phase (pi/4 instead of omega)',
-      description: 'perturbing equal-role phase breaks exact [M_pair, M_meet] = 0',
+      name: 'Line-anisotropic M_meet equal-role phase (pi/4 on line 0 instead of uniform omega)',
+      description: 'making M_meet line-dependent breaks exact [M_pair, M_meet] = 0',
       run: () => {
         const mut = auditPart2TwoBodyAndChiralTs(wf4, false, Math.PI / 9, true)
         assertNumericMutantRejected(mut.twoBodyMaxCommutatorErr, 0, 1e-6, 'M06 [M_pair, M_meet]')
@@ -359,32 +434,25 @@ async function main(): Promise<void> {
     },
     {
       id: 'M07',
-      name: 'Improper parity-free group W(F_4)^+ only on k = 1 chirality test',
-      description: 'dropping improper reflections W(F_4)^- falsely makes k = 1 appear chiral',
+      name: 'Dropped improper reflections W(F_4)^- with active C sign flip on k = 1',
+      description: 'keeping flipChargeSign=true while restricting to proper W(F_4)^+ breaks k = 1 achirality',
       run: () => {
         const plusOnly: WF4DataTs = {
           ...wf4,
           elements: wf4.plusIndices.map((i) => wf4.elements[i]!),
           dets: wf4.plusIndices.map(() => 1),
         }
-        const row = enumerateKOrbitsTs(plusOnly, 1, false)
-        assertNumericMutantRejected(row.chiral_orbits, 0, 0.5, 'M07 k=1 achirality broken')
+        const row = enumerateKOrbitsTs(plusOnly, 1, true)
+        assertNumericMutantRejected(row.chiral_orbits, 0, 0.5, 'M07 k=1 achirality broken without W(F_4)^-')
       },
     },
     {
       id: 'M08',
-      name: 'Dropped charge-conjugation sign on k = 2 orbit classification',
-      description: 'removing C sign flip alters k = 2 orbit parity behavior (still caught on chiral test)',
+      name: 'Dropped charge-conjugation sign flip on full W(F_4) at k = 4',
+      description: 'keeping full W(F_4) (det = +-1) while disabling C sign flip alters the exact k = 4 chiral orbit count (20)',
       run: () => {
-        // Test on the canonical k=4 chiral witness [0,1,4,10] by checking that without parity reflection det=-1,
-        // k=2 has spurious chiral orbits when restricted to proper subgroup W(F_4)^+ without C flip
-        const plusOnly: WF4DataTs = {
-          ...wf4,
-          elements: wf4.plusIndices.map((i) => wf4.elements[i]!),
-          dets: wf4.plusIndices.map(() => 1),
-        }
-        const row2 = enumerateKOrbitsTs(plusOnly, 2, false)
-        assertNumericMutantRejected(row2.chiral_orbits, 0, 0.5, 'M08 k=2 spurious chirality')
+        const row4 = enumerateKOrbitsTs(wf4, 4, false)
+        assertNumericMutantRejected(row4.chiral_orbits, 20, 0.5, 'M08 k=4 chiral orbit count without C sign flip')
       },
     },
     {
@@ -415,7 +483,7 @@ async function main(): Promise<void> {
       const survivors = res.results
         .filter((x) => !x.killed)
         .map((x) => `${x.id}(${x.reason})`)
-        .join('; ')
+        .join(', ')
       throw new Error(`${res.survived}/${res.total} mutants survived: ${survivors}`)
     }
     return `${res.killed}/${res.total} live mutants killed, 0 survivors`
@@ -447,7 +515,7 @@ async function main(): Promise<void> {
     )
   } else {
     console.log(
-      `u-star-uniqueness-classification (${ALLOW_SMOKE ? 'smoke' : 'full'}) — ${gates.length - failed.length}/${gates.length} gates passed, ${mutantSummary.killed}/${mutantSummary.total} mutants killed, ${totalMs} ms, ${rssMb} MB RSS`,
+      `u-star-uniqueness-classification (${ALLOW_SMOKE ? 'smoke' : 'full'}): ${gates.length - failed.length}/${gates.length} gates passed, ${mutantSummary.killed}/${mutantSummary.total} mutants killed, ${totalMs} ms, ${rssMb} MB RSS`,
     )
     for (const g of gates) {
       console.log(`  [${g.passed ? 'PASS' : 'FAIL'}] ${g.id} ${g.name}: ${g.detail} (${g.ms} ms)`)

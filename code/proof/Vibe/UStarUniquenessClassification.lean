@@ -151,7 +151,7 @@ private theorem oppRoot_invol (i : Fin 24) : oppRoot (oppRoot i) = i := by
   fin_cases i <;> decide
 
 -- [helper]
-private theorem oppRoot_equiv : Fin 24 ≃ Fin 24 :=
+private def oppRoot_equiv : Fin 24 ≃ Fin 24 :=
   ⟨oppRoot, oppRoot, oppRoot_invol, oppRoot_invol⟩
 
 -- [helper]
@@ -378,41 +378,74 @@ private theorem bmBasis_2_3 (i j : Fin 24) :
 
 /-- Full `24 x 24` Bose-Mesner multiplication across ALL `25` basis pairs `(a, b) : Fin 5 x Fin 5`. -/
 -- [helper]
-private theorem bmBasis_mul_all (a b : Fin 5) (i j : Fin 24) :
-    (∑ k : Fin 24, bmBasis a i k * bmBasis b k j) =
-      ∑ c : Fin 5, bmInter a b c * bmBasis c i j := by
-  fin_cases a <;> fin_cases b <;>
-    simp only [Fin.sum_univ_five, bmInter, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-      one_mul, zero_mul, add_zero, zero_add]
-  · exact bmBasis_mul_0_left ⟨0, by omega⟩ i j
-  · exact bmBasis_mul_0_left ⟨1, by omega⟩ i j
-  · exact bmBasis_mul_0_left ⟨2, by omega⟩ i j
-  · exact bmBasis_mul_0_left ⟨3, by omega⟩ i j
-  · exact bmBasis_mul_0_left ⟨4, by omega⟩ i j
+private theorem bmBasis_mul_row0 (b : Fin 5) (i j : Fin 24) :
+    (∑ k : Fin 24, bmBasis ⟨0, by omega⟩ i k * bmBasis b k j) =
+      ∑ c : Fin 5, bmInter ⟨0, by omega⟩ b c * bmBasis c i j := by
+  rw [bmBasis_mul_0_left]
+  fin_cases b <;> simp [Fin.sum_univ_five, bmInter]
+
+-- [helper]
+private theorem bmBasis_mul_row1 (b : Fin 5) (i j : Fin 24) :
+    (∑ k : Fin 24, bmBasis ⟨1, by omega⟩ i k * bmBasis b k j) =
+      ∑ c : Fin 5, bmInter ⟨1, by omega⟩ b c * bmBasis c i j := by
+  fin_cases b <;> simp [Fin.sum_univ_five, bmInter]
   · exact bmBasis_mul_0_right ⟨1, by omega⟩ i j
   · exact bmBasis_1_1 i j
   · exact bmBasis_1_2 i j
   · exact bmBasis_1_3 i j
-  · rw [bmBasis_mul_4_right, ← (bmBasis_opp_shell i j).1]
+  · simpa using (bmBasis_mul_4_right ⟨1, by omega⟩ i j).trans (bmBasis_opp_shell i j).1.symm
+
+-- [helper]
+private theorem bmBasis_mul_row2 (b : Fin 5) (i j : Fin 24) :
+    (∑ k : Fin 24, bmBasis ⟨2, by omega⟩ i k * bmBasis b k j) =
+      ∑ c : Fin 5, bmInter ⟨2, by omega⟩ b c * bmBasis c i j := by
+  fin_cases b <;> simp [Fin.sum_univ_five, bmInter]
   · exact bmBasis_mul_0_right ⟨2, by omega⟩ i j
   · exact bmBasis_2_1 i j
   · exact bmBasis_2_2 i j
   · exact bmBasis_2_3 i j
-  · rw [bmBasis_mul_4_right, (bmBasis_opp_shell i j).2.2.1]
+  · simpa using (bmBasis_mul_4_right ⟨2, by omega⟩ i j).trans (bmBasis_opp_shell i j).2.2.1
+
+-- [helper]
+private theorem bmBasis_mul_row3 (b : Fin 5) (i j : Fin 24) :
+    (∑ k : Fin 24, bmBasis ⟨3, by omega⟩ i k * bmBasis b k j) =
+      ∑ c : Fin 5, bmInter ⟨3, by omega⟩ b c * bmBasis c i j := by
+  fin_cases b <;> simp [Fin.sum_univ_five, bmInter]
   · exact bmBasis_mul_0_right ⟨3, by omega⟩ i j
   · exact bmBasis_3_1 i j
   · exact bmBasis_3_2 i j
   · exact bmBasis_3_3 i j
-  · rw [bmBasis_mul_4_right, ← (bmBasis_opp_shell i j).2.1]
+  · simpa using (bmBasis_mul_4_right ⟨3, by omega⟩ i j).trans (bmBasis_opp_shell i j).2.1.symm
+
+-- [helper]
+private theorem bmBasis_mul_row4 (b : Fin 5) (i j : Fin 24) :
+    (∑ k : Fin 24, bmBasis ⟨4, by omega⟩ i k * bmBasis b k j) =
+      ∑ c : Fin 5, bmInter ⟨4, by omega⟩ b c * bmBasis c i j := by
+  fin_cases b <;> simp [Fin.sum_univ_five, bmInter]
   · exact bmBasis_mul_0_right ⟨4, by omega⟩ i j
-  · rw [bmBasis_mul_4_left, bmBasis_symm ⟨1, by omega⟩ (oppRoot i) j,
-      ← (bmBasis_opp_shell j i).1, bmBasis_symm]
-  · rw [bmBasis_mul_4_left, bmBasis_symm ⟨2, by omega⟩ (oppRoot i) j,
-      (bmBasis_opp_shell j i).2.2.1, bmBasis_symm]
-  · rw [bmBasis_mul_4_left, bmBasis_symm ⟨3, by omega⟩ (oppRoot i) j,
-      ← (bmBasis_opp_shell j i).2.1, bmBasis_symm]
-  · rw [bmBasis_mul_4_left, bmBasis_symm ⟨4, by omega⟩ (oppRoot i) j,
-      (bmBasis_opp_shell j i).2.2.2.2, bmBasis_symm]
+  · have h := bmBasis_mul_4_left ⟨1, by omega⟩ i j
+    rw [bmBasis_symm ⟨1, by omega⟩ (oppRoot i) j, ← (bmBasis_opp_shell j i).1, bmBasis_symm] at h
+    exact h
+  · have h := bmBasis_mul_4_left ⟨2, by omega⟩ i j
+    rw [bmBasis_symm ⟨2, by omega⟩ (oppRoot i) j, (bmBasis_opp_shell j i).2.2.1, bmBasis_symm] at h
+    exact h
+  · have h := bmBasis_mul_4_left ⟨3, by omega⟩ i j
+    rw [bmBasis_symm ⟨3, by omega⟩ (oppRoot i) j, ← (bmBasis_opp_shell j i).2.1, bmBasis_symm] at h
+    exact h
+  · have h := bmBasis_mul_4_left ⟨4, by omega⟩ i j
+    rw [bmBasis_symm ⟨4, by omega⟩ (oppRoot i) j, (bmBasis_opp_shell j i).2.2.2.2, bmBasis_symm] at h
+    exact h
+
+-- [helper]
+private theorem bmBasis_mul_all (a b : Fin 5) (i j : Fin 24) :
+    (∑ k : Fin 24, bmBasis a i k * bmBasis b k j) =
+      ∑ c : Fin 5, bmInter a b c * bmBasis c i j := by
+  fin_cases a
+  · exact bmBasis_mul_row0 b i j
+  · exact bmBasis_mul_row1 b i j
+  · exact bmBasis_mul_row2 b i j
+  · exact bmBasis_mul_row3 b i j
+  · exact bmBasis_mul_row4 b i j
 
 -- [helper]
 private theorem bmInter_comm_and_eigen (a b r : Fin 5) :
@@ -599,8 +632,8 @@ private theorem square_roots_of_one (lp : Cx) (h : Cx.mul lp lp = ⟨1, 0⟩) :
     nlinarith
   · have hFac : (lp.re - 1) * (lp.re + 1) = 0 := by rw [hIm0] at hRe; linarith
     rcases mul_eq_zero.mp hFac with hPos | hNeg
-    · left; cases lp; simp only at hPos hIm0; congr <;> linarith
-    · right; cases lp; simp only at hNeg hIm0; congr <;> linarith
+    · left; cases lp; simp only at hPos hIm0; ext; linarith; exact hIm0
+    · right; cases lp; simp only at hNeg hIm0; ext; linarith; exact hIm0
 
 -- [helper]
 private theorem square_roots_of_omega (s : ℝ) (hs : s ^ 2 = 3) (x : Cx)
@@ -889,10 +922,14 @@ def hurwitzMulIdx (a b : Fin 24) : Fin 24 :=
   else if v3 = 2 then ⟨6, by omega⟩
   else if v3 = -2 then ⟨7, by omega⟩
   else
-    let b0 := if v0 = 1 then 0 else 8
-    let b1 := if v1 = 1 then 0 else 4
-    let b2 := if v2 = 1 then 0 else 2
-    let b3 := if v3 = 1 then 0 else 1
+    let b0 : ℕ := if v0 = 1 then 0 else 8
+    let b1 : ℕ := if v1 = 1 then 0 else 4
+    let b2 : ℕ := if v2 = 1 then 0 else 2
+    let b3 : ℕ := if v3 = 1 then 0 else 1
+    have hb0 : b0 ≤ 8 := by dsimp only [b0]; split_ifs <;> omega
+    have hb1 : b1 ≤ 4 := by dsimp only [b1]; split_ifs <;> omega
+    have hb2 : b2 ≤ 2 := by dsimp only [b2]; split_ifs <;> omega
+    have hb3 : b3 ≤ 1 := by dsimp only [b3]; split_ifs <;> omega
     ⟨8 + b0 + b1 + b2 + b3, by omega⟩
 
 -- [helper]
