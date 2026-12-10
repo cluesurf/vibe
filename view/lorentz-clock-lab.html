@@ -312,8 +312,8 @@
       <div class="controls-top">
         <div class="btn-row">
           <span class="group-tag">Presets</span>
-          <button id="preset-wave" class="active-violet">Off-Axis 45° Wavefront</button>
-          <button id="preset-clock">Moving Clock v = 0.80c</button>
+          <button id="preset-wave">Off-Axis 45° Wavefront</button>
+          <button id="preset-clock" class="active-violet">Moving Clock v = 0.80c</button>
           <button id="preset-crab">Crab Nebula A₄ Odometer</button>
         </div>
         <div class="btn-row">
@@ -339,9 +339,9 @@
         <div class="slider-box">
           <div class="slider-head">
             <span class="slider-label">Propagation Angle θ (Off-Axis)</span>
-            <span class="slider-val" id="val-ang">45°</span>
+            <span class="slider-val" id="val-ang">30°</span>
           </div>
-          <input id="sl-ang" type="range" min="0" max="45" step="1" value="45" />
+          <input id="sl-ang" type="range" min="0" max="45" step="1" value="30" />
         </div>
         <div class="slider-box">
           <div class="slider-head">
@@ -361,23 +361,23 @@
       </div>
       <div class="stat-card">
         <span class="stat-label">D₄ vs ℤ³ Tick Error</span>
-        <span class="stat-value val-emerald" id="st-d4err">0.08% vs 3.41%</span>
-        <span class="stat-sub" id="st-isogain">Isotropy gain 42× at θ = 45°</span>
+        <span class="stat-value val-emerald" id="st-d4err">0.82% vs 9.27%</span>
+        <span class="stat-sub" id="st-isogain">D₄ reduction 11.3× at θ = 30°</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Linear 1 − v/c Drift</span>
         <span class="stat-value val-rose" id="st-linear">−0.400000</span>
-        <span class="stat-sub" id="st-gps">GPS 3.874 km/s: 154,775× error</span>
+        <span class="stat-sub" id="st-gps">GPS 3.874 km/s · 154,772× error</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">A₄ Tensor Residual ‖⟨T⟩‖</span>
         <span class="stat-value val-emerald" id="st-tensor">0.000000</span>
-        <span class="stat-sub" id="st-frame">Frame 12 / 12 · dim-4 canceled</span>
+        <span class="stat-sub" id="st-frame">Frame 12 / 12 · dim-4 Sym²₀ = 0</span>
       </div>
       <div class="stat-card">
-        <span class="stat-label">Crab Nebula Bound</span>
+        <span class="stat-label">Crab Nebula Benchmark</span>
         <span class="stat-value val-emerald" id="st-crab">PASS (&lt; 10⁻²⁰)</span>
-        <span class="stat-sub" id="st-crab-sub">A₄ cancels static O(E/M_Pl)</span>
+        <span class="stat-sub" id="st-crab-sub">A₄ cancels dim-4 Sym²₀ to 0</span>
       </div>
     </section>
 
@@ -423,31 +423,31 @@
           <canvas id="cv-polar" class="chart-canvas"></canvas>
         </div>
         <div class="mini-bar">
-          <span>ℤ³ Anisotropy: <strong class="val-rose" id="pol-z3-aniso">0.00%</strong></span>
-          <span>D₄ Anisotropy: <strong class="val-emerald" id="pol-d4-aniso">0.00%</strong></span>
-          <span>Continuum Circle: <strong class="val-blue">c = 1.0000</strong></span>
+          <span>ℤ³ Anisotropy <strong class="val-rose" id="pol-z3-aniso">0.00%</strong></span>
+          <span>D₄ Anisotropy <strong class="val-emerald" id="pol-d4-aniso">0.00%</strong></span>
+          <span>Reference Circle <strong class="val-blue">v_g / ⟨v_g⟩ = 1.000</strong></span>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">A₄ 12-Frame Unitary Odometer and Crab Nebula Meter</h2>
+          <h2 class="card-title">A₄ 12-Frame Unitary Odometer and Crab Benchmark Scale</h2>
           <span class="card-meta" id="meta-odometer">12 chiral tetrahedral frames ⊂ W(F₄)</span>
         </div>
         <div class="canvas-wrap">
           <canvas id="cv-odo" class="chart-canvas"></canvas>
         </div>
         <div class="mini-bar">
-          <span>Active Mode: <strong id="odo-mode">A₄ 12-Frame Coherent</strong></span>
-          <span>Static dim-4 Leak: <strong class="val-rose">10¹²× over Crab bound</strong></span>
-          <span>A₄ Residual: <strong class="val-emerald">0 (exact Schur cancellation)</strong></span>
+          <span>Active Mode <strong id="odo-mode">A₄ 12-Frame Coherent</strong></span>
+          <span>Static dim-4 Sym²₀ <strong class="val-rose">10¹²× over Crab bound</strong></span>
+          <span>Completed 12/12 A₄ <strong class="val-emerald">dim-4 = 0 · dim-6 O(k⁶ a⁴)</strong></span>
         </div>
       </div>
     </section>
 
     <footer>
-      <span><strong>Exact model scope</strong> Live 96×96 discrete leapfrog wave grids run the exact 2D projections of the 6-neighbor ℤ³ and 18-neighbor D₄ stencils along with exact group-velocity dispersion ∇_k ω and exact 12-element A₄ rotation matrices canceling dim-4 traceless tensors to zero.</span>
-      <span><strong>Visual scale</strong> Carrier k·a is magnified into [0.40, 1.80] so diamond distortion and clock lag are visible in real time.</span>
+      <span><strong>Exact model scope</strong> Live 96×96 discrete leapfrog grids run the 2D slices of the 6-neighbor ℤ³ and 18-neighbor 3D D₄ stencil (the k_w = 0 projection of the 24-neighbor 4D D₄ stencil) with exact ∇_k ω dispersion and exact 12-element A₄ averaging of dim-4 traceless Sym²₀ tensors. A fixed discrete lattice has no exact continuous Lorentz boosts and yields emergent low-k isotropy up to O(k⁶ a⁴) only when A₄ cycling is balanced across all 12 frames.</span>
+      <span><strong>Visual scale</strong> Carrier k·a is magnified into [0.40, 1.80] for direct inspection and the Crab meter shows an illustrative benchmark scale comparing static dim-4 violation against dim-6 O(k⁶ a⁴) suppression.</span>
     </footer>
   </div>
 
@@ -608,26 +608,31 @@
         return omegaFromNegLap(fn(kx, ky)) / k;
       }
 
-      // Compute moving light-clock tick rate along lattice propagation angle thetaRad
-      // In a cavity oriented perpendicular to velocity v at angle theta:
-      // Photon bounces diagonally at angle alpha = theta + acos(v / c_eff)
-      // We solve self-consistently for the effective discrete speed c_eff along the bounce ray
+      // Compute moving light-clock tick rate normalized to rest-frame on-axis carrier speed c0 = v_g(ka, 0)
+      // Isolates genuine directional Lorentz anisotropy |rate(theta) - 1/gamma| / (1/gamma) without fake clamps
       function discreteClockRate(kind, v, thetaRad, ka) {
+        const c0 = Math.max(1e-6, groupVelocity(kind, ka, 0));
         if (v <= 1e-6) {
           const vg = groupVelocity(kind, ka, thetaRad + Math.PI * 0.5);
-          return vg;
+          return vg / c0;
         }
-        let cEff = groupVelocity(kind, ka, thetaRad);
-        for (let iter = 0; iter < 5; iter++) {
-          const ratio = Math.min(0.98, v / Math.max(0.15, cEff));
+        const vLat = v * c0;
+        let cEff = groupVelocity(kind, ka, thetaRad + Math.PI * 0.5);
+        for (let iter = 0; iter < 6; iter++) {
+          const ratio = Math.min(0.995, vLat / Math.max(1e-6, cEff));
           const bounceOffset = Math.acos(ratio);
           const cPlus = groupVelocity(kind, ka, thetaRad + bounceOffset);
           const cMinus = groupVelocity(kind, ka, thetaRad - bounceOffset);
           cEff = 0.5 * (cPlus + cMinus);
         }
-        const radicand = Math.max(0.01, cEff * cEff - v * v);
-        return Math.sqrt(radicand);
+        const radicand = Math.max(0, cEff * cEff - vLat * vLat);
+        return Math.sqrt(radicand) / c0;
       }
+
+      // Dynamic GPS linear vs relativistic drift ratio (v_GPS = 3.874 km/s, c = 299792.458 km/s)
+      const GPS_BETA = 3.874 / 299792.458;
+      const GPS_REL_SHIFT = 1 - Math.sqrt(1 - GPS_BETA * GPS_BETA);
+      const GPS_ERR_RATIO = Math.round(GPS_BETA / GPS_REL_SHIFT);
 
       // 96x96 Live Discrete Leapfrog Wave Grids
       const GRID = 96;
@@ -1013,31 +1018,36 @@
         ctx.restore();
 
         // Sample Z^3 and D_4 group velocities around 360 deg
-        // Normalize each curve by its angle-mean so angular shape distortion is directly comparable
+        // Normalize each curve by its angle-mean so directional shape distortion is directly comparable
         const N = 180;
         const vgZ = new Float64Array(N);
         const vgD = new Float64Array(N);
         let zMin = 1e9, zMax = -1e9, dMin = 1e9, dMax = -1e9;
+        let zSum = 0, dSum = 0;
         for (let i = 0; i < N; i++) {
           const ang = (i / N) * Math.PI * 2;
           const vz = groupVelocity('z3', state.ka, ang);
           const vd = groupVelocity('d4', state.ka, ang);
           vgZ[i] = vz;
           vgD[i] = vd;
+          zSum += vz;
+          dSum += vd;
           if (vz < zMin) zMin = vz;
           if (vz > zMax) zMax = vz;
           if (vd < dMin) dMin = vd;
           if (vd > dMax) dMax = vd;
         }
+        const zMean = zSum / N;
+        const dMean = dSum / N;
 
-        // Plot Z^3 (rose)
+        // Plot Z^3 (rose, mean-normalized to unit circle R)
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 2.2 * dpr;
         ctx.beginPath();
         for (let i = 0; i <= N; i++) {
           const idx = i % N;
           const ang = (idx / N) * Math.PI * 2;
-          const rad = R * vgZ[idx];
+          const rad = R * (vgZ[idx] / Math.max(1e-6, zMean));
           const px = cx + Math.cos(ang) * rad;
           const py = cy - Math.sin(ang) * rad;
           if (i === 0) ctx.moveTo(px, py);
@@ -1046,14 +1056,14 @@
         ctx.closePath();
         ctx.stroke();
 
-        // Plot D_4 (emerald)
+        // Plot D_4 (emerald, mean-normalized to unit circle R)
         ctx.strokeStyle = '#10b981';
         ctx.lineWidth = 2.2 * dpr;
         ctx.beginPath();
         for (let i = 0; i <= N; i++) {
           const idx = i % N;
           const ang = (idx / N) * Math.PI * 2;
-          const rad = R * vgD[idx];
+          const rad = R * (vgD[idx] / Math.max(1e-6, dMean));
           const px = cx + Math.cos(ang) * rad;
           const py = cy - Math.sin(ang) * rad;
           if (i === 0) ctx.moveTo(px, py);
@@ -1185,7 +1195,7 @@
 
         ctx.fillStyle = '#f4f4f5';
         ctx.font = '650 ' + Math.round(11 * dpr) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText('ASTROPHYSICAL BOUND log₁₀|δc/c|', mx, my - 8 * dpr);
+        ctx.fillText('BENCHMARK SCALE log₁₀|δc/c|', mx, my - 8 * dpr);
 
         // Bar background
         ctx.fillStyle = '#18181b';
@@ -1233,16 +1243,25 @@
         ctx.fillStyle = '#6ee7b7';
         ctx.fillText('10⁻²⁰ UHE Gamma Bound', mx + 6 * dpr, yUhe - 4 * dpr);
 
-        // Live indicator bar: static sits at 10^-4 (10^12x over Crab bound)
-        // A_4 12-frame drops cleanly to 10^-22.5 (O(k^6 a^4) dim-6 suppressed)
-        const currentExp = state.useA4
-          ? (-4 - 18.5 * (1 - resNorm / Math.max(1e-9, STATIC_TENSOR_NORM)))
-          : -4.0;
+        // Illustrative benchmark bar: static dim-4 Sym^2_0 sits at 10^-4 (~10^12x over Crab limit)
+        // Completed 12/12 A_4 cancels dim-4 identically, leaving dim-6 O(k^6 a^4) ~10^-22.5
+        const isCycleComplete = state.useA4 && activeFrame === 11 && resNorm < 1e-12;
+        const currentExp = !state.useA4
+          ? -4.0
+          : (isCycleComplete
+            ? -22.5
+            : (-4.0 - 11.5 * (1 - resNorm / Math.max(1e-9, STATIC_TENSOR_NORM))));
         const yVal = yForExp(currentExp);
 
         const barW = Math.round(mw * 0.24);
         const barX = mx + mw - barW - 10 * dpr;
-        ctx.fillStyle = state.useA4 && currentExp < -19.5 ? '#10b981' : '#f43f5e';
+        if (!state.useA4) {
+          ctx.fillStyle = '#f43f5e';
+        } else if (isCycleComplete) {
+          ctx.fillStyle = '#10b981';
+        } else {
+          ctx.fillStyle = '#8b5cf6';
+        }
         ctx.fillRect(barX, yVal, barW, (my + mh) - yVal - 1);
 
         ctx.fillStyle = '#f4f4f5';
@@ -1262,7 +1281,7 @@
         const errD4Pct = Math.abs((rateD4 - invGamma) / invGamma) * 100;
         const gain = errZ3Pct / Math.max(1e-6, errD4Pct);
 
-        // Linear 1 - v/c cyclic-list error at current v/c and GPS benchmark
+        // Linear 1 - v/c cyclic-list error at current v/c and dynamic GPS benchmark
         const linearRate = Math.max(0, 1 - state.v);
         const linearDiff = linearRate - invGamma;
 
@@ -1273,10 +1292,11 @@
         document.getElementById('st-isogain').textContent = 'D₄ reduction ' + (gain > 999 ? '>999' : gain.toFixed(1)) + '× at θ = ' + state.thetaDeg + '°';
 
         document.getElementById('st-linear').textContent = (linearDiff >= 0 ? '+' : '−') + Math.abs(linearDiff).toFixed(6);
-        document.getElementById('st-gps').textContent = 'GPS 3.874 km/s: 154,775× error';
+        document.getElementById('st-gps').textContent = 'GPS 3.874 km/s · ' + GPS_ERR_RATIO.toLocaleString('en-US') + '× error';
 
         const activeFrame = state.useA4 ? (state.odometerStep % 12) : 0;
         const avgNorm = state.useA4 ? frobeniusNorm(A4_CUM_AVG[activeFrame]) : STATIC_TENSOR_NORM;
+        const isCycleComplete = state.useA4 && activeFrame === 11 && avgNorm < 1e-12;
         const stTensor = document.getElementById('st-tensor');
         const stFrame = document.getElementById('st-frame');
         const stCrab = document.getElementById('st-crab');
@@ -1284,20 +1304,27 @@
         const odoMode = document.getElementById('odo-mode');
 
         stTensor.textContent = avgNorm.toFixed(6);
-        if (state.useA4) {
-          stTensor.className = 'stat-value val-emerald';
-          stFrame.textContent = 'Frame ' + (activeFrame + 1) + ' / 12 · exact Schur avg';
-          stCrab.textContent = 'PASS (< 10⁻²⁰)';
-          stCrab.className = 'stat-value val-emerald';
-          stCrabSub.textContent = 'A₄ cancels dim-4 tensor to 0';
-          odoMode.textContent = 'A₄ 12-Frame Coherent';
-        } else {
+        if (!state.useA4) {
           stTensor.className = 'stat-value val-rose';
           stFrame.textContent = 'Static single-frame slicing';
           stCrab.textContent = '10¹²× EXCLUDED';
           stCrab.className = 'stat-value val-rose';
-          stCrabSub.textContent = 'Static dim-4 violates Crab limit';
+          stCrabSub.textContent = 'Static dim-4 Sym²₀ violates limit';
           odoMode.textContent = 'Static Single Frame';
+        } else if (isCycleComplete) {
+          stTensor.className = 'stat-value val-emerald';
+          stFrame.textContent = 'Frame 12 / 12 · dim-4 Sym²₀ = 0';
+          stCrab.textContent = 'PASS (< 10⁻²⁰)';
+          stCrab.className = 'stat-value val-emerald';
+          stCrabSub.textContent = 'A₄ cancels dim-4 · dim-6 left';
+          odoMode.textContent = 'A₄ 12-Frame Balanced';
+        } else {
+          stTensor.className = 'stat-value val-violet';
+          stFrame.textContent = 'Averaging frame ' + (activeFrame + 1) + ' / 12';
+          stCrab.textContent = 'AVERAGING ' + (activeFrame + 1) + '/12';
+          stCrab.className = 'stat-value val-violet';
+          stCrabSub.textContent = 'Waiting for balanced 12/12 cycle';
+          odoMode.textContent = 'A₄ Cycling (' + (activeFrame + 1) + '/12)';
         }
 
         document.getElementById('clk-z3').textContent = rateZ3.toFixed(4);
@@ -1424,7 +1451,8 @@
 
           if (state.useA4) {
             state.odometerAccum += dt;
-            if (state.odometerAccum >= 0.24) {
+            const dwell = state.odometerStep === 11 ? 1.20 : 0.22;
+            if (state.odometerAccum >= dwell) {
               state.odometerStep = (state.odometerStep + 1) % 12;
               state.odometerAccum = 0;
             }

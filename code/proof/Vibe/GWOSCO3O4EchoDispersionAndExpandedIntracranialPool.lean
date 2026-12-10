@@ -46,9 +46,11 @@ Scope: Constructive Lean `4.35.0` formalization of five structural theorems acco
    callosotomy TMS-EEG outcomes.
 
 Does not prove: Empirical detection of gravitational-wave horizon echoes in LIGO/Virgo O1-O4 data
-(our audit reports `echo_detected = false` with exact 95% CL upper bounds), non-Gaussian detector
-glitch distributions outside the empirical H1-L1 time-slide null, or completion of prospective
-human surgical callosotomy TMS-EEG enrollment (`prospective_callosotomy_tms_eeg_ingested = false`).
+(our audit reports `echo_detected = false` with frequentist synthetic-injection 95% CL upper bounds),
+non-Gaussian detector glitch distributions outside the empirical H1-L1 time-slide null, cross-paradigm
+effect-size homogeneity across propofol anesthesia (`ds004370`, `ds005620`), awake focal motor DCS
+(`ds006519`), and epileptic ictal onset (`ds003029`), or completion of prospective human surgical
+callosotomy TMS-EEG enrollment (`prospective_callosotomy_tms_eeg_ingested = false`).
 -/
 
 set_option autoImplicit false
@@ -167,11 +169,12 @@ theorem thm_d4_quartic_dispersion_suppression_over_quadratic :
 noncomputable def kerrHorizonRadius (M chi : ℝ) : ℝ :=
   M * (1 + Real.sqrt (1 - chi ^ 2))
 
-/-- Kerr tortoise-cavity horizon-echo round-trip delay
-    `deltaT_echo(M, chi, L_cav) = 2 * M * (1 + 1 / sqrt(1 - chi^2)) * L_cav`,
-    where `L_cav = log(r_+ / l_Pl) > 0` is the logarithmic near-horizon cavity depth. -/
+/-- Kerr proper-Planck-distance tortoise-cavity horizon-echo round-trip delay
+    `deltaT_echo(M, chi, L_cav) = 4 * M * (1 + 1 / sqrt(1 - chi^2)) * L_cav`,
+    corresponding to proper wall distance `d_proper = l_Pl` (coordinate `Delta r ~ l_Pl^2 / (4 r_+)`)
+    with logarithmic cavity depth `L_cav = log(r_+ / l_Pl) > 0`. -/
 noncomputable def kerrEchoDelay (M chi Lcav : ℝ) : ℝ :=
-  2 * M * (1 + 1 / Real.sqrt (1 - chi ^ 2)) * Lcav
+  4 * M * (1 + 1 / Real.sqrt (1 - chi ^ 2)) * Lcav
 
 /-- Fundamental harmonic echo-comb frequency `f_echo = 1 / deltaT_echo`. -/
 noncomputable def kerrEchoCombFreq (deltaT : ℝ) : ℝ :=
@@ -244,11 +247,11 @@ theorem thm_kerr_echo_comb_periodicity_and_timeslide_false_alarm :
     have hFactor1Pos : 0 < 1 + 1 / Real.sqrt (1 - chi1 ^ 2) := by positivity
     unfold kerrEchoDelay
     refine ⟨by positivity, ?_, ?_⟩
-    · have hMul : 2 * M1 * (1 + 1 / Real.sqrt (1 - chi1 ^ 2)) <
-          2 * M2 * (1 + 1 / Real.sqrt (1 - chi1 ^ 2)) := by nlinarith
+    · have hMul : 4 * M1 * (1 + 1 / Real.sqrt (1 - chi1 ^ 2)) <
+          4 * M2 * (1 + 1 / Real.sqrt (1 - chi1 ^ 2)) := by nlinarith
       exact mul_lt_mul_of_pos_right hMul hL
-    · have hMul : 2 * M1 * (1 + 1 / Real.sqrt (1 - chi1 ^ 2)) <
-          2 * M1 * (1 + 1 / Real.sqrt (1 - chi2 ^ 2)) := by nlinarith
+    · have hMul : 4 * M1 * (1 + 1 / Real.sqrt (1 - chi1 ^ 2)) <
+          4 * M1 * (1 + 1 / Real.sqrt (1 - chi2 ^ 2)) := by nlinarith
       exact mul_lt_mul_of_pos_right hMul hL
   · intro deltaT t n hdT
     unfold kerrEchoCombFreq

@@ -333,11 +333,11 @@
   <div class="shell">
     <header>
       <div>
-        <h1>Three-State Reversible Universe (ℤ[ζ₉][1/6])</h1>
-        <p class="sub">Exact zero-history ternary automaton comparing free U₀ scattering against GF(3) flux-tube confinement in U*</p>
+        <h1>Three-State Reversible Universe (ℤ[ζ₉] Toy Lab)</h1>
+        <p class="sub">2D 4-port classical reversible automaton demonstrating zero-history inversion and local GF(3) flux-tube confinement</p>
       </div>
       <div class="badges">
-        <span class="badge badge-violet">ℤ[ζ₉][1/6] Exact Integer State</span>
+        <span class="badge badge-violet">2D 4-Port Classical Single-Basis Toy</span>
         <span class="badge badge-emerald">div E ≡ ρ (mod 3) Residual = 0</span>
         <span class="badge badge-blue">Zero-History Bit-Exact Rewind</span>
       </div>
@@ -446,8 +446,8 @@
     </div>
 
     <footer>
-      <span><strong>Exact model scope</strong> Every tick runs an exact integer bijection over ternary ports, ninth-cyclotomic phases mod Φ₉, and GF(3) gauge links preserving local div E ≡ ρ (mod 3) with zero stored history.</span>
-      <span><strong>Visual projection</strong> The 28×28 periodic lattice projects the 24-port D₄ reversible automaton onto a 2D plane so flux tubes and bit-exact rewinds are directly inspectable.</span>
+      <span><strong>Exact model scope</strong> This 2D 4-port classical single-basis reversible toy demonstration executes an exact integer bijection T and zero-history inverse T⁻¹ over ternary ports, ninth-cyclotomic phase tags reduced mod Φ₉, and local GF(3) gauge links preserving div E ≡ ρ (mod 3) on every site.</span>
+      <span><strong>Explicit boundary</strong> It illustrates reversible inversion and flux-tube confinement on a 28×28 torus and does not simulate the full 4D {3,4,3,4} quantum Fock Hilbert space or 1/6 unitary superpositions.</span>
     </footer>
   </div>
 
@@ -569,11 +569,11 @@
           spawnDipole(19, 10, 'v');
           spawnDipole(13, 19, 'h');
         } else if (name === 'collider') {
-          // Two counter-propagating pairs positioned to collide head-on at the center
-          spawnDipole(9, 14, 'h');
-          spawnDipole(17, 14, 'h');
-          spawnDipole(13, 9, 'v');
-          spawnDipole(13, 18, 'v');
+          // Closely spaced counter-propagating pairs that collide head-on at (13, 14) on tick 1 in both U_0 and U_*
+          spawnDipole(11, 14, 'h');
+          spawnDipole(14, 14, 'h');
+          spawnDipole(13, 10, 'v');
+          spawnDipole(13, 17, 'v');
         } else {
           spawnDipole(13, 14, 'h');
         }
@@ -879,7 +879,24 @@
           ctx.stroke();
         }
 
-        // Draw GF(3) electric flux tubes in U* mode
+        // Draw GF(3) electric flux tubes in U* mode (including periodic boundary wrap stubs)
+        function drawFluxSeg(x1, y1, x2, y2, val) {
+          const col = val > 0 ? '#8b5cf6' : '#3b82f6';
+          ctx.strokeStyle = val > 0 ? 'rgba(139, 92, 246, 0.35)' : 'rgba(59, 130, 246, 0.35)';
+          ctx.lineWidth = 7.5 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.6 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
         if (state.mode === 'ustar') {
           for (let y = 0; y < N; y++) {
             for (let x = 0; x < N; x++) {
@@ -887,40 +904,22 @@
               const cx = ox + (x + 0.5) * cell;
               const cy = oy + (y + 0.5) * cell;
 
-              if (Ex[i] !== 0 && x + 1 < N) {
-                const nx = ox + (x + 1.5) * cell;
-                const col = Ex[i] > 0 ? '#8b5cf6' : '#3b82f6';
-                ctx.strokeStyle = Ex[i] > 0 ? 'rgba(139, 92, 246, 0.35)' : 'rgba(59, 130, 246, 0.35)';
-                ctx.lineWidth = 7.5 * dpr;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(nx, cy);
-                ctx.stroke();
-
-                ctx.strokeStyle = col;
-                ctx.lineWidth = 2.6 * dpr;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(nx, cy);
-                ctx.stroke();
+              if (Ex[i] !== 0) {
+                if (x + 1 < N) {
+                  drawFluxSeg(cx, cy, ox + (x + 1.5) * cell, cy, Ex[i]);
+                } else {
+                  drawFluxSeg(cx, cy, ox + boardSize, cy, Ex[i]);
+                  drawFluxSeg(ox, cy, ox + 0.5 * cell, cy, Ex[i]);
+                }
               }
 
-              if (Ey[i] !== 0 && y + 1 < N) {
-                const ny = oy + (y + 1.5) * cell;
-                const col = Ey[i] > 0 ? '#8b5cf6' : '#3b82f6';
-                ctx.strokeStyle = Ey[i] > 0 ? 'rgba(139, 92, 246, 0.35)' : 'rgba(59, 130, 246, 0.35)';
-                ctx.lineWidth = 7.5 * dpr;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(cx, ny);
-                ctx.stroke();
-
-                ctx.strokeStyle = col;
-                ctx.lineWidth = 2.6 * dpr;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(cx, ny);
-                ctx.stroke();
+              if (Ey[i] !== 0) {
+                if (y + 1 < N) {
+                  drawFluxSeg(cx, cy, cx, oy + (y + 1.5) * cell, Ey[i]);
+                } else {
+                  drawFluxSeg(cx, cy, cx, oy + boardSize, Ey[i]);
+                  drawFluxSeg(cx, oy, cx, oy + 0.5 * cell, Ey[i]);
+                }
               }
             }
           }

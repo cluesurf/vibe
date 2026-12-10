@@ -3,7 +3,7 @@
 // =================================================================================================
 //
 // Strictly deterministic (zero Math.random), strict TypeScript (--strict --noUncheckedIndexedAccess),
-// zero working-directory dependence (import.meta.url), fast (< 10 s, < 256 MB RSS), fail-closed.
+// zero working-directory dependence (import.meta.url), fast (< 12 s, < 512 MB RSS), fail-closed.
 //
 // Verifies:
 //   - BVM-G1: `task/build-epistemic-map.ts` determinism (2x live build SHA-256 identity) &
@@ -11,12 +11,14 @@
 //   - BVM-G2: Live telemetry & embedded data integrity against `code/proof/assumption-dag.json`,
 //             `code/proof/comparator.json`, `note/master-closure-ledger.md`, and
 //             `note/open/qft-sm-master-coverage-inventory.md` (all modules, 0 cycles, exact headlines)
-//   - BVM-G3: Zero-CDN offline invariants, zero Math.random, valid JS syntax (vm.Script + Function),
-//             and zero local/private path leaks across `view/epistemic-map.html` and the 3 new
-//             visualizers (`view/lorentz-clock-lab.html`, `view/hyperbolic-husk-explorer.html`,
-//             `view/u-star-universe-sandbox.html` whenever present; required with `--require-all-visualizers`)
-//   - BVM-G4: Live mock-DOM VM execution & interactive filter/search/inspector/tab probes on
-//             `view/epistemic-map.html`
+//   - BVM-G3: Strict zero-CDN / zero-HTTP offline invariants, zero Math.random, valid JS syntax
+//             (vm.Script + Function), and zero local/private path leaks across `view/epistemic-map.html`
+//             and all 3 companion visualizers (`view/lorentz-clock-lab.html`,
+//             `view/hyperbolic-husk-explorer.html`, `view/u-star-universe-sandbox.html`)
+//   - BVM-G4: Live mock-DOM VM execution & interactive UI + physics regression probes across
+//             `view/epistemic-map.html` and all 3 physics visualizers (D4 vs Z3 clock & A4 tensor
+//             cancellation, hyperbolic husk unitarity |1 - ||psi||^2| < 1e-12, U* +500/-500 hash
+//             match & Gauss residual === 0)
 //   - BVM-G5: 8/8 live perturbed-computation negative-control mutants KILLED (`runMutantSuite`)
 // =================================================================================================
 
@@ -319,22 +321,35 @@ interface MockElement {
   innerHTML: string
   className: string
   value: string
+  width: number
+  height: number
+  style: Record<string, string>
   listeners: Record<string, ((evt: unknown) => void)[]>
+  children: MockElement[]
   addEventListener: (ev: string, fn: (evt: unknown) => void) => void
   click: () => void
   dispatchInput: (val: string) => void
   getAttribute: (name: string) => string | null
+  getBoundingClientRect: () => { left: number; top: number; width: number; height: number }
+  getContext: () => Record<string, unknown>
+  appendChild: (child: MockElement) => MockElement
+  setPointerCapture: () => void
   parentNode: null
 }
 
 function makeMockElement(id: string): MockElement {
+  const children: MockElement[] = []
   const el: MockElement = {
     id,
     textContent: '',
     innerHTML: '',
     className: '',
     value: '',
+    width: 480,
+    height: 360,
+    style: {},
     listeners: {},
+    children,
     addEventListener(ev: string, fn: (evt: unknown) => void) {
       const list = this.listeners[ev] ?? []
       list.push(fn)
@@ -352,9 +367,126 @@ function makeMockElement(id: string): MockElement {
     getAttribute() {
       return null
     },
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: 480, height: 360 }
+    },
+    getContext() {
+      return {
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        font: '',
+        textAlign: '',
+        textBaseline: '',
+        imageSmoothingEnabled: true,
+        fillRect: () => {},
+        strokeRect: () => {},
+        clearRect: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        arc: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        stroke: () => {},
+        fill: () => {},
+        fillText: () => {},
+        save: () => {},
+        restore: () => {},
+        setLineDash: () => {},
+        drawImage: () => {},
+        putImageData: () => {},
+        createImageData: (w: number, h: number) => ({
+          width: w,
+          height: h,
+          data: new Uint8ClampedArray(w * h * 4),
+        }),
+      }
+    },
+    appendChild(child: MockElement) {
+      children.push(child)
+      return child
+    },
+    setPointerCapture: () => {},
     parentNode: null,
   }
   return el
+}
+
+interface PhysicsVisualizerVmHandle {
+  readonly elements: Map<string, MockElement>
+  readonly stepRaf: (ts: number) => void
+}
+
+function runPhysicsVisualizerInMockVm(html: string, fileName: string): PhysicsVisualizerVmHandle {
+  const elements = new Map<string, MockElement>()
+  const getEl = (id: string): MockElement => {
+    let el = elements.get(id)
+    if (!el) {
+      el = makeMockElement(id)
+      elements.set(id, el)
+    }
+    return el
+  }
+
+  let nextRaf: ((ts: number) => void) | null = null
+  const rafFn = (cb: (ts: number) => void): number => {
+    nextRaf = cb
+    return 1
+  }
+
+  const sandbox: Record<string, unknown> = {
+    document: {
+      getElementById: getEl,
+      createElement: () => makeMockElement('dyn'),
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+    },
+    window: {
+      devicePixelRatio: 1,
+      requestAnimationFrame: rafFn,
+      addEventListener: () => {},
+    },
+    requestAnimationFrame: rafFn,
+    Float64Array,
+    Float32Array,
+    Int8Array,
+    Uint8Array,
+    Uint8ClampedArray,
+    Int32Array,
+    Uint32Array,
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Map,
+    Set,
+    JSON,
+    parseFloat,
+    parseInt,
+    isFinite,
+    console,
+  }
+  sandbox['globalThis'] = sandbox
+  const ctx = vm.createContext(sandbox)
+
+  const scriptRe = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
+  let match: RegExpExecArray | null
+  let idx = 0
+  while ((match = scriptRe.exec(html)) !== null) {
+    idx++
+    const body = match[1] ?? ''
+    new vm.Script(body, { filename: `${fileName}#vm-${idx}` }).runInContext(ctx)
+  }
+
+  return {
+    elements,
+    stepRaf(ts: number) {
+      const cb = nextRaf
+      nextRaf = null
+      if (cb) cb(ts)
+    },
+  }
 }
 
 interface EpistemicMapVmResult {
@@ -535,8 +667,8 @@ async function main(): Promise<void> {
         continue
       }
       const html = readFileSync(abs, 'utf8')
-      const res = auditStandaloneHtml(rel, html, { strictZeroHttp: false })
-      auditedFiles.push(`${res.file}(scripts=${res.scriptCount})`)
+      const res = auditStandaloneHtml(rel, html, { strictZeroHttp: true })
+      auditedFiles.push(`${res.file}(scripts=${res.scriptCount},http=0)`)
     }
 
     // Scan all owned files + present visualizers for any private/local path leaks.
@@ -636,10 +768,132 @@ async function main(): Promise<void> {
     const ledgerMeta = vmRes.elements.get('ledgerMatchMeta')?.textContent ?? ''
     assert(ledgerMeta === '6 / 43 items', `unexpected Ledger bare-rule tally: ${ledgerMeta}`)
 
+    // Headless mock-DOM physics regression probes for all 3 companion visualizers when present
+    const physicsNotes: string[] = []
+
+    const lorentzPath = resolve(REPO_ROOT, 'view/lorentz-clock-lab.html')
+    if (existsSync(lorentzPath)) {
+      const lHtml = readFileSync(lorentzPath, 'utf8')
+      const lVm = runPhysicsVisualizerInMockVm(lHtml, 'view/lorentz-clock-lab.html')
+      let lTs = 16
+      for (const presetId of ['preset-wave', 'preset-clock', 'preset-crab'] as const) {
+        lVm.elements.get(presetId)?.click()
+        lVm.elements.get('btn-a4')?.click()
+        lVm.stepRaf(lTs)
+        lTs += 16
+        const pD4 = parseFloat(lVm.elements.get('clk-d4-err')?.textContent ?? '')
+        const pZ3 = parseFloat(lVm.elements.get('clk-z3-err')?.textContent ?? '')
+        assert(
+          Number.isFinite(pD4) && Number.isFinite(pZ3) && pD4 < pZ3,
+          `lorentz-clock-lab ${presetId}: D4 clock error (${pD4}%) not strictly below Z3 (${pZ3}%)`,
+        )
+      }
+      lVm.elements.get('sl-vel')?.dispatchInput('0.80')
+      lVm.elements.get('sl-ang')?.dispatchInput('45')
+      lVm.elements.get('sl-ka')?.dispatchInput('1.25')
+      lVm.elements.get('btn-a4')?.click()
+      lVm.stepRaf(lTs)
+      lTs += 16
+      const errD4 = parseFloat(lVm.elements.get('clk-d4-err')?.textContent ?? '')
+      const errZ3 = parseFloat(lVm.elements.get('clk-z3-err')?.textContent ?? '')
+      const a4Norm = parseFloat(lVm.elements.get('st-tensor')?.textContent ?? '')
+      assert(
+        Number.isFinite(errD4) && Number.isFinite(errZ3) && errD4 < errZ3,
+        `lorentz-clock-lab D4 clock error (${errD4}%) not strictly below Z3 (${errZ3}%) at theta=45 deg`,
+      )
+      assert(
+        Number.isFinite(a4Norm) && a4Norm < 1e-12,
+        `lorentz-clock-lab 12-frame A4 tensor norm (${a4Norm}) >= 1e-12`,
+      )
+      lVm.elements.get('btn-static')?.click()
+      lVm.stepRaf(lTs)
+      const staticNorm = parseFloat(lVm.elements.get('st-tensor')?.textContent ?? '')
+      assert(
+        Number.isFinite(staticNorm) && staticNorm > 0.5,
+        `lorentz-clock-lab static tensor control (${staticNorm}) should be > 0.5`,
+      )
+      physicsNotes.push(`lorentz(3presets+45deg:D4=${errD4.toFixed(2)}%<Z3=${errZ3.toFixed(2)}%,A4=${a4Norm.toExponential(1)},static=${staticNorm.toFixed(3)})`)
+    }
+
+    const huskPath = resolve(REPO_ROOT, 'view/hyperbolic-husk-explorer.html')
+    if (existsSync(huskPath)) {
+      const hHtml = readFileSync(huskPath, 'utf8')
+      const hVm = runPhysicsVisualizerInMockVm(hHtml, 'view/hyperbolic-husk-explorer.html')
+      let ts = 16
+      for (let i = 0; i < 30; i++) {
+        hVm.stepRaf(ts)
+        ts += 50
+      }
+      const fwdDrift = parseFloat(hVm.elements.get('st-drift')?.textContent ?? '')
+      const fwdNorm = parseFloat(hVm.elements.get('st-norm')?.textContent ?? '')
+      const fwdBulkPct = parseFloat(hVm.elements.get('st-bulk-pct')?.textContent ?? '')
+      assert(
+        Number.isFinite(fwdDrift) && fwdDrift < 1e-12,
+        `hyperbolic-husk-explorer forward norm drift (${fwdDrift}) >= 1e-12`,
+      )
+      assert(
+        Number.isFinite(fwdNorm) && Math.abs(1 - fwdNorm) < 1e-9,
+        `hyperbolic-husk-explorer forward norm (${fwdNorm}) drifted from 1`,
+      )
+      assert(
+        Number.isFinite(fwdBulkPct) && fwdBulkPct > 1.0,
+        `hyperbolic-husk-explorer bulk energy (${fwdBulkPct}%) failed to propagate into bulk`,
+      )
+      hVm.elements.get('btn-reverse')?.click()
+      for (let i = 0; i < 30; i++) {
+        hVm.stepRaf(ts)
+        ts += 50
+      }
+      const revDrift = parseFloat(hVm.elements.get('st-drift')?.textContent ?? '')
+      assert(
+        Number.isFinite(revDrift) && revDrift < 1e-12,
+        `hyperbolic-husk-explorer reverse norm drift (${revDrift}) >= 1e-12`,
+      )
+      physicsNotes.push(`husk(drift=${fwdDrift.toExponential(1)}/${revDrift.toExponential(1)},bulk=${fwdBulkPct.toFixed(1)}%)`)
+    }
+
+    const ustarPath = resolve(REPO_ROOT, 'view/u-star-universe-sandbox.html')
+    if (existsSync(ustarPath)) {
+      const uHtml = readFileSync(ustarPath, 'utf8')
+      const uVm = runPhysicsVisualizerInMockVm(uHtml, 'view/u-star-universe-sandbox.html')
+      uVm.elements.get('btn-ustar')?.click()
+      uVm.elements.get('btn-roundtrip')?.click()
+      const hashInit = (uVm.elements.get('hash-init')?.textContent ?? '').trim()
+      const hashNow = (uVm.elements.get('hash-now')?.textContent ?? '').trim()
+      const stVerify = uVm.elements.get('st-verify')?.textContent ?? ''
+      const stGaussRt = uVm.elements.get('st-gauss')?.textContent ?? ''
+      assert(
+        hashInit.length === 16 && hashInit === hashNow,
+        `u-star-universe-sandbox +500/-500 hash mismatch: init=${hashInit} vs now=${hashNow}`,
+      )
+      assert(
+        (stVerify.includes('MATCH') || stVerify.includes('VERIFIED')) &&
+          stVerify.includes('500') &&
+          !stVerify.includes('MISMATCH'),
+        `u-star-universe-sandbox unexpected roundtrip status: ${stVerify}`,
+      )
+      assert(
+        stGaussRt.startsWith('0 / '),
+        `u-star-universe-sandbox nonzero Gauss residual after roundtrip: ${stGaussRt}`,
+      )
+      uVm.elements.get('btn-fwd100')?.click()
+      const stGaussFwd = uVm.elements.get('st-gauss')?.textContent ?? ''
+      const hashFwd = (uVm.elements.get('hash-now')?.textContent ?? '').trim()
+      assert(
+        stGaussFwd.startsWith('0 / '),
+        `u-star-universe-sandbox nonzero Gauss residual after +100 steps: ${stGaussFwd}`,
+      )
+      assert(
+        hashFwd !== hashInit,
+        `u-star-universe-sandbox state hash did not evolve after +100 steps`,
+      )
+      physicsNotes.push(`u-star(hash=${hashInit},gauss=0/784,+500/-500=exact)`)
+    }
+
     recordGate(
       'BVM-G4',
-      'Live mock-DOM VM execution & interactive UI probes on view/epistemic-map.html',
-      `tier filters (${t.tierModuleCounts.tier_a}/${t.tierModuleCounts.tier_b}/${t.tierModuleCounts.tier_c}/${t.tierModuleCounts.axioms}), theorem search, DAG inspector, QFT (${qftMeta}), Ledger (${ledgerMeta}) all verified live`,
+      'Live mock-DOM VM execution & interactive UI + physics regression probes',
+      `epistemic-map(tiers ${t.tierModuleCounts.tier_a}/${t.tierModuleCounts.tier_b}/${t.tierModuleCounts.tier_c}/${t.tierModuleCounts.axioms}, QFT ${qftMeta}, Ledger ${ledgerMeta}) | physics=[${physicsNotes.join(', ')}]`,
       t0,
     )
   }
@@ -768,7 +1022,7 @@ async function main(): Promise<void> {
   assert(totalMs < MAX_WALL_MS, `verifier wall time ${totalMs} ms exceeded budget ${MAX_WALL_MS} ms`)
   assert(
     rssBytes < MAX_RSS_BYTES,
-    `verifier RSS ${(rssBytes / (1024 * 1024)).toFixed(1)} MB exceeded budget 256 MB`,
+    `verifier RSS ${(rssBytes / (1024 * 1024)).toFixed(1)} MB exceeded budget 512 MB`,
   )
 
   console.log('\n================================================================================')

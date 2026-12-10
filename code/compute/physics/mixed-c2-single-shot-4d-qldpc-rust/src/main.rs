@@ -234,6 +234,7 @@ fn build_rs_primal_gen(gf: &Gf27Tables) -> [[u8; 18]; 10] {
 
 struct LocalProductExpansionResult {
     code_name: String,
+    scope: &'static str,
     length_n: usize,
     dim_k: usize,
     distance_d: usize,
@@ -260,6 +261,8 @@ struct NonExpandingCounterexample {
     rep1d_alpha_cl_values: Vec<f64>,
 }
 
+// Verifies 2-term product expansion in the small-support regime r + c <= distance_d
+// (where the constructive disjoint-outside-box bound |A + B| >= c(d - r) + r(d - c) holds).
 fn run_local_product_expansion(
     gf: &Gf27Tables,
     code_name: &str,
@@ -395,6 +398,7 @@ fn run_local_product_expansion(
 
     LocalProductExpansionResult {
         code_name: code_name.to_string(),
+        scope: "small_support_r_plus_c_le_d",
         length_n: n,
         dim_k: k,
         distance_d,
@@ -1102,7 +1106,7 @@ struct RamanujanTowerRung {
     simple_and_symmetric: bool,
     bipartite: bool,
     lambda2_computed: f64,
-    lambda2_upper: f64,
+    lambda2_residual_bound: f64,
     satisfies_ramanujan: bool,
     exact_rank_checked: bool,
     rs_untwisted_rank_gf27: usize,
@@ -1146,8 +1150,8 @@ fn run_ramanujan_tower_verification(gf: &Gf27Tables, smoke: bool) -> Vec<Ramanuj
         let n_e = n_v * 9;
         let m_trits = n_e * 3;
         let r_trits = n_v * 24;
-        let (simple_sym, bipartite, lam2, lam2_upper) = analyze_18reg_graph(&adj, 48);
-        let satisfies_ramanujan = simple_sym && lam2_upper <= lam2_cap + 1e-9;
+        let (simple_sym, bipartite, lam2, lam2_res_bound) = analyze_18reg_graph(&adj, 48);
+        let satisfies_ramanujan = simple_sym && lam2_res_bound <= lam2_cap + 1e-9;
 
         let (rs_r27, rs_ker3, grs_r27, grs_r3, grs_ker3, direct_ok, ker_zero) = if do_rank {
             let (rows_rs, _cols_rs, r_rs) = gf27_tanner_rank(gf, &adj, &hloc, false);
@@ -1186,7 +1190,7 @@ fn run_ramanujan_tower_verification(gf: &Gf27Tables, smoke: bool) -> Vec<Ramanuj
             simple_and_symmetric: simple_sym,
             bipartite,
             lambda2_computed: lam2,
-            lambda2_upper: lam2_upper,
+            lambda2_residual_bound: lam2_res_bound,
             satisfies_ramanujan,
             exact_rank_checked: do_rank,
             rs_untwisted_rank_gf27: rs_r27,
@@ -1315,10 +1319,7 @@ struct Code4DComplex {
     mz_cols: Vec<SparseRow>,
     hx_rows: Vec<SparseRow>,
     hx_cols: Vec<SparseRow>,
-    mx_rows: Vec<SparseRow>,
-    mx_cols: Vec<SparseRow>,
     lz_rows: Vec<SparseRow>,
-    lx_rows: Vec<SparseRow>,
     d3_d2_viol: usize,
     d2_d1_viol: usize,
     mz_hz_viol: usize,
@@ -1644,10 +1645,7 @@ fn build_4d_homological_product(
         mz_cols,
         hx_rows,
         hx_cols,
-        mx_rows,
-        mx_cols,
         lz_rows,
-        lx_rows,
         d3_d2_viol,
         d2_d1_viol,
         mz_hz_viol,
@@ -2028,10 +2026,12 @@ fn solve_gf3_min_wt(
     for (pi, &pc) in piv_cols.iter().enumerate() {
         best[pc] = rhs[pi];
     }
-    if !free_cols.is_empty() && free_cols.len() <= 24 {
+    // OSD-1 weight minimization over top highest-probability free columns (prevents dense OSD-0 vectors)
+    if !free_cols.is_empty() {
         let mut best_wt = best.iter().filter(|&&x| x != 0).count();
-        let mut null_vecs = Vec::with_capacity(free_cols.len());
-        for &fc in &free_cols {
+        let cap_free = free_cols.len().min(160);
+        let mut null_vecs = Vec::with_capacity(cap_free);
+        for &fc in &free_cols[..cap_free] {
             let mut v = vec![0u8; cols];
             v[fc] = 1;
             for (pi, &pc) in piv_cols.iter().enumerate() {
@@ -2039,7 +2039,7 @@ fn solve_gf3_min_wt(
             }
             null_vecs.push(v);
         }
-        for _ in 0..2 {
+        for _pass in 0..3 {
             let mut improved = false;
             for nv in &null_vecs {
                 for mult in 1u8..=2 {
@@ -2062,8 +2062,10 @@ fn solve_gf3_min_wt(
     Some(best)
 }
 
-// Combined Ternary BP + Small-Set-Flip (SSF) + Cluster GF(3) Decoder
-fn decode_bp_ssf_gf3(
+// Unbiased Combined Ternary BP + Small-Set-Flip (SSF) + 1-Hop Cluster + OSD-1 GF(3) Decoder
+// Accepts an optional precomputed Bayesian posterior (e.g. from the joint [H_Z | I; 0 | M_Z]
+// single-shot factor graph in Stage 1, with equal physical prior p_prior on all variables).
+fn decode_bp_ssf_with_post_gf3(
     n_rows: usize,
     n_cols: usize,
     a_rows: &[SparseRow],
@@ -2074,7 +2076,7 @@ fn decode_bp_ssf_gf3(
     max_ssf_steps: usize,
     max_cluster_cols: usize,
     allow_global_fallback: bool,
-    prior_syn: Option<&[u8]>,
+    ext_post: Option<&[[f64; 3]]>,
 ) -> (Vec<u8>, usize) {
     let mut x_out = vec![0u8; n_cols];
     let mut syn = syn_in.to_vec();
@@ -2083,8 +2085,14 @@ fn decode_bp_ssf_gf3(
         return (x_out, 0);
     }
 
-    // Step 1: Ternary BP over GF(3)
-    let post = ternary_bp_gf3(n_rows, n_cols, a_rows, syn_in, p_prior, bp_iters);
+    // Step 1: Unbiased Ternary BP over GF(3) (or precomputed joint Bayesian posterior)
+    let owned_post;
+    let post: &[[f64; 3]] = if let Some(p) = ext_post {
+        p
+    } else {
+        owned_post = ternary_bp_gf3(n_rows, n_cols, a_rows, syn_in, p_prior, bp_iters);
+        &owned_post
+    };
     let mut x_bp = vec![0u8; n_cols];
     let mut bp_nz = 0usize;
     for c in 0..n_cols {
@@ -2122,7 +2130,7 @@ fn decode_bp_ssf_gf3(
         return (x_out, 0);
     }
 
-    // Step 2: BP-guided Small-Set-Flip (SSF) iterative greedy syndrome reduction
+    // Step 2: Unbiased BP-guided Small-Set-Flip (SSF) iterative greedy syndrome reduction
     let mut active: Vec<usize> = (0..n_rows).filter(|&r| syn[r] != 0).collect();
     let mut seen = vec![0u32; n_cols];
     let mut stamp = 0u32;
@@ -2165,20 +2173,7 @@ fn decode_bp_ssf_gf3(
                 }
                 let next_val = ((x_out[c] + delta) % 3) as usize;
                 let bp_bonus = 0.05 * (post[c][next_val] - post[c][x_out[c] as usize]);
-                let s_red = if let Some(ps) = prior_syn {
-                    let cur_s = (ps[c] + 3 - x_out[c]) % 3;
-                    let nxt_s = (cur_s + 3 - delta) % 3;
-                    if cur_s != 0 && nxt_s == 0 {
-                        0.08
-                    } else if cur_s == 0 && nxt_s != 0 {
-                        -0.08
-                    } else {
-                        0.0
-                    }
-                } else {
-                    0.0
-                };
-                let score = (gain as f64) / deg + 0.001 * (gain as f64) + bp_bonus + s_red;
+                let score = (gain as f64) / deg + 0.001 * (gain as f64) + bp_bonus;
                 if score > best_score {
                     best_score = score;
                     best_c = c;
@@ -2207,8 +2202,8 @@ fn decode_bp_ssf_gf3(
         return (x_out, syn_wt);
     }
 
-    // Step 3: Local cluster exact GF(3) elimination on residual trapped clusters
-    let max_cluster_rows = max_cluster_cols + 96;
+    // Step 3: Local 1-hop cluster exact GF(3) minimum-weight elimination
+    let max_cluster_rows = max_cluster_cols + 64;
     let mut vis = vec![false; n_rows];
     for seed in 0..n_rows {
         if syn_wt == 0 {
@@ -2259,7 +2254,7 @@ fn decode_bp_ssf_gf3(
         if c_list.len() > max_cluster_cols || r_list.len() > max_cluster_rows {
             continue;
         }
-        // Order columns by highest BP error probability (OSD-0 pivot priority)
+        // Order columns strictly by unbiased BP posterior error probability (OSD-1 pivot priority)
         c_list.sort_by(|&a, &b| {
             let pa = 1.0 - post[a][0];
             let pb = 1.0 - post[b][0];
@@ -2300,22 +2295,12 @@ fn decode_bp_ssf_gf3(
         }
     }
 
-    // Optional OSD-0 global fallback for compact meta-check matrices (or final ideal decode)
-    if syn_wt > 0 && allow_global_fallback && n_cols <= 640 && n_rows <= 400 {
+    // Optional unbiased OSD-1 global fallback (strictly sorted by BP posterior 1 - p(0))
+    if syn_wt > 0 && allow_global_fallback && n_cols <= 960 && n_rows <= 640 {
         let mut col_order: Vec<usize> = (0..n_cols).collect();
         col_order.sort_by(|&a, &b| {
-            let bonus_a = if let Some(ps) = prior_syn {
-                if (ps[a] + 3 - x_out[a]) % 3 != 0 { 2.0 } else { 0.0 }
-            } else {
-                0.0
-            };
-            let bonus_b = if let Some(ps) = prior_syn {
-                if (ps[b] + 3 - x_out[b]) % 3 != 0 { 2.0 } else { 0.0 }
-            } else {
-                0.0
-            };
-            let pa = bonus_a + (1.0 - post[a][0]);
-            let pb = bonus_b + (1.0 - post[b][0]);
+            let pa = 1.0 - post[a][0];
+            let pb = 1.0 - post[b][0];
             pb.partial_cmp(&pa).unwrap_or(std::cmp::Ordering::Equal)
         });
         let mut col_pos = vec![0usize; n_cols];
@@ -2352,6 +2337,305 @@ fn decode_bp_ssf_gf3(
     (x_out, syn_wt)
 }
 
+fn decode_bp_ssf_gf3(
+    n_rows: usize,
+    n_cols: usize,
+    a_rows: &[SparseRow],
+    a_cols: &[SparseRow],
+    syn_in: &[u8],
+    p_prior: f64,
+    bp_iters: usize,
+    max_ssf_steps: usize,
+    max_cluster_cols: usize,
+    allow_global_fallback: bool,
+) -> (Vec<u8>, usize) {
+    decode_bp_ssf_with_post_gf3(
+        n_rows,
+        n_cols,
+        a_rows,
+        a_cols,
+        syn_in,
+        p_prior,
+        bp_iters,
+        max_ssf_steps,
+        max_cluster_cols,
+        allow_global_fallback,
+        None,
+    )
+}
+
+// =================================================================================================
+// 6B. COMPETENT 2D SPATIAL QUTRIT TORIC DECODER (EXACT HUNGARIAN MATCHING + Z_3 STEINER TRIPLES)
+// =================================================================================================
+
+#[inline]
+fn torus_manhattan(l: usize, u: usize, v: usize) -> i32 {
+    let ux = (u / l) as i32;
+    let uy = (u % l) as i32;
+    let vx = (v / l) as i32;
+    let vy = (v % l) as i32;
+    let li = l as i32;
+    let dx = (ux - vx).abs();
+    let dy = (uy - vy).abs();
+    dx.min(li - dx) + dy.min(li - dy)
+}
+
+// Exact O(k^3) Hungarian algorithm for k x k minimum-cost bipartite matching (1-indexed internal)
+fn hungarian_min_assignment(cost: &[Vec<i32>]) -> Vec<usize> {
+    let n = cost.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let inf = i32::MAX / 4;
+    let mut u = vec![0i32; n + 1];
+    let mut v = vec![0i32; n + 1];
+    let mut p = vec![0usize; n + 1];
+    let mut way = vec![0usize; n + 1];
+
+    for i in 1..=n {
+        p[0] = i;
+        let mut j0 = 0usize;
+        let mut minv = vec![inf; n + 1];
+        let mut used = vec![false; n + 1];
+        loop {
+            used[j0] = true;
+            let i0 = p[j0];
+            let mut delta = inf;
+            let mut j1 = 0usize;
+            for j in 1..=n {
+                if !used[j] {
+                    let cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+                    if cur < minv[j] {
+                        minv[j] = cur;
+                        way[j] = j0;
+                    }
+                    if minv[j] < delta {
+                        delta = minv[j];
+                        j1 = j;
+                    }
+                }
+            }
+            for j in 0..=n {
+                if used[j] {
+                    u[p[j]] += delta;
+                    v[j] -= delta;
+                } else {
+                    minv[j] -= delta;
+                }
+            }
+            j0 = j1;
+            if p[j0] == 0 {
+                break;
+            }
+        }
+        loop {
+            let j1 = way[j0];
+            p[j0] = p[j1];
+            j0 = j1;
+            if j0 == 0 {
+                break;
+            }
+        }
+    }
+    let mut ans = vec![0usize; n];
+    for j in 1..=n {
+        if p[j] > 0 {
+            ans[p[j] - 1] = j - 1;
+        }
+    }
+    ans
+}
+
+fn route_toric_charge(l: usize, e_patch: &mut [u8], rem: &mut [u8], u: usize, v: usize, charge: u8) {
+    let mut cx = u / l;
+    let mut cy = u % l;
+    let tx = v / l;
+    let ty = v % l;
+    let h_edge = |x: usize, y: usize| (x % l) * l + (y % l);
+    let v_edge = |x: usize, y: usize| l * l + (x % l) * l + (y % l);
+
+    let dx_fwd = (tx + l - cx) % l;
+    let dx_bwd = (cx + l - tx) % l;
+    if dx_fwd <= dx_bwd {
+        for _ in 0..dx_fwd {
+            let nxt_x = (cx + 1) % l;
+            let idx = v_edge(nxt_x, cy);
+            e_patch[idx] = (e_patch[idx] + charge) % 3;
+            cx = nxt_x;
+        }
+    } else {
+        for _ in 0..dx_bwd {
+            let idx = v_edge(cx, cy);
+            e_patch[idx] = (e_patch[idx] + 3 - charge) % 3;
+            cx = (cx + l - 1) % l;
+        }
+    }
+
+    let dy_fwd = (ty + l - cy) % l;
+    let dy_bwd = (cy + l - ty) % l;
+    if dy_fwd <= dy_bwd {
+        for _ in 0..dy_fwd {
+            let nxt_y = (cy + 1) % l;
+            let idx = h_edge(cx, nxt_y);
+            e_patch[idx] = (e_patch[idx] + 3 - charge) % 3;
+            cy = nxt_y;
+        }
+    } else {
+        for _ in 0..dy_bwd {
+            let idx = h_edge(cx, cy);
+            e_patch[idx] = (e_patch[idx] + charge) % 3;
+            cy = (cy + l - 1) % l;
+        }
+    }
+    rem[u] = (rem[u] + 3 - charge) % 3;
+    rem[v] = (rem[v] + charge) % 3;
+}
+
+fn decode_2d_toric_patch_spatial(l: usize, syn_patch: &[u8]) -> (Vec<u8>, usize) {
+    let m_p = l * l;
+    let mut e_patch = vec![0u8; 2 * m_p];
+    let mut rem = syn_patch.to_vec();
+
+    // 1. Exact minimum-weight bipartite matching between charge-1 and charge-2 defects
+    let pos: Vec<usize> = (0..m_p).filter(|&u| rem[u] == 1).collect();
+    let neg: Vec<usize> = (0..m_p).filter(|&u| rem[u] == 2).collect();
+    let np = pos.len();
+    let nn = neg.len();
+    if np > 0 && nn > 0 {
+        let k = np.max(nn);
+        let mut cost = vec![vec![0i32; k]; k];
+        for i in 0..np {
+            for j in 0..nn {
+                cost[i][j] = torus_manhattan(l, pos[i], neg[j]);
+            }
+        }
+        let assign = hungarian_min_assignment(&cost);
+        for i in 0..np {
+            let j = assign[i];
+            if j < nn {
+                route_toric_charge(l, &mut e_patch, &mut rem, pos[i], neg[j], 1);
+            }
+        }
+    }
+
+    // 2. Exact Z_3 Steiner-triple neutralization for any remaining >= 3 same-charge defects
+    for charge in [1u8, 2u8] {
+        loop {
+            let defs: Vec<usize> = (0..m_p).filter(|&u| rem[u] == charge).collect();
+            if defs.len() < 3 {
+                break;
+            }
+            let cap = defs.len().min(10);
+            let mut best_cost = i32::MAX;
+            let mut best_triple = (0usize, 1usize, 2usize, 0usize);
+            for a in 0..cap {
+                for b in (a + 1)..cap {
+                    for c in (b + 1)..cap {
+                        for mid in 0..m_p {
+                            let d = torus_manhattan(l, defs[a], mid)
+                                + torus_manhattan(l, defs[b], mid)
+                                + torus_manhattan(l, defs[c], mid);
+                            if d < best_cost {
+                                best_cost = d;
+                                best_triple = (defs[a], defs[b], defs[c], mid);
+                            }
+                        }
+                    }
+                }
+            }
+            let (u1, u2, u3, mid) = best_triple;
+            route_toric_charge(l, &mut e_patch, &mut rem, u1, mid, charge);
+            route_toric_charge(l, &mut e_patch, &mut rem, u2, mid, charge);
+            route_toric_charge(l, &mut e_patch, &mut rem, u3, mid, charge);
+        }
+    }
+
+    let rem_wt = rem.iter().filter(|&&v| v != 0).count();
+    (e_patch, rem_wt)
+}
+
+fn decode_2d_toric_spatial(l: usize, n_patches: usize, syn: &[u8]) -> (Vec<u8>, usize) {
+    let n_p = 2 * l * l;
+    let m_p = l * l;
+    let mut e_out = vec![0u8; n_patches * n_p];
+    let mut rem_tot = 0usize;
+    for p in 0..n_patches {
+        let (ep, rw) = decode_2d_toric_patch_spatial(l, &syn[(p * m_p)..((p + 1) * m_p)]);
+        e_out[(p * n_p)..((p + 1) * n_p)].copy_from_slice(&ep);
+        rem_tot += rw;
+    }
+    (e_out, rem_tot)
+}
+
+struct ToricNoiselessDiagTest {
+    patch_l: usize,
+    cases_tested: usize,
+    residual_syndrome_failures: usize,
+    logical_failures: usize,
+    recovery_rate: f64,
+}
+
+// Unit gate proving competent 2D spatial decoder recovers 100% of noiseless weight-2 diagonal errors
+fn verify_2d_toric_noiseless_weight2_diagonal(l: usize) -> ToricNoiselessDiagTest {
+    let single = build_2d_toric_matched_baseline(l, 1);
+    let h_edge = |x: usize, y: usize| (x % l) * l + (y % l);
+    let v_edge = |x: usize, y: usize| l * l + (x % l) * l + (y % l);
+    let offsets = [(1usize, 1usize), (1, l - 1), (2, 0), (0, 2)];
+    let mut cases = 0usize;
+    let mut syn_fails = 0usize;
+    let mut log_fails = 0usize;
+
+    for x in 0..l {
+        for y in 0..l {
+            for &(dx, dy) in &offsets {
+                for &(e1, e2) in &[
+                    (h_edge(x, y), h_edge((x + dx) % l, (y + dy) % l)),
+                    (h_edge(x, y), v_edge((x + dx) % l, (y + dy) % l)),
+                ] {
+                    for &d1 in &[1u8, 2u8] {
+                        for &d2 in &[1u8, 2u8] {
+                            let mut e = vec![0u8; single.n_data];
+                            e[e1] = d1;
+                            e[e2] = d2;
+                            let syn = mat_vec_gf3(&single.hz_rows, &e);
+                            let (e_hat, rem_wt) = decode_2d_toric_spatial(l, 1, &syn);
+                            if rem_wt != 0 {
+                                syn_fails += 1;
+                            }
+                            let mut res = vec![0u8; single.n_data];
+                            for q in 0..single.n_data {
+                                res[q] = (e[q] + 3 - e_hat[q]) % 3;
+                            }
+                            let res_syn = mat_vec_gf3(&single.hz_rows, &res);
+                            if res_syn.iter().any(|&v| v != 0) {
+                                syn_fails += 1;
+                            }
+                            for lz in &single.lz_rows {
+                                let mut dot = 0u16;
+                                for &(q, coeff) in lz {
+                                    dot += (coeff as u16) * (res[q] as u16);
+                                }
+                                if dot % 3 != 0 {
+                                    log_fails += 1;
+                                    break;
+                                }
+                            }
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ToricNoiselessDiagTest {
+        patch_l: l,
+        cases_tested: cases,
+        residual_syndrome_failures: syn_fails,
+        logical_failures: log_fails,
+        recovery_rate: ((cases - log_fails) as f64) / (cases as f64),
+    }
+}
+
 // =================================================================================================
 // 7. MATCHED-OVERHEAD 2D TORIC & 3D ASYMMETRIC BASELINES + T=10 SINGLE-SHOT BENCHMARK
 // =================================================================================================
@@ -2359,44 +2643,66 @@ fn decode_bp_ssf_gf3(
 struct CssCodeBench {
     name: String,
     dimension_tag: String,
+    protocol_note: String,
     n_data: usize,
     k_logical: usize,
     distance_d: usize,
     m_z: usize,
     r_z: usize,
+    toric_patch_spec: Option<(usize, usize)>,
     hz_rows: Vec<SparseRow>,
     hz_cols: Vec<SparseRow>,
     mz_rows: Vec<SparseRow>,
     mz_cols: Vec<SparseRow>,
+    // Precomputed joint single-shot factor graph [H_Z | I; 0 | M_Z] over GF(3)
+    // (Campbell 2019 / Higgott-Breuckmann 2023 redundant-check joint BP)
+    joint_rows: Vec<SparseRow>,
     hx_rows: Vec<SparseRow>,
     hx_cols: Vec<SparseRow>,
     lz_rows: Vec<SparseRow>,
 }
 
 fn from_4d_complex(c: &Code4DComplex) -> CssCodeBench {
+    let mut joint_rows: Vec<SparseRow> = Vec::with_capacity(c.m_z + c.r_z);
+    for z in 0..c.m_z {
+        let mut row = c.hz_rows[z].clone();
+        row.push((c.n_data + z, 1u8));
+        joint_rows.push(row);
+    }
+    for r in 0..c.r_z {
+        let row: SparseRow = c.mz_rows[r]
+            .iter()
+            .map(|&(z, coeff)| (c.n_data + z, coeff))
+            .collect();
+        joint_rows.push(row);
+    }
     CssCodeBench {
         name: c.name.clone(),
         dimension_tag: "4d_symmetric_single_shot".to_string(),
+        protocol_note: "4D symmetric homological product with local Z and X meta-checks; single-round extraction per noisy round with unbiased joint [H_Z | I; 0 | M_Z] Stage-1 meta-repair.".to_string(),
         n_data: c.n_data,
         k_logical: c.k_logical,
         distance_d: c.d_4d,
         m_z: c.m_z,
         r_z: c.r_z,
+        toric_patch_spec: None,
         hz_rows: c.hz_rows.clone(),
         hz_cols: c.hz_cols.clone(),
         mz_rows: c.mz_rows.clone(),
         mz_cols: c.mz_cols.clone(),
+        joint_rows,
         hx_rows: c.hx_rows.clone(),
         hx_cols: c.hx_cols.clone(),
         lz_rows: c.lz_rows.clone(),
     }
 }
 
-// Matched-overhead 2D qutrit toric code: n_copies patches of L x L 2D toric code
-// Each patch: n = 2*L^2, k = 2, d = L, m_Z = L^2, r_Z = 0 (ZERO meta-checks!)
-// For L=4, 8 patches => n = 8 * 32 = 256... Wait: 8 patches have k = 16, n = 256!
-// For L=5, 8 patches => n = 8 * 50 = 400, k = 16, d = 5!
-// For L=6, 8 patches => n = 8 * 72 = 576, k = 16, d = 6 (tightly matched to 4D n=528, k=16!)
+// Matched-overhead 2D qutrit toric code: n_patches patches of L x L 2D toric code
+// Each patch: n = 2*L^2, k = 2, d = L, m_Z = L^2, r_Z = 0 (no local meta-checks).
+// For L=6, 8 patches => n = 576, k = 16, d = 6 (matched to 4D n=528, k=16).
+// Decoded with a competent 2D spatial minimum-weight Hungarian + Z_3 Steiner-triple decoder
+// in the single-round (no O(d) repeated syndrome extraction) regime. Note: 2D toric achieves
+// fault tolerance when given O(d) repeated extraction rounds with 3D spacetime decoding.
 fn build_2d_toric_matched_baseline(l: usize, n_patches: usize) -> CssCodeBench {
     let n_p = 2 * l * l;
     let m_p = l * l;
@@ -2445,30 +2751,28 @@ fn build_2d_toric_matched_baseline(l: usize, n_patches: usize) -> CssCodeBench {
 
     CssCodeBench {
         name: format!("2d_toric_matched_l{}_n{}_k{}", l, n_data, k_logical),
-        dimension_tag: "2d_baseline_no_metachecks".to_string(),
+        dimension_tag: "2d_single_round_no_repeated_extraction".to_string(),
+        protocol_note: "Benchmarked in single-round (1 syndrome extraction per round, no O(d) repeated extraction) regime with competent 2D spatial Hungarian+Steiner decoder; 2D toric achieves fault tolerance with O(d) repeated rounds and 3D spacetime decoding.".to_string(),
         n_data,
         k_logical,
         distance_d: l,
         m_z,
         r_z: 0,
+        toric_patch_spec: Some((l, n_patches)),
         hz_rows,
         hz_cols,
         mz_rows: Vec::new(),
         mz_cols: Vec::new(),
+        joint_rows: Vec::new(),
         hx_rows,
         hx_cols,
         lz_rows,
     }
 }
 
-// Matched-overhead 3D asymmetric homological product baseline: 2 copies of (A x A) x A*
-// with A = [4, 2, 3]_3 on its unprotected (no-meta-check) side: n = 2 * 160 = 320?
-// Let's check exact dimensions of C = B (x) A* where B = A x A (b2=16, b1=16, b0=4) and A* (a1=4, a0=2):
-// C_2 = (b2 x a0) (+) (b1 x a1) => 16*2 + 16*4 = 32 + 64 = 96 per block
-// C_3 = b2 x a1 => 16*4 = 64 (H_Z : C_2 -> C_3 has ZERO meta-checks because C_4 = 0!)
-// C_1 = (b1 x a0) (+) (b0 x a1) => 16*2 + 4*4 = 48 (H_X : C_2 -> C_1 DOES have M_X : C_1 -> C_0 = b0 x a0 = 8!)
-// Wait: C_2 has k = k0^3 = 8 logical qutrits per block, so 2 blocks => n = 192, k = 16 (or 5 blocks => n = 480, k = 40)!
-// Even cleaner: use 2 blocks of 3D [4,2,3]_3 (n=192, k=16, d_Z=3, d_X=9, ZERO Z-meta-checks!)
+// Unmatched lower-distance 3D asymmetric homological product control: 2 blocks of (A x A) x A*
+// with A = [4, 2, 3]_3 on its unprotected Z-check side (no Z-meta-checks):
+// n = 192, k = 16, d_X = 3 (X-error sector decoded by H_Z), d_Z = 9 (Z-error sector with M_X).
 fn build_3d_asymmetric_baseline(h0: &[Vec<u8>], n_blocks: usize) -> CssCodeBench {
     let r0 = h0.len();
     let m0 = h0[0].len();
@@ -2620,17 +2924,20 @@ fn build_3d_asymmetric_baseline(h0: &[Vec<u8>], n_blocks: usize) -> CssCodeBench
     assert_eq!(verify_mat_prod_zero(&hx_cols, &lz_rows), 0);
 
     CssCodeBench {
-        name: format!("3d_asymmetric_unprotected_n{}_k{}", n_data, k_logical),
-        dimension_tag: "3d_asymmetric_no_z_metachecks".to_string(),
+        name: format!("3d_asymmetric_unmatched_dx3_n{}_k{}", n_data, k_logical),
+        dimension_tag: "3d_unmatched_lower_distance_dx3_no_z_metachecks".to_string(),
+        protocol_note: "Unmatched lower-distance (d_X = 3, d_Z = 9, n = 192) 3D asymmetric homological product evaluated on its unprotected Z-check (X-error) sector without Z-meta-checks.".to_string(),
         n_data,
         k_logical,
         distance_d: 3,
         m_z,
         r_z: 0,
+        toric_patch_spec: None,
         hz_rows,
         hz_cols,
         mz_rows: Vec::new(),
         mz_cols: Vec::new(),
+        joint_rows: Vec::new(),
         hx_rows,
         hx_cols,
         lz_rows,
@@ -2703,23 +3010,57 @@ fn eval_single_shot_t_rounds(
                     }
                 }
                 NoiseModel::CircuitLevel => {
-                    // Idle/prep data errors (p)
+                    // Genuine gate-by-gate GF(3) circuit-level syndrome extraction:
+                    // (1) Idle/prep data errors at rate p_noise
                     for q in 0..code.n_data {
                         if rng.next_unit() < p_noise {
                             e_data[q] = (e_data[q] + rng.next_trit_nz()) % 3;
                         }
                     }
-                    // Two-qutrit SUM-gate hook faults (p/4 per check -> correlated data + ancilla flip)
-                    let p_hook = 0.25 * p_noise;
+                    // (2) Per-check ancilla prep + ordered SUM-gate schedule k = 0..w-1 + readout
+                    //     with exact GF(3) subtraction on post-gate data faults and genuine
+                    //     mid-circuit ancilla hook propagation onto all remaining data qutrits q_{k+1..w-1}.
+                    let p_post_data = 0.5 * p_noise;
+                    let p_anc_hook = 0.25 * p_noise;
+                    let p_anc_only = 0.25 * p_noise;
                     for z in 0..code.m_z {
-                        if !code.hz_rows[z].is_empty() && rng.next_unit() < p_hook {
-                            let idx = rng.next_usize(code.hz_rows[z].len());
-                            let (q, coeff) = code.hz_rows[z][idx];
-                            let d_trit = rng.next_trit_nz();
-                            e_data[q] = (e_data[q] + d_trit) % 3;
-                            m_err[z] = (m_err[z] + coeff * d_trit) % 3;
+                        // Ancilla prep fault
+                        if rng.next_unit() < p_noise {
+                            m_err[z] = (m_err[z] + rng.next_trit_nz()) % 3;
                         }
-                        // Ancilla readout error (p)
+                        let row = &code.hz_rows[z];
+                        let w = row.len();
+                        for k in 0..w {
+                            let (qk, ck) = row[k];
+                            // (a) Post-gate data fault on q_k: occurs AFTER gate k fired, so
+                            //     e_data[q_k] shifts by +d while ancilla a_z missed +c_k * d
+                            //     => exact GF(3) syndrome discrepancy m_err[z] -= c_k * d (mod 3)
+                            if rng.next_unit() < p_post_data {
+                                let d = rng.next_trit_nz();
+                                e_data[qk] = (e_data[qk] + d) % 3;
+                                m_err[z] = (m_err[z] + 3 - (ck * d) % 3) % 3;
+                            }
+                            // (b) Mid-circuit ancilla hook fault after gate k: propagates onto
+                            //     ALL remaining data qutrits j = k+1..w-1 of check z (weight w-1-k hook)
+                            //     and shifts ancilla readout with exact GF(3) post-hook accounting
+                            if k + 1 < w && rng.next_unit() < p_anc_hook {
+                                let d = rng.next_trit_nz();
+                                let mut hook_syn_delta = 0u8;
+                                for &(qj, cj) in &row[(k + 1)..w] {
+                                    let inj = (cj * d) % 3;
+                                    e_data[qj] = (e_data[qj] + inj) % 3;
+                                    hook_syn_delta = (hook_syn_delta + cj * inj) % 3;
+                                }
+                                // Post-round true syndrome s_true includes hook_syn_delta, while
+                                // ancilla carries +d => m_err[z] += d - hook_syn_delta (mod 3)
+                                m_err[z] = (m_err[z] + d + 3 - hook_syn_delta) % 3;
+                            }
+                            // (c) Ancilla-only gate fault
+                            if rng.next_unit() < p_anc_only {
+                                m_err[z] = (m_err[z] + rng.next_trit_nz()) % 3;
+                            }
+                        }
+                        // Ancilla measurement readout error
                         if rng.next_unit() < p_noise {
                             m_err[z] = (m_err[z] + rng.next_trit_nz()) % 3;
                         }
@@ -2744,28 +3085,46 @@ fn eval_single_shot_t_rounds(
             }
             sum_raw_m += raw_m_wt;
 
-            // 3. Stage 1: Meta-check syndrome repair via Ternary BP + SSF + Cluster
+            // 3. Stage 1: Unbiased Joint Bayesian Meta-Check Syndrome Repair
+            //    When M_Z s_meas == 0, return m_hat = 0 immediately (never alters valid data syndromes).
+            //    When M_Z s_meas != 0, run exact unbiased ternary BP on the physical joint factor graph
+            //    [H_Z | I; 0 | M_Z] * [e; m] = [s_meas; M_Z s_meas] (equal prior p_noise on e and m),
+            //    then solve M_Z m_hat = M_Z s_meas via BP + SSF + 1-hop cluster + OSD-1 using post_m.
             let mut s_rep = s_meas.clone();
             if has_meta {
                 let meta_syn = mat_vec_gf3(&code.mz_rows, &s_meas);
-                let (m_hat, rem_meta) = decode_bp_ssf_gf3(
-                    code.r_z,
-                    code.m_z,
-                    &code.mz_rows,
-                    &code.mz_cols,
-                    &meta_syn,
-                    p_noise,
-                    10,
-                    256,
-                    96,
-                    true,
-                    Some(&s_meas),
-                );
-                if rem_meta > 0 {
-                    meta_viol_rounds += 1;
-                }
-                for z in 0..code.m_z {
-                    s_rep[z] = (s_meas[z] + 3 - m_hat[z]) % 3;
+                if meta_syn.iter().any(|&v| v != 0) {
+                    let mut joint_syn = Vec::with_capacity(code.m_z + code.r_z);
+                    joint_syn.extend_from_slice(&s_meas);
+                    joint_syn.extend_from_slice(&meta_syn);
+                    let joint_post = ternary_bp_gf3(
+                        code.m_z + code.r_z,
+                        code.n_data + code.m_z,
+                        &code.joint_rows,
+                        &joint_syn,
+                        p_noise,
+                        12,
+                    );
+                    let post_m = &joint_post[code.n_data..(code.n_data + code.m_z)];
+                    let (m_hat, rem_meta) = decode_bp_ssf_with_post_gf3(
+                        code.r_z,
+                        code.m_z,
+                        &code.mz_rows,
+                        &code.mz_cols,
+                        &meta_syn,
+                        p_noise,
+                        0,
+                        256,
+                        96,
+                        true,
+                        Some(post_m),
+                    );
+                    if rem_meta > 0 {
+                        meta_viol_rounds += 1;
+                    }
+                    for z in 0..code.m_z {
+                        s_rep[z] = (s_meas[z] + 3 - m_hat[z]) % 3;
+                    }
                 }
             } else if code.r_z > 0 {
                 let meta_syn = mat_vec_gf3(&code.mz_rows, &s_meas);
@@ -2782,20 +3141,25 @@ fn eval_single_shot_t_rounds(
             }
             sum_res_m += res_m_wt;
 
-            // 4. Stage 2: Data decoding via Ternary BP + SSF + Cluster
-            let (e_hat, _rem_data) = decode_bp_ssf_gf3(
-                code.m_z,
-                code.n_data,
-                &code.hz_rows,
-                &code.hz_cols,
-                &s_rep,
-                p_noise,
-                10,
-                320,
-                84,
-                false,
-                None,
-            );
+            // 4. Stage 2: Data decoding
+            //    - 2D Toric baseline uses competent 2D spatial Hungarian + Z_3 Steiner-triple decoder
+            //    - 3D/4D qLDPC codes use unbiased Ternary BP + SSF + Cluster GF(3) decoder
+            let (e_hat, _rem_data) = if let Some((l, n_patches)) = code.toric_patch_spec {
+                decode_2d_toric_spatial(l, n_patches, &s_rep)
+            } else {
+                decode_bp_ssf_gf3(
+                    code.m_z,
+                    code.n_data,
+                    &code.hz_rows,
+                    &code.hz_cols,
+                    &s_rep,
+                    p_noise,
+                    12,
+                    320,
+                    84,
+                    false,
+                )
+            };
             for q in 0..code.n_data {
                 e_data[q] = (e_data[q] + 3 - e_hat[q]) % 3;
             }
@@ -2820,19 +3184,22 @@ fn eval_single_shot_t_rounds(
 
         // Ideal final noiseless readout + decode to evaluate logical failure after T rounds
         let s_final = mat_vec_gf3(&code.hz_rows, &e_data);
-        let (e_fin, rem_fin) = decode_bp_ssf_gf3(
-            code.m_z,
-            code.n_data,
-            &code.hz_rows,
-            &code.hz_cols,
-            &s_final,
-            p_noise,
-            12,
-            400,
-            120,
-            true,
-            None,
-        );
+        let (e_fin, rem_fin) = if let Some((l, n_patches)) = code.toric_patch_spec {
+            decode_2d_toric_spatial(l, n_patches, &s_final)
+        } else {
+            decode_bp_ssf_gf3(
+                code.m_z,
+                code.n_data,
+                &code.hz_rows,
+                &code.hz_cols,
+                &s_final,
+                p_noise,
+                14,
+                400,
+                120,
+                true,
+            )
+        };
         for q in 0..code.n_data {
             e_data[q] = (e_data[q] + 3 - e_fin[q]) % 3;
         }
@@ -2958,9 +3325,9 @@ fn main() {
     // Base A2: [3, 1, 3]_3 ternary repetition code (ker(H0^T) = 0, d0 = 3)
     let h_rep3 = vec![vec![1u8, 2, 0], vec![0u8, 1, 2]];
     let code_4d_rep3 = build_4d_homological_product("4d_rep3_n241_k1_d9", "[3,1,3]_3", &h_rep3, 3, true);
-    // Base A3: [4, 1, 4]_3 ternary repetition code (ker(H0^T) = 0, d0 = 4 -> d_4D = 16)
-    let h_rep4 = vec![vec![1u8, 2, 0, 0], vec![0u8, 1, 2, 0], vec![0u8, 0, 1, 2]];
-    let code_4d_rep4 = build_4d_homological_product("4d_rep4_n913_k1_d16", "[4,1,4]_3", &h_rep4, 4, !smoke);
+    // Base A3: [4, 1, 4]_3 balanced ternary code (every col weight >= 2 => d_meta >= 4, ker(H0^T) = 0, d0 = 4 -> d_4D = 16)
+    let h_rep4 = vec![vec![1u8, 1, 1, 0], vec![0u8, 1, 1, 1], vec![1u8, 0, 1, 1]];
+    let code_4d_rep4 = build_4d_homological_product("4d_rep4_n913_k1_d16", "[4,1,4]_3_bal", &h_rep4, 4, !smoke);
 
     let mix_samples = if smoke { 32 } else { 64 };
     let mixed_mds4 = run_mixed_c2_live_soundness(&code_4d_mds4, mix_samples, 2001);
@@ -2974,10 +3341,13 @@ fn main() {
     let bench_4d_mds4 = from_4d_complex(&code_4d_mds4);
     let bench_4d_rep4 = from_4d_complex(&code_4d_rep4);
     let bench_2d_toric = build_2d_toric_matched_baseline(6, 8); // n=576, k=16, d=6 (matched to 4D n=528, k=16)
-    let bench_3d_asym = build_3d_asymmetric_baseline(&h_mds4, 2); // n=192, k=16, d_Z=3 (no Z-meta-checks)
+    let bench_3d_asym = build_3d_asymmetric_baseline(&h_mds4, 2); // unmatched lower-distance control: n=192, k=16, d_X=3, d_Z=9
+    let toric_diag_test = verify_2d_toric_noiseless_weight2_diagonal(6);
+    assert_eq!(toric_diag_test.residual_syndrome_failures, 0);
+    assert_eq!(toric_diag_test.logical_failures, 0);
 
     let phen_ps = [0.002f64, 0.005, 0.010, 0.015, 0.025];
-    let circ_ps = [0.001f64, 0.003, 0.006, 0.010];
+    let circ_ps = [0.0005f64, 0.001, 0.002, 0.003];
 
     let mut phen_4d_mds4 = Vec::new();
     let mut phen_4d_rep4 = Vec::new();
@@ -2991,14 +3361,34 @@ fn main() {
         phen_3d_asym.push(eval_single_shot_t_rounds(&bench_3d_asym, NoiseModel::Phenomenological, p, trials_phen, rounds_t, sid + 3, false));
     }
 
-    // Paired no-meta negative control on 4D MDS4 at p = 0.010 (exact same stream 3020)
-    let no_meta_control_p010 = eval_single_shot_t_rounds(
+    // Paired no-meta negative controls on exact same RNG streams:
+    // (a) 4D MDS4 at p = 0.015 (stream 3030) and p = 0.010 (stream 3020)
+    // (b) 4D Rep4 (d_meta = 4 >= 3) at p = 0.025 (stream 3041)
+    let no_meta_control_mds4_p010 = eval_single_shot_t_rounds(
         &bench_4d_mds4,
         NoiseModel::Phenomenological,
         0.010,
         trials_phen,
         rounds_t,
         3020,
+        true,
+    );
+    let no_meta_control_mds4_p015 = eval_single_shot_t_rounds(
+        &bench_4d_mds4,
+        NoiseModel::Phenomenological,
+        0.015,
+        trials_phen,
+        rounds_t,
+        3030,
+        true,
+    );
+    let no_meta_control_rep4_p025 = eval_single_shot_t_rounds(
+        &bench_4d_rep4,
+        NoiseModel::Phenomenological,
+        0.025,
+        trials_phen / 2,
+        rounds_t,
+        3041,
         true,
     );
 
@@ -3016,8 +3406,8 @@ fn main() {
         .iter()
         .map(|r| {
             format!(
-                "{{\"codeName\":\"{}\",\"lengthN\":{},\"dimK\":{},\"distanceD\":{},\"samplesTested\":{},\"analyticRhoKpFloor\":{:.6},\"analyticRhoProdFloor\":{:.6},\"minEmpiricalRhoKp\":{:.6},\"meanEmpiricalRhoKp\":{:.6},\"minEmpiricalRhoProd\":{:.6},\"meanEmpiricalRhoProd\":{:.6},\"allSatisfyDisjointBoxBound\":{},\"allBeatAnalyticFloors\":{}}}",
-                r.code_name, r.length_n, r.dim_k, r.distance_d, r.samples_tested,
+                "{{\"codeName\":\"{}\",\"scope\":\"{}\",\"lengthN\":{},\"dimK\":{},\"distanceD\":{},\"samplesTested\":{},\"analyticRhoKpFloor\":{:.6},\"analyticRhoProdFloor\":{:.6},\"minEmpiricalRhoKp\":{:.6},\"meanEmpiricalRhoKp\":{:.6},\"minEmpiricalRhoProd\":{:.6},\"meanEmpiricalRhoProd\":{:.6},\"allSatisfyDisjointBoxBound\":{},\"allBeatAnalyticFloors\":{}}}",
+                r.code_name, r.scope, r.length_n, r.dim_k, r.distance_d, r.samples_tested,
                 r.analytic_rho_kp_floor, r.analytic_rho_prod_floor,
                 r.min_empirical_rho_kp, r.mean_empirical_rho_kp,
                 r.min_empirical_rho_prod, r.mean_empirical_rho_prod,
@@ -3044,10 +3434,10 @@ fn main() {
         .iter()
         .map(|r| {
             format!(
-                "{{\"name\":\"{}\",\"family\":\"{}\",\"primeQ\":{},\"nVertices\":{},\"nEdges\":{},\"mTrits\":{},\"rTrits\":{},\"kTritsFullRank\":{},\"simpleAndSymmetric\":{},\"bipartite\":{},\"lambda2Computed\":{:.9},\"lambda2Upper\":{:.9},\"satisfiesRamanujan\":{},\"exactRankChecked\":{},\"rsUntwistedRankGf27\":{},\"rsUntwistedKerHtGf3\":{},\"grsTwistedRankGf27\":{},\"grsTwistedRankGf3\":{},\"grsTwistedKerHtGf3\":{},\"directGf3RankVerified\":{},\"kerHtIsZero\":{}}}",
+                "{{\"name\":\"{}\",\"family\":\"{}\",\"primeQ\":{},\"nVertices\":{},\"nEdges\":{},\"mTrits\":{},\"rTrits\":{},\"kTritsFullRank\":{},\"simpleAndSymmetric\":{},\"bipartite\":{},\"lambda2Computed\":{:.9},\"lambda2ResidualBound\":{:.9},\"satisfiesRamanujan\":{},\"exactRankChecked\":{},\"rsUntwistedRankGf27\":{},\"rsUntwistedKerHtGf3\":{},\"grsTwistedRankGf27\":{},\"grsTwistedRankGf3\":{},\"grsTwistedKerHtGf3\":{},\"directGf3RankVerified\":{},\"kerHtIsZero\":{}}}",
                 r.name, r.family, r.prime_q, r.n_vertices, r.n_edges, r.m_trits, r.r_trits,
                 r.k_trits_full_rank, r.simple_and_symmetric, r.bipartite,
-                r.lambda2_computed, r.lambda2_upper, r.satisfies_ramanujan,
+                r.lambda2_computed, r.lambda2_residual_bound, r.satisfies_ramanujan,
                 r.exact_rank_checked, r.rs_untwisted_rank_gf27, r.rs_untwisted_ker_ht_gf3,
                 r.grs_twisted_rank_gf27, r.grs_twisted_rank_gf3, r.grs_twisted_ker_ht_gf3,
                 r.direct_gf3_rank_verified, r.ker_ht_is_zero
@@ -3071,7 +3461,7 @@ fn main() {
         .join(",");
 
     let json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {:.3},\n  \"part1MixedC2ProductExpansion\": {{\n    \"localProductExpansion\": [{}],\n    \"mixedC2GlobalSoundness\": [{}],\n    \"nonExpandingCounterexample\": {{\"dupColMinDistance\":{},\"dupColRhoKp\":{:.6},\"dupColAlphaClPrimal\":{:.6},\"unguardedD1SumWt\":{},\"unguardedD1TermWtSum\":{},\"unguardedD1RhoProd\":{:.6},\"rep1dLengths\":{},\"rep1dSoundnessRatios\":{},\"rep1dAlphaClValues\":{}}}\n  }},\n  \"part2FiniteRamanujanTowerAndChainComplexes\": {{\n    \"ramanujanCap\": {:.9},\n    \"ramanujanTower\": [{}],\n    \"exact4dChainComplexes\": [{}]\n  }},\n  \"part3SingleShotDecoderBenchmark\": {{\n    \"roundsT\": {},\n    \"trialsPhen\": {},\n    \"trialsCirc\": {},\n    \"code4dMds4Meta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"code4dRep4Meta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"baseline2dToricMeta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"baseline3dAsymMeta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"phenomenological4dMds4\": [{}],\n    \"phenomenological4dRep4\": [{}],\n    \"phenomenological2dToric\": [{}],\n    \"phenomenological3dAsym\": [{}],\n    \"noMetaControl4dMds4P010\": {},\n    \"circuitLevel4dMds4\": [{}],\n    \"circuitLevel2dToric\": [{}]\n  }}\n}}\n",
+        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {:.3},\n  \"part1MixedC2ProductExpansion\": {{\n    \"localProductExpansion\": [{}],\n    \"mixedC2GlobalSoundness\": [{}],\n    \"nonExpandingCounterexample\": {{\"dupColMinDistance\":{},\"dupColRhoKp\":{:.6},\"dupColAlphaClPrimal\":{:.6},\"unguardedD1SumWt\":{},\"unguardedD1TermWtSum\":{},\"unguardedD1RhoProd\":{:.6},\"rep1dLengths\":{},\"rep1dSoundnessRatios\":{},\"rep1dAlphaClValues\":{}}}\n  }},\n  \"part2FiniteRamanujanTowerAndChainComplexes\": {{\n    \"ramanujanCap\": {:.9},\n    \"ramanujanTower\": [{}],\n    \"exact4dChainComplexes\": [{}]\n  }},\n  \"part3SingleShotDecoderBenchmark\": {{\n    \"roundsT\": {},\n    \"trialsPhen\": {},\n    \"trialsCirc\": {},\n    \"toric2dNoiselessWeight2DiagTest\": {{\"patchL\":{},\"casesTested\":{},\"residualSyndromeFailures\":{},\"logicalFailures\":{},\"recoveryRate\":{:.6}}},\n    \"code4dMds4Meta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"code4dRep4Meta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"baseline2dToricMeta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"baseline3dAsymMeta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"phenomenological4dMds4\": [{}],\n    \"phenomenological4dRep4\": [{}],\n    \"phenomenological2dToric\": [{}],\n    \"phenomenological3dAsym\": [{}],\n    \"noMetaControl4dMds4P010\": {},\n    \"noMetaControl4dMds4P015\": {},\n    \"noMetaControl4dRep4P025\": {},\n    \"circuitLevel4dMds4\": [{}],\n    \"circuitLevel2dToric\": [{}]\n  }}\n}}\n",
         if smoke { "smoke" } else { "full" },
         elapsed_ms,
         pe_json,
@@ -3091,15 +3481,18 @@ fn main() {
         rounds_t,
         trials_phen,
         trials_circ,
-        bench_4d_mds4.name, bench_4d_mds4.dimension_tag, bench_4d_mds4.n_data, bench_4d_mds4.k_logical, bench_4d_mds4.distance_d, bench_4d_mds4.m_z, bench_4d_mds4.r_z,
-        bench_4d_rep4.name, bench_4d_rep4.dimension_tag, bench_4d_rep4.n_data, bench_4d_rep4.k_logical, bench_4d_rep4.distance_d, bench_4d_rep4.m_z, bench_4d_rep4.r_z,
-        bench_2d_toric.name, bench_2d_toric.dimension_tag, bench_2d_toric.n_data, bench_2d_toric.k_logical, bench_2d_toric.distance_d, bench_2d_toric.m_z, bench_2d_toric.r_z,
-        bench_3d_asym.name, bench_3d_asym.dimension_tag, bench_3d_asym.n_data, bench_3d_asym.k_logical, bench_3d_asym.distance_d, bench_3d_asym.m_z, bench_3d_asym.r_z,
+        toric_diag_test.patch_l, toric_diag_test.cases_tested, toric_diag_test.residual_syndrome_failures, toric_diag_test.logical_failures, toric_diag_test.recovery_rate,
+        bench_4d_mds4.name, bench_4d_mds4.dimension_tag, bench_4d_mds4.protocol_note, bench_4d_mds4.n_data, bench_4d_mds4.k_logical, bench_4d_mds4.distance_d, bench_4d_mds4.m_z, bench_4d_mds4.r_z,
+        bench_4d_rep4.name, bench_4d_rep4.dimension_tag, bench_4d_rep4.protocol_note, bench_4d_rep4.n_data, bench_4d_rep4.k_logical, bench_4d_rep4.distance_d, bench_4d_rep4.m_z, bench_4d_rep4.r_z,
+        bench_2d_toric.name, bench_2d_toric.dimension_tag, bench_2d_toric.protocol_note, bench_2d_toric.n_data, bench_2d_toric.k_logical, bench_2d_toric.distance_d, bench_2d_toric.m_z, bench_2d_toric.r_z,
+        bench_3d_asym.name, bench_3d_asym.dimension_tag, bench_3d_asym.protocol_note, bench_3d_asym.n_data, bench_3d_asym.k_logical, bench_3d_asym.distance_d, bench_3d_asym.m_z, bench_3d_asym.r_z,
         phen_4d_mds4.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
         phen_4d_rep4.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
         phen_2d_toric.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
         phen_3d_asym.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
-        fmt_ss_point(&no_meta_control_p010),
+        fmt_ss_point(&no_meta_control_mds4_p010),
+        fmt_ss_point(&no_meta_control_mds4_p015),
+        fmt_ss_point(&no_meta_control_rep4_p025),
         circ_4d_mds4.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
         circ_2d_toric.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
     );

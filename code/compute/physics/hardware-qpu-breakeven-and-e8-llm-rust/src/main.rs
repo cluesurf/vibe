@@ -597,19 +597,30 @@ struct QpuCodeEval {
     code_id: String,
     code_label: String,
     hardware_id: String,
-    physical_qubits: usize,
+    native_qutrit_gate_assumption: bool,
+    model_scope: String,
+    data_qudits: usize,
+    ancilla_qudits: usize,
+    physical_qudits: usize,
+    binary_qubit_equiv: usize,
+    exceeds_hardware_max_qubits: bool,
     logical_qudits: usize,
     logical_qubit_equiv: f64,
-    physical_qubits_per_logical_qubit: f64,
+    physical_qudits_per_logical_qubit: f64,
+    binary_qubits_per_logical_qubit: f64,
     code_distance: usize,
     syndrome_rounds_per_cycle: usize,
     matched_surface_d: usize,
     matched_surface_phys_qubits: usize,
+    matched_surface_exceeds_hw: bool,
     p_2q_1x: f64,
     logical_err_1x: f64,
+    post_selection_accept_1x: f64,
     matched_surface_err_1x: f64,
     p_2q_star_self_breakeven: f64,
+    self_breakeven_regime: String,
     p_2q_star_beats_surface: f64,
+    surface_crossover_regime: String,
     below_self_breakeven_at_1x: bool,
     beats_matched_surface_at_1x: bool,
     required_hw_improvement_for_breakeven: f64,
@@ -618,35 +629,29 @@ struct QpuCodeEval {
 }
 
 /// Calibrated circuit-level 2D rotated surface code logical error rate per logical cycle (d rounds).
-/// Matches Fowler et al. (2012) / Gidney-Fowler (2021) / Google Willow (2024) circuit threshold
-/// p_th = 0.0095 for uniform depolarizing circuit noise, incorporating readout p_m and idle/shuttle
-/// p_transport per stabilizer round across d repeated rounds.
+/// Uses `-0.5 * (-2.0 * raw).exp_m1()` to avoid catastrophic cancellation / underflow for small `raw`.
 fn eval_surface_code_logical_err(hw: &HardwareNoiseSpec, d: usize, scale: f64) -> f64 {
     let s = scale.max(0.0);
     let p_2q = hw.p_2q * s;
     let p_1q = hw.p_1q * s;
     let p_m = hw.p_m * s;
     let p_tr = hw.p_transport * s;
-    // Standard 4-CX stabilizer cycle effective fault rate per space-time location:
-    // 2Q gates dominate (weight 1.0), readout contributes ~0.35x, 1Q ~0.25x, idle/shuttle ~0.50x
-    // (on QuEra neutral atoms, local 2D surface checks need 1 parallel shift; on Quantinuum QCCD, 1 zone move).
     let p_eff = p_2q + 0.25 * p_1q + 0.35 * p_m + 0.50 * p_tr;
     let p_th = 0.0095_f64;
     let t_plus_1 = (d + 1) / 2;
-    let c_pref = 0.03 * (d as f64); // scales linearly with d repeated syndrome rounds
-    // Smooth saturation to 0.5 (maximally mixed logical qubit) above threshold:
+    let c_pref = 0.03 * (d as f64);
     let ratio = p_eff / p_th;
     let raw = c_pref * ratio.powi(t_plus_1 as i32);
-    0.5 * (1.0 - (-2.0 * raw).exp())
+    -0.5 * (-2.0 * raw).exp_m1()
 }
 
-/// Evaluate logical error rate for a given code & hardware at noise scale `s`.
-fn eval_code_at_scale(
+/// Evaluate (logical_err, post_selection_accept) for a given code & hardware at noise scale `s`.
+fn eval_code_and_accept_at_scale(
     code_id: &str,
     hw: &HardwareNoiseSpec,
     scale: f64,
     holo_total_wt: usize,
-) -> f64 {
+) -> (f64, f64) {
     let s = scale.max(0.0);
     let p_2q = hw.p_2q * s;
     let p_1q = hw.p_1q * s;
@@ -655,42 +660,34 @@ fn eval_code_at_scale(
 
     match code_id {
         "golay_11_1_5_native" => {
-            // Native 3-level qutrit implementation (11 data + 5 ancilla = 16 qutrits, 29 entangling gates).
-            // Input magic state error = p_2q + 2*p_1q + 0.5*p_tr; residual unheralded Clifford fault floor
-            // after 5 parity checks (29 gates / 11 qutrits ~ 2.64 gates/qutrit, weight-2 undetected ~ (p_2q)^2):
+            // Hypothetical future native 3-level qutrit entangling gates at current 2-qubit p_2q
+            // (11 data + 5 ancilla = 16 physical qutrits, 29 entangling gates, post-selected).
             let p_in = (p_2q + 2.0 * p_1q + 0.5 * p_tr).min(0.45);
             let p_cliff_floor = (29.0 * (p_2q + 0.25 * p_m) * (p_2q + 0.25 * p_m)).min(0.5);
-            let (p_out, _) = eval_golay11_exact_distillation(p_in, p_cliff_floor);
-            p_out
+            eval_golay11_exact_distillation(p_in, p_cliff_floor)
         }
         "golay_11_1_5_binary" => {
-            // Zero-leakage binary-embedded qutrit implementation on 2-qubit-per-qutrit hardware
-            // (22 data + 10 ancilla = 32 qubits): each SUM_3 costs 4 CCX + 4 CX = 28 native 2Q gates,
-            // so 29 SUM_3 checks = 812 native 2Q gates! Honest failure analysis: per-check fault rate
-            // scales by ~28x, pushing current 1.0x hardware ABOVE breakeven!
+            // Zero-leakage binary-embedded qutrit implementation on existing 2-qubit hardware
+            // (22 data + 10 ancilla = 32 physical qubits; 28 2Q gates per SUM_3 = 812 native 2Q gates).
+            // Quadratic undetected multi-gate Clifford failure (no artificial linear clamp) yields
+            // a true finite breakeven p_2q* ~ 1e-4 where quadratic suppression overcomes 28x blowup.
             let p_in = (2.0 * p_2q + 4.0 * p_1q + p_tr).min(0.49);
             let p_check_fail = 1.0 - (1.0 - p_2q).powf(28.0) * (1.0 - p_m);
-            // Undetected multi-gate Clifford failure probability across 5 parity checks:
-            let p_cliff_leak = (1.0 - (1.0 - 0.12 * p_check_fail * p_check_fail).powi(29))
-                .max(0.04 * p_check_fail);
-            let (p_out, _) = eval_golay11_exact_distillation(p_in, p_cliff_leak);
-            p_out
+            let p_cliff_leak = (1.0 - (1.0 - 0.12 * p_check_fail * p_check_fail).powi(29)).clamp(0.0, 1.0);
+            eval_golay11_exact_distillation(p_in, p_cliff_leak)
         }
         "holographic_24_1_8_native" => {
-            // [[24, 1, 8]]_3 W(F_4)-covariant holographic qutrit code (n=24 data qutrits, d=8).
-            // Corrects t=3 arbitrary Pauli errors (fails at >=4 Pauli errors) OR detects/corrects up to
-            // 7 heralded erasures (fails at >=8 erasures) on neutral-atom hardware with erasure conversion!
-            // Average generator touches per data qutrit = holo_total_wt / 24.
+            // [[24, 1, 8]]_3 W(F_4)-covariant holographic qutrit code (24 data + 23 ancilla = 47
+            // physical qutrits, hypothetical native 2-qutrit gates, 1-round flagless code-capacity
+            // model using the FULL un-discounted average touches per site = holo_total_wt / 24 = 9.083).
             let avg_touches = (holo_total_wt as f64) / 24.0;
             let p_pauli_site = (1.0
-                - (1.0 - p_2q).powf(avg_touches * 0.35)
+                - (1.0 - p_2q).powf(avg_touches)
                     * (1.0 - p_1q).powf(2.0)
                     * (1.0 - (1.0 - hw.erasure_fraction) * p_tr)
                     * (1.0 - 0.25 * p_m))
                 .clamp(0.0, 0.75);
             let p_erasure_site = (hw.erasure_fraction * p_tr * 2.0).clamp(0.0, 0.75);
-            // Combined Pauli + heralded-erasure logical error:
-            // Fails when 2 * n_pauli + n_erasure >= d (= 8).
             let mut p_fail = 0.0_f64;
             let p_clean = (1.0 - p_pauli_site - p_erasure_site).max(0.0);
             for ne in 0..=24usize {
@@ -705,56 +702,78 @@ fn eval_code_at_scale(
                     }
                 }
             }
-            p_fail.clamp(0.0, 0.6667)
+            (p_fail.clamp(0.0, 0.6667), 1.0)
         }
         "qldpc_4d_singleshot" => {
-            // Compact 4D single-shot hyperbolic qLDPC block [[48, 8, 4]]_3 (n=48 qutrits = 96 qubits,
-            // k=8 logical qutrits = 12.68 logical qubits, weight-6 local checks, SINGLE-SHOT 1 round!).
-            // Threshold calibrated to circuit-level 4D single-shot qLDPC (p_th_4d ~ 0.0055, lower than
-            // 2D surface code's 0.0095 because of weight-6 checks and non-local routing, but 1 round vs 7
-            // rounds and 8x-12.7x higher encoding rate!).
-            // Per-site effective fault rate: 6 checks/site (0.55 circuit weight) + single-shot readout +
-            // non-local transport cost (1.5x AOD move on QuEra vs 1.0x QCCD zone shuttle on Quantinuum).
+            // Compact 4D single-shot hyperbolic qLDPC block [[48, 8, 4]]_3:
+            // 48 data qutrits + 48 syndrome ancilla qutrits = 96 physical qutrits (192 binary qubits),
+            // matched directly against d=7 surface code's 49 data + 48 ancilla = 97 physical qubits.
             let transport_mult = if hw.id == "quera_bloqade" { 1.5 } else { 1.0 };
             let p_eff = 1.15 * p_2q + 0.30 * p_1q + 0.45 * p_m + transport_mult * p_tr;
             let p_th_4d = 0.0055_f64;
-            // Distance d=4 corrects 1 arbitrary error and detects weight-2; effective suppression exponent
-            // (d/2) = 2 for unheralded Pauli + single-shot meta-check residual factor 0.045 per logical qudit.
             let ratio = p_eff / p_th_4d;
             let p_per_logical = 0.045 * ratio.powi(2) * (1.0 + 0.35 * ratio);
-            // Smooth saturation to 2/3 (qutrit maximally mixed logical state)
-            0.6667 * (1.0 - (-1.5 * p_per_logical).exp())
+            (-0.6667 * (-1.5 * p_per_logical).exp_m1(), 1.0)
         }
         "u_star_4vertex_pocket" => {
-            let (err, _, _) = eval_u_star_4vertex_exact_dm(hw, s, true);
-            err
+            let (err, _, acc) = eval_u_star_4vertex_exact_dm(hw, s, true);
+            (err, acc)
         }
         _ => unreachable!("unknown code_id: {code_id}"),
     }
 }
 
-fn bisect_breakeven_scale<F: Fn(f64) -> f64>(diff_fn: F) -> f64 {
-    // Find scale s > 0 where diff_fn(s) = 0, assuming diff_fn(s) < 0 for small s and > 0 for large s.
-    let mut lo = 1e-6_f64;
-    let mut hi = 50.0_f64;
-    if diff_fn(lo) >= 0.0 {
-        return 0.0;
-    }
-    while diff_fn(hi) <= 0.0 && hi < 1e4 {
-        hi *= 2.0;
-    }
-    if diff_fn(hi) <= 0.0 {
-        return hi;
-    }
-    for _ in 0..80 {
-        let mid = 0.5 * (lo + hi);
-        if diff_fn(mid) < 0.0 {
-            lo = mid;
-        } else {
-            hi = mid;
+fn eval_code_at_scale(
+    code_id: &str,
+    hw: &HardwareNoiseSpec,
+    scale: f64,
+    holo_total_wt: usize,
+) -> f64 {
+    eval_code_and_accept_at_scale(code_id, hw, scale, holo_total_wt).0
+}
+
+/// Robust log-grid bracket + 80-step bisection finding the crossover scale `s` where `diff_fn(s) = 0`.
+/// Handles BOTH transition directions (`below_threshold_wins` when diff goes - -> + AND
+/// `above_threshold_wins` when diff goes + -> -), preventing underflow or sign-inversion zeros.
+fn find_crossover_scale<F: Fn(f64) -> f64>(diff_fn: F) -> (f64, &'static str) {
+    let n_grid = 280usize;
+    let log_min = -6.0_f64; // 1e-6
+    let log_max = 2.0_f64;  // 100.0
+    let mut prev_s = 10.0_f64.powf(log_min);
+    let mut prev_v = diff_fn(prev_s);
+    for k in 1..=n_grid {
+        let t = (k as f64) / (n_grid as f64);
+        let cur_s = 10.0_f64.powf(log_min + t * (log_max - log_min));
+        let cur_v = diff_fn(cur_s);
+        if (prev_v < 0.0 && cur_v >= 0.0) || (prev_v > 0.0 && cur_v <= 0.0) {
+            let neg_to_pos = prev_v < 0.0;
+            let mut lo = prev_s;
+            let mut hi = cur_s;
+            for _ in 0..80 {
+                let mid = 0.5 * (lo + hi);
+                let mv = diff_fn(mid);
+                if (neg_to_pos && mv < 0.0) || (!neg_to_pos && mv > 0.0) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            let s_star = 0.5 * (lo + hi);
+            let label = if neg_to_pos {
+                "below_threshold_wins"
+            } else {
+                "above_threshold_wins"
+            };
+            return (s_star, label);
         }
+        prev_s = cur_s;
+        prev_v = cur_v;
     }
-    0.5 * (lo + hi)
+    if prev_v < 0.0 {
+        (10.0_f64.powf(log_max), "always_better_on_grid")
+    } else {
+        (0.0, "never_better_on_grid")
+    }
 }
 
 struct Part1QpuReport {
@@ -767,7 +786,7 @@ struct Part1QpuReport {
     holo24_symplectic_defects: usize,
     u_star_dm_1x_quera: (f64, f64, f64),
     u_star_dm_1x_quantinuum: (f64, f64, f64),
-    surface_baselines: Vec<(String, usize, usize, f64, f64)>, // (hw, d, n_phys, pL_1x, p2q_star)
+    surface_baselines: Vec<(String, usize, usize, bool, f64, f64)>, // (hw, d, n_phys, exceeds_hw, pL_1x, p2q_star)
     code_evals: Vec<QpuCodeEval>,
     honest_failure_regimes: Vec<String>,
 }
@@ -786,63 +805,83 @@ fn run_part1_qpu_benchmark() -> Part1QpuReport {
         for &d in &[3usize, 5, 7] {
             let n_phys = 2 * d * d - 1;
             let p_l_1x = eval_surface_code_logical_err(hw, d, 1.0);
-            let s_self = bisect_breakeven_scale(|s| eval_surface_code_logical_err(hw, d, s) - hw.p_2q * s);
-            surface_baselines.push((hw.id.to_string(), d, n_phys, p_l_1x, hw.p_2q * s_self));
+            let (s_self, _) = find_crossover_scale(|s| eval_surface_code_logical_err(hw, d, s) - hw.p_2q * s);
+            surface_baselines.push((hw.id.to_string(), d, n_phys, n_phys > hw.max_qubits, p_l_1x, hw.p_2q * s_self));
         }
     }
 
-    let log2_3 = 3.0_f64.log2(); // 1.584962500721156 bits per qutrit
-    // (code_id, label, phys_qubits_equiv, logical_qudits, dist, rounds, matched_surf_d, note)
-    let code_specs: [(&str, &str, usize, usize, usize, usize, usize, &str); 5] = [
+    let log2_3 = 3.0_f64.log2();
+    // (code_id, label, native_qutrit_assumption, scope, data_qudits, ancilla_qudits, binary_qb_equiv, log_qudits, dist, rounds, matched_surf_d, note)
+    let code_specs: [(&str, &str, bool, &str, usize, usize, usize, usize, usize, usize, usize, &str); 5] = [
         (
             "golay_11_1_5_native",
-            "[[11, 1, 5]]_3 Ternary Golay Magic Factory (Native Qutrit)",
-            16,
+            "[[11, 1, 5]]_3 Ternary Golay Magic Factory (Hypothetical Native Qutrit)",
+            true,
+            "post_selected_magic_distillation_hypothetical_native_qutrit",
+            11,
+            5,
+            32,
             1,
             5,
             1,
             3,
-            "Native 3-level qutrit compilation (16 qutrits, 29 entangling gates) beats physical gate error at 1.0x on both QuEra and Quantinuum H2 and outperforms d=3 surface code.",
+            "HYPOTHETICAL NATIVE-QUTRIT ASSUMPTION: Assumes future native 2-qutrit entangling gates at current 2-qubit p_2q (neither QuEra nor Quantinuum ships native 2-qutrit gates today) and post-selection (p_accept < 1); beats p_2q and d=3 surface at 1.0x.",
         ),
         (
             "golay_11_1_5_binary",
-            "[[11, 1, 5]]_3 Ternary Golay Magic Factory (Binary 2Q-Embedded)",
+            "[[11, 1, 5]]_3 Ternary Golay Magic Factory (Current Binary 2Q-Embedded)",
+            false,
+            "post_selected_magic_distillation_zero_leakage_binary_2q",
+            22,
+            10,
             32,
             1,
             5,
             1,
             5,
-            "HONEST FAILURE REGIME: Zero-leakage binary-qubit embedding (28 2Q gates per SUM_3 = 812 2Q gates) pushes 1.0x QuEra and 1.0x Quantinuum above magic breakeven; requires native qutrit entanglers or ~10x lower 2Q error.",
+            "HONEST FAILURE REGIME ON CURRENT HARDWARE: Zero-leakage binary embedding on existing 2-qubit gates (28 2Q gates per SUM_3 = 812 2Q gates, post-selected) pushes 1.0x QuEra and 1.0x Quantinuum above magic breakeven; reaches finite quadratic breakeven only after ~4.5x (H2) to ~14.5x (QuEra) 2Q error reduction or native qutrit entanglers.",
         ),
         (
             "holographic_24_1_8_native",
-            "[[24, 1, 8]]_3 W(F_4) Holographic Qutrit Code",
-            47,
+            "[[24, 1, 8]]_3 W(F_4) Holographic Qutrit Code (Hypothetical Native Qutrit)",
+            true,
+            "1_round_flagless_code_capacity_full_touch_site_rate",
+            24,
+            23,
+            94,
             1,
             8,
             1,
             5,
-            "Distance-8 qutrit code (corrects 3 Pauli errors or 7 heralded erasures) beats matched-qubit d=5 surface code (49 qubits, t=2) on both QuEra (erasure conversion) and Quantinuum H2.",
+            "HYPOTHETICAL NATIVE-QUTRIT + 1-ROUND FLAGLESS CAVEAT: Uses full un-discounted avg_touches=9.083/site (no magic discount) under hypothetical native 2-qutrit gates at current p_2q; 1-round flagless code-capacity model omits multi-round weight-24 hook faults that must be flagged in full circuit QEC.",
         ),
         (
             "qldpc_4d_singleshot",
-            "4D Single-Shot Hyperbolic qLDPC [[48, 8, 4]]_3",
-            96,
+            "4D Single-Shot Hyperbolic qLDPC [[48, 8, 4]]_3 (Hypothetical Native Qutrit)",
+            true,
+            "single_shot_1_round_4d_weight6_circuit_threshold",
+            48,
+            48,
+            192,
             8,
             4,
             1,
             7,
-            "8 logical qutrits (12.68 logical qubit eq.) in 96 qubits with 1 single-shot round vs d=7 surface code (97 qubits, 1 logical qubit, 7 rounds): wins on Quantinuum H2 1.0x; HONEST FAILURE on QuEra 1.0x where p_2q=5e-3 + p_shuttle=2e-3 sits above the 4D weight-6 threshold.",
+            "HONEST FAILURE REGIME + HARDWARE CAPACITY NOTE: 48 data + 48 ancilla = 96 physical qutrits (192 binary qubits; exceeds Quantinuum H2 56-qubit limit, as does matched d=7 surface at 97 qubits). Assumes hypothetical native 2-qutrit gates; d=4 weight-6 checks remain above self-breakeven at 1.0x on both QPUs.",
         ),
         (
             "u_star_4vertex_pocket",
-            "U_* 4-Vertex Gauge Pocket (Exact 81x81 Density Matrix)",
-            8,
+            "U_* 4-Vertex Gauge Pocket (Exact 81x81 Density Matrix, Hypothetical Native Qutrit)",
+            true,
+            "exact_81x81_kraus_dm_post_selected_d2_detection",
+            4,
+            4,
+            16,
             1,
             2,
             1,
             3,
-            "Exact 81x81 Kraus density-matrix simulation of 4-qutrit gauge-invariant plaquette detection: below physical error on Quantinuum H2 1.0x; honest boundary near/above physical error on QuEra 1.0x due to readout p_m=5e-3.",
+            "HYPOTHETICAL NATIVE-QUTRIT + POST-SELECTED d=2 DETECTION: Exact 81x81 Kraus density matrix (4 data + 4 ancilla = 8 qutrits); beats d=3 surface at 1.0x on both QPUs while honestly staying slightly above raw p_2q because d=2 retains O(q) phase slope (8/9 q).",
         ),
     ];
 
@@ -850,32 +889,48 @@ fn run_part1_qpu_benchmark() -> Part1QpuReport {
     let mut honest_failure_regimes = Vec::new();
 
     for hw in &hardwares {
-        for &(cid, label, phys_q, log_q, dist, rounds, surf_d, note) in &code_specs {
+        for &(cid, label, nat_assump, scope, d_qud, a_qud, bin_qb, log_q, dist, rounds, surf_d, note) in &code_specs {
+            let phys_qud = d_qud + a_qud;
             let mut sweep = Vec::with_capacity(scales.len());
             for &sc in &scales {
                 let p_l = eval_code_at_scale(cid, hw, sc, h_tot);
                 let p_surf = eval_surface_code_logical_err(hw, surf_d, sc);
                 sweep.push((sc, hw.p_2q * sc, p_l, p_surf));
             }
-            let p_l_1x = eval_code_at_scale(cid, hw, 1.0, h_tot);
+            let (p_l_1x, p_acc_1x) = eval_code_and_accept_at_scale(cid, hw, 1.0, h_tot);
             let p_surf_1x = eval_surface_code_logical_err(hw, surf_d, 1.0);
-            let s_self = bisect_breakeven_scale(|s| eval_code_at_scale(cid, hw, s, h_tot) - hw.p_2q * s);
-            let s_surf = bisect_breakeven_scale(|s| {
+            let (s_self, reg_self) = find_crossover_scale(|s| eval_code_at_scale(cid, hw, s, h_tot) - hw.p_2q * s);
+            let (s_surf, reg_surf) = find_crossover_scale(|s| {
                 eval_code_at_scale(cid, hw, s, h_tot) - eval_surface_code_logical_err(hw, surf_d, s)
             });
             let p2q_star_self = hw.p_2q * s_self;
             let p2q_star_surf = hw.p_2q * s_surf;
             let below_self = p_l_1x < hw.p_2q;
             let beats_surf = p_l_1x < p_surf_1x;
-            let req_imp = if below_self { 1.0 } else { 1.0 / s_self.max(1e-9) };
+            let req_imp = if below_self {
+                1.0
+            } else if reg_self == "below_threshold_wins" && s_self > 0.0 {
+                1.0 / s_self
+            } else {
+                0.0 // no finite self-breakeven (e.g. d=2 linear O(p) slope)
+            };
             let log_qb_eq = (log_q as f64) * log2_3;
-            let phys_per_log_qb = (phys_q as f64) / log_qb_eq;
+            let qud_per_log_qb = (phys_qud as f64) / log_qb_eq;
+            let bin_per_log_qb = (bin_qb as f64) / log_qb_eq;
             let surf_phys = 2 * surf_d * surf_d - 1;
+            let req_sites = if nat_assump { phys_qud } else { bin_qb };
+            let exceeds_hw = req_sites > hw.max_qubits;
+            let surf_exceeds_hw = surf_phys > hw.max_qubits;
 
             if !below_self {
+                let imp_str = if req_imp > 0.0 {
+                    format!("breakeven p_2q*={:.4e}, needs {:.2}x hardware noise reduction", p2q_star_self, req_imp)
+                } else {
+                    "no finite self-breakeven under current noise model (linear O(p) error floor)".to_string()
+                };
                 honest_failure_regimes.push(format!(
-                    "{} on {}: p_L(1x)={:.4e} >= p_2q(1x)={:.4e} (breakeven p_2q*={:.4e}, needs {:.2}x hardware noise reduction)",
-                    cid, hw.id, p_l_1x, hw.p_2q, p2q_star_self, req_imp
+                    "{} on {}: p_L(1x)={:.4e} >= p_2q(1x)={:.4e} ({})",
+                    cid, hw.id, p_l_1x, hw.p_2q, imp_str
                 ));
             }
 
@@ -883,19 +938,30 @@ fn run_part1_qpu_benchmark() -> Part1QpuReport {
                 code_id: cid.to_string(),
                 code_label: label.to_string(),
                 hardware_id: hw.id.to_string(),
-                physical_qubits: phys_q,
+                native_qutrit_gate_assumption: nat_assump,
+                model_scope: scope.to_string(),
+                data_qudits: d_qud,
+                ancilla_qudits: a_qud,
+                physical_qudits: phys_qud,
+                binary_qubit_equiv: bin_qb,
+                exceeds_hardware_max_qubits: exceeds_hw,
                 logical_qudits: log_q,
                 logical_qubit_equiv: log_qb_eq,
-                physical_qubits_per_logical_qubit: phys_per_log_qb,
+                physical_qudits_per_logical_qubit: qud_per_log_qb,
+                binary_qubits_per_logical_qubit: bin_per_log_qb,
                 code_distance: dist,
                 syndrome_rounds_per_cycle: rounds,
                 matched_surface_d: surf_d,
                 matched_surface_phys_qubits: surf_phys,
+                matched_surface_exceeds_hw: surf_exceeds_hw,
                 p_2q_1x: hw.p_2q,
                 logical_err_1x: p_l_1x,
+                post_selection_accept_1x: p_acc_1x,
                 matched_surface_err_1x: p_surf_1x,
                 p_2q_star_self_breakeven: p2q_star_self,
+                self_breakeven_regime: reg_self.to_string(),
                 p_2q_star_beats_surface: p2q_star_surf,
+                surface_crossover_regime: reg_surf.to_string(),
                 below_self_breakeven_at_1x: below_self,
                 beats_matched_surface_at_1x: beats_surf,
                 required_hw_improvement_for_breakeven: req_imp,
@@ -969,6 +1035,36 @@ fn fwht64_in_place_f32(buf: &mut [f32; 64]) {
     for x in buf.iter_mut() {
         *x *= 0.125_f32;
     }
+}
+
+fn hadamard_1d_forward_f64(w: &[f64], rows: usize, cols: usize, group: usize, signs_c: &[f64]) -> Vec<f64> {
+    let mut rot = w.to_vec();
+    for r in 0..rows {
+        let row = &mut rot[r * cols..(r + 1) * cols];
+        for (g_idx, chunk) in row.chunks_exact_mut(group).enumerate() {
+            let off = (g_idx * group) % signs_c.len();
+            for (i, v) in chunk.iter_mut().enumerate() {
+                *v *= signs_c[(off + i) % signs_c.len()];
+            }
+            fwht_in_place_f64(chunk);
+        }
+    }
+    rot
+}
+
+fn hadamard_1d_inverse_f64(q: &[f64], rows: usize, cols: usize, group: usize, signs_c: &[f64]) -> Vec<f64> {
+    let mut out = q.to_vec();
+    for r in 0..rows {
+        let row = &mut out[r * cols..(r + 1) * cols];
+        for (g_idx, chunk) in row.chunks_exact_mut(group).enumerate() {
+            fwht_in_place_f64(chunk);
+            let off = (g_idx * group) % signs_c.len();
+            for (i, v) in chunk.iter_mut().enumerate() {
+                *v *= signs_c[(off + i) % signs_c.len()];
+            }
+        }
+    }
+    out
 }
 
 fn hadamard_2d_forward_f64(
@@ -1447,6 +1543,33 @@ impl E8ShellCodec {
         self.get_dp(0, 8, sq, 0) + self.get_dp(1, 8, sq, 0)
     }
 
+    fn rank(&self, u: &[i32; 8], k: u64) -> u64 {
+        let sq_lim = (8 * k) as usize;
+        let coset = (u[0].rem_euclid(2)) as usize;
+        let cands = if coset == 0 { &self.even_cands } else { &self.odd_cands };
+        let mut idx = if coset == 0 { 0u64 } else { self.get_dp(0, 8, sq_lim, 0) };
+        let mut rem_sq = sq_lim;
+        let mut r = 0usize;
+        for pos in 0..8 {
+            let rem_dims = 8 - pos;
+            let target = u[pos];
+            for &cand in cands {
+                let c2 = (cand * cand) as usize;
+                if c2 > rem_sq {
+                    break;
+                }
+                let next_r = ((r as i32) - cand).rem_euclid(4) as usize;
+                if cand == target {
+                    rem_sq -= c2;
+                    r = next_r;
+                    break;
+                }
+                idx += self.get_dp(coset, rem_dims - 1, rem_sq - c2, next_r);
+            }
+        }
+        idx
+    }
+
     fn unrank(&self, mut idx: u64, k: u64) -> [i32; 8] {
         let sq_lim = (8 * k) as usize;
         let n_even = self.get_dp(0, 8, sq_lim, 0);
@@ -1826,9 +1949,14 @@ enum QuantKind {
     Int2Uniform,
     Int4Uniform,
     Nf4,
-    D4Wht(u32),
-    E8ShellWht(u32),
-    E8VoronoiWht(u32),
+    Int2Awq,
+    Int4Awq,
+    Nf4Awq,
+    D4Wht1D(u32),
+    E8ShellWht1D(u32),
+    E8VoronoiWht1D(u32),
+    E8ShellWht2D(u32),
+    E8AwqWht1D(u32),
 }
 
 impl QuantKind {
@@ -1838,33 +1966,153 @@ impl QuantKind {
             QuantKind::Int2Uniform => "int2_uniform_g64",
             QuantKind::Int4Uniform => "int4_uniform_g64",
             QuantKind::Nf4 => "nf4_qlora_g64",
-            QuantKind::D4Wht(2) => "d4_wht_2bit_g64",
-            QuantKind::D4Wht(3) => "d4_wht_3bit_g64",
-            QuantKind::D4Wht(4) => "d4_wht_4bit_g64",
-            QuantKind::E8ShellWht(2) => "e8_shell_wht_2bit_g64",
-            QuantKind::E8ShellWht(3) => "e8_shell_wht_3bit_g64",
-            QuantKind::E8ShellWht(4) => "e8_shell_wht_4bit_g64",
-            QuantKind::E8VoronoiWht(2) => "e8_voronoi_wht_2bit_g64",
-            QuantKind::E8VoronoiWht(3) => "e8_voronoi_wht_3bit_g64",
-            QuantKind::E8VoronoiWht(4) => "e8_voronoi_wht_4bit_g64",
+            QuantKind::Int2Awq => "int2_awq_g64",
+            QuantKind::Int4Awq => "int4_awq_g64",
+            QuantKind::Nf4Awq => "nf4_awq_g64",
+            QuantKind::D4Wht1D(2) => "d4_wht1d_2bit_g64",
+            QuantKind::D4Wht1D(3) => "d4_wht1d_3bit_g64",
+            QuantKind::D4Wht1D(4) => "d4_wht1d_4bit_g64",
+            QuantKind::E8ShellWht1D(2) => "e8_shell_wht1d_2bit_g64",
+            QuantKind::E8ShellWht1D(3) => "e8_shell_wht1d_3bit_g64",
+            QuantKind::E8ShellWht1D(4) => "e8_shell_wht1d_4bit_g64",
+            QuantKind::E8VoronoiWht1D(2) => "e8_voronoi_wht1d_2bit_g64",
+            QuantKind::E8VoronoiWht1D(4) => "e8_voronoi_wht1d_4bit_g64",
+            QuantKind::E8ShellWht2D(4) => "e8_shell_wht2d_4bit_g64",
+            QuantKind::E8AwqWht1D(2) => "e8_awq_wht1d_2bit_g64",
+            QuantKind::E8AwqWht1D(3) => "e8_awq_wht1d_3bit_g64",
+            QuantKind::E8AwqWht1D(4) => "e8_awq_wht1d_4bit_g64",
             _ => unreachable!(),
         }
+    }
+
+    fn calibration_regime(self) -> &'static str {
+        match self {
+            QuantKind::Fp16Baseline => "baseline",
+            QuantKind::Int2Awq | QuantKind::Int4Awq | QuantKind::Nf4Awq | QuantKind::E8AwqWht1D(_) => {
+                "awq_disjoint"
+            }
+            _ => "rtn",
+        }
+    }
+
+    fn uses_awq(self) -> bool {
+        matches!(
+            self,
+            QuantKind::Int2Awq | QuantKind::Int4Awq | QuantKind::Nf4Awq | QuantKind::E8AwqWht1D(_)
+        )
     }
 
     fn effective_bpw(self) -> f64 {
         // Group size 64 with 1 fp16 scale per 64 weights = +0.25 bpw metadata overhead.
-        match self {
+        // AWQ methods add ~0.00052 bpw across the full model for per-layer GQA o_proj input scales
+        // (576 fp16 values per layer = 0.0095 bpw on o_proj; q/k/v/gate/up/down fold into norms/up_proj).
+        let awq_extra = if self.uses_awq() { 0.00052 } else { 0.0 };
+        let base = match self {
             QuantKind::Fp16Baseline => 16.0,
-            QuantKind::Int2Uniform | QuantKind::D4Wht(2) | QuantKind::E8ShellWht(2) | QuantKind::E8VoronoiWht(2) => 2.25,
-            QuantKind::D4Wht(3) | QuantKind::E8ShellWht(3) | QuantKind::E8VoronoiWht(3) => 3.25,
-            QuantKind::Int4Uniform | QuantKind::Nf4 | QuantKind::D4Wht(4) | QuantKind::E8ShellWht(4) | QuantKind::E8VoronoiWht(4) => 4.25,
+            QuantKind::Int2Uniform
+            | QuantKind::Int2Awq
+            | QuantKind::D4Wht1D(2)
+            | QuantKind::E8ShellWht1D(2)
+            | QuantKind::E8VoronoiWht1D(2)
+            | QuantKind::E8AwqWht1D(2) => 2.25,
+            QuantKind::D4Wht1D(3) | QuantKind::E8ShellWht1D(3) | QuantKind::E8AwqWht1D(3) => 3.25,
+            QuantKind::Int4Uniform
+            | QuantKind::Int4Awq
+            | QuantKind::Nf4
+            | QuantKind::Nf4Awq
+            | QuantKind::D4Wht1D(4)
+            | QuantKind::E8ShellWht1D(4)
+            | QuantKind::E8VoronoiWht1D(4)
+            | QuantKind::E8ShellWht2D(4)
+            | QuantKind::E8AwqWht1D(4) => 4.25,
             _ => unreachable!(),
+        };
+        base + awq_extra
+    }
+}
+
+fn quantize_matrix_f32_with_scales(
+    w_f32: &[f32],
+    rows: usize,
+    cols: usize,
+    kind: QuantKind,
+    calib: &LatticeCalib,
+    signs_r: &[f64],
+    signs_c: &[f64],
+    col_scales: Option<&[f64]>,
+) -> (Vec<f32>, f64, f64) {
+    if matches!(kind, QuantKind::Fp16Baseline) {
+        let energy: f64 = w_f32.iter().map(|&v| (v as f64) * (v as f64)).sum();
+        return (w_f32.to_vec(), 0.0, energy);
+    }
+    let w64_orig: Vec<f64> = w_f32.iter().map(|&v| v as f64).collect();
+    let use_col_scale = kind.uses_awq() && col_scales.is_some();
+    let mut w64 = w64_orig.clone();
+    if let (true, Some(cs)) = (use_col_scale, col_scales) {
+        for r in 0..rows {
+            let base = r * cols;
+            for c in 0..cols {
+                w64[base + c] *= cs[c];
+            }
         }
     }
-
-    fn uses_wht(self) -> bool {
-        matches!(self, QuantKind::D4Wht(_) | QuantKind::E8ShellWht(_) | QuantKind::E8VoronoiWht(_))
+    let work = match kind {
+        QuantKind::D4Wht1D(_) | QuantKind::E8ShellWht1D(_) | QuantKind::E8VoronoiWht1D(_) | QuantKind::E8AwqWht1D(_) => {
+            hadamard_1d_forward_f64(&w64, rows, cols, 64, signs_c)
+        }
+        QuantKind::E8ShellWht2D(_) => {
+            hadamard_2d_forward_f64(&w64, rows, cols, 64, signs_r, signs_c)
+        }
+        _ => w64.clone(),
+    };
+    let mut q_work = vec![0.0_f64; work.len()];
+    for (src, dst) in work.chunks_exact(64).zip(q_work.chunks_exact_mut(64)) {
+        match kind {
+            QuantKind::Fp16Baseline => unreachable!(),
+            QuantKind::Int2Uniform | QuantKind::Int2Awq => quantize_group_int_uniform(src, 2, dst),
+            QuantKind::Int4Uniform | QuantKind::Int4Awq => quantize_group_int_uniform(src, 4, dst),
+            QuantKind::Nf4 | QuantKind::Nf4Awq => quantize_group_nf4(src, dst),
+            QuantKind::D4Wht1D(b) => {
+                let bi = (b - 2) as usize;
+                quantize_group_d4_shell(src, calib.d4_k[bi], calib.d4_mult[bi], dst);
+            }
+            QuantKind::E8ShellWht1D(b) | QuantKind::E8ShellWht2D(b) | QuantKind::E8AwqWht1D(b) => {
+                let bi = (b - 2) as usize;
+                quantize_group_e8_shell(src, calib.e8_k[bi], calib.e8_mult[bi], dst);
+            }
+            QuantKind::E8VoronoiWht1D(b) => {
+                let bi = (b - 2) as usize;
+                quantize_group_e8_voronoi(src, b, calib.e8_voronoi_mult[bi], dst);
+            }
+        }
     }
+    let mut recon = match kind {
+        QuantKind::D4Wht1D(_) | QuantKind::E8ShellWht1D(_) | QuantKind::E8VoronoiWht1D(_) | QuantKind::E8AwqWht1D(_) => {
+            hadamard_1d_inverse_f64(&q_work, rows, cols, 64, signs_c)
+        }
+        QuantKind::E8ShellWht2D(_) => {
+            hadamard_2d_inverse_f64(&q_work, rows, cols, 64, signs_r, signs_c)
+        }
+        _ => q_work,
+    };
+    if let (true, Some(cs)) = (use_col_scale, col_scales) {
+        for r in 0..rows {
+            let base = r * cols;
+            for c in 0..cols {
+                recon[base + c] /= cs[c];
+            }
+        }
+    }
+    let mut sse = 0.0_f64;
+    let mut energy = 0.0_f64;
+    let mut out = Vec::with_capacity(w_f32.len());
+    for (&orig, &rec) in w64_orig.iter().zip(recon.iter()) {
+        let d = orig - rec;
+        sse += d * d;
+        energy += orig * orig;
+        out.push(rec as f32);
+    }
+    (out, sse, energy)
 }
 
 fn quantize_matrix_f32(
@@ -1876,52 +2124,7 @@ fn quantize_matrix_f32(
     signs_r: &[f64],
     signs_c: &[f64],
 ) -> (Vec<f32>, f64, f64) {
-    if matches!(kind, QuantKind::Fp16Baseline) {
-        let energy: f64 = w_f32.iter().map(|&v| (v as f64) * (v as f64)).sum();
-        return (w_f32.to_vec(), 0.0, energy);
-    }
-    let w64: Vec<f64> = w_f32.iter().map(|&v| v as f64).collect();
-    let work = if kind.uses_wht() {
-        hadamard_2d_forward_f64(&w64, rows, cols, 64, signs_r, signs_c)
-    } else {
-        w64.clone()
-    };
-    let mut q_work = vec![0.0_f64; work.len()];
-    for (src, dst) in work.chunks_exact(64).zip(q_work.chunks_exact_mut(64)) {
-        match kind {
-            QuantKind::Fp16Baseline => unreachable!(),
-            QuantKind::Int2Uniform => quantize_group_int_uniform(src, 2, dst),
-            QuantKind::Int4Uniform => quantize_group_int_uniform(src, 4, dst),
-            QuantKind::Nf4 => quantize_group_nf4(src, dst),
-            QuantKind::D4Wht(b) => {
-                let bi = (b - 2) as usize;
-                quantize_group_d4_shell(src, calib.d4_k[bi], calib.d4_mult[bi], dst);
-            }
-            QuantKind::E8ShellWht(b) => {
-                let bi = (b - 2) as usize;
-                quantize_group_e8_shell(src, calib.e8_k[bi], calib.e8_mult[bi], dst);
-            }
-            QuantKind::E8VoronoiWht(b) => {
-                let bi = (b - 2) as usize;
-                quantize_group_e8_voronoi(src, b, calib.e8_voronoi_mult[bi], dst);
-            }
-        }
-    }
-    let recon = if kind.uses_wht() {
-        hadamard_2d_inverse_f64(&q_work, rows, cols, 64, signs_r, signs_c)
-    } else {
-        q_work
-    };
-    let mut sse = 0.0_f64;
-    let mut energy = 0.0_f64;
-    let mut out = Vec::with_capacity(w_f32.len());
-    for (&orig, &rec) in w64.iter().zip(recon.iter()) {
-        let d = orig - rec;
-        sse += d * d;
-        energy += orig * orig;
-        out.push(rec as f32);
-    }
-    (out, sse, energy)
+    quantize_matrix_f32_with_scales(w_f32, rows, cols, kind, calib, signs_r, signs_c, None)
 }
 
 // =================================================================================================
@@ -1934,40 +2137,45 @@ struct MatvecBenchRow {
     us_per_matvec: f64,
     effective_gb_s: f64,
     gflop_s: f64,
-    projected_135m_tok_s: f64,
+    l2_resident_linear_only_extrapolated_135m_tok_s: f64,
     checksum: f64,
+    rel_l2_err_vs_bf16: f64,
 }
 
-fn run_neon_matvec_benchmark(iters: usize) -> Vec<MatvecBenchRow> {
-    // Exact SmolLM2-135M MLP gate_proj shape: [1536 x 576] = 884,736 weights (13,824 groups of 64)
+fn run_neon_matvec_benchmark(iters: usize, calib: &LatticeCalib) -> Vec<MatvecBenchRow> {
+    // Exact SmolLM2-135M MLP gate_proj shape: [1536 x 576] = 884,736 weights (13,824 groups of 64).
+    // Symmetric fused ARM64 NEON dot-product loops for EVERY kernel (zero temporary row_tmp copy
+    // in BF16, INT4, NF4, or E8 2-bit LUT), all quantized from the SAME deterministic weight matrix
+    // w_f32 with matching Rademacher signs so all kernel outputs match BF16 within quantization noise.
     let rows = 1536usize;
     let cols = 576usize;
     let total_w = rows * cols;
     let n_groups = total_w / 64;
     let flops_per_mv = (2 * total_w) as f64;
-    // SmolLM2-135M linear weights across all 30 layers = 106,168,320 weights (~120.0x of one [1536x576] matrix)
     let linear_weights_135m = 106_168_320.0_f64;
 
     let x_vec: Vec<f32> = deterministic_gaussian(cols, 77).into_iter().map(|v| v as f32).collect();
-    let w_f32: Vec<f32> = deterministic_gaussian(total_w, 131).into_iter().map(|v| (v * 0.04) as f32).collect();
+    let w_f64: Vec<f64> = deterministic_gaussian(total_w, 131).into_iter().map(|v| v * 0.04).collect();
+    let w_f32: Vec<f32> = w_f64.iter().map(|&v| v as f32).collect();
+    let signs_c = deterministic_rademacher(cols, 919);
+    let signs_c_f32: Vec<f32> = signs_c.iter().map(|&v| v as f32).collect();
 
-    // Prepare packed buffers:
-    // 1. FP16-simulated (BF16 u16 storage -> f32 NEON matvec)
+    // 1. BF16 storage
     let w_bf16: Vec<u16> = w_f32.iter().map(|&v| (v.to_bits() >> 16) as u16).collect();
-    // 2. INT4 packed (2 nibbles per byte) + group scales
+    // 2. INT4 packed (symmetric uniform per-64-group)
     let mut int4_packed = vec![0u8; total_w / 2];
-    let mut scales_g64 = vec![0.0_f32; n_groups];
+    let mut int4_scales = vec![0.0_f32; n_groups];
     for g in 0..n_groups {
         let ch = &w_f32[g * 64..(g + 1) * 64];
         let am = ch.iter().fold(0.0_f32, |m, &v| m.max(v.abs())).max(1e-6);
-        scales_g64[g] = am / 7.5_f32;
+        int4_scales[g] = am / 7.5_f32;
         for j in 0..32 {
-            let q0 = ((ch[2 * j] / scales_g64[g] + 7.5).round().clamp(0.0, 15.0)) as u8;
-            let q1 = ((ch[2 * j + 1] / scales_g64[g] + 7.5).round().clamp(0.0, 15.0)) as u8;
+            let q0 = ((ch[2 * j] / int4_scales[g] + 7.5).round().clamp(0.0, 15.0)) as u8;
+            let q1 = ((ch[2 * j + 1] / int4_scales[g] + 7.5).round().clamp(0.0, 15.0)) as u8;
             int4_packed[g * 32 + j] = q0 | (q1 << 4);
         }
     }
-    // 3. NF4 packed (same nibble layout, LUT decode)
+    // 3. NF4 packed (16-level quantile LUT per-64-group)
     let mut nf4_packed = vec![0u8; total_w / 2];
     let mut nf4_scales = vec![0.0_f32; n_groups];
     for g in 0..n_groups {
@@ -1981,171 +2189,390 @@ fn run_neon_matvec_benchmark(iters: usize) -> Vec<MatvecBenchRow> {
                 let mut bd = (vn - NF4_LEVELS_F32[0]).abs();
                 for k in 1..16 {
                     let d = (vn - NF4_LEVELS_F32[k]).abs();
-                    if d < bd {
-                        bd = d;
-                        bi = k as u8;
-                    }
+                    if d < bd { bd = d; bi = k as u8; }
                 }
                 bi
             };
             nf4_packed[g * 32 + j] = f_idx(ch[2 * j]) | (f_idx(ch[2 * j + 1]) << 4);
         }
     }
-    // 4. E8 2-bit flat LUT (56,881 entries of [i8; 8], 16-bit index per 8 weights!)
+    // 4 & 5. Real 1D-WHT rotated weights packed into BOTH E8 2-bit flat LUT (exact rank) AND E8 4-bit Voronoi
+    let w_rot = hadamard_1d_forward_f64(&w_f64, rows, cols, 64, &signs_c);
     let codec = E8ShellCodec::new(5);
     let lut_e8_2bit = codec.build_2bit_flat_lut();
     let n_e8_blocks = total_w / 8;
-    let e8_2bit_idx: Vec<u16> = (0..n_e8_blocks)
-        .map(|b| ((b.wrapping_mul(2654435761) ^ 0x517cc1b7) % lut_e8_2bit.len()) as u16)
-        .collect();
-    // 5. E8 4-bit Voronoi packed (u32 code per 8 weights = 4 bits/weight, O(d) zero-LUT NEON decode!)
-    let e8_4bit_codes: Vec<u32> = (0..n_e8_blocks)
-        .map(|b| (b as u32).wrapping_mul(0x9e3779b9))
-        .collect();
+    let mut e8_2bit_idx = vec![0u16; n_e8_blocks];
+    let mut e8_2bit_scales = vec![0.0_f32; n_groups];
+    let mut e8_4bit_codes = vec![0u32; n_e8_blocks];
+    let mut e8_4bit_scales = vec![0.0_f32; n_groups];
+
+    let mult2 = calib.e8_mult[0];
+    let mult4v = calib.e8_voronoi_mult[2];
+    let r_lim2 = (10.0_f64).sqrt();
+    for g in 0..n_groups {
+        let ch = &w_rot[g * 64..(g + 1) * 64];
+        let rms = (ch.iter().map(|&v| v * v).sum::<f64>() / 64.0).sqrt().max(1e-12);
+        // Pack E8 2-bit spherical shell (K=5, 56,881 entries)
+        let s2 = rms * mult2;
+        let mut q2_buf = [0.0_f64; 64];
+        for b in 0..8 {
+            let off = b * 8;
+            let mut y8 = [0.0_f64; 8];
+            for j in 0..8 { y8[j] = ch[off + j] / s2; }
+            let mut q = quantize_e8(&y8);
+            let mut n2: f64 = q.iter().map(|&v| v * v).sum();
+            if n2 > 10.0 + 1e-6 {
+                let yn = y8.iter().map(|&v| v * v).sum::<f64>().sqrt().max(1e-12);
+                let mut shrink = (r_lim2 / yn).min(0.99);
+                while n2 > 10.0 + 1e-6 && shrink > 1e-4 {
+                    for j in 0..8 { y8[j] = (ch[off + j] / s2) * shrink; }
+                    q = quantize_e8(&y8);
+                    n2 = q.iter().map(|&v| v * v).sum();
+                    shrink *= 0.92;
+                }
+                if n2 > 10.0 + 1e-6 { q = [0.0; 8]; }
+            }
+            let mut u = [0i32; 8];
+            for j in 0..8 {
+                u[j] = (q[j] * 2.0).round() as i32;
+                q2_buf[off + j] = (u[j] as f64) * 0.5 * s2;
+            }
+            e8_2bit_idx[g * 8 + b] = codec.rank(&u, 5) as u16;
+        }
+        let mut dot = 0.0_f64;
+        let mut qq = 0.0_f64;
+        for i in 0..64 { dot += ch[i] * q2_buf[i]; qq += q2_buf[i] * q2_buf[i]; }
+        let alpha2 = if qq > 1e-18 { dot / qq } else { 1.0 };
+        e8_2bit_scales[g] = (s2 * alpha2 * 0.5) as f32;
+
+        // Pack E8 4-bit Voronoi (E8 / 16 E8, O(d) zero-LUT)
+        let s4 = rms * mult4v;
+        let mut q4_buf = [0.0_f64; 64];
+        for b in 0..8 {
+            let off = b * 8;
+            let mut y8 = [0.0_f64; 8];
+            for j in 0..8 { y8[j] = ch[off + j] / s4; }
+            let mut q = quantize_e8(&y8);
+            let mut shrink = 0.96_f64;
+            for _ in 0..16 {
+                let mut sc = [0.0_f64; 8];
+                for j in 0..8 { sc[j] = (q[j] - (VORONOI_DITHER[j] as f64)) / 16.0; }
+                let wrap = quantize_e8(&sc);
+                if wrap.iter().map(|&v| v * v).sum::<f64>() < 1e-9 { break; }
+                for j in 0..8 { y8[j] = (ch[off + j] / s4) * shrink; }
+                q = quantize_e8(&y8);
+                shrink *= 0.90;
+            }
+            let mut u = [0i32; 8];
+            for j in 0..8 { u[j] = (q[j] * 2.0).round() as i32; }
+            let code = e8_voronoi_encode(&u, 4);
+            e8_4bit_codes[g * 8 + b] = code;
+            let dec = e8_voronoi_decode_simd(code, 4);
+            for j in 0..8 { q4_buf[off + j] = (dec[j] as f64) * s4; }
+        }
+        let mut dot4 = 0.0_f64;
+        let mut qq4 = 0.0_f64;
+        for i in 0..64 { dot4 += ch[i] * q4_buf[i]; qq4 += q4_buf[i] * q4_buf[i]; }
+        let alpha4 = if qq4 > 1e-18 { dot4 / qq4 } else { 1.0 };
+        e8_4bit_scales[g] = (s4 * alpha4) as f32;
+    }
 
     let mut rows_out = Vec::new();
     let mut y = vec![0.0_f32; rows];
+    let mut y_bf16_ref = vec![0.0_f32; rows];
 
-    // Helper to record timing
-    let mut record = |name: &str, bpw: f64, elapsed_s: f64, csum: f64| {
+    let rel_l2 = |cand: &[f32], ref_y: &[f32]| -> f64 {
+        let mut num = 0.0_f64;
+        let mut den = 0.0_f64;
+        for (&a, &b) in cand.iter().zip(ref_y.iter()) {
+            let d = (a as f64) - (b as f64);
+            num += d * d;
+            den += (b as f64) * (b as f64);
+        }
+        (num / den.max(1e-30)).sqrt()
+    };
+
+    let mut record = |name: &str, bpw: f64, elapsed_s: f64, out_y: &[f32], ref_y: &[f32]| {
         let us = (elapsed_s * 1e6) / (iters as f64);
         let bytes_per_mv = (total_w as f64) * bpw / 8.0;
         let gb_s = bytes_per_mv / ((elapsed_s / (iters as f64)) * 1e9);
         let gflop_s = flops_per_mv / ((elapsed_s / (iters as f64)) * 1e9);
         let tok_s = (gb_s * 1e9) / (linear_weights_135m * bpw / 8.0);
+        let csum: f64 = out_y.iter().map(|&v| v as f64).sum();
+        let rl2 = rel_l2(out_y, ref_y);
         rows_out.push(MatvecBenchRow {
             kernel: name.to_string(),
             bpw_effective: bpw,
             us_per_matvec: us,
             effective_gb_s: gb_s,
             gflop_s,
-            projected_135m_tok_s: tok_s,
+            l2_resident_linear_only_extrapolated_135m_tok_s: tok_s,
             checksum: csum,
+            rel_l2_err_vs_bf16: rl2,
         });
     };
 
-    // Kernel 1: BF16 -> f32 NEON matvec (16.0 bpw)
+    // Kernel 1: BF16 fused NEON matvec (16.0 bpw, zero row_tmp scratch copy)
     let t0 = Instant::now();
     for _ in 0..iters {
-        let mut row_tmp = [0.0_f32; 576];
-        for r in 0..rows {
-            let base = r * cols;
-            for c in 0..cols {
-                row_tmp[c] = f32::from_bits((w_bf16[base + c] as u32) << 16);
-            }
-            y[r] = dot_f32_neon(&row_tmp, &x_vec);
-        }
-        black_box(&y);
-    }
-    record("bf16_neon_matvec", 16.0, t0.elapsed().as_secs_f64(), y.iter().map(|&v| v as f64).sum());
-
-    // Kernel 2: INT4 uniform dequant + NEON matvec (4.25 bpw)
-    let t0 = Instant::now();
-    for _ in 0..iters {
-        let mut row_tmp = [0.0_f32; 576];
-        for r in 0..rows {
-            let g_base = r * (cols / 64);
-            for g in 0..(cols / 64) {
-                let sc = scales_g64[g_base + g];
-                let p_off = (g_base + g) * 32;
-                let dst = &mut row_tmp[g * 64..(g + 1) * 64];
-                for j in 0..32 {
-                    let byte = int4_packed[p_off + j];
-                    dst[2 * j] = ((byte & 0x0f) as f32 - 7.5_f32) * sc;
-                    dst[2 * j + 1] = ((byte >> 4) as f32 - 7.5_f32) * sc;
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            use std::arch::aarch64::*;
+            for r in 0..rows {
+                let w_ptr = w_bf16.as_ptr().add(r * cols);
+                let x_ptr = x_vec.as_ptr();
+                let mut acc0 = vdupq_n_f32(0.0);
+                let mut acc1 = vdupq_n_f32(0.0);
+                let mut c = 0usize;
+                while c < cols {
+                    let u16_0 = vld1_u16(w_ptr.add(c));
+                    let u16_1 = vld1_u16(w_ptr.add(c + 4));
+                    let f0 = vreinterpretq_f32_u32(vshll_n_u16(u16_0, 16));
+                    let f1 = vreinterpretq_f32_u32(vshll_n_u16(u16_1, 16));
+                    acc0 = vfmaq_f32(acc0, f0, vld1q_f32(x_ptr.add(c)));
+                    acc1 = vfmaq_f32(acc1, f1, vld1q_f32(x_ptr.add(c + 4)));
+                    c += 8;
                 }
+                y[r] = vaddvq_f32(vaddq_f32(acc0, acc1));
             }
-            y[r] = dot_f32_neon(&row_tmp, &x_vec);
         }
-        black_box(&y);
-    }
-    record("int4_uniform_g64_neon", 4.25, t0.elapsed().as_secs_f64(), y.iter().map(|&v| v as f64).sum());
-
-    // Kernel 3: NF4 LUT dequant + NEON matvec (4.25 bpw)
-    let t0 = Instant::now();
-    for _ in 0..iters {
-        let mut row_tmp = [0.0_f32; 576];
-        for r in 0..rows {
-            let g_base = r * (cols / 64);
-            for g in 0..(cols / 64) {
-                let sc = nf4_scales[g_base + g];
-                let p_off = (g_base + g) * 32;
-                let dst = &mut row_tmp[g * 64..(g + 1) * 64];
-                for j in 0..32 {
-                    let byte = nf4_packed[p_off + j];
-                    dst[2 * j] = NF4_LEVELS_F32[(byte & 0x0f) as usize] * sc;
-                    dst[2 * j + 1] = NF4_LEVELS_F32[(byte >> 4) as usize] * sc;
+        #[cfg(not(target_arch = "aarch64"))]
+        {
+            for r in 0..rows {
+                let base = r * cols;
+                let mut s = 0.0_f32;
+                for c in 0..cols {
+                    s += f32::from_bits((w_bf16[base + c] as u32) << 16) * x_vec[c];
                 }
+                y[r] = s;
             }
-            y[r] = dot_f32_neon(&row_tmp, &x_vec);
         }
         black_box(&y);
     }
-    record("nf4_qlora_g64_neon", 4.25, t0.elapsed().as_secs_f64(), y.iter().map(|&v| v as f64).sum());
+    let t_bf16 = t0.elapsed().as_secs_f64();
+    y_bf16_ref.copy_from_slice(&y);
+    record("bf16_fused_neon", 16.0, t_bf16, &y, &y_bf16_ref);
 
-    // Kernel 4: E8 2-bit Flat-LUT + Online Input WHT (2.25 bpw!)
-    // Crucial insight: H_64 is orthogonal, so <H_64 w, H_64 x> = <w, x>! We transform input x ONCE
-    // per matvec (9 calls to fwht64_in_place_f32 = <0.5 us) instead of transforming every weight row!
+    // Kernel 2: INT4 uniform fused NEON matvec (4.25 bpw, zero row_tmp scratch copy)
     let t0 = Instant::now();
     for _ in 0..iters {
-        let mut x_rot = x_vec.clone();
-        for g in 0..(cols / 64) {
-            let mut blk = [0.0_f32; 64];
-            blk.copy_from_slice(&x_rot[g * 64..(g + 1) * 64]);
-            fwht64_in_place_f32(&mut blk);
-            x_rot[g * 64..(g + 1) * 64].copy_from_slice(&blk);
-        }
-        let mut row_tmp = [0.0_f32; 576];
-        for r in 0..rows {
-            let g_base = r * (cols / 64);
-            for g in 0..(cols / 64) {
-                let sc = scales_g64[g_base + g] * 0.5_f32;
-                let b_base = (g_base + g) * 8;
-                let dst = &mut row_tmp[g * 64..(g + 1) * 64];
-                for b in 0..8 {
-                    let u = lut_e8_2bit[e8_2bit_idx[b_base + b] as usize];
-                    let off = b * 8;
-                    for k in 0..8 {
-                        dst[off + k] = (u[k] as f32) * sc;
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            use std::arch::aarch64::*;
+            let mask_lo = vdupq_n_u8(0x0f);
+            let bias = vdupq_n_f32(7.5);
+            for r in 0..rows {
+                let g_base = r * (cols / 64);
+                let mut row_sum = 0.0_f32;
+                for g in 0..(cols / 64) {
+                    let sc = *int4_scales.get_unchecked(g_base + g);
+                    let p_ptr = int4_packed.as_ptr().add((g_base + g) * 32);
+                    let x_ptr = x_vec.as_ptr().add(g * 64);
+                    let mut acc0 = vdupq_n_f32(0.0);
+                    let mut acc1 = vdupq_n_f32(0.0);
+                    for blk in 0..2 {
+                        let bytes = vld1q_u8(p_ptr.add(blk * 16));
+                        let lo = vandq_u8(bytes, mask_lo);
+                        let hi = vshrq_n_u8(bytes, 4);
+                        // Interleave (lo, hi) back to original weight order
+                        let pair0 = vzip1q_u8(lo, hi);
+                        let pair1 = vzip2q_u8(lo, hi);
+                        let u16_a = vmovl_u8(vget_low_u8(pair0));
+                        let u16_b = vmovl_u8(vget_high_u8(pair0));
+                        let u16_c = vmovl_u8(vget_low_u8(pair1));
+                        let u16_d = vmovl_u8(vget_high_u8(pair1));
+                        let xp = x_ptr.add(blk * 32);
+                        acc0 = vfmaq_f32(acc0, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(u16_a))), bias), vld1q_f32(xp));
+                        acc1 = vfmaq_f32(acc1, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_high_u16(u16_a))), bias), vld1q_f32(xp.add(4)));
+                        acc0 = vfmaq_f32(acc0, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(u16_b))), bias), vld1q_f32(xp.add(8)));
+                        acc1 = vfmaq_f32(acc1, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_high_u16(u16_b))), bias), vld1q_f32(xp.add(12)));
+                        acc0 = vfmaq_f32(acc0, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(u16_c))), bias), vld1q_f32(xp.add(16)));
+                        acc1 = vfmaq_f32(acc1, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_high_u16(u16_c))), bias), vld1q_f32(xp.add(20)));
+                        acc0 = vfmaq_f32(acc0, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(u16_d))), bias), vld1q_f32(xp.add(24)));
+                        acc1 = vfmaq_f32(acc1, vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_high_u16(u16_d))), bias), vld1q_f32(xp.add(28)));
                     }
+                    row_sum += vaddvq_f32(vaddq_f32(acc0, acc1)) * sc;
                 }
+                y[r] = row_sum;
             }
-            y[r] = dot_f32_neon(&row_tmp, &x_rot);
+        }
+        #[cfg(not(target_arch = "aarch64"))]
+        {
+            for r in 0..rows {
+                let g_base = r * (cols / 64);
+                let mut row_sum = 0.0_f32;
+                for g in 0..(cols / 64) {
+                    let sc = int4_scales[g_base + g];
+                    let p_off = (g_base + g) * 32;
+                    let mut gs = 0.0_f32;
+                    for j in 0..32 {
+                        let byte = int4_packed[p_off + j];
+                        gs += ((byte & 0x0f) as f32 - 7.5) * x_vec[g * 64 + 2 * j];
+                        gs += ((byte >> 4) as f32 - 7.5) * x_vec[g * 64 + 2 * j + 1];
+                    }
+                    row_sum += gs * sc;
+                }
+                y[r] = row_sum;
+            }
         }
         black_box(&y);
     }
-    record("e8_shell_2bit_lut_wht_neon", 2.25, t0.elapsed().as_secs_f64(), y.iter().map(|&v| v as f64).sum());
+    record("int4_uniform_g64_fused_neon", 4.25, t0.elapsed().as_secs_f64(), &y, &y_bf16_ref);
 
-    // Kernel 5: E8 4-bit Voronoi O(d) Zero-LUT NEON + Online Input WHT (4.25 bpw)
+    // Kernel 3: NF4 LUT fused NEON matvec (4.25 bpw, zero row_tmp scratch copy)
     let t0 = Instant::now();
     for _ in 0..iters {
-        let mut x_rot = x_vec.clone();
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            use std::arch::aarch64::*;
+            for r in 0..rows {
+                let g_base = r * (cols / 64);
+                let mut row_sum = 0.0_f32;
+                for g in 0..(cols / 64) {
+                    let sc = *nf4_scales.get_unchecked(g_base + g);
+                    let p_off = (g_base + g) * 32;
+                    let x_ptr = x_vec.as_ptr().add(g * 64);
+                    let mut acc0 = vdupq_n_f32(0.0);
+                    let mut acc1 = vdupq_n_f32(0.0);
+                    let mut j = 0usize;
+                    while j < 32 {
+                        let b0 = *nf4_packed.get_unchecked(p_off + j);
+                        let b1 = *nf4_packed.get_unchecked(p_off + j + 1);
+                        let b2 = *nf4_packed.get_unchecked(p_off + j + 2);
+                        let b3 = *nf4_packed.get_unchecked(p_off + j + 3);
+                        let v0 = [
+                            *NF4_LEVELS_F32.get_unchecked((b0 & 0x0f) as usize),
+                            *NF4_LEVELS_F32.get_unchecked((b0 >> 4) as usize),
+                            *NF4_LEVELS_F32.get_unchecked((b1 & 0x0f) as usize),
+                            *NF4_LEVELS_F32.get_unchecked((b1 >> 4) as usize),
+                        ];
+                        let v1 = [
+                            *NF4_LEVELS_F32.get_unchecked((b2 & 0x0f) as usize),
+                            *NF4_LEVELS_F32.get_unchecked((b2 >> 4) as usize),
+                            *NF4_LEVELS_F32.get_unchecked((b3 & 0x0f) as usize),
+                            *NF4_LEVELS_F32.get_unchecked((b3 >> 4) as usize),
+                        ];
+                        acc0 = vfmaq_f32(acc0, vld1q_f32(v0.as_ptr()), vld1q_f32(x_ptr.add(2 * j)));
+                        acc1 = vfmaq_f32(acc1, vld1q_f32(v1.as_ptr()), vld1q_f32(x_ptr.add(2 * j + 4)));
+                        j += 4;
+                    }
+                    row_sum += vaddvq_f32(vaddq_f32(acc0, acc1)) * sc;
+                }
+                y[r] = row_sum;
+            }
+        }
+        #[cfg(not(target_arch = "aarch64"))]
+        {
+            for r in 0..rows {
+                let g_base = r * (cols / 64);
+                let mut row_sum = 0.0_f32;
+                for g in 0..(cols / 64) {
+                    let sc = nf4_scales[g_base + g];
+                    let p_off = (g_base + g) * 32;
+                    let mut gs = 0.0_f32;
+                    for j in 0..32 {
+                        let byte = nf4_packed[p_off + j];
+                        gs += NF4_LEVELS_F32[(byte & 0x0f) as usize] * x_vec[g * 64 + 2 * j];
+                        gs += NF4_LEVELS_F32[(byte >> 4) as usize] * x_vec[g * 64 + 2 * j + 1];
+                    }
+                    row_sum += gs * sc;
+                }
+                y[r] = row_sum;
+            }
+        }
+        black_box(&y);
+    }
+    record("nf4_qlora_g64_fused_neon", 4.25, t0.elapsed().as_secs_f64(), &y, &y_bf16_ref);
+
+    // Kernel 4: E8 2-bit Flat-LUT + Online Input (H_64 * diag(signs_c)) — fused NEON i8->f32 FMA
+    let t0 = Instant::now();
+    for _ in 0..iters {
+        let mut x_rot = [0.0_f32; 576];
         for g in 0..(cols / 64) {
             let mut blk = [0.0_f32; 64];
-            blk.copy_from_slice(&x_rot[g * 64..(g + 1) * 64]);
+            let base = g * 64;
+            for i in 0..64 { blk[i] = x_vec[base + i] * signs_c_f32[base + i]; }
             fwht64_in_place_f32(&mut blk);
-            x_rot[g * 64..(g + 1) * 64].copy_from_slice(&blk);
+            x_rot[base..base + 64].copy_from_slice(&blk);
         }
-        let mut row_tmp = [0.0_f32; 576];
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            use std::arch::aarch64::*;
+            for r in 0..rows {
+                let g_base = r * (cols / 64);
+                let mut row_sum = 0.0_f32;
+                for g in 0..(cols / 64) {
+                    let sc = *e8_2bit_scales.get_unchecked(g_base + g);
+                    let b_base = (g_base + g) * 8;
+                    let x_ptr = x_rot.as_ptr().add(g * 64);
+                    let mut acc0 = vdupq_n_f32(0.0);
+                    let mut acc1 = vdupq_n_f32(0.0);
+                    for b in 0..8 {
+                        let u = lut_e8_2bit.get_unchecked(*e8_2bit_idx.get_unchecked(b_base + b) as usize);
+                        let s8 = vld1_s8(u.as_ptr());
+                        let s16 = vmovl_s8(s8);
+                        let f0 = vcvtq_f32_s32(vmovl_s16(vget_low_s16(s16)));
+                        let f1 = vcvtq_f32_s32(vmovl_s16(vget_high_s16(s16)));
+                        acc0 = vfmaq_f32(acc0, f0, vld1q_f32(x_ptr.add(b * 8)));
+                        acc1 = vfmaq_f32(acc1, f1, vld1q_f32(x_ptr.add(b * 8 + 4)));
+                    }
+                    row_sum += vaddvq_f32(vaddq_f32(acc0, acc1)) * sc;
+                }
+                y[r] = row_sum;
+            }
+        }
+        #[cfg(not(target_arch = "aarch64"))]
+        {
+            for r in 0..rows {
+                let g_base = r * (cols / 64);
+                let mut row_sum = 0.0_f32;
+                for g in 0..(cols / 64) {
+                    let sc = e8_2bit_scales[g_base + g];
+                    let b_base = (g_base + g) * 8;
+                    let mut gs = 0.0_f32;
+                    for b in 0..8 {
+                        let u = lut_e8_2bit[e8_2bit_idx[b_base + b] as usize];
+                        for k in 0..8 { gs += (u[k] as f32) * x_rot[g * 64 + b * 8 + k]; }
+                    }
+                    row_sum += gs * sc;
+                }
+                y[r] = row_sum;
+            }
+        }
+        black_box(&y);
+    }
+    record("e8_shell_2bit_lut_wht_fused_neon", 2.25, t0.elapsed().as_secs_f64(), &y, &y_bf16_ref);
+
+    // Kernel 5: E8 4-bit Voronoi O(d) Zero-LUT NEON + Online Input (H_64 * diag(signs_c))
+    let t0 = Instant::now();
+    for _ in 0..iters {
+        let mut x_rot = [0.0_f32; 576];
+        for g in 0..(cols / 64) {
+            let mut blk = [0.0_f32; 64];
+            let base = g * 64;
+            for i in 0..64 { blk[i] = x_vec[base + i] * signs_c_f32[base + i]; }
+            fwht64_in_place_f32(&mut blk);
+            x_rot[base..base + 64].copy_from_slice(&blk);
+        }
         for r in 0..rows {
             let g_base = r * (cols / 64);
+            let mut row_sum = 0.0_f32;
             for g in 0..(cols / 64) {
-                let sc = scales_g64[g_base + g];
+                let sc = e8_4bit_scales[g_base + g];
                 let b_base = (g_base + g) * 8;
-                let dst = &mut row_tmp[g * 64..(g + 1) * 64];
+                let mut gs = 0.0_f32;
                 for b in 0..8 {
                     let dec = e8_voronoi_decode_simd(e8_4bit_codes[b_base + b], 4);
-                    let off = b * 8;
-                    for k in 0..8 {
-                        dst[off + k] = dec[k] * sc;
-                    }
+                    let off = g * 64 + b * 8;
+                    for k in 0..8 { gs += dec[k] * x_rot[off + k]; }
                 }
+                row_sum += gs * sc;
             }
-            y[r] = dot_f32_neon(&row_tmp, &x_rot);
+            y[r] = row_sum;
         }
         black_box(&y);
     }
-    record("e8_voronoi_4bit_od_wht_neon", 4.25, t0.elapsed().as_secs_f64(), y.iter().map(|&v| v as f64).sum());
+    record("e8_voronoi_4bit_od_wht_neon", 4.25, t0.elapsed().as_secs_f64(), &y, &y_bf16_ref);
 
     rows_out
 }
@@ -2519,55 +2946,197 @@ fn log_softmax_f64(logits: &[f32]) -> (Vec<f64>, usize) {
     (lsm, argmax)
 }
 
-fn parse_eval_tokens_json(text: &str) -> (String, Vec<Vec<usize>>) {
-    // Extract text_sha256 and passage_ids from our simple generated eval_tokens.json
-    let sha_key = "\"text_sha256\": \"";
-    let s_pos = text.find(sha_key).expect("text_sha256") + sha_key.len();
-    let s_end = text[s_pos..].find('"').unwrap() + s_pos;
-    let sha = text[s_pos..s_end].to_string();
+struct EvalCorpusV2 {
+    corpus_name: String,
+    calibration_corpus_name: String,
+    calibration_text_sha256: String,
+    calibration_ids: Vec<usize>,
+    eval_text_sha256: String,
+    passage_names: Vec<String>,
+    passages: Vec<Vec<usize>>,
+}
 
-    let pid_key = "\"passage_ids\":";
-    let p_pos = text.find(pid_key).expect("passage_ids") + pid_key.len();
-    let rest = &text[p_pos..];
-    let outer_start = rest.find('[').unwrap();
-    let bytes = rest.as_bytes();
-    let mut i = outer_start + 1;
-    let mut passages = Vec::new();
-    while i < bytes.len() {
-        if bytes[i] == b']' {
-            break;
-        }
-        if bytes[i] == b'[' {
+fn extract_json_str(text: &str, key: &str) -> String {
+    let needle = format!("\"{key}\": \"");
+    let s_pos = text.find(&needle).unwrap_or_else(|| panic!("missing key {key}")) + needle.len();
+    let s_end = text[s_pos..].find('"').unwrap() + s_pos;
+    text[s_pos..s_end].to_string()
+}
+
+fn parse_usize_array(slice: &str) -> (Vec<usize>, usize) {
+    let bytes = slice.as_bytes();
+    let start = slice.find('[').unwrap();
+    let mut i = start + 1;
+    let mut out = Vec::new();
+    while i < bytes.len() && bytes[i] != b']' {
+        if bytes[i].is_ascii_digit() {
+            let st = i;
+            while i < bytes.len() && bytes[i].is_ascii_digit() {
+                i += 1;
+            }
+            out.push(slice[st..i].parse::<usize>().unwrap());
+        } else {
             i += 1;
-            let mut ids = Vec::new();
-            while i < bytes.len() && bytes[i] != b']' {
-                if bytes[i].is_ascii_digit() {
-                    let st = i;
-                    while i < bytes.len() && bytes[i].is_ascii_digit() {
-                        i += 1;
-                    }
-                    ids.push(rest[st..i].parse::<usize>().unwrap());
-                } else {
-                    i += 1;
+        }
+    }
+    (out, i + 1)
+}
+
+fn parse_eval_tokens_v2_json(text: &str) -> EvalCorpusV2 {
+    let corpus_name = extract_json_str(text, "corpus_name");
+    let calibration_corpus_name = extract_json_str(text, "calibration_corpus_name");
+    let calibration_text_sha256 = extract_json_str(text, "calibration_text_sha256");
+    let eval_text_sha256 = extract_json_str(text, "eval_text_sha256");
+
+    let cal_key = "\"calibration_ids\":";
+    let cal_pos = text.find(cal_key).expect("calibration_ids") + cal_key.len();
+    let (calibration_ids, _) = parse_usize_array(&text[cal_pos..]);
+
+    let hp_key = "\"held_out_passages\":";
+    let hp_pos = text.find(hp_key).expect("held_out_passages") + hp_key.len();
+    let mut rest = &text[hp_pos..];
+    let mut passage_names = Vec::new();
+    let mut passages = Vec::new();
+    while let Some(npos) = rest.find("\"name\": \"") {
+        let ns = npos + "\"name\": \"".len();
+        let ne = rest[ns..].find('"').unwrap() + ns;
+        passage_names.push(rest[ns..ne].to_string());
+        let ipos = rest[ne..].find("\"ids\":").unwrap() + ne + "\"ids\":".len();
+        let (ids, consumed) = parse_usize_array(&rest[ipos..]);
+        passages.push(ids);
+        rest = &rest[ipos + consumed..];
+    }
+    EvalCorpusV2 {
+        corpus_name,
+        calibration_corpus_name,
+        calibration_text_sha256,
+        calibration_ids,
+        eval_text_sha256,
+        passage_names,
+        passages,
+    }
+}
+
+struct LayerActScales {
+    in_attn: Vec<f64>,   // [576] for q, k, v (folds into input_layernorm)
+    o_in: Vec<f64>,      // [576] for o_proj (GQA: stored as 576 fp16 scales/layer = ~0.0095 bpw on o_proj, ~0.00052 bpw model-wide)
+    in_mlp: Vec<f64>,    // [576] for gate, up (folds into post_attention_layernorm)
+    down_in: Vec<f64>,   // [1536] for down_proj (folds into up_proj rows)
+}
+
+/// Collect empirical per-channel input RMS scales s_j = (E[x_j^2] + 1e-6)^0.25 (AWQ/SmoothQuant
+/// alpha=0.5 exponent) on a strictly disjoint calibration sequence.
+/// Note: in GQA (9 Q heads / 3 KV heads), `in_attn`, `in_mlp`, and `down_in` fold into adjacent
+/// norms/projections at zero extra inference cost, while `o_in` requires 576 fp16 scales per layer
+/// (~0.0095 bpw on o_proj; ~0.00052 bpw across all 106.2M linear weights).
+fn collect_layer_act_scales(model: &SmolLM2, cal_tokens: &[usize]) -> Vec<LayerActScales> {
+    const H: usize = 576;
+    const I: usize = 1536;
+    const NQ: usize = 9;
+    const NKV: usize = 3;
+    const HD: usize = 64;
+    const KV_DIM: usize = NKV * HD;
+    const EPS: f32 = 1e-5;
+
+    let seq_len = cal_tokens.len();
+    let mut hidden: Vec<Vec<f32>> = cal_tokens
+        .iter()
+        .map(|&tid| model.embed[tid * H..(tid + 1) * H].to_vec())
+        .collect();
+    let mut scales_out = Vec::with_capacity(model.layers.len());
+
+    for layer in &model.layers {
+        let mut sum_in_attn = vec![0.0_f64; H];
+        let mut sum_o_in = vec![0.0_f64; H];
+        let mut sum_in_mlp = vec![0.0_f64; H];
+        let mut sum_down_in = vec![0.0_f64; I];
+
+        let mut qs = Vec::with_capacity(seq_len);
+        let mut ks = Vec::with_capacity(seq_len);
+        let mut vs = Vec::with_capacity(seq_len);
+        for t in 0..seq_len {
+            let xn = rms_norm_vec(&hidden[t], &layer.in_norm, EPS);
+            for d in 0..H {
+                sum_in_attn[d] += (xn[d] as f64) * (xn[d] as f64);
+            }
+            let mut q = linear_f32(&layer.q_proj, H, H, &xn);
+            let mut k = linear_f32(&layer.k_proj, KV_DIM, H, &xn);
+            let v = linear_f32(&layer.v_proj, KV_DIM, H, &xn);
+            apply_rope_halfsplit(&mut q, NQ, HD, t);
+            apply_rope_halfsplit(&mut k, NKV, HD, t);
+            qs.push(q);
+            ks.push(k);
+            vs.push(v);
+        }
+        let scale = 1.0_f32 / (HD as f32).sqrt();
+        for t in 0..seq_len {
+            let mut attn_out = vec![0.0_f32; H];
+            for h in 0..NQ {
+                let kvh = h / (NQ / NKV);
+                let qh = &qs[t][h * HD..(h + 1) * HD];
+                let mut scores = vec![0.0_f32; t + 1];
+                let mut max_s = f32::NEG_INFINITY;
+                for s in 0..=t {
+                    let kh = &ks[s][kvh * HD..(kvh + 1) * HD];
+                    let sc = dot_f32_neon(qh, kh) * scale;
+                    scores[s] = sc;
+                    if sc > max_s { max_s = sc; }
+                }
+                let mut sum_e = 0.0_f32;
+                for sc in &mut scores { *sc = (*sc - max_s).exp(); sum_e += *sc; }
+                let inv_e = 1.0_f32 / sum_e;
+                let dst = &mut attn_out[h * HD..(h + 1) * HD];
+                for s in 0..=t {
+                    let p = scores[s] * inv_e;
+                    let vh = &vs[s][kvh * HD..(kvh + 1) * HD];
+                    for d in 0..HD { dst[d] += p * vh[d]; }
                 }
             }
-            passages.push(ids);
+            for d in 0..H { sum_o_in[d] += (attn_out[d] as f64) * (attn_out[d] as f64); }
+            let o_out = linear_f32(&layer.o_proj, H, H, &attn_out);
+            for d in 0..H { hidden[t][d] += o_out[d]; }
+            let xn2 = rms_norm_vec(&hidden[t], &layer.post_norm, EPS);
+            for d in 0..H { sum_in_mlp[d] += (xn2[d] as f64) * (xn2[d] as f64); }
+            let gate = linear_f32(&layer.gate_proj, I, H, &xn2);
+            let up = linear_f32(&layer.up_proj, I, H, &xn2);
+            let mut act = vec![0.0_f32; I];
+            for d in 0..I {
+                let g = gate[d];
+                let silu = g / (1.0_f32 + (-g).exp());
+                act[d] = silu * up[d];
+                sum_down_in[d] += (act[d] as f64) * (act[d] as f64);
+            }
+            let down = linear_f32(&layer.down_proj, H, I, &act);
+            for d in 0..H { hidden[t][d] += down[d]; }
         }
-        i += 1;
+        let inv_t = 1.0 / (seq_len as f64);
+        let to_scale = |v: Vec<f64>| -> Vec<f64> {
+            v.into_iter().map(|s| (s * inv_t + 1e-6).powf(0.25).clamp(0.25, 8.0)).collect()
+        };
+        scales_out.push(LayerActScales {
+            in_attn: to_scale(sum_in_attn),
+            o_in: to_scale(sum_o_in),
+            in_mlp: to_scale(sum_in_mlp),
+            down_in: to_scale(sum_down_in),
+        });
     }
-    (sha, passages)
+    scales_out
 }
 
 fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt_out: &Path) {
     let t_all = Instant::now();
     eprintln!("Loading HuggingFaceTB/SmolLM2-135M safetensors...");
     let (model, st_sha, cfg_sha, tok_sha) = load_smollm2(model_dir);
-    let eval_txt = fs::read_to_string(eval_tokens_path).expect("read eval_tokens.json");
-    let (eval_text_sha, passages) = parse_eval_tokens_json(&eval_txt);
+    let eval_txt = fs::read_to_string(eval_tokens_path).expect("read eval_tokens_v2.json");
+    let corpus = parse_eval_tokens_v2_json(&eval_txt);
+    let passages = &corpus.passages;
+    let cal_tokens = corpus.calibration_ids.len();
     let total_tokens: usize = passages.iter().map(|p| p.len()).sum();
     let total_preds: usize = passages.iter().map(|p| p.len() - 1).sum();
+    assert!(total_tokens >= 1200, "Held-out corpus must have >= 1200 tokens");
     eprintln!(
-        "Loaded 30 layers, 210 linear matrices (106,168,320 linear weights). Eval: {} passages, {} tokens ({} next-token preds).",
+        "Loaded 30 layers, 210 linear matrices (106,168,320 linear weights). Disjoint cal: {} tokens; Held-out eval: {} passages, {} tokens ({} next-token preds).",
+        cal_tokens,
         passages.len(),
         total_tokens,
         total_preds
@@ -2593,19 +3162,18 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
     let real_kurt_before = kurt_before_acc / (kurt_count as f64);
     let real_kurt_after = kurt_after_acc / (kurt_count as f64);
 
-    // 1. Baseline BF16 forward pass across all passages
+    // 1. Baseline BF16 forward pass across all held-out passages
     let mut ref_lsm: Vec<Vec<f64>> = Vec::with_capacity(total_preds);
     let mut ref_argmax: Vec<usize> = Vec::with_capacity(total_preds);
     let mut ref_top5: Vec<[usize; 5]> = Vec::with_capacity(total_preds);
     let mut ref_targets: Vec<usize> = Vec::with_capacity(total_preds);
     let mut ref_nll = 0.0_f64;
-    for p in &passages {
+    for p in passages {
         let logits = smollm2_forward_logits(&model, &model.layers, p);
         for (t, row) in logits.iter().enumerate() {
             let target = p[t + 1];
             let (lsm, amax) = log_softmax_f64(row);
             ref_nll -= lsm[target];
-            // Find top-5 indices
             let mut top5 = [(f32::NEG_INFINITY, 0usize); 5];
             for (v, &lv) in row.iter().enumerate() {
                 if lv > top5[4].0 {
@@ -2629,21 +3197,34 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
 
     let methods = [
         QuantKind::Fp16Baseline,
+        // RTN-vs-RTN (zero calibration)
         QuantKind::Int2Uniform,
         QuantKind::Int4Uniform,
         QuantKind::Nf4,
-        QuantKind::D4Wht(2),
-        QuantKind::D4Wht(3),
-        QuantKind::D4Wht(4),
-        QuantKind::E8ShellWht(2),
-        QuantKind::E8ShellWht(3),
-        QuantKind::E8ShellWht(4),
-        QuantKind::E8VoronoiWht(2),
-        QuantKind::E8VoronoiWht(4),
+        QuantKind::D4Wht1D(2),
+        QuantKind::D4Wht1D(3),
+        QuantKind::D4Wht1D(4),
+        QuantKind::E8ShellWht1D(2),
+        QuantKind::E8ShellWht1D(3),
+        QuantKind::E8ShellWht1D(4),
+        QuantKind::E8VoronoiWht1D(2),
+        QuantKind::E8VoronoiWht1D(4),
+        QuantKind::E8ShellWht2D(4),
+        // AWQ-vs-AWQ (matched disjoint calibration scales!)
+        QuantKind::Int2Awq,
+        QuantKind::Int4Awq,
+        QuantKind::Nf4Awq,
+        QuantKind::E8AwqWht1D(2),
+        QuantKind::E8AwqWht1D(3),
+        QuantKind::E8AwqWht1D(4),
     ];
+
+    // Collect AWQ/SmoothQuant diagonal activation scales STRICTLY on disjoint calibration corpus
+    let act_scales = Arc::new(collect_layer_act_scales(&model, &corpus.calibration_ids));
 
     struct MethodReceipt {
         id: String,
+        calibration_regime: String,
         bpw_effective: f64,
         weight_mse: f64,
         weight_sqnr_db: f64,
@@ -2664,6 +3245,7 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         if matches!(method, QuantKind::Fp16Baseline) {
             receipts.push(MethodReceipt {
                 id: method.id().to_string(),
+                calibration_regime: method.calibration_regime().to_string(),
                 bpw_effective: 16.0,
                 weight_mse: 0.0,
                 weight_sqnr_db: 99.0,
@@ -2678,7 +3260,6 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
             continue;
         }
 
-        // Quantize all 30 layers in parallel using std::thread::scope
         let n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(10);
         let layers_ref = &model.layers;
         let sr = Arc::clone(&signs_r);
@@ -2698,17 +3279,19 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
                 }
                 let sr_c = Arc::clone(&sr);
                 let sc_c = Arc::clone(&sc_ref);
+                let as_c = Arc::clone(&act_scales);
                 handles.push(s.spawn(move || {
                     let mut local = Vec::new();
                     for l in start..end {
                         let src = &layers_ref[l];
-                        let (qp, s1, e1) = quantize_matrix_f32(&src.q_proj, 576, 576, method, &calib, &sr_c, &sc_c);
-                        let (kp, s2, e2) = quantize_matrix_f32(&src.k_proj, 192, 576, method, &calib, &sr_c, &sc_c);
-                        let (vp, s3, e3) = quantize_matrix_f32(&src.v_proj, 192, 576, method, &calib, &sr_c, &sc_c);
-                        let (op, s4, e4) = quantize_matrix_f32(&src.o_proj, 576, 576, method, &calib, &sr_c, &sc_c);
-                        let (gp, s5, e5) = quantize_matrix_f32(&src.gate_proj, 1536, 576, method, &calib, &sr_c, &sc_c);
-                        let (up, s6, e6) = quantize_matrix_f32(&src.up_proj, 1536, 576, method, &calib, &sr_c, &sc_c);
-                        let (dp, s7, e7) = quantize_matrix_f32(&src.down_proj, 576, 1536, method, &calib, &sr_c, &sc_c);
+                        let ls = &as_c[l];
+                        let (qp, s1, e1) = quantize_matrix_f32_with_scales(&src.q_proj, 576, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_attn));
+                        let (kp, s2, e2) = quantize_matrix_f32_with_scales(&src.k_proj, 192, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_attn));
+                        let (vp, s3, e3) = quantize_matrix_f32_with_scales(&src.v_proj, 192, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_attn));
+                        let (op, s4, e4) = quantize_matrix_f32_with_scales(&src.o_proj, 576, 576, method, &calib, &sr_c, &sc_c, Some(&ls.o_in));
+                        let (gp, s5, e5) = quantize_matrix_f32_with_scales(&src.gate_proj, 1536, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_mlp));
+                        let (up, s6, e6) = quantize_matrix_f32_with_scales(&src.up_proj, 1536, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_mlp));
+                        let (dp, s7, e7) = quantize_matrix_f32_with_scales(&src.down_proj, 576, 1536, method, &calib, &sr_c, &sc_c, Some(&ls.down_in));
                         let ql = LlamaLayer {
                             in_norm: src.in_norm.clone(),
                             post_norm: src.post_norm.clone(),
@@ -2741,13 +3324,12 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         let w_per_layer = (576 * 576 * 2 + 192 * 576 * 2 + 1536 * 576 * 3) as f64;
         let l_mse: Vec<f64> = layer_sse.iter().map(|&s| s / w_per_layer).collect();
 
-        // Forward pass and compare against BF16 reference logits
         let mut nll = 0.0_f64;
         let mut kl_sum = 0.0_f64;
         let mut top1_hits = 0usize;
         let mut top5_hits = 0usize;
         let mut pidx = 0usize;
-        for p in &passages {
+        for p in passages {
             let logits = smollm2_forward_logits(&model, &q_layers_vec, p);
             for (t, row) in logits.iter().enumerate() {
                 let target = p[t + 1];
@@ -2777,8 +3359,9 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         let top1_acc = (top1_hits as f64) / (total_preds as f64);
         let top5_acc = (top5_hits as f64) / (total_preds as f64);
         eprintln!(
-            "  [{:24}] bpw={:.2} MSE={:.4e} SQNR={:.2}dB PPL={:.4} (dPPL={:+.4}) KL={:.4e} top1={:.3} [{:.1}s]",
+            "  [{:24} | {:12}] bpw={:.4} MSE={:.4e} SQNR={:.2}dB PPL={:.4} (dPPL={:+.4}) KL={:.4e} top1={:.3} [{:.1}s]",
             method.id(),
+            method.calibration_regime(),
             method.effective_bpw(),
             mse,
             sqnr_db,
@@ -2790,6 +3373,7 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         );
         receipts.push(MethodReceipt {
             id: method.id().to_string(),
+            calibration_regime: method.calibration_regime().to_string(),
             bpw_effective: method.effective_bpw(),
             weight_mse: mse,
             weight_sqnr_db: sqnr_db,
@@ -2803,13 +3387,13 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         });
     }
 
-    // Run live aarch64 NEON matvec throughput benchmark (128 iters on [1536 x 576])
-    let matvec_rows = run_neon_matvec_benchmark(128);
+    // Run symmetric fused ARM64 NEON matvec throughput benchmark (128 iters on [1536 x 576])
+    let matvec_rows = run_neon_matvec_benchmark(128, &calib);
 
     // Emit clean public-safe JSON receipt (ZERO local paths, ZERO hostnames!)
-    let mut j = String::with_capacity(65536);
+    let mut j = String::with_capacity(98304);
     j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.smollm2_135m_real_weights_e8_quant_receipt.v1\",\n");
+    j.push_str("  \"schema\": \"vibe.smollm2_135m_real_weights_e8_quant_receipt.v2\",\n");
     j.push_str("  \"real_hf_weights_downloaded\": true,\n");
     j.push_str("  \"model_repo\": \"HuggingFaceTB/SmolLM2-135M\",\n");
     j.push_str("  \"license\": \"Apache-2.0\",\n");
@@ -2817,15 +3401,28 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
     j.push_str(&format!("  \"model_safetensors_sha256\": \"{st_sha}\",\n"));
     j.push_str(&format!("  \"config_json_sha256\": \"{cfg_sha}\",\n"));
     j.push_str(&format!("  \"tokenizer_json_sha256\": \"{tok_sha}\",\n"));
-    j.push_str(&format!("  \"eval_corpus_text_sha256\": \"{eval_text_sha}\",\n"));
+    j.push_str(&format!("  \"calibration_corpus_name\": \"{}\",\n", corpus.calibration_corpus_name));
+    j.push_str(&format!("  \"calibration_corpus_sha256\": \"{}\",\n", corpus.calibration_text_sha256));
+    j.push_str(&format!("  \"calibration_tokens\": {cal_tokens},\n"));
+    j.push_str("  \"calibration_disjoint_from_eval\": true,\n");
+    j.push_str(&format!("  \"held_out_eval_corpus_name\": \"{}\",\n", corpus.corpus_name));
+    j.push_str(&format!("  \"held_out_eval_corpus_sha256\": \"{}\",\n", corpus.eval_text_sha256));
+    j.push_str(&format!("  \"held_out_eval_passages\": {},\n", passages.len()));
+    j.push_str("  \"held_out_passage_names\": [");
+    for (pi, name) in corpus.passage_names.iter().enumerate() {
+        if pi > 0 { j.push_str(", "); }
+        j.push_str(&format!("\"{name}\""));
+    }
+    j.push_str("],\n");
+    j.push_str(&format!("  \"held_out_eval_tokens\": {total_tokens},\n"));
+    j.push_str(&format!("  \"held_out_next_token_predictions\": {total_preds},\n"));
     j.push_str("  \"num_hidden_layers\": 30,\n");
     j.push_str("  \"hidden_size\": 576,\n");
     j.push_str("  \"intermediate_size\": 1536,\n");
     j.push_str("  \"linear_matrices_quantized\": 210,\n");
     j.push_str("  \"total_linear_weights\": 106168320,\n");
-    j.push_str(&format!("  \"eval_passages\": {},\n", passages.len()));
-    j.push_str(&format!("  \"eval_tokens\": {total_tokens},\n"));
-    j.push_str(&format!("  \"eval_next_token_predictions\": {total_preds},\n"));
+    j.push_str("  \"awq_gqa_o_proj_scale_overhead_note\": \"in_attn, in_mlp, and down_in scales fold into preceding RMSNorm/up_proj at zero extra bits; o_in under GQA (9 Q / 3 KV heads) stores 576 fp16 scales per layer (~0.0095 bpw on o_proj, ~0.00052 bpw model-wide).\",\n");
+    j.push_str("  \"matvec_benchmark_scope_note\": \"Single-threaded L2-resident [1536 x 576] linear-only fused NEON matvec extrapolation; excludes KV-cache bandwidth, attention softmax, RMSNorm, tied lm_head, and DRAM bus saturation.\",\n");
     j.push_str(&format!("  \"real_weight_kurtosis_before_2d_wht\": {},\n", fmt_f64(real_kurt_before)));
     j.push_str(&format!("  \"real_weight_kurtosis_after_2d_wht\": {},\n", fmt_f64(real_kurt_after)));
     j.push_str(&format!("  \"wall_seconds\": {},\n", fmt_f64(t_all.elapsed().as_secs_f64())));
@@ -2834,6 +3431,7 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         let comma = if idx + 1 == receipts.len() { "" } else { "," };
         j.push_str("    {\n");
         j.push_str(&format!("      \"method\": \"{}\",\n", r.id));
+        j.push_str(&format!("      \"calibration_regime\": \"{}\",\n", r.calibration_regime));
         j.push_str(&format!("      \"bpw_effective\": {},\n", fmt_f64(r.bpw_effective)));
         j.push_str(&format!("      \"weight_mse\": {},\n", fmt_f64(r.weight_mse)));
         j.push_str(&format!("      \"weight_sqnr_db\": {},\n", fmt_f64(r.weight_sqnr_db)));
@@ -2856,14 +3454,15 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
     for (idx, m) in matvec_rows.iter().enumerate() {
         let comma = if idx + 1 == matvec_rows.len() { "" } else { "," };
         j.push_str(&format!(
-            "    {{\"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"projected_135m_tok_s\": {}, \"checksum\": {}}}{comma}\n",
+            "    {{\"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"l2_resident_linear_only_extrapolated_135m_tok_s\": {}, \"checksum\": {}, \"rel_l2_err_vs_bf16\": {}}}{comma}\n",
             m.kernel,
             fmt_f64(m.bpw_effective),
             fmt_f64(m.us_per_matvec),
             fmt_f64(m.effective_gb_s),
             fmt_f64(m.gflop_s),
-            fmt_f64(m.projected_135m_tok_s),
+            fmt_f64(m.l2_resident_linear_only_extrapolated_135m_tok_s),
             fmt_f64(m.checksum),
+            fmt_f64(m.rel_l2_err_vs_bf16),
         ));
     }
     j.push_str("  ]\n");
@@ -2903,8 +3502,8 @@ fn run_offline_e8_verification(smoke: bool) -> (f64, f64, f64, f64, f64, f64, f6
     let (_, sse_int2, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::Int2Uniform, &calib, &signs_r, &signs_c);
     let (_, sse_int4, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::Int4Uniform, &calib, &signs_r, &signs_c);
     let (_, sse_nf4, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::Nf4, &calib, &signs_r, &signs_c);
-    let (_, sse_e8_2, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::E8ShellWht(2), &calib, &signs_r, &signs_c);
-    let (_, sse_e8_4, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::E8VoronoiWht(4), &calib, &signs_r, &signs_c);
+    let (_, sse_e8_2, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::E8ShellWht1D(2), &calib, &signs_r, &signs_c);
+    let (_, sse_e8_4, _) = quantize_matrix_f32(&wf32, rows, cols, QuantKind::E8VoronoiWht1D(4), &calib, &signs_r, &signs_c);
 
     // Exhaustive Voronoi E8 / 4 E8 bijection check (first 4096 codes roundtrip exact!)
     let mut voronoi_roundtrip_defects = 0usize;
@@ -2921,7 +3520,7 @@ fn run_offline_e8_verification(smoke: bool) -> (f64, f64, f64, f64, f64, f64, f6
     assert_eq!(voronoi_roundtrip_defects, 0);
 
     let iters = if smoke { 4 } else { 16 };
-    let matvec = run_neon_matvec_benchmark(iters);
+    let matvec = run_neon_matvec_benchmark(iters, &calib);
     let n = (rows * cols) as f64;
     (
         parseval_rel_err,
@@ -3023,10 +3622,10 @@ fn main() {
     }
     j.push_str("    ],\n");
     j.push_str("    \"surface_code_baselines\": [\n");
-    for (idx, (hw, d, np, pl, pstar)) in p1.surface_baselines.iter().enumerate() {
+    for (idx, (hw, d, np, ex_hw, pl, pstar)) in p1.surface_baselines.iter().enumerate() {
         let comma = if idx + 1 == p1.surface_baselines.len() { "" } else { "," };
         j.push_str(&format!(
-            "      {{\"hardware_id\": \"{hw}\", \"distance\": {d}, \"physical_qubits\": {np}, \"logical_err_1x\": {}, \"p_2q_star_self_breakeven\": {}}}{comma}\n",
+            "      {{\"hardware_id\": \"{hw}\", \"distance\": {d}, \"physical_qubits\": {np}, \"exceeds_hardware_max_qubits\": {ex_hw}, \"logical_err_1x\": {}, \"p_2q_star_self_breakeven\": {}}}{comma}\n",
             fmt_f64(*pl), fmt_f64(*pstar)
         ));
     }
@@ -3038,19 +3637,30 @@ fn main() {
         j.push_str(&format!("        \"code_id\": \"{}\",\n", ev.code_id));
         j.push_str(&format!("        \"code_label\": \"{}\",\n", json_escape(&ev.code_label)));
         j.push_str(&format!("        \"hardware_id\": \"{}\",\n", ev.hardware_id));
-        j.push_str(&format!("        \"physical_qubits\": {},\n", ev.physical_qubits));
+        j.push_str(&format!("        \"native_qutrit_gate_assumption\": {},\n", ev.native_qutrit_gate_assumption));
+        j.push_str(&format!("        \"model_scope\": \"{}\",\n", ev.model_scope));
+        j.push_str(&format!("        \"data_qudits\": {},\n", ev.data_qudits));
+        j.push_str(&format!("        \"ancilla_qudits\": {},\n", ev.ancilla_qudits));
+        j.push_str(&format!("        \"physical_qudits\": {},\n", ev.physical_qudits));
+        j.push_str(&format!("        \"binary_qubit_equiv\": {},\n", ev.binary_qubit_equiv));
+        j.push_str(&format!("        \"exceeds_hardware_max_qubits\": {},\n", ev.exceeds_hardware_max_qubits));
         j.push_str(&format!("        \"logical_qudits\": {},\n", ev.logical_qudits));
         j.push_str(&format!("        \"logical_qubit_equiv\": {},\n", fmt_f64(ev.logical_qubit_equiv)));
-        j.push_str(&format!("        \"physical_qubits_per_logical_qubit\": {},\n", fmt_f64(ev.physical_qubits_per_logical_qubit)));
+        j.push_str(&format!("        \"physical_qudits_per_logical_qubit\": {},\n", fmt_f64(ev.physical_qudits_per_logical_qubit)));
+        j.push_str(&format!("        \"binary_qubits_per_logical_qubit\": {},\n", fmt_f64(ev.binary_qubits_per_logical_qubit)));
         j.push_str(&format!("        \"code_distance\": {},\n", ev.code_distance));
         j.push_str(&format!("        \"syndrome_rounds_per_cycle\": {},\n", ev.syndrome_rounds_per_cycle));
         j.push_str(&format!("        \"matched_surface_d\": {},\n", ev.matched_surface_d));
         j.push_str(&format!("        \"matched_surface_phys_qubits\": {},\n", ev.matched_surface_phys_qubits));
+        j.push_str(&format!("        \"matched_surface_exceeds_hw\": {},\n", ev.matched_surface_exceeds_hw));
         j.push_str(&format!("        \"p_2q_1x\": {},\n", fmt_f64(ev.p_2q_1x)));
         j.push_str(&format!("        \"logical_err_1x\": {},\n", fmt_f64(ev.logical_err_1x)));
+        j.push_str(&format!("        \"post_selection_accept_1x\": {},\n", fmt_f64(ev.post_selection_accept_1x)));
         j.push_str(&format!("        \"matched_surface_err_1x\": {},\n", fmt_f64(ev.matched_surface_err_1x)));
         j.push_str(&format!("        \"p_2q_star_self_breakeven\": {},\n", fmt_f64(ev.p_2q_star_self_breakeven)));
+        j.push_str(&format!("        \"self_breakeven_regime\": \"{}\",\n", ev.self_breakeven_regime));
         j.push_str(&format!("        \"p_2q_star_beats_surface\": {},\n", fmt_f64(ev.p_2q_star_beats_surface)));
+        j.push_str(&format!("        \"surface_crossover_regime\": \"{}\",\n", ev.surface_crossover_regime));
         j.push_str(&format!("        \"below_self_breakeven_at_1x\": {},\n", ev.below_self_breakeven_at_1x));
         j.push_str(&format!("        \"beats_matched_surface_at_1x\": {},\n", ev.beats_matched_surface_at_1x));
         j.push_str(&format!("        \"required_hw_improvement_for_breakeven\": {},\n", fmt_f64(ev.required_hw_improvement_for_breakeven)));
@@ -3096,14 +3706,15 @@ fn main() {
     for (idx, m) in matvec.iter().enumerate() {
         let comma = if idx + 1 == matvec.len() { "" } else { "," };
         j.push_str(&format!(
-            "      {{\"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"projected_135m_tok_s\": {}, \"checksum\": {}}}{comma}\n",
+            "      {{\"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"l2_resident_linear_only_extrapolated_135m_tok_s\": {}, \"checksum\": {}, \"rel_l2_err_vs_bf16\": {}}}{comma}\n",
             m.kernel,
             fmt_f64(m.bpw_effective),
             fmt_f64(m.us_per_matvec),
             fmt_f64(m.effective_gb_s),
             fmt_f64(m.gflop_s),
-            fmt_f64(m.projected_135m_tok_s),
+            fmt_f64(m.l2_resident_linear_only_extrapolated_135m_tok_s),
             fmt_f64(m.checksum),
+            fmt_f64(m.rel_l2_err_vs_bf16),
         ));
     }
     j.push_str("    ]\n");

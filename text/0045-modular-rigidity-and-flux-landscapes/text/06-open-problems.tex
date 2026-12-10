@@ -1,20 +1,20 @@
 \section{Open Problems}
 \label{sec:open}
 
-Sections~\ref{sec:fixed-points}--\ref{sec:warp-sensitivity} separate what the discrete hyperbolic geometry $\{3,4,3,4\}$ forces algebraically from what still requires dynamical selection or ultraviolet input. Rather than stating those limits informally, we certify them constructively as an explicit countermodel independence theorem before summarizing the remaining open questions.
+Sections~\ref{sec:fixed-points}--\ref{sec:warp-sensitivity} separate algebraic constraints of $\{3,4,3,4\}$ from dynamical selection and ultraviolet inputs, which we now formalize as a countermodel independence theorem.
 
 \subsection{Independence Proof}
 \label{subsec:independence}
 
-Collect the verified geometric and algebraic invariants established in Sections~\ref{sec:modular-rigidity}--\ref{sec:warp-sensitivity} into a fixed tuple $\mathcal{I} = (b_2(M_{640}),\, J_{\mathrm{bench}},\, w_{\le 6},\, w_{\mathrm{all}}) = (953, 256, 1, 2)$, recording the second Betti number of $M_{640}$, the canonical $2^J$-quotiented channel count, the unique max-weight-$6$ overconstrained $2T$ winner $(6, 6)$, and the two all-weight $\mathrm{dof} = 1$ winners $\{(4, 8), (6, 6)\}$. Define an admissible extension model $m = (\mathcal{I}_m, \nu_{\mathrm{CC}}, \delta_Y, u_{\mathrm{UV}})$ consisting of an invariant tuple $\mathcal{I}_m = \mathcal{I}$, a discrete cosmological-constant vacuum index $\nu_{\mathrm{CC}} \in \mathbb{N}$ with $\nu_{\mathrm{CC}} < 10^{122}$, a rational continuous Yukawa coupling shift $\delta_Y \in [-1, 1] \cap \mathbb{Q}$ at fixed $\tau_{\mathrm{dS}}$, and a Boolean ultraviolet anchor flag $u_{\mathrm{UV}} \in \{\mathrm{false}, \mathrm{true}\}$ selecting $M_{\mathrm{Pl,red}}$ ($k = 19$) versus unreduced $M_{\mathrm{Pl}}$ ($k = 20$).
+Collect the verified invariants of Sections~\ref{sec:modular-rigidity}--\ref{sec:warp-sensitivity} into the fixed tuple $\mathcal{I} = (b_2(M_{640}),\, J_{\mathrm{bench}},\, w_{\le 6},\, w_{\mathrm{all}}) = (953, 256, 1, 2) \in \mathcal{T}_{\mathcal{I}} = \mathbb{N}^4$, recording the second Betti number of $M_{640}$, canonical quotiented channel count, unique max-weight-$6$ $2T$ winner $(6, 6)$, and two all-weight $\mathrm{dof} = 1$ winners $\{(4, 8), (6, 6)\}$. An admissible extension model $m = (\mathcal{I}_m, \nu_{\mathrm{CC}}, \delta_Y, u_{\mathrm{UV}})$ pairs $\mathcal{I}_m = \mathcal{I}$ with a flux vacuum index $\nu_{\mathrm{CC}} < 10^{122}$, a rational Yukawa shift $\delta_Y \in [-1, 1] \cap \mathbb{Q}$ at fixed $\tau_{\mathrm{dS}}$, and a Boolean anchor flag $u_{\mathrm{UV}} \in \{\mathrm{false}, \mathrm{true}\}$ selecting $M_{\mathrm{Pl,red}}$ ($k = 19$) versus $M_{\mathrm{Pl}}$ ($k = 20$).
 
 \begin{theorem}[Constructive Countermodel Independence]
 \label{thm:countermodel-independence}
 For every $Q_{256} \in (0, (1/24)^{256}]$ and $\pi \in (3.14, 3.15)$, let $\mathcal{M}$ be the class of admissible models consistent with $\mathcal{I}$.
 \begin{enumerate}
-\item No function $f : \mathcal{I}\text{-type} \to \mathbb{N}$ determines the discrete flux vacuum index $\nu_{\mathrm{CC}}$ across all $m \in \mathcal{M}$.
-\item No function $g : \mathcal{I}\text{-type} \to \mathbb{Q}$ determines the continuous Yukawa coupling shift $\delta_Y$ across all $m \in \mathcal{M}$.
-\item No function $h : \mathcal{I}\text{-type} \to \{\mathrm{false}, \mathrm{true}\}$ determines the ultraviolet anchor choice $u_{\mathrm{UV}}$ (and hence $k = 19$ versus $k = 20$) across all $m \in \mathcal{M}$.
+\item No function $f : \mathcal{T}_{\mathcal{I}} \to \mathbb{N}$ determines the discrete flux vacuum index $\nu_{\mathrm{CC}}$ across all $m \in \mathcal{M}$.
+\item No function $g : \mathcal{T}_{\mathcal{I}} \to \mathbb{Q}$ determines the continuous Yukawa coupling shift $\delta_Y$ across all $m \in \mathcal{M}$.
+\item No function $h : \mathcal{T}_{\mathcal{I}} \to \{\mathrm{false}, \mathrm{true}\}$ determines the ultraviolet anchor choice $u_{\mathrm{UV}}$ (and hence $k = 19$ versus $k = 20$) across all $m \in \mathcal{M}$.
 \item Simultaneously, the distinct flux landscape strictly exceeds unity ($1 < N_{\mathrm{distinct}}(128, Q_{256}, 1)$) and the two overconstrained weight-$8$ covariant winners remain algebraically distinct ($(6, 6) \ne (4, 8)$).
 \end{enumerate}
 \end{theorem}
@@ -28,19 +28,19 @@ Theorem~\ref{thm:countermodel-independence} formalizes a sharp epistemic boundar
 \subsection{Open Questions}
 \label{subsec:open-questions}
 
-Four concrete mathematical and physical problems remain open beyond the certified results of Sections~\ref{sec:fixed-points}--\ref{sec:warp-sensitivity}~\cite{pollard2026repo}.
+Four concrete mathematical and physical boundaries remain open beyond Sections~\ref{sec:fixed-points}--\ref{sec:warp-sensitivity}~\cite{pollard2026repo}.
 
 \paragraph{Dynamical vacuum selection.}
-Theorem~\ref{thm:bp-quotiented} proves that $J = 256$ channels with $q_i \le 1/24$ inside $b_2(M_{640}) = 953$ clear the $10^{-122}$ spacing threshold even after exact $2^J$ sign-flip quotienting, and Theorem~\ref{thm:uplift-and-barrier} certifies $\mathrm{SL}(2, \mathbb{Z})$-invariant de Sitter uplift and barrier stability. Neither theorem derives a dynamical measure selecting one positive vacuum near $2.85 \times 10^{-123}\,M_{\mathrm{Pl}}^4$, nor does the mixed-radix warped witness circumvent Denef--Douglas NP-hardness on unwarped uniform charge lattices~\cite{denef2006}.
+Theorems~\ref{thm:bp-quotiented} and~\ref{thm:uplift-and-barrier} certify $2^J$-quotiented spacing below $10^{-122}$ and $\mathrm{SL}(2, \mathbb{Z})$-invariant de Sitter uplift, yet neither derives a dynamical measure selecting one vacuum near $2.85 \times 10^{-123}\,M_{\mathrm{Pl}}^4$, nor does the mixed-radix warped witness circumvent Denef--Douglas NP-hardness on unwarped uniform lattices~\cite{denef2006}.
 
 \paragraph{Yukawa moduli and K\"ahler control.}
-Lifting from $A_4$ to $2T = \mathrm{SL}(2, 3)$ resolves the frozen-modulus quark $J_{\mathrm{CP}}$ obstruction and produces an overconstrained joint lepton-quark fit ($\chi^2_{16}/\mathrm{dof} = 1.525$, $\mathrm{dof}_{\mathrm{measured}} = 3$) at the single de Sitter minimum $\tau_{\mathrm{dS}}$. Deriving the $13$ dimensionless superpotential couplings from microscopic geometry, explaining the empirical charged-lepton Koide phase $\theta_0 \approx 2/9$, and bounding higher-order non-canonical K\"ahler corrections that can shift light-generation ratios remain open.
+Lifting to $2T = \mathrm{SL}(2, 3)$ resolves the frozen-modulus quark $J_{\mathrm{CP}}$ obstruction ($\chi^2_{16}/\mathrm{dof} = 1.525$, $\mathrm{dof}_{\mathrm{measured}} = 3$), yet deriving the $13$ couplings from geometry, explaining $\theta_0 \approx 2/9$, and bounding K\"ahler corrections remain open.
 
 \paragraph{Ultraviolet anchor and flux quantization.}
-Theorem~\ref{thm:pell-anchor} proves that $k = 19$ is unique under $M_{\mathrm{Pl,red}}$ while unreduced $M_{\mathrm{Pl}}$ shifts the unique viable shell to $k = 20$, and Section~\ref{subsec:coupled-stabilization} relies on the postulated bulk-scalar mass quantization $m_\phi^2 = M_{\mathrm{bulk}}/24$ and an integer flux triple $(N_{\mathrm{UV}}, N_{\mathrm{IR}}, M_{\mathrm{bulk}})$ such as $(9, 4, 2)$. Deriving the physical ultraviolet matching scale directly from a discrete gravitational action on $\{3,4,3,4\}$ and fixing the bulk flux spectrum topologically remain open.
+Theorem~\ref{thm:pell-anchor} proves that $k = 19$ under $M_{\mathrm{Pl,red}}$ shifts to $k = 20$ under $M_{\mathrm{Pl}}$, while Section~\ref{subsec:coupled-stabilization} postulates $m_\phi^2 = M_{\mathrm{bulk}}/24$ and an integer triple such as $(9, 4, 2)$. Deriving the ultraviolet matching scale and bulk flux spectrum directly from a discrete $\{3,4,3,4\}$ gravitational action remains open.
 
 \paragraph{Renormalization and experimental tests.}
-The flavor fits in Table~\ref{tab:joint-flavor} match low-energy PDG~2024 and NuFIT~6.0 targets directly at $\tau_{\mathrm{dS}}$ without running from the warped cutoff $\Lambda_{\mathrm{IR}} \approx 6.94\,\mathrm{TeV}$ or a higher modular scale. Incorporating full two-loop renormalization-group running across thresholds, alongside future measurements of leptonic $\delta_{\mathrm{CP}}$, cosmological $\sum m_\nu$, neutrinoless double-beta decay $|m_{\beta\beta}|$, and collider searches for a $395\,\mathrm{GeV}$ bulk-gluon radion and $17\,\mathrm{TeV}$ Kaluza--Klein gluon, will directly test the surviving parameter space.
+Table~\ref{tab:joint-flavor} compares directly against low-energy PDG~2024 and NuFIT~6.0 targets without two-loop running from $\Lambda_{\mathrm{IR}} \approx 6.94\,\mathrm{TeV}$. Full renormalization-group running alongside upcoming measurements of $\delta_{\mathrm{CP}}$, $\sum m_\nu$, $|m_{\beta\beta}|$, the $395\,\mathrm{GeV}$ radion, and the $17\,\mathrm{TeV}$ Kaluza--Klein gluon will test the surviving parameter space.
 
 \paragraph{Acknowledgments.}
 Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

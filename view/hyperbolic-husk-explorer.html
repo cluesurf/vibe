@@ -450,6 +450,7 @@
             <span>Bulk-Chord vs Husk Race</span>
             <span class="val-emerald" id="race-winner">READY</span>
           </h2>
+          <div style="font-size:11px;color:#a1a1aa;line-height:1.4">Analytic horosphere geodesic illustration comparing 2D* + 1 bulk hops against R flat husk hops with D* = ceil(log_{18^{1/3}}(R))</div>
           <div class="btn-row">
             <button class="r-btn" data-r="12">R = 12</button>
             <button class="r-btn active-violet" data-r="36">R = 36</button>
@@ -482,7 +483,7 @@
 
         <div class="card">
           <h2 class="card-title">
-            <span>Steinberg Shells N_D and Return Bound</span>
+            <span>Steinberg Shells N_D and Channel Dilution</span>
             <span class="val-violet">1 − 1/18^D</span>
           </h2>
           <table class="shell-table">
@@ -501,8 +502,8 @@
     </div>
 
     <footer>
-      <span><strong>Exact model scope</strong> The wake dynamics execute an exact orthogonal Grover coin and radial 19-port symmetric tree operator conserving ‖ψ‖² to machine precision while the shell table uses exact {3,4,3,4} Steinberg growth counts.</span>
-      <span><strong>Visual projection</strong> The 4D hyperbolic bulk is projected onto 3D depth rings representing 18^D radial branching channels beneath the flat 3D {4,3,4} horosphere slice.</span>
+      <span><strong>Exact model scope</strong> The live unitary walk couples a 2D 4-port 9×9 periodic husk slice to a finite depth-16 (d = 0..15) radial symmetric-subspace 19-port Grover tree with a closed reflecting horizon at d = 15 (so wakes reflect back after roughly 16 to 30 ticks while conserving ‖ψ‖² to machine precision) alongside exact {3,4,3,4} Steinberg shell counts.</span>
+      <span><strong>Visual projection</strong> The 4D bulk is projected onto 3D depth rings and the Bulk-Chord vs Husk Race is an analytic horosphere geodesic distance illustration (2D* + 1 vs R) drawn along a schematic 3D arc rather than a live discrete pathfinder.</span>
     </footer>
   </div>
 
@@ -1050,12 +1051,14 @@
       const btnReset = document.getElementById('btn-reset');
       const rButtons = Array.prototype.slice.call(document.querySelectorAll('.r-btn'));
 
+      const SUB_DIGITS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆'];
+
       function updateUI(energies) {
         const dInt = Math.max(0, Math.min(6, Math.round(state.depthFocus)));
         valDepth.textContent = 'D = ' + state.depthFocus.toFixed(2);
         valCouple.textContent = state.coupling.toFixed(2);
         document.getElementById('hud-depth').textContent =
-          'Camera Depth D = ' + state.depthFocus.toFixed(2) + ' · Shell N_' + dInt + ' = ' + STEINBERG_SHELLS[dInt].toLocaleString('en-US');
+          'Camera Depth D = ' + state.depthFocus.toFixed(2) + ' · Shell N' + SUB_DIGITS[dInt] + ' = ' + STEINBERG_SHELLS[dInt].toLocaleString('en-US');
 
         for (let d = 0; d <= 6; d++) {
           shellRows[d].className = d === dInt ? 'active-row' : '';

@@ -572,7 +572,7 @@ function parseQftCoverageInventory(
     const secMatch = line.match(/^## Section (\d+):\s*(.+)$/)
     if (secMatch) {
       const secNum = Number(secMatch[1])
-      if (secNum >= 1 && secNum <= 20) {
+      if (secNum >= 1) {
         currentSectionNum = secNum
         currentSectionTitle = normalizeSpace(secMatch[2] ?? '')
         sectionTitles.set(secNum, currentSectionTitle)
@@ -648,12 +648,14 @@ function parseQftCoverageInventory(
         total++
       }
     }
-    sections.push({
-      sectionNumber: num,
-      title: sectionTitles.get(num) ?? `Section ${num}`,
-      total,
-      counts,
-    })
+    if (total > 0) {
+      sections.push({
+        sectionNumber: num,
+        title: sectionTitles.get(num) ?? `Section ${num}`,
+        total,
+        counts,
+      })
+    }
   }
 
   return { sections, items }
@@ -1379,7 +1381,7 @@ export function renderEpistemicMapHtml(payload: EpistemicMapPayload): string {
     <header>
       <div>
         <h1>Vibe Live Epistemic Dependency Explorer</h1>
-        <p class="sub">Interactive Lean 4 assumption DAG, theorem certificate inspector, 41-item master closure partition, and 484-item QFT and Standard Model coverage ledger compiled directly from repository proof manifests.</p>
+        <p class="sub">Interactive Lean 4 assumption DAG, theorem certificate inspector, master closure partition, and QFT and Standard Model coverage ledger compiled directly from repository proof manifests.</p>
       </div>
       <div class="header-right">
         <div class="badges">
@@ -1935,7 +1937,7 @@ export function renderEpistemicMapHtml(payload: EpistemicMapPayload): string {
       const q = state.search.trim().toLowerCase();
       let thmHtml = '';
       if (m.theorems.length === 0) {
-        thmHtml = '<p class="empty-note">Foundation / generated certificate module (0 headline thm_* declarations; provides definitions and lemmas imported upstream).</p>';
+        thmHtml = '<p class="empty-note">Foundation / generated certificate module (0 headline thm_* declarations, provides definitions and lemmas imported upstream).</p>';
       } else {
         const thmCards = [];
         for (let i = 0; i < m.theorems.length; i++) {
@@ -1958,7 +1960,7 @@ export function renderEpistemicMapHtml(payload: EpistemicMapPayload): string {
 
       const boundaryText = m.doesNotProve
         ? esc(m.doesNotProve)
-        : ('Layer boundary (' + esc(m.layer) + ' / ' + esc(m.epistemicScope) + '): provides finite, machine-checked theorems strictly within its declared imports; carries no implicit continuum or physical parameter extrapolation.');
+        : ('Layer boundary (' + esc(m.layer) + ' / ' + esc(m.epistemicScope) + '): provides finite, machine-checked theorems strictly within its declared imports and carries no implicit continuum or physical parameter extrapolation.');
 
       body.innerHTML =
         '<div>' +
@@ -2193,7 +2195,7 @@ export function renderEpistemicMapHtml(payload: EpistemicMapPayload): string {
         } else if (state.tab === 'ledger') {
           summary.textContent = 'Showing ' + getFilteredLedgerItems().length + ' / ' + DATA.ledgerItems.length + ' ledger items';
         } else {
-          summary.textContent = DATA.telemetry.allowedAxioms.length + ' kernel axioms · 0 sorry · 0 cycles';
+          summary.textContent = DATA.telemetry.allowedAxioms.length + ' kernel axioms · ' + DATA.telemetry.sorryCount + ' sorry · ' + DATA.telemetry.cycleCount + ' cycles';
         }
       }
 
@@ -2218,7 +2220,7 @@ export function renderEpistemicMapHtml(payload: EpistemicMapPayload): string {
     // Populate QFT section dropdown
     const qftSel = el('qftSectionSelect');
     if (qftSel) {
-      const opts = ['<option value="all">All 20 sections</option>'];
+      const opts = ['<option value="all">All ' + DATA.qftSections.length + ' sections</option>'];
       for (let i = 0; i < DATA.qftSections.length; i++) {
         const s = DATA.qftSections[i];
         opts.push('<option value="' + s.sectionNumber + '">Sec ' + s.sectionNumber + ': ' + esc(s.title) + ' (' + s.total + ')</option>');

@@ -62,79 +62,72 @@ Induction on $n$ with $(\sqrt{2})^2 = 2$ proves~\eqref{eq:pell-norm}, and exact 
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.05) {Pell horosphere warp ladder $\Lambda_{\mathrm{IR}}(k) = M_{\mathrm{UV}} / (3 + 2\sqrt{2})^k$ across $k = 16,\dots,22$};
   \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.38) rectangle (14.95, 3.78);
 
-  % x: k in 16..22 -> x(k) = 1.65 + (k - 16)*1.85 -> 16:1.65, 17:3.50, 18:5.35, 19:7.20, 20:9.05, 21:10.90, 22:12.75
-  % y: log10(Lambda/GeV) in [1.0, 7.0] -> y(v) = 0.50 + (v - 1.0)*0.50 -> v=1:0.50, v=2:1.00, v=3:1.50, v=4:2.00, v=5:2.50, v=6:3.00, v=7:3.50
-  % Check bands:
-  % Hard exclusion < 2575.6 GeV (log10 = 3.411) -> y = 1.705
-  % Naturalness > 15000 GeV (log10 = 4.176) -> y = 2.088
-  % Viable window [3.411, 4.176] -> y in [1.705, 2.088]
-
+  % x: k in 16..22 -> x(k) = 1.60 + (k - 16)*1.65 -> 16:1.60, 17:3.25, 18:4.90, 19:6.55, 20:8.20, 21:9.85, 22:11.50
+  % Plot right boundary at x = 12.25, leaving 2.60cm for right-hand band labels inside 14.95!
   % Shaded bands
-  \fill[twPink!10] (1.05, 0.45) rectangle (13.65, 1.705);
-  \fill[twEmerald!11] (1.05, 1.705) rectangle (13.65, 2.088);
-  \fill[twZincRule!28] (1.05, 2.088) rectangle (13.65, 3.55);
+  \fill[twPink!10] (1.05, 0.45) rectangle (12.25, 1.705);
+  \fill[twEmerald!11] (1.05, 1.705) rectangle (12.25, 2.088);
+  \fill[twZincRule!28] (1.05, 2.088) rectangle (12.25, 3.55);
 
-  % Band labels on right
-  \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (13.72, 1.08) {Excluded};
-  \node[font=\tiny, text=twPink, anchor=west] at (13.72, 0.84) {EWPT / LHC};
-  \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (13.72, 1.90) {Viable};
-  \node[font=\scriptsize, text=twZinc, anchor=west] at (13.72, 2.86) {Naturalness};
-  \node[font=\tiny, text=twZinc, anchor=west] at (13.72, 2.62) {disfavored};
+  % Band labels cleanly inside right border (12.40 .. 14.80)
+  \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (12.42, 1.14) {Hard excluded};
+  \node[font=\tiny, text=twPink, anchor=west] at (12.42, 0.88) {(EWPT / LHC)};
+  \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (12.42, 1.90) {Viable window};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (12.42, 2.94) {Naturalness};
+  \node[font=\tiny, text=twZinc, anchor=west] at (12.42, 2.68) {disfavored};
 
   % Axes
-  \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (13.70, 0.45);
-  \node[font=\scriptsize, text=twZinc, anchor=north east] at (13.70, 0.35) {Shell $k$};
+  \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (12.35, 0.45);
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (12.42, 0.45) {Shell $k$};
   \draw[twZinc, ->, line width=0.65pt] (1.05, 0.45) -- (1.05, 3.65);
   \node[font=\scriptsize, text=twZinc, anchor=west] at (1.12, 3.58) {$\log_{10}(\Lambda_{\mathrm{IR}}/\mathrm{GeV})$};
 
   % Horizontal grid
   \foreach \v/\lbl in {2/10^2, 3/10^3, 4/10^4, 5/10^5, 6/10^6} {
     \pgfmathsetmacro{\yy}{0.50 + (\v - 1.0)*0.50}
-    \draw[twZincRule, line width=0.35pt] (1.05, \yy) -- (13.65, \yy);
+    \draw[twZincRule, line width=0.35pt] (1.05, \yy) -- (12.25, \yy);
     \draw[twZinc, line width=0.5pt] (0.99, \yy) -- (1.11, \yy);
     \node[font=\scriptsize, text=twZinc, anchor=east] at (0.94, \yy) {$\lbl$};
   }
-  \draw[twPink, densely dashed, line width=0.8pt] (1.05, 1.705) -- (13.65, 1.705);
-  \draw[twZinc, densely dashed, line width=0.8pt] (1.05, 2.088) -- (13.65, 2.088);
+  \draw[twPink, densely dashed, line width=0.8pt] (1.05, 1.705) -- (12.25, 1.705);
+  \draw[twZinc, densely dashed, line width=0.8pt] (1.05, 2.088) -- (12.25, 2.088);
 
   % X ticks
   \foreach \k in {16, 17, 18, 19, 20, 21, 22} {
-    \pgfmathsetmacro{\xx}{1.65 + (\k - 16)*1.85}
+    \pgfmathsetmacro{\xx}{1.60 + (\k - 16)*1.65}
     \draw[twZincRule, line width=0.35pt] (\xx, 0.45) -- (\xx, 3.55);
     \draw[twZinc, line width=0.5pt] (\xx, 0.39) -- (\xx, 0.51);
     \node[font=\scriptsize, text=twZinc] at (\xx, 0.16) {$k = \k$};
   }
 
-  % Reduced M_Pl curve (twBlue):
-  % k=16: 6.138 (y=3.069), 17: 5.372 (2.686), 18: 4.607 (2.303), 19: 3.841 (1.921), 20: 3.076 (1.538), 21: 2.310 (1.155), 22: 1.544 (0.772)
+  % Reduced M_Pl curve (twBlue)
   \draw[twBlue, line width=1.45pt]
-    (1.65, 3.069) -- (3.50, 2.686) -- (5.35, 2.303) -- (7.20, 1.921) -- (9.05, 1.538) -- (10.90, 1.155) -- (12.75, 0.772);
-  \foreach \x/\y in {1.65/3.069, 3.50/2.686, 5.35/2.303, 7.20/1.921, 9.05/1.538, 10.90/1.155, 12.75/0.772} {
+    (1.60, 3.069) -- (3.25, 2.686) -- (4.90, 2.303) -- (6.55, 1.921) -- (8.20, 1.538) -- (9.85, 1.155) -- (11.50, 0.772);
+  \foreach \x/\y in {1.60/3.069, 3.25/2.686, 4.90/2.303, 6.55/1.921, 8.20/1.538, 9.85/1.155, 11.50/0.772} {
     \fill[twBlue] (\x, \y) circle (2.2pt);
   }
 
-  % Unreduced M_Pl = sqrt(8 pi) M_Pl_red curve (+0.7001 in log10 -> +0.350 in y) (twViolet):
-  % k=16: 6.838 (3.419), 17: 6.072 (3.036), 18: 5.307 (2.653), 19: 4.541 (2.271), 20: 3.776 (1.888), 21: 3.010 (1.505), 22: 2.245 (1.122)
+  % Unreduced M_Pl = sqrt(8 pi) M_Pl_red curve (twViolet)
   \draw[twViolet, line width=1.35pt, densely dashed]
-    (1.65, 3.419) -- (3.50, 3.036) -- (5.35, 2.653) -- (7.20, 2.271) -- (9.05, 1.888) -- (10.90, 1.505) -- (12.75, 1.122);
-  \foreach \x/\y in {1.65/3.419, 3.50/3.036, 5.35/2.653, 7.20/2.271, 9.05/1.888, 10.90/1.505, 12.75/1.122} {
+    (1.60, 3.419) -- (3.25, 3.036) -- (4.90, 2.653) -- (6.55, 2.271) -- (8.20, 1.888) -- (9.85, 1.505) -- (11.50, 1.122);
+  \foreach \x/\y in {1.60/3.419, 3.25/3.036, 4.90/2.653, 6.55/2.271, 8.20/1.888, 9.85/1.505, 11.50/1.122} {
     \fill[twViolet] (\x, \y) circle (2.0pt);
   }
 
-  % Callout rings on the two viable hits
-  \draw[twEmerald, line width=1.1pt] (7.20, 1.921) circle (5.0pt);
-  \node[font=\scriptsize\bfseries, text=twBlue, anchor=east, fill=white, inner sep=1pt] at (6.92, 1.90) {$k=19$: $6.94\,\mathrm{TeV}$};
+  % Callout rings and clean leader labels on the two viable hits
+  \draw[twEmerald, line width=1.1pt] (6.55, 1.921) circle (5.0pt);
+  \node[font=\scriptsize\bfseries, text=twBlue, anchor=east, fill=white, inner sep=1pt] at (6.26, 1.90) {$k=19$: $6.94\,\mathrm{TeV}$};
 
-  \draw[twEmerald, line width=1.1pt] (9.05, 1.888) circle (5.0pt);
-  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (9.32, 1.90) {$k=20$: $5.97\,\mathrm{TeV}$};
+  \draw[twEmerald, line width=1.1pt] (8.20, 1.888) circle (5.0pt);
+  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (8.48, 1.90) {$k=20$: $5.97\,\mathrm{TeV}$};
 
   % Legend lower-left
-  \fill[white] (1.35, 0.58) rectangle (6.20, 1.32);
-  \draw[twZincRule, line width=0.5pt] (1.35, 0.58) rectangle (6.20, 1.32);
-  \draw[twBlue, line width=1.45pt] (1.52, 1.11) -- (2.00, 1.11);
-  \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (2.10, 1.11) {$M_{\mathrm{UV}} = M_{\mathrm{Pl,red}} \implies k = 19$};
-  \draw[twViolet, line width=1.35pt, densely dashed] (1.52, 0.78) -- (2.00, 0.78);
-  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (2.10, 0.78) {$M_{\mathrm{UV}} = \sqrt{8\pi}\,M_{\mathrm{Pl,red}} \implies k = 20$};
+  \fill[white] (1.28, 0.58) rectangle (6.05, 1.32);
+  \draw[twZincRule, line width=0.5pt] (1.28, 0.58) rectangle (6.05, 1.32);
+  \draw[twBlue, line width=1.45pt] (1.44, 1.11) -- (1.92, 1.11);
+  \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (2.02, 1.11) {$M_{\mathrm{UV}} = M_{\mathrm{Pl,red}} \implies k = 19$};
+  \draw[twViolet, line width=1.35pt, densely dashed] (1.44, 0.78) -- (1.92, 0.78);
+  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (2.02, 0.78) {$M_{\mathrm{UV}} = \sqrt{8\pi}\,M_{\mathrm{Pl,red}} \implies k = 20$};
 \end{tikzpicture}
 \caption{Exact Pell horosphere warp ladder $\Lambda_{\mathrm{IR}}(k) = M_{\mathrm{UV}} / (3 + 2\sqrt{2})^k$ for both the reduced Planck anchor $M_{\mathrm{Pl,red}}$ (solid blue, unique viable shell $k = 19$) and the unreduced Planck mass $M_{\mathrm{Pl}}$ (dashed violet, shifting uniquely to $k = 20$), separating hard EWPT/LHC exclusions ($k \ge 20$ under $M_{\mathrm{Pl,red}}$) from empirical naturalness ($k \le 18$)~\cite{pollard2026repo}.}
 \label{fig:pell-ladder}
@@ -187,9 +180,9 @@ U(r, \chi) \;=\; U(r, \chi_*) + \frac{1}{2} A\,(\chi - \chi_*)^2 \;\ge\; U(r, \c
 \begin{equation}
 \label{eq:k19-collider}
 14{,}000 < m_{g,\mathrm{KK}} < 20{,}000\,\mathrm{GeV},
-\qquad
+\quad
 26{,}570 < m_{G,\mathrm{KK}} < 28{,}000\,\mathrm{GeV},
-\qquad
+\quad
 0 < S_{\mathrm{tree}} < 0.025,
 \end{equation}
 alongside the exact one-loop QCD heavy-top matching and bulk-gluon decoupling identities~\cite{csaki2007}:
@@ -206,4 +199,4 @@ b_3^{(6)} - b_3^{\mathrm{elem}} - \frac{1}{2}\!\left(-\frac{4}{3}\right) \;=\; 7
 Expanding the right-hand side of~\eqref{eq:chi-elim} reproduces~\eqref{eq:coupled-gw} identically. For any invertible lower-triangular matrix $J^{-1}$, direct determinant expansion yields $\det(J^{-\top} H J^{-1}) = (J_{00} J_{11})^2 (H_{rr} H_{\chi\chi} - H_{r\chi}^2) > 0$, while strict positive-definiteness of $H$ implies $(M^2)_{00} > 0$ and $H_{\chi\chi} > 0 \implies (M^2)_{11} > 0$, so $\Tr M^2 > 0$. Substituting the certified brackets for $\Lambda_{\mathrm{IR}}$, $j_1$, and $\pi$ with $v_{\mathrm{EW}} = 246.22\,\mathrm{GeV}$ establishes~\eqref{eq:k19-collider}, and rational arithmetic verifies~\eqref{eq:trace-anomaly}. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Scanning all $1{,}728$ integer triples $(N_{\mathrm{UV}}, N_{\mathrm{IR}}, M_{\mathrm{bulk}}) \in \{1,\dots,12\}^3$ ($1{,}128$ distinct coprime ratios) at $\gamma_{\mathrm{CS}} = 4$ yields $13$ distinct coprime triples locking directly onto $k_* = 19$ ($5$ of $540$ in the uncoupled Goldberger--Wise scan). The canonical coprime benchmark $(9, 4, 2)$ ($\epsilon = 0.02073$) stabilizes cleanly at $r_* = 19.0154$, $\chi_* = 1.0647$ (nearest integer shell $k_* = 19$, relative gradient $1.33 \times 10^{-15}$, Hessian $\det = 0.579$, $\Tr = 8.096$), yielding a light radion of mass $m_{\mathrm{rad}} = 395.1\,\mathrm{GeV}$ at $k = 19$ ($384.5\,\mathrm{GeV}$ at $r_*$), heavy bulk scalar $m_\chi = 21.46\,\mathrm{TeV}$, Kaluza--Klein gluon $m_{g,\mathrm{KK}} = 16.99\,\mathrm{TeV}$ (above the $14\,\mathrm{TeV}$ HL-LHC kinematic reach and within $5\sigma$ FCC-hh discovery), Kaluza--Klein graviton $m_{G,\mathrm{KK}} = 26.57\,\mathrm{TeV}$ (within $95\%$ CL FCC-hh reach), $S_{\mathrm{tree}} = 0.0238$, and custodial $T = 9.03 \times 10^{-5}$. Because the trace-anomaly identity~\eqref{eq:trace-anomaly} removes $b_3^{\mathrm{elem}} = 23/3$ for bulk gluons, gluon-fusion radion production drops by an order of magnitude from IR-brane gluons ($105.7\,\mathrm{fb}$ at HL-LHC, $2441.8\,\mathrm{fb}$ at FCC-hh) to bulk gluons ($9.17\,\mathrm{fb}$ at HL-LHC, $211.8\,\mathrm{fb}$ at FCC-hh), keeping the $395\,\mathrm{GeV}$ radion directly testable without violating existing LHC bounds. Still, the discrete flux integers $(9, 4, 2)$ and the quantized mass ansatz $m_\phi^2 = M_{\mathrm{bulk}}/24$ are inputs rather than theorems of bare $\{3,4,3,4\}$ geometry.
+Scanning all $1{,}728$ integer triples $(N_{\mathrm{UV}}, N_{\mathrm{IR}}, M_{\mathrm{bulk}}) \in \{1,\dots,12\}^3$ ($1{,}128$ distinct coprime ratios) at $\gamma_{\mathrm{CS}} = 4$ yields $13$ distinct coprime triples locking directly onto $k_* = 19$ ($5$ of $540$ in the uncoupled Goldberger--Wise scan). The canonical coprime benchmark $(9, 4, 2)$ ($\epsilon = 0.02073$) stabilizes cleanly at $r_* = 19.0154$, $\chi_* = 1.0647$ (nearest integer shell $k_* = 19$, relative gradient $1.33 \times 10^{-15}$, Hessian $\det = 0.579$). At $k = 19$, it predicts a light radion ($m_{\mathrm{rad}} = 395.1\,\mathrm{GeV}$, or $384.5\,\mathrm{GeV}$ at $r_*$), a heavy bulk scalar ($m_\chi = 21.46\,\mathrm{TeV}$), Kaluza--Klein resonances at $m_{g,\mathrm{KK}} = 16.99\,\mathrm{TeV}$ and $m_{G,\mathrm{KK}} = 26.57\,\mathrm{TeV}$ inside FCC-hh reach, and oblique shifts $S_{\mathrm{tree}} = 0.0238$ and custodial $T = 9.03 \times 10^{-5}$. Because the trace-anomaly identity~\eqref{eq:trace-anomaly} removes $b_3^{\mathrm{elem}} = 23/3$ for bulk gluons, gluon-fusion radion production drops by an order of magnitude relative to IR-brane gluons ($9.17\,\mathrm{fb}$ versus $105.7\,\mathrm{fb}$ at HL-LHC, and $211.8\,\mathrm{fb}$ versus $2441.8\,\mathrm{fb}$ at FCC-hh), keeping the radion directly testable without violating LHC bounds. Still, $(9, 4, 2)$ and $m_\phi^2 = M_{\mathrm{bulk}}/24$ remain model inputs rather than bare $\{3,4,3,4\}$ theorems.

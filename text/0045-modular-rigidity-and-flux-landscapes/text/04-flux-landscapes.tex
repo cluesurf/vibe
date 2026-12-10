@@ -101,7 +101,7 @@ Canceling $2^{2m}$ between~\eqref{eq:bp-signed} and~\eqref{eq:bp-distinct} prove
     }
     % Threshold line at -122
     \draw[twEmerald, densely dashed, line width=0.95pt] (1.00, 2.297) -- (7.22, 2.297);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north west] at (1.10, 2.25) {Clears $10^{-122}$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north east, fill=white, inner sep=0.6pt] at (7.16, 2.24) {Clears $10^{-122}$};
 
     % X ticks (log2 scale: x(J) = 1.20 + 1.15 * log2(J/32))
     % J=32: 1.20; 64: 2.35; 128: 3.50; 256: 4.65; 512: 5.80; 953: 6.83
@@ -128,10 +128,10 @@ Canceling $2^{2m}$ between~\eqref{eq:bp-signed} and~\eqref{eq:bp-distinct} prove
 
     % Highlight failure at J=128, q=1/24 and clearance at J=256, q=1/24
     \draw[twPink, line width=0.95pt] (3.50, 2.409) circle (4.5pt);
-    \node[font=\tiny\bfseries, text=twPink, anchor=south west, fill=white, inner sep=0.8pt] at (3.62, 2.45) {Fail ($-101.9$)};
+    \node[font=\tiny\bfseries, text=twPink, anchor=south west, fill=white, inner sep=0.7pt] at (3.65, 2.42) {Fail ($-101.9$)};
 
     \draw[twEmerald, line width=0.95pt] (4.65, 2.056) circle (4.5pt);
-    \node[font=\tiny\bfseries, text=twEmerald, anchor=north east, fill=white, inner sep=0.8pt] at (4.54, 1.98) {Pass ($-165.0$)};
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=north east, fill=white, inner sep=0.7pt] at (4.52, 2.00) {Pass ($-165.0$)};
 
     % Compact legend bottom-left
     \fill[white] (1.12, 0.50) rectangle (3.58, 1.48);
@@ -188,9 +188,9 @@ Canceling $2^{2m}$ between~\eqref{eq:bp-signed} and~\eqref{eq:bp-distinct} prove
 
     % Key points
     \fill[twBlue] (1.90, 0.76) circle (2.0pt);
-    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (2.00, 0.72) {$\sigma_{\mathrm{AdS}} = 113.6$};
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west, fill=white, inner sep=0.6pt] at (2.02, 0.74) {$\sigma_{\mathrm{AdS}} = 113.6$};
     \fill[twEmerald] (1.94, 1.881) circle (2.2pt);
-    \node[font=\tiny\bfseries, text=twEmerald, anchor=north west] at (1.98, 1.84) {$\sigma_{\mathrm{dS}} = 114.4$};
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=north west, fill=white, inner sep=0.5pt] at (1.94, 1.72) {$\sigma_{\mathrm{dS}} = 114.4$};
     \fill[twEmerald] (3.35, 2.51) circle (2.2pt);
     \node[font=\tiny\bfseries, text=twEmerald, anchor=south] at (3.35, 2.56) {Barrier $\sigma = 141.8$};
 
@@ -249,14 +249,13 @@ W_{m,n}(\tau) \;=\; \frac{E_6(\tau)^m E_4(\tau)^n}{\eta(\tau)^{6 + 12m + 8n}},
 V_{\mathrm{CFIQL}}(\tau) \;=\; \frac{1}{8 y^3}\left(\frac{4 y^2}{3}\,|D_\tau W|^2 - 3|W|^2\right),
 \end{equation}
 where $D_\tau W = \partial_\tau W + \frac{3i}{2y} W$, the canonical choice $(m, n) = (2, 0)$ yields an interior CP-violating AdS vacuum at $\tau_* = 0.492066 + 0.875394i$ ($V_{\mathrm{AdS}} = -2.4871 \times 10^7$), while $(0, 0)$ sits on the CP-conserving imaginary axis ($\tau = 1.2346i$) and $(0, 1), (0, 2)$ sit strictly at $\tau = i$. To lift $V_{\mathrm{AdS}}$ to positive vacuum energy while preserving exact $\mathrm{SL}(2, \mathbb{Z})$ symmetry, we couple~\eqref{eq:cfiql-def} to a sequestered nilpotent Goldstino $j$-threshold uplift (Model~A)~\cite{leedom2023} and benchmark it against the warped KKLT K\"ahler-modulus control (Model~B)~\cite{kklt2003,kallosh2004}:
-\begin{equation}
+\begin{align}
 \label{eq:uplift-models}
-V_{\mathrm{up}}(\tau) \;=\; C_{\mathrm{up}}\!\left(1 + \frac{\alpha}{144}\left|\frac{E_4(\tau)}{\eta(\tau)^8}\right|^2\right),
+V_{\mathrm{up}}(\tau) &\;=\; C_{\mathrm{up}}\!\left(1 + \frac{\alpha}{144}\left|\frac{E_4(\tau)}{\eta(\tau)^8}\right|^2\right),
 \qquad
-P(\tau) \;=\; 2y\,|\eta(\tau)|^4,
-\qquad
-V_{\mathrm{KKLT}}(\sigma) \;=\; \frac{a A e^{-a\sigma}}{2\sigma^2}\!\left(\frac{a\sigma}{3} A e^{-a\sigma} + W(\sigma)\right) + \frac{C_{\mathrm{up}}}{4\sigma^2}.
-\end{equation}
+P(\tau) \;=\; 2y\,|\eta(\tau)|^4, \nonumber\\
+V_{\mathrm{KKLT}}(\sigma) &\;=\; \frac{a A e^{-a\sigma}}{2\sigma^2}\!\left(\frac{a\sigma}{3} A e^{-a\sigma} + W(\sigma)\right) + \frac{C_{\mathrm{up}}}{4\sigma^2}.
+\end{align}
 
 \begin{theorem}[Modular Invariance, Uplift Positivity, and Barrier Stability]
 \label{thm:uplift-and-barrier}
@@ -278,7 +277,7 @@ and any symmetric $2 \times 2$ Hessian with $\Tr H > 0$ and $\det H > 0$ is stri
 Because $ad - bc = 1$, $\impart\tau' = y / |j|^2$, which immediately cancels $|j|^2$ in $P(\tau') = 2(y/|j|^2)(|j|^{1/2}|\eta|^2)^2 = P(\tau)$ and cancels $|j|^8$ in $|j^4 E_4 / (\chi_\eta j^4 \eta^8)|^2$. Direct complex algebra confirms $K_{\tau'}(\tau') = j^2 K_\tau(\tau) + 3cj$, eliminating the anomalous term in $D_{\tau'} W'$ and making $V_{\mathrm{CFIQL}}$ invariant. Expanding the left-hand side of~\eqref{eq:kklt-noscale} cancels the $-3W^2$ terms identically. Finally, $H_{xx}(H_{xx} v_x^2 + 2H_{xy} v_x v_y + H_{yy} v_y^2) = (H_{xx} v_x + H_{xy} v_y)^2 + (\det H) v_y^2 > 0$ whenever $\Tr H > 0$ and $\det H > 0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Table~\ref{tab:uplift} reports the live numerical verification of Models~A and~B~\cite{pollard2026repo}. In Model~A at $\alpha = 0.005$ (strictly below the CP-restoration pitchfork threshold $\alpha_{\mathrm{crit}} = 0.07505$), uplifting $V_{\mathrm{AdS}}$ to $V_{\mathrm{dS}} = 1.002 \times 10^{-6}$ shifts the modulus by only $\Delta|\tau| = 4.19 \times 10^{-4}$ to $\tau_{\mathrm{dS}} = 0.492359 + 0.875094i$, leaving $\tau_{\mathrm{dS}}$ strictly inside the fundamental domain with positive-definite Hessian eigenvalues $(7045.0,\, 6.06 \times 10^7)$, $\mathrm{SL}(2, \mathbb{Z})$ invariance to $2.98 \times 10^{-14}$, and barriers $V(\omega) = 1076.8$, $V(i) = 2.50 \times 10^7$, and $V(0.5 + 3i) = 8.74 \times 10^{20}$. Negative-control uplifts $P(\tau)^{-p}$ confirm sensitivity to the uplift functional form: $p = 1$ collapses $|\tau|$ onto the CP-conserving unit arc ($|\tau| = 1.000000$), $p = 3$ flips the Hessian at $\omega$ positive ($\lambda_{\min} = 1.66 \times 10^7$), and $q = 1$ ($p = -1$) collapses $\repart\tau$ onto $0.500000$. Model~B independently illustrates the classic KKLT finite tunneling barrier ($\Delta V_{\mathrm{bar}} = 1.124 \times 10^{-15}$) and Kallosh--Linde destabilization above $C_{\mathrm{crit}} / C_{\mathrm{dS}} = 3.745$ (Figure~\ref{fig:flux-and-kklt}(b)).
+Table~\ref{tab:uplift} summarizes the numerical verification of Models~A and~B~\cite{pollard2026repo}. In Model~A at $\alpha = 0.005 < \alpha_{\mathrm{crit}} = 0.07505$, uplifting to $V_{\mathrm{dS}} = 1.002 \times 10^{-6}$ shifts the modulus by only $4.19 \times 10^{-4}$ while keeping $\tau_{\mathrm{dS}}$ strictly interior with positive-definite Hessian and confining barriers. Negative-control uplifts $P(\tau)^{-p}$ confirm sensitivity to the functional form: $p = 1$ collapses $|\tau|$ onto the CP-conserving unit arc ($1.000000$), $p = 3$ flips the Hessian at $\omega$ positive ($\lambda_{\min} = 1.66 \times 10^7$), and $q = 1$ ($p = -1$) collapses $\repart\tau$ onto $0.500000$. Model~B confirms the finite KKLT tunneling barrier and Kallosh--Linde destabilization above $C_{\mathrm{crit}} / C_{\mathrm{dS}} = 3.745$ (Figure~\ref{fig:flux-and-kklt}(b)).
 
 \begin{table}[tb]
 \centering
@@ -286,19 +285,19 @@ Table~\ref{tab:uplift} reports the live numerical verification of Models~A and~B
 \label{tab:uplift}
 \scriptsize
 \renewcommand{\arraystretch}{1.02}
-\setlength{\tabcolsep}{4.6pt}
+\setlength{\tabcolsep}{3.8pt}
 \begin{tabular}{@{}llcl@{}}
 \toprule
 Model & Quantity & Verified Value & Structural Role \\
 \midrule
-Model~A & $\tau_{\mathrm{AdS}} \to \tau_{\mathrm{dS}}$ & $0.492066+0.875394i \to 0.492359+0.875094i$ & Interior CP-violating shift $4.19 \times 10^{-4}$ \\
-Model~A & $V_{\mathrm{AdS}},\,V_{\mathrm{dS}}$ & $-2.4871 \times 10^7,\; +1.002 \times 10^{-6}$ & Uplifted dS at $\alpha = 0.005 < \alpha_{\mathrm{crit}} = 0.07505$ \\
-Model~A & $\lambda_{\min}(H),\,\lambda_{\max}(H)$ & $7045.0,\; 6.062 \times 10^7$ & Strictly positive-definite Hessian at $\tau_{\mathrm{dS}}$ \\
-Model~A & $V(\omega),\,V(i),\,V(0.5+3i)$ & $1076.8,\; 2.500 \times 10^7,\; 8.738 \times 10^{20}$ & Confining barriers around $\tau_{\mathrm{dS}}$ \\
-Model~A & $\max\Delta_{\mathrm{SL}(2,\mathbb{Z})} V / V_{\mathrm{up}}$ & $2.98 \times 10^{-14}$ ($P$ inv.\ $5.01 \times 10^{-16}$) & Machine-precision modular invariance \\
+Model~A & $\tau_{\mathrm{AdS}} \to \tau_{\mathrm{dS}}$ & $0.49207{+}0.87539i \to 0.49236{+}0.87509i$ & Interior shift $4.19 \times 10^{-4}$ \\
+Model~A & $V_{\mathrm{AdS}},\,V_{\mathrm{dS}}$ & $-2.4871 \times 10^7,\; +1.002 \times 10^{-6}$ & Uplifted dS ($\alpha = 0.005 < \alpha_{\mathrm{crit}}$) \\
+Model~A & $\lambda_{\min}(H),\,\lambda_{\max}(H)$ & $7045.0,\; 6.062 \times 10^7$ & Positive-definite Hessian at $\tau_{\mathrm{dS}}$ \\
+Model~A & $V(\omega),\,V(i),\,V(0.5{+}3i)$ & $1076.8,\; 2.500 \times 10^7,\; 8.738 \times 10^{20}$ & Confining barriers around $\tau_{\mathrm{dS}}$ \\
+Model~A & $\max\Delta_{\mathrm{SL}(2,\mathbb{Z})} V / V_{\mathrm{up}}$ & $2.98 \times 10^{-14}$ ($P$ inv.\ $5.01 \times 10^{-16}$) & Machine-precision invariance \\
 \midrule
-Model~B & $\sigma_{\mathrm{AdS}} \to \sigma_{\mathrm{dS}}$ & $113.589 \to 114.397$ & Warped KKLT minimum ($W_0 = -10^{-4}, a = 0.1$) \\
-Model~B & $\sigma_{\mathrm{bar}},\,\Delta V_{\mathrm{bar}}$ & $141.847,\; 1.124 \times 10^{-15}$ & Finite metastable barrier ($V_{\mathrm{dS}} = 10^{-18}$) \\
+Model~B & $\sigma_{\mathrm{AdS}} \to \sigma_{\mathrm{dS}}$ & $113.589 \to 114.397$ & Warped KKLT ($W_0 = -10^{-4}$) \\
+Model~B & $\sigma_{\mathrm{bar}},\,\Delta V_{\mathrm{bar}}$ & $141.847,\; 1.124 \times 10^{-15}$ & Finite barrier ($V_{\mathrm{dS}} = 10^{-18}$) \\
 Model~B & $C_{\mathrm{crit}} / C_{\mathrm{dS}}$ & $3.745$ (destabilized above $C_{\mathrm{crit}}$) & Kallosh--Linde runaway ceiling \\
 \bottomrule
 \end{tabular}

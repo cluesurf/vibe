@@ -37,10 +37,12 @@ exact-reversible `D_4` wave backpropagation):
 5. Exact arbitrary-horizon (`T`), arbitrary-dimension (`N`) discrete reverse-time adjoint gradient
    duality identity for symmetric wave Laplacians `L^T = L` with spatially varying wave speed `q(x)`.
 
-Does not prove: Bare `0`-link `U_0` ab initio derivation of long-range dispersion without the
-discrete-horosphere dipole-coupled EFT propagator, continuum `a -> 0+` interacting DFT convergence,
-absence of fixed-width `64`-bit integer overflow for unscaled wave amplitudes, or full 4D many-body
-atomic dynamics on unreduced `{3,4,3,4}` lattices.
+Does not prove: All-electron continuum quantum chemistry (nuclear cusp convergence or experimental
+ionization/atomization energies from coarse-grid soft-core or local-pseudopotential KS-LDA),
+bare `0`-link `U_0` ab initio derivation of long-range dispersion without the discrete-horosphere
+dipole-coupled EFT propagator, continuum `a -> 0+` interacting DFT convergence, absence of
+fixed-width `64`-bit integer overflow for unscaled wave amplitudes, or full 4D many-body atomic
+dynamics on unreduced `{3,4,3,4}` lattices.
 -/
 
 set_option autoImplicit false
@@ -93,24 +95,37 @@ def frobSq3 (Q : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
 
 /-- Canonical `t_{2g}` (`d_{xy}`) symmetric traceless `3 x 3` harmonic tensor. -/
 def matDxy : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![0, 1, 0; 1, 0, 0; 0, 0, 0]
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 1 => 1
+    | 1, 0 => 1
+    | _, _ => 0
 
 /-- Canonical `e_g` (`d_{x^2 - y^2}`) symmetric traceless `3 x 3` harmonic tensor. -/
 def matDx2y2 : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![1, 0, 0; 0, -1, 0; 0, 0, 0]
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => 1
+    | 1, 1 => -1
+    | _, _ => 0
 
 /-- Canonical `e_g` (`d_{3z^2 - r^2}`) symmetric traceless `3 x 3` harmonic tensor. -/
 def matD3z2 : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![-1, 0, 0; 0, -1, 0; 0, 0, 2]
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => -1
+    | 1, 1 => -1
+    | 2, 2 => 2
+    | _, _ => 0
 
-private theorem frdm_quadForm3_expand (v : Fin 3 → ℤ) (Q : Matrix (Fin 3) (Fin 3) ℝ) :
-    quadForm3 v Q =
-      (v 0 : ℝ) * Q 0 0 * (v 0 : ℝ) + (v 0 : ℝ) * Q 0 1 * (v 1 : ℝ) + (v 0 : ℝ) * Q 0 2 * (v 2 : ℝ) +
-      (v 1 : ℝ) * Q 1 0 * (v 0 : ℝ) + (v 1 : ℝ) * Q 1 1 * (v 1 : ℝ) + (v 1 : ℝ) * Q 1 2 * (v 2 : ℝ) +
-      (v 2 : ℝ) * Q 2 0 * (v 0 : ℝ) + (v 2 : ℝ) * Q 2 1 * (v 1 : ℝ) + (v 2 : ℝ) * Q 2 2 * (v 2 : ℝ) := by
-  unfold quadForm3
-  simp only [Fin.sum_univ_three]
-  ring
+/-- 3D integer Kronecker delta on `Fin 3`. -/
+def delta3Z (i j : Fin 3) : ℤ :=
+  if i = j then 1 else 0
+
+private theorem frdm_d4_moment4 (i j k l : Fin 3) :
+    (∑ r : Fin 24, d4Slice3D r i * d4Slice3D r j * d4Slice3D r k * d4Slice3D r l) =
+      4 * (delta3Z i j * delta3Z k l + delta3Z i k * delta3Z j l + delta3Z i l * delta3Z j k) := by
+  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;> decide
 
 private theorem frdm_frobSq3_expand (Q : Matrix (Fin 3) (Fin 3) ℝ) :
     frobSq3 Q =
@@ -121,20 +136,167 @@ private theorem frdm_frobSq3_expand (Q : Matrix (Fin 3) (Fin 3) ℝ) :
   simp only [Fin.sum_univ_three]
   ring
 
+private theorem frdm_quadSq_as_tensor {M : ℕ} (v : Fin M → Fin 3 → ℤ)
+    (Q : Matrix (Fin 3) (Fin 3) ℝ) :
+    (∑ r : Fin M, (quadForm3 (v r) Q) ^ 2) =
+      ∑ i : Fin 3, ∑ j : Fin 3, ∑ k : Fin 3, ∑ l : Fin 3,
+        ((∑ r : Fin M, v r i * v r j * v r k * v r l : ℤ) : ℝ) * (Q i j * Q k l) := by
+  have hexp : ∀ r : Fin M,
+      (quadForm3 (v r) Q) ^ 2 =
+        ∑ i : Fin 3, ∑ j : Fin 3, ∑ k : Fin 3, ∑ l : Fin 3,
+          ((v r i * v r j * v r k * v r l : ℤ) : ℝ) * (Q i j * Q k l) := by
+    intro r
+    unfold quadForm3
+    rw [sq]
+    simp only [Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+    push_cast
+    ring
+  simp_rw [hexp]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [← Finset.sum_mul]
+  congr 1
+  push_cast
+  rfl
+
 private theorem frdm_d4_quad_sum_general (Q : Matrix (Fin 3) (Fin 3) ℝ)
     (hSym : ∀ i j : Fin 3, Q i j = Q j i)
     (hTr : Q 0 0 + Q 1 1 + Q 2 2 = 0) :
     (∑ r : Fin 24, (quadForm3 (d4Slice3D r) Q) ^ 2) = 8 * frobSq3 Q := by
-  have h10 : Q 1 0 = Q 0 1 := hSym 1 0
-  have h20 : Q 2 0 = Q 0 2 := hSym 2 0
-  have h21 : Q 2 1 = Q 1 2 := hSym 2 1
-  have h22 : Q 2 2 = -(Q 0 0 + Q 1 1) := by linarith
-  simp_rw [frdm_quadForm3_expand]
-  rw [frdm_frobSq3_expand]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, d4Slice3D, Vibe.Base.D4.root24]
-  norm_num
-  rw [h10, h20, h21, h22]
+  rw [frdm_quadSq_as_tensor]
+  simp_rw [frdm_d4_moment4]
+  have hterm : ∀ i j k l : Fin 3,
+      ((4 * (delta3Z i j * delta3Z k l + delta3Z i k * delta3Z j l +
+          delta3Z i l * delta3Z j k) : ℤ) : ℝ) * (Q i j * Q k l) =
+      4 * (((delta3Z i j : ℝ) * (delta3Z k l : ℝ)) * (Q i j * Q k l) +
+           ((delta3Z i k : ℝ) * (delta3Z j l : ℝ)) * (Q i j * Q k l) +
+           ((delta3Z i l : ℝ) * (delta3Z j k : ℝ)) * (Q i j * Q k l)) := by
+    intro i j k l
+    push_cast
+    ring
+  simp_rw [hterm, ← Finset.mul_sum, Finset.sum_add_distrib]
+  have h1 : (∑ i : Fin 3, ∑ j : Fin 3, ∑ k : Fin 3, ∑ l : Fin 3,
+      ((delta3Z i j : ℝ) * (delta3Z k l : ℝ)) * (Q i j * Q k l)) = 0 := by
+    have htr : (∑ i : Fin 3, Q i i) = 0 := by
+      simp only [Fin.sum_univ_three]
+      exact hTr
+    have hsplit : ∀ i j k l : Fin 3,
+        ((delta3Z i j : ℝ) * (delta3Z k l : ℝ)) * (Q i j * Q k l) =
+          (if i = j then Q i j else 0) * (if k = l then Q k l else 0) := by
+      intro i j k l
+      unfold delta3Z
+      by_cases hij : i = j <;> by_cases hkl : k = l <;> simp [hij, hkl]
+    simp_rw [hsplit]
+    have hinner : ∀ i j : Fin 3,
+        (∑ k : Fin 3, ∑ l : Fin 3, (if i = j then Q i j else 0) * (if k = l then Q k l else 0)) = 0 := by
+      intro i j
+      simp_rw [← Finset.mul_sum]
+      have hk : (∑ k : Fin 3, ∑ l : Fin 3, if k = l then Q k l else 0) = 0 := by
+        simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+        exact htr
+      rw [hk, mul_zero]
+    simp_rw [hinner, Finset.sum_const_zero]
+  have h2 : (∑ i : Fin 3, ∑ j : Fin 3, ∑ k : Fin 3, ∑ l : Fin 3,
+      ((delta3Z i k : ℝ) * (delta3Z j l : ℝ)) * (Q i j * Q k l)) = frobSq3 Q := by
+    unfold frobSq3
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    have hsp : ∀ k l : Fin 3,
+        ((delta3Z i k : ℝ) * (delta3Z j l : ℝ)) * (Q i j * Q k l) =
+          if k = i then (if l = j then Q i j * Q k l else 0) else 0 := by
+      intro k l
+      unfold delta3Z
+      by_cases hki : k = i <;> by_cases hlj : l = j
+      · subst hki; subst hlj; simp
+      · subst hki
+        have hjl : j ≠ l := Ne.symm hlj
+        simp [hlj, hjl]
+      · subst hlj
+        have hik : i ≠ k := Ne.symm hki
+        simp [hki, hik]
+      · have hik : i ≠ k := Ne.symm hki
+        simp [hki, hik]
+    have hsum : (∑ k : Fin 3, ∑ l : Fin 3, ((delta3Z i k : ℝ) * (delta3Z j l : ℝ)) * (Q i j * Q k l)) =
+        ∑ k : Fin 3, ∑ l : Fin 3, if k = i then (if l = j then Q i j * Q k l else 0) else 0 :=
+      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => hsp k l
+    rw [hsum]
+    have hinner : ∀ k : Fin 3,
+        (∑ l : Fin 3, if k = i then (if l = j then Q i j * Q k l else 0) else 0) =
+          if k = i then Q i j * Q k j else 0 := by
+      intro k
+      by_cases hki : k = i
+      · simp [hki]
+      · simp [hki]
+    simp_rw [hinner]
+    simp
+  have h3 : (∑ i : Fin 3, ∑ j : Fin 3, ∑ k : Fin 3, ∑ l : Fin 3,
+      ((delta3Z i l : ℝ) * (delta3Z j k : ℝ)) * (Q i j * Q k l)) = frobSq3 Q := by
+    unfold frobSq3
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    have hsp : ∀ k l : Fin 3,
+        ((delta3Z i l : ℝ) * (delta3Z j k : ℝ)) * (Q i j * Q k l) =
+          if k = j then (if l = i then Q i j * Q k l else 0) else 0 := by
+      intro k l
+      unfold delta3Z
+      by_cases hkj : k = j <;> by_cases hli : l = i
+      · subst hkj; subst hli; simp
+      · subst hkj
+        have hil : i ≠ l := Ne.symm hli
+        simp [hli, hil]
+      · subst hli
+        have hjk : j ≠ k := Ne.symm hkj
+        simp [hkj, hjk]
+      · have hjk : j ≠ k := Ne.symm hkj
+        simp [hkj, hjk]
+    have hsum : (∑ k : Fin 3, ∑ l : Fin 3, ((delta3Z i l : ℝ) * (delta3Z j k : ℝ)) * (Q i j * Q k l)) =
+        ∑ k : Fin 3, ∑ l : Fin 3, if k = j then (if l = i then Q i j * Q k l else 0) else 0 :=
+      Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => hsp k l
+    rw [hsum]
+    have hinner : ∀ k : Fin 3,
+        (∑ l : Fin 3, if k = j then (if l = i then Q i j * Q k l else 0) else 0) =
+          if k = j then Q i j * Q k i else 0 := by
+      intro k
+      by_cases hkj : k = j
+      · simp [hkj]
+      · simp [hkj]
+    simp_rw [hinner]
+    simp [hSym j i]
+  rw [h1, h2, h3]
   ring
+
+private theorem frdm_quadZ_cast {M : ℕ} (v : Fin M → Fin 3 → ℤ)
+    (QZ : Matrix (Fin 3) (Fin 3) ℤ) :
+    (∑ r : Fin M, (quadForm3 (v r) (Matrix.of fun i j => (QZ i j : ℝ))) ^ 2) =
+      ((∑ r : Fin M, (∑ i : Fin 3, ∑ j : Fin 3, v r i * QZ i j * v r j) ^ 2 : ℤ) : ℝ) := by
+  push_cast
+  refine Finset.sum_congr rfl fun r _ => ?_
+  unfold quadForm3
+  simp only [Matrix.of_apply]
+
+private def matDxyZ : Matrix (Fin 3) (Fin 3) ℤ :=
+  Matrix.of fun i j => match i.val, j.val with | 0, 1 => 1 | 1, 0 => 1 | _, _ => 0
+
+private def matDx2y2Z : Matrix (Fin 3) (Fin 3) ℤ :=
+  Matrix.of fun i j => match i.val, j.val with | 0, 0 => 1 | 1, 1 => -1 | _, _ => 0
+
+private def matD3z2Z : Matrix (Fin 3) (Fin 3) ℤ :=
+  Matrix.of fun i j => match i.val, j.val with | 0, 0 => -1 | 1, 1 => -1 | 2, 2 => 2 | _, _ => 0
+
+private theorem frdm_matDxy_eq : matDxy = Matrix.of fun i j => (matDxyZ i j : ℝ) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [matDxy, matDxyZ]
+
+private theorem frdm_matDx2y2_eq : matDx2y2 = Matrix.of fun i j => (matDx2y2Z i j : ℝ) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [matDx2y2, matDx2y2Z]
+
+private theorem frdm_matD3z2_eq : matD3z2 = Matrix.of fun i j => (matD3z2Z i j : ℝ) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [matD3z2, matD3z2Z]
 
 /-- Headline Theorem 1 (`D_4 3d Harmonic e_g vs t_{2g} Fourth-Order Isotropy`):
     Scope: Proves universally that for every symmetric traceless `3 x 3` real matrix `Q`
@@ -159,6 +321,12 @@ theorem thm_frdm_d4_3d_harmonic_eg_t2g_fourth_order_isotropy_vs_z3 :
      (∑ r : Fin 6, (quadForm3 (z3Neighbor r) matD3z2) ^ 2) / frobSq3 matD3z2 = 2) ∧
     ((∑ r : Fin 12, (quadForm3 (fcc12Neighbor r) matDxy) ^ 2) / frobSq3 matDxy = 8 ∧
      (∑ r : Fin 12, (quadForm3 (fcc12Neighbor r) matDx2y2) ^ 2) / frobSq3 matDx2y2 = 4) := by
+  have hfDxy : frobSq3 matDxy = 2 := by
+    rw [frdm_frobSq3_expand]; norm_num [matDxy]
+  have hfDx2y2 : frobSq3 matDx2y2 = 2 := by
+    rw [frdm_frobSq3_expand]; norm_num [matDx2y2]
+  have hfD3z2 : frobSq3 matD3z2 = 6 := by
+    rw [frdm_frobSq3_expand]; norm_num [matD3z2]
   refine ⟨frdm_d4_quad_sum_general, ?_, ?_, ?_⟩
   · have hDxy : (∑ r : Fin 24, (quadForm3 (d4Slice3D r) matDxy) ^ 2) = 8 * frobSq3 matDxy := by
       apply frdm_d4_quad_sum_general
@@ -172,41 +340,25 @@ theorem thm_frdm_d4_3d_harmonic_eg_t2g_fourth_order_isotropy_vs_z3 :
       apply frdm_d4_quad_sum_general
       · intro i j; fin_cases i <;> fin_cases j <;> simp [matD3z2]
       · norm_num [matD3z2]
-    have hfDxy : frobSq3 matDxy = 2 := by
-      rw [frdm_frobSq3_expand]; norm_num [matDxy]
-    have hfDx2y2 : frobSq3 matDx2y2 = 2 := by
-      rw [frdm_frobSq3_expand]; norm_num [matDx2y2]
-    have hfD3z2 : frobSq3 matD3z2 = 6 := by
-      rw [frdm_frobSq3_expand]; norm_num [matD3z2]
     rw [hDxy, hDx2y2, hD3z2, hfDxy, hfDx2y2, hfD3z2]
     norm_num
   · refine ⟨?_, ?_, ?_⟩
-    · simp_rw [frdm_quadForm3_expand]
-      rw [frdm_frobSq3_expand]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, z3Neighbor, matDxy,
-        Matrix.cons_val']
-      norm_num
-    · simp_rw [frdm_quadForm3_expand]
-      rw [frdm_frobSq3_expand]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, z3Neighbor, matDx2y2,
-        Matrix.cons_val']
-      norm_num
-    · simp_rw [frdm_quadForm3_expand]
-      rw [frdm_frobSq3_expand]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, z3Neighbor, matD3z2,
-        Matrix.cons_val']
-      norm_num
+    · rw [hfDxy, frdm_matDxy_eq, frdm_quadZ_cast]
+      have hz : (∑ r : Fin 6, (∑ i : Fin 3, ∑ j : Fin 3, z3Neighbor r i * matDxyZ i j * z3Neighbor r j) ^ 2) = 0 := by decide
+      rw [hz]; norm_num
+    · rw [hfDx2y2, frdm_matDx2y2_eq, frdm_quadZ_cast]
+      have hz : (∑ r : Fin 6, (∑ i : Fin 3, ∑ j : Fin 3, z3Neighbor r i * matDx2y2Z i j * z3Neighbor r j) ^ 2) = 4 := by decide
+      rw [hz]; norm_num
+    · rw [hfD3z2, frdm_matD3z2_eq, frdm_quadZ_cast]
+      have hz : (∑ r : Fin 6, (∑ i : Fin 3, ∑ j : Fin 3, z3Neighbor r i * matD3z2Z i j * z3Neighbor r j) ^ 2) = 12 := by decide
+      rw [hz]; norm_num
   · constructor
-    · simp_rw [frdm_quadForm3_expand]
-      rw [frdm_frobSq3_expand]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, fcc12Neighbor, matDxy,
-        Matrix.cons_val']
-      norm_num
-    · simp_rw [frdm_quadForm3_expand]
-      rw [frdm_frobSq3_expand]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.isValue, fcc12Neighbor, matDx2y2,
-        Matrix.cons_val']
-      norm_num
+    · rw [hfDxy, frdm_matDxy_eq, frdm_quadZ_cast]
+      have hz : (∑ r : Fin 12, (∑ i : Fin 3, ∑ j : Fin 3, fcc12Neighbor r i * matDxyZ i j * fcc12Neighbor r j) ^ 2) = 16 := by decide
+      rw [hz]; norm_num
+    · rw [hfDx2y2, frdm_matDx2y2_eq, frdm_quadZ_cast]
+      have hz : (∑ r : Fin 12, (∑ i : Fin 3, ∑ j : Fin 3, fcc12Neighbor r i * matDx2y2Z i j * fcc12Neighbor r j) ^ 2) = 8 := by decide
+      rw [hz]; norm_num
 
 /-! ## Section 2: First-Row Pauli Shell Capacities, Aufbau Ordering, and Tetrahedral `CH_4` Geometry -/
 
@@ -257,7 +409,7 @@ theorem thm_frdm_first_row_pauli_aufbau_and_molecular_geometry :
     fin_cases a <;> unfold dot3 <;> simp [Fin.sum_univ_three, ch4TetVec] <;> norm_num
   · intro a b hab
     fin_cases a <;> fin_cases b
-    all_goals first | contradiction | (unfold dot3; simp [Fin.sum_univ_three, ch4TetVec]; try norm_num)
+    all_goals first | contradiction | (unfold dot3; simp [Fin.sum_univ_three, ch4TetVec])
   · intro R u v hR
     unfold dot3
     have hdot : (∑ i : Fin 3, (R.mulVec u) i * (R.mulVec v) i) =
@@ -584,6 +736,10 @@ private theorem frdm_adjoint_sweep_duality {N : ℕ} (L : Matrix (Fin N) (Fin N)
     `⟨buT, duT⟩ + ⟨bvT, dvT⟩ = ⟨bu0, du0⟩ + ⟨bv0, dv0⟩ + ⟨gradQ, dq⟩`,
     and in particular when `(du0, dv0) = (0, 0)` that `⟨gradQ, dq⟩` equals the exact directional
     derivative of the terminal objective with respect to `q`.
+    Remark (running receiver losses): By linearity of `tangentTraj` and `adjointSweep`, any
+    time-summed seismic receiver objective `∑_{t=1}^T L_t(u_t)` has exact gradient equal to the
+    sum of `adjointSweep` outputs with terminal injection `(∇L_t(u_t), 0)` at each horizon `t`,
+    which coincides with a single backward sweep accumulating `∇L_t(u_t)` into `bu` at tick `t`.
     Does not prove: Differentiability across discrete integer rounding boundaries or optimal
     convergence rate of gradient-based seismic full-waveform inversion. -/
 theorem thm_frdm_exact_discrete_adjoint_gradient_identity
