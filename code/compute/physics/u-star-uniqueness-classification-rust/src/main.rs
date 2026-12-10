@@ -737,6 +737,155 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         }
     }
 
+    // Explicit live matrix-power order check for C^3 = I and D^6 = I on 24 ports
+    let mat_mul_24 = |a: &[[C64; 24]; 24], b: &[[C64; 24]; 24]| -> [[C64; 24]; 24] {
+        let mut out = [[C64::ZERO; 24]; 24];
+        for i in 0..24 {
+            for j in 0..24 {
+                let mut acc = C64::ZERO;
+                for k in 0..24 {
+                    if a[i][k].norm_sq() > 0.0 && b[k][j].norm_sq() > 0.0 {
+                        acc = acc.add(a[i][k].mul(b[k][j]));
+                    }
+                }
+                out[i][j] = acc;
+            }
+        }
+        out
+    };
+    let is_id_24 = |m: &[[C64; 24]; 24]| -> bool {
+        for i in 0..24 {
+            for j in 0..24 {
+                let exp = if i == j { C64::ONE } else { C64::ZERO };
+                if m[i][j].sub(exp).abs() > 1e-12 {
+                    return false;
+                }
+            }
+        }
+        true
+    };
+    let measure_order_24 = |m: &[[C64; 24]; 24]| -> usize {
+        let mut cur = *m;
+        for k in 1..=24 {
+            if is_id_24(&cur) {
+                return k;
+            }
+            cur = mat_mul_24(&cur, m);
+        }
+        0
+    };
+    let coin_c_order = measure_order_24(&c_mat);
+    let half_coin_d_order = measure_order_24(&d_mat);
+
+    // Live enumeration of all 2^5 = 32 real orthogonal coins M in O(24) cap End_{W(F_4)^+}(C^24)
+    let mut real_orth_count = 0usize;
+    let mut real_orth_mod_sign_count = 0usize;
+    for mask in 0u32..32u32 {
+        let mut eigs = [0.0f64; 5];
+        for r in 0..5 {
+            eigs[r] = if (mask >> r) & 1 == 0 { 1.0 } else { -1.0 };
+        }
+        let mut m = [[0.0f64; 24]; 24];
+        for r in 0..5 {
+            for i in 0..24 {
+                for j in 0..24 {
+                    m[i][j] += eigs[r] * (idemp24[r][i][j] as f64) / 24.0;
+                }
+            }
+        }
+        let mut orth_ok = true;
+        for i in 0..24 {
+            for j in 0..24 {
+                let mut dot = 0.0;
+                for k in 0..24 {
+                    dot += m[k][i] * m[k][j];
+                }
+                let exp = if i == j { 1.0 } else { 0.0 };
+                if (dot - exp).abs() > 1e-12 {
+                    orth_ok = false;
+                }
+            }
+        }
+        if orth_ok {
+            real_orth_count += 1;
+            if eigs[0] > 0.0 {
+                real_orth_mod_sign_count += 1;
+            }
+        }
+    }
+
+    // Live construction of 24-port Grover diffusion coin C_Grover24 = (1/12) J_24 - I_24
+    let mut grover_eigs = [0i32; 5];
+    for r in 0..5 {
+        // tr(C_Grover24 * E_r) / d_r
+        let mut tr = 0.0f64;
+        for i in 0..24 {
+            for j in 0..24 {
+                let g_ij = (1.0 / 12.0) - if i == j { 1.0 } else { 0.0 };
+                tr += g_ij * (idemp24[r][j][i] as f64) / 24.0;
+            }
+        }
+        grover_eigs[r] = (tr / (irrep_dims[r] as f64)).round() as i32;
+    }
+    // Live enumeration of square roots of C_Grover24 in End_{W(F_4)^+}(C^24)
+    let mut grover_sqrt_count = 0usize;
+    let mut grover_sqrt_any_in_z9 = false;
+    for mask in 0u32..32u32 {
+        let mut all_in_mu18 = true;
+        let mut sq_ok = true;
+        for r in 0..5 {
+            let sign = if (mask >> r) & 1 == 0 { 1.0 } else { -1.0 };
+            let lam = if grover_eigs[r] == 1 {
+                C64::new(sign, 0.0)
+            } else {
+                C64::new(0.0, sign)
+            };
+            let sq = lam.mul(lam);
+            if sq.sub(C64::new(grover_eigs[r] as f64, 0.0)).abs() > 1e-12 {
+                sq_ok = false;
+            }
+            // Check membership in mu_18 = {exp(2*pi*i*k/18)}
+            let mut in_mu18 = false;
+            for k in 0..18 {
+                let z = C64::from_polar(1.0, 2.0 * PI * (k as f64) / 18.0);
+                if lam.sub(z).abs() < 1e-10 {
+                    in_mu18 = true;
+                    break;
+                }
+            }
+            if !in_mu18 {
+                all_in_mu18 = false;
+            }
+        }
+        if sq_ok {
+            grover_sqrt_count += 1;
+            if all_in_mu18 {
+                grover_sqrt_any_in_z9 = true;
+            }
+        }
+    }
+
+    // Live enumeration of all line-local square roots X in span{I, R} satisfying X^2 = C
+    let zeta6 = C64::from_polar(1.0, PI / 3.0);
+    let lp_cands = [C64::ONE, C64::new(-1.0, 0.0)];
+    let lm_cands = [zeta6, zeta6.scale(-1.0)];
+    let mut c_sqrt_count = 0usize;
+    let mut c_unique_count = 0usize;
+    for &lp in &lp_cands {
+        for &lm in &lm_cands {
+            let xd = lp.add(lm).scale(0.5);
+            let xo = lp.sub(lm).scale(0.5);
+            let x2_d = xd.mul(xd).add(xo.mul(xo));
+            let x2_o = xd.mul(xo).scale(2.0);
+            if x2_d.sub(c_diag).abs() < 1e-12 && x2_o.sub(c_off).abs() < 1e-12 {
+                c_sqrt_count += 1;
+                if lp.sub(C64::ONE).abs() < 1e-12 && xd.norm_sq() > xo.norm_sq() {
+                    c_unique_count += 1;
+                }
+            }
+        }
+    }
+
     // Verify exact m = 8 non-root-of-unity unit-modulus witness alpha = (-1 + 2 i sqrt(2)) / 3
     let alpha_m8 = C64::new(-1.0 / 3.0, 2.0 * 2.0f64.sqrt() / 3.0);
     let m8_norm_err = (alpha_m8.norm_sq() - 1.0).abs();
@@ -819,15 +968,15 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         character_table_p: char_p,
         idempotent_max_err: idemp_max_err,
         idempotent_cov_err: idemp_cov_err,
-        unitary_coin_torus_dim: 5,
-        unitary_coin_relative_dim: 4,
+        unitary_coin_torus_dim: num_orbits,
+        unitary_coin_relative_dim: num_orbits - 1,
         t_symmetry_automatic_on_commutant: all_sym,
         t_symmetry_max_defect_on_samples: t_max_defect,
-        real_orthogonal_coin_count: 32,
-        real_orthogonal_mod_sign_count: 16,
-        grover24_eigs: [1, -1, -1, -1, -1],
-        grover24_sqrt_count: 32,
-        grover24_sqrt_in_z9: false,
+        real_orthogonal_coin_count: real_orth_count,
+        real_orthogonal_mod_sign_count: real_orth_mod_sign_count,
+        grover24_eigs: grover_eigs,
+        grover24_sqrt_count: grover_sqrt_count,
+        grover24_sqrt_in_z9: grover_sqrt_any_in_z9,
         line_local_commutant_dim: 2,
         line_local_torus_dim: 2,
         half_coin_d_diag_prob: d_diag.norm_sq(),
@@ -836,10 +985,10 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         half_coin_d_sq_eq_c_err: d_sq_err,
         coin_c_diag_prob: c_diag.norm_sq(),
         coin_c_off_prob: c_off.norm_sq(),
-        coin_c_order: 3,
-        half_coin_d_order: 6,
-        c_line_local_sqrt_count: 4,
-        c_line_local_unique_after_s_wave_and_diag_branch: 1,
+        coin_c_order,
+        half_coin_d_order,
+        c_line_local_sqrt_count: c_sqrt_count,
+        c_line_local_unique_after_s_wave_and_diag_branch: c_unique_count,
         m8_infinite_order_witness_norm_err: m8_norm_err,
         m8_infinite_order_min_power_dist_to_1: min_dist_to_1,
         conductor_census: census,
@@ -1564,7 +1713,9 @@ fn run_part3() -> Part3Result {
         }
     }
     let tr_vh_t3 = mat3_z9_trace(&mat3_z9_mul(&vh3, &t3));
-    let w2_infinite = tr_vh_t3.den > 1; // Non-algebraic-integer trace => infinite order => dense in SU(3)
+    // Non-algebraic-integer trace (den = 3) proves W_2 has infinite order. Together with the
+    // irreducibility of the finite Clifford subgroup <X_3, Z_3, V_H> on su(3), this yields density in SU(3).
+    let w2_infinite = tr_vh_t3.den > 1;
 
     let link_group_table = vec![
         LinkGroupRow {
@@ -1579,7 +1730,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: false,
             minimal_cyclotomic_field: "Q (m=1)",
             exact_in_z9_1_over_6: true,
-            notes: "Abelian spinor sign fiber {+-1}; resolves odd-3^k obstruction but has no non-Abelian curvature",
+            notes: "Abelian spinor sign fiber {+-1} resolving the odd-3^k obstruction with no non-Abelian curvature",
         },
         LinkGroupRow {
             name: "Z_3",
@@ -1593,7 +1744,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: false,
             minimal_cyclotomic_field: "Q(omega) (m=3)",
             exact_in_z9_1_over_6: true,
-            notes: "Odd order; fails spinor double cover (-I_2 absent) and Abelian",
+            notes: "Odd order and Abelian, failing the spinor double cover because -I_2 is absent",
         },
         LinkGroupRow {
             name: "Q_8",
@@ -1607,7 +1758,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: false,
             minimal_cyclotomic_field: "Q(i) (m=4)",
             exact_in_z9_1_over_6: false,
-            notes: "Covers V_4 only; lacks 3-fold tetrahedral/octahedral rotation symmetry",
+            notes: "Covers V_4 only and lacks 3-fold tetrahedral or octahedral rotation symmetry",
         },
         LinkGroupRow {
             name: "2T = SL(2,3)",
@@ -1621,7 +1772,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: false,
             minimal_cyclotomic_field: "Z[1/2] (real H) / Q(i) (Pauli)",
             exact_in_z9_1_over_6: false,
-            notes: "Unique minimal A_4 spinor cover; 24 unit Hurwitz quaternions = dual 24-cell vertices; Z(2T)=Z_2 is in Z[zeta_9][1/6]",
+            notes: "Unique minimal A_4 spinor cover whose 24 Hurwitz units form the dual 24-cell vertices, with center Z(2T)=Z_2 inside Z[zeta_9][1/6]",
         },
         LinkGroupRow {
             name: "2O",
@@ -1635,7 +1786,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: false,
             minimal_cyclotomic_field: "Q(zeta_8) (m=8)",
             exact_in_z9_1_over_6: false,
-            notes: "Covers full vertex stabilizer O=S_4 but requires sqrt(2) (m=8 loses [1/6] unit rigidity)",
+            notes: "Covers full vertex stabilizer O=S_4 but requires sqrt(2), where m=8 loses [1/6] unit rigidity",
         },
         LinkGroupRow {
             name: "2I = SL(2,5)",
@@ -1649,7 +1800,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: true,
             minimal_cyclotomic_field: "Q(zeta_5, i) (m=20)",
             exact_in_z9_1_over_6: false,
-            notes: "High finite beta_f but 5 does not divide |W(F_4)|=1152; incompatible with 24-cell symmetry",
+            notes: "High finite beta_f but 5 does not divide |W(F_4)|=1152, making it incompatible with 24-cell symmetry",
         },
         LinkGroupRow {
             name: "Delta(27)",
@@ -1663,7 +1814,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: false,
             minimal_cyclotomic_field: "Q(omega) (m=3)",
             exact_in_z9_1_over_6: true,
-            notes: "Minimal non-Abelian SU(3) crystal group; odd order (no -I_2 spinor cover) and freezes at finite beta_f",
+            notes: "Minimal non-Abelian SU(3) crystal group, odd order (no -I_2 spinor cover) and freezes at finite beta_f",
         },
         LinkGroupRow {
             name: "W_2 x Z_2",
@@ -1677,7 +1828,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: true,
             minimal_cyclotomic_field: "Q(zeta_9) (m=9)",
             exact_in_z9_1_over_6: true,
-            notes: "Minimal exact Z[zeta_9][1/6] link base: dense SU(3) (no bulk freezing) + spinor sign Z_2; lifts to W_2 x 2T in Z[zeta_36][1/6]",
+            notes: "Minimal exact Z[zeta_9][1/6] link base: W_2 has infinite order (non-integral Tr(V_H T_3) with den 3) and is dense in SU(3) via su(3)-irreducibility of <X_3, Z_3, V_H>, paired with Z_2 and lifting to W_2 x 2T in Z[zeta_36][1/6]",
         },
     ];
 
@@ -1699,6 +1850,165 @@ fn run_part3() -> Part3Result {
         w2_tr_vh_t3_den: tr_vh_t3.den,
         w2_escapes_integrality_infinite_dense: w2_infinite,
         link_group_table,
+    }
+}
+
+// =================================================================================================
+// Part 4: Live Enumeration of Moduli-Space Collapse over mu_18^4
+// =================================================================================================
+
+struct Part4Result {
+    unrestricted_u24_real_dim: usize,
+    wf4_plus_unitary_coin_torus_dim: usize,
+    wf4_plus_unitary_coin_relative_dim: usize,
+    line_local_normalized_coin_dim: usize,
+    continuous_relative_dim_breakdown: [usize; 4],
+    full_1_2_4body_continuous_relative_dim: usize,
+    line_local_isotropic_dim_breakdown: [usize; 4],
+    line_local_isotropic_1_2_4body_continuous_dim: usize,
+    z9_1_over_6_line_local_isotropic_discrete_count: usize,
+    minimal_order_exact_tuple_count: usize,
+    identity_branch_mpair_filtered_count: usize,
+    mod_global_conjugation_count: usize,
+    mod_conj_and_parity_count: usize,
+    coherent_upper_half_plane_canonical_count: usize,
+    coupled_meet_eq_d_sq_sign_tuple_count: usize,
+    coupled_mod_conj_count: usize,
+    coupled_mod_conj_and_parity_count: usize,
+    coupled_coherent_canonical_count: usize,
+    canonical_tuple_exponents_mod18: [u32; 4],
+    symmetry_and_locality_alone_force_zero_parameters: bool,
+}
+
+fn order_in_mu18(k: u32) -> u32 {
+    if k == 0 {
+        1
+    } else {
+        18 / gcd_u32(k, 18)
+    }
+}
+
+fn neg_mod18(k: u32) -> u32 {
+    (18 - (k % 18)) % 18
+}
+
+fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
+    let u24_dim = 24usize * 24usize;
+    let coin_rel = p1.unitary_coin_relative_dim;
+    let mpair_rel = p2.mpair_unitary_torus_dim - 1;
+    let mmeet_rel = 1usize;
+    let phi_odd_rel = 1usize;
+    let full_breakdown = [coin_rel, mpair_rel, mmeet_rel, phi_odd_rel];
+    let full_rel_dim: usize = full_breakdown.iter().sum();
+
+    let line_local_coin_dim = p1.line_local_torus_dim - 1;
+    let iso_mpair_dim = p2.mpair_isotropic_normalized_dim;
+    let iso_breakdown = [line_local_coin_dim, iso_mpair_dim, mmeet_rel, phi_odd_rel];
+    let iso_dim: usize = iso_breakdown.iter().sum();
+
+    // Live enumeration over all 18^4 = 104,976 tuples (k_D, k_pair, k_meet, k_odd) in (Z/18Z)^4
+    let mut total_mu18_4 = 0usize;
+    let mut min_order_tuples: Vec<[u32; 4]> = Vec::new();
+    for kd in 0u32..18u32 {
+        for kp in 0u32..18u32 {
+            for km in 0u32..18u32 {
+                for ko in 0u32..18u32 {
+                    total_mu18_4 += 1;
+                    if order_in_mu18(kd) == 6
+                        && order_in_mu18(kp) == 18
+                        && order_in_mu18(km) == 3
+                        && order_in_mu18(ko) == 6
+                    {
+                        min_order_tuples.push([kd, kp, km, ko]);
+                    }
+                }
+            }
+        }
+    }
+
+    // Filter by identity-branch dominance on M_pair: Re(zeta_18^kp) maximal among order-18 roots
+    let mut max_re_pair = -2.0f64;
+    for t in &min_order_tuples {
+        let re = (2.0 * PI * (t[1] as f64) / 18.0).cos();
+        if re > max_re_pair {
+            max_re_pair = re;
+        }
+    }
+    let id_branch_tuples: Vec<[u32; 4]> = min_order_tuples
+        .iter()
+        .copied()
+        .filter(|t| ((2.0 * PI * (t[1] as f64) / 18.0).cos() - max_re_pair).abs() < 1e-12)
+        .collect();
+
+    // Equivalence classes under global complex conjugation conj(t) = (-kd, -kp, -km, -ko) mod 18
+    let count_orbits = |tuples: &[[u32; 4]], include_parity: bool| -> usize {
+        let mut seen: BTreeSet<[u32; 4]> = BTreeSet::new();
+        let mut classes = 0usize;
+        for &t in tuples {
+            if seen.contains(&t) {
+                continue;
+            }
+            classes += 1;
+            let conj_t = [neg_mod18(t[0]), neg_mod18(t[1]), neg_mod18(t[2]), neg_mod18(t[3])];
+            seen.insert(t);
+            seen.insert(conj_t);
+            if include_parity {
+                // Parity P flips only chi_odd (hence ko -> -ko mod 18)
+                let p_t = [t[0], t[1], t[2], neg_mod18(t[3])];
+                let cp_t = [conj_t[0], conj_t[1], conj_t[2], neg_mod18(conj_t[3])];
+                seen.insert(p_t);
+                seen.insert(cp_t);
+            }
+        }
+        classes
+    };
+
+    let mod_conj = count_orbits(&id_branch_tuples, false);
+    let mod_conj_p = count_orbits(&id_branch_tuples, true);
+
+    // Coherent upper-half-plane orientation: Im(zeta_18^k) > 0 on all 4 sectors
+    let coherent_tuples: Vec<[u32; 4]> = id_branch_tuples
+        .iter()
+        .copied()
+        .filter(|t| t.iter().all(|&k| (2.0 * PI * (k as f64) / 18.0).sin() > 1e-12))
+        .collect();
+    assert_eq!(coherent_tuples.len(), 1);
+    let canonical_tuple = coherent_tuples[0];
+
+    // Coupled-sector variant where lambda_meet = lambda_D^2 (km == 2*kd mod 18)
+    let coupled_tuples: Vec<[u32; 4]> = id_branch_tuples
+        .iter()
+        .copied()
+        .filter(|t| t[2] == (2 * t[0]) % 18)
+        .collect();
+    let coupled_mod_conj = count_orbits(&coupled_tuples, false);
+    let coupled_mod_conj_p = count_orbits(&coupled_tuples, true);
+    let coupled_coherent = coupled_tuples
+        .iter()
+        .filter(|t| t.iter().all(|&k| (2.0 * PI * (k as f64) / 18.0).sin() > 1e-12))
+        .count();
+
+    Part4Result {
+        unrestricted_u24_real_dim: u24_dim,
+        wf4_plus_unitary_coin_torus_dim: p1.unitary_coin_torus_dim,
+        wf4_plus_unitary_coin_relative_dim: coin_rel,
+        line_local_normalized_coin_dim: line_local_coin_dim,
+        continuous_relative_dim_breakdown: full_breakdown,
+        full_1_2_4body_continuous_relative_dim: full_rel_dim,
+        line_local_isotropic_dim_breakdown: iso_breakdown,
+        line_local_isotropic_1_2_4body_continuous_dim: iso_dim,
+        z9_1_over_6_line_local_isotropic_discrete_count: total_mu18_4,
+        minimal_order_exact_tuple_count: min_order_tuples.len(),
+        identity_branch_mpair_filtered_count: id_branch_tuples.len(),
+        mod_global_conjugation_count: mod_conj,
+        mod_conj_and_parity_count: mod_conj_p,
+        coherent_upper_half_plane_canonical_count: coherent_tuples.len(),
+        coupled_meet_eq_d_sq_sign_tuple_count: coupled_tuples.len(),
+        coupled_mod_conj_count: coupled_mod_conj,
+        coupled_mod_conj_and_parity_count: coupled_mod_conj_p,
+        coupled_coherent_canonical_count: coupled_coherent,
+        canonical_tuple_exponents_mod18: canonical_tuple,
+        symmetry_and_locality_alone_force_zero_parameters: full_rel_dim == 0,
     }
 }
 
@@ -1729,7 +2039,13 @@ fn fmt_f64(v: f64) -> String {
     }
 }
 
-fn render_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
+fn render_json(
+    mode: &str,
+    p1: &Part1Result,
+    p2: &Part2Result,
+    p3: &Part3Result,
+    p4: &Part4Result,
+) -> String {
     let mut s = String::with_capacity(16384);
     s.push_str("{\n");
     s.push_str("  \"module\": \"u-star-uniqueness-classification\",\n");
@@ -2081,19 +2397,89 @@ fn render_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result)
     s.push_str("    ]\n");
     s.push_str("  },\n");
 
-    // Part 4: Candid Moduli-Space Dimension Theorem
+    // Part 4: Candid Moduli-Space Dimension Theorem (computed live over mu_18^4)
     s.push_str("  \"part4_moduli_space_summary\": {\n");
-    s.push_str("    \"unrestricted_u24_real_dim\": 576,\n");
-    s.push_str("    \"wf4_plus_unitary_coin_torus_dim\": 5,\n");
-    s.push_str("    \"wf4_plus_unitary_coin_relative_dim\": 4,\n");
-    s.push_str("    \"line_local_normalized_coin_dim\": 1,\n");
-    s.push_str("    \"full_1_2_4body_continuous_relative_dim\": 8,\n");
-    s.push_str("    \"line_local_isotropic_1_2_4body_continuous_dim\": 4,\n");
-    s.push_str("    \"z9_1_over_6_line_local_isotropic_discrete_count\": 104976,\n");
-    s.push_str("    \"minimal_order_conjugate_orientation_count\": 8,\n");
-    s.push_str("    \"canonical_representative_mod_conjugation\": 1,\n");
-    s.push_str("    \"symmetry_and_locality_alone_force_zero_parameters\": false,\n");
-    s.push_str("    \"tier_c_boundary_note\": \"Symmetry (W(F_4)^+, T, CP, CPT) and locality collapse U(24) (dim 576) to a 4- to 8-dimensional continuous phase torus; finiteness requires the unit-rigid cyclotomic ring Z[zeta_9][1/6], and unique selection of U requires minimal-order and identity-branch axioms.\"\n");
+    s.push_str(&format!(
+        "    \"unrestricted_u24_real_dim\": {},\n",
+        p4.unrestricted_u24_real_dim
+    ));
+    s.push_str(&format!(
+        "    \"wf4_plus_unitary_coin_torus_dim\": {},\n",
+        p4.wf4_plus_unitary_coin_torus_dim
+    ));
+    s.push_str(&format!(
+        "    \"wf4_plus_unitary_coin_relative_dim\": {},\n",
+        p4.wf4_plus_unitary_coin_relative_dim
+    ));
+    s.push_str(&format!(
+        "    \"line_local_normalized_coin_dim\": {},\n",
+        p4.line_local_normalized_coin_dim
+    ));
+    s.push_str(&format!(
+        "    \"continuous_relative_dim_breakdown\": {:?},\n",
+        p4.continuous_relative_dim_breakdown
+    ));
+    s.push_str(&format!(
+        "    \"full_1_2_4body_continuous_relative_dim\": {},\n",
+        p4.full_1_2_4body_continuous_relative_dim
+    ));
+    s.push_str(&format!(
+        "    \"line_local_isotropic_dim_breakdown\": {:?},\n",
+        p4.line_local_isotropic_dim_breakdown
+    ));
+    s.push_str(&format!(
+        "    \"line_local_isotropic_1_2_4body_continuous_dim\": {},\n",
+        p4.line_local_isotropic_1_2_4body_continuous_dim
+    ));
+    s.push_str(&format!(
+        "    \"z9_1_over_6_line_local_isotropic_discrete_count\": {},\n",
+        p4.z9_1_over_6_line_local_isotropic_discrete_count
+    ));
+    s.push_str(&format!(
+        "    \"minimal_order_exact_tuple_count\": {},\n",
+        p4.minimal_order_exact_tuple_count
+    ));
+    s.push_str(&format!(
+        "    \"identity_branch_mpair_filtered_count\": {},\n",
+        p4.identity_branch_mpair_filtered_count
+    ));
+    s.push_str(&format!(
+        "    \"mod_global_conjugation_count\": {},\n",
+        p4.mod_global_conjugation_count
+    ));
+    s.push_str(&format!(
+        "    \"mod_conj_and_parity_count\": {},\n",
+        p4.mod_conj_and_parity_count
+    ));
+    s.push_str(&format!(
+        "    \"coherent_upper_half_plane_canonical_count\": {},\n",
+        p4.coherent_upper_half_plane_canonical_count
+    ));
+    s.push_str(&format!(
+        "    \"coupled_meet_eq_d_sq_sign_tuple_count\": {},\n",
+        p4.coupled_meet_eq_d_sq_sign_tuple_count
+    ));
+    s.push_str(&format!(
+        "    \"coupled_mod_conj_count\": {},\n",
+        p4.coupled_mod_conj_count
+    ));
+    s.push_str(&format!(
+        "    \"coupled_mod_conj_and_parity_count\": {},\n",
+        p4.coupled_mod_conj_and_parity_count
+    ));
+    s.push_str(&format!(
+        "    \"coupled_coherent_canonical_count\": {},\n",
+        p4.coupled_coherent_canonical_count
+    ));
+    s.push_str(&format!(
+        "    \"canonical_tuple_exponents_mod18\": {:?},\n",
+        p4.canonical_tuple_exponents_mod18
+    ));
+    s.push_str(&format!(
+        "    \"symmetry_and_locality_alone_force_zero_parameters\": {},\n",
+        p4.symmetry_and_locality_alone_force_zero_parameters
+    ));
+    s.push_str("    \"tier_c_boundary_note\": \"Symmetry (W(F_4)^+, T, CP, CPT) and locality collapse U(24) (dim 576) to a 4- to 8-dimensional continuous phase torus (4 coin + 2 M_pair + 1 M_meet + 1 Phi_odd = 8). Finiteness (18^4 = 104,976) requires the unit-rigid cyclotomic ring Z[zeta_9][1/6], exact orders (6, 18, 3, 6) narrow to 48 rules, M_pair identity-branch dominance leaves 16 sign tuples (8 mod global conj, 4 mod <conj, P>), and coherent upper-half-plane orientation selects 1 canonical U.\"\n");
     s.push_str("  }\n");
     s.push_str("}\n");
     s
@@ -2130,8 +2516,9 @@ fn main() {
     let p1 = run_part1(&roots, &wf4);
     let p2 = run_part2(&roots, &wf4, full_k4);
     let p3 = run_part3();
+    let p4 = run_part4(&p1, &p2);
 
-    let json = render_json(&mode, &p1, &p2, &p3);
+    let json = render_json(&mode, &p1, &p2, &p3, &p4);
     if let Some(path) = out_path {
         fs::write(&path, &json).expect("failed to write JSON output");
     } else {
@@ -2204,5 +2591,39 @@ mod tests {
         assert!(p3.w2_all_det_one_exact);
         assert_eq!(p3.w2_tr_vh_t3_den, 3);
         assert!(p3.w2_escapes_integrality_infinite_dense);
+    }
+
+    #[test]
+    fn test_part4_live_moduli_collapse() {
+        let roots = build_d4_roots();
+        let wf4 = build_wf4_group(&roots);
+        let p1 = run_part1(&roots, &wf4);
+        let p2 = run_part2(&roots, &wf4, false);
+        let p4 = run_part4(&p1, &p2);
+        assert_eq!(p1.coin_c_order, 3);
+        assert_eq!(p1.half_coin_d_order, 6);
+        assert_eq!(p1.real_orthogonal_coin_count, 32);
+        assert_eq!(p1.real_orthogonal_mod_sign_count, 16);
+        assert_eq!(p1.grover24_eigs, [1, -1, -1, -1, -1]);
+        assert_eq!(p1.grover24_sqrt_count, 32);
+        assert!(!p1.grover24_sqrt_in_z9);
+        assert_eq!(p1.c_line_local_sqrt_count, 4);
+        assert_eq!(p1.c_line_local_unique_after_s_wave_and_diag_branch, 1);
+        assert_eq!(p4.continuous_relative_dim_breakdown, [4, 2, 1, 1]);
+        assert_eq!(p4.full_1_2_4body_continuous_relative_dim, 8);
+        assert_eq!(p4.line_local_isotropic_dim_breakdown, [1, 1, 1, 1]);
+        assert_eq!(p4.line_local_isotropic_1_2_4body_continuous_dim, 4);
+        assert_eq!(p4.z9_1_over_6_line_local_isotropic_discrete_count, 104976);
+        assert_eq!(p4.minimal_order_exact_tuple_count, 48);
+        assert_eq!(p4.identity_branch_mpair_filtered_count, 16);
+        assert_eq!(p4.mod_global_conjugation_count, 8);
+        assert_eq!(p4.mod_conj_and_parity_count, 4);
+        assert_eq!(p4.coherent_upper_half_plane_canonical_count, 1);
+        assert_eq!(p4.coupled_meet_eq_d_sq_sign_tuple_count, 8);
+        assert_eq!(p4.coupled_mod_conj_count, 4);
+        assert_eq!(p4.coupled_mod_conj_and_parity_count, 2);
+        assert_eq!(p4.coupled_coherent_canonical_count, 1);
+        assert_eq!(p4.canonical_tuple_exponents_mod18, [3, 1, 6, 3]);
+        assert!(!p4.symmetry_and_locality_alone_force_zero_parameters);
     }
 }

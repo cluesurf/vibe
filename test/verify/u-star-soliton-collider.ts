@@ -2,7 +2,7 @@
  * Standalone Fail-Closed Verifier: Ab Initio 4D U_* Topological Soliton Collider
  *
  * strictStandalone: true
- * Strictly deterministic (zero Math.random, zero external deps beyond Node built-ins), strict TS,
+ * Strictly deterministic (zero PRNG, zero external deps beyond Node built-ins), strict TS,
  * fast (< 10 s, < 350 MB RSS), supports full mode and --allow-smoke.
  *
  * Gates:
@@ -484,61 +484,98 @@ async function main(): Promise<void> {
   }
 
   // ==========================================================================
-  // Gate USSC-4: Lean 4.35.0 Static Hygiene & Dossier Sync
+  // Gate USSC-4: Lean 4.35.0 Static Hygiene & Live-JSON Dossier Sync
   // ==========================================================================
-  section('USSC-4: Lean 4.35.0 Hygiene (5/5) & Dossier Sync')
+  section('USSC-4: Lean 4.35.0 Hygiene (5/5) & Live-JSON Dossier Sync')
   const leanSrc = readFileSync(LEAN_PATH, 'utf8')
   const leanLines = leanSrc.split('\n')
   assert((leanLines[0] ?? '').trim() === 'module', 'Lean line 1 is `module`')
   const closeIdx = leanLines.findIndex((l) => l.trim() === '-/')
   assert(closeIdx > 0 && closeIdx + 1 < 58, `Lean header closes before line 58 (line ${closeIdx + 1})`)
   assert(leanSrc.includes('Scope:') && leanSrc.includes('Does not prove:'), 'Lean header has Scope: and Does not prove:')
+  assert(leanSrc.includes('set_option autoImplicit false'), 'Lean enforces set_option autoImplicit false')
+  assert(!leanSrc.includes('\u2014'), 'Lean has zero em-dashes')
   assert(!/\bsorry\b/.test(leanSrc), 'Lean has zero sorry')
   assert(!/\baxiom\b/.test(leanSrc), 'Lean has zero axiom')
   assert(!/\bnative_decide\b/.test(leanSrc), 'Lean has zero native_decide')
   assert(!/\bopen\s+Classical\b|\bclassical\b/.test(leanSrc), 'Lean has zero classical tactic/open')
-  const thmMatches = leanSrc.match(/^theorem thm_ussc_/gm) ?? []
-  assert(thmMatches.length === 5, `Lean defines exactly 5 public thm_ussc_* theorems (got ${thmMatches.length})`)
-
-  const dossierSrc = readFileSync(DOSSIER_PATH, 'utf8')
-  assert(!dossierSrc.includes('\u2014'), 'Dossier has zero em-dashes')
-  assert(!dossierSrc.includes(';'), 'Dossier has zero semicolons')
-  const privateTokens = ['/' + 'Users/', '.work' + 'tree/', 'note/' + 'project/']
-  assert(
-    privateTokens.every((tok) => !dossierSrc.includes(tok)),
-    'Dossier has zero private/local paths',
-  )
-  for (const needle of [
-    '243',
-    '22.0454',
-    '3.0713',
-    '0.999652',
-    '1.3451',
-    '0.5730',
-    '0.009366',
-    '6.6174',
-    '720.92x',
-    'g_conf_min = 0.30',
-    '6.6594e-15',
-    '0.8933',
-    '0.2067',
-    '0.9905',
-    '0.00493',
-    '0.9569',
-    '0.7120',
-    '3.350x',
-    '5.159x',
-    '3.141592653589780',
-    '1.3323e-14',
-    '2.1538e-14',
-    'A_4 = 2T/{+-1}',
+  const thmNames = [
     'thm_ussc_gauss_law_commutation_and_soliton_charge_conservation',
     'thm_ussc_two_body_unitary_smatrix_optical_theorem',
     'thm_ussc_relativistic_dispersion_group_velocity_bound',
     'thm_ussc_2t_spinor_vs_boson_exchange_phase_dichotomy',
     'thm_ussc_tier_c_bare_u0_dispersion_and_4d_continuum_boundary',
-  ]) {
-    assert(dossierSrc.includes(needle), `Dossier matches results-full.json token: ${needle}`)
+  ] as const
+  const thmMatches = leanSrc.match(/^theorem thm_ussc_/gm) ?? []
+  assert(thmMatches.length === 5, `Lean defines exactly 5 public thm_ussc_* theorems (got ${thmMatches.length})`)
+  for (const thmName of thmNames) {
+    assert(leanSrc.includes(`theorem ${thmName}`), `Lean defines public theorem ${thmName}`)
+  }
+  assert(
+    leanSrc.includes(`Fintype.card Meson3State = ${rp1.explicit_dim}`),
+    `Lean binds Fintype.card Meson3State = ${rp1.explicit_dim} to live JSON explicit_dim`,
+  )
+  assert(
+    rp1.g_conf_scan[0]!.g_conf === 0 && leanSrc.includes('fluxStringEnergy r 0 = 0'),
+    'Lean binds fluxStringEnergy r 0 = 0 to live JSON g_conf_scan[0]',
+  )
+
+  const dossierSrc = readFileSync(DOSSIER_PATH, 'utf8')
+  assert(!dossierSrc.includes('\u2014'), 'Dossier has zero em-dashes')
+  assert(!dossierSrc.includes(';'), 'Dossier has zero semicolons')
+  const privateTokens = ['/' + 'Users/', '.work' + 'tree/', 'note/' + 'project/', 'mac-' + 'mini-1', 'MacBook-' + 'Pro-2']
+  const auditFiles: readonly [string, string][] = [
+    ['note/u-star-soliton-collider.md', dossierSrc],
+    ['code/proof/Vibe/UStarSolitonCollider.lean', leanSrc],
+    [
+      'code/compute/physics/u-star-soliton-collider-rust/src/main.rs',
+      readFileSync(resolve(REPO_ROOT, 'code/compute/physics/u-star-soliton-collider-rust/src/main.rs'), 'utf8'),
+    ],
+    [
+      'code/compute/physics/u-star-soliton-collider.ts',
+      readFileSync(resolve(REPO_ROOT, 'code/compute/physics/u-star-soliton-collider.ts'), 'utf8'),
+    ],
+    [
+      ALLOW_SMOKE ? 'results-smoke.json' : 'results-full.json',
+      readFileSync(RUST_JSON_PATH, 'utf8'),
+    ],
+  ]
+  for (const [label, src] of auditFiles) {
+    assert(
+      privateTokens.every((tok) => !src.includes(tok)),
+      `${label} has zero private/local paths or hostnames`,
+    )
+  }
+
+  for (const needle of [...thmNames, 'A_4 = 2T/{+-1}']) {
+    assert(dossierSrc.includes(needle), `Dossier references ${needle}`)
+  }
+  if (!ALLOW_SMOKE) {
+    const liveNeedles: readonly [string, string][] = [
+      ['explicit_dim', `${rp1.explicit_dim}`],
+      ['dispersion_r2', rp1.dispersion_r2.toFixed(6)],
+      ['m_eff', rp1.m_eff.toFixed(4)],
+      ['c_eff', rp1.c_eff.toFixed(4)],
+      ['max_vg_bloch_vs_live_err', rp1.max_vg_bloch_vs_live_err.toFixed(6)],
+      ['tau_coll_beats', rp1.tau_coll_beats.toFixed(4)],
+      ['isotropy_gain_ratio', `${rp1.isotropy_rows[0]!.isotropy_gain_ratio.toFixed(2)}x`],
+      ['g_conf_min_threshold', `g_conf_min = ${rp1.g_conf_min_threshold.toFixed(2)}`],
+      ['max_s_unitarity_err', rp2.max_s_unitarity_err.toExponential(4)],
+      ['bound_molecule_energy_mol', rp2.bound_molecule_opposite.energy_mol.toFixed(4)],
+      ['bound_molecule_binding_energy', rp2.bound_molecule_opposite.binding_energy.toFixed(4)],
+      ['live_free_b2_trans', rp2.live_free_b2.post_trans_prob.toFixed(4)],
+      ['live_free_b2_refl', rp2.live_free_b2.post_refl_prob.toFixed(5)],
+      ['live_opposite_b0_trans', rp2.live_opposite_b0.post_trans_prob.toFixed(4)],
+      ['live_same_b0_refl', rp2.live_same_b0.post_refl_prob.toFixed(4)],
+      ['live_trans_ratio', `${rp2.live_trans_ratio_opp_vs_same.toFixed(3)}x`],
+      ['molecule_trapping_ratio', `${rp2.molecule_trapping_ratio_opp_vs_same.toFixed(3)}x`],
+      ['spinor_2t_phase', rp3.spinor_2t_braid.exchange_phase_rad.toFixed(15)],
+      ['spinor_2t_phase_err', rp3.spinor_2t_braid.phase_err_from_target.toExponential(4)],
+      ['boson_a4_phase_err', rp3.boson_adjoint_a4_braid.phase_err_from_target.toExponential(4)],
+    ]
+    for (const [field, needle] of liveNeedles) {
+      assert(dossierSrc.includes(needle), `Dossier matches live results-full.json ${field}: ${needle}`)
+    }
   }
 
   // ==========================================================================
