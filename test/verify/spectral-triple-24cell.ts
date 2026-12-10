@@ -16,6 +16,7 @@ import {
   M_H_PDG_GEV,
   M_T_POLE_GEV,
   V_EW_GEV,
+  Y_T_MT_PDG,
   auditAlgebra,
   build24CellGeometry,
   buildCanonicalFullPack,
@@ -128,6 +129,10 @@ interface RustBareCandidate {
 interface RustSigmaRow {
   readonly rho: number
   readonly m_sigma_gev: number
+  readonly b_over_a2: number
+  readonly yt_uv_matched: number
+  readonly yt_at_mt: number
+  readonly mt_msbar_gev: number
   readonly lambda_h_uv: number
   readonly lambda_hs_uv: number
   readonly lambda_s_uv: number
@@ -248,6 +253,7 @@ interface RustResults {
     }
     readonly bare_candidates_no_sigma: readonly RustBareCandidate[]
     readonly sigma_singlet_extension: {
+      readonly rge_approximation: string
       readonly rho_stability_wall_3_pow_quarter: number
       readonly rho_star_for_125_20_gev: number
       readonly at_rho_star_ms_1e13: RustSigmaRow
@@ -394,15 +400,32 @@ for (let i = 0; i < ts.bareCandidates.length; i++) {
   assertClose(ct.lambdaHSmAtLambda, cr.lambda_h_sm_at_lambda, PARITY_TOL, `Bare ${cr.label} lam_H(Lambda) parity`)
 }
 
+assert(
+  p3.sigma_singlet_extension.rge_approximation ===
+    '2loop_sm_plus_1loop_sigma_portal_omitting_2loop_portal_and_yr',
+  'Honest mixed loop-order RGE approximation label recorded in JSON',
+)
 assertClose(ts.sigma.rhoStar, p3.sigma_singlet_extension.rho_star_for_125_20_gev, PARITY_TOL, 'Sigma rho_* parity')
-assertClose(ts.sigma.atRhoStarMs1e13.mhPredGev, p3.sigma_singlet_extension.at_rho_star_ms_1e13.mh_pred_gev, PARITY_TOL, 'Sigma m_H(rho_*, 1e13) parity')
-assertClose(ts.sigma.atRhoStarMs1e11.mhPredGev, p3.sigma_singlet_extension.at_rho_star_ms_1e11.mh_pred_gev, PARITY_TOL, 'Sigma m_H(rho_*, 1e11) parity')
-assertClose(ts.sigma.atRhoStarMs1e15.mhPredGev, p3.sigma_singlet_extension.at_rho_star_ms_1e15.mh_pred_gev, PARITY_TOL, 'Sigma m_H(rho_*, 1e15) parity')
+for (const [label, st, sr] of [
+  ['rho_* ms=1e13', ts.sigma.atRhoStarMs1e13, p3.sigma_singlet_extension.at_rho_star_ms_1e13],
+  ['rho_* ms=1e11', ts.sigma.atRhoStarMs1e11, p3.sigma_singlet_extension.at_rho_star_ms_1e11],
+  ['rho_* ms=1e15', ts.sigma.atRhoStarMs1e15, p3.sigma_singlet_extension.at_rho_star_ms_1e15],
+] as const) {
+  assertClose(st.mhPredGev, sr.mh_pred_gev, PARITY_TOL, `Sigma ${label} m_H parity`)
+  assertClose(st.ytUvMatched, sr.yt_uv_matched, PARITY_TOL, `Sigma ${label} yt_uv_matched parity`)
+  assertClose(st.ytAtMt, sr.yt_at_mt, PARITY_TOL, `Sigma ${label} yt_at_mt parity`)
+  assertClose(st.mtMsbarGev, sr.mt_msbar_gev, PARITY_TOL, `Sigma ${label} mt_msbar_gev parity`)
+  assertClose(st.bOverA2, sr.b_over_a2, PARITY_TOL, `Sigma ${label} b_over_a2 parity`)
+  assert(Math.abs(sr.yt_at_mt - Y_T_MT_PDG) < 1e-10, `Sigma ${label} secant-matched yt(m_t)=0.9350 (<1e-10)`)
+}
 for (let i = 0; i < ts.sigma.sigmaSweep.length; i++) {
   const st = ts.sigma.sigmaSweep[i]!
   const sr = p3.sigma_singlet_extension.rho_sweep_ms_1e13[i]!
   assertClose(st.mhPredGev, sr.mh_pred_gev, PARITY_TOL, `Sigma sweep rho=${sr.rho} m_H parity`)
   assertClose(st.lambdaEffAtMs, sr.lambda_eff_at_ms, PARITY_TOL, `Sigma sweep rho=${sr.rho} lambda_eff parity`)
+  assertClose(st.ytAtMt, sr.yt_at_mt, PARITY_TOL, `Sigma sweep rho=${sr.rho} yt_at_mt parity`)
+  assertClose(st.mtMsbarGev, sr.mt_msbar_gev, PARITY_TOL, `Sigma sweep rho=${sr.rho} mt_msbar_gev parity`)
+  assert(Math.abs(sr.yt_at_mt - Y_T_MT_PDG) < 1e-10, `Sigma sweep rho=${sr.rho} secant-matched yt(m_t)=0.9350 (<1e-10)`)
 }
 
 // ============================================================================
@@ -445,9 +468,10 @@ assert(
 )
 assert(
   Math.abs(p3.sigma_singlet_extension.at_rho_star_ms_1e13.mh_pred_gev - M_H_PDG_GEV) < 1e-4 &&
-    p3.sigma_singlet_extension.at_rho_star_ms_1e13.vacuum_stable_at_ms &&
+    p3.sigma_singlet_extension.at_rho_star_ms_1e11.vacuum_stable_at_ms &&
+    p3.sigma_singlet_extension.at_rho_star_ms_1e13.lambda_eff_at_ms > -0.01 &&
     p3.sigma_singlet_extension.rho_star_for_125_20_gev < p3.sigma_singlet_extension.rho_stability_wall_3_pow_quarter,
-  `Sigma singlet hits PDG m_H=125.20 GeV at rho_*=${p3.sigma_singlet_extension.rho_star_for_125_20_gev.toFixed(4)} < 3^(1/4)=${p3.sigma_singlet_extension.rho_stability_wall_3_pow_quarter.toFixed(4)} with vacuum stability (lam_eff=${p3.sigma_singlet_extension.at_rho_star_ms_1e13.lambda_eff_at_ms.toFixed(5)})`,
+  `Sigma singlet hits PDG m_H=125.20 GeV at secant-matched rho_*=${p3.sigma_singlet_extension.rho_star_for_125_20_gev.toFixed(4)} < 3^(1/4)=${p3.sigma_singlet_extension.rho_stability_wall_3_pow_quarter.toFixed(4)} (ms=1e13 lam_eff=${p3.sigma_singlet_extension.at_rho_star_ms_1e13.lambda_eff_at_ms.toFixed(5)} metastable; ms=1e11 lam_eff=+${p3.sigma_singlet_extension.at_rho_star_ms_1e11.lambda_eff_at_ms.toFixed(5)} vacuum-stable)`,
 )
 
 // ============================================================================

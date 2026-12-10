@@ -9,7 +9,8 @@
 //      roots bijectively onto the 24 minimal D_4* vectors (8 axial + 16 spinor).
 //   2. Complete periodic L = 4 D_4 16-cell cellular complex (V=128, E=1536, F=4096, T=3072,
 //      C_4=384, chi=0), exact Z_2 coboundary nilpotency d^1 o d^0 = 0 and d^2 o d^1 = 0 (mod 2),
-//      16 reflection-orbit classes of size L^4 = 256, 2 unit 4-cubes per triangle, and exact
+//      32 pure x_mu in Z reflection orbits of size 128 and 4 reflection+D_4-translation orbits of
+//      size 1024 (verified via direct generator-action BFS), 2 unit 4-cubes per triangle, and exact
 //      non-coboundary Tomboulis twist 2-cocycle eta = omega_0 cup omega_1 (|supp(eta)| = 64,
 //      d^2 eta = 0 mod 2, <eta, Sigma_{a,b}> = 1 mod 2).
 //   3. Bit-exact SplitMix64 SU(2) -> SO(3) x Z_2 plaquette-sign covariance, monopole invariance,
@@ -67,8 +68,9 @@ export const D4_VS_Z4_EXACT_CONSTANTS = {
   z4UnitCubesPerPlaq: 4,
   d4PureReflectionOrbits: 32,
   z4PureReflectionOrbits: 24,
-  d4ReflectionTranslationClasses: 16,
-  z4HalfIntReflectionClasses: 6,
+  d4ReflectionTranslationOrbits: 4,
+  z4ReflectionTranslationOrbits: 6,
+  d4Hexagonal2PlaneClasses: 16,
   treeLevelBetaRatioD4OverZ4: 0.5,
   minimalCageActionRatioD4OverZ4: 2 / 3,
   minimalCageEmbeddingCubeDensityRatioD4OverZ4: 1.5,
@@ -366,7 +368,7 @@ export interface D4Triangle {
   readonly dir3: number
   readonly edges: readonly [number, number, number]
   readonly pureReflectionOrbit: number
-  readonly reflectionTranslationClass: number
+  readonly reflectionTranslationOrbit: number
   readonly unitCubeCount: number
 }
 
@@ -390,6 +392,8 @@ export interface D4ComplexTs {
   readonly tetrahedra: readonly D4Tetrahedron[]
   readonly triTets: readonly (readonly [number, number, number])[]
   readonly linkTris: readonly (readonly number[])[]
+  readonly bfsPureReflectionOrbits: readonly [number, number]
+  readonly bfsReflectionTranslationOrbits: readonly [number, number]
   readonly twistEta: Uint8Array
   readonly twistSupport: readonly number[]
   readonly sigmaCycleTris: readonly number[]
@@ -558,7 +562,7 @@ export function buildD4Complex(l: number): D4ComplexTs {
     const missingCorner = xorBits[0]! * 2 + xorBits[1]!
     const constParity = remEuclid(spanMins[constAxis]!, 2)
     const pureReflectionOrbit = constAxis * 8 + constParity * 4 + missingCorner
-    const reflectionTranslationClass = constAxis * 4 + missingCorner
+    const reflectionTranslationOrbit = constAxis
 
     triangles.push({
       verts: [v0, v1, v2],
@@ -567,10 +571,66 @@ export function buildD4Complex(l: number): D4ComplexTs {
       dir3,
       edges: [e01, e12, e02],
       pureReflectionOrbit,
-      reflectionTranslationClass,
+      reflectionTranslationOrbit,
       unitCubeCount,
     })
   }
+
+  // Direct generator-action BFS for BOTH pure x_mu in Z reflection orbits (32 x 128)
+  // and reflection + D4-translation orbits (4 x 1024).
+  const runOrbitBfs = (includeTranslations: boolean): readonly [number, number] => {
+    const nT = triangles.length
+    const visited = new Uint8Array(nT)
+    const queue: number[] = []
+    const sizes: number[] = []
+    for (let start = 0; start < nT; start++) {
+      if (visited[start] === 1) continue
+      visited[start] = 1
+      queue.length = 0
+      queue.push(start)
+      let head = 0
+      while (head < queue.length) {
+        const cur = queue[head++]!
+        const vs = triangles[cur]!.verts
+        for (let mu = 0; mu < 4; mu++) {
+          for (const h of [0, 1]) {
+            const mapped: [number, number, number] = [0, 0, 0]
+            for (let k = 0; k < 3; k++) {
+              const c = coords[vs[k]!]!
+              const nc: [number, number, number, number] = [c[0], c[1], c[2], c[3]]
+              nc[mu] = remEuclid(2 * h - c[mu]!, l)
+              mapped[k] = siteIdx(nc[0], nc[1], nc[2], nc[3])
+            }
+            const nb = findTri(mapped[0], mapped[1], mapped[2])
+            if (visited[nb] === 0) {
+              visited[nb] = 1
+              queue.push(nb)
+            }
+          }
+        }
+        if (includeTranslations) {
+          for (let d = 0; d < 12; d++) {
+            const nb = findTri(
+              shift[vs[0] * 24 + d]!,
+              shift[vs[1] * 24 + d]!,
+              shift[vs[2] * 24 + d]!,
+            )
+            if (visited[nb] === 0) {
+              visited[nb] = 1
+              queue.push(nb)
+            }
+          }
+        }
+      }
+      sizes.push(queue.length)
+    }
+    const firstSize = sizes[0] ?? 0
+    const allUniform = sizes.every((sz) => sz === firstSize)
+    return [allUniform ? sizes.length : 0, firstSize] as const
+  }
+
+  const bfsPureReflectionOrbits = runOrbitBfs(false)
+  const bfsReflectionTranslationOrbits = runOrbitBfs(true)
 
   // Enumerate all regular tetrahedra (24 * vol)
   const tetSet = new Map<string, [number, number, number, number]>()
@@ -655,6 +715,8 @@ export function buildD4Complex(l: number): D4ComplexTs {
     tetrahedra,
     triTets,
     linkTris: linkTrisMut,
+    bfsPureReflectionOrbits,
+    bfsReflectionTranslationOrbits,
     twistEta,
     twistSupport,
     sigmaCycleTris,
@@ -675,8 +737,8 @@ export interface CohomologyAuditResult {
   readonly etaIsNonCoboundary: boolean
   readonly pureReflectionOrbitsCount: number
   readonly pureReflectionOrbitSize: number
-  readonly reflectionTranslationClassesCount: number
-  readonly reflectionTranslationClassSize: number
+  readonly reflectionTranslationOrbitsCount: number
+  readonly reflectionTranslationOrbitSize: number
   readonly allTrianglesInTwoUnitCubes: boolean
 }
 
@@ -764,18 +826,24 @@ export function auditCohomology(
   }
 
   const pureOrbitCounts = new Int32Array(32)
-  const transClassCounts = new Int32Array(16)
+  const rtOrbitCounts = new Int32Array(4)
   let allTwo = true
   for (const tri of cx.triangles) {
     pureOrbitCounts[tri.pureReflectionOrbit] = pureOrbitCounts[tri.pureReflectionOrbit]! + 1
-    transClassCounts[tri.reflectionTranslationClass] =
-      transClassCounts[tri.reflectionTranslationClass]! + 1
+    rtOrbitCounts[tri.reflectionTranslationOrbit] =
+      rtOrbitCounts[tri.reflectionTranslationOrbit]! + 1
     if (tri.unitCubeCount !== 2) allTwo = false
   }
   const l4 = cx.l * cx.l * cx.l * cx.l
   const halfL4 = l4 / 2
-  const pureOrbitsExact = pureOrbitCounts.every((c) => c === halfL4)
-  const transClassesExact = transClassCounts.every((c) => c === l4)
+  const pureOrbitsExact =
+    pureOrbitCounts.every((c) => c === halfL4) &&
+    cx.bfsPureReflectionOrbits[0] === 32 &&
+    cx.bfsPureReflectionOrbits[1] === halfL4
+  const rtOrbitsExact =
+    rtOrbitCounts.every((c) => c === 4 * l4) &&
+    cx.bfsReflectionTranslationOrbits[0] === 4 &&
+    cx.bfsReflectionTranslationOrbits[1] === 4 * l4
 
   return {
     eulerCharacteristic: cx.vol - cx.nLinks + cx.nTris - cx.nTets + cx.n16Cells,
@@ -789,10 +857,10 @@ export function auditCohomology(
     sigmaBoundaryViolations,
     etaSigmaPairingMod2: pairing,
     etaIsNonCoboundary: sigmaBoundaryViolations === 0 && pairing === 1 && d2TwistEtaViolations === 0,
-    pureReflectionOrbitsCount: pureOrbitsExact ? 32 : 0,
-    pureReflectionOrbitSize: halfL4,
-    reflectionTranslationClassesCount: transClassesExact ? 16 : 0,
-    reflectionTranslationClassSize: l4,
+    pureReflectionOrbitsCount: pureOrbitsExact ? cx.bfsPureReflectionOrbits[0] : 0,
+    pureReflectionOrbitSize: cx.bfsPureReflectionOrbits[1],
+    reflectionTranslationOrbitsCount: rtOrbitsExact ? cx.bfsReflectionTranslationOrbits[0] : 0,
+    reflectionTranslationOrbitSize: cx.bfsReflectionTranslationOrbits[1],
     allTrianglesInTwoUnitCubes: allTwo,
   }
 }

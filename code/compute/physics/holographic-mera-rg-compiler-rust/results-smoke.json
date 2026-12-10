@@ -1,7 +1,7 @@
 {
   "schema": "vibe.holographic-mera-rg-compiler.v1",
   "mode": "smoke",
-  "wall_seconds": 0.448980,
+  "wall_seconds": 0.475554,
   "part1_isometric_mera_and_causal_cone": {
     "d4_root_count": 24,
     "cell24_edge_count": 96,
@@ -793,7 +793,7 @@
     ],
     "z3_1d_peak_g": 7.000000000000000e-1,
     "z3_1d_peak_s_ee": 9.462270215758289e-1,
-    "z3_1d_chi4_spike_ratio": 2.480016462571569e2,
+    "z3_1d_chi4_spike_ratio": 3.137938614881367e1,
     "z3_2d_peak_g": 1.500000000000000e0,
     "z3_2d_peak_s_ee": 1.050955130066406e0,
     "z3_2d_over_1d_entropy_ratio": 1.110679684792942e0,
@@ -802,16 +802,16 @@
       {
         "geometry": "1d_ring",
         "n_qutrits": 6,
-        "g_coupling": 1.000000000000000e-1,
-        "ground_energy": -1.204033180055772e1,
-        "ground_res": 2.731803226342503e-14,
-        "entanglement_entropy_s_ee": 6.419902996920103e-6,
-        "schmidt_rank_eff": 1.000000756928686e0,
-        "eps_trunc_chi2": 4.729828589255896e-4,
-        "eps_trunc_chi4": 1.876889560153885e-4,
-        "eps_trunc_chi8": 2.080479490722968e-7,
-        "eps_trunc_chi16": 1.671184018587015e-9,
-        "top4_weights": [9.999996215358472e-1, 1.547513679029914e-7, 1.527508070974133e-7, 3.573483352986442e-8]
+        "g_coupling": 2.500000000000000e-1,
+        "ground_energy": -1.215056656230644e1,
+        "ground_res": 1.972257310852991e-14,
+        "entanglement_entropy_s_ee": 2.430090956917542e-4,
+        "schmidt_rank_eff": 1.000036828917066e0,
+        "eps_trunc_chi2": 3.320629494489380e-3,
+        "eps_trunc_chi4": 1.483367770655489e-3,
+        "eps_trunc_chi8": 1.177867220115928e-5,
+        "eps_trunc_chi16": 1.470487468842931e-6,
+        "top4_weights": [9.999815859938065e-1, 7.387425953911334e-6, 7.285896337427215e-6, 1.540303959226145e-6]
       },
       {
         "geometry": "1d_ring",
@@ -874,16 +874,16 @@
       {
         "geometry": "2d_ladder",
         "n_qutrits": 6,
-        "g_coupling": 1.000000000000000e-1,
-        "ground_energy": -1.803347832725054e1,
-        "ground_res": 7.292079678066631e-14,
-        "entanglement_entropy_s_ee": 8.998648145218985e-7,
-        "schmidt_rank_eff": 1.000000094423483e0,
-        "eps_trunc_chi2": 1.452325164667584e-4,
-        "eps_trunc_chi4": 6.362715738230470e-5,
-        "eps_trunc_chi8": 1.983241288377545e-7,
-        "eps_trunc_chi16": 1.352711868052974e-8,
-        "top4_weights": [9.999999527882613e-1, 2.611925499004099e-8, 1.247727169235613e-8, 4.566796990358534e-9]
+        "g_coupling": 2.500000000000000e-1,
+        "ground_energy": -1.810569403109342e1,
+        "ground_res": 3.266740358223930e-14,
+        "entanglement_entropy_s_ee": 3.156674594362641e-5,
+        "schmidt_rank_eff": 1.000004131073075e0,
+        "eps_trunc_chi2": 9.556268617511060e-4,
+        "eps_trunc_chi4": 4.201475680265347e-4,
+        "eps_trunc_chi8": 5.034791379473362e-5,
+        "eps_trunc_chi16": 5.846606396449163e-7,
+        "top4_weights": [9.999979344690235e-1, 1.152308277587220e-6, 5.484228031737019e-7, 1.882759168079540e-7]
       },
       {
         "geometry": "2d_ladder",

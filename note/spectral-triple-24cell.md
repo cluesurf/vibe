@@ -2,7 +2,7 @@
 
 ## Scope and Executive Verdict
 
-This note audits the canonical Connes-Chamseddine finite spectral triple `(A_F, H_F, D_F)` induced by the 24-cell's binary tetrahedral (`2T = SL(2, 3)`), `D_4` triality, and `Spin(10) / Z_6` geometry, confronting zero-free-parameter spectral-action predictions directly against PDG 2026 electroweak, strong-coupling, Higgs-mass, and fermion-mass data via full 2-loop Standard Model and coupled `sigma`-singlet RGEs.
+This note audits the canonical Connes-Chamseddine finite spectral triple `(A_F, H_F, D_F)` induced by the 24-cell's binary tetrahedral (`2T = SL(2, 3)`), `D_4` triality, and `Spin(10) / Z_6` geometry, confronting zero-free-parameter spectral-action predictions directly against PDG 2026 electroweak, strong-coupling, Higgs-mass, and fermion-mass data via 2-loop Standard Model RGEs and coupled 2-loop SM + 1-loop `(y_nu, lambda_{H sigma}, lambda_sigma)` portal RGEs.
 
 The audit separates exact structural locks from candid zero-fit falsifications:
 
@@ -15,11 +15,11 @@ The audit separates exact structural locks from candid zero-fit falsifications:
 | Projected `D_24_proj` | Dropping `b_2, b_3` color-flipping `Q_4` edges | `SM: 0.0` (`0` viol.) | `0` | **EXACT LOCK** |
 | Gauge unification lock | `Tr(T_{3L}^2) / Tr(Q^2)` & `Tr(Y^2) / Tr(T_{3L}^2)` | `3/8 = 0.375`, `5/3`, anomalies `< 1e-16` | `3/8`, `5/3`, `0` | **EXACT LOCK** |
 | 2-loop non-SUSY gauge triangle | `mu_12`, `mu_13`, `mu_23` from PDG `M_Z` | `1.09e13`, `1.72e14`, `2.89e16 GeV` (`3.42` dec.) | Single meeting point | **MISSES (`3.42` DECADES)** |
-| Pati-Salam threshold | Minimal `A_PS` `(1,2,2) + (10,1,3)` 1-loop closure | `M_PS = 5.63e11 GeV`, `M_GUT = 1.13e16 GeV` | Unifies `alpha_GUT^-1 = 45.68` | **CLOSES WITH `M_PS`** |
+| Pati-Salam threshold | Complex `(1,2,2) + (10,1,3)` 1-loop closure estimate | `M_PS = 5.63e11 GeV`, `M_GUT = 1.13e16 GeV` | Unifies `alpha_GUT^-1 = 45.68` | **CLOSES WITH `M_PS`** |
 | Bare 24-cell mass ratios | `2T` quotient (`2:1:1`) & `Z[zeta_9]` twist (`5.41:4.41:1`) | Max/min `2.00` and `5.41` | `m_tau/m_e = 3477.2` | **FALSIFIED (`> 640x` SHORT)** |
 | Bare Higgs (no `sigma`) | `Y_nu = Y_u` (`b/a^2 = 1/4`), `Lambda = 10^15..10^17 GeV` | `157.74` (IR `y_t`), `168.22` (`10^15`), `179.80 GeV` (`10^17`) | `125.20 +/- 0.11 GeV` | **RULED OUT (`+32..+55 GeV`)** |
-| `sigma`-singlet (`rho = 1.0`) | Zero-fit `Y_nu = Y_u` + Majorana `sigma` (`m_sigma = 10^13`) | `m_H = 142.55 GeV` (`lam_eff = +0.0818`) | `125.20 +/- 0.11 GeV` | **STILL `+17.3 GeV` HIGH** |
-| `sigma`-singlet (`rho_* = 1.2414`) | Coupled 2-loop RGE (`rho_* < 3^{1/4} = 1.3161`) | `m_H = 125.20 GeV` (`lam_eff = +0.00437 > 0`) | `125.20 +/- 0.11 GeV` | **VIABLE (1-PARAM `rho_*`)** |
+| `sigma`-singlet (`rho = 1.0`) | Zero-fit `Y_nu = Y_u` + 1-loop `sigma` portal (`m_sigma = 10^13`) | `m_H = 143.57 GeV` (`lam_eff = +0.0821`) | `125.20 +/- 0.11 GeV` | **STILL `+18.4 GeV` HIGH** |
+| `sigma`-singlet (`rho_* = 1.2708`) | 2-loop SM + 1-loop portal (`y_t(m_t) = 0.9350` secant-matched) | `m_H = 125.20 GeV` (`m_s = 10^13`, `lam_eff = -0.00346`; `m_s = 10^11`: `125.49 GeV`, `+0.00304 > 0`) | `125.20 +/- 0.11 GeV` | **VIABLE (1-PARAM `rho_*`)** |
 
 ---
 
@@ -95,25 +95,28 @@ Running the full 2-loop SM RGEs upward from PDG 2026 (`M_Z = 91.1876 GeV`, `alph
 - `g_1 = g_3 = 0.55781` at `mu_13 = 1.7165e14 GeV` (with `g_2 = 0.53703`)
 - `g_2 = g_3 = 0.52193` at `mu_23 = 2.8862e16 GeV` (with `g_1 = 0.58261`)
 
-The pure big-desert SM couplings miss single-point unification by **`3.423` decades**: running downward from exact unification `g_1 = g_2 = g_3` at `mu_12` yields `alpha_s(M_Z) = 0.0742` (off by `-37%`), while running down from `mu_23` yields `sin^2(theta_W(M_Z)) = 0.2067` (off by `-0.0245`, `> 800 sigma`). By contrast, restoring the 24-cell's own intermediate Pati-Salam algebra `A_PS` with minimal scalar content `(1,2,2) + (10,1,3)` (`b_{4C} = -23/3`, `b_{2L} = -3`, `b_{2R} = +11/3`) closes the triangle at `M_PS = 5.63e11 GeV` and `M_GUT = 1.13e16 GeV` (`alpha_GUT^-1 = 45.68`).
+The pure big-desert SM couplings miss single-point unification by **`3.423` decades**: running downward from exact unification `g_1 = g_2 = g_3` at `mu_12` yields `alpha_s(M_Z) = 0.0742` (off by `-37%`), while running down from `mu_23` yields `sin^2(theta_W(M_Z)) = 0.2067` (off by `-0.0245`, `> 800 sigma`). By contrast, a 1-loop threshold closure estimate restoring the 24-cell's own intermediate Pati-Salam algebra `A_PS` with minimal **complex** scalar multiplets `(1,2,2) + (10,1,3)` (`b_{4C} = -23/3`, `b_{2L} = -3`, `b_{2R} = +11/3`) closes the gauge triangle at `M_PS = 5.63e11 GeV` and `M_GUT = 1.13e16 GeV` (`alpha_GUT^-1 = 45.68`).
 
 ### 2. Bare 24-Cell Mass-Ratio Falsification
 
-Quotienting the 24-cell adjacency by the normal subgroup `Q_8 < 2T` yields the `3 x 3` generation matrix `M_2T = 4(J_3 - I_3)` with singular values `(8, 4, 4)` (ratio `2 : 1 : 1`). Twisting off-diagonal triality hops by the canonical `Z[zeta_9]` phase `theta = 2 pi / 9` yields singular values `(1.8794, 1.5321, 0.3473)` (ratio `5.41 : 4.41 : 1`). Both fall short of PDG `m_tau / m_e = 3477.2` by `1739x` and `643x`, respectively. Under the CCM Yukawa sum rule (`b / a^2 = 1/16`), the bare `2T` degenerate operator also predicts `m_t = 141.1 GeV` and `m_H = 112.1 GeV` (both ruled out). Any linear unweighted 24-cell adjacency Yukawa ansatz is sharply falsified.
+Quotienting the 24-cell adjacency by the normal subgroup `Q_8 < 2T` yields the `3 x 3` generation matrix `M_2T = 4(J_3 - I_3)` with singular values `(8, 4, 4)` (ratio `2 : 1 : 1`). Twisting off-diagonal triality hops by the canonical `Z[zeta_9]` phase `theta = 2 pi / 9` yields singular values `(1.8794, 1.5321, 0.3473)` (ratio `5.41 : 4.41 : 1`). Both fall short of PDG `m_tau / m_e = 3477.2` by `1739x` and `643x`, respectively. Under the CCM Yukawa sum rule (`b / a^2 = 1/16`), evolving only the dominant singular value `y_t^{max} = g_2 / sqrt(3)` in the 5-coupling SM RGE yields `$m_t^{\overline{\mathrm{MS}}}(m_t) = 141.10$` GeV and `m_H = 112.08 GeV` (both ruled out). Any linear unweighted 24-cell adjacency Yukawa ansatz is sharply falsified.
 
 ### 3. Bare Higgs Mass Exclusion Without `sigma` vs `sigma`-Singlet Stabilization
 
-| Candidate | `Lambda` (GeV) | `b / a^2` | `lambda_H(Lambda)` | `m_t` (GeV) | `m_H` (GeV) | Verdict vs `125.20 GeV` |
+Every `m_H` value below uses tree-level electroweak matching `m_H = sqrt(2 lambda_H(m_t)) v` at `mu = m_t` (`v = 246.22 GeV`), which sits `~1-2 GeV` below full 2-loop electroweak threshold matching. For the `sigma`-singlet rows, the coupled evolution uses **2-loop SM + 1-loop `(y_nu, lambda_{H sigma}, lambda_sigma)` portal RGEs** (the Chamseddine-Connes 2012 / Elias-Miro et al. 2012 approximation, explicitly omitting 2-loop portal terms and the 1-loop Majorana Yukawa `y_R` loop above `m_sigma`), with `y_t(Lambda)` secant-matched at every `(rho, m_sigma)` so that `y_t(m_t) = 0.9350` (`$m_t^{\overline{\mathrm{MS}}}(m_t) = 162.79$` GeV) to `< 1e-10`.
+
+| Candidate | `Lambda` (GeV) | `b / a^2` | `lambda_H(Lambda)` | `$m_t^{\overline{\mathrm{MS}}}(m_t)$` (GeV) | `m_H` (GeV) | Verdict vs `125.20 GeV` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Bare `2T` sum rule | `1e17` | `1/16` | `0.06720` | `141.10` | `112.08` | **RULED OUT (`-13.1 GeV`)** |
+| Bare `2T` sum rule (dominant `y_t^{max} = g_2 / sqrt(3)` only) | `1e17` | `1/16` | `0.06720` | `141.10` | `112.08` | **RULED OUT (`-13.1 GeV`)** |
 | Bare CCM `Y_nu = Y_u` (sum rule) | `1e15` | `1/4` | `0.28270` | `165.52` | `168.22` | **RULED OUT (`+43.0 GeV`)** |
 | Bare CCM `Y_nu = Y_u` (sum rule) | `1e17` | `1/4` | `0.26880` | `186.40` | `179.80` | **RULED OUT (`+54.6 GeV`)** |
 | Bare CCM `Y_nu = Y_u` (IR `y_t`) | `1e17` | `1/4` | `0.26880` | `162.85` | `157.74` | **RULED OUT (`+32.5 GeV`)** |
 | Bare CCM `Y_nu = 0` (IR `y_t`) | `1e17` | `1/3` | `0.35840` | `162.85` | `161.09` | **RULED OUT (`+35.9 GeV`)** |
-| Coupled `sigma` (`rho = 1.0`, `m_s = 1e13`) | `1e17` | `1/4` | `0.26880` | `162.85` | `142.55` | **STILL `+17.3 GeV` HIGH** |
-| Coupled `sigma` (`rho_* = 1.2414`, `m_s = 1e13`) | `1e17` | `0.2606` | `0.28026` | `162.85` | `125.20` | **MATCHES PDG (`lam_eff = +0.00437 > 0`)** |
+| Coupled `sigma` (`rho = 1.0`, `m_s = 1e13`) | `1e17` | `1/4` | `0.26880` | `162.79` | `143.57` | **STILL `+18.4 GeV` HIGH** |
+| Coupled `sigma` (`rho_* = 1.2708`, `m_s = 1e13`) | `1e17` | `0.2633` | `0.28313` | `162.79` | `125.20` | **MATCHES PDG (`lam_eff = -0.00346`, metastable)** |
+| Coupled `sigma` (`rho_* = 1.2708`, `m_s = 1e11`) | `1e17` | `0.2633` | `0.28313` | `162.79` | `125.49` | **VACUUM-STABLE (`lam_eff = +0.00304 > 0`)** |
 
-Integrating out the canonical Chamseddine-Connes `sigma` scalar at `m_sigma = 10^13 GeV` shifts the Higgs quartic by `lambda_eff(m_sigma^-) = lambda_H(m_sigma^+) - lambda_{H sigma}^2 / (4 lambda_sigma)`. At tree level, positivity requires `b d - 2 e^2 > 0`, which for `Y_nu = rho Y_t` reduces to `rho < 3^{1/4} = 1.31607`. At `rho_* = 1.24144 < 3^{1/4}`, `lambda_eff(m_sigma) = +0.00437 > 0` (vacuum stays stable up to `10^17 GeV`) and `m_H = 125.20 GeV` (`123.64 GeV` for `m_sigma = 10^11 GeV`, `128.02 GeV` for `m_sigma = 10^15 GeV`). Candidly, however, exact zero-fit `rho = 1.0` still lands at `142.55 GeV`, so hitting `125.20 GeV` requires the single neutrino-to-top ratio `rho ≈ 1.24`.
+Integrating out the canonical Chamseddine-Connes `sigma` scalar at `m_sigma` shifts the Higgs quartic by `lambda_eff(m_sigma^-) = lambda_H(m_sigma^+) - lambda_{H sigma}^2 / (4 lambda_sigma)`. At tree level, positivity requires `b d - 2 e^2 > 0`, which for `Y_nu = rho Y_t` reduces to `rho < 3^{1/4} = 1.31607`. With `y_t(m_t) = 0.9350` consistently secant-matched across `y_nu` running, `m_H = 125.20 GeV` at `m_sigma = 10^13 GeV` lands at `rho_* = 1.27084 < 3^{1/4}` (`b / a^2 = 0.26332`), where `lambda_eff(10^13) = -0.00346` lies in the shallow metastable SM near-criticality window (`126.18 GeV` at `m_sigma = 10^15 GeV`). Lowering the singlet threshold to `m_sigma = 10^11 GeV` restores absolute vacuum stability (`lambda_eff(10^11) = +0.00304 > 0`) at `m_H = 125.49 GeV`, well within the `~1-2 GeV` tree-vs-2-loop electroweak threshold matching band. Candidly, exact zero-fit `rho = 1.0` still lands at `143.57 GeV`, so reproducing `125.20 GeV` requires the single neutrino-to-top ratio `rho ≈ 1.27`.
 
 ---
 
@@ -121,11 +124,11 @@ Integrating out the canonical Chamseddine-Connes `sigma` scalar at `m_sigma = 10
 
 Five axiom-free, `sorry`-free, warning-free theorems in `code/proof/Vibe/SpectralTriple24Cell.lean`:
 
-1. `thm_st24_ko_dimension_six_and_spin10_grading`: Exact KO-dim `6 mod 8` signs `(+1, +1, -1)`, `gamma_F^2 = 1`, `Tr(gamma_F) = 0` on `32` and `96` states, `J_F^2 = +1`, `J_F gamma_F = -gamma_F J_F`, and Dirac+Majorana parity relations.
-2. `thm_st24_order_zero_and_order_one_algebra_selection`: Exact order-zero on `A_PS`, exact order-one on `A_SM`, and constructive order-one obstructions for `A_PS` (`lamR != muLep`, `betaR != 0`, `mLQ != 0`) and bare `D_24_bare` (`wLQ = 1` vs projected `wLQ = 0`).
+1. `thm_st24_ko_dimension_six_and_spin10_grading`: Exact KO-dim `6 mod 8` signs `(+1, +1, -1)`, `gamma_F^2 = 1`, `Tr(gamma_F) = 0` on `32` and `96` states, `J_F^2 = +1`, `J_F gamma_F = -gamma_F J_F`, and indexed `96 x 96` `dirac96 S T` proofs of `J_F D_F = +D_F J_F <-> T^T = T` and `{D_F, gamma_F} = 0`.
+2. `thm_st24_order_zero_and_order_one_algebra_selection`: Exact `16 x 16` matrix-level Kronecker order-zero `[A (x) I_4, I_4 (x) B] = 0` for arbitrary noncommutative `4 x 4` matrices, matrix-level order-one vanishing for all `A_SM` color matrices `B in C (+) M_3`, and constructive matrix-level order-one obstructions for `A_PS` leptoquarks (`B = E_{01}`), Majorana defects (`lamR != muLep`, `betaR != 0`), and bare unweighted 24-cell `Q_4` adjacency `d24Bare16` (with full order-one restoration on `d24Proj16`).
 3. `thm_st24_spectral_action_gauge_unification_three_eighths`: Exact `Fin 16` rational sums proving `Tr(Y^2) = 10/3`, `Tr(T_{3L}^2) = Tr(T_{3C}^2) = 2`, `Tr(Q^2) = 16/3`, `sin^2(theta_W) = 3/8`, `g_3^2 = g_2^2 = (5/3) g'^2`, and exact cancellation of all four chiral gauge anomalies.
-4. `thm_st24_higgs_quartic_cauchy_schwarz_and_sigma_shift`: Finite Cauchy-Schwarz bound `b / a^2 >= 1 / d_eff`, bare `2T` `1/16 > 1/24`, exact completion-of-squares threshold shift `lambda_eff = lambda_H - lambda_{H sigma}^2 / (4 lambda_sigma)`, and exact tree stability wall `rho^4 < 3`.
-5. `thm_st24_zero_param_falsification_and_tier_c_boundary`: Rational certificates synced to Rust output plus a constructive Tier C countermodel exhibiting two distinct axiom-valid SM spectral triples (`yTop = 1` vs `yTop = 2`), proving that finite spectral-triple axioms alone do not fix continuous Yukawa couplings.
+4. `thm_st24_higgs_quartic_cauchy_schwarz_and_sigma_shift`: Finite Cauchy-Schwarz bound `b / a^2 >= 1 / d_eff`, bare `2T` `1/16 > 1/24`, exact physical-potential completion of squares `lamH hSq^2 + (1/2) lamHS hSq sSq + (1/4) lamS sSq^2 = lambdaEffShift * hSq^2 + (1/4) lamS (sSq + lamHS hSq / lamS)^2`, and exact tree stability wall `rho^4 < 3`.
+5. `thm_st24_zero_param_falsification_and_tier_c_boundary`: Rational certificates synced to Rust output (including `mu_23 / mu_12 = 28861.6 / 10.8943 > 2500` in units of `10^12 GeV` and secant-matched `rho_* = 1.270841`) plus a constructive matrix-level Tier C countermodel exhibiting two distinct axiom-valid SM spectral triples (`yTop = 1` vs `yTop = 2`), proving that finite spectral-triple axioms alone do not fix continuous Yukawa couplings.
 
 ---
 

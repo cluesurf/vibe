@@ -175,43 +175,42 @@ private theorem dirac96_j_comm_iff_majorana_symm
     have hm1 : i.val % 16 = 0 ∧ (j.val - 48) % 16 = 0 := by dsimp [i, j]; omega
     have hm2 : ((chargeSwap96 i).val - 48) % 16 = 0 ∧ (chargeSwap96 j).val % 16 = 0 := by
       rw [hsi, hsj]; omega
-    simp only [hi_lt, hj_nlt, hsi_nlt, hsj_lt, hm1, hm2, ↓reduceIte, and_self] at hij
-    have hg1a : ((chargeSwap96 i).val - 48) / 16 = g2.val := by rw [hsi]; omega
-    have hg2a : (chargeSwap96 j).val / 16 = g1.val := by rw [hsj]; omega
-    have hg1b : (j.val - 48) / 16 = g1.val := by dsimp [j]; omega
-    have hg2b : i.val / 16 = g2.val := by dsimp [i]; omega
-    have e1 : (⟨((chargeSwap96 i).val - 48) / 16, by omega⟩ : Fin 3) = g2 := Fin.ext hg1a
-    have e2 : (⟨(chargeSwap96 j).val / 16, by omega⟩ : Fin 3) = g1 := Fin.ext hg2a
-    have e3 : (⟨(j.val - 48) / 16, by omega⟩ : Fin 3) = g1 := Fin.ext hg1b
-    have e4 : (⟨i.val / 16, by omega⟩ : Fin 3) = g2 := Fin.ext hg2b
+    simp only [hi_lt, hj_nlt, hsi_nlt, hsj_lt, hm1, hm2, ↓reduceDIte] at hij
+    have e1 : (⟨((chargeSwap96 i).val - 48) / 16, by omega⟩ : Fin 3) = g2 := by
+      apply Fin.ext; dsimp only; rw [hsi]; omega
+    have e2 : (⟨(chargeSwap96 j).val / 16, by omega⟩ : Fin 3) = g1 := by
+      apply Fin.ext; dsimp only; rw [hsj]; omega
+    have e3 : (⟨(j.val - 48) / 16, by omega⟩ : Fin 3) = g1 := by
+      apply Fin.ext; dsimp only [j]; omega
+    have e4 : (⟨i.val / 16, by omega⟩ : Fin 3) = g2 := by
+      apply Fin.ext; dsimp only [i]; omega
     rw [e1, e2, e3, e4] at hij
     exact hij.symm
   · intro hSymm i j
     unfold dirac96 chargeSwap96
     dsimp only
     by_cases hi : i.val < 48
-    · have hsi : (i.val + 48) % 96 = i.val + 48 := by omega
-      have hsi_nlt : ¬ ((i.val + 48) % 96 < 48) := by omega
+    · have hsi_nlt : ¬ ((i.val + 48) % 96 < 48) := by omega
       by_cases hj : j.val < 48
       · have hsj_nlt : ¬ ((j.val + 48) % 96 < 48) := by omega
-        have ei : (⟨(i.val + 48) % 96 - 48, by omega⟩ : Fin 48) = ⟨i.val, hi⟩ :=
-          Fin.ext (by omega)
-        have ej : (⟨(j.val + 48) % 96 - 48, by omega⟩ : Fin 48) = ⟨j.val, hj⟩ :=
-          Fin.ext (by omega)
-        simp only [hi, hj, hsi_nlt, hsj_nlt, ↓reduceIte, ei, ej]
+        have ei : (⟨(i.val + 48) % 96 - 48, by omega⟩ : Fin 48) = ⟨i.val, hi⟩ := by
+          apply Fin.ext; dsimp only; omega
+        have ej : (⟨(j.val + 48) % 96 - 48, by omega⟩ : Fin 48) = ⟨j.val, hj⟩ := by
+          apply Fin.ext; dsimp only; omega
+        simp only [hi, hj, hsi_nlt, hsj_nlt, ↓reduceDIte, ei, ej]
       · have hsj_lt : (j.val + 48) % 96 < 48 := by omega
         have hcond :
             (((i.val + 48) % 96 - 48) % 16 = 0 ∧ (j.val + 48) % 96 % 16 = 0) ↔
             (i.val % 16 = 0 ∧ (j.val - 48) % 16 = 0) := by omega
-        simp only [hi, hj, hsi_nlt, hsj_lt, ↓reduceIte]
+        simp only [hi, hj, hsi_nlt, hsj_lt, ↓reduceDIte]
         by_cases hm : i.val % 16 = 0 ∧ (j.val - 48) % 16 = 0
         · have hm' : ((i.val + 48) % 96 - 48) % 16 = 0 ∧ (j.val + 48) % 96 % 16 = 0 :=
             hcond.mpr hm
-          simp only [hm, hm', ↓reduceIte]
+          simp only [hm, hm']
           have e1 : (⟨((i.val + 48) % 96 - 48) / 16, by omega⟩ : Fin 3) =
-              ⟨i.val / 16, by omega⟩ := Fin.ext (by omega)
+              ⟨i.val / 16, by omega⟩ := by apply Fin.ext; dsimp only; omega
           have e2 : (⟨(j.val + 48) % 96 / 16, by omega⟩ : Fin 3) =
-              ⟨(j.val - 48) / 16, by omega⟩ := Fin.ext (by omega)
+              ⟨(j.val - 48) / 16, by omega⟩ := by apply Fin.ext; dsimp only; omega
           rw [e1, e2]
           exact hSymm ⟨i.val / 16, by omega⟩ ⟨(j.val - 48) / 16, by omega⟩
         · have hm' : ¬ (((i.val + 48) % 96 - 48) % 16 = 0 ∧ (j.val + 48) % 96 % 16 = 0) :=
@@ -223,26 +222,26 @@ private theorem dirac96_j_comm_iff_majorana_symm
         have hcond :
             ((i.val + 48) % 96 % 16 = 0 ∧ ((j.val + 48) % 96 - 48) % 16 = 0) ↔
             ((i.val - 48) % 16 = 0 ∧ j.val % 16 = 0) := by omega
-        simp only [hi, hj, hsi_lt, hsj_nlt, ↓reduceIte]
+        simp only [hi, hj, hsi_lt, hsj_nlt, ↓reduceDIte]
         by_cases hm : (i.val - 48) % 16 = 0 ∧ j.val % 16 = 0
         · have hm' : (i.val + 48) % 96 % 16 = 0 ∧ ((j.val + 48) % 96 - 48) % 16 = 0 :=
             hcond.mpr hm
-          simp only [hm, hm', ↓reduceIte]
+          simp only [hm, hm']
           have e1 : (⟨((j.val + 48) % 96 - 48) / 16, by omega⟩ : Fin 3) =
-              ⟨j.val / 16, by omega⟩ := Fin.ext (by omega)
+              ⟨j.val / 16, by omega⟩ := by apply Fin.ext; dsimp only; omega
           have e2 : (⟨(i.val + 48) % 96 / 16, by omega⟩ : Fin 3) =
-              ⟨(i.val - 48) / 16, by omega⟩ := Fin.ext (by omega)
+              ⟨(i.val - 48) / 16, by omega⟩ := by apply Fin.ext; dsimp only; omega
           rw [e1, e2]
           exact hSymm ⟨j.val / 16, by omega⟩ ⟨(i.val - 48) / 16, by omega⟩
         · have hm' : ¬ ((i.val + 48) % 96 % 16 = 0 ∧ ((j.val + 48) % 96 - 48) % 16 = 0) :=
             fun hc => hm (hcond.mp hc)
           simp only [hm, hm', ↓reduceIte]
       · have hsj_lt : (j.val + 48) % 96 < 48 := by omega
-        have ei : (⟨(i.val + 48) % 96, hsi_lt⟩ : Fin 48) = ⟨i.val - 48, by omega⟩ :=
-          Fin.ext (by omega)
-        have ej : (⟨(j.val + 48) % 96, hsj_lt⟩ : Fin 48) = ⟨j.val - 48, by omega⟩ :=
-          Fin.ext (by omega)
-        simp only [hi, hj, hsi_lt, hsj_lt, ↓reduceIte, ei, ej]
+        have ei : (⟨(i.val + 48) % 96, hsi_lt⟩ : Fin 48) = ⟨i.val - 48, by omega⟩ := by
+          apply Fin.ext; dsimp only; omega
+        have ej : (⟨(j.val + 48) % 96, hsj_lt⟩ : Fin 48) = ⟨j.val - 48, by omega⟩ := by
+          apply Fin.ext; dsimp only; omega
+        simp only [hi, hj, hsi_lt, hsj_lt, ↓reduceDIte, ei, ej]
 
 private theorem dirac96_anticomm_gamma96
     (S : Fin 48 → Fin 48 → ℚ) (T : Fin 3 → Fin 3 → ℚ)
@@ -250,27 +249,27 @@ private theorem dirac96_anticomm_gamma96
     dirac96 S T i j * (gammaF96 j : ℚ) + (gammaF96 i : ℚ) * dirac96 S T i j = 0 := by
   unfold dirac96 gammaF96
   by_cases hi : i.val < 48 <;> by_cases hj : j.val < 48
-  · simp only [hi, hj, ↓reduceIte]
+  · simp only [hi, hj, ↓reduceDIte, ↓reduceIte]
     exact hS ⟨i.val, hi⟩ ⟨j.val, hj⟩
-  · simp only [hi, hj, ↓reduceIte]
+  · simp only [hi, hj, ↓reduceDIte, ↓reduceIte]
     split_ifs with hm
     · rcases hm with ⟨h1, h2⟩
       have gp1 : gammaP16 ⟨i.val % 16, Nat.mod_lt _ (by decide)⟩ = -1 := by
-        unfold gammaP16; dsimp only; rw [h1]; norm_num
+        simp [gammaP16, h1]
       have gp2 : gammaP16 ⟨(j.val - 48) % 16, Nat.mod_lt _ (by decide)⟩ = -1 := by
-        unfold gammaP16; dsimp only; rw [h2]; norm_num
-      rw [gp1, gp2]; norm_num; ring
+        simp [gammaP16, h2]
+      rw [gp1, gp2]; norm_num
     · ring
-  · simp only [hi, hj, ↓reduceIte]
+  · simp only [hi, hj, ↓reduceDIte, ↓reduceIte]
     split_ifs with hm
     · rcases hm with ⟨h1, h2⟩
       have gp1 : gammaP16 ⟨(i.val - 48) % 16, Nat.mod_lt _ (by decide)⟩ = -1 := by
-        unfold gammaP16; dsimp only; rw [h1]; norm_num
+        simp [gammaP16, h1]
       have gp2 : gammaP16 ⟨j.val % 16, Nat.mod_lt _ (by decide)⟩ = -1 := by
-        unfold gammaP16; dsimp only; rw [h2]; norm_num
-      rw [gp1, gp2]; norm_num; ring
+        simp [gammaP16, h2]
+      rw [gp1, gp2]; norm_num
     · ring
-  · simp only [hi, hj, ↓reduceIte, Int.cast_neg]
+  · simp only [hi, hj, ↓reduceDIte, ↓reduceIte, Int.cast_neg]
     have hs := hS ⟨i.val - 48, by omega⟩ ⟨j.val - 48, by omega⟩
     dsimp only at hs
     linarith

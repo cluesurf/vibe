@@ -4,7 +4,7 @@
   "prng": "deterministic_splitmix64_fixed_seed",
   "zero_unsafe_code": true,
   "zero_hashmap": true,
-  "elapsed_seconds": 0.3799,
+  "elapsed_seconds": 0.3970,
   "epistemic_boundaries": {
     "d4_self_duality_bijection_exact": true,
     "z2_cohomology_and_bianchi_exact": true,
@@ -51,8 +51,8 @@
       "eta_is_non_coboundary": true,
       "pure_reflection_orbits_count": 32,
       "pure_reflection_orbit_size": 128,
-      "reflection_translation_classes_count": 16,
-      "reflection_translation_class_size": 256,
+      "reflection_translation_orbits_count": 4,
+      "reflection_translation_orbit_size": 1024,
       "rhombus_planes_count": 16,
       "all_triangles_in_two_unit_cubes": true
     }
@@ -79,8 +79,9 @@
       "z4_unit_cubes_per_plaq": 4,
       "d4_pure_reflection_orbits": 32,
       "z4_pure_reflection_orbits": 24,
-      "d4_reflection_translation_classes": 16,
-      "z4_half_int_reflection_classes": 6,
+      "d4_reflection_translation_orbits": 4,
+      "z4_reflection_translation_orbits": 6,
+      "d4_hexagonal_2plane_classes": 16,
       "tree_level_beta_ratio_d4_over_z4": 0.5,
       "minimal_cage_action_ratio_d4_over_z4": 0.6666666666666666,
       "minimal_cage_embedding_cube_density_ratio_d4_over_z4": 1.5,

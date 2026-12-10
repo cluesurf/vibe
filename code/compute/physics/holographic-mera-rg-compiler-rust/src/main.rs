@@ -1890,9 +1890,9 @@ fn run_part3(mode_full: bool, p2: &Part2Result) -> Part3Result {
     let n_q = if mode_full { 8 } else { 6 };
     let edges_1d: Vec<(usize, usize)> = (0..n_q).map(|i| (i, (i + 1) % n_q)).collect();
     let g_grid_1d: &[f64] = if mode_full {
-        &[0.10, 0.40, 0.70, 0.90, 1.00, 1.15, 1.50, 2.50]
+        &[0.25, 0.45, 0.70, 0.90, 1.00, 1.15, 1.50, 2.50]
     } else {
-        &[0.10, 0.70, 1.00, 1.50, 2.50]
+        &[0.25, 0.70, 1.00, 1.50, 2.50]
     };
 
     let mut z3_1d_rows = Vec::new();
@@ -1914,9 +1914,9 @@ fn run_part3(mode_full: bool, p2: &Part2Result) -> Part3Result {
         edges_2d.push((s1, next_c * 2 + 1)); // top horizontal
     }
     let g_grid_2d: &[f64] = if mode_full {
-        &[0.10, 0.80, 1.50, 1.75, 2.10, 2.80, 4.00]
+        &[0.25, 0.80, 1.50, 1.75, 2.10, 2.80, 4.00]
     } else {
-        &[0.10, 1.50, 1.75, 2.10, 4.00]
+        &[0.25, 1.50, 1.75, 2.10, 4.00]
     };
     let mut z3_2d_rows = Vec::new();
     for &g in g_grid_2d {

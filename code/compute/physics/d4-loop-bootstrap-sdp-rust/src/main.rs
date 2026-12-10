@@ -1184,6 +1184,47 @@ fn generate_d4_sd_terms_for_simple_loop(
     (plus_map, minus_map)
 }
 
+/// Generate exact Schwinger-Dyson terms for a simple-link loop C on 4D hypercubic Z4 (z_p = 6).
+fn generate_z4_sd_terms_for_simple_loop(
+    sym: &RootSymmetryTable,
+    loop_steps: &[u8],
+) -> (BTreeMap<Vec<u8>, usize>, BTreeMap<Vec<u8>, usize>) {
+    assert!(!loop_steps.is_empty());
+    let d0 = loop_steps[0] as usize;
+    let axis0 = d0 % 4;
+    let mut plus_map: BTreeMap<Vec<u8>, usize> = BTreeMap::new();
+    let mut minus_map: BTreeMap<Vec<u8>, usize> = BTreeMap::new();
+
+    // 6 orthogonal directions d_perp (3 axes * 2 signs) form the 6 squares sharing directed link d0
+    for d_perp in 0..8usize {
+        if d_perp % 4 == axis0 {
+            continue;
+        }
+        // Square P_j starting with d0: [d0, d_perp, neg(d0), neg(d_perp)]
+        let pj = [
+            d0 as u8,
+            d_perp as u8,
+            neg_z4_dir(d0) as u8,
+            neg_z4_dir(d_perp) as u8,
+        ];
+        let mut c_plus = loop_steps.to_vec();
+        c_plus.extend_from_slice(&pj);
+        *plus_map
+            .entry(sym.canonicalize_z4_loop(&c_plus, true))
+            .or_insert(0) += 1;
+
+        // C * P_j^dag = V * A_j^dag where V = loop_steps[1..], A_j^dag = [d_perp, d0, neg(d_perp)]
+        let mut c_minus = loop_steps[1..].to_vec();
+        c_minus.push(d_perp as u8);
+        c_minus.push(d0 as u8);
+        c_minus.push(neg_z4_dir(d_perp) as u8);
+        *minus_map
+            .entry(sym.canonicalize_z4_loop(&c_minus, true))
+            .or_insert(0) += 1;
+    }
+    (plus_map, minus_map)
+}
+
 // ================================================================================================
 // SECTION 3: PURE-RUST INFEASIBLE PRIMAL-DUAL HRVW/KSH/M SDP SOLVER + EXACT RATIONAL CERTIFICATES
 // ================================================================================================
@@ -2046,6 +2087,100 @@ fn extract_exact_rational_dual_certificate(
 // ================================================================================================
 // SECTION 4: D4 & Z4 LOOP BOOTSTRAP SDP BUILDERS (SU(2), SU(inf), SU(3), EXPANDED L=4 SD)
 // ================================================================================================
+
+fn assert_sdp_converged(label: &str, sol: &SdpSolution, n_vars: usize) {
+    assert!(
+        sol.iters > 0
+            && sol.x.len() == n_vars
+            && sol.primal_res < 1e-5
+            && sol.dual_res < 1e-5
+            && sol.gap < 1e-4,
+        "SDP failed convergence ({label}): iters={}, p_res={:.2e}, d_res={:.2e}, gap={:.2e}",
+        sol.iters,
+        sol.primal_res,
+        sol.dual_res,
+        sol.gap
+    );
+}
+
+/// Extract a sparse active-block rational dual certificate (dropping inactive barrier-dust blocks
+/// with max diagonal < active_thresh) for compact kernel verification in Lean 4.35.0.
+fn extract_sparse_active_rational_dual_certificate(
+    prob: &SdpProblem,
+    sol: &SdpSolution,
+    active_thresh: f64,
+    nu_scale: i64,
+    l_scale: i64,
+    d_scale: i64,
+) -> (Vec<usize>, RationalDualCertificate) {
+    let mut active_indices = Vec::new();
+    let mut sub_blocks = Vec::new();
+    let mut sub_y = Vec::new();
+    for (k, blk) in prob.blocks.iter().enumerate() {
+        let mut max_diag = 0.0f64;
+        for i in 0..blk.dim {
+            max_diag = max_diag.max(sol.y_blocks[k].get(i, i).abs());
+        }
+        if max_diag >= active_thresh {
+            active_indices.push(k);
+            sub_blocks.push(blk.clone());
+            sub_y.push(sol.y_blocks[k].clone());
+        }
+    }
+    let sub_prob = SdpProblem {
+        n_vars: prob.n_vars,
+        c: prob.c.clone(),
+        c_rat: prob.c_rat.clone(),
+        a_eq: prob.a_eq.clone(),
+        b_eq: prob.b_eq.clone(),
+        a_eq_rat: prob.a_eq_rat.clone(),
+        b_eq_rat: prob.b_eq_rat.clone(),
+        blocks: sub_blocks,
+        box_lo: prob.box_lo.clone(),
+        box_hi: prob.box_hi.clone(),
+    };
+    let sub_sol = SdpSolution {
+        x: sol.x.clone(),
+        nu: sol.nu.clone(),
+        y_blocks: sub_y,
+        primal_obj: sol.primal_obj,
+        dual_obj: sol.dual_obj,
+        primal_res: sol.primal_res,
+        dual_res: sol.dual_res,
+        gap: sol.gap,
+        iters: sol.iters,
+    };
+    let cert = extract_exact_rational_dual_certificate(&sub_prob, &sub_sol, nu_scale, l_scale, d_scale);
+    (active_indices, cert)
+}
+
+/// Rigorous lower bound on the Z4 SU(2) free energy per square plaquette F_{Z4}(beta) = (1/|P|) ln Z(beta)
+/// via Gibbs-Bogoliubov variational principle with i.i.d. link trial measure:
+///   F_{Z4}(beta) >= beta * r(alpha)^4 - (2/3) * (alpha * r(alpha) - int_0^alpha r(s) ds),
+/// since Z4 has 4 undirected links and 6 unoriented square plaquettes per site (4/6 = 2/3)
+/// and each square plaquette has 4 independent links.
+fn z4_su2_gibbs_bogoliubov_f_lower(beta: f64) -> (f64, f64) {
+    let mut best_f = 0.0f64;
+    let mut best_alpha = 0.0f64;
+    let max_alpha = (6.0 * beta).max(4.0).min(80.0);
+    let steps = 400usize;
+    let da = max_alpha / (steps as f64);
+    let mut left_riemann = 0.0f64;
+    for k in 0..=steps {
+        let alpha = (k as f64) * da;
+        let r = bessel_i2_over_i1(alpha);
+        if k > 0 {
+            let kl_ub = alpha * r - left_riemann;
+            let f_lb = beta * r * r * r * r - (2.0 / 3.0) * kl_ub;
+            if f_lb > best_f {
+                best_f = f_lb;
+                best_alpha = alpha;
+            }
+        }
+        left_riemann += da * r;
+    }
+    ((best_f - 1e-6).max(0.0), best_alpha)
+}
 
 /// Exact modified Bessel ratio r(x) = I_2(x) / I_1(x) via Gauss's continued fraction
 ///   I_2(x) / I_1(x) = 1 / (4/x + 1 / (6/x + 1 / (8/x + ...))).
@@ -3141,6 +3276,125 @@ fn build_z4_su2_matched_sdp(beta_num: i128, beta_den: i128, maximize: bool) -> S
     }
 }
 
+/// Build the Expanded 4D Hypercubic Z4 SU(2) Bootstrap SDP matching D4's full machinery:
+/// adds BOTH L=6 Schwinger-Dyson equations (w6_bent and w6_rect) plus exact 4x4 closed-loop
+/// Gram matrices {I, U_{C_6}, S_all, S_all^dag} (where S_all = (1/6) sum_{j=1}^6 U_{P_j}).
+///
+/// Variables (n = 14):
+///   0..9: identical to build_z4_su2_matched_sdp
+///  10: avg_l8_bent  (average of the 6 - plaq_mult_bent non-plaquette L=8 loops in SD(w6_bent) minus side)
+///  11: avg_l10_bent (average of the 6 L=10 loops in SD(w6_bent) plus side)
+///  12: avg_l8_rect  (average of the 6 - plaq_mult_rect non-plaquette L=8 loops in SD(w6_rect) minus side)
+///  13: avg_l10_rect (average of the 6 L=10 loops in SD(w6_rect) plus side)
+fn build_z4_su2_expanded_sdp(
+    beta_num: i128,
+    beta_den: i128,
+    plaq_mult_bent: i128,
+    plaq_mult_rect: i128,
+    maximize: bool,
+) -> SdpProblem {
+    let base = build_z4_su2_matched_sdp(beta_num, beta_den, maximize);
+    let n_base = base.n_vars;
+    let n = n_base + 4;
+    let beta = BigRat::from_i128(beta_num, beta_den);
+    let b8 = beta.div(&BigRat::from_int(8));
+
+    let mut c_rat = vec![BigRat::zero(); n];
+    for i in 0..n_base {
+        c_rat[i] = base.c_rat[i].clone();
+    }
+    let c: Vec<f64> = c_rat.iter().map(|r| r.to_f64()).collect();
+
+    let mut a_eq_rat: Vec<Vec<BigRat>> = base
+        .a_eq_rat
+        .iter()
+        .map(|row| {
+            let mut r = row.clone();
+            r.resize(n, BigRat::zero());
+            r
+        })
+        .collect();
+    let mut b_eq_rat = base.b_eq_rat.clone();
+
+    // Add exact SD(w6_bent) and SD(w6_rect):
+    //   (3/4) w6_k + (beta/8) * (6 * avg_l10_k - plaq_mult_k * u_P - (6 - plaq_mult_k) * avg_l8_k) = 0
+    let specs = [
+        (1usize, plaq_mult_bent, 10usize, 11usize),
+        (2usize, plaq_mult_rect, 12usize, 13usize),
+    ];
+    for &(w6_idx, p_mult, l8_idx, l10_idx) in &specs {
+        let mut eq = vec![BigRat::zero(); n];
+        eq[w6_idx] = BigRat::from_i128(3, 4);
+        eq[0] = b8.mul(&BigRat::from_int(-p_mult));
+        eq[l8_idx] = b8.mul(&BigRat::from_int(-(6 - p_mult)));
+        eq[l10_idx] = b8.mul(&BigRat::from_int(6));
+        a_eq_rat.push(eq);
+        b_eq_rat.push(BigRat::zero());
+    }
+
+    let a_eq: Vec<Vec<f64>> = a_eq_rat
+        .iter()
+        .map(|row| row.iter().map(|r| r.to_f64()).collect())
+        .collect();
+    let b_eq: Vec<f64> = b_eq_rat.iter().map(|r| r.to_f64()).collect();
+
+    let mut blocks: Vec<SdpBlock> = base
+        .blocks
+        .into_iter()
+        .map(|blk| {
+            let mut fi_rat = blk.fi_rat;
+            fi_rat.resize(n, empty_rat_mat(blk.dim));
+            SdpBlock::from_rational(&blk.name, n, blk.dim, blk.f0_rat, fi_rat)
+        })
+        .collect();
+
+    // Exact 4x4 closed-loop Gram matrix {I, U_{C_6}, S_all, S_all^dag} for each L=6 loop
+    for &(w6_idx, p_mult, l8_idx, l10_idx) in &specs {
+        let dim = 4usize;
+        let mut f0 = empty_rat_mat(dim);
+        let mut fi = vec![empty_rat_mat(dim); n];
+        set_sym_rat(&mut f0, 0, 0, BigRat::from_int(1));
+        set_sym_rat(&mut f0, 1, 1, BigRat::from_int(1));
+        set_sym_rat(&mut f0, 2, 2, BigRat::from_i128(1, 6));
+        set_sym_rat(&mut f0, 3, 3, BigRat::from_i128(1, 6));
+
+        set_sym_rat(&mut fi[w6_idx], 0, 1, BigRat::from_int(1));
+        set_sym_rat(&mut fi[0], 0, 2, BigRat::from_int(1));
+        set_sym_rat(&mut fi[0], 0, 3, BigRat::from_int(1));
+        set_sym_rat(&mut fi[0], 1, 2, BigRat::from_i128(p_mult, 6));
+        set_sym_rat(&mut fi[l8_idx], 1, 2, BigRat::from_i128(6 - p_mult, 6));
+        set_sym_rat(&mut fi[l10_idx], 1, 3, BigRat::from_int(1));
+        for &(v, mlt) in &[(1usize, 4i128), (2, 1)] {
+            set_sym_rat(&mut fi[v], 2, 2, BigRat::from_i128(mlt, 6));
+            set_sym_rat(&mut fi[v], 3, 3, BigRat::from_i128(mlt, 6));
+        }
+        set_sym_rat(&mut fi[3], 2, 3, BigRat::from_i128(1, 6));
+        for &(v, mlt) in &[(4usize, 4i128), (5, 1)] {
+            set_sym_rat(&mut fi[v], 2, 3, BigRat::from_i128(mlt, 6));
+        }
+        blocks.push(SdpBlock::from_rational(
+            &format!("z4_gram_l6_sd_{w6_idx}"),
+            n,
+            dim,
+            f0,
+            fi,
+        ));
+    }
+
+    SdpProblem {
+        n_vars: n,
+        c,
+        c_rat,
+        a_eq,
+        b_eq,
+        a_eq_rat,
+        b_eq_rat,
+        blocks,
+        box_lo: vec![BigRat::from_int(-1); n],
+        box_hi: vec![BigRat::from_int(1); n],
+    }
+}
+
 // ================================================================================================
 // SECTION 5: LIVE L=4 D4 SU(2) HEAT-BATH + OVER-RELAXATION MONTE CARLO CROSS-CHECK
 // ================================================================================================
@@ -3318,9 +3572,9 @@ struct D4Torus {
     vol: usize,
     shift: Vec<usize>,
     staples: [[(usize, usize); 8]; 12],
-    /// Precomputed apex dot-product classes between staple j1 and j2 for dir d:
+    /// Precomputed per-direction apex dot-product classes between staple j1 and j2 for each dir d in 0..12:
     ///   0 = self (j1==j2), 1 = w4_a (dot=1), 2 = w4_b (dot=0), 3 = w4_rhomb (dot=-1)
-    staple_pair_class: [[u8; 8]; 8],
+    staple_pair_class: [[[u8; 8]; 8]; 12],
     triangles: Vec<(usize, usize, usize, usize)>,
 }
 
@@ -3372,22 +3626,28 @@ impl D4Torus {
                 staples[d][k] = pair;
             }
         }
-        // Pair classes for dir 0 (identical for all d by W(F4) symmetry)
-        let mut staple_pair_class = [[0u8; 8]; 8];
-        for i in 0..8 {
-            let vi = D4_ROOTS[staples[0][i].1];
-            for j in 0..8 {
-                if i == j {
-                    staple_pair_class[i][j] = 0;
-                } else {
-                    let vj = D4_ROOTS[staples[0][j].1];
-                    staple_pair_class[i][j] = match dot4(vi, vj) {
-                        1 => 1,
-                        0 => 2,
-                        -1 => 3,
-                        _ => unreachable!(),
+        // Exact per-direction apex dot-product pair classes for each d in 0..12
+        let mut staple_pair_class = [[[0u8; 8]; 8]; 12];
+        for d in 0..12 {
+            for i in 0..8 {
+                let vi = D4_ROOTS[staples[d][i].1];
+                let mut counts = [0usize; 4];
+                for j in 0..8 {
+                    let cls = if i == j {
+                        0
+                    } else {
+                        let vj = D4_ROOTS[staples[d][j].1];
+                        match dot4(vi, vj) {
+                            1 => 1,
+                            0 => 2,
+                            -1 => 3,
+                            _ => unreachable!(),
+                        }
                     };
+                    staple_pair_class[d][i][j] = cls;
+                    counts[cls as usize] += 1;
                 }
+                assert_eq!(counts, [1, 3, 3, 1], "3-cube staple partition failed for dir {d} staple {i}");
             }
         }
 
@@ -3509,7 +3769,7 @@ impl D4Torus {
                 for i in 0..8 {
                     let pi_dag = ps[i].dag();
                     for j in (i + 1)..8 {
-                        let cls = self.staple_pair_class[i][j] as usize;
+                        let cls = self.staple_pair_class[d][i][j] as usize;
                         // W(P_i^dag P_j) = L=4 loop, W(P_i P_j) = L=6 loop
                         sum_4[cls] += pi_dag.mul(ps[j]).a0;
                         sum_6[cls] += ps[i].mul(ps[j]).a0;
@@ -3788,8 +4048,21 @@ fn main() {
     let tri_mult_r = sd_w4r_minus.get(&canonical.tri).copied().unwrap_or(0) as i128;
     let tri_mult_sq = sd_w4sq_minus.get(&canonical.tri).copied().unwrap_or(0) as i128;
 
-    // Part 3: Solve D4 SU(2) compact & expanded SDPs, D4 SU(inf), D4 SU(3), Z4 SU(2),
-    // and extract exact rational LDL^T dual certificates across beta in [0.20, 6.00]!
+    // Exact symbolic Z4 L=6 SD plaquette multiplicities (w6_bent, w6_rect)
+    let z4_sq_canon = sym.canonicalize_z4_loop(&[0, 1, 4, 5], true);
+    // Planar 1x2 rectangle: [0, 0, 1, 4, 4, 5], rotated so short edge (dir 1) is first: [1, 4, 4, 5, 0, 0]
+    let z4_rect_short = [1u8, 4, 4, 5, 0, 0];
+    // Bent L=6 (two orthogonal squares glued along dir 0): [1, 4, 5, 2, 0, 6]
+    let z4_bent_outer = [1u8, 4, 5, 2, 0, 6];
+    let (_, sd_z4_bent_minus) = generate_z4_sd_terms_for_simple_loop(&sym, &z4_bent_outer);
+    let (_, sd_z4_rect_minus) = generate_z4_sd_terms_for_simple_loop(&sym, &z4_rect_short);
+    let z4_plaq_mult_bent = sd_z4_bent_minus.get(&z4_sq_canon).copied().unwrap_or(0) as i128;
+    let z4_plaq_mult_rect = sd_z4_rect_minus.get(&z4_sq_canon).copied().unwrap_or(0) as i128;
+    assert_eq!((z4_plaq_mult_bent, z4_plaq_mult_rect), (1, 1));
+
+    // Part 3: Solve D4 SU(2) compact & expanded SDPs, D4 SU(inf), D4 SU(3),
+    // and apples-to-apples Z4 SU(2) expanded + Gibbs-Bogoliubov at BOTH continuum-matched
+    // beta_{Z4} = 2 * beta_{D4} and bare beta_{Z4} = beta_{D4}!
     let beta_grid: Vec<(i128, i128)> = if is_smoke {
         vec![(1, 2), (1, 1), (2, 1), (3, 1)]
     } else {
@@ -3814,13 +4087,23 @@ fn main() {
     let mut sweep_rows = Vec::new();
     let mut lean_cert_entries: Vec<(i128, i128, RationalDualCertificate, RationalDualCertificate)> =
         Vec::new();
+    let mut lean_sparse_entries: Vec<(
+        i128,
+        i128,
+        Vec<usize>,
+        RationalDualCertificate,
+        Vec<usize>,
+        RationalDualCertificate,
+    )> = Vec::new();
     let mut all_mc_inside_compact_rat = true;
     let mut all_mc_inside_expanded = true;
     let mut all_mc_inside_combined = true;
 
-    // Track exact monotone step-function upper bound on free energy F(beta_k) = int_0^{beta_k} u_P(t) dt
-    // using ONLY previously certified SDP upper bounds u_P^hi(t_k) (non-circular induction in beta).
-    let mut f_hi_curve: Vec<(f64, f64)> = vec![(0.0, 0.0)];
+    // Non-circular inductive free-energy upper bounds F_hi(beta) = int_0^beta u_P^hi(t) dt
+    // for D4, Z4 continuum-matched (beta_Z4 = 2 beta_D4), and Z4 bare (beta_Z4 = beta_D4).
+    let mut f_hi_d4: Vec<(f64, f64)> = vec![(0.0, 0.0)];
+    let mut f_hi_z4_cont: Vec<(f64, f64)> = vec![(0.0, 0.0)];
+    let mut f_hi_z4_bare: Vec<(f64, f64)> = vec![(0.0, 0.0)];
 
     for (idx, &(bn, bd)) in beta_grid.iter().enumerate() {
         let beta = (bn as f64) / (bd as f64);
@@ -3828,19 +4111,14 @@ fn main() {
         // 1. Compact certifiable D4 SU(2) SDP (min & max u_P) + exact rational LDL^T dual certs
         let prob_lo = build_d4_su2_compact_sdp(bn, bd, 0, false);
         let sol_lo = solve_sdp_hrvw(&prob_lo, 90);
-        assert!(
-            sol_lo.iters > 0
-                && sol_lo.x.len() == prob_lo.n_vars
-                && sol_lo.primal_res < 1e-5
-                && sol_lo.dual_res < 1e-5
-                && sol_lo.gap < 1e-4
-        );
+        assert_sdp_converged(&format!("d4_compact_lo@{beta}"), &sol_lo, prob_lo.n_vars);
         let cert_lo =
             extract_exact_rational_dual_certificate(&prob_lo, &sol_lo, 1_000_000, 100_000, 1_000_000);
         assert!(cert_lo.exact_ldlt_verified, "Compact lower LDL^T cert failed at beta={beta}");
 
         let prob_hi = build_d4_su2_compact_sdp(bn, bd, 0, true);
         let sol_hi = solve_sdp_hrvw(&prob_hi, 90);
+        assert_sdp_converged(&format!("d4_compact_hi@{beta}"), &sol_hi, prob_hi.n_vars);
         let cert_hi =
             extract_exact_rational_dual_certificate(&prob_hi, &sol_hi, 1_000_000, 100_000, 1_000_000);
         assert!(cert_hi.exact_ldlt_verified, "Compact upper LDL^T cert failed at beta={beta}");
@@ -3850,8 +4128,10 @@ fn main() {
         // 2. Expanded D4 SU(2) SDP (adding all L=4 SD equations + 4x4 L=4 Gram blocks)
         let exp_lo_p = build_d4_su2_expanded_sdp(bn, bd, tri_mult_a, tri_mult_b, tri_mult_r, 0, false);
         let exp_lo_s = solve_sdp_hrvw(&exp_lo_p, 100);
+        assert_sdp_converged(&format!("d4_expanded_lo@{beta}"), &exp_lo_s, exp_lo_p.n_vars);
         let exp_hi_p = build_d4_su2_expanded_sdp(bn, bd, tri_mult_a, tri_mult_b, tri_mult_r, 0, true);
         let exp_hi_s = solve_sdp_hrvw(&exp_hi_p, 100);
+        assert_sdp_converged(&format!("d4_expanded_hi@{beta}"), &exp_hi_s, exp_hi_p.n_vars);
         let exp_cert_lo = extract_exact_rational_dual_certificate(
             &exp_lo_p,
             &exp_lo_s,
@@ -3870,12 +4150,12 @@ fn main() {
         let exp_rat_lo = exp_cert_lo.bound_f64;
         let exp_rat_hi = -exp_cert_hi.bound_f64;
 
-        // Update rigorous free-energy upper bound F(beta) <= F_hi(prev) + (beta - prev) * exp_rat_hi
-        let (prev_beta, prev_f_hi) = *f_hi_curve.last().unwrap();
+        // Update D4 rigorous free-energy upper bound & Gibbs-Bogoliubov lower bound
+        let (prev_beta, prev_f_hi) = *f_hi_d4.last().unwrap();
         let cur_f_hi = prev_f_hi + (beta - prev_beta) * exp_rat_hi;
         let (f_var_lb, _alpha_opt) = d4_su2_gibbs_bogoliubov_f_lower(beta);
         let mut gb_u_p_lo = 0.0f64;
-        for &(b0, f0_hi) in &f_hi_curve {
+        for &(b0, f0_hi) in &f_hi_d4 {
             if beta > b0 + 1e-9 {
                 let cand = (f_var_lb - f0_hi) / (beta - b0);
                 if cand > gb_u_p_lo {
@@ -3883,11 +4163,11 @@ fn main() {
                 }
             }
         }
-        f_hi_curve.push((beta, cur_f_hi));
+        f_hi_d4.push((beta, cur_f_hi));
         let combined_lo = exp_rat_lo.max(gb_u_p_lo);
         let combined_hi = exp_rat_hi;
 
-        // Bracket w4_rhomb with exact expanded SDP + certified u_P >= combined_lo
+        // Bracket w4_rhomb with exact rational LDL^T dual certification + certified u_P >= combined_lo
         let mut prob_r_lo =
             build_d4_su2_expanded_sdp(bn, bd, tri_mult_a, tri_mult_b, tri_mult_r, 3, false);
         let mut prob_r_hi =
@@ -3895,26 +4175,114 @@ fn main() {
         let comb_lo_rat = BigRat::from_i128((combined_lo * 1_000_000.0).floor() as i128, 1_000_000);
         prob_r_lo.box_lo[0] = comb_lo_rat.clone();
         prob_r_hi.box_lo[0] = comb_lo_rat;
-        let sol_r_lo = solve_sdp_hrvw(&prob_r_lo, 90);
-        let sol_r_hi = solve_sdp_hrvw(&prob_r_hi, 90);
+        let sol_r_lo = solve_sdp_hrvw(&prob_r_lo, 100);
+        let sol_r_hi = solve_sdp_hrvw(&prob_r_hi, 100);
+        assert_sdp_converged(&format!("d4_rhomb_lo@{beta}"), &sol_r_lo, prob_r_lo.n_vars);
+        assert_sdp_converged(&format!("d4_rhomb_hi@{beta}"), &sol_r_hi, prob_r_hi.n_vars);
+        let cert_r_lo =
+            extract_exact_rational_dual_certificate(&prob_r_lo, &sol_r_lo, 1_000_000, 100_000, 1_000_000);
+        let cert_r_hi =
+            extract_exact_rational_dual_certificate(&prob_r_hi, &sol_r_hi, 1_000_000, 100_000, 1_000_000);
+        assert!(cert_r_lo.exact_ldlt_verified && cert_r_hi.exact_ldlt_verified);
+        let rh_rat_lo = cert_r_lo.bound_f64.max(-1.0);
+        let rh_rat_hi = (-cert_r_hi.bound_f64).min(1.0);
 
-        // 3. D4 SU(inf) large-N Makeenko-Migdal SDP at 1/lambda = beta/4
+        // 3. D4 SU(inf) large-N Makeenko-Migdal SDP at 1/lambda = beta/4 (exact rational dual cert)
         let inf_lo_p = build_d4_su_inf_sdp(bn, bd * 4, false);
-        let inf_lo_s = solve_sdp_hrvw(&inf_lo_p, 90);
+        let inf_lo_s = solve_sdp_hrvw(&inf_lo_p, 100);
         let inf_hi_p = build_d4_su_inf_sdp(bn, bd * 4, true);
-        let inf_hi_s = solve_sdp_hrvw(&inf_hi_p, 90);
+        let inf_hi_s = solve_sdp_hrvw(&inf_hi_p, 100);
+        assert_sdp_converged(&format!("d4_su_inf_lo@{beta}"), &inf_lo_s, inf_lo_p.n_vars);
+        assert_sdp_converged(&format!("d4_su_inf_hi@{beta}"), &inf_hi_s, inf_hi_p.n_vars);
+        let inf_cert_lo =
+            extract_exact_rational_dual_certificate(&inf_lo_p, &inf_lo_s, 1_000_000, 100_000, 1_000_000);
+        let inf_cert_hi =
+            extract_exact_rational_dual_certificate(&inf_hi_p, &inf_hi_s, 1_000_000, 100_000, 1_000_000);
+        assert!(inf_cert_lo.exact_ldlt_verified && inf_cert_hi.exact_ldlt_verified);
+        let inf_rat_lo = inf_cert_lo.bound_f64.max(-1.0);
+        let inf_rat_hi = (-inf_cert_hi.bound_f64).min(1.0);
 
-        // 4. D4 SU(3) exact Cayley-Hamilton SDP at beta_su3 = beta
+        // 4. D4 SU(3) exact Cayley-Hamilton SDP at beta_su3 = beta (exact rational dual cert)
         let su3_lo_p = build_d4_su3_sdp(bn, bd, false);
-        let su3_lo_s = solve_sdp_hrvw(&su3_lo_p, 90);
+        let su3_lo_s = solve_sdp_hrvw(&su3_lo_p, 100);
         let su3_hi_p = build_d4_su3_sdp(bn, bd, true);
-        let su3_hi_s = solve_sdp_hrvw(&su3_hi_p, 90);
+        let su3_hi_s = solve_sdp_hrvw(&su3_hi_p, 100);
+        assert_sdp_converged(&format!("d4_su3_lo@{beta}"), &su3_lo_s, su3_lo_p.n_vars);
+        assert_sdp_converged(&format!("d4_su3_hi@{beta}"), &su3_hi_s, su3_hi_p.n_vars);
+        let su3_cert_lo =
+            extract_exact_rational_dual_certificate(&su3_lo_p, &su3_lo_s, 1_000_000, 100_000, 1_000_000);
+        let su3_cert_hi =
+            extract_exact_rational_dual_certificate(&su3_hi_p, &su3_hi_s, 1_000_000, 100_000, 1_000_000);
+        assert!(su3_cert_lo.exact_ldlt_verified && su3_cert_hi.exact_ldlt_verified);
+        let su3_rat_lo = su3_cert_lo.bound_f64.max(-0.5);
+        let su3_rat_hi = (-su3_cert_hi.bound_f64).min(1.0);
 
-        // 5. Z4 SU(2) matched-basis SDP at the same beta
-        let z4_lo_p = build_z4_su2_matched_sdp(bn, bd, false);
-        let z4_lo_s = solve_sdp_hrvw(&z4_lo_p, 90);
-        let z4_hi_p = build_z4_su2_matched_sdp(bn, bd, true);
-        let z4_hi_s = solve_sdp_hrvw(&z4_hi_p, 90);
+        // 5A. Z4 SU(2) Expanded (L=6 SD + 4x4 Gram + Gibbs-Bogoliubov) at CONTINUUM-MATCHED beta_Z4 = 2 * beta_D4
+        let beta_z4_cont = 2.0 * beta;
+        let z4c_lo_p =
+            build_z4_su2_expanded_sdp(2 * bn, bd, z4_plaq_mult_bent, z4_plaq_mult_rect, false);
+        let z4c_lo_s = solve_sdp_hrvw(&z4c_lo_p, 100);
+        let z4c_hi_p =
+            build_z4_su2_expanded_sdp(2 * bn, bd, z4_plaq_mult_bent, z4_plaq_mult_rect, true);
+        let z4c_hi_s = solve_sdp_hrvw(&z4c_hi_p, 100);
+        assert_sdp_converged(&format!("z4_cont_lo@{beta_z4_cont}"), &z4c_lo_s, z4c_lo_p.n_vars);
+        assert_sdp_converged(&format!("z4_cont_hi@{beta_z4_cont}"), &z4c_hi_s, z4c_hi_p.n_vars);
+        let z4c_cert_lo =
+            extract_exact_rational_dual_certificate(&z4c_lo_p, &z4c_lo_s, 1_000_000, 100_000, 1_000_000);
+        let z4c_cert_hi =
+            extract_exact_rational_dual_certificate(&z4c_hi_p, &z4c_hi_s, 1_000_000, 100_000, 1_000_000);
+        assert!(z4c_cert_lo.exact_ldlt_verified && z4c_cert_hi.exact_ldlt_verified);
+        let z4c_exp_lo = z4c_cert_lo.bound_f64;
+        let z4c_exp_hi = -z4c_cert_hi.bound_f64;
+
+        let (prev_bc, prev_fc) = *f_hi_z4_cont.last().unwrap();
+        let cur_fc = prev_fc + (beta_z4_cont - prev_bc) * z4c_exp_hi;
+        let (f_var_z4c, _) = z4_su2_gibbs_bogoliubov_f_lower(beta_z4_cont);
+        let mut z4c_gb_lo = 0.0f64;
+        for &(b0, f0) in &f_hi_z4_cont {
+            if beta_z4_cont > b0 + 1e-9 {
+                let cand = (f_var_z4c - f0) / (beta_z4_cont - b0);
+                if cand > z4c_gb_lo {
+                    z4c_gb_lo = cand;
+                }
+            }
+        }
+        f_hi_z4_cont.push((beta_z4_cont, cur_fc));
+        let z4c_comb_lo = z4c_exp_lo.max(z4c_gb_lo);
+        let z4c_comb_hi = z4c_exp_hi;
+
+        // 5B. Z4 SU(2) Expanded + Gibbs-Bogoliubov at BARE beta_Z4 = beta_D4 (explicitly labeled bare)
+        let z4b_lo_p =
+            build_z4_su2_expanded_sdp(bn, bd, z4_plaq_mult_bent, z4_plaq_mult_rect, false);
+        let z4b_lo_s = solve_sdp_hrvw(&z4b_lo_p, 100);
+        let z4b_hi_p =
+            build_z4_su2_expanded_sdp(bn, bd, z4_plaq_mult_bent, z4_plaq_mult_rect, true);
+        let z4b_hi_s = solve_sdp_hrvw(&z4b_hi_p, 100);
+        assert_sdp_converged(&format!("z4_bare_lo@{beta}"), &z4b_lo_s, z4b_lo_p.n_vars);
+        assert_sdp_converged(&format!("z4_bare_hi@{beta}"), &z4b_hi_s, z4b_hi_p.n_vars);
+        let z4b_cert_lo =
+            extract_exact_rational_dual_certificate(&z4b_lo_p, &z4b_lo_s, 1_000_000, 100_000, 1_000_000);
+        let z4b_cert_hi =
+            extract_exact_rational_dual_certificate(&z4b_hi_p, &z4b_hi_s, 1_000_000, 100_000, 1_000_000);
+        assert!(z4b_cert_lo.exact_ldlt_verified && z4b_cert_hi.exact_ldlt_verified);
+        let z4b_exp_lo = z4b_cert_lo.bound_f64;
+        let z4b_exp_hi = -z4b_cert_hi.bound_f64;
+
+        let (prev_bb, prev_fb) = *f_hi_z4_bare.last().unwrap();
+        let cur_fb = prev_fb + (beta - prev_bb) * z4b_exp_hi;
+        let (f_var_z4b, _) = z4_su2_gibbs_bogoliubov_f_lower(beta);
+        let mut z4b_gb_lo = 0.0f64;
+        for &(b0, f0) in &f_hi_z4_bare {
+            if beta > b0 + 1e-9 {
+                let cand = (f_var_z4b - f0) / (beta - b0);
+                if cand > z4b_gb_lo {
+                    z4b_gb_lo = cand;
+                }
+            }
+        }
+        f_hi_z4_bare.push((beta, cur_fb));
+        let z4b_comb_lo = z4b_exp_lo.max(z4b_gb_lo);
+        let z4b_comb_hi = z4b_exp_hi;
 
         // 6. Live L=4 D4 SU(2) Monte Carlo (hot vs cold start parity)
         let mc = run_d4_su2_mc_at_beta(
@@ -3941,10 +4309,19 @@ fn main() {
             all_mc_inside_combined = false;
         }
 
-        // Save key crossover couplings (beta = 0.50, 1.00, 2.00) using expanded exact rational LDL^T certs
-        // (which have strictly positive lower bounds lo > 0 AND tight upper bounds hi < 0.87!)
+        // Save key crossover couplings (beta = 0.50, 1.00, 2.00):
+        //   (a) full 21-block expanded exact rational LDL^T certs (for Rust + TS BigInt verification)
+        //   (b) sparse active-block exact rational LDL^T certs (for direct Lean 4.35.0 kernel Theorem 3 verification)
         if (bn == 1 && bd == 2) || (bn == 1 && bd == 1) || (bn == 2 && bd == 1) {
             lean_cert_entries.push((bn, bd, exp_cert_lo.clone(), exp_cert_hi.clone()));
+            let (act_lo, sp_lo) = extract_sparse_active_rational_dual_certificate(
+                &exp_lo_p, &exp_lo_s, 1e-4, 100_000, 10_000, 100_000,
+            );
+            let (act_hi, sp_hi) = extract_sparse_active_rational_dual_certificate(
+                &exp_hi_p, &exp_hi_s, 1e-4, 100_000, 10_000, 100_000,
+            );
+            assert!(sp_lo.exact_ldlt_verified && sp_hi.exact_ldlt_verified);
+            lean_sparse_entries.push((bn, bd, act_lo, sp_lo, act_hi, sp_hi));
         }
 
         // Effective 1-plaquette string tension bracket: -ln(u_P_hi) <= -ln(u_P) <= -ln(u_P_lo)
@@ -3972,14 +4349,20 @@ fn main() {
             combined_lo,
             combined_hi,
             gb_u_p_lo,
-            sol_r_lo.primal_obj,
-            -sol_r_hi.primal_obj,
-            inf_lo_s.dual_obj,
-            -inf_hi_s.dual_obj,
-            su3_lo_s.dual_obj,
-            -su3_hi_s.dual_obj,
-            z4_lo_s.dual_obj,
-            -z4_hi_s.dual_obj,
+            rh_rat_lo,
+            rh_rat_hi,
+            inf_rat_lo,
+            inf_rat_hi,
+            su3_rat_lo,
+            su3_rat_hi,
+            z4c_exp_lo,
+            z4c_exp_hi,
+            z4c_comb_lo,
+            z4c_comb_hi,
+            z4b_exp_lo,
+            z4b_exp_hi,
+            z4b_comb_lo,
+            z4b_comb_hi,
             mc,
             mc_in_compact,
             mc_in_expanded,
@@ -4059,7 +4442,11 @@ fn main() {
     ));
     j.push_str("    \"compact_sdp_vars\": 13,\n");
     j.push_str("    \"expanded_sdp_vars\": 19,\n");
-    j.push_str("    \"z4_matched_sdp_vars\": 10,\n");
+    j.push_str("    \"z4_expanded_sdp_vars\": 14,\n");
+    j.push_str(&format!(
+        "    \"z4_l6_sd_plaquette_multiplicities\": {{\"w6_bent\": {}, \"w6_rect\": {}}},\n",
+        z4_plaq_mult_bent, z4_plaq_mult_rect
+    ));
     j.push_str("    \"d4_su3_sdp_vars\": 11,\n");
     j.push_str("    \"d4_su_inf_sdp_vars\": 13\n");
     j.push_str("  },\n");
@@ -4086,8 +4473,14 @@ fn main() {
             inf_hi,
             su3_lo,
             su3_hi,
-            z4_lo,
-            z4_hi,
+            z4c_exp_lo,
+            z4c_exp_hi,
+            z4c_comb_lo,
+            z4c_comb_hi,
+            z4b_exp_lo,
+            z4b_exp_hi,
+            z4b_comb_lo,
+            z4b_comb_hi,
             mc,
             in_c,
             in_e,
@@ -4160,13 +4553,36 @@ fn main() {
             fmt_f64(*su3_hi)
         ));
         j.push_str(&format!(
-            "      \"z4_su2_matched_bracket\": [{}, {}],\n",
-            fmt_f64(*z4_lo),
-            fmt_f64(*z4_hi)
+            "      \"z4_su2_continuum_beta\": {},\n",
+            fmt_f64(2.0 * (*beta))
         ));
         j.push_str(&format!(
-            "      \"z4_su2_matched_width\": {},\n",
-            fmt_f64(z4_hi - z4_lo)
+            "      \"z4_su2_continuum_expanded_rat\": [{}, {}],\n",
+            fmt_f64(*z4c_exp_lo),
+            fmt_f64(*z4c_exp_hi)
+        ));
+        j.push_str(&format!(
+            "      \"z4_su2_continuum_combined\": [{}, {}],\n",
+            fmt_f64(*z4c_comb_lo),
+            fmt_f64(*z4c_comb_hi)
+        ));
+        j.push_str(&format!(
+            "      \"z4_su2_continuum_width\": {},\n",
+            fmt_f64(z4c_comb_hi - z4c_comb_lo)
+        ));
+        j.push_str(&format!(
+            "      \"z4_su2_bare_expanded_rat\": [{}, {}],\n",
+            fmt_f64(*z4b_exp_lo),
+            fmt_f64(*z4b_exp_hi)
+        ));
+        j.push_str(&format!(
+            "      \"z4_su2_bare_combined\": [{}, {}],\n",
+            fmt_f64(*z4b_comb_lo),
+            fmt_f64(*z4b_comb_hi)
+        ));
+        j.push_str(&format!(
+            "      \"z4_su2_bare_width\": {},\n",
+            fmt_f64(z4b_comb_hi - z4b_comb_lo)
         ));
         j.push_str(&format!(
             "      \"mc_l4_d4_su2\": {{\"u_p_mean\": {}, \"u_p_err\": {}, \"u_p_cold\": {}, \"u_p_hot\": {}, \"hot_cold_diff\": {}, \"w4_a\": {}, \"w4_b\": {}, \"w4_rhomb\": {}, \"w4_sq\": {}, \"w_p2\": {}, \"w6_a\": {}, \"w6_b\": {}, \"w6_rhomb\": {}, \"w6_hex\": {}, \"sd_p_residual\": {}}},\n",
@@ -4193,7 +4609,7 @@ fn main() {
     }
     j.push_str("  ],\n");
 
-    // Explicit Lean-synced rational dual LDL^T certificates
+    // Explicit full 21-block rational dual LDL^T certificates (verified in Rust + TS BigInt)
     j.push_str("  \"lean_rational_dual_certificates\": [\n");
     for (idx, (bn, bd, clo, chi)) in lean_cert_entries.iter().enumerate() {
         let comma = if idx + 1 < lean_cert_entries.len() { "," } else { "" };
@@ -4206,6 +4622,27 @@ fn main() {
         j.push_str(&serialize_cert_json(clo, "      "));
         j.push_str(",\n      \"upper_cert\":\n");
         j.push_str(&serialize_cert_json(chi, "      "));
+        j.push_str(&format!("\n    }}{comma}\n"));
+    }
+    j.push_str("  ],\n");
+
+    // Sparse active-block rational dual LDL^T certificates verified directly inside the Lean 4.35.0 kernel via Theorem 3
+    j.push_str("  \"lean_kernel_sparse_certificates\": [\n");
+    for (idx, (bn, bd, act_lo, slo, act_hi, shi)) in lean_sparse_entries.iter().enumerate() {
+        let comma = if idx + 1 < lean_sparse_entries.len() { "," } else { "" };
+        let al_str: Vec<String> = act_lo.iter().map(|v| v.to_string()).collect();
+        let ah_str: Vec<String> = act_hi.iter().map(|v| v.to_string()).collect();
+        j.push_str("    {\n");
+        j.push_str(&format!(
+            "      \"beta_num\": {bn}, \"beta_den\": {bd}, \"beta\": {},\n",
+            fmt_f64((*bn as f64) / (*bd as f64))
+        ));
+        j.push_str(&format!("      \"lower_active_block_indices\": [{}],\n", al_str.join(", ")));
+        j.push_str("      \"lower_cert\":\n");
+        j.push_str(&serialize_cert_json(slo, "      "));
+        j.push_str(&format!(",\n      \"upper_active_block_indices\": [{}],\n", ah_str.join(", ")));
+        j.push_str("      \"upper_cert\":\n");
+        j.push_str(&serialize_cert_json(shi, "      "));
         j.push_str(&format!("\n    }}{comma}\n"));
     }
     j.push_str("  ],\n");
@@ -4256,27 +4693,40 @@ fn main() {
         );
     }
     println!(
-        "L=4 SD triangle multiplicities: w4_a={}, w4_b={}, w4_rhomb={}, w4_sq={}",
-        tri_mult_a, tri_mult_b, tri_mult_r, tri_mult_sq
+        "L=4 SD tri mults: w4_a={}, w4_b={}, w4_rhomb={}, w4_sq={} | Z4 L=6 SD plaq mults: bent={}, rect={}",
+        tri_mult_a, tri_mult_b, tri_mult_r, tri_mult_sq, z4_plaq_mult_bent, z4_plaq_mult_rect
     );
-    println!("beta   | D4 expanded_rat [lo,hi]  | D4 combined [lo,hi] (width) | MC L=4 <P> +/- err   | SD_res    | Z4 width | SU3 [lo,hi]");
+    println!("beta   | D4 combined [lo,hi] (w)  | Z4 cont(2b) [lo,hi] (w) | Z4 bare(b) (w) | MC L=4 <P> +/- err  | w4_a/w4_b | SD_res");
     for row in &sweep_rows {
         let (
-            _, _, beta, _, _, _, _, e_lo, e_hi, comb_lo, comb_hi, _, _, _, _, _, su3_lo, su3_hi,
-            z4_lo, z4_hi, mc, in_c, in_e, in_comb, _, _, _, _,
+            _, _, beta, _, _, _, _, _, _, comb_lo, comb_hi, _, _, _, _, _, _, _, _, _, z4c_lo,
+            z4c_hi, _, _, z4b_lo, z4b_hi, mc, in_c, in_e, in_comb, _, _, _, _,
         ) = row;
+        let ratio_ab = if mc.w4_b.abs() > 1e-9 { mc.w4_a / mc.w4_b } else { 0.0 };
         println!(
-            "{beta:5.2}  | [{e_lo:+.5}, {e_hi:+.5}] | [{comb_lo:+.5}, {comb_hi:+.5}] ({:.4}) | {:+.5} +/- {:.5} {}{}{} | {:+.2e} | {:.5}  | [{:+.4},{:+.4}]",
+            "{beta:5.2}  | [{comb_lo:+.4},{comb_hi:+.4}] ({:.4}) | [{z4c_lo:+.4},{z4c_hi:+.4}] ({:.4}) | {:.4} | {:+.5}+/-{:.5} {}{}{} | {:5.2}     | {:+.2e}",
             comb_hi - comb_lo,
+            z4c_hi - z4c_lo,
+            z4b_hi - z4b_lo,
             mc.u_p_mean,
             mc.u_p_err,
             if *in_c { "C" } else { "!" },
             if *in_e { "E" } else { "!" },
             if *in_comb { "G" } else { "!" },
+            ratio_ab,
             mc.sd_p_residual,
-            z4_hi - z4_lo,
-            su3_lo,
-            su3_hi,
+        );
+    }
+    println!("Sparse Lean-kernel active certificates:");
+    for (bn, bd, act_lo, slo, act_hi, shi) in &lean_sparse_entries {
+        println!(
+            "  beta={bn}/{bd}: lo={:+.6} (active={:?}, res={:.2e}) | hi={:+.6} (active={:?}, res={:.2e})",
+            slo.bound_f64,
+            act_lo,
+            slo.max_abs_unabsorbed_residual,
+            -shi.bound_f64,
+            act_hi,
+            shi.max_abs_unabsorbed_residual
         );
     }
     assert!(
@@ -4360,10 +4810,41 @@ mod tests {
     #[test]
     fn test_d4_mc_strong_coupling_and_sd() {
         let lat = D4Torus::new(4);
-        let m = run_d4_su2_mc_at_beta(&lat, 0.20, 40, 80, 0xCAFE_BABE);
-        // Leading strong-coupling: u_P ~ beta/4 = 0.05
+        // Verify per-direction staple_pair_class has exact (1, 3, 3, 1) counts for all 12 directions
+        for d in 0..12 {
+            for i in 0..8 {
+                let mut cnt = [0usize; 4];
+                for j in 0..8 {
+                    cnt[lat.staple_pair_class[d][i][j] as usize] += 1;
+                }
+                assert_eq!(cnt, [1, 3, 3, 1]);
+            }
+        }
+        let m = run_d4_su2_mc_at_beta(&lat, 0.20, 60, 120, 0xCAFE_BABE);
+        // Leading strong-coupling: u_P ~ beta/4 = 0.05; w4_a ~ 2*(beta/4)^2 = 0.0050, w4_b ~ (beta/4)^2 = 0.0025
         assert!((m.u_p_mean - 0.05).abs() < 0.015);
+        assert!(m.w4_a > 1.4 * m.w4_b && m.w4_a < 2.6 * m.w4_b, "Expected w4_a ~ 2 w4_b at beta=0.20, got w4_a={}, w4_b={}", m.w4_a, m.w4_b);
         assert!(m.sd_p_residual.abs() < 0.01);
         assert!(m.hot_cold_diff < 0.02);
+    }
+
+    #[test]
+    fn test_heatbath_f_strictly_concave() {
+        // Verify f''(z) < 0 strictly across z in (0, 64] for beta in {0.2, 0.5, 1.0, 2.0, 6.0}
+        // via both finite-difference monotonicity of f'(z) and exact analytic d^2f/dz^2 < 0.
+        for &beta in &[0.20f64, 0.50, 1.00, 2.00, 6.00] {
+            let mut prev_df = 0.25 * beta;
+            for step in 1..=640 {
+                let z = (step as f64) * 0.1;
+                let (_f, df) = heatbath_f_and_df(beta, z);
+                assert!(df > 0.0 && df < prev_df, "df/dz not strictly decreasing at beta={beta}, z={z}");
+                prev_df = df;
+                // Analytic sign of d/dx(1 - 2r/x - r^2) = 2(r^3 + 4 r^2/x - r + 4 r/x^2 - 1/x) < 0
+                let x = beta * z.sqrt();
+                let r = bessel_i2_over_i1(x);
+                let d2_num = r * r * r + 4.0 * r * r / x - r + 4.0 * r / (x * x) - 1.0 / x;
+                assert!(d2_num < 0.0, "Analytic f''(z) >= 0 at beta={beta}, z={z}: {d2_num}");
+            }
+        }
     }
 }

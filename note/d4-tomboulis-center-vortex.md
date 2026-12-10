@@ -9,8 +9,9 @@ This note documents the exact mathematics, Lean `4.35.0` formal proofs, zero-dep
    |-- Explicit orthogonal involution Q = (1 / sqrt 2) M in SO(4) (Q^T Q = I_4, Q^2 = I_4, full 4x4 det M = 4)
    |-- Exact bijection (1 / sqrt 2) Q(24 D_4 roots) = 24 minimal D_4* vectors (8 axial + 16 spinor)
    |-- Complete L = 4 D_4 16-cell honeycomb T^4(D_4, 4): V=128, E=1536, F=4096, T=3072, C_4=384, chi=0
-   |-- Pure x_mu in Z reflection orbits: 32 orbits of size 128 on D_4 (vs 24 on Z^4)
-   |-- Reflection + D_4 translation classes: 16 classes of size 256 on D_4 (vs 6 half-int classes on Z^4)
+   |-- Pure x_mu in Z reflection orbits (generator BFS): 32 orbits of size 128 on D_4 (vs 24 on Z^4)
+   |-- Reflection + D_4 translation orbits (generator BFS): 4 orbits of size 1,024 on D_4 (vs 6 on Z^4)
+   |-- Distinct 60-degree hexagonal 2-plane classes: 16 W(F_4)-balanced planes on D_4
    |-- Exact Z_2 coboundary nilpotency: d^1 o d^0 = 0 (0 violations) and d^2 o d^1 = 0 (0 violations)
    +-- Explicit non-coboundary Tomboulis twist cocycle eta = omega_0 cup omega_1:
          |supp(eta)| = 64 triangles, d^2 eta = 0 mod 2, <eta, Sigma_{a,b}> = 1 mod 2
@@ -67,7 +68,7 @@ Exhaustive basis checks on `T⁴(D₄, 4)` confirm `0` violations of `d¹ ∘ d�
 
 Tree-level matching of the Wilson action to the continuum Yang-Mills functional `(1 / (4 g₀²)) ∫ F²` yields `β_{ℤ⁴} = 4 / g₀²` on hypercubic `ℤ⁴` and `β_{D₄} = 2 / g₀²` on 4D `D₄` (`β_{D₄} = β_{ℤ⁴} / 2`). Every `D₄` triangle has one constant coordinate and three unit-spanning coordinates, placing it inside exactly `2` unit 4-cubes (versus `4` unit 4-cubes per `ℤ⁴` square).
 
-Under pure integer hyperplane reflections `x_μ ↦ 2n − x_μ` (`n ∈ ℤ`), every coordinate parity `x_μ (mod 2)` is preserved identically: on `D₄`, the `4,096` triangles partition into **`32` pure `x_μ ∈ ℤ` reflection orbits** of size `L⁴ / 2 = 128` each (indexed by constant axis `4`, constant-coordinate parity `2`, and tetrahedral face `4`), while on `ℤ⁴` the `6 L⁴` squares partition into **`24` pure `x_μ ∈ ℤ` reflection orbits** of size `L⁴ / 4` each (`6` planes times `2 × 2` transverse parities). Including `D₄` translations `e_σ + e_ν` (which flip `x_σ mod 2`) merges the `32` pure orbits on `D₄` into **`16` reflection+translation classes** of size `L⁴ = 256` each, whereas on `ℤ⁴` the `24` pure orbits collapse to **`6` classes** only when half-integer reflections `x_μ ∈ (1/2) ℤ` (which do not preserve `D₄`) or `ℤ⁴` unit translations are included.
+Under pure integer hyperplane reflections `x_μ ↦ 2n − x_μ` (`n ∈ ℤ`), every coordinate parity `x_μ (mod 2)` is preserved identically: direct generator-action BFS on `T⁴(D₄, 4)` confirms that the `4,096` triangles partition into **`32` pure `x_μ ∈ ℤ` reflection orbits** of uniform size `L⁴ / 2 = 128` each (indexed by constant axis `4`, constant-coordinate parity `2`, and tetrahedral face `4`), while on `ℤ⁴` the `6 L⁴` squares partition into **`24` pure `x_μ ∈ ℤ` reflection orbits** of size `L⁴ / 4 = 64` each (`6` planes times `2 × 2` transverse parities). Including all `12` positive `D₄` root translations (whose mod-2 image is the full even-parity subgroup `E₄ ⊂ ℤ₂⁴` of order `8`, acting transitively on all `8` pure orbits sharing a fixed constant axis), generator-action BFS confirms that the `4,096` triangles merge into **`4` exact reflection+`D₄`-translation orbits** of uniform size `4 L⁴ = 1,024` each (one per constant coordinate axis `σ ∈ {0, 1, 2, 3}`, ratio `4 / 6 = 2 / 3` compared to `ℤ⁴`'s `6` orbits of size `L⁴ = 256` under reflections plus `ℤ⁴` translations or half-integer reflections). Separately, the `24` roots of `D₄` span exactly **`16` distinct `60°` hexagonal 2-plane classes**, used to average planar rhombus Wilson loops isotropically under `W(F₄)`.
 
 | Quantity | Hypercubic `ℤ⁴` | Self-Dual 4D `D₄` | Exact Ratio `D₄ / ℤ⁴` |
 | --- | :---: | :---: | :---: |
@@ -76,8 +77,9 @@ Under pure integer hyperplane reflections `x_μ ↦ 2n − x_μ` (`n ∈ ℤ`), 
 | Edges per plaquette | `4` | `3` | `3/4` |
 | Plaquettes per link (minimal dual vortex cage) | `6` (dual 3-cube) | `8` (dual octahedron) | `4/3` |
 | Unit 4-cubes sharing one plaquette | `4` | `2` | `1/2` |
-| Pure `x_μ ∈ ℤ` reflection orbits | `24` (size `L⁴ / 4`) | `32` (size `L⁴ / 2`) | `4/3` |
-| Reflection+translation / half-int reflection classes | `6` (half-int `x_μ ∈ ℤ/2`) | `16` (`D₄` translations) | `8/3` |
+| Pure `x_μ ∈ ℤ` reflection orbits (generator BFS) | `24` (size `L⁴ / 4 = 64`) | `32` (size `L⁴ / 2 = 128`) | `4/3` |
+| Reflection + lattice translation orbits (generator BFS) | `6` (size `L⁴ = 256`) | `4` (size `4 L⁴ = 1,024`) | `2/3` |
+| Distinct `60°` hexagonal 2-plane classes (`W(F₄)` Wilson loops) | `n/a` (`6` square planes) | `16` | `8/3` |
 | Tree-level continuum coupling `β(g₀²)` | `4 / g₀²` | `2 / g₀²` | `1/2` |
 | Minimal single-link `ℤ₂` vortex cage action `2 k_p β` at fixed `g₀²` | `48 / g₀²` | `32 / g₀²` | `2/3` |
 | Minimal vortex cages per unit embedding 4-cube `[0, 1]⁴` (`D₄ ⊂ ℤ⁴`) | `4` | `6` | `3/2` |

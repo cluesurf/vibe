@@ -182,8 +182,8 @@ interface RustOutput {
       eta_is_non_coboundary: boolean
       pure_reflection_orbits_count: number
       pure_reflection_orbit_size: number
-      reflection_translation_classes_count: number
-      reflection_translation_class_size: number
+      reflection_translation_orbits_count: number
+      reflection_translation_orbit_size: number
       rhombus_planes_count: number
       all_triangles_in_two_unit_cubes: boolean
     }
@@ -210,8 +210,9 @@ interface RustOutput {
       z4_unit_cubes_per_plaq: number
       d4_pure_reflection_orbits: number
       z4_pure_reflection_orbits: number
-      d4_reflection_translation_classes: number
-      z4_half_int_reflection_classes: number
+      d4_reflection_translation_orbits: number
+      z4_reflection_translation_orbits: number
+      d4_hexagonal_2plane_classes: number
       tree_level_beta_ratio_d4_over_z4: number
       minimal_cage_action_ratio_d4_over_z4: number
       minimal_cage_embedding_cube_density_ratio_d4_over_z4: number
@@ -388,10 +389,10 @@ async function main(): Promise<void> {
       rCoh.pure_reflection_orbits_count === 32 &&
       tsCoh.pureReflectionOrbitSize === 128 &&
       rCoh.pure_reflection_orbit_size === 128 &&
-      tsCoh.reflectionTranslationClassesCount === 16 &&
-      rCoh.reflection_translation_classes_count === 16 &&
-      tsCoh.reflectionTranslationClassSize === 256 &&
-      rCoh.reflection_translation_class_size === 256 &&
+      tsCoh.reflectionTranslationOrbitsCount === 4 &&
+      rCoh.reflection_translation_orbits_count === 4 &&
+      tsCoh.reflectionTranslationOrbitSize === 1024 &&
+      rCoh.reflection_translation_orbit_size === 1024 &&
       rCoh.rhombus_planes_count === 16 &&
       tsCoh.allTrianglesInTwoUnitCubes &&
       rCoh.all_triangles_in_two_unit_cubes,
@@ -435,8 +436,9 @@ async function main(): Promise<void> {
       rc.z4_unit_cubes_per_plaq === D4_VS_Z4_EXACT_CONSTANTS.z4UnitCubesPerPlaq &&
       rc.d4_pure_reflection_orbits === D4_VS_Z4_EXACT_CONSTANTS.d4PureReflectionOrbits &&
       rc.z4_pure_reflection_orbits === D4_VS_Z4_EXACT_CONSTANTS.z4PureReflectionOrbits &&
-      rc.d4_reflection_translation_classes === D4_VS_Z4_EXACT_CONSTANTS.d4ReflectionTranslationClasses &&
-      rc.z4_half_int_reflection_classes === D4_VS_Z4_EXACT_CONSTANTS.z4HalfIntReflectionClasses,
+      rc.d4_reflection_translation_orbits === D4_VS_Z4_EXACT_CONSTANTS.d4ReflectionTranslationOrbits &&
+      rc.z4_reflection_translation_orbits === D4_VS_Z4_EXACT_CONSTANTS.z4ReflectionTranslationOrbits &&
+      rc.d4_hexagonal_2plane_classes === D4_VS_Z4_EXACT_CONSTANTS.d4Hexagonal2PlaneClasses,
   )
   assertClose(
     'p2.const.beta_ratio',
@@ -539,15 +541,21 @@ async function main(): Promise<void> {
     check('p3.full.center_dominance_080', (ymB080.eff_decay_12_center_ratio ?? 0) > 0.9)
     check('p3.full.center_dominance_120', (ymB120.eff_decay_12_center_ratio ?? 0) > 0.8)
     check('p3.full.higgs_k150_f_gt_39', higgsK150.f_vortex > 39.0 && higgsK150.z_ratio_minus_over_plus < 1e-16)
-    // Sync check against ALL 8 Lean rational bounds in D4TomboulisCenterVortex.lean
-    assertClose('p3.lean_sync.ym_b120_rho', ymB120.rho_mcg_vortex, 279541 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.ym_b120_lcf', ymB120.largest_cluster_fraction, 995246 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.ym_b120_chi22_cd', ymB120.center_dominance_ratio ?? 0, 776909 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.ym_b080_cd', ymB080.eff_decay_12_center_ratio ?? 0, 976952 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.ym_b120_cd', ymB120.eff_decay_12_center_ratio ?? 0, 833105 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.ym_b350_ess', ymB350.min_stage_ess_frac, 916131 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.higgs_k150_f', higgsK150.f_vortex, 39869136 / 1_000_000, 1e-5)
-    assertClose('p3.lean_sync.higgs_k150_rho', higgsK150.rho_mcg_vortex, 7363 / 1_000_000, 1e-5)
+    // Sync check against ALL 8 Lean rational bounds in D4TomboulisCenterVortex.lean (literal + numeric)
+    const leanLitChecks: readonly [string, string, number, number][] = [
+      ['ym_b120_rho', 'def liveYmB120RhoMcgRat : ℚ := 279541 / 1000000', ymB120.rho_mcg_vortex, 279541 / 1_000_000],
+      ['ym_b120_lcf', 'def liveYmB120LargestClusterRat : ℚ := 995246 / 1000000', ymB120.largest_cluster_fraction, 995246 / 1_000_000],
+      ['ym_b120_chi22_cd', 'def liveYmB120Chi22CenterDominanceRat : ℚ := 776909 / 1000000', ymB120.center_dominance_ratio ?? 0, 776909 / 1_000_000],
+      ['ym_b080_cd', 'def liveYmB080CenterDominanceRat : ℚ := 976952 / 1000000', ymB080.eff_decay_12_center_ratio ?? 0, 976952 / 1_000_000],
+      ['ym_b120_cd', 'def liveYmB120CenterDominanceRat : ℚ := 833105 / 1000000', ymB120.eff_decay_12_center_ratio ?? 0, 833105 / 1_000_000],
+      ['ym_b350_ess', 'def liveYmB350MinEssRat : ℚ := 916131 / 1000000', ymB350.min_stage_ess_frac, 916131 / 1_000_000],
+      ['higgs_k150_f', 'def liveHiggsB120K150FVortexRat : ℚ := 39869136 / 1000000', higgsK150.f_vortex, 39869136 / 1_000_000],
+      ['higgs_k150_rho', 'def liveHiggsB120K150RhoMcgRat : ℚ := 7363 / 1000000', higgsK150.rho_mcg_vortex, 7363 / 1_000_000],
+    ]
+    for (const [tag, lit, actual, expected] of leanLitChecks) {
+      check(`p3.lean_lit.${tag}`, leanSrc.includes(lit), `missing literal: ${lit}`)
+      assertClose(`p3.lean_sync.${tag}`, actual, expected, 1e-5)
+    }
   }
 
   // Exact RP spectral positivity & Tier C countermodel checks in TS

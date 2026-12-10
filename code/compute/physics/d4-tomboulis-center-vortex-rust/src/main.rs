@@ -470,8 +470,8 @@ struct Triangle {
     edges: [usize; 3],
     /// Pure x_mu in Z reflection orbit id (0..32, each of size L^4 / 2 = 128)
     pure_reflection_orbit: usize,
-    /// Reflection + D4-translation class id (0..16, each of size L^4 = 256)
-    reflection_translation_class: usize,
+    /// Reflection + D4-translation orbit id (0..4 = const_axis, each of size 4 L^4 = 1024)
+    reflection_translation_orbit: usize,
     /// Number of unit 4-cubes containing this triangle (must be 2 on D4)
     unit_cube_count: usize,
 }
@@ -514,8 +514,12 @@ struct D4Complex {
     /// Dual adjacency: for each triangle p in 0..F, the 9 dual-edge-adjacent triangles
     /// plus the lifted displacement (dx0, dx1, dx2, dx3) between triangle anchor vertices v0
     dual_neighbors: Vec<[(usize, [i32; 4]); 9]>,
-    /// 12 balanced 60-degree root pairs for planar rhombus Wilson loops
+    /// 16 W(F4)-balanced 60-degree hexagonal planes for planar rhombus Wilson loops
     rhombus_planes: Vec<(usize, usize)>,
+    /// Generator-action BFS count of pure x_mu in Z reflection orbits (32) and uniform size (128)
+    bfs_pure_reflection_orbits: (usize, usize),
+    /// Generator-action BFS count of reflection + D4-translation orbits (4) and uniform size (1024)
+    bfs_reflection_translation_orbits: (usize, usize),
     /// Exact Tomboulis twist 2-cocycle eta = omega_0 cup omega_1 (0 or 1 per triangle)
     twist_eta: Vec<u8>,
     /// Triangle indices where twist_eta == 1
@@ -624,7 +628,7 @@ impl D4Complex {
         tri_keys.dedup();
         assert_eq!(tri_keys.len(), 32 * vol);
 
-        // Compute triangle metadata including reflection-orbit class (0..16) and unit-4-cube sharing count
+        // Compute triangle metadata (pure x_mu in Z orbits 0..32, refl+trans orbits 0..4, unit-cube count = 2)
         let mut triangles = Vec::with_capacity(tri_keys.len());
         for &vs in &tri_keys {
             let v0 = vs[0];
@@ -698,7 +702,7 @@ impl D4Complex {
             };
             let const_parity = (span_mins[const_axis].rem_euclid(2)) as usize;
             let pure_reflection_orbit = const_axis * 8 + const_parity * 4 + missing_corner;
-            let reflection_translation_class = const_axis * 4 + missing_corner;
+            let reflection_translation_orbit = const_axis;
 
             triangles.push(Triangle {
                 verts: vs,
@@ -707,33 +711,9 @@ impl D4Complex {
                 dir3,
                 edges: [e01, e12, e02],
                 pure_reflection_orbit,
-                reflection_translation_class,
+                reflection_translation_orbit,
                 unit_cube_count,
             });
-        }
-
-        // Verify exact 32 pure x_mu in Z reflection orbits (size L^4 / 2) and 16 reflection+translation classes (size L^4)
-        let mut pure_orbit_counts = [0usize; 32];
-        let mut trans_class_counts = [0usize; 16];
-        for tri in &triangles {
-            pure_orbit_counts[tri.pure_reflection_orbit] += 1;
-            trans_class_counts[tri.reflection_translation_class] += 1;
-        }
-        let l4 = l * l * l * l;
-        let half_l4 = l4 / 2;
-        for (o, &cnt) in pure_orbit_counts.iter().enumerate() {
-            assert_eq!(
-                cnt, half_l4,
-                "Pure reflection orbit {} must have L^4/2 = {} triangles, got {}",
-                o, half_l4, cnt
-            );
-        }
-        for (c, &cnt) in trans_class_counts.iter().enumerate() {
-            assert_eq!(
-                cnt, l4,
-                "Reflection+translation class {} must have L^4 = {} triangles, got {}",
-                c, l4, cnt
-            );
         }
 
         // Lookup triangle index by sorted [v0, v1, v2] via binary search
@@ -743,6 +723,86 @@ impl D4Complex {
                 .binary_search(&vs)
                 .expect("Triangle vertices must exist in tri_keys")
         };
+
+        // Direct generator-action BFS verification of BOTH exact orbit decompositions:
+        //   (a) Pure x_mu in Z reflections (8 involutions: x_mu -> -x_mu and x_mu -> 2 - x_mu mod L):
+        //       32 orbits of size L^4 / 2 = 128 on L = 4.
+        //   (b) x_mu in Z reflections + all 12 positive D4 root translations:
+        //       4 orbits of size 4 L^4 = 1024 on L = 4 (one per constant coordinate axis).
+        let run_orbit_bfs = |include_translations: bool| -> (usize, usize) {
+            let n_t = triangles.len();
+            let mut visited = vec![false; n_t];
+            let mut queue = Vec::with_capacity(n_t);
+            let mut orbit_sizes = Vec::new();
+            let li = l as i32;
+            for start in 0..n_t {
+                if visited[start] {
+                    continue;
+                }
+                visited[start] = true;
+                queue.clear();
+                queue.push(start);
+                let mut head = 0usize;
+                while head < queue.len() {
+                    let cur = queue[head];
+                    head += 1;
+                    let vs = triangles[cur].verts;
+                    // 8 integer hyperplane reflection generators (x_mu -> 2*h - x_mu mod L, h in {0, 1})
+                    for mu in 0..4 {
+                        for h in [0i32, 1i32] {
+                            let mut mapped = [0usize; 3];
+                            for k in 0..3 {
+                                let mut c = coords[vs[k]];
+                                c[mu] = (2 * h - c[mu] as i32).rem_euclid(li) as usize;
+                                mapped[k] = site_idx(c);
+                            }
+                            let nb = find_tri(mapped);
+                            if !visited[nb] {
+                                visited[nb] = true;
+                                queue.push(nb);
+                            }
+                        }
+                    }
+                    if include_translations {
+                        for d in 0..12 {
+                            let mapped = [
+                                shift[vs[0] * 24 + d],
+                                shift[vs[1] * 24 + d],
+                                shift[vs[2] * 24 + d],
+                            ];
+                            let nb = find_tri(mapped);
+                            if !visited[nb] {
+                                visited[nb] = true;
+                                queue.push(nb);
+                            }
+                        }
+                    }
+                }
+                orbit_sizes.push(queue.len());
+            }
+            let first_sz = orbit_sizes[0];
+            assert!(
+                orbit_sizes.iter().all(|&sz| sz == first_sz),
+                "All orbits must have uniform size"
+            );
+            (orbit_sizes.len(), first_sz)
+        };
+
+        let bfs_pure_reflection_orbits = run_orbit_bfs(false);
+        let bfs_reflection_translation_orbits = run_orbit_bfs(true);
+        let l4 = l * l * l * l;
+        assert_eq!(bfs_pure_reflection_orbits, (32, l4 / 2));
+        assert_eq!(bfs_reflection_translation_orbits, (4, 4 * l4));
+
+        // Cross-check analytic orbit labels against generator-action BFS counts
+        let mut pure_orbit_counts = [0usize; 32];
+        let mut rt_orbit_counts = [0usize; 4];
+        for tri in &triangles {
+            pure_orbit_counts[tri.pure_reflection_orbit] += 1;
+            rt_orbit_counts[tri.reflection_translation_orbit] += 1;
+        }
+        assert!(pure_orbit_counts.iter().all(|&c| c == l4 / 2));
+        assert!(rt_orbit_counts.iter().all(|&c| c == 4 * l4));
 
         // Build per-link staple incidence (8 triangles per link)
         let mut link_staples = vec![[LinkStaple { tri_idx: 0, dir3: 0, dir2: 0 }; 8]; n_links];
@@ -929,6 +989,8 @@ impl D4Complex {
             tri_tets,
             dual_neighbors,
             rhombus_planes,
+            bfs_pure_reflection_orbits,
+            bfs_reflection_translation_orbits,
             twist_eta,
             twist_support,
             sigma_cycle_tris,
@@ -992,10 +1054,8 @@ impl D4Complex {
                         staple_sum = staple_sum.add(st_q.scale(w));
                     }
                 }
-                // Effective action on link U_e is - (beta * staple_sum + kappa_higgs * I) . U_e^dag
-                // Wait: in Wilson action S = beta * sum_p W_p * (1/2) Tr(U_e * st_q) + kappa_higgs * (1/2) Tr(U_e)
-                // = (1/2) Tr( U_e * (beta * staple_sum + kappa_higgs * I) )
-                // = (U_e . (beta * staple_sum + kappa_higgs * I)^dag)
+                // Local link action: (1/2) Tr(U_e * (beta * staple_sum + kappa_higgs * I))
+                // = U_e . (beta * staple_sum + kappa_higgs * I)^dag.
                 let eff_staple = staple_sum.scale(beta).add(higgs_staple);
                 let k = eff_staple.norm_sq().sqrt();
                 links[e] = if k < 1e-13 {
@@ -1274,8 +1334,8 @@ struct CohomologyReport {
     eta_is_non_coboundary: bool,
     pure_reflection_orbits_count: usize,
     pure_reflection_orbit_size: usize,
-    reflection_translation_classes_count: usize,
-    reflection_translation_class_size: usize,
+    reflection_translation_orbits_count: usize,
+    reflection_translation_orbit_size: usize,
     rhombus_planes_count: usize,
     all_triangles_in_two_unit_cubes: bool,
 }
@@ -1400,10 +1460,10 @@ fn verify_cohomology(cx: &D4Complex) -> CohomologyReport {
         sigma_boundary_violations,
         eta_sigma_pairing_mod2: pairing,
         eta_is_non_coboundary: sigma_boundary_violations == 0 && pairing == 1,
-        pure_reflection_orbits_count: 32,
-        pure_reflection_orbit_size: (cx.l * cx.l * cx.l * cx.l) / 2,
-        reflection_translation_classes_count: 16,
-        reflection_translation_class_size: cx.l * cx.l * cx.l * cx.l,
+        pure_reflection_orbits_count: cx.bfs_pure_reflection_orbits.0,
+        pure_reflection_orbit_size: cx.bfs_pure_reflection_orbits.1,
+        reflection_translation_orbits_count: cx.bfs_reflection_translation_orbits.0,
+        reflection_translation_orbit_size: cx.bfs_reflection_translation_orbits.1,
         rhombus_planes_count: cx.rhombus_planes.len(),
         all_triangles_in_two_unit_cubes,
     }
@@ -1961,7 +2021,7 @@ fn run_beta_point(
         let mut rng_st = SplitMix64::new(
             seed_base ^ 0xF007_0000_0000_0000u64 ^ ((st as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)),
         );
-        // Start from warm thermalized config when lam_mid < 0.5 or fresh Haar
+        // Initialize from identity when kappa_higgs > 0 (Higgs phase) or fresh Haar random links otherwise
         let mut links_st: Vec<Quat> = if kappa_higgs > 0.0 {
             vec![Quat::identity(); cx.n_links]
         } else {
@@ -2192,12 +2252,12 @@ fn write_json_report(
     s.push_str(&format!("      \"pure_reflection_orbits_count\": {},\n", coh.pure_reflection_orbits_count));
     s.push_str(&format!("      \"pure_reflection_orbit_size\": {},\n", coh.pure_reflection_orbit_size));
     s.push_str(&format!(
-        "      \"reflection_translation_classes_count\": {},\n",
-        coh.reflection_translation_classes_count
+        "      \"reflection_translation_orbits_count\": {},\n",
+        coh.reflection_translation_orbits_count
     ));
     s.push_str(&format!(
-        "      \"reflection_translation_class_size\": {},\n",
-        coh.reflection_translation_class_size
+        "      \"reflection_translation_orbit_size\": {},\n",
+        coh.reflection_translation_orbit_size
     ));
     s.push_str(&format!("      \"rhombus_planes_count\": {},\n", coh.rhombus_planes_count));
     s.push_str(&format!("      \"all_triangles_in_two_unit_cubes\": {}\n", coh.all_triangles_in_two_unit_cubes));
@@ -2227,8 +2287,9 @@ fn write_json_report(
     s.push_str("      \"z4_unit_cubes_per_plaq\": 4,\n");
     s.push_str("      \"d4_pure_reflection_orbits\": 32,\n");
     s.push_str("      \"z4_pure_reflection_orbits\": 24,\n");
-    s.push_str("      \"d4_reflection_translation_classes\": 16,\n");
-    s.push_str("      \"z4_half_int_reflection_classes\": 6,\n");
+    s.push_str("      \"d4_reflection_translation_orbits\": 4,\n");
+    s.push_str("      \"z4_reflection_translation_orbits\": 6,\n");
+    s.push_str("      \"d4_hexagonal_2plane_classes\": 16,\n");
     s.push_str("      \"tree_level_beta_ratio_d4_over_z4\": 0.5,\n");
     s.push_str("      \"minimal_cage_action_ratio_d4_over_z4\": 0.6666666666666666,\n");
     s.push_str("      \"minimal_cage_embedding_cube_density_ratio_d4_over_z4\": 1.5,\n");
@@ -2543,8 +2604,8 @@ mod tests {
         assert!(coh.eta_is_non_coboundary);
         assert_eq!(coh.pure_reflection_orbits_count, 32);
         assert_eq!(coh.pure_reflection_orbit_size, 128);
-        assert_eq!(coh.reflection_translation_classes_count, 16);
-        assert_eq!(coh.reflection_translation_class_size, 256);
+        assert_eq!(coh.reflection_translation_orbits_count, 4);
+        assert_eq!(coh.reflection_translation_orbit_size, 1024);
         assert_eq!(coh.rhombus_planes_count, 16);
         assert!(coh.all_triangles_in_two_unit_cubes);
     }
