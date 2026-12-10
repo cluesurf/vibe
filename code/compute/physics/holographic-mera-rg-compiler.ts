@@ -11,9 +11,9 @@
 //   2. Live 20-scale real-space isometric Schur-MERA RG flow (2^20 = 1,048,576x linear compression)
 //      on O_h-symmetric real-space stencils tracking c_IR, c_probe, alpha_O2, beta_aniso_O2,
 //      static 1/r Coulomb r=3 isotropy, disentangler Schur invariance, and truncation errors eps_trunc(chi).
-//   3. Seamless RG-compiled 3D horosphere Hydrogen 1s/2s/2p Lanczos spectrum (L = 12, 16) with zero
-//      manual EFT hand-off, paired with exact 3^N interacting Z_3 Potts 1D ring & 2D ladder
-//      entanglement and bond-dimension truncation wall stress tests.
+//   3. Seamless RG-compiled 3D horosphere Hydrogen 1s/2s/2p Lanczos spectrum (L = 16, 20, 24, 32,
+//      un-smeared sigma_c^2 = 0, g_C = 0.50) with zero manual EFT hand-off, paired with exact 3^N
+//      interacting Z_3 Potts 1D ring & 2D ladder entanglement and bond-dimension wall stress tests.
 
 export const C_STAR_SQ = 0.5
 export const C_STAR = 1.0 / Math.SQRT2
@@ -1490,7 +1490,7 @@ function buildDstOdd(l: number): Float64Array {
   return s
 }
 
-function apply3dSep(
+function apply3dSepInto(
   inp: Float64Array,
   mx: Float64Array,
   nx: number,
@@ -1498,9 +1498,10 @@ function apply3dSep(
   ny: number,
   mz: Float64Array,
   nz: number,
-): Float64Array {
-  const nTot = nx * ny * nz
-  const t1 = new Float64Array(nTot)
+  t1: Float64Array,
+  t2: Float64Array,
+  out: Float64Array,
+): void {
   for (let ix = 0; ix < nx; ix++) {
     for (let iy = 0; iy < ny; iy++) {
       const base = (ix * ny + iy) * nz
@@ -1514,7 +1515,6 @@ function apply3dSep(
       }
     }
   }
-  const t2 = new Float64Array(nTot)
   for (let ix = 0; ix < nx; ix++) {
     for (let oz = 0; oz < nz; oz++) {
       for (let oy = 0; oy < ny; oy++) {
@@ -1527,7 +1527,6 @@ function apply3dSep(
       }
     }
   }
-  const out = new Float64Array(nTot)
   for (let oy = 0; oy < ny; oy++) {
     for (let oz = 0; oz < nz; oz++) {
       for (let ox = 0; ox < nx; ox++) {
@@ -1540,6 +1539,22 @@ function apply3dSep(
       }
     }
   }
+}
+
+function apply3dSep(
+  inp: Float64Array,
+  mx: Float64Array,
+  nx: number,
+  my: Float64Array,
+  ny: number,
+  mz: Float64Array,
+  nz: number,
+): Float64Array {
+  const nTot = nx * ny * nz
+  const t1 = new Float64Array(nTot)
+  const t2 = new Float64Array(nTot)
+  const out = new Float64Array(nTot)
+  apply3dSepInto(inp, mx, nx, my, ny, mz, nz, t1, t2, out)
   return out
 }
 
@@ -1781,11 +1796,15 @@ export function solveRgHydrogenSpectrumTS(
   }
 
   const lanczosIters = l >= 24 ? 145 : 100
+  const scr1 = new Float64Array(dimEee)
+  const scr2 = new Float64Array(dimEee)
+  const scrK = new Float64Array(dimEee)
 
   const eigsS = lanczosLowest(dimEee, 2, lanczosIters, v0A1g, (vecIn) => {
-    const vk = apply3dSep(vecIn, cMat, m, cMat, m, cMat, m)
-    for (let i = 0; i < dimEee; i++) vk[i] = (vk[i] ?? 0) * (tEee[i] ?? 0)
-    const out = apply3dSep(vk, cMat, m, cMat, m, cMat, m)
+    apply3dSepInto(vecIn, cMat, m, cMat, m, cMat, m, scr1, scr2, scrK)
+    for (let i = 0; i < dimEee; i++) scrK[i] = (scrK[i] ?? 0) * (tEee[i] ?? 0)
+    const out = new Float64Array(dimEee)
+    apply3dSepInto(scrK, cMat, m, cMat, m, cMat, m, scr1, scr2, out)
     for (let i = 0; i < dimEee; i++) out[i] = (out[i] ?? 0) + (vEee[i] ?? 0) * (vecIn[i] ?? 0)
     symA1g(out)
     return out
@@ -1804,10 +1823,15 @@ export function solveRgHydrogenSpectrumTS(
     }
   }
 
+  const scrP1 = new Float64Array(dimOee)
+  const scrP2 = new Float64Array(dimOee)
+  const scrPK = new Float64Array(dimOee)
+
   const eigsP = lanczosLowest(dimOee, 1, lanczosIters, v0P, (vecIn) => {
-    const vk = apply3dSep(vecIn, sMat, mo, cMat, m, cMat, m)
-    for (let i = 0; i < dimOee; i++) vk[i] = (vk[i] ?? 0) * (tOee[i] ?? 0)
-    const out = apply3dSep(vk, sMat, mo, cMat, m, cMat, m)
+    apply3dSepInto(vecIn, sMat, mo, cMat, m, cMat, m, scrP1, scrP2, scrPK)
+    for (let i = 0; i < dimOee; i++) scrPK[i] = (scrPK[i] ?? 0) * (tOee[i] ?? 0)
+    const out = new Float64Array(dimOee)
+    apply3dSepInto(scrPK, sMat, mo, cMat, m, cMat, m, scrP1, scrP2, out)
     for (let i = 0; i < dimOee; i++) out[i] = (out[i] ?? 0) + (vOee[i] ?? 0) * (vecIn[i] ?? 0)
     return out
   })

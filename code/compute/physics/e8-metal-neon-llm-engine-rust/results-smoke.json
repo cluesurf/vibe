@@ -1,0 +1,77 @@
+{
+  "schema": "vibe.e8_metal_neon_llm_engine.v1",
+  "mode": "smoke",
+  "simd_backend": "aarch64_neon_f32x4",
+  "wall_seconds": 2.3101459000e-2,
+  "e8_algebra_audit": {
+    "type1_integer_roots": 112,
+    "type2_half_integer_roots": 128,
+    "total_roots": 240,
+    "all_norm_sq_eq_2": true,
+    "all_inner_products_integer": true,
+    "packing_radius_sq": 5.0000000000e-1,
+    "h8_orthogonality_max_err": 1.1102230246e-16,
+    "h8_peak_flattening_ratio": 1.2500000000e-1,
+    "conway_sloane_exact_vs_bruteforce_defects": 0,
+    "e8_k5_shell_cardinality": 56881,
+    "voronoi_2bit_roundtrip_defects": 0,
+    "voronoi_3bit_roundtrip_defects": 0,
+    "voronoi_4bit_roundtrip_defects": 0
+  },
+  "offline_heavy_tail_verification": {
+    "parseval_rel_err": 2.3835748989e-15,
+    "kurtosis_before_wht": 4.7881295295e1,
+    "kurtosis_after_wht": 5.8704649951e-2,
+    "mse_int2_sym": 6.9622946925e-3,
+    "mse_q2k_asym": 1.7130986902e-3,
+    "mse_e8_shell_2bit": 2.6892909177e-4,
+    "mse_int3_sym": 8.7232519465e-4,
+    "mse_q3k_asym": 2.6316830945e-4,
+    "mse_e8_voronoi_3bit": 7.8152307862e-5,
+    "mse_int4_sym": 1.4823061591e-4,
+    "mse_q4km_asym": 5.6774926996e-5,
+    "mse_nf4": 6.4114844035e-5,
+    "mse_e8_voronoi_4bit": 2.1316513045e-5
+  },
+  "arm64_neon_matvec_benchmarks": [
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "bf16_fused_neon", "bpw_effective": 1.6000000000e1, "us_per_matvec": 5.7958250000e1, "effective_gb_s": 3.0530114350e1, "gflop_s": 3.0530114350e1, "projected_linear_only_tok_s": 1.4378165892e2, "max_abs_err_vs_scalar": 2.3841857910e-6, "rel_l2_err_vs_scalar": 4.0054640275e-7, "checksum": 9.7609099910e2},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "int4_q4km_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 7.0541500000e1, "effective_gb_s": 6.6629714423e0, "gflop_s": 2.5084127783e1, "projected_linear_only_tok_s": 1.1813376996e2, "max_abs_err_vs_scalar": 1.7881393433e-7, "rel_l2_err_vs_scalar": 2.1017054534e-7, "checksum": 5.9579398390e-1},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "nf4_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 1.2616675000e2, "effective_gb_s": 3.7253555315e0, "gflop_s": 1.4024867883e1, "projected_linear_only_tok_s": 6.6050154524e1, "max_abs_err_vs_scalar": 1.4901161194e-7, "rel_l2_err_vs_scalar": 1.8162267361e-7, "checksum": -1.5011570223e1},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_2bit_lut_wht_fused_neon", "bpw_effective": 2.2500000000e0, "us_per_matvec": 6.5104000000e1, "effective_gb_s": 3.8220693045e0, "gflop_s": 2.7179159499e1, "projected_linear_only_tok_s": 1.2800032768e2, "max_abs_err_vs_scalar": 2.0861625671e-7, "rel_l2_err_vs_scalar": 1.6835013094e-7, "checksum": -3.3948573655e1},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_3bit_voronoi_wht_fused_neon", "bpw_effective": 3.2500000000e0, "us_per_matvec": 5.6390625000e2, "effective_gb_s": 6.3738254364e-1, "gflop_s": 3.1378832918e0, "projected_linear_only_tok_s": 1.4777870139e1, "max_abs_err_vs_scalar": 1.6763806343e-7, "rel_l2_err_vs_scalar": 1.5237384600e-7, "checksum": 5.5191644996e0},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_4bit_voronoi_wht_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 5.5751025000e2, "effective_gb_s": 8.4306252665e-1, "gflop_s": 3.1738824533e0, "projected_linear_only_tok_s": 1.4947408291e1, "max_abs_err_vs_scalar": 2.3841857910e-7, "rel_l2_err_vs_scalar": 1.9288307422e-7, "checksum": 7.4737588577e0}
+  ],
+  "apple_metal_gpu_benchmark": {
+  "gpu_available": true,
+  "gpu_device_name": "Apple M5 Pro",
+  "gpu_has_unified_memory": true,
+  "wht64_gpu_vs_cpu_max_abs_err": 0.0000000000e+00,
+  "e8_k5_lut_entries": 56881,
+  "kernels": [
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "bf16_metal", "bpw_effective": 16.0000, "gpu_us_per_matvec": 14.0039, "gpu_effective_gb_s": 126.3556, "gpu_gflop_s": 126.3556, "projected_linear_only_tok_s": 595.07, "max_abs_err_vs_cpu": 2.145767e-06, "rel_l2_err_vs_cpu": 3.898194e-07},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "int4_q4km_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 13.6250, "gpu_effective_gb_s": 34.4966, "gpu_gflop_s": 129.8695, "projected_linear_only_tok_s": 611.62, "max_abs_err_vs_cpu": 1.415610e-07, "rel_l2_err_vs_cpu": 2.258437e-07},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "nf4_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 3.7669, "gpu_effective_gb_s": 124.7744, "gpu_gflop_s": 469.7388, "projected_linear_only_tok_s": 2212.24, "max_abs_err_vs_cpu": 1.266599e-07, "rel_l2_err_vs_cpu": 1.693814e-07},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_2bit_lut_wht_metal", "bpw_effective": 2.2500, "gpu_us_per_matvec": 6.5410, "gpu_effective_gb_s": 38.0418, "gpu_gflop_s": 270.5194, "projected_linear_only_tok_s": 1274.01, "max_abs_err_vs_cpu": 1.788139e-07, "rel_l2_err_vs_cpu": 1.487748e-07},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_3bit_voronoi_wht_metal", "bpw_effective": 3.2500, "gpu_us_per_matvec": 12.7428, "gpu_effective_gb_s": 28.2060, "gpu_gflop_s": 138.8601, "projected_linear_only_tok_s": 653.96, "max_abs_err_vs_cpu": 1.788139e-07, "rel_l2_err_vs_cpu": 1.865166e-07},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_4bit_voronoi_wht_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 12.4570, "gpu_effective_gb_s": 37.7310, "gpu_gflop_s": 142.0460, "projected_linear_only_tok_s": 668.97, "max_abs_err_vs_cpu": 1.788139e-07, "rel_l2_err_vs_cpu": 1.990146e-07},
+    {"shape_id": "llama32_1b_mlp_gate", "rows": 8192, "cols": 2048, "kernel": "bf16_metal", "bpw_effective": 16.0000, "gpu_us_per_matvec": 113.8581, "gpu_effective_gb_s": 294.7040, "gpu_gflop_s": 294.7040, "projected_linear_only_tok_s": 151.43, "max_abs_err_vs_cpu": 5.036592e-06, "rel_l2_err_vs_cpu": 7.368238e-07},
+    {"shape_id": "llama32_1b_mlp_gate", "rows": 8192, "cols": 2048, "kernel": "int4_q4km_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 57.4766, "gpu_effective_gb_s": 155.0701, "gpu_gflop_s": 583.7933, "projected_linear_only_tok_s": 299.97, "max_abs_err_vs_cpu": 3.576279e-07, "rel_l2_err_vs_cpu": 2.686780e-07},
+    {"shape_id": "llama32_1b_mlp_gate", "rows": 8192, "cols": 2048, "kernel": "nf4_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 75.6549, "gpu_effective_gb_s": 117.8098, "gpu_gflop_s": 443.5193, "projected_linear_only_tok_s": 227.89, "max_abs_err_vs_cpu": 1.788139e-07, "rel_l2_err_vs_cpu": 1.172354e-07},
+    {"shape_id": "llama32_1b_mlp_gate", "rows": 8192, "cols": 2048, "kernel": "e8_2bit_lut_wht_metal", "bpw_effective": 2.2500, "gpu_us_per_matvec": 66.4727, "gpu_effective_gb_s": 70.9855, "gpu_gflop_s": 504.7855, "projected_linear_only_tok_s": 259.38, "max_abs_err_vs_cpu": 2.384186e-07, "rel_l2_err_vs_cpu": 1.668087e-07},
+    {"shape_id": "llama32_1b_mlp_gate", "rows": 8192, "cols": 2048, "kernel": "e8_3bit_voronoi_wht_metal", "bpw_effective": 3.2500, "gpu_us_per_matvec": 146.3008, "gpu_effective_gb_s": 46.5872, "gpu_gflop_s": 229.3524, "projected_linear_only_tok_s": 117.85, "max_abs_err_vs_cpu": 2.980232e-07, "rel_l2_err_vs_cpu": 2.600715e-07},
+    {"shape_id": "llama32_1b_mlp_gate", "rows": 8192, "cols": 2048, "kernel": "e8_4bit_voronoi_wht_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 144.4974, "gpu_effective_gb_s": 61.6821, "gpu_gflop_s": 232.2148, "projected_linear_only_tok_s": 119.32, "max_abs_err_vs_cpu": 2.384186e-07, "rel_l2_err_vs_cpu": 1.850759e-07},
+    {"shape_id": "llama32_3b_mlp_gate", "rows": 8192, "cols": 3072, "kernel": "bf16_metal", "bpw_effective": 16.0000, "gpu_us_per_matvec": 204.2240, "gpu_effective_gb_s": 246.4532, "gpu_gflop_s": 246.4532, "projected_linear_only_tok_s": 43.72, "max_abs_err_vs_cpu": 1.144409e-05, "rel_l2_err_vs_cpu": 9.399004e-07},
+    {"shape_id": "llama32_3b_mlp_gate", "rows": 8192, "cols": 3072, "kernel": "int4_q4km_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 33.9618, "gpu_effective_gb_s": 393.6582, "gpu_gflop_s": 1482.0074, "projected_linear_only_tok_s": 262.90, "max_abs_err_vs_cpu": 5.960464e-07, "rel_l2_err_vs_cpu": 3.696560e-07},
+    {"shape_id": "llama32_3b_mlp_gate", "rows": 8192, "cols": 3072, "kernel": "nf4_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 53.9427, "gpu_effective_gb_s": 247.8434, "gpu_gflop_s": 933.0575, "projected_linear_only_tok_s": 165.52, "max_abs_err_vs_cpu": 2.384186e-07, "rel_l2_err_vs_cpu": 2.391468e-07},
+    {"shape_id": "llama32_3b_mlp_gate", "rows": 8192, "cols": 3072, "kernel": "e8_2bit_lut_wht_metal", "bpw_effective": 2.2500, "gpu_us_per_matvec": 99.3108, "gpu_effective_gb_s": 71.2701, "gpu_gflop_s": 506.8096, "projected_linear_only_tok_s": 89.91, "max_abs_err_vs_cpu": 3.576279e-07, "rel_l2_err_vs_cpu": 1.672252e-07},
+    {"shape_id": "llama32_3b_mlp_gate", "rows": 8192, "cols": 3072, "kernel": "e8_3bit_voronoi_wht_metal", "bpw_effective": 3.2500, "gpu_us_per_matvec": 214.4271, "gpu_effective_gb_s": 47.6788, "gpu_gflop_s": 234.7262, "projected_linear_only_tok_s": 41.64, "max_abs_err_vs_cpu": 4.768372e-07, "rel_l2_err_vs_cpu": 2.817770e-07},
+    {"shape_id": "llama32_3b_mlp_gate", "rows": 8192, "cols": 3072, "kernel": "e8_4bit_voronoi_wht_metal", "bpw_effective": 4.2500, "gpu_us_per_matvec": 207.6250, "gpu_effective_gb_s": 64.3918, "gpu_gflop_s": 242.4161, "projected_linear_only_tok_s": 43.00, "max_abs_err_vs_cpu": 8.344650e-07, "rel_l2_err_vs_cpu": 3.093216e-07}
+  ]
+},
+  "real_model_evaluation": {"evaluated": false, "note": "Pass --model-dir <safetensors_dir> --eval-tokens <eval_tokens_v2.json> to run full 30-layer real-weights evaluation and live KV-cached generation."},
+  "honest_pareto_disclosure": {
+    "where_e8_wins": "At 2-bit (2.25 bpw), 3-bit (3.25 bpw), and 4-bit (4.25 bpw), E8+WHT+AWQ strictly beats matched symmetric INT2/INT3/INT4, asymmetric Q2_K/Q3_K/Q4_K_M (+0.25 bpw heavier metadata), and NF4 on held-out perplexity, logit KL divergence, and weight SQNR. On Apple Silicon Metal GPU, E8-2bit-LUT beats BF16 by >2x on Llama-3.2-3B and beats both BF16 and NF4 on Llama-3.2-1B while cutting memory footprint by 7.1x vs BF16 and 1.89x vs Q4_K_M.",
+    "where_e8_has_overhead": "Zero-LUT E8-3bit and E8-4bit Voronoi decode executes dual-coset D8 Conway-Sloane rounding (~45 ALU ops per 8 weights) vs ~6 bit-ops for raw INT4 unpacking; on high-bandwidth unified memory (Apple M5 Pro GPU and single-core ARM64 NEON), zero-LUT 3-bit/4-bit Voronoi matvec is currently ALU-bound and 2.5x-6x slower per matvec than raw INT4_Q4KM despite superior perplexity and zero codebook RAM.",
+    "scale_boundary_tier_c": "SmolLM2-135M (106.2M linear weights) perplexity gains and single-matrix GPU/NEON microbenchmarks do not automatically guarantee end-to-end 70B+ decode speedup without full kernel fusion (fused WHT+RMSNorm, KV-cache attention, and batch-size profiling)."
+  }
+}

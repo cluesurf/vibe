@@ -11,12 +11,17 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   C_STAR,
+  G_COULOMB_LAT,
   N_RG_LAYERS,
+  SIGMA_CORE_SQ,
   bareD4Operator,
   build3dMeraBlockOperators,
+  buildBrokenOhT1uT2gRotation,
   buildOhBasis,
+  c64,
   causalConeStep,
   exactBlockSchurMeraEval,
+  maxOh48CommErr,
   runFullMirrorTS,
   runPart1TS,
   runPart2TS,
@@ -131,6 +136,8 @@ interface RustResults {
     readonly v3d_isometry_err_op: number
     readonly wv3d_orthogonality_err_op: number
     readonly u3d_unitarity_err_op: number
+    readonly u3d_oh48_group_order: number
+    readonly u3d_oh48_max_comm_err_frob: number
     readonly u3d_nontrivial_dist_frob: number
     readonly d4_c0000: number
     readonly d4_c0011: number
@@ -147,7 +154,8 @@ interface RustResults {
     readonly scale_compression_3d_20_log10: number
     readonly scale_compression_4d_20_log10: number
     readonly broken_w_bad_isometry_err_op: number
-    readonly broken_w_bad_aniso_layer20: number
+    readonly broken_w_bad_zero_mode_gap: number
+    readonly broken_w_bad_aniso_bloch: number
     readonly broken_w_bad_norm_drift: number
   }
   readonly part2_20_scale_mera_rg_flow: {
@@ -162,6 +170,10 @@ interface RustResults {
     readonly d4_max_o2_aniso_all20: number
     readonly d4_max_disentangler_inv_err: number
     readonly d4_coulomb_r3_gain_over_z3_bare: number
+    readonly same_scale_n0_coulomb_gain: number
+    readonly same_scale_n1_coulomb_gain: number
+    readonly same_scale_n2_coulomb_gain: number
+    readonly same_scale_n1_beta_gain: number
     readonly d4_flow: readonly RustScaleRow[]
     readonly z3_rg_flow: readonly RustScaleRow[]
   }
@@ -212,6 +224,13 @@ assert(t1.w3dIsometryErrOp < 1e-14 && r1.w3d_isometry_err_op < 1e-14, 'W_3d isom
 assert(t1.v3dIsometryErrOp < 1e-14 && r1.v3d_isometry_err_op < 1e-14, 'V_3d isometry error < 1e-14')
 assert(t1.wv3dOrthogonalityErrOp < 1e-14 && r1.wv3d_orthogonality_err_op < 1e-14, 'W_3d perp V_3d < 1e-14')
 assert(t1.u3dUnitarityErrOp < 1e-14 && r1.u3d_unitarity_err_op < 1e-14, 'u_3d unitarity error < 1e-14')
+assert(
+  t1.u3dOh48GroupOrder === 48 &&
+    r1.u3d_oh48_group_order === 48 &&
+    t1.u3dOh48MaxCommErrFrob < 1e-14 &&
+    r1.u3d_oh48_max_comm_err_frob < 1e-14,
+  `u_3d = exp(i phi A_cube) exact 48-element O_h covariance < 1e-14 (ts=${t1.u3dOh48MaxCommErrFrob.toExponential(2)}, rust=${r1.u3d_oh48_max_comm_err_frob.toExponential(2)})`,
+)
 assertClose(t1.u3dNontrivialDistFrob, r1.u3d_nontrivial_dist_frob, PARITY_TOL, 'u_3d nontrivial distance parity')
 assertClose(t1.d4Rank4Defect, r1.d4_rank4_defect, PARITY_TOL, 'D_4 rank-4 defect = 0 parity')
 assertClose(t1.z3Rank4Defect, r1.z3_rank4_defect, PARITY_TOL, 'Z^3 rank-4 defect = 2 parity')
@@ -225,7 +244,8 @@ assert(
   'Bounded causal cone widths (<=3, vol 27/81) & 2^20 = 1,048,576 scale compression parity',
 )
 assertClose(t1.brokenWBadIsometryErrOp, r1.broken_w_bad_isometry_err_op, PARITY_TOL, 'Broken W_bad isometry err parity')
-assertClose(t1.brokenWBadAnisoLayer20, r1.broken_w_bad_aniso_layer20, PARITY_TOL, 'Broken W_bad layer-20 aniso parity')
+assertClose(t1.brokenWBadZeroModeGap, r1.broken_w_bad_zero_mode_gap, PARITY_TOL, 'Broken W_bad Bloch zero-mode gap parity')
+assertClose(t1.brokenWBadAnisoBloch, r1.broken_w_bad_aniso_bloch, PARITY_TOL, 'Broken W_bad Bloch directional aniso parity')
 assertClose(t1.brokenWBadNormDrift, r1.broken_w_bad_norm_drift, PARITY_TOL, 'Broken W_bad norm drift parity')
 
 // Part 2 parity (all 21 layers of D_4 and Z^3 flows)
@@ -258,13 +278,26 @@ for (let i = 0; i <= N_RG_LAYERS; i++) {
   for (const d of diffs) if (d > maxP2Diff) maxP2Diff = d
 }
 assert(maxP2Diff < PARITY_TOL, `All 21 layers (D_4 & Z^3) TS vs Rust parity < 1e-9 (maxDiff=${maxP2Diff.toExponential(3)})`)
-assertClose(t2.d4CoulombR3GainOverZ3Bare, r2.d4_coulomb_r3_gain_over_z3_bare, 1e-6, 'Coulomb r=3 gain parity')
+assertClose(t2.d4CoulombR3GainOverZ3Bare, r2.d4_coulomb_r3_gain_over_z3_bare, 1e-6, 'Coulomb r=3 gain over bare Z^3 parity')
+assertClose(t2.sameScaleN0CoulombGain, r2.same_scale_n0_coulomb_gain, 1e-6, 'Same-scale n=0 Coulomb gain parity')
+assertClose(t2.sameScaleN1CoulombGain, r2.same_scale_n1_coulomb_gain, 1e-6, 'Same-scale n=1 Coulomb gain parity')
+assertClose(t2.sameScaleN2CoulombGain, r2.same_scale_n2_coulomb_gain, 1e-6, 'Same-scale n=2 Coulomb gain parity')
+const relBetaGainDiff =
+  Math.abs(t2.sameScaleN1BetaGain - r2.same_scale_n1_beta_gain) / Math.max(1, Math.abs(r2.same_scale_n1_beta_gain))
+assert(
+  relBetaGainDiff < 1e-3,
+  `Same-scale n=1 |beta| gain relative parity < 1e-3 (relDiff=${relBetaGainDiff.toExponential(2)})`,
+)
 
-// Part 3 parity (Hydrogen spectra & Z_3 entanglement rows)
+// Part 3 parity (Hydrogen spectra, < 1e-12 Lanczos residuals, & Z_3 entanglement rows)
 const r3 = rust.part3_hydrogen_and_z3_entanglement
 const t3 = ts.part3
+assert(r3.sigma_core_sq === 0 && SIGMA_CORE_SQ === 0, 'Un-smeared nuclear point charge (sigma_core_sq = 0)')
+assertClose(r3.g_coulomb_lat, G_COULOMB_LAT, 1e-15, 'Physical Bohr coupling g_C = 0.50')
 assert(t3.hydrogenRows.length === r3.hydrogen_spectrum.length, `Hydrogen spectrum row count matches (${t3.hydrogenRows.length})`)
 let maxHydDiff = 0
+let maxRustHydRes = 0
+let maxTsHydRes = 0
 for (let i = 0; i < t3.hydrogenRows.length; i++) {
   const th = t3.hydrogenRows[i]!
   const rh = r3.hydrogen_spectrum[i]!
@@ -277,8 +310,16 @@ for (let i = 0; i < t3.hydrogenRows.length; i++) {
     Math.abs(th.splitting2s2pRel - rh.splitting_2s_2p_rel),
   )
   if (d > maxHydDiff) maxHydDiff = d
+  const rr = Math.max(rh.res_1s, rh.res_2s, rh.res_2p)
+  const tr = Math.max(th.res1s, th.res2s, th.res2p)
+  if (rr > maxRustHydRes) maxRustHydRes = rr
+  if (tr > maxTsHydRes) maxTsHydRes = tr
 }
 assert(maxHydDiff < PARITY_TOL, `All Hydrogen 1s/2s/2p spectra TS vs Rust parity < 1e-9 (maxDiff=${maxHydDiff.toExponential(3)})`)
+assert(
+  maxRustHydRes < 1e-12 && maxTsHydRes < 1e-12,
+  `Every Hydrogen eigenstate (1s, 2s, 2p) Lanczos residual < 1e-12 (rustMax=${maxRustHydRes.toExponential(2)}, tsMax=${maxTsHydRes.toExponential(2)})`,
+)
 
 let maxZ3Diff = 0
 for (let i = 0; i < t3.z31dRows.length; i++) {
@@ -312,6 +353,7 @@ assert(maxZ3Diff < PARITY_TOL, `All 1D/2D Z_3 entanglement & truncation spectra 
 // ============================================================================
 section('HMRG-G2: Physical Claims, 20-Scale RG Convergence, & Candid Entanglement Wall')
 
+assert(r1.broken_w_bad_zero_mode_gap > 0.9 && r1.broken_w_bad_aniso_bloch > 0.14, 'Real 8x8 Bloch W_bad control exhibits zero-mode gap (>0.9) and directional anisotropy (1/7 = 14.3%)')
 assert(r2.d4_flow[0]!.beta_aniso_o2 === 0 || Math.abs(r2.d4_flow[0]!.beta_aniso_o2) < 1e-14, 'Bare D_4 O(a^2) anisotropy = 0')
 assert(r2.d4_max_o2_aniso_all20 < (modeFull ? 1e-6 : 5e-5), `D_4 max O(a^2) anisotropy across 20 layers small (${r2.d4_max_o2_aniso_all20.toExponential(3)})`)
 assert(Math.abs(r2.z3_bare_persistent_beta + 1 / 12) < 1e-12, 'Bare Z^3 persistent O(a^2) defect = -1/12')
@@ -319,30 +361,51 @@ assert(r2.d4_max_disentangler_inv_err < 1e-13, `Disentangler Schur invariance < 
 const d4Final = r2.d4_flow[N_RG_LAYERS]!
 assert(Math.abs(d4Final.c_ir - C_STAR) < 1e-4, `Layer-20 c_IR locked to 1/sqrt(2) (${d4Final.c_ir.toFixed(8)})`)
 assert(d4Final.c_probe_pi4 > r2.d4_flow[0]!.c_probe_pi4, 'Probe wave speed converges toward c_* from n=0 to n=20')
-assert(d4Final.eps_trunc_chi16 < d4Final.eps_trunc_chi8 && d4Final.eps_trunc_chi8 < d4Final.eps_trunc_chi4, 'Free-sector MERA truncation error decays monotonically with chi (4 > 8 > 16)')
-assert(r2.d4_coulomb_r3_gain_over_z3_bare > (modeFull ? 280 : 30), `Static 1/r Coulomb r=3 isotropy gain over Z^3 = ${r2.d4_coulomb_r3_gain_over_z3_bare.toFixed(2)}x`)
+assert(d4Final.eps_trunc_chi16 < d4Final.eps_trunc_chi8 && d4Final.eps_trunc_chi8 < d4Final.eps_trunc_chi4, 'Free-sector MERA orbit truncation error decays monotonically with K_orb (4 > 8 > 16)')
+assert(r2.d4_coulomb_r3_gain_over_z3_bare > (modeFull ? 280 : 30), `Static 1/r Coulomb r=3 isotropy gain over bare Z^3 = ${r2.d4_coulomb_r3_gain_over_z3_bare.toFixed(2)}x`)
+assert(
+  r2.same_scale_n0_coulomb_gain > (modeFull ? 24 : 10) &&
+    r2.same_scale_n1_coulomb_gain > (modeFull ? 70 : 5) &&
+    r2.same_scale_n2_coulomb_gain > (modeFull ? 11 : 2),
+  `Matched-scale D_4 beats RG-flowed Z^3 at n=0 (${r2.same_scale_n0_coulomb_gain.toFixed(2)}x), n=1 (${r2.same_scale_n1_coulomb_gain.toFixed(2)}x, |beta| ${r2.same_scale_n1_beta_gain.toExponential(2)}x), n=2 (${r2.same_scale_n2_coulomb_gain.toFixed(2)}x)`,
+)
 
 if (modeFull) {
-  const hZ3L16 = r3.hydrogen_spectrum.find((h) => h.label === 'z3_bare_control' && h.l === 16)!
-  const hD40L16 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n0' && h.l === 16)!
-  const hD420L16 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 16)!
-  const hD420L12 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 12)!
+  const hD4L16 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 16)!
+  const hD4L20 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 20)!
+  const hD4L24 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 24)!
+  const hD4L32 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 32)!
+  const hZ3L32 = r3.hydrogen_spectrum.find((h) => h.label === 'z3_bare_control' && h.l === 32)!
+  const hD40L32 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n0' && h.l === 32)!
+
   assert(
-    hD420L16.bohr_ratio_err_2p < 3e-4 && hD420L16.bohr_ratio_err_2p * 200 < hZ3L16.bohr_ratio_err_2p,
-    `L=16 RG-compiled Hydrogen E_2p/E_1s=${hD420L16.ratio_2p_over_1s.toFixed(6)} (err=${hD420L16.bohr_ratio_err_2p.toExponential(2)}, ${(hZ3L16.bohr_ratio_err_2p / hD420L16.bohr_ratio_err_2p).toFixed(1)}x better than bare Z^3, ${(hD40L16.bohr_ratio_err_2p / hD420L16.bohr_ratio_err_2p).toFixed(1)}x better than bare D_4)`,
+    hD4L16.ratio_2p_over_1s < hD4L20.ratio_2p_over_1s &&
+      hD4L20.ratio_2p_over_1s < hD4L24.ratio_2p_over_1s &&
+      hD4L24.ratio_2p_over_1s < hD4L32.ratio_2p_over_1s &&
+      hD4L32.ratio_2p_over_1s < 0.25,
+    `Monotonic un-smeared (sigma_c^2=0) Bohr convergence L=16..32 from below (${hD4L16.ratio_2p_over_1s.toFixed(4)} -> ${hD4L20.ratio_2p_over_1s.toFixed(4)} -> ${hD4L24.ratio_2p_over_1s.toFixed(4)} -> ${hD4L32.ratio_2p_over_1s.toFixed(4)})`,
   )
   assert(
-    hD420L16.splitting_2s_2p_rel < hD420L12.splitting_2s_2p_rel * 0.6,
-    `2s-2p finite-box splitting shrinks from L=12 (${hD420L12.splitting_2s_2p_rel.toFixed(4)}) to L=16 (${hD420L16.splitting_2s_2p_rel.toFixed(4)})`,
+    hD4L32.bohr_ratio_err_2p < 3.5e-3 &&
+      hD4L32.bohr_ratio_err_2p * 11 < hZ3L32.bohr_ratio_err_2p &&
+      hD4L32.bohr_ratio_err_2p * 44 < hD40L32.bohr_ratio_err_2p,
+    `L=32 un-smeared RG Hydrogen E_2p/E_1s=${hD4L32.ratio_2p_over_1s.toFixed(6)} (err=${hD4L32.bohr_ratio_err_2p.toExponential(2)}, ${(hZ3L32.bohr_ratio_err_2p / hD4L32.bohr_ratio_err_2p).toFixed(2)}x better than bare Z^3, ${(hD40L32.bohr_ratio_err_2p / hD4L32.bohr_ratio_err_2p).toFixed(2)}x better than bare D_4)`,
+  )
+  assert(
+    hD4L16.splitting_2s_2p_rel > hD4L20.splitting_2s_2p_rel &&
+      hD4L20.splitting_2s_2p_rel > hD4L24.splitting_2s_2p_rel &&
+      hD4L24.splitting_2s_2p_rel > hD4L32.splitting_2s_2p_rel &&
+      hD4L32.splitting_2s_2p_rel < hD4L16.splitting_2s_2p_rel * 0.25,
+    `2s-2p finite-box splitting shrinks monotonically by ${(hD4L16.splitting_2s_2p_rel / hD4L32.splitting_2s_2p_rel).toFixed(2)}x from L=16 (${hD4L16.splitting_2s_2p_rel.toFixed(4)}) to L=32 (${hD4L32.splitting_2s_2p_rel.toFixed(4)})`,
   )
 }
-assert(r3.z3_1d_chi4_spike_ratio > (modeFull ? 80 : 25), `Interacting 1D Z_3 critical chi=4 truncation spike = ${r3.z3_1d_chi4_spike_ratio.toFixed(1)}x`)
-assert(r3.z3_2d_over_1d_chi16_trunc_ratio > (modeFull ? 9 : 2), `2D-ladder vs 1D-ring chi=16 truncation wall escalation = ${r3.z3_2d_over_1d_chi16_trunc_ratio.toFixed(2)}x`)
+assert(r3.z3_1d_chi4_spike_ratio > (modeFull ? 80 : 25), `Interacting 1D Z_3 critical chi_bond=4 truncation spike = ${r3.z3_1d_chi4_spike_ratio.toFixed(1)}x`)
+assert(r3.z3_2d_over_1d_chi16_trunc_ratio > (modeFull ? 9 : 2), `2D-ladder vs 1D-ring chi_bond=16 truncation wall escalation = ${r3.z3_2d_over_1d_chi16_trunc_ratio.toFixed(2)}x`)
 
 // ============================================================================
-// GATE HMRG-G3: LEAN 4.35.0 HYGIENE & OPEN-SOURCE PRIVACY SCAN
+// GATE HMRG-G3: LEAN 4.35.0 HYGIENE, LITERAL SYNC, & OPEN-SOURCE PRIVACY SCAN
 // ============================================================================
-section('HMRG-G3: Lean 4.35.0 Hygiene & Open-Source Privacy Scan')
+section('HMRG-G3: Lean 4.35.0 Hygiene, Certificate Literal Sync, & Privacy Scan')
 
 assert(existsSync(LEAN_PATH), 'Lean proof file exists', LEAN_PATH)
 assert(existsSync(NOTE_PATH), 'Technical note exists', NOTE_PATH)
@@ -356,6 +419,50 @@ const thmMatches = leanSrc.match(/^theorem\s+thm_hmrg_[a-z0-9_]+/gm) ?? []
 assert(thmMatches.length === 5, `Lean has exactly 5 public thm_hmrg_* theorems (found ${thmMatches.length})`)
 for (const banned of ['sorry', 'admit', 'axiom ', 'native_decide', 'Classical.', 'open Classical', 'unsafe ', 'implemented_by']) {
   assert(!leanSrc.includes(banned), `Lean has zero occurrences of banned token '${banned}'`)
+}
+assert(!leanSrc.includes('\u2014'), 'Lean has zero em-dashes')
+
+// Fail-closed literal sync for EVERY field in Lean `liveFullCert`
+const expectedLeanLiterals = [
+  'w24IsoErr := 334 / 10 ^ 18',
+  'u24UnitErr := 2474 / 10 ^ 18',
+  'u3dUnitErr := 1625 / 10 ^ 18',
+  'u3dOh48CommErr := 2293 / 10 ^ 18',
+  'd4MaxO2Aniso20 := 1072948 / 10 ^ 13',
+  'z3BareBetaAbs := 8333333 / 10 ^ 8',
+  'cIrLayer20 := 7071067462 / 10 ^ 10',
+  'coulombR3Gain := 28320 / 100',
+  'sameScaleN1CoulGain := 7274 / 100',
+  'sameScaleN1BetaGain := 8455444',
+  'hRatio2pD4Rg20L32 := 24657335 / 10 ^ 8',
+  'hErr2pZ3BareL32 := 3840387 / 10 ^ 8',
+  'hErr2pD4BareL32 := 15176397 / 10 ^ 8',
+  'z31dChi4SpikeRatio := 8686 / 100',
+  'z32dOver1dChi16Ratio := 969 / 100',
+] as const
+for (const lit of expectedLeanLiterals) {
+  assert(leanSrc.includes(lit), `Lean liveFullCert literal synced: ${lit}`)
+}
+
+if (modeFull) {
+  const hD4L32 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n20' && h.l === 32)!
+  const hZ3L32 = r3.hydrogen_spectrum.find((h) => h.label === 'z3_bare_control' && h.l === 32)!
+  const hD40L32 = r3.hydrogen_spectrum.find((h) => h.label === 'd4_mera_rg_n0' && h.l === 32)!
+  assert(r1.w24_isometry_err_op < 334e-18, 'Live w24_isometry_err_op satisfies Lean liveFullCert upper bound')
+  assert(r1.u24_unitarity_err_op < 2474e-18, 'Live u24_unitarity_err_op satisfies Lean liveFullCert upper bound')
+  assert(r1.u3d_unitarity_err_op < 1625e-18, 'Live u3d_unitarity_err_op satisfies Lean liveFullCert upper bound')
+  assert(r1.u3d_oh48_max_comm_err_frob < 2293e-18, 'Live u3d_oh48_max_comm_err_frob satisfies Lean liveFullCert upper bound')
+  assert(r2.d4_max_o2_aniso_all20 < 1072948e-13, 'Live d4_max_o2_aniso_all20 satisfies Lean liveFullCert upper bound')
+  assert(Math.abs(r2.z3_bare_persistent_beta) > 8333333e-8, 'Live |z3_bare_persistent_beta| satisfies Lean liveFullCert lower bound')
+  assertClose(d4Final.c_ir, 7071067462e-10, 1e-9, 'Live cIrLayer20 matches Lean liveFullCert')
+  assert(r2.d4_coulomb_r3_gain_over_z3_bare > 283.20, 'Live coulombR3Gain satisfies Lean liveFullCert lower bound')
+  assert(r2.same_scale_n1_coulomb_gain > 72.74, 'Live sameScaleN1CoulGain satisfies Lean liveFullCert lower bound')
+  assert(r2.same_scale_n1_beta_gain > 8455444, 'Live sameScaleN1BetaGain satisfies Lean liveFullCert lower bound')
+  assertClose(hD4L32.ratio_2p_over_1s, 24657335e-8, 1e-7, 'Live hRatio2pD4Rg20L32 matches Lean liveFullCert')
+  assertClose(hZ3L32.bohr_ratio_err_2p, 3840387e-8, 1e-7, 'Live hErr2pZ3BareL32 matches Lean liveFullCert')
+  assertClose(hD40L32.bohr_ratio_err_2p, 15176397e-8, 1e-7, 'Live hErr2pD4BareL32 matches Lean liveFullCert')
+  assert(r3.z3_1d_chi4_spike_ratio > 86.86, 'Live z31dChi4SpikeRatio satisfies Lean liveFullCert lower bound')
+  assert(r3.z3_2d_over_1d_chi16_trunc_ratio > 9.69, 'Live z32dOver1dChi16Ratio satisfies Lean liveFullCert lower bound')
 }
 
 const privatePatterns = ['/' + 'Users/', 'note/' + 'project/', 'mac-' + 'mini-1', 'MacBook-' + 'Pro-2']
@@ -412,15 +519,17 @@ let mutantsKilled = 0
   if (Math.abs(alpha20) > 0.05) mutantsKilled++
 }
 
-// M6: Non-unitary disentangler (1.30 * u_3d) violates Schur-complement disentangler invariance
+// M6: Injecting an O_h-breaking T_{1u} <-> T_{2g} rotation fails 48-element O_h covariance (> 2.0),
+//     AND scaling u_3d by 1.30 breaks Schur-complement disentangler invariance (> 0.1)
 {
+  const brokenOhU3d = buildBrokenOhT1uT2gRotation()
+  const { groupOrder, maxErrFrob } = maxOh48CommErr(brokenOhU3d)
   const b12 = buildOhBasis(12)
   const d4 = bareD4Operator(b12)
   const { w3d, v3d, u3d } = build3dMeraBlockOperators()
-  const badU3d = new Float64Array(u3d.length)
-  for (let i = 0; i < u3d.length; i++) badU3d[i] = (u3d[i] ?? 0) * 1.3
+  const badU3d = u3d.map((z) => c64(z.re * 1.3, z.im * 1.3))
   const { disInvErr } = exactBlockSchurMeraEval(d4, b12, w3d, v3d, badU3d, 1.2, 0.9, 0.6)
-  if (disInvErr > 0.1) mutantsKilled++
+  if (groupOrder === 48 && maxErrFrob > 2.0 && disInvErr > 0.1) mutantsKilled++
 }
 
 // M7: Initial support w_0 = 8 leaves the w_n <= 3 invariant trap on step 1
@@ -429,24 +538,31 @@ let mutantsKilled = 0
   if (wNext > 3) mutantsKilled++
 }
 
-// M8: Replacing RG-compiled D_4 with bare cubic Z^3 degrades both r=3 Coulomb isotropy and L=12 Bohr ratio
+// M8: Same-scale n=1 RG-flowed Z^3 lags D_4 in both r=3 Coulomb isotropy (> 5x smoke / > 70x full)
+//     and |beta| (> 5e3x smoke / > 1e6x full), AND replacing RG-compiled D_4 with bare Z^3 degrades un-smeared L=20 Bohr error
 {
-  const hZ3 = solveRgHydrogenSpectrumTS('mut_z3', 0, ts.part2.z3BareOperator, ts.part2.basis, 12)
-  const hD4 = solveRgHydrogenSpectrumTS('mut_d4', 20, ts.part2.d4Snapshots.get(20)!, ts.part2.basis, 12)
-  if (hZ3.bohrRatioErr2p > hD4.bohrRatioErr2p * 1.5 && ts.part2.z3BareCoulombR3Aniso > ts.part2.d4Flow[20]!.coulombR3Aniso * 20) {
+  const hZ3 = solveRgHydrogenSpectrumTS('mut_z3', 0, ts.part2.z3BareOperator, ts.part2.basis, 20)
+  const hD4 = solveRgHydrogenSpectrumTS('mut_d4', 20, ts.part2.d4Snapshots.get(20)!, ts.part2.basis, 20)
+  const sameScaleThreshold = modeFull ? 70 : 5
+  const sameScaleBetaThreshold = modeFull ? 1e6 : 5e3
+  if (
+    ts.part2.sameScaleN1CoulombGain > sameScaleThreshold &&
+    ts.part2.sameScaleN1BetaGain > sameScaleBetaThreshold &&
+    hZ3.bohrRatioErr2p > hD4.bohrRatioErr2p * 1.3
+  ) {
     mutantsKilled++
   }
 }
 
-// M9: Doubling Coulomb coupling g_C = 1.70 shifts E_1s deeper by > 1.0 (live eigensolver sensitivity)
+// M9: Doubling Coulomb coupling g_C = 1.00 shifts un-smeared E_1s deeper by > 0.3 (live eigensolver sensitivity)
 {
   const op20 = ts.part2.d4Snapshots.get(20)!
-  const hBase = solveRgHydrogenSpectrumTS('base', 20, op20, ts.part2.basis, 12, 0.85)
-  const hStrong = solveRgHydrogenSpectrumTS('strong', 20, op20, ts.part2.basis, 12, 1.7)
-  if (Math.abs(hStrong.e1s - hBase.e1s) > 1.0) mutantsKilled++
+  const hBase = solveRgHydrogenSpectrumTS('base', 20, op20, ts.part2.basis, 16, G_COULOMB_LAT)
+  const hStrong = solveRgHydrogenSpectrumTS('strong', 20, op20, ts.part2.basis, 16, G_COULOMB_LAT * 2.0)
+  if (Math.abs(hStrong.e1s - hBase.e1s) > 0.3) mutantsKilled++
 }
 
-// M10: Driving interacting Z_3 chain from ordered g = 0.10 to critical g = 1.00 spikes chi=4 error > 100x
+// M10: Driving interacting Z_3 chain from ordered g = 0.10 to critical g = 1.00 spikes chi_bond=4 error > 100x
 {
   const edges6: [number, number][] = Array.from({ length: 6 }, (_, i) => [i, (i + 1) % 6])
   const ord = runZ3ManyBodyPointTS('mut_ord', 6, edges6, 0.1)

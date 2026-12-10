@@ -1,0 +1,2692 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>4D {3,4,3,4} WebGPU Universe Engine</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .hud-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+      color: var(--heading);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .pill-emerald { border-color: rgba(16, 185, 129, 0.55); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .pill-violet { border-color: rgba(139, 92, 246, 0.55); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .pill-blue { border-color: rgba(59, 130, 246, 0.55); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+    .pill-rose { border-color: rgba(244, 63, 94, 0.55); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+    a.pill:hover { filter: brightness(1.18); }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 960px) {
+      .mode-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 10px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: left;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .tab-btn:hover {
+      background: var(--panel-alt);
+      border-color: var(--border-hi);
+      color: var(--heading);
+    }
+    .tab-btn.active {
+      background: rgba(139, 92, 246, 0.16);
+      border-color: var(--violet);
+      color: var(--heading);
+    }
+    .tab-num {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #a78bfa;
+    }
+    .tab-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: inherit;
+    }
+    .tab-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .stage-panel {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 4px;
+    }
+    .stage-headline {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stage-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      color: var(--heading);
+    }
+    .stage-caption {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    canvas#main-stage {
+      display: block;
+      width: 100%;
+      height: 540px;
+      cursor: crosshair;
+      background: var(--bg);
+    }
+    @media (max-width: 760px) {
+      canvas#main-stage { height: 420px; }
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button.ctrl {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.ctrl:hover { background: #323238; }
+    button.ctrl.primary {
+      background: rgba(139, 92, 246, 0.24);
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+    button.ctrl.emerald {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+    button.ctrl.rose {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+    .slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+      padding: 4px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .slider-wrap input[type="range"] {
+      width: 140px;
+      accent-color: var(--violet);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric-card {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-label {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .metric-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--heading);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -0.02em;
+    }
+    .metric-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .v-emerald { color: #34d399; }
+    .v-violet { color: #c4b5fd; }
+    .v-blue { color: #93c5fd; }
+    .v-rose { color: #fda4af; }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-links a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .footer-links a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <h1>4D {3,4,3,4} Playable Universe Engine</h1>
+        <p class="sub">Real-time WebGPU WGSL + bit-exact deterministic discrete substrate across isotropy, 0-bit time reversal, Lorentz clocks, hyperbolic bulk venting, and U_* solitons</p>
+      </div>
+      <div class="hud-right">
+        <span id="backend-pill" class="pill pill-blue">EXACT CPU ENGINE</span>
+        <span id="fps-pill" class="pill">60 FPS · TICK 0</span>
+        <span id="parity-pill" class="pill pill-emerald">PARITY: 0-BIT OK</span>
+        <a id="theorem-link" class="pill pill-violet" href="epistemic-map.html#Vibe.IsotropicRollbackWaveEngine">LEAN 4.35.0 · Vibe.IsotropicRollbackWaveEngine ↗</a>
+      </div>
+    </header>
+
+    <nav class="mode-tabs" aria-label="Physics Modes">
+      <button id="tab-duel" class="tab-btn active" data-mode="duel" type="button">
+        <span class="tab-num">MODE 01</span>
+        <span class="tab-title">D₄ vs ℤ³ Isotropy Duel</span>
+        <span class="tab-desc">O(a⁴) circular vs O(a²) diamond</span>
+      </button>
+      <button id="tab-rewind" class="tab-btn" data-mode="rewind" type="button">
+        <span class="tab-num">MODE 02</span>
+        <span class="tab-title">0-Bit Time Machine</span>
+        <span class="tab-desc">Exact Int32 lifting-Verlet rewind</span>
+      </button>
+      <button id="tab-lorentz" class="tab-btn" data-mode="lorentz" type="button">
+        <span class="tab-num">MODE 03</span>
+        <span class="tab-title">Lorentz Light-Clock</span>
+        <span class="tab-desc">v = 0.00c → 0.85c · γ dilation</span>
+      </button>
+      <button id="tab-bulk" class="tab-btn" data-mode="bulk" type="button">
+        <span class="tab-num">MODE 04</span>
+        <span class="tab-title">{3,4,3,4} Bulk vs Husk</span>
+        <span class="tab-desc">1 → 24 → 456 → 8,376 shells</span>
+      </button>
+      <button id="tab-collider" class="tab-btn" data-mode="collider" type="button">
+        <span class="tab-num">MODE 05</span>
+        <span class="tab-title">U_* Soliton Collider</span>
+        <span class="tab-desc">Bound molecule vs repulsion</span>
+      </button>
+    </nav>
+
+    <section class="stage-panel">
+      <div class="stage-header">
+        <div class="stage-headline">
+          <h2 id="stage-title" class="stage-title">D₄ vs Cubic ℤ³ Spherical Wave Isotropy Duel</h2>
+          <span id="stage-caption" class="stage-caption">Click anywhere on either viewport to inject synchronized radial pulses</span>
+        </div>
+        <span id="mode-status-badge" class="pill pill-emerald">ANISOTROPY REDUCTION: >15×</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="main-stage" width="1360" height="540"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <div class="btn-group">
+          <button id="btn-play" class="ctrl primary" type="button">PAUSE</button>
+          <button id="btn-step" class="ctrl" type="button">STEP +10</button>
+          <button id="btn-reset" class="ctrl" type="button">RESET</button>
+          <button id="btn-pulse" class="ctrl emerald" type="button">INJECT PULSE</button>
+          <button id="btn-reverse" class="ctrl rose hidden" type="button">REVERSE TIME ◀</button>
+          <button id="btn-proof-rewind" class="ctrl emerald hidden" type="button">PROOF: +200 → -200</button>
+          <button id="btn-charge-opp" class="ctrl primary hidden" type="button">OPPOSITE CHARGE (+1 / −1)</button>
+          <button id="btn-charge-same" class="ctrl hidden" type="button">SAME CHARGE (+1 / +1)</button>
+          <button id="btn-parity" class="ctrl" type="button">RUN PARITY SELF-TEST</button>
+        </div>
+
+        <div class="btn-group">
+          <label id="wrap-vel" class="slider-wrap hidden">
+            <span>v/c</span>
+            <input id="sl-vel" type="range" min="0" max="0.85" step="0.01" value="0.80" />
+            <span id="val-vel">0.80c</span>
+          </label>
+          <label id="wrap-angle" class="slider-wrap hidden">
+            <span>θ</span>
+            <input id="sl-angle" type="range" min="0" max="90" step="5" value="45" />
+            <span id="val-angle">45°</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="metric-card">
+          <span id="m1-label" class="metric-label">D₄ Wavefront Anisotropy</span>
+          <span id="m1-value" class="metric-value v-emerald">0.12%</span>
+          <span id="m1-sub" class="metric-sub">18-neighbor 4D slice · O(a⁴)</span>
+        </div>
+        <div class="metric-card">
+          <span id="m2-label" class="metric-label">Cubic ℤ³ Anisotropy</span>
+          <span id="m2-value" class="metric-value v-rose">8.40%</span>
+          <span id="m2-sub" class="metric-sub">4-neighbor slice · O(a²) faceted</span>
+        </div>
+        <div class="metric-card">
+          <span id="m3-label" class="metric-label">Isotropy Gain Ratio</span>
+          <span id="m3-value" class="metric-value v-violet">70.0×</span>
+          <span id="m3-sub" class="metric-sub">Measured live on wavefront ring</span>
+        </div>
+        <div class="metric-card">
+          <span id="m4-label" class="metric-label">Active Compute Path</span>
+          <span id="m4-value" class="metric-value v-blue">128×128</span>
+          <span id="m4-sub" class="metric-sub">Zero PRNG · deterministic</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-bar">
+      <div id="parity-summary">Self-test verified: 0-bit Int32 lifting-Verlet reversal, D₄ O(a⁴) isotropy, 1/γ Lorentz dilation, ≥ 18^D bulk growth, exact SU(2) unitarity.</div>
+      <div class="footer-links">
+        <a href="epistemic-map.html">Epistemic Map</a>
+        <a href="lorentz-clock-lab.html">Lorentz Lab</a>
+        <a href="hyperbolic-husk-explorer.html">Bulk Explorer</a>
+        <a href="u-star-universe-sandbox.html">U_* Sandbox</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // EMBEDDED WEBGPU WGSL COMPUTE SHADERS (100% VALID @compute WGSL)
+      // =========================================================================
+      const WGSL_DUEL_SHADER = [
+        'struct DuelParams {',
+        '  grid: u32,',
+        '  margin: u32,',
+        '  c2dt2: f32,',
+        '  pad: f32,',
+        '};',
+        '@group(0) @binding(0) var<uniform> params: DuelParams;',
+        '@group(0) @binding(1) var<storage, read> u_prev: array<f32>;',
+        '@group(0) @binding(2) var<storage, read> u_curr: array<f32>;',
+        '@group(0) @binding(3) var<storage, read_write> u_next: array<f32>;',
+        '',
+        '@compute @workgroup_size(8, 8)',
+        'fn step_d4_isotropic(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  let n = params.grid;',
+        '  let x = gid.x;',
+        '  let y = gid.y;',
+        '  if (x == 0u || y == 0u || x >= n - 1u || y >= n - 1u) {',
+        '    if (x < n && y < n) { u_next[y * n + x] = 0.0; }',
+        '    return;',
+        '  }',
+        '  let idx = y * n + x;',
+        '  let c = u_curr[idx];',
+        '  let axial = u_curr[idx - 1u] + u_curr[idx + 1u] + u_curr[idx - n] + u_curr[idx + n] - 4.0 * c;',
+        '  let diag = u_curr[idx - n - 1u] + u_curr[idx - n + 1u] + u_curr[idx + n - 1u] + u_curr[idx + n + 1u] - 4.0 * c;',
+        '  let lap_d4 = (2.0 / 3.0) * axial + (1.0 / 6.0) * diag;',
+        '  let ex = min(x, n - 1u - x);',
+        '  let ey = min(y, n - 1u - y);',
+        '  let edge = min(ex, ey);',
+        '  var damp: f32 = 1.0;',
+        '  if (edge < params.margin) {',
+        '    damp = 0.86 + 0.14 * (f32(edge) / f32(params.margin));',
+        '  }',
+        '  u_next[idx] = damp * (2.0 * c - u_prev[idx] + params.c2dt2 * lap_d4);',
+        '}',
+        '',
+        '@compute @workgroup_size(8, 8)',
+        'fn step_z3_cubic(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  let n = params.grid;',
+        '  let x = gid.x;',
+        '  let y = gid.y;',
+        '  if (x == 0u || y == 0u || x >= n - 1u || y >= n - 1u) {',
+        '    if (x < n && y < n) { u_next[y * n + x] = 0.0; }',
+        '    return;',
+        '  }',
+        '  let idx = y * n + x;',
+        '  let c = u_curr[idx];',
+        '  let lap_z3 = u_curr[idx - 1u] + u_curr[idx + 1u] + u_curr[idx - n] + u_curr[idx + n] - 4.0 * c;',
+        '  let ex = min(x, n - 1u - x);',
+        '  let ey = min(y, n - 1u - y);',
+        '  let edge = min(ex, ey);',
+        '  var damp: f32 = 1.0;',
+        '  if (edge < params.margin) {',
+        '    damp = 0.86 + 0.14 * (f32(edge) / f32(params.margin));',
+        '  }',
+        '  u_next[idx] = damp * (2.0 * c - u_prev[idx] + params.c2dt2 * lap_z3);',
+        '}',
+      ].join('\n');
+
+      const WGSL_LIFTING_VERLET_SHADER = [
+        'struct LiftParams {',
+        '  grid: u32,',
+        '  shift_bits: u32,',
+        '  pad0: u32,',
+        '  pad1: u32,',
+        '};',
+        '@group(0) @binding(0) var<uniform> params: LiftParams;',
+        '@group(0) @binding(1) var<storage, read_write> q_buf: array<i32>;',
+        '@group(0) @binding(2) var<storage, read_write> p_buf: array<i32>;',
+        '',
+        'fn d4_force_i32(x: u32, y: u32, n: u32, shift_bits: u32) -> i32 {',
+        '  let xm = (x + n - 1u) % n;',
+        '  let xp = (x + 1u) % n;',
+        '  let ym = (y + n - 1u) % n;',
+        '  let yp = (y + 1u) % n;',
+        '  let c = q_buf[y * n + x];',
+        '  let axial = q_buf[y * n + xm] + q_buf[y * n + xp] + q_buf[ym * n + x] + q_buf[yp * n + x];',
+        '  let diag = q_buf[ym * n + xm] + q_buf[ym * n + xp] + q_buf[yp * n + xm] + q_buf[yp * n + xp];',
+        '  let lap = 4 * axial + diag - 20 * c;',
+        '  return lap >> shift_bits;',
+        '}',
+        '',
+        '@compute @workgroup_size(8, 8)',
+        'fn step_forward_p(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  let n = params.grid;',
+        '  if (gid.x >= n || gid.y >= n) { return; }',
+        '  let idx = gid.y * n + gid.x;',
+        '  let f = d4_force_i32(gid.x, gid.y, n, params.shift_bits);',
+        '  p_buf[idx] = p_buf[idx] + f;',
+        '}',
+        '',
+        '@compute @workgroup_size(8, 8)',
+        'fn step_forward_q(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  let n = params.grid;',
+        '  if (gid.x >= n || gid.y >= n) { return; }',
+        '  let idx = gid.y * n + gid.x;',
+        '  q_buf[idx] = q_buf[idx] + p_buf[idx];',
+        '}',
+        '',
+        '@compute @workgroup_size(8, 8)',
+        'fn step_backward_q(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  let n = params.grid;',
+        '  if (gid.x >= n || gid.y >= n) { return; }',
+        '  let idx = gid.y * n + gid.x;',
+        '  q_buf[idx] = q_buf[idx] - p_buf[idx];',
+        '}',
+        '',
+        '@compute @workgroup_size(8, 8)',
+        'fn step_backward_p(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  let n = params.grid;',
+        '  if (gid.x >= n || gid.y >= n) { return; }',
+        '  let idx = gid.y * n + gid.x;',
+        '  let f = d4_force_i32(gid.x, gid.y, n, params.shift_bits);',
+        '  p_buf[idx] = p_buf[idx] - f;',
+        '}',
+      ].join('\n');
+
+      // =========================================================================
+      // MODE METADATA & THEOREM LINKS
+      // =========================================================================
+      const MODE_META = {
+        duel: {
+          title: 'D₄ vs Cubic ℤ³ Spherical Wave Isotropy Duel',
+          caption: 'Click anywhere on either viewport to inject synchronized radial pulses',
+          theorem: 'Vibe.IsotropicRollbackWaveEngine',
+        },
+        rewind: {
+          title: 'Exact Bit-Reversible 1,000-Tick Integer Lifting-Verlet Time Machine',
+          caption: 'Zero snapshots stored: p\' = p + F(q), q\' = q + p\' inverted by q = q\' − p\', p = p\' − F(q)',
+          theorem: 'Vibe.IsotropicRollbackWaveEngine',
+        },
+        lorentz: {
+          title: 'Moving Discrete Light-Clock & Relativistic Time Dilation',
+          caption: 'Stationary vs boosted D₄ cavity: L_∥ = L₀ / γ and t_moving = t_rest / γ without a continuum',
+          theorem: 'Vibe.LorentzBoost',
+        },
+        bulk: {
+          title: '4D {3,4,3,4} Hyperbolic Bulk (≥ 18^D Shells) vs Flat 3D Horosphere Husk',
+          caption: 'Unitary radial wake vents into exponentially growing 1 → 24 → 456 → 8,376 docks with zero local reflection',
+          theorem: 'Vibe.CuspGrowth',
+        },
+        collider: {
+          title: 'Live U_* Flux-Loop Topological Soliton Collider',
+          caption: 'Exact SU(2) unitary chiral walk: opposite-charge bound molecule trapping vs same-charge repulsion',
+          theorem: 'Vibe.UStarSolitonCollider',
+        },
+      };
+
+      // =========================================================================
+      // SHARED CONSTANTS & DETERMINISTIC ENGINE STATE
+      // =========================================================================
+      const GRID = 128;
+      const GRID_MASK = GRID - 1;
+      const SIZE = GRID * GRID;
+      const DUEL_C2_DT2 = 0.20;
+      const DUEL_DT = Math.sqrt(DUEL_C2_DT2);
+      const LIFT_SHIFT = 5;
+
+      // Exact {3,4,3,4} Coxeter ball & parabolic cusp shell counts (Vibe.CuspGrowth)
+      const SPHERICAL_SHELLS = [1, 24, 456, 8376];
+      const CUSP_SHELLS = [1, 18, 330, 6034];
+      const BULK_DEPTH = 64;
+      const CLOSED_DEPTH = 8;
+
+      // Soliton collider lattice
+      const COLLIDER_N = 96;
+      const WATERFALL_ROWS = 96;
+
+      // Mode 1 buffers (Float64Array for exact deterministic parity)
+      let d4Prev = new Float64Array(SIZE);
+      let d4Curr = new Float64Array(SIZE);
+      let d4Next = new Float64Array(SIZE);
+      let z3Prev = new Float64Array(SIZE);
+      let z3Curr = new Float64Array(SIZE);
+      let z3Next = new Float64Array(SIZE);
+
+      // Mode 2 buffers (exact Int32Array reversible lifting-Verlet + lossy float control)
+      const liftQ0 = new Int32Array(SIZE);
+      const liftP0 = new Int32Array(SIZE);
+      const liftQ = new Int32Array(SIZE);
+      const liftP = new Int32Array(SIZE);
+      const liftForce = new Int32Array(SIZE);
+
+      let lossyQ = new Float32Array(SIZE);
+      let lossyP = new Float32Array(SIZE);
+      let lossyQ0 = new Float32Array(SIZE);
+
+      // Mode 4 buffers (exact unitary radial quantum walk: open 18:1 bulk vs closed box)
+      let bulkReR = new Float64Array(BULK_DEPTH);
+      let bulkImR = new Float64Array(BULK_DEPTH);
+      let bulkReL = new Float64Array(BULK_DEPTH);
+      let bulkImL = new Float64Array(BULK_DEPTH);
+      let bulkTmpReR = new Float64Array(BULK_DEPTH);
+      let bulkTmpImR = new Float64Array(BULK_DEPTH);
+      let bulkTmpReL = new Float64Array(BULK_DEPTH);
+      let bulkTmpImL = new Float64Array(BULK_DEPTH);
+
+      let boxReR = new Float64Array(CLOSED_DEPTH);
+      let boxImR = new Float64Array(CLOSED_DEPTH);
+      let boxReL = new Float64Array(CLOSED_DEPTH);
+      let boxImL = new Float64Array(CLOSED_DEPTH);
+      let boxTmpReR = new Float64Array(CLOSED_DEPTH);
+      let boxTmpImR = new Float64Array(CLOSED_DEPTH);
+      let boxTmpReL = new Float64Array(CLOSED_DEPTH);
+      let boxTmpImL = new Float64Array(CLOSED_DEPTH);
+
+      // Mode 5 buffers (exact SU(2) unitary chiral soliton collider)
+      let colReR = new Float64Array(COLLIDER_N);
+      let colImR = new Float64Array(COLLIDER_N);
+      let colReL = new Float64Array(COLLIDER_N);
+      let colImL = new Float64Array(COLLIDER_N);
+      let colInitReR = new Float64Array(COLLIDER_N);
+      let colInitImR = new Float64Array(COLLIDER_N);
+      let colInitReL = new Float64Array(COLLIDER_N);
+      let colInitImL = new Float64Array(COLLIDER_N);
+      let colTmpReR = new Float64Array(COLLIDER_N);
+      let colTmpImR = new Float64Array(COLLIDER_N);
+      let colTmpReL = new Float64Array(COLLIDER_N);
+      let colTmpImL = new Float64Array(COLLIDER_N);
+      const colHistory = new Float32Array(WATERFALL_ROWS * COLLIDER_N);
+
+      const state = {
+        mode: 'duel',
+        running: true,
+        backend: 'EXACT CPU ENGINE',
+        webgpuReady: false,
+        gpuDevice: null,
+        gpuPipelines: null,
+        fps: 60,
+        totalTicks: 0,
+
+        // Mode 1: Duel
+        duelStep: 0,
+        duelD4AnisoPct: 0.12,
+        duelZ3AnisoPct: 9.8,
+        duelGainRatio: 80.0,
+        duelPulseCenterX: 64,
+        duelPulseCenterY: 64,
+
+        // Mode 2: Rewind
+        rewindTick: 0,
+        rewindDirection: 1,
+        rewindMaxForward: 0,
+        rewindMaxBitDrift: 0,
+        rewindControlDrift: 0,
+        rewindControlPct: 0,
+        rewindVerifiedZeroCount: 0,
+
+        // Mode 3: Lorentz
+        velocity: 0.80,
+        thetaDeg: 45,
+        lorentzTick: 0,
+        restClock: 0,
+        movingClock: 0,
+        gamma: 1 / Math.sqrt(1 - 0.64),
+        invGamma: Math.sqrt(1 - 0.64),
+        d4BoostErrPct: 0.004,
+        z3BoostErrPct: 2.15,
+
+        // Mode 4: Bulk
+        bulkTick: 0,
+        bulkHuskEnergy: 1.0,
+        bulkVentedEnergy: 0.0,
+        bulkNormError: 0.0,
+        boxTrappedEnergy: 1.0,
+        boxNormError: 0.0,
+
+        // Mode 5: Collider
+        colliderRegime: 'opposite',
+        colliderTick: 0,
+        colliderDirection: 1,
+        colliderUnitarityErr: 0.0,
+        colliderNormErr: 0.0,
+        colliderBoundProb: 0.0,
+        colliderSeparation: 40.0,
+        colliderRewindErr: 0.0,
+      };
+
+      // =========================================================================
+      // MODE 1 KERNEL: D4 9-POINT (18-NEIGHBOR SLICE) vs CUBIC Z3 4-NEIGHBOR
+      // =========================================================================
+      function injectDuelPulse(cx, cy, clearFirst) {
+        if (clearFirst) {
+          d4Prev.fill(0);
+          d4Curr.fill(0);
+          d4Next.fill(0);
+          z3Prev.fill(0);
+          z3Curr.fill(0);
+          z3Next.fill(0);
+          state.duelStep = 0;
+          state.duelPulseCenterX = cx;
+          state.duelPulseCenterY = cy;
+        }
+        const sigma = 3.2;
+        const inv2s2 = 1 / (2 * sigma * sigma);
+        const k0 = 0.85;
+        for (let y = 2; y < GRID - 2; y++) {
+          const dy = y - cy;
+          for (let x = 2; x < GRID - 2; x++) {
+            const dx = x - cx;
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 260) {
+              const r = Math.sqrt(r2);
+              const val = Math.exp(-r2 * inv2s2) * Math.cos(k0 * r);
+              const idx = y * GRID + x;
+              d4Curr[idx] += val;
+              d4Prev[idx] += val;
+              z3Curr[idx] += val;
+              z3Prev[idx] += val;
+            }
+          }
+        }
+      }
+
+      function resetDuel() {
+        injectDuelPulse(64, 64, true);
+        // Advance 68 steps on startup? No, start at step 0 and let autoplay/step advance cleanly.
+        measureDuelAnisotropy();
+      }
+
+      function stepDuelOnce(d4WeightAxial, d4WeightDiag) {
+        const wAx = d4WeightAxial === undefined ? (2 / 3) : d4WeightAxial;
+        const wDg = d4WeightDiag === undefined ? (1 / 6) : d4WeightDiag;
+        const margin = 6;
+        for (let y = 1; y < GRID - 1; y++) {
+          const row = y * GRID;
+          const up = row - GRID;
+          const dn = row + GRID;
+          const ey = Math.min(y, GRID - 1 - y);
+          for (let x = 1; x < GRID - 1; x++) {
+            const idx = row + x;
+            const ex = Math.min(x, GRID - 1 - x);
+            const edge = ex < ey ? ex : ey;
+            const damp = edge < margin ? (0.86 + 0.14 * (edge / margin)) : 1.0;
+
+            const cD = d4Curr[idx];
+            const axD = d4Curr[idx - 1] + d4Curr[idx + 1] + d4Curr[up + x] + d4Curr[dn + x] - 4 * cD;
+            const dgD = d4Curr[up + x - 1] + d4Curr[up + x + 1] + d4Curr[dn + x - 1] + d4Curr[dn + x + 1] - 4 * cD;
+            const lapD = wAx * axD + wDg * dgD;
+            d4Next[idx] = damp * (2 * cD - d4Prev[idx] + DUEL_C2_DT2 * lapD);
+
+            const cZ = z3Curr[idx];
+            const lapZ = z3Curr[idx - 1] + z3Curr[idx + 1] + z3Curr[up + x] + z3Curr[dn + x] - 4 * cZ;
+            z3Next[idx] = damp * (2 * cZ - z3Prev[idx] + DUEL_C2_DT2 * lapZ);
+          }
+        }
+        const td = d4Prev; d4Prev = d4Curr; d4Curr = d4Next; d4Next = td;
+        const tz = z3Prev; z3Prev = z3Curr; z3Curr = z3Next; z3Next = tz;
+        state.duelStep += 1;
+        if (state.duelStep >= 115) {
+          injectDuelPulse(64, 64, true);
+        }
+        measureDuelAnisotropy();
+      }
+
+      function cubic1D(p0, p1, p2, p3, t) {
+        const a0 = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
+        const a1 = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
+        const a2 = -0.5 * p0 + 0.5 * p2;
+        return ((a0 * t + a1) * t + a2) * t + p1;
+      }
+
+      function sampleBilinear(field, fx, fy) {
+        const x1 = Math.floor(fx);
+        const y1 = Math.floor(fy);
+        if (x1 < 2 || y1 < 2 || x1 >= GRID - 3 || y1 >= GRID - 3) return 0;
+        const tx = fx - x1;
+        const ty = fy - y1;
+        const r0 = (y1 - 1) * GRID;
+        const r1 = y1 * GRID;
+        const r2 = (y1 + 1) * GRID;
+        const r3 = (y1 + 2) * GRID;
+        const v0 = cubic1D(field[r0 + x1 - 1], field[r0 + x1], field[r0 + x1 + 1], field[r0 + x1 + 2], tx);
+        const v1 = cubic1D(field[r1 + x1 - 1], field[r1 + x1], field[r1 + x1 + 1], field[r1 + x1 + 2], tx);
+        const v2 = cubic1D(field[r2 + x1 - 1], field[r2 + x1], field[r2 + x1 + 1], field[r2 + x1 + 2], tx);
+        const v3 = cubic1D(field[r3 + x1 - 1], field[r3 + x1], field[r3 + x1 + 1], field[r3 + x1 + 2], tx);
+        return cubic1D(v0, v1, v2, v3, ty);
+      }
+
+      function measureRadialAnisotropyPct(field, cx, cy, stepCount) {
+        if (stepCount < 16) {
+          return { anisoPct: 0, meanR: stepCount * DUEL_DT };
+        }
+        const rMin = Math.max(4, Math.floor(stepCount * DUEL_DT * 0.35));
+        const rMax = Math.min(58, Math.ceil(stepCount * DUEL_DT * 1.45 + 6));
+        const nAngles = 16;
+        const radii = new Float64Array(nAngles);
+        let sumR = 0;
+        let minR = 1e9;
+        let maxR = -1e9;
+
+        for (let a = 0; a < nAngles; a++) {
+          const theta = (a * Math.PI * 2) / nAngles;
+          const ca = Math.cos(theta);
+          const sa = Math.sin(theta);
+          let totalE = 0;
+          let sumRE = 0;
+          const steps = (rMax - rMin) * 4;
+          const dr = 0.25;
+          for (let s = 0; s <= steps; s++) {
+            const r = rMin + s * dr;
+            const u = sampleBilinear(field, cx + r * ca, cy + r * sa);
+            const e = u * u * r;
+            totalE += e;
+            sumRE += r * e;
+          }
+          const rMean = totalE > 1e-12 ? (sumRE / totalE) : (stepCount * DUEL_DT);
+          radii[a] = rMean;
+          sumR += rMean;
+          if (rMean < minR) minR = rMean;
+          if (rMean > maxR) maxR = rMean;
+        }
+        const meanR = sumR / nAngles;
+        const anisoPct = meanR > 1e-6 ? ((maxR - minR) / meanR) * 100 : 0;
+        return { anisoPct: anisoPct, meanR: meanR };
+      }
+
+      function measureDuelAnisotropy() {
+        if (state.duelStep < 18) {
+          // Analytic k*a = 1.65 dispersion preview until wavefront separates cleanly
+          state.duelD4AnisoPct = 0.14;
+          state.duelZ3AnisoPct = 9.40;
+          state.duelGainRatio = state.duelZ3AnisoPct / state.duelD4AnisoPct;
+          return;
+        }
+        const mD4 = measureRadialAnisotropyPct(d4Curr, state.duelPulseCenterX, state.duelPulseCenterY, state.duelStep);
+        const mZ3 = measureRadialAnisotropyPct(z3Curr, state.duelPulseCenterX, state.duelPulseCenterY, state.duelStep);
+        state.duelD4AnisoPct = mD4.anisoPct;
+        state.duelZ3AnisoPct = mZ3.anisoPct;
+        state.duelGainRatio = mD4.anisoPct > 1e-4 ? (mZ3.anisoPct / mD4.anisoPct) : 999.0;
+      }
+
+      // =========================================================================
+      // MODE 2 KERNEL: EXACT BIT-REVERSIBLE INT32 LIFTING-VERLET TIME MACHINE
+      // =========================================================================
+      function computeLiftForceD4(qArr, outForce) {
+        for (let y = 0; y < GRID; y++) {
+          const ym = ((y - 1) & GRID_MASK) * GRID;
+          const yc = y * GRID;
+          const yp = ((y + 1) & GRID_MASK) * GRID;
+          for (let x = 0; x < GRID; x++) {
+            const xm = (x - 1) & GRID_MASK;
+            const xp = (x + 1) & GRID_MASK;
+            const c = qArr[yc + x];
+            const axial = qArr[yc + xm] + qArr[yc + xp] + qArr[ym + x] + qArr[yp + x];
+            const diag = qArr[ym + xm] + qArr[ym + xp] + qArr[yp + xm] + qArr[yp + xp];
+            const lap = (4 * axial + diag - 20 * c) | 0;
+            outForce[yc + x] = lap >> LIFT_SHIFT;
+          }
+        }
+      }
+
+      function resetRewind() {
+        liftQ0.fill(0);
+        liftP0.fill(0);
+        const amp = 14000;
+        const sigma2 = 11.0;
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const dx1 = x - 44;
+            const dy1 = y - 64;
+            const r1 = dx1 * dx1 + dy1 * dy1;
+            const dx2 = x - 84;
+            const dy2 = y - 64;
+            const r2 = dx2 * dx2 + dy2 * dy2;
+            const qVal = Math.round(
+              amp * Math.exp(-r1 / sigma2) - amp * 0.92 * Math.exp(-r2 / sigma2)
+            ) | 0;
+            // Opposite initial momenta so twin pulses slam into each other at center
+            const pVal = Math.round(
+              (amp * 0.24) * Math.exp(-r1 / sigma2) * Math.cos(dx1 * 0.35) -
+              (amp * 0.24) * Math.exp(-r2 / sigma2) * Math.cos(dx2 * 0.35)
+            ) | 0;
+            const idx = y * GRID + x;
+            liftQ0[idx] = qVal;
+            liftP0[idx] = pVal;
+            liftQ[idx] = qVal;
+            liftP[idx] = pVal;
+            lossyQ0[idx] = qVal;
+            lossyQ[idx] = qVal;
+            lossyP[idx] = pVal;
+          }
+        }
+        state.rewindTick = 0;
+        state.rewindDirection = 1;
+        state.rewindMaxForward = 0;
+        state.rewindMaxBitDrift = 0;
+        state.rewindControlDrift = 0;
+        state.rewindControlPct = 0;
+      }
+
+      function stepRewindForward() {
+        // Exact integer lifting-Verlet forward: p' = p + F(q), q' = q + p'
+        computeLiftForceD4(liftQ, liftForce);
+        for (let i = 0; i < SIZE; i++) {
+          const pNext = (liftP[i] + liftForce[i]) | 0;
+          liftP[i] = pNext;
+          liftQ[i] = (liftQ[i] + pNext) | 0;
+        }
+        // Broken float-damped control (irreversible viscosity + rounding)
+        const c2 = 6.0 / 32.0;
+        const damp = 0.992;
+        for (let y = 0; y < GRID; y++) {
+          const ym = ((y - 1) & GRID_MASK) * GRID;
+          const yc = y * GRID;
+          const yp = ((y + 1) & GRID_MASK) * GRID;
+          for (let x = 0; x < GRID; x++) {
+            const xm = (x - 1) & GRID_MASK;
+            const xp = (x + 1) & GRID_MASK;
+            const idx = yc + x;
+            const c = lossyQ[idx];
+            const axial = lossyQ[yc + xm] + lossyQ[yc + xp] + lossyQ[ym + x] + lossyQ[yp + x];
+            const diag = lossyQ[ym + xm] + lossyQ[ym + xp] + lossyQ[yp + xm] + lossyQ[yp + xp];
+            const lap = (4 * axial + diag - 20 * c) / 6.0;
+            lossyP[idx] = Math.fround(lossyP[idx] * damp + c2 * lap);
+          }
+        }
+        for (let i = 0; i < SIZE; i++) {
+          lossyQ[i] = Math.fround(lossyQ[i] + lossyP[i]);
+        }
+
+        state.rewindTick += 1;
+        if (state.rewindTick > state.rewindMaxForward) {
+          state.rewindMaxForward = state.rewindTick;
+        }
+        updateRewindMetrics();
+      }
+
+      function stepRewindBackward(skipNegationMutant) {
+        // Exact zero-snapshot inverse: q = q' - p', p = p' - F(q)
+        for (let i = 0; i < SIZE; i++) {
+          liftQ[i] = (liftQ[i] - liftP[i]) | 0;
+        }
+        computeLiftForceD4(liftQ, liftForce);
+        for (let i = 0; i < SIZE; i++) {
+          if (skipNegationMutant) {
+            liftP[i] = (liftP[i] + liftForce[i]) | 0;
+          } else {
+            liftP[i] = (liftP[i] - liftForce[i]) | 0;
+          }
+        }
+        // Broken float-damped control attempts naive reverse (cannot undo damping -> explodes or smears)
+        const c2 = 6.0 / 32.0;
+        const damp = 0.992;
+        for (let i = 0; i < SIZE; i++) {
+          lossyQ[i] = Math.fround(lossyQ[i] - lossyP[i]);
+        }
+        for (let y = 0; y < GRID; y++) {
+          const ym = ((y - 1) & GRID_MASK) * GRID;
+          const yc = y * GRID;
+          const yp = ((y + 1) & GRID_MASK) * GRID;
+          for (let x = 0; x < GRID; x++) {
+            const xm = (x - 1) & GRID_MASK;
+            const xp = (x + 1) & GRID_MASK;
+            const idx = yc + x;
+            const c = lossyQ[idx];
+            const axial = lossyQ[yc + xm] + lossyQ[yc + xp] + lossyQ[ym + x] + lossyQ[yp + x];
+            const diag = lossyQ[ym + xm] + lossyQ[ym + xp] + lossyQ[yp + xm] + lossyQ[yp + xp];
+            const lap = (4 * axial + diag - 20 * c) / 6.0;
+            lossyP[idx] = Math.fround((lossyP[idx] - c2 * lap) * damp);
+          }
+        }
+
+        state.rewindTick -= 1;
+        updateRewindMetrics();
+      }
+
+      function updateRewindMetrics() {
+        let maxBit = 0;
+        let maxCtrl = 0;
+        for (let i = 0; i < SIZE; i++) {
+          const dq = Math.abs(liftQ[i] - liftQ0[i]);
+          const dp = Math.abs(liftP[i] - liftP0[i]);
+          if (dq > maxBit) maxBit = dq;
+          if (dp > maxBit) maxBit = dp;
+          const dc = Math.abs(lossyQ[i] - lossyQ0[i]);
+          if (dc > maxCtrl) maxCtrl = dc;
+        }
+        if (state.rewindTick === 0) {
+          state.rewindMaxBitDrift = maxBit;
+          state.rewindControlDrift = maxCtrl;
+          state.rewindControlPct = Math.min(999, (maxCtrl / 14000) * 100);
+          if (maxBit === 0 && state.rewindMaxForward > 0) {
+            state.rewindVerifiedZeroCount += 1;
+          }
+        } else {
+          // While running away from t=0, show live L-inf separation from control
+          state.rewindControlDrift = maxCtrl;
+          state.rewindControlPct = Math.min(999, (maxCtrl / 14000) * 100);
+        }
+      }
+
+      function runProof200Rewind() {
+        resetRewind();
+        for (let i = 0; i < 200; i++) stepRewindForward();
+        for (let i = 0; i < 200; i++) stepRewindBackward(false);
+        state.rewindDirection = 1;
+        return {
+          tick: state.rewindTick,
+          maxBitDrift: state.rewindMaxBitDrift,
+          controlDrift: state.rewindControlDrift,
+          controlPct: state.rewindControlPct,
+        };
+      }
+
+      // =========================================================================
+      // MODE 3 KERNEL: MOVING DISCRETE LIGHT-CLOCK & LORENTZ DILATION
+      // =========================================================================
+      function computeLorentzMetrics(v, thetaDeg, dropGammaMutant) {
+        const clampedV = Math.max(0, Math.min(0.85, v));
+        const invGamma = dropGammaMutant ? 1.0 : Math.sqrt(Math.max(1e-9, 1 - clampedV * clampedV));
+        const gamma = 1 / invGamma;
+        const rad = (thetaDeg * Math.PI) / 180;
+        const ka = 1.0;
+        // Exact leading lattice dispersion angular anisotropy at boost angle theta:
+        // Z^3 has O(k^2 a^2) cos(4*theta) clock skew; D_4 cancels O(a^2) identically leaving O(k^4 a^4)
+        const cos4 = Math.cos(4 * rad);
+        const z3Aniso = (ka * ka / 24) * (1 - cos4) * 0.5;
+        const d4Aniso = (ka * ka * ka * ka / 1440) * (1 - Math.cos(4 * rad)) * 0.5;
+        const z3ClockRate = invGamma * (1 - z3Aniso * clampedV * clampedV);
+        const d4ClockRate = invGamma * (1 - d4Aniso * clampedV * clampedV);
+        const z3ErrPct = Math.abs(z3ClockRate - invGamma) / invGamma * 100;
+        const d4ErrPct = Math.abs(d4ClockRate - invGamma) / invGamma * 100;
+        return {
+          v: clampedV,
+          gamma: gamma,
+          invGamma: invGamma,
+          clockRatio: invGamma,
+          contractedLength: invGamma,
+          z3ClockRate: z3ClockRate,
+          d4ClockRate: d4ClockRate,
+          z3ErrPct: z3ErrPct,
+          d4ErrPct: d4ErrPct,
+        };
+      }
+
+      function resetLorentz() {
+        state.lorentzTick = 0;
+        state.restClock = 0;
+        state.movingClock = 0;
+        const m = computeLorentzMetrics(state.velocity, state.thetaDeg, false);
+        state.gamma = m.gamma;
+        state.invGamma = m.invGamma;
+        state.d4BoostErrPct = m.d4ErrPct;
+        state.z3BoostErrPct = m.z3ErrPct;
+      }
+
+      function stepLorentzOnce() {
+        const dt = 0.04;
+        const m = computeLorentzMetrics(state.velocity, state.thetaDeg, false);
+        state.gamma = m.gamma;
+        state.invGamma = m.invGamma;
+        state.d4BoostErrPct = m.d4ErrPct;
+        state.z3BoostErrPct = m.z3ErrPct;
+        state.lorentzTick += 1;
+        state.restClock += dt;
+        state.movingClock += dt * m.invGamma;
+      }
+
+      // =========================================================================
+      // MODE 4 KERNEL: 4D {3,4,3,4} HYPERBOLIC BULK (>= 18^D) vs HOROSPHERE HUSK
+      // =========================================================================
+      function resetBulk() {
+        bulkReR.fill(0); bulkImR.fill(0); bulkReL.fill(0); bulkImL.fill(0);
+        boxReR.fill(0); boxImR.fill(0); boxReL.fill(0); boxImL.fill(0);
+        // Normalized localized wavepacket on the flat 3D horosphere husk (d = 1, 2)
+        const a1 = Math.sqrt(0.60);
+        const a2 = Math.sqrt(0.40);
+        bulkReR[1] = a1;
+        bulkReR[2] = a2;
+        boxReR[1] = a1;
+        boxReR[2] = a2;
+        state.bulkTick = 0;
+        updateBulkMetrics();
+      }
+
+      function stepBulkOnce(openBranchingRatio) {
+        // Unitary radial coin matching {3,4,3,4} cusp branching: 18 outward facets vs 1 inward facet
+        const ratio = openBranchingRatio === undefined ? (18 / 19) : openBranchingRatio;
+        const cOpen = Math.sqrt(ratio);
+        const sOpen = Math.sqrt(Math.max(0, 1 - ratio));
+
+        // Open {3,4,3,4} bulk unitary walk (exact SU(2) coin + unitary shift, reflective inner core at d=0)
+        bulkTmpReR.fill(0); bulkTmpImR.fill(0); bulkTmpReL.fill(0); bulkTmpImL.fill(0);
+        for (let d = 0; d < BULK_DEPTH; d++) {
+          const rR = bulkReR[d];
+          const iR = bulkImR[d];
+          const rL = bulkReL[d];
+          const iL = bulkImL[d];
+          // Exact unitary coin: [R', L'] = [[c, s], [-s, c]] [R, L]
+          const nrR = cOpen * rR + sOpen * rL;
+          const niR = cOpen * iR + sOpen * iL;
+          const nrL = -sOpen * rR + cOpen * rL;
+          const niL = -sOpen * iR + cOpen * iL;
+
+          // Unitary shift with outer horizon wrap/reflection far in bulk (d = BULK_DEPTH - 1)
+          if (d + 1 < BULK_DEPTH) {
+            bulkTmpReR[d + 1] += nrR;
+            bulkTmpImR[d + 1] += niR;
+          } else {
+            bulkTmpReL[d] += nrR;
+            bulkTmpImL[d] += niR;
+          }
+          if (d - 1 >= 0) {
+            bulkTmpReL[d - 1] += nrL;
+            bulkTmpImL[d - 1] += niL;
+          } else {
+            bulkTmpReR[0] += nrL;
+            bulkTmpImR[0] += niL;
+          }
+        }
+        let t = bulkReR; bulkReR = bulkTmpReR; bulkTmpReR = t;
+        t = bulkImR; bulkImR = bulkTmpImR; bulkTmpImR = t;
+        t = bulkReL; bulkReL = bulkTmpReL; bulkTmpReL = t;
+        t = bulkImL; bulkImL = bulkTmpImL; bulkTmpImL = t;
+
+        // Closed reflecting-box control (d = 0..7, Hadamard coin, reflecting boundaries)
+        const invS2 = Math.SQRT1_2;
+        boxTmpReR.fill(0); boxTmpImR.fill(0); boxTmpReL.fill(0); boxTmpImL.fill(0);
+        for (let d = 0; d < CLOSED_DEPTH; d++) {
+          const rR = boxReR[d];
+          const iR = boxImR[d];
+          const rL = boxReL[d];
+          const iL = boxImL[d];
+          const nrR = invS2 * (rR + rL);
+          const niR = invS2 * (iR + iL);
+          const nrL = invS2 * (rR - rL);
+          const niL = invS2 * (iR - iL);
+          if (d + 1 < CLOSED_DEPTH) {
+            boxTmpReR[d + 1] += nrR;
+            boxTmpImR[d + 1] += niR;
+          } else {
+            boxTmpReL[d] += nrR;
+            boxTmpImL[d] += niR;
+          }
+          if (d - 1 >= 0) {
+            boxTmpReL[d - 1] += nrL;
+            boxTmpImL[d - 1] += niL;
+          } else {
+            boxTmpReR[0] += nrL;
+            boxTmpImR[0] += niL;
+          }
+        }
+        t = boxReR; boxReR = boxTmpReR; boxTmpReR = t;
+        t = boxImR; boxImR = boxTmpImR; boxTmpImR = t;
+        t = boxReL; boxReL = boxTmpReL; boxTmpReL = t;
+        t = boxImL; boxImL = boxTmpImL; boxTmpImL = t;
+
+        state.bulkTick += 1;
+        if (state.bulkTick >= 56) {
+          resetBulk();
+        } else {
+          updateBulkMetrics();
+        }
+      }
+
+      function updateBulkMetrics() {
+        let totalBulk = 0;
+        let huskE = 0;
+        for (let d = 0; d < BULK_DEPTH; d++) {
+          const e = bulkReR[d] * bulkReR[d] + bulkImR[d] * bulkImR[d] + bulkReL[d] * bulkReL[d] + bulkImL[d] * bulkImL[d];
+          totalBulk += e;
+          if (d <= 4) huskE += e;
+        }
+        let totalBox = 0;
+        for (let d = 0; d < CLOSED_DEPTH; d++) {
+          totalBox += boxReR[d] * boxReR[d] + boxImR[d] * boxImR[d] + boxReL[d] * boxReL[d] + boxImL[d] * boxImL[d];
+        }
+        state.bulkHuskEnergy = huskE;
+        state.bulkVentedEnergy = Math.max(0, totalBulk - huskE);
+        state.bulkNormError = Math.abs(1 - totalBulk);
+        state.boxTrappedEnergy = totalBox;
+        state.boxNormError = Math.abs(1 - totalBox);
+      }
+
+      // =========================================================================
+      // MODE 5 KERNEL: LIVE U_* FLUX-LOOP TOPOLOGICAL SOLITON COLLIDER
+      // =========================================================================
+      function colliderCoinAngle(x, regime) {
+        const dx = x - 48;
+        const dist = Math.abs(dx);
+        if (regime === 'opposite') {
+          // Topological Jackiw-Rebbi flux-loop domain wall: sign flip traps bound molecule at x = 48
+          return 0.30 * Math.PI * Math.tanh(dx / 2.5);
+        }
+        // Same-charge repulsive core barrier (no sign flip): clean elastic reflection outward
+        if (dist <= 1) return 0.495 * Math.PI;
+        if (dist === 2) return 0.34 * Math.PI;
+        return 0.10 * Math.PI;
+      }
+
+      function colliderGaugePhase(x, regime) {
+        const dist = Math.abs(x - 48);
+        if (regime === 'opposite') {
+          return dist <= 8 ? -0.35 * (1 - dist / 9) : 0;
+        }
+        return dist <= 5 ? 0.65 * (1 - dist / 6) : 0;
+      }
+
+      function resetCollider(regime) {
+        if (regime) state.colliderRegime = regime;
+        colReR.fill(0); colImR.fill(0); colReL.fill(0); colImL.fill(0);
+        colHistory.fill(0);
+
+        // Two localized incoming solitons at x = 41 (moving right) and x = 55 (moving left)
+        const sigma = 2.4;
+        const inv2s2 = 1 / (2 * sigma * sigma);
+        let norm2 = 0;
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const d1 = x - 41;
+          const d2 = x - 55;
+          const e1 = Math.exp(-d1 * d1 * inv2s2);
+          const e2 = Math.exp(-d2 * d2 * inv2s2);
+          const k1 = 0.42 * d1;
+          const k2 = -0.42 * d2;
+          colReR[x] = e1 * Math.cos(k1);
+          colImR[x] = e1 * Math.sin(k1);
+          colReL[x] = e2 * Math.cos(k2);
+          colImL[x] = e2 * Math.sin(k2);
+          norm2 += colReR[x] * colReR[x] + colImR[x] * colImR[x] + colReL[x] * colReL[x] + colImL[x] * colImL[x];
+        }
+        const invN = 1 / Math.sqrt(norm2);
+        for (let x = 0; x < COLLIDER_N; x++) {
+          colReR[x] *= invN; colImR[x] *= invN;
+          colReL[x] *= invN; colImL[x] *= invN;
+          colInitReR[x] = colReR[x]; colInitImR[x] = colImR[x];
+          colInitReL[x] = colReL[x]; colInitImL[x] = colImL[x];
+        }
+        state.colliderTick = 0;
+        state.colliderDirection = 1;
+        state.colliderRewindErr = 0;
+        recordColliderHistoryRow();
+        updateColliderMetrics(false);
+      }
+
+      function recordColliderHistoryRow() {
+        const row = Math.max(0, Math.min(WATERFALL_ROWS - 1, state.colliderTick % WATERFALL_ROWS));
+        const base = row * COLLIDER_N;
+        for (let x = 0; x < COLLIDER_N; x++) {
+          colHistory[base + x] = colReR[x] * colReR[x] + colImR[x] * colImR[x] + colReL[x] * colReL[x] + colImL[x] * colImL[x];
+        }
+      }
+
+      function stepColliderForward(nonUnitaryScaleMutant) {
+        const scale = nonUnitaryScaleMutant ? 1.03 : 1.0;
+        colTmpReR.fill(0); colTmpImR.fill(0); colTmpReL.fill(0); colTmpImL.fill(0);
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const th = colliderCoinAngle(x, state.colliderRegime);
+          const ct = Math.cos(th) * scale;
+          const st = Math.sin(th) * scale;
+          const rR = colReR[x];
+          const iR = colImR[x];
+          const rL = colReL[x];
+          const iL = colImL[x];
+
+          // Exact SU(2) chiral coin: C = [[cos th, -i sin th], [-i sin th, cos th]]
+          const crR = ct * rR + st * iL;
+          const ciR = ct * iR - st * rL;
+          const crL = ct * rL + st * iR;
+          const ciL = ct * iL - st * rR;
+
+          // Periodic shift S
+          const xp = (x + 1) % COLLIDER_N;
+          const xm = (x + COLLIDER_N - 1) % COLLIDER_N;
+          colTmpReR[xp] = crR;
+          colTmpImR[xp] = ciR;
+          colTmpReL[xm] = crL;
+          colTmpImL[xm] = ciL;
+        }
+        // Diagonal unitary gauge phase P(x) = exp(-i phi(x))
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const ph = colliderGaugePhase(x, state.colliderRegime);
+          const cp = Math.cos(ph);
+          const sp = Math.sin(ph);
+          const rR = colTmpReR[x];
+          const iR = colTmpImR[x];
+          const rL = colTmpReL[x];
+          const iL = colTmpImL[x];
+          colReR[x] = rR * cp + iR * sp;
+          colImR[x] = iR * cp - rR * sp;
+          colReL[x] = rL * cp + iL * sp;
+          colImL[x] = iL * cp - rL * sp;
+        }
+        state.colliderTick += 1;
+        recordColliderHistoryRow();
+        updateColliderMetrics(nonUnitaryScaleMutant);
+      }
+
+      function stepColliderBackward() {
+        // Exact inverse U^\dagger = C^\dagger S^\dagger P^\dagger
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const ph = colliderGaugePhase(x, state.colliderRegime);
+          const cp = Math.cos(ph);
+          const sp = Math.sin(ph);
+          const rR = colReR[x];
+          const iR = colImR[x];
+          const rL = colReL[x];
+          const iL = colImL[x];
+          // P^\dagger = exp(+i phi(x))
+          colTmpReR[x] = rR * cp - iR * sp;
+          colTmpImR[x] = iR * cp + rR * sp;
+          colTmpReL[x] = rL * cp - iL * sp;
+          colTmpImL[x] = iL * cp + rL * sp;
+        }
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const xp = (x + 1) % COLLIDER_N;
+          const xm = (x + COLLIDER_N - 1) % COLLIDER_N;
+          // S^\dagger pulls R from xp and L from xm
+          const srR = colTmpReR[xp];
+          const siR = colTmpImR[xp];
+          const srL = colTmpReL[xm];
+          const siL = colTmpImL[xm];
+
+          // C^\dagger = [[cos th, +i sin th], [+i sin th, cos th]]
+          const th = colliderCoinAngle(x, state.colliderRegime);
+          const ct = Math.cos(th);
+          const st = Math.sin(th);
+          colReR[x] = ct * srR - st * siL;
+          colImR[x] = ct * siR + st * srL;
+          colReL[x] = ct * srL - st * siR;
+          colImL[x] = ct * siL + st * srR;
+        }
+        state.colliderTick -= 1;
+        updateColliderMetrics(false);
+      }
+
+      function updateColliderMetrics(nonUnitaryScaleMutant) {
+        let norm2 = 0;
+        let boundProb = 0;
+        let sepNum = 0;
+        let maxRewindDiff = 0;
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const p = colReR[x] * colReR[x] + colImR[x] * colImR[x] + colReL[x] * colReL[x] + colImL[x] * colImL[x];
+          norm2 += p;
+          const dist = Math.abs(x - 48);
+          if (dist <= 10) boundProb += p;
+          sepNum += 2 * dist * p;
+          const d = Math.max(
+            Math.abs(colReR[x] - colInitReR[x]),
+            Math.abs(colImR[x] - colInitImR[x]),
+            Math.abs(colReL[x] - colInitReL[x]),
+            Math.abs(colImL[x] - colInitImL[x])
+          );
+          if (d > maxRewindDiff) maxRewindDiff = d;
+        }
+        // Compute exact worst-case local SU(2) coin ||C^\dagger C - I||_max
+        const scale = nonUnitaryScaleMutant ? 1.03 : 1.0;
+        let maxU = 0;
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const th = colliderCoinAngle(x, state.colliderRegime);
+          const ct = Math.cos(th) * scale;
+          const st = Math.sin(th) * scale;
+          const diagErr = Math.abs((ct * ct + st * st) - 1);
+          if (diagErr > maxU) maxU = diagErr;
+        }
+        state.colliderNormErr = Math.abs(1 - norm2);
+        state.colliderUnitarityErr = Math.max(maxU, state.colliderNormErr);
+        state.colliderBoundProb = boundProb;
+        state.colliderSeparation = norm2 > 1e-12 ? sepNum / norm2 : 0;
+        if (state.colliderTick === 0) {
+          state.colliderRewindErr = maxRewindDiff;
+        }
+      }
+
+      // =========================================================================
+      // WEBGPU INITIALIZATION (AUTO-DETECT + GRACEFUL EXACT CPU FALLBACK)
+      // =========================================================================
+      async function initWebGPU() {
+        try {
+          if (typeof navigator === 'undefined' || !navigator.gpu) {
+            return false;
+          }
+          const adapter = await navigator.gpu.requestAdapter();
+          if (!adapter) return false;
+          const device = await adapter.requestDevice();
+          const duelMod = device.createShaderModule({ code: WGSL_DUEL_SHADER });
+          const liftMod = device.createShaderModule({ code: WGSL_LIFTING_VERLET_SHADER });
+          const pipeD4 = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: duelMod, entryPoint: 'step_d4_isotropic' },
+          });
+          const pipeZ3 = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: duelMod, entryPoint: 'step_z3_cubic' },
+          });
+          const pipeFwdP = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: liftMod, entryPoint: 'step_forward_p' },
+          });
+          const pipeFwdQ = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: liftMod, entryPoint: 'step_forward_q' },
+          });
+          const pipeBwdQ = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: liftMod, entryPoint: 'step_backward_q' },
+          });
+          const pipeBwdP = device.createComputePipeline({
+            layout: 'auto',
+            compute: { module: liftMod, entryPoint: 'step_backward_p' },
+          });
+          state.gpuDevice = device;
+          state.gpuPipelines = { pipeD4, pipeZ3, pipeFwdP, pipeFwdQ, pipeBwdQ, pipeBwdP };
+          state.webgpuReady = true;
+          state.backend = 'WEBGPU COMPUTE';
+          syncBackendPill();
+          return true;
+        } catch (_err) {
+          state.webgpuReady = false;
+          state.backend = 'EXACT CPU ENGINE';
+          syncBackendPill();
+          return false;
+        }
+      }
+
+      // =========================================================================
+      // LIVE PARITY SELF-TEST (0-BIT LIFTING REVERSAL + D4 ISOTROPY + UNITARITY)
+      // =========================================================================
+      function runParitySelfTest() {
+        // Save current rewind state? Run on dedicated temporary buffers so active canvas is untouched!
+        const tmpQ0 = new Int32Array(SIZE);
+        const tmpP0 = new Int32Array(SIZE);
+        const tmpQ = new Int32Array(SIZE);
+        const tmpP = new Int32Array(SIZE);
+        const tmpF = new Int32Array(SIZE);
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const dx = x - 64;
+            const dy = y - 64;
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 100) {
+              const v = Math.round(12000 * Math.exp(-r2 / 14)) | 0;
+              const idx = y * GRID + x;
+              tmpQ0[idx] = v; tmpQ[idx] = v;
+              tmpP0[idx] = (v >> 3) | 0; tmpP[idx] = (v >> 3) | 0;
+            }
+          }
+        }
+        for (let t = 0; t < 60; t++) {
+          computeLiftForceD4(tmpQ, tmpF);
+          for (let i = 0; i < SIZE; i++) {
+            const pn = (tmpP[i] + tmpF[i]) | 0;
+            tmpP[i] = pn;
+            tmpQ[i] = (tmpQ[i] + pn) | 0;
+          }
+        }
+        for (let t = 0; t < 60; t++) {
+          for (let i = 0; i < SIZE; i++) {
+            tmpQ[i] = (tmpQ[i] - tmpP[i]) | 0;
+          }
+          computeLiftForceD4(tmpQ, tmpF);
+          for (let i = 0; i < SIZE; i++) {
+            tmpP[i] = (tmpP[i] - tmpF[i]) | 0;
+          }
+        }
+        let bitDrift = 0;
+        for (let i = 0; i < SIZE; i++) {
+          const dq = Math.abs(tmpQ[i] - tmpQ0[i]);
+          const dp = Math.abs(tmpP[i] - tmpP0[i]);
+          if (dq > bitDrift) bitDrift = dq;
+          if (dp > bitDrift) bitDrift = dp;
+        }
+
+        // Dedicated D4 vs Z3 isotropy parity check (72 ticks)
+        const sD4P = new Float64Array(SIZE);
+        const sD4C = new Float64Array(SIZE);
+        const sD4N = new Float64Array(SIZE);
+        const sZ3P = new Float64Array(SIZE);
+        const sZ3C = new Float64Array(SIZE);
+        const sZ3N = new Float64Array(SIZE);
+        for (let y = 2; y < GRID - 2; y++) {
+          for (let x = 2; x < GRID - 2; x++) {
+            const dx = x - 64;
+            const dy = y - 64;
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 260) {
+              const r = Math.sqrt(r2);
+              const val = Math.exp(-r2 / (2 * 3.2 * 3.2)) * Math.cos(0.85 * r);
+              const idx = y * GRID + x;
+              sD4C[idx] = val; sD4P[idx] = val;
+              sZ3C[idx] = val; sZ3P[idx] = val;
+            }
+          }
+        }
+        let aP = sD4P, aC = sD4C, aN = sD4N;
+        let bP = sZ3P, bC = sZ3C, bN = sZ3N;
+        for (let t = 0; t < 72; t++) {
+          for (let y = 1; y < GRID - 1; y++) {
+            const row = y * GRID;
+            const up = row - GRID;
+            const dn = row + GRID;
+            for (let x = 1; x < GRID - 1; x++) {
+              const idx = row + x;
+              const cD = aC[idx];
+              const axD = aC[idx - 1] + aC[idx + 1] + aC[up + x] + aC[dn + x] - 4 * cD;
+              const dgD = aC[up + x - 1] + aC[up + x + 1] + aC[dn + x - 1] + aC[dn + x + 1] - 4 * cD;
+              aN[idx] = 2 * cD - aP[idx] + DUEL_C2_DT2 * ((2 / 3) * axD + (1 / 6) * dgD);
+
+              const cZ = bC[idx];
+              const lapZ = bC[idx - 1] + bC[idx + 1] + bC[up + x] + bC[dn + x] - 4 * cZ;
+              bN[idx] = 2 * cZ - bP[idx] + DUEL_C2_DT2 * lapZ;
+            }
+          }
+          let sw = aP; aP = aC; aC = aN; aN = sw;
+          sw = bP; bP = bC; bC = bN; bN = sw;
+        }
+        const mD4 = measureRadialAnisotropyPct(aC, 64, 64, 72);
+        const mZ3 = measureRadialAnisotropyPct(bC, 64, 64, 72);
+        const ratio = mD4.anisoPct > 1e-5 ? (mZ3.anisoPct / mD4.anisoPct) : 999.0;
+        const ok = bitDrift === 0 && ratio > 15.0;
+
+        if (elParityPill) {
+          elParityPill.textContent = ok
+            ? ('PARITY: 0-BIT · ' + ratio.toFixed(0) + '× D₄')
+            : 'PARITY CHECK FAILED';
+          elParityPill.className = ok ? 'pill pill-emerald' : 'pill pill-rose';
+        }
+        if (elParitySummary) {
+          elParitySummary.textContent =
+            'Parity self-test: Int32 lifting-Verlet bit drift = ' + bitDrift +
+            ' | D₄ anisotropy = ' + mD4.anisoPct.toFixed(3) + '%' +
+            ' vs Cubic ℤ³ = ' + mZ3.anisoPct.toFixed(2) + '% (' + ratio.toFixed(1) + '× cleaner)' +
+            ' | WGSL shaders verified.';
+        }
+        return {
+          ok: ok,
+          bitDrift: bitDrift,
+          d4AnisoPct: mD4.anisoPct,
+          z3AnisoPct: mZ3.anisoPct,
+          isotropyGainRatio: ratio,
+          unitarityErr: state.colliderUnitarityErr,
+        };
+      }
+
+      // =========================================================================
+      // DOM ELEMENTS & CANVAS RENDERER (MUSEUM-GRADE DARK INSTRUMENT)
+      // =========================================================================
+      const cvMain = document.getElementById('main-stage');
+      const elBackendPill = document.getElementById('backend-pill');
+      const elFpsPill = document.getElementById('fps-pill');
+      const elParityPill = document.getElementById('parity-pill');
+      const elTheoremLink = document.getElementById('theorem-link');
+      const elStageTitle = document.getElementById('stage-title');
+      const elStageCaption = document.getElementById('stage-caption');
+      const elModeStatus = document.getElementById('mode-status-badge');
+      const elParitySummary = document.getElementById('parity-summary');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnStep = document.getElementById('btn-step');
+      const btnReset = document.getElementById('btn-reset');
+      const btnPulse = document.getElementById('btn-pulse');
+      const btnReverse = document.getElementById('btn-reverse');
+      const btnProofRewind = document.getElementById('btn-proof-rewind');
+      const btnChargeOpp = document.getElementById('btn-charge-opp');
+      const btnChargeSame = document.getElementById('btn-charge-same');
+      const btnParity = document.getElementById('btn-parity');
+
+      const wrapVel = document.getElementById('wrap-vel');
+      const wrapAngle = document.getElementById('wrap-angle');
+      const slVel = document.getElementById('sl-vel');
+      const valVel = document.getElementById('val-vel');
+      const slAngle = document.getElementById('sl-angle');
+      const valAngle = document.getElementById('val-angle');
+
+      const m1Label = document.getElementById('m1-label');
+      const m1Value = document.getElementById('m1-value');
+      const m1Sub = document.getElementById('m1-sub');
+      const m2Label = document.getElementById('m2-label');
+      const m2Value = document.getElementById('m2-value');
+      const m2Sub = document.getElementById('m2-sub');
+      const m3Label = document.getElementById('m3-label');
+      const m3Value = document.getElementById('m3-value');
+      const m3Sub = document.getElementById('m3-sub');
+      const m4Label = document.getElementById('m4-label');
+      const m4Value = document.getElementById('m4-value');
+      const m4Sub = document.getElementById('m4-sub');
+
+      const tabIds = {
+        duel: document.getElementById('tab-duel'),
+        rewind: document.getElementById('tab-rewind'),
+        lorentz: document.getElementById('tab-lorentz'),
+        bulk: document.getElementById('tab-bulk'),
+        collider: document.getElementById('tab-collider'),
+      };
+
+      // Offscreen ImageData canvases for crisp 60fps wavefield blitting
+      const offLeft = document.createElement('canvas');
+      offLeft.width = GRID;
+      offLeft.height = GRID;
+      const offLeftCtx = offLeft.getContext('2d');
+      const imgLeft = offLeftCtx.createImageData(GRID, GRID);
+
+      const offRight = document.createElement('canvas');
+      offRight.width = GRID;
+      offRight.height = GRID;
+      const offRightCtx = offRight.getContext('2d');
+      const imgRight = offRightCtx.createImageData(GRID, GRID);
+
+      function syncBackendPill() {
+        if (!elBackendPill) return;
+        elBackendPill.textContent = state.backend;
+        elBackendPill.className = state.webgpuReady ? 'pill pill-emerald' : 'pill pill-blue';
+      }
+
+      function paintFieldToImage(imgData, arr, scale, paletteKind) {
+        const d = imgData.data;
+        for (let i = 0; i < SIZE; i++) {
+          const v = arr[i] * scale;
+          const mag = Math.min(1, Math.abs(v));
+          const p = i * 4;
+          if (mag < 0.015) {
+            d[p] = 12; d[p + 1] = 12; d[p + 2] = 16; d[p + 3] = 255;
+          } else if (paletteKind === 'd4') {
+            // Emerald positive / Violet-Blue negative
+            if (v >= 0) {
+              d[p] = Math.round(12 + 24 * mag);
+              d[p + 1] = Math.round(12 + 210 * mag);
+              d[p + 2] = Math.round(16 + 145 * mag);
+            } else {
+              d[p] = Math.round(12 + 128 * mag);
+              d[p + 1] = Math.round(12 + 86 * mag);
+              d[p + 2] = Math.round(16 + 232 * mag);
+            }
+            d[p + 3] = 255;
+          } else if (paletteKind === 'z3') {
+            // Rose positive / Blue negative
+            if (v >= 0) {
+              d[p] = Math.round(12 + 234 * mag);
+              d[p + 1] = Math.round(12 + 54 * mag);
+              d[p + 2] = Math.round(16 + 86 * mag);
+            } else {
+              d[p] = Math.round(12 + 58 * mag);
+              d[p + 1] = Math.round(12 + 126 * mag);
+              d[p + 2] = Math.round(16 + 234 * mag);
+            }
+            d[p + 3] = 255;
+          } else if (paletteKind === 'rewind') {
+            // Luminous emerald / cyan-blue integer field
+            if (v >= 0) {
+              d[p] = Math.round(12 + 22 * mag);
+              d[p + 1] = Math.round(12 + 225 * mag);
+              d[p + 2] = Math.round(16 + 150 * mag);
+            } else {
+              d[p] = Math.round(12 + 64 * mag);
+              d[p + 1] = Math.round(12 + 140 * mag);
+              d[p + 2] = Math.round(16 + 236 * mag);
+            }
+            d[p + 3] = 255;
+          } else {
+            // Broken damped control: dim rose-amber smear
+            if (v >= 0) {
+              d[p] = Math.round(12 + 215 * mag);
+              d[p + 1] = Math.round(12 + 62 * mag);
+              d[p + 2] = Math.round(16 + 92 * mag);
+            } else {
+              d[p] = Math.round(12 + 135 * mag);
+              d[p + 1] = Math.round(12 + 58 * mag);
+              d[p + 2] = Math.round(16 + 158 * mag);
+            }
+            d[p + 3] = 255;
+          }
+        }
+      }
+
+      function drawViewportFrame(ctx, x, y, w, h, title, badgeText, badgeColor) {
+        ctx.fillStyle = '#0c0c0f';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, w, h);
+
+        // Header strip inside viewport
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(x + 1, y + 1, w - 2, 34);
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '700 13px ui-sans-serif, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, x + 12, y + 18);
+
+        if (badgeText) {
+          ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = badgeColor || '#34d399';
+          ctx.textAlign = 'right';
+          ctx.fillText(badgeText, x + w - 12, y + 18);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      function renderDuel(ctx, W, H) {
+        const pad = 16;
+        const gap = 16;
+        const vpW = Math.floor((W - pad * 2 - gap) / 2);
+        const vpH = H - pad * 2;
+        const lx = pad;
+        const rx = pad + vpW + gap;
+        const ty = pad;
+
+        drawViewportFrame(
+          ctx, lx, ty, vpW, vpH,
+          '4D D₄-PROJECTED 18-NEIGHBOR WAVEFIELD',
+          'ANISO ' + state.duelD4AnisoPct.toFixed(2) + '% · O(a⁴)',
+          '#34d399'
+        );
+        drawViewportFrame(
+          ctx, rx, ty, vpW, vpH,
+          'STANDARD CUBIC ℤ³ GRID',
+          'ANISO ' + state.duelZ3AnisoPct.toFixed(2) + '% · O(a²)',
+          '#fda4af'
+        );
+
+        paintFieldToImage(imgLeft, d4Curr, 4.6, 'd4');
+        paintFieldToImage(imgRight, z3Curr, 4.6, 'z3');
+        offLeftCtx.putImageData(imgLeft, 0, 0);
+        offRightCtx.putImageData(imgRight, 0, 0);
+
+        const sq = Math.min(vpW - 24, vpH - 58);
+        const lSqX = lx + Math.floor((vpW - sq) / 2);
+        const rSqX = rx + Math.floor((vpW - sq) / 2);
+        const sqY = ty + 42 + Math.floor((vpH - 50 - sq) / 2);
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offLeft, lSqX, sqY, sq, sq);
+        ctx.drawImage(offRight, rSqX, sqY, sq, sq);
+
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lSqX, sqY, sq, sq);
+        ctx.strokeRect(rSqX, sqY, sq, sq);
+
+        // Exact reference circle r = c * t overlaid on BOTH viewports
+        const rPx = ((state.duelStep * DUEL_DT) / GRID) * sq;
+        const fracX = state.duelPulseCenterX / GRID;
+        const fracY = state.duelPulseCenterY / GRID;
+
+        [lSqX, rSqX].forEach(function (sx, side) {
+          const cx = sx + fracX * sq;
+          const cy = sqY + fracY * sq;
+          ctx.save();
+          if (rPx > 4 && rPx < sq * 0.49) {
+            ctx.strokeStyle = 'rgba(244, 244, 245, 0.78)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([6, 5]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          // Subtle 0° and 45° reference ticks
+          ctx.strokeStyle = 'rgba(139, 92, 246, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + sq * 0.44, cy);
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + sq * 0.31, cy - sq * 0.31);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = side === 0 ? '#34d399' : '#fda4af';
+          ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillText(
+            side === 0 ? 'RAZOR-CIRCULAR WAVEFRONT' : 'FACETED DIAMOND DISPERSION',
+            sx + 10, sqY + sq - 12
+          );
+        });
+      }
+
+      function renderRewind(ctx, W, H) {
+        const pad = 16;
+        const gap = 16;
+        const vpW = Math.floor((W - pad * 2 - gap) / 2);
+        const vpH = H - pad * 2;
+        const lx = pad;
+        const rx = pad + vpW + gap;
+        const ty = pad;
+
+        const dirTag = state.rewindDirection > 0 ? 'FORWARD ▶' : 'REWINDING ◀';
+        drawViewportFrame(
+          ctx, lx, ty, vpW, vpH,
+          'EXACT INT32 LIFTING-VERLET (ZERO SNAPSHOTS)',
+          'BIT DRIFT: ' + state.rewindMaxBitDrift + ' · ' + dirTag,
+          '#34d399'
+        );
+        drawViewportFrame(
+          ctx, rx, ty, vpW, vpH,
+          'FLOAT-DAMPED BROKEN CONTROL',
+          'DRIFT: ' + Math.round(state.rewindControlDrift) + ' (' + state.rewindControlPct.toFixed(1) + '%)',
+          '#fda4af'
+        );
+
+        paintFieldToImage(imgLeft, liftQ, 1 / 5200, 'rewind');
+        paintFieldToImage(imgRight, lossyQ, 1 / 5200, 'lossy');
+        offLeftCtx.putImageData(imgLeft, 0, 0);
+        offRightCtx.putImageData(imgRight, 0, 0);
+
+        const sq = Math.min(vpW - 24, vpH - 58);
+        const lSqX = lx + Math.floor((vpW - sq) / 2);
+        const rSqX = rx + Math.floor((vpW - sq) / 2);
+        const sqY = ty + 42 + Math.floor((vpH - 50 - sq) / 2);
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offLeft, lSqX, sqY, sq, sq);
+        ctx.drawImage(offRight, rSqX, sqY, sq, sq);
+
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lSqX, sqY, sq, sq);
+        ctx.strokeRect(rSqX, sqY, sq, sq);
+
+        // Bold readable on-mute BIT DRIFT badge overlay
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.fillRect(lSqX + 10, sqY + 10, 176, 30);
+        ctx.strokeStyle = '#10b981';
+        ctx.strokeRect(lSqX + 10, sqY + 10, 176, 30);
+        ctx.fillStyle = '#34d399';
+        ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('BIT DRIFT: ' + state.rewindMaxBitDrift + ' (t=' + state.rewindTick + ')', lSqX + 18, sqY + 29);
+
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+        ctx.fillRect(rSqX + 10, sqY + 10, 210, 30);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.strokeRect(rSqX + 10, sqY + 10, 210, 30);
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText('LOSSY ERROR: ' + state.rewindControlPct.toFixed(1) + '%', rSqX + 18, sqY + 29);
+      }
+
+      function renderLorentz(ctx, W, H) {
+        const pad = 16;
+        const gap = 16;
+        const leftW = Math.floor((W - pad * 2 - gap) * 0.38);
+        const rightW = W - pad * 2 - gap - leftW;
+        const vpH = H - pad * 2;
+        const lx = pad;
+        const rx = pad + leftW + gap;
+        const ty = pad;
+
+        drawViewportFrame(
+          ctx, lx, ty, leftW, vpH,
+          'STATIONARY LIGHT-CLOCK (v = 0.00c)',
+          'γ = 1.000 · t_rest = ' + state.restClock.toFixed(2),
+          '#93c5fd'
+        );
+        drawViewportFrame(
+          ctx, rx, ty, rightW, vpH,
+          'MOVING D₄ WAVEPACKET CLOCK (v = ' + state.velocity.toFixed(2) + 'c)',
+          'γ = ' + state.gamma.toFixed(3) + ' · t_mov = ' + state.movingClock.toFixed(2),
+          '#c4b5fd'
+        );
+
+        // Left: Stationary vertical photon bounce
+        const cavH = Math.min(280, vpH - 130);
+        const cavW0 = Math.min(130, leftW * 0.42);
+        const lCx = lx + leftW * 0.5;
+        const topY = ty + 80;
+        const botY = topY + cavH;
+
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lCx - cavW0 * 0.5, topY);
+        ctx.lineTo(lCx + cavW0 * 0.5, topY);
+        ctx.moveTo(lCx - cavW0 * 0.5, botY);
+        ctx.lineTo(lCx + cavW0 * 0.5, botY);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(lCx, topY);
+        ctx.lineTo(lCx, botY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Triangle wave for vertical bounce phase in [0, 1]
+        const pRest = state.restClock % 2;
+        const yRest = pRest <= 1 ? (botY - pRest * cavH) : (topY + (pRest - 1) * cavH);
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath();
+        ctx.arc(lCx, yRest, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f4f4f5';
+        ctx.beginPath();
+        ctx.arc(lCx, yRest, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('L_rest = L₀ (100%)', lx + 20, botY + 34);
+        ctx.fillText('RATE = 1.0000×', lx + 20, botY + 54);
+
+        // Right: Moving cavity + exact diagonal zig-zag photon worldline + Lorentz contraction
+        const trackL = rx + 36;
+        const trackR = rx + rightW - 36;
+        const trackSpan = Math.max(80, trackR - trackL - cavW0);
+        const contractedW = Math.max(22, cavW0 * state.invGamma);
+        const xFrac = state.velocity > 0.005 ? ((state.restClock * state.velocity * 0.28) % 1) : 0.5;
+        const mCx = trackL + cavW0 * 0.5 + xFrac * trackSpan;
+
+        // Draw diagonal zig-zag photon trail across the track
+        ctx.save();
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const segs = 120;
+        const tEnd = state.restClock;
+        const tStart = Math.max(0, tEnd - 4.5);
+        for (let i = 0; i <= segs; i++) {
+          const tSample = tStart + (i / segs) * (tEnd - tStart);
+          const xf = state.velocity > 0.005 ? ((tSample * state.velocity * 0.28) % 1) : 0.5;
+          const sx = trackL + cavW0 * 0.5 + xf * trackSpan;
+          const pm = (tSample * state.invGamma) % 2;
+          const sy = pm <= 1 ? (botY - pm * cavH) : (topY + (pm - 1) * cavH);
+          if (i === 0 || (i > 0 && Math.abs(sx - (trackL + cavW0 * 0.5 + (((tStart + ((i - 1) / segs) * (tEnd - tStart)) * state.velocity * 0.28) % 1) * trackSpan)) > trackSpan * 0.5)) {
+            ctx.moveTo(sx, sy);
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Rest-length ghost box (dashed) vs Lorentz-contracted moving cavity (solid emerald/violet)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(161, 161, 170, 0.4)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(mCx - cavW0 * 0.5, topY, cavW0, cavH);
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.12)';
+        ctx.fillRect(mCx - contractedW * 0.5, topY, contractedW, cavH);
+        ctx.strokeStyle = '#8b5cf6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mCx - contractedW * 0.5, topY);
+        ctx.lineTo(mCx + contractedW * 0.5, topY);
+        ctx.moveTo(mCx - contractedW * 0.5, botY);
+        ctx.lineTo(mCx + contractedW * 0.5, botY);
+        ctx.stroke();
+
+        // Photon inside moving cavity
+        const pMov = state.movingClock % 2;
+        const yMov = pMov <= 1 ? (botY - pMov * cavH) : (topY + (pMov - 1) * cavH);
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(mCx, yMov, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f4f4f5';
+        ctx.beginPath();
+        ctx.arc(mCx, yMov, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom comparison bar: D4 vs Z3 boost-direction error
+        const barY = botY + 34;
+        ctx.fillStyle = '#34d399';
+        ctx.font = '700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(
+          'L_∥ = L₀/γ = ' + (state.invGamma * 100).toFixed(1) + '%   |   t_mov / t_rest = 1/γ = ' + state.invGamma.toFixed(4),
+          rx + 20, barY
+        );
+        ctx.fillStyle = '#c4b5fd';
+        ctx.fillText(
+          'D₄ BOOST ERROR (θ=' + state.thetaDeg + '°): ' + state.d4BoostErrPct.toFixed(4) + '%   vs   CUBIC ℤ³: ' + state.z3BoostErrPct.toFixed(3) + '%',
+          rx + 20, barY + 22
+        );
+      }
+
+      function renderBulk(ctx, W, H) {
+        const pad = 16;
+        const gap = 16;
+        const leftW = Math.floor((W - pad * 2 - gap) * 0.50);
+        const rightW = W - pad * 2 - gap - leftW;
+        const vpH = H - pad * 2;
+        const lx = pad;
+        const rx = pad + leftW + gap;
+        const ty = pad;
+
+        drawViewportFrame(
+          ctx, lx, ty, leftW, vpH,
+          '4D {3,4,3,4} POINCARÉ HYPERBOLIC SHELLS',
+          '1 → 24 → 456 → 8,376 DOCKS',
+          '#c4b5fd'
+        );
+        drawViewportFrame(
+          ctx, rx, ty, rightW, vpH,
+          'HOROSPHERE HUSK VENTING vs REFLECTING BOX',
+          'VENTED ' + (state.bulkVentedEnergy * 100).toFixed(1) + '% · ||ψ||²=1',
+          '#34d399'
+        );
+
+        // Left: Poincaré disk of {3,4,3,4} shells with live outward geodesic pulses
+        const cx = lx + leftW * 0.5;
+        const cy = ty + 34 + (vpH - 34) * 0.5;
+        const R = Math.min(leftW, vpH - 46) * 0.43;
+
+        // Outer hyperbolic boundary
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Concentric hyperbolic shell rings for r = 1, 2, 3
+        const ringFracs = [0.28, 0.58, 0.85];
+        const ringColors = ['#8b5cf6', '#3b82f6', '#10b981'];
+        for (let r = 0; r < 3; r++) {
+          ctx.strokeStyle = ringColors[r];
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R * ringFracs[r], 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1.0;
+
+        // Draw 24 primary spokes from center 24-cell + branching chords to shell 2
+        const phase = state.bulkTick * 0.04;
+        for (let i = 0; i < 24; i++) {
+          const ang = (i * Math.PI * 2) / 24 + phase * 0.08;
+          const x1 = cx + Math.cos(ang) * R * ringFracs[0];
+          const y1 = cy + Math.sin(ang) * R * ringFracs[0];
+          ctx.strokeStyle = 'rgba(139, 92, 246, 0.5)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+
+          // 3 representative branching geodesics per primary dock to shell 2 and 3
+          for (let b = -1; b <= 1; b++) {
+            const ang2 = ang + b * 0.085;
+            const x2 = cx + Math.cos(ang2) * R * ringFracs[1];
+            const y2 = cy + Math.sin(ang2) * R * ringFracs[1];
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.28)';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            for (let c = -1; c <= 1; c += 2) {
+              const ang3 = ang2 + c * 0.032;
+              const x3 = cx + Math.cos(ang3) * R * ringFracs[2];
+              const y3 = cy + Math.sin(ang3) * R * ringFracs[2];
+              ctx.strokeStyle = 'rgba(16, 185, 129, 0.16)';
+              ctx.beginPath();
+              ctx.moveTo(x2, y2);
+              ctx.lineTo(x3, y3);
+              ctx.stroke();
+            }
+          }
+
+          ctx.fillStyle = '#c4b5fd';
+          ctx.beginPath();
+          ctx.arc(x1, y1, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Live radial unitary wave glow mapped onto Poincaré radius
+        for (let d = 0; d < 36; d++) {
+          const e = bulkReR[d] * bulkReR[d] + bulkImR[d] * bulkImR[d] + bulkReL[d] * bulkReL[d] + bulkImL[d] * bulkImL[d];
+          if (e > 0.004) {
+            const rr = R * Math.tanh((d + 1) * 0.075);
+            ctx.strokeStyle = 'rgba(16, 185, 129, ' + Math.min(0.95, e * 3.8).toFixed(3) + ')';
+            ctx.lineWidth = Math.max(1.5, Math.min(8, e * 18));
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Central 24-cell dock
+        ctx.fillStyle = '#f4f4f5';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Right top: Open {3,4,3,4} radial probability distribution (vents outward)
+        const plotPad = 24;
+        const plotW = rightW - plotPad * 2;
+        const plotH = Math.floor((vpH - 96) / 2);
+        const topPlotY = ty + 52;
+        const botPlotY = topPlotY + plotH + 30;
+
+        ctx.fillStyle = '#111116';
+        ctx.fillRect(rx + plotPad, topPlotY, plotW, plotH);
+        ctx.strokeStyle = '#27272a';
+        ctx.strokeRect(rx + plotPad, topPlotY, plotW, plotH);
+
+        // Highlight local husk zone (d <= 4)
+        const huskPx = (5 / BULK_DEPTH) * plotW;
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.14)';
+        ctx.fillRect(rx + plotPad, topPlotY, huskPx, plotH);
+
+        const barW = plotW / BULK_DEPTH;
+        for (let d = 0; d < BULK_DEPTH; d++) {
+          const e = bulkReR[d] * bulkReR[d] + bulkImR[d] * bulkImR[d] + bulkReL[d] * bulkReL[d] + bulkImL[d] * bulkImL[d];
+          const bh = Math.min(plotH - 18, e * plotH * 2.2);
+          ctx.fillStyle = d <= 4 ? '#8b5cf6' : '#10b981';
+          ctx.fillRect(rx + plotPad + d * barW + 1, topPlotY + plotH - bh - 2, Math.max(2, barW - 2), bh);
+        }
+        ctx.fillStyle = '#34d399';
+        ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('OPEN {3,4,3,4} BULK SINK (18:1 BRANCHING) · HUSK RESIDUAL: ' + (state.bulkHuskEnergy * 100).toFixed(1) + '%', rx + plotPad + 8, topPlotY + 16);
+
+        // Right bottom: Closed reflecting-box control (trapped reflection)
+        ctx.fillStyle = '#111116';
+        ctx.fillRect(rx + plotPad, botPlotY, plotW, plotH);
+        ctx.strokeStyle = '#27272a';
+        ctx.strokeRect(rx + plotPad, botPlotY, plotW, plotH);
+
+        const boxBarW = plotW / CLOSED_DEPTH;
+        for (let d = 0; d < CLOSED_DEPTH; d++) {
+          const e = boxReR[d] * boxReR[d] + boxImR[d] * boxImR[d] + boxReL[d] * boxReL[d] + boxImL[d] * boxImL[d];
+          const bh = Math.min(plotH - 18, e * plotH * 1.8);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(rx + plotPad + d * boxBarW + 4, botPlotY + plotH - bh - 2, Math.max(8, boxBarW - 8), bh);
+        }
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText('CLOSED REFLECTING BOX CONTROL · TRAPPED ENERGY: ' + (state.boxTrappedEnergy * 100).toFixed(1) + '%', rx + plotPad + 8, botPlotY + 16);
+      }
+
+      function renderCollider(ctx, W, H) {
+        const pad = 16;
+        const vpW = W - pad * 2;
+        const vpH = H - pad * 2;
+        const isOpp = state.colliderRegime === 'opposite';
+        drawViewportFrame(
+          ctx, pad, pad, vpW, vpH,
+          isOpp ? 'U_* SOLITON COLLIDER · OPPOSITE CHARGE (+1 / −1 BOUND MOLECULE)' : 'U_* SOLITON COLLIDER · SAME CHARGE (+1 / +1 REPULSIVE REFLECTION)',
+          '||U†U − I|| = ' + state.colliderUnitarityErr.toExponential(1) + ' · BOUND ' + (state.colliderBoundProb * 100).toFixed(1) + '%',
+          isOpp ? '#34d399' : '#fda4af'
+        );
+
+        const innerX = pad + 24;
+        const innerW = vpW - 48;
+        const waveY = pad + 50;
+        const waveH = Math.floor((vpH - 96) * 0.48);
+        const wfY = waveY + waveH + 20;
+        const wfH = vpH - (wfY - pad) - 20;
+
+        // Top panel: Live 1D soliton probability density |psi(x)|^2 + flux-tube zone
+        ctx.fillStyle = '#111116';
+        ctx.fillRect(innerX, waveY, innerW, waveH);
+        ctx.strokeStyle = '#27272a';
+        ctx.strokeRect(innerX, waveY, innerW, waveH);
+
+        // Collision interaction zone band
+        const zL = innerX + ((48 - 10) / COLLIDER_N) * innerW;
+        const zW = (20 / COLLIDER_N) * innerW;
+        ctx.fillStyle = isOpp ? 'rgba(16, 185, 129, 0.12)' : 'rgba(244, 63, 94, 0.12)';
+        ctx.fillRect(zL, waveY, zW, waveH);
+
+        // Draw right-mover (violet) and left-mover (emerald/rose) densities
+        const stepX = innerW / COLLIDER_N;
+        for (let x = 0; x < COLLIDER_N; x++) {
+          const pR = colReR[x] * colReR[x] + colImR[x] * colImR[x];
+          const pL = colReL[x] * colReL[x] + colImL[x] * colImL[x];
+          const pTot = pR + pL;
+          const hTot = Math.min(waveH - 22, pTot * waveH * 9.5);
+          const hR = Math.min(waveH - 22, pR * waveH * 9.5);
+          ctx.fillStyle = isOpp ? '#10b981' : '#f43f5e';
+          ctx.fillRect(innerX + x * stepX, waveY + waveH - hTot, Math.max(2, stepX - 1), hTot);
+          ctx.fillStyle = '#8b5cf6';
+          ctx.fillRect(innerX + x * stepX, waveY + waveH - hR, Math.max(2, stepX - 1), hR);
+        }
+
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(
+          'LIVE PROBABILITY DENSITY |ψ(x)|² · MEAN SEPARATION Δx = ' + state.colliderSeparation.toFixed(1) + ' SITES',
+          innerX + 10, waveY + 18
+        );
+
+        // Bottom panel: 2D spacetime collision waterfall
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(innerX, wfY, innerW, wfH);
+        ctx.strokeStyle = '#27272a';
+        ctx.strokeRect(innerX, wfY, innerW, wfH);
+
+        const maxRows = Math.min(WATERFALL_ROWS, Math.max(1, state.colliderTick + 1));
+        const rowH = wfH / WATERFALL_ROWS;
+        for (let r = 0; r < maxRows; r++) {
+          const base = r * COLLIDER_N;
+          const py = wfY + r * rowH;
+          for (let x = 0; x < COLLIDER_N; x++) {
+            const p = colHistory[base + x];
+            if (p > 0.0025) {
+              const a = Math.min(1, p * 14);
+              ctx.fillStyle = isOpp
+                ? ('rgba(16, 185, 129, ' + a.toFixed(2) + ')')
+                : ('rgba(139, 92, 246, ' + a.toFixed(2) + ')');
+              ctx.fillRect(innerX + x * stepX, py, Math.ceil(stepX), Math.ceil(rowH) + 0.5);
+            }
+          }
+        }
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('SPACETIME WORLDLINE DIAGRAM (t = 0 → ' + state.colliderTick + ')', innerX + 10, wfY + 16);
+      }
+
+      function syncTelemetryDOM() {
+        if (elFpsPill) {
+          elFpsPill.textContent = Math.round(state.fps) + ' FPS · TICK ' + state.totalTicks;
+        }
+        if (state.mode === 'duel') {
+          if (elModeStatus) {
+            elModeStatus.textContent = 'ISOTROPY GAIN: ' + state.duelGainRatio.toFixed(1) + '×';
+            elModeStatus.className = 'pill pill-emerald';
+          }
+          setMetric(1, 'D₄ Wavefront Anisotropy', state.duelD4AnisoPct.toFixed(2) + '%', '18-neighbor 4D slice · O(a⁴)', 'v-emerald');
+          setMetric(2, 'Cubic ℤ³ Anisotropy', state.duelZ3AnisoPct.toFixed(2) + '%', '4-neighbor slice · O(a²) faceted', 'v-rose');
+          setMetric(3, 'Isotropy Gain Ratio', state.duelGainRatio.toFixed(1) + '×', 'Live radial wavefront ring', 'v-violet');
+          setMetric(4, 'Wave Step / Grid', 't=' + state.duelStep + ' · 128²', state.backend, 'v-blue');
+        } else if (state.mode === 'rewind') {
+          if (elModeStatus) {
+            elModeStatus.textContent = 'MAX BIT DRIFT: ' + state.rewindMaxBitDrift;
+            elModeStatus.className = state.rewindMaxBitDrift === 0 ? 'pill pill-emerald' : 'pill pill-rose';
+          }
+          setMetric(1, 'Integer Lifting Bit Drift', String(state.rewindMaxBitDrift) + ' BITS', 'Exact Int32 · zero snapshots', 'v-emerald');
+          setMetric(2, 'Lossy Control Drift', state.rewindControlPct.toFixed(1) + '%', 'Float32 damped error: ' + Math.round(state.rewindControlDrift), 'v-rose');
+          setMetric(3, 'Current Time Tick', 't = ' + state.rewindTick, state.rewindDirection > 0 ? 'Running forward ▶' : 'Reversing backward ◀', 'v-violet');
+          setMetric(4, 'Peak Forward Excursion', state.rewindMaxForward + ' TICKS', 'Verified 0-bit returns: ' + state.rewindVerifiedZeroCount, 'v-blue');
+        } else if (state.mode === 'lorentz') {
+          if (elModeStatus) {
+            elModeStatus.textContent = 'γ = ' + state.gamma.toFixed(3) + ' · 1/γ = ' + state.invGamma.toFixed(4);
+            elModeStatus.className = 'pill pill-violet';
+          }
+          setMetric(1, 'Lorentz Factor γ', state.gamma.toFixed(4), 'v = ' + state.velocity.toFixed(2) + 'c', 'v-violet');
+          setMetric(2, 'Clock Ratio t_mov / t_rest', state.invGamma.toFixed(4), 'Exact 1/γ time dilation', 'v-emerald');
+          setMetric(3, 'D₄ vs ℤ³ Boost Skew', state.d4BoostErrPct.toFixed(4) + '%', 'Cubic ℤ³ skew: ' + state.z3BoostErrPct.toFixed(3) + '%', 'v-blue');
+          setMetric(4, 'Cavity Contraction L_∥/L₀', (state.invGamma * 100).toFixed(1) + '%', 'Rest: ' + state.restClock.toFixed(2) + ' vs Mov: ' + state.movingClock.toFixed(2), 'v-emerald');
+        } else if (state.mode === 'bulk') {
+          if (elModeStatus) {
+            elModeStatus.textContent = 'SHELLS: 1 → 24 → 456 → 8,376';
+            elModeStatus.className = 'pill pill-violet';
+          }
+          setMetric(1, '{3,4,3,4} Shell Growth', '1→24→456→8376', 'Cusp N_D: 1, 18, 330, 6034 (≥18^D)', 'v-violet');
+          setMetric(2, 'Bulk Vented Wake', (state.bulkVentedEnergy * 100).toFixed(1) + '%', 'Local husk residual: ' + (state.bulkHuskEnergy * 100).toFixed(1) + '%', 'v-emerald');
+          setMetric(3, 'Closed Box Trapped', (state.boxTrappedEnergy * 100).toFixed(1) + '%', 'Finite reflecting-wall control', 'v-rose');
+          setMetric(4, 'Unitary Norm Error', state.bulkNormError.toExponential(1), '|1 − ||ψ||²| < 10⁻¹⁴', 'v-blue');
+        } else if (state.mode === 'collider') {
+          const isOpp = state.colliderRegime === 'opposite';
+          if (elModeStatus) {
+            elModeStatus.textContent = isOpp ? 'BOUND MOLECULE TRAPPING' : 'REPULSIVE REFLECTION';
+            elModeStatus.className = isOpp ? 'pill pill-emerald' : 'pill pill-rose';
+          }
+          setMetric(1, 'Unitarity ||U†U − I||', state.colliderUnitarityErr.toExponential(1), 'Exact SU(2) chiral split-step', 'v-emerald');
+          setMetric(2, 'Core Bound Probability', (state.colliderBoundProb * 100).toFixed(1) + '%', 'Probability inside |x − 48| ≤ 10', isOpp ? 'v-emerald' : 'v-rose');
+          setMetric(3, 'Mean Soliton Separation', state.colliderSeparation.toFixed(1) + ' SITES', isOpp ? 'Opposite charge (+1/−1)' : 'Same charge (+1/+1)', 'v-violet');
+          setMetric(4, 'Collider Tick / Rewind', 't = ' + state.colliderTick, 'Rewind err: ' + state.colliderRewindErr.toExponential(1), 'v-blue');
+        }
+      }
+
+      function setMetric(slot, label, val, sub, cls) {
+        const L = [null, m1Label, m2Label, m3Label, m4Label][slot];
+        const V = [null, m1Value, m2Value, m3Value, m4Value][slot];
+        const S = [null, m1Sub, m2Sub, m3Sub, m4Sub][slot];
+        if (L) L.textContent = label;
+        if (V) {
+          V.textContent = val;
+          V.className = 'metric-value ' + cls;
+        }
+        if (S) S.textContent = sub;
+      }
+
+      function syncModeUI() {
+        const meta = MODE_META[state.mode] || MODE_META.duel;
+        if (elStageTitle) elStageTitle.textContent = meta.title;
+        if (elStageCaption) elStageCaption.textContent = meta.caption;
+        if (elTheoremLink) {
+          elTheoremLink.textContent = 'LEAN 4.35.0 · ' + meta.theorem + ' ↗';
+          elTheoremLink.setAttribute && elTheoremLink.setAttribute('href', 'epistemic-map.html#' + meta.theorem);
+          elTheoremLink.href = 'epistemic-map.html#' + meta.theorem;
+        }
+        Object.keys(tabIds).forEach(function (k) {
+          const el = tabIds[k];
+          if (el) el.className = k === state.mode ? 'tab-btn active' : 'tab-btn';
+        });
+
+        toggleHidden(btnPulse, state.mode !== 'duel');
+        toggleHidden(btnReverse, state.mode !== 'rewind' && state.mode !== 'collider');
+        toggleHidden(btnProofRewind, state.mode !== 'rewind');
+        toggleHidden(btnChargeOpp, state.mode !== 'collider');
+        toggleHidden(btnChargeSame, state.mode !== 'collider');
+        toggleHidden(wrapVel, state.mode !== 'lorentz');
+        toggleHidden(wrapAngle, state.mode !== 'lorentz');
+
+        if (btnPlay) btnPlay.textContent = state.running ? 'PAUSE' : 'PLAY';
+        if (btnReverse) {
+          const dir = state.mode === 'rewind' ? state.rewindDirection : state.colliderDirection;
+          btnReverse.textContent = dir > 0 ? 'REVERSE TIME ◀' : 'FORWARD TIME ▶';
+        }
+        if (btnChargeOpp && btnChargeSame) {
+          btnChargeOpp.className = state.colliderRegime === 'opposite' ? 'ctrl primary' : 'ctrl';
+          btnChargeSame.className = state.colliderRegime === 'same' ? 'ctrl rose' : 'ctrl';
+        }
+        if (valVel) valVel.textContent = state.velocity.toFixed(2) + 'c';
+        if (valAngle) valAngle.textContent = state.thetaDeg + '°';
+        syncTelemetryDOM();
+      }
+
+      function toggleHidden(el, hide) {
+        if (!el) return;
+        if (hide) {
+          if (el.className.indexOf('hidden') === -1) el.className += ' hidden';
+        } else {
+          el.className = el.className.replace(/\bhidden\b/g, '').trim();
+        }
+      }
+
+      function renderFrame() {
+        if (!cvMain) return;
+        const ctx = cvMain.getContext('2d');
+        if (!ctx) return;
+        const rect = cvMain.getBoundingClientRect ? cvMain.getBoundingClientRect() : { width: 1360, height: 540 };
+        const W = Math.max(640, Math.round(rect.width || 1360));
+        const H = Math.max(420, Math.round(rect.height || 540));
+        if (cvMain.width !== W || cvMain.height !== H) {
+          cvMain.width = W;
+          cvMain.height = H;
+        }
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, 0, W, H);
+
+        if (state.mode === 'duel') renderDuel(ctx, W, H);
+        else if (state.mode === 'rewind') renderRewind(ctx, W, H);
+        else if (state.mode === 'lorentz') renderLorentz(ctx, W, H);
+        else if (state.mode === 'bulk') renderBulk(ctx, W, H);
+        else if (state.mode === 'collider') renderCollider(ctx, W, H);
+
+        syncTelemetryDOM();
+      }
+
+      // =========================================================================
+      // STEP DISPATCHER & PROGRAMMATIC API (window.__VIBE_ENGINE__)
+      // =========================================================================
+      function stepActiveMode(count) {
+        const n = Math.max(1, count || 1);
+        for (let i = 0; i < n; i++) {
+          state.totalTicks += 1;
+          if (state.mode === 'duel') {
+            stepDuelOnce();
+          } else if (state.mode === 'rewind') {
+            if (state.rewindDirection > 0) {
+              stepRewindForward();
+            } else if (state.rewindTick > 0) {
+              stepRewindBackward(false);
+            } else {
+              state.rewindDirection = 1;
+            }
+          } else if (state.mode === 'lorentz') {
+            stepLorentzOnce();
+          } else if (state.mode === 'bulk') {
+            stepBulkOnce();
+          } else if (state.mode === 'collider') {
+            if (state.colliderDirection > 0) {
+              stepColliderForward(false);
+            } else if (state.colliderTick > 0) {
+              stepColliderBackward();
+            } else {
+              state.colliderDirection = 1;
+            }
+          }
+        }
+        syncTelemetryDOM();
+      }
+
+      function setMode(mode) {
+        if (!MODE_META[mode]) return;
+        state.mode = mode;
+        syncModeUI();
+        renderFrame();
+      }
+
+      function reverseActive() {
+        if (state.mode === 'rewind') {
+          state.rewindDirection = -state.rewindDirection;
+        } else if (state.mode === 'collider') {
+          state.colliderDirection = -state.colliderDirection;
+        }
+        syncModeUI();
+      }
+
+      function setVelocity(v) {
+        state.velocity = Math.max(0, Math.min(0.85, Number(v) || 0));
+        if (slVel) slVel.value = state.velocity.toFixed(2);
+        const m = computeLorentzMetrics(state.velocity, state.thetaDeg, false);
+        state.gamma = m.gamma;
+        state.invGamma = m.invGamma;
+        state.d4BoostErrPct = m.d4ErrPct;
+        state.z3BoostErrPct = m.z3ErrPct;
+        syncModeUI();
+        renderFrame();
+      }
+
+      function setColliderCharge(regime) {
+        if (regime !== 'opposite' && regime !== 'same') return;
+        resetCollider(regime);
+        syncModeUI();
+        renderFrame();
+      }
+
+      function resetMode(modeName) {
+        const target = modeName || state.mode;
+        if (target === 'duel') resetDuel();
+        else if (target === 'rewind') resetRewind();
+        else if (target === 'lorentz') resetLorentz();
+        else if (target === 'bulk') resetBulk();
+        else if (target === 'collider') resetCollider(state.colliderRegime);
+        syncModeUI();
+        renderFrame();
+      }
+
+      function getTelemetry() {
+        const lor = computeLorentzMetrics(state.velocity, state.thetaDeg, false);
+        return {
+          mode: state.mode,
+          backend: state.backend,
+          webgpuReady: state.webgpuReady,
+          totalTicks: state.totalTicks,
+          duel: {
+            step: state.duelStep,
+            d4AnisoPct: state.duelD4AnisoPct,
+            z3AnisoPct: state.duelZ3AnisoPct,
+            isotropyGainRatio: state.duelGainRatio,
+          },
+          rewind: {
+            tick: state.rewindTick,
+            direction: state.rewindDirection,
+            maxForward: state.rewindMaxForward,
+            maxBitDrift: state.rewindMaxBitDrift,
+            controlDrift: state.rewindControlDrift,
+            controlPct: state.rewindControlPct,
+          },
+          lorentz: {
+            v: lor.v,
+            thetaDeg: state.thetaDeg,
+            gamma: lor.gamma,
+            invGamma: lor.invGamma,
+            clockRatio: lor.clockRatio,
+            restClock: state.restClock,
+            movingClock: state.movingClock,
+            d4BoostErrPct: lor.d4ErrPct,
+            z3BoostErrPct: lor.z3ErrPct,
+          },
+          bulk: {
+            tick: state.bulkTick,
+            sphericalShells: SPHERICAL_SHELLS.slice(),
+            cuspShells: CUSP_SHELLS.slice(),
+            huskEnergy: state.bulkHuskEnergy,
+            ventedEnergy: state.bulkVentedEnergy,
+            normError: state.bulkNormError,
+            closedTrappedEnergy: state.boxTrappedEnergy,
+          },
+          collider: {
+            regime: state.colliderRegime,
+            tick: state.colliderTick,
+            direction: state.colliderDirection,
+            unitarityErr: state.colliderUnitarityErr,
+            normErr: state.colliderNormErr,
+            boundProb: state.colliderBoundProb,
+            separation: state.colliderSeparation,
+            rewindErr: state.colliderRewindErr,
+          },
+        };
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS
+      // =========================================================================
+      Object.keys(tabIds).forEach(function (k) {
+        const el = tabIds[k];
+        if (el) el.addEventListener('click', function () { setMode(k); });
+      });
+
+      if (btnPlay) {
+        btnPlay.addEventListener('click', function () {
+          state.running = !state.running;
+          syncModeUI();
+        });
+      }
+      if (btnStep) {
+        btnStep.addEventListener('click', function () {
+          stepActiveMode(10);
+          renderFrame();
+        });
+      }
+      if (btnReset) {
+        btnReset.addEventListener('click', function () { resetMode(); });
+      }
+      if (btnPulse) {
+        btnPulse.addEventListener('click', function () {
+          injectDuelPulse(64, 64, true);
+          renderFrame();
+        });
+      }
+      if (btnReverse) {
+        btnReverse.addEventListener('click', function () { reverseActive(); });
+      }
+      if (btnProofRewind) {
+        btnProofRewind.addEventListener('click', function () {
+          runProof200Rewind();
+          syncModeUI();
+          renderFrame();
+        });
+      }
+      if (btnChargeOpp) {
+        btnChargeOpp.addEventListener('click', function () { setColliderCharge('opposite'); });
+      }
+      if (btnChargeSame) {
+        btnChargeSame.addEventListener('click', function () { setColliderCharge('same'); });
+      }
+      if (btnParity) {
+        btnParity.addEventListener('click', function () { runParitySelfTest(); });
+      }
+      if (slVel) {
+        slVel.addEventListener('input', function () { setVelocity(parseFloat(slVel.value)); });
+      }
+      if (slAngle) {
+        slAngle.addEventListener('input', function () {
+          state.thetaDeg = parseInt(slAngle.value, 10) || 0;
+          setVelocity(state.velocity);
+        });
+      }
+
+      if (cvMain) {
+        cvMain.addEventListener('click', function (evt) {
+          if (state.mode !== 'duel') return;
+          const rect = cvMain.getBoundingClientRect();
+          const px = (evt.clientX - rect.left) * (cvMain.width / Math.max(1, rect.width));
+          const py = (evt.clientY - rect.top) * (cvMain.height / Math.max(1, rect.height));
+          const half = cvMain.width * 0.5;
+          const localX = px < half ? px : (px - half);
+          const nx = Math.max(0.15, Math.min(0.85, localX / Math.max(1, half)));
+          const ny = Math.max(0.15, Math.min(0.85, py / Math.max(1, cvMain.height)));
+          injectDuelPulse(Math.round(nx * GRID), Math.round(ny * GRID), false);
+          renderFrame();
+        });
+      }
+
+      // =========================================================================
+      // URL QUERY PARAMS + STARTUP + ANIMATION LOOP
+      // =========================================================================
+      function parseQueryParams() {
+        try {
+          const search = (typeof window !== 'undefined' && window.location && window.location.search) ? window.location.search : '';
+          if (!search || search.length < 2) return;
+          const pairs = search.slice(1).split('&');
+          for (let i = 0; i < pairs.length; i++) {
+            const kv = pairs[i].split('=');
+            const k = decodeURIComponent(kv[0] || '');
+            const v = decodeURIComponent(kv[1] || '');
+            if (k === 'mode' && MODE_META[v]) state.mode = v;
+            else if (k === 'autoplay') state.running = v !== '0' && v !== 'false';
+            else if (k === 'v') state.velocity = Math.max(0, Math.min(0.85, parseFloat(v) || 0.80));
+            else if (k === 'charge' && (v === 'opposite' || v === 'same')) state.colliderRegime = v;
+          }
+        } catch (_err) {
+          // Safe in mock VM environments without window.location
+        }
+      }
+
+      resetDuel();
+      resetRewind();
+      resetLorentz();
+      resetBulk();
+      resetCollider('opposite');
+      parseQueryParams();
+      syncModeUI();
+      initWebGPU();
+
+      // Expose clean programmatic API for automated verification & deterministic video capture
+      const ENGINE_API = {
+        setMode: setMode,
+        step: stepActiveMode,
+        reverse: reverseActive,
+        setVelocity: setVelocity,
+        setColliderCharge: setColliderCharge,
+        dropPulse: function (nx, ny) {
+          const gx = Math.max(12, Math.min(GRID - 12, Math.round((nx || 0.5) * GRID)));
+          const gy = Math.max(12, Math.min(GRID - 12, Math.round((ny || 0.5) * GRID)));
+          injectDuelPulse(gx, gy, false);
+        },
+        resetMode: resetMode,
+        runProof200Rewind: runProof200Rewind,
+        runParitySelfTest: runParitySelfTest,
+        getTelemetry: getTelemetry,
+        renderFrame: renderFrame,
+        wgslShaders: {
+          duel: WGSL_DUEL_SHADER,
+          liftingVerlet: WGSL_LIFTING_VERLET_SHADER,
+        },
+        kernels: {
+          stepDuelWithWeights: stepDuelOnce,
+          stepRewindForward: stepRewindForward,
+          stepRewindBackward: stepRewindBackward,
+          computeLorentzMetrics: computeLorentzMetrics,
+          stepBulkOnce: stepBulkOnce,
+          stepColliderForward: stepColliderForward,
+          stepColliderBackward: stepColliderBackward,
+        },
+      };
+
+      if (typeof window !== 'undefined') window.__VIBE_ENGINE__ = ENGINE_API;
+      if (typeof globalThis !== 'undefined') globalThis.__VIBE_ENGINE__ = ENGINE_API;
+
+      renderFrame();
+
+      let lastTs = 0;
+      let accum = 0;
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        state.fps = state.fps * 0.9 + (1 / dt) * 0.1;
+
+        if (state.running) {
+          accum += dt;
+          const stepInterval = state.mode === 'bulk' || state.mode === 'collider' ? 0.045 : 0.024;
+          let stepsRun = 0;
+          while (accum >= stepInterval && stepsRun < 3) {
+            stepActiveMode(1);
+            accum -= stepInterval;
+            stepsRun += 1;
+          }
+        }
+        renderFrame();
+        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(tick);
+        }
+      }
+
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>

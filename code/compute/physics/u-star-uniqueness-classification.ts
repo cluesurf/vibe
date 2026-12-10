@@ -829,9 +829,14 @@ export function auditPart2TwoBodyAndChiralTs(
   const zeta6 = cPolar(1, Math.PI / 3)
   const meetKeep = cScale(zeta6, 0.5)
   const meetSwap = cScale(cSub(omega, C_ONE), 0.5)
-  const eqPhase = corruptMmeetEqualRolePhase ? cPolar(1, Math.PI / 4) : omega
   const mmeet4: C64[][] = [
-    [eqPhase, C_ZERO, C_ZERO, C_ZERO],
+    [omega, C_ZERO, C_ZERO, C_ZERO],
+    [C_ZERO, meetKeep, meetSwap, C_ZERO],
+    [C_ZERO, meetSwap, meetKeep, C_ZERO],
+    [C_ZERO, C_ZERO, C_ZERO, omega],
+  ]
+  const mmeet4Aniso: C64[][] = [
+    [cPolar(1, Math.PI / 4), C_ZERO, C_ZERO, C_ZERO],
     [C_ZERO, meetKeep, meetSwap, C_ZERO],
     [C_ZERO, meetSwap, meetKeep, C_ZERO],
     [C_ZERO, C_ZERO, C_ZERO, omega],
@@ -873,9 +878,10 @@ export function auditPart2TwoBodyAndChiralTs(
             }
             if (ta === tb) {
               const rIdx = ra * 2 + rb
+              const blk = corruptMmeetEqualRolePhase && line === 0 ? mmeet4Aniso : mmeet4
               for (let rOut = 0; rOut < 4; rOut++) {
                 const row = line * 16 + ta * 8 + tb * 4 + rOut
-                opMmeet[row]![col] = mmeet4[rOut]![rIdx]!
+                opMmeet[row]![col] = blk[rOut]![rIdx]!
               }
             } else {
               opMmeet[col]![col] = C_ONE

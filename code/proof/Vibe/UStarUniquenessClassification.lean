@@ -214,6 +214,7 @@ theorem thm_usuc_d4_association_scheme_and_commutant_dimension :
 /-! ## Section 2: Unitary Coin Torus `U(1)^5` & Exact Half-Coin `D` Rigidity -/
 
 /-- Explicit complex number pair `(re, im)` over `ℝ` for transparent algebraic proofs. -/
+@[ext]
 structure Cx where
   re : ℝ
   im : ℝ
@@ -233,13 +234,13 @@ def Cx.scale (s : ℝ) (a : Cx) : Cx := ⟨s * a.re, s * a.im⟩
 
 /-- Line-local `2 x 2` coin built from even/odd eigenvalues `(lp, lm)`:
     `diag = (lp + lm)/2`, `off = (lp - lm)/2`. -/
-def lineCoinDiag (lp lm : Cx) : Cx := Cx.scale (1 / 2) (Cx.add lp lm)
-def lineCoinOff (lp lm : Cx) : Cx := Cx.scale (1 / 2) (Cx.sub lp lm)
+noncomputable def lineCoinDiag (lp lm : Cx) : Cx := Cx.scale (1 / 2) (Cx.add lp lm)
+noncomputable def lineCoinOff (lp lm : Cx) : Cx := Cx.scale (1 / 2) (Cx.sub lp lm)
 
 /-- Exact primitive sixth root `ζ_6 = (1/2) + i (sqrt(3)/2)` parameterized by `s = sqrt(3)`. -/
-def zeta6Of (s : ℝ) : Cx := ⟨1 / 2, s / 2⟩
+noncomputable def zeta6Of (s : ℝ) : Cx := ⟨1 / 2, s / 2⟩
 /-- Exact primitive cube root `ω = (-1/2) + i (sqrt(3)/2)` parameterized by `s = sqrt(3)`. -/
-def omegaOf (s : ℝ) : Cx := ⟨-1 / 2, s / 2⟩
+noncomputable def omegaOf (s : ℝ) : Cx := ⟨-1 / 2, s / 2⟩
 
 -- [helper]
 private theorem lineCoin_unitary_iff_unit_eigs (lp lm : Cx)
@@ -393,11 +394,11 @@ private theorem palindromic5_unitary {n : ℕ} {R : Type} [CommRing R]
       = matDag conj L1 * (matDag conj L2 * (matDag conj B * (matDag conj L2 *
           ((matDag conj L1 * L1) * L2) * B) * L2) * L1) := by simp only [Matrix.mul_assoc]
     _ = matDag conj L1 * (matDag conj L2 * (matDag conj B * ((matDag conj L2 * L2) * B) * L2) * L1) := by
-          rw [hu1, Matrix.one_mul]; simp only [Matrix.mul_assoc]
+          rw [hu1, Matrix.one_mul]
     _ = matDag conj L1 * (matDag conj L2 * ((matDag conj B * B) * L2) * L1) := by
-          rw [hu2, Matrix.one_mul]; simp only [Matrix.mul_assoc]
+          rw [hu2, Matrix.one_mul]
     _ = matDag conj L1 * ((matDag conj L2 * L2) * L1) := by
-          rw [huB, Matrix.one_mul]; simp only [Matrix.mul_assoc]
+          rw [huB, Matrix.one_mul]
     _ = matDag conj L1 * L1 := by
           rw [hu2, Matrix.one_mul]
     _ = 1 := hu1
@@ -421,13 +422,12 @@ private theorem non_palindromic_breaks_symmetry :
     let A : Matrix (Fin 2) (Fin 2) ℤ := !![1, 0; 0, -1]
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![0, 1; 1, 0]
     A.transpose = A ∧ B.transpose = B ∧ (A * B).transpose ≠ A * B := by
+  intro A B
   refine ⟨?_, ?_, ?_⟩
   · decide
   · decide
   · intro h
-    have h01 : (!![(1 : ℤ), 0; 0, -1] * !![0, 1; 1, 0]).transpose 0 1 =
-               (!![(1 : ℤ), 0; 0, -1] * !![0, 1; 1, 0]) 0 1 :=
-      congrFun (congrFun h 0) 1
+    have h01 : (A * B).transpose 0 1 = (A * B) 0 1 := congrFun (congrFun h 0) 1
     revert h01
     decide
 
@@ -474,7 +474,7 @@ theorem thm_usuc_palindromic_strang_t_cpt_invariance
         = (Rinv * L1) * L2 * B * L2 * L1 * Rinv := by simp only [Matrix.mul_assoc]
       _ = L1 * (Rinv * L2) * B * L2 * L1 * Rinv := by rw [hRL1]; simp only [Matrix.mul_assoc]
       _ = L1 * L2 * (Rinv * B) * L2 * L1 * Rinv := by rw [hRL2]; simp only [Matrix.mul_assoc]
-      _ = L1 * L2 * B * (Rinv * L2) * L1 * Rinv := by rw [hRB]; simp only [Matrix.mul_assoc]
+      _ = L1 * L2 * B * (Rinv * L2) * L1 * Rinv := by rw [show Rinv * B = B * Rinv from hRB]; simp only [Matrix.mul_assoc]
       _ = L1 * L2 * B * L2 * (Rinv * L1) * Rinv := by rw [hRL2]; simp only [Matrix.mul_assoc]
       _ = L1 * L2 * B * L2 * L1 * (Rinv * Rinv) := by rw [hRL1]; simp only [Matrix.mul_assoc]
       _ = L1 * L2 * B * L2 * L1 := by rw [hRsq, Matrix.mul_one]
@@ -569,16 +569,16 @@ theorem thm_usuc_minimal_spinor_cover_2t_and_cyclotomic_conductor (r2 : ℝ) (hr
 /-! ## Section 5: Constructive Surviving Continuous Moduli & Tier C Boundary -/
 
 /-- Unit-modulus complex phase `e^{i θ} = (cos θ, sin θ)`. -/
-def unitPhase (θ : ℝ) : Cx :=
+noncomputable def unitPhase (θ : ℝ) : Cx :=
   ⟨Real.cos θ, Real.sin θ⟩
 
 /-- Explicit `1`-parameter continuous family of `W(F_4)^+`-covariant, `T`-invariant, unitary
     antipodal-line coins `C(θ) = ((1 + e^{i θ})/2) I + ((1 - e^{i θ})/2) R`. -/
-def continuousLineCoin (θ : ℝ) : Cx × Cx :=
+noncomputable def continuousLineCoin (θ : ℝ) : Cx × Cx :=
   (lineCoinDiag ⟨1, 0⟩ (unitPhase θ), lineCoinOff ⟨1, 0⟩ (unitPhase θ))
 
 /-- Explicit `5`-parameter continuous `U(1)^5` coin family on the `5` irreps of `End_{W(F_4)^+}(C^24)`. -/
-def continuousTorusEigs (θ : Fin 5 → ℝ) (r : Fin 5) : Cx :=
+noncomputable def continuousTorusEigs (θ : Fin 5 → ℝ) (r : Fin 5) : Cx :=
   unitPhase (θ r)
 
 -- [helper]
