@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.20.0"
-date-released: "2026-12-09"
+version: "2.21.0"
+date-released: "2026-12-10"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
 url: "https://clue.surf/vibe"
@@ -220,3 +220,35 @@ references:
     year: 2026
     doi: "10.5281/zenodo.24954646"
     url: "https://zenodo.org/records/24954646"
+  - type: article
+    title: "Coarse Blocking and Bidirectional Yang-Mills Bounds on the Four-Dimensional Root Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25052034"
+    url: "https://zenodo.org/records/25052034"
+  - type: article
+    title: "Modular Yukawa Rigidity and Quotiented Flux Landscapes on the Discrete Hyperbolic Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25050367"
+    url: "https://zenodo.org/records/25050367"
+  - type: article
+    title: "Constructive Discrete Boundaries for Four-Dimensional Gravity and Chiral Fermions"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25051152"
+    url: "https://zenodo.org/records/25051152"
+  - type: article
+    title: "Discrete Quantum Models on the Four-Dimensional {3,4,3,4} Hyperbolic Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25051178"
+    url: "https://zenodo.org/records/25051178"

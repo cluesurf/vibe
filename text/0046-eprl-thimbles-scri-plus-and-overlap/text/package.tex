@@ -1,0 +1,140 @@
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{mathrsfs}
+\usepackage[thmmarks, amsmath]{ntheorem}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{flafter}
+\usepackage{needspace}
+\usepackage[hyphens]{url}
+\usepackage[labelfont=bf,font=small,skip=4pt]{caption}
+\usepackage[margin=1.00in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[nocompress]{cite}
+\usepackage[
+    pdfauthor={Lance Pollard},
+    pdftitle={Constructive Discrete Boundaries for Four-Dimensional Gravity and Chiral Fermions},
+    pdfsubject={Constructive Lean 4 proofs and deterministic numerical solvers for 24D four-copy SL(2,C) EPRL spin-foam thimbles, closed-interior Delta3 flatness suppression, nonlinear hyperboloidal Bondi-Sachs backreaction, Schwarzschild Regge-Wheeler ringdown, unimodular curved D4 overlap fermions, and 4D chiral gauge structure},
+    pdfkeywords={EPRL spin foams, Lefschetz thimbles, flatness problem, hyperboloidal slices, future null infinity, Bondi mass loss, Schwarzschild quasinormal modes, D4 root lattice, curved overlap fermions, Luscher Berry curvature, symmetric mass generation, Lean 4},
+    pdfcreator={Lance Pollard},
+    pdfproducer={pdfLaTeX},
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black
+]{hyperref}
+
+\hypersetup{
+    pdfinfo={
+        ContactEmail={lancejpollard@gmail.com},
+        Copyright={Copyright (C) 2026 Lance Pollard}
+    }
+}
+\AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
+
+\usepackage{etoolbox}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{-1.15pt plus 0.1pt}\interlinepenalty=10000}{}{}
+\frenchspacing
+
+\definecolor{twViolet}{HTML}{6D28D9}
+\definecolor{twBlue}{HTML}{1D4ED8}
+\definecolor{twEmerald}{HTML}{047857}
+\definecolor{twPink}{HTML}{BE185D}
+\definecolor{twZincInk}{HTML}{27272A}
+\definecolor{twZinc}{HTML}{52525B}
+\definecolor{twZincRule}{HTML}{D4D4D8}
+
+\widowpenalty=10000
+\clubpenalty=10000
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.16em}
+\setlength{\textfloatsep}{5.0pt plus 0.8pt minus 0.8pt}
+\setlength{\intextsep}{4.8pt plus 0.8pt minus 0.8pt}
+\setlength{\floatsep}{4.8pt plus 0.8pt minus 0.8pt}
+\tolerance=1000
+\emergencystretch=1.5em
+\relpenalty=9000
+\setlength{\parfillskip}{0pt plus 1fil}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{-- \thepage\ --}
+\setlength{\footskip}{32pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{-- \thepage\ --}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\apptocmd{\normalsize}{%
+  \setlength{\abovedisplayskip}{3.1pt plus 0.6pt minus 0.6pt}%
+  \setlength{\belowdisplayskip}{3.1pt plus 0.6pt minus 0.6pt}%
+  \setlength{\abovedisplayshortskip}{2.2pt plus 0.5pt minus 0.5pt}%
+  \setlength{\belowdisplayshortskip}{2.6pt plus 0.5pt minus 0.5pt}%
+}{}{}
+\setlength{\lineskiplimit}{-1pt}
+\setlist[itemize]{before=\vspace{0pt},after=\vspace{-1pt},itemsep=0.4pt,leftmargin=1.4em}
+\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-1pt},itemsep=0.4pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{4.6pt}
+
+\titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\boldmath}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{4.0pt plus 0.6pt minus 0.5pt}{1.1pt plus 0.2pt minus 0.2pt}
+\titlespacing*{\subsection}{0pt}{3.0pt plus 0.5pt minus 0.4pt}{0.7pt plus 0.2pt minus 0.2pt}
+\titlespacing*{\paragraph}{0pt}{1.8pt plus 0.3pt minus 0.2pt}{0.55em}
+
+\setstretch{0.995}
+
+\theoremheaderfont{\bfseries}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremindent0pt
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{nonumberplain}
+\theoremheaderfont{\itshape}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremsymbol{\ensuremath{\square}}
+\newtheorem{proof}{Proof}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\scri}{\mathscr{I}^+}
+\newcommand{\hor}{\mathcal{H}^+}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\ImPart}{Im}
+
+\title{\vspace{-2.4em}
+  {\LARGE\bfseries\boldmath Constructive Discrete Boundaries for\\[3pt] Four-Dimensional Gravity and Chiral Fermions}
+}
+\author{Lance Pollard \\ \small lancejpollard@gmail.com}
+\date{\vspace{-0.4em}December 2026\vspace{-0.5em}}

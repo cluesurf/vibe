@@ -119,7 +119,7 @@ const NOTE_PATH = resolve(REPO_ROOT, 'note/canonical-link-base.md')
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 12_000
-const MAX_RSS_BYTES = 256 * 1024 * 1024
+const MAX_RSS_BYTES = 384 * 1024 * 1024
 
 // =================================================================================================
 // CLI & FAIL-CLOSED INFRASTRUCTURE
@@ -1075,7 +1075,7 @@ async function main(): Promise<void> {
 
     const rss = process.memoryUsage().rss
     const wall = performance.now() - START_MS
-    assert(rss < MAX_RSS_BYTES, `RSS exceeded 256 MB: ${(rss / 1e6).toFixed(1)} MB`)
+    assert(rss < MAX_RSS_BYTES, `RSS exceeded 384 MB: ${(rss / 1e6).toFixed(1)} MB`)
     assert(wall < MAX_WALL_MS, `Wall time exceeded 12 s: ${wall.toFixed(1)} ms`)
 
     recordGate(

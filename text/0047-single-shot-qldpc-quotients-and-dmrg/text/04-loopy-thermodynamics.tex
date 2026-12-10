@@ -1,0 +1,207 @@
+\section{Loopy Thermodynamics}
+\label{sec:thermo}
+
+Classical spin systems on non-amenable hyperbolic graphs exhibit a three-regime phase structure absent on Euclidean lattices: the uniqueness threshold $\beta_u$ where wired boundary conditions first influence the origin sits strictly below the spin-glass instability $\beta_{\mathrm{SG}}$, which in turn lies below the free-boundary long-range-order ceiling $\beta_{\mathrm{Peierls}}$~\cite{lyons2000phase,benjamini2001percolation,grimmett2006rcm}. Bethe-tree approximations on a $24$-regular tree $T_{24}$ capture the branching factor $z - 1 = 23$ while erasing the $96$ four-cycles, $2{,}304$ six-cycles, and $72{,}576$ eight-cycles passing through every site of $\{3,4,3,4\}$. Using the exact $B_4(O^+(5, \mathbb{F}_{23}))$ ball from Section~\ref{sec:quotients}, we compute exact order-$12$ high-temperature series, prove exact three-cube Kikuchi cluster-variation identities, and chain certified spectral-Cheeger bounds across all three regimes.
+
+\subsection{Star Series}
+
+High-temperature susceptibilities $\chi(\beta)$ of Ising, Potts-$3$, and Edwards--Anderson $\pm J$ spin-glass models on an infinite loopy graph reduce strictly to finite $2$-connected subgraphs because cut vertices decouple the inverse correlation matrix. Whenever two finite subgraphs meet at a single cut vertex, their spin-spin correlation matrix factorizes across that vertex, and its inverse splits additively with zero cross-block entries.
+
+\begin{theorem}[Star-graph block additivity]
+\label{thm:star-series}
+Let $A_1 \in \mathbb{R}^{m \times m}$, $A_2 \in \mathbb{R}^{n \times n}$, $u_1 \in \mathbb{R}^m$, and $u_2 \in \mathbb{R}^n$ define a cut-vertex-factorized correlation matrix $C$ on $\mathrm{Fin}\,m \oplus \{\bullet\} \oplus \mathrm{Fin}\,n$ with cross-block $C_{i, j} = u_{1, i} u_{2, j}$ and symmetric Schur inverses $S_k^{-1} = (A_k - u_k u_k^T)^{-1}$ ($k = 1, 2$). Then $C^{-1}$ vanishes identically between $\mathrm{Fin}\,m$ and $\mathrm{Fin}\,n$, and its reduced inverse susceptibility sum is block-additive:
+\begin{equation}
+  \mathbf{1}^T C^{-1} \mathbf{1} - 1 = \bigl(\mathbf{1}^T C_1^{-1} \mathbf{1} - 1\bigr) + \bigl(\mathbf{1}^T C_2^{-1} \mathbf{1} - 1\bigr).
+\end{equation}
+Hence $\chi^{-1}(x) = 1 - 24x/(1+x) + 24\,\Delta(x) + O(x^5)$ expands over unrooted $2$-connected star graphs per site (with $24$ unrooted squares per site on $\{3,4,3,4\}$, corresponding to $96$ four-cycles through any origin vertex). On $C_4$, the star weights for Ising ($v = \tanh \beta$), Potts-$3$ ($u = (e^\beta - 1)/(e^\beta + 2)$), and $\pm J$ spin glass ($w = \tanh^2 \beta$) satisfy
+\begin{align}
+  \Delta_{\mathrm{Ising}}(v) &= \frac{8 v^4}{(1 + v)^2 (1 + v^2)}, \qquad
+  \Delta_{\mathrm{Potts3}}(u) = \frac{-4 u^4 (1 - 7u)}{(1 + u)(1 + 2u + 2u^2 + 2u^3 + 5u^4)}, \\
+  \Delta_{\mathrm{SG}}(w) &= \frac{8 w^4 (7 + 5w + 3w^2 + w^3)}{(1 + w)\bigl[(1 + w)^2(1 + w^2)^2 + w((1 + w)^4 + (1 + w^2)^2) + 2w^2(1 + w)^2\bigr]}.
+\end{align}
+Because positive $\Delta$ increases $\chi^{-1}$ and therefore lowers $\chi$, the fourth susceptibility terms relative to Bethe $24 \cdot 23^3 = 292{,}008$ split as $a_4(\mathrm{Ising}) = 291{,}816$ (shift $-192$), $a_4(\mathrm{Potts3}) = 292{,}104$ (shift $+96$), and $b_4(\mathrm{SG}) = 290{,}664$ (shift $-1{,}344 = 7 \times (-192)$).
+\end{theorem}
+
+\begin{proof}
+Setting $v_k = S_k^{-1} u_k$ and $q_k = u_k^T v_k$, direct block multiplication verifies that the block matrix with diagonal blocks $(S_1^{-1}, 1 + q_1 + q_2, S_2^{-1})$, border blocks $(-v_1, -v_2)$, and zero $(\mathrm{Fin}\,m, \mathrm{Fin}\,n)$ blocks is the exact inverse $C^{-1}$, whose entry sum minus $1$ splits additively. Subtracting four tree edges $4(1-x)/(1+x)$ from the exact $4$-site $C_4$ inverse-correlation sum produces each rational weight $\Delta(x)$.
+\end{proof}
+
+Theorem~\ref{thm:star-series} exposes a qualitative effect that tree approximations miss: four-cycles suppress the Ising susceptibility and suppress the frustrated spin-glass susceptibility seven times more strongly, while enhancing the $3$-state Potts susceptibility because $3$-state loops admit non-frustrated cyclic colorings absent in binary spins.
+
+Enumerating all $61$ $2$-connected star topologies up to $12$ edges in exact $128$-bit arithmetic yields $54$ nonzero weak embeddings on $\{3,4,3,4\}$. Validating the same engine on $\mathbb{Z}^2$ reproduces all $13/13$ Ising susceptibility coefficients (OEIS~A002902) and recovers Dlog-Padé $v_c = 0.4132$, $\gamma = 1.718$ against Onsager's $v_c = \sqrt{2} - 1 = 0.4142$, $\gamma = 1.75$~\cite{onsager1944crystal,guttmann1989asymptotic}. On $\{3,4,3,4\}$, all six balanced $[L/M]$ Dlog-Padé approximants ($L, M \in \{4,5,6\}$) lock onto $\gamma = 1.00000$ to six digits for Ising, while the six-approximant medians lock to six digits across all three models ($[4/4]$ agrees to four to five digits for Potts-$3$ and spin glass). Relative to Bethe $T_{24}$ (Table~\ref{tab:thermo}), Ising shifts upward ($+3.00 \times 10^{-5}$), Potts-$3$ shifts downward ($-3.22 \times 10^{-5}$), and the $\pm J$ spin glass shifts upward sixteen times more strongly ($+4.89 \times 10^{-4}$).
+
+\subsection{Cluster Variation}
+
+Variational free-energy functionals complement high-temperature series across the ordered regime. Because $\{3,4,3,4\}$ has $24$ unrooted squares and $12$ unrooted $3$-cubes ($Q_3$) per site with zero $4$-cliques (Theorem~\ref{thm:steinberg}), the $3$-cube Kikuchi cluster variation method (CVM) captures both $4$-cycles and $6$-cycles exactly inside a closed Möbius hierarchy~\cite{kikuchi1951cvm,yedidia2005belief}.
+
+\begin{theorem}[Three-cube Kikuchi CVM]
+\label{thm:cvm-q3}
+For any graph with $m = z/2$ edges, $n_{\mathrm{sq}}$ unrooted squares, and $n_{\mathrm{cube}}$ unrooted $3$-cubes per site, the $Q_3$ Kikuchi CVM Möbius weights
+\begin{align}
+  c_{\mathrm{cube}} &= n_{\mathrm{cube}}, &
+  c_{\mathrm{sq}} &= n_{\mathrm{sq}} - 6 n_{\mathrm{cube}}, \\
+  c_e &= m - 4 n_{\mathrm{sq}} + 12 n_{\mathrm{cube}}, &
+  c_v &= 1 - 2m + 4 n_{\mathrm{sq}} - 8 n_{\mathrm{cube}}
+\end{align}
+satisfy universal face, edge, and vertex conservation,
+\begin{equation}
+  6 c_{\mathrm{cube}} + c_{\mathrm{sq}} = n_{\mathrm{sq}}, \qquad
+  12 c_{\mathrm{cube}} + 4 c_{\mathrm{sq}} + c_e = m, \qquad
+  8 c_{\mathrm{cube}} + 4 c_{\mathrm{sq}} + 2 c_e + c_v = 1,
+\end{equation}
+and normalize the uniform $\beta = 0$ entropy per site to $\ln q$ for every $q > 0$. On $\{3,4,3,4\}$ ($m = 12, n_{\mathrm{sq}} = 24, n_{\mathrm{cube}} = 12$), these weights equal $(12, -48, 60, -23)$, specializing cleanly to the $4$-cycle CVM $(0, 24, -84, 73)$ and Bethe--Peierls $(0, 0, 12, -23)$. For Potts-$3$, the Bethe--Peierls Hessian satisfies
+\begin{equation}
+  -23 \cdot 2 + 12 \cdot \frac{4}{1 + u} = \frac{2(1 - 23 u)}{1 + u},
+\end{equation}
+vanishing if and only if $u = 1/23$, equivalently $\beta = \ln(25/22)$.
+\end{theorem}
+
+\begin{proof}
+Each $3$-cube contains $6$ squares, $12$ edges, and $8$ vertices, while each square contains $4$ edges and $4$ vertices. Substituting the Möbius definitions verifies all three linear conservation laws identically, and summing cluster entropies $(8 c_{\mathrm{cube}} + 4 c_{\mathrm{sq}} + 2 c_e + c_v)\ln q = \ln q$ fixes the $\beta = 0$ normalization. Clearing denominators in the Potts-$3$ Hessian yields $2(1-23u)/(1+u)$, whose root solves $(e^\beta - 1)/(e^\beta + 2) = 1/23 \iff \beta = \ln(25/22)$.
+\end{proof}
+
+Comparing the paramagnetic free-energy correction $f(\beta)$ against the exact order-$12$ series at $\beta = 0.0435$ quantifies the gain of $Q_3$ CVM: Bethe--Peierls misses the loop correction entirely ($8.84 \times 10^{-5}$ error), $4$-cycle CVM cuts the error to $3.52 \times 10^{-7}$, and $Q_3$ CVM drops the error to $1.09 \times 10^{-9}$, an $80{,}900\times$ gain over Bethe ($2.04 \times 10^6\times$ at $\beta = 0.020$). The $Q_3$ CVM Ising bifurcation point matches the order-$12$ Dlog-Padé pole to $2.1 \times 10^{-9}$, and Potts-$3$ $4$-cycle CVM matches its order-$12$ pole to $6.8 \times 10^{-7}$ (Table~\ref{tab:thermo}).
+
+\subsection{Phase Diagram}
+
+Rigorous infinite-volume bounds separate proved inequalities from numerical extrapolations. Inside Lean~4 we chain a $4$-cycle-avoiding self-avoiding walk (SAW) transfer matrix bounding $\beta_u$ from below, the certified spectral radius upper bound of the $\{3,4,3,4\}$ adjacency operator
+\begin{equation}
+  U_4 = \frac{237{,}833{,}635{,}627{,}383}{20{,}779{,}385{,}000{,}000} < 11.445654,
+\end{equation}
+driving the Dodziuk--Mohar edge Cheeger constant $h_E \ge 24 - U_4$~\cite{dodziuk1984difference,mohar1989isoperimetric}, Benjamini--Schramm and Grimmett stochastic domination bounding the free-boundary random-cluster threshold $\beta_c^{\mathrm{FK,free}}$~\cite{benjamini2001percolation,grimmett2006rcm}, and Babson--Benjamini--Timár plaquette-cutset counting ($\Delta_{\mathrm{plaq}} = 8 \times 3 = 24$) bounding free-boundary long-range order $\beta_f^{\mathrm{LRO}}$~\cite{babson1999cutsets,timar2007cutsets}.
+
+\begin{theorem}[Non-amenable phase ordering]
+\label{thm:phase-order}
+Let $h_E(U_4) = 24 - U_4$ and $\mu_{\mathrm{cut}} = 23(23/22)^{22} \approx 61.1563$. Then $h_E(U_4) > 12.5543$, the $4$-cycle-avoiding SAW matrix satisfies $\lambda_{4\mathrm{cyc}} < 11{,}493/500 = 22.986$ ($c_2 = 552$, $c_3 = 12{,}696$, $c_4 = 291{,}816$), and $\chi_{\mathrm{SG}} \le \chi_{\mathrm{ferro}}$ holds pointwise ($\beta_u \le \beta_{\mathrm{SG}}$). The rigorous Ising and Potts-$3$ analytic thresholds satisfy
+\begin{align}
+  0 < \atanh\!\left(\tfrac{1}{23}\right) &< \atanh\!\left(\tfrac{500}{11{,}493}\right) < \tfrac{1}{2}\ln\!\left(1 + \tfrac{2}{h_E(U_4)}\right) < \atanh\!\left(\tfrac{1}{\sqrt{23}}\right) < \tfrac{1}{2}\ln(2\mu_{\mathrm{cut}} - 1) < 2.40, \\
+  0 < \ln\!\left(\tfrac{25}{22}\right) &< \ln\!\left(1 + \tfrac{3}{h_E(U_4)}\right) < 0.215 < \ln(3\mu_{\mathrm{cut}} - 2) < 5.21.
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Applying the $3 \times 3$ SAW matrix to the positive Collatz--Wielandt witness $(10000, 10018, 9583)$ bounds $\lambda_{4\mathrm{cyc}} < 11493/500$. Substituting $h_E(U_4) > 12.5543$ into the Benjamini--Schramm drift condition $p > 1/(1+h_E)$ and Grimmett's FK-free domination yields the FK-free ceilings, while $|a_x| \le b_x \le 1 \implies \sum a_x^2 \le \sum b_x$ gives $\chi_{\mathrm{SG}} \le \chi_{\mathrm{ferro}}$ and Peierls cutset counting gives the upper LRO bounds. Elementary Taylor bounds on $\exp$ and $\atanh$ certify every strict inequality in the chain.
+\end{proof}
+
+The FK-free ceilings in Theorem~\ref{thm:phase-order} tighten previously available Peierls bounds ($2.566$ and $5.948$) by $34.7\times$ and $27.8\times$, while plaquette-cutset counting sharpens the free-boundary LRO ceilings to $2.3992$ and $5.2011$. Two caveats remain explicit: $U_4$ inherits the $2{,}197$-state automaton verification boundary of the underlying Coxeter walk table, and the single-point infinite-volume value of $\beta_f^{\mathrm{LRO}}(\{3,4,3,4\})$ remains open inside $(\beta_u, \beta_{\mathrm{Peierls}}]$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  % Left panel: 7.7cm x 4.65cm
+  \begin{scope}[xshift=0cm]
+    \draw[twZincRule, thick] (0,0) rectangle (7.7,4.65);
+    \node[anchor=north west, twZincInk, font=\scriptsize\bfseries] at (0.18,4.51) {(a) $O^+(5, \mathbb{F}_p)$ radius-$4$ collisions ($|B_4|=162{,}049$)};
+    \draw[twZinc, ->] (1.30,0.85) -- (7.42,0.85);
+    \draw[twZinc, ->] (1.30,0.85) -- (1.30,3.95);
+    % y in [0.85, 3.65] -> log10(coll + 1) in [0, 4.5], scale 0.62 per decade
+    \foreach \dec/\lbl in {0/0, 1/$10^1$, 2/$10^2$, 3/$10^3$, 4/$10^4$} {
+      \pgfmathsetmacro{\yy}{0.85 + \dec*0.62}
+      \draw[twZincRule, dashed] (1.30,\yy) -- (7.30,\yy);
+      \node[anchor=east, twZinc] at (1.20,\yy) {\lbl};
+    }
+    \node[rotate=90, twZincInk] at (0.26,2.38) {$B_4$ collisions (log)};
+    \node[twZincInk] at (4.35,0.20) {Congruence prime $p$};
+    \fill[twPink!80]   (1.54,0.85) rectangle (2.14,3.493);
+    \node[anchor=south, twPink, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (1.84,3.52) {18,324};
+    \fill[twViolet!80] (2.52,0.85) rectangle (3.12,2.946);
+    \node[anchor=south, twViolet, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (2.82,2.97) {2,400};
+    \fill[twBlue!75]   (3.50,0.85) rectangle (4.10,2.790);
+    \node[anchor=south, twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (3.80,2.82) {1,344};
+    \fill[twBlue!60]   (4.48,0.85) rectangle (5.08,2.461);
+    \node[anchor=south, twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (4.78,2.49) {396};
+    \fill[twBlue!45]   (5.46,0.85) rectangle (6.06,2.453);
+    \node[anchor=south, twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (5.76,2.48) {384};
+    \fill[twEmerald]   (6.44,0.85) rectangle (7.04,0.95);
+    \node[anchor=south, twEmerald, font=\tiny\bfseries, fill=white, fill opacity=0.90, inner sep=1pt] at (6.74,0.99) {0 (exact)};
+    \foreach \x/\lbl in {1.84/7, 2.82/11, 3.80/13, 4.78/17, 5.76/19, 6.74/23} {
+      \node[anchor=north, twZincInk] at (\x,0.78) {$p=\lbl$};
+    }
+    \node[anchor=west, twZinc, font=\tiny] at (3.22,3.66) {$B_3$ exact for all $p \ge 11$};
+  \end{scope}
+
+  % Right panel: 7.7cm x 4.65cm
+  \begin{scope}[xshift=8.2cm]
+    \draw[twZincRule, thick] (0,0) rectangle (7.7,4.65);
+    \node[anchor=north west, twZincInk, font=\scriptsize\bfseries] at (0.18,4.51) {(b) Ising regimes and cavity BP on $B_3$};
+    \draw[twZinc, ->] (1.20,0.85) -- (7.42,0.85);
+    \draw[twZinc, ->] (1.20,0.85) -- (1.20,3.96);
+    % x-axis: log10(beta) from beta=0.025 (-1.602) to beta=3.0 (0.477), span 2.079 -> width 5.95
+    % x(b) = 1.26 + (log10(b) + 1.602)/2.079 * 5.95
+    \fill[twZincRule!30] (1.26,0.85) rectangle (1.95,3.82);
+    \fill[twBlue!8]      (1.95,0.85) rectangle (3.92,3.82);
+    \fill[twViolet!8]    (3.92,0.85) rectangle (6.93,3.82);
+    % y in [0.85, 3.82] -> [0, 1], span 2.97
+    \foreach \y/\lbl in {0.85/0.00, 1.59/0.25, 2.34/0.50, 3.08/0.75, 3.82/1.00} {
+      \draw[twZincRule, dashed] (1.20,\y) -- (7.28,\y);
+      \node[anchor=east, twZinc] at (1.10,\y) {\lbl};
+    }
+    \node[rotate=90, twZincInk] at (0.26,2.34) {Order parameter};
+    \node[twZincInk] at (4.32,0.20) {Inverse temperature $\beta$ (log scale)};
+    % Vertical threshold markers
+    \draw[twEmerald, thick] (1.95,0.85) -- (1.95,3.84);
+    \draw[twBlue, thick, dotted] (2.61,0.85) -- (2.61,3.84);
+    \draw[twViolet, thick] (3.92,0.85) -- (3.92,3.84);
+    \draw[twPink, thick] (6.93,0.85) -- (6.93,3.84);
+    \node[anchor=north, twEmerald, font=\tiny\bfseries] at (1.95,0.78) {$\beta_u$};
+    \node[anchor=north, twBlue, font=\tiny\bfseries] at (2.61,0.78) {$\beta_{\mathrm{FK}}$};
+    \node[anchor=north, twViolet, font=\tiny\bfseries] at (3.92,0.78) {$\beta_{\mathrm{SG}}$};
+    \node[anchor=north, twPink, font=\tiny\bfseries] at (6.93,0.78) {$\beta_{\mathrm{Peierls}}$};
+    % Wired magnetization m_wired up to beta=0.45 (x=4.85)
+    \draw[twEmerald, very thick]
+      (1.49,0.85) -- (1.84,0.85) -- (1.95,1.03) -- (2.24,3.05) -- (2.98,3.77) -- (3.71,3.82) -- (4.85,3.82);
+    \fill[twEmerald] (4.85,3.82) circle (1.8pt);
+    % EA overlap q_EA up to beta=0.45 (x=4.85)
+    \draw[twViolet, very thick]
+      (1.49,0.85) -- (3.71,0.85) -- (3.90,0.86) -- (3.97,0.95) -- (4.07,1.22) -- (4.35,1.83) -- (4.85,2.53);
+    \fill[twViolet] (4.85,2.53) circle (1.8pt);
+    % BP endpoint marker at beta = 0.45
+    \draw[twZinc, densely dotted] (4.85,0.85) -- (4.85,3.82);
+    \node[anchor=west, twZinc, font=\tiny, fill=white, fill opacity=0.92, inner sep=1pt] at (4.92,2.53) {BP ($\beta=0.45$)};
+    % Clean non-overlapping regime labels (Intermediate sits cleanly between beta_FK=2.61 and beta_SG=3.92!)
+    \node[twZincInk, font=\tiny, fill=white, fill opacity=0.88, inner sep=1pt] at (1.60,3.58) {Unique};
+    \node[twBlue, font=\tiny\bfseries, fill=white, fill opacity=0.92, inner sep=1.2pt] at (3.26,2.22) {Intermediate};
+    \node[twViolet, font=\tiny\bfseries, fill=white, fill opacity=0.88, inner sep=1.2pt] at (5.88,3.52) {Spin-glass / LRO};
+    % Legend box cleanly inside violet band, well left of beta_Peierls at x=6.93
+    \fill[white, fill opacity=0.94] (5.05,1.12) rectangle (6.65,1.86);
+    \draw[twEmerald, very thick] (5.14,1.64) -- (5.58,1.64);
+    \node[anchor=west, twZincInk, font=\tiny] at (5.64,1.64) {$m_{\mathrm{wired}}$};
+    \draw[twViolet, very thick] (5.14,1.32) -- (5.58,1.32);
+    \node[anchor=west, twZincInk, font=\tiny] at (5.64,1.32) {$q_{\mathrm{EA}}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Congruence collision ladder in $O^+(5, \mathbb{F}_p)$ showing monotonic collapse of radius-$4$ collisions to zero at $p = 23$. (b)~Three-regime non-amenable Ising phase diagram on $\{3,4,3,4\}$ pairing rigorous thresholds ($\beta_u$, $\beta_c^{\mathrm{FK,free}}$, $\beta_{\mathrm{SG}}$, $\beta_{\mathrm{Peierls}}$) with undamped Mézard--Parisi cavity BP order parameters on $B_3(O^+(5, \mathbb{F}_{11}))$ through $\beta = 0.45$~\cite{pollard2026repo}.}
+\label{fig:quotients-phase}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Summary of rigorous analytic bounds, order-$12$ Dlog-Padé poles, $Q_3$/$C_4$ Kikuchi CVM estimates, and undamped Mézard--Parisi cavity BP on $B_3(O^+(5, \mathbb{F}_{11}))$ ($8{,}857$ sites)~\cite{pollard2026repo}.}
+\label{tab:thermo}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Quantity / Benchmark & Ising ($q=2$) & Potts-$3$ ($q=3$) & Spin Glass ($\pm J$) & Status \\
+\midrule
+Bethe $T_{24}$ reference $\beta$ & $0.0435057$ & $0.1278334$ & $0.2116177$ & Exact tree baseline \\
+$4$-cycle SAW lower bound $\beta_u$ & $> 0.0435322$ & -- & -- & Certified Lean~4 \\
+Order-$12$ Dlog-Padé $\beta_\chi$ & $0.0435357$ & $0.1278011$ & $0.2121071$ & Exact $54$-star series \\
+Kikuchi CVM ($Q_3$ Ising / $C_4$ Potts) & $0.0435357$ & $0.1278018$ & -- & Variational ($80{,}900\times$ gain) \\
+FK-free upper bound $\beta_c^{\mathrm{FK,free}}$ & $< 0.0739114$ & $< 0.2142732$ & -- & Certified ($U_4 \Rightarrow h_E$) \\
+Plaquette-cutset ceiling $\beta_f^{\mathrm{LRO}}$ & $< 2.3991854$ & $< 5.2010844$ & -- & Certified ($\Delta_{\mathrm{plaq}} = 24$) \\
+\midrule
+Cavity BP on $B_3$ ($\beta$) & $m_{\mathrm{wired}}$ & $m_{\mathrm{free}}$ (finite $B_3$) & $\lambda_{\mathrm{SG}}$ (Lyapunov) & $q_{\mathrm{EA}}$ (central $B_2$) \\
+\midrule
+$\beta = 0.040$ (unique Gibbs) & $1.07 \times 10^{-9}$ & $3.65 \times 10^{-13}$ & $0.0360$ & $1.63 \times 10^{-108}$ \\
+$\beta = 0.055$ (intermediate) & $0.7417$ & $1.14 \times 10^{-12}$ & $0.0679$ & $4.50 \times 10^{-88}$ \\
+$\beta = 0.100$ (intermediate) & $0.9819$ & $2.96 \times 10^{-12}$ & $0.2235$ & $8.82 \times 10^{-50}$ \\
+$\beta = 0.210$ (just below $\beta_{\mathrm{SG}}$) & $0.9999$ & $0.3411$ & $0.9637$ & $0.0032$ \\
+$\beta = 0.220$ (spin-glass onset) & $0.9999$ & $0.3991$ & $1.0547$ & $0.0335$ \\
+$\beta = 0.300$ (deep spin glass) & $1.0000$ & $0.7096$ & $1.9092$ & $0.3291$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:thermo} and Figure~\ref{fig:quotients-phase}(b) pair the rigorous thresholds with undamped Mézard--Parisi cavity belief propagation~\cite{mezard2001bethe} on the $8{,}857$-site $B_3(O^+(5, \mathbb{F}_{11}))$ ball. Wired central magnetization jumps sharply across $\beta_u \approx 0.0435$ while the multi-realization spin-glass Lyapunov growth rate $\lambda_{\mathrm{SG}}$ stays below unity throughout the intermediate window, crossing $1$ between $\beta = 0.210$ and $\beta = 0.220$ in agreement with the order-$12$ spin-glass pole $\beta_{\mathrm{SG}} = 0.2121$. Finite-ball free-boundary magnetization $m_{\mathrm{free}}$ turns on near $\beta \approx 0.18$--$0.21$ inside $B_3$, reflecting finite-ball loopy cavity physics rather than proving the infinite-volume $\beta_f^{\mathrm{LRO}}$ threshold. Extending this geometric framework from classical equilibrium phases to quantum many-body dynamics confronts an exponential Hilbert-space memory barrier and finite-cluster recurrence.

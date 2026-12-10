@@ -1,0 +1,189 @@
+\section{Ghost Coercivity}
+\label{sec:ghost}
+
+Scale-$2$ renormalization on $D_4$ integrates out $15$ fluctuation modes per $16$-site block while keeping both the bosonic gauge-fixed Hessian and the Faddeev--Popov operator~\cite{faddeev1967} strictly invertible inside the Gribov horizon~\cite{gribov1978}. Exact $16$-to-$1$ block geometry on $D_4$ first yields a Hermitian background-field ghost gap and Slavnov--Taylor cancellation, which then lift to the non-Hermitian $A_{\mathrm{fluct}} \ne 0$ operator and nonlinear polar block-averaging Jacobian.
+
+\subsection{Coset Partition}
+\label{subsec:coset}
+
+Passing from $D_4$ to its scale-$2$ sublattice $2D_4$ partitions every coarse site into an exact $16$-site block $B_{16} \subset D_4 / (2D_4)$ and splits the fine Brillouin zone into $16$ dual alias sheets $(2D_4)^* / D_4^*$. Choosing the origin, the $12$ positive roots $r_0, \dots, r_{11}$ at spanning-tree hop depth $1$, and the $3$ depth-$2$ leaves
+\begin{equation}
+\label{eq:b16-leaves}
+v_{13} = (1, 1, 1, 1), \qquad v_{14} = (1, 1, 1, -1), \qquad v_{15} = (2, 0, 0, 0),
+\end{equation}
+minimizes parallel-transport path lengths inside each block while preserving a clean spanning tree rooted at the coarse vertex. On the dual side, the $16$ alias shifts in units of $\pi/2$ consist of the origin, $7$ even-coordinate vectors with entries in $\{0, 2\}$, and $8$ half-integer sign vectors $(1, \pm 1, \pm 1, \pm 1)$.
+
+Define the $16$-site Balaban block-averaging projection $P_{\mathrm{block}} : \mathbb{R}^{16} \to \mathbb{R}^{16}$ by
+\begin{equation}
+\label{eq:pblock-def}
+(P_{\mathrm{block}} x)_i \;=\; \frac{1}{16}\sum_{j=0}^{15} x_j.
+\end{equation}
+On curved background links $U_{\mathrm{bg}}$ obeying a uniform Killing-norm bound $\delta_{\mathrm{bg}}$ ($\|A\|_K^2 = \frac{1}{2}\|A\|_F^2$, with $r_0^2 = 1$ for $\mathrm{SU}(2)$ and $4/3$ for $\mathrm{SU}(3)$), parallel transport across the spanning tree perturbs the flat $16$-to-$1$ coercivity floor $c_0 = c_{\mathrm{alias},16}(0)$ by a link-load constant $K_{\mathrm{link}}$ proportional to the squared tree depths.
+
+\begin{theorem}[Coset Partition and Curved Block Coercivity]
+\label{thm:coset-coercivity}
+The $16$ spatial offsets $B_{16}$ form a complete set of distinct coset representatives of $D_4 / (2D_4)$ with hop depths $d_0 = 0$, $d_{1,\dots,12} = 1$, and $d_{13,14,15} = 2$ (each depth-$2$ leaf realized as a sum of two positive roots), satisfying $\sum_{j=0}^{15} d_j^2 = 24$. The $16$ dual shifts form a complete coset set of $(2D_4)^* / D_4^*$. The averaging operator~\eqref{eq:pblock-def} satisfies $P_{\mathrm{block}}^2 = P_{\mathrm{block}}$ and $\|P_{\mathrm{block}} x\|_2^2 \le \|x\|_2^2$ for all $x \in \mathbb{R}^{16}$. Moreover, for any $c_0 > 0$, $K_{\mathrm{link}} \ge 0$, and $\delta_{\mathrm{bg}} \ge 0$ with $g_{\min} = 1 - \frac{1}{2}(3 r_0 \delta_{\mathrm{bg}})^2 \ge 0$, the curved $16$-to-$1$ Weyl coercivity floor satisfies
+\begin{equation}
+\label{eq:weyl-coercivity}
+\left(\sqrt{g_{\min}\, c_0} - 2\sqrt{K_{\mathrm{link}}}\,\delta_{\mathrm{bg}}\right)^2 - 48\,\delta_{\mathrm{bg}} \;\ge\; c_0 - C_{16}\,\delta_{\mathrm{bg}},
+\end{equation}
+where
+\begin{equation}
+\label{eq:c16-def}
+C_{16} \;=\; 4\sqrt{c_0 K_{\mathrm{link}}} + 48 + \frac{9}{2}\, r_0^2\, c_0\, \delta_{\mathrm{bg}}.
+\end{equation}
+At $c_0 = 6/5$, $K_{\mathrm{link}} = 32$, $r_0^2 = 4/3$, and $\delta_{\mathrm{bg}} = 0.012$, the explicit Weyl floor $c_0 - C_{16}\,\delta_{\mathrm{bg}}$ is strictly positive.
+\end{theorem}
+
+\begin{proof}
+Membership in $D_4$, distinctness modulo $2D_4$, norm identities $\|r_i\|_2^2 = 2$, leaf decompositions, dual-coset membership, and $\sum d_j^2 = 24$ are verified by finite exact arithmetic in Lean~4~\cite{pollard2026repo}. Idempotency of $P_{\mathrm{block}}$ is immediate, while contraction follows from setting $m = \frac{1}{16}\sum_{j=0}^{15} x_j$ in
+\[
+\sum_{j=0}^{15} (x_j - m)^2 \;=\; \sum_{j=0}^{15} x_j^2 - 16 m^2 \;\ge\; 0.
+\]
+Expanding~\eqref{eq:weyl-coercivity}, using $g_{\min} \le 1$ so $\sqrt{g_{\min} c_0 K_{\mathrm{link}}} \le \sqrt{c_0 K_{\mathrm{link}}}$, and dropping $4 K_{\mathrm{link}} \delta_{\mathrm{bg}}^2 \ge 0$ yields the bound. Substituting $\sqrt{38.4} < 6.2$ certifies strict positivity at $\delta_{\mathrm{bg}} = 0.012$.
+\end{proof}
+
+Pure-interval branch-and-bound over the true $2D_4$ Brillouin zone $B(2D_4) = \{|k_\mu| \le \pi/2,\, \sum_\mu |k_\mu| \le \pi\}$ ($\gamma_{\mathrm{block}} = 8$, Feynman gauge $\alpha = 1$) certifies the flat floor $c_0 = 6/5$ with $16\times 16$ alias DFT orthogonality to $6.12 \times 10^{-17}$. On live curved $L = 4 \to 2$ tori ($\delta_{\mathrm{bg}} = 0.012$), Lanczos minimum eigenvalues exceed the uniform Weyl floor by more than fivefold for both $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$, with finite-difference error $\le 5.32 \times 10^{-8}$ and gauge covariance $\le 2.26 \times 10^{-16}$ (Table~\ref{tab:ghost-jac}).
+
+\subsection{Background Ghosts}
+\label{subsec:bg-ghosts}
+
+To control the gauge-fixing determinant in the same $16$-to-$1$ block basis, consider first the Hermitian one-loop background-field Faddeev--Popov operator
+\begin{equation}
+\label{eq:mfp-herm}
+M_{\mathrm{FP}}^{\mathrm{block}}(U_{\mathrm{bg}}) \;=\; D_0^{\mathrm{cov}}(U_{\mathrm{bg}})\, D_0^{\mathrm{cov}}(U_{\mathrm{bg}})^\top + \gamma_{\mathrm{gh}}\, Q_{\mathrm{gh}}(U_{\mathrm{bg}})^\top Q_{\mathrm{gh}}(U_{\mathrm{bg}}),
+\end{equation}
+where $D_0^{\mathrm{cov}}$ maps links to sites by the background-covariant divergence, $Q_{\mathrm{gh}}$ enforces the $16$-site block-gauge constraint with $\gamma_{\mathrm{gh}} = 3$, and the fluctuation field is initially set to $A_{\mathrm{fluct}} = 0$.
+
+\begin{theorem}[Hermitian Ghost Gap and Trace-Log Bound]
+\label{thm:bg-ghosts}
+For the operator~\eqref{eq:mfp-herm} and any real vector spaces $V, E, P$ with linear coboundary and divergence maps $d_1 : E \to P$ and $D_0 : E \to V$:
+\begin{enumerate}
+\item For every $\gamma_{\mathrm{gh}} \ge 0$, the quadratic form
+\begin{equation}
+\label{eq:mfp-psd}
+\langle x, M_{\mathrm{FP}}^{\mathrm{block}} x \rangle \;=\; \|(D_0^{\mathrm{cov}})^\top x\|_2^2 + \gamma_{\mathrm{gh}}\, \|Q_{\mathrm{gh}} x\|_2^2 \;\ge\; 0
+\end{equation}
+is positive semidefinite. Whenever the curved background operator satisfies the perturbation lower bound $M_{\mathrm{FP}}^{\mathrm{block}}(U_{\mathrm{bg}}) \ge \bigl(\sqrt{c_{\mathrm{FP}}} - 2\sqrt{K_{\mathrm{gh}}}\,\delta_{\mathrm{bg}}\bigr)^2 I$ with flat floor $c_{\mathrm{FP}} > 0$, curvature sensitivity $K_{\mathrm{gh}} > 0$, and
+\begin{equation}
+\label{eq:gribov-herm}
+\delta_{\mathrm{bg}} \;<\; \delta_{\mathrm{Gribov}}^{\mathrm{Herm}} \;=\; \frac{\sqrt{c_{\mathrm{FP}}}}{2\sqrt{K_{\mathrm{gh}}}},
+\end{equation}
+the operator admits the strict Gribov-free spectral gap $\bigl(\sqrt{c_{\mathrm{FP}}} - 2\sqrt{K_{\mathrm{gh}}}\,\delta_{\mathrm{bg}}\bigr)^2 > 0$.
+\item If $d_1 (D_0^\top \phi) = 0$ and $D_0 (D_0^\top \phi) = \lambda \phi$, then $(d_1^\top d_1 + D_0^\top D_0)(D_0^\top \phi) = \lambda (D_0^\top \phi)$. Whenever $\phi \ne 0$ and $\lambda > 0$, we have $D_0^\top \phi \ne 0$, so every positive longitudinal gauge eigenvalue matches a Faddeev--Popov eigenvalue, giving exact log-determinant cancellation across unphysical polarizations and the universal one-loop coefficient split
+\begin{equation}
+\label{eq:b0-split}
+b_0 \;=\; \frac{11 N_c}{48 \pi^2} \;=\; \left(\frac{10}{3} + \frac{1}{3}\right)\frac{N_c}{16\pi^2} \;=\; \left(\frac{12}{3} - \frac{1}{3}\right)\frac{N_c}{16\pi^2}.
+\end{equation}
+\item For every finite real spectrum $\{e_i\}_{i=1}^m$ with $e_i > -1$ (without requiring $|e_i| < 1$), the ghost action shift obeys the sharp two-sided operator trace-log inequality
+\begin{equation}
+\label{eq:trace-log}
+-\sum_{i=1}^m e_i \;\le\; -\sum_{i=1}^m \log(1 + e_i) \;\le\; -\sum_{i=1}^m e_i + \sum_{i=1}^m \frac{e_i^2}{1 + e_i}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Inequality~\eqref{eq:mfp-psd} is a sum of squares, and~\eqref{eq:gribov-herm} forces $\sqrt{c_{\mathrm{FP}}} - 2\sqrt{K_{\mathrm{gh}}}\,\delta_{\mathrm{bg}} > 0$. The intertwining identity follows directly from $d_1(D_0^\top \phi) = 0$ and linearity of $D_0^\top$, forcing equality of the positive-eigenvalue log-determinant sums, while~\eqref{eq:b0-split} is exact rational arithmetic. Finally, applying $\log y \le y - 1$ to both $y = 1 + e_i > 0$ and $y = (1 + e_i)^{-1} > 0$ yields $e_i / (1 + e_i) \le \log(1 + e_i) \le e_i$. Negating and summing over $i$ establishes~\eqref{eq:trace-log} in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Pure-interval Brillouin-zone certification fixes $c_{\mathrm{FP}}(0) = 2.800$ and $K_{\mathrm{gh}} = 16.5$, placing the certified Hermitian Gribov horizon at $\delta_{\mathrm{Gribov}}^{\mathrm{Herm}} = 0.20597$. On the live $L = 4$ torus, the cochain norm $\|d_1 D_0^\top\| \le 1.46 \times 10^{-14}$ and unphysical log-determinant cancellation agrees to $\le 9.10 \times 10^{-13}$ (Table~\ref{tab:ghost-jac}).
+
+\subsection{Non-Hermitian Floor}
+\label{subsec:nonhermitian}
+
+Evaluating $M_{\mathrm{FP}}$ only at $A_{\mathrm{fluct}} = 0$ omits the central structural subtlety of lattice gauge fixing: under an infinitesimal gauge transformation $\omega$ acting on a fluctuating link $U_e = U_{\mathrm{bg},e}\, e^{A_e}$, the exact Lie-algebra variation involves the right- and left-Bernoulli differentials $B_{\pm}(\mathrm{ad}_{A_e})$. Because the odd part satisfies $B_+(z) - B_-(z) = z$, the true fluctuation-dependent Faddeev--Popov operator
+\begin{equation}
+\label{eq:mfp-nh}
+M_{\mathrm{FP}}(U_{\mathrm{bg}}, A_{\mathrm{fluct}}) \;=\; M_{\mathrm{FP}}^0(U_{\mathrm{bg}}) + \Delta M_{\mathrm{FP}}(U_{\mathrm{bg}}, A_{\mathrm{fluct}})
+\end{equation}
+is genuinely non-Hermitian whenever $A_{\mathrm{fluct}} \ne 0$. A naive operator-norm perturbation bound (Ostrowski--Weyl) loses positivity quickly because $\|\Delta M_{\mathrm{FP}}\|_{\mathrm{op}}$ scales with the upper edge of the covariant Laplacian rather than the low-frequency subspace. Passing to the symmetric part $M_{\mathrm{sym}} = \frac{1}{2}(M_{\mathrm{FP}} + M_{\mathrm{FP}}^\top)$ via the Fan--Hoffman inequality~\cite{fan1955} and completing the square against the covariant kinetic energy $T$ yields a far sharper uniform singular-value floor.
+
+\begin{theorem}[Non-Hermitian Faddeev--Popov Singular-Value Floor]
+\label{thm:nh-fp}
+For any linear maps $M_0, \Delta M : \mathbb{R}^m \to \mathbb{R}^m$, the following coercivity bounds hold:
+\begin{enumerate}
+\item (\emph{Ostrowski--Weyl}) If $\|M_0 v\|_2 \ge \lambda_{\min}\|v\|_2$ and $\|\Delta M v\|_2 \le \varepsilon \|v\|_2$, then $\|(M_0 + \Delta M) v\|_2 \ge (\lambda_{\min} - \varepsilon)\|v\|_2$.
+\item (\emph{Fan--Hoffman completion of the square}) For any $T, B \ge 0$, $c > 0$, $\alpha \in (0, 1]$, and $\delta \ge 0$ satisfying $T + B \ge c$ and $4\sqrt{3c}\,\delta < \alpha c$,
+\begin{equation}
+\label{eq:fan-hoffman}
+\alpha T + B - 4\sqrt{3}\,\delta\,\sqrt{T} \;\ge\; \alpha c - 4\sqrt{3c}\,\delta \;>\; 0.
+\end{equation}
+\item Setting $c_{\mathrm{bg}} = \bigl(\sqrt{2.8} - 2\sqrt{16.5}\,\delta\bigr)^2$ and $\alpha = 1 - \delta^2/2$, both $c_{\mathrm{bg}} > 0$ and the symmetric-part singular-value floor $\alpha c_{\mathrm{bg}} - 4\sqrt{3 c_{\mathrm{bg}}}\,\delta$ remain strictly positive at $\delta_{\mathrm{bg}} = \delta_{\mathrm{fluct}} = 0.1108$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is the finite-dimensional reverse triangle inequality on $\mathbb{R}^m$. In Part~(2), the case $\delta = 0$ is immediate from $\alpha \le 1$. For $\delta > 0$, set $\theta = 2\sqrt{3}\,\delta/\sqrt{c}$. The horizon hypothesis implies $0 < \theta < \alpha \le 1$, so $(\alpha - \theta)T + B \ge (\alpha - \theta)(T + B) \ge (\alpha - \theta)c$. Completing the square gives $4\sqrt{3}\,\delta\sqrt{T} \le \theta T + 12\delta^2/\theta$, and noting $\theta c + 12\delta^2/\theta = 4\sqrt{3c}\,\delta$ yields~\eqref{eq:fan-hoffman}. Part~(3) follows from verified rational brackets $\sqrt{2.8} > 1.67332$, $\sqrt{16.5} < 4.06202$, and $\sqrt{3} < 1.73206$ in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Verified ghost coercivity, live $L = 4$ non-Hermitian singular values ($\delta_{\mathrm{bg}} = 0.012, \delta_{\mathrm{fluct}} = 0.025$), and nonlinear $16$-to-$1$ polar block-averaging Jacobian bounds on $D_4$~\cite{pollard2026repo}.}
+\label{tab:ghost-jac}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Quantity & $\mathrm{SU}(2)$ & $\mathrm{SU}(3)$ \\
+\midrule
+Flat $16$-to-$1$ coercivity $c_{\mathrm{alias},16}(0)$ / curved Weyl floor ($\delta_{\mathrm{bg}} = 0.012$) & $1.2000$ / $0.3257$ & $1.2000$ / $0.3255$ \\
+Live $L = 4 \to 2$ bosonic Lanczos $\lambda_{\min}$ ($4{,}608$ / $12{,}288$ dims) & $1.7293$ & $1.7305$ \\
+Hermitian vs.\ non-Hermitian Gribov horizon ($\delta_{\mathrm{Gribov}}^{\mathrm{Herm}}$ / $\delta_{\mathrm{Gribov}}^{\mathrm{NH}}$) & $0.20597$ / $0.1108$ & $0.20597$ / $0.1108$ \\
+Live $L = 4$ non-Hermitian $\sigma_{\min}$ / uniform Fan--Hoffman floor & $3.0009$ / $2.2095$ & $3.0001$ / $2.2095$ \\
+Bernoulli link-variation finite-difference relative error & $4.53 \times 10^{-13}$ & $3.29 \times 10^{-13}$ \\
+\midrule
+Unitarity / $\det = 1$ / gauge-covariance max error ($\delta \le 0.120$) & $\le 6.56 \times 10^{-16}$ & $\le 7.45 \times 10^{-16}$ \\
+Certified nonlinear remainder $C_{\mathrm{nl}}$ at $\delta = 0.050$ / $\delta = 0.120$ & $13.34$ / $31.02$ & $15.57$ / $50.58$ \\
+Live nonlinear ratio $r_{\mathrm{nl}} / \delta^2$ ($\delta = 0.050$) & $0.4035$ & $0.2185$ \\
+Coarse $12$-edge star Jacobian $\sigma_{\min}$ / $\sigma_{\max}$ ($\delta = 0.035$, $397$ links) & $0.4043$ / $1.2636$ & $0.4042$ / $1.2634$ \\
+Jacobian horizon $\delta_{\mathrm{Jac}}$ / one-loop shift UB $C_{\mathrm{Jac}}^{\mathrm{1\text{-}loop}}$ & $0.1558$ / $4.238$ & $0.1349$ / $12.110$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:nh-fp} places the certified non-Hermitian Gribov horizon at $\delta_{\mathrm{Gribov}}^{\mathrm{NH}} = 0.1108$, roughly half the Hermitian proxy. Live $L = 4$ tests confirm exact Bernoulli link derivatives to $< 4.6 \times 10^{-13}$ and keep $\sigma_{\min} > 3.000$ above the uniform Fan--Hoffman floor $2.2095$ (Table~\ref{tab:ghost-jac}). Across a single-block $B_{16}$ sweep to $\delta_{\mathrm{fluct}} = 0.080$, the determinant sign stays $+1$ and Fan--Hoffman remains $+1.6018$ even after Ostrowski drops below zero.
+
+\subsection{Block Jacobian}
+\label{subsec:jacobian}
+
+Closing a genuine renormalization-group step requires one further nonlinear ingredient: passing from fine links $U$ to coarse links $V = Q_{\mathrm{block}}(U) \in \mathrm{SU}(N)$ via polar projection of the $16$-path parallel-transported average across $B_{16}$. Each spatial coset contributes a coarse-link path of hop length $L_0 = 2$ at the origin, $L_j = 4$ on the $12$ root cosets, and $L_j = 6$ on the $3$ depth-$2$ leaves. Controlling both the quadratic remainder and the Jacobian determinant shift,
+\begin{equation}
+\label{eq:jac-shift}
+r_{\mathrm{nl}} \;=\; \bigl\|\log Q_{\mathrm{block}}(e^A) - Q_{\mathrm{lin}}(A)\bigr\|_K, \qquad
+\Delta S_{\mathrm{Jac}} \;=\; -\frac{1}{2}\log\det\!\left(J_Q J_Q^\top (J_0 J_0^\top)^{-1}\right),
+\end{equation}
+hinges on the exact path-length moments of $B_{16}$.
+
+\begin{theorem}[Nonlinear Block Moments and Jacobian Bounds]
+\label{thm:block-jacobian}
+Across the $16$ coarse-link paths of lengths $L_j \in \{2, 4, 6\}$ on $B_{16}$, the following bounds hold:
+\begin{enumerate}
+\item The exact path-length moments are
+\begin{equation}
+\label{eq:b16-moments}
+\sum_{j=0}^{15} L_j = 68, \qquad
+\sum_{j=0}^{15} \binom{L_j}{2} = 118, \qquad
+\sum_{j=0}^{15} L_j^2 = 304, \qquad
+\sum_{j=0}^{15} L_j^3 = 1{,}424,
+\end{equation}
+with averages $\overline{L} = 17/4$, $\overline{\binom{L}{2}} = 59/8$, $\overline{L^2} = 19$, and $\overline{L^3} = 89$. Along the real unitary polar axis, the exact quadratic perturbation coefficient is
+\begin{equation}
+\label{eq:polar-593}
+2 \cdot \frac{\overline{L^2}}{2} + \overline{L}^2 \;=\; 19 + \frac{289}{16} \;=\; \frac{593}{16}.
+\end{equation}
+\item Whenever the nonlinear remainder satisfies $r_{\mathrm{nl}} \le C_{\mathrm{nl}}\,\delta^2$, for $\delta > 0$ the relative distortion obeys $r_{\mathrm{nl}} / \delta \le C_{\mathrm{nl}}\,\delta$.
+\item If the Jacobian singular values obey $\sigma_0 - L_J \delta \le \sigma_{\min}(J_Q) \le \sigma_{\max}(J_Q) \le \sigma_0 + L_J \delta$ with $L_J \delta < \sigma_0$, then $\sigma_{\min}(J_Q) > 0$ and the condition number is bounded by $(\sigma_0 + L_J \delta)/(\sigma_0 - L_J \delta)$. Moreover, every Gram eigenvalue $\lambda$ with $|\lambda - \lambda_0| \le \varepsilon < \lambda_0$ obeys
+\begin{equation}
+\label{eq:gram-log-ratio}
+-\frac{\varepsilon}{\lambda_0 - \varepsilon} \;\le\; \log\!\left(\frac{\lambda}{\lambda_0}\right) \;\le\; \frac{\varepsilon}{\lambda_0}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The sums~\eqref{eq:b16-moments} and~\eqref{eq:polar-593} are verified by finite exact arithmetic in Lean~4~\cite{pollard2026repo}. Parts~(2) and~(3) follow by elementary positivity and applying $\log y \le y - 1$ to $y = \lambda/\lambda_0$ and $y = \lambda_0/\lambda$.
+\end{proof}
+
+Inserting $593/16$ from~\eqref{eq:polar-593} tightens the certified nonlinear remainder at $\delta = 0.050$ to $C_{\mathrm{nl}} = 13.34$ ($\mathrm{SU}(2)$) and $15.57$ ($\mathrm{SU}(3)$), while live unitarity, determinant, and gauge covariance hold to $< 10^{-15}$ (Table~\ref{tab:ghost-jac}). Since $\delta_{\mathrm{Jac}} > 0.134 > \delta_{\mathrm{Gribov}}^{\mathrm{NH}} = 0.1108$ for both groups, the single disk $r \le 0.1108$ simultaneously guarantees bosonic coercivity, non-Hermitian ghost invertibility, and nonsingular block Jacobians.

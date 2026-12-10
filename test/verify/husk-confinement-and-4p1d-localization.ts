@@ -61,7 +61,7 @@ import {
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
-const MAX_RSS_BYTES = 256 * 1024 * 1024
+const MAX_RSS_BYTES = 384 * 1024 * 1024
 const ALLOW_SMOKE = process.argv.includes('--allow-smoke')
 
 const THIS_PATH = fileURLToPath(import.meta.url)

@@ -1,0 +1,32 @@
+\section{Open Problems}
+\label{sec:open}
+
+Finite-scale proofs and deterministic solvers narrow the parameter space of discrete quantum gravity and chiral gauge theory sharply, yet no finite triangulation, radial grid resolution, or lattice volume determines continuum ultraviolet completion on its own. We formalize that logical boundary directly before enumerating the four open physics problems left by Sections~\ref{sec:spinfoams}--\ref{sec:overlap}.
+
+\begin{theorem}[Finite-Scale Countermodel Independence]
+\label{thm:countermodel-independence}
+For every finite scale cutoff $N_0 \in \mathbb{N}$ (simplex count, radial grid size, or lattice volume) and every verified finite-scale observable sequence $r : \mathbb{N} \to \mathbb{R}$, there exist two explicit continuum extensions $m_{\mathrm{bdd}}, m_{\mathrm{div}} : \mathbb{N} \to \mathbb{R}$ agreeing identically with $r$ on all $n \le N_0$ such that $m_{\mathrm{bdd}}$ is globally bounded ($\exists B \in \mathbb{R},\, \forall n,\, |m_{\mathrm{bdd}}(n)| \le B$) whereas $m_{\mathrm{div}}$ diverges unboundedly. Likewise, passing every finite-volume $V \le 128$ SMG gap bound and smooth two-torus L\"uscher curvature bound ($< 10^{-11}$) is satisfied by explicit witness models both with and without an infinite-volume continuum chiral gauge measure across rough gauge orbits.
+\end{theorem}
+
+\begin{proof}
+Define $m_{\mathrm{bdd}}(n) = r(n)$ for $n \le N_0$ and $0$ otherwise, and $m_{\mathrm{div}}(n) = r(n)$ for $n \le N_0$ and $n$ otherwise. Every $n \in \mathbb{N}$ obeys the global bound
+\[
+|m_{\mathrm{bdd}}(n)| \le \sum_{k=0}^{N_0} |r(k)|,
+\]
+whereas for any proposed bound $B \in \mathbb{R}$ choosing $k > \max(B, N_0)$ violates $|m_{\mathrm{div}}(k)| \le B$. For chiral lattice candidates $(g, \rho, \mathcal{P})$ with $g : \mathbb{N} \to \mathbb{R}$, curvature residual $\rho \in \mathbb{R}$, and continuum existence proposition $\mathcal{P}$, the two witnesses $(n \mapsto 7, 0, \top)$ and $(n \mapsto \mathbf{1}_{n \le 128} \cdot 7, 0, \bot)$ satisfy all finite-volume predicates while separating $\mathcal{P}$ and $\neg\mathcal{P}$.
+\end{proof}
+
+\paragraph{Non-spherical nonlinear relativity.}
+Section~\ref{sec:scri} establishes exact nonlinear Bondi--Sachs backreaction in spherical symmetry and linearized quadrupole ringdown on a fixed Schwarzschild background. Extending compactified hyperboloidal $\scri$ evolutions with exact discrete SBP energy control to fully nonlinear $3+1$D non-spherical spacetimes (dynamical Kerr stability, gravitational-wave memory, and Choptuik critical-collapse echoing exponents) remains open.
+
+\paragraph{Multi-simplex spin-foam renormalization.}
+Section~\ref{sec:spinfoams} quantifies the closed-interior $\Delta_3$ flatness obstruction across $(\gamma, \lambda, \delta_f)$ using live boosters and $24$D holomorphic QMC. Determining whether coarse-graining large multi-simplex triangulations with face-splitting refinement, modified face weights, or complexified Immirzi flow preserves finite macroscopic curvature without sacrificing Regge dynamics remains an open non-perturbative problem.
+
+\paragraph{Non-Abelian continuum chiral measure.}
+Section~\ref{sec:overlap} proves exact $\mathrm{SM16}$ anomaly cancellation and verifies quantized L\"uscher Berry curvature on smooth two-parameter $D_4$ tori, while exposing a finite-$a$ unsubtracted residual ($-1.18 \times 10^{-5}$) along physical $\mathrm{SU}(2)_L \times \mathrm{SU}(2)_L$ deformations. Constructing a local, gauge-covariant non-Abelian L\"uscher measure current $j_\eta$ across all rough $\mathrm{SU}(3) \times \mathrm{SU}(2) \times \mathrm{U}(1)$ gauge orbits, and pushing four-dimensional hypercubic dynamically gauged SMG from fixed strong coupling ($V \le 128$) to a weak-coupling continuum limit $a \to 0^+$ with isotropic $L_0 = L_s = L_t$, remain open.
+
+\paragraph{Continuum heat-kernel and HMC limits.}
+The unimodular curved $D_4$ overlap audit operates on $L = 4$ tori where $(c_R, c_W)$ retain $O(a^2)$ discretization terms, and Theorem~\ref{thm:kramers-smg} formalizes flat-Euclidean leapfrog reversibility rather than curved $\mathrm{SU}(2)^{4V} \times (S^7)^V$ geodesic integrators or finite-precision ergodicity. Extracting continuum $a \to 0^+$ Seeley--DeWitt coefficients across a multi-$L$ $D_4$ sequence and certifying curved-manifold HMC ergodicity remain open~\cite{pollard2026repo}.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

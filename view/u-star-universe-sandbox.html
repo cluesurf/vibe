@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Three-State Reversible Universe (ℤ[ζ₉][1/6])</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --deep: #111114;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-blue { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .controls-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .group-tag {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    button:hover { border-color: var(--violet); background: #2d2d34; }
+    button.active-emerald {
+      background: rgba(16, 185, 129, 0.20);
+      border-color: var(--emerald);
+      color: #d1fae5;
+    }
+    button.active-violet {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+    button.active-blue {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--blue);
+      color: #dbeafe;
+    }
+    button.active-rose {
+      background: rgba(244, 63, 94, 0.20);
+      border-color: var(--rose);
+      color: #ffe4e6;
+    }
+
+    .viewport-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-wrap {
+      position: relative;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #cv-grid {
+      display: block;
+      width: 100%;
+      height: 520px;
+      cursor: crosshair;
+    }
+    .hud-banner {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      pointer-events: none;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .hud-banner.show { opacity: 1; }
+    .hud-banner.match {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(16, 185, 129, 0.7);
+      color: #6ee7b7;
+    }
+    .hud-banner.reverse {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(139, 92, 246, 0.7);
+      color: #ddd6fe;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .dot-swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--heading);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px 10px;
+      font-size: 12px;
+      align-items: baseline;
+    }
+    .kv-k { color: var(--muted); }
+    .kv-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 650;
+      color: var(--heading);
+      text-align: right;
+    }
+    .val-emerald { color: #34d399; }
+    .val-violet { color: #c4b5fd; }
+    .val-blue { color: #93c5fd; }
+    .val-rose { color: #fb7185; }
+
+    .hash-box {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hash-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hash-k { color: var(--muted); }
+    .hash-v { color: var(--heading); font-weight: 650; }
+
+    .cyclo-vec {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #c4b5fd;
+      word-break: break-word;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .speed-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--violet);
+    }
+
+    footer {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 11px 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    footer strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Three-State Reversible Universe (ℤ[ζ₉] Toy Lab)</h1>
+        <p class="sub">2D 4-port classical reversible automaton demonstrating zero-history inversion and local GF(3) flux-tube confinement</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">2D 4-Port Classical Single-Basis Toy</span>
+        <span class="badge badge-emerald">div E ≡ ρ (mod 3) Residual = 0</span>
+        <span class="badge badge-blue">Zero-History Bit-Exact Rewind</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="stage-col">
+        <div class="controls-bar">
+          <div class="btn-row">
+            <span class="group-tag">Dynamics</span>
+            <button id="btn-u0">Bare U₀ (0-Link)</button>
+            <button id="btn-ustar" class="active-violet">Dynamical-Link U* (GF(3))</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-play" class="active-blue">Pause</button>
+            <button id="btn-reverse" class="active-emerald">Reverse Time</button>
+            <button id="btn-fwd100">+100 Ticks</button>
+            <button id="btn-roundtrip">Verify +500 / −500</button>
+            <button id="btn-reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="viewport-card">
+          <div class="canvas-wrap">
+            <canvas id="cv-grid"></canvas>
+            <div class="hud-banner" id="hud-banner">BIT-EXACT HASH MATCH AT t = 0</div>
+          </div>
+
+          <div class="legend-bar">
+            <div class="legend-items">
+              <span><span class="dot-swatch" style="background:#10b981"></span>+1 Tone</span>
+              <span><span class="dot-swatch" style="background:#f43f5e"></span>−1 Antitone</span>
+              <span><span class="dot-swatch" style="background:#8b5cf6"></span>GF(3) Flux E = +1</span>
+              <span><span class="dot-swatch" style="background:#3b82f6"></span>GF(3) Flux E = −1</span>
+            </div>
+            <span>Click any cell to spawn a neutral +1/−1 pair</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Zero-History Time Reversal</span>
+            <span class="val-emerald" id="st-dir">FORWARD</span>
+          </h2>
+          <div class="kv">
+            <span class="kv-k">Universe Tick t</span>
+            <span class="kv-v val-blue" id="st-tick">0</span>
+            <span class="kv-k">Peak Forward Horizon</span>
+            <span class="kv-v" id="st-peak">0</span>
+            <span class="kv-k">Stored History Snapshots</span>
+            <span class="kv-v val-emerald">0 bytes (pure T⁻¹)</span>
+            <span class="kv-k">Rewind Verification</span>
+            <span class="kv-v val-emerald" id="st-verify">INITIAL STATE</span>
+          </div>
+          <div class="hash-box">
+            <div class="hash-row">
+              <span class="hash-k">t = 0 Hash</span>
+              <span class="hash-v" id="hash-init">0000000000000000</span>
+            </div>
+            <div class="hash-row">
+              <span class="hash-k">Live Hash</span>
+              <span class="hash-v" id="hash-now">0000000000000000</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Conservation and Gauss Law</span>
+            <span class="val-emerald" id="st-mode-tag">U* CONFINED</span>
+          </h2>
+          <div class="kv">
+            <span class="kv-k">Total Ternary Charge Q</span>
+            <span class="kv-v val-emerald" id="st-charge">0 (exact)</span>
+            <span class="kv-k">Active Matter Ports</span>
+            <span class="kv-v" id="st-ports">0</span>
+            <span class="kv-k">Active GF(3) Flux Links</span>
+            <span class="kv-v val-violet" id="st-flux-links">0</span>
+            <span class="kv-k">Local Gauss Residual</span>
+            <span class="kv-v val-emerald" id="st-gauss">0 / 784 sites</span>
+            <span class="kv-k">Mean Pair Separation</span>
+            <span class="kv-v val-blue" id="st-sep">0.00 cells</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Exact ℤ[ζ₉] Cyclotomic Sum</span>
+            <span class="val-violet">Φ₉(ζ₉) = 0</span>
+          </h2>
+          <div class="cyclo-vec" id="st-cyclo">[0, 0, 0, 0, 0, 0]</div>
+          <div class="btn-row">
+            <button id="sc-mesons" class="active-violet">3 Bound Mesons</button>
+            <button id="sc-collider">Meson Collision</button>
+            <button id="sc-dipole">Single Dipole</button>
+          </div>
+          <div class="speed-row">
+            <span>Step Speed</span>
+            <input id="sl-speed" type="range" min="1" max="30" step="1" value="8" />
+            <span id="val-speed" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f4f5">8 tps</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <span><strong>Exact model scope</strong> This 2D 4-port classical single-basis reversible toy demonstration executes an exact integer bijection T and zero-history inverse T⁻¹ over ternary ports, ninth-cyclotomic phase tags reduced mod Φ₉, and local GF(3) gauge links preserving div E ≡ ρ (mod 3) on every site.</span>
+      <span><strong>Explicit boundary</strong> It illustrates reversible inversion and flux-tube confinement on a 28×28 torus and does not simulate the full 4D {3,4,3,4} quantum Fock Hilbert space or 1/6 unitary superpositions.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const N = 28;
+      const CELLS = N * N;
+
+      // Balanced ternary modulo 3 in {-1, 0, +1}
+      function wrap3(v) {
+        const m = ((v % 3) + 3) % 3;
+        return m === 2 ? -1 : m;
+      }
+
+      // Exact state arrays:
+      // 4 directional ternary matter ports per cell (E=+x, W=-x, S=+y, N=-y)
+      // 4 exact ninth-cyclotomic phase exponents in {0..8}
+      // 2 directed GF(3) gauge electric flux links per cell: Ex (x->x+1), Ey (y->y+1)
+      let pE = new Int8Array(CELLS);
+      let pW = new Int8Array(CELLS);
+      let pS = new Int8Array(CELLS);
+      let pN = new Int8Array(CELLS);
+
+      let fE = new Uint8Array(CELLS);
+      let fW = new Uint8Array(CELLS);
+      let fS = new Uint8Array(CELLS);
+      let fN = new Uint8Array(CELLS);
+
+      let Ex = new Int8Array(CELLS);
+      let Ey = new Int8Array(CELLS);
+
+      // Scratch buffers for shift permutation
+      const npE = new Int8Array(CELLS);
+      const npW = new Int8Array(CELLS);
+      const npS = new Int8Array(CELLS);
+      const npN = new Int8Array(CELLS);
+      const nfE = new Uint8Array(CELLS);
+      const nfW = new Uint8Array(CELLS);
+      const nfS = new Uint8Array(CELLS);
+      const nfN = new Uint8Array(CELLS);
+
+      const state = {
+        mode: 'ustar',
+        scenario: 'mesons',
+        running: true,
+        direction: 1,
+        tick: 0,
+        peakTick: 0,
+        tps: 8,
+        initHash: '',
+        roundTripVerified: false,
+        lastRoundTripMsg: 'INITIAL STATE'
+      };
+
+      function idxOf(x, y) {
+        const wx = ((x % N) + N) % N;
+        const wy = ((y % N) + N) % N;
+        return wy * N + wx;
+      }
+
+      // Dual 32-bit FNV-1a exact state hash over all 10 integer state arrays (64-bit hex)
+      function computeStateHash() {
+        let h1 = 0x811c9dc5 >>> 0;
+        let h2 = 0x9e3779b9 >>> 0;
+        const arrays = [pE, pW, pS, pN, fE, fW, fS, fN, Ex, Ey];
+        for (let a = 0; a < arrays.length; a++) {
+          const arr = arrays[a];
+          for (let i = 0; i < CELLS; i++) {
+            const b = (arr[i] + 16) & 0xff;
+            h1 ^= b;
+            h1 = Math.imul(h1, 0x01000193) >>> 0;
+            h2 ^= (b + ((i & 0xff) ^ (a * 31)));
+            h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+          }
+        }
+        return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+      }
+
+      function clearGrid() {
+        pE.fill(0); pW.fill(0); pS.fill(0); pN.fill(0);
+        fE.fill(0); fW.fill(0); fS.fill(0); fN.fill(0);
+        Ex.fill(0); Ey.fill(0);
+      }
+
+      // Spawn a Gauss-law-exact neutral +1/-1 dipole pair on adjacent sites
+      // In both U_0 and U_* we keep the exact connecting GF(3) link so Gauss residual === 0
+      function spawnDipole(x, y, orient) {
+        const i0 = idxOf(x, y);
+        if (orient === 'h') {
+          const i1 = idxOf(x + 1, y);
+          // Only spawn if target ports are free so we never overwrite an active charge
+          if (pW[i0] === 0 && pE[i1] === 0) {
+            pW[i0] = -1;
+            fW[i0] = 2;
+            pE[i1] = 1;
+            fE[i1] = 1;
+            // Flux from i0 (-1) to i1 (+1): divE(i0) = Ex(i0) = -1, divE(i1) = -Ex(i0) = +1
+            Ex[i0] = wrap3(Ex[i0] - 1);
+          }
+        } else {
+          const i1 = idxOf(x, y + 1);
+          if (pN[i0] === 0 && pS[i1] === 0) {
+            pN[i0] = -1;
+            fN[i0] = 5;
+            pS[i1] = 1;
+            fS[i1] = 4;
+            Ey[i0] = wrap3(Ey[i0] - 1);
+          }
+        }
+      }
+
+      function seedScenario(name) {
+        state.scenario = name;
+        clearGrid();
+        if (name === 'mesons') {
+          spawnDipole(7, 8, 'h');
+          spawnDipole(19, 10, 'v');
+          spawnDipole(13, 19, 'h');
+        } else if (name === 'collider') {
+          // Closely spaced counter-propagating pairs that collide head-on at (13, 14) on tick 1 in both U_0 and U_*
+          spawnDipole(11, 14, 'h');
+          spawnDipole(14, 14, 'h');
+          spawnDipole(13, 10, 'v');
+          spawnDipole(13, 17, 'v');
+        } else {
+          spawnDipole(13, 14, 'h');
+        }
+        state.tick = 0;
+        state.peakTick = 0;
+        state.direction = 1;
+        state.initHash = computeStateHash();
+        state.roundTripVerified = false;
+        state.lastRoundTripMsg = 'INITIAL STATE';
+      }
+
+      // 1. Exact head-on elastic scattering involution C_scatter (C_scatter^2 = I)
+      function applyScatter() {
+        for (let i = 0; i < CELLS; i++) {
+          const e = pE[i], w = pW[i], s = pS[i], n = pN[i];
+          if (e !== 0 && w !== 0 && s === 0 && n === 0) {
+            pN[i] = e; fN[i] = fE[i];
+            pS[i] = w; fS[i] = fW[i];
+            pE[i] = 0; fE[i] = 0;
+            pW[i] = 0; fW[i] = 0;
+          } else if (s !== 0 && n !== 0 && e === 0 && w === 0) {
+            pE[i] = n; fE[i] = fN[i];
+            pW[i] = s; fW[i] = fS[i];
+            pN[i] = 0; fN[i] = 0;
+            pS[i] = 0; fS[i] = 0;
+          }
+        }
+      }
+
+      // 2. Exact gauge-controlled string-tension involution C_tension (C_tension^2 = I)
+      // Reads ONLY the immutable gauge field (Ex, Ey) and symmetric port occupancy counts!
+      function fluxSpanDir(x, y, dx, dy) {
+        let count = 0;
+        let cx = x;
+        let cy = y;
+        for (let step = 0; step < 5; step++) {
+          let linkVal = 0;
+          if (dx === 1) linkVal = Ex[idxOf(cx, cy)];
+          else if (dx === -1) linkVal = Ex[idxOf(cx - 1, cy)];
+          else if (dy === 1) linkVal = Ey[idxOf(cx, cy)];
+          else if (dy === -1) linkVal = Ey[idxOf(cx, cy - 1)];
+          if (linkVal === 0) break;
+          count += 1;
+          cx += dx;
+          cy += dy;
+        }
+        return count;
+      }
+
+      function applyFluxTension() {
+        if (state.mode !== 'ustar') return;
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const i = y * N + x;
+            const eE = Ex[i];
+            const eW = Ex[idxOf(x - 1, y)];
+            const eS = Ey[i];
+            const eN = Ey[idxOf(x, y - 1)];
+            const incFlux = (eE !== 0 ? 1 : 0) + (eW !== 0 ? 1 : 0) + (eS !== 0 ? 1 : 0) + (eN !== 0 ? 1 : 0);
+
+            // X-axis single-particle tension bounce (exact involution on (pE, pW))
+            if ((pE[i] === 0) !== (pW[i] === 0)) {
+              const absE = eE !== 0 ? 1 : 0;
+              const absW = eW !== 0 ? 1 : 0;
+              if (absE !== absW) {
+                const span = absW ? fluxSpanDir(x, y, -1, 0) : fluxSpanDir(x, y, 1, 0);
+                if (span >= 2 || (incFlux >= 2 && (eN !== 0 || eS !== 0))) {
+                  const tp = pE[i]; pE[i] = pW[i]; pW[i] = tp;
+                  const tf = fE[i]; fE[i] = fW[i]; fW[i] = tf;
+                }
+              }
+            }
+
+            // Y-axis single-particle tension bounce (exact involution on (pS, pN))
+            if ((pS[i] === 0) !== (pN[i] === 0)) {
+              const absS = eS !== 0 ? 1 : 0;
+              const absN = eN !== 0 ? 1 : 0;
+              if (absS !== absN) {
+                const span = absN ? fluxSpanDir(x, y, 0, -1) : fluxSpanDir(x, y, 0, 1);
+                if (span >= 2 || (incFlux >= 2 && (eE !== 0 || eW !== 0))) {
+                  const tp = pS[i]; pS[i] = pN[i]; pN[i] = tp;
+                  const tf = fS[i]; fS[i] = fN[i]; fN[i] = tf;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 3. Exact Z[zeta_9] ninth-cyclotomic phase rotation (bijective mod 9)
+      function applyCyclotomicPhase(dir) {
+        for (let i = 0; i < CELLS; i++) {
+          if (pE[i] !== 0) fE[i] = (fE[i] + (pE[i] * dir > 0 ? 1 : 8)) % 9;
+          if (pW[i] !== 0) fW[i] = (fW[i] + (pW[i] * dir > 0 ? 1 : 8)) % 9;
+          if (pS[i] !== 0) fS[i] = (fS[i] + (pS[i] * dir > 0 ? 1 : 8)) % 9;
+          if (pN[i] !== 0) fN[i] = (fN[i] + (pN[i] * dir > 0 ? 1 : 8)) % 9;
+        }
+      }
+
+      // 4. Exact shift + GF(3) Gauss-preserving gauge link update
+      function applyShiftForward() {
+        for (let y = 0; y < N; y++) {
+          const yDn = (y + 1) % N;
+          for (let x = 0; x < N; x++) {
+            const xRt = (x + 1) % N;
+            const i = y * N + x;
+            const iRt = y * N + xRt;
+            const iDn = yDn * N + x;
+
+            // Update gauge links for exact current crossing bond
+            if (state.mode === 'ustar') {
+              const dqX = pE[i] - pW[iRt];
+              if (dqX !== 0) Ex[i] = wrap3(Ex[i] - dqX);
+              const dqY = pS[i] - pN[iDn];
+              if (dqY !== 0) Ey[i] = wrap3(Ey[i] - dqY);
+            }
+
+            // Advect ports + phases
+            npE[iRt] = pE[i]; nfE[iRt] = fE[i];
+            npW[i] = pW[iRt]; nfW[i] = fW[iRt];
+            npS[iDn] = pS[i]; nfS[iDn] = fS[i];
+            npN[i] = pN[iDn]; nfN[i] = fN[iDn];
+          }
+        }
+        pE.set(npE); fE.set(nfE);
+        pW.set(npW); fW.set(nfW);
+        pS.set(npS); fS.set(nfS);
+        pN.set(npN); fN.set(nfN);
+      }
+
+      function applyShiftBackward() {
+        for (let y = 0; y < N; y++) {
+          const yDn = (y + 1) % N;
+          for (let x = 0; x < N; x++) {
+            const xRt = (x + 1) % N;
+            const i = y * N + x;
+            const iRt = y * N + xRt;
+            const iDn = yDn * N + x;
+
+            // Un-advect ports + phases
+            const prevE = pE[iRt];
+            const prevW = pW[i];
+            const prevS = pS[iDn];
+            const prevN = pN[i];
+
+            npE[i] = prevE; nfE[i] = fE[iRt];
+            npW[iRt] = prevW; nfW[iRt] = fW[i];
+            npS[i] = prevS; nfS[i] = fS[iDn];
+            npN[iDn] = prevN; nfN[iDn] = fN[i];
+
+            // Restore gauge links exactly
+            if (state.mode === 'ustar') {
+              const dqX = prevE - prevW;
+              if (dqX !== 0) Ex[i] = wrap3(Ex[i] + dqX);
+              const dqY = prevS - prevN;
+              if (dqY !== 0) Ey[i] = wrap3(Ey[i] + dqY);
+            }
+          }
+        }
+        pE.set(npE); fE.set(nfE);
+        pW.set(npW); fW.set(nfW);
+        pS.set(npS); fS.set(nfS);
+        pN.set(npN); fN.set(nfN);
+      }
+
+      function stepForward() {
+        applyScatter();
+        applyFluxTension();
+        applyCyclotomicPhase(1);
+        applyShiftForward();
+        state.tick += 1;
+        if (state.tick > state.peakTick) state.peakTick = state.tick;
+      }
+
+      function stepBackward() {
+        applyShiftBackward();
+        applyCyclotomicPhase(-1);
+        applyFluxTension();
+        applyScatter();
+        state.tick -= 1;
+      }
+
+      // Diagnostics: exact Gauss residual, total Q, flux count, cyclotomic sum mod Phi_9, mean dipole spread
+      function computeDiagnostics() {
+        let totalQ = 0;
+        let activePorts = 0;
+        let fluxLinks = 0;
+        let gaussBad = 0;
+        const cyclo = [0, 0, 0, 0, 0, 0];
+        const plusPts = [];
+        const minusPts = [];
+
+        function addCyclo(q, phi) {
+          // Phi_9(x) = x^6 + x^3 + 1 => x^6 = -1 - x^3, x^7 = -x - x^4, x^8 = -x^2 - x^5
+          if (phi < 6) {
+            cyclo[phi] += q;
+          } else {
+            const k = phi - 6;
+            cyclo[k] -= q;
+            cyclo[k + 3] -= q;
+          }
+        }
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const i = y * N + x;
+            const qSite = pE[i] + pW[i] + pS[i] + pN[i];
+            totalQ += qSite;
+
+            if (pE[i] !== 0) { activePorts++; addCyclo(pE[i], fE[i]); }
+            if (pW[i] !== 0) { activePorts++; addCyclo(pW[i], fW[i]); }
+            if (pS[i] !== 0) { activePorts++; addCyclo(pS[i], fS[i]); }
+            if (pN[i] !== 0) { activePorts++; addCyclo(pN[i], fN[i]); }
+
+            if (qSite > 0) plusPts.push([x, y]);
+            else if (qSite < 0) minusPts.push([x, y]);
+
+            if (Ex[i] !== 0) fluxLinks++;
+            if (Ey[i] !== 0) fluxLinks++;
+
+            if (state.mode === 'ustar') {
+              const divE = wrap3(Ex[i] - Ex[idxOf(x - 1, y)] + Ey[i] - Ey[idxOf(x, y - 1)]);
+              const rho = wrap3(qSite);
+              if (divE !== rho) gaussBad++;
+            }
+          }
+        }
+
+        // Mean nearest opposite-tone periodic distance (measures confinement vs free dispersion!)
+        let meanSep = 0;
+        if (plusPts.length > 0 && minusPts.length > 0) {
+          let sumD = 0;
+          for (let a = 0; a < plusPts.length; a++) {
+            let best = 1e9;
+            for (let b = 0; b < minusPts.length; b++) {
+              let dx = Math.abs(plusPts[a][0] - minusPts[b][0]);
+              let dy = Math.abs(plusPts[a][1] - minusPts[b][1]);
+              if (dx > N * 0.5) dx = N - dx;
+              if (dy > N * 0.5) dy = N - dy;
+              const d = Math.hypot(dx, dy);
+              if (d < best) best = d;
+            }
+            sumD += best;
+          }
+          meanSep = sumD / plusPts.length;
+        }
+
+        return {
+          totalQ: totalQ,
+          activePorts: activePorts,
+          fluxLinks: state.mode === 'ustar' ? fluxLinks : 0,
+          gaussBad: gaussBad,
+          cyclo: cyclo,
+          meanSep: meanSep
+        };
+      }
+
+      // Canvas rendering
+      const cv = document.getElementById('cv-grid');
+      const ctx = cv.getContext('2d');
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = cv.getBoundingClientRect();
+        const w = Math.max(280, Math.round(rect.width * dpr));
+        const h = Math.max(280, Math.round(rect.height * dpr));
+        if (cv.width !== w || cv.height !== h) {
+          cv.width = w;
+          cv.height = h;
+        }
+        return { w: w, h: h, dpr: dpr };
+      }
+
+      function renderGrid() {
+        const dim = resizeCanvas();
+        const w = dim.w;
+        const h = dim.h;
+        const dpr = dim.dpr;
+
+        ctx.fillStyle = '#111114';
+        ctx.fillRect(0, 0, w, h);
+
+        const pad = Math.round(20 * dpr);
+        const boardSize = Math.min(w - pad * 2, h - pad * 2);
+        const cell = boardSize / N;
+        const ox = Math.round((w - boardSize) * 0.5);
+        const oy = Math.round((h - boardSize) * 0.5);
+
+        // Background lattice lines
+        ctx.strokeStyle = '#1f1f26';
+        ctx.lineWidth = Math.max(1, 0.8 * dpr);
+        for (let k = 0; k < N; k++) {
+          const px = ox + (k + 0.5) * cell;
+          const py = oy + (k + 0.5) * cell;
+          ctx.beginPath();
+          ctx.moveTo(px, oy + 0.5 * cell);
+          ctx.lineTo(px, oy + (N - 0.5) * cell);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(ox + 0.5 * cell, py);
+          ctx.lineTo(ox + (N - 0.5) * cell, py);
+          ctx.stroke();
+        }
+
+        // Draw GF(3) electric flux tubes in U* mode (including periodic boundary wrap stubs)
+        function drawFluxSeg(x1, y1, x2, y2, val) {
+          const col = val > 0 ? '#8b5cf6' : '#3b82f6';
+          ctx.strokeStyle = val > 0 ? 'rgba(139, 92, 246, 0.35)' : 'rgba(59, 130, 246, 0.35)';
+          ctx.lineWidth = 7.5 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.6 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        if (state.mode === 'ustar') {
+          for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+              const i = y * N + x;
+              const cx = ox + (x + 0.5) * cell;
+              const cy = oy + (y + 0.5) * cell;
+
+              if (Ex[i] !== 0) {
+                if (x + 1 < N) {
+                  drawFluxSeg(cx, cy, ox + (x + 1.5) * cell, cy, Ex[i]);
+                } else {
+                  drawFluxSeg(cx, cy, ox + boardSize, cy, Ex[i]);
+                  drawFluxSeg(ox, cy, ox + 0.5 * cell, cy, Ex[i]);
+                }
+              }
+
+              if (Ey[i] !== 0) {
+                if (y + 1 < N) {
+                  drawFluxSeg(cx, cy, cx, oy + (y + 1.5) * cell, Ey[i]);
+                } else {
+                  drawFluxSeg(cx, cy, cx, oy + boardSize, Ey[i]);
+                  drawFluxSeg(cx, oy, cx, oy + 0.5 * cell, Ey[i]);
+                }
+              }
+            }
+          }
+        }
+
+        // Draw matter tones (+1 emerald, -1 rose) and directional momentum arrows
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const i = y * N + x;
+            const e = pE[i], wv = pW[i], s = pS[i], n = pN[i];
+            if (e === 0 && wv === 0 && s === 0 && n === 0) continue;
+
+            const cx = ox + (x + 0.5) * cell;
+            const cy = oy + (y + 0.5) * cell;
+            const qNet = e + wv + s + n;
+            const rNode = Math.max(4.5 * dpr, cell * 0.34);
+
+            // Outer glow
+            ctx.beginPath();
+            ctx.arc(cx, cy, rNode * 1.45, 0, Math.PI * 2);
+            if (qNet > 0) ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+            else if (qNet < 0) ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+            else ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+            ctx.fill();
+
+            // Core tone disc
+            ctx.beginPath();
+            ctx.arc(cx, cy, rNode, 0, Math.PI * 2);
+            if (qNet > 0) ctx.fillStyle = '#10b981';
+            else if (qNet < 0) ctx.fillStyle = '#f43f5e';
+            else ctx.fillStyle = '#c4b5fd';
+            ctx.fill();
+
+            // Subtle direction tick showing port velocity
+            ctx.strokeStyle = '#f4f4f5';
+            ctx.lineWidth = 1.5 * dpr;
+            const len = rNode * 1.25;
+            if (e !== 0) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + len, cy); ctx.stroke(); }
+            if (wv !== 0) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - len, cy); ctx.stroke(); }
+            if (s !== 0) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + len); ctx.stroke(); }
+            if (n !== 0) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - len); ctx.stroke(); }
+          }
+        }
+
+        // Frame border
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = Math.max(1, dpr);
+        ctx.strokeRect(ox, oy, boardSize, boardSize);
+      }
+
+      // UI wiring
+      const btnU0 = document.getElementById('btn-u0');
+      const btnUStar = document.getElementById('btn-ustar');
+      const btnPlay = document.getElementById('btn-play');
+      const btnReverse = document.getElementById('btn-reverse');
+      const btnFwd100 = document.getElementById('btn-fwd100');
+      const btnRoundtrip = document.getElementById('btn-roundtrip');
+      const btnReset = document.getElementById('btn-reset');
+      const scMesons = document.getElementById('sc-mesons');
+      const scCollider = document.getElementById('sc-collider');
+      const scDipole = document.getElementById('sc-dipole');
+      const slSpeed = document.getElementById('sl-speed');
+      const valSpeed = document.getElementById('val-speed');
+      const hudBanner = document.getElementById('hud-banner');
+
+      function updateUI() {
+        const diag = computeDiagnostics();
+        const curHash = computeStateHash();
+
+        document.getElementById('st-tick').textContent = String(state.tick);
+        document.getElementById('st-peak').textContent = String(state.peakTick);
+        document.getElementById('hash-init').textContent = state.initHash;
+        document.getElementById('hash-now').textContent = curHash;
+
+        const dirEl = document.getElementById('st-dir');
+        dirEl.textContent = state.direction > 0 ? 'FORWARD T' : 'REVERSE T⁻¹';
+        dirEl.className = state.direction > 0 ? 'val-emerald' : 'val-violet';
+
+        const verifyEl = document.getElementById('st-verify');
+        if (state.tick === 0 && state.peakTick > 0) {
+          const ok = curHash === state.initHash;
+          verifyEl.textContent = ok ? ('MATCH (+' + state.peakTick + ' → 0)') : 'MISMATCH';
+          verifyEl.className = ok ? 'kv-v val-emerald' : 'kv-v val-rose';
+          hudBanner.textContent = ok
+            ? ('BIT-EXACT REWIND MATCH: 0 → +' + state.peakTick + ' → 0')
+            : 'HASH MISMATCH';
+          hudBanner.className = 'hud-banner show match';
+        } else if (state.direction < 0) {
+          verifyEl.textContent = 'UNWINDING TO t = 0';
+          verifyEl.className = 'kv-v val-violet';
+          hudBanner.textContent = 'REVERSING TIME (ZERO HISTORY) · t = ' + state.tick;
+          hudBanner.className = 'hud-banner show reverse';
+        } else {
+          verifyEl.textContent = state.lastRoundTripMsg;
+          verifyEl.className = 'kv-v val-emerald';
+          hudBanner.className = 'hud-banner';
+        }
+
+        document.getElementById('st-mode-tag').textContent = state.mode === 'ustar' ? 'U* CONFINED' : 'U₀ FREE SCATTER';
+        document.getElementById('st-mode-tag').className = state.mode === 'ustar' ? 'val-violet' : 'val-blue';
+        document.getElementById('st-charge').textContent = diag.totalQ + ' (exact)';
+        document.getElementById('st-ports').textContent = String(diag.activePorts);
+        document.getElementById('st-flux-links').textContent = String(diag.fluxLinks);
+        document.getElementById('st-gauss').textContent =
+          state.mode === 'ustar' ? (diag.gaussBad + ' / ' + CELLS + ' sites') : '0-link mode (off)';
+        document.getElementById('st-gauss').className = diag.gaussBad === 0 ? 'kv-v val-emerald' : 'kv-v val-rose';
+        document.getElementById('st-sep').textContent = diag.meanSep.toFixed(2) + ' cells';
+
+        document.getElementById('st-cyclo').textContent =
+          '[' + diag.cyclo.join(', ') + '] · ζ₉⁰..ζ₉⁵';
+
+        btnU0.className = state.mode === 'u0' ? 'active-blue' : '';
+        btnUStar.className = state.mode === 'ustar' ? 'active-violet' : '';
+        btnPlay.textContent = state.running ? 'Pause' : 'Play';
+        btnPlay.className = state.running ? 'active-blue' : '';
+        btnReverse.className = state.direction < 0 ? 'active-violet' : 'active-emerald';
+        btnReverse.textContent = state.direction < 0 ? 'Forward Time' : 'Reverse Time';
+
+        scMesons.className = state.scenario === 'mesons' ? 'active-violet' : '';
+        scCollider.className = state.scenario === 'collider' ? 'active-violet' : '';
+        scDipole.className = state.scenario === 'dipole' ? 'active-violet' : '';
+        valSpeed.textContent = state.tps + ' tps';
+      }
+
+      btnU0.addEventListener('click', function () {
+        state.mode = 'u0';
+        seedScenario(state.scenario);
+        updateUI();
+      });
+      btnUStar.addEventListener('click', function () {
+        state.mode = 'ustar';
+        seedScenario(state.scenario);
+        updateUI();
+      });
+      btnPlay.addEventListener('click', function () {
+        state.running = !state.running;
+        updateUI();
+      });
+      btnReverse.addEventListener('click', function () {
+        if (state.direction > 0) {
+          if (state.tick === 0) {
+            for (let k = 0; k < 40; k++) stepForward();
+          }
+          state.direction = -1;
+          state.running = true;
+        } else {
+          state.direction = 1;
+        }
+        updateUI();
+      });
+      btnFwd100.addEventListener('click', function () {
+        state.direction = 1;
+        for (let k = 0; k < 100; k++) stepForward();
+        updateUI();
+      });
+      btnRoundtrip.addEventListener('click', function () {
+        seedScenario(state.scenario);
+        const h0 = computeStateHash();
+        for (let k = 0; k < 500; k++) stepForward();
+        for (let k = 0; k < 500; k++) stepBackward();
+        const hEnd = computeStateHash();
+        state.running = false;
+        state.direction = 1;
+        state.roundTripVerified = (h0 === hEnd);
+        state.lastRoundTripMsg = (h0 === hEnd) ? 'VERIFIED +500 / −500' : 'MISMATCH';
+        updateUI();
+      });
+      btnReset.addEventListener('click', function () {
+        state.running = true;
+        seedScenario(state.scenario);
+        updateUI();
+      });
+
+      scMesons.addEventListener('click', function () {
+        state.running = true;
+        seedScenario('mesons');
+        updateUI();
+      });
+      scCollider.addEventListener('click', function () {
+        state.running = true;
+        seedScenario('collider');
+        updateUI();
+      });
+      scDipole.addEventListener('click', function () {
+        state.running = true;
+        seedScenario('dipole');
+        updateUI();
+      });
+
+      slSpeed.addEventListener('input', function () {
+        state.tps = parseInt(slSpeed.value, 10);
+        updateUI();
+      });
+
+      // Click grid to spawn an additional neutral dipole at t=0 baseline (resets baseline hash cleanly)
+      cv.addEventListener('click', function (e) {
+        const rect = cv.getBoundingClientRect();
+        const dpr = cv.width / Math.max(1, rect.width);
+        const mx = (e.clientX - rect.left) * dpr;
+        const my = (e.clientY - rect.top) * dpr;
+        const pad = Math.round(20 * dpr);
+        const boardSize = Math.min(cv.width - pad * 2, cv.height - pad * 2);
+        const cell = boardSize / N;
+        const ox = Math.round((cv.width - boardSize) * 0.5);
+        const oy = Math.round((cv.height - boardSize) * 0.5);
+        const gx = Math.floor((mx - ox) / cell);
+        const gy = Math.floor((my - oy) / cell);
+        if (gx >= 0 && gx < N - 1 && gy >= 0 && gy < N - 1) {
+          spawnDipole(gx, gy, ((gx + gy) % 2 === 0) ? 'h' : 'v');
+          // Reset rewind reference to current state so future forward+reverse matches bit-for-bit
+          state.tick = 0;
+          state.peakTick = 0;
+          state.initHash = computeStateHash();
+          state.lastRoundTripMsg = 'NEW BASELINE HASH';
+          updateUI();
+        }
+      });
+
+      // Deterministic startup
+      seedScenario('mesons');
+      updateUI();
+
+      let lastTs = 0;
+      let accum = 0;
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (state.running) {
+          accum += dt;
+          const stepDt = 1 / Math.max(1, state.tps);
+          while (accum >= stepDt) {
+            if (state.direction > 0) {
+              stepForward();
+            } else {
+              if (state.tick > 0) {
+                stepBackward();
+                if (state.tick === 0) {
+                  state.running = false;
+                  state.direction = 1;
+                  break;
+                }
+              } else {
+                state.running = false;
+                state.direction = 1;
+                break;
+              }
+            }
+            accum -= stepDt;
+          }
+          updateUI();
+        }
+
+        renderGrid();
+        window.requestAnimationFrame(loop);
+      }
+
+      window.requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

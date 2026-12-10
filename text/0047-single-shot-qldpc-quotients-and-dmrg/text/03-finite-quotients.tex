@@ -1,0 +1,79 @@
+\section{Finite Quotients}
+\label{sec:quotients}
+
+Simulating spin models or local dynamics on an infinite hyperbolic honeycomb requires finite quotients whose balls match the universal cover $\{3,4,3,4\}$ up to a controlled radius $R$. Small abelian or metabelian quotients introduce spurious $4$-, $6$-, or $8$-cycles that corrupt high-temperature expansions and non-amenable boundary effects. Building an exact radius-four quotient requires two steps: deriving the spherical shell sizes via Steinberg's formula~\cite{steinberg1968endomorphisms,davis2008coxeter}, and embedding $W(\{3,4,3,4\})$ into $O^+(5, \mathbb{F}_p)$ for a congruence prime $p$ delaying non-trivial relations beyond length eight.
+
+\subsection{Growth Series}
+
+In the right-angled Coxeter group $W(\{3,4,3,4\})$, the $24$ generating reflections correspond to the $24$ roots $r_a \in D_4$ of squared Euclidean norm $\|r_a\|^2 = 2$ (which yield unit spacelike Lorentzian normals $n_a = (r_a, 1)$ under the $(+,+,+,+,-)$ inner product), and two distinct generators $s_a, s_b$ commute if and only if their facets meet along a right-angled ridge ($r_a \cdot r_b = 1$). Every spherical shell cardinality $S_n = |\{w \in W : \ell(w) = n\}|$ is completely determined by the clique polynomial of this $24$-vertex ridge graph $\Gamma_{24}$.
+
+\begin{theorem}[Steinberg growth series]
+\label{thm:steinberg}
+The $24$-vertex ridge graph $\Gamma_{24}$ of $\{3,4,3,4\}$ has exact clique vector $(f_0, f_1, f_2, f_3, f_4) = (1, 24, 96, 96, 0)$, with zero $4$-cliques, $8$ commuting ridge neighbors per root, and $180$ non-commuting pairs. Its Steinberg growth series is the exact rational function
+\begin{equation}
+  W(t) = \sum_{n=0}^{\infty} S_n t^n = \frac{(1 + t)^3}{(1+t)^3 - 24t(1+t)^2 + 96t^2(1+t) - 96t^3} = \frac{(1 + t)^3}{1 - 21t + 51t^2 - 23t^3}.
+\end{equation}
+For $n \ge 4$, the shell sizes satisfy $S_n = 21 S_{n-1} - 51 S_{n-2} + 23 S_{n-3}$, yielding $S_0 = 1$, $S_1 = 24$, $S_2 = 456$, $S_3 = 8{,}376$, $S_4 = 153{,}192$, and $S_5 = 2{,}800{,}344$, with $|B_3| = 8{,}857$ and $|B_4| = 162{,}049$. The dominant volume growth root $\lambda_{\mathrm{vol}}$ of $x^3 - 21x^2 + 51x - 23 = 0$ satisfies $18.278 < \lambda_{\mathrm{vol}} < 18.279$.
+\end{theorem}
+
+\begin{proof}
+Direct enumeration of the $24$ $D_4$ roots establishes $96$ edges, $96$ triangles, and zero $4$-cliques in $\Gamma_{24}$ (certified in Lean's kernel via 24-bit adjacency masks). Substituting the clique polynomial into Steinberg's formula $1/W(t) = \sum_{k=0}^3 (-1)^k f_k (t/(1+t))^k$ yields the rational series, whose denominator gives the third-order recurrence and whose cubic sign change between $18.278$ and $18.279$ brackets $\lambda_{\mathrm{vol}}$.
+\end{proof}
+
+The absence of $4$-cliques reflects the geometry of an ideal $24$-cell: at most three facets meet pairwise orthogonally around a corner, corresponding to $96$ commuting triples through a vertex ($12$ unrooted $3$-cubes per site) and $96$ four-cycles through a vertex ($24$ unrooted squares per site). Because $|B_4| = 162{,}049$ is exact, a homomorphism $\varphi : W(\{3,4,3,4\}) \to H$ preserves the full universal-cover ball through radius $R$ if and only if $|\varphi(B_R)| = |B_R|$, ruling out every spurious cycle of length at most $2R$.
+
+\subsection{Lorentzian Homomorphisms}
+
+In Minkowski space $\mathbb{R}^{4,1}$ equipped with $\eta = \mathrm{diag}(1, 1, 1, 1, -1)$, each of the $24$ facets has unit spacelike normal $n_a = (r_a, 1)$ satisfying $n_a^T \eta n_a = \|r_a\|^2 - 1 = 1$. The Lorentzian reflection across facet $a$ is an integer matrix,
+\begin{equation}
+  R_a = I_5 - 2\,n_a n_a^T \eta \in O^+(5, \mathbb{Z}),
+\end{equation}
+so reducing entries modulo any odd prime $p$ yields a group homomorphism $\varphi_p : W(\{3,4,3,4\}) \to O^+(5, \mathbb{F}_p)$. Two algebraic invariants govern ball collapse. First, Sylvester's determinant identity gives $\det(R_a) = 1 - 2 n_a^T \eta n_a = -1 \pmod p$, forcing $\det(\varphi_p(w)) = (-1)^{\ell(w)}$ and eliminating all odd cycles of any length for $p \ge 3$. Second, opposite facets ($r_a \cdot r_b = -2$) obey $n_a^T \eta n_b = -3$, so $R_a R_b$ acts as the identity on a three-dimensional subspace and as a hyperbolic boost of $2$-plane trace $4(-3)^2 - 2 = 34$ on $\mathrm{span}(n_a, n_b)$, giving five-dimensional trace $37 \equiv 34 + 3 \pmod p$.
+
+\begin{theorem}[Lorentzian congruence quotients]
+\label{thm:lorentz-hom}
+For $p \in \{7, 11, 23\}$, all $24$ matrices $R_a \in O^+(5, \mathbb{F}_p)$ are pairwise distinct orthogonal involutions satisfying $R_a^T \eta R_a = \eta$, $R_a^2 = I_5$, $\det(R_a) = -1 \pmod p$, and $R_a R_b = R_b R_a$ if and only if $a = b$ or $r_a \cdot r_b = 1$, and every odd-length word satisfies $\varphi_p(w) \ne I_5$. Moreover, certified inside Lean's pure kernel:
+\begin{enumerate}
+\item Over $\mathbb{F}_7$ ($3^2 = 2 \pmod 7$), every opposite pair satisfies $\Tr(R_a R_{-a}) = 2 \pmod 7$ ($2$-plane trace $-1 \equiv 34 \pmod 7$), forcing $(R_a R_{-a})^3 = I_5$.
+\item Over $\mathbb{F}_{11}$, $(R_a R_{-a})^3 \ne I_5$, and all $8{,}857$ canonical shortlex normal forms of $B_3(\{3,4,3,4\})$ map to pairwise distinct matrices in $O^+(5, \mathbb{F}_{11})$, certifying zero spurious cycles of length at most $6$.
+\item Over $\mathbb{F}_{23}$, every opposite pair satisfies $\Tr(R_a R_{-a}) = 14 \pmod{23}$ ($2$-plane trace $11 \equiv 34 \pmod{23}$) and exact order $11$. The canonical length-$4$ words $u = [1, 0, 7, 0]$ and $v = [3, 12, 3, 1]$ collide in $O^+(5, \mathbb{F}_{11})$ ($\varphi_{11}(u) = \varphi_{11}(v)$) while remaining distinct in $O^+(5, \mathbb{F}_{23})$ ($\varphi_{23}(u) \ne \varphi_{23}(v)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Orthogonality, involution, commutation, and opposite-pair orders over $\mathbb{F}_7, \mathbb{F}_{11}, \mathbb{F}_{23}$ follow by finite verification over $24 \times 24$ root pairs, and $\det(R_a) = -1$ follows from Sylvester's identity $\det(I + AB) = \det(I + BA)$. For (2), each reflection acts on four basis columns of $\mathbb{F}_{11}^5$, packing every image into a unique natural-number key inserted into a certified binary search tree across all $8{,}857$ shortlex words of $B_3$. For (3), direct matrix multiplication verifies $\varphi_{11}(u) = \varphi_{11}(v)$ and $\varphi_{23}(u) \ne \varphi_{23}(v)$.
+\end{proof}
+
+From $B_3$-injectivity and the $96$ commuting triples, the exact $6$-cycle count through the origin decomposes as $2{,}304 = 672 + 1{,}344 + 288$, whereas the cubic relation $(R_a R_{-a})^3 = I_5$ over $\mathbb{F}_7$ produces $300$ collisions inside $B_3$ in finite-graph enumeration (Table~\ref{tab:congruence-ladder}).
+
+\subsection{Congruence Ladder}
+
+Passing from $p = 11$ to $p = 23$ eliminates all $2{,}400$ radius-four collisions while keeping every matrix operation inside exact $5 \times 5$ modular arithmetic. Whenever a homomorphism $\varphi : G \to H$ is injective on $B_4(G)$ and every element of length at most $8$ splits as $g = u v^{-1}$ with $\ell(u), \ell(v) \le 4$, $\varphi(g) \ne 1$ holds for every nontrivial $g$ of length at most $8$.
+
+\begin{table}[tb]
+\centering
+\caption{Lorentzian congruence prime ladder $O^+(5, \mathbb{F}_p)$ through radius $4$ ($|B_3| = 8{,}857$, $|B_4| = 162{,}049$) and finite non-abelian $B_2$-exact Cayley quotients~\cite{pollard2026repo}.}
+\label{tab:congruence-ladder}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.9pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Quotient & Opp.\ ord. & $\Tr_{2\mathrm{D}} \bmod p$ & $|B_3|$ Image & $B_3$ Coll. & $|B_4|$ Image & $B_4$ Coll. & Exact $R$ & First Witness $(u, v)$ \\
+\midrule
+$O^+(5, \mathbb{F}_7)$ & $3$ & $6$ & $8{,}557$ & $300$ & $143{,}725$ & $18{,}324$ & $2$ & $([1,2,1],\,[2,1,2])$ \\
+$O^+(5, \mathbb{F}_{11})$ & $6$ & $1$ & $8{,}857$ & $0$ & $159{,}649$ & $2{,}400$ & $3$ & $([1,0,7,0],\,[3,12,3,1])$ \\
+$O^+(5, \mathbb{F}_{13})$ & $7$ & $8$ & $8{,}857$ & $0$ & $160{,}705$ & $1{,}344$ & $3$ & $([2,4,7,1],\,[1,7,4,2])$ \\
+$O^+(5, \mathbb{F}_{17})$ & $4$ & $0$ & $8{,}857$ & $0$ & $161{,}653$ & $396$ & $3$ & $([2,1,2,1],\,[1,2,1,2])$ \\
+$O^+(5, \mathbb{F}_{19})$ & $10$ & $15$ & $8{,}857$ & $0$ & $161{,}665$ & $384$ & $3$ & $([14,13,6,1],\,[13,6,1,2])$ \\
+$O^+(5, \mathbb{F}_{23})$ & $11$ & $11$ & $8{,}857$ & $0$ & $162{,}049$ & $0$ & $4$ & none ($\le 8$-cycle free) \\
+\midrule
+$G_{16384}$ (Cayley) & -- & diam.\ $6$ & $4{,}762$ & $4{,}095$ & -- & -- & $2$ & $[G,G]=16$, $B_2=481$ \\
+$G_{65536}$ (Cayley) & -- & diam.\ $7$ & $6{,}242$ & $2{,}615$ & -- & -- & $2$ & $[G,G]=64$, $B_2=481$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:congruence-ladder} traces the full congruence ladder across $p \in \{7, 11, 13, 17, 19, 23\}$ alongside the finite metabelian Cayley quotients $G_{16384}$ and $G_{65536}$ (verified in Rust and TypeScript). At $p = 3$ (not shown), the commuting-pair count breaks ($108$ vs.\ $96$), and at $p = 5$ opposite pairs have order $3$, producing $791$ collisions in $B_3$. Every prime $p \in \{11, 13, 17, 19\}$ achieves exact $B_3$ injectivity while developing length-$4$ collisions that drop monotonically to $384$. At $p = 23$, exhaustive enumeration certifies all $162{,}049$ vertices of $B_4$ pairwise distinct with zero edges inside $S_4$ (confirming bipartiteness) and zero spurious cycles of length at most $8$.
+
+Independent walk auditing on $B_4(O^+(5, \mathbb{F}_{23}))$ extracts the exact simple-cycle census of $\{3,4,3,4\}$ through length $12$: through a fixed origin there are $96$ four-, $2{,}304$ six-, $72{,}576$ eight-, $2{,}637{,}600$ ten-, and $104{,}216{,}736$ twelve-cycles (yielding $24$, $384$, $9{,}072$, $263{,}760$, and $8{,}684{,}728$ unrooted cycles per site). By contrast, $G_{16384}$ and $G_{65536}$ preserve $B_2$ ($481$ sites) while collapsing at radius $3$. Monte Carlo Ising sweeps on $G_{16384}$ and $G_{65536}$ show Binder crossings near $\beta \approx 0.0435$, while free-versus-wired sweeps on $B_3(O^+(5, \mathbb{F}_{11}))$ separate central magnetization ($0.604$ at $\beta = 0.0435$, $0.929$ at $\beta = 0.110$). These exact $B_4$ balls supply the loop embeddings for order-twelve thermodynamics.

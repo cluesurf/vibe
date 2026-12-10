@@ -1,0 +1,28 @@
+\section{Introduction}
+\label{sec:intro}
+
+Discrete models of four-dimensional gravity and chiral matter encounter three obstacles that usually get treated in separate literatures, even though any realistic continuum limit must clear all three together. First, Lorentzian spin-foam amplitudes over $\mathrm{SL}(2,\mathbb{C})$ suffer from severe sign oscillations and non-compact boost integrals, while multi-simplex triangulations with closed interior faces face the flatness obstruction of Hellmann, Kami\'nski, and Perini~\cite{hellmann2013,perini2012}. Second, numerical evolutions of gravitating fields on finite grids normally terminate at artificial timelike walls whose back-reflections contaminate asymptotic waveforms unless future null infinity $\scri$ is compactified onto the computational boundary~\cite{zenginoglu2008,ansorg2016}. Third, coupling lattice fermions to curved four-dimensional metrics while preserving exact chirality and non-Abelian gauge anomaly cancellation requires a non-conformal vierbein overlap operator alongside a controlled understanding of both L\"uscher Berry curvature~\cite{luscher1999,luscher2000} and symmetric mass generation~\cite{wang2022smg}.
+
+Working across simplicial spin foams, compactified hyperboloidal slices, the four-dimensional root lattice $D_4$ (the checkerboard sublattice of $\mathbb{Z}^4$ with $24$ nearest neighbors and exact fourth-order rotational isotropy~\cite{celmaster1982,conway1999splag}), and four-dimensional hypercubic lattices connects these three questions directly. Hyperboloidal radiation transport benefits from the fourth-order isotropic stencils of $D_4$, curved overlap fermions inherit its $24$-neighbor spherical $5$-design structure without breaking Ginsparg--Wilson chirality, and Lorentzian spin-foam amplitudes test whether discrete simplicial quantum geometry reproduces Regge dynamics without freezing curvature to zero.
+
+\begin{table}[tb]
+\centering
+\caption{Summary of the three domains, primary mathematical objects, formal theorems, and numerical regimes studied in this work.}
+\label{tab:overview}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Domain & Primary Object & Formal Guarantees & Numerical Regime \\
+\midrule
+Spin foams (Section~\ref{sec:spinfoams}) & $\mathrm{SL}(2,\mathbb{C})^4$ EPRL vertex, $\Delta_3$ three-simplex bubble & Group closure, $\lambda^{-12}$ thimble scaling, $\Delta_3$ Schl\"afli and flatness monotonicity & Live $24$D holomorphic QMC, live boosters, $(\gamma, \lambda, \delta_f)$ scan, $\gamma=0$ control \\
+\addlinespace[3pt]
+Null infinity (Section~\ref{sec:scri}) & Compactified $\scri$ Bondi--Sachs EKG, Schwarzschild RW & Characteristic outflow, Bianchi identity, discrete SBP energy dissipation, Richardson order & Nonlinear strong-field backreaction ($2m/r \approx 0.21$), blind $2$-mode QNM fit \\
+\addlinespace[3pt]
+Curved overlap (Section~\ref{sec:overlap}) & Unimodular $D_4$ overlap, SM16 L\"uscher torus, $4$D hypercubic SMG & $\mathrm{Spin}(4)$ unitarity, exact GW chirality, Cramer $(c_R,c_W)$, SM16 anomalies, Kramers $\det \ge 0$ & $L=4$ $D_4$ heat kernel, $6$-irrep Chern tori, $V \in \{16,32,64,128\}$ unquenched HMC \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We pair two complementary standards of evidence throughout this paper~\cite{pollard2026repo}. Every exact algebraic identity, differential-calculus law, discrete summation-by-parts energy balance, anomaly cancellation polynomial, and finite-cutoff independence bound is formally proved in Lean~4 without axioms or unproven steps. Every multi-dimensional integral, nonlinear partial differential equation evolution, heat-kernel trace, topological holonomy, and unquenched hybrid Monte Carlo trajectory is evaluated by standalone deterministic Rust solvers with zero pseudorandomness in the spin-foam, hyperboloidal, overlap, and L\"uscher sectors, and explicit fixed-seed momentum refreshment in the four-dimensional HMC scaling tower.
+
+No finite-cutoff calculation resolves infinite-triangulation continuum quantum gravity or infinite-volume continuum non-Abelian chiral gauge measure existence. Rather than blurring finite-scale evidence into continuum claims, Section~\ref{sec:open} proves constructive countermodel independence theorems showing explicitly why finite-scale agreement leaves continuum ultraviolet completion open, and collects the exact physical and mathematical gaps that remain. Table~\ref{tab:overview} maps the symbols, theorems, and numerical regimes across Sections~\ref{sec:spinfoams}--\ref{sec:overlap}.
