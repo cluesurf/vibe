@@ -1,0 +1,84 @@
+\section{Open Problems}
+\label{sec:open}
+
+Comparing Sections~\ref{sec:ghost}--\ref{sec:strong} with the $\mathbb{Z}^4$ continuum existence proof~\cite{ymgroup2026,douglas2026shepherding} sharpens the boundary of four-dimensional Yang--Mills theory: ultraviolet existence decouples from $(\beta_c, \bar{\beta})$ at weak unit scale $\bar{\beta}$, whereas the mass gap $\Delta > 0$ and infinite-volume uniqueness do not.
+
+\subsection{Gapless Countermodels}
+\label{subsec:countermodels}
+
+The low-energy bounds of the $\mathbb{Z}^4$ existence proof ($\mu(0 < E \le u) \le M u^2$, Euclidean decay $O(s^{-2})$) and trace anomaly~\eqref{eq:intro-trace-anomaly} do not force a mass gap or a unique infinite-volume phase, as two constructive countermodels show. Take the gapless spectral density $\rho(E) = E e^{-E}$ on $(0, \infty)$:
+\begin{equation}
+\label{eq:gapless-model}
+\mu(u) \;=\; \int_0^u E e^{-E}\, dE \;=\; 1 - (1 + u) e^{-u},
+\qquad
+G(s) \;=\; \int_0^\infty e^{-s E}\, E e^{-E}\, dE \;=\; \frac{1}{(s + 1)^2},
+\end{equation}
+and consider two infrared-shifted pure-phase profiles sharing the identical ultraviolet trace-anomaly coefficient $L = 3 d_{\mathfrak{g}} / \pi^4$:
+\begin{equation}
+\label{eq:phase-model}
+G_j(r) \;=\; \frac{L}{r^8 \log^2(1/r)} + c_j \qquad (c_1 = 1,\; c_2 = 2).
+\end{equation}
+
+\begin{table}[tb]
+\centering
+\caption{Quantitative witnesses for the constructive gapless countermodel~\eqref{eq:gapless-model} ($C = 1$), satisfying $\mu(\Delta) \le \Delta^2$ and $G(s) < 1/s^2$ while violating every exponential decay rate $e^{-\Delta s}$~\cite{pollard2026repo}.}
+\label{tab:countermodel}
+\scriptsize
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Candidate $\Delta$ & $\mu(\Delta)$ & $\mu(\Delta) / \Delta^2$ & Witness $s$ & $G(s) = (s+1)^{-2}$ & $e^{-\Delta s}$ \\
+\midrule
+$0.01$ & $4.97 \times 10^{-5}$ & $0.497$ & $2{,}000$ & $2.50 \times 10^{-7}$ & $2.06 \times 10^{-8}$ \\
+$0.05$ & $1.21 \times 10^{-3}$ & $0.484$ & $400$ & $6.22 \times 10^{-6}$ & $2.06 \times 10^{-8}$ \\
+$0.10$ & $4.68 \times 10^{-3}$ & $0.468$ & $200$ & $2.48 \times 10^{-5}$ & $2.06 \times 10^{-8}$ \\
+$0.50$ & $9.02 \times 10^{-2}$ & $0.361$ & $40$ & $5.95 \times 10^{-4}$ & $2.06 \times 10^{-8}$ \\
+$1.00$ & $2.64 \times 10^{-1}$ & $0.264$ & $20$ & $2.27 \times 10^{-3}$ & $2.06 \times 10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Logical Independence of the Mass Gap and Phase Uniqueness]
+\label{thm:countermodels}
+For the functions~\eqref{eq:gapless-model} and~\eqref{eq:phase-model} and any open window $\beta_c < \bar{\beta}$:
+\begin{enumerate}
+\item (\emph{Gapless obstruction}) For every $u > 0$, $0 < \mu(u) \le u^2$, and for every $s > 0$, $0 < G(s) < 1/s^2$. Yet for every candidate mass gap $\Delta > 0$ and every prefactor $C > 0$, there exists $s > 0$ such that
+\begin{equation}
+\label{eq:gapless-violation}
+C\, e^{-\Delta s} \;<\; G(s).
+\end{equation}
+\item (\emph{Phase-nonuniqueness obstruction}) For every $L > 0$, the two profiles differ at $r = 1/2$ ($G_1(1/2) \ne G_2(1/2)$), while both pure phases and their convex mixture $\frac{1}{2}(G_1 + G_2)$ satisfy the identical short-distance limit
+\begin{equation}
+\label{eq:mix-trace}
+r^8 \log^2(1/r)\, \frac{G_1(r) + G_2(r)}{2} \;=\; L + \frac{3}{2}\, r^8 \log^2(1/r) \;\longrightarrow\; L \quad (r \downarrow 0).
+\end{equation}
+\item (\emph{Open crossover separation}) The smooth nonnegative profile $p(\beta) = (\beta - (\beta_c + \bar{\beta})/2)^2$ is strictly positive at both endpoints $\beta_c$ and $\bar{\beta}$ yet vanishes strictly inside $(\beta_c, \bar{\beta})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In Part~(1), $1 + u < e^u$ gives $\mu(u) > 0$, while $1 - u \le e^{-u}$ gives $(1 + u)e^{-u} \ge 1 - u^2$ and hence $\mu(u) \le u^2$. Positivity and $(s+1)^2 > s^2$ give $0 < G(s) < 1/s^2$. Choosing $s = \max(24 C / \Delta^3 + 1, 1)$ gives $(s + 1)^2 \le 4 s^2$ and $e^{\Delta s} \ge (\Delta s)^3 / 6 > 4 C s^2 \ge C(s + 1)^2$, proving~\eqref{eq:gapless-violation}. Parts~(2) and~(3) are direct algebraic identities verified in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:countermodel} exhibits quantitative witnesses across $\Delta \in [0.01, 1.0]$ at $C = 1$: at $\Delta = 0.1$, $G(200) = 2.48 \times 10^{-5}$ exceeds $e^{-\Delta s} = 2.06 \times 10^{-8}$ by three orders of magnitude. Proving $\Delta > 0$ therefore requires an infrared mechanism beyond UV convergence, reflection positivity, and trace-anomaly scaling.
+
+\subsection{Remaining Boundaries}
+\label{subsec:boundaries}
+
+Four concrete mathematical boundaries remain open on four-dimensional $D_4$~\cite{pollard2026repo}.
+
+\paragraph{Intermediate crossover wall.}
+Strong-coupling mass gaps hold on $[0, 0.346]$ ($\mathrm{SU}(2)$) and $[0, 0.635]$ ($\mathrm{SU}(3)$), while decoupling sits at weak coupling $\bar{\beta}$. Bridging $(\beta_c, \bar{\beta})$ with exponential clustering, or proving a mass gap directly at $(a_0 = 1, \bar{\beta})$, remains the open Clay Millennium wall~\cite{jaffe2006,douglas2026shepherding}.
+
+\paragraph{Complete multi-scale polymer machine on $D_4$.}
+Section~\ref{sec:existence} formalizes the super-logarithmic threshold, odd ratios, $W(F_4)$-covariant kernel, tree-gauge count, chessboard decoupling, and trace-anomaly obstruction. Assembling the complete forced-plus-regular polymer expansion and exact kinetic reset across $a_N \to a_0 = 1$ on $D_4$, matching $\mathbb{Z}^4$~\cite{ymgroup2026}, remains open.
+
+\paragraph{Infinite-volume uniqueness and physical spectrum.}
+Chessboard compactness yields a Gelfand pure-phase decomposition without proving phase uniqueness, subsequence agreement, or a Wilson area law with a discrete glueball spectrum.
+
+\paragraph{Sharp mixed-plaquette cluster bounds.}
+Conservative $(L^4, L^\infty)$ bounds penalize mixed Symanzik actions on $D_4$ via $20$-pillow edge entropy. Deriving a tight joint $L^4$ mixed-plaquette peeling inequality remains open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

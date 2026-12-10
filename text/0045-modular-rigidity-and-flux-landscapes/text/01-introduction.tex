@@ -1,0 +1,31 @@
+\section{Introduction}
+\label{sec:intro}
+
+Three parameter puzzles recur whenever low-energy particle physics and cosmology are embedded inside a discrete geometric substrate: why fermion Yukawa matrices span five orders of magnitude while exhibiting nonzero CP violation, how discrete four-form fluxes can populate an energy window near $10^{-122}\,M_{\mathrm{Pl}}^4$ without continuous tuning, and whether a warped extra dimension selects a TeV-scale infrared cutoff without circular ultraviolet input. On the four-dimensional paracompact hyperbolic honeycomb $\{3,4,3,4\}$, tiled by regular 24-cells meeting four per triangular ridge with flat Euclidean cubic horospheres $\{4,3,4\}$ at its ideal vertices, all three puzzles share a single algebraic backbone. The vertex figure of each 24-cell carries the binary tetrahedral group $2T = \mathrm{SL}(2, 3)$ of order $24$ (whose projective quotient is $A_4 = 2T / \{\pm 1\}$), compact finite-volume quotients such as $M_{640}$ furnish $b_2(M_{640}) = 953$ topological two-cycles~\cite{ratcliffe2000,kolpakov2013}, and consecutive horospheres scale by the exact Pell unit $\lambda_R = 3 + 2\sqrt{2}$.
+
+\begin{table}[tb]
+\centering
+\caption{Geometric invariants and physical scales appearing across Sections~\ref{sec:fixed-points}--\ref{sec:open}~\cite{ratcliffe2000,pdg2024,nufit2024,pollard2026repo}.}
+\label{tab:symbols}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Definition or Exact Value & Role in Analysis \\
+\midrule
+$\{3,4,3,4\}$ & 4D hyperbolic honeycomb of 24-cells & Base discrete geometry with flat $\{4,3,4\}$ horospheres \\
+$2T = \mathrm{SL}(2, 3)$ & Order-$24$ double cover of $A_4$ & Finite modular flavor symmetry with spinor sign $\rho_2(S)^2 = -I_2$ \\
+$\tau \in \mathbb{H}$ & Complex modulus ($\omega = e^{2\pi i/3}$) & Modular coordinate stabilized near $\omega$ \\
+$b_2(M_{640}) = 953$ & Second Betti number of compact quotient & Available discrete flux channels ($J \le 953$) \\
+$\lambda_R = 3 + 2\sqrt{2}$ & $\exp(\arccosh 3) \approx 5.828427$ & Exact single-shell horosphere warp factor \\
+$M_{\mathrm{Pl,red}}$ & $2.4353232 \times 10^{18}\,\mathrm{GeV}$ & Reduced Planck ultraviolet anchor ($M_{\mathrm{Pl}} = \sqrt{8\pi}\,M_{\mathrm{Pl,red}}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Treating these mechanisms in isolation invites a familiar trap: a parameter choice that appears natural inside one sector can quietly violate a structural constraint in another. Modular flavor models often adjust the complex modulus $\tau$ freely to fit fermion masses~\cite{feruglio2019,novichkov2021}, leaving unclear whether a single dynamically stabilized de Sitter vacuum can simultaneously accommodate overconstrained lepton and quark textures without hidden ratios~\cite{novichkov2022,leedom2023}. Discrete Bousso--Polchinski flux counts frequently neglect the exact $2^J$ sign-flip degeneracy of quadratic flux energies~\cite{bousso2000}, overstating distinct vacuum density by tens of orders of magnitude. Similarly, warped Randall--Sundrum hierarchies stabilized by Goldberger--Wise fields~\cite{randall1999,goldberger1999} can look uniquely locked to one discrete shell until the ultraviolet mass anchor itself is varied.
+
+This study audits all three sectors end to end within one unified framework. Every algebraic identity, rank-collapse no-go bound, $2T$ matrix covariance relation, $2^J$-quotiented spacing inequality, Pell Diophantine bracket, and countermodel independence proof is verified constructively in Lean~4 without unproved axioms or classical choice, while convergent modular $q$-series, constrained optimizations, and 513-bit exact integer flux witnesses are cross-checked between independent deterministic Rust and TypeScript verifiers using zero random number generators~\cite{pollard2026repo}. Separating constructive geometric theorems from empirical fits and explicit countermodel boundaries establishes exactly what the $\{3,4,3,4\}$ geometry enforces and what remains open.
+
+Section~\ref{sec:fixed-points} proves the fixed-point obstructions, Koide identity, and near-$\omega$ scaling. Section~\ref{sec:modular-rigidity} lifts from $A_4$ to $2T = \mathrm{SL}(2, 3)$ and audits overconstrained flavor fits at a frozen de Sitter modulus. Section~\ref{sec:flux-landscapes} proves the $2^J$-quotiented Bousso--Polchinski thresholds alongside $\mathrm{SL}(2, \mathbb{Z})$-invariant uplift and a finite-barrier control. Section~\ref{sec:warp-sensitivity} analyzes the Pell warp ladder, anchor shift, and coupled stabilization, and Section~\ref{sec:open} proves countermodel independence of the open boundaries.

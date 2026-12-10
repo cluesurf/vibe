@@ -355,6 +355,15 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/single-shot-expander-soundness-radius3-quotients-and-loopy-betaf.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/beyond-ed-many-body-ttn-and-unitary-a4-lorentz-locking.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/iterated-2step-balaban-nonhermitian-fp.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/mixed-c2-single-shot-4d-qldpc.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/nonlinear-scri-ringdown-and-delta3-eprl.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/loopy-3434-order12-spinglass.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/firstrow-d4-molecules-and-reversible-adjoint.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/hardware-qpu-breakeven-and-e8-llm.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/gwosc-o3o4-and-expanded-intracranial.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-superlog-balaban-existence.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/browser-visualizers-and-epistemic-map.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

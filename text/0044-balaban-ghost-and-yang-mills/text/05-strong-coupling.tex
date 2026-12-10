@@ -1,0 +1,83 @@
+\section{Strong Coupling}
+\label{sec:strong}
+
+While ultraviolet blocking constructs short-distance behavior down to unit scale $\bar{\beta}$, an unconditional spectral mass gap $\Delta > 0$ requires exponential decay of truncated correlations in infinite volume. On four-dimensional $D_4$, pure-interval multi-link Dobrushin uniqueness with Collatz--Wielandt contraction and irreducible $2$-connected Fern\'andez--Procacci polymer expansions certify exponential clustering on $[0, \beta_c]$~\cite{dobrushin1968,dobrushin1985,kotecky1986,fernandez2007} and expose an instructive negative result for mixed Symanzik actions under $(L^4, L^\infty)$ bounds.
+
+\begin{table}[tb]
+\centering
+\caption{Unconditional strong-coupling mass-gap thresholds $\beta_c$ (with exact first-failure coupling $\beta_{\mathrm{fail}}$) across cluster-expansion and multi-link Dobrushin methods on four-dimensional $D_4$~\cite{pollard2026repo}.}
+\label{tab:strong-coupling}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method / Action & Group & $c_{\mathrm{tri}}$ / $c_{\mathrm{rhom}}$ & Certified $\beta_c$ & First Fail & Margin / $\rho_{\mathrm{hi}}$ & Mass-Gap Floor \\
+\midrule
+$L^4$ Koteck\'y--Preiss (Wilson) & $\mathrm{SU}(2)$ & $1.00$ / $0.00$ & $0.054$ & $0.055$ & $0.0795 < 0.0800$ & $> 0$ \\
+$2$-conn.\ Fern\'andez--Procacci (Wilson) & $\mathrm{SU}(2)$ & $1.00$ / $0.00$ & $0.059$ & $0.060$ & $0.0711 < 0.0720$ & $2.00 \times 10^{-3}$ \\
+Mixed Symanzik best ($L^4, L^\infty$ FP) & $\mathrm{SU}(2)$ & $0.10$ / $+0.15$ & $0.039$ & $0.040$ & $0.0909 < 0.0912$ & $2.00 \times 10^{-3}$ \\
+Mixed Symanzik negative $c_{\mathrm{rhom}}$ & $\mathrm{SU}(2)$ & $1.12$ / $-0.02$ & $0.031$ & $0.032$ & $0.0834 < 0.0848$ & $2.00 \times 10^{-3}$ \\
+$B_{17} + S_{13}$ Dobrushin CW (Wilson) & $\mathrm{SU}(2)$ & $1.00$ / $0.00$ & $\mathbf{0.346}$ & $0.347$ & $\rho_{\mathrm{hi}} = 0.9935$ & $3.27 \times 10^{-3}$ \\
+\midrule
+$L^4$ Koteck\'y--Preiss (Wilson) & $\mathrm{SU}(3)$ & $1.00$ / $0.00$ & $0.075$ & $0.076$ & $0.1119 < 0.1120$ & $> 0$ \\
+$2$-conn.\ Fern\'andez--Procacci (Wilson) & $\mathrm{SU}(3)$ & $1.00$ / $0.00$ & $0.092$ & $0.093$ & $0.0783 < 0.0784$ & $2.00 \times 10^{-3}$ \\
+Mixed Symanzik best ($L^4, L^\infty$ FP) & $\mathrm{SU}(3)$ & $0.88$ / $+0.02$ & $0.054$ & $0.055$ & $0.0907 < 0.0912$ & $2.00 \times 10^{-3}$ \\
+Mixed Symanzik negative $c_{\mathrm{rhom}}$ & $\mathrm{SU}(3)$ & $1.12$ / $-0.02$ & $0.045$ & $0.046$ & $0.1032 < 0.1040$ & $2.00 \times 10^{-3}$ \\
+$B_{17} + S_{13}$ Dobrushin CW (Wilson) & $\mathrm{SU}(3)$ & $1.00$ / $0.00$ & $\mathbf{0.635}$ & $0.636$ & $\rho_{\mathrm{hi}} = 0.9954$ & $2.33 \times 10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Multi-Link Uniqueness}
+\label{subsec:dobrushin}
+
+Single-link Dobrushin bounds stall early on $D_4$ because each edge participates in $8$ minimal triangles. Grouping edges into overlapping coupled blocks ($17$-link blocks $B_{17}$ paired with $13$-link stars $S_{13}$) absorbs intra-block correlations into finite-dimensional block integrals and replaces scalar oscillation estimates by a $2 \times 2$ Collatz--Wielandt contraction matrix $M(\beta)$ whose spectral radius $\rho(M(\beta)) < 1$ certifies unique Gibbs measures and exponential clustering~\cite{dobrushin1970,dobrushin1985}.
+
+Every metric constant is tracked in outward-rounded interval arithmetic under exact group geometry (squared Killing diameter $4\pi^2/3$ and $\|A\|_K^2 = \frac{1}{2}\|A\|_F^2$ for $\mathrm{SU}(3)$). Pure-interval curvature certification on $S^3$ pushes the coupled $B_{17} + S_{13}$ Dobrushin threshold to $\beta_c = 0.346$ for $\mathrm{SU}(2)$, while pure-interval Cholesky checks across charts, spokes, and hubs (minimum pivot $3.74 \times 10^{-4}$) certify $\beta_c = 0.635$ for $\mathrm{SU}(3)$ (Table~\ref{tab:strong-coupling}).
+
+\subsection{Plaquette Census}
+\label{subsec:plaquette-census}
+
+Strong-coupling polymer expansions integrate link variables via character expansions and sum over closed, Haar-surviving surfaces of plaquettes. On $D_4$, besides the $32$ minimal equilateral triangles per site (area $\sqrt{3}/2$, perimeter $3\sqrt{2}$), pairing two positive roots $r_a, r_b$ ($a < b$) produces two families of four-link minimal loops: $60^\circ/120^\circ$ rhombi when $|r_a \cdot r_b| = 1$ (diagonal length $\sqrt{2}$, area $\sqrt{3}$) and $90^\circ$ squares when $r_a \cdot r_b = 0$ (area $2$). Adding minimal rhombi to the Wilson triangle action defines a Symanzik-improved $D_4$ gauge action~\cite{symanzik1983} with continuum normalization $c_{\mathrm{tri}}\, S_{\mathrm{tri}} + c_{\mathrm{rhom}}\, S_{\mathrm{rhom}}$.
+
+Bounding polymer weights sharply requires controlling two geometric ingredients: the lexicographic edge-peeling degeneracy of $D_4$ triangles (which governs the H\"older exponent when peeling edges one by one) and the exact closed-surface character weights at sizes $4$ (tetrahedra) and $6$.
+
+\begin{theorem}[Plaquette Census and Cluster Weights]
+\label{thm:plaquette-cluster}
+On $D_4$:
+\begin{enumerate}
+\item (\emph{Plaquette census and continuum normalization}) The $\binom{12}{2} = 66$ unordered pairs of positive $D_4$ roots partition into exactly $48$ minimal rhombi and $18$ minimal squares per site. The continuum $F^2$ normalization ratio of rhombi to triangles is exactly
+\begin{equation}
+\label{eq:continuum-6to1}
+\frac{48 \cdot 3}{32 \cdot (3/4)} \;=\; 6, \qquad c_{\mathrm{tri}} + 6\, c_{\mathrm{rhom}} \;=\; 1,
+\end{equation}
+and each edge belongs to exactly $20$ minimal $2$-triangle-plus-$1$-rhombus pillows ($16$ outer, $4$ diagonal).
+\item (\emph{Lexicographic $4$-degeneracy}) For every positive root $r_i$, at most $4$ positive roots $r_j$ satisfy $\|r_i + r_j\|_2^2 = 2$ (with equality achieved), upgrading naive $L^8$ triangle-peeling estimates to exact $L^4$ H\"older peeling $|W(\Gamma)| \le \|f_p\|_{L^4}^{|\Gamma|}$.
+\item (\emph{Closed-surface character weights}) For every compact group, summing over nontrivial irreducible representations $r \ne 0$ of dimensions $d_r \ge N > 0$ (excluding the trivial representation $d_0 = 1$) with nonnegative character weights $u_r \ge 0$, the exact size-$4$ tetrahedron and size-$6$ closed-surface weights obey
+\begin{equation}
+\label{eq:surface-weights}
+\sum_{r \ne 0} d_r^2 u_r^4 \;\le\; \frac{1}{N^2}\!\left(\sum_{r \ne 0} d_r^2 u_r^2\right)^2, \qquad
+\sum_{r \ne 0} d_r^2 u_r^6 \;\le\; \frac{1}{N^4}\!\left(\sum_{r \ne 0} d_r^2 u_r^2\right)^3.
+\end{equation}
+\item (\emph{Mixed edge-degree domination}) For any edge sum $S_e \ge 0$ and $c \ge 1$ satisfying $(1 + S_e)^3 \le c^2$, setting $c_t = c$ and $c_r = c^{4/3}$ dominates every Haar-surviving mixed polymer with $E$ edges, $n_t$ triangles, and $n_r$ rhombi obeying $2E \le 3n_t + 4n_r$:
+\begin{equation}
+\label{eq:fp-domination}
+(1 + S_e)^{2E} \;\le\; c_t^{2 n_t}\, c_r^{2 n_r}.
+\end{equation}
+Moreover, for any scaling factor $r > 1$ and $n_r \ge 1$, $r^{-n_r} \le r^{-1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1) and~(2) are verified by finite exact arithmetic over the $12$ positive $D_4$ roots in Lean~4~\cite{pollard2026repo}. For Part~(3), $d_r \ge N$ gives $d_r^2 u_r^4 \le N^{-2}(d_r^2 u_r^2)^2$ and $d_r^2 u_r^6 \le N^{-4}(d_r^2 u_r^2)^3$, and summing over $r \ne 0$ uses $\sum a_r^2 \le (\sum a_r)^2$ and $\sum a_r^3 \le (\sum a_r)^3$ for $a_r \ge 0$. For Part~(4), monotonicity of $1 + S_e \ge 1$ yields $(1 + S_e)^{2E} \le (1 + S_e)^{3n_t}(1 + S_e)^{4n_r}$. Raising $(1 + S_e)^3 \le c^2$ to the fourth power gives $((1 + S_e)^4)^3 \le (c^4)^2 = (c_r^2)^3$, so $(1 + S_e)^4 \le c_r^2$ and~\eqref{eq:fp-domination} follows.
+\end{proof}
+
+A direct dispersion audit isolates the fourth-order isotropy of minimal rhombi. While minimal $D_4$ triangles are $O(k^2)$-isotropic, their $O(k^4)$ ratio $q^4/q^2$ exhibits an axis anisotropy of $5.21 \times 10^{-3}$ between cubic and root directions, whereas minimal $D_4$ rhombi achieve zero $O(k^4)$ anisotropy (residual $1.74 \times 10^{-7}$) alongside the exact $6:1$ continuum $F^2$ ratio. Enumerating $2$-connected closed triangle polymers at an edge yields $12$ tetrahedra, zero size-$5$ surfaces, and $72$ size-$6$ surfaces.
+
+\subsection{Cluster Bounds}
+\label{subsec:cluster-bounds}
+
+Replacing the classical Koteck\'y--Preiss condition~\cite{kotecky1986} by the sharper Fern\'andez--Procacci tree-graph criterion~\cite{fernandez2007} over $2$-connected irreducible polymers pushes the analytic strong-coupling cluster expansion strictly past the $L^4$ Koteck\'y--Preiss baseline on $D_4$. For pure-triangle Wilson gauge theory ($c_{\mathrm{tri}} = 1, c_{\mathrm{rhom}} = 0$), outward-rounded interval certification achieves $\beta_c = 0.059$ for $\mathrm{SU}(2)$ ($+9.3\%$ over Koteck\'y--Preiss) and $\beta_c = 0.092$ for $\mathrm{SU}(3)$ ($+22.7\%$ over Koteck\'y--Preiss), with certified mass-gap floors and negative-control failure points recorded in Table~\ref{tab:strong-coupling}.
+
+Testing mixed Symanzik actions ($c_{\mathrm{tri}} + 6 c_{\mathrm{rhom}} = 1$) across seven couplings $c_{\mathrm{rhom}} \in [-0.02, +0.15]$ under the rigorous $(L^4, L^\infty)$ H\"older norm and exact $(7, 16)$ and $(8, 15)$ branching yields a candid negative result: pure-triangle Wilson beats every tested mixed Symanzik action for both $\mathrm{SU}(2)$ ($0.059$ vs.\ $0.039$) and $\mathrm{SU}(3)$ ($0.092$ vs.\ $0.054$). Adding $48$ rhombi per site triples per-edge plaquette incidence and spawns $20$ size-$3$ pillows per edge, whose combinatorial entropy outweighs the $6:1$ continuum normalization savings under a conservative $L^\infty$ rhombus bound. Pure-triangle Wilson therefore remains the sharpest analytic cluster benchmark on $D_4$, while multi-link Dobrushin uniqueness ($0.346$ and $0.635$) extends six to seven times farther into strong coupling.

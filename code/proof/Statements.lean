@@ -2816,7 +2816,79 @@ private def manifest_DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit 
   checkHeadline (@Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.thm_fcy_cc_yukawa_k19_and_prospective_clinical_tier_c_honesty)
 ]
 
-/-- Complete `1,700`-theorem manifest aggregator summing ALL `275` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush` (5 headline theorems). -/
+private def manifest_Iterated2StepD4BalabanNonHermitianFPAndClusterPush : List Unit := [
+  checkHeadline (@Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush.thm_i2s_nonhermitian_fp_ostrowski_weyl_and_fan_hoffman_floor),
+  checkHeadline (@Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush.thm_i2s_nonlinear_16to1_block_jacobian_conditioning_and_remainder),
+  checkHeadline (@Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush.thm_i2s_explicit_2step_balaban_rg_contract_closure_and_af),
+  checkHeadline (@Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush.thm_i2s_symanzik_d4_continuum_norm_and_2conn_fp_cluster_push),
+  checkHeadline (@Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush.thm_i2s_verified_certificates_and_tier_c_clay_honesty)
+]
+
+/-- `Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder` (5 headline theorems). -/
+private def manifest_MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder : List Unit := [
+  checkHeadline (@Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.thm_m2ss_mixed_c2_exact_gauge_invariance_and_splitting),
+  checkHeadline (@Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.thm_m2ss_two_term_product_expansion_local_to_global_soundness),
+  checkHeadline (@Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.thm_m2ss_non_expanding_base_counterexample_and_collapse),
+  checkHeadline (@Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.thm_m2ss_grs_twist_mds_isometry_and_4d_kunneth_exactness),
+  checkHeadline (@Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.thm_m2ss_sustained_t_round_single_shot_error_accumulation_bound)
+]
+
+/-- `Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL` (5 headline theorems). -/
+private def manifest_NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL : List Unit := [
+  checkHeadline (@Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL.thm_nhsr_nonlinear_bondi_ekg_bianchi_and_mass_loss),
+  checkHeadline (@Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL.thm_nhsr_schwarzschild_hyperboloidal_rw_characteristics_and_sbp_dissipation),
+  checkHeadline (@Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL.thm_nhsr_qnm_damped_oscillator_energy_and_richardson_order),
+  checkHeadline (@Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL.thm_nhsr_delta3_combinatorics_regge_schlafli_and_flatness_suppression),
+  checkHeadline (@Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL.thm_nhsr_tier_c_non_spherical_quantum_gravity_honesty_boundary)
+]
+
+/-- `Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients` (5 headline theorems). -/
+private def manifest_Loopy3434Order12SeriesSpinGlassAndRadius4Quotients : List Unit := [
+  checkHeadline (@Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients.thm_losg_steinberg_racg_growth_and_b4_162049_exact),
+  checkHeadline (@Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients.thm_losg_o5_f23_homomorphism_bipartiteness_and_p11_r4_separation),
+  checkHeadline (@Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients.thm_losg_star_graph_schur_block_additivity_and_c4_series_contrast),
+  checkHeadline (@Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients.thm_losg_24cell_kikuchi_cvm_q3_and_potts3_mobius_exactness),
+  checkHeadline (@Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients.thm_losg_spinglass_susceptibility_dominance_and_3regime_phase_order)
+]
+
+/-- `Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint` (5 headline theorems). -/
+private def manifest_FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint : List Unit := [
+  checkHeadline (@Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.thm_frdm_d4_3d_harmonic_eg_t2g_fourth_order_isotropy_vs_z3),
+  checkHeadline (@Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.thm_frdm_first_row_pauli_aufbau_and_molecular_geometry),
+  checkHeadline (@Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.thm_frdm_casimir_polder_dipole_tensor_r6_scaling),
+  checkHeadline (@Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.thm_frdm_reversible_lifting_wave_o1_memory_exact_recovery),
+  checkHeadline (@Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.thm_frdm_exact_discrete_adjoint_gradient_identity)
+]
+
+/-- `Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization` (5 headline theorems). -/
+private def manifest_RealHardwareNoiseQPUBreakevenAndE8LLMQuantization : List Unit := [
+  checkHeadline (@Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.thm_hqe8_e8_voronoi_packing_and_covering_gain_over_z8),
+  checkHeadline (@Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.thm_hqe8_walsh_hadamard_parseval_and_outlier_spreading_bound),
+  checkHeadline (@Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.thm_hqe8_golay_11_distillation_and_holographic_erasure_threshold),
+  checkHeadline (@Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.thm_hqe8_qpu_breakeven_monotonicity_and_surface_overhead_advantage),
+  checkHeadline (@Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.thm_hqe8_u_star_gauge_pocket_kraus_trace_and_postselection_suppression)
+]
+
+/-- `Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool` (5 headline theorems). -/
+private def manifest_GWOSCO3O4EchoDispersionAndExpandedIntracranialPool : List Unit := [
+  checkHeadline (@Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.thm_d4_quartic_dispersion_suppression_over_quadratic),
+  checkHeadline (@Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.thm_kerr_echo_comb_periodicity_and_timeslide_false_alarm),
+  checkHeadline (@Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.thm_stouffer_multisite_pooling_variance_and_deduplication_obstruction),
+  checkHeadline (@Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.thm_cochran_q_heterogeneity_and_i_squared_bounds),
+  checkHeadline (@Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.thm_empirical_null_echo_and_clinical_boundary_independence)
+]
+
+/-- `Vibe.D4SuperlogBalabanExistenceAndChessboardRP` (5 headline theorems). -/
+private def manifest_D4SuperlogBalabanExistenceAndChessboardRP : List Unit := [
+  checkHeadline (@Vibe.D4SuperlogBalabanExistenceAndChessboardRP.thm_dsbe_superlog_threshold_dominance_and_odd_block_schedule),
+  checkHeadline (@Vibe.D4SuperlogBalabanExistenceAndChessboardRP.thm_dsbe_wf4_covariant_haar_random_tag_block_kernel),
+  checkHeadline (@Vibe.D4SuperlogBalabanExistenceAndChessboardRP.thm_dsbe_d4_tree_gauge_determinant_count_zero_log_beta_per_site),
+  checkHeadline (@Vibe.D4SuperlogBalabanExistenceAndChessboardRP.thm_dsbe_chessboard_root_decoupling_and_trace_anomaly_nonfreeness),
+  checkHeadline (@Vibe.D4SuperlogBalabanExistenceAndChessboardRP.thm_dsbe_verified_certificates_and_tier_c_mass_gap_independence)
+]
+
+/-- Complete `1,740`-theorem manifest aggregator summing ALL `283` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3092,4 +3164,12 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Chiral4DContinuumExtrapolationAndNonAbelianMeasure.length +
   manifest_SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF.length +
   manifest_BeyondEDManyBodyTTNAndUnitaryA4LorentzLocking.length +
-  manifest_DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.length
+  manifest_DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.length +
+  manifest_Iterated2StepD4BalabanNonHermitianFPAndClusterPush.length +
+  manifest_MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.length +
+  manifest_NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL.length +
+  manifest_Loopy3434Order12SeriesSpinGlassAndRadius4Quotients.length +
+  manifest_FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint.length +
+  manifest_RealHardwareNoiseQPUBreakevenAndE8LLMQuantization.length +
+  manifest_GWOSCO3O4EchoDispersionAndExpandedIntracranialPool.length +
+  manifest_D4SuperlogBalabanExistenceAndChessboardRP.length

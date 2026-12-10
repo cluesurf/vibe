@@ -1,0 +1,20 @@
+\section{Open Problems}
+\label{sec:open}
+
+Sections~\ref{sec:codes}--\ref{sec:tensor} establish constructive theorems and deterministic benchmarks across $\{3,4,3,4\}$ geometry while leaving four boundaries open~\cite{pollard2026repo}.
+
+\paragraph{Asymptotic infinite-tower single-shot soundness.}
+Theorems~\ref{thm:ss-expander}--\ref{thm:t-round} prove $N$-independent $B_2$-slice soundness on $X^{17, q}$, mixed-$C_2$ soundness conditional on $\rho_{\mathrm{prod}} > 0$, exact GRS surjectivity $\ker(H_{\mathrm{GRS}}^T) = 0$ on finite rungs ($K_{19}, \mathrm{Paley}_{37}, X^{17,5}, X^{17,7}$), and ten-round circuit fault tolerance on $[[528, 16, 9]]_3$. Proving simultaneously for all primes $q \to \infty$ that global $\rho_{\mathrm{prod}} > 0$ holds unconditionally on $C_2$, that a uniform diagonal GRS twist yields $\ker(H_{\mathrm{GRS}}^T) = 0$ for every $q$, and that Deligne's bound $\lambda_2(X^{17, q}) \le 2\sqrt{17}$~\cite{deligne1974weil} follows internally in Lean~4 remain open.
+
+\paragraph{Single-point free-boundary critical temperature.}
+Section~\ref{sec:thermo} pins the Ising uniqueness point $\beta_u$ ($\beta_\chi = 0.043535700$, matching $Q_3$ CVM to $2.1 \times 10^{-9}$), sharpens $\beta_c^{\mathrm{FK,free}} < 0.0740$ by $34.7\times$, and proves $0 < \beta_u < \beta_c^{\mathrm{FK,free}} < \beta_{\mathrm{SG}} < \beta_{\mathrm{Peierls}} < 2.40$. Pinning the exact infinite-volume threshold $\beta_f^{\mathrm{LRO}}(\{3,4,3,4\})$ inside $(\beta_u, \beta_{\mathrm{Peierls}}]$ remains open, as does moving the exhaustive $162{,}049$-element $B_4$-injectivity of $O^+(5, \mathbb{F}_{23})$ and the $54$-star order-$12$ table into Lean's kernel.
+
+\paragraph{Unconditional high-size spectral gaps and entanglement barriers.}
+In Section~\ref{sec:tensor}, Weinstein radii remain unconditional through $N = 24$ ($1.04 \times 10^{-4}$), and Kato--Temple lower bounds are ED-certified at $N = 8, 10$. Above $N = 10$, variational excited-state DMRG upper-bounds $\lambda_1$, leaving Kato--Temple conditional on no missed level below $E_1^{\mathrm{DMRG}} - \sigma_{H,1}$. Constructing an unconditional matrix-free lower bound on $\lambda_1$ (such as finite-size Knabe or semidefinite relaxations) remains open. Because Theorem~\ref{thm:mps-scaling} proves dense storage exceeds $10^{80}$ bytes for $N \ge 170$, volume-law dynamics requires coarse-grained renormalization beyond fixed-$\chi$ tensor networks.
+
+\paragraph{Spontaneous frame nucleation.}
+Theorem~\ref{thm:unitary-a4} proves that unitary recoil into an $18$-port bulk locks a $12$-state $A_4$ frame register into $|\Phi_{\mathrm{sym}}\rangle$ without Lindblad dissipation, while frame-diagonal unitary evolution preserves $\Tr(Q(t)^2) = 3/2$ forever. Whether a dynamical $A_4$ orientation register can nucleate spontaneously from a zero-frame automaton rule remains open.
+
+\needspace{5\baselineskip}
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

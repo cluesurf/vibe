@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.20.0",
+  "version": "2.21.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -282,6 +282,38 @@
     "./physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit": {
       "types": "./host/code/physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.d.ts",
       "import": "./host/code/physics/discrete-flux-cc-landscape-modular-rigidity-and-clinical-meta-audit.js"
+    },
+    "./compute/physics/iterated-2step-balaban-nonhermitian-fp": {
+      "types": "./host/code/compute/physics/iterated-2step-balaban-nonhermitian-fp.d.ts",
+      "import": "./host/code/compute/physics/iterated-2step-balaban-nonhermitian-fp.js"
+    },
+    "./compute/physics/mixed-c2-single-shot-4d-qldpc": {
+      "types": "./host/code/compute/physics/mixed-c2-single-shot-4d-qldpc.d.ts",
+      "import": "./host/code/compute/physics/mixed-c2-single-shot-4d-qldpc.js"
+    },
+    "./compute/physics/nonlinear-scri-ringdown-and-delta3-eprl": {
+      "types": "./host/code/compute/physics/nonlinear-scri-ringdown-and-delta3-eprl.d.ts",
+      "import": "./host/code/compute/physics/nonlinear-scri-ringdown-and-delta3-eprl.js"
+    },
+    "./compute/physics/loopy-3434-order12-spinglass": {
+      "types": "./host/code/compute/physics/loopy-3434-order12-spinglass.d.ts",
+      "import": "./host/code/compute/physics/loopy-3434-order12-spinglass.js"
+    },
+    "./compute/physics/firstrow-d4-molecules-and-reversible-adjoint": {
+      "types": "./host/code/compute/physics/firstrow-d4-molecules-and-reversible-adjoint.d.ts",
+      "import": "./host/code/compute/physics/firstrow-d4-molecules-and-reversible-adjoint.js"
+    },
+    "./compute/physics/hardware-qpu-breakeven-and-e8-llm": {
+      "types": "./host/code/compute/physics/hardware-qpu-breakeven-and-e8-llm.d.ts",
+      "import": "./host/code/compute/physics/hardware-qpu-breakeven-and-e8-llm.js"
+    },
+    "./compute/physics/gwosc-o3o4-and-expanded-intracranial": {
+      "types": "./host/code/compute/physics/gwosc-o3o4-and-expanded-intracranial.d.ts",
+      "import": "./host/code/compute/physics/gwosc-o3o4-and-expanded-intracranial.js"
+    },
+    "./compute/physics/d4-superlog-balaban-existence": {
+      "types": "./host/code/compute/physics/d4-superlog-balaban-existence.d.ts",
+      "import": "./host/code/compute/physics/d4-superlog-balaban-existence.js"
     }
   },
   "files": [

@@ -1,0 +1,331 @@
+\section{Modular Rigidity}
+\label{sec:modular-rigidity}
+
+When a single complex modulus $\tau$ is dynamically stabilized near $\tau = \omega$ by an $\mathrm{SL}(2, \mathbb{Z})$-invariant superpotential (constructed in Section~\ref{sec:flux-landscapes}), freezing $\tau$ removes two continuous degrees of freedom from the flavor fit. Under projective $A_4$ symmetry alone, a six-parameter lepton Type-I seesaw model fits seven measured observables with $\chi^2_7 = 1.89$ and predicts the out-of-sample Dirac phase $\delta_{\mathrm{CP}} = 233.9^\circ$ within $1\sigma$ of NuFIT~6.0~\cite{nufit2024}, yet the corresponding six-parameter $A_4$ quark sector at the exact same frozen modulus stalls badly at $\chi^2 = 1182.95$ because its Jarlskog invariant collapses to $J_{\mathrm{CP}} = 4.21 \times 10^{-7}$, seventy times below the measured $3.12 \times 10^{-5}$~\cite{pdg2024}. Resolving that tension requires passing from $A_4$ to its native 24-cell spinorial double cover $2T = \mathrm{SL}(2, 3)$~\cite{liu2019}.
+
+\subsection{Spinor Presentation}
+\label{subsec:spinor-presentation}
+
+The $24$ unit Hurwitz quaternions forming the vertices of a regular 24-cell close under multiplication as the binary tetrahedral group $2T = \mathrm{SL}(2, 3)$, the central extension of $A_4$ by $\{\pm 1\}$. Beyond the four projective representations $1, 1', 1'', 3$ of $A_4$, $2T$ possesses three irreducible two-dimensional spinorial doublets $2, 2', 2''$ on which the modular inversion $S$ squares to $-I_2$ rather than $+I_2$. In the standard unitary basis, the spinorial doublet generators $\rho_2(S)$ and $\rho_2(T)$ and the projective $A_4$ triplet generator $\rho_3(S)$ read
+\begin{equation}
+\label{eq:2t-generators}
+\rho_2(S) \;=\; \frac{i}{\sqrt{3}}
+\begin{pmatrix}
+1 & \sqrt{2} \\
+\sqrt{2} & -1
+\end{pmatrix},
+\qquad
+\rho_2(T) \;=\;
+\begin{pmatrix}
+\omega & 0 \\
+0 & 1
+\end{pmatrix},
+\qquad
+\rho_3(S) \;=\; \frac{1}{3}
+\begin{pmatrix}
+-1 & 2 & 2 \\
+2 & -1 & 2 \\
+2 & 2 & -1
+\end{pmatrix},
+\end{equation}
+with $\rho_{2'}(T) = \omega\,\rho_2(T)$ and $\rho_{2''}(T) = \omega^2 \rho_2(T)$. Placing the first two quark generations in a spinorial doublet and the third generation in a singlet yields $2 + 1$ upper-block-triangular Yukawa matrices assembled from four bilinear contractions: the antisymmetric singlet block $A_{\mathrm{anti}}(y_1)$, two shifted symmetric triplet blocks $S^{(1)}(y)$ and $S^{(2)}(y)$, and the off-diagonal $2 \times 1$ doublet column $d_{\mathrm{col}}(y_1, y_2)$, defined by
+\begin{align}
+\label{eq:2t-blocks}
+A_{\mathrm{anti}}(y_1) &=
+\begin{pmatrix}
+0 & y_1 \\
+-y_1 & 0
+\end{pmatrix}, &
+d_{\mathrm{col}}(y_1, y_2) &=
+\begin{pmatrix}
+y_2 \\
+-y_1
+\end{pmatrix}, \nonumber\\
+S^{(1)}(y) &=
+\begin{pmatrix}
+-y_1 & y_2/\sqrt{2} \\
+y_2/\sqrt{2} & y_3
+\end{pmatrix}, &
+S^{(2)}(y) &=
+\begin{pmatrix}
+-y_3 & y_1/\sqrt{2} \\
+y_1/\sqrt{2} & y_2
+\end{pmatrix}.
+\end{align}
+
+\begin{theorem}[Binary Tetrahedral Double Cover and Bilinear Covariance]
+\label{thm:2t-presentation}
+For the matrices~\eqref{eq:2t-generators} and contractions~\eqref{eq:2t-blocks}:
+\begin{enumerate}
+\item The doublet matrices realize the exact double-cover relations $\rho_2(S)^2 = -I_2$, $\rho_2(S)^4 = I_2$, $\rho_2(T)^3 = I_2$, $(\rho_2(S)\rho_2(T))^3 = -I_2$, $((-\rho_2(S))\rho_2(T))^3 = I_2$, $\det \rho_2(S) = 1$, and central $\rho_2(S)^2 \rho_2(T) = \rho_2(T)\rho_2(S)^2$, contrasted with $\rho_3(S)^2 = +I_3$.
+\item For any spinorial doublets $a = (a_1, a_2)^\top$ and $b = (b_1, b_2)^\top$ transforming under $\rho_2(S)$ and $\rho_2(T)$, the antisymmetric invariant $a_1 b_2 - a_2 b_1$ transforms as the $1'$ singlet, while the symmetric triple $(a_2 b_2,\, (a_1 b_2 + a_2 b_1)/\sqrt{2},\, -a_1 b_1)^\top$ transforms exactly under $\rho_3(S)$, certifying $2 \otimes 2 = 1' \oplus 3$.
+\item Under $S : y \mapsto \rho_3(S) y$ (or $d \mapsto \rho_2(S) d$) and $T$-phases, writing $2_1 = 2'$ and $2_2 = 2''$, all four bilinear blocks~\eqref{eq:2t-blocks} satisfy exact matrix covariance:
+\begin{align}
+\label{eq:2t-bilinear-cov}
+A_{\mathrm{anti}}(y_1) &= (-\rho_2(S))^\top A_{\mathrm{anti}}(y_1)(-\rho_2(S)), &
+d_{\mathrm{col}}(\rho_2(S) d) &= (-\rho_2(S))^\top d_{\mathrm{col}}(d), \nonumber\\
+S^{(s)}(\rho_3(S) y) &= (-\rho_2(S))^\top S^{(s)}(y)(-\rho_2(S)), &
+S^{(s)}(\rho_3(T) y) &= \rho_{2_s}(T)^{-\top} S^{(s)}(y)\,\rho_2(T)^{-1},
+\end{align}
+for both shifts $s \in \{1, 2\}$, together with the corresponding $T$-covariance identities for $A_{\mathrm{anti}}$ and $d_{\mathrm{col}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct $2 \times 2$ matrix multiplication using $i^2 = -1$, $(\sqrt{2})^2 = 2$, and $(\sqrt{3})^2 = 3$ establishes $\rho_2(S)^2 = -I_2$ and $\det \rho_2(S) = 1$. Setting $A = \rho_2(S)\rho_2(T)$, the Cayley--Hamilton identity $A^2 - \omega^2 A + \omega I_2 = 0$ follows entrywise from $i(\omega - 1) = \omega^2 \sqrt{3}$ and $i\sqrt{3} = \omega - \omega^2$, whence $A^3 = (\omega^4 - \omega) A - \omega^3 I_2 = -I_2$. Expanding the antisymmetric and symmetric tensor components under $\rho_2(S)$ verifies $2 \otimes 2 = 1' \oplus 3$, and entrywise expansion of every product in~\eqref{eq:2t-bilinear-cov} establishes exact $S$ and $T$ covariance. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Live $q$-series audits of the weight-$1$ through weight-$8$ $2T$ modular multiplets constructed from Dedekind eta products confirm exact $S$ and $T$ covariance to $1.33 \times 10^{-14}$ across weights $1$--$5$ and $2.13 \times 10^{-14}$ through weights $7$--$8$, with full $3 \times 3$ quark sector matrix covariance verified to $1.78 \times 10^{-14}$~\cite{pollard2026repo}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
+  % Panel (a): SL(2,Z) Fundamental Domain
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.30) {(a) $\mathrm{SL}(2, \mathbb{Z})$ domain and stabilized vacua};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.35) rectangle (7.45, 4.02);
+
+    % Coordinate map: x_plot = 3.65 + 4.4 * Re(tau), y_plot = 0.25 + 2.45 * (Im(tau) - 0.5)
+    % Wait: Im(tau) from 0.5 to 1.85 -> y from 0.25 to 3.55. Let's use scale:
+    % x(re) = 3.65 + 4.8 * re; y(im) = 0.30 + 2.30 * (im - 0.50)
+    % At re = +-0.5 -> x = 1.25, 6.05.
+    % Unit circle |tau|=1: center (3.65, 0.30 - 1.15) = (3.65, -0.85)? No, let's keep origin clean:
+    % x(re) = 3.65 + 4.4 * re, y(im) = -0.30 + 2.20 * im -> at im=0.5, y=0.80; im=0.866, y=1.605; im=1.0, y=1.90; im=1.8, y=3.66
+    % Better: uniform aspect ratio so |tau|=1 is a true circular arc!
+    % Scale s = 2.6: x(re) = 3.65 + 2.6 * re, y(im) = -0.45 + 2.6 * im
+    % Then im=0 -> y=-0.45 (radius 2.6), im=0.866 -> y=1.80, im=1.0 -> y=2.15, im=1.5 -> y=3.45.
+    % re = +-0.5 -> x = 2.35, 4.95. That fits nicely and leaves room for inset zoom!
+
+    % Shaded fundamental domain F
+    \fill[twBlue!8] (2.35, 3.72) -- (2.35, 1.802) arc[start angle=120, end angle=60, radius=2.6] -- (4.95, 3.72) -- cycle;
+
+    % Axes
+    \draw[twZinc, ->, line width=0.65pt] (0.55, 0.15) -- (6.85, 0.15);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (6.85, 0.18) {$\repart\tau$};
+    \draw[twZinc, ->, line width=0.65pt] (3.65, 0.05) -- (3.65, 3.84);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (3.70, 3.78) {$\impart\tau$};
+
+    % Dashed circle outside F and solid arc on F
+    \draw[twZincRule, densely dashed, line width=0.6pt] (3.65, -0.45) ++(150:2.6) arc[start angle=150, end angle=120, radius=2.6];
+    \draw[twZincRule, densely dashed, line width=0.6pt] (3.65, -0.45) ++(60:2.6) arc[start angle=60, end angle=30, radius=2.6];
+    \draw[twBlue, line width=1.1pt] (2.35, 3.72) -- (2.35, 1.802) arc[start angle=120, end angle=60, radius=2.6] -- (4.95, 3.72);
+
+    % Tick marks on Re axis
+    \foreach \rx/\lbl in {2.35/{-\frac{1}{2}}, 3.65/0, 4.95/{\frac{1}{2}}} {
+      \draw[twZinc, line width=0.5pt] (\rx, 0.09) -- (\rx, 0.21);
+      \node[font=\scriptsize, text=twZinc] at (\rx, -0.11) {$\lbl$};
+    }
+    % CP boundary labels
+    \node[font=\scriptsize, text=twBlue, anchor=west] at (2.52, 3.35) {$\mathcal{F}$};
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (2.28, 3.00) {CP};
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (2.28, 2.75) {wall};
+
+    % Fixed points
+    \fill[twZincInk] (3.65, 2.15) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=south west] at (3.70, 2.18) {$\tau = i$};
+    \fill[twZincInk] (2.35, 1.802) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (2.27, 1.78) {$\omega$};
+    \fill[twZincInk] (4.95, 1.802) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (5.03, 1.78) {$-\omega^2$};
+
+    % Stabilized vacua near -omega^2 = 0.5 + i sqrt(3)/2
+    % tau_* = 0.4921 + 0.8754i -> (4.929, 1.826)
+    % tau_dS = 0.4924 + 0.8751i -> (4.930, 1.825)
+    \draw[twViolet, line width=0.7pt] (4.93, 1.83) circle (5.5pt);
+    \draw[twViolet, ->, line width=0.75pt] (5.07, 1.98) -- (5.38, 2.38);
+
+    % Zoom inset box in upper right
+    \fill[white] (4.74, 2.38) rectangle (7.38, 3.98);
+    \draw[twViolet, rounded corners=2pt, line width=0.75pt] (4.74, 2.38) rectangle (7.38, 3.98);
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=north west] at (4.82, 3.95) {Near $-\omega^2$};
+    % Inset axes inside box
+    \draw[twBlue, line width=0.8pt] (7.06, 2.82) -- (7.06, 3.74);
+    \draw[twBlue, line width=0.8pt] (4.94, 3.04) .. controls (6.00, 2.96) .. (7.06, 2.82);
+    \fill[twZincInk] (7.06, 2.82) circle (1.9pt);
+    \node[font=\tiny, text=twZincInk, anchor=south east] at (7.02, 2.85) {$-\omega^2$};
+    % tau_* (AdS)
+    \fill[twViolet] (5.50, 3.34) circle (2.2pt);
+    \node[font=\tiny\bfseries, text=twViolet, anchor=east] at (5.45, 3.34) {$\tau_*$};
+    % tau_dS (uplifted)
+    \fill[twEmerald] (5.72, 3.22) circle (2.2pt);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (5.77, 3.23) {$\tau_{\mathrm{dS}}$};
+    % Shift note cleanly in empty bottom band
+    \node[font=\tiny, text=twZinc, anchor=south west] at (4.82, 2.43) {$\Delta|\tau| = 4.2{\times}10^{-4}$};
+
+    % Bottom caption note (white mask breaks vertical axis cleanly behind text)
+    \node[font=\scriptsize, text=twZinc, fill=white, inner sep=1.4pt] at (3.65, 0.94) {$J_{\mathrm{CP}} = 0$ on $\partial\mathcal{F}$};
+    \node[font=\scriptsize, text=twZinc, fill=white, inner sep=1.4pt] at (3.65, 0.56) {Spontaneous CP inside $\mathcal{F}$};
+  \end{scope}
+
+  % Panel (b): 4x4 Discrete Weight Grid (k_u, k_d)
+  \begin{scope}[xshift=8.05cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 4.30) {(b) Unbiased $2T$ quark weight grid $(k_u, k_d)$ at $\tau_{\mathrm{dS}}$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.35) rectangle (7.80, 4.02);
+
+    % Grid origin xlo = 1.48 + c*1.52 (cell width 1.44, right edge 1.48+3*1.52+1.44 = 7.48)
+    \node[font=\scriptsize\bfseries, text=twZincInk] at (4.48, 3.76) {Down weight $k_d$ ($n_d$)};
+    \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.22, 1.90) {Up weight $k_u$ ($n_u$)};
+
+    % Column headers k_d (n_d)
+    \foreach \c/\kd/\nd in {0/2/2, 1/4/3, 2/6/4, 3/8/5} {
+      \node[font=\scriptsize, text=twZinc] at ({2.20 + \c*1.52}, 3.46) {$\kd\;(\nd)$};
+    }
+    % Row headers k_u (n_u)
+    \foreach \r/\ku/\nu in {0/2/1, 1/4/2, 2/6/3, 3/8/4} {
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (1.38, {2.94 - \r*0.72}) {$\ku\;(\nu)$};
+    }
+
+    \foreach \r/\c/\bg/\fg/\lineone/\linetwo in {
+      0/0/twZincRule!35/twZinc/{$\mathrm{dof}=5$}/{$\chi^2=1.3{\times}10^6$},
+      0/1/twZincRule!35/twZinc/{$\mathrm{dof}=4$}/{$\chi^2=4292$},
+      0/2/twZincRule!35/twZinc/{$\mathrm{dof}=3$}/{$\chi^2=3967$},
+      0/3/twBlue!12/twBlue/{$\mathrm{dof}=2$}/{$\chi^2=18.0$},
+      1/0/twZincRule!35/twZinc/{$\mathrm{dof}=4$}/{$\chi^2=5650$},
+      1/1/twZincRule!35/twZinc/{$\mathrm{dof}=3$}/{$\chi^2=3005$},
+      1/2/twBlue!12/twBlue/{$\mathrm{dof}=2$}/{$\chi^2=36.1$},
+      1/3/twEmerald!18/twEmerald/{$\mathrm{dof}=1$}/{$\mathbf{\chi^2=0.025}$},
+      2/0/twZincRule!35/twZinc/{$\mathrm{dof}=3$}/{$\chi^2=4765$},
+      2/1/twZincRule!35/twZinc/{$\mathrm{dof}=2$}/{$\chi^2=1344$},
+      2/2/twEmerald!18/twEmerald/{$\mathrm{dof}=1$}/{$\mathbf{\chi^2=0.036}$},
+      2/3/white/twZinc/{$\mathrm{dof}=0$}/{exact},
+      3/0/twZincRule!35/twZinc/{$\mathrm{dof}=2$}/{$\chi^2=1164$},
+      3/1/twPink!16/twPink/{$\mathrm{dof}=1$}/{$\chi^2=1200$},
+      3/2/white/twZinc/{$\mathrm{dof}=0$}/{exact},
+      3/3/white/twZinc/{$\mathrm{dof}=-1$}/{under}
+    } {
+      \pgfmathsetmacro{\xlo}{1.48 + \c*1.52}
+      \pgfmathsetmacro{\ylo}{2.62 - \r*0.72}
+      \fill[\bg] (\xlo, \ylo) rectangle (\xlo+1.44, \ylo+0.64);
+      \draw[twZincRule, line width=0.5pt] (\xlo, \ylo) rectangle (\xlo+1.44, \ylo+0.64);
+      \node[font=\tiny, text=\fg] at (\xlo+0.72, \ylo+0.44) {\lineone};
+      \node[font=\tiny, text=\fg] at (\xlo+0.72, \ylo+0.19) {\linetwo};
+    }
+
+    % Highlight borders on the two winners (4,8) and (6,6)
+    \draw[twEmerald, line width=1.2pt] (6.04, 1.90) rectangle (7.48, 2.54);
+    \draw[twEmerald, line width=1.2pt] (4.52, 1.18) rectangle (5.96, 1.82);
+    % Highlight border on covariant failure (8,4)
+    \draw[twPink, line width=1.0pt] (3.00, 0.46) rectangle (4.44, 1.10);
+
+    % Legend strip at bottom
+    \fill[twEmerald!18] (0.55, -0.18) rectangle (0.82, 0.02);
+    \draw[twEmerald, line width=0.9pt] (0.55, -0.18) rectangle (0.82, 0.02);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (0.88, -0.08) {Pass ($\chi^2 < 2$, $\mathrm{dof}=1$)};
+
+    \fill[twPink!16] (4.20, -0.18) rectangle (4.47, 0.02);
+    \draw[twPink, line width=0.9pt] (4.20, -0.18) rectangle (4.47, 0.02);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.53, -0.08) {$J_{\mathrm{CP}}$ fail at $\mathrm{dof}=1$};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Fundamental domain $\mathcal{F}$ of $\mathrm{SL}(2, \mathbb{Z})$ showing the fixed points $\tau \in \{i, \omega, -\omega^2\}$, the CP-conserving boundary walls, and the tiny shift from the dynamical AdS vacuum $\tau_*$ to the uplifted de Sitter vacuum $\tau_{\mathrm{dS}}$. (b) Exhaustive unbiased $2T$ quark weight grid across $(k_u, k_d) \in \{2,4,6,8\}^2$ at frozen $\tau_{\mathrm{dS}}$ with sector parameter counts $(n_u)$ and $(n_d)$, isolating the two $\mathrm{dof} = 1$ covariant winners $(4, 8)$ and $(6, 6)$ while $(8, 4)$ fails $J_{\mathrm{CP}}$~\cite{pollard2026repo}.}
+\label{fig:domain-and-grid}
+\end{figure}
+
+\subsection{Parameter Floor}
+\label{subsec:parameter-floor}
+
+How few continuous Yukawa parameters can a holomorphic $2T$ $2 + 1$ quark model carry before it loses either non-degenerate masses or CP violation? Let
+\begin{equation}
+\label{eq:ubt3}
+\mathrm{ubt}_3(A, c, g_3) \;=\;
+\begin{pmatrix}
+A_{00} & A_{01} & c_0 \\
+A_{10} & A_{11} & c_1 \\
+0 & 0 & g_3
+\end{pmatrix}
+\end{equation}
+denote the general $2+1$ spinorial quark Yukawa matrix, where $A \in \mathbb{C}^{2 \times 2}$ couples the first two generations, $c \in \mathbb{C}^2$ mixes the spinorial doublet with the third-generation singlet, and $g_3 \in \mathbb{C}$ sets the third-generation scale. Exact block algebra separates the strict algebraic parameter floor from the empirical PDG requirement.
+
+\begin{theorem}[Algebraic Yukawa Rigidity]
+\label{thm:yukawa-rigidity}
+For arbitrary blocks $A_u, A_d \in \mathbb{C}^{2 \times 2}$, $c \in \mathbb{C}^2$, $B \in \mathbb{C}^{3 \times 3}$, and scalars $g_{u3}, g_{d3}, g_u, g_d, y_1 \in \mathbb{C}$:
+\begin{enumerate}
+\item The block determinant factors as $\det(\mathrm{ubt}_3(A_u, c, g_{u3})) = (\det A_u)\,g_{u3}$, so $g_{u3} = 0$ or $\det A_u = 0$ forces rank collapse.
+\item A single universal operator ($M_u = g_u B$, $M_d = g_d B$) forces $[H_u, H_d] = 0$ and $\det[H_u, H_d] = 0$, annihilating both CKM mixing and CP violation.
+\item An antisymmetric $2T$ singlet block alone obeys $A_{\mathrm{anti}}(y_1)^\dagger A_{\mathrm{anti}}(y_1) = |y_1|^2 I_2$, forcing exact light-generation mass degeneracy $m_1 = m_2$.
+\item Setting $c_u = c_d = 0$ makes $M_u$ and $M_d$ block diagonal, which forces the third row of the commutator $C_0 = [H_u, H_d]$ to vanish identically and $\det C_0 = 0$ ($J_{\mathrm{CP}} = 0$).
+\item Consequently, the combined algebraic minimum across $(u, d)$ is $1 + 1 + 1 = 3$ dimensionless ratios (at least one non-antisymmetric $2 \times 2$ operator per sector plus one nonzero off-diagonal $c$), whereas the $2T$ discrete weight ladder $(k_u, k_d) \in \{2,4,6,8\}^2$ has parameter counts $n_u(k_u) = k_u/2$ (with $n_u(4) = 2$ via $Y_{1'}^{(4)}$) and $n_d(k_d) = k_d/2 + 1$, giving exact overdetermination $\mathrm{dof} = 8 - (n_u + n_d) = 1$ at $(4, 8)$, $(6, 6)$, and $(8, 4)$, $\mathrm{dof} = 0$ at $(6, 8)$ and $(8, 6)$, and $\mathrm{dof} = -1$ at $(8, 8)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding the $3 \times 3$ determinant along the bottom row gives $\det(\mathrm{ubt}_3(A_u, c, g_{u3})) = (\det A_u)\,g_{u3}$. When $M_u = g_u B$ and $M_d = g_d B$, $H_u = |g_u|^2 B^\dagger B$ and $H_d = |g_d|^2 B^\dagger B$ are scalar multiples of the same matrix and commute. Direct $2 \times 2$ multiplication yields $A_{\mathrm{anti}}(y_1)^\dagger A_{\mathrm{anti}}(y_1) = |y_1|^2 I_2$. When $c_u = c_d = 0$, $H_u$ and $H_d$ are block diagonal with scalar $(2, 2)$ entries $|g_{u3}|^2$ and $|g_{d3}|^2$, so the entire third row of $H_u H_d - H_d H_u$ vanishes identically and its determinant is zero. The integer degree-of-freedom identities $1+1+1=3$ and $8 - (2+5) = 8 - (3+4) = 8 - (4+3) = 1$ hold by arithmetic. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Theorem~\ref{thm:yukawa-rigidity} explains why the empirical PDG threshold sits above the algebraic floor of $3$. Live ablations at frozen $\tau_{\mathrm{dS}}$ confirm that $A_{\mathrm{anti}}$ alone locks $m_d/m_s = 1$ and $c = 0$ forces $|V_{cb}| = |V_{ub}| = J_{\mathrm{CP}} = 0$. Across all $13$ overconstrained pairs $(k_u, k_d) \in \{2,4,6,8\}^2$ under an unbiased multi-start Nelder--Mead scan (Table~\ref{tab:weight-grid}, Figure~\ref{fig:domain-and-grid}(b)), every pair with $n_u + n_d \le 6$ fails ($\chi^2 \ge 17.95$). At $n_u + n_d = 7$ ($\mathrm{dof} = 1$), two $\mathrm{SL}(2, \mathbb{Z})$-covariant pairs pass $\chi^2 < 2$: $(4, 8)$ ($\chi^2 = 0.0248$, $\max|g| = 9097.9$) and $(6, 6)$ ($\chi^2 = 0.0362$, unique at $\max(k_u, k_d) \le 6$ with $20\times$ smaller $\max|g| = 438.3$). The third $\mathrm{dof} = 1$ covariant pair $(8, 4)$ (via $Y_{1'}^{(8)}$) fails $J_{\mathrm{CP}}$ ($\chi^2 = 1200.20$, $J_{\mathrm{CP}} = 2.05 \times 10^{-8}$), showing that seven parameters do not automatically pass.
+
+\begin{table}[tb]
+\centering
+\caption{Representative rows from the unbiased scan across all $13$ overconstrained $2T$ quark weight pairs $(k_u, k_d) \in \{2,4,6,8\}^2$ at frozen $\tau_{\mathrm{dS}} = 0.492359 + 0.875094i$ (all $13$ cells appear in Figure~\ref{fig:domain-and-grid}(b), while pairs with $\mathrm{dof} \le 0$ are unoptimized)~\cite{pollard2026repo}.}
+\label{tab:weight-grid}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$(k_u, k_d)$ & $n_u + n_d$ & $\mathrm{dof}$ & $\chi^2$ & $\chi^2/\mathrm{dof}$ & $J_{\mathrm{CP}}$ & $\max |g|$ & $\max \Delta_{\mathrm{SL}(2,\mathbb{Z})}\chi^2$ & Status \\
+\midrule
+$(2, 2)$ & $1 + 2 = 3$ & $5$ & $1.30 \times 10^6$ & $2.61 \times 10^5$ & $3.01 \times 10^{-9}$ & $3.21$ & $2.35 \times 10^{-4}$ & Fail \\
+$(2, 8)$ & $1 + 5 = 6$ & $2$ & $17.95$ & $8.98$ & $3.11 \times 10^{-5}$ & $2.12$ & $1.66 \times 10^{-4}$ & Fail \\
+$(4, 6)$ & $2 + 4 = 6$ & $2$ & $36.08$ & $18.04$ & $2.96 \times 10^{-5}$ & $100.9$ & $2.62 \times 10^{-9}$ & Fail \\
+$(4, 8)$ & $2 + 5 = 7$ & $1$ & $0.0248$ & $0.0248$ & $3.13 \times 10^{-5}$ & $9097.9$ & $3.45 \times 10^{-12}$ & Pass \\
+$(6, 4)$ & $3 + 3 = 6$ & $2$ & $1344.0$ & $672.0$ & $6.91 \times 10^{-8}$ & $1.50 \times 10^5$ & $1.01 \times 10^{-9}$ & Fail \\
+$(6, 6)$ & $3 + 4 = 7$ & $1$ & $0.0362$ & $0.0362$ & $3.11 \times 10^{-5}$ & $438.3$ & $1.93 \times 10^{-11}$ & Pass (min wt.) \\
+$(8, 2)$ & $4 + 2 = 6$ & $2$ & $1164.2$ & $582.1$ & $5.74 \times 10^{-7}$ & $4.30 \times 10^4$ & $1.33 \times 10^{-9}$ & Fail \\
+$(8, 4)$ & $4 + 3 = 7$ & $1$ & $1200.2$ & $1200.2$ & $2.05 \times 10^{-8}$ & $10.53$ & $5.78 \times 10^{-9}$ & Fail ($J_{\mathrm{CP}}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Joint Accounting}
+\label{subsec:joint-accounting}
+
+Combining the $A_4 = 2T / \{\pm 1\}$ lepton Type-I seesaw sector with the $(6, 6)$ spinorial $2T$ quark sector at the single dynamically stabilized de Sitter modulus $\tau_{\mathrm{dS}}$ requires strict parameter bookkeeping so that no hidden ratio or unmeasured upper bound inflates the degree-of-freedom count. In the lepton sector, the antisymmetric Dirac coefficient $c_A$ is counted explicitly as a fitted parameter (setting $c_A = 0$ degrades $\chi^2_7$ from $1.89$ to $985.26$ at $\tau_*$), giving $6$ real parameters ($a_1, a_2, c_A, g_D, g_R, s_\nu$) against $7$ fitted observables ($m_e/m_\tau, m_\mu/m_\tau, \Delta m^2_{21}, \Delta m^2_{31}, \sin^2\theta_{12}, \sin^2\theta_{13}, \sin^2\theta_{23}$) plus $1$ measured out-of-sample phase ($\delta_{\mathrm{CP}}$), while keeping the two unmeasured neutrino predictions ($\sum m_\nu$ and $|m_{\beta\beta}|$) strictly outside measured $\mathrm{dof}$.
+
+\begin{theorem}[Joint Degree-of-Freedom Accounting and CP Conjugation]
+\label{thm:joint-dof-cp}
+At frozen $\tau_{\mathrm{dS}}$ ($0$ free modulus parameters and $0$ hidden parameters):
+\begin{enumerate}
+\item The lepton sector ($6$ parameters) gives $\mathrm{dof}_{\mathrm{fitted}} = 7 - 6 = 1$ and $\mathrm{dof}_{\mathrm{measured}} = 8 - 6 = 2$, the $2T$ quark sector gives $\mathrm{dof}_{\mathrm{quark}} = 8 - 7 = 1$ (equivalently $10 - 9 = 1$ with $m_t, m_b$), and the joint model gives $\mathrm{dof}_{\mathrm{fitted}} = 15 - 13 = 2$ and $\mathrm{dof}_{\mathrm{measured}} = 16 - 13 = 3$ (equivalently $17 - 15 = 2$ and $18 - 15 = 3$).
+\item For every mixing matrix $U \in \mathbb{C}^{3 \times 3}$ and symmetric Majorana matrix $M \in \mathbb{C}^{3 \times 3}$, entrywise complex conjugation $U \mapsto U^*$ preserves every modulus squared $|(U^*)_{ij}|^2 = |U_{ij}|^2$ and the neutrinoless double-beta amplitude $|((U^*)^\top M^* U^*)_{00}|^2 = |(U^\top M U)_{00}|^2$, while strictly negating the Jarlskog invariant:
+\begin{equation}
+\label{eq:cp-flip}
+J_{\mathrm{CP}}(U^*) \;=\; -J_{\mathrm{CP}}(U),
+\qquad
+J_{\mathrm{CP}}(U) + J_{\mathrm{CP}}(U^*) \;=\; 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The integer subtractions hold identically. For complex conjugation, $|z^*|^2 = |z|^2$ preserves every $|U_{ij}|^2$ and $(U^\top M U)_{00}^* = ((U^*)^\top M^* U^*)_{00}$, while $\impart(z^*) = -\impart(z)$ applied to $U_{00} U_{11} U_{01}^* U_{10}^*$ yields~\eqref{eq:cp-flip}. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:joint-flavor} reports the bounded-coupling joint $(6, 6)$ benchmark at $\tau_{\mathrm{dS}} = 0.492359 + 0.875094i$ ($\max|g| = 34.9$, $\chi^2_{\mathrm{quark}} = 0.904$, $\chi^2_{\mathrm{lepton},8} = 3.670$, total $\chi^2_{16} = 4.575$, $\chi^2_{16}/\mathrm{dof} = 1.525$ across $\mathrm{dof}_{\mathrm{measured}} = 3$), whereas Table~\ref{tab:weight-grid}'s unconstrained multi-start scan reaches $\chi^2_{\mathrm{quark}} = 0.0362$ at $\max|g| = 438.3$~\cite{pollard2026repo}. The benchmark predicts $\delta_{\mathrm{CP}} = 234.23^\circ$ within $0.86\sigma$ of NuFIT~6.0 (CP conjugate $125.77^\circ$) and leaves $\sum m_\nu = 0.0626\,\mathrm{eV}$ and $|m_{\beta\beta}| = 4.40\,\mathrm{meV}$ as unmeasured normal-ordering predictions. Because this joint fit still relies on a stabilized de Sitter vacuum $\tau_{\mathrm{dS}}$ and $13$ continuous couplings, the discrete flux landscape and scalar potential governing the vacuum energy require the same audit.
+
+\begin{table}[tb]
+\centering
+\caption{Bounded-coupling joint benchmark at $\tau_{\mathrm{dS}} = 0.492359 + 0.875094i$: $A_4$ seesaw ($\chi^2_{\mathrm{lepton},8} = 3.670$) plus $2T$ $(6, 6)$ quarks ($\max|g| = 34.9$, $\chi^2_{\mathrm{quark}} = 0.904$, total $\chi^2_{16} = 4.575$, $\mathrm{dof}_{\mathrm{measured}} = 3$, vs.\ unconstrained $\chi^2_{\mathrm{quark}} = 0.0362$ at $\max|g| = 438.3$ in Table~\ref{tab:weight-grid})~\cite{pdg2024,nufit2024,pollard2026repo}.}
+\label{tab:joint-flavor}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Observable & Sector & Model Value & Target ($\pm 1\sigma$) & Role \\
+\midrule
+$m_e / m_\tau$ & Lepton & $2.8015 \times 10^{-4}$ & $(2.8015 \pm 0.028) \times 10^{-4}$ & Fitted \\
+$m_\mu / m_\tau$ & Lepton & $5.8824 \times 10^{-2}$ & $(5.8824 \pm 0.059) \times 10^{-2}$ & Fitted \\
+$\Delta m^2_{21}\;[\mathrm{eV}^2]$ & Lepton & $7.673 \times 10^{-5}$ & $(7.49 \pm 0.19) \times 10^{-5}$ & Fitted \\
+$\Delta m^2_{31}\;[\mathrm{eV}^2]$ & Lepton & $2.524 \times 10^{-3}$ & $(2.534 \pm 0.025) \times 10^{-3}$ & Fitted \\
+$\sin^2\theta_{12},\,\sin^2\theta_{13},\,\sin^2\theta_{23}$ & Lepton & $0.3158,\,0.02133,\,0.5675$ & $0.307,\,0.02195,\,0.561$ & Fitted \\
+$\delta_{\mathrm{CP}}\;[\mathrm{deg}]$ & Lepton & $234.23$ (conj.\ $125.77$) & $212 \pm 26$ & Out-of-sample \\
+$\sum m_\nu,\,|m_{\beta\beta}|$ & Lepton & $0.0626\,\mathrm{eV},\,4.40\,\mathrm{meV}$ & $<0.072\,\mathrm{eV},\,<28\,\mathrm{meV}$ & Unmeasured \\
+\midrule
+$m_u/m_t,\,m_c/m_t$ & Quark ($2T$) & $1.270\times 10^{-5},\,7.360\times 10^{-3}$ & $1.27\times 10^{-5},\,7.36\times 10^{-3}$ & Fitted \\
+$m_d/m_b,\,m_s/m_b$ & Quark ($2T$) & $1.110\times 10^{-3},\,2.222\times 10^{-2}$ & $1.11\times 10^{-3},\,2.22\times 10^{-2}$ & Fitted \\
+$|V_{us}|,\,|V_{cb}|,\,|V_{ub}|$ & Quark ($2T$) & $0.2251,\,0.04216,\,0.003780$ & $0.2250,\,0.04183,\,0.003732$ & Fitted \\
+$J_{\mathrm{CP}}^{\mathrm{quark}}$ & Quark ($2T$) & $3.060 \times 10^{-5}$ & $(3.12 \pm 0.09) \times 10^{-5}$ & Fitted \\
+\bottomrule
+\end{tabular}
+\end{table}

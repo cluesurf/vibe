@@ -1,0 +1,271 @@
+\section{Product Codes}
+\label{sec:codes}
+
+Single-shot fault-tolerant quantum error correction decodes noisy data and noisy syndromes in a single round of local measurements so that residual errors stay uniformly bounded across arbitrarily many rounds~\cite{bombin2015singleshot,campbell2019theory,quintavalle2021singleshot}. Two-dimensional surface codes cannot operate in this regime without $O(d)$ repeated extractions because measurement errors mimic open string endpoints and drift linearly with time. Four-dimensional homological product codes over $\mathbb{F}_3$ supply local meta-checks $M_Z H_Z = 0$ and $M_X H_X = 0$ on both check sectors, turning syndrome defects into closed loops whose violations can be repaired before data correction. Certifying such a protocol requires four ingredients: two-sided coboundary expansion of the base code, product expansion across all three blocks of the mixed 2-cochain space $C_2$, full check surjectivity $\ker(H^T) = 0$ on finite Ramanujan rungs, and stable multi-round decoding under gate-level hook noise.
+
+\subsection{Expander Confinement}
+
+A linear Tanner code on an $18$-regular Ramanujan graph $X^{17, q}$ with $N$ vertices, $9N$ edges, and second eigenvalue $\lambda_2 \le 2\sqrt{17} \approx 8.2462$ assigns one $\mathbb{F}_{27} \cong \mathbb{F}_3^3$ symbol to each edge ($m = 27N$ trits) and enforces the shortened Reed--Solomon code $[18, 10, 9]_{27}$ ($r = 24N$ ternary parity checks, parity-check matrix $H \in \mathbb{F}_3^{24N \times 27N}$) at each vertex~\cite{lubotzky1988ramanujan,sipser1996expander}. Because $9 > 2\sqrt{17}$, the Expander Mixing Lemma forces every small-weight error to violate a linear fraction of vertex checks, and the MDS dual $[18, 8, 11]_{27}$ enjoys an even wider spectral margin. Forming the four-fold homological product $A \otimes A \otimes A^* \otimes A^*$ yields a four-dimensional qutrit code whose box-supported $B_2$-slice errors satisfy $N$-independent linear soundness.
+
+\begin{theorem}[Two-sided expander confinement]
+\label{thm:ss-expander}
+Let $G$ be any $18$-regular graph on $N > 0$ vertices with $\lambda_2 \le 2\sqrt{17}$ and Tanner parity-check matrix $H \in \mathbb{F}_3^{24N \times 27N}$ for $[18, 10, 9]_{27}$. Define
+\begin{equation}
+  \alpha_{\mathrm{cl}} = \frac{9 - 2\sqrt{17}}{12(9 + 2\sqrt{17})}, \qquad
+  c_0 = \frac{9 - 2\sqrt{17}}{6 \cdot 18^2}, \qquad
+  \alpha_{\mathrm{dual}} = \frac{11 - 2\sqrt{17}}{48}, \qquad
+  \rho_\perp = \frac{11 - 2\sqrt{17}}{36}.
+\end{equation}
+Then $\alpha_{\mathrm{cl}} > 1/280$, $c_0 > 1/2700$, $\alpha_{\mathrm{dual}} > 1/35$, and $\rho_\perp > 1/14$. For every primal error with edge support $w$, trit weight $e_3 \le 3w$, and $t \le 54 c_0 N$ incident vertices obeying $2w \le \lambda_2 t + (18/N)t^2$ and $9t \le 2w + 8u$, the violated-vertex count satisfies $u \ge \alpha_{\mathrm{cl}} e_3$. Dually, any vector supported on $s \le \rho_\perp N$ vertices with trit weight $y_3 \le 24s$ obeys $|H^T y|_3 \ge \alpha_{\mathrm{dual}} y_3$. On $A \otimes A \otimes A^* \otimes A^*$, let $X, K \in \mathbb{F}_3^{m \times m}$ with every row and column of $K$ in $\ker(H)$ and $X - K$ supported inside a box $I_{\mathrm{err}} \times J_{\mathrm{err}}$ of side at most $t_0$. Under $(t_0, \alpha_{\mathrm{cl}})$-confinement of $H$,
+\begin{equation}
+  2\alpha_{\mathrm{cl}}\,|X - K| \le |H X| + |X H^T|, \qquad
+  C_{\mathrm{ss}}^{\mathrm{box}} = \frac{1}{2\alpha_{\mathrm{cl}}} < 140, \qquad
+  C_{\mathrm{res}}^{\mathrm{box}} = 2 C_{\mathrm{ss}}^{\mathrm{box}} < 280.
+\end{equation}
+When $\ker(H^T) = 0$, the exact asymptotic code rate satisfies
+\begin{equation}
+  \frac{k}{n} = \frac{(3N)^4}{(27N)^4 + 4(27N)^2(24N)^2 + (24N)^4} = \frac{81}{2{,}542{,}833} > \frac{1}{31{,}394}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+For $t \le ((9 - 2\sqrt{17})/36) N$, the quadratic term $(18/N)t^2$ is at most $\frac{1}{2}(9 - 2\sqrt{17})t$, so $2w \le \frac{1}{2}(9 + 2\sqrt{17})t$ and $8u \ge 9t - 2w \ge \frac{1}{2}(9 - 2\sqrt{17})t$. Eliminating $t$ and using $e_3 \le 3w$ yields $u \ge \alpha_{\mathrm{cl}} e_3$, and the dual bound follows identically from $11s - 2e_S \le |H^T y|_{27}$ with $y_3 \le 24s$. Summing single-factor confinement over all rows and columns of $X' = X - K$ (using $H K = K H^T = 0$ and row/column weights at most $t_0$) gives $2\alpha_{\mathrm{cl}}|X'| \le |HX| + |XH^T|$. Under $\ker(H^T) = 0$, Künneth yields $k = (27N - 24N)^4 = (3N)^4$.
+\end{proof}
+
+Theorem~\ref{thm:ss-expander} establishes unconditional $N$-independent confinement on both primal and dual checks assuming the Ramanujan bound $\lambda_2 \le 2\sqrt{17}$~\cite{deligne1974weil}, verified numerically on every finite $X^{17, q}$ rung in Table~\ref{tab:ramanujan-tower}. Live sampling across $48$ low-weight perturbations on $X^{17,5}$, $X^{17,7}$, and $X^{17,13}$ yields minimum primal ratios exceeding $6.6$ and minimum dual ratios exceeding $2.1$, clearing $\alpha_{\mathrm{cl}}$ and $\alpha_{\mathrm{dual}}$ by over two orders of magnitude. Yet box-supported $B_2$-slice confinement alone cannot certify a full four-dimensional CSS code, because a general 2-cochain error spreads across all three summands of $C_2$.
+
+\subsection{Mixed Soundness}
+
+Let $B = (B_2 \xrightarrow{H} B_1 \xrightarrow{M} B_0) = (\mathbb{F}_3^m \xrightarrow{H} \mathbb{F}_3^r \xrightarrow{M} \mathbb{F}_3^s)$ be any three-term chain complex with $M H = 0$, and equip its dual complex $B^*$ with the reversed grading $(B^*)_k = (B_{2-k})^*$. The total 2-cochain space of $B \otimes B^*$ decomposes into three matrix blocks $b_{20} \in \mathbb{F}_3^{m \times m}$, $b_{11} \in \mathbb{F}_3^{r \times r}$, and $b_{02} \in \mathbb{F}_3^{s \times s}$:
+\begin{equation}
+  C_2 = (B_2 \otimes B_0^*) \oplus (B_1 \otimes B_1^*) \oplus (B_0 \otimes B_2^*).
+\end{equation}
+Writing $c = (b_{20}, b_{11}, b_{02})$, the $Z$-check map $H_Z : C_2 \to C_3$, $Z$-meta-check $M_Z : C_3 \to C_4$, and $X$-stabilizer gauge map $G_X : C_1 \to C_2$ act by
+\begin{align}
+  H_Z(c) &= \bigl(b_{20} H^T + H^T b_{11},\; -b_{11} M^T + M^T b_{02}\bigr), \\
+  G_X(g_{10}, g_{01}) &= \bigl(H^T g_{10},\; -g_{10} H^T + M^T g_{01},\; g_{01} M^T\bigr),
+\end{align}
+with $M_Z(s_{21}, s_{12}) = s_{21} M^T + H^T s_{12}$, while the dual $X$-sector operators $(H_X, M_X, G_Z)$ are the chain differentials $(\partial_2, \partial_1, \partial_3)$ of $B \otimes B^*$. The complex satisfies two-term product expansion with constant $\rho_{\mathrm{prod}} > 0$ on $S_{21} = (H_Z(c))_{21}$ if $S_{21} = e_{20} H^T + H^T e_{11}$ for some $(e_{20}, e_{11})$ obeying $\rho_{\mathrm{prod}}(|e_{20} H^T| + |H^T e_{11}|) \le |S_{21}|$~\cite{dinur2023product,kalachev2023two}.
+
+\begin{theorem}[Mixed-cochain soundness]
+\label{thm:mixed-c2}
+For every three-term $\mathbb{F}_3$ complex $(H, M)$ with $M H = 0$, the CSS and meta-check identities $H_Z \circ G_X = 0$, $H_X \circ G_Z = 0$, $M_Z \circ H_Z = 0$, and $M_X \circ H_X = 0$ hold identically. Moreover:
+\begin{enumerate}
+\item If $R$ satisfies $H^T R H^T = H^T$, $\ker(H^T) = \im(M^T)$, and $S_{21} = e_{20} H^T + H^T e_{11}$, then there exists $g = (g_{10}, g_{01}) \in C_1$ such that $c' = c - G_X(g)$ obeys $c'_{11} = e_{11}$, $c'_{20} H^T = e_{20} H^T$, and $M^T c'_{02} = S_{12} + e_{11} M^T$.
+\item Over any finite field $\mathbb{F}_q$ (formalized over $\mathbb{F}_3$ and applied to $\mathbb{F}_{27}$), let $A, B \in \mathbb{F}_q^{n \times n}$ have nonzero columns of $A$ of weight at least $d_A$ and nonzero rows of $B$ of weight at least $d_B$. With $c = |\supp_{\mathrm{col}}(A)|$ and $r = |\supp_{\mathrm{row}}(B)|$,
+\begin{equation}
+  c\,(d_A - r) + r\,(d_B - c) \le |A + B|.
+\end{equation}
+In particular, $\rho_{\mathrm{prod}} \ge 1/4$ on $[18, 10, 9]_{27}$ ($r + c \le 9$) and $\rho_{\mathrm{prod}} \ge 11/36$ on $[18, 8, 11]_{27}$ ($r + c \le 11$).
+\item Assume $H^T R H^T = H^T$, $\ker(H^T) = \im(M^T)$, row-weight bound $|X M^T| \le \delta_M |X|$, two-term product expansion $\rho_{\mathrm{prod}} > 0$ on $S_{21}$, and single-factor confinement constants $(\alpha_2, \alpha_1, \alpha_0)$ for $(e_{20} H^T, H^T e_{11}, M^T b_{02})$. Then every $c \in C_2$ admits $c_{\mathrm{res}}$ with $H_Z(c_{\mathrm{res}}) = H_Z(c)$ and
+\begin{equation}
+  |c_{\mathrm{res}}| \le \kappa_{\mathrm{mixed}}\,|H_Z(c)|, \qquad
+  \kappa_{\mathrm{mixed}} = \max\!\left(\frac{1}{\alpha_2 \rho_{\mathrm{prod}}},\; \frac{1 + \delta_M/\alpha_0}{\alpha_1 \rho_{\mathrm{prod}}},\; \frac{1}{\alpha_0}\right).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), set $g_{10} = R(b_{20} - e_{20})$ and $W = b_{11} + g_{10} H^T - e_{11}$. Using $H^T R H^T = H^T$ gives $H^T W = 0$, so exactness $\ker(H^T) = \im(M^T)$ produces $g_{01}$ with $M^T g_{01} = W$, yielding all three identities for $c' = c - G_X(g)$. For (2), entries in $(\overline{R} \times C) \sqcup (R \times \overline{C})$ suffer zero cancellation between $A$ and $B$, giving at least $d_A - r$ nonzeros per column in $C$ and $d_B - c$ per row in $R$. For (3), reduce $(e_{20}, e_{11})$ via $(\alpha_2, \alpha_1)$, apply (1) to reduce $b'_{02}$ via $\alpha_0$, and bound $|M^T b'_{02}| \le |S_{12}| + \delta_M |e_{11r}|$.
+\end{proof}
+
+Replacing an expanding base with a degenerate or one-dimensional factor destroys single-shot soundness. Three Lean-verified counterexamples mark the boundary. An unguarded $d = 1$ base admits $A = e_0 \otimes e_0$ and $B = -e_0 \otimes e_0$ with $A + B = 0$ ($\rho_{\mathrm{prod}} = 0$). Duplicating one column in the local Reed--Solomon code lowers distance to $d = 2$, collapsing expansion to $1/18 < 1/4$ and turning $\alpha_{\mathrm{cl}}$ negative (as occurs even at $d = 8 < 2\sqrt{17}$). Finally, the open 1D repetition chain $H_{\mathrm{rep}} : \mathbb{F}_3^{2k+2} \to \mathbb{F}_3^{2k+1}$ admits coset-minimal step vectors of weight $k + 1$ with unit syndrome, diverging linearly as $L/2$. Across $180$ fixed-seed small-support samples on $[18, 10, 9]_{27}$ and $[18, 8, 11]_{27}$, every trial beats Theorem~\ref{thm:mixed-c2} with minimum empirical $\rho_{\mathrm{prod}} = 0.833$ and $0.801$.
+
+\subsection{Twisted Rungs}
+
+Global surjectivity $\ker(H^T) = 0$ is the remaining algebraic prerequisite for exact Künneth homology on $B = A \otimes A$. Untwisted shortened Reed--Solomon checks placed identically on every vertex retain a small global cokernel ($\dim \ker(H^T)_{\mathbb{F}_3} = 12$ on $K_{19}$ and $\mathrm{Paley}_{37}$, and $9$ on $X^{17,5}$ and $X^{17,7}$). Multiplying the $18$ local coordinates by nonzero diagonal weights $v \in (\mathbb{F}_{27}^\times)^{18}$ defines a generalized Reed--Solomon (GRS) twist that breaks these global check symmetries without reducing local MDS distance.
+
+\begin{theorem}[Twisted Künneth complex]
+\label{thm:grs-kunneth}
+Every nonzero diagonal twist $v : \mathrm{Fin}\,18 \to \mathbb{F}_{27}^\times$ acts as an injective Hamming-weight isometry on $\mathbb{F}_{27}^{18}$, preserving local primal distance $d = 9$ and dual distance $d^\perp = 11$. Furthermore, for the $[4, 2, 3]_3$ ternary MDS matrix
+\begin{equation}
+  H_{\mathrm{MDS}4} = \begin{pmatrix} 1 & 1 & 1 & 0 \\ 1 & 2 & 0 & 1 \end{pmatrix} \in \mathbb{F}_3^{2 \times 4},
+\end{equation}
+the induced complex $B = A \otimes A$ satisfies $\ker(H_{\mathrm{MDS}4}^T) = 0$, $d_0 = 3$, $D_1 D_2 = 0$, $\ker(D_1^T) = 0$, and admits explicit contracting homotopy matrices $(P, Q)$ obeying
+\begin{equation}
+  D_1^T P + Q D_2^T = I_{16}, \qquad D_2^T Q D_2^T = D_2^T, \qquad G L + Q^T D_2 = I_{16},
+\end{equation}
+proving $H_1(B) = H_1(B^*) = 0$, $\ker(D_2) = \im(G) \cong \mathbb{F}_3^4$ with exact distance $d(\ker D_2) = 9$, and four-dimensional parameters $[[528, 16, 9]]_3$ ($m_Z = m_X = 320$, $r_Z = r_X = 64$, rate $1/33$).
+\end{theorem}
+
+\begin{proof}
+Since $\mathbb{F}_{27}$ is a field, coordinatewise multiplication by $v_j \ne 0$ preserves zero entries and cancels injectively, leaving all Hamming weights invariant. For $H_{\mathrm{MDS}4}$, the right inverse $S$ and kernel projector $\Pi_0 = G_0 L_0$ with $\Pi_0 + S H_{\mathrm{MDS}4} = I_4$ lift via tensor-product homotopy to $(P, Q)$ satisfying $D_1^T P + Q D_2^T = I_{16}$, directly implying exactness in degree $1$ and $G$-projection on $\ker(D_2)$ verified exhaustively in Lean's kernel.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exact spectral bounds and $\mathbb{F}_{27}/\mathbb{F}_3$ rank audit across the $18$-regular Ramanujan tower with GRS diagonal twisting (top) and exact 4D homological product complexes (bottom)~\cite{pollard2026repo}.}
+\label{tab:ramanujan-tower}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Graph / Code & $N$ & $m_{\mathrm{trits}}$ & $r_{\mathrm{trits}}$ & $\lambda_2$ & Untwisted $\dim\ker H^T$ & GRS $\dim\ker H^T$ & Full Rank \\
+\midrule
+$K_{19}$ & $19$ & $513$ & $456$ & $1.000$ & $12$ & $0$ & $\mathbb{F}_{27}$ \& $\mathbb{F}_3$ \\
+$\mathrm{Paley}_{37}$ & $37$ & $999$ & $888$ & $3.541$ & $12$ & $0$ & $\mathbb{F}_{27}$ \& $\mathbb{F}_3$ \\
+$X^{17, 5}$ & $120$ & $3{,}240$ & $2{,}880$ & $6.000$ & $9$ & $0$ & $\mathbb{F}_{27}$ exact \\
+$X^{17, 7}$ & $336$ & $9{,}072$ & $8{,}064$ & $6.000$ & $9$ & $0$ & $\mathbb{F}_{27}$ exact \\
+$X^{17, 13}$ & $1{,}092$ & $29{,}484$ & $26{,}208$ & $7.851$ & -- & -- & $\lambda_2 < 2\sqrt{17}$ \\
+$X^{17, 11}$ & $1{,}320$ & $35{,}640$ & $31{,}680$ & $7.577$ & -- & -- & $\lambda_2 < 2\sqrt{17}$ \\
+\midrule
+4D Complex & Base & $n$ & $k$ & $d$ & $m_Z / r_Z$ & $\rank H_Z / \rank M_Z$ & Max $\kappa_{\mathrm{mixed}}$ \\
+\midrule
+4D MDS4 & $[4,2,3]_3$ & $528$ & $16$ & $9$ & $320 / 64$ & $256 / 64$ & $0.308$ \\
+4D Rep3 & $[3,1,3]_3$ & $241$ & $1$ & $9$ & $156 / 36$ & $120 / 36$ & $0.400$ \\
+4D Rep4 & $[4,1,4]_3$ & $913$ & $1$ & $16$ & $600 / 144$ & $456 / 144$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ramanujan-tower} summarizes the finite Ramanujan rank audit and exact four-dimensional complexes. On every checked expander rung ($K_{19}$, $\mathrm{Paley}_{37}$, $X^{17,5}$, $X^{17,7}$), diagonal GRS twisting eliminates $\ker(H^T)$ completely while preserving $\lambda_2 < 2\sqrt{17}$, and $X^{17,13}$ and $X^{17,11}$ confirm the Ramanujan spectral bound directly. On 4D MDS4, $64$ mixed 3-block perturbations confirm zero gauge violations and maximum soundness ratio $\kappa_{\mathrm{mixed}} = 0.308$ (mean $0.232$).
+
+\subsection{Sustained Decoding}
+
+Soundness and exact meta-checks guarantee that single-shot errors never accumulate with time. Strong induction over consecutive noisy rounds establishes a round-independent confinement threshold.
+
+\begin{theorem}[Multi-round stability]
+\label{thm:t-round}
+Let $(H_Z, M_Z, G_X)$ be a CSS code with exact meta-checks ($\ker M_Z = \im H_Z$), $\kappa_Z$-soundness up to syndrome radius $s_0$, and distance $d_Z$. Suppose every round $t \in \mathbb{N}$ injects data error $w_E(e_t) \le \varepsilon_d$ and measurement error $w_S(m_t) \le \varepsilon_m$ obeying
+\begin{equation}
+  2\varepsilon_m \le s_0, \qquad 2(\varepsilon_d + 4\kappa_Z \varepsilon_m) < d_Z,
+\end{equation}
+and a minimum-weight two-stage decoder first selects $\hat{m}_t$ matching $M_Z(H_Z(s_t + e_t) + m_t)$ and then selects $\hat{e}_t$ matching $H_Z(s_t + e_t) + (m_t - \hat{m}_t)$. Then for every $t \in \mathbb{N}$, the updated state $s_{t+1} = (s_t + e_t) - \hat{e}_t$ satisfies $s_t - G_X g_t = r_t$ with uniform bound $w_E(r_t) \le 2\kappa_Z \varepsilon_m$. Conversely, any unprotected protocol with per-round drift $\delta_m > 0$ exceeds $d_Z$ in finitely many rounds.
+\end{theorem}
+
+\begin{proof}
+Induct on $t$. Given $s_t = r_t + G_X g_t$ with $w_E(r_t) \le 2\kappa_Z \varepsilon_m$, the input error $e_{\mathrm{in}} = r_t + e_t$ obeys $w_E(e_{\mathrm{in}}) \le \varepsilon_d + 2\kappa_Z \varepsilon_m$ and has identical syndrome to $s_t + e_t$. Since $M_Z(m_t - \hat{m}_t) = 0$ and $w_S(m_t - \hat{m}_t) \le 2\varepsilon_m \le s_0$, exactness and $\kappa_Z$-soundness yield $e_r$ with $H_Z e_r = m_t - \hat{m}_t$ and $w_E(e_r) \le 2\kappa_Z \varepsilon_m$. Minimality of $\hat{e}_t$ gives $w_E((e_{\mathrm{in}} + e_r) - \hat{e}_t) \le 2w_E(e_{\mathrm{in}} + e_r) < d_Z$, forcing $(e_{\mathrm{in}} - \hat{e}_t) \equiv -e_r \pmod{\im G_X}$ and preserving the invariant.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  % Left panel: 7.7cm x 4.65cm. Offset y=0.00 to 0.96 above solid x-axis at 0.85 so green line never obscures axis!
+  \begin{scope}[xshift=0cm]
+    \draw[twZincRule, thick] (0,0) rectangle (7.7,4.65);
+    \node[anchor=north west, twZincInk, font=\scriptsize\bfseries] at (0.18,4.51) {(a) Gate-by-gate $\mathbb{F}_3$ circuit noise ($T=10$)};
+    \draw[twZinc, ->] (1.32,0.85) -- (7.42,0.85);
+    \draw[twZinc, ->] (1.32,0.85) -- (1.32,3.98);
+    % y in [0.96, 3.84] -> fail in [0, 1], span 2.88
+    \foreach \y/\lbl in {0.96/0.00, 1.68/0.25, 2.40/0.50, 3.12/0.75, 3.84/1.00} {
+      \draw[twZincRule, dashed] (1.32,\y) -- (7.30,\y);
+      \node[anchor=east, twZinc] at (1.22,\y) {\lbl};
+    }
+    % x in [1.62, 7.18] -> p in [0.0005, 0.0030]
+    \foreach \x/\lbl in {1.62/0.05\%, 2.73/0.10\%, 4.96/0.20\%, 7.18/0.30\%} {
+      \draw[twZinc] (\x,0.85) -- (\x,0.75);
+      \node[anchor=north, twZinc] at (\x,0.72) {\lbl};
+    }
+    \node[rotate=90, twZincInk] at (0.28,2.40) {Logical fail rate};
+    \node[twZincInk] at (4.38,0.18) {Gate and measurement error $p$};
+    % 2D toric single-round: (0.0005, 0.0625), (0.001, 0.15625), (0.002, 0.6875), (0.003, 0.8125)
+    % y = 0.96 + 2.88 * val
+    \draw[twPink, very thick] (1.62,1.140) -- (2.73,1.410) -- (4.96,2.940) -- (7.18,3.300);
+    \foreach \x/\y in {1.62/1.140, 2.73/1.410, 4.96/2.940, 7.18/3.300} {
+      \fill[twPink] (\x,\y) circle (2.2pt);
+    }
+    % 4D MDS4 single-shot: (0.0005, 0), (0.001, 0), (0.002, 0), (0.003, 0.03125)
+    \draw[twEmerald, very thick] (1.62,0.960) -- (2.73,0.960) -- (4.96,0.960) -- (7.18,1.050);
+    \foreach \x/\y in {1.62/0.960, 2.73/0.960, 4.96/0.960, 7.18/1.050} {
+      \fill[twEmerald] (\x,\y) circle (2.2pt);
+    }
+    \fill[white, fill opacity=0.94] (1.44,3.08) rectangle (4.58,3.82);
+    \draw[twPink, very thick] (1.54,3.62) -- (1.98,3.62);
+    \fill[twPink] (1.76,3.62) circle (1.9pt);
+    \node[anchor=west, twZincInk] at (2.06,3.62) {2D toric (1-round)};
+    \draw[twEmerald, very thick] (1.54,3.28) -- (1.98,3.28);
+    \fill[twEmerald] (1.76,3.28) circle (1.9pt);
+    \node[anchor=west, twZincInk] at (2.06,3.28) {4D MDS4 (single-shot)};
+  \end{scope}
+
+  % Right panel: 7.7cm x 4.65cm. Offset y=0 to 0.96 above solid x-axis at 0.85
+  \begin{scope}[xshift=8.2cm]
+    \draw[twZincRule, thick] (0,0) rectangle (7.7,4.65);
+    \node[anchor=north west, twZincInk, font=\scriptsize\bfseries] at (0.18,4.51) {(b) Mean residual weight per round ($p=1.5\%$)};
+    \draw[twZinc, ->] (1.22,0.85) -- (7.42,0.85);
+    \draw[twZinc, ->] (1.22,0.85) -- (1.22,3.98);
+    % y in [0.96, 3.84] -> residual weight in [0, 20], scale 0.144 per unit
+    \foreach \y/\lbl in {0.96/0, 1.68/5, 2.40/10, 3.12/15, 3.84/20} {
+      \draw[twZincRule, dashed] (1.22,\y) -- (7.30,\y);
+      \node[anchor=east, twZinc] at (1.12,\y) {\lbl};
+    }
+    % x(t) = 1.52 + (t-1)*0.629 -> t=1 at 1.52, t=10 at 7.18
+    \foreach \x/\lbl in {1.52/1, 2.78/3, 4.04/5, 5.29/7, 6.55/9, 7.18/10} {
+      \draw[twZinc] (\x,0.85) -- (\x,0.75);
+      \node[anchor=north, twZinc] at (\x,0.72) {\lbl};
+    }
+    \node[rotate=90, twZincInk] at (0.28,2.40) {Mean residual weight};
+    \node[twZincInk] at (4.35,0.18) {Single-shot round $t$};
+    % 2D toric p=0.015: 2.25, 4.85, 6.275, 8.65, 10.425, 12.825, 13.95, 16.325, 17.50, 19.375
+    \draw[twPink, very thick]
+      (1.52,1.284) -- (2.15,1.658) -- (2.78,1.864) -- (3.41,2.206) -- (4.04,2.461) --
+      (4.66,2.807) -- (5.29,2.969) -- (5.92,3.311) -- (6.55,3.480) -- (7.18,3.750);
+    \foreach \x/\y in {1.52/1.284, 2.78/1.864, 4.04/2.461, 5.29/2.969, 6.55/3.480, 7.18/3.750} {
+      \fill[twPink] (\x,\y) circle (2.0pt);
+    }
+    % 4D MDS4 no-meta control p=0.015: 0.275, 0.975, 1.00, 0.775, 1.075, 1.35, 1.15, 1.325, 1.45, 2.30
+    \draw[twViolet, thick, dashed]
+      (1.52,1.000) -- (2.15,1.100) -- (2.78,1.104) -- (3.41,1.072) -- (4.04,1.115) --
+      (4.66,1.154) -- (5.29,1.126) -- (5.92,1.151) -- (6.55,1.169) -- (7.18,1.291);
+    \foreach \x/\y in {1.52/1.000, 4.04/1.115, 7.18/1.291} {
+      \fill[twViolet] (\x,\y) circle (1.9pt);
+    }
+    % 4D MDS4 with meta-checks p=0.015: 0.075, 0.20, 0.125, 0.075, 0.10, 0.15, 0.075, 0.15, 0.10, 0.10
+    \draw[twEmerald, very thick]
+      (1.52,0.971) -- (2.15,0.989) -- (2.78,0.978) -- (3.41,0.971) -- (4.04,0.974) --
+      (4.66,0.982) -- (5.29,0.971) -- (5.92,0.982) -- (6.55,0.974) -- (7.18,0.974);
+    \foreach \x/\y in {1.52/0.971, 4.04/0.974, 7.18/0.974} {
+      \fill[twEmerald] (\x,\y) circle (2.0pt);
+    }
+    \fill[white, fill opacity=0.94] (1.34,2.98) rectangle (4.42,3.84);
+    \draw[twPink, very thick] (1.44,3.66) -- (1.88,3.66);
+    \node[anchor=west, twZincInk] at (1.96,3.66) {2D toric (drift)};
+    \draw[twViolet, thick, dashed] (1.44,3.38) -- (1.88,3.38);
+    \node[anchor=west, twZincInk] at (1.96,3.38) {4D MDS4 (no meta)};
+    \draw[twEmerald, very thick] (1.44,3.10) -- (1.88,3.10);
+    \node[anchor=west, twZincInk] at (1.96,3.10) {4D MDS4 (repaired)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Sustained $T=10$-round single-shot decoding benchmarks comparing 4D MDS4 ($n=528, k=16, d=9$) against a matched single-round 2D toric code ($n=576, k=16, d=6$) and meta-check ablation~\cite{pollard2026repo}. (a)~Gate-by-gate $\mathbb{F}_3$ \code{SUM}-gate circuit noise ($32$ trials per point). (b)~Mean residual error weight across rounds at phenomenological noise $p = 1.5\%$ ($40$ trials).}
+\label{fig:single-shot}
+\end{figure}
+
+We test Theorem~\ref{thm:t-round} over $T = 10$ single-shot rounds under phenomenological noise ($40$ trials per rate, $20$ for 4D Rep4) and gate-by-gate $\mathbb{F}_3$ \code{SUM}-gate circuit noise ($32$ trials per rate), using an unbiased joint Bayesian Stage-1 meta-repair solver on
+\begin{equation}
+  \begin{pmatrix} H_Z & I \\ 0 & M_Z \end{pmatrix} \begin{pmatrix} \hat{e} \\ \hat{m} \end{pmatrix} = \begin{pmatrix} s_{\mathrm{obs}} \\ M_Z s_{\mathrm{obs}} \end{pmatrix}.
+\end{equation}
+Controls include a matched-rate 2D toric code ($L = 6, n = 576, k = 16, d = 6$) with a Hungarian+Steiner decoder ($1{,}152/1{,}152 = 100\%$ noiseless weight-2 recovery) restricted to one round, an unmatched 3D asymmetric code ($n = 192, k = 16, d_X = 3$) lacking $Z$-meta-checks, and Stage-1 meta-repair ablation on 4D MDS4. Because 2D toric codes require $O(d)$ rounds for fault tolerance, this benchmark isolates the single-round regime.
+
+\begin{table}[tb]
+\centering
+\caption{Sustained $T=10$-round single-shot decoding under phenomenological ($40$ trials per rate, except $20$ trials for 4D Rep4) and gate-by-gate $\mathbb{F}_3$ \code{SUM}-gate circuit noise ($32$ trials)~\cite{pollard2026repo}. Round-10 residual weight $w_{10}$ confirms zero temporal accumulation in 4D MDS4.}
+\label{tab:decoding}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Noise Model & Code / Control & $p$ & Fail Rate & 95\% Wilson CI & $w_{10}$ & Raw Meas. & Res. Meas. \\
+\midrule
+Phenom. & 4D MDS4 ($n=528, d=9$) & $0.005$ & $0.000$ & $[0.000, 0.088]$ & $0.000$ & $0.0051$ & $0.0001$ \\
+Phenom. & 4D MDS4 ($n=528, d=9$) & $0.010$ & $0.000$ & $[0.000, 0.088]$ & $0.000$ & $0.0096$ & $0.0003$ \\
+Phenom. & 4D MDS4 ($n=528, d=9$) & $0.015$ & $0.000$ & $[0.000, 0.088]$ & $0.100$ & $0.0144$ & $0.0008$ \\
+Phenom. & 4D MDS4 ($n=528, d=9$) & $0.025$ & $0.050$ & $[0.014, 0.165]$ & $0.950$ & $0.0255$ & $0.0028$ \\
+Phenom. & 4D Rep4 ($n=913, d=16$, 20 tr.) & $0.025$ & $0.000$ & $[0.000, 0.161]$ & $0.000$ & $0.0247$ & $0.0002$ \\
+Phenom. & 4D MDS4 (no-meta ablation) & $0.015$ & $0.175$ & $[0.087, 0.320]$ & $2.300$ & $0.0144$ & $0.0144$ \\
+Phenom. & 2D Toric ($n=576$, 1-round) & $0.010$ & $0.475$ & $[0.329, 0.625]$ & $6.750$ & $0.0100$ & $0.0100$ \\
+Phenom. & 2D Toric ($n=576$, 1-round) & $0.015$ & $0.875$ & $[0.739, 0.945]$ & $19.375$ & $0.0156$ & $0.0156$ \\
+Phenom. & 3D Asym. ($n=192, d_X=3$) & $0.015$ & $0.850$ & $[0.709, 0.929]$ & $6.325$ & $0.0153$ & $0.0153$ \\
+\midrule
+Circuit & 4D MDS4 ($n=528, d=9$) & $0.001$ & $0.000$ & $[0.000, 0.107]$ & $0.219$ & $0.0075$ & $0.0028$ \\
+Circuit & 4D MDS4 ($n=528, d=9$) & $0.002$ & $0.000$ & $[0.000, 0.107]$ & $0.719$ & $0.0151$ & $0.0062$ \\
+Circuit & 4D MDS4 ($n=528, d=9$) & $0.003$ & $0.031$ & $[0.006, 0.157]$ & $1.250$ & $0.0224$ & $0.0094$ \\
+Circuit & 2D Toric ($n=576$, 1-round) & $0.001$ & $0.156$ & $[0.069, 0.318]$ & $3.594$ & $0.0053$ & $0.0053$ \\
+Circuit & 2D Toric ($n=576$, 1-round) & $0.002$ & $0.688$ & $[0.514, 0.820]$ & $12.813$ & $0.0107$ & $0.0107$ \\
+Circuit & 2D Toric ($n=576$, 1-round) & $0.003$ & $0.813$ & $[0.647, 0.911]$ & $20.281$ & $0.0158$ & $0.0158$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:decoding} and Figure~\ref{fig:single-shot} confirm the separation predicted by Theorem~\ref{thm:t-round}. Under phenomenological noise through $p = 1.5\%$, 4D MDS4 records zero logical failures with flat round-10 residual weight, whereas stripping Stage-1 meta-repair pushes failures to $17.5\%$ ($98.0\%$ meta-syndrome violation rate) and the single-round 2D toric baseline drifts linearly to $87.5\%$ failure. Under gate-by-gate $\mathbb{F}_3$ \code{SUM}-gate circuit noise at $p = 0.2\%$, 4D MDS4 retains zero failures while single-round 2D toric reaches $68.8\%$. Studying bulk thermodynamics and spin dynamics on the underlying $\{3,4,3,4\}$ honeycomb poses an analogous finite-size problem: building finite quotients that preserve exact local balls without short spurious cycles.

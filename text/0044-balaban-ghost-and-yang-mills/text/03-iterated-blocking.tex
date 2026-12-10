@@ -1,0 +1,184 @@
+\section{Iterated Blocking}
+\label{sec:iterated}
+
+A single coarse-blocking step is only a building block until its output coupling, renormalized error, and inflated small-field radius satisfy the input contract of the next scale without circularity. Composing two explicit $16$-to-$1$ steps $a \to 2a \to 4a$ on $D_4$ quantifies the exact cost of non-Hermitian ghosts and nonlinear Jacobians while exposing the finite-horizon limitation of fixed-radius blocking.
+
+\subsection{Peierls Coercivity}
+\label{subsec:peierls}
+
+Outside the small-field region, large-field plaquettes must be suppressed faster than the combinatorial entropy of connected lattice polymers. On a $D_4$ triangle with links $U_1, U_2, U_3$, writing $F_1 = A_1 + A_2 + A_3$ and applying symmetric Strang--Duhamel commutator identities
+\begin{equation}
+\label{eq:strang-duhamel}
+[A_1, A_2 + A_3] \;=\; [A_1, F_1], \qquad
+[A_2 + A_3, [A_1, A_2 + A_3]] \;=\; [F_1 - A_1, [A_1, F_1]]
+\end{equation}
+absorbs the leading commutator into the linearized curvature $F_1$ and preserves a uniform $\frac{5}{6}\delta^2$ coercivity margin on small-field triangles. On large-field triangles exceeding cutoff $\delta$, the Wilson plaquette action obeys the exact Peierls barrier
+\begin{equation}
+\label{eq:peierls-barrier}
+S_{\mathrm{Wilson}}(U_\triangle) \;\ge\; \kappa_{\mathrm{LF}}\,\beta\,\delta^2, \qquad
+\kappa_{\mathrm{Frob}} \;=\; \frac{1}{2N}, \qquad
+\kappa_{\mathrm{Killing}} \;=\; \frac{1 - \delta^2 / c_{\mathrm{curv}}}{N},
+\end{equation}
+with $\kappa_{\mathrm{Killing}} > 0$ whenever $\delta^2 < c_{\mathrm{curv}}$. Outward-rounded interval arithmetic fixes the $D_4$ lattice-animal entropy constant $\mu_{D_4}^{\mathrm{all}} \in [36.6884, 36.6885]$ ($\ln\mu_{D_4}^{\mathrm{all}} \approx 3.6025$, Haar-surviving $\mu_{D_4}^{\mathrm{Haar}} \approx 15.7333$).
+
+In multi-scale Balaban bounds, a common accounting error is double-spending $\ln\beta$ by tightening the physical small-field cutoff $r \sim (\ln\beta / \beta)^{1/2}$ while also dividing the Peierls exponent by $\ln\beta$. Enforcing one consistent Peierls suppression rate
+\begin{equation}
+\label{eq:peierls-rate}
+\rho_{\mathrm{Peierls}} \;=\; \frac{\beta}{\ln\beta}\,\kappa_{\mathrm{LF}}\, r^2 - \ln\mu_{D_4}^{\mathrm{all}} \;\ge\; 1
+\end{equation}
+directly at the physical radius $r$ eliminates double-spending completely and ensures that large-field clusters carry at least $e^{-1}$ net suppression per plaquette.
+
+\subsection{Two-Step Composition}
+\label{subsec:two-step}
+
+Let Step~1 map scale $a \to 2a$ from input $(\beta_0, r_0 = \delta_0)$ inside the admissible horizon $r_{\mathrm{adm}} = \delta_{\mathrm{Gribov}}^{\mathrm{NH}} = 0.1108$, and let Step~2 map $2a \to 4a$ from the certified outputs $(\beta_1, r_1, e_1)$ of Step~1. At each step $k \in \{1, 2\}$, the effective coercivity subtracts the certified non-Hermitian ghost shift, the $N$-dependent block-Jacobian shift, and any inherited polymer error $e_{k-1}$ from the nonlinear bosonic floor:
+\begin{equation}
+\label{eq:ceff-step}
+c_{\mathrm{eff}}^{(k)} \;=\; c_{0,\mathrm{nl}}^{(k)} - \Delta c_{\mathrm{FP,NH}}^{(k)} - \Delta c_{\mathrm{Jac}}^{(k)} - \Delta c_{\mathrm{inh}}^{(k)} \;>\; 0.
+\end{equation}
+Under the Wilson convention $g^2 = 2N/\beta$, doubling the lattice spacing shifts $g^{-2}$ by $-2 b_0 \ln 2$ at one loop, so the Wilson coupling runs as $\beta_k = \beta_{k-1} - \Delta\beta_k$ with $\Delta\beta_k = 4N\, b_0 \ln 2$ plus certified two-loop and higher remainder. Consequently, $g_k^2 = 2N / \beta_k$ grows strictly toward the infrared while the rescaled small-field radius inflates across Step~1 according to
+\begin{equation}
+\label{eq:r1-inflation}
+r_1 \;=\; \delta_0 \sqrt{\frac{\beta_0}{\beta_1}}\,(1 + \eta_1) + C_{\mathrm{nl}}\,\delta_0^2.
+\end{equation}
+Non-circular two-step closure requires $r_1 \le r_{\mathrm{adm}} = 0.1108$, so that Step~2 operates strictly inside the certified non-Hermitian Gribov and Jacobian domains without re-tuning or circular assumptions.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
+  % Panel (a): Non-Hermitian FP coercivity curves vs delta_fluct (SU(2) B_16 sweep)
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.65) {(a) Non-Hermitian FP floor vs.\ $\delta_{\mathrm{fluct}}$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.65, 3.40);
+
+    \fill[twPink!8] (0.95, 0.35) rectangle (6.80, 1.12);
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (7.45, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (7.46, 0.40) {$\delta_{\mathrm{fluct}}$};
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (0.95, 3.22);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.03, 3.12) {Bound};
+
+    \foreach \d/\x in {0.00/0.95, 0.02/2.35, 0.04/3.75, 0.06/5.15, 0.08/6.55} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.02);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\d};
+    }
+    \foreach \v/\y in {-1/0.56, 0/1.12, 1/1.68, 2/2.24, 3/2.80} {
+      \draw[twZincRule, line width=0.4pt] (0.95, \y) -- (6.80, \y);
+      \draw[twZinc, line width=0.5pt] (0.89, \y) -- (1.01, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.85, \y) {$\v$};
+    }
+    \draw[twPink, dashed, line width=0.8pt] (0.95, 1.12) -- (6.80, 1.12);
+
+    \draw[twViolet, line width=1.45pt] (0.95, 2.801) -- (2.35, 2.801) -- (4.45, 2.800) -- (6.55, 2.799);
+    \foreach \x/\y in {0.95/2.801, 2.35/2.801, 4.45/2.800, 6.55/2.799} {\fill[twViolet] (\x,\y) circle (2.0pt);}
+
+    \draw[twEmerald, line width=1.45pt] (0.95, 2.511) -- (2.35, 2.388) -- (3.40, 2.296) -- (4.45, 2.203) -- (6.55, 2.017);
+    \foreach \x/\y in {0.95/2.511, 2.35/2.388, 4.45/2.203, 6.55/2.017} {\fill[twEmerald] (\x,\y) circle (2.1pt);}
+
+    \draw[twPink, line width=1.30pt, densely dashed] (0.95, 2.511) -- (2.35, 1.973) -- (3.40, 1.570) -- (4.45, 1.166) -- (6.55, 0.358);
+    \foreach \x/\y in {0.95/2.511, 2.35/1.973, 4.45/1.166, 6.55/0.358} {\fill[twPink] (\x,\y) circle (1.9pt);}
+
+    % Compact legend box strictly below y=0 (y=1.12) dashed line with generous row air
+    \fill[white] (1.06, 0.39) rectangle (3.30, 1.07);
+    \draw[twZincRule, line width=0.5pt] (1.06, 0.39) rectangle (3.30, 1.07);
+    \draw[twViolet, line width=1.45pt] (1.16, 0.94) -- (1.42, 0.94);
+    \node[font=\tiny, text=twZincInk, anchor=west] at (1.47, 0.94) {Live $\sigma_{\min}$ ($B_{16}$)};
+    \draw[twEmerald, line width=1.45pt] (1.16, 0.73) -- (1.42, 0.73);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (1.47, 0.73) {Fan--Hoffman};
+    \draw[twPink, line width=1.30pt, densely dashed] (1.16, 0.52) -- (1.42, 0.52);
+    \node[font=\tiny, text=twPink, anchor=west] at (1.47, 0.52) {Ostrowski};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Fixed $\delta_{\mathrm{bg}} = 0.012$, Fan--Hoffman positive to $0.1108$};
+  \end{scope}
+
+  % Panel (b): log10(beta_UV) ladder across 1-step Herm, 1-step NH, 2-step RG
+  \begin{scope}[xshift=8.35cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.65) {(b) Certified $\beta_{\mathrm{UV}}$ escalation across contracts};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.40);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.05, 0.35) -- (7.45, 0.35);
+    \draw[twZinc, ->, line width=0.7pt] (1.05, 0.35) -- (1.05, 3.24);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.13, 3.16) {$\beta_{\mathrm{UV}}$};
+
+    \foreach \lbl/\y in {10^3/0.875, 10^4/1.925, 10^5/2.975} {
+      \draw[twZincRule, line width=0.4pt] (1.05, \y) -- (7.30, \y);
+      \draw[twZinc, line width=0.5pt] (0.99, \y) -- (1.11, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.94, \y) {$\lbl$};
+    }
+
+    \fill[twBlue]   (1.62, 0.35) rectangle (2.12, 1.097);
+    \fill[twViolet] (2.18, 0.35) rectangle (2.68, 1.310);
+    \node[font=\scriptsize, text=twZincInk, anchor=south] at (1.84, 1.11) {$1.6\text{k}$};
+    \node[font=\scriptsize, text=twZincInk, anchor=south] at (2.46, 1.32) {$2.6\text{k}$};
+    \node[font=\scriptsize, text=twZinc] at (2.15, 0.08) {1-step Herm};
+
+    \fill[twBlue]   (3.65, 0.35) rectangle (4.15, 1.753);
+    \fill[twViolet] (4.21, 0.35) rectangle (4.71, 1.961);
+    \node[font=\scriptsize, text=twZincInk, anchor=south] at (3.86, 1.76) {$6.9\text{k}$};
+    \node[font=\scriptsize, text=twZincInk, anchor=south] at (4.50, 1.97) {$10.8\text{k}$};
+    \node[font=\scriptsize, text=twZinc] at (4.18, 0.08) {1-step NH};
+
+    \fill[twBlue]   (5.64, 0.35) rectangle (6.14, 2.378);
+    \fill[twViolet] (6.24, 0.35) rectangle (6.74, 2.635);
+    \node[font=\scriptsize, text=twZincInk, anchor=south] at (5.84, 2.39) {$27.0\text{k}$};
+    \node[font=\scriptsize, text=twZincInk, anchor=south] at (6.54, 2.65) {$47.4\text{k}$};
+    \node[font=\scriptsize, text=twZinc] at (6.19, 0.08) {2-step RG};
+
+    \fill[white] (1.22, 2.18) rectangle (3.00, 2.86);
+    \draw[twZincRule, line width=0.5pt] (1.22, 2.18) rectangle (3.00, 2.86);
+    \fill[twBlue]   (1.36, 2.59) rectangle (1.56, 2.73);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (1.64, 2.66) {$\mathrm{SU}(2)$};
+    \fill[twViolet] (1.36, 2.31) rectangle (1.56, 2.45);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (1.64, 2.38) {$\mathrm{SU}(3)$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (4.15, -0.24) {Fixed-radius cost grows $\sim 4\times$ per scale step};
+  \end{scope}
+\end{tikzpicture}
+\caption{Non-Hermitian Faddeev--Popov coercivity and iterated Balaban RG thresholds on $D_4$. (a)~Across the live $B_{16}$ fluctuation sweep, the Fan--Hoffman symmetric-part floor stays strictly positive well beyond the point where the operator-norm Ostrowski floor crosses zero. (b)~Upgrading from Hermitian to non-Hermitian ghosts and composing two fixed-radius steps multiplies $\beta_{\mathrm{UV}}$ by roughly $4\times$ per step, exposing the finite-horizon obstruction resolved in Section~\ref{sec:existence}.}
+\label{fig:nh-rg}
+\end{figure}
+
+\begin{theorem}[Two-Step Balaban Closure and Finite Horizon]
+\label{thm:two-step}
+Let $N > 0$, $\Delta\beta_1, \Delta\beta_2 > 0$ with $\Delta\beta_1 + \Delta\beta_2 < \beta_0$, $\delta_0 > 0$, $\eta_1 \ge 0$, and $C_{\mathrm{nl}} > 0$, and define $\beta_1 = \beta_0 - \Delta\beta_1$, $\beta_2 = \beta_1 - \Delta\beta_2$, $g_k^2 = 2N/\beta_k$, and $r_1$ by~\eqref{eq:r1-inflation}.
+\begin{enumerate}
+\item (\emph{Strict asymptotic freedom and contract closure}) Whenever $r_1 \le r_{\mathrm{adm}}$, the two-step flow satisfies $0 < \beta_2 < \beta_1 < \beta_0$, $g_0^2 < g_1^2 < g_2^2$, and $\delta_0 < r_1 \le r_{\mathrm{adm}}$.
+\item (\emph{Consistent Peierls rate}) Whenever $(\ln\mu + 1)\ln\beta \le \beta \kappa r^2$ with $\ln\beta, \kappa, r > 0$, the single-cutoff Peierls rate~\eqref{eq:peierls-rate} satisfies $\rho_{\mathrm{Peierls}} \ge 1$ with zero $\ln\beta$ double-spending.
+\item (\emph{Finite-horizon termination}) For every positive initial coupling $\beta_0 > 0$ and uniform downward coupling drift $c_{\mathrm{AF}} > 0$, there exists a finite step count $K \in \mathbb{N}$ such that $\beta_0 - K c_{\mathrm{AF}} < 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Certified weak-coupling thresholds $\beta_{\mathrm{UV}}$ across single-scale Hermitian, single-scale non-Hermitian, and explicit two-step iterated $a \to 2a \to 4a$ Balaban contracts on $D_4$~\cite{pollard2026repo}.}
+\label{tab:rg-ladder}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Regime & Group & $\beta_{\mathrm{UV}}$ & $\delta_0$ & $r_1$ & $c_{\mathrm{eff}}$ (Step~1 / 2) & $\rho_{\mathrm{Peierls}}$ (Step~1 / 2) & Ratio / $c_{\mathrm{quad}}$ \\
+\midrule
+1-step unpen.\ ($10\%$ / $1\%$) & $\mathrm{SU}(2)$ & $493$ / $332$ & $0.137$ / $0.168$ & -- & $0.0608$ / $0.0061$ & $1.002$ / $1.001$ & $10.1\%$ / $1.0\%$ \\
+1-step $\ln\beta$ Herm.\ proxy & $\mathrm{SU}(2)$ & $1{,}626$ & $0.2050$ & -- & $0.2448$ & $1.002$ & $40.8\%$ \\
+1-step $\ln\beta$ non-Hermitian & $\mathrm{SU}(2)$ & $6{,}850$ & $0.1108$ & -- & -- & $\ge 1.000$ & $> 0$ \\
+2-step $a \to 2a \to 4a$ & $\mathrm{SU}(2)$ & $26{,}989$ & $0.0590$ & $0.1102$ & $0.4935$ / $0.3290$ & $1.00009$ / $12.431$ & $82.2\%$ / $54.8\%$ \\
+\midrule
+1-step unpen.\ ($10\%$ / $1\%$) & $\mathrm{SU}(3)$ & $857$ / $597$ & $0.128$ / $0.153$ & -- & $0.0406$ / $0.0043$ & $1.002$ / $1.006$ & $10.1\%$ / $1.0\%$ \\
+1-step $\ln\beta$ Herm.\ proxy & $\mathrm{SU}(3)$ & $2{,}595$ & $0.2050$ & -- & $0.1595$ & $1.000$ & $39.8\%$ \\
+1-step $\ln\beta$ non-Hermitian & $\mathrm{SU}(3)$ & $10{,}809$ & $0.1108$ & -- & -- & $\ge 1.000$ & $> 0$ \\
+2-step $a \to 2a \to 4a$ & $\mathrm{SU}(3)$ & $47{,}422$ & $0.0560$ & $0.1091$ & $0.3316$ / $0.2443$ & $1.00005$ / $13.829$ & $82.9\%$ / $61.0\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+Since $\beta_0 > \beta_1 > \beta_2 > 0$, reciprocal monotonicity gives $g_0^2 < g_1^2 < g_2^2$ and $\sqrt{\beta_0/\beta_1} > 1$, forcing $r_1 > \delta_0$. Part~(2) divides both sides by $\ln\beta > 0$, and Part~(3) follows from the Archimedean property on $\beta_0 / c_{\mathrm{AF}}$. All three parts are verified in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:rg-ladder} and Figure~\ref{fig:nh-rg} trace the cost of removing every proxy. Replacing the Hermitian horizon by the non-Hermitian bound $0.1108$ multiplies the single-step threshold by roughly $4.2\times$, and composing Step~2 multiplies it by another factor of four to $26{,}989$ ($\mathrm{SU}(2)$) and $47{,}422$ ($\mathrm{SU}(3)$). At those couplings, Step~1 exits strictly inside $0.1108$, inherited polymer errors stay below $2.8 \times 10^{-3}$, over half of quadratic coercivity survives Step~2, and $g_k^2$ increases monotonically across all three scales.
+
+\subsection{Finite Horizon}
+\label{subsec:finite-horizon}
+
+Step~2 exits with $r_2 = 0.4596$ ($\mathrm{SU}(2)$) and $0.5779$ ($\mathrm{SU}(3)$), exceeding $r_{\mathrm{adm}} = 0.1108$. Any fixed-radius polar map fails past $\delta_{\mathrm{Jac}}$, polylogarithmic thresholds lose to cumulative $(\log\beta)^k$ entropy across many scales, and Theorem~\ref{thm:two-step}(3) forbids pushing weak-coupling flow indefinitely into strong coupling. Recent continuum existence work~\cite{ymgroup2026,armstrong2026} avoids both walls by switching to a super-logarithmic threshold, a globally normalized random-tag kernel, and UV-to-unit-scale decoupling at fixed $\bar{\beta}$ where chessboard bounds take over. Adapting these four ultraviolet mechanisms to the $W(F_4)$-symmetric geometry of $D_4$ removes both fixed-radius bottlenecks while preserving exact site-hyperplane reflection positivity.

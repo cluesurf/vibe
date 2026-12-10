@@ -1,0 +1,253 @@
+\section{Curved Overlap}
+\label{sec:overlap}
+
+Earlier lattice tests of curved Dirac operators typically restrict to conformally flat metrics $g_{\mu\nu} = e^{2\sigma(x)}\delta_{\mu\nu}$, where the Weyl curvature tensor $C_{\mu\nu\rho\sigma}$ vanishes identically. Such backgrounds cannot distinguish Einstein--Hilbert Ricci curvature from gravitational-wave Weyl curvature, nor can they stress-test whether exact lattice chirality survives genuine anisotropic vierbein spin connections. Furthermore, any realistic four-dimensional chiral fermion sector must simultaneously cancel all Standard Model gauge and mixed gravitational anomalies, maintain well-defined L\"uscher Berry phases on non-Abelian gauge tori, and separate symmetric mass generation (SMG) from spontaneous symmetry breaking as volume increases.
+
+\subsection{Unimodular Shear}
+\label{subsec:unimodular}
+
+To activate pure gravitational Weyl curvature without altering the local four-volume element, we introduce the unimodular anisotropic shear metric on the four-dimensional $D_4$ torus:
+\begin{equation}
+\label{eq:unimodular-metric}
+g_{\mu\nu}(x) = \diag\bigl(1,\; 1,\; e^{2\phi(x_0, x_1)},\; e^{-2\phi(x_0, x_1)}\bigr),
+\qquad \det g(x) = 1.
+\end{equation}
+On each of the $24$ root links $v \in D_4$ (vectors of squared norm $2$ with two coordinates $\pm 1$ and two zero), parallel transport of Dirac spinors uses the exact $\mathrm{Spin}(4) = \mathrm{SU}(2)_L \times \mathrm{SU}(2)_R$ exponential of the antisymmetric vierbein spin connection $\theta_{ab}$ paired with the anisotropic $D_4$ Wilson hopping weight:
+\begin{equation}
+\label{eq:aniso-weight}
+\Omega_e = \exp\Bigl(\frac{1}{2}\sum_{a<b}\theta_{ab}\gamma_a\gamma_b\Bigr), \qquad
+W_{\mathrm{aniso}}(v, g^{-1}) = \frac{3}{2}\, v^\top g^{-1} v - \frac{1}{2}\,\Tr(g^{-1}).
+\end{equation}
+From the resulting $\gamma_5$-Hermitian curved Wilson kernel $H_W = \gamma_5(D_W - m_0)$, the Neuberger overlap operator~\cite{neuberger1998} is built via the matrix sign function $S = H_W (H_W^2)^{-1/2}$ as $D_{\mathrm{ov}} = a^{-1}(1 + \gamma_5 S)$.
+
+\begin{theorem}[Curved $\mathrm{Spin}(4)$ Chirality]
+\label{thm:curved-gw}
+Let $g_{\mu\nu}$ be an arbitrary smooth metric with anisotropic vierbein spin connection.
+\begin{enumerate}
+\item For any unit rotation axes $\hat{u}_L, \hat{u}_R \in S^2$ and chiral angles $\theta_L, \theta_R \in \mathbb{R}$, both blocks of $\mathrm{Spin}(4) = \mathrm{SU}(2)_L \times \mathrm{SU}(2)_R$ have determinant $\cos^2\theta_{L,R} + \sin^2\theta_{L,R}\|\hat{u}_{L,R}\|^2 = 1$.
+\item In the conformal limit $g^{-1} = w I_4$ (so $v^\top g^{-1} v = 2w$ and $\Tr(g^{-1}) = 4w$), the anisotropic hopping weight~\eqref{eq:aniso-weight} reduces identically to $W_{\mathrm{aniso}}(2w, 4w) = w$.
+\item In any associative unital ring $\mathcal{R}$ containing central $a^{-1}$ with $a a^{-1} = 1$, $\gamma_5^2 = 1$, and $S^2 = 1$, the curved overlap operator $D_{\mathrm{ov}} = a^{-1}(1 + \gamma_5 S)$ obeys the exact Ginsparg--Wilson relation~\cite{ginsparg1982}
+\begin{equation}
+\label{eq:gw-identity}
+\gamma_5 D_{\mathrm{ov}} + D_{\mathrm{ov}} \gamma_5 = a\, D_{\mathrm{ov}} \gamma_5 D_{\mathrm{ov}}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) reduces directly to $\cos^2\theta + \sin^2\theta = 1$, and Part~(2) evaluates $3w - 2w = w$. Part~(3) expands the right-hand operator product using $\gamma_5^2 = 1$ and $S^2 = 1$:
+\[
+(1 + \gamma_5 S)\gamma_5(1 + \gamma_5 S)
+= \gamma_5 + \gamma_5 S \gamma_5 + \gamma_5^2 S + \gamma_5 S \gamma_5^2 S
+= \gamma_5(1 + \gamma_5 S) + (1 + \gamma_5 S)\gamma_5,
+\]
+and factors out the central scalar $a^{-1}$.
+\end{proof}
+
+The unimodular shear metric~\eqref{eq:unimodular-metric} separates Weyl curvature from Ricci scalar curvature directly in the Seeley--DeWitt heat-kernel expansion~\cite{vassilevich2003} because its scalar curvature $R = -2|\nabla\phi|^2$ is already quadratic in the shear amplitude $\varepsilon$. That forces $R^2 = 4|\nabla\phi|^4 = O(\varepsilon^4)$ to vanish at leading quadratic order, whereas the Weyl-squared invariant $C^2 = K - 2\operatorname{Ric}^2 + R^2/3$ starts at $O(\varepsilon^2)$ with an extra factor of $k^2$ relative to $R$.
+
+\begin{theorem}[Unimodular Weyl Separation]
+\label{thm:weyl-sep}
+For the unimodular shear metric~\eqref{eq:unimodular-metric}:
+\begin{enumerate}
+\item Pointwise unimodularity $\det g(x) = e^{2\phi} e^{-2\phi} = 1$ holds identically for all $\phi \in \mathbb{R}$.
+\item For a plane-wave shear $\phi(x_0, x_1) = \varepsilon \cos(k_0 x_0 + k_1 x_1)$, the leading Weyl-squared invariant satisfies
+\begin{equation}
+\label{eq:shear-weyl}
+C^2 = 4(\phi_{00} - \phi_{11})^2 + 16\phi_{01}^2 = 4(k_0^2 + k_1^2)^2 \phi^2 > 0
+\end{equation}
+whenever $k_0^2 + k_1^2 > 0$ and $\phi \neq 0$, while $R^2 = 4|\nabla\phi|^4$ is strictly quartic in $\varepsilon$.
+\item Given two distinct unimodular plane-wave wavenumbers $0 < k_1^2 < k_2^2$ with heat-kernel responses $y_m = c_R(-k_m^2) + c_W(2 k_m^4)$ ($m = 1, 2$), the $2 \times 2$ design determinant is $\det M = 2 k_1^2 k_2^2 (k_1^2 - k_2^2) \neq 0$, yielding exact Cramer recovery of both $(c_R, c_W)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) uses $\exp(2\phi)\exp(-2\phi) = 1$, and Part~(2) substitutes $\phi_{ab} = -k_a k_b \phi$ into the curvature contractions. Part~(3) expands $\det M = (-k_1^2)(2k_2^4) - (-k_2^2)(2k_1^4) = 2k_1^2 k_2^2(k_1^2 - k_2^2) \neq 0$ and solves the linear system algebraically.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Non-conformal $L = 4$ $D_4$ torus ($128$ sites, $\dim = 512$, $m_0 = 1$, $t_{\mathrm{HK}} = 0.65$) curved overlap audit across unimodular shear modes ($k_{10}, k_{11}$) and conformal zero-Weyl control at $\varepsilon = 0.08$.}
+\label{tab:curved-overlap}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Metric Family ($\varepsilon = 0.08$) & $\int\!\sqrt{g}\,R$ & $\int\!\sqrt{g}\,R^2$ & $\int\!\sqrt{g}\,C^2$ & $\max|\det g - 1|$ & Max GW Err. & $\Delta\Tr e^{-t D_{\mathrm{ov}}^\dagger D_{\mathrm{ov}}}$ \\
+\midrule
+Unimodular $k_{10}$   & $-4.043$ & $0.1277$ & $20.120$ & $0.0$ & $3.67 \times 10^{-14}$ & $+2.375 \times 10^{-2}$ \\
+Unimodular $k_{11}$   & $-8.085$ & $0.5107$ & $80.478$ & $0.0$ & $3.09 \times 10^{-14}$ & $-5.410 \times 10^{-2}$ \\
+Conformal (zero Weyl) & $+24.62$ & $362.54$ & $0.000$  & $2.597$ & $3.67 \times 10^{-14}$ & $+3.870 \times 10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:curved-overlap} reports the live spectral heat-kernel measurements on the $L = 4$ $D_4$ torus ($128$ sites). Across every unimodular shear configuration, $\mathrm{Spin}(4)$ link unitarity holds to $4.44 \times 10^{-16}$, the Wilson kernel maintains a spectral gap $\min|\lambda(H_W)| \ge 0.492$, and the ratio $R^2 / C^2$ stays below $6.35 \times 10^{-3}$. Two-mode unimodular regression recovers
+\begin{equation}
+\label{eq:weyl-fit}
+c_R = -1.849 \times 10^{-2}, \qquad
+c_W = -2.532 \times 10^{-3} \quad (R^2 = 0.99996),
+\end{equation}
+matching a joint three-invariant fit that includes the conformal zero-Weyl control ($c_W = -2.541 \times 10^{-3}$) within $3.66 \times 10^{-3}$ relative difference. On finite $L = 4$ tori, these extracted coefficients retain $O(a^2)$ discretization corrections rather than continuum Seeley--DeWitt limits.
+
+\subsection{Chiral Anomalies}
+\label{subsec:chiral-anomalies}
+
+Exact Ginsparg--Wilson chirality allows one to define left- and right-handed lattice projectors $P_{\pm} = (1 \pm \hat{\gamma}_5)/2$ with $\hat{\gamma}_5 = \gamma_5(1 - a D_{\mathrm{ov}})$. In L\"uscher's formulation of chiral lattice gauge theory~\cite{luscher1999,luscher2000}, transporting the chiral subspace around a two-parameter family of gauge backgrounds $(s, t) \in T^2$ accumulates a Berry curvature two-form
+\begin{equation}
+\label{eq:luscher-curv}
+F_L(P, \partial_s P, \partial_t P) = i \Tr\bigl(P\,[\partial_s P, \partial_t P]\bigr),
+\end{equation}
+whose integral over $T^2$ is quantized as $2\pi$ times an integer Chern number. For a chiral gauge theory to possess a consistent measure phase, both the perturbative anomaly polynomials and the summed L\"uscher Berry curvature across all chiral multiplets must cancel, while the global $\pi_4(\mathrm{SU}(2)) = \mathbb{Z}_2$ Witten sign~\cite{witten1982} must equal $+1$.
+
+\begin{theorem}[SM16 Anomaly Cancellation]
+\label{thm:sm16-luscher}
+Consider one $16$-Weyl Standard Model generation $\mathrm{SM16} = (Q_L, u_R^c, d_R^c, L_L, e_R^c, \nu_R^c)$ with integer hypercharges $6Y \in \{+1, -4, +2, -3, +6, 0\}$ and $3(B - L) \in \{+1, -1, -1, -3, +3, +3\}$.
+\begin{enumerate}
+\item All six Standard Model gauge and mixed gravitational anomaly sums ($\mathrm{SU}(3)^3$, $\mathrm{SU}(2)^2 \mathrm{U}(1)_Y$, $\mathrm{SU}(3)^2 \mathrm{U}(1)_Y$, $\mathrm{U}(1)_Y^3$, $\mathrm{grav}^2 \mathrm{U}(1)_Y$, and even $\mathrm{SU}(2)_L$ doublet count $4$, giving $(-1)^4 = +1$) vanish simultaneously alongside $\mathrm{U}(1)_{B-L}^3 = 0$ and $\mathrm{grav}^2 \mathrm{U}(1)_{B-L} = 0$. Dropping any single chiral multiplet breaks at least one polynomial (dropping $\nu_R^c$ preserves all $\mathrm{SU}(3)\times\mathrm{SU}(2)\times\mathrm{U}(1)_Y$ sums while shifting $\mathrm{U}(1)_{B-L}^3$ to $-27$).
+\item For arbitrary finite-dimensional complex matrices and any unitary gauge transformation $G$ ($G^\dagger G = G G^\dagger = I$), the L\"uscher curvature~\eqref{eq:luscher-curv} is strictly gauge-invariant, additive under block direct sums $P_1 \oplus P_2$, linear in charge $Y$ along $\mathrm{U}(1)_Y$ gauge orbits $\partial_s P = i Y [A, P]$, and vanishes identically on anomaly-canceling $\mathrm{SM16}$ direct-sum bundles.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) evaluates the finite integer sums over $\mathrm{Fin}\,16$ and checks all six single-multiplet deletions exhaustively. Part~(2) applies trace cyclicity to $G P G^\dagger [G \partial_s P G^\dagger, G \partial_t P G^\dagger] = G (P[\partial_s P, \partial_t P]) G^\dagger$, splits the block-diagonal trace into a sum of traces, pulls $Y$ through trace linearity, and invokes Part~(1).
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Live $D_4$ non-Abelian $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ and $\mathrm{U}(1)_{B-L}$ L\"uscher two-torus curvature ($4\times 2\times 4\times 2$, $32$ sites), global Chern numbers ($2\times 2\times 6\times 6$, $72$ sites), and pure-$\mathrm{SU}(2)_L$ Witten $\pi_4$ spectral flow ($4^4$, $128$ sites).}
+\label{tab:luscher-torus}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Chiral Multiplet Content & Local Curv. $|F_L|$ & Chern ($\mathrm{U}(1)_Y$ / $\mathrm{U}(1)_{B-L}$) & Witten Sign \\
+\midrule
+Single $Q_L$ doublet       & $4.07 \times 10^{-2}$ & $-2.000000$ / $-2.000000$ & $-1.000000$ \\
+Single $L_L$ doublet       & $1.22 \times 10^{-1}$ & $+54.000000$ / $+54.000000$ & $-1.000000$ \\
+Broken $14$-Weyl (no $L_L$) & $1.22 \times 10^{-1}$ & $-54.000000$ / $-54.000000$ & $-1.000000$ ($3$ dbl.) \\
+$\mathrm{SM15}$ (no $\nu_R$) & $2.66 \times 10^{-15}$ & $3.61 \times 10^{-12}$ / $+27.000000$ & $+1.000000$ ($4$ dbl.) \\
+Complete $\mathrm{SM16}$     & $2.66 \times 10^{-15}$ & $3.61 \times 10^{-12}$ / $1.44 \times 10^{-12}$ & $+1.000000$ ($4$ dbl.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:luscher-torus} summarizes the live $D_4$ overlap two-torus audits. On the local $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ torus (GW error $7.11 \times 10^{-15}$), $\mathrm{SM16}$ cancels individual doublet Berry curvature by $4.58 \times 10^{13}$ (and discrete Bargmann plaquette phases by $644.6\times$). On the global Chern torus, all six irreps quantize to their exact integers within $\le 1.77 \times 10^{-12}$ and sum to zero for $\mathrm{SM16}$, while omitting $\nu_R$ leaves the exact $+27$ obstruction in $\mathrm{U}(1)_{B-L}$. On pure $\mathrm{SU}(2)_L$ ($M = 6 \to 12$ spectral-flow refinement), odd doublet counts yield Witten sign $-1$ while $\mathrm{SM16}$ yields $+1$.
+
+Two-parameter non-Abelian $\mathrm{SU}(2)_L$ deformations expose an equally sharp finite-lattice boundary. Pure $\mathrm{SU}(2)_L$ gauge-orbit curvature vanishes to $1.75 \times 10^{-15}$ by pseudoreality ($d_{abc} = 0$). Adding static $\mathrm{U}(1)_Y$ flux cancels the leading $O(\varepsilon)$ anomaly in $\mathrm{SM16}$, leaving $O(\varepsilon^3)$ artifacts that shrink by $7.12\times$ under amplitude halving (versus $2.00\times$ for the anomalous $14$-Weyl control). Along two-parameter physical $\mathrm{SU}(2)_L \times \mathrm{SU}(2)_L$ deformations, however, unsubtracted $\mathrm{SM16}$ Berry curvature remains nonzero at finite spacing ($-1.18 \times 10^{-5}$), showing directly why constructing a local covariant non-Abelian L\"uscher measure current $j_\eta$ across rough gauge orbits remains an open continuum problem.
+
+\subsection{Finite Volume}
+\label{subsec:finite-volume}
+
+A complementary path to four-dimensional lattice chiral gauge theories uses symmetric mass generation (SMG) to gap mirror fermions via multi-fermion or fluctuating-rotor Yukawa interactions without condensing any symmetry-breaking bilinear~\cite{wang2022smg,catterall2021}. Testing SMG dynamically in four dimensions requires both a strictly positive fermion determinant free of sign problems and an unambiguous finite-volume scaling separation from a spontaneously broken Higgs phase.
+
+We couple four-dimensional dynamical $\mathrm{SU}(2)$ gauge links to an $S^7$-valued $\mathrm{Spin}(7)$-symmetric rotor field $\phi_x \in S^7$ on four-dimensional hypercubic lattices via octonionic Clifford matrices $\Gamma_1, \dots, \Gamma_7$ satisfying $\{\Gamma_m, \Gamma_n\} = -2\delta_{mn} I_8$. Each site Yukawa block takes the Clifford form
+\begin{equation}
+\label{eq:smg-yukawa}
+A_x = g_{\mathrm{SMG}} \phi_{x,0} I_8 + g_{\mathrm{SMG}} \varepsilon_x \sum_{m=1}^{7} \phi_{x,m} \Gamma_m,
+\qquad
+A_x^\top A_x = \alpha_x^2 I_8,
+\end{equation}
+so the Schur-complement Dirac matrix carries exact quaternion Kramers symmetry, certifying sign-free Hybrid Monte Carlo (HMC).
+
+\begin{theorem}[Kramers Positivity and Scaling]
+\label{thm:kramers-smg}
+The following algebraic and asymptotic bounds hold universally:
+\begin{enumerate}
+\item Every $2 \times 2$ complex image $\Phi(q)$ of a quaternion $q \in \mathbb{H}$ obeys $\det\Phi(q) = \|q\|^2 \ge 0$. Any $2n \times 2n$ block-triangular quaternion LU factorization has nonnegative determinant, and every $N$-step flat-Euclidean kick-drift-kick symplectic leapfrog integrator $\Phi_{\Delta t}^N$ is time-reversible:
+\begin{equation}
+\label{eq:kramers-leap}
+\det_{\mathrm{LU}} = \prod_{i=1}^{n} \|u_i\|^2 \ge 0, \qquad
+R \circ \Phi_{\Delta t}^N \circ R \circ \Phi_{\Delta t}^N = \mathrm{id}.
+\end{equation}
+\item If an SMG susceptibility satisfies $\chi_{\mathrm{SMG}}(V) \le c_0 + c_1/V$ ($c_0 > 0, c_1 \ge 0$) while a spontaneously broken Higgs susceptibility obeys $\chi_{\mathrm{Higgs}}(V) \ge a V + b$ ($a > 0$), then $\chi_{\mathrm{Higgs}}(V) > K \chi_{\mathrm{SMG}}(V)$ for every target factor $K > 0$ whenever $V \ge 1$ and $V > (K(c_0 + c_1) - b)/a$.
+\item For any two volumes $0 < V_1 \neq V_2$ and $m(V) = m_\infty + c/V$, linear $1/V$ extrapolation recovers $m_\infty$ identically via
+\begin{equation}
+\label{eq:inv-v-extrap}
+\frac{V_2 m(V_2) - V_1 m(V_1)}{V_2 - V_1} = m_\infty,
+\end{equation}
+and guarantees $m(V) > m_\infty / 2 > 0$ for all $V > 2|c|/m_\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) expands $\det\Phi(q) = a_0^2 + a_1^2 + a_2^2 + a_3^2 = \|q\|^2 \ge 0$ and proves leapfrog reversibility by induction on $N$ from one-step momentum inversion $R(q, p) = (q, -p)$. Part~(2) bounds $\chi_{\mathrm{SMG}}(V) \le c_0 + c_1$ for $V \ge 1$ and multiplies through by $K$. Part~(3) clears the rational denominator in~\eqref{eq:inv-v-extrap} and bounds $c/V > -m_\infty/2$ from $-|c| \le c$.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Left panel: Unimodular shear scaling with exact x-tick vertical grid lines
+  \begin{scope}[xshift=0cm]
+    \foreach \x in {0, 2.7, 4.28, 5.4} {
+      \draw[twZincRule, very thin] (\x,0) -- (\x,3.4);
+    }
+    \foreach \y in {0, 0.68, 1.36, 2.04, 2.72, 3.40} {
+      \draw[twZincRule, very thin] (0,\y) -- (5.4,\y);
+    }
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (5.65,0) node[right, twZincInk] {$\varepsilon$};
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (0,3.62) node[above, twZincInk] {$\log_{10} I$};
+    \node[twZincInk] at (2.7,3.78) {\scriptsize (a) Unimodular $k_{10}$ invariants};
+    \foreach \x/\lbl in {0/0.02, 2.7/0.04, 4.28/0.06, 5.4/0.08} {
+      \draw[twZincInk] (\x,0) -- (\x,-0.08) node[below, twZinc] {\scriptsize\lbl};
+    }
+    \foreach \y/\lbl in {0/-3.5, 0.68/-2.5, 1.36/-1.5, 2.04/-0.5, 2.72/+0.5, 3.40/+1.5} {
+      \draw[twZincInk] (0,\y) -- (-0.08,\y) node[left, twZinc] {\scriptsize\lbl};
+    }
+    \draw[twViolet, line width=1.25pt] (0,2.445) -- (2.7,2.855) -- (4.28,3.095) -- (5.4,3.267);
+    \foreach \p in {(0,2.445),(2.7,2.855),(4.28,3.095),(5.4,3.267)} {\fill[twViolet] \p circle (2.0pt);}
+    \draw[twBlue, line width=1.25pt] (0,1.974) -- (2.7,2.383) -- (4.28,2.623) -- (5.4,2.793);
+    \foreach \p in {(0,1.974),(2.7,2.383),(4.28,2.623),(5.4,2.793)} {\fill[twBlue] \p circle (2.0pt);}
+    \draw[twPink, line width=1.25pt] (0,0.135) -- (2.7,0.953) -- (4.28,1.432) -- (5.4,1.772);
+    \foreach \p in {(0,0.135),(2.7,0.953),(4.28,1.432),(5.4,1.772)} {\fill[twPink] \p circle (2.0pt);}
+    \node[twViolet, anchor=south] at (2.15,2.92) {\scriptsize $\int\!C^2 \sim \varepsilon^2$};
+    \node[twBlue, anchor=north] at (3.65,2.45) {\scriptsize $|\!\int\!R| \sim \varepsilon^2$};
+    \node[twPink, anchor=north west] at (2.75,0.86) {\scriptsize $\int\!R^2 \sim \varepsilon^4$};
+  \end{scope}
+
+  % Right panel: 4D SMG vs Higgs susceptibility chi_28(V) for V in {16, 32, 64, 128}
+  \begin{scope}[xshift=7.45cm]
+    \draw[twZincRule, very thin] (0,0) grid[xstep=1.35, ystep=0.85] (5.4,3.4);
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (5.65,0) node[right, twZincInk] {$V$};
+    \draw[twZincInk, ->, >=Stealth, line width=0.6pt] (0,0) -- (0,3.62) node[above, twZincInk, xshift=-4pt] {$\chi_{28}(V)$};
+    \node[twZincInk] at (3.20,3.78) {\scriptsize (b) $4$D hypercubic $\mathrm{SU}(2)\times\mathrm{Spin}(7)$};
+    \foreach \x/\lbl in {0/0, 1.35/35, 2.7/70, 4.05/105, 5.4/140} {
+      \draw[twZincInk] (\x,0) -- (\x,-0.08) node[below, twZinc] {\scriptsize\lbl};
+    }
+    \foreach \y/\lbl in {0/0, 0.85/9, 1.70/18, 2.55/27, 3.40/36} {
+      \draw[twZincInk] (0,\y) -- (-0.08,\y) node[left, twZinc] {\scriptsize\lbl};
+    }
+    \draw[twPink, line width=1.3pt] (0.617,0.342) -- (1.234,0.664) -- (2.469,1.307) -- (4.937,2.974);
+    \foreach \p in {(0.617,0.342),(1.234,0.664),(2.469,1.307),(4.937,2.974)} {\fill[twPink] \p circle (2.0pt);}
+    \draw[twEmerald, line width=1.3pt] (0.617,0.225) -- (1.234,0.223) -- (2.469,0.243) -- (4.937,0.268);
+    \foreach \p in {(0.617,0.225),(1.234,0.223),(2.469,0.243),(4.937,0.268)} {\fill[twEmerald] \p circle (2.0pt);}
+    \node[twPink, anchor=south east, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (3.65,2.22) {\scriptsize Higgs SSB $\propto V$};
+    \node[twEmerald, anchor=south east] at (5.25,0.40) {\scriptsize SMG $O(1)$ ($11.1\times$ lower)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Curvature separation and four-dimensional finite-size scaling. Panel~(a) contrasts quadratic Weyl $\int\!C^2 \sim \varepsilon^2$ and Ricci $|\!\int\!R| \sim \varepsilon^2$ growth against quartic $\int\!R^2 \sim \varepsilon^4$ on the unimodular $D_4$ shear background with vertical grid lines aligned to the logarithmic $\varepsilon$ ticks. Panel~(b) separates the $O(1)$ bilinear susceptibility $\chi_{28}(V)$ in the four-dimensional hypercubic $\mathrm{SU}(2)\times\mathrm{Spin}(7)$ SMG phase from linear $O(V)$ divergence in the spontaneously broken Higgs phase across $V \in \{16, 32, 64, 128\}$.}
+\label{fig:overlap-smg}
+\end{figure}
+
+We execute a fixed-coupling ($\beta_g = 2.0, g_{\mathrm{SMG}} = 2.5$) four-volume unquenched HMC scaling tower on four-dimensional hypercubic lattices ($2^4, 2^3 \times 4, 2^2 \times 4^2, 2 \times 4^3$, volumes $V = 16, 32, 64, 128$). Direct integrity audits verify exact Schur-complement versus dense quaternion LU agreement ($0.0$ at $V = 16$), quaternion LU versus $2n \times 2n$ complex LU agreement ($5.97 \times 10^{-16}$ at $V = 128$), leapfrog reversibility ($1.78 \times 10^{-15}$), cold- versus hot-start thermalization parity ($\le 1.98\sigma$ at $V = 64$), and zero negative determinants across all $19{,}170$ checked Kramers matrices.
+
+\begin{table}[tb]
+\centering
+\caption{Fixed-coupling ($\beta_g = 2.0, g_{\mathrm{SMG}} = 2.5$) four-dimensional hypercubic $\mathrm{SU}(2)\times\mathrm{Spin}(7)$ unquenched HMC scaling tower across $V \in \{16, 32, 64, 128\}$ ($V = 16$ at $L_t = 2$ uses $\Delta t = 0 \to 1$, while $V \ge 32$ at $L_t = 4$ uses $\Delta t = 1 \to 2$), contrasted with Higgs SSB ($\kappa = 2$) and explicit-breaking ($m_{\mathrm{brk}} = 0.35$) controls.}
+\label{tab:smg-scaling}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Ensemble (Dimensions) & Plaquette & $\sigma_{\min}$ & $a m_{2f}$ & $a m_{4f}$ & $\chi_{28}$ & Max Bilinear $z$ \\
+\midrule
+SMG $V=16$ ($2^4$)           & $0.6152(59)$ & $1.197(10)$ & $2.676(26)$ & $5.009(96)$  & $2.38(6)$  & $2.22\sigma$ \\
+SMG $V=32$ ($2^3\times 4$)   & $0.5966(41)$ & $1.041(6)$  & $3.075(4)$  & $8.61(12)$   & $2.36(12)$ & $2.38\sigma$ \\
+SMG $V=64$ ($2^2\times 4^2$) & $0.5666(34)$ & $0.996(4)$  & $3.051(3)$  & $8.76(14)$   & $2.57(11)$ & $2.19\sigma$ \\
+SMG $V=128$ ($2\times 4^3$)  & $0.5421(32)$ & $0.977(4)$  & $3.023(5)$  & $8.47(8)$    & $2.84(22)$ & $1.02\sigma$ \\
+Higgs $V=128$ ($\kappa=2$)   & $0.5682(28)$ & $1.797(6)$  & $3.389(21)$ & $7.83(5)$    & $31.49(83)$ & $2.55\sigma$ \\
+Explicit brk. $V=32$         & $0.6022(72)$ & $1.421(16)$ & $3.329(17)$ & $7.53(13)$   & $5.66(8)$  & $81.0\sigma$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:smg-scaling} and Figure~\ref{fig:overlap-smg}b summarize the scaling contrast. Between $V = 16$ and $V = 128$, the bilinear susceptibility $\chi_{28}$ rises by $1.19\times$ in the symmetric SMG phase versus $8.69\times$ in the spontaneously broken Higgs control, opening an $11.10\times$ separation at $V = 128$ while every SMG bilinear stays within $2.38\sigma$ of zero. Matched $L_t = 4$ $1/V$ extrapolations maintain positive strong-coupling gaps ($a m_{2f,\infty} = 3.015 \pm 0.005$, $a m_{4f,\infty} = 8.46 \pm 0.11$, $\sigma_{\min,\infty} = 0.942 \pm 0.004$). Because this tower runs at fixed bare strong coupling ($a m > 1$) on $L_0 = 2$ slabs with $V \le 128$, it establishes finite-volume fixed-coupling scaling rather than a continuum $a \to 0^+$ limit, pointing directly to the formal boundaries in Section~\ref{sec:open}.
