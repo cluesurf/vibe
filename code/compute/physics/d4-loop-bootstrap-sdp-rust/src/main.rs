@@ -1862,16 +1862,6 @@ fn extract_exact_rational_dual_certificate(
 ) -> RationalDualCertificate {
     let n = prob.n_vars;
     let m = prob.a_eq.len();
-    let nu_num: Vec<i64> = sol
-        .nu
-        .iter()
-        .map(|&v| (v * (nu_scale as f64)).round() as i64)
-        .collect();
-    let nu_rat: Vec<BigRat> = nu_num
-        .iter()
-        .map(|&p| BigRat::from_i128(p as i128, nu_scale as i128))
-        .collect();
-
     let mut block_names = Vec::new();
     let mut block_dims = Vec::new();
     let mut l_num_all = Vec::new();
@@ -1884,7 +1874,7 @@ fn extract_exact_rational_dual_certificate(
         let dim = blk.dim;
         block_names.push(blk.name.clone());
         block_dims.push(dim);
-        let (l_f, d_f) = sol.y_blocks[k].ldlt_with_lift(1e-7);
+        let (l_f, d_f) = sol.y_blocks[k].ldlt_with_lift(1e-6);
 
         let mut l_int = vec![vec![0i64; dim]; dim];
         let mut l_rat = vec![vec![BigRat::zero(); dim]; dim];
@@ -1934,6 +1924,63 @@ fn extract_exact_rational_dual_certificate(
         d_num_all.push(d_int);
         y_rat_all.push(y_rat);
     }
+
+    // Refine nu in float against the ALREADY-ROUNDED Y_{k,Q} so dual residuals along A^T vanish!
+    let mut nu_refined = sol.nu.clone();
+    if m > 0 {
+        let mut target = vec![0.0f64; n];
+        for i in 0..n {
+            let mut fy = 0.0;
+            for (k, blk) in prob.blocks.iter().enumerate() {
+                for row in 0..blk.dim {
+                    for col in 0..blk.dim {
+                        if !blk.fi_rat[i][row][col].is_zero() {
+                            fy += blk.fi_rat[i][row][col].to_f64() * y_rat_all[k][row][col].to_f64();
+                        }
+                    }
+                }
+            }
+            target[i] = prob.c[i] - fy;
+        }
+        // Solve (A A^T) nu = A target (weighted by equality slack) — fallback to sol.nu if singular
+        let mut aat = vec![vec![0.0f64; m]; m];
+        let mut at_rhs = vec![0.0f64; m];
+        for r1 in 0..m {
+            for i in 0..n {
+                at_rhs[r1] += prob.a_eq[r1][i] * target[i];
+                for r2 in 0..m {
+                    aat[r1][r2] += prob.a_eq[r1][i] * prob.a_eq[r2][i];
+                }
+            }
+            aat[r1][r1] += 1e-12;
+        }
+        if let Some(nu_ls) = solve_linear_system(aat, at_rhs) {
+            // Check whether nu_ls reduces L1 residual ||target - A^T nu||_1 vs sol.nu
+            let l1_err = |v: &[f64]| -> f64 {
+                (0..n)
+                    .map(|i| {
+                        let mut s = target[i];
+                        for r in 0..m {
+                            s -= prob.a_eq[r][i] * v[r];
+                        }
+                        s.abs()
+                    })
+                    .sum()
+            };
+            if l1_err(&nu_ls) < l1_err(&nu_refined) {
+                nu_refined = nu_ls;
+            }
+        }
+    }
+
+    let nu_num: Vec<i64> = nu_refined
+        .iter()
+        .map(|&v| (v * (nu_scale as f64)).round() as i64)
+        .collect();
+    let nu_rat: Vec<BigRat> = nu_num
+        .iter()
+        .map(|&p| BigRat::from_i128(p as i128, nu_scale as i128))
+        .collect();
 
     // Exact rational dual bound:
     //   b^T nu_Q - sum_k <F_{k,0}, Y_{k,Q}> + sum_i min(r_i * box_lo_i, r_i * box_hi_i)
@@ -1999,6 +2046,37 @@ fn extract_exact_rational_dual_certificate(
 // ================================================================================================
 // SECTION 4: D4 & Z4 LOOP BOOTSTRAP SDP BUILDERS (SU(2), SU(inf), SU(3), EXPANDED L=4 SD)
 // ================================================================================================
+
+/// Exact modified Bessel ratio r(x) = I_2(x) / I_1(x) via Gauss's continued fraction
+///   I_2(x) / I_1(x) = 1 / (4/x + 1 / (6/x + 1 / (8/x + ...))).
+/// Strictly positive, monotone increasing, overflow-free for all x > 0, accurate to < 1e-15.
+fn bessel_i2_over_i1(x: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    let mut cf = 0.0f64;
+    let terms = (64usize).max((4.0 * x) as usize + 40);
+    for k in (2..=terms).rev() {
+        let a = (2 * k) as f64 / x;
+        cf = 1.0 / (a + cf);
+    }
+    cf
+}
+
+/// Exact single-link SU(2) heat-bath response f(z) = sqrt(z) * I_2(beta * sqrt(z)) / I_1(beta * sqrt(z))
+/// and its exact derivative f'(z) = (beta / 2) * (1 - 2 r(x)/x - r(x)^2) where x = beta * sqrt(z).
+/// Strictly concave on z in [0, infinity), with f(0) = 0 and f'(0) = beta / 4.
+fn heatbath_f_and_df(beta: f64, z: f64) -> (f64, f64) {
+    if z <= 0.0 {
+        return (0.0, 0.25 * beta);
+    }
+    let s = z.sqrt();
+    let x = beta * s;
+    let r = bessel_i2_over_i1(x);
+    let f = s * r;
+    let df = 0.5 * beta * (1.0 - 2.0 * r / x - r * r);
+    (f, df)
+}
 
 fn empty_rat_mat(dim: usize) -> Vec<Vec<BigRat>> {
     vec![vec![BigRat::zero(); dim]; dim]
@@ -2279,6 +2357,70 @@ fn build_d4_su2_compact_sdp(
                 1,
                 f0,
                 fi,
+            ));
+        }
+    }
+
+    // --- Block 7: Exact SU(2) Single-Link Heat-Bath Conditional-Expectation Bounds ---
+    // From E[sum_{j=1}^8 W(P_j) | U_{\l}] = f(k_l^2) with k_l^2 in [0, 64], E[k_l^2] = 8 T_-:
+    //   (a) Lower secant (since f(z)/z is strictly decreasing on (0, 64]):
+    //       u_P >= c_hb(beta) * T_-,  c_hb(beta) = (1/8) * I_2(8 beta) / I_1(8 beta) (rounded down safely)
+    //   (b) Upper concave tangents (since f''(z) < 0 on (0, infinity)):
+    //       u_P <= a0_k + a1_k * T_-  at z0 in {0+, 2, 8, 24, 64} (rounded up safely; T_- >= 0)
+    {
+        let beta_f = beta.to_f64();
+        let scale = 1_000_000i128;
+        let c_hb_raw = bessel_i2_over_i1(8.0 * beta_f) / 8.0;
+        let c_hb_num = ((c_hb_raw * (scale as f64)).floor() as i128 - 2).max(0);
+        let c_hb_rat = BigRat::from_i128(c_hb_num, scale);
+        // u_P - c_hb * (1 + 3 w4_a + 3 w4_b + w4_rhomb) >= 0
+        let mut f0 = empty_rat_mat(1);
+        let mut fi = vec![empty_rat_mat(1); n];
+        f0[0][0] = c_hb_rat.neg();
+        fi[0][0][0] = BigRat::from_int(1);
+        fi[1][0][0] = c_hb_rat.mul(&BigRat::from_int(-3));
+        fi[2][0][0] = c_hb_rat.mul(&BigRat::from_int(-3));
+        fi[3][0][0] = c_hb_rat.neg();
+        blocks.push(SdpBlock::from_rational("hb_lower_secant", n, 1, f0, fi));
+
+        // Exact z0 = 0+ tangent: (beta/4) * T_- - u_P >= 0 (100% exact rational!)
+        {
+            let b4 = beta.div(&BigRat::from_int(4));
+            let mut f0_t = empty_rat_mat(1);
+            let mut fi_t = vec![empty_rat_mat(1); n];
+            f0_t[0][0] = b4.clone();
+            fi_t[0][0][0] = BigRat::from_int(-1);
+            fi_t[1][0][0] = b4.mul(&BigRat::from_int(3));
+            fi_t[2][0][0] = b4.mul(&BigRat::from_int(3));
+            fi_t[3][0][0] = b4;
+            blocks.push(SdpBlock::from_rational("hb_upper_tan_0", n, 1, f0_t, fi_t));
+        }
+
+        // Concave tangents at z0 in {2, 8, 24, 64}:
+        //   8 u_P <= (f(z0) - z0 f'(z0)) + f'(z0) * 8 T_-
+        //   => u_P <= a0 + a1 * T_- where a0 = (f(z0) - z0 f'(z0))/8 >= 0, a1 = f'(z0) >= 0
+        for (ti, &z0) in [2.0f64, 8.0, 24.0, 64.0].iter().enumerate() {
+            let (fz, dfz) = heatbath_f_and_df(beta_f, z0);
+            let a0_f = ((fz - z0 * dfz) / 8.0).max(0.0);
+            let a1_f = dfz.max(0.0);
+            let a0_num = (a0_f * (scale as f64)).ceil() as i128 + 2;
+            let a1_num = (a1_f * (scale as f64)).ceil() as i128 + 2;
+            let a0 = BigRat::from_i128(a0_num, scale);
+            let a1 = BigRat::from_i128(a1_num, scale);
+            // (a0 + a1) + a1 * (3 w4_a + 3 w4_b + w4_rhomb) - u_P >= 0
+            let mut f0_t = empty_rat_mat(1);
+            let mut fi_t = vec![empty_rat_mat(1); n];
+            f0_t[0][0] = a0.add(&a1);
+            fi_t[0][0][0] = BigRat::from_int(-1);
+            fi_t[1][0][0] = a1.mul(&BigRat::from_int(3));
+            fi_t[2][0][0] = a1.mul(&BigRat::from_int(3));
+            fi_t[3][0][0] = a1;
+            blocks.push(SdpBlock::from_rational(
+                &format!("hb_upper_tan_{ti}"),
+                n,
+                1,
+                f0_t,
+                fi_t,
             ));
         }
     }
@@ -2912,6 +3054,48 @@ fn build_z4_su2_matched_sdp(beta_num: i128, beta_den: i128, maximize: bool) -> S
             fi[4][0][0] = BigRat::from_int(-2);
         }
         blocks.push(SdpBlock::from_rational(name, n, 1, f0, fi));
+    }
+
+    // Z4 matched single-link heat-bath conditional-expectation bounds (z_p = 6, k_l^2 in [0, 36]):
+    //   u_P >= c_hb_z4(beta) * T_-,  T_- = 1 + 4 w6_bent + w6_rect
+    //   u_P <= a0 + a1 * T_-         at z0 in {0+, 2, 8, 18, 36}
+    {
+        let beta_f = beta.to_f64();
+        let scale = 1_000_000i128;
+        let c_hb_raw = bessel_i2_over_i1(6.0 * beta_f) / 6.0;
+        let c_hb_num = ((c_hb_raw * (scale as f64)).floor() as i128 - 2).max(0);
+        let c_hb_rat = BigRat::from_i128(c_hb_num, scale);
+        let mut f0 = empty_rat_mat(1);
+        let mut fi = vec![empty_rat_mat(1); n];
+        f0[0][0] = c_hb_rat.neg();
+        fi[0][0][0] = BigRat::from_int(1);
+        fi[1][0][0] = c_hb_rat.mul(&BigRat::from_int(-4));
+        fi[2][0][0] = c_hb_rat.neg();
+        blocks.push(SdpBlock::from_rational("z4_hb_lower_secant", n, 1, f0, fi));
+
+        let b4 = beta.div(&BigRat::from_int(4));
+        let mut f0_0 = empty_rat_mat(1);
+        let mut fi_0 = vec![empty_rat_mat(1); n];
+        f0_0[0][0] = b4.clone();
+        fi_0[0][0][0] = BigRat::from_int(-1);
+        fi_0[1][0][0] = b4.mul(&BigRat::from_int(4));
+        fi_0[2][0][0] = b4;
+        blocks.push(SdpBlock::from_rational("z4_hb_upper_tan_0", n, 1, f0_0, fi_0));
+
+        for (ti, &z0) in [2.0f64, 8.0, 18.0, 36.0].iter().enumerate() {
+            let (fz, dfz) = heatbath_f_and_df(beta_f, z0);
+            let a0_f = ((fz - z0 * dfz) / 6.0).max(0.0);
+            let a1_f = dfz.max(0.0);
+            let a0 = BigRat::from_i128((a0_f * (scale as f64)).ceil() as i128 + 2, scale);
+            let a1 = BigRat::from_i128((a1_f * (scale as f64)).ceil() as i128 + 2, scale);
+            let mut f0_t = empty_rat_mat(1);
+            let mut fi_t = vec![empty_rat_mat(1); n];
+            f0_t[0][0] = a0.add(&a1);
+            fi_t[0][0][0] = BigRat::from_int(-1);
+            fi_t[1][0][0] = a1.mul(&BigRat::from_int(4));
+            fi_t[2][0][0] = a1;
+            blocks.push(SdpBlock::from_rational(&format!("z4_hb_upper_tan_{ti}"), n, 1, f0_t, fi_t));
+        }
     }
 
     SdpProblem {
@@ -3610,13 +3794,21 @@ fn main() {
         // 1. Compact certifiable D4 SU(2) SDP (min & max u_P) + exact rational LDL^T dual certs
         let prob_lo = build_d4_su2_compact_sdp(bn, bd, 0, false);
         let sol_lo = solve_sdp_hrvw(&prob_lo, 90);
-        assert!(sol_lo.iters > 0 && sol_lo.x.len() == prob_lo.n_vars && sol_lo.gap < 1e-4);
-        let cert_lo = extract_exact_rational_dual_certificate(&prob_lo, &sol_lo, 10_000, 1_000, 10_000);
+        assert!(
+            sol_lo.iters > 0
+                && sol_lo.x.len() == prob_lo.n_vars
+                && sol_lo.primal_res < 1e-5
+                && sol_lo.dual_res < 1e-5
+                && sol_lo.gap < 1e-4
+        );
+        let cert_lo =
+            extract_exact_rational_dual_certificate(&prob_lo, &sol_lo, 1_000_000, 100_000, 1_000_000);
         assert!(cert_lo.exact_ldlt_verified, "Compact lower LDL^T cert failed at beta={beta}");
 
         let prob_hi = build_d4_su2_compact_sdp(bn, bd, 0, true);
         let sol_hi = solve_sdp_hrvw(&prob_hi, 90);
-        let cert_hi = extract_exact_rational_dual_certificate(&prob_hi, &sol_hi, 10_000, 1_000, 10_000);
+        let cert_hi =
+            extract_exact_rational_dual_certificate(&prob_hi, &sol_hi, 1_000_000, 100_000, 1_000_000);
         assert!(cert_hi.exact_ldlt_verified, "Compact upper LDL^T cert failed at beta={beta}");
         let compact_rat_lo = cert_lo.bound_f64;
         let compact_rat_hi = -cert_hi.bound_f64;
@@ -3632,10 +3824,20 @@ fn main() {
         let exp_lo_s = solve_sdp_hrvw(&exp_lo_p, 100);
         let exp_hi_p = build_d4_su2_expanded_sdp(bn, bd, tri_mult_a, tri_mult_b, tri_mult_r, 0, true);
         let exp_hi_s = solve_sdp_hrvw(&exp_hi_p, 100);
-        let exp_cert_lo =
-            extract_exact_rational_dual_certificate(&exp_lo_p, &exp_lo_s, 10_000, 1_000, 10_000);
-        let exp_cert_hi =
-            extract_exact_rational_dual_certificate(&exp_hi_p, &exp_hi_s, 10_000, 1_000, 10_000);
+        let exp_cert_lo = extract_exact_rational_dual_certificate(
+            &exp_lo_p,
+            &exp_lo_s,
+            1_000_000,
+            100_000,
+            1_000_000,
+        );
+        let exp_cert_hi = extract_exact_rational_dual_certificate(
+            &exp_hi_p,
+            &exp_hi_s,
+            1_000_000,
+            100_000,
+            1_000_000,
+        );
         assert!(exp_cert_lo.exact_ldlt_verified && exp_cert_hi.exact_ldlt_verified);
 
         // 3. D4 SU(inf) large-N Makeenko-Migdal SDP at 1/lambda = beta/4
@@ -4060,13 +4262,15 @@ mod tests {
         let p_lo = build_d4_su2_compact_sdp(1, 1, 0, false);
         let s_lo = solve_sdp_hrvw(&p_lo, 90);
         assert!(s_lo.primal_res < 1e-6 && s_lo.dual_res < 1e-6);
-        let cert_lo = extract_exact_rational_dual_certificate(&p_lo, &s_lo, 10_000, 1_000, 10_000);
+        let cert_lo =
+            extract_exact_rational_dual_certificate(&p_lo, &s_lo, 1_000_000, 100_000, 1_000_000);
         assert!(cert_lo.exact_ldlt_verified);
         assert!(cert_lo.bound_f64 <= s_lo.primal_obj + 1e-9);
 
         let p_hi = build_d4_su2_compact_sdp(1, 1, 0, true);
         let s_hi = solve_sdp_hrvw(&p_hi, 90);
-        let cert_hi = extract_exact_rational_dual_certificate(&p_hi, &s_hi, 10_000, 1_000, 10_000);
+        let cert_hi =
+            extract_exact_rational_dual_certificate(&p_hi, &s_hi, 1_000_000, 100_000, 1_000_000);
         assert!(cert_hi.exact_ldlt_verified);
         let hi_bound = -cert_hi.bound_f64;
         assert!(cert_lo.bound_f64 < hi_bound);

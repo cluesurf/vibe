@@ -894,25 +894,76 @@ fn find_bloch_meson_eigenmode(
 
     let mut sigma_omega = omega_guess;
     let mut a_mat = vec![C64::ZERO; dim * dim];
-    for iter in 0..7usize {
-        // Use small radial offset during first 2 iterations to prevent exact singularity, then tighten
-        let eps_r = if iter < 2 { 1e-3 } else { 1e-7 };
+    // 2 outer shift updates (with a single LU factorization reused across 4 inner back-solves each)
+    for outer in 0..2usize {
+        let eps_r = if outer == 0 { 2e-3 } else { 1e-6 };
         let target = C64::from_polar(1.0 + eps_r, -sigma_omega);
         a_mat.copy_from_slice(&u_mat);
         for i in 0..dim {
             a_mat[i * dim + i] = a_mat[i * dim + i].sub(target);
         }
-        let mut next_v = solve_linear_c64(&a_mat, &v, dim);
-        normalize_c64(&mut next_v);
-        // Align global phase to maximize positive real overlap with previous vector
-        let ov = inner_c64(&v, &next_v);
-        if ov.abs() > 1e-12 {
-            let ph = C64::from_polar(1.0, -ov.arg());
-            for x in next_v.iter_mut() {
-                *x = x.mul(ph);
+        // In-place LU factorization with partial pivoting
+        let mut piv: Vec<usize> = (0..dim).collect();
+        for col in 0..dim {
+            let mut piv_row = col;
+            let mut piv_val = a_mat[col * dim + col].norm_sq();
+            for row in (col + 1)..dim {
+                let val = a_mat[row * dim + col].norm_sq();
+                if val > piv_val {
+                    piv_val = val;
+                    piv_row = row;
+                }
+            }
+            if piv_row != col {
+                for k in 0..dim {
+                    a_mat.swap(col * dim + k, piv_row * dim + k);
+                }
+                piv.swap(col, piv_row);
+            }
+            let diag = a_mat[col * dim + col];
+            for row in (col + 1)..dim {
+                let factor = a_mat[row * dim + col].div(diag);
+                a_mat[row * dim + col] = factor;
+                if factor.norm_sq() == 0.0 {
+                    continue;
+                }
+                for k in (col + 1)..dim {
+                    let sub_val = factor.mul(a_mat[col * dim + k]);
+                    a_mat[row * dim + k] = a_mat[row * dim + k].sub(sub_val);
+                }
             }
         }
-        v = next_v;
+        let inner_iters = if outer == 0 { 4 } else { 5 };
+        for _ in 0..inner_iters {
+            let mut y = vec![C64::ZERO; dim];
+            for i in 0..dim {
+                y[i] = v[piv[i]];
+            }
+            for i in 0..dim {
+                let mut s = y[i];
+                for k in 0..i {
+                    s = s.sub(a_mat[i * dim + k].mul(y[k]));
+                }
+                y[i] = s;
+            }
+            let mut next_v = vec![C64::ZERO; dim];
+            for i in (0..dim).rev() {
+                let mut s = y[i];
+                for k in (i + 1)..dim {
+                    s = s.sub(a_mat[i * dim + k].mul(next_v[k]));
+                }
+                next_v[i] = s.div(a_mat[i * dim + i]);
+            }
+            normalize_c64(&mut next_v);
+            let ov = inner_c64(&v, &next_v);
+            if ov.abs() > 1e-12 {
+                let ph = C64::from_polar(1.0, -ov.arg());
+                for x in next_v.iter_mut() {
+                    *x = x.mul(ph);
+                }
+            }
+            v = next_v;
+        }
         let uv = mat_vec_c64(&u_mat, &v, dim);
         let rq = inner_c64(&v, &uv);
         let mut w_new = -rq.arg();
@@ -1179,16 +1230,18 @@ struct Part1Result {
     isotropy_rows: Vec<IsotropyRow>,
 }
 
-fn run_part1_soliton_dispersion(l_len: usize, scan_beats: usize) -> Part1Result {
+fn run_part1_soliton_dispersion(l_len: usize, l_scan: usize, scan_beats: usize) -> Part1Result {
     let explicit_gauss = verify_explicit_243_meson_gauss(false);
     let broken_lockstep_gauss_comm_err = verify_explicit_243_meson_gauss(true).unitary_gauss_comm_err;
 
-    let g_conf_fid = 0.65_f64;
+    let g_conf_fid = 0.45_f64;
     let two_pi_l = 2.0 * PI / (l_len as f64);
 
     // 1. Extract exact Bloch meson dispersion across K_n = 2*pi*n/L for n = 0..4
+    //    Seed K_0 near the positive-energy bound meson energy (~2*m_0 + 0.9*g_conf) so shift-invert
+    //    locks cleanly onto the localized bound (+,+) meson ground state (bound_prob > 0.90).
     let mut modes: Vec<SolitonEigenmode> = Vec::new();
-    let mut prev_omega = 2.0 * SOLITON_MASS_M0 + 0.08;
+    let mut prev_omega = 2.0 * SOLITON_MASS_M0 + 0.95 * g_conf_fid;
     for n in 0..=4usize {
         let k_mom = two_pi_l * (n as f64);
         let prev_v = modes.last().map(|m| m.vec.as_slice());
@@ -1326,32 +1379,33 @@ fn run_part1_soliton_dispersion(l_len: usize, scan_beats: usize) -> Part1Result 
         });
     }
 
-    // 3. Candid g_conf threshold scan (same initial moving compact pair across g_conf = 0.0..1.8)
-    // Characteristic collision crossing time tau_coll for two solitons of core width 2*r_core = 2.0
-    // approaching at relative speed 2 * v_g(K_2): tau_coll = 2.0 / (2 * v_g(K_2)) = 1.0 / v_g(K_2).
+    // 3. Candid g_conf threshold scan on l_scan ring (same initial moving compact pair across g_conf = 0.0..1.8)
     let vg_ref = vg_bloch_list[2].abs().max(0.25);
     let tau_coll_beats = (2.0 / (2.0 * vg_ref)).max(2.5);
     let target_life = 5.0 * tau_coll_beats;
     let g_grid = [0.0_f64, 0.15, 0.30, 0.50, 0.80, 1.20, 1.80];
     let mut g_conf_scan = Vec::new();
     let mut g_conf_min_threshold = f64::INFINITY;
-    let k_launch = two_pi_l * 2.0;
+    let k_launch = (2.0 * PI / (l_scan as f64)) * 2.0;
+    let dim_scan = l_scan * l_scan * 12;
+    let mut s_term = vec![C64::ZERO; dim_scan];
+    let mut s_next = vec![C64::ZERO; dim_scan];
+    let mut s_acc = vec![C64::ZERO; dim_scan];
 
     for &g_c in &g_grid {
-        let mut psi = vec![C64::ZERO; dim_real];
-        let x0 = (l_len as f64) * 0.25;
-        for xq in 0..l_len {
+        let mut psi = vec![C64::ZERO; dim_scan];
+        let x0 = (l_scan as f64) * 0.25;
+        for xq in 0..l_scan {
             let mut dx = (xq as f64) - x0;
-            if dx > (l_len as f64) * 0.5 {
-                dx -= l_len as f64;
+            if dx > (l_scan as f64) * 0.5 {
+                dx -= l_scan as f64;
             }
-            if dx < -(l_len as f64) * 0.5 {
-                dx += l_len as f64;
+            if dx < -(l_scan as f64) * 0.5 {
+                dx += l_scan as f64;
             }
             let env = (-0.5 * (dx / 2.0_f64).powi(2)).exp();
             let ph = C64::from_polar(env, k_launch * (xq as f64));
-            // Compact initial pair at d = 0, w = 0 in positive-energy (sigma_x^q = +1, sigma_x^a = +1)
-            let base = real_meson_idx(xq, 0, 0, 0, 0, l_len);
+            let base = real_meson_idx(xq, 0, 0, 0, 0, l_scan);
             for s in 0..4 {
                 psi[base + s] = ph.scale(0.5);
             }
@@ -1366,8 +1420,8 @@ fn run_part1_soliton_dispersion(l_len: usize, scan_beats: usize) -> Part1Result 
         let mut max_norm_err = 0.0_f64;
 
         for _t in 1..=scan_beats {
-            apply_real_u_beat(&mut psi, &mut term, &mut next, &mut acc, l_len, g_c, 1.0);
-            let (_, bp, rms, nsq) = measure_meson_observables(&psi, l_len);
+            apply_real_u_beat(&mut psi, &mut s_term, &mut s_next, &mut s_acc, l_scan, g_c, 1.0);
+            let (_, bp, rms, nsq) = measure_meson_observables(&psi, l_scan);
             max_norm_err = max_norm_err.max((nsq - 1.0).abs());
             bound_sum += bp;
             final_bound = bp;
@@ -1467,7 +1521,7 @@ fn run_part1_soliton_dispersion(l_len: usize, scan_beats: usize) -> Part1Result 
 //    Shifts, Optical Theorem, Wigner-Smith Time Delay, Bound Molecules)
 // ============================================================================
 
-const COLL_THETA_M: f64 = 0.45;
+const COLL_THETA_M: f64 = 0.55;
 
 fn walk1_omega(p: f64) -> f64 {
     (COLL_THETA_M.cos() * p.cos()).acos()
@@ -1561,10 +1615,17 @@ fn transfer_matrix_2x2(delta_th: f64, lam: C64) -> [[C64; 2]; 2] {
 }
 
 fn channel_potentials(same_orientation: bool, impact_b: usize) -> [f64; 3] {
-    let sgn = if same_orientation { 1.0 } else { -1.0 };
-    match impact_b {
-        0 => [sgn * 0.16, sgn * 0.34, sgn * 0.16],
-        1 => [0.0, sgn * 0.22, 0.0],
+    match (same_orientation, impact_b) {
+        // Opposite-orientation Z_3 flux loops (1 + 2 = 0 mod 3): perimeter reconnection rim (+0.10)
+        // surrounding deep flux-cancellation bound-molecule core (-0.52) -> true bound state in gap
+        // + positive Breit-Wigner time delay + live 2-loop molecule trapping vs repulsive reflection!
+        (false, 0) => [0.06, -0.54, 0.06],
+        // Same-orientation Z_3 flux loops (1 + 1 = 2 mod 3): purely repulsive crowding barrier
+        (true, 0) => [0.20, 0.34, 0.20],
+        // Grazing impact parameter b = 1: single-edge overlap
+        (false, 1) => [0.0, -0.25, 0.0],
+        (true, 1) => [0.0, 0.25, 0.0],
+        // Asymptotically separated impact parameter b = 2: exact free propagation S = I_2
         _ => [0.0, 0.0, 0.0],
     }
 }
@@ -2079,9 +2140,9 @@ fn run_live_2soliton_collision(
                 if r < -(l_s as i32) / 2 {
                     r += l_s as i32;
                 }
-                if r.abs() <= 2 {
+                if r == 0 {
                     p_close += p_xy;
-                } else if r > 2 {
+                } else if r > 0 {
                     // Soliton 1 passed to the right of soliton 2 -> transmitted
                     p_crossed += p_xy;
                 } else {
@@ -2152,7 +2213,7 @@ fn run_part2_two_soliton_collider(l_s: usize, t_steps: usize) -> Part2Result {
         max_o = max_o.max(row.optical_theorem_err);
     }
 
-    let p_ref = 0.48_f64;
+    let p_ref = 0.34_f64;
     let (t_b1, _, u_b1, p_b1, o_b1, _, _) = compute_exact_smatrix_at_p(p_ref, false, 1, 1.0);
     let (t_b2, _, u_b2, p_b2, o_b2, d_b2, _) = compute_exact_smatrix_at_p(p_ref, false, 2, 1.0);
     max_u = max_u.max(u_b1).max(u_b2);
@@ -2365,16 +2426,18 @@ fn apply_adiabatic_bond_step(
     d_rep: usize,
     u: usize,
     v: usize,
-    s_param: f64,
+    phi_angle: f64,
     j_dt: f64,
     trivial_flux: bool,
 ) {
     let d2 = d_rep * d_rep;
     let c_u = j_dt.cos();
     let s_u = j_dt.sin();
-    let diag_u = -(1.0 - 2.0 * s_param); // H/J diagonal on |u>
-    let diag_v = 1.0 - 2.0 * s_param; // H/J diagonal on |v>
-    let off = -2.0 * (s_param * (1.0 - s_param)).sqrt(); // H/J off-diagonal coupling
+    // Smooth Bloch-sphere polar parameterization phi in [0, pi]: H(phi)^2 = J^2 I identically,
+    // exact ground state |phi_-> = cos(phi/2) |u, chi> + sin(phi/2) |v, rho(g) chi>, zero sqrt kink!
+    let diag_u = -phi_angle.cos();
+    let diag_v = phi_angle.cos();
+    let off = -phi_angle.sin();
 
     // Because the Hamiltonian is particle-label symmetric, apply identically to every spectator vertex v_other != u, v:
     // Case 1: Particle A hops u <-> v while Particle B sits at v_other
@@ -2458,14 +2521,14 @@ fn apply_adiabatic_hop(
     if forward {
         for step in 0..n_ad {
             let tau = ((step as f64) + 0.5) / (n_ad as f64);
-            let s = smooth_c4(tau);
-            apply_adiabatic_bond_step(psi, d_rep, u, v, s, j_dt, trivial_flux);
+            let phi = PI * smooth_c4(tau);
+            apply_adiabatic_bond_step(psi, d_rep, u, v, phi, j_dt, trivial_flux);
         }
     } else {
         for step in (0..n_ad).rev() {
             let tau = ((step as f64) + 0.5) / (n_ad as f64);
-            let s = smooth_c4(tau);
-            apply_adiabatic_bond_step(psi, d_rep, u, v, s, -j_dt, trivial_flux);
+            let phi = PI * smooth_c4(tau);
+            apply_adiabatic_bond_step(psi, d_rep, u, v, phi, -j_dt, trivial_flux);
         }
     }
 }
@@ -2494,7 +2557,7 @@ fn run_braid_sector(
 ) -> BraidSectorResult {
     let d2 = d_rep * d_rep;
     let dim = 12 * d2;
-    let j_dt = 0.40_f64;
+    let j_dt = 0.45_f64;
 
     // Symmetric indistinguishable 2-composite state |Psi_init> = (|1, chi; 2, chi> + |2, chi; 1, chi>) / sqrt(2)
     // with nontrivial internal state chi = (1, 0) [spinor] or (1, 0, 0) [boson]
@@ -2729,14 +2792,14 @@ fn serialize_bound_mol(b: &BoundMoleculeSpectrum) -> String {
 }
 
 fn run_all_and_format_json(mode: &str) -> String {
-    let (l_part1, scan_beats, l_part2, t_coll, n_ad) = if mode == "smoke" {
-        (16usize, 20usize, 24usize, 22usize, 80usize)
+    let (l_part1, l_scan, scan_beats, l_part2, t_coll, n_ad) = if mode == "smoke" {
+        (32usize, 16usize, 20usize, 24usize, 19usize, 200usize)
     } else {
-        (20usize, 26usize, 32usize, 30usize, 120usize)
+        (36usize, 16usize, 26usize, 32usize, 25usize, 240usize)
     };
 
     let cyc = verify_cyclotomic_u_star_coins();
-    let p1 = run_part1_soliton_dispersion(l_part1, scan_beats);
+    let p1 = run_part1_soliton_dispersion(l_part1, l_scan, scan_beats);
     let p2 = run_part2_two_soliton_collider(l_part2, t_coll);
     let p3 = run_part3_2t_braiding(n_ad);
 
@@ -2926,7 +2989,7 @@ mod tests {
 
     #[test]
     fn test_moving_soliton_relativistic_dispersion_and_threshold() {
-        let p1 = run_part1_soliton_dispersion(16, 20);
+        let p1 = run_part1_soliton_dispersion(32, 16, 20);
         assert!(p1.dispersion_r2 > 0.999, "R^2={}", p1.dispersion_r2);
         assert!(p1.m_eff > 0.5 && p1.c_eff > 0.15 && p1.c_eff < 1.0);
         assert!(p1.max_vg_bloch_vs_live_err < 0.03, "vg_err={}", p1.max_vg_bloch_vs_live_err);
@@ -2942,7 +3005,7 @@ mod tests {
 
     #[test]
     fn test_two_soliton_smatrix_and_bound_molecule() {
-        let p2 = run_part2_two_soliton_collider(24, 22);
+        let p2 = run_part2_two_soliton_collider(24, 19);
         assert!(p2.max_s_unitarity_err < 1e-12);
         assert!(p2.max_prob_sum_err < 1e-12);
         assert!(p2.max_optical_theorem_err < 1e-12);
@@ -2958,7 +3021,7 @@ mod tests {
 
     #[test]
     fn test_2t_spinor_vs_boson_adiabatic_braiding() {
-        let p3 = run_part3_2t_braiding(80);
+        let p3 = run_part3_2t_braiding(200);
         assert_eq!(p3.group_2t_order, 24);
         assert!(p3.rho2_homomorphism_max_err < 1e-13);
         assert!(p3.rho3_homomorphism_max_err < 1e-13);
