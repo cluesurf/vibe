@@ -7,3 +7,6 @@ publish = false
 [dependencies]
 
 [dev-dependencies]
+
+[profile.test]
+opt-level = 2

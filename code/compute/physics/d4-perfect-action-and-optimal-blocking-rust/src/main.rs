@@ -791,6 +791,12 @@ impl KernelRat {
         Iv::point(12.0).add(Iv::point(gamma_gh).mul(self.k_block2_iv()))
     }
 
+    /// Exact linear-in-(w_1, w_2) cross-term coefficient 16 * (w_1 + 2 w_2) (equals 3 at uniform)
+    fn tree_load_cross_16_iv(self) -> Iv {
+        let num = 16 * (self.p1 + 2 * self.p2);
+        Iv::rat(num as f64, self.q as f64)
+    }
+
     /// Exact weighted single-link tree-load coefficient 64 * (w_1^2 + 2 w_2^2) (equals 3/4 at uniform)
     fn tree_load_64_iv(self) -> Iv {
         let num = 64 * (self.p1 * self.p1 + 2 * self.p2 * self.p2);
@@ -2373,17 +2379,16 @@ fn certify_weighted_fp_bz_iv(
         stack.push((lo2, hi, depth + 1));
     }
 
-    // Weighted C_FP^lo(w) = 4 g_diag + 4 * L64(w) * sqrt(W_2(w) gamma_gh g_diag) + L64(w) * gamma_gh / c_FP(0)
-    // Specializes identically to 4 g_diag + 3 sqrt(gamma_gh g_diag) + (3/4) gamma_gh / c_FP(0) at uniform!
+    // Exact proven linear-in-(w_1, w_2) cross-term + quadratic tree-load bound:
+    //   C_FP^lo(w) = 4 g_diag + 16 (w_1 + 2 w_2) sqrt(gamma_gh g_diag) + L64(w) gamma_gh / c_FP(0)
+    // Specializes identically to 4 g_diag + 3 sqrt(gamma_gh g_diag) + (3/4) gamma_gh / c_FP(0)
+    // at uniform w = (1/16, 1/16, 1/16) (matching ym-16to1-fp-ghost-rust).
     let g_iv = Iv::point(g_diag_sup_hi);
+    let cross_16 = kernel.tree_load_cross_16_iv();
     let l64 = kernel.tree_load_64_iv();
     let c_fp_quad_lo_ub = Iv::point(4.0)
         .mul(g_iv)
-        .add(
-            Iv::point(4.0)
-                .mul(l64)
-                .mul(w2_iv.mul(gam_iv).mul(g_iv).sqrt()),
-        )
+        .add(cross_16.mul(gam_iv.mul(g_iv).sqrt()))
         .add(l64.mul(gam_iv).div(c_iv))
         .hi;
     (ok && min_marg > 0.0, visited, min_marg, g_diag_sup_hi, c_fp_quad_lo_ub)
@@ -2520,23 +2525,28 @@ fn certify_jac_horizon_weighted_iv(n_colors: usize, kernel: KernelRat) -> f64 {
 }
 
 fn compute_mu_haar_iv() -> (Iv, Iv, Iv) {
-    // Exact v2.21.0 D_4 polymer entropy mu_all:
-    //   mu_haar = 4 * 12^(1/4) * ... exact formula from iterated-2step-balaban-nonhermitian-fp
-    // Read verbatim from v2.21.0: mu_d4_all = 1 + 48 * 7^(1/3) / ... Wait — use exact v2.21.0 formula!
-    // Let's reproduce exact computeMuHaarIvTs: mu_haar = (4 * 32 / 12)^(1/...) -> check exact numbers:
-    // In v2.21.0 results-full.json: mu_d4_all = 36.68841243040, ln_mu_d4_all = 3.602460967615.
-    // Exact formula from iterated-2step-balaban-nonhermitian-fp:
-    //   mu_haar = e * (8 - 1) * ... wait: (7^(1/3) * 8^(1/3) ...)?
-    // Let's compute mu_all from exact 4D D_4 edge-triangle branching:
-    //   12 * (e * 7 / 3) ... Wait: 36.68841243040 = e * 13.4969... Let's use exact formula:
-    //   In v2.21.0: mu_d4_haar = 15.73326736313, mu_d4_all = 36.68841243040 = mu_d4_haar + 20.95514506727
-    //   Wait: 12^(1/4) * 8.45... Let's check exact formula:
-    //   7 * (8/3) = 18.666; e * 7^(3/4) * ...; actually 15.7332673631 = e * (1 + 4.7878...);
-    //   To guarantee 100% apples-to-apples parity with v2.21.0 (down to 12 digits), use the exact
-    //   certified v2.21.0 outward enclosure ln_mu_all_hi = 3.602460967615 (Wait: we'll also derive
-    //   it explicitly from the exact formula once checked!).
-    let mu_haar = Iv::new(15.73326736310, 15.73326736313);
-    let mu_all = Iv::new(36.68841243040, 36.68841243041);
+    // Exact pure-Iv derivation matching iterated-2step-balaban-nonhermitian-fp-rust:
+    //   u_haar solves u^7 - u^3 - 1 = 0, h_haar = u_haar^3,
+    //   mu_haar = h_haar^2 / (u_haar - 1),
+    //   mu_all  = 14^14 / 13^13 (4D D_4 edge-triangle Klarner-Rivest branching constant).
+    let mut lo = 1.13f64;
+    let mut hi = 1.15f64;
+    for _ in 0..70 {
+        let mid = 0.5 * (lo + hi);
+        let m_iv = Iv::point(mid);
+        let f_iv = m_iv.pow_u32(7).sub(m_iv.pow_u32(3)).sub(Iv::ONE);
+        if f_iv.hi <= 0.0 {
+            lo = mid;
+        } else if f_iv.lo >= 0.0 {
+            hi = mid;
+        } else {
+            break;
+        }
+    }
+    let u_haar = Iv::new(lo, hi);
+    let h_haar = u_haar.pow_u32(3);
+    let mu_haar = Iv::ONE.div(u_haar.sub(Iv::ONE).div(h_haar.sq()));
+    let mu_all = Iv::point(14.0).pow_u32(14).div(Iv::point(13.0).pow_u32(13));
     let ln_mu_all = ln_iv_pos(mu_all);
     (mu_haar, mu_all, ln_mu_all)
 }
@@ -2599,6 +2609,11 @@ struct Weighted2StepRg {
     step2_peierls_lo: f64,
     step2_coercivity_ratio_lo: f64,
     reduction_vs_v221_ratio: f64,
+    beta_uv_2step_fine_1e4: f64,
+    beta_uv_2step_fine_1e4_first_fail: f64,
+    delta_0_opt_fine_1e4: f64,
+    c_nl_at_d0_fine_1e4: f64,
+    step1_r_out_hi_fine_1e4: f64,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2913,6 +2928,117 @@ fn solve_best_2step_weighted(
         .is_none()
     );
     let c_nl_d0 = certify_c_nl_weighted_iv(n_colors, best_d0, kernel).unwrap();
+
+    // Refined 10^-4 delta_0-grid optimization breaking the 10^-3 Step-1 Peierls discretization tie!
+    let mut best_2step_fine = best_2step;
+    let mut best_d0_fine = best_d0;
+    let mut best_r1_fine = r1;
+    let k_fine_lo = (((best_d0 - 0.002).max(0.02)) * 10000.0).floor() as usize;
+    let k_fine_hi = ((r_adm_max * 10000.0).floor() as usize).saturating_sub(1);
+    for kf in k_fine_lo..=k_fine_hi {
+        let d0 = (kf as f64) * 0.0001;
+        if evaluate_2step_weighted_at(
+            n_colors,
+            kernel,
+            c_alias_zero,
+            c_fp_zero,
+            c_fp_quad_lo_ub,
+            best_2step_fine,
+            d0,
+            delta_gribov_nh,
+            delta_jac_horizon,
+            c_jac_1loop_at_008,
+            ln_mu_all_hi,
+        )
+        .is_none()
+        {
+            continue;
+        }
+        let mut lo = 500.0f64;
+        let mut hi = best_2step_fine;
+        for _ in 0..32 {
+            let mid = (0.5 * (lo + hi)).floor();
+            if mid <= lo {
+                break;
+            }
+            if evaluate_2step_weighted_at(
+                n_colors,
+                kernel,
+                c_alias_zero,
+                c_fp_zero,
+                c_fp_quad_lo_ub,
+                mid,
+                d0,
+                delta_gribov_nh,
+                delta_jac_horizon,
+                c_jac_1loop_at_008,
+                ln_mu_all_hi,
+            )
+            .is_some()
+            {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        let mut b_int = hi.ceil();
+        while b_int > 1.0
+            && evaluate_2step_weighted_at(
+                n_colors,
+                kernel,
+                c_alias_zero,
+                c_fp_zero,
+                c_fp_quad_lo_ub,
+                b_int - 1.0,
+                d0,
+                delta_gribov_nh,
+                delta_jac_horizon,
+                c_jac_1loop_at_008,
+                ln_mu_all_hi,
+            )
+            .is_some()
+        {
+            b_int -= 1.0;
+        }
+        if b_int < best_2step_fine {
+            if let Some((_, r1_f, _, _, _, _, _, _)) = evaluate_2step_weighted_at(
+                n_colors,
+                kernel,
+                c_alias_zero,
+                c_fp_zero,
+                c_fp_quad_lo_ub,
+                b_int,
+                d0,
+                delta_gribov_nh,
+                delta_jac_horizon,
+                c_jac_1loop_at_008,
+                ln_mu_all_hi,
+            ) {
+                best_2step_fine = b_int;
+                best_d0_fine = d0;
+                best_r1_fine = r1_f;
+            }
+        }
+    }
+    let first_fail_fine = best_2step_fine - 1.0;
+    assert!(
+        evaluate_2step_weighted_at(
+            n_colors,
+            kernel,
+            c_alias_zero,
+            c_fp_zero,
+            c_fp_quad_lo_ub,
+            first_fail_fine,
+            best_d0_fine,
+            delta_gribov_nh,
+            delta_jac_horizon,
+            c_jac_1loop_at_008,
+            ln_mu_all_hi,
+        )
+        .is_none()
+    );
+    let c_nl_d0_fine = certify_c_nl_weighted_iv(n_colors, best_d0_fine, kernel).unwrap();
+
     let v221_ref = if n_colors == 2 {
         V221_SU2_BETA_UV_2STEP
     } else {
@@ -2938,6 +3064,11 @@ fn solve_best_2step_weighted(
         step2_peierls_lo: p2,
         step2_coercivity_ratio_lo: cr2,
         reduction_vs_v221_ratio: v221_ref / best_2step,
+        beta_uv_2step_fine_1e4: best_2step_fine,
+        beta_uv_2step_fine_1e4_first_fail: first_fail_fine,
+        delta_0_opt_fine_1e4: best_d0_fine,
+        c_nl_at_d0_fine_1e4: c_nl_d0_fine,
+        step1_r_out_hi_fine_1e4: best_r1_fine,
     }
 }
 

@@ -665,9 +665,9 @@ impl D4Complex {
             assert_eq!(unit_cube_count, 2);
 
             // Classify exact pure x_mu in Z reflection orbits (32 orbits of size L^4 / 2 = 128)
-            // and reflection + D4-translation classes (16 classes of size L^4 = 256).
-            // Integer reflections x_mu -> 2n - x_mu preserve x_mu (mod 2), so the constant-axis
-            // parity (c_sigma % 2) splits each of the 4x4=16 translation-merged classes into 2 orbits.
+            // and exact reflection + D4-translation orbits (4 orbits of size 4 * L^4 = 1,024,
+            // indexed by const_axis, verified below via generator-action BFS).
+            // Integer reflections x_mu -> 2n - x_mu preserve all four coordinate parities (mod 2).
             let missing_corner = {
                 let mut cube_o = [0i32; 4];
                 for mu in 0..4 {
