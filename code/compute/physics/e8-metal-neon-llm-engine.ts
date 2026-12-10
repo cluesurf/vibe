@@ -74,7 +74,7 @@ export function f32ToF16Bits(val: number, truncateMantissaBits = 0): number {
     const rem = fullM & mask
     let q = fullM >>> shift
     if (rem > half || (rem === half && (q & 1) !== 0)) q++
-    return (sign | (q & 0x3ff)) & 0xffff
+    return (sign | q) & 0xffff
   }
   const hExp = unbiased + 15
   const rem = mant & 0x1fff

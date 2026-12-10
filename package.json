@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.21.0",
+  "version": "2.22.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -314,6 +314,38 @@
     "./compute/physics/d4-superlog-balaban-existence": {
       "types": "./host/code/compute/physics/d4-superlog-balaban-existence.d.ts",
       "import": "./host/code/compute/physics/d4-superlog-balaban-existence.js"
+    },
+    "./compute/physics/d4-loop-bootstrap-sdp": {
+      "types": "./host/code/compute/physics/d4-loop-bootstrap-sdp.d.ts",
+      "import": "./host/code/compute/physics/d4-loop-bootstrap-sdp.js"
+    },
+    "./compute/physics/d4-tomboulis-center-vortex": {
+      "types": "./host/code/compute/physics/d4-tomboulis-center-vortex.d.ts",
+      "import": "./host/code/compute/physics/d4-tomboulis-center-vortex.js"
+    },
+    "./compute/physics/spectral-triple-24cell": {
+      "types": "./host/code/compute/physics/spectral-triple-24cell.d.ts",
+      "import": "./host/code/compute/physics/spectral-triple-24cell.js"
+    },
+    "./compute/physics/d4-perfect-action-and-optimal-blocking": {
+      "types": "./host/code/compute/physics/d4-perfect-action-and-optimal-blocking.d.ts",
+      "import": "./host/code/compute/physics/d4-perfect-action-and-optimal-blocking.js"
+    },
+    "./compute/physics/u-star-soliton-collider": {
+      "types": "./host/code/compute/physics/u-star-soliton-collider.d.ts",
+      "import": "./host/code/compute/physics/u-star-soliton-collider.js"
+    },
+    "./compute/physics/holographic-mera-rg-compiler": {
+      "types": "./host/code/compute/physics/holographic-mera-rg-compiler.d.ts",
+      "import": "./host/code/compute/physics/holographic-mera-rg-compiler.js"
+    },
+    "./compute/physics/u-star-uniqueness-classification": {
+      "types": "./host/code/compute/physics/u-star-uniqueness-classification.d.ts",
+      "import": "./host/code/compute/physics/u-star-uniqueness-classification.js"
+    },
+    "./compute/physics/e8-metal-neon-llm-engine": {
+      "types": "./host/code/compute/physics/e8-metal-neon-llm-engine.d.ts",
+      "import": "./host/code/compute/physics/e8-metal-neon-llm-engine.js"
     }
   },
   "files": [

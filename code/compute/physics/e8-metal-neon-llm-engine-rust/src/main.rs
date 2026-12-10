@@ -3628,14 +3628,26 @@ fn build_dynamic_pareto_disclosure(
         let m = |id: &str| re.methods.iter().find(|r| r.method == id);
         let e2 = m("e8_2bit_lut_awq_wht_g64").map(|r| r.perplexity).unwrap_or(0.0);
         let i2c = m("int2_sym_awq_wht_clip_g64").map(|r| r.perplexity).unwrap_or(0.0);
+        let a2c = m("asym2_awq_wht_clip_g64").map(|r| r.perplexity).unwrap_or(0.0);
         let e3 = m("e8_3bit_voronoi_awq_wht_g64").map(|r| r.perplexity).unwrap_or(0.0);
         let i3c = m("int3_sym_awq_wht_clip_g64").map(|r| r.perplexity).unwrap_or(0.0);
-        let e4 = m("e8_4bit_voronoi_awq_wht_g64").map(|r| r.perplexity).unwrap_or(0.0);
-        let i4c = m("int4_sym_awq_wht_clip_g64").map(|r| r.perplexity).unwrap_or(0.0);
-        let nf4c = m("nf4_awq_wht_clip_g64").map(|r| r.perplexity).unwrap_or(0.0);
+        let a3c = m("asym3_awq_wht_clip_g64").map(|r| r.perplexity).unwrap_or(0.0);
+        let e4_row = m("e8_4bit_voronoi_awq_wht_g64");
+        let i4_row = m("int4_sym_awq_wht_clip_g64");
+        let nf4_row = m("nf4_awq_wht_clip_g64");
+        let e4_ppl = e4_row.map(|r| r.perplexity).unwrap_or(0.0);
+        let e4_sqnr = e4_row.map(|r| r.weight_sqnr_db).unwrap_or(0.0);
+        let e4_kl = e4_row.map(|r| r.logit_kl_vs_fp16).unwrap_or(0.0);
+        let e4_t1 = e4_row.map(|r| r.top1_agreement_vs_fp16 * 100.0).unwrap_or(0.0);
+        let i4_ppl = i4_row.map(|r| r.perplexity).unwrap_or(0.0);
+        let i4_sqnr = i4_row.map(|r| r.weight_sqnr_db).unwrap_or(0.0);
+        let nf4_ppl = nf4_row.map(|r| r.perplexity).unwrap_or(0.0);
+        let nf4_sqnr = nf4_row.map(|r| r.weight_sqnr_db).unwrap_or(0.0);
+        let nf4_kl = nf4_row.map(|r| r.logit_kl_vs_fp16).unwrap_or(0.0);
+        let nf4_t1 = nf4_row.map(|r| r.top1_agreement_vs_fp16 * 100.0).unwrap_or(0.0);
         format!(
-            "Measured on real {} ({} linear weights) with real IEEE FP16 scales and matched +WHT64+clip+gain scalar controls: pure E8 lattice packing reduces held-out PPL from {:.2} to {:.2} at 2-bit (2.2869 bpw incl. 455 KB shared LUT), from {:.2} to {:.2} at 3-bit (3.2526 bpw zero-LUT), and from {:.2} (INT4+WHT+clip) / {:.2} (NF4+WHT+clip) to {:.2} at 4-bit (4.2526 bpw zero-LUT). Offline heavy-tail pure E8/scalar-WHT+clip MSE gains are {:.2}x (2-bit), {:.2}x (3-bit), and {:.2}x (4-bit).",
-            re.model_repo, re.total_linear_weights, i2c, e2, i3c, e3, i4c, nf4c, e4, pure_gain_2, pure_gain_3, pure_gain_4
+            "Measured on real {} ({} linear weights) with real IEEE FP16 scales and matched +WHT64+clip+gain scalar controls: pure E8 lattice packing reduces held-out PPL from {:.2} (INT2+WHT+clip) / {:.2} (Asym2+WHT+clip) to {:.2} at 2-bit (2.2869 bpw incl. 455 KB shared LUT), and from {:.2} (INT3+WHT+clip) / {:.2} (Asym3+WHT+clip) to {:.2} at 3-bit (3.2526 bpw zero-LUT). At 4-bit (4.2526 bpw zero-LUT), E8-4bit Voronoi beats matched NF4+WHT+clip and INT4+WHT+clip on weight SQNR ({:.2} vs {:.2} / {:.2} dB), logit KL ({:.4} vs {:.4}), and top-1 agreement ({:.1}% vs {:.1}%), while candidly trailing on raw held-out PPL ({:.2} vs {:.2} NF4+WHT+clip / {:.2} INT4+WHT+clip). Offline heavy-tail pure E8/scalar-WHT+clip MSE gains are {:.2}x (2-bit), {:.2}x (3-bit), and {:.2}x (4-bit).",
+            re.model_repo, re.total_linear_weights, i2c, a2c, e2, i3c, a3c, e3, e4_sqnr, nf4_sqnr, i4_sqnr, e4_kl, nf4_kl, e4_t1, nf4_t1, e4_ppl, nf4_ppl, i4_ppl, pure_gain_2, pure_gain_3, pure_gain_4
         )
     } else {
         format!(

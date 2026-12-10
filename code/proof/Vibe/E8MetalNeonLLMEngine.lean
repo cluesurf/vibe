@@ -38,8 +38,10 @@ Scope: Constructive Lean 4.35.0 formalization of five structural theorems accomp
    amortization (`56881 * 64 / 106168320 < 343 / 10000` bpw), together with a direct proof
    of `e8ShellCount 5 = 1 + 240 * ∑_{k=1}^5 σ_3(k) = 56881 <= 2^16`.
 4. Exact rational verification bounds synced verbatim to `results-full.json` certifying
-   that deployable `E_8` formats beat BOTH raw and matched `+WHT64 + MSE clipping + L2-optimal
-   group gain` scalar baselines on `HuggingFaceTB/SmolLM2-135M` with real IEEE FP16 scales.
+   that deployable `E_8` formats beat matched `+WHT64 + MSE clipping + L2-optimal group gain`
+   scalar baselines on held-out PPL, KL, and SQNR at 2-bit and 3-bit, and on SQNR, KL, and
+   top-1 agreement at 4-bit (candidly recording `NF4+WHT+clip` raw PPL at 4-bit) on
+   `HuggingFaceTB/SmolLM2-135M` with real IEEE FP16 scales.
 5. Constructive Tier C hardware-and-scale boundary countermodel (using live measured Metal GPU
    latencies synced verbatim to `results-full.json`) proving that 135M-parameter perplexity wins
    and single-matrix GPU microbenchmarks do not automatically imply end-to-end 70B+ decode
@@ -304,57 +306,74 @@ theorem thm_emnl_exact_bits_per_weight_accounting :
 /-- Exact rational transcriptions of measured `HuggingFaceTB/SmolLM2-135M` held-out metrics
     from `results-full.json` (synced verbatim by `test/verify/e8-metal-neon-llm-engine.ts`). -/
 def smolPplFp16 : ℚ := 42779 / 1000
-def smolPplInt2WhtClip : ℚ := 2000000 / 1000
-def smolPplAsym2Raw : ℚ := 1106042 / 1
-def smolPplE8Lut2 : ℚ := 697254 / 1000
-def smolKlInt2WhtClip : ℚ := 4000 / 1000
-def smolKlE8Lut2 : ℚ := 2610 / 1000
-def smolSqnrInt2WhtClip : ℚ := 850 / 100
+def smolPplInt2WhtClip : ℚ := 1156486 / 1000
+def smolPplAsym2WhtClip : ℚ := 915361 / 1000
+def smolPplAsym2Raw : ℚ := 1038019 / 1
+def smolPplE8Lut2 : ℚ := 685611 / 1000
+def smolKlInt2WhtClip : ℚ := 3262 / 1000
+def smolKlE8Lut2 : ℚ := 2602 / 1000
+def smolSqnrInt2WhtClip : ℚ := 894 / 100
 def smolSqnrE8Lut2 : ℚ := 981 / 100
 
-def smolPplInt3WhtClip : ℚ := 100000 / 1000
-def smolPplAsym3Raw : ℚ := 94399 / 1000
-def smolPplE8Vor3 : ℚ := 71704 / 1000
-def smolKlInt3WhtClip : ℚ := 700 / 1000
+def smolPplInt3WhtClip : ℚ := 86452 / 1000
+def smolPplAsym3WhtClip : ℚ := 89582 / 1000
+def smolPplAsym3Raw : ℚ := 95023 / 1000
+def smolPplE8Vor3 : ℚ := 71488 / 1000
+def smolKlInt3WhtClip : ℚ := 655 / 1000
 def smolKlE8Vor3 : ℚ := 472 / 1000
-def smolSqnrInt3WhtClip : ℚ := 1400 / 100
+def smolSqnrInt3WhtClip : ℚ := 1405 / 100
 def smolSqnrE8Vor3 : ℚ := 1520 / 100
 
-def smolPplInt4WhtClip : ℚ := 53000 / 1000
-def smolPplNf4WhtClip : ℚ := 52000 / 1000
-def smolPplE8Vor4 : ℚ := 50785 / 1000
-def smolKlNf4WhtClip : ℚ := 1600 / 10000
-def smolKlE8Vor4 : ℚ := 1314 / 10000
-def smolSqnrNf4WhtClip : ℚ := 2000 / 100
+def smolPplInt4Raw : ℚ := 52790 / 1000
+def smolPplNf4Raw : ℚ := 51697 / 1000
+def smolPplInt4WhtClip : ℚ := 49851 / 1000
+def smolPplNf4WhtClip : ℚ := 49784 / 1000
+def smolPplE8Vor4 : ℚ := 50767 / 1000
+def smolKlInt4WhtClip : ℚ := 1607 / 10000
+def smolKlNf4WhtClip : ℚ := 1472 / 10000
+def smolKlE8Vor4 : ℚ := 1315 / 10000
+def smolSqnrInt4WhtClip : ℚ := 1920 / 100
+def smolSqnrNf4WhtClip : ℚ := 1981 / 100
 def smolSqnrE8Vor4 : ℚ := 2073 / 100
+def smolTop1Nf4WhtClip : ℚ := 7894 / 10000
+def smolTop1E8Vor4 : ℚ := 8068 / 10000
 
 /-- **Headline Theorem 4 (`thm_emnl_verified_real_model_pareto_bounds`):**
     On real `HuggingFaceTB/SmolLM2-135M` (`106,168,320` linear weights, real IEEE FP16 scales,
-    disjoint calibration vs 10-domain held-out evaluation), deployable `E_8` formats
-    (`e8_2bit_lut`, `e8_3bit_voronoi`, `e8_4bit_voronoi`) strictly beat matched
-    `+WHT64 + MSE clipping + L2-optimal group gain` scalar baselines on held-out PPL, logit KL,
-    and weight SQNR across 2-bit, 3-bit, and 4-bit tiers. -/
+    disjoint calibration vs 10-domain held-out evaluation):
+    1. At 2-bit and 3-bit, deployable `E_8` (`e8_2bit_lut`, `e8_3bit_voronoi`) strictly beats
+       matched `+WHT64 + MSE clipping + L2-optimal group gain` symmetric and asymmetric scalar
+       baselines on held-out PPL, logit KL, and weight SQNR.
+    2. At 4-bit (`4.2526` bpw zero-LUT), `e8_4bit_voronoi` strictly beats raw `INT4` and `NF4`
+       on PPL and beats matched `INT4+WHT+clip` and `NF4+WHT+clip` on weight SQNR, logit KL, and
+       top-1 agreement, while candidly trailing `NF4+WHT+clip` on raw held-out PPL (`49.784 < 50.767`). -/
 theorem thm_emnl_verified_real_model_pareto_bounds :
-    (smolPplE8Lut2 < smolPplInt2WhtClip ∧ smolPplE8Lut2 < smolPplAsym2Raw ∧
-      smolKlE8Lut2 < smolKlInt2WhtClip ∧ smolSqnrInt2WhtClip < smolSqnrE8Lut2) ∧
-    (smolPplE8Vor3 < smolPplInt3WhtClip ∧ smolPplE8Vor3 < smolPplAsym3Raw ∧
-      smolKlE8Vor3 < smolKlInt3WhtClip ∧ smolSqnrInt3WhtClip < smolSqnrE8Vor3) ∧
-    (smolPplE8Vor4 < smolPplInt4WhtClip ∧ smolPplE8Vor4 < smolPplNf4WhtClip ∧
-      smolKlE8Vor4 < smolKlNf4WhtClip ∧ smolSqnrNf4WhtClip < smolSqnrE8Vor4 ∧
-      smolPplFp16 < smolPplE8Vor4) := by
-  unfold smolPplFp16 smolPplInt2WhtClip smolPplAsym2Raw smolPplE8Lut2 smolKlInt2WhtClip
-    smolKlE8Lut2 smolSqnrInt2WhtClip smolSqnrE8Lut2 smolPplInt3WhtClip smolPplAsym3Raw
-    smolPplE8Vor3 smolKlInt3WhtClip smolKlE8Vor3 smolSqnrInt3WhtClip smolSqnrE8Vor3
-    smolPplInt4WhtClip smolPplNf4WhtClip smolPplE8Vor4 smolKlNf4WhtClip smolKlE8Vor4
-    smolSqnrNf4WhtClip smolSqnrE8Vor4
+    (smolPplE8Lut2 < smolPplAsym2WhtClip ∧ smolPplE8Lut2 < smolPplInt2WhtClip ∧
+      smolPplE8Lut2 < smolPplAsym2Raw ∧ smolKlE8Lut2 < smolKlInt2WhtClip ∧
+      smolSqnrInt2WhtClip < smolSqnrE8Lut2) ∧
+    (smolPplE8Vor3 < smolPplInt3WhtClip ∧ smolPplE8Vor3 < smolPplAsym3WhtClip ∧
+      smolPplE8Vor3 < smolPplAsym3Raw ∧ smolKlE8Vor3 < smolKlInt3WhtClip ∧
+      smolSqnrInt3WhtClip < smolSqnrE8Vor3) ∧
+    (smolPplE8Vor4 < smolPplInt4Raw ∧ smolPplE8Vor4 < smolPplNf4Raw ∧
+      smolKlE8Vor4 < smolKlNf4WhtClip ∧ smolKlE8Vor4 < smolKlInt4WhtClip ∧
+      smolSqnrNf4WhtClip < smolSqnrE8Vor4 ∧ smolSqnrInt4WhtClip < smolSqnrE8Vor4 ∧
+      smolTop1Nf4WhtClip < smolTop1E8Vor4 ∧
+      smolPplFp16 < smolPplNf4WhtClip ∧ smolPplNf4WhtClip < smolPplInt4WhtClip ∧
+      smolPplInt4WhtClip < smolPplE8Vor4) := by
+  unfold smolPplFp16 smolPplInt2WhtClip smolPplAsym2WhtClip smolPplAsym2Raw smolPplE8Lut2
+    smolKlInt2WhtClip smolKlE8Lut2 smolSqnrInt2WhtClip smolSqnrE8Lut2 smolPplInt3WhtClip
+    smolPplAsym3WhtClip smolPplAsym3Raw smolPplE8Vor3 smolKlInt3WhtClip smolKlE8Vor3
+    smolSqnrInt3WhtClip smolSqnrE8Vor3 smolPplInt4Raw smolPplNf4Raw smolPplInt4WhtClip
+    smolPplNf4WhtClip smolPplE8Vor4 smolKlInt4WhtClip smolKlNf4WhtClip smolKlE8Vor4
+    smolSqnrInt4WhtClip smolSqnrNf4WhtClip smolSqnrE8Vor4 smolTop1Nf4WhtClip smolTop1E8Vor4
   norm_num
 
 /-! ## Section 5: Constructive Tier C Hardware and 70B+ Scale Boundary Countermodel -/
 
 /-- Live measured Apple M5 Pro Metal GPU `Llama-3.2-3B` matvec latencies (μs, synced to
     `results-full.json` by `test/verify/e8-metal-neon-llm-engine.ts`). -/
-def metal3bUsE8Lut2 : ℚ := 10248 / 100
-def metal3bUsBf16 : ℚ := 23048 / 100
+def metal3bUsE8Lut2 : ℚ := 12508 / 100
+def metal3bUsBf16 : ℚ := 18755 / 100
 
 /-- Explicit end-to-end decode timing model capturing memory transfer (`bytes / bw`),
     dequantization ALU cycles (`weights * aluCost`), and non-weight overhead (`kv + attn`). -/
@@ -378,9 +397,10 @@ def decodeLatency70bUs (s : ScaleInferenceScenario) (bpw aluUsPerWeight : ℚ) :
 
 /-- **Headline Theorem 5 (`thm_emnl_tier_c_hardware_and_scale_boundary`):**
     There exists a constructive `ScaleInferenceScenario` instantiated with live measured 135M
-    perplexity and Llama-3.2-3B Metal GPU matvec latencies (`ppl135mE8 < ppl135mInt4`,
-    `bpwE8 < bpwInt4`, `singleMatUsE8 < singleMatUsBf16`) for which unfused 70B end-to-end
-    decode latency is strictly SLOWER under `E_8` Voronoi than under `INT4`. -/
+    perplexity (`e8_3bit_voronoi` vs `int3_sym_awq_wht_clip_g64`) and Llama-3.2-3B Metal GPU
+    matvec latencies (`ppl135mE8 < ppl135mInt4`, `bpwE8 < bpwInt4`,
+    `singleMatUsE8 < singleMatUsBf16`) for which unfused 70B end-to-end decode latency is
+    strictly SLOWER under `E_8` Voronoi than under `INT4`. -/
 theorem thm_emnl_tier_c_hardware_and_scale_boundary :
     ∃ s : ScaleInferenceScenario,
       s.ppl135mE8 < s.ppl135mInt4 ∧
@@ -389,8 +409,8 @@ theorem thm_emnl_tier_c_hardware_and_scale_boundary :
       decodeLatency70bUs s s.bpwInt4 s.aluUsPerWeightInt4 <
         decodeLatency70bUs s s.bpwE8 s.aluUsPerWeightE8 := by
   refine ⟨{
-    ppl135mE8 := smolPplE8Vor4
-    ppl135mInt4 := smolPplInt4WhtClip
+    ppl135mE8 := smolPplE8Vor3
+    ppl135mInt4 := smolPplInt3WhtClip
     bpwE8 := 13 / 4
     bpwInt4 := 17 / 4
     singleMatUsE8 := metal3bUsE8Lut2
@@ -402,7 +422,7 @@ theorem thm_emnl_tier_c_hardware_and_scale_boundary :
     kvAttnOverheadUs := 12000
     hBwPos := by norm_num
   }, ?_⟩
-  unfold decodeLatency70bUs smolPplE8Vor4 smolPplInt4WhtClip metal3bUsE8Lut2 metal3bUsBf16
+  unfold decodeLatency70bUs smolPplE8Vor3 smolPplInt3WhtClip metal3bUsE8Lut2 metal3bUsBf16
   norm_num
 
 end E8MetalNeonLLMEngine

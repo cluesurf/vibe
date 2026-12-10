@@ -363,6 +363,15 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/hardware-qpu-breakeven-and-e8-llm.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/gwosc-o3o4-and-expanded-intracranial.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d4-superlog-balaban-existence.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-loop-bootstrap-sdp.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-tomboulis-center-vortex.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/spectral-triple-24cell.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-perfect-action-and-optimal-blocking.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/u-star-soliton-collider.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/holographic-mera-rg-compiler.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/u-star-uniqueness-classification.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/e8-metal-neon-llm-engine.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/universe-gpu-lab.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/browser-visualizers-and-epistemic-map.ts', strictStandalone: true },
 ]
 

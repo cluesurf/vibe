@@ -691,6 +691,8 @@
         gpuDispatchCount: 0,
         gpuReadbackVerified: false,
         gpuInFlight: false,
+        duelEpoch: 0,
+        liftEpoch: 0,
         gpu: null,
         fps: 60,
         totalTicks: 0,
@@ -730,6 +732,10 @@
         d4Bounces: 0,
         d4PhaseClock: 0,
         d4RayTrail: [],
+        z3RestPhotonY: 0.0,
+        z3RestPhotonDir: 1,
+        z3RestBounces: 0,
+        z3RestPhaseClock: 0,
         z3PhotonY: 0.0,
         z3PhotonDir: 1,
         z3Bounces: 0,
@@ -986,6 +992,50 @@
         syncLiftBuffersToGpu();
       }
 
+      function stepLossyControl(forward) {
+        const c2 = 6.0 / 32.0;
+        const damp = 0.992;
+        if (forward) {
+          for (let y = 0; y < GRID; y++) {
+            const ym = ((y - 1) & GRID_MASK) * GRID;
+            const yc = y * GRID;
+            const yp = ((y + 1) & GRID_MASK) * GRID;
+            for (let x = 0; x < GRID; x++) {
+              const xm = (x - 1) & GRID_MASK;
+              const xp = (x + 1) & GRID_MASK;
+              const idx = yc + x;
+              const c = lossyQ[idx];
+              const axial = lossyQ[yc + xm] + lossyQ[yc + xp] + lossyQ[ym + x] + lossyQ[yp + x];
+              const diag = lossyQ[ym + xm] + lossyQ[ym + xp] + lossyQ[yp + xm] + lossyQ[yp + xp];
+              const lap = (4 * axial + diag - 20 * c) / 6.0;
+              lossyP[idx] = Math.fround(lossyP[idx] * damp + c2 * lap);
+            }
+          }
+          for (let i = 0; i < SIZE; i++) {
+            lossyQ[i] = Math.fround(lossyQ[i] + lossyP[i]);
+          }
+        } else {
+          for (let i = 0; i < SIZE; i++) {
+            lossyQ[i] = Math.fround(lossyQ[i] - lossyP[i]);
+          }
+          for (let y = 0; y < GRID; y++) {
+            const ym = ((y - 1) & GRID_MASK) * GRID;
+            const yc = y * GRID;
+            const yp = ((y + 1) & GRID_MASK) * GRID;
+            for (let x = 0; x < GRID; x++) {
+              const xm = (x - 1) & GRID_MASK;
+              const xp = (x + 1) & GRID_MASK;
+              const idx = yc + x;
+              const c = lossyQ[idx];
+              const axial = lossyQ[yc + xm] + lossyQ[yc + xp] + lossyQ[ym + x] + lossyQ[yp + x];
+              const diag = lossyQ[ym + xm] + lossyQ[ym + xp] + lossyQ[yp + xm] + lossyQ[yp + xp];
+              const lap = (4 * axial + diag - 20 * c) / 6.0;
+              lossyP[idx] = Math.fround((lossyP[idx] - c2 * lap) * damp);
+            }
+          }
+        }
+      }
+
       function stepRewindForward() {
         computeLiftForceD4(liftQ, liftForce);
         for (let i = 0; i < SIZE; i++) {
@@ -993,28 +1043,7 @@
           liftP[i] = pNext;
           liftQ[i] = (liftQ[i] + pNext) | 0;
         }
-        // Broken float-damped control (irreversible viscosity + float rounding)
-        const c2 = 6.0 / 32.0;
-        const damp = 0.992;
-        for (let y = 0; y < GRID; y++) {
-          const ym = ((y - 1) & GRID_MASK) * GRID;
-          const yc = y * GRID;
-          const yp = ((y + 1) & GRID_MASK) * GRID;
-          for (let x = 0; x < GRID; x++) {
-            const xm = (x - 1) & GRID_MASK;
-            const xp = (x + 1) & GRID_MASK;
-            const idx = yc + x;
-            const c = lossyQ[idx];
-            const axial = lossyQ[yc + xm] + lossyQ[yc + xp] + lossyQ[ym + x] + lossyQ[yp + x];
-            const diag = lossyQ[ym + xm] + lossyQ[ym + xp] + lossyQ[yp + xm] + lossyQ[yp + xp];
-            const lap = (4 * axial + diag - 20 * c) / 6.0;
-            lossyP[idx] = Math.fround(lossyP[idx] * damp + c2 * lap);
-          }
-        }
-        for (let i = 0; i < SIZE; i++) {
-          lossyQ[i] = Math.fround(lossyQ[i] + lossyP[i]);
-        }
-
+        stepLossyControl(true);
         state.rewindTick += 1;
         if (state.rewindTick > state.rewindMaxForward) {
           state.rewindMaxForward = state.rewindTick;
@@ -1034,27 +1063,7 @@
             liftP[i] = (liftP[i] - liftForce[i]) | 0;
           }
         }
-        const c2 = 6.0 / 32.0;
-        const damp = 0.992;
-        for (let i = 0; i < SIZE; i++) {
-          lossyQ[i] = Math.fround(lossyQ[i] - lossyP[i]);
-        }
-        for (let y = 0; y < GRID; y++) {
-          const ym = ((y - 1) & GRID_MASK) * GRID;
-          const yc = y * GRID;
-          const yp = ((y + 1) & GRID_MASK) * GRID;
-          for (let x = 0; x < GRID; x++) {
-            const xm = (x - 1) & GRID_MASK;
-            const xp = (x + 1) & GRID_MASK;
-            const idx = yc + x;
-            const c = lossyQ[idx];
-            const axial = lossyQ[yc + xm] + lossyQ[yc + xp] + lossyQ[ym + x] + lossyQ[yp + x];
-            const diag = lossyQ[ym + xm] + lossyQ[ym + xp] + lossyQ[yp + xm] + lossyQ[yp + xp];
-            const lap = (4 * axial + diag - 20 * c) / 6.0;
-            lossyP[idx] = Math.fround((lossyP[idx] - c2 * lap) * damp);
-          }
-        }
-
+        stepLossyControl(false);
         state.rewindTick -= 1;
         updateRewindMetrics();
       }
@@ -1195,6 +1204,10 @@
         state.d4Bounces = 0;
         state.d4PhaseClock = 0;
         state.d4RayTrail = [{ x: 0, y: 0 }];
+        state.z3RestPhotonY = 0.0;
+        state.z3RestPhotonDir = 1;
+        state.z3RestBounces = 0;
+        state.z3RestPhaseClock = 0;
         state.z3PhotonY = 0.0;
         state.z3PhotonDir = 1;
         state.z3Bounces = 0;
@@ -1261,6 +1274,11 @@
           state.d4PhotonDir = rD4.dir;
           state.d4Bounces += rD4.bounces;
 
+          const rZ3Rest = advanceBounce(state.z3RestPhotonY, state.z3RestPhotonDir, m.restVyZ3 * dtSub);
+          state.z3RestPhotonY = rZ3Rest.y;
+          state.z3RestPhotonDir = rZ3Rest.dir;
+          state.z3RestBounces += rZ3Rest.bounces;
+
           const rZ3 = advanceBounce(state.z3PhotonY, state.z3PhotonDir, m.movVyZ3 * dtSub);
           state.z3PhotonY = rZ3.y;
           state.z3PhotonDir = rZ3.dir;
@@ -1270,14 +1288,18 @@
         // Exact continuous bounce phase = integer mirror reflections + fractional position inside cavity
         const restFrac = state.restPhotonDir > 0 ? state.restPhotonY : (1.0 - state.restPhotonY);
         const d4Frac = state.d4PhotonDir > 0 ? state.d4PhotonY : (1.0 - state.d4PhotonY);
+        const z3RestFrac = state.z3RestPhotonDir > 0 ? state.z3RestPhotonY : (1.0 - state.z3RestPhotonY);
         const z3Frac = state.z3PhotonDir > 0 ? state.z3PhotonY : (1.0 - state.z3PhotonY);
         state.restPhaseClock = state.restBounces + restFrac;
         state.d4PhaseClock = state.d4Bounces + d4Frac;
+        state.z3RestPhaseClock = state.z3RestBounces + z3RestFrac;
         state.z3PhaseClock = state.z3Bounces + z3Frac;
 
         if (state.restPhaseClock > 1e-9) {
           state.d4ClockRatio = state.d4PhaseClock / state.restPhaseClock;
-          state.z3ClockRatio = state.z3PhaseClock / state.restPhaseClock;
+        }
+        if (state.z3RestPhaseClock > 1e-9) {
+          state.z3ClockRatio = state.z3PhaseClock / state.z3RestPhaseClock;
         }
 
         const xTrack = state.velocity > 0.005 ? ((state.lorentzSimTime * state.velocity * 0.25) % 1) : 0.5;
@@ -1605,6 +1627,7 @@
       // REAL WEBGPU COMPUTE PIPELINE + EXPLICIT LAYOUTS + 1-STEP PARITY GATE
       // =========================================================================
       function syncDuelBuffersToGpu() {
+        state.duelEpoch += 1;
         if (!state.webgpuReady || !state.gpu) return;
         const g = state.gpu;
         const dev = g.device;
@@ -1618,6 +1641,7 @@
       }
 
       function syncLiftBuffersToGpu() {
+        state.liftEpoch += 1;
         if (!state.webgpuReady || !state.gpu) return;
         const g = state.gpu;
         g.device.queue.writeBuffer(g.liftQBuf, 0, liftQ);
@@ -1628,6 +1652,7 @@
         if (!state.webgpuReady || !state.gpu || state.gpuInFlight) return false;
         const g = state.gpu;
         const dev = g.device;
+        const epoch = state.duelEpoch;
         state.gpuInFlight = true;
         try {
           const slot = g.duelSlot;
@@ -1650,19 +1675,27 @@
           const MAP_READ = (typeof GPUMapMode !== 'undefined' && GPUMapMode.READ) ? GPUMapMode.READ : 1;
           await g.duelReadbackD4.mapAsync(MAP_READ);
           await g.duelReadbackZ3.mapAsync(MAP_READ);
-          d4Prev.set(d4Curr);
-          d4Curr.set(new Float32Array(g.duelReadbackD4.getMappedRange()));
-          z3Prev.set(z3Curr);
-          z3Curr.set(new Float32Array(g.duelReadbackZ3.getMappedRange()));
+          const nextD4 = new Float32Array(g.duelReadbackD4.getMappedRange()).slice();
+          const nextZ3 = new Float32Array(g.duelReadbackZ3.getMappedRange()).slice();
           g.duelReadbackD4.unmap();
           g.duelReadbackZ3.unmap();
 
+          if (epoch !== state.duelEpoch) {
+            return false;
+          }
+
+          d4Prev.set(d4Curr);
+          d4Curr.set(nextD4);
+          z3Prev.set(z3Curr);
+          z3Curr.set(nextZ3);
           g.duelSlot = (slot + 1) % 3;
           state.duelStep += 1;
+          state.totalTicks += 1;
           if (state.duelStep >= 115) {
             injectDuelPulse(64, 64, true);
           }
           measureDuelAnisotropy();
+          syncTelemetryDOM();
           return true;
         } finally {
           state.gpuInFlight = false;
@@ -1671,8 +1704,14 @@
 
       async function dispatchGpuRewindStepAsync(forward) {
         if (!state.webgpuReady || !state.gpu || state.gpuInFlight) return false;
+        if (!forward && state.rewindTick <= 0) {
+          state.rewindDirection = 1;
+          syncModeUI();
+          return false;
+        }
         const g = state.gpu;
         const dev = g.device;
+        const epoch = state.liftEpoch;
         state.gpuInFlight = true;
         try {
           const wg = GRID / 8;
@@ -1702,10 +1741,29 @@
           const MAP_READ = (typeof GPUMapMode !== 'undefined' && GPUMapMode.READ) ? GPUMapMode.READ : 1;
           await g.liftReadbackQ.mapAsync(MAP_READ);
           await g.liftReadbackP.mapAsync(MAP_READ);
-          liftQ.set(new Int32Array(g.liftReadbackQ.getMappedRange()));
-          liftP.set(new Int32Array(g.liftReadbackP.getMappedRange()));
+          const nextQ = new Int32Array(g.liftReadbackQ.getMappedRange()).slice();
+          const nextP = new Int32Array(g.liftReadbackP.getMappedRange()).slice();
           g.liftReadbackQ.unmap();
           g.liftReadbackP.unmap();
+
+          if (epoch !== state.liftEpoch) {
+            return false;
+          }
+
+          liftQ.set(nextQ);
+          liftP.set(nextP);
+          stepLossyControl(forward);
+          if (forward) {
+            state.rewindTick += 1;
+            if (state.rewindTick > state.rewindMaxForward) {
+              state.rewindMaxForward = state.rewindTick;
+            }
+          } else {
+            state.rewindTick -= 1;
+          }
+          state.totalTicks += 1;
+          updateRewindMetrics();
+          syncTelemetryDOM();
           return true;
         } finally {
           state.gpuInFlight = false;
@@ -1855,45 +1913,100 @@
             ],
           });
 
-          // Live 1-step GPU forward + backward dispatch & readback parity gate BEFORE claiming WEBGPU COMPUTE!
-          device.queue.writeBuffer(liftQBuf, 0, liftQ);
-          device.queue.writeBuffer(liftPBuf, 0, liftP);
+          // Two-stage non-trivial GPU-vs-CPU parity gate BEFORE claiming WEBGPU COMPUTE!
+          // Build fresh CPU 1-step forward reference (cpuQ1, cpuP1) without mutating live liftQ/liftP.
+          const refQ0 = liftQ.slice();
+          const refP0 = liftP.slice();
+          const refForce = new Int32Array(SIZE);
+          const cpuQ1 = new Int32Array(SIZE);
+          const cpuP1 = new Int32Array(SIZE);
+          computeLiftForceD4(refQ0, refForce);
+          let cpuDelta = 0;
+          for (let i = 0; i < SIZE; i++) {
+            const pn = (refP0[i] + refForce[i]) | 0;
+            const qn = (refQ0[i] + pn) | 0;
+            cpuP1[i] = pn;
+            cpuQ1[i] = qn;
+            const d = Math.abs(qn - refQ0[i]);
+            if (d > cpuDelta) cpuDelta = d;
+          }
+          if (cpuDelta === 0) {
+            return false;
+          }
+
+          // Stage 1: Submit pipeFwdP -> pipeFwdQ, read back, and verify gpuQ1 === cpuQ1 && gpuP1 === cpuP1 (rejects no-op shaders!).
+          device.queue.writeBuffer(liftQBuf, 0, refQ0);
+          device.queue.writeBuffer(liftPBuf, 0, refP0);
           const wg = GRID / 8;
-          const enc = device.createCommandEncoder();
-          const pass = enc.beginComputePass();
-          pass.setPipeline(pipeFwdP);
-          pass.setBindGroup(0, liftBindGroup);
-          pass.dispatchWorkgroups(wg, wg);
-          pass.setPipeline(pipeFwdQ);
-          pass.setBindGroup(0, liftBindGroup);
-          pass.dispatchWorkgroups(wg, wg);
-          pass.setPipeline(pipeBwdQ);
-          pass.setBindGroup(0, liftBindGroup);
-          pass.dispatchWorkgroups(wg, wg);
-          pass.setPipeline(pipeBwdP);
-          pass.setBindGroup(0, liftBindGroup);
-          pass.dispatchWorkgroups(wg, wg);
-          pass.end();
-          enc.copyBufferToBuffer(liftQBuf, 0, liftReadbackQ, 0, fieldBytes);
-          enc.copyBufferToBuffer(liftPBuf, 0, liftReadbackP, 0, fieldBytes);
-          device.queue.submit([enc.finish()]);
-          state.gpuDispatchCount += 4;
+          const enc1 = device.createCommandEncoder();
+          const pass1 = enc1.beginComputePass();
+          pass1.setPipeline(pipeFwdP);
+          pass1.setBindGroup(0, liftBindGroup);
+          pass1.dispatchWorkgroups(wg, wg);
+          pass1.setPipeline(pipeFwdQ);
+          pass1.setBindGroup(0, liftBindGroup);
+          pass1.dispatchWorkgroups(wg, wg);
+          pass1.end();
+          enc1.copyBufferToBuffer(liftQBuf, 0, liftReadbackQ, 0, fieldBytes);
+          enc1.copyBufferToBuffer(liftPBuf, 0, liftReadbackP, 0, fieldBytes);
+          device.queue.submit([enc1.finish()]);
+          state.gpuDispatchCount += 2;
 
           await liftReadbackQ.mapAsync(MAP_READ);
           await liftReadbackP.mapAsync(MAP_READ);
-          const gpuQ = new Int32Array(liftReadbackQ.getMappedRange());
-          const gpuP = new Int32Array(liftReadbackP.getMappedRange());
-          let gpuBitDrift = 0;
+          const gpuQ1 = new Int32Array(liftReadbackQ.getMappedRange());
+          const gpuP1 = new Int32Array(liftReadbackP.getMappedRange());
+          let fwdBitDrift = 0;
+          let gpuFwdDelta = 0;
           for (let i = 0; i < SIZE; i++) {
-            const dq = Math.abs(gpuQ[i] - liftQ[i]);
-            const dp = Math.abs(gpuP[i] - liftP[i]);
-            if (dq > gpuBitDrift) gpuBitDrift = dq;
-            if (dp > gpuBitDrift) gpuBitDrift = dp;
+            const dq = Math.abs(gpuQ1[i] - cpuQ1[i]);
+            const dp = Math.abs(gpuP1[i] - cpuP1[i]);
+            if (dq > fwdBitDrift) fwdBitDrift = dq;
+            if (dp > fwdBitDrift) fwdBitDrift = dp;
+            const mv = Math.abs(gpuQ1[i] - refQ0[i]);
+            if (mv > gpuFwdDelta) gpuFwdDelta = mv;
           }
           liftReadbackQ.unmap();
           liftReadbackP.unmap();
 
-          if (gpuBitDrift !== 0) {
+          if (fwdBitDrift !== 0 || gpuFwdDelta === 0) {
+            state.webgpuReady = false;
+            state.gpuReadbackVerified = false;
+            state.backend = 'EXACT CPU ENGINE';
+            syncBackendPill();
+            return false;
+          }
+
+          // Stage 2: Submit pipeBwdQ -> pipeBwdP, read back, and verify exact 0-bit return to (refQ0, refP0).
+          const enc2 = device.createCommandEncoder();
+          const pass2 = enc2.beginComputePass();
+          pass2.setPipeline(pipeBwdQ);
+          pass2.setBindGroup(0, liftBindGroup);
+          pass2.dispatchWorkgroups(wg, wg);
+          pass2.setPipeline(pipeBwdP);
+          pass2.setBindGroup(0, liftBindGroup);
+          pass2.dispatchWorkgroups(wg, wg);
+          pass2.end();
+          enc2.copyBufferToBuffer(liftQBuf, 0, liftReadbackQ, 0, fieldBytes);
+          enc2.copyBufferToBuffer(liftPBuf, 0, liftReadbackP, 0, fieldBytes);
+          device.queue.submit([enc2.finish()]);
+          state.gpuDispatchCount += 2;
+
+          await liftReadbackQ.mapAsync(MAP_READ);
+          await liftReadbackP.mapAsync(MAP_READ);
+          const gpuQ0 = new Int32Array(liftReadbackQ.getMappedRange());
+          const gpuP0 = new Int32Array(liftReadbackP.getMappedRange());
+          let bwdBitDrift = 0;
+          for (let i = 0; i < SIZE; i++) {
+            const dq = Math.abs(gpuQ0[i] - refQ0[i]);
+            const dp = Math.abs(gpuP0[i] - refP0[i]);
+            if (dq > bwdBitDrift) bwdBitDrift = dq;
+            if (dp > bwdBitDrift) bwdBitDrift = dp;
+          }
+          liftReadbackQ.unmap();
+          liftReadbackP.unmap();
+
+          if (bwdBitDrift !== 0) {
             state.webgpuReady = false;
             state.gpuReadbackVerified = false;
             state.backend = 'EXACT CPU ENGINE';
@@ -2931,6 +3044,10 @@
             }
           }
         }
+        if (state.webgpuReady) {
+          if (state.mode === 'duel') syncDuelBuffersToGpu();
+          else if (state.mode === 'rewind') syncLiftBuffersToGpu();
+        }
         syncTelemetryDOM();
       }
 
@@ -3245,24 +3362,20 @@
           let stepsRun = 0;
           while (accum >= stepInterval && stepsRun < 3) {
             if (state.webgpuReady && state.mode === 'duel') {
-              dispatchGpuDuelStepAsync();
-              state.totalTicks += 1;
+              if (!state.gpuInFlight) {
+                dispatchGpuDuelStepAsync();
+              }
               accum -= stepInterval;
               break;
             } else if (state.webgpuReady && state.mode === 'rewind') {
               const fwd = state.rewindDirection > 0;
               if (fwd || state.rewindTick > 0) {
-                dispatchGpuRewindStepAsync(fwd);
-                if (fwd) {
-                  state.rewindTick += 1;
-                  if (state.rewindTick > state.rewindMaxForward) state.rewindMaxForward = state.rewindTick;
-                } else {
-                  state.rewindTick -= 1;
+                if (!state.gpuInFlight) {
+                  dispatchGpuRewindStepAsync(fwd);
                 }
-                updateRewindMetrics();
-                state.totalTicks += 1;
               } else {
                 state.rewindDirection = 1;
+                syncModeUI();
               }
               accum -= stepInterval;
               break;

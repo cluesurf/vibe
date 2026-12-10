@@ -3,7 +3,7 @@
   "mode": "smoke",
   "simd_backend": "aarch64_neon_f32x4",
   "scale_precision": "ieee754_binary16_fp16",
-  "wall_seconds": 7.5611166000e-2,
+  "wall_seconds": 5.6502084000e-2,
   "e8_algebra_audit": {
     "type1_integer_roots": 112,
     "type2_half_integer_roots": 128,
@@ -42,12 +42,12 @@
     "mse_e8_4bit_voronoi": 2.1316646696e-5
   },
   "arm64_neon_matvec_benchmarks": [
-    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "bf16_fused_neon", "bpw_effective": 1.6000000000e1, "us_per_matvec": 1.4656250000e2, "effective_gb_s": 1.2073156503e1, "gflop_s": 1.2073156503e1, "projected_linear_only_tok_s": 5.6858564321e1, "max_abs_err_vs_scalar": 7.1525573730e-7, "rel_l2_err_vs_scalar": 1.5338749205e-7, "checksum": 9.7609099910e2},
-    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "int4_sym_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 1.9110400000e2, "effective_gb_s": 2.4594775620e0, "gflop_s": 9.2592096450e0, "projected_linear_only_tok_s": 4.3606273722e1, "max_abs_err_vs_scalar": 1.7881393433e-7, "rel_l2_err_vs_scalar": 2.3331772902e-7, "checksum": 5.9611925762e-1},
-    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "nf4_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 3.6916700000e2, "effective_gb_s": 1.2731798888e0, "gflop_s": 4.7931478166e0, "projected_linear_only_tok_s": 2.2573343049e1, "max_abs_err_vs_scalar": 1.2665987015e-7, "rel_l2_err_vs_scalar": 1.9188069667e-7, "checksum": -1.5013258243e1},
-    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_2bit_lut_wht_fused_neon", "bpw_effective": 2.2842887973e0, "us_per_matvec": 1.8012500000e2, "effective_gb_s": 1.4024930835e0, "gflop_s": 9.8235780708e0, "projected_linear_only_tok_s": 4.6264168402e1, "max_abs_err_vs_scalar": 2.3841857910e-7, "rel_l2_err_vs_scalar": 1.6988882519e-7, "checksum": -3.3952722508e1},
-    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_3bit_voronoi_wht_fused_neon", "bpw_effective": 3.2500000000e0, "us_per_matvec": 1.5823960000e3, "effective_gb_s": 2.2713909792e-1, "gflop_s": 1.1182232513e0, "projected_linear_only_tok_s": 5.2662755299e0, "max_abs_err_vs_scalar": 1.1920928955e-7, "rel_l2_err_vs_scalar": 1.4962913445e-7, "checksum": 5.5199859801e0},
-    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_4bit_voronoi_wht_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 1.4640835000e3, "effective_gb_s": 3.2103087017e-1, "gflop_s": 1.2085868053e0, "projected_linear_only_tok_s": 5.6918429402e0, "max_abs_err_vs_scalar": 1.7881393433e-7, "rel_l2_err_vs_scalar": 1.5197325457e-7, "checksum": 7.4762872616e0}
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "bf16_fused_neon", "bpw_effective": 1.6000000000e1, "us_per_matvec": 1.0066700000e2, "effective_gb_s": 1.7577478220e1, "gflop_s": 1.7577478220e1, "projected_linear_only_tok_s": 8.2781182844e1, "max_abs_err_vs_scalar": 7.1525573730e-7, "rel_l2_err_vs_scalar": 1.5338749205e-7, "checksum": 9.7609099910e2},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "int4_sym_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 1.1554150000e2, "effective_gb_s": 4.0679409563e0, "gflop_s": 1.5314601247e1, "projected_linear_only_tok_s": 7.2124157410e1, "max_abs_err_vs_scalar": 1.7881393433e-7, "rel_l2_err_vs_scalar": 2.3331772902e-7, "checksum": 5.9611925762e-1},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "nf4_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 2.1039600000e2, "effective_gb_s": 2.2339588205e0, "gflop_s": 8.4101979125e0, "projected_linear_only_tok_s": 3.9607850593e1, "max_abs_err_vs_scalar": 1.2665987015e-7, "rel_l2_err_vs_scalar": 1.9188069667e-7, "checksum": -1.5013258243e1},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_2bit_lut_wht_fused_neon", "bpw_effective": 2.2842887973e0, "us_per_matvec": 1.1810450000e2, "effective_gb_s": 2.1389876479e0, "gflop_s": 1.4982257238e1, "projected_linear_only_tok_s": 7.0558982370e1, "max_abs_err_vs_scalar": 2.3841857910e-7, "rel_l2_err_vs_scalar": 1.6988882519e-7, "checksum": -3.3952722508e1},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_3bit_voronoi_wht_fused_neon", "bpw_effective": 3.2500000000e0, "us_per_matvec": 1.0735830000e3, "effective_gb_s": 3.3478920586e-1, "gflop_s": 1.6481930135e0, "projected_linear_only_tok_s": 7.7621696071e0, "max_abs_err_vs_scalar": 1.1920928955e-7, "rel_l2_err_vs_scalar": 1.4962913445e-7, "checksum": 5.5199859801e0},
+    {"shape_id": "smollm2_135m_mlp_gate", "rows": 1536, "cols": 576, "kernel": "e8_4bit_voronoi_wht_fused_neon", "bpw_effective": 4.2500000000e0, "us_per_matvec": 1.1189585000e3, "effective_gb_s": 4.2004774976e-1, "gflop_s": 1.5813562344e0, "projected_linear_only_tok_s": 7.4474016090e0, "max_abs_err_vs_scalar": 1.7881393433e-7, "rel_l2_err_vs_scalar": 1.5197325457e-7, "checksum": 7.4762872616e0}
   ],
   "apple_metal_gpu_benchmark": {
   "gpu_available": true,
@@ -81,7 +81,7 @@
   "real_model_evaluation": {"evaluated": false, "note": "Pass --model-dir <safetensors_dir> to run full 30-layer real-weights evaluation and live packed KV-cached generation."},
   "honest_pareto_disclosure": {
     "where_e8_wins": "Offline smoke mode (real checkpoint evaluation not attached in smoke run): heavy-tail [128x256] pure E8 vs matched +WHT64+clip+gain scalar MSE gains are 1.13x (2-bit), 1.25x (3-bit), and 1.38x (4-bit), with WHT64 collapsing excess kurtosis from 47.88 to 0.0587.",
-    "where_e8_has_overhead": "On smollm2_135m_mlp_gate single-core ARM64 NEON, zero-LUT E8-4bit Voronoi (1464.1 us) is 7.66x slower per matvec than INT4-sym (191.1 us) due to dual-coset D8 Conway-Sloane ALU rounding (~45 ops/8 weights vs ~6 bit-ops). Shared 455 KB E8-2bit LUT adds +0.03429 bpw on 135M weights (amortizing to +0.00374 bpw on 1B and +0.00129 bpw on 3B). Unpacked 3-bit and 4-bit E8 spherical-shell entries are marked deployable=false as theoretical references only.",
+    "where_e8_has_overhead": "On smollm2_135m_mlp_gate single-core ARM64 NEON, zero-LUT E8-4bit Voronoi (1119.0 us) is 9.68x slower per matvec than INT4-sym (115.5 us) due to dual-coset D8 Conway-Sloane ALU rounding (~45 ops/8 weights vs ~6 bit-ops). Shared 455 KB E8-2bit LUT adds +0.03429 bpw on 135M weights (amortizing to +0.00374 bpw on 1B and +0.00129 bpw on 3B). Unpacked 3-bit and 4-bit E8 spherical-shell entries are marked deployable=false as theoretical references only.",
     "scale_boundary_tier_c": "135M-parameter perplexity gains and single-matrix GPU/NEON microbenchmarks do not automatically guarantee end-to-end 70B+ decode speedup without full kernel fusion (fused WHT+RMSNorm, KV-cache attention bandwidth, and batch-size profiling)."
   }
 }

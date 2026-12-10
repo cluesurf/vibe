@@ -342,7 +342,9 @@ interface MockGpuCalls {
   submitCalls: number
 }
 
-function makeFunctionalMockWebGpu(options: { readonly injectCompileError?: boolean } = {}): {
+function makeFunctionalMockWebGpu(
+  options: { readonly injectCompileError?: boolean; readonly noopShader?: boolean } = {},
+): {
   readonly gpu: Record<string, unknown>
   readonly calls: MockGpuCalls
 } {
@@ -363,6 +365,7 @@ function makeFunctionalMockWebGpu(options: { readonly injectCompileError?: boole
     entryPoint: string,
     bindGroup: { readonly entries: readonly { readonly binding: number; readonly resource: { readonly buffer: MockGpuBuf } }[] },
   ): void {
+    if (options.noopShader) return
     const byBind = new Map<number, MockGpuBuf>()
     for (const e of bindGroup.entries) {
       byBind.set(e.binding, e.resource.buffer)
@@ -765,12 +768,31 @@ async function main(): Promise<void> {
     assert(mockGpuOk.calls.dispatchCalls >= 4, `Expected real dispatchWorkgroups, got ${mockGpuOk.calls.dispatchCalls}`)
     assert(mockGpuOk.calls.submitCalls >= 1, 'Expected real queue.submit()')
 
-    // Execute live GPU duel & rewind dispatches through the mock GPU queue
+    // Execute live GPU duel & multi-frame Mode 2 forward+reverse dispatches through the mock GPU queue
     const duelGpuOk = await gpuBoot.engine.dispatchGpuDuelStepAsync()
     assert(duelGpuOk === true, 'dispatchGpuDuelStepAsync() must execute cleanly')
-    const rewindGpuOk = await gpuBoot.engine.dispatchGpuRewindStepAsync(true)
-    assert(rewindGpuOk === true, 'dispatchGpuRewindStepAsync(true) must execute cleanly')
-    assert(mockGpuOk.calls.dispatchCalls >= 8, `Expected >= 8 GPU dispatches, got ${mockGpuOk.calls.dispatchCalls}`)
+    gpuBoot.engine.setMode('rewind')
+    gpuBoot.engine.resetMode('rewind')
+    for (let i = 0; i < 6; i++) {
+      const okFwd = await gpuBoot.engine.dispatchGpuRewindStepAsync(true)
+      assert(okFwd === true, `GPU Mode 2 forward step ${i + 1} failed`)
+    }
+    assert(
+      gpuBoot.engine.getTelemetry().rewind.tick === 6,
+      `Expected GPU Mode 2 tick=6 after 6 forward dispatches, got ${gpuBoot.engine.getTelemetry().rewind.tick}`,
+    )
+    for (let i = 0; i < 6; i++) {
+      const okBwd = await gpuBoot.engine.dispatchGpuRewindStepAsync(false)
+      assert(okBwd === true, `GPU Mode 2 backward step ${i + 1} failed`)
+    }
+    const gpuRewEnd = gpuBoot.engine.getTelemetry().rewind
+    assert(gpuRewEnd.tick === 0, `Expected GPU Mode 2 return tick=0, got ${gpuRewEnd.tick}`)
+    assert(gpuRewEnd.maxBitDrift === 0, `Expected GPU Mode 2 maxBitDrift=0, got ${gpuRewEnd.maxBitDrift}`)
+    assert(
+      gpuRewEnd.controlPct > 0,
+      `Expected GPU Mode 2 lossy control to advance and show drift > 0%, got ${gpuRewEnd.controlPct.toFixed(3)}%`,
+    )
+    assert(mockGpuOk.calls.dispatchCalls >= 30, `Expected >= 30 GPU dispatches, got ${mockGpuOk.calls.dispatchCalls}`)
 
     // Verify WGSL compile error causes clean fallback to EXACT CPU ENGINE
     const mockGpuBad = makeFunctionalMockWebGpu({ injectCompileError: true })
@@ -780,6 +802,16 @@ async function main(): Promise<void> {
     assert(
       gpuBadBoot.engine.getTelemetry().backend === 'EXACT CPU ENGINE',
       'WGSL compile error must fall back to EXACT CPU ENGINE',
+    )
+
+    // MAJOR-1B: Verify a no-op mock GPU shader is rejected by the two-stage parity gate!
+    const mockGpuNoop = makeFunctionalMockWebGpu({ noopShader: true })
+    const gpuNoopBoot = bootEngineInVm(html, { querySearch: '?mode=duel&autoplay=0', mockGpu: mockGpuNoop.gpu })
+    const noopReady = await gpuNoopBoot.engine.initWebGPU()
+    assert(noopReady === false, 'No-op GPU shader must be rejected by two-stage non-trivial parity gate')
+    assert(
+      gpuNoopBoot.engine.getTelemetry().backend === 'EXACT CPU ENGINE',
+      'No-op GPU shader must fall back to EXACT CPU ENGINE',
     )
 
     // 2B: MAJOR-4 URL Query Parameter Regressions (?v=0, ?v=0.50, ?mode=collider&charge=same)
@@ -871,6 +903,15 @@ async function main(): Promise<void> {
     assert(
       lorUV.d4AnisoErrPct < lorUV.z3AnisoErrPct / 5,
       `Expected UV D4 group anisotropy << Z3: D4=${lorUV.d4AnisoErrPct.toFixed(4)}%, Z3=${lorUV.z3AnisoErrPct.toFixed(4)}%`,
+    )
+    // MINOR-1B: Verify z3ClockRatio === 1.000000 at v = 0 even at large UV ka = 1.10
+    engine.setVelocity(0)
+    engine.setKa(1.10)
+    engine.step(60)
+    const lorZeroV = engine.getTelemetry().lorentz
+    assert(
+      Math.abs(lorZeroV.clockRatio - 1.0) < 1e-12 && Math.abs(lorZeroV.z3ClockRatio - 1.0) < 1e-12,
+      `At v=0, both D4 and Z3 clock ratios must be exact 1.0, got D4=${lorZeroV.clockRatio}, Z3=${lorZeroV.z3ClockRatio}`,
     )
 
     // Mode 4 (bulk): MAJOR-2 fair identical d<=4 husk window in open 18:1 radial reduction vs closed box

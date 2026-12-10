@@ -2401,8 +2401,39 @@ export function renderEpistemicMapHtml(payload: EpistemicMapPayload): string {
       }
     };
 
+    function resolveRequestedModule() {
+      try {
+        const loc = typeof window !== 'undefined' && window.location ? window.location : null;
+        if (!loc) return '';
+        let req = '';
+        if (loc.search && typeof URLSearchParams !== 'undefined') {
+          const params = new URLSearchParams(loc.search);
+          req = params.get('module') || '';
+        }
+        if (!req && loc.hash) {
+          req = decodeURIComponent(String(loc.hash).replace(/^#/, ''));
+        }
+        if (req && MODULE_MAP.has(req)) return req;
+      } catch (_err) {
+        // Ignore unavailable location in non-browser VM harness.
+      }
+      return '';
+    }
+
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('hashchange', function () {
+        const target = resolveRequestedModule();
+        if (target) jumpToModule(target);
+      });
+    }
+
     renderAxiomsTab();
-    renderAll();
+    const initialTarget = resolveRequestedModule();
+    if (initialTarget) {
+      jumpToModule(initialTarget);
+    } else {
+      renderAll();
+    }
   })();
   </script>
 </body>
