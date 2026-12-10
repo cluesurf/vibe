@@ -1713,8 +1713,10 @@ fn run_part3() -> Part3Result {
         }
     }
     let tr_vh_t3 = mat3_z9_trace(&mat3_z9_mul(&vh3, &t3));
-    // Non-algebraic-integer trace (den = 3) proves W_2 has infinite order. Together with the
-    // irreducibility of the finite Clifford subgroup <X_3, Z_3, V_H> on su(3), this yields density in SU(3).
+    // Non-algebraic-integer trace (den = 3) proves W_2 has infinite order. Under Ad(V_H),
+    // <X_3, Z_3, V_H> splits su(3) into 4D V_axes + 4D V_diag with no proper invariant Lie
+    // subalgebra, and Ad(T_3) couples V_axes to V_diag so W_2 acts linearly irreducibly on su(3),
+    // yielding topological density in SU(3).
     let w2_infinite = tr_vh_t3.den > 1;
 
     let link_group_table = vec![
@@ -1828,7 +1830,7 @@ fn run_part3() -> Part3Result {
             avoids_low_order_bulk_freezing: true,
             minimal_cyclotomic_field: "Q(zeta_9) (m=9)",
             exact_in_z9_1_over_6: true,
-            notes: "Minimal exact Z[zeta_9][1/6] link base: W_2 has infinite order (non-integral Tr(V_H T_3) with den 3) and is dense in SU(3) via su(3)-irreducibility of <X_3, Z_3, V_H>, paired with Z_2 and lifting to W_2 x 2T in Z[zeta_36][1/6]",
+            notes: "Minimal exact Z[zeta_9][1/6] link base: W_2 has infinite order (non-integral Tr(V_H T_3) with den 3), <X_3, Z_3, V_H> admits no proper invariant Lie subalgebra of su(3) while Ad(T_3) couples its 4+4 subspaces so W_2 acts linearly irreducibly on su(3) and is dense in SU(3), paired with Z_2 and lifting to W_2 x 2T in Z[zeta_36][1/6]",
         },
     ];
 

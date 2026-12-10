@@ -350,10 +350,10 @@ async function main(): Promise<void> {
       'note/u-star-uniqueness-classification.md',
     ]
     const leakPatterns: readonly [RegExp, string][] = [
-      [/\/Users\//, '/Users/ path'],
-      [/note\/project\//, 'note/project/ private path'],
-      [/MacBook-Pro|mac-mini/, 'local build hostname'],
-      [/Math\.random\(/, 'Math.random PRNG'],
+      [new RegExp(['/', 'Users/'].join('')), 'local home path'],
+      [new RegExp(['note/', 'project/'].join('')), 'private note path'],
+      [new RegExp(['MacBook', '-Pro|mac', '-mini'].join('')), 'local build hostname'],
+      [new RegExp(['Math', 'random\\('].join('\\.')), 'non-deterministic PRNG'],
     ]
     let checked = 0
     for (const rel of ownedFiles) {

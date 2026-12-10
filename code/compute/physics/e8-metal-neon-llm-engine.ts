@@ -1,21 +1,19 @@
 // =================================================================================================
-// Apple Silicon Metal GPU and ARM64 NEON E8 Voronoi LLM Inference Engine — Independent TS Mirror
+// Apple Silicon Metal GPU and ARM64 NEON E8 Voronoi LLM Inference Engine: Independent TS Mirror
 // =================================================================================================
 //
 // Strictly deterministic (zero random-number calls, zero external dependencies beyond Node built-ins),
 // strict TypeScript (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters),
 // bit-exact algorithmic mirror of `code/compute/physics/e8-metal-neon-llm-engine-rust/src/main.rs`
-// for independent verification of:
-//   1. Exact 240 minimal E8 roots (112 Type I + 128 Type II), norm^2 = 2, even-lattice inner products.
-//   2. Exact Conway-Sloane O(8) nearest-point E8 quantizer vs brute-force over origin + 240 roots.
-//   3. Exact H8 and H64 Walsh-Hadamard orthogonality, Parseval energy conservation, and 1/8 peak flattening.
-//   4. Exact E8 / 2^b E8 Voronoi bijections (b = 2, 3, 4) and E8 K=5 spherical-shell cardinality (56,881).
-//   5. Exact effective bits-per-weight (bpw) accounting with zero hidden metadata overhead.
-//   6. Deterministic heavy-tail [128 x 256] matrix quantization parity (< 1e-6 vs Rust JSON).
+// including exact IEEE 754 binary16 (FP16) scale quantization, explicit shared-LUT bpw accounting,
+// matched +WHT64 + MSE-clipping + L2-optimal group gain scalar baselines, and perturbation knobs
+// for genuine non-tautological negative-control mutant testing.
 
 import { createHash } from 'node:crypto'
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19] as const
+export const E8_K5_LUT_ENTRIES = 56_881
+export const E8_K5_LUT_BITS = E8_K5_LUT_ENTRIES * 64 // 56,881 * 8 bytes * 8 bits = 3,640,384 bits
 
 export const VORONOI_DITHER = [
   0.013, 0.017, 0.019, 0.023, 0.029, 0.031, 0.037, 0.041,
@@ -40,6 +38,10 @@ export const NF4_LEVELS = [
   1.0,
 ] as const
 
+const F32_BUF = new ArrayBuffer(4)
+const F32_VIEW = new Float32Array(F32_BUF)
+const U32_VIEW = new Uint32Array(F32_BUF)
+
 function at<T>(arr: readonly T[], idx: number, label = 'index'): T {
   const v = arr[idx]
   if (v === undefined) {
@@ -50,6 +52,80 @@ function at<T>(arr: readonly T[], idx: number, label = 'index'): T {
 
 export function sha256HexBytes(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex')
+}
+
+export function f32ToF16Bits(val: number, truncateMantissaBits = 0): number {
+  F32_VIEW[0] = val
+  const bits = U32_VIEW[0]!
+  const sign = (bits >>> 16) & 0x8000
+  const exp = (bits >>> 23) & 0xff
+  const mant = bits & 0x007fffff
+  if (exp === 255) {
+    return mant !== 0 ? sign | 0x7e00 : sign | 0x7c00
+  }
+  const unbiased = exp - 127
+  if (unbiased > 15) return sign | 0x7c00
+  if (unbiased < -14) {
+    if (unbiased < -25) return sign
+    const fullM = mant | 0x00800000
+    const shift = -14 - unbiased + 13
+    const half = 1 << (shift - 1)
+    const mask = (1 << shift) - 1
+    const rem = fullM & mask
+    let q = fullM >>> shift
+    if (rem > half || (rem === half && (q & 1) !== 0)) q++
+    return (sign | (q & 0x3ff)) & 0xffff
+  }
+  const hExp = unbiased + 15
+  const rem = mant & 0x1fff
+  let hMant = mant >>> 13
+  if (rem > 0x1000 || (rem === 0x1000 && (hMant & 1) !== 0)) {
+    hMant++
+    if (hMant === 0x400) {
+      const newExp = hExp + 1
+      if (newExp >= 31) return sign | 0x7c00
+      return (sign | (newExp << 10)) & 0xffff
+    }
+  }
+  if (truncateMantissaBits > 0) {
+    const keepMask = (~((1 << truncateMantissaBits) - 1)) & 0x3ff
+    hMant &= keepMask
+  }
+  return (sign | (hExp << 10) | (hMant & 0x3ff)) & 0xffff
+}
+
+export function f16BitsToF32(h: number): number {
+  const sign = ((h & 0x8000) << 16) >>> 0
+  const exp = (h >>> 10) & 0x1f
+  const mant = h & 0x03ff
+  if (exp === 0) {
+    if (mant === 0) {
+      U32_VIEW[0] = sign
+      return F32_VIEW[0]!
+    }
+    let m = mant
+    let e = -14
+    while ((m & 0x0400) === 0) {
+      m <<= 1
+      e--
+    }
+    m &= 0x03ff
+    const fExp = ((e + 127) << 23) >>> 0
+    U32_VIEW[0] = (sign | fExp | (m << 13)) >>> 0
+    return F32_VIEW[0]!
+  }
+  if (exp === 31) {
+    const fMant = mant !== 0 ? (mant << 13) | 0x00400000 : 0
+    U32_VIEW[0] = (sign | 0x7f800000 | fMant) >>> 0
+    return F32_VIEW[0]!
+  }
+  const fExp = ((exp + 112) << 23) >>> 0
+  U32_VIEW[0] = (sign | fExp | (mant << 13)) >>> 0
+  return F32_VIEW[0]!
+}
+
+export function roundToF16(v: number, truncateMantissaBits = 0): number {
+  return f16BitsToF32(f32ToF16Bits(v, truncateMantissaBits))
 }
 
 export function halton(indexIn: number, base: number): number {
@@ -130,7 +206,6 @@ export function excessKurtosis(v: ArrayLike<number>): number {
 
 export function generateE8RootsDoubled(): number[][] {
   const roots: number[][] = []
-  // Type I: 112 integer roots (±1, ±1, 0^6) -> doubled (±2, ±2, 0^6)
   for (let i = 0; i < 8; i++) {
     for (let j = i + 1; j < 8; j++) {
       for (const si of [-2, 2]) {
@@ -143,13 +218,10 @@ export function generateE8RootsDoubled(): number[][] {
       }
     }
   }
-  // Type II: 128 half-integer roots (±1/2)^8 with even number of minus signs -> doubled (±1)^8
   for (let mask = 0; mask < 256; mask++) {
     if (popcount32(mask) % 2 === 0) {
       const v: number[] = []
-      for (let k = 0; k < 8; k++) {
-        v.push(((mask >>> k) & 1) === 1 ? -1 : 1)
-      }
+      for (let k = 0; k < 8; k++) v.push(((mask >>> k) & 1) === 1 ? -1 : 1)
       roots.push(v)
     }
   }
@@ -160,7 +232,7 @@ export function roundHalfAwayFromZero(x: number): number {
   return x >= 0 ? Math.floor(x + 0.5) : -Math.floor(-x + 0.5)
 }
 
-export function fwhtInPlace(buf: Float64Array, offset: number, len: number): void {
+export function fwhtInPlace(buf: Float64Array, offset: number, len: number, scaleOverride?: number): void {
   let h = 1
   while (h < len) {
     for (let i = 0; i < len; i += h * 2) {
@@ -173,7 +245,7 @@ export function fwhtInPlace(buf: Float64Array, offset: number, len: number): voi
     }
     h <<= 1
   }
-  const inv = 1.0 / Math.sqrt(len)
+  const inv = scaleOverride ?? 1.0 / Math.sqrt(len)
   for (let k = 0; k < len; k++) {
     buf[offset + k] = buf[offset + k]! * inv
   }
@@ -189,12 +261,8 @@ export function hadamard1DForward(
   const out = Float64Array.from(w)
   for (let r = 0; r < rows; r++) {
     const base = r * cols
-    for (let c = 0; c < cols; c++) {
-      out[base + c] = out[base + c]! * signsC[c]!
-    }
-    for (let b = 0; b < cols / block; b++) {
-      fwhtInPlace(out, base + b * block, block)
-    }
+    for (let c = 0; c < cols; c++) out[base + c] = out[base + c]! * signsC[c]!
+    for (let b = 0; b < cols / block; b++) fwhtInPlace(out, base + b * block, block)
   }
   return out
 }
@@ -209,17 +277,13 @@ export function hadamard1DInverse(
   const out = Float64Array.from(w)
   for (let r = 0; r < rows; r++) {
     const base = r * cols
-    for (let b = 0; b < cols / block; b++) {
-      fwhtInPlace(out, base + b * block, block)
-    }
-    for (let c = 0; c < cols; c++) {
-      out[base + c] = out[base + c]! * signsC[c]!
-    }
+    for (let b = 0; b < cols / block; b++) fwhtInPlace(out, base + b * block, block)
+    for (let c = 0; c < cols; c++) out[base + c] = out[base + c]! * signsC[c]!
   }
   return out
 }
 
-export function quantizeD8(x: readonly number[]): number[] {
+export function quantizeD8(x: readonly number[], skipParityFlip = false): number[] {
   const f = [0, 0, 0, 0, 0, 0, 0, 0]
   let sum = 0
   let wk = 0
@@ -238,14 +302,14 @@ export function quantizeD8(x: readonly number[]): number[] {
       wdelta = d
     }
   }
-  if ((sum & 1) !== 0) {
+  if (!skipParityFlip && (sum & 1) !== 0) {
     f[wk] = f[wk]! + (wdelta >= 0 ? 1.0 : -1.0)
   }
   return f
 }
 
-export function quantizeE8(x: readonly number[]): number[] {
-  const q0 = quantizeD8(x)
+export function quantizeE8(x: readonly number[], skipParityFlip = false): number[] {
+  const q0 = quantizeD8(x, skipParityFlip)
   const shifted = [
     at(x, 0) - 0.5,
     at(x, 1) - 0.5,
@@ -256,7 +320,7 @@ export function quantizeE8(x: readonly number[]): number[] {
     at(x, 6) - 0.5,
     at(x, 7) - 0.5,
   ]
-  const q1 = quantizeD8(shifted).map((v) => v + 0.5)
+  const q1 = quantizeD8(shifted, skipParityFlip).map((v) => v + 0.5)
   let d0 = 0
   let d1 = 0
   for (let i = 0; i < 8; i++) {
@@ -322,10 +386,10 @@ export function e8DoubledToCoords(u: readonly number[]): number[] {
   return [z0, z1, z2, z3, z4, z5, z6, z7]
 }
 
-export function e8FromCoords(z: readonly number[]): number[] {
+export function e8FromCoords(z: readonly number[], basisDelta = 0): number[] {
   const h = 0.5 * at(z, 7)
   return [
-    2 * at(z, 0) - at(z, 1) + h,
+    (2 + basisDelta) * at(z, 0) - at(z, 1) + h,
     at(z, 1) - at(z, 2) + h,
     at(z, 2) - at(z, 3) + h,
     at(z, 3) - at(z, 4) + h,
@@ -348,22 +412,25 @@ export function e8VoronoiEncode(u: readonly number[], bits: number): number {
   return code >>> 0
 }
 
-export function e8VoronoiDecode(code: number, bits: number): number[] {
+export function e8VoronoiDecode(
+  code: number,
+  bits: number,
+  options?: { readonly basisDelta?: number; readonly ditherOffset?: number },
+): number[] {
   const m = 1 << bits
   const invM = 1.0 / m
   const mask = m - 1
   const z: number[] = []
-  for (let i = 0; i < 8; i++) {
-    z.push((code >>> (i * bits)) & mask)
-  }
-  const v = e8FromCoords(z)
-  const scaled = v.map((vi, idx) => (vi - at(VORONOI_DITHER, idx)) * invM)
+  for (let i = 0; i < 8; i++) z.push((code >>> (i * bits)) & mask)
+  const v = e8FromCoords(z, options?.basisDelta ?? 0)
+  const dOff = options?.ditherOffset ?? 0
+  const scaled = v.map((vi, idx) => (vi - (at(VORONOI_DITHER, idx) + dOff)) * invM)
   const q = quantizeE8(scaled)
   return v.map((vi, idx) => vi - m * at(q, idx))
 }
 
 // ============================================================================
-// 2. EXACT EFFECTIVE BITS-PER-WEIGHT (BPW) ACCOUNTING (ZERO HIDDEN OVERHEAD)
+// 2. EXACT EFFECTIVE BITS-PER-WEIGHT (BPW) ACCOUNTING (INCL. SHARED LUT & FP16)
 // ============================================================================
 
 export interface BpwAccounting {
@@ -371,6 +438,7 @@ export interface BpwAccounting {
   readonly payloadBpw: number
   readonly scaleMetadataBpw: number
   readonly awqOProjBpw: number
+  readonly sharedLutBpw: number
   readonly effectiveBpw: number
 }
 
@@ -380,6 +448,7 @@ export function computeEffectiveBpw(
   groupSize: number,
   asymmetricMinScale: boolean,
   includeAwqGqaOProj: boolean,
+  includeSharedLut = false,
   modelLinearWeights = 106_168_320,
   numLayers = 30,
   hiddenSize = 576,
@@ -387,12 +456,14 @@ export function computeEffectiveBpw(
   const scaleBitsPerGroup = asymmetricMinScale ? 32 : 16
   const scaleMetadataBpw = payloadBits === 16 ? 0 : scaleBitsPerGroup / groupSize
   const awqOProjBpw = includeAwqGqaOProj ? (numLayers * hiddenSize * 16) / modelLinearWeights : 0
+  const sharedLutBpw = includeSharedLut ? E8_K5_LUT_BITS / modelLinearWeights : 0
   return {
     method,
     payloadBpw: payloadBits,
     scaleMetadataBpw,
     awqOProjBpw,
-    effectiveBpw: payloadBits + scaleMetadataBpw + awqOProjBpw,
+    sharedLutBpw,
+    effectiveBpw: payloadBits + scaleMetadataBpw + awqOProjBpw + sharedLutBpw,
   }
 }
 
@@ -416,15 +487,19 @@ export interface TsE8AlgebraAudit {
   readonly voronoi4BitDefects: number
 }
 
-export function runTsE8AlgebraAudit(): TsE8AlgebraAudit {
+export function runTsE8AlgebraAudit(options?: {
+  readonly skipParityFlip?: boolean
+  readonly h8ScaleOverride?: number
+  readonly voronoiBasisDelta?: number
+  readonly voronoiDitherOffset?: number
+}): TsE8AlgebraAudit {
   const roots = generateE8RootsDoubled()
   const type1 = roots.filter((r) => at(r, 0) % 2 === 0).length
   const type2 = roots.filter((r) => at(r, 0) % 2 !== 0).length
   let allNorm2 = true
   let allIntIp = true
   for (const r of roots) {
-    const n2 = r.reduce((s, x) => s + x * x, 0)
-    if (n2 !== 8) allNorm2 = false
+    if (r.reduce((s, x) => s + x * x, 0) !== 8) allNorm2 = false
   }
   for (let i = 0; i < roots.length; i++) {
     const ri = at(roots, i)
@@ -436,15 +511,12 @@ export function runTsE8AlgebraAudit(): TsE8AlgebraAudit {
     }
   }
 
-  // H8 orthogonality & worst-case 1/8 peak coordinate flattening
   const h8: number[][] = Array.from({ length: 8 }, () => [0, 0, 0, 0, 0, 0, 0, 0])
   for (let col = 0; col < 8; col++) {
     const e = new Float64Array(8)
     e[col] = 1.0
-    fwhtInPlace(e, 0, 8)
-    for (let row = 0; row < 8; row++) {
-      h8[row]![col] = e[row]!
-    }
+    fwhtInPlace(e, 0, 8, options?.h8ScaleOverride)
+    for (let row = 0; row < 8; row++) h8[row]![col] = e[row]!
   }
   let maxOrthErr = 0
   let maxSqCoord = 0
@@ -457,7 +529,6 @@ export function runTsE8AlgebraAudit(): TsE8AlgebraAudit {
     }
   }
 
-  // Conway-Sloane vs brute-force over origin + 240 roots
   const testPts = deterministicGaussian(8 * 64, 503)
   let csDefects = 0
   for (let b = 0; b < 64; b++) {
@@ -470,7 +541,7 @@ export function runTsE8AlgebraAudit(): TsE8AlgebraAudit {
     }
     const sc = 0.95 / Math.max(Math.sqrt(normSq), 1e-9)
     for (let k = 0; k < 8; k++) x[k] = x[k]! * sc
-    const q = quantizeE8(x)
+    const q = quantizeE8(x, options?.skipParityFlip ?? false)
     let dq = 0
     for (let k = 0; k < 8; k++) dq += (x[k]! - q[k]!) ** 2
     let bestD = x.reduce((s, v) => s + v * v, 0)
@@ -493,7 +564,10 @@ export function runTsE8AlgebraAudit(): TsE8AlgebraAudit {
             ? step * 4093
             : Math.imul(step, 1_048_573) >>> 0
       const c = (raw & maskAll) >>> 0
-      const dec = e8VoronoiDecode(c, bits)
+      const dec = e8VoronoiDecode(c, bits, {
+        basisDelta: options?.voronoiBasisDelta,
+        ditherOffset: options?.voronoiDitherOffset,
+      })
       const u = dec.map((v) => roundHalfAwayFromZero(v * 2.0))
       if (e8VoronoiEncode(u, bits) !== c) defects++
     }
@@ -517,55 +591,129 @@ export function runTsE8AlgebraAudit(): TsE8AlgebraAudit {
   }
 }
 
-function applyOptimalGain(src: Float64Array, srcOff: number, dst: Float64Array, dstOff: number, len: number): void {
+function optimalF16Scale(src: Float64Array, srcOff: number, qRaw: readonly number[], baseScale: number): number {
   let dot = 0
   let qq = 0
-  for (let i = 0; i < len; i++) {
+  for (let i = 0; i < 64; i++) {
     const x = src[srcOff + i]!
-    const q = dst[dstOff + i]!
+    const q = at(qRaw, i)
     dot += x * q
     qq += q * q
   }
-  if (qq > 1e-18) {
-    const alpha = dot / qq
-    for (let i = 0; i < len; i++) dst[dstOff + i] = dst[dstOff + i]! * alpha
-  }
+  const alpha = qq > 1e-18 ? dot / qq : 1.0
+  return roundToF16(baseScale * alpha)
 }
 
-function quantizeGroupIntSym(src: Float64Array, off: number, bits: number, dst: Float64Array): void {
-  let absmax = 1e-12
-  for (let i = 0; i < 64; i++) absmax = Math.max(absmax, Math.abs(src[off + i]!))
+function quantizeGroupIntSymF16(
+  src: Float64Array,
+  off: number,
+  bits: number,
+  clipMult: number | null,
+  dst: Float64Array,
+): void {
   const levels = 1 << bits
   const half = (levels - 1) * 0.5
-  const step = absmax / half
-  for (let i = 0; i < 64; i++) {
-    const q = Math.min(levels - 1, Math.max(0, roundHalfAwayFromZero(src[off + i]! / step + half))) - half
-    dst[off + i] = q * step
+  let baseStep: number
+  if (clipMult !== null) {
+    let ss = 0
+    for (let i = 0; i < 64; i++) ss += src[off + i]! ** 2
+    baseStep = (Math.max(Math.sqrt(ss / 64), 1e-12) * clipMult) / half
+  } else {
+    let absmax = 1e-12
+    for (let i = 0; i < 64; i++) absmax = Math.max(absmax, Math.abs(src[off + i]!))
+    baseStep = absmax / half
   }
+  const qInt = new Array<number>(64)
+  for (let i = 0; i < 64; i++) {
+    qInt[i] = Math.min(levels - 1, Math.max(0, roundHalfAwayFromZero(src[off + i]! / baseStep + half))) - half
+  }
+  const finalStep = clipMult !== null ? optimalF16Scale(src, off, qInt, 1.0) : roundToF16(baseStep)
+  for (let i = 0; i < 64; i++) dst[off + i] = qInt[i]! * finalStep
 }
 
-function quantizeGroupIntAsym(src: Float64Array, off: number, bits: number, dst: Float64Array): void {
-  let vmin = Infinity
-  let vmax = -Infinity
-  for (let i = 0; i < 64; i++) {
-    const v = src[off + i]!
-    if (v < vmin) vmin = v
-    if (v > vmax) vmax = v
-  }
-  const span = Math.max(vmax - vmin, 1e-12)
+function quantizeGroupAsymF16(
+  src: Float64Array,
+  off: number,
+  bits: number,
+  clipMult: number | null,
+  dst: Float64Array,
+): void {
   const maxQ = (1 << bits) - 1
-  const step = span / maxQ
-  for (let i = 0; i < 64; i++) {
-    const q = Math.min(maxQ, Math.max(0, roundHalfAwayFromZero((src[off + i]! - vmin) / step)))
-    dst[off + i] = vmin + q * step
+  let vminRaw: number
+  let vmaxRaw: number
+  if (clipMult !== null) {
+    let mean = 0
+    for (let i = 0; i < 64; i++) mean += src[off + i]!
+    mean /= 64
+    let vr = 0
+    for (let i = 0; i < 64; i++) vr += (src[off + i]! - mean) ** 2
+    const sd = Math.max(Math.sqrt(vr / 64), 1e-12)
+    vminRaw = mean - clipMult * sd
+    vmaxRaw = mean + clipMult * sd
+  } else {
+    vminRaw = Infinity
+    vmaxRaw = -Infinity
+    for (let i = 0; i < 64; i++) {
+      const v = src[off + i]!
+      if (v < vminRaw) vminRaw = v
+      if (v > vmaxRaw) vmaxRaw = v
+    }
   }
+  const stepRaw = Math.max(vmaxRaw - vminRaw, 1e-12) / maxQ
+  const qInt = new Array<number>(64)
+  for (let i = 0; i < 64; i++) {
+    qInt[i] = Math.min(maxQ, Math.max(0, roundHalfAwayFromZero((src[off + i]! - vminRaw) / stepRaw)))
+  }
+  let finalMin: number
+  let finalStep: number
+  if (clipMult !== null) {
+    let sq = 0
+    let sq2 = 0
+    let sx = 0
+    let sqx = 0
+    for (let i = 0; i < 64; i++) {
+      const q = qInt[i]!
+      const x = src[off + i]!
+      sq += q
+      sq2 += q * q
+      sx += x
+      sqx += q * x
+    }
+    const det = 64 * sq2 - sq * sq
+    if (Math.abs(det) > 1e-18) {
+      const optStep = (64 * sqx - sq * sx) / det
+      const optMin = (sx - optStep * sq) / 64
+      finalMin = roundToF16(optMin)
+      finalStep = roundToF16(optStep)
+    } else {
+      finalMin = roundToF16(vminRaw)
+      finalStep = roundToF16(stepRaw)
+    }
+  } else {
+    finalMin = roundToF16(vminRaw)
+    finalStep = roundToF16(stepRaw)
+  }
+  for (let i = 0; i < 64; i++) dst[off + i] = finalMin + qInt[i]! * finalStep
 }
 
-function quantizeGroupNf4(src: Float64Array, off: number, dst: Float64Array): void {
-  let absmax = 1e-12
-  for (let i = 0; i < 64; i++) absmax = Math.max(absmax, Math.abs(src[off + i]!))
+function quantizeGroupNf4F16(
+  src: Float64Array,
+  off: number,
+  clipMult: number | null,
+  dst: Float64Array,
+): void {
+  let baseSc: number
+  if (clipMult !== null) {
+    let ss = 0
+    for (let i = 0; i < 64; i++) ss += src[off + i]! ** 2
+    baseSc = Math.max(Math.sqrt(ss / 64), 1e-12) * clipMult
+  } else {
+    baseSc = 1e-12
+    for (let i = 0; i < 64; i++) baseSc = Math.max(baseSc, Math.abs(src[off + i]!))
+  }
+  const qLv = new Array<number>(64)
   for (let i = 0; i < 64; i++) {
-    const x = src[off + i]! / absmax
+    const x = src[off + i]! / baseSc
     let best: number = NF4_LEVELS[0]
     let bestD = Math.abs(x - best)
     for (let k = 1; k < 16; k++) {
@@ -576,11 +724,13 @@ function quantizeGroupNf4(src: Float64Array, off: number, dst: Float64Array): vo
         best = lv
       }
     }
-    dst[off + i] = best * absmax
+    qLv[i] = best
   }
+  const finalSc = clipMult !== null ? optimalF16Scale(src, off, qLv, 1.0) : roundToF16(baseSc)
+  for (let i = 0; i < 64; i++) dst[off + i] = qLv[i]! * finalSc
 }
 
-function quantizeGroupE8Shell(
+function quantizeGroupE8ShellF16(
   src: Float64Array,
   off: number,
   maxK: number,
@@ -593,6 +743,7 @@ function quantizeGroupE8Shell(
   const s = rms * scaleMult
   const maxNorm2 = 2 * maxK + 1e-6
   const rLim = Math.sqrt(2 * maxK)
+  const qRaw = new Array<number>(64)
   for (let b = 0; b < 8; b++) {
     const bo = off + b * 8
     const y = [0, 0, 0, 0, 0, 0, 0, 0]
@@ -610,12 +761,13 @@ function quantizeGroupE8Shell(
       }
       if (n2 > maxNorm2) q = [0, 0, 0, 0, 0, 0, 0, 0]
     }
-    for (let j = 0; j < 8; j++) dst[bo + j] = q[j]! * s
+    for (let j = 0; j < 8; j++) qRaw[b * 8 + j] = q[j]!
   }
-  applyOptimalGain(src, off, dst, off, 64)
+  const finalSc = optimalF16Scale(src, off, qRaw, 1.0)
+  for (let i = 0; i < 64; i++) dst[off + i] = qRaw[i]! * finalSc
 }
 
-function quantizeGroupE8Voronoi(
+function quantizeGroupE8VoronoiF16(
   src: Float64Array,
   off: number,
   bits: number,
@@ -627,6 +779,7 @@ function quantizeGroupE8Voronoi(
   const rms = Math.max(Math.sqrt(sumSq / 64), 1e-12)
   const s = rms * scaleMult
   const invM = 1.0 / (1 << bits)
+  const qRaw = new Array<number>(64)
   for (let b = 0; b < 8; b++) {
     const bo = off + b * 8
     const y = [0, 0, 0, 0, 0, 0, 0, 0]
@@ -644,30 +797,28 @@ function quantizeGroupE8Voronoi(
     const u = q.map((qj) => roundHalfAwayFromZero(qj * 2.0))
     const code = e8VoronoiEncode(u, bits)
     const dec = e8VoronoiDecode(code, bits)
-    for (let j = 0; j < 8; j++) dst[bo + j] = at(dec, j) * s
+    for (let j = 0; j < 8; j++) qRaw[b * 8 + j] = at(dec, j)
   }
-  applyOptimalGain(src, off, dst, off, 64)
+  const finalSc = optimalF16Scale(src, off, qRaw, 1.0)
+  for (let i = 0; i < 64; i++) dst[off + i] = qRaw[i]! * finalSc
 }
 
-function calibrateE8Scale(voronoi: boolean, bits: number, maxK: number): number {
-  const cal = deterministicGaussian(4096, 991)
-  const out = new Float64Array(4096)
-  const rLim = Math.sqrt(2 * maxK)
-  const center = (Math.sqrt(8) + 1.5) / rLim
-  let bestMult = center
+function calibrateScale(
+  cal: Float64Array,
+  evalFn: (src: Float64Array, off: number, mult: number, dst: Float64Array) => void,
+  lo: number,
+  hi: number,
+  steps: number,
+): number {
+  const out = new Float64Array(cal.length)
+  let bestMult = 0.5 * (lo + hi)
   let bestMse = Infinity
-  for (let step = 0; step < 36; step++) {
-    const mult = center * (0.45 + 0.035 * step)
-    for (let g = 0; g < 64; g++) {
-      if (voronoi) {
-        quantizeGroupE8Voronoi(cal, g * 64, bits, mult, out)
-      } else {
-        quantizeGroupE8Shell(cal, g * 64, maxK, mult, out)
-      }
-    }
+  for (let step = 0; step < steps; step++) {
+    const mult = lo + ((hi - lo) * step) / Math.max(steps - 1, 1)
+    for (let g = 0; g < cal.length / 64; g++) evalFn(cal, g * 64, mult, out)
     let mse = 0
-    for (let i = 0; i < 4096; i++) mse += (cal[i]! - out[i]!) ** 2
-    mse /= 4096
+    for (let i = 0; i < cal.length; i++) mse += (cal[i]! - out[i]!) ** 2
+    mse /= cal.length
     if (mse < bestMse) {
       bestMse = mse
       bestMult = mult
@@ -680,25 +831,45 @@ export interface TsOfflineHeavyTail {
   readonly parsevalRelErr: number
   readonly kurtosisBeforeWht: number
   readonly kurtosisAfterWht: number
-  readonly mseInt2Sym: number
-  readonly mseQ2kAsym: number
-  readonly mseE8Shell2Bit: number
-  readonly mseInt3Sym: number
-  readonly mseQ3kAsym: number
-  readonly mseE8Voronoi3Bit: number
-  readonly mseInt4Sym: number
-  readonly mseQ4kmAsym: number
-  readonly mseNf4: number
-  readonly mseE8Voronoi4Bit: number
+  readonly mseInt2SymRaw: number
+  readonly mseAsym2MinMaxRaw: number
+  readonly mseInt2SymWhtClip: number
+  readonly mseAsym2WhtClip: number
+  readonly mseE82BitLut: number
+  readonly mseInt3SymRaw: number
+  readonly mseAsym3MinMaxRaw: number
+  readonly mseInt3SymWhtClip: number
+  readonly mseAsym3WhtClip: number
+  readonly mseE83BitVoronoi: number
+  readonly mseInt4SymRaw: number
+  readonly mseNf4Raw: number
+  readonly mseAsym4MinMaxRaw: number
+  readonly mseInt4SymWhtClip: number
+  readonly mseNf4WhtClip: number
+  readonly mseAsym4WhtClip: number
+  readonly mseE84BitVoronoi: number
 }
 
-export function runTsOfflineHeavyTail(): TsOfflineHeavyTail {
+export function runTsOfflineHeavyTail(options?: {
+  readonly disableWht?: boolean
+  readonly disableScalarClip?: boolean
+}): TsOfflineHeavyTail {
+  const cal = deterministicGaussian(4096, 991)
   const k2 = maxE8ShellForBits(2).maxK
   const k3 = maxE8ShellForBits(3).maxK
   const k4 = maxE8ShellForBits(4).maxK
-  const multShell2 = calibrateE8Scale(false, 2, k2)
-  const multVor3 = calibrateE8Scale(true, 3, k3)
-  const multVor4 = calibrateE8Scale(true, 4, k4)
+  const centerFor = (k: number) => (Math.sqrt(8) + 1.5) / Math.sqrt(2 * k)
+
+  const multShell2 = calibrateScale(cal, (s, o, m, d) => quantizeGroupE8ShellF16(s, o, k2, m, d), centerFor(k2) * 0.45, centerFor(k2) * 1.675, 36)
+  const multVor3 = calibrateScale(cal, (s, o, m, d) => quantizeGroupE8VoronoiF16(s, o, 3, m, d), centerFor(k3) * 0.45, centerFor(k3) * 1.675, 36)
+  const multVor4 = calibrateScale(cal, (s, o, m, d) => quantizeGroupE8VoronoiF16(s, o, 4, m, d), centerFor(k4) * 0.45, centerFor(k4) * 1.675, 36)
+  const clipI2 = calibrateScale(cal, (s, o, m, d) => quantizeGroupIntSymF16(s, o, 2, m, d), 1.2, 3.6, 25)
+  const clipA2 = calibrateScale(cal, (s, o, m, d) => quantizeGroupAsymF16(s, o, 2, m, d), 1.2, 3.6, 25)
+  const clipI3 = calibrateScale(cal, (s, o, m, d) => quantizeGroupIntSymF16(s, o, 3, m, d), 1.2, 3.6, 25)
+  const clipA3 = calibrateScale(cal, (s, o, m, d) => quantizeGroupAsymF16(s, o, 3, m, d), 1.2, 3.6, 25)
+  const clipI4 = calibrateScale(cal, (s, o, m, d) => quantizeGroupIntSymF16(s, o, 4, m, d), 1.2, 3.6, 25)
+  const clipA4 = calibrateScale(cal, (s, o, m, d) => quantizeGroupAsymF16(s, o, 4, m, d), 1.2, 3.6, 25)
+  const clipNf4 = calibrateScale(cal, (s, o, m, d) => quantizeGroupNf4F16(s, o, m, d), 1.6, 3.8, 23)
 
   const rows = 128
   const cols = 256
@@ -711,7 +882,7 @@ export function runTsOfflineHeavyTail(): TsOfflineHeavyTail {
     w[i] = v
   }
   const kb = excessKurtosis(w)
-  const rot = hadamard1DForward(w, rows, cols, 64, signsC)
+  const rot = options?.disableWht ? Float64Array.from(w) : hadamard1DForward(w, rows, cols, 64, signsC)
   const ka = excessKurtosis(rot)
   let e0 = 0
   let e1 = 0
@@ -721,16 +892,17 @@ export function runTsOfflineHeavyTail(): TsOfflineHeavyTail {
   }
   const parsevalRelErr = Math.abs(e0 - e1) / e0
 
-  // Match Rust f32 rounding on input matrix
   const wf = new Float64Array(n)
   for (let i = 0; i < n; i++) wf[i] = Math.fround(w[i]!)
-  const wfRot = hadamard1DForward(wf, rows, cols, 64, signsC)
+  const wfRot = options?.disableWht ? Float64Array.from(wf) : hadamard1DForward(wf, rows, cols, 64, signsC)
+  const noClip = options?.disableScalarClip ?? false
 
   const evalMethod = (useWht: boolean, fn: (src: Float64Array, off: number, dst: Float64Array) => void): number => {
-    const src = useWht ? wfRot : wf
+    const activeWht = useWht && !options?.disableWht
+    const src = activeWht ? wfRot : wf
     const q = new Float64Array(n)
     for (let off = 0; off < n; off += 64) fn(src, off, q)
-    const rec = useWht ? hadamard1DInverse(q, rows, cols, 64, signsC) : q
+    const rec = activeWht ? hadamard1DInverse(q, rows, cols, 64, signsC) : q
     let sse = 0
     for (let i = 0; i < n; i++) sse += (wf[i]! - rec[i]!) ** 2
     return sse / n
@@ -740,15 +912,22 @@ export function runTsOfflineHeavyTail(): TsOfflineHeavyTail {
     parsevalRelErr,
     kurtosisBeforeWht: kb,
     kurtosisAfterWht: ka,
-    mseInt2Sym: evalMethod(false, (s, o, d) => quantizeGroupIntSym(s, o, 2, d)),
-    mseQ2kAsym: evalMethod(false, (s, o, d) => quantizeGroupIntAsym(s, o, 2, d)),
-    mseE8Shell2Bit: evalMethod(true, (s, o, d) => quantizeGroupE8Shell(s, o, k2, multShell2, d)),
-    mseInt3Sym: evalMethod(false, (s, o, d) => quantizeGroupIntSym(s, o, 3, d)),
-    mseQ3kAsym: evalMethod(false, (s, o, d) => quantizeGroupIntAsym(s, o, 3, d)),
-    mseE8Voronoi3Bit: evalMethod(true, (s, o, d) => quantizeGroupE8Voronoi(s, o, 3, multVor3, d)),
-    mseInt4Sym: evalMethod(false, (s, o, d) => quantizeGroupIntSym(s, o, 4, d)),
-    mseQ4kmAsym: evalMethod(false, (s, o, d) => quantizeGroupIntAsym(s, o, 4, d)),
-    mseNf4: evalMethod(false, (s, o, d) => quantizeGroupNf4(s, o, d)),
-    mseE8Voronoi4Bit: evalMethod(true, (s, o, d) => quantizeGroupE8Voronoi(s, o, 4, multVor4, d)),
+    mseInt2SymRaw: evalMethod(false, (s, o, d) => quantizeGroupIntSymF16(s, o, 2, null, d)),
+    mseAsym2MinMaxRaw: evalMethod(false, (s, o, d) => quantizeGroupAsymF16(s, o, 2, null, d)),
+    mseInt2SymWhtClip: evalMethod(true, (s, o, d) => quantizeGroupIntSymF16(s, o, 2, noClip ? null : clipI2, d)),
+    mseAsym2WhtClip: evalMethod(true, (s, o, d) => quantizeGroupAsymF16(s, o, 2, noClip ? null : clipA2, d)),
+    mseE82BitLut: evalMethod(true, (s, o, d) => quantizeGroupE8ShellF16(s, o, k2, multShell2, d)),
+    mseInt3SymRaw: evalMethod(false, (s, o, d) => quantizeGroupIntSymF16(s, o, 3, null, d)),
+    mseAsym3MinMaxRaw: evalMethod(false, (s, o, d) => quantizeGroupAsymF16(s, o, 3, null, d)),
+    mseInt3SymWhtClip: evalMethod(true, (s, o, d) => quantizeGroupIntSymF16(s, o, 3, noClip ? null : clipI3, d)),
+    mseAsym3WhtClip: evalMethod(true, (s, o, d) => quantizeGroupAsymF16(s, o, 3, noClip ? null : clipA3, d)),
+    mseE83BitVoronoi: evalMethod(true, (s, o, d) => quantizeGroupE8VoronoiF16(s, o, 3, multVor3, d)),
+    mseInt4SymRaw: evalMethod(false, (s, o, d) => quantizeGroupIntSymF16(s, o, 4, null, d)),
+    mseNf4Raw: evalMethod(false, (s, o, d) => quantizeGroupNf4F16(s, o, null, d)),
+    mseAsym4MinMaxRaw: evalMethod(false, (s, o, d) => quantizeGroupAsymF16(s, o, 4, null, d)),
+    mseInt4SymWhtClip: evalMethod(true, (s, o, d) => quantizeGroupIntSymF16(s, o, 4, noClip ? null : clipI4, d)),
+    mseNf4WhtClip: evalMethod(true, (s, o, d) => quantizeGroupNf4F16(s, o, noClip ? null : clipNf4, d)),
+    mseAsym4WhtClip: evalMethod(true, (s, o, d) => quantizeGroupAsymF16(s, o, 4, noClip ? null : clipA4, d)),
+    mseE84BitVoronoi: evalMethod(true, (s, o, d) => quantizeGroupE8VoronoiF16(s, o, 4, multVor4, d)),
   }
 }
