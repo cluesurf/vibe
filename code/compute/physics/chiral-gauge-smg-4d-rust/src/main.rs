@@ -1,6 +1,8 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Coupled 3+1D Chiral Gauge Symmetric Mass Generation on D_4 with Live Dynamical Gauge Links
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
 // Implements:
 //   Part A: Coupled 3-4-5-0 chiral fermion ring (q = (3, 4, -5, 0)) with live dynamical Z_3 and Z_4
 //           clock gauge links U and gauge-invariant 6-fermion Haldane null-vector SMG interactions,
@@ -14,8 +16,16 @@
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{hermitian_eigenvalues, symmetric_eigen_sorted};
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, HashMap};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -24,7 +34,7 @@ use std::process;
 use std::time::Instant;
 
 // =========================================================================
-// CLI & Formatting
+// CLI
 // =========================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,554 +58,106 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if !m.eq_ignore_ascii_case("smoke") && !m.eq_ignore_ascii_case("full") {
+            eprintln!("error: unsupported --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-    CliConfig { mode, out_path }
-}
-
-/// Fail-closed JSON float formatter normalizing exact zero, -0.0, and sub-1e-30 underflow to "0.0".
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x == 0.0 || x.abs() < 1e-30 {
-        return "0.0".to_string();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-    format!("{:.15e}", x)
 }
 
 // =========================================================================
-// Deterministic Complex Arithmetic & Exact Hermitian Eigensolver
+// Deterministic Complex Arithmetic & Exact Hermitian Eigensolver (`faer`)
 // =========================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn from_re(re: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Complex64::new(re, 0.0)
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
 }
 
-/// Real symmetric cyclic Jacobi eigensolver (returns sorted eigenvalues and column eigenvectors).
-fn eig_real_sym(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    if n == 0 {
-        return (vec![], vec![]);
-    }
-    if n == 1 {
-        return (vec![mat[0]], vec![1.0]);
-    }
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-
-    for _sweep in 0..100 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let tau_rot = s / (1.0 + c);
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = arp - s * (arq + tau_rot * arp);
-                        let nrq = arq + s * (arp - tau_rot * arq);
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| a[i * n + i].total_cmp(&a[j * n + j]));
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![0.0_f64; n * n];
-    for (col, &src) in idx.iter().enumerate() {
-        evals.push(a[src * n + src]);
-        for r in 0..n {
-            evecs[r * n + col] = v[r * n + src];
-        }
-    }
-    (evals, evecs)
-}
-
-/// Complex Hermitian Householder tridiagonalization + real symmetric QR reduction.
-/// Returns sorted real eigenvalues and (when `need_evecs`) unitary eigenvector matrix.
-fn eig_hermitian_core(n: usize, mat: &[C64], need_evecs: bool) -> (Vec<f64>, Vec<C64>) {
-    if n == 0 {
-        return (vec![], vec![]);
-    }
-    if n == 1 {
-        let evecs = if need_evecs { vec![C64::ONE] } else { vec![] };
-        return (vec![mat[0].re], evecs);
-    }
-    if n <= 32 {
-        return eig_hermitian_jacobi_core(n, mat, need_evecs);
-    }
-
-    let mut a = mat.to_vec();
-    let mut q = if need_evecs {
-        let mut q0 = vec![C64::ZERO; n * n];
-        for i in 0..n {
-            q0[i * n + i] = C64::ONE;
-        }
-        q0
-    } else {
-        vec![]
-    };
-
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-
-    // Reduce Hermitian matrix A to real tridiagonal form T via complex Householder reflections
-    for k in 0..(n - 2) {
-        let m = n - 1 - k;
-        let mut norm_sq = 0.0_f64;
-        for i in (k + 1)..n {
-            norm_sq += a[i * n + k].norm_sq();
-        }
-        let norm = norm_sq.sqrt();
-        if norm < 1e-16 {
-            e[k] = 0.0;
-            continue;
-        }
-        let x0 = a[(k + 1) * n + k];
-        let x0_abs = x0.abs();
-        let phase = if x0_abs > 1e-30 {
-            C64::new(x0.re / x0_abs, x0.im / x0_abs)
-        } else {
-            C64::ONE
-        };
-
-        let mut u = vec![C64::ZERO; m];
-        for idx in 0..m {
-            u[idx] = a[(k + 1 + idx) * n + k];
-        }
-        u[0] = u[0].add(phase.scale(norm));
-        let mut u_norm_sq = 0.0_f64;
-        for &val in &u {
-            u_norm_sq += val.norm_sq();
-        }
-        if u_norm_sq < 1e-30 {
-            e[k] = 0.0;
-            continue;
-        }
-        let inv_beta = 2.0 / u_norm_sq;
-
-        // Compute p = (2 / |u|^2) * A_sub * u
-        let mut p = vec![C64::ZERO; m];
-        for i in 0..m {
-            let row = k + 1 + i;
-            let mut sum = C64::ZERO;
-            for j in 0..m {
-                sum = sum.add(a[row * n + (k + 1 + j)].mul(u[j]));
-            }
-            p[i] = sum.scale(inv_beta);
-        }
-        let mut u_dot_p = 0.0_f64;
-        for i in 0..m {
-            u_dot_p += u[i].conj().mul(p[i]).re;
-        }
-        let k_coef = 0.5 * inv_beta * u_dot_p;
-        let mut w = vec![C64::ZERO; m];
-        for i in 0..m {
-            w[i] = p[i].sub(u[i].scale(k_coef));
-        }
-
-        // Update A_sub <- A_sub - u w^H - w u^H
-        for i in 0..m {
-            let row = k + 1 + i;
-            for j in i..m {
-                let col = k + 1 + j;
-                let upd = u[i].mul(w[j].conj()).add(w[i].mul(u[j].conj()));
-                let val = a[row * n + col].sub(upd);
-                a[row * n + col] = val;
-                a[col * n + row] = val.conj();
-            }
-        }
-
-        // Subdiagonal complex phase correction to make T real tridiagonal
-        let sub_val = phase.scale(-norm);
-        a[(k + 1) * n + k] = sub_val;
-        a[k * n + (k + 1)] = sub_val.conj();
-
-        if need_evecs {
-            // Accumulate Q <- Q * (I - (2/|u|^2) u u^H)
-            for row in 0..n {
-                let mut q_dot_u = C64::ZERO;
-                for j in 0..m {
-                    q_dot_u = q_dot_u.add(q[row * n + (k + 1 + j)].mul(u[j]));
-                }
-                let factor = q_dot_u.scale(inv_beta);
-                for j in 0..m {
-                    let col = k + 1 + j;
-                    q[row * n + col] = q[row * n + col].sub(factor.mul(u[j].conj()));
-                }
-            }
-        }
-    }
-
-    // Apply diagonal phase gauge to make all off-diagonals real non-negative
-    let mut diag_phase = if need_evecs { vec![C64::ONE; n] } else { vec![] };
-    for k in 0..(n - 1) {
-        let sub = a[(k + 1) * n + k];
-        let sub_abs = sub.abs();
-        if need_evecs {
-            let link_phase = if sub_abs > 1e-30 {
-                C64::new(sub.re / sub_abs, sub.im / sub_abs)
-            } else {
-                C64::ONE
-            };
-            diag_phase[k + 1] = diag_phase[k].mul(link_phase);
-        }
-        d[k] = a[k * n + k].re;
-        e[k] = sub_abs;
-    }
-    d[n - 1] = a[(n - 1) * n + (n - 1)].re;
-    e[n - 1] = 0.0;
-
-    if need_evecs {
-        for r in 0..n {
-            for c in 0..n {
-                q[r * n + c] = q[r * n + c].mul(diag_phase[c]);
-            }
-        }
-    }
-
-    // Real symmetric tridiagonal implicit QL algorithm (zt stores columns of Z row-major for unit-stride SIMD)
-    let mut zt = if need_evecs {
-        let mut z0 = vec![0.0_f64; n * n];
-        for i in 0..n {
-            z0[i * n + i] = 1.0;
-        }
-        z0
-    } else {
-        vec![]
-    };
-
-    for l in 0..n {
-        let mut iter = 0_usize;
-        loop {
-            let mut m = l;
-            while m + 1 < n {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e[m].abs() <= 1e-15 * dd.max(1e-12) {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            if iter > 200 {
-                break;
-            }
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let r = g.hypot(1.0);
-            let sg = if g >= 0.0 { r } else { -r };
-            g = d[m] - d[l] + e[l] / (g + sg);
-            let mut s = 1.0_f64;
-            let mut c = 1.0_f64;
-            let mut p = 0.0_f64;
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                let rr = f.hypot(g);
-                e[i + 1] = rr;
-                if rr == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    break;
-                }
-                s = f / rr;
-                c = g / rr;
-                g = d[i + 1] - p;
-                let rr2 = (d[i] - g) * s + 2.0 * c * b;
-                p = s * rr2;
-                d[i + 1] = g + p;
-                g = c * rr2 - b;
-                if need_evecs {
-                    let row_ip1 = (i + 1) * n;
-                    let row_i = i * n;
-                    for k in 0..n {
-                        let fk = zt[row_ip1 + k];
-                        let zk = zt[row_i + k];
-                        zt[row_ip1 + k] = s * zk + c * fk;
-                        zt[row_i + k] = c * zk - s * fk;
-                    }
-                }
-            }
-            if iter <= 200 {
-                d[l] -= p;
-                e[l] = g;
-                e[m] = 0.0;
-            }
-        }
-    }
-
-    if !need_evecs {
-        d.sort_by(|a, b| a.total_cmp(b));
-        return (d, vec![]);
-    }
-
-    // Eigenvector matrix U = Q * Z (unit-stride inner product q_row . zt_col)
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
-    let evals: Vec<f64> = idx.iter().map(|&src| d[src]).collect();
-    let mut evecs = vec![C64::ZERO; n * n];
-    for row in 0..n {
-        let q_row = &q[(row * n)..((row + 1) * n)];
-        for (col, &src) in idx.iter().enumerate() {
-            let z_col = &zt[(src * n)..((src + 1) * n)];
-            let mut sum_re = 0.0_f64;
-            let mut sum_im = 0.0_f64;
-            for k in 0..n {
-                let zkv = z_col[k];
-                sum_re += q_row[k].re * zkv;
-                sum_im += q_row[k].im * zkv;
-            }
-            evecs[row * n + col] = C64::new(sum_re, sum_im);
-        }
-    }
-    (evals, evecs)
-}
-
+/// Real symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted`.
 #[inline]
+fn eig_real_sym(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    symmetric_eigen_sorted(n, mat)
+}
+
+/// Complex Hermitian eigensolver backed by `faer` returning sorted eigenvalues and column eigenvectors.
 fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
-    eig_hermitian_core(n, mat, true)
+    if n == 0 {
+        return (vec![], vec![]);
+    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = (mat[r * n + c] + mat[c * n + r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
+    let mut evals = Vec::with_capacity(n);
+    let mut evecs = vec![C64::ZERO; n * n];
+    for (col_out, &col_in) in order.iter().enumerate() {
+        evals.push(s[col_in].re);
+        for r in 0..n {
+            let z = u[(r, col_in)];
+            evecs[r * n + col_out] = C64::new(z.re, z.im);
+        }
+    }
+    (evals, evecs)
 }
 
 #[inline]
 fn eig_hermitian_evals(n: usize, mat: &[C64]) -> Vec<f64> {
-    eig_hermitian_core(n, mat, false).0
-}
-
-/// Complex Hermitian cyclic Jacobi eigensolver for small matrices (n <= 32).
-fn eig_hermitian_jacobi_core(n: usize, mat: &[C64], need_evecs: bool) -> (Vec<f64>, Vec<C64>) {
-    let mut a = mat.to_vec();
-    let mut v = if need_evecs {
-        let mut v0 = vec![C64::ZERO; n * n];
-        for i in 0..n {
-            v0[i * n + i] = C64::ONE;
-        }
-        v0
-    } else {
-        vec![]
-    };
-
-    for _sweep in 0..100 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let r = apq.abs();
-                if r < 1e-15 {
-                    continue;
-                }
-                let phase = C64::new(apq.re / r, apq.im / r);
-                let phase_c = phase.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::from_re(app - t * r);
-                a[q * n + q] = C64::from_re(aqq + t * r);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                let sp = phase.scale(s);
-                let spc = phase_c.scale(s);
-
-                for k in 0..n {
-                    if k != p && k != q {
-                        let akp = a[k * n + p];
-                        let akq = a[k * n + q];
-                        let nkp = akp.scale(c).sub(akq.mul(spc));
-                        let nkq = akp.mul(sp).add(akq.scale(c));
-                        a[k * n + p] = nkp;
-                        a[p * n + k] = nkp.conj();
-                        a[k * n + q] = nkq;
-                        a[q * n + k] = nkq.conj();
-                    }
-                    if need_evecs {
-                        let vkp = v[k * n + p];
-                        let vkq = v[k * n + q];
-                        v[k * n + p] = vkp.scale(c).sub(vkq.mul(spc));
-                        v[k * n + q] = vkp.mul(sp).add(vkq.scale(c));
-                    }
-                }
-            }
-        }
-    }
-
-    if !need_evecs {
-        let mut evals: Vec<f64> = (0..n).map(|i| a[i * n + i].re).collect();
-        evals.sort_by(|x, y| x.total_cmp(y));
-        return (evals, vec![]);
-    }
-
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| a[i * n + i].re.total_cmp(&a[j * n + j].re));
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![C64::ZERO; n * n];
-    for (col, &src) in idx.iter().enumerate() {
-        evals.push(a[src * n + src].re);
-        for r in 0..n {
-            evecs[r * n + col] = v[r * n + src];
-        }
-    }
-    (evals, evecs)
+    hermitian_eigenvalues(n, mat)
 }
 
 // =========================================================================
@@ -760,7 +322,7 @@ fn build_ring_terms(gauge_coupled: bool) -> Vec<RingTerm> {
     terms
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct GaussCommAudit {
     n_clock: i32,
     unconstrained_dim: usize,
@@ -1260,7 +822,7 @@ fn solve_ring_grid_point_cached(
     analyze_sector_selection(cache, &all_evals, g_coupling, v_smg, only_q_neutral)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PhaseGridPoint {
     n_clock: i32,
     g_coupling: f64,
@@ -1280,6 +842,7 @@ struct PhaseGridPoint {
     in_smg_phase_window: bool,
 }
 
+#[derive(Serialize)]
 struct PartAReport {
     z3_gauss_3450: GaussCommAudit,
     z4_gauss_3450: GaussCommAudit,
@@ -1351,23 +914,6 @@ fn run_part_a(mode: RunMode) -> PartAReport {
 // PART B: 5D D_4 Domain-Wall + Spin(7) / 16-Weyl SMG + Z_2 & Q_8 Gauge Links
 // =========================================================================
 
-fn d4_roots_24() -> Vec<[i32; 4]> {
-    let mut out = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for si in [-1_i32, 1] {
-                for sj in [-1_i32, 1] {
-                    let mut v = [0_i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    out.push(v);
-                }
-            }
-        }
-    }
-    out
-}
-
 /// 4D D_4 Wilson term normalized so W_D4(k) = (1/2)|k|^2 + O(k^4) with W(F_4) isotropy.
 fn d4_wilson_term(k: [f64; 4], roots: &[[i32; 4]]) -> f64 {
     let mut sum = 0.0_f64;
@@ -1401,7 +947,7 @@ fn d4_dirac_norm_sq(k: [f64; 4], roots: &[[i32; 4]]) -> f64 {
     norm_sq
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SlabGeometryRow {
     ls: usize,
     r_decay: f64,
@@ -1595,7 +1141,7 @@ fn build_28_majorana_bilinears() -> Vec<Vec<C64>> {
 // Part B1: Coupled Physical + Spin(7) Mirror Slab with Live Z_2 Gauge Links
 // =========================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Z2SlabRow {
     g_coupling: f64,
     v_smg: f64,
@@ -2053,7 +1599,7 @@ fn audit_cayley_q8_commutation(h16: &[f64]) -> f64 {
     max_err
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Q8SlabRow {
     g_coupling: f64,
     v_smg: f64,
@@ -2646,6 +2192,7 @@ fn solve_q8_nonabelian_slab(
 // Anomalous 15-Weyl / Odd-Witten Control Audits
 // =========================================================================
 
+#[derive(Serialize)]
 struct AnomalousControl15Report {
     spin10_16_u1_cubic: i32,
     spin10_16_grav_u1: i32,
@@ -2758,6 +2305,7 @@ fn run_anomalous_15_controls() -> AnomalousControl15Report {
     }
 }
 
+#[derive(Serialize)]
 struct PartBReport {
     d4_root_count: usize,
     d4_moment2_diag: f64,
@@ -2874,182 +2422,22 @@ fn run_part_b(mode: RunMode) -> PartBReport {
 // JSON Serialization
 // =========================================================================
 
-fn serialize_gauss(g: &GaussCommAudit) -> String {
-    format!(
-        "{{\"n_clock\": {}, \"unconstrained_dim\": {}, \"nonzero_transitions\": {}, \"violated_transitions\": {}, \"max_comm_err\": {}}}",
-        g.n_clock,
-        g.unconstrained_dim,
-        g.nonzero_transitions,
-        g.violated_transitions,
-        fmt_f64(g.max_comm_err)
-    )
-}
-
-fn serialize_phase_row(r: &PhaseGridPoint) -> String {
-    format!(
-        "{{\"n_clock\": {}, \"g_coupling\": {}, \"v_smg\": {}, \"total_gv0_dim\": {}, \"num_sectors\": {}, \"gs_sector\": [{}, {}], \"gs_dim\": {}, \"gs_deg\": {}, \"e0\": {}, \"e1\": {}, \"delta_smg\": {}, \"electric_flux_var\": {}, \"max_bilinear_condensate\": {}, \"luttinger_g0_max\": {}, \"sp_gaps\": [{}, {}, {}, {}], \"in_smg_phase_window\": {}}}",
-        r.n_clock,
-        fmt_f64(r.g_coupling),
-        fmt_f64(r.v_smg),
-        r.total_gv0_dim,
-        r.num_sectors,
-        r.gs_sector.0,
-        r.gs_sector.1,
-        r.gs_dim,
-        r.gs_deg,
-        fmt_f64(r.e0),
-        fmt_f64(r.e1),
-        fmt_f64(r.delta_smg),
-        fmt_f64(r.electric_flux_var),
-        fmt_f64(r.max_bilinear_condensate),
-        fmt_f64(r.luttinger_g0_max),
-        fmt_f64(r.sp_gaps[0]),
-        fmt_f64(r.sp_gaps[1]),
-        fmt_f64(r.sp_gaps[2]),
-        fmt_f64(r.sp_gaps[3]),
-        r.in_smg_phase_window
-    )
-}
-
 fn serialize_json(mode: RunMode, elapsed_ms: f64, pa: &PartAReport, pb: &PartBReport) -> String {
-    let mut s = String::with_capacity(65536);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.chiral_gauge_smg_4d.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-
-    // Epistemic Scope Ledger
-    s.push_str("  \"epistemic_boundaries\": {\n");
-    s.push_str("    \"finite_cluster_gauged_smg_exact\": true,\n");
-    s.push_str("    \"domain_wall_5d_d4_slab_exact\": true,\n");
-    s.push_str("    \"zero_prng\": true,\n");
-    s.push_str("    \"continuum_4d_chiral_yang_mills_proved\": false,\n");
-    s.push_str("    \"thermodynamic_limit_a_to_0_unconditional\": false\n");
-    s.push_str("  },\n");
-
-    // Part A
-    s.push_str("  \"part_a_3450_clock_smg\": {\n");
-    s.push_str(&format!("    \"z3_gauss_3450\": {},\n", serialize_gauss(&pa.z3_gauss_3450)));
-    s.push_str(&format!("    \"z4_gauss_3450\": {},\n", serialize_gauss(&pa.z4_gauss_3450)));
-    s.push_str(&format!("    \"z3_gauss_3440_anom\": {},\n", serialize_gauss(&pa.z3_gauss_3440_anom)));
-    s.push_str(&format!("    \"z4_gauss_3440_anom\": {},\n", serialize_gauss(&pa.z4_gauss_3440_anom)));
-    s.push_str(&format!("    \"z4_bare_hop_ctrl\": {},\n", serialize_gauss(&pa.z4_bare_hop_ctrl)));
-
-    s.push_str("    \"z3_phase_grid\": [\n");
-    for (i, row) in pa.z3_phase_grid.iter().enumerate() {
-        let comma = if i + 1 < pa.z3_phase_grid.len() { "," } else { "" };
-        s.push_str(&format!("      {}{}\n", serialize_phase_row(row), comma));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"z3_neutral_phase_grid\": [\n");
-    for (i, row) in pa.z3_neutral_phase_grid.iter().enumerate() {
-        let comma = if i + 1 < pa.z3_neutral_phase_grid.len() { "," } else { "" };
-        s.push_str(&format!("      {}{}\n", serialize_phase_row(row), comma));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"z4_phase_grid\": [\n");
-    for (i, row) in pa.z4_phase_grid.iter().enumerate() {
-        let comma = if i + 1 < pa.z4_phase_grid.len() { "," } else { "" };
-        s.push_str(&format!("      {}{}\n", serialize_phase_row(row), comma));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part B
-    s.push_str("  \"part_b_d4_5d_slab_spin7\": {\n");
-    s.push_str(&format!("    \"d4_root_count\": {},\n", pb.d4_root_count));
-    s.push_str(&format!("    \"d4_moment2_diag\": {},\n", fmt_f64(pb.d4_moment2_diag)));
-    s.push_str(&format!("    \"d4_isotropy_axis_vs_diag_diff\": {},\n", fmt_f64(pb.d4_isotropy_axis_vs_diag_diff)));
-    s.push_str(&format!("    \"z4_isotropy_axis_vs_diag_diff\": {},\n", fmt_f64(pb.z4_isotropy_axis_vs_diag_diff)));
-    s.push_str(&format!("    \"d4_min_doubler_mass\": {},\n", fmt_f64(pb.d4_min_doubler_mass)));
-
-    s.push_str("    \"slab_geometry\": [\n");
-    for (i, row) in pb.slab_geometry.iter().enumerate() {
-        let comma = if i + 1 < pb.slab_geometry.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"ls\": {}, \"r_decay\": {}, \"m_res\": {}, \"r_pow_ls\": {}, \"phys_wall0_weight\": {}, \"mirror_wall_last_weight\": {}, \"wall_overlap\": {}}}{}\n",
-            row.ls,
-            fmt_f64(row.r_decay),
-            fmt_f64(row.m_res),
-            fmt_f64(row.r_pow_ls),
-            fmt_f64(row.phys_wall0_weight),
-            fmt_f64(row.mirror_wall_last_weight),
-            fmt_f64(row.wall_overlap),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"z2_slab_scan\": [\n");
-    for (i, row) in pb.z2_slab_scan.iter().enumerate() {
-        let comma = if i + 1 < pb.z2_slab_scan.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_coupling\": {}, \"v_smg\": {}, \"ls\": {}, \"t_wall\": {}, \"unconstrained_dim\": {}, \"gauss_sector_dim\": {}, \"gauss_comm_max_err\": {}, \"e0\": {}, \"delta_mirror\": {}, \"m_phys\": {}, \"max_28_mirror_condensates\": {}, \"z2_wilson_plaq_stiffness\": {}, \"phys_chiral_slope\": {}}}{}\n",
-            fmt_f64(row.g_coupling),
-            fmt_f64(row.v_smg),
-            row.ls,
-            fmt_f64(row.t_wall),
-            row.unconstrained_dim,
-            row.gauss_sector_dim,
-            fmt_f64(row.gauss_comm_max_err),
-            fmt_f64(row.e0),
-            fmt_f64(row.delta_mirror),
-            fmt_f64(row.m_phys),
-            fmt_f64(row.max_28_mirror_condensates),
-            fmt_f64(row.z2_wilson_plaq_stiffness),
-            fmt_f64(row.phys_chiral_slope),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"q8_slab_scan\": [\n");
-    for (i, row) in pb.q8_slab_scan.iter().enumerate() {
-        let comma = if i + 1 < pb.q8_slab_scan.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_coupling\": {}, \"v_smg\": {}, \"ls\": {}, \"unconstrained_dim\": {}, \"singlet_sector_dim\": {}, \"probe_sector_dim\": {}, \"gauss_comm_max_err\": {}, \"cayley_q8_comm_err\": {}, \"e0\": {}, \"delta_mirror\": {}, \"m_phys\": {}, \"max_28_mirror_condensates\": {}, \"q8_wilson_loop_exp\": {}, \"phys_chiral_slope\": {}}}{}\n",
-            fmt_f64(row.g_coupling),
-            fmt_f64(row.v_smg),
-            row.ls,
-            row.unconstrained_dim,
-            row.singlet_sector_dim,
-            row.probe_sector_dim,
-            fmt_f64(row.gauss_comm_max_err),
-            fmt_f64(row.cayley_q8_comm_err),
-            fmt_f64(row.e0),
-            fmt_f64(row.delta_mirror),
-            fmt_f64(row.m_phys),
-            fmt_f64(row.max_28_mirror_condensates),
-            fmt_f64(row.q8_wilson_loop_exp),
-            fmt_f64(row.phys_chiral_slope),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    let ac = &pb.anomalous_controls;
-    s.push_str("    \"anomalous_controls\": {\n");
-    s.push_str(&format!("      \"spin10_16_u1_cubic\": {},\n", ac.spin10_16_u1_cubic));
-    s.push_str(&format!("      \"spin10_16_grav_u1\": {},\n", ac.spin10_16_grav_u1));
-    s.push_str(&format!("      \"spin10_16_su2_u1\": {},\n", ac.spin10_16_su2_u1));
-    s.push_str(&format!("      \"spin10_16_su3_u1\": {},\n", ac.spin10_16_su3_u1));
-    s.push_str(&format!("      \"spin10_16_su3_cubic\": {},\n", ac.spin10_16_su3_cubic));
-    s.push_str(&format!("      \"spin10_16_witten_doublets\": {},\n", ac.spin10_16_witten_doublets));
-    s.push_str(&format!("      \"anom_15_missing_er_u1_cubic\": {},\n", ac.anom_15_missing_er_u1_cubic));
-    s.push_str(&format!("      \"anom_15_missing_er_grav_u1\": {},\n", ac.anom_15_missing_er_grav_u1));
-    s.push_str(&format!("      \"anom_15_missing_nur_bl_cubic\": {},\n", ac.anom_15_missing_nur_bl_cubic));
-    s.push_str(&format!("      \"anom_15_missing_nur_bl_grav\": {},\n", ac.anom_15_missing_nur_bl_grav));
-    s.push_str(&format!("      \"three_mode_mirror_dim\": {},\n", ac.three_mode_mirror_dim));
-    s.push_str(&format!("      \"three_mode_u1_quartic_gs_deg\": {},\n", ac.three_mode_u1_quartic_gs_deg));
-    s.push_str(&format!("      \"one_doublet_witten_singlet_gs_deg\": {},\n", ac.one_doublet_witten_singlet_gs_deg));
-    s.push_str(&format!("      \"one_doublet_higgs_condensate\": {}\n", fmt_f64(ac.one_doublet_higgs_condensate)));
-    s.push_str("    }\n");
-
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = json!({
+        "schema": "vibe.chiral_gauge_smg_4d.v1",
+        "mode": mode.as_str(),
+        "elapsed_ms": elapsed_ms,
+        "epistemic_boundaries": {
+            "finite_cluster_gauged_smg_exact": true,
+            "domain_wall_5d_d4_slab_exact": true,
+            "zero_prng": true,
+            "continuum_4d_chiral_yang_mills_proved": false,
+            "thermodynamic_limit_a_to_0_unconditional": false,
+        },
+        "part_a_3450_clock_smg": pa,
+        "part_b_d4_5d_slab_spin7": pb,
+    });
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON")
 }
 
 fn main() {

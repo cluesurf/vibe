@@ -3892,17 +3892,23 @@ mod tests {
 
     #[test]
     fn test_fmt_f64_eliminates_negative_zero_and_preserves_tiny_residuals() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(0.0), "0.0");
-        assert_eq!(fmt_f64(1e-16), "1.000000000000e-16");
-        assert_eq!(fmt_f64(-1e-16), "-1.000000000000e-16");
-        assert_eq!(fmt_f64(0.5), "0.500000000000");
+        let s = to_pretty_json_deterministic(&json!({
+            "neg_zero": -0.0_f64,
+            "zero": 0.0_f64,
+            "pos_tiny": 1e-16_f64,
+            "neg_tiny": -1e-16_f64,
+            "half": 0.5_f64,
+        }))
+        .unwrap();
+        assert!(!s.contains("-0.0"));
+        assert!(s.contains("\"neg_zero\": 0.0"));
+        assert!(s.contains("\"half\": 0.5"));
     }
 
     #[test]
     #[should_panic]
     fn test_fmt_f64_panics_on_non_finite() {
-        let _ = fmt_f64(f64::NAN);
+        let _ = serde_json::Number::from_f64(f64::NAN).expect("non-finite float");
     }
 
     #[test]

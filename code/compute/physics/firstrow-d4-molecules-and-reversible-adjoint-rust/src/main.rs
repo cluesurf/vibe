@@ -1,7 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
@@ -178,80 +183,9 @@ fn norm2(a: &[f64]) -> f64 {
     dot(a, a).sqrt()
 }
 
-/// Cyclic Jacobi symmetric eigensolver (returns sorted ascending eigenvalues & column eigenvectors).
+/// Symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`).
 fn jacobi_sym_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut a = a_in.to_vec();
-    let mut v = vec![0.0; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..80 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        a[r * n + p] = c * arp - s * arq;
-                        a[p * n + r] = a[r * n + p];
-                        a[r * n + q] = s * arp + c * arq;
-                        a[q * n + r] = a[r * n + q];
-                    }
-                }
-                for r in 0..n {
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![0.0; n * n];
-    for (new_col, &old_col) in order.iter().enumerate() {
-        evals.push(a[old_col * n + old_col]);
-        for r in 0..n {
-            evecs[r * n + new_col] = v[r * n + old_col];
-        }
-    }
-    (evals, evecs)
+    symmetric_eigen_sorted(n, a_in)
 }
 
 fn apply_hamiltonian(
@@ -1074,6 +1008,7 @@ fn rotate_axis_angle(p: [f64; 3], axis: [f64; 3], angle_rad: f64) -> [f64; 3] {
 // Pillar 1: First-Row Periodic Table (H..Ne), 3-Res Splitting Ladder, H2O & CH4
 // ---------------------------------------------------------------------------
 
+#[derive(Serialize)]
 struct ElementRow {
     symbol: &'static str,
     z: usize,
@@ -1095,6 +1030,7 @@ struct ElementRow {
     scf_residual_d4: f64,
 }
 
+#[derive(Serialize)]
 struct ResolutionRow {
     ng: usize,
     h: f64,
@@ -1106,12 +1042,14 @@ struct ResolutionRow {
     gain_2p_d4_over_z3: f64,
 }
 
+#[derive(Serialize)]
 struct H2oBendRow {
     angle_deg: f64,
     e_d4: f64,
     e_z3: f64,
 }
 
+#[derive(Serialize)]
 struct RotRow {
     angle_deg: f64,
     e_d4: f64,
@@ -1847,6 +1785,7 @@ fn pt2_dispersion(omega: f64, dipole: f64, t_mat: &[[f64; 3]; 3]) -> f64 {
     -(dipole.powi(4) / (2.0 * omega)) * frob2
 }
 
+#[derive(Serialize)]
 struct DispersionRow {
     direction: &'static str,
     r_vec: [isize; 3],
@@ -2416,6 +2355,7 @@ fn wave_revolve_sqrt_f64(
     (n_checkpoints, fwd_steps_executed, grad_c)
 }
 
+#[derive(Serialize)]
 struct HorizonRow {
     steps: usize,
     o1_state_bytes: usize,
@@ -2434,6 +2374,7 @@ struct HorizonRow {
     full_ms: f64,
 }
 
+#[derive(Serialize)]
 struct WaveDispersionRow {
     kh: f64,
     c_phase_100_d4: f64,
@@ -2445,6 +2386,7 @@ struct WaveDispersionRow {
     isotropy_gain_d4_over_z3: f64,
 }
 
+#[derive(Serialize)]
 struct Pillar3Output {
     ng: usize,
     n_sites: usize,
@@ -2753,275 +2695,98 @@ fn run_pillar3(smoke: bool) -> Pillar3Output {
 // Deterministic JSON serializer (zero dependencies)
 // ---------------------------------------------------------------------------
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        return "0.0".to_string();
-    }
-    format!("{:.12e}", v)
-}
-
 fn serialize_json(mode: &str, wall_ms: f64, p1: &Pillar1Output, p2: &Pillar2Output, p3: &Pillar3Output) -> String {
-    let mut s = String::with_capacity(32_768);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"module\": \"firstrow-d4-molecules-and-reversible-adjoint\",\n"));
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-
-    // Pillar 1
-    s.push_str("  \"first_row_and_molecules\": {\n");
-    s.push_str(&format!("    \"atomic_potential_model\": \"{}\",\n", p1.atomic_potential_model));
-    s.push_str(&format!("    \"atomic_r_c\": {},\n", fmt_f64(p1.atomic_r_c)));
-    s.push_str(&format!("    \"atomic_ng\": {},\n", p1.atomic_ng));
-    s.push_str(&format!("    \"atomic_h\": {},\n", fmt_f64(p1.atomic_h)));
-    s.push_str(&format!("    \"molecular_potential_model\": \"{}\",\n", p1.molecular_potential_model));
-    s.push_str(&format!("    \"molecular_ng\": {},\n", p1.molecular_ng));
-    s.push_str(&format!("    \"molecular_h\": {},\n", fmt_f64(p1.molecular_h)));
-    s.push_str("    \"periodic_table\": [\n");
-    for (i, r) in p1.periodic_table.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"symbol\": \"{}\", \"z\": {}, \"config\": \"{}\", \"e_tot_d4\": {}, \"e_tot_z3\": {}, \"eps_1s_d4\": {}, \"eps_2s_d4\": {}, \"eps_2p_d4\": {}, \"parity_1s_d4\": {}, \"parity_2s_d4\": {}, \"parity_2p_d4\": {}, \"occ_1s_d4\": {}, \"occ_2s_d4\": {}, \"occ_2p_total_d4\": {}, \"origin_abs_2s_d4\": {}, \"origin_abs_2p_max_d4\": {}, \"scf_iters_d4\": {}, \"scf_residual_d4\": {}}}{}\n",
-            r.symbol,
-            r.z,
-            r.config,
-            fmt_f64(r.e_tot_d4),
-            fmt_f64(r.e_tot_z3),
-            fmt_f64(r.eps_1s_d4),
-            fmt_f64(r.eps_2s_d4),
-            fmt_f64(r.eps_2p_d4),
-            fmt_f64(r.parity_1s_d4),
-            fmt_f64(r.parity_2s_d4),
-            fmt_f64(r.parity_2p_d4),
-            fmt_f64(r.occ_1s_d4),
-            fmt_f64(r.occ_2s_d4),
-            fmt_f64(r.occ_2p_total_d4),
-            fmt_f64(r.origin_abs_2s_d4),
-            fmt_f64(r.origin_abs_2p_max_d4),
-            r.scf_iters_d4,
-            fmt_f64(r.scf_residual_d4),
-            if i + 1 < p1.periodic_table.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"h_omega_1s_2p_d4\": {},\n", fmt_f64(p1.h_omega_1s_2p_d4)));
-    s.push_str(&format!("    \"h_dipole_1s_2px_d4\": {},\n", fmt_f64(p1.h_dipole_1s_2px_d4)));
-    s.push_str("    \"convergence_ladder\": [\n");
-    for (i, r) in p1.ladder.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"ng\": {}, \"h\": {}, \"split_3d_d4\": {}, \"split_3d_z3\": {}, \"gain_3d_d4_over_z3\": {}, \"split_2p_offgrid_d4\": {}, \"split_2p_offgrid_z3\": {}, \"gain_2p_d4_over_z3\": {}}}{}\n",
-            r.ng,
-            fmt_f64(r.h),
-            fmt_f64(r.split_3d_d4),
-            fmt_f64(r.split_3d_z3),
-            fmt_f64(r.gain_3d_d4_over_z3),
-            fmt_f64(r.split_2p_offgrid_d4),
-            fmt_f64(r.split_2p_offgrid_z3),
-            fmt_f64(r.gain_2p_d4_over_z3),
-            if i + 1 < p1.ladder.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"slope_3d_d4\": {},\n", fmt_f64(p1.slope_3d_d4)));
-    s.push_str(&format!("    \"slope_3d_z3\": {},\n", fmt_f64(p1.slope_3d_z3)));
-    s.push_str(&format!("    \"slope_3d_d4_01\": {},\n", fmt_f64(p1.slope_3d_d4_01)));
-    s.push_str(&format!("    \"slope_3d_d4_12\": {},\n", fmt_f64(p1.slope_3d_d4_12)));
-    s.push_str(&format!("    \"slope_3d_z3_01\": {},\n", fmt_f64(p1.slope_3d_z3_01)));
-    s.push_str(&format!("    \"slope_3d_z3_12\": {},\n", fmt_f64(p1.slope_3d_z3_12)));
-    s.push_str(&format!("    \"slope_2p_d4\": {},\n", fmt_f64(p1.slope_2p_d4)));
-    s.push_str(&format!("    \"slope_2p_z3\": {},\n", fmt_f64(p1.slope_2p_z3)));
-    s.push_str(&format!("    \"slope_2p_d4_01\": {},\n", fmt_f64(p1.slope_2p_d4_01)));
-    s.push_str(&format!("    \"slope_2p_d4_12\": {},\n", fmt_f64(p1.slope_2p_d4_12)));
-    s.push_str(&format!("    \"slope_2p_z3_01\": {},\n", fmt_f64(p1.slope_2p_z3_01)));
-    s.push_str(&format!("    \"slope_2p_z3_12\": {},\n", fmt_f64(p1.slope_2p_z3_12)));
-
-    s.push_str("    \"h2o\": {\n");
-    s.push_str("      \"bend_curve\": [\n");
-    for (i, r) in p1.h2o_bend_curve.iter().enumerate() {
-        s.push_str(&format!(
-            "        {{\"angle_deg\": {}, \"e_d4\": {}, \"e_z3\": {}}}{}\n",
-            fmt_f64(r.angle_deg),
-            fmt_f64(r.e_d4),
-            fmt_f64(r.e_z3),
-            if i + 1 < p1.h2o_bend_curve.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str(&format!("      \"theta_eq_0deg_d4\": {},\n", fmt_f64(p1.h2o_theta_eq_0deg_d4)));
-    s.push_str(&format!("      \"theta_eq_0deg_z3\": {},\n", fmt_f64(p1.h2o_theta_eq_0deg_z3)));
-    s.push_str(&format!("      \"theta_eq_45deg_d4\": {},\n", fmt_f64(p1.h2o_theta_eq_45deg_d4)));
-    s.push_str(&format!("      \"theta_eq_45deg_z3\": {},\n", fmt_f64(p1.h2o_theta_eq_45deg_z3)));
-    s.push_str(&format!("      \"bend_barrier_d4\": {},\n", fmt_f64(p1.h2o_bend_barrier_d4)));
-    s.push_str("      \"rot_curve\": [\n");
-    for (i, r) in p1.h2o_rot_curve.iter().enumerate() {
-        s.push_str(&format!(
-            "        {{\"angle_deg\": {}, \"e_d4\": {}, \"e_z3\": {}}}{}\n",
-            fmt_f64(r.angle_deg),
-            fmt_f64(r.e_d4),
-            fmt_f64(r.e_z3),
-            if i + 1 < p1.h2o_rot_curve.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str(&format!("      \"rot_energy_drift_d4\": {},\n", fmt_f64(p1.h2o_rot_energy_drift_d4)));
-    s.push_str(&format!("      \"rot_energy_drift_z3\": {},\n", fmt_f64(p1.h2o_rot_energy_drift_z3)));
-    s.push_str(&format!("      \"rot_angle_drift_d4\": {},\n", fmt_f64(p1.h2o_rot_angle_drift_d4)));
-    s.push_str(&format!("      \"rot_angle_drift_z3\": {},\n", fmt_f64(p1.h2o_rot_angle_drift_z3)));
-    s.push_str(&format!("      \"rot_gain_d4_over_z3\": {}\n", fmt_f64(p1.h2o_rot_gain_d4_over_z3)));
-    s.push_str("    },\n");
-
-    s.push_str("    \"ch4\": {\n");
-    s.push_str(&format!("      \"e_tet_d4\": {},\n", fmt_f64(p1.ch4_e_tet_d4)));
-    s.push_str(&format!("      \"e_sq_planar_d4\": {},\n", fmt_f64(p1.ch4_e_sq_planar_d4)));
-    s.push_str(&format!("      \"tet_advantage_d4\": {},\n", fmt_f64(p1.ch4_tet_advantage_d4)));
-    s.push_str("      \"rot_curve\": [\n");
-    for (i, r) in p1.ch4_rot_curve.iter().enumerate() {
-        s.push_str(&format!(
-            "        {{\"angle_deg\": {}, \"e_d4\": {}, \"e_z3\": {}}}{}\n",
-            fmt_f64(r.angle_deg),
-            fmt_f64(r.e_d4),
-            fmt_f64(r.e_z3),
-            if i + 1 < p1.ch4_rot_curve.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str(&format!("      \"rot_energy_drift_d4\": {},\n", fmt_f64(p1.ch4_rot_energy_drift_d4)));
-    s.push_str(&format!("      \"rot_energy_drift_z3\": {},\n", fmt_f64(p1.ch4_rot_energy_drift_z3)));
-    s.push_str(&format!("      \"rot_gain_d4_over_z3\": {}\n", fmt_f64(p1.ch4_rot_gain_d4_over_z3)));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Pillar 2
-    s.push_str("  \"vacuum_dispersion\": {\n");
-    s.push_str("    \"provenance\": \"DISCRETE_HOROSPHERE_DIPOLE_EFT\",\n");
-    s.push_str("    \"bare_zero_link_u0_derived\": false,\n");
-    s.push_str(&format!("    \"m_bz\": {},\n", p2.m_bz));
-    s.push_str(&format!("    \"omega_1s_2p\": {},\n", fmt_f64(p2.omega_1s_2p)));
-    s.push_str(&format!("    \"dipole_1s_2px\": {},\n", fmt_f64(p2.dipole_1s_2px)));
-    s.push_str(&format!("    \"c6_analytic_continuum\": {},\n", fmt_f64(p2.c6_analytic_continuum)));
-    s.push_str("    \"rows_100\": [\n");
-    for (i, r) in p2.rows_100.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"direction\": \"{}\", \"r_vec\": [{},{},{}], \"r_mag\": {}, \"de_ed_d4\": {}, \"de_pt2_d4\": {}, \"de_ed_z3\": {}, \"c6_eff_d4\": {}, \"c6_eff_z3\": {}, \"de_uncoupled_control\": {}}}{}\n",
-            r.direction,
-            r.r_vec[0], r.r_vec[1], r.r_vec[2],
-            fmt_f64(r.r_mag),
-            fmt_f64(r.de_ed_d4),
-            fmt_f64(r.de_pt2_d4),
-            fmt_f64(r.de_ed_z3),
-            fmt_f64(r.c6_eff_d4),
-            fmt_f64(r.c6_eff_z3),
-            fmt_f64(r.de_uncoupled_control),
-            if i + 1 < p2.rows_100.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"rows_111\": [\n");
-    for (i, r) in p2.rows_111.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"direction\": \"{}\", \"r_vec\": [{},{},{}], \"r_mag\": {}, \"de_ed_d4\": {}, \"de_pt2_d4\": {}, \"de_ed_z3\": {}, \"c6_eff_d4\": {}, \"c6_eff_z3\": {}, \"de_uncoupled_control\": {}}}{}\n",
-            r.direction,
-            r.r_vec[0], r.r_vec[1], r.r_vec[2],
-            fmt_f64(r.r_mag),
-            fmt_f64(r.de_ed_d4),
-            fmt_f64(r.de_pt2_d4),
-            fmt_f64(r.de_ed_z3),
-            fmt_f64(r.c6_eff_d4),
-            fmt_f64(r.c6_eff_z3),
-            fmt_f64(r.de_uncoupled_control),
-            if i + 1 < p2.rows_111.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"log_log_slope_100_d4\": {},\n", fmt_f64(p2.log_log_slope_100_d4)));
-    s.push_str(&format!("    \"log_log_slope_111_d4\": {},\n", fmt_f64(p2.log_log_slope_111_d4)));
-    s.push_str(&format!("    \"log_log_slope_100_z3\": {},\n", fmt_f64(p2.log_log_slope_100_z3)));
-    s.push_str(&format!("    \"max_uncoupled_control_abs\": {},\n", fmt_f64(p2.max_uncoupled_control_abs)));
-    s.push_str(&format!("    \"directional_c6_anisotropy_d4\": {},\n", fmt_f64(p2.directional_c6_anisotropy_d4)));
-    s.push_str(&format!("    \"directional_c6_anisotropy_z3\": {},\n", fmt_f64(p2.directional_c6_anisotropy_z3)));
-    s.push_str(&format!("    \"directional_isotropy_gain_d4_over_z3\": {},\n", fmt_f64(p2.directional_isotropy_gain_d4_over_z3)));
-    s.push_str(&format!("    \"max_ed_vs_pt2_rel_diff\": {}\n", fmt_f64(p2.max_ed_vs_pt2_rel_diff)));
-    s.push_str("  },\n");
-
-    // Pillar 3
-    s.push_str("  \"reversible_adjoint_wave\": {\n");
-    s.push_str(&format!("    \"ng\": {},\n", p3.ng));
-    s.push_str(&format!("    \"n_sites\": {},\n", p3.n_sites));
-    s.push_str(&format!("    \"dt\": {},\n", fmt_f64(p3.dt)));
-    s.push_str(&format!("    \"wave_shift\": {},\n", p3.wave_shift));
-    s.push_str("    \"horizons\": [\n");
-    for (i, r) in p3.horizons.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"steps\": {}, \"o1_state_bytes\": {}, \"revolve_state_bytes\": {}, \"full_history_bytes\": {}, \"memory_savings_vs_full\": {}, \"memory_savings_vs_revolve\": {}, \"revolve_checkpoints\": {}, \"revolve_fwd_steps_total\": {}, \"o1_max_u_bit_drift\": {}, \"o1_max_v_bit_drift\": {}, \"damped_ctrl_max_u_bit_drift\": {}, \"grad_rel_err_o1_vs_full\": {}, \"grad_rel_err_revolve_vs_full\": {}, \"o1_ms\": {}, \"full_ms\": {}}}{}\n",
-            r.steps,
-            r.o1_state_bytes,
-            r.revolve_state_bytes,
-            r.full_history_bytes,
-            fmt_f64(r.memory_savings_vs_full),
-            fmt_f64(r.memory_savings_vs_revolve),
-            r.revolve_checkpoints,
-            r.revolve_fwd_steps_total,
-            r.o1_max_u_bit_drift,
-            r.o1_max_v_bit_drift,
-            r.damped_ctrl_max_u_bit_drift,
-            fmt_f64(r.grad_rel_err_o1_vs_full),
-            fmt_f64(r.grad_rel_err_revolve_vs_full),
-            fmt_f64(r.o1_ms),
-            fmt_f64(r.full_ms),
-            if i + 1 < p3.horizons.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"fd_steps\": {},\n", p3.fd_steps));
-    s.push_str(&format!("    \"fd_num_probes\": {},\n", p3.fd_num_probes));
-    s.push_str(&format!("    \"fd_eps\": {},\n", fmt_f64(p3.fd_eps)));
-    s.push_str(&format!("    \"fd_rel_err_o1_vs_fd\": {},\n", fmt_f64(p3.fd_rel_err_o1_vs_fd)));
-    s.push_str(&format!("    \"fd_max_abs_err_o1_vs_fd\": {},\n", fmt_f64(p3.fd_max_abs_err_o1_vs_fd)));
-    s.push_str("    \"dispersion_rows\": [\n");
-    for (i, r) in p3.dispersion_rows.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"kh\": {}, \"c_phase_100_d4\": {}, \"c_phase_111_d4\": {}, \"aniso_d4\": {}, \"c_phase_100_z3\": {}, \"c_phase_111_z3\": {}, \"aniso_z3\": {}, \"isotropy_gain_d4_over_z3\": {}}}{}\n",
-            fmt_f64(r.kh),
-            fmt_f64(r.c_phase_100_d4),
-            fmt_f64(r.c_phase_111_d4),
-            fmt_f64(r.aniso_d4),
-            fmt_f64(r.c_phase_100_z3),
-            fmt_f64(r.c_phase_111_z3),
-            fmt_f64(r.aniso_z3),
-            fmt_f64(r.isotropy_gain_d4_over_z3),
-            if i + 1 < p3.dispersion_rows.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"pulse_wavefront_aniso_d4\": {},\n", fmt_f64(p3.pulse_wavefront_aniso_d4)));
-    s.push_str(&format!("    \"pulse_wavefront_aniso_z3\": {},\n", fmt_f64(p3.pulse_wavefront_aniso_z3)));
-    s.push_str(&format!("    \"pulse_isotropy_gain_d4_over_z3\": {}\n", fmt_f64(p3.pulse_isotropy_gain_d4_over_z3)));
-    s.push_str("  },\n");
-
-    // Epistemic Ledger
-    s.push_str("  \"epistemic_ledger\": {\n");
-    s.push_str("    \"d4_3d_harmonic_fourth_order_isotropy_proven\": true,\n");
-    s.push_str("    \"o1_memory_bit_exact_reversible_wave_proven\": true,\n");
-    s.push_str("    \"exact_discrete_adjoint_gradient_identity_proven\": true,\n");
-    s.push_str("    \"casimir_polder_r6_eft_limit_verified\": true,\n");
-    s.push_str("    \"all_electron_continuum_chemistry_closed\": false,\n");
-    s.push_str("    \"bare_zero_link_u0_casimir_polder_derived\": false,\n");
-    s.push_str("    \"continuum_dft_ab_initio_proof_closed\": false,\n");
-    s.push_str("    \"full_4d_unreduced_3434_many_electron_dynamics\": false\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "module": "firstrow-d4-molecules-and-reversible-adjoint",
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "first_row_and_molecules": {
+            "atomic_potential_model": p1.atomic_potential_model,
+            "atomic_r_c": p1.atomic_r_c,
+            "atomic_ng": p1.atomic_ng,
+            "atomic_h": p1.atomic_h,
+            "molecular_potential_model": p1.molecular_potential_model,
+            "molecular_ng": p1.molecular_ng,
+            "molecular_h": p1.molecular_h,
+            "periodic_table": p1.periodic_table,
+            "h_omega_1s_2p_d4": p1.h_omega_1s_2p_d4,
+            "h_dipole_1s_2px_d4": p1.h_dipole_1s_2px_d4,
+            "convergence_ladder": p1.ladder,
+            "slope_3d_d4": p1.slope_3d_d4,
+            "slope_3d_z3": p1.slope_3d_z3,
+            "slope_3d_d4_01": p1.slope_3d_d4_01,
+            "slope_3d_d4_12": p1.slope_3d_d4_12,
+            "slope_3d_z3_01": p1.slope_3d_z3_01,
+            "slope_3d_z3_12": p1.slope_3d_z3_12,
+            "slope_2p_d4": p1.slope_2p_d4,
+            "slope_2p_z3": p1.slope_2p_z3,
+            "slope_2p_d4_01": p1.slope_2p_d4_01,
+            "slope_2p_d4_12": p1.slope_2p_d4_12,
+            "slope_2p_z3_01": p1.slope_2p_z3_01,
+            "slope_2p_z3_12": p1.slope_2p_z3_12,
+            "h2o": {
+                "bend_curve": p1.h2o_bend_curve,
+                "theta_eq_0deg_d4": p1.h2o_theta_eq_0deg_d4,
+                "theta_eq_0deg_z3": p1.h2o_theta_eq_0deg_z3,
+                "theta_eq_45deg_d4": p1.h2o_theta_eq_45deg_d4,
+                "theta_eq_45deg_z3": p1.h2o_theta_eq_45deg_z3,
+                "bend_barrier_d4": p1.h2o_bend_barrier_d4,
+                "rot_curve": p1.h2o_rot_curve,
+                "rot_energy_drift_d4": p1.h2o_rot_energy_drift_d4,
+                "rot_energy_drift_z3": p1.h2o_rot_energy_drift_z3,
+                "rot_angle_drift_d4": p1.h2o_rot_angle_drift_d4,
+                "rot_angle_drift_z3": p1.h2o_rot_angle_drift_z3,
+                "rot_gain_d4_over_z3": p1.h2o_rot_gain_d4_over_z3,
+            },
+            "ch4": {
+                "e_tet_d4": p1.ch4_e_tet_d4,
+                "e_sq_planar_d4": p1.ch4_e_sq_planar_d4,
+                "tet_advantage_d4": p1.ch4_tet_advantage_d4,
+                "rot_curve": p1.ch4_rot_curve,
+                "rot_energy_drift_d4": p1.ch4_rot_energy_drift_d4,
+                "rot_energy_drift_z3": p1.ch4_rot_energy_drift_z3,
+                "rot_gain_d4_over_z3": p1.ch4_rot_gain_d4_over_z3,
+            },
+        },
+        "vacuum_dispersion": {
+            "provenance": "DISCRETE_HOROSPHERE_DIPOLE_EFT",
+            "bare_zero_link_u0_derived": false,
+            "m_bz": p2.m_bz,
+            "omega_1s_2p": p2.omega_1s_2p,
+            "dipole_1s_2px": p2.dipole_1s_2px,
+            "c6_analytic_continuum": p2.c6_analytic_continuum,
+            "rows_100": p2.rows_100,
+            "rows_111": p2.rows_111,
+            "log_log_slope_100_d4": p2.log_log_slope_100_d4,
+            "log_log_slope_111_d4": p2.log_log_slope_111_d4,
+            "log_log_slope_100_z3": p2.log_log_slope_100_z3,
+            "max_uncoupled_control_abs": p2.max_uncoupled_control_abs,
+            "directional_c6_anisotropy_d4": p2.directional_c6_anisotropy_d4,
+            "directional_c6_anisotropy_z3": p2.directional_c6_anisotropy_z3,
+            "directional_isotropy_gain_d4_over_z3": p2.directional_isotropy_gain_d4_over_z3,
+            "max_ed_vs_pt2_rel_diff": p2.max_ed_vs_pt2_rel_diff,
+        },
+        "reversible_adjoint_wave": p3,
+        "epistemic_ledger": {
+            "d4_3d_harmonic_fourth_order_isotropy_proven": true,
+            "o1_memory_bit_exact_reversible_wave_proven": true,
+            "exact_discrete_adjoint_gradient_identity_proven": true,
+            "casimir_polder_r6_eft_limit_verified": true,
+            "all_electron_continuum_chemistry_closed": false,
+            "bare_zero_link_u0_casimir_polder_derived": false,
+            "continuum_dft_ab_initio_proof_closed": false,
+            "full_4d_unreduced_3434_many_electron_dynamics": false,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("failed to serialize JSON")
 }
 
+// CLI supports --smoke, --full, --mode smoke|full, --out <path>.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut custom_out: Option<PathBuf> = None;
-    for i in 1..args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            custom_out = Some(PathBuf::from(&args[i + 1]));
-        }
-    }
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let custom_out: Option<PathBuf> = args.out.map(PathBuf::from);
     let mode = if smoke { "smoke" } else { "full" };
-
     let t0 = Instant::now();
     let p1 = run_pillar1(smoke);
     let p2 = run_pillar2(smoke, p1.h_omega_1s_2p_d4, p1.h_dipole_1s_2px_d4);

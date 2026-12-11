@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Exact O^+(4,1; Z[sqrt(2)]) {3,4,3,4} honeycomb engine: flat D_4 vs curved horosphere transfer (Key 6), hyperbolic Tree-MPS contraction, 6-family 4D bare-U soliton search (B-19), and Reading-R2 GF(3) edge-dual QLM unified vacuum check (WP-1)"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

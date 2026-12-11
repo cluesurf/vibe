@@ -1,5 +1,11 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::d4::{d4_roots_24, dot4_i32 as dot4};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -32,34 +38,19 @@ impl SplitMix64 {
     }
 }
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite float encountered in JSON serialization");
-    }
-    format!("{:.6}", v)
-}
-
+/// Canonical 24 `D_4` roots ordered with positive-first sign pairs `[+1, -1]` per coordinate pair
+/// (preserving the 3-bank 16-cell and cusp-layer slot indices), backed by `base::d4::d4_roots_24`.
 fn d4_roots() -> [[i32; 4]; 24] {
+    let raw = d4_roots_24();
     let mut roots = [[0i32; 4]; 24];
-    let mut idx = 0;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for sa in [1, -1] {
-                for sb in [1, -1] {
-                    let mut v = [0i32; 4];
-                    v[a] = sa;
-                    v[b] = sb;
-                    roots[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
+    for (block, chunk) in raw.chunks_exact(4).enumerate() {
+        let off = block * 4;
+        roots[off] = chunk[3];
+        roots[off + 1] = chunk[2];
+        roots[off + 2] = chunk[1];
+        roots[off + 3] = chunk[0];
     }
     roots
-}
-
-fn dot4(u: [i32; 4], v: [i32; 4]) -> i32 {
-    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
 }
 
 fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
@@ -490,6 +481,7 @@ fn generate_knowledge_tree(n: usize, seed: u64) -> Vec<TreeNode> {
 // 4. BENCHMARK 1: POTTER-COXETER TREE SCALING, DILATION, GRAFTING, HOLES, AND IS_A CLOSURE
 // =================================================================================================
 
+#[derive(Serialize)]
 struct HoleAuditRow {
     hole_pct: usize,
     holes_released: usize,
@@ -512,6 +504,7 @@ struct GraftSlot {
     active: bool,
 }
 
+#[derive(Serialize)]
 struct TreeScaleResult {
     n: usize,
     max_depth_reached: usize,
@@ -960,6 +953,7 @@ fn benchmark_potter_coxeter_tree(n: usize, adj24: &[[bool; 24]; 24], is_smoke: b
 // 5. BENCHMARK 2: DUAL-MODE HYPERBOLIC SEMANTIC DAG (MODE A VS MODE B + PLISTED TOPO SORT)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct DagScaleResult {
     n: usize,
     cross_link_pct: usize,
@@ -1216,6 +1210,7 @@ fn benchmark_semantic_dag(n: usize, cross_link_pct: usize, is_smoke: bool) -> Da
     }
 }
 
+#[derive(Serialize)]
 struct DiamondStressRow {
     stages: usize,
     minimal_vertices: usize,
@@ -1325,6 +1320,7 @@ fn build_dock_word(path: &[u8], tag: u16, corrupt_overlap: bool) -> [i8; 24] {
     w
 }
 
+#[derive(Serialize)]
 struct SketchScaleResult {
     n: usize,
     tier0_queries: usize,
@@ -1487,6 +1483,7 @@ struct MascConeTables {
     unique_coxeter_words: usize,
 }
 
+#[derive(Serialize)]
 struct MascScaleRow {
     stream_count: usize,
     workload: String,
@@ -1710,36 +1707,26 @@ fn benchmark_masc_scheduler(adj24: &[[bool; 24]; 24], is_smoke: bool) -> (MascCo
 // 8. MAIN ENTRYPOINT & STRUCTURED JSON WRITER
 // =================================================================================================
 
+/// CLI options supporting `--mode smoke|full`, `--smoke`, `--full`, and `--out`/`--output <path>`.
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    #[arg(long, alias = "output")]
+    out: Option<PathBuf>,
+}
+
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut mode = "full".to_string();
-    let mut i = 1;
-    while i < args.len() {
-        if (args[i] == "--out" || args[i] == "--output") && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--out=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if let Some(val) = args[i].strip_prefix("--output=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--mode=") {
-            mode = val.to_string();
-            i += 1;
-        } else if args[i] == "--smoke" {
-            mode = "smoke".to_string();
-            i += 1;
-        } else {
-            i += 1;
-        }
-    }
-    let is_smoke = mode == "smoke";
+    let args = CliArgs::parse();
+    let is_smoke = args.smoke
+        || (!args.full && args.mode.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("smoke")));
+    let mode = if is_smoke { "smoke" } else { "full" };
+    let out_path = args.out.unwrap_or_else(|| PathBuf::from("results-full.json"));
 
     let roots = d4_roots();
     let adj24 = build_adj24(&roots);
@@ -1828,170 +1815,37 @@ fn main() {
     let (masc_cone_data, masc_results) = benchmark_masc_scheduler(&adj24, is_smoke);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1e3;
 
-    // Emit clean deterministic JSON.
-    let mut json = String::with_capacity(32 * 1024);
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    json.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(elapsed_ms)));
-    json.push_str("  \"geometry_partition\": {\n");
-    json.push_str("    \"d4_root_count\": 24,\n");
-    json.push_str("    \"bank_sizes\": [8, 8, 8],\n");
-    json.push_str(&format!(
-        "    \"bank_antipodal_pairs\": [{}, {}, {}],\n",
-        bank_antipodal_pairs[0], bank_antipodal_pairs[1], bank_antipodal_pairs[2]
-    ));
-    json.push_str(&format!("    \"intra_bank_adj_edges\": {},\n", bank_intra_adj_edges));
-    json.push_str("    \"cusp_layer_facets\": 6,\n");
-    json.push_str("    \"downward_cusp_cones\": 18,\n");
-    json.push_str("    \"downward_cones_per_bank\": [6, 6, 6],\n");
-    json.push_str(&format!(
-        "    \"downward_cross_bank_commuting_pairs\": {},\n",
-        downward_cross_bank_commuting_pairs
-    ));
-    json.push_str(&format!(
-        "    \"downward_intra_bank_commuting_pairs\": {},\n",
-        downward_intra_bank_commuting_pairs
-    ));
-    json.push_str(&format!(
-        "    \"masc_18_cone_total_cells\": {},\n",
-        masc_cone_data.total_cells
-    ));
-    json.push_str(&format!(
-        "    \"masc_18_cone_unique_coxeter_words\": {}\n",
-        masc_cone_data.unique_coxeter_words
-    ));
-    json.push_str("  },\n");
-
-    json.push_str("  \"potter_table_5_1_witness\": {\n");
-    json.push_str(&format!("    \"input_code\": {},\n", potter_w_code));
-    json.push_str(&format!("    \"fstcd\": {},\n", potter_w_fst));
-    json.push_str(&format!("    \"prvcd\": {},\n", potter_w_prv));
-    json.push_str(&format!("    \"nxtcd\": {},\n", potter_w_nxt));
-    json.push_str(&format!("    \"trncd\": {},\n", potter_w_trn));
-    json.push_str(&format!("    \"trnacd\": {}\n", potter_w_trna));
-    json.push_str("  },\n");
-
-    json.push_str("  \"potter_coxeter_tree_scaling\": [\n");
-    for (idx, r) in tree_results.iter().enumerate() {
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"n\": {},\n", r.n));
-        json.push_str(&format!("      \"max_depth_reached\": {},\n", r.max_depth_reached));
-        json.push_str(&format!("      \"edges_checked\": {},\n", r.edges_checked));
-        json.push_str(&format!("      \"hyp_mean_stretch\": {},\n", fmt_f64(r.hyp_mean_stretch)));
-        json.push_str(&format!("      \"hyp_max_stretch\": {},\n", fmt_f64(r.hyp_max_stretch)));
-        json.push_str(&format!("      \"z2_mean_stretch\": {},\n", fmt_f64(r.z2_mean_stretch)));
-        json.push_str(&format!("      \"z2_max_stretch\": {},\n", r.z2_max_stretch));
-        json.push_str(&format!("      \"z3_mean_stretch\": {},\n", fmt_f64(r.z3_mean_stretch)));
-        json.push_str(&format!("      \"z3_max_stretch\": {},\n", r.z3_max_stretch));
-        json.push_str(&format!("      \"subtree_queries\": {},\n", r.subtree_queries));
-        json.push_str(&format!("      \"pointer_total_hops\": {},\n", r.pointer_total_hops));
-        json.push_str(&format!("      \"pointer_mean_hops\": {},\n", fmt_f64(r.pointer_mean_hops)));
-        json.push_str(&format!("      \"potter_waves_per_query\": {},\n", r.potter_waves_per_query));
-        json.push_str(&format!("      \"pointer_dfs_us\": {},\n", fmt_f64(r.pointer_dfs_us)));
-        json.push_str(&format!("      \"potter_range_us\": {},\n", fmt_f64(r.potter_range_us)));
-        json.push_str(&format!("      \"subtree_parity_exact\": {},\n", r.subtree_parity_exact));
-        json.push_str(&format!("      \"graft_count\": {},\n", r.graft_count));
-        json.push_str(&format!("      \"grafted_nodes_total\": {},\n", r.grafted_nodes_total));
-        json.push_str(&format!("      \"potter_graft_physical_moves\": {},\n", r.potter_graft_physical_moves));
-        json.push_str(&format!("      \"sorted_array_baseline_moves\": {},\n", r.sorted_array_baseline_moves));
-        json.push_str(&format!("      \"graft_commutativity_exact\": {},\n", r.graft_commutativity_exact));
-        json.push_str(&format!("      \"isa_queries_tested\": {},\n", r.isa_queries_tested));
-        json.push_str(&format!("      \"isa_parity_exact\": {},\n", r.isa_parity_exact));
-        json.push_str("      \"hole_audits\": [\n");
-        for (hi, h) in r.hole_audits.iter().enumerate() {
-            json.push_str("        {\n");
-            json.push_str(&format!("          \"hole_pct\": {},\n", h.hole_pct));
-            json.push_str(&format!("          \"holes_released\": {},\n", h.holes_released));
-            json.push_str(&format!("          \"queries_tested\": {},\n", h.queries_tested));
-            json.push_str(&format!("          \"nxtdex_success\": {},\n", h.nxtdex_success));
-            json.push_str(&format!("          \"prvdex_success\": {},\n", h.prvdex_success));
-            json.push_str(&format!("          \"sibdex_success\": {},\n", h.sibdex_success));
-            json.push_str(&format!("          \"max_hole_span_skipped\": {},\n", h.max_hole_span_skipped));
-            json.push_str(&format!("          \"naive_nxtcd_queries_tested\": {},\n", h.naive_nxtcd_queries_tested));
-            json.push_str(&format!("          \"naive_nxtcd_success\": {},\n", h.naive_nxtcd_success));
-            json.push_str(&format!("          \"naive_nxtcd_failures\": {},\n", h.naive_nxtcd_failures));
-            json.push_str(&format!("          \"naive_nxtcd_failure_rate\": {}\n", fmt_f64(h.naive_nxtcd_failure_rate)));
-            json.push_str(if hi + 1 < r.hole_audits.len() { "        },\n" } else { "        }\n" });
-        }
-        json.push_str("      ]\n");
-        json.push_str(if idx + 1 < tree_results.len() { "    },\n" } else { "    }\n" });
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"hyperbolic_semantic_dag_scaling\": [\n");
-    for (idx, r) in dag_results.iter().enumerate() {
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"n\": {},\n", r.n));
-        json.push_str(&format!("      \"cross_link_pct\": {},\n", r.cross_link_pct));
-        json.push_str(&format!("      \"edge_count\": {},\n", r.edge_count));
-        json.push_str(&format!("      \"cross_link_count\": {},\n", r.cross_link_count));
-        json.push_str(&format!("      \"minimal_entries\": {},\n", r.minimal_entries));
-        json.push_str(&format!("      \"replicated_entries\": {},\n", r.replicated_entries));
-        json.push_str(&format!("      \"replication_factor\": {},\n", fmt_f64(r.replication_factor)));
-        json.push_str(&format!("      \"diamond_nodes\": {},\n", r.diamond_nodes));
-        json.push_str(&format!("      \"max_paths_per_node\": {},\n", r.max_paths_per_node));
-        json.push_str(&format!("      \"mode_a_waves\": {},\n", r.mode_a_waves));
-        json.push_str(&format!("      \"mode_b_mean_waves\": {},\n", fmt_f64(r.mode_b_mean_waves)));
-        json.push_str(&format!("      \"mode_a_b_dfs_parity_exact\": {},\n", r.mode_a_b_dfs_parity_exact));
-        json.push_str(&format!("      \"plisted_topo_waves\": {},\n", r.plisted_topo_waves));
-        json.push_str(&format!("      \"sequential_kahn_steps\": {},\n", r.sequential_kahn_steps));
-        json.push_str(&format!("      \"plisted_topo_valid\": {},\n", r.plisted_topo_valid));
-        json.push_str(&format!("      \"plisted_edge_violations\": {},\n", r.plisted_edge_violations));
-        json.push_str(&format!("      \"neg_ctrl_phantom_duplicates\": {}\n", r.neg_ctrl_phantom_duplicates));
-        json.push_str(if idx + 1 < dag_results.len() { "    },\n" } else { "    }\n" });
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"diamond_chain_exponential_stress\": [\n");
-    for (idx, r) in diamond_stress.iter().enumerate() {
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"stages\": {},\n", r.stages));
-        json.push_str(&format!("      \"minimal_vertices\": {},\n", r.minimal_vertices));
-        json.push_str(&format!("      \"sink_paths\": {},\n", r.sink_paths));
-        json.push_str(&format!("      \"total_replicated_entries\": {},\n", r.total_replicated_entries));
-        json.push_str(&format!("      \"replication_factor\": {}\n", fmt_f64(r.replication_factor)));
-        json.push_str(if idx + 1 < diamond_stress.len() { "    },\n" } else { "    }\n" });
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"three_bank_prefix_sketch_scaling\": [\n");
-    for (idx, r) in sketch_results.iter().enumerate() {
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"n\": {},\n", r.n));
-        json.push_str(&format!("      \"tier0_queries\": {},\n", r.tier0_queries));
-        json.push_str(&format!("      \"tier0_false_negatives\": {},\n", r.tier0_false_negatives));
-        json.push_str(&format!("      \"tier0_mean_pruning_ratio\": {},\n", fmt_f64(r.tier0_mean_pruning_ratio)));
-        json.push_str(&format!("      \"tier1_queries\": {},\n", r.tier1_queries));
-        json.push_str(&format!("      \"tier1_false_negatives\": {},\n", r.tier1_false_negatives));
-        json.push_str(&format!("      \"tier1_mean_pruning_ratio\": {},\n", fmt_f64(r.tier1_mean_pruning_ratio)));
-        json.push_str(&format!("      \"tier1_false_positive_rate\": {},\n", fmt_f64(r.tier1_false_positive_rate)));
-        json.push_str(&format!("      \"lca_pairs_tested\": {},\n", r.lca_pairs_tested));
-        json.push_str(&format!("      \"lca_brackets_sound\": {},\n", r.lca_brackets_sound));
-        json.push_str(&format!("      \"sketch_single_word_bytes\": {},\n", r.sketch_single_word_bytes));
-        json.push_str(&format!("      \"inverted_index_separate_tables_needed\": {},\n", r.inverted_index_separate_tables_needed));
-        json.push_str(&format!("      \"neg_ctrl_overlap_tier0_false_negatives\": {}\n", r.neg_ctrl_overlap_tier0_false_negatives));
-        json.push_str(if idx + 1 < sketch_results.len() { "    },\n" } else { "    }\n" });
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"masc_cone_scheduler_scaling\": [\n");
-    for (idx, r) in masc_results.iter().enumerate() {
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"stream_count\": {},\n", r.stream_count));
-        json.push_str(&format!("      \"workload\": \"{}\",\n", r.workload));
-        json.push_str(&format!("      \"total_queries\": {},\n", r.total_queries));
-        json.push_str(&format!("      \"sequential_waves\": {},\n", r.sequential_waves));
-        json.push_str(&format!("      \"parallel_waves\": {},\n", r.parallel_waves));
-        json.push_str(&format!("      \"speedup\": {},\n", fmt_f64(r.speedup)));
-        json.push_str(&format!("      \"total_collisions\": {},\n", r.total_collisions));
-        json.push_str(&format!("      \"neg_ctrl_overlap_collisions\": {},\n", r.neg_ctrl_overlap_collisions));
-        json.push_str(&format!("      \"total_records_matched\": {},\n", r.total_records_matched));
-        json.push_str(&format!("      \"min_matched_per_query\": {},\n", r.min_matched_per_query));
-        json.push_str(&format!("      \"result_parity_exact\": {}\n", r.result_parity_exact));
-        json.push_str(if idx + 1 < masc_results.len() { "    },\n" } else { "    }\n" });
-    }
-    json.push_str("  ]\n");
-    json.push_str("}\n");
+    let payload = serde_json::json!({
+        "mode": mode,
+        "wall_ms": elapsed_ms,
+        "geometry_partition": {
+            "d4_root_count": 24,
+            "bank_sizes": [8, 8, 8],
+            "bank_antipodal_pairs": bank_antipodal_pairs,
+            "intra_bank_adj_edges": bank_intra_adj_edges,
+            "cusp_layer_facets": 6,
+            "downward_cusp_cones": 18,
+            "downward_cones_per_bank": [6, 6, 6],
+            "downward_cross_bank_commuting_pairs": downward_cross_bank_commuting_pairs,
+            "downward_intra_bank_commuting_pairs": downward_intra_bank_commuting_pairs,
+            "masc_18_cone_total_cells": masc_cone_data.total_cells,
+            "masc_18_cone_unique_coxeter_words": masc_cone_data.unique_coxeter_words,
+        },
+        "potter_table_5_1_witness": {
+            "input_code": potter_w_code,
+            "fstcd": potter_w_fst,
+            "prvcd": potter_w_prv,
+            "nxtcd": potter_w_nxt,
+            "trncd": potter_w_trn,
+            "trnacd": potter_w_trna,
+        },
+        "potter_coxeter_tree_scaling": &tree_results,
+        "hyperbolic_semantic_dag_scaling": &dag_results,
+        "diamond_chain_exponential_stress": &diamond_stress,
+        "three_bank_prefix_sketch_scaling": &sketch_results,
+        "masc_cone_scheduler_scaling": &masc_results,
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("Failed to serialize JSON");
 
     let mut file = File::create(&out_path).expect("Failed to create output JSON file");
     file.write_all(json.as_bytes()).expect("Failed to write JSON");

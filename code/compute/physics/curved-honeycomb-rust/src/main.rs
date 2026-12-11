@@ -2,8 +2,8 @@
 // PHASE 10 TRACK 10B: REAL CURVED {3,4,3,4} HONEYCOMB ENGINE (KEY 6, WP-1, B-19)
 // =================================================================================================
 //
-// Zero external crates (pure Rust std), strictly deterministic (zero PRNG), multi-threaded via
-// std::thread::scope, CLI: --mode smoke|full --out <path> [--threads <n>].
+// Curated pure-Rust scientific workspace dependencies, strictly deterministic (zero PRNG),
+// multi-threaded via std::thread::scope, CLI: --mode smoke|full --out <path> [--threads <n>].
 //
 // Scientific components:
 //   0. Exact O^+(4,1; Z[sqrt(2)]) {3,4,3,4} Coxeter Builder (5x5 Z[sqrt(2)] over i128, exact
@@ -30,8 +30,14 @@
 //      on {3,4,3,4} B_2 (exact unitarity < 1e-14, 0 Gauss-law violation, confining vs bare limit).
 // =================================================================================================
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -41,80 +47,49 @@ use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. CLEAN NUMERIC PRIMITIVES (C64, Z[sqrt(2)], JSON FORMATTING WITH ZERO NEGATIVE ZERO)
+// 0. CLEAN NUMERIC PRIMITIVES (Complex64, Z[sqrt(2)])
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Self::new(theta.cos(), theta.sin())
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
 }
 
@@ -128,41 +103,6 @@ fn clean_f64(x: f64) -> f64 {
     } else {
         x
     }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    if v.abs() < 1e-6 || v.abs() >= 1e9 {
-        let e = format!("{:.12e}", v);
-        if e.starts_with('-') && e.trim_start_matches('-').starts_with("0.000000000000e") {
-            "0.0".to_string()
-        } else {
-            e
-        }
-    } else {
-        let s = format!("{:.12}", v);
-        let trimmed = s.trim_end_matches('0');
-        if trimmed == "-0." || trimmed == "0." {
-            "0.0".to_string()
-        } else if trimmed.ends_with('.') {
-            format!("{}0", trimmed)
-        } else {
-            trimmed.to_string()
-        }
-    }
-}
-
-fn fmt_f64_slice(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_usize_slice(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 // Exact quadratic integer a + b*sqrt(2) in Z[sqrt(2)] over i128
@@ -4771,7 +4711,7 @@ fn run_test3_soliton_search(
 
     let honest_verdict = if !any_bare_c0 && !any_bare_cb1 && !any_ustar_c0 && !any_ustar_cb1 && qlm_conf_min > 0.50 {
         format!(
-            "HONEST NEGATIVE FOR BARE U / POSITIVE FOR READING-R2 QLM: Zero open-mesh 4D bare-U or zero-veto U_* topological seeds beat c_0(t) > 0.50 or c_B1(t) > 0.50 across their strictly exact full-Fock horizons with zero proxy splicing (max bare-U c_0 at exact horizon = {:.6}, max c_B1 at exact horizon = {:.6}; all 5 bare-U/U_* families disperse ballistically on open {{3,4,3,4}}), whereas the unified Reading-R2 GF(3) edge-dual QLM flux-tube sector on the same {{3,4,3,4}} B_2 vacuum is strictly unitary (err < 1e-14), strictly Gauss-conserving (violation = 0), and confines a Z_3 dipole core with min c_B1(1..12) = {:.6} > 0.50 above matched zero-theta_E weak-hop controls.",
+            "HONEST NEGATIVE FOR BARE U / POSITIVE FOR READING-R2 QLM: Zero open-mesh 4D bare-U or zero-veto U_* topological seeds beat c_0(t) > 0.50 or c_B1(t) > 0.50 across their strictly exact full-Fock horizons with zero proxy splicing (max bare-U c_0 at exact horizon = {:.6}, max c_B1 at exact horizon = {:.6}, all 5 bare-U/U_* families disperse ballistically on open {{3,4,3,4}}), whereas the unified Reading-R2 GF(3) edge-dual QLM flux-tube sector on the same {{3,4,3,4}} B_2 vacuum is strictly unitary (err < 1e-14), strictly Gauss-conserving (violation = 0), and confines a Z_3 dipole core with min c_B1(1..12) = {:.6} > 0.50 above matched zero-theta_E weak-hop controls.",
             max_bare_c0_hor, max_bare_cb1_hor, qlm_conf_min
         )
     } else {
@@ -4798,25 +4738,8 @@ fn run_test3_soliton_search(
 }
 
 // =================================================================================================
-// 8. DETERMINISTIC JSON SERIALIZER (ZERO EXTERNAL CRATES, ZERO NEGATIVE ZERO)
+// 8. DETERMINISTIC JSON SERIALIZER (serde_json + base::json, ZERO NEGATIVE ZERO)
 // =================================================================================================
-
-fn escape_json_str(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
 
 fn serialize_json(
     mode: &str,
@@ -4827,332 +4750,315 @@ fn serialize_json(
     t2: &Test2Result,
     t3: &Test3Result,
 ) -> String {
-    let mut j = String::with_capacity(64 * 1024);
-    j.push_str("{\n");
-    j.push_str("  \"meta\": {\n");
-    j.push_str(&format!("    \"schema_version\": \"p10b-curved-honeycomb-v1\",\n"));
-    j.push_str(&format!("    \"mode\": {},\n", escape_json_str(mode)));
-    j.push_str(&format!("    \"threads\": {},\n", threads));
-    j.push_str(&format!("    \"elapsed_ms\": {}\n", fmt_f64(elapsed_ms)));
-    j.push_str("  },\n");
-
-    // coxeter_self_test
-    j.push_str("  \"coxeter_self_test\": {\n");
-    j.push_str(&format!("    \"det_twice_gram\": {},\n", st.det_twice_gram));
-    j.push_str(&format!("    \"twice_form_center\": {},\n", st.twice_form_center));
-    j.push_str(&format!("    \"twice_form_cusp\": {},\n", st.twice_form_cusp));
-    j.push_str(&format!("    \"twice_form_center_cusp\": {},\n", st.twice_form_center_cusp));
-    j.push_str(&format!("    \"z_involution_ok\": {},\n", st.z_involution_ok));
-    j.push_str(&format!("    \"z_lorentz_ok\": {},\n", st.z_lorentz_ok));
-    j.push_str(&format!("    \"z_det\": {},\n", st.z_det));
-    j.push_str(&format!("    \"z_fixes_center\": {},\n", st.z_fixes_center));
-    j.push_str(&format!("    \"all_24_transports_lorentz_ok\": {},\n", st.all_24_transports_lorentz_ok));
-    j.push_str(&format!("    \"all_24_transports_inv_ok\": {},\n", st.all_24_transports_inv_ok));
-    j.push_str(&format!("    \"all_24_transports_det_neg1\": {},\n", st.all_24_transports_det_neg1));
-    j.push_str(&format!("    \"all_24_gram_d4_exact\": {},\n", st.all_24_gram_d4_exact));
-    j.push_str(&format!("    \"ball_shells\": {},\n", fmt_usize_slice(&st.ball_shells)));
-    j.push_str(&format!("    \"ball_cumulative\": {},\n", fmt_usize_slice(&st.ball_cumulative)));
-    j.push_str(&format!("    \"inconsistent_steps\": {},\n", st.inconsistent_steps));
-    j.push_str(&format!("    \"bipartite_parity_errors\": {},\n", st.bipartite_parity_errors));
-    j.push_str(&format!("    \"cell_graph_c3_through_origin\": {},\n", st.cell_graph_c3_through_origin));
-    j.push_str(&format!("    \"cell_graph_c4_through_origin\": {},\n", st.cell_graph_c4_through_origin));
-    j.push_str(&format!("    \"cell_graph_c4_in_cusp_layer\": {},\n", st.cell_graph_c4_in_cusp_layer));
-    j.push_str(&format!("    \"cell_graph_c5_through_origin\": {},\n", st.cell_graph_c5_through_origin));
-    j.push_str(&format!("    \"gamma24_induced_c4\": {},\n", st.gamma24_induced_c4));
-    j.push_str(&format!("    \"gamma24_induced_c5\": {},\n", st.gamma24_induced_c5));
-    j.push_str(&format!("    \"gamma24_induced_c6\": {},\n", st.gamma24_induced_c6));
-    j.push_str(&format!("    \"wf4_order\": {},\n", st.wf4_order));
-    j.push_str(&format!("    \"wf4_plus_order\": {},\n", st.wf4_plus_order));
-    j.push_str(&format!("    \"v1_fixed\": {},\n", st.v1_fixed));
-    j.push_str(&format!("    \"n1_t12_origin_return\": {},\n", fmt_f64(st.n1_t12_origin_return)));
-    j.push_str(&format!("    \"max_unitarity_err\": {},\n", fmt_f64(st.max_unitarity_err)));
-    j.push_str(&format!("    \"max_reversibility_err\": {},\n", fmt_f64(st.max_reversibility_err)));
-    j.push_str(&format!("    \"chi_odd_e184_achiral\": {},\n", st.chi_odd_e184_achiral));
-    j.push_str(&format!("    \"chi_odd_e184_chiral\": {},\n", st.chi_odd_e184_chiral));
-    j.push_str(&format!("    \"chi_odd_x1\": {},\n", st.chi_odd_x1));
-    j.push_str(&format!("    \"chi_odd_mixed\": {}\n", st.chi_odd_mixed));
-    j.push_str("  },\n");
-
-    // test1_horosphere_transfer
-    j.push_str("  \"test1_horosphere_transfer\": {\n");
-    j.push_str(&format!("    \"layer_slots\": {},\n", fmt_usize_slice(&LAYER_SLOTS)));
-    j.push_str(&format!("    \"tx_ty_tz_commute\": {},\n", t1.tx_ty_tz_commute));
-    j.push_str(&format!("    \"tx_ty_tz_fix_cusp\": {},\n", t1.tx_ty_tz_fix_cusp));
-    j.push_str(&format!("    \"horosphere_distortion_max_err\": {},\n", t1.horosphere_distortion_max_err));
-    j.push_str(&format!("    \"cusp_height_split\": {},\n", fmt_usize_slice(&t1.cusp_height_split)));
-    j.push_str(&format!("    \"depth_shell_counts_in_b3\": {},\n", fmt_usize_slice(&t1.depth_shell_counts_in_b3)));
-    j.push_str(&format!("    \"flat_d4_shells_0_1_2\": {},\n", fmt_usize_slice(&t1.flat_d4_shells_0_1_2)));
-    j.push_str(&format!("    \"flat_d4_b2_size\": {},\n", t1.flat_d4_b2_size));
-    j.push_str(&format!("    \"curved_b2_size\": {},\n", t1.curved_b2_size));
-    j.push_str(&format!("    \"flat_d4_box_l\": {},\n", t1.flat_d4_box_l));
-    j.push_str(&format!("    \"flat_d4_box_sites\": {},\n", t1.flat_d4_box_sites));
-    j.push_str(&format!("    \"one_body_t1_amp_diff\": {},\n", fmt_f64(t1.one_body_t1_amp_diff)));
-    j.push_str(&format!("    \"one_body_t1_box_l8_diff\": {},\n", fmt_f64(t1.one_body_t1_box_l8_diff)));
-    j.push_str("    \"one_body_curve\": [\n");
-    for (idx, r) in t1.one_body_curve.iter().enumerate() {
-        let comma = if idx + 1 < t1.one_body_curve.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"t\": {}, \"radial_l1_diff\": {}, \"origin_return_3434\": {}, \"origin_return_d4\": {}, \"origin_diff\": {}, \"b1_frac_3434\": {}, \"b1_frac_d4\": {}, \"horo_d0_frac_3434\": {}, \"bulk_dge1_frac_3434\": {}, \"norm_err_3434\": {}, \"norm_err_d4\": {}}}{}\n",
-            r.t,
-            fmt_f64(r.radial_l1_diff),
-            fmt_f64(r.origin_return_3434),
-            fmt_f64(r.origin_return_d4),
-            fmt_f64(r.origin_diff),
-            fmt_f64(r.b1_frac_3434),
-            fmt_f64(r.b1_frac_d4),
-            fmt_f64(r.horo_d0_frac_3434),
-            fmt_f64(r.bulk_dge1_frac_3434),
-            fmt_f64(r.norm_err_3434),
-            fmt_f64(r.norm_err_d4),
-            comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str(&format!("    \"grover24_open_space_t_max\": {},\n", t1.grover24_open_space_t_max));
-    j.push_str(&format!("    \"grover24_t1_amp_diff\": {},\n", fmt_f64(t1.grover24_t1_amp_diff)));
-    j.push_str("    \"grover24_curve\": [\n");
-    for (idx, r) in t1.grover24_curve.iter().enumerate() {
-        let comma = if idx + 1 < t1.grover24_curve.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"t\": {}, \"is_open_space\": {}, \"regime\": {}, \"boundary_reflected_prob\": {}, \"radial_l1_diff\": {}, \"origin_return_3434\": {}, \"origin_return_d4\": {}, \"b1_return_3434\": {}, \"b1_return_d4\": {}, \"horo_d0_frac_3434\": {}, \"bulk_dge1_frac_3434\": {}, \"norm_err_3434\": {}, \"norm_err_d4\": {}}}{}\n",
-            r.t,
-            r.is_open_space,
-            escape_json_str(&r.regime),
-            fmt_f64(r.boundary_reflected_prob),
-            fmt_f64(r.radial_l1_diff),
-            fmt_f64(r.origin_return_3434),
-            fmt_f64(r.origin_return_d4),
-            fmt_f64(r.b1_return_3434),
-            fmt_f64(r.b1_return_d4),
-            fmt_f64(r.horo_d0_frac_3434),
-            fmt_f64(r.bulk_dge1_frac_3434),
-            fmt_f64(r.norm_err_3434),
-            fmt_f64(r.norm_err_d4),
-            comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str(&format!("    \"two_body_t1_amp_diff\": {},\n", fmt_f64(t1.two_body_t1_amp_diff)));
-    j.push_str("    \"two_body_curve\": [\n");
-    for (idx, r) in t1.two_body_curve.iter().enumerate() {
-        let comma = if idx + 1 < t1.two_body_curve.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"t\": {}, \"radial_l1_diff\": {}, \"origin_return_3434\": {}, \"origin_return_d4\": {}, \"plaquette_overlap_3434\": {}, \"plaquette_overlap_d4\": {}, \"bulk_leak_3434\": {}, \"norm_err_3434\": {}, \"norm_err_d4\": {}}}{}\n",
-            r.t,
-            fmt_f64(r.radial_l1_diff),
-            fmt_f64(r.origin_return_3434),
-            fmt_f64(r.origin_return_d4),
-            fmt_f64(r.plaquette_overlap_3434),
-            fmt_f64(r.plaquette_overlap_d4),
-            fmt_f64(r.bulk_leak_3434),
-            fmt_f64(r.norm_err_3434),
-            fmt_f64(r.norm_err_d4),
-            comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"cusp_screen_leak_1_32\": {\n");
-    j.push_str(&format!("      \"down_leak\": {},\n", fmt_f64(t1.cusp_leak_down)));
-    j.push_str(&format!("      \"along_leak\": {},\n", fmt_f64(t1.cusp_leak_along)));
-    j.push_str(&format!("      \"ratio\": {},\n", fmt_f64(t1.cusp_leak_ratio)));
-    j.push_str(&format!("      \"projector_err\": {},\n", fmt_f64(t1.cusp_projector_err)));
-    j.push_str(&format!("      \"k_independence_err\": {}\n", fmt_f64(t1.cusp_k_indep_err)));
-    j.push_str("    },\n");
-    j.push_str(&format!("    \"horosphere_bloch_quotient_docks\": {},\n", t1.horosphere_bloch_quotient_docks));
-    j.push_str(&format!("    \"horosphere_bloch_inconsistent_steps\": {},\n", t1.horosphere_bloch_inconsistent_steps));
-    j.push_str("    \"horosphere_wavepackets\": [\n");
-    for (idx, w) in t1.wavepackets.iter().enumerate() {
-        let comma = if idx + 1 < t1.wavepackets.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"ka\": {}, \"flat_dispersion_e\": {}, \"horo_eff_e\": {}, \"curvature_delta_e\": {}, \"rel_disp_diff\": {}, \"overlap_t1_re\": {}, \"overlap_t1_im\": {}, \"overlap_t2_re\": {}, \"overlap_t2_im\": {}, \"flat_overlap_t1_re\": {}, \"flat_overlap_t2_re\": {}, \"horo_d0_retention\": {}, \"bulk_leak_dge1_t1\": {}, \"bulk_leak_dge1_t3\": {}, \"norm_err_curved\": {}, \"norm_err_flat\": {}, \"bare_u_overlap_t1_re\": {}, \"bare_u_overlap_t1_im\": {}, \"bare_u_overlap_t2_re\": {}, \"bare_u_overlap_t2_im\": {}, \"bare_u_t1_eff_e\": {}, \"bare_u_horo_d0_retention\": {}}}{}\n",
-            fmt_f64(w.ka),
-            fmt_f64(w.flat_dispersion_e),
-            fmt_f64(w.horo_eff_e),
-            fmt_f64(w.curvature_delta_e),
-            fmt_f64(w.rel_disp_diff),
-            fmt_f64(w.overlap_t1_re),
-            fmt_f64(w.overlap_t1_im),
-            fmt_f64(w.overlap_t2_re),
-            fmt_f64(w.overlap_t2_im),
-            fmt_f64(w.flat_overlap_t1_re),
-            fmt_f64(w.flat_overlap_t2_re),
-            fmt_f64_slice(&w.horo_d0_retention),
-            fmt_f64(w.bulk_leak_dge1_t1),
-            fmt_f64(w.bulk_leak_dge1_t3),
-            fmt_f64(w.norm_err_curved),
-            fmt_f64(w.norm_err_flat),
-            fmt_f64(w.bare_u_overlap_t1_re),
-            fmt_f64(w.bare_u_overlap_t1_im),
-            fmt_f64(w.bare_u_overlap_t2_re),
-            fmt_f64(w.bare_u_overlap_t2_im),
-            fmt_f64(w.bare_u_t1_eff_e),
-            fmt_f64_slice(&w.bare_u_horo_d0_retention),
-            comma
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
-
-    // test2_hyperbolic_tree_mps
-    j.push_str("  \"test2_hyperbolic_tree_mps\": {\n");
-    j.push_str(&format!("    \"svd_max_recon_err\": {},\n", fmt_f64(t2.svd_max_recon_err)));
-    j.push_str(&format!("    \"svd_max_orth_err\": {},\n", fmt_f64(t2.svd_max_orth_err)));
-    j.push_str(&format!("    \"svd_max_eckart_young_err\": {},\n", fmt_f64(t2.svd_max_eckart_young_err)));
-    j.push_str(&format!("    \"wf4_entanglement_sv_diff\": {},\n", fmt_f64(t2.wf4_entanglement_sv_diff)));
-    j.push_str(&format!("    \"wf4_entanglement_s_diff\": {},\n", fmt_f64(t2.wf4_entanglement_s_diff)));
-    j.push_str(&format!("    \"exact_convergence_l2_err\": {},\n", fmt_f64(t2.exact_convergence_l2_err)));
-    j.push_str(&format!("    \"exact_convergence_chi_full\": {},\n", t2.exact_convergence_chi_full));
-    j.push_str("    \"bond_sweeps\": [\n");
-    for (idx, b) in t2.bond_sweeps.iter().enumerate() {
-        let comma = if idx + 1 < t2.bond_sweeps.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"chi\": {}, \"rule\": {}, \"packet\": {}, \"steps\": {}, \"max_trunc_err_b0_b1\": {}, \"max_trunc_err_b1_b2\": {}, \"cumulative_trunc_err\": {}, \"final_state_fidelity\": {}, \"final_l2_err\": {}, \"final_norm_err\": {}, \"entropy_b0_b1_curve\": {}, \"entropy_b1_b2_curve\": {}, \"renyi2_b0_b1_curve\": {}, \"schmidt_rank_b0_b1_max\": {}, \"controlled_under_1e3\": {}}}{}\n",
-            b.chi,
-            escape_json_str(&b.rule),
-            escape_json_str(&b.packet),
-            b.steps,
-            fmt_f64(b.max_trunc_err_b0_b1),
-            fmt_f64(b.max_trunc_err_b1_b2),
-            fmt_f64(b.cumulative_trunc_err),
-            fmt_f64(b.final_state_fidelity),
-            fmt_f64(b.final_l2_err),
-            fmt_f64(b.final_norm_err),
-            fmt_f64_slice(&b.entropy_b0_b1_curve),
-            fmt_f64_slice(&b.entropy_b1_b2_curve),
-            fmt_f64_slice(&b.renyi2_b0_b1_curve),
-            b.schmidt_rank_b0_b1_max,
-            b.controlled_under_1e3,
-            comma
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
-
-    // test3_soliton_search_b19_wp1
-    j.push_str("  \"test3_soliton_search_b19_wp1\": {\n");
-    j.push_str("    \"seeds\": [\n");
-    for (idx, s) in t3.seeds.iter().enumerate() {
-        let comma = if idx + 1 < t3.seeds.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"family\": {}, \"label\": {}, \"rule\": {}, \"k_particles\": {}, \"exact_t_cap\": {}, \"chi_odd_t0\": {}, \"method\": {}, \"max_norm_err\": {}, \"c0_origin\": {}, \"cb1_core\": {}, \"mean_b1_frac\": {}, \"c0_at_horizon\": {}, \"cb1_at_horizon\": {}, \"ballistic_escape_at_horizon\": {}, \"mean_escape_at_horizon\": {}, \"min_c0_over_horizon\": {}, \"min_cb1_over_horizon\": {}, \"beats_c0_gt_050\": {}, \"beats_cb1_gt_050\": {}}}{}\n",
-            escape_json_str(&s.family),
-            escape_json_str(&s.label),
-            escape_json_str(&s.rule),
-            s.k_particles,
-            s.exact_t_cap,
-            s.chi_odd_t0,
-            escape_json_str(&s.method),
-            fmt_f64(s.max_norm_err),
-            fmt_f64_slice(&s.c0_origin),
-            fmt_f64_slice(&s.cb1_core),
-            fmt_f64_slice(&s.mean_b1_frac),
-            fmt_f64(s.c0_at_horizon),
-            fmt_f64(s.cb1_at_horizon),
-            fmt_f64(s.ballistic_escape_at_horizon),
-            fmt_f64(s.mean_escape_at_horizon),
-            fmt_f64(s.min_c0_over_horizon),
-            fmt_f64(s.min_cb1_over_horizon),
-            s.beats_c0_gt_050,
-            s.beats_cb1_gt_050,
-            comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"family6_reading_r2_qlm_wp1\": {\n");
-    j.push_str(&format!("      \"tri_dim\": {},\n", t3.qlm.tri_dim));
-    j.push_str(&format!("      \"tri_bijection_errors\": {},\n", t3.qlm.tri_bijection_errors));
-    j.push_str(&format!("      \"tri_roundtrip_errors\": {},\n", t3.qlm.tri_roundtrip_errors));
-    j.push_str(&format!("      \"tri_holonomy_equiv_errors\": {},\n", t3.qlm.tri_holonomy_equiv_errors));
-    j.push_str(&format!("      \"tri_unitarity_err\": {},\n", fmt_f64(t3.qlm.tri_unitarity_err)));
-    j.push_str(&format!("      \"tri_max_gauss_commutator_err\": {},\n", fmt_f64(t3.qlm.tri_max_gauss_commutator_err)));
-    j.push_str(&format!("      \"tri_gauge_invariant_dim\": {},\n", t3.qlm.tri_gauge_invariant_dim));
-    j.push_str(&format!("      \"b2_plaquette_vertices\": {},\n", t3.qlm.b2_plaquette_vertices));
-    j.push_str(&format!("      \"b2_plaquette_links\": {},\n", t3.qlm.b2_plaquette_links));
-    j.push_str(&format!("      \"b2_gauss_sector_dim\": {},\n", t3.qlm.b2_gauss_sector_dim));
-    j.push_str("      \"regimes\": [\n");
-    for (idx, r) in t3.qlm.regimes.iter().enumerate() {
-        let comma = if idx + 1 < t3.qlm.regimes.len() { "," } else { "" };
-        j.push_str(&format!(
-            "        {{\"label\": {}, \"theta_e_rad\": {}, \"hop_angle\": {}, \"use_ub\": {}, \"unitarity_err\": {}, \"max_gauss_violation\": {}, \"cb1_core_retention\": {}, \"min_cb1_t1_12\": {}, \"cb1_t12\": {}, \"mean_flux_length_curve\": {}, \"confined_gt_050\": {}}}{}\n",
-            escape_json_str(&r.label),
-            fmt_f64(r.theta_e_rad),
-            fmt_f64(r.hop_angle),
-            r.use_ub,
-            fmt_f64(r.unitarity_err),
-            fmt_f64(r.max_gauss_violation),
-            fmt_f64_slice(&r.cb1_core_retention),
-            fmt_f64(r.min_cb1_t1_12),
-            fmt_f64(r.cb1_t12),
-            fmt_f64_slice(&r.mean_flux_length_curve),
-            r.confined_gt_050,
-            comma
-        ));
-    }
-    j.push_str("      ]\n");
-    j.push_str("    },\n");
-    j.push_str("    \"verdict\": {\n");
-    j.push_str(&format!("      \"any_bare_u_c0_gt_050\": {},\n", t3.any_bare_u_c0_gt_050));
-    j.push_str(&format!("      \"any_bare_u_cb1_gt_050\": {},\n", t3.any_bare_u_cb1_gt_050));
-    j.push_str(&format!("      \"any_u_star_c0_gt_050\": {},\n", t3.any_u_star_c0_gt_050));
-    j.push_str(&format!("      \"any_u_star_cb1_gt_050\": {},\n", t3.any_u_star_cb1_gt_050));
-    j.push_str(&format!("      \"max_bare_u_c0_at_exact_horizon\": {},\n", fmt_f64(t3.max_bare_u_c0_at_exact_horizon)));
-    j.push_str(&format!("      \"max_bare_u_cb1_at_exact_horizon\": {},\n", fmt_f64(t3.max_bare_u_cb1_at_exact_horizon)));
-    j.push_str(&format!("      \"max_u_star_c0_at_exact_horizon\": {},\n", fmt_f64(t3.max_u_star_c0_at_exact_horizon)));
-    j.push_str(&format!("      \"max_u_star_cb1_at_exact_horizon\": {},\n", fmt_f64(t3.max_u_star_cb1_at_exact_horizon)));
-    j.push_str(&format!("      \"qlm_confining_min_cb1_t1_12\": {},\n", fmt_f64(t3.qlm_confining_min_cb1_t1_12)));
-    j.push_str(&format!("      \"honest_verdict\": {}\n", escape_json_str(&t3.honest_verdict)));
-    j.push_str("    }\n");
-    j.push_str("  }\n");
-    j.push_str("}\n");
-    j
+    let coxeter_json = json!({
+        "det_twice_gram": st.det_twice_gram,
+        "twice_form_center": st.twice_form_center,
+        "twice_form_cusp": st.twice_form_cusp,
+        "twice_form_center_cusp": st.twice_form_center_cusp,
+        "z_involution_ok": st.z_involution_ok,
+        "z_lorentz_ok": st.z_lorentz_ok,
+        "z_det": st.z_det,
+        "z_fixes_center": st.z_fixes_center,
+        "all_24_transports_lorentz_ok": st.all_24_transports_lorentz_ok,
+        "all_24_transports_inv_ok": st.all_24_transports_inv_ok,
+        "all_24_transports_det_neg1": st.all_24_transports_det_neg1,
+        "all_24_gram_d4_exact": st.all_24_gram_d4_exact,
+        "ball_shells": st.ball_shells,
+        "ball_cumulative": st.ball_cumulative,
+        "inconsistent_steps": st.inconsistent_steps,
+        "bipartite_parity_errors": st.bipartite_parity_errors,
+        "cell_graph_c3_through_origin": st.cell_graph_c3_through_origin,
+        "cell_graph_c4_through_origin": st.cell_graph_c4_through_origin,
+        "cell_graph_c4_in_cusp_layer": st.cell_graph_c4_in_cusp_layer,
+        "cell_graph_c5_through_origin": st.cell_graph_c5_through_origin,
+        "gamma24_induced_c4": st.gamma24_induced_c4,
+        "gamma24_induced_c5": st.gamma24_induced_c5,
+        "gamma24_induced_c6": st.gamma24_induced_c6,
+        "wf4_order": st.wf4_order,
+        "wf4_plus_order": st.wf4_plus_order,
+        "v1_fixed": st.v1_fixed,
+        "n1_t12_origin_return": st.n1_t12_origin_return,
+        "max_unitarity_err": st.max_unitarity_err,
+        "max_reversibility_err": st.max_reversibility_err,
+        "chi_odd_e184_achiral": st.chi_odd_e184_achiral,
+        "chi_odd_e184_chiral": st.chi_odd_e184_chiral,
+        "chi_odd_x1": st.chi_odd_x1,
+        "chi_odd_mixed": st.chi_odd_mixed,
+    });
+    let one_body_curve: Vec<Value> = t1
+        .one_body_curve
+        .iter()
+        .map(|r| {
+            json!({
+                "t": r.t,
+                "radial_l1_diff": r.radial_l1_diff,
+                "origin_return_3434": r.origin_return_3434,
+                "origin_return_d4": r.origin_return_d4,
+                "origin_diff": r.origin_diff,
+                "b1_frac_3434": r.b1_frac_3434,
+                "b1_frac_d4": r.b1_frac_d4,
+                "horo_d0_frac_3434": r.horo_d0_frac_3434,
+                "bulk_dge1_frac_3434": r.bulk_dge1_frac_3434,
+                "norm_err_3434": r.norm_err_3434,
+                "norm_err_d4": r.norm_err_d4,
+            })
+        })
+        .collect();
+    let grover24_curve: Vec<Value> = t1
+        .grover24_curve
+        .iter()
+        .map(|r| {
+            json!({
+                "t": r.t,
+                "is_open_space": r.is_open_space,
+                "regime": r.regime,
+                "boundary_reflected_prob": r.boundary_reflected_prob,
+                "radial_l1_diff": r.radial_l1_diff,
+                "origin_return_3434": r.origin_return_3434,
+                "origin_return_d4": r.origin_return_d4,
+                "b1_return_3434": r.b1_return_3434,
+                "b1_return_d4": r.b1_return_d4,
+                "horo_d0_frac_3434": r.horo_d0_frac_3434,
+                "bulk_dge1_frac_3434": r.bulk_dge1_frac_3434,
+                "norm_err_3434": r.norm_err_3434,
+                "norm_err_d4": r.norm_err_d4,
+            })
+        })
+        .collect();
+    let two_body_curve: Vec<Value> = t1
+        .two_body_curve
+        .iter()
+        .map(|r| {
+            json!({
+                "t": r.t,
+                "radial_l1_diff": r.radial_l1_diff,
+                "origin_return_3434": r.origin_return_3434,
+                "origin_return_d4": r.origin_return_d4,
+                "plaquette_overlap_3434": r.plaquette_overlap_3434,
+                "plaquette_overlap_d4": r.plaquette_overlap_d4,
+                "bulk_leak_3434": r.bulk_leak_3434,
+                "norm_err_3434": r.norm_err_3434,
+                "norm_err_d4": r.norm_err_d4,
+            })
+        })
+        .collect();
+    let wavepackets: Vec<Value> = t1
+        .wavepackets
+        .iter()
+        .map(|w| {
+            json!({
+                "ka": w.ka,
+                "flat_dispersion_e": w.flat_dispersion_e,
+                "horo_eff_e": w.horo_eff_e,
+                "curvature_delta_e": w.curvature_delta_e,
+                "rel_disp_diff": w.rel_disp_diff,
+                "overlap_t1_re": w.overlap_t1_re,
+                "overlap_t1_im": w.overlap_t1_im,
+                "overlap_t2_re": w.overlap_t2_re,
+                "overlap_t2_im": w.overlap_t2_im,
+                "flat_overlap_t1_re": w.flat_overlap_t1_re,
+                "flat_overlap_t2_re": w.flat_overlap_t2_re,
+                "horo_d0_retention": w.horo_d0_retention,
+                "bulk_leak_dge1_t1": w.bulk_leak_dge1_t1,
+                "bulk_leak_dge1_t3": w.bulk_leak_dge1_t3,
+                "norm_err_curved": w.norm_err_curved,
+                "norm_err_flat": w.norm_err_flat,
+                "bare_u_overlap_t1_re": w.bare_u_overlap_t1_re,
+                "bare_u_overlap_t1_im": w.bare_u_overlap_t1_im,
+                "bare_u_overlap_t2_re": w.bare_u_overlap_t2_re,
+                "bare_u_overlap_t2_im": w.bare_u_overlap_t2_im,
+                "bare_u_t1_eff_e": w.bare_u_t1_eff_e,
+                "bare_u_horo_d0_retention": w.bare_u_horo_d0_retention,
+            })
+        })
+        .collect();
+    let test1_json = json!({
+        "layer_slots": LAYER_SLOTS,
+        "tx_ty_tz_commute": t1.tx_ty_tz_commute,
+        "tx_ty_tz_fix_cusp": t1.tx_ty_tz_fix_cusp,
+        "horosphere_distortion_max_err": t1.horosphere_distortion_max_err,
+        "cusp_height_split": t1.cusp_height_split,
+        "depth_shell_counts_in_b3": t1.depth_shell_counts_in_b3,
+        "flat_d4_shells_0_1_2": t1.flat_d4_shells_0_1_2,
+        "flat_d4_b2_size": t1.flat_d4_b2_size,
+        "curved_b2_size": t1.curved_b2_size,
+        "flat_d4_box_l": t1.flat_d4_box_l,
+        "flat_d4_box_sites": t1.flat_d4_box_sites,
+        "one_body_t1_amp_diff": t1.one_body_t1_amp_diff,
+        "one_body_t1_box_l8_diff": t1.one_body_t1_box_l8_diff,
+        "one_body_curve": one_body_curve,
+        "grover24_open_space_t_max": t1.grover24_open_space_t_max,
+        "grover24_t1_amp_diff": t1.grover24_t1_amp_diff,
+        "grover24_curve": grover24_curve,
+        "two_body_t1_amp_diff": t1.two_body_t1_amp_diff,
+        "two_body_curve": two_body_curve,
+        "cusp_screen_leak_1_32": {
+            "down_leak": t1.cusp_leak_down,
+            "along_leak": t1.cusp_leak_along,
+            "ratio": t1.cusp_leak_ratio,
+            "projector_err": t1.cusp_projector_err,
+            "k_independence_err": t1.cusp_k_indep_err,
+        },
+        "horosphere_bloch_quotient_docks": t1.horosphere_bloch_quotient_docks,
+        "horosphere_bloch_inconsistent_steps": t1.horosphere_bloch_inconsistent_steps,
+        "horosphere_wavepackets": wavepackets,
+    });
+    let bond_sweeps: Vec<Value> = t2
+        .bond_sweeps
+        .iter()
+        .map(|b| {
+            json!({
+                "chi": b.chi,
+                "rule": b.rule,
+                "packet": b.packet,
+                "steps": b.steps,
+                "max_trunc_err_b0_b1": b.max_trunc_err_b0_b1,
+                "max_trunc_err_b1_b2": b.max_trunc_err_b1_b2,
+                "cumulative_trunc_err": b.cumulative_trunc_err,
+                "final_state_fidelity": b.final_state_fidelity,
+                "final_l2_err": b.final_l2_err,
+                "final_norm_err": b.final_norm_err,
+                "entropy_b0_b1_curve": b.entropy_b0_b1_curve,
+                "entropy_b1_b2_curve": b.entropy_b1_b2_curve,
+                "renyi2_b0_b1_curve": b.renyi2_b0_b1_curve,
+                "schmidt_rank_b0_b1_max": b.schmidt_rank_b0_b1_max,
+                "controlled_under_1e3": b.controlled_under_1e3,
+            })
+        })
+        .collect();
+    let test2_json = json!({
+        "svd_max_recon_err": t2.svd_max_recon_err,
+        "svd_max_orth_err": t2.svd_max_orth_err,
+        "svd_max_eckart_young_err": t2.svd_max_eckart_young_err,
+        "wf4_entanglement_sv_diff": t2.wf4_entanglement_sv_diff,
+        "wf4_entanglement_s_diff": t2.wf4_entanglement_s_diff,
+        "exact_convergence_l2_err": t2.exact_convergence_l2_err,
+        "exact_convergence_chi_full": t2.exact_convergence_chi_full,
+        "bond_sweeps": bond_sweeps,
+    });
+    let seeds_json: Vec<Value> = t3
+        .seeds
+        .iter()
+        .map(|s| {
+            json!({
+                "family": s.family,
+                "label": s.label,
+                "rule": s.rule,
+                "k_particles": s.k_particles,
+                "exact_t_cap": s.exact_t_cap,
+                "chi_odd_t0": s.chi_odd_t0,
+                "method": s.method,
+                "max_norm_err": s.max_norm_err,
+                "c0_origin": s.c0_origin,
+                "cb1_core": s.cb1_core,
+                "mean_b1_frac": s.mean_b1_frac,
+                "c0_at_horizon": s.c0_at_horizon,
+                "cb1_at_horizon": s.cb1_at_horizon,
+                "ballistic_escape_at_horizon": s.ballistic_escape_at_horizon,
+                "mean_escape_at_horizon": s.mean_escape_at_horizon,
+                "min_c0_over_horizon": s.min_c0_over_horizon,
+                "min_cb1_over_horizon": s.min_cb1_over_horizon,
+                "beats_c0_gt_050": s.beats_c0_gt_050,
+                "beats_cb1_gt_050": s.beats_cb1_gt_050,
+            })
+        })
+        .collect();
+    let regimes_json: Vec<Value> = t3
+        .qlm
+        .regimes
+        .iter()
+        .map(|r| {
+            json!({
+                "label": r.label,
+                "theta_e_rad": r.theta_e_rad,
+                "hop_angle": r.hop_angle,
+                "use_ub": r.use_ub,
+                "unitarity_err": r.unitarity_err,
+                "max_gauss_violation": r.max_gauss_violation,
+                "cb1_core_retention": r.cb1_core_retention,
+                "min_cb1_t1_12": r.min_cb1_t1_12,
+                "cb1_t12": r.cb1_t12,
+                "mean_flux_length_curve": r.mean_flux_length_curve,
+                "confined_gt_050": r.confined_gt_050,
+            })
+        })
+        .collect();
+    let test3_json = json!({
+        "seeds": seeds_json,
+        "family6_reading_r2_qlm_wp1": {
+            "tri_dim": t3.qlm.tri_dim,
+            "tri_bijection_errors": t3.qlm.tri_bijection_errors,
+            "tri_roundtrip_errors": t3.qlm.tri_roundtrip_errors,
+            "tri_holonomy_equiv_errors": t3.qlm.tri_holonomy_equiv_errors,
+            "tri_unitarity_err": t3.qlm.tri_unitarity_err,
+            "tri_max_gauss_commutator_err": t3.qlm.tri_max_gauss_commutator_err,
+            "tri_gauge_invariant_dim": t3.qlm.tri_gauge_invariant_dim,
+            "b2_plaquette_vertices": t3.qlm.b2_plaquette_vertices,
+            "b2_plaquette_links": t3.qlm.b2_plaquette_links,
+            "b2_gauss_sector_dim": t3.qlm.b2_gauss_sector_dim,
+            "regimes": regimes_json,
+        },
+        "verdict": {
+            "any_bare_u_c0_gt_050": t3.any_bare_u_c0_gt_050,
+            "any_bare_u_cb1_gt_050": t3.any_bare_u_cb1_gt_050,
+            "any_u_star_c0_gt_050": t3.any_u_star_c0_gt_050,
+            "any_u_star_cb1_gt_050": t3.any_u_star_cb1_gt_050,
+            "max_bare_u_c0_at_exact_horizon": t3.max_bare_u_c0_at_exact_horizon,
+            "max_bare_u_cb1_at_exact_horizon": t3.max_bare_u_cb1_at_exact_horizon,
+            "max_u_star_c0_at_exact_horizon": t3.max_u_star_c0_at_exact_horizon,
+            "max_u_star_cb1_at_exact_horizon": t3.max_u_star_cb1_at_exact_horizon,
+            "qlm_confining_min_cb1_t1_12": t3.qlm_confining_min_cb1_t1_12,
+            "honest_verdict": t3.honest_verdict,
+        },
+    });
+    let report = json!({
+        "meta": {
+            "schema_version": "p10b-curved-honeycomb-v1",
+            "mode": mode,
+            "threads": threads,
+            "elapsed_ms": elapsed_ms,
+        },
+        "coxeter_self_test": coxeter_json,
+        "test1_horosphere_transfer": test1_json,
+        "test2_hyperbolic_tree_mps": test2_json,
+        "test3_soliton_search_b19_wp1": test3_json,
+    });
+    to_pretty_json_deterministic(&report).expect("JSON serialization failed")
 }
 
 // =================================================================================================
 // 9. CLI ENTRY POINT
 // =================================================================================================
 
+/// CLI arguments (--mode smoke|full, --smoke, --full, --out <path>, --threads <n>).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, default_value = "smoke")]
+    mode: String,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    #[arg(long)]
+    out: Option<PathBuf>,
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "smoke".to_string();
-    let mut out_path: Option<PathBuf> = None;
-    let mut threads = thread::available_parallelism()
+    let args = CliArgs::parse();
+    let mode = if args.smoke {
+        "smoke".to_string()
+    } else if args.full {
+        "full".to_string()
+    } else {
+        args.mode
+    };
+    let out_path = args.out;
+    let default_threads = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4);
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                } else {
-                    eprintln!("Error: --mode requires smoke|full");
-                    std::process::exit(1);
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                } else {
-                    eprintln!("Error: --out requires a file path");
-                    std::process::exit(1);
-                }
-            }
-            "--threads" => {
-                i += 1;
-                if i < args.len() {
-                    threads = args[i].parse().unwrap_or(threads).max(1);
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(1);
-            }
-        }
-        i += 1;
-    }
+    let threads = args.threads.unwrap_or(default_threads).max(1);
 
     if mode != "smoke" && mode != "full" {
         eprintln!("Invalid --mode '{}': expected 'smoke' or 'full'", mode);

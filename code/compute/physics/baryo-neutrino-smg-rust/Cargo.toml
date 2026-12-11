@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Deterministic GL-IRK4 leptogenesis (1-flavor hierarchical and coupled 2-RHN 2-flavor pure-PMNS), Sakharov controls, global-Q=0 domain separation, modular A_4 Type-I seesaw NO/IO neutrinos and 0vbb bounds, 3D FCC free-scalar finite-volume benchmark paired with D_4 geometry counts, and perturbative Spin(7) parity-channel shift on a deterministic smooth SU(2)_L background"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

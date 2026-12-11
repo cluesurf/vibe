@@ -3,3 +3,12 @@ name = "nonlinear-regge-evap-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Multi-level 4D simplicial Regge Schur-complement RG hierarchy, 1D variational minisuperspace Schwarzschild and FLRW convergence, GF(3) [[24,1,8]]_3 code-preserving symplectic check, and unitary logical-qutrit Page curve"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

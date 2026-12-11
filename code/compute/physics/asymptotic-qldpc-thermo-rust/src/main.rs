@@ -1,8 +1,14 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
 use std::time::Instant;
 
@@ -58,167 +64,77 @@ impl DetRng {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn polar(r: f64, theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
+    #[inline]
     fn polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
+        Self::from_polar(r, theta)
     }
-
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
+    #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
+    #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
+    #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
+    #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
-/// Self-certifying Hermitian eigensolver via real-symmetric `2n x 2n` block Jacobi lifting:
-/// `M = [[Re(H), -Im(H)], [Im(H), Re(H)]]` has doubled spectrum `{lambda_i, lambda_i}`.
-/// Returns sorted eigenvalues (descending) and max residual `||M V - V diag(E)||_F`.
+/// Self-certifying Hermitian eigensolver backed by `faer`.
+/// Returns sorted eigenvalues (descending) and Frobenius residual `||H V - V diag(E)||_F`.
 fn hermitian_eigenvalues(n: usize, h: &[C64]) -> (Vec<f64>, f64) {
-    let m = 2 * n;
-    let mut a = vec![0.0_f64; m * m];
-    for r in 0..n {
-        for c in 0..n {
-            let z = h[r * n + c];
-            a[r * m + c] = z.re;
-            a[r * m + (n + c)] = -z.im;
-            a[(n + r) * m + c] = z.im;
-            a[(n + r) * m + (n + c)] = z.re;
-        }
-    }
-    let a_orig = a.clone();
-    let mut v = vec![0.0_f64; m * m];
-    for i in 0..m {
-        v[i * m + i] = 1.0;
-    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = (h[r * n + c] + h[c * n + r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
-    let max_sweeps = 80;
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..m {
-            for q in (p + 1)..m {
-                let apq = a[p * m + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..m {
-            for q in (p + 1)..m {
-                let apq = a[p * m + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * m + p];
-                let aqq = a[q * m + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&x, &y| s[y].re.total_cmp(&s[x].re));
 
-                a[p * m + p] = app - t * apq;
-                a[q * m + q] = aqq + t * apq;
-                a[p * m + q] = 0.0;
-                a[q * m + p] = 0.0;
-
-                for k in 0..m {
-                    if k != p && k != q {
-                        let akp = a[k * m + p];
-                        let akq = a[k * m + q];
-                        let np = c * akp - s * akq;
-                        let nq = s * akp + c * akq;
-                        a[k * m + p] = np;
-                        a[p * m + k] = np;
-                        a[k * m + q] = nq;
-                        a[q * m + k] = nq;
-                    }
-                    let vkp = v[k * m + p];
-                    let vkq = v[k * m + q];
-                    v[k * m + p] = c * vkp - s * vkq;
-                    v[k * m + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-    }
-
-    let mut diag = Vec::with_capacity(m);
-    for i in 0..m {
-        diag.push(a[i * m + i]);
-    }
+    let eigs: Vec<f64> = order.iter().map(|&idx| s[idx].re).collect();
     let mut res_sq = 0.0_f64;
-    for col in 0..m {
-        let lam = diag[col];
-        for row in 0..m {
-            let mut sum = 0.0_f64;
-            for k in 0..m {
-                sum += a_orig[row * m + k] * v[k * m + col];
+    for (col_idx, &src_col) in order.iter().enumerate() {
+        let lam = eigs[col_idx];
+        for row in 0..n {
+            let mut sum = C64::ZERO;
+            for k in 0..n {
+                let uk = u[(k, src_col)];
+                sum += h[row * n + k] * C64::new(uk.re, uk.im);
             }
-            let diff = sum - lam * v[row * m + col];
-            res_sq += diff * diff;
+            let ur = u[(row, src_col)];
+            let diff = sum - C64::new(ur.re, ur.im) * lam;
+            res_sq += diff.norm_sqr();
         }
-    }
-    diag.sort_by(|x, y| y.total_cmp(x));
-    let mut eigs = Vec::with_capacity(n);
-    for i in 0..n {
-        eigs.push(0.5 * (diag[2 * i] + diag[2 * i + 1]));
     }
     (eigs, res_sq.sqrt())
 }

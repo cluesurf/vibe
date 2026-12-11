@@ -7,8 +7,19 @@
 // exact finite-density k = 4, 6, 8 bare-U sparse unitary loop-gas / dipole-condensate audits,
 // and exact Z_3 link-mediated corner-turn + U(1) lattice Maxwell positive controls.
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use nalgebra::{DMatrix, DVector, Dyn, LU};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
@@ -19,121 +30,55 @@ use std::time::Instant;
 // 0. EXACT COMPLEX ARITHMETIC & LINEAR ALGEBRA PRIMITIVES
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    const ZERO: Self;
+    const ONE: Self;
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn div(self, o: Self) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
+    const ZERO: Self = Complex64::new(0.0, 0.0);
+    const ONE: Self = Complex64::new(1.0, 0.0);
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::new(theta.cos(), theta.sin())
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
-    }
-
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.re * o.re + o.im * o.im;
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
-    }
-
-    #[inline]
-    fn sqrt(self) -> Self {
-        let r = self.abs().sqrt();
-        let th = 0.5 * self.arg();
-        Self {
-            re: r * th.cos(),
-            im: r * th.sin(),
-        }
-    }
-}
-
-fn clean_f64(x: f64) -> f64 {
-    if !x.is_finite() {
-        panic!("non-finite float produced: {}", x);
-    }
-    if x == 0.0 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
+        self / o
     }
 }
 
@@ -156,181 +101,63 @@ fn c_cross() -> C64 {
     C64::new(0.75, -3.0_f64.sqrt() * 0.25)
 }
 
-/// Complex dense LU factorization with partial pivoting: solves A x = b and returns (x, |det(A)|).
+/// Complex dense LU factorization via `nalgebra`: solves A x = b and returns (x, |det(A)|).
 fn solve_complex_linear_and_det(n: usize, a_in: &[C64], b_in: &[C64]) -> (Vec<C64>, f64) {
-    let mut a = a_in.to_vec();
-    let mut x = b_in.to_vec();
-    let mut log_det_abs = 0.0_f64;
-    let mut singular = false;
-
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = a[col * n + col].abs();
-        for r in (col + 1)..n {
-            let v = a[r * n + col].abs();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        if best < 1e-30 {
-            singular = true;
-            continue;
-        }
-        log_det_abs += best.ln();
-        if piv != col {
-            for j in col..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            x.swap(col, piv);
-        }
-        let diag = a[col * n + col];
-        for r in (col + 1)..n {
-            let v = a[r * n + col];
-            if v.re == 0.0 && v.im == 0.0 {
-                continue;
-            }
-            let f = v.div(diag);
-            a[r * n + col] = C64::ZERO;
-            for j in (col + 1)..n {
-                let prod = f.mul(a[col * n + j]);
-                a[r * n + j] = a[r * n + j].sub(prod);
-            }
-            let bx = f.mul(x[col]);
-            x[r] = x[r].sub(bx);
-        }
-    }
-    for r in (0..n).rev() {
-        let mut s = x[r];
-        for j in (r + 1)..n {
-            s = s.sub(a[r * n + j].mul(x[j]));
-        }
-        let diag = a[r * n + r];
-        if diag.abs() > 1e-30 {
-            x[r] = s.div(diag);
-        } else {
-            x[r] = C64::ZERO;
-        }
-    }
-    let det_abs = if singular { 0.0 } else { log_det_abs.exp() };
+    let mat = DMatrix::from_row_slice(n, n, a_in);
+    let lu = mat.lu();
+    let det_abs = lu.determinant().norm();
+    let rhs = DVector::from_row_slice(b_in);
+    let x = lu
+        .solve(&rhs)
+        .map(|sol| sol.as_slice().to_vec())
+        .unwrap_or_else(|| vec![C64::ZERO; n]);
     (x, det_abs)
 }
 
-/// LU factorization stored in-place for repeated solves (A x = b and A^H x = b) to estimate sigma_min(A).
+/// LU factorization backed by `nalgebra` for repeated solves (A x = b and A^H x = b).
 struct ComplexLU {
     n: usize,
-    lu: Vec<C64>,
-    piv: Vec<usize>,
-    singular: bool,
+    lu: LU<C64, Dyn, Dyn>,
+    lu_adj: LU<C64, Dyn, Dyn>,
 }
 
 impl ComplexLU {
     fn factor(n: usize, a_in: &[C64]) -> Self {
-        let mut lu = a_in.to_vec();
-        let mut piv: Vec<usize> = (0..n).collect();
-        let mut singular = false;
-        for col in 0..n {
-            let mut p = col;
-            let mut best = lu[col * n + col].abs();
-            for r in (col + 1)..n {
-                let v = lu[r * n + col].abs();
-                if v > best {
-                    best = v;
-                    p = r;
-                }
-            }
-            if best < 1e-28 {
-                singular = true;
-                continue;
-            }
-            if p != col {
-                for j in 0..n {
-                    lu.swap(col * n + j, p * n + j);
-                }
-                piv.swap(col, p);
-            }
-            let diag = lu[col * n + col];
-            for r in (col + 1)..n {
-                let v = lu[r * n + col];
-                if v.re == 0.0 && v.im == 0.0 {
-                    continue;
-                }
-                let f = v.div(diag);
-                lu[r * n + col] = f;
-                for j in (col + 1)..n {
-                    let prod = f.mul(lu[col * n + j]);
-                    lu[r * n + j] = lu[r * n + j].sub(prod);
-                }
-            }
-        }
+        let mat = DMatrix::from_row_slice(n, n, a_in);
+        let adj = mat.adjoint();
         Self {
             n,
-            lu,
-            piv,
-            singular,
+            lu: mat.lu(),
+            lu_adj: adj.lu(),
         }
     }
 
     fn solve(&self, b: &[C64]) -> Vec<C64> {
-        let n = self.n;
-        let mut y = vec![C64::ZERO; n];
-        for i in 0..n {
-            y[i] = b[self.piv[i]];
-        }
-        for i in 0..n {
-            let mut s = y[i];
-            for j in 0..i {
-                s = s.sub(self.lu[i * n + j].mul(y[j]));
-            }
-            y[i] = s;
-        }
-        for i in (0..n).rev() {
-            let mut s = y[i];
-            for j in (i + 1)..n {
-                s = s.sub(self.lu[i * n + j].mul(y[j]));
-            }
-            let d = self.lu[i * n + i];
-            y[i] = if d.abs() > 1e-28 { s.div(d) } else { C64::ZERO };
-        }
-        y
+        let rhs = DVector::from_row_slice(b);
+        self.lu
+            .solve(&rhs)
+            .map(|sol| sol.as_slice().to_vec())
+            .unwrap_or_else(|| vec![C64::ZERO; self.n])
     }
 
     fn solve_conj_transpose(&self, b: &[C64]) -> Vec<C64> {
-        let n = self.n;
-        // A^H = P^T L^H U^H -> solve U^H z = b, then L^H w = z, then x[piv[i]] = w[i]
-        let mut z = b.to_vec();
-        for i in 0..n {
-            let mut s = z[i];
-            for j in 0..i {
-                s = s.sub(self.lu[j * n + i].conj().mul(z[j]));
-            }
-            let d = self.lu[i * n + i].conj();
-            z[i] = if d.abs() > 1e-28 { s.div(d) } else { C64::ZERO };
-        }
-        for i in (0..n).rev() {
-            let mut s = z[i];
-            for j in (i + 1)..n {
-                s = s.sub(self.lu[j * n + i].conj().mul(z[j]));
-            }
-            z[i] = s;
-        }
-        let mut x = vec![C64::ZERO; n];
-        for i in 0..n {
-            x[self.piv[i]] = z[i];
-        }
-        x
+        let rhs = DVector::from_row_slice(b);
+        self.lu_adj
+            .solve(&rhs)
+            .map(|sol| sol.as_slice().to_vec())
+            .unwrap_or_else(|| vec![C64::ZERO; self.n])
     }
 
     /// Inverse power iteration on (A^H A)^{-1} to compute exact sigma_min(A).
     fn sigma_min(&self, iters: usize) -> f64 {
-        if self.singular {
-            return 0.0;
-        }
         let n = self.n;
         let mut v = vec![C64::ZERO; n];
         for i in 0..n {
             let phase = 0.3141592653589793 * (i as f64 + 1.0);
-            v[i] = C64::new(phase.cos() / ((i + 1) as f64).sqrt(), phase.sin() / ((i + 1) as f64).sqrt());
+            v[i] = C64::new(
+                phase.cos() / ((i + 1) as f64).sqrt(),
+                phase.sin() / ((i + 1) as f64).sqrt(),
+            );
         }
         let norm0 = v.iter().map(|c| c.norm_sq()).sum::<f64>().sqrt();
         for c in &mut v {
@@ -387,74 +214,9 @@ fn cmat_unitary_err(n: usize, u: &[C64]) -> f64 {
     max_e
 }
 
-/// Real symmetric Jacobi eigensolver (for small exact matrices, e.g., n <= 72).
+/// Real symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`).
 fn real_sym_eigen(n: usize, mat_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat_in.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _ in 0..140 {
-        let mut rotated = false;
-        for p in 0..(n.saturating_sub(1)) {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let mag = apq.abs();
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let md = app.abs().max(aqq.abs());
-                if mag <= if md > 0.0 { 1e-15 * md } else { 1e-300 } {
-                    continue;
-                }
-                rotated = true;
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = c * akp - s * akq;
-                    let nkq = s * akp + c * akq;
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp;
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq;
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = c * vkp - s * vkq;
-                    v[k * n + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-        if !rotated {
-            break;
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| a[i * n + i].partial_cmp(&a[j * n + j]).unwrap());
-    let mut vals = vec![0.0_f64; n];
-    let mut vecs = vec![0.0_f64; n * n];
-    for (col, &src) in order.iter().enumerate() {
-        vals[col] = a[src * n + src];
-        for r in 0..n {
-            vecs[r * n + col] = v[r * n + src];
-        }
-    }
-    (vals, vecs)
+    symmetric_eigen_sorted(n, mat_in)
 }
 
 /// Shifted power iteration for the exact largest eigenvalue of a real symmetric (possibly bipartite) matrix.
@@ -2736,17 +2498,12 @@ fn run_positive_controls() -> PositiveControlResult {
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut i = 1;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    // Standard CLI via clap RunArgs (--mode, --smoke, --full, --out).
+    let cli = RunArgs::parse();
+    let out_path = cli
+        .out
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("results-full.json"));
 
     let d4 = D4Geometry::new();
     let cox = CoxeterSystem::new(&d4);
@@ -2945,6 +2702,7 @@ fn main() {
     let g_crit_bethe_gap = 2.0 * (0.5 * theta_crit_bethe_gap).sin();
 
     // 5. Exact W(F_4)-lumped B_1, B_2, B_3, B_4 multi-shell resolvents!
+    #[derive(Serialize)]
     struct BallReport {
         radius: usize,
         n_docks: usize,
@@ -3017,123 +2775,103 @@ fn main() {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Emit clean deterministic JSON
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe-hyperbolic-bound-states-spin1-v1\",\n");
-    json.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
+    // Emit clean deterministic JSON via serde_json + base::json.
+    let k4_json: Vec<serde_json::Value> = chiral_k4
+        .iter()
+        .map(|c| {
+            json!({
+                "label": c.label,
+                "active_count": c.active_count,
+                "unitary_err": c.unitary_err,
+                "min_det_bs": c.min_det_bs,
+                "min_det_e": c.min_det_e,
+                "min_sigma_bs": c.min_sigma_bs,
+                "trap_boost_t16": c.trap_boost_t16,
+                "surv_on_t32": c.surv_on_t32,
+                "p_mirror_ratio_e0": c.p_mirror_ratio_e0
+            })
+        })
+        .collect();
 
-    // Challenge 5b section
-    json.push_str("  \"challenge5b\": {\n");
-    json.push_str(&format!("    \"mpair12_unitary_err\": {},\n", fmt_f64(mp12_uni_err)));
-    json.push_str(&format!("    \"mpair12_swave_v_norm\": {},\n", fmt_f64(mp12_s_eig)));
-    json.push_str(&format!("    \"mpair12_transverse_11d_bs_max\": {},\n", fmt_f64(mp12_max_trans_bs)));
-    json.push_str(&format!("    \"mpair12_p_cross\": {},\n", fmt_f64(mp12_p_cross)));
-    json.push_str(&format!("    \"g0_1d_vs_chain_m48_max_err\": {},\n", fmt_f64(g0_chain_err)));
-    json.push_str(&format!("    \"true_gap_max_cayley_bs\": {},\n", fmt_f64(max_cayley_bs_gap)));
-    json.push_str(&format!("    \"true_gap_min_one_minus_lambda_bs\": {},\n", fmt_f64(min_unitary_bs_dist_gap)));
-    json.push_str(&format!("    \"true_gap_max_t_hat\": {},\n", fmt_f64(max_t_gap)));
-    json.push_str(&format!("    \"cot_pi_div_18\": {},\n", fmt_f64(cot_pi18)));
-    json.push_str(&format!("    \"g_crit_true_gap\": {},\n", fmt_f64(g_crit_gap)));
-    json.push_str(&format!("    \"v_norm_over_g_crit_gap\": {},\n", fmt_f64(v_norm_z18 / g_crit_gap)));
-    json.push_str("    \"flat_d4\": {\n");
-    json.push_str(&format!("      \"e_bound_q0\": {},\n", fmt_f64(e_flat_0)));
-    json.push_str(&format!("      \"bs_pole_residual_q0\": {},\n", fmt_f64(flat_pole_residual)));
-    json.push_str(&format!("      \"dissolution_qc_over_pi\": {},\n", fmt_f64(qc_flat / PI)));
-    json.push_str("      \"g_crit_q0\": 0.0\n");
-    json.push_str("    },\n");
-    json.push_str("    \"bethe_z12\": {\n");
-    json.push_str(&format!("      \"sum_rule\": {},\n", fmt_f64(bethe_sum_rule)));
-    json.push_str(&format!("      \"max_iter_err\": {},\n", fmt_f64(bethe_max_iter_err)));
-    json.push_str(&format!("      \"min_one_minus_lambda_bs_s1\": {},\n", fmt_f64(bethe_min_one_minus_lam)));
-    json.push_str(&format!("      \"max_lambda_bs_true_gap\": {},\n", fmt_f64(bethe_max_lam_gap)));
-    json.push_str(&format!("      \"feshbach_peak_e\": {},\n", fmt_f64(bethe_peak_e)));
-    json.push_str(&format!("      \"feshbach_peak_rho\": {},\n", fmt_f64(bethe_peak_rho)));
-    json.push_str(&format!("      \"feshbach_fwhm\": {},\n", fmt_f64(bethe_fwhm)));
-    json.push_str(&format!("      \"feshbach_tau_beats\": {},\n", fmt_f64(bethe_tau_beats)));
-    json.push_str(&format!("      \"theta_crit_gap\": {},\n", fmt_f64(theta_crit_bethe_gap)));
-    json.push_str(&format!("      \"g_crit_gap_bisected\": {}\n", fmt_f64(g_crit_bethe_gap)));
-    json.push_str("    },\n");
+    let fd_json: Vec<serde_json::Value> = fd_audits
+        .iter()
+        .map(|f| {
+            json!({
+                "label": f.label,
+                "k_particles": f.k_particles,
+                "n_docks": f.n_docks,
+                "n_lines": f.n_lines,
+                "dim": f.dim,
+                "unitary_err": f.unitary_err,
+                "parity_leak_max": f.parity_leak_max,
+                "mpair_active_states": f.mpair_active_states,
+                "phi_odd_active_states": f.phi_odd_active_states,
+                "single_particle_transverse_amp": f.single_particle_transverse_amp,
+                "w_t_at_e0": f.w_t_at_e0,
+                "gap_delta_t": f.gap_delta_t,
+                "max_norm_drift_t256": f.max_norm_drift_t256
+            })
+        })
+        .collect();
 
-    json.push_str("    \"coxeter_balls\": [\n");
-    for (idx, br) in ball_reports.iter().enumerate() {
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"radius\": {},\n", br.radius));
-        json.push_str(&format!("        \"n_docks\": {},\n", br.n_docks));
-        json.push_str(&format!("        \"n_orbits\": {},\n", br.n_orbits));
-        json.push_str(&format!("        \"r_geo\": {},\n", br.r_geo));
-        json.push_str(&format!("        \"max_sym_err\": {},\n", fmt_f64(br.max_sym_err)));
-        json.push_str(&format!("        \"rho_ball\": {},\n", fmt_f64(br.rho_ball)));
-        json.push_str(&format!("        \"gap_max_t_row\": {},\n", fmt_f64(br.gap_max_t_row)));
-        json.push_str(&format!("        \"gap_min_sigma\": {},\n", fmt_f64(br.gap_min_sigma)));
-        json.push_str(&format!("        \"arc16_min_sigma\": {},\n", fmt_f64(br.arc16_min_sigma)));
-        json.push_str(&format!("        \"rho_fano_e6\": {},\n", fmt_f64(br.rho_fano_e6)));
-        json.push_str(&format!("        \"rho_peak_e4\": {},\n", fmt_f64(br.rho_peak_e4)));
-        json.push_str(&format!("        \"rho_peak_e6\": {},\n", fmt_f64(br.rho_peak_e6)));
-        json.push_str(&format!("        \"rho_flat_pole_e4\": {},\n", fmt_f64(br.rho_flat_pole_e4)));
-        json.push_str(&format!("        \"rho_flat_pole_e6\": {}\n", fmt_f64(br.rho_flat_pole_e6)));
-        json.push_str(if idx + 1 < ball_reports.len() { "      },\n" } else { "      }\n" });
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"k3_trion\": {\n");
-    json.push_str(&format!("      \"sym3_l20_unitary_err\": {},\n", fmt_f64(sym3_uni_err)));
-    json.push_str(&format!("      \"sym3_l20_lam_err\": {},\n", fmt_f64(sym3_lam_err)));
-    json.push_str(&format!("      \"sym3_l20_ipr\": {},\n", fmt_f64(sym3_ipr)));
-    json.push_str(&format!("      \"alt3_l20_ipr\": {}\n", fmt_f64(alt3_ipr)));
-    json.push_str("    },\n");
-
-    json.push_str("    \"k4_chiral_classes\": [\n");
-    for (idx, c) in chiral_k4.iter().enumerate() {
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"label\": \"{}\",\n", c.label));
-        json.push_str(&format!("        \"active_count\": {},\n", c.active_count));
-        json.push_str(&format!("        \"unitary_err\": {},\n", fmt_f64(c.unitary_err)));
-        json.push_str(&format!("        \"min_det_bs\": {},\n", fmt_f64(c.min_det_bs)));
-        json.push_str(&format!("        \"min_det_e\": {},\n", fmt_f64(c.min_det_e)));
-        json.push_str(&format!("        \"min_sigma_bs\": {},\n", fmt_f64(c.min_sigma_bs)));
-        json.push_str(&format!("        \"trap_boost_t16\": {},\n", fmt_f64(c.trap_boost_t16)));
-        json.push_str(&format!("        \"surv_on_t32\": {},\n", fmt_f64(c.surv_on_t32)));
-        json.push_str(&format!("        \"p_mirror_ratio_e0\": {}\n", fmt_f64(c.p_mirror_ratio_e0)));
-        json.push_str(if idx + 1 < chiral_k4.len() { "      },\n" } else { "      }\n" });
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Challenge 3 section
-    json.push_str("  \"challenge3\": {\n");
-    json.push_str("    \"finite_density_sectors\": [\n");
-    for (idx, f) in fd_audits.iter().enumerate() {
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"label\": \"{}\",\n", f.label));
-        json.push_str(&format!("        \"k_particles\": {},\n", f.k_particles));
-        json.push_str(&format!("        \"n_docks\": {},\n", f.n_docks));
-        json.push_str(&format!("        \"n_lines\": {},\n", f.n_lines));
-        json.push_str(&format!("        \"dim\": {},\n", f.dim));
-        json.push_str(&format!("        \"unitary_err\": {},\n", fmt_f64(f.unitary_err)));
-        json.push_str(&format!("        \"parity_leak_max\": {},\n", fmt_f64(f.parity_leak_max)));
-        json.push_str(&format!("        \"mpair_active_states\": {},\n", f.mpair_active_states));
-        json.push_str(&format!("        \"phi_odd_active_states\": {},\n", f.phi_odd_active_states));
-        json.push_str(&format!("        \"single_particle_transverse_amp\": {},\n", fmt_f64(f.single_particle_transverse_amp)));
-        json.push_str(&format!("        \"w_t_at_e0\": {},\n", fmt_f64(f.w_t_at_e0)));
-        json.push_str(&format!("        \"gap_delta_t\": {},\n", fmt_f64(f.gap_delta_t)));
-        json.push_str(&format!("        \"max_norm_drift_t256\": {}\n", fmt_f64(f.max_norm_drift_t256)));
-        json.push_str(if idx + 1 < fd_audits.len() { "      },\n" } else { "      }\n" });
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"positive_controls\": {\n");
-    json.push_str(&format!("      \"z3_phys_dim\": {},\n", pos_ctrl.z3_phys_dim));
-    json.push_str(&format!("      \"z3_unitary_err\": {},\n", fmt_f64(pos_ctrl.z3_unitary_err)));
-    json.push_str(&format!("      \"z3_gauss_comm_err\": {},\n", fmt_f64(pos_ctrl.z3_gauss_comm_err)));
-    json.push_str(&format!("      \"z3_parity_breaking_norm\": {},\n", fmt_f64(pos_ctrl.z3_parity_breaking_norm)));
-    json.push_str(&format!("      \"z3_corner_turn_prob_step2\": {},\n", fmt_f64(pos_ctrl.z3_corner_turn_prob_step2)));
-    json.push_str(&format!("      \"z3_transverse_velocity\": {},\n", fmt_f64(pos_ctrl.z3_transverse_velocity)));
-    json.push_str(&format!("      \"u1_maxwell_vt_small_q\": {},\n", fmt_f64(pos_ctrl.u1_maxwell_vt_small_q)));
-    json.push_str(&format!("      \"u1_maxwell_longitudinal_err\": {},\n", fmt_f64(pos_ctrl.u1_maxwell_longitudinal_err)));
-    json.push_str(&format!("      \"u1_maxwell_gap_q0\": {}\n", fmt_f64(pos_ctrl.u1_maxwell_gap_q0)));
-    json.push_str("    }\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "schema": "vibe-hyperbolic-bound-states-spin1-v1",
+        "elapsed_ms": elapsed_ms,
+        "challenge5b": {
+            "mpair12_unitary_err": mp12_uni_err,
+            "mpair12_swave_v_norm": mp12_s_eig,
+            "mpair12_transverse_11d_bs_max": mp12_max_trans_bs,
+            "mpair12_p_cross": mp12_p_cross,
+            "g0_1d_vs_chain_m48_max_err": g0_chain_err,
+            "true_gap_max_cayley_bs": max_cayley_bs_gap,
+            "true_gap_min_one_minus_lambda_bs": min_unitary_bs_dist_gap,
+            "true_gap_max_t_hat": max_t_gap,
+            "cot_pi_div_18": cot_pi18,
+            "g_crit_true_gap": g_crit_gap,
+            "v_norm_over_g_crit_gap": v_norm_z18 / g_crit_gap,
+            "flat_d4": {
+                "e_bound_q0": e_flat_0,
+                "bs_pole_residual_q0": flat_pole_residual,
+                "dissolution_qc_over_pi": qc_flat / PI,
+                "g_crit_q0": 0.0
+            },
+            "bethe_z12": {
+                "sum_rule": bethe_sum_rule,
+                "max_iter_err": bethe_max_iter_err,
+                "min_one_minus_lambda_bs_s1": bethe_min_one_minus_lam,
+                "max_lambda_bs_true_gap": bethe_max_lam_gap,
+                "feshbach_peak_e": bethe_peak_e,
+                "feshbach_peak_rho": bethe_peak_rho,
+                "feshbach_fwhm": bethe_fwhm,
+                "feshbach_tau_beats": bethe_tau_beats,
+                "theta_crit_gap": theta_crit_bethe_gap,
+                "g_crit_gap_bisected": g_crit_bethe_gap
+            },
+            "coxeter_balls": ball_reports,
+            "k3_trion": {
+                "sym3_l20_unitary_err": sym3_uni_err,
+                "sym3_l20_lam_err": sym3_lam_err,
+                "sym3_l20_ipr": sym3_ipr,
+                "alt3_l20_ipr": alt3_ipr
+            },
+            "k4_chiral_classes": k4_json
+        },
+        "challenge3": {
+            "finite_density_sectors": fd_json,
+            "positive_controls": {
+                "z3_phys_dim": pos_ctrl.z3_phys_dim,
+                "z3_unitary_err": pos_ctrl.z3_unitary_err,
+                "z3_gauss_comm_err": pos_ctrl.z3_gauss_comm_err,
+                "z3_parity_breaking_norm": pos_ctrl.z3_parity_breaking_norm,
+                "z3_corner_turn_prob_step2": pos_ctrl.z3_corner_turn_prob_step2,
+                "z3_transverse_velocity": pos_ctrl.z3_transverse_velocity,
+                "u1_maxwell_vt_small_q": pos_ctrl.u1_maxwell_vt_small_q,
+                "u1_maxwell_longitudinal_err": pos_ctrl.u1_maxwell_longitudinal_err,
+                "u1_maxwell_gap_q0": pos_ctrl.u1_maxwell_gap_q0
+            }
+        }
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("failed to serialize JSON");
 
     let mut file = File::create(&out_path).expect("failed to create output JSON");
     file.write_all(json.as_bytes()).expect("failed to write JSON");

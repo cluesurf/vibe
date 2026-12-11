@@ -1,6 +1,13 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use nalgebra::DMatrix;
+use serde::Serialize;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,91 +24,17 @@ const PIN_DS003751_SHA256: &str =
     "126e7a48f225640894d9c3a45bcc1e5b9bee28cf879ac07b74ddb35d99b8b735";
 
 // ============================================================================
-// 1. PURE STD SHA-256 (FIPS 180-4)
+// 1. SHA-256 (BACKED BY `sha2::Sha256`) & JSON PARSER (BACKED BY `serde_json`)
 // ============================================================================
 
-const SHA256_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
 fn sha256_hex(bytes: &[u8]) -> String {
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (bytes.len() as u64) * 8;
-    let mut padded = Vec::with_capacity(bytes.len() + 72);
-    padded.extend_from_slice(bytes);
-    padded.push(0x80);
-    while (padded.len() % 64) != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-    let mut w = [0u32; 64];
-    for chunk in padded.chunks_exact(64) {
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let temp1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(SHA256_K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(64);
-    for word in h {
-        out.push_str(&format!("{:08x}", word));
+    for b in digest {
+        out.push_str(&format!("{:02x}", b));
     }
     out
 }
-
-// ============================================================================
-// 2. PURE STD DETERMINISTIC JSON PARSER (BTreeMap ONLY)
-// ============================================================================
 
 #[derive(Debug, Clone)]
 enum JsonVal {
@@ -114,6 +47,20 @@ enum JsonVal {
 }
 
 impl JsonVal {
+    fn from_serde(v: Value) -> Self {
+        match v {
+            Value::Null => JsonVal::Null,
+            Value::Bool(b) => JsonVal::Bool(b),
+            Value::Number(n) => JsonVal::Num(n.as_f64().expect("Invalid JSON number")),
+            Value::String(s) => JsonVal::Str(s),
+            Value::Array(a) => JsonVal::Arr(a.into_iter().map(Self::from_serde).collect()),
+            Value::Object(m) => JsonVal::Obj(
+                m.into_iter()
+                    .map(|(k, v)| (k, Self::from_serde(v)))
+                    .collect(),
+            ),
+        }
+    }
     fn as_obj(&self) -> &BTreeMap<String, JsonVal> {
         match self {
             JsonVal::Obj(m) => m,
@@ -154,157 +101,9 @@ impl JsonVal {
     }
 }
 
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b' ' | b'\n' | b'\r' | b'\t' => self.pos += 1,
-                _ => break,
-            }
-        }
-    }
-    fn peek(&self) -> Option<u8> {
-        self.bytes.get(self.pos).copied()
-    }
-    fn parse_value(&mut self) -> JsonVal {
-        self.skip_ws();
-        match self.peek().expect("Unexpected EOF in JSON") {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"true");
-                self.pos += 4;
-                JsonVal::Bool(true)
-            }
-            b'f' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 5], b"false");
-                self.pos += 5;
-                JsonVal::Bool(false)
-            }
-            b'n' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"null");
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => JsonVal::Num(self.parse_num()),
-        }
-    }
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return out;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'b' => out.push('\u{0008}'),
-                    b'f' => out.push('\u{000C}'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                            .expect("Invalid unicode escape");
-                        let code = u32::from_str_radix(hex, 16).expect("Invalid hex");
-                        self.pos += 4;
-                        out.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
-                    }
-                    other => panic!("Unsupported escape \\{}", other as char),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        panic!("Unterminated JSON string");
-    }
-    fn parse_num(&mut self) -> f64 {
-        let start = self.pos;
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9' => self.pos += 1,
-                _ => break,
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).expect("Invalid UTF-8 number");
-        s.parse::<f64>()
-            .unwrap_or_else(|_| panic!("Invalid JSON number: {}", s))
-    }
-    fn parse_arr(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'[');
-        self.pos += 1;
-        let mut items = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return JsonVal::Arr(items);
-        }
-        loop {
-            items.push(self.parse_value());
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return JsonVal::Arr(items);
-                }
-                other => panic!("Unexpected token in JSON array: {:?}", other),
-            }
-        }
-    }
-    fn parse_obj(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'{');
-        self.pos += 1;
-        let mut map = BTreeMap::new();
-        self.skip_ws();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
-            return JsonVal::Obj(map);
-        }
-        loop {
-            self.skip_ws();
-            let key = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let val = self.parse_value();
-            map.insert(key, val);
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b'}') => {
-                    self.pos += 1;
-                    return JsonVal::Obj(map);
-                }
-                other => panic!("Unexpected token in JSON object: {:?}", other),
-            }
-        }
-    }
-}
-
 fn parse_json(src: &str) -> JsonVal {
-    let mut p = JsonParser::new(src);
-    p.parse_value()
+    let val: Value = serde_json::from_str(src).expect("Invalid JSON input");
+    JsonVal::from_serde(val)
 }
 
 // ============================================================================
@@ -456,28 +255,15 @@ fn log_det_pd(cov: &[f64], p: usize, idx: &[usize]) -> f64 {
 }
 
 fn invert_spd(mat: &[f64], n: usize) -> Vec<f64> {
-    let (l, _) = cholesky_lower(mat, n).expect("SPD matrix required");
-    let mut y = vec![0.0; n * n];
-    for col in 0..n {
-        for i in 0..n {
-            let mut s = if i == col { 1.0 } else { 0.0 };
-            for k in 0..i {
-                s -= l[i * n + k] * y[k * n + col];
-            }
-            y[i * n + col] = s / l[i * n + i];
+    let m = DMatrix::from_row_slice(n, n, mat);
+    let inv = m.cholesky().expect("SPD matrix required").inverse();
+    let mut out = Vec::with_capacity(n * n);
+    for i in 0..n {
+        for j in 0..n {
+            out.push(inv[(i, j)]);
         }
     }
-    let mut inv = vec![0.0; n * n];
-    for col in 0..n {
-        for i in (0..n).rev() {
-            let mut s = y[i * n + col];
-            for k in (i + 1)..n {
-                s -= l[k * n + i] * inv[k * n + col];
-            }
-            inv[i * n + col] = s / l[i * n + i];
-        }
-    }
-    inv
+    out
 }
 
 fn matmul(a: &[f64], b: &[f64], rows: usize, inner: usize, cols: usize) -> Vec<f64> {

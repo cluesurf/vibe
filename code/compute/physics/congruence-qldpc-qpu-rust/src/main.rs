@@ -1,8 +1,16 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -65,192 +73,71 @@ impl DetRng {
 }
 
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut msg = data.to_vec();
-    msg.push(0x80);
-    while (msg.len() % 64) != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-
-    for chunk in msg.chunks_exact(64) {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in &h {
-        out.push_str(&format!("{word:08x}"));
+    for b in digest {
+        out.push_str(&format!("{b:02x}"));
     }
     out
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Cpx {
-    re: f64,
-    im: f64,
+type Cpx = Complex64;
+
+trait CpxExt: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn abs(self) -> f64;
+    fn norm_sq(self) -> f64;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl Cpx {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl CpxExt for Cpx {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
+        self * o
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self::new(theta.cos(), theta.sin())
+        Complex64::new(theta.cos(), theta.sin())
     }
 }
 
 fn hermitian_eigen(mat: &[Cpx], n: usize) -> (Vec<f64>, Vec<Cpx>) {
-    let mut a = mat.to_vec();
+    if n == 0 {
+        return (Vec::new(), Vec::new());
+    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = 0.5 * (mat[r * n + c] + mat[c * n + r].conj());
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let vals: Vec<f64> = (0..n).map(|i| s[i].re).collect();
     let mut v = vec![Cpx::ZERO; n * n];
-    for i in 0..n {
-        v[i * n + i] = Cpx::ONE;
-    }
-    for _sweep in 0..80 {
-        let mut off_sq = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                off_sq += a[p * n + q].norm_sq();
-            }
-        }
-        if off_sq < 1e-29 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let mag = apq.abs();
-                if mag < 1e-17 {
-                    continue;
-                }
-                let cr = apq.re / mag;
-                let ci = apq.im / mag;
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * mag);
-                let t = if tau >= 0.0 { 1.0 } else { -1.0 } / (tau.abs() + (1.0 + tau * tau).sqrt());
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let kp = a[k * n + p];
-                    let kq = a[k * n + q];
-                    let eq = Cpx::new(cr * kq.re + ci * kq.im, cr * kq.im - ci * kq.re);
-                    let ep = Cpx::new(cr * kp.re - ci * kp.im, cr * kp.im + ci * kp.re);
-                    let np = Cpx::new(c * kp.re - s * eq.re, c * kp.im - s * eq.im);
-                    let nq = Cpx::new(s * ep.re + c * kq.re, s * ep.im + c * kq.im);
-                    a[k * n + p] = np;
-                    a[p * n + k] = np.conj();
-                    a[k * n + q] = nq;
-                    a[q * n + k] = nq.conj();
-                }
-                a[p * n + p] = Cpx::new(app - t * mag, 0.0);
-                a[q * n + q] = Cpx::new(aqq + t * mag, 0.0);
-                a[p * n + q] = Cpx::ZERO;
-                a[q * n + p] = Cpx::ZERO;
-
-                for k in 0..n {
-                    let vp = v[k * n + p];
-                    let vq = v[k * n + q];
-                    let eq = Cpx::new(cr * vq.re + ci * vq.im, cr * vq.im - ci * vq.re);
-                    let ep = Cpx::new(cr * vp.re - ci * vp.im, cr * vp.im + ci * vp.re);
-                    v[k * n + p] = Cpx::new(c * vp.re - s * eq.re, c * vp.im - s * eq.im);
-                    v[k * n + q] = Cpx::new(s * ep.re + c * vq.re, s * ep.im + c * vq.im);
-                }
-            }
+    for r in 0..n {
+        for c in 0..n {
+            let e = u[(r, c)];
+            v[r * n + c] = Cpx::new(e.re, e.im);
         }
     }
-    let vals: Vec<f64> = (0..n).map(|i| a[i * n + i].re).collect();
     (vals, v)
 }
 
@@ -1359,6 +1246,7 @@ fn build_product_4d_code(name: &str, ga: &FiniteGroupSpec, gb: &FiniteGroupSpec)
     }
 }
 
+#[derive(Serialize)]
 struct ArithmeticTraceRow {
     p: i64,
     psl2_index: i64,
@@ -1437,6 +1325,7 @@ fn eval_arithmetic_congruence_trace_tower() -> Vec<ArithmeticTraceRow> {
     rows
 }
 
+#[derive(Serialize)]
 struct SingleShotRoundRow {
     code_name: String,
     rounds: usize,
@@ -2059,6 +1948,7 @@ gate sum3_qutrit a0, a1, b0, b1 {{\n  cx b1, b0;\n  ccx a1, b0, b1;\n  cx b1, b0
     )
 }
 
+#[derive(Serialize)]
 struct GateAuditRow {
     gate: String,
     n_qutrits: usize,
@@ -2204,6 +2094,7 @@ fn eval_bare_leakage_exact() -> (usize, usize, f64, [usize; 4], usize, f64) {
     )
 }
 
+#[derive(Serialize)]
 struct PetzMimicryRow {
     regime: String,
     petz_tr_dist: f64,
@@ -2445,6 +2336,7 @@ fn eval_6qubit_petz_vs_clifford_mimicry() -> Vec<PetzMimicryRow> {
     rows
 }
 
+#[derive(Serialize)]
 struct QpuBackendBudgetRow {
     backend: String,
     stage: String,
@@ -2499,24 +2391,19 @@ fn eval_qpu_submission_budgets() -> (usize, usize, Vec<QpuBackendBudgetRow>, boo
 // =================================================================================================
 
 fn cholesky_lower(mat: &[f64], n: usize) -> Option<Vec<f64>> {
-    let mut l = vec![0.0f64; n * n];
+    let dm = DMatrix::from_row_slice(n, n, mat);
+    let chol = dm.cholesky()?;
+    let l = chol.l();
+    let mut out = vec![0.0f64; n * n];
     for i in 0..n {
+        if l[(i, i)] <= 1e-8 {
+            return None;
+        }
         for j in 0..=i {
-            let mut s = mat[i * n + j];
-            for k in 0..j {
-                s -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                if s <= 1e-15 {
-                    return None;
-                }
-                l[i * n + j] = s.sqrt();
-            } else {
-                l[i * n + j] = s / l[j * n + j];
-            }
+            out[i * n + j] = l[(i, j)];
         }
     }
-    Some(l)
+    Some(out)
 }
 
 fn submatrix(cov: &[f64], p: usize, idx: &[usize]) -> Vec<f64> {
@@ -2971,6 +2858,7 @@ fn hemi_avg_unity(cov: &[f64], capacity_norm: f64) -> f64 {
     0.5 * (u_l + u_r)
 }
 
+#[derive(Serialize)]
 struct EegStateAudit {
     state: String,
     shrinkage_delta: f64,
@@ -3073,6 +2961,7 @@ fn audit_eeg_covariance(state: &str, cov: &[f64], shrinkage_delta: f64, capacity
     }
 }
 
+#[derive(Serialize)]
 struct CallosotomyRow {
     p_cut: f64,
     u_whole: f64,
@@ -3116,6 +3005,7 @@ fn eval_callosotomy_ablation(base_cov: &[f64], capacity_norm: f64) -> Vec<Callos
     rows
 }
 
+#[derive(Serialize)]
 struct PageTrendResult {
     n_subjects: usize,
     k_levels: usize,
@@ -3250,6 +3140,7 @@ fn eval_page_trend_test(
     }
 }
 
+#[derive(Serialize)]
 struct EegNegativeControlsResult {
     iaaft_surrogate_count: usize,
     iaaft_iters: usize,
@@ -3638,193 +3529,110 @@ fn run_pipeline(smoke: bool) -> String {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mode_str = if smoke { "smoke" } else { "full" };
 
-    // Deterministic formatted JSON
-    let mut j = String::with_capacity(32768);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.congruence_qldpc_qpu_eeg_prereg.v1\",\n");
-    j.push_str(&format!("  \"mode\": \"{mode_str}\",\n"));
-    j.push_str(&format!("  \"elapsed_ms\": {elapsed_ms:.3},\n"));
+    // Deterministic formatted JSON via `serde_json` + `base::json::to_pretty_json_deterministic`
+    let tower_json: Vec<serde_json::Value> = tower
+        .iter()
+        .map(|c| {
+            json!({
+                "name": c.name,
+                "deck_group": c.deck_group,
+                "is_non_abelian": c.is_non_abelian,
+                "involution_count": c.involution_count,
+                "cover_degree": c.cover_degree,
+                "chi": c.chi_exact,
+                "f_vector": c.f_vec,
+                "n": c.n,
+                "k": c.k,
+                "rate": c.rate,
+                "hx_max_wt": c.hx_max_wt,
+                "hz_max_wt": c.hz_max_wt,
+                "mx_max_wt": c.mx_max_wt,
+                "mz_max_wt": c.mz_max_wt,
+                "z_chain_defects": c.z_chain_defects,
+                "gf3_chain_defects": c.gf3_chain_defects,
+                "hx_lz_defects": c.hx_lz_defects,
+                "hz_lx_defects": c.hz_lx_defects,
+                "primal_vs_dual_hz_lz_nonzero": c.primal_vs_dual_hz_lz_nonzero,
+                "symplectic_pairing_rank": c.symplectic_pairing_rank,
+                "symplectic_identity_defects": c.symplectic_identity_defects,
+                "dz_kunneth_exact": c.dz_kunneth_exact,
+                "dx_kunneth_exact": c.dx_kunneth_exact,
+                "commutator_wt4_trap": c.commutator_wt4_trap,
+            })
+        })
+        .collect();
 
-    // Part 1 JSON
-    j.push_str("  \"part1_qldpc_congruence_tower\": {\n");
-    j.push_str("    \"base_chi\": 4,\n");
-    j.push_str("    \"rate_floor_exact\": 0.2222222222222222,\n");
-    j.push_str("    \"tower_rungs\": [\n");
-    for (idx, c) in tower.iter().enumerate() {
-        let comma = if idx + 1 < tower.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"name\": \"{}\", \"deck_group\": \"{}\", \"is_non_abelian\": {}, \"involution_count\": {}, \"cover_degree\": {}, \"chi\": {}, \"f_vector\": [{}, {}, {}, {}, {}], \"n\": {}, \"k\": {}, \"rate\": {:.12}, \"hx_max_wt\": {}, \"hz_max_wt\": {}, \"mx_max_wt\": {}, \"mz_max_wt\": {}, \"z_chain_defects\": [{}, {}, {}], \"gf3_chain_defects\": [{}, {}, {}], \"hx_lz_defects\": {}, \"hz_lx_defects\": {}, \"primal_vs_dual_hz_lz_nonzero\": {}, \"symplectic_pairing_rank\": {}, \"symplectic_identity_defects\": {}, \"dz_kunneth_exact\": {}, \"dx_kunneth_exact\": {}, \"commutator_wt4_trap\": {}}}{}\n",
-            c.name, c.deck_group, c.is_non_abelian, c.involution_count, c.cover_degree, c.chi_exact,
-            c.f_vec[0], c.f_vec[1], c.f_vec[2], c.f_vec[3], c.f_vec[4],
-            c.n, c.k, c.rate, c.hx_max_wt, c.hz_max_wt, c.mx_max_wt, c.mz_max_wt,
-            c.z_chain_defects[0], c.z_chain_defects[1], c.z_chain_defects[2],
-            c.gf3_chain_defects[0], c.gf3_chain_defects[1], c.gf3_chain_defects[2],
-            c.hx_lz_defects, c.hz_lx_defects, c.primal_vs_dual_hz_lz_nonzero,
-            c.symplectic_pairing_rank, c.symplectic_identity_defects,
-            c.dz_kunneth_exact, c.dx_kunneth_exact, c.commutator_wt4_trap, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"arithmetic_trace_tower\": [\n");
-    for (idx, r) in trace_tower.iter().enumerate() {
-        let comma = if idx + 1 < trace_tower.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"p\": {}, \"psl2_index\": {}, \"gamma_min_entries\": [{}, {}, {}, {}], \"gamma_min_det\": {}, \"gamma_min_trace\": {}, \"abs_trace_lower_bound\": {}, \"geodesic_systole_lower\": {:.12}, \"log_index_ratio\": {:.12}, \"words_checked\": {}, \"all_words_satisfy_bound\": {}}}{}\n",
-            r.p, r.psl2_index, r.gamma_min_entries[0], r.gamma_min_entries[1], r.gamma_min_entries[2], r.gamma_min_entries[3],
-            r.gamma_min_det, r.gamma_min_trace, r.abs_trace_lower_bound, r.geodesic_systole_lower,
-            r.log_index_ratio, r.words_checked, r.all_words_satisfy_bound, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str(&format!(
-        "    \"zero_noise_control_fail_rate\": {:.12},\n",
-        zero_noise_check.logical_fail_rate
-    ));
-    j.push_str("    \"single_shot_multi_round\": [\n");
-    for (idx, r) in ss_rows.iter().enumerate() {
-        let comma = if idx + 1 < ss_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"code_name\": \"{}\", \"rounds\": {}, \"trials\": {}, \"p_data\": {:.6}, \"p_meas\": {:.6}, \"logical_fail_rate\": {:.12}, \"mean_residual_syndrome_wt\": {:.12}, \"meta_violations_after_repair\": {}}}{}\n",
-            r.code_name, r.rounds, r.trials, r.p_data, r.p_meas, r.logical_fail_rate, r.mean_residual_syndrome_wt, r.meta_violations_after_repair, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"epistemic_boundaries\": {\n");
-    j.push_str("      \"logarithmic_congruence_systole_proved\": true,\n");
-    j.push_str("      \"finite_tower_dual_cocycle_symplectic_rank_proved\": true,\n");
-    j.push_str("      \"asymptotic_polynomial_distance_conjecture_proved\": false,\n");
-    j.push_str("      \"infinite_volume_4d_threshold_proved\": false\n");
-    j.push_str("    }\n");
-    j.push_str("  },\n");
-
-    // Part 2 JSON
-    j.push_str("  \"part2_cloud_qpu_package\": {\n");
-    j.push_str(&format!("    \"qasm3_gate_library_sha256\": \"{qasm_lib_sha256}\",\n"));
-    j.push_str("    \"gate_unitary_audits\": [\n");
-    for (idx, g) in gate_audits.iter().enumerate() {
-        let comma = if idx + 1 < gate_audits.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"gate\": \"{}\", \"n_qutrits\": {}, \"unitarity_err\": {:.16e}, \"leakage_amp\": {:.16e}, \"subspace_match_err\": {:.16e}, \"passed_zero_leakage\": {}}}{}\n",
-            g.gate, g.n_qutrits, g.unitarity_err, g.leakage_amp, g.subspace_match_err, g.passed_zero_leakage, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str(&format!(
-        "    \"broken_x3_negative_control\": {{\"gate\": \"{}\", \"leakage_amp\": {:.12}, \"rejected\": {}}},\n",
-        broken_ctrl.gate, broken_ctrl.leakage_amp, !broken_ctrl.passed_zero_leakage
-    ));
-    j.push_str(&format!(
-        "    \"bare_leakage_exact\": {{\"intra_num\": {intra_n}, \"intra_den\": {intra_d}, \"intra_rate\": {intra_r:.15}, \"inter_nums\": [{}, {}, {}, {}], \"inter_den\": {inter_d}, \"inter_rate\": {inter_r:.15}}},\n",
-        inter_ns[0], inter_ns[1], inter_ns[2], inter_ns[3]
-    ));
-    j.push_str("    \"petz_vs_clifford_6qubit\": [\n");
-    for (idx, r) in petz_rows.iter().enumerate() {
-        let comma = if idx + 1 < petz_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"regime\": \"{}\", \"petz_tr_dist\": {:.15e}, \"clifford_tr_dist\": {:.15e}, \"petz_rec_entropy\": {:.15e}, \"clifford_rec_entropy\": {:.15e}, \"petz_cancels_control\": {}}}{}\n",
-            r.regime, r.petz_tr_dist, r.clifford_tr_dist, r.petz_rec_entropy, r.clifford_rec_entropy, r.petz_cancels_control, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str(&format!(
-        "    \"golay_11_1_5_distillation\": {{\"p_in\": {golay_p_in:.6}, \"p_out_leading\": {golay_p_out_leading:.12}, \"suppression_factor\": {:.6}}},\n",
-        golay_p_in / golay_p_out_leading
-    ));
-    j.push_str(&format!(
-        "    \"shot_budgets\": {{\"hoeffding_3sigma_eps002\": {shots_3s}, \"hoeffding_5sigma_eps002\": {shots_5s}, \"over_cap_guardrail_rejected\": {over_cap_rejected}}},\n"
-    ));
-    j.push_str("    \"backend_budgets\": [\n");
-    for (idx, b) in budget_rows.iter().enumerate() {
-        let comma = if idx + 1 < budget_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"backend\": \"{}\", \"stage\": \"{}\", \"shots\": {}, \"per_task_usd\": {:.6}, \"per_shot_usd\": {:.6}, \"estimated_usd\": {:.6}, \"hard_cap_usd\": {:.6}, \"approved_within_cap\": {}, \"break_even_p2q_star\": {:.6e}}}{}\n",
-            b.backend, b.stage, b.shots, b.per_task_usd, b.per_shot_usd, b.estimated_usd, b.hard_cap_usd, b.approved_within_cap, b.break_even_p2q_star, comma
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
-
-    // Part 3 JSON
-    j.push_str("  \"part3_eeg_unity_prereg\": {\n");
-    j.push_str(&format!("    \"prereg_spec_sha256\": \"{prereg_sha256}\",\n"));
-    j.push_str("    \"cohorts\": [\"10.17863/CAM.68959\", \"OpenNeuro:ds004370\"],\n");
-    j.push_str(&format!("    \"phantom_epoch_samples\": {t_samples},\n"));
-    j.push_str(&format!("    \"capacity_norm_awake\": {cap_norm:.12},\n"));
-    j.push_str("    \"sedation_states\": [\n");
-    for (idx, s) in eeg_states.iter().enumerate() {
-        let comma = if idx + 1 < eeg_states.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"state\": \"{}\", \"shrinkage_delta\": {:.12}, \"min_cmi_ssa\": {:.15e}, \"b_int_whole\": {:.12}, \"e_ext_whole\": {:.12}, \"u_whole\": {:.12}, \"u_left\": {:.12}, \"u_right\": {:.12}, \"autonomous_count\": {}, \"laminar_crossings\": {}, \"no_penalty_crossings\": {}, \"blanket_cmi\": {:.12}, \"wiener_f_root\": {:.12}, \"petz_exp_bound\": {:.12}}}{}\n",
-            s.state, s.shrinkage_delta, s.min_cmi_ssa, s.b_int_whole, s.e_ext_whole, s.u_whole,
-            s.u_left, s.u_right, s.autonomous_count, s.laminar_crossings, s.no_penalty_crossings,
-            s.blanket_cmi, s.wiener_f_root, s.petz_exp_bound, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"callosotomy_ablation\": [\n");
-    for (idx, c) in callosotomy_rows.iter().enumerate() {
-        let comma = if idx + 1 < callosotomy_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"p_cut\": {:.2}, \"u_whole\": {:.12}, \"hemi_margin_left\": {:.12}, \"hemi_margin_right\": {:.12}, \"macro_margin\": {:.12}, \"laminar_crossings\": {}}}{}\n",
-            c.p_cut, c.u_whole, c.hemi_margin_left, c.hemi_margin_right, c.macro_margin, c.laminar_crossings, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str(&format!(
-        "    \"page_trend_test\": {{\"n_subjects\": {}, \"k_levels\": {}, \"sedation_l_stat\": {:.6}, \"null_mean\": {:.6}, \"null_std\": {:.12}, \"sedation_z_score\": {:.12}, \"sedation_p_exact\": {:.15e}, \"sedation_p_norm\": {:.15e}, \"sedation_passes_p001\": {}, \"flat_null_l_stat\": {:.6}, \"flat_null_z_score\": {:.12}, \"flat_null_p_exact\": {:.15e}, \"flat_null_passes_no_false_positive\": {}}},\n",
-        page_trend.n_subjects, page_trend.k_levels, page_trend.sedation_l_stat, page_trend.null_mean,
-        page_trend.null_std, page_trend.sedation_z_score, page_trend.sedation_p_exact, page_trend.sedation_p_norm,
-        page_trend.sedation_passes_p001, page_trend.flat_null_l_stat, page_trend.flat_null_z_score,
-        page_trend.flat_null_p_exact, page_trend.flat_null_passes_no_false_positive
-    ));
-    j.push_str(&format!(
-        "    \"negative_controls\": {{\"iaaft_surrogate_count\": {}, \"iaaft_iters\": {}, \"iaaft_nyquist_bins\": {}, \"iaaft_max_spectrum_rel_err\": {:.15e}, \"iaaft_max_marginal_err\": {:.15e}, \"phase_scrambled_u_awake\": {:.12}, \"iaaft_u_awake_p95\": {:.12}, \"iaaft_u_awake_max\": {:.12}, \"iaaft_u_awake_p_value\": {:.12}, \"phase_scrambled_u_moderate\": {:.12}, \"iaaft_u_moderate_max\": {:.12}, \"channel_shuffle_count\": {}, \"channel_shuffled_whole_u_mean\": {:.12}, \"channel_shuffled_whole_u_p95\": {:.12}, \"channel_shuffled_whole_u_max\": {:.12}, \"channel_shuffled_whole_p_value\": {:.12}, \"channel_shuffled_hemi_u_avg\": {:.12}, \"channel_shuffled_hemi_u_max\": {:.12}, \"raw_un_csd_smudged_inter_mi\": {:.12}, \"csd_deconvolved_inter_mi\": {:.12}}},\n",
-        neg_ctrl.iaaft_surrogate_count, neg_ctrl.iaaft_iters, neg_ctrl.iaaft_nyquist_bins,
-        neg_ctrl.iaaft_max_spectrum_rel_err, neg_ctrl.iaaft_max_marginal_err,
-        neg_ctrl.phase_scrambled_u_awake, neg_ctrl.iaaft_u_awake_p95, neg_ctrl.iaaft_u_awake_max,
-        neg_ctrl.iaaft_u_awake_p_value, neg_ctrl.phase_scrambled_u_moderate, neg_ctrl.iaaft_u_moderate_max,
-        neg_ctrl.channel_shuffle_count, neg_ctrl.channel_shuffled_whole_u_mean,
-        neg_ctrl.channel_shuffled_whole_u_p95, neg_ctrl.channel_shuffled_whole_u_max,
-        neg_ctrl.channel_shuffled_whole_p_value, neg_ctrl.channel_shuffled_hemi_u_avg,
-        neg_ctrl.channel_shuffled_hemi_u_max, neg_ctrl.raw_un_csd_smudged_inter_mi,
-        neg_ctrl.csd_deconvolved_inter_mi
-    ));
-    j.push_str("    \"epistemic_boundaries\": {\n");
-    j.push_str("      \"phantom_estimator_frozen_and_validated\": true,\n");
-    j.push_str("      \"real_human_eeg_ingested\": false\n");
-    j.push_str("    }\n");
-    j.push_str("  }\n");
-    j.push_str("}\n");
-    j
+    let report = json!({
+        "schema": "vibe.congruence_qldpc_qpu_eeg_prereg.v1",
+        "mode": mode_str,
+        "elapsed_ms": elapsed_ms,
+        "part1_qldpc_congruence_tower": {
+            "base_chi": 4,
+            "rate_floor_exact": 2.0 / 9.0,
+            "tower_rungs": tower_json,
+            "arithmetic_trace_tower": trace_tower,
+            "zero_noise_control_fail_rate": zero_noise_check.logical_fail_rate,
+            "single_shot_multi_round": ss_rows,
+            "epistemic_boundaries": {
+                "logarithmic_congruence_systole_proved": true,
+                "finite_tower_dual_cocycle_symplectic_rank_proved": true,
+                "asymptotic_polynomial_distance_conjecture_proved": false,
+                "infinite_volume_4d_threshold_proved": false,
+            },
+        },
+        "part2_cloud_qpu_package": {
+            "qasm3_gate_library_sha256": qasm_lib_sha256,
+            "gate_unitary_audits": gate_audits,
+            "broken_x3_negative_control": {
+                "gate": broken_ctrl.gate,
+                "leakage_amp": broken_ctrl.leakage_amp,
+                "rejected": !broken_ctrl.passed_zero_leakage,
+            },
+            "bare_leakage_exact": {
+                "intra_num": intra_n,
+                "intra_den": intra_d,
+                "intra_rate": intra_r,
+                "inter_nums": inter_ns,
+                "inter_den": inter_d,
+                "inter_rate": inter_r,
+            },
+            "petz_vs_clifford_6qubit": petz_rows,
+            "golay_11_1_5_distillation": {
+                "p_in": golay_p_in,
+                "p_out_leading": golay_p_out_leading,
+                "suppression_factor": golay_p_in / golay_p_out_leading,
+            },
+            "shot_budgets": {
+                "hoeffding_3sigma_eps002": shots_3s,
+                "hoeffding_5sigma_eps002": shots_5s,
+                "over_cap_guardrail_rejected": over_cap_rejected,
+            },
+            "backend_budgets": budget_rows,
+        },
+        "part3_eeg_unity_prereg": {
+            "prereg_spec_sha256": prereg_sha256,
+            "cohorts": ["10.17863/CAM.68959", "OpenNeuro:ds004370"],
+            "phantom_epoch_samples": t_samples,
+            "capacity_norm_awake": cap_norm,
+            "sedation_states": eeg_states,
+            "callosotomy_ablation": callosotomy_rows,
+            "page_trend_test": page_trend,
+            "negative_controls": neg_ctrl,
+            "epistemic_boundaries": {
+                "phantom_estimator_frozen_and_validated": true,
+                "real_human_eeg_ingested": false,
+            },
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("Failed to serialize JSON report")
 }
 
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--full" => smoke = false,
-            "--mode" => {
-                if i + 1 < args.len() {
-                    smoke = args[i + 1] == "smoke";
-                    i += 1;
-                }
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_path = Some(PathBuf::from(&args[i + 1]));
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
     let json = run_pipeline(smoke);
-    let target = out_path.unwrap_or_else(|| {
+    let target = args.out.map(PathBuf::from).unwrap_or_else(|| {
         let default_name = if smoke {
             "results-smoke.json"
         } else {

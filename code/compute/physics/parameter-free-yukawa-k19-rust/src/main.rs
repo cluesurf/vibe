@@ -5,14 +5,19 @@
 // Parameter-Free Yukawa No-Go Bounds, Exact Koide Q = 2/3, Minimal |tau - omega| Hierarchy,
 // and Discrete {3,4,3,4} Pell k*_tot = 19 Integer-Flux Goldberger-Wise Audit
 //
-// Zero External Dependencies (Rust std only, BTreeMap only), 0 unsafe, 0 warnings,
+// Curated pure-Rust scientific workspace (base, clap, num-complex, serde_json), 0 unsafe, 0 warnings,
 // 100% Deterministic (zero RNG).
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
@@ -74,146 +79,99 @@ struct CliConfig {
     out_path: String,
 }
 
+/// CLI options supporting `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    mode = match args[i].as_str() {
-                        "smoke" => RunMode::Smoke,
-                        "full" => RunMode::Full,
-                        other => {
-                            eprintln!("Unknown --mode value: {other}");
-                            process::exit(2);
-                        }
-                    };
-                }
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    out_path = Some(args[i].clone());
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {other}");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
     let default_out = match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     };
     CliConfig {
         mode,
-        out_path: out_path.unwrap_or(default_out),
+        out_path: args.out.unwrap_or(default_out),
     }
 }
 
 // =================================================================================================
-// SECTION 0: EXACT COMPLEX ARITHMETIC & 3x3 ONE-SIDED JACOBI SVD
+// SECTION 0: EXACT COMPLEX ARITHMETIC (BACKED BY `num_complex::Complex64`) & 3x3 ONE-SIDED JACOBI SVD
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn omega() -> Self;
+    fn omega2() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn neg(self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn sqrt_principal(self) -> Self;
+    fn pow_nat(self, e: usize) -> Self;
 }
 
-impl C64 {
+impl C64Ext for C64 {
     #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
+    fn zero() -> Self {
+        Complex64::ZERO
     }
     #[inline]
-    const fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
+    fn one() -> Self {
+        Complex64::ONE
     }
     #[inline]
-    const fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
+    fn omega() -> Self {
+        Complex64::new(-0.5, 0.5 * SQRT3)
     }
     #[inline]
-    const fn i() -> Self {
-        Self { re: 0.0, im: 1.0 }
-    }
-    #[inline]
-    const fn omega() -> Self {
-        Self {
-            re: -0.5,
-            im: 0.5 * SQRT3,
-        }
-    }
-    #[inline]
-    const fn omega2() -> Self {
-        Self {
-            re: -0.5,
-            im: -0.5 * SQRT3,
-        }
+    fn omega2() -> Self {
+        Complex64::new(-0.5, -0.5 * SQRT3)
     }
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
     #[inline]
     fn neg(self) -> Self {
-        Self::new(-self.re, -self.im)
+        -self
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.re * o.re + o.im * o.im;
-        Self::new(
-            (self.re * o.re + self.im * o.im) / d,
-            (self.im * o.re - self.re * o.im) / d,
-        )
+        self / o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    #[inline]
-    fn exp(self) -> Self {
-        let er = self.re.exp();
-        Self::new(er * self.im.cos(), er * self.im.sin())
+        self.norm()
     }
     #[inline]
     fn sqrt_principal(self) -> Self {
-        let r = self.abs();
-        let th = 0.5 * self.im.atan2(self.re);
-        let sr = r.sqrt();
-        Self::new(sr * th.cos(), sr * th.sin())
+        self.sqrt()
     }
     #[inline]
     fn pow_nat(self, mut e: usize) -> Self {
@@ -221,9 +179,9 @@ impl C64 {
         let mut b = self;
         while e > 0 {
             if (e & 1) == 1 {
-                res = res.mul(b);
+                res = res * b;
             }
-            b = b.mul(b);
+            b = b * b;
             e >>= 1;
         }
         res

@@ -1,8 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
@@ -575,7 +579,7 @@ fn run_ekg_evolution(
 // PART 2: LIVE 3+1D D4-SYMANZIK RETARDED METRIC-MATTER BACKREACTION & QUADRUPOLE GW FLUX
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct QuadrupoleGwSummary {
     grid_l: usize,
     coarse_grid_l: usize,
@@ -1251,7 +1255,7 @@ fn run_part2_quadrupole_gw(smoke: bool) -> QuadrupoleGwSummary {
 // PART 3: LIVE COUPLED 5D AdS_5 SHIROMIZU-MAEDA-SASAKI COSMOLOGICAL BACKREACTION
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CosmoEpochSample {
     regime: String,
     a: f64,
@@ -1267,7 +1271,7 @@ struct CosmoEpochSample {
     friedmann_rel_err_sms: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SmsCosmologySummary {
     n_steps: usize,
     a_init: f64,
@@ -1640,59 +1644,45 @@ fn run_part3_ads5_sms_cosmology(smoke: bool) -> SmsCosmologySummary {
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES, DETERMINISTIC BTreeMap / FORMATTED OUTPUT)
+// JSON SERIALIZATION (`serde_json` + `base::json::to_pretty_json_deterministic`)
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        return "0.0".to_string();
-    }
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    format!("{:.15e}", v)
-}
-
-fn serialize_ekg(r: &EkgRunSummary) -> String {
-    let mut samples = String::from("[");
-    for (i, &(t, comp, alp, m)) in r.sample_times.iter().enumerate() {
-        if i > 0 {
-            samples.push_str(", ");
-        }
-        samples.push_str(&format!(
-            "{{\"t\": {}, \"max_2m_over_r\": {}, \"alpha_center\": {}, \"adm_mass\": {}}}",
-            fmt_f64(t),
-            fmt_f64(comp),
-            fmt_f64(alp),
-            fmt_f64(m)
-        ));
-    }
-    samples.push(']');
-
-    format!(
-        "{{\n      \"label\": \"{}\",\n      \"amplitude\": {},\n      \"g_coupling\": {},\n      \"n_cells\": {},\n      \"n_steps\": {},\n      \"r_max\": {},\n      \"t_end\": {},\n      \"initial_adm_mass\": {},\n      \"final_adm_mass\": {},\n      \"max_adm_mass_rel_drift\": {},\n      \"max_compaction_2m_over_r\": {},\n      \"peak_compaction_time\": {},\n      \"peak_compaction_radius\": {},\n      \"min_central_lapse\": {},\n      \"final_central_lapse\": {},\n      \"max_hamiltonian_ode_residual\": {},\n      \"max_polar_slicing_ode_residual\": {},\n      \"max_hamiltonian_analytic_residual\": {},\n      \"momentum_constraint_rel_l2\": {},\n      \"momentum_constraint_abs_max\": {},\n      \"sample_times\": {}\n    }}",
-        r.label,
-        fmt_f64(r.amplitude),
-        fmt_f64(r.g_coupling),
-        r.n_cells,
-        r.n_steps,
-        fmt_f64(r.r_max),
-        fmt_f64(r.t_end),
-        fmt_f64(r.initial_adm_mass),
-        fmt_f64(r.final_adm_mass),
-        fmt_f64(r.max_adm_mass_rel_drift),
-        fmt_f64(r.max_compaction_2m_over_r),
-        fmt_f64(r.peak_compaction_time),
-        fmt_f64(r.peak_compaction_radius),
-        fmt_f64(r.min_central_lapse),
-        fmt_f64(r.final_central_lapse),
-        fmt_f64(r.max_hamiltonian_ode_residual),
-        fmt_f64(r.max_polar_slicing_ode_residual),
-        fmt_f64(r.max_hamiltonian_analytic_residual),
-        fmt_f64(r.momentum_constraint_rel_l2),
-        fmt_f64(r.momentum_constraint_abs_max),
-        samples
-    )
+fn ekg_to_json(r: &EkgRunSummary) -> serde_json::Value {
+    let samples: Vec<serde_json::Value> = r
+        .sample_times
+        .iter()
+        .map(|&(t, comp, alp, m)| {
+            json!({
+                "t": t,
+                "max_2m_over_r": comp,
+                "alpha_center": alp,
+                "adm_mass": m,
+            })
+        })
+        .collect();
+    json!({
+        "label": r.label,
+        "amplitude": r.amplitude,
+        "g_coupling": r.g_coupling,
+        "n_cells": r.n_cells,
+        "n_steps": r.n_steps,
+        "r_max": r.r_max,
+        "t_end": r.t_end,
+        "initial_adm_mass": r.initial_adm_mass,
+        "final_adm_mass": r.final_adm_mass,
+        "max_adm_mass_rel_drift": r.max_adm_mass_rel_drift,
+        "max_compaction_2m_over_r": r.max_compaction_2m_over_r,
+        "peak_compaction_time": r.peak_compaction_time,
+        "peak_compaction_radius": r.peak_compaction_radius,
+        "min_central_lapse": r.min_central_lapse,
+        "final_central_lapse": r.final_central_lapse,
+        "max_hamiltonian_ode_residual": r.max_hamiltonian_ode_residual,
+        "max_polar_slicing_ode_residual": r.max_polar_slicing_ode_residual,
+        "max_hamiltonian_analytic_residual": r.max_hamiltonian_analytic_residual,
+        "momentum_constraint_rel_l2": r.momentum_constraint_rel_l2,
+        "momentum_constraint_abs_max": r.momentum_constraint_abs_max,
+        "sample_times": samples,
+    })
 }
 
 fn serialize_results(
@@ -1710,108 +1700,19 @@ fn serialize_results(
     constants.insert("l_bulk", L_BULK);
     constants.insert("sigma_rs", SIGMA_RS);
 
-    let mut const_json = String::from("{\n");
-    for (idx, (k, v)) in constants.iter().enumerate() {
-        let comma = if idx + 1 < constants.len() { "," } else { "" };
-        const_json.push_str(&format!("    \"{}\": {}{}\n", k, fmt_f64(*v), comma));
-    }
-    const_json.push_str("  }");
-
-    let mut epochs = String::from("[\n");
-    for (i, e) in cosmo.epoch_samples.iter().enumerate() {
-        let comma = if i + 1 < cosmo.epoch_samples.len() {
-            ","
-        } else {
-            ""
-        };
-        epochs.push_str(&format!(
-            "      {{\"regime\": \"{}\", \"a\": {}, \"t_sms\": {}, \"t_gr\": {}, \"h_sms\": {}, \"h_gr\": {}, \"h_ratio_sms_over_gr\": {}, \"q_sms\": {}, \"q_gr\": {}, \"w_eff_sms\": {}, \"rho_over_2sigma\": {}, \"friedmann_rel_err_sms\": {}}}{}\n",
-            e.regime,
-            fmt_f64(e.a),
-            fmt_f64(e.t_sms),
-            fmt_f64(e.t_gr),
-            fmt_f64(e.h_sms),
-            fmt_f64(e.h_gr),
-            fmt_f64(e.h_ratio_sms_over_gr),
-            fmt_f64(e.q_sms),
-            fmt_f64(e.q_gr),
-            fmt_f64(e.w_eff_sms),
-            fmt_f64(e.rho_over_2sigma),
-            fmt_f64(e.friedmann_rel_err_sms),
-            comma
-        ));
-    }
-    epochs.push_str("    ]");
-
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"wall_ms\": {},\n  \"constants\": {},\n  \"part_1_spherical_ekg_backreaction\": {{\n    \"subcritical\": {},\n    \"supercritical\": {},\n    \"flat_space_control\": {}\n  }},\n  \"part_2_d4_quadrupole_gw\": {{\n    \"grid_l\": {},\n    \"coarse_grid_l\": {},\n    \"l_phys\": {},\n    \"h_spacing\": {},\n    \"coarse_h_spacing\": {},\n    \"r_extract\": {},\n    \"r_sponge\": {},\n    \"mu\": {},\n    \"r_orbit_sep\": {},\n    \"omega_orb\": {},\n    \"omega_gw\": {},\n    \"k_r_extract\": {},\n    \"dt\": {},\n    \"n_steps\": {},\n    \"analytic_quadrupole_power\": {},\n    \"d4_raw_isaacson_power\": {},\n    \"d4_raw_power_ratio_to_analytic\": {},\n    \"d4_coarse_raw_isaacson_power\": {},\n    \"d4_coarse_raw_power_ratio_to_analytic\": {},\n    \"d4_richardson_isaacson_power\": {},\n    \"d4_richardson_power_ratio_to_analytic\": {},\n    \"z3_raw_isaacson_power\": {},\n    \"z3_raw_power_ratio_to_analytic\": {},\n    \"max_tt_trace_err\": {},\n    \"max_tt_transverse_err\": {},\n    \"max_tt_idempotence_err\": {},\n    \"breathing_monopole_power_null\": {},\n    \"d4_equatorial_flux_anisotropy\": {},\n    \"z3_equatorial_flux_anisotropy\": {},\n    \"equatorial_isotropy_gain_d4_over_z3\": {},\n    \"d4_3d_ray_wavefront_anisotropy\": {},\n    \"z3_3d_ray_wavefront_anisotropy\": {},\n    \"ray_3d_isotropy_gain_d4_over_z3\": {},\n    \"analytic_dispersion_anisotropy_d4\": {},\n    \"analytic_dispersion_anisotropy_z3\": {},\n    \"analytic_dispersion_gain_d4_over_z3\": {}\n  }},\n  \"part_3_ads5_sms_cosmology\": {{\n    \"n_steps\": {},\n    \"a_init\": {},\n    \"a_final\": {},\n    \"decades_of_a\": {},\n    \"sigma_rs\": {},\n    \"lambda_eff\": {},\n    \"brane_tension_detuning_delta\": {},\n    \"h_desitter_asymptotic\": {},\n    \"max_friedmann_first_integral_rel_err_sms\": {},\n    \"max_friedmann_first_integral_rel_err_gr\": {},\n    \"max_radiation_continuity_rel_err\": {},\n    \"max_dust_continuity_rel_err\": {},\n    \"uv_power_law_exponent_sms\": {},\n    \"uv_power_law_exponent_gr\": {},\n    \"uv_q_sms\": {},\n    \"uv_q_gr\": {},\n    \"gr_rad_q_sms\": {},\n    \"gr_rad_h_ratio\": {},\n    \"gr_dust_q_sms\": {},\n    \"gr_dust_h_ratio\": {},\n    \"late_desitter_h_ratio\": {},\n    \"late_desitter_q_sms\": {},\n    \"late_desitter_w_eff_sms\": {},\n    \"epoch_samples\": {}\n  }}\n}}\n",
-        mode,
-        fmt_f64(wall_ms),
-        const_json,
-        serialize_ekg(ekg_sub),
-        serialize_ekg(ekg_sup),
-        serialize_ekg(ekg_flat),
-        gw.grid_l,
-        gw.coarse_grid_l,
-        fmt_f64(gw.l_phys),
-        fmt_f64(gw.h_spacing),
-        fmt_f64(gw.coarse_h_spacing),
-        fmt_f64(gw.r_extract),
-        fmt_f64(gw.r_sponge),
-        fmt_f64(gw.mu),
-        fmt_f64(gw.r_orbit_sep),
-        fmt_f64(gw.omega_orb),
-        fmt_f64(gw.omega_gw),
-        fmt_f64(gw.k_r_extract),
-        fmt_f64(gw.dt),
-        gw.n_steps,
-        fmt_f64(gw.analytic_quadrupole_power),
-        fmt_f64(gw.d4_raw_isaacson_power),
-        fmt_f64(gw.d4_raw_power_ratio_to_analytic),
-        fmt_f64(gw.d4_coarse_raw_isaacson_power),
-        fmt_f64(gw.d4_coarse_raw_power_ratio_to_analytic),
-        fmt_f64(gw.d4_richardson_isaacson_power),
-        fmt_f64(gw.d4_richardson_power_ratio_to_analytic),
-        fmt_f64(gw.z3_raw_isaacson_power),
-        fmt_f64(gw.z3_raw_power_ratio_to_analytic),
-        fmt_f64(gw.max_tt_trace_err),
-        fmt_f64(gw.max_tt_transverse_err),
-        fmt_f64(gw.max_tt_idempotence_err),
-        fmt_f64(gw.breathing_monopole_power_null),
-        fmt_f64(gw.d4_equatorial_flux_anisotropy),
-        fmt_f64(gw.z3_equatorial_flux_anisotropy),
-        fmt_f64(gw.equatorial_isotropy_gain_d4_over_z3),
-        fmt_f64(gw.d4_3d_ray_wavefront_anisotropy),
-        fmt_f64(gw.z3_3d_ray_wavefront_anisotropy),
-        fmt_f64(gw.ray_3d_isotropy_gain_d4_over_z3),
-        fmt_f64(gw.analytic_dispersion_anisotropy_d4),
-        fmt_f64(gw.analytic_dispersion_anisotropy_z3),
-        fmt_f64(gw.analytic_dispersion_gain_d4_over_z3),
-        cosmo.n_steps,
-        fmt_f64(cosmo.a_init),
-        fmt_f64(cosmo.a_final),
-        fmt_f64(cosmo.decades_of_a),
-        fmt_f64(cosmo.sigma_rs),
-        fmt_f64(cosmo.lambda_eff),
-        fmt_f64(cosmo.brane_tension_detuning_delta),
-        fmt_f64(cosmo.h_desitter_asymptotic),
-        fmt_f64(cosmo.max_friedmann_first_integral_rel_err_sms),
-        fmt_f64(cosmo.max_friedmann_first_integral_rel_err_gr),
-        fmt_f64(cosmo.max_radiation_continuity_rel_err),
-        fmt_f64(cosmo.max_dust_continuity_rel_err),
-        fmt_f64(cosmo.uv_power_law_exponent_sms),
-        fmt_f64(cosmo.uv_power_law_exponent_gr),
-        fmt_f64(cosmo.uv_q_sms),
-        fmt_f64(cosmo.uv_q_gr),
-        fmt_f64(cosmo.gr_rad_q_sms),
-        fmt_f64(cosmo.gr_rad_h_ratio),
-        fmt_f64(cosmo.gr_dust_q_sms),
-        fmt_f64(cosmo.gr_dust_h_ratio),
-        fmt_f64(cosmo.late_desitter_h_ratio),
-        fmt_f64(cosmo.late_desitter_q_sms),
-        fmt_f64(cosmo.late_desitter_w_eff_sms),
-        epochs
-    )
+    let report = json!({
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "constants": constants,
+        "part_1_spherical_ekg_backreaction": {
+            "subcritical": ekg_to_json(ekg_sub),
+            "supercritical": ekg_to_json(ekg_sup),
+            "flat_space_control": ekg_to_json(ekg_flat),
+        },
+        "part_2_d4_quadrupole_gw": gw,
+        "part_3_ads5_sms_cosmology": cosmo,
+    });
+    to_pretty_json_deterministic(&report).expect("failed to serialize results JSON")
 }
 
 fn run_all(smoke: bool) -> (String, EkgRunSummary, EkgRunSummary, EkgRunSummary, QuadrupoleGwSummary, SmsCosmologySummary) {
@@ -1834,20 +1735,17 @@ fn run_all(smoke: bool) -> (String, EkgRunSummary, EkgRunSummary, EkgRunSummary,
     (json, ekg_sub, ekg_sup, ekg_flat, gw, cosmo)
 }
 
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let out_path = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| w[1].clone())
-        .unwrap_or_else(|| {
-            if smoke {
-                "results-smoke.json".to_string()
-            } else {
-                "results-full.json".to_string()
-            }
-        });
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out.unwrap_or_else(|| {
+        if smoke {
+            "results-smoke.json".to_string()
+        } else {
+            "results-full.json".to_string()
+        }
+    });
 
     let (json, ekg_sub, ekg_sup, ekg_flat, gw, cosmo) = run_all(smoke);
     fs::write(Path::new(&out_path), &json).expect("failed to write results JSON");

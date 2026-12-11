@@ -1,7 +1,13 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::env;
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::json;
 use std::f64::consts::{LN_10, PI, SQRT_2};
 use std::fs;
 use std::path::Path;
@@ -33,41 +39,27 @@ fn compute_lambda_3434() -> f64 {
 // 0. COMPLEX ARITHMETIC, EXACT {3,4,3,4} CUSP SHELLS, AND SELF-CERTIFYING SYMMETRIC EIGENSOLVERS
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-const C_ZERO: C64 = C64 { re: 0.0, im: 0.0 };
+type C64 = Complex64;
+const C_ZERO: C64 = C64::ZERO;
 
 #[inline]
 fn c_add(a: C64, b: C64) -> C64 {
-    C64 {
-        re: a.re + b.re,
-        im: a.im + b.im,
-    }
+    a + b
 }
 
 #[inline]
 fn c_mul(a: C64, b: C64) -> C64 {
-    C64 {
-        re: a.re * b.re - a.im * b.im,
-        im: a.re * b.im + a.im * b.re,
-    }
+    a * b
 }
 
 #[inline]
 fn c_conj(a: C64) -> C64 {
-    C64 {
-        re: a.re,
-        im: -a.im,
-    }
+    a.conj()
 }
 
 #[inline]
 fn c_abs_sq(a: C64) -> f64 {
-    a.re * a.re + a.im * a.im
+    a.norm_sqr()
 }
 
 struct CuspShellInfo {
@@ -121,128 +113,45 @@ struct SymEigenResult {
 fn diagonalize_sym_tridiagonal(diag: &[f64], sub: &[f64]) -> SymEigenResult {
     let n = diag.len();
     assert_eq!(sub.len(), n.saturating_sub(1));
-
-    let diag_shift = if n > 0 {
-        diag.iter().sum::<f64>() / (n as f64)
-    } else {
-        0.0
-    };
-    let mut d: Vec<f64> = diag.iter().map(|&v| v - diag_shift).collect();
-    let mut e = vec![0.0_f64; n];
-    for i in 0..n.saturating_sub(1) {
-        e[i] = sub[i];
-    }
-
-    let mut z = vec![vec![0.0_f64; n]; n];
-    for (i, row) in z.iter_mut().enumerate().take(n) {
-        row[i] = 1.0;
-    }
-
-    for l in 0..n {
-        let mut iter = 0usize;
-        loop {
-            let mut m = l;
-            while m < n - 1 {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e[m].abs() <= 1e-15 * if dd > 0.0 { dd } else { 1.0 } {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            assert!(iter <= 80, "tql2 failed to converge at l={l}, m={m}");
-
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            let signed_r = if g >= 0.0 { r } else { -r };
-            g = d[m] - d[l] + e[l] / (g + signed_r);
-
-            let mut s = 1.0_f64;
-            let mut c = 1.0_f64;
-            let mut p = 0.0_f64;
-
-            for i in (l..m).rev() {
-                let ei = e[i];
-                let f = s * ei;
-                let b = c * ei;
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                let t = (d[i] - g) * s + 2.0 * c * b;
-                p = s * t;
-                d[i + 1] = g + p;
-                g = c * t - b;
-
-                for row in z.iter_mut().take(n) {
-                    let zki = row[i];
-                    let zki1 = row[i + 1];
-                    row[i + 1] = s * zki + c * zki1;
-                    row[i] = c * zki - s * zki1;
-                }
-            }
-
-            if r == 0.0 && m > l {
-                continue;
-            }
-            d[l] -= p;
-            e[l] = g;
-            e[m] = 0.0;
+    let mut flat = vec![0.0_f64; n * n];
+    for i in 0..n {
+        flat[i * n + i] = diag[i];
+        if i + 1 < n {
+            flat[i * n + (i + 1)] = sub[i];
+            flat[(i + 1) * n + i] = sub[i];
         }
     }
-
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| d[a].partial_cmp(&d[b]).unwrap_or(std::cmp::Ordering::Equal));
-
-    let mut eigenvalues = Vec::with_capacity(n);
+    let (eigenvalues, vecs_flat) = symmetric_eigen_sorted(n, &flat);
     let mut eigenvectors = vec![vec![0.0_f64; n]; n];
-    for (col, &src) in order.iter().enumerate() {
-        eigenvalues.push(d[src] + diag_shift);
+    for col in 0..n {
         let mut sign = 1.0_f64;
-        for row in z.iter().take(n) {
-            if row[src].abs() > 1e-12 {
-                sign = if row[src] >= 0.0 { 1.0 } else { -1.0 };
+        for row in 0..n {
+            let v = vecs_flat[row * n + col];
+            if v.abs() > 1e-12 {
+                sign = if v >= 0.0 { 1.0 } else { -1.0 };
                 break;
             }
         }
         for row in 0..n {
-            eigenvectors[row][col] = sign * z[row][src];
+            eigenvectors[row][col] = sign * vecs_flat[row * n + col];
         }
     }
-
     if n <= 128 {
         for col in 0..n {
             for prev in 0..col {
-                let mut dot = 0.0_f64;
-                for row in eigenvectors.iter().take(n) {
-                    dot += row[prev] * row[col];
-                }
+                let dot: f64 = (0..n).map(|r| eigenvectors[r][prev] * eigenvectors[r][col]).sum();
                 if dot.abs() > 0.0 {
-                    for row in eigenvectors.iter_mut().take(n) {
-                        row[col] -= dot * row[prev];
+                    for r in 0..n {
+                        eigenvectors[r][col] -= dot * eigenvectors[r][prev];
                     }
                 }
             }
-            let mut norm2 = 0.0_f64;
-            for row in eigenvectors.iter().take(n) {
-                norm2 += row[col] * row[col];
-            }
-            let inv_norm = 1.0 / norm2.sqrt();
-            for row in eigenvectors.iter_mut().take(n) {
-                row[col] *= inv_norm;
+            let inv_norm = 1.0 / (0..n).map(|r| eigenvectors[r][col] * eigenvectors[r][col]).sum::<f64>().sqrt();
+            for r in 0..n {
+                eigenvectors[r][col] *= inv_norm;
             }
         }
     }
-
     let mut eig_err2 = 0.0_f64;
     let mut orth_err2 = 0.0_f64;
     for col in 0..n {
@@ -269,7 +178,6 @@ fn diagonalize_sym_tridiagonal(diag: &[f64], sub: &[f64]) -> SymEigenResult {
             orth_err2 += if i == j { err * err } else { 2.0 * err * err };
         }
     }
-
     SymEigenResult {
         eigenvalues,
         eigenvectors,
@@ -278,84 +186,19 @@ fn diagonalize_sym_tridiagonal(diag: &[f64], sub: &[f64]) -> SymEigenResult {
     }
 }
 
-fn diagonalize_dense_symmetric(mat: &[Vec<f64>], max_sweeps: usize) -> SymEigenResult {
+fn diagonalize_dense_symmetric(mat: &[Vec<f64>], _max_sweeps: usize) -> SymEigenResult {
     let n = mat.len();
-    let mut a = vec![vec![0.0_f64; n]; n];
-    let mut v = vec![vec![0.0_f64; n]; n];
-    for i in 0..n {
-        v[i][i] = 1.0;
-        for j in 0..n {
-            a[i][j] = 0.5 * (mat[i][j] + mat[j][i]);
-        }
+    let mut flat = Vec::with_capacity(n * n);
+    for row in mat {
+        flat.extend_from_slice(row);
     }
-
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p][q];
-                let abs_apq = apq.abs();
-                if abs_apq > max_off {
-                    max_off = abs_apq;
-                }
-                if abs_apq <= 1e-15 {
-                    continue;
-                }
-                let app = a[p][p];
-                let aqq = a[q][q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let sign = if tau >= 0.0 { 1.0 } else { -1.0 };
-                let t = sign / (tau.abs() + 1.0_f64.hypot(tau));
-                let c = 1.0 / 1.0_f64.hypot(t);
-                let s = t * c;
-
-                a[p][p] = app - t * apq;
-                a[q][q] = aqq + t * apq;
-                a[p][q] = 0.0;
-                a[q][p] = 0.0;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k][p];
-                    let akq = a[k][q];
-                    let nkp = c * akp - s * akq;
-                    let nkq = s * akp + c * akq;
-                    a[k][p] = nkp;
-                    a[p][k] = nkp;
-                    a[k][q] = nkq;
-                    a[q][k] = nkq;
-                }
-                for row in v.iter_mut().take(n) {
-                    let vkp = row[p];
-                    let vkq = row[q];
-                    row[p] = c * vkp - s * vkq;
-                    row[q] = s * vkp + c * vkq;
-                }
-            }
-        }
-        if max_off <= 1e-15 {
-            break;
-        }
-    }
-
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i][i]
-            .partial_cmp(&a[j][j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-
-    let mut eigenvalues = Vec::with_capacity(n);
+    let (eigenvalues, vecs_flat) = symmetric_eigen_sorted(n, &flat);
     let mut eigenvectors = vec![vec![0.0_f64; n]; n];
-    for (col, &src) in order.iter().enumerate() {
-        eigenvalues.push(a[src][src]);
-        for row in 0..n {
-            eigenvectors[row][col] = v[row][src];
+    for row in 0..n {
+        for col in 0..n {
+            eigenvectors[row][col] = vecs_flat[row * n + col];
         }
     }
-
     let mut eig_err2 = 0.0_f64;
     let mut orth_err2 = 0.0_f64;
     for col in 0..n {
@@ -379,7 +222,6 @@ fn diagonalize_dense_symmetric(mat: &[Vec<f64>], max_sweeps: usize) -> SymEigenR
             orth_err2 += if i == j { err * err } else { 2.0 * err * err };
         }
     }
-
     SymEigenResult {
         eigenvalues,
         eigenvectors,
@@ -2166,20 +2008,10 @@ fn mat_trace(a: &[Vec<f64>]) -> i32 {
 }
 
 fn build_d4_roots() -> Vec<[f64; 4]> {
-    let mut roots = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for si in [-1.0_f64, 1.0_f64] {
-                for sj in [-1.0_f64, 1.0_f64] {
-                    let mut v = [0.0_f64; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    roots
+    d4_roots_24()
+        .into_iter()
+        .map(|r| [r[0] as f64, r[1] as f64, r[2] as f64, r[3] as f64])
+        .collect()
 }
 
 fn d4_projected_symbol(roots: &[[f64; 4]], k: [f64; 3]) -> f64 {
@@ -2363,116 +2195,87 @@ fn run_part3_symmetry_and_dispersion(m_kk1: f64) -> Part3SymmetryAndDispersionRe
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// JSON SERIALIZATION (SERDE_JSON + BASE::JSON)
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        return "null".to_string();
-    }
-    if v == 0.0 {
-        return "0".to_string();
-    }
-    let abs = v.abs();
-    if !(1e-6..1e15).contains(&abs) {
-        format!("{v:.17e}")
-    } else {
-        format!("{v:.17}")
-    }
+fn radial_to_json(r: &RadialEvolutionReport) -> serde_json::Value {
+    json!({
+        "name": r.name,
+        "dMax": r.d_max,
+        "ticksT": r.ticks_t,
+        "dt": r.dt,
+        "mBulk": r.m_bulk,
+        "huskEnergy": r.husk_energy,
+        "bulkBandMin": r.bulk_band_min,
+        "bulkBandMax": r.bulk_band_max,
+        "isSubGap": r.is_sub_gap,
+        "exactKappa": r.exact_kappa,
+        "eigenResidual": r.eigen_residual,
+        "unitaryErr": r.unitary_err,
+        "maxNormDrift": r.max_norm_drift,
+        "finalPHusk": r.final_p_husk,
+        "minPHusk": r.min_p_husk,
+        "maxLateRevival": r.max_late_revival,
+        "bulkTailProbabilities": r.bulk_tail_probabilities,
+        "boundTailProbabilities": r.bound_tail_probabilities,
+        "fittedTailKappa": r.fitted_tail_kappa,
+        "tailMonotonic": r.tail_monotonic,
+    })
 }
 
-fn fmt_f64_vec(arr: &[f64]) -> String {
-    let parts: Vec<String> = arr.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
+fn tree_case_to_json(c: &BranchingTreeRevivalCase) -> serde_json::Value {
+    json!({
+        "name": c.name,
+        "branchingFactor": c.branching_factor,
+        "depthD": c.depth_d,
+        "totalSites": c.total_sites,
+        "totalTimeT": c.total_time_t,
+        "wallReflectionTime": c.wall_reflection_time,
+        "maxNormDrift": c.max_norm_drift,
+        "maxPostReflRevival": c.max_post_refl_revival,
+        "meanPostReflRevival": c.mean_post_refl_revival,
+    })
 }
 
-fn fmt_u64_vec(arr: &[u64]) -> String {
-    let parts: Vec<String> = arr.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
+fn fermion_to_json(f: &DomainWallFermionReport) -> serde_json::Value {
+    json!({
+        "name": f.name,
+        "dMax": f.d_max,
+        "matrixDim": f.matrix_dim,
+        "eigenResidual": f.eigen_residual,
+        "orthogonalityError": f.orthogonality_error,
+        "zeroModeEnergyAbs": f.zero_mode_energy_abs,
+        "zeroModeChirality": f.zero_mode_chirality,
+        "zeroModeHuskFractionLe3": f.zero_mode_husk_fraction_le3,
+        "plusChiralityHuskNorm": f.plus_chirality_husk_norm,
+        "minusChiralityHuskNorm": f.minus_chirality_husk_norm,
+        "firstKkMass": f.first_kk_mass,
+        "boundModePresent": f.bound_mode_present,
+    })
 }
 
-fn radial_to_json(r: &RadialEvolutionReport) -> String {
-    format!(
-        "{{\n      \"name\": \"{}\",\n      \"dMax\": {},\n      \"ticksT\": {},\n      \"dt\": {},\n      \"mBulk\": {},\n      \"huskEnergy\": {},\n      \"bulkBandMin\": {},\n      \"bulkBandMax\": {},\n      \"isSubGap\": {},\n      \"exactKappa\": {},\n      \"eigenResidual\": {},\n      \"unitaryErr\": {},\n      \"maxNormDrift\": {},\n      \"finalPHusk\": {},\n      \"minPHusk\": {},\n      \"maxLateRevival\": {},\n      \"bulkTailProbabilities\": {},\n      \"boundTailProbabilities\": {},\n      \"fittedTailKappa\": {},\n      \"tailMonotonic\": {}\n    }}",
-        r.name,
-        r.d_max,
-        r.ticks_t,
-        fmt_f64(r.dt),
-        fmt_f64(r.m_bulk),
-        fmt_f64(r.husk_energy),
-        fmt_f64(r.bulk_band_min),
-        fmt_f64(r.bulk_band_max),
-        r.is_sub_gap,
-        fmt_f64(r.exact_kappa),
-        fmt_f64(r.eigen_residual),
-        fmt_f64(r.unitary_err),
-        fmt_f64(r.max_norm_drift),
-        fmt_f64(r.final_p_husk),
-        fmt_f64(r.min_p_husk),
-        fmt_f64(r.max_late_revival),
-        fmt_f64_vec(&r.bulk_tail_probabilities),
-        fmt_f64_vec(&r.bound_tail_probabilities),
-        fmt_f64(r.fitted_tail_kappa),
-        r.tail_monotonic
-    )
-}
-
-fn tree_case_to_json(c: &BranchingTreeRevivalCase) -> String {
-    format!(
-        "{{\n        \"name\": \"{}\",\n        \"branchingFactor\": {},\n        \"depthD\": {},\n        \"totalSites\": {},\n        \"totalTimeT\": {},\n        \"wallReflectionTime\": {},\n        \"maxNormDrift\": {},\n        \"maxPostReflRevival\": {},\n        \"meanPostReflRevival\": {}\n      }}",
-        c.name,
-        c.branching_factor,
-        c.depth_d,
-        c.total_sites,
-        fmt_f64(c.total_time_t),
-        fmt_f64(c.wall_reflection_time),
-        fmt_f64(c.max_norm_drift),
-        fmt_f64(c.max_post_refl_revival),
-        fmt_f64(c.mean_post_refl_revival)
-    )
-}
-
-fn fermion_to_json(f: &DomainWallFermionReport) -> String {
-    format!(
-        "{{\n      \"name\": \"{}\",\n      \"dMax\": {},\n      \"matrixDim\": {},\n      \"eigenResidual\": {},\n      \"orthogonalityError\": {},\n      \"zeroModeEnergyAbs\": {},\n      \"zeroModeChirality\": {},\n      \"zeroModeHuskFractionLe3\": {},\n      \"plusChiralityHuskNorm\": {},\n      \"minusChiralityHuskNorm\": {},\n      \"firstKkMass\": {},\n      \"boundModePresent\": {}\n    }}",
-        f.name,
-        f.d_max,
-        f.matrix_dim,
-        fmt_f64(f.eigen_residual),
-        fmt_f64(f.orthogonality_error),
-        fmt_f64(f.zero_mode_energy_abs),
-        fmt_f64(f.zero_mode_chirality),
-        fmt_f64(f.zero_mode_husk_fraction_le3),
-        fmt_f64(f.plus_chirality_husk_norm),
-        fmt_f64(f.minus_chirality_husk_norm),
-        fmt_f64(f.first_kk_mass),
-        f.bound_mode_present
-    )
-}
-
-fn ads5_to_json(s: &AdS5GravitonReport) -> String {
-    format!(
-        "{{\n      \"name\": \"{}\",\n      \"gridPoints\": {},\n      \"dy\": {},\n      \"yC\": {},\n      \"kWarp\": {},\n      \"kYc\": {},\n      \"eigenResidual\": {},\n      \"orthogonalityError\": {},\n      \"lambda0Abs\": {},\n      \"u0UniformityErr\": {},\n      \"v0BraneWeight\": {},\n      \"completenessErr\": {},\n      \"kkMassesFirst6\": {},\n      \"firstKkMass\": {},\n      \"secondKkMass\": {},\n      \"rs1BesselX1\": {},\n      \"rs1BesselX2\": {},\n      \"exactZeroModeNormIntegral\": {},\n      \"discreteMassIntegralSum\": {}\n    }}",
-        s.name,
-        s.grid_points,
-        fmt_f64(s.dy),
-        fmt_f64(s.y_c),
-        fmt_f64(s.k_warp),
-        fmt_f64(s.k_yc),
-        fmt_f64(s.eigen_residual),
-        fmt_f64(s.orthogonality_error),
-        fmt_f64(s.lambda0_abs),
-        fmt_f64(s.u0_uniformity_err),
-        fmt_f64(s.v0_brane_weight),
-        fmt_f64(s.completeness_err),
-        fmt_f64_vec(&s.kk_masses_first6),
-        fmt_f64(s.first_kk_mass),
-        fmt_f64(s.second_kk_mass),
-        fmt_f64(s.rs1_bessel_x1),
-        fmt_f64(s.rs1_bessel_x2),
-        fmt_f64(s.exact_zero_mode_norm_integral),
-        fmt_f64(s.discrete_mass_integral_sum)
-    )
+fn ads5_to_json(s: &AdS5GravitonReport) -> serde_json::Value {
+    json!({
+        "name": s.name,
+        "gridPoints": s.grid_points,
+        "dy": s.dy,
+        "yC": s.y_c,
+        "kWarp": s.k_warp,
+        "kYc": s.k_yc,
+        "eigenResidual": s.eigen_residual,
+        "orthogonalityError": s.orthogonality_error,
+        "lambda0Abs": s.lambda0_abs,
+        "u0UniformityErr": s.u0_uniformity_err,
+        "v0BraneWeight": s.v0_brane_weight,
+        "completenessErr": s.completeness_err,
+        "kkMassesFirst6": s.kk_masses_first6,
+        "firstKkMass": s.first_kk_mass,
+        "secondKkMass": s.second_kk_mass,
+        "rs1BesselX1": s.rs1_bessel_x1,
+        "rs1BesselX2": s.rs1_bessel_x2,
+        "exactZeroModeNormIntegral": s.exact_zero_mode_norm_integral,
+        "discreteMassIntegralSum": s.discrete_mass_integral_sum,
+    })
 }
 
 fn suite_to_json(
@@ -2482,179 +2285,178 @@ fn suite_to_json(
     p2: &Part2LocalizationReport,
     p3: &Part3SymmetryAndDispersionReport,
 ) -> String {
-    let tun_items: Vec<String> = p1
+    let tun_items: Vec<serde_json::Value> = p1
         .tunneling_points
         .iter()
         .map(|t| {
-            format!(
-                "      {{\"barrierDepthDb\": {}, \"transmission\": {}, \"logTransmission\": {}, \"stepDetProductErr\": {}, \"scatteringFluxErr\": {}}}",
-                t.barrier_depth_db,
-                fmt_f64(t.transmission),
-                fmt_f64(t.log_transmission),
-                fmt_f64(t.step_det_product_err),
-                fmt_f64(t.scattering_flux_err)
-            )
+            json!({
+                "barrierDepthDb": t.barrier_depth_db,
+                "transmission": t.transmission,
+                "logTransmission": t.log_transmission,
+                "stepDetProductErr": t.step_det_product_err,
+                "scatteringFluxErr": t.scattering_flux_err,
+            })
         })
         .collect();
-
-    let rs1_items: Vec<String> = p2
-        .rs1_throat_sweep
-        .iter()
-        .map(|r| format!("      {}", ads5_to_json(r)))
-        .collect();
-
-    let grav_items: Vec<String> = p2
+    let rs1_items: Vec<serde_json::Value> = p2.rs1_throat_sweep.iter().map(ads5_to_json).collect();
+    let grav_items: Vec<serde_json::Value> = p2
         .gravity_crossover
         .iter()
         .map(|g| {
-            format!(
-                "      {{\"kTimesR\": {}, \"radius\": {}, \"potential\": {}, \"force\": {}, \"potentialSlope\": {}, \"forceSlope\": {}, \"deltaVOverV0\": {}, \"cRs2Effective\": {}, \"flatControlDeltaV\": {}}}",
-                fmt_f64(g.k_times_r),
-                fmt_f64(g.radius),
-                fmt_f64(g.potential),
-                fmt_f64(g.force),
-                fmt_f64(g.potential_slope),
-                fmt_f64(g.force_slope),
-                fmt_f64(g.delta_v_over_v0),
-                fmt_f64(g.c_rs2_effective),
-                fmt_f64(g.flat_control_delta_v)
-            )
+            json!({
+                "kTimesR": g.k_times_r,
+                "radius": g.radius,
+                "potential": g.potential,
+                "force": g.force,
+                "potentialSlope": g.potential_slope,
+                "forceSlope": g.force_slope,
+                "deltaVOverV0": g.delta_v_over_v0,
+                "cRs2Effective": g.c_rs2_effective,
+                "flatControlDeltaV": g.flat_control_delta_v,
+            })
         })
         .collect();
-
-    let disp_items: Vec<String> = p3
+    let disp_items: Vec<serde_json::Value> = p3
         .dispersion_rows
         .iter()
         .map(|d| {
-            format!(
-                "      {{\"kMag\": {}, \"omega0Axis100\": {}, \"omega0Diag111\": {}, \"d4AnisotropyRel\": {}, \"cubicAnisotropyRel\": {}, \"anisotropySuppressionRatio\": {}, \"omega1Axis100\": {}, \"omega1MassShellErr\": {}, \"omega1GroupVelAxis100\": {}}}",
-                fmt_f64(d.k_mag),
-                fmt_f64(d.omega0_axis_100),
-                fmt_f64(d.omega0_diag_111),
-                fmt_f64(d.d4_anisotropy_rel),
-                fmt_f64(d.cubic_anisotropy_rel),
-                fmt_f64(d.anisotropy_suppression_ratio),
-                fmt_f64(d.omega1_axis_100),
-                fmt_f64(d.omega1_mass_shell_err),
-                fmt_f64(d.omega1_group_vel_axis_100)
-            )
+            json!({
+                "kMag": d.k_mag,
+                "omega0Axis100": d.omega0_axis_100,
+                "omega0Diag111": d.omega0_diag_111,
+                "d4AnisotropyRel": d.d4_anisotropy_rel,
+                "cubicAnisotropyRel": d.cubic_anisotropy_rel,
+                "anisotropySuppressionRatio": d.anisotropy_suppression_ratio,
+                "omega1Axis100": d.omega1_axis_100,
+                "omega1MassShellErr": d.omega1_mass_shell_err,
+                "omega1GroupVelAxis100": d.omega1_group_vel_axis_100,
+            })
         })
         .collect();
-
     let btr = &p1.branching_tree_revival;
     let tb = &p2.torsion_balance;
 
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1\": {{\n    \"exactInitialCuspShells\": {},\n    \"cuspBranchingGe18\": {},\n    \"boundMatter\": {},\n    \"uvRadiation\": {},\n    \"ungappedControl\": {},\n    \"realSpace3DHusk\": {{\n      \"sideL\": {},\n      \"huskSites\": {},\n      \"dMax\": {},\n      \"totalSites\": {},\n      \"ticksT\": {},\n      \"dt\": {},\n      \"lowEnergyFinalPHusk\": {},\n      \"lowEnergyMaxNormDrift\": {},\n      \"lowEnergyMaxLateralFlux\": {},\n      \"uvFinalPHusk\": {},\n      \"uvMaxNormDrift\": {},\n      \"maxInstantContinuityErr\": {},\n      \"maxStepContinuityErr\": {}\n    }},\n    \"branchingTreeRevival\": {{\n      \"treeB3D5\": {},\n      \"flatB1D5\": {},\n      \"b3D5PeakSuppressionRatio\": {},\n      \"b3D5MeanSuppressionRatio\": {},\n      \"treeB18D2\": {},\n      \"flatB1D2\": {},\n      \"b18D2PeakSuppressionRatio\": {},\n      \"b18D2MeanSuppressionRatio\": {}\n    }},\n    \"tunnelingPoints\": [\n{}\n    ],\n    \"tunnelingFittedKappa\": {},\n    \"tunnelingExactKappa\": {},\n    \"tunnelingKappaRelErr\": {},\n    \"protonStability\": {{\n      \"nuclearAttemptRateHz\": {},\n      \"planckAttemptRateHz\": {},\n      \"protonLifetimeSec\": {},\n      \"minKappaDbNuclear\": {},\n      \"minKappaDbPlanck\": {},\n      \"minShellsNuclearAtKappa\": {},\n      \"minShellsPlanckAtKappa\": {}\n    }}\n  }},\n  \"part2\": {{\n    \"dMaxCell\": {},\n    \"kinkFermion\": {},\n    \"antiKinkFermion\": {},\n    \"constantNegativeMassControl\": {},\n    \"constantMassControl\": {{\n      \"dMax\": {},\n      \"openBoundaryHuskFractionLe3\": {},\n      \"periodicMinAbsEnergy\": {},\n      \"periodicExactGap\": {},\n      \"periodicEigenResidual\": {}\n    }},\n    \"rs1ThroatSweep\": [\n{}\n    ],\n    \"rs2LargeThroatOperator\": {},\n    \"flatUnwarpedControl\": {},\n    \"gravityCrossover\": [\n{}\n    ],\n    \"uvShortDistanceForceSlope\": {},\n    \"uvPeak4DBulkForceSlope\": {},\n    \"uvShortDistancePotentialSlope\": {},\n    \"irMacroForceSlope\": {},\n    \"irMacroPotentialSlope\": {},\n    \"rs2AsymptoticCoeffC\": {},\n    \"torsionBalance\": {{\n      \"rExpUm\": {},\n      \"rs2MinKMeV\": {},\n      \"rs2TestKInvUm\": {},\n      \"rs2TestKMeV\": {},\n      \"rs2DeltaVAt50um\": {},\n      \"rs2EffectiveCoeffAtKr20\": {},\n      \"kEwDepth\": {},\n      \"rs1UvScaleInputGeV\": {},\n      \"rs1SolvedBesselX1\": {},\n      \"rs1BareWarpScaleTeV\": {},\n      \"rs1Mkk1TeV\": {},\n      \"rs1X1At50um\": {},\n      \"rs1Log10DeltaYukAt50um\": {},\n      \"rs1DeltaYukAt50um\": {},\n      \"flat1mmControlDeltaV\": {}\n    }}\n  }},\n  \"part3\": {{\n    \"symmetry\": {{\n      \"eta41Trace\": {},\n      \"eta13Trace\": {},\n      \"o41RadialWarpIsometryErr\": {},\n      \"o41RadialWarpPositiveSheet\": {},\n      \"o41SpatialRotationIsometryErr\": {},\n      \"o41ReflectionIsometryErr\": {},\n      \"o41ReflectionDet\": {},\n      \"so31BoostIsometryErr\": {},\n      \"so31BoostDet\": {},\n      \"so31BoostOrthochronous00\": {},\n      \"so31LightConeErr\": {},\n      \"so31Block5IsometryErr\": {},\n      \"so31Block5Det\": {},\n      \"so31FixesRadialError\": {},\n      \"crossMetricConflationErr\": {},\n      \"kkMassShellInvarianceErr\": {}\n    }},\n    \"dispersionRows\": [\n{}\n    ],\n    \"d4AnisotropyScalingExp\": {},\n    \"cubicAnisotropyScalingExp\": {},\n    \"mKk1Used\": {}\n  }}\n}}\n",
-        mode,
-        fmt_f64(elapsed_ms),
-        fmt_u64_vec(&p1.exact_initial_cusp_shells),
-        p1.cusp_branching_ge_18,
-        radial_to_json(&p1.bound_matter),
-        radial_to_json(&p1.uv_radiation),
-        radial_to_json(&p1.ungapped_control),
-        p1.real_space_3d_husk.side_l,
-        p1.real_space_3d_husk.husk_sites,
-        p1.real_space_3d_husk.d_max,
-        p1.real_space_3d_husk.total_sites,
-        p1.real_space_3d_husk.ticks_t,
-        fmt_f64(p1.real_space_3d_husk.dt),
-        fmt_f64(p1.real_space_3d_husk.low_energy_final_p_husk),
-        fmt_f64(p1.real_space_3d_husk.low_energy_max_norm_drift),
-        fmt_f64(p1.real_space_3d_husk.low_energy_max_lateral_flux),
-        fmt_f64(p1.real_space_3d_husk.uv_final_p_husk),
-        fmt_f64(p1.real_space_3d_husk.uv_max_norm_drift),
-        fmt_f64(p1.real_space_3d_husk.max_instant_continuity_err),
-        fmt_f64(p1.real_space_3d_husk.max_step_continuity_err),
-        tree_case_to_json(&btr.tree_b3_d5),
-        tree_case_to_json(&btr.flat_b1_d5),
-        fmt_f64(btr.b3_d5_peak_suppression_ratio),
-        fmt_f64(btr.b3_d5_mean_suppression_ratio),
-        tree_case_to_json(&btr.tree_b18_d2),
-        tree_case_to_json(&btr.flat_b1_d2),
-        fmt_f64(btr.b18_d2_peak_suppression_ratio),
-        fmt_f64(btr.b18_d2_mean_suppression_ratio),
-        tun_items.join(",\n"),
-        fmt_f64(p1.tunneling_fitted_kappa),
-        fmt_f64(p1.tunneling_exact_kappa),
-        fmt_f64(p1.tunneling_kappa_rel_err),
-        fmt_f64(p1.proton_stability.nuclear_attempt_rate_hz),
-        fmt_f64(p1.proton_stability.planck_attempt_rate_hz),
-        fmt_f64(p1.proton_stability.proton_lifetime_sec),
-        fmt_f64(p1.proton_stability.min_kappa_db_nuclear),
-        fmt_f64(p1.proton_stability.min_kappa_db_planck),
-        p1.proton_stability.min_shells_nuclear_at_kappa,
-        p1.proton_stability.min_shells_planck_at_kappa,
-        p2.d_max_cell,
-        fermion_to_json(&p2.kink_fermion),
-        fermion_to_json(&p2.anti_kink_fermion),
-        fermion_to_json(&p2.constant_negative_mass_control),
-        p2.constant_mass_control.d_max,
-        fmt_f64(p2.constant_mass_control.open_boundary_husk_fraction_le3),
-        fmt_f64(p2.constant_mass_control.periodic_min_abs_energy),
-        fmt_f64(p2.constant_mass_control.periodic_exact_gap),
-        fmt_f64(p2.constant_mass_control.periodic_eigen_residual),
-        rs1_items.join(",\n"),
-        ads5_to_json(&p2.rs2_large_throat_operator),
-        ads5_to_json(&p2.flat_unwarped_control),
-        grav_items.join(",\n"),
-        fmt_f64(p2.uv_short_distance_force_slope),
-        fmt_f64(p2.uv_peak_4d_bulk_force_slope),
-        fmt_f64(p2.uv_short_distance_potential_slope),
-        fmt_f64(p2.ir_macro_force_slope),
-        fmt_f64(p2.ir_macro_potential_slope),
-        fmt_f64(p2.rs2_asymptotic_coeff_c),
-        fmt_f64(tb.r_exp_um),
-        fmt_f64(tb.rs2_min_k_mev),
-        fmt_f64(tb.rs2_test_k_inv_um),
-        fmt_f64(tb.rs2_test_k_mev),
-        fmt_f64(tb.rs2_delta_v_at_50um),
-        fmt_f64(tb.rs2_effective_coeff_at_kr20),
-        tb.k_ew_depth,
-        fmt_f64(tb.rs1_uv_scale_input_gev),
-        fmt_f64(tb.rs1_solved_bessel_x1),
-        fmt_f64(tb.rs1_bare_warp_scale_tev),
-        fmt_f64(tb.rs1_m_kk1_tev),
-        fmt_f64(tb.rs1_x1_at_50um),
-        fmt_f64(tb.rs1_log10_delta_yuk_at_50um),
-        fmt_f64(tb.rs1_delta_yuk_at_50um),
-        fmt_f64(tb.flat_1mm_control_delta_v),
-        p3.symmetry.eta41_trace,
-        p3.symmetry.eta13_trace,
-        fmt_f64(p3.symmetry.o41_radial_warp_isometry_err),
-        fmt_f64(p3.symmetry.o41_radial_warp_positive_sheet),
-        fmt_f64(p3.symmetry.o41_spatial_rotation_isometry_err),
-        fmt_f64(p3.symmetry.o41_reflection_isometry_err),
-        fmt_f64(p3.symmetry.o41_reflection_det),
-        fmt_f64(p3.symmetry.so31_boost_isometry_err),
-        fmt_f64(p3.symmetry.so31_boost_det),
-        fmt_f64(p3.symmetry.so31_boost_orthochronous_00),
-        fmt_f64(p3.symmetry.so31_light_cone_err),
-        fmt_f64(p3.symmetry.so31_block5_isometry_err),
-        fmt_f64(p3.symmetry.so31_block5_det),
-        fmt_f64(p3.symmetry.so31_fixes_radial_error),
-        fmt_f64(p3.symmetry.cross_metric_conflation_err),
-        fmt_f64(p3.symmetry.kk_mass_shell_invariance_err),
-        disp_items.join(",\n"),
-        fmt_f64(p3.d4_anisotropy_scaling_exp),
-        fmt_f64(p3.cubic_anisotropy_scaling_exp),
-        fmt_f64(p3.m_kk1_used)
-    )
+    let payload = json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "part1": {
+            "exactInitialCuspShells": p1.exact_initial_cusp_shells,
+            "cuspBranchingGe18": p1.cusp_branching_ge_18,
+            "boundMatter": radial_to_json(&p1.bound_matter),
+            "uvRadiation": radial_to_json(&p1.uv_radiation),
+            "ungappedControl": radial_to_json(&p1.ungapped_control),
+            "realSpace3DHusk": {
+                "sideL": p1.real_space_3d_husk.side_l,
+                "huskSites": p1.real_space_3d_husk.husk_sites,
+                "dMax": p1.real_space_3d_husk.d_max,
+                "totalSites": p1.real_space_3d_husk.total_sites,
+                "ticksT": p1.real_space_3d_husk.ticks_t,
+                "dt": p1.real_space_3d_husk.dt,
+                "lowEnergyFinalPHusk": p1.real_space_3d_husk.low_energy_final_p_husk,
+                "lowEnergyMaxNormDrift": p1.real_space_3d_husk.low_energy_max_norm_drift,
+                "lowEnergyMaxLateralFlux": p1.real_space_3d_husk.low_energy_max_lateral_flux,
+                "uvFinalPHusk": p1.real_space_3d_husk.uv_final_p_husk,
+                "uvMaxNormDrift": p1.real_space_3d_husk.uv_max_norm_drift,
+                "maxInstantContinuityErr": p1.real_space_3d_husk.max_instant_continuity_err,
+                "maxStepContinuityErr": p1.real_space_3d_husk.max_step_continuity_err,
+            },
+            "branchingTreeRevival": {
+                "treeB3D5": tree_case_to_json(&btr.tree_b3_d5),
+                "flatB1D5": tree_case_to_json(&btr.flat_b1_d5),
+                "b3D5PeakSuppressionRatio": btr.b3_d5_peak_suppression_ratio,
+                "b3D5MeanSuppressionRatio": btr.b3_d5_mean_suppression_ratio,
+                "treeB18D2": tree_case_to_json(&btr.tree_b18_d2),
+                "flatB1D2": tree_case_to_json(&btr.flat_b1_d2),
+                "b18D2PeakSuppressionRatio": btr.b18_d2_peak_suppression_ratio,
+                "b18D2MeanSuppressionRatio": btr.b18_d2_mean_suppression_ratio,
+            },
+            "tunnelingPoints": tun_items,
+            "tunnelingFittedKappa": p1.tunneling_fitted_kappa,
+            "tunnelingExactKappa": p1.tunneling_exact_kappa,
+            "tunnelingKappaRelErr": p1.tunneling_kappa_rel_err,
+            "protonStability": {
+                "nuclearAttemptRateHz": p1.proton_stability.nuclear_attempt_rate_hz,
+                "planckAttemptRateHz": p1.proton_stability.planck_attempt_rate_hz,
+                "protonLifetimeSec": p1.proton_stability.proton_lifetime_sec,
+                "minKappaDbNuclear": p1.proton_stability.min_kappa_db_nuclear,
+                "minKappaDbPlanck": p1.proton_stability.min_kappa_db_planck,
+                "minShellsNuclearAtKappa": p1.proton_stability.min_shells_nuclear_at_kappa,
+                "minShellsPlanckAtKappa": p1.proton_stability.min_shells_planck_at_kappa,
+            },
+        },
+        "part2": {
+            "dMaxCell": p2.d_max_cell,
+            "kinkFermion": fermion_to_json(&p2.kink_fermion),
+            "antiKinkFermion": fermion_to_json(&p2.anti_kink_fermion),
+            "constantNegativeMassControl": fermion_to_json(&p2.constant_negative_mass_control),
+            "constantMassControl": {
+                "dMax": p2.constant_mass_control.d_max,
+                "openBoundaryHuskFractionLe3": p2.constant_mass_control.open_boundary_husk_fraction_le3,
+                "periodicMinAbsEnergy": p2.constant_mass_control.periodic_min_abs_energy,
+                "periodicExactGap": p2.constant_mass_control.periodic_exact_gap,
+                "periodicEigenResidual": p2.constant_mass_control.periodic_eigen_residual,
+            },
+            "rs1ThroatSweep": rs1_items,
+            "rs2LargeThroatOperator": ads5_to_json(&p2.rs2_large_throat_operator),
+            "flatUnwarpedControl": ads5_to_json(&p2.flat_unwarped_control),
+            "gravityCrossover": grav_items,
+            "uvShortDistanceForceSlope": p2.uv_short_distance_force_slope,
+            "uvPeak4DBulkForceSlope": p2.uv_peak_4d_bulk_force_slope,
+            "uvShortDistancePotentialSlope": p2.uv_short_distance_potential_slope,
+            "irMacroForceSlope": p2.ir_macro_force_slope,
+            "irMacroPotentialSlope": p2.ir_macro_potential_slope,
+            "rs2AsymptoticCoeffC": p2.rs2_asymptotic_coeff_c,
+            "torsionBalance": {
+                "rExpUm": tb.r_exp_um,
+                "rs2MinKMeV": tb.rs2_min_k_mev,
+                "rs2TestKInvUm": tb.rs2_test_k_inv_um,
+                "rs2TestKMeV": tb.rs2_test_k_mev,
+                "rs2DeltaVAt50um": tb.rs2_delta_v_at_50um,
+                "rs2EffectiveCoeffAtKr20": tb.rs2_effective_coeff_at_kr20,
+                "kEwDepth": tb.k_ew_depth,
+                "rs1UvScaleInputGeV": tb.rs1_uv_scale_input_gev,
+                "rs1SolvedBesselX1": tb.rs1_solved_bessel_x1,
+                "rs1BareWarpScaleTeV": tb.rs1_bare_warp_scale_tev,
+                "rs1Mkk1TeV": tb.rs1_m_kk1_tev,
+                "rs1X1At50um": tb.rs1_x1_at_50um,
+                "rs1Log10DeltaYukAt50um": tb.rs1_log10_delta_yuk_at_50um,
+                "rs1DeltaYukAt50um": tb.rs1_delta_yuk_at_50um,
+                "flat1mmControlDeltaV": tb.flat_1mm_control_delta_v,
+            },
+        },
+        "part3": {
+            "symmetry": {
+                "eta41Trace": p3.symmetry.eta41_trace,
+                "eta13Trace": p3.symmetry.eta13_trace,
+                "o41RadialWarpIsometryErr": p3.symmetry.o41_radial_warp_isometry_err,
+                "o41RadialWarpPositiveSheet": p3.symmetry.o41_radial_warp_positive_sheet,
+                "o41SpatialRotationIsometryErr": p3.symmetry.o41_spatial_rotation_isometry_err,
+                "o41ReflectionIsometryErr": p3.symmetry.o41_reflection_isometry_err,
+                "o41ReflectionDet": p3.symmetry.o41_reflection_det,
+                "so31BoostIsometryErr": p3.symmetry.so31_boost_isometry_err,
+                "so31BoostDet": p3.symmetry.so31_boost_det,
+                "so31BoostOrthochronous00": p3.symmetry.so31_boost_orthochronous_00,
+                "so31LightConeErr": p3.symmetry.so31_light_cone_err,
+                "so31Block5IsometryErr": p3.symmetry.so31_block5_isometry_err,
+                "so31Block5Det": p3.symmetry.so31_block5_det,
+                "so31FixesRadialError": p3.symmetry.so31_fixes_radial_error,
+                "crossMetricConflationErr": p3.symmetry.cross_metric_conflation_err,
+                "kkMassShellInvarianceErr": p3.symmetry.kk_mass_shell_invariance_err,
+            },
+            "dispersionRows": disp_items,
+            "d4AnisotropyScalingExp": p3.d4_anisotropy_scaling_exp,
+            "cubicAnisotropyScalingExp": p3.cubic_anisotropy_scaling_exp,
+            "mKk1Used": p3.m_kk1_used,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("failed to serialize JSON")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(args[i + 1].clone());
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
+    let out_path = cli.out;
 
     let t0 = Instant::now();
     let p1 = run_part1_confinement(!smoke);

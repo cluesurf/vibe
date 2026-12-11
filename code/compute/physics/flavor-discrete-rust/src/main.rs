@@ -1,5 +1,14 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde_json::json;
 use std::collections::{BTreeSet, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
@@ -9,7 +18,7 @@ use std::time::Instant;
 // =================================================================================================
 // DISCRETE-GEOMETRY FLAVOR, CKM/PMNS MIXING & LOOK-ELSEWHERE CONTROL ENGINE
 // =================================================================================================
-// Pure Rust standard library + std::thread (ZERO external crate dependencies).
+// Powered by base + curated pure-Rust crates (clap, faer, num-complex, rayon, serde_json).
 //
 // Three coupled scientific modules:
 //   (a) Exact 3x3 Hermitian NNI / Fritzsch discrete-phase (Z_18 / Z_9 / Z_36) + D_4 Coxeter-ratio
@@ -22,91 +31,45 @@ use std::time::Instant;
 //       trials-corrected significance.
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn div(self, o: Self) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
-    }
-
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self::new(
-            (self.re * o.re + self.im * o.im) / d,
-            (self.im * o.re - self.re * o.im) / d,
-        )
+        self / o
     }
 }
 
 type Mat3 = [[C64; 3]; 3];
-
-fn mat3_id() -> Mat3 {
-    [
-        [C64::ONE, C64::ZERO, C64::ZERO],
-        [C64::ZERO, C64::ONE, C64::ZERO],
-        [C64::ZERO, C64::ZERO, C64::ONE],
-    ]
-}
 
 fn mat3_mul(a: &Mat3, b: &Mat3) -> Mat3 {
     let mut out = [[C64::ZERO; 3]; 3];
@@ -144,103 +107,32 @@ fn mat3_unitarity_err(u: &Mat3) -> f64 {
     acc.sqrt()
 }
 
-/// Exact Hermitian 3x3 eigensolver via complex Jacobi rotations.
+/// Exact Hermitian 3x3 eigensolver via faer self-adjoint eigendecomposition.
 /// Returns (eigenvalues sorted ascending by |lambda|, unitary eigenvector matrix U with U^\dagger H U = diag).
 fn hermitian_eigh_3x3(h_in: &Mat3) -> ([f64; 3], Mat3) {
-    let mut a = *h_in;
-    // Enforce exact Hermiticity on input
-    for i in 0..3 {
-        a[i][i].im = 0.0;
-        for j in (i + 1)..3 {
-            let avg = a[i][j].add(a[j][i].conj()).scale(0.5);
-            a[i][j] = avg;
-            a[j][i] = avg.conj();
-        }
-    }
-    let mut u = mat3_id();
-
-    for _sweep in 0..40 {
-        let mut max_off = 0.0_f64;
-        let mut p_best = 0;
-        let mut q_best = 1;
-        for p in 0..3 {
-            for q in (p + 1)..3 {
-                let r = a[p][q].norm();
-                if r > max_off {
-                    max_off = r;
-                    p_best = p;
-                    q_best = q;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        let p = p_best;
-        let q = q_best;
-        let hpq = a[p][q];
-        let r = hpq.norm();
-        let phase = C64::new(hpq.re / r, hpq.im / r); // e^{i alpha}
-        let phase_conj = phase.conj();
-
-        let tau = (a[q][q].re - a[p][p].re) / (2.0 * r);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
+    let h_mat = Mat::from_fn(3, 3, |i, j| {
+        if i == j {
+            faer::complex_native::c64::new(h_in[i][i].re, 0.0)
         } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-
-        // Givens G on (p, q):
-        //   G[p][p] = c, G[p][q] = s * e^{i alpha}
-        //   G[q][p] = -s * e^{-i alpha}, G[q][q] = c
-        // Update A <- G^\dagger A G and U <- U G
-        let g_pq = phase.scale(s);
-        let g_qp = phase_conj.scale(-s);
-
-        // Right multiply A <- A G (columns p, q)
-        for i in 0..3 {
-            let aip = a[i][p];
-            let aiq = a[i][q];
-            a[i][p] = aip.scale(c).add(aiq.mul(g_qp));
-            a[i][q] = aip.mul(g_pq).add(aiq.scale(c));
+            let avg = (h_in[i][j] + h_in[j][i].conj()) * 0.5;
+            faer::complex_native::c64::new(avg.re, avg.im)
         }
-        // Left multiply A <- G^\dagger A (rows p, q)
-        let gd_pq = g_qp.conj(); // -s * e^{i alpha}
-        let gd_qp = g_pq.conj(); //  s * e^{-i alpha}
-        for j in 0..3 {
-            let apj = a[p][j];
-            let aqj = a[q][j];
-            a[p][j] = apj.scale(c).add(aqj.mul(gd_pq));
-            a[q][j] = apj.mul(gd_qp).add(aqj.scale(c));
-        }
-        a[p][q] = C64::ZERO;
-        a[q][p] = C64::ZERO;
-        a[p][p].im = 0.0;
-        a[q][q].im = 0.0;
-
-        // Accumulate U <- U G
-        for i in 0..3 {
-            let uip = u[i][p];
-            let uiq = u[i][q];
-            u[i][p] = uip.scale(c).add(uiq.mul(g_qp));
-            u[i][q] = uip.mul(g_pq).add(uiq.scale(c));
-        }
-    }
-
-    let mut evals = [a[0][0].re, a[1][1].re, a[2][2].re];
+    });
+    let eig = h_mat.selfadjoint_eigendecomposition(Side::Lower);
+    let s_diag = eig.s().column_vector();
+    let u_mat = eig.u();
+    let evals_raw = [s_diag[0].re, s_diag[1].re, s_diag[2].re];
     let mut order = [0usize, 1, 2];
     // Sort by ascending |lambda| (physical mass hierarchy m_1 < m_2 < m_3)
-    order.sort_by(|&i, &j| evals[i].abs().total_cmp(&evals[j].abs()));
-    let sorted_evals = [evals[order[0]], evals[order[1]], evals[order[2]]];
+    order.sort_by(|&i, &j| evals_raw[i].abs().total_cmp(&evals_raw[j].abs()));
+    let evals = [evals_raw[order[0]], evals_raw[order[1]], evals_raw[order[2]]];
     let mut u_sorted = [[C64::ZERO; 3]; 3];
     for r in 0..3 {
         for c_idx in 0..3 {
-            u_sorted[r][c_idx] = u[r][order[c_idx]];
+            let z = u_mat[(r, order[c_idx])];
+            u_sorted[r][c_idx] = C64::new(z.re, z.im);
         }
     }
-    evals = sorted_evals;
     (evals, u_sorted)
 }
 
@@ -1563,7 +1455,6 @@ fn run_look_elsewhere_control(
     // Sort a copy by v_us for exact binary-search windowing (zero approximation)
     let mut sorted_cat = catalog.to_vec();
     sorted_cat.sort_by(|a, b| a.v_us.total_cmp(&b.v_us));
-    let shared_cat = std::sync::Arc::new(sorted_cat);
 
     let n_threads = thread::available_parallelism()
         .map(|n| n.get())
@@ -1571,16 +1462,15 @@ fn run_look_elsewhere_control(
         .min(n_trials.max(1));
     let chunk = (n_trials + n_threads - 1) / n_threads;
 
-    let mut handles = Vec::with_capacity(n_threads);
-    for tid in 0..n_threads {
-        let start = tid * chunk;
-        let end = ((tid + 1) * chunk).min(n_trials);
-        if start >= end {
-            continue;
-        }
-        let count = end - start;
-        let cat_ref = std::sync::Arc::clone(&shared_cat);
-        handles.push(thread::spawn(move || {
+    let per_chunk: Vec<(usize, usize, usize)> = (0..n_threads)
+        .into_par_iter()
+        .map(|tid| {
+            let start = tid * chunk;
+            let end = ((tid + 1) * chunk).min(n_trials);
+            if start >= end {
+                return (0, 0, 0);
+            }
+            let count = end - start;
             let mut rng = SplitMix64::new(0x5649_4245_0008_0005 ^ ((tid as u64 + 1) * 0x9e37_79b9));
             let mut haar_hits = 0usize;
             let mut hier_hits = 0usize;
@@ -1599,7 +1489,7 @@ fn run_look_elsewhere_control(
                     obs.delta_deg
                 };
                 if catalog_has_match(
-                    &cat_ref,
+                    &sorted_cat,
                     obs.mags[0][1],
                     obs.mags[1][2],
                     obs.mags[0][2],
@@ -1616,7 +1506,7 @@ fn run_look_elsewhere_control(
                 let r_ub = 0.001 + 0.007 * rng.next_f64();
                 let r_delta = 180.0 * rng.next_f64();
                 if catalog_has_match(
-                    &cat_ref,
+                    &sorted_cat,
                     r_us,
                     r_cb,
                     r_ub,
@@ -1635,14 +1525,13 @@ fn run_look_elsewhere_control(
                 }
             }
             (haar_hits, hier_hits, phase_z18_hits)
-        }));
-    }
+        })
+        .collect();
 
     let mut haar_hits = 0usize;
     let mut hier_hits = 0usize;
     let mut phase_z18_hits = 0usize;
-    for h in handles {
-        let (a, b, c) = h.join().expect("worker thread panicked");
+    for (a, b, c) in per_chunk {
         haar_hits += a;
         hier_hits += b;
         phase_z18_hits += c;
@@ -1651,7 +1540,7 @@ fn run_look_elsewhere_control(
     let denom = (n_trials + 1) as f64;
     LookElsewhereSummary {
         n_trials,
-        catalog_size: shared_cat.len(),
+        catalog_size: sorted_cat.len(),
         catalog_symmetric: true,
         pdg_best_rel_err,
         haar_hits,
@@ -1670,32 +1559,11 @@ fn run_look_elsewhere_control(
 // =================================================================================================
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "smoke".to_string();
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                panic!("Unrecognized CLI argument: {other}. Supported: --mode smoke|full --out <path>");
-            }
-        }
-    }
-
-    let n_trials = match mode.as_str() {
-        "smoke" => 2_000,
-        "full" => 100_000,
-        other => panic!("Invalid --mode '{other}': expected 'smoke' or 'full'"),
-    };
+    // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(true);
+    let mode = if is_smoke { "smoke" } else { "full" };
+    let n_trials = if is_smoke { 2_000 } else { 100_000 };
     let t_start = Instant::now();
 
     let (catalog, best_nni, best_geom, mass_anchor_max_rel_err) = run_ckm_texture_search();
@@ -1704,182 +1572,95 @@ fn main() {
     let le = run_look_elsewhere_control(&catalog, &best_nni, n_trials);
     let total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
-    let a4_sin2_list: String = subgrp
-        .a4_distinct_sin2_values
-        .iter()
-        .map(|v| format!("{:.4}", v))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let sin2_list: String = subgrp
-        .s4_distinct_sin2_values
-        .iter()
-        .map(|v| format!("{:.4}", v))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let report = json!({
+        "mode": mode,
+        "total_elapsed_ms": total_ms,
+        "mass_anchor_max_rel_err": mass_anchor_max_rel_err,
+        "ckm_best_nni": {
+            "family": best_nni.family,
+            "label": best_nni.label,
+            "phase1_deg": best_nni.phase1_deg,
+            "phase2_deg": best_nni.phase2_deg,
+            "mass_rel_err": best_nni.mass_rel_err,
+            "v_us": best_nni.obs.mags[0][1],
+            "v_cb": best_nni.obs.mags[1][2],
+            "v_ub": best_nni.obs.mags[0][2],
+            "v_td": best_nni.obs.mags[2][0],
+            "j_cp": best_nni.obs.j_cp,
+            "delta_deg": best_nni.obs.delta_deg,
+            "alpha_deg": best_nni.obs.alpha_deg,
+            "beta_deg": best_nni.obs.beta_deg,
+            "gamma_deg": best_nni.obs.gamma_deg,
+            "unitarity_err": best_nni.obs.unitarity_err,
+            "chi2_6obs": best_nni.chi2,
+        },
+        "ckm_best_pure_d4_geom": {
+            "family": best_geom.family,
+            "label": best_geom.label,
+            "phase1_deg": best_geom.phase1_deg,
+            "phase2_deg": best_geom.phase2_deg,
+            "v_us": best_geom.obs.mags[0][1],
+            "v_cb": best_geom.obs.mags[1][2],
+            "v_ub": best_geom.obs.mags[0][2],
+            "v_td": best_geom.obs.mags[2][0],
+            "j_cp": best_geom.obs.j_cp,
+            "delta_deg": best_geom.obs.delta_deg,
+            "unitarity_err": best_geom.obs.unitarity_err,
+            "chi2_6obs": best_geom.chi2,
+        },
+        "pmns_tbm_baseline": {
+            "label": pmns_tbm.label,
+            "sin2_12": pmns_tbm.sin2_12,
+            "sin2_23": pmns_tbm.sin2_23,
+            "sin2_13": pmns_tbm.sin2_13,
+            "delta_deg": pmns_tbm.delta_deg,
+            "j_pmns": pmns_tbm.j_pmns,
+            "chi2": pmns_tbm.chi2,
+            "tension_note": pmns_tbm.tension_note,
+        },
+        "pmns_best_cabibbo_z18": {
+            "label": pmns_best.label,
+            "sin2_12": pmns_best.sin2_12,
+            "sin2_23": pmns_best.sin2_23,
+            "sin2_13": pmns_best.sin2_13,
+            "delta_deg": pmns_best.delta_deg,
+            "j_pmns": pmns_best.j_pmns,
+            "chi2": pmns_best.chi2,
+            "tension_note": pmns_best.tension_note,
+        },
+        "finite_subgroup_clebsch": {
+            "wf4_order": subgrp.wf4_order,
+            "t2_order": subgrp.t2_order,
+            "s4_order": subgrp.s4_order,
+            "a4_order": subgrp.a4_order,
+            "a4_distinct_sin2": subgrp.a4_distinct_sin2_values,
+            "a4_min_nonzero_sin_theta": subgrp.a4_min_nonzero_sin_theta,
+            "s4_distinct_sin2": subgrp.s4_distinct_sin2_values,
+            "s4_min_nonzero_sin_theta": subgrp.s4_min_nonzero_sin_theta,
+            "s4_within_0_05_of_cabibbo": subgrp.s4_within_0_05_of_cabibbo,
+            "s4_cabibbo_sigma_offset": subgrp.s4_cabibbo_sigma_offset,
+            "s4_cabibbo_disclosure": subgrp.s4_cabibbo_disclosure,
+            "cyclotomic_best_sin_theta": subgrp.z18_augmented_best_sin_theta,
+            "cyclotomic_min_cabibbo_err": subgrp.z18_augmented_min_cabibbo_err,
+        },
+        "look_elsewhere_control": {
+            "n_trials": le.n_trials,
+            "catalog_size": le.catalog_size,
+            "catalog_symmetric": le.catalog_symmetric,
+            "pdg_best_rel_err": le.pdg_best_rel_err,
+            "haar_hits": le.haar_hits,
+            "haar_p_value": le.haar_p_value,
+            "hierarchical_hits": le.hier_hits,
+            "hierarchical_p_value": le.hier_p_value,
+            "phase_z18_hits": le.phase_z18_hits,
+            "phase_z18_p_value": le.phase_z18_p_value,
+            "phase_z18_analytic_p": le.phase_z18_analytic_p,
+            "elapsed_ms": le.elapsed_ms,
+        }
+    });
+    let json = to_pretty_json_deterministic(&report).expect("deterministic JSON serialization failed");
 
-    let json = format!(
-        r#"{{
-  "mode": "{mode}",
-  "total_elapsed_ms": {total_ms:.2},
-  "mass_anchor_max_rel_err": {mass_max:.3e},
-  "ckm_best_nni": {{
-    "family": "{nni_fam}",
-    "label": "{nni_lbl}",
-    "phase1_deg": {nni_p1:.1},
-    "phase2_deg": {nni_p2:.1},
-    "mass_rel_err": {nni_merr:.3e},
-    "v_us": {nni_vus:.6},
-    "v_cb": {nni_vcb:.6},
-    "v_ub": {nni_vub:.6},
-    "v_td": {nni_vtd:.6},
-    "j_cp": {nni_j:.8e},
-    "delta_deg": {nni_delta:.3},
-    "alpha_deg": {nni_alpha:.3},
-    "beta_deg": {nni_beta:.3},
-    "gamma_deg": {nni_gamma:.3},
-    "unitarity_err": {nni_uerr:.3e},
-    "chi2_6obs": {nni_chi2:.4}
-  }},
-  "ckm_best_pure_d4_geom": {{
-    "family": "{g_fam}",
-    "label": "{g_lbl}",
-    "phase1_deg": {g_p1:.1},
-    "phase2_deg": {g_p2:.1},
-    "v_us": {g_vus:.6},
-    "v_cb": {g_vcb:.6},
-    "v_ub": {g_vub:.6},
-    "v_td": {g_vtd:.6},
-    "j_cp": {g_j:.8e},
-    "delta_deg": {g_delta:.3},
-    "unitarity_err": {g_uerr:.3e},
-    "chi2_6obs": {g_chi2:.4}
-  }},
-  "pmns_tbm_baseline": {{
-    "label": "{pt_lbl}",
-    "sin2_12": {pt_12:.6},
-    "sin2_23": {pt_23:.6},
-    "sin2_13": {pt_13:.6},
-    "delta_deg": {pt_d:.3},
-    "j_pmns": {pt_j:.6e},
-    "chi2": {pt_c:.3},
-    "tension_note": "{pt_note}"
-  }},
-  "pmns_best_cabibbo_z18": {{
-    "label": "{pb_lbl}",
-    "sin2_12": {pb_12:.6},
-    "sin2_23": {pb_23:.6},
-    "sin2_13": {pb_13:.6},
-    "delta_deg": {pb_d:.3},
-    "j_pmns": {pb_j:.6e},
-    "chi2": {pb_c:.3},
-    "tension_note": "{pb_note}"
-  }},
-  "finite_subgroup_clebsch": {{
-    "wf4_order": {wf4_ord},
-    "t2_order": {t2_ord},
-    "s4_order": {s4_ord},
-    "a4_order": {a4_ord},
-    "a4_distinct_sin2": [{a4_sin2_list}],
-    "a4_min_nonzero_sin_theta": {a4_min:.6},
-    "s4_distinct_sin2": [{sin2_list}],
-    "s4_min_nonzero_sin_theta": {s4_min:.6},
-    "s4_within_0_05_of_cabibbo": {s4_hit},
-    "s4_cabibbo_sigma_offset": {s4_sig:.2},
-    "s4_cabibbo_disclosure": "{s4_disc}",
-    "cyclotomic_best_sin_theta": {cyc_sin:.6},
-    "cyclotomic_min_cabibbo_err": {cyc_err:.6}
-  }},
-  "look_elsewhere_control": {{
-    "n_trials": {le_n},
-    "catalog_size": {le_cat},
-    "catalog_symmetric": {le_sym},
-    "pdg_best_rel_err": {le_pdg:.6},
-    "haar_hits": {le_hh},
-    "haar_p_value": {le_hp:.6e},
-    "hierarchical_hits": {le_rh},
-    "hierarchical_p_value": {le_rp:.6e},
-    "phase_z18_hits": {le_ph},
-    "phase_z18_p_value": {le_pp:.6},
-    "phase_z18_analytic_p": {le_pa:.6},
-    "elapsed_ms": {le_ms:.2}
-  }}
-}}
-"#,
-        mode = mode,
-        total_ms = total_ms,
-        mass_max = mass_anchor_max_rel_err,
-        nni_fam = best_nni.family,
-        nni_lbl = best_nni.label,
-        nni_p1 = best_nni.phase1_deg,
-        nni_p2 = best_nni.phase2_deg,
-        nni_merr = best_nni.mass_rel_err,
-        nni_vus = best_nni.obs.mags[0][1],
-        nni_vcb = best_nni.obs.mags[1][2],
-        nni_vub = best_nni.obs.mags[0][2],
-        nni_vtd = best_nni.obs.mags[2][0],
-        nni_j = best_nni.obs.j_cp,
-        nni_delta = best_nni.obs.delta_deg,
-        nni_alpha = best_nni.obs.alpha_deg,
-        nni_beta = best_nni.obs.beta_deg,
-        nni_gamma = best_nni.obs.gamma_deg,
-        nni_uerr = best_nni.obs.unitarity_err,
-        nni_chi2 = best_nni.chi2,
-        g_fam = best_geom.family,
-        g_lbl = best_geom.label,
-        g_p1 = best_geom.phase1_deg,
-        g_p2 = best_geom.phase2_deg,
-        g_vus = best_geom.obs.mags[0][1],
-        g_vcb = best_geom.obs.mags[1][2],
-        g_vub = best_geom.obs.mags[0][2],
-        g_vtd = best_geom.obs.mags[2][0],
-        g_j = best_geom.obs.j_cp,
-        g_delta = best_geom.obs.delta_deg,
-        g_uerr = best_geom.obs.unitarity_err,
-        g_chi2 = best_geom.chi2,
-        pt_lbl = pmns_tbm.label,
-        pt_12 = pmns_tbm.sin2_12,
-        pt_23 = pmns_tbm.sin2_23,
-        pt_13 = pmns_tbm.sin2_13,
-        pt_d = pmns_tbm.delta_deg,
-        pt_j = pmns_tbm.j_pmns,
-        pt_c = pmns_tbm.chi2,
-        pt_note = pmns_tbm.tension_note,
-        pb_lbl = pmns_best.label,
-        pb_12 = pmns_best.sin2_12,
-        pb_23 = pmns_best.sin2_23,
-        pb_13 = pmns_best.sin2_13,
-        pb_d = pmns_best.delta_deg,
-        pb_j = pmns_best.j_pmns,
-        pb_c = pmns_best.chi2,
-        pb_note = pmns_best.tension_note,
-        wf4_ord = subgrp.wf4_order,
-        t2_ord = subgrp.t2_order,
-        s4_ord = subgrp.s4_order,
-        a4_ord = subgrp.a4_order,
-        a4_sin2_list = a4_sin2_list,
-        a4_min = subgrp.a4_min_nonzero_sin_theta,
-        sin2_list = sin2_list,
-        s4_min = subgrp.s4_min_nonzero_sin_theta,
-        s4_hit = subgrp.s4_within_0_05_of_cabibbo,
-        s4_sig = subgrp.s4_cabibbo_sigma_offset,
-        s4_disc = subgrp.s4_cabibbo_disclosure,
-        cyc_sin = subgrp.z18_augmented_best_sin_theta,
-        cyc_err = subgrp.z18_augmented_min_cabibbo_err,
-        le_n = le.n_trials,
-        le_cat = le.catalog_size,
-        le_sym = le.catalog_symmetric,
-        le_pdg = le.pdg_best_rel_err,
-        le_hh = le.haar_hits,
-        le_hp = le.haar_p_value,
-        le_rh = le.hier_hits,
-        le_rp = le.hier_p_value,
-        le_ph = le.phase_z18_hits,
-        le_pp = le.phase_z18_p_value,
-        le_pa = le.phase_z18_analytic_p,
-        le_ms = le.elapsed_ms,
-    );
-
-    if let Some(path) = out_path {
+    if let Some(path) = args.out {
         let mut f = File::create(&path).expect("failed to create --out file");
         f.write_all(json.as_bytes()).expect("failed to write JSON");
         println!("Wrote flavor-discrete-rust report ({mode}, {n_trials} trials, {total_ms:.1} ms) to {path}");

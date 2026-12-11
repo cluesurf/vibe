@@ -1,10 +1,18 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::Value as JsonVal;
 use std::f64::consts::PI;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -32,294 +40,26 @@ fn planck_2018_la_target() -> f64 {
     PI / PLANCK_2018_THETA_STAR
 }
 
-// =================================================================================================
-// FAIL-CLOSED JSON FORMATTING HELPERS (ZERO NaN / ZERO Infinity / ZERO -0.0)
-// =================================================================================================
-
-fn fmt_f64(x: f64, prec: usize) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output");
-    let v = if x.abs() < 1e-15 { 0.0 } else { x };
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    let s = format!("{:.*}", prec, v);
-    if s.starts_with('-') && s[1..].bytes().all(|b| b == b'0' || b == b'.') {
-        "0.0".to_string()
-    } else {
-        s
-    }
+trait JsonReq {
+    fn req(&self, key: &str) -> &JsonVal;
+    fn req_arr(&self) -> &[JsonVal];
+    fn req_f64(&self) -> f64;
+    fn req_str(&self) -> &str;
 }
 
-fn fmt_sci(x: f64, prec: usize) -> String {
-    assert!(x.is_finite(), "non-finite f64 in scientific JSON output");
-    if x == 0.0 {
-        return "0.0".to_string();
+impl JsonReq for JsonVal {
+    fn req(&self, key: &str) -> &JsonVal {
+        self.get(key)
+            .unwrap_or_else(|| panic!("missing JSON key: {}", key))
     }
-    let s = format!("{:.*e}", prec, x);
-    if s.starts_with("-0.") && x == 0.0 {
-        "0.0".to_string()
-    } else {
-        s
+    fn req_arr(&self) -> &[JsonVal] {
+        self.as_array().expect("expected JSON array")
     }
-}
-
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
+    fn req_f64(&self) -> f64 {
+        self.as_f64().expect("expected JSON number")
     }
-    out
-}
-
-fn has_negative_zero_token(json: &str) -> bool {
-    let bytes = json.as_bytes();
-    let n = bytes.len();
-    let mut i = 0;
-    while i + 3 < n {
-        if bytes[i] == b'-' && bytes[i + 1] == b'0' && bytes[i + 2] == b'.' {
-            let prev_ok = i == 0
-                || matches!(bytes[i - 1], b':' | b' ' | b',' | b'[' | b'\n' | b'\t');
-            if prev_ok {
-                let mut j = i + 3;
-                let mut saw_zero = false;
-                while j < n && bytes[j] == b'0' {
-                    saw_zero = true;
-                    j += 1;
-                }
-                if saw_zero {
-                    let mut k = j;
-                    if k < n && (bytes[k] == b'e' || bytes[k] == b'E') {
-                        k += 1;
-                        if k < n && (bytes[k] == b'+' || bytes[k] == b'-') {
-                            k += 1;
-                        }
-                        let exp_start = k;
-                        while k < n && bytes[k] == b'0' {
-                            k += 1;
-                        }
-                        if k == exp_start || (k < n && bytes[k].is_ascii_digit()) {
-                            i += 1;
-                            continue;
-                        }
-                    }
-                    if k == n || matches!(bytes[k], b',' | b'}' | b']' | b'\n' | b' ' | b'\r') {
-                        return true;
-                    }
-                }
-            }
-        }
-        i += 1;
-    }
-    false
-}
-
-// =================================================================================================
-// ZERO-DEPENDENCY JSON PARSER FOR REAL PUBLIC COSMOLOGY DATA BUNDLE
-// =================================================================================================
-
-#[derive(Clone, Debug)]
-enum JsonVal {
-    Null,
-    Bool,
-    Num(f64),
-    Str(String),
-    Arr(Vec<JsonVal>),
-    Obj(Vec<(String, JsonVal)>),
-}
-
-impl JsonVal {
-    fn as_obj(&self) -> &[(String, JsonVal)] {
-        match self {
-            JsonVal::Obj(v) => v,
-            _ => panic!("expected JSON object"),
-        }
-    }
-
-    fn as_arr(&self) -> &[JsonVal] {
-        match self {
-            JsonVal::Arr(v) => v,
-            _ => panic!("expected JSON array"),
-        }
-    }
-
-    fn as_f64(&self) -> f64 {
-        match self {
-            JsonVal::Num(x) => *x,
-            _ => panic!("expected JSON number"),
-        }
-    }
-
-    fn as_str(&self) -> &str {
-        match self {
-            JsonVal::Str(s) => s,
-            _ => panic!("expected JSON string"),
-        }
-    }
-
-    fn get(&self, key: &str) -> &JsonVal {
-        for (k, v) in self.as_obj() {
-            if k == key {
-                return v;
-            }
-        }
-        panic!("missing JSON key: {}", key);
-    }
-}
-
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len()
-            && matches!(self.bytes[self.pos], b' ' | b'\n' | b'\r' | b'\t')
-        {
-            self.pos += 1;
-        }
-    }
-
-    fn peek(&self) -> Option<u8> {
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn parse_val(&mut self) -> JsonVal {
-        self.skip_ws();
-        match self.peek().expect("unexpected EOF in JSON") {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"true");
-                self.pos += 4;
-                JsonVal::Bool
-            }
-            b'f' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 5], b"false");
-                self.pos += 5;
-                JsonVal::Bool
-            }
-            b'n' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"null");
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => JsonVal::Num(self.parse_num()),
-        }
-    }
-
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return out;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    _ => panic!("unsupported JSON escape"),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        panic!("unterminated JSON string");
-    }
-
-    fn parse_num(&mut self) -> f64 {
-        let start = self.pos;
-        if self.peek() == Some(b'-') {
-            self.pos += 1;
-        }
-        while let Some(b) = self.peek() {
-            if b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-') {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).expect("utf8 number");
-        let val: f64 = s.parse().expect("valid f64 number");
-        assert!(val.is_finite(), "non-finite input JSON number");
-        val
-    }
-
-    fn parse_arr(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'[');
-        self.pos += 1;
-        let mut items = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return JsonVal::Arr(items);
-        }
-        loop {
-            items.push(self.parse_val());
-            self.skip_ws();
-            match self.peek().expect("EOF in array") {
-                b',' => self.pos += 1,
-                b']' => {
-                    self.pos += 1;
-                    break;
-                }
-                c => panic!("unexpected byte {} in array", c as char),
-            }
-        }
-        JsonVal::Arr(items)
-    }
-
-    fn parse_obj(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'{');
-        self.pos += 1;
-        let mut pairs = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
-            return JsonVal::Obj(pairs);
-        }
-        loop {
-            self.skip_ws();
-            let k = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let v = self.parse_val();
-            pairs.push((k, v));
-            self.skip_ws();
-            match self.peek().expect("EOF in object") {
-                b',' => self.pos += 1,
-                b'}' => {
-                    self.pos += 1;
-                    break;
-                }
-                c => panic!("unexpected byte {} in object", c as char),
-            }
-        }
-        JsonVal::Obj(pairs)
+    fn req_str(&self) -> &str {
+        self.as_str().expect("expected JSON string")
     }
 }
 
@@ -555,7 +295,6 @@ fn find_default_bundle_path() -> PathBuf {
 type C64 = Complex64;
 
 trait C64Ext: Copy {
-    fn from_polar(theta: f64) -> Self;
     fn add(self, o: Self) -> Self;
     fn sub(self, o: Self) -> Self;
     fn mul(self, o: Self) -> Self;
@@ -564,10 +303,6 @@ trait C64Ext: Copy {
 }
 
 impl C64Ext for Complex64 {
-    #[inline]
-    fn from_polar(theta: f64) -> Self {
-        Complex64::cis(theta)
-    }
     #[inline]
     fn add(self, o: Self) -> Self {
         self + o
@@ -3399,7 +3134,7 @@ impl AbelianHiggsLattice {
         let v_sq = self.v * self.v;
         for n in 0..self.l {
             let np = (n + 1) % self.l;
-            let u = C64::from_polar(self.e * self.a * a_links[n]);
+            let u = C64::cis(self.e * self.a * a_links[n]);
             let diff = phi[np].sub(u.mul(phi[n]));
             let r_sq = phi[n].norm_sq();
             e_tot += inv_a * diff.norm_sq() + self.a * 0.25 * self.lam * (r_sq - v_sq).powi(2);
@@ -3437,7 +3172,7 @@ impl AbelianHiggsLattice {
         let v_sq = self.v * self.v;
         let mut u_links = [C64::ZERO; 64];
         for n in 0..self.l {
-            u_links[n] = C64::from_polar(self.e * self.a * a_links[n]);
+            u_links[n] = C64::cis(self.e * self.a * a_links[n]);
         }
         for n in 0..self.l {
             let np = (n + 1) % self.l;

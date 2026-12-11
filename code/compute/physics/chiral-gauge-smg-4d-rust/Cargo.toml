@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Deterministic zero-PRNG exact diagonalization engine for coupled 3-4-5-0 chiral Z_3/Z_4 gauge + SMG and 5D D_4 Spin(7) mirror-wall SMG with dynamical Z_2 and Q_8 < SU(2) gauge links"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

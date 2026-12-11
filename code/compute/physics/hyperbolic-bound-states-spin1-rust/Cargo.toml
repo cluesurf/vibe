@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Exact 4D {3,4,3,4} M_pair(zeta_18) 12-line Birman-Schwinger resolvents (B1..B4 + Bethe + flat D4 + k=3/4 chiral clusters) and finite-density k=4,6,8 bare-U spin-1 loop-gas vs link-control audit"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

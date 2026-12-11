@@ -1,3 +1,4 @@
+use base::d4::dot4_i32 as dot4;
 use crate::gf3_core::{
     compute_edge_disjoint_schedule, compute_hemisphere_edge_disjoint_schedule,
     decode_meta_serial_bp_osd2, greedy_peel_gf3_residual, run_gf3_serial_bp, wilson_ci95, DetRng,
@@ -33,11 +34,6 @@ fn d4_roots() -> [[i32; 4]; 24] {
         ];
     }
     out
-}
-
-#[inline]
-fn dot4(u: [i32; 4], v: [i32; 4]) -> i32 {
-    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
 }
 
 #[inline]

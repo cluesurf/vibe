@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Deterministic zero-PRNG 8-site 3D cube Q_3 Spin(7)/SO(4) symmetric mass generation with chiral U(1) flux, dynamical Z_2 plaquette gauge backreaction, and 4D D_4 Kaplan-Shamir domain-wall chiral fermion engine"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

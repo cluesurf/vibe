@@ -9,10 +9,18 @@
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
+use std::ops::{Add, Mul, Sub};
 use std::path::Path;
 use std::process;
 use std::time::Instant;
@@ -39,48 +47,27 @@ struct CliConfig {
     out_path: String,
 }
 
+/// CLI supports `--mode smoke|full`, `--smoke`, `--full`, and `--out <path>`.
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    mode = match args[i].as_str() {
-                        "smoke" => RunMode::Smoke,
-                        "full" => RunMode::Full,
-                        other => {
-                            eprintln!("Unknown --mode value: {other}");
-                            process::exit(2);
-                        }
-                    };
-                }
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    out_path = Some(args[i].clone());
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {other}");
-                process::exit(2);
-            }
+    let args = RunArgs::parse();
+    if let Some(m) = &args.mode {
+        if m != "smoke" && m != "full" {
+            eprintln!("Unknown --mode value: {m}");
+            process::exit(2);
         }
-        i += 1;
     }
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
     let default_out = match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     };
     CliConfig {
         mode,
-        out_path: out_path.unwrap_or(default_out),
+        out_path: args.out.unwrap_or(default_out),
     }
 }
 
@@ -224,55 +211,14 @@ fn mat4r_vec(a: &Mat4R, v: [f64; 4]) -> [f64; 4] {
 }
 
 fn jacobi_eig_sym4(mat: &Mat4R) -> [f64; 4] {
-    let mut a = *mat;
-    for _ in 0..80 {
-        let mut p = 0usize;
-        let mut q = 1usize;
-        let mut max_off = 0.0_f64;
-        for i in 0..4 {
-            for j in (i + 1)..4 {
-                let v = a[i][j].abs();
-                if v > max_off {
-                    max_off = v;
-                    p = i;
-                    q = j;
-                }
-            }
+    let mut flat = [0.0_f64; 16];
+    for i in 0..4 {
+        for j in 0..4 {
+            flat[i * 4 + j] = mat[i][j];
         }
-        if max_off < 1e-15 {
-            break;
-        }
-        let app = a[p][p];
-        let aqq = a[q][q];
-        let apq = a[p][q];
-        let tau = (aqq - app) / (2.0 * apq);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        for r in 0..4 {
-            if r != p && r != q {
-                let arp = a[r][p];
-                let arq = a[r][q];
-                let nrp = c * arp - s * arq;
-                let nrq = s * arp + c * arq;
-                a[r][p] = nrp;
-                a[p][r] = nrp;
-                a[r][q] = nrq;
-                a[q][r] = nrq;
-            }
-        }
-        a[p][p] = c * c * app - 2.0 * s * c * apq + s * s * aqq;
-        a[q][q] = s * s * app + 2.0 * s * c * apq + c * c * aqq;
-        a[p][q] = 0.0;
-        a[q][p] = 0.0;
     }
-    let mut vals = [a[0][0], a[1][1], a[2][2], a[3][3]];
-    vals.sort_by(|x, y| x.total_cmp(y));
-    vals
+    let eigs = symmetric_eigenvalues(&flat, 4);
+    [eigs[0], eigs[1], eigs[2], eigs[3]]
 }
 
 fn traceless_sym4_spread_and_frob(m: &Mat4R) -> (f64, f64) {
@@ -297,22 +243,11 @@ fn op_norm_4x4(m: &Mat4R) -> f64 {
 }
 
 fn d4_roots() -> [[i64; 4]; 24] {
-    let mut out = [[0_i64; 4]; 24];
-    let mut idx = 0usize;
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[1_i64, -1_i64] {
-                for &sj in &[1_i64, -1_i64] {
-                    let mut v = [0_i64; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    out[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
+    let mut raw = d4_roots_24();
+    for chunk in raw.chunks_exact_mut(4) {
+        chunk.reverse();
     }
-    out
+    std::array::from_fn(|k| [raw[k][0] as i64, raw[k][1] as i64, raw[k][2] as i64, raw[k][3] as i64])
 }
 
 fn opp_slot(a: usize) -> usize {
@@ -980,6 +915,7 @@ fn verify_word_on_0d_dock(step_mats: &[Mat4I], roots: &[[i64; 4]; 24]) -> (bool,
 // SECTION 1: PART 1 — NON-CYCLIC ZERO-BIT WORDS IN <B_8, C_12> AND 2T SIGN-LIFT SPEED CEILINGS
 // =================================================================================================
 
+#[derive(Serialize)]
 struct WordBenchRow {
     label: &'static str,
     subgroup: &'static str,
@@ -1000,6 +936,7 @@ struct WordBenchRow {
     norm_err_0d: f64,
 }
 
+#[derive(Serialize)]
 struct Part1Report {
     b8_c12_subgroup_order: usize,
     b8_c12_projective_order: usize,
@@ -1686,6 +1623,7 @@ fn transports_24() -> [Mat5; 24] {
 // SECTION 3: PART 2 — EXACT CHROMATIC NUMBERS ON D_4 AND {3,4,3,4} & COMPRESSED CRT ODOMETERS
 // =================================================================================================
 
+#[derive(Serialize)]
 struct D4TorusChromaticRow {
     torus_l: usize,
     vertices: usize,
@@ -1707,6 +1645,7 @@ struct D4TorusChromaticRow {
     dist2_origin_ball_conflicts: usize,
 }
 
+#[derive(Serialize)]
 struct HyperbolicBallChromaticRow {
     radius: usize,
     cells: usize,
@@ -1719,6 +1658,7 @@ struct HyperbolicBallChromaticRow {
     g2_conflicts: usize,
 }
 
+#[derive(Serialize)]
 struct OdometerRegimeRow {
     label: &'static str,
     banks: usize,
@@ -1732,6 +1672,7 @@ struct OdometerRegimeRow {
     d2_pairs_decoupled: bool,
 }
 
+#[derive(Serialize)]
 struct Part2Report {
     d4_tori: Vec<D4TorusChromaticRow>,
     hyperbolic_balls: Vec<HyperbolicBallChromaticRow>,
@@ -2920,41 +2861,15 @@ fn run_part2(mode: RunMode, transports: &[Mat5; 24]) -> Part2Report {
 // SECTION 4: PART 3 — FOLIATION-FREE O^+(4,1; Z[sqrt(2)]) BOOST-COVARIANT CAUSAL DIAMONDS
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
+impl C64Ext for C64 {
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -3226,6 +3141,7 @@ fn build_topological_schedule(priority: impl Fn(Ev) -> (i64, usize, usize)) -> V
     out
 }
 
+#[derive(Serialize)]
 struct Part3Report {
     boosts_tested_576: usize,
     boosts_preserving_2b_576: usize,
@@ -3552,19 +3468,8 @@ fn run_part3(transports: &[Mat5; 24]) -> Part3Report {
 }
 
 // =================================================================================================
-// SECTION 5: DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL DEPS) & MAIN
+// SECTION 5: DETERMINISTIC JSON SERIALIZATION & MAIN
 // =================================================================================================
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        return "0.0".to_string();
-    }
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    let s = format!("{:.16e}", v);
-    s
-}
 
 fn serialize_json(
     mode: RunMode,
@@ -3573,186 +3478,14 @@ fn serialize_json(
     p2: &Part2Report,
     p3: &Part3Report,
 ) -> String {
-    let mut out = String::with_capacity(16384);
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    out.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
-
-    // Part 1
-    out.push_str("  \"part_1_noncyclic_words_and_sign_lifts\": {\n");
-    out.push_str(&format!("    \"b8_c12_subgroup_order\": {},\n", p1.b8_c12_subgroup_order));
-    out.push_str(&format!("    \"b8_c12_projective_order\": {},\n", p1.b8_c12_projective_order));
-    out.push_str(&format!("    \"b8_c12_type_a_count\": {},\n", p1.b8_c12_type_a_count));
-    out.push_str(&format!("    \"b8_c12_type_b_count\": {},\n", p1.b8_c12_type_b_count));
-    out.push_str(&format!("    \"b8_c12_traceless_proj_count\": {},\n", p1.b8_c12_traceless_proj_count));
-    out.push_str(&format!("    \"b8_c12_nonzero_trace_proj_count\": {},\n", p1.b8_c12_nonzero_trace_proj_count));
-    out.push_str(&format!("    \"b8_c12_hurwitz_2t_overlap\": {},\n", p1.b8_c12_hurwitz_2t_overlap));
-    out.push_str(&format!("    \"b8_c12_max_word_len\": {},\n", p1.b8_c12_max_word_len));
-    out.push_str(&format!("    \"b8_c12_full48_sum_frob\": {},\n", fmt_f64(p1.b8_c12_full48_sum_frob)));
-    out.push_str(&format!("    \"b8_c12_index2_proj12_sym2_err\": {},\n", fmt_f64(p1.b8_c12_index2_proj12_sym2_err)));
-    out.push_str(&format!("    \"b8_c12_index2_proj12_i4_err\": {},\n", fmt_f64(p1.b8_c12_index2_proj12_i4_err)));
-    out.push_str(&format!("    \"b8_c12_proj24_zero_sum_mask\": {},\n", p1.b8_c12_proj24_zero_sum_mask));
-    out.push_str(&format!("    \"b8_c12_proj24_iso_speed\": {},\n", fmt_f64(p1.b8_c12_proj24_iso_speed)));
-    out.push_str(&format!("    \"a4_sign_lifts_tested\": {},\n", p1.a4_sign_lifts_tested));
-    out.push_str(&format!("    \"a4_max_op_norm\": {},\n", fmt_f64(p1.a4_max_op_norm)));
-    out.push_str(&format!("    \"a4_max_op_norm_mask\": {},\n", p1.a4_max_op_norm_mask));
-    out.push_str(&format!("    \"a4_max_op_norm_hall_deg\": {},\n", fmt_f64(p1.a4_max_op_norm_hall_deg)));
-    out.push_str(&format!("    \"a4_zero_deflection_masks_count\": {},\n", p1.a4_zero_deflection_masks_count));
-    out.push_str(&format!("    \"a4_max_zero_deflection_speed\": {},\n", fmt_f64(p1.a4_max_zero_deflection_speed)));
-    out.push_str(&format!("    \"a4_max_zero_deflection_mask\": {},\n", p1.a4_max_zero_deflection_mask));
-    out.push_str(&format!("    \"universal_o4_rank2_speed_ceiling\": {},\n", fmt_f64(p1.universal_o4_rank2_speed_ceiling)));
-    out.push_str(&format!("    \"universal_wf4_joint_diag_ceiling\": {},\n", fmt_f64(p1.universal_wf4_joint_diag_ceiling)));
-    out.push_str(&format!("    \"momentum_conservation_max_err\": {},\n", fmt_f64(p1.momentum_conservation_max_err)));
-    out.push_str(&format!("    \"async_clock_desync_drift_ratio\": {},\n", fmt_f64(p1.async_clock_desync_drift_ratio)));
-    out.push_str(&format!("    \"async_clock_desync_deflection_deg\": {},\n", fmt_f64(p1.async_clock_desync_deflection_deg)));
-    out.push_str("    \"words\": [\n");
-    for (idx, w) in p1.words.iter().enumerate() {
-        let comma = if idx + 1 < p1.words.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"label\": \"{}\", \"subgroup\": \"{}\", \"length\": {}, \"sym2_max_err\": {}, \"t01_frob_sq\": {}, \"i4_max_err\": {}, \"v_eff_op_norm\": {}, \"v_eff_diag_00\": {}, \"v_eff_iso_target\": {}, \"v_eff_iso_err\": {}, \"disp_96_min\": {}, \"disp_96_max\": {}, \"max_excursion_96\": {}, \"max_deflection_deg\": {}, \"v1_fixed_0d\": {}, \"exact_reversible_0d\": {}, \"norm_err_0d\": {}}}{}\n",
-            w.label,
-            w.subgroup,
-            w.length,
-            fmt_f64(w.sym2_max_err),
-            fmt_f64(w.t01_frob_sq),
-            fmt_f64(w.i4_max_err),
-            fmt_f64(w.v_eff_op_norm),
-            fmt_f64(w.v_eff_diag_00),
-            fmt_f64(w.v_eff_iso_target),
-            fmt_f64(w.v_eff_iso_err),
-            fmt_f64(w.disp_96_min),
-            fmt_f64(w.disp_96_max),
-            fmt_f64(w.max_excursion_96),
-            fmt_f64(w.max_deflection_deg),
-            w.v1_fixed_0d,
-            w.exact_reversible_0d,
-            fmt_f64(w.norm_err_0d),
-            comma
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    // Part 2
-    out.push_str("  \"part_2_chromatic_numbers_and_compressed_odometers\": {\n");
-    out.push_str("    \"d4_tori\": [\n");
-    for (idx, row) in p2.d4_tori.iter().enumerate() {
-        let comma = if idx + 1 < p2.d4_tori.len() { "," } else { "" };
-        let chi_exact_json = match row.chi_d1_exact {
-            Some(v) => v.to_string(),
-            None => "null".to_string(),
-        };
-        out.push_str(&format!(
-            "      {{\"torus_l\": {}, \"vertices\": {}, \"edges_d1\": {}, \"pairs_d2_max_deg\": {}, \"chi_d1_lower\": {}, \"chi_d1_upper\": {}, \"chi_d1_upper_conflicts\": {}, \"chi_d1_exact\": {}, \"hoffman_ratio_bound\": {}, \"two_bank_d1_conflict_frac\": {}, \"three_bank_d1_conflict_frac\": {}, \"four_bank_d1_conflicts\": {}, \"four_bank_triangle_conflicts\": {}, \"four_bank_d2_conflict_frac\": {}, \"dist2_color_count\": {}, \"dist2_coloring_method\": \"{}\", \"dist2_conflicts\": {}, \"dist2_origin_ball_conflicts\": {}}}{}\n",
-            row.torus_l,
-            row.vertices,
-            row.edges_d1,
-            row.pairs_d2_max_deg,
-            row.chi_d1_lower,
-            row.chi_d1_upper,
-            row.chi_d1_upper_conflicts,
-            chi_exact_json,
-            fmt_f64(row.hoffman_ratio_bound),
-            fmt_f64(row.two_bank_d1_conflict_frac),
-            fmt_f64(row.three_bank_d1_conflict_frac),
-            row.four_bank_d1_conflicts,
-            row.four_bank_triangle_conflicts,
-            fmt_f64(row.four_bank_d2_conflict_frac),
-            row.dist2_color_count,
-            row.dist2_coloring_method,
-            row.dist2_conflicts,
-            row.dist2_origin_ball_conflicts,
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str("    \"hyperbolic_balls\": [\n");
-    for (idx, row) in p2.hyperbolic_balls.iter().enumerate() {
-        let comma = if idx + 1 < p2.hyperbolic_balls.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"radius\": {}, \"cells\": {}, \"edges_d1\": {}, \"is_bipartite_chi2\": {}, \"triangles_count\": {}, \"g2_clique_lower_bound\": {}, \"g2_max_degree\": {}, \"g2_dsatur_colors\": {}, \"g2_conflicts\": {}}}{}\n",
-            row.radius,
-            row.cells,
-            row.edges_d1,
-            row.is_bipartite_chi2,
-            row.triangles_count,
-            row.g2_clique_lower_bound,
-            row.g2_max_degree,
-            row.g2_dsatur_colors,
-            row.g2_conflicts,
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!("    \"crt_2bank_36_48_tested\": {},\n", p2.crt_2bank_36_48_tested));
-    out.push_str(&format!("    \"crt_2bank_36_48_passed\": {},\n", p2.crt_2bank_36_48_passed));
-    out.push_str(&format!("    \"crt_3bank_108_144_192_tested\": {},\n", p2.crt_3bank_108_144_192_tested));
-    out.push_str(&format!("    \"crt_3bank_108_144_192_passed\": {},\n", p2.crt_3bank_108_144_192_passed));
-    out.push_str(&format!("    \"crt_4bank_324_432_576_768_tested\": {},\n", p2.crt_4bank_324_432_576_768_tested));
-    out.push_str(&format!("    \"crt_4bank_324_432_576_768_passed\": {},\n", p2.crt_4bank_324_432_576_768_passed));
-    out.push_str(&format!("    \"crt_4bank_all6_pairs_exact_144\": {},\n", p2.crt_4bank_all6_pairs_exact_144));
-    out.push_str(&format!("    \"crt_4bank_all4_triples_exact_12\": {},\n", p2.crt_4bank_all4_triples_exact_12));
-    out.push_str(&format!("    \"coprime_25bank_primes_max\": {},\n", p2.coprime_25bank_primes_max));
-    out.push_str(&format!("    \"coprime_25bank_max_register\": {},\n", p2.coprime_25bank_max_register));
-    out.push_str(&format!("    \"coprime_25bank_pairs_tested\": {},\n", p2.coprime_25bank_pairs_tested));
-    out.push_str(&format!("    \"coprime_25bank_max_pair_dev\": {},\n", fmt_f64(p2.coprime_25bank_max_pair_dev)));
-    out.push_str(&format!("    \"coprime_25bank_theory_bound\": {},\n", fmt_f64(p2.coprime_25bank_theory_bound)));
-    out.push_str(&format!("    \"coprime_25bank_l6_1loop_worst_dc_g2\": {},\n", fmt_f64(p2.coprime_25bank_l6_1loop_worst_dc_g2)));
-    out.push_str(&format!("    \"coprime_25bank_l6_1loop_mean_dc_g2\": {},\n", fmt_f64(p2.coprime_25bank_l6_1loop_mean_dc_g2)));
-    out.push_str("    \"regimes\": [\n");
-    for (idx, r) in p2.regimes.iter().enumerate() {
-        let comma = if idx + 1 < p2.regimes.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"label\": \"{}\", \"banks\": {}, \"max_local_period\": {}, \"naive_power12_period\": {}, \"compression_ratio\": {}, \"l6_1loop_worst_dc_g2\": {}, \"l4_2loop_worst_dc_g4\": {}, \"d1_bonds_decoupled\": {}, \"d1_triangles_decoupled\": {}, \"d2_pairs_decoupled\": {}}}{}\n",
-            r.label,
-            r.banks,
-            r.max_local_period,
-            fmt_f64(r.naive_power12_period),
-            fmt_f64(r.compression_ratio),
-            fmt_f64(r.l6_1loop_worst_dc_g2),
-            fmt_f64(r.l4_2loop_worst_dc_g4),
-            r.d1_bonds_decoupled,
-            r.d1_triangles_decoupled,
-            r.d2_pairs_decoupled,
-            comma
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    // Part 3
-    out.push_str("  \"part_3_foliation_free_o41_boost_covariance\": {\n");
-    out.push_str(&format!("    \"boosts_tested_576\": {},\n", p3.boosts_tested_576));
-    out.push_str(&format!("    \"boosts_preserving_2b_576\": {},\n", p3.boosts_preserving_2b_576));
-    out.push_str(&format!("    \"boosts_det_pos_one_576\": {},\n", p3.boosts_det_pos_one_576));
-    out.push_str(&format!("    \"boosts_future_orthochronous_576\": {},\n", p3.boosts_future_orthochronous_576));
-    out.push_str(&format!("    \"boosts_exact_inverse_576\": {},\n", p3.boosts_exact_inverse_576));
-    out.push_str(&format!("    \"pure_collinear_boost_24_all_minus34\": {},\n", p3.pure_collinear_boost_24_all_minus34));
-    out.push_str(&format!("    \"pure_boost_cosh_2eta\": {},\n", p3.pure_boost_cosh_2eta));
-    out.push_str(&format!("    \"pure_boost_sinh_2eta_sqrt2_coeff\": {},\n", p3.pure_boost_sinh_2eta_sqrt2_coeff));
-    out.push_str(&format!("    \"pure_boost_pell_residual\": {},\n", p3.pure_boost_pell_residual));
-    out.push_str("    \"boost_time_inner_prod_histogram\": {");
-    for (idx, (k, v)) in p3.boost_time_inner_prod_histogram.iter().enumerate() {
-        let comma = if idx + 1 < p3.boost_time_inner_prod_histogram.len() { ", " } else { "" };
-        out.push_str(&format!("\"{}\": {}{}", k, v, comma));
-    }
-    out.push_str("},\n");
-    out.push_str(&format!("    \"lightcone_preservation_all_checks_exact\": {},\n", p3.lightcone_preservation_all_checks_exact));
-    out.push_str(&format!("    \"nonabelian_boost_pairs_count\": {},\n", p3.nonabelian_boost_pairs_count));
-    out.push_str(&format!("    \"square_2face_closed_in_3434\": {},\n", p3.square_2face_closed_in_3434));
-    out.push_str(&format!("    \"spacelike_dock_comm_max_err\": {},\n", fmt_f64(p3.spacelike_dock_comm_max_err)));
-    out.push_str(&format!("    \"spacelike_edge_comm_max_err\": {},\n", fmt_f64(p3.spacelike_edge_comm_max_err)));
-    out.push_str(&format!("    \"spacelike_dock_edge_comm_max_err\": {},\n", fmt_f64(p3.spacelike_dock_edge_comm_max_err)));
-    out.push_str(&format!("    \"causal_dependent_comm_min\": {},\n", fmt_f64(p3.causal_dependent_comm_min)));
-    out.push_str(&format!("    \"rival_foliations_count\": {},\n", p3.rival_foliations_count));
-    out.push_str(&format!("    \"rival_foliations_all_valid_dag\": {},\n", p3.rival_foliations_all_valid_dag));
-    out.push_str(&format!("    \"rival_foliations_max_unitary_diff\": {},\n", fmt_f64(p3.rival_foliations_max_unitary_diff)));
-    out.push_str(&format!("    \"final_unitary_err\": {},\n", fmt_f64(p3.final_unitary_err)));
-    out.push_str(&format!("    \"boost_conjugacy_equivariance_err\": {},\n", fmt_f64(p3.boost_conjugacy_equivariance_err)));
-    out.push_str(&format!("    \"acausal_swap_error\": {}\n", fmt_f64(p3.acausal_swap_error)));
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let payload = json!({
+        "mode": mode.as_str(),
+        "wall_ms": (wall_ms * 1000.0).round() / 1000.0,
+        "part_1_noncyclic_words_and_sign_lifts": p1,
+        "part_2_chromatic_numbers_and_compressed_odometers": p2,
+        "part_3_foliation_free_o41_boost_covariance": p3,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize json")
 }
 
 fn main() {

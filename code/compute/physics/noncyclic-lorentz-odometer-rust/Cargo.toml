@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Non-cyclic zero-bit W(F4)+ Lorentz words and sign-lift ballistic velocity ceilings, exact chromatic numbers chi(D4)=4, chi2(D4)=25, chi({3,4,3,4})=2, CRT-compressed global chromatic odometers with schedule-divisibility and carry-odometer bounds, and foliation-free O+(4,1; Z[sqrt(2)]) boost-covariant asynchronous causal-diamond updates"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

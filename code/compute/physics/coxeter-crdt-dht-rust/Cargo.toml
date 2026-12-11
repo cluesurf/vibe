@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Hyperbolic {3,4,3,4} Tree CRDT (CoxeterCRDT) and Zero-Table Hyperbolic Overlay Mesh (CoxeterDHT) with 60-commuting-square local detours benchmarked against Kademlia, Chord, and 3D Torus under live churn"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

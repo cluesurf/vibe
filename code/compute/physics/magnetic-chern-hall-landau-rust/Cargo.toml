@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Deterministic verification engine for 2D {4,3,4} Fukui-Hatsugai-Suzuki magnetic Chern numbers, TKNN Diophantine gap labeling, open-cylinder chiral edge modes, and dynamical Ampere-Maxwell current-sourced Landau quantization and Kubo Hall conductance"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

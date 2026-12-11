@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Deterministic zero-PRNG 4D D_4 vs Z^4 SU(2) Yang-Mills scaling-window and rotational-isotropy engine, 3-generation hierarchical 4D Regge block-Schur tower with Bahr-Dittrich diffeomorphism restoration, and exact SU(2) 6j and 15j 4-simplex spin-foam asymptotics"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-bigint.workspace = true
+num-traits.workspace = true
+serde.workspace = true
+serde_json.workspace = true

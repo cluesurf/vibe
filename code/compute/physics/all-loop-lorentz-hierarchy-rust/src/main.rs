@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 // =================================================================================================
 // ALL-LOOP W(F_4) LORENTZ PROTECTION, TWO-LOOP INTERACTING D_4 LATTICE QED, W(F_4) INVARIANT

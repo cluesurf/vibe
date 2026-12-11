@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Asynchronous and quenched multi-frame covariant W(F4) QCA Lorentz bounds: Poisson sprinkling, Fisher-Yates block-balanced random permutations, Thue-Morse and Prouhet-Tarry-Escott BCH cancellation, 4x4 Dirac-Yukawa 1-loop dispersion, and causal-diamond light-cone preservation"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

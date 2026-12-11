@@ -11,13 +11,19 @@
 //   4. D_4 Chessboard Root Decoupling (a_N -> 1 at weak bar_beta), Trace-Anomaly Non-Freeness
 //      Obstruction (3 dim(g) / pi^4), and Candid Tier C Mass-Gap Countermodel Independence
 //
-// Zero external dependencies, zero unsafe code, zero HashMap/HashSet, zero PRNGs,
+// Zero unsafe code, zero HashMap/HashSet, zero PRNGs,
 // and pure outward-rounded IEEE-754 interval arithmetic (`Iv`) for all certified bounds.
 //
-// CLI: [--smoke | --full] [--out <path>]
+// CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::VecDeque;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -247,15 +253,6 @@ impl Iv {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.12e}", x)
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RunMode {
     Smoke,
@@ -268,61 +265,29 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--out requires a path argument");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            "--smoke" | "--mode=smoke" => {
-                mode = RunMode::Smoke;
-                i += 1;
-            }
-            "--full" | "--mode=full" => {
-                mode = RunMode::Full;
-                i += 1;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--mode requires smoke or full");
-                    process::exit(2);
-                }
-                match args[i + 1].as_str() {
-                    "smoke" => mode = RunMode::Smoke,
-                    "full" => mode = RunMode::Full,
-                    other => {
-                        eprintln!("Unknown --mode: {other}");
-                        process::exit(2);
-                    }
-                }
-                i += 2;
-            }
-            other => {
-                if let Some(p) = other.strip_prefix("--out=") {
-                    out_path = Some(PathBuf::from(p));
-                    i += 1;
-                } else {
-                    eprintln!("Unknown argument: {other}");
-                    process::exit(2);
-                }
-            }
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if !m.eq_ignore_ascii_case("smoke") && !m.eq_ignore_ascii_case("full") {
+            eprintln!("Unknown --mode: {m}");
+            process::exit(2);
         }
     }
-    CliConfig { mode, out_path }
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
+    }
 }
 
 // =================================================================================================
 // 1. PILLAR 1: SUPER-LOGARITHMIC THRESHOLD DOMINANCE & ODD BLOCK-RATIO SCHEDULE
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SuperlogPoint {
     beta: f64,
     u_lo: f64,
@@ -339,6 +304,7 @@ struct SuperlogPoint {
     peierls_crushing_k12_c100_ub: f64,
 }
 
+#[derive(Serialize)]
 struct SchedulePoint {
     n_steps: usize,
     l_last: usize,
@@ -500,99 +466,69 @@ fn su2_z_beta_bessel_iv(x: f64) -> Iv {
     x_iv.neg().exp().mul(bessel_ratio)
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Quat([f64; 4]);
+trait QuatExt: Sized {
+    fn from_arr(a: [f64; 4]) -> Self;
+    fn to_arr(self) -> [f64; 4];
+    fn normalize(self) -> Self;
+    fn exp_su2(axis: [f64; 3]) -> Self;
+    fn half_re_tr_v_qinv(v: Self, q: Self) -> f64;
+}
 
-impl Quat {
-    fn mul(self, o: Self) -> Self {
-        let [a0, a1, a2, a3] = self.0;
-        let [b0, b1, b2, b3] = o.0;
-        Self([
-            a0 * b0 - a1 * b1 - a2 * b2 - a3 * b3,
-            a0 * b1 + a1 * b0 + a2 * b3 - a3 * b2,
-            a0 * b2 - a1 * b3 + a2 * b0 + a3 * b1,
-            a0 * b3 + a1 * b2 - a2 * b1 + a3 * b0,
-        ])
+impl QuatExt for Quat {
+    #[inline]
+    fn from_arr(a: [f64; 4]) -> Self {
+        Quat::new(a[0], a[1], a[2], a[3])
     }
-
-    fn inv(self) -> Self {
-        Self([self.0[0], -self.0[1], -self.0[2], -self.0[3]])
+    #[inline]
+    fn to_arr(self) -> [f64; 4] {
+        [self.w, self.x, self.y, self.z]
     }
-
-    fn norm(self) -> f64 {
-        (self.0[0] * self.0[0]
-            + self.0[1] * self.0[1]
-            + self.0[2] * self.0[2]
-            + self.0[3] * self.0[3])
-            .sqrt()
-    }
-
+    #[inline]
     fn normalize(self) -> Self {
         let n = self.norm();
         assert!(n > 1.0e-12, "zero quaternion in normalize");
-        Self([self.0[0] / n, self.0[1] / n, self.0[2] / n, self.0[3] / n])
+        Quat::new(self.w / n, self.x / n, self.y / n, self.z / n)
     }
-
     fn exp_su2(axis: [f64; 3]) -> Self {
         let theta = (axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]).sqrt();
         if theta < 1.0e-14 {
-            return Self([1.0, axis[0], axis[1], axis[2]]).normalize();
+            return Quat::new(1.0, axis[0], axis[1], axis[2]).normalize();
         }
         let s = theta.sin() / theta;
-        Self([theta.cos(), axis[0] * s, axis[1] * s, axis[2] * s])
+        Quat::new(theta.cos(), axis[0] * s, axis[1] * s, axis[2] * s)
     }
-
+    #[inline]
     fn half_re_tr_v_qinv(v: Self, q: Self) -> f64 {
-        v.mul(q.inv()).0[0]
+        v.mul(q.conj()).w
     }
 }
 
 /// 3x3 complex matrix for exact SU(3) link verification.
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-
+impl C64Ext for Complex64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -716,6 +652,7 @@ impl Mat3 {
 /// D_4 4-path block patch around coarse link b = (2, 0, 0, 0):
 /// 4 symmetric length-2 D_4 root paths: (1,±1,0,0)+(1,∓1,0,0), (1,0,±1,0)+(1,0,∓1,0).
 /// Under W(F_4) coordinate permutation / sign flips stabilizing b, these 4 paths permute cleanly.
+#[derive(Serialize)]
 struct KernelRegimeResult {
     regime: &'static str,
     delta_plaq: f64,
@@ -761,7 +698,7 @@ fn integrate_su2_s3(
             let jta = jt * (0.5 * PI * wa[ia] * sa);
             for ib in 0..nb {
                 let b = (ib as f64 + 0.5) * db;
-                let v = Quat([ct, st * ca, st * sa * b.cos(), st * sa * b.sin()]);
+                let v = Quat::new(ct, st * ca, st * sa * b.cos(), st * sa * b.sin());
                 let mut kval = 0.0;
                 for (q, &lam) in q_targets.iter().zip(lambdas.iter()) {
                     if lam > 0.0 {
@@ -957,13 +894,14 @@ fn run_pillar2(mode: RunMode) -> (Vec<KernelRegimeResult>, f64, f64) {
         let su2_polar = if lam_polar > 0.0 {
             let mut s = [0.0; 4];
             for p in &su2_paths {
+                let pa = p.to_arr();
                 for c in 0..4 {
-                    s[c] += p.0[c];
+                    s[c] += pa[c];
                 }
             }
-            Quat(s).normalize()
+            Quat::from_arr(s).normalize()
         } else {
-            Quat([1.0, 0.0, 0.0, 0.0])
+            Quat::identity()
         };
 
         let mut su2_targets = Vec::new();
@@ -1033,11 +971,12 @@ fn run_pillar2(mode: RunMode) -> (Vec<KernelRegimeResult>, f64, f64) {
             if lam_polar > 0.0 {
                 let mut s = [0.0; 4];
                 for p in paths {
+                    let pa = p.to_arr();
                     for c in 0..4 {
-                        s[c] += p.0[c];
+                        s[c] += pa[c];
                     }
                 }
-                let q0 = Quat(s).normalize();
+                let q0 = Quat::from_arr(s).normalize();
                 acc += lam_polar * (-bk_test * (1.0 - Quat::half_re_tr_v_qinv(v2_probe, q0))).exp() / z2_ref;
             }
             for p in paths {
@@ -1347,6 +1286,7 @@ fn build_d4_cartesian_period_torus(period: usize) -> TorusGraph {
     }
 }
 
+#[derive(Serialize)]
 struct TreeGaugeTorusResult {
     label: String,
     c_sites: usize,
@@ -1589,6 +1529,7 @@ fn analyze_d4_torus_tree_gauge(g: &TorusGraph, run_f2: bool) -> TreeGaugeTorusRe
 // 4. PILLAR 4: CHESSBOARD DECOUPLING, TRACE-ANOMALY NON-FREENESS, & TIER C HONESTY
 // =================================================================================================
 
+#[derive(Serialize)]
 struct WickComparisonPoint {
     r: f64,
     ym_scaled_su3: f64,
@@ -1597,6 +1538,7 @@ struct WickComparisonPoint {
     subleading_a_neg7_k3_scaled: f64,
 }
 
+#[derive(Serialize)]
 struct GaplessCountermodelPoint {
     delta_candidate: f64,
     mu_below_delta: f64,
@@ -1701,176 +1643,43 @@ fn main() {
         RunMode::Full => "full",
     };
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str("  \"module\": \"d4-superlog-balaban-existence\",\n");
-    json.push_str(&format!("  \"mode\": \"{mode_str}\",\n"));
-    json.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
-
-    // Pillar 1
-    json.push_str("  \"pillar1_superlog_and_schedule\": {\n");
-    json.push_str(&format!("    \"kappa_su2_lo\": {},\n", fmt_f64(kappa_su2_lo)));
-    json.push_str(&format!("    \"kappa_su3_lo\": {},\n", fmt_f64(kappa_su3_lo)));
-    json.push_str(&format!("    \"schedule_ratio_monotone_decreasing\": {},\n", ratio_monotone));
-    json.push_str("    \"threshold_ladder\": [\n");
-    for (idx, p) in p1_superlog.iter().enumerate() {
-        let comma = if idx + 1 < p1_superlog.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"beta\": {}, \"u_lo\": {}, \"u_hi\": {}, \"p_lo\": {}, \"p_hi\": {}, \"p_sq_lo\": {}, \"p_sq_hi\": {}, \"t_lo\": {}, \"t_hi\": {}, \"beats_poly_k4_c100\": {}, \"beats_poly_k8_c100\": {}, \"beats_poly_k12_c100\": {}, \"peierls_crushing_k12_c100_ub\": {}}}{}\n",
-            fmt_f64(p.beta),
-            fmt_f64(p.u_lo),
-            fmt_f64(p.u_hi),
-            fmt_f64(p.p_lo),
-            fmt_f64(p.p_hi),
-            fmt_f64(p.p_sq_lo),
-            fmt_f64(p.p_sq_hi),
-            fmt_f64(p.t_lo),
-            fmt_f64(p.t_hi),
-            p.beats_poly_k4_c100,
-            p.beats_poly_k8_c100,
-            p.beats_poly_k12_c100,
-            fmt_f64(p.peierls_crushing_k12_c100_ub),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"odd_block_schedule\": [\n");
-    for (idx, s) in p1_schedule.iter().enumerate() {
-        let comma = if idx + 1 < p1_schedule.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"n_steps\": {}, \"l_last\": {}, \"all_odd_ge_3\": {}, \"log_d_lo\": {}, \"log_d_hi\": {}, \"ratio_log_l_over_log_d_hi\": {}, \"cum_error_ratio_hi\": {}, \"omega_j2_ub\": {}, \"beta_su2_lo\": {}, \"beta_su3_lo\": {}}}{}\n",
-            s.n_steps,
-            s.l_last,
-            s.all_odd_ge_3,
-            fmt_f64(s.log_d_lo),
-            fmt_f64(s.log_d_hi),
-            fmt_f64(s.ratio_log_l_over_log_d_hi),
-            fmt_f64(s.cum_error_ratio_hi),
-            fmt_f64(s.omega_j2_ub),
-            fmt_f64(s.beta_su2_lo),
-            fmt_f64(s.beta_su3_lo),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Pillar 2
-    json.push_str("  \"pillar2_random_tag_kernel\": {\n");
-    json.push_str(&format!(
-        "    \"su2_z_beta_bessel_vs_gl_err\": {},\n",
-        fmt_f64(su2_bessel_vs_gl_err)
-    ));
-    json.push_str(&format!("    \"su3_z_beta_at_2\": {},\n", fmt_f64(su3_z_at_2)));
-    json.push_str("    \"regimes\": [\n");
-    for (idx, r) in p2_regimes.iter().enumerate() {
-        let comma = if idx + 1 < p2_regimes.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"regime\": \"{}\", \"delta_plaq\": {}, \"polar_weight\": {}, \"axial_fallback_weight_each\": {}, \"lambda_sum_err\": {}, \"su2_haar_integral_err_max\": {}, \"su2_wf4_cov_err_max\": {}, \"su2_partition_preservation_err\": {}, \"su3_unitarity_err_max\": {}, \"su3_det_err_max\": {}, \"su3_haar_integral_err_max\": {}, \"su3_wf4_cov_err_max\": {}}}{}\n",
-            r.regime,
-            fmt_f64(r.delta_plaq),
-            fmt_f64(r.polar_weight),
-            fmt_f64(r.axial_fallback_weight_each),
-            fmt_f64(r.lambda_sum_err),
-            fmt_f64(r.su2_haar_integral_err_max),
-            fmt_f64(r.su2_wf4_cov_err_max),
-            fmt_f64(r.su2_partition_preservation_err),
-            fmt_f64(r.su3_unitarity_err_max),
-            fmt_f64(r.su3_det_err_max),
-            fmt_f64(r.su3_haar_integral_err_max),
-            fmt_f64(r.su3_wf4_cov_err_max),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Pillar 3
-    json.push_str("  \"pillar3_d4_tree_gauge\": {\n");
-    json.push_str("    \"tori\": [\n");
-    for (idx, t) in tori.iter().enumerate() {
-        let comma = if idx + 1 < tori.len() { "," } else { "" };
-        let f2_r = match t.f2_triangle_rank {
-            Some(v) => v.to_string(),
-            None => "null".to_string(),
-        };
-        let f2_b = match t.f2_betti_1 {
-            Some(v) => v.to_string(),
-            None => "null".to_string(),
-        };
-        json.push_str(&format!(
-            "      {{\"label\": \"{}\", \"c_sites\": {}, \"e_edges\": {}, \"f_triangles\": {}, \"tree_edges\": {}, \"free_cotree_links\": {}, \"peeled_triangle_links\": {}, \"unwrapped_torus_holonomies\": {}, \"peeling_triangular_verified\": {}, \"f2_triangle_rank\": {}, \"f2_betti_1\": {}, \"su2_chessboard_root_factor_hi\": {}, \"su3_chessboard_root_factor_hi\": {}}}{}\n",
-            t.label,
-            t.c_sites,
-            t.e_edges,
-            t.f_triangles,
-            t.tree_edges,
-            t.free_cotree_links,
-            t.peeled_triangle_links,
-            t.unwrapped_torus_holonomies,
-            t.peeling_triangular_verified,
-            f2_r,
-            f2_b,
-            fmt_f64(t.su2_chessboard_root_factor_hi),
-            fmt_f64(t.su3_chessboard_root_factor_hi),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Pillar 4
-    json.push_str("  \"pillar4_chessboard_trace_anomaly_and_honesty\": {\n");
-    json.push_str(&format!("    \"trace_anomaly_su2_lo\": {},\n", fmt_f64(trace_su2.lo)));
-    json.push_str(&format!("    \"trace_anomaly_su2_hi\": {},\n", fmt_f64(trace_su2.hi)));
-    json.push_str(&format!("    \"trace_anomaly_su3_lo\": {},\n", fmt_f64(trace_su3.lo)));
-    json.push_str(&format!("    \"trace_anomaly_su3_hi\": {},\n", fmt_f64(trace_su3.hi)));
-    json.push_str(&format!(
-        "    \"chessboard_c65536_su2_root_hi\": {},\n",
-        fmt_f64(su2_c65536_hi)
-    ));
-    json.push_str(&format!(
-        "    \"chessboard_c65536_su3_root_hi\": {},\n",
-        fmt_f64(su3_c65536_hi)
-    ));
-    json.push_str("    \"wick_obstruction_ladder\": [\n");
-    for (idx, w) in wick_pts.iter().enumerate() {
-        let comma = if idx + 1 < wick_pts.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"r\": {}, \"ym_scaled_su3\": {}, \"free_maxwell_a_neg8_k0_scaled\": {}, \"free_log1_a_neg8_k1_scaled\": {}, \"subleading_a_neg7_k3_scaled\": {}}}{}\n",
-            fmt_f64(w.r),
-            fmt_f64(w.ym_scaled_su3),
-            fmt_f64(w.free_maxwell_a_neg8_k0_scaled),
-            fmt_f64(w.free_log1_a_neg8_k1_scaled),
-            fmt_f64(w.subleading_a_neg7_k3_scaled),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"gapless_countermodel\": [\n");
-    for (idx, g) in counter_pts.iter().enumerate() {
-        let comma = if idx + 1 < counter_pts.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"delta_candidate\": {}, \"mu_below_delta\": {}, \"mu_over_delta_sq\": {}, \"witness_s\": {}, \"g_at_s\": {}, \"exp_bound_at_s\": {}, \"exceeds_exp_bound\": {}}}{}\n",
-            fmt_f64(g.delta_candidate),
-            fmt_f64(g.mu_below_delta),
-            fmt_f64(g.mu_over_delta_sq),
-            fmt_f64(g.witness_s),
-            fmt_f64(g.g_at_s),
-            fmt_f64(g.exp_bound_at_s),
-            g.exceeds_exp_bound,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"tier_c_honesty\": {\n");
-    json.push_str("      \"uv_existence_decoupled_from_crossover\": true,\n");
-    json.push_str("      \"mass_gap_proved\": false,\n");
-    json.push_str("      \"infinite_volume_uniqueness_proved\": false,\n");
-    json.push_str("      \"crossover_window_closed\": false\n");
-    json.push_str("    }\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let report = json!({
+        "module": "d4-superlog-balaban-existence",
+        "mode": mode_str,
+        "wall_ms": wall_ms,
+        "pillar1_superlog_and_schedule": {
+            "kappa_su2_lo": kappa_su2_lo,
+            "kappa_su3_lo": kappa_su3_lo,
+            "schedule_ratio_monotone_decreasing": ratio_monotone,
+            "threshold_ladder": p1_superlog,
+            "odd_block_schedule": p1_schedule,
+        },
+        "pillar2_random_tag_kernel": {
+            "su2_z_beta_bessel_vs_gl_err": su2_bessel_vs_gl_err,
+            "su3_z_beta_at_2": su3_z_at_2,
+            "regimes": p2_regimes,
+        },
+        "pillar3_d4_tree_gauge": {
+            "tori": tori,
+        },
+        "pillar4_chessboard_trace_anomaly_and_honesty": {
+            "trace_anomaly_su2_lo": trace_su2.lo,
+            "trace_anomaly_su2_hi": trace_su2.hi,
+            "trace_anomaly_su3_lo": trace_su3.lo,
+            "trace_anomaly_su3_hi": trace_su3.hi,
+            "chessboard_c65536_su2_root_hi": su2_c65536_hi,
+            "chessboard_c65536_su3_root_hi": su3_c65536_hi,
+            "wick_obstruction_ladder": wick_pts,
+            "gapless_countermodel": counter_pts,
+            "tier_c_honesty": {
+                "uv_existence_decoupled_from_crossover": true,
+                "mass_gap_proved": false,
+                "infinite_volume_uniqueness_proved": false,
+                "crossover_window_closed": false,
+            },
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize output json");
 
     let default_out = match cfg.mode {
         RunMode::Smoke => PathBuf::from("results-smoke.json"),

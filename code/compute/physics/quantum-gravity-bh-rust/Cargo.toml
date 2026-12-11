@@ -3,3 +3,11 @@ name = "quantum-gravity-bh-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Exact 4D simplicial Plebanski-Regge diffeomorphism modes, holonomy-regularized cosmological and black-hole bounces, deterministic many-body unitary Page curves, and Hayden-Preskill mirroring"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

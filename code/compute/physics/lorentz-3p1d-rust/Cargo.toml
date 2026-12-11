@@ -2,4 +2,11 @@
 name = "lorentz-3p1d-rust"
 version = "0.1.0"
 edition.workspace = true
-description = "Multi-core 3+1D D_4 vs Z^4 Lorentz dispersion, boosted wavepacket propagation, and W(F_4) random-foliation benchmark"
+description = "Parallel 3+1D D_4 vs Z^4 Lorentz dispersion, boosted wavepacket propagation, and W(F_4) random-foliation benchmark"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

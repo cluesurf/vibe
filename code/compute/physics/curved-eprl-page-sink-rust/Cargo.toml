@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Deterministic pure-Rust compute engine for curved multi-hinge Delta_4 Lorentzian SL(2, C) EPRL Regge recovery and exact N=8,9 qutrit Z[zeta_9] unitary hyperbolic-sink Page curves with rotated Petz recovery"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

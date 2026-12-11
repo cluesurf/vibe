@@ -6,7 +6,7 @@ use base::json::to_pretty_json_deterministic;
 use clap::Parser;
 use num_complex::Complex64;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
@@ -543,7 +543,7 @@ struct Exc {
 }
 
 /// Canonical sorted multi-particle Fock configuration (at most 1 excitation per (dock, slot)).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct FockCfg {
     excs: Vec<Exc>,
 }
@@ -591,7 +591,7 @@ impl FockCfg {
     }
 }
 
-type SparseState = HashMap<FockCfg, C64>;
+type SparseState = BTreeMap<FockCfg, C64>;
 
 fn opp_slot_u8(slot: u8) -> u8 {
     let l = HC_LINE_OF[slot as usize];
@@ -682,7 +682,7 @@ impl BareGateConsts {
 
 /// Layer 1 & 7: Phi_odd (diagonal rev-invariant chiral factor per active dock).
 fn apply_phi_odd(state: &SparseState, g: &BareGateConsts) -> SparseState {
-    let mut out: SparseState = HashMap::with_capacity(state.len());
+    let mut out: SparseState = BTreeMap::new();
     for (cfg, &amp) in state {
         let mut zeta_exp = 0usize;
         let mut dock_counts = [0usize; NUM_DOCKS];
@@ -709,7 +709,7 @@ fn apply_half_coin_d(state: &SparseState, g: &BareGateConsts) -> SparseState {
         for line in 0..12usize {
             let sa = HC_LINE_REP[line] as u8;
             let sb = HC_OPP_REP[line] as u8;
-            let mut next: SparseState = HashMap::with_capacity(cur.len());
+            let mut next: SparseState = BTreeMap::new();
             for (cfg, &amp) in &cur {
                 let mut idx_a = None;
                 let mut idx_b = None;
@@ -744,7 +744,7 @@ fn apply_half_coin_d(state: &SparseState, g: &BareGateConsts) -> SparseState {
 
 /// Layer 3: K (opposite-sign antipodal bounce: swap slots and negate sign).
 fn apply_bounce_k(state: &SparseState) -> SparseState {
-    let mut out: SparseState = HashMap::with_capacity(state.len());
+    let mut out: SparseState = BTreeMap::new();
     for (cfg, &amp) in state {
         let mut excs = cfg.excs.clone();
         let mut neg_count = 0usize;
@@ -782,7 +782,7 @@ fn apply_bounce_k(state: &SparseState) -> SparseState {
 fn apply_mpair(state: &SparseState, g: &BareGateConsts) -> SparseState {
     let mut cur = state.clone();
     for dock in 0..(NUM_DOCKS as u8) {
-        let mut next: SparseState = HashMap::with_capacity(cur.len());
+        let mut next: SparseState = BTreeMap::new();
         for (cfg, &amp) in &cur {
             let dexcs = cfg.dock_excs(dock);
             if dexcs.len() == 2
@@ -831,7 +831,7 @@ fn apply_mmeet(state: &SparseState, g: &BareGateConsts) -> SparseState {
         for line in 0..12usize {
             let sa = HC_LINE_REP[line] as u8;
             let sb = HC_OPP_REP[line] as u8;
-            let mut next: SparseState = HashMap::with_capacity(cur.len());
+            let mut next: SparseState = BTreeMap::new();
             for (cfg, &amp) in &cur {
                 let mut ia = None;
                 let mut ib = None;
@@ -870,7 +870,7 @@ fn apply_mmeet(state: &SparseState, g: &BareGateConsts) -> SparseState {
 
 /// Layer 8: S (1-hop fixed-point-free antipodal streaming across the L-dock periodic chain).
 fn apply_stream_s(state: &SparseState) -> SparseState {
-    let mut out: SparseState = HashMap::with_capacity(state.len());
+    let mut out: SparseState = BTreeMap::new();
     for (cfg, &amp) in state {
         let moved: Vec<Exc> = cfg
             .excs
@@ -929,7 +929,7 @@ fn logical_codeword_cfg(j: usize) -> FockCfg {
 }
 
 fn ket_state(cfg: FockCfg) -> SparseState {
-    let mut s = HashMap::new();
+    let mut s = BTreeMap::new();
     s.insert(cfg, C64::ONE);
     s
 }
@@ -981,7 +981,7 @@ fn run_part2(beats: usize) -> Part2Result {
         g.omega.scale(inv_s3),
         g.omega.mul(g.omega).scale(inv_s3),
     ];
-    let mut sup_state: SparseState = HashMap::new();
+    let mut sup_state: SparseState = BTreeMap::new();
     for j in 0..3 {
         add_amp(&mut sup_state, base_cfgs[j].clone(), coeffs[j]);
     }

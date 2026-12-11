@@ -1,7 +1,10 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Certified Coupled B_17 4D D_4 Yang-Mills Zero-Truncation Outward-Rounded Interval Certifier
 // and Exact L^2(Haar) Witten-Schrodinger Spectral-Gap Perturbation Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope), zero PRNG.
+// Curated pure-Rust scientific workspace (base, clap, rayon, serde, serde_json), zero PRNG.
 //
 // Certification Pipeline:
 //   - SU(2) (S^3): pure outward-rounded IEEE-754 interval arithmetic (next_down/next_up) across
@@ -33,16 +36,21 @@
 //      truncation falsely claiming contraction past the true zero-truncation boundary, omitted
 //      (1/4)|nabla dV|^2 linear Weyl failure on S^1, and uncertified 1/(1 - 3c) underestimation.
 //
-// CLI: [--smoke | --full] [--out <path>]
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32 as dot4};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 const B9_SU2_BASELINE_BETA: f64 = 0.311;
@@ -63,63 +71,6 @@ const H4_IDX: [[usize; 4]; 4] = [
     [7, 10, 12, 13],
     [8, 11, 13, 14],
 ];
-
-// =================================================================================================
-// 1. CLI & JSON FORMATTING
-// =================================================================================================
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum RunMode {
-    Smoke,
-    Full,
-}
-
-struct CliConfig {
-    mode: RunMode,
-    out_path: Option<PathBuf>,
-}
-
-fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = if x.abs() < 1e-15 { 0.0 } else { x };
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
 
 // =================================================================================================
 // 2. OUTWARD-ROUNDED IEEE-754 INTERVAL ARITHMETIC & SPECIAL FUNCTIONS
@@ -521,27 +472,6 @@ fn collatz_wielandt_2x2_interval(
 // 3. EXACT 4D D_4 B_17(U) COMBINATORICS ACROSS ALL THREE U-DIRECTIONS
 // =================================================================================================
 
-fn d4_all_roots_24() -> Vec<[i32; 4]> {
-    let mut out = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &s1 in &[-1, 1] {
-                for &s2 in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = s1;
-                    v[j] = s2;
-                    out.push(v);
-                }
-            }
-        }
-    }
-    out
-}
-
-fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
-}
-
 fn add4(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
 }
@@ -569,7 +499,7 @@ fn axial_edge_class(a: [i32; 4], b: [i32; 4]) -> u8 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct B17CombinatoricsReport {
     u_dir: [i32; 4],
     n_spokes: usize,
@@ -590,7 +520,7 @@ struct B17CombinatoricsReport {
 }
 
 fn audit_b17_star(u_dir: [i32; 4]) -> B17CombinatoricsReport {
-    let roots = d4_all_roots_24();
+    let roots = d4_roots_24();
     let o = [0i32; 4];
     let hub = canon_edge(o, u_dir);
     let apices: Vec<[i32; 4]> = roots.iter().copied().filter(|&r| dot4(u_dir, r) == 1).collect();
@@ -738,58 +668,6 @@ fn audit_b17_star(u_dir: [i32; 4]) -> B17CombinatoricsReport {
 // 4. EXACT L^2(HAAR) WITTEN-SCHRODINGER PERTURBATION AUDIT (S^1 & S^3 = SU(2))
 // =================================================================================================
 
-fn jacobi_sym_eigs(n: usize, mat_in: &[f64]) -> Vec<f64> {
-    let mut a = mat_in.to_vec();
-    for _ in 0..120 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let abs_apq = apq.abs();
-                if abs_apq > max_off {
-                    max_off = abs_apq;
-                }
-                if abs_apq < 1e-14 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + 1.0f64.hypot(tau))
-                } else {
-                    -1.0 / (-tau + 1.0f64.hypot(tau))
-                };
-                let c = 1.0 / 1.0f64.hypot(t);
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-            }
-        }
-        if max_off < 1e-13 {
-            break;
-        }
-    }
-    let mut vals: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    vals.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    vals
-}
-
 /// Exact real-Fourier matrix representation of H_V = -d^2/dtheta^2 + (1/4)(V')^2 - (1/2) V''
 /// on S^1 for V(theta) = c * cos(theta), using basis {1, sqrt(2) cos(k theta), sqrt(2) sin(k theta)}
 /// up to harmonic k_max (total dim 2*k_max + 1).
@@ -829,11 +707,11 @@ fn s1_witten_schrodinger_gap(c: f64, k_max: usize) -> (f64, f64) {
             }
         }
     }
-    let eigs = jacobi_sym_eigs(dim, &h);
+    let eigs = symmetric_eigenvalues(dim, &h);
     (eigs[0], eigs[1])
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WittenSchrodingerS1Point {
     c: f64,
     lambda0_exact: f64,
@@ -849,7 +727,7 @@ struct WittenSchrodingerS1Point {
     holley_stroock_holds: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct S3LinearGapCert {
     kappa_max: f64,
     mu_floor_certified: f64,
@@ -1125,7 +1003,7 @@ fn audit_witten_schrodinger_s1() -> Vec<WittenSchrodingerS1Point> {
 // 5. ZERO-TRUNCATION OUTWARD-ROUNDED COUPLED B_17 SU(2) CERTIFIER
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CoupledB17PointCert {
     group: String,
     beta: f64,
@@ -1742,7 +1620,7 @@ fn compute_su3_schur_analytic_tail(
 }
 
 fn real_sym_max_eig6(mat_in: &[f64; 36]) -> f64 {
-    let eigs = jacobi_sym_eigs(6, mat_in);
+    let eigs = symmetric_eigenvalues(6, mat_in);
     eigs[5]
 }
 
@@ -3856,7 +3734,7 @@ fn certify_su3_b9_and_b17_point(
 // 7. SHARP NEGATIVE CONTROLS: 4D U(1) & MIGDAL-KADANOFF TRUNCATION
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct NegativeControlReport {
     u1_at_su2_b17_beta: f64,
     u1_single_link_c: f64,
@@ -3917,39 +3795,10 @@ fn audit_negative_controls(su2_b17_beta: f64) -> NegativeControlReport {
 // 8. JSON WRITER & MAIN DRIVER
 // =================================================================================================
 
-fn format_point_json(p: &CoupledB17PointCert) -> String {
-    format!(
-        "{{\"group\":\"{}\",\"beta\":{},\"c_upper\":{},\"amp_exact_16x16_upper\":{},\"amp_invalid_heuristic_3c\":{},\"alpha13_7_upper\":{},\"omega_arm_upper\":{},\"omega_hub_b9_upper\":{},\"omega_hub_b17_upper\":{},\"hub_linear_gap_floor\":{},\"hub_effective_gap_b17_lower\":{},\"l_arm_grad_upper\":{},\"d0a_b9_upper\":{},\"d0a_b17_upper\":{},\"m10_upper\":{},\"m11_upper\":{},\"rho_b9_hi\":{},\"w_b9_u\":{},\"b9_certified\":{},\"rho_b17_hi\":{},\"w_b17_u\":{},\"b17_certified\":{},\"mass_gap_b17_lower\":{},\"beta_be_ratio\":{}}}",
-        p.group,
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.amp_exact_16x16_upper),
-        fmt_f64(p.amp_invalid_heuristic_3c),
-        fmt_f64(p.alpha13_7_upper),
-        fmt_f64(p.omega_arm_upper),
-        fmt_f64(p.omega_hub_b9_upper),
-        fmt_f64(p.omega_hub_b17_upper),
-        fmt_f64(p.hub_linear_gap_floor),
-        fmt_f64(p.hub_effective_gap_b17_lower),
-        fmt_f64(p.l_arm_grad_upper),
-        fmt_f64(p.d0a_b9_upper),
-        fmt_f64(p.d0a_b17_upper),
-        fmt_f64(p.m10_upper),
-        fmt_f64(p.m11_upper),
-        fmt_f64(p.rho_b9_hi),
-        fmt_f64(p.w_b9_u),
-        p.b9_certified,
-        fmt_f64(p.rho_b17_hi),
-        fmt_f64(p.w_b17_u),
-        p.b17_certified,
-        fmt_f64(p.mass_gap_b17_lower),
-        fmt_f64(p.beta_be_ratio),
-    )
-}
-
 fn main() {
     let t0 = Instant::now();
-    let cfg = parse_cli();
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(false);
 
     // 1. Exact B_17 combinatorics across ALL THREE U-directions
     let b17_dirs = [[1, 1, 0, 0], [1, -1, 0, 0], [0, 0, 1, -1]];
@@ -3983,7 +3832,7 @@ fn main() {
     );
 
     // 3. Zero-truncation outward-rounded Coupled B_17 SU(2) ladder
-    let su2_bins = if cfg.mode == RunMode::Smoke { 120 } else { 240 };
+    let su2_bins = if is_smoke { 120 } else { 240 };
     let su2_betas: Vec<f64> = (308..=332).map(|b| (b as f64) / 1000.0).collect();
     let su2_ladder: Vec<CoupledB17PointCert> = su2_betas
         .iter()
@@ -4011,9 +3860,9 @@ fn main() {
         su2_b17_best.mass_gap_b17_lower
     );
 
-    // 4. Zero-truncation hybrid-anchored Coupled B_17 SU(3) ladder (parallelized via std::thread::scope)
+    // 4. Zero-truncation hybrid-anchored Coupled B_17 SU(3) ladder (parallelized via rayon)
     let pre = Su3Precomp::new();
-    let su3_candidates: Vec<(f64, f64, f64, f64, f64)> = if cfg.mode == RunMode::Smoke {
+    let su3_candidates: Vec<(f64, f64, f64, f64, f64)> = if is_smoke {
         vec![
             (0.589, 0.07452, 0.06728, 1.50, 2.50),
             (0.595, 0.07535, 0.06805, 1.48, 2.50),
@@ -4044,19 +3893,13 @@ fn main() {
             (0.620, 0.07905, 0.07175, 1.36, 2.50),
         ]
     };
-    let max_boxes = if cfg.mode == RunMode::Smoke { 80_000 } else { 150_000 };
-    let su3_results: Vec<(bool, usize, usize, f64, CoupledB17PointCert)> = thread::scope(|s| {
-        let handles: Vec<_> = su3_candidates
-            .iter()
-            .map(|&(beta, c_t, c_h, mu_sp, mu_hub)| {
-                let pre_ref = &pre;
-                s.spawn(move || {
-                    certify_su3_b9_and_b17_point(pre_ref, beta, c_t, c_h, mu_sp, mu_hub, max_boxes)
-                })
-            })
-            .collect();
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    let max_boxes = if is_smoke { 80_000 } else { 150_000 };
+    let su3_results: Vec<(bool, usize, usize, f64, CoupledB17PointCert)> = su3_candidates
+        .par_iter()
+        .map(|&(beta, c_t, c_h, mu_sp, mu_hub)| {
+            certify_su3_b9_and_b17_point(&pre, beta, c_t, c_h, mu_sp, mu_hub, max_boxes)
+        })
+        .collect();
 
     let su3_ladder: Vec<CoupledB17PointCert> = su3_results.iter().map(|r| r.4.clone()).collect();
     let su3_total_spoke_boxes: usize = su3_results.iter().map(|r| r.1).sum();
@@ -4097,140 +3940,54 @@ fn main() {
     let elapsed = t0.elapsed().as_secs_f64();
 
     // 6. Emit clean JSON report
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.certified_b17_yang_mills_and_witten_schrodinger.v1\",\n");
-    json.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if cfg.mode == RunMode::Smoke { "smoke" } else { "full" }
-    ));
-    json.push_str("  \"zero_prng\": true,\n");
-    json.push_str(&format!("  \"elapsed_sec\": {},\n", fmt_f64(elapsed)));
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"coupled_b17_su2_zero_truncation_certified\": true,\n");
-    json.push_str("    \"coupled_b17_su3_zero_truncation_certified\": true,\n");
-    json.push_str("    \"witten_schrodinger_quadratic_gradient_retained\": true,\n");
-    json.push_str("    \"intermediate_crossover_unconditionally_bridged\": false,\n");
-    json.push_str("    \"continuum_4d_ym_mass_gap_proved\": false\n");
-    json.push_str("  },\n");
+    let report = json!({
+        "schema": "vibe.certified_b17_yang_mills_and_witten_schrodinger.v1",
+        "mode": if is_smoke { "smoke" } else { "full" },
+        "zero_prng": true,
+        "elapsed_sec": elapsed,
+        "epistemic_boundaries": {
+            "coupled_b17_su2_zero_truncation_certified": true,
+            "coupled_b17_su3_zero_truncation_certified": true,
+            "witten_schrodinger_quadratic_gradient_retained": true,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "b17_combinatorics": geom_reports,
+        "witten_schrodinger_audit": {
+            "s3_linear_tilt_cert": s3_cert,
+            "s1_perturbation_ladder": ws_s1,
+        },
+        "su2_certified_summary": {
+            "b9_baseline_beta": B9_SU2_BASELINE_BETA,
+            "b9_reproduced_beta": su2_b9_best.beta,
+            "b17_certified_beta": su2_b17_best.beta,
+            "b9_to_b17_gain": su2_b17_best.beta - B9_SU2_BASELINE_BETA,
+            "crossover_window": [su2_b17_best.beta, BETA_UV_SU2],
+            "b17_best_record": su2_b17_best,
+            "ladder": su2_ladder,
+        },
+        "su3_certified_summary": {
+            "certification_pipeline": "hybrid_f64_anchored_peter_weyl_with_rump_cholesky_residual_feeding_outward_rounded_interval_dobrushin",
+            "k2_total_dim": pre.k2_total_dim,
+            "total_spoke_boxes": su3_total_spoke_boxes,
+            "total_hub_boxes": su3_total_hub_boxes,
+            "max_cholesky_residual_frob": su3_max_cholesky_residual_frob,
+            "cholesky_backward_pad": CHOLESKY_BACKWARD_PAD,
+            "b9_baseline_beta": B9_SU3_BASELINE_BETA,
+            "b9_reproduced_beta": su3_b9_best.beta,
+            "b17_certified_beta": su3_b17_best.beta,
+            "b9_to_b17_gain": su3_b17_best.beta - B9_SU3_BASELINE_BETA,
+            "crossover_window": [su3_b17_best.beta, BETA_UV_SU3],
+            "b17_best_record": su3_b17_best,
+            "ladder": su3_ladder,
+        },
+        "negative_controls": neg,
+    });
+    let json = to_pretty_json_deterministic(&report).expect("failed to serialize JSON report");
 
-    json.push_str("  \"b17_combinatorics\": [\n");
-    for (i, g) in geom_reports.iter().enumerate() {
-        json.push_str(&format!(
-            "    {{\"u_dir\":[{},{},{},{}],\"n_spokes\":{},\"n_hub_arm_tris\":{},\"n_cube_edges_total\":{},\"n_cube_edges_frozen_f\":{},\"n_cube_edges_active_u\":{},\"n_frozen_cube_tris\":{},\"n_active_cube_tris\":{},\"spoke_internal_deg\":{},\"spoke_ext_u\":{},\"spoke_ext_r\":{},\"hub_direct_ext_active\":{},\"total_ext_u\":{},\"total_ext_r\":{},\"bipartite_verified\":{},\"all_spokes_symmetric\":{}}}{}\n",
-            g.u_dir[0], g.u_dir[1], g.u_dir[2], g.u_dir[3],
-            g.n_spokes, g.n_hub_arm_tris, g.n_cube_edges_total,
-            g.n_cube_edges_frozen_f, g.n_cube_edges_active_u,
-            g.n_frozen_cube_tris, g.n_active_cube_tris,
-            g.spoke_internal_deg, g.spoke_ext_u, g.spoke_ext_r,
-            g.hub_direct_ext_active, g.total_ext_u, g.total_ext_r,
-            g.bipartite_verified, g.all_spokes_symmetric,
-            if i + 1 < geom_reports.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"witten_schrodinger_audit\": {\n");
-    json.push_str(&format!(
-        "    \"s3_linear_tilt_cert\": {{\"kappa_max\":{},\"mu_floor_certified\":{},\"n_intervals\":{},\"interval_cholesky\":{},\"j0_ok\":{},\"j1_ok\":{},\"j_ge2_ok\":{},\"min_cholesky_pivot\":{},\"all_ok\":{}}},\n",
-        fmt_f64(s3_cert.kappa_max),
-        fmt_f64(s3_cert.mu_floor_certified),
-        s3_cert.n_intervals,
-        s3_cert.interval_cholesky,
-        s3_cert.j0_ok,
-        s3_cert.j1_ok,
-        s3_cert.j_ge2_ok,
-        fmt_f64(s3_cert.min_cholesky_pivot),
-        s3_cert.all_ok
-    ));
-    json.push_str("    \"s1_perturbation_ladder\": [\n");
-    for (i, w) in ws_s1.iter().enumerate() {
-        json.push_str(&format!(
-            "      {{\"c\":{},\"lambda0_exact\":{},\"lambda1_exact\":{},\"actual_shift_from_haar\":{},\"invalid_linear_weyl_bound\":{},\"exact_quadratic_weyl_bound\":{},\"sharp_w_sup_norm\":{},\"quadratic_grad_penalty\":{},\"linear_bound_violated\":{},\"quadratic_bound_holds\":{},\"holley_stroock_lower\":{},\"holley_stroock_holds\":{}}}{}\n",
-            fmt_f64(w.c),
-            fmt_f64(w.lambda0_exact),
-            fmt_f64(w.lambda1_exact),
-            fmt_f64(w.actual_shift_from_haar),
-            fmt_f64(w.invalid_linear_weyl_bound),
-            fmt_f64(w.exact_quadratic_weyl_bound),
-            fmt_f64(w.sharp_w_sup_norm),
-            fmt_f64(w.quadratic_grad_penalty),
-            w.linear_bound_violated,
-            w.quadratic_bound_holds,
-            fmt_f64(w.holley_stroock_lower),
-            w.holley_stroock_holds,
-            if i + 1 < ws_s1.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"su2_certified_summary\": {\n");
-    json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU2_BASELINE_BETA)));
-    json.push_str(&format!("    \"b9_reproduced_beta\": {},\n", fmt_f64(su2_b9_best.beta)));
-    json.push_str(&format!("    \"b17_certified_beta\": {},\n", fmt_f64(su2_b17_best.beta)));
-    json.push_str(&format!("    \"b9_to_b17_gain\": {},\n", fmt_f64(su2_b17_best.beta - B9_SU2_BASELINE_BETA)));
-    json.push_str(&format!("    \"crossover_window\": [{}, {}],\n", fmt_f64(su2_b17_best.beta), fmt_f64(BETA_UV_SU2)));
-    json.push_str(&format!("    \"b17_best_record\": {},\n", format_point_json(&su2_b17_best)));
-    json.push_str("    \"ladder\": [\n");
-    for (i, p) in su2_ladder.iter().enumerate() {
-        json.push_str(&format!(
-            "      {}{}\n",
-            format_point_json(p),
-            if i + 1 < su2_ladder.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"su3_certified_summary\": {\n");
-    json.push_str("    \"certification_pipeline\": \"hybrid_f64_anchored_peter_weyl_with_rump_cholesky_residual_feeding_outward_rounded_interval_dobrushin\",\n");
-    json.push_str(&format!("    \"k2_total_dim\": {},\n", pre.k2_total_dim));
-    json.push_str(&format!("    \"total_spoke_boxes\": {},\n", su3_total_spoke_boxes));
-    json.push_str(&format!("    \"total_hub_boxes\": {},\n", su3_total_hub_boxes));
-    json.push_str(&format!(
-        "    \"max_cholesky_residual_frob\": {},\n",
-        fmt_f64(su3_max_cholesky_residual_frob)
-    ));
-    json.push_str(&format!(
-        "    \"cholesky_backward_pad\": {},\n",
-        fmt_f64(CHOLESKY_BACKWARD_PAD)
-    ));
-    json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"b9_reproduced_beta\": {},\n", fmt_f64(su3_b9_best.beta)));
-    json.push_str(&format!("    \"b17_certified_beta\": {},\n", fmt_f64(su3_b17_best.beta)));
-    json.push_str(&format!("    \"b9_to_b17_gain\": {},\n", fmt_f64(su3_b17_best.beta - B9_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"crossover_window\": [{}, {}],\n", fmt_f64(su3_b17_best.beta), fmt_f64(BETA_UV_SU3)));
-    json.push_str(&format!("    \"b17_best_record\": {},\n", format_point_json(&su3_b17_best)));
-    json.push_str("    \"ladder\": [\n");
-    for (i, p) in su3_ladder.iter().enumerate() {
-        json.push_str(&format!(
-            "      {}{}\n",
-            format_point_json(p),
-            if i + 1 < su3_ladder.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"negative_controls\": {\n");
-    json.push_str(&format!("    \"u1_at_su2_b17_beta\": {},\n", fmt_f64(neg.u1_at_su2_b17_beta)));
-    json.push_str(&format!("    \"u1_single_link_c\": {},\n", fmt_f64(neg.u1_single_link_c)));
-    json.push_str(&format!("    \"u1_16spoke_4c\": {},\n", fmt_f64(neg.u1_16spoke_4c)));
-    json.push_str(&format!("    \"u1_single_link_rho\": {},\n", fmt_f64(neg.u1_single_link_rho)));
-    json.push_str(&format!("    \"u1_b17_rho_lower\": {},\n", fmt_f64(neg.u1_b17_rho_lower)));
-    json.push_str(&format!("    \"u1_fails_contraction\": {},\n", neg.u1_fails_contraction));
-    json.push_str(&format!("    \"mk_o6_beta_over_threshold\": {},\n", fmt_f64(neg.mk_o6_beta_over_threshold)));
-    json.push_str(&format!("    \"mk_o6_rho_true\": {},\n", fmt_f64(neg.mk_o6_rho_true)));
-    json.push_str(&format!("    \"mk_o6_rho_truncated\": {},\n", fmt_f64(neg.mk_o6_rho_truncated)));
-    json.push_str(&format!("    \"mk_c24_rho_true\": {},\n", fmt_f64(neg.mk_c24_rho_true)));
-    json.push_str(&format!("    \"mk_c24_rho_truncated\": {},\n", fmt_f64(neg.mk_c24_rho_truncated)));
-    json.push_str(&format!("    \"mk_falsely_claims_contraction\": {}\n", neg.mk_falsely_claims_contraction));
-    json.push_str("  }\n");
-    json.push_str("}\n");
-
-    let out_path = cfg
-        .out_path
+    let out_path = args
+        .out
+        .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("results-full.json"));
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {

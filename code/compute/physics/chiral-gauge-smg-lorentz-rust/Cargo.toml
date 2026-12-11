@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Deterministic zero-PRNG 1+1D 3-4-5-0 chiral SMG and Golterman-Shamir Ward engine, 5D D_4 asymmetric chiral domain-wall solver, and non-perturbative W(F_4) strong-coupling Schwinger-Dyson and 2-body Lorentz protection engine"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

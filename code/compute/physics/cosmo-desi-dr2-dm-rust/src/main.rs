@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 use base::cli::RunArgs;
 use base::json::to_pretty_json_deterministic;
@@ -2178,128 +2179,101 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
+fn cosmo_fit_map(fit: &CosmoFit, lcdm: &CosmoFit) -> serde_json::Map<String, Value> {
+    let mut m = serde_json::Map::new();
+    m.insert("k_params".into(), json!(fit.k_params));
+    m.insert("omega_m".into(), json!(clean_zero(fit.omega_m)));
+    m.insert("omega_m_early".into(), json!(clean_zero(fit.omega_m_early)));
+    m.insert("h".into(), json!(clean_zero(fit.h)));
+    m.insert("omega_b_h2".into(), json!(clean_zero(fit.omega_b_h2)));
+    m.insert("r_d_mpc".into(), json!(clean_zero(fit.r_d_mpc)));
+    m.insert("r_star_mpc".into(), json!(clean_zero(fit.r_star_mpc)));
+    m.insert("cmb_r".into(), json!(clean_zero(fit.cmb_r)));
+    m.insert("cmb_la".into(), json!(clean_zero(fit.cmb_la)));
+    m.insert("chi2_desi_dr2".into(), json!(clean_zero(fit.chi2_desi_dr2)));
+    m.insert("chi2_planck_cmb".into(), json!(clean_zero(fit.chi2_planck_cmb)));
+    m.insert("chi2_total".into(), json!(clean_zero(fit.chi2_total)));
+    m.insert("delta_chi2_vs_lcdm".into(), json!(clean_zero(fit.chi2_total - lcdm.chi2_total)));
+    m.insert("aic".into(), json!(clean_zero(fit.aic)));
+    m.insert("delta_aic_vs_lcdm".into(), json!(clean_zero(fit.aic - lcdm.aic)));
+    m.insert("bic".into(), json!(clean_zero(fit.bic)));
+    m.insert("delta_bic_vs_lcdm".into(), json!(clean_zero(fit.bic - lcdm.bic)));
+    m
+}
+
+fn merge_cosmo_fit(mut extra: Value, fit: &CosmoFit, lcdm: &CosmoFit) -> Value {
+    if let Value::Object(ref mut obj) = extra {
+        for (k, v) in cosmo_fit_map(fit, lcdm) {
+            obj.insert(k, v);
         }
     }
-    out
+    extra
 }
 
-fn push_cosmo_fit_json(buf: &mut String, indent: &str, fit: &CosmoFit, lcdm: &CosmoFit) {
-    buf.push_str(&format!("{}\"k_params\": {},\n", indent, fit.k_params));
-    buf.push_str(&format!("{}\"omega_m\": {:.6},\n", indent, clean_zero(fit.omega_m)));
-    buf.push_str(&format!("{}\"omega_m_early\": {:.6},\n", indent, clean_zero(fit.omega_m_early)));
-    buf.push_str(&format!("{}\"h\": {:.6},\n", indent, clean_zero(fit.h)));
-    buf.push_str(&format!("{}\"omega_b_h2\": {:.7},\n", indent, clean_zero(fit.omega_b_h2)));
-    buf.push_str(&format!("{}\"r_d_mpc\": {:.4},\n", indent, clean_zero(fit.r_d_mpc)));
-    buf.push_str(&format!("{}\"r_star_mpc\": {:.4},\n", indent, clean_zero(fit.r_star_mpc)));
-    buf.push_str(&format!("{}\"cmb_r\": {:.6},\n", indent, clean_zero(fit.cmb_r)));
-    buf.push_str(&format!("{}\"cmb_la\": {:.4},\n", indent, clean_zero(fit.cmb_la)));
-    buf.push_str(&format!("{}\"chi2_desi_dr2\": {:.6},\n", indent, clean_zero(fit.chi2_desi_dr2)));
-    buf.push_str(&format!("{}\"chi2_planck_cmb\": {:.6},\n", indent, clean_zero(fit.chi2_planck_cmb)));
-    buf.push_str(&format!("{}\"chi2_total\": {:.6},\n", indent, clean_zero(fit.chi2_total)));
-    buf.push_str(&format!("{}\"delta_chi2_vs_lcdm\": {:.6},\n", indent, clean_zero(fit.chi2_total - lcdm.chi2_total)));
-    buf.push_str(&format!("{}\"aic\": {:.6},\n", indent, clean_zero(fit.aic)));
-    buf.push_str(&format!("{}\"delta_aic_vs_lcdm\": {:.6},\n", indent, clean_zero(fit.aic - lcdm.aic)));
-    buf.push_str(&format!("{}\"bic\": {:.6},\n", indent, clean_zero(fit.bic)));
-    buf.push_str(&format!("{}\"delta_bic_vs_lcdm\": {:.6}\n", indent, clean_zero(fit.bic - lcdm.bic)));
-}
-
-fn push_dm_benchmark_json(buf: &mut String, indent: &str, b: &DmBenchmark) {
-    buf.push_str(&format!("{}\"label\": \"{}\",\n", indent, json_escape(b.label)));
-    buf.push_str(&format!("{}\"portal_kind\": \"{}\",\n", indent, json_escape(b.portal_kind)));
-    buf.push_str(&format!("{}\"m_dm_gev\": {:.4},\n", indent, clean_zero(b.m_dm_gev)));
-    buf.push_str(&format!("{}\"n_fl\": {:.1},\n", indent, clean_zero(b.n_fl)));
-    buf.push_str(&format!("{}\"c_a\": {:.6},\n", indent, clean_zero(b.c_a)));
-    buf.push_str(&format!("{}\"g_chi\": {:.6},\n", indent, clean_zero(b.g_chi)));
-    buf.push_str(&format!("{}\"g_q\": {:.6},\n", indent, clean_zero(b.g_q)));
-    buf.push_str(&format!("{}\"g_l\": {:.6},\n", indent, clean_zero(b.g_l)));
-    buf.push_str(&format!("{}\"lam_gev\": {:.4},\n", indent, clean_zero(b.lam_gev)));
-    buf.push_str(&format!("{}\"delta_m_kev\": {:.2},\n", indent, clean_zero(b.delta_m_kev)));
-    buf.push_str(&format!("{}\"use_s_channel_mediator\": {},\n", indent, b.use_mediator));
-    buf.push_str(&format!("{}\"inelastic_suppressed\": {},\n", indent, b.inelastic_suppressed));
-    buf.push_str(&format!("{}\"omega_dm_h2\": {:.6},\n", indent, clean_zero(b.omega_dm_h2)));
-    buf.push_str(&format!("{}\"omega_ratio_to_b\": {:.4},\n", indent, clean_zero(b.omega_ratio_to_b)));
-    buf.push_str(&format!("{}\"y_inf_single\": {:.6e},\n", indent, b.y_inf_single));
-    buf.push_str(&format!("{}\"x_freeze\": {:.4},\n", indent, clean_zero(b.x_freeze)));
-    buf.push_str(&format!("{}\"sigma_v_xf_cm3_s\": {:.6e},\n", indent, b.sigma_v_xf_cm3_s));
-    buf.push_str(&format!("{}\"sigma_sd_elastic_cm2\": {:.6e},\n", indent, b.sigma_sd_elastic_cm2));
-    buf.push_str(&format!("{}\"sigma_sd_eff_cm2\": {:.6e},\n", indent, b.sigma_sd_eff_cm2));
-    buf.push_str(&format!("{}\"lz2024_sd_limit_cm2\": {:.6e},\n", indent, b.lz2024_sd_limit_cm2));
-    buf.push_str(&format!("{}\"lz2024_sd_ratio\": {:.6},\n", indent, clean_zero(b.lz2024_sd_ratio)));
-    buf.push_str(&format!("{}\"sigma_si_1loop_v2_cm2\": {:.6e},\n", indent, b.sigma_si_1loop_v2_cm2));
-    buf.push_str(&format!("{}\"sigma_si_vec_scale_cm2\": {:.6e},\n", indent, b.sigma_si_vec_scale_cm2));
-    buf.push_str(&format!("{}\"lz2024_si_limit_cm2\": {:.6e},\n", indent, b.lz2024_si_limit_cm2));
-    buf.push_str(&format!("{}\"lz2024_si_ratio\": {:.6e},\n", indent, b.lz2024_si_ratio));
-    buf.push_str(&format!("{}\"dm_crit_xe131_kev\": {:.4},\n", indent, clean_zero(b.dm_crit_xe131_kev)));
-    buf.push_str(&format!("{}\"v_min_star_km_s\": {:.4},\n", indent, clean_zero(b.v_min_star_km_s)));
-    buf.push_str(&format!("{}\"inelastic_eta\": {:.6e},\n", indent, b.inelastic_eta));
-    buf.push_str(&format!("{}\"bullet_sigma_over_m_cm2_g\": {:.6e},\n", indent, b.bullet_sigma_over_m_cm2_g));
-    buf.push_str(&format!("{}\"lhc_regime\": \"{}\",\n", indent, json_escape(b.lhc.lhc_regime)));
-    buf.push_str(&format!("{}\"gamma_zprime_gev\": {:.4},\n", indent, clean_zero(b.lhc.gamma_zprime_gev)));
-    buf.push_str(&format!("{}\"gamma_over_m_zprime\": {:.6},\n", indent, clean_zero(b.lhc.gamma_over_m_zprime)));
-    buf.push_str(&format!("{}\"lhc_dijet_gq_max\": {:.4},\n", indent, clean_zero(b.lhc.lhc_dijet_gq_max)));
-    buf.push_str(&format!("{}\"lhc_dilepton_safe\": {},\n", indent, b.lhc.lhc_dilepton_safe));
-    buf.push_str(&format!("{}\"lhc_dijet_safe\": {},\n", indent, b.lhc.lhc_dijet_safe));
-    buf.push_str(&format!("{}\"lhc_monojet_safe\": {},\n", indent, b.lhc.lhc_monojet_safe));
-    buf.push_str(&format!("{}\"narrow_width_safe\": {},\n", indent, b.lhc.narrow_width_safe));
-    buf.push_str(&format!("{}\"lhc_all_safe\": {},\n", indent, b.lhc.lhc_all_safe));
-    buf.push_str(&format!("{}\"lz2024_safe\": {},\n", indent, b.lz2024_safe));
-    buf.push_str(&format!("{}\"collider_and_dm_viable\": {},\n", indent, b.collider_and_dm_viable));
-    buf.push_str(&format!("{}\"in_xlzd_reach\": {}\n", indent, b.in_xlzd_reach));
+fn dm_benchmark_json(b: &DmBenchmark) -> Value {
+    json!({
+        "label": b.label,
+        "portal_kind": b.portal_kind,
+        "m_dm_gev": clean_zero(b.m_dm_gev),
+        "n_fl": clean_zero(b.n_fl),
+        "c_a": clean_zero(b.c_a),
+        "g_chi": clean_zero(b.g_chi),
+        "g_q": clean_zero(b.g_q),
+        "g_l": clean_zero(b.g_l),
+        "lam_gev": clean_zero(b.lam_gev),
+        "delta_m_kev": clean_zero(b.delta_m_kev),
+        "use_s_channel_mediator": b.use_mediator,
+        "inelastic_suppressed": b.inelastic_suppressed,
+        "omega_dm_h2": clean_zero(b.omega_dm_h2),
+        "omega_ratio_to_b": clean_zero(b.omega_ratio_to_b),
+        "y_inf_single": b.y_inf_single,
+        "x_freeze": clean_zero(b.x_freeze),
+        "sigma_v_xf_cm3_s": b.sigma_v_xf_cm3_s,
+        "sigma_sd_elastic_cm2": b.sigma_sd_elastic_cm2,
+        "sigma_sd_eff_cm2": b.sigma_sd_eff_cm2,
+        "lz2024_sd_limit_cm2": b.lz2024_sd_limit_cm2,
+        "lz2024_sd_ratio": clean_zero(b.lz2024_sd_ratio),
+        "sigma_si_1loop_v2_cm2": b.sigma_si_1loop_v2_cm2,
+        "sigma_si_vec_scale_cm2": b.sigma_si_vec_scale_cm2,
+        "lz2024_si_limit_cm2": b.lz2024_si_limit_cm2,
+        "lz2024_si_ratio": b.lz2024_si_ratio,
+        "dm_crit_xe131_kev": clean_zero(b.dm_crit_xe131_kev),
+        "v_min_star_km_s": clean_zero(b.v_min_star_km_s),
+        "inelastic_eta": b.inelastic_eta,
+        "bullet_sigma_over_m_cm2_g": b.bullet_sigma_over_m_cm2_g,
+        "lhc_regime": b.lhc.lhc_regime,
+        "gamma_zprime_gev": clean_zero(b.lhc.gamma_zprime_gev),
+        "gamma_over_m_zprime": clean_zero(b.lhc.gamma_over_m_zprime),
+        "lhc_dijet_gq_max": clean_zero(b.lhc.lhc_dijet_gq_max),
+        "lhc_dilepton_safe": b.lhc.lhc_dilepton_safe,
+        "lhc_dijet_safe": b.lhc.lhc_dijet_safe,
+        "lhc_monojet_safe": b.lhc.lhc_monojet_safe,
+        "narrow_width_safe": b.lhc.narrow_width_safe,
+        "lhc_all_safe": b.lhc.lhc_all_safe,
+        "lz2024_safe": b.lz2024_safe,
+        "collider_and_dm_viable": b.collider_and_dm_viable,
+        "in_xlzd_reach": b.in_xlzd_reach,
+    })
 }
 
 fn parse_args() -> (String, Option<String>) {
-    let args: Vec<String> = env::args().skip(1).collect();
-    let mut mode: Option<String> = None;
-    let mut out_path: Option<String> = None;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires a value (smoke|full)");
-                    process::exit(1);
-                }
-                let val = args[i + 1].clone();
-                if val != "smoke" && val != "full" {
-                    eprintln!("error: invalid --mode '{}' (expected smoke or full)", val);
-                    process::exit(1);
-                }
-                mode = Some(val);
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(1);
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                eprintln!(
-                    "error: unrecognized argument '{}' (allowed: --mode smoke|full --out <path>)",
-                    other
-                );
-                process::exit(1);
-            }
-        }
-    }
-    let resolved_mode = match mode {
-        Some(m) => m,
-        None => {
-            eprintln!("error: missing required --mode smoke|full");
+    // Supports `--mode smoke|full`, `--smoke`, `--full`, and `--out <path>`.
+    let cli = RunArgs::parse();
+    let mode = if cli.smoke {
+        "smoke".to_string()
+    } else if cli.full {
+        "full".to_string()
+    } else if let Some(val) = cli.mode {
+        if val != "smoke" && val != "full" {
+            eprintln!("error: invalid --mode '{}' (expected smoke or full)", val);
             process::exit(1);
         }
+        val
+    } else {
+        eprintln!("error: missing required --mode smoke|full");
+        process::exit(1);
     };
-    (resolved_mode, out_path)
+    (mode, cli.out)
 }
 
 fn main() {
@@ -3253,170 +3227,8 @@ fn main() {
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
 
     // ---------------------------------------------------------------------------------------------
-    // 4. JSON SERIALIZATION (ZERO -0.000000, ZERO EXTERNAL PATHS/HOSTNAMES)
+    // 4. JSON SERIALIZATION VIA base::json (ZERO -0.0, ZERO NON-FINITE FLOATS)
     // ---------------------------------------------------------------------------------------------
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", json_escape(&mode)));
-    json.push_str(&format!("  \"threads\": {},\n", threads));
-    json.push_str(&format!("  \"total_elapsed_ms\": {:.3},\n", total_ms));
-
-    json.push_str("  \"data_citations\": {\n");
-    json.push_str("    \"desi_dr2_bao\": \"DESI Collaboration (Abdul Karim et al. 2025), DESI DR2 Results II: Measurements of Baryon Acoustic Oscillations and Cosmological Constraints, arXiv:2503.14738 (official Cobaya bao_data/desi_bao_dr2/desi_gaussian_bao_ALL_GCcomb_{mean,cov}.txt: 13 data points, full 13x13 covariance, with reversed row 11 DH_over_rs and row 12 DM_over_rs at z = 2.33)\",\n");
-    json.push_str("    \"planck_2018_cmb\": \"Chen, Huang & Wang (2019), JCAP 02 (2019) 028, arXiv:1808.05724 (Planck 2018 VI arXiv:1807.06209 compressed shift parameters R, l_A, omega_b)\",\n");
-    json.push_str("    \"lz_2024\": \"LZ Collaboration (Aalbers et al. 2024), Dark Matter Search Results from 4.2 Tonne-Years of Exposure of the LUX-ZEPLIN (LZ) Experiment, arXiv:2410.17036\",\n");
-    json.push_str("    \"lhc_run2_zprime\": \"ATLAS Collaboration dilepton (arXiv:1903.06248), dijet (arXiv:1910.08447), monojet (arXiv:2102.10874); CMS Collaboration dilepton (arXiv:2103.02708), dijet (arXiv:1911.03947), monojet (arXiv:2107.13021)\",\n");
-    json.push_str("    \"bicep_keck_bk18\": \"BICEP/Keck Collaboration (Ade et al. 2021), Phys. Rev. Lett. 127, 151301, arXiv:2110.00483 (r_0.05 < 0.036 at 95% CL)\",\n");
-    json.push_str("    \"bbn_and_bullet\": \"Pitrou et al. (2018) Phys. Rept. 754, 1; Fields et al. (2020) JCAP 03, 010; Randall et al. (2008) ApJ 679, 1173 (Bullet Cluster sigma/m < 0.1-1.0 cm^2/g)\"\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"self_tests\": {\n");
-    json.push_str(&format!("    \"desi_dr2_cov_sym_max_err\": {:.6e},\n", desi_sym_err));
-    json.push_str(&format!("    \"desi_dr2_cholesky_max_err\": {:.6e},\n", desi_chol_err));
-    json.push_str(&format!("    \"desi_dr2_linv_identity_max_err\": {:.6e},\n", desi_linv_err));
-    json.push_str(&format!("    \"desi_dr2_row11_is_dh_row12_is_dm\": {},\n", row11_row12_reversed_ok));
-    json.push_str(&format!("    \"planck18_cholesky_max_err\": {:.6e},\n", cmb_chol_err));
-    json.push_str(&format!("    \"thawing_flatness_err\": {:.6e},\n", m2_tab.flatness_err.max(m2b_tab.flatness_err)));
-    json.push_str(&format!("    \"thawing_energy_conservation_err\": {:.6e},\n", m2_tab.max_cons_err.max(m2b_tab.max_cons_err)));
-    json.push_str(&format!("    \"interacting_rk4_vs_analytic_max_rel_err\": {:.6e},\n", m3_ode_check.rk4_vs_analytic_max_rel_err));
-    json.push_str(&format!("    \"interacting_total_conservation_err\": {:.6e},\n", m3_ode_check.total_conservation_max_err));
-    json.push_str(&format!("    \"boltzmann_ode_step_conv_rel_err\": {:.6e},\n", ode_step_conv_rel));
-    json.push_str(&format!("    \"proca_swave_pole_cancellation_err\": {:.6e},\n", proca_pole_sv.abs()));
-    json.push_str(&format!("    \"nfl1_axial_majorana_is_elastic\": {},\n", nfl1_axial_majorana_is_elastic));
-    json.push_str(&format!("    \"steinberg_cubic_residual\": {:.6e},\n", steinberg_res));
-    json.push_str(&format!("    \"fisher_4x4_inv_max_err\": {:.6e}\n", fisher_planck.fisher_inv_err.max(fisher_cmbs4.fisher_inv_err)));
-    json.push_str("  },\n");
-
-    json.push_str("  \"desi_dr2_cosmology\": {\n");
-    json.push_str(&format!("    \"n_data_desi_dr2\": {},\n", N_DESI_DR2));
-    json.push_str("    \"n_data_planck_cmb\": 3,\n");
-    json.push_str(&format!("    \"n_data_total\": {},\n", N_DESI_DR2 + 3));
-    json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", cosmo_ms));
-
-    json.push_str("    \"m0_flat_lcdm\": {\n");
-    push_cosmo_fit_json(&mut json, "      ", &m0_lcdm, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"m1_hde_3434_cheeger\": {\n");
-    json.push_str(&format!("      \"c_fixed\": {:.12},\n", c_cheeger));
-    json.push_str(&format!("      \"w0_exact\": {:.8},\n", clean_zero(m1_w0)));
-    json.push_str(&format!("      \"wa_exact\": {:.8},\n", clean_zero(m1_wa)));
-    push_cosmo_fit_json(&mut json, "      ", &m1_hde, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"m2_thawing_quintessence\": {\n");
-    json.push_str(&format!("      \"f_pl\": {:.4},\n", f_pl_thaw));
-    json.push_str(&format!("      \"u_init_best\": {:.6},\n", clean_zero(m2_u_final)));
-    json.push_str(&format!("      \"v0_tilde\": {:.6},\n", clean_zero(m2_tab.v0_tilde)));
-    json.push_str(&format!("      \"w_init\": {:.6},\n", clean_zero(m2_tab.w_init)));
-    json.push_str(&format!("      \"w0_today\": {:.6},\n", clean_zero(m2_tab.w0)));
-    json.push_str(&format!("      \"wa_cpl_ols\": {:.6},\n", clean_zero(m2_tab.wa_ols)));
-    push_cosmo_fit_json(&mut json, "      ", &m2_thawing, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"m2b_thawing_visible_benchmark\": {\n");
-    json.push_str(&format!("      \"f_pl\": {:.4},\n", f_pl_thaw));
-    json.push_str(&format!("      \"u_init_fixed\": {:.6},\n", m2b_u_bench));
-    json.push_str(&format!("      \"v0_tilde\": {:.6},\n", clean_zero(m2b_tab.v0_tilde)));
-    json.push_str(&format!("      \"w_init\": {:.6},\n", clean_zero(m2b_tab.w_init)));
-    json.push_str(&format!("      \"w0_today\": {:.6},\n", clean_zero(m2b_tab.w0)));
-    json.push_str(&format!("      \"wa_cpl_ols\": {:.6},\n", clean_zero(m2b_tab.wa_ols)));
-    push_cosmo_fit_json(&mut json, "      ", &m2b_thaw_bench, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"m3_interacting_bulk_husk\": {\n");
-    json.push_str(&format!("      \"xi_best\": {:.6},\n", clean_zero(m3_xi)));
-    json.push_str(&format!("      \"w_de_best\": {:.6},\n", clean_zero(m3_w_de)));
-    json.push_str(&format!("      \"w_eff_today\": {:.6},\n", clean_zero(m3_w_eff_today)));
-    json.push_str(&format!("      \"wa_eff_exact\": {:.6},\n", clean_zero(m3_wa_eff)));
-    match m3_z_cross {
-        Some(zc) => json.push_str(&format!("      \"z_phantom_cross\": {:.6},\n", clean_zero(zc))),
-        None => json.push_str("      \"z_phantom_cross\": null,\n"),
-    }
-    json.push_str(&format!("      \"omega_m_box_floor\": {:.4},\n", m3_box_floor));
-    json.push_str(&format!("      \"hits_omega_m_box_wall\": {},\n", m3_hits_box_wall));
-    json.push_str(&format!("      \"aic_favored_vs_lcdm\": {},\n", m3_aic_favored));
-    json.push_str(&format!("      \"bic_favored_vs_lcdm\": {},\n", m3_bic_favored));
-    json.push_str(&format!("      \"late_time_omega_m_prior_mean\": {:.4},\n", sn_omega_m_mean));
-    json.push_str(&format!("      \"late_time_omega_m_prior_sigma\": {:.4},\n", sn_omega_m_sigma));
-    json.push_str(&format!("      \"late_time_omega_m_tension_sigma\": {:.4},\n", clean_zero(m3_sn_tension_sigma)));
-    json.push_str(&format!("      \"statistical_verdict\": \"{}\",\n", json_escape(&m3_stat_verdict)));
-    push_cosmo_fit_json(&mut json, "      ", &m3_interacting, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"m3b_interacting_with_sn_prior\": {\n");
-    json.push_str(&format!("      \"sn_omega_m_prior_mean\": {:.4},\n", sn_omega_m_mean));
-    json.push_str(&format!("      \"sn_omega_m_prior_sigma\": {:.4},\n", sn_omega_m_sigma));
-    json.push_str(&format!("      \"xi_best\": {:.6},\n", clean_zero(m3b_xi)));
-    json.push_str(&format!("      \"w_de_best\": {:.6},\n", clean_zero(m3b_w_de)));
-    json.push_str(&format!("      \"w_eff_today\": {:.6},\n", clean_zero(m3b_w_eff_today)));
-    json.push_str(&format!("      \"wa_eff_exact\": {:.6},\n", clean_zero(m3b_wa_eff)));
-    match m3b_z_cross {
-        Some(zc) => json.push_str(&format!("      \"z_phantom_cross\": {:.6},\n", clean_zero(zc))),
-        None => json.push_str("      \"z_phantom_cross\": null,\n"),
-    }
-    json.push_str(&format!("      \"hits_omega_m_box_wall\": {},\n", m3b_hits_box_wall));
-    json.push_str(&format!("      \"chi2_sn_omega_m_prior\": {:.6},\n", clean_zero(m3b_sn_prior_chi2)));
-    json.push_str(&format!("      \"chi2_total_with_prior\": {:.6},\n", clean_zero(m3b_total_with_sn)));
-    json.push_str(&format!("      \"lcdm_chi2_total_with_prior\": {:.6},\n", clean_zero(m0_total_with_sn)));
-    json.push_str(&format!("      \"delta_chi2_with_prior_vs_lcdm\": {:.6},\n", clean_zero(m3b_delta_chi2_with_sn)));
-    json.push_str(&format!("      \"delta_aic_with_prior_vs_lcdm\": {:.6},\n", clean_zero(m3b_delta_aic_with_sn)));
-    json.push_str(&format!("      \"delta_bic_with_prior_vs_lcdm\": {:.6},\n", clean_zero(m3b_delta_bic_with_sn)));
-    json.push_str(&format!("      \"aic_favored_vs_lcdm\": {},\n", m3b_aic_favored));
-    json.push_str(&format!("      \"bic_favored_vs_lcdm\": {},\n", m3b_bic_favored));
-    push_cosmo_fit_json(&mut json, "      ", &m3b_interacting, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"m4_free_cpl\": {\n");
-    json.push_str(&format!("      \"w0_best\": {:.6},\n", clean_zero(m4_w0)));
-    json.push_str(&format!("      \"wa_best\": {:.6},\n", clean_zero(m4_wa)));
-    push_cosmo_fit_json(&mut json, "      ", &m4_cpl, &m0_lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"sorkin_everpresent_lambda\": [\n");
-    for (idx, pt) in sorkin_table.iter().enumerate() {
-        let comma = if idx + 1 < sorkin_table.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"alpha_s\": {:.4}, \"p_bbn_pass\": {:.6e}, \"p_cmb_pass\": {:.6e}, \"p_today_reach\": {:.6e}, \"p_joint\": {:.6e}, \"today_z_score\": {:.4}}}{}\n",
-            pt.alpha_s, pt.p_bbn_pass, pt.p_cmb_pass, pt.p_today_reach, pt.p_joint, pt.today_z_score, comma
-        ));
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"desi_dr2_row_table\": [\n");
-    for i in 0..N_DESI_DR2 {
-        let row = DESI_DR2_MEAN[i];
-        let sigma = DESI_DR2_COV[i][i].sqrt();
-        let comma = if i + 1 < N_DESI_DR2 { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"row\": {}, \"tracer\": \"{}\", \"z\": {:.3}, \"quantity\": \"{}\", \"obs\": {:.8}, \"sigma\": {:.6}, \"pred_lcdm\": {:.6}, \"pred_hde\": {:.6}, \"pred_thawing\": {:.6}, \"pred_interacting\": {:.6}, \"pred_cpl\": {:.6}}}{}\n",
-            i,
-            row.tracer,
-            row.z,
-            row.qty.as_str(),
-            row.value,
-            sigma,
-            m0_lcdm.desi_preds[i],
-            m1_hde.desi_preds[i],
-            m2_thawing.desi_preds[i],
-            m3_interacting.desi_preds[i],
-            m4_cpl.desi_preds[i],
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"dark_matter_and_early_universe\": {\n");
-    json.push_str(&format!("    \"lambda_ir_cusp_d13_gev\": {:.4},\n", lambda_ir_gev));
-    json.push_str(&format!("    \"planck_omega_dm_h2_target\": {:.4},\n", PLANCK_OMEGA_C_H2));
-    json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", dm_ms));
-
-    json.push_str("    \"baseline_excluded\": {\n");
-    push_dm_benchmark_json(&mut json, "      ", &dm_baseline_excl);
-    json.push_str("    },\n");
-
-    json.push_str("    \"negative_controls_excluded\": [\n");
     let neg_list = [
         &dm_negctrl_nfl1_axial,
         &dm_negctrl_dem_1600,
@@ -3424,15 +3236,6 @@ fn main() {
         &dm_negctrl_dmwg_2000,
         &dm_negctrl_contact_eft_885,
     ];
-    for (idx, b) in neg_list.iter().enumerate() {
-        let comma = if idx + 1 < neg_list.len() { "," } else { "" };
-        json.push_str("      {\n");
-        push_dm_benchmark_json(&mut json, "        ", b);
-        json.push_str(&format!("      }}{}\n", comma));
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"resolutions\": [\n");
     let res_list = [
         &dm_res1a_tau1_160,
         &dm_res1b_tau1_500,
@@ -3443,122 +3246,6 @@ fn main() {
         &dm_res2d_lep_4500,
         &dm_res2e_heavy_5600,
     ];
-    for (idx, b) in res_list.iter().enumerate() {
-        let comma = if idx + 1 < res_list.len() { "," } else { "" };
-        json.push_str("      {\n");
-        push_dm_benchmark_json(&mut json, "        ", b);
-        json.push_str(&format!("      }}{}\n", comma));
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"parameter_grid_scan\": {\n");
-    json.push_str(&format!("      \"scan_portal\": \"{}\",\n", json_escape(dm_grid_stats.scan_portal)));
-    json.push_str(&format!("      \"consistent_s_channel_mediator\": {},\n", dm_grid_stats.consistent_s_channel_mediator));
-    json.push_str(&format!("      \"total_grid_points\": {},\n", dm_grid_stats.total_grid_points));
-    json.push_str(&format!("      \"planck_band_points\": {},\n", dm_grid_stats.planck_band_points));
-    json.push_str(&format!("      \"lz2024_safe_planck_points\": {},\n", dm_grid_stats.lz2024_safe_planck_points));
-    json.push_str(&format!("      \"lhc_and_lz2024_safe_planck_points\": {},\n", dm_grid_stats.lhc_and_lz2024_safe_planck_points));
-    json.push_str(&format!("      \"inelastic_zero_recoil_points\": {},\n", dm_grid_stats.inelastic_zero_recoil_points));
-    json.push_str(&format!("      \"xlzd_discoverable_points\": {},\n", dm_grid_stats.xlzd_discoverable_points));
-    json.push_str(&format!("      \"max_bullet_sigma_over_m_cm2_g\": {:.6e}\n", dm_grid_stats.max_bullet_sigma_over_m_cm2_g));
-    json.push_str("    },\n");
-
-    json.push_str("    \"bbn_and_leptogenesis\": {\n");
-    json.push_str(&format!("      \"omega_b_h2_fitted\": {:.7},\n", m0_lcdm.omega_b_h2));
-    json.push_str(&format!("      \"eta_10\": {:.4},\n", eta_10));
-    json.push_str(&format!("      \"delta_n_eff_dm_at_bbn\": {:.6e},\n", delta_n_eff_dm_bbn));
-    json.push_str(&format!("      \"delta_n_eff_decoupled_real_scalar_ew\": {:.6},\n", dneff_real_scalar_ew));
-    json.push_str(&format!("      \"delta_n_eff_decoupled_weyl_fermion_ew\": {:.6},\n", dneff_weyl_fermion_ew));
-    json.push_str(&format!("      \"bbn_y_p_predicted\": {:.5},\n", bbn_yp));
-    json.push_str("      \"bbn_y_p_obs\": 0.245,\n");
-    json.push_str("      \"bbn_y_p_obs_sigma\": 0.003,\n");
-    json.push_str(&format!("      \"bbn_d_over_h_1e5_predicted\": {:.4},\n", bbn_dh_1e5));
-    json.push_str("      \"bbn_d_over_h_1e5_obs\": 2.547,\n");
-    json.push_str(&format!("      \"bk18_r_upper_95cl\": {:.4},\n", r_bk18_upper));
-    json.push_str(&format!("      \"h_inf_max_gev\": {:.6e},\n", h_inf_max_gev));
-    json.push_str(&format!("      \"t_rh_max_gev\": {:.6e},\n", t_rh_max_gev));
-    json.push_str(&format!("      \"m_n1_leptogenesis_gev\": {:.6e},\n", m_n1_lepto_gev));
-    json.push_str(&format!("      \"reheating_window_decades\": {:.4},\n", t_rh_window_decades));
-    json.push_str(&format!("      \"starobinsky_n56_ns\": {:.5},\n", starobinsky_ns));
-    json.push_str(&format!("      \"starobinsky_n56_r\": {:.5}\n", starobinsky_r));
-    json.push_str("    }\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"omega_log_signature\": {\n");
-    json.push_str(&format!("    \"lambda_3434\": {:.12},\n", lambda_3434));
-    json.push_str(&format!("    \"ln_lambda_3434\": {:.12},\n", ln_lambda_3434));
-    json.push_str(&format!("    \"omega_log\": {:.12},\n", omega_log_3434));
-    json.push_str(&format!("    \"chi_star_mpc\": {:.3},\n", chi_star_mpc));
-    json.push_str(&format!("    \"planck_a_s\": {:.6e},\n", PLANCK_A_S));
-    json.push_str(&format!("    \"planck_n_s\": {:.4},\n", PLANCK_N_S));
-    json.push_str(&format!("    \"fisher_methodology_tier\": \"{}\",\n", json_escape(CMB_FISHER_METHODOLOGY_TIER)));
-    json.push_str(&format!("    \"fisher_degeneracy_caveat\": \"{}\",\n", json_escape(CMB_FISHER_DEGENERACY_CAVEAT)));
-    json.push_str("    \"planck_full_marginalized_a_log_min\": 0.02,\n");
-    json.push_str("    \"planck_full_marginalized_a_log_max\": 0.04,\n");
-    json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", sig_ms));
-
-    json.push_str("    \"cmb_fisher_bounds\": [\n");
-    for (idx, fb) in [&fisher_planck, &fisher_cmbs4].iter().enumerate() {
-        let comma = if idx == 0 { "," } else { "" };
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"experiment\": \"{}\",\n", fb.experiment));
-        json.push_str(&format!("        \"model_label\": \"{}\",\n", json_escape(fb.model_label)));
-        json.push_str(&format!("        \"l_min\": {},\n", fb.l_min));
-        json.push_str(&format!("        \"l_max\": {},\n", fb.l_max));
-        json.push_str(&format!("        \"f_sky\": {:.2},\n", fb.f_sky));
-        json.push_str(&format!("        \"sigma_t_uk_arcmin\": {:.2},\n", fb.sigma_t_uk_arcmin));
-        json.push_str(&format!("        \"theta_fwhm_arcmin\": {:.2},\n", fb.theta_fwhm_arcmin));
-        json.push_str(&format!("        \"sigma_a_cos\": {:.6},\n", fb.sigma_a_cos));
-        json.push_str(&format!("        \"sigma_a_sin\": {:.6},\n", fb.sigma_a_sin));
-        json.push_str(&format!("        \"a_log_1sigma\": {:.6},\n", fb.a_log_1sigma));
-        json.push_str(&format!("        \"a_log_95cl_upper\": {:.6}\n", fb.a_log_95cl_upper));
-        json.push_str(&format!("      }}{}\n", comma));
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"omega_frequency_scan\": [\n");
-    for (idx, &(om, ap, as4)) in omega_scan.iter().enumerate() {
-        let comma = if idx + 1 < omega_scan.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"omega_log\": {:.6}, \"planck_a_max_95cl\": {:.6}, \"cmbs4_a_max_95cl\": {:.6}}}{}\n",
-            om, ap, as4, comma
-        ));
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"theoretical_amplitude_scales\": {\n");
-    json.push_str(&format!("      \"h_inf_starobinsky_gev\": {:.6e},\n", h_inf_staro_gev));
-    json.push_str(&format!("      \"linear_uv_h_over_mpl\": {:.6e},\n", a_log_linear_uv));
-    json.push_str(&format!("      \"quadratic_eft_h_over_mpl_sq\": {:.6e},\n", a_log_quad_uv));
-    json.push_str("      \"resonant_cusp_detectable_band_min\": 0.005,\n");
-    json.push_str("      \"resonant_cusp_detectable_band_max\": 0.04\n");
-    json.push_str("    },\n");
-
-    json.push_str("    \"bh_ringdown_echoes\": {\n");
-    json.push_str("      \"planck_wall_convention_note\": \"Coordinate-distance Planck membrane (Delta r = l_P) gives Delta t / (2GM/c^3) = 2 ln(r_s/l_P); proper-distance Planck membrane (d_prop = l_P => Delta r = l_P^2/(4 r_s)) gives leading 4 ln(r_s/l_P) (exact 4 ln(2 r_s/l_P) = 4 ln(r_s/l_P) + 4 ln 2). Both conventions are reported explicitly.\",\n");
-    json.push_str(&format!("      \"dt_echo_1shell_over_2gm\": {:.6},\n", dt_echo_1shell_dimless));
-    json.push_str(&format!("      \"dt_echo_d13_over_2gm\": {:.6},\n", dt_echo_d13_dimless));
-    json.push_str(&format!("      \"f_comb_1shell_times_2gm\": {:.6},\n", f_comb_1shell_dimless));
-    json.push_str(&format!("      \"bh30_msun_planck_shells\": {:.4},\n", bh30_d_shells));
-    json.push_str(&format!("      \"bh30_msun_dt_d13_ms\": {:.4},\n", bh30_dt_d13_ms));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_over_2gm\": {:.4},\n", bh30_dt_planck_coord_dimless));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_ms\": {:.4},\n", bh30_dt_planck_coord_ms));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_coord_over_2gm\": {:.4},\n", bh30_dt_planck_coord_dimless));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_coord_ms\": {:.4},\n", bh30_dt_planck_coord_ms));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_proper_over_2gm\": {:.4},\n", bh30_dt_planck_proper_dimless));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_proper_ms\": {:.4},\n", bh30_dt_planck_proper_ms));
-    json.push_str(&format!("      \"bh62_msun_planck_shells\": {:.4},\n", bh62_d_shells));
-    json.push_str(&format!("      \"bh62_msun_dt_d13_ms\": {:.4},\n", bh62_dt_d13_ms));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_over_2gm\": {:.4},\n", bh62_dt_planck_coord_dimless));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_ms\": {:.4},\n", bh62_dt_planck_coord_ms));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_coord_over_2gm\": {:.4},\n", bh62_dt_planck_coord_dimless));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_coord_ms\": {:.4},\n", bh62_dt_planck_coord_ms));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_proper_over_2gm\": {:.4},\n", bh62_dt_planck_proper_dimless));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_proper_ms\": {:.4},\n", bh62_dt_planck_proper_ms));
-    json.push_str("      \"lvk_o3_o4_reflectivity_upper_approx\": 0.15\n");
-    json.push_str("    }\n");
-    json.push_str("  },\n");
-
     let tier_b_verdict = format!(
         "On live Cobaya DESI DR2 + Planck 2018, fixed {{3,4,3,4}} Cheeger future-horizon HDE explodes (Delta chi^2 > +95, decisively falsified), canonical thawing quintessence matches flat LambdaCDM (and exhibits w_a < 0 on thawing trajectories), and non-phantom interacting bulk-husk contact exchange Q = xi H rho_m rho_de / (rho_m + rho_de) (w_de >= -1) yields ghost-free effective phantom crossing but is STATISTICALLY DISFAVORED vs flat LambdaCDM on AIC/BIC (unconstrained fit hits_omega_m_box_wall={}, omega_m={:.4}, Delta_AIC={:+.2}, Delta_BIC={:+.2}; with late-time Pantheon+/DES prior Omega_m = 0.315 +/- 0.015, omega_m={:.4}, Delta_chi2_with_prior={:+.2}, Delta_AIC_with_prior={:+.2}, Delta_BIC_with_prior={:+.2}). Naive stationary Sorkin Everpresent Lambda faces >40 sigma tension between BBN/CMB bounds and today's Omega_Lambda = 0.685. For Z_3^{{DM}} x 2T_R dark matter, the baseline c_A = 1/3, Lambda = 884.88 GeV Dirac doublet is confirmed 3.85x excluded by LZ 2024 SD neutron limits; critically, splitting N_fl = 1 Dirac into Majorana eigenstates with an axial-vector portal remains 100% diagonal elastic (excluded negative control, {:.2}x LZ 2024), democratic 1.1-2.0 TeV s-channel Z' mediators (g_l = 0.577) and leptophobic g_q = 0.25 at 2.0 TeV are excluded by LHC Run 2 dilepton/dijet searches, and the naive 884.88 GeV democratic dim-6 contact EFT fails both freeze-out kinematic validity (2 m_dm / Lambda = 0.985) and LHC Run 2 contact-interaction bounds (Lambda_CI = 5.43 TeV << 25 TeV). Genuine viable Planck-relic, LZ-2024 SD+SI safe, Bullet-safe, and collider-safe resolutions all use explicit narrow-width Proca s-channel Z' mediators: either (a) off-diagonal inelastic leptophobic Z' portals (N_fl = 2 tau_1/tau_2 axial doublet at M_Z' = 1.55-1.60 TeV with delta_m = 40-500 keV, or N_fl = 1 pseudo-Dirac vector portal at M_Z' = 2.20 TeV with delta_m = 450 keV) or (b) elastic leptophobic (g_l = 0, g_q in [0.10, 0.18], M_Z' = 1.45-4.5 TeV) or heavy democratic (M_Z' = 5.6 TeV) Z' mediators. Simplified 4-parameter fixed-background CMB TT+EE Fisher sensitivity estimates (Tier B) yield tighter nominal |A_log| bounds than full 6-parameter marginalized Planck analyses, which loosen to O(0.02-0.04) at omega_log = 2.1623; BBN (Delta N_eff < 0.05) and leptogenesis reheating window (5e10 < T_rh < 5.7e15 GeV) are satisfied.",
         m3_hits_box_wall,
@@ -3572,12 +3259,233 @@ fn main() {
         dm_negctrl_nfl1_axial.lz2024_sd_ratio
     );
 
-    json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str(&format!("    \"tier_a_exact\": \"Exact Cholesky DESI DR2 (13 pts, reversed z=2.33 DH/DM order) + Planck 2018 likelihoods (<1e-14), exact canonical thawing quintessence w_a < 0 vs Cheeger HDE w_a > 0 sign separation, exact total energy conservation and effective phantom crossing w_eff(a) = w_de + (xi/3) r(a)/(1+r(a)) for interacting bulk-husk contact exchange, exact inelastic DM recoil cutoff delta_m > (1/2) mu v_max^2, exact slow-roll rescaling invariance and Gibbons-Hawking entropy hierarchy, and exact {{3,4,3,4}} Steinberg frequency omega_log = 2 pi / ln(lambda_{{3434}}) = {:.6} in (2.162, 2.163).\",\n", omega_log_3434));
-    json.push_str(&format!("    \"tier_b_phenomenology_and_observational_tests\": \"{}\",\n", json_escape(&tier_b_verdict)));
-    json.push_str("    \"tier_c_open_frontiers\": \"Deriving the inflaton potential V(phi), the value of the unimodular integration constant Lambda_int (or thawing scalar parameters / bulk-husk exchange coupling xi), the exact microscopic CMB modulation amplitude A_log and BH reflectivity |R| at omega_log = 2.1623, the H_0 tension, and the low-entropy Big Bang Past Hypothesis directly from bare U on {3,4,3,4} remain explicitly open Tier-C frontiers.\"\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "mode": mode,
+        "threads": threads,
+        "total_elapsed_ms": total_ms,
+        "data_citations": {
+            "desi_dr2_bao": "DESI Collaboration (Abdul Karim et al. 2025), DESI DR2 Results II: Measurements of Baryon Acoustic Oscillations and Cosmological Constraints, arXiv:2503.14738 (official Cobaya bao_data/desi_bao_dr2/desi_gaussian_bao_ALL_GCcomb_{mean,cov}.txt: 13 data points, full 13x13 covariance, with reversed row 11 DH_over_rs and row 12 DM_over_rs at z = 2.33)",
+            "planck_2018_cmb": "Chen, Huang & Wang (2019), JCAP 02 (2019) 028, arXiv:1808.05724 (Planck 2018 VI arXiv:1807.06209 compressed shift parameters R, l_A, omega_b)",
+            "lz_2024": "LZ Collaboration (Aalbers et al. 2024), Dark Matter Search Results from 4.2 Tonne-Years of Exposure of the LUX-ZEPLIN (LZ) Experiment, arXiv:2410.17036",
+            "lhc_run2_zprime": "ATLAS Collaboration dilepton (arXiv:1903.06248), dijet (arXiv:1910.08447), monojet (arXiv:2102.10874); CMS Collaboration dilepton (arXiv:2103.02708), dijet (arXiv:1911.03947), monojet (arXiv:2107.13021)",
+            "bicep_keck_bk18": "BICEP/Keck Collaboration (Ade et al. 2021), Phys. Rev. Lett. 127, 151301, arXiv:2110.00483 (r_0.05 < 0.036 at 95% CL)",
+            "bbn_and_bullet": "Pitrou et al. (2018) Phys. Rept. 754, 1; Fields et al. (2020) JCAP 03, 010; Randall et al. (2008) ApJ 679, 1173 (Bullet Cluster sigma/m < 0.1-1.0 cm^2/g)",
+        },
+        "self_tests": {
+            "desi_dr2_cov_sym_max_err": desi_sym_err,
+            "desi_dr2_cholesky_max_err": desi_chol_err,
+            "desi_dr2_linv_identity_max_err": desi_linv_err,
+            "desi_dr2_row11_is_dh_row12_is_dm": row11_row12_reversed_ok,
+            "planck18_cholesky_max_err": cmb_chol_err,
+            "thawing_flatness_err": m2_tab.flatness_err.max(m2b_tab.flatness_err),
+            "thawing_energy_conservation_err": m2_tab.max_cons_err.max(m2b_tab.max_cons_err),
+            "interacting_rk4_vs_analytic_max_rel_err": m3_ode_check.rk4_vs_analytic_max_rel_err,
+            "interacting_total_conservation_err": m3_ode_check.total_conservation_max_err,
+            "boltzmann_ode_step_conv_rel_err": ode_step_conv_rel,
+            "proca_swave_pole_cancellation_err": proca_pole_sv.abs(),
+            "nfl1_axial_majorana_is_elastic": nfl1_axial_majorana_is_elastic,
+            "steinberg_cubic_residual": steinberg_res,
+            "fisher_4x4_inv_max_err": fisher_planck.fisher_inv_err.max(fisher_cmbs4.fisher_inv_err),
+        },
+        "desi_dr2_cosmology": {
+            "n_data_desi_dr2": N_DESI_DR2,
+            "n_data_planck_cmb": 3,
+            "n_data_total": N_DESI_DR2 + 3,
+            "elapsed_ms": cosmo_ms,
+            "m0_flat_lcdm": Value::Object(cosmo_fit_map(&m0_lcdm, &m0_lcdm)),
+            "m1_hde_3434_cheeger": merge_cosmo_fit(json!({
+                "c_fixed": c_cheeger,
+                "w0_exact": clean_zero(m1_w0),
+                "wa_exact": clean_zero(m1_wa),
+            }), &m1_hde, &m0_lcdm),
+            "m2_thawing_quintessence": merge_cosmo_fit(json!({
+                "f_pl": f_pl_thaw,
+                "u_init_best": clean_zero(m2_u_final),
+                "v0_tilde": clean_zero(m2_tab.v0_tilde),
+                "w_init": clean_zero(m2_tab.w_init),
+                "w0_today": clean_zero(m2_tab.w0),
+                "wa_cpl_ols": clean_zero(m2_tab.wa_ols),
+            }), &m2_thawing, &m0_lcdm),
+            "m2b_thawing_visible_benchmark": merge_cosmo_fit(json!({
+                "f_pl": f_pl_thaw,
+                "u_init_fixed": m2b_u_bench,
+                "v0_tilde": clean_zero(m2b_tab.v0_tilde),
+                "w_init": clean_zero(m2b_tab.w_init),
+                "w0_today": clean_zero(m2b_tab.w0),
+                "wa_cpl_ols": clean_zero(m2b_tab.wa_ols),
+            }), &m2b_thaw_bench, &m0_lcdm),
+            "m3_interacting_bulk_husk": merge_cosmo_fit(json!({
+                "xi_best": clean_zero(m3_xi),
+                "w_de_best": clean_zero(m3_w_de),
+                "w_eff_today": clean_zero(m3_w_eff_today),
+                "wa_eff_exact": clean_zero(m3_wa_eff),
+                "z_phantom_cross": m3_z_cross.map(clean_zero),
+                "omega_m_box_floor": m3_box_floor,
+                "hits_omega_m_box_wall": m3_hits_box_wall,
+                "aic_favored_vs_lcdm": m3_aic_favored,
+                "bic_favored_vs_lcdm": m3_bic_favored,
+                "late_time_omega_m_prior_mean": sn_omega_m_mean,
+                "late_time_omega_m_prior_sigma": sn_omega_m_sigma,
+                "late_time_omega_m_tension_sigma": clean_zero(m3_sn_tension_sigma),
+                "statistical_verdict": m3_stat_verdict,
+            }), &m3_interacting, &m0_lcdm),
+            "m3b_interacting_with_sn_prior": merge_cosmo_fit(json!({
+                "sn_omega_m_prior_mean": sn_omega_m_mean,
+                "sn_omega_m_prior_sigma": sn_omega_m_sigma,
+                "xi_best": clean_zero(m3b_xi),
+                "w_de_best": clean_zero(m3b_w_de),
+                "w_eff_today": clean_zero(m3b_w_eff_today),
+                "wa_eff_exact": clean_zero(m3b_wa_eff),
+                "z_phantom_cross": m3b_z_cross.map(clean_zero),
+                "hits_omega_m_box_wall": m3b_hits_box_wall,
+                "chi2_sn_omega_m_prior": clean_zero(m3b_sn_prior_chi2),
+                "chi2_total_with_prior": clean_zero(m3b_total_with_sn),
+                "lcdm_chi2_total_with_prior": clean_zero(m0_total_with_sn),
+                "delta_chi2_with_prior_vs_lcdm": clean_zero(m3b_delta_chi2_with_sn),
+                "delta_aic_with_prior_vs_lcdm": clean_zero(m3b_delta_aic_with_sn),
+                "delta_bic_with_prior_vs_lcdm": clean_zero(m3b_delta_bic_with_sn),
+                "aic_favored_vs_lcdm": m3b_aic_favored,
+                "bic_favored_vs_lcdm": m3b_bic_favored,
+            }), &m3b_interacting, &m0_lcdm),
+            "m4_free_cpl": merge_cosmo_fit(json!({
+                "w0_best": clean_zero(m4_w0),
+                "wa_best": clean_zero(m4_wa),
+            }), &m4_cpl, &m0_lcdm),
+            "sorkin_everpresent_lambda": sorkin_table.iter().map(|pt| json!({
+                "alpha_s": pt.alpha_s,
+                "p_bbn_pass": pt.p_bbn_pass,
+                "p_cmb_pass": pt.p_cmb_pass,
+                "p_today_reach": pt.p_today_reach,
+                "p_joint": pt.p_joint,
+                "today_z_score": pt.today_z_score,
+            })).collect::<Vec<_>>(),
+            "desi_dr2_row_table": (0..N_DESI_DR2).map(|i| {
+                let row = DESI_DR2_MEAN[i];
+                let sigma = DESI_DR2_COV[i][i].sqrt();
+                json!({
+                    "row": i,
+                    "tracer": row.tracer,
+                    "z": row.z,
+                    "quantity": row.qty.as_str(),
+                    "obs": row.value,
+                    "sigma": sigma,
+                    "pred_lcdm": m0_lcdm.desi_preds[i],
+                    "pred_hde": m1_hde.desi_preds[i],
+                    "pred_thawing": m2_thawing.desi_preds[i],
+                    "pred_interacting": m3_interacting.desi_preds[i],
+                    "pred_cpl": m4_cpl.desi_preds[i],
+                })
+            }).collect::<Vec<_>>(),
+        },
+        "dark_matter_and_early_universe": {
+            "lambda_ir_cusp_d13_gev": lambda_ir_gev,
+            "planck_omega_dm_h2_target": PLANCK_OMEGA_C_H2,
+            "elapsed_ms": dm_ms,
+            "baseline_excluded": dm_benchmark_json(&dm_baseline_excl),
+            "negative_controls_excluded": neg_list.iter().map(|b| dm_benchmark_json(b)).collect::<Vec<_>>(),
+            "resolutions": res_list.iter().map(|b| dm_benchmark_json(b)).collect::<Vec<_>>(),
+            "parameter_grid_scan": {
+                "scan_portal": dm_grid_stats.scan_portal,
+                "consistent_s_channel_mediator": dm_grid_stats.consistent_s_channel_mediator,
+                "total_grid_points": dm_grid_stats.total_grid_points,
+                "planck_band_points": dm_grid_stats.planck_band_points,
+                "lz2024_safe_planck_points": dm_grid_stats.lz2024_safe_planck_points,
+                "lhc_and_lz2024_safe_planck_points": dm_grid_stats.lhc_and_lz2024_safe_planck_points,
+                "inelastic_zero_recoil_points": dm_grid_stats.inelastic_zero_recoil_points,
+                "xlzd_discoverable_points": dm_grid_stats.xlzd_discoverable_points,
+                "max_bullet_sigma_over_m_cm2_g": dm_grid_stats.max_bullet_sigma_over_m_cm2_g,
+            },
+            "bbn_and_leptogenesis": {
+                "omega_b_h2_fitted": m0_lcdm.omega_b_h2,
+                "eta_10": eta_10,
+                "delta_n_eff_dm_at_bbn": delta_n_eff_dm_bbn,
+                "delta_n_eff_decoupled_real_scalar_ew": dneff_real_scalar_ew,
+                "delta_n_eff_decoupled_weyl_fermion_ew": dneff_weyl_fermion_ew,
+                "bbn_y_p_predicted": bbn_yp,
+                "bbn_y_p_obs": 0.245,
+                "bbn_y_p_obs_sigma": 0.003,
+                "bbn_d_over_h_1e5_predicted": bbn_dh_1e5,
+                "bbn_d_over_h_1e5_obs": 2.547,
+                "bk18_r_upper_95cl": r_bk18_upper,
+                "h_inf_max_gev": h_inf_max_gev,
+                "t_rh_max_gev": t_rh_max_gev,
+                "m_n1_leptogenesis_gev": m_n1_lepto_gev,
+                "reheating_window_decades": t_rh_window_decades,
+                "starobinsky_n56_ns": starobinsky_ns,
+                "starobinsky_n56_r": starobinsky_r,
+            },
+        },
+        "omega_log_signature": {
+            "lambda_3434": lambda_3434,
+            "ln_lambda_3434": ln_lambda_3434,
+            "omega_log": omega_log_3434,
+            "chi_star_mpc": chi_star_mpc,
+            "planck_a_s": PLANCK_A_S,
+            "planck_n_s": PLANCK_N_S,
+            "fisher_methodology_tier": CMB_FISHER_METHODOLOGY_TIER,
+            "fisher_degeneracy_caveat": CMB_FISHER_DEGENERACY_CAVEAT,
+            "planck_full_marginalized_a_log_min": 0.02,
+            "planck_full_marginalized_a_log_max": 0.04,
+            "elapsed_ms": sig_ms,
+            "cmb_fisher_bounds": ([&fisher_planck, &fisher_cmbs4].iter().map(|fb| json!({
+                "experiment": fb.experiment,
+                "model_label": fb.model_label,
+                "l_min": fb.l_min,
+                "l_max": fb.l_max,
+                "f_sky": fb.f_sky,
+                "sigma_t_uk_arcmin": fb.sigma_t_uk_arcmin,
+                "theta_fwhm_arcmin": fb.theta_fwhm_arcmin,
+                "sigma_a_cos": fb.sigma_a_cos,
+                "sigma_a_sin": fb.sigma_a_sin,
+                "a_log_1sigma": fb.a_log_1sigma,
+                "a_log_95cl_upper": fb.a_log_95cl_upper,
+            })).collect::<Vec<_>>()),
+            "omega_frequency_scan": omega_scan.iter().map(|&(om, ap, as4)| json!({
+                "omega_log": om,
+                "planck_a_max_95cl": ap,
+                "cmbs4_a_max_95cl": as4,
+            })).collect::<Vec<_>>(),
+            "theoretical_amplitude_scales": {
+                "h_inf_starobinsky_gev": h_inf_staro_gev,
+                "linear_uv_h_over_mpl": a_log_linear_uv,
+                "quadratic_eft_h_over_mpl_sq": a_log_quad_uv,
+                "resonant_cusp_detectable_band_min": 0.005,
+                "resonant_cusp_detectable_band_max": 0.04,
+            },
+            "bh_ringdown_echoes": {
+                "planck_wall_convention_note": "Coordinate-distance Planck membrane (Delta r = l_P) gives Delta t / (2GM/c^3) = 2 ln(r_s/l_P); proper-distance Planck membrane (d_prop = l_P => Delta r = l_P^2/(4 r_s)) gives leading 4 ln(r_s/l_P) (exact 4 ln(2 r_s/l_P) = 4 ln(r_s/l_P) + 4 ln 2). Both conventions are reported explicitly.",
+                "dt_echo_1shell_over_2gm": dt_echo_1shell_dimless,
+                "dt_echo_d13_over_2gm": dt_echo_d13_dimless,
+                "f_comb_1shell_times_2gm": f_comb_1shell_dimless,
+                "bh30_msun_planck_shells": bh30_d_shells,
+                "bh30_msun_dt_d13_ms": bh30_dt_d13_ms,
+                "bh30_msun_dt_planck_over_2gm": bh30_dt_planck_coord_dimless,
+                "bh30_msun_dt_planck_ms": bh30_dt_planck_coord_ms,
+                "bh30_msun_dt_planck_coord_over_2gm": bh30_dt_planck_coord_dimless,
+                "bh30_msun_dt_planck_coord_ms": bh30_dt_planck_coord_ms,
+                "bh30_msun_dt_planck_proper_over_2gm": bh30_dt_planck_proper_dimless,
+                "bh30_msun_dt_planck_proper_ms": bh30_dt_planck_proper_ms,
+                "bh62_msun_planck_shells": bh62_d_shells,
+                "bh62_msun_dt_d13_ms": bh62_dt_d13_ms,
+                "bh62_msun_dt_planck_over_2gm": bh62_dt_planck_coord_dimless,
+                "bh62_msun_dt_planck_ms": bh62_dt_planck_coord_ms,
+                "bh62_msun_dt_planck_coord_over_2gm": bh62_dt_planck_coord_dimless,
+                "bh62_msun_dt_planck_coord_ms": bh62_dt_planck_coord_ms,
+                "bh62_msun_dt_planck_proper_over_2gm": bh62_dt_planck_proper_dimless,
+                "bh62_msun_dt_planck_proper_ms": bh62_dt_planck_proper_ms,
+                "lvk_o3_o4_reflectivity_upper_approx": 0.15,
+            },
+        },
+        "epistemic_verdict": {
+            "tier_a_exact": format!(
+                "Exact Cholesky DESI DR2 (13 pts, reversed z=2.33 DH/DM order) + Planck 2018 likelihoods (<1e-14), exact canonical thawing quintessence w_a < 0 vs Cheeger HDE w_a > 0 sign separation, exact total energy conservation and effective phantom crossing w_eff(a) = w_de + (xi/3) r(a)/(1+r(a)) for interacting bulk-husk contact exchange, exact inelastic DM recoil cutoff delta_m > (1/2) mu v_max^2, exact slow-roll rescaling invariance and Gibbons-Hawking entropy hierarchy, and exact {{3,4,3,4}} Steinberg frequency omega_log = 2 pi / ln(lambda_{{3434}}) = {:.6} in (2.162, 2.163).",
+                omega_log_3434
+            ),
+            "tier_b_phenomenology_and_observational_tests": tier_b_verdict,
+            "tier_c_open_frontiers": "Deriving the inflaton potential V(phi), the value of the unimodular integration constant Lambda_int (or thawing scalar parameters / bulk-husk exchange coupling xi), the exact microscopic CMB modulation amplitude A_log and BH reflectivity |R| at omega_log = 2.1623, the H_0 tension, and the low-entropy Big Bang Past Hypothesis directly from bare U on {3,4,3,4} remain explicitly open Tier-C frontiers.",
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("JSON serialization failed");
 
     assert!(
         !json.contains("-0.000000") && !json.contains("-0.0000"),

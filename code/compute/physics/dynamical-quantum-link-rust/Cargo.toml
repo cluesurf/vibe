@@ -3,3 +3,10 @@ name = "dynamical-quantum-link-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Exact dynamical SU(2) and Q_8 non-Abelian quantum-link unitary QCA with live matter-to-gauge backreaction and effective pre-existing 1D flux-tube detuning channel"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Zero-PRNG unitary multi-trial decoherence and L^q Born uniqueness solver on {3,4,3,4} cyclotomic coin registers"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

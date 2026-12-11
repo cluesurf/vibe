@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Discrete-geometry quark/lepton mixing, W(F_4)/2T/Z[zeta_9] texture search, and look-elsewhere permutation controls"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

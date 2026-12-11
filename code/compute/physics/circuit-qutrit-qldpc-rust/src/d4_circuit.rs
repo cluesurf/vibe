@@ -2127,7 +2127,9 @@ pub fn eval_4d_circuit_level_dual_sector(
                 let end = (start + chunk).min(trials);
                 let count = end - start;
                 handles.push(scope.spawn(move || {
-                    let mut rng = DetRng::new(base_seed.wrapping_add((tid as u64) * 0x9e3779b97f4a7c15));
+                    let mut rng = DetRng::new(
+                        base_seed.wrapping_add((tid as u64).wrapping_mul(0x9e3779b97f4a7c15)),
+                    );
                     let mut bp_mx = BpScratch::new(&c.mx_graph);
                     let mut bp_mz = BpScratch::new(&c.mz_graph);
                     let mut e_x = vec![0u8; c.n_faces];

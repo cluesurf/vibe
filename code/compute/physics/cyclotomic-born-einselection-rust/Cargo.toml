@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Zero-PRNG exact Z[zeta_9][1/6] subgroup Born uniqueness scanner and coupled many-dock {3,4,3,4} unitary decoherence and einselection solver"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

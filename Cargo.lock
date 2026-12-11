@@ -110,6 +110,14 @@ version = "0.1.0"
 [[package]]
 name = "async-covariant-qca-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "autocfg"
@@ -120,10 +128,24 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 [[package]]
 name = "autonomous-local-4d-qec-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "b17-interval-dobrushin-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "backreacting-horizon-systolic-qldpc-rust"
@@ -143,6 +165,14 @@ dependencies = [
 [[package]]
 name = "bare-substrate-kinematics-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "bare-u-multibody-spin1-rust"
@@ -171,6 +201,13 @@ dependencies = [
 [[package]]
 name = "baryo-neutrino-smg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "base"
@@ -196,6 +233,13 @@ version = "0.1.0"
 [[package]]
 name = "beyond-ed-ttn-unitary-a4-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "bitflags"
@@ -215,10 +259,25 @@ dependencies = [
 [[package]]
 name = "born-measure-uniqueness-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "born-waveguide-hw-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "boundaryless-4manifolds-3434-rust"
@@ -305,6 +364,13 @@ dependencies = [
 [[package]]
 name = "canonical-link-base-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "cc"
@@ -333,14 +399,40 @@ version = "0.1.0"
 [[package]]
 name = "chiral-gauge-smg-4d-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "chiral-gauge-smg-lorentz-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "chiral-overlap-luscher-smg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "chiral-smg-higgs-cp-rust"
@@ -357,6 +449,15 @@ dependencies = [
 [[package]]
 name = "chiral-smg-mirror-audit-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "circuit-qutrit-qldpc-rust"
@@ -432,10 +533,22 @@ checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 [[package]]
 name = "compact-4d-circuit-qldpc-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "compact-4d-qldpc-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "compact-hyperbolic-thresholds-rust"
@@ -444,14 +557,40 @@ version = "0.1.0"
 [[package]]
 name = "compacton-arc-finite-density-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "congruence-qldpc-qpu-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "continuum-d4-ym-regge-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-bigint",
+ "num-traits",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "correlated-noise-threshold-rust"
@@ -487,26 +626,70 @@ dependencies = [
 [[package]]
 name = "cosmology-realdata-baryogenesis-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "counting-signature-casimir-superfluid-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "coupled-3d-chiral-smg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "coupled-regge-gravity-4d-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "covariant-multiloop-lorentz-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "coxeter-crdt-dht-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "cpufeatures"
@@ -545,6 +728,12 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 [[package]]
 name = "crosslab-human-eeg-replication-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "crunchy"
@@ -577,18 +766,48 @@ dependencies = [
 [[package]]
 name = "curved-d4-overlap-a1-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde_json",
+]
 
 [[package]]
 name = "curved-eprl-page-sink-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "curved-honeycomb-dirac-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "curved-honeycomb-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "curved-momentum-d4-rg-rust"
@@ -597,14 +816,36 @@ version = "0.1.0"
 [[package]]
 name = "curved-overlap-delta3-eprl-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "cyclotomic-born-einselection-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d3-d4-block-massgap-3d-balaban-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d4-balaban-su3-scaling-rust"
@@ -666,14 +907,35 @@ dependencies = [
 [[package]]
 name = "d4-plastic-peierls-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d4-rp-quantum-link-dtheory-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d4-smg-qcd-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d4-su3-continuum-multistar-rust"
@@ -686,6 +948,13 @@ version = "0.1.0"
 [[package]]
 name = "d4-superlog-balaban-existence-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d4-tomboulis-center-vortex-rust"
@@ -702,6 +971,15 @@ dependencies = [
 [[package]]
 name = "d4-ym-massgap-vibe-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-bigint",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dark-matter-uv-warp-cc-rust"
@@ -717,6 +995,14 @@ dependencies = [
 [[package]]
 name = "dark-sector-joint-cosmology-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "dbgf"
@@ -766,14 +1052,37 @@ checksum = "e1d926b4d407d372f141f93bb444696142c29d32962ccbd3531117cf3aa0bfa9"
 [[package]]
 name = "dynamical-4d-self-lorentz-ccep-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "dynamical-chiral-smg-lorentzian-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dynamical-entanglement-er-epr-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dynamical-fermion-gauge-binding-rust"
@@ -786,10 +1095,23 @@ version = "0.1.0"
 [[package]]
 name = "dynamical-horizon-entropy-sink-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dynamical-husk-backreaction-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dynamical-moduli-flavor-rust"
@@ -805,14 +1127,35 @@ dependencies = [
 [[package]]
 name = "dynamical-qec-gauge-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dynamical-quantum-link-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "e8-llm-quant-and-lwe-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde_json",
+]
 
 [[package]]
 name = "e8-metal-neon-llm-engine-rust"
@@ -830,6 +1173,12 @@ dependencies = [
 [[package]]
 name = "e8-quant-and-expander-crypto-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "either"
@@ -844,6 +1193,13 @@ version = "0.1.0"
 [[package]]
 name = "empirical-valence-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "enum-as-inner"
@@ -962,10 +1318,25 @@ checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 [[package]]
 name = "firstrow-d4-molecules-and-reversible-adjoint-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "flavor-discrete-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "flux-cc-yukawa-clinical-rust"
@@ -985,10 +1356,23 @@ dependencies = [
 [[package]]
 name = "ftq-hyperbolic-qutrit-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde_json",
+]
 
 [[package]]
 name = "full-24d-eprl-scri-overlap-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "serde_json",
+]
 
 [[package]]
 name = "full-twoloop-qed-lorentzian-rust"
@@ -1001,6 +1385,12 @@ version = "0.1.0"
 [[package]]
 name = "gauss-codazzi-husk-gravity-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "gemm"
@@ -1195,14 +1585,36 @@ dependencies = [
 [[package]]
 name = "human-sleep-unity-valence-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "husk-confinement-4p1d-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde_json",
+]
 
 [[package]]
 name = "hyperbolic-bound-states-spin1-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "hyperbolic-dense-gauge-peterweyl-rust"
@@ -1215,10 +1627,22 @@ version = "0.1.0"
 [[package]]
 name = "hyperbolic-interaction-net-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "hyperbolic-knowledge-tree-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "hyperbolic-multiscale-rust"
@@ -1253,10 +1677,22 @@ dependencies = [
 [[package]]
 name = "hyperbolic-routing-ads-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "hyperbolic-vector-index-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde_json",
+]
 
 [[package]]
 name = "induced-coupling-flavor-3434-rust"
@@ -1273,10 +1709,25 @@ version = "0.1.0"
 [[package]]
 name = "interacting-modular-su2-mirror-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "intracranial-ecog-eeg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "is_terminal_polyfill"
@@ -1301,6 +1752,16 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "lattice-pi4-witten-4d-smg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "libc"
@@ -1317,6 +1778,14 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 [[package]]
 name = "linked-qca-persistent-carrier-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "live-sl2c-eprl-wave-bssn-rust"
@@ -1337,6 +1806,13 @@ version = "0.1.0"
 [[package]]
 name = "lorentz-3p1d-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "lorentz-curved-qft-uv-rust"
@@ -1353,10 +1829,27 @@ version = "0.1.0"
 [[package]]
 name = "lorentzian-eprl-dynamical-collapse-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "magnetic-chern-hall-landau-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "many-body-ttn-3d-atoms-rust"
@@ -1409,6 +1902,13 @@ version = "0.1.0"
 [[package]]
 name = "modular-ads-ds-uplift-2t-flavor-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "modular-flavor-higgs-rust"
@@ -1434,6 +1934,13 @@ dependencies = [
 [[package]]
 name = "multi-axis-compacton-closure-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "multi-plaq-gauge-chiral-rust"
@@ -1458,6 +1965,12 @@ version = "0.1.0"
 [[package]]
 name = "multiscale-many-atom-d4-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "multiscale-particles-to-atoms-rust"
@@ -1571,10 +2084,26 @@ version = "0.1.0"
 [[package]]
 name = "noncyclic-lorentz-odometer-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "nonlinear-regge-evap-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "nonlinear-scri-ringdown-and-delta3-eprl-rust"
@@ -1678,10 +2207,23 @@ version = "0.1.0"
 [[package]]
 name = "os-continuum-massgap-audit-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "parameter-free-yukawa-k19-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "paste"
@@ -1837,6 +2379,14 @@ version = "0.1.0"
 [[package]]
 name = "quantum-gravity-bh-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "quenched-lorentz-self-rust"
@@ -1943,6 +2493,12 @@ version = "0.1.0"
 [[package]]
 name = "renormalized-u-star-ttn-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "reversible-bijective-db-rust"
@@ -2295,6 +2851,14 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "unified-link-bell-qca-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "unified-u-star-composites-rust"

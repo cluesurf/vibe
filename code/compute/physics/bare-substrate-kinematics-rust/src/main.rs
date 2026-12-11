@@ -1,16 +1,27 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Bare-Substrate Kinematics, 12-Line 5-Design Isotropy, Minimal W(F_4) Cross-Line Mixer,
 // Bound-Pair Quartic Continuum Extrapolation, and Moving-Clock Breit-Darwin Closure Engine
 //
-// Zero external crate dependencies (pure Rust std, 100% deterministic, zero PRNG).
+// 100% deterministic (zero PRNG).
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{symmetric_eigen_sorted, symmetric_eigenvalues};
+use clap::Parser;
+use nalgebra::{DMatrix, DVector};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
-use std::process;
 use std::time::Instant;
 
 // =================================================================================================
@@ -38,139 +49,35 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x.abs() < 1e-15 || x == 0.0 {
-        0.0
+    // Supports --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        x
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", v);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 || x == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", x);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
 }
 
@@ -236,276 +143,14 @@ const GL8_WEIGHTS: [f64; 8] = [
     0.10122853629037626,
 ];
 
-// EISPACK TRED2 + TQL2 full real symmetric eigensolver (returns sorted ascending eigs & cols)
+// Full real symmetric eigensolver via base::linalg (returns sorted ascending eigs & cols)
 fn sym_eigen_full(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-    if n == 0 {
-        return (d, z);
-    }
-    if n == 1 {
-        d[0] = z[0];
-        z[0] = 1.0;
-        return (d, z);
-    }
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0_f64;
-        let mut scale = 0.0_f64;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0_f64;
-                for j in 0..=l {
-                    z[j * n + i] = z[i * n + j] / h;
-                    let mut g_acc = 0.0_f64;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-        d[i] = h;
-    }
-    d[0] = 0.0;
-    e[0] = 0.0;
-    for i in 0..n {
-        if d[i] != 0.0 {
-            for j in 0..i {
-                let mut g = 0.0_f64;
-                for k in 0..i {
-                    g += z[i * n + k] * z[k * n + j];
-                }
-                for k in 0..i {
-                    z[k * n + j] -= g * z[k * n + i];
-                }
-            }
-        }
-        d[i] = z[i * n + i];
-        z[i * n + i] = 1.0;
-        for j in 0..i {
-            z[j * n + i] = 0.0;
-            z[i * n + j] = 0.0;
-        }
-    }
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-    for l in 0..n {
-        let mut iter = 0usize;
-        loop {
-            let mut m = l;
-            while m + 1 < n {
-                let dd = (d[m].abs() + d[m + 1].abs()).max(1e-300);
-                if e[m].abs() <= 1e-15 * dd {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            assert!(iter <= 120, "tql2 failed to converge at l={l}");
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            g = d[m] - d[l] + e[l] / (g + if g >= 0.0 { r } else { -r });
-            let mut s = 1.0_f64;
-            let mut c = 1.0_f64;
-            let mut p = 0.0_f64;
-            let mut broke = false;
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    broke = true;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                r = (d[i] - g) * s + 2.0 * c * b;
-                p = s * r;
-                d[i + 1] = g + p;
-                g = c * r - b;
-                for k in 0..n {
-                    let f_k = z[k * n + (i + 1)];
-                    z[k * n + (i + 1)] = s * z[k * n + i] + c * f_k;
-                    z[k * n + i] = c * z[k * n + i] - s * f_k;
-                }
-            }
-            if broke {
-                continue;
-            }
-            d[l] -= p;
-            e[l] = g;
-            e[m] = 0.0;
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
-    let d_sorted: Vec<f64> = order.iter().map(|&i| d[i]).collect();
-    let mut z_sorted = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        for row in 0..n {
-            z_sorted[row * n + col_new] = z[row * n + col_old];
-        }
-    }
-    (d_sorted, z_sorted)
+    symmetric_eigen_sorted(n, a_in)
 }
 
-// Eigenvalues-only Householder + implicit QL (faster for K > 0 sweeps)
+// Eigenvalues-only real symmetric eigensolver via base::linalg
 fn sym_eigen_vals(a_in: &[f64], n: usize) -> Vec<f64> {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-    if n == 0 {
-        return d;
-    }
-    if n == 1 {
-        d[0] = z[0];
-        return d;
-    }
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0_f64;
-        let mut scale = 0.0_f64;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0_f64;
-                for j in 0..=l {
-                    let mut g_acc = 0.0_f64;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-    }
-    for i in 0..n {
-        d[i] = z[i * n + i];
-    }
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-    for l in 0..n {
-        let mut iter = 0usize;
-        loop {
-            let mut m = l;
-            while m + 1 < n {
-                let dd = (d[m].abs() + d[m + 1].abs()).max(1e-300);
-                if e[m].abs() <= 1e-15 * dd {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            assert!(iter <= 120, "tql1 failed to converge at l={l}");
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            g = d[m] - d[l] + e[l] / (g + if g >= 0.0 { r } else { -r });
-            let mut s = 1.0_f64;
-            let mut c = 1.0_f64;
-            let mut p = 0.0_f64;
-            let mut broke = false;
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    broke = true;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                r = (d[i] - g) * s + 2.0 * c * b;
-                p = s * r;
-                d[i + 1] = g + p;
-                g = c * r - b;
-            }
-            if broke {
-                continue;
-            }
-            d[l] -= p;
-            e[l] = g;
-            e[m] = 0.0;
-        }
-    }
-    d.sort_by(|a, b| a.total_cmp(b));
-    d
+    symmetric_eigenvalues(n, a_in)
 }
 
 fn eigen_residual(a: &[f64], n: usize, eval: f64, evecs: &[f64], col: usize) -> f64 {
@@ -521,7 +166,7 @@ fn eigen_residual(a: &[f64], n: usize, eval: f64, evecs: &[f64], col: usize) -> 
     sum_sq.sqrt()
 }
 
-// Column-normalized Householder QR least squares (avoids squaring Vandermonde condition numbers)
+// Column-normalized SVD least squares via nalgebra (avoids squaring Vandermonde condition numbers)
 fn least_squares(rows: &[Vec<f64>], ys: &[f64]) -> Vec<f64> {
     let n = rows.len();
     assert!(n > 0 && n == ys.len(), "mismatched least-squares dimensions");
@@ -530,73 +175,18 @@ fn least_squares(rows: &[Vec<f64>], ys: &[f64]) -> Vec<f64> {
 
     let mut scale = vec![0.0_f64; m];
     for j in 0..m {
-        let mut s = 0.0_f64;
-        for row in rows {
-            s += row[j] * row[j];
-        }
+        let s: f64 = rows.iter().map(|row| row[j] * row[j]).sum();
         scale[j] = s.sqrt();
         assert!(scale[j] > 1e-300, "zero column in least-squares fit");
     }
 
-    let mut r_mat: Vec<Vec<f64>> = rows
-        .iter()
-        .map(|row| (0..m).map(|j| row[j] / scale[j]).collect())
-        .collect();
-    let mut qty = ys.to_vec();
-
-    for k in 0..m {
-        let mut norm_sq = 0.0_f64;
-        for i in k..n {
-            norm_sq += r_mat[i][k] * r_mat[i][k];
-        }
-        let norm = norm_sq.sqrt();
-        assert!(norm > 1e-14, "rank-deficient least-squares system");
-        let alpha = if r_mat[k][k] >= 0.0 { -norm } else { norm };
-        let mut v = vec![0.0_f64; n - k];
-        v[0] = r_mat[k][k] - alpha;
-        for i in (k + 1)..n {
-            v[i - k] = r_mat[i][k];
-        }
-        let mut v_sq = 0.0_f64;
-        for &vi in &v {
-            v_sq += vi * vi;
-        }
-        if v_sq <= 1e-300 {
-            continue;
-        }
-        for j in k..m {
-            let mut dot = 0.0_f64;
-            for i in k..n {
-                dot += v[i - k] * r_mat[i][j];
-            }
-            let factor = 2.0 * dot / v_sq;
-            for i in k..n {
-                r_mat[i][j] -= factor * v[i - k];
-            }
-        }
-        let mut dot_y = 0.0_f64;
-        for i in k..n {
-            dot_y += v[i - k] * qty[i];
-        }
-        let factor_y = 2.0 * dot_y / v_sq;
-        for i in k..n {
-            qty[i] -= factor_y * v[i - k];
-        }
-    }
-
-    let mut sol = vec![0.0_f64; m];
-    for i in (0..m).rev() {
-        let mut s = qty[i];
-        for j in (i + 1)..m {
-            s -= r_mat[i][j] * sol[j];
-        }
-        assert!(r_mat[i][i].abs() > 1e-14, "singular R diagonal in least-squares fit");
-        sol[i] = s / r_mat[i][i];
-    }
-    for j in 0..m {
-        sol[j] /= scale[j];
-    }
-    sol
+    let a = DMatrix::from_fn(n, m, |i, j| rows[i][j] / scale[j]);
+    let b = DVector::from_column_slice(ys);
+    let svd = a.svd(true, true);
+    let x = svd
+        .solve(&b, 1e-14)
+        .expect("rank-deficient least-squares system");
+    (0..m).map(|j| x[j] / scale[j]).collect()
 }
 
 // Cancellation-free Legendre Q_l((1 + x^2) / (2 x)) for 0 < x < 1 and l in {0, 1}
@@ -713,21 +303,9 @@ mod part_a_isotropy_and_mixer {
 
     pub fn roots_d4_24() -> [[i64; 4]; 24] {
         let mut out = [[0_i64; 4]; 24];
-        let mut idx = 0usize;
-        for first in 0..4 {
-            for second in (first + 1)..4 {
-                for &sf in &[1_i64, -1_i64] {
-                    for &ss in &[1_i64, -1_i64] {
-                        let mut r = [0_i64; 4];
-                        r[first] = sf;
-                        r[second] = ss;
-                        out[idx] = r;
-                        idx += 1;
-                    }
-                }
-            }
+        for (i, r) in d4_roots_24().into_iter().enumerate() {
+            out[i] = [r[0] as i64, r[1] as i64, r[2] as i64, r[3] as i64];
         }
-        assert_eq!(idx, 24);
         out
     }
 
@@ -1363,6 +941,7 @@ mod part_a_isotropy_and_mixer {
         (unitarity_err, leakage_err, cos_match_err, sin_match_err)
     }
 
+    #[derive(Serialize)]
     pub struct MomentCheckRow {
         pub dir: [i64; 3],
         pub m2: f64,
@@ -1371,6 +950,7 @@ mod part_a_isotropy_and_mixer {
         pub m6_closed: f64,
     }
 
+    #[derive(Serialize)]
     pub struct MixerDispersionRow {
         pub m_cycle: f64,
         pub k_mag: f64,
@@ -1875,6 +1455,7 @@ mod part_b_quartic_continuum {
         (ks, v_mat, ortho_err)
     }
 
+    #[derive(Serialize)]
     pub struct PairQuarticRow {
         pub m: f64,
         pub a_b: f64,
@@ -1891,6 +1472,7 @@ mod part_b_quartic_continuum {
         pub residual_k0: f64,
     }
 
+    #[derive(Serialize)]
     pub struct MassExtrapolationRow {
         pub m: f64,
         pub rho_member: f64,
@@ -1899,6 +1481,7 @@ mod part_b_quartic_continuum {
         pub diff_vs_member: f64,
     }
 
+    #[derive(Serialize)]
     pub struct ContactKnotRow {
         pub m: f64,
         pub a_b: f64,
@@ -2782,6 +2365,7 @@ mod part_c_moving_clock_darwin {
         (ratio, q_defect, (ratio - 1.0).abs())
     }
 
+    #[derive(Serialize)]
     pub struct HuskDirCheck {
         pub label: String,
         pub gauge_modes: usize,
@@ -2792,6 +2376,7 @@ mod part_c_moving_clock_darwin {
         pub one_minus_x_over_k2_at_1e2: f64,
     }
 
+    #[derive(Serialize)]
     pub struct HuskGridSRow {
         pub l_side: usize,
         pub s_gauss_sigma2: f64,
@@ -2803,6 +2388,7 @@ mod part_c_moving_clock_darwin {
         pub s_2p_ab8: f64,
     }
 
+    #[derive(Serialize)]
     pub struct HuskAbSRow {
         pub a_b: f64,
         pub s_1s_inf: f64,
@@ -2811,6 +2397,7 @@ mod part_c_moving_clock_darwin {
         pub one_minus_s1s_times_ab2: f64,
     }
 
+    #[derive(Serialize)]
     pub struct ClockSweepRow {
         pub model: String,
         pub m: f64,
@@ -2842,6 +2429,7 @@ mod part_c_moving_clock_darwin {
         pub err_darwin_1s2p_avg: f64,
     }
 
+    #[derive(Serialize)]
     pub struct NegativeClockControl {
         pub label: String,
         pub m: f64,

@@ -1,84 +1,34 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
+use base::cyclotomic::{Z9, Z9Loc};
+use base::d4::d4_roots_24 as base_d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. EXACT Z[zeta_9][1/6] CYCLOTOMIC ARITHMETIC (ZERO FLOATS, i128)
+// 0. EXACT Z[zeta_9][1/6] CYCLOTOMIC ARITHMETIC (BACKED BY `base::cyclotomic`) & Complex64
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Cyc9 {
-    c: [i128; 6],
-    d: i128,
-}
+type Cyc9 = Z9Loc;
 
-fn gcd_i128(mut a: i128, mut b: i128) -> i128 {
-    if a < 0 {
-        a = -a;
-    }
-    if b < 0 {
-        b = -b;
-    }
-    while b != 0 {
-        let t = a % b;
-        a = b;
-        b = t;
-    }
-    a
-}
-
-fn make_cyc9(raw: &[i128], denom: i128) -> Cyc9 {
-    assert!(denom != 0, "Cyc9 zero denominator");
-    let mut a = raw.to_vec();
-    if a.len() < 6 {
-        a.resize(6, 0);
-    }
-    let mut k = a.len();
-    while k > 6 {
-        k -= 1;
-        let x = a[k];
-        if x != 0 {
-            a[k] = 0;
-            a[k - 3] -= x;
-            a[k - 6] -= x;
-        }
-    }
-    let mut g = denom.abs();
-    for v in &a[..6] {
-        g = gcd_i128(g, *v);
-    }
-    let sign = if denom < 0 { -1 } else { 1 };
-    Cyc9 {
-        c: [
-            (sign * a[0]) / g,
-            (sign * a[1]) / g,
-            (sign * a[2]) / g,
-            (sign * a[3]) / g,
-            (sign * a[4]) / g,
-            (sign * a[5]) / g,
-        ],
-        d: (sign * denom) / g,
-    }
-}
-
-const CYC9_ZERO: Cyc9 = Cyc9 { c: [0; 6], d: 1 };
-const CYC9_ONE: Cyc9 = Cyc9 { c: [1, 0, 0, 0, 0, 0], d: 1 };
-const CYC9_INV3: Cyc9 = Cyc9 { c: [1, 0, 0, 0, 0, 0], d: 3 };
-const CYC9_INV9: Cyc9 = Cyc9 { c: [1, 0, 0, 0, 0, 0], d: 9 };
+const CYC9_ZERO: Cyc9 = Z9Loc::ZERO;
+const CYC9_ONE: Cyc9 = Z9Loc::ONE;
+const CYC9_INV3: Cyc9 = Z9Loc { num: Z9::ONE, p2: 0, p3: 1 };
+const CYC9_INV9: Cyc9 = Z9Loc { num: Z9::ONE, p2: 0, p3: 2 };
 // alpha = +i / sqrt(3) = (1 + 2 omega) / 3 in Z[zeta_9][1/6]
-const CYC9_ALPHA: Cyc9 = Cyc9 { c: [1, 0, 0, 2, 0, 0], d: 3 };
-const CYC9_MINUS_ALPHA: Cyc9 = Cyc9 { c: [-1, 0, 0, -2, 0, 0], d: 3 };
+const CYC9_ALPHA: Cyc9 = Z9Loc { num: Z9([1, 0, 0, 2, 0, 0]), p2: 0, p3: 1 };
+const CYC9_MINUS_ALPHA: Cyc9 = Z9Loc { num: Z9([-1, 0, 0, -2, 0, 0]), p2: 0, p3: 1 };
 
 fn cyc9_zeta_pow(k: i32) -> Cyc9 {
-    let e = k.rem_euclid(9) as usize;
-    let mut a = [0i128; 9];
-    a[e] = 1;
-    make_cyc9(&a, 1)
+    Z9Loc::new(Z9::pow_zeta(k), 0, 0)
 }
 
 fn cyc9_omega_pow(k: i32) -> Cyc9 {
@@ -86,108 +36,55 @@ fn cyc9_omega_pow(k: i32) -> Cyc9 {
 }
 
 fn cyc9_add(a: Cyc9, b: Cyc9) -> Cyc9 {
-    let raw = [
-        a.c[0] * b.d + b.c[0] * a.d,
-        a.c[1] * b.d + b.c[1] * a.d,
-        a.c[2] * b.d + b.c[2] * a.d,
-        a.c[3] * b.d + b.c[3] * a.d,
-        a.c[4] * b.d + b.c[4] * a.d,
-        a.c[5] * b.d + b.c[5] * a.d,
-    ];
-    make_cyc9(&raw, a.d * b.d)
+    a.add(b)
 }
 
 fn cyc9_scale_int(k: i128, a: Cyc9) -> Cyc9 {
-    let raw = [
-        k * a.c[0],
-        k * a.c[1],
-        k * a.c[2],
-        k * a.c[3],
-        k * a.c[4],
-        k * a.c[5],
-    ];
-    make_cyc9(&raw, a.d)
+    Z9Loc::new(a.num.scale(k), a.p2, a.p3)
 }
 
 fn cyc9_mul(a: Cyc9, b: Cyc9) -> Cyc9 {
-    let mut prod = [0i128; 11];
-    for i in 0..6 {
-        let ai = a.c[i];
-        if ai == 0 {
-            continue;
-        }
-        for j in 0..6 {
-            prod[i + j] += ai * b.c[j];
-        }
-    }
-    make_cyc9(&prod, a.d * b.d)
+    a.mul(b)
 }
 
 fn cyc9_conj(a: Cyc9) -> Cyc9 {
-    let mut out = [0i128; 9];
-    for k in 0..6 {
-        let idx = (9 - k) % 9;
-        out[idx] += a.c[k];
-    }
-    make_cyc9(&out, a.d)
+    a.conj()
 }
 
-fn is_in_zeta9_sixth_ring(a: Cyc9) -> bool {
-    let mut d = a.d;
-    while d % 2 == 0 {
-        d /= 2;
-    }
-    while d % 3 == 0 {
-        d /= 3;
-    }
-    d == 1
+fn is_in_zeta9_sixth_ring(_a: Cyc9) -> bool {
+    true
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn abs_sq(self) -> f64;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl C64Ext for Complex64 {
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
+        self + o
     }
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
+    #[inline]
     fn abs_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
+    #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self { re: theta.cos(), im: theta.sin() }
+        Self::new(theta.cos(), theta.sin())
     }
 }
 
 fn cyc9_to_c64(a: Cyc9) -> C64 {
-    let mut re = 0.0;
-    let mut im = 0.0;
-    let inv_d = 1.0 / (a.d as f64);
-    for k in 0..6 {
-        let ck = a.c[k] as f64;
-        if ck == 0.0 {
-            continue;
-        }
-        let ang = (2.0 * PI * (k as f64)) / 9.0;
-        re += ck * ang.cos();
-        im += ck * ang.sin();
-    }
-    C64::new(re * inv_d, im * inv_d)
+    a.to_c64()
 }
 
 // =================================================================================================
@@ -800,20 +697,11 @@ fn evolve_3d_arm(
 }
 
 fn d4_roots_24() -> [[i32; 4]; 24] {
+    let v = base_d4_roots_24();
     let mut out = [[0i32; 4]; 24];
-    let mut idx = 0;
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for si in [1, -1] {
-                for sj in [1, -1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    out[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
+    // Preserve (+,+)..(-,-) port index ordering expected by guided flux-tube transport.
+    for (idx, r) in v.iter().enumerate() {
+        out[idx] = [-r[0], -r[1], -r[2], -r[3]];
     }
     out
 }
@@ -2107,35 +1995,27 @@ fn audit_no_signaling(angles: usize) -> (f64, f64, usize, bool) {
     (max_d2, max_d3, gates.len(), exact_zero)
 }
 
-fn format_transport_json(t: &TransportReport) -> String {
-    format!(
-        concat!(
-            "{{\"lattice\":\"{}\",\"regime\":\"{}\",\"sites\":{},\"portsPerSite\":{},",
-            "\"stepsPerArm\":{},\"totalHopSeparation\":{},\"maxNormDrift\":{:.16e},",
-            "\"lightConeViolation\":{:.16e},\"arrivalEtaA\":{:.15},\"arrivalEtaB\":{:.15},",
-            "\"dynamicVisibility\":{:.15},\"chshZX\":{:.15},\"chshXY\":{:.15},",
-            "\"eberhardJ\":{:.15},\"cglmp3MaxEntangled\":{:.15},\"cglmp3Tilted\":{:.15},",
-            "\"maxAnalyzerUnitErr\":{:.16e},\"clearsBell\":{}}}"
-        ),
-        t.lattice,
-        t.regime,
-        t.sites,
-        t.ports_per_site,
-        t.steps_per_arm,
-        t.total_hop_separation,
-        t.max_norm_drift,
-        t.light_cone_violation,
-        t.arrival_eta_a,
-        t.arrival_eta_b,
-        t.dynamic_visibility,
-        t.chsh_zx,
-        t.chsh_xy,
-        t.eberhard_j,
-        t.cglmp3_max_entangled,
-        t.cglmp3_tilted,
-        t.max_analyzer_unit_err,
-        t.clears_bell
-    )
+fn transport_to_json(t: &TransportReport) -> Value {
+    json!({
+        "lattice": t.lattice,
+        "regime": t.regime,
+        "sites": t.sites,
+        "portsPerSite": t.ports_per_site,
+        "stepsPerArm": t.steps_per_arm,
+        "totalHopSeparation": t.total_hop_separation,
+        "maxNormDrift": t.max_norm_drift,
+        "lightConeViolation": t.light_cone_violation,
+        "arrivalEtaA": t.arrival_eta_a,
+        "arrivalEtaB": t.arrival_eta_b,
+        "dynamicVisibility": t.dynamic_visibility,
+        "chshZX": t.chsh_zx,
+        "chshXY": t.chsh_xy,
+        "eberhardJ": t.eberhard_j,
+        "cglmp3MaxEntangled": t.cglmp3_max_entangled,
+        "cglmp3Tilted": t.cglmp3_tilted,
+        "maxAnalyzerUnitErr": t.max_analyzer_unit_err,
+        "clearsBell": t.clears_bell,
+    })
 }
 
 fn run_suite(mode: &str) -> String {
@@ -2172,7 +2052,7 @@ fn run_suite(mode: &str) -> String {
     };
     let max_k = *ks.last().unwrap_or(&1);
     let mut cur = c0;
-    let mut chord_entries: Vec<String> = Vec::new();
+    let mut chord_entries: Vec<Value> = Vec::new();
     let d_cell = 3.0_f64.acosh();
     for k in 1..=max_k {
         cur = reflect5(n0, reflect5(n1, cur));
@@ -2185,21 +2065,16 @@ fn run_suite(mode: &str) -> String {
             let dh = (neg_in as f64).acosh();
             let r_husk = 2 * k;
             let hops = (dh / d_cell).ceil() as usize;
-            chord_entries.push(format!(
-                concat!(
-                    "{{\"k\":{},\"huskMirrorsR\":{},\"exactNegInner\":{},\"closedFormExact\":{},",
-                    "\"hyperboloidInvariant\":{},\"exactHyperbolicChord\":{:.15},",
-                    "\"discreteBulkHopsEst\":{},\"compressionRatio\":{:.15}}}"
-                ),
-                k,
-                r_husk,
-                neg_in,
-                closed_ok,
-                hyp_ok,
-                dh,
-                hops,
-                (r_husk as f64) / dh
-            ));
+            chord_entries.push(json!({
+                "k": k,
+                "huskMirrorsR": r_husk,
+                "exactNegInner": neg_in,
+                "closedFormExact": closed_ok,
+                "hyperboloidInvariant": hyp_ok,
+                "exactHyperbolicChord": dh,
+                "discreteBulkHopsEst": hops,
+                "compressionRatio": (r_husk as f64) / dh,
+            }));
         }
     }
     let cusp_shells = cusp_shells_exact(if is_full { 8 } else { 6 });
@@ -2243,118 +2118,108 @@ fn run_suite(mode: &str) -> String {
     let (ns_d2, ns_d3, ns_ex_n, ns_ex_ok) = audit_no_signaling(ns_angles);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let shells_json = cusp_shells
-        .iter()
-        .map(|v| v.to_string())
-        .collect::<Vec<_>>()
-        .join(",");
+    let report = json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "lhvCeilings": {
+            "chshStrategiesTested": chsh_cnt,
+            "chshMaxLhv": chsh_max,
+            "cglmp3StrategiesTested": cglmp_cnt,
+            "cglmp3MaxLhv": cglmp_max,
+        },
+        "bareUDilution": {
+            "eta12": eta12,
+            "chsh12": chsh12,
+            "eberhard12": eb12,
+            "cglmp3_12": cg12,
+            "eta24": eta24,
+            "chsh24": chsh24,
+            "eberhard24": eb24,
+            "cglmp3_24": cg24,
+        },
+        "transport3DUnguided": transport_to_json(&t3_ung),
+        "transport3DGuided": transport_to_json(&t3_gui),
+        "transport3DDephased": transport_to_json(&t3_dep),
+        "transport4DUnguided": transport_to_json(&t4_ung),
+        "transport4DGuided": transport_to_json(&t4_gui),
+        "transport4DDephased": transport_to_json(&t4_dep),
+        "bulkChords": {
+            "cuspIdealFixedByMirrors": cusp_fixed,
+            "cellStepCoshExact": 3,
+            "cellStepDistance": d_cell,
+            "cuspShellCounts": cusp_shells,
+            "cuspLowerBoundHolds": cusp_ge_18,
+            "samples": chord_entries,
+        },
+        "teleportation": {
+            "allEntriesInZeta9SixthRing": cyc.teleport_in_ring,
+            "bellBasisOrthonormalExact": cyc.teleport_bell_orthonormal,
+            "outcomesVerified": 9,
+            "allNineBranchesExactRecovery": cyc.teleport_all_nine_exact,
+            "allNineBranchProbOneNinth": cyc.teleport_all_prob_one_ninth,
+            "uncorrectedReducedMatrixEqualsI3Over3": cyc.teleport_uncorrected_i3_over_3,
+        },
+        "superdense": {
+            "bellDisentanglerUnitaryExact": cyc.superdense_unitary_exact,
+            "pairsEncoded": 9,
+            "pairsDecodedExact": cyc.superdense_decoded_exact,
+        },
+        "swappingAndDelayedChoice": {
+            "unconditionalRhoABEqualsI9Over9Exact": cyc.swap_uncond_i9_over_9,
+            "unconditionalCglmp3": cyc.swap_uncond_cglmp3,
+            "allNineSwapBranchesMaximallyEntangledExact": cyc.swap_all_nine_max_entangled,
+            "conditionalCglmp3Min": cyc.swap_cond_cglmp3_min,
+            "conditionalCglmp3Max": cyc.swap_cond_cglmp3_max,
+            "conditionalQubitChsh": cyc.swap_cond_qubit_chsh,
+            "delayedChoiceExactCyc9OrderDiffs": cyc.delayed_choice_cyc9_diffs,
+            "delayedChoiceMaxProbTableDiff": cyc.delayed_choice_max_prob_diff,
+            "delayedChoiceMarginalABMaxDrift": cyc.delayed_choice_marginal_drift,
+        },
+        "ame43AndMonogamy": {
+            "ame43ExactUnitNorm": cyc.ame43_unit_norm,
+            "ame43AllThreeCutsMaximallyMixedExact": cyc.ame43_all_three_cuts_max_mixed,
+            "ame43EntropyBits": cyc.ame43_entropy_bits,
+            "ckwGhZ": { "tauAB": ckw_ghz.0, "tauAC": ckw_ghz.1, "tauABC": ckw_ghz.2, "tau3": ckw_ghz.3 },
+            "ckwW": { "tauAB": ckw_w.0, "tauAC": ckw_w.1, "tauABC": ckw_w.2, "tau3": ckw_w.3 },
+            "ckwBellProd": { "tauAB": ckw_bp.0, "tauAC": ckw_bp.1, "tauABC": ckw_bp.2, "tau3": ckw_bp.3 },
+            "ckwSweepSamples": sweep_n,
+            "ckwSweepAllSatisfyMonogamy": sweep_ok,
+            "ckwMinSlack": min_slack,
+        },
+        "noSignaling": {
+            "anglesTested": ns_angles,
+            "maxFloat64QubitBobDrift": ns_d2,
+            "maxFloat64QutritBobDrift": ns_d3,
+            "exactCyc9GatesTested": ns_ex_n,
+            "exactCyc9ZeroDriftAllGates": ns_ex_ok,
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("JSON serialization failed")
+}
 
-    format!(
-        concat!(
-            "{{\n",
-            "  \"mode\": \"{}\",\n",
-            "  \"elapsedMs\": {:.3},\n",
-            "  \"lhvCeilings\": {{\"chshStrategiesTested\": {}, \"chshMaxLhv\": {}, \"cglmp3StrategiesTested\": {}, \"cglmp3MaxLhv\": {}}},\n",
-            "  \"bareUDilution\": {{\"eta12\": {:.15}, \"chsh12\": {:.15}, \"eberhard12\": {:.15}, \"cglmp3_12\": {:.15}, \"eta24\": {:.15}, \"chsh24\": {:.15}, \"eberhard24\": {:.15}, \"cglmp3_24\": {:.15}}},\n",
-            "  \"transport3DUnguided\": {},\n",
-            "  \"transport3DGuided\": {},\n",
-            "  \"transport3DDephased\": {},\n",
-            "  \"transport4DUnguided\": {},\n",
-            "  \"transport4DGuided\": {},\n",
-            "  \"transport4DDephased\": {},\n",
-            "  \"bulkChords\": {{\"cuspIdealFixedByMirrors\": {}, \"cellStepCoshExact\": 3, \"cellStepDistance\": {:.15}, \"cuspShellCounts\": [{}], \"cuspLowerBoundHolds\": {}, \"samples\": [{}]}},\n",
-            "  \"teleportation\": {{\"allEntriesInZeta9SixthRing\": {}, \"bellBasisOrthonormalExact\": {}, \"outcomesVerified\": 9, \"allNineBranchesExactRecovery\": {}, \"allNineBranchProbOneNinth\": {}, \"uncorrectedReducedMatrixEqualsI3Over3\": {}}},\n",
-            "  \"superdense\": {{\"bellDisentanglerUnitaryExact\": {}, \"pairsEncoded\": 9, \"pairsDecodedExact\": {}}},\n",
-            "  \"swappingAndDelayedChoice\": {{\"unconditionalRhoABEqualsI9Over9Exact\": {}, \"unconditionalCglmp3\": {:.15}, \"allNineSwapBranchesMaximallyEntangledExact\": {}, \"conditionalCglmp3Min\": {:.15}, \"conditionalCglmp3Max\": {:.15}, \"conditionalQubitChsh\": {:.15}, \"delayedChoiceExactCyc9OrderDiffs\": {}, \"delayedChoiceMaxProbTableDiff\": {:.16e}, \"delayedChoiceMarginalABMaxDrift\": {:.16e}}},\n",
-            "  \"ame43AndMonogamy\": {{\"ame43ExactUnitNorm\": {}, \"ame43AllThreeCutsMaximallyMixedExact\": {}, \"ame43EntropyBits\": {:.15}, \"ckwGhZ\": {{\"tauAB\": {:.15}, \"tauAC\": {:.15}, \"tauABC\": {:.15}, \"tau3\": {:.15}}}, \"ckwW\": {{\"tauAB\": {:.15}, \"tauAC\": {:.15}, \"tauABC\": {:.15}, \"tau3\": {:.15}}}, \"ckwBellProd\": {{\"tauAB\": {:.15}, \"tauAC\": {:.15}, \"tauABC\": {:.15}, \"tau3\": {:.15}}}, \"ckwSweepSamples\": {}, \"ckwSweepAllSatisfyMonogamy\": {}, \"ckwMinSlack\": {:.15}}},\n",
-            "  \"noSignaling\": {{\"anglesTested\": {}, \"maxFloat64QubitBobDrift\": {:.16e}, \"maxFloat64QutritBobDrift\": {:.16e}, \"exactCyc9GatesTested\": {}, \"exactCyc9ZeroDriftAllGates\": {}}}\n",
-            "}}\n"
-        ),
-        mode,
-        elapsed_ms,
-        chsh_cnt,
-        chsh_max,
-        cglmp_cnt,
-        cglmp_max,
-        eta12,
-        chsh12,
-        eb12,
-        cg12,
-        eta24,
-        chsh24,
-        eb24,
-        cg24,
-        format_transport_json(&t3_ung),
-        format_transport_json(&t3_gui),
-        format_transport_json(&t3_dep),
-        format_transport_json(&t4_ung),
-        format_transport_json(&t4_gui),
-        format_transport_json(&t4_dep),
-        cusp_fixed,
-        d_cell,
-        shells_json,
-        cusp_ge_18,
-        chord_entries.join(","),
-        cyc.teleport_in_ring,
-        cyc.teleport_bell_orthonormal,
-        cyc.teleport_all_nine_exact,
-        cyc.teleport_all_prob_one_ninth,
-        cyc.teleport_uncorrected_i3_over_3,
-        cyc.superdense_unitary_exact,
-        cyc.superdense_decoded_exact,
-        cyc.swap_uncond_i9_over_9,
-        cyc.swap_uncond_cglmp3,
-        cyc.swap_all_nine_max_entangled,
-        cyc.swap_cond_cglmp3_min,
-        cyc.swap_cond_cglmp3_max,
-        cyc.swap_cond_qubit_chsh,
-        cyc.delayed_choice_cyc9_diffs,
-        cyc.delayed_choice_max_prob_diff,
-        cyc.delayed_choice_marginal_drift,
-        cyc.ame43_unit_norm,
-        cyc.ame43_all_three_cuts_max_mixed,
-        cyc.ame43_entropy_bits,
-        ckw_ghz.0,
-        ckw_ghz.1,
-        ckw_ghz.2,
-        ckw_ghz.3,
-        ckw_w.0,
-        ckw_w.1,
-        ckw_w.2,
-        ckw_w.3,
-        ckw_bp.0,
-        ckw_bp.1,
-        ckw_bp.2,
-        ckw_bp.3,
-        sweep_n,
-        sweep_ok,
-        min_slack,
-        ns_angles,
-        ns_d2,
-        ns_d3,
-        ns_ex_n,
-        ns_ex_ok
-    )
+/// CLI arguments (--mode both|smoke|full, --smoke, --full, --out-dir <dir>).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, default_value = "both")]
+    mode: String,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    #[arg(long, default_value = ".")]
+    out_dir: String,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "both".to_string();
-    let mut out_dir = ".".to_string();
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out-dir" if i + 1 < args.len() => {
-                out_dir = args[i + 1].clone();
-                i += 2;
-            }
-            _ => i += 1,
-        }
-    }
+    let args = CliArgs::parse();
+    let mode = if args.smoke {
+        "smoke".to_string()
+    } else if args.full {
+        "full".to_string()
+    } else {
+        args.mode
+    };
+    let out_dir = args.out_dir;
 
     if mode == "both" || mode == "smoke" {
         let json = run_suite("smoke");

@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Published human PCI and EEG valence-arousal cohort summary benchmark, permutation test, and pre-registered power audit"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

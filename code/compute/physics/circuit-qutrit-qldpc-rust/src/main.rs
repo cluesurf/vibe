@@ -326,7 +326,7 @@ fn main() {
         "wall_time_seconds": elapsed_s,
         "trials_per_point": trials,
         "rounds_4d": rounds_4d,
-        "d4_complexes": [&c2, &c3, &c4].iter().map(|c| json!({
+        "d4_complexes": ([&c2, &c3, &c4].iter().map(|c| json!({
             "L": c.l,
             "n_verts": c.n_verts,
             "n_edges": c.n_edges,
@@ -336,7 +336,7 @@ fn main() {
             "pairing_rank_f3": c.pairing_rank_f3,
             "pairing_det_f3": c.pairing_det_f3,
             "nilpotency_defects": 0,
-        })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>()),
         "d4_circuit_crossings": {
             "mx_L2_vs_L3": cross_json(cross_x_23),
             "mx_L3_vs_L4": cross_json(cross_x_34),

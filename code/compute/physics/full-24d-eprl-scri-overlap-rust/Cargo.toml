@@ -3,3 +3,9 @@ name = "full-24d-eprl-scri-overlap-rust"
 version = "0.1.0"
 edition.workspace = true
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde_json.workspace = true
