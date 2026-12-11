@@ -35,6 +35,13 @@ Engineering blueprint for worktree `research/quaternionic-dirac-charge-triality-
   - Lean `4.35.0`: `code/proof/Vibe/AssociativeQutritGlennieDiscriminant.lean`.
   - Rust (`base` + `num-rational` + `serde_json`): `code/compute/physics/qutrit-glennie-and-vibe-witness-rust/`.
 
+### 6. Born `|ψ|²` From 1-Hop Spacelike No-Signaling, `18^D` Equal-Amplitude Bulk Splitting, and Discrete `D₄` Pilot-Guide Equivariance
+- **Gap closed:** Shrinks the Born-rule axiom to its irreducible mathematical floor without smuggling collapse or circular axioms. Proves (a) that 1-hop `{3,4,3,4}` spacelike no-signaling PLUS multipartite joint-to-marginal consistency (`∑_b P_{AB} = P_A`, closing the single-party `μ_sq` countermodel in `Vibe.CrossSectorLocksAndQCAFoundations`) across entangled `ℤ[ζ₉][1/6]` pairs uniquely forces linear `Tr(ρ_A Π_k) = |ψ_k|²` (eliminating Gleason and fine-graining additivity as separate quantitative axioms), (b) that `{3,4,3,4}`'s `18 = 2 · 3²` bulk shell branching matches `ℤ[ζ₉][1/6]`'s `{2, 3}` primes so every rational `m_k / 6^{2n}` profile admits an exact equal-amplitude bulk refinement where unweighted `S_M` micro-branch counting equals `|ψ_k|²` (alongside the exact fixed-linear-`U` no-go theorem), (c) the formal 4-way single-outcome trilemma, and (d) a head-to-head Rust benchmark of discrete `D₄` equivariant pilot-guide Valentini `H`-theorem relaxation (`P → |ψ|²`) vs perspectival branching.
+- **Deliverables:**
+  - Lean `4.35.0`: `code/proof/Vibe/BornFromSpacelikeNoSignaling3434.lean` (`0 sorry`, `0` custom axioms).
+  - Rust (`base` + `faer` + `serde_json` + `clap`): `code/compute/physics/born-causality-and-pilot-equivariance-rust/`.
+  - Analysis doc: `note/project/vibe/research/born-rule-axiom-and-creative-alternatives.md` (workspace).
+
 ---
 
 ## Explicitly Rejected Non-Targets (Dead Ends Kept Out of `deck/vibe`)
