@@ -255,7 +255,13 @@ theorem jmul_comm (x y : J3OctZ) : jmul x y = jmul y x := by
                  ⟨yb0, yb1, yb2, yb3, yb4, yb5, yb6, yb7⟩,
                  ⟨yc0, yc1, yc2, yc3, yc4, yc5, yc6, yc7⟩⟩
   unfold jmul OctZ.dot OctZ.add OctZ.scale OctZ.conj OctZ.mul
-  congr 1 <;> first | ring | (congr 1 <;> ring)
+  congr 1
+  · ring
+  · ring
+  · ring
+  · congr 1 <;> ring
+  · congr 1 <;> ring
+  · congr 1 <;> ring
 
 end J3OctZ
 
@@ -266,15 +272,49 @@ private def witnessG8Val : J3OctZ :=
    ⟨512, 0, 256, 512, 0, -512, 256, 512⟩,
    ⟨256, 0, 128, -128, 384, 128, 384, -128⟩⟩
 
+private def step_xz : J3OctZ := ⟨0, 0, -2, ⟨0, 1, 0, 1, -1, 0, -1, 0⟩, ⟨-1, 0, 0, 0, 0, 0, 0, 0⟩, ⟨0, 0, 0, 0, -1, 0, 0, 0⟩⟩
+private def step_xyx : J3OctZ := ⟨4, 0, 4, ⟨-4, 0, 0, 0, 0, 0, 0, 4⟩, ⟨0, 0, 0, -8, 0, 4, 0, 0⟩, ⟨0, 0, 4, 0, 0, 4, 0, 0⟩⟩
+private def step_z_xyx_z : J3OctZ := ⟨16, 32, 32, ⟨16, -16, 16, 16, -16, 48, 16, -16⟩, ⟨16, 32, 0, 48, -16, -16, 0, 0⟩, ⟨16, 0, -48, 0, 16, -16, -16, -16⟩⟩
+private def step_t1_xyz : J3OctZ := ⟨-192, -192, -576, ⟨-128, 576, -128, 0, -320, 0, -64, 192⟩, ⟨-32, -32, 64, -128, 320, -128, -160, 32⟩, ⟨-64, 64, 96, -160, 32, 96, -64, -64⟩⟩
+private def step_y_xz_y : J3OctZ := ⟨-16, -8, 0, ⟨0, -8, 0, 0, 4, 0, 4, 4⟩, ⟨0, 0, -8, 0, 0, 4, 0, 4⟩, ⟨-4, 4, 4, 12, 8, -4, 0, -4⟩⟩
+private def step_x_yxzy_x : J3OctZ := ⟨-128, -32, -64, ⟨-16, -48, -16, -16, -16, -16, 48, -32⟩, ⟨0, 32, -96, 16, 48, -64, 0, -32⟩, ⟨16, 16, -32, -16, -80, 16, -16, 16⟩⟩
+private def step_t2_xyz : J3OctZ := ⟨0, -1024, -384, ⟨0, 768, -256, -256, -128, 64, -128, 320⟩, ⟨192, -256, 320, -64, -256, -64, 256, 448⟩, ⟨-320, 256, 128, 384, 128, -192, 256, -128⟩⟩
+private def step_h8_xyz : J3OctZ := ⟨-384, 640, -768, ⟨-256, 384, 0, 256, -512, -64, 0, 64⟩, ⟨-256, 192, -192, -192, 896, -192, -576, -384⟩, ⟨192, -128, 64, -704, -64, 384, -384, 0⟩⟩
+private def step_zyz : J3OctZ := ⟨4, 0, 4, ⟨-4, 0, -8, 0, 0, -4, 0, 0⟩, ⟨0, -4, 0, -4, -4, 0, -4, 4⟩, ⟨0, 0, 4, 0, 0, -4, 0, 4⟩⟩
+private def step_x_zyz_x : J3OctZ := ⟨32, 32, 32, ⟨0, -16, 48, -16, -16, -16, -16, -48⟩, ⟨0, -32, 0, 48, 48, 0, 64, -32⟩, ⟨16, 16, -48, -16, 16, 0, -16, -48⟩⟩
+private def step_t1_zyx : J3OctZ := ⟨64, -256, -960, ⟨-256, 384, 64, 256, 224, 0, 160, 128⟩, ⟨-544, -64, 192, -448, 224, -192, -320, -160⟩, ⟨-64, -288, 128, -64, -32, 64, -320, -64⟩⟩
+private def step_z_yzxy_z : J3OctZ := ⟨32, -32, -64, ⟨-16, 80, 16, -48, -16, 16, 48, -32⟩, ⟨64, 32, 0, 16, 16, 0, -32, 0⟩, ⟨32, 32, -16, 0, -16, 16, -48, 16⟩⟩
+private def step_t2_zyx : J3OctZ := ⟨-768, -128, -896, ⟨128, 512, 256, 128, 448, 64, -320, 320⟩, ⟨-320, -320, 832, -192, -448, -704, 192, 576⟩, ⟨-64, -448, 320, 448, 384, -128, 128, -256⟩⟩
+private def step_h8_zyx : J3OctZ := ⟨896, -384, -1024, ⟨-640, 256, -128, 384, 0, -64, 640, -64⟩, ⟨-768, 192, -448, -704, 896, 320, -832, -896⟩, ⟨-64, -128, -64, -576, -448, 256, -768, 128⟩⟩
+
 -- [helper]
 private theorem witnessG8_eq :
     glennieG8Scaled J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessY J3OctZ.witnessZ = witnessG8Val := by
-  -- Evaluate each nested Jordan operation once so the kernel checks each step in milliseconds.
-  have h_xz : J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessZ =
-      ⟨-2, 0, -2, ⟨0, 1, 0, 0, 1, 0, -1, 1⟩, ⟨0, 0, 1, 0, 0, -1, 0, 1⟩, ⟨0, 1, 0, 0, 0, 1, 0, 0⟩⟩ := rfl
-  have h_zx : J3OctZ.jmul J3OctZ.witnessZ J3OctZ.witnessX =
-      J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessZ := J3OctZ.jmul_comm _ _
-  -- Verify full equality by kernel reduction of `glennieG8Scaled`
+  have h_xz : J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessZ = step_xz := by decide
+  have h_zx : J3OctZ.jmul J3OctZ.witnessZ J3OctZ.witnessX = step_xz := by decide
+  have h_xyx : jtriple J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessY J3OctZ.witnessX = step_xyx := by decide
+  have h_z_xyx_z : jtriple J3OctZ.jmul J3OctZ.witnessZ step_xyx J3OctZ.witnessZ = step_z_xyx_z := by decide
+  have h_t1_xyz : jtriple J3OctZ.jmul step_z_xyx_z J3OctZ.witnessY step_xz = step_t1_xyz := by decide
+  have h_y_xz_y : jtriple J3OctZ.jmul J3OctZ.witnessY step_xz J3OctZ.witnessY = step_y_xz_y := by decide
+  have h_x_yxzy_x : jtriple J3OctZ.jmul J3OctZ.witnessX step_y_xz_y J3OctZ.witnessX = step_x_yxzy_x := by decide
+  have h_t2_xyz : jtriple J3OctZ.jmul J3OctZ.witnessZ step_x_yxzy_x J3OctZ.witnessZ = step_t2_xyz := by decide
+  have h_h8_xyz : glennieH8Scaled J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessY J3OctZ.witnessZ = step_h8_xyz := by
+    unfold glennieH8Scaled
+    dsimp only
+    rw [h_xyx, h_z_xyx_z, h_zx, h_t1_xyz, h_xz, h_y_xz_y, h_x_yxzy_x, h_t2_xyz]
+    decide
+  have h_zyz : jtriple J3OctZ.jmul J3OctZ.witnessZ J3OctZ.witnessY J3OctZ.witnessZ = step_zyz := by decide
+  have h_x_zyz_x : jtriple J3OctZ.jmul J3OctZ.witnessX step_zyz J3OctZ.witnessX = step_x_zyz_x := by decide
+  have h_t1_zyx : jtriple J3OctZ.jmul step_x_zyz_x J3OctZ.witnessY step_xz = step_t1_zyx := by decide
+  have h_z_yzxy_z : jtriple J3OctZ.jmul J3OctZ.witnessZ step_y_xz_y J3OctZ.witnessZ = step_z_yzxy_z := by decide
+  have h_t2_zyx : jtriple J3OctZ.jmul J3OctZ.witnessX step_z_yzxy_z J3OctZ.witnessX = step_t2_zyx := by decide
+  have h_h8_zyx : glennieH8Scaled J3OctZ.jmul J3OctZ.witnessZ J3OctZ.witnessY J3OctZ.witnessX = step_h8_zyx := by
+    unfold glennieH8Scaled
+    dsimp only
+    rw [h_zyz, h_x_zyz_x, h_xz, h_t1_zyx, h_zx, h_y_xz_y, h_z_yzxy_z, h_t2_zyx]
+    decide
+  unfold glennieG8Scaled
+  rw [h_h8_xyz, h_h8_zyx]
   decide
 
 /-- Any additive Jordan homomorphism `phi : J3OctZ -> R` into an associative ring `R` preserves `jtriple`. -/
@@ -347,7 +387,16 @@ theorem thm_mtge_glennie_degree8_zero_for_all_associative_rings :
       ¬ Function.Injective φ) := by
   refine ⟨fun x y z => glennieG8Scaled_assoc_zero x y z,
           ⟨OctZ.normSq_mul, OctZ.left_alternative, OctZ.right_alternative, by decide, by decide⟩,
-          ⟨J3OctZ.jmul_comm, by decide, ?_⟩, ?_⟩
+          ⟨J3OctZ.jmul_comm, ?_, ?_⟩, ?_⟩
+  · -- Jordan identity on (witnessX, witnessY) broken into single-jmul kernel steps
+    have hx2 : J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessX =
+        ⟨6, 4, 6, ⟨0, -2, 0, 0, 0, 0, -2, 0⟩, ⟨0, 0, 0, 0, 0, 2, 0, 0⟩, ⟨0, 0, 0, -2, 2, 0, 0, 0⟩⟩ := by decide
+    have hyx : J3OctZ.jmul J3OctZ.witnessY J3OctZ.witnessX =
+        ⟨0, 0, 0, ⟨-1, 1, 0, 0, 0, 0, 0, -2⟩, ⟨0, 0, 0, 0, -2, 0, 0, 0⟩, ⟨0, 0, 0, 0, 1, 1, 0, 0⟩⟩ := by decide
+    have hx2y : J3OctZ.jmul ⟨6, 4, 6, ⟨0, -2, 0, 0, 0, 0, -2, 0⟩, ⟨0, 0, 0, 0, 0, 2, 0, 0⟩, ⟨0, 0, 0, -2, 2, 0, 0, 0⟩⟩ J3OctZ.witnessY =
+        ⟨0, 8, 0, ⟨10, -2, 0, 0, 0, 0, -2, -2⟩, ⟨0, 0, 0, 12, 0, 0, 0, 0⟩, ⟨0, 0, -2, -2, 2, 6, 0, 0⟩⟩ := by decide
+    rw [hx2, hyx, hx2y]
+    decide
   · dsimp only
     rw [witnessG8_eq]
     exact ⟨by decide, by decide, by decide, by decide, by decide⟩
@@ -529,7 +578,7 @@ theorem thm_mtge_reversible_unitary_single_outcome_impossibility :
       unfold cInner cNormSq
       rw [Complex.ofReal_sum]
       refine Finset.sum_congr rfl (fun k _ => ?_)
-      rw [mul_comm, Complex.mul_conj']
+      rw [mul_comm, Complex.mul_conj]
     rw [hRR] at hinner
     have hR_ne : (cNormSq R : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hR_pos)
     have hbstar_ne : starRingEnd ℂ b ≠ 0 := (map_ne_zero (starRingEnd ℂ)).mpr hb_ne
@@ -570,7 +619,7 @@ noncomputable def halfCoinB : ℂ := -omegaZ9 / 2
        exact `1 : 3` fine-graining witness directly inside the Vibe cyclotomic ring. -/
 theorem thm_mtge_cyclotomic_envariance_born_uniqueness :
     -- 1. S_M-envariance forces uniform distribution 1 / M
-    (∀ {M : ℕ} (hM : 0 < M) (p : Fin M → ℝ),
+    (∀ {M : ℕ} (_ : 0 < M) (p : Fin M → ℝ),
       (∑ j : Fin M, p j) = 1 →
       (∀ (σ : Equiv.Perm (Fin M)) (j : Fin M), p (σ j) = p j) →
       ∀ j : Fin M, p j = 1 / (M : ℝ)) ∧
@@ -670,26 +719,29 @@ theorem thm_mtge_cyclotomic_envariance_born_uniqueness :
   · -- Part 4a: omega^2 + omega + 1 = 0
     unfold omegaZ9
     apply Complex.ext
-    · simp only [sq, Complex.add_re, Complex.mul_re, Complex.one_re]
+    · simp only [sq, Complex.add_re, Complex.mul_re, Complex.one_re, Complex.zero_re]
       have hs : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
       nlinarith
-    · simp only [sq, Complex.add_im, Complex.mul_im, Complex.one_im]
+    · simp only [sq, Complex.add_im, Complex.mul_im, Complex.one_im, Complex.zero_im]
       ring
   · -- Part 4b: |halfCoinA|^2 = 3/4
     unfold halfCoinA omegaZ9
     have hs : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
     simp only [Complex.normSq_apply]
-    norm_num [hs]
+    norm_num
+    nlinarith
   · -- Part 4c: |halfCoinB|^2 = 1/4
     unfold halfCoinB omegaZ9
     have hs : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
     simp only [Complex.normSq_apply]
-    norm_num [hs]
+    norm_num
+    nlinarith
   · -- Part 4d: |halfCoinA|^2 + |halfCoinB|^2 = 1
     unfold halfCoinA halfCoinB omegaZ9
     have hs : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
     simp only [Complex.normSq_apply]
-    norm_num [hs]
+    norm_num
+    nlinarith
 
 /-! ## Section 4: `{3,4,3,4}` Hyperbolic `>= 18^D` Cusp-Shell Decoherence & Decoherence-Is-Not-Collapse -/
 
@@ -707,6 +759,7 @@ private theorem ballShell_ge_18_pow (D : ℕ) : 18 ^ D ≤ ballShell D := by
       have hstep : 18 * ballShell (m + 1) ≤ ballShell (m + 2) := by omega
       have hmul : 18 * 18 ^ (m + 1) ≤ 18 * ballShell (m + 1) := Nat.mul_le_mul_left 18 ih
       have hpow : 18 ^ (m + 2) = 18 * 18 ^ (m + 1) := by rw [pow_succ, mul_comm]
+      change 18 ^ (m + 2) ≤ ballShell (m + 2)
       omega
 
 /-- Theorem 4 (Exact `{3,4,3,4}` Hyperbolic `>= 18^D` Cusp-Shell Decoherence Suppression and
@@ -823,8 +876,10 @@ theorem thm_mtge_verified_certificates_and_tier_c_measurement_boundary :
      worldOperationalKey8.experienceFirstAxiomE = true ∧
      worldEverettianBranching.experienceFirstAxiomE = false ∧
      worldOperationalKey8 ≠ worldEverettianBranching) := by
-  refine ⟨by norm_num, ?_⟩
-  decide
+  refine ⟨by norm_num, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  intro h
+  have hflag := congrArg MeasurementOperationalWorld.singleShotActualizationKey8 h
+  contradiction
 
 end MeasurementTradeoffGlennieZeroAndEnvariance
 end Vibe

@@ -136,8 +136,6 @@ struct OctF {
 }
 
 impl OctF {
-    const ZERO: Self = Self { c: [0.0; 8] };
-
     fn basis(k: usize) -> Self {
         let mut c = [0.0; 8];
         c[k] = 1.0;
@@ -234,15 +232,6 @@ struct J3OctI {
 }
 
 impl J3OctI {
-    const ZERO: Self = Self {
-        d0: 0,
-        d1: 0,
-        d2: 0,
-        a: OctI::ZERO,
-        b: OctI::ZERO,
-        c: OctI::ZERO,
-    };
-
     fn add(self, o: Self) -> Self {
         Self {
             d0: self.d0 + o.d0,
@@ -635,9 +624,9 @@ impl Mat3Z9 {
 // =================================================================================================
 
 /// Exact `{3,4,3,4}` parabolic cusp-shell counts `1, 18, 330, 6034, ...`
-/// obeying the Steinberg cubic recurrence `a_{n+3} = 21 a_{n+2} - 51 a_{n+1} + 23 a_n`.
+/// obeying the Steinberg cubic recurrence `a_{n+4} = 21 a_{n+3} - 51 a_{n+2} + 23 a_{n+1}` for all `n >= 0`.
 fn compute_cusp_shells(max_d: usize) -> Vec<u128> {
-    let mut s = vec![1u128, 18, 330];
+    let mut s = vec![1u128, 18, 330, 6034];
     while s.len() <= max_d {
         let n = s.len();
         let next = 21 * s[n - 1] - 51 * s[n - 2] + 23 * s[n - 3];
@@ -648,9 +637,9 @@ fn compute_cusp_shells(max_d: usize) -> Vec<u128> {
 }
 
 /// Exact `{3,4,3,4}` spherical ball-shell counts `1, 24, 456, 8376, ...`
-/// obeying the same Steinberg cubic recurrence `a_{n+3} = 21 a_{n+2} - 51 a_{n+1} + 23 a_n`.
+/// obeying the same Steinberg cubic recurrence `a_{n+4} = 21 a_{n+3} - 51 a_{n+2} + 23 a_{n+1}` for all `n >= 0`.
 fn compute_ball_shells(max_d: usize) -> Vec<u128> {
-    let mut s = vec![1u128, 24, 456];
+    let mut s = vec![1u128, 24, 456, 8376];
     while s.len() <= max_d {
         let n = s.len();
         let next = 21 * s[n - 1] - 51 * s[n - 2] + 23 * s[n - 3];
