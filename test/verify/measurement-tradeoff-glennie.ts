@@ -12,6 +12,7 @@ import {
   evaluateAssociativeQuaternionG8Ts,
   evaluateCalibratedMeasurementTs,
   evaluateHyperbolicShellTs,
+  evaluateOctonionAxiomsTs,
   evaluatePowerLawEnvarianceTs,
   octBasis,
   octMul,
@@ -260,11 +261,16 @@ async function main(): Promise<void> {
     },
     {
       id: 'M02',
-      name: 'corrupt_fano_plane_sign_breaks_jordan_identity',
-      description: 'Flipping one Fano-plane triple sign breaks the Jordan identity ((A o A) o B) o A = (A o A) o (B o A) on J_3(O)',
+      name: 'corrupt_fano_plane_sign_breaks_octonion_composition_and_alternativity',
+      description: 'Flipping one Fano-plane triple orientation breaks octonion 8-square composition N(ab)=N(a)N(b) and alternativity (aa)b=a(ab)',
       run: () => {
-        const mut = evaluateAlbertWitnessTs({ corruptFanoSign: true })
-        assertMutantRejected(() => mut.jordanIdentityErr < 1e-10, 'M02 Fano sign corruption violates Jordan identity')
+        const clean = evaluateOctonionAxiomsTs()
+        assert(clean.normMultErr < 1e-12 && clean.leftAltErr < 1e-12 && clean.rightAltErr < 1e-12, 'clean octonion axioms must pass')
+        const mut = evaluateOctonionAxiomsTs({ corruptFanoSign: true })
+        assertMutantRejected(
+          () => mut.normMultErr < 1e-9 && mut.leftAltErr < 1e-9 && mut.rightAltErr < 1e-9,
+          'M02 Fano sign corruption breaks octonion composition and alternativity',
+        )
       },
     },
     {

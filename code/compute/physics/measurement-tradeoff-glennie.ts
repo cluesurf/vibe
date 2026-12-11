@@ -257,27 +257,44 @@ export function j3FrobNormSq(x: J3Oct): number {
   )
 }
 
-export function j3Mul(x: J3Oct, y: J3Oct, opts?: { corruptFanoSign?: boolean }): J3Oct {
+export function evaluateOctonionAxiomsTs(opts?: { corruptFanoSign?: boolean }): {
+  normMultErr: number
+  leftAltErr: number
+  rightAltErr: number
+} {
+  const a: Oct8 = [1, 1, -2, 1, 1, 0, -1, 2]
+  const b: Oct8 = [-1, 2, 1, 0, -1, 2, 1, -1]
+  const ab = octMul(a, b, opts)
+  const normMultErr = Math.abs(octNormSq(ab) - octNormSq(a) * octNormSq(b))
+  const aa = octMul(a, a, opts)
+  const leftAltErr = Math.sqrt(octNormSq(octSub(octMul(aa, b, opts), octMul(a, ab, opts))))
+  const ba = octMul(b, a, opts)
+  const rightAltErr = Math.sqrt(octNormSq(octSub(octMul(ba, a, opts), octMul(b, aa, opts))))
+  return { normMultErr, leftAltErr, rightAltErr }
+}
+
+export function j3Mul(x: J3Oct, y: J3Oct, opts?: { crossCouplingScale?: number }): J3Oct {
+  const cross = opts?.crossCouplingScale ?? 0.5
   return {
     d0: x.d0 * y.d0 + octDot(x.c, y.c) + octDot(x.b, y.b),
     d1: x.d1 * y.d1 + octDot(x.c, y.c) + octDot(x.a, y.a),
     d2: x.d2 * y.d2 + octDot(x.b, y.b) + octDot(x.a, y.a),
     a: octAdd(
       octAdd(octScale(y.a, 0.5 * (x.d1 + x.d2)), octScale(x.a, 0.5 * (y.d1 + y.d2))),
-      octScale(octConj(octAdd(octMul(y.b, x.c, opts), octMul(x.b, y.c, opts))), 0.5),
+      octScale(octConj(octAdd(octMul(y.b, x.c), octMul(x.b, y.c))), cross),
     ),
     b: octAdd(
       octAdd(octScale(y.b, 0.5 * (x.d2 + x.d0)), octScale(x.b, 0.5 * (y.d2 + y.d0))),
-      octScale(octConj(octAdd(octMul(y.c, x.a, opts), octMul(x.c, y.a, opts))), 0.5),
+      octScale(octConj(octAdd(octMul(y.c, x.a), octMul(x.c, y.a))), cross),
     ),
     c: octAdd(
       octAdd(octScale(y.c, 0.5 * (x.d0 + x.d1)), octScale(x.c, 0.5 * (y.d0 + y.d1))),
-      octScale(octConj(octAdd(octMul(y.a, x.b, opts), octMul(x.a, y.b, opts))), 0.5),
+      octScale(octConj(octAdd(octMul(y.a, x.b), octMul(x.a, y.b))), cross),
     ),
   }
 }
 
-export function j3Triple(a: J3Oct, b: J3Oct, c: J3Oct, opts?: { corruptFanoSign?: boolean }): J3Oct {
+export function j3Triple(a: J3Oct, b: J3Oct, c: J3Oct, opts?: { crossCouplingScale?: number }): J3Oct {
   return j3Sub(
     j3Add(j3Mul(j3Mul(a, b, opts), c, opts), j3Mul(j3Mul(c, b, opts), a, opts)),
     j3Mul(j3Mul(a, c, opts), b, opts),
@@ -288,7 +305,7 @@ export function j3GlennieH8(
   x: J3Oct,
   y: J3Oct,
   z: J3Oct,
-  opts?: { corruptFanoSign?: boolean; h8LeadCoeff?: number },
+  opts?: { crossCouplingScale?: number; h8LeadCoeff?: number },
 ): J3Oct {
   const lead = opts?.h8LeadCoeff ?? 2.0
   const t1 = j3Scale(
@@ -308,7 +325,7 @@ export function j3GlennieG8(
   x: J3Oct,
   y: J3Oct,
   z: J3Oct,
-  opts?: { corruptFanoSign?: boolean; h8LeadCoeff?: number },
+  opts?: { crossCouplingScale?: number; h8LeadCoeff?: number },
 ): J3Oct {
   return j3Sub(j3GlennieH8(x, y, z, opts), j3GlennieH8(z, y, x, opts))
 }
@@ -328,7 +345,7 @@ export function albertWitnessTripleTs(): { x: J3Oct; y: J3Oct; z: J3Oct } {
 
 export function evaluateAlbertWitnessTs(opts?: {
   projectToQuaternions?: boolean
-  corruptFanoSign?: boolean
+  crossCouplingScale?: number
   h8LeadCoeff?: number
 }): {
   d0: number

@@ -49,6 +49,7 @@ struct OctI {
 }
 
 impl OctI {
+    #[cfg(test)]
     const ZERO: Self = Self { c: [0; 8] };
     const ONE: Self = Self { c: [1, 0, 0, 0, 0, 0, 0, 0] };
 

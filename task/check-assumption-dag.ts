@@ -430,6 +430,11 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.HolographicMERARGCompiler',
   'Vibe.UStarUniquenessClassification',
   'Vibe.E8MetalNeonLLMEngine',
+  'Vibe.D4HypercubePurityAndQutritGapBootstrap',
+  'Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking',
+  'Vibe.D4HurwitzInclinedO4AndCurvedWaveStability',
+  'Vibe.D4HawkingPagePLRigidityAndModularScaling',
+  'Vibe.MeasurementTradeoffGlennieZeroAndEnvariance',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

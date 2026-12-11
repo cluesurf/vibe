@@ -1,0 +1,184 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+# formalization.yaml (v0.4): repository-root metadata for the Vibe Theory Lean 4.35.0 suite.
+version: "v0.4"
+
+project:
+  name: "VibeTheory"
+  description: >-
+    Machine-checked Lean 4.35.0 + Mathlib v4.35.0 formal proof suite for Vibe Theory:
+    a discrete, reversible 4D quantum cellular automaton on the {3,4,3,4} hyperbolic
+    honeycomb of 24-cells over the exact localized cyclotomic ring Z[zeta_9][1/6],
+    covering bare-rule geometric and unitary invariants, 4D D_4 lattice gauge and chiral
+    constructions, 4D hyperbolic qutrit qLDPC codes, measurement trade-offs, and explicit
+    Tier C countermodel boundaries.
+  authors:
+    - "Lance Pollard"
+  license: "MIT"
+
+sources:
+  - title: "Vibe Theory Master Closure Ledger and Technical Papers"
+    id: "https://github.com/cluesurf/vibe"
+    authors:
+      - "Lance Pollard"
+    type: "repository"
+    location: "note/master-closure-ledger.md, text/0018..0047"
+    relationship: "formalizes"
+
+classification:
+  arxiv:
+    - "math-ph"
+    - "hep-lat"
+    - "quant-ph"
+    - "gr-qc"
+  msc2020:
+    - "81T25"
+    - "81P68"
+    - "83C27"
+    - "52B11"
+
+status:
+  scope: >-
+    325 active Lean 4.35.0 modules (1,805 audited headline theorems across 296 manifest
+    lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
+    code/proof/comparator.json, and acyclic epistemic layer DAG in
+    code/proof/assumption-dag.json.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - description: >-
+        Coxeter classification over Z[sqrt(5)] uniquely selecting the 4D hyperbolic
+        {3,4,3,4} honeycomb with flat 3D cubic cusps and 24-cell cells.
+      declaration: "Vibe.thm_coxeter_classify_paracompact_4d"
+      file: "code/proof/Vibe/Uniqueness4D.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact rank-4 SO(4) isotropy of the 24-root D_4 shell contrasted against cubic Z^4
+        anisotropy, plus zero-straddling-triangle site-hyperplane reflection positivity.
+      declaration: "Vibe.thm_d4_rank4_so4_isotropy"
+      file: "code/proof/Vibe/Geometry.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Unconditional Steinberg recurrence and >= 18^D outward cusp-shell growth on
+        {3,4,3,4} via exact O^+(4,1; Z[sqrt(2)]) Cartier-Foata transfer.
+      declaration: "Vibe.thm_unconditional_cusp_shell_exp"
+      file: "code/proof/Vibe/CuspGrowth.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Unconditional 4D hypercube purity-doubling quadratic contraction
+        Delta^(4)(2n) <= 1468 Delta^(4)(n)^2 and doubly-exponential uniform mass gap
+        from a single finite 4-torus threshold certificate.
+      declaration: "Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_4d_hypercube_purity_doubling_contraction"
+      file: "code/proof/Vibe/D4HypercubePurityAndQutritGapBootstrap.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact 15 x 15 symmetric unitary SU(5) pairing matrix M(u) on 10 + 5bar for all
+        unit vectors u in C^5, cubic anomaly cancellation, and 3-generation b_0 = 43/3.
+      declaration: "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_su5_symmetric_unitary_pairing_matrix_and_anomalies"
+      file: "code/proof/Vibe/D4ChiralSU5PfaffianAndGrassmannBlocking.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Norm-5 Hurwitz inclined blocking on D_4: index-25 sublattice, exact parity
+        preservation, infinite-order irrational SO(4) rotation via mod-5 Gaussian
+        arithmetic, and dyadic multiplicative independence.
+      declaration: "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_hurwitz_s5_inclined_blocking_sublattice_and_irrational_rotation"
+      file: "code/proof/Vibe/D4HurwitzInclinedO4AndCurvedWaveStability.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Weak-coupling Polyakov-loop u_2 Gaussian elimination and b < 0 first-order
+        Hawking-Page three-saddle trichotomy with exact barrier (-b)^3 / (54 c^2).
+      declaration: "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_polyakov_quartic_sign_hawking_page_trichotomy"
+      file: "code/proof/Vibe/D4HawkingPagePLRigidityAndModularScaling.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Universal associative Glennie degree-8 identity zero (G_8 = 0 over every
+        associative ring) contrasted with an explicit integer Albert J_3(O_Z) witness
+        (||G_8||_F^2 = 472) proving Albert non-embeddability.
+      declaration: "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_glennie_degree8_zero_for_all_associative_rings"
+      file: "code/proof/Vibe/MeasurementTradeoffGlennieZeroAndEnvariance.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+
+review:
+  status: "self-assessed"
+
+alignment:
+  namespaces:
+    - "Vibe"
+    - "Vibe.D4HypercubePurityAndQutritGapBootstrap"
+    - "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking"
+    - "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability"
+    - "Vibe.D4HawkingPagePLRigidityAndModularScaling"
+    - "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance"
+  statements:
+    - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
+      lean: "Vibe.thm_coxeter_classify_paracompact_4d"
+      module: "Vibe.Uniqueness4D"
+      status: "proved"
+    - source: "D_4 Rank-4 SO(4) Isotropy"
+      lean: "Vibe.thm_d4_rank4_so4_isotropy"
+      module: "Vibe.Geometry"
+      status: "proved"
+    - source: "Unconditional >= 18^D Outward Cusp-Shell Growth on {3,4,3,4}"
+      lean: "Vibe.thm_unconditional_cusp_shell_exp"
+      module: "Vibe.CuspGrowth"
+      status: "proved"
+    - source: "4D Hypercube Purity-Doubling Mass-Gap Contraction"
+      lean: "Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_4d_hypercube_purity_doubling_contraction"
+      module: "Vibe.D4HypercubePurityAndQutritGapBootstrap"
+      status: "proved"
+    - source: "1D Space-Time Two-Purity Spectral Gap Bootstrap"
+      lean: "Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_1d_spacetime_two_purity_bootstrap"
+      module: "Vibe.D4HypercubePurityAndQutritGapBootstrap"
+      status: "proved"
+    - source: "SU(5) 15x15 Symmetric Unitary Pairing Matrix M(u)"
+      lean: "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_su5_symmetric_unitary_pairing_matrix_and_anomalies"
+      module: "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking"
+      status: "proved"
+    - source: "Hurwitz Norm-5 Inclined D_4 Blocking & Irrational SO(4) Rotation"
+      lean: "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_hurwitz_s5_inclined_blocking_sublattice_and_irrational_rotation"
+      module: "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability"
+      status: "proved"
+    - source: "Polyakov Quartic Sign Hawking-Page Three-Saddle Trichotomy"
+      lean: "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_polyakov_quartic_sign_hawking_page_trichotomy"
+      module: "Vibe.D4HawkingPagePLRigidityAndModularScaling"
+      status: "proved"
+    - source: "Universal Associative Glennie G_8 = 0 vs Albert J_3(O) Non-Embeddability"
+      lean: "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_glennie_degree8_zero_for_all_associative_rings"
+      module: "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance"
+      status: "proved"

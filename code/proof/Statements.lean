@@ -2960,7 +2960,52 @@ private def manifest_E8MetalNeonLLMEngine : List Unit := [
   checkHeadline (@Vibe.E8MetalNeonLLMEngine.thm_emnl_tier_c_hardware_and_scale_boundary)
 ]
 
-/-- Complete `1,780`-theorem manifest aggregator summing ALL `291` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4HypercubePurityAndQutritGapBootstrap` (5 headline theorems). -/
+private def manifest_D4HypercubePurityAndQutritGapBootstrap : List Unit := [
+  checkHeadline (@Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_4d_hypercube_purity_doubling_contraction),
+  checkHeadline (@Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_1d_spacetime_two_purity_bootstrap),
+  checkHeadline (@Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_gelfand_naimark_pure_phase_clustering_schema),
+  checkHeadline (@Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_3d_heat_trace_doubling_pole_isolation),
+  checkHeadline (@Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_verified_certificates_and_tier_c_crossover_boundary)
+]
+
+/-- `Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking` (5 headline theorems). -/
+private def manifest_D4ChiralSU5PfaffianAndGrassmannBlocking : List Unit := [
+  checkHeadline (@Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_su5_symmetric_unitary_pairing_matrix_and_anomalies),
+  checkHeadline (@Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_path_averaged_log_phase_basis_invariance),
+  checkHeadline (@Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_auxiliary_functional_uv_limit_rp),
+  checkHeadline (@Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_berezin_unit_grassmann_blocking_and_graded_rp),
+  checkHeadline (@Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_verified_certificates_and_tier_c_chiral_boundary)
+]
+
+/-- `Vibe.D4HurwitzInclinedO4AndCurvedWaveStability` (5 headline theorems). -/
+private def manifest_D4HurwitzInclinedO4AndCurvedWaveStability : List Unit := [
+  checkHeadline (@Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_hurwitz_s5_inclined_blocking_sublattice_and_irrational_rotation),
+  checkHeadline (@Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_collinear_stress_flux_vanishing_o4_restoration),
+  checkHeadline (@Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_curved_sheet_conserved_tensor_a0_and_d4_hessian_dominance),
+  checkHeadline (@Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_coupled_a4_jitter_variance_contraction),
+  checkHeadline (@Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_verified_certificates_and_tier_c_fixed_clock_boundary)
+]
+
+/-- `Vibe.D4HawkingPagePLRigidityAndModularScaling` (5 headline theorems). -/
+private def manifest_D4HawkingPagePLRigidityAndModularScaling : List Unit := [
+  checkHeadline (@Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_polyakov_quartic_sign_hawking_page_trichotomy),
+  checkHeadline (@Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_4d_pl_diff_rigidity_and_yamabe_sign_boundary),
+  checkHeadline (@Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_induced_gravity_regulator_sign_map),
+  checkHeadline (@Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_spinless_modular_bootstrap_ceiling),
+  checkHeadline (@Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_verified_certificates_and_tier_c_gravity_boundary)
+]
+
+/-- `Vibe.MeasurementTradeoffGlennieZeroAndEnvariance` (5 headline theorems). -/
+private def manifest_MeasurementTradeoffGlennieZeroAndEnvariance : List Unit := [
+  checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_glennie_degree8_zero_for_all_associative_rings),
+  checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_reversible_unitary_single_outcome_impossibility),
+  checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_cyclotomic_envariance_born_uniqueness),
+  checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_hyperbolic_18D_decoherence_suppression),
+  checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_verified_certificates_and_tier_c_measurement_boundary)
+]
+
+/-- Complete `1,805`-theorem manifest aggregator summing ALL `296` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3252,4 +3297,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_UStarSolitonCollider.length +
   manifest_HolographicMERARGCompiler.length +
   manifest_UStarUniquenessClassification.length +
-  manifest_E8MetalNeonLLMEngine.length
+  manifest_E8MetalNeonLLMEngine.length +
+  manifest_D4HypercubePurityAndQutritGapBootstrap.length +
+  manifest_D4ChiralSU5PfaffianAndGrassmannBlocking.length +
+  manifest_D4HurwitzInclinedO4AndCurvedWaveStability.length +
+  manifest_D4HawkingPagePLRigidityAndModularScaling.length +
+  manifest_MeasurementTradeoffGlennieZeroAndEnvariance.length
