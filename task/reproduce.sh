@@ -264,8 +264,9 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 209
-                 zero-dependency Rust crates (207 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on the curated
+                 pure-Rust scientific workspace (vibe-core + flagship engines)
+                 and registered Rust crates (207 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,
@@ -545,9 +546,12 @@ run_single_rust_crate() {
   echo "  -> cargo build --release (${crate_name})"
   cargo build --release --manifest-path "${manifest}"
 
-  local bin_path="${crate_dir}/target/release/${pkg_name}"
+  local bin_path="${ROOT_DIR}/target/release/${pkg_name}"
   if [ ! -x "${bin_path}" ]; then
-    echo "error: expected release binary missing at ${bin_path}" >&2
+    bin_path="${crate_dir}/target/release/${pkg_name}"
+  fi
+  if [ ! -x "${bin_path}" ]; then
+    echo "error: expected release binary missing at ${ROOT_DIR}/target/release/${pkg_name} or ${crate_dir}/target/release/${pkg_name}" >&2
     return 1
   fi
 

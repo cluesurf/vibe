@@ -1,0 +1,9 @@
+# Exclude large non-npm directories so `npm pack` / `npm publish` only inspects published files.
+*
+!package.json
+!readme.md
+!CHANGELOG.md
+!CITATION.cff
+!LICENSE
+!host/
+!host/code/**

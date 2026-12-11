@@ -64,9 +64,10 @@ RUN TOOLCHAIN="$(tr -d '\r\n' < /workspace/code/proof/lean-toolchain)" \
     && lean --version \
     && lake --version
 
-# Layer 3: Repository source (filtered by .dockerignore)
+# Layer 3: Repository source (filtered by .dockerignore) + locked pure-Rust crate cache
 COPY . /workspace
-RUN chmod +x /workspace/task/reproduce.sh
+RUN chmod +x /workspace/task/reproduce.sh \
+    && cargo fetch --locked --manifest-path /workspace/Cargo.toml
 
 ENTRYPOINT ["/workspace/task/reproduce.sh"]
 CMD ["--mode=quick"]

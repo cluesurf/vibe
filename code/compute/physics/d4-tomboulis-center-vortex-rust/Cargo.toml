@@ -1,11 +1,12 @@
 [package]
 name = "d4-tomboulis-center-vortex-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+vibe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+nalgebra.workspace = true
+rayon.workspace = true
+clap.workspace = true

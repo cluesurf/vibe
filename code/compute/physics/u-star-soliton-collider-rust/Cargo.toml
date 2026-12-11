@@ -1,12 +1,12 @@
 [package]
 name = "u-star-soliton-collider-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 publish = false
 
 [dependencies]
-
-[dev-dependencies]
-
-[profile.test]
-opt-level = 2
+vibe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+num-complex.workspace = true
+clap.workspace = true

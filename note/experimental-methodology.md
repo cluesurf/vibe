@@ -136,6 +136,13 @@ These are the ways a test lies, and we hunt for them in our OWN work as hard as 
 - **The algebra layer.** Quaternions, Clifford algebra, and discrete exterior calculus, each with unit tests
   on its own identities (a 2pi rotation gives minus one, d composed with d is zero) so the spinor and field
   machinery is correct independent of the dynamics.
+- **Standard scientific libraries over hand-rolled plumbing.** Active Rust engines live in the pinned root Cargo
+  workspace (`Cargo.toml`, `Cargo.lock`, `deny.toml`) sharing exact Vibe primitives in `code/compute/vibe-core/`
+  and relying on audited pure-Rust standard crates (`serde`/`serde_json`, `nalgebra`/`faer`, `num-complex`,
+  `num-bigint`/`num-rational`, `half`, `rand_chacha`, `rayon`, `clap`, `sha2`) instead of hand-rolling linear
+  algebra, JSON serialization, FP16 conversions, or cryptographic hashes. Reproducibility comes from `--locked`
+  pinning, pure-Rust vendoring (zero C/Fortran FFI), and `BTreeMap` determinism, never from reinventing numerical
+  libraries by hand.
 - **The experiment.** One file per question, with a single command to run, a clear set of booleans, and a
   final line that states the result and its honest level. It is self-contained in its QUESTION, not in its
   code. It imports the substrate, rule, collision, algebra, measures, controls, and fits from `code/`, and

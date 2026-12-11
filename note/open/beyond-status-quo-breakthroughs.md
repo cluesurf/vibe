@@ -1,6 +1,6 @@
 # Beyond the Status Quo: Twelve Revolutionary Breakthroughs
 
-With `@cluesurf/vibe` `v2.21.0` (`1,740` audited Lean `4.35.0` headline theorems, `293/293` strict verification suites, `201` zero-dependency Rust crates, `15` offline browser playgrounds, and `29` audited preprints), the foundational verification fortress is built. Incremental refinements alone will not cross the remaining scientific finish lines or force the wider physics, mathematics, machine-learning, and quantum-computing communities to engage.
+With `@cluesurf/vibe` `v2.21.0` (`1,740` audited Lean `4.35.0` headline theorems, `293/293` strict verification suites, `201` deterministic Rust crates, `15` offline browser playgrounds, and `29` audited preprints), the foundational verification fortress is built. Incremental refinements alone will not cross the remaining scientific finish lines or force the wider physics, mathematics, machine-learning, and quantum-computing communities to engage.
 
 This document maps **twelve genuinely revolutionary, non-incremental leaps** across four pillars. Each step attacks a core open wall from an orthogonal mathematical, computational, hardware, or empirical direction, specifies concrete Lean `4.35.0` / Rust / GPU / open-data deliverables, and defines explicit falsification criteria so every breakthrough can either land cleanly or fail honestly.
 
@@ -185,7 +185,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 - Ship as an immediately runnable CLI (`vibe-e8-llm`) and standalone crate so any developer on a MacBook can run a live side-by-side benchmark in 60 seconds.
 
 **Concrete Deliverables:**
-- Standalone zero-dependency Rust + Metal/NEON `E₈` quantizer & streaming GGUF/Safetensors inference engine.
+- Standalone curated pure-Rust (`vibe-core`, `half`, `sha2`, `rayon`, `serde_json`) + Metal/NEON `E₈` quantizer & streaming GGUF/Safetensors inference engine.
 - Reproducible benchmark suite pinning exact model SHA-256 hashes, WikiText-2 PPL, KL divergence, and live tok/s against `Q4_K_M` / `Q2_K`.
 - Dedicated follow-up preprint & open-source release showing measurable real-world ML superiority from `D₄`/`E₈` lattice geometry.
 
@@ -267,7 +267,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
    - **Reversible Arrow-of-Time & Memory Asymmetry:** Coupling `O` to the `≥ 18^D` outward bulk sink makes forward memory recording thermodynamically free of local heating while making spontaneous un-recording exponentially suppressed (`≤ 18^{-D}`), deriving the observer's experienced arrow of time strictly from hyperbolic geometry + reversibility.
    - **Cyclotomic Typicality & Born-Measure Concentration:** Prove exact sharp concentration bounds showing that across `M`-branch outward bulk shells, the fraction of branches carrying non-Born relative frequencies decays exponentially in `M`, isolating the exact minimal operational gap remaining for single-shot sampling.
    - **Graph-Cut Laminarity Theorem (`EXP-35` Bridge):** Prove quantitatively how cutting inter-hemispheric bridges between two coupled `D₄` observer patches collapses global laminar unity `Φ_lam` and perturbation complexity `PCI_st` while preserving local sub-patch coherence — giving a rigorous mathematical prediction for split-brain / callosotomy TMS-EEG!
-2. **Turnkey Open-Science Clinical Package (`EXP-34` Affective Bipolar sEEG & `EXP-35` Callosotomy TMS-EEG):** Package a complete, lab-ready **OSF Registered Report manuscript (`text/`), BIDS-standard zero-dependency Rust/Python blinded analysis container, IRB protocol template, and exact sequential O'Brien-Fleming stopping code** so any collaborating neurosurgery or TMS-EEG lab can execute `EXP-34` or `EXP-35` on real patient data without writing a single line of custom analysis code!
+2. **Turnkey Open-Science Clinical Package (`EXP-34` Affective Bipolar sEEG & `EXP-35` Callosotomy TMS-EEG):** Package a complete, lab-ready **OSF Registered Report manuscript (`text/`), BIDS-standard locked pure-Rust/Python blinded analysis container, IRB protocol template, and exact sequential O'Brien-Fleming stopping code** so any collaborating neurosurgery or TMS-EEG lab can execute `EXP-34` or `EXP-35` on real patient data without writing a single line of custom analysis code!
 
 **Concrete Deliverables:**
 - Lean `4.35.0` module `code/proof/Vibe/EmbeddedReversibleObserverHorizon.lean` (5+ axiom-free theorems) + pure-Rust verifier & negative-control mutants.

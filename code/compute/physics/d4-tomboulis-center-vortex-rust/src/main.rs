@@ -3,7 +3,7 @@
 
 // Self-Dual 24-Cell Tomboulis Center-Vortex Percolation on 4D D4
 //
-// Zero external crate dependencies (pure Rust std + std::thread).
+// Curated pure-Rust scientific workspace (vibe-core, nalgebra, rayon, clap, serde_json).
 // Deterministic SplitMix64 PRNG seeded explicitly per job (candidly documented).
 //
 // Implements four integrated parts:
@@ -26,12 +26,17 @@
 //   4. Candid Tier C epistemic boundary summary separating unconditional finite-step
 //      reflection positivity from all-scale beta -> infinity continuum RG flow.
 
-use std::env;
+use clap::Parser;
+use nalgebra::Matrix4;
+use rayon::prelude::*;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
-use std::thread;
 use std::time::Instant;
+use vibe_core::d4::d4_self_dual_matrix;
+use vibe_core::json::to_pretty_json_deterministic;
+use vibe_core::quat::Quat;
 
 // =================================================================================================
 // 1. DETERMINISTIC PRNG (SPLITMIX64)
@@ -73,88 +78,55 @@ impl SplitMix64 {
 // 2. EXACT SU(2) QUATERNIONS, KENNEDY-PENDLETON HEAT-BATH, OVER-RELAXATION, AND MCG FIXING
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct Quat {
-    a0: f64,
-    a1: f64,
-    a2: f64,
-    a3: f64,
+trait QuatExt: Sized {
+    fn zero() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn dag(self) -> Self;
+    fn dot(self, o: Self) -> f64;
+    fn normalize(self) -> Self;
+    fn to_arr(self) -> [f64; 4];
+    fn random_haar(rng: &mut SplitMix64) -> Self;
 }
 
-impl Quat {
+impl QuatExt for Quat {
     #[inline]
-    const fn identity() -> Self {
-        Self { a0: 1.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-
-    #[inline]
-    const fn zero() -> Self {
-        Self { a0: 0.0, a1: 0.0, a2: 0.0, a3: 0.0 }
+    fn zero() -> Self {
+        Quat::new(0.0, 0.0, 0.0, 0.0)
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 + o.a0,
-            a1: self.a1 + o.a1,
-            a2: self.a2 + o.a2,
-            a3: self.a3 + o.a3,
-        }
+        Quat::new(self.w + o.w, self.x + o.x, self.y + o.y, self.z + o.z)
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            a0: self.a0 * s,
-            a1: self.a1 * s,
-            a2: self.a2 * s,
-            a3: self.a3 * s,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 * o.a0 - self.a1 * o.a1 - self.a2 * o.a2 - self.a3 * o.a3,
-            a1: self.a0 * o.a1 + self.a1 * o.a0 + self.a2 * o.a3 - self.a3 * o.a2,
-            a2: self.a0 * o.a2 - self.a1 * o.a3 + self.a2 * o.a0 + self.a3 * o.a1,
-            a3: self.a0 * o.a3 + self.a1 * o.a2 - self.a2 * o.a1 + self.a3 * o.a0,
-        }
+        Quat::new(self.w * s, self.x * s, self.y * s, self.z * s)
     }
 
     #[inline]
     fn dag(self) -> Self {
-        Self {
-            a0: self.a0,
-            a1: -self.a1,
-            a2: -self.a2,
-            a3: -self.a3,
-        }
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.a0 * self.a0 + self.a1 * self.a1 + self.a2 * self.a2 + self.a3 * self.a3
+        self.conj()
     }
 
     #[inline]
     fn dot(self, o: Self) -> f64 {
-        self.a0 * o.a0 + self.a1 * o.a1 + self.a2 * o.a2 + self.a3 * o.a3
+        self.w * o.w + self.x * o.x + self.y * o.y + self.z * o.z
     }
 
     #[inline]
     fn normalize(self) -> Self {
-        let n = self.norm_sq().sqrt();
-        if n > 1e-15 {
-            self.scale(1.0 / n)
+        if self.norm() > 1e-15 {
+            self.normalized()
         } else {
-            Self::identity()
+            Quat::identity()
         }
     }
 
     #[inline]
     fn to_arr(self) -> [f64; 4] {
-        [self.a0, self.a1, self.a2, self.a3]
+        [self.w, self.x, self.y, self.z]
     }
 
     fn random_haar(rng: &mut SplitMix64) -> Self {
@@ -172,13 +144,7 @@ impl Quat {
                 continue;
             }
             let f = ((1.0 - s1) / s2).sqrt();
-            return Self {
-                a0: x1,
-                a1: x2,
-                a2: x3 * f,
-                a3: x4 * f,
-            }
-            .normalize();
+            return Quat::new(x1, x2, x3 * f, x4 * f).normalize();
         }
     }
 }
@@ -212,82 +178,21 @@ fn sample_su2_kp(alpha: f64, rng: &mut SplitMix64) -> Quat {
     let cos_th = 2.0 * rng.uniform_open() - 1.0;
     let sin_th = (1.0 - cos_th * cos_th).max(0.0).sqrt();
     let phi = 2.0 * PI * rng.uniform_open();
-    Quat {
-        a0: x0,
-        a1: r * sin_th * phi.cos(),
-        a2: r * sin_th * phi.sin(),
-        a3: r * cos_th,
-    }
-    .normalize()
+    Quat::new(x0, r * sin_th * phi.cos(), r * sin_th * phi.sin(), r * cos_th).normalize()
 }
 
-/// Exact principal eigenvector of a 4x4 real symmetric matrix via cyclic Jacobi rotations.
-fn principal_eigvec_4x4(mut a: [[f64; 4]; 4]) -> [f64; 4] {
-    let mut v = [
-        [1.0, 0.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0, 0.0],
-        [0.0, 0.0, 1.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0],
-    ];
-    for _ in 0..16 {
-        let mut max_off = 0.0f64;
-        for p in 0..4 {
-            for q in (p + 1)..4 {
-                let apq = a[p][q];
-                if apq.abs() > max_off {
-                    max_off = apq.abs();
-                }
-                if apq.abs() < 1e-14 {
-                    continue;
-                }
-                let diff = a[q][q] - a[p][p];
-                let t = if diff.abs() < 1e-30 {
-                    if apq >= 0.0 { 1.0 } else { -1.0 }
-                } else {
-                    let tau = diff / (2.0 * apq);
-                    if tau >= 0.0 {
-                        1.0 / (tau + (1.0 + tau * tau).sqrt())
-                    } else {
-                        -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                    }
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let app = a[p][p] - t * apq;
-                let aqq = a[q][q] + t * apq;
-                a[p][p] = app;
-                a[q][q] = aqq;
-                a[p][q] = 0.0;
-                a[q][p] = 0.0;
-                for r in 0..4 {
-                    if r != p && r != q {
-                        let arp = a[r][p];
-                        let arq = a[r][q];
-                        a[r][p] = c * arp - s * arq;
-                        a[p][r] = a[r][p];
-                        a[r][q] = s * arp + c * arq;
-                        a[q][r] = a[r][q];
-                    }
-                }
-                for r in 0..4 {
-                    let vrp = v[r][p];
-                    let vrq = v[r][q];
-                    v[r][p] = c * vrp - s * vrq;
-                    v[r][q] = s * vrp + c * vrq;
-                }
-            }
-        }
-        if max_off < 1e-13 {
-            break;
-        }
-    }
+/// Exact principal eigenvector of a 4x4 real symmetric matrix via `nalgebra::Matrix4::symmetric_eigen`.
+fn principal_eigvec_4x4(a: [[f64; 4]; 4]) -> [f64; 4] {
+    let mat = Matrix4::from_fn(|i, j| a[i][j]);
+    let eig = mat.symmetric_eigen();
     let mut best_col = 0usize;
     for c in 1..4 {
-        if a[c][c] > a[best_col][best_col] {
+        if eig.eigenvalues[c] > eig.eigenvalues[best_col] {
             best_col = c;
         }
     }
-    let mut vec = [v[0][best_col], v[1][best_col], v[2][best_col], v[3][best_col]];
+    let col = eig.eigenvectors.column(best_col);
+    let mut vec = [col[0], col[1], col[2], col[3]];
     let norm = (vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2] + vec[3] * vec[3]).sqrt();
     if norm > 1e-15 {
         for x in &mut vec {
@@ -341,6 +246,7 @@ const SELF_DUAL_M: [[i32; 4]; 4] = [
     [0, 0, 1, -1],
 ];
 
+#[derive(Serialize)]
 struct SelfDualityReport {
     q_orth_max_err: f64,
     q_sq_identity_max_err: f64,
@@ -356,13 +262,7 @@ struct SelfDualityReport {
 }
 
 fn verify_d4_self_duality() -> SelfDualityReport {
-    let inv_sqrt2 = 1.0 / 2.0f64.sqrt();
-    let mut q = [[0.0f64; 4]; 4];
-    for i in 0..4 {
-        for j in 0..4 {
-            q[i][j] = SELF_DUAL_M[i][j] as f64 * inv_sqrt2;
-        }
-    }
+    let q = d4_self_dual_matrix();
     let mut q_orth_max_err = 0.0f64;
     let mut q_sq_identity_max_err = 0.0f64;
     for i in 0..4 {
@@ -1021,7 +921,7 @@ impl D4Complex {
     fn mean_plaquette(&self, links: &[Quat]) -> f64 {
         let mut sum = 0.0;
         for p in 0..self.n_tris {
-            sum += self.plaquette_quat(links, p).a0;
+            sum += self.plaquette_quat(links, p).w;
         }
         sum / (self.n_tris as f64)
     }
@@ -1034,12 +934,7 @@ impl D4Complex {
         kappa_higgs: f64,
         rng: &mut SplitMix64,
     ) {
-        let higgs_staple = Quat {
-            a0: kappa_higgs,
-            a1: 0.0,
-            a2: 0.0,
-            a3: 0.0,
-        };
+        let higgs_staple = Quat::new(kappa_higgs, 0.0, 0.0, 0.0);
         for s in 0..self.vol {
             for d in 0..12 {
                 let e = s * 12 + d;
@@ -1076,12 +971,7 @@ impl D4Complex {
         tri_weight: &[f64],
         kappa_higgs: f64,
     ) {
-        let higgs_staple = Quat {
-            a0: kappa_higgs,
-            a1: 0.0,
-            a2: 0.0,
-            a3: 0.0,
-        };
+        let higgs_staple = Quat::new(kappa_higgs, 0.0, 0.0, 0.0);
         for s in 0..self.vol {
             for d in 0..12 {
                 let e = s * 12 + d;
@@ -1102,29 +992,29 @@ impl D4Complex {
                     let w = eff_staple.dag().scale(1.0 / k);
                     let cur = links[e];
                     let uw = cur.dot(w);
-                    links[e] = Quat {
-                        a0: 2.0 * uw * w.a0 - cur.a0,
-                        a1: 2.0 * uw * w.a1 - cur.a1,
-                        a2: 2.0 * uw * w.a2 - cur.a2,
-                        a3: 2.0 * uw * w.a3 - cur.a3,
-                    }
+                    links[e] = Quat::new(
+                        2.0 * uw * w.w - cur.w,
+                        2.0 * uw * w.x - cur.x,
+                        2.0 * uw * w.y - cur.y,
+                        2.0 * uw * w.z - cur.z,
+                    )
                     .normalize();
                 }
             }
         }
     }
 
-    /// Direct Maximal Center Gauge (MCG) fixing maximizing R = (1/E) sum_e (a0(U_e))^2.
+    /// Direct Maximal Center Gauge (MCG) fixing maximizing R = (1/E) sum_e (w(U_e))^2.
     /// Returns (z_links in {+1, -1}, final_R).
     fn direct_mcg_project(&self, raw_links: &[Quat], max_sweeps: usize) -> (Vec<i8>, f64) {
         let mut u = raw_links.to_vec();
-        let mut prev_r = u.iter().map(|q| q.a0 * q.a0).sum::<f64>() / (self.n_links as f64);
+        let mut prev_r = u.iter().map(|q| q.w * q.w).sum::<f64>() / (self.n_links as f64);
 
         for _sweep in 0..max_sweeps {
             for s in 0..self.vol {
                 // Local quadratic form R_s(g) = g^T M g where:
-                //   outgoing link (s, d < 12): a0(g * U) = g . U^dag
-                //   incoming link (s, d >= 12): a0(U_in * g^dag) = g . U_in
+                //   outgoing link (s, d < 12): w(g * U) = g . U^dag
+                //   incoming link (s, d >= 12): w(U_in * g^dag) = g . U_in
                 let mut m = [[0.0f64; 4]; 4];
                 for dir24 in 0..24 {
                     let (e, fwd) = self.link_from_dir[s * 24 + dir24];
@@ -1140,13 +1030,7 @@ impl D4Complex {
                     }
                 }
                 let gv = principal_eigvec_4x4(m);
-                let g = Quat {
-                    a0: gv[0],
-                    a1: gv[1],
-                    a2: gv[2],
-                    a3: gv[3],
-                }
-                .normalize();
+                let g = Quat::new(gv[0], gv[1], gv[2], gv[3]).normalize();
                 let g_dag = g.dag();
                 // Apply gauge transform g at site s to all 24 incident links
                 for dir24 in 0..24 {
@@ -1158,7 +1042,7 @@ impl D4Complex {
                     }
                 }
             }
-            let cur_r = u.iter().map(|q| q.a0 * q.a0).sum::<f64>() / (self.n_links as f64);
+            let cur_r = u.iter().map(|q| q.w * q.w).sum::<f64>() / (self.n_links as f64);
             if (cur_r - prev_r).abs() < 1e-7 {
                 prev_r = cur_r;
                 break;
@@ -1166,7 +1050,7 @@ impl D4Complex {
             prev_r = cur_r;
         }
 
-        let z_links: Vec<i8> = u.iter().map(|q| if q.a0 >= 0.0 { 1 } else { -1 }).collect();
+        let z_links: Vec<i8> = u.iter().map(|q| if q.w >= 0.0 { 1 } else { -1 }).collect();
         (z_links, prev_r)
     }
 
@@ -1212,7 +1096,7 @@ impl D4Complex {
                         cur = self.shift[cur * 24 + db_neg];
                     }
                     debug_assert_eq!(cur, s0);
-                    sum_f += q.a0;
+                    sum_f += q.w;
                     sum_p += z as f64;
                 }
             }
@@ -1314,6 +1198,7 @@ impl D4Complex {
     }
 }
 
+#[derive(Serialize)]
 struct CohomologyReport {
     l: usize,
     n_sites: usize,
@@ -1548,6 +1433,7 @@ fn eval_single_plaq_su2(beta: f64) -> SinglePlaqSu2 {
     }
 }
 
+#[derive(Serialize)]
 struct DecompositionParityReport {
     plaq_sign_flip_max_err: f64,
     monopole_invariance_violations: usize,
@@ -1577,8 +1463,8 @@ fn verify_su2_decomposition(cx: &D4Complex) -> DecompositionParityReport {
 
     for p in 0..cx.n_tris {
         let tri = cx.triangles[p];
-        let a0_u = cx.plaquette_quat(&u, p).a0;
-        let a0_uf = cx.plaquette_quat(&u_flip, p).a0;
+        let a0_u = cx.plaquette_quat(&u, p).w;
+        let a0_uf = cx.plaquette_quat(&u_flip, p).w;
         let z_plaq = (z_flip[tri.edges[0]] * z_flip[tri.edges[1]] * z_flip[tri.edges[2]]) as f64;
         plaq_sign_flip_max_err = plaq_sign_flip_max_err.max((a0_uf - z_plaq * a0_u).abs());
         m_u[p] = if a0_u >= 0.0 { 1 } else { -1 };
@@ -1600,7 +1486,7 @@ fn verify_su2_decomposition(cx: &D4Complex) -> DecompositionParityReport {
         }
     }
 
-    let mcg_r_before = u.iter().map(|q| q.a0 * q.a0).sum::<f64>() / (cx.n_links as f64);
+    let mcg_r_before = u.iter().map(|q| q.w * q.w).sum::<f64>() / (cx.n_links as f64);
     let (z_mcg, mcg_r_after) = cx.direct_mcg_project(&u, 60);
     let (_, mcg_bianchi_violations, _, _, _) = cx.analyze_vortex_clusters(&z_mcg);
 
@@ -1614,6 +1500,7 @@ fn verify_su2_decomposition(cx: &D4Complex) -> DecompositionParityReport {
     }
 }
 
+#[derive(Serialize)]
 struct ChessboardPoint {
     beta_d4: f64,
     beta_z4_matched_g0: f64,
@@ -1707,10 +1594,11 @@ struct McConfig {
     f_meas_gap: usize,
 }
 
+#[derive(Serialize)]
 struct BetaMcPoint {
+    label: String,
     beta: f64,
     kappa_higgs: f64,
-    label: String,
     plaq_hot: f64,
     plaq_hot_err: f64,
     plaq_cold: f64,
@@ -1894,7 +1782,7 @@ fn run_beta_point(
         let mut neg_cnt = 0usize;
         let mut signs = vec![1i8; cx.n_tris];
         for p in 0..cx.n_tris {
-            if cx.plaquette_quat(active, p).a0 < 0.0 {
+            if cx.plaquette_quat(active, p).w < 0.0 {
                 neg_cnt += 1;
                 signs[p] = -1;
             }
@@ -2045,7 +1933,7 @@ fn run_beta_point(
             }
             let mut s_sig = 0.0;
             for &p in &cx.twist_support {
-                s_sig += cx.plaquette_quat(&links_st, p).a0;
+                s_sig += cx.plaquette_quat(&links_st, p).w;
             }
             s_sigma_samples.push(s_sig);
         }
