@@ -471,7 +471,7 @@ fn laminar_subset_audit(
 // 4. EXACT WILCOXON SIGNED-RANK TEST & DESCRIPTIVE STATS
 // ============================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WilcoxonResult {
     n_nonzero: usize,
     w_plus: f64,
@@ -855,7 +855,7 @@ fn apply_source_inverse_to_cov(w: &[f64], cov: &[f64], p: usize) -> Vec<f64> {
 // 6. PART 1: REAL HUMAN INTRACRANIAL ECoG (OpenNeuro ds004370, N = 7)
 // ============================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct EcogStateMetrics {
     min_cholesky_diag: f64,
     corr_vs_cov_max_diff: f64,
@@ -923,7 +923,7 @@ fn eval_ecog_matrix(corr_ut: &[f64], vars: &[f64], p: usize) -> EcogStateMetrics
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct EcogSubjectAudit {
     subject_id: String,
     hemisphere: String,
@@ -942,7 +942,7 @@ struct EcogSubjectAudit {
     prop_bip_log_dta: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct EcogShuffleSummary {
     n_shuffles: usize,
     obs_awake_bip_e_ext: f64,
@@ -1372,7 +1372,7 @@ fn build_callosotomy_cortical_cov(kappa: f64) -> Vec<f64> {
     cov
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CallosotomyKappaRow {
     kappa: f64,
     i_cort_lr: f64,
@@ -1389,7 +1389,7 @@ struct CallosotomyKappaRow {
     pci_l_to_r_model: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CallosotomySnrLambdaRow {
     snr: f64,
     lambda: f64,
@@ -1401,7 +1401,7 @@ struct CallosotomySnrLambdaRow {
     eloreta_contrast_ratio: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PowerModalityRow {
     modality: String,
     intact_mean: f64,
@@ -1422,51 +1422,6 @@ struct PowerModalityRow {
     raw_unscaled_cohens_d: f64,
     raw_unscaled_n_80_exact_t: usize,
     raw_unscaled_n_90_exact_t: usize,
-}
-
-// ============================================================================
-// 10. JSON FORMATTING HELPERS ({:.15e} FULL DOUBLE PRECISION)
-// ============================================================================
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite f64 in JSON output: {}", x);
-    let clean = if x == 0.0 { 0.0 } else { x };
-    format!("{:.15e}", clean)
-}
-
-fn fmt_wilcoxon(w: &WilcoxonResult) -> String {
-    format!(
-        "{{\"n_nonzero\":{},\"w_plus\":{},\"w_minus\":{},\"null_mean\":{},\"null_std\":{},\"z_score\":{},\"p_exact_greater\":{},\"p_exact_less\":{},\"p_exact_two_sided\":{}}}",
-        w.n_nonzero,
-        fmt_f64(w.w_plus),
-        fmt_f64(w.w_minus),
-        fmt_f64(w.null_mean),
-        fmt_f64(w.null_std),
-        fmt_f64(w.z_score),
-        fmt_f64(w.p_exact_greater),
-        fmt_f64(w.p_exact_less),
-        fmt_f64(w.p_exact_two_sided),
-    )
-}
-
-fn fmt_ecog_state(s: &EcogStateMetrics) -> String {
-    format!(
-        "{{\"min_cholesky_diag\":{},\"corr_vs_cov_max_diff\":{},\"b_int_8\":{},\"e_ext_8\":{},\"raw_margin_8\":{},\"u_whole_8\":{},\"i_ap_8\":{},\"ssa_cmi\":{},\"wiener_cmi\":{},\"wiener_f_root\":{},\"petz_exp_bound\":{},\"laminar_auto_count\":{},\"laminar_crossings\":{},\"laminar_nopen_crossings\":{}}}",
-        fmt_f64(s.min_cholesky_diag),
-        fmt_f64(s.corr_vs_cov_max_diff),
-        fmt_f64(s.b_int_8),
-        fmt_f64(s.e_ext_8),
-        fmt_f64(s.raw_margin_8),
-        fmt_f64(s.u_whole_8),
-        fmt_f64(s.i_ap_8),
-        fmt_f64(s.ssa_cmi),
-        fmt_f64(s.wiener_cmi),
-        fmt_f64(s.wiener_f_root),
-        fmt_f64(s.petz_exp_bound),
-        s.laminar_auto_count,
-        s.laminar_crossings,
-        s.laminar_nopen_crossings,
-    )
 }
 
 // ============================================================================

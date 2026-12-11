@@ -2928,14 +2928,13 @@ fn hermitian_eigen(n: usize, h_re: &[f64], h_im: &[f64]) -> (Vec<f64>, Vec<f64>,
     if n == 1 {
         return (vec![h_re[0]], vec![1.0], vec![0.0]);
     }
-    let m = faer::Mat::<faer::c64>::from_fn(n, n, |r, c| {
-        faer::c64::new(h_re[r * n + c], h_im[r * n + c])
+    let m = faer::Mat::from_fn(n, n, |r, c| {
+        faer::complex_native::c64::new(h_re[r * n + c], h_im[r * n + c])
     });
-    let eig = m
-        .self_adjoint_eigen(faer::Side::Lower)
-        .expect("Hermitian eigendecomposition failed");
-    let d: Vec<f64> = (0..n).map(|i| eig.S().column_vector()[i].re).collect();
-    let u = eig.U();
+    let eig = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = eig.s().column_vector();
+    let d: Vec<f64> = (0..n).map(|i| s[i].re).collect();
+    let u = eig.u();
     let mut vec_re = vec![0.0; n * n];
     let mut vec_im = vec![0.0; n * n];
     for col in 0..n {
@@ -4029,7 +4028,7 @@ fn main() {
         "part2HyperboloidalScri": serde_json::Value::Object(part2_map),
         "part3NonConformalOverlap": serde_json::Value::Object(part3_map),
     });
-    let mut full_json = to_pretty_json_deterministic(&root);
+    let mut full_json = to_pretty_json_deterministic(&root).expect("serialize json");
     full_json.push('\n');
 
     if let Some(path) = out_path {

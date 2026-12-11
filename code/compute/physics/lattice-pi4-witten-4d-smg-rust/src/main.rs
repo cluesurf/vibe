@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
-use std::ops::{Add, Div, Mul, Neg, Sub};
+use std::ops::{Add, Mul, Neg, Sub};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -248,17 +248,13 @@ fn re_tr_i_sigma(k: usize, w: [[C64; 2]; 2]) -> f64 {
 fn real_symmetric_eig(mat: &[f64], n: usize, need_vecs: bool) -> (Vec<f64>, Vec<f64>) {
     let m = faer::Mat::<f64>::from_fn(n, n, |r, c| mat[r * n + c]);
     if !need_vecs {
-        let mut vals = m
-            .self_adjoint_eigenvalues(faer::Side::Lower)
-            .expect("symmetric eigenvalues");
+        let mut vals = m.selfadjoint_eigenvalues(faer::Side::Lower);
         vals.sort_by(|a, b| a.total_cmp(b));
         return (vals, Vec::new());
     }
-    let evd = m
-        .self_adjoint_eigen(faer::Side::Lower)
-        .expect("symmetric eigendecomposition");
-    let s = evd.S().column_vector();
-    let u = evd.U();
+    let evd = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = evd.s().column_vector();
+    let u = evd.u();
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&i, &j| s[i].total_cmp(&s[j]));
     let mut vals = vec![0.0_f64; n];

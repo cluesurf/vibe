@@ -2705,23 +2705,6 @@ fn build_json(
     pb: &part_b_quartic_continuum::PartBResult,
     pc: &part_c_moving_clock_darwin::PartCResult,
 ) -> String {
-    let mut s = String::with_capacity(32768);
-    s.push_str("{\n");
-    s.push_str("  \"schema_version\": 1,\n");
-    s.push_str("  \"suite\": \"bare-substrate-kinematics\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-    s.push_str("  \"deterministic_zero_prng\": true,\n");
-    s.push_str("  \"epistemic_boundaries\": {\n");
-    s.push_str("    \"bare_u_zero_link_isotropic_clocks_proved\": false,\n");
-    s.push_str("    \"wf4_mixer_restores_o4_isotropy\": true,\n");
-    s.push_str("    \"mixer_192d_has_176_flat_orthogonal_bands\": true,\n");
-    s.push_str("    \"bound_pair_quartic_continuum_limit_one\": true,\n");
-    s.push_str("    \"darwin_exchange_cancels_static_q\": true,\n");
-    s.push_str("    \"s_2p_spherical_trace_exact_for_mz_averaged_multiplet_o1_ab2\": true\n");
-    s.push_str("  },\n");
-
-    // Self-tests summary
     let self_tests_ok = pa.wf4_group_order == 1152
         && pa.wf4_comm_qs_max_err < 1e-13
         && pa.wf4_comm_qd_max_err < 1e-13
@@ -2739,387 +2722,98 @@ fn build_json(
         && pc.l1_basis_ortho_err < 1e-11
         && pc.hydrogen_2p_rel_err < 1e-4;
 
-    s.push_str("  \"self_tests\": {\n");
-    s.push_str(&format!("    \"all_passed\": {},\n", self_tests_ok));
-    s.push_str(&format!("    \"wf4_group_order\": {},\n", pa.wf4_group_order));
-    s.push_str(&format!(
-        "    \"wf4_comm_qs_max_err\": {},\n",
-        fmt_f64_exact(pa.wf4_comm_qs_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"wf4_comm_qd_max_err\": {},\n",
-        fmt_f64_exact(pa.wf4_comm_qd_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192_unitarity_err\": {},\n",
-        fmt_f64_exact(pa.mixer_192_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192_subspace_leakage_err\": {},\n",
-        fmt_f64_exact(pa.mixer_192_subspace_leakage_err)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192_cos_eigen_err\": {},\n",
-        fmt_f64_exact(pa.mixer_192_cos_eigen_err)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192_sin_eigen_err\": {},\n",
-        fmt_f64_exact(pa.mixer_192_sin_eigen_err)
-    ));
-    s.push_str(&format!(
-        "    \"l0_basis_ortho_err\": {},\n",
-        fmt_f64_exact(pb.l0_basis_ortho_err)
-    ));
-    s.push_str(&format!(
-        "    \"l1_basis_ortho_err\": {},\n",
-        fmt_f64_exact(pc.l1_basis_ortho_err)
-    ));
-    s.push_str(&format!(
-        "    \"hydrogen_1s_rel_err\": {},\n",
-        fmt_f64_exact(pb.hydrogen_1s_rel_err)
-    ));
-    s.push_str(&format!(
-        "    \"hydrogen_2p_rel_err\": {},\n",
-        fmt_f64_exact(pc.hydrogen_2p_rel_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_eig_residual\": {},\n",
-        fmt_f64_exact(pb.max_eig_residual)
-    ));
-    s.push_str(&format!("    \"d4_plaquette_count\": {}\n", pc.plaquette_count));
-    s.push_str("  },\n");
+    let self_tests_json = json!({
+        "all_passed": self_tests_ok,
+        "wf4_group_order": pa.wf4_group_order,
+        "wf4_comm_qs_max_err": pa.wf4_comm_qs_max_err,
+        "wf4_comm_qd_max_err": pa.wf4_comm_qd_max_err,
+        "mixer_192_unitarity_err": pa.mixer_192_unitarity_err,
+        "mixer_192_subspace_leakage_err": pa.mixer_192_subspace_leakage_err,
+        "mixer_192_cos_eigen_err": pa.mixer_192_cos_eigen_err,
+        "mixer_192_sin_eigen_err": pa.mixer_192_sin_eigen_err,
+        "l0_basis_ortho_err": pb.l0_basis_ortho_err,
+        "l1_basis_ortho_err": pc.l1_basis_ortho_err,
+        "hydrogen_1s_rel_err": pb.hydrogen_1s_rel_err,
+        "hydrogen_2p_rel_err": pc.hydrogen_2p_rel_err,
+        "max_eig_residual": pb.max_eig_residual,
+        "d4_plaquette_count": pc.plaquette_count,
+    });
 
-    // Part A
-    s.push_str("  \"part_a_isotropy_and_mixer\": {\n");
-    s.push_str("    \"moment_rows\": [\n");
-    for (idx, r) in pa.moment_rows.iter().enumerate() {
-        let comma = if idx + 1 < pa.moment_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"dir\": [{}, {}, {}], \"m2\": {}, \"m4\": {}, \"m6\": {}, \"m6_closed\": {}}}{}\n",
-            r.dir[0],
-            r.dir[1],
-            r.dir[2],
-            fmt_f64(r.m2),
-            fmt_f64(r.m4),
-            fmt_f64(r.m6),
-            fmt_f64(r.m6_closed),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"octant_m6_max_err\": {},\n",
-        fmt_f64_exact(pa.octant_m6_max_err)
-    ));
-    s.push_str(&format!("    \"sphere_mean_m6\": {},\n", fmt_f64(pa.sphere_mean_m6)));
-    s.push_str(&format!("    \"cubic_m4_axis\": {},\n", fmt_f64(pa.cubic_m4_axis)));
-    s.push_str(&format!("    \"cubic_m4_face\": {},\n", fmt_f64(pa.cubic_m4_face)));
-    s.push_str(&format!("    \"cubic_m4_body\": {},\n", fmt_f64(pa.cubic_m4_body)));
-    s.push_str(&format!(
-        "    \"cubic_taxicab_ratio\": {},\n",
-        fmt_f64(pa.cubic_taxicab_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"bare_inertia_ratio_m_small\": {},\n",
-        fmt_f64(pa.bare_inertia_ratio_m_small)
-    ));
-    s.push_str(&format!("    \"bare_kurtosis\": {},\n", fmt_f64(pa.bare_kurtosis)));
-    s.push_str(&format!(
-        "    \"bare_massless_axis\": {},\n",
-        fmt_f64(pa.bare_massless_axis)
-    ));
-    s.push_str(&format!(
-        "    \"bare_massless_face\": {},\n",
-        fmt_f64(pa.bare_massless_face)
-    ));
-    s.push_str(&format!(
-        "    \"bare_massless_body\": {},\n",
-        fmt_f64(pa.bare_massless_body)
-    ));
-    s.push_str(&format!(
-        "    \"bare_massless_spread_pct\": {},\n",
-        fmt_f64(pa.bare_massless_spread_pct)
-    ));
-    s.push_str(&format!(
-        "    \"bare_massless_max_angle_deg\": {},\n",
-        fmt_f64(pa.bare_massless_max_angle_deg)
-    ));
-    s.push_str(&format!(
-        "    \"bare_branch_rms_over_drift\": {},\n",
-        fmt_f64(pa.bare_branch_rms_over_drift)
-    ));
-    s.push_str(&format!(
-        "    \"bare_zero_weight_axis\": {},\n",
-        fmt_f64(pa.bare_zero_weight_axis)
-    ));
-    s.push_str(&format!(
-        "    \"bare_zero_weight_face\": {},\n",
-        fmt_f64(pa.bare_zero_weight_face)
-    ));
-    s.push_str(&format!(
-        "    \"bare_zero_weight_body\": {},\n",
-        fmt_f64(pa.bare_zero_weight_body)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_16d_mean_drift_speed\": {},\n",
-        fmt_f64(pa.mixer_16d_mean_drift_speed)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_16d_branch_rms_over_drift\": {},\n",
-        fmt_f64_exact(pa.mixer_16d_branch_rms_over_drift)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_16d_stationary_weight\": {},\n",
-        fmt_f64(pa.mixer_16d_stationary_weight)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192d_flat_band_count\": {},\n",
-        pa.mixer_192d_flat_band_count
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192d_flat_band_fraction\": {},\n",
-        fmt_f64(pa.mixer_192d_flat_band_fraction)
-    ));
-    s.push_str(&format!(
-        "    \"mixer_192d_orth_flat_err\": {},\n",
-        fmt_f64_exact(pa.mixer_192d_orth_flat_err)
-    ));
-    s.push_str(&format!(
-        "    \"neg_theta0_u1_identity_err\": {},\n",
-        fmt_f64_exact(pa.neg_theta0_u1_identity_err)
-    ));
-    s.push_str(&format!(
-        "    \"neg_unmixed_lineon_kurtosis\": {},\n",
-        fmt_f64(pa.neg_unmixed_lineon_kurtosis)
-    ));
-    s.push_str(&format!(
-        "    \"neg_unmixed_lineon_inertia_ratio\": {},\n",
-        fmt_f64(pa.neg_unmixed_lineon_inertia_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"neg_unmixed_lineon_branch_rms\": {},\n",
-        fmt_f64(pa.neg_unmixed_lineon_branch_rms)
-    ));
-    s.push_str("    \"mixer_rows\": [\n");
-    for (idx, r) in pa.mixer_rows.iter().enumerate() {
-        let comma = if idx + 1 < pa.mixer_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m_cycle\": {}, \"k_mag\": {}, \"e_axis\": {}, \"e_face\": {}, \"e_body\": {}, \"e_dirac_ref\": {}, \"dir_spread_rel\": {}, \"dirac_abs_err\": {}, \"cubic_z3_dir_spread_rel\": {}, \"inertia_ratio\": {}, \"kurtosis_mix\": {}, \"kurtosis_bare\": {}}}{}\n",
-            fmt_f64(r.m_cycle),
-            fmt_f64(r.k_mag),
-            fmt_f64(r.e_axis),
-            fmt_f64(r.e_face),
-            fmt_f64(r.e_body),
-            fmt_f64(r.e_dirac_ref),
-            fmt_f64_exact(r.dir_spread_rel),
-            fmt_f64_exact(r.dirac_abs_err),
-            fmt_f64_exact(r.cubic_z3_dir_spread_rel),
-            fmt_f64(r.inertia_ratio),
-            fmt_f64(r.kurtosis_mix),
-            fmt_f64(r.kurtosis_bare),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let part_a_json = json!({
+        "moment_rows": pa.moment_rows,
+        "octant_m6_max_err": pa.octant_m6_max_err,
+        "sphere_mean_m6": pa.sphere_mean_m6,
+        "cubic_m4_axis": pa.cubic_m4_axis,
+        "cubic_m4_face": pa.cubic_m4_face,
+        "cubic_m4_body": pa.cubic_m4_body,
+        "cubic_taxicab_ratio": pa.cubic_taxicab_ratio,
+        "bare_inertia_ratio_m_small": pa.bare_inertia_ratio_m_small,
+        "bare_kurtosis": pa.bare_kurtosis,
+        "bare_massless_axis": pa.bare_massless_axis,
+        "bare_massless_face": pa.bare_massless_face,
+        "bare_massless_body": pa.bare_massless_body,
+        "bare_massless_spread_pct": pa.bare_massless_spread_pct,
+        "bare_massless_max_angle_deg": pa.bare_massless_max_angle_deg,
+        "bare_branch_rms_over_drift": pa.bare_branch_rms_over_drift,
+        "bare_zero_weight_axis": pa.bare_zero_weight_axis,
+        "bare_zero_weight_face": pa.bare_zero_weight_face,
+        "bare_zero_weight_body": pa.bare_zero_weight_body,
+        "mixer_16d_mean_drift_speed": pa.mixer_16d_mean_drift_speed,
+        "mixer_16d_branch_rms_over_drift": pa.mixer_16d_branch_rms_over_drift,
+        "mixer_16d_stationary_weight": pa.mixer_16d_stationary_weight,
+        "mixer_192d_flat_band_count": pa.mixer_192d_flat_band_count,
+        "mixer_192d_flat_band_fraction": pa.mixer_192d_flat_band_fraction,
+        "mixer_192d_orth_flat_err": pa.mixer_192d_orth_flat_err,
+        "neg_theta0_u1_identity_err": pa.neg_theta0_u1_identity_err,
+        "neg_unmixed_lineon_kurtosis": pa.neg_unmixed_lineon_kurtosis,
+        "neg_unmixed_lineon_inertia_ratio": pa.neg_unmixed_lineon_inertia_ratio,
+        "neg_unmixed_lineon_branch_rms": pa.neg_unmixed_lineon_branch_rms,
+        "mixer_rows": pa.mixer_rows,
+    });
 
-    // Part B
-    s.push_str("  \"part_b_quartic_continuum\": {\n");
-    s.push_str(&format!(
-        "    \"rho_continuum_inf\": {},\n",
-        fmt_f64(pb.rho_continuum_inf)
-    ));
-    s.push_str(&format!("    \"rho_m2_slope\": {},\n", fmt_f64(pb.rho_m2_slope)));
-    s.push_str(&format!(
-        "    \"rho_m2_slope_exact\": {},\n",
-        fmt_f64(pb.rho_m2_slope_exact)
-    ));
-    s.push_str(&format!(
-        "    \"rho_member_m0284\": {},\n",
-        fmt_f64(pb.rho_member_m0284)
-    ));
-    s.push_str("    \"sweep_rows\": [\n");
-    for (idx, r) in pb.sweep_rows.iter().enumerate() {
-        let comma = if idx + 1 < pb.sweep_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m\": {}, \"a_b\": {}, \"e0\": {}, \"binding_energy\": {}, \"a_pair\": {}, \"c_pair\": {}, \"m_kin\": {}, \"r_pair\": {}, \"rho_pair\": {}, \"rho_member\": {}, \"delta_rho_lattice\": {}, \"delta_rho_binding\": {}, \"residual_k0\": {}}}{}\n",
-            fmt_f64(r.m),
-            fmt_f64(r.a_b),
-            fmt_f64(r.e0),
-            fmt_f64(r.binding_energy),
-            fmt_f64(r.a_pair),
-            fmt_f64(r.c_pair),
-            fmt_f64(r.m_kin),
-            fmt_f64(r.r_pair),
-            fmt_f64(r.rho_pair),
-            fmt_f64(r.rho_member),
-            fmt_f64(r.delta_rho_lattice),
-            fmt_f64(r.delta_rho_binding),
-            fmt_f64_exact(r.residual_k0),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"mass_extrap_rows\": [\n");
-    for (idx, r) in pb.mass_extrap_rows.iter().enumerate() {
-        let comma = if idx + 1 < pb.mass_extrap_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m\": {}, \"rho_member\": {}, \"rho_ab_inf\": {}, \"slope_inv_ab2\": {}, \"diff_vs_member\": {}}}{}\n",
-            fmt_f64(r.m),
-            fmt_f64(r.rho_member),
-            fmt_f64(r.rho_ab_inf),
-            fmt_f64(r.slope_inv_ab2),
-            fmt_f64(r.diff_vs_member),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"contact_knot_controls\": [\n");
-    for (idx, r) in pb.contact_knot_controls.iter().enumerate() {
-        let comma = if idx + 1 < pb.contact_knot_controls.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m\": {}, \"a_b\": {}, \"binding_frac\": {}, \"rho_knot\": {}, \"rho_member\": {}, \"excess_over_member\": {}}}{}\n",
-            fmt_f64(r.m),
-            fmt_f64(r.a_b),
-            fmt_f64(r.binding_frac),
-            fmt_f64(r.rho_knot),
-            fmt_f64(r.rho_member),
-            fmt_f64(r.excess_over_member),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let part_b_json = json!({
+        "rho_continuum_inf": pb.rho_continuum_inf,
+        "rho_m2_slope": pb.rho_m2_slope,
+        "rho_m2_slope_exact": pb.rho_m2_slope_exact,
+        "rho_member_m0284": pb.rho_member_m0284,
+        "sweep_rows": pb.sweep_rows,
+        "mass_extrap_rows": pb.mass_extrap_rows,
+        "contact_knot_controls": pb.contact_knot_controls,
+    });
 
-    // Part C
-    s.push_str("  \"part_c_moving_clock_darwin\": {\n");
-    s.push_str(&format!(
-        "    \"best_dirac_1s2s_err\": {},\n",
-        fmt_f64_exact(pc.best_dirac_1s2s_err)
-    ));
-    s.push_str(&format!(
-        "    \"best_dirac_1s2p_err\": {},\n",
-        fmt_f64_exact(pc.best_dirac_1s2p_err)
-    ));
-    s.push_str(&format!(
-        "    \"best_d4_1s2s_err\": {},\n",
-        fmt_f64_exact(pc.best_d4_1s2s_err)
-    ));
-    s.push_str(&format!(
-        "    \"best_d4_1s2p_err\": {},\n",
-        fmt_f64_exact(pc.best_d4_1s2p_err)
-    ));
-    s.push_str("    \"husk_dir_checks\": [\n");
-    for (idx, r) in pc.husk_dir_checks.iter().enumerate() {
-        let comma = if idx + 1 < pc.husk_dir_checks.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"gauge_modes\": {}, \"eps_over_k2\": {}, \"lambda_t0_over_k2\": {}, \"lambda_t1_over_k2\": {}, \"x_at_1e3\": {}, \"one_minus_x_over_k2_at_1e2\": {}}}{}\n",
-            r.label,
-            r.gauge_modes,
-            fmt_f64(r.eps_over_k2),
-            fmt_f64(r.lambda_t0_over_k2),
-            fmt_f64(r.lambda_t1_over_k2),
-            fmt_f64(r.x_at_1e3),
-            fmt_f64(r.one_minus_x_over_k2_at_1e2),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"husk_grid_s_rows\": [\n");
-    for (idx, r) in pc.husk_grid_s_rows.iter().enumerate() {
-        let comma = if idx + 1 < pc.husk_grid_s_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"l_side\": {}, \"s_gauss_sigma2\": {}, \"s_1s_ab2\": {}, \"s_2s_ab2\": {}, \"s_2p_ab2\": {}, \"s_1s_ab8\": {}, \"s_2s_ab8\": {}, \"s_2p_ab8\": {}}}{}\n",
-            r.l_side,
-            fmt_f64(r.s_gauss_sigma2),
-            fmt_f64(r.s_1s_ab2),
-            fmt_f64(r.s_2s_ab2),
-            fmt_f64(r.s_2p_ab2),
-            fmt_f64(r.s_1s_ab8),
-            fmt_f64(r.s_2s_ab8),
-            fmt_f64(r.s_2p_ab8),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"husk_ab_s_rows\": [\n");
-    for (idx, r) in pc.husk_ab_s_rows.iter().enumerate() {
-        let comma = if idx + 1 < pc.husk_ab_s_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"a_b\": {}, \"s_1s_inf\": {}, \"s_2s_inf\": {}, \"s_2p_inf\": {}, \"one_minus_s1s_times_ab2\": {}}}{}\n",
-            fmt_f64(r.a_b),
-            fmt_f64(r.s_1s_inf),
-            fmt_f64(r.s_2s_inf),
-            fmt_f64(r.s_2p_inf),
-            fmt_f64(r.one_minus_s1s_times_ab2),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
+    let part_c_json = json!({
+        "best_dirac_1s2s_err": pc.best_dirac_1s2s_err,
+        "best_dirac_1s2p_err": pc.best_dirac_1s2p_err,
+        "best_d4_1s2s_err": pc.best_d4_1s2s_err,
+        "best_d4_1s2p_err": pc.best_d4_1s2p_err,
+        "husk_dir_checks": pc.husk_dir_checks,
+        "husk_grid_s_rows": pc.husk_grid_s_rows,
+        "husk_ab_s_rows": pc.husk_ab_s_rows,
+        "dirac_husk_sweep": pc.dirac_husk_sweep,
+        "d4_lattice_sweep": pc.d4_lattice_sweep,
+        "negative_controls": pc.negative_controls,
+    });
 
-    let push_clock_rows = |buf: &mut String, rows: &[part_c_moving_clock_darwin::ClockSweepRow]| {
-        for (idx, r) in rows.iter().enumerate() {
-            let comma = if idx + 1 < rows.len() { "," } else { "" };
-            buf.push_str(&format!(
-                "      {{\"model\": \"{}\", \"m\": {}, \"a_b\": {}, \"s_1s\": {}, \"s_2s\": {}, \"s_2p\": {}, \"e_1s\": {}, \"e_2s\": {}, \"e_2p\": {}, \"r_1s_static\": {}, \"r_2s_static\": {}, \"r_1s_darwin\": {}, \"r_2s_darwin\": {}, \"r_2p0_darwin\": {}, \"r_2p1_darwin\": {}, \"q_static_1s2s\": {}, \"ratio_static_1s2s\": {}, \"q_darwin_1s2s\": {}, \"ratio_darwin_1s2s\": {}, \"err_darwin_1s2s\": {}, \"q_darwin_1s2p0\": {}, \"ratio_darwin_1s2p0\": {}, \"err_darwin_1s2p0\": {}, \"q_darwin_1s2p1\": {}, \"ratio_darwin_1s2p1\": {}, \"err_darwin_1s2p1\": {}, \"ratio_darwin_1s2p_avg\": {}, \"err_darwin_1s2p_avg\": {}}}{}\n",
-                r.model,
-                fmt_f64(r.m),
-                fmt_f64(r.a_b),
-                fmt_f64(r.s_1s),
-                fmt_f64(r.s_2s),
-                fmt_f64(r.s_2p),
-                fmt_f64(r.e_1s),
-                fmt_f64(r.e_2s),
-                fmt_f64(r.e_2p),
-                fmt_f64(r.r_1s_static),
-                fmt_f64(r.r_2s_static),
-                fmt_f64(r.r_1s_darwin),
-                fmt_f64(r.r_2s_darwin),
-                fmt_f64(r.r_2p0_darwin),
-                fmt_f64(r.r_2p1_darwin),
-                fmt_f64(r.q_static_1s2s),
-                fmt_f64(r.ratio_static_1s2s),
-                fmt_f64(r.q_darwin_1s2s),
-                fmt_f64(r.ratio_darwin_1s2s),
-                fmt_f64_exact(r.err_darwin_1s2s),
-                fmt_f64(r.q_darwin_1s2p0),
-                fmt_f64(r.ratio_darwin_1s2p0),
-                fmt_f64_exact(r.err_darwin_1s2p0),
-                fmt_f64(r.q_darwin_1s2p1),
-                fmt_f64(r.ratio_darwin_1s2p1),
-                fmt_f64_exact(r.err_darwin_1s2p1),
-                fmt_f64(r.ratio_darwin_1s2p_avg),
-                fmt_f64_exact(r.err_darwin_1s2p_avg),
-                comma
-            ));
-        }
-    };
-
-    s.push_str("    \"dirac_husk_sweep\": [\n");
-    push_clock_rows(&mut s, &pc.dirac_husk_sweep);
-    s.push_str("    ],\n");
-    s.push_str("    \"d4_lattice_sweep\": [\n");
-    push_clock_rows(&mut s, &pc.d4_lattice_sweep);
-    s.push_str("    ],\n");
-    s.push_str("    \"negative_controls\": [\n");
-    for (idx, r) in pc.negative_controls.iter().enumerate() {
-        let comma = if idx + 1 < pc.negative_controls.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"m\": {}, \"a_b\": {}, \"s_used\": {}, \"q_1s2s\": {}, \"ratio_1s2s\": {}, \"err_1s2s\": {}}}{}\n",
-            r.label,
-            fmt_f64(r.m),
-            fmt_f64(r.a_b),
-            fmt_f64(r.s_used),
-            fmt_f64(r.q_1s2s),
-            fmt_f64(r.ratio_1s2s),
-            fmt_f64_exact(r.err_1s2s),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "schema_version": 1,
+        "suite": "bare-substrate-kinematics",
+        "mode": mode.as_str(),
+        "wall_ms": wall_ms,
+        "deterministic_zero_prng": true,
+        "epistemic_boundaries": {
+            "bare_u_zero_link_isotropic_clocks_proved": false,
+            "wf4_mixer_restores_o4_isotropy": true,
+            "mixer_192d_has_176_flat_orthogonal_bands": true,
+            "bound_pair_quartic_continuum_limit_one": true,
+            "darwin_exchange_cancels_static_q": true,
+            "s_2p_spherical_trace_exact_for_mz_averaged_multiplet_o1_ab2": true,
+        },
+        "self_tests": self_tests_json,
+        "part_a_isotropy_and_mixer": part_a_json,
+        "part_b_quartic_continuum": part_b_json,
+        "part_c_moving_clock_darwin": part_c_json,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {
@@ -3319,14 +3013,13 @@ mod tests {
 
     #[test]
     fn test_clean_zero_and_json_formatting() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-18), "0.0");
-        assert_eq!(fmt_f64_exact(-0.0), "0.0");
+        let neg_zero_json = to_pretty_json_deterministic(&json!({ "z": -0.0_f64 })).unwrap();
+        assert!(!neg_zero_json.contains("-0.0"));
         let pa = part_a_isotropy_and_mixer::run_part_a(RunMode::Smoke);
         let pb = part_b_quartic_continuum::run_part_b(RunMode::Smoke);
         let pc = part_c_moving_clock_darwin::run_part_c(RunMode::Smoke);
         let json = build_json(RunMode::Smoke, 1.0, &pa, &pb, &pc);
-        assert!(!json.contains("-0.0"));
+        assert!(!json.contains("-0.0,") && !json.contains("-0.0\n"));
         assert!(!json.contains(';'));
         assert!(json.contains("\"bare_u_zero_link_isotropic_clocks_proved\": false"));
     }

@@ -106,6 +106,14 @@ dependencies = [
 [[package]]
 name = "asymptotic-qldpc-thermo-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "async-covariant-qca-rust"
@@ -1619,6 +1627,13 @@ dependencies = [
 [[package]]
 name = "hyperbolic-dense-gauge-peterweyl-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "hyperbolic-hierarchy-d4-matching-rust"
@@ -2875,6 +2890,15 @@ version = "0.1.0"
 [[package]]
 name = "unquenched-spin7-smg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "utf8parse"

@@ -737,6 +737,7 @@ where
 // SECTION 2: PART 1 FIXED-POINT AUDIT & EXACT KOIDE Q = 2/3
 // =================================================================================================
 
+#[derive(Serialize)]
 struct FixedPointCovRow {
     label: String,
     tau_re: f64,
@@ -835,6 +836,7 @@ fn audit_fixed_point_cov(label: &str, tau: C64) -> FixedPointCovRow {
     }
 }
 
+#[derive(Serialize)]
 struct ZeroParamTextureRow {
     fixed_point: String,
     texture_id: String,
@@ -1005,6 +1007,7 @@ fn y2_in_st_eigenbasis(tau: C64) -> (C64, Vec3C) {
     (u, y_hat)
 }
 
+#[derive(Serialize)]
 struct DepartureScalingRow {
     eps: f64,
     tau_re: f64,
@@ -1404,6 +1407,7 @@ fn find_k_min(vals: &[f64]) -> (usize, bool, f64, f64) {
     (best_idx + 1, is_interior, best_val, curvature)
 }
 
+#[derive(Serialize)]
 struct FluxHitRow {
     n_uv: usize,
     n_ir: usize,
@@ -1418,30 +1422,6 @@ struct FluxHitRow {
     curvature_tot: f64,
     sens_eps: f64,
     sens_ratio: f64,
-}
-
-// =================================================================================================
-// JSON FORMATTING HELPERS
-// =================================================================================================
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "null".to_string()
-    } else if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let abs = v.abs();
-        if (1e-4..1e12).contains(&abs) {
-            format!("{v:.15}")
-        } else {
-            format!("{v:.15e}")
-        }
-    }
-}
-
-fn json_str(s: &str) -> String {
-    let escaped = s.replace('\\', "\\\\").replace('"', "\\\"");
-    format!("\"{escaped}\"")
 }
 
 // =================================================================================================

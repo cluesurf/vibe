@@ -217,7 +217,7 @@ fn jacobi_eig_sym4(mat: &Mat4R) -> [f64; 4] {
             flat[i * 4 + j] = mat[i][j];
         }
     }
-    let eigs = symmetric_eigenvalues(&flat, 4);
+    let eigs = symmetric_eigenvalues(4, &flat);
     [eigs[0], eigs[1], eigs[2], eigs[3]]
 }
 

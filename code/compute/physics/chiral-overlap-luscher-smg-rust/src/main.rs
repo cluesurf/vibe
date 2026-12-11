@@ -41,7 +41,7 @@ use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
-use std::ops::{Add, Div, Mul, Neg, Sub};
+use std::ops::{Add, Mul, Neg, Sub};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -285,15 +285,13 @@ fn cmat_dag(a: &[C64], n: usize) -> Vec<C64> {
 /// Complex Hermitian eigensolver backed by `faer` (`A V = V diag(E)`, sorted ascending).
 /// Returns `(vals, vecs)` where column `k` of `V` is `vecs[k * n + row]`.
 fn hermitian_jacobi(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
-    let m = faer::Mat::<faer::c64>::from_fn(n, n, |r, c| {
+    let m = faer::Mat::<faer::complex_native::c64>::from_fn(n, n, |r, c| {
         let z = mat[r * n + c];
-        faer::c64::new(z.re, z.im)
+        faer::complex_native::c64::new(z.re, z.im)
     });
-    let evd = m
-        .self_adjoint_eigen(faer::Side::Lower)
-        .expect("hermitian eigendecomposition");
-    let s = evd.S().column_vector();
-    let u = evd.U();
+    let evd = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = evd.s().column_vector();
+    let u = evd.u();
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
     let mut vals = vec![0.0; n];

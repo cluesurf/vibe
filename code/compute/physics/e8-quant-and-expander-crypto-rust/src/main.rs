@@ -2757,7 +2757,7 @@ fn format_results_json(
         },
         "ring_lwe_z9": lwe,
     });
-    let mut s = to_pretty_json_deterministic(&root);
+    let mut s = to_pretty_json_deterministic(&root).expect("serialize json");
     s.push('\n');
     s
 }

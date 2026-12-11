@@ -32,13 +32,18 @@
 // CLI: [--smoke | --full] [--out <path>]
 // =================================================================================================
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
+use std::ops::{Add, Div, Mul, Sub};
 use std::path::PathBuf;
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -77,58 +82,21 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn scale(self, s: f64) -> Self;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self * s
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self.norm()
     }
 }
 
@@ -318,53 +286,26 @@ fn build_site_yukawa(
     a
 }
 
-/// Exact real `8 x 8` matrix inverse + `(log|det|, sign)` via partial-pivoted Gaussian elimination.
+/// Exact real `8 x 8` matrix inverse + `(log|det|, sign)` backed by `nalgebra`.
 fn invert_real_8x8(a: &[[f64; 8]; 8]) -> ([[f64; 8]; 8], f64, f64) {
-    let mut m = *a;
-    let mut inv = [[0.0_f64; 8]; 8];
-    for i in 0..8 {
-        inv[i][i] = 1.0;
-    }
-    let mut sign = 1.0_f64;
+    let m = nalgebra::SMatrix::<f64, 8, 8>::from_row_iterator(a.iter().flatten().copied());
+    let lu = m.lu();
+    let u = lu.u();
+    let mut sign = lu.p().determinant::<f64>();
     let mut log_abs = 0.0_f64;
-    for col in 0..8 {
-        let mut piv = col;
-        let mut max_v = m[col][col].abs();
-        for row in (col + 1)..8 {
-            let v = m[row][col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        assert!(max_v > 1e-14, "Singular 8x8 Yukawa block");
-        if piv != col {
-            m.swap(col, piv);
-            inv.swap(col, piv);
+    for i in 0..8 {
+        let d = u[(i, i)];
+        assert!(d.abs() > 1e-14, "Singular 8x8 Yukawa block");
+        if d < 0.0 {
             sign = -sign;
         }
-        let diag = m[col][col];
-        if diag < 0.0 {
-            sign = -sign;
-        }
-        log_abs += diag.abs().ln();
-        let inv_d = 1.0 / diag;
-        for j in 0..8 {
-            m[col][j] *= inv_d;
-            inv[col][j] *= inv_d;
-        }
-        for row in 0..8 {
-            if row == col {
-                continue;
-            }
-            let f = m[row][col];
-            if f == 0.0 {
-                continue;
-            }
-            for j in 0..8 {
-                m[row][j] -= f * m[col][j];
-                inv[row][j] -= f * inv[col][j];
-            }
+        log_abs += d.abs().ln();
+    }
+    let inv_m = lu.try_inverse().expect("Singular 8x8 Yukawa block");
+    let mut inv = [[0.0_f64; 8]; 8];
+    for r in 0..8 {
+        for c in 0..8 {
+            inv[r][c] = inv_m[(r, c)];
         }
     }
     (inv, log_abs, sign)
@@ -399,166 +340,56 @@ fn dot8(a: &[f64; 8], b: &[f64; 8]) -> f64 {
 
 struct ComplexLu {
     n: usize,
-    re: Vec<f64>,
-    im: Vec<f64>,
-    piv: Vec<usize>,
+    lu: nalgebra::LU<Complex64, nalgebra::Dyn, nalgebra::Dyn>,
     log_abs_det: f64,
     phase: f64,
 }
 
 fn complex_lu(n: usize, mat_re: &[f64], mat_im: &[f64]) -> ComplexLu {
-    let mut re = mat_re.to_vec();
-    let mut im = mat_im.to_vec();
-    let mut piv: Vec<usize> = (0..n).collect();
-    let mut swaps = 0usize;
-
-    for k in 0..n {
-        let mut best_r = k;
-        let mut best_v = re[k * n + k] * re[k * n + k] + im[k * n + k] * im[k * n + k];
-        for r in (k + 1)..n {
-            let idx = r * n + k;
-            let v = re[idx] * re[idx] + im[idx] * im[idx];
-            if v > best_v {
-                best_v = v;
-                best_r = r;
-            }
-        }
-        assert!(best_v > 1e-28, "Near-singular complex matrix in LU (n={n}, k={k})");
-        if best_r != k {
-            piv.swap(k, best_r);
-            swaps += 1;
-            let row_k = k * n;
-            let row_b = best_r * n;
-            for c in 0..n {
-                re.swap(row_k + c, row_b + c);
-                im.swap(row_k + c, row_b + c);
-            }
-        }
-        let pr = re[k * n + k];
-        let pi = im[k * n + k];
-        let p_inv = 1.0 / (pr * pr + pi * pi);
-        let k_row = k * n;
-        for r in (k + 1)..n {
-            let r_row = r * n;
-            let xr = re[r_row + k];
-            let xi = im[r_row + k];
-            let lr = (xr * pr + xi * pi) * p_inv;
-            let li = (xi * pr - xr * pi) * p_inv;
-            re[r_row + k] = lr;
-            im[r_row + k] = li;
-            if lr == 0.0 && li == 0.0 {
-                continue;
-            }
-            for c in (k + 1)..n {
-                let ur = re[k_row + c];
-                let ui = im[k_row + c];
-                re[r_row + c] -= lr * ur - li * ui;
-                im[r_row + c] -= lr * ui + li * ur;
-            }
-        }
-    }
-
+    let data: Vec<Complex64> = mat_re
+        .iter()
+        .zip(mat_im.iter())
+        .map(|(&r, &i)| Complex64::new(r, i))
+        .collect();
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, &data);
+    let lu = dm.lu();
+    let u = lu.u();
     let mut log_abs_det = 0.0_f64;
-    let mut phase = if swaps % 2 == 1 { PI } else { 0.0 };
+    let mut phase = if lu.p().determinant::<f64>() < 0.0 {
+        PI
+    } else {
+        0.0
+    };
     for k in 0..n {
-        let dr = re[k * n + k];
-        let di = im[k * n + k];
-        log_abs_det += dr.hypot(di).ln();
-        phase += di.atan2(dr);
+        let diag = u[(k, k)];
+        let a = diag.norm();
+        assert!(a > 1e-14, "Near-singular complex matrix in LU (n={n}, k={k})");
+        log_abs_det += a.ln();
+        phase += diag.im.atan2(diag.re);
     }
-    // Wrap phase into (-PI, PI]
     phase = (phase + PI).rem_euclid(2.0 * PI) - PI;
-
     ComplexLu {
         n,
-        re,
-        im,
-        piv,
+        lu,
         log_abs_det,
         phase,
     }
 }
 
-/// Computes exact `A^{-1}` from `ComplexLu` in row-major `(inv_re, inv_im)` using
-/// contiguous row-vectorized forward/back substitution for SIMD throughput.
+/// Computes exact `A^{-1}` from `ComplexLu` in row-major `(inv_re, inv_im)` backed by `nalgebra`.
 fn complex_lu_inverse(lu: &ComplexLu) -> (Vec<f64>, Vec<f64>) {
     let n = lu.n;
+    let inv_m = lu
+        .lu
+        .try_inverse()
+        .expect("Singular complex matrix in LU inverse");
     let mut inv_re = vec![0.0_f64; n * n];
     let mut inv_im = vec![0.0_f64; n * n];
-
-    // Initialize inv = P (row i has 1.0 at column lu.piv[i])
-    for i in 0..n {
-        inv_re[i * n + lu.piv[i]] = 1.0;
-    }
-
-    // Row-vectorized forward substitution L Y = P
-    for i in 1..n {
-        let row_i = i * n;
-        for j in 0..i {
-            let lr = lu.re[row_i + j];
-            let li = lu.im[row_i + j];
-            if lr == 0.0 && li == 0.0 {
-                continue;
-            }
-            let row_j = j * n;
-            let (head_r, tail_r) = inv_re.split_at_mut(row_i);
-            let (head_i, tail_i) = inv_im.split_at_mut(row_i);
-            let yj_r = &head_r[row_j..(row_j + n)];
-            let yj_i = &head_i[row_j..(row_j + n)];
-            let yi_r = &mut tail_r[..n];
-            let yi_i = &mut tail_i[..n];
-            for c in 0..n {
-                let yr = yj_r[c];
-                let yi = yj_i[c];
-                yi_r[c] -= lr * yr - li * yi;
-                yi_i[c] -= lr * yi + li * yr;
-            }
-        }
-    }
-
-    // Precompute reciprocals of U diagonal
-    let mut d_re = vec![0.0_f64; n];
-    let mut d_im = vec![0.0_f64; n];
-    for i in 0..n {
-        let ur = lu.re[i * n + i];
-        let ui = lu.im[i * n + i];
-        let d2 = ur * ur + ui * ui;
-        d_re[i] = ur / d2;
-        d_im[i] = -ui / d2;
-    }
-
-    // Row-vectorized back substitution U X = Y
-    for i in (0..n).rev() {
-        let row_i = i * n;
-        for j in (i + 1)..n {
-            let ur = lu.re[row_i + j];
-            let ui = lu.im[row_i + j];
-            if ur == 0.0 && ui == 0.0 {
-                continue;
-            }
-            let row_j = j * n;
-            let (head_r, tail_r) = inv_re.split_at_mut(row_j);
-            let (head_i, tail_i) = inv_im.split_at_mut(row_j);
-            let xi_r = &mut head_r[row_i..(row_i + n)];
-            let xi_i = &mut head_i[row_i..(row_i + n)];
-            let xj_r = &tail_r[..n];
-            let xj_i = &tail_i[..n];
-            for c in 0..n {
-                let xr = xj_r[c];
-                let xi = xj_i[c];
-                xi_r[c] -= ur * xr - ui * xi;
-                xi_i[c] -= ur * xi + ui * xr;
-            }
-        }
-        let dr = d_re[i];
-        let di = d_im[i];
-        let xi_r = &mut inv_re[row_i..(row_i + n)];
-        let xi_i = &mut inv_im[row_i..(row_i + n)];
+    for r in 0..n {
         for c in 0..n {
-            let sr = xi_r[c];
-            let si = xi_i[c];
-            xi_r[c] = sr * dr - si * di;
-            xi_i[c] = sr * di + si * dr;
+            let z = inv_m[(r, c)];
+            inv_re[r * n + c] = z.re;
+            inv_im[r * n + c] = z.im;
         }
     }
     (inv_re, inv_im)
@@ -2334,7 +2165,8 @@ fn jackknife_corr_mass(corrs: &[Vec<f64>], lt: usize, n_blocks: usize, scale: f6
     (central, var.sqrt())
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct EnsembleStats {
     n_meas: usize,
     plaquette: f64,
@@ -2529,7 +2361,8 @@ fn jackknife_reweighted(vals: &[f64], weights: &[f64], n_blocks: usize) -> (f64,
 // 7. AUDITS: DETERMINANT POSITIVITY, PFAFFIAN, SIGN-PROBLEM CONTROL, HMC INTEGRITY, REWEIGHTING
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct DetSignAuditRow {
     lattice: String,
     samples: usize,
@@ -2810,7 +2643,8 @@ fn run_hmc_integrity_audit(
     (max_u_err, max_phi_err, max_rev_err, rev_dh)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ReweightCrossCheck {
     lattice: String,
     beta: f64,
@@ -2915,10 +2749,12 @@ fn run_reweighting_cross_check(
 }
 
 /// Deterministic parity micro-benchmark identically mirrored in TypeScript for `< 1e-9` cross-parity.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ParityMicroBenchmark {
     l4_seed: u64,
     l4_beta: f64,
+    #[serde(rename = "l4Gsmg")]
     l4_g_smg: f64,
     l4_log_det: f64,
     l4_det_phase_sin: f64,
@@ -2939,6 +2775,7 @@ struct ParityMicroBenchmark {
     l4_c4f_dt1: f64,
     l4_pfaffian_sq_err: f64,
     u2_neg_control_avg_phase_abs: f64,
+    #[serde(rename = "reweightNeff")]
     reweight_n_eff: f64,
     reweight_plaquette: f64,
     reweight_rotor_nn: f64,
@@ -3088,7 +2925,8 @@ fn run_parity_micro_benchmark(gammas: &[[[f64; 8]; 8]; 7]) -> ParityMicroBenchma
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SweepRow {
     lattice: String,
     vol: usize,
@@ -3153,152 +2991,8 @@ fn run_sweep_point(
 }
 
 // =================================================================================================
-// 8. JSON SERIALIZATION (FAIL-CLOSED FINITE NUMBERS)
+// 8. OCTONION CHECK & MAIN (CLI supports `--smoke`, `--full`, `--mode smoke|full`, `--out <path>`)
 // =================================================================================================
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite f64 in JSON output: {x}");
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", x)
-    }
-}
-
-fn json_stats(s: &EnsembleStats) -> String {
-    let b_arr: Vec<String> = s.bilinears_mean.iter().map(|&v| fmt_f64(v)).collect();
-    format!(
-        "{{\"nMeas\":{},\"plaquette\":{},\"plaquetteErr\":{},\"rotorNn\":{},\"rotorNnErr\":{},\"rotorMag\":{},\"chiPhi\":{},\"chiPhiErr\":{},\"sigmaMin\":{},\"sigmaMinErr\":{},\"mMirror\":{},\"mMirrorErr\":{},\"m2fSinglet\":{},\"m2fSingletErr\":{},\"m4f\":{},\"m4fErr\":{},\"maxAbsBilinear28\":{},\"maxBilinearZScore\":{},\"rmsBilinear28\":{},\"chi28\":{},\"chi28Err\":{},\"tauIntChi28\":{},\"nEffChi28\":{},\"tauIntBilinearMax\":{},\"tauIntBilinearMean\":{},\"nEffBilinearMin\":{},\"reG1Zero\":{},\"reG1ZeroErr\":{},\"luttingerSuppression\":{},\"acceptRate\":{},\"meanAbsDh\":{},\"bilinearsMean\":[{}]}}",
-        s.n_meas,
-        fmt_f64(s.plaquette),
-        fmt_f64(s.plaquette_err),
-        fmt_f64(s.rotor_nn),
-        fmt_f64(s.rotor_nn_err),
-        fmt_f64(s.rotor_mag),
-        fmt_f64(s.chi_phi),
-        fmt_f64(s.chi_phi_err),
-        fmt_f64(s.sigma_min),
-        fmt_f64(s.sigma_min_err),
-        fmt_f64(s.m_mirror),
-        fmt_f64(s.m_mirror_err),
-        fmt_f64(s.m_2f_singlet),
-        fmt_f64(s.m_2f_singlet_err),
-        fmt_f64(s.m_4f),
-        fmt_f64(s.m_4f_err),
-        fmt_f64(s.max_abs_bilinear_28),
-        fmt_f64(s.max_bilinear_z_score),
-        fmt_f64(s.rms_bilinear_28),
-        fmt_f64(s.chi_28),
-        fmt_f64(s.chi_28_err),
-        fmt_f64(s.tau_int_chi_28),
-        fmt_f64(s.n_eff_chi_28),
-        fmt_f64(s.tau_int_bilinear_max),
-        fmt_f64(s.tau_int_bilinear_mean),
-        fmt_f64(s.n_eff_bilinear_min),
-        fmt_f64(s.re_g1_zero),
-        fmt_f64(s.re_g1_zero_err),
-        fmt_f64(s.luttinger_suppression),
-        fmt_f64(s.accept_rate),
-        fmt_f64(s.mean_abs_dh),
-        b_arr.join(",")
-    )
-}
-
-fn json_sweep_row(r: &SweepRow) -> String {
-    format!(
-        "{{\"lattice\":\"{}\",\"vol\":{},\"beta\":{},\"gSmg\":{},\"deltaPlaquette\":{},\"deltaPlaquetteErr\":{},\"deltaRotorNn\":{},\"deltaRotorNnErr\":{},\"quenched\":{},\"unquenched\":{}}}",
-        r.lattice,
-        r.vol,
-        fmt_f64(r.beta),
-        fmt_f64(r.g_smg),
-        fmt_f64(r.delta_plaquette),
-        fmt_f64(r.delta_plaquette_err),
-        fmt_f64(r.delta_rotor_nn),
-        fmt_f64(r.delta_rotor_nn_err),
-        json_stats(&r.quenched),
-        json_stats(&r.unquenched)
-    )
-}
-
-fn json_det_audit(a: &DetSignAuditRow) -> String {
-    format!(
-        "{{\"lattice\":\"{}\",\"samples\":{},\"minLogDetRe\":{},\"maxImagRatio\":{},\"minCosPhase\":{},\"meanPhaseRe\":{},\"meanPhaseIm\":{},\"avgPhaseAbs\":{},\"negativeRealCount\":{},\"maxSchurVsDenseErr\":{},\"maxDetMdagMRelErr\":{},\"maxPfaffianSqRelErr\":{},\"minPfaffianCosPhase\":{}}}",
-        a.lattice,
-        a.samples,
-        fmt_f64(a.min_log_det_re),
-        fmt_f64(a.max_imag_ratio),
-        fmt_f64(a.min_cos_phase),
-        fmt_f64(a.mean_phase_re),
-        fmt_f64(a.mean_phase_im),
-        fmt_f64(a.avg_phase_abs),
-        a.negative_real_count,
-        fmt_f64(a.max_schur_vs_dense_err),
-        fmt_f64(a.max_det_mdagm_rel_err),
-        fmt_f64(a.max_pfaffian_sq_rel_err),
-        fmt_f64(a.min_pfaffian_cos_phase)
-    )
-}
-
-fn json_reweight(r: &ReweightCrossCheck) -> String {
-    format!(
-        "{{\"lattice\":\"{}\",\"beta\":{},\"gSmg\":{},\"nQuenched\":{},\"nHmc\":{},\"nEff\":{},\"nEffFrac\":{},\"quenchedPlaquette\":{},\"reweightedPlaquette\":{},\"reweightedPlaquetteErr\":{},\"hmcPlaquette\":{},\"hmcPlaquetteErr\":{},\"plaquetteZDiff\":{},\"quenchedRotorNn\":{},\"reweightedRotorNn\":{},\"reweightedRotorNnErr\":{},\"hmcRotorNn\":{},\"hmcRotorNnErr\":{},\"rotorNnZDiff\":{},\"quenchedSigmaMin\":{},\"reweightedSigmaMin\":{},\"hmcSigmaMin\":{}}}",
-        r.lattice,
-        fmt_f64(r.beta),
-        fmt_f64(r.g_smg),
-        r.n_quenched,
-        r.n_hmc,
-        fmt_f64(r.n_eff),
-        fmt_f64(r.n_eff_frac),
-        fmt_f64(r.quenched_plaquette),
-        fmt_f64(r.reweighted_plaquette),
-        fmt_f64(r.reweighted_plaquette_err),
-        fmt_f64(r.hmc_plaquette),
-        fmt_f64(r.hmc_plaquette_err),
-        fmt_f64(r.plaquette_z_diff),
-        fmt_f64(r.quenched_rotor_nn),
-        fmt_f64(r.reweighted_rotor_nn),
-        fmt_f64(r.reweighted_rotor_nn_err),
-        fmt_f64(r.hmc_rotor_nn),
-        fmt_f64(r.hmc_rotor_nn_err),
-        fmt_f64(r.rotor_nn_z_diff),
-        fmt_f64(r.quenched_sigma_min),
-        fmt_f64(r.reweighted_sigma_min),
-        fmt_f64(r.hmc_sigma_min)
-    )
-}
-
-fn json_parity(p: &ParityMicroBenchmark) -> String {
-    format!(
-        "{{\"l4Seed\":{},\"l4Beta\":{},\"l4Gsmg\":{},\"l4LogDet\":{},\"l4DetPhaseSin\":{},\"l4Plaquette\":{},\"l4RotorNn\":{},\"l4SigmaMin\":{},\"l4GaugeForceNorm\":{},\"l4RotorForceNorm\":{},\"l4AfterStepPlaquette\":{},\"l4AfterStepRotorNn\":{},\"l4AfterStepDeltaH\":{},\"l4ReversibilityErr\":{},\"l4MaxBilinear\":{},\"l4Chi28\":{},\"l4ReG1Zero\":{},\"l4LuttingerSuppression\":{},\"l4C2fSingletDt1\":{},\"l4C4fDt1\":{},\"l4PfaffianSqErr\":{},\"u2NegControlAvgPhaseAbs\":{},\"reweightNeff\":{},\"reweightPlaquette\":{},\"reweightRotorNn\":{},\"gsExplicitBreakActive4Min\":{},\"gsExplicitBreakOrth24Max\":{}}}",
-        p.l4_seed,
-        fmt_f64(p.l4_beta),
-        fmt_f64(p.l4_g_smg),
-        fmt_f64(p.l4_log_det),
-        fmt_f64(p.l4_det_phase_sin),
-        fmt_f64(p.l4_plaquette),
-        fmt_f64(p.l4_rotor_nn),
-        fmt_f64(p.l4_sigma_min),
-        fmt_f64(p.l4_gauge_force_norm),
-        fmt_f64(p.l4_rotor_force_norm),
-        fmt_f64(p.l4_after_step_plaquette),
-        fmt_f64(p.l4_after_step_rotor_nn),
-        fmt_f64(p.l4_after_step_delta_h),
-        fmt_f64(p.l4_reversibility_err),
-        fmt_f64(p.l4_max_bilinear),
-        fmt_f64(p.l4_chi_28),
-        fmt_f64(p.l4_re_g1_zero),
-        fmt_f64(p.l4_luttinger_suppression),
-        fmt_f64(p.l4_c2f_singlet_dt1),
-        fmt_f64(p.l4_c4f_dt1),
-        fmt_f64(p.l4_pfaffian_sq_err),
-        fmt_f64(p.u2_neg_control_avg_phase_abs),
-        fmt_f64(p.reweight_n_eff),
-        fmt_f64(p.reweight_plaquette),
-        fmt_f64(p.reweight_rotor_nn),
-        fmt_f64(p.gs_explicit_break_active4_min),
-        fmt_f64(p.gs_explicit_break_orth24_max)
-    )
-}
 
 fn check_octonion_algebra(gammas: &[[[f64; 8]; 8]; 7]) -> (f64, f64, f64) {
     let mut max_anti = 0.0_f64;
@@ -3342,29 +3036,9 @@ fn check_octonion_algebra(gammas: &[[[f64; 8]; 8]; 7]) -> (f64, f64, f64) {
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut idx = 1;
-    while idx < args.len() {
-        match args[idx].as_str() {
-            "--smoke" => smoke = true,
-            "--full" => smoke = false,
-            "--out" => {
-                idx += 1;
-                if idx >= args.len() {
-                    eprintln!("--out requires a path");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[idx]));
-            }
-            other => {
-                eprintln!("Unknown argument: {other}");
-                process::exit(2);
-            }
-        }
-        idx += 1;
-    }
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out.map(PathBuf::from);
 
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let default_out = manifest_dir.join(if smoke {
@@ -3438,102 +3112,55 @@ fn main() {
         }
     }
 
-    let n_threads = thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4)
-        .min(15);
-
-    // Parallel helper executing an indexed list of independent jobs deterministically
-    let run_par = |tasks: Vec<Box<dyn FnOnce() -> SweepRow + Send>>| -> Vec<SweepRow> {
-        let total = tasks.len();
-        if total == 0 {
-            return Vec::new();
-        }
-        let workers = n_threads.min(total);
-        // Round-robin static partitioning preserves deterministic execution without locks
-        let mut buckets: Vec<Vec<(usize, Box<dyn FnOnce() -> SweepRow + Send>)>> =
-            (0..workers).map(|_| Vec::new()).collect();
-        for (i, t) in tasks.into_iter().enumerate() {
-            buckets[i % workers].push((i, t));
-        }
-        let mut collected: Vec<(usize, SweepRow)> = Vec::with_capacity(total);
-        thread::scope(|s| {
-            let mut handles = Vec::with_capacity(workers);
-            for bucket in buckets {
-                handles.push(s.spawn(move || {
-                    let mut out = Vec::with_capacity(bucket.len());
-                    for (idx, f) in bucket {
-                        out.push((idx, f()));
-                    }
-                    out
-                }));
-            }
-            for h in handles {
-                collected.extend(h.join().expect("worker thread panicked"));
-            }
-        });
-        collected.sort_by_key(|(idx, _)| *idx);
-        collected.into_iter().map(|(_, r)| r).collect()
-    };
-
-    let tasks_3d: Vec<Box<dyn FnOnce() -> SweepRow + Send>> = jobs_3d
-        .into_iter()
+    let sweep_3d: Vec<SweepRow> = jobs_3d
+        .into_par_iter()
         .map(|(gi, g)| {
-            let gammas_c = gammas;
             let seed = 0x3000_0000_u64 + (gi as u64) * 101;
             let dt_u = if g == 0.0 { 0.09 } else if g <= 1.0 { 0.055 } else { 0.08 };
-            Box::new(move || {
-                run_sweep_point(
-                    &[2, 2, 2],
-                    "2x2x2",
-                    2.0,
-                    g,
-                    &gammas_c,
-                    seed,
-                    l4_therm,
-                    l4_meas,
-                    l4_skip,
-                    l4_steps,
-                    0.10,
-                    dt_u,
-                    l4_blocks,
-                )
-            }) as Box<dyn FnOnce() -> SweepRow + Send>
+            run_sweep_point(
+                &[2, 2, 2],
+                "2x2x2",
+                2.0,
+                g,
+                &gammas,
+                seed,
+                l4_therm,
+                l4_meas,
+                l4_skip,
+                l4_steps,
+                0.10,
+                dt_u,
+                l4_blocks,
+            )
         })
         .collect();
-    let sweep_3d = run_par(tasks_3d);
 
-    let tasks_l4: Vec<Box<dyn FnOnce() -> SweepRow + Send>> = jobs_l4
-        .into_iter()
+    let sweep_l4: Vec<SweepRow> = jobs_l4
+        .into_par_iter()
         .map(|(bi, gi, b, g)| {
-            let gammas_c = gammas;
             let seed = 0x4000_0000_u64 + (bi as u64) * 1009 + (gi as u64) * 37;
             let dt_u = if g == 0.0 { 0.095 } else if g <= 1.0 { 0.055 } else { 0.09 };
-            Box::new(move || {
-                run_sweep_point(
-                    &[4, 4],
-                    "4x4",
-                    b,
-                    g,
-                    &gammas_c,
-                    seed,
-                    l4_therm,
-                    l4_meas,
-                    l4_skip,
-                    l4_steps,
-                    0.10,
-                    dt_u,
-                    l4_blocks,
-                )
-            }) as Box<dyn FnOnce() -> SweepRow + Send>
+            run_sweep_point(
+                &[4, 4],
+                "4x4",
+                b,
+                g,
+                &gammas,
+                seed,
+                l4_therm,
+                l4_meas,
+                l4_skip,
+                l4_steps,
+                0.10,
+                dt_u,
+                l4_blocks,
+            )
         })
         .collect();
-    let sweep_l4 = run_par(tasks_l4);
 
-    let tasks_l6: Vec<Box<dyn FnOnce() -> SweepRow + Send>> = jobs_l6
-        .into_iter()
+    let sweep_l6: Vec<SweepRow> = jobs_l6
+        .into_par_iter()
         .map(|(bi, gi, b, g)| {
-            let gammas_c = gammas;
             let seed = 0x6000_0000_u64 + (bi as u64) * 1009 + (gi as u64) * 37;
             let dt_u = if g == 0.0 {
                 if b >= 3.5 { 0.045 } else { 0.06 }
@@ -3543,48 +3170,39 @@ fn main() {
                 0.08
             };
             let steps_u = if g == 0.0 { l6_steps + 3 } else { l6_steps };
-            Box::new(move || {
-                run_sweep_point(
-                    &[6, 6],
-                    "6x6",
-                    b,
-                    g,
-                    &gammas_c,
-                    seed,
-                    l6_therm,
-                    l6_meas,
-                    l6_skip,
-                    steps_u,
-                    0.09,
-                    dt_u,
-                    l6_blocks,
-                )
-            }) as Box<dyn FnOnce() -> SweepRow + Send>
+            run_sweep_point(
+                &[6, 6],
+                "6x6",
+                b,
+                g,
+                &gammas,
+                seed,
+                l6_therm,
+                l6_meas,
+                l6_skip,
+                steps_u,
+                0.09,
+                dt_u,
+                l6_blocks,
+            )
         })
         .collect();
-    let sweep_l6 = run_par(tasks_l6);
 
     // 5. Exact determinant-reweighting cross-checks vs independent unquenched HMC (parallelized)
     let rw_n_q = if smoke { 48 } else { 320 };
     let rw_n_u = if smoke { 24 } else { 120 };
-    let mut reweight_checks = Vec::new();
-    thread::scope(|s| {
-        let h1 = s.spawn(|| {
-            let g4l = LatticeGeom::new(&[4, 4]);
-            run_reweighting_cross_check(&g4l, "4x4", 2.0, 2.0, &gammas, rw_n_q, rw_n_u, 0x7001, 0x7002)
-        });
-        let h2 = s.spawn(|| {
-            let g4l = LatticeGeom::new(&[4, 4]);
-            run_reweighting_cross_check(&g4l, "4x4", 2.0, 2.5, &gammas, rw_n_q, rw_n_u, 0x7003, 0x7004)
-        });
-        let h3 = s.spawn(|| {
-            let g3l = LatticeGeom::new(&[2, 2, 2]);
-            run_reweighting_cross_check(&g3l, "2x2x2", 2.0, 2.0, &gammas, rw_n_q, rw_n_u, 0x7005, 0x7006)
-        });
-        reweight_checks.push(h1.join().expect("rw1"));
-        reweight_checks.push(h2.join().expect("rw2"));
-        reweight_checks.push(h3.join().expect("rw3"));
-    });
+    let rw_specs: &[(&[usize], &str, f64, f64, u64, u64)] = &[
+        (&[4, 4], "4x4", 2.0, 2.0, 0x7001, 0x7002),
+        (&[4, 4], "4x4", 2.0, 2.5, 0x7003, 0x7004),
+        (&[2, 2, 2], "2x2x2", 2.0, 2.0, 0x7005, 0x7006),
+    ];
+    let reweight_checks: Vec<ReweightCrossCheck> = rw_specs
+        .par_iter()
+        .map(|&(dims, lbl, beta, g_val, s1, s2)| {
+            let gl = LatticeGeom::new(dims);
+            run_reweighting_cross_check(&gl, lbl, beta, g_val, &gammas, rw_n_q, rw_n_u, s1, s2)
+        })
+        .collect();
 
     // 6. Golterman-Shamir Spontaneous & Explicit Symmetry-Breaking Positive Controls (parallelized)
     let gs_l4_therm = if smoke { 8 } else { 48 };
@@ -3595,67 +3213,31 @@ fn main() {
     let gs_l6_skip = if smoke { 1 } else { 3 };
     let gs_higgs_l6_dt = if smoke { 0.042 } else { 0.055 };
 
-    let (
-        ferro_higgs_l4_zero,
-        ferro_higgs_l6_zero,
-        ferro_higgs_l4_pinned,
-        ferro_higgs_l6_pinned,
-        smg_l4_pinned,
-        smg_l6_pinned,
-        explicit_break_l4,
-        explicit_break_l6,
-    ) = thread::scope(|s| {
-        let h1 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[4, 4]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8001, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.06, l4_blocks, true).0
-        });
-        let h2 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[6, 6]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8002, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, gs_higgs_l6_dt, l6_blocks, true).0
-        });
-        let h3 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[4, 4]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8003, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.06, l4_blocks, true).0
-        });
-        let h4 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[6, 6]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8004, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, gs_higgs_l6_dt, l6_blocks, true).0
-        });
-        let h5 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[4, 4]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8005, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.085, l4_blocks, false).0
-        });
-        let h6 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[6, 6]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8006, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, 0.075, l6_blocks, false).0
-        });
-        let h7 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[4, 4]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8007, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.075, l4_blocks, false).0
-        });
-        let h8 = s.spawn(|| {
-            let gl = LatticeGeom::new(&[6, 6]);
-            let p = ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true };
-            run_hmc_ensemble(&gl, &p, &gammas, 0x8008, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, 0.07, l6_blocks, false).0
-        });
-        (
-            h1.join().expect("gs1"),
-            h2.join().expect("gs2"),
-            h3.join().expect("gs3"),
-            h4.join().expect("gs4"),
-            h5.join().expect("gs5"),
-            h6.join().expect("gs6"),
-            h7.join().expect("gs7"),
-            h8.join().expect("gs8"),
-        )
-    });
+    let gs_specs: Vec<(&[usize], ActionParams, u64, usize, usize, usize, usize, f64, usize, bool)> = vec![
+        (&[4, 4], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true }, 0x8001, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.06, l4_blocks, true),
+        (&[6, 6], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.0, unquenched: true }, 0x8002, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, gs_higgs_l6_dt, l6_blocks, true),
+        (&[4, 4], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true }, 0x8003, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.06, l4_blocks, true),
+        (&[6, 6], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 4.0, m_break: 0.0, h_probe: 0.05, unquenched: true }, 0x8004, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, gs_higgs_l6_dt, l6_blocks, true),
+        (&[4, 4], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true }, 0x8005, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.085, l4_blocks, false),
+        (&[6, 6], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.0, h_probe: 0.05, unquenched: true }, 0x8006, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, 0.075, l6_blocks, false),
+        (&[4, 4], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true }, 0x8007, gs_l4_therm, gs_l4_meas, gs_l4_skip, l4_steps, 0.075, l4_blocks, false),
+        (&[6, 6], ActionParams { beta: 2.0, g_smg: 2.0, kappa_rotor: 0.0, m_break: 0.6, h_probe: 0.0, unquenched: true }, 0x8008, gs_l6_therm, gs_l6_meas, gs_l6_skip, l6_steps, 0.07, l6_blocks, false),
+    ];
+    let mut gs_out: Vec<EnsembleStats> = gs_specs
+        .into_par_iter()
+        .map(|(dims, p, seed, th, nm, sk, st, dt, blk, cold)| {
+            let gl = LatticeGeom::new(dims);
+            run_hmc_ensemble(&gl, &p, &gammas, seed, th, nm, sk, st, dt, blk, cold).0
+        })
+        .collect();
+    let explicit_break_l6 = gs_out.pop().unwrap();
+    let explicit_break_l4 = gs_out.pop().unwrap();
+    let smg_l6_pinned = gs_out.pop().unwrap();
+    let smg_l4_pinned = gs_out.pop().unwrap();
+    let ferro_higgs_l6_pinned = gs_out.pop().unwrap();
+    let ferro_higgs_l4_pinned = gs_out.pop().unwrap();
+    let ferro_higgs_l6_zero = gs_out.pop().unwrap();
+    let ferro_higgs_l4_zero = gs_out.pop().unwrap();
 
     // Extract active 4 Gamma_1 Fano channels vs orthogonal 24 channels on explicit_break controls
     let active_idx = [0usize, 13, 22, 27];
@@ -3690,50 +3272,58 @@ fn main() {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mode_str = if smoke { "smoke" } else { "full" };
 
-    let s3_json: Vec<String> = sweep_3d.iter().map(json_sweep_row).collect();
-    let s4_json: Vec<String> = sweep_l4.iter().map(json_sweep_row).collect();
-    let s6_json: Vec<String> = sweep_l6.iter().map(json_sweep_row).collect();
-    let rw_json: Vec<String> = reweight_checks.iter().map(json_reweight).collect();
-
-    let json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"determinismNote\": \"Strictly deterministic fixed-seed SplitMix64 trajectory stream with Box-Muller Gaussian momentum refreshment for symplectic HMC on SU(2) x S^7, cross-checked against exact determinant reweighting on identical ensembles.\",\n  \"octonionAlgebraCheck\": {{\"maxAntisymErr\": {}, \"maxCliffordErr\": {}, \"maxYukawaOrthErr\": {}}},\n  \"determinantSignAudit\": {{\n    \"l4Su2Spin7\": {},\n    \"cluster2x2x2Su2Spin7\": {},\n    \"signProblemNegativeControl\": {}\n  }},\n  \"hmcIntegrityAudit\": {{\"l4GaugeForceMaxRelErr\": {}, \"l4RotorForceMaxRelErr\": {}, \"l4ReversibilityMaxErr\": {}, \"l4ReversibilityDeltaH\": {}, \"cluster2x2x2GaugeForceMaxRelErr\": {}, \"cluster2x2x2RotorForceMaxRelErr\": {}}},\n  \"parityMicroBenchmark\": {},\n  \"reweightingCrossChecks\": [{}],\n  \"cluster2x2x2Sweep\": [{}],\n  \"sweepL4\": [{}],\n  \"sweepL6\": [{}],\n  \"goltermanShamirControls\": {{\n    \"ferroHiggsL4ZeroField\": {},\n    \"ferroHiggsL6ZeroField\": {},\n    \"ferroHiggsL4Pinned\": {},\n    \"ferroHiggsL6Pinned\": {},\n    \"smgL4Pinned\": {},\n    \"smgL6Pinned\": {},\n    \"explicitBreakL4\": {},\n    \"explicitBreakL6\": {},\n    \"explicitBreakL4Active4Min\": {},\n    \"explicitBreakL4Orth24Max\": {},\n    \"explicitBreakL6Active4Min\": {},\n    \"explicitBreakL6Orth24Max\": {}\n  }},\n  \"phaseBoundarySummary\": {{\n    \"refBeta\": 2.0,\n    \"refGsmg\": {},\n    \"smgChi28VolRatioL6OverL4\": {},\n    \"higgsChi28VolRatioL6OverL4\": {},\n    \"smgChiPhiVolRatioL6OverL4\": {},\n    \"higgsChiPhiVolRatioL6OverL4\": {},\n    \"tierCBoundaryNote\": \"Finite L = 4, 6 (2D spacetime) and 2x2x2 (3D cluster) unquenched SU(2) x Spin(7) HMC verifies dynamical fermion determinant positivity, backreaction, symmetric gapping with 28/28 zero Majorana bilinears, and Golterman-Shamir Higgsing separation, but does NOT establish the infinite-volume L -> infinity, a -> 0+ 3+1D continuum chiral lattice gauge limit.\"\n  }}\n}}\n",
-        mode_str,
-        fmt_f64(elapsed_ms),
-        fmt_f64(max_anti),
-        fmt_f64(max_cliff),
-        fmt_f64(max_orth),
-        json_det_audit(&det_l4),
-        json_det_audit(&det_3d),
-        json_det_audit(&det_neg),
-        fmt_f64(l4_u_err),
-        fmt_f64(l4_phi_err),
-        fmt_f64(l4_rev_err),
-        fmt_f64(l4_rev_dh),
-        fmt_f64(c3_u_err),
-        fmt_f64(c3_phi_err),
-        json_parity(&parity),
-        rw_json.join(",\n    "),
-        s3_json.join(",\n    "),
-        s4_json.join(",\n    "),
-        s6_json.join(",\n    "),
-        json_stats(&ferro_higgs_l4_zero),
-        json_stats(&ferro_higgs_l6_zero),
-        json_stats(&ferro_higgs_l4_pinned),
-        json_stats(&ferro_higgs_l6_pinned),
-        json_stats(&smg_l4_pinned),
-        json_stats(&smg_l6_pinned),
-        json_stats(&explicit_break_l4),
-        json_stats(&explicit_break_l6),
-        fmt_f64(active4_min(&explicit_break_l4)),
-        fmt_f64(orth24_max(&explicit_break_l4)),
-        fmt_f64(active4_min(&explicit_break_l6)),
-        fmt_f64(orth24_max(&explicit_break_l6)),
-        fmt_f64(target_g),
-        fmt_f64(smg_chi28_vol_ratio),
-        fmt_f64(higgs_chi28_vol_ratio),
-        fmt_f64(smg_chi_phi_vol_ratio),
-        fmt_f64(higgs_chi_phi_vol_ratio),
-    );
+    let payload = json!({
+        "mode": mode_str,
+        "elapsedMs": elapsed_ms,
+        "determinismNote": "Strictly deterministic fixed-seed SplitMix64 trajectory stream with Box-Muller Gaussian momentum refreshment for symplectic HMC on SU(2) x S^7, cross-checked against exact determinant reweighting on identical ensembles.",
+        "octonionAlgebraCheck": {
+            "maxAntisymErr": max_anti,
+            "maxCliffordErr": max_cliff,
+            "maxYukawaOrthErr": max_orth,
+        },
+        "determinantSignAudit": {
+            "l4Su2Spin7": det_l4,
+            "cluster2x2x2Su2Spin7": det_3d,
+            "signProblemNegativeControl": det_neg,
+        },
+        "hmcIntegrityAudit": {
+            "l4GaugeForceMaxRelErr": l4_u_err,
+            "l4RotorForceMaxRelErr": l4_phi_err,
+            "l4ReversibilityMaxErr": l4_rev_err,
+            "l4ReversibilityDeltaH": l4_rev_dh,
+            "cluster2x2x2GaugeForceMaxRelErr": c3_u_err,
+            "cluster2x2x2RotorForceMaxRelErr": c3_phi_err,
+        },
+        "parityMicroBenchmark": parity,
+        "reweightingCrossChecks": reweight_checks,
+        "cluster2x2x2Sweep": sweep_3d,
+        "sweepL4": sweep_l4,
+        "sweepL6": sweep_l6,
+        "goltermanShamirControls": {
+            "ferroHiggsL4ZeroField": ferro_higgs_l4_zero,
+            "ferroHiggsL6ZeroField": ferro_higgs_l6_zero,
+            "ferroHiggsL4Pinned": ferro_higgs_l4_pinned,
+            "ferroHiggsL6Pinned": ferro_higgs_l6_pinned,
+            "smgL4Pinned": smg_l4_pinned,
+            "smgL6Pinned": smg_l6_pinned,
+            "explicitBreakL4": explicit_break_l4,
+            "explicitBreakL6": explicit_break_l6,
+            "explicitBreakL4Active4Min": active4_min(&explicit_break_l4),
+            "explicitBreakL4Orth24Max": orth24_max(&explicit_break_l4),
+            "explicitBreakL6Active4Min": active4_min(&explicit_break_l6),
+            "explicitBreakL6Orth24Max": orth24_max(&explicit_break_l6),
+        },
+        "phaseBoundarySummary": {
+            "refBeta": 2.0,
+            "refGsmg": target_g,
+            "smgChi28VolRatioL6OverL4": smg_chi28_vol_ratio,
+            "higgsChi28VolRatioL6OverL4": higgs_chi28_vol_ratio,
+            "smgChiPhiVolRatioL6OverL4": smg_chi_phi_vol_ratio,
+            "higgsChiPhiVolRatioL6OverL4": higgs_chi_phi_vol_ratio,
+            "tierCBoundaryNote": "Finite L = 4, 6 (2D spacetime) and 2x2x2 (3D cluster) unquenched SU(2) x Spin(7) HMC verifies dynamical fermion determinant positivity, backreaction, symmetric gapping with 28/28 zero Majorana bilinears, and Golterman-Shamir Higgsing separation, but does NOT establish the infinite-volume L -> infinity, a -> 0+ 3+1D continuum chiral lattice gauge limit.",
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     let mut f = File::create(&out_file).expect("Failed to create output JSON");
     f.write_all(json.as_bytes()).expect("Failed to write output JSON");

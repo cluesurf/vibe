@@ -117,15 +117,14 @@ fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
     if n == 1 {
         return (vec![mat[0].re], vec![C64::ONE]);
     }
-    let m = faer::Mat::<faer::c64>::from_fn(n, n, |r, c| {
+    let m = faer::Mat::from_fn(n, n, |r, c| {
         let v = mat[r * n + c];
-        faer::c64::new(v.re, v.im)
+        faer::complex_native::c64::new(v.re, v.im)
     });
-    let eig = m
-        .self_adjoint_eigen(faer::Side::Lower)
-        .expect("Hermitian eigendecomposition failed");
-    let raw_vals: Vec<f64> = (0..n).map(|i| eig.S().column_vector()[i].re).collect();
-    let u = eig.U();
+    let eig = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = eig.s().column_vector();
+    let raw_vals: Vec<f64> = (0..n).map(|i| s[i].re).collect();
+    let u = eig.u();
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&i, &j| raw_vals[i].total_cmp(&raw_vals[j]));
     let evals: Vec<f64> = order.iter().map(|&i| raw_vals[i]).collect();
@@ -3193,7 +3192,7 @@ fn serialize_json(
             "tier_c_constructive_realtime_lorentzian_qft_proved": false,
         },
     });
-    let mut s = to_pretty_json_deterministic(&root);
+    let mut s = to_pretty_json_deterministic(&root).expect("serialize json");
     s.push('\n');
     s
 }
