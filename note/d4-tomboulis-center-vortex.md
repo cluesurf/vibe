@@ -1,6 +1,6 @@
 # Self-Dual 24-Cell Tomboulis Center-Vortex Percolation on 4D `D₄`
 
-This note documents the exact mathematics, Lean `4.35.0` formal proofs, deterministic pure-Rust Monte Carlo and cohomology engine (`vibe-core`, `nalgebra`, `rayon`, `serde_json`), independent TypeScript mirror, live `11/11` mutant verification suite, and explicit Tier C boundaries for Tomboulis center-vortex decomposition and twisted-boundary vortex free-energy analysis on the self-dual 4D `D₄` lattice.
+This note documents the exact mathematics, Lean `4.35.0` formal proofs, deterministic pure-Rust Monte Carlo and cohomology engine (`base`, `nalgebra`, `rayon`, `serde_json`), independent TypeScript mirror, live `11/11` mutant verification suite, and explicit Tier C boundaries for Tomboulis center-vortex decomposition and twisted-boundary vortex free-energy analysis on the self-dual 4D `D₄` lattice.
 
 ## Conceptual Dependency Graph
 

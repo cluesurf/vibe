@@ -265,7 +265,7 @@ Modes:
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
   --mode=rust    Build, unit-test, and run release smoke checks on the curated
-                 pure-Rust scientific workspace (vibe-core + flagship engines)
+                 pure-Rust scientific workspace (base + flagship engines)
                  and registered Rust crates (207 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.

@@ -5,7 +5,7 @@ edition.workspace = true
 publish = false
 
 [dependencies]
-vibe-core.workspace = true
+base.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 num-complex.workspace = true

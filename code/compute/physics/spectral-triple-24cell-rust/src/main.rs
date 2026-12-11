@@ -1,7 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::env;
+use base::json::to_pretty_json_deterministic;
+use base::quat::{hurwitz_2t_24, Quat};
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -27,59 +32,10 @@ const RATIO_MU_E_PDG: f64 = 206.768;
 const RATIO_TOP_UP_MZ_PDG: f64 = 135_000.0;
 const RATIO_BOT_DOWN_MZ_PDG: f64 = 1050.0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-}
+type C64 = Complex64;
+const C0: C64 = C64::new(0.0, 0.0);
+const C1: C64 = C64::new(1.0, 0.0);
+const CI: C64 = C64::new(0.0, 1.0);
 
 #[derive(Clone)]
 struct Mat96 {
@@ -89,14 +45,14 @@ struct Mat96 {
 impl Mat96 {
     fn zero() -> Self {
         Self {
-            data: vec![C64::ZERO; DIM * DIM],
+            data: vec![C0; DIM * DIM],
         }
     }
 
     fn identity() -> Self {
         let mut m = Self::zero();
         for i in 0..DIM {
-            m.set(i, i, C64::ONE);
+            m.set(i, i, C1);
         }
         m
     }
@@ -114,7 +70,7 @@ impl Mat96 {
     #[inline]
     fn add_at(&mut self, r: usize, c: usize, v: C64) {
         let idx = r * DIM + c;
-        self.data[idx] = self.data[idx].add(v);
+        self.data[idx] += v;
     }
 
     fn dagger(&self) -> Self {
@@ -148,7 +104,7 @@ impl Mat96 {
     fn sub(&self, o: &Self) -> Self {
         let mut out = Self::zero();
         for i in 0..self.data.len() {
-            out.data[i] = self.data[i].sub(o.data[i]);
+            out.data[i] = self.data[i] - o.data[i];
         }
         out
     }
@@ -156,7 +112,7 @@ impl Mat96 {
     fn add(&self, o: &Self) -> Self {
         let mut out = Self::zero();
         for i in 0..self.data.len() {
-            out.data[i] = self.data[i].add(o.data[i]);
+            out.data[i] = self.data[i] + o.data[i];
         }
         out
     }
@@ -176,7 +132,7 @@ impl Mat96 {
                     if b.re == 0.0 && b.im == 0.0 {
                         continue;
                     }
-                    out.data[row_off + c] = out.data[row_off + c].add(a.mul(b));
+                    out.data[row_off + c] += a * b;
                 }
             }
         }
@@ -192,9 +148,9 @@ impl Mat96 {
     }
 
     fn trace(&self) -> C64 {
-        let mut acc = C64::ZERO;
+        let mut acc = C0;
         for i in 0..DIM {
-            acc = acc.add(self.get(i, i));
+            acc += self.get(i, i);
         }
         acc
     }
@@ -202,7 +158,7 @@ impl Mat96 {
     fn frob_norm(&self) -> f64 {
         let mut acc = 0.0;
         for v in &self.data {
-            acc += v.norm_sq();
+            acc += v.norm_sqr();
         }
         acc.sqrt()
     }
@@ -235,7 +191,7 @@ impl Mat96 {
         for r in 0..DIM {
             for c in 0..DIM {
                 let v = self.get(r, c);
-                if v.norm_sq() > 0.0 {
+                if v.norm_sqr() > 0.0 {
                     entries.push((r, c, v));
                 }
             }
@@ -252,7 +208,7 @@ fn comm_dense_sparse(a: &Mat96, s: &[(usize, usize, C64)]) -> Mat96 {
         for r in 0..DIM {
             let av = a.get(r, k);
             if av.re != 0.0 || av.im != 0.0 {
-                out.add_at(r, c, av.mul(sv));
+                out.add_at(r, c, av * sv);
             }
         }
     }
@@ -261,8 +217,7 @@ fn comm_dense_sparse(a: &Mat96, s: &[(usize, usize, C64)]) -> Mat96 {
         for c in 0..DIM {
             let av = a.get(k, c);
             if av.re != 0.0 || av.im != 0.0 {
-                let prod = sv.mul(av);
-                out.add_at(r, c, C64::new(-prod.re, -prod.im));
+                out.add_at(r, c, -(sv * av));
             }
         }
     }
@@ -282,7 +237,7 @@ fn idx_pbar(g: usize, ew: usize, c: usize) -> usize {
 type Mat3 = [[C64; 3]; 3];
 
 fn mat3_zero() -> Mat3 {
-    [[C64::ZERO; 3]; 3]
+    [[C0; 3]; 3]
 }
 
 fn mat3_diag(d0: f64, d1: f64, d2: f64) -> Mat3 {
@@ -297,9 +252,9 @@ fn mat3_dag_mul(a: &Mat3, b: &Mat3) -> Mat3 {
     let mut out = mat3_zero();
     for i in 0..3 {
         for j in 0..3 {
-            let mut acc = C64::ZERO;
+            let mut acc = C0;
             for k in 0..3 {
-                acc = acc.add(a[k][i].conj().mul(b[k][j]));
+                acc += a[k][i].conj() * b[k][j];
             }
             out[i][j] = acc;
         }
@@ -311,9 +266,9 @@ fn mat3_mul(a: &Mat3, b: &Mat3) -> Mat3 {
     let mut out = mat3_zero();
     for i in 0..3 {
         for j in 0..3 {
-            let mut acc = C64::ZERO;
+            let mut acc = C0;
             for k in 0..3 {
-                acc = acc.add(a[i][k].mul(b[k][j]));
+                acc += a[i][k] * b[k][j];
             }
             out[i][j] = acc;
         }
@@ -333,6 +288,7 @@ struct YukawaPack {
     y_r: Mat3, // complex symmetric: y_r[i][j] == y_r[j][i]
 }
 
+#[derive(Serialize)]
 struct SpectralMoments {
     a: f64,
     b: f64,
@@ -480,8 +436,8 @@ fn pi_ps(q_r: [[C64; 2]; 2], q_l: [[C64; 2]; 2], m4: [[C64; 4]; 4]) -> Mat96 {
 
 /// Representation of Standard Model algebra A_SM = C (+) H (+) M_3(C) on H_F (dim 96).
 fn pi_sm(lambda: C64, q_l: [[C64; 2]; 2], m3: [[C64; 3]; 3]) -> Mat96 {
-    let q_r = [[lambda, C64::ZERO], [C64::ZERO, lambda.conj()]];
-    let mut m4 = [[C64::ZERO; 4]; 4];
+    let q_r = [[lambda, C0], [C0, lambda.conj()]];
+    let mut m4 = [[C0; 4]; 4];
     m4[0][0] = lambda;
     for r in 0..3 {
         for k in 0..3 {
@@ -493,16 +449,16 @@ fn pi_sm(lambda: C64, q_l: [[C64; 2]; 2], m3: [[C64; 3]; 3]) -> Mat96 {
 
 fn quat_basis() -> [[[C64; 2]; 2]; 4] {
     [
-        [[C64::ONE, C64::ZERO], [C64::ZERO, C64::ONE]], // 1
-        [[C64::I, C64::ZERO], [C64::ZERO, C64::new(0.0, -1.0)]], // i
-        [[C64::ZERO, C64::ONE], [C64::new(-1.0, 0.0), C64::ZERO]], // j
-        [[C64::ZERO, C64::I], [C64::I, C64::ZERO]],     // k
+        [[C1, C0], [C0, C1]],                         // 1
+        [[CI, C0], [C0, C64::new(0.0, -1.0)]],        // i
+        [[C0, C1], [C64::new(-1.0, 0.0), C0]],        // j
+        [[C0, CI], [CI, C0]],                         // k
     ]
 }
 
 fn build_ps_generators() -> Vec<(String, Mat96)> {
-    let z2 = [[C64::ZERO; 2]; 2];
-    let z4 = [[C64::ZERO; 4]; 4];
+    let z2 = [[C0; 2]; 2];
+    let z4 = [[C0; 4]; 4];
     let qb = quat_basis();
     let qnames = ["1", "i", "j", "k"];
     let mut gens = Vec::with_capacity(40);
@@ -515,10 +471,10 @@ fn build_ps_generators() -> Vec<(String, Mat96)> {
     for r in 0..4 {
         for c in 0..4 {
             let mut m4_re = z4;
-            m4_re[r][c] = C64::ONE;
+            m4_re[r][c] = C1;
             gens.push((format!("M4_re({},{})", r, c), pi_ps(z2, z2, m4_re)));
             let mut m4_im = z4;
-            m4_im[r][c] = C64::I;
+            m4_im[r][c] = CI;
             gens.push((format!("M4_im({},{})", r, c), pi_ps(z2, z2, m4_im)));
         }
     }
@@ -526,29 +482,30 @@ fn build_ps_generators() -> Vec<(String, Mat96)> {
 }
 
 fn build_sm_generators() -> Vec<(String, Mat96)> {
-    let z2 = [[C64::ZERO; 2]; 2];
-    let z3 = [[C64::ZERO; 3]; 3];
+    let z2 = [[C0; 2]; 2];
+    let z3 = [[C0; 3]; 3];
     let qb = quat_basis();
     let qnames = ["1", "i", "j", "k"];
     let mut gens = Vec::with_capacity(24);
-    gens.push(("C(1)".to_string(), pi_sm(C64::ONE, z2, z3)));
-    gens.push(("C(i)".to_string(), pi_sm(C64::I, z2, z3)));
+    gens.push(("C(1)".to_string(), pi_sm(C1, z2, z3)));
+    gens.push(("C(i)".to_string(), pi_sm(CI, z2, z3)));
     for (idx, q) in qb.iter().enumerate() {
-        gens.push((format!("H_L({})", qnames[idx]), pi_sm(C64::ZERO, *q, z3)));
+        gens.push((format!("H_L({})", qnames[idx]), pi_sm(C0, *q, z3)));
     }
     for r in 0..3 {
         for c in 0..3 {
             let mut m3_re = z3;
-            m3_re[r][c] = C64::ONE;
-            gens.push((format!("M3_re({},{})", r, c), pi_sm(C64::ZERO, z2, m3_re)));
+            m3_re[r][c] = C1;
+            gens.push((format!("M3_re({},{})", r, c), pi_sm(C0, z2, m3_re)));
             let mut m3_im = z3;
-            m3_im[r][c] = C64::I;
-            gens.push((format!("M3_im({},{})", r, c), pi_sm(C64::ZERO, z2, m3_im)));
+            m3_im[r][c] = CI;
+            gens.push((format!("M3_im({},{})", r, c), pi_sm(C0, z2, m3_im)));
         }
     }
     gens
 }
 
+#[derive(Serialize)]
 struct AlgebraAudit {
     generator_count: usize,
     pair_count: usize,
@@ -602,87 +559,75 @@ fn audit_algebra(gens: &[(String, Mat96)], gamma_f: &Mat96, d_f: &Mat96) -> Alge
 }
 
 /// 24-cell unit Hurwitz quaternions (binary tetrahedral group 2T = SL(2, 3), order 24).
+#[derive(Serialize)]
 struct Cell24Geometry {
     vertex_count: usize,
     edge_count: usize,
     degree_min: usize,
     degree_max: usize,
+    q4_half_int_edges: usize,
     group_2t_closed: bool,
     tr_a1: f64,
     tr_a2: f64,
     tr_a3: f64,
     tr_a4: f64,
     eigenvalues_sorted: Vec<f64>,
-    coset_quotient_3x3: [[f64; 3]; 3],
+    coset_quotient_diag: f64,
+    coset_quotient_offdiag: f64,
     bare_2t_singular_values: [f64; 3],
     zeta9_twist_singular_values: [f64; 3],
-    q4_half_int_edges: usize,
-}
-
-fn qmul(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
-    // Represented as doubled coordinates (2*w, 2*x, 2*y, 2*z), so product divides by 2.
-    let w = (a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3]) / 2;
-    let x = (a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2]) / 2;
-    let y = (a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1]) / 2;
-    let z = (a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]) / 2;
-    [w, x, y, z]
 }
 
 fn build_24cell_geometry() -> Cell24Geometry {
-    let mut verts: Vec<[i32; 4]> = Vec::with_capacity(24);
-    // 8 axial vertices (+-2, 0, 0, 0) permutations = Q_8 (coset 0)
-    for axis in 0..4 {
-        for &sgn in &[2, -2] {
-            let mut v = [0; 4];
-            v[axis] = sgn;
-            verts.push(v);
-        }
-    }
-    // 16 half-integer vertices (+-1, +-1, +-1, +-1) split by sign parity into coset 1 (even # of -1) and coset 2 (odd # of -1)
-    let mut even_v = Vec::new();
-    let mut odd_v = Vec::new();
-    for mask in 0u32..16 {
-        let mut v = [0; 4];
-        let mut negs = 0u32;
-        for k in 0..4 {
-            if ((mask >> k) & 1) == 1 {
-                v[k] = -1;
-                negs += 1;
-            } else {
-                v[k] = 1;
-            }
-        }
+    let raw = hurwitz_2t_24();
+    assert_eq!(raw.len(), 24);
+    // Partition into Q_8 (coset 0, 8 axial units) + two 8-element half-integer cosets by sign parity.
+    let mut verts: Vec<Quat> = Vec::with_capacity(24);
+    verts.extend_from_slice(&raw[0..8]);
+    let mut even_v = Vec::with_capacity(8);
+    let mut odd_v = Vec::with_capacity(8);
+    for &q in &raw[8..24] {
+        let negs = (q.w < 0.0) as u32 + (q.x < 0.0) as u32 + (q.y < 0.0) as u32 + (q.z < 0.0) as u32;
         if negs % 2 == 0 {
-            even_v.push(v);
+            even_v.push(q);
         } else {
-            odd_v.push(v);
+            odd_v.push(q);
         }
     }
     verts.extend(even_v);
     verts.extend(odd_v);
     assert_eq!(verts.len(), 24);
 
-    // Verify 2T group closure under quaternion multiplication
+    // Verify 2T group closure under base::quat::Quat multiplication.
     let mut group_2t_closed = true;
     for &a in &verts {
         for &b in &verts {
-            let p = qmul(a, b);
-            if !verts.contains(&p) {
+            let p = a.mul(b);
+            let found = verts.iter().any(|&c| {
+                (c.w - p.w).abs() < 1e-12
+                    && (c.x - p.x).abs() < 1e-12
+                    && (c.y - p.y).abs() < 1e-12
+                    && (c.z - p.z).abs() < 1e-12
+            });
+            if !found {
                 group_2t_closed = false;
             }
         }
     }
 
-    // Adjacency matrix A_24: u . v = 1/2 in unit coords <=> u_2 . v_2 = 2 in doubled coords
-    let mut adj = [[0.0f64; 24]; 24];
+    // Adjacency matrix A_24: u . v = 1/2 in unit quaternion coords.
+    let mut adj = DMatrix::<f64>::zeros(24, 24);
     let mut degs = [0usize; 24];
     let mut edge_double = 0usize;
     let mut q4_half_double = 0usize;
     for i in 0..24 {
         for j in 0..24 {
-            let dot2: i32 = (0..4).map(|k| verts[i][k] * verts[j][k]).sum();
-            if dot2 == 2 {
-                adj[i][j] = 1.0;
+            let dot = verts[i].w * verts[j].w
+                + verts[i].x * verts[j].x
+                + verts[i].y * verts[j].y
+                + verts[i].z * verts[j].z;
+            if (dot - 0.5).abs() < 1e-12 {
+                adj[(i, j)] = 1.0;
                 degs[i] += 1;
                 edge_double += 1;
                 if i >= 8 && j >= 8 {
@@ -693,73 +638,17 @@ fn build_24cell_geometry() -> Cell24Geometry {
     }
 
     // Exact power traces Tr(A^k) for k = 1..4
-    let mat24_mul = |x: &[[f64; 24]; 24], y: &[[f64; 24]; 24]| -> [[f64; 24]; 24] {
-        let mut out = [[0.0; 24]; 24];
-        for r in 0..24 {
-            for k in 0..24 {
-                let xrk = x[r][k];
-                if xrk == 0.0 {
-                    continue;
-                }
-                for c in 0..24 {
-                    out[r][c] += xrk * y[k][c];
-                }
-            }
-        }
-        out
-    };
-    let a2 = mat24_mul(&adj, &adj);
-    let a3 = mat24_mul(&a2, &adj);
-    let a4 = mat24_mul(&a2, &a2);
-    let tr_a1: f64 = (0..24).map(|i| adj[i][i]).sum();
-    let tr_a2: f64 = (0..24).map(|i| a2[i][i]).sum();
-    let tr_a3: f64 = (0..24).map(|i| a3[i][i]).sum();
-    let tr_a4: f64 = (0..24).map(|i| a4[i][i]).sum();
+    let a2 = &adj * &adj;
+    let a3 = &a2 * &adj;
+    let a4 = &a2 * &a2;
+    let tr_a1 = adj.trace();
+    let tr_a2 = a2.trace();
+    let tr_a3 = a3.trace();
+    let tr_a4 = a4.trace();
 
-    // Cyclic Jacobi symmetric eigensolver for A_24
-    let mut m = adj;
-    for _sweep in 0..40 {
-        let mut max_off = 0.0f64;
-        for p in 0..24 {
-            for q in (p + 1)..24 {
-                let apq = m[p][q];
-                if apq.abs() > max_off {
-                    max_off = apq.abs();
-                }
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = m[p][p];
-                let aqq = m[q][q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                for i in 0..24 {
-                    if i != p && i != q {
-                        let mip = m[i][p];
-                        let miq = m[i][q];
-                        m[i][p] = c * mip - s * miq;
-                        m[p][i] = m[i][p];
-                        m[i][q] = s * mip + c * miq;
-                        m[q][i] = m[i][q];
-                    }
-                }
-                m[p][p] = c * c * app - 2.0 * s * c * apq + s * s * aqq;
-                m[q][q] = s * s * app + 2.0 * s * c * apq + c * c * aqq;
-                m[p][q] = 0.0;
-                m[q][p] = 0.0;
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-    let mut evals: Vec<f64> = (0..24).map(|i| m[i][i]).collect();
+    // Symmetric eigensolver for A_24 via nalgebra
+    let eig = adj.clone().symmetric_eigen();
+    let mut evals: Vec<f64> = eig.eigenvalues.iter().copied().collect();
     evals.sort_by(|a, b| b.total_cmp(a));
 
     // Q_8 coset quotient 3x3 matrix (each coset has 8 vertices)
@@ -769,7 +658,7 @@ fn build_24cell_geometry() -> Cell24Geometry {
             let mut sum = 0.0;
             for i in (8 * c1)..(8 * (c1 + 1)) {
                 for j in (8 * c2)..(8 * (c2 + 1)) {
-                    sum += adj[i][j];
+                    sum += adj[(i, j)];
                 }
             }
             quotient[c1][c2] = sum / 8.0;
@@ -794,16 +683,17 @@ fn build_24cell_geometry() -> Cell24Geometry {
         edge_count: edge_double / 2,
         degree_min: *degs.iter().min().unwrap(),
         degree_max: *degs.iter().max().unwrap(),
+        q4_half_int_edges: q4_half_double / 2,
         group_2t_closed,
         tr_a1,
         tr_a2,
         tr_a3,
         tr_a4,
         eigenvalues_sorted: evals,
-        coset_quotient_3x3: quotient,
+        coset_quotient_diag: quotient[0][0],
+        coset_quotient_offdiag: quotient[0][1],
         bare_2t_singular_values,
         zeta9_twist_singular_values: z9_sv,
-        q4_half_int_edges: q4_half_double / 2,
     }
 }
 
@@ -843,14 +733,15 @@ fn build_d24_bare(keep_only_order_one_edges: bool) -> Mat96 {
                 let np_idx = idx_p(g, new_ew, new_col);
                 let npb_idx = idx_pbar(g, new_ew, new_col);
 
-                d.set(p_idx, np_idx, C64::ONE);
-                d.set(pb_idx, npb_idx, C64::ONE);
+                d.set(p_idx, np_idx, C1);
+                d.set(pb_idx, npb_idx, C1);
             }
         }
     }
     d
 }
 
+#[derive(Serialize)]
 struct GaugeTraceAudit {
     tr_y2_one_gen_p: f64,
     tr_t3l2_one_gen_p: f64,
@@ -1109,6 +1000,7 @@ fn rk4_coupled(mut s: [f64; 8], mu_start: f64, mu_end: f64, steps: usize) -> [f6
     s
 }
 
+#[derive(Serialize)]
 struct GaugeTriangleAudit {
     g1_mz: f64,
     g2_mz: f64,
@@ -1283,6 +1175,7 @@ fn run_gauge_triangle_audit(steps: usize) -> GaugeTriangleAudit {
     }
 }
 
+#[derive(Serialize)]
 struct BareCandidateResult {
     label: String,
     lambda_scale_gev: f64,
@@ -1299,6 +1192,7 @@ struct BareCandidateResult {
     ruled_out_gt_5sigma: bool,
 }
 
+#[derive(Serialize)]
 struct SigmaSweepRow {
     rho: f64,
     m_sigma_gev: f64,
@@ -1427,16 +1321,115 @@ fn eval_sigma_point(
     }
 }
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "null".to_string()
-    } else if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() < 1e-4 || v.abs() >= 1e7 {
-        format!("{:.15e}", v)
-    } else {
-        format!("{:.15}", v)
-    }
+#[derive(Serialize)]
+struct KoSigns {
+    epsilon_j2: i32,
+    epsilon_jd: i32,
+    epsilon_jgamma: i32,
+}
+
+#[derive(Serialize)]
+struct PsObstructionChannels {
+    hr_offdiag_beta_frob: f64,
+    m4_leptoquark_frob: f64,
+    u1_lambda_neq_mu_frob: f64,
+}
+
+#[derive(Serialize)]
+struct Bare24CellQ4Dirac {
+    herm_err: f64,
+    gamma_anticomm_err: f64,
+    j_comm_err: f64,
+    sm_max_order_one: f64,
+    sm_order_one_violations: usize,
+    ps_max_order_one: f64,
+    ps_order_one_violations: usize,
+    projected_o1_sm_max_order_one: f64,
+    projected_o1_sm_violations: usize,
+}
+
+#[derive(Serialize)]
+struct Part1FiniteSpectralTriple {
+    hilbert_dim: usize,
+    generations: usize,
+    states_per_generation: usize,
+    ko_dimension_mod_8: usize,
+    ko_signs: KoSigns,
+    gamma_sq_err: f64,
+    gamma_herm_err: f64,
+    gamma_trace: f64,
+    df_herm_err: f64,
+    df_gamma_anticomm_err: f64,
+    j_df_comm_err: f64,
+    j_gamma_anticomm_err: f64,
+    algebra_sm_with_df: AlgebraAudit,
+    algebra_ps_with_df: AlgebraAudit,
+    ps_order_one_obstruction_channels: PsObstructionChannels,
+    bare_24cell_q4_dirac: Bare24CellQ4Dirac,
+    cell24_2t_geometry: Cell24Geometry,
+}
+
+#[derive(Serialize)]
+struct Part2SpectralAction {
+    gauge_traces: GaugeTraceAudit,
+    moments_full_3gen: SpectralMoments,
+    moments_bare_2t: SpectralMoments,
+    moments_hierarchical_top_gut: SpectralMoments,
+}
+
+#[derive(Serialize)]
+struct Pdg2026Reference {
+    m_z_gev: f64,
+    m_t_pole_gev: f64,
+    v_ew_gev: f64,
+    alpha_em_inv_mz: f64,
+    sin2_theta_w_mz: f64,
+    alpha_s_mz: f64,
+    m_h_gev: f64,
+    ratio_tau_e: f64,
+    ratio_mu_e: f64,
+    ratio_top_up_mz: f64,
+    ratio_bot_down_mz: f64,
+}
+
+#[derive(Serialize)]
+struct BareMassRatioFalsification {
+    bare_2t_max_to_min: f64,
+    zeta9_twist_max_to_min: f64,
+    pdg_tau_to_e_shortfall_factor_2t: f64,
+    pdg_tau_to_e_shortfall_factor_zeta9: f64,
+    linear_24cell_yukawa_falsified: bool,
+}
+
+#[derive(Serialize)]
+struct SigmaSingletExtension {
+    rge_approximation: &'static str,
+    rho_stability_wall_3_pow_quarter: f64,
+    rho_star_for_125_20_gev: f64,
+    at_rho_star_ms_1e13: SigmaSweepRow,
+    at_rho_star_ms_1e11: SigmaSweepRow,
+    at_rho_star_ms_1e15: SigmaSweepRow,
+    rho_sweep_ms_1e13: Vec<SigmaSweepRow>,
+}
+
+#[derive(Serialize)]
+struct Part3Pdg2026Rge {
+    pdg2026_reference: Pdg2026Reference,
+    gauge_triangle_2loop: GaugeTriangleAudit,
+    bare_mass_ratio_falsification: BareMassRatioFalsification,
+    bare_candidates_no_sigma: Vec<BareCandidateResult>,
+    sigma_singlet_extension: SigmaSingletExtension,
+}
+
+#[derive(Serialize)]
+struct SpectralTripleReport<'a> {
+    schema: &'static str,
+    mode: &'a str,
+    rge_steps: usize,
+    wall_seconds: f64,
+    part1_finite_spectral_triple: Part1FiniteSpectralTriple,
+    part2_spectral_action_and_unification: Part2SpectralAction,
+    part3_pdg2026_rge_confrontation: Part3Pdg2026Rge,
 }
 
 fn run_pipeline(mode: &str) -> String {
@@ -1490,25 +1483,25 @@ fn run_pipeline(mode: &str) -> String {
     let audit_sm = audit_algebra(&sm_gens, &gamma_f, &d_f);
 
     // Explicit 3-channel Pati-Salam order-one obstruction breakdown
-    let z2 = [[C64::ZERO; 2]; 2];
-    let z4 = [[C64::ZERO; 4]; 4];
-    let q_j = [[C64::ZERO, C64::ONE], [C64::new(-1.0, 0.0), C64::ZERO]];
+    let z2 = [[C0; 2]; 2];
+    let z4 = [[C0; 4]; 4];
+    let q_j = [[C0, C1], [C64::new(-1.0, 0.0), C0]];
     let a_hr_off = pi_ps(q_j, z2, z4);
-    let b_ci = pi_sm(C64::I, z2, [[C64::ZERO; 3]; 3]);
+    let b_ci = pi_sm(CI, z2, [[C0; 3]; 3]);
     let obs_hr_beta = d_f.comm(&a_hr_off).comm(&a_hr_off.opposite()).frob_norm();
 
     let mut m4_lq = z4;
-    m4_lq[0][1] = C64::ONE;
+    m4_lq[0][1] = C1;
     let a_lq = pi_ps(z2, z2, m4_lq);
     let obs_m4_leptoquark = d_f.comm(&a_lq).comm(&b_ci.opposite()).frob_norm();
 
-    let q_r_u1 = [[C64::ONE, C64::ZERO], [C64::ZERO, C64::ONE]];
+    let q_r_u1 = [[C1, C0], [C0, C1]];
     let a_u1_mismatch = pi_ps(q_r_u1, z2, z4); // lambda_R = 1, mu_lep = 0 => lambda != mu
     let obs_u1_lambda_neq_mu = d_f
         .comm(&a_u1_mismatch)
         .comm(&pi_ps(z2, z2, {
             let mut m = z4;
-            m[0][0] = C64::I;
+            m[0][0] = CI;
             m
         })
         .opposite())
@@ -1534,7 +1527,7 @@ fn run_pipeline(mode: &str) -> String {
     for i in 0..3 {
         for j in 0..3 {
             if i != j {
-                m_2t[i][j] = C64::ONE;
+                m_2t[i][j] = C1;
             }
         }
     }
@@ -1693,322 +1686,118 @@ fn run_pipeline(mode: &str) -> String {
 
     let wall_seconds = t0.elapsed().as_secs_f64();
 
-    // Serialize clean deterministic JSON
-    let mut out = String::with_capacity(16_384);
-    out.push_str("{\n");
-    out.push_str("  \"schema\": \"vibe.spectral_triple_24cell.v1\",\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    out.push_str(&format!("  \"rge_steps\": {},\n", rge_steps));
-    out.push_str(&format!("  \"wall_seconds\": {},\n", fmt_f64(wall_seconds)));
+    let bare_2t_max_to_min =
+        cell24.bare_2t_singular_values[0] / cell24.bare_2t_singular_values[2];
+    let zeta9_twist_max_to_min =
+        cell24.zeta9_twist_singular_values[0] / cell24.zeta9_twist_singular_values[2];
 
-    // Part 1
-    out.push_str("  \"part1_finite_spectral_triple\": {\n");
-    out.push_str(&format!("    \"hilbert_dim\": {},\n", DIM));
-    out.push_str("    \"generations\": 3,\n");
-    out.push_str("    \"states_per_generation\": 32,\n");
-    out.push_str("    \"ko_dimension_mod_8\": 6,\n");
-    out.push_str("    \"ko_signs\": { \"epsilon_j2\": 1, \"epsilon_jd\": 1, \"epsilon_jgamma\": -1 },\n");
-    out.push_str(&format!("    \"gamma_sq_err\": {},\n", fmt_f64(gamma_sq_err)));
-    out.push_str(&format!("    \"gamma_herm_err\": {},\n", fmt_f64(gamma_herm_err)));
-    out.push_str(&format!("    \"gamma_trace\": {},\n", fmt_f64(gamma_trace)));
-    out.push_str(&format!("    \"df_herm_err\": {},\n", fmt_f64(df_herm_err)));
-    out.push_str(&format!("    \"df_gamma_anticomm_err\": {},\n", fmt_f64(df_gamma_anticomm_err)));
-    out.push_str(&format!("    \"j_df_comm_err\": {},\n", fmt_f64(j_df_comm_err)));
-    out.push_str(&format!("    \"j_gamma_anticomm_err\": {},\n", fmt_f64(j_gamma_anticomm_err)));
-
-    let push_audit = |buf: &mut String, key: &str, a: &AlgebraAudit, comma: bool| {
-        buf.push_str(&format!("    \"{}\": {{\n", key));
-        buf.push_str(&format!("      \"generator_count\": {},\n", a.generator_count));
-        buf.push_str(&format!("      \"pair_count\": {},\n", a.pair_count));
-        buf.push_str(&format!("      \"max_grading_comm\": {},\n", fmt_f64(a.max_grading_comm)));
-        buf.push_str(&format!("      \"max_order_zero\": {},\n", fmt_f64(a.max_order_zero)));
-        buf.push_str(&format!("      \"max_order_one\": {},\n", fmt_f64(a.max_order_one)));
-        buf.push_str(&format!("      \"order_one_violations\": {}\n", a.order_one_violations));
-        buf.push_str(if comma { "    },\n" } else { "    }\n" });
+    let report = SpectralTripleReport {
+        schema: "vibe.spectral_triple_24cell.v1",
+        mode,
+        rge_steps,
+        wall_seconds,
+        part1_finite_spectral_triple: Part1FiniteSpectralTriple {
+            hilbert_dim: DIM,
+            generations: 3,
+            states_per_generation: 32,
+            ko_dimension_mod_8: 6,
+            ko_signs: KoSigns {
+                epsilon_j2: 1,
+                epsilon_jd: 1,
+                epsilon_jgamma: -1,
+            },
+            gamma_sq_err,
+            gamma_herm_err,
+            gamma_trace,
+            df_herm_err,
+            df_gamma_anticomm_err,
+            j_df_comm_err,
+            j_gamma_anticomm_err,
+            algebra_sm_with_df: audit_sm,
+            algebra_ps_with_df: audit_ps,
+            ps_order_one_obstruction_channels: PsObstructionChannels {
+                hr_offdiag_beta_frob: obs_hr_beta,
+                m4_leptoquark_frob: obs_m4_leptoquark,
+                u1_lambda_neq_mu_frob: obs_u1_lambda_neq_mu,
+            },
+            bare_24cell_q4_dirac: Bare24CellQ4Dirac {
+                herm_err: d24_bare_herm_err,
+                gamma_anticomm_err: d24_bare_gamma_anticomm_err,
+                j_comm_err: d24_bare_j_comm_err,
+                sm_max_order_one: audit_d24_bare_sm.max_order_one,
+                sm_order_one_violations: audit_d24_bare_sm.order_one_violations,
+                ps_max_order_one: audit_d24_bare_ps.max_order_one,
+                ps_order_one_violations: audit_d24_bare_ps.order_one_violations,
+                projected_o1_sm_max_order_one: audit_d24_proj_sm.max_order_one,
+                projected_o1_sm_violations: audit_d24_proj_sm.order_one_violations,
+            },
+            cell24_2t_geometry: cell24,
+        },
+        part2_spectral_action_and_unification: Part2SpectralAction {
+            gauge_traces,
+            moments_full_3gen: moments_full,
+            moments_bare_2t: moments_2t,
+            moments_hierarchical_top_gut: moments_top_gut,
+        },
+        part3_pdg2026_rge_confrontation: Part3Pdg2026Rge {
+            pdg2026_reference: Pdg2026Reference {
+                m_z_gev: M_Z_GEV,
+                m_t_pole_gev: M_T_POLE_GEV,
+                v_ew_gev: V_EW_GEV,
+                alpha_em_inv_mz: ALPHA_EM_INV_MZ_PDG,
+                sin2_theta_w_mz: SIN2_THETA_W_MZ_PDG,
+                alpha_s_mz: ALPHA_S_MZ_PDG,
+                m_h_gev: M_H_PDG_GEV,
+                ratio_tau_e: RATIO_TAU_E_PDG,
+                ratio_mu_e: RATIO_MU_E_PDG,
+                ratio_top_up_mz: RATIO_TOP_UP_MZ_PDG,
+                ratio_bot_down_mz: RATIO_BOT_DOWN_MZ_PDG,
+            },
+            gauge_triangle_2loop: triangle,
+            bare_mass_ratio_falsification: BareMassRatioFalsification {
+                bare_2t_max_to_min,
+                zeta9_twist_max_to_min,
+                pdg_tau_to_e_shortfall_factor_2t: RATIO_TAU_E_PDG / bare_2t_max_to_min,
+                pdg_tau_to_e_shortfall_factor_zeta9: RATIO_TAU_E_PDG / zeta9_twist_max_to_min,
+                linear_24cell_yukawa_falsified: true,
+            },
+            bare_candidates_no_sigma: bare_candidates,
+            sigma_singlet_extension: SigmaSingletExtension {
+                rge_approximation: "2loop_sm_plus_1loop_sigma_portal_omitting_2loop_portal_and_yr",
+                rho_stability_wall_3_pow_quarter: rho_stability_wall,
+                rho_star_for_125_20_gev: rho_star,
+                at_rho_star_ms_1e13: sigma_at_rho_star,
+                at_rho_star_ms_1e11: sigma_at_rho_star_1e11,
+                at_rho_star_ms_1e15: sigma_at_rho_star_1e15,
+                rho_sweep_ms_1e13: sigma_sweep,
+            },
+        },
     };
 
-    push_audit(&mut out, "algebra_sm_with_df", &audit_sm, true);
-    push_audit(&mut out, "algebra_ps_with_df", &audit_ps, true);
-    out.push_str("    \"ps_order_one_obstruction_channels\": {\n");
-    out.push_str(&format!("      \"hr_offdiag_beta_frob\": {},\n", fmt_f64(obs_hr_beta)));
-    out.push_str(&format!("      \"m4_leptoquark_frob\": {},\n", fmt_f64(obs_m4_leptoquark)));
-    out.push_str(&format!("      \"u1_lambda_neq_mu_frob\": {}\n", fmt_f64(obs_u1_lambda_neq_mu)));
-    out.push_str("    },\n");
-    out.push_str("    \"bare_24cell_q4_dirac\": {\n");
-    out.push_str(&format!("      \"herm_err\": {},\n", fmt_f64(d24_bare_herm_err)));
-    out.push_str(&format!("      \"gamma_anticomm_err\": {},\n", fmt_f64(d24_bare_gamma_anticomm_err)));
-    out.push_str(&format!("      \"j_comm_err\": {},\n", fmt_f64(d24_bare_j_comm_err)));
-    out.push_str(&format!("      \"sm_max_order_one\": {},\n", fmt_f64(audit_d24_bare_sm.max_order_one)));
-    out.push_str(&format!("      \"sm_order_one_violations\": {},\n", audit_d24_bare_sm.order_one_violations));
-    out.push_str(&format!("      \"ps_max_order_one\": {},\n", fmt_f64(audit_d24_bare_ps.max_order_one)));
-    out.push_str(&format!("      \"ps_order_one_violations\": {},\n", audit_d24_bare_ps.order_one_violations));
-    out.push_str(&format!("      \"projected_o1_sm_max_order_one\": {},\n", fmt_f64(audit_d24_proj_sm.max_order_one)));
-    out.push_str(&format!("      \"projected_o1_sm_violations\": {}\n", audit_d24_proj_sm.order_one_violations));
-    out.push_str("    },\n");
+    to_pretty_json_deterministic(&report).expect("Failed to serialize JSON output")
+}
 
-    out.push_str("    \"cell24_2t_geometry\": {\n");
-    out.push_str(&format!("      \"vertex_count\": {},\n", cell24.vertex_count));
-    out.push_str(&format!("      \"edge_count\": {},\n", cell24.edge_count));
-    out.push_str(&format!("      \"degree_min\": {},\n", cell24.degree_min));
-    out.push_str(&format!("      \"degree_max\": {},\n", cell24.degree_max));
-    out.push_str(&format!("      \"q4_half_int_edges\": {},\n", cell24.q4_half_int_edges));
-    out.push_str(&format!("      \"group_2t_closed\": {},\n", cell24.group_2t_closed));
-    out.push_str(&format!("      \"tr_a1\": {},\n", fmt_f64(cell24.tr_a1)));
-    out.push_str(&format!("      \"tr_a2\": {},\n", fmt_f64(cell24.tr_a2)));
-    out.push_str(&format!("      \"tr_a3\": {},\n", fmt_f64(cell24.tr_a3)));
-    out.push_str(&format!("      \"tr_a4\": {},\n", fmt_f64(cell24.tr_a4)));
-    out.push_str("      \"eigenvalues_sorted\": [");
-    for (i, ev) in cell24.eigenvalues_sorted.iter().enumerate() {
-        if i > 0 {
-            out.push_str(", ");
-        }
-        out.push_str(&fmt_f64(*ev));
-    }
-    out.push_str("],\n");
-    out.push_str(&format!(
-        "      \"coset_quotient_diag\": {},\n",
-        fmt_f64(cell24.coset_quotient_3x3[0][0])
-    ));
-    out.push_str(&format!(
-        "      \"coset_quotient_offdiag\": {},\n",
-        fmt_f64(cell24.coset_quotient_3x3[0][1])
-    ));
-    out.push_str(&format!(
-        "      \"bare_2t_singular_values\": [{}, {}, {}],\n",
-        fmt_f64(cell24.bare_2t_singular_values[0]),
-        fmt_f64(cell24.bare_2t_singular_values[1]),
-        fmt_f64(cell24.bare_2t_singular_values[2])
-    ));
-    out.push_str(&format!(
-        "      \"zeta9_twist_singular_values\": [{}, {}, {}]\n",
-        fmt_f64(cell24.zeta9_twist_singular_values[0]),
-        fmt_f64(cell24.zeta9_twist_singular_values[1]),
-        fmt_f64(cell24.zeta9_twist_singular_values[2])
-    ));
-    out.push_str("    }\n");
-    out.push_str("  },\n");
-
-    // Part 2
-    out.push_str("  \"part2_spectral_action_and_unification\": {\n");
-    out.push_str("    \"gauge_traces\": {\n");
-    out.push_str(&format!("      \"tr_y2_one_gen_p\": {},\n", fmt_f64(gauge_traces.tr_y2_one_gen_p)));
-    out.push_str(&format!("      \"tr_t3l2_one_gen_p\": {},\n", fmt_f64(gauge_traces.tr_t3l2_one_gen_p)));
-    out.push_str(&format!("      \"tr_t3c2_one_gen_p\": {},\n", fmt_f64(gauge_traces.tr_t3c2_one_gen_p)));
-    out.push_str(&format!("      \"tr_q2_one_gen_p\": {},\n", fmt_f64(gauge_traces.tr_q2_one_gen_p)));
-    out.push_str(&format!("      \"tr_t3l_y_one_gen_p\": {},\n", fmt_f64(gauge_traces.tr_t3l_y_one_gen_p)));
-    out.push_str(&format!("      \"tr_y2_full_96\": {},\n", fmt_f64(gauge_traces.tr_y2_full_96)));
-    out.push_str(&format!("      \"tr_t3l2_full_96\": {},\n", fmt_f64(gauge_traces.tr_t3l2_full_96)));
-    out.push_str(&format!("      \"tr_t3c2_full_96\": {},\n", fmt_f64(gauge_traces.tr_t3c2_full_96)));
-    out.push_str(&format!("      \"tr_q2_full_96\": {},\n", fmt_f64(gauge_traces.tr_q2_full_96)));
-    out.push_str(&format!("      \"sin2_theta_w_gut\": {},\n", fmt_f64(gauge_traces.sin2_theta_w_gut)));
-    out.push_str(&format!("      \"g1_gut_norm_sq_factor\": {},\n", fmt_f64(gauge_traces.g1_gut_norm_sq_factor)));
-    out.push_str(&format!("      \"anomaly_tr_y\": {},\n", fmt_f64(gauge_traces.anomaly_tr_y)));
-    out.push_str(&format!("      \"anomaly_tr_y3\": {},\n", fmt_f64(gauge_traces.anomaly_tr_y3)));
-    out.push_str(&format!("      \"anomaly_tr_t3l2_y\": {},\n", fmt_f64(gauge_traces.anomaly_tr_t3l2_y)));
-    out.push_str(&format!("      \"anomaly_tr_t3c2_y\": {}\n", fmt_f64(gauge_traces.anomaly_tr_t3c2_y)));
-    out.push_str("    },\n");
-
-    let push_moments = |buf: &mut String, key: &str, m: &SpectralMoments, comma: bool| {
-        buf.push_str(&format!("    \"{}\": {{\n", key));
-        buf.push_str(&format!("      \"a\": {},\n", fmt_f64(m.a)));
-        buf.push_str(&format!("      \"b\": {},\n", fmt_f64(m.b)));
-        buf.push_str(&format!("      \"c\": {},\n", fmt_f64(m.c)));
-        buf.push_str(&format!("      \"d\": {},\n", fmt_f64(m.d)));
-        buf.push_str(&format!("      \"e\": {},\n", fmt_f64(m.e)));
-        buf.push_str(&format!("      \"b_over_a2\": {},\n", fmt_f64(m.b_over_a2)));
-        buf.push_str(&format!("      \"d_over_c2\": {},\n", fmt_f64(m.d_over_c2)));
-        buf.push_str(&format!("      \"e_over_ac\": {},\n", fmt_f64(m.e_over_ac)));
-        buf.push_str(&format!("      \"tr_df2_matrix\": {},\n", fmt_f64(m.tr_df2_matrix)));
-        buf.push_str(&format!("      \"tr_df2_formula\": {},\n", fmt_f64(m.tr_df2_formula)));
-        buf.push_str(&format!("      \"tr_df2_err\": {},\n", fmt_f64(m.tr_df2_err)));
-        buf.push_str(&format!("      \"tr_df4_matrix\": {},\n", fmt_f64(m.tr_df4_matrix)));
-        buf.push_str(&format!("      \"tr_df4_formula\": {},\n", fmt_f64(m.tr_df4_formula)));
-        buf.push_str(&format!("      \"tr_df4_err\": {}\n", fmt_f64(m.tr_df4_err)));
-        buf.push_str(if comma { "    },\n" } else { "    }\n" });
-    };
-
-    push_moments(&mut out, "moments_full_3gen", &moments_full, true);
-    push_moments(&mut out, "moments_bare_2t", &moments_2t, true);
-    push_moments(&mut out, "moments_hierarchical_top_gut", &moments_top_gut, false);
-    out.push_str("  },\n");
-
-    // Part 3
-    out.push_str("  \"part3_pdg2026_rge_confrontation\": {\n");
-    out.push_str("    \"pdg2026_reference\": {\n");
-    out.push_str(&format!("      \"m_z_gev\": {},\n", fmt_f64(M_Z_GEV)));
-    out.push_str(&format!("      \"m_t_pole_gev\": {},\n", fmt_f64(M_T_POLE_GEV)));
-    out.push_str(&format!("      \"v_ew_gev\": {},\n", fmt_f64(V_EW_GEV)));
-    out.push_str(&format!("      \"alpha_em_inv_mz\": {},\n", fmt_f64(ALPHA_EM_INV_MZ_PDG)));
-    out.push_str(&format!("      \"sin2_theta_w_mz\": {},\n", fmt_f64(SIN2_THETA_W_MZ_PDG)));
-    out.push_str(&format!("      \"alpha_s_mz\": {},\n", fmt_f64(ALPHA_S_MZ_PDG)));
-    out.push_str(&format!("      \"m_h_gev\": {},\n", fmt_f64(M_H_PDG_GEV)));
-    out.push_str(&format!("      \"ratio_tau_e\": {},\n", fmt_f64(RATIO_TAU_E_PDG)));
-    out.push_str(&format!("      \"ratio_mu_e\": {},\n", fmt_f64(RATIO_MU_E_PDG)));
-    out.push_str(&format!("      \"ratio_top_up_mz\": {},\n", fmt_f64(RATIO_TOP_UP_MZ_PDG)));
-    out.push_str(&format!("      \"ratio_bot_down_mz\": {}\n", fmt_f64(RATIO_BOT_DOWN_MZ_PDG)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"gauge_triangle_2loop\": {\n");
-    out.push_str(&format!("      \"g1_mz\": {},\n", fmt_f64(triangle.g1_mz)));
-    out.push_str(&format!("      \"g2_mz\": {},\n", fmt_f64(triangle.g2_mz)));
-    out.push_str(&format!("      \"g3_mz\": {},\n", fmt_f64(triangle.g3_mz)));
-    out.push_str(&format!("      \"mu_12_gev\": {},\n", fmt_f64(triangle.mu_12_gev)));
-    out.push_str(&format!(
-        "      \"g_at_12\": [{}, {}, {}],\n",
-        fmt_f64(triangle.g_at_12[0]),
-        fmt_f64(triangle.g_at_12[1]),
-        fmt_f64(triangle.g_at_12[2])
-    ));
-    out.push_str(&format!("      \"mu_13_gev\": {},\n", fmt_f64(triangle.mu_13_gev)));
-    out.push_str(&format!(
-        "      \"g_at_13\": [{}, {}, {}],\n",
-        fmt_f64(triangle.g_at_13[0]),
-        fmt_f64(triangle.g_at_13[1]),
-        fmt_f64(triangle.g_at_13[2])
-    ));
-    out.push_str(&format!("      \"mu_23_gev\": {},\n", fmt_f64(triangle.mu_23_gev)));
-    out.push_str(&format!(
-        "      \"g_at_23\": [{}, {}, {}],\n",
-        fmt_f64(triangle.g_at_23[0]),
-        fmt_f64(triangle.g_at_23[1]),
-        fmt_f64(triangle.g_at_23[2])
-    ));
-    out.push_str(&format!("      \"triangle_decades\": {},\n", fmt_f64(triangle.triangle_decades)));
-    out.push_str(&format!("      \"down_from_mu12_sin2w\": {},\n", fmt_f64(triangle.down_from_mu12_sin2w)));
-    out.push_str(&format!("      \"down_from_mu12_alphas\": {},\n", fmt_f64(triangle.down_from_mu12_alphas)));
-    out.push_str(&format!("      \"down_from_mu23_sin2w\": {},\n", fmt_f64(triangle.down_from_mu23_sin2w)));
-    out.push_str(&format!("      \"down_from_mu23_alphas\": {},\n", fmt_f64(triangle.down_from_mu23_alphas)));
-    out.push_str(&format!("      \"pati_salam_m_ps_gev\": {},\n", fmt_f64(triangle.pati_salam_m_ps_gev)));
-    out.push_str(&format!("      \"pati_salam_m_gut_gev\": {},\n", fmt_f64(triangle.pati_salam_m_gut_gev)));
-    out.push_str(&format!("      \"pati_salam_alpha_gut_inv\": {}\n", fmt_f64(triangle.pati_salam_alpha_gut_inv)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"bare_mass_ratio_falsification\": {\n");
-    out.push_str(&format!(
-        "      \"bare_2t_max_to_min\": {},\n",
-        fmt_f64(cell24.bare_2t_singular_values[0] / cell24.bare_2t_singular_values[2])
-    ));
-    out.push_str(&format!(
-        "      \"zeta9_twist_max_to_min\": {},\n",
-        fmt_f64(cell24.zeta9_twist_singular_values[0] / cell24.zeta9_twist_singular_values[2])
-    ));
-    out.push_str(&format!(
-        "      \"pdg_tau_to_e_shortfall_factor_2t\": {},\n",
-        fmt_f64(RATIO_TAU_E_PDG / (cell24.bare_2t_singular_values[0] / cell24.bare_2t_singular_values[2]))
-    ));
-    out.push_str(&format!(
-        "      \"pdg_tau_to_e_shortfall_factor_zeta9\": {},\n",
-        fmt_f64(RATIO_TAU_E_PDG / (cell24.zeta9_twist_singular_values[0] / cell24.zeta9_twist_singular_values[2]))
-    ));
-    out.push_str("      \"linear_24cell_yukawa_falsified\": true\n");
-    out.push_str("    },\n");
-
-    out.push_str("    \"bare_candidates_no_sigma\": [\n");
-    for (idx, c) in bare_candidates.iter().enumerate() {
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"label\": \"{}\",\n", c.label));
-        out.push_str(&format!("        \"lambda_scale_gev\": {},\n", fmt_f64(c.lambda_scale_gev)));
-        out.push_str(&format!("        \"b_over_a2\": {},\n", fmt_f64(c.b_over_a2)));
-        out.push_str(&format!("        \"g2_at_lambda\": {},\n", fmt_f64(c.g2_at_lambda)));
-        out.push_str(&format!("        \"yt_at_lambda\": {},\n", fmt_f64(c.yt_at_lambda)));
-        out.push_str(&format!("        \"lambda_h_sm_at_lambda\": {},\n", fmt_f64(c.lambda_h_sm_at_lambda)));
-        out.push_str(&format!("        \"lambda_h_ccm_at_lambda\": {},\n", fmt_f64(c.lambda_h_ccm_at_lambda)));
-        out.push_str(&format!("        \"yt_at_mt\": {},\n", fmt_f64(c.yt_at_mt)));
-        out.push_str(&format!("        \"mt_pred_gev\": {},\n", fmt_f64(c.mt_pred_gev)));
-        out.push_str(&format!("        \"lambda_h_at_mt\": {},\n", fmt_f64(c.lambda_h_at_mt)));
-        out.push_str(&format!("        \"mh_pred_gev\": {},\n", fmt_f64(c.mh_pred_gev)));
-        out.push_str(&format!("        \"delta_mh_vs_pdg_gev\": {},\n", fmt_f64(c.delta_mh_vs_pdg_gev)));
-        out.push_str(&format!("        \"ruled_out_gt_5sigma\": {}\n", c.ruled_out_gt_5sigma));
-        out.push_str(if idx + 1 < bare_candidates.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    out.push_str("    ],\n");
-
-    let push_sigma_row = |buf: &mut String, r: &SigmaSweepRow, indent: &str| {
-        buf.push_str(&format!("{}{{\n", indent));
-        buf.push_str(&format!("{}  \"rho\": {},\n", indent, fmt_f64(r.rho)));
-        buf.push_str(&format!("{}  \"m_sigma_gev\": {},\n", indent, fmt_f64(r.m_sigma_gev)));
-        buf.push_str(&format!("{}  \"b_over_a2\": {},\n", indent, fmt_f64(r.b_over_a2)));
-        buf.push_str(&format!("{}  \"yt_uv_matched\": {},\n", indent, fmt_f64(r.yt_uv_matched)));
-        buf.push_str(&format!("{}  \"yt_at_mt\": {},\n", indent, fmt_f64(r.yt_at_mt)));
-        buf.push_str(&format!("{}  \"mt_msbar_gev\": {},\n", indent, fmt_f64(r.mt_msbar_gev)));
-        buf.push_str(&format!("{}  \"lambda_h_uv\": {},\n", indent, fmt_f64(r.lambda_h_uv)));
-        buf.push_str(&format!("{}  \"lambda_hs_uv\": {},\n", indent, fmt_f64(r.lambda_hs_uv)));
-        buf.push_str(&format!("{}  \"lambda_s_uv\": {},\n", indent, fmt_f64(r.lambda_s_uv)));
-        buf.push_str(&format!("{}  \"lambda_h_at_ms\": {},\n", indent, fmt_f64(r.lambda_h_at_ms)));
-        buf.push_str(&format!("{}  \"threshold_shift\": {},\n", indent, fmt_f64(r.threshold_shift)));
-        buf.push_str(&format!("{}  \"lambda_eff_at_ms\": {},\n", indent, fmt_f64(r.lambda_eff_at_ms)));
-        buf.push_str(&format!("{}  \"lambda_h_at_mt\": {},\n", indent, fmt_f64(r.lambda_h_at_mt)));
-        buf.push_str(&format!("{}  \"mh_pred_gev\": {},\n", indent, fmt_f64(r.mh_pred_gev)));
-        buf.push_str(&format!("{}  \"vacuum_stable_at_ms\": {}\n", indent, r.vacuum_stable_at_ms));
-        buf.push_str(&format!("{}}}", indent));
-    };
-
-    out.push_str("    \"sigma_singlet_extension\": {\n");
-    out.push_str("      \"rge_approximation\": \"2loop_sm_plus_1loop_sigma_portal_omitting_2loop_portal_and_yr\",\n");
-    out.push_str(&format!("      \"rho_stability_wall_3_pow_quarter\": {},\n", fmt_f64(rho_stability_wall)));
-    out.push_str(&format!("      \"rho_star_for_125_20_gev\": {},\n", fmt_f64(rho_star)));
-    out.push_str("      \"at_rho_star_ms_1e13\": ");
-    push_sigma_row(&mut out, &sigma_at_rho_star, "      ");
-    out.push_str(",\n");
-    out.push_str("      \"at_rho_star_ms_1e11\": ");
-    push_sigma_row(&mut out, &sigma_at_rho_star_1e11, "      ");
-    out.push_str(",\n");
-    out.push_str("      \"at_rho_star_ms_1e15\": ");
-    push_sigma_row(&mut out, &sigma_at_rho_star_1e15, "      ");
-    out.push_str(",\n");
-    out.push_str("      \"rho_sweep_ms_1e13\": [\n");
-    for (idx, r) in sigma_sweep.iter().enumerate() {
-        push_sigma_row(&mut out, r, "        ");
-        if idx + 1 < sigma_sweep.len() {
-            out.push_str(",\n");
-        } else {
-            out.push('\n');
-        }
-    }
-    out.push_str("      ]\n");
-    out.push_str("    }\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-
-    out
+/// CLI arguments (--mode full|smoke --out <path>).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Run mode: "full" or "smoke" (flag: --mode)
+    #[arg(long, default_value = "full")]
+    mode: String,
+    /// Optional output JSON file path (flag: --out)
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-
+    let cli = Cli::parse();
+    let mode = cli.mode;
     if mode != "smoke" && mode != "full" {
         eprintln!("Invalid --mode '{}'; expected 'smoke' or 'full'", mode);
         std::process::exit(2);
     }
 
     let json = run_pipeline(&mode);
-    if let Some(p) = out_path {
+    if let Some(p) = cli.out {
         fs::write(&p, &json).expect("Failed to write JSON output");
     } else {
         print!("{}", json);

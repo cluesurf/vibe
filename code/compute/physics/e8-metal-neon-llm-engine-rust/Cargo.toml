@@ -1,12 +1,14 @@
 [package]
 name = "e8-metal-neon-llm-engine-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Production Apple Silicon Metal GPU and ARM64 NEON E8 Voronoi LLM inference engine (2-bit, 3-bit, 4-bit vs Q2_K, Q3_K, Q4_K_M, NF4)"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+half.workspace = true
+sha2.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true

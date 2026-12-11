@@ -3,7 +3,7 @@
 
 // 4D D4 Makeenko-Migdal and Reflection-Positivity SDP Bootstrap
 //
-// Zero external dependencies. Deterministic BTreeMap ordering throughout.
+// Curated pure-Rust scientific dependencies. Deterministic BTreeMap ordering throughout.
 // Implements:
 //   Part 1: Exact D4 root geometry (24 roots, 8 triangles/link, 96 triangles incident/site,
 //           32 unique triangles/site), exact W(F4) symmetry group (1,152 elements) vs B4 (384),
@@ -17,364 +17,98 @@
 //   Part 4: Live L=4 D4 SU(2) Kennedy-Pendleton heat-bath + over-relaxation Monte Carlo
 //           (hot vs cold start parity), live SD residual check, and bracket-containment audit.
 
-use std::cmp::Ordering;
+use base::d4::{d4_pos_roots_12, dot4_i32 as dot4};
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat;
+use clap::Parser;
+use nalgebra::{DMatrix, DVector};
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use num_traits::{Signed, ToPrimitive, Zero};
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
+use std::path::PathBuf;
+use std::sync::OnceLock;
 use std::time::Instant;
 
+/// CLI arguments (--mode full|smoke --out <path>).
+#[derive(Parser, Debug)]
+#[command(name = "d4-loop-bootstrap-sdp-rust")]
+struct CliArgs {
+    /// Execution mode ("full" or "smoke"); passed via --mode
+    #[arg(long, default_value = "full")]
+    mode: String,
+    /// Optional JSON output path; passed via --out
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
 // ================================================================================================
-// SECTION 1: EXACT ARBITRARY-PRECISION RATIONAL ARITHMETIC (BigInt / BigRat)
+// SECTION 1: EXACT ARBITRARY-PRECISION RATIONAL ARITHMETIC (backed by num_rational::BigRational)
 // ================================================================================================
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct BigUint {
-    // Little-endian base 2^32 limbs, normalized (no trailing zero limbs).
-    limbs: Vec<u32>,
-}
-
-impl BigUint {
-    fn zero() -> Self {
-        Self { limbs: Vec::new() }
-    }
-
-    fn one() -> Self {
-        Self { limbs: vec![1] }
-    }
-
-    fn from_u128(mut v: u128) -> Self {
-        let mut limbs = Vec::new();
-        while v > 0 {
-            limbs.push((v & 0xFFFF_FFFF) as u32);
-            v >>= 32;
-        }
-        Self { limbs }
-    }
-
-    fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
-    }
-
-    fn normalize(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
-    }
-
-    fn cmp_mag(&self, other: &Self) -> Ordering {
-        if self.limbs.len() != other.limbs.len() {
-            return self.limbs.len().cmp(&other.limbs.len());
-        }
-        for (&a, &b) in self.limbs.iter().rev().zip(other.limbs.iter().rev()) {
-            if a != b {
-                return a.cmp(&b);
-            }
-        }
-        Ordering::Equal
-    }
-
-    fn add(&self, other: &Self) -> Self {
-        let n = self.limbs.len().max(other.limbs.len());
-        let mut out = Vec::with_capacity(n + 1);
-        let mut carry: u64 = 0;
-        for i in 0..n {
-            let a = *self.limbs.get(i).unwrap_or(&0) as u64;
-            let b = *other.limbs.get(i).unwrap_or(&0) as u64;
-            let s = a + b + carry;
-            out.push((s & 0xFFFF_FFFF) as u32);
-            carry = s >> 32;
-        }
-        if carry > 0 {
-            out.push(carry as u32);
-        }
-        let mut r = Self { limbs: out };
-        r.normalize();
-        r
-    }
-
-    // Assumes self >= other
-    fn sub(&self, other: &Self) -> Self {
-        let mut out = Vec::with_capacity(self.limbs.len());
-        let mut borrow: i64 = 0;
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as i64;
-            let b = *other.limbs.get(i).unwrap_or(&0) as i64;
-            let mut diff = a - b - borrow;
-            if diff < 0 {
-                diff += 1i64 << 32;
-                borrow = 1;
-            } else {
-                borrow = 0;
-            }
-            out.push(diff as u32);
-        }
-        debug_assert_eq!(borrow, 0);
-        let mut r = Self { limbs: out };
-        r.normalize();
-        r
-    }
-
-    fn mul(&self, other: &Self) -> Self {
-        if self.is_zero() || other.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u32; self.limbs.len() + other.limbs.len()];
-        for (i, &a) in self.limbs.iter().enumerate() {
-            let mut carry: u64 = 0;
-            let a64 = a as u64;
-            for (j, &b) in other.limbs.iter().enumerate() {
-                let prod = a64 * (b as u64) + (out[i + j] as u64) + carry;
-                out[i + j] = (prod & 0xFFFF_FFFF) as u32;
-                carry = prod >> 32;
-            }
-            let mut k = i + other.limbs.len();
-            while carry > 0 {
-                let s = (out[k] as u64) + carry;
-                out[k] = (s & 0xFFFF_FFFF) as u32;
-                carry = s >> 32;
-                k += 1;
-            }
-        }
-        let mut r = Self { limbs: out };
-        r.normalize();
-        r
-    }
-
-    fn bit_len(&self) -> usize {
-        match self.limbs.last() {
-            None => 0,
-            Some(&top) => (self.limbs.len() - 1) * 32 + (32 - top.leading_zeros() as usize),
-        }
-    }
-
-    fn get_bit(&self, bit: usize) -> bool {
-        let limb = bit / 32;
-        if limb >= self.limbs.len() {
-            return false;
-        }
-        ((self.limbs[limb] >> (bit % 32)) & 1) != 0
-    }
-
-    fn set_bit(&mut self, bit: usize) {
-        let limb = bit / 32;
-        if limb >= self.limbs.len() {
-            self.limbs.resize(limb + 1, 0);
-        }
-        self.limbs[limb] |= 1u32 << (bit % 32);
-    }
-
-    fn shl1_add_bit(&mut self, bit: bool) {
-        let mut carry = if bit { 1u32 } else { 0u32 };
-        for x in &mut self.limbs {
-            let next = *x >> 31;
-            *x = (*x << 1) | carry;
-            carry = next;
-        }
-        if carry != 0 {
-            self.limbs.push(carry);
-        }
-    }
-
-    fn div_rem(&self, divisor: &Self) -> (Self, Self) {
-        assert!(!divisor.is_zero(), "BigUint division by zero");
-        if self.cmp_mag(divisor) == Ordering::Less {
-            return (Self::zero(), self.clone());
-        }
-        let mut q = Self::zero();
-        let mut r = Self::zero();
-        for bit in (0..self.bit_len()).rev() {
-            r.shl1_add_bit(self.get_bit(bit));
-            if r.cmp_mag(divisor) != Ordering::Less {
-                r = r.sub(divisor);
-                q.set_bit(bit);
-            }
-        }
-        q.normalize();
-        r.normalize();
-        (q, r)
-    }
-
-    fn gcd(mut a: Self, mut b: Self) -> Self {
-        while !b.is_zero() {
-            let (_, r) = a.div_rem(&b);
-            a = b;
-            b = r;
-        }
-        a
-    }
-
-    fn to_dec_string(&self) -> String {
-        if self.is_zero() {
-            return "0".to_string();
-        }
-        let mut tmp = self.clone();
-        let base = Self::from_u128(1_000_000_000);
-        let mut chunks = Vec::new();
-        while !tmp.is_zero() {
-            let (q, r) = tmp.div_rem(&base);
-            let val = if r.limbs.is_empty() { 0u32 } else { r.limbs[0] };
-            chunks.push(val);
-            tmp = q;
-        }
-        let mut s = String::new();
-        if let Some(&top) = chunks.last() {
-            s.push_str(&top.to_string());
-        }
-        for &c in chunks.iter().rev().skip(1) {
-            s.push_str(&format!("{c:09}"));
-        }
-        s
-    }
-
-    fn to_f64(&self) -> f64 {
-        let mut acc = 0.0f64;
-        for &limb in self.limbs.iter().rev() {
-            acc = acc * 4294967296.0 + (limb as f64);
-        }
-        acc
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct BigRat {
-    neg: bool,
-    num: BigUint,
-    den: BigUint, // always > 0, coprime to num
-}
+struct BigRat(BigRational);
 
 impl BigRat {
     fn zero() -> Self {
-        Self {
-            neg: false,
-            num: BigUint::zero(),
-            den: BigUint::one(),
-        }
+        Self(BigRational::zero())
     }
 
     fn from_i128(n: i128, d: i128) -> Self {
         assert!(d != 0, "BigRat zero denominator");
-        let neg = (n < 0) ^ (d < 0);
-        let na = BigUint::from_u128(n.unsigned_abs());
-        let da = BigUint::from_u128(d.unsigned_abs());
-        Self::reduced(neg, na, da)
+        Self(BigRational::new(BigInt::from(n), BigInt::from(d)))
     }
 
     fn from_int(n: i128) -> Self {
-        Self::from_i128(n, 1)
-    }
-
-    fn reduced(neg: bool, num: BigUint, den: BigUint) -> Self {
-        assert!(!den.is_zero(), "BigRat zero denominator");
-        if num.is_zero() {
-            return Self::zero();
-        }
-        let g = BigUint::gcd(num.clone(), den.clone());
-        let (rn, _) = num.div_rem(&g);
-        let (rd, _) = den.div_rem(&g);
-        Self {
-            neg,
-            num: rn,
-            den: rd,
-        }
+        Self(BigRational::from_integer(BigInt::from(n)))
     }
 
     fn is_zero(&self) -> bool {
-        self.num.is_zero()
+        self.0.is_zero()
     }
 
     fn is_pos(&self) -> bool {
-        !self.num.is_zero() && !self.neg
+        self.0.is_positive()
     }
 
     fn neg(&self) -> Self {
-        if self.is_zero() {
-            Self::zero()
-        } else {
-            Self {
-                neg: !self.neg,
-                num: self.num.clone(),
-                den: self.den.clone(),
-            }
-        }
+        Self(-&self.0)
     }
 
     fn add(&self, other: &Self) -> Self {
-        if self.is_zero() {
-            return other.clone();
-        }
-        if other.is_zero() {
-            return self.clone();
-        }
-        let a = self.num.mul(&other.den);
-        let b = other.num.mul(&self.den);
-        let den = self.den.mul(&other.den);
-        if self.neg == other.neg {
-            Self::reduced(self.neg, a.add(&b), den)
-        } else {
-            match a.cmp_mag(&b) {
-                Ordering::Equal => Self::zero(),
-                Ordering::Greater => Self::reduced(self.neg, a.sub(&b), den),
-                Ordering::Less => Self::reduced(other.neg, b.sub(&a), den),
-            }
-        }
+        Self(&self.0 + &other.0)
     }
 
     fn sub(&self, other: &Self) -> Self {
-        self.add(&other.neg())
+        Self(&self.0 - &other.0)
     }
 
     fn mul(&self, other: &Self) -> Self {
-        if self.is_zero() || other.is_zero() {
-            return Self::zero();
-        }
-        Self::reduced(
-            self.neg ^ other.neg,
-            self.num.mul(&other.num),
-            self.den.mul(&other.den),
-        )
+        Self(&self.0 * &other.0)
     }
 
     fn div(&self, other: &Self) -> Self {
         assert!(!other.is_zero(), "BigRat division by zero");
-        if self.is_zero() {
-            return Self::zero();
-        }
-        Self::reduced(
-            self.neg ^ other.neg,
-            self.num.mul(&other.den),
-            self.den.mul(&other.num),
-        )
+        Self(&self.0 / &other.0)
     }
 
     fn to_f64(&self) -> f64 {
-        if self.is_zero() {
-            return 0.0;
-        }
-        // Scale to prevent f64 overflow when limbs are large
-        let b_num = self.num.bit_len() as i32;
-        let b_den = self.den.bit_len() as i32;
-        let shift = (b_num.max(b_den) - 900).max(0);
-        let val = if shift == 0 {
-            self.num.to_f64() / self.den.to_f64()
-        } else {
-            let scale = 2.0f64.powi(-shift);
-            (self.num.to_f64() * scale) / (self.den.to_f64() * scale)
-        };
-        if self.neg { -val } else { val }
+        self.0.to_f64().unwrap_or_else(|| {
+            let b_num = self.0.numer().bits() as i32;
+            let b_den = self.0.denom().bits() as i32;
+            let shift = (b_num.max(b_den) - 900).max(0) as u32;
+            let n = (self.0.numer() >> shift).to_f64().unwrap_or(0.0);
+            let d = (self.0.denom() >> shift).to_f64().unwrap_or(1.0);
+            n / d
+        })
     }
 
     fn to_num_den_strings(&self) -> (String, String) {
-        if self.is_zero() {
-            return ("0".to_string(), "1".to_string());
-        }
-        let mut ns = String::new();
-        if self.neg {
-            ns.push('-');
-        }
-        ns.push_str(&self.num.to_dec_string());
-        (ns, self.den.to_dec_string())
+        (self.0.numer().to_string(), self.0.denom().to_string())
     }
 }
 
@@ -425,34 +159,18 @@ fn exact_rational_ldlt_verify(m: &[Vec<BigRat>]) -> Result<(Vec<Vec<BigRat>>, Ve
 // SECTION 2: EXACT D4 ROOT SYSTEM, W(F4) vs B4 GROUPS, AND WILSON-LOOP ORBIT ENUMERATOR
 // ================================================================================================
 
-const D4_ROOTS: [[i32; 4]; 24] = [
-    // 12 positive roots (indices 0..12)
-    [1, 1, 0, 0],
-    [1, -1, 0, 0],
-    [1, 0, 1, 0],
-    [1, 0, -1, 0],
-    [1, 0, 0, 1],
-    [1, 0, 0, -1],
-    [0, 1, 1, 0],
-    [0, 1, -1, 0],
-    [0, 1, 0, 1],
-    [0, 1, 0, -1],
-    [0, 0, 1, 1],
-    [0, 0, 1, -1],
-    // 12 negative roots (indices 12..24), D4_ROOTS[d + 12] = -D4_ROOTS[d]
-    [-1, -1, 0, 0],
-    [-1, 1, 0, 0],
-    [-1, 0, -1, 0],
-    [-1, 0, 1, 0],
-    [-1, 0, 0, -1],
-    [-1, 0, 0, 1],
-    [0, -1, -1, 0],
-    [0, -1, 1, 0],
-    [0, -1, 0, -1],
-    [0, -1, 0, 1],
-    [0, 0, -1, -1],
-    [0, 0, -1, 1],
-];
+fn d4_roots() -> &'static [[i32; 4]; 24] {
+    static ROOTS: OnceLock<[[i32; 4]; 24]> = OnceLock::new();
+    ROOTS.get_or_init(|| {
+        let pos = d4_pos_roots_12();
+        let mut out = [[0i32; 4]; 24];
+        for (i, &r) in pos.iter().enumerate() {
+            out[i] = r;
+            out[i + 12] = [-r[0], -r[1], -r[2], -r[3]];
+        }
+        out
+    })
+}
 
 const Z4_DIRS: [[i32; 4]; 8] = [
     [1, 0, 0, 0],
@@ -465,13 +183,8 @@ const Z4_DIRS: [[i32; 4]; 8] = [
     [0, 0, 0, -1],
 ];
 
-#[inline]
-fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
-}
-
 fn find_d4_root(v: [i32; 4]) -> Option<usize> {
-    D4_ROOTS.iter().position(|&r| r == v)
+    d4_roots().iter().position(|&r| r == v)
 }
 
 #[inline]
@@ -609,7 +322,7 @@ impl RootSymmetryTable {
             let mut perm = [0u8; 24];
             let mut seen = [false; 24];
             for r in 0..24 {
-                let img = mat_apply_vec(m, D4_ROOTS[r]);
+                let img = mat_apply_vec(m, d4_roots()[r]);
                 let idx = find_d4_root(img).expect("W(F4) must preserve D4 root system");
                 assert!(!seen[idx], "W(F4) root action must be bijective");
                 seen[idx] = true;
@@ -820,7 +533,7 @@ fn enumerate_d4_loops(sym: &RootSymmetryTable, length: usize) -> LoopLengthStats
             if d == forb {
                 continue;
             }
-            let r = D4_ROOTS[d];
+            let r = d4_roots()[d];
             let next_pos = [
                 cur_pos[0] + r[0],
                 cur_pos[1] + r[1],
@@ -837,7 +550,7 @@ fn enumerate_d4_loops(sym: &RootSymmetryTable, length: usize) -> LoopLengthStats
     dfs(
         sym,
         length,
-        D4_ROOTS[0],
+        d4_roots()[0],
         &mut path,
         &mut raw_from_root0,
         &mut oriented_set,
@@ -956,12 +669,12 @@ fn audit_d4_incidence() -> D4IncidenceAudit {
     for d in 0..24 {
         let mut cnt = 0usize;
         for e in 0..24 {
-            if dot4(D4_ROOTS[d], D4_ROOTS[e]) == 1 {
+            if dot4(d4_roots()[d], d4_roots()[e]) == 1 {
                 let diff = [
-                    D4_ROOTS[e][0] - D4_ROOTS[d][0],
-                    D4_ROOTS[e][1] - D4_ROOTS[d][1],
-                    D4_ROOTS[e][2] - D4_ROOTS[d][2],
-                    D4_ROOTS[e][3] - D4_ROOTS[d][3],
+                    d4_roots()[e][0] - d4_roots()[d][0],
+                    d4_roots()[e][1] - d4_roots()[d][1],
+                    d4_roots()[e][2] - d4_roots()[d][2],
+                    d4_roots()[e][3] - d4_roots()[d][3],
                 ];
                 assert!(find_d4_root(diff).is_some());
                 cnt += 1;
@@ -1006,10 +719,10 @@ struct D4CanonicalOrbits {
 
 fn identify_d4_canonical_orbits(sym: &RootSymmetryTable) -> D4CanonicalOrbits {
     // Link r0 = (1,1,0,0) (index 0)
-    let r0 = D4_ROOTS[0];
+    let r0 = d4_roots()[0];
     let mut apexes: Vec<usize> = Vec::new();
     for e in 0..24 {
-        if dot4(r0, D4_ROOTS[e]) == 1 {
+        if dot4(r0, d4_roots()[e]) == 1 {
             apexes.push(e);
         }
     }
@@ -1019,10 +732,10 @@ fn identify_d4_canonical_orbits(sym: &RootSymmetryTable) -> D4CanonicalOrbits {
     let v0 = apexes[0];
     let make_tri = |v: usize| -> Vec<u8> {
         let diff = [
-            D4_ROOTS[v][0] - r0[0],
-            D4_ROOTS[v][1] - r0[1],
-            D4_ROOTS[v][2] - r0[2],
-            D4_ROOTS[v][3] - r0[3],
+            d4_roots()[v][0] - r0[0],
+            d4_roots()[v][1] - r0[1],
+            d4_roots()[v][2] - r0[2],
+            d4_roots()[v][3] - r0[3],
         ];
         let d3 = find_d4_root(diff).unwrap() as u8;
         vec![0u8, d3, neg_d4_root(v) as u8]
@@ -1054,7 +767,7 @@ fn identify_d4_canonical_orbits(sym: &RootSymmetryTable) -> D4CanonicalOrbits {
         l6.extend_from_slice(&pj);
         l6 = sym.canonicalize_d4_loop(&l6, true);
 
-        let dp = dot4(D4_ROOTS[v0], D4_ROOTS[vj]);
+        let dp = dot4(d4_roots()[v0], d4_roots()[vj]);
         match dp {
             1 => {
                 if w4_a.is_empty() {
@@ -1152,19 +865,19 @@ fn generate_d4_sd_terms_for_simple_loop(
 ) -> (BTreeMap<Vec<u8>, usize>, BTreeMap<Vec<u8>, usize>) {
     assert!(!loop_steps.is_empty());
     let r0_idx = loop_steps[0] as usize;
-    let r0 = D4_ROOTS[r0_idx];
+    let r0 = d4_roots()[r0_idx];
     let mut plus_map: BTreeMap<Vec<u8>, usize> = BTreeMap::new();
     let mut minus_map: BTreeMap<Vec<u8>, usize> = BTreeMap::new();
 
     for e in 0..24usize {
-        if dot4(r0, D4_ROOTS[e]) != 1 {
+        if dot4(r0, d4_roots()[e]) != 1 {
             continue;
         }
         let diff = [
-            D4_ROOTS[e][0] - r0[0],
-            D4_ROOTS[e][1] - r0[1],
-            D4_ROOTS[e][2] - r0[2],
-            D4_ROOTS[e][3] - r0[3],
+            d4_roots()[e][0] - r0[0],
+            d4_roots()[e][1] - r0[1],
+            d4_roots()[e][2] - r0[2],
+            d4_roots()[e][3] - r0[3],
         ];
         let d3 = find_d4_root(diff).unwrap() as u8;
         let pj = [r0_idx as u8, d3, neg_d4_root(e) as u8];
@@ -1405,51 +1118,18 @@ fn trace_abcd(n: usize, a: &[f64], b: &[f64], c: &[f64], d: &[f64]) -> f64 {
     tr
 }
 
-/// Solve dense linear system M * x = rhs via partial-pivoted Gaussian elimination.
-fn solve_linear_system(mut m: Vec<Vec<f64>>, mut rhs: Vec<f64>) -> Option<Vec<f64>> {
+/// Solve dense linear system M * x = rhs via `nalgebra::DMatrix::lu().solve(...)`.
+fn solve_linear_system(m: Vec<Vec<f64>>, rhs: Vec<f64>) -> Option<Vec<f64>> {
     let n = rhs.len();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = m[col][col].abs();
-        for row in (col + 1)..n {
-            let v = m[row][col].abs();
-            if v > best {
-                best = v;
-                piv = row;
-            }
-        }
-        if best < 1e-14 || !best.is_finite() {
-            return None;
-        }
-        if piv != col {
-            m.swap(col, piv);
-            rhs.swap(col, piv);
-        }
-        let diag = m[col][col];
-        for row in (col + 1)..n {
-            let f = m[row][col] / diag;
-            if f == 0.0 {
-                continue;
-            }
-            m[row][col] = 0.0;
-            for j in (col + 1)..n {
-                m[row][j] -= f * m[col][j];
-            }
-            rhs[row] -= f * rhs[col];
-        }
+    let mat = DMatrix::from_fn(n, n, |r, c| m[r][c]);
+    let b = DVector::from_vec(rhs);
+    let sol = mat.lu().solve(&b)?;
+    let out: Vec<f64> = sol.iter().copied().collect();
+    if out.iter().all(|v| v.is_finite()) {
+        Some(out)
+    } else {
+        None
     }
-    let mut x = vec![0.0; n];
-    for i in (0..n).rev() {
-        let mut s = rhs[i];
-        for j in (i + 1)..n {
-            s -= m[i][j] * x[j];
-        }
-        x[i] = s / m[i][i];
-        if !x[i].is_finite() {
-            return None;
-        }
-    }
-    Some(x)
 }
 
 /// Exact rational LMI block: F(x) = F_0 + sum_i x_i F_i >= 0.
@@ -3438,95 +3118,42 @@ impl Rng {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Quat {
-    a0: f64,
-    a1: f64,
-    a2: f64,
-    a3: f64,
+#[inline]
+fn quat_zero() -> Quat {
+    Quat::new(0.0, 0.0, 0.0, 0.0)
 }
 
-impl Quat {
-    #[inline]
-    fn identity() -> Self {
-        Self { a0: 1.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-    #[inline]
-    fn zero() -> Self {
-        Self { a0: 0.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 + o.a0,
-            a1: self.a1 + o.a1,
-            a2: self.a2 + o.a2,
-            a3: self.a3 + o.a3,
+#[inline]
+fn quat_add(a: Quat, b: Quat) -> Quat {
+    Quat::new(a.w + b.w, a.x + b.x, a.y + b.y, a.z + b.z)
+}
+
+#[inline]
+fn quat_scale(q: Quat, s: f64) -> Quat {
+    Quat::new(q.w * s, q.x * s, q.y * s, q.z * s)
+}
+
+#[inline]
+fn quat_dot(a: Quat, b: Quat) -> f64 {
+    a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z
+}
+
+fn quat_random_haar(rng: &mut Rng) -> Quat {
+    loop {
+        let x1 = 2.0 * rng.uniform_open() - 1.0;
+        let x2 = 2.0 * rng.uniform_open() - 1.0;
+        let s1 = x1 * x1 + x2 * x2;
+        if s1 >= 1.0 {
+            continue;
         }
-    }
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self {
-            a0: self.a0 * s,
-            a1: self.a1 * s,
-            a2: self.a2 * s,
-            a3: self.a3 * s,
+        let x3 = 2.0 * rng.uniform_open() - 1.0;
+        let x4 = 2.0 * rng.uniform_open() - 1.0;
+        let s2 = x3 * x3 + x4 * x4;
+        if s2 >= 1.0 {
+            continue;
         }
-    }
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 * o.a0 - self.a1 * o.a1 - self.a2 * o.a2 - self.a3 * o.a3,
-            a1: self.a0 * o.a1 + self.a1 * o.a0 + self.a2 * o.a3 - self.a3 * o.a2,
-            a2: self.a0 * o.a2 - self.a1 * o.a3 + self.a2 * o.a0 + self.a3 * o.a1,
-            a3: self.a0 * o.a3 + self.a1 * o.a2 - self.a2 * o.a1 + self.a3 * o.a0,
-        }
-    }
-    #[inline]
-    fn dag(self) -> Self {
-        Self {
-            a0: self.a0,
-            a1: -self.a1,
-            a2: -self.a2,
-            a3: -self.a3,
-        }
-    }
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.a0 * self.a0 + self.a1 * self.a1 + self.a2 * self.a2 + self.a3 * self.a3
-    }
-    #[inline]
-    fn dot(self, o: Self) -> f64 {
-        self.a0 * o.a0 + self.a1 * o.a1 + self.a2 * o.a2 + self.a3 * o.a3
-    }
-    #[inline]
-    fn normalize(self) -> Self {
-        let n = self.norm_sq().sqrt();
-        if n > 1e-15 { self.scale(1.0 / n) } else { Self::identity() }
-    }
-    fn random_haar(rng: &mut Rng) -> Self {
-        loop {
-            let x1 = 2.0 * rng.uniform_open() - 1.0;
-            let x2 = 2.0 * rng.uniform_open() - 1.0;
-            let s1 = x1 * x1 + x2 * x2;
-            if s1 >= 1.0 {
-                continue;
-            }
-            let x3 = 2.0 * rng.uniform_open() - 1.0;
-            let x4 = 2.0 * rng.uniform_open() - 1.0;
-            let s2 = x3 * x3 + x4 * x4;
-            if s2 >= 1.0 {
-                continue;
-            }
-            let f = ((1.0 - s1) / s2).sqrt();
-            return Self {
-                a0: x1,
-                a1: x2,
-                a2: x3 * f,
-                a3: x4 * f,
-            }
-            .normalize();
-        }
+        let f = ((1.0 - s1) / s2).sqrt();
+        return Quat::new(x1, x2, x3 * f, x4 * f).normalized();
     }
 }
 
@@ -3559,13 +3186,7 @@ fn sample_su2_kp(alpha: f64, rng: &mut Rng) -> Quat {
     let cos_th = 2.0 * rng.uniform_open() - 1.0;
     let sin_th = (1.0 - cos_th * cos_th).max(0.0).sqrt();
     let phi = 2.0 * PI * rng.uniform_open();
-    Quat {
-        a0: x0,
-        a1: r * sin_th * phi.cos(),
-        a2: r * sin_th * phi.sin(),
-        a3: r * cos_th,
-    }
-    .normalize()
+    Quat::new(x0, r * sin_th * phi.cos(), r * sin_th * phi.sin(), r * cos_th).normalized()
 }
 
 struct D4Torus {
@@ -3601,7 +3222,7 @@ impl D4Torus {
         for s in 0..vol {
             let c = coords[s];
             for d in 0..24 {
-                let r = D4_ROOTS[d];
+                let r = d4_roots()[d];
                 let mut nc = [0usize; 4];
                 for mu in 0..4 {
                     nc[mu] = ((c[mu] as i32 + r[mu]).rem_euclid(n as i32)) as usize;
@@ -3611,10 +3232,10 @@ impl D4Torus {
         }
         let mut staples = [[(0usize, 0usize); 8]; 12];
         for d in 0..12 {
-            let r1 = D4_ROOTS[d];
+            let r1 = d4_roots()[d];
             let mut found = Vec::new();
             for dir2 in 0..24 {
-                let r2 = D4_ROOTS[dir2];
+                let r2 = d4_roots()[dir2];
                 if dot4(r1, r2) == 1 {
                     let diff = [r2[0] - r1[0], r2[1] - r1[1], r2[2] - r1[2], r2[3] - r1[3]];
                     let dir3 = find_d4_root(diff).unwrap();
@@ -3630,13 +3251,13 @@ impl D4Torus {
         let mut staple_pair_class = [[[0u8; 8]; 8]; 12];
         for d in 0..12 {
             for i in 0..8 {
-                let vi = D4_ROOTS[staples[d][i].1];
+                let vi = d4_roots()[staples[d][i].1];
                 let mut counts = [0usize; 4];
                 for j in 0..8 {
                     let cls = if i == j {
                         0
                     } else {
-                        let vj = D4_ROOTS[staples[d][j].1];
+                        let vj = d4_roots()[staples[d][j].1];
                         match dot4(vi, vj) {
                             1 => 1,
                             0 => 2,
@@ -3683,17 +3304,17 @@ impl D4Torus {
             links[s * 12 + d]
         } else {
             let s_prev = self.shift[s * 24 + d];
-            links[s_prev * 12 + (d - 12)].dag()
+            links[s_prev * 12 + (d - 12)].conj()
         }
     }
 
     fn staple_sum(&self, links: &[Quat], s: usize, d: usize) -> Quat {
         let s1 = self.shift[s * 24 + d];
-        let mut sum = Quat::zero();
+        let mut sum = quat_zero();
         for &(dir3, dir2) in &self.staples[d] {
             let u3 = self.get_link(links, s1, dir3);
-            let u2_dag = self.get_link(links, s, dir2).dag();
-            sum = sum.add(u3.mul(u2_dag));
+            let u2_dag = self.get_link(links, s, dir2).conj();
+            sum = quat_add(sum, u3.mul(u2_dag));
         }
         sum
     }
@@ -3704,10 +3325,10 @@ impl D4Torus {
                 let st = self.staple_sum(links, s, d);
                 let k = st.norm_sq().sqrt();
                 let u_new = if k < 1e-13 {
-                    Quat::random_haar(rng)
+                    quat_random_haar(rng)
                 } else {
-                    let w = st.dag().scale(1.0 / k);
-                    sample_su2_kp(beta * k, rng).mul(w).normalize()
+                    let w = quat_scale(st.conj(), 1.0 / k);
+                    sample_su2_kp(beta * k, rng).mul(w).normalized()
                 };
                 links[s * 12 + d] = u_new;
             }
@@ -3720,16 +3341,16 @@ impl D4Torus {
                 let st = self.staple_sum(links, s, d);
                 let k = st.norm_sq().sqrt();
                 if k > 1e-13 {
-                    let w = st.dag().scale(1.0 / k);
+                    let w = quat_scale(st.conj(), 1.0 / k);
                     let u = links[s * 12 + d];
-                    let uw = u.dot(w);
-                    links[s * 12 + d] = Quat {
-                        a0: 2.0 * uw * w.a0 - u.a0,
-                        a1: 2.0 * uw * w.a1 - u.a1,
-                        a2: 2.0 * uw * w.a2 - u.a2,
-                        a3: 2.0 * uw * w.a3 - u.a3,
-                    }
-                    .normalize();
+                    let uw = quat_dot(u, w);
+                    links[s * 12 + d] = Quat::new(
+                        2.0 * uw * w.w - u.w,
+                        2.0 * uw * w.x - u.x,
+                        2.0 * uw * w.y - u.y,
+                        2.0 * uw * w.z - u.z,
+                    )
+                    .normalized();
                 }
             }
         }
@@ -3744,14 +3365,13 @@ impl D4Torus {
             let up = self
                 .get_link(links, s, d1)
                 .mul(self.get_link(links, s1, d3))
-                .mul(self.get_link(links, s, d2).dag());
-            p_sum += up.a0;
-            p2_sum += 2.0 * up.a0 * up.a0 - 1.0;
+                .mul(self.get_link(links, s, d2).conj());
+            p_sum += up.w;
+            p2_sum += 2.0 * up.w * up.w - 1.0;
         }
         let u_p = p_sum / (self.triangles.len() as f64);
         let w_p2 = p2_sum / (self.triangles.len() as f64);
 
-        // Measure all 8-staple pair correlations on dir=0..12 at every site for ultra-low variance
         let mut sum_4 = [0.0f64; 4];
         let mut sum_6 = [0.0f64; 4];
         let mut cnt_c = [0usize; 4];
@@ -3764,15 +3384,14 @@ impl D4Torus {
                     let (d3, d2) = self.staples[d][k];
                     ps[k] = u_link
                         .mul(self.get_link(links, s1, d3))
-                        .mul(self.get_link(links, s, d2).dag());
+                        .mul(self.get_link(links, s, d2).conj());
                 }
                 for i in 0..8 {
-                    let pi_dag = ps[i].dag();
+                    let pi_dag = ps[i].conj();
                     for j in (i + 1)..8 {
                         let cls = self.staple_pair_class[d][i][j] as usize;
-                        // W(P_i^dag P_j) = L=4 loop, W(P_i P_j) = L=6 loop
-                        sum_4[cls] += pi_dag.mul(ps[j]).a0;
-                        sum_6[cls] += ps[i].mul(ps[j]).a0;
+                        sum_4[cls] += pi_dag.mul(ps[j]).w;
+                        sum_6[cls] += ps[i].mul(ps[j]).w;
                         cnt_c[cls] += 1;
                     }
                 }
@@ -3785,7 +3404,6 @@ impl D4Torus {
         let w6_b = sum_6[2] / (cnt_c[2] as f64);
         let w6_rhomb = sum_6[3] / (cnt_c[3] as f64);
 
-        // Measure planar 90-deg square (dir 0=(1,1,0,0), dir 1=(1,-1,0,0)) and planar hexagon
         let mut sq_sum = 0.0;
         let mut hex_sum = 0.0;
         let hex_dirs = [
@@ -3803,7 +3421,7 @@ impl D4Torus {
                 sq = sq.mul(self.get_link(links, cur, dd));
                 cur = self.shift[cur * 24 + dd];
             }
-            sq_sum += sq.a0;
+            sq_sum += sq.w;
 
             let mut cur_h = s;
             let mut hx = Quat::identity();
@@ -3811,7 +3429,7 @@ impl D4Torus {
                 hx = hx.mul(self.get_link(links, cur_h, dd));
                 cur_h = self.shift[cur_h * 24 + dd];
             }
-            hex_sum += hx.a0;
+            hex_sum += hx.w;
         }
         let w4_sq = sq_sum / (self.vol as f64);
         let w6_hex = hex_sum / (self.vol as f64);
@@ -3820,7 +3438,7 @@ impl D4Torus {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct McBetaMeasurement {
     u_p_cold: f64,
     u_p_hot: f64,
@@ -3849,7 +3467,7 @@ fn run_d4_su2_mc_at_beta(
     let run_start = |hot: bool, seed: u64| -> (Vec<[f64; 10]>, f64) {
         let mut rng = Rng::from_seed(seed);
         let mut links = if hot {
-            (0..(lat.vol * 12)).map(|_| Quat::random_haar(&mut rng)).collect()
+            (0..(lat.vol * 12)).map(|_| quat_random_haar(&mut rng)).collect()
         } else {
             vec![Quat::identity(); lat.vol * 12]
         };
@@ -3928,81 +3546,204 @@ fn run_d4_su2_mc_at_beta(
 }
 
 // ================================================================================================
-// SECTION 6: JSON SERIALIZER & MAIN RUNNER
+// SECTION 6: JSON SERIALIZATION (via base::json + serde) & MAIN RUNNER
 // ================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "0.0".to_string()
-    } else {
-        format!("{v:.12}")
+#[derive(Serialize)]
+struct CertBlockJson<'a> {
+    name: &'a str,
+    dim: usize,
+    d_num: &'a [i64],
+    l_num: &'a [Vec<i64>],
+}
+
+#[derive(Serialize)]
+struct CertJson<'a> {
+    bound_num: String,
+    bound_den: String,
+    bound_f64: f64,
+    exact_ldlt_verified: bool,
+    max_abs_unabsorbed_residual: f64,
+    min_pivot_rat_f64: f64,
+    nu_den: i64,
+    nu_num: &'a [i64],
+    l_scale: i64,
+    d_scale: i64,
+    blocks: Vec<CertBlockJson<'a>>,
+}
+
+impl<'a> From<&'a RationalDualCertificate> for CertJson<'a> {
+    fn from(cert: &'a RationalDualCertificate) -> Self {
+        let (bound_num, bound_den) = cert.bound_rat.to_num_den_strings();
+        let blocks = (0..cert.block_names.len())
+            .map(|k| CertBlockJson {
+                name: &cert.block_names[k],
+                dim: cert.block_dims[k],
+                d_num: &cert.d_num[k],
+                l_num: &cert.l_num[k],
+            })
+            .collect();
+        Self {
+            bound_num,
+            bound_den,
+            bound_f64: cert.bound_f64,
+            exact_ldlt_verified: cert.exact_ldlt_verified,
+            max_abs_unabsorbed_residual: cert.max_abs_unabsorbed_residual,
+            min_pivot_rat_f64: cert.min_pivot_rat_f64,
+            nu_den: cert.nu_den,
+            nu_num: &cert.nu_num,
+            l_scale: cert.l_scale,
+            d_scale: cert.d_scale,
+            blocks,
+        }
     }
 }
 
-fn serialize_cert_json(cert: &RationalDualCertificate, indent: &str) -> String {
-    let (bn, bd) = cert.bound_rat.to_num_den_strings();
-    let mut s = String::new();
-    s.push_str(&format!("{indent}{{\n"));
-    s.push_str(&format!("{indent}  \"bound_num\": \"{bn}\",\n"));
-    s.push_str(&format!("{indent}  \"bound_den\": \"{bd}\",\n"));
-    s.push_str(&format!("{indent}  \"bound_f64\": {},\n", fmt_f64(cert.bound_f64)));
-    s.push_str(&format!("{indent}  \"exact_ldlt_verified\": {},\n", cert.exact_ldlt_verified));
-    s.push_str(&format!(
-        "{indent}  \"max_abs_unabsorbed_residual\": {},\n",
-        fmt_f64(cert.max_abs_unabsorbed_residual)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"min_pivot_rat_f64\": {},\n",
-        fmt_f64(cert.min_pivot_rat_f64)
-    ));
-    s.push_str(&format!("{indent}  \"nu_den\": {},\n", cert.nu_den));
-    let nu_str: Vec<String> = cert.nu_num.iter().map(|v| v.to_string()).collect();
-    s.push_str(&format!("{indent}  \"nu_num\": [{}],\n", nu_str.join(", ")));
-    s.push_str(&format!("{indent}  \"l_scale\": {},\n", cert.l_scale));
-    s.push_str(&format!("{indent}  \"d_scale\": {},\n", cert.d_scale));
-    s.push_str(&format!("{indent}  \"blocks\": [\n"));
-    for k in 0..cert.block_names.len() {
-        let d_str: Vec<String> = cert.d_num[k].iter().map(|v| v.to_string()).collect();
-        let l_rows: Vec<String> = cert.l_num[k]
-            .iter()
-            .map(|row| {
-                let rs: Vec<String> = row.iter().map(|v| v.to_string()).collect();
-                format!("[{}]", rs.join(", "))
-            })
-            .collect();
-        let comma = if k + 1 < cert.block_names.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{indent}    {{\"name\": \"{}\", \"dim\": {}, \"d_num\": [{}], \"l_num\": [{}]}}{comma}\n",
-            cert.block_names[k],
-            cert.block_dims[k],
-            d_str.join(", "),
-            l_rows.join(", ")
-        ));
-    }
-    s.push_str(&format!("{indent}  ]\n"));
-    s.push_str(&format!("{indent}}}"));
-    s
+#[derive(Serialize)]
+struct OrbitRowJson {
+    length: usize,
+    raw_rooted_nb_loops: usize,
+    oriented_orbits: usize,
+    unoriented_orbits: usize,
+    compression_ratio: f64,
+}
+
+#[derive(Serialize)]
+struct Part1Json {
+    num_d4_roots: usize,
+    undirected_links_per_site: usize,
+    triangles_per_link: usize,
+    unoriented_triangles_incident_per_site: usize,
+    unique_triangles_per_site: usize,
+    wf4_order: usize,
+    b4_order: usize,
+    symmetry_ratio: usize,
+    d4_loop_orbits: Vec<OrbitRowJson>,
+    z4_loop_orbits: Vec<OrbitRowJson>,
+}
+
+#[derive(Serialize)]
+struct D4PlaqSdMults {
+    empty: usize,
+    w4_a: usize,
+    w4_b: usize,
+    w4_rhomb: usize,
+    w_p2: usize,
+    w6_a: usize,
+    w6_b: usize,
+    w6_rhomb: usize,
+}
+
+#[derive(Serialize)]
+struct D4L4TriMults {
+    w4_a: i64,
+    w4_b: i64,
+    w4_rhomb: i64,
+    w4_sq: i64,
+}
+
+#[derive(Serialize)]
+struct Z4L6PlaqMults {
+    w6_bent: i64,
+    w6_rect: i64,
+}
+
+#[derive(Serialize)]
+struct Part2Json {
+    d4_su2_plaquette_sd_multiplicities: D4PlaqSdMults,
+    d4_l4_sd_triangle_multiplicities: D4L4TriMults,
+    compact_sdp_vars: usize,
+    expanded_sdp_vars: usize,
+    z4_expanded_sdp_vars: usize,
+    z4_l6_sd_plaquette_multiplicities: Z4L6PlaqMults,
+    d4_su3_sdp_vars: usize,
+    d4_su_inf_sdp_vars: usize,
+}
+
+#[derive(Serialize)]
+struct ExactRatBracketJson<'a> {
+    lo_num: &'a str,
+    lo_den: &'a str,
+    hi_num: &'a str,
+    hi_den: &'a str,
+}
+
+#[derive(Serialize)]
+struct SweepRowJson<'a> {
+    beta_num: i64,
+    beta_den: i64,
+    beta: f64,
+    d4_su2_compact_fp: [f64; 2],
+    d4_su2_compact_rat: [f64; 2],
+    d4_su2_expanded_rat: [f64; 2],
+    d4_su2_expanded_rat_exact: ExactRatBracketJson<'a>,
+    d4_su2_expanded_width: f64,
+    d4_su2_gibbs_bogoliubov_lo: f64,
+    d4_su2_combined_certified: [f64; 2],
+    d4_su2_combined_width: f64,
+    d4_su2_rhombus_bracket: [f64; 2],
+    d4_su2_sigma_plaquette_bracket: [Option<f64>; 2],
+    d4_su_inf_bracket: [f64; 2],
+    d4_su3_bracket: [f64; 2],
+    z4_su2_continuum_beta: f64,
+    z4_su2_continuum_expanded_rat: [f64; 2],
+    z4_su2_continuum_combined: [f64; 2],
+    z4_su2_continuum_width: f64,
+    z4_su2_bare_expanded_rat: [f64; 2],
+    z4_su2_bare_combined: [f64; 2],
+    z4_su2_bare_width: f64,
+    mc_l4_d4_su2: &'a McBetaMeasurement,
+    mc_inside_compact_rat: bool,
+    mc_inside_expanded_rat: bool,
+    mc_inside_combined: bool,
+}
+
+#[derive(Serialize)]
+struct LeanCertPairJson<'a> {
+    beta_num: i64,
+    beta_den: i64,
+    beta: f64,
+    lower_cert: CertJson<'a>,
+    upper_cert: CertJson<'a>,
+}
+
+#[derive(Serialize)]
+struct LeanSparseCertPairJson<'a> {
+    beta_num: i64,
+    beta_den: i64,
+    beta: f64,
+    lower_active_block_indices: &'a [usize],
+    lower_cert: CertJson<'a>,
+    upper_active_block_indices: &'a [usize],
+    upper_cert: CertJson<'a>,
+}
+
+#[derive(Serialize)]
+struct SummaryJson {
+    all_mc_inside_compact_rat_brackets: bool,
+    all_mc_inside_expanded_rat_brackets: bool,
+    all_mc_inside_combined_brackets: bool,
+    tier_c_open: [&'static str; 3],
+}
+
+#[derive(Serialize)]
+struct BootstrapReportJson<'a> {
+    module: &'static str,
+    mode: &'a str,
+    wall_ms: f64,
+    part1_geometry_and_orbits: Part1Json,
+    part2_sd_and_rp_structure: Part2Json,
+    part3_and_4_bootstrap_vs_mc_sweep: Vec<SweepRowJson<'a>>,
+    lean_rational_dual_certificates: Vec<LeanCertPairJson<'a>>,
+    lean_kernel_sparse_certificates: Vec<LeanSparseCertPairJson<'a>>,
+    summary: SummaryJson,
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path = String::new();
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = args[i + 1].clone();
-                i += 2;
-            }
-            _ => i += 1,
-        }
-    }
+    let cli = CliArgs::parse();
+    let mode = cli.mode;
+    let out_path = cli.out;
     let is_smoke = mode == "smoke";
 
     // Part 1: Exact D4 geometry, W(F4) vs B4 symmetry, and Wilson-loop orbit enumeration
@@ -4376,294 +4117,181 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Serialize deterministic JSON payload
-    let mut j = String::new();
-    j.push_str("{\n");
-    j.push_str("  \"module\": \"d4-loop-bootstrap-sdp\",\n");
-    j.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    j.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
+    let report = BootstrapReportJson {
+        module: "d4-loop-bootstrap-sdp",
+        mode: &mode,
+        wall_ms,
+        part1_geometry_and_orbits: Part1Json {
+            num_d4_roots: incidence.num_roots,
+            undirected_links_per_site: incidence.undirected_links_per_site,
+            triangles_per_link: incidence.triangles_per_link,
+            unoriented_triangles_incident_per_site: incidence.unoriented_triangles_incident_per_site,
+            unique_triangles_per_site: incidence.unique_triangles_per_site,
+            wf4_order: incidence.wf4_order,
+            b4_order: incidence.b4_order,
+            symmetry_ratio: incidence.symmetry_ratio,
+            d4_loop_orbits: d4_orbit_stats
+                .iter()
+                .map(|st| OrbitRowJson {
+                    length: st.length,
+                    raw_rooted_nb_loops: st.raw_rooted_nb_loops,
+                    oriented_orbits: st.oriented_orbits,
+                    unoriented_orbits: st.unoriented_orbits,
+                    compression_ratio: st.compression_ratio,
+                })
+                .collect(),
+            z4_loop_orbits: z4_orbit_stats
+                .iter()
+                .map(|st| OrbitRowJson {
+                    length: st.length,
+                    raw_rooted_nb_loops: st.raw_rooted_nb_loops,
+                    oriented_orbits: st.oriented_orbits,
+                    unoriented_orbits: st.unoriented_orbits,
+                    compression_ratio: st.compression_ratio,
+                })
+                .collect(),
+        },
+        part2_sd_and_rp_structure: Part2Json {
+            d4_su2_plaquette_sd_multiplicities: D4PlaqSdMults {
+                empty: 1,
+                w4_a: 3,
+                w4_b: 3,
+                w4_rhomb: 1,
+                w_p2: 1,
+                w6_a: 3,
+                w6_b: 3,
+                w6_rhomb: 1,
+            },
+            d4_l4_sd_triangle_multiplicities: D4L4TriMults {
+                w4_a: tri_mult_a as i64,
+                w4_b: tri_mult_b as i64,
+                w4_rhomb: tri_mult_r as i64,
+                w4_sq: tri_mult_sq as i64,
+            },
+            compact_sdp_vars: 13,
+            expanded_sdp_vars: 19,
+            z4_expanded_sdp_vars: 14,
+            z4_l6_sd_plaquette_multiplicities: Z4L6PlaqMults {
+                w6_bent: z4_plaq_mult_bent as i64,
+                w6_rect: z4_plaq_mult_rect as i64,
+            },
+            d4_su3_sdp_vars: 11,
+            d4_su_inf_sdp_vars: 13,
+        },
+        part3_and_4_bootstrap_vs_mc_sweep: sweep_rows
+            .iter()
+            .map(|row| {
+                let (
+                    bn,
+                    bd,
+                    beta,
+                    c_fp_lo,
+                    c_fp_hi,
+                    c_rat_lo,
+                    c_rat_hi,
+                    e_rat_lo,
+                    e_rat_hi,
+                    comb_lo,
+                    comb_hi,
+                    gb_lo,
+                    rh_lo,
+                    rh_hi,
+                    inf_lo,
+                    inf_hi,
+                    su3_lo,
+                    su3_hi,
+                    z4c_exp_lo,
+                    z4c_exp_hi,
+                    z4c_comb_lo,
+                    z4c_comb_hi,
+                    z4b_exp_lo,
+                    z4b_exp_hi,
+                    z4b_comb_lo,
+                    z4b_comb_hi,
+                    mc,
+                    in_c,
+                    in_e,
+                    in_comb,
+                    sig_lo,
+                    sig_hi,
+                    (lo_n, lo_d),
+                    (hi_n, hi_d),
+                ) = row;
+                SweepRowJson {
+                    beta_num: *bn as i64,
+                    beta_den: *bd as i64,
+                    beta: *beta,
+                    d4_su2_compact_fp: [*c_fp_lo, *c_fp_hi],
+                    d4_su2_compact_rat: [*c_rat_lo, *c_rat_hi],
+                    d4_su2_expanded_rat: [*e_rat_lo, *e_rat_hi],
+                    d4_su2_expanded_rat_exact: ExactRatBracketJson {
+                        lo_num: lo_n,
+                        lo_den: lo_d,
+                        hi_num: hi_n,
+                        hi_den: hi_d,
+                    },
+                    d4_su2_expanded_width: e_rat_hi - e_rat_lo,
+                    d4_su2_gibbs_bogoliubov_lo: *gb_lo,
+                    d4_su2_combined_certified: [*comb_lo, *comb_hi],
+                    d4_su2_combined_width: comb_hi - comb_lo,
+                    d4_su2_rhombus_bracket: [*rh_lo, *rh_hi],
+                    d4_su2_sigma_plaquette_bracket: [
+                        Some(*sig_lo),
+                        if sig_hi.is_finite() { Some(*sig_hi) } else { None },
+                    ],
+                    d4_su_inf_bracket: [*inf_lo, *inf_hi],
+                    d4_su3_bracket: [*su3_lo, *su3_hi],
+                    z4_su2_continuum_beta: 2.0 * (*beta),
+                    z4_su2_continuum_expanded_rat: [*z4c_exp_lo, *z4c_exp_hi],
+                    z4_su2_continuum_combined: [*z4c_comb_lo, *z4c_comb_hi],
+                    z4_su2_continuum_width: z4c_comb_hi - z4c_comb_lo,
+                    z4_su2_bare_expanded_rat: [*z4b_exp_lo, *z4b_exp_hi],
+                    z4_su2_bare_combined: [*z4b_comb_lo, *z4b_comb_hi],
+                    z4_su2_bare_width: z4b_comb_hi - z4b_comb_lo,
+                    mc_l4_d4_su2: mc,
+                    mc_inside_compact_rat: *in_c,
+                    mc_inside_expanded_rat: *in_e,
+                    mc_inside_combined: *in_comb,
+                }
+            })
+            .collect(),
+        lean_rational_dual_certificates: lean_cert_entries
+            .iter()
+            .map(|(bn, bd, clo, chi)| LeanCertPairJson {
+                beta_num: *bn as i64,
+                beta_den: *bd as i64,
+                beta: (*bn as f64) / (*bd as f64),
+                lower_cert: CertJson::from(clo),
+                upper_cert: CertJson::from(chi),
+            })
+            .collect(),
+        lean_kernel_sparse_certificates: lean_sparse_entries
+            .iter()
+            .map(|(bn, bd, act_lo, slo, act_hi, shi)| LeanSparseCertPairJson {
+                beta_num: *bn as i64,
+                beta_den: *bd as i64,
+                beta: (*bn as f64) / (*bd as f64),
+                lower_active_block_indices: act_lo,
+                lower_cert: CertJson::from(slo),
+                upper_active_block_indices: act_hi,
+                upper_cert: CertJson::from(shi),
+            })
+            .collect(),
+        summary: SummaryJson {
+            all_mc_inside_compact_rat_brackets: all_mc_inside_compact_rat,
+            all_mc_inside_expanded_rat_brackets: all_mc_inside_expanded,
+            all_mc_inside_combined_brackets: all_mc_inside_combined,
+            tier_c_open: [
+                "infinite_perimeter_loop_hierarchy_L_to_infinity",
+                "continuum_scaling_a_to_0_plus",
+                "positive_mass_gap_Delta_gt_0",
+            ],
+        },
+    };
+    let j = to_pretty_json_deterministic(&report).expect("Failed to serialize JSON");
 
-    // Part 1 JSON
-    j.push_str("  \"part1_geometry_and_orbits\": {\n");
-    j.push_str(&format!("    \"num_d4_roots\": {},\n", incidence.num_roots));
-    j.push_str(&format!(
-        "    \"undirected_links_per_site\": {},\n",
-        incidence.undirected_links_per_site
-    ));
-    j.push_str(&format!(
-        "    \"triangles_per_link\": {},\n",
-        incidence.triangles_per_link
-    ));
-    j.push_str(&format!(
-        "    \"unoriented_triangles_incident_per_site\": {},\n",
-        incidence.unoriented_triangles_incident_per_site
-    ));
-    j.push_str(&format!(
-        "    \"unique_triangles_per_site\": {},\n",
-        incidence.unique_triangles_per_site
-    ));
-    j.push_str(&format!("    \"wf4_order\": {},\n", incidence.wf4_order));
-    j.push_str(&format!("    \"b4_order\": {},\n", incidence.b4_order));
-    j.push_str(&format!("    \"symmetry_ratio\": {},\n", incidence.symmetry_ratio));
-    j.push_str("    \"d4_loop_orbits\": [\n");
-    for (idx, st) in d4_orbit_stats.iter().enumerate() {
-        let comma = if idx + 1 < d4_orbit_stats.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"length\": {}, \"raw_rooted_nb_loops\": {}, \"oriented_orbits\": {}, \"unoriented_orbits\": {}, \"compression_ratio\": {}}}{comma}\n",
-            st.length,
-            st.raw_rooted_nb_loops,
-            st.oriented_orbits,
-            st.unoriented_orbits,
-            fmt_f64(st.compression_ratio)
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"z4_loop_orbits\": [\n");
-    for (idx, st) in z4_orbit_stats.iter().enumerate() {
-        let comma = if idx + 1 < z4_orbit_stats.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"length\": {}, \"raw_rooted_nb_loops\": {}, \"oriented_orbits\": {}, \"unoriented_orbits\": {}, \"compression_ratio\": {}}}{comma}\n",
-            st.length,
-            st.raw_rooted_nb_loops,
-            st.oriented_orbits,
-            st.unoriented_orbits,
-            fmt_f64(st.compression_ratio)
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
-
-    // Part 2 JSON
-    j.push_str("  \"part2_sd_and_rp_structure\": {\n");
-    j.push_str("    \"d4_su2_plaquette_sd_multiplicities\": {\"empty\": 1, \"w4_a\": 3, \"w4_b\": 3, \"w4_rhomb\": 1, \"w_p2\": 1, \"w6_a\": 3, \"w6_b\": 3, \"w6_rhomb\": 1},\n");
-    j.push_str(&format!(
-        "    \"d4_l4_sd_triangle_multiplicities\": {{\"w4_a\": {}, \"w4_b\": {}, \"w4_rhomb\": {}, \"w4_sq\": {}}},\n",
-        tri_mult_a, tri_mult_b, tri_mult_r, tri_mult_sq
-    ));
-    j.push_str("    \"compact_sdp_vars\": 13,\n");
-    j.push_str("    \"expanded_sdp_vars\": 19,\n");
-    j.push_str("    \"z4_expanded_sdp_vars\": 14,\n");
-    j.push_str(&format!(
-        "    \"z4_l6_sd_plaquette_multiplicities\": {{\"w6_bent\": {}, \"w6_rect\": {}}},\n",
-        z4_plaq_mult_bent, z4_plaq_mult_rect
-    ));
-    j.push_str("    \"d4_su3_sdp_vars\": 11,\n");
-    j.push_str("    \"d4_su_inf_sdp_vars\": 13\n");
-    j.push_str("  },\n");
-
-    // Part 3 & 4 JSON: Sweep rows
-    j.push_str("  \"part3_and_4_bootstrap_vs_mc_sweep\": [\n");
-    for (idx, row) in sweep_rows.iter().enumerate() {
-        let (
-            bn,
-            bd,
-            beta,
-            c_fp_lo,
-            c_fp_hi,
-            c_rat_lo,
-            c_rat_hi,
-            e_rat_lo,
-            e_rat_hi,
-            comb_lo,
-            comb_hi,
-            gb_lo,
-            rh_lo,
-            rh_hi,
-            inf_lo,
-            inf_hi,
-            su3_lo,
-            su3_hi,
-            z4c_exp_lo,
-            z4c_exp_hi,
-            z4c_comb_lo,
-            z4c_comb_hi,
-            z4b_exp_lo,
-            z4b_exp_hi,
-            z4b_comb_lo,
-            z4b_comb_hi,
-            mc,
-            in_c,
-            in_e,
-            in_comb,
-            sig_lo,
-            sig_hi,
-            (lo_n, lo_d),
-            (hi_n, hi_d),
-        ) = row;
-        let comma = if idx + 1 < sweep_rows.len() { "," } else { "" };
-        let sig_hi_str = if sig_hi.is_finite() {
-            fmt_f64(*sig_hi)
-        } else {
-            "null".to_string()
-        };
-        j.push_str("    {\n");
-        j.push_str(&format!("      \"beta_num\": {bn}, \"beta_den\": {bd}, \"beta\": {},\n", fmt_f64(*beta)));
-        j.push_str(&format!(
-            "      \"d4_su2_compact_fp\": [{}, {}],\n",
-            fmt_f64(*c_fp_lo),
-            fmt_f64(*c_fp_hi)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_compact_rat\": [{}, {}],\n",
-            fmt_f64(*c_rat_lo),
-            fmt_f64(*c_rat_hi)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_expanded_rat\": [{}, {}],\n",
-            fmt_f64(*e_rat_lo),
-            fmt_f64(*e_rat_hi)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_expanded_rat_exact\": {{\"lo_num\": \"{lo_n}\", \"lo_den\": \"{lo_d}\", \"hi_num\": \"{hi_n}\", \"hi_den\": \"{hi_d}\"}},\n"
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_expanded_width\": {},\n",
-            fmt_f64(e_rat_hi - e_rat_lo)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_gibbs_bogoliubov_lo\": {},\n",
-            fmt_f64(*gb_lo)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_combined_certified\": [{}, {}],\n",
-            fmt_f64(*comb_lo),
-            fmt_f64(*comb_hi)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_combined_width\": {},\n",
-            fmt_f64(comb_hi - comb_lo)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_rhombus_bracket\": [{}, {}],\n",
-            fmt_f64(*rh_lo),
-            fmt_f64(*rh_hi)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su2_sigma_plaquette_bracket\": [{}, {sig_hi_str}],\n",
-            fmt_f64(*sig_lo)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su_inf_bracket\": [{}, {}],\n",
-            fmt_f64(*inf_lo),
-            fmt_f64(*inf_hi)
-        ));
-        j.push_str(&format!(
-            "      \"d4_su3_bracket\": [{}, {}],\n",
-            fmt_f64(*su3_lo),
-            fmt_f64(*su3_hi)
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_continuum_beta\": {},\n",
-            fmt_f64(2.0 * (*beta))
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_continuum_expanded_rat\": [{}, {}],\n",
-            fmt_f64(*z4c_exp_lo),
-            fmt_f64(*z4c_exp_hi)
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_continuum_combined\": [{}, {}],\n",
-            fmt_f64(*z4c_comb_lo),
-            fmt_f64(*z4c_comb_hi)
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_continuum_width\": {},\n",
-            fmt_f64(z4c_comb_hi - z4c_comb_lo)
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_bare_expanded_rat\": [{}, {}],\n",
-            fmt_f64(*z4b_exp_lo),
-            fmt_f64(*z4b_exp_hi)
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_bare_combined\": [{}, {}],\n",
-            fmt_f64(*z4b_comb_lo),
-            fmt_f64(*z4b_comb_hi)
-        ));
-        j.push_str(&format!(
-            "      \"z4_su2_bare_width\": {},\n",
-            fmt_f64(z4b_comb_hi - z4b_comb_lo)
-        ));
-        j.push_str(&format!(
-            "      \"mc_l4_d4_su2\": {{\"u_p_mean\": {}, \"u_p_err\": {}, \"u_p_cold\": {}, \"u_p_hot\": {}, \"hot_cold_diff\": {}, \"w4_a\": {}, \"w4_b\": {}, \"w4_rhomb\": {}, \"w4_sq\": {}, \"w_p2\": {}, \"w6_a\": {}, \"w6_b\": {}, \"w6_rhomb\": {}, \"w6_hex\": {}, \"sd_p_residual\": {}}},\n",
-            fmt_f64(mc.u_p_mean),
-            fmt_f64(mc.u_p_err),
-            fmt_f64(mc.u_p_cold),
-            fmt_f64(mc.u_p_hot),
-            fmt_f64(mc.hot_cold_diff),
-            fmt_f64(mc.w4_a),
-            fmt_f64(mc.w4_b),
-            fmt_f64(mc.w4_rhomb),
-            fmt_f64(mc.w4_sq),
-            fmt_f64(mc.w_p2),
-            fmt_f64(mc.w6_a),
-            fmt_f64(mc.w6_b),
-            fmt_f64(mc.w6_rhomb),
-            fmt_f64(mc.w6_hex),
-            fmt_f64(mc.sd_p_residual),
-        ));
-        j.push_str(&format!(
-            "      \"mc_inside_compact_rat\": {in_c}, \"mc_inside_expanded_rat\": {in_e}, \"mc_inside_combined\": {in_comb}\n"
-        ));
-        j.push_str(&format!("    }}{comma}\n"));
-    }
-    j.push_str("  ],\n");
-
-    // Explicit full 21-block rational dual LDL^T certificates (verified in Rust + TS BigInt)
-    j.push_str("  \"lean_rational_dual_certificates\": [\n");
-    for (idx, (bn, bd, clo, chi)) in lean_cert_entries.iter().enumerate() {
-        let comma = if idx + 1 < lean_cert_entries.len() { "," } else { "" };
-        j.push_str("    {\n");
-        j.push_str(&format!(
-            "      \"beta_num\": {bn}, \"beta_den\": {bd}, \"beta\": {},\n",
-            fmt_f64((*bn as f64) / (*bd as f64))
-        ));
-        j.push_str("      \"lower_cert\":\n");
-        j.push_str(&serialize_cert_json(clo, "      "));
-        j.push_str(",\n      \"upper_cert\":\n");
-        j.push_str(&serialize_cert_json(chi, "      "));
-        j.push_str(&format!("\n    }}{comma}\n"));
-    }
-    j.push_str("  ],\n");
-
-    // Sparse active-block rational dual LDL^T certificates verified directly inside the Lean 4.35.0 kernel via Theorem 3
-    j.push_str("  \"lean_kernel_sparse_certificates\": [\n");
-    for (idx, (bn, bd, act_lo, slo, act_hi, shi)) in lean_sparse_entries.iter().enumerate() {
-        let comma = if idx + 1 < lean_sparse_entries.len() { "," } else { "" };
-        let al_str: Vec<String> = act_lo.iter().map(|v| v.to_string()).collect();
-        let ah_str: Vec<String> = act_hi.iter().map(|v| v.to_string()).collect();
-        j.push_str("    {\n");
-        j.push_str(&format!(
-            "      \"beta_num\": {bn}, \"beta_den\": {bd}, \"beta\": {},\n",
-            fmt_f64((*bn as f64) / (*bd as f64))
-        ));
-        j.push_str(&format!("      \"lower_active_block_indices\": [{}],\n", al_str.join(", ")));
-        j.push_str("      \"lower_cert\":\n");
-        j.push_str(&serialize_cert_json(slo, "      "));
-        j.push_str(&format!(",\n      \"upper_active_block_indices\": [{}],\n", ah_str.join(", ")));
-        j.push_str("      \"upper_cert\":\n");
-        j.push_str(&serialize_cert_json(shi, "      "));
-        j.push_str(&format!("\n    }}{comma}\n"));
-    }
-    j.push_str("  ],\n");
-
-    // Summary & honest Tier C boundary
-    j.push_str("  \"summary\": {\n");
-    j.push_str(&format!(
-        "    \"all_mc_inside_compact_rat_brackets\": {all_mc_inside_compact_rat},\n"
-    ));
-    j.push_str(&format!(
-        "    \"all_mc_inside_expanded_rat_brackets\": {all_mc_inside_expanded},\n"
-    ));
-    j.push_str(&format!(
-        "    \"all_mc_inside_combined_brackets\": {all_mc_inside_combined},\n"
-    ));
-    j.push_str("    \"tier_c_open\": [\"infinite_perimeter_loop_hierarchy_L_to_infinity\", \"continuum_scaling_a_to_0_plus\", \"positive_mass_gap_Delta_gt_0\"]\n");
-    j.push_str("  }\n");
-    j.push_str("}\n");
-
-    if !out_path.is_empty() {
-        let mut f = File::create(&out_path).expect("Failed to create output JSON");
+    if let Some(ref path) = out_path {
+        let mut f = File::create(path).expect("Failed to create output JSON");
         f.write_all(j.as_bytes()).expect("Failed to write JSON");
     }
 
@@ -4757,11 +4385,11 @@ mod tests {
     fn test_su2_mandelstam_exact_on_quaternions() {
         let mut rng = Rng::from_seed(0x1234_5678);
         for _ in 0..200 {
-            let a = Quat::random_haar(&mut rng);
-            let b = Quat::random_haar(&mut rng);
+            let a = quat_random_haar(&mut rng);
+            let b = quat_random_haar(&mut rng);
             // 2 W(A) W(B) = W(A B) + W(A B^{-1})
-            let lhs = 2.0 * a.a0 * b.a0;
-            let rhs = a.mul(b).a0 + a.mul(b.dag()).a0;
+            let lhs = 2.0 * a.w * b.w;
+            let rhs = a.mul(b).w + a.mul(b.conj()).w;
             assert!((lhs - rhs).abs() < 1e-13);
         }
     }

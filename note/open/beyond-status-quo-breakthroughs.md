@@ -185,7 +185,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 - Ship as an immediately runnable CLI (`vibe-e8-llm`) and standalone crate so any developer on a MacBook can run a live side-by-side benchmark in 60 seconds.
 
 **Concrete Deliverables:**
-- Standalone curated pure-Rust (`vibe-core`, `half`, `sha2`, `rayon`, `serde_json`) + Metal/NEON `E₈` quantizer & streaming GGUF/Safetensors inference engine.
+- Standalone curated pure-Rust (`base`, `half`, `sha2`, `rayon`, `serde_json`) + Metal/NEON `E₈` quantizer & streaming GGUF/Safetensors inference engine.
 - Reproducible benchmark suite pinning exact model SHA-256 hashes, WikiText-2 PPL, KL divergence, and live tok/s against `Q4_K_M` / `Q2_K`.
 - Dedicated follow-up preprint & open-source release showing measurable real-world ML superiority from `D₄`/`E₈` lattice geometry.
 

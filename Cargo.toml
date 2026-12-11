@@ -1,11 +1,11 @@
 # Curated pure-Rust scientific Cargo workspace for @cluesurf/vibe.
-# Active flagship crates and shared vibe-core live here with pinned Cargo.lock (--locked).
+# Active flagship crates and shared `base` crate live here with pinned Cargo.lock (--locked).
 # Frozen historical experiment crates remain excluded so their archived build layouts stay untouched.
 
 [workspace]
 resolver = "2"
 members = [
-  "code/compute/vibe-core",
+  "code/compute/base",
   "code/compute/physics/d4-loop-bootstrap-sdp-rust",
   "code/compute/physics/d4-tomboulis-center-vortex-rust",
   "code/compute/physics/spectral-triple-24cell-rust",
@@ -228,7 +228,7 @@ license = "MIT"
 repository = "https://github.com/cluesurf/vibe"
 
 [workspace.dependencies]
-vibe-core = { path = "code/compute/vibe-core" }
+base = { path = "code/compute/base" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 nalgebra = "0.33"

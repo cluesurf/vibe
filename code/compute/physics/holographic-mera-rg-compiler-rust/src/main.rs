@@ -1,10 +1,17 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use nalgebra::{DMatrix, DVector};
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::{PI, SQRT_2};
 use std::fs;
+use std::ops::{Add, Mul, Sub};
 use std::time::Instant;
 
 const C_STAR_SQ: f64 = 0.5;
@@ -16,257 +23,55 @@ const G_COULOMB_LAT: f64 = 0.50; // Physically resolved untuned Bohr coupling (a
 const SIGMA_CORE_SQ: f64 = 0.0; // Strictly zero nuclear smearing (exact point-source lattice Gauss law)
 const Z3_VACUUM_PIN_H: f64 = 0.02; // Infinitesimal site-0 symmetry-breaking pin selecting pure vacuum (no ln 3 cat state)
 
-#[derive(Clone, Copy)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
 // =================================================================================================
-// DETERMINISTIC DENSE SYMMETRIC EIGENSOLVER (HOUSEHOLDER + IMPLICIT QL) & LINEAR SOLVER
+// DETERMINISTIC DENSE SYMMETRIC EIGENSOLVER (FAER) & COMPLEX LINEAR SOLVER (NALGEBRA)
 // =================================================================================================
 
 fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0; n];
-    let mut e = vec![0.0; n];
     if n == 0 {
-        return (d, z);
+        return (Vec::new(), Vec::new());
     }
     if n == 1 {
-        d[0] = z[0];
-        z[0] = 1.0;
-        return (d, z);
+        return (vec![a_in[0]], vec![1.0]);
     }
-
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0;
-        let mut scale = 0.0;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0;
-                for j in 0..=l {
-                    z[j * n + i] = z[i * n + j] / h;
-                    let mut g_acc = 0.0;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-        d[i] = h;
-    }
-    d[0] = 0.0;
-    e[0] = 0.0;
-
-    for i in 0..n {
-        if d[i] != 0.0 {
-            for j in 0..i {
-                let mut g = 0.0;
-                for k in 0..i {
-                    g += z[i * n + k] * z[k * n + j];
-                }
-                for k in 0..i {
-                    z[k * n + j] -= g * z[k * n + i];
-                }
-            }
-        }
-        d[i] = z[i * n + i];
-        z[i * n + i] = 1.0;
-        for j in 0..i {
-            z[j * n + i] = 0.0;
-            z[i * n + j] = 0.0;
-        }
-    }
-
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-
-    for l in 0..n {
-        let mut iter = 0usize;
-        loop {
-            let mut m = l;
-            while m + 1 < n {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e[m].abs() <= 1e-15 * dd {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            if iter > 200 {
-                break;
-            }
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            g = d[m] - d[l] + e[l] / (g + if g >= 0.0 { r.abs() } else { -r.abs() });
-            let mut s = 1.0;
-            let mut c = 1.0;
-            let mut p = 0.0;
-            let mut broke = false;
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    broke = true;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                let t = (d[i] - g) * s + 2.0 * c * b;
-                p = s * t;
-                d[i + 1] = g + p;
-                g = c * t - b;
-                for k in 0..n {
-                    let fk = z[k * n + (i + 1)];
-                    let ck = z[k * n + i];
-                    z[k * n + (i + 1)] = s * ck + c * fk;
-                    z[k * n + i] = c * ck - s * fk;
-                }
-            }
-            if !broke {
-                d[l] -= p;
-                e[l] = g;
-                e[m] = 0.0;
-            }
-        }
-    }
-
+    let mat = Mat::<f64>::from_fn(n, n, |i, j| a_in[i * n + j]);
+    let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
+    let evals = eig.s().column_vector();
+    let evecs = eig.u();
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
+    order.sort_by(|&i, &j| evals[i].total_cmp(&evals[j]));
     let mut d_sorted = vec![0.0; n];
     let mut z_sorted = vec![0.0; n * n];
     for (col_new, &col_old) in order.iter().enumerate() {
-        d_sorted[col_new] = d[col_old];
+        d_sorted[col_new] = evals[col_old];
         for row in 0..n {
-            z_sorted[row * n + col_new] = z[row * n + col_old];
+            z_sorted[row * n + col_new] = evecs[(row, col_old)];
         }
     }
     (d_sorted, z_sorted)
 }
 
 fn solve_complex_linear(a_in: &[C64], b_in: &[C64], n: usize) -> Vec<C64> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for k in 0..n {
-        let mut piv_row = k;
-        let mut piv_val = a[k * n + k].norm_sq();
-        for r in (k + 1)..n {
-            let v = a[r * n + k].norm_sq();
-            if v > piv_val {
-                piv_val = v;
-                piv_row = r;
-            }
-        }
-        if piv_row != k {
-            for c in k..n {
-                a.swap(k * n + c, piv_row * n + c);
-            }
-            b.swap(k, piv_row);
-        }
-        let diag = a[k * n + k];
-        let denom = diag.norm_sq();
-        let inv_diag = C64::new(diag.re / denom, -diag.im / denom);
-        for r in (k + 1)..n {
-            let factor = a[r * n + k].mul(inv_diag);
-            a[r * n + k] = C64::ZERO;
-            for c in (k + 1)..n {
-                a[r * n + c] = a[r * n + c].sub(factor.mul(a[k * n + c]));
-            }
-            b[r] = b[r].sub(factor.mul(b[k]));
-        }
-    }
-    let mut x = vec![C64::ZERO; n];
-    for k in (0..n).rev() {
-        let mut sum = b[k];
-        for j in (k + 1)..n {
-            sum = sum.sub(a[k * n + j].mul(x[j]));
-        }
-        let diag = a[k * n + k];
-        let denom = diag.norm_sq();
-        let inv_diag = C64::new(diag.re / denom, -diag.im / denom);
-        x[k] = sum.mul(inv_diag);
-    }
-    x
+    let a = DMatrix::<C64>::from_row_slice(n, n, a_in);
+    let b = DVector::<C64>::from_column_slice(b_in);
+    a.lu()
+        .solve(&b)
+        .expect("singular complex linear system in Schur complement")
+        .as_slice()
+        .to_vec()
 }
 
 fn real_mat_op_norm(a: &[f64], rows: usize, cols: usize) -> f64 {
@@ -316,6 +121,7 @@ fn complex_herm_op_norm(a: &[C64], n: usize) -> f64 {
 // PART 1: EXACT ISOMETRIC {3,4,3,4} 24-CELL & 3D HOROSPHERE MERA DISENTANGLER + ISOMETRY
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Part1Result {
     d4_root_count: usize,
     cell24_edge_count: usize,
@@ -352,23 +158,6 @@ struct Part1Result {
     broken_w_bad_zero_mode_gap: f64,
     broken_w_bad_aniso_bloch: f64,
     broken_w_bad_norm_drift: f64,
-}
-
-fn build_d4_roots() -> Vec<[i32; 4]> {
-    let mut roots = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1, 1] {
-                for &sj in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    roots
 }
 
 fn build_3d_mera_block_operators() -> (Vec<f64>, Vec<f64>, Vec<C64>) {
@@ -519,7 +308,7 @@ fn causal_cone_step(w: usize) -> usize {
 }
 
 fn run_part1() -> Part1Result {
-    let roots = build_d4_roots();
+    let roots = d4_roots_24();
     assert_eq!(roots.len(), 24);
 
     // 24x24 adjacency matrix A_1 of the 24-cell (inner product = 1)
@@ -1147,6 +936,7 @@ fn rg_step_operator(
     (next_op, max_dis_inv_err)
 }
 
+#[derive(Serialize)]
 struct ScaleRow {
     layer: usize,
     scale_factor: u64,
@@ -1408,6 +1198,7 @@ fn run_part2(n_rg_grid: usize) -> Part2Result {
 // PART 3A: SEAMLESS RG-COMPILED 3D HOROSPHERE HYDROGEN SPECTRUM (1s, 2s, 2p)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct HydrogenSpectrumRow {
     label: String,
     rg_layer: usize,
@@ -1821,6 +1612,7 @@ fn solve_rg_hydrogen_spectrum(
 // PART 3B: INTERACTING MANY-BODY Z_3 MERA-RG ENTANGLEMENT STRESS TEST (1D CHAIN & 2D LADDER)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Z3EntanglementRow {
     geometry: String,
     n_qutrits: usize,
@@ -2084,15 +1876,55 @@ fn run_part3(mode_full: bool, p2: &Part2Result) -> Part3Result {
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// DETERMINISTIC JSON SERIALIZATION (SERDE_JSON + BASE)
 // =================================================================================================
 
-fn fmt_f(x: f64) -> String {
-    if !x.is_finite() {
-        "0.0".to_string()
-    } else {
-        format!("{x:.15e}")
-    }
+#[derive(Serialize)]
+struct Part2Json<'a> {
+    n_rg_grid: usize,
+    oh_orbit_count: usize,
+    basis_roundtrip_err: f64,
+    c_star_exact: f64,
+    kappa_opt: f64,
+    z3_bare_persistent_beta: f64,
+    z3_bare_finite_k_aniso: f64,
+    z3_bare_coulomb_r3_aniso: f64,
+    d4_max_o2_aniso_all20: f64,
+    d4_max_disentangler_inv_err: f64,
+    d4_coulomb_r3_gain_over_z3_bare: f64,
+    same_scale_n0_coulomb_gain: f64,
+    same_scale_n1_coulomb_gain: f64,
+    same_scale_n2_coulomb_gain: f64,
+    same_scale_n1_beta_gain: f64,
+    d4_flow: &'a [ScaleRow],
+    z3_rg_flow: &'a [ScaleRow],
+}
+
+#[derive(Serialize)]
+struct Part3Json<'a> {
+    g_coulomb_lat: f64,
+    sigma_core_sq: f64,
+    z3_vacuum_pin_h: f64,
+    hydrogen_spectrum: &'a [HydrogenSpectrumRow],
+    z3_1d_peak_g: f64,
+    z3_1d_peak_s_ee: f64,
+    z3_1d_chi4_spike_ratio: f64,
+    z3_2d_peak_g: f64,
+    z3_2d_peak_s_ee: f64,
+    z3_2d_over_1d_entropy_ratio: f64,
+    z3_2d_over_1d_chi16_trunc_ratio: f64,
+    z3_1d_entanglement: &'a [Z3EntanglementRow],
+    z3_2d_entanglement: &'a [Z3EntanglementRow],
+}
+
+#[derive(Serialize)]
+struct HolographicMeraReport<'a> {
+    schema: &'static str,
+    mode: &'a str,
+    wall_seconds: f64,
+    part1_isometric_mera_and_causal_cone: &'a Part1Result,
+    part2_20_scale_mera_rg_flow: Part2Json<'a>,
+    part3_hydrogen_and_z3_entanglement: Part3Json<'a>,
 }
 
 fn serialize_results(
@@ -2102,193 +1934,65 @@ fn serialize_results(
     p2: &Part2Result,
     p3: &Part3Result,
 ) -> String {
-    let mut s = String::with_capacity(65536);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.holographic-mera-rg-compiler.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"wall_seconds\": {:.6},\n", wall_seconds));
-
-    // Part 1
-    s.push_str("  \"part1_isometric_mera_and_causal_cone\": {\n");
-    s.push_str(&format!("    \"d4_root_count\": {},\n", p1.d4_root_count));
-    s.push_str(&format!("    \"cell24_edge_count\": {},\n", p1.cell24_edge_count));
-    s.push_str(&format!("    \"w24_isometry_err_op\": {},\n", fmt_f(p1.w24_isometry_err_op)));
-    s.push_str(&format!("    \"u24_unitarity_err_op\": {},\n", fmt_f(p1.u24_unitarity_err_op)));
-    s.push_str(&format!("    \"u24_wf4_comm_err_frob\": {},\n", fmt_f(p1.u24_wf4_comm_err_frob)));
-    s.push_str(&format!("    \"u24_nontrivial_dist_frob\": {},\n", fmt_f(p1.u24_nontrivial_dist_frob)));
-    s.push_str(&format!("    \"uw24_isometry_err_op\": {},\n", fmt_f(p1.uw24_isometry_err_op)));
-    s.push_str(&format!("    \"w24_rayleigh_contraction_ok\": {},\n", p1.w24_rayleigh_contraction_ok));
-    s.push_str(&format!("    \"w24_op_norm_fine\": {},\n", fmt_f(p1.w24_op_norm_fine)));
-    s.push_str(&format!("    \"w24_op_norm_coarse\": {},\n", fmt_f(p1.w24_op_norm_coarse)));
-    s.push_str(&format!("    \"w3d_isometry_err_op\": {},\n", fmt_f(p1.w3d_isometry_err_op)));
-    s.push_str(&format!("    \"v3d_isometry_err_op\": {},\n", fmt_f(p1.v3d_isometry_err_op)));
-    s.push_str(&format!("    \"wv3d_orthogonality_err_op\": {},\n", fmt_f(p1.wv3d_orthogonality_err_op)));
-    s.push_str(&format!("    \"u3d_unitarity_err_op\": {},\n", fmt_f(p1.u3d_unitarity_err_op)));
-    s.push_str(&format!("    \"u3d_oh48_group_order\": {},\n", p1.u3d_oh48_group_order));
-    s.push_str(&format!("    \"u3d_oh48_max_comm_err_frob\": {},\n", fmt_f(p1.u3d_oh48_max_comm_err_frob)));
-    s.push_str(&format!("    \"u3d_nontrivial_dist_frob\": {},\n", fmt_f(p1.u3d_nontrivial_dist_frob)));
-    s.push_str(&format!("    \"d4_c0000\": {},\n", fmt_f(p1.d4_c0000)));
-    s.push_str(&format!("    \"d4_c0011\": {},\n", fmt_f(p1.d4_c0011)));
-    s.push_str(&format!("    \"d4_rank4_defect\": {},\n", fmt_f(p1.d4_rank4_defect)));
-    s.push_str(&format!("    \"z3_c0000\": {},\n", fmt_f(p1.z3_c0000)));
-    s.push_str(&format!("    \"z3_c0011\": {},\n", fmt_f(p1.z3_c0011)));
-    s.push_str(&format!("    \"z3_rank4_defect\": {},\n", fmt_f(p1.z3_rank4_defect)));
-    s.push_str(&format!("    \"causal_cone_w0_1_max_20\": {},\n", p1.causal_cone_w0_1_max_20));
-    s.push_str(&format!("    \"causal_cone_w0_2_max_20\": {},\n", p1.causal_cone_w0_2_max_20));
-    s.push_str(&format!("    \"causal_cone_w0_3_max_20\": {},\n", p1.causal_cone_w0_3_max_20));
-    s.push_str(&format!("    \"causal_cone_3d_vol_bound\": {},\n", p1.causal_cone_3d_vol_bound));
-    s.push_str(&format!("    \"causal_cone_4d_vol_bound\": {},\n", p1.causal_cone_4d_vol_bound));
-    s.push_str(&format!("    \"scale_compression_1d_20\": {},\n", p1.scale_compression_1d_20));
-    s.push_str(&format!("    \"scale_compression_3d_20_log10\": {},\n", fmt_f(p1.scale_compression_3d_20_log10)));
-    s.push_str(&format!("    \"scale_compression_4d_20_log10\": {},\n", fmt_f(p1.scale_compression_4d_20_log10)));
-    s.push_str(&format!("    \"broken_w_bad_isometry_err_op\": {},\n", fmt_f(p1.broken_w_bad_isometry_err_op)));
-    s.push_str(&format!("    \"broken_w_bad_zero_mode_gap\": {},\n", fmt_f(p1.broken_w_bad_zero_mode_gap)));
-    s.push_str(&format!("    \"broken_w_bad_aniso_bloch\": {},\n", fmt_f(p1.broken_w_bad_aniso_bloch)));
-    s.push_str(&format!("    \"broken_w_bad_norm_drift\": {}\n", fmt_f(p1.broken_w_bad_norm_drift)));
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_20_scale_mera_rg_flow\": {\n");
-    s.push_str(&format!("    \"n_rg_grid\": {},\n", p2.n_rg_grid));
-    s.push_str(&format!("    \"oh_orbit_count\": {},\n", p2.oh_orbit_count));
-    s.push_str(&format!("    \"basis_roundtrip_err\": {},\n", fmt_f(p2.basis_roundtrip_err)));
-    s.push_str(&format!("    \"c_star_exact\": {},\n", fmt_f(p2.c_star_exact)));
-    s.push_str(&format!("    \"kappa_opt\": {},\n", fmt_f(p2.kappa_opt)));
-    s.push_str(&format!("    \"z3_bare_persistent_beta\": {},\n", fmt_f(p2.z3_bare_persistent_beta)));
-    s.push_str(&format!("    \"z3_bare_finite_k_aniso\": {},\n", fmt_f(p2.z3_bare_finite_k_aniso)));
-    s.push_str(&format!("    \"z3_bare_coulomb_r3_aniso\": {},\n", fmt_f(p2.z3_bare_coulomb_r3_aniso)));
-    s.push_str(&format!("    \"d4_max_o2_aniso_all20\": {},\n", fmt_f(p2.d4_max_o2_aniso_all20)));
-    s.push_str(&format!("    \"d4_max_disentangler_inv_err\": {},\n", fmt_f(p2.d4_max_disentangler_inv_err)));
-    s.push_str(&format!("    \"d4_coulomb_r3_gain_over_z3_bare\": {},\n", fmt_f(p2.d4_coulomb_r3_gain_over_z3_bare)));
-    s.push_str(&format!("    \"same_scale_n0_coulomb_gain\": {},\n", fmt_f(p2.same_scale_n0_coulomb_gain)));
-    s.push_str(&format!("    \"same_scale_n1_coulomb_gain\": {},\n", fmt_f(p2.same_scale_n1_coulomb_gain)));
-    s.push_str(&format!("    \"same_scale_n2_coulomb_gain\": {},\n", fmt_f(p2.same_scale_n2_coulomb_gain)));
-    s.push_str(&format!("    \"same_scale_n1_beta_gain\": {},\n", fmt_f(p2.same_scale_n1_beta_gain)));
-
-    let write_flow = |out: &mut String, rows: &[ScaleRow]| {
-        out.push_str("[\n");
-        for (i, r) in rows.iter().enumerate() {
-            out.push_str("      {\n");
-            out.push_str(&format!("        \"layer\": {},\n", r.layer));
-            out.push_str(&format!("        \"scale_factor\": {},\n", r.scale_factor));
-            out.push_str(&format!("        \"c_ir\": {},\n", fmt_f(r.c_ir)));
-            out.push_str(&format!("        \"c_probe_pi4\": {},\n", fmt_f(r.c_probe_pi4)));
-            out.push_str(&format!("        \"alpha_o2\": {},\n", fmt_f(r.alpha_o2)));
-            out.push_str(&format!("        \"beta_aniso_o2\": {},\n", fmt_f(r.beta_aniso_o2)));
-            out.push_str(&format!("        \"finite_k_aniso\": {},\n", fmt_f(r.finite_k_aniso)));
-            out.push_str(&format!("        \"coulomb_r3_aniso\": {},\n", fmt_f(r.coulomb_r3_aniso)));
-            out.push_str(&format!("        \"coulomb_gauss_res\": {},\n", fmt_f(r.coulomb_gauss_res)));
-            out.push_str(&format!("        \"eps_trunc_chi4\": {},\n", fmt_f(r.eps_trunc_chi4)));
-            out.push_str(&format!("        \"eps_trunc_chi8\": {},\n", fmt_f(r.eps_trunc_chi8)));
-            out.push_str(&format!("        \"eps_trunc_chi16\": {},\n", fmt_f(r.eps_trunc_chi16)));
-            out.push_str(&format!("        \"step_delta_linf\": {},\n", fmt_f(r.step_delta_linf)));
-            out.push_str(&format!("        \"disentangler_inv_err\": {}\n", fmt_f(r.disentangler_inv_err)));
-            out.push_str(if i + 1 < rows.len() { "      },\n" } else { "      }\n" });
-        }
-        out.push_str("    ]");
+    let report = HolographicMeraReport {
+        schema: "vibe.holographic-mera-rg-compiler.v1",
+        mode,
+        wall_seconds,
+        part1_isometric_mera_and_causal_cone: p1,
+        part2_20_scale_mera_rg_flow: Part2Json {
+            n_rg_grid: p2.n_rg_grid,
+            oh_orbit_count: p2.oh_orbit_count,
+            basis_roundtrip_err: p2.basis_roundtrip_err,
+            c_star_exact: p2.c_star_exact,
+            kappa_opt: p2.kappa_opt,
+            z3_bare_persistent_beta: p2.z3_bare_persistent_beta,
+            z3_bare_finite_k_aniso: p2.z3_bare_finite_k_aniso,
+            z3_bare_coulomb_r3_aniso: p2.z3_bare_coulomb_r3_aniso,
+            d4_max_o2_aniso_all20: p2.d4_max_o2_aniso_all20,
+            d4_max_disentangler_inv_err: p2.d4_max_disentangler_inv_err,
+            d4_coulomb_r3_gain_over_z3_bare: p2.d4_coulomb_r3_gain_over_z3_bare,
+            same_scale_n0_coulomb_gain: p2.same_scale_n0_coulomb_gain,
+            same_scale_n1_coulomb_gain: p2.same_scale_n1_coulomb_gain,
+            same_scale_n2_coulomb_gain: p2.same_scale_n2_coulomb_gain,
+            same_scale_n1_beta_gain: p2.same_scale_n1_beta_gain,
+            d4_flow: &p2.d4_flow,
+            z3_rg_flow: &p2.z3_rg_flow,
+        },
+        part3_hydrogen_and_z3_entanglement: Part3Json {
+            g_coulomb_lat: G_COULOMB_LAT,
+            sigma_core_sq: SIGMA_CORE_SQ,
+            z3_vacuum_pin_h: Z3_VACUUM_PIN_H,
+            hydrogen_spectrum: &p3.hydrogen_rows,
+            z3_1d_peak_g: p3.z3_1d_peak_g,
+            z3_1d_peak_s_ee: p3.z3_1d_peak_s_ee,
+            z3_1d_chi4_spike_ratio: p3.z3_1d_chi4_spike_ratio,
+            z3_2d_peak_g: p3.z3_2d_peak_g,
+            z3_2d_peak_s_ee: p3.z3_2d_peak_s_ee,
+            z3_2d_over_1d_entropy_ratio: p3.z3_2d_over_1d_entropy_ratio,
+            z3_2d_over_1d_chi16_trunc_ratio: p3.z3_2d_over_1d_chi16_trunc_ratio,
+            z3_1d_entanglement: &p3.z3_1d_rows,
+            z3_2d_entanglement: &p3.z3_2d_rows,
+        },
     };
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON output")
+}
 
-    s.push_str("    \"d4_flow\": ");
-    write_flow(&mut s, &p2.d4_flow);
-    s.push_str(",\n");
-    s.push_str("    \"z3_rg_flow\": ");
-    write_flow(&mut s, &p2.z3_rg_flow);
-    s.push_str("\n  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_hydrogen_and_z3_entanglement\": {\n");
-    s.push_str(&format!("    \"g_coulomb_lat\": {},\n", fmt_f(G_COULOMB_LAT)));
-    s.push_str(&format!("    \"sigma_core_sq\": {},\n", fmt_f(SIGMA_CORE_SQ)));
-    s.push_str(&format!("    \"z3_vacuum_pin_h\": {},\n", fmt_f(Z3_VACUUM_PIN_H)));
-    s.push_str("    \"hydrogen_spectrum\": [\n");
-    for (i, r) in p3.hydrogen_rows.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"label\": \"{}\",\n", r.label));
-        s.push_str(&format!("        \"rg_layer\": {},\n", r.rg_layer));
-        s.push_str(&format!("        \"l\": {},\n", r.l));
-        s.push_str(&format!("        \"e_1s\": {},\n", fmt_f(r.e_1s)));
-        s.push_str(&format!("        \"e_2s\": {},\n", fmt_f(r.e_2s)));
-        s.push_str(&format!("        \"e_2p\": {},\n", fmt_f(r.e_2p)));
-        s.push_str(&format!("        \"ratio_2p_over_1s\": {},\n", fmt_f(r.ratio_2p_over_1s)));
-        s.push_str(&format!("        \"ratio_2s_over_1s\": {},\n", fmt_f(r.ratio_2s_over_1s)));
-        s.push_str(&format!("        \"bohr_ratio_err_2p\": {},\n", fmt_f(r.bohr_ratio_err_2p)));
-        s.push_str(&format!("        \"splitting_2s_2p_rel\": {},\n", fmt_f(r.splitting_2s_2p_rel)));
-        s.push_str(&format!("        \"res_1s\": {},\n", fmt_f(r.res_1s)));
-        s.push_str(&format!("        \"res_2s\": {},\n", fmt_f(r.res_2s)));
-        s.push_str(&format!("        \"res_2p\": {}\n", fmt_f(r.res_2p)));
-        s.push_str(if i + 1 < p3.hydrogen_rows.len() { "      },\n" } else { "      }\n" });
-    }
-    s.push_str("    ],\n");
-
-    s.push_str(&format!("    \"z3_1d_peak_g\": {},\n", fmt_f(p3.z3_1d_peak_g)));
-    s.push_str(&format!("    \"z3_1d_peak_s_ee\": {},\n", fmt_f(p3.z3_1d_peak_s_ee)));
-    s.push_str(&format!("    \"z3_1d_chi4_spike_ratio\": {},\n", fmt_f(p3.z3_1d_chi4_spike_ratio)));
-    s.push_str(&format!("    \"z3_2d_peak_g\": {},\n", fmt_f(p3.z3_2d_peak_g)));
-    s.push_str(&format!("    \"z3_2d_peak_s_ee\": {},\n", fmt_f(p3.z3_2d_peak_s_ee)));
-    s.push_str(&format!("    \"z3_2d_over_1d_entropy_ratio\": {},\n", fmt_f(p3.z3_2d_over_1d_entropy_ratio)));
-    s.push_str(&format!("    \"z3_2d_over_1d_chi16_trunc_ratio\": {},\n", fmt_f(p3.z3_2d_over_1d_chi16_trunc_ratio)));
-
-    let write_z3 = |out: &mut String, rows: &[Z3EntanglementRow]| {
-        out.push_str("[\n");
-        for (i, r) in rows.iter().enumerate() {
-            out.push_str("      {\n");
-            out.push_str(&format!("        \"geometry\": \"{}\",\n", r.geometry));
-            out.push_str(&format!("        \"n_qutrits\": {},\n", r.n_qutrits));
-            out.push_str(&format!("        \"g_coupling\": {},\n", fmt_f(r.g_coupling)));
-            out.push_str(&format!("        \"ground_energy\": {},\n", fmt_f(r.ground_energy)));
-            out.push_str(&format!("        \"ground_res\": {},\n", fmt_f(r.ground_res)));
-            out.push_str(&format!("        \"entanglement_entropy_s_ee\": {},\n", fmt_f(r.entanglement_entropy_s_ee)));
-            out.push_str(&format!("        \"schmidt_rank_eff\": {},\n", fmt_f(r.schmidt_rank_eff)));
-            out.push_str(&format!("        \"eps_trunc_chi2\": {},\n", fmt_f(r.eps_trunc_chi2)));
-            out.push_str(&format!("        \"eps_trunc_chi4\": {},\n", fmt_f(r.eps_trunc_chi4)));
-            out.push_str(&format!("        \"eps_trunc_chi8\": {},\n", fmt_f(r.eps_trunc_chi8)));
-            out.push_str(&format!("        \"eps_trunc_chi16\": {},\n", fmt_f(r.eps_trunc_chi16)));
-            out.push_str(&format!(
-                "        \"top4_weights\": [{}, {}, {}, {}]\n",
-                fmt_f(r.top4_weights[0]),
-                fmt_f(r.top4_weights[1]),
-                fmt_f(r.top4_weights[2]),
-                fmt_f(r.top4_weights[3])
-            ));
-            out.push_str(if i + 1 < rows.len() { "      },\n" } else { "      }\n" });
-        }
-        out.push_str("    ]");
-    };
-
-    s.push_str("    \"z3_1d_entanglement\": ");
-    write_z3(&mut s, &p3.z3_1d_rows);
-    s.push_str(",\n");
-    s.push_str("    \"z3_2d_entanglement\": ");
-    write_z3(&mut s, &p3.z3_2d_rows);
-    s.push_str("\n  }\n");
-    s.push_str("}\n");
-    s
+/// CLI arguments (--mode full|smoke --out <path>).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Run mode: "full" or "smoke" (flag: --mode)
+    #[arg(long, default_value = "full")]
+    mode: String,
+    /// Optional output JSON file path (flag: --out)
+    #[arg(long)]
+    out: Option<String>,
 }
 
 fn main() {
     let start = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = String::from("full");
-    let mut out_path: Option<String> = None;
+    let cli = Cli::parse();
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            _ => {
-                i += 1;
-            }
-        }
-    }
-
-    let mode_full = mode != "smoke";
+    let mode_full = cli.mode != "smoke";
     let n_rg_grid = if mode_full { 20 } else { 14 };
 
     let p1 = run_part1();
@@ -2298,7 +2002,7 @@ fn main() {
     let wall = start.elapsed().as_secs_f64();
     let json = serialize_results(if mode_full { "full" } else { "smoke" }, wall, &p1, &p2, &p3);
 
-    if let Some(path) = out_path {
+    if let Some(path) = cli.out {
         fs::write(&path, &json).expect("failed to write output JSON");
         eprintln!(
             "Wrote {} ({} mode, {:.3}s) | W24_err={:.2e} u24_err={:.2e} D4_max_o2={:.2e} Coul_gain={:.2}x | Z3_1D_peak_g={:.2} chi4_spike={:.2}x",

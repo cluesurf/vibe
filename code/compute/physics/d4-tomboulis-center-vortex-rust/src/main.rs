@@ -3,7 +3,7 @@
 
 // Self-Dual 24-Cell Tomboulis Center-Vortex Percolation on 4D D4
 //
-// Curated pure-Rust scientific workspace (vibe-core, nalgebra, rayon, clap, serde_json).
+// Curated pure-Rust scientific workspace (base, nalgebra, rayon, clap, serde_json).
 // Deterministic SplitMix64 PRNG seeded explicitly per job (candidly documented).
 //
 // Implements four integrated parts:
@@ -34,9 +34,9 @@ use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
 use std::time::Instant;
-use vibe_core::d4::d4_self_dual_matrix;
-use vibe_core::json::to_pretty_json_deterministic;
-use vibe_core::quat::Quat;
+use base::d4::d4_self_dual_matrix;
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat;
 
 // =================================================================================================
 // 1. DETERMINISTIC PRNG (SPLITMIX64)
@@ -117,8 +117,9 @@ impl QuatExt for Quat {
 
     #[inline]
     fn normalize(self) -> Self {
-        if self.norm() > 1e-15 {
-            self.normalized()
+        let n = self.norm();
+        if n > 1e-15 {
+            self.scale(1.0 / n)
         } else {
             Quat::identity()
         }
@@ -2036,18 +2037,80 @@ fn run_beta_point(
 }
 
 // =================================================================================================
-// 6. JSON SERIALIZATION (ZERO EXTERNAL DEPS)
+// 6. DETERMINISTIC JSON SERIALIZATION (SERDE_JSON + BASE)
 // =================================================================================================
 
-fn fmt_opt_f64(v: Option<f64>) -> String {
-    match v {
-        Some(x) if x.is_finite() => format!("{:.12}", x),
-        _ => "null".to_string(),
-    }
+#[derive(Serialize)]
+struct EpistemicBoundaries {
+    d4_self_duality_bijection_exact: bool,
+    z2_cohomology_and_bianchi_exact: bool,
+    tomboulis_rp_vortex_free_energy_nonneg_unconditional: bool,
+    d4_minimal_vortex_cage_action_strictly_below_z4_at_matched_g0: bool,
+    live_l4_confining_percolation_and_z_ratio_near_one: bool,
+    live_l4_higgs_control_suppresses_z_ratio: bool,
+    total_mcg_bianchi_violations: usize,
+    max_hot_cold_sigma: f64,
+    all_scale_beta_to_infinity_vortex_rg_flow_proved: bool,
+    continuum_4d_ym_mass_gap_proved: bool,
 }
 
-fn fmt_arr4(a: &[f64; 4]) -> String {
-    format!("[{:.12}, {:.12}, {:.12}, {:.12}]", a[0], a[1], a[2], a[3])
+#[derive(Serialize)]
+struct Part1Report<'a> {
+    self_duality: &'a SelfDualityReport,
+    cellular_cohomology_l4: &'a CohomologyReport,
+}
+
+#[derive(Serialize)]
+struct D4VsZ4ExactConstants {
+    d4_links_per_site: usize,
+    z4_links_per_site: usize,
+    d4_plaqs_per_site: usize,
+    z4_plaqs_per_site: usize,
+    d4_edges_per_plaq: usize,
+    z4_edges_per_plaq: usize,
+    d4_plaqs_per_link_cage_size: usize,
+    z4_plaqs_per_link_cage_size: usize,
+    d4_unit_cubes_per_plaq: usize,
+    z4_unit_cubes_per_plaq: usize,
+    d4_pure_reflection_orbits: usize,
+    z4_pure_reflection_orbits: usize,
+    d4_reflection_translation_orbits: usize,
+    z4_reflection_translation_orbits: usize,
+    d4_hexagonal_2plane_classes: usize,
+    tree_level_beta_ratio_d4_over_z4: f64,
+    minimal_cage_action_ratio_d4_over_z4: f64,
+    minimal_cage_embedding_cube_density_ratio_d4_over_z4: f64,
+    unit_cube_sharing_ratio_d4_over_z4: f64,
+    one_loop_equipartition_c1_d4: f64,
+    one_loop_equipartition_c1_z4: f64,
+}
+
+#[derive(Serialize)]
+struct Part2Report<'a> {
+    decomposition_parity: &'a DecompositionParityReport,
+    d4_vs_z4_exact_constants: D4VsZ4ExactConstants,
+    chessboard_comparison_table: &'a [ChessboardPoint],
+}
+
+#[derive(Serialize)]
+struct Part3Report<'a> {
+    lattice_l: usize,
+    pure_ym_sweep: &'a [BetaMcPoint],
+    higgs_broken_controls: &'a [BetaMcPoint],
+}
+
+#[derive(Serialize)]
+struct FullReport<'a> {
+    schema: &'static str,
+    mode: &'a str,
+    prng: &'static str,
+    zero_unsafe_code: bool,
+    zero_hashmap: bool,
+    elapsed_seconds: f64,
+    epistemic_boundaries: EpistemicBoundaries,
+    part1_self_duality_and_cohomology: Part1Report<'a>,
+    part2_tomboulis_decomposition_and_chessboard: Part2Report<'a>,
+    part3_live_l4_d4_mc: Part3Report<'a>,
 }
 
 fn write_json_report(
@@ -2061,16 +2124,6 @@ fn write_json_report(
     ym_points: &[BetaMcPoint],
     higgs_controls: &[BetaMcPoint],
 ) {
-    let mut s = String::with_capacity(65536);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.d4_tomboulis_center_vortex.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    s.push_str("  \"prng\": \"deterministic_splitmix64_fixed_seed\",\n");
-    s.push_str("  \"zero_unsafe_code\": true,\n");
-    s.push_str("  \"zero_hashmap\": true,\n");
-    s.push_str(&format!("  \"elapsed_seconds\": {:.4},\n", elapsed_s));
-
-    // Epistemic boundaries
     let max_hc_sigma = ym_points
         .iter()
         .chain(higgs_controls.iter())
@@ -2091,207 +2144,64 @@ fn write_json_report(
         .map(|p| p.z_ratio_minus_over_plus > 0.5 && p.largest_cluster_fraction > 0.7)
         .unwrap_or(false);
 
-    s.push_str("  \"epistemic_boundaries\": {\n");
-    s.push_str("    \"d4_self_duality_bijection_exact\": true,\n");
-    s.push_str("    \"z2_cohomology_and_bianchi_exact\": true,\n");
-    s.push_str("    \"tomboulis_rp_vortex_free_energy_nonneg_unconditional\": true,\n");
-    s.push_str("    \"d4_minimal_vortex_cage_action_strictly_below_z4_at_matched_g0\": true,\n");
-    s.push_str(&format!("    \"live_l4_confining_percolation_and_z_ratio_near_one\": {},\n", ym_confining_b120));
-    s.push_str(&format!("    \"live_l4_higgs_control_suppresses_z_ratio\": {},\n", higgs_suppressed));
-    s.push_str(&format!("    \"total_mcg_bianchi_violations\": {},\n", total_mcg_bianchi_violations));
-    s.push_str(&format!("    \"max_hot_cold_sigma\": {:.6},\n", max_hc_sigma));
-    s.push_str("    \"all_scale_beta_to_infinity_vortex_rg_flow_proved\": false,\n");
-    s.push_str("    \"continuum_4d_ym_mass_gap_proved\": false\n");
-    s.push_str("  },\n");
-
-    // Part 1
-    s.push_str("  \"part1_self_duality_and_cohomology\": {\n");
-    s.push_str("    \"self_duality\": {\n");
-    s.push_str(&format!("      \"q_orth_max_err\": {:.16e},\n", sd.q_orth_max_err));
-    s.push_str(&format!("      \"q_sq_identity_max_err\": {:.16e},\n", sd.q_sq_identity_max_err));
-    s.push_str(&format!("      \"q_det\": {:.12},\n", sd.q_det));
-    s.push_str(&format!("      \"m_det_exact\": {},\n", sd.m_det_exact));
-    s.push_str(&format!("      \"mapped_count\": {},\n", sd.mapped_count));
-    s.push_str(&format!("      \"axial_dual_count\": {},\n", sd.axial_dual_count));
-    s.push_str(&format!("      \"spinor_dual_count\": {},\n", sd.spinor_dual_count));
-    s.push_str(&format!("      \"distinct_dual_count\": {},\n", sd.distinct_dual_count));
-    s.push_str(&format!("      \"all_dual_norm_sq_one\": {},\n", sd.all_dual_norm_sq_one));
-    s.push_str(&format!("      \"all_dual_pairing_integer\": {},\n", sd.all_dual_pairing_integer));
-    s.push_str(&format!("      \"gram_ratio_half_max_err\": {:.16e}\n", sd.gram_ratio_half_max_err));
-    s.push_str("    },\n");
-    s.push_str("    \"cellular_cohomology_l4\": {\n");
-    s.push_str(&format!("      \"l\": {},\n", coh.l));
-    s.push_str(&format!("      \"n_sites\": {},\n", coh.n_sites));
-    s.push_str(&format!("      \"n_links\": {},\n", coh.n_links));
-    s.push_str(&format!("      \"n_tris\": {},\n", coh.n_tris));
-    s.push_str(&format!("      \"n_tets\": {},\n", coh.n_tets));
-    s.push_str(&format!("      \"n_16cells\": {},\n", coh.n_16cells));
-    s.push_str(&format!("      \"euler_characteristic\": {},\n", coh.euler_characteristic));
-    s.push_str(&format!("      \"d1_d0_violations\": {},\n", coh.d1_d0_violations));
-    s.push_str(&format!("      \"d2_d1_violations\": {},\n", coh.d2_d1_violations));
-    s.push_str(&format!("      \"d1_omega0_violations\": {},\n", coh.d1_omega0_violations));
-    s.push_str(&format!("      \"d1_omega1_violations\": {},\n", coh.d1_omega1_violations));
-    s.push_str(&format!("      \"d2_twist_eta_violations\": {},\n", coh.d2_twist_eta_violations));
-    s.push_str(&format!("      \"twist_support_size\": {},\n", coh.twist_support_size));
-    s.push_str(&format!("      \"sigma_cycle_size\": {},\n", coh.sigma_cycle_size));
-    s.push_str(&format!("      \"sigma_boundary_violations\": {},\n", coh.sigma_boundary_violations));
-    s.push_str(&format!("      \"eta_sigma_pairing_mod2\": {},\n", coh.eta_sigma_pairing_mod2));
-    s.push_str(&format!("      \"eta_is_non_coboundary\": {},\n", coh.eta_is_non_coboundary));
-    s.push_str(&format!("      \"pure_reflection_orbits_count\": {},\n", coh.pure_reflection_orbits_count));
-    s.push_str(&format!("      \"pure_reflection_orbit_size\": {},\n", coh.pure_reflection_orbit_size));
-    s.push_str(&format!(
-        "      \"reflection_translation_orbits_count\": {},\n",
-        coh.reflection_translation_orbits_count
-    ));
-    s.push_str(&format!(
-        "      \"reflection_translation_orbit_size\": {},\n",
-        coh.reflection_translation_orbit_size
-    ));
-    s.push_str(&format!("      \"rhombus_planes_count\": {},\n", coh.rhombus_planes_count));
-    s.push_str(&format!("      \"all_triangles_in_two_unit_cubes\": {}\n", coh.all_triangles_in_two_unit_cubes));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_tomboulis_decomposition_and_chessboard\": {\n");
-    s.push_str("    \"decomposition_parity\": {\n");
-    s.push_str(&format!("      \"plaq_sign_flip_max_err\": {:.16e},\n", dec.plaq_sign_flip_max_err));
-    s.push_str(&format!("      \"monopole_invariance_violations\": {},\n", dec.monopole_invariance_violations));
-    s.push_str(&format!("      \"twisted_action_cohomology_shift_err\": {:.16e},\n", dec.twisted_action_cohomology_shift_err));
-    s.push_str(&format!("      \"mcg_bianchi_violations\": {},\n", dec.mcg_bianchi_violations));
-    s.push_str(&format!("      \"mcg_functional_r_before\": {:.12},\n", dec.mcg_functional_r_before));
-    s.push_str(&format!("      \"mcg_functional_r_after\": {:.12}\n", dec.mcg_functional_r_after));
-    s.push_str("    },\n");
-    s.push_str("    \"d4_vs_z4_exact_constants\": {\n");
-    s.push_str("      \"d4_links_per_site\": 12,\n");
-    s.push_str("      \"z4_links_per_site\": 4,\n");
-    s.push_str("      \"d4_plaqs_per_site\": 32,\n");
-    s.push_str("      \"z4_plaqs_per_site\": 6,\n");
-    s.push_str("      \"d4_edges_per_plaq\": 3,\n");
-    s.push_str("      \"z4_edges_per_plaq\": 4,\n");
-    s.push_str("      \"d4_plaqs_per_link_cage_size\": 8,\n");
-    s.push_str("      \"z4_plaqs_per_link_cage_size\": 6,\n");
-    s.push_str("      \"d4_unit_cubes_per_plaq\": 2,\n");
-    s.push_str("      \"z4_unit_cubes_per_plaq\": 4,\n");
-    s.push_str("      \"d4_pure_reflection_orbits\": 32,\n");
-    s.push_str("      \"z4_pure_reflection_orbits\": 24,\n");
-    s.push_str("      \"d4_reflection_translation_orbits\": 4,\n");
-    s.push_str("      \"z4_reflection_translation_orbits\": 6,\n");
-    s.push_str("      \"d4_hexagonal_2plane_classes\": 16,\n");
-    s.push_str("      \"tree_level_beta_ratio_d4_over_z4\": 0.5,\n");
-    s.push_str("      \"minimal_cage_action_ratio_d4_over_z4\": 0.6666666666666666,\n");
-    s.push_str("      \"minimal_cage_embedding_cube_density_ratio_d4_over_z4\": 1.5,\n");
-    s.push_str("      \"unit_cube_sharing_ratio_d4_over_z4\": 0.5,\n");
-    s.push_str("      \"one_loop_equipartition_c1_d4\": 0.515625,\n");
-    s.push_str("      \"one_loop_equipartition_c1_z4\": 0.75\n");
-    s.push_str("    },\n");
-    s.push_str("    \"chessboard_comparison_table\": [\n");
-    for (i, c) in chess.iter().enumerate() {
-        let comma = if i + 1 < chess.len() { "," } else { "" };
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"beta_d4\": {:.6},\n", c.beta_d4));
-        s.push_str(&format!("        \"beta_z4_matched_g0\": {:.6},\n", c.beta_z4_matched_g0));
-        s.push_str(&format!("        \"d4_r_neg_single_plaq\": {:.12},\n", c.d4_r_neg_single_plaq));
-        s.push_str(&format!("        \"z4_r_neg_matched_g0\": {:.12},\n", c.z4_r_neg_matched_g0));
-        s.push_str(&format!("        \"d4_single_plaq_mean_abs_w\": {:.12},\n", c.d4_single_plaq_mean_abs_w));
-        s.push_str(&format!("        \"d4_cage_action_matched_g0\": {:.12},\n", c.d4_cage_action_matched_g0));
-        s.push_str(&format!("        \"z4_cage_action_matched_g0\": {:.12},\n", c.z4_cage_action_matched_g0));
-        s.push_str(&format!(
-            "        \"cage_boltzmann_enhancement_d4_over_z4\": {:.12e},\n",
-            c.cage_boltzmann_enhancement_d4_over_z4
-        ));
-        s.push_str(&format!(
-            "        \"jensen_f_vortex_upper_bound_trivial\": {:.12}\n",
-            c.jensen_f_vortex_upper_bound_trivial
-        ));
-        s.push_str(&format!("      }}{}\n", comma));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 3
-    let write_mc_vec = |out: &mut String, pts: &[BetaMcPoint]| {
-        for (i, p) in pts.iter().enumerate() {
-            let comma = if i + 1 < pts.len() { "," } else { "" };
-            out.push_str("      {\n");
-            out.push_str(&format!("        \"label\": \"{}\",\n", p.label));
-            out.push_str(&format!("        \"beta\": {:.6},\n", p.beta));
-            out.push_str(&format!("        \"kappa_higgs\": {:.6},\n", p.kappa_higgs));
-            out.push_str(&format!("        \"plaq_hot\": {:.12},\n", p.plaq_hot));
-            out.push_str(&format!("        \"plaq_hot_err\": {:.12},\n", p.plaq_hot_err));
-            out.push_str(&format!("        \"plaq_cold\": {:.12},\n", p.plaq_cold));
-            out.push_str(&format!("        \"plaq_cold_err\": {:.12},\n", p.plaq_cold_err));
-            out.push_str(&format!("        \"hot_cold_sigma\": {:.12},\n", p.hot_cold_sigma));
-            out.push_str(&format!("        \"plaq_mean\": {:.12},\n", p.plaq_mean));
-            out.push_str(&format!("        \"plaq_err\": {:.12},\n", p.plaq_err));
-            out.push_str(&format!("        \"tau_int_plaq\": {:.12},\n", p.tau_int_plaq));
-            out.push_str(&format!("        \"rho_thin_vortex\": {:.12},\n", p.rho_thin_vortex));
-            out.push_str(&format!("        \"rho_thin_monopole\": {:.12},\n", p.rho_thin_monopole));
-            out.push_str(&format!("        \"rho_mcg_vortex\": {:.12},\n", p.rho_mcg_vortex));
-            out.push_str(&format!("        \"rho_mcg_vortex_err\": {:.12},\n", p.rho_mcg_vortex_err));
-            out.push_str(&format!("        \"mcg_functional_r\": {:.12},\n", p.mcg_functional_r));
-            out.push_str(&format!("        \"mcg_bianchi_violations\": {},\n", p.mcg_bianchi_violations));
-            out.push_str(&format!(
-                "        \"largest_cluster_fraction\": {:.12},\n",
-                p.largest_cluster_fraction
-            ));
-            out.push_str(&format!(
-                "        \"largest_cluster_fraction_err\": {:.12},\n",
-                p.largest_cluster_fraction_err
-            ));
-            out.push_str(&format!("        \"percolation_fraction\": {:.12},\n", p.percolation_fraction));
-            out.push_str(&format!("        \"w_full\": {},\n", fmt_arr4(&p.w_full)));
-            out.push_str(&format!("        \"w_full_err\": {},\n", fmt_arr4(&p.w_full_err)));
-            out.push_str(&format!("        \"w_proj\": {},\n", fmt_arr4(&p.w_proj)));
-            out.push_str(&format!("        \"w_proj_err\": {},\n", fmt_arr4(&p.w_proj_err)));
-            out.push_str(&format!("        \"chi_22_full\": {},\n", fmt_opt_f64(p.chi_22_full)));
-            out.push_str(&format!("        \"chi_22_full_err\": {},\n", fmt_opt_f64(p.chi_22_full_err)));
-            out.push_str(&format!("        \"chi_22_proj\": {},\n", fmt_opt_f64(p.chi_22_proj)));
-            out.push_str(&format!("        \"chi_22_proj_err\": {},\n", fmt_opt_f64(p.chi_22_proj_err)));
-            out.push_str(&format!(
-                "        \"center_dominance_ratio\": {},\n",
-                fmt_opt_f64(p.center_dominance_ratio)
-            ));
-            out.push_str(&format!(
-                "        \"eff_decay_12_full\": {},\n",
-                fmt_opt_f64(p.eff_decay_12_full)
-            ));
-            out.push_str(&format!(
-                "        \"eff_decay_12_proj\": {},\n",
-                fmt_opt_f64(p.eff_decay_12_proj)
-            ));
-            out.push_str(&format!(
-                "        \"eff_decay_12_center_ratio\": {},\n",
-                fmt_opt_f64(p.eff_decay_12_center_ratio)
-            ));
-            out.push_str(&format!("        \"f_vortex\": {:.12},\n", p.f_vortex));
-            out.push_str(&format!("        \"f_vortex_err\": {:.12},\n", p.f_vortex_err));
-            out.push_str(&format!(
-                "        \"f_vortex_ti_crosscheck\": {:.12},\n",
-                p.f_vortex_ti_crosscheck
-            ));
-            out.push_str(&format!(
-                "        \"z_ratio_minus_over_plus\": {:.12e},\n",
-                p.z_ratio_minus_over_plus
-            ));
-            out.push_str(&format!("        \"z_ratio_err\": {:.12e},\n", p.z_ratio_err));
-            out.push_str(&format!("        \"min_stage_ess_frac\": {:.12},\n", p.min_stage_ess_frac));
-            out.push_str(&format!("        \"jensen_f_upper_live\": {:.12}\n", p.jensen_f_upper_live));
-            out.push_str(&format!("      }}{}\n", comma));
-        }
+    let report = FullReport {
+        schema: "vibe.d4_tomboulis_center_vortex.v1",
+        mode,
+        prng: "deterministic_splitmix64_fixed_seed",
+        zero_unsafe_code: true,
+        zero_hashmap: true,
+        elapsed_seconds: elapsed_s,
+        epistemic_boundaries: EpistemicBoundaries {
+            d4_self_duality_bijection_exact: true,
+            z2_cohomology_and_bianchi_exact: true,
+            tomboulis_rp_vortex_free_energy_nonneg_unconditional: true,
+            d4_minimal_vortex_cage_action_strictly_below_z4_at_matched_g0: true,
+            live_l4_confining_percolation_and_z_ratio_near_one: ym_confining_b120,
+            live_l4_higgs_control_suppresses_z_ratio: higgs_suppressed,
+            total_mcg_bianchi_violations,
+            max_hot_cold_sigma: max_hc_sigma,
+            all_scale_beta_to_infinity_vortex_rg_flow_proved: false,
+            continuum_4d_ym_mass_gap_proved: false,
+        },
+        part1_self_duality_and_cohomology: Part1Report {
+            self_duality: sd,
+            cellular_cohomology_l4: coh,
+        },
+        part2_tomboulis_decomposition_and_chessboard: Part2Report {
+            decomposition_parity: dec,
+            d4_vs_z4_exact_constants: D4VsZ4ExactConstants {
+                d4_links_per_site: 12,
+                z4_links_per_site: 4,
+                d4_plaqs_per_site: 32,
+                z4_plaqs_per_site: 6,
+                d4_edges_per_plaq: 3,
+                z4_edges_per_plaq: 4,
+                d4_plaqs_per_link_cage_size: 8,
+                z4_plaqs_per_link_cage_size: 6,
+                d4_unit_cubes_per_plaq: 2,
+                z4_unit_cubes_per_plaq: 4,
+                d4_pure_reflection_orbits: 32,
+                z4_pure_reflection_orbits: 24,
+                d4_reflection_translation_orbits: 4,
+                z4_reflection_translation_orbits: 6,
+                d4_hexagonal_2plane_classes: 16,
+                tree_level_beta_ratio_d4_over_z4: 0.5,
+                minimal_cage_action_ratio_d4_over_z4: 2.0 / 3.0,
+                minimal_cage_embedding_cube_density_ratio_d4_over_z4: 1.5,
+                unit_cube_sharing_ratio_d4_over_z4: 0.5,
+                one_loop_equipartition_c1_d4: 0.515625,
+                one_loop_equipartition_c1_z4: 0.75,
+            },
+            chessboard_comparison_table: chess,
+        },
+        part3_live_l4_d4_mc: Part3Report {
+            lattice_l: 4,
+            pure_ym_sweep: ym_points,
+            higgs_broken_controls: higgs_controls,
+        },
     };
 
-    s.push_str("  \"part3_live_l4_d4_mc\": {\n");
-    s.push_str("    \"lattice_l\": 4,\n");
-    s.push_str("    \"pure_ym_sweep\": [\n");
-    write_mc_vec(&mut s, ym_points);
-    s.push_str("    ],\n");
-    s.push_str("    \"higgs_broken_controls\": [\n");
-    write_mc_vec(&mut s, higgs_controls);
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-
+    let s = to_pretty_json_deterministic(&report).expect("Unable to serialize JSON output");
     let mut f = File::create(out_path).expect("Unable to create JSON output file");
     f.write_all(s.as_bytes()).expect("Unable to write JSON output");
 }
@@ -2300,30 +2210,23 @@ fn write_json_report(
 // 7. MAIN ENTRYPOINT
 // =================================================================================================
 
+/// CLI arguments (--mode smoke|full --out <path>).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Run mode: "smoke" or "full" (flag: --mode)
+    #[arg(long, default_value = "smoke")]
+    mode: String,
+    /// Optional output JSON file path (flag: --out)
+    #[arg(long)]
+    out: Option<String>,
+}
+
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "smoke".to_string();
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                panic!("Unknown CLI argument: {}", other);
-            }
-        }
-    }
+    let cli = Cli::parse();
+    let mode = cli.mode;
     assert!(mode == "smoke" || mode == "full", "--mode must be smoke or full");
-    let out_file = out_path.unwrap_or_else(|| format!("results-{}.json", mode));
+    let out_file = cli.out.unwrap_or_else(|| format!("results-{}.json", mode));
 
     // Part 1: Self-duality and L=4 cellular cohomology
     let sd = verify_d4_self_duality();
@@ -2410,19 +2313,10 @@ fn main() {
         (1.20, 1.50, "higgs_b120_k150".to_string(), 0x2401_0102),
     ];
 
-    let results: Vec<BetaMcPoint> = thread::scope(|scope| {
-        let mut handles = Vec::with_capacity(jobs.len());
-        for (beta, kh, label, seed) in &jobs {
-            let cx_ref = &cx;
-            let cfg_ref = &cfg;
-            let beta = *beta;
-            let kh = *kh;
-            let label = label.clone();
-            let seed = *seed;
-            handles.push(scope.spawn(move || run_beta_point(cx_ref, beta, kh, &label, cfg_ref, seed)));
-        }
-        handles.into_iter().map(|h| h.join().expect("MC worker panicked")).collect()
-    });
+    let results: Vec<BetaMcPoint> = jobs
+        .par_iter()
+        .map(|(beta, kh, label, seed)| run_beta_point(&cx, *beta, *kh, label, &cfg, *seed))
+        .collect();
 
     let ym_points = &results[0..8];
     let higgs_controls = &results[8..10];

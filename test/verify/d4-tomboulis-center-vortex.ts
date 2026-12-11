@@ -270,7 +270,7 @@ async function main(): Promise<void> {
     .join('\n')
   check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustCodeOnly))
   const curatedRustDeps = new Set([
-    'vibe-core',
+    'base',
     'serde',
     'serde_json',
     'nalgebra',

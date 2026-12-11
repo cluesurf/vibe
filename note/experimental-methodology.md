@@ -137,7 +137,7 @@ These are the ways a test lies, and we hunt for them in our OWN work as hard as 
   on its own identities (a 2pi rotation gives minus one, d composed with d is zero) so the spinor and field
   machinery is correct independent of the dynamics.
 - **Standard scientific libraries over hand-rolled plumbing.** Active Rust engines live in the pinned root Cargo
-  workspace (`Cargo.toml`, `Cargo.lock`, `deny.toml`) sharing exact Vibe primitives in `code/compute/vibe-core/`
+  workspace (`Cargo.toml`, `Cargo.lock`, `deny.toml`) sharing exact Vibe primitives in `code/compute/base/`
   and relying on audited pure-Rust standard crates (`serde`/`serde_json`, `nalgebra`/`faer`, `num-complex`,
   `num-bigint`/`num-rational`, `half`, `rand_chacha`, `rayon`, `clap`, `sha2`) instead of hand-rolling linear
   algebra, JSON serialization, FP16 conversions, or cryptographic hashes. Reproducibility comes from `--locked`
