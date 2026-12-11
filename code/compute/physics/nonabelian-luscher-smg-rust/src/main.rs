@@ -67,7 +67,6 @@ impl SplitMix64 {
 type C64 = Complex64;
 
 trait C64Ext {
-    fn cis(theta: f64) -> Self;
     fn add(self, o: Self) -> Self;
     fn sub(self, o: Self) -> Self;
     fn neg(self) -> Self;
@@ -79,10 +78,6 @@ trait C64Ext {
 }
 
 impl C64Ext for C64 {
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        Self::from_polar(1.0, theta)
-    }
     #[inline]
     fn add(self, o: Self) -> Self {
         self + o

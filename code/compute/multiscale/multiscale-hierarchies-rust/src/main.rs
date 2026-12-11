@@ -146,13 +146,12 @@ impl Config {
 
 fn parse_args() -> Config {
     let args = RunArgs::parse();
-    let chosen = if args.is_smoke() {
+    let chosen = if args.is_smoke(false) {
         RunMode::Smoke
     } else {
         RunMode::Full
     };
-    let out_path = args.out.map(|p| p.to_string_lossy().into_owned());
-    Config::for_mode(chosen, out_path)
+    Config::for_mode(chosen, args.out)
 }
 
 // =================================================================================================
@@ -259,7 +258,7 @@ fn max_real_matrix_asymmetry(a: &[f64], n: usize) -> f64 {
 }
 
 fn jacobi_symmetric_eigenvalues(a_in: &[f64], n: usize) -> Vec<f64> {
-    symmetric_eigenvalues(a_in, n)
+    symmetric_eigenvalues(n, a_in)
 }
 
 // =================================================================================================
@@ -815,7 +814,7 @@ fn build_cayley_coin(adj: &[[f64; 24]; 24], alpha: f64) -> Vec<C64> {
 }
 
 fn build_d4_geometry() -> D4Geometry {
-    let roots = d4_roots_24();
+    let roots: [[i32; 4]; 24] = d4_roots_24().try_into().expect("24 D4 roots");
 
     let mut opp = [0usize; 24];
     let mut adj = [[0.0_f64; 24]; 24];
@@ -5016,62 +5015,8 @@ fn run_part5_controls(cfg: &Config) -> ControlsReport {
 }
 
 // =================================================================================================
-// JSON Serialization (Zero External Crates, Strict Finite Numbers)
+// JSON Serialization (Deterministic serde_json + base::json)
 // =================================================================================================
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("non-finite float in output: {v}");
-    }
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() < 1e-4 || v.abs() >= 1e7 {
-        format!("{v:.15e}")
-    } else {
-        format!("{v:.15}")
-    }
-}
-
-fn fmt_f64_compact(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("non-finite float in visual output: {v}");
-    }
-    if v.abs() < 0.5e-5 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.5}")
-    }
-}
-
-fn fmt_f64_vec(vs: &[f64]) -> String {
-    let parts: Vec<String> = vs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_f64_compact_vec(vs: &[f64]) -> String {
-    let parts: Vec<String> = vs.iter().map(|&v| fmt_f64_compact(v)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_usize_vec(vs: &[usize]) -> String {
-    let parts: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_u128_vec(vs: &[u128]) -> String {
-    let parts: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_u8_vec(vs: &[u8]) -> String {
-    let parts: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(","))
-}
-
-fn fmt_i8_vec(vs: &[i8]) -> String {
-    let parts: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(","))
-}
 
 fn sample_trace_16(tr: &[f64]) -> Vec<f64> {
     let m = 16usize.min(tr.len()).max(1);
@@ -5087,83 +5032,53 @@ fn sample_indices_16(len: usize) -> Vec<usize> {
         .collect()
 }
 
-fn render_ce2_tower_json(s: &mut String, indent: &str, r: &Ce2TowerReport) {
-    s.push_str("{\n");
-    s.push_str(&format!(
-        "{indent}  \"source_description\": \"{}\",\n",
-        r.source_description
-    ));
-    s.push_str(&format!("{indent}  \"scales\": [\n"));
-    for (idx, row) in r.scales.iter().enumerate() {
-        let comma = if idx + 1 < r.scales.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{indent}    {{ \"scale\": \"{}\", \"states\": {}, \"det_norm\": {}, \"spec_norm\": {}, \"cp\": {}, \"determinism_bits\": {}, \"degeneracy_bits\": {}, \"effective_info_bits\": {}, \"ei_identity_residual\": {}, \"di_autonomy_residual_bits\": {} }}{}\n",
-            row.scale_label,
-            row.states,
-            fmt_f64(row.det_norm),
-            fmt_f64(row.spec_norm),
-            fmt_f64(row.cp),
-            fmt_f64(row.determinism_bits),
-            fmt_f64(row.degeneracy_bits),
-            fmt_f64(row.effective_info_bits),
-            fmt_f64(row.ei_identity_residual),
-            fmt_f64(row.di_autonomy_residual_bits),
-            comma
-        ));
-    }
-    s.push_str(&format!("{indent}  ],\n"));
-    s.push_str(&format!("{indent}  \"apportioning\": [\n"));
-    for (idx, d) in r.apportioning.iter().enumerate() {
-        let comma = if idx + 1 < r.apportioning.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{indent}    {{ \"from\": \"{}\", \"to\": \"{}\", \"delta_det_norm\": {}, \"delta_spec_norm\": {}, \"delta_cp\": {}, \"delta_ei_bits\": {} }}{}\n",
-            d.from_scale,
-            d.to_scale,
-            fmt_f64(d.delta_det_norm),
-            fmt_f64(d.delta_spec_norm),
-            fmt_f64(d.delta_cp),
-            fmt_f64(d.delta_ei_bits),
-            comma
-        ));
-    }
-    s.push_str(&format!("{indent}  ],\n"));
-    s.push_str(&format!(
-        "{indent}  \"telescopic_cp_sum\": {},\n",
-        fmt_f64(r.telescopic_cp_sum)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"cp_top_minus_bottom\": {},\n",
-        fmt_f64(r.cp_top_minus_bottom)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"telescopic_cp_err\": {},\n",
-        fmt_f64(r.telescopic_cp_err)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"telescopic_ei_sum\": {},\n",
-        fmt_f64(r.telescopic_ei_sum)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"ei_top_minus_bottom\": {},\n",
-        fmt_f64(r.ei_top_minus_bottom)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"telescopic_ei_err\": {},\n",
-        fmt_f64(r.telescopic_ei_err)
-    ));
-    s.push_str(&format!(
-        "{indent}  \"positive_cp_scale_count\": {},\n",
-        r.positive_cp_scale_count
-    ));
-    s.push_str(&format!(
-        "{indent}  \"positive_ei_scale_count\": {},\n",
-        r.positive_ei_scale_count
-    ));
-    s.push_str(&format!(
-        "{indent}  \"scrambled_di_residual_bits\": {}\n",
-        fmt_f64(r.scrambled_di_residual_bits)
-    ));
-    s.push_str(&format!("{indent}}}"));
+fn render_ce2_tower_value(r: &Ce2TowerReport) -> Value {
+    let scales: Vec<Value> = r
+        .scales
+        .iter()
+        .map(|row| {
+            json!({
+                "scale": row.scale_label,
+                "states": row.states,
+                "det_norm": row.det_norm,
+                "spec_norm": row.spec_norm,
+                "cp": row.cp,
+                "determinism_bits": row.determinism_bits,
+                "degeneracy_bits": row.degeneracy_bits,
+                "effective_info_bits": row.effective_info_bits,
+                "ei_identity_residual": row.ei_identity_residual,
+                "di_autonomy_residual_bits": row.di_autonomy_residual_bits
+            })
+        })
+        .collect();
+    let apportioning: Vec<Value> = r
+        .apportioning
+        .iter()
+        .map(|d| {
+            json!({
+                "from": d.from_scale,
+                "to": d.to_scale,
+                "delta_det_norm": d.delta_det_norm,
+                "delta_spec_norm": d.delta_spec_norm,
+                "delta_cp": d.delta_cp,
+                "delta_ei_bits": d.delta_ei_bits
+            })
+        })
+        .collect();
+    json!({
+        "source_description": r.source_description,
+        "scales": scales,
+        "apportioning": apportioning,
+        "telescopic_cp_sum": r.telescopic_cp_sum,
+        "cp_top_minus_bottom": r.cp_top_minus_bottom,
+        "telescopic_cp_err": r.telescopic_cp_err,
+        "telescopic_ei_sum": r.telescopic_ei_sum,
+        "ei_top_minus_bottom": r.ei_top_minus_bottom,
+        "telescopic_ei_err": r.telescopic_ei_err,
+        "positive_cp_scale_count": r.positive_cp_scale_count,
+        "positive_ei_scale_count": r.positive_ei_scale_count,
+        "scrambled_di_residual_bits": r.scrambled_di_residual_bits
+    })
 }
 
 fn render_json(
@@ -5176,861 +5091,409 @@ fn render_json(
     p4: &HoistingReport,
     p5: &ControlsReport,
 ) -> String {
-    let mut s = String::with_capacity(96 * 1024);
-    s.push_str("{\n");
-    s.push_str("  \"engine\": \"multiscale-hierarchies-rust\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    s.push_str("  \"deterministic_zero_prng\": true,\n");
-    s.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    s.push_str(&format!("  \"runtime_ms\": {},\n", fmt_f64(total_ms)));
-
-    // Part 1
-    s.push_str("  \"scale_tower\": {\n");
-    s.push_str("    \"l0_substrate\": {\n");
-    s.push_str(&format!("      \"docks\": {},\n", p1.l0_docks));
-    s.push_str(&format!("      \"slots_per_dock\": {},\n", p1.l0_slots_per_dock));
-    s.push_str(&format!("      \"d4_vertex_degree\": {},\n", p1.l0_d4_vertex_degree));
-    s.push_str(&format!("      \"d4_edges\": {},\n", p1.l0_d4_edges));
-    s.push_str(&format!("      \"coin_alpha\": {},\n", fmt_f64(p1.l0_coin_alpha)));
-    s.push_str(&format!(
-        "      \"lambda0_substep_delta\": {},\n",
-        fmt_f64(p1.l0_lambda0_substep_delta)
-    ));
-    s.push_str(&format!(
-        "      \"coxeter_stabilizer_order\": {},\n",
-        p1.l0_coxeter_stabilizer_order
-    ));
-    s.push_str(&format!(
-        "      \"radius2_shells\": {},\n",
-        fmt_usize_vec(&p1.l0_radius2_shells)
-    ));
-    s.push_str(&format!(
-        "      \"radius2_origin_4_cycles\": {},\n",
-        p1.l0_radius2_origin_4_cycles
-    ));
-    s.push_str(&format!(
-        "      \"patch_internal_edges\": {},\n",
-        p1.l0_patch_internal_edges
-    ));
-    s.push_str(&format!(
-        "      \"patch_closed_4_cycles\": {},\n",
-        p1.l0_patch_closed_4_cycles
-    ));
-    s.push_str(&format!(
-        "      \"inconsistent_steps\": {},\n",
-        p1.l0_inconsistent_steps
-    ));
-    s.push_str(&format!(
-        "      \"returns_exactly\": {},\n",
-        p1.l0_returns_exactly
-    ));
-    s.push_str(&format!(
-        "      \"gram_exact\": {},\n",
-        p1.l0_gram_exact
-    ));
-    s.push_str(&format!("      \"steps\": {},\n", cfg.l0_steps));
-    s.push_str(&format!(
-        "      \"unitarity_frobenius_err\": {},\n",
-        fmt_f64(p1.l0_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "      \"initial_norm\": {},\n",
-        fmt_f64(p1.l0_initial_norm)
-    ));
-    s.push_str(&format!(
-        "      \"initial_charge\": {},\n",
-        fmt_f64(p1.l0_initial_charge)
-    ));
-    s.push_str(&format!(
-        "      \"norm_conservation_err\": {},\n",
-        fmt_f64(p1.l0_norm_conservation_err)
-    ));
-    s.push_str(&format!(
-        "      \"charge_conservation_err\": {}\n",
-        fmt_f64(p1.l0_charge_conservation_err)
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l1_particles\": {\n");
-    s.push_str("      \"tier\": \"Tier B: effective coupled scale model\",\n");
-    s.push_str(&format!(
-        "      \"coupled_from_l0\": {},\n",
-        p1.l1_particles.coupled_from_l0
-    ));
-    s.push_str(&format!(
-        "      \"t_hop_from_l0\": {},\n",
-        fmt_f64(p1.l1_particles.t_hop_from_l0)
-    ));
-    s.push_str(&format!(
-        "      \"v_bind_from_l0\": {},\n",
-        fmt_f64(p1.l1_particles.v_bind_from_l0)
-    ));
-    s.push_str(&format!(
-        "      \"h2_max_asymmetry\": {},\n",
-        fmt_f64(p1.l1_particles.h2_max_asymmetry)
-    ));
-    s.push_str(&format!(
-        "      \"h3_max_asymmetry\": {},\n",
-        fmt_f64(p1.l1_particles.h3_max_asymmetry)
-    ));
-    s.push_str(&format!(
-        "      \"doublon_spectral_gap\": {},\n",
-        fmt_f64(p1.l1_particles.doublon_gap)
-    ));
-    s.push_str(&format!(
-        "      \"trion_spectral_gap\": {}\n",
-        fmt_f64(p1.l1_particles.trion_gap)
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l2_atoms\": {\n");
-    s.push_str("      \"tier\": \"Tier B: effective coupled scale model\",\n");
-    s.push_str(&format!(
-        "      \"coupled_from_l1\": {},\n",
-        p1.l2_atoms.coupled_from_l1
-    ));
-    s.push_str(&format!(
-        "      \"core_gap\": {},\n",
-        fmt_f64(p1.l2_atoms.core_gap)
-    ));
-    s.push_str(&format!(
-        "      \"outer_shell_gap\": {},\n",
-        fmt_f64(p1.l2_atoms.outer_shell_gap)
-    ));
-    s.push_str(&format!(
-        "      \"adiabatic_ratio\": {}\n",
-        fmt_f64(p1.l2_atoms.adiabatic_ratio)
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l3_molecules\": {\n");
-    s.push_str("      \"tier\": \"Tier B: effective coupled scale model\",\n");
-    s.push_str(&format!(
-        "      \"coupled_from_l2\": {},\n",
-        p1.l3_molecules.coupled_from_l2
-    ));
-    s.push_str(&format!(
-        "      \"energy_barrier\": {},\n",
-        fmt_f64(p1.l3_molecules.energy_barrier)
-    ));
-    s.push_str(&format!(
-        "      \"metastability_ratio\": {}\n",
-        fmt_f64(p1.l3_molecules.metastability_ratio)
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l4_cells\": {\n");
-    s.push_str(&format!("      \"cells\": {},\n", p1.l4_cell.cells));
-    s.push_str(&format!("      \"steps\": {},\n", p1.l4_cell.steps));
-    s.push_str(&format!(
-        "      \"trits_per_cell\": {},\n",
-        p1.l4_cell.trits_per_cell
-    ));
-    s.push_str(&format!(
-        "      \"closed_bath_trits_per_cell\": {},\n",
-        p1.l4_cell.closed_bath_trits_per_cell
-    ));
-    s.push_str(&format!(
-        "      \"blanket_power_iters\": {},\n",
-        p1.l4_cell.blanket_power_iters
-    ));
-    s.push_str(&format!(
-        "      \"markov_blanket_factorization_defect\": {},\n",
-        fmt_f64(p1.l4_cell.markov_blanket_factorization_defect)
-    ));
-    s.push_str(&format!(
-        "      \"conditional_mutual_info_bits\": {},\n",
-        fmt_f64(p1.l4_cell.conditional_mutual_info_bits)
-    ));
-    s.push_str(&format!(
-        "      \"leak_control_eps\": {},\n",
-        fmt_f64(p1.l4_cell.leak_control_eps)
-    ));
-    s.push_str(&format!(
-        "      \"leak_control_cmi_bits\": {},\n",
-        fmt_f64(p1.l4_cell.leak_control_cmi_bits)
-    ));
-    s.push_str(&format!(
-        "      \"gate_bijective_verified\": {},\n",
-        p1.l4_cell.gate_bijective_verified
-    ));
-    s.push_str(&format!(
-        "      \"gate_states_checked\": {},\n",
-        p1.l4_cell.gate_states_checked
-    ));
-    s.push_str(&format!(
-        "      \"landauer_hardcoded_multiplier\": {},\n",
-        p1.l4_cell.landauer_hardcoded_multiplier
-    ));
-    s.push_str(&format!(
-        "      \"open_sink_final_error\": {},\n",
-        fmt_f64(p1.l4_cell.open_sink_final_error)
-    ));
-    s.push_str(&format!(
-        "      \"open_sink_mean_error\": {},\n",
-        fmt_f64(p1.l4_cell.open_sink_mean_error)
-    ));
-    s.push_str(&format!(
-        "      \"closed_box_final_error\": {},\n",
-        fmt_f64(p1.l4_cell.closed_box_final_error)
-    ));
-    s.push_str(&format!(
-        "      \"closed_box_mean_error\": {},\n",
-        fmt_f64(p1.l4_cell.closed_box_mean_error)
-    ));
-    s.push_str(&format!(
-        "      \"closed_box_monotonic_rise\": {},\n",
-        p1.l4_cell.closed_box_monotonic_rise
-    ));
-    s.push_str(&format!(
-        "      \"entropy_exported_total_nats\": {},\n",
-        fmt_f64(p1.l4_cell.entropy_exported_total_nats)
-    ));
-    s.push_str(&format!(
-        "      \"landauer_min_total_nats\": {},\n",
-        fmt_f64(p1.l4_cell.landauer_min_total_nats)
-    ));
-    s.push_str(&format!(
-        "      \"landauer_export_ratio\": {},\n",
-        fmt_f64(p1.l4_cell.landauer_export_ratio)
-    ));
-    s.push_str(&format!(
-        "      \"open_trace_sampled\": {},\n",
-        fmt_f64_vec(&sample_trace_16(&p1.l4_cell.open_trace))
-    ));
-    s.push_str(&format!(
-        "      \"closed_trace_sampled\": {}\n",
-        fmt_f64_vec(&sample_trace_16(&p1.l4_cell.closed_trace))
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l5_selves\": {\n");
-    s.push_str(&format!("      \"selves\": {},\n", p1.l5_self.selves));
-    s.push_str(&format!("      \"steps\": {},\n", p1.l5_self.steps));
-    s.push_str(&format!(
-        "      \"coupled_from_l4\": {},\n",
-        p1.l5_self.coupled_from_l4
-    ));
-    s.push_str(&format!(
-        "      \"dynamically_derived_axes\": {},\n",
-        p1.l5_self.dynamically_derived_axes
-    ));
-    s.push_str(&format!(
-        "      \"coupled_synergy_wb_bits\": {},\n",
-        fmt_f64(p1.l5_self.coupled_synergy_wb_bits)
-    ));
-    s.push_str(&format!(
-        "      \"coupled_interaction_info_bits\": {},\n",
-        fmt_f64(p1.l5_self.coupled_interaction_info_bits)
-    ));
-    s.push_str(&format!(
-        "      \"uncoupled_synergy_wb_bits\": {},\n",
-        fmt_f64(p1.l5_self.uncoupled_synergy_wb_bits)
-    ));
-    s.push_str(&format!(
-        "      \"uncoupled_interaction_info_bits\": {},\n",
-        fmt_f64(p1.l5_self.uncoupled_interaction_info_bits)
-    ));
-    s.push_str(&format!(
-        "      \"retention_acf_lag1\": {},\n",
-        fmt_f64(p1.l5_self.retention_acf_lag1)
-    ));
-    s.push_str(&format!(
-        "      \"retention_acf_lags\": {},\n",
-        fmt_f64_vec(&p1.l5_self.retention_acf_lags)
-    ));
-    s.push_str(&format!(
-        "      \"tau_acf_measured\": {},\n",
-        fmt_f64(p1.l5_self.tau_acf_measured)
-    ));
-    s.push_str(&format!(
-        "      \"te_internal_bits\": {},\n",
-        fmt_f64(p1.l5_self.te_internal_bits)
-    ));
-    s.push_str(&format!(
-        "      \"te_sensory_bits\": {},\n",
-        fmt_f64(p1.l5_self.te_sensory_bits)
-    ));
-    s.push_str("      \"agency_axes\": {\n");
-    s.push_str(&format!(
-        "        \"alpha\": {},\n",
-        fmt_f64(p1.l5_self.axes.alpha_autonomy)
-    ));
-    s.push_str(&format!(
-        "        \"d\": {},\n",
-        fmt_f64(p1.l5_self.axes.d_causal_depth)
-    ));
-    s.push_str(&format!(
-        "        \"C\": {},\n",
-        fmt_f64(p1.l5_self.axes.c_coherence)
-    ));
-    s.push_str(&format!(
-        "        \"W\": {},\n",
-        fmt_f64(p1.l5_self.axes.w_workspace_width)
-    ));
-    s.push_str(&format!(
-        "        \"A\": {},\n",
-        fmt_f64(p1.l5_self.axes.a_adaptive_competence)
-    ));
-    s.push_str(&format!(
-        "        \"w_Sj\": {}\n",
-        fmt_f64(p1.l5_self.axes.w_sj_boundary_weight)
-    ));
-    s.push_str("      }\n");
-    s.push_str("    },\n");
-
-    s.push_str("    \"l6_federations\": {\n");
-    s.push_str(&format!("      \"depth_r\": {},\n", p1.l6_federation.depth_r));
-    s.push_str(&format!(
-        "      \"branching_b\": {},\n",
-        p1.l6_federation.branching_b
-    ));
-    s.push_str(&format!(
-        "      \"virtual_constituents\": {},\n",
-        p1.l6_federation.virtual_constituents
-    ));
-    s.push_str(&format!(
-        "      \"max_node_degree\": {},\n",
-        p1.l6_federation.max_node_degree
-    ));
-    s.push_str(&format!(
-        "      \"coordination_latency_beats\": {},\n",
-        p1.l6_federation.coordination_latency_beats
-    ));
-    s.push_str(&format!(
-        "      \"coherence_final\": {}\n",
-        fmt_f64(p1.l6_federation.coherence_final)
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"rg_label_note\": \"RG0..RG6 denote spatial Hilbert-space block-renormalization levels on the 64-dock Coxeter patch, distinct from Tier B effective models L1..L6.\",\n");
-    s.push_str("    \"rg_transitions\": [\n");
-    for (idx, tr) in p1.transitions.iter().enumerate() {
-        let comma = if idx + 1 < p1.transitions.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"from\": \"{}\", \"to\": \"{}\", \"dim_from\": {}, \"dim_to\": {}, \"retraction_err\": {}, \"commutation_defect_subspace_smooth\": {}, \"commutation_defect_generic\": {}, \"commutation_defect_op_norm\": {}, \"lipschitz_downstream\": {} }}{}\n",
-            tr.from_level,
-            tr.to_level,
-            tr.dim_from,
-            tr.dim_to,
-            fmt_f64(tr.retraction_err),
-            fmt_f64(tr.commutation_defect_subspace_smooth),
-            fmt_f64(tr.commutation_defect_generic),
-            fmt_f64(tr.commutation_defect_op_norm),
-            fmt_f64(tr.lipschitz_downstream),
-            comma
-        ));
+    let mut l2_atoms = serde_json::to_value(&p1.l2_atoms).expect("serialize l2_atoms");
+    if let Some(obj) = l2_atoms.as_object_mut() {
+        obj.insert(
+            "tier".to_string(),
+            json!("Tier B: effective coupled scale model"),
+        );
     }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"tower_1step_smooth_defect\": {},\n",
-        fmt_f64(p1.tower_1step_smooth_defect)
-    ));
-    s.push_str(&format!(
-        "    \"tower_1step_smooth_bound\": {},\n",
-        fmt_f64(p1.tower_1step_smooth_bound)
-    ));
-    s.push_str(&format!(
-        "    \"tower_1step_smooth_bound_satisfied\": {},\n",
-        p1.tower_1step_smooth_bound_satisfied
-    ));
-    s.push_str(&format!(
-        "    \"tower_1step_generic_defect\": {},\n",
-        fmt_f64(p1.tower_1step_generic_defect)
-    ));
-    s.push_str(&format!(
-        "    \"tower_1step_generic_bound\": {},\n",
-        fmt_f64(p1.tower_1step_generic_bound)
-    ));
-    s.push_str(&format!(
-        "    \"tower_1step_generic_bound_satisfied\": {},\n",
-        p1.tower_1step_generic_bound_satisfied
-    ));
-    s.push_str(&format!(
-        "    \"tower_tstep_steps\": {},\n",
-        p1.tower_tstep_steps
-    ));
-    s.push_str(&format!(
-        "    \"tower_tstep_smooth_defect\": {},\n",
-        fmt_f64(p1.tower_tstep_smooth_defect)
-    ));
-    s.push_str(&format!(
-        "    \"tower_tstep_generic_defect\": {},\n",
-        fmt_f64(p1.tower_tstep_generic_defect)
-    ));
-    s.push_str(&format!(
-        "    \"tower_tstep_smooth_rel_defect\": {},\n",
-        fmt_f64(p1.tower_tstep_smooth_rel_defect)
-    ));
-    s.push_str(&format!(
-        "    \"tower_tstep_generic_rel_defect\": {},\n",
-        fmt_f64(p1.tower_tstep_generic_rel_defect)
-    ));
-    s.push_str(&format!(
-        "    \"tower_cancellation_ratio\": {}\n",
-        fmt_f64(p1.tower_cancellation_ratio)
-    ));
-    s.push_str("  },\n");
 
-    // Part 2
-    s.push_str("  \"multiscale_optimization\": {\n");
-    s.push_str(&format!("    \"grid_w\": {},\n", p2.grid_w));
-    s.push_str(&format!("    \"grid_h\": {},\n", p2.grid_h));
-    s.push_str(&format!("    \"blocks\": {},\n", p2.blocks));
-    s.push_str(&format!("    \"slots_per_block\": {},\n", p2.slots_per_block));
-    s.push_str(&format!("    \"macro_steps\": {},\n", p2.macro_steps));
-    s.push_str(&format!(
-        "    \"substeps_per_macro\": {},\n",
-        p2.substeps_per_macro
-    ));
-    s.push_str(&format!("    \"coin_alpha\": {},\n", fmt_f64(p2.coin_alpha)));
-    s.push_str(&format!("    \"theta_edge\": {},\n", fmt_f64(p2.theta_edge)));
-    s.push_str(&format!(
-        "    \"lambda0_substep_delta\": {},\n",
-        fmt_f64(p2.lambda0_substep_delta)
-    ));
-    s.push_str(&format!(
-        "    \"spatially_varying_hmm\": {},\n",
-        p2.spatially_varying_hmm
-    ));
-    s.push_str(&format!(
-        "    \"zero_tol_bypass_removed\": {},\n",
-        p2.zero_tol_bypass_removed
-    ));
-    s.push_str(&format!("    \"eps_tol\": {},\n", fmt_f64(p2.eps_tol)));
-    s.push_str(&format!("    \"ops_micro\": {},\n", p2.ops_micro));
-    s.push_str(&format!("    \"ops_multiscale\": {},\n", p2.ops_multiscale));
-    s.push_str(&format!("    \"op_speedup\": {},\n", fmt_f64(p2.op_speedup)));
-    s.push_str(&format!(
-        "    \"wall_ms_micro\": {},\n",
-        fmt_f64(p2.wall_ms_micro)
-    ));
-    s.push_str(&format!(
-        "    \"wall_ms_multiscale\": {},\n",
-        fmt_f64(p2.wall_ms_multiscale)
-    ));
-    s.push_str(&format!(
-        "    \"wall_clock_speedup\": {},\n",
-        fmt_f64(p2.wall_clock_speedup)
-    ));
-    s.push_str(&format!(
-        "    \"max_err_vs_micro\": {},\n",
-        fmt_f64(p2.max_err_vs_micro)
-    ));
-    s.push_str(&format!(
-        "    \"amr_norm_conservation_err\": {},\n",
-        fmt_f64(p2.amr_norm_conservation_err)
-    ));
-    s.push_str(&format!(
-        "    \"amr_refined_fraction\": {},\n",
-        fmt_f64(p2.amr_refined_fraction)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_hmm_fraction\": {},\n",
-        fmt_f64(p2.coarse_hmm_fraction)
-    ));
-    s.push_str("    \"tolerance_sweep\": [\n");
-    for (idx, row) in p2.tolerance_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.tolerance_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"eps_tol\": {}, \"max_err_vs_micro\": {}, \"norm_conservation_err\": {}, \"amr_refined_fraction\": {}, \"op_speedup\": {} }}{}\n",
-            fmt_f64(row.eps_tol),
-            fmt_f64(row.max_err_vs_micro),
-            fmt_f64(row.norm_conservation_err),
-            fmt_f64(row.amr_refined_fraction),
-            fmt_f64(row.op_speedup),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"zero_tol_refined_fraction\": {},\n",
-        fmt_f64(p2.zero_tol_refined_fraction)
-    ));
-    s.push_str(&format!(
-        "    \"zero_tol_max_err\": {},\n",
-        fmt_f64(p2.zero_tol_max_err)
-    ));
-    s.push_str("    \"hashlife_discrete\": {\n");
-    s.push_str(&format!(
-        "      \"grid_size\": {},\n",
-        p2.hashlife_discrete.grid_size
-    ));
-    s.push_str(&format!(
-        "      \"steps_advanced\": {},\n",
-        p2.hashlife_discrete.steps_advanced
-    ));
-    s.push_str(&format!(
-        "      \"unique_canonical_nodes\": {},\n",
-        p2.hashlife_discrete.unique_canonical_nodes
-    ));
-    s.push_str(&format!(
-        "      \"hashlife_cache_hits\": {},\n",
-        p2.hashlife_discrete.hashlife_cache_hits
-    ));
-    s.push_str(&format!(
-        "      \"ops_brute\": {},\n",
-        p2.hashlife_discrete.ops_brute
-    ));
-    s.push_str(&format!(
-        "      \"ops_hashlife\": {},\n",
-        p2.hashlife_discrete.ops_hashlife
-    ));
-    s.push_str(&format!(
-        "      \"hashlife_op_speedup\": {},\n",
-        fmt_f64(p2.hashlife_discrete.hashlife_op_speedup)
-    ));
-    s.push_str(&format!(
-        "      \"exact_cell_mismatches\": {}\n",
-        p2.hashlife_discrete.exact_cell_mismatches
-    ));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
+    let l0_substrate = json!({
+        "docks": p1.l0_docks,
+        "slots_per_dock": p1.l0_slots_per_dock,
+        "d4_vertex_degree": p1.l0_d4_vertex_degree,
+        "d4_edges": p1.l0_d4_edges,
+        "coin_alpha": p1.l0_coin_alpha,
+        "lambda0_substep_delta": p1.l0_lambda0_substep_delta,
+        "coxeter_stabilizer_order": p1.l0_coxeter_stabilizer_order,
+        "radius2_shells": p1.l0_radius2_shells,
+        "radius2_origin_4_cycles": p1.l0_radius2_origin_4_cycles,
+        "patch_internal_edges": p1.l0_patch_internal_edges,
+        "patch_closed_4_cycles": p1.l0_patch_closed_4_cycles,
+        "inconsistent_steps": p1.l0_inconsistent_steps,
+        "returns_exactly": p1.l0_returns_exactly,
+        "gram_exact": p1.l0_gram_exact,
+        "steps": cfg.l0_steps,
+        "unitarity_frobenius_err": p1.l0_unitarity_err,
+        "initial_norm": p1.l0_initial_norm,
+        "initial_charge": p1.l0_initial_charge,
+        "norm_conservation_err": p1.l0_norm_conservation_err,
+        "charge_conservation_err": p1.l0_charge_conservation_err
+    });
 
-    // Part 3
-    s.push_str("  \"causal_emergence\": {\n");
-    s.push_str("    \"dynamical_chain_l3\": ");
-    render_ce2_tower_json(&mut s, "    ", &p3.dynamical_chain_l3);
-    s.push_str(",\n");
-    s.push_str("    \"benchmark_7scale_tpm\": ");
-    render_ce2_tower_json(&mut s, "    ", &p3.benchmark_7scale_tpm);
-    s.push_str("\n  },\n");
+    let l4_cells = json!({
+        "cells": p1.l4_cell.cells,
+        "steps": p1.l4_cell.steps,
+        "trits_per_cell": p1.l4_cell.trits_per_cell,
+        "closed_bath_trits_per_cell": p1.l4_cell.closed_bath_trits_per_cell,
+        "blanket_power_iters": p1.l4_cell.blanket_power_iters,
+        "markov_blanket_factorization_defect": p1.l4_cell.markov_blanket_factorization_defect,
+        "conditional_mutual_info_bits": p1.l4_cell.conditional_mutual_info_bits,
+        "leak_control_eps": p1.l4_cell.leak_control_eps,
+        "leak_control_cmi_bits": p1.l4_cell.leak_control_cmi_bits,
+        "gate_bijective_verified": p1.l4_cell.gate_bijective_verified,
+        "gate_states_checked": p1.l4_cell.gate_states_checked,
+        "landauer_hardcoded_multiplier": p1.l4_cell.landauer_hardcoded_multiplier,
+        "open_sink_final_error": p1.l4_cell.open_sink_final_error,
+        "open_sink_mean_error": p1.l4_cell.open_sink_mean_error,
+        "closed_box_final_error": p1.l4_cell.closed_box_final_error,
+        "closed_box_mean_error": p1.l4_cell.closed_box_mean_error,
+        "closed_box_monotonic_rise": p1.l4_cell.closed_box_monotonic_rise,
+        "entropy_exported_total_nats": p1.l4_cell.entropy_exported_total_nats,
+        "landauer_min_total_nats": p1.l4_cell.landauer_min_total_nats,
+        "landauer_export_ratio": p1.l4_cell.landauer_export_ratio,
+        "open_trace_sampled": sample_trace_16(&p1.l4_cell.open_trace),
+        "closed_trace_sampled": sample_trace_16(&p1.l4_cell.closed_trace)
+    });
 
-    // Part 4
-    s.push_str("  \"hoisting_escrow\": {\n");
-    s.push_str(&format!(
-        "    \"raw_topk_non_associativity_frob\": {},\n",
-        fmt_f64(p4.raw_topk_non_associativity_frob)
-    ));
-    s.push_str(&format!(
-        "    \"single_projector_idempotent_err\": {},\n",
-        fmt_f64(p4.single_projector_idempotent_err)
-    ));
-    s.push_str(&format!(
-        "    \"single_projector_pcp_minus_pc_frob\": {},\n",
-        fmt_f64(p4.single_projector_pcp_minus_pc_frob)
-    ));
-    s.push_str(&format!(
-        "    \"single_projector_non_associativity_frob\": {},\n",
-        fmt_f64(p4.single_projector_non_associativity_frob)
-    ));
-    s.push_str(&format!(
-        "    \"escrow_associativity_err\": {},\n",
-        fmt_f64(p4.escrow_associativity_err)
-    ));
-    s.push_str(&format!(
-        "    \"escrow_interface_dim\": {},\n",
-        p4.escrow_interface_dim
-    ));
-    s.push_str(&format!(
-        "    \"escrow_space_cost_note\": \"{}\",\n",
-        p4.escrow_space_cost_note
-    ));
-    s.push_str(&format!(
-        "    \"commuting_projector_idempotent_err\": {},\n",
-        fmt_f64(p4.commuting_projector_idempotent_err)
-    ));
-    s.push_str(&format!(
-        "    \"commuting_ops_non_commutativity_frob\": {},\n",
-        fmt_f64(p4.commuting_ops_non_commutativity_frob)
-    ));
-    s.push_str(&format!(
-        "    \"commuting_invariant_closure_err\": {},\n",
-        fmt_f64(p4.commuting_invariant_closure_err)
-    ));
-    s.push_str(&format!(
-        "    \"commuting_rank2_interface_dim\": {},\n",
-        p4.commuting_rank2_interface_dim
-    ));
-    s.push_str(&format!(
-        "    \"commuting_rank2_associativity_err\": {},\n",
-        fmt_f64(p4.commuting_rank2_associativity_err)
-    ));
-    s.push_str(&format!(
-        "    \"commuting_rank2_vs_full_err\": {},\n",
-        fmt_f64(p4.commuting_rank2_vs_full_err)
-    ));
-    s.push_str(&format!(
-        "    \"suppression_factor\": {}\n",
-        fmt_f64(p4.suppression_factor)
-    ));
-    s.push_str("  },\n");
+    let l5_selves = json!({
+        "selves": p1.l5_self.selves,
+        "steps": p1.l5_self.steps,
+        "coupled_from_l4": p1.l5_self.coupled_from_l4,
+        "dynamically_derived_axes": p1.l5_self.dynamically_derived_axes,
+        "coupled_synergy_wb_bits": p1.l5_self.coupled_synergy_wb_bits,
+        "coupled_interaction_info_bits": p1.l5_self.coupled_interaction_info_bits,
+        "uncoupled_synergy_wb_bits": p1.l5_self.uncoupled_synergy_wb_bits,
+        "uncoupled_interaction_info_bits": p1.l5_self.uncoupled_interaction_info_bits,
+        "retention_acf_lag1": p1.l5_self.retention_acf_lag1,
+        "retention_acf_lags": p1.l5_self.retention_acf_lags,
+        "tau_acf_measured": p1.l5_self.tau_acf_measured,
+        "te_internal_bits": p1.l5_self.te_internal_bits,
+        "te_sensory_bits": p1.l5_self.te_sensory_bits,
+        "agency_axes": {
+            "alpha": p1.l5_self.axes.alpha_autonomy,
+            "d": p1.l5_self.axes.d_causal_depth,
+            "C": p1.l5_self.axes.c_coherence,
+            "W": p1.l5_self.axes.w_workspace_width,
+            "A": p1.l5_self.axes.a_adaptive_competence,
+            "w_Sj": p1.l5_self.axes.w_sj_boundary_weight
+        }
+    });
 
-    // Part 5
-    s.push_str("  \"negative_controls\": {\n");
-    s.push_str(&format!(
-        "    \"steinberg_lambda\": {},\n",
-        fmt_f64(p5.steinberg_lambda)
-    ));
-    s.push_str(&format!(
-        "    \"steinberg_base_shells\": {},\n",
-        fmt_u128_vec(&p5.steinberg_base_shells)
-    ));
-    s.push_str("    \"binding_latency_scaling\": [\n");
-    for (idx, row) in p5.binding_scaling.iter().enumerate() {
-        let comma = if idx + 1 < p5.binding_scaling.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"n_exp10\": {}, \"hyp_radius\": {}, \"hyp_diameter_2r\": {}, \"hyp_boundary_ratio\": {}, \"z3_diameter_2r\": {}, \"z4_diameter_2r\": {}, \"z3_over_hyp_ratio\": {}, \"z4_over_hyp_ratio\": {} }}{}\n",
-            row.target_n_exp,
-            row.hyp_radius,
-            row.hyp_diameter_2r,
-            fmt_f64(row.hyp_boundary_ratio),
-            row.z3_diameter_2r,
-            row.z4_diameter_2r,
-            fmt_f64(row.z3_over_hyp_ratio),
-            fmt_f64(row.z4_over_hyp_ratio),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"polycentric_vs_monolithic\": [\n");
-    for (idx, row) in p5.federation_scaling.iter().enumerate() {
-        let comma = if idx + 1 < p5.federation_scaling.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"constituents\": {}, \"monolithic_latency_beats\": {}, \"monolithic_peak_load\": {}, \"monolithic_cap_overload\": {}, \"polycentric_depth\": {}, \"polycentric_up_beats\": {}, \"polycentric_latency_beats\": {}, \"polycentric_max_load\": {}, \"latency_speedup\": {} }}{}\n",
-            row.constituents,
-            row.monolithic_latency_beats,
-            row.monolithic_peak_load,
-            fmt_f64(row.monolithic_cap_overload),
-            row.polycentric_depth,
-            row.polycentric_up_beats,
-            row.polycentric_latency_beats,
-            row.polycentric_max_load,
-            fmt_f64(row.latency_speedup),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
+    let rg_transitions: Vec<Value> = p1
+        .transitions
+        .iter()
+        .map(|tr| {
+            json!({
+                "from": tr.from_level,
+                "to": tr.to_level,
+                "dim_from": tr.dim_from,
+                "dim_to": tr.dim_to,
+                "retraction_err": tr.retraction_err,
+                "commutation_defect_subspace_smooth": tr.commutation_defect_subspace_smooth,
+                "commutation_defect_generic": tr.commutation_defect_generic,
+                "commutation_defect_op_norm": tr.commutation_defect_op_norm,
+                "lipschitz_downstream": tr.lipschitz_downstream
+            })
+        })
+        .collect();
+
+    let scale_tower = json!({
+        "l0_substrate": l0_substrate,
+        "l1_particles": {
+            "tier": "Tier B: effective coupled scale model",
+            "coupled_from_l0": p1.l1_particles.coupled_from_l0,
+            "t_hop_from_l0": p1.l1_particles.t_hop_from_l0,
+            "v_bind_from_l0": p1.l1_particles.v_bind_from_l0,
+            "h2_max_asymmetry": p1.l1_particles.h2_max_asymmetry,
+            "h3_max_asymmetry": p1.l1_particles.h3_max_asymmetry,
+            "doublon_spectral_gap": p1.l1_particles.doublon_gap,
+            "trion_spectral_gap": p1.l1_particles.trion_gap
+        },
+        "l2_atoms": l2_atoms,
+        "l3_molecules": {
+            "tier": "Tier B: effective coupled scale model",
+            "coupled_from_l2": p1.l3_molecules.coupled_from_l2,
+            "energy_barrier": p1.l3_molecules.energy_barrier,
+            "metastability_ratio": p1.l3_molecules.metastability_ratio
+        },
+        "l4_cells": l4_cells,
+        "l5_selves": l5_selves,
+        "l6_federations": {
+            "depth_r": p1.l6_federation.depth_r,
+            "branching_b": p1.l6_federation.branching_b,
+            "virtual_constituents": p1.l6_federation.virtual_constituents,
+            "max_node_degree": p1.l6_federation.max_node_degree,
+            "coordination_latency_beats": p1.l6_federation.coordination_latency_beats,
+            "coherence_final": p1.l6_federation.coherence_final
+        },
+        "rg_label_note": "RG0..RG6 denote spatial Hilbert-space block-renormalization levels on the 64-dock Coxeter patch, distinct from Tier B effective models L1..L6.",
+        "rg_transitions": rg_transitions,
+        "tower_1step_smooth_defect": p1.tower_1step_smooth_defect,
+        "tower_1step_smooth_bound": p1.tower_1step_smooth_bound,
+        "tower_1step_smooth_bound_satisfied": p1.tower_1step_smooth_bound_satisfied,
+        "tower_1step_generic_defect": p1.tower_1step_generic_defect,
+        "tower_1step_generic_bound": p1.tower_1step_generic_bound,
+        "tower_1step_generic_bound_satisfied": p1.tower_1step_generic_bound_satisfied,
+        "tower_tstep_steps": p1.tower_tstep_steps,
+        "tower_tstep_smooth_defect": p1.tower_tstep_smooth_defect,
+        "tower_tstep_generic_defect": p1.tower_tstep_generic_defect,
+        "tower_tstep_smooth_rel_defect": p1.tower_tstep_smooth_rel_defect,
+        "tower_tstep_generic_rel_defect": p1.tower_tstep_generic_rel_defect,
+        "tower_cancellation_ratio": p1.tower_cancellation_ratio
+    });
+
+    let tolerance_sweep: Vec<Value> = p2
+        .tolerance_sweep
+        .iter()
+        .map(|row| {
+            json!({
+                "eps_tol": row.eps_tol,
+                "max_err_vs_micro": row.max_err_vs_micro,
+                "norm_conservation_err": row.norm_conservation_err,
+                "amr_refined_fraction": row.amr_refined_fraction,
+                "op_speedup": row.op_speedup
+            })
+        })
+        .collect();
+
+    let multiscale_opt = json!({
+        "grid_w": p2.grid_w,
+        "grid_h": p2.grid_h,
+        "blocks": p2.blocks,
+        "slots_per_block": p2.slots_per_block,
+        "macro_steps": p2.macro_steps,
+        "substeps_per_macro": p2.substeps_per_macro,
+        "coin_alpha": p2.coin_alpha,
+        "theta_edge": p2.theta_edge,
+        "lambda0_substep_delta": p2.lambda0_substep_delta,
+        "spatially_varying_hmm": p2.spatially_varying_hmm,
+        "zero_tol_bypass_removed": p2.zero_tol_bypass_removed,
+        "eps_tol": p2.eps_tol,
+        "ops_micro": p2.ops_micro,
+        "ops_multiscale": p2.ops_multiscale,
+        "op_speedup": p2.op_speedup,
+        "wall_ms_micro": p2.wall_ms_micro,
+        "wall_ms_multiscale": p2.wall_ms_multiscale,
+        "wall_clock_speedup": p2.wall_clock_speedup,
+        "max_err_vs_micro": p2.max_err_vs_micro,
+        "amr_norm_conservation_err": p2.amr_norm_conservation_err,
+        "amr_refined_fraction": p2.amr_refined_fraction,
+        "coarse_hmm_fraction": p2.coarse_hmm_fraction,
+        "tolerance_sweep": tolerance_sweep,
+        "zero_tol_refined_fraction": p2.zero_tol_refined_fraction,
+        "zero_tol_max_err": p2.zero_tol_max_err,
+        "hashlife_discrete": {
+            "grid_size": p2.hashlife_discrete.grid_size,
+            "steps_advanced": p2.hashlife_discrete.steps_advanced,
+            "unique_canonical_nodes": p2.hashlife_discrete.unique_canonical_nodes,
+            "hashlife_cache_hits": p2.hashlife_discrete.hashlife_cache_hits,
+            "ops_brute": p2.hashlife_discrete.ops_brute,
+            "ops_hashlife": p2.hashlife_discrete.ops_hashlife,
+            "hashlife_op_speedup": p2.hashlife_discrete.hashlife_op_speedup,
+            "exact_cell_mismatches": p2.hashlife_discrete.exact_cell_mismatches
+        }
+    });
+
+    let causal_emergence = json!({
+        "dynamical_chain_l3": render_ce2_tower_value(&p3.dynamical_chain_l3),
+        "benchmark_7scale_tpm": render_ce2_tower_value(&p3.benchmark_7scale_tpm)
+    });
+
+    let hoisting_escrow = json!({
+        "raw_topk_non_associativity_frob": p4.raw_topk_non_associativity_frob,
+        "single_projector_idempotent_err": p4.single_projector_idempotent_err,
+        "single_projector_pcp_minus_pc_frob": p4.single_projector_pcp_minus_pc_frob,
+        "single_projector_non_associativity_frob": p4.single_projector_non_associativity_frob,
+        "escrow_associativity_err": p4.escrow_associativity_err,
+        "escrow_interface_dim": p4.escrow_interface_dim,
+        "escrow_space_cost_note": p4.escrow_space_cost_note,
+        "commuting_projector_idempotent_err": p4.commuting_projector_idempotent_err,
+        "commuting_ops_non_commutativity_frob": p4.commuting_ops_non_commutativity_frob,
+        "commuting_invariant_closure_err": p4.commuting_invariant_closure_err,
+        "commuting_rank2_interface_dim": p4.commuting_rank2_interface_dim,
+        "commuting_rank2_associativity_err": p4.commuting_rank2_associativity_err,
+        "commuting_rank2_vs_full_err": p4.commuting_rank2_vs_full_err,
+        "suppression_factor": p4.suppression_factor
+    });
+
+    let binding_scaling: Vec<Value> = p5
+        .binding_scaling
+        .iter()
+        .map(|row| {
+            json!({
+                "n_exp10": row.target_n_exp,
+                "hyp_radius": row.hyp_radius,
+                "hyp_diameter_2r": row.hyp_diameter_2r,
+                "hyp_boundary_ratio": row.hyp_boundary_ratio,
+                "z3_diameter_2r": row.z3_diameter_2r,
+                "z4_diameter_2r": row.z4_diameter_2r,
+                "z3_over_hyp_ratio": row.z3_over_hyp_ratio,
+                "z4_over_hyp_ratio": row.z4_over_hyp_ratio
+            })
+        })
+        .collect();
+    let federation_scaling: Vec<Value> = p5
+        .federation_scaling
+        .iter()
+        .map(|row| {
+            json!({
+                "constituents": row.constituents,
+                "monolithic_latency_beats": row.monolithic_latency_beats,
+                "monolithic_peak_load": row.monolithic_peak_load,
+                "monolithic_cap_overload": row.monolithic_cap_overload,
+                "polycentric_depth": row.polycentric_depth,
+                "polycentric_up_beats": row.polycentric_up_beats,
+                "polycentric_latency_beats": row.polycentric_latency_beats,
+                "polycentric_max_load": row.polycentric_max_load,
+                "latency_speedup": row.latency_speedup
+            })
+        })
+        .collect();
     let rs = &p5.routing_sim;
-    s.push_str("    \"packet_routing_simulation\": {\n");
-    s.push_str(&format!("      \"agents\": {},\n", rs.agents));
-    s.push_str(&format!(
-        "      \"instantiated_nodes\": {},\n",
-        rs.instantiated_nodes
-    ));
-    s.push_str(&format!("      \"tree_depth\": {},\n", rs.tree_depth));
-    s.push_str(&format!(
-        "      \"max_node_degree_verified\": {},\n",
-        rs.max_node_degree_verified
-    ));
-    s.push_str(&format!(
-        "      \"monolithic_drain_beats\": {},\n",
-        rs.monolithic_drain_beats
-    ));
-    s.push_str(&format!(
-        "      \"monolithic_max_queue\": {},\n",
-        rs.monolithic_max_queue
-    ));
-    s.push_str(&format!(
-        "      \"polycentric_lossless_drain_beats\": {},\n",
-        rs.polycentric_lossless_drain_beats
-    ));
-    s.push_str(&format!(
-        "      \"polycentric_lossless_max_queue\": {},\n",
-        rs.polycentric_lossless_max_queue
-    ));
-    s.push_str(&format!(
-        "      \"polycentric_summary_up_beats\": {},\n",
-        rs.polycentric_summary_up_beats
-    ));
-    s.push_str(&format!(
-        "      \"polycentric_summary_drain_beats\": {},\n",
-        rs.polycentric_summary_drain_beats
-    ));
-    s.push_str(&format!(
-        "      \"polycentric_summary_max_node_load\": {},\n",
-        rs.polycentric_summary_max_node_load
-    ));
-    s.push_str(&format!(
-        "      \"summary_checksum_expected\": {},\n",
-        rs.summary_checksum_expected
-    ));
-    s.push_str(&format!(
-        "      \"summary_checksum_actual\": {},\n",
-        rs.summary_checksum_actual
-    ));
-    s.push_str(&format!(
-        "      \"summary_checksum_err\": {}\n",
-        rs.summary_checksum_err
-    ));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
+    let base_shells_u64: Vec<u64> = p5.steinberg_base_shells.iter().map(|&v| v as u64).collect();
+    let negative_controls = json!({
+        "steinberg_lambda": p5.steinberg_lambda,
+        "steinberg_base_shells": base_shells_u64,
+        "binding_latency_scaling": binding_scaling,
+        "polycentric_vs_monolithic": federation_scaling,
+        "packet_routing_simulation": {
+            "agents": rs.agents,
+            "instantiated_nodes": rs.instantiated_nodes,
+            "tree_depth": rs.tree_depth,
+            "max_node_degree_verified": rs.max_node_degree_verified,
+            "monolithic_drain_beats": rs.monolithic_drain_beats,
+            "monolithic_max_queue": rs.monolithic_max_queue,
+            "polycentric_lossless_drain_beats": rs.polycentric_lossless_drain_beats,
+            "polycentric_lossless_max_queue": rs.polycentric_lossless_max_queue,
+            "polycentric_summary_up_beats": rs.polycentric_summary_up_beats,
+            "polycentric_summary_drain_beats": rs.polycentric_summary_drain_beats,
+            "polycentric_summary_max_node_load": rs.polycentric_summary_max_node_load,
+            "summary_checksum_expected": rs.summary_checksum_expected,
+            "summary_checksum_actual": rs.summary_checksum_actual,
+            "summary_checksum_err": rs.summary_checksum_err
+        }
+    });
 
-    // Visual Fabric Trajectory Bundle (100% real simulation data for continuous-zoom HTML microscope)
-    s.push_str("  \"visual_fabric\": {\n");
-    s.push_str("    \"d4_24cell\": {\n");
-    s.push_str("      \"vertices_2d\": [");
-    for (idx, v) in d4.vertices_2d.iter().enumerate() {
-        let comma = if idx + 1 < 24 { ", " } else { "" };
-        s.push_str(&format!(
-            "[{}, {}]{}",
-            fmt_f64_compact(v[0]),
-            fmt_f64_compact(v[1]),
-            comma
-        ));
-    }
-    s.push_str("],\n");
-    s.push_str("      \"roots_4d\": [");
-    for (idx, r) in d4.roots.iter().enumerate() {
-        let comma = if idx + 1 < 24 { ", " } else { "" };
-        s.push_str(&format!("[{},{},{},{}]{}", r[0], r[1], r[2], r[3], comma));
-    }
-    s.push_str("],\n");
-    s.push_str("      \"edges\": [");
-    for (idx, &(u, v)) in d4.edges_undirected.iter().enumerate() {
-        let comma = if idx + 1 < d4.edges_undirected.len() { "," } else { "" };
-        s.push_str(&format!("[{u},{v}]{comma}"));
-    }
-    s.push_str("],\n");
-    s.push_str("      \"beats\": [\n");
-    for (idx, b) in p1.l0_beats.iter().enumerate() {
-        let comma = if idx + 1 < p1.l0_beats.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{ \"beat\": {}, \"amplitudes\": {}, \"signed_charges\": {}, \"ternary_signs\": {} }}{}\n",
-            b.beat,
-            fmt_f64_compact_vec(&b.amplitudes),
-            fmt_f64_compact_vec(&b.signed_charges),
-            fmt_i8_vec(&b.ternary_signs),
-            comma
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    },\n");
+    let d4_beats: Vec<Value> = p1
+        .l0_beats
+        .iter()
+        .map(|b| {
+            json!({
+                "beat": b.beat,
+                "amplitudes": b.amplitudes,
+                "signed_charges": b.signed_charges,
+                "ternary_signs": b.ternary_signs
+            })
+        })
+        .collect();
+    let fabric_snaps: Vec<Value> = p2
+        .snapshots
+        .iter()
+        .map(|snap| {
+            json!({
+                "beat": snap.beat,
+                "error_vs_micro": snap.error_vs_micro,
+                "norm_err": snap.norm_err,
+                "refined_count": snap.refined_count,
+                "amplitudes": snap.amplitudes,
+                "refined_mask": snap.refined_mask
+            })
+        })
+        .collect();
+    let tree_nodes: Vec<Value> = rs
+        .viz_tree_nodes
+        .iter()
+        .map(|n| {
+            json!({
+                "id": n.id,
+                "parent": n.parent,
+                "depth": n.depth,
+                "x": n.x,
+                "y": n.y,
+                "degree": n.degree
+            })
+        })
+        .collect();
+    let queue_beats: Vec<Value> = rs
+        .viz_queue_beats
+        .iter()
+        .map(|qb| {
+            json!({
+                "beat": qb.beat,
+                "monolithic_queue": qb.monolithic_queue,
+                "polycentric_summary_queue": qb.polycentric_summary_queue,
+                "polycentric_lossless_queue": qb.polycentric_lossless_queue
+            })
+        })
+        .collect();
+    let d4_edges: Vec<[usize; 2]> = d4.edges_undirected.iter().map(|&(u, v)| [u, v]).collect();
+    let visual_fabric = json!({
+        "d4_24cell": {
+            "vertices_2d": d4.vertices_2d,
+            "roots_4d": d4.roots,
+            "edges": d4_edges,
+            "beats": d4_beats
+        },
+        "connected_fabric_2d": {
+            "grid_w": p2.crop_w,
+            "grid_h": p2.crop_h,
+            "snapshots": fabric_snaps
+        },
+        "l4_register_traces": {
+            "cycles": sample_indices_16(p1.l4_cell.open_trace.len()),
+            "open_error": sample_trace_16(&p1.l4_cell.open_trace),
+            "closed_error": sample_trace_16(&p1.l4_cell.closed_trace),
+            "open_bath_entropy_nats": sample_trace_16(&p1.l4_cell.open_bath_entropy_trace),
+            "open_landauer_min_nats": sample_trace_16(&p1.l4_cell.open_landauer_min_trace)
+        },
+        "l5_workspace_traces": {
+            "steps": sample_indices_16(p1.l5_self.coherence_trace.len()),
+            "coupled_coherence": sample_trace_16(&p1.l5_self.coherence_trace),
+            "coupled_workspace_psi": sample_trace_16(&p1.l5_self.coupled_ws_trace),
+            "uncoupled_workspace_psi": sample_trace_16(&p1.l5_self.uncoupled_ws_trace),
+            "coupled_retention": sample_trace_16(&p1.l5_self.retention_trace),
+            "coupled_synergy_bits": p1.l5_self.coupled_synergy_wb_bits,
+            "uncoupled_synergy_bits": p1.l5_self.uncoupled_synergy_wb_bits
+        },
+        "l6_hyperbolic_tree": {
+            "nodes": tree_nodes,
+            "queue_beats": queue_beats
+        }
+    });
 
-    s.push_str("    \"connected_fabric_2d\": {\n");
-    s.push_str(&format!("      \"grid_w\": {},\n", p2.crop_w));
-    s.push_str(&format!("      \"grid_h\": {},\n", p2.crop_h));
-    s.push_str("      \"snapshots\": [\n");
-    for (idx, snap) in p2.snapshots.iter().enumerate() {
-        let comma = if idx + 1 < p2.snapshots.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{ \"beat\": {}, \"error_vs_micro\": {}, \"norm_err\": {}, \"refined_count\": {}, \"amplitudes\": {}, \"refined_mask\": {} }}{}\n",
-            snap.beat,
-            fmt_f64(snap.error_vs_micro),
-            fmt_f64(snap.norm_err),
-            snap.refined_count,
-            fmt_f64_compact_vec(&snap.amplitudes),
-            fmt_u8_vec(&snap.refined_mask),
-            comma
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    },\n");
+    let tier_disclosure = json!({
+        "tier_a_exact": [
+            "Exact O^+(4,1, Z[sqrt(2)]) {3,4,3,4} Coxeter reflections, W(F4) order 1152, radius-2 shells [1, 24, 456], 96 origin 4-cycles, and 24-cell D_4 degree-8 edges",
+            "Non-degenerate D_4 Cayley unitary coins (alpha=0.17) with independently conserved total norm N and signed valence charge Q = N_+ - N_-",
+            "Exact RG0..RG6 lens retractions, subspace vs operator-norm commutation defects, and 1-step cumulative tower triangle bounds",
+            "Real Gosper canonical quadtree HashLife on reversible second-order balanced-ternary 2D QCA (0 exact cell mismatches)",
+            "Exact Hoel-Jansma (2025) CE 2.0 telescopic apportioning (Delta_CP = Delta_Det_norm + Delta_Spec_norm) and Barnett-Seth DI residuals",
+            "Single linear idempotent projector P non-associativity (P C P != P C), free-monoid Escrow disclosure, and rank-2 commuting-projector invariant-subspace closure",
+            "Steinberg {3,4,3,4} logarithmic binding vs Z^3/Z^4 polynomial blowup, root-degree-24 fanout-23 tree depth, lossless max-flow ceiling, and b:1 summary speedup"
+        ],
+        "tier_b_effective": [
+            "Connected-fabric 2D non-stationary HMM + conservative AMR seam (alpha=0.17, theta=0.08) and monotone 6-point dynamic tolerance sweep",
+            "Coupled L0->L1->L2->L3 effective scale models (exact symmetric 2-boson/3-body Hamiltonians, Born-Oppenheimer shells, 16-state Glauber network)",
+            "L4 empirical power-iteration Markov blanket + leak control and exact bijective 7-trit reversible syndrome-swap open-sink vs closed-box registers",
+            "L5 coupled L4->L5 Kuramoto phase-coincidence workspace synergy vs uncoupled negative control, mean-centered ACF, and dynamically derived 6 agency axes"
+        ],
+        "tier_c_quarantined": {
+            "quarantined": true,
+            "proven_by_simulation": false,
+            "items": [
+                "Phenomenal consciousness or subjective qualia attribution to L4-L6 attractors",
+                "Theological or cosmological maximality interpretations of polycentric federations"
+            ]
+        }
+    });
 
-    s.push_str("    \"l4_register_traces\": {\n");
-    s.push_str(&format!(
-        "      \"cycles\": {},\n",
-        fmt_usize_vec(&sample_indices_16(p1.l4_cell.open_trace.len()))
-    ));
-    s.push_str(&format!(
-        "      \"open_error\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l4_cell.open_trace))
-    ));
-    s.push_str(&format!(
-        "      \"closed_error\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l4_cell.closed_trace))
-    ));
-    s.push_str(&format!(
-        "      \"open_bath_entropy_nats\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l4_cell.open_bath_entropy_trace))
-    ));
-    s.push_str(&format!(
-        "      \"open_landauer_min_nats\": {}\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l4_cell.open_landauer_min_trace))
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l5_workspace_traces\": {\n");
-    s.push_str(&format!(
-        "      \"steps\": {},\n",
-        fmt_usize_vec(&sample_indices_16(p1.l5_self.coherence_trace.len()))
-    ));
-    s.push_str(&format!(
-        "      \"coupled_coherence\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l5_self.coherence_trace))
-    ));
-    s.push_str(&format!(
-        "      \"coupled_workspace_psi\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l5_self.coupled_ws_trace))
-    ));
-    s.push_str(&format!(
-        "      \"uncoupled_workspace_psi\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l5_self.uncoupled_ws_trace))
-    ));
-    s.push_str(&format!(
-        "      \"coupled_retention\": {},\n",
-        fmt_f64_compact_vec(&sample_trace_16(&p1.l5_self.retention_trace))
-    ));
-    s.push_str(&format!(
-        "      \"coupled_synergy_bits\": {},\n",
-        fmt_f64(p1.l5_self.coupled_synergy_wb_bits)
-    ));
-    s.push_str(&format!(
-        "      \"uncoupled_synergy_bits\": {}\n",
-        fmt_f64(p1.l5_self.uncoupled_synergy_wb_bits)
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"l6_hyperbolic_tree\": {\n");
-    s.push_str("      \"nodes\": [\n");
-    for (idx, n) in rs.viz_tree_nodes.iter().enumerate() {
-        let comma = if idx + 1 < rs.viz_tree_nodes.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{ \"id\": {}, \"parent\": {}, \"depth\": {}, \"x\": {}, \"y\": {}, \"degree\": {} }}{}\n",
-            n.id,
-            n.parent,
-            n.depth,
-            fmt_f64_compact(n.x),
-            fmt_f64_compact(n.y),
-            n.degree,
-            comma
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str("      \"queue_beats\": [\n");
-    for (idx, qb) in rs.viz_queue_beats.iter().enumerate() {
-        let comma = if idx + 1 < rs.viz_queue_beats.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{ \"beat\": {}, \"monolithic_queue\": {}, \"polycentric_summary_queue\": {}, \"polycentric_lossless_queue\": {} }}{}\n",
-            qb.beat,
-            qb.monolithic_queue,
-            qb.polycentric_summary_queue,
-            qb.polycentric_lossless_queue,
-            comma
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Epistemic Tier Disclosure
-    s.push_str("  \"tier_disclosure\": {\n");
-    s.push_str("    \"tier_a_exact\": [\n");
-    s.push_str("      \"Exact O^+(4,1; Z[sqrt(2)]) {3,4,3,4} Coxeter reflections, W(F4) order 1152, radius-2 shells [1, 24, 456], 96 origin 4-cycles, and 24-cell D_4 degree-8 edges\",\n");
-    s.push_str("      \"Non-degenerate D_4 Cayley unitary coins (alpha=0.17) with independently conserved total norm N and signed valence charge Q = N_+ - N_-\",\n");
-    s.push_str("      \"Exact RG0..RG6 lens retractions, subspace vs operator-norm commutation defects, and 1-step cumulative tower triangle bounds\",\n");
-    s.push_str("      \"Real Gosper canonical quadtree HashLife on reversible second-order balanced-ternary 2D QCA (0 exact cell mismatches)\",\n");
-    s.push_str("      \"Exact Hoel-Jansma (2025) CE 2.0 telescopic apportioning (Delta_CP = Delta_Det_norm + Delta_Spec_norm) and Barnett-Seth DI residuals\",\n");
-    s.push_str("      \"Single linear idempotent projector P non-associativity (P C P != P C), free-monoid Escrow disclosure, and rank-2 commuting-projector invariant-subspace closure\",\n");
-    s.push_str("      \"Steinberg {3,4,3,4} logarithmic binding vs Z^3/Z^4 polynomial blowup, root-degree-24 fanout-23 tree depth, lossless max-flow ceiling, and b:1 summary speedup\"\n");
-    s.push_str("    ],\n");
-    s.push_str("    \"tier_b_effective\": [\n");
-    s.push_str("      \"Connected-fabric 2D non-stationary HMM + conservative AMR seam (alpha=0.17, theta=0.08) and monotone 6-point dynamic tolerance sweep\",\n");
-    s.push_str("      \"Coupled L0->L1->L2->L3 effective scale models (exact symmetric 2-boson/3-body Hamiltonians, Born-Oppenheimer shells, 16-state Glauber network)\",\n");
-    s.push_str("      \"L4 empirical power-iteration Markov blanket + leak control and exact bijective 7-trit reversible syndrome-swap open-sink vs closed-box registers\",\n");
-    s.push_str("      \"L5 coupled L4->L5 Kuramoto phase-coincidence workspace synergy vs uncoupled negative control, mean-centered ACF, and dynamically derived 6 agency axes\"\n");
-    s.push_str("    ],\n");
-    s.push_str("    \"tier_c_quarantined\": {\n");
-    s.push_str("      \"quarantined\": true,\n");
-    s.push_str("      \"proven_by_simulation\": false,\n");
-    s.push_str("      \"items\": [\n");
-    s.push_str("        \"Phenomenal consciousness or subjective qualia attribution to L4-L6 attractors\",\n");
-    s.push_str("        \"Theological or cosmological maximality interpretations of polycentric federations\"\n");
-    s.push_str("      ]\n");
-    s.push_str("    }\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let root = json!({
+        "engine": "multiscale-hierarchies-rust",
+        "mode": cfg.mode.as_str(),
+        "deterministic_zero_prng": true,
+        "threads": cfg.threads,
+        "runtime_ms": total_ms,
+        "scale_tower": scale_tower,
+        "multiscale_optimization": multiscale_opt,
+        "causal_emergence": causal_emergence,
+        "hoisting_escrow": hoisting_escrow,
+        "negative_controls": negative_controls,
+        "visual_fabric": visual_fabric,
+        "tier_disclosure": tier_disclosure
+    });
+    to_pretty_json_deterministic(&root).expect("serialize multiscale report")
 }
 
 fn main() {
@@ -6038,25 +5501,23 @@ fn main() {
     let t_start = Instant::now();
     let d4 = build_d4_geometry();
 
-    let (p1, p2, p4, p5) = if cfg.threads >= 2 {
-        thread::scope(|s| {
-            let h1 = s.spawn(|| run_part1_scale_tower(&cfg, &d4));
-            let h2 = s.spawn(|| run_part2_multiscale_benchmark(&cfg, &d4));
-            let h4 = s.spawn(run_part4_hoisting_escrow);
-            let h5 = s.spawn(|| run_part5_controls(&cfg));
-            (
-                h1.join().expect("part1 thread panicked"),
-                h2.join().expect("part2 thread panicked"),
-                h4.join().expect("part4 thread panicked"),
-                h5.join().expect("part5 thread panicked"),
-            )
-        })
+    let ((p1, p2), (p4, p5)) = if cfg.threads >= 2 {
+        rayon::join(
+            || {
+                rayon::join(
+                    || run_part1_scale_tower(&cfg, &d4),
+                    || run_part2_multiscale_benchmark(&cfg, &d4),
+                )
+            },
+            || rayon::join(run_part4_hoisting_escrow, || run_part5_controls(&cfg)),
+        )
     } else {
         (
-            run_part1_scale_tower(&cfg, &d4),
-            run_part2_multiscale_benchmark(&cfg, &d4),
-            run_part4_hoisting_escrow(),
-            run_part5_controls(&cfg),
+            (
+                run_part1_scale_tower(&cfg, &d4),
+                run_part2_multiscale_benchmark(&cfg, &d4),
+            ),
+            (run_part4_hoisting_escrow(), run_part5_controls(&cfg)),
         )
     };
     let p3 = run_part3_causal_emergence(&cfg, &p1);

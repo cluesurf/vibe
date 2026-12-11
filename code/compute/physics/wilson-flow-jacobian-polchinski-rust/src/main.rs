@@ -1,17 +1,24 @@
 // Non-Local 4D Wilson-Flow Jacobian Bounds Across g ~ 1 and Polchinski-HJB Renormalization Flow
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope).
-// Deterministic fixed-seed SplitMix64 + Xoshiro256** PRNG for heatbath thermalization in Parts 1A/1B.
+// Deterministic fixed-seed PRNG (base::rng::DetRng) for heatbath thermalization in Parts 1A/1B.
 // Zero-PRNG exact Peter-Weyl / Chebyshev-U and Fourier spectral heat-kernel evolution in Part 2.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{symmetric_eigen_sorted, symmetric_eigenvalues};
+use clap::Parser;
+use nalgebra::{DMatrix, DVector};
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -42,45 +49,17 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
+    // Supports --mode, --smoke, --full, --out via RunArgs
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-    CliConfig { mode, out_path }
 }
 
 #[inline]
@@ -93,76 +72,27 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.14e}", v);
-        if s.starts_with("-0.00000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_f64_exact(x: f64) -> String {
+#[inline]
+fn clean_exact(x: f64) -> f64 {
     assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
     if x.abs() < 1e-300 {
-        "0.0".to_string()
+        0.0
     } else {
-        let s = format!("{:.14e}", x);
-        if s.starts_with("-0.00000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
+        x
     }
 }
 
 #[derive(Clone)]
-struct DetRng {
-    s: [u64; 4],
-}
+struct DetRng(base::rng::DetRng);
 
 impl DetRng {
-    fn from_seed(mut seed: u64) -> Self {
-        let mut next_sm = || {
-            seed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
-            let mut z = seed;
-            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-            z ^ (z >> 31)
-        };
-        Self {
-            s: [next_sm(), next_sm(), next_sm(), next_sm()],
-        }
-    }
-
-    #[inline]
-    fn next_u64(&mut self) -> u64 {
-        let result = self.s[1].wrapping_mul(5).rotate_left(7).wrapping_mul(9);
-        let t = self.s[1] << 17;
-        self.s[2] ^= self.s[0];
-        self.s[3] ^= self.s[1];
-        self.s[1] ^= self.s[2];
-        self.s[0] ^= self.s[3];
-        self.s[2] ^= t;
-        self.s[3] = self.s[3].rotate_left(45);
-        result
+    fn from_seed(seed: u64) -> Self {
+        Self(base::rng::DetRng::from_seed_u64(seed))
     }
 
     #[inline]
     fn next_f64(&mut self) -> f64 {
-        let u = (self.next_u64() >> 11) as f64 * (1.0 / ((1u64 << 53) as f64));
+        let u = self.0.next_f64();
         if u <= 1e-16 {
             1e-16
         } else if u >= 1.0 - 1e-16 {
@@ -459,56 +389,31 @@ fn su2_overrelax(u: Su2, staple: Su2) -> Su2 {
 
 struct LuFactor {
     n: usize,
-    lu: Vec<f64>,
-    piv: Vec<usize>,
-    perm_sign: f64,
+    lu: nalgebra::LU<f64, nalgebra::Dyn, nalgebra::Dyn>,
+    lu_t: nalgebra::LU<f64, nalgebra::Dyn, nalgebra::Dyn>,
 }
 
 fn lu_decompose(n: usize, mat: &[f64]) -> LuFactor {
-    let mut lu = mat.to_vec();
-    let mut piv: Vec<usize> = (0..n).collect();
-    let mut perm_sign = 1.0f64;
-    for k in 0..n {
-        let mut p = k;
-        let mut max_abs = lu[k * n + k].abs();
-        for i in (k + 1)..n {
-            let v = lu[i * n + k].abs();
-            if v > max_abs {
-                max_abs = v;
-                p = i;
-            }
-        }
-        assert!(max_abs > 1e-15, "singular matrix encountered in LU decomposition");
-        if p != k {
-            for j in 0..n {
-                lu.swap(k * n + j, p * n + j);
-            }
-            piv.swap(k, p);
-            perm_sign = -perm_sign;
-        }
-        let diag = lu[k * n + k];
-        for i in (k + 1)..n {
-            let factor = lu[i * n + k] / diag;
-            lu[i * n + k] = factor;
-            for j in (k + 1)..n {
-                lu[i * n + j] -= factor * lu[k * n + j];
-            }
-        }
-    }
+    let a = DMatrix::from_row_slice(n, n, mat);
+    let at = a.transpose();
     LuFactor {
         n,
-        lu,
-        piv,
-        perm_sign,
+        lu: a.lu(),
+        lu_t: at.lu(),
     }
 }
 
 impl LuFactor {
     fn log_det_signed(&self) -> (f64, f64) {
+        let u = self.lu.u();
         let mut log_abs = 0.0f64;
-        let mut sgn = self.perm_sign;
+        let mut sgn: f64 = self.lu.p().determinant();
         for i in 0..self.n {
-            let d = self.lu[i * self.n + i];
+            let d = u[(i, i)];
+            assert!(
+                d.abs() > 1e-15,
+                "singular matrix encountered in LU decomposition"
+            );
             if d < 0.0 {
                 sgn = -sgn;
             }
@@ -519,65 +424,33 @@ impl LuFactor {
 
     /// Solve A x = b
     fn solve(&self, b: &[f64]) -> Vec<f64> {
-        let n = self.n;
-        let mut z = vec![0.0f64; n];
-        for i in 0..n {
-            let mut s = b[self.piv[i]];
-            for j in 0..i {
-                s -= self.lu[i * n + j] * z[j];
-            }
-            z[i] = s;
-        }
-        let mut x = vec![0.0f64; n];
-        for i in (0..n).rev() {
-            let mut s = z[i];
-            for j in (i + 1)..n {
-                s -= self.lu[i * n + j] * x[j];
-            }
-            x[i] = s / self.lu[i * n + i];
-        }
-        x
+        let rhs = DVector::from_row_slice(b);
+        self.lu
+            .solve(&rhs)
+            .expect("singular matrix in LU solve")
+            .as_slice()
+            .to_vec()
     }
 
-    /// Solve A^T x = b using A = P^T L U so A^T = U^T L^T P
+    /// Solve A^T x = b
     fn solve_transpose(&self, b: &[f64]) -> Vec<f64> {
-        let n = self.n;
-        let mut y = vec![0.0f64; n];
-        for i in 0..n {
-            let mut s = b[i];
-            for j in 0..i {
-                s -= self.lu[j * n + i] * y[j];
-            }
-            y[i] = s / self.lu[i * n + i];
-        }
-        let mut z = vec![0.0f64; n];
-        for i in (0..n).rev() {
-            let mut s = y[i];
-            for j in (i + 1)..n {
-                s -= self.lu[j * n + i] * z[j];
-            }
-            z[i] = s;
-        }
-        let mut x = vec![0.0f64; n];
-        for i in 0..n {
-            x[self.piv[i]] = z[i];
-        }
-        x
+        let rhs = DVector::from_row_slice(b);
+        self.lu_t
+            .solve(&rhs)
+            .expect("singular matrix in LU transpose solve")
+            .as_slice()
+            .to_vec()
     }
 
     fn invert(&self) -> Vec<f64> {
-        let n = self.n;
-        let mut inv = vec![0.0f64; n * n];
-        let mut rhs = vec![0.0f64; n];
-        for col in 0..n {
-            rhs[col] = 1.0;
-            let x = self.solve(&rhs);
-            for row in 0..n {
-                inv[row * n + col] = x[row];
+        let inv = self.lu.try_inverse().expect("singular matrix in LU invert");
+        let mut out = vec![0.0f64; self.n * self.n];
+        for r in 0..self.n {
+            for c in 0..self.n {
+                out[r * self.n + c] = inv[(r, c)];
             }
-            rhs[col] = 0.0;
         }
-        inv
+        out
     }
 }
 
@@ -655,140 +528,14 @@ fn symmetrize_copy(n: usize, a: &[f64]) -> Vec<f64> {
     out
 }
 
-/// Exact dense real symmetric Jacobi eigensolver returning sorted ascending (eigenvalues, eigenvectors)
+/// Exact dense real symmetric eigensolver returning sorted ascending (eigenvalues, eigenvectors)
 fn jacobi_sym_eigs(n: usize, mat_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat_in.to_vec();
-    let mut v = vec![0.0f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..80 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-                for r in 0..n {
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut vals = Vec::with_capacity(n);
-    let mut vecs = vec![0.0f64; n * n];
-    for (col_new, &col_old) in idx.iter().enumerate() {
-        vals.push(a[col_old * n + col_old]);
-        for r in 0..n {
-            vecs[r * n + col_new] = v[r * n + col_old];
-        }
-    }
-    (vals, vecs)
+    symmetric_eigen_sorted(n, mat_in)
 }
 
-/// Fast eigenvalues-only dense symmetric Jacobi eigensolver returning sorted ascending eigenvalues
+/// Fast eigenvalues-only dense symmetric eigensolver returning sorted ascending eigenvalues
 fn jacobi_sym_eigs_only_vals(n: usize, mat_in: &[f64]) -> Vec<f64> {
-    let mut a = mat_in.to_vec();
-    for _sweep in 0..80 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-            }
-        }
-    }
-    let mut vals: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    vals.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
-    vals
+    symmetric_eigenvalues(n, mat_in)
 }
 
 /// Exact extremal singular values (sigma_min, sigma_max) of an n x n matrix M:
@@ -2079,6 +1826,7 @@ fn compute_octa_pushforward_all_times(
     (base_snaps, results)
 }
 
+#[derive(Serialize)]
 struct OctaConfigRow {
     s0: f64,
     st: f64,
@@ -2146,89 +1894,70 @@ fn run_part1a_octahedron(mode: RunMode) -> Vec<OctaBetaTimeRow> {
         }
     }
 
-    let n_threads = thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4)
-        .min(12)
-        .min(flat_jobs.len().max(1));
-    let total_jobs = flat_jobs.len();
-    let chunk_size = total_jobs.div_ceil(n_threads);
-
     let cx_ref = &cx;
-    let mut job_results: Vec<(usize, usize, Vec<OctaConfigRow>)> = thread::scope(|s| {
-        let mut handles = Vec::new();
-        for chunk in flat_jobs.chunks(chunk_size) {
-            handles.push(s.spawn(move || {
-                let mut local = Vec::with_capacity(chunk.len());
-                for &(bi, ci, beta, ref cfg) in chunk {
-                    let s0 = cx_ref.action(cfg);
-                    let (snaps, res_vec) = compute_octa_pushforward_all_times(
-                        cx_ref,
-                        cfg,
-                        beta,
-                        dt,
-                        &snap_steps,
-                        fd_eps,
-                        ci == 0,
-                    );
-                    let dim = cx_ref.dim();
-                    let mut rows = Vec::with_capacity(snap_steps.len());
-                    for si in 0..snap_steps.len() {
-                        let st = cx_ref.action(&snaps[si].links);
-                        let hb = cx_ref.horizontal_basis(&snaps[si].links);
-                        assert_eq!(hb.n_phys, 18, "octahedron physical dimension must be 18 on generic non-Abelian links");
-                        let mut h_v_bare = cx_ref.exact_hessian(&snaps[si].links);
-                        for x in &mut h_v_bare {
-                            *x *= beta;
-                        }
-                        let (bare_fl_min, _, _) =
-                            project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &h_v_bare);
-                        let r = &res_vec[si];
-                        let (hb_min, hb_max, _) =
-                            project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_bare);
-                        let (hc_min, hc_max, _) =
-                            project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_coord);
-                        let (hj_min, hj_max, hj_frob) =
-                            project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_jac);
-                        let (ht_min, ht_max, _) =
-                            project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_total);
-                        let sym_err = r
-                            .sym_err_coord
-                            .max(r.sym_err_jac)
-                            .max(r.sym_err_total);
-                        rows.push(OctaConfigRow {
-                            s0,
-                            st,
-                            ln_det_j: r.ln_det_j,
-                            liouville_integral: r.liouville_integral,
-                            inv_err: r.inv_err,
-                            sym_err,
-                            decomp_err: r.decomp_err,
-                            grad_fd_err: r.grad_fd_err,
-                            hor_orth_err: hb.max_hor_orth_err,
-                            bare_flowed_lam_min: bare_fl_min,
-                            h_bare_lam_min: hb_min,
-                            h_bare_lam_max: hb_max,
-                            h_coord_lam_min: hc_min,
-                            h_coord_lam_max: hc_max,
-                            h_jac_lam_min: hj_min,
-                            h_jac_lam_max: hj_max,
-                            h_jac_frob: hj_frob,
-                            h_total_lam_min: ht_min,
-                            h_total_lam_max: ht_max,
-                        });
-                    }
-                    local.push((bi, ci, rows));
+    let mut job_results: Vec<(usize, usize, Vec<OctaConfigRow>)> = flat_jobs
+        .par_iter()
+        .map(|&(bi, ci, beta, ref cfg)| {
+            let s0 = cx_ref.action(cfg);
+            let (snaps, res_vec) = compute_octa_pushforward_all_times(
+                cx_ref,
+                cfg,
+                beta,
+                dt,
+                &snap_steps,
+                fd_eps,
+                ci == 0,
+            );
+            let dim = cx_ref.dim();
+            let mut rows = Vec::with_capacity(snap_steps.len());
+            for si in 0..snap_steps.len() {
+                let st = cx_ref.action(&snaps[si].links);
+                let hb = cx_ref.horizontal_basis(&snaps[si].links);
+                assert_eq!(hb.n_phys, 18, "octahedron physical dimension must be 18 on generic non-Abelian links");
+                let mut h_v_bare = cx_ref.exact_hessian(&snaps[si].links);
+                for x in &mut h_v_bare {
+                    *x *= beta;
                 }
-                local
-            }));
-        }
-        let mut merged = Vec::with_capacity(total_jobs);
-        for h in handles {
-            merged.extend(h.join().unwrap());
-        }
-        merged
-    });
+                let (bare_fl_min, _, _) =
+                    project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &h_v_bare);
+                let r = &res_vec[si];
+                let (hb_min, hb_max, _) =
+                    project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_bare);
+                let (hc_min, hc_max, _) =
+                    project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_coord);
+                let (hj_min, hj_max, hj_frob) =
+                    project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_jac);
+                let (ht_min, ht_max, _) =
+                    project_sym_eigs(dim, hb.n_phys, &hb.q_hor, &r.h_total);
+                let sym_err = r
+                    .sym_err_coord
+                    .max(r.sym_err_jac)
+                    .max(r.sym_err_total);
+                rows.push(OctaConfigRow {
+                    s0,
+                    st,
+                    ln_det_j: r.ln_det_j,
+                    liouville_integral: r.liouville_integral,
+                    inv_err: r.inv_err,
+                    sym_err,
+                    decomp_err: r.decomp_err,
+                    grad_fd_err: r.grad_fd_err,
+                    hor_orth_err: hb.max_hor_orth_err,
+                    bare_flowed_lam_min: bare_fl_min,
+                    h_bare_lam_min: hb_min,
+                    h_bare_lam_max: hb_max,
+                    h_coord_lam_min: hc_min,
+                    h_coord_lam_max: hc_max,
+                    h_jac_lam_min: hj_min,
+                    h_jac_lam_max: hj_max,
+                    h_jac_frob: hj_frob,
+                    h_total_lam_min: ht_min,
+                    h_total_lam_max: ht_max,
+                });
+            }
+            (bi, ci, rows)
+        })
+        .collect();
     job_results.sort_by_key(|&(bi, ci, _)| (bi, ci));
 
     let mut out = Vec::with_capacity(betas.len() * snap_times.len());
@@ -2275,6 +2004,7 @@ fn run_part1a_octahedron(mode: RunMode) -> Vec<OctaBetaTimeRow> {
 // 5. PART 1B: EXACT 288x288 24-CELL TANGENT VARIATIONAL ODE & PHYSICAL SVD ACROSS g ~ 1
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Cell24FdCheck {
     beta: f64,
     t: f64,
@@ -2282,6 +2012,7 @@ struct Cell24FdCheck {
     fd_err_without_connection: f64,
 }
 
+#[derive(Serialize)]
 struct Cell24ConfigRow {
     s0: f64,
     st: f64,
@@ -2378,164 +2109,143 @@ fn run_part1b_cell24(mode: RunMode) -> (Vec<Cell24FdCheck>, Vec<Cell24BetaTimeRo
         }
     }
 
-    let n_threads = thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4)
-        .min(12)
-        .min(flat_jobs.len().max(1));
-
     let cx_ref = &cx;
-    let total_jobs = flat_jobs.len();
-    let chunk_size = total_jobs.div_ceil(n_threads);
+    let mut all_job_out: Vec<(usize, usize, Vec<Cell24ConfigRow>, Vec<Cell24FdCheck>)> = flat_jobs
+        .par_iter()
+        .map(|&(bi, ci, beta, ref cfg)| {
+            let dim = cx_ref.dim();
+            let s0 = cx_ref.action(cfg);
+            let hb0 = cx_ref.horizontal_basis(cfg);
+            let mut links = cfg.clone();
+            let mut j_mat = identity_mat(dim);
+            let mut liouville = 0.0f64;
 
-    let mut all_job_out: Vec<(usize, usize, Vec<Cell24ConfigRow>, Vec<Cell24FdCheck>)> =
-        thread::scope(|s| {
-            let mut handles = Vec::new();
-            for chunk in flat_jobs.chunks(chunk_size) {
-                handles.push(s.spawn(move || {
-                    let dim = cx_ref.dim();
-                    let mut local_out = Vec::with_capacity(chunk.len());
-                    for &(bi, ci, beta, ref cfg) in chunk {
-                        let s0 = cx_ref.action(cfg);
-                        let hb0 = cx_ref.horizontal_basis(cfg);
-                        let mut links = cfg.clone();
-                        let mut j_mat = identity_mat(dim);
-                        let mut liouville = 0.0f64;
+            // Also integrate a no-connection control for FD check on ci == 0 at beta = 0.50, 1.25
+            let do_fd_check = ci == 0 && ((beta - 0.50).abs() < 1e-9 || (beta - 1.25).abs() < 1e-9);
+            let mut links_nc = if do_fd_check { cfg.clone() } else { Vec::new() };
+            let mut j_nc = if do_fd_check { identity_mat(dim) } else { Vec::new() };
+            let mut liouv_nc = 0.0f64;
 
-                        // Also integrate a no-connection control for FD check on ci == 0 at beta = 0.50, 1.25
-                        let do_fd_check = ci == 0 && ((beta - 0.50).abs() < 1e-9 || (beta - 1.25).abs() < 1e-9);
-                        let mut links_nc = if do_fd_check { cfg.clone() } else { Vec::new() };
-                        let mut j_nc = if do_fd_check { identity_mat(dim) } else { Vec::new() };
-                        let mut liouv_nc = 0.0f64;
+            let (mut prev_lmin, mut prev_lmax) = cx_ref.lanczos_extremal_eigs_hess(&links);
+            let mut int_lmin = 0.0f64;
+            let mut int_lmax = 0.0f64;
 
-                        let (mut prev_lmin, mut prev_lmax) = cx_ref.lanczos_extremal_eigs_hess(&links);
-                        let mut int_lmin = 0.0f64;
-                        let mut int_lmax = 0.0f64;
+            let mut snap_rows = Vec::with_capacity(snap_steps.len());
+            let mut fd_checks = Vec::new();
+            let mut snap_idx = 0usize;
+            let max_step = *snap_steps.last().unwrap();
 
-                        let mut snap_rows = Vec::with_capacity(snap_steps.len());
-                        let mut fd_checks = Vec::new();
-                        let mut snap_idx = 0usize;
-                        let max_step = *snap_steps.last().unwrap();
+            for step in 1..=max_step {
+                cx_ref.rk4_joint_step(
+                    &mut links,
+                    &mut j_mat,
+                    dim,
+                    None,
+                    &mut liouville,
+                    dt,
+                    true,
+                );
+                if do_fd_check {
+                    cx_ref.rk4_joint_step(
+                        &mut links_nc,
+                        &mut j_nc,
+                        dim,
+                        None,
+                        &mut liouv_nc,
+                        dt,
+                        false,
+                    );
+                }
+                let (cur_lmin, cur_lmax) = cx_ref.lanczos_extremal_eigs_hess(&links);
+                int_lmin += 0.5 * dt * (prev_lmin + cur_lmin);
+                int_lmax += 0.5 * dt * (prev_lmax + cur_lmax);
+                prev_lmin = cur_lmin;
+                prev_lmax = cur_lmax;
 
-                        for step in 1..=max_step {
-                            cx_ref.rk4_joint_step(
-                                &mut links,
-                                &mut j_mat,
-                                dim,
-                                None,
-                                &mut liouville,
-                                dt,
-                                true,
-                            );
-                            if do_fd_check {
-                                cx_ref.rk4_joint_step(
-                                    &mut links_nc,
-                                    &mut j_nc,
-                                    dim,
-                                    None,
-                                    &mut liouv_nc,
-                                    dt,
-                                    false,
-                                );
+                if snap_idx < snap_steps.len() && step == snap_steps[snap_idx] {
+                    let t_val = snap_times[snap_idx];
+                    let st = cx_ref.action(&links);
+                    let lu = lu_decompose(dim, &j_mat);
+                    let (ln_det_j, sgn) = lu.log_det_signed();
+                    assert!(sgn > 0.0, "24-cell Jacobian det must stay positive");
+
+                    let hbv = cx_ref.horizontal_basis(&links);
+                    assert_eq!(
+                        hb0.n_phys, hbv.n_phys,
+                        "physical horizontal dimension must match across flow"
+                    );
+                    let n_phys = hbv.n_phys;
+
+                    // Verify gauge equivariance ||Q_hor(V)^T J(t) U_vert(U_0)||_inf
+                    let ju_vert = mat_mul_rect(dim, dim, hb0.rank_g, &j_mat, &hb0.u_vert);
+                    let mut gauge_equiv_err = 0.0f64;
+                    for a in 0..n_phys {
+                        for b in 0..hb0.rank_g {
+                            let mut sum = 0.0f64;
+                            for r in 0..dim {
+                                sum += hbv.q_hor[r * n_phys + a] * ju_vert[r * hb0.rank_g + b];
                             }
-                            let (cur_lmin, cur_lmax) = cx_ref.lanczos_extremal_eigs_hess(&links);
-                            int_lmin += 0.5 * dt * (prev_lmin + cur_lmin);
-                            int_lmax += 0.5 * dt * (prev_lmax + cur_lmax);
-                            prev_lmin = cur_lmin;
-                            prev_lmax = cur_lmax;
-
-                            if snap_idx < snap_steps.len() && step == snap_steps[snap_idx] {
-                                let t_val = snap_times[snap_idx];
-                                let st = cx_ref.action(&links);
-                                let lu = lu_decompose(dim, &j_mat);
-                                let (ln_det_j, sgn) = lu.log_det_signed();
-                                assert!(sgn > 0.0, "24-cell Jacobian det must stay positive");
-
-                                let hbv = cx_ref.horizontal_basis(&links);
-                                assert_eq!(
-                                    hb0.n_phys, hbv.n_phys,
-                                    "physical horizontal dimension must match across flow"
-                                );
-                                let n_phys = hbv.n_phys;
-
-                                // Verify gauge equivariance ||Q_hor(V)^T J(t) U_vert(U_0)||_inf
-                                let ju_vert = mat_mul_rect(dim, dim, hb0.rank_g, &j_mat, &hb0.u_vert);
-                                let mut gauge_equiv_err = 0.0f64;
-                                for a in 0..n_phys {
-                                    for b in 0..hb0.rank_g {
-                                        let mut sum = 0.0f64;
-                                        for r in 0..dim {
-                                            sum += hbv.q_hor[r * n_phys + a] * ju_vert[r * hb0.rank_g + b];
-                                        }
-                                        if sum.abs() > gauge_equiv_err {
-                                            gauge_equiv_err = sum.abs();
-                                        }
-                                    }
-                                }
-
-                                // J_phys = Q_hor(V)^T * J(t) * Q_hor(U_0)
-                                let jq0 = mat_mul_rect(dim, dim, n_phys, &j_mat, &hb0.q_hor);
-                                let mut j_phys = vec![0.0f64; n_phys * n_phys];
-                                for i in 0..n_phys {
-                                    for j in 0..n_phys {
-                                        let mut sum = 0.0f64;
-                                        for r in 0..dim {
-                                            sum += hbv.q_hor[r * n_phys + i] * jq0[r * n_phys + j];
-                                        }
-                                        j_phys[i * n_phys + j] = sum;
-                                    }
-                                }
-
-                                let (sigma_min, sigma_max) = extremal_singular_values(n_phys, &j_phys);
-                                let kappa = sigma_max / sigma_min;
-                                let gronwall_lo = (-4.0 * int_lmax).exp();
-                                let gronwall_hi = (-4.0 * int_lmin).exp();
-
-                                snap_rows.push(Cell24ConfigRow {
-                                    s0,
-                                    st,
-                                    n_phys,
-                                    ln_det_j,
-                                    liouville_integral: liouville,
-                                    gauge_equiv_err,
-                                    hor_orth_err: hb0.max_hor_orth_err.max(hbv.max_hor_orth_err),
-                                    sigma_min,
-                                    sigma_max,
-                                    kappa,
-                                    gronwall_lo,
-                                    gronwall_hi,
-                                });
-
-                                if do_fd_check {
-                                    let (ew, ewo) = check_24cell_fd_columns(
-                                        cx_ref,
-                                        cfg,
-                                        dt,
-                                        step,
-                                        &j_mat,
-                                        &j_nc,
-                                    );
-                                    fd_checks.push(Cell24FdCheck {
-                                        beta,
-                                        t: t_val,
-                                        fd_err_with_connection: ew,
-                                        fd_err_without_connection: ewo,
-                                    });
-                                }
-                                snap_idx += 1;
+                            if sum.abs() > gauge_equiv_err {
+                                gauge_equiv_err = sum.abs();
                             }
                         }
-                        local_out.push((bi, ci, snap_rows, fd_checks));
                     }
-                    local_out
-                }));
+
+                    // J_phys = Q_hor(V)^T * J(t) * Q_hor(U_0)
+                    let jq0 = mat_mul_rect(dim, dim, n_phys, &j_mat, &hb0.q_hor);
+                    let mut j_phys = vec![0.0f64; n_phys * n_phys];
+                    for i in 0..n_phys {
+                        for j in 0..n_phys {
+                            let mut sum = 0.0f64;
+                            for r in 0..dim {
+                                sum += hbv.q_hor[r * n_phys + i] * jq0[r * n_phys + j];
+                            }
+                            j_phys[i * n_phys + j] = sum;
+                        }
+                    }
+
+                    let (sigma_min, sigma_max) = extremal_singular_values(n_phys, &j_phys);
+                    let kappa = sigma_max / sigma_min;
+                    let gronwall_lo = (-4.0 * int_lmax).exp();
+                    let gronwall_hi = (-4.0 * int_lmin).exp();
+
+                    snap_rows.push(Cell24ConfigRow {
+                        s0,
+                        st,
+                        n_phys,
+                        ln_det_j,
+                        liouville_integral: liouville,
+                        gauge_equiv_err,
+                        hor_orth_err: hb0.max_hor_orth_err.max(hbv.max_hor_orth_err),
+                        sigma_min,
+                        sigma_max,
+                        kappa,
+                        gronwall_lo,
+                        gronwall_hi,
+                    });
+
+                    if do_fd_check {
+                        let (ew, ewo) = check_24cell_fd_columns(
+                            cx_ref,
+                            cfg,
+                            dt,
+                            step,
+                            &j_mat,
+                            &j_nc,
+                        );
+                        fd_checks.push(Cell24FdCheck {
+                            beta,
+                            t: t_val,
+                            fd_err_with_connection: ew,
+                            fd_err_without_connection: ewo,
+                        });
+                    }
+                    snap_idx += 1;
+                }
             }
-            let mut merged = Vec::with_capacity(total_jobs);
-            for h in handles {
-                merged.extend(h.join().unwrap());
-            }
-            merged
-        });
+            (bi, ci, snap_rows, fd_checks)
+        })
+        .collect();
 
     all_job_out.sort_by_key(|&(bi, ci, _, _)| (bi, ci));
     let mut fd_checks_all = Vec::new();
@@ -2811,6 +2521,7 @@ fn find_s3_t_pos(coeffs: &[f64]) -> f64 {
     0.5 * (lo + hi)
 }
 
+#[derive(Serialize)]
 struct PolchinskiBetaSummary {
     beta: f64,
     s3_t_pos: f64,
@@ -2821,6 +2532,7 @@ struct PolchinskiBetaSummary {
     u1_min_ric_plus_v2_t100: f64,
 }
 
+#[derive(Serialize)]
 struct PolchinskiGridRow {
     beta: f64,
     t: f64,
@@ -2835,6 +2547,7 @@ struct PolchinskiGridRow {
     u1_v2_at_pi: f64,
 }
 
+#[derive(Serialize)]
 struct PolchinskiSpotCheck {
     beta: f64,
     t: f64,
@@ -3034,6 +2747,7 @@ fn run_part2_polchinski_hjb() -> Part2Result {
 // 7. BUILT-IN SELF-TESTS (EXACT DERIVATIVE, TANGENT ODE, SCALAR 2ND-DIFF, LANCZOS, HJB PDE)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SelfTestsResult {
     all_passed: bool,
     grad_deriv_vs_fd_err: f64,
@@ -3231,78 +2945,13 @@ fn format_json(
     p1b: &[Cell24BetaTimeRow],
     p2: &Part2Result,
 ) -> String {
-    let mut s = String::with_capacity(256 * 1024);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.wilson_flow_jacobian_polchinski.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"threads\": {},\n", threads));
-    s.push_str(&format!("  \"total_elapsed_sec\": {},\n", fmt_f64(elapsed_sec)));
-
-    // self_tests
-    s.push_str("  \"self_tests\": {\n");
-    s.push_str(&format!("    \"all_passed\": {},\n", st.all_passed));
-    s.push_str(&format!(
-        "    \"grad_deriv_vs_fd_err\": {},\n",
-        fmt_f64_exact(st.grad_deriv_vs_fd_err)
-    ));
-    s.push_str(&format!(
-        "    \"octa_j_fd_err_with_conn\": {},\n",
-        fmt_f64_exact(st.octa_j_fd_err_with_conn)
-    ));
-    s.push_str(&format!(
-        "    \"octa_j_fd_err_without_conn\": {},\n",
-        fmt_f64_exact(st.octa_j_fd_err_without_conn)
-    ));
-    s.push_str(&format!(
-        "    \"octa_liouville_err\": {},\n",
-        fmt_f64_exact(st.octa_liouville_err)
-    ));
-    s.push_str(&format!(
-        "    \"octa_hess_decomp_err\": {},\n",
-        fmt_f64_exact(st.octa_hess_decomp_err)
-    ));
-    s.push_str(&format!(
-        "    \"octa_hess_sym_err\": {},\n",
-        fmt_f64_exact(st.octa_hess_sym_err)
-    ));
-    s.push_str(&format!(
-        "    \"octa_hess_scalar_fd_err\": {},\n",
-        fmt_f64_exact(st.octa_hess_scalar_fd_err)
-    ));
-    s.push_str(&format!(
-        "    \"cell24_lanczos_vs_jacobi_err\": {},\n",
-        fmt_f64_exact(st.cell24_lanczos_vs_jacobi_err)
-    ));
-    s.push_str(&format!(
-        "    \"s3_hjb_pde_max_err\": {},\n",
-        fmt_f64_exact(st.s3_hjb_pde_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"u1_hjb_pde_max_err\": {},\n",
-        fmt_f64_exact(st.u1_hjb_pde_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"s3_t0_recon_err\": {},\n",
-        fmt_f64_exact(st.s3_t0_recon_err)
-    ));
-    s.push_str(&format!(
-        "    \"u1_t0_recon_err\": {}\n",
-        fmt_f64_exact(st.u1_t0_recon_err)
-    ));
-    s.push_str("  },\n");
-
-    // part1a_octahedron_pushforward_hessian
     let mut p1a_max_inv = 0.0f64;
     let mut p1a_max_sym = 0.0f64;
     let mut p1a_max_dec = 0.0f64;
     let mut p1a_max_gfd = 0.0f64;
     let mut p1a_max_liouv = 0.0f64;
     let mut p1a_max_orth = 0.0f64;
-    let p1a_cfgs = if p1a.is_empty() {
-        0
-    } else {
-        p1a[0].configs.len()
-    };
+    let p1a_cfgs = p1a.first().map(|r| r.configs.len()).unwrap_or(0);
     for row in p1a {
         for c in &row.configs {
             p1a_max_inv = p1a_max_inv.max(c.inv_err);
@@ -3313,207 +2962,95 @@ fn format_json(
             p1a_max_orth = p1a_max_orth.max(c.hor_orth_err);
         }
     }
-    s.push_str("  \"part1a_octahedron_pushforward_hessian\": {\n");
-    s.push_str("    \"n_verts\": 6,\n");
-    s.push_str("    \"n_edges\": 12,\n");
-    s.push_str("    \"n_tris\": 8,\n");
-    s.push_str("    \"dim\": 36,\n");
-    s.push_str("    \"n_phys_expected\": 18,\n");
-    s.push_str("    \"dt\": 2.500000000000e-3,\n");
-    s.push_str(&format!("    \"configs_per_beta\": {},\n", p1a_cfgs));
-    s.push_str("    \"fd_eps\": 1.000000000000e-5,\n");
-    s.push_str(&format!("    \"max_inv_err\": {},\n", fmt_f64_exact(p1a_max_inv)));
-    s.push_str(&format!("    \"max_sym_err\": {},\n", fmt_f64_exact(p1a_max_sym)));
-    s.push_str(&format!("    \"max_decomp_err\": {},\n", fmt_f64_exact(p1a_max_dec)));
-    s.push_str(&format!("    \"max_grad_fd_err\": {},\n", fmt_f64_exact(p1a_max_gfd)));
-    s.push_str(&format!("    \"max_liouville_err\": {},\n", fmt_f64_exact(p1a_max_liouv)));
-    s.push_str(&format!("    \"max_hor_orth_err\": {},\n", fmt_f64_exact(p1a_max_orth)));
-    s.push_str("    \"rows\": [\n");
-    for (ri, row) in p1a.iter().enumerate() {
-        let nf = row.configs.len() as f64;
-        let mean_s0 = row.configs.iter().map(|c| c.s0).sum::<f64>() / nf;
-        let mean_st = row.configs.iter().map(|c| c.st).sum::<f64>() / nf;
-        let mean_ld = row.configs.iter().map(|c| c.ln_det_j).sum::<f64>() / nf;
-        let mean_liouv = row.configs.iter().map(|c| c.liouville_integral).sum::<f64>() / nf;
-        let r_max_liouv = row
-            .configs
-            .iter()
-            .map(|c| (c.ln_det_j - c.liouville_integral).abs())
-            .fold(0.0f64, f64::max);
-        let r_min_lo = row
-            .configs
-            .iter()
-            .map(|c| c.ln_det_j - (-9.0 * 8.0 * row.t))
-            .fold(f64::INFINITY, f64::min);
-        let r_min_hi = row
-            .configs
-            .iter()
-            .map(|c| (-9.0 * (8.0 - c.s0) * row.t) - c.ln_det_j)
-            .fold(f64::INFINITY, f64::min);
-        let r_max_inv = row.configs.iter().map(|c| c.inv_err).fold(0.0f64, f64::max);
-        let r_max_sym = row.configs.iter().map(|c| c.sym_err).fold(0.0f64, f64::max);
-        let r_max_dec = row.configs.iter().map(|c| c.decomp_err).fold(0.0f64, f64::max);
-        let r_max_gfd = row.configs.iter().map(|c| c.grad_fd_err).fold(0.0f64, f64::max);
-        let r_max_orth = row.configs.iter().map(|c| c.hor_orth_err).fold(0.0f64, f64::max);
 
-        let mean_bf_min = row.configs.iter().map(|c| c.bare_flowed_lam_min).sum::<f64>() / nf;
-        let frac_bf_pos =
-            (row.configs.iter().filter(|c| c.bare_flowed_lam_min > -1e-9).count() as f64) / nf;
-        let mean_hb_min = row.configs.iter().map(|c| c.h_bare_lam_min).sum::<f64>() / nf;
-        let mean_hb_max = row.configs.iter().map(|c| c.h_bare_lam_max).sum::<f64>() / nf;
-        let mean_hc_min = row.configs.iter().map(|c| c.h_coord_lam_min).sum::<f64>() / nf;
-        let mean_hc_max = row.configs.iter().map(|c| c.h_coord_lam_max).sum::<f64>() / nf;
-        let mean_hj_min = row.configs.iter().map(|c| c.h_jac_lam_min).sum::<f64>() / nf;
-        let mean_hj_max = row.configs.iter().map(|c| c.h_jac_lam_max).sum::<f64>() / nf;
-        let mean_hj_frob = row.configs.iter().map(|c| c.h_jac_frob).sum::<f64>() / nf;
-        let mean_ht_min = row.configs.iter().map(|c| c.h_total_lam_min).sum::<f64>() / nf;
-        let mean_ht_max = row.configs.iter().map(|c| c.h_total_lam_max).sum::<f64>() / nf;
-        let frac_tot_neg =
-            (row.configs.iter().filter(|c| c.h_total_lam_min < -1e-9).count() as f64) / nf;
-        let frac_bp_tn = (row
-            .configs
-            .iter()
-            .filter(|c| c.bare_flowed_lam_min > -1e-9 && c.h_total_lam_min < -1e-9)
-            .count() as f64)
-            / nf;
+    let p1a_rows: Vec<serde_json::Value> = p1a
+        .iter()
+        .map(|row| {
+            let nf = row.configs.len() as f64;
+            let mean_s0 = row.configs.iter().map(|c| c.s0).sum::<f64>() / nf;
+            let mean_st = row.configs.iter().map(|c| c.st).sum::<f64>() / nf;
+            let mean_ld = row.configs.iter().map(|c| c.ln_det_j).sum::<f64>() / nf;
+            let mean_liouv = row.configs.iter().map(|c| c.liouville_integral).sum::<f64>() / nf;
+            let r_max_liouv = row
+                .configs
+                .iter()
+                .map(|c| (c.ln_det_j - c.liouville_integral).abs())
+                .fold(0.0f64, f64::max);
+            let r_min_lo = row
+                .configs
+                .iter()
+                .map(|c| c.ln_det_j - (-9.0 * 8.0 * row.t))
+                .fold(f64::INFINITY, f64::min);
+            let r_min_hi = row
+                .configs
+                .iter()
+                .map(|c| (-9.0 * (8.0 - c.s0) * row.t) - c.ln_det_j)
+                .fold(f64::INFINITY, f64::min);
+            let r_max_inv = row.configs.iter().map(|c| c.inv_err).fold(0.0f64, f64::max);
+            let r_max_sym = row.configs.iter().map(|c| c.sym_err).fold(0.0f64, f64::max);
+            let r_max_dec = row.configs.iter().map(|c| c.decomp_err).fold(0.0f64, f64::max);
+            let r_max_gfd = row.configs.iter().map(|c| c.grad_fd_err).fold(0.0f64, f64::max);
+            let r_max_orth = row.configs.iter().map(|c| c.hor_orth_err).fold(0.0f64, f64::max);
 
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"beta\": {},\n", fmt_f64(row.beta)));
-        s.push_str(&format!("        \"t\": {},\n", fmt_f64(row.t)));
-        s.push_str(&format!("        \"n_configs\": {},\n", row.configs.len()));
-        s.push_str(&format!("        \"mean_s0\": {},\n", fmt_f64(mean_s0)));
-        s.push_str(&format!("        \"mean_st\": {},\n", fmt_f64(mean_st)));
-        s.push_str(&format!("        \"mean_ln_det_j\": {},\n", fmt_f64(mean_ld)));
-        s.push_str(&format!(
-            "        \"mean_liouville_integral\": {},\n",
-            fmt_f64(mean_liouv)
-        ));
-        s.push_str(&format!(
-            "        \"max_liouville_err\": {},\n",
-            fmt_f64_exact(r_max_liouv)
-        ));
-        s.push_str(&format!(
-            "        \"min_band_margin_lo\": {},\n",
-            fmt_f64(r_min_lo)
-        ));
-        s.push_str(&format!(
-            "        \"min_band_margin_hi\": {},\n",
-            fmt_f64(r_min_hi)
-        ));
-        s.push_str(&format!("        \"max_inv_err\": {},\n", fmt_f64_exact(r_max_inv)));
-        s.push_str(&format!("        \"max_sym_err\": {},\n", fmt_f64_exact(r_max_sym)));
-        s.push_str(&format!(
-            "        \"max_decomp_err\": {},\n",
-            fmt_f64_exact(r_max_dec)
-        ));
-        s.push_str(&format!(
-            "        \"max_grad_fd_err\": {},\n",
-            fmt_f64_exact(r_max_gfd)
-        ));
-        s.push_str(&format!(
-            "        \"max_hor_orth_err\": {},\n",
-            fmt_f64_exact(r_max_orth)
-        ));
-        s.push_str(&format!(
-            "        \"mean_bare_flowed_lam_min\": {},\n",
-            fmt_f64(mean_bf_min)
-        ));
-        s.push_str(&format!(
-            "        \"frac_bare_flowed_pos\": {},\n",
-            fmt_f64(frac_bf_pos)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_bare_lam_min\": {},\n",
-            fmt_f64(mean_hb_min)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_bare_lam_max\": {},\n",
-            fmt_f64(mean_hb_max)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_coord_lam_min\": {},\n",
-            fmt_f64(mean_hc_min)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_coord_lam_max\": {},\n",
-            fmt_f64(mean_hc_max)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_jac_lam_min\": {},\n",
-            fmt_f64(mean_hj_min)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_jac_lam_max\": {},\n",
-            fmt_f64(mean_hj_max)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_jac_frob\": {},\n",
-            fmt_f64(mean_hj_frob)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_total_lam_min\": {},\n",
-            fmt_f64(mean_ht_min)
-        ));
-        s.push_str(&format!(
-            "        \"mean_h_total_lam_max\": {},\n",
-            fmt_f64(mean_ht_max)
-        ));
-        s.push_str(&format!(
-            "        \"frac_total_neg\": {},\n",
-            fmt_f64(frac_tot_neg)
-        ));
-        s.push_str(&format!(
-            "        \"frac_bare_pos_but_total_neg\": {},\n",
-            fmt_f64(frac_bp_tn)
-        ));
-        s.push_str("        \"configs\": [\n");
-        for (ci, c) in row.configs.iter().enumerate() {
-            s.push_str(&format!(
-                "          {{\"s0\": {}, \"st\": {}, \"ln_det_j\": {}, \"liouville_integral\": {}, \"inv_err\": {}, \"sym_err\": {}, \"decomp_err\": {}, \"grad_fd_err\": {}, \"hor_orth_err\": {}, \"bare_flowed_lam_min\": {}, \"h_bare_lam_min\": {}, \"h_bare_lam_max\": {}, \"h_coord_lam_min\": {}, \"h_coord_lam_max\": {}, \"h_jac_lam_min\": {}, \"h_jac_lam_max\": {}, \"h_jac_frob\": {}, \"h_total_lam_min\": {}, \"h_total_lam_max\": {}}}",
-                fmt_f64(c.s0),
-                fmt_f64(c.st),
-                fmt_f64(c.ln_det_j),
-                fmt_f64(c.liouville_integral),
-                fmt_f64_exact(c.inv_err),
-                fmt_f64_exact(c.sym_err),
-                fmt_f64_exact(c.decomp_err),
-                fmt_f64_exact(c.grad_fd_err),
-                fmt_f64_exact(c.hor_orth_err),
-                fmt_f64(c.bare_flowed_lam_min),
-                fmt_f64(c.h_bare_lam_min),
-                fmt_f64(c.h_bare_lam_max),
-                fmt_f64(c.h_coord_lam_min),
-                fmt_f64(c.h_coord_lam_max),
-                fmt_f64(c.h_jac_lam_min),
-                fmt_f64(c.h_jac_lam_max),
-                fmt_f64(c.h_jac_frob),
-                fmt_f64(c.h_total_lam_min),
-                fmt_f64(c.h_total_lam_max)
-            ));
-            if ci + 1 < row.configs.len() {
-                s.push(',');
-            }
-            s.push('\n');
-        }
-        s.push_str("        ]\n");
-        s.push_str("      }");
-        if ri + 1 < p1a.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+            let mean_bf_min = row.configs.iter().map(|c| c.bare_flowed_lam_min).sum::<f64>() / nf;
+            let frac_bf_pos =
+                (row.configs.iter().filter(|c| c.bare_flowed_lam_min > -1e-9).count() as f64) / nf;
+            let mean_hb_min = row.configs.iter().map(|c| c.h_bare_lam_min).sum::<f64>() / nf;
+            let mean_hb_max = row.configs.iter().map(|c| c.h_bare_lam_max).sum::<f64>() / nf;
+            let mean_hc_min = row.configs.iter().map(|c| c.h_coord_lam_min).sum::<f64>() / nf;
+            let mean_hc_max = row.configs.iter().map(|c| c.h_coord_lam_max).sum::<f64>() / nf;
+            let mean_hj_min = row.configs.iter().map(|c| c.h_jac_lam_min).sum::<f64>() / nf;
+            let mean_hj_max = row.configs.iter().map(|c| c.h_jac_lam_max).sum::<f64>() / nf;
+            let mean_hj_frob = row.configs.iter().map(|c| c.h_jac_frob).sum::<f64>() / nf;
+            let mean_ht_min = row.configs.iter().map(|c| c.h_total_lam_min).sum::<f64>() / nf;
+            let mean_ht_max = row.configs.iter().map(|c| c.h_total_lam_max).sum::<f64>() / nf;
+            let frac_tot_neg =
+                (row.configs.iter().filter(|c| c.h_total_lam_min < -1e-9).count() as f64) / nf;
+            let frac_bp_tn = (row
+                .configs
+                .iter()
+                .filter(|c| c.bare_flowed_lam_min > -1e-9 && c.h_total_lam_min < -1e-9)
+                .count() as f64)
+                / nf;
 
-    // part1b_cell24_tangent_ode_and_svd
+            let mut m = serde_json::Map::new();
+            m.insert("beta".into(), serde_json::json!(clean_zero(row.beta)));
+            m.insert("t".into(), serde_json::json!(clean_zero(row.t)));
+            m.insert("n_configs".into(), serde_json::json!(row.configs.len()));
+            m.insert("mean_s0".into(), serde_json::json!(clean_zero(mean_s0)));
+            m.insert("mean_st".into(), serde_json::json!(clean_zero(mean_st)));
+            m.insert("mean_ln_det_j".into(), serde_json::json!(clean_zero(mean_ld)));
+            m.insert("mean_liouville_integral".into(), serde_json::json!(clean_zero(mean_liouv)));
+            m.insert("max_liouville_err".into(), serde_json::json!(clean_exact(r_max_liouv)));
+            m.insert("min_band_margin_lo".into(), serde_json::json!(clean_zero(r_min_lo)));
+            m.insert("min_band_margin_hi".into(), serde_json::json!(clean_zero(r_min_hi)));
+            m.insert("max_inv_err".into(), serde_json::json!(clean_exact(r_max_inv)));
+            m.insert("max_sym_err".into(), serde_json::json!(clean_exact(r_max_sym)));
+            m.insert("max_decomp_err".into(), serde_json::json!(clean_exact(r_max_dec)));
+            m.insert("max_grad_fd_err".into(), serde_json::json!(clean_exact(r_max_gfd)));
+            m.insert("max_hor_orth_err".into(), serde_json::json!(clean_exact(r_max_orth)));
+            m.insert("mean_bare_flowed_lam_min".into(), serde_json::json!(clean_zero(mean_bf_min)));
+            m.insert("frac_bare_flowed_pos".into(), serde_json::json!(clean_zero(frac_bf_pos)));
+            m.insert("mean_h_bare_lam_min".into(), serde_json::json!(clean_zero(mean_hb_min)));
+            m.insert("mean_h_bare_lam_max".into(), serde_json::json!(clean_zero(mean_hb_max)));
+            m.insert("mean_h_coord_lam_min".into(), serde_json::json!(clean_zero(mean_hc_min)));
+            m.insert("mean_h_coord_lam_max".into(), serde_json::json!(clean_zero(mean_hc_max)));
+            m.insert("mean_h_jac_lam_min".into(), serde_json::json!(clean_zero(mean_hj_min)));
+            m.insert("mean_h_jac_lam_max".into(), serde_json::json!(clean_zero(mean_hj_max)));
+            m.insert("mean_h_jac_frob".into(), serde_json::json!(clean_zero(mean_hj_frob)));
+            m.insert("mean_h_total_lam_min".into(), serde_json::json!(clean_zero(mean_ht_min)));
+            m.insert("mean_h_total_lam_max".into(), serde_json::json!(clean_zero(mean_ht_max)));
+            m.insert("frac_total_neg".into(), serde_json::json!(clean_zero(frac_tot_neg)));
+            m.insert("frac_bare_pos_but_total_neg".into(), serde_json::json!(clean_zero(frac_bp_tn)));
+            m.insert("configs".into(), serde_json::json!(&row.configs));
+            serde_json::Value::Object(m)
+        })
+        .collect();
+
     let mut p1b_max_liouv = 0.0f64;
     let mut p1b_max_geq = 0.0f64;
     let mut p1b_max_orth = 0.0f64;
-    let p1b_cfgs = if p1b.is_empty() {
-        0
-    } else {
-        p1b[0].configs.len()
-    };
+    let p1b_cfgs = p1b.first().map(|r| r.configs.len()).unwrap_or(0);
     for row in p1b {
         for c in &row.configs {
             p1b_max_liouv = p1b_max_liouv.max((c.ln_det_j - c.liouville_integral).abs());
@@ -3521,276 +3058,140 @@ fn format_json(
             p1b_max_orth = p1b_max_orth.max(c.hor_orth_err);
         }
     }
-    s.push_str("  \"part1b_cell24_tangent_ode_and_svd\": {\n");
-    s.push_str("    \"n_verts\": 24,\n");
-    s.push_str("    \"n_edges\": 96,\n");
-    s.push_str("    \"n_tris\": 96,\n");
-    s.push_str("    \"dim\": 288,\n");
-    s.push_str("    \"n_phys_expected\": 216,\n");
-    s.push_str("    \"dt\": 1.250000000000e-3,\n");
-    s.push_str(&format!("    \"configs_per_beta\": {},\n", p1b_cfgs));
-    s.push_str(&format!(
-        "    \"max_liouville_err\": {},\n",
-        fmt_f64_exact(p1b_max_liouv)
-    ));
-    s.push_str(&format!(
-        "    \"max_gauge_equiv_err\": {},\n",
-        fmt_f64_exact(p1b_max_geq)
-    ));
-    s.push_str(&format!(
-        "    \"max_hor_orth_err\": {},\n",
-        fmt_f64_exact(p1b_max_orth)
-    ));
-    s.push_str("    \"fd_checks\": [\n");
-    for (fi, fd) in p1b_fds.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"beta\": {}, \"t\": {}, \"fd_err_with_connection\": {}, \"fd_err_without_connection\": {}}}",
-            fmt_f64(fd.beta),
-            fmt_f64(fd.t),
-            fmt_f64_exact(fd.fd_err_with_connection),
-            fmt_f64_exact(fd.fd_err_without_connection)
-        ));
-        if fi + 1 < p1b_fds.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"rows\": [\n");
-    for (ri, row) in p1b.iter().enumerate() {
-        let nf = row.configs.len() as f64;
-        let mean_s0 = row.configs.iter().map(|c| c.s0).sum::<f64>() / nf;
-        let mean_st = row.configs.iter().map(|c| c.st).sum::<f64>() / nf;
-        let mean_ld = row.configs.iter().map(|c| c.ln_det_j).sum::<f64>() / nf;
-        let mean_liouv = row.configs.iter().map(|c| c.liouville_integral).sum::<f64>() / nf;
-        let r_max_liouv = row
-            .configs
-            .iter()
-            .map(|c| (c.ln_det_j - c.liouville_integral).abs())
-            .fold(0.0f64, f64::max);
-        let r_min_lo = row
-            .configs
-            .iter()
-            .map(|c| c.ln_det_j - (-9.0 * 96.0 * row.t))
-            .fold(f64::INFINITY, f64::min);
-        let r_min_hi = row
-            .configs
-            .iter()
-            .map(|c| (-9.0 * (96.0 - c.s0) * row.t) - c.ln_det_j)
-            .fold(f64::INFINITY, f64::min);
-        let r_max_geq = row.configs.iter().map(|c| c.gauge_equiv_err).fold(0.0f64, f64::max);
-        let r_max_orth = row.configs.iter().map(|c| c.hor_orth_err).fold(0.0f64, f64::max);
-        let mean_smin = row.configs.iter().map(|c| c.sigma_min).sum::<f64>() / nf;
-        let mean_smax = row.configs.iter().map(|c| c.sigma_max).sum::<f64>() / nf;
-        let mean_kap = row.configs.iter().map(|c| c.kappa).sum::<f64>() / nf;
-        let max_kap = row.configs.iter().map(|c| c.kappa).fold(0.0f64, f64::max);
-        let geom_kap = (row.configs.iter().map(|c| c.kappa.ln()).sum::<f64>() / nf).exp();
-        let mean_glo = row.configs.iter().map(|c| c.gronwall_lo).sum::<f64>() / nf;
-        let mean_ghi = row.configs.iter().map(|c| c.gronwall_hi).sum::<f64>() / nf;
-        let min_glo_rat = row
-            .configs
-            .iter()
-            .map(|c| c.sigma_min / c.gronwall_lo)
-            .fold(f64::INFINITY, f64::min);
-        let max_ghi_rat = row
-            .configs
-            .iter()
-            .map(|c| c.sigma_max / c.gronwall_hi)
-            .fold(0.0f64, f64::max);
 
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"beta\": {},\n", fmt_f64(row.beta)));
-        s.push_str(&format!("        \"t\": {},\n", fmt_f64(row.t)));
-        s.push_str(&format!("        \"n_configs\": {},\n", row.configs.len()));
-        s.push_str(&format!("        \"mean_s0\": {},\n", fmt_f64(mean_s0)));
-        s.push_str(&format!("        \"mean_st\": {},\n", fmt_f64(mean_st)));
-        s.push_str(&format!("        \"mean_ln_det_j\": {},\n", fmt_f64(mean_ld)));
-        s.push_str(&format!(
-            "        \"mean_liouville_integral\": {},\n",
-            fmt_f64(mean_liouv)
-        ));
-        s.push_str(&format!(
-            "        \"max_liouville_err\": {},\n",
-            fmt_f64_exact(r_max_liouv)
-        ));
-        s.push_str(&format!(
-            "        \"min_band_margin_lo\": {},\n",
-            fmt_f64(r_min_lo)
-        ));
-        s.push_str(&format!(
-            "        \"min_band_margin_hi\": {},\n",
-            fmt_f64(r_min_hi)
-        ));
-        s.push_str(&format!(
-            "        \"max_gauge_equiv_err\": {},\n",
-            fmt_f64_exact(r_max_geq)
-        ));
-        s.push_str(&format!(
-            "        \"max_hor_orth_err\": {},\n",
-            fmt_f64_exact(r_max_orth)
-        ));
-        s.push_str(&format!(
-            "        \"mean_sigma_min\": {},\n",
-            fmt_f64(mean_smin)
-        ));
-        s.push_str(&format!(
-            "        \"mean_sigma_max\": {},\n",
-            fmt_f64(mean_smax)
-        ));
-        s.push_str(&format!("        \"mean_kappa\": {},\n", fmt_f64(mean_kap)));
-        s.push_str(&format!("        \"max_kappa\": {},\n", fmt_f64(max_kap)));
-        s.push_str(&format!(
-            "        \"geom_mean_kappa\": {},\n",
-            fmt_f64(geom_kap)
-        ));
-        s.push_str(&format!(
-            "        \"mean_gronwall_lo\": {},\n",
-            fmt_f64(mean_glo)
-        ));
-        s.push_str(&format!(
-            "        \"mean_gronwall_hi\": {},\n",
-            fmt_f64(mean_ghi)
-        ));
-        s.push_str(&format!(
-            "        \"min_gronwall_lo_ratio\": {},\n",
-            fmt_f64(min_glo_rat)
-        ));
-        s.push_str(&format!(
-            "        \"max_gronwall_hi_ratio\": {},\n",
-            fmt_f64(max_ghi_rat)
-        ));
-        s.push_str("        \"configs\": [\n");
-        for (ci, c) in row.configs.iter().enumerate() {
-            s.push_str(&format!(
-                "          {{\"s0\": {}, \"st\": {}, \"n_phys\": {}, \"ln_det_j\": {}, \"liouville_integral\": {}, \"gauge_equiv_err\": {}, \"hor_orth_err\": {}, \"sigma_min\": {}, \"sigma_max\": {}, \"kappa\": {}, \"gronwall_lo\": {}, \"gronwall_hi\": {}}}",
-                fmt_f64(c.s0),
-                fmt_f64(c.st),
-                c.n_phys,
-                fmt_f64(c.ln_det_j),
-                fmt_f64(c.liouville_integral),
-                fmt_f64_exact(c.gauge_equiv_err),
-                fmt_f64_exact(c.hor_orth_err),
-                fmt_f64(c.sigma_min),
-                fmt_f64(c.sigma_max),
-                fmt_f64(c.kappa),
-                fmt_f64(c.gronwall_lo),
-                fmt_f64(c.gronwall_hi)
-            ));
-            if ci + 1 < row.configs.len() {
-                s.push(',');
-            }
-            s.push('\n');
-        }
-        s.push_str("        ]\n");
-        s.push_str("      }");
-        if ri + 1 < p1b.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let p1b_rows: Vec<serde_json::Value> = p1b
+        .iter()
+        .map(|row| {
+            let nf = row.configs.len() as f64;
+            let mean_s0 = row.configs.iter().map(|c| c.s0).sum::<f64>() / nf;
+            let mean_st = row.configs.iter().map(|c| c.st).sum::<f64>() / nf;
+            let mean_ld = row.configs.iter().map(|c| c.ln_det_j).sum::<f64>() / nf;
+            let mean_liouv = row.configs.iter().map(|c| c.liouville_integral).sum::<f64>() / nf;
+            let r_max_liouv = row
+                .configs
+                .iter()
+                .map(|c| (c.ln_det_j - c.liouville_integral).abs())
+                .fold(0.0f64, f64::max);
+            let r_min_lo = row
+                .configs
+                .iter()
+                .map(|c| c.ln_det_j - (-9.0 * 96.0 * row.t))
+                .fold(f64::INFINITY, f64::min);
+            let r_min_hi = row
+                .configs
+                .iter()
+                .map(|c| (-9.0 * (96.0 - c.s0) * row.t) - c.ln_det_j)
+                .fold(f64::INFINITY, f64::min);
+            let r_max_geq = row.configs.iter().map(|c| c.gauge_equiv_err).fold(0.0f64, f64::max);
+            let r_max_orth = row.configs.iter().map(|c| c.hor_orth_err).fold(0.0f64, f64::max);
+            let mean_smin = row.configs.iter().map(|c| c.sigma_min).sum::<f64>() / nf;
+            let mean_smax = row.configs.iter().map(|c| c.sigma_max).sum::<f64>() / nf;
+            let mean_kap = row.configs.iter().map(|c| c.kappa).sum::<f64>() / nf;
+            let max_kap = row.configs.iter().map(|c| c.kappa).fold(0.0f64, f64::max);
+            let geom_kap = (row.configs.iter().map(|c| c.kappa.ln()).sum::<f64>() / nf).exp();
+            let mean_glo = row.configs.iter().map(|c| c.gronwall_lo).sum::<f64>() / nf;
+            let mean_ghi = row.configs.iter().map(|c| c.gronwall_hi).sum::<f64>() / nf;
+            let min_glo_rat = row
+                .configs
+                .iter()
+                .map(|c| c.sigma_min / c.gronwall_lo)
+                .fold(f64::INFINITY, f64::min);
+            let max_ghi_rat = row
+                .configs
+                .iter()
+                .map(|c| c.sigma_max / c.gronwall_hi)
+                .fold(0.0f64, f64::max);
 
-    // part2_polchinski_hjb_s3_vs_u1
-    s.push_str("  \"part2_polchinski_hjb_s3_vs_u1\": {\n");
-    s.push_str(&format!("    \"j_max\": {},\n", J_MAX));
-    s.push_str(&format!("    \"n_grid\": {},\n", N_GRID));
-    s.push_str("    \"ric_s3\": 2.000000000000e0,\n");
-    s.push_str("    \"ric_u1\": 0.0,\n");
-    s.push_str(&format!(
-        "    \"be_threshold_d4\": {},\n",
-        fmt_f64(1.0 / 12.0)
-    ));
-    s.push_str(&format!(
-        "    \"max_s3_t0_recon_err\": {},\n",
-        fmt_f64_exact(p2.max_s3_t0_recon_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_u1_t0_recon_err\": {},\n",
-        fmt_f64_exact(p2.max_u1_t0_recon_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_s3_hjb_pde_err\": {},\n",
-        fmt_f64_exact(p2.max_s3_hjb_pde_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_u1_hjb_pde_err\": {},\n",
-        fmt_f64_exact(p2.max_u1_hjb_pde_err)
-    ));
-    s.push_str("    \"beta_summaries\": [\n");
-    for (bi, b) in p2.beta_summaries.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"beta\": {}, \"s3_t_pos\": {}, \"d4_t_stall\": {}, \"s3_min_ric_plus_v2_t0\": {}, \"s3_min_ric_plus_v2_t100\": {}, \"u1_min_ric_plus_v2_t0\": {}, \"u1_min_ric_plus_v2_t100\": {}}}",
-            fmt_f64(b.beta),
-            fmt_f64(b.s3_t_pos),
-            fmt_opt_f64(b.d4_t_stall),
-            fmt_f64(b.s3_min_ric_plus_v2_t0),
-            fmt_f64(b.s3_min_ric_plus_v2_t100),
-            fmt_f64(b.u1_min_ric_plus_v2_t0),
-            fmt_f64(b.u1_min_ric_plus_v2_t100)
-        ));
-        if bi + 1 < p2.beta_summaries.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"grid_rows\": [\n");
-    for (gi, g) in p2.grid_rows.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"beta\": {}, \"t\": {}, \"s3_hjb_pde_err\": {}, \"u1_hjb_pde_err\": {}, \"s3_min_ric_plus_v2\": {}, \"s3_min_full_be_curv\": {}, \"u1_min_ric_plus_v2\": {}, \"s3_v_at_0\": {}, \"s3_v_at_pi\": {}, \"s3_v2_at_pi\": {}, \"u1_v2_at_pi\": {}}}",
-            fmt_f64(g.beta),
-            fmt_f64(g.t),
-            fmt_f64_exact(g.s3_hjb_pde_err),
-            fmt_f64_exact(g.u1_hjb_pde_err),
-            fmt_f64(g.s3_min_ric_plus_v2),
-            fmt_f64(g.s3_min_full_be_curv),
-            fmt_f64(g.u1_min_ric_plus_v2),
-            fmt_f64(g.s3_v_at_0),
-            fmt_f64(g.s3_v_at_pi),
-            fmt_f64(g.s3_v2_at_pi),
-            fmt_f64(g.u1_v2_at_pi)
-        ));
-        if gi + 1 < p2.grid_rows.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"spot_checks\": [\n");
-    for (si, sp) in p2.spot_checks.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"beta\": {}, \"t\": {}, \"theta\": {}, \"s3_v\": {}, \"s3_v1\": {}, \"s3_v2\": {}, \"s3_lap_v\": {}, \"s3_dv_dt\": {}, \"u1_v\": {}, \"u1_v2\": {}}}",
-            fmt_f64(sp.beta),
-            fmt_f64(sp.t),
-            fmt_f64(sp.theta),
-            fmt_f64(sp.s3_v),
-            fmt_f64(sp.s3_v1),
-            fmt_f64(sp.s3_v2),
-            fmt_f64(sp.s3_lap_v),
-            fmt_f64(sp.s3_dv_dt),
-            fmt_f64(sp.u1_v),
-            fmt_f64(sp.u1_v2)
-        ));
-        if si + 1 < p2.spot_checks.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+            let mut m = serde_json::Map::new();
+            m.insert("beta".into(), serde_json::json!(clean_zero(row.beta)));
+            m.insert("t".into(), serde_json::json!(clean_zero(row.t)));
+            m.insert("n_configs".into(), serde_json::json!(row.configs.len()));
+            m.insert("mean_s0".into(), serde_json::json!(clean_zero(mean_s0)));
+            m.insert("mean_st".into(), serde_json::json!(clean_zero(mean_st)));
+            m.insert("mean_ln_det_j".into(), serde_json::json!(clean_zero(mean_ld)));
+            m.insert("mean_liouville_integral".into(), serde_json::json!(clean_zero(mean_liouv)));
+            m.insert("max_liouville_err".into(), serde_json::json!(clean_exact(r_max_liouv)));
+            m.insert("min_band_margin_lo".into(), serde_json::json!(clean_zero(r_min_lo)));
+            m.insert("min_band_margin_hi".into(), serde_json::json!(clean_zero(r_min_hi)));
+            m.insert("max_gauge_equiv_err".into(), serde_json::json!(clean_exact(r_max_geq)));
+            m.insert("max_hor_orth_err".into(), serde_json::json!(clean_exact(r_max_orth)));
+            m.insert("mean_sigma_min".into(), serde_json::json!(clean_zero(mean_smin)));
+            m.insert("mean_sigma_max".into(), serde_json::json!(clean_zero(mean_smax)));
+            m.insert("mean_kappa".into(), serde_json::json!(clean_zero(mean_kap)));
+            m.insert("max_kappa".into(), serde_json::json!(clean_zero(max_kap)));
+            m.insert("geom_mean_kappa".into(), serde_json::json!(clean_zero(geom_kap)));
+            m.insert("mean_gronwall_lo".into(), serde_json::json!(clean_zero(mean_glo)));
+            m.insert("mean_gronwall_hi".into(), serde_json::json!(clean_zero(mean_ghi)));
+            m.insert("min_gronwall_lo_ratio".into(), serde_json::json!(clean_zero(min_glo_rat)));
+            m.insert("max_gronwall_hi_ratio".into(), serde_json::json!(clean_zero(max_ghi_rat)));
+            m.insert("configs".into(), serde_json::json!(&row.configs));
+            serde_json::Value::Object(m)
+        })
+        .collect();
 
-    // epistemic_boundaries
-    s.push_str("  \"epistemic_boundaries\": {\n");
-    s.push_str("    \"nonlocal_wilson_flow_hessian_closed\": false,\n");
-    s.push_str("    \"liouville_global_band_proved\": true,\n");
-    s.push_str("    \"polchinski_hjb_uv_band_proved\": true,\n");
-    s.push_str("    \"clay_millennium_proved\": false,\n");
-    s.push_str("    \"proved_in_tier_a\": \"Exact SU(2) Liouville trace and monotonicity band, skew Maurer-Cartan connection trace and quadratic invariance, continuous Gronwall singular-value envelope, 1D pushforward Hessian decomposition with explicit concavity witnesses, exact Cole-Hopf HJB and Prekopa-Leindler Riccati ODE, and 4D D_4 Polchinski UV-band stall scale t_stall(beta) = 1 / (24 beta - 2).\",\n");
-    s.push_str("    \"remaining_analytic_gap\": \"Proving a uniform non-local lower bound on the pushed-forward Wilson-flow Hessian Hess_V S_t(V) or closing an unconditional multi-scale log-Sobolev inequality across g ~ 1 in 4D pure SU(N) Yang-Mills remains open.\"\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = serde_json::json!({
+        "schema": "vibe.wilson_flow_jacobian_polchinski.v1",
+        "mode": mode.as_str(),
+        "threads": threads,
+        "total_elapsed_sec": clean_zero(elapsed_sec),
+        "self_tests": st,
+        "part1a_octahedron_pushforward_hessian": {
+            "n_verts": 6,
+            "n_edges": 12,
+            "n_tris": 8,
+            "dim": 36,
+            "n_phys_expected": 18,
+            "dt": 2.5e-3,
+            "configs_per_beta": p1a_cfgs,
+            "fd_eps": 1.0e-5,
+            "max_inv_err": clean_exact(p1a_max_inv),
+            "max_sym_err": clean_exact(p1a_max_sym),
+            "max_decomp_err": clean_exact(p1a_max_dec),
+            "max_grad_fd_err": clean_exact(p1a_max_gfd),
+            "max_liouville_err": clean_exact(p1a_max_liouv),
+            "max_hor_orth_err": clean_exact(p1a_max_orth),
+            "rows": p1a_rows,
+        },
+        "part1b_cell24_tangent_ode_and_svd": {
+            "n_verts": 24,
+            "n_edges": 96,
+            "n_tris": 96,
+            "dim": 288,
+            "n_phys_expected": 216,
+            "dt": 1.25e-3,
+            "configs_per_beta": p1b_cfgs,
+            "max_liouville_err": clean_exact(p1b_max_liouv),
+            "max_gauge_equiv_err": clean_exact(p1b_max_geq),
+            "max_hor_orth_err": clean_exact(p1b_max_orth),
+            "fd_checks": p1b_fds,
+            "rows": p1b_rows,
+        },
+        "part2_polchinski_hjb_s3_vs_u1": {
+            "j_max": J_MAX,
+            "n_grid": N_GRID,
+            "ric_s3": 2.0,
+            "ric_u1": 0.0,
+            "be_threshold_d4": clean_zero(1.0 / 12.0),
+            "max_s3_t0_recon_err": clean_exact(p2.max_s3_t0_recon_err),
+            "max_u1_t0_recon_err": clean_exact(p2.max_u1_t0_recon_err),
+            "max_s3_hjb_pde_err": clean_exact(p2.max_s3_hjb_pde_err),
+            "max_u1_hjb_pde_err": clean_exact(p2.max_u1_hjb_pde_err),
+            "beta_summaries": &p2.beta_summaries,
+            "grid_rows": &p2.grid_rows,
+            "spot_checks": &p2.spot_checks,
+        },
+        "epistemic_boundaries": {
+            "nonlocal_wilson_flow_hessian_closed": false,
+            "liouville_global_band_proved": true,
+            "polchinski_hjb_uv_band_proved": true,
+            "clay_millennium_proved": false,
+            "proved_in_tier_a": "Exact SU(2) Liouville trace and monotonicity band, skew Maurer-Cartan connection trace and quadratic invariance, continuous Gronwall singular-value envelope, 1D pushforward Hessian decomposition with explicit concavity witnesses, exact Cole-Hopf HJB and Prekopa-Leindler Riccati ODE, and 4D D_4 Polchinski UV-band stall scale t_stall(beta) = 1 / (24 beta - 2).",
+            "remaining_analytic_gap": "Proving a uniform non-local lower bound on the pushed-forward Wilson-flow Hessian Hess_V S_t(V) or closing an unconditional multi-scale log-Sobolev inequality across g ~ 1 in 4D pure SU(N) Yang-Mills remains open.",
+        },
+    });
+    let mut out = to_pretty_json_deterministic(&payload).expect("serialize wilson flow json");
+    out.push('\n');
+    out
 }
 
 fn main() {

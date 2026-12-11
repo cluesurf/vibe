@@ -107,8 +107,7 @@ struct Config {
     threads: usize,
 }
 
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let cli = Cli::try_parse_from(args).map_err(|e| e.to_string())?;
+fn config_from_cli(cli: Cli) -> Result<Config, String> {
     let mode = if cli.smoke {
         RunMode::Smoke
     } else if cli.full {
@@ -141,9 +140,17 @@ fn parse_args_from(args: &[String]) -> Result<Config, String> {
     })
 }
 
+#[cfg(test)]
+fn parse_args_from(args: &[String]) -> Result<Config, String> {
+    let cli = Cli::try_parse_from(args).map_err(|e| e.to_string())?;
+    config_from_cli(cli)
+}
+
 fn parse_cli() -> Config {
-    let args: Vec<String> = std::env::args().collect();
-    match parse_args_from(&args) {
+    let res = Cli::try_parse()
+        .map_err(|e| e.to_string())
+        .and_then(config_from_cli);
+    match res {
         Ok(c) => c,
         Err(msg) => {
             eprintln!("{msg}");

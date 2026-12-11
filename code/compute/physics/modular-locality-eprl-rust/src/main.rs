@@ -61,7 +61,6 @@ trait C64Ext {
     fn scale(self, s: f64) -> Self;
     fn norm_sq(self) -> f64;
     fn abs(self) -> f64;
-    fn cis(theta: f64) -> Self;
     fn neg(self) -> Self;
     fn div(self, o: Self) -> Self;
 }
@@ -98,10 +97,6 @@ impl C64Ext for C64 {
     #[inline]
     fn abs(self) -> f64 {
         self.norm()
-    }
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        Self::from_polar(1.0, theta)
     }
     #[inline]
     fn neg(self) -> Self {

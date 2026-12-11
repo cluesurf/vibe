@@ -1,7 +1,9 @@
-// Multi-Core 4D D4 vs Z4 SU(2) and SU(3) Lattice Yang-Mills Monte Carlo Engine
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+// Multi-Thread 4D D4 vs Z4 SU(2) and SU(3) Lattice Yang-Mills Monte Carlo Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread).
 // Deterministic Xoshiro256** PRNG seeded cleanly per (lattice, group, L, beta) job.
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>] [--threads <N>]
 //
 // Implements:
 //   - 4D D4 lattice (even-parity orthogonal torus N^4 / 2 sites, 12 links/site,
@@ -20,11 +22,15 @@
 //           (glueball_m_eff_t0_upper_bound), t=1->2 effective mass (glueball_m_eff_t1 when SNR permits),
 //           and m_{0++}/sqrt(sigma)
 
-use std::env;
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
-use std::fs::File;
-use std::io::Write;
-use std::sync::Mutex;
+use std::fs;
 use std::thread;
 use std::time::Instant;
 
@@ -79,93 +85,30 @@ impl Rng {
 }
 
 // =================================================================================================
-// 2. EXACT SU(2) QUATERNION GROUP & KENNEDY-PENDLETON HEAT-BATH + OVER-RELAXATION
+// 2. EXACT SU(2) QUATERNION GROUP (VIA BASE::QUAT) & KENNEDY-PENDLETON HEAT-BATH + OVER-RELAXATION
 // =================================================================================================
 
-/// Unit quaternion representing U = a0 * I - i (a1 sigma1 + a2 sigma2 + a3 sigma3) in SU(2).
-/// Multiplication is standard Hamilton quaternion multiplication, det(U) = a0^2+a1^2+a2^2+a3^2 = 1,
-/// and (1/2) Tr(U) = a0.
-#[derive(Clone, Copy, Debug)]
-struct Quat {
-    a0: f64,
-    a1: f64,
-    a2: f64,
-    a3: f64,
+trait QuatExt: Sized {
+    fn dot(self, o: Self) -> f64;
+    fn normalize(self) -> Self;
+    fn random_haar(rng: &mut Rng) -> Self;
 }
 
-impl Quat {
-    #[inline]
-    fn identity() -> Self {
-        Self { a0: 1.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-
-    #[inline]
-    fn zero() -> Self {
-        Self { a0: 0.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 + o.a0,
-            a1: self.a1 + o.a1,
-            a2: self.a2 + o.a2,
-            a3: self.a3 + o.a3,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self {
-            a0: self.a0 * s,
-            a1: self.a1 * s,
-            a2: self.a2 * s,
-            a3: self.a3 * s,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 * o.a0 - self.a1 * o.a1 - self.a2 * o.a2 - self.a3 * o.a3,
-            a1: self.a0 * o.a1 + self.a1 * o.a0 + self.a2 * o.a3 - self.a3 * o.a2,
-            a2: self.a0 * o.a2 - self.a1 * o.a3 + self.a2 * o.a0 + self.a3 * o.a1,
-            a3: self.a0 * o.a3 + self.a1 * o.a2 - self.a2 * o.a1 + self.a3 * o.a0,
-        }
-    }
-
-    #[inline]
-    fn dag(self) -> Self {
-        Self {
-            a0: self.a0,
-            a1: -self.a1,
-            a2: -self.a2,
-            a3: -self.a3,
-        }
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.a0 * self.a0 + self.a1 * self.a1 + self.a2 * self.a2 + self.a3 * self.a3
-    }
-
+impl QuatExt for Quat {
     #[inline]
     fn dot(self, o: Self) -> f64 {
-        self.a0 * o.a0 + self.a1 * o.a1 + self.a2 * o.a2 + self.a3 * o.a3
+        self.w * o.w + self.x * o.x + self.y * o.y + self.z * o.z
     }
-
     #[inline]
     fn normalize(self) -> Self {
         let n = self.norm_sq().sqrt();
         if n > 1e-15 {
-            self.scale(1.0 / n)
+            Self::new(self.w / n, self.x / n, self.y / n, self.z / n)
         } else {
             Self::identity()
         }
     }
-
     fn random_haar(rng: &mut Rng) -> Self {
-        // Marsaglia uniform sampling on S^3
         loop {
             let x1 = 2.0 * rng.uniform_open() - 1.0;
             let x2 = 2.0 * rng.uniform_open() - 1.0;
@@ -180,13 +123,7 @@ impl Quat {
                 continue;
             }
             let f = ((1.0 - s1) / s2).sqrt();
-            return Self {
-                a0: x1,
-                a1: x2,
-                a2: x3 * f,
-                a3: x4 * f,
-            }
-            .normalize();
+            return Self::new(x1, x2, x3 * f, x4 * f).normalize();
         }
     }
 }
@@ -223,72 +160,53 @@ fn sample_su2_kp(alpha: f64, rng: &mut Rng) -> Quat {
     let cos_th = 2.0 * rng.uniform_open() - 1.0;
     let sin_th = (1.0 - cos_th * cos_th).max(0.0).sqrt();
     let phi = 2.0 * PI * rng.uniform_open();
-    Quat {
-        a0: x0,
-        a1: r * sin_th * phi.cos(),
-        a2: r * sin_th * phi.sin(),
-        a3: r * cos_th,
-    }
-    .normalize()
+    Quat::new(x0, r * sin_th * phi.cos(), r * sin_th * phi.sin(), r * cos_th).normalize()
 }
 
 // =================================================================================================
 // 3. EXACT SU(3) MATRIX GROUP & CABIBBO-MARINARI HEAT-BATH + OVER-RELAXATION
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
+impl C64Ext for C64 {
     #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
+    fn zero() -> Self {
+        Self::ZERO
     }
-
     #[inline]
-    const fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
+    fn one() -> Self {
+        Self::ONE
     }
-
-    #[inline]
-    const fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
-    }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -403,13 +321,13 @@ impl Su3 {
         self
     }
 
-    /// Left-multiply U by embedded SU(2) quaternion r = a0 I - i (a . sigma) in subgroup (p, q).
+    /// Left-multiply U by embedded SU(2) quaternion r = w I - i (v . sigma) in subgroup (p, q).
     #[inline]
     fn left_mul_su2(&mut self, p: usize, q: usize, r: Quat) {
-        let r00 = C64::new(r.a0, -r.a3);
-        let r01 = C64::new(-r.a2, -r.a1);
-        let r10 = C64::new(r.a2, -r.a1);
-        let r11 = C64::new(r.a0, r.a3);
+        let r00 = C64::new(r.w, -r.z);
+        let r01 = C64::new(-r.y, -r.x);
+        let r10 = C64::new(r.y, -r.x);
+        let r11 = C64::new(r.w, r.z);
         for j in 0..3 {
             let up = self.m[p][j];
             let uq = self.m[q][j];
@@ -426,12 +344,12 @@ impl Su3 {
         let mpq = m.m[p][q];
         let mqp = m.m[q][p];
         let mqq = m.m[q][q];
-        Quat {
-            a0: 0.5 * (mpp.re + mqq.re),
-            a1: 0.5 * (mpq.im + mqp.im),
-            a2: 0.5 * (mpq.re - mqp.re),
-            a3: 0.5 * (mpp.im - mqq.im),
-        }
+        Quat::new(
+            0.5 * (mpp.re + mqq.re),
+            0.5 * (mpq.im + mqp.im),
+            0.5 * (mpq.re - mqp.re),
+            0.5 * (mpp.im - mqq.im),
+        )
     }
 
     /// Hot-start SU(3) initializer from three Haar-random SU(2) Cabibbo-Marinari subgroups
@@ -499,15 +417,15 @@ impl GaugeGroup for Quat {
     }
     #[inline]
     fn zero() -> Self {
-        Quat::zero()
+        Quat::new(0.0, 0.0, 0.0, 0.0)
     }
     #[inline]
     fn add(self, o: Self) -> Self {
-        Quat::add(self, o)
+        Quat::new(self.w + o.w, self.x + o.x, self.y + o.y, self.z + o.z)
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Quat::scale(self, s)
+        Quat::new(self.w * s, self.x * s, self.y * s, self.z * s)
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
@@ -515,15 +433,15 @@ impl GaugeGroup for Quat {
     }
     #[inline]
     fn dag(self) -> Self {
-        Quat::dag(self)
+        self.conj()
     }
     #[inline]
     fn norm_re_trace(self) -> f64 {
-        self.a0
+        self.w
     }
     #[inline]
     fn norm_trace_complex(self) -> (f64, f64) {
-        (self.a0, 0.0)
+        (self.w, 0.0)
     }
     fn random_hot(rng: &mut Rng) -> Self {
         Quat::random_haar(rng)
@@ -552,12 +470,12 @@ impl GaugeGroup for Quat {
         let w = staple_sum.dag().scale(1.0 / k);
         // Exact microcanonical reflection: W * U^dag * W = 2 (U . W) W - U
         let uw = self.dot(w);
-        Quat {
-            a0: 2.0 * uw * w.a0 - self.a0,
-            a1: 2.0 * uw * w.a1 - self.a1,
-            a2: 2.0 * uw * w.a2 - self.a2,
-            a3: 2.0 * uw * w.a3 - self.a3,
-        }
+        Quat::new(
+            2.0 * uw * w.w - self.w,
+            2.0 * uw * w.x - self.x,
+            2.0 * uw * w.y - self.y,
+            2.0 * uw * w.z - self.z,
+        )
         .normalize()
     }
 }
@@ -634,12 +552,12 @@ impl GaugeGroup for Su3 {
             if k > 1e-13 {
                 let w = w_raw.scale(1.0 / k);
                 // Reflect current r = I across W: r_new = 2 w0 W - I => r_new . W = w0 = I . W (Delta S = 0)
-                let r = Quat {
-                    a0: 2.0 * w.a0 * w.a0 - 1.0,
-                    a1: 2.0 * w.a0 * w.a1,
-                    a2: 2.0 * w.a0 * w.a2,
-                    a3: 2.0 * w.a0 * w.a3,
-                }
+                let r = Quat::new(
+                    2.0 * w.w * w.w - 1.0,
+                    2.0 * w.w * w.x,
+                    2.0 * w.w * w.y,
+                    2.0 * w.w * w.z,
+                )
                 .normalize();
                 self.left_mul_su2(p, q, r);
             }
@@ -1712,6 +1630,7 @@ fn weak_coupling_1loop_plaquette(lattice: &str, group: &str, beta: f64) -> f64 {
 // 9. SELF-CONSISTENCY VERIFICATION SUITE (EXECUTED BEFORE MONTE CARLO)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SelfTestReport {
     d4_links_per_site: usize,
     d4_triangles_per_link: usize,
@@ -1864,6 +1783,7 @@ struct JobSpec {
     seed: u64,
 }
 
+#[derive(Serialize)]
 struct PotentialPoint {
     label: &'static str,
     radius: f64,
@@ -1872,6 +1792,7 @@ struct PotentialPoint {
     v_err: f64,
 }
 
+#[derive(Serialize)]
 struct JobResult {
     lattice: &'static str,
     group: &'static str,
@@ -1897,6 +1818,7 @@ struct JobResult {
     chi22_raw_err: f64,
     sigma_a2: f64,
     sigma_a2_err: f64,
+    #[serde(rename = "potential")]
     potential_points: Vec<PotentialPoint>,
     cornell_v0: f64,
     cornell_sigma: f64,
@@ -2629,26 +2551,8 @@ fn build_jobs(mode: &str) -> Vec<JobSpec> {
 }
 
 // =================================================================================================
-// 11. CLEAN JSON SERIALIZATION (ZERO EXTERNAL CRATES)
+// 11. CLEAN JSON SERIALIZATION (VIA BASE::JSON + SERDE_JSON)
 // =================================================================================================
-
-fn fmt_f64(v: f64) -> String {
-    if v.is_finite() {
-        format!("{v:.10}")
-    } else {
-        "null".to_string()
-    }
-}
-
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let inner: Vec<String> = xs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", inner.join(", "))
-}
-
-fn fmt_f64_mat(m: &[Vec<f64>]) -> String {
-    let rows: Vec<String> = m.iter().map(|r| fmt_f64_vec(r)).collect();
-    format!("[{}]", rows.join(", "))
-}
 
 fn serialize_json(
     mode: &str,
@@ -2657,194 +2561,64 @@ fn serialize_json(
     st: &SelfTestReport,
     results: &[JobResult],
 ) -> String {
-    let mut s = String::with_capacity(64 * 1024);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"schema\": \"vibe-ym-d4-vs-z4-mc-v1\",\n"));
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"threads\": {threads},\n"));
-    s.push_str(&format!("  \"total_elapsed_sec\": {},\n", fmt_f64(total_sec)));
-    s.push_str("  \"self_tests\": {\n");
-    s.push_str(&format!("    \"d4_links_per_site\": {},\n", st.d4_links_per_site));
-    s.push_str(&format!("    \"d4_triangles_per_link\": {},\n", st.d4_triangles_per_link));
-    s.push_str(&format!("    \"d4_triangles_per_site\": {},\n", st.d4_triangles_per_site));
-    s.push_str(&format!(
-        "    \"d4_spatial_triangles_per_site\": {},\n",
-        st.d4_spatial_triangles_per_site
-    ));
-    s.push_str(&format!("    \"z4_links_per_site\": {},\n", st.z4_links_per_site));
-    s.push_str(&format!("    \"z4_squares_per_link\": {},\n", st.z4_squares_per_link));
-    s.push_str(&format!("    \"z4_squares_per_site\": {},\n", st.z4_squares_per_site));
-    s.push_str(&format!(
-        "    \"max_staple_identity_err\": {},\n",
-        fmt_f64(st.max_staple_identity_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_gauge_invariance_err\": {},\n",
-        fmt_f64(st.max_gauge_invariance_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_overrelax_delta_s\": {},\n",
-        fmt_f64(st.max_overrelax_delta_s)
-    ));
-    s.push_str(&format!("    \"all_passed\": {}\n", st.all_passed));
-    s.push_str("  },\n");
-    s.push_str("  \"runs\": [\n");
-    for (idx, r) in results.iter().enumerate() {
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"lattice\": \"{}\",\n", r.lattice));
-        s.push_str(&format!("      \"group\": \"{}\",\n", r.group));
-        s.push_str(&format!("      \"size\": {},\n", r.size));
-        s.push_str(&format!("      \"volume_sites\": {},\n", r.volume_sites));
-        s.push_str(&format!("      \"beta\": {},\n", fmt_f64(r.beta)));
-        s.push_str(&format!("      \"g0_sq\": {},\n", fmt_f64(r.g0_sq)));
-        s.push_str(&format!("      \"n_therm\": {},\n", r.n_therm));
-        s.push_str(&format!("      \"n_meas\": {},\n", r.n_meas));
-        s.push_str(&format!("      \"elapsed_sec\": {},\n", fmt_f64(r.elapsed_sec)));
-        s.push_str(&format!("      \"plaq_mean\": {},\n", fmt_f64(r.plaq_mean)));
-        s.push_str(&format!("      \"plaq_err\": {},\n", fmt_f64(r.plaq_err)));
-        s.push_str(&format!("      \"plaq_tau_int\": {},\n", fmt_f64(r.plaq_tau_int)));
-        s.push_str(&format!("      \"plaq_strong_ref\": {},\n", fmt_f64(r.plaq_strong_ref)));
-        s.push_str(&format!(
-            "      \"plaq_weak_1loop_ref\": {},\n",
-            fmt_f64(r.plaq_weak_1loop_ref)
-        ));
-        s.push_str(&format!(
-            "      \"polyakov_abs_mean\": {},\n",
-            fmt_f64(r.polyakov_abs_mean)
-        ));
-        s.push_str(&format!(
-            "      \"polyakov_abs_err\": {},\n",
-            fmt_f64(r.polyakov_abs_err)
-        ));
-        s.push_str(&format!("      \"phase_regime\": \"{}\",\n", r.phase_regime));
-        s.push_str(&format!("      \"wilson_r_max\": {},\n", r.wilson_r_max));
-        s.push_str(&format!("      \"wilson_mean\": {},\n", fmt_f64_mat(&r.wilson_mean)));
-        s.push_str(&format!("      \"wilson_err\": {},\n", fmt_f64_mat(&r.wilson_err)));
-        s.push_str(&format!("      \"chi22_raw\": {},\n", fmt_f64(r.chi22_raw)));
-        s.push_str(&format!("      \"chi22_raw_err\": {},\n", fmt_f64(r.chi22_raw_err)));
-        s.push_str(&format!("      \"sigma_a2\": {},\n", fmt_f64(r.sigma_a2)));
-        s.push_str(&format!("      \"sigma_a2_err\": {},\n", fmt_f64(r.sigma_a2_err)));
-        s.push_str("      \"potential\": [\n");
-        for (pi, pp) in r.potential_points.iter().enumerate() {
-            let comma = if pi + 1 < r.potential_points.len() { "," } else { "" };
-            s.push_str(&format!(
-                "        {{\"label\": \"{}\", \"radius\": {}, \"is_on_axis\": {}, \"v\": {}, \"v_err\": {}}}{comma}\n",
-                pp.label,
-                fmt_f64(pp.radius),
-                pp.is_on_axis,
-                fmt_f64(pp.v),
-                fmt_f64(pp.v_err)
-            ));
-        }
-        s.push_str("      ],\n");
-        s.push_str(&format!("      \"cornell_v0\": {},\n", fmt_f64(r.cornell_v0)));
-        s.push_str(&format!("      \"cornell_sigma\": {},\n", fmt_f64(r.cornell_sigma)));
-        s.push_str(&format!("      \"cornell_alpha\": {},\n", fmt_f64(r.cornell_alpha)));
-        s.push_str(&format!(
-            "      \"rot_anisotropy_rms\": {},\n",
-            fmt_f64(r.rot_anisotropy_rms)
-        ));
-        s.push_str(&format!(
-            "      \"same_radius_split\": {},\n",
-            fmt_f64(r.same_radius_split)
-        ));
-        s.push_str(&format!("      \"glueball_c\": {},\n", fmt_f64_vec(&r.glueball_c)));
-        s.push_str(&format!(
-            "      \"glueball_c_err\": {},\n",
-            fmt_f64_vec(&r.glueball_c_err)
-        ));
-        s.push_str(&format!(
-            "      \"glueball_m_eff_t0\": {},\n",
-            fmt_f64(r.glueball_m_eff_t0)
-        ));
-        s.push_str(&format!(
-            "      \"glueball_m_eff_t0_err\": {},\n",
-            fmt_f64(r.glueball_m_eff_t0_err)
-        ));
-        s.push_str(&format!(
-            "      \"glueball_m_eff_t0_upper_bound\": {},\n",
-            fmt_f64(r.glueball_m_eff_t0_upper_bound)
-        ));
-        s.push_str(&format!(
-            "      \"glueball_m_eff_t0_upper_bound_err\": {},\n",
-            fmt_f64(r.glueball_m_eff_t0_upper_bound_err)
-        ));
-        s.push_str(&format!(
-            "      \"glueball_m_eff_t1\": {},\n",
-            fmt_f64(r.glueball_m_eff_t1)
-        ));
-        s.push_str(&format!(
-            "      \"glueball_m_eff_t1_err\": {},\n",
-            fmt_f64(r.glueball_m_eff_t1_err)
-        ));
-        s.push_str(&format!(
-            "      \"ratio_m0pp_sqrt_sigma\": {},\n",
-            fmt_f64(r.ratio_m0pp_sqrt_sigma)
-        ));
-        s.push_str(&format!(
-            "      \"ratio_m0pp_sqrt_sigma_err\": {}\n",
-            fmt_f64(r.ratio_m0pp_sqrt_sigma_err)
-        ));
-        let comma = if idx + 1 < results.len() { "," } else { "" };
-        s.push_str(&format!("    }}{comma}\n"));
-    }
-    s.push_str("  ]\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "schema": "vibe-ym-d4-vs-z4-mc-v1",
+        "mode": mode,
+        "threads": threads,
+        "total_elapsed_sec": total_sec,
+        "self_tests": st,
+        "runs": results,
+    });
+    to_pretty_json_deterministic(&payload).expect("Failed to serialize JSON output")
 }
 
 // =================================================================================================
-// 12. CLI ENTRYPOINT & PARALLEL WORKER POOL
+// 12. CLI ENTRYPOINT & PARALLEL WORKER POOL (VIA CLAP + RAYON)
 // =================================================================================================
 
-fn print_usage() {
-    eprintln!("Usage: ym-d4-mc [--mode smoke|full] [--out <path>] [--threads <N>]");
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Execution mode: smoke or full.
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke.
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full.
+    #[arg(long)]
+    full: bool,
+    /// Optional output JSON file path.
+    #[arg(long)]
+    out: Option<String>,
+    /// Number of worker threads.
+    #[arg(long)]
+    threads: Option<usize>,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "smoke".to_string();
-    let mut out_path: Option<String> = None;
-    let mut threads = thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4);
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--help" | "-h" => {
-                print_usage();
-                return;
-            }
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--threads" if i + 1 < args.len() => {
-                threads = args[i + 1].parse().unwrap_or(threads).max(1);
-                i += 2;
-            }
+    let cli = CliArgs::parse();
+    let is_smoke = if cli.smoke {
+        true
+    } else if cli.full {
+        false
+    } else if let Some(ref m) = cli.mode {
+        match m.as_str() {
+            "smoke" => true,
+            "full" => false,
             other => {
-                eprintln!("[ym-d4-mc] unknown argument: {other}");
-                print_usage();
+                eprintln!("[ym-d4-mc] invalid --mode '{other}' (expected 'smoke' or 'full')");
                 std::process::exit(1);
             }
         }
-    }
-
-    let normalized_mode: &'static str = match mode.as_str() {
-        "smoke" => "smoke",
-        "full" => "full",
-        other => {
-            eprintln!("[ym-d4-mc] invalid --mode '{other}' (expected 'smoke' or 'full')");
-            print_usage();
-            std::process::exit(1);
-        }
+    } else {
+        true
     };
+    let normalized_mode: &'static str = if is_smoke { "smoke" } else { "full" };
+    let default_threads = thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4);
+    let threads = cli.threads.unwrap_or(default_threads).max(1);
+
     let t_all = Instant::now();
     let self_tests = run_all_self_tests();
     let jobs = build_jobs(normalized_mode);
@@ -2861,22 +2635,14 @@ fn main() {
         worker_count
     );
 
-    let next_idx = Mutex::new(0usize);
-    let results_box: Mutex<Vec<Option<JobResult>>> = Mutex::new((0..n_jobs).map(|_| None).collect());
-
-    thread::scope(|scope| {
-        for _ in 0..worker_count {
-            scope.spawn(|| loop {
-                let my_idx = {
-                    let mut guard = next_idx.lock().unwrap();
-                    let cur = *guard;
-                    if cur >= n_jobs {
-                        break;
-                    }
-                    *guard = cur + 1;
-                    cur
-                };
-                let spec = &jobs[my_idx];
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(worker_count)
+        .build()
+        .expect("Failed to build rayon thread pool");
+    let results: Vec<JobResult> = pool.install(|| {
+        jobs.par_iter()
+            .enumerate()
+            .map(|(my_idx, spec)| {
                 let res = execute_job(spec);
                 eprintln!(
                     "  [{:2}/{:2}] {:2} {:5} L={} beta={:.2} | <P>={:.5}+/-{:.5} (tau={:.2}) | <|P|>={:.3} [{}] | a^2 sig={:.4}+/-{:.4} | rot_rms={:.4} | m0++_ub={:.3} ({:.1}s)",
@@ -2897,25 +2663,16 @@ fn main() {
                     res.glueball_m_eff_t0_upper_bound,
                     res.elapsed_sec
                 );
-                let mut out_guard = results_box.lock().unwrap();
-                out_guard[my_idx] = Some(res);
-            });
-        }
+                res
+            })
+            .collect()
     });
 
-    let results: Vec<JobResult> = results_box
-        .into_inner()
-        .unwrap()
-        .into_iter()
-        .map(|o| o.unwrap())
-        .collect();
     let total_sec = t_all.elapsed().as_secs_f64();
     let json = serialize_json(normalized_mode, worker_count, total_sec, &self_tests, &results);
 
-    if let Some(path) = out_path {
-        let mut f = File::create(&path).expect("Failed to create output JSON file");
-        f.write_all(json.as_bytes())
-            .expect("Failed to write JSON output");
+    if let Some(path) = cli.out {
+        fs::write(&path, json).expect("Failed to write JSON output");
         eprintln!("[ym-d4-mc] wrote {path} in {total_sec:.2}s");
     } else {
         println!("{json}");

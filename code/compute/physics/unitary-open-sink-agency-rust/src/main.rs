@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
 // =================================================================================================
 // Strictly Unitary Open-Sink Agency on {3,4,3,4}
 //
@@ -21,10 +23,17 @@
 //             (ii) closed-bath control (no entropy export => Landauer saturation collapses E[V]->0),
 //             (iii) C-conjugated anti-agent witness (E[V_anti(t)] = -E[V_agent(t)]).
 //
-// Pure Rust std only (zero external crates, zero PRNGs, 100% deterministic).
+// 100% deterministic (zero PRNGs).
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
 use std::env;
 use std::f64::consts::{LN_2, PI};
@@ -54,45 +63,13 @@ struct Config {
 }
 
 fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = Some(RunMode::Smoke),
-            "--full" => mode = Some(RunMode::Full),
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires 'smoke' or 'full'".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!("error: invalid --mode '{other}', expected smoke|full"));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: [--smoke | --full | --mode smoke|full] [--out <path>]"
-                ));
-            }
-        }
-        i += 1;
-    }
-
-    let mode = mode.unwrap_or(RunMode::Full);
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    let parsed = RunArgs::try_parse_from(args).map_err(|e| e.to_string())?;
+    let mode = if parsed.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = parsed.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
@@ -119,104 +96,35 @@ fn clean_f64(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.15}");
-        if s == "-0.000000000000000" || s == "0.000000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_exp(x: f64) -> String {
-    let v = check_finite(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.12e}")
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_exp(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_exp(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_usize(opt: Option<usize>) -> String {
-    match opt {
-        Some(v) => v.to_string(),
-        None => "null".to_string(),
-    }
-}
-
 // =================================================================================================
-// Complex Arithmetic, Density Matrices & Hermitian Jacobi Eigensolver
+// Complex Arithmetic, Density Matrices & Hermitian Eigensolver (via faer)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -312,99 +220,40 @@ fn fidelity_with_pure(n: usize, psi: &[C64], rho: &[C64]) -> f64 {
     clean_f64(acc.re)
 }
 
-/// Jacobi eigensolver returning `(eigenvalues, eigenvectors_col_major)` where column `k` is in
+/// Hermitian eigensolver via `faer` returning `(eigenvalues, eigenvectors_col_major)` where column `k` is in
 /// `vecs[row * n + k]`.
 fn hermitian_eigendecomp(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
     if n == 1 {
         return (vec![mat[0].re], vec![C64::ONE]);
     }
-    let mut a = mat_zero(n);
     for i in 0..n {
         assert!(
             mat[i * n + i].im.abs() < 1e-10,
             "non-real diagonal in hermitian matrix: im={}",
             mat[i * n + i].im
         );
-        a[i * n + i] = C64::new(mat[i * n + i].re, 0.0);
         for j in (i + 1)..n {
-            let avg = C64::new(
-                0.5 * (mat[i * n + j].re + mat[j * n + i].re),
-                0.5 * (mat[i * n + j].im - mat[j * n + i].im),
-            );
             assert!(
                 mat[i * n + j].sub(mat[j * n + i].conj()).norm_sq() < 1e-18,
                 "non-hermitian entry at ({i}, {j})"
             );
-            a[i * n + j] = avg;
-            a[j * n + i] = avg.conj();
         }
     }
-    let mut v = mat_eye(n);
+    let a = faer::Mat::from_fn(n, n, |r, c| {
+        let v = 0.5 * (mat[r * n + c] + mat[c * n + r].conj());
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
-    for _sweep in 0..160 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let z = a[p * n + q];
-                let r = z.re.hypot(z.im);
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-16 {
-                    continue;
-                }
-                let e_minus_phi = C64::new(z.re / r, -z.im / r);
-                let e_plus_phi = e_minus_phi.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq_rot = e_minus_phi.mul(a[k * n + q]);
-                    let nkp = C64::new(c * akp.re - s * akq_rot.re, c * akp.im - s * akq_rot.im);
-                    let nkq = C64::new(s * akp.re + c * akq_rot.re, s * akp.im + c * akq_rot.im);
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp.conj();
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq.conj();
-                }
-
-                // Update eigenvectors: V' = V * G where col p -> c col p - s e^{i phi} col q,
-                // col q -> s e^{-i phi} col p + c col q.
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    let vkq_rot = e_minus_phi.mul(vkq);
-                    let vkp_rot = e_plus_phi.mul(vkp);
-                    v[k * n + p] = C64::new(c * vkp.re - s * vkq_rot.re, c * vkp.im - s * vkq_rot.im);
-                    v[k * n + q] = C64::new(s * vkp_rot.re + c * vkq.re, s * vkp_rot.im + c * vkq.im);
-                }
-            }
+    let evals: Vec<f64> = (0..n).map(|i| s[i].re).collect();
+    let mut v = vec![C64::ZERO; n * n];
+    for row in 0..n {
+        for col in 0..n {
+            let z = u[(row, col)];
+            v[row * n + col] = C64::new(z.re, z.im);
         }
-        if max_off <= 1e-15 {
-            break;
-        }
-    }
-
-    let mut evals = Vec::with_capacity(n);
-    for i in 0..n {
-        evals.push(a[i * n + i].re);
     }
     (evals, v)
 }
@@ -640,22 +489,9 @@ fn reflect5_q2(g: &Mat5Q2, normal: &Vec5Q2) -> Mat5Q2 {
 
 fn build_d4_roots() -> [[i128; 4]; 24] {
     let mut roots = [[0i128; 4]; 24];
-    let mut idx = 0usize;
-    let signs = [1i128, -1i128];
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &signs {
-                for &sj in &signs {
-                    let mut c = [0i128; 4];
-                    c[i] = si;
-                    c[j] = sj;
-                    roots[idx] = c;
-                    idx += 1;
-                }
-            }
-        }
+    for (idx, r) in d4_roots_24().into_iter().enumerate() {
+        roots[idx] = [r[0] as i128, r[1] as i128, r[2] as i128, r[3] as i128];
     }
-    assert_eq!(idx, 24);
     roots
 }
 
@@ -954,6 +790,7 @@ fn build_wf4_branching_coin(roots: &[[i128; 4]; 24]) -> ([[f64; 24]; 24], f64) {
     (c, check_finite(err_sq.sqrt()))
 }
 
+#[derive(Serialize)]
 struct Walk3434Summary {
     radius: usize,
     num_docks: usize,
@@ -1586,6 +1423,7 @@ fn partial_trace_bath_11q(psi: &[C64]) -> Vec<C64> {
     rho
 }
 
+#[derive(Serialize)]
 struct QecBeatRow {
     t: usize,
     eps_back: f64,
@@ -1606,6 +1444,7 @@ struct QecBeatRow {
     pure_11q_margin_bits: f64,
 }
 
+#[derive(Serialize)]
 struct Part2QecResult {
     p_noise: f64,
     t_beats: usize,
@@ -1869,6 +1708,7 @@ fn build_agent_perms(mode: AgentMode) -> ([usize; 1215], [usize; 1215], [usize; 
     (p_sense, p_val, p_act, p_exp, p_full)
 }
 
+#[derive(Serialize)]
 struct OperatorAlgebraAudit {
     c5_sq_err: f64,
     c5_q_anticomm_err: f64,
@@ -2296,6 +2136,7 @@ fn core_charge_from_45(rho_45: &[C64]) -> f64 {
     clean_f64(eq)
 }
 
+#[derive(Serialize)]
 struct AgentCycleRow {
     t: usize,
     eps_back: f64,
@@ -2316,8 +2157,10 @@ struct AgentCycleRow {
     det_valence_hot_bath: f64,
 }
 
+#[derive(Serialize)]
 struct Part3AgentResult {
     t_cycles: usize,
+    #[serde(rename = "operator_algebra_audit")]
     algebra_audit: OperatorAlgebraAudit,
     max_global_purity_err: f64,
     max_charge_conservation_err: f64,
@@ -2588,7 +2431,7 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
 }
 
 // =================================================================================================
-// JSON EMISSION & CLI RUNNER
+// JSON EMISSION & CLI RUNNER (VIA BASE::JSON + SERDE_JSON)
 // =================================================================================================
 
 fn build_json(
@@ -2603,216 +2446,49 @@ fn build_json(
     p2: &Part2QecResult,
     p3: &Part3AgentResult,
 ) -> String {
-    let mut s = String::with_capacity(64 * 1024);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    s.push_str("  \"epistemic_tier_ledger\": {\n");
-    s.push_str("    \"tier_a_proven\": \"Lean 4.35.0 Vibe.UnitaryOpenSinkAgency3434 (4 headline theorems: C-odd valence orthogonality Tr(VQ)=0, explicit 1215-dim unitary feedback circuit U_agent with iterated channel Tr(V_core rho(t))=1-(1/2)^t vs 0 ablated, {3,4,3,4} hyperbolic survival vs NoContraction, compatibilist operational self-determination vs contracausal branching & AxiomE)\",\n");
-    s.push_str("    \"tier_b_computed\": \"Pure-std deterministic Rust simulation of O^+(4, 1, Z[sqrt(2)]) {3,4,3,4} B_2/B_3 unitary walks, T=60 QEC Stinespring purification with un-clamped {3,4,3,4} backflow vs closed b=1 recurrence collapse, and T=40 45-dim rho_smc unitary sensing-memory-valence-action agent vs ablated, closed-bath, and hot-bath (eps_back=1.0) controls\",\n");
-    s.push_str("    \"tier_c_boundary\": \"Contracausal successor branching at microstate transitions is incompatible with deterministic single-valued closed unitary U (the contrast highlighted in free-will debates such as Conway-Kochen), and phenomenal valence polarity remains independent of third-person unitary agency structure without adjoining AxiomE\"\n");
-    s.push_str("  },\n");
-
-    // Part 1: Real {3,4,3,4} walk & radial Steinberg shift-bath
-    s.push_str("  \"part1_hyperbolic_3434_bath\": {\n");
-    s.push_str(&format!("    \"wf4_coin_unitary_err\": {},\n", fmt_exp(coin_err)));
-    s.push_str("    \"b2_coxeter_walk\": {\n");
-    s.push_str(&format!("      \"radius\": {},\n", walk_b2.radius));
-    s.push_str(&format!("      \"num_docks\": {},\n", walk_b2.num_docks));
-    s.push_str(&format!(
-        "      \"shell_counts\": [{}],\n",
-        walk_b2.shell_counts.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ")
-    ));
-    s.push_str(&format!("      \"outer_shell_fraction\": {},\n", fmt_f64(walk_b2.outer_shell_fraction)));
-    s.push_str(&format!("      \"exceeds_17_over_18\": {},\n", walk_b2.exceeds_17_over_18));
-    s.push_str(&format!("      \"steps\": {},\n", walk_b2.steps));
-    s.push_str(&format!("      \"max_norm_err\": {},\n", fmt_exp(walk_b2.max_norm_err)));
-    s.push_str(&format!("      \"peak_core_return\": {},\n", fmt_f64(walk_b2.peak_core_return)));
-    s.push_str(&format!("      \"mean_core_return\": {},\n", fmt_f64(walk_b2.mean_core_return)));
-    s.push_str(&format!("      \"final_core_return\": {},\n", fmt_f64(walk_b2.final_core_return)));
-    s.push_str(&format!(
-        "      \"core_return_series\": [{}]\n",
-        walk_b2.core_return_series.iter().map(|&x| fmt_f64(x)).collect::<Vec<_>>().join(", ")
-    ));
-    s.push_str("    },\n");
-
-    s.push_str("    \"b3_coxeter_walk\": {\n");
-    s.push_str(&format!(
-        "      \"num_docks\": {},\n",
-        fmt_opt_usize(walk_b3.map(|w| w.num_docks))
-    ));
-    s.push_str(&format!(
-        "      \"outer_shell_fraction\": {},\n",
-        fmt_opt_f64(walk_b3.map(|w| w.outer_shell_fraction))
-    ));
-    s.push_str(&format!(
-        "      \"max_norm_err\": {},\n",
-        fmt_opt_exp(walk_b3.map(|w| w.max_norm_err))
-    ));
-    s.push_str(&format!(
-        "      \"peak_core_return\": {},\n",
-        fmt_opt_f64(walk_b3.map(|w| w.peak_core_return))
-    ));
-    s.push_str(&format!(
-        "      \"mean_core_return\": {},\n",
-        fmt_opt_f64(walk_b3.map(|w| w.mean_core_return))
-    ));
-    s.push_str(&format!(
-        "      \"final_core_return\": {},\n",
-        fmt_opt_f64(walk_b3.map(|w| w.final_core_return))
-    ));
-    let b3_series_json = match walk_b3 {
-        Some(w) => format!(
-            "[{}]",
-            w.core_return_series.iter().map(|&x| fmt_f64(x)).collect::<Vec<_>>().join(", ")
-        ),
-        None => "null".to_string(),
-    };
-    s.push_str(&format!("      \"core_return_series\": {}\n", b3_series_json));
-    s.push_str("    },\n");
-
-    s.push_str("    \"flat_d4_open_box_walk\": {\n");
-    s.push_str(&format!("      \"num_docks\": {},\n", walk_flat_d4_box.num_docks));
-    s.push_str(&format!("      \"max_norm_err\": {},\n", fmt_exp(walk_flat_d4_box.max_norm_err)));
-    s.push_str(&format!("      \"peak_core_return\": {},\n", fmt_f64(walk_flat_d4_box.peak_core_return)));
-    s.push_str(&format!("      \"mean_core_return\": {},\n", fmt_f64(walk_flat_d4_box.mean_core_return)));
-    s.push_str(&format!("      \"final_core_return\": {}\n", fmt_f64(walk_flat_d4_box.final_core_return)));
-    s.push_str("    },\n");
-
-    s.push_str("    \"tree_steinberg_b18_vs_closed_b1\": {\n");
-    s.push_str(&format!("      \"b18_num_nodes\": {},\n", radial_b18.3));
-    s.push_str(&format!("      \"b18_max_norm_err\": {},\n", fmt_exp(radial_b18.0)));
-    s.push_str(&format!("      \"b18_peak_return\": {},\n", fmt_f64(radial_b18.1)));
-    s.push_str(&format!("      \"b18_mean_return\": {},\n", fmt_f64(radial_b18.2)));
-    s.push_str(&format!("      \"b1_closed_num_nodes\": {},\n", radial_b1.3));
-    s.push_str(&format!("      \"b1_closed_max_norm_err\": {},\n", fmt_exp(radial_b1.0)));
-    s.push_str(&format!("      \"b1_closed_peak_return\": {},\n", fmt_f64(radial_b1.1)));
-    s.push_str(&format!("      \"b1_closed_mean_return\": {}\n", fmt_f64(radial_b1.2)));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Part 2: T=60 Autonomous QEC Core + Hyperbolic Sink vs Closed Reflective Box
-    s.push_str("  \"part2_autonomous_qec_sink_vs_box\": {\n");
-    s.push_str(&format!("    \"p_noise\": {},\n", fmt_f64(p2.p_noise)));
-    s.push_str(&format!("    \"t_beats\": {},\n", p2.t_beats));
-    s.push_str(&format!("    \"u_auto_unitary_err\": {},\n", fmt_exp(p2.u_auto_unitary_err)));
-    s.push_str(&format!("    \"u_noise_unitary_err\": {},\n", fmt_exp(p2.u_noise_unitary_err)));
-    s.push_str(&format!("    \"max_global_purity_err\": {},\n", fmt_exp(p2.max_global_purity_err)));
-    s.push_str(&format!("    \"hyp_min_margin_bits\": {},\n", fmt_f64(p2.hyp_min_margin_bits)));
-    s.push_str(&format!("    \"hyp_final_margin_bits\": {},\n", fmt_f64(p2.hyp_final_margin_bits)));
-    s.push_str(&format!("    \"hyp_final_fidelity\": {},\n", fmt_f64(p2.hyp_final_fidelity)));
-    s.push_str(&format!(
-        "    \"hyp_mean_exported_entropy_bits\": {},\n",
-        fmt_f64(p2.hyp_mean_exported_entropy_bits)
-    ));
-    s.push_str(&format!("    \"box_final_margin_bits\": {},\n", fmt_f64(p2.box_final_margin_bits)));
-    s.push_str(&format!("    \"box_final_fidelity\": {},\n", fmt_f64(p2.box_final_fidelity)));
-    s.push_str(&format!(
-        "    \"box_first_negative_t\": {},\n",
-        fmt_opt_usize(p2.box_first_negative_t)
-    ));
-    s.push_str(&format!("    \"pure_11q_min_margin_bits\": {},\n", fmt_f64(p2.pure_11q_min_margin_bits)));
-    s.push_str(&format!("    \"pure_11q_final_margin_bits\": {},\n", fmt_f64(p2.pure_11q_final_margin_bits)));
-    s.push_str("    \"beats\": [\n");
-    for (idx, b) in p2.beats.iter().enumerate() {
-        let comma = if idx + 1 < p2.beats.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"t\": {}, \"eps_back\": {}, \"hyp_global_norm_err\": {}, \"hyp_global_purity_err\": {}, \"hyp_fidelity\": {}, \"hyp_b_int_bits\": {}, \"hyp_e_ext_bits\": {}, \"hyp_margin_bits\": {}, \"hyp_exported_bath_entropy_bits\": {}, \"box_global_norm_err\": {}, \"box_global_purity_err\": {}, \"box_fidelity\": {}, \"box_b_int_bits\": {}, \"box_e_ext_bits\": {}, \"box_margin_bits\": {}, \"pure_11q_global_purity_err\": {}, \"pure_11q_margin_bits\": {}}}{}\n",
-            b.t,
-            fmt_f64(b.eps_back),
-            fmt_exp(b.hyp_global_norm_err),
-            fmt_exp(b.hyp_global_purity_err),
-            fmt_f64(b.hyp_fidelity),
-            fmt_f64(b.hyp_b_int_bits),
-            fmt_f64(b.hyp_e_ext_bits),
-            fmt_f64(b.hyp_margin_bits),
-            fmt_f64(b.hyp_exported_bath_entropy_bits),
-            fmt_exp(b.box_global_norm_err),
-            fmt_exp(b.box_global_purity_err),
-            fmt_f64(b.box_fidelity),
-            fmt_f64(b.box_b_int_bits),
-            fmt_f64(b.box_e_ext_bits),
-            fmt_f64(b.box_margin_bits),
-            fmt_exp(b.pure_11q_global_purity_err),
-            fmt_f64(b.pure_11q_margin_bits),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 3: T=40 Closed-Loop Unitary Feedback Agent
-    let a = &p3.algebra_audit;
-    s.push_str("  \"part3_closed_loop_unitary_agent\": {\n");
-    s.push_str(&format!("    \"t_cycles\": {},\n", p3.t_cycles));
-    s.push_str("    \"operator_algebra_audit\": {\n");
-    s.push_str(&format!("      \"c5_sq_err\": {},\n", fmt_exp(a.c5_sq_err)));
-    s.push_str(&format!("      \"c5_q_anticomm_err\": {},\n", fmt_exp(a.c5_q_anticomm_err)));
-    s.push_str(&format!("      \"c5_v_anticomm_err\": {},\n", fmt_exp(a.c5_v_anticomm_err)));
-    s.push_str(&format!("      \"c_total_sq_err\": {},\n", fmt_exp(a.c_total_sq_err)));
-    s.push_str(&format!("      \"c_total_u_cycle_conj_err\": {},\n", fmt_exp(a.c_total_u_cycle_conj_err)));
-    s.push_str(&format!("      \"tr_v5\": {},\n", fmt_f64(a.tr_v5)));
-    s.push_str(&format!("      \"tr_q5\": {},\n", fmt_f64(a.tr_q5)));
-    s.push_str(&format!("      \"tr_v5_q5\": {},\n", fmt_f64(a.tr_v5_q5)));
-    s.push_str(&format!("      \"vac_v5_expectation\": {},\n", fmt_f64(a.vac_v5_expectation)));
-    s.push_str(&format!("      \"u_sense_unitary_err\": {},\n", fmt_exp(a.u_sense_unitary_err)));
-    s.push_str(&format!("      \"u_val_unitary_err\": {},\n", fmt_exp(a.u_val_unitary_err)));
-    s.push_str(&format!("      \"u_act_unitary_err\": {},\n", fmt_exp(a.u_act_unitary_err)));
-    s.push_str(&format!("      \"u_export_unitary_err\": {},\n", fmt_exp(a.u_export_unitary_err)));
-    s.push_str(&format!("      \"u_cycle_unitary_err\": {},\n", fmt_exp(a.u_cycle_unitary_err)));
-    s.push_str(&format!("      \"u_ablated_unitary_err\": {},\n", fmt_exp(a.u_ablated_unitary_err)));
-    s.push_str(&format!("      \"u_cycle_q_comm_err\": {},\n", fmt_exp(a.u_cycle_q_comm_err)));
-    s.push_str(&format!("      \"u_sense_q_comm_err\": {},\n", fmt_exp(a.u_sense_q_comm_err)));
-    s.push_str(&format!("      \"u_val_q_comm_err\": {},\n", fmt_exp(a.u_val_q_comm_err)));
-    s.push_str(&format!("      \"u_act_q_comm_err\": {},\n", fmt_exp(a.u_act_q_comm_err)));
-    s.push_str(&format!("      \"u_export_q_comm_err\": {}\n", fmt_exp(a.u_export_q_comm_err)));
-    s.push_str("    },\n");
-    s.push_str(&format!("    \"max_global_purity_err\": {},\n", fmt_exp(p3.max_global_purity_err)));
-    s.push_str(&format!("    \"max_charge_conservation_err\": {},\n", fmt_exp(p3.max_charge_conservation_err)));
-    s.push_str(&format!("    \"charged_test_init_q\": {},\n", fmt_f64(p3.charged_test_init_q)));
-    s.push_str(&format!("    \"charged_test_final_q\": {},\n", fmt_f64(p3.charged_test_final_q)));
-    s.push_str(&format!("    \"agent_final_valence\": {},\n", fmt_f64(p3.agent_final_valence)));
-    s.push_str(&format!("    \"ablated_max_abs_valence\": {},\n", fmt_exp(p3.ablated_max_abs_valence)));
-    s.push_str(&format!("    \"closed_bath_final_valence\": {},\n", fmt_f64(p3.closed_bath_final_valence)));
-    s.push_str(&format!("    \"hot_bath_final_valence\": {},\n", fmt_f64(p3.hot_bath_final_valence)));
-    s.push_str(&format!("    \"anti_agent_final_valence\": {},\n", fmt_f64(p3.anti_agent_final_valence)));
-    s.push_str(&format!("    \"anti_symmetry_max_err\": {},\n", fmt_exp(p3.anti_symmetry_max_err)));
-    s.push_str(&format!("    \"det_stream_plus_count\": {},\n", p3.det_stream_plus_count));
-    s.push_str(&format!("    \"det_stream_minus_count\": {},\n", p3.det_stream_minus_count));
-    s.push_str(&format!("    \"det_mean_valence_agent\": {},\n", fmt_f64(p3.det_mean_valence_agent)));
-    s.push_str(&format!("    \"det_mean_valence_ablated\": {},\n", fmt_f64(p3.det_mean_valence_ablated)));
-    s.push_str(&format!("    \"det_mean_valence_closed_bath\": {},\n", fmt_f64(p3.det_mean_valence_closed_bath)));
-    s.push_str(&format!("    \"det_mean_valence_hot_bath\": {},\n", fmt_f64(p3.det_mean_valence_hot_bath)));
-    s.push_str(&format!("    \"mean_exported_bath_entropy_bits\": {},\n", fmt_f64(p3.mean_exported_bath_entropy_bits)));
-    s.push_str("    \"cycles\": [\n");
-    for (idx, c) in p3.cycles.iter().enumerate() {
-        let comma = if idx + 1 < p3.cycles.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"t\": {}, \"eps_back\": {}, \"global_norm_err\": {}, \"global_purity_err\": {}, \"global_charge_neutral\": {}, \"global_charge_charged_test\": {}, \"expected_valence_agent\": {}, \"expected_valence_ablated\": {}, \"expected_valence_closed_bath\": {}, \"expected_valence_hot_bath\": {}, \"expected_valence_anti_agent\": {}, \"exported_bath_entropy_bits\": {}, \"det_stream_signal\": {}, \"det_valence_agent\": {}, \"det_valence_ablated\": {}, \"det_valence_closed_bath\": {}, \"det_valence_hot_bath\": {}}}{}\n",
-            c.t,
-            fmt_f64(c.eps_back),
-            fmt_exp(c.global_norm_err),
-            fmt_exp(c.global_purity_err),
-            fmt_f64(c.global_charge_neutral),
-            fmt_f64(c.global_charge_charged_test),
-            fmt_f64(c.expected_valence_agent),
-            fmt_f64(c.expected_valence_ablated),
-            fmt_f64(c.expected_valence_closed_bath),
-            fmt_f64(c.expected_valence_hot_bath),
-            fmt_f64(c.expected_valence_anti_agent),
-            fmt_f64(c.exported_bath_entropy_bits),
-            c.det_stream_signal,
-            fmt_f64(c.det_valence_agent),
-            fmt_f64(c.det_valence_ablated),
-            fmt_f64(c.det_valence_closed_bath),
-            fmt_f64(c.det_valence_hot_bath),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let b3_json = json!({
+        "num_docks": walk_b3.map(|w| w.num_docks),
+        "outer_shell_fraction": walk_b3.map(|w| w.outer_shell_fraction),
+        "max_norm_err": walk_b3.map(|w| w.max_norm_err),
+        "peak_core_return": walk_b3.map(|w| w.peak_core_return),
+        "mean_core_return": walk_b3.map(|w| w.mean_core_return),
+        "final_core_return": walk_b3.map(|w| w.final_core_return),
+        "core_return_series": walk_b3.map(|w| &w.core_return_series),
+    });
+    let payload = json!({
+        "mode": mode.as_str(),
+        "elapsed_ms": elapsed_ms,
+        "epistemic_tier_ledger": {
+            "tier_a_proven": "Lean 4.35.0 Vibe.UnitaryOpenSinkAgency3434 (4 headline theorems: C-odd valence orthogonality Tr(VQ)=0, explicit 1215-dim unitary feedback circuit U_agent with iterated channel Tr(V_core rho(t))=1-(1/2)^t vs 0 ablated, {3,4,3,4} hyperbolic survival vs NoContraction, compatibilist operational self-determination vs contracausal branching & AxiomE)",
+            "tier_b_computed": "Deterministic Rust simulation of O^+(4, 1, Z[sqrt(2)]) {3,4,3,4} B_2/B_3 unitary walks, T=60 QEC Stinespring purification with un-clamped {3,4,3,4} backflow vs closed b=1 recurrence collapse, and T=40 45-dim rho_smc unitary sensing-memory-valence-action agent vs ablated, closed-bath, and hot-bath (eps_back=1.0) controls",
+            "tier_c_boundary": "Contracausal successor branching at microstate transitions is incompatible with deterministic single-valued closed unitary U (the contrast highlighted in free-will debates such as Conway-Kochen), and phenomenal valence polarity remains independent of third-person unitary agency structure without adjoining AxiomE"
+        },
+        "part1_hyperbolic_3434_bath": {
+            "wf4_coin_unitary_err": coin_err,
+            "b2_coxeter_walk": walk_b2,
+            "b3_coxeter_walk": b3_json,
+            "flat_d4_open_box_walk": {
+                "num_docks": walk_flat_d4_box.num_docks,
+                "max_norm_err": walk_flat_d4_box.max_norm_err,
+                "peak_core_return": walk_flat_d4_box.peak_core_return,
+                "mean_core_return": walk_flat_d4_box.mean_core_return,
+                "final_core_return": walk_flat_d4_box.final_core_return,
+            },
+            "tree_steinberg_b18_vs_closed_b1": {
+                "b18_num_nodes": radial_b18.3,
+                "b18_max_norm_err": radial_b18.0,
+                "b18_peak_return": radial_b18.1,
+                "b18_mean_return": radial_b18.2,
+                "b1_closed_num_nodes": radial_b1.3,
+                "b1_closed_max_norm_err": radial_b1.0,
+                "b1_closed_peak_return": radial_b1.1,
+                "b1_closed_mean_return": radial_b1.2,
+            },
+        },
+        "part2_autonomous_qec_sink_vs_box": p2,
+        "part3_closed_loop_unitary_agent": p3,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize results json")
 }
 
 fn run_pipeline(

@@ -1007,6 +1007,14 @@ dependencies = [
 [[package]]
 name = "d4-su3-glueball-rishon-qlm-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "d4-superlog-balaban-existence-rust"
@@ -1309,6 +1317,14 @@ dependencies = [
 [[package]]
 name = "eprl-qg-unitary-collapse-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "equator"
@@ -3087,6 +3103,12 @@ dependencies = [
 [[package]]
 name = "singleshot-radius3-loopy-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "six-universe-kk-ablation-rust"
@@ -3201,6 +3223,14 @@ dependencies = [
 [[package]]
 name = "spin-entangled-open2d-plaq-qca-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "spin-orbit-bands-magnetism-d4-rust"
@@ -3436,6 +3466,14 @@ dependencies = [
 [[package]]
 name = "unitary-open-sink-agency-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "unquenched-spin7-smg-rust"
@@ -3536,6 +3574,14 @@ dependencies = [
 [[package]]
 name = "wilson-flow-jacobian-polchinski-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "winapi-util"
@@ -3579,6 +3625,13 @@ dependencies = [
 [[package]]
 name = "yang-mills-crossover-balaban-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "ym-16to1-fp-ghost-rust"
@@ -3609,6 +3662,14 @@ dependencies = [
 [[package]]
 name = "ym-d4-mc-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "ym-window-curved-abg-rust"

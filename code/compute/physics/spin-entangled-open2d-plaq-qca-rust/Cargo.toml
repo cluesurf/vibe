@@ -3,3 +3,11 @@ name = "spin-entangled-open2d-plaq-qca-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Strictly local 2D weight-4 plaquette brickwork gauge QCA over GF(3) and Q_8 with exact Z[zeta_9][1/6] reversibility, dynamical bipartite spin-bearing two-meson Bell transport with partial-trace dephasing, and wall-free open-plane 2D Fresnel collimated meson Bell transport"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

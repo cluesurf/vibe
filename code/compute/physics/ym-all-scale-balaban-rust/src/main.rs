@@ -1,11 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 // 4D D_4 Yang-Mills Infinite-Volume Continuous-BZ All-Scale Balaban RG Stability,
 // F_1-Absorbed Tight beta_UV Compression, Bhatia-Davis Strong-Coupling Push Past v2.16.0,
 // and Live Multi-Volume (L = 4, 6) Luscher-Wilson Gradient Flow (t_0) Continuum Trajectory.
 //
-// Zero external crate dependencies (pure Rust std), BTreeMap/BTreeSet only (zero HashMap),
+// Curated pure-Rust workspace libs + base, BTreeMap/BTreeSet only (zero HashMap),
 // zero unsafe code, 100% pure outward-rounded IEEE-754 interval arithmetic for Parts 1 & 2,
 // and deterministic SplitMix64 detailed-balance MC + RK3 Wilson flow for Part 3.
 //
@@ -14,13 +15,20 @@
 #[allow(dead_code)]
 mod su3_iv;
 
+use base::cli::RunArgs;
+use base::d4::{
+    d4_pos_roots_12 as base_d4_pos_roots_12, d4_roots_24 as base_d4_roots_24, dot4_i32,
+};
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat as BaseQuat;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs;
 use std::path::PathBuf;
-use std::process;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
@@ -52,71 +60,22 @@ struct CliConfig {
     out_path: Option<PathBuf>,
 }
 
+/// CLI parser (`--mode smoke|full`, `--smoke`, `--full`, `--out <path>`).
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" | "--mode=smoke" => {
-                mode = RunMode::Smoke;
-                i += 1;
-            }
-            "--full" | "--mode=full" => {
-                mode = RunMode::Full;
-                i += 1;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--mode requires smoke or full");
-                    process::exit(2);
-                }
-                match args[i + 1].as_str() {
-                    "smoke" => mode = RunMode::Smoke,
-                    "full" => mode = RunMode::Full,
-                    other => {
-                        eprintln!("Unknown mode: {other}");
-                        process::exit(2);
-                    }
-                }
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--out requires a path argument");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            other => {
-                if let Some(p) = other.strip_prefix("--out=") {
-                    out_path = Some(PathBuf::from(p));
-                    i += 1;
-                } else {
-                    eprintln!("Unknown argument: {other}");
-                    process::exit(2);
-                }
-            }
-        }
-    }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        panic!("non-finite f64 in JSON output: {x}");
-    }
-    if x == 0.0 {
-        "0.0".to_string()
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        format!("{:.12e}", x)
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
-fn fmt_iv(v: Iv) -> String {
-    format!("[{},{}]", fmt_f64(v.lo), fmt_f64(v.hi))
+fn iv_pair(v: Iv) -> [f64; 2] {
+    [v.lo, v.hi]
 }
 
 // =================================================================================================
@@ -184,7 +143,7 @@ fn sin_iv_any(x: Iv) -> Iv {
 type Site4 = [i32; 4];
 
 fn dot4(a: Site4, b: Site4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn sub4(a: Site4, b: Site4) -> Site4 {
@@ -192,37 +151,11 @@ fn sub4(a: Site4, b: Site4) -> Site4 {
 }
 
 fn d4_all_roots_24() -> Vec<Site4> {
-    let mut out = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1, 1] {
-                for &sj in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    out.push(v);
-                }
-            }
-        }
-    }
-    assert_eq!(out.len(), 24);
-    out
+    base_d4_roots_24()
 }
 
 fn d4_pos_roots_12() -> Vec<Site4> {
-    let mut out = Vec::with_capacity(12);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &sj in &[-1, 1] {
-                let mut v = [0i32; 4];
-                v[i] = 1;
-                v[j] = sj;
-                out.push(v);
-            }
-        }
-    }
-    assert_eq!(out.len(), 12);
-    out
+    base_d4_pos_roots_12()
 }
 
 fn d4_shell2_24() -> Vec<Site4> {
@@ -277,26 +210,30 @@ fn d4_prim_coords(v: Site4) -> [i32; 4] {
     ]
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64(f64, f64);
+type C64 = Complex64;
 
-impl C64 {
-    const ZERO: Self = Self(0.0, 0.0);
-    const ONE: Self = Self(1.0, 0.0);
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn exp_i(theta: f64) -> Self;
+}
+
+impl C64Ext for C64 {
     #[inline]
-    fn add(self, o: Self) -> Self { Self(self.0 + o.0, self.1 + o.1) }
+    fn add(self, o: Self) -> Self { self + o }
     #[inline]
-    fn sub(self, o: Self) -> Self { Self(self.0 - o.0, self.1 - o.1) }
+    fn sub(self, o: Self) -> Self { self - o }
     #[inline]
-    fn mul(self, o: Self) -> Self { Self(self.0 * o.0 - self.1 * o.1, self.0 * o.1 + self.1 * o.0) }
+    fn mul(self, o: Self) -> Self { self * o }
     #[inline]
-    fn scale(self, s: f64) -> Self { Self(self.0 * s, self.1 * s) }
+    fn scale(self, s: f64) -> Self { self * s }
     #[inline]
-    fn norm_sq(self) -> f64 { self.0 * self.0 + self.1 * self.1 }
+    fn norm_sq(self) -> f64 { self.norm_sqr() }
     #[inline]
-    fn conj(self) -> Self { Self(self.0, -self.1) }
-    #[inline]
-    fn exp_i(theta: f64) -> Self { Self(theta.cos(), theta.sin()) }
+    fn exp_i(theta: f64) -> Self { Complex64::from_polar(1.0, theta) }
 }
 
 fn mat_mul_c(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
@@ -334,7 +271,7 @@ fn mat_exp_c(n: usize, a: &[C64]) -> Vec<C64> {
 }
 
 fn mat_re_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].0).sum()
+    (0..n).map(|i| a[i * n + i].re).sum()
 }
 
 fn mat_frob_sq(a: &[C64]) -> f64 {
@@ -343,10 +280,10 @@ fn mat_frob_sq(a: &[C64]) -> f64 {
 
 fn su2_gen(v: [f64; 3]) -> Vec<C64> {
     vec![
-        C64(0.0, v[2]),
-        C64(v[1], v[0]),
-        C64(-v[1], v[0]),
-        C64(0.0, -v[2]),
+        C64::new(0.0, v[2]),
+        C64::new(v[1], v[0]),
+        C64::new(-v[1], v[0]),
+        C64::new(0.0, -v[2]),
     ]
 }
 
@@ -354,15 +291,15 @@ fn su3_gen(v: [f64; 8]) -> Vec<C64> {
     let s3 = 1.0 / 3.0f64.sqrt();
     let h = 0.5;
     vec![
-        C64(0.0, h * (v[2] + v[7] * s3)),
-        C64(h * v[1], h * v[0]),
-        C64(h * v[4], h * v[3]),
-        C64(-h * v[1], h * v[0]),
-        C64(0.0, h * (-v[2] + v[7] * s3)),
-        C64(h * v[6], h * v[5]),
-        C64(-h * v[4], h * v[3]),
-        C64(-h * v[6], h * v[5]),
-        C64(0.0, h * (-2.0 * v[7] * s3)),
+        C64::new(0.0, h * (v[2] + v[7] * s3)),
+        C64::new(h * v[1], h * v[0]),
+        C64::new(h * v[4], h * v[3]),
+        C64::new(-h * v[1], h * v[0]),
+        C64::new(0.0, h * (-v[2] + v[7] * s3)),
+        C64::new(h * v[6], h * v[5]),
+        C64::new(-h * v[4], h * v[3]),
+        C64::new(-h * v[6], h * v[5]),
+        C64::new(0.0, h * (-2.0 * v[7] * s3)),
     ]
 }
 
@@ -985,7 +922,7 @@ fn certify_continuous_bz_balaban_iv(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct F1AbsorbedBchSample {
     delta: f64,
     exact_action: f64,
@@ -1101,7 +1038,7 @@ fn audit_f1_absorbed_bch_samples(n: usize) -> Vec<F1AbsorbedBchSample> {
     out
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct F1AbsorbedBalabanPoint {
     label: String,
     lam_floor: f64,
@@ -1875,7 +1812,7 @@ fn certified_alpha13_su2_l2_iv(b_iv: Iv, r_max: f64, n_bins: usize, mu_floor_iv:
     Iv::new(0.0, max_ub)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Su2MultiLinkPoint {
     beta: f64,
     alpha13_7_upper: f64,
@@ -2342,7 +2279,7 @@ fn certify_su3_ball_anchor_iv(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Su3MultiLinkPoint {
     beta: f64,
     c_upper: f64,
@@ -2645,12 +2582,9 @@ impl Quat {
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 * o.a0 - self.a1 * o.a1 - self.a2 * o.a2 - self.a3 * o.a3,
-            a1: self.a0 * o.a1 + self.a1 * o.a0 + self.a2 * o.a3 - self.a3 * o.a2,
-            a2: self.a0 * o.a2 - self.a1 * o.a3 + self.a2 * o.a0 + self.a3 * o.a1,
-            a3: self.a0 * o.a3 + self.a1 * o.a2 - self.a2 * o.a1 + self.a3 * o.a0,
-        }
+        let p = BaseQuat::new(self.a0, self.a1, self.a2, self.a3)
+            .mul(BaseQuat::new(o.a0, o.a1, o.a2, o.a3));
+        Self { a0: p.w, a1: p.x, a2: p.y, a3: p.z }
     }
     #[inline]
     fn dag(self) -> Self { Self { a0: self.a0, a1: -self.a1, a2: -self.a2, a3: -self.a3 } }
@@ -2786,7 +2720,7 @@ impl Su3Mat {
         out
     }
     #[inline]
-    fn re_trace(self) -> f64 { self.m[0][0].0 + self.m[1][1].0 + self.m[2][2].0 }
+    fn re_trace(self) -> f64 { self.m[0][0].re + self.m[1][1].re + self.m[2][2].re }
 }
 
 fn build_delta27_elements() -> Vec<Su3Mat> {
@@ -3159,7 +3093,7 @@ fn run_su2_wilson_flow_chain(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ContinuumScalingPoint {
     lattice_l: usize,
     beta: f64,
@@ -3346,7 +3280,7 @@ fn summarize_wilson_flow_point(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Delta27Point {
     beta: f64,
     plaq_cold: f64,

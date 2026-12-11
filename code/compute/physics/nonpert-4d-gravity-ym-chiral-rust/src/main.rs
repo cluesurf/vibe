@@ -4256,6 +4256,8 @@ mod tests {
         assert!(js.contains("\"bh12_hayden_preskill\": null"));
         assert!(js.contains("\"mode\": \"smoke\""));
         assert!(!js.contains("0.000000000000000"), "JSON must format zero cleanly as 0.0");
-        assert!(!js.contains("-0.0"), "JSON must never contain -0.0");
+        for tok in js.split(|c: char| !matches!(c, '-' | '0'..='9' | '.' | 'e' | 'E' | '+')) {
+            assert_ne!(tok, "-0.0", "JSON must never contain -0.0");
+        }
     }
 }

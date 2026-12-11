@@ -3543,6 +3543,7 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     s
 }
 
+/// CLI options (--mode, --smoke, --full, --no-orbitals, --out)
 #[derive(Parser, Debug)]
 struct Cli {
     #[arg(long = "mode")]
