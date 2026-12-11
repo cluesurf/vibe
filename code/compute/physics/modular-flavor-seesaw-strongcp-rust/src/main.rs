@@ -17,6 +17,15 @@
 //
 // Zero external crates (std only), deterministic bit-exact execution, clean JSON output.
 
+#![recursion_limit = "256"]
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -36,149 +45,78 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn from_re(re: f64) -> Self;
+    fn exp_i(theta: f64) -> Self;
+    fn sqrt_principal(self) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn neg(self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Complex64::new(re, 0.0)
     }
 
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn exp(self) -> Self {
-        let r = self.re.exp();
-        C64 {
-            re: r * self.im.cos(),
-            im: r * self.im.sin(),
-        }
+        Complex64::new(theta.cos(), theta.sin())
     }
 
     #[inline]
     fn sqrt_principal(self) -> Self {
-        let r = self.abs();
-        let half_arg = 0.5 * self.arg();
-        let sr = r.sqrt();
-        C64 {
-            re: sr * half_arg.cos(),
-            im: sr * half_arg.sin(),
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
+        self.sqrt()
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
+        self.norm()
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
 
     #[inline]
     fn neg(self) -> Self {
-        C64 {
-            re: -self.re,
-            im: -self.im,
-        }
+        -self
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
 
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
+        let d = o.norm_sqr();
         assert!(d > 0.0 && d.is_finite(), "division by zero in C64");
-        C64 {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self / o
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    #[inline]
-    fn powu(self, mut n: u32) -> Self {
-        let mut base = self;
-        let mut acc = C64::ONE;
-        while n > 0 {
-            if n & 1 == 1 {
-                acc = acc.mul(base);
-            }
-            base = base.mul(base);
-            n >>= 1;
-        }
-        acc
+        self * s
     }
 }
 
@@ -310,69 +248,28 @@ fn mat4_det(m: &Mat4C) -> C64 {
     det
 }
 
-// Deterministic cyclic Jacobi Hermitian 3x3 eigensolver: H = V diag(vals) V^dag, sorted ascending.
+// Hermitian 3x3 eigensolver via faer: H = V diag(vals) V^dag, sorted ascending.
 fn hermitian_eig3(h_in: &Mat3C) -> ([f64; 3], Mat3C) {
-    let mut h = *h_in;
-    for i in 0..3 {
-        h[i][i].im = 0.0;
-        for j in (i + 1)..3 {
-            let avg = h[i][j].add(h[j][i].conj()).scale(0.5);
-            h[i][j] = avg;
-            h[j][i] = avg.conj();
+    let h = faer::Mat::from_fn(3, 3, |i, j| {
+        if i == j {
+            faer::complex_native::c64::new(h_in[i][i].re, 0.0)
+        } else {
+            let avg = h_in[i][j].add(h_in[j][i].conj()).scale(0.5);
+            faer::complex_native::c64::new(avg.re, avg.im)
         }
-    }
-    let mut v = mat3_eye();
-    let pairs = [(0usize, 1usize), (0, 2), (1, 2)];
-    for _sweep in 0..64 {
-        let mut max_rel_off = 0.0_f64;
-        for &(p, q) in &pairs {
-            let r = h[p][q].abs();
-            let diag_scale = (h[p][p].re.abs() + h[q][q].re.abs()).max(1e-300);
-            let rel = r / diag_scale;
-            if rel > max_rel_off {
-                max_rel_off = rel;
-            }
-            if r <= 1e-16 * diag_scale {
-                continue;
-            }
-            let phi = h[p][q].arg();
-            let e_ip = C64::exp_i(phi);
-            let e_mip = C64::exp_i(-phi);
-            let tau = (h[q][q].re - h[p][p].re) / (2.0 * r);
-            let t = if tau >= 0.0 {
-                -1.0 / (tau + (1.0 + tau * tau).sqrt())
-            } else {
-                1.0 / (-tau + (1.0 + tau * tau).sqrt())
-            };
-            let c = 1.0 / (1.0 + t * t).sqrt();
-            let s = t * c;
-
-            let mut u = mat3_eye();
-            u[p][p] = C64::from_re(c);
-            u[q][q] = C64::from_re(c);
-            u[p][q] = e_ip.scale(-s);
-            u[q][p] = e_mip.scale(s);
-
-            h = mat3_mul(&mat3_dag(&u), &mat3_mul(&h, &u));
-            v = mat3_mul(&v, &u);
-            h[p][p].im = 0.0;
-            h[q][q].im = 0.0;
-            h[p][q] = C64::ZERO;
-            h[q][p] = C64::ZERO;
-        }
-        if max_rel_off < 1e-15 {
-            break;
-        }
-    }
-
+    });
+    let eig = h.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s_col = eig.s().column_vector();
+    let u_mat = eig.u();
     let mut order = [0usize, 1, 2];
-    order.sort_by(|&a, &b| h[a][a].re.partial_cmp(&h[b][b].re).unwrap());
+    order.sort_by(|&a, &b| s_col[a].re.total_cmp(&s_col[b].re));
     let mut vals = [0.0; 3];
     let mut v_sorted = [[C64::ZERO; 3]; 3];
     for (new_col, &old_col) in order.iter().enumerate() {
-        vals[new_col] = h[old_col][old_col].re;
+        vals[new_col] = s_col[old_col].re;
         for row in 0..3 {
-            v_sorted[row][new_col] = v[row][old_col];
+            let z = u_mat[(row, old_col)];
+            v_sorted[row][new_col] = C64::new(z.re, z.im);
         }
     }
     (vals, v_sorted)
@@ -3740,29 +3637,24 @@ fn run_part_c(smoke: bool) -> PartCResult {
 // JSON SERIALIZATION (ZERO EXTERNAL CRATES, CLEAN -0.0 SANITIZATION)
 // =================================================================================================
 
-fn fmt_mat3(m: &[[f64; 3]; 3]) -> String {
-    let rows: Vec<String> = m
-        .iter()
-        .map(|r| format!("[{}, {}, {}]", fmt_f64(r[0]), fmt_f64(r[1]), fmt_f64(r[2])))
-        .collect();
-    format!("[{}]", rows.join(", "))
+fn sm_json(s: &SmCouplings) -> serde_json::Value {
+    json!({
+        "g1": clean_zero(s.g1),
+        "g2": clean_zero(s.g2),
+        "g3": clean_zero(s.g3),
+        "yt": clean_zero(s.yt),
+        "yb": clean_zero(s.yb),
+        "ytau": clean_zero(s.ytau),
+        "lam_h": clean_zero(s.lam_h),
+    })
 }
 
-fn fmt_vec3(v: &[f64; 3]) -> String {
-    format!("[{}, {}, {}]", fmt_f64(v[0]), fmt_f64(v[1]), fmt_f64(v[2]))
+fn clean_vec3(v: &[f64; 3]) -> [f64; 3] {
+    [clean_zero(v[0]), clean_zero(v[1]), clean_zero(v[2])]
 }
 
-fn fmt_sm(s: &SmCouplings) -> String {
-    format!(
-        "{{\"g1\": {}, \"g2\": {}, \"g3\": {}, \"yt\": {}, \"yb\": {}, \"ytau\": {}, \"lam_h\": {}}}",
-        fmt_f64(s.g1),
-        fmt_f64(s.g2),
-        fmt_f64(s.g3),
-        fmt_f64(s.yt),
-        fmt_f64(s.yb),
-        fmt_f64(s.ytau),
-        fmt_f64(s.lam_h),
-    )
+fn clean_mat3(m: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
+    [clean_vec3(&m[0]), clean_vec3(&m[1]), clean_vec3(&m[2])]
 }
 
 fn serialize_json(
@@ -3772,446 +3664,373 @@ fn serialize_json(
     pb: &PartBResult,
     pc: &PartCResult,
 ) -> String {
-    let mut out = String::with_capacity(65536);
-    out.push_str("{\n");
-    out.push_str("  \"schema\": \"modular-flavor-seesaw-strongcp-v1\",\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    out.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
+    let cov_audits: Vec<serde_json::Value> = pa
+        .covariance_audits
+        .iter()
+        .map(|r| {
+            json!({
+                "tau_re": clean_zero(r.tau_re),
+                "tau_im": clean_zero(r.tau_im),
+                "eta_s_rel_err": clean_zero(r.eta_s_rel_err),
+                "eta_t_rel_err": clean_zero(r.eta_t_rel_err),
+                "e2_star_s_rel_err": clean_zero(r.e2_star_s_rel_err),
+                "e2_star_t_rel_err": clean_zero(r.e2_star_t_rel_err),
+                "e4_s_rel_err": clean_zero(r.e4_s_rel_err),
+                "e4_t_rel_err": clean_zero(r.e4_t_rel_err),
+                "e6_s_rel_err": clean_zero(r.e6_s_rel_err),
+                "e6_t_rel_err": clean_zero(r.e6_t_rel_err),
+                "j_s_rel_err": clean_zero(r.j_s_rel_err),
+                "j_t_rel_err": clean_zero(r.j_t_rel_err),
+                "discriminant_identity_rel_err": clean_zero(r.discriminant_identity_rel_err),
+                "a4_s_rel_err": clean_zero(r.a4_s_rel_err),
+                "a4_t_rel_err": clean_zero(r.a4_t_rel_err),
+                "a4_constraint_err": clean_zero(r.a4_constraint_err),
+                "a4_w4_singlet_eq_e4_rel_err": clean_zero(r.a4_w4_singlet_eq_e4_rel_err),
+                "s4_s_rel_err": clean_zero(r.s4_s_rel_err),
+                "s4_jacobi_err": clean_zero(r.s4_jacobi_err),
+                "s4_w4_singlet_eq_e4_rel_err": clean_zero(r.s4_w4_singlet_eq_e4_rel_err),
+                "v_sugra_s_rel_err": clean_zero(r.v_sugra_s_rel_err),
+                "v_sugra_t_rel_err": clean_zero(r.v_sugra_t_rel_err),
+                "v_noscale_s_rel_err": clean_zero(r.v_noscale_s_rel_err),
+                "v_noscale_t_rel_err": clean_zero(r.v_noscale_t_rel_err),
+            })
+        })
+        .collect();
 
-    // Part A
-    out.push_str("  \"part_a_modular_stabilization\": {\n");
-    out.push_str("    \"covariance_audits\": [\n");
-    for (idx, r) in pa.covariance_audits.iter().enumerate() {
-        let comma = if idx + 1 < pa.covariance_audits.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"tau_re\": {}, \"tau_im\": {}, \"eta_s_rel_err\": {}, \"eta_t_rel_err\": {}, \"e2_star_s_rel_err\": {}, \"e2_star_t_rel_err\": {}, \"e4_s_rel_err\": {}, \"e4_t_rel_err\": {}, \"e6_s_rel_err\": {}, \"e6_t_rel_err\": {}, \"j_s_rel_err\": {}, \"j_t_rel_err\": {}, \"discriminant_identity_rel_err\": {}, \"a4_s_rel_err\": {}, \"a4_t_rel_err\": {}, \"a4_constraint_err\": {}, \"a4_w4_singlet_eq_e4_rel_err\": {}, \"s4_s_rel_err\": {}, \"s4_jacobi_err\": {}, \"s4_w4_singlet_eq_e4_rel_err\": {}, \"v_sugra_s_rel_err\": {}, \"v_sugra_t_rel_err\": {}, \"v_noscale_s_rel_err\": {}, \"v_noscale_t_rel_err\": {}}}{}\n",
-            fmt_f64(r.tau_re),
-            fmt_f64(r.tau_im),
-            fmt_f64(r.eta_s_rel_err),
-            fmt_f64(r.eta_t_rel_err),
-            fmt_f64(r.e2_star_s_rel_err),
-            fmt_f64(r.e2_star_t_rel_err),
-            fmt_f64(r.e4_s_rel_err),
-            fmt_f64(r.e4_t_rel_err),
-            fmt_f64(r.e6_s_rel_err),
-            fmt_f64(r.e6_t_rel_err),
-            fmt_f64(r.j_s_rel_err),
-            fmt_f64(r.j_t_rel_err),
-            fmt_f64(r.discriminant_identity_rel_err),
-            fmt_f64(r.a4_s_rel_err),
-            fmt_f64(r.a4_t_rel_err),
-            fmt_f64(r.a4_constraint_err),
-            fmt_f64(r.a4_w4_singlet_eq_e4_rel_err),
-            fmt_f64(r.s4_s_rel_err),
-            fmt_f64(r.s4_jacobi_err),
-            fmt_f64(r.s4_w4_singlet_eq_e4_rel_err),
-            fmt_f64(r.v_sugra_s_rel_err),
-            fmt_f64(r.v_sugra_t_rel_err),
-            fmt_f64(r.v_noscale_s_rel_err),
-            fmt_f64(r.v_noscale_t_rel_err),
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!(
-        "    \"max_sl2z_covariance_err\": {},\n",
-        fmt_f64(pa.max_sl2z_covariance_err)
-    ));
-    out.push_str(&format!(
-        "    \"fixed_point_zeros\": {{\"e4_at_omega_abs\": {}, \"e6_at_i_abs\": {}, \"e2_star_at_omega_abs\": {}, \"e2_star_at_i_abs\": {}, \"j_at_i_re\": {}, \"j_at_i_im\": {}, \"j_at_i_err_from_1728\": {}, \"j_at_omega_abs\": {}, \"e4_at_i_re\": {}, \"e6_at_omega_re\": {}}},\n",
-        fmt_f64(pa.e4_at_omega_abs),
-        fmt_f64(pa.e6_at_i_abs),
-        fmt_f64(pa.e2_star_at_omega_abs),
-        fmt_f64(pa.e2_star_at_i_abs),
-        fmt_f64(pa.j_at_i_re),
-        fmt_f64(pa.j_at_i_im),
-        fmt_f64(pa.j_at_i_err_from_1728),
-        fmt_f64(pa.j_at_omega_abs),
-        fmt_f64(pa.e4_at_i_re),
-        fmt_f64(pa.e6_at_omega_re),
-    ));
-    out.push_str("    \"fixed_point_stationarity\": [\n");
-    for (idx, r) in pa.fixed_point_stationarity.iter().enumerate() {
-        let comma = if idx + 1 < pa.fixed_point_stationarity.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"m\": {}, \"n\": {}, \"beta_j\": {}, \"v_sugra_at_i\": {}, \"v_sugra_at_omega\": {}, \"grad_v_sugra_at_i\": {}, \"grad_v_sugra_at_omega\": {}, \"grad_v_noscale_at_i\": {}, \"grad_v_noscale_at_omega\": {}}}{}\n",
-            r.m,
-            r.n,
-            fmt_f64(r.beta_j),
-            fmt_f64(r.v_sugra_at_i),
-            fmt_f64(r.v_sugra_at_omega),
-            fmt_f64(r.grad_v_sugra_at_i),
-            fmt_f64(r.grad_v_sugra_at_omega),
-            fmt_f64(r.grad_v_noscale_at_i),
-            fmt_f64(r.grad_v_noscale_at_omega),
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str("    \"stabilized_minima\": [\n");
-    for (idx, r) in pa.stabilized_minima.iter().enumerate() {
-        let comma = if idx + 1 < pa.stabilized_minima.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"label\": \"{}\", \"potential_type\": \"{}\", \"m\": {}, \"n\": {}, \"beta_j\": {}, \"tau_re\": {}, \"tau_im\": {}, \"tau_abs\": {}, \"dist_to_omega\": {}, \"dist_to_i\": {}, \"v_min\": {}, \"v_scale\": {}, \"grad_norm_at_min\": {}, \"is_unit_arc_boundary\": {}, \"tangential_grad_norm\": {}, \"radial_inward_grad\": {}, \"v_sl2z_s_rel_err\": {}, \"in_fundamental_domain\": {}}}{}\n",
-            r.label,
-            r.potential_type,
-            r.m,
-            r.n,
-            fmt_f64(r.beta_j),
-            fmt_f64(r.tau_re),
-            fmt_f64(r.tau_im),
-            fmt_f64(r.tau_abs),
-            fmt_f64(r.dist_to_omega),
-            fmt_f64(r.dist_to_i),
-            fmt_f64(r.v_min),
-            fmt_f64(r.v_scale),
-            fmt_f64(r.grad_norm_at_min),
-            r.is_unit_arc_boundary,
-            fmt_f64(r.tangential_grad_norm),
-            fmt_f64(r.radial_inward_grad),
-            fmt_f64(r.v_sl2z_s_rel_err),
-            r.in_fundamental_domain,
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!("    \"domain_scan_points\": {},\n", pa.domain_scan_points));
-    out.push_str("    \"hierarchy_wall\": {\n");
-    out.push_str(&format!("      \"mt_over_me_obs\": {},\n", fmt_f64(pa.mt_over_me_obs)));
-    out.push_str(&format!("      \"me_over_mt_obs\": {},\n", fmt_f64(pa.me_over_mt_obs)));
-    out.push_str("      \"pocket_smooth_o1_rows\": [\n");
-    for (idx, r) in pa.pocket_smooth_o1_rows.iter().enumerate() {
-        let comma = if idx + 1 < pa.pocket_smooth_o1_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "        {{\"label\": \"{}\", \"tau_re\": {}, \"tau_im\": {}, \"max_ratio_y_max_over_y_min\": {}, \"shortfall_factor_vs_mt_over_me\": {}}}{}\n",
-            r.label,
-            fmt_f64(r.tau_re),
-            fmt_f64(r.tau_im),
-            fmt_f64(r.max_ratio_y_max_over_y_min),
-            fmt_f64(r.shortfall_factor_vs_mt_over_me),
-            comma
-        ));
-    }
-    out.push_str("      ],\n");
-    out.push_str(&format!(
-        "      \"smooth_o1_global_max_ratio\": {},\n",
-        fmt_f64(pa.smooth_o1_global_max_ratio)
-    ));
-    out.push_str(&format!("      \"null_ensemble_draws\": {},\n", pa.null_ensemble_draws));
-    out.push_str(&format!(
-        "      \"null_ensemble_seed_hex\": \"{}\",\n",
-        pa.null_ensemble_seed_hex
-    ));
-    out.push_str(&format!(
-        "      \"null_ensemble_median_ratio\": {},\n",
-        fmt_f64(pa.null_ensemble_median_ratio)
-    ));
-    out.push_str(&format!(
-        "      \"null_ensemble_p95_ratio\": {},\n",
-        fmt_f64(pa.null_ensemble_p95_ratio)
-    ));
-    out.push_str(&format!(
-        "      \"null_ensemble_max_ratio\": {},\n",
-        fmt_f64(pa.null_ensemble_max_ratio)
-    ));
-    out.push_str(&format!(
-        "      \"null_ensemble_count_reaching_mt_over_me\": {},\n",
-        pa.null_ensemble_count_reaching_mt_over_me
-    ));
-    out.push_str(&format!(
-        "      \"flat_potential_drift_control\": {{\"initial_tau_re\": {}, \"initial_tau_im\": {}, \"final_tau_re\": {}, \"final_tau_im\": {}, \"final_y2_over_y1_abs\": {}, \"final_y3_over_y1_abs\": {}}},\n",
-        fmt_f64(pa.flat_drift_initial_tau_re),
-        fmt_f64(pa.flat_drift_initial_tau_im),
-        fmt_f64(pa.flat_drift_final_tau_re),
-        fmt_f64(pa.flat_drift_final_tau_im),
-        fmt_f64(pa.flat_drift_final_y2_over_y1_abs),
-        fmt_f64(pa.flat_drift_final_y3_over_y1_abs),
-    ));
-    out.push_str(&format!(
-        "      \"near_omega_resolution\": {{\"source_minimum_label\": \"{}\", \"tau_re\": {}, \"tau_im\": {}, \"dist_to_omega\": {}, \"u_mod_abs\": {}, \"u_mod_sq\": {}, \"q_l\": [{}, {}, {}], \"q_r\": [{}, {}, {}], \"q_row_form\": [{}, {}, {}], \"st_basis_proj_ratios\": {}, \"yukawa_re\": {}, \"yukawa_im\": {}, \"singular_values\": {}, \"min_q0_entry_abs\": {}, \"perturbed_o1_min_ratio\": {}, \"st_invariance_err\": {}, \"resolved_y_max_over_y_min\": {}}},\n",
-        pa.near_omega_source_minimum_label,
-        fmt_f64(pa.near_omega_tau_re),
-        fmt_f64(pa.near_omega_tau_im),
-        fmt_f64(pa.near_omega_dist),
-        fmt_f64(pa.near_omega_u_mod_abs),
-        fmt_f64(pa.near_omega_u_mod_sq),
-        pa.near_omega_q_l[0],
-        pa.near_omega_q_l[1],
-        pa.near_omega_q_l[2],
-        pa.near_omega_q_r[0],
-        pa.near_omega_q_r[1],
-        pa.near_omega_q_r[2],
-        pa.near_omega_q_row_form[0],
-        pa.near_omega_q_row_form[1],
-        pa.near_omega_q_row_form[2],
-        fmt_vec3(&pa.near_omega_st_proj_ratios),
-        fmt_mat3(&pa.near_omega_yukawa_re),
-        fmt_mat3(&pa.near_omega_yukawa_im),
-        fmt_vec3(&pa.near_omega_singular_values),
-        fmt_f64(pa.near_omega_min_q0_entry_abs),
-        fmt_f64(pa.near_omega_perturbed_o1_min_ratio),
-        fmt_f64(pa.near_omega_st_invariance_err),
-        fmt_f64(pa.near_omega_resolved_y_ratio),
-    ));
-    out.push_str(&format!(
-        "      \"warp_3434_resolution\": {{\"r_geodesic\": {}, \"r_inv_pow7\": {}, \"r_inv_pow8\": {}, \"o1_prefactor_at_k7\": {}}}\n",
-        fmt_f64(pa.warp_r_geodesic),
-        fmt_f64(pa.warp_r_inv_pow7),
-        fmt_f64(pa.warp_r_inv_pow8),
-        fmt_f64(pa.warp_o1_prefactor_at_k7),
-    ));
-    out.push_str("    }\n");
-    out.push_str("  },\n");
+    let fixed_stationarity: Vec<serde_json::Value> = pa
+        .fixed_point_stationarity
+        .iter()
+        .map(|r| {
+            json!({
+                "m": r.m,
+                "n": r.n,
+                "beta_j": clean_zero(r.beta_j),
+                "v_sugra_at_i": clean_zero(r.v_sugra_at_i),
+                "v_sugra_at_omega": clean_zero(r.v_sugra_at_omega),
+                "grad_v_sugra_at_i": clean_zero(r.grad_v_sugra_at_i),
+                "grad_v_sugra_at_omega": clean_zero(r.grad_v_sugra_at_omega),
+                "grad_v_noscale_at_i": clean_zero(r.grad_v_noscale_at_i),
+                "grad_v_noscale_at_omega": clean_zero(r.grad_v_noscale_at_omega),
+            })
+        })
+        .collect();
 
-    // Part B
-    out.push_str("  \"part_b_seesaw_rge\": {\n");
-    out.push_str(&format!("    \"m_r_gev\": {},\n", fmt_f64(pb.m_r_gev)));
-    out.push_str(&format!("    \"m_z_gev\": {},\n", fmt_f64(pb.m_z_gev)));
-    out.push_str(&format!("    \"rk4_steps_used\": {},\n", pb.rk4_steps_used));
-    out.push_str(&format!(
-        "    \"rk4_step_halving_err\": {},\n",
-        fmt_f64(pb.rk4_step_halving_err)
-    ));
-    out.push_str(&format!("    \"sm_at_mz\": {},\n", fmt_sm(&pb.sm_at_mz)));
-    out.push_str(&format!("    \"sm_at_mr\": {},\n", fmt_sm(&pb.sm_at_mr)));
-    out.push_str(&format!(
-        "    \"weinberg_norm_ratio_mz_over_mr\": {},\n",
-        fmt_f64(pb.weinberg_norm_ratio_mz_over_mr)
-    ));
-    out.push_str("    \"models\": [\n");
-    for (idx, m) in pb.models.iter().enumerate() {
-        let comma = if idx + 1 < pb.models.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"name\": \"{}\", \"group\": \"{}\", \"ordering\": \"{}\", \"source_minimum_label\": \"{}\", \"zero_free_modulus\": {}, \"tau_re\": {}, \"tau_im\": {}, \"sl2z_physical_err_at_mr\": {}, \"sl2z_physical_err_at_mz\": {}, \"takagi_recon_err_mr\": {}, \"takagi_recon_err_mz\": {}, \"pmns_unitarity_err_mr\": {}, \"pmns_unitarity_err_mz\": {}, \"m_nu_mr_re\": {}, \"m_nu_mr_im\": {}, \"m_nu_mz_re\": {}, \"m_nu_mz_im\": {}, \"m1_mr_mev\": {}, \"m2_mr_mev\": {}, \"m3_mr_mev\": {}, \"theta12_mr_deg\": {}, \"theta23_mr_deg\": {}, \"theta13_mr_deg\": {}, \"delta_cp_mr_deg\": {}, \"sum_mnu_mr_mev\": {}, \"m_bb_mr_mev\": {}, \"m1_mz_mev\": {}, \"m2_mz_mev\": {}, \"m3_mz_mev\": {}, \"theta12_mz_deg\": {}, \"theta23_mz_deg\": {}, \"theta13_mz_deg\": {}, \"delta_cp_mz_deg\": {}, \"sum_mnu_mz_mev\": {}, \"m_bb_mz_mev\": {}, \"sin2_theta12_mz\": {}, \"sin2_theta23_mz\": {}, \"sin2_theta13_mz\": {}, \"r_dm21_over_dm3l_mz\": {}, \"nufit_chi2_mz\": {}, \"delta_theta12_deg\": {}, \"delta_theta23_deg\": {}, \"delta_theta13_deg\": {}, \"delta_delta_cp_deg\": {}, \"sum_mnu_rge_ratio\": {}, \"juno_sign_dm31\": {}, \"clears_desi_dr2_72mev\": {}, \"above_legend1000_15mev\": {}}}{}\n",
-            m.name,
-            m.group,
-            m.ordering,
-            m.source_minimum_label,
-            m.zero_free_modulus,
-            fmt_f64(m.tau_re),
-            fmt_f64(m.tau_im),
-            fmt_f64(m.sl2z_physical_err_at_mr),
-            fmt_f64(m.sl2z_physical_err_at_mz),
-            fmt_f64(m.takagi_recon_err_mr),
-            fmt_f64(m.takagi_recon_err_mz),
-            fmt_f64(m.pmns_unitarity_err_mr),
-            fmt_f64(m.pmns_unitarity_err_mz),
-            fmt_mat3(&m.m_nu_mr_re),
-            fmt_mat3(&m.m_nu_mr_im),
-            fmt_mat3(&m.m_nu_mz_re),
-            fmt_mat3(&m.m_nu_mz_im),
-            fmt_f64(m.m1_mr_mev),
-            fmt_f64(m.m2_mr_mev),
-            fmt_f64(m.m3_mr_mev),
-            fmt_f64(m.theta12_mr_deg),
-            fmt_f64(m.theta23_mr_deg),
-            fmt_f64(m.theta13_mr_deg),
-            fmt_f64(m.delta_cp_mr_deg),
-            fmt_f64(m.sum_mnu_mr_mev),
-            fmt_f64(m.m_bb_mr_mev),
-            fmt_f64(m.m1_mz_mev),
-            fmt_f64(m.m2_mz_mev),
-            fmt_f64(m.m3_mz_mev),
-            fmt_f64(m.theta12_mz_deg),
-            fmt_f64(m.theta23_mz_deg),
-            fmt_f64(m.theta13_mz_deg),
-            fmt_f64(m.delta_cp_mz_deg),
-            fmt_f64(m.sum_mnu_mz_mev),
-            fmt_f64(m.m_bb_mz_mev),
-            fmt_f64(m.sin2_theta12_mz),
-            fmt_f64(m.sin2_theta23_mz),
-            fmt_f64(m.sin2_theta13_mz),
-            fmt_f64(m.r_dm21_over_dm3l_mz),
-            fmt_f64(m.nufit_chi2_mz),
-            fmt_f64(m.delta_theta12_deg),
-            fmt_f64(m.delta_theta23_deg),
-            fmt_f64(m.delta_theta13_deg),
-            fmt_f64(m.delta_delta_cp_deg),
-            fmt_f64(m.sum_mnu_rge_ratio),
-            m.juno_sign_dm31,
-            m.clears_desi_dr2_72mev,
-            m.above_legend1000_15mev,
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
+    let stab_minima: Vec<serde_json::Value> = pa
+        .stabilized_minima
+        .iter()
+        .map(|r| {
+            json!({
+                "label": r.label,
+                "potential_type": r.potential_type,
+                "m": r.m,
+                "n": r.n,
+                "beta_j": clean_zero(r.beta_j),
+                "tau_re": clean_zero(r.tau_re),
+                "tau_im": clean_zero(r.tau_im),
+                "tau_abs": clean_zero(r.tau_abs),
+                "dist_to_omega": clean_zero(r.dist_to_omega),
+                "dist_to_i": clean_zero(r.dist_to_i),
+                "v_min": clean_zero(r.v_min),
+                "v_scale": clean_zero(r.v_scale),
+                "grad_norm_at_min": clean_zero(r.grad_norm_at_min),
+                "is_unit_arc_boundary": r.is_unit_arc_boundary,
+                "tangential_grad_norm": clean_zero(r.tangential_grad_norm),
+                "radial_inward_grad": clean_zero(r.radial_inward_grad),
+                "v_sl2z_s_rel_err": clean_zero(r.v_sl2z_s_rel_err),
+                "in_fundamental_domain": r.in_fundamental_domain,
+            })
+        })
+        .collect();
+
+    let pocket_rows: Vec<serde_json::Value> = pa
+        .pocket_smooth_o1_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "label": r.label,
+                "tau_re": clean_zero(r.tau_re),
+                "tau_im": clean_zero(r.tau_im),
+                "max_ratio_y_max_over_y_min": clean_zero(r.max_ratio_y_max_over_y_min),
+                "shortfall_factor_vs_mt_over_me": clean_zero(r.shortfall_factor_vs_mt_over_me),
+            })
+        })
+        .collect();
+
+    let pb_models: Vec<serde_json::Value> = pb
+        .models
+        .iter()
+        .map(|m| {
+            json!({
+                "name": m.name,
+                "group": m.group,
+                "ordering": m.ordering,
+                "source_minimum_label": m.source_minimum_label,
+                "zero_free_modulus": m.zero_free_modulus,
+                "tau_re": clean_zero(m.tau_re),
+                "tau_im": clean_zero(m.tau_im),
+                "sl2z_physical_err_at_mr": clean_zero(m.sl2z_physical_err_at_mr),
+                "sl2z_physical_err_at_mz": clean_zero(m.sl2z_physical_err_at_mz),
+                "takagi_recon_err_mr": clean_zero(m.takagi_recon_err_mr),
+                "takagi_recon_err_mz": clean_zero(m.takagi_recon_err_mz),
+                "pmns_unitarity_err_mr": clean_zero(m.pmns_unitarity_err_mr),
+                "pmns_unitarity_err_mz": clean_zero(m.pmns_unitarity_err_mz),
+                "m_nu_mr_re": clean_mat3(&m.m_nu_mr_re),
+                "m_nu_mr_im": clean_mat3(&m.m_nu_mr_im),
+                "m_nu_mz_re": clean_mat3(&m.m_nu_mz_re),
+                "m_nu_mz_im": clean_mat3(&m.m_nu_mz_im),
+                "m1_mr_mev": clean_zero(m.m1_mr_mev),
+                "m2_mr_mev": clean_zero(m.m2_mr_mev),
+                "m3_mr_mev": clean_zero(m.m3_mr_mev),
+                "theta12_mr_deg": clean_zero(m.theta12_mr_deg),
+                "theta23_mr_deg": clean_zero(m.theta23_mr_deg),
+                "theta13_mr_deg": clean_zero(m.theta13_mr_deg),
+                "delta_cp_mr_deg": clean_zero(m.delta_cp_mr_deg),
+                "sum_mnu_mr_mev": clean_zero(m.sum_mnu_mr_mev),
+                "m_bb_mr_mev": clean_zero(m.m_bb_mr_mev),
+                "m1_mz_mev": clean_zero(m.m1_mz_mev),
+                "m2_mz_mev": clean_zero(m.m2_mz_mev),
+                "m3_mz_mev": clean_zero(m.m3_mz_mev),
+                "theta12_mz_deg": clean_zero(m.theta12_mz_deg),
+                "theta23_mz_deg": clean_zero(m.theta23_mz_deg),
+                "theta13_mz_deg": clean_zero(m.theta13_mz_deg),
+                "delta_cp_mz_deg": clean_zero(m.delta_cp_mz_deg),
+                "sum_mnu_mz_mev": clean_zero(m.sum_mnu_mz_mev),
+                "m_bb_mz_mev": clean_zero(m.m_bb_mz_mev),
+                "sin2_theta12_mz": clean_zero(m.sin2_theta12_mz),
+                "sin2_theta23_mz": clean_zero(m.sin2_theta23_mz),
+                "sin2_theta13_mz": clean_zero(m.sin2_theta13_mz),
+                "r_dm21_over_dm3l_mz": clean_zero(m.r_dm21_over_dm3l_mz),
+                "nufit_chi2_mz": clean_zero(m.nufit_chi2_mz),
+                "delta_theta12_deg": clean_zero(m.delta_theta12_deg),
+                "delta_theta23_deg": clean_zero(m.delta_theta23_deg),
+                "delta_theta13_deg": clean_zero(m.delta_theta13_deg),
+                "delta_delta_cp_deg": clean_zero(m.delta_delta_cp_deg),
+                "sum_mnu_rge_ratio": clean_zero(m.sum_mnu_rge_ratio),
+                "juno_sign_dm31": m.juno_sign_dm31,
+                "clears_desi_dr2_72mev": m.clears_desi_dr2_72mev,
+                "above_legend1000_15mev": m.above_legend1000_15mev,
+            })
+        })
+        .collect();
+
     let no_mod = &pb.models[0];
     let io_mod = &pb.models[2];
-    out.push_str(&format!(
-        "    \"falsification_windows\": {{\"juno_no_sign_dm31\": 1, \"juno_io_sign_dm31\": -1, \"no_sum_mnu_min_mev\": {}, \"no_sum_mnu_model_mev\": {}, \"io_sum_mnu_min_mev\": {}, \"io_sum_mnu_model_mev\": {}, \"no_m_bb_model_mev\": {}, \"io_m_bb_min_mev\": {}, \"io_m_bb_model_mev\": {}, \"no_dune_delta_cp_deg\": {}, \"io_dune_delta_cp_deg\": {}}},\n",
-        fmt_f64(pb.no_sum_mnu_min_mev),
-        fmt_f64(no_mod.sum_mnu_mz_mev),
-        fmt_f64(pb.io_sum_mnu_min_mev),
-        fmt_f64(io_mod.sum_mnu_mz_mev),
-        fmt_f64(no_mod.m_bb_mz_mev),
-        fmt_f64(pb.io_m_bb_min_mev),
-        fmt_f64(io_mod.m_bb_mz_mev),
-        fmt_f64(no_mod.delta_cp_mz_deg),
-        fmt_f64(io_mod.delta_cp_mz_deg),
-    ));
-    out.push_str(&format!(
-        "    \"negative_controls\": {{\"broken_sl2z_weight_err\": {}, \"dirac_no_m_bb_mev\": {}, \"dirac_io_m_bb_mev\": {}}}\n",
-        fmt_f64(pb.broken_sl2z_weight_err),
-        fmt_f64(pb.dirac_no_m_bb_mev),
-        fmt_f64(pb.dirac_io_m_bb_mev),
-    ));
-    out.push_str("  },\n");
 
-    // Part C
-    out.push_str("  \"part_c_strongcp_rge\": {\n");
-    out.push_str(&format!("    \"m_pl_gev\": {},\n", fmt_f64(pc.m_pl_gev)));
-    out.push_str(&format!("    \"m_pl_full_gev\": {},\n", fmt_f64(pc.m_pl_full_gev)));
-    out.push_str(&format!("    \"m_nb_gev\": {},\n", fmt_f64(pc.m_nb_gev)));
-    out.push_str(&format!("    \"m_z_gev\": {},\n", fmt_f64(pc.m_z_gev)));
-    out.push_str(&format!("    \"decades_total\": {},\n", fmt_f64(pc.decades_total)));
-    out.push_str(&format!("    \"rk4_steps_uv\": {},\n", pc.rk4_steps_uv));
-    out.push_str(&format!("    \"rk4_steps_ir\": {},\n", pc.rk4_steps_ir));
-    out.push_str(&format!(
-        "    \"rk4_step_halving_err\": {},\n",
-        fmt_f64(pc.rk4_step_halving_err)
-    ));
-    out.push_str(&format!(
-        "    \"threshold_matching_continuity_err\": {},\n",
-        fmt_f64(pc.threshold_matching_continuity_err)
-    ));
-    out.push_str(&format!(
-        "    \"roundtrip_mz_closure_err\": {},\n",
-        fmt_f64(pc.roundtrip_mz_closure_err)
-    ));
-    out.push_str(&format!(
-        "    \"alpha_s_mz_init\": {},\n",
-        fmt_f64(pc.alpha_s_mz_init)
-    ));
-    out.push_str(&format!(
-        "    \"alpha_s_mz_down\": {},\n",
-        fmt_f64(pc.alpha_s_mz_down)
-    ));
-    out.push_str(&format!(
-        "    \"benchmark_rge\": {{\"sm_mpl\": {}, \"lam_hs_mpl\": {}, \"lam_s_mpl\": {}, \"g_nb_mpl\": {}, \"sm_at_mnb\": {}, \"lam_hs_at_mnb\": {}, \"g_nb_at_mnb\": {}, \"sm_at_mz\": {}, \"delta_theta_1loop\": {}, \"delta_theta_2loop\": {}, \"delta_theta_3loop\": {}, \"delta_theta_sm_ir\": {}, \"theta_bar_mz\": {}}},\n",
-        fmt_sm(&pc.benchmark_rge.sm_mpl),
-        fmt_f64(pc.benchmark_rge.lam_hs_mpl),
-        fmt_f64(pc.benchmark_rge.lam_s_mpl),
-        fmt_f64(pc.benchmark_rge.g_nb_mpl),
-        fmt_sm(&pc.benchmark_rge.sm_at_mnb),
-        fmt_f64(pc.benchmark_rge.lam_hs_at_mnb),
-        fmt_f64(pc.benchmark_rge.g_nb_at_mnb),
-        fmt_sm(&pc.benchmark_rge.sm_at_mz),
-        fmt_f64(pc.benchmark_rge.delta_theta_1loop),
-        fmt_f64(pc.benchmark_rge.delta_theta_2loop),
-        fmt_f64(pc.benchmark_rge.delta_theta_3loop),
-        fmt_f64(pc.benchmark_rge.delta_theta_sm_ir),
-        fmt_f64(pc.benchmark_rge.theta_bar_mz),
-    ));
-    out.push_str(&format!(
-        "    \"nelson_barr_4x4\": {{\"m_q_gev\": {}, \"m_d_real\": {}, \"m_u_real\": {}, \"b_over_mq_re\": {}, \"b_over_mq_im\": {}, \"down_masses_gev\": {}, \"up_masses_gev\": {}, \"det_nb_re\": {}, \"det_nb_im\": {}, \"det_nb_im_rel\": {}, \"ckm_unitarity_err\": {}, \"ckm_vus\": {}, \"ckm_vcb\": {}, \"ckm_vub\": {}, \"ckm_jarlskog\": {}, \"pdg_jarlskog\": {}, \"jarlskog_rel_err_vs_pdg\": {}, \"phi_cp_invariant\": {}}},\n",
-        fmt_f64(pc.m_q_gev),
-        fmt_mat3(&pc.m_d_real),
-        fmt_mat3(&pc.m_u_real),
-        fmt_vec3(&pc.b_over_mq_re),
-        fmt_vec3(&pc.b_over_mq_im),
-        fmt_vec3(&pc.down_masses_gev),
-        fmt_vec3(&pc.up_masses_gev),
-        fmt_f64(pc.det_nb_re),
-        fmt_f64(pc.det_nb_im),
-        fmt_f64(pc.det_nb_im_rel),
-        fmt_f64(pc.ckm_unitarity_err),
-        fmt_f64(pc.ckm_vus),
-        fmt_f64(pc.ckm_vcb),
-        fmt_f64(pc.ckm_vub),
-        fmt_f64(pc.ckm_jarlskog),
-        fmt_f64(pc.pdg_jarlskog),
-        fmt_f64(pc.jarlskog_rel_err_vs_pdg),
-        fmt_f64(pc.phi_cp_invariant),
-    ));
-    out.push_str("    \"survival_grid\": [\n");
-    for (idx, r) in pc.survival_grid.iter().enumerate() {
-        let comma = if idx + 1 < pc.survival_grid.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"lam_hs_mpl\": {}, \"g_nb_mpl\": {}, \"lam_hs_at_mnb\": {}, \"g_nb_at_mnb\": {}, \"yt_at_mnb\": {}, \"g3_at_mnb\": {}, \"delta_theta_1loop\": {}, \"delta_theta_2loop\": {}, \"delta_theta_3loop\": {}, \"delta_theta_sm_ir\": {}, \"theta_bar_mz\": {}, \"d_n_ecm\": {}, \"survives_nedm_1e10\": {}, \"below_n2edm_1e27\": {}}}{}\n",
-            fmt_f64(r.lam_hs_mpl),
-            fmt_f64(r.g_nb_mpl),
-            fmt_f64(r.lam_hs_at_mnb),
-            fmt_f64(r.g_nb_at_mnb),
-            fmt_f64(r.yt_at_mnb),
-            fmt_f64(r.g3_at_mnb),
-            fmt_f64(r.delta_theta_1loop),
-            fmt_f64(r.delta_theta_2loop),
-            fmt_f64(r.delta_theta_3loop),
-            fmt_f64(r.delta_theta_sm_ir),
-            fmt_f64(r.theta_bar_mz),
-            fmt_f64(r.d_n_ecm),
-            r.survives_nedm_1e10,
-            r.below_n2edm_1e27,
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!(
-        "    \"dynamic_ceilings\": {{\"g_nb_max_2loop_only_mpl\": {}, \"lam_hs_max_at_gnb_1e3_mpl\": {}, \"lam_hs_max_at_gnb_1e2_mpl\": {}, \"grid_surviving_count\": {}, \"grid_total_count\": {}}},\n",
-        fmt_f64(pc.g_nb_max_2loop_only_mpl),
-        fmt_f64(pc.lam_hs_max_at_gnb_1e3_mpl),
-        fmt_f64(pc.lam_hs_max_at_gnb_1e2_mpl),
-        pc.grid_surviving_count,
-        pc.grid_total_count,
-    ));
-    out.push_str("    \"axion_z18_and_experiments\": {\n");
-    out.push_str(&format!("      \"chi_qcd_gev4\": {},\n", fmt_f64(pc.chi_qcd_gev4)));
-    out.push_str(&format!(
-        "      \"z18_at_fa11_reduced_mp\": {},\n",
-        fmt_f64(pc.z18_at_fa11_reduced_mp)
-    ));
-    out.push_str(&format!(
-        "      \"z18_at_fa11_log10_reduced_mp\": {},\n",
-        fmt_f64(pc.z18_at_fa11_log10_reduced_mp)
-    ));
-    out.push_str(&format!(
-        "      \"z18_at_fa11_log10_full_mpl\": {},\n",
-        fmt_f64(pc.z18_at_fa11_log10_full_mpl)
-    ));
-    out.push_str(&format!(
-        "      \"z18_d_n_at_fa11_ecm\": {},\n",
-        fmt_f64(pc.z18_d_n_at_fa11_ecm)
-    ));
-    out.push_str(&format!(
-        "      \"n2edm_theta_bar_reach\": {},\n",
-        fmt_f64(pc.n2edm_theta_bar_reach)
-    ));
-    out.push_str(&format!(
-        "      \"n2edm_dn_target_ecm\": {},\n",
-        fmt_f64(pc.n2edm_dn_target_ecm)
-    ));
-    out.push_str("      \"bands\": [\n");
-    for (idx, b) in pc.axion_bands.iter().enumerate() {
-        let comma = if idx + 1 < pc.axion_bands.len() { "," } else { "" };
-        out.push_str(&format!(
-            "        {{\"model\": \"{}\", \"e_over_n\": {}, \"f_a_gev\": {}, \"m_a_uev\": {}, \"g_agamma_gev_inv\": {}, \"log10_delta_theta_z18_reduced_mp\": {}, \"log10_delta_theta_z18_full_mpl\": {}, \"in_admx_2_40_uev\": {}, \"in_madmax_40_400_uev\": {}, \"in_iaxo_reach\": {}}}{}\n",
-            b.model,
-            fmt_f64(b.e_over_n),
-            fmt_f64(b.f_a_gev),
-            fmt_f64(b.m_a_uev),
-            fmt_f64(b.g_agamma_gev_inv),
-            fmt_f64(b.log10_delta_theta_z18_reduced_mp),
-            fmt_f64(b.log10_delta_theta_z18_full_mpl),
-            b.in_admx_2_40_uev,
-            b.in_madmax_40_400_uev,
-            b.in_iaxo_reach,
-            comma
-        ));
-    }
-    out.push_str("      ]\n");
-    out.push_str("    },\n");
-    out.push_str(&format!(
-        "    \"negative_controls\": {{\"non_triangular_c03_im_gev\": {}, \"non_triangular_det_im_rel\": {}, \"non_triangular_theta_bar\": {}, \"non_triangular_exclusion_factor\": {}, \"z5_at_fa11_log10_reduced_mp\": {}, \"z5_at_fa11_log10_full_mpl\": {}}}\n",
-        fmt_f64(pc.non_triangular_c03_im_gev),
-        fmt_f64(pc.non_triangular_det_im_rel),
-        fmt_f64(pc.non_triangular_theta_bar),
-        fmt_f64(pc.non_triangular_exclusion_factor),
-        fmt_f64(pc.z5_at_fa11_log10_reduced_mp),
-        fmt_f64(pc.z5_at_fa11_log10_full_mpl),
-    ));
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let survival_grid: Vec<serde_json::Value> = pc
+        .survival_grid
+        .iter()
+        .map(|r| {
+            json!({
+                "lam_hs_mpl": clean_zero(r.lam_hs_mpl),
+                "g_nb_mpl": clean_zero(r.g_nb_mpl),
+                "lam_hs_at_mnb": clean_zero(r.lam_hs_at_mnb),
+                "g_nb_at_mnb": clean_zero(r.g_nb_at_mnb),
+                "yt_at_mnb": clean_zero(r.yt_at_mnb),
+                "g3_at_mnb": clean_zero(r.g3_at_mnb),
+                "delta_theta_1loop": clean_zero(r.delta_theta_1loop),
+                "delta_theta_2loop": clean_zero(r.delta_theta_2loop),
+                "delta_theta_3loop": clean_zero(r.delta_theta_3loop),
+                "delta_theta_sm_ir": clean_zero(r.delta_theta_sm_ir),
+                "theta_bar_mz": clean_zero(r.theta_bar_mz),
+                "d_n_ecm": clean_zero(r.d_n_ecm),
+                "survives_nedm_1e10": r.survives_nedm_1e10,
+                "below_n2edm_1e27": r.below_n2edm_1e27,
+            })
+        })
+        .collect();
+
+    let axion_bands: Vec<serde_json::Value> = pc
+        .axion_bands
+        .iter()
+        .map(|b| {
+            json!({
+                "model": b.model,
+                "e_over_n": clean_zero(b.e_over_n),
+                "f_a_gev": clean_zero(b.f_a_gev),
+                "m_a_uev": clean_zero(b.m_a_uev),
+                "g_agamma_gev_inv": clean_zero(b.g_agamma_gev_inv),
+                "log10_delta_theta_z18_reduced_mp": clean_zero(b.log10_delta_theta_z18_reduced_mp),
+                "log10_delta_theta_z18_full_mpl": clean_zero(b.log10_delta_theta_z18_full_mpl),
+                "in_admx_2_40_uev": b.in_admx_2_40_uev,
+                "in_madmax_40_400_uev": b.in_madmax_40_400_uev,
+                "in_iaxo_reach": b.in_iaxo_reach,
+            })
+        })
+        .collect();
+
+    let payload = json!({
+        "schema": "modular-flavor-seesaw-strongcp-v1",
+        "mode": mode,
+        "wall_ms": clean_zero(wall_ms),
+        "part_a_modular_stabilization": {
+            "covariance_audits": cov_audits,
+            "max_sl2z_covariance_err": clean_zero(pa.max_sl2z_covariance_err),
+            "fixed_point_zeros": {
+                "e4_at_omega_abs": clean_zero(pa.e4_at_omega_abs),
+                "e6_at_i_abs": clean_zero(pa.e6_at_i_abs),
+                "e2_star_at_omega_abs": clean_zero(pa.e2_star_at_omega_abs),
+                "e2_star_at_i_abs": clean_zero(pa.e2_star_at_i_abs),
+                "j_at_i_re": clean_zero(pa.j_at_i_re),
+                "j_at_i_im": clean_zero(pa.j_at_i_im),
+                "j_at_i_err_from_1728": clean_zero(pa.j_at_i_err_from_1728),
+                "j_at_omega_abs": clean_zero(pa.j_at_omega_abs),
+                "e4_at_i_re": clean_zero(pa.e4_at_i_re),
+                "e6_at_omega_re": clean_zero(pa.e6_at_omega_re),
+            },
+            "fixed_point_stationarity": fixed_stationarity,
+            "stabilized_minima": stab_minima,
+            "domain_scan_points": pa.domain_scan_points,
+            "hierarchy_wall": {
+                "mt_over_me_obs": clean_zero(pa.mt_over_me_obs),
+                "me_over_mt_obs": clean_zero(pa.me_over_mt_obs),
+                "pocket_smooth_o1_rows": pocket_rows,
+                "smooth_o1_global_max_ratio": clean_zero(pa.smooth_o1_global_max_ratio),
+                "null_ensemble_draws": pa.null_ensemble_draws,
+                "null_ensemble_seed_hex": pa.null_ensemble_seed_hex,
+                "null_ensemble_median_ratio": clean_zero(pa.null_ensemble_median_ratio),
+                "null_ensemble_p95_ratio": clean_zero(pa.null_ensemble_p95_ratio),
+                "null_ensemble_max_ratio": clean_zero(pa.null_ensemble_max_ratio),
+                "null_ensemble_count_reaching_mt_over_me": pa.null_ensemble_count_reaching_mt_over_me,
+                "flat_potential_drift_control": {
+                    "initial_tau_re": clean_zero(pa.flat_drift_initial_tau_re),
+                    "initial_tau_im": clean_zero(pa.flat_drift_initial_tau_im),
+                    "final_tau_re": clean_zero(pa.flat_drift_final_tau_re),
+                    "final_tau_im": clean_zero(pa.flat_drift_final_tau_im),
+                    "final_y2_over_y1_abs": clean_zero(pa.flat_drift_final_y2_over_y1_abs),
+                    "final_y3_over_y1_abs": clean_zero(pa.flat_drift_final_y3_over_y1_abs),
+                },
+                "near_omega_resolution": {
+                    "source_minimum_label": pa.near_omega_source_minimum_label,
+                    "tau_re": clean_zero(pa.near_omega_tau_re),
+                    "tau_im": clean_zero(pa.near_omega_tau_im),
+                    "dist_to_omega": clean_zero(pa.near_omega_dist),
+                    "u_mod_abs": clean_zero(pa.near_omega_u_mod_abs),
+                    "u_mod_sq": clean_zero(pa.near_omega_u_mod_sq),
+                    "q_l": pa.near_omega_q_l,
+                    "q_r": pa.near_omega_q_r,
+                    "q_row_form": pa.near_omega_q_row_form,
+                    "st_basis_proj_ratios": clean_vec3(&pa.near_omega_st_proj_ratios),
+                    "yukawa_re": clean_mat3(&pa.near_omega_yukawa_re),
+                    "yukawa_im": clean_mat3(&pa.near_omega_yukawa_im),
+                    "singular_values": clean_vec3(&pa.near_omega_singular_values),
+                    "min_q0_entry_abs": clean_zero(pa.near_omega_min_q0_entry_abs),
+                    "perturbed_o1_min_ratio": clean_zero(pa.near_omega_perturbed_o1_min_ratio),
+                    "st_invariance_err": clean_zero(pa.near_omega_st_invariance_err),
+                    "resolved_y_max_over_y_min": clean_zero(pa.near_omega_resolved_y_ratio),
+                },
+                "warp_3434_resolution": {
+                    "r_geodesic": clean_zero(pa.warp_r_geodesic),
+                    "r_inv_pow7": clean_zero(pa.warp_r_inv_pow7),
+                    "r_inv_pow8": clean_zero(pa.warp_r_inv_pow8),
+                    "o1_prefactor_at_k7": clean_zero(pa.warp_o1_prefactor_at_k7),
+                },
+            },
+        },
+        "part_b_seesaw_rge": {
+            "m_r_gev": clean_zero(pb.m_r_gev),
+            "m_z_gev": clean_zero(pb.m_z_gev),
+            "rk4_steps_used": pb.rk4_steps_used,
+            "rk4_step_halving_err": clean_zero(pb.rk4_step_halving_err),
+            "sm_at_mz": sm_json(&pb.sm_at_mz),
+            "sm_at_mr": sm_json(&pb.sm_at_mr),
+            "weinberg_norm_ratio_mz_over_mr": clean_zero(pb.weinberg_norm_ratio_mz_over_mr),
+            "models": pb_models,
+            "falsification_windows": {
+                "juno_no_sign_dm31": 1,
+                "juno_io_sign_dm31": -1,
+                "no_sum_mnu_min_mev": clean_zero(pb.no_sum_mnu_min_mev),
+                "no_sum_mnu_model_mev": clean_zero(no_mod.sum_mnu_mz_mev),
+                "io_sum_mnu_min_mev": clean_zero(pb.io_sum_mnu_min_mev),
+                "io_sum_mnu_model_mev": clean_zero(io_mod.sum_mnu_mz_mev),
+                "no_m_bb_model_mev": clean_zero(no_mod.m_bb_mz_mev),
+                "io_m_bb_min_mev": clean_zero(pb.io_m_bb_min_mev),
+                "io_m_bb_model_mev": clean_zero(io_mod.m_bb_mz_mev),
+                "no_dune_delta_cp_deg": clean_zero(no_mod.delta_cp_mz_deg),
+                "io_dune_delta_cp_deg": clean_zero(io_mod.delta_cp_mz_deg),
+            },
+            "negative_controls": {
+                "broken_sl2z_weight_err": clean_zero(pb.broken_sl2z_weight_err),
+                "dirac_no_m_bb_mev": clean_zero(pb.dirac_no_m_bb_mev),
+                "dirac_io_m_bb_mev": clean_zero(pb.dirac_io_m_bb_mev),
+            },
+        },
+        "part_c_strongcp_rge": {
+            "m_pl_gev": clean_zero(pc.m_pl_gev),
+            "m_pl_full_gev": clean_zero(pc.m_pl_full_gev),
+            "m_nb_gev": clean_zero(pc.m_nb_gev),
+            "m_z_gev": clean_zero(pc.m_z_gev),
+            "decades_total": clean_zero(pc.decades_total),
+            "rk4_steps_uv": pc.rk4_steps_uv,
+            "rk4_steps_ir": pc.rk4_steps_ir,
+            "rk4_step_halving_err": clean_zero(pc.rk4_step_halving_err),
+            "threshold_matching_continuity_err": clean_zero(pc.threshold_matching_continuity_err),
+            "roundtrip_mz_closure_err": clean_zero(pc.roundtrip_mz_closure_err),
+            "alpha_s_mz_init": clean_zero(pc.alpha_s_mz_init),
+            "alpha_s_mz_down": clean_zero(pc.alpha_s_mz_down),
+            "benchmark_rge": {
+                "sm_mpl": sm_json(&pc.benchmark_rge.sm_mpl),
+                "lam_hs_mpl": clean_zero(pc.benchmark_rge.lam_hs_mpl),
+                "lam_s_mpl": clean_zero(pc.benchmark_rge.lam_s_mpl),
+                "g_nb_mpl": clean_zero(pc.benchmark_rge.g_nb_mpl),
+                "sm_at_mnb": sm_json(&pc.benchmark_rge.sm_at_mnb),
+                "lam_hs_at_mnb": clean_zero(pc.benchmark_rge.lam_hs_at_mnb),
+                "g_nb_at_mnb": clean_zero(pc.benchmark_rge.g_nb_at_mnb),
+                "sm_at_mz": sm_json(&pc.benchmark_rge.sm_at_mz),
+                "delta_theta_1loop": clean_zero(pc.benchmark_rge.delta_theta_1loop),
+                "delta_theta_2loop": clean_zero(pc.benchmark_rge.delta_theta_2loop),
+                "delta_theta_3loop": clean_zero(pc.benchmark_rge.delta_theta_3loop),
+                "delta_theta_sm_ir": clean_zero(pc.benchmark_rge.delta_theta_sm_ir),
+                "theta_bar_mz": clean_zero(pc.benchmark_rge.theta_bar_mz),
+            },
+            "nelson_barr_4x4": {
+                "m_q_gev": clean_zero(pc.m_q_gev),
+                "m_d_real": clean_mat3(&pc.m_d_real),
+                "m_u_real": clean_mat3(&pc.m_u_real),
+                "b_over_mq_re": clean_vec3(&pc.b_over_mq_re),
+                "b_over_mq_im": clean_vec3(&pc.b_over_mq_im),
+                "down_masses_gev": clean_vec3(&pc.down_masses_gev),
+                "up_masses_gev": clean_vec3(&pc.up_masses_gev),
+                "det_nb_re": clean_zero(pc.det_nb_re),
+                "det_nb_im": clean_zero(pc.det_nb_im),
+                "det_nb_im_rel": clean_zero(pc.det_nb_im_rel),
+                "ckm_unitarity_err": clean_zero(pc.ckm_unitarity_err),
+                "ckm_vus": clean_zero(pc.ckm_vus),
+                "ckm_vcb": clean_zero(pc.ckm_vcb),
+                "ckm_vub": clean_zero(pc.ckm_vub),
+                "ckm_jarlskog": clean_zero(pc.ckm_jarlskog),
+                "pdg_jarlskog": clean_zero(pc.pdg_jarlskog),
+                "jarlskog_rel_err_vs_pdg": clean_zero(pc.jarlskog_rel_err_vs_pdg),
+                "phi_cp_invariant": clean_zero(pc.phi_cp_invariant),
+            },
+            "survival_grid": survival_grid,
+            "dynamic_ceilings": {
+                "g_nb_max_2loop_only_mpl": clean_zero(pc.g_nb_max_2loop_only_mpl),
+                "lam_hs_max_at_gnb_1e3_mpl": clean_zero(pc.lam_hs_max_at_gnb_1e3_mpl),
+                "lam_hs_max_at_gnb_1e2_mpl": clean_zero(pc.lam_hs_max_at_gnb_1e2_mpl),
+                "grid_surviving_count": pc.grid_surviving_count,
+                "grid_total_count": pc.grid_total_count,
+            },
+            "axion_z18_and_experiments": {
+                "chi_qcd_gev4": clean_zero(pc.chi_qcd_gev4),
+                "z18_at_fa11_reduced_mp": clean_zero(pc.z18_at_fa11_reduced_mp),
+                "z18_at_fa11_log10_reduced_mp": clean_zero(pc.z18_at_fa11_log10_reduced_mp),
+                "z18_at_fa11_log10_full_mpl": clean_zero(pc.z18_at_fa11_log10_full_mpl),
+                "z18_d_n_at_fa11_ecm": clean_zero(pc.z18_d_n_at_fa11_ecm),
+                "n2edm_theta_bar_reach": clean_zero(pc.n2edm_theta_bar_reach),
+                "n2edm_dn_target_ecm": clean_zero(pc.n2edm_dn_target_ecm),
+                "bands": axion_bands,
+            },
+            "negative_controls": {
+                "non_triangular_c03_im_gev": clean_zero(pc.non_triangular_c03_im_gev),
+                "non_triangular_det_im_rel": clean_zero(pc.non_triangular_det_im_rel),
+                "non_triangular_theta_bar": clean_zero(pc.non_triangular_theta_bar),
+                "non_triangular_exclusion_factor": clean_zero(pc.non_triangular_exclusion_factor),
+                "z5_at_fa11_log10_reduced_mp": clean_zero(pc.z5_at_fa11_log10_reduced_mp),
+                "z5_at_fa11_log10_full_mpl": clean_zero(pc.z5_at_fa11_log10_full_mpl),
+            },
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 // =================================================================================================
@@ -4220,48 +4039,24 @@ fn serialize_json(
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = std::env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                assert!(i < args.len(), "missing value after --mode");
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                assert!(i < args.len(), "missing value after --out");
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("unknown argument: {}", other),
-        }
-        i += 1;
-    }
-
-    assert!(
-        mode == "smoke" || mode == "full",
-        "--mode must be smoke or full, got {}",
-        mode
-    );
-    let smoke = mode == "smoke";
-    let dest = out_path.unwrap_or_else(|| {
-        PathBuf::from(if smoke {
-            "results-smoke.json"
+    // Supports --mode smoke|full, --smoke, --full, --out <path>
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let dest = PathBuf::from(args.out.unwrap_or_else(|| {
+        if smoke {
+            "results-smoke.json".to_string()
         } else {
-            "results-full.json"
-        })
-    });
+            "results-full.json".to_string()
+        }
+    }));
 
     let part_a = run_part_a(smoke);
     let part_b = run_part_b(&part_a, smoke);
     let part_c = run_part_c(smoke);
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
-    let json = serialize_json(&mode, wall_ms, &part_a, &part_b, &part_c);
+    let json = serialize_json(mode, wall_ms, &part_a, &part_b, &part_c);
     if let Some(parent) = dest.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).expect("failed to create output directory");

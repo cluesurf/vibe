@@ -3,3 +3,10 @@ name = "bell-vacuum-atomic-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Phase 10 Track 10G: Loophole-free open-line Bell routing on {3,4,3,4}, dressed interacting vacuum area-law entanglement and Quantum Darwinism einselection, and ab initio discrete D_4 atomic and H_2 covalent chemistry"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

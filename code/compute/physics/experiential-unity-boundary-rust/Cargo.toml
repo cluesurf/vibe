@@ -3,3 +3,12 @@ name = "experiential-unity-boundary-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Exact quantum linear-algebra, Petz recovery, branch-relative Darwinism, graded split-brain, hyperbolic cusp QEC, and bare-U persistence benchmarks for experiential unity boundaries"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

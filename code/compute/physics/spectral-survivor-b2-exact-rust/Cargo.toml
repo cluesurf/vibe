@@ -4,3 +4,8 @@ version = "0.1.0"
 edition.workspace = true
 description = "Exact zero-PRNG spectral radius survivor elimination (Depth-5 Schur upper bound + ULP-outward-rounded finite-support split-quad 4-step Cartier-Foata Rayleigh-Ritz lower bound) and W(F_4)-symmetry-reduced exact B_2 holographic ternary qLDPC distance solver"
 [dependencies]
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

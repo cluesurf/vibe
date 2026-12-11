@@ -3,3 +3,10 @@ name = "spontaneous-boundary-nucleation-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Spontaneous 4D self-maintaining boundary nucleation on hyperbolic {3,4,3,4} vs flat 4D D_4 torus, closed-box, subcritical, and linear controls with live SSA laminarity and Petz Markov blanket fidelity"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+serde.workspace = true
+serde_json.workspace = true

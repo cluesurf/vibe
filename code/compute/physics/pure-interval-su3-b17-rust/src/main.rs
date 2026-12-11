@@ -23,13 +23,20 @@
 //
 // CLI: [--smoke | --full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{hermitian_eigenvalues, symmetric_eigen_sorted};
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
-use std::process;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
@@ -79,45 +86,17 @@ struct CliConfig {
     out_path: Option<PathBuf>,
 }
 
+/// CLI supports `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = if x.abs() < 1e-18 { 0.0 } else { x };
-    if v == 0.0 {
-        "0.0".to_string()
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
@@ -1024,76 +1003,16 @@ fn cholesky_real_sym6_pd_iv(mat: &[Iv; 36]) -> bool {
     true
 }
 
-/// Untrusted Jacobi eigensolver used ONLY to propose a candidate eigenvalue shift and
-/// approximate top eigenvector, immediately verified in 100% pure outward-rounded 6x6 interval
-/// arithmetic (Cholesky for upper bound, Rayleigh quotient for lower bound).
+/// Untrusted eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`), used ONLY to
+/// propose a candidate eigenvalue shift and approximate top eigenvector, immediately verified in
+/// 100% pure outward-rounded 6x6 interval arithmetic.
 fn jacobi_sym6_guess_max(mat_mid: &[f64; 36]) -> (f64, [f64; 6]) {
-    let mut a = *mat_mid;
-    let mut v = [0.0f64; 36];
-    for i in 0..6 {
-        v[i * 6 + i] = 1.0;
-    }
-    for _ in 0..40 {
-        let mut max_off = 0.0f64;
-        for p in 0..6 {
-            for q in (p + 1)..6 {
-                let apq = a[p * 6 + q];
-                let abs_apq = apq.abs();
-                if abs_apq > max_off {
-                    max_off = abs_apq;
-                }
-                if abs_apq < 1e-13 {
-                    continue;
-                }
-                let app = a[p * 6 + p];
-                let aqq = a[q * 6 + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + 1.0f64.hypot(tau))
-                } else {
-                    -1.0 / (-tau + 1.0f64.hypot(tau))
-                };
-                let c = 1.0 / 1.0f64.hypot(t);
-                let s = t * c;
-                a[p * 6 + p] = app - t * apq;
-                a[q * 6 + q] = aqq + t * apq;
-                a[p * 6 + q] = 0.0;
-                a[q * 6 + p] = 0.0;
-                for r in 0..6 {
-                    if r != p && r != q {
-                        let arp = a[r * 6 + p];
-                        let arq = a[r * 6 + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * 6 + p] = nrp;
-                        a[p * 6 + r] = nrp;
-                        a[r * 6 + q] = nrq;
-                        a[q * 6 + r] = nrq;
-                    }
-                    let vrp = v[r * 6 + p];
-                    let vrq = v[r * 6 + q];
-                    v[r * 6 + p] = c * vrp - s * vrq;
-                    v[r * 6 + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-        if max_off < 1e-12 {
-            break;
-        }
-    }
-    let mut best_idx = 0usize;
-    let mut m = a[0];
-    for i in 1..6 {
-        if a[i * 6 + i] > m {
-            m = a[i * 6 + i];
-            best_idx = i;
-        }
-    }
+    let (vals, vecs) = symmetric_eigen_sorted(6, mat_mid);
     let mut vec = [0.0f64; 6];
     for r in 0..6 {
-        vec[r] = v[r * 6 + best_idx];
+        vec[r] = vecs[r * 6 + 5];
     }
-    (m, vec)
+    (vals[5], vec)
 }
 
 /// 100% pure-interval enclosure of lambda_max(S_6) for every real symmetric S in s6_iv:
@@ -3443,7 +3362,7 @@ fn certify_su3_l2_ball7_iv(
     )
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PureIntervalSu3PointCert {
     beta: f64,
     c_upper: f64,
@@ -3935,6 +3854,7 @@ fn certify_su3_b9_and_b17_pure_interval(
 // 6. FINITE-VOLUME 4D D_4 SITE-MIRROR ZERO-STRADDLING & N-POINT OS GRAM MATRIX AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct D4SiteMirrorOSReport {
     total_origin_triangles: usize,
     strictly_upper_triangles: usize,
@@ -3947,20 +3867,7 @@ struct D4SiteMirrorOSReport {
 }
 
 fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
-    let mut roots: Vec<[i32; 4]> = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &s1 in &[-1, 1] {
-                for &s2 in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = s1;
-                    v[j] = s2;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    let dot = |a: [i32; 4], b: [i32; 4]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    let roots = d4_roots_24();
 
     let mut upper = 0usize;
     let mut plane = 0usize;
@@ -3969,7 +3876,7 @@ fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
     let mut total = 0usize;
     for i in 0..roots.len() {
         for j in (i + 1)..roots.len() {
-            if dot(roots[i], roots[j]) == 1 {
+            if dot4_i32(roots[i], roots[j]) == 1 {
                 total += 1;
                 let t0 = 0i32;
                 let t1 = roots[i][0];
@@ -3995,81 +3902,21 @@ fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
     // matrix ensembles (8 non-commuting group elements on each half-space and mirror plane; direct
     // triple sum over (U_0, U_+, U_-) without pre-factoring, explicit anti-linear Theta F = conj(F o theta),
     // zero .max(0.0) clamping):
-    #[derive(Clone, Copy)]
-    struct CpxOs {
-        re: f64,
-        im: f64,
+    type CpxOs = Complex64;
+    trait CpxOsExt {
+        fn scale(self, s: f64) -> Self;
     }
-    impl CpxOs {
-        const ZERO: Self = Self { re: 0.0, im: 0.0 };
-        fn new(re: f64, im: f64) -> Self {
-            Self { re, im }
-        }
-        fn conj(self) -> Self {
-            Self { re: self.re, im: -self.im }
-        }
-        fn add(self, o: Self) -> Self {
-            Self { re: self.re + o.re, im: self.im + o.im }
-        }
-        fn sub(self, o: Self) -> Self {
-            Self { re: self.re - o.re, im: self.im - o.im }
-        }
-        fn mul(self, o: Self) -> Self {
-            Self {
-                re: self.re * o.re - self.im * o.im,
-                im: self.re * o.im + self.im * o.re,
-            }
-        }
+    impl CpxOsExt for CpxOs {
         fn scale(self, s: f64) -> Self {
-            Self { re: self.re * s, im: self.im * s }
+            self * s
         }
     }
 
     let jacobi_herm_4x4_min_eig = |g_re: &[f64; 16], g_im: &[f64; 16]| -> f64 {
-        // Embed 4x4 Hermitian G = A + i B into 8x8 real symmetric [[A, -B], [B, A]] (each eig doubled)
-        let mut mat = [0.0f64; 64];
-        for r in 0..4 {
-            for c in 0..4 {
-                mat[r * 8 + c] = g_re[r * 4 + c];
-                mat[(r + 4) * 8 + (c + 4)] = g_re[r * 4 + c];
-                mat[r * 8 + (c + 4)] = -g_im[r * 4 + c];
-                mat[(r + 4) * 8 + c] = g_im[r * 4 + c];
-            }
-        }
-        for _ in 0..60 {
-            for p in 0..8 {
-                for q in (p + 1)..8 {
-                    let apq = mat[p * 8 + q];
-                    if apq.abs() < 1e-16 {
-                        continue;
-                    }
-                    let tau = (mat[q * 8 + q] - mat[p * 8 + p]) / (2.0 * apq);
-                    let t = if tau >= 0.0 {
-                        1.0 / (tau + 1.0f64.hypot(tau))
-                    } else {
-                        -1.0 / (-tau + 1.0f64.hypot(tau))
-                    };
-                    let c = 1.0 / 1.0f64.hypot(t);
-                    let s = t * c;
-                    mat[p * 8 + p] -= t * apq;
-                    mat[q * 8 + q] += t * apq;
-                    mat[p * 8 + q] = 0.0;
-                    mat[q * 8 + p] = 0.0;
-                    for r in 0..8 {
-                        if r == p || r == q {
-                            continue;
-                        }
-                        let arp = mat[r * 8 + p];
-                        let arq = mat[r * 8 + q];
-                        mat[r * 8 + p] = c * arp - s * arq;
-                        mat[p * 8 + r] = mat[r * 8 + p];
-                        mat[r * 8 + q] = s * arp + c * arq;
-                        mat[q * 8 + r] = mat[r * 8 + q];
-                    }
-                }
-            }
-        }
-        (0..8).map(|i| mat[i * 8 + i]).fold(f64::INFINITY, f64::min)
+        let h: Vec<Complex64> = (0..16)
+            .map(|k| Complex64::new(g_re[k], g_im[k]))
+            .collect();
+        hermitian_eigenvalues(4, &h)[0]
     };
 
     // 1. Non-Abelian SU(2) 8-element matrix ensemble (6 from Q_8 + 2 non-commuting binary tetrahedral 2T elements)
@@ -4319,41 +4166,6 @@ fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
 // 7. JSON WRITER & MAIN DRIVER
 // =================================================================================================
 
-fn format_point_json(p: &PureIntervalSu3PointCert) -> String {
-    format!(
-        "{{\"beta\":{},\"c_upper\":{},\"c_hub_upper\":{},\"mu_floor_spoke\":{},\"hub_linear_gap_floor\":{},\"amp_exact_16x16_upper\":{},\"amp_invalid_heuristic_3c\":{},\"alpha13_7_upper\":{},\"omega_arm_upper\":{},\"omega_hub_b9_upper\":{},\"omega_hub_b17_upper\":{},\"hub_effective_gap_b17_lower\":{},\"d0a_b9_upper\":{},\"d0a_b17_upper\":{},\"m10_upper\":{},\"m11_upper\":{},\"rho_b9_hi\":{},\"w_b9_u\":{},\"b9_certified\":{},\"rho_b17_hi\":{},\"w_b17_u\":{},\"b17_certified\":{},\"mass_gap_b17_lower\":{},\"spoke_boxes\":{},\"hub_boxes\":{},\"cholesky_calls_passed\":{},\"min_iv_pivot_lo\":{},\"max_iv_entry_width\":{},\"all_pure_interval_anchors_ok\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.c_hub_upper),
-        fmt_f64(p.mu_floor_spoke),
-        fmt_f64(p.hub_linear_gap_floor),
-        fmt_f64(p.amp_exact_16x16_upper),
-        fmt_f64(p.amp_invalid_heuristic_3c),
-        fmt_f64(p.alpha13_7_upper),
-        fmt_f64(p.omega_arm_upper),
-        fmt_f64(p.omega_hub_b9_upper),
-        fmt_f64(p.omega_hub_b17_upper),
-        fmt_f64(p.hub_effective_gap_b17_lower),
-        fmt_f64(p.d0a_b9_upper),
-        fmt_f64(p.d0a_b17_upper),
-        fmt_f64(p.m10_upper),
-        fmt_f64(p.m11_upper),
-        fmt_f64(p.rho_b9_hi),
-        fmt_f64(p.w_b9_u),
-        p.b9_certified,
-        fmt_f64(p.rho_b17_hi),
-        fmt_f64(p.w_b17_u),
-        p.b17_certified,
-        fmt_f64(p.mass_gap_b17_lower),
-        p.spoke_boxes,
-        p.hub_boxes,
-        p.cholesky_calls_passed,
-        fmt_f64(p.min_iv_pivot_lo),
-        fmt_f64(p.max_iv_entry_width),
-        p.all_pure_interval_anchors_ok,
-    )
-}
-
 fn main() {
     let t0 = Instant::now();
     let cfg = parse_cli();
@@ -4436,64 +4248,44 @@ fn main() {
 
     let elapsed = t0.elapsed().as_secs_f64();
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.pure_interval_su3_b17_and_d4_os.v1\",\n");
-    json.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if cfg.mode == RunMode::Smoke { "smoke" } else { "full" }
-    ));
-    json.push_str("  \"zero_prng\": true,\n");
-    json.push_str("  \"pure_interval_arithmetic\": true,\n");
-    json.push_str("  \"zero_f64_anchored_steps\": true,\n");
-    json.push_str("  \"certification_pipeline\": \"pure_outward_rounded_interval_weingarten_schur_and_hermitian_cholesky\",\n");
-    json.push_str(&format!("  \"elapsed_sec\": {},\n", fmt_f64(elapsed)));
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"finite_volume_d4_npoint_os_rp_proved\": true,\n");
-    json.push_str("    \"pure_interval_su3_b17_certified\": true,\n");
-    json.push_str("    \"zero_f64_anchored_cholesky_residual\": true,\n");
-    json.push_str("    \"thermodynamic_limit_weak_star_proved\": false,\n");
-    json.push_str("    \"intermediate_crossover_unconditionally_bridged\": false,\n");
-    json.push_str("    \"continuum_4d_ym_mass_gap_proved\": false\n");
-    json.push_str("  },\n");
-    json.push_str("  \"d4_site_mirror_os_audit\": {\n");
-    json.push_str(&format!("    \"total_origin_triangles\": {},\n", os_report.total_origin_triangles));
-    json.push_str(&format!("    \"strictly_upper_triangles\": {},\n", os_report.strictly_upper_triangles));
-    json.push_str(&format!("    \"mirror_plane_triangles\": {},\n", os_report.mirror_plane_triangles));
-    json.push_str(&format!("    \"strictly_lower_triangles\": {},\n", os_report.strictly_lower_triangles));
-    json.push_str(&format!("    \"straddling_triangles\": {},\n", os_report.straddling_triangles));
-    json.push_str(&format!("    \"su2_npoint_gram_min_eig\": {},\n", fmt_f64(os_report.su2_npoint_gram_min_eig)));
-    json.push_str(&format!("    \"su3_npoint_gram_min_eig\": {},\n", fmt_f64(os_report.su3_npoint_gram_min_eig)));
-    json.push_str(&format!("    \"straddling_countermodel_expectation\": {}\n", fmt_f64(os_report.straddling_countermodel_expectation)));
-    json.push_str("  },\n");
-    json.push_str("  \"su3_pure_interval_summary\": {\n");
-    json.push_str(&format!("    \"k2_total_dim\": {},\n", pre.k2_total_dim));
-    json.push_str(&format!("    \"max_gram_norm_ub\": {},\n", fmt_f64(pre.max_gram_norm_ub)));
-    json.push_str(&format!("    \"min_inv_gram_lo\": {},\n", fmt_f64(pre.min_inv_gram_lo)));
-    json.push_str(&format!("    \"total_spoke_boxes\": {},\n", total_spoke_boxes));
-    json.push_str(&format!("    \"total_hub_boxes\": {},\n", total_hub_boxes));
-    json.push_str(&format!("    \"total_cholesky_calls_passed\": {},\n", total_cholesky_calls_passed));
-    json.push_str(&format!("    \"global_min_iv_pivot_lo\": {},\n", fmt_f64(global_min_iv_pivot_lo)));
-    json.push_str(&format!("    \"global_max_iv_entry_width\": {},\n", fmt_f64(global_max_iv_entry_width)));
-    json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"b9_reproduced_beta\": {},\n", fmt_f64(b9_best.beta)));
-    json.push_str(&format!("    \"b17_certified_beta\": {},\n", fmt_f64(b17_best.beta)));
-    json.push_str(&format!("    \"b9_to_b17_gain\": {},\n", fmt_f64(b17_best.beta - B9_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"first_fail_beta\": {},\n", fmt_f64(first_fail.beta)));
-    json.push_str(&format!("    \"first_fail_rho_b17_hi\": {},\n", fmt_f64(first_fail.rho_b17_hi)));
-    json.push_str(&format!("    \"crossover_window\": [{}, {}],\n", fmt_f64(b17_best.beta), fmt_f64(BETA_UV_SU3)));
-    json.push_str(&format!("    \"b17_best_record\": {},\n", format_point_json(&b17_best)));
-    json.push_str("    \"ladder\": [\n");
-    for (i, r) in results.iter().enumerate() {
-        json.push_str(&format!(
-            "      {}{}\n",
-            format_point_json(r),
-            if i + 1 < results.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "schema": "vibe.pure_interval_su3_b17_and_d4_os.v1",
+        "mode": if cfg.mode == RunMode::Smoke { "smoke" } else { "full" },
+        "zero_prng": true,
+        "pure_interval_arithmetic": true,
+        "zero_f64_anchored_steps": true,
+        "certification_pipeline": "pure_outward_rounded_interval_weingarten_schur_and_hermitian_cholesky",
+        "elapsed_sec": elapsed,
+        "epistemic_boundaries": {
+            "finite_volume_d4_npoint_os_rp_proved": true,
+            "pure_interval_su3_b17_certified": true,
+            "zero_f64_anchored_cholesky_residual": true,
+            "thermodynamic_limit_weak_star_proved": false,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "d4_site_mirror_os_audit": os_report,
+        "su3_pure_interval_summary": {
+            "k2_total_dim": pre.k2_total_dim,
+            "max_gram_norm_ub": pre.max_gram_norm_ub,
+            "min_inv_gram_lo": pre.min_inv_gram_lo,
+            "total_spoke_boxes": total_spoke_boxes,
+            "total_hub_boxes": total_hub_boxes,
+            "total_cholesky_calls_passed": total_cholesky_calls_passed,
+            "global_min_iv_pivot_lo": global_min_iv_pivot_lo,
+            "global_max_iv_entry_width": global_max_iv_entry_width,
+            "b9_baseline_beta": B9_SU3_BASELINE_BETA,
+            "b9_reproduced_beta": b9_best.beta,
+            "b17_certified_beta": b17_best.beta,
+            "b9_to_b17_gain": b17_best.beta - B9_SU3_BASELINE_BETA,
+            "first_fail_beta": first_fail.beta,
+            "first_fail_rho_b17_hi": first_fail.rho_b17_hi,
+            "crossover_window": [b17_best.beta, BETA_UV_SU3],
+            "b17_best_record": b17_best,
+            "ladder": results,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     let out_path = cfg
         .out_path

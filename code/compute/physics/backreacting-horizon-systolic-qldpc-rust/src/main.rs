@@ -9,8 +9,10 @@ use backreaction::{
     run_curved_overlap_spin10_m0_audit, run_hayden_preskill_petz_recovery,
     run_singular_schwarzschild_control, BackreactionBathResult,
 };
-use gf3_qec::{fmt_f64, to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
-use std::env;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use gf3_qec::{to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
+use serde_json::{json, Value};
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -25,49 +27,43 @@ use systolic_covers::{
     SingleShotCode, SingleShotRoundPoint, SystolicCoverAudit,
 };
 
-fn fmt_witness(w: &Option<Vec<(usize, u8)>>) -> String {
-    match w {
-        None => "null".to_string(),
-        Some(entries) => {
-            let parts: Vec<String> = entries
-                .iter()
-                .map(|&(q, v)| format!("[{q}, {v}]"))
-                .collect();
-            format!("[{}]", parts.join(", "))
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Execution mode (`--mode smoke|full`).
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for `--mode smoke`.
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Shorthand for `--mode full`.
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Output JSON path (`--out` or `--output`).
+    #[arg(long, alias = "output")]
+    out: Option<PathBuf>,
+}
+
+fn bath_run_json(r: &BackreactionBathResult, include_samples: bool) -> Value {
+    let mut val = serde_json::to_value(r).expect("serialize bath run");
+    if !include_samples {
+        if let Some(obj) = val.as_object_mut() {
+            obj.remove("samples");
         }
     }
+    val
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut mode = "full".to_string();
-    let mut i = 1;
-    while i < args.len() {
-        if (args[i] == "--out" || args[i] == "--output") && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--out=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--mode=") {
-            mode = val.to_string();
-            i += 1;
-        } else if args[i] == "--smoke" {
-            mode = "smoke".to_string();
-            i += 1;
-        } else if args[i] == "--full" {
-            mode = "full".to_string();
-            i += 1;
-        } else {
-            eprintln!("error: unsupported argument '{}'", args[i]);
-            std::process::exit(2);
-        }
-    }
+    let cli = CliArgs::parse();
+    let mode = if cli.smoke {
+        "smoke".to_string()
+    } else if cli.full {
+        "full".to_string()
+    } else {
+        cli.mode.unwrap_or_else(|| "full".to_string())
+    };
+    let out_path = cli.out.unwrap_or_else(|| PathBuf::from("results-full.json"));
     let is_smoke = mode == "smoke";
 
     println!(
@@ -502,262 +498,62 @@ fn main() {
     // WRITE DETERMINISTIC JSON OUTPUT
     // =============================================================================================
     let wall_time_seconds = t0.elapsed().as_secs_f64();
-    let mut js = String::with_capacity(256 * 1024);
-    js.push_str("{\n");
-    js.push_str("  \"schema_version\": \"backreacting_horizon_and_systolic_qldpc_v1\",\n");
-    js.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    js.push_str(&format!("  \"wall_time_seconds\": {},\n", fmt_f64(wall_time_seconds)));
-
-    // Part 1 JSON
-    let write_bath_run = |js: &mut String, r: &BackreactionBathResult, include_samples: bool| {
-        let sc_str: Vec<String> = r.shell_counts.iter().map(|x| x.to_string()).collect();
-        js.push_str("{\n");
-        js.push_str(&format!("        \"label\": \"{}\",\n", r.label));
-        js.push_str(&format!("        \"bath_kind\": \"{}\",\n", r.bath_kind));
-        js.push_str(&format!("        \"boundary_mode\": \"{}\",\n", r.boundary_mode));
-        js.push_str(&format!("        \"num_docks\": {},\n", r.num_docks));
-        js.push_str(&format!("        \"origin_interior_ports\": {},\n", r.origin_interior_ports));
-        js.push_str(&format!("        \"shell_counts\": [{}],\n", sc_str.join(", ")));
-        js.push_str(&format!(
-            "        \"m0\": {}, \"l0\": {}, \"m_crit\": {}, \"alpha_h\": {}, \"du\": {}, \"steps\": {},\n",
-            fmt_f64(r.m0), fmt_f64(r.l0), fmt_f64(r.m_crit), fmt_f64(r.alpha_h), fmt_f64(r.du), r.steps
-        ));
-        js.push_str(&format!("        \"max_norm_err\": {},\n", fmt_f64(r.max_norm_err)));
-        js.push_str(&format!("        \"max_energy_err\": {},\n", fmt_f64(r.max_energy_err)));
-        js.push_str(&format!("        \"k_core_max\": {},\n", fmt_f64(r.k_core_max)));
-        js.push_str(&format!("        \"peak_t_hawking\": {},\n", fmt_f64(r.peak_t_hawking)));
-        js.push_str(&format!("        \"final_t_hawking\": {},\n", fmt_f64(r.final_t_hawking)));
-        js.push_str(&format!("        \"initial_m_dyn\": {},\n", fmt_f64(r.initial_m_dyn)));
-        js.push_str(&format!("        \"final_m_dyn\": {},\n", fmt_f64(r.final_m_dyn)));
-        js.push_str(&format!("        \"final_excess_mass\": {},\n", fmt_f64(r.final_excess_mass)));
-        js.push_str(&format!("        \"final_r_in\": {},\n", fmt_f64(r.final_r_in)));
-        js.push_str(&format!("        \"final_r_out\": {},\n", fmt_f64(r.final_r_out)));
-        js.push_str(&format!("        \"final_horizon_gap\": {},\n", fmt_f64(r.final_horizon_gap)));
-        js.push_str(&format!("        \"supercritical_beats\": {},\n", r.supercritical_beats));
-        js.push_str(&format!("        \"supercritical_admissible_ok\": {},\n", r.supercritical_admissible_ok));
-        js.push_str(&format!("        \"monotonic_mass_decay\": {},\n", r.monotonic_mass_decay));
-        js.push_str(&format!("        \"echo_reabsorption_beats\": {},\n", r.echo_reabsorption_beats));
-        js.push_str(&format!("        \"max_echo_mass_kick\": {},\n", fmt_f64(r.max_echo_mass_kick)));
-        js.push_str(&format!("        \"beat1_origin_return_frac\": {},\n", fmt_f64(r.beat1_origin_return_frac)));
-        js.push_str(&format!("        \"mean_origin_return_frac\": {},\n", fmt_f64(r.mean_origin_return_frac)));
-        js.push_str(&format!("        \"final_outer_shell_energy_frac\": {}", fmt_f64(r.final_outer_shell_energy_frac)));
-        if include_samples {
-            js.push_str(",\n        \"samples\": [\n");
-            for (si, s) in r.samples.iter().enumerate() {
-                js.push_str(&format!(
-                    "          {{\"beat\": {}, \"u\": {}, \"m_dyn\": {}, \"e_bath\": {}, \"phi_out\": {}, \"energy_err\": {}, \"norm_err\": {}, \"r_in\": {}, \"r_out\": {}, \"t_hawking\": {}, \"k_core\": {}, \"has_horizons\": {}, \"emit_fraction\": {}, \"origin_energy_frac\": {}, \"outer_shell_energy_frac\": {}}}{}\n",
-                    s.beat, fmt_f64(s.u), fmt_f64(s.m_dyn), fmt_f64(s.e_bath), fmt_f64(s.phi_out),
-                    fmt_f64(s.energy_err), fmt_f64(s.norm_err), fmt_f64(s.r_in), fmt_f64(s.r_out),
-                    fmt_f64(s.t_hawking), fmt_f64(s.k_core), s.has_horizons, fmt_f64(s.emit_fraction),
-                    fmt_f64(s.origin_energy_frac), fmt_f64(s.outer_shell_energy_frac),
-                    if si + 1 < r.samples.len() { "," } else { "" }
-                ));
-            }
-            js.push_str("        ]\n");
-        } else {
-            js.push('\n');
-        }
-        js.push_str("      }");
-    };
-
-    js.push_str("  \"part1_backreacting_horizon\": {\n");
-    js.push_str(&format!("    \"coin_orthogonality_err\": {},\n", fmt_f64(coin_ortho_err)));
-    js.push_str("    \"einstein_numeric_checks\": [\n");
-    for (ci, chk) in einstein_checks.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"r\": {}, \"l0\": {}, \"g_uu_exact\": {}, \"g_uu_numeric\": {}, \"g_null_exact\": {}, \"g_null_numeric\": {}, \"k_exact\": {}, \"k_numeric\": {}, \"max_abs_einstein_err\": {}, \"rel_kretschmann_err\": {}}}{}\n",
-            fmt_f64(chk.r), fmt_f64(chk.l0), fmt_f64(chk.g_uu_exact), fmt_f64(chk.g_uu_numeric),
-            fmt_f64(chk.g_null_exact), fmt_f64(chk.g_null_numeric), fmt_f64(chk.k_exact), fmt_f64(chk.k_numeric),
-            fmt_f64(chk.max_abs_einstein_err), fmt_f64(chk.rel_kretschmann_err),
-            if ci + 1 < einstein_checks.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ],\n");
-    js.push_str("    \"runs\": {\n");
-    js.push_str("      \"hyperbolic_B1\": ");
-    write_bath_run(&mut js, &run_b1, false);
-    js.push_str(",\n      \"hyperbolic_B2\": ");
-    write_bath_run(&mut js, &run_b2, false);
-    js.push_str(",\n      \"hyperbolic_B3\": ");
-    write_bath_run(&mut js, &run_b3, true);
-    js.push_str(",\n      \"hyperbolic_B3_reflecting\": ");
-    write_bath_run(&mut js, &run_b3_refl, false);
-    js.push_str(",\n      \"static_control\": ");
-    write_bath_run(&mut js, &run_static, false);
-    js.push_str(",\n      \"dephased_box_control\": ");
-    write_bath_run(&mut js, &run_box_deph, false);
-    js.push_str(",\n      \"reflecting_box_control\": ");
-    write_bath_run(&mut js, &run_box_refl, true);
-    js.push_str("\n    },\n");
-
-    js.push_str("    \"singular_schwarzschild_control\": [\n");
-    for (si, pt) in singular_ctrl.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"r\": {}, \"k_schwarzschild\": {}, \"k_hayward\": {}, \"blowup_ratio\": {}}}{}\n",
-            fmt_f64(pt.r), fmt_f64(pt.k_schwarzschild), fmt_f64(pt.k_hayward), fmt_f64(pt.blowup_ratio),
-            if si + 1 < singular_ctrl.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ],\n");
-
-    // Page curve JSON
-    js.push_str("    \"page_curve\": {\n");
-    js.push_str(&format!("      \"n_total_qubits\": {},\n", page_curve.n_total_qubits));
-    js.push_str(&format!("      \"remnant_area_fraction\": {},\n", fmt_f64(page_curve.remnant_area_fraction)));
-    js.push_str(&format!("      \"final_n_bh_remnant_qubits\": {},\n", fmt_f64(page_curve.final_n_bh_remnant_qubits)));
-    js.push_str(&format!("      \"peak_beat\": {},\n", page_curve.peak_beat));
-    js.push_str(&format!("      \"peak_s_rad\": {},\n", fmt_f64(page_curve.peak_s_rad)));
-    js.push_str(&format!("      \"final_s_rad_unitary\": {},\n", fmt_f64(page_curve.final_s_rad_unitary)));
-    js.push_str(&format!("      \"final_s_bh_remnant\": {},\n", fmt_f64(page_curve.final_s_bh_remnant)));
-    js.push_str(&format!("      \"final_s_hawking_traceout\": {},\n", fmt_f64(page_curve.final_s_hawking_traceout)));
-    js.push_str(&format!("      \"final_hawking_purity\": {},\n", fmt_f64(page_curve.final_hawking_purity)));
-    js.push_str(&format!("      \"max_purity_err\": {},\n", fmt_f64(page_curve.max_purity_err)));
-    js.push_str(&format!("      \"max_schmidt_gap\": {},\n", fmt_f64(page_curve.max_schmidt_gap)));
-    js.push_str(&format!("      \"all_subadditivity_ok\": {},\n", page_curve.all_subadditivity_ok));
-    js.push_str(&format!("      \"turnover_verified\": {},\n", page_curve.turnover_verified));
-    js.push_str(&format!("      \"complete_evap_peak_beat\": {},\n", page_curve.complete_evap_peak_beat));
-    js.push_str(&format!("      \"complete_evap_peak_s_rad\": {},\n", fmt_f64(page_curve.complete_evap_peak_s_rad)));
-    js.push_str(&format!("      \"complete_evap_final_s_rad_unitary\": {},\n", fmt_f64(page_curve.complete_evap_final_s_rad_unitary)));
-    js.push_str(&format!("      \"complete_evap_final_s_hawking_traceout\": {},\n", fmt_f64(page_curve.complete_evap_final_s_hawking_traceout)));
-    js.push_str(&format!("      \"complete_evap_final_hawking_purity\": {},\n", fmt_f64(page_curve.complete_evap_final_hawking_purity)));
-    js.push_str(&format!("      \"complete_evap_turnover_verified\": {},\n", page_curve.complete_evap_turnover_verified));
-    js.push_str("      \"samples\": [\n");
-    for (si, s) in page_curve.samples.iter().enumerate() {
-        js.push_str(&format!(
-            "        {{\"beat\": {}, \"u\": {}, \"m_dyn\": {}, \"r_out\": {}, \"n_rad_eff\": {}, \"n_bh_eff\": {}, \"s_rad_unitary\": {}, \"s_bh_unitary\": {}, \"s_page_bound\": {}, \"s_hawking_traceout\": {}, \"hawking_purity\": {}, \"global_purity\": {}, \"subadditivity_ok\": {}}}{}\n",
-            s.beat, fmt_f64(s.u), fmt_f64(s.m_dyn), fmt_f64(s.r_out),
-            fmt_f64(s.n_rad_eff), fmt_f64(s.n_bh_eff), fmt_f64(s.s_rad_unitary), fmt_f64(s.s_bh_unitary),
-            fmt_f64(s.s_page_bound), fmt_f64(s.s_hawking_traceout), fmt_f64(s.hawking_purity), fmt_f64(s.global_purity),
-            s.subadditivity_ok,
-            if si + 1 < page_curve.samples.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("      ]\n    },\n");
-
-    // Hayden-Preskill Petz JSON
-    js.push_str("    \"hayden_preskill_petz\": {\n");
-    js.push_str(&format!("      \"n_bh_qubits\": {},\n", petz_recovery.n_bh_qubits));
-    js.push_str(&format!("      \"n_early_qubits\": {},\n", petz_recovery.n_early_qubits));
-    js.push_str(&format!("      \"scrambler_unitarity_err\": {},\n", fmt_f64(petz_recovery.scrambler_unitarity_err)));
-    js.push_str("      \"steps\": [\n");
-    for (si, st) in petz_recovery.steps.iter().enumerate() {
-        js.push_str(&format!(
-            "        {{\"k_late_qubits\": {}, \"f_petz_old_bh\": {}, \"coherent_info_old_bh\": {}, \"f_petz_young_bh\": {}, \"coherent_info_young_bh\": {}, \"f_petz_nonunitary_hawking\": {}}}{}\n",
-            st.k_late_qubits, fmt_f64(st.f_petz_old_bh), fmt_f64(st.coherent_info_old_bh),
-            fmt_f64(st.f_petz_young_bh), fmt_f64(st.coherent_info_young_bh), fmt_f64(st.f_petz_nonunitary_hawking),
-            if si + 1 < petz_recovery.steps.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("      ]\n    },\n");
-
-    // Curved-overlap Spin(10) m_0 scan JSON (w_Weyl = -2 + 3 * r_lich)
-    let fmt_opt_win = |w: Option<[f64; 2]>| match w {
-        None => "null".to_string(),
-        Some([lo, hi]) => format!("[{}, {}]", fmt_f64(lo), fmt_f64(hi)),
-    };
-    js.push_str("    \"curved_overlap_spin10_audit\": {\n");
-    js.push_str(&format!("      \"i0_coord\": {},\n", fmt_f64(spin10_audit.i0_coord)));
-    js.push_str(&format!("      \"max_fd_err\": {},\n", fmt_f64(spin10_audit.max_fd_err)));
-    js.push_str(&format!("      \"m0_eq_1_r_lich\": {},\n", fmt_f64(spin10_audit.m0_eq_1_r_lich)));
-    js.push_str(&format!("      \"m0_eq_1_w_weyl\": {},\n", fmt_f64(spin10_audit.m0_eq_1_w_weyl)));
-    js.push_str(&format!("      \"m0_eq_1_spin10_n0_min\": {},\n", fmt_f64(spin10_audit.m0_eq_1_spin10_n0_min)));
-    js.push_str(&format!("      \"m0_eq_1_bare_fermion_repulsive\": {},\n", spin10_audit.m0_eq_1_bare_fermion_repulsive));
-    js.push_str(&format!("      \"m0_eq_1_sm_repulsive\": {},\n", spin10_audit.m0_eq_1_sm_repulsive));
-    js.push_str(&format!("      \"spin10_220h_repulsive_everywhere\": {},\n", spin10_audit.spin10_220h_repulsive_everywhere));
-    js.push_str(&format!("      \"spin10_307h_repulsive_everywhere\": {},\n", spin10_audit.spin10_307h_repulsive_everywhere));
-    js.push_str(&format!("      \"spin10_220h_positive_m0_window\": {},\n", fmt_opt_win(spin10_audit.spin10_220h_positive_m0_window)));
-    js.push_str(&format!("      \"spin10_307h_positive_m0_window\": {},\n", fmt_opt_win(spin10_audit.spin10_307h_positive_m0_window)));
-    js.push_str(&format!("      \"spin10_472h_positive_m0_window\": {},\n", fmt_opt_win(spin10_audit.spin10_472h_positive_m0_window)));
-    js.push_str("      \"m0_scan\": [\n");
-    for (mi, row) in spin10_audit.m0_scan.iter().enumerate() {
-        js.push_str(&format!(
-            "        {{\"m0\": {}, \"r_lich_ov\": {}, \"w_weyl\": {}, \"spin10_n0_min\": {}, \"neff_bare_fermion_16\": {}, \"neff_bare_fermion_48\": {}, \"neff_sm_plus_3nur\": {}, \"neff_spin10_10h\": {}, \"neff_spin10_220h\": {}, \"neff_spin10_307h\": {}, \"neff_spin10_472h\": {}}}{}\n",
-            fmt_f64(row.m0), fmt_f64(row.r_lich_ov), fmt_f64(row.w_weyl), fmt_f64(row.spin10_n0_min),
-            fmt_f64(row.neff_bare_fermion_16), fmt_f64(row.neff_bare_fermion_48),
-            fmt_f64(row.neff_sm_plus_3nur), fmt_f64(row.neff_spin10_10h),
-            fmt_f64(row.neff_spin10_220h), fmt_f64(row.neff_spin10_307h),
-            fmt_f64(row.neff_spin10_472h),
-            if mi + 1 < spin10_audit.m0_scan.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("      ]\n    }\n  },\n");
-
-    // Part 2 JSON
-    js.push_str("  \"part2_systolic_qldpc\": {\n");
-    js.push_str(&format!("    \"max_rounds\": {max_rounds},\n"));
-    js.push_str("    \"p_grid\": [0.001, 0.002, 0.003, 0.004, 0.005],\n");
-    js.push_str("    \"cover_tower\": [\n");
-    for (ci, c) in tower.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"name\": \"{}\", \"family\": \"{}\", \"deck_group\": \"{}\", \"role\": \"{}\", \"is_non_abelian\": {}, \"cover_degree\": {}, \"involution_count\": {}, \"f_vector\": [{}, {}, {}, {}, {}], \"chi\": {}, \"chi_multiplicative_ok\": {}, \"z_chain_defects\": [{}, {}, {}], \"gf3_chain_defects\": [{}, {}, {}], \"betti_gf3\": [{}, {}, {}, {}, {}], \"poincare_duality_ok\": {}, \"n\": {}, \"k\": {}, \"rate\": {}, \"hx_max_wt\": {}, \"hz_max_wt\": {}, \"mx_wt_range\": [{}, {}], \"mz_wt_range\": [{}, {}], \"search_limit_w\": {}, \"dz_lower\": {}, \"dz_upper\": {}, \"dz_exact\": {}, \"dx_lower\": {}, \"dx_upper\": {}, \"dx_exact\": {}, \"weight4_free_certified\": {}, \"low_weight_z_witness\": {}, \"low_weight_x_witness\": {}, \"rejected_candidates\": {}, \"elapsed_ms\": {}}}{}\n",
-            c.name, c.family, c.deck_group, c.role, c.is_non_abelian, c.cover_degree, c.involution_count,
-            c.f[0], c.f[1], c.f[2], c.f[3], c.f[4], c.chi, c.chi_multiplicative_ok,
-            c.z_defects[0], c.z_defects[1], c.z_defects[2],
-            c.gf3_defects[0], c.gf3_defects[1], c.gf3_defects[2],
-            c.betti_gf3[0], c.betti_gf3[1], c.betti_gf3[2], c.betti_gf3[3], c.betti_gf3[4],
-            c.poincare_duality_ok, c.n, c.k, fmt_f64(c.rate), c.hx_max_wt, c.hz_max_wt,
-            c.mx_wt_range[0], c.mx_wt_range[1], c.mz_wt_range[0], c.mz_wt_range[1],
-            c.search_limit_w, c.dz_lower, c.dz_upper, c.dz_exact,
-            c.dx_lower, c.dx_upper, c.dx_exact, c.weight4_free_certified,
-            fmt_witness(&c.low_weight_z_witness), fmt_witness(&c.low_weight_x_witness),
-            c.rejected_candidates, c.elapsed_ms,
-            if ci + 1 < tower.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ],\n");
-
-    js.push_str("    \"schedules\": {\n");
-    js.push_str(&format!("      \"m_davis_z5\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", ss_z5.sched_x.n_layers, ss_z5.sched_z.n_layers, ss_z5.sched_x.collisions + ss_z5.sched_z.collisions));
-    js.push_str(&format!("      \"m_davis_z7\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", ss_z7.sched_x.n_layers, ss_z7.sched_z.n_layers, ss_z7.sched_x.collisions + ss_z7.sched_z.collisions));
-    js.push_str(&format!("      \"m_davis_z11\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", ss_z11.sched_x.n_layers, ss_z11.sched_z.n_layers, ss_z11.sched_x.collisions + ss_z11.sched_z.collisions));
-    js.push_str(&format!("      \"m_ra_n32\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", ss_ra32.sched_x.n_layers, ss_ra32.sched_z.n_layers, ss_ra32.sched_x.collisions + ss_ra32.sched_z.collisions));
-    js.push_str(&format!("      \"m_ra_n64\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}}\n", ss_ra64.sched_x.n_layers, ss_ra64.sched_z.n_layers, ss_ra64.sched_x.collisions + ss_ra64.sched_z.collisions));
-    js.push_str("    },\n");
-
-    let write_ss_vec = |js: &mut String, rows: &[SingleShotRoundPoint]| {
-        js.push_str("[\n");
-        for (ri, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "        {{\"p\": {}, \"round\": {}, \"trials\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"violated_mx_after_repair\": {}, \"violated_mz_after_repair\": {}}}{}\n",
-                fmt_f64(r.p), r.round, r.trials,
-                r.fail_x, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.violated_mx_after_repair, r.violated_mz_after_repair,
-                if ri + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("      ]");
-    };
-
-    js.push_str("    \"single_shot_curves\": {\n");
-    js.push_str("      \"m_davis_z5\": ");
-    write_ss_vec(&mut js, &sweep_z5);
-    js.push_str(",\n      \"m_davis_z7\": ");
-    write_ss_vec(&mut js, &sweep_z7);
-    js.push_str(",\n      \"m_davis_z11\": ");
-    write_ss_vec(&mut js, &sweep_z11);
-    js.push_str(",\n      \"m_ra_n32\": ");
-    write_ss_vec(&mut js, &sweep_ra32);
-    js.push_str(",\n      \"m_ra_n64\": ");
-    write_ss_vec(&mut js, &sweep_ra64);
-    js.push_str(",\n      \"toric_2d_L3\": ");
-    write_ss_vec(&mut js, &toric_l3);
-    js.push_str(",\n      \"toric_2d_L5\": ");
-    write_ss_vec(&mut js, &toric_l5);
-    js.push_str(",\n      \"toric_2d_L7\": ");
-    write_ss_vec(&mut js, &toric_l7);
-    js.push_str("\n    }\n  },\n");
-
-    js.push_str("  \"open_boundaries\": {\n");
-    js.push_str("    \"full_continuum_4d_nonperturbative_quantum_gravity_proved\": false,\n");
-    js.push_str("    \"microscopic_horizon_evaporation_from_unmodified_bare_U_proved\": false,\n");
-    js.push_str("    \"full_curved_background_overlap_a1_geometric_weight_computed\": false,\n");
-    js.push_str("    \"bare_fermion_or_minimal_higgs_curved_overlap_g_ind_positive\": false,\n");
-    js.push_str("    \"spin10_220h_or_307h_positive_under_full_weyl_weight\": false,\n");
-    js.push_str("    \"asymptotic_power_law_distance_family_n_to_infinity_proved\": false,\n");
-    js.push_str("    \"infinite_volume_single_shot_threshold_theorem_proved\": false\n");
-    js.push_str("  }\n");
-    js.push_str("}\n");
+    let part1 = json!({
+        "coin_orthogonality_err": coin_ortho_err,
+        "einstein_numeric_checks": einstein_checks,
+        "runs": {
+            "hyperbolic_B1": bath_run_json(&run_b1, false),
+            "hyperbolic_B2": bath_run_json(&run_b2, false),
+            "hyperbolic_B3": bath_run_json(&run_b3, true),
+            "hyperbolic_B3_reflecting": bath_run_json(&run_b3_refl, false),
+            "static_control": bath_run_json(&run_static, false),
+            "dephased_box_control": bath_run_json(&run_box_deph, false),
+            "reflecting_box_control": bath_run_json(&run_box_refl, true),
+        },
+        "singular_schwarzschild_control": singular_ctrl,
+        "page_curve": page_curve,
+        "hayden_preskill_petz": petz_recovery,
+        "curved_overlap_spin10_audit": spin10_audit,
+    });
+    let part2 = json!({
+        "max_rounds": max_rounds,
+        "p_grid": [0.001, 0.002, 0.003, 0.004, 0.005],
+        "cover_tower": tower,
+        "schedules": {
+            "m_davis_z5": { "hx_layers": ss_z5.sched_x.n_layers, "hz_layers": ss_z5.sched_z.n_layers, "collisions": ss_z5.sched_x.collisions + ss_z5.sched_z.collisions },
+            "m_davis_z7": { "hx_layers": ss_z7.sched_x.n_layers, "hz_layers": ss_z7.sched_z.n_layers, "collisions": ss_z7.sched_x.collisions + ss_z7.sched_z.collisions },
+            "m_davis_z11": { "hx_layers": ss_z11.sched_x.n_layers, "hz_layers": ss_z11.sched_z.n_layers, "collisions": ss_z11.sched_x.collisions + ss_z11.sched_z.collisions },
+            "m_ra_n32": { "hx_layers": ss_ra32.sched_x.n_layers, "hz_layers": ss_ra32.sched_z.n_layers, "collisions": ss_ra32.sched_x.collisions + ss_ra32.sched_z.collisions },
+            "m_ra_n64": { "hx_layers": ss_ra64.sched_x.n_layers, "hz_layers": ss_ra64.sched_z.n_layers, "collisions": ss_ra64.sched_x.collisions + ss_ra64.sched_z.collisions },
+        },
+        "single_shot_curves": {
+            "m_davis_z5": sweep_z5,
+            "m_davis_z7": sweep_z7,
+            "m_davis_z11": sweep_z11,
+            "m_ra_n32": sweep_ra32,
+            "m_ra_n64": sweep_ra64,
+            "toric_2d_L3": toric_l3,
+            "toric_2d_L5": toric_l5,
+            "toric_2d_L7": toric_l7,
+        },
+    });
+    let payload = json!({
+        "schema_version": "backreacting_horizon_and_systolic_qldpc_v1",
+        "mode": mode,
+        "wall_time_seconds": wall_time_seconds,
+        "part1_backreacting_horizon": part1,
+        "part2_systolic_qldpc": part2,
+        "open_boundaries": {
+            "full_continuum_4d_nonperturbative_quantum_gravity_proved": false,
+            "microscopic_horizon_evaporation_from_unmodified_bare_U_proved": false,
+            "full_curved_background_overlap_a1_geometric_weight_computed": false,
+            "bare_fermion_or_minimal_higgs_curved_overlap_g_ind_positive": false,
+            "spin10_220h_or_307h_positive_under_full_weyl_weight": false,
+            "asymptotic_power_law_distance_family_n_to_infinity_proved": false,
+            "infinite_volume_single_shot_threshold_theorem_proved": false,
+        },
+    });
+    let js = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     let mut f = File::create(&out_path).expect("create output JSON");
     f.write_all(js.as_bytes()).expect("write output JSON");

@@ -1,10 +1,17 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
+use std::ops::{Add, Div, Mul, Sub};
 use std::path::Path;
 use std::time::Instant;
 
@@ -12,87 +19,22 @@ use std::time::Instant;
 // 0. DETERMINISTIC COMPLEX ARITHMETIC & GAUSS-LEGENDRE QUADRATURE
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        Self { re: theta.cos(), im: theta.sin() }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.re * o.re + o.im * o.im;
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
-    }
-
-    #[inline]
-    fn ln(self) -> Self {
-        Self { re: self.abs().ln(), im: self.arg() }
-    }
-
-    #[inline]
-    fn exp(self) -> Self {
-        let r = self.re.exp();
-        Self { re: r * self.im.cos(), im: r * self.im.sin() }
+        self.norm()
     }
 }
 
@@ -3151,223 +3093,37 @@ fn spin4_exp_from_bivector(gam: &[Mat4C; 4], e: [i32; 4], dsigma: [f64; 4], scal
 }
 
 fn build_d4_roots() -> Vec<[i32; 4]> {
-    let mut roots = Vec::with_capacity(24);
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for &sa in &[1, -1] {
-                for &sb in &[1, -1] {
-                    let mut e = [0; 4];
-                    e[a] = sa;
-                    e[b] = sb;
-                    roots.push(e);
-                }
-            }
-        }
-    }
-    roots
+    d4_roots_24().to_vec()
 }
 
-/// Exact Complex Hermitian Householder Tridiagonalization + Implicit QL Eigensolver (n x n).
+/// Complex Hermitian eigensolver via faer self-adjoint eigendecomposition (n x n).
 /// Returns (eigenvalues, eigenvectors_col_major_re, eigenvectors_col_major_im).
 fn hermitian_eigen(n: usize, h_re: &[f64], h_im: &[f64]) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    // Convert n x n complex Hermitian H = A + i B into 2n x 2n real symmetric M = [[A, -B], [B, A]]?
-    // Wait: Householder complex Hermitian is even cleaner AND 8x faster than 2n x 2n!
-    let mut a_re = h_re.to_vec();
-    let mut a_im = h_im.to_vec();
-    let mut q_re = vec![0.0; n * n];
-    let mut q_im = vec![0.0; n * n];
-    for i in 0..n { q_re[i * n + i] = 1.0; }
-
+    if n == 0 {
+        return (vec![], vec![], vec![]);
+    }
+    if n == 1 {
+        return (vec![h_re[0]], vec![1.0], vec![0.0]);
+    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let re = 0.5 * (h_re[r * n + c] + h_re[c * n + r]);
+        let im = 0.5 * (h_im[r * n + c] - h_im[c * n + r]);
+        faer::complex_native::c64::new(re, im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
     let mut d = vec![0.0; n];
-    let mut e = vec![0.0; n]; // subdiagonal (real >= 0)
-
-    for k in 0..(n.saturating_sub(1)) {
-        let mut norm2 = 0.0;
-        for i in (k + 1)..n {
-            let re = a_re[i * n + k];
-            let im = a_im[i * n + k];
-            norm2 += re * re + im * im;
-        }
-        let norm = norm2.sqrt();
-        if norm < 1e-30 {
-            e[k] = 0.0;
-            continue;
-        }
-        let x0_re = a_re[(k + 1) * n + k];
-        let x0_im = a_im[(k + 1) * n + k];
-        let x0_abs = x0_re.hypot(x0_im);
-        let (ph_re, ph_im) = if x0_abs > 1e-30 {
-            (x0_re / x0_abs, x0_im / x0_abs)
-        } else {
-            (1.0, 0.0)
-        };
-        // Reflector u = x + ph * norm * e_{k+1} so (I - 2 u u^dag / ||u||^2) x = -ph * norm * e_{k+1}
-        let mut u_re = vec![0.0; n];
-        let mut u_im = vec![0.0; n];
-        u_re[k + 1] = x0_re + ph_re * norm;
-        u_im[k + 1] = x0_im + ph_im * norm;
-        let mut u_norm2 = u_re[k + 1] * u_re[k + 1] + u_im[k + 1] * u_im[k + 1];
-        for i in (k + 2)..n {
-            u_re[i] = a_re[i * n + k];
-            u_im[i] = a_im[i * n + k];
-            u_norm2 += u_re[i] * u_re[i] + u_im[i] * u_im[i];
-        }
-        let beta = 2.0 / u_norm2;
-
-        // p = beta * A * u (on indices k+1..n)
-        let mut p_re = vec![0.0; n];
-        let mut p_im = vec![0.0; n];
-        for i in (k + 1)..n {
-            let mut sr = 0.0;
-            let mut si = 0.0;
-            for j in (k + 1)..n {
-                let ar = a_re[i * n + j];
-                let ai = a_im[i * n + j];
-                let ur = u_re[j];
-                let ui = u_im[j];
-                sr += ar * ur - ai * ui;
-                si += ar * ui + ai * ur;
-            }
-            p_re[i] = beta * sr;
-            p_im[i] = beta * si;
-        }
-        // alpha = (beta / 2) * (u^dag p) (real!)
-        let mut ud_p = 0.0;
-        for i in (k + 1)..n {
-            ud_p += u_re[i] * p_re[i] + u_im[i] * p_im[i];
-        }
-        let alpha = 0.5 * beta * ud_p;
-        for i in (k + 1)..n {
-            p_re[i] -= alpha * u_re[i];
-            p_im[i] -= alpha * u_im[i];
-        }
-        // A <- A - u p^dag - p u^dag
-        for i in (k + 1)..n {
-            let ur = u_re[i]; let ui = u_im[i];
-            let pr = p_re[i]; let pi_v = p_im[i];
-            for j in (k + 1)..n {
-                let urj = u_re[j]; let uij = u_im[j];
-                let prj = p_re[j]; let pij = p_im[j];
-                a_re[i * n + j] -= (ur * prj + ui * pij) + (pr * urj + pi_v * uij);
-                a_im[i * n + j] -= (ui * prj - ur * pij) + (pi_v * urj - pr * uij);
-            }
-        }
-        // Accumulate Q <- Q * (I - beta u u^dag)
-        for i in 0..n {
-            let mut sr = 0.0;
-            let mut si = 0.0;
-            for j in (k + 1)..n {
-                let qr = q_re[i * n + j];
-                let qi = q_im[i * n + j];
-                sr += qr * u_re[j] - qi * u_im[j];
-                si += qr * u_im[j] + qi * u_re[j];
-            }
-            let br = beta * sr;
-            let bi = beta * si;
-            for j in (k + 1)..n {
-                q_re[i * n + j] -= br * u_re[j] + bi * u_im[j];
-                q_im[i * n + j] -= bi * u_re[j] - br * u_im[j];
-            }
-        }
-        // Apply diagonal phase D so subdiagonal entry a[k+1, k] = -ph * norm becomes real +norm:
-        // Multiply row k+1 of A by (-ph*) and col k+1 of A by (-ph), and col k+1 of Q by (-ph).
-        let dp_re = -ph_re;
-        let dp_im = -ph_im;
-        // row k+1 *= conj(dp) = (dp_re, -dp_im), col k+1 *= dp = (dp_re, dp_im)
-        for j in (k + 2)..n {
-            let rr = a_re[(k + 1) * n + j];
-            let ri = a_im[(k + 1) * n + j];
-            a_re[(k + 1) * n + j] = rr * dp_re + ri * dp_im;
-            a_im[(k + 1) * n + j] = ri * dp_re - rr * dp_im;
-            a_re[j * n + (k + 1)] = a_re[(k + 1) * n + j];
-            a_im[j * n + (k + 1)] = -a_im[(k + 1) * n + j];
-        }
-        for i in 0..n {
-            let qr = q_re[i * n + (k + 1)];
-            let qi = q_im[i * n + (k + 1)];
-            q_re[i * n + (k + 1)] = qr * dp_re - qi * dp_im;
-            q_im[i * n + (k + 1)] = qr * dp_im + qi * dp_re;
-        }
-        e[k] = norm;
-    }
-    for i in 0..n {
-        d[i] = a_re[i * n + i];
-    }
-
-    // Implicit QL with Wilkinson shift on real symmetric tridiagonal (d, e)
-    let mut e_work = vec![0.0; n];
-    for i in 0..(n.saturating_sub(1)) {
-        e_work[i] = e[i];
-    }
-    let mut z = vec![0.0; n * n];
-    for i in 0..n { z[i * n + i] = 1.0; }
-
-    for l_idx in 0..n {
-        let mut iter = 0;
-        loop {
-            let mut m = l_idx;
-            while m + 1 < n {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e_work[m].abs() <= 1e-15 * dd {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l_idx {
-                break;
-            }
-            iter += 1;
-            assert!(iter < 200, "QL tridiagonal convergence exceeded 200 iterations");
-            let mut g_val = (d[l_idx + 1] - d[l_idx]) / (2.0 * e_work[l_idx]);
-            let r_val = g_val.hypot(1.0);
-            g_val = d[m] - d[l_idx] + e_work[l_idx] / (g_val + r_val.copysign(g_val));
-            let mut s = 1.0;
-            let mut c = 1.0;
-            let mut p_val = 0.0;
-            for i in (l_idx..m).rev() {
-                let f = s * e_work[i];
-                let b = c * e_work[i];
-                let r2 = f.hypot(g_val);
-                e_work[i + 1] = r2;
-                if r2 == 0.0 {
-                    d[i + 1] -= p_val;
-                    e_work[m] = 0.0;
-                    break;
-                }
-                s = f / r2;
-                c = g_val / r2;
-                g_val = d[i + 1] - p_val;
-                let r3 = (d[i] - g_val) * s + 2.0 * c * b;
-                p_val = s * r3;
-                d[i + 1] = g_val + p_val;
-                g_val = c * r3 - b;
-                for row in 0..n {
-                    let z1 = z[row * n + (i + 1)];
-                    let z0 = z[row * n + i];
-                    z[row * n + (i + 1)] = s * z0 + c * z1;
-                    z[row * n + i] = c * z0 - s * z1;
-                }
-            }
-            d[l_idx] -= p_val;
-            e_work[l_idx] = g_val;
-            e_work[m] = 0.0;
-        }
-    }
-
-    // Combine complex eigenvectors V = Q * Z (stored column-major: col * n + row)
     let mut vec_re = vec![0.0; n * n];
     let mut vec_im = vec![0.0; n * n];
-    for col in 0..n {
+    for (col, &idx) in order.iter().enumerate() {
+        d[col] = s[idx].re;
         for row in 0..n {
-            let mut sr = 0.0;
-            let mut si = 0.0;
-            for k in 0..n {
-                let zk = z[k * n + col];
-                sr += q_re[row * n + k] * zk;
-                si += q_im[row * n + k] * zk;
-            }
-            vec_re[col * n + row] = sr;
-            vec_im[col * n + row] = si;
+            let v = u[(row, idx)];
+            vec_re[col * n + row] = v.re;
+            vec_im[col * n + row] = v.im;
         }
     }
     (d, vec_re, vec_im)
@@ -3896,23 +3652,11 @@ fn run_curved_d4_overlap_suite(eps_list: &[f64]) -> CurvedD4OverlapReport {
 // SUITE RUNNER & SERIALIZATION
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        return "0".to_string();
-    }
-    if v == 0.0 {
-        return "0".to_string();
-    }
-    format!("{:.15e}", v)
-}
-
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let is_smoke = args.iter().any(|a| a == "--smoke");
-    let out_path = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| w[1].clone());
+    // Supports --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(false);
+    let out_path = args.out;
 
     let t0 = Instant::now();
     let mode = if is_smoke { "smoke" } else { "full" };
@@ -4093,106 +3837,101 @@ fn main() {
             r.eps, r.int_sqrt_g_r, r.max_link_unitarity_err, r.max_plaquette_holonomy_norm, r.max_hw_hermiticity_err, r.block_equiv_err, r.max_gw_err, r.min_hw_abs_eig, r.hk_trace, r.hk_trace_no_spin, r.delta_hk_trace, r.delta_spin_hk_trace);
     }
 
-    let bdfgh_json = |rep: &BdfghSectorReport| -> String {
-        let rows_s: Vec<String> = rep
+    let bdfgh_json = |rep: &BdfghSectorReport| -> serde_json::Value {
+        let rows_v: Vec<serde_json::Value> = rep
             .rows
             .iter()
             .map(|r| {
-                format!(
-                    "{{\"lambda\":{},\"amp1dPlusAbs\":{},\"ampPlusAbs\":{},\"ampPlusArg\":{},\"ampFullAbs\":{},\"lambda12ScaledAbs\":{}}}",
-                    fmt_f64(r.lambda),
-                    fmt_f64(r.amp_1d_plus_abs),
-                    fmt_f64(r.amp_plus_abs),
-                    fmt_f64(r.amp_plus_arg),
-                    fmt_f64(r.amp_full_abs),
-                    fmt_f64(r.lambda12_scaled_abs),
-                )
+                json!({
+                    "lambda": r.lambda,
+                    "amp1dPlusAbs": r.amp_1d_plus_abs,
+                    "ampPlusAbs": r.amp_plus_abs,
+                    "ampPlusArg": r.amp_plus_arg,
+                    "ampFullAbs": r.amp_full_abs,
+                    "lambda12ScaledAbs": r.lambda12_scaled_abs,
+                })
             })
             .collect();
-        format!(
-            "{{\"label\":\"{}\",\"closureDefect\":{},\"saddleRapidity\":{},\"saddleReAction\":{},\"saddleImAction\":{},\"exactGammaRegge\":{},\"freqExtracted\":{},\"freqRelErr\":{},\"hessianDetAbs\":{},\"hessianSingular\":{},\"powerLawSlope1D\":{},\"powerLawSlope\":{},\"rows\":[{}]}}",
-            rep.label,
-            fmt_f64(rep.closure_defect),
-            fmt_f64(rep.saddle_rapidity),
-            fmt_f64(rep.saddle_re_action),
-            fmt_f64(rep.saddle_im_action),
-            fmt_f64(rep.exact_gamma_regge),
-            fmt_f64(rep.freq_extracted),
-            fmt_f64(rep.freq_rel_err),
-            fmt_f64(rep.hessian_det_abs),
-            if rep.hessian_singular { "true" } else { "false" },
-            fmt_f64(rep.power_law_slope_1d),
-            fmt_f64(rep.power_law_slope),
-            rows_s.join(","),
-        )
+        json!({
+            "label": rep.label,
+            "closureDefect": rep.closure_defect,
+            "saddleRapidity": rep.saddle_rapidity,
+            "saddleReAction": rep.saddle_re_action,
+            "saddleImAction": rep.saddle_im_action,
+            "exactGammaRegge": rep.exact_gamma_regge,
+            "freqExtracted": rep.freq_extracted,
+            "freqRelErr": rep.freq_rel_err,
+            "hessianDetAbs": rep.hessian_det_abs,
+            "hessianSingular": rep.hessian_singular,
+            "powerLawSlope1D": rep.power_law_slope_1d,
+            "powerLawSlope": rep.power_law_slope,
+            "rows": rows_v,
+        })
     };
-    let bssn_json = |r: &WaveZoneBssnReport| -> String {
-        format!(
-            "{{\"l\":{},\"h\":{},\"stencil\":\"{}\",\"quadrupole\":\"{}\",\"rSrc\":{},\"r1\":{},\"r2\":{},\"tEnd\":{},\"nSteps\":{},\"initialLichRes\":{},\"initialHamL2\":{},\"finalHamL2\":{},\"finalMomL2\":{},\"maxScalarAtR1\":{},\"maxScalarAtR2\":{},\"maxStressAtR1\":{},\"maxStressAtR2\":{},\"tPeakR1\":{},\"tPeakR2\":{},\"r1Psi4Peak\":{},\"r2Psi4Peak\":{},\"r1Psi0AtPeak\":{},\"r2Psi0AtPeak\":{},\"r1BOverEAtPeak\":{},\"r2BOverEAtPeak\":{},\"r1OutInRatio\":{},\"r2OutInRatio\":{},\"peelingRatioRPsi4\":{},\"tidalR3Prediction\":{},\"arrivalDelay\":{},\"expectedDelay\":{}}}",
-            r.l,
-            fmt_f64(r.h),
-            r.stencil,
-            r.quadrupole,
-            fmt_f64(r.r_src),
-            fmt_f64(r.r1),
-            fmt_f64(r.r2),
-            fmt_f64(r.t_end),
-            r.n_steps,
-            fmt_f64(r.initial_lich_res),
-            fmt_f64(r.initial_ham_l2),
-            fmt_f64(r.final_ham_l2),
-            fmt_f64(r.final_mom_l2),
-            fmt_f64(r.max_scalar_at_r1),
-            fmt_f64(r.max_scalar_at_r2),
-            fmt_f64(r.max_stress_at_r1),
-            fmt_f64(r.max_stress_at_r2),
-            fmt_f64(r.t_peak_r1),
-            fmt_f64(r.t_peak_r2),
-            fmt_f64(r.r1_psi4_peak),
-            fmt_f64(r.r2_psi4_peak),
-            fmt_f64(r.r1_psi0_at_peak),
-            fmt_f64(r.r2_psi0_at_peak),
-            fmt_f64(r.r1_b_over_e_at_peak),
-            fmt_f64(r.r2_b_over_e_at_peak),
-            fmt_f64(r.r1_out_in_ratio),
-            fmt_f64(r.r2_out_in_ratio),
-            fmt_f64(r.peeling_ratio_r_psi4),
-            fmt_f64(r.tidal_r3_prediction),
-            fmt_f64(r.arrival_delay),
-            fmt_f64(r.expected_delay),
-        )
+    let bssn_json = |r: &WaveZoneBssnReport| -> serde_json::Value {
+        json!({
+            "l": r.l,
+            "h": r.h,
+            "stencil": r.stencil,
+            "quadrupole": r.quadrupole,
+            "rSrc": r.r_src,
+            "r1": r.r1,
+            "r2": r.r2,
+            "tEnd": r.t_end,
+            "nSteps": r.n_steps,
+            "initialLichRes": r.initial_lich_res,
+            "initialHamL2": r.initial_ham_l2,
+            "finalHamL2": r.final_ham_l2,
+            "finalMomL2": r.final_mom_l2,
+            "maxScalarAtR1": r.max_scalar_at_r1,
+            "maxScalarAtR2": r.max_scalar_at_r2,
+            "maxStressAtR1": r.max_stress_at_r1,
+            "maxStressAtR2": r.max_stress_at_r2,
+            "tPeakR1": r.t_peak_r1,
+            "tPeakR2": r.t_peak_r2,
+            "r1Psi4Peak": r.r1_psi4_peak,
+            "r2Psi4Peak": r.r2_psi4_peak,
+            "r1Psi0AtPeak": r.r1_psi0_at_peak,
+            "r2Psi0AtPeak": r.r2_psi0_at_peak,
+            "r1BOverEAtPeak": r.r1_b_over_e_at_peak,
+            "r2BOverEAtPeak": r.r2_b_over_e_at_peak,
+            "r1OutInRatio": r.r1_out_in_ratio,
+            "r2OutInRatio": r.r2_out_in_ratio,
+            "peelingRatioRPsi4": r.peeling_ratio_r_psi4,
+            "tidalR3Prediction": r.tidal_r3_prediction,
+            "arrivalDelay": r.arrival_delay,
+            "expectedDelay": r.expected_delay,
+        })
     };
-    let k5_json: Vec<String> = k5_rows
+    let k5_json: Vec<serde_json::Value> = k5_rows
         .iter()
         .map(|&(j, dl, re, ab)| {
-            format!(
-                "{{\"jSpin\":{},\"deltaL\":{},\"ampRe\":{},\"ampAbs\":{}}}",
-                fmt_f64(j),
-                dl,
-                fmt_f64(re),
-                fmt_f64(ab),
-            )
+            json!({
+                "jSpin": j,
+                "deltaL": dl,
+                "ampRe": re,
+                "ampAbs": ab,
+            })
         })
         .collect();
-    let p3_rows_json: Vec<String> = p3
+    let p3_rows_json: Vec<serde_json::Value> = p3
         .rows
         .iter()
         .map(|r| {
-            format!(
-                "{{\"eps\":{},\"intSqrtGR\":{},\"maxLinkUnitarityErr\":{},\"maxPlaquetteHolonomyNorm\":{},\"maxHwHermiticityErr\":{},\"blockEquivErr\":{},\"maxGwErr\":{},\"minHwAbsEig\":{},\"hkTrace\":{},\"hkTraceNoSpin\":{},\"deltaHkTrace\":{},\"deltaSpinHkTrace\":{}}}",
-                fmt_f64(r.eps),
-                fmt_f64(r.int_sqrt_g_r),
-                fmt_f64(r.max_link_unitarity_err),
-                fmt_f64(r.max_plaquette_holonomy_norm),
-                fmt_f64(r.max_hw_hermiticity_err),
-                fmt_f64(r.block_equiv_err),
-                fmt_f64(r.max_gw_err),
-                fmt_f64(r.min_hw_abs_eig),
-                fmt_f64(r.hk_trace),
-                fmt_f64(r.hk_trace_no_spin),
-                fmt_f64(r.delta_hk_trace),
-                fmt_f64(r.delta_spin_hk_trace),
-            )
+            json!({
+                "eps": r.eps,
+                "intSqrtGR": r.int_sqrt_g_r,
+                "maxLinkUnitarityErr": r.max_link_unitarity_err,
+                "maxPlaquetteHolonomyNorm": r.max_plaquette_holonomy_norm,
+                "maxHwHermiticityErr": r.max_hw_hermiticity_err,
+                "blockEquivErr": r.block_equiv_err,
+                "maxGwErr": r.max_gw_err,
+                "minHwAbsEig": r.min_hw_abs_eig,
+                "hkTrace": r.hk_trace,
+                "hkTraceNoSpin": r.hk_trace_no_spin,
+                "deltaHkTrace": r.delta_hk_trace,
+                "deltaSpinHkTrace": r.delta_spin_hk_trace,
+            })
         })
         .collect();
 
@@ -4204,44 +3943,50 @@ fn main() {
     println!("  Exact Lorentz boost rapidity check: |r* - r_exact| = {:.3e}, D4 aniso={:.4e}, Z3 aniso={:.4e}",
         exact_rapidity_err, d4_wave_aniso, z3_wave_aniso);
 
-    let full_json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1LiveSl2cEprl\": {{\n    \"gamma\": {},\n    \"max3jOrthErr\": {},\n    \"bePentagonErr\": {},\n    \"boostR0Err\": {},\n    \"boostGammaConjErr\": {},\n    \"boostGroupLawErr\": {},\n    \"faceKernelBoostErr\": {},\n    \"b4GammaConjErr\": {},\n    \"b4RmaxConvErr\": {},\n    \"exactRapidityErr\": {},\n    \"k5VertexRows\": [{}],\n    \"bdfghLorentzian\": {},\n    \"bdfghVectorGeometry\": {},\n    \"bdfghNonClosure\": {}\n  }},\n  \"part2WaveZoneBssn\": {{\n    \"d4Plus\": {},\n    \"d4Cross\": {},\n    \"z3Plus\": {},\n    \"z3Cross\": {},\n    \"d4SphericalControl\": {},\n    \"d4WaveAnisotropy\": {},\n    \"z3WaveAnisotropy\": {}\n  }},\n  \"part3CurvedD4Overlap\": {{\n    \"l\": {},\n    \"nSites\": {},\n    \"hilbertDim\": {},\n    \"m0\": {},\n    \"tHk\": {},\n    \"rows\": [{}],\n    \"slopeDeltaHkVsIntR\": {},\n    \"interceptAtZero\": {},\n    \"r2Linearity\": {},\n    \"spinSlope\": {},\n    \"spinIntercept\": {},\n    \"spinR2\": {}\n  }}\n}}\n",
-        mode,
-        fmt_f64(elapsed_ms),
-        fmt_f64(gamma_eprl),
-        fmt_f64(max_3j_orth_err),
-        fmt_f64(be_pentagon_err),
-        fmt_f64(boost_r0_err),
-        fmt_f64(boost_gamma_conj_err),
-        fmt_f64(boost_group_law_err),
-        fmt_f64(face_kernel_boost_err),
-        fmt_f64(b4_gamma_conj_err),
-        fmt_f64(b4_rmax_conv_err),
-        fmt_f64(exact_rapidity_err),
-        k5_json.join(","),
-        bdfgh_json(&rep_lor),
-        bdfgh_json(&rep_vec),
-        bdfgh_json(&rep_nc),
-        bssn_json(&bssn_d4_plus),
-        bssn_json(&bssn_d4_cross),
-        bssn_json(&bssn_z3_plus),
-        bssn_json(&bssn_z3_cross),
-        bssn_json(&bssn_d4_sph),
-        fmt_f64(d4_wave_aniso),
-        fmt_f64(z3_wave_aniso),
-        p3.l,
-        p3.n_sites,
-        p3.hilbert_dim,
-        fmt_f64(p3.m0),
-        fmt_f64(p3.t_hk),
-        p3_rows_json.join(","),
-        fmt_f64(p3.slope_delta_hk_vs_int_r),
-        fmt_f64(p3.intercept_at_zero),
-        fmt_f64(p3.r2_linearity),
-        fmt_f64(p3.spin_slope),
-        fmt_f64(p3.spin_intercept),
-        fmt_f64(p3.spin_r2),
-    );
+    let payload = json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "part1LiveSl2cEprl": {
+            "gamma": gamma_eprl,
+            "max3jOrthErr": max_3j_orth_err,
+            "bePentagonErr": be_pentagon_err,
+            "boostR0Err": boost_r0_err,
+            "boostGammaConjErr": boost_gamma_conj_err,
+            "boostGroupLawErr": boost_group_law_err,
+            "faceKernelBoostErr": face_kernel_boost_err,
+            "b4GammaConjErr": b4_gamma_conj_err,
+            "b4RmaxConvErr": b4_rmax_conv_err,
+            "exactRapidityErr": exact_rapidity_err,
+            "k5VertexRows": k5_json,
+            "bdfghLorentzian": bdfgh_json(&rep_lor),
+            "bdfghVectorGeometry": bdfgh_json(&rep_vec),
+            "bdfghNonClosure": bdfgh_json(&rep_nc),
+        },
+        "part2WaveZoneBssn": {
+            "d4Plus": bssn_json(&bssn_d4_plus),
+            "d4Cross": bssn_json(&bssn_d4_cross),
+            "z3Plus": bssn_json(&bssn_z3_plus),
+            "z3Cross": bssn_json(&bssn_z3_cross),
+            "d4SphericalControl": bssn_json(&bssn_d4_sph),
+            "d4WaveAnisotropy": d4_wave_aniso,
+            "z3WaveAnisotropy": z3_wave_aniso,
+        },
+        "part3CurvedD4Overlap": {
+            "l": p3.l,
+            "nSites": p3.n_sites,
+            "hilbertDim": p3.hilbert_dim,
+            "m0": p3.m0,
+            "tHk": p3.t_hk,
+            "rows": p3_rows_json,
+            "slopeDeltaHkVsIntR": p3.slope_delta_hk_vs_int_r,
+            "interceptAtZero": p3.intercept_at_zero,
+            "r2Linearity": p3.r2_linearity,
+            "spinSlope": p3.spin_slope,
+            "spinIntercept": p3.spin_intercept,
+            "spinR2": p3.spin_r2,
+        },
+    });
+    let full_json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     if let Some(path) = out_path {
         if let Some(parent) = Path::new(&path).parent() {

@@ -1,8 +1,14 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs::{self, File};
 use std::io::Write;
-use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
@@ -51,17 +57,6 @@ impl Z2 {
 
 type Vec5 = [Z2; 5];
 type Mat5 = [[Z2; 5]; 5];
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite float encountered in JSON output");
-    let v = if x == 0.0 { 0.0 } else { x };
-    format!("{v:.12e}")
-}
-
-fn fmt_usize_vec(v: &[usize]) -> String {
-    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
 
 // =================================================================================================
 // 1. EXACT {3,4,3,4} COXETER GEOMETRY IN O^+(4,1; Z[sqrt(2)]) AND 24-CELL INCIDENCES
@@ -198,20 +193,11 @@ fn base_center() -> Vec5 {
 }
 
 fn d4_roots() -> [[i64; 4]; 24] {
-    let mut out = [[0i64; 4]; 24];
-    let mut idx = 0;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for &sa in &[1i64, -1] {
-                for &sb in &[1i64, -1] {
-                    out[idx][a] = sa;
-                    out[idx][b] = sb;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    out
+    let raw = d4_roots_24();
+    std::array::from_fn(|i| {
+        let r = raw[i];
+        [-(r[0] as i64), -(r[1] as i64), -(r[2] as i64), -(r[3] as i64)]
+    })
 }
 
 struct Cell24 {
@@ -2642,296 +2628,152 @@ fn run_pipeline(full: bool) -> String {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut out = String::with_capacity(32768);
-    out.push_str("{\n");
-    out.push_str("  \"schema\": \"vibe.hyperbolic_qldpc_distance_scaling_3434.v1\",\n");
-    out.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if full { "full" } else { "smoke" }
-    ));
-    out.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    out.push_str("  \"self_tests\": {\n");
-    out.push_str("    \"all_passed\": true,\n");
-    out.push_str("    \"zero_prng\": true,\n");
-    out.push_str(&format!("    \"refl_lorentz_errs\": {refl_lorentz_errs},\n"));
-    out.push_str(&format!("    \"refl_invol_errs\": {refl_invol_errs},\n"));
-    out.push_str(&format!("    \"coxeter_comm_matches\": {comm_matches},\n"));
-    out.push_str(&format!("    \"wf4_order\": {},\n", wf4.len()));
-    out.push_str(&format!(
-        "    \"single_24cell_boundary_betti\": [{}, {}, {}, {}]\n",
-        d_c0_betti.0, d_c0_betti.1, d_c0_betti.2, d_c0_betti.3
-    ));
-    out.push_str("  },\n");
+    let local_balls_json: Vec<serde_json::Value> = local_balls
+        .iter()
+        .map(|lb| {
+            json!({
+                "label": lb.label,
+                "radius": lb.radius,
+                "shells": lb.shells,
+                "f0_dual": lb.f0_dual,
+                "f1_dual": lb.f1_dual,
+                "f2_dual": lb.f2_dual,
+                "f3_dual": lb.f3_dual,
+                "nil_d1_d2_defects": lb.nil_d1_d2_defects,
+                "nil_d2_d3_defects": lb.nil_d2_d3_defects,
+                "rk_d1_dual": lb.rk_d1_dual,
+                "rk_d2_dual": lb.rk_d2_dual,
+                "rk_d3_dual": lb.rk_d3_dual,
+                "betti": [lb.b0, lb.b1, lb.b2, lb.b3],
+                "h2_is_zero": lb.h2_is_zero,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"local_ball_acyclicity\": [\n");
-    for (idx, lb) in local_balls.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"label\": \"{}\",\n", lb.label));
-        out.push_str(&format!("      \"radius\": {},\n", lb.radius));
-        out.push_str(&format!("      \"shells\": {},\n", fmt_usize_vec(&lb.shells)));
-        out.push_str(&format!("      \"f0_dual\": {},\n", lb.f0_dual));
-        out.push_str(&format!("      \"f1_dual\": {},\n", lb.f1_dual));
-        out.push_str(&format!("      \"f2_dual\": {},\n", lb.f2_dual));
-        out.push_str(&format!("      \"f3_dual\": {},\n", lb.f3_dual));
-        out.push_str(&format!("      \"nil_d1_d2_defects\": {},\n", lb.nil_d1_d2_defects));
-        out.push_str(&format!("      \"nil_d2_d3_defects\": {},\n", lb.nil_d2_d3_defects));
-        out.push_str(&format!("      \"rk_d1_dual\": {},\n", lb.rk_d1_dual));
-        out.push_str(&format!("      \"rk_d2_dual\": {},\n", lb.rk_d2_dual));
-        out.push_str(&format!("      \"rk_d3_dual\": {},\n", lb.rk_d3_dual));
-        out.push_str(&format!(
-            "      \"betti\": [{}, {}, {}, {}],\n",
-            lb.b0, lb.b1, lb.b2, lb.b3
-        ));
-        out.push_str(&format!("      \"h2_is_zero\": {}\n", lb.h2_is_zero));
-        out.push_str(if idx + 1 < local_balls.len() { "    },\n" } else { "    }\n" });
-    }
-    out.push_str("  ],\n");
+    let prime_cusp_json: Vec<serde_json::Value> = prime_cusp_scaling
+        .iter()
+        .map(|pr| {
+            json!({
+                "modulus_label": pr.modulus_label,
+                "prime_p": pr.prime_p,
+                "is_split_prime_ideal": pr.is_split_prime_ideal,
+                "residue_field_size": pr.residue_field_size,
+                "translation_order": pr.translation_order,
+                "cusp_loop_length_cubes": pr.cusp_loop_length_cubes,
+                "cusp_2torus_area_squares": pr.cusp_2torus_area_squares,
+                "no_reflection_in_kernel": pr.no_reflection_in_kernel,
+                "so41_group_order_approx_log10": pr.so41_group_order_approx_log10,
+                "cusp_area_exponent_alpha": pr.cusp_area_exponent_alpha,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"parabolic_cusp_witness\": {\n");
-    out.push_str(&format!(
-        "    \"vertex_idx\": {},\n",
-        parabolic_witness.vertex_idx
-    ));
-    out.push_str(&format!(
-        "    \"axis_facets\": [{}, {}],\n",
-        parabolic_witness.axis_facets[0], parabolic_witness.axis_facets[1]
-    ));
-    out.push_str(&format!(
-        "    \"nilpotent_n3_zero_all_72\": {},\n",
-        parabolic_witness.nilpotent_n3_zero_all_72
-    ));
-    out.push_str(&format!(
-        "    \"n2_nonzero_all_72\": {},\n",
-        parabolic_witness.n2_nonzero_all_72
-    ));
-    out.push_str(&format!(
-        "    \"axis_commute_all_24\": {},\n",
-        parabolic_witness.axis_commute_all_24
-    ));
-    out.push_str(&format!(
-        "    \"witness_entry_row\": {},\n",
-        parabolic_witness.witness_entry_row
-    ));
-    out.push_str(&format!(
-        "    \"witness_entry_col\": {},\n",
-        parabolic_witness.witness_entry_col
-    ));
-    out.push_str(&format!(
-        "    \"witness_n2_a\": {},\n",
-        parabolic_witness.witness_n2_a
-    ));
-    out.push_str(&format!(
-        "    \"witness_n2_b\": {}\n",
-        parabolic_witness.witness_n2_b
-    ));
-    out.push_str("  },\n");
+    let two_adic_json: Vec<serde_json::Value> = two_adic_cusp_scaling
+        .iter()
+        .map(|tr| {
+            json!({
+                "level_m": tr.level_m,
+                "modulus_label": tr.modulus_label,
+                "translation_order": tr.translation_order,
+                "cusp_loop_length_cubes": tr.cusp_loop_length_cubes,
+                "cusp_2torus_area_squares": tr.cusp_2torus_area_squares,
+                "no_reflection_in_kernel": tr.no_reflection_in_kernel,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"principal_congruence_cusp_scaling\": [\n");
-    for (idx, pr) in prime_cusp_scaling.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"modulus_label\": \"{}\",\n", pr.modulus_label));
-        out.push_str(&format!("      \"prime_p\": {},\n", pr.prime_p));
-        out.push_str(&format!(
-            "      \"is_split_prime_ideal\": {},\n",
-            pr.is_split_prime_ideal
-        ));
-        out.push_str(&format!(
-            "      \"residue_field_size\": {},\n",
-            pr.residue_field_size
-        ));
-        out.push_str(&format!(
-            "      \"translation_order\": {},\n",
-            pr.translation_order
-        ));
-        out.push_str(&format!(
-            "      \"cusp_loop_length_cubes\": {},\n",
-            pr.cusp_loop_length_cubes
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_area_squares\": {},\n",
-            pr.cusp_2torus_area_squares
-        ));
-        out.push_str(&format!(
-            "      \"no_reflection_in_kernel\": {},\n",
-            pr.no_reflection_in_kernel
-        ));
-        out.push_str(&format!(
-            "      \"so41_group_order_approx_log10\": {},\n",
-            fmt_f64(pr.so41_group_order_approx_log10)
-        ));
-        out.push_str(&format!(
-            "      \"cusp_area_exponent_alpha\": {}\n",
-            fmt_f64(pr.cusp_area_exponent_alpha)
-        ));
-        out.push_str(if idx + 1 < prime_cusp_scaling.len() {
-            "    },\n"
-        } else {
-            "    }\n"
-        });
-    }
-    out.push_str("  ],\n");
+    let tower_json: Vec<serde_json::Value> = tower_reports
+        .iter()
+        .map(|r| {
+            json!({
+                "label": r.label,
+                "kind": r.kind,
+                "homology_computed": r.homology_computed,
+                "n_cells": r.n_cells,
+                "n_qubits": r.n_qubits,
+                "k_logical": r.k_logical,
+                "rate": r.rate,
+                "betti": r.betti,
+                "n_cusps": r.n_cusps,
+                "cusp_min_cubes": r.cusp_min_cubes,
+                "cusp_max_cubes": r.cusp_max_cubes,
+                "cusp_min_axis_loop": r.cusp_min_axis_loop,
+                "cusp_max_axis_loop": r.cusp_max_axis_loop,
+                "cusp_2torus_slices_tested": r.cusp_2torus_slices_tested,
+                "cusp_2torus_syndrome_defects": r.cusp_2torus_syndrome_defects,
+                "cusp_2torus_nontrivial_count": r.cusp_2torus_nontrivial_count,
+                "cusp_2torus_min_area": r.cusp_2torus_min_area,
+                "cusp_2torus_nontrivial_min_area": r.cusp_2torus_nontrivial_min_area,
+                "aut0_order": r.aut0_order,
+                "tri_orbit_count": r.tri_orbit_count,
+                "d_z_lb": r.d_z_lb,
+                "d_z_ub": r.d_z_ub,
+                "d_z_is_exact": r.d_z_is_exact,
+                "d_x_lb": r.d_x_lb,
+                "d_x_ub": r.d_x_ub,
+                "d_x_is_exact": r.d_x_is_exact,
+                "d_cert_lb": r.d_cert_lb,
+                "d_cert_ub": r.d_cert_ub,
+                "k_d2_over_n_lb": r.k_d2_over_n_lb,
+                "k_d2_over_n_ub": r.k_d2_over_n_ub,
+                "min_z_witness_cells": r.min_z_witness_cells,
+                "min_z_witness_cusps": r.min_z_witness_cusps,
+                "min_x_witness_cells": r.min_x_witness_cells,
+                "min_x_witness_cusps": r.min_x_witness_cusps,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"two_adic_cusp_scaling\": [\n");
-    for (idx, tr) in two_adic_cusp_scaling.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"level_m\": {},\n", tr.level_m));
-        out.push_str(&format!("      \"modulus_label\": \"{}\",\n", tr.modulus_label));
-        out.push_str(&format!(
-            "      \"translation_order\": {},\n",
-            tr.translation_order
-        ));
-        out.push_str(&format!(
-            "      \"cusp_loop_length_cubes\": {},\n",
-            tr.cusp_loop_length_cubes
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_area_squares\": {},\n",
-            tr.cusp_2torus_area_squares
-        ));
-        out.push_str(&format!(
-            "      \"no_reflection_in_kernel\": {}\n",
-            tr.no_reflection_in_kernel
-        ));
-        out.push_str(if idx + 1 < two_adic_cusp_scaling.len() {
-            "    },\n"
-        } else {
-            "    }\n"
-        });
-    }
-    out.push_str("  ],\n");
-
-    out.push_str("  \"finite_tower_cusp_and_distance\": [\n");
-    for (idx, r) in tower_reports.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"label\": \"{}\",\n", r.label));
-        out.push_str(&format!("      \"kind\": \"{}\",\n", r.kind));
-        out.push_str(&format!(
-            "      \"homology_computed\": {},\n",
-            r.homology_computed
-        ));
-        out.push_str(&format!("      \"n_cells\": {},\n", r.n_cells));
-        out.push_str(&format!("      \"n_qubits\": {},\n", r.n_qubits));
-        out.push_str(&format!("      \"k_logical\": {},\n", r.k_logical));
-        out.push_str(&format!("      \"rate\": {},\n", fmt_f64(r.rate)));
-        out.push_str(&format!(
-            "      \"betti\": [{}, {}, {}, {}, {}],\n",
-            r.betti[0], r.betti[1], r.betti[2], r.betti[3], r.betti[4]
-        ));
-        out.push_str(&format!("      \"n_cusps\": {},\n", r.n_cusps));
-        out.push_str(&format!("      \"cusp_min_cubes\": {},\n", r.cusp_min_cubes));
-        out.push_str(&format!("      \"cusp_max_cubes\": {},\n", r.cusp_max_cubes));
-        out.push_str(&format!(
-            "      \"cusp_min_axis_loop\": {},\n",
-            r.cusp_min_axis_loop
-        ));
-        out.push_str(&format!(
-            "      \"cusp_max_axis_loop\": {},\n",
-            r.cusp_max_axis_loop
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_slices_tested\": {},\n",
-            r.cusp_2torus_slices_tested
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_syndrome_defects\": {},\n",
-            r.cusp_2torus_syndrome_defects
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_nontrivial_count\": {},\n",
-            r.cusp_2torus_nontrivial_count
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_min_area\": {},\n",
-            r.cusp_2torus_min_area
-        ));
-        out.push_str(&format!(
-            "      \"cusp_2torus_nontrivial_min_area\": {},\n",
-            r.cusp_2torus_nontrivial_min_area
-        ));
-        out.push_str(&format!("      \"aut0_order\": {},\n", r.aut0_order));
-        out.push_str(&format!(
-            "      \"tri_orbit_count\": {},\n",
-            r.tri_orbit_count
-        ));
-        out.push_str(&format!("      \"d_z_lb\": {},\n", r.d_z_lb));
-        out.push_str(&format!("      \"d_z_ub\": {},\n", r.d_z_ub));
-        out.push_str(&format!("      \"d_z_is_exact\": {},\n", r.d_z_is_exact));
-        out.push_str(&format!("      \"d_x_lb\": {},\n", r.d_x_lb));
-        out.push_str(&format!("      \"d_x_ub\": {},\n", r.d_x_ub));
-        out.push_str(&format!("      \"d_x_is_exact\": {},\n", r.d_x_is_exact));
-        out.push_str(&format!("      \"d_cert_lb\": {},\n", r.d_cert_lb));
-        out.push_str(&format!("      \"d_cert_ub\": {},\n", r.d_cert_ub));
-        out.push_str(&format!(
-            "      \"k_d2_over_n_lb\": {},\n",
-            fmt_f64(r.k_d2_over_n_lb)
-        ));
-        out.push_str(&format!(
-            "      \"k_d2_over_n_ub\": {},\n",
-            fmt_f64(r.k_d2_over_n_ub)
-        ));
-        out.push_str(&format!(
-            "      \"min_z_witness_cells\": {},\n",
-            r.min_z_witness_cells
-        ));
-        out.push_str(&format!(
-            "      \"min_z_witness_cusps\": {},\n",
-            r.min_z_witness_cusps
-        ));
-        out.push_str(&format!(
-            "      \"min_x_witness_cells\": {},\n",
-            r.min_x_witness_cells
-        ));
-        out.push_str(&format!(
-            "      \"min_x_witness_cusps\": {}\n",
-            r.min_x_witness_cusps
-        ));
-        out.push_str(if idx + 1 < tower_reports.len() {
-            "    },\n"
-        } else {
-            "    }\n"
-        });
-    }
-    out.push_str("  ],\n");
-
-    out.push_str("  \"epistemic_boundaries\": {\n");
-    out.push_str("    \"local_ball_h2_acyclicity_verified_up_to_b2\": true,\n");
-    out.push_str("    \"cusp_2torus_exact_x_cycles_verified\": true,\n");
-    out.push_str("    \"principal_congruence_cusp_area_4p2_verified\": true,\n");
-    out.push_str("    \"unconditional_noncompact_3434_sys2_polynomial_lower_bound_proved\": false,\n");
-    out.push_str("    \"zero_prng\": true\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let payload = json!({
+        "schema": "vibe.hyperbolic_qldpc_distance_scaling_3434.v1",
+        "mode": if full { "full" } else { "smoke" },
+        "elapsed_ms": elapsed_ms,
+        "self_tests": {
+            "all_passed": true,
+            "zero_prng": true,
+            "refl_lorentz_errs": refl_lorentz_errs,
+            "refl_invol_errs": refl_invol_errs,
+            "coxeter_comm_matches": comm_matches,
+            "wf4_order": wf4.len(),
+            "single_24cell_boundary_betti": [d_c0_betti.0, d_c0_betti.1, d_c0_betti.2, d_c0_betti.3],
+        },
+        "local_ball_acyclicity": local_balls_json,
+        "parabolic_cusp_witness": {
+            "vertex_idx": parabolic_witness.vertex_idx,
+            "axis_facets": parabolic_witness.axis_facets,
+            "nilpotent_n3_zero_all_72": parabolic_witness.nilpotent_n3_zero_all_72,
+            "n2_nonzero_all_72": parabolic_witness.n2_nonzero_all_72,
+            "axis_commute_all_24": parabolic_witness.axis_commute_all_24,
+            "witness_entry_row": parabolic_witness.witness_entry_row,
+            "witness_entry_col": parabolic_witness.witness_entry_col,
+            "witness_n2_a": parabolic_witness.witness_n2_a,
+            "witness_n2_b": parabolic_witness.witness_n2_b,
+        },
+        "principal_congruence_cusp_scaling": prime_cusp_json,
+        "two_adic_cusp_scaling": two_adic_json,
+        "finite_tower_cusp_and_distance": tower_json,
+        "epistemic_boundaries": {
+            "local_ball_h2_acyclicity_verified_up_to_b2": true,
+            "cusp_2torus_exact_x_cycles_verified": true,
+            "principal_congruence_cusp_area_4p2_verified": true,
+            "unconditional_noncompact_3434_sys2_polynomial_lower_bound_proved": false,
+            "zero_prng": true,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut full = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    full = args[i] == "full";
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-
+    // Supports --mode smoke|full, --smoke, --full, --out <path>
+    let args = RunArgs::parse();
+    let full = !args.is_smoke(true);
     let json = run_pipeline(full);
-    if let Some(p) = out_path {
+    if let Some(p_str) = args.out {
+        let p = std::path::PathBuf::from(p_str);
         if let Some(parent) = p.parent() {
-            fs::create_dir_all(parent).expect("Failed to create output parent directory");
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).expect("Failed to create output parent directory");
+            }
         }
         let mut f = File::create(&p).expect("Failed to create output JSON");
         f.write_all(json.as_bytes()).expect("Failed to write JSON");

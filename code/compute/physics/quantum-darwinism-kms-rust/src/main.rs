@@ -1,81 +1,64 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde_json::{Value, json};
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. COMPLEX ARITHMETIC & SELF-CERTIFYING COMPLEX HERMITIAN JACOBI EIGENSOLVER
+// 0. COMPLEX ARITHMETIC ADAPTER & SELF-CERTIFYING HERMITIAN EIGENSOLVER (faer)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
+type C64 = Complex64;
 
-const C_ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-const C_ONE: C64 = C64 { re: 1.0, im: 0.0 };
+const C_ZERO: C64 = Complex64::ZERO;
+const C_ONE: C64 = Complex64::ONE;
 
 #[inline]
 fn c_add(a: C64, b: C64) -> C64 {
-    C64 {
-        re: a.re + b.re,
-        im: a.im + b.im,
-    }
+    a + b
 }
 
 #[inline]
 fn c_sub(a: C64, b: C64) -> C64 {
-    C64 {
-        re: a.re - b.re,
-        im: a.im - b.im,
-    }
+    a - b
 }
 
 #[inline]
 fn c_mul(a: C64, b: C64) -> C64 {
-    C64 {
-        re: a.re * b.re - a.im * b.im,
-        im: a.re * b.im + a.im * b.re,
-    }
+    a * b
 }
 
 #[inline]
 fn c_conj(a: C64) -> C64 {
-    C64 {
-        re: a.re,
-        im: -a.im,
-    }
+    a.conj()
 }
 
 #[inline]
 fn c_scale(s: f64, a: C64) -> C64 {
-    C64 {
-        re: s * a.re,
-        im: s * a.im,
-    }
+    a * s
 }
 
 #[inline]
 fn c_abs_sq(a: C64) -> f64 {
-    a.re * a.re + a.im * a.im
+    a.norm_sqr()
 }
 
 #[inline]
 fn c_abs(a: C64) -> f64 {
-    a.re.hypot(a.im)
+    a.norm()
 }
 
 #[inline]
 fn c_exp_i(theta: f64) -> C64 {
-    C64 {
-        re: theta.cos(),
-        im: theta.sin(),
-    }
+    Complex64::cis(theta)
 }
 
 fn state_norm_sq(psi: &[C64]) -> f64 {
@@ -89,113 +72,42 @@ struct EigenResult {
     unitary_error: f64,
 }
 
-fn diagonalize_hermitian(mat: &[Vec<C64>], max_sweeps: usize) -> EigenResult {
+fn diagonalize_hermitian(mat: &[Vec<C64>], _max_sweeps: usize) -> EigenResult {
     let n = mat.len();
-    let mut a = vec![vec![C_ZERO; n]; n];
-    let mut v = vec![vec![C_ZERO; n]; n];
-    for i in 0..n {
-        for j in 0..n {
-            if i == j {
-                a[i][j] = C64 {
-                    re: mat[i][j].re,
-                    im: 0.0,
-                };
-                v[i][j] = C_ONE;
-            } else {
-                let hij = mat[i][j];
-                let hji = c_conj(mat[j][i]);
-                a[i][j] = C64 {
-                    re: 0.5 * (hij.re + hji.re),
-                    im: 0.5 * (hij.im + hji.im),
-                };
-            }
-        }
+    if n == 0 {
+        return EigenResult {
+            eigenvalues: Vec::new(),
+            eigenvectors: Vec::new(),
+            eigen_residual: 0.0,
+            unitary_error: 0.0,
+        };
     }
-
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = a[p][q];
-                let r = c_abs(hpq);
-                if r > max_off {
-                    max_off = r;
-                }
-                if r <= 1e-15 {
-                    continue;
-                }
-                let hpp = a[p][p].re;
-                let hqq = a[q][q].re;
-                let e_phi = C64 {
-                    re: hpq.re / r,
-                    im: hpq.im / r,
-                };
-                let e_phi_conj = C64 {
-                    re: e_phi.re,
-                    im: -e_phi.im,
-                };
-
-                let tau = (hqq - hpp) / (2.0 * r);
-                let sign = if tau >= 0.0 { 1.0 } else { -1.0 };
-                let t = sign / (tau.abs() + 1.0_f64.hypot(tau));
-                let c = 1.0 / 1.0_f64.hypot(t);
-                let s = t * c;
-
-                let sc = c_scale(s, e_phi);
-                let sc_conj = c_scale(s, e_phi_conj);
-
-                a[p][p] = C64 {
-                    re: hpp - t * r,
-                    im: 0.0,
-                };
-                a[q][q] = C64 {
-                    re: hqq + t * r,
-                    im: 0.0,
-                };
-                a[p][q] = C_ZERO;
-                a[q][p] = C_ZERO;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let hkp = a[k][p];
-                    let hkq = a[k][q];
-                    let new_kp = c_sub(c_scale(c, hkp), c_mul(sc_conj, hkq));
-                    let new_kq = c_add(c_mul(sc, hkp), c_scale(c, hkq));
-                    a[k][p] = new_kp;
-                    a[p][k] = c_conj(new_kp);
-                    a[k][q] = new_kq;
-                    a[q][k] = c_conj(new_kq);
-                }
-
-                for row in v.iter_mut().take(n) {
-                    let vkp = row[p];
-                    let vkq = row[q];
-                    row[p] = c_sub(c_scale(c, vkp), c_mul(sc_conj, vkq));
-                    row[q] = c_add(c_mul(sc, vkp), c_scale(c, vkq));
-                }
-            }
+    let h = Mat::from_fn(n, n, |i, j| {
+        if i == j {
+            faer::complex_native::c64::new(mat[i][i].re, 0.0)
+        } else {
+            let avg = (mat[i][j] + mat[j][i].conj()) * 0.5;
+            faer::complex_native::c64::new(avg.re, avg.im)
         }
-        if max_off <= 1e-15 {
-            break;
-        }
-    }
+    });
+    let eig = h.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&i, &j| {
-        a[i][i]
-            .re
-            .partial_cmp(&a[j][j].re)
+        s[i].re
+            .partial_cmp(&s[j].re)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
 
     let mut eigenvalues = Vec::with_capacity(n);
     let mut eigenvectors = vec![vec![C_ZERO; n]; n];
     for (col, &src) in order.iter().enumerate() {
-        eigenvalues.push(a[src][src].re);
+        eigenvalues.push(s[src].re);
         for row in 0..n {
-            eigenvectors[row][col] = v[row][src];
+            let z = u[(row, src)];
+            eigenvectors[row][col] = C64::new(z.re, z.im);
         }
     }
 
@@ -2157,106 +2069,88 @@ fn run_husk_closure_regime(
 }
 
 // =================================================================================================
-// 4. DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// 4. DETERMINISTIC JSON SERIALIZATION (serde_json + base::json)
 // =================================================================================================
 
-fn fmt_f(v: f64) -> String {
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() < 1e-4 || v.abs() >= 1e7 {
-        format!("{v:.15e}")
-    } else {
-        format!("{v:.15}")
-    }
+fn json_darwinism_point(pt: &DarwinismPoint) -> Value {
+    json!({
+        "k": pt.k,
+        "fraction": pt.fraction,
+        "hS": pt.h_s,
+        "hFk": pt.h_fk,
+        "hSFk": pt.h_sfk,
+        "mutualInfo": pt.mutual_info,
+        "holevoPointer": pt.holevo_pointer,
+        "classicalOpt": pt.classical_opt,
+        "discordPointer": pt.discord_pointer,
+        "discordOpt": pt.discord_opt,
+        "subsetMeanMutualInfo": pt.subset_mean_mutual_info,
+    })
 }
 
-fn json_darwinism_point(pt: &DarwinismPoint) -> String {
-    let sub_mean = match pt.subset_mean_mutual_info {
-        Some(v) => fmt_f(v),
-        None => "null".to_string(),
-    };
-    format!(
-        "{{\"k\":{},\"fraction\":{},\"hS\":{},\"hFk\":{},\"hSFk\":{},\"mutualInfo\":{},\"holevoPointer\":{},\"classicalOpt\":{},\"discordPointer\":{},\"discordOpt\":{},\"subsetMeanMutualInfo\":{}}}",
-        pt.k,
-        fmt_f(pt.fraction),
-        fmt_f(pt.h_s),
-        fmt_f(pt.h_fk),
-        fmt_f(pt.h_sfk),
-        fmt_f(pt.mutual_info),
-        fmt_f(pt.holevo_pointer),
-        fmt_f(pt.classical_opt),
-        fmt_f(pt.discord_pointer),
-        fmt_f(pt.discord_opt),
-        sub_mean
-    )
+fn json_darwinism_regime(r: &DarwinismRegime) -> Value {
+    let pts: Vec<Value> = r.points.iter().map(json_darwinism_point).collect();
+    json!({
+        "name": r.name,
+        "dS": r.d_s,
+        "branchesM": r.branches_m,
+        "thetaRad": r.theta_rad,
+        "gCross": r.g_cross,
+        "normDrift": r.norm_drift,
+        "gateMaxUnitErr": r.gate_max_unit_err,
+        "schmidtPurityCheckErr": r.schmidt_purity_check_err,
+        "maxConservationErr": r.max_conservation_err,
+        "hS": r.h_s,
+        "deltaThreshold": r.delta_threshold,
+        "kDelta": r.k_delta,
+        "redundancyRDelta": r.redundancy_r_delta,
+        "points": pts,
+    })
 }
 
-fn json_darwinism_regime(r: &DarwinismRegime) -> String {
-    let pts: Vec<String> = r.points.iter().map(json_darwinism_point).collect();
-    format!(
-        "{{\"name\":\"{}\",\"dS\":{},\"branchesM\":{},\"thetaRad\":{},\"gCross\":{},\"normDrift\":{},\"gateMaxUnitErr\":{},\"schmidtPurityCheckErr\":{},\"maxConservationErr\":{},\"hS\":{},\"deltaThreshold\":{},\"kDelta\":{},\"redundancyRDelta\":{},\"points\":[{}]}}",
-        r.name,
-        r.d_s,
-        r.branches_m,
-        fmt_f(r.theta_rad),
-        fmt_f(r.g_cross),
-        fmt_f(r.norm_drift),
-        fmt_f(r.gate_max_unit_err),
-        fmt_f(r.schmidt_purity_check_err),
-        fmt_f(r.max_conservation_err),
-        fmt_f(r.h_s),
-        fmt_f(r.delta_threshold),
-        r.k_delta,
-        fmt_f(r.redundancy_r_delta),
-        pts.join(",")
-    )
+fn json_kms_beta(b: &KmsBetaReport) -> Value {
+    json!({
+        "beta": b.beta,
+        "transitionsChecked": b.transitions_checked,
+        "partitionFuncMatExpDiff": b.partition_func_mat_exp_diff,
+        "maxRhoEigOffDiag": b.max_rho_eig_off_diag,
+        "maxSpectralKmsRelErr": b.max_spectral_kms_rel_err,
+        "maxQuantumFdtRelErr": b.max_quantum_fdt_rel_err,
+        "maxTimeDomainKmsErr": b.max_time_domain_kms_err,
+        "asymDeltaF": b.asym_delta_f,
+        "asymMeanWork": b.asym_mean_work,
+        "asymEntropyProduction": b.asym_entropy_production,
+        "asymJarzynskiLhs": b.asym_jarzynski_lhs,
+        "asymJarzynskiRhs": b.asym_jarzynski_rhs,
+        "asymJarzynskiErr": b.asym_jarzynski_err,
+        "asymCrooksMaxRelErr": b.asym_crooks_max_rel_err,
+        "symJarzynskiLhs": b.sym_jarzynski_lhs,
+        "symJarzynskiErr": b.sym_jarzynski_err,
+        "symCrooksMaxRelErr": b.sym_crooks_max_rel_err,
+    })
 }
 
-fn json_kms_beta(b: &KmsBetaReport) -> String {
-    format!(
-        "{{\"beta\":{},\"transitionsChecked\":{},\"partitionFuncMatExpDiff\":{},\"maxRhoEigOffDiag\":{},\"maxSpectralKmsRelErr\":{},\"maxQuantumFdtRelErr\":{},\"maxTimeDomainKmsErr\":{},\"asymDeltaF\":{},\"asymMeanWork\":{},\"asymEntropyProduction\":{},\"asymJarzynskiLhs\":{},\"asymJarzynskiRhs\":{},\"asymJarzynskiErr\":{},\"asymCrooksMaxRelErr\":{},\"symJarzynskiLhs\":{},\"symJarzynskiErr\":{},\"symCrooksMaxRelErr\":{}}}",
-        fmt_f(b.beta),
-        b.transitions_checked,
-        fmt_f(b.partition_func_mat_exp_diff),
-        fmt_f(b.max_rho_eig_off_diag),
-        fmt_f(b.max_spectral_kms_rel_err),
-        fmt_f(b.max_quantum_fdt_rel_err),
-        fmt_f(b.max_time_domain_kms_err),
-        fmt_f(b.asym_delta_f),
-        fmt_f(b.asym_mean_work),
-        fmt_f(b.asym_entropy_production),
-        fmt_f(b.asym_jarzynski_lhs),
-        fmt_f(b.asym_jarzynski_rhs),
-        fmt_f(b.asym_jarzynski_err),
-        fmt_f(b.asym_crooks_max_rel_err),
-        fmt_f(b.sym_jarzynski_lhs),
-        fmt_f(b.sym_jarzynski_err),
-        fmt_f(b.sym_crooks_max_rel_err)
-    )
-}
-
-fn json_husk_regime(h: &HuskClosureRegime) -> String {
-    format!(
-        "{{\"name\":\"{}\",\"sideL\":{},\"sites\":{},\"bulkDepthDMax\":{},\"beatsT\":{},\"alphaCouple\":{},\"thetaBulk\":{},\"maxNormDrift\":{},\"maxLocalContinuityErr\":{},\"maxDivSumErr\":{},\"finalNHusk\":{},\"finalNBulk\":{},\"finalNMarkov\":{},\"gammaEffFit\":{},\"gammaMarkovFit\":{},\"nonMarkovL1Max\":{},\"nonMarkovNormDiffMax\":{},\"maxHuskBackflowSpike\":{}}}",
-        h.name,
-        h.side_l,
-        h.sites,
-        h.bulk_depth_d_max,
-        h.beats_t,
-        fmt_f(h.alpha_couple),
-        fmt_f(h.theta_bulk),
-        fmt_f(h.max_norm_drift),
-        fmt_f(h.max_local_continuity_err),
-        fmt_f(h.max_div_sum_err),
-        fmt_f(h.final_n_husk),
-        fmt_f(h.final_n_bulk),
-        fmt_f(h.final_n_markov),
-        fmt_f(h.gamma_eff_fit),
-        fmt_f(h.gamma_markov_fit),
-        fmt_f(h.non_markov_l1_max),
-        fmt_f(h.non_markov_norm_diff_max),
-        fmt_f(h.max_husk_backflow_spike)
-    )
+fn json_husk_regime(h: &HuskClosureRegime) -> Value {
+    json!({
+        "name": h.name,
+        "sideL": h.side_l,
+        "sites": h.sites,
+        "bulkDepthDMax": h.bulk_depth_d_max,
+        "beatsT": h.beats_t,
+        "alphaCouple": h.alpha_couple,
+        "thetaBulk": h.theta_bulk,
+        "maxNormDrift": h.max_norm_drift,
+        "maxLocalContinuityErr": h.max_local_continuity_err,
+        "maxDivSumErr": h.max_div_sum_err,
+        "finalNHusk": h.final_n_husk,
+        "finalNBulk": h.final_n_bulk,
+        "finalNMarkov": h.final_n_markov,
+        "gammaEffFit": h.gamma_eff_fit,
+        "gammaMarkovFit": h.gamma_markov_fit,
+        "nonMarkovL1Max": h.non_markov_l1_max,
+        "nonMarkovNormDiffMax": h.non_markov_norm_diff_max,
+        "maxHuskBackflowSpike": h.max_husk_backflow_spike,
+    })
 }
 
 fn run_suite_and_serialize(mode: &str) -> String {
@@ -2366,115 +2260,104 @@ fn run_suite_and_serialize(mode: &str) -> String {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let imp_json: Vec<String> = imperfect_sweep.iter().map(json_darwinism_regime).collect();
-    let cross_json: Vec<String> = crosstalk_sweep.iter().map(json_darwinism_regime).collect();
-    let beta_json: Vec<String> = kms.beta_reports.iter().map(json_kms_beta).collect();
-    let shells_json: Vec<String> = kms
-        .survival
-        .cusp_shell_counts
-        .iter()
-        .map(|v| v.to_string())
-        .collect();
+    let imp_json: Vec<Value> = imperfect_sweep.iter().map(json_darwinism_regime).collect();
+    let cross_json: Vec<Value> = crosstalk_sweep.iter().map(json_darwinism_regime).collect();
+    let beta_json: Vec<Value> = kms.beta_reports.iter().map(json_kms_beta).collect();
     let s = &kms.survival;
-    let survival_json = format!(
-        "{{\"stepsT\":{},\"theta0\":{},\"thetaBulk\":{},\"treeBranchingB\":{},\"treeDepthDMax\":{},\"treeSites\":{},\"treeWallDepth\":{},\"treeWallSites\":{},\"cuspTreeBranchingB\":{},\"cuspTreeDepth\":{},\"cuspTreeSites\":{},\"box3DSide\":{},\"cuspShellCounts\":[{}],\"cuspBranchingGe18\":{},\"cfRadialSpectralRadius\":{},\"lineRadialSpectralRadius\":{},\"cfToLineSpectralRatio\":{},\"cfRadialEigenResidual\":{},\"treeNormDrift\":{},\"lineEqualDepthNormDrift\":{},\"treeCoherentNormDrift\":{},\"treeWallNormDrift\":{},\"cuspTreeNormDrift\":{},\"lineCuspDepthNormDrift\":{},\"box3DNormDrift\":{},\"treeFinalP0\":{},\"treeMeanLateP0\":{},\"treeMaxLateP0\":{},\"lineEqualDepthFinalP0\":{},\"lineEqualDepthMeanLateP0\":{},\"lineEqualDepthMaxLateP0\":{},\"lineEqualDepthMaxRevivalStep\":{},\"peakSuppressionRatioD5\":{},\"meanSuppressionRatioD5\":{},\"treeCoherentVsLineCoherentMaxDiff\":{},\"treeCoherentMaxLateP0\":{},\"treeWallPreHorizonMaxDiff\":{},\"treeWallFirstDiffTick\":{},\"treeWallPostHorizonMaxDiff\":{},\"cuspTreeMaxLateP0\":{},\"cuspTreeMeanLateP0\":{},\"lineCuspDepthMaxLateP0\":{},\"lineCuspDepthMeanLateP0\":{},\"cuspPeakSuppressionRatioD2\":{},\"box3DFinalP0\":{},\"box3DMaxLateP0\":{},\"box3DMaxRevivalStep\":{}}}",
-        s.steps_t,
-        fmt_f(s.theta0),
-        fmt_f(s.theta_bulk),
-        s.tree_branching_b,
-        s.tree_depth_d_max,
-        s.tree_sites,
-        s.tree_wall_depth,
-        s.tree_wall_sites,
-        s.cusp_tree_branching_b,
-        s.cusp_tree_depth,
-        s.cusp_tree_sites,
-        s.box3d_side,
-        shells_json.join(","),
-        s.cusp_branching_ge18,
-        fmt_f(s.cf_radial_spectral_radius),
-        fmt_f(s.line_radial_spectral_radius),
-        fmt_f(s.cf_to_line_spectral_ratio),
-        fmt_f(s.cf_radial_eigen_residual),
-        fmt_f(s.tree_norm_drift),
-        fmt_f(s.line_equal_depth_norm_drift),
-        fmt_f(s.tree_coherent_norm_drift),
-        fmt_f(s.tree_wall_norm_drift),
-        fmt_f(s.cusp_tree_norm_drift),
-        fmt_f(s.line_cusp_depth_norm_drift),
-        fmt_f(s.box3d_norm_drift),
-        fmt_f(s.tree_final_p0),
-        fmt_f(s.tree_mean_late_p0),
-        fmt_f(s.tree_max_late_p0),
-        fmt_f(s.line_equal_depth_final_p0),
-        fmt_f(s.line_equal_depth_mean_late_p0),
-        fmt_f(s.line_equal_depth_max_late_p0),
-        fmt_f(s.line_equal_depth_max_revival_step),
-        fmt_f(s.peak_suppression_ratio_d5),
-        fmt_f(s.mean_suppression_ratio_d5),
-        fmt_f(s.tree_coherent_vs_line_coherent_max_diff),
-        fmt_f(s.tree_coherent_max_late_p0),
-        fmt_f(s.tree_wall_pre_horizon_max_diff),
-        s.tree_wall_first_diff_tick,
-        fmt_f(s.tree_wall_post_horizon_max_diff),
-        fmt_f(s.cusp_tree_max_late_p0),
-        fmt_f(s.cusp_tree_mean_late_p0),
-        fmt_f(s.line_cusp_depth_max_late_p0),
-        fmt_f(s.line_cusp_depth_mean_late_p0),
-        fmt_f(s.cusp_peak_suppression_ratio_d2),
-        fmt_f(s.box3d_final_p0),
-        fmt_f(s.box3d_max_late_p0),
-        fmt_f(s.box3d_max_revival_step),
-    );
+    let survival_json = json!({
+        "stepsT": s.steps_t,
+        "theta0": s.theta0,
+        "thetaBulk": s.theta_bulk,
+        "treeBranchingB": s.tree_branching_b,
+        "treeDepthDMax": s.tree_depth_d_max,
+        "treeSites": s.tree_sites,
+        "treeWallDepth": s.tree_wall_depth,
+        "treeWallSites": s.tree_wall_sites,
+        "cuspTreeBranchingB": s.cusp_tree_branching_b,
+        "cuspTreeDepth": s.cusp_tree_depth,
+        "cuspTreeSites": s.cusp_tree_sites,
+        "box3DSide": s.box3d_side,
+        "cuspShellCounts": s.cusp_shell_counts,
+        "cuspBranchingGe18": s.cusp_branching_ge18,
+        "cfRadialSpectralRadius": s.cf_radial_spectral_radius,
+        "lineRadialSpectralRadius": s.line_radial_spectral_radius,
+        "cfToLineSpectralRatio": s.cf_to_line_spectral_ratio,
+        "cfRadialEigenResidual": s.cf_radial_eigen_residual,
+        "treeNormDrift": s.tree_norm_drift,
+        "lineEqualDepthNormDrift": s.line_equal_depth_norm_drift,
+        "treeCoherentNormDrift": s.tree_coherent_norm_drift,
+        "treeWallNormDrift": s.tree_wall_norm_drift,
+        "cuspTreeNormDrift": s.cusp_tree_norm_drift,
+        "lineCuspDepthNormDrift": s.line_cusp_depth_norm_drift,
+        "box3DNormDrift": s.box3d_norm_drift,
+        "treeFinalP0": s.tree_final_p0,
+        "treeMeanLateP0": s.tree_mean_late_p0,
+        "treeMaxLateP0": s.tree_max_late_p0,
+        "lineEqualDepthFinalP0": s.line_equal_depth_final_p0,
+        "lineEqualDepthMeanLateP0": s.line_equal_depth_mean_late_p0,
+        "lineEqualDepthMaxLateP0": s.line_equal_depth_max_late_p0,
+        "lineEqualDepthMaxRevivalStep": s.line_equal_depth_max_revival_step,
+        "peakSuppressionRatioD5": s.peak_suppression_ratio_d5,
+        "meanSuppressionRatioD5": s.mean_suppression_ratio_d5,
+        "treeCoherentVsLineCoherentMaxDiff": s.tree_coherent_vs_line_coherent_max_diff,
+        "treeCoherentMaxLateP0": s.tree_coherent_max_late_p0,
+        "treeWallPreHorizonMaxDiff": s.tree_wall_pre_horizon_max_diff,
+        "treeWallFirstDiffTick": s.tree_wall_first_diff_tick,
+        "treeWallPostHorizonMaxDiff": s.tree_wall_post_horizon_max_diff,
+        "cuspTreeMaxLateP0": s.cusp_tree_max_late_p0,
+        "cuspTreeMeanLateP0": s.cusp_tree_mean_late_p0,
+        "lineCuspDepthMaxLateP0": s.line_cusp_depth_max_late_p0,
+        "lineCuspDepthMeanLateP0": s.line_cusp_depth_mean_late_p0,
+        "cuspPeakSuppressionRatioD2": s.cusp_peak_suppression_ratio_d2,
+        "box3DFinalP0": s.box3d_final_p0,
+        "box3DMaxLateP0": s.box3d_max_late_p0,
+        "box3DMaxRevivalStep": s.box3d_max_revival_step,
+    });
 
-    format!(
-        "{{\n  \"mode\": \"{mode}\",\n  \"elapsedMs\": {:.3},\n  \"darwinism\": {{\n    \"qubitIdeal\": {},\n    \"qutritIdeal\": {},\n    \"imperfectThetaSweep\": [{}],\n    \"crosstalkSweep\": [{}],\n    \"scrambledControl\": {}\n  }},\n  \"kms\": {{\n    \"hamiltonianDim\": {},\n    \"eigenResidualA\": {},\n    \"eigenResidualB\": {},\n    \"quenchUnitaryErr\": {},\n    \"timeReversalOverlapErr\": {},\n    \"betaReports\": [{}],\n    \"survival\": {}\n  }},\n  \"huskClosure\": {{\n    \"sideL\": {},\n    \"bulkDepthDMax\": {},\n    \"beatsT\": {},\n    \"outwardSink\": {},\n    \"weakBackscatter\": {},\n    \"strongBackflow\": {}\n  }}\n}}\n",
-        elapsed_ms,
-        json_darwinism_regime(&qubit_ideal),
-        json_darwinism_regime(&qutrit_ideal),
-        imp_json.join(","),
-        cross_json.join(","),
-        json_darwinism_regime(&scrambled_control),
-        kms.hamiltonian_dim,
-        fmt_f(kms.eigen_residual_a),
-        fmt_f(kms.eigen_residual_b),
-        fmt_f(kms.quench_unitary_err),
-        fmt_f(kms.time_reversal_overlap_err),
-        beta_json.join(","),
-        survival_json,
-        side_l,
-        bulk_depth_d_max,
-        beats_t,
-        json_husk_regime(&outward_sink),
-        json_husk_regime(&weak_backscatter),
-        json_husk_regime(&strong_backflow),
-    )
+    let doc = json!({
+        "mode": mode,
+        "elapsedMs": (elapsed_ms * 1000.0).round() / 1000.0,
+        "darwinism": {
+            "qubitIdeal": json_darwinism_regime(&qubit_ideal),
+            "qutritIdeal": json_darwinism_regime(&qutrit_ideal),
+            "imperfectThetaSweep": imp_json,
+            "crosstalkSweep": cross_json,
+            "scrambledControl": json_darwinism_regime(&scrambled_control),
+        },
+        "kms": {
+            "hamiltonianDim": kms.hamiltonian_dim,
+            "eigenResidualA": kms.eigen_residual_a,
+            "eigenResidualB": kms.eigen_residual_b,
+            "quenchUnitaryErr": kms.quench_unitary_err,
+            "timeReversalOverlapErr": kms.time_reversal_overlap_err,
+            "betaReports": beta_json,
+            "survival": survival_json,
+        },
+        "huskClosure": {
+            "sideL": side_l,
+            "bulkDepthDMax": bulk_depth_d_max,
+            "beatsT": beats_t,
+            "outwardSink": json_husk_regime(&outward_sink),
+            "weakBackscatter": json_husk_regime(&weak_backscatter),
+            "strongBackflow": json_husk_regime(&strong_backflow),
+        },
+    });
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full";
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = "smoke",
-            "--full" => mode = "full",
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_path = Some(args[i + 1].clone());
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        "smoke"
+    } else {
+        "full"
+    };
 
     let json = run_suite_and_serialize(mode);
-    if let Some(p) = out_path {
+    if let Some(p) = args.out {
         fs::write(Path::new(&p), &json).expect("write JSON output");
-        println!("Wrote {mode} results to {p}");
+        println!("Wrote {mode} results to {}", p.display());
     } else {
         print!("{json}");
     }

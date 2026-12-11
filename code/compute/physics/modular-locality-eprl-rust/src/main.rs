@@ -1,9 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
 // =================================================================================================
 // MODULAR HAMILTONIAN LOCALITY SCALING AUDIT & MULTI-DOF / MULTI-HINGE SL(2, C) EPRL ENGINE
 // =================================================================================================
 //
-// Pure Rust std only (zero external crates), 100% deterministic (zero PRNG),
+// 100% deterministic (zero PRNG),
 // emits results-full.json for independent TypeScript verification and Lean 4.35.0 bridge.
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 //
 // Part 1: Modular Hamiltonian k-body locality audit across four microscopic regimes:
 //   (a) Negative control: dynamically evolved 6-qutrit circuit (reproducing 81.67% 3-body wall)
@@ -30,120 +33,83 @@
 //       non-factorizable curvature interference and 2D flatness peak at (eps_1, eps_2) = (0, 0).
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{solve_linear_complex, symmetric_eigen_sorted};
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
-use std::fs::File;
-use std::io::Write;
+use std::fs;
 use std::time::Instant;
 
 // =================================================================================================
 // COMPLEX ARITHMETIC & LINEAR ALGEBRA PRIMITIVES
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn cis(theta: f64) -> Self;
+    fn neg(self) -> Self;
+    fn div(self, o: Self) -> Self;
 }
 
-impl C64 {
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
+        Self::ZERO
     }
     #[inline]
     fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
+        Self::ONE
     }
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
+        self - o
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
+        self.norm()
     }
     #[inline]
     fn cis(theta: f64) -> Self {
-        Self { re: theta.cos(), im: theta.sin() }
+        Self::from_polar(1.0, theta)
     }
     #[inline]
     fn neg(self) -> Self {
-        Self { re: -self.re, im: -self.im }
+        -self
     }
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
-    }
-    #[inline]
-    fn exp(self) -> Self {
-        let e = self.re.exp();
-        Self { re: e * self.im.cos(), im: e * self.im.sin() }
-    }
-    #[inline]
-    fn ln(self) -> Self {
-        Self { re: 0.5 * self.norm_sq().ln(), im: self.arg() }
-    }
-    #[inline]
-    fn sqrt(self) -> Self {
-        let r = self.abs();
-        if r == 0.0 {
-            return Self::zero();
-        }
-        let half_ang = 0.5 * self.arg();
-        let sr = r.sqrt();
-        Self { re: sr * half_ang.cos(), im: sr * half_ang.sin() }
-    }
-    #[inline]
-    fn sinh(self) -> Self {
-        Self { re: self.re.sinh() * self.im.cos(), im: self.re.cosh() * self.im.sin() }
-    }
-    #[inline]
-    fn cosh(self) -> Self {
-        Self { re: self.re.cosh() * self.im.cos(), im: self.re.sinh() * self.im.sin() }
-    }
-    #[inline]
-    fn sin(self) -> Self {
-        Self { re: self.re.sin() * self.im.cosh(), im: self.re.cos() * self.im.sinh() }
-    }
-    #[inline]
-    fn cos(self) -> Self {
-        Self { re: self.re.cos() * self.im.cosh(), im: -self.re.sin() * self.im.sinh() }
+        self / o
     }
 }
 
@@ -166,170 +132,50 @@ fn pearson_corr(xs: &[f64], ys: &[f64]) -> f64 {
     if den < 1e-30 { 0.0 } else { num / den }
 }
 
-/// Real symmetric eigendecomposition (Jacobi, sorted ascending).
+/// Real symmetric eigendecomposition via `base::linalg` (sorted ascending).
 /// Returns (eigenvalues, eigenvectors where vecs[k * n + r] is component r of eigenvector k).
 fn sym_eigen_nxn(mat: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    assert_eq!(mat.len(), n * n);
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    let max_sweeps = 120;
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-                for r in 0..n {
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| a[i * n + i].partial_cmp(&a[j * n + j]).unwrap());
-    let mut vals = vec![0.0; n];
+    let (vals, flat_vecs) = symmetric_eigen_sorted(n, mat);
     let mut vecs = vec![0.0; n * n];
     for k in 0..n {
-        let idx = order[k];
-        vals[k] = a[idx * n + idx];
         for r in 0..n {
-            vecs[k * n + r] = v[r * n + idx];
+            vecs[k * n + r] = flat_vecs[r * n + k];
         }
     }
     (vals, vecs)
 }
 
-/// Complex Hermitian eigendecomposition via 2n x 2n real symmetric embedding.
+/// Complex Hermitian eigendecomposition via `faer`.
 /// Returns (eigenvalues descending, eigenvectors vecs[k * n + r]).
 fn hermitian_eigen(h: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
-    let m = 2 * n;
-    let mut sym = vec![0.0; m * m];
-    for r in 0..n {
-        for c in 0..n {
-            let hr = 0.5 * (h[r * n + c].re + h[c * n + r].re);
-            let hi = 0.5 * (h[r * n + c].im - h[c * n + r].im);
-            sym[r * m + c] = hr;
-            sym[(r + n) * m + (c + n)] = hr;
-            sym[r * m + (c + n)] = -hi;
-            sym[(r + n) * m + c] = hi;
+    assert_eq!(h.len(), n * n);
+    if n == 0 {
+        return (Vec::new(), Vec::new());
+    }
+    let a = faer::Mat::from_fn(n, n, |r, c| {
+        let v = 0.5 * (h[r * n + c] + h[c * n + r].conj());
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| s[j].re.total_cmp(&s[i].re));
+
+    let vals: Vec<f64> = order.iter().map(|&idx| s[idx].re).collect();
+    let mut vecs = vec![C64::ZERO; n * n];
+    for (k, &orig) in order.iter().enumerate() {
+        for r in 0..n {
+            let z = u[(r, orig)];
+            vecs[k * n + r] = C64::new(z.re, z.im);
         }
     }
-    let (raw_vals_asc, raw_vecs_asc) = sym_eigen_nxn(&sym, m);
-    let mut vals = Vec::with_capacity(n);
-    let mut vecs = vec![C64::zero(); n * n];
-    let mut found = 0usize;
-    for idx_rev in 0..m {
-        if found == n {
-            break;
-        }
-        let k = m - 1 - idx_rev;
-        let mut cand = vec![C64::zero(); n];
-        for r in 0..n {
-            cand[r] = C64::new(raw_vecs_asc[k * m + r], raw_vecs_asc[k * m + (r + n)]);
-        }
-        for prev in 0..found {
-            let mut ov = C64::zero();
-            for r in 0..n {
-                ov = ov.add(vecs[prev * n + r].conj().mul(cand[r]));
-            }
-            for r in 0..n {
-                cand[r] = cand[r].sub(ov.mul(vecs[prev * n + r]));
-            }
-        }
-        let mut n2 = 0.0;
-        for r in 0..n {
-            n2 += cand[r].norm_sq();
-        }
-        if n2 < 1e-4 {
-            continue;
-        }
-        let inv = 1.0 / n2.sqrt();
-        for r in 0..n {
-            vecs[found * n + r] = cand[r].scale(inv);
-        }
-        vals.push(raw_vals_asc[k]);
-        found += 1;
-    }
-    assert_eq!(found, n, "Hermitian eigen extraction failed");
     (vals, vecs)
 }
 
-fn cdet_nxn(mut m: Vec<C64>, n: usize) -> C64 {
-    let mut det = C64::one();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = m[col * n + col].norm_sq();
-        for r in (col + 1)..n {
-            let v = m[r * n + col].norm_sq();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        if best < 1e-30 {
-            return C64::zero();
-        }
-        if piv != col {
-            for c in col..n {
-                m.swap(col * n + c, piv * n + c);
-            }
-            det = det.scale(-1.0);
-        }
-        let d = m[col * n + col];
-        det = det.mul(d);
-        let inv_d = d.conj().scale(1.0 / d.norm_sq());
-        for r in (col + 1)..n {
-            let f = m[r * n + col].mul(inv_d);
-            for c in (col + 1)..n {
-                let sub = f.mul(m[col * n + c]);
-                m[r * n + c] = m[r * n + c].sub(sub);
-            }
-        }
-    }
-    det
+fn cdet_nxn(m: Vec<C64>, n: usize) -> C64 {
+    DMatrix::from_row_slice(n, n, &m).determinant()
 }
 
 fn gauss_legendre(n: usize) -> (Vec<f64>, Vec<f64>) {
@@ -553,6 +399,7 @@ fn gell_mann_3qutrit_weights(op: &[C64]) -> (f64, f64, f64, f64, f64, f64) {
     (w1_sq.sqrt(), w2_sq.sqrt(), w3_sq.sqrt(), w1_sq, w2_sq, w3_sq)
 }
 
+#[derive(Serialize)]
 struct QutritControlResult {
     entropy_nats: f64,
     min_eig: f64,
@@ -695,6 +542,7 @@ fn run_part1a_qutrit_negative_control() -> QutritControlResult {
 // PART 1B: PESCHEL GAUSSIAN RELATIVISTIC VACUA (1+1D FERMION + 1+1D & 3+1D D3/D4 SCALAR)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct FermionPeschelRow {
     n_sites: usize,
     entropy_nats: f64,
@@ -706,6 +554,7 @@ struct FermionPeschelRow {
     nn_weight_frac_sq: f64,
 }
 
+#[derive(Serialize)]
 struct ScalarPeschelRow {
     geometry: String,
     n_sites: usize,
@@ -718,6 +567,7 @@ struct ScalarPeschelRow {
     diag_dominance_b_mod: f64,
 }
 
+#[derive(Serialize)]
 struct Part1BGaussianResults {
     fermion_1d_rows: Vec<FermionPeschelRow>,
     scalar_1d_rows: Vec<ScalarPeschelRow>,
@@ -1490,6 +1340,7 @@ fn in_row_span_gf3_restricted(rows: &[[u8; 48]], target: &[u8; 48], cols: &[usiz
     r1 == r2
 }
 
+#[derive(Serialize)]
 struct StabilizerRegionRow {
     region_size: usize,
     stabilizer_rank_pure24: usize,
@@ -1502,6 +1353,7 @@ struct StabilizerRegionRow {
     maximally_mixed_zero_traceless_k: bool,
 }
 
+#[derive(Serialize)]
 struct Part1CStabilizerResults {
     code_name: String,
     n_qutrits: usize,

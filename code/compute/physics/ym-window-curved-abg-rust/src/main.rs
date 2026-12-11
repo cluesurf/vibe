@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 // 4D D_4 Yang-Mills Window Compression, Curved-Background (A_bg != 0) Continuous-BZ Balaban
 // Coercivity, Exact All-Orders Unitary-Isometry Duhamel F_1-Absorption, Simultaneous-Z L^4
@@ -14,11 +15,19 @@
 #[allow(dead_code)]
 mod su3_iv;
 
-use std::collections::BTreeMap;
-use std::env;
+use base::cli::RunArgs;
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
 use std::process;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -54,71 +63,28 @@ struct CliConfig {
     out_path: Option<PathBuf>,
 }
 
+/// CLI supports `--mode smoke|full`, `--smoke`, `--full`, and `--out <path>`.
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" | "--mode=smoke" => {
-                mode = RunMode::Smoke;
-                i += 1;
-            }
-            "--full" | "--mode=full" => {
-                mode = RunMode::Full;
-                i += 1;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--mode requires smoke or full");
-                    process::exit(2);
-                }
-                match args[i + 1].as_str() {
-                    "smoke" => mode = RunMode::Smoke,
-                    "full" => mode = RunMode::Full,
-                    other => {
-                        eprintln!("Unknown mode: {other}");
-                        process::exit(2);
-                    }
-                }
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--out requires a path argument");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            other => {
-                if let Some(p) = other.strip_prefix("--out=") {
-                    out_path = Some(PathBuf::from(p));
-                    i += 1;
-                } else {
-                    eprintln!("Unknown argument: {other}");
-                    process::exit(2);
-                }
-            }
+    let args = RunArgs::parse();
+    if let Some(m) = &args.mode {
+        if m != "smoke" && m != "full" {
+            eprintln!("Unknown mode: {m}");
+            process::exit(2);
         }
     }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        panic!("non-finite f64 in JSON output: {x}");
-    }
-    if x == 0.0 {
-        "0.0".to_string()
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        format!("{:.12e}", x)
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
-fn fmt_iv(v: Iv) -> String {
-    format!("[{},{}]", fmt_f64(v.lo), fmt_f64(v.hi))
+fn iv_pair(v: Iv) -> [f64; 2] {
+    [v.lo, v.hi]
 }
 
 // =================================================================================================
@@ -196,7 +162,7 @@ fn exp_iv_any(x: Iv) -> Iv {
 type Site4 = [i32; 4];
 
 fn dot4(a: Site4, b: Site4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn sub4(a: Site4, b: Site4) -> Site4 {
@@ -239,24 +205,22 @@ fn d4_tris_32(pos12: &[Site4]) -> Vec<(usize, usize, usize, i32)> {
     tris32
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64(f64, f64);
+type C64 = Complex64;
 
-impl C64 {
-    const ZERO: Self = Self(0.0, 0.0);
-    const ONE: Self = Self(1.0, 0.0);
+trait C64Ext {
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+}
+
+impl C64Ext for C64 {
     #[inline]
-    fn add(self, o: Self) -> Self { Self(self.0 + o.0, self.1 + o.1) }
+    fn scale(self, s: f64) -> Self {
+        self * s
+    }
     #[inline]
-    fn sub(self, o: Self) -> Self { Self(self.0 - o.0, self.1 - o.1) }
-    #[inline]
-    fn mul(self, o: Self) -> Self { Self(self.0 * o.0 - self.1 * o.1, self.0 * o.1 + self.1 * o.0) }
-    #[inline]
-    fn scale(self, s: f64) -> Self { Self(self.0 * s, self.1 * s) }
-    #[inline]
-    fn norm_sq(self) -> f64 { self.0 * self.0 + self.1 * self.1 }
-    #[inline]
-    fn conj(self) -> Self { Self(self.0, -self.1) }
+    fn norm_sq(self) -> f64 {
+        self.norm_sqr()
+    }
 }
 
 fn mat_mul_c(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
@@ -304,11 +268,11 @@ fn mat_exp_c(n: usize, a: &[C64]) -> Vec<C64> {
 }
 
 fn mat_re_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].0).sum()
+    (0..n).map(|i| a[i * n + i].re).sum()
 }
 
 fn mat_im_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].1).sum()
+    (0..n).map(|i| a[i * n + i].im).sum()
 }
 
 fn mat_frob_sq(a: &[C64]) -> f64 {
@@ -319,10 +283,10 @@ fn su2_gen(v: [f64; 3]) -> Vec<C64> {
     // Anti-Hermitian A = i * sum_a v_a (sigma_a / 2), so ||A||_K = 0.5 * ||v||_2
     //Wait: match v2.17.0 convention where su2_gen([d,0,0]) has ||A||_K = d (i * v . sigma):
     vec![
-        C64(0.0, v[2]),
-        C64(v[1], v[0]),
-        C64(-v[1], v[0]),
-        C64(0.0, -v[2]),
+        C64::new(0.0, v[2]),
+        C64::new(v[1], v[0]),
+        C64::new(-v[1], v[0]),
+        C64::new(0.0, -v[2]),
     ]
 }
 
@@ -330,15 +294,15 @@ fn su3_gen(v: [f64; 8]) -> Vec<C64> {
     let s3 = 1.0 / 3.0f64.sqrt();
     let h = 0.5;
     vec![
-        C64(0.0, h * (v[2] + v[7] * s3)),
-        C64(h * v[1], h * v[0]),
-        C64(h * v[4], h * v[3]),
-        C64(-h * v[1], h * v[0]),
-        C64(0.0, h * (-v[2] + v[7] * s3)),
-        C64(h * v[6], h * v[5]),
-        C64(-h * v[4], h * v[3]),
-        C64(-h * v[6], h * v[5]),
-        C64(0.0, h * (-2.0 * v[7] * s3)),
+        C64::new(0.0, h * (v[2] + v[7] * s3)),
+        C64::new(h * v[1], h * v[0]),
+        C64::new(h * v[4], h * v[3]),
+        C64::new(-h * v[1], h * v[0]),
+        C64::new(0.0, h * (-v[2] + v[7] * s3)),
+        C64::new(h * v[6], h * v[5]),
+        C64::new(-h * v[4], h * v[3]),
+        C64::new(-h * v[6], h * v[5]),
+        C64::new(0.0, h * (-2.0 * v[7] * s3)),
     ]
 }
 
@@ -346,17 +310,17 @@ fn su3_gen(v: [f64; 8]) -> Vec<C64> {
 fn herm_basis(n: usize) -> Vec<Vec<C64>> {
     if n == 2 {
         vec![
-            vec![C64::ZERO, C64(0.5, 0.0), C64(0.5, 0.0), C64::ZERO],
-            vec![C64::ZERO, C64(0.0, -0.5), C64(0.0, 0.5), C64::ZERO],
-            vec![C64(0.5, 0.0), C64::ZERO, C64::ZERO, C64(-0.5, 0.0)],
+            vec![C64::ZERO, C64::new(0.5, 0.0), C64::new(0.5, 0.0), C64::ZERO],
+            vec![C64::ZERO, C64::new(0.0, -0.5), C64::new(0.0, 0.5), C64::ZERO],
+            vec![C64::new(0.5, 0.0), C64::ZERO, C64::ZERO, C64::new(-0.5, 0.0)],
         ]
     } else {
         let s3 = 0.5 / 3.0f64.sqrt();
         let z = C64::ZERO;
-        let h = C64(0.5, 0.0);
-        let mh = C64(-0.5, 0.0);
-        let ih = C64(0.0, 0.5);
-        let mih = C64(0.0, -0.5);
+        let h = C64::new(0.5, 0.0);
+        let mh = C64::new(-0.5, 0.0);
+        let ih = C64::new(0.0, 0.5);
+        let mih = C64::new(0.0, -0.5);
         vec![
             vec![z, h, z, h, z, z, z, z, z],
             vec![z, mih, z, ih, z, z, z, z, z],
@@ -365,7 +329,7 @@ fn herm_basis(n: usize) -> Vec<Vec<C64>> {
             vec![z, z, mih, z, z, z, ih, z, z],
             vec![z, z, z, z, z, h, z, h, z],
             vec![z, z, z, z, z, mih, z, ih, z],
-            vec![C64(s3, 0.0), z, z, z, C64(s3, 0.0), z, z, z, C64(-2.0 * s3, 0.0)],
+            vec![C64::new(s3, 0.0), z, z, z, C64::new(s3, 0.0), z, z, z, C64::new(-2.0 * s3, 0.0)],
         ]
     }
 }
@@ -411,7 +375,7 @@ fn i_lincomb(n: usize, basis: &[Vec<C64>], v: &[f64]) -> Vec<C64> {
         for k in 0..(n * n) {
             let t = basis[a][k];
             // i * va * (re + i im) = (-va * im, va * re)
-            out[k] = out[k].add(C64(-va * t.1, va * t.0));
+            out[k] = out[k].add(C64::new(-va * t.im, va * t.re));
         }
     }
     out
@@ -1344,7 +1308,7 @@ fn certified_alpha13_su2_l2_simz_iv(
     Iv::new(0.0, max_ub)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Su2MultiLinkPoint {
     beta: f64,
     alpha13_7_upper: f64,
@@ -1827,7 +1791,7 @@ fn certify_su3_ball_anchor_iv(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Su3MultiLinkPoint {
     beta: f64,
     c_upper: f64,
@@ -2567,7 +2531,7 @@ fn certify_continuous_bz_feynman_iv(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CurvedAbgUniformPoint {
     n_colors: usize,
     delta_bg: f64,
@@ -2743,7 +2707,7 @@ impl D4CubicTorus {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LiveCurvedL4CrossCheck {
     operator_kind: String,
     n_colors: usize,
@@ -2772,63 +2736,17 @@ where
 {
     let solve_tridiag_min = |alphas: &[f64], betas: &[f64]| -> (f64, Vec<f64>) {
         let k_len = alphas.len();
-        let count_neg = |lam: f64| -> usize {
-            let mut cnt = 0usize;
-            let mut d = alphas[0] - lam;
-            if d < 0.0 {
-                cnt += 1;
-            }
-            for i in 1..k_len {
-                let b_sq = betas[i - 1] * betas[i - 1];
-                let denom = if d.abs() < 1e-30 { 1e-30 } else { d };
-                d = (alphas[i] - lam) - b_sq / denom;
-                if d < 0.0 {
-                    cnt += 1;
-                }
-            }
-            cnt
-        };
-        let mut e_lo = -20.0f64;
-        let mut e_hi = 80.0f64;
-        for _ in 0..72 {
-            let mid = 0.5 * (e_lo + e_hi);
-            if count_neg(mid) > 0 {
-                e_hi = mid;
-            } else {
-                e_lo = mid;
+        let mut t_mat = vec![0.0f64; k_len * k_len];
+        for i in 0..k_len {
+            t_mat[i * k_len + i] = alphas[i];
+            if i + 1 < k_len {
+                t_mat[i * k_len + (i + 1)] = betas[i];
+                t_mat[(i + 1) * k_len + i] = betas[i];
             }
         }
-        let lam_min = 0.5 * (e_lo + e_hi);
-        let sigma = lam_min - 1e-8;
-        let mut diag_d = vec![0.0f64; k_len];
-        let mut sub_l = vec![0.0f64; k_len];
-        diag_d[0] = (alphas[0] - sigma).max(1e-14);
-        for i in 1..k_len {
-            sub_l[i] = betas[i - 1] / diag_d[i - 1];
-            diag_d[i] = ((alphas[i] - sigma) - sub_l[i] * betas[i - 1]).max(1e-14);
-        }
-        let mut s: Vec<f64> = (0..k_len).map(|i| ((i as f64) * 0.73 + 0.29).sin()).collect();
-        let sn0 = s.iter().map(|z| z * z).sum::<f64>().sqrt().max(1e-15);
-        for z in &mut s {
-            *z /= sn0;
-        }
-        let mut tmp = vec![0.0f64; k_len];
-        let mut y = vec![0.0f64; k_len];
-        for _ in 0..10 {
-            tmp[0] = s[0];
-            for i in 1..k_len {
-                tmp[i] = s[i] - sub_l[i] * tmp[i - 1];
-            }
-            y[k_len - 1] = tmp[k_len - 1] / diag_d[k_len - 1];
-            for i in (0..(k_len - 1)).rev() {
-                y[i] = tmp[i] / diag_d[i] - sub_l[i + 1] * y[i + 1];
-            }
-            let yn = y.iter().map(|z| z * z).sum::<f64>().sqrt().max(1e-15);
-            for i in 0..k_len {
-                s[i] = y[i] / yn;
-            }
-        }
-        (lam_min, s)
+        let (vals, vecs) = symmetric_eigen_sorted(k_len, &t_mat);
+        let s: Vec<f64> = (0..k_len).map(|r| vecs[r * k_len]).collect();
+        (vals[0], s)
     };
 
     // Phase 1: Full double-Gram-Schmidt reorthogonalized Lanczos
@@ -3438,7 +3356,7 @@ fn run_live_curved_l4_crosscheck(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DuhamelF1AuditSample {
     delta: f64,
     exact_action: f64,
@@ -3516,7 +3434,7 @@ fn audit_duhamel_f1_samples(n: usize) -> Vec<DuhamelF1AuditSample> {
     out
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DuhamelBalabanUvPoint {
     label: String,
     n_colors: usize,
@@ -3780,7 +3698,7 @@ fn wilson_flow_force_su2(torus: &D4CubicTorus, links: &[Quat], out: &mut [[f64; 
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WilsonFlowRk3ParityCheck {
     lattice_l: usize,
     dt: f64,
@@ -3866,7 +3784,7 @@ fn mean_plaq_su2(torus: &D4CubicTorus, links: &[Quat]) -> f64 {
     s / (torus.n_tris as f64)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct StepScalingPoint {
     lattice_l: usize,
     n_sites: usize,
@@ -4091,7 +4009,7 @@ fn run_su2_step_scaling_point(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct TwoLoopStepScalingSummary {
     n_colors: usize,
     b0_exact: f64,
@@ -4329,29 +4247,24 @@ fn main() {
     let floor_su3_flat = bz_feyn8.c_inf_zero_iv;
     let floor_su2_live = evaluate_curved_abg_uniform_iv(2, bz_feyn8.c_inf_zero_iv, 8.0, 1.0, d_live_bg).c_inf_curved_exact_lo;
     let floor_su3_live = evaluate_curved_abg_uniform_iv(3, bz_feyn8.c_inf_zero_iv, 8.0, 1.0, d_live_bg).c_inf_curved_exact_lo;
-    let (
-        live_l4_flat_su2,
-        live_l4_flat_su3,
-        live_l4_su2,
-        live_l4_su3,
-        live_l4_qbox_flat_su2,
-        live_l4_qbox_curved_su2,
-    ) = thread::scope(|s| {
-        let h2f = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, 0.0, 8.0, 1.0, floor_su2_flat, false));
-        let h3f = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 3, 0.0, 8.0, 1.0, floor_su3_flat, false));
-        let h2c = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, d_live_bg, 8.0, 1.0, floor_su2_live, false));
-        let h3c = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 3, d_live_bg, 8.0, 1.0, floor_su3_live, false));
-        let hqf = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, 0.0, 8.0, 1.0, 2.00, true));
-        let hqc = s.spawn(|| run_live_curved_l4_crosscheck(&torus4, 2, d_live_bg, 8.0, 1.0, 0.0, true));
-        (
-            h2f.join().unwrap(),
-            h3f.join().unwrap(),
-            h2c.join().unwrap(),
-            h3c.join().unwrap(),
-            hqf.join().unwrap(),
-            hqc.join().unwrap(),
-        )
-    });
+    let live_specs: Vec<(usize, f64, f64, bool)> = vec![
+        (2, 0.0, floor_su2_flat, false),
+        (3, 0.0, floor_su3_flat, false),
+        (2, d_live_bg, floor_su2_live, false),
+        (3, d_live_bg, floor_su3_live, false),
+        (2, 0.0, 2.00, true),
+        (2, d_live_bg, 0.0, true),
+    ];
+    let mut live_out: Vec<LiveCurvedL4CrossCheck> = live_specs
+        .into_par_iter()
+        .map(|(nc, dbg, fl, qbox)| run_live_curved_l4_crosscheck(&torus4, nc, dbg, 8.0, 1.0, fl, qbox))
+        .collect();
+    let live_l4_qbox_curved_su2 = live_out.pop().unwrap();
+    let live_l4_qbox_flat_su2 = live_out.pop().unwrap();
+    let live_l4_su3 = live_out.pop().unwrap();
+    let live_l4_su2 = live_out.pop().unwrap();
+    let live_l4_flat_su3 = live_out.pop().unwrap();
+    let live_l4_flat_su2 = live_out.pop().unwrap();
     assert!(
         live_l4_flat_su2.live_exceeds_uniform_floor
             && live_l4_flat_su3.live_exceeds_uniform_floor
@@ -4433,38 +4346,27 @@ fn main() {
     let (l8_th, l8_me, l8_ev) = if is_smoke { (12, 20, 4) } else { (28, 48, 4) };
     let rk3_parity = run_wilson_flow_rk3_parity_check(&torus4, flow_dt, 5);
 
-    let (l4_pts, l6_pts, l8_pts) = thread::scope(|s| {
-        let mut h4 = Vec::new();
-        for (idx, &b) in l4_betas.iter().enumerate() {
-            let t_ref = &torus4;
-            h4.push(s.spawn(move || {
-                (idx, run_su2_step_scaling_point(t_ref, b, l4_th, l4_me, l4_ev, flow_steps, flow_dt, c_ref, c_l_ratio, 0x4410_0001u64 + (idx as u64) * 131))
-            }));
-        }
-        let mut h6 = Vec::new();
-        for (idx, &b) in l6_betas.iter().enumerate() {
-            let t_ref = &torus6;
-            h6.push(s.spawn(move || {
-                (idx, run_su2_step_scaling_point(t_ref, b, l6_th, l6_me, l6_ev, flow_steps, flow_dt, c_ref, c_l_ratio, 0x6610_0001u64 + (idx as u64) * 137))
-            }));
-        }
-        let mut h8 = Vec::new();
-        for (idx, &b) in l8_betas.iter().enumerate() {
-            let t_ref = &torus8;
-            h8.push(s.spawn(move || {
-                (idx, run_su2_step_scaling_point(t_ref, b, l8_th, l8_me, l8_ev, flow_steps, flow_dt, c_ref, c_l_ratio, 0x8810_0001u64 + (idx as u64) * 149))
-            }));
-        }
-        let collect_sorted = |hs: Vec<thread::ScopedJoinHandle<'_, (usize, StepScalingPoint)>>| -> Vec<StepScalingPoint> {
-            let mut m = BTreeMap::new();
-            for h in hs {
-                let (k, v) = h.join().unwrap();
-                m.insert(k, v);
-            }
-            m.into_values().collect()
-        };
-        (collect_sorted(h4), collect_sorted(h6), collect_sorted(h8))
-    });
+    let l4_pts: Vec<StepScalingPoint> = l4_betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &b)| {
+            run_su2_step_scaling_point(&torus4, b, l4_th, l4_me, l4_ev, flow_steps, flow_dt, c_ref, c_l_ratio, 0x4410_0001u64 + (idx as u64) * 131)
+        })
+        .collect();
+    let l6_pts: Vec<StepScalingPoint> = l6_betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &b)| {
+            run_su2_step_scaling_point(&torus6, b, l6_th, l6_me, l6_ev, flow_steps, flow_dt, c_ref, c_l_ratio, 0x6610_0001u64 + (idx as u64) * 137)
+        })
+        .collect();
+    let l8_pts: Vec<StepScalingPoint> = l8_betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &b)| {
+            run_su2_step_scaling_point(&torus8, b, l8_th, l8_me, l8_ev, flow_steps, flow_dt, c_ref, c_l_ratio, 0x8810_0001u64 + (idx as u64) * 149)
+        })
+        .collect();
 
     let mut all_flow_pts = Vec::new();
     for p in l4_pts.iter().chain(l6_pts.iter()).chain(l8_pts.iter()) {
@@ -4489,369 +4391,172 @@ fn main() {
 
     let elapsed_sec = t_start.elapsed().as_secs_f64();
 
-    // JSON formatting helpers
-    let fmt_su2_ml = |p: &Su2MultiLinkPoint| -> String {
-        format!(
-            "{{\"beta\":{},\"alpha13_7_upper\":{},\"m00_b17\":{},\"m01_b17\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{}}}",
-            fmt_f64(p.beta), fmt_f64(p.alpha13_7_upper), fmt_f64(p.m00_b17), fmt_f64(p.m01_b17),
-            fmt_f64(p.m10_s13), fmt_f64(p.m11_s13), fmt_f64(p.rho_b17_s13_hi), fmt_f64(p.w_b17_s13_u),
-            p.b17_s13_certified, fmt_f64(p.mass_gap_b17_s13_lower)
-        )
-    };
-    let fmt_su3_ml = |p: &Su3MultiLinkPoint| -> String {
-        format!(
-            "{{\"beta\":{},\"c_upper\":{},\"c_b17_hub_upper\":{},\"c_s13_hub_upper\":{},\"m00_b17\":{},\"m01_b17\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{},\"all_pure_interval_anchors_ok\":{}}}",
-            fmt_f64(p.beta), fmt_f64(p.c_upper), fmt_f64(p.c_b17_hub_upper), fmt_f64(p.c_s13_hub_upper),
-            fmt_f64(p.m00_b17), fmt_f64(p.m01_b17), fmt_f64(p.m10_s13), fmt_f64(p.m11_s13),
-            fmt_f64(p.rho_b17_s13_hi), fmt_f64(p.w_b17_s13_u), p.b17_s13_certified,
-            fmt_f64(p.mass_gap_b17_s13_lower), p.all_pure_interval_anchors_ok
-        )
-    };
-    let fmt_bz = |b: &ContinuousBzFeynCert| -> String {
-        let discs: Vec<String> = b.discrete_volumes_checked.iter()
-            .map(|&(l, p)| format!("{{\"l\":{},\"min_iv_pivot_lo\":{}}}", l, fmt_f64(p)))
+    let bz_json = |b: &ContinuousBzFeynCert| {
+        let discs: Vec<_> = b
+            .discrete_volumes_checked
+            .iter()
+            .map(|&(l, p)| json!({ "l": l, "min_iv_pivot_lo": p }))
             .collect();
-        format!(
-            "{{\"bz_domain\":\"B_true(D_4) = {{|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi}}\",\"gauge_fixing\":\"local_feynman_d0_d0star\",\"ir_regulator\":\"local_covariant_2step_heat_kernel_s4\",\"certified\":{},\"b4_symmetry_order\":{},\"gamma_blocking\":{},\"alpha_feyn\":{},\"c_inf_zero_iv\":{},\"boxes_visited\":{},\"ir_boxes_certified\":{},\"cholesky_passed\":{},\"min_iv_pivot_lo\":{},\"discrete_volumes_checked\":[{}]}}",
-            b.certified, b.b4_symmetry_order, fmt_f64(b.gamma_blocking), fmt_f64(b.alpha_feyn),
-            fmt_f64(b.c_inf_zero_iv), b.boxes_visited, b.ir_boxes_certified, b.cholesky_passed,
-            fmt_f64(b.min_iv_pivot_lo), discs.join(",")
-        )
-    };
-    let fmt_curved = |c: &CurvedAbgUniformPoint| -> String {
-        format!(
-            "{{\"n_colors\":{},\"delta_bg\":{},\"eta_link_ub\":{},\"delta_w_ub\":{},\"delta_f_ub\":{},\"g_min_lo\":{},\"c_cov_linear\":{},\"c_inf_curved_exact_lo\":{},\"c_inf_curved_weyl_lo\":{},\"certified_positive\":{}}}",
-            c.n_colors, fmt_f64(c.delta_bg), fmt_f64(c.eta_link_ub), fmt_f64(c.delta_w_ub),
-            fmt_f64(c.delta_f_ub), fmt_f64(c.g_min_lo), fmt_f64(c.c_cov_linear),
-            fmt_f64(c.c_inf_curved_exact_lo), fmt_f64(c.c_inf_curved_weyl_lo), c.certified_positive
-        )
-    };
-    let fmt_live_l4 = |x: &LiveCurvedL4CrossCheck| -> String {
-        format!(
-            "{{\"operator_kind\":\"{}\",\"n_colors\":{},\"lattice_l\":{},\"n_sites\":{},\"n_links\":{},\"dim_hessian\":{},\"delta_bg_target\":{},\"max_link_norm_k\":{},\"max_plaq_f_norm\":{},\"hessian_fd_rel_err\":{},\"sym_rel_err\":{},\"lanczos_steps\":{},\"ritz_res\":{},\"uniform_floor_lo\":{},\"live_min_eig_est\":{},\"live_exceeds_uniform_floor\":{}}}",
-            x.operator_kind, x.n_colors, x.lattice_l, x.n_sites, x.n_links, x.dim_hessian,
-            fmt_f64(x.delta_bg_target), fmt_f64(x.max_link_norm_k), fmt_f64(x.max_plaq_f_norm),
-            fmt_f64(x.hessian_fd_rel_err), fmt_f64(x.sym_rel_err), x.lanczos_steps,
-            fmt_f64(x.ritz_res), fmt_f64(x.uniform_floor_lo), fmt_f64(x.live_min_eig_est),
-            x.live_exceeds_uniform_floor
-        )
-    };
-    let fmt_rk3_parity = |r: &WilsonFlowRk3ParityCheck| -> String {
-        let et: Vec<String> = r.e_trace.iter().map(|&v| fmt_f64(v)).collect();
-        let l0: Vec<String> = r.link0_after.iter().map(|&v| fmt_f64(v)).collect();
-        format!(
-            "{{\"lattice_l\":{},\"dt\":{},\"steps\":{},\"e_trace\":[{}],\"link0_after\":[{}]}}",
-            r.lattice_l, fmt_f64(r.dt), r.steps, et.join(","), l0.join(",")
-        )
-    };
-    let fmt_duhamel = |s: &DuhamelF1AuditSample| -> String {
-        format!(
-            "{{\"delta\":{},\"exact_action\":{},\"two_factor_lhs\":{},\"two_factor_rhs\":{},\"three_factor_lhs\":{},\"three_factor_rhs\":{},\"bound_holds\":{}}}",
-            fmt_f64(s.delta), fmt_f64(s.exact_action), fmt_f64(s.two_factor_lhs),
-            fmt_f64(s.two_factor_rhs), fmt_f64(s.three_factor_lhs), fmt_f64(s.three_factor_rhs),
-            s.bound_holds
-        )
-    };
-    let fmt_uv = |p: &DuhamelBalabanUvPoint| -> String {
-        format!(
-            "{{\"label\":\"{}\",\"n_colors\":{},\"lam_floor\":{},\"delta_star\":{},\"curv_f1_lo\":{},\"c0_quad\":{},\"c0_nl_lo\":{},\"coercivity_ratio_lo\":{},\"c_inf_all_scale_lo\":{},\"curv_factor_lo\":{},\"beta_uv\":{},\"lf_peierls_rate_lo\":{},\"compression_vs_v217\":{}}}",
-            p.label, p.n_colors, fmt_f64(p.lam_floor), fmt_f64(p.delta_star),
-            fmt_f64(p.curv_f1_lo), fmt_f64(p.c0_quad), fmt_f64(p.c0_nl_lo),
-            fmt_f64(p.coercivity_ratio_lo), fmt_f64(p.c_inf_all_scale_lo),
-            fmt_f64(p.curv_factor_lo), fmt_f64(p.beta_uv), fmt_f64(p.lf_peierls_rate_lo),
-            fmt_f64(p.compression_vs_v217)
-        )
-    };
-    let fmt_flow = |p: &StepScalingPoint| -> String {
-        format!(
-            "{{\"lattice_l\":{},\"n_sites\":{},\"n_tris\":{},\"beta\":{},\"plaq_mean\":{},\"plaq_err\":{},\"hot_cold_sigma\":{},\"tau_int_plaq\":{},\"n_flow_meas\":{},\"tau_int_phi\":{},\"flow_monotone_violations\":{},\"c_ref\":{},\"t0\":{},\"t0_err\":{},\"sqrt_t0\":{},\"t2e_max\":{},\"t_step_scale\":{},\"phi_gf\":{},\"phi_gf_err\":{}}}",
-            p.lattice_l, p.n_sites, p.n_tris, fmt_f64(p.beta), fmt_f64(p.plaq_mean),
-            fmt_f64(p.plaq_err), fmt_f64(p.hot_cold_sigma), fmt_f64(p.tau_int_plaq),
-            p.n_flow_meas, fmt_f64(p.tau_int_phi), p.flow_monotone_violations, fmt_f64(p.c_ref),
-            fmt_f64(p.t0), fmt_f64(p.t0_err), fmt_f64(p.sqrt_t0), fmt_f64(p.t2e_max),
-            fmt_f64(p.t_step_scale), fmt_f64(p.phi_gf), fmt_f64(p.phi_gf_err)
-        )
+        json!({
+            "bz_domain": "B_true(D_4) = {|k_i| <= pi, |k_0|+|k_1|+|k_2|+|k_3| <= 2 pi}",
+            "gauge_fixing": "local_feynman_d0_d0star",
+            "ir_regulator": "local_covariant_2step_heat_kernel_s4",
+            "certified": b.certified,
+            "b4_symmetry_order": b.b4_symmetry_order,
+            "gamma_blocking": b.gamma_blocking,
+            "alpha_feyn": b.alpha_feyn,
+            "c_inf_zero_iv": b.c_inf_zero_iv,
+            "boxes_visited": b.boxes_visited,
+            "ir_boxes_certified": b.ir_boxes_certified,
+            "cholesky_passed": b.cholesky_passed,
+            "min_iv_pivot_lo": b.min_iv_pivot_lo,
+            "discrete_volumes_checked": discs,
+        })
     };
 
-    let json = format!(
-        r#"{{
-  "schema": "vibe.ym_window_compression_and_curved_abg_balaban.v1",
-  "mode": "{}",
-  "pure_interval_parts_1_and_2": true,
-  "deterministic_splitmix64_mc_and_rk3_flow_part_3": true,
-  "zero_unsafe_code": true,
-  "zero_hashmap": true,
-  "elapsed_sec": {},
-  "epistemic_boundaries": {{
-    "kp_character_expansion_strictly_past_v217": {},
-    "su2_strong_coupling_strictly_past_0336": {},
-    "su3_strong_coupling_strictly_past_0632": {},
-    "curved_abg_nonzero_continuous_bz_uniform_in_volume_certified": {},
-    "live_l4_curved_abg_crosscheck_passed": {},
-    "duhamel_beta_uv_su2_below_1000_and_su3_below_2000": {},
-    "live_l6_l8_wilson_flow_step_scaling_monotone": {},
-    "all_scale_nonabelian_curved_rg_iteration_proved": false,
-    "intermediate_crossover_unconditionally_bridged": false,
-    "continuum_4d_ym_mass_gap_proved": false
-  }},
-  "v217_baselines": {{
-    "su2_kp_beta_c": {},
-    "su3_kp_beta_c": {},
-    "su2_beta_c_b17": {},
-    "su3_beta_c_b17": {},
-    "su2_beta_uv_10pct": {},
-    "su2_beta_uv_1pct": {},
-    "su3_beta_uv_10pct": {},
-    "su3_beta_uv_1pct": {}
-  }},
-  "part1_strong_coupling_push": {{
-    "character_expansion_kp": {{
-      "mu_d4_haar": {},
-      "mu_d4_all": {},
-      "ln_mu_d4_all": {},
-      "n_haar_4_exact": {},
-      "n_haar_5_exact": {},
-      "su2_kp_beta_c": {},
-      "su2_kp_beta_fail": {},
-      "su2_kp_a_opt": {},
-      "su2_kp_l8_at_c": {},
-      "su2_kp_u_fund_at_c": {},
-      "su2_kp_lhs_at_c": {},
-      "su2_kp_lhs_at_fail": {},
-      "su2_char_barrier_beta": {},
-      "su3_kp_beta_c": {},
-      "su3_kp_beta_fail": {},
-      "su3_kp_a_opt": {},
-      "su3_kp_l8_at_c": {},
-      "su3_kp_u_fund_at_c": {},
-      "su3_kp_lhs_at_c": {},
-      "su3_kp_lhs_at_fail": {}
-    }},
-    "su2_multilink_simz_l4": {{
-      "s3_m4_ub_hi": {},
-      "s3_gap_bins": {},
-      "s3_mu_floor": {},
-      "s3_min_iv_pivot_lo": {},
-      "k3_r_max": {},
-      "k3_subdivisions": {},
-      "k3_sup_hi": {},
-      "a13_bins": {},
-      "b17_s13_certified_beta": {},
-      "b17_s13_first_fail_beta": {},
-      "b17_s13_first_fail_rho_hi": {},
-      "b17_s13_best": {},
-      "b17_s13_fail": {},
-      "ladder": [{}]
-    }},
-    "su3_multilink_simz": {{
-      "su3_proj_det1_interval_ub": {},
-      "su3_proj_det1_boxes": {},
-      "beta_top_anchor": {},
-      "mu_floor_spoke": {},
-      "mu_floor_b17_hub": {},
-      "mu_floor_s13_hub": {},
-      "spoke_boxes": {},
-      "b17_hub_boxes": {},
-      "s13_hub_boxes": {},
-      "total_cholesky_calls_passed": {},
-      "global_min_iv_pivot_lo": {},
-      "b17_s13_certified_beta": {},
-      "b17_s13_first_fail_beta": {},
-      "b17_s13_first_fail_rho_hi": {},
-      "b17_s13_best": {},
-      "b17_s13_fail": {},
-      "ladder": [{}]
-    }}
-  }},
-  "part2_curved_abg_balaban_and_duhamel_uv": {{
-    "continuous_bz_feynman_g8": {},
-    "continuous_bz_feynman_g16": {},
-    "curved_abg_uniform_su2_sweep": [{}],
-    "curved_abg_uniform_su3_sweep": [{}],
-    "live_l4_flat_su2": {},
-    "live_l4_flat_su3": {},
-    "live_l4_curved_abg_su2": {},
-    "live_l4_curved_abg_su3": {},
-    "live_l4_qbox_companion_su2_flat": {},
-    "live_l4_qbox_companion_su2_curved": {},
-    "duhamel_f1_su2_samples": [{}],
-    "duhamel_f1_su3_samples": [{}],
-    "su2_uv_bz200_10pct": {},
-    "su2_uv_bz200_1pct": {},
-    "su3_uv_bz200_10pct": {},
-    "su3_uv_bz200_1pct": {},
-    "su2_uv_feyn8_10pct": {},
-    "su2_uv_feyn8_1pct": {},
-    "su3_uv_feyn8_10pct": {},
-    "su3_uv_feyn8_1pct": {},
-    "su2_uv_feyn16_10pct": {},
-    "su2_uv_feyn16_1pct": {},
-    "su3_uv_feyn16_10pct": {},
-    "su3_uv_feyn16_1pct": {}
-  }},
-  "part3_wilson_flow_step_scaling": {{
-    "torus_family": "D_4 / (L Z)^4 cubic-parity even-sum sublattice (L^4 / 2 sites, 16 L^4 triangles)",
-    "flow_time_continuum_scale_factor": 0.6666666666666666,
-    "flow_dt": {},
-    "flow_steps": {},
-    "c_ref": {},
-    "c_l_step_ratio": {},
-    "total_flow_monotone_violations": {},
-    "max_hot_cold_sigma": {},
-    "wilson_flow_rk3_parity_check": {},
-    "scaling_points": [{}],
-    "two_loop_step_scaling": {{
-      "n_colors": {},
-      "b0_exact": {},
-      "b1_exact": {},
-      "beta_fine_l8": {},
-      "phi_target_l8": {},
-      "phi_target_l8_err": {},
-      "beta_coarse_l4_matched": {},
-      "beta_coarse_l4_matched_err": {},
-      "delta_beta_live_l4_from_l8": {},
-      "delta_beta_live_l4_from_l8_err": {},
-      "delta_beta_1loop_d4": {},
-      "delta_beta_2loop_d4": {},
-      "sign_matches_asymptotic_freedom": {},
-      "step_scaling_order_of_magnitude_ratio": {}
-    }},
-    "compressed_open_windows": {{
-      "su2_feyn8_10pct": [{},{}],
-      "su2_feyn8_1pct": [{},{}],
-      "su2_feyn16_10pct": [{},{}],
-      "su2_feyn16_1pct": [{},{}],
-      "su3_feyn8_10pct": [{},{}],
-      "su3_feyn8_1pct": [{},{}],
-      "su3_feyn16_10pct": [{},{}],
-      "su3_feyn16_1pct": [{},{}]
-    }}
-  }}
-}}
-"#,
-        if is_smoke { "smoke" } else { "full" },
-        fmt_f64(elapsed_sec),
-        kp.su2_kp_beta_c > V217_SU2_KP_BETA_C && kp.su3_kp_beta_c > V217_SU3_KP_BETA_C,
-        su2_best.beta > V217_SU2_BETA_C_B17,
-        su3_best.beta > V217_SU3_BETA_C_B17,
-        bz_feyn8.certified && bz_feyn16.certified && curved_su2_sweep.iter().any(|p| p.delta_bg > 0.0 && p.certified_positive),
-        live_l4_su2.live_exceeds_uniform_floor && live_l4_su3.live_exceeds_uniform_floor,
-        su2_uv_feyn8_10.beta_uv < 1_000.0 && su3_uv_feyn8_10.beta_uv < 2_000.0,
-        total_flow_viol == 0 && max_hc_sigma <= 3.0,
-        fmt_f64(V217_SU2_KP_BETA_C),
-        fmt_f64(V217_SU3_KP_BETA_C),
-        fmt_f64(V217_SU2_BETA_C_B17),
-        fmt_f64(V217_SU3_BETA_C_B17),
-        fmt_f64(V217_SU2_BETA_UV_10PCT),
-        fmt_f64(V217_SU2_BETA_UV_1PCT),
-        fmt_f64(V217_SU3_BETA_UV_10PCT),
-        fmt_f64(V217_SU3_BETA_UV_1PCT),
-        fmt_iv(kp.mu_d4_haar),
-        fmt_iv(kp.mu_d4_all),
-        fmt_iv(kp.ln_mu_d4_all),
-        kp.n_haar_4_exact,
-        kp.n_haar_5_exact,
-        fmt_f64(kp.su2_kp_beta_c),
-        fmt_f64(kp.su2_kp_beta_fail),
-        fmt_f64(kp.su2_kp_a_opt),
-        fmt_iv(kp.su2_kp_l8_at_c),
-        fmt_iv(kp.su2_kp_u_fund_at_c),
-        fmt_f64(kp.su2_kp_lhs_at_c),
-        fmt_f64(kp.su2_kp_lhs_at_fail),
-        fmt_f64(kp.su2_char_barrier_beta),
-        fmt_f64(kp.su3_kp_beta_c),
-        fmt_f64(kp.su3_kp_beta_fail),
-        fmt_f64(kp.su3_kp_a_opt),
-        fmt_iv(kp.su3_kp_l8_at_c),
-        fmt_iv(kp.su3_kp_u_fund_at_c),
-        fmt_f64(kp.su3_kp_lhs_at_c),
-        fmt_f64(kp.su3_kp_lhs_at_fail),
-        fmt_f64(s3_m4_ub_hi),
-        s3_bins,
-        fmt_f64(s3_mu_floor),
-        fmt_f64(s3_min_piv),
-        fmt_f64(k3_sharp.r_max),
-        k3_sharp.subdivisions,
-        fmt_f64(k3_sharp.k3_sup_hi),
-        a13_bins,
-        fmt_f64(su2_best.beta),
-        fmt_f64(su2_fail.beta),
-        fmt_f64(su2_fail.rho_b17_s13_hi),
-        fmt_su2_ml(&su2_best),
-        fmt_su2_ml(&su2_fail),
-        su2_ladder.iter().map(fmt_su2_ml).collect::<Vec<_>>().join(","),
-        fmt_f64(su3_proj_ub),
-        su3_proj_boxes,
-        fmt_f64(su3_anchor.beta_top),
-        fmt_f64(su3_anchor.mu_floor_spoke),
-        fmt_f64(su3_anchor.mu_floor_b17_hub),
-        fmt_f64(su3_anchor.mu_floor_s13_hub),
-        su3_anchor.spoke_boxes,
-        su3_anchor.b17_hub_boxes,
-        su3_anchor.s13_hub_boxes,
-        su3_anchor.total_chol,
-        fmt_f64(su3_anchor.min_piv),
-        fmt_f64(su3_best.beta),
-        fmt_f64(su3_fail.beta),
-        fmt_f64(su3_fail.rho_b17_s13_hi),
-        fmt_su3_ml(&su3_best),
-        fmt_su3_ml(&su3_fail),
-        su3_ladder.iter().map(fmt_su3_ml).collect::<Vec<_>>().join(","),
-        fmt_bz(&bz_feyn8),
-        fmt_bz(&bz_feyn16),
-        curved_su2_sweep.iter().map(fmt_curved).collect::<Vec<_>>().join(","),
-        curved_su3_sweep.iter().map(fmt_curved).collect::<Vec<_>>().join(","),
-        fmt_live_l4(&live_l4_flat_su2),
-        fmt_live_l4(&live_l4_flat_su3),
-        fmt_live_l4(&live_l4_su2),
-        fmt_live_l4(&live_l4_su3),
-        fmt_live_l4(&live_l4_qbox_flat_su2),
-        fmt_live_l4(&live_l4_qbox_curved_su2),
-        duhamel_su2_samples.iter().map(fmt_duhamel).collect::<Vec<_>>().join(","),
-        duhamel_su3_samples.iter().map(fmt_duhamel).collect::<Vec<_>>().join(","),
-        fmt_uv(&su2_uv_bz200_10),
-        fmt_uv(&su2_uv_bz200_1),
-        fmt_uv(&su3_uv_bz200_10),
-        fmt_uv(&su3_uv_bz200_1),
-        fmt_uv(&su2_uv_feyn8_10),
-        fmt_uv(&su2_uv_feyn8_1),
-        fmt_uv(&su3_uv_feyn8_10),
-        fmt_uv(&su3_uv_feyn8_1),
-        fmt_uv(&su2_uv_feyn16_10),
-        fmt_uv(&su2_uv_feyn16_1),
-        fmt_uv(&su3_uv_feyn16_10),
-        fmt_uv(&su3_uv_feyn16_1),
-        fmt_f64(flow_dt),
-        flow_steps,
-        fmt_f64(c_ref),
-        fmt_f64(c_l_ratio),
-        total_flow_viol,
-        fmt_f64(max_hc_sigma),
-        fmt_rk3_parity(&rk3_parity),
-        all_flow_pts.iter().map(fmt_flow).collect::<Vec<_>>().join(","),
-        step_scaling.n_colors,
-        fmt_f64(step_scaling.b0_exact),
-        fmt_f64(step_scaling.b1_exact),
-        fmt_f64(step_scaling.beta_fine_l8),
-        fmt_f64(step_scaling.phi_target_l8),
-        fmt_f64(step_scaling.phi_target_l8_err),
-        fmt_f64(step_scaling.beta_coarse_l4_matched),
-        fmt_f64(step_scaling.beta_coarse_l4_matched_err),
-        fmt_f64(step_scaling.delta_beta_live_l4_from_l8),
-        fmt_f64(step_scaling.delta_beta_live_l4_from_l8_err),
-        fmt_f64(step_scaling.delta_beta_1loop_d4),
-        fmt_f64(step_scaling.delta_beta_2loop_d4),
-        step_scaling.sign_matches_asymptotic_freedom,
-        fmt_f64(step_scaling.step_scaling_order_of_magnitude_ratio),
-        fmt_f64(su2_best.beta), fmt_f64(su2_uv_feyn8_10.beta_uv),
-        fmt_f64(su2_best.beta), fmt_f64(su2_uv_feyn8_1.beta_uv),
-        fmt_f64(su2_best.beta), fmt_f64(su2_uv_feyn16_10.beta_uv),
-        fmt_f64(su2_best.beta), fmt_f64(su2_uv_feyn16_1.beta_uv),
-        fmt_f64(su3_best.beta), fmt_f64(su3_uv_feyn8_10.beta_uv),
-        fmt_f64(su3_best.beta), fmt_f64(su3_uv_feyn8_1.beta_uv),
-        fmt_f64(su3_best.beta), fmt_f64(su3_uv_feyn16_10.beta_uv),
-        fmt_f64(su3_best.beta), fmt_f64(su3_uv_feyn16_1.beta_uv),
-    );
+    let part1_json = json!({
+        "character_expansion_kp": {
+            "mu_d4_haar": iv_pair(kp.mu_d4_haar),
+            "mu_d4_all": iv_pair(kp.mu_d4_all),
+            "ln_mu_d4_all": iv_pair(kp.ln_mu_d4_all),
+            "n_haar_4_exact": kp.n_haar_4_exact,
+            "n_haar_5_exact": kp.n_haar_5_exact,
+            "su2_kp_beta_c": kp.su2_kp_beta_c,
+            "su2_kp_beta_fail": kp.su2_kp_beta_fail,
+            "su2_kp_a_opt": kp.su2_kp_a_opt,
+            "su2_kp_l8_at_c": iv_pair(kp.su2_kp_l8_at_c),
+            "su2_kp_u_fund_at_c": iv_pair(kp.su2_kp_u_fund_at_c),
+            "su2_kp_lhs_at_c": kp.su2_kp_lhs_at_c,
+            "su2_kp_lhs_at_fail": kp.su2_kp_lhs_at_fail,
+            "su2_char_barrier_beta": kp.su2_char_barrier_beta,
+            "su3_kp_beta_c": kp.su3_kp_beta_c,
+            "su3_kp_beta_fail": kp.su3_kp_beta_fail,
+            "su3_kp_a_opt": kp.su3_kp_a_opt,
+            "su3_kp_l8_at_c": iv_pair(kp.su3_kp_l8_at_c),
+            "su3_kp_u_fund_at_c": iv_pair(kp.su3_kp_u_fund_at_c),
+            "su3_kp_lhs_at_c": kp.su3_kp_lhs_at_c,
+            "su3_kp_lhs_at_fail": kp.su3_kp_lhs_at_fail,
+        },
+        "su2_multilink_simz_l4": {
+            "s3_m4_ub_hi": s3_m4_ub_hi,
+            "s3_gap_bins": s3_bins,
+            "s3_mu_floor": s3_mu_floor,
+            "s3_min_iv_pivot_lo": s3_min_piv,
+            "k3_r_max": k3_sharp.r_max,
+            "k3_subdivisions": k3_sharp.subdivisions,
+            "k3_sup_hi": k3_sharp.k3_sup_hi,
+            "a13_bins": a13_bins,
+            "b17_s13_certified_beta": su2_best.beta,
+            "b17_s13_first_fail_beta": su2_fail.beta,
+            "b17_s13_first_fail_rho_hi": su2_fail.rho_b17_s13_hi,
+            "b17_s13_best": su2_best,
+            "b17_s13_fail": su2_fail,
+            "ladder": su2_ladder,
+        },
+        "su3_multilink_simz": {
+            "su3_proj_det1_interval_ub": su3_proj_ub,
+            "su3_proj_det1_boxes": su3_proj_boxes,
+            "beta_top_anchor": su3_anchor.beta_top,
+            "mu_floor_spoke": su3_anchor.mu_floor_spoke,
+            "mu_floor_b17_hub": su3_anchor.mu_floor_b17_hub,
+            "mu_floor_s13_hub": su3_anchor.mu_floor_s13_hub,
+            "spoke_boxes": su3_anchor.spoke_boxes,
+            "b17_hub_boxes": su3_anchor.b17_hub_boxes,
+            "s13_hub_boxes": su3_anchor.s13_hub_boxes,
+            "total_cholesky_calls_passed": su3_anchor.total_chol,
+            "global_min_iv_pivot_lo": su3_anchor.min_piv,
+            "b17_s13_certified_beta": su3_best.beta,
+            "b17_s13_first_fail_beta": su3_fail.beta,
+            "b17_s13_first_fail_rho_hi": su3_fail.rho_b17_s13_hi,
+            "b17_s13_best": su3_best,
+            "b17_s13_fail": su3_fail,
+            "ladder": su3_ladder,
+        },
+    });
+    let part2_json = json!({
+        "continuous_bz_feynman_g8": bz_json(&bz_feyn8),
+        "continuous_bz_feynman_g16": bz_json(&bz_feyn16),
+        "curved_abg_uniform_su2_sweep": curved_su2_sweep,
+        "curved_abg_uniform_su3_sweep": curved_su3_sweep,
+        "live_l4_flat_su2": live_l4_flat_su2,
+        "live_l4_flat_su3": live_l4_flat_su3,
+        "live_l4_curved_abg_su2": live_l4_su2,
+        "live_l4_curved_abg_su3": live_l4_su3,
+        "live_l4_qbox_companion_su2_flat": live_l4_qbox_flat_su2,
+        "live_l4_qbox_companion_su2_curved": live_l4_qbox_curved_su2,
+        "duhamel_f1_su2_samples": duhamel_su2_samples,
+        "duhamel_f1_su3_samples": duhamel_su3_samples,
+        "su2_uv_bz200_10pct": su2_uv_bz200_10,
+        "su2_uv_bz200_1pct": su2_uv_bz200_1,
+        "su3_uv_bz200_10pct": su3_uv_bz200_10,
+        "su3_uv_bz200_1pct": su3_uv_bz200_1,
+        "su2_uv_feyn8_10pct": su2_uv_feyn8_10,
+        "su2_uv_feyn8_1pct": su2_uv_feyn8_1,
+        "su3_uv_feyn8_10pct": su3_uv_feyn8_10,
+        "su3_uv_feyn8_1pct": su3_uv_feyn8_1,
+        "su2_uv_feyn16_10pct": su2_uv_feyn16_10,
+        "su2_uv_feyn16_1pct": su2_uv_feyn16_1,
+        "su3_uv_feyn16_10pct": su3_uv_feyn16_10,
+        "su3_uv_feyn16_1pct": su3_uv_feyn16_1,
+    });
+    let part3_json = json!({
+        "torus_family": "D_4 / (L Z)^4 cubic-parity even-sum sublattice (L^4 / 2 sites, 16 L^4 triangles)",
+        "flow_time_continuum_scale_factor": 0.6666666666666666_f64,
+        "flow_dt": flow_dt,
+        "flow_steps": flow_steps,
+        "c_ref": c_ref,
+        "c_l_step_ratio": c_l_ratio,
+        "total_flow_monotone_violations": total_flow_viol,
+        "max_hot_cold_sigma": max_hc_sigma,
+        "wilson_flow_rk3_parity_check": rk3_parity,
+        "scaling_points": all_flow_pts,
+        "two_loop_step_scaling": step_scaling,
+        "compressed_open_windows": {
+            "su2_feyn8_10pct": [su2_best.beta, su2_uv_feyn8_10.beta_uv],
+            "su2_feyn8_1pct": [su2_best.beta, su2_uv_feyn8_1.beta_uv],
+            "su2_feyn16_10pct": [su2_best.beta, su2_uv_feyn16_10.beta_uv],
+            "su2_feyn16_1pct": [su2_best.beta, su2_uv_feyn16_1.beta_uv],
+            "su3_feyn8_10pct": [su3_best.beta, su3_uv_feyn8_10.beta_uv],
+            "su3_feyn8_1pct": [su3_best.beta, su3_uv_feyn8_1.beta_uv],
+            "su3_feyn16_10pct": [su3_best.beta, su3_uv_feyn16_10.beta_uv],
+            "su3_feyn16_1pct": [su3_best.beta, su3_uv_feyn16_1.beta_uv],
+        },
+    });
+    let payload = json!({
+        "schema": "vibe.ym_window_compression_and_curved_abg_balaban.v1",
+        "mode": if is_smoke { "smoke" } else { "full" },
+        "pure_interval_parts_1_and_2": true,
+        "deterministic_splitmix64_mc_and_rk3_flow_part_3": true,
+        "zero_unsafe_code": true,
+        "zero_hashmap": true,
+        "elapsed_sec": elapsed_sec,
+        "epistemic_boundaries": {
+            "kp_character_expansion_strictly_past_v217": kp.su2_kp_beta_c > V217_SU2_KP_BETA_C && kp.su3_kp_beta_c > V217_SU3_KP_BETA_C,
+            "su2_strong_coupling_strictly_past_0336": su2_best.beta > V217_SU2_BETA_C_B17,
+            "su3_strong_coupling_strictly_past_0632": su3_best.beta > V217_SU3_BETA_C_B17,
+            "curved_abg_nonzero_continuous_bz_uniform_in_volume_certified": bz_feyn8.certified && bz_feyn16.certified && curved_su2_sweep.iter().any(|p| p.delta_bg > 0.0 && p.certified_positive),
+            "live_l4_curved_abg_crosscheck_passed": live_l4_su2.live_exceeds_uniform_floor && live_l4_su3.live_exceeds_uniform_floor,
+            "duhamel_beta_uv_su2_below_1000_and_su3_below_2000": su2_uv_feyn8_10.beta_uv < 1_000.0 && su3_uv_feyn8_10.beta_uv < 2_000.0,
+            "live_l6_l8_wilson_flow_step_scaling_monotone": total_flow_viol == 0 && max_hc_sigma <= 3.0,
+            "all_scale_nonabelian_curved_rg_iteration_proved": false,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "v217_baselines": {
+            "su2_kp_beta_c": V217_SU2_KP_BETA_C,
+            "su3_kp_beta_c": V217_SU3_KP_BETA_C,
+            "su2_beta_c_b17": V217_SU2_BETA_C_B17,
+            "su3_beta_c_b17": V217_SU3_BETA_C_B17,
+            "su2_beta_uv_10pct": V217_SU2_BETA_UV_10PCT,
+            "su2_beta_uv_1pct": V217_SU2_BETA_UV_1PCT,
+            "su3_beta_uv_10pct": V217_SU3_BETA_UV_10PCT,
+            "su3_beta_uv_1pct": V217_SU3_BETA_UV_1PCT,
+        },
+        "part1_strong_coupling_push": part1_json,
+        "part2_curved_abg_balaban_and_duhamel_uv": part2_json,
+        "part3_wilson_flow_step_scaling": part3_json,
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     if let Some(out_p) = cfg.out_path {
         if let Some(parent) = out_p.parent() {

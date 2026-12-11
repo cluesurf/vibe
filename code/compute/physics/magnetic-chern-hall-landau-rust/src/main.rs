@@ -3,6 +3,7 @@
 
 use base::cli::RunArgs;
 use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
 use clap::Parser;
 use faer::{Mat, Side};
 use num_complex::Complex64;
@@ -157,6 +158,19 @@ fn jacobi_hermitian(n: usize, h_in: &[C64]) -> (Vec<f64>, Vec<C64>) {
 
 fn hermitian_eigh_householder(n: usize, h_in: &[C64]) -> (Vec<f64>, Vec<C64>) {
     faer_hermitian_eigh(n, h_in)
+}
+
+fn tridiag_ql(d_in: &[f64], e_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let n = d_in.len();
+    let mut mat = vec![0.0_f64; n * n];
+    for i in 0..n {
+        mat[i * n + i] = d_in[i];
+        if i + 1 < n {
+            mat[i * n + (i + 1)] = e_in[i];
+            mat[(i + 1) * n + i] = e_in[i];
+        }
+    }
+    symmetric_eigen_sorted(n, &mat)
 }
 
 // -------------------------------------------------------------------------------------------------

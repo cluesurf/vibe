@@ -1,3 +1,4 @@
+use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
 use std::f64::consts::PI;
 
@@ -490,6 +491,7 @@ pub fn hayward_einstein_flux_exact(m: f64, dm_du: f64, l0: f64, r: f64) -> (f64,
 /// Einstein tensor `G_{uu}`, `G_{ur}`, `G_{mu nu} k^mu k^nu`, and full Riemann contraction
 /// `K = R_{abcd} R^{abcd}` evaluated purely from central finite differences of `metric_at(u, r, th)`
 /// with Christoffel symbols `Gamma^a_{bc} = (1/2) g^{ad} (d_b g_{dc} + d_c g_{bd} - d_d g_{bc})`.
+#[derive(Serialize)]
 pub struct EinsteinNumericCheck {
     pub r: f64,
     pub l0: f64,
@@ -850,7 +852,7 @@ fn rk4_vaidya_step(m: f64, du: f64, alpha_h: f64, m_reg: f64) -> f64 {
     (m + (du / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)).max(1e-6)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 pub struct CoupledBeatSample {
     pub beat: usize,
     pub u: f64,
@@ -872,6 +874,7 @@ pub struct CoupledBeatSample {
     pub outer_shell_energy_frac: f64,
 }
 
+#[derive(Serialize)]
 pub struct CoupledVaidyaBathResult {
     pub label: String,
     pub bath_kind: String,
@@ -1256,6 +1259,7 @@ pub fn run_coupled_vaidya_bath(
     }
 }
 
+#[derive(Serialize)]
 pub struct SingularControlPoint {
     pub r: f64,
     pub k_schwarzschild: f64,

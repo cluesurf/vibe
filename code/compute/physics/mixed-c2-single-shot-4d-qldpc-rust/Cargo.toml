@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Mixed-C2 2-term product expansion, finite Ramanujan X^{17,q} ker(H^T)=0 verification, and T=10 single-shot GF(3) 4D qLDPC decoder benchmark"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Hyperbolic {3,4,3,4} geodesic-overlap Yukawa hierarchy, 2-loop SM + 3-loop QCD Georgi-Jarlskog SO(10) running, and symmetric look-elsewhere control"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

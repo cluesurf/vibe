@@ -4,7 +4,7 @@
 use base::cli::RunArgs;
 use base::cyclotomic::Z9 as BaseZ9;
 use base::d4::{d4_roots_24, dot4_i32 as base_dot4_i32};
-use base::e8::{nearest_d8, nearest_e8};
+use base::e8::nearest_e8;
 use base::json::to_pretty_json_deterministic;
 use base::linalg::symmetric_eigenvalues;
 use clap::Parser;
@@ -165,12 +165,6 @@ fn quantize_d4(x: &[f64; 4]) -> [f64; 4] {
         f[worst_k] += if worst_delta >= 0.0 { 1.0 } else { -1.0 };
     }
     f
-}
-
-/// Exact O(8) Conway-Sloane nearest-point quantizer in D8 (backed by `base::e8::nearest_d8`).
-#[inline]
-fn quantize_d8(x: &[f64; 8]) -> [f64; 8] {
-    nearest_d8(x)
 }
 
 /// Exact O(8) Conway-Sloane nearest-point quantizer in E8 = D8 U (D8 + (1/2)^8) (backed by `base::e8::nearest_e8`).

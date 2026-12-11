@@ -5,3 +5,9 @@ edition.workspace = true
 description = "4D D_4 isotropic dispersion and Yoshida-Cayley dynamics, interacting phi^4 Hartree/RPA on {3,4,3,4} Coxeter balls plus isolated C_4 QLM benchmarks, and 4D D_4 Wilson-Dirac 1-loop induced UV gauge stiffness"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

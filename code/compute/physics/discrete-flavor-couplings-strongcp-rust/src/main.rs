@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Deterministic first-principles engine for Vibe.DiscreteFlavorCouplingsAndStrongCP:
 //   Part 1: 4D D_4 vs Z^4 1-loop lattice tadpole integrals (L = 8, 12, 16, 24),
 //           Richardson continuum extrapolation, 2-loop Machacek-Vaughn SU(3)xSU(2)xU(1) RG
@@ -17,156 +20,54 @@
 //           (alpha_21, alpha_31) Majorana phase grid audit against NuFIT 6.0, DESI DR2,
 //           KATRIN, KamLAND-Zen, JUNO, DUNE, and LEGEND-1000.
 //
-// Zero external crates (std only), strictly deterministic (zero PRNG), fail-closed JSON output.
+// Strictly deterministic (zero PRNG), fail-closed JSON output.
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
+use std::ops::{Add, Div, Mul, Neg, Sub};
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// FAIL-CLOSED NUMERIC FORMATTERS & COMPLEX LINEAR ALGEBRA
+// COMPLEX LINEAR ALGEBRA
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float in JSON serialization: {}", x);
-    let v = if x.abs() < 1e-15 { 0.0 } else { x };
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn from_re(re: f64) -> Self;
+    fn exp_i(theta: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-fn fmt_tiny_pos(x: f64) -> String {
-    assert!(
-        x.is_finite() && x >= 0.0,
-        "invalid tiny positive float in JSON serialization: {}",
-        x
-    );
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", x)
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Complex64::new(re, 0.0)
     }
 
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn exp(self) -> Self {
-        let r = self.re.exp();
-        C64 {
-            re: r * self.im.cos(),
-            im: r * self.im.sin(),
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
+        Complex64::from_polar(1.0, theta)
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    #[inline]
-    fn neg(self) -> Self {
-        C64 {
-            re: -self.re,
-            im: -self.im,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        assert!(d > 0.0 && d.is_finite(), "division by zero in C64");
-        C64 {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self.norm()
     }
 }
 
@@ -275,70 +176,24 @@ fn mat4_det(m: &Mat4C) -> C64 {
     det
 }
 
-// Deterministic cyclic Jacobi Hermitian 3x3 eigensolver: H = V diag(vals) V^dag, sorted ascending.
+// Hermitian 3x3 eigensolver via faer: H = V diag(vals) V^dag, sorted ascending.
 fn hermitian_eig3(h_in: &Mat3C) -> ([f64; 3], Mat3C) {
-    let mut h = *h_in;
-    for i in 0..3 {
-        h[i][i].im = 0.0;
-        for j in (i + 1)..3 {
-            let avg = h[i][j].add(h[j][i].conj()).scale(0.5);
-            h[i][j] = avg;
-            h[j][i] = avg.conj();
-        }
-    }
-    let mut v = mat3_eye();
-    let pairs = [(0usize, 1usize), (0, 2), (1, 2)];
-    for _sweep in 0..60 {
-        let mut max_rel_off = 0.0_f64;
-        for &(p, q) in &pairs {
-            let r = h[p][q].abs();
-            let diag_scale = (h[p][p].re.abs() + h[q][q].re.abs()).max(1e-300);
-            let rel = r / diag_scale;
-            if rel > max_rel_off {
-                max_rel_off = rel;
-            }
-            if r <= 1e-16 * diag_scale {
-                continue;
-            }
-            let phi = h[p][q].arg();
-            let e_ip = C64::exp_i(phi);
-            let e_mip = C64::exp_i(-phi);
-            let tau = (h[q][q].re - h[p][p].re) / (2.0 * r);
-            let t = if tau >= 0.0 {
-                -1.0 / (tau + (1.0 + tau * tau).sqrt())
-            } else {
-                1.0 / (-tau + (1.0 + tau * tau).sqrt())
-            };
-            let c = 1.0 / (1.0 + t * t).sqrt();
-            let s = t * c;
-
-            // Construct Givens unitary U with U_pp = c, U_pq = -s e^{i phi}, U_qp = s e^{-i phi}, U_qq = c
-            let mut u = mat3_eye();
-            u[p][p] = C64::from_re(c);
-            u[q][q] = C64::from_re(c);
-            u[p][q] = e_ip.scale(-s);
-            u[q][p] = e_mip.scale(s);
-
-            h = mat3_mul(&mat3_dag(&u), &mat3_mul(&h, &u));
-            v = mat3_mul(&v, &u);
-            h[p][p].im = 0.0;
-            h[q][q].im = 0.0;
-            h[p][q] = C64::ZERO;
-            h[q][p] = C64::ZERO;
-        }
-        if max_rel_off < 1e-15 {
-            break;
-        }
-    }
-
+    let a = Mat::from_fn(3, 3, |r, c| {
+        let v = (h_in[r][c] + h_in[c][r].conj()).scale(0.5);
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
     let mut order = [0usize, 1, 2];
-    order.sort_by(|&a, &b| h[a][a].re.partial_cmp(&h[b][b].re).unwrap());
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
     let mut vals = [0.0; 3];
     let mut v_sorted = [[C64::ZERO; 3]; 3];
     for (new_col, &old_col) in order.iter().enumerate() {
-        vals[new_col] = h[old_col][old_col].re;
+        vals[new_col] = s[old_col].re;
         for row in 0..3 {
-            v_sorted[row][new_col] = v[row][old_col];
+            let entry = u[(row, old_col)];
+            v_sorted[row][new_col] = C64::new(entry.re, entry.im);
         }
     }
     (vals, v_sorted)
@@ -410,6 +265,7 @@ fn jarlskog_from_u(v: &Mat3C) -> f64 {
 // PART 1: 4D D_4 LATTICE TADPOLE GAUGE MATCHING & SPIN(10) 2-LOOP COUPLING AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct TadpoleRow {
     l: usize,
     modes: usize,
@@ -418,6 +274,7 @@ struct TadpoleRow {
     i_d4_unit_vol: f64,
 }
 
+#[derive(Serialize)]
 struct GutScenarioRow {
     name: &'static str,
     threshold_desc: &'static str,
@@ -432,6 +289,7 @@ struct GutScenarioRow {
     within_hyper_k_10yr: bool,
 }
 
+#[derive(Serialize)]
 struct BareUvRow {
     alpha_gut_inv_uv: f64,
     scale_label: &'static str,
@@ -446,6 +304,7 @@ struct BareUvRow {
     sigma_from_pdg_mz: f64,
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     i_z4_exact_ref: f64,
     tadpole_rows: Vec<TadpoleRow>,
@@ -1619,6 +1478,7 @@ fn integrate_higgs_portal(
     }
 }
 
+#[derive(Serialize)]
 struct PortalBoundaryRow {
     m_s_tev: f64,
     lam_hs_stab_min: f64,
@@ -1626,6 +1486,7 @@ struct PortalBoundaryRow {
     stable_window_width: f64,
 }
 
+#[derive(Serialize)]
 struct PortalGridPoint {
     m_s_tev: f64,
     lam_hs_init: f64,
@@ -1636,6 +1497,7 @@ struct PortalGridPoint {
     log10_landau_gev: Option<f64>,
 }
 
+#[derive(Serialize)]
 struct CompositeTuningRow {
     f_gev: f64,
     xi: f64,
@@ -1649,6 +1511,7 @@ struct CompositeTuningRow {
     probed_fcc_hh_kappa_v: bool,
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     rk4_sm_step_halving_err: f64,
     rk4_portal_step_halving_err: f64,
@@ -1806,6 +1669,7 @@ fn run_part2(smoke: bool) -> Part2Result {
 // PART 3: EXHAUSTIVE ZERO-PARAMETER W(F_4) / Z[zeta_9] / {3,4,3,4} FLAVOR TEXTURE AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct FnSectorBest {
     sector: &'static str,
     best_charges: [usize; 3],
@@ -1817,6 +1681,7 @@ struct FnSectorBest {
     chi2_pdg: f64,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     r_geodesic: f64,
     sqrt_r_geodesic: f64,
@@ -2298,6 +2163,7 @@ fn run_part3(smoke: bool) -> Part3Result {
 // PART 4: ALL-LOOP RADIATIVE STRONG-CP PROTECTION (Z_18 AXION QUALITY & NELSON-BARR PORTAL FLOW)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct AxionQualityRow {
     z_order_n: usize,
     fa_gev: f64,
@@ -2307,6 +2173,7 @@ struct AxionQualityRow {
     clears_nedm_reduced_mp: bool,
 }
 
+#[derive(Serialize)]
 struct AxionCouplingRow {
     model: &'static str,
     e_over_n: f64,
@@ -2319,6 +2186,7 @@ struct AxionCouplingRow {
     in_iaxo_reach: bool,
 }
 
+#[derive(Serialize)]
 struct NelsonBarrPortalRow {
     m_q_gev: f64,
     lam_portal: f64,
@@ -2330,12 +2198,14 @@ struct NelsonBarrPortalRow {
     clears_nedm_gb_1e3: bool,
 }
 
+#[derive(Serialize)]
 struct NelsonBarrScaleSummary {
     m_q_gev: f64,
     lam_portal_crit_nedm: f64,
     gb_max_2loop_nedm: f64,
 }
 
+#[derive(Serialize)]
 struct Part4Result {
     chi_qcd_gev4: f64,
     z18_worst_log10_delta_theta_full_mpl: f64,
@@ -2798,6 +2668,7 @@ fn s4_charged_lepton_ue(tau: C64, y2: [C64; 2], y3p: [C64; 3]) -> Mat3C {
     ue
 }
 
+#[derive(Serialize)]
 struct NeutrinoBenchmarkRow {
     name: &'static str,
     group: &'static str,
@@ -2824,6 +2695,7 @@ struct NeutrinoBenchmarkRow {
     within_legend1000_15mev: bool,
 }
 
+#[derive(Serialize)]
 struct PhaseScanRow {
     ordering: &'static str,
     m_lightest_mev: f64,
@@ -2835,6 +2707,7 @@ struct PhaseScanRow {
     exceeds_legend1000_15mev: bool,
 }
 
+#[derive(Serialize)]
 struct Part5Result {
     a4_omega_constraint_err: f64,
     a4_i_constraint_err: f64,
@@ -3350,656 +3223,24 @@ fn serialize_json(
     p4: &Part4Result,
     p5: &Part5Result,
 ) -> String {
-    let mut s = String::with_capacity(64 * 1024);
-    s.push_str("{\n");
-    s.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if smoke { "smoke" } else { "full" }
-    ));
-    s.push_str("  \"engine\": \"discrete-flavor-couplings-strongcp-rust\",\n");
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-
-    // Part 1
-    s.push_str("  \"part1_d4_tadpole_and_spin10_rg\": {\n");
-    s.push_str(&format!("    \"i_z4_exact_ref\": {},\n", fmt_f64(p1.i_z4_exact_ref)));
-    s.push_str("    \"tadpole_rows\": [\n");
-    for (idx, r) in p1.tadpole_rows.iter().enumerate() {
-        let comma = if idx + 1 < p1.tadpole_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"l\": {}, \"modes\": {}, \"i_z4\": {}, \"i_d4_unit_bond\": {}, \"i_d4_unit_vol\": {}}}{}\n",
-            r.l, r.modes, fmt_f64(r.i_z4), fmt_f64(r.i_d4_unit_bond), fmt_f64(r.i_d4_unit_vol), comma
-        ));
-    }
-    s.push_str("    ],\n");
-    match &p1.l24_tadpole {
-        Some(r) => s.push_str(&format!(
-            "    \"l24_tadpole\": {{\"l\": {}, \"modes\": {}, \"i_z4\": {}, \"i_d4_unit_bond\": {}, \"i_d4_unit_vol\": {}}},\n",
-            r.l, r.modes, fmt_f64(r.i_z4), fmt_f64(r.i_d4_unit_bond), fmt_f64(r.i_d4_unit_vol)
-        )),
-        None => s.push_str("    \"l24_tadpole\": null,\n"),
-    }
-    s.push_str(&format!(
-        "    \"i_z4_richardson_8_12_16\": {},\n",
-        fmt_f64(p1.i_z4_richardson_8_12_16)
-    ));
-    s.push_str(&format!(
-        "    \"i_d4_unit_bond_richardson_8_12_16\": {},\n",
-        fmt_f64(p1.i_d4_unit_bond_richardson_8_12_16)
-    ));
-    s.push_str(&format!(
-        "    \"i_d4_unit_vol_richardson_8_12_16\": {},\n",
-        fmt_f64(p1.i_d4_unit_vol_richardson_8_12_16)
-    ));
-    s.push_str(&format!(
-        "    \"i_z4_richardson_12_16_24\": {},\n",
-        fmt_opt_f64(p1.i_z4_richardson_12_16_24)
-    ));
-    s.push_str(&format!(
-        "    \"i_d4_unit_bond_richardson_12_16_24\": {},\n",
-        fmt_opt_f64(p1.i_d4_unit_bond_richardson_12_16_24)
-    ));
-    s.push_str(&format!(
-        "    \"i_d4_unit_vol_richardson_12_16_24\": {},\n",
-        fmt_opt_f64(p1.i_d4_unit_vol_richardson_12_16_24)
-    ));
-    s.push_str(&format!(
-        "    \"i_z4_extrap_rel_err\": {},\n",
-        fmt_f64(p1.i_z4_extrap_rel_err)
-    ));
-    s.push_str(&format!(
-        "    \"d4_vs_z4_unit_vol_tadpole_ratio\": {},\n",
-        fmt_f64(p1.d4_vs_z4_unit_vol_tadpole_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"d4_k4_face_diff_over_eps4_e01\": {},\n",
-        fmt_f64(p1.d4_k4_face_diff_over_eps4_e01)
-    ));
-    s.push_str(&format!(
-        "    \"d4_k4_face_diff_over_eps4_e005\": {},\n",
-        fmt_f64(p1.d4_k4_face_diff_over_eps4_e005)
-    ));
-    s.push_str(&format!(
-        "    \"d4_k6_face_halving_ratio\": {},\n",
-        fmt_f64(p1.d4_k6_face_halving_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"z4_k4_face_diff_over_eps4_e01\": {},\n",
-        fmt_f64(p1.z4_k4_face_diff_over_eps4_e01)
-    ));
-    s.push_str(&format!(
-        "    \"z4_k4_face_diff_over_eps4_e005\": {},\n",
-        fmt_f64(p1.z4_k4_face_diff_over_eps4_e005)
-    ));
-    s.push_str(&format!(
-        "    \"z4_k4_face_halving_ratio\": {},\n",
-        fmt_f64(p1.z4_k4_face_halving_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"lambda_ball_steinberg\": {},\n",
-        fmt_f64(p1.lambda_ball_steinberg)
-    ));
-    s.push_str(&format!(
-        "    \"rg_2loop_rk4_step_err\": {},\n",
-        fmt_f64(p1.rg_2loop_rk4_step_err)
-    ));
-    s.push_str("    \"gut_scenarios\": [\n");
-    for (idx, g) in p1.gut_scenarios.iter().enumerate() {
-        let comma = if idx + 1 < p1.gut_scenarios.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"name\": \"{}\", \"threshold_desc\": \"{}\", \"unifies_exact\": {}, \"log10_m_thresh_gev\": {}, \"log10_m_x_gev\": {}, \"alpha_gut_inv\": {}, \"triangle_delta_a3_inv\": {}, \"tau_p_yr\": {}, \"log10_tau_p_yr\": {}, \"clears_super_k\": {}, \"within_hyper_k_10yr\": {}}}{}\n",
-            g.name,
-            g.threshold_desc,
-            g.unifies_exact,
-            fmt_opt_f64(g.log10_m_thresh_gev),
-            fmt_f64(g.log10_m_x_gev),
-            fmt_f64(g.alpha_gut_inv),
-            fmt_f64(g.triangle_delta_a3_inv),
-            fmt_tiny_pos(g.tau_p_yr),
-            fmt_f64(g.log10_tau_p_yr),
-            g.clears_super_k,
-            g.within_hyper_k_10yr,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"bare_uv_rows\": [\n");
-    for (idx, b) in p1.bare_uv_rows.iter().enumerate() {
-        let comma = if idx + 1 < p1.bare_uv_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"alpha_gut_inv_uv\": {}, \"scale_label\": \"{}\", \"log10_m_uv_gev\": {}, \"qcd_landau_pole_above_mz\": {}, \"pred_alpha_em_inv_mz\": {}, \"pred_alpha_em_inv_zero\": {}, \"pred_sin2_theta_w_mz\": {}, \"pred_alpha_s_mz\": {}, \"residual_alpha_em_inv_mz\": {}, \"residual_alpha_em_inv_zero\": {}, \"sigma_from_pdg_mz\": {}}}{}\n",
-            fmt_f64(b.alpha_gut_inv_uv),
-            b.scale_label,
-            fmt_f64(b.log10_m_uv_gev),
-            b.qcd_landau_pole_above_mz,
-            fmt_f64(b.pred_alpha_em_inv_mz),
-            fmt_f64(b.pred_alpha_em_inv_zero),
-            fmt_f64(b.pred_sin2_theta_w_mz),
-            fmt_opt_f64(b.pred_alpha_s_mz),
-            fmt_f64(b.residual_alpha_em_inv_mz),
-            fmt_f64(b.residual_alpha_em_inv_zero),
-            fmt_f64(b.sigma_from_pdg_mz),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"min_abs_residual_alpha_inv_mz\": {}\n",
-        fmt_f64(p1.min_abs_residual_alpha_inv_mz)
-    ));
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_higgs_stability_veltman_tuning\": {\n");
-    s.push_str(&format!(
-        "    \"rk4_sm_step_halving_err\": {},\n",
-        fmt_f64(p2.rk4_sm_step_halving_err)
-    ));
-    s.push_str(&format!(
-        "    \"rk4_portal_step_halving_err\": {},\n",
-        fmt_f64(p2.rk4_portal_step_halving_err)
-    ));
-    s.push_str(&format!(
-        "    \"sm_instability_log10_gev\": {},\n",
-        fmt_f64(p2.sm_instability_log10_gev)
-    ));
-    s.push_str(&format!(
-        "    \"sm_instability_gev\": {},\n",
-        fmt_f64(p2.sm_instability_gev)
-    ));
-    s.push_str(&format!("    \"sm_lam_h_min\": {},\n", fmt_f64(p2.sm_lam_h_min)));
-    s.push_str(&format!("    \"sm_lam_h_mpl\": {},\n", fmt_f64(p2.sm_lam_h_mpl)));
-    s.push_str(&format!(
-        "    \"sm_bounce_action_sb\": {},\n",
-        fmt_f64(p2.sm_bounce_action_sb)
-    ));
-    s.push_str(&format!(
-        "    \"sm_veltman_coeff_mt\": {},\n",
-        fmt_f64(p2.sm_veltman_coeff_mt)
-    ));
-    s.push_str(&format!(
-        "    \"lam_hs_needed_for_veltman_zero_mt\": {},\n",
-        fmt_f64(p2.lam_hs_needed_for_veltman_zero_mt)
-    ));
-    s.push_str("    \"phase_boundaries\": [\n");
-    for (idx, b) in p2.phase_boundaries.iter().enumerate() {
-        let comma = if idx + 1 < p2.phase_boundaries.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m_s_tev\": {}, \"lam_hs_stab_min\": {}, \"lam_hs_landau_max\": {}, \"stable_window_width\": {}}}{}\n",
-            fmt_f64(b.m_s_tev),
-            fmt_f64(b.lam_hs_stab_min),
-            fmt_f64(b.lam_hs_landau_max),
-            fmt_f64(b.stable_window_width),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"phase_grid_core\": [\n");
-    for (idx, g) in p2.phase_grid_core.iter().enumerate() {
-        let comma = if idx + 1 < p2.phase_grid_core.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m_s_tev\": {}, \"lam_hs_init\": {}, \"phase\": \"{}\", \"lam_h_min\": {}, \"lam_s_mpl\": {}, \"log10_instability_gev\": {}, \"log10_landau_gev\": {}}}{}\n",
-            fmt_f64(g.m_s_tev),
-            fmt_f64(g.lam_hs_init),
-            g.phase,
-            fmt_f64(g.lam_h_min),
-            fmt_opt_f64(g.lam_s_mpl),
-            fmt_opt_f64(g.log10_instability_gev),
-            fmt_opt_f64(g.log10_landau_gev),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    match &p2.phase_grid_high_ms {
-        Some(rows) => {
-            s.push_str("    \"phase_grid_high_ms\": [\n");
-            for (idx, g) in rows.iter().enumerate() {
-                let comma = if idx + 1 < rows.len() { "," } else { "" };
-                s.push_str(&format!(
-                    "      {{\"m_s_tev\": {}, \"lam_hs_init\": {}, \"phase\": \"{}\", \"lam_h_min\": {}, \"lam_s_mpl\": {}, \"log10_instability_gev\": {}, \"log10_landau_gev\": {}}}{}\n",
-                    fmt_f64(g.m_s_tev),
-                    fmt_f64(g.lam_hs_init),
-                    g.phase,
-                    fmt_f64(g.lam_h_min),
-                    fmt_opt_f64(g.lam_s_mpl),
-                    fmt_opt_f64(g.log10_instability_gev),
-                    fmt_opt_f64(g.log10_landau_gev),
-                    comma
-                ));
-            }
-            s.push_str("    ],\n");
-        }
-        None => s.push_str("    \"phase_grid_high_ms\": null,\n"),
-    }
-    s.push_str("    \"composite_tuning_rows\": [\n");
-    for (idx, c) in p2.composite_tuning_rows.iter().enumerate() {
-        let comma = if idx + 1 < p2.composite_tuning_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"f_gev\": {}, \"xi\": {}, \"delta_bg\": {}, \"kappa_v\": {}, \"kappa_lambda_mchm4\": {}, \"kappa_lambda_mchm5\": {}, \"probed_hl_lhc_di_higgs\": {}, \"probed_fcc_hh_di_higgs\": {}, \"probed_hl_lhc_kappa_v\": {}, \"probed_fcc_hh_kappa_v\": {}}}{}\n",
-            fmt_f64(c.f_gev),
-            fmt_f64(c.xi),
-            fmt_f64(c.delta_bg),
-            fmt_f64(c.kappa_v),
-            fmt_f64(c.kappa_lambda_mchm4),
-            fmt_f64(c.kappa_lambda_mchm5),
-            c.probed_hl_lhc_di_higgs,
-            c.probed_fcc_hh_di_higgs,
-            c.probed_hl_lhc_kappa_v,
-            c.probed_fcc_hh_kappa_v,
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_discrete_flavor_geodesic_audit\": {\n");
-    s.push_str(&format!("    \"r_geodesic\": {},\n", fmt_f64(p3.r_geodesic)));
-    s.push_str(&format!("    \"sqrt_r_geodesic\": {},\n", fmt_f64(p3.sqrt_r_geodesic)));
-    s.push_str(&format!("    \"cabibbo_pdg\": {},\n", fmt_f64(p3.cabibbo_pdg)));
-    s.push_str(&format!(
-        "    \"r_vs_cabibbo_rel_diff\": {},\n",
-        fmt_f64(p3.r_vs_cabibbo_rel_diff)
-    ));
-    s.push_str(&format!(
-        "    \"koide_q_pole_pdg2024\": {},\n",
-        fmt_f64(p3.koide_q_pole_pdg2024)
-    ));
-    s.push_str(&format!(
-        "    \"koide_q_pole_abs_err_from_two_thirds\": {},\n",
-        fmt_f64(p3.koide_q_pole_abs_err_from_two_thirds)
-    ));
-    s.push_str(&format!(
-        "    \"koide_q_pole_rel_err_from_two_thirds\": {},\n",
-        fmt_f64(p3.koide_q_pole_rel_err_from_two_thirds)
-    ));
-    s.push_str(&format!(
-        "    \"koide_q_mz_msbar\": {},\n",
-        fmt_f64(p3.koide_q_mz_msbar)
-    ));
-    s.push_str(&format!(
-        "    \"koide_brannen_theta0_rad\": {},\n",
-        fmt_f64(p3.koide_brannen_theta0_rad)
-    ));
-    s.push_str(&format!(
-        "    \"koide_z18_exact_max_err\": {},\n",
-        fmt_f64(p3.koide_z18_exact_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"gst_vus_sqrt_md_ms\": {},\n",
-        fmt_f64(p3.gst_vus_sqrt_md_ms)
-    ));
-    s.push_str(&format!(
-        "    \"gst_vus_exact_sin\": {},\n",
-        fmt_f64(p3.gst_vus_exact_sin)
-    ));
-    s.push_str(&format!(
-        "    \"gst_vus_sigma_from_pdg\": {},\n",
-        fmt_f64(p3.gst_vus_sigma_from_pdg)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_best_z18_k\": {},\n",
-        p3.fritzsch_nni_best_z18_k
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_vus\": {},\n",
-        fmt_f64(p3.fritzsch_nni_vus)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_vcb\": {},\n",
-        fmt_f64(p3.fritzsch_nni_vcb)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_vub\": {},\n",
-        fmt_f64(p3.fritzsch_nni_vub)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_jarlskog\": {},\n",
-        fmt_f64(p3.fritzsch_nni_jarlskog)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_unitarity_err\": {},\n",
-        fmt_f64(p3.fritzsch_nni_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_nni_vcb_ratio_to_pdg\": {},\n",
-        fmt_f64(p3.fritzsch_nni_vcb_ratio_to_pdg)
-    ));
-    s.push_str(&format!(
-        "    \"fritzsch_singular_val_rel_err\": {},\n",
-        fmt_f64(p3.fritzsch_singular_val_rel_err)
-    ));
-    s.push_str("    \"fn_mass_sectors\": [\n");
-    for (idx, m) in p3.fn_mass_sectors.iter().enumerate() {
-        let comma = if idx + 1 < p3.fn_mass_sectors.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"sector\": \"{}\", \"best_charges\": [{}, {}, {}], \"ratio_13_obs\": {}, \"ratio_23_obs\": {}, \"ratio_13_pred\": {}, \"ratio_23_pred\": {}, \"max_abs_log_err\": {}, \"chi2_pdg\": {}}}{}\n",
-            m.sector,
-            m.best_charges[0],
-            m.best_charges[1],
-            m.best_charges[2],
-            fmt_f64(m.ratio_13_obs),
-            fmt_f64(m.ratio_23_obs),
-            fmt_f64(m.ratio_13_pred),
-            fmt_f64(m.ratio_23_pred),
-            fmt_f64(m.max_abs_log_err),
-            fmt_f64(m.chi2_pdg),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"fn_zero_param_all_full_rank\": {},\n",
-        p3.fn_zero_param_all_full_rank
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_ckm_best_chi2_core\": {},\n",
-        fmt_f64(p3.fn_zero_param_ckm_best_chi2_core)
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_ckm_best_vus\": {},\n",
-        fmt_f64(p3.fn_zero_param_ckm_best_vus)
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_ckm_best_vcb\": {},\n",
-        fmt_f64(p3.fn_zero_param_ckm_best_vcb)
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_ckm_best_vub\": {},\n",
-        fmt_f64(p3.fn_zero_param_ckm_best_vub)
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_ckm_best_jarlskog\": {},\n",
-        fmt_f64(p3.fn_zero_param_ckm_best_jarlskog)
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_ckm_unitarity_err\": {},\n",
-        fmt_f64(p3.fn_zero_param_ckm_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"fn_zero_param_full_35x35_best_chi2\": {},\n",
-        fmt_opt_f64(p3.fn_zero_param_full_35x35_best_chi2)
-    ));
-    match p3.fn_zero_param_full_35x35_combos_tested {
-        Some(c) => s.push_str(&format!("    \"fn_zero_param_full_35x35_combos_tested\": {},\n", c)),
-        None => s.push_str("    \"fn_zero_param_full_35x35_combos_tested\": null,\n"),
-    }
-    s.push_str(&format!(
-        "    \"o1_moduli_ckm_vus\": {},\n",
-        fmt_f64(p3.o1_moduli_ckm_vus)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_ckm_vcb\": {},\n",
-        fmt_f64(p3.o1_moduli_ckm_vcb)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_ckm_vub\": {},\n",
-        fmt_f64(p3.o1_moduli_ckm_vub)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_ckm_jarlskog\": {},\n",
-        fmt_f64(p3.o1_moduli_ckm_jarlskog)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_ckm_chi2\": {},\n",
-        fmt_f64(p3.o1_moduli_ckm_chi2)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_ckm_unitarity_err\": {},\n",
-        fmt_f64(p3.o1_moduli_ckm_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_min_abs_coeff\": {},\n",
-        fmt_f64(p3.o1_moduli_min_abs_coeff)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_max_abs_coeff\": {},\n",
-        fmt_f64(p3.o1_moduli_max_abs_coeff)
-    ));
-    s.push_str(&format!(
-        "    \"o1_moduli_su2l_shared_ql\": {}\n",
-        p3.o1_moduli_su2l_shared_ql
-    ));
-    s.push_str("  },\n");
-
-    // Part 4
-    s.push_str("  \"part4_strong_cp_axion_and_nelson_barr\": {\n");
-    s.push_str(&format!("    \"chi_qcd_gev4\": {},\n", fmt_f64(p4.chi_qcd_gev4)));
-    s.push_str(&format!(
-        "    \"z18_worst_log10_delta_theta_full_mpl\": {},\n",
-        fmt_f64(p4.z18_worst_log10_delta_theta_full_mpl)
-    ));
-    s.push_str(&format!(
-        "    \"z18_worst_log10_delta_theta_reduced_mp\": {},\n",
-        fmt_f64(p4.z18_worst_log10_delta_theta_reduced_mp)
-    ));
-    s.push_str(&format!(
-        "    \"z18_fa11_log10_delta_theta_full_mpl\": {},\n",
-        fmt_f64(p4.z18_fa11_log10_delta_theta_full_mpl)
-    ));
-    s.push_str(&format!(
-        "    \"z5_fa11_log10_delta_theta_full_mpl\": {},\n",
-        fmt_f64(p4.z5_fa11_log10_delta_theta_full_mpl)
-    ));
-    s.push_str("    \"axion_quality_rows\": [\n");
-    for (idx, a) in p4.axion_quality_rows.iter().enumerate() {
-        let comma = if idx + 1 < p4.axion_quality_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"z_order_n\": {}, \"fa_gev\": {}, \"log10_delta_theta_full_mpl\": {}, \"log10_delta_theta_reduced_mp\": {}, \"clears_nedm_full_mpl\": {}, \"clears_nedm_reduced_mp\": {}}}{}\n",
-            a.z_order_n,
-            fmt_f64(a.fa_gev),
-            fmt_f64(a.log10_delta_theta_full_mpl),
-            fmt_f64(a.log10_delta_theta_reduced_mp),
-            a.clears_nedm_full_mpl,
-            a.clears_nedm_reduced_mp,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"axion_coupling_rows\": [\n");
-    for (idx, c) in p4.axion_coupling_rows.iter().enumerate() {
-        let comma = if idx + 1 < p4.axion_coupling_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"model\": \"{}\", \"e_over_n\": {}, \"fa_gev\": {}, \"m_a_ev\": {}, \"g_agamma_gev_inv\": {}, \"log10_g_agamma_gev_inv\": {}, \"in_admx_window\": {}, \"in_abracadabra_dmradio_window\": {}, \"in_iaxo_reach\": {}}}{}\n",
-            c.model,
-            fmt_f64(c.e_over_n),
-            fmt_f64(c.fa_gev),
-            fmt_tiny_pos(c.m_a_ev),
-            fmt_tiny_pos(c.g_agamma_gev_inv),
-            fmt_f64(c.log10_g_agamma_gev_inv),
-            c.in_admx_window,
-            c.in_abracadabra_dmradio_window,
-            c.in_iaxo_reach,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"nb_det_im_rel\": {},\n", fmt_f64(p4.nb_det_im_rel)));
-    s.push_str(&format!(
-        "    \"nb_non_triangular_det_im_rel\": {},\n",
-        fmt_f64(p4.nb_non_triangular_det_im_rel)
-    ));
-    s.push_str(&format!(
-        "    \"nb_ckm_unitarity_err\": {},\n",
-        fmt_f64(p4.nb_ckm_unitarity_err)
-    ));
-    s.push_str(&format!("    \"nb_ckm_vus\": {},\n", fmt_f64(p4.nb_ckm_vus)));
-    s.push_str(&format!("    \"nb_ckm_vcb\": {},\n", fmt_f64(p4.nb_ckm_vcb)));
-    s.push_str(&format!("    \"nb_ckm_vub\": {},\n", fmt_f64(p4.nb_ckm_vub)));
-    s.push_str(&format!(
-        "    \"nb_ckm_jarlskog\": {},\n",
-        fmt_f64(p4.nb_ckm_jarlskog)
-    ));
-    s.push_str("    \"nb_scale_summaries\": [\n");
-    for (idx, sc) in p4.nb_scale_summaries.iter().enumerate() {
-        let comma = if idx + 1 < p4.nb_scale_summaries.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m_q_gev\": {}, \"lam_portal_crit_nedm\": {}, \"gb_max_2loop_nedm\": {}}}{}\n",
-            fmt_f64(sc.m_q_gev),
-            fmt_tiny_pos(sc.lam_portal_crit_nedm),
-            fmt_tiny_pos(sc.gb_max_2loop_nedm),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"nb_portal_rows\": [\n");
-    for (idx, pr) in p4.nb_portal_rows.iter().enumerate() {
-        let comma = if idx + 1 < p4.nb_portal_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m_q_gev\": {}, \"lam_portal\": {}, \"delta_theta_1loop\": {}, \"delta_theta_2loop_gb_1e4\": {}, \"delta_theta_total_gb_1e4\": {}, \"clears_nedm_gb_1e4\": {}, \"delta_theta_2loop_gb_1e3\": {}, \"clears_nedm_gb_1e3\": {}}}{}\n",
-            fmt_f64(pr.m_q_gev),
-            fmt_tiny_pos(pr.lam_portal),
-            fmt_tiny_pos(pr.delta_theta_1loop),
-            fmt_tiny_pos(pr.delta_theta_2loop_gb_1e4),
-            fmt_tiny_pos(pr.delta_theta_total_gb_1e4),
-            pr.clears_nedm_gb_1e4,
-            fmt_tiny_pos(pr.delta_theta_2loop_gb_1e3),
-            pr.clears_nedm_gb_1e3,
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 5
-    s.push_str("  \"part5_neutrino_seesaw_modular_and_0nubb\": {\n");
-    s.push_str(&format!(
-        "    \"a4_omega_constraint_err\": {},\n",
-        fmt_f64(p5.a4_omega_constraint_err)
-    ));
-    s.push_str(&format!(
-        "    \"a4_i_constraint_err\": {},\n",
-        fmt_f64(p5.a4_i_constraint_err)
-    ));
-    s.push_str(&format!(
-        "    \"s4_i_constraint_err\": {},\n",
-        fmt_f64(p5.s4_i_constraint_err)
-    ));
-    s.push_str(&format!(
-        "    \"s4_i_theta2_over_theta3_sq\": {},\n",
-        fmt_f64(p5.s4_i_theta2_over_theta3_sq)
-    ));
-    s.push_str(&format!(
-        "    \"s4_i_geodesic_r_match_err\": {},\n",
-        fmt_f64(p5.s4_i_geodesic_r_match_err)
-    ));
-    s.push_str(&format!(
-        "    \"s4_generic_s_transform_err\": {},\n",
-        fmt_f64(p5.s4_generic_s_transform_err)
-    ));
-    s.push_str(&format!(
-        "    \"s4_generic_jacobi_identity_err\": {},\n",
-        fmt_f64(p5.s4_generic_jacobi_identity_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_sl2z_physical_err\": {},\n",
-        fmt_f64(p5.max_sl2z_physical_err)
-    ));
-    s.push_str(&format!(
-        "    \"seesaw_2x2_product_rel_err\": {},\n",
-        fmt_f64(p5.seesaw_2x2_product_rel_err)
-    ));
-    let fmt_nu_row = |b: &NeutrinoBenchmarkRow, comma: &str| -> String {
-        format!(
-            "      {{\"name\": \"{}\", \"group\": \"{}\", \"ordering\": \"{}\", \"tau_re\": {}, \"tau_im\": {}, \"takagi_recon_err\": {}, \"pmns_unitarity_err\": {}, \"sl2z_physical_err\": {}, \"m1_mev\": {}, \"m2_mev\": {}, \"m3_mev\": {}, \"sum_mnu_mev\": {}, \"m_beta_mev\": {}, \"m_bb_mev\": {}, \"sin2_theta12\": {}, \"sin2_theta23\": {}, \"sin2_theta13\": {}, \"delta_cp_deg\": {}, \"r_dm21_over_dm3l\": {}, \"nufit_chi2\": {}, \"clears_desi_dr2_72mev\": {}, \"clears_kamland_zen_122mev\": {}, \"within_legend1000_15mev\": {}}}{}\n",
-            b.name,
-            b.group,
-            b.ordering,
-            fmt_f64(b.tau_re),
-            fmt_f64(b.tau_im),
-            fmt_f64(b.takagi_recon_err),
-            fmt_f64(b.pmns_unitarity_err),
-            fmt_f64(b.sl2z_physical_err),
-            fmt_f64(b.m1_mev),
-            fmt_f64(b.m2_mev),
-            fmt_f64(b.m3_mev),
-            fmt_f64(b.sum_mnu_mev),
-            fmt_f64(b.m_beta_mev),
-            fmt_f64(b.m_bb_mev),
-            fmt_f64(b.sin2_theta12),
-            fmt_f64(b.sin2_theta23),
-            fmt_f64(b.sin2_theta13),
-            fmt_f64(b.delta_cp_deg),
-            fmt_f64(b.r_dm21_over_dm3l),
-            fmt_f64(b.nufit_chi2),
-            b.clears_desi_dr2_72mev,
-            b.clears_kamland_zen_122mev,
-            b.within_legend1000_15mev,
-            comma
-        )
-    };
-    s.push_str("    \"benchmarks\": [\n");
-    for (idx, b) in p5.benchmarks.iter().enumerate() {
-        let comma = if idx + 1 < p5.benchmarks.len() { "," } else { "" };
-        s.push_str(&fmt_nu_row(b, comma));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"takagi_svd_roundtrip_checks\": [\n");
-    for (idx, b) in p5.takagi_svd_roundtrip_checks.iter().enumerate() {
-        let comma = if idx + 1 < p5.takagi_svd_roundtrip_checks.len() { "," } else { "" };
-        s.push_str(&fmt_nu_row(b, comma));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"phase_scan_grid_n\": {},\n", p5.phase_scan_grid_n));
-    s.push_str("    \"phase_scan_rows\": [\n");
-    for (idx, r) in p5.phase_scan_rows.iter().enumerate() {
-        let comma = if idx + 1 < p5.phase_scan_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"ordering\": \"{}\", \"m_lightest_mev\": {}, \"sum_mnu_mev\": {}, \"m_beta_mev\": {}, \"m_bb_min_mev\": {}, \"m_bb_max_mev\": {}, \"clears_desi_dr2_72mev\": {}, \"exceeds_legend1000_15mev\": {}}}{}\n",
-            r.ordering,
-            fmt_f64(r.m_lightest_mev),
-            fmt_f64(r.sum_mnu_mev),
-            fmt_f64(r.m_beta_mev),
-            fmt_f64(r.m_bb_min_mev),
-            fmt_f64(r.m_bb_max_mev),
-            r.clears_desi_dr2_72mev,
-            r.exceeds_legend1000_15mev,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"io_global_min_mbb_mev\": {},\n",
-        fmt_f64(p5.io_global_min_mbb_mev)
-    ));
-    s.push_str(&format!(
-        "    \"no_funnel_min_mbb_mev\": {},\n",
-        fmt_f64(p5.no_funnel_min_mbb_mev)
-    ));
-    s.push_str(&format!("    \"dirac_mbb_mev\": {},\n", fmt_f64(p5.dirac_mbb_mev)));
-    s.push_str(&format!(
-        "    \"no_min_sum_mnu_mev\": {},\n",
-        fmt_f64(p5.no_min_sum_mnu_mev)
-    ));
-    s.push_str(&format!(
-        "    \"io_min_sum_mnu_mev\": {},\n",
-        fmt_f64(p5.io_min_sum_mnu_mev)
-    ));
-    s.push_str(&format!(
-        "    \"full_grid72_io_min_mbb_mev\": {}\n",
-        fmt_opt_f64(p5.full_grid72_io_min_mbb_mev)
-    ));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "mode": if smoke { "smoke" } else { "full" },
+        "engine": "discrete-flavor-couplings-strongcp-rust",
+        "elapsed_ms": elapsed_ms,
+        "part1_d4_tadpole_and_spin10_rg": p1,
+        "part2_higgs_stability_veltman_tuning": p2,
+        "part3_discrete_flavor_geodesic_audit": p3,
+        "part4_strong_cp_axion_and_nelson_barr": p4,
+        "part5_neutrino_seesaw_modular_and_0nubb": p5,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let mut smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--out" => {
-                i += 1;
-                assert!(i < args.len(), "missing argument after --out");
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("unknown CLI argument: {}", other),
-        }
-        i += 1;
-    }
+    // Supports --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path: Option<PathBuf> = args.out.map(PathBuf::from);
 
     let t0 = Instant::now();
     let p1 = run_part1(smoke);

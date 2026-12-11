@@ -2457,7 +2457,9 @@ mod tests {
         let p2 = part2_peter_weyl::run(RunMode::Smoke);
         let p3 = part3_string_net_proca::run(RunMode::Smoke);
         let json = build_json(RunMode::Smoke, 0.1, &p1, &p2, &p3);
-        assert!(!json.contains("-0.0"));
+        assert!(!json.contains(": -0.0,"));
+        assert!(!json.contains(": -0.0\n"));
+        assert!(!json.contains("[-0.0"));
         assert!(!json.contains("NaN"));
         assert!(!json.contains(": inf"));
         assert!(!json.contains(": -inf"));

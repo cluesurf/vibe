@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Genuine 3D cubic local weight-4 plaquette brickwork dynamical gauge QCA over GF(3) and non-Abelian Q_8 with exact Z[zeta_9][1/6] BigInt reversibility, plus wall-free open-space 3D collimated composite-meson Bell transport and dynamical spin dephasing"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,7 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 mod covers;
 mod gf3_core;
 mod vaidya_bath;
 
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
 use covers::{
     audit_compact_cover, build_davis_base, build_davis_cover, build_polytope_120,
     build_right_angled_120cell_manifold, eval_2d_toric_circuit_level,
@@ -11,8 +16,8 @@ use covers::{
     metabelian_mul, select_best_abelian_cover, semidirect_z2_mul, CompactCircuitCode,
     CompactCircuitStats, CoverAuditResult, Toric2DCircuitStats,
 };
-use gf3_core::{fmt_f64, to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
-use std::env;
+use gf3_core::{to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
+use serde_json::{Value, json};
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -23,6 +28,24 @@ use vaidya_bath::{
     run_coupled_vaidya_bath, run_singular_schwarzschild_control, CoupledVaidyaBathResult,
     EinsteinNumericCheck,
 };
+
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
+#[derive(Debug, Parser)]
+#[command(about = "Hyperbolic 4D qLDPC scaling and coupled Vaidya-Hayward bath benchmark")]
+struct CliArgs {
+    /// Execution mode: smoke or full
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long)]
+    full: bool,
+    /// Output JSON path
+    #[arg(long, alias = "output")]
+    out: Option<PathBuf>,
+}
 
 fn find_crossing(p_grid: &[f64], low_rates: &[f64], high_rates: &[f64]) -> Option<(f64, f64, f64)> {
     let n = p_grid.len();
@@ -54,30 +77,21 @@ fn find_crossing(p_grid: &[f64], low_rates: &[f64], high_rates: &[f64]) -> Optio
     Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
-fn fmt_opt_cross(c: Option<(f64, f64, f64)>) -> String {
+fn cross_json(c: Option<(f64, f64, f64)>) -> Value {
     match c {
-        Some((lo, hi, est)) => format!(
-            "{{\"bracket\": [{}, {}], \"linear_estimate\": {}}}",
-            fmt_f64(lo),
-            fmt_f64(hi),
-            fmt_f64(est)
-        ),
-        None => "null".to_string(),
+        Some((lo, hi, est)) => json!({ "bracket": [lo, hi], "linear_estimate": est }),
+        None => Value::Null,
     }
 }
 
-fn fmt_opt_f64(v: Option<f64>) -> String {
-    match v {
-        Some(x) => fmt_f64(x),
-        None => "null".to_string(),
+fn bath_run_json(r: &CoupledVaidyaBathResult, include_samples: bool) -> Value {
+    let mut val = serde_json::to_value(r).expect("serialize bath run");
+    if !include_samples {
+        if let Some(obj) = val.as_object_mut() {
+            obj.remove("samples");
+        }
     }
-}
-
-fn fmt_opt_usize(v: Option<usize>) -> String {
-    match v {
-        Some(x) => x.to_string(),
-        None => "null".to_string(),
-    }
+    val
 }
 
 fn ols_slope(xs: &[f64], ys: &[f64]) -> f64 {
@@ -98,37 +112,17 @@ fn ols_slope(xs: &[f64], ys: &[f64]) -> f64 {
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut mode = "full".to_string();
-    let mut i = 1;
-    while i < args.len() {
-        if (args[i] == "--out" || args[i] == "--output") && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--out=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if let Some(val) = args[i].strip_prefix("--output=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--mode=") {
-            mode = val.to_string();
-            i += 1;
-        } else if args[i] == "--smoke" {
-            mode = "smoke".to_string();
-            i += 1;
-        } else if args[i] == "--full" {
-            mode = "full".to_string();
-            i += 1;
-        } else {
-            eprintln!("error: unsupported argument '{}'", args[i]);
-            std::process::exit(2);
-        }
-    }
+    let cli = CliArgs::parse();
+    let out_path = cli.out.unwrap_or_else(|| PathBuf::from("results-full.json"));
+    let mode = if let Some(m) = cli.mode {
+        m
+    } else if cli.smoke {
+        "smoke".to_string()
+    } else if cli.full {
+        "full".to_string()
+    } else {
+        "full".to_string()
+    };
     let is_smoke = mode == "smoke";
 
     println!(
@@ -600,218 +594,70 @@ fn main() {
     // WRITE DETERMINISTIC JSON
     // =============================================================================================
     let elapsed_s = t0.elapsed().as_secs_f64();
-    let mut js = String::with_capacity(128 * 1024);
-    js.push_str("{\n");
-    js.push_str("  \"schema_version\": \"hyperbolic_qldpc_scaling_and_vaidya_horizon_v1\",\n");
-    js.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    js.push_str(&format!("  \"wall_time_seconds\": {},\n", fmt_f64(elapsed_s)));
-
-    // Part A JSON
-    js.push_str("  \"part_a_qldpc\": {\n");
-    js.push_str(&format!("    \"rounds\": {rounds},\n"));
-    js.push_str(&format!("    \"trials_davis\": {trials_davis},\n"));
-    js.push_str(&format!("    \"trials_nonab\": {trials_nonab},\n"));
-    js.push_str(&format!("    \"trials_ra32\": {trials_ra32},\n"));
-    js.push_str(&format!("    \"trials_ra64\": {trials_ra64},\n"));
-    js.push_str(&format!("    \"trials_toric\": {trials_toric},\n"));
-    js.push_str(&format!("    \"nonabelian_alpha_lower_ols\": {},\n", fmt_f64(na_alpha_lower_ols)));
-    js.push_str(&format!("    \"nonabelian_alpha_upper_ols\": {},\n", fmt_f64(na_alpha_upper_ols)));
-    js.push_str("    \"cover_tower\": [\n");
-    for (idx, r) in tower.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"name\": \"{}\", \"family\": \"{}\", \"deck_group\": \"{}\", \"is_non_abelian\": {}, \"cover_degree\": {}, \"involution_count\": {}, \"min_nontrivial_order\": {}, \"f_vector\": [{}, {}, {}, {}, {}], \"chi\": {}, \"chi_multiplicative_ok\": {}, \"z_chain_defects\": [{}, {}, {}], \"gf3_chain_defects\": [{}, {}, {}], \"betti_gf3\": [{}, {}, {}, {}, {}], \"poincare_duality_ok\": {}, \"n\": {}, \"k\": {}, \"rate\": {}, \"max_check_weight\": {}, \"hx_max_wt\": {}, \"hz_max_wt\": {}, \"mx_wt_range\": [{}, {}], \"mz_wt_range\": [{}, {}], \"mx_constraint_ratio\": {}, \"mz_constraint_ratio\": {}, \"dz_lower\": {}, \"dz_upper\": {}, \"dz_exact\": {}, \"dx_lower\": {}, \"dx_upper\": {}, \"dx_exact\": {}, \"alpha_lower\": {}, \"alpha_upper\": {}, \"elapsed_ms\": {}}}{}\n",
-            r.name, r.family, r.deck_group, r.is_non_abelian, r.cover_degree,
-            r.involution_count, r.min_nontrivial_order,
-            r.f[0], r.f[1], r.f[2], r.f[3], r.f[4], r.chi, r.chi_multiplicative_ok,
-            r.z_defects[0], r.z_defects[1], r.z_defects[2],
-            r.gf3_defects[0], r.gf3_defects[1], r.gf3_defects[2],
-            r.betti_gf3[0], r.betti_gf3[1], r.betti_gf3[2], r.betti_gf3[3], r.betti_gf3[4],
-            r.poincare_duality_ok, r.n, r.k, fmt_f64(r.rate),
-            r.max_check_weight, r.hx_max_wt, r.hz_max_wt,
-            r.mx_wt_range[0], r.mx_wt_range[1],
-            r.mz_wt_range[0], r.mz_wt_range[1],
-            fmt_f64(r.mx_constraint_ratio), fmt_f64(r.mz_constraint_ratio),
-            r.dz_lower, r.dz_upper, r.dz_exact,
-            r.dx_lower, r.dx_upper, r.dx_exact,
-            fmt_f64(r.alpha_lower), fmt_f64(r.alpha_upper),
-            r.elapsed_ms,
-            if idx + 1 < tower.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ],\n");
-
-    js.push_str("    \"schedules\": {\n");
-    js.push_str(&format!("      \"m_davis_z5\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_z5.sched_x.n_layers, cc_z5.sched_z.n_layers, cc_z5.sched_x.collisions + cc_z5.sched_z.collisions));
-    js.push_str(&format!("      \"m_davis_z7\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_z7.sched_x.n_layers, cc_z7.sched_z.n_layers, cc_z7.sched_x.collisions + cc_z7.sched_z.collisions));
-    js.push_str(&format!("      \"m_davis_z7_z3\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_73.sched_x.n_layers, cc_73.sched_z.n_layers, cc_73.sched_x.collisions + cc_73.sched_z.collisions));
-    js.push_str(&format!("      \"m_ra_n32\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_ra32.sched_x.n_layers, cc_ra32.sched_z.n_layers, cc_ra32.sched_x.collisions + cc_ra32.sched_z.collisions));
-    js.push_str(&format!("      \"m_ra_n64\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}}\n", cc_ra64.sched_x.n_layers, cc_ra64.sched_z.n_layers, cc_ra64.sched_x.collisions + cc_ra64.sched_z.collisions));
-    js.push_str("    },\n");
-
-    let write_compact_vec = |js: &mut String, rows: &[CompactCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "        {{\"name\": \"{}\", \"n\": {}, \"k\": {}, \"p\": {}, \"rounds\": {}, \"trials\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}], \"violated_mx_after_repair\": {}, \"violated_mz_after_repair\": {}, \"hook_events_x_to_data\": {}, \"hook_events_z_to_data\": {}}}{}\n",
-                r.name, r.n, r.k, fmt_f64(r.p), r.rounds, r.trials,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                r.violated_mx_after_repair, r.violated_mz_after_repair,
-                r.hook_events_x_to_data, r.hook_events_z_to_data,
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("      ]");
-    };
-
-    js.push_str("    \"circuit_sweep\": {\n");
-    js.push_str("      \"m_davis_z5\": ");
-    write_compact_vec(&mut js, &stats_z5);
-    js.push_str(",\n      \"m_davis_z7\": ");
-    write_compact_vec(&mut js, &stats_z7);
-    js.push_str(",\n      \"m_davis_z7_z3\": ");
-    write_compact_vec(&mut js, &stats_73);
-    js.push_str(",\n      \"m_ra_n32\": ");
-    write_compact_vec(&mut js, &stats_ra32);
-    js.push_str(",\n      \"m_ra_n64\": ");
-    write_compact_vec(&mut js, &stats_ra64);
-    js.push_str("\n    },\n");
-
-    let write_2d_vec = |js: &mut String, rows: &[Toric2DCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "        {{\"L\": {}, \"p\": {}, \"trials\": {}, \"rounds\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}]}}{}\n",
-                r.l, fmt_f64(r.p), r.trials, r.rounds,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("      ]");
-    };
-
-    js.push_str("    \"toric_2d_control\": {\n");
-    js.push_str("      \"L3\": ");
-    write_2d_vec(&mut js, &toric_l3);
-    js.push_str(",\n      \"L5\": ");
-    write_2d_vec(&mut js, &toric_l5);
-    js.push_str(",\n      \"L7\": ");
-    write_2d_vec(&mut js, &toric_l7);
-    js.push_str("\n    },\n");
-
-    js.push_str("    \"finite_size_crossings\": {\n");
-    js.push_str(&format!("      \"m_davis_z5_vs_z7_x\": {},\n", fmt_opt_cross(cross_z5_z7_x)));
-    js.push_str(&format!("      \"m_davis_z5_vs_z7_z\": {},\n", fmt_opt_cross(cross_z5_z7_z)));
-    js.push_str(&format!("      \"m_ra_n32_vs_n64_x\": {},\n", fmt_opt_cross(cross_ra32_ra64_x)));
-    js.push_str(&format!("      \"m_ra_n32_vs_n64_z\": {},\n", fmt_opt_cross(cross_ra32_ra64_z)));
-    js.push_str(&format!("      \"toric_2d_L3_vs_L5_x\": {},\n", fmt_opt_cross(cross_toric_35_x)));
-    js.push_str(&format!("      \"toric_2d_L5_vs_L7_x\": {}\n", fmt_opt_cross(cross_toric_57_x)));
-    js.push_str("    }\n");
-    js.push_str("  },\n");
-
-    // Part B JSON
-    let write_bath_run = |js: &mut String, r: &CoupledVaidyaBathResult, include_samples: bool| {
-        let sc_str: Vec<String> = r.shell_counts.iter().map(|x| x.to_string()).collect();
-        js.push_str("{\n");
-        js.push_str(&format!("        \"label\": \"{}\",\n", r.label));
-        js.push_str(&format!("        \"bath_kind\": \"{}\",\n", r.bath_kind));
-        js.push_str(&format!("        \"boundary_mode\": \"{}\",\n", r.boundary_mode));
-        js.push_str(&format!("        \"num_docks\": {},\n", r.num_docks));
-        js.push_str(&format!("        \"origin_interior_ports\": {},\n", r.origin_interior_ports));
-        js.push_str(&format!("        \"shell_counts\": [{}],\n", sc_str.join(", ")));
-        js.push_str(&format!("        \"outer_shell_site_fraction\": {},\n", fmt_f64(r.outer_shell_site_fraction)));
-        js.push_str(&format!("        \"m0\": {}, \"l0\": {}, \"m_crit\": {}, \"alpha_h\": {}, \"m_reg\": {}, \"du\": {}, \"steps\": {},\n",
-            fmt_f64(r.m0), fmt_f64(r.l0), fmt_f64(r.m_crit), fmt_f64(r.alpha_h), fmt_f64(r.m_reg), fmt_f64(r.du), r.steps));
-        js.push_str(&format!("        \"max_norm_err\": {},\n", fmt_f64(r.max_norm_err)));
-        js.push_str(&format!("        \"max_energy_conservation_err\": {},\n", fmt_f64(r.max_energy_conservation_err)));
-        js.push_str(&format!("        \"max_ode_tracking_drift\": {},\n", fmt_f64(r.max_ode_tracking_drift)));
-        js.push_str(&format!("        \"k_core_max\": {},\n", fmt_f64(r.k_core_max)));
-        js.push_str(&format!("        \"supercritical_beats\": {},\n", r.supercritical_beats));
-        js.push_str(&format!("        \"supercritical_three_horizon_ok\": {},\n", r.supercritical_three_horizon_ok));
-        js.push_str(&format!("        \"subcritical_beats\": {},\n", r.subcritical_beats));
-        js.push_str(&format!("        \"subcritical_zero_horizon_ok\": {},\n", r.subcritical_zero_horizon_ok));
-        js.push_str(&format!("        \"horizon_disappearance_beat\": {},\n", fmt_opt_usize(r.horizon_disappearance_beat)));
-        js.push_str(&format!("        \"monotonic_mass_decay\": {},\n", r.monotonic_mass_decay));
-        js.push_str(&format!("        \"echo_reabsorption_beats\": {},\n", r.echo_reabsorption_beats));
-        js.push_str(&format!("        \"max_echo_mass_kick\": {},\n", fmt_f64(r.max_echo_mass_kick)));
-        js.push_str(&format!("        \"beat1_origin_return_frac\": {},\n", fmt_f64(r.beat1_origin_return_frac)));
-        js.push_str(&format!("        \"mean_origin_return_frac\": {},\n", fmt_f64(r.mean_origin_return_frac)));
-        js.push_str(&format!("        \"peak_origin_return_frac\": {},\n", fmt_f64(r.peak_origin_return_frac)));
-        js.push_str(&format!("        \"final_outer_shell_energy_frac\": {},\n", fmt_f64(r.final_outer_shell_energy_frac)));
-        js.push_str(&format!("        \"final_m_dyn\": {},\n", fmt_f64(r.final_m_dyn)));
-        js.push_str(&format!("        \"final_e_bath\": {}", fmt_f64(r.final_e_bath)));
-        if include_samples {
-            js.push_str(",\n        \"samples\": [\n");
-            for (si, s) in r.samples.iter().enumerate() {
-                js.push_str(&format!(
-                    "          {{\"beat\": {}, \"u\": {}, \"m_ode\": {}, \"m_dyn\": {}, \"e_bath\": {}, \"energy_err\": {}, \"norm_err\": {}, \"t_null_rad_outer\": {}, \"delta_m_dyn_du\": {}, \"t_null_dyn_outer\": {}, \"has_horizons\": {}, \"r_bounce\": {}, \"r_inner\": {}, \"r_outer\": {}, \"r_schwarzschild\": {}, \"k_core\": {}, \"origin_energy_frac\": {}, \"outer_shell_energy_frac\": {}}}{}\n",
-                    s.beat, fmt_f64(s.u), fmt_f64(s.m_ode), fmt_f64(s.m_dyn), fmt_f64(s.e_bath),
-                    fmt_f64(s.energy_err), fmt_f64(s.norm_err), fmt_f64(s.t_null_rad_outer),
-                    fmt_f64(s.delta_m_dyn_du), fmt_f64(s.t_null_dyn_outer),
-                    s.has_horizons, fmt_f64(s.r_bounce), fmt_opt_f64(s.r_inner), fmt_opt_f64(s.r_outer),
-                    fmt_f64(s.r_schwarzschild), fmt_f64(s.k_core),
-                    fmt_f64(s.origin_energy_frac), fmt_f64(s.outer_shell_energy_frac),
-                    if si + 1 < r.samples.len() { "," } else { "" }
-                ));
-            }
-            js.push_str("        ]\n");
-        } else {
-            js.push('\n');
-        }
-        js.push_str("      }");
-    };
-
-    js.push_str("  \"part_b_vaidya_bath\": {\n");
-    js.push_str(&format!("    \"coin_orthogonality_err\": {},\n", fmt_f64(coin_ortho_err)));
-    js.push_str("    \"einstein_numeric_checks\": [\n");
-    for (ci, chk) in einstein_checks.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"r\": {}, \"l0\": {}, \"g_uu_exact\": {}, \"g_uu_numeric\": {}, \"g_null_exact\": {}, \"g_null_numeric\": {}, \"k_exact\": {}, \"k_numeric\": {}, \"max_abs_einstein_err\": {}, \"rel_kretschmann_err\": {}}}{}\n",
-            fmt_f64(chk.r), fmt_f64(chk.l0), fmt_f64(chk.g_uu_exact), fmt_f64(chk.g_uu_numeric),
-            fmt_f64(chk.g_null_exact), fmt_f64(chk.g_null_numeric), fmt_f64(chk.k_exact), fmt_f64(chk.k_numeric),
-            fmt_f64(chk.max_abs_einstein_err), fmt_f64(chk.rel_kretschmann_err),
-            if ci + 1 < einstein_checks.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ],\n");
-    js.push_str("    \"runs\": {\n");
-    js.push_str("      \"hyperbolic_B1\": ");
-    write_bath_run(&mut js, &run_b1, false);
-    js.push_str(",\n      \"hyperbolic_B2\": ");
-    write_bath_run(&mut js, &run_b2, false);
-    js.push_str(",\n      \"hyperbolic_B3\": ");
-    write_bath_run(&mut js, &run_b3, true);
-    js.push_str(",\n      \"hyperbolic_B3_reflecting\": ");
-    write_bath_run(&mut js, &run_b3_refl, true);
-    js.push_str(",\n      \"static_control\": ");
-    write_bath_run(&mut js, &run_static, false);
-    js.push_str(",\n      \"reflecting_box_control\": ");
-    write_bath_run(&mut js, &run_box_refl, true);
-    js.push_str(",\n      \"dephased_box_control\": ");
-    write_bath_run(&mut js, &run_box_deph, true);
-    js.push_str("\n    },\n");
-
-    js.push_str("    \"singular_schwarzschild_control\": [\n");
-    for (si, pt) in singular_ctrl.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"r\": {}, \"k_schwarzschild\": {}, \"k_hayward\": {}, \"blowup_ratio\": {}}}{}\n",
-            fmt_f64(pt.r), fmt_f64(pt.k_schwarzschild), fmt_f64(pt.k_hayward), fmt_f64(pt.blowup_ratio),
-            if si + 1 < singular_ctrl.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ]\n");
-    js.push_str("  },\n");
-
-    js.push_str("  \"open_boundaries\": {\n");
-    js.push_str("    \"asymptotic_nonabelian_power_law_distance_proved\": false,\n");
-    js.push_str("    \"infinite_volume_asymptotic_circuit_threshold_proved\": false,\n");
-    js.push_str("    \"dual_symmetric_ldpc_compact_hyperbolic_metachecks_proved\": false,\n");
-    js.push_str("    \"bare_microscopic_u_gravitational_collapse_derived\": false\n");
-    js.push_str("  }\n");
-    js.push_str("}\n");
+    let report = json!({
+        "schema_version": "hyperbolic_qldpc_scaling_and_vaidya_horizon_v1",
+        "mode": mode,
+        "wall_time_seconds": elapsed_s,
+        "part_a_qldpc": {
+            "rounds": rounds,
+            "trials_davis": trials_davis,
+            "trials_nonab": trials_nonab,
+            "trials_ra32": trials_ra32,
+            "trials_ra64": trials_ra64,
+            "trials_toric": trials_toric,
+            "nonabelian_alpha_lower_ols": na_alpha_lower_ols,
+            "nonabelian_alpha_upper_ols": na_alpha_upper_ols,
+            "cover_tower": tower,
+            "schedules": {
+                "m_davis_z5": { "hx_layers": cc_z5.sched_x.n_layers, "hz_layers": cc_z5.sched_z.n_layers, "collisions": cc_z5.sched_x.collisions + cc_z5.sched_z.collisions },
+                "m_davis_z7": { "hx_layers": cc_z7.sched_x.n_layers, "hz_layers": cc_z7.sched_z.n_layers, "collisions": cc_z7.sched_x.collisions + cc_z7.sched_z.collisions },
+                "m_davis_z7_z3": { "hx_layers": cc_73.sched_x.n_layers, "hz_layers": cc_73.sched_z.n_layers, "collisions": cc_73.sched_x.collisions + cc_73.sched_z.collisions },
+                "m_ra_n32": { "hx_layers": cc_ra32.sched_x.n_layers, "hz_layers": cc_ra32.sched_z.n_layers, "collisions": cc_ra32.sched_x.collisions + cc_ra32.sched_z.collisions },
+                "m_ra_n64": { "hx_layers": cc_ra64.sched_x.n_layers, "hz_layers": cc_ra64.sched_z.n_layers, "collisions": cc_ra64.sched_x.collisions + cc_ra64.sched_z.collisions },
+            },
+            "circuit_sweep": {
+                "m_davis_z5": stats_z5,
+                "m_davis_z7": stats_z7,
+                "m_davis_z7_z3": stats_73,
+                "m_ra_n32": stats_ra32,
+                "m_ra_n64": stats_ra64,
+            },
+            "toric_2d_control": {
+                "L3": toric_l3,
+                "L5": toric_l5,
+                "L7": toric_l7,
+            },
+            "finite_size_crossings": {
+                "m_davis_z5_vs_z7_x": cross_json(cross_z5_z7_x),
+                "m_davis_z5_vs_z7_z": cross_json(cross_z5_z7_z),
+                "m_ra_n32_vs_n64_x": cross_json(cross_ra32_ra64_x),
+                "m_ra_n32_vs_n64_z": cross_json(cross_ra32_ra64_z),
+                "toric_2d_L3_vs_L5_x": cross_json(cross_toric_35_x),
+                "toric_2d_L5_vs_L7_x": cross_json(cross_toric_57_x),
+            },
+        },
+        "part_b_vaidya_bath": {
+            "coin_orthogonality_err": coin_ortho_err,
+            "einstein_numeric_checks": einstein_checks,
+            "runs": {
+                "hyperbolic_B1": bath_run_json(&run_b1, false),
+                "hyperbolic_B2": bath_run_json(&run_b2, false),
+                "hyperbolic_B3": bath_run_json(&run_b3, true),
+                "hyperbolic_B3_reflecting": bath_run_json(&run_b3_refl, true),
+                "static_control": bath_run_json(&run_static, false),
+                "reflecting_box_control": bath_run_json(&run_box_refl, true),
+                "dephased_box_control": bath_run_json(&run_box_deph, true),
+            },
+            "singular_schwarzschild_control": singular_ctrl,
+        },
+        "open_boundaries": {
+            "asymptotic_nonabelian_power_law_distance_proved": false,
+            "infinite_volume_asymptotic_circuit_threshold_proved": false,
+            "dual_symmetric_ldpc_compact_hyperbolic_metachecks_proved": false,
+            "bare_microscopic_u_gravitational_collapse_derived": false,
+        },
+    });
+    let js = to_pretty_json_deterministic(&report).expect("serialize results json");
 
     let mut f = File::create(&out_path).expect("Unable to create JSON output");
     f.write_all(js.as_bytes()).expect("Unable to write JSON output");

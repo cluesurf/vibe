@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 use base::cli::RunArgs;
 use base::json::to_pretty_json_deterministic;
@@ -2372,402 +2373,259 @@ fn run_audit(is_smoke: bool) -> String {
     ];
 
     // ------------------------------------------------------------------------
-    // SERIALIZE DETERMINISTIC JSON
+    // SERIALIZE DETERMINISTIC JSON (`serde_json` + `base::json`)
     // ------------------------------------------------------------------------
-    let mut j = String::with_capacity(65536);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe-intracranial-ecog-source-eeg-callosotomy-v1\",\n");
-    j.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if is_smoke { "smoke" } else { "full" }
-    ));
-    j.push_str(&format!("  \"n_shuffles\": {},\n", n_shuffles));
-    j.push_str(&format!(
-        "  \"input_sha256\": {{\"ds004370_ecog\":\"{}\",\"ds005620_cov\":\"{}\",\"ds005620_pci\":\"{}\",\"ds002721_affective\":\"{}\",\"ds003751_dens\":\"{}\",\"all_pins_verified\":true}},\n",
-        h4370, h5620_cov, h5620_pci, h2721, h3751
-    ));
+    let pci_subjects_json: Vec<Value> = pci_sub_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "subject_id": r.0,
+                "clean10": r.1,
+                "kept_awake": r.2,
+                "gmfp_base_uv": r.3,
+                "awake_pci_full": r.4,
+                "prop_pci_full": r.5,
+                "awake_pci_40ms": r.6,
+                "prop_pci_40ms": r.7,
+                "awake_active_comps": r.8,
+                "prop_active_comps": r.9,
+            })
+        })
+        .collect();
 
-    // Part 1 JSON
-    j.push_str("  \"part1_ds004370_intracranial_ecog\": {\n");
-    j.push_str("    \"dataset_id\": \"ds004370\",\n");
-    j.push_str(&format!("    \"subject_count\": {},\n", ecog_subs.len()));
-    j.push_str(&format!(
-        "    \"mean_awake_mono_b_int\": {}, \"mean_awake_car_b_int\": {}, \"mean_awake_bipolar_b_int\": {},\n",
-        fmt_f64(mean_slice(&aw_mono_bint)),
-        fmt_f64(mean_slice(&aw_car_bint)),
-        fmt_f64(mean_slice(&aw_bip_bint))
-    ));
-    j.push_str(&format!(
-        "    \"mean_prop_mono_b_int\": {}, \"mean_prop_car_b_int\": {}, \"mean_prop_bipolar_b_int\": {},\n",
-        fmt_f64(mean_slice(&pr_mono_bint)),
-        fmt_f64(mean_slice(&pr_car_bint)),
-        fmt_f64(mean_slice(&pr_bip_bint))
-    ));
-    j.push_str(&format!(
-        "    \"mean_awake_mono_e_ext\": {}, \"mean_awake_car_e_ext\": {}, \"mean_awake_bipolar_e_ext\": {},\n",
-        fmt_f64(mean_slice(&aw_mono_eext)),
-        fmt_f64(mean_slice(&aw_car_eext)),
-        fmt_f64(mean_slice(&aw_bip_eext))
-    ));
-    j.push_str(&format!(
-        "    \"mean_prop_mono_e_ext\": {}, \"mean_prop_car_e_ext\": {}, \"mean_prop_bipolar_e_ext\": {},\n",
-        fmt_f64(mean_slice(&pr_mono_eext)),
-        fmt_f64(mean_slice(&pr_car_eext)),
-        fmt_f64(mean_slice(&pr_bip_eext))
-    ));
-    j.push_str(&format!(
-        "    \"mean_awake_mono_margin\": {}, \"mean_awake_car_margin\": {}, \"mean_awake_bipolar_margin\": {},\n",
-        fmt_f64(mean_slice(&aw_mono_margin)),
-        fmt_f64(mean_slice(&aw_car_margin)),
-        fmt_f64(mean_slice(&aw_bip_margin))
-    ));
-    j.push_str(&format!(
-        "    \"mean_prop_mono_margin\": {}, \"mean_prop_car_margin\": {}, \"mean_prop_bipolar_margin\": {},\n",
-        fmt_f64(mean_slice(&pr_mono_margin)),
-        fmt_f64(mean_slice(&pr_car_margin)),
-        fmt_f64(mean_slice(&pr_bip_margin))
-    ));
-    j.push_str(&format!(
-        "    \"mean_awake_mono_u_whole\": {}, \"mean_awake_car_u_whole\": {}, \"mean_awake_bipolar_u_whole\": {},\n",
-        fmt_f64(mean_slice(&aw_mono_u)),
-        fmt_f64(mean_slice(&aw_car_u)),
-        fmt_f64(mean_slice(&aw_bip_u))
-    ));
-    j.push_str(&format!(
-        "    \"mean_prop_mono_u_whole\": {}, \"mean_prop_car_u_whole\": {}, \"mean_prop_bipolar_u_whole\": {},\n",
-        fmt_f64(mean_slice(&pr_mono_u)),
-        fmt_f64(mean_slice(&pr_car_u)),
-        fmt_f64(mean_slice(&pr_bip_u))
-    ));
-    j.push_str(&format!(
-        "    \"positive_u_awake_mono_count\": {}, \"positive_u_awake_bipolar_count\": {}, \"positive_u_prop_bipolar_count\": {},\n",
-        aw_mono_u.iter().filter(|&&x| x > 0.0).count(),
-        aw_bip_u.iter().filter(|&&x| x > 0.0).count(),
-        pr_bip_u.iter().filter(|&&x| x > 0.0).count(),
-    ));
-    j.push_str(&format!(
-        "    \"mean_awake_mono_i_ap\": {}, \"mean_awake_bipolar_i_ap\": {}, \"mean_prop_mono_i_ap\": {}, \"mean_prop_bipolar_i_ap\": {},\n",
-        fmt_f64(mean_slice(&aw_mono_iap)),
-        fmt_f64(mean_slice(&aw_bip_iap)),
-        fmt_f64(mean_slice(&pr_mono_iap)),
-        fmt_f64(mean_slice(&pr_bip_iap))
-    ));
-    j.push_str(&format!(
-        "    \"mean_awake_surr_fourier_b_int\": {}, \"mean_awake_surr_timerev_b_int\": {}, \"mean_prop_surr_fourier_b_int\": {}, \"mean_prop_surr_timerev_b_int\": {},\n",
-        fmt_f64(mean_slice(&aw_sf)),
-        fmt_f64(mean_slice(&aw_st)),
-        fmt_f64(mean_slice(&pr_sf)),
-        fmt_f64(mean_slice(&pr_st))
-    ));
-    j.push_str(&format!(
-        "    \"mean_awake_bip_log_dta\": {}, \"mean_prop_bip_log_dta\": {},\n",
-        fmt_f64(mean_slice(&aw_ldta)),
-        fmt_f64(mean_slice(&pr_ldta))
-    ));
-    j.push_str(&format!("    \"wilcoxon_awake_mono_minus_bip_b_int\": {},\n", fmt_wilcoxon(&w_aw_mono_vs_bip_bint)));
-    j.push_str(&format!("    \"wilcoxon_awake_mono_minus_bip_e_ext\": {},\n", fmt_wilcoxon(&w_aw_mono_vs_bip_eext)));
-    j.push_str(&format!("    \"wilcoxon_awake_mono_minus_bip_i_ap\": {},\n", fmt_wilcoxon(&w_aw_mono_vs_bip_iap)));
-    j.push_str(&format!("    \"wilcoxon_prop_mono_minus_bip_b_int\": {},\n", fmt_wilcoxon(&w_pr_mono_vs_bip_bint)));
-    j.push_str(&format!("    \"wilcoxon_prop_mono_minus_bip_e_ext\": {},\n", fmt_wilcoxon(&w_pr_mono_vs_bip_eext)));
-    j.push_str(&format!("    \"wilcoxon_prop_mono_minus_bip_i_ap\": {},\n", fmt_wilcoxon(&w_pr_mono_vs_bip_iap)));
-    j.push_str(&format!("    \"wilcoxon_bip_awake_minus_prop_b_int\": {},\n", fmt_wilcoxon(&w_bip_aw_vs_pr_bint)));
-    j.push_str(&format!("    \"wilcoxon_bip_awake_minus_prop_margin\": {},\n", fmt_wilcoxon(&w_bip_aw_vs_pr_margin)));
-    j.push_str(&format!("    \"wilcoxon_bip_awake_minus_prop_u_whole\": {},\n", fmt_wilcoxon(&w_bip_aw_vs_pr_u)));
-    j.push_str(&format!("    \"wilcoxon_mono_awake_minus_prop_b_int\": {},\n", fmt_wilcoxon(&w_mono_aw_vs_pr_bint)));
-    j.push_str(&format!("    \"wilcoxon_mono_awake_minus_prop_margin\": {},\n", fmt_wilcoxon(&w_mono_aw_vs_pr_margin)));
-    j.push_str(&format!("    \"wilcoxon_car_awake_minus_prop_margin\": {},\n", fmt_wilcoxon(&w_car_aw_vs_pr_margin)));
-    j.push_str(&format!("    \"wilcoxon_bip_awake_minus_prop_log_dta\": {},\n", fmt_wilcoxon(&w_bip_aw_vs_pr_ldta)));
-    j.push_str(&format!("    \"wilcoxon_awake_bip_vs_fourier\": {},\n", fmt_wilcoxon(&w_aw_bip_vs_fourier)));
-    j.push_str(&format!("    \"wilcoxon_awake_bip_vs_timerev\": {},\n", fmt_wilcoxon(&w_aw_bip_vs_timerev)));
-    j.push_str(&format!("    \"wilcoxon_prop_bip_vs_fourier\": {},\n", fmt_wilcoxon(&w_pr_bip_vs_fourier)));
-    j.push_str(&format!("    \"wilcoxon_prop_bip_vs_timerev\": {},\n", fmt_wilcoxon(&w_pr_bip_vs_timerev)));
-    j.push_str(&format!(
-        "    \"shuffles\": {{\"n_shuffles\":{},\"obs_awake_bip_e_ext\":{},\"shuf_awake_bip_e_ext_mean\":{},\"p_awake_bip_e_ext_le\":{},\"obs_awake_bip_u_whole\":{},\"shuf_awake_bip_u_whole_mean\":{},\"p_awake_bip_u_whole_ge\":{},\"obs_awake_mono_e_ext\":{},\"shuf_awake_mono_e_ext_mean\":{},\"p_awake_mono_e_ext_le\":{}}},\n",
-        ecog_shuf.n_shuffles,
-        fmt_f64(ecog_shuf.obs_awake_bip_e_ext),
-        fmt_f64(ecog_shuf.shuf_awake_bip_e_ext_mean),
-        fmt_f64(ecog_shuf.p_awake_bip_e_ext_le),
-        fmt_f64(ecog_shuf.obs_awake_bip_u_whole),
-        fmt_f64(ecog_shuf.shuf_awake_bip_u_whole_mean),
-        fmt_f64(ecog_shuf.p_awake_bip_u_whole_ge),
-        fmt_f64(ecog_shuf.obs_awake_mono_e_ext),
-        fmt_f64(ecog_shuf.shuf_awake_mono_e_ext_mean),
-        fmt_f64(ecog_shuf.p_awake_mono_e_ext_le),
-    ));
-    j.push_str("    \"subjects\": [\n");
-    for (idx, s) in ecog_subs.iter().enumerate() {
-        let comma = if idx + 1 < ecog_subs.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"subject_id\":\"{}\",\"hemisphere\":\"{}\",\"peripheral_count\":{},\"awake_mono\":{},\"awake_car\":{},\"awake_bipolar\":{},\"prop_mono\":{},\"prop_car\":{},\"prop_bipolar\":{},\"awake_surr_fourier_bip_bint\":{},\"awake_surr_timerev_bip_bint\":{},\"prop_surr_fourier_bip_bint\":{},\"prop_surr_timerev_bip_bint\":{},\"awake_bip_log_dta\":{},\"prop_bip_log_dta\":{}}}{}\n",
-            s.subject_id,
-            s.hemisphere,
-            s.peripheral_count,
-            fmt_ecog_state(&s.awake_mono),
-            fmt_ecog_state(&s.awake_car),
-            fmt_ecog_state(&s.awake_bipolar),
-            fmt_ecog_state(&s.prop_mono),
-            fmt_ecog_state(&s.prop_car),
-            fmt_ecog_state(&s.prop_bipolar),
-            fmt_f64(s.awake_surr_fourier_bip_bint),
-            fmt_f64(s.awake_surr_timerev_bip_bint),
-            fmt_f64(s.prop_surr_fourier_bip_bint),
-            fmt_f64(s.prop_surr_timerev_bip_bint),
-            fmt_f64(s.awake_bip_log_dta),
-            fmt_f64(s.prop_bip_log_dta),
-            comma
-        ));
-    }
-    j.push_str("    ]\n  },\n");
-
-    // Part 2 JSON
-    j.push_str("  \"part2_source_localization_tms_pci_and_affective\": {\n");
-    j.push_str(&format!(
-        "    \"three_shell_head_model\": {{\"r_cortex\":{},\"r_brain_skull\":{},\"r_skull_scalp\":{},\"skull_conductivity_ratio\":{},\"legendre_order\":12,\"eloreta_lambda\":{},\"eloreta_weight_rel_resid\":{},\"lead_field_f3_f4\":{},\"lead_field_f3_o2\":{}}},\n",
-        fmt_f64(0.82),
-        fmt_f64(0.87),
-        fmt_f64(0.92),
-        fmt_f64(0.05),
-        fmt_f64(eloreta_lambda),
-        fmt_f64(eloreta_rel_resid),
-        fmt_f64(lead_field_12[0 * 12 + 6]),
-        fmt_f64(lead_field_12[0 * 12 + 11]),
-    ));
-    j.push_str(&format!(
-        "    \"ds005620_propofol_source_audit\": {{\"subject_count\":{},\"raw_mean_awake_b_int\":{},\"raw_mean_prop_b_int\":{},\"raw_mean_awake_margin\":{},\"raw_mean_prop_margin\":{},\"raw_mean_awake_i_lr\":{},\"raw_mean_prop_i_lr\":{},\"car_mean_awake_b_int\":{},\"car_mean_prop_b_int\":{},\"car_mean_awake_margin\":{},\"car_mean_prop_margin\":{},\"car_mean_awake_i_lr\":{},\"car_mean_prop_i_lr\":{},\"eloreta_mean_awake_b_int\":{},\"eloreta_mean_prop_b_int\":{},\"eloreta_mean_awake_e_ext\":{},\"eloreta_mean_prop_e_ext\":{},\"eloreta_mean_awake_margin\":{},\"eloreta_mean_prop_margin\":{},\"eloreta_mean_awake_u_whole\":{},\"eloreta_mean_prop_u_whole\":{},\"eloreta_positive_u_awake_count\":{},\"eloreta_mean_awake_i_lr\":{},\"eloreta_mean_prop_i_lr\":{},\"wilcoxon_eloreta_awake_minus_prop_b_int\":{},\"wilcoxon_eloreta_awake_minus_prop_margin\":{},\"wilcoxon_eloreta_awake_minus_prop_i_lr\":{},\"wilcoxon_raw_minus_eloreta_awake_i_lr\":{},\"wilcoxon_raw_minus_eloreta_awake_b_int\":{}}},\n",
-        p2a_raw_aw_bint.len(),
-        fmt_f64(mean_slice(&p2a_raw_aw_bint)),
-        fmt_f64(mean_slice(&p2a_raw_pr_bint)),
-        fmt_f64(mean_slice(&p2a_raw_aw_margin)),
-        fmt_f64(mean_slice(&p2a_raw_pr_margin)),
-        fmt_f64(mean_slice(&p2a_raw_aw_ilr)),
-        fmt_f64(mean_slice(&p2a_raw_pr_ilr)),
-        fmt_f64(mean_slice(&p2a_car_aw_bint)),
-        fmt_f64(mean_slice(&p2a_car_pr_bint)),
-        fmt_f64(mean_slice(&p2a_car_aw_margin)),
-        fmt_f64(mean_slice(&p2a_car_pr_margin)),
-        fmt_f64(mean_slice(&p2a_car_aw_ilr)),
-        fmt_f64(mean_slice(&p2a_car_pr_ilr)),
-        fmt_f64(mean_slice(&p2a_src_aw_bint)),
-        fmt_f64(mean_slice(&p2a_src_pr_bint)),
-        fmt_f64(mean_slice(&p2a_src_aw_eext)),
-        fmt_f64(mean_slice(&p2a_src_pr_eext)),
-        fmt_f64(mean_slice(&p2a_src_aw_margin)),
-        fmt_f64(mean_slice(&p2a_src_pr_margin)),
-        fmt_f64(mean_slice(&p2a_src_aw_u)),
-        fmt_f64(mean_slice(&p2a_src_pr_u)),
-        p2a_src_aw_u.iter().filter(|&&x| x > 0.0).count(),
-        fmt_f64(mean_slice(&p2a_src_aw_ilr)),
-        fmt_f64(mean_slice(&p2a_src_pr_ilr)),
-        fmt_wilcoxon(&w_5620_src_aw_vs_pr_bint),
-        fmt_wilcoxon(&w_5620_src_aw_vs_pr_margin),
-        fmt_wilcoxon(&w_5620_src_aw_vs_pr_ilr),
-        fmt_wilcoxon(&w_5620_raw_vs_src_aw_ilr),
-        fmt_wilcoxon(&w_5620_raw_vs_src_aw_bint),
-    ));
-
-    j.push_str("    \"ds005620_tms_pci_audit\": {\n");
-    j.push_str(&format!(
-        "      \"subject_count\": {}, \"clean10_count\": {}, \"clean10_qa_criterion\": \"kept_awake >= 49 && gmfp_base_uv <= 1.2\", \"mean_awake_pci_full\": {}, \"mean_prop_pci_full\": {}, \"drop_count_full\": {}, \"roc_auc_mann_whitney_full\": {}, \"mean_awake_pci_40ms\": {}, \"mean_prop_pci_40ms\": {}, \"drop_count_40ms\": {}, \"roc_auc_mann_whitney_40ms\": {}, \"mean_awake_pci_clean10\": {}, \"mean_prop_pci_clean10\": {}, \"overlap_rest_count\": {}, \"corr_delta_pci_vs_delta_eloreta_margin\": {},\n",
-        pci_aw_full.len(),
-        pci_aw_clean10.len(),
-        fmt_f64(mean_slice(&pci_aw_full)),
-        fmt_f64(mean_slice(&pci_pr_full)),
-        pci_drop_count_full,
-        fmt_f64(pci_auc_full),
-        fmt_f64(mean_slice(&pci_aw_40ms)),
-        fmt_f64(mean_slice(&pci_pr_40ms)),
-        pci_drop_count_40ms,
-        fmt_f64(pci_auc_40ms),
-        fmt_f64(mean_slice(&pci_aw_clean10)),
-        fmt_f64(mean_slice(&pci_pr_clean10)),
-        overlap_delta_pci.len(),
-        fmt_f64(pci_vs_src_margin_r),
-    ));
-    j.push_str(&format!("      \"wilcoxon_full\": {},\n", fmt_wilcoxon(&w_pci_full)));
-    j.push_str(&format!("      \"wilcoxon_40ms\": {},\n", fmt_wilcoxon(&w_pci_40ms)));
-    j.push_str(&format!("      \"wilcoxon_clean10\": {},\n", fmt_wilcoxon(&w_pci_clean10)));
-    j.push_str("      \"subjects\": [\n");
-    for (idx, r) in pci_sub_rows.iter().enumerate() {
-        let comma = if idx + 1 < pci_sub_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "        {{\"subject_id\":\"{}\",\"clean10\":{},\"kept_awake\":{},\"gmfp_base_uv\":{},\"awake_pci_full\":{},\"prop_pci_full\":{},\"awake_pci_40ms\":{},\"prop_pci_40ms\":{},\"awake_active_comps\":{},\"prop_active_comps\":{}}}{}\n",
-            r.0, r.1, r.2, fmt_f64(r.3), fmt_f64(r.4), fmt_f64(r.5), fmt_f64(r.6), fmt_f64(r.7), r.8, r.9, comma
-        ));
-    }
-    j.push_str("      ]\n    },\n");
-
-    j.push_str(&format!(
-        "    \"ds002721_affective_audit\": {{\"subject_count\":{},\"total_trials\":{},\"raw_mean_base_b_int\":{},\"raw_mean_music_b_int\":{},\"eloreta_mean_base_b_int\":{},\"eloreta_mean_music_b_int\":{},\"raw_mean_base_i_lr\":{},\"eloreta_mean_base_i_lr\":{},\"eloreta_mean_music_i_lr\":{},\"wilcoxon_raw_minus_eloreta_base_i_lr\":{},\"wilcoxon_eloreta_music_minus_base_b_int\":{},\"mean_beh_r_val_aro\":{},\"mean_beh_vif\":{},\"neural_axis_abs_cos\":{},\"mean_faa_beta_val\":{},\"mean_faa_beta_aro\":{},\"mean_bg_beta_val\":{},\"mean_bg_beta_aro\":{},\"mean_alpha_beta_val\":{},\"mean_alpha_beta_aro\":{},\"wilcoxon_faa_beta_val\":{},\"wilcoxon_faa_beta_aro\":{},\"wilcoxon_bg_beta_val\":{},\"wilcoxon_bg_beta_aro\":{},\"wilcoxon_alpha_beta_val\":{},\"wilcoxon_alpha_beta_aro\":{}}},\n",
-        p2c_raw_base_bint.len(),
-        d2721_total_trials,
-        fmt_f64(mean_slice(&p2c_raw_base_bint)),
-        fmt_f64(mean_slice(&p2c_raw_mus_bint)),
-        fmt_f64(mean_slice(&p2c_src_base_bint)),
-        fmt_f64(mean_slice(&p2c_src_mus_bint)),
-        fmt_f64(mean_slice(&p2c_raw_base_ilr)),
-        fmt_f64(mean_slice(&p2c_src_base_ilr)),
-        fmt_f64(mean_slice(&p2c_src_mus_ilr)),
-        fmt_wilcoxon(&w_2721_raw_vs_src_ilr),
-        fmt_wilcoxon(&w_2721_src_mus_vs_base_bint),
-        fmt_f64(mean_slice(&d2721_beh_r)),
-        fmt_f64(mean_slice(&d2721_beh_vif)),
-        fmt_f64(d2721_axis_cos),
-        fmt_f64(mean_slice(&d2721_faa_bval)),
-        fmt_f64(mean_slice(&d2721_faa_baro)),
-        fmt_f64(mean_slice(&d2721_bg_bval)),
-        fmt_f64(mean_slice(&d2721_bg_baro)),
-        fmt_f64(mean_slice(&d2721_alpha_bval)),
-        fmt_f64(mean_slice(&d2721_alpha_baro)),
-        fmt_wilcoxon(&w_2721_faa_bval),
-        fmt_wilcoxon(&w_2721_faa_baro),
-        fmt_wilcoxon(&w_2721_bg_bval),
-        fmt_wilcoxon(&w_2721_bg_baro),
-        fmt_wilcoxon(&w_2721_alpha_bval),
-        fmt_wilcoxon(&w_2721_alpha_baro),
-    ));
-
-    j.push_str(&format!(
-        "    \"ds003751_dens_audit\": {{\"subject_count\":{},\"clean_scalp_trials\":{},\"raw_mean_base_b_int\":{},\"car_mean_base_b_int\":{},\"eloreta_mean_base_b_int\":{},\"raw_mean_base_i_lr\":{},\"car_mean_base_i_lr\":{},\"eloreta_mean_base_i_lr\":{},\"min_cholesky_diag_car\":{},\"wilcoxon_raw_minus_eloreta_base_i_lr\":{},\"mean_beh_r_val_aro\":{},\"mean_beh_vif\":{},\"mean_faa_beta_val\":{},\"mean_faa_beta_aro\":{},\"mean_bg_beta_val\":{},\"mean_bg_beta_aro\":{},\"mean_emg_beta_val\":{},\"mean_emg_beta_aro\":{},\"wilcoxon_faa_beta_val\":{},\"wilcoxon_faa_beta_aro\":{},\"wilcoxon_bg_beta_val\":{},\"wilcoxon_bg_beta_aro\":{},\"wilcoxon_emg_beta_val\":{},\"wilcoxon_emg_beta_aro\":{}}}\n",
-        p2d_raw_bint.len(),
-        d3751_clean_trials,
-        fmt_f64(mean_slice(&p2d_raw_bint)),
-        fmt_f64(mean_slice(&p2d_car_bint)),
-        fmt_f64(mean_slice(&p2d_src_bint)),
-        fmt_f64(mean_slice(&p2d_raw_ilr)),
-        fmt_f64(mean_slice(&p2d_car_ilr)),
-        fmt_f64(mean_slice(&p2d_src_ilr)),
-        fmt_f64(d3751_min_chol_car),
-        fmt_wilcoxon(&w_3751_raw_vs_src_ilr),
-        fmt_f64(mean_slice(&d3751_beh_r)),
-        fmt_f64(mean_slice(&d3751_beh_vif)),
-        fmt_f64(mean_slice(&d3751_faa_bval)),
-        fmt_f64(mean_slice(&d3751_faa_baro)),
-        fmt_f64(mean_slice(&d3751_bg_bval)),
-        fmt_f64(mean_slice(&d3751_bg_baro)),
-        fmt_f64(mean_slice(&d3751_emg_bval)),
-        fmt_f64(mean_slice(&d3751_emg_baro)),
-        fmt_wilcoxon(&w_3751_faa_bval),
-        fmt_wilcoxon(&w_3751_faa_baro),
-        fmt_wilcoxon(&w_3751_bg_bval),
-        fmt_wilcoxon(&w_3751_bg_baro),
-        fmt_wilcoxon(&w_3751_emg_bval),
-        fmt_wilcoxon(&w_3751_emg_baro),
-    ));
-    j.push_str("  },\n");
-
-    // Part 3 JSON
-    j.push_str("  \"part3_split_brain_callosotomy_diagnostic\": {\n");
-    j.push_str(&format!(
-        "    \"baseline_snr\": {}, \"baseline_lambda\": {}, \"pci_intact_reference\": {}, \"pci_intact_cv\": {},\n",
-        fmt_f64(baseline_snr),
-        fmt_f64(eloreta_lambda),
-        fmt_f64(pci_intact_ref),
-        fmt_f64(pci_intact_cv),
-    ));
-    j.push_str("    \"kappa_sweep\": [\n");
-    for (idx, r) in callosotomy_sweep.iter().enumerate() {
-        let comma = if idx + 1 < callosotomy_sweep.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"kappa\":{},\"i_cort_lr\":{},\"b_int_cort_whole\":{},\"b_int_cort_hemi_l\":{},\"u_cort_whole\":{},\"u_cort_hemi_l\":{},\"i_scalp_lr\":{},\"b_int_scalp_whole\":{},\"i_eloreta_lr\":{},\"b_int_eloreta_whole\":{},\"i_tikhonov_mn_lr\":{},\"spurious_suppression_ratio\":{},\"pci_l_to_r_model\":{}}}{}\n",
-            fmt_f64(r.kappa),
-            fmt_f64(r.i_cort_lr),
-            fmt_f64(r.b_int_cort_whole),
-            fmt_f64(r.b_int_cort_hemi_l),
-            fmt_f64(r.u_cort_whole),
-            fmt_f64(r.u_cort_hemi_l),
-            fmt_f64(r.i_scalp_lr),
-            fmt_f64(r.b_int_scalp_whole),
-            fmt_f64(r.i_eloreta_lr),
-            fmt_f64(r.b_int_eloreta_whole),
-            fmt_f64(r.i_tikhonov_mn_lr),
-            fmt_f64(r.spurious_suppression_ratio),
-            fmt_f64(r.pci_l_to_r_model),
-            comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"snr_lambda_grid\": [\n");
-    for (idx, r) in snr_lam_rows.iter().enumerate() {
-        let comma = if idx + 1 < snr_lam_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"snr\":{},\"lambda\":{},\"kappa0_i_scalp_lr\":{},\"kappa0_i_eloreta_lr\":{},\"kappa1_i_scalp_lr\":{},\"kappa1_i_eloreta_lr\":{},\"scalp_contrast_ratio\":{},\"eloreta_contrast_ratio\":{}}}{}\n",
-            fmt_f64(r.snr),
-            fmt_f64(r.lambda),
-            fmt_f64(r.kappa0_i_scalp_lr),
-            fmt_f64(r.kappa0_i_eloreta_lr),
-            fmt_f64(r.kappa1_i_scalp_lr),
-            fmt_f64(r.kappa1_i_eloreta_lr),
-            fmt_f64(r.scalp_contrast_ratio),
-            fmt_f64(r.eloreta_contrast_ratio),
-            comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"clinical_power_bounds\": [\n");
-    for (idx, r) in power_rows.iter().enumerate() {
-        let comma = if idx + 1 < power_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{\"modality\":\"{}\",\"intact_mean\":{},\"callosotomy_mean\":{},\"empirical_mean\":{},\"empirical_sd\":{},\"empirical_cv\":{},\"sd_cv_matched\":{},\"cohens_d\":{},\"n_80_exact_t\":{},\"power_at_n80_exact_t\":{},\"n_90_exact_t\":{},\"power_at_n90_exact_t\":{},\"n_80_asymp_z\":{},\"n_90_asymp_z\":{},\"n_min_wilcoxon_p05\":{},\"raw_unscaled_sd\":{},\"raw_unscaled_cohens_d\":{},\"raw_unscaled_n_80_exact_t\":{},\"raw_unscaled_n_90_exact_t\":{}}}{}\n",
-            r.modality,
-            fmt_f64(r.intact_mean),
-            fmt_f64(r.callosotomy_mean),
-            fmt_f64(r.empirical_mean),
-            fmt_f64(r.empirical_sd),
-            fmt_f64(r.empirical_cv),
-            fmt_f64(r.sd_cv_matched),
-            fmt_f64(r.cohens_d),
-            r.n_80_exact_t,
-            fmt_f64(r.power_at_n80_exact_t),
-            r.n_90_exact_t,
-            fmt_f64(r.power_at_n90_exact_t),
-            r.n_80_asymp_z,
-            r.n_90_asymp_z,
-            r.n_min_wilcoxon_p05,
-            fmt_f64(r.raw_unscaled_sd),
-            fmt_f64(r.raw_unscaled_cohens_d),
-            r.raw_unscaled_n_80_exact_t,
-            r.raw_unscaled_n_90_exact_t,
-            comma
-        ));
-    }
-    j.push_str("    ]\n  },\n");
-
-    // Structural invariants & epistemic boundaries
-    j.push_str(&format!(
-        "  \"structural_invariants\": {{\"pd_matrices_checked\":{},\"global_min_cholesky_diag\":{},\"ssa_matrices_checked\":{},\"global_min_ssa_cmi\":{},\"wiener_matrices_checked\":{},\"global_min_wiener_petz_gap\":{},\"global_max_wiener_f_root\":{},\"laminar_matrices_checked\":{},\"total_laminar_crossings\":{},\"total_nopen_crossings\":{},\"scale_matrices_checked\":{},\"global_max_corr_vs_cov_scale_err\":{}}},\n",
-        total_pd_checked,
-        fmt_f64(global_min_chol),
-        total_ssa_checked,
-        fmt_f64(global_min_ssa),
-        total_wiener_checked,
-        fmt_f64(global_min_wp_gap),
-        fmt_f64(global_max_wp_f),
-        total_laminar_checked,
-        total_laminar_crossings,
-        total_nopen_crossings,
-        total_scale_checked,
-        fmt_f64(global_max_scale_err),
-    ));
-    j.push_str("  \"epistemic_boundaries\": {\n");
-    j.push_str("    \"real_human_intracranial_ecog_ingested\": true,\n");
-    j.push_str("    \"real_human_tms_eeg_pci_audited\": true,\n");
-    j.push_str("    \"real_human_affective_eeg_source_audited\": true,\n");
-    j.push_str("    \"intracranial_bipolar_demixing_tested\": true,\n");
-    j.push_str("    \"prospective_clinical_callosotomy_tmseeg_ingested\": false,\n");
-    j.push_str("    \"prospective_affective_bipolar_seeg_ingested\": false\n");
-    j.push_str("  }\n");
-    j.push_str("}\n");
-    j
+    let payload = json!({
+        "schema": "vibe-intracranial-ecog-source-eeg-callosotomy-v1",
+        "mode": if is_smoke { "smoke" } else { "full" },
+        "n_shuffles": n_shuffles,
+        "input_sha256": {
+            "ds004370_ecog": h4370,
+            "ds005620_cov": h5620_cov,
+            "ds005620_pci": h5620_pci,
+            "ds002721_affective": h2721,
+            "ds003751_dens": h3751,
+            "all_pins_verified": true,
+        },
+        "part1_ds004370_intracranial_ecog": {
+            "dataset_id": "ds004370",
+            "subject_count": ecog_subs.len(),
+            "mean_awake_mono_b_int": mean_slice(&aw_mono_bint),
+            "mean_awake_car_b_int": mean_slice(&aw_car_bint),
+            "mean_awake_bipolar_b_int": mean_slice(&aw_bip_bint),
+            "mean_prop_mono_b_int": mean_slice(&pr_mono_bint),
+            "mean_prop_car_b_int": mean_slice(&pr_car_bint),
+            "mean_prop_bipolar_b_int": mean_slice(&pr_bip_bint),
+            "mean_awake_mono_e_ext": mean_slice(&aw_mono_eext),
+            "mean_awake_car_e_ext": mean_slice(&aw_car_eext),
+            "mean_awake_bipolar_e_ext": mean_slice(&aw_bip_eext),
+            "mean_prop_mono_e_ext": mean_slice(&pr_mono_eext),
+            "mean_prop_car_e_ext": mean_slice(&pr_car_eext),
+            "mean_prop_bipolar_e_ext": mean_slice(&pr_bip_eext),
+            "mean_awake_mono_margin": mean_slice(&aw_mono_margin),
+            "mean_awake_car_margin": mean_slice(&aw_car_margin),
+            "mean_awake_bipolar_margin": mean_slice(&aw_bip_margin),
+            "mean_prop_mono_margin": mean_slice(&pr_mono_margin),
+            "mean_prop_car_margin": mean_slice(&pr_car_margin),
+            "mean_prop_bipolar_margin": mean_slice(&pr_bip_margin),
+            "mean_awake_mono_u_whole": mean_slice(&aw_mono_u),
+            "mean_awake_car_u_whole": mean_slice(&aw_car_u),
+            "mean_awake_bipolar_u_whole": mean_slice(&aw_bip_u),
+            "mean_prop_mono_u_whole": mean_slice(&pr_mono_u),
+            "mean_prop_car_u_whole": mean_slice(&pr_car_u),
+            "mean_prop_bipolar_u_whole": mean_slice(&pr_bip_u),
+            "positive_u_awake_mono_count": aw_mono_u.iter().filter(|&&x| x > 0.0).count(),
+            "positive_u_awake_bipolar_count": aw_bip_u.iter().filter(|&&x| x > 0.0).count(),
+            "positive_u_prop_bipolar_count": pr_bip_u.iter().filter(|&&x| x > 0.0).count(),
+            "mean_awake_mono_i_ap": mean_slice(&aw_mono_iap),
+            "mean_awake_bipolar_i_ap": mean_slice(&aw_bip_iap),
+            "mean_prop_mono_i_ap": mean_slice(&pr_mono_iap),
+            "mean_prop_bipolar_i_ap": mean_slice(&pr_bip_iap),
+            "mean_awake_surr_fourier_b_int": mean_slice(&aw_sf),
+            "mean_awake_surr_timerev_b_int": mean_slice(&aw_st),
+            "mean_prop_surr_fourier_b_int": mean_slice(&pr_sf),
+            "mean_prop_surr_timerev_b_int": mean_slice(&pr_st),
+            "mean_awake_bip_log_dta": mean_slice(&aw_ldta),
+            "mean_prop_bip_log_dta": mean_slice(&pr_ldta),
+            "wilcoxon_awake_mono_minus_bip_b_int": &w_aw_mono_vs_bip_bint,
+            "wilcoxon_awake_mono_minus_bip_e_ext": &w_aw_mono_vs_bip_eext,
+            "wilcoxon_awake_mono_minus_bip_i_ap": &w_aw_mono_vs_bip_iap,
+            "wilcoxon_prop_mono_minus_bip_b_int": &w_pr_mono_vs_bip_bint,
+            "wilcoxon_prop_mono_minus_bip_e_ext": &w_pr_mono_vs_bip_eext,
+            "wilcoxon_prop_mono_minus_bip_i_ap": &w_pr_mono_vs_bip_iap,
+            "wilcoxon_bip_awake_minus_prop_b_int": &w_bip_aw_vs_pr_bint,
+            "wilcoxon_bip_awake_minus_prop_margin": &w_bip_aw_vs_pr_margin,
+            "wilcoxon_bip_awake_minus_prop_u_whole": &w_bip_aw_vs_pr_u,
+            "wilcoxon_mono_awake_minus_prop_b_int": &w_mono_aw_vs_pr_bint,
+            "wilcoxon_mono_awake_minus_prop_margin": &w_mono_aw_vs_pr_margin,
+            "wilcoxon_car_awake_minus_prop_margin": &w_car_aw_vs_pr_margin,
+            "wilcoxon_bip_awake_minus_prop_log_dta": &w_bip_aw_vs_pr_ldta,
+            "wilcoxon_awake_bip_vs_fourier": &w_aw_bip_vs_fourier,
+            "wilcoxon_awake_bip_vs_timerev": &w_aw_bip_vs_timerev,
+            "wilcoxon_prop_bip_vs_fourier": &w_pr_bip_vs_fourier,
+            "wilcoxon_prop_bip_vs_timerev": &w_pr_bip_vs_timerev,
+            "shuffles": &ecog_shuf,
+            "subjects": &ecog_subs,
+        },
+        "part2_source_localization_tms_pci_and_affective": {
+            "three_shell_head_model": {
+                "r_cortex": 0.82_f64,
+                "r_brain_skull": 0.87_f64,
+                "r_skull_scalp": 0.92_f64,
+                "skull_conductivity_ratio": 0.05_f64,
+                "legendre_order": 12,
+                "eloreta_lambda": eloreta_lambda,
+                "eloreta_weight_rel_resid": eloreta_rel_resid,
+                "lead_field_f3_f4": lead_field_12[6],
+                "lead_field_f3_o2": lead_field_12[11],
+            },
+            "ds005620_propofol_source_audit": {
+                "subject_count": p2a_raw_aw_bint.len(),
+                "raw_mean_awake_b_int": mean_slice(&p2a_raw_aw_bint),
+                "raw_mean_prop_b_int": mean_slice(&p2a_raw_pr_bint),
+                "raw_mean_awake_margin": mean_slice(&p2a_raw_aw_margin),
+                "raw_mean_prop_margin": mean_slice(&p2a_raw_pr_margin),
+                "raw_mean_awake_i_lr": mean_slice(&p2a_raw_aw_ilr),
+                "raw_mean_prop_i_lr": mean_slice(&p2a_raw_pr_ilr),
+                "car_mean_awake_b_int": mean_slice(&p2a_car_aw_bint),
+                "car_mean_prop_b_int": mean_slice(&p2a_car_pr_bint),
+                "car_mean_awake_margin": mean_slice(&p2a_car_aw_margin),
+                "car_mean_prop_margin": mean_slice(&p2a_car_pr_margin),
+                "car_mean_awake_i_lr": mean_slice(&p2a_car_aw_ilr),
+                "car_mean_prop_i_lr": mean_slice(&p2a_car_pr_ilr),
+                "eloreta_mean_awake_b_int": mean_slice(&p2a_src_aw_bint),
+                "eloreta_mean_prop_b_int": mean_slice(&p2a_src_pr_bint),
+                "eloreta_mean_awake_e_ext": mean_slice(&p2a_src_aw_eext),
+                "eloreta_mean_prop_e_ext": mean_slice(&p2a_src_pr_eext),
+                "eloreta_mean_awake_margin": mean_slice(&p2a_src_aw_margin),
+                "eloreta_mean_prop_margin": mean_slice(&p2a_src_pr_margin),
+                "eloreta_mean_awake_u_whole": mean_slice(&p2a_src_aw_u),
+                "eloreta_mean_prop_u_whole": mean_slice(&p2a_src_pr_u),
+                "eloreta_positive_u_awake_count": p2a_src_aw_u.iter().filter(|&&x| x > 0.0).count(),
+                "eloreta_mean_awake_i_lr": mean_slice(&p2a_src_aw_ilr),
+                "eloreta_mean_prop_i_lr": mean_slice(&p2a_src_pr_ilr),
+                "wilcoxon_eloreta_awake_minus_prop_b_int": &w_5620_src_aw_vs_pr_bint,
+                "wilcoxon_eloreta_awake_minus_prop_margin": &w_5620_src_aw_vs_pr_margin,
+                "wilcoxon_eloreta_awake_minus_prop_i_lr": &w_5620_src_aw_vs_pr_ilr,
+                "wilcoxon_raw_minus_eloreta_awake_i_lr": &w_5620_raw_vs_src_aw_ilr,
+                "wilcoxon_raw_minus_eloreta_awake_b_int": &w_5620_raw_vs_src_aw_bint,
+            },
+            "ds005620_tms_pci_audit": {
+                "subject_count": pci_aw_full.len(),
+                "clean10_count": pci_aw_clean10.len(),
+                "clean10_qa_criterion": "kept_awake >= 49 && gmfp_base_uv <= 1.2",
+                "mean_awake_pci_full": mean_slice(&pci_aw_full),
+                "mean_prop_pci_full": mean_slice(&pci_pr_full),
+                "drop_count_full": pci_drop_count_full,
+                "roc_auc_mann_whitney_full": pci_auc_full,
+                "mean_awake_pci_40ms": mean_slice(&pci_aw_40ms),
+                "mean_prop_pci_40ms": mean_slice(&pci_pr_40ms),
+                "drop_count_40ms": pci_drop_count_40ms,
+                "roc_auc_mann_whitney_40ms": pci_auc_40ms,
+                "mean_awake_pci_clean10": mean_slice(&pci_aw_clean10),
+                "mean_prop_pci_clean10": mean_slice(&pci_pr_clean10),
+                "overlap_rest_count": overlap_delta_pci.len(),
+                "corr_delta_pci_vs_delta_eloreta_margin": pci_vs_src_margin_r,
+                "wilcoxon_full": &w_pci_full,
+                "wilcoxon_40ms": &w_pci_40ms,
+                "wilcoxon_clean10": &w_pci_clean10,
+                "subjects": pci_subjects_json,
+            },
+            "ds002721_affective_audit": {
+                "subject_count": p2c_raw_base_bint.len(),
+                "total_trials": d2721_total_trials,
+                "raw_mean_base_b_int": mean_slice(&p2c_raw_base_bint),
+                "raw_mean_music_b_int": mean_slice(&p2c_raw_mus_bint),
+                "eloreta_mean_base_b_int": mean_slice(&p2c_src_base_bint),
+                "eloreta_mean_music_b_int": mean_slice(&p2c_src_mus_bint),
+                "raw_mean_base_i_lr": mean_slice(&p2c_raw_base_ilr),
+                "eloreta_mean_base_i_lr": mean_slice(&p2c_src_base_ilr),
+                "eloreta_mean_music_i_lr": mean_slice(&p2c_src_mus_ilr),
+                "wilcoxon_raw_minus_eloreta_base_i_lr": &w_2721_raw_vs_src_ilr,
+                "wilcoxon_eloreta_music_minus_base_b_int": &w_2721_src_mus_vs_base_bint,
+                "mean_beh_r_val_aro": mean_slice(&d2721_beh_r),
+                "mean_beh_vif": mean_slice(&d2721_beh_vif),
+                "neural_axis_abs_cos": d2721_axis_cos,
+                "mean_faa_beta_val": mean_slice(&d2721_faa_bval),
+                "mean_faa_beta_aro": mean_slice(&d2721_faa_baro),
+                "mean_bg_beta_val": mean_slice(&d2721_bg_bval),
+                "mean_bg_beta_aro": mean_slice(&d2721_bg_baro),
+                "mean_alpha_beta_val": mean_slice(&d2721_alpha_bval),
+                "mean_alpha_beta_aro": mean_slice(&d2721_alpha_baro),
+                "wilcoxon_faa_beta_val": &w_2721_faa_bval,
+                "wilcoxon_faa_beta_aro": &w_2721_faa_baro,
+                "wilcoxon_bg_beta_val": &w_2721_bg_bval,
+                "wilcoxon_bg_beta_aro": &w_2721_bg_baro,
+                "wilcoxon_alpha_beta_val": &w_2721_alpha_bval,
+                "wilcoxon_alpha_beta_aro": &w_2721_alpha_baro,
+            },
+            "ds003751_dens_audit": {
+                "subject_count": p2d_raw_bint.len(),
+                "clean_scalp_trials": d3751_clean_trials,
+                "raw_mean_base_b_int": mean_slice(&p2d_raw_bint),
+                "car_mean_base_b_int": mean_slice(&p2d_car_bint),
+                "eloreta_mean_base_b_int": mean_slice(&p2d_src_bint),
+                "raw_mean_base_i_lr": mean_slice(&p2d_raw_ilr),
+                "car_mean_base_i_lr": mean_slice(&p2d_car_ilr),
+                "eloreta_mean_base_i_lr": mean_slice(&p2d_src_ilr),
+                "min_cholesky_diag_car": d3751_min_chol_car,
+                "wilcoxon_raw_minus_eloreta_base_i_lr": &w_3751_raw_vs_src_ilr,
+                "mean_beh_r_val_aro": mean_slice(&d3751_beh_r),
+                "mean_beh_vif": mean_slice(&d3751_beh_vif),
+                "mean_faa_beta_val": mean_slice(&d3751_faa_bval),
+                "mean_faa_beta_aro": mean_slice(&d3751_faa_baro),
+                "mean_bg_beta_val": mean_slice(&d3751_bg_bval),
+                "mean_bg_beta_aro": mean_slice(&d3751_bg_baro),
+                "mean_emg_beta_val": mean_slice(&d3751_emg_bval),
+                "mean_emg_beta_aro": mean_slice(&d3751_emg_baro),
+                "wilcoxon_faa_beta_val": &w_3751_faa_bval,
+                "wilcoxon_faa_beta_aro": &w_3751_faa_baro,
+                "wilcoxon_bg_beta_val": &w_3751_bg_bval,
+                "wilcoxon_bg_beta_aro": &w_3751_bg_baro,
+                "wilcoxon_emg_beta_val": &w_3751_emg_bval,
+                "wilcoxon_emg_beta_aro": &w_3751_emg_baro,
+            },
+        },
+        "part3_split_brain_callosotomy_diagnostic": {
+            "baseline_snr": baseline_snr,
+            "baseline_lambda": eloreta_lambda,
+            "pci_intact_reference": pci_intact_ref,
+            "pci_intact_cv": pci_intact_cv,
+            "kappa_sweep": &callosotomy_sweep,
+            "snr_lambda_grid": &snr_lam_rows,
+            "clinical_power_bounds": &power_rows,
+        },
+        "structural_invariants": {
+            "pd_matrices_checked": total_pd_checked,
+            "global_min_cholesky_diag": global_min_chol,
+            "ssa_matrices_checked": total_ssa_checked,
+            "global_min_ssa_cmi": global_min_ssa,
+            "wiener_matrices_checked": total_wiener_checked,
+            "global_min_wiener_petz_gap": global_min_wp_gap,
+            "global_max_wiener_f_root": global_max_wp_f,
+            "laminar_matrices_checked": total_laminar_checked,
+            "total_laminar_crossings": total_laminar_crossings,
+            "total_nopen_crossings": total_nopen_crossings,
+            "scale_matrices_checked": total_scale_checked,
+            "global_max_corr_vs_cov_scale_err": global_max_scale_err,
+        },
+        "epistemic_boundaries": {
+            "real_human_intracranial_ecog_ingested": true,
+            "real_human_tms_eeg_pci_audited": true,
+            "real_human_affective_eeg_source_audited": true,
+            "intracranial_bipolar_demixing_tested": true,
+            "prospective_clinical_callosotomy_tmseeg_ingested": false,
+            "prospective_affective_bipolar_seeg_ingested": false,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("Failed to serialize JSON output")
 }
 
+/// CLI options supporting `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let is_smoke = args.iter().any(|a| a == "--smoke");
-    let out_idx = args.iter().position(|a| a == "--out");
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(false);
     let json = run_audit(is_smoke);
-    if let Some(i) = out_idx {
-        let path = args.get(i + 1).expect("Missing path after --out");
-        fs::write(path, &json).unwrap_or_else(|e| panic!("Failed to write {}: {}", path, e));
+    if let Some(path) = args.out {
+        fs::write(&path, &json).unwrap_or_else(|e| panic!("Failed to write {}: {}", path, e));
     } else {
         print!("{}", json);
     }

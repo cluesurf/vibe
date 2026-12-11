@@ -3,3 +3,9 @@ name = "many-electron-bcs-hydro-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Radial Kohn-Sham LSDA and Roothaan Hartree-Fock for Z=1..10, Cartesian-Gaussian LCAO-MO and active-space CI covalent bonding (H2, LiH, H2O), 3D {4,3,4} attractive-Hubbard BCS superconductivity, and 4D D4 vs Z4 isotropic Navier-Stokes lattice-Boltzmann hydrodynamics"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

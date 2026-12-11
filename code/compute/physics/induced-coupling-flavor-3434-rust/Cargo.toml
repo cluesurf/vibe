@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Zero-free-parameter 4D D_4 Sakharov/Adler-Zee induced gauge coupling and {3,4,3,4} discrete flavor atlas with 101-point look-elsewhere control"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

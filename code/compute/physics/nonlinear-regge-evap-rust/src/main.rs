@@ -1,8 +1,20 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{
+    hermitian_eigenvalues as base_hermitian_eigenvalues, solve_linear_real,
+    symmetric_eigenvalues,
+};
+use clap::{Parser, ValueEnum};
+use nalgebra::Matrix4;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -38,11 +50,11 @@ use std::time::Instant;
 //           - Exact unitary non-Clifford zeta_9 abstract logical-qutrit Page curve returning to
 //             S(final) < 1e-12 vs strictly monotonic analytic thermal Hawking entropy k ln 3
 //
-// Pure Rust standard library + std::thread (zero external crates, zero PRNGs, 100% deterministic).
+// 100% deterministic, zero PRNGs, powered by base + curated pure-Rust crates.
 // CLI: --mode smoke|full [--out <path>]
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 enum RunMode {
     Smoke,
     Full,
@@ -57,6 +69,14 @@ impl RunMode {
     }
 }
 
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, value_enum)]
+    mode: RunMode,
+    #[arg(long)]
+    out: Option<String>,
+}
+
 struct Config {
     mode: RunMode,
     out_path: Option<String>,
@@ -67,54 +87,8 @@ struct Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires an argument (smoke|full)");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        eprintln!("error: invalid --mode '{other}', expected 'smoke' or 'full'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                eprintln!(
-                    "error: unsupported flag '{unknown}'; usage: --mode smoke|full [--out <path>]"
-                );
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let mode = match mode {
-        Some(m) => m,
-        None => {
-            eprintln!("error: missing required --mode smoke|full");
-            process::exit(2);
-        }
-    };
-
+    let parsed = CliArgs::parse();
+    let mode = parsed.mode;
     let threads = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4);
@@ -126,7 +100,7 @@ fn parse_args() -> Config {
 
     Config {
         mode,
-        out_path,
+        out_path: parsed.out,
         threads,
         regge_grid_ns,
         page_n_qutrits,
@@ -143,147 +117,25 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    if !v.is_finite() {
-        panic!("non-finite float encountered during JSON serialization");
-    }
-    let s = if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{v:.12}")
-    } else {
-        format!("{v:.12e}")
-    };
-    if s.starts_with(concat!("-", "0.000000")) || s == concat!("-", "0.0") {
-        "0.0".to_string()
-    } else {
-        s
-    }
-}
-
-fn fmt_f64_vec(vals: &[f64]) -> String {
-    let mut out = String::from("[");
-    for (idx, &v) in vals.iter().enumerate() {
-        if idx > 0 {
-            out.push_str(", ");
-        }
-        out.push_str(&fmt_f64(v));
-    }
-    out.push(']');
-    out
-}
-
-fn fmt_usize_vec(vals: &[usize]) -> String {
-    let mut out = String::from("[");
-    for (idx, &v) in vals.iter().enumerate() {
-        if idx > 0 {
-            out.push_str(", ");
-        }
-        out.push_str(&v.to_string());
-    }
-    out.push(']');
-    out
-}
-
 // =================================================================================================
-// LINEAR ALGEBRA PRIMITIVES (4x4 INVERSE, DENSE LINEAR SOLVER, SYMMETRIC & HERMITIAN EIGENSOLVERS)
+// LINEAR ALGEBRA PRIMITIVES (nalgebra 4x4, base::linalg dense solver + symmetric/Hermitian eigs)
 // =================================================================================================
 
 fn inv4_and_det(g: [[f64; 4]; 4]) -> ([[f64; 4]; 4], f64) {
-    let mut aug = [[0.0f64; 8]; 4];
-    for i in 0..4 {
-        for j in 0..4 {
-            aug[i][j] = g[i][j];
-        }
-        aug[i][4 + i] = 1.0;
-    }
-    let mut det = 1.0;
-    for col in 0..4 {
-        let mut piv = col;
-        let mut max_v = aug[col][col].abs();
-        for r in (col + 1)..4 {
-            let v = aug[r][col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = r;
-            }
-        }
-        if piv != col {
-            aug.swap(col, piv);
-            det = -det;
-        }
-        let div = aug[col][col];
-        det *= div;
-        let inv_div = 1.0 / div;
-        for j in 0..8 {
-            aug[col][j] *= inv_div;
-        }
-        for r in 0..4 {
-            if r == col {
-                continue;
-            }
-            let fac = aug[r][col];
-            if fac != 0.0 {
-                for j in 0..8 {
-                    aug[r][j] -= fac * aug[col][j];
-                }
-            }
-        }
-    }
+    let m = Matrix4::from_fn(|r, c| g[r][c]);
+    let det = m.determinant();
+    let inv_m = m.try_inverse().expect("singular 4x4 matrix");
     let mut inv = [[0.0f64; 4]; 4];
-    for i in 0..4 {
-        for j in 0..4 {
-            inv[i][j] = aug[i][4 + j];
+    for r in 0..4 {
+        for c in 0..4 {
+            inv[r][c] = inv_m[(r, c)];
         }
     }
     (inv, det)
 }
 
 fn solve_linear_system(n: usize, a_in: &[f64], b_in: &[f64]) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = a[col * n + col].abs();
-        for r in (col + 1)..n {
-            let v = a[r * n + col].abs();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        if best < 1e-18 {
-            panic!("singular linear system at col {col} (pivot={best:.3e})");
-        }
-        if piv != col {
-            for j in col..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            b.swap(col, piv);
-        }
-        let diag = a[col * n + col];
-        for r in (col + 1)..n {
-            let fac = a[r * n + col] / diag;
-            if fac == 0.0 {
-                continue;
-            }
-            a[r * n + col] = 0.0;
-            for j in (col + 1)..n {
-                a[r * n + j] -= fac * a[col * n + j];
-            }
-            b[r] -= fac * b[col];
-        }
-    }
-    let mut x = vec![0.0; n];
-    for i in (0..n).rev() {
-        let mut sum = b[i];
-        for j in (i + 1)..n {
-            sum -= a[i * n + j] * x[j];
-        }
-        x[i] = sum / a[i * n + i];
-    }
-    x
+    solve_linear_real(n, a_in, b_in).expect("singular linear system")
 }
 
 /// Exact O(n) Thomas algorithm for tridiagonal linear systems:
@@ -325,264 +177,17 @@ fn solve_tridiagonal(sub: &[f64], diag: &[f64], sup: &[f64], rhs: &[f64]) -> Vec
 }
 
 fn sym_eigenvalues(n: usize, mat: &[f64]) -> Vec<f64> {
-    if n == 0 {
-        return Vec::new();
-    }
-    if n == 1 {
-        return vec![mat[0]];
-    }
-    let mut a = mat.to_vec();
-    for i in 0..n {
-        for j in (i + 1)..n {
-            let m = 0.5 * (a[i * n + j] + a[j * n + i]);
-            a[i * n + j] = m;
-            a[j * n + i] = m;
-        }
-    }
-    let max_sweeps = 120;
-    for _sweep in 0..max_sweeps {
-        let mut off_max = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let v = a[p * n + q].abs();
-                if v > off_max {
-                    off_max = v;
-                }
-            }
-        }
-        if off_max < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-            }
-        }
-    }
-    let mut vals: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    vals.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    vals
+    symmetric_eigenvalues(n, mat)
 }
 
-/// Exact Hermitian eigensolver via Householder tridiagonalization to real symmetric tridiagonal
-/// matrix followed by implicit QL with Wilkinson shifts. O(n^3) with small constant (~15 ms at n=243).
 fn hermitian_eigenvalues(n: usize, h_re: &[f64], h_im: &[f64]) -> Vec<f64> {
     if n == 0 {
         return Vec::new();
     }
-    if n == 1 {
-        return vec![h_re[0]];
-    }
-    // Symmetrize into complex Hermitian matrix a = (ar, ai)
-    let mut ar = vec![0.0f64; n * n];
-    let mut ai = vec![0.0f64; n * n];
-    for i in 0..n {
-        ar[i * n + i] = h_re[i * n + i];
-        for j in (i + 1)..n {
-            let re = 0.5 * (h_re[i * n + j] + h_re[j * n + i]);
-            let im = 0.5 * (h_im[i * n + j] - h_im[j * n + i]);
-            ar[i * n + j] = re;
-            ai[i * n + j] = im;
-            ar[j * n + i] = re;
-            ai[j * n + i] = -im;
-        }
-    }
-
-    let mut d = vec![0.0f64; n];
-    let mut e = vec![0.0f64; n]; // off-diagonal e[0..n-1]
-
-    // Complex Householder tridiagonalization: reduce A to real symmetric tridiagonal (d, e)
-    for k in 0..(n - 1) {
-        // Column k below diagonal: rows (k+1)..n
-        let mut norm_sq = 0.0f64;
-        for i in (k + 1)..n {
-            let re = ar[i * n + k];
-            let im = ai[i * n + k];
-            norm_sq += re * re + im * im;
-        }
-        let norm = norm_sq.sqrt();
-        if norm < 1e-30 {
-            e[k] = 0.0;
-            continue;
-        }
-
-        // Choose phase alpha = -e^{i arg(x_0)} * norm so x_0 - alpha has maximal magnitude
-        let x0_re = ar[(k + 1) * n + k];
-        let x0_im = ai[(k + 1) * n + k];
-        let x0_abs = x0_re.hypot(x0_im);
-        let (ph_re, ph_im) = if x0_abs > 1e-30 {
-            (x0_re / x0_abs, x0_im / x0_abs)
-        } else {
-            (1.0, 0.0)
-        };
-        // After reflection, subdiagonal entry becomes -ph * norm (real magnitude = norm; phase absorbed into diagonal gauge)
-        e[k] = norm;
-
-        // Householder vector v of length m = n - k - 1
-        let m = n - (k + 1);
-        let mut vr = vec![0.0f64; m];
-        let mut vi = vec![0.0f64; m];
-        vr[0] = x0_re + ph_re * norm;
-        vi[0] = x0_im + ph_im * norm;
-        for idx in 1..m {
-            vr[idx] = ar[(k + 1 + idx) * n + k];
-            vi[idx] = ai[(k + 1 + idx) * n + k];
-        }
-        let mut v_norm_sq = 0.0f64;
-        for idx in 0..m {
-            v_norm_sq += vr[idx] * vr[idx] + vi[idx] * vi[idx];
-        }
-        if v_norm_sq < 1e-30 {
-            continue;
-        }
-        let beta = 2.0 / v_norm_sq;
-
-        // p = beta * A_sub * v
-        let mut pr = vec![0.0f64; m];
-        let mut pi = vec![0.0f64; m];
-        for i in 0..m {
-            let row = k + 1 + i;
-            let mut sr = 0.0;
-            let mut si = 0.0;
-            for j in 0..m {
-                let col = k + 1 + j;
-                let are = ar[row * n + col];
-                let aim = ai[row * n + col];
-                sr += are * vr[j] - aim * vi[j];
-                si += are * vi[j] + aim * vr[j];
-            }
-            pr[i] = beta * sr;
-            pi[i] = beta * si;
-        }
-
-        // gamma = (beta / 2) * (v^H p) (strictly real since A_sub is Hermitian)
-        let mut vhp_re = 0.0f64;
-        for i in 0..m {
-            vhp_re += vr[i] * pr[i] + vi[i] * pi[i];
-        }
-        let gamma = 0.5 * beta * vhp_re;
-
-        // w = p - gamma * v
-        let mut wr = vec![0.0f64; m];
-        let mut wi = vec![0.0f64; m];
-        for i in 0..m {
-            wr[i] = pr[i] - gamma * vr[i];
-            wi[i] = pi[i] - gamma * vi[i];
-        }
-
-        // Update trailing Hermitian submatrix A_sub <- A_sub - v w^H - w v^H
-        for i in 0..m {
-            let row = k + 1 + i;
-            for j in i..m {
-                let col = k + 1 + j;
-                // v_i conj(w_j) + w_i conj(v_j)
-                let re_sub =
-                    (vr[i] * wr[j] + vi[i] * wi[j]) + (wr[i] * vr[j] + wi[i] * vi[j]);
-                let im_sub =
-                    (vi[i] * wr[j] - vr[i] * wi[j]) + (wi[i] * vr[j] - wr[i] * vi[j]);
-                ar[row * n + col] -= re_sub;
-                ai[row * n + col] -= im_sub;
-                if i == j {
-                    ai[row * n + col] = 0.0;
-                } else {
-                    ar[col * n + row] = ar[row * n + col];
-                    ai[col * n + row] = -ai[row * n + col];
-                }
-            }
-        }
-    }
-    for i in 0..n {
-        d[i] = ar[i * n + i];
-    }
-    e[n - 1] = 0.0;
-
-    // Implicit QL algorithm with Wilkinson shifts on real symmetric tridiagonal (d, e)
-    let mut e_work = e;
-    for l in 0..n {
-        let mut iter = 0usize;
-        loop {
-            let mut m = l;
-            while m + 1 < n {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e_work[m].abs() <= 1e-15 * dd + 1e-300 {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            if iter > 80 {
-                panic!("tridiagonal QL did not converge at l={l}");
-            }
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e_work[l]);
-            let r = g.hypot(1.0);
-            g = d[m] - d[l] + e_work[l] / (g + r.copysign(g));
-            let mut s = 1.0f64;
-            let mut c = 1.0f64;
-            let mut p = 0.0f64;
-            let mut broke_zero = false;
-            let mut i = m;
-            while i > l {
-                i -= 1;
-                let f = s * e_work[i];
-                let b = c * e_work[i];
-                let r_step = f.hypot(g);
-                e_work[i + 1] = r_step;
-                if r_step == 0.0 {
-                    d[i + 1] -= p;
-                    e_work[m] = 0.0;
-                    broke_zero = true;
-                    break;
-                }
-                s = f / r_step;
-                c = g / r_step;
-                g = d[i + 1] - p;
-                let rr = (d[i] - g) * s + 2.0 * c * b;
-                p = s * rr;
-                d[i + 1] = g + p;
-                g = c * rr - b;
-            }
-            if !broke_zero {
-                d[l] -= p;
-                e_work[l] = g;
-                e_work[m] = 0.0;
-            }
-        }
-    }
-    d.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    d
+    let row_major: Vec<Complex64> = (0..(n * n))
+        .map(|k| Complex64::new(h_re[k], h_im[k]))
+        .collect();
+    base_hermitian_eigenvalues(n, &row_major)
 }
 
 fn frob_diff(a: &[f64], b: &[f64]) -> f64 {
@@ -1091,43 +696,28 @@ fn compute_full_vertex_hessian_parallel(
     let dh = 1e-6;
     let n_threads = threads.min(n_dof).max(1);
 
-    let cols: Vec<Vec<f64>> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for tid in 0..n_threads {
-            let start = tid * n_dof / n_threads;
-            let end = (tid + 1) * n_dof / n_threads;
-            handles.push(s.spawn(move || {
-                let mut local_cols = Vec::with_capacity(end - start);
-                let mut q_work = verts_q.to_vec();
-                for col in start..end {
-                    let j_v = col / 4;
-                    let mu_j = col % 4;
-                    let vid_j = mesh.int_verts[j_v];
-                    let orig = q_work[vid_j][mu_j];
-                    q_work[vid_j][mu_j] = orig + dh;
-                    let gp = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
-                    q_work[vid_j][mu_j] = orig - dh;
-                    let gm = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
-                    q_work[vid_j][mu_j] = orig;
-                    let mut col_vec = vec![0.0f64; n_dof];
-                    for (i_v, &vid_i) in mesh.int_verts.iter().enumerate() {
-                        for mu_i in 0..4 {
-                            col_vec[4 * i_v + mu_i] = (gp[vid_i][mu_i] - gm[vid_i][mu_i]) / (2.0 * dh);
-                        }
-                    }
-                    local_cols.push((col, col_vec));
+    let _ = n_threads;
+    let cols: Vec<Vec<f64>> = (0..n_dof)
+        .into_par_iter()
+        .map(|col| {
+            let mut q_work = verts_q.to_vec();
+            let j_v = col / 4;
+            let mu_j = col % 4;
+            let vid_j = mesh.int_verts[j_v];
+            let orig = q_work[vid_j][mu_j];
+            q_work[vid_j][mu_j] = orig + dh;
+            let gp = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
+            q_work[vid_j][mu_j] = orig - dh;
+            let gm = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
+            let mut col_vec = vec![0.0f64; n_dof];
+            for (i_v, &vid_i) in mesh.int_verts.iter().enumerate() {
+                for mu_i in 0..4 {
+                    col_vec[4 * i_v + mu_i] = (gp[vid_i][mu_i] - gm[vid_i][mu_i]) / (2.0 * dh);
                 }
-                local_cols
-            }));
-        }
-        let mut all_cols = vec![Vec::new(); n_dof];
-        for h in handles {
-            for (col, vec_col) in h.join().expect("hessian thread panicked") {
-                all_cols[col] = vec_col;
             }
-        }
-        all_cols
-    });
+            col_vec
+        })
+        .collect();
 
     let mut hess = vec![0.0f64; n_dof * n_dof];
     for col in 0..n_dof {
@@ -1228,43 +818,29 @@ fn solve_noncoarse_onshell(
         }
         iters = it + 1;
 
+        let _ = n_threads;
         let q_snap = q.clone();
-        let jac_cols: Vec<(usize, Vec<f64>)> = thread::scope(|s| {
-            let mut handles = Vec::with_capacity(n_threads);
-            for tid in 0..n_threads {
-                let start = tid * n_act / n_threads;
-                let end = (tid + 1) * n_act / n_threads;
-                let q_ref = &q_snap;
-                handles.push(s.spawn(move || {
-                    let mut out = Vec::with_capacity(end - start);
-                    let mut q_work = q_ref.clone();
-                    for col in start..end {
-                        let jv = col / 4;
-                        let mj = col % 4;
-                        let vid_j = active_verts[jv];
-                        let orig = q_work[vid_j][mj];
-                        q_work[vid_j][mj] = orig + dh;
-                        let gp = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
-                        q_work[vid_j][mj] = orig - dh;
-                        let gm = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
-                        q_work[vid_j][mj] = orig;
-                        let mut cvec = vec![0.0f64; n_act];
-                        for (iv, &vid_i) in active_verts.iter().enumerate() {
-                            for mi in 0..4 {
-                                cvec[4 * iv + mi] = (gp[vid_i][mi] - gm[vid_i][mi]) / (2.0 * dh);
-                            }
-                        }
-                        out.push((col, cvec));
+        let jac_cols: Vec<(usize, Vec<f64>)> = (0..n_act)
+            .into_par_iter()
+            .map(|col| {
+                let mut q_work = q_snap.clone();
+                let jv = col / 4;
+                let mj = col % 4;
+                let vid_j = active_verts[jv];
+                let orig = q_work[vid_j][mj];
+                q_work[vid_j][mj] = orig + dh;
+                let gp = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
+                q_work[vid_j][mj] = orig - dh;
+                let gm = eval_multi_dof_regge(mesh, &q_work, alpha, lam).grad_q;
+                let mut cvec = vec![0.0f64; n_act];
+                for (iv, &vid_i) in active_verts.iter().enumerate() {
+                    for mi in 0..4 {
+                        cvec[4 * iv + mi] = (gp[vid_i][mi] - gm[vid_i][mi]) / (2.0 * dh);
                     }
-                    out
-                }));
-            }
-            let mut merged = Vec::with_capacity(n_act);
-            for h in handles {
-                merged.extend(h.join().expect("newton jacobian thread panicked"));
-            }
-            merged
-        });
+                }
+                (col, cvec)
+            })
+            .collect();
 
         let mut jac = vec![0.0f64; n_act * n_act];
         for (col, cvec) in jac_cols {
@@ -1411,6 +987,7 @@ fn extract_block(mat: &[f64], n: usize, r0: usize, nr: usize, c0: usize, nc: usi
 /// reflecting a coarse 2-shell chordal-star discretization offset rather than a continuum match.
 const MATCHED_REGGE_LAM_MULT: f64 = 68.0;
 
+#[derive(Serialize)]
 struct ThreeLevelRgHierarchyReport {
     name: &'static str,
     alpha: f64,
@@ -1648,6 +1225,7 @@ fn analyze_three_level_hierarchy(
     }
 }
 
+#[derive(Serialize)]
 struct Part1Report {
     schlaefli_grad_max_err: f64,
     rigid_translation_max_err: f64,
@@ -1986,6 +1564,7 @@ fn verify_zero_mode_2level_schur() -> (f64, f64, bool, Vec<f64>, Vec<f64>, Vec<f
 // (Explicitly distinct from full 144-simplex 4D simplicial Regge calculus in Part 1)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SchwarzschildGridPoint {
     n_shells: usize,
     h_spacing: f64,
@@ -1996,11 +1575,15 @@ struct SchwarzschildGridPoint {
     max_radial_deficit_err: f64,
     max_einstein_g_res: f64,
     max_kretschmann_rel_err: f64,
+    #[serde(skip)]
     sample_radii: Vec<f64>,
+    #[serde(skip)]
     sample_u: Vec<f64>,
+    #[serde(skip)]
     sample_kretschmann: Vec<f64>,
 }
 
+#[derive(Serialize)]
 struct SchwarzschildReggeReport {
     r_s: f64,
     r_min: f64,
@@ -2241,6 +1824,7 @@ fn convergence_order(err_coarse: f64, err_fine: f64) -> f64 {
     (err_coarse / err_fine).log2()
 }
 
+#[derive(Serialize)]
 struct FlrwGridPoint {
     n_steps: usize,
     dt: f64,
@@ -2251,6 +1835,7 @@ struct FlrwGridPoint {
     max_bianchi_res: f64,
 }
 
+#[derive(Serialize)]
 struct FlrwCosmologyBranch {
     label: &'static str,
     eos_w: f64,
@@ -2481,6 +2066,7 @@ fn solve_regge_flrw_branch(
     }
 }
 
+#[derive(Serialize)]
 struct Part2Report {
     discretization_scope: &'static str,
     schwarzschild: SchwarzschildReggeReport,
@@ -2495,63 +2081,64 @@ fn run_part2_nonlinear_regge_gr(grid_ns: &[usize]) -> Part2Report {
     let r_max = 12.0 * r_s;
     let gm = 0.5 * r_s;
 
-    // Run Schwarzschild grids and FLRW branches in parallel across threads
-    let (schw_grids, flrw_dust_flat, flrw_radiation_flat, flrw_dust_closed_k1) = thread::scope(|s| {
-        let h_schw = s.spawn(|| {
-            let mut out = Vec::with_capacity(grid_ns.len());
-            for &n in grid_ns {
-                out.push(solve_regge_schwarzschild(n, r_s, r_min, r_max));
-            }
-            out
-        });
-        let h_dust = s.spawn(|| {
-            solve_regge_flrw_branch(
-                "flrw_flat_dust_w0",
-                0.0,
-                0.0,
-                1.0,
-                4.0,
-                4.0 / 9.0,
-                |t| t.powf(2.0 / 3.0),
-                grid_ns,
+    // Run Schwarzschild grids and FLRW branches in parallel via rayon::join
+    let ((schw_grids, flrw_dust_flat), (flrw_radiation_flat, flrw_dust_closed_k1)) = rayon::join(
+        || {
+            rayon::join(
+                || {
+                    grid_ns
+                        .iter()
+                        .map(|&n| solve_regge_schwarzschild(n, r_s, r_min, r_max))
+                        .collect::<Vec<_>>()
+                },
+                || {
+                    solve_regge_flrw_branch(
+                        "flrw_flat_dust_w0",
+                        0.0,
+                        0.0,
+                        1.0,
+                        4.0,
+                        4.0 / 9.0,
+                        |t| t.powf(2.0 / 3.0),
+                        grid_ns,
+                    )
+                },
             )
-        });
-        let h_rad = s.spawn(|| {
-            solve_regge_flrw_branch(
-                "flrw_flat_radiation_w1_3",
-                1.0 / 3.0,
-                0.0,
-                1.0,
-                4.0,
-                0.25,
-                |t| t.sqrt(),
-                grid_ns,
+        },
+        || {
+            rayon::join(
+                || {
+                    solve_regge_flrw_branch(
+                        "flrw_flat_radiation_w1_3",
+                        1.0 / 3.0,
+                        0.0,
+                        1.0,
+                        4.0,
+                        0.25,
+                        |t| t.sqrt(),
+                        grid_ns,
+                    )
+                },
+                || {
+                    let a_max = 4.0;
+                    let eta0 = PI / 4.0;
+                    let eta1 = 0.75 * PI;
+                    let t0 = 0.5 * a_max * (eta0 - eta0.sin());
+                    let t1 = 0.5 * a_max * (eta1 - eta1.sin());
+                    solve_regge_flrw_branch(
+                        "flrw_closed_dust_k1",
+                        0.0,
+                        1.0,
+                        t0,
+                        t1,
+                        a_max,
+                        move |t| exact_closed_dust_a(t, a_max),
+                        grid_ns,
+                    )
+                },
             )
-        });
-        let h_closed = s.spawn(|| {
-            let a_max = 4.0;
-            let eta0 = PI / 4.0;
-            let eta1 = 0.75 * PI;
-            let t0 = 0.5 * a_max * (eta0 - eta0.sin());
-            let t1 = 0.5 * a_max * (eta1 - eta1.sin());
-            solve_regge_flrw_branch(
-                "flrw_closed_dust_k1",
-                0.0,
-                1.0,
-                t0,
-                t1,
-                a_max,
-                move |t| exact_closed_dust_a(t, a_max),
-                grid_ns,
-            )
-        });
-        (
-            h_schw.join().expect("schwarzschild thread panicked"),
-            h_dust.join().expect("flrw dust thread panicked"),
-            h_rad.join().expect("flrw radiation thread panicked"),
-            h_closed.join().expect("flrw closed dust thread panicked"),
-        )
-    });
+        },
+    );
 
     // Compute Symanzik / Richardson O(h^4) extrapolated errors on the 7 common interior radii
     let mut symanzik_u_errs = Vec::new();
@@ -2932,42 +2519,28 @@ fn build_reduced_rho_r_parallel(
     psi_im: &[f64],
     d_r: usize,
     d_b: usize,
-    threads: usize,
+    _threads: usize,
 ) -> (Vec<f64>, Vec<f64>) {
-    let n_threads = threads.min(d_r).max(1);
-    let rows_out: Vec<(usize, Vec<f64>, Vec<f64>)> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for tid in 0..n_threads {
-            let r_start = tid * d_r / n_threads;
-            let r_end = (tid + 1) * d_r / n_threads;
-            handles.push(s.spawn(move || {
-                let mut local = Vec::with_capacity(r_end - r_start);
-                for r1 in r_start..r_end {
-                    let mut rr = vec![0.0f64; d_r - r1];
-                    let mut ri = vec![0.0f64; d_r - r1];
-                    for r2 in r1..d_r {
-                        let mut sr = 0.0;
-                        let mut si = 0.0;
-                        for b in 0..d_b {
-                            let i1 = r1 + d_r * b;
-                            let i2 = r2 + d_r * b;
-                            sr += psi_re[i1] * psi_re[i2] + psi_im[i1] * psi_im[i2];
-                            si += psi_im[i1] * psi_re[i2] - psi_re[i1] * psi_im[i2];
-                        }
-                        rr[r2 - r1] = sr;
-                        ri[r2 - r1] = si;
-                    }
-                    local.push((r1, rr, ri));
+    let rows_out: Vec<(usize, Vec<f64>, Vec<f64>)> = (0..d_r)
+        .into_par_iter()
+        .map(|r1| {
+            let mut rr = vec![0.0f64; d_r - r1];
+            let mut ri = vec![0.0f64; d_r - r1];
+            for r2 in r1..d_r {
+                let mut sr = 0.0;
+                let mut si = 0.0;
+                for b in 0..d_b {
+                    let i1 = r1 + d_r * b;
+                    let i2 = r2 + d_r * b;
+                    sr += psi_re[i1] * psi_re[i2] + psi_im[i1] * psi_im[i2];
+                    si += psi_im[i1] * psi_re[i2] - psi_re[i1] * psi_im[i2];
                 }
-                local
-            }));
-        }
-        let mut merged = Vec::with_capacity(d_r);
-        for h in handles {
-            merged.extend(h.join().expect("rho_r thread panicked"));
-        }
-        merged
-    });
+                rr[r2 - r1] = sr;
+                ri[r2 - r1] = si;
+            }
+            (r1, rr, ri)
+        })
+        .collect();
 
     let mut re = vec![0.0f64; d_r * d_r];
     let mut im = vec![0.0f64; d_r * d_r];
@@ -2988,42 +2561,28 @@ fn build_reduced_rho_b_parallel(
     psi_im: &[f64],
     d_r: usize,
     d_b: usize,
-    threads: usize,
+    _threads: usize,
 ) -> (Vec<f64>, Vec<f64>) {
-    let n_threads = threads.min(d_b).max(1);
-    let rows_out: Vec<(usize, Vec<f64>, Vec<f64>)> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for tid in 0..n_threads {
-            let b_start = tid * d_b / n_threads;
-            let b_end = (tid + 1) * d_b / n_threads;
-            handles.push(s.spawn(move || {
-                let mut local = Vec::with_capacity(b_end - b_start);
-                for b1 in b_start..b_end {
-                    let mut rr = vec![0.0f64; d_b - b1];
-                    let mut ri = vec![0.0f64; d_b - b1];
-                    for b2 in b1..d_b {
-                        let mut sr = 0.0;
-                        let mut si = 0.0;
-                        for r in 0..d_r {
-                            let i1 = r + d_r * b1;
-                            let i2 = r + d_r * b2;
-                            sr += psi_re[i1] * psi_re[i2] + psi_im[i1] * psi_im[i2];
-                            si += psi_im[i1] * psi_re[i2] - psi_re[i1] * psi_im[i2];
-                        }
-                        rr[b2 - b1] = sr;
-                        ri[b2 - b1] = si;
-                    }
-                    local.push((b1, rr, ri));
+    let rows_out: Vec<(usize, Vec<f64>, Vec<f64>)> = (0..d_b)
+        .into_par_iter()
+        .map(|b1| {
+            let mut rr = vec![0.0f64; d_b - b1];
+            let mut ri = vec![0.0f64; d_b - b1];
+            for b2 in b1..d_b {
+                let mut sr = 0.0;
+                let mut si = 0.0;
+                for r in 0..d_r {
+                    let i1 = r + d_r * b1;
+                    let i2 = r + d_r * b2;
+                    sr += psi_re[i1] * psi_re[i2] + psi_im[i1] * psi_im[i2];
+                    si += psi_im[i1] * psi_re[i2] - psi_re[i1] * psi_im[i2];
                 }
-                local
-            }));
-        }
-        let mut merged = Vec::with_capacity(d_b);
-        for h in handles {
-            merged.extend(h.join().expect("rho_b thread panicked"));
-        }
-        merged
-    });
+                rr[b2 - b1] = sr;
+                ri[b2 - b1] = si;
+            }
+            (b1, rr, ri)
+        })
+        .collect();
 
     let mut re = vec![0.0f64; d_b * d_b];
     let mut im = vec![0.0f64; d_b * d_b];
@@ -3059,11 +2618,10 @@ fn cut_entropy_and_purity(
     if d_r == d_b {
         let (rr_re, rr_im) = build_reduced_rho_r_parallel(psi_re, psi_im, d_r, d_b, threads);
         let (rb_re, rb_im) = build_reduced_rho_b_parallel(psi_re, psi_im, d_r, d_b, threads);
-        let (er, eb) = thread::scope(|s| {
-            let h1 = s.spawn(|| hermitian_eigenvalues(d_r, &rr_re, &rr_im));
-            let h2 = s.spawn(|| hermitian_eigenvalues(d_b, &rb_re, &rb_im));
-            (h1.join().unwrap(), h2.join().unwrap())
-        });
+        let (er, eb) = rayon::join(
+            || hermitian_eigenvalues(d_r, &rr_re, &rr_im),
+            || hermitian_eigenvalues(d_b, &rb_re, &rb_im),
+        );
         let sr = vn_entropy(&er);
         let sb = vn_entropy(&eb);
         let schmidt_sym_err = (sr - sb).abs();
@@ -3111,6 +2669,7 @@ fn page_analytic_haar(d_a: usize, d_b: usize) -> f64 {
     sum - ((m - 1) as f64) / (2.0 * (n as f64))
 }
 
+#[derive(Serialize)]
 struct Part3Report {
     model_scope_label: &'static str,
     code_rank: usize,
@@ -3371,201 +2930,6 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
 // JSON SERIALIZATION
 // =================================================================================================
 
-fn fmt_hierarchy(h: &ThreeLevelRgHierarchyReport) -> String {
-    let mut s = String::with_capacity(2048);
-    s.push_str("{\n");
-    s.push_str(&format!("      \"name\": \"{}\",\n", h.name));
-    s.push_str(&format!("      \"alpha\": {},\n", fmt_f64(h.alpha)));
-    s.push_str(&format!(
-        "      \"coarse_ref_eig_signed\": {},\n",
-        fmt_f64(h.coarse_ref_eig_signed)
-    ));
-    s.push_str(&format!("      \"n_simplices\": {},\n", h.n_simplices));
-    s.push_str(&format!(
-        "      \"n_interior_triangles\": {},\n",
-        h.n_interior_triangles
-    ));
-    s.push_str(&format!(
-        "      \"n_boundary_triangles\": {},\n",
-        h.n_boundary_triangles
-    ));
-    s.push_str(&format!("      \"n_coarse_dofs\": {},\n", h.n_coarse_dofs));
-    s.push_str(&format!("      \"n_mid_dofs\": {},\n", h.n_mid_dofs));
-    s.push_str(&format!("      \"n_fine_dofs\": {},\n", h.n_fine_dofs));
-    s.push_str(&format!("      \"n_total_dofs\": {},\n", h.n_total_dofs));
-    s.push_str(&format!(
-        "      \"flat_hessian_max_abs_eig\": {},\n",
-        fmt_f64(h.flat_hessian_max_abs_eig)
-    ));
-    s.push_str(&format!(
-        "      \"curved_eom_max_res\": {},\n",
-        fmt_f64(h.curved_eom_max_res)
-    ));
-    s.push_str(&format!(
-        "      \"curved_newton_iters\": {},\n",
-        h.curved_newton_iters
-    ));
-    s.push_str(&format!(
-        "      \"orientation_flips\": {},\n",
-        h.orientation_flips
-    ));
-    s.push_str(&format!(
-        "      \"coupling_b_frob\": {},\n",
-        fmt_f64(h.coupling_b_frob)
-    ));
-    s.push_str(&format!(
-        "      \"coupling_c_frob\": {},\n",
-        fmt_f64(h.coupling_c_frob)
-    ));
-    s.push_str(&format!(
-        "      \"coupling_e_frob\": {},\n",
-        fmt_f64(h.coupling_e_frob)
-    ));
-    s.push_str(&format!(
-        "      \"fine_f_min_eig\": {},\n",
-        fmt_f64(h.fine_f_min_eig)
-    ));
-    s.push_str(&format!(
-        "      \"fine_f_max_eig\": {},\n",
-        fmt_f64(h.fine_f_max_eig)
-    ));
-    s.push_str(&format!(
-        "      \"fine_f_n_neg_eigs\": {},\n",
-        h.fine_f_n_neg_eigs
-    ));
-    s.push_str(&format!(
-        "      \"fine_f_min_abs_eig\": {},\n",
-        fmt_f64(h.fine_f_min_abs_eig)
-    ));
-    s.push_str(&format!(
-        "      \"mid_d1_min_eig\": {},\n",
-        fmt_f64(h.mid_d1_min_eig)
-    ));
-    s.push_str(&format!(
-        "      \"mid_d1_max_eig\": {},\n",
-        fmt_f64(h.mid_d1_max_eig)
-    ));
-    s.push_str(&format!(
-        "      \"mid_d1_n_neg_eigs\": {},\n",
-        h.mid_d1_n_neg_eigs
-    ));
-    s.push_str(&format!(
-        "      \"mid_d1_min_abs_eig\": {},\n",
-        fmt_f64(h.mid_d1_min_abs_eig)
-    ));
-    s.push_str(&format!(
-        "      \"joint_yz_min_eig\": {},\n",
-        fmt_f64(h.joint_yz_min_eig)
-    ));
-    s.push_str(&format!(
-        "      \"joint_yz_max_eig\": {},\n",
-        fmt_f64(h.joint_yz_max_eig)
-    ));
-    s.push_str(&format!(
-        "      \"joint_yz_n_neg_eigs\": {},\n",
-        h.joint_yz_n_neg_eigs
-    ));
-    s.push_str(&format!(
-        "      \"joint_yz_min_abs_eig\": {},\n",
-        fmt_f64(h.joint_yz_min_abs_eig)
-    ));
-    s.push_str(&format!("      \"s2_n_neg_eigs\": {},\n", h.s2_n_neg_eigs));
-    s.push_str(&format!(
-        "      \"is_saddle_hessian\": {},\n",
-        h.is_saddle_hessian
-    ));
-    s.push_str(&format!(
-        "      \"a0_coarse_eigs\": {},\n",
-        fmt_f64_vec(&h.a0_coarse_eigs)
-    ));
-    s.push_str(&format!(
-        "      \"a1_after_fine_eigs\": {},\n",
-        fmt_f64_vec(&h.a1_after_fine_eigs)
-    ));
-    s.push_str(&format!(
-        "      \"s2_of_s1_eigs\": {},\n",
-        fmt_f64_vec(&h.s2_of_s1_eigs)
-    ));
-    s.push_str(&format!(
-        "      \"s12_direct_eigs\": {},\n",
-        fmt_f64_vec(&h.s12_direct_eigs)
-    ));
-    s.push_str(&format!(
-        "      \"semigroup_frob_err\": {},\n",
-        fmt_f64(h.semigroup_frob_err)
-    ));
-    s.push_str(&format!(
-        "      \"s2_of_s1_sym_err\": {},\n",
-        fmt_f64(h.s2_of_s1_sym_err)
-    ));
-    s.push_str(&format!(
-        "      \"s12_sym_err\": {},\n",
-        fmt_f64(h.s12_sym_err)
-    ));
-    s.push_str(&format!(
-        "      \"schur_vs_direct_fd_err\": {},\n",
-        fmt_f64(h.schur_vs_direct_fd_err)
-    ));
-    s.push_str(&format!(
-        "      \"rg_contraction_a1_over_a0\": {},\n",
-        fmt_f64(h.rg_contraction_a1_over_a0)
-    ));
-    s.push_str(&format!(
-        "      \"rg_contraction_s2_over_a1\": {},\n",
-        fmt_f64(h.rg_contraction_s2_over_a1)
-    ));
-    s.push_str(&format!(
-        "      \"rg_contraction_s2_over_a0\": {},\n",
-        fmt_f64(h.rg_contraction_s2_over_a0)
-    ));
-    s.push_str(&format!(
-        "      \"rg_ratio_to_unsubdivided_coarse\": {},\n",
-        fmt_f64(h.rg_ratio_to_unsubdivided_coarse)
-    ));
-    s.push_str(&format!(
-        "      \"strict_eigenvalue_contraction\": {}\n",
-        h.strict_eigenvalue_contraction
-    ));
-    s.push_str("    }");
-    s
-}
-
-fn fmt_flrw_branch(b: &FlrwCosmologyBranch) -> String {
-    let mut s = String::new();
-    s.push_str("{\n");
-    s.push_str(&format!("      \"label\": \"{}\",\n", b.label));
-    s.push_str(&format!("      \"eos_w\": {},\n", fmt_f64(b.eos_w)));
-    s.push_str(&format!("      \"spatial_k\": {},\n", fmt_f64(b.spatial_k)));
-    s.push_str(&format!("      \"t_start\": {},\n", fmt_f64(b.t_start)));
-    s.push_str(&format!("      \"t_end\": {},\n", fmt_f64(b.t_end)));
-    s.push_str(&format!("      \"a_err_order_o2\": {},\n", fmt_f64(b.a_err_order_o2)));
-    s.push_str(&format!(
-        "      \"friedmann_order_o2\": {},\n",
-        fmt_f64(b.friedmann_order_o2)
-    ));
-    s.push_str(&format!(
-        "      \"bianchi_order_o2\": {},\n",
-        fmt_f64(b.bianchi_order_o2)
-    ));
-    s.push_str("      \"grids\": [\n");
-    for (idx, g) in b.grids.iter().enumerate() {
-        let comma = if idx + 1 < b.grids.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"n_steps\": {}, \"dt\": {}, \"newton_iters\": {}, \"newton_eom_res\": {}, \"max_a_err\": {}, \"max_friedmann_res\": {}, \"max_bianchi_res\": {}}}{comma}\n",
-            g.n_steps,
-            fmt_f64(g.dt),
-            g.newton_iters,
-            fmt_f64(g.newton_eom_res),
-            fmt_f64(g.max_a_err),
-            fmt_f64(g.max_friedmann_res),
-            fmt_f64(g.max_bianchi_res),
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    }");
-    s
-}
-
 fn build_json(
     cfg: &Config,
     elapsed_sec: f64,
@@ -3573,268 +2937,16 @@ fn build_json(
     p2: &Part2Report,
     p3: &Part3Report,
 ) -> String {
-    let mut s = String::with_capacity(24_576);
-    s.push_str("{\n");
-    s.push_str("  \"schema_version\": \"nonlinear-regge-evap-v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    s.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    s.push_str(&format!("  \"elapsed_sec\": {},\n", fmt_f64(elapsed_sec)));
-
-    // Part 1
-    s.push_str("  \"part1_multilevel_regge_rg\": {\n");
-    s.push_str(&format!(
-        "    \"schlaefli_grad_max_err\": {},\n",
-        fmt_f64(p1.schlaefli_grad_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"rigid_translation_max_err\": {},\n",
-        fmt_f64(p1.rigid_translation_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"discrete_bianchi_flat_star_res\": {},\n",
-        fmt_f64(p1.discrete_bianchi_flat_star_res)
-    ));
-    s.push_str(&format!(
-        "    \"zero_mode_2level_preservation_err\": {},\n",
-        fmt_f64(p1.zero_mode_2level_preservation_err)
-    ));
-    s.push_str(&format!(
-        "    \"zero_mode_2level_semigroup_err\": {},\n",
-        fmt_f64(p1.zero_mode_2level_semigroup_err)
-    ));
-    s.push_str(&format!(
-        "    \"zero_mode_2level_strict_loewner_contraction\": {},\n",
-        p1.zero_mode_2level_strict_loewner_contraction
-    ));
-    s.push_str(&format!(
-        "    \"zero_mode_2level_a0_eigs\": {},\n",
-        fmt_f64_vec(&p1.zero_mode_2level_a0_eigs)
-    ));
-    s.push_str(&format!(
-        "    \"zero_mode_2level_a1_eigs\": {},\n",
-        fmt_f64_vec(&p1.zero_mode_2level_a1_eigs)
-    ));
-    s.push_str(&format!(
-        "    \"zero_mode_2level_s2_eigs\": {},\n",
-        fmt_f64_vec(&p1.zero_mode_2level_s2_eigs)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_ref_eig_alpha02\": {},\n",
-        fmt_f64(p1.coarse_ref_eig_alpha02)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_ref_eigs_alpha02\": {},\n",
-        fmt_f64_vec(&p1.coarse_ref_eigs_alpha02)
-    ));
-    s.push_str(&format!(
-        "    \"nested_pachner2_132dof\": {},\n",
-        fmt_hierarchy(&p1.nested_pachner2_132dof)
-    ));
-    s.push_str(&format!(
-        "    \"two_shell_pachner_100dof\": {},\n",
-        fmt_hierarchy(&p1.two_shell_pachner_100dof)
-    ));
-    match &p1.extra_alpha01_pachner_100dof {
-        Some(h) => s.push_str(&format!(
-            "    \"extra_alpha01_pachner_100dof\": {},\n",
-            fmt_hierarchy(h)
-        )),
-        None => s.push_str("    \"extra_alpha01_pachner_100dof\": null,\n"),
-    }
-    s.push_str(&format!(
-        "    \"tier_c_boundary_note\": \"{}\"\n",
-        p1.tier_c_boundary_note
-    ));
-    s.push_str("  },\n");
-
-    // Part 2
-    let sc = &p2.schwarzschild;
-    s.push_str("  \"part2_nonlinear_regge_gr\": {\n");
-    s.push_str(&format!(
-        "    \"discretization_scope\": \"{}\",\n",
-        p2.discretization_scope
-    ));
-    s.push_str("    \"schwarzschild\": {\n");
-    s.push_str(&format!("      \"r_s\": {},\n", fmt_f64(sc.r_s)));
-    s.push_str(&format!("      \"r_min\": {},\n", fmt_f64(sc.r_min)));
-    s.push_str(&format!("      \"r_max\": {},\n", fmt_f64(sc.r_max)));
-    s.push_str(&format!(
-        "      \"u_err_order_o2\": {},\n",
-        fmt_f64(sc.u_err_order_o2)
-    ));
-    s.push_str(&format!(
-        "      \"b_err_order_o2\": {},\n",
-        fmt_f64(sc.b_err_order_o2)
-    ));
-    s.push_str(&format!(
-        "      \"radial_deficit_order_o2\": {},\n",
-        fmt_f64(sc.radial_deficit_order_o2)
-    ));
-    s.push_str(&format!(
-        "      \"einstein_g_order_o2\": {},\n",
-        fmt_f64(sc.einstein_g_order_o2)
-    ));
-    s.push_str(&format!(
-        "      \"kretschmann_order_o2\": {},\n",
-        fmt_f64(sc.kretschmann_order_o2)
-    ));
-    s.push_str(&format!(
-        "      \"symanzik_u_errs\": {},\n",
-        fmt_f64_vec(&sc.symanzik_u_errs)
-    ));
-    s.push_str(&format!(
-        "      \"symanzik_kretschmann_rel_errs\": {},\n",
-        fmt_f64_vec(&sc.symanzik_kretschmann_rel_errs)
-    ));
-    s.push_str(&format!(
-        "      \"symanzik_u_order_o4\": {},\n",
-        fmt_f64(sc.symanzik_u_order_o4)
-    ));
-    s.push_str(&format!(
-        "      \"symanzik_kretschmann_order_o4\": {},\n",
-        fmt_f64(sc.symanzik_kretschmann_order_o4)
-    ));
-    s.push_str("      \"grids\": [\n");
-    for (idx, g) in sc.grids.iter().enumerate() {
-        let comma = if idx + 1 < sc.grids.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"n_shells\": {}, \"h_spacing\": {}, \"newton_iters\": {}, \"newton_eom_res\": {}, \"max_u_err\": {}, \"max_b_err\": {}, \"max_radial_deficit_err\": {}, \"max_einstein_g_res\": {}, \"max_kretschmann_rel_err\": {}}}{comma}\n",
-            g.n_shells,
-            fmt_f64(g.h_spacing),
-            g.newton_iters,
-            fmt_f64(g.newton_eom_res),
-            fmt_f64(g.max_u_err),
-            fmt_f64(g.max_b_err),
-            fmt_f64(g.max_radial_deficit_err),
-            fmt_f64(g.max_einstein_g_res),
-            fmt_f64(g.max_kretschmann_rel_err),
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    },\n");
-    s.push_str(&format!(
-        "    \"flrw_dust_flat\": {},\n",
-        fmt_flrw_branch(&p2.flrw_dust_flat)
-    ));
-    s.push_str(&format!(
-        "    \"flrw_radiation_flat\": {},\n",
-        fmt_flrw_branch(&p2.flrw_radiation_flat)
-    ));
-    s.push_str(&format!(
-        "    \"flrw_dust_closed_k1\": {}\n",
-        fmt_flrw_branch(&p2.flrw_dust_closed_k1)
-    ));
-    s.push_str("  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_code_preserving_evaporation\": {\n");
-    s.push_str(&format!(
-        "    \"model_scope_label\": \"{}\",\n",
-        p3.model_scope_label
-    ));
-    s.push_str(&format!("    \"code_rank\": {},\n", p3.code_rank));
-    s.push_str(&format!(
-        "    \"code_isotropy_violations\": {},\n",
-        p3.code_isotropy_violations
-    ));
-    s.push_str(&format!(
-        "    \"logical_symp_pairing\": {},\n",
-        p3.logical_symp_pairing
-    ));
-    s.push_str(&format!(
-        "    \"logical_comm_violations\": {},\n",
-        p3.logical_comm_violations
-    ));
-    s.push_str(&format!(
-        "    \"sp48_symplectic_violations\": {},\n",
-        p3.sp48_symplectic_violations
-    ));
-    s.push_str(&format!(
-        "    \"sp48_beats_checked\": {},\n",
-        p3.sp48_beats_checked
-    ));
-    s.push_str(&format!(
-        "    \"sp48_stabilizers_preserved_all_beats\": {},\n",
-        p3.sp48_stabilizers_preserved_all_beats
-    ));
-    s.push_str(&format!(
-        "    \"sp48_stabilizers_broken_all_beats\": {},\n",
-        p3.sp48_stabilizers_broken_all_beats
-    ));
-    s.push_str(&format!(
-        "    \"sp48_logical_comm_violations_all_beats\": {},\n",
-        p3.sp48_logical_comm_violations_all_beats
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_mpair_surviving_stabilizers\": {},\n",
-        p3.bare_u_mpair_surviving_stabilizers
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_mpair_broken_stabilizers\": {},\n",
-        p3.bare_u_mpair_broken_stabilizers
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_mpair_surviving_indices\": {},\n",
-        fmt_usize_vec(&p3.bare_u_mpair_surviving_indices)
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_mpair_breaks_both_logicals\": {},\n",
-        p3.bare_u_mpair_breaks_both_logicals
-    ));
-    s.push_str(&format!("    \"n_total_qutrits\": {},\n", p3.n_total_qutrits));
-    s.push_str(&format!("    \"hilbert_dim\": {},\n", p3.hilbert_dim));
-    s.push_str(&format!("    \"n_rad_peak\": {},\n", p3.n_rad_peak));
-    s.push_str(&format!("    \"s_rad_n0\": {},\n", fmt_f64(p3.s_rad_n0)));
-    s.push_str(&format!("    \"s_rad_peak\": {},\n", fmt_f64(p3.s_rad_peak)));
-    s.push_str(&format!(
-        "    \"s_rad_page_analytic_peak\": {},\n",
-        fmt_f64(p3.s_rad_page_analytic_peak)
-    ));
-    s.push_str(&format!(
-        "    \"s_rad_max_bound\": {},\n",
-        fmt_f64(p3.s_rad_max_bound)
-    ));
-    s.push_str(&format!("    \"s_rad_nend\": {},\n", fmt_f64(p3.s_rad_nend)));
-    s.push_str(&format!(
-        "    \"is_strictly_unimodal\": {},\n",
-        p3.is_strictly_unimodal
-    ));
-    s.push_str(&format!(
-        "    \"schmidt_sym_err\": {},\n",
-        fmt_f64(p3.schmidt_sym_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_eig_purity_err\": {},\n",
-        fmt_f64(p3.max_eig_purity_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_unitarity_norm_drift\": {},\n",
-        fmt_f64(p3.max_unitarity_norm_drift)
-    ));
-    s.push_str(&format!("    \"s_rad_curve\": {},\n", fmt_f64_vec(&p3.s_rad_curve)));
-    s.push_str(&format!(
-        "    \"page_analytic_curve\": {},\n",
-        fmt_f64_vec(&p3.page_analytic_curve)
-    ));
-    s.push_str(&format!(
-        "    \"hawking_thermal_curve\": {},\n",
-        fmt_f64_vec(&p3.hawking_thermal_curve)
-    ));
-    s.push_str(&format!(
-        "    \"hawking_final_entropy\": {},\n",
-        fmt_f64(p3.hawking_final_entropy)
-    ));
-    s.push_str(&format!(
-        "    \"hawking_is_monotone_increasing\": {},\n",
-        p3.hawking_is_monotone_increasing
-    ));
-    s.push_str(&format!(
-        "    \"page_vs_hawking_final_gap\": {}\n",
-        fmt_f64(p3.page_vs_hawking_final_gap)
-    ));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let doc = json!({
+        "schema_version": "nonlinear-regge-evap-v1",
+        "mode": cfg.mode.as_str(),
+        "threads": cfg.threads,
+        "elapsed_sec": clean_zero(elapsed_sec),
+        "part1_multilevel_regge_rg": p1,
+        "part2_nonlinear_regge_gr": p2,
+        "part3_code_preserving_evaporation": p3,
+    });
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {

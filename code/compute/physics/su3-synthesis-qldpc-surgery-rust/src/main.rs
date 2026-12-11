@@ -1,200 +1,87 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_traits::{Signed, ToPrimitive, Zero};
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. EXACT SIGNED BIGINT (BASE 10^9) FOR OVERFLOW-FREE EXACT Z[zeta_9][1/chi] VERIFICATION
+// 0. EXACT SIGNED BIGINT VIA num-bigint FOR OVERFLOW-FREE EXACT Z[zeta_9][1/chi] VERIFICATION
 // =================================================================================================
 
-const BI_BASE: i64 = 1_000_000_000;
-
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
-struct BigInt {
-    neg: bool,
-    limbs: Vec<u32>, // little-endian base 10^9, no trailing zeros; zero has neg=false, limbs=[]
-}
+struct BigInt(num_bigint::BigInt);
 
 impl BigInt {
     fn zero() -> Self {
-        Self { neg: false, limbs: Vec::new() }
+        Self(num_bigint::BigInt::zero())
     }
 
     fn from_i128(v: i128) -> Self {
-        if v == 0 {
-            return Self::zero();
-        }
-        let neg = v < 0;
-        let mut mag = if neg { (-v) as u128 } else { v as u128 };
-        let mut limbs = Vec::new();
-        while mag > 0 {
-            limbs.push((mag % (BI_BASE as u128)) as u32);
-            mag /= BI_BASE as u128;
-        }
-        Self { neg, limbs }
+        Self(num_bigint::BigInt::from(v))
     }
 
     fn to_i128(&self) -> Option<i128> {
-        let mut acc: u128 = 0;
-        for &l in self.limbs.iter().rev() {
-            acc = acc.checked_mul(BI_BASE as u128)?.checked_add(l as u128)?;
-        }
-        if acc > (i128::MAX as u128) {
-            return None;
-        }
-        let v = acc as i128;
-        Some(if self.neg { -v } else { v })
+        self.0.to_i128()
     }
 
     fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
-    }
-
-    fn trim(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
-        if self.limbs.is_empty() {
-            self.neg = false;
-        }
+        self.0.is_zero()
     }
 
     fn neg_val(&self) -> Self {
-        if self.is_zero() {
-            Self::zero()
-        } else {
-            Self { neg: !self.neg, limbs: self.limbs.clone() }
-        }
-    }
-
-    fn cmp_abs(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
-        if a.len() != b.len() {
-            return a.len().cmp(&b.len());
-        }
-        for i in (0..a.len()).rev() {
-            if a[i] != b[i] {
-                return a[i].cmp(&b[i]);
-            }
-        }
-        std::cmp::Ordering::Equal
-    }
-
-    fn add_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
-        let n = a.len().max(b.len());
-        let mut out = Vec::with_capacity(n + 1);
-        let mut carry = 0u64;
-        for i in 0..n {
-            let av = if i < a.len() { a[i] as u64 } else { 0 };
-            let bv = if i < b.len() { b[i] as u64 } else { 0 };
-            let s = av + bv + carry;
-            out.push((s % (BI_BASE as u64)) as u32);
-            carry = s / (BI_BASE as u64);
-        }
-        if carry > 0 {
-            out.push(carry as u32);
-        }
-        out
-    }
-
-    fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
-        // Assumes |a| >= |b|
-        let mut out = Vec::with_capacity(a.len());
-        let mut borrow = 0i64;
-        for i in 0..a.len() {
-            let av = a[i] as i64;
-            let bv = if i < b.len() { b[i] as i64 } else { 0 };
-            let mut d = av - bv - borrow;
-            if d < 0 {
-                d += BI_BASE;
-                borrow = 1;
-            } else {
-                borrow = 0;
-            }
-            out.push(d as u32);
-        }
-        while out.last() == Some(&0) {
-            out.pop();
-        }
-        out
+        Self(-&self.0)
     }
 
     fn add(&self, o: &Self) -> Self {
-        if self.is_zero() {
-            return o.clone();
-        }
-        if o.is_zero() {
-            return self.clone();
-        }
-        if self.neg == o.neg {
-            Self { neg: self.neg, limbs: Self::add_abs(&self.limbs, &o.limbs) }
-        } else {
-            match Self::cmp_abs(&self.limbs, &o.limbs) {
-                std::cmp::Ordering::Equal => Self::zero(),
-                std::cmp::Ordering::Greater => {
-                    Self { neg: self.neg, limbs: Self::sub_abs(&self.limbs, &o.limbs) }
-                }
-                std::cmp::Ordering::Less => {
-                    Self { neg: o.neg, limbs: Self::sub_abs(&o.limbs, &self.limbs) }
-                }
-            }
-        }
+        Self(&self.0 + &o.0)
     }
 
     fn sub(&self, o: &Self) -> Self {
-        self.add(&o.neg_val())
+        Self(&self.0 - &o.0)
     }
 
     fn mul(&self, o: &Self) -> Self {
-        if self.is_zero() || o.is_zero() {
-            return Self::zero();
-        }
-        let mut acc = vec![0u64; self.limbs.len() + o.limbs.len()];
-        for (i, &av) in self.limbs.iter().enumerate() {
-            let a = av as u64;
-            let mut carry = 0u64;
-            for (j, &bv) in o.limbs.iter().enumerate() {
-                let prod = a * (bv as u64) + acc[i + j] + carry;
-                acc[i + j] = prod % (BI_BASE as u64);
-                carry = prod / (BI_BASE as u64);
-            }
-            acc[i + o.limbs.len()] += carry;
-        }
-        let mut res = Self {
-            neg: self.neg ^ o.neg,
-            limbs: acc.into_iter().map(|x| x as u32).collect(),
-        };
-        res.trim();
-        res
+        Self(&self.0 * &o.0)
     }
 
     fn rem_3(&self) -> i32 {
-        // 10^9 == 1 (mod 3), so sum of limbs mod 3 gives exact remainder
-        let mut s: u64 = 0;
-        for &l in &self.limbs {
-            s += (l % 3) as u64;
-        }
-        let r = (s % 3) as i32;
-        if self.neg && r != 0 { 3 - r } else { r }
+        let r = (&self.0 % 3i32).to_i32().unwrap_or(0);
+        if r < 0 { r + 3 } else { r }
     }
 
     fn div3_exact(&self) -> Self {
-        if self.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u32; self.limbs.len()];
-        let mut rem = 0u64;
-        for i in (0..self.limbs.len()).rev() {
-            let cur = rem * (BI_BASE as u64) + (self.limbs[i] as u64);
-            out[i] = (cur / 3) as u32;
-            rem = cur % 3;
-        }
-        assert_eq!(rem, 0, "BigInt::div3_exact remainder != 0");
-        let mut res = Self { neg: self.neg, limbs: out };
-        res.trim();
-        res
+        let three = num_bigint::BigInt::from(3);
+        let q = &self.0 / &three;
+        let r = &self.0 % &three;
+        assert!(r.is_zero(), "BigInt::div3_exact remainder != 0");
+        Self(q)
     }
+}
+
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Optional positional output path (legacy compatibility)
+    positional_out: Option<PathBuf>,
+    /// Execution mode (--mode smoke|full)
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long)]
+    full: bool,
+    /// Output JSON path
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -3603,6 +3490,7 @@ fn extract_css_logical_basis(
 // 6. CONSTANT-WEIGHT O(1) F_3 CKBB HOMOLOGICAL BRIDGE LATTICE SURGERY (CSS & NON-CSS)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct CkbbSurgeryReport {
     label: String,
     n_data: usize,

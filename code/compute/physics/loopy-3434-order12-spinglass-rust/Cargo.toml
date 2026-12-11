@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Exact radius-4 O^+(5, F_23) quotients, order-12 loopy {3,4,3,4} high-temperature series, 24-cell Kikuchi CVM, and spin-glass phase diagram"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

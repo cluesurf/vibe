@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Deterministic complete 4-topology 2-loop D_4* lattice QED, unprojected 2-loop Ward-Takahashi cancellation, Osterwalder-Schrader reflection positivity, Lorentzian Kallen-Lehmann continuation, and O^+(4,1; Z[sqrt(2)]) discrete hyperbolic RG engine"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Deterministic pure-Rust compute engine for modular Hamiltonian locality scaling across four microscopic regimes and multi-DOF multi-hinge SL(2, C) EPRL spin-foam amplitudes"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

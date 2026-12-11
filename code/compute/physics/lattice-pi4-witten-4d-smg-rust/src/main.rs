@@ -68,7 +68,6 @@ type C64 = Complex64;
 trait C64Ext {
     fn scale(self, s: f64) -> Self;
     fn norm_sq(self) -> f64;
-    fn abs(self) -> f64;
 }
 
 impl C64Ext for C64 {
@@ -79,10 +78,6 @@ impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
         self.norm_sqr()
-    }
-    #[inline]
-    fn abs(self) -> f64 {
-        self.norm()
     }
 }
 

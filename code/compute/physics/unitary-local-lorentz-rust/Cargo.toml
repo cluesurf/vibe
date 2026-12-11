@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Purely unitary local 12-frame W(F4) register Lorentz balancing, asynchronous D4 1-loop radiative cancellation, cross-dock phase-lock & detuning audit, and static-bias / dwell-jitter no-go floors"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde_json.workspace = true

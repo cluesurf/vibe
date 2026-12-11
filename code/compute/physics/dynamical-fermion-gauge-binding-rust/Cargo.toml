@@ -3,3 +3,11 @@ name = "dynamical-fermion-gauge-binding-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "Exact dynamical fermion-gauge binding, U(1) string breaking, SU(2) meson and diquark baryon spectra, and 2D GF(3) plaquette QCA vs identical-graph 0-link free-fermion and static-link controls"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

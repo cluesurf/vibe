@@ -27,11 +27,14 @@
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::fs;
 use std::path::Path;
-use std::process;
 use std::time::Instant;
 
 const WGSL_SOURCE: &str = include_str!("sitdac_wave.wgsl");
@@ -80,45 +83,14 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
@@ -186,11 +158,7 @@ fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
     let mut adj = [[false; 24]; 24];
     for i in 0..24 {
         for j in 0..24 {
-            let dot = roots[i][0] * roots[j][0]
-                + roots[i][1] * roots[j][1]
-                + roots[i][2] * roots[j][2]
-                + roots[i][3] * roots[j][3];
-            adj[i][j] = dot == 1;
+            adj[i][j] = dot4_i32(roots[i], roots[j]) == 1;
         }
     }
     adj
@@ -875,6 +843,7 @@ impl CfPrefixTree {
     }
 }
 
+#[derive(Serialize)]
 struct ChainedJoinBench {
     n_docks: usize,
     occupied_docks: usize,
@@ -1111,6 +1080,7 @@ fn run_full_b4_chained_join_benchmark(
     (bench, docks)
 }
 
+#[derive(Serialize)]
 struct FacetChainReport {
     chains_built: usize,
     total_docks_linked: usize,
@@ -1227,6 +1197,7 @@ fn run_facet_linked_chain_benchmark(
     }
 }
 
+#[derive(Serialize)]
 struct SparseB5Report {
     b5_shell_count: u64,
     b5_total_address_space: u64,
@@ -1432,6 +1403,7 @@ fn flat_d4_tropical_recall_i64(q: &[i64; 4], patterns: &[[i64; 4]], scale: i64) 
     (best_e, best_idx, margin)
 }
 
+#[derive(Serialize)]
 struct VoronoiSeparationAudit {
     radius: usize,
     n_patterns: usize,
@@ -1480,6 +1452,7 @@ fn audit_voronoi_separation(ball: &CoxeterBall, max_sample: usize) -> VoronoiSep
     }
 }
 
+#[derive(Serialize)]
 struct TropicalPhaseRow {
     noise_k: i64,
     scale_s: i64,
@@ -1497,6 +1470,7 @@ struct TropicalPhaseRow {
     flat_d4_tie_boundary_hits: usize,
 }
 
+#[derive(Serialize)]
 struct CapacityComparisonRow {
     radius: usize,
     hyp_patterns: u64,
@@ -1520,6 +1494,7 @@ fn signed_bits_for_mag(max_abs: u64) -> u32 {
     }
 }
 
+#[derive(Serialize)]
 struct ClassicalHopfieldControl {
     role: &'static str,
     dimension: usize,
@@ -1530,6 +1505,7 @@ struct ClassicalHopfieldControl {
     recall_accuracy: f64,
 }
 
+#[derive(Serialize)]
 struct ModernHopfieldBetaRow {
     beta: f64,
     cues_tested: usize,
@@ -1540,6 +1516,7 @@ struct ModernHopfieldBetaRow {
     float_exp_calls_per_cue: usize,
 }
 
+#[derive(Serialize)]
 struct ModernHopfieldBaseline {
     ball_radius: usize,
     patterns_stored: usize,
@@ -1550,6 +1527,7 @@ struct ModernHopfieldBaseline {
     beta_rows: Vec<ModernHopfieldBetaRow>,
 }
 
+#[derive(Serialize)]
 struct ExactL1OneNnBaseline {
     ball_radius: usize,
     patterns_stored: usize,
@@ -1562,6 +1540,7 @@ struct ExactL1OneNnBaseline {
     flat_d4_l2_1nn_acc: f64,
 }
 
+#[derive(Serialize)]
 struct UnstoredProbeRejectionReport {
     stored_ball_radius: usize,
     stored_patterns: usize,
@@ -2047,6 +2026,7 @@ fn run_tropical_phase_curve(
     rows
 }
 
+#[derive(Serialize)]
 struct BennettChainedCamReport {
     n_docks: usize,
     target_obj_id: u64,
@@ -2125,6 +2105,7 @@ fn run_bennett_chained_cam(n_docks: usize) -> BennettChainedCamReport {
     }
 }
 
+#[derive(Serialize)]
 struct UnitaryControlReport {
     hilbert_dim: usize,
     n_beats: usize,
@@ -2250,6 +2231,7 @@ fn run_unitary_zero_attractor_control(
 // 5. HETERO-ASSOCIATIVE TEMPORAL SEQUENCE RECALL ACROSS {3,4,3,4} SHELLS + CONTEXT SPLIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SequencePlaybackRow {
     seq_len: usize,
     sequences_tested: usize,
@@ -2261,6 +2243,7 @@ struct SequencePlaybackRow {
     all_states_unique: bool,
 }
 
+#[derive(Serialize)]
 struct ContextBranchReport {
     junction_pairs: usize,
     total_branches: usize,
@@ -2544,6 +2527,7 @@ fn run_hetero_sequence_benchmarks(
 // 6. VALIDATED 2D-DISPATCHED WGSL SITDAC/ASC WAVE & EMULATED-64-BIT TROPICAL-MIN PARITY
 // =================================================================================================
 
+#[derive(Serialize)]
 struct WgslParityReport {
     wgsl_validation_mode: &'static str,
     shader_bytes: usize,
@@ -3211,71 +3195,21 @@ fn run_wgsl_parity_audit(
 }
 
 // =================================================================================================
-// 7. JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// 7. JSON SERIALIZATION
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "0.0".to_string()
-    } else if v != 0.0 && v.abs() < 1e-6 {
-        format!("{v:.6e}")
-    } else {
-        format!("{v:.12}")
+fn join_to_value(j: &ChainedJoinBench) -> serde_json::Value {
+    let mut v = serde_json::to_value(j).expect("serialize join bench");
+    if let Some(obj) = v.as_object_mut() {
+        obj.insert(
+            "hop_comparison_note".to_string(),
+            serde_json::Value::String(
+                "hyp_join_hops measured live from Cartier-Foata prefix-tree broadcast/reduce traversal, while flat_*_join_hops are analytical lattice diameter bounds"
+                    .to_string(),
+            ),
+        );
     }
-}
-
-fn format_join_json(j: &ChainedJoinBench, indent: &str) -> String {
-    format!(
-        "{indent}{{\n\
-         {indent}  \"n_docks\": {},\n\
-         {indent}  \"occupied_docks\": {},\n\
-         {indent}  \"vacant_docks\": {},\n\
-         {indent}  \"occupancy_fraction\": {},\n\
-         {indent}  \"n_objects\": {},\n\
-         {indent}  \"three_attr_objects\": {},\n\
-         {indent}  \"max_obj_id\": {},\n\
-         {indent}  \"id_collisions\": {},\n\
-         {indent}  \"class_candidates\": {},\n\
-         {indent}  \"joined_matches\": {},\n\
-         {indent}  \"reference_matches\": {},\n\
-         {indent}  \"exact_join_match\": {},\n\
-         {indent}  \"responder_unwind_exact\": {},\n\
-         {indent}  \"bnr_fail_branch_actions\": {},\n\
-         {indent}  \"wave_count\": {},\n\
-         {indent}  \"tree_routed_over_cf_words\": {},\n\
-         {indent}  \"cf_tree_nodes\": {},\n\
-         {indent}  \"max_live_broadcast_depth\": {},\n\
-         {indent}  \"total_cf_tree_edges_traversed\": {},\n\
-         {indent}  \"hyp_join_hops\": {},\n\
-         {indent}  \"flat_2d_join_hops\": {},\n\
-         {indent}  \"flat_3d_join_hops\": {},\n\
-         {indent}  \"flat_4d_d4_join_hops\": {},\n\
-         {indent}  \"hop_comparison_note\": \"hyp_join_hops measured live from Cartier-Foata prefix-tree broadcast/reduce traversal; flat_*_join_hops are analytical lattice diameter bounds\"\n\
-         {indent}}}",
-        j.n_docks,
-        j.occupied_docks,
-        j.vacant_docks,
-        fmt_f64(j.occupancy_fraction),
-        j.n_objects,
-        j.three_attr_objects,
-        j.max_obj_id,
-        j.id_collisions,
-        j.class_candidates,
-        j.joined_matches,
-        j.reference_matches,
-        j.exact_join_match,
-        j.responder_unwind_exact,
-        j.bnr_fail_branch_actions,
-        j.wave_count,
-        j.tree_routed_over_cf_words,
-        j.cf_tree_nodes,
-        j.max_live_broadcast_depth,
-        j.total_cf_tree_edges_traversed,
-        j.hyp_join_hops,
-        j.flat_2d_join_hops,
-        j.flat_3d_join_hops,
-        j.flat_4d_d4_join_hops,
-    )
+    v
 }
 
 fn main() {
@@ -3389,458 +3323,46 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let voronoi_json: Vec<String> = voronoi_audits
-        .iter()
-        .map(|v| {
-            format!(
-                "      {{\n\
-                 \"radius\": {},\n\
-                 \"n_patterns\": {},\n\
-                 \"pairs_checked\": {},\n\
-                 \"max_diag_twice_b\": {},\n\
-                 \"min_diag_twice_b\": {},\n\
-                 \"max_offdiag_twice_b\": {},\n\
-                 \"min_voronoi_margin\": {},\n\
-                 \"all_even_odd_parity\": {}\n\
-                 }}",
-                v.radius,
-                v.n_patterns,
-                v.pairs_checked,
-                v.max_diag_twice_b,
-                v.min_diag_twice_b,
-                v.max_offdiag_twice_b,
-                v.min_voronoi_margin,
-                v.all_even_odd_parity
-            )
-        })
-        .collect();
+    let mut sparse_b5_val = serde_json::to_value(&sparse_b5).expect("serialize sparse_b5");
+    if let Some(obj) = sparse_b5_val.as_object_mut() {
+        obj.insert("join".to_string(), join_to_value(&sparse_b5.join));
+    }
 
-    let fmt_phase = |rows: &[TropicalPhaseRow]| -> String {
-        rows.iter()
-            .map(|r| {
-                format!(
-                    "      {{\n\
-                     \"noise_k\": {},\n\
-                     \"scale_s\": {},\n\
-                     \"geodesic_eta\": {},\n\
-                     \"eta_over_voronoi_r\": {},\n\
-                     \"cues_tested\": {},\n\
-                     \"hyp_facet_recall_acc\": {},\n\
-                     \"hyp_generic_recall_acc\": {},\n\
-                     \"hyp_fixed_point_violations\": {},\n\
-                     \"hyp_tie_boundary_hits\": {},\n\
-                     \"hyp_monotone_lyapunov_all\": {},\n\
-                     \"hyp_mean_energy_drop\": {},\n\
-                     \"hyp_mean_voronoi_margin\": {},\n\
-                     \"flat_d4_recall_acc\": {},\n\
-                     \"flat_d4_tie_boundary_hits\": {}\n\
-                     }}",
-                    r.noise_k,
-                    r.scale_s,
-                    fmt_f64(r.geodesic_eta),
-                    fmt_f64(r.eta_over_voronoi_r),
-                    r.cues_tested,
-                    fmt_f64(r.hyp_facet_recall_acc),
-                    fmt_f64(r.hyp_generic_recall_acc),
-                    r.hyp_fixed_point_violations,
-                    r.hyp_tie_boundary_hits,
-                    r.hyp_monotone_lyapunov_all,
-                    fmt_f64(r.hyp_mean_energy_drop),
-                    fmt_f64(r.hyp_mean_voronoi_margin),
-                    fmt_f64(r.flat_d4_recall_acc),
-                    r.flat_d4_tie_boundary_hits
-                )
-            })
-            .collect::<Vec<String>>()
-            .join(",\n")
-    };
-
-    let cap_json: Vec<String> = capacity_rows
-        .iter()
-        .map(|c| {
-            format!(
-                "      {{\n\
-                 \"radius\": {},\n\
-                 \"hyp_patterns\": {},\n\
-                 \"flat_d4_patterns\": {},\n\
-                 \"capacity_ratio_hyp_over_d4\": {},\n\
-                 \"hyp_max_time_coord\": {},\n\
-                 \"hyp_signed_bits_per_coord\": {},\n\
-                 \"hyp_bits_per_5vec\": {},\n\
-                 \"flat_d4_max_coord\": {},\n\
-                 \"flat_d4_signed_bits_per_coord\": {},\n\
-                 \"flat_d4_bits_per_4vec\": {},\n\
-                 \"bit_width_ratio_hyp_over_d4\": {},\n\
-                 \"flat_d4_equal_bitwidth_capacity_lb\": {}\n\
-                 }}",
-                c.radius,
-                c.hyp_patterns,
-                c.flat_d4_patterns,
-                fmt_f64(c.capacity_ratio_hyp_over_d4),
-                c.hyp_max_time_coord,
-                c.hyp_signed_bits_per_coord,
-                c.hyp_bits_per_5vec,
-                c.flat_d4_max_coord,
-                c.flat_d4_signed_bits_per_coord,
-                c.flat_d4_bits_per_4vec,
-                fmt_f64(c.bit_width_ratio_hyp_over_d4),
-                c.flat_d4_equal_bitwidth_capacity_lb
-            )
-        })
-        .collect();
-
-    let fmt_mh = |m: &ModernHopfieldBaseline| -> String {
-        let rows: Vec<String> = m
-            .beta_rows
-            .iter()
-            .map(|b| {
-                format!(
-                    "          {{\n\
-                     \"beta\": {},\n\
-                     \"cues_tested\": {},\n\
-                     \"argmax_recall_acc\": {},\n\
-                     \"mean_top1_weight\": {},\n\
-                     \"mean_continuous_l2_drift\": {},\n\
-                     \"matches_tropical_argmax_all\": {},\n\
-                     \"float_exp_calls_per_cue\": {}\n\
-                     }}",
-                    fmt_f64(b.beta),
-                    b.cues_tested,
-                    fmt_f64(b.argmax_recall_acc),
-                    fmt_f64(b.mean_top1_weight),
-                    fmt_f64(b.mean_continuous_l2_drift),
-                    b.matches_tropical_argmax_all,
-                    b.float_exp_calls_per_cue
-                )
-            })
-            .collect();
-        format!(
-            "{{\n\
-             \"ball_radius\": {},\n\
-             \"patterns_stored\": {},\n\
-             \"noise_k\": {},\n\
-             \"scale_s\": {},\n\
-             \"tropical_recall_acc\": {},\n\
-             \"tropical_float_ops\": {},\n\
-             \"beta_rows\": [\n{}\n        ]\n\
-             }}",
-            m.ball_radius,
-            m.patterns_stored,
-            m.noise_k,
-            m.scale_s,
-            fmt_f64(m.tropical_recall_acc),
-            m.tropical_float_ops,
-            rows.join(",\n")
-        )
-    };
-
-    let fmt_1nn = |n: &ExactL1OneNnBaseline| -> String {
-        format!(
-            "{{\n\
-             \"ball_radius\": {},\n\
-             \"patterns_stored\": {},\n\
-             \"noise_k\": {},\n\
-             \"scale_s\": {},\n\
-             \"cues_tested\": {},\n\
-             \"tropical_lorentz_acc\": {},\n\
-             \"raw_z5_l1_1nn_acc\": {},\n\
-             \"flat_d4_l1_1nn_acc\": {},\n\
-             \"flat_d4_l2_1nn_acc\": {}\n\
-             }}",
-            n.ball_radius,
-            n.patterns_stored,
-            n.noise_k,
-            n.scale_s,
-            n.cues_tested,
-            fmt_f64(n.tropical_lorentz_acc),
-            fmt_f64(n.raw_z5_l1_1nn_acc),
-            fmt_f64(n.flat_d4_l1_1nn_acc),
-            fmt_f64(n.flat_d4_l2_1nn_acc),
-        )
-    };
-
-    let fmt_unstored = |u: &UnstoredProbeRejectionReport| -> String {
-        format!(
-            "{{\n\
-             \"stored_ball_radius\": {},\n\
-             \"stored_patterns\": {},\n\
-             \"stored_probes_tested\": {},\n\
-             \"unstored_shell_probes_tested\": {},\n\
-             \"max_stored_energy\": {},\n\
-             \"min_unstored_energy\": {},\n\
-             \"stored_accepted_exact\": {},\n\
-             \"unstored_rejected_exact\": {},\n\
-             \"false_accepts\": {}\n\
-             }}",
-            u.stored_ball_radius,
-            u.stored_patterns,
-            u.stored_probes_tested,
-            u.unstored_shell_probes_tested,
-            u.max_stored_energy,
-            u.min_unstored_energy,
-            u.stored_accepted_exact,
-            u.unstored_rejected_exact,
-            u.false_accepts,
-        )
-    };
-
-    let seq_json: Vec<String> = seq_rows
-        .iter()
-        .map(|s| {
-            format!(
-                "      {{\n\
-                 \"seq_len\": {},\n\
-                 \"sequences_tested\": {},\n\
-                 \"per_step_noise_k\": {},\n\
-                 \"scale_s\": {},\n\
-                 \"exact_full_playbacks\": {},\n\
-                 \"step_accuracy\": {},\n\
-                 \"all_steps_coxeter_adjacent\": {},\n\
-                 \"all_states_unique\": {}\n\
-                 }}",
-                s.seq_len,
-                s.sequences_tested,
-                s.per_step_noise_k,
-                s.scale_s,
-                s.exact_full_playbacks,
-                fmt_f64(s.step_accuracy),
-                s.all_steps_coxeter_adjacent,
-                s.all_states_unique
-            )
-        })
-        .collect();
-
-    let json = format!(
-        "{{\n\
-         \"mode\": \"{}\",\n\
-         \"wall_ms\": {},\n\
-         \"word_slots\": {},\n\
-         \"bank_trits\": {},\n\
-         \"bank_radix\": {},\n\
-         \"object_id_trits\": {},\n\
-         \"object_id_capacity\": {},\n\
-         \"legacy_object_id_capacity\": {},\n\
-         \"part_a_chained_b4_and_sparse_b5\": {{\n\
-           \"b4_full_join\": {},\n\
-           \"b3_to_b4_facet_chains\": {{\n\
-             \"chains_built\": {},\n\
-             \"total_docks_linked\": {},\n\
-             \"forward_hops_exact\": {},\n\
-             \"reverse_hops_exact\": {},\n\
-             \"wide_attr_val_roundtrip_exact\": {},\n\
-             \"collisions\": {}\n\
-           }},\n\
-           \"sparse_b5\": {{\n\
-             \"b5_shell_count\": {},\n\
-             \"b5_total_address_space\": {},\n\
-             \"sparse_records_stored\": {},\n\
-             \"all_depth_5_canonical\": {},\n\
-             \"all_on_hyperboloid\": {},\n\
-             \"all_even_odd_parity\": {},\n\
-             \"key_collisions\": {},\n\
-             \"center_collisions\": {},\n\
-             \"hyp_broadcast_hops\": {},\n\
-             \"flat_2d_broadcast_hops\": {},\n\
-             \"flat_3d_broadcast_hops\": {},\n\
-             \"flat_4d_d4_broadcast_hops\": {},\n\
-             \"speedup_vs_2d\": {},\n\
-             \"speedup_vs_3d\": {},\n\
-             \"speedup_vs_4d_d4\": {},\n\
-             \"join\": {}\n\
-           }}\n\
-         }},\n\
-         \"part_b_integer_tropical_memory\": {{\n\
-           \"explicit_table_spurious_note\": \"Any explicit-table 1-NN argmin (tropical O+(4,1; Z), flat D4 1-NN, L1 1-NN, or beta->inf Modern Hopfield) returns an index in 0..M and has 0 out-of-table spurious states by construction; real discrimination is verified via fixed-point stability, tie-boundary counts, and unstored-probe rejection.\",\n\
-           \"voronoi_separation_audits\": [\n{}\n           ],\n\
-           \"phase_transition_b2\": [\n{}\n           ],\n\
-           \"phase_transition_b3\": [\n{}\n           ],\n\
-           \"capacity_vs_flat_d4\": [\n{}\n           ],\n\
-           \"classical_hopfield_negative_control\": {{\n\
-             \"role\": \"{}\",\n\
-             \"dimension\": {},\n\
-             \"patterns_stored\": {},\n\
-             \"load_alpha\": {},\n\
-             \"exact_fixed_points\": {},\n\
-             \"spurious_final_states\": {},\n\
-             \"recall_accuracy\": {}\n\
-           }},\n\
-           \"modern_hopfield_softmax_baselines\": [\n      {},\n      {}\n           ],\n\
-           \"exact_l1_1nn_baselines\": [\n      {},\n      {}\n           ],\n\
-           \"unstored_probe_rejection\": [\n      {},\n      {}\n           ],\n\
-           \"bennett_reversible_chained_cam\": {{\n\
-             \"n_docks\": {},\n\
-             \"target_obj_id\": {},\n\
-             \"matched_docks\": {},\n\
-             \"uncompute_residual_tags\": {},\n\
-             \"ancilla_bits_erased\": {},\n\
-             \"words_preserved_exact\": {},\n\
-             \"bijective_inverse_exact\": {},\n\
-             \"skip_uncompute_residual_tags\": {},\n\
-             \"skip_uncompute_inverse_exact\": {}\n\
-           }},\n\
-           \"unitary_zero_attractor_control\": {{\n\
-             \"hilbert_dim\": {},\n\
-             \"n_beats\": {},\n\
-             \"fixed_point_residual\": {},\n\
-             \"max_norm_err\": {},\n\
-             \"initial_dist\": {},\n\
-             \"final_dist\": {},\n\
-             \"max_dist_drift\": {},\n\
-             \"contraction_ratio\": {}\n\
-           }}\n\
-         }},\n\
-         \"part_c_hetero_temporal_sequences\": {{\n\
-           \"playback_search_scope\": \"full_b3_8857_patterns\",\n\
-           \"noisy_playback_rows\": [\n{}\n           ],\n\
-           \"shared_node_context_split\": {{\n\
-             \"junction_pairs\": {},\n\
-             \"total_branches\": {},\n\
-             \"noise_k\": {},\n\
-             \"scale_s\": {},\n\
-             \"order1_uncontextualized_correct\": {},\n\
-             \"order1_accuracy\": {},\n\
-             \"order2_context_correct\": {},\n\
-             \"order2_accuracy\": {},\n\
-             \"min_context_energy_gap\": {}\n\
-           }}\n\
-         }},\n\
-         \"part_d_wgsl_wave_parity\": {{\n\
-           \"wgsl_validation_mode\": \"{}\",\n\
-           \"shader_bytes\": {},\n\
-           \"wgsl_syntax_checks_passed\": {},\n\
-           \"has_workgroup_size_64_1_1\": {},\n\
-           \"has_2d_dispatch_indexing\": {},\n\
-           \"has_stride_x_bounds_guard\": {},\n\
-           \"all_bindings_group0\": {},\n\
-           \"has_emulated_i64_ops\": {},\n\
-           \"has_three_compute_entrypoints\": {},\n\
-           \"zero_float_ops_in_shader\": {},\n\
-           \"cmp_wave_docks_checked\": {},\n\
-           \"cmp_wave_dispatch_wg_x\": {},\n\
-           \"cmp_wave_dispatch_wg_y\": {},\n\
-           \"cmp_wave_bit_mismatches\": {},\n\
-           \"cmp_wave_global_or_match\": {},\n\
-           \"cmp_wave_bnr_empty_match\": {},\n\
-           \"tropical_scale_s_tested\": {},\n\
-           \"tropical_patterns_checked_b3\": {},\n\
-           \"tropical_cues_checked_b3\": {},\n\
-           \"tropical_bit_mismatches_b3\": {},\n\
-           \"tropical_patterns_checked_b4\": {},\n\
-           \"tropical_bit_mismatches_b4\": {},\n\
-           \"tropical_patterns_checked_b5\": {},\n\
-           \"tropical_bit_mismatches_b5\": {},\n\
-           \"tropical_b5_antipode_s48_exact\": {},\n\
-           \"tropical_b5_antipode_s100_exact\": {},\n\
-           \"tropical_b6_antipode_s100_exact\": {},\n\
-           \"legacy_i32_b5_antipode_corrupted\": {},\n\
-           \"tropical_i64_overflows\": {}\n\
-         }}\n\
-        }}\n",
-        cfg.mode.as_str(),
-        fmt_f64(wall_ms),
-        TERNARY_SLOTS,
-        BANK_TRITS,
-        BANK_RADIX,
-        OBJECT_ID_TRITS,
-        OBJECT_ID_CAPACITY,
-        BANK_RADIX,
-        format_join_json(&b4_join, "    "),
-        facet_chains.chains_built,
-        facet_chains.total_docks_linked,
-        facet_chains.forward_hops_exact,
-        facet_chains.reverse_hops_exact,
-        facet_chains.wide_attr_val_roundtrip_exact,
-        facet_chains.collisions,
-        sparse_b5.b5_shell_count,
-        sparse_b5.b5_total_address_space,
-        sparse_b5.sparse_records_stored,
-        sparse_b5.all_depth_5_canonical,
-        sparse_b5.all_on_hyperboloid,
-        sparse_b5.all_even_odd_parity,
-        sparse_b5.key_collisions,
-        sparse_b5.center_collisions,
-        sparse_b5.hyp_broadcast_hops,
-        sparse_b5.flat_2d_broadcast_hops,
-        sparse_b5.flat_3d_broadcast_hops,
-        sparse_b5.flat_4d_d4_broadcast_hops,
-        fmt_f64(sparse_b5.speedup_vs_2d),
-        fmt_f64(sparse_b5.speedup_vs_3d),
-        fmt_f64(sparse_b5.speedup_vs_4d_d4),
-        format_join_json(&sparse_b5.join, "      "),
-        voronoi_json.join(",\n"),
-        fmt_phase(&phase_b2),
-        fmt_phase(&phase_b3),
-        cap_json.join(",\n"),
-        hopfield_ctrl.role,
-        hopfield_ctrl.dimension,
-        hopfield_ctrl.patterns_stored,
-        fmt_f64(hopfield_ctrl.load_alpha),
-        hopfield_ctrl.exact_fixed_points,
-        hopfield_ctrl.spurious_final_states,
-        fmt_f64(hopfield_ctrl.recall_accuracy),
-        fmt_mh(&modern_hopfield_b2),
-        fmt_mh(&modern_hopfield_b3),
-        fmt_1nn(&exact_1nn_b2),
-        fmt_1nn(&exact_1nn_b3),
-        fmt_unstored(&unstored_b2),
-        fmt_unstored(&unstored_b3),
-        bennett_cam.n_docks,
-        bennett_cam.target_obj_id,
-        bennett_cam.matched_docks,
-        bennett_cam.uncompute_residual_tags,
-        bennett_cam.ancilla_bits_erased,
-        bennett_cam.words_preserved_exact,
-        bennett_cam.bijective_inverse_exact,
-        bennett_cam.skip_uncompute_residual_tags,
-        bennett_cam.skip_uncompute_inverse_exact,
-        unitary_ctrl.hilbert_dim,
-        unitary_ctrl.n_beats,
-        fmt_f64(unitary_ctrl.fixed_point_residual),
-        fmt_f64(unitary_ctrl.max_norm_err),
-        fmt_f64(unitary_ctrl.initial_dist),
-        fmt_f64(unitary_ctrl.final_dist),
-        fmt_f64(unitary_ctrl.max_dist_drift),
-        fmt_f64(unitary_ctrl.contraction_ratio),
-        seq_json.join(",\n"),
-        ctx_report.junction_pairs,
-        ctx_report.total_branches,
-        ctx_report.noise_k,
-        ctx_report.scale_s,
-        ctx_report.order1_uncontextualized_correct,
-        fmt_f64(ctx_report.order1_accuracy),
-        ctx_report.order2_context_correct,
-        fmt_f64(ctx_report.order2_accuracy),
-        ctx_report.min_context_energy_gap,
-        wgsl_report.wgsl_validation_mode,
-        wgsl_report.shader_bytes,
-        wgsl_report.wgsl_syntax_checks_passed,
-        wgsl_report.has_workgroup_size_64_1_1,
-        wgsl_report.has_2d_dispatch_indexing,
-        wgsl_report.has_stride_x_bounds_guard,
-        wgsl_report.all_bindings_group0,
-        wgsl_report.has_emulated_i64_ops,
-        wgsl_report.has_three_compute_entrypoints,
-        wgsl_report.zero_float_ops_in_shader,
-        wgsl_report.cmp_wave_docks_checked,
-        wgsl_report.cmp_wave_dispatch_wg_x,
-        wgsl_report.cmp_wave_dispatch_wg_y,
-        wgsl_report.cmp_wave_bit_mismatches,
-        wgsl_report.cmp_wave_global_or_match,
-        wgsl_report.cmp_wave_bnr_empty_match,
-        wgsl_report.tropical_scale_s_tested,
-        wgsl_report.tropical_patterns_checked_b3,
-        wgsl_report.tropical_cues_checked_b3,
-        wgsl_report.tropical_bit_mismatches_b3,
-        wgsl_report.tropical_patterns_checked_b4,
-        wgsl_report.tropical_bit_mismatches_b4,
-        wgsl_report.tropical_patterns_checked_b5,
-        wgsl_report.tropical_bit_mismatches_b5,
-        wgsl_report.tropical_b5_antipode_s48_exact,
-        wgsl_report.tropical_b5_antipode_s100_exact,
-        wgsl_report.tropical_b6_antipode_s100_exact,
-        wgsl_report.legacy_i32_b5_antipode_corrupted,
-        wgsl_report.tropical_i64_overflows,
-    );
+    let payload = serde_json::json!({
+        "mode": cfg.mode.as_str(),
+        "wall_ms": wall_ms,
+        "word_slots": TERNARY_SLOTS,
+        "bank_trits": BANK_TRITS,
+        "bank_radix": BANK_RADIX,
+        "object_id_trits": OBJECT_ID_TRITS,
+        "object_id_capacity": OBJECT_ID_CAPACITY,
+        "legacy_object_id_capacity": BANK_RADIX,
+        "part_a_chained_b4_and_sparse_b5": {
+            "b4_full_join": join_to_value(&b4_join),
+            "b3_to_b4_facet_chains": facet_chains,
+            "sparse_b5": sparse_b5_val,
+        },
+        "part_b_integer_tropical_memory": {
+            "explicit_table_spurious_note": "Any explicit-table 1-NN argmin (tropical O+(4,1, Z), flat D4 1-NN, L1 1-NN, or beta->inf Modern Hopfield) returns an index in 0..M and has 0 out-of-table spurious states by construction, and real discrimination is verified via fixed-point stability, tie-boundary counts, and unstored-probe rejection.",
+            "voronoi_separation_audits": voronoi_audits,
+            "phase_transition_b2": phase_b2,
+            "phase_transition_b3": phase_b3,
+            "capacity_vs_flat_d4": capacity_rows,
+            "classical_hopfield_negative_control": hopfield_ctrl,
+            "modern_hopfield_softmax_baselines": [modern_hopfield_b2, modern_hopfield_b3],
+            "exact_l1_1nn_baselines": [exact_1nn_b2, exact_1nn_b3],
+            "unstored_probe_rejection": [unstored_b2, unstored_b3],
+            "bennett_reversible_chained_cam": bennett_cam,
+            "unitary_zero_attractor_control": unitary_ctrl,
+        },
+        "part_c_hetero_temporal_sequences": {
+            "playback_search_scope": "full_b3_8857_patterns",
+            "noisy_playback_rows": seq_rows,
+            "shared_node_context_split": ctx_report,
+        },
+        "part_d_wgsl_wave_parity": wgsl_report,
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize results json");
 
     let out_p = Path::new(&cfg.out_path);
     if let Some(parent) = out_p.parent() {

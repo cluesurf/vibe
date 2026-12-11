@@ -2,6 +2,9 @@
 name = "reversible-fluidic-pulse-rust"
 version = "0.1.0"
 edition.workspace = true
-description = "Deterministic zero-dependency verification engine for conservative Fredkin fluidic junctions, 3-water carry and full-adder circuits, 24-port D_4 ternary honeycomb pulse routing, Gray-code Aquarius swirl capacitors versus leaky-AND controls, and exact Z[zeta_9][1/6] quantum-pulse reversal"
+description = "Deterministic verification engine for conservative Fredkin fluidic junctions, 3-water carry and full-adder circuits, 24-port D_4 ternary honeycomb pulse routing, Gray-code Aquarius swirl capacitors versus leaky-AND controls, and exact Z[zeta_9][1/6] quantum-pulse reversal"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde_json.workspace = true

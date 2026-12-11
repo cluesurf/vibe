@@ -1,9 +1,17 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::hermitian_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
-use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
@@ -113,77 +121,52 @@ impl Z2 {
 type Vec5 = [Z2; 5];
 type Mat5 = [[Z2; 5]; 5];
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::cis(theta)
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
+        self * s
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
@@ -194,26 +177,6 @@ fn clean_f64(x: f64) -> f64 {
     } else {
         x
     }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    format!("{v:.12e}")
-}
-
-fn fmt_usize_slice(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_i64_slice(xs: &[i64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_f64_slice(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 fn dot4(a: [i64; 4], b: [i64; 4]) -> i64 {
@@ -698,6 +661,7 @@ fn d_inf3_word_height(sigma_mask: u32, word: &[usize]) -> (u8, [i64; 3], i64) {
     (p_bits, n, n[0] + n[1] + n[2])
 }
 
+#[derive(Serialize)]
 struct PartAReport {
     m64_cells: usize,
     m64_twisted_loop: Vec<usize>,
@@ -1015,6 +979,7 @@ fn mul_mod_general(x: &PackedMod, y: &PackedMod, p_a: u32, p_b: u32) -> PackedMo
     PackedMod { a, b }
 }
 
+#[derive(Serialize)]
 struct CongruenceBallInfo {
     label: String,
     modulus: String,
@@ -1264,6 +1229,7 @@ fn build_w6_h2_graph(f_mats: &[Mat5; 24], adj: &[[bool; 24]; 24]) -> (Vec<[usize
     (next_q, (w1, w2), bad_masks.len())
 }
 
+#[derive(Serialize)]
 struct ManifoldRecurrenceReport {
     label: String,
     n_cells: usize,
@@ -1544,6 +1510,7 @@ fn audit_and_run_manifold(
     }
 }
 
+#[derive(Serialize)]
 struct PartBReport {
     infinite_3434_b2_size: usize,
     infinite_3434_p0_t0_to_t4: [f64; 5],
@@ -1602,6 +1569,7 @@ fn run_part_b(
 // 3. PART C: NON-MARKOVIAN CPTP KRAUS QUANTUM PUSHFORWARDS UNDER FUNCTORIAL RETRACTIONS rho_S
 // =================================================================================================
 
+#[derive(Serialize)]
 struct PushforwardSheetReport {
     label: String,
     k_generators: usize,
@@ -1629,6 +1597,7 @@ struct PushforwardSheetReport {
     live_markov_blp_backflow: f64,
 }
 
+#[derive(Serialize)]
 struct PartCReport {
     b3_cells: usize,
     wf4_coin_angles: [f64; 5],
@@ -1641,66 +1610,13 @@ fn hermitian_trace_distance(diff: &[Vec<C64>]) -> f64 {
     if d_s == 0 {
         return 0.0;
     }
-    let m2 = 2 * d_s;
-    let mut h_real = vec![vec![0.0f64; m2]; m2];
-    for i in 0..d_s {
-        for j in 0..d_s {
-            h_real[i][j] = diff[i][j].re;
-            h_real[i + d_s][j + d_s] = diff[i][j].re;
-            h_real[i][j + d_s] = -diff[i][j].im;
-            h_real[i + d_s][j] = diff[i][j].im;
-        }
+    let mut flat = Vec::with_capacity(d_s * d_s);
+    for row in diff {
+        flat.extend_from_slice(row);
     }
-    for _ in 0..(40 * m2) {
-        let mut p = 0;
-        let mut q = 1;
-        let mut max_off = 0.0f64;
-        for i in 0..m2 {
-            for j in (i + 1)..m2 {
-                let v = h_real[i][j].abs();
-                if v > max_off {
-                    max_off = v;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_off < 1e-13 {
-            break;
-        }
-        let diff_diag = h_real[q][q] - h_real[p][p];
-        let t_rot = if diff_diag.abs() < 1e-30 {
-            if h_real[p][q] >= 0.0 { 1.0 } else { -1.0 }
-        } else {
-            let phi = diff_diag / (2.0 * h_real[p][q]);
-            let sgn = if phi >= 0.0 { 1.0 } else { -1.0 };
-            sgn / (phi.abs() + (1.0 + phi * phi).sqrt())
-        };
-        let c = 1.0 / (1.0 + t_rot * t_rot).sqrt();
-        let s = t_rot * c;
-        let app = h_real[p][p];
-        let aqq = h_real[q][q];
-        let apq = h_real[p][q];
-        h_real[p][p] = app - t_rot * apq;
-        h_real[q][q] = aqq + t_rot * apq;
-        h_real[p][q] = 0.0;
-        h_real[q][p] = 0.0;
-        for k in 0..m2 {
-            if k != p && k != q {
-                let akp = h_real[k][p];
-                let akq = h_real[k][q];
-                h_real[k][p] = c * akp - s * akq;
-                h_real[p][k] = h_real[k][p];
-                h_real[k][q] = s * akp + c * akq;
-                h_real[q][k] = h_real[k][q];
-            }
-        }
-    }
-    let mut sum_abs = 0.0f64;
-    for i in 0..m2 {
-        sum_abs += h_real[i][i].abs();
-    }
-    clean_f64(0.25 * sum_abs)
+    let eigs = hermitian_eigenvalues(d_s, &flat);
+    let sum_abs: f64 = eigs.iter().map(|v| v.abs()).sum();
+    clean_f64(0.5 * sum_abs)
 }
 
 fn run_part_c(f_mats: &[Mat5; 24]) -> PartCReport {
@@ -2226,6 +2142,7 @@ fn run_part_c(f_mats: &[Mat5; 24]) -> PartCReport {
 // 4. SELF-TESTS AND JSON SERIALIZATION
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SelfTestReport {
     all_passed: bool,
     refl_lorentz_errs: usize,
@@ -2308,188 +2225,31 @@ fn serialize_json(
     pb: &PartBReport,
     pc: &PartCReport,
 ) -> String {
-    let mut s = String::with_capacity(16_384);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.virtual_fibration_quantum_pushforward.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-    s.push_str("  \"deterministic_zero_prng\": true,\n");
-
-    s.push_str("  \"self_tests\": {\n");
-    s.push_str(&format!("    \"all_passed\": {},\n", st.all_passed));
-    s.push_str(&format!("    \"refl_lorentz_errs\": {},\n", st.refl_lorentz_errs));
-    s.push_str(&format!("    \"refl_invol_errs\": {},\n", st.refl_invol_errs));
-    s.push_str(&format!("    \"coxeter_comm_matches\": {},\n", st.coxeter_comm_matches));
-    s.push_str(&format!("    \"fast_coin_max_diff\": {},\n", fmt_f64(st.fast_coin_max_diff)));
-    s.push_str(&format!("    \"all_fa_id_mod_sqrt2\": {}\n", st.all_fa_id_mod_sqrt2));
-    s.push_str("  },\n");
-
-    s.push_str("  \"part_a_virtual_s1_fibration\": {\n");
-    s.push_str(&format!("    \"m64_cells\": {},\n", pa.m64_cells));
-    s.push_str(&format!("    \"m64_twisted_loop\": {},\n", fmt_usize_slice(&pa.m64_twisted_loop)));
-    s.push_str(&format!("    \"m64_twisted_loop_xor\": {},\n", pa.m64_twisted_loop_xor));
-    s.push_str(&format!("    \"m64_twisted_loop_q8_parity\": {},\n", pa.m64_twisted_loop_q8_parity));
-    s.push_str(&format!("    \"m64_sigma_opt_acyclic_twists\": {},\n", pa.m64_sigma_opt_acyclic_twists));
-    s.push_str(&format!("    \"m64_sigma_twist_acyclic_twists\": {},\n", pa.m64_sigma_twist_acyclic_twists));
-    s.push_str(&format!("    \"m512_cells\": {},\n", pa.m512_cells));
-    s.push_str(&format!("    \"m512_index_over_m64\": {},\n", pa.m512_index_over_m64));
-    s.push_str(&format!("    \"m512_connected_cells\": {},\n", pa.m512_connected_cells));
-    s.push_str(&format!("    \"m512_boundary_walls\": {},\n", pa.m512_boundary_walls));
-    s.push_str(&format!("    \"m512_covering_defects\": {},\n", pa.m512_covering_defects));
-    s.push_str(&format!("    \"m512_q8_parity_edge_defects\": {},\n", pa.m512_q8_parity_edge_defects));
-    s.push_str(&format!("    \"m512_k_untwist_cells\": {},\n", pa.m512_k_untwist_cells));
-    s.push_str(&format!("    \"m512_k_untwist_acyclic_cells\": {},\n", pa.m512_k_untwist_acyclic_cells));
-    s.push_str(&format!("    \"m512_k_untwist_acyclic_fraction\": {},\n", fmt_f64(pa.m512_k_untwist_acyclic_fraction)));
-    s.push_str(&format!("    \"m512_sigma_opt_lk_plus_f\": {},\n", fmt_usize_slice(&pa.m512_sigma_opt_lk_plus_f)));
-    s.push_str(&format!("    \"m512_sigma_opt_lk_minus_f\": {},\n", fmt_usize_slice(&pa.m512_sigma_opt_lk_minus_f)));
-    s.push_str(&format!("    \"m512_sigma_opt_lk_plus_chi\": {},\n", pa.m512_sigma_opt_lk_plus_chi));
-    s.push_str(&format!("    \"m512_sigma_opt_lk_minus_chi\": {},\n", pa.m512_sigma_opt_lk_minus_chi));
-    s.push_str(&format!("    \"m512_sigma_opt_lk_plus_beta\": {},\n", fmt_usize_slice(&pa.m512_sigma_opt_lk_plus_beta)));
-    s.push_str(&format!("    \"m512_sigma_opt_lk_minus_beta\": {},\n", fmt_usize_slice(&pa.m512_sigma_opt_lk_minus_beta)));
-    s.push_str(&format!("    \"m512_sigma_opt_parity_chis\": {},\n", fmt_i64_slice(&pa.m512_sigma_opt_parity_chis)));
-    s.push_str(&format!("    \"m512_sigma_opt_global_chi_sum\": {},\n", pa.m512_sigma_opt_global_chi_sum));
-    s.push_str(&format!("    \"m512_sigma_opt_global_f_sums\": {},\n", fmt_usize_slice(&pa.m512_sigma_opt_global_f_sums)));
-    s.push_str(&format!("    \"m512_sigma_twist_all512_connected_cells\": {},\n", pa.m512_sigma_twist_all512_connected_cells));
-    s.push_str(&format!("    \"m512_sigma_twist_lk_f\": {},\n", fmt_usize_slice(&pa.m512_sigma_twist_lk_f)));
-    s.push_str(&format!("    \"m512_sigma_twist_lk_chi\": {},\n", pa.m512_sigma_twist_lk_chi));
-    s.push_str(&format!("    \"m512_sigma_twist_lk_beta\": {},\n", fmt_usize_slice(&pa.m512_sigma_twist_lk_beta)));
-    s.push_str(&format!("    \"m512_sigma_twist_global_chi_sum\": {},\n", pa.m512_sigma_twist_global_chi_sum));
-    s.push_str(&format!("    \"m512_unit_loop_opt\": {},\n", fmt_usize_slice(&pa.m512_unit_loop_opt)));
-    s.push_str(&format!("    \"m512_unit_loop_opt_chi\": {},\n", pa.m512_unit_loop_opt_chi));
-    s.push_str(&format!("    \"m512_unit_loop_twist\": {},\n", fmt_usize_slice(&pa.m512_unit_loop_twist)));
-    s.push_str(&format!("    \"m512_unit_loop_twist_chi\": {},\n", pa.m512_unit_loop_twist_chi));
-    s.push_str(&format!("    \"ascent_k_values\": {},\n", fmt_i64_slice(&pa.ascent_k_values)));
-    s.push_str(&format!("    \"ascent_chi_opt\": {},\n", fmt_i64_slice(&pa.ascent_chi_opt)));
-    s.push_str(&format!("    \"ascent_chi_twist\": {}\n", fmt_i64_slice(&pa.ascent_chi_twist)));
-    s.push_str("  },\n");
-
-    s.push_str("  \"part_b_injectivity_radius_and_recurrence\": {\n");
-    s.push_str(&format!("    \"infinite_3434_b2_size\": {},\n", pb.infinite_3434_b2_size));
-    s.push_str(&format!("    \"infinite_3434_p0_t0_to_t4\": {},\n", fmt_f64_slice(&pb.infinite_3434_p0_t0_to_t4)));
-    s.push_str(&format!("    \"w6_h2_separating_functionals\": [{}, {}],\n", pb.w6_h2_separating_functionals[0], pb.w6_h2_separating_functionals[1]));
-    s.push_str(&format!("    \"w6_h2_bad_ker_masks_separated\": {},\n", pb.w6_h2_bad_ker_masks_separated));
-    s.push_str("    \"congruence_balls\": [\n");
-    for (idx, b) in pb.congruence_balls.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"label\": \"{}\",\n", b.label));
-        s.push_str(&format!("        \"modulus\": \"{}\",\n", b.modulus));
-        s.push_str(&format!("        \"shells_r3\": {},\n", fmt_usize_slice(&b.shells_r3)));
-        s.push_str(&format!("        \"b2_size\": {},\n", b.b2_size));
-        s.push_str(&format!("        \"non_comm_4cycles\": {},\n", b.non_comm_4cycles));
-        s.push_str(&format!("        \"r_inj\": {}\n", b.r_inj));
-        if idx + 1 < pb.congruence_balls.len() {
-            s.push_str("      },\n");
-        } else {
-            s.push_str("      }\n");
-        }
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"manifolds_recurrence\": [\n");
-    for (idx, m) in pb.manifolds_recurrence.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"label\": \"{}\",\n", m.label));
-        s.push_str(&format!("        \"n_cells\": {},\n", m.n_cells));
-        s.push_str(&format!("        \"boundary_walls\": {},\n", m.boundary_walls));
-        s.push_str(&format!("        \"self_loops\": {},\n", m.self_loops));
-        s.push_str(&format!("        \"parallel_edges\": {},\n", m.parallel_edges));
-        s.push_str(&format!("        \"invol_errors\": {},\n", m.invol_errors));
-        s.push_str(&format!("        \"is_bipartite\": {},\n", m.is_bipartite));
-        s.push_str(&format!("        \"non_comm_4cycles\": {},\n", m.non_comm_4cycles));
-        s.push_str(&format!("        \"b2_size\": {},\n", m.b2_size));
-        s.push_str(&format!("        \"r_inj\": {},\n", m.r_inj));
-        s.push_str(&format!("        \"diameter\": {},\n", m.diameter));
-        s.push_str(&format!("        \"shells\": {},\n", fmt_usize_slice(&m.shells)));
-        s.push_str(&format!("        \"walk_steps\": {},\n", m.walk_steps));
-        s.push_str(&format!("        \"max_unitarity_err\": {},\n", fmt_f64(m.max_unitarity_err)));
-        s.push_str(&format!("        \"p0_t2\": {},\n", fmt_f64(m.p0_t2)));
-        s.push_str(&format!("        \"p0_t4\": {},\n", fmt_f64(m.p0_t4)));
-        s.push_str(&format!("        \"p0_t4_diff_from_infinite\": {},\n", fmt_f64(m.p0_t4_diff_from_infinite)));
-        s.push_str(&format!("        \"p0_mean\": {},\n", fmt_f64(m.p0_mean)));
-        s.push_str(&format!("        \"p0_max_revival\": {},\n", fmt_f64(m.p0_max_revival)));
-        s.push_str(&format!("        \"t_max_revival\": {},\n", m.t_max_revival));
-        s.push_str(&format!("        \"poincare_min_l2_dist\": {},\n", fmt_f64(m.poincare_min_l2_dist)));
-        s.push_str(&format!("        \"poincare_t_best\": {},\n", m.poincare_t_best));
-        s.push_str(&format!("        \"first_deviation_step_from_infinite\": {}\n", m.first_deviation_step_from_infinite));
-        if idx + 1 < pb.manifolds_recurrence.len() {
-            s.push_str("      },\n");
-        } else {
-            s.push_str("      }\n");
-        }
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"part_c_non_markovian_quantum_pushforward\": {\n");
-    s.push_str(&format!("    \"b3_cells\": {},\n", pc.b3_cells));
-    s.push_str(&format!("    \"wf4_coin_angles\": {},\n", fmt_f64_slice(&pc.wf4_coin_angles)));
-    s.push_str(&format!("    \"wf4_coin_unitarity_err\": {},\n", fmt_f64(pc.wf4_coin_unitarity_err)));
-    s.push_str("    \"rows\": [\n");
-    for (idx, r) in pc.rows.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"label\": \"{}\",\n", r.label));
-        s.push_str(&format!("        \"k_generators\": {},\n", r.k_generators));
-        s.push_str(&format!("        \"complementary_facets\": {},\n", r.complementary_facets));
-        s.push_str(&format!("        \"p_stay\": {},\n", fmt_f64(r.p_stay)));
-        s.push_str(&format!("        \"kraus_operator_count\": {},\n", r.kraus_operator_count));
-        s.push_str(&format!("        \"kraus_completeness_err\": {},\n", fmt_f64(r.kraus_completeness_err)));
-        s.push_str(&format!("        \"kraus_trace_preservation_err\": {},\n", fmt_f64(r.kraus_trace_preservation_err)));
-        s.push_str(&format!("        \"single_step_coherence_ratio\": {},\n", fmt_f64(r.single_step_coherence_ratio)));
-        s.push_str(&format!("        \"single_step_coherence_loss\": {},\n", fmt_f64(r.single_step_coherence_loss)));
-        s.push_str(&format!("        \"kraus_dilation_d0\": {},\n", fmt_f64(r.kraus_dilation_d0)));
-        s.push_str(&format!("        \"kraus_dilation_d1\": {},\n", fmt_f64(r.kraus_dilation_d1)));
-        s.push_str(&format!("        \"kraus_dilation_d2\": {},\n", fmt_f64(r.kraus_dilation_d2)));
-        s.push_str(&format!("        \"kraus_dilation_blp_backflow\": {},\n", fmt_f64(r.kraus_dilation_blp_backflow)));
-        s.push_str(&format!("        \"markov_semigroup_d1\": {},\n", fmt_f64(r.markov_semigroup_d1)));
-        s.push_str(&format!("        \"markov_semigroup_d2\": {},\n", fmt_f64(r.markov_semigroup_d2)));
-        s.push_str(&format!("        \"markov_semigroup_blp_backflow\": {},\n", fmt_f64(r.markov_semigroup_blp_backflow)));
-        s.push_str(&format!("        \"live_wf4_trace_err\": {},\n", fmt_f64(r.live_wf4_trace_err)));
-        s.push_str(&format!("        \"live_wf4_d0\": {},\n", fmt_f64(r.live_wf4_d0)));
-        s.push_str(&format!("        \"live_wf4_d1\": {},\n", fmt_f64(r.live_wf4_d1)));
-        s.push_str(&format!("        \"live_wf4_d2\": {},\n", fmt_f64(r.live_wf4_d2)));
-        s.push_str(&format!("        \"live_wf4_blp_backflow\": {},\n", fmt_f64(r.live_wf4_blp_backflow)));
-        s.push_str(&format!("        \"live_markov_d1\": {},\n", fmt_f64(r.live_markov_d1)));
-        s.push_str(&format!("        \"live_markov_d2\": {},\n", fmt_f64(r.live_markov_d2)));
-        s.push_str(&format!("        \"live_markov_blp_backflow\": {}\n", fmt_f64(r.live_markov_blp_backflow)));
-        if idx + 1 < pc.rows.len() {
-            s.push_str("      },\n");
-        } else {
-            s.push_str("      }\n");
-        }
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"epistemic_boundaries\": {\n");
-    s.push_str("    \"k_untwist_kills_all_q8_parities_and_untwists_sigma_opt\": true,\n");
-    s.push_str("    \"gauss_bonnet_forbids_global_chi_one_on_finite_24cell_manifold\": true,\n");
-    s.push_str("    \"m512_global_f1_algebraic_s1_fibration_exact\": true,\n");
-    s.push_str("    \"w6_h2_and_mod5_achieve_exact_r_inj_2_and_481_ball\": true,\n");
-    s.push_str("    \"quantum_pushforward_is_cptp_and_strictly_non_markovian\": true\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let doc = json!({
+        "schema": "vibe.virtual_fibration_quantum_pushforward.v1",
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "deterministic_zero_prng": true,
+        "self_tests": st,
+        "part_a_virtual_s1_fibration": pa,
+        "part_b_injectivity_radius_and_recurrence": pb,
+        "part_c_non_markovian_quantum_pushforward": pc,
+        "epistemic_boundaries": {
+            "k_untwist_kills_all_q8_parities_and_untwists_sigma_opt": true,
+            "gauss_bonnet_forbids_global_chi_one_on_finite_24cell_manifold": true,
+            "m512_global_f1_algebraic_s1_fibration_exact": true,
+            "w6_h2_and_mod5_achieve_exact_r_inj_2_and_481_ball": true,
+            "quantum_pushforward_is_cptp_and_strictly_non_markovian": true,
+        },
+    });
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("Unsupported CLI argument: {other}"),
-        }
-        i += 1;
-    }
-    assert!(mode == "smoke" || mode == "full", "Mode must be smoke or full");
+    // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) { "smoke" } else { "full" };
+    let out_path = args.out;
     let walk_steps = if mode == "smoke" { 120usize } else { 600usize };
 
     let t0 = Instant::now();
@@ -2507,7 +2267,7 @@ fn main() {
     let pc = run_part_c(&f_mats);
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let json = serialize_json(&mode, wall_ms, &st, &pa, &pb, &pc);
+    let json = serialize_json(mode, wall_ms, &st, &pa, &pb, &pc);
     if let Some(p) = out_path {
         if let Some(parent) = p.parent() {
             if !parent.as_os_str().is_empty() {

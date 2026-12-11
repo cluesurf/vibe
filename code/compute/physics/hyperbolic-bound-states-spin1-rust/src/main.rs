@@ -33,8 +33,6 @@ use std::time::Instant;
 type C64 = Complex64;
 
 trait C64Ext: Sized {
-    const ZERO: Self;
-    const ONE: Self;
     fn exp_i(theta: f64) -> Self;
     fn add(self, o: Self) -> Self;
     fn sub(self, o: Self) -> Self;
@@ -46,8 +44,6 @@ trait C64Ext: Sized {
 }
 
 impl C64Ext for C64 {
-    const ZERO: Self = Complex64::new(0.0, 0.0);
-    const ONE: Self = Complex64::new(1.0, 0.0);
     #[inline]
     fn exp_i(theta: f64) -> Self {
         Complex64::new(theta.cos(), theta.sin())

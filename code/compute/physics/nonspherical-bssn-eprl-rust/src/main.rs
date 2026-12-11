@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
@@ -2903,148 +2905,134 @@ fn run_part3_curved_overlap_and_rg(mode: &str) -> Part3CurvedOverlapRgReport {
 }
 
 // =================================================================================================
-// DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// DETERMINISTIC JSON SERIALIZATION (BACKED BY `serde_json` + `base::json`)
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
+fn json_bssn_run(r: &BssnRunSummary) -> serde_json::Value {
+    serde_json::json!({
+        "l": r.l,
+        "h": r.h,
+        "stencil": r.stencil,
+        "quadrupole": r.quadrupole,
+        "extractionZone": r.extraction_zone,
+        "nSteps": r.n_steps,
+        "tEnd": r.t_end,
+        "initialLichRes": r.initial_lich_res,
+        "initialHamL2": r.initial_ham_l2,
+        "finalHamL2": r.final_ham_l2,
+        "finalMomL2": r.final_mom_l2,
+        "finalPsi4Plus": r.final_psi4_plus,
+        "finalPsi4Cross": r.final_psi4_cross,
+        "finalPsi4Im": r.final_psi4_im,
+        "finalEPlus": r.final_e_plus,
+        "finalECross": r.final_e_cross,
+        "finalBPlus": r.final_b_plus,
+        "finalBCross": r.final_b_cross,
+        "finalShearRms": r.final_shear_rms,
+        "finalCentralPhi": r.final_central_phi,
+        "finalCentralAlpha": r.final_central_alpha,
+    })
 }
 
-fn json_bssn_run(r: &BssnRunSummary) -> String {
-    format!(
-        "{{\"l\":{},\"h\":{},\"stencil\":\"{}\",\"quadrupole\":\"{}\",\"extractionZone\":\"{}\",\"nSteps\":{},\"tEnd\":{},\"initialLichRes\":{},\"initialHamL2\":{},\"finalHamL2\":{},\"finalMomL2\":{},\"finalPsi4Plus\":{},\"finalPsi4Cross\":{},\"finalPsi4Im\":{},\"finalEPlus\":{},\"finalECross\":{},\"finalBPlus\":{},\"finalBCross\":{},\"finalShearRms\":{},\"finalCentralPhi\":{},\"finalCentralAlpha\":{}}}",
-        r.l,
-        fmt_f64(r.h),
-        r.stencil,
-        r.quadrupole,
-        r.extraction_zone,
-        r.n_steps,
-        fmt_f64(r.t_end),
-        fmt_f64(r.initial_lich_res),
-        fmt_f64(r.initial_ham_l2),
-        fmt_f64(r.final_ham_l2),
-        fmt_f64(r.final_mom_l2),
-        fmt_f64(r.final_psi4_plus),
-        fmt_f64(r.final_psi4_cross),
-        fmt_f64(r.final_psi4_im),
-        fmt_f64(r.final_e_plus),
-        fmt_f64(r.final_e_cross),
-        fmt_f64(r.final_b_plus),
-        fmt_f64(r.final_b_cross),
-        fmt_f64(r.final_shear_rms),
-        fmt_f64(r.final_central_phi),
-        fmt_f64(r.final_central_alpha),
-    )
+fn json_pos_lambda(c: &PositiveLambdaControl) -> serde_json::Value {
+    serde_json::json!({
+        "edgeLength": c.edge_length,
+        "gVal": c.g_val,
+        "mScalar": c.m_scalar,
+        "lambdaCc": c.lambda_cc,
+        "vol4": c.vol4,
+        "dVol4Dl": c.d_vol4_dl,
+        "hingeArea": c.hinge_area,
+        "dAreaDl": c.d_area_dl,
+        "dSMatterDl": c.d_s_matter_dl,
+        "deficitEpsPhysical": c.deficit_eps_physical,
+        "deficitEpsAntiGravity": c.deficit_eps_anti_gravity,
+        "reggeRicciScalar": c.regge_ricci_scalar,
+        "exactDeSitterRicci": c.exact_de_sitter_ricci,
+        "deSitterRicciErr": c.de_sitter_ricci_err,
+    })
 }
 
-fn json_pos_lambda(c: &PositiveLambdaControl) -> String {
-    format!(
-        "{{\"edgeLength\":{},\"gVal\":{},\"mScalar\":{},\"lambdaCc\":{},\"vol4\":{},\"dVol4Dl\":{},\"hingeArea\":{},\"dAreaDl\":{},\"dSMatterDl\":{},\"deficitEpsPhysical\":{},\"deficitEpsAntiGravity\":{},\"reggeRicciScalar\":{},\"exactDeSitterRicci\":{},\"deSitterRicciErr\":{}}}",
-        fmt_f64(c.edge_length),
-        fmt_f64(c.g_val),
-        fmt_f64(c.m_scalar),
-        fmt_f64(c.lambda_cc),
-        fmt_f64(c.vol4),
-        fmt_f64(c.d_vol4_dl),
-        fmt_f64(c.hinge_area),
-        fmt_f64(c.d_area_dl),
-        fmt_f64(c.d_s_matter_dl),
-        fmt_f64(c.deficit_eps_physical),
-        fmt_f64(c.deficit_eps_anti_gravity),
-        fmt_f64(c.regge_ricci_scalar),
-        fmt_f64(c.exact_de_sitter_ricci),
-        fmt_f64(c.de_sitter_ricci_err),
-    )
+fn json_eprl_row(r: &EprlCouplingRow) -> serde_json::Value {
+    serde_json::json!({
+        "gVal": r.g_val,
+        "couplingFactor": r.coupling_factor,
+        "lSaddle": r.l_saddle,
+        "deficitEps": r.deficit_eps,
+        "dAreaDl": r.d_area_dl,
+        "dSMatterDl": r.d_s_matter_dl,
+        "einsteinReggeResidual": r.einstein_regge_residual,
+        "schlafliResidual": r.schlafli_residual,
+        "totalVol4": r.total_vol4,
+    })
 }
 
-fn json_eprl_row(r: &EprlCouplingRow) -> String {
-    format!(
-        "{{\"gVal\":{},\"couplingFactor\":{},\"lSaddle\":{},\"deficitEps\":{},\"dAreaDl\":{},\"dSMatterDl\":{},\"einsteinReggeResidual\":{},\"schlafliResidual\":{},\"totalVol4\":{}}}",
-        fmt_f64(r.g_val),
-        fmt_f64(r.coupling_factor),
-        fmt_f64(r.l_saddle),
-        fmt_f64(r.deficit_eps),
-        fmt_f64(r.d_area_dl),
-        fmt_f64(r.d_s_matter_dl),
-        fmt_f64(r.einstein_regge_residual),
-        fmt_f64(r.schlafli_residual),
-        fmt_f64(r.total_vol4),
-    )
+fn json_scale_row(r: &EprlScaleRow) -> serde_json::Value {
+    serde_json::json!({
+        "lambdaScale": r.lambda_scale,
+        "globalAmpAbs": r.global_amp_abs,
+        "fresnelRatio": r.fresnel_ratio,
+        "winAmpSaddle": r.win_amp_saddle,
+        "winAmpFlat": r.win_amp_flat,
+        "winAmpHalfCoupling": r.win_amp_half_coupling,
+        "winAmpWrongSign": r.win_amp_wrong_sign,
+        "flatSuppressionRatio": r.flat_suppression_ratio,
+        "halfCouplingSuppressionRatio": r.half_coupling_suppression_ratio,
+        "wrongSignSuppressionRatio": r.wrong_sign_suppression_ratio,
+        "peakLEstimate": r.peak_l_estimate,
+        "peakLError": r.peak_l_error,
+        "cosineSectorSaddleAmp": r.cosine_sector_saddle_amp,
+        "cosineSectorMirrorAmp": r.cosine_sector_mirror_amp,
+    })
 }
 
-fn json_scale_row(r: &EprlScaleRow) -> String {
-    format!(
-        "{{\"lambdaScale\":{},\"globalAmpAbs\":{},\"fresnelRatio\":{},\"winAmpSaddle\":{},\"winAmpFlat\":{},\"winAmpHalfCoupling\":{},\"winAmpWrongSign\":{},\"flatSuppressionRatio\":{},\"halfCouplingSuppressionRatio\":{},\"wrongSignSuppressionRatio\":{},\"peakLEstimate\":{},\"peakLError\":{},\"cosineSectorSaddleAmp\":{},\"cosineSectorMirrorAmp\":{}}}",
-        fmt_f64(r.lambda_scale),
-        fmt_f64(r.global_amp_abs),
-        fmt_f64(r.fresnel_ratio),
-        fmt_f64(r.win_amp_saddle),
-        fmt_f64(r.win_amp_flat),
-        fmt_f64(r.win_amp_half_coupling),
-        fmt_f64(r.win_amp_wrong_sign),
-        fmt_f64(r.flat_suppression_ratio),
-        fmt_f64(r.half_coupling_suppression_ratio),
-        fmt_f64(r.wrong_sign_suppression_ratio),
-        fmt_f64(r.peak_l_estimate),
-        fmt_f64(r.peak_l_error),
-        fmt_f64(r.cosine_sector_saddle_amp),
-        fmt_f64(r.cosine_sector_mirror_amp),
-    )
+fn json_sdw(r: &SeeleyDeWittExtraction) -> serde_json::Value {
+    serde_json::json!({
+        "label": r.label,
+        "aLat": r.a_lat,
+        "m0": r.m0,
+        "tHk": r.t_hk,
+        "maxGwErr": r.max_gw_err,
+        "b0": r.b0,
+        "b1S4": r.b1_s4,
+        "b1S2S2": r.b1_s2s2,
+        "b1S2T2": r.b1_s2t2,
+        "b1Mean": r.b1_mean,
+        "b2S4": r.b2_s4,
+        "b2S2S2": r.b2_s2s2,
+        "b2S2T2": r.b2_s2t2,
+        "cR": r.c_r,
+        "cW": r.c_w,
+        "cE": r.c_e,
+        "sakharovWeight": r.sakharov_w_weyl_or_scalar,
+    })
 }
 
-fn json_sdw(r: &SeeleyDeWittExtraction) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"aLat\":{},\"m0\":{},\"tHk\":{},\"maxGwErr\":{},\"b0\":{},\"b1S4\":{},\"b1S2S2\":{},\"b1S2T2\":{},\"b1Mean\":{},\"b2S4\":{},\"b2S2S2\":{},\"b2S2T2\":{},\"cR\":{},\"cW\":{},\"cE\":{},\"sakharovWeight\":{}}}",
-        r.label,
-        fmt_f64(r.a_lat),
-        fmt_f64(r.m0),
-        fmt_f64(r.t_hk),
-        fmt_f64(r.max_gw_err),
-        fmt_f64(r.b0),
-        fmt_f64(r.b1_s4),
-        fmt_f64(r.b1_s2s2),
-        fmt_f64(r.b1_s2t2),
-        fmt_f64(r.b1_mean),
-        fmt_f64(r.b2_s4),
-        fmt_f64(r.b2_s2s2),
-        fmt_f64(r.b2_s2t2),
-        fmt_f64(r.c_r),
-        fmt_f64(r.c_w),
-        fmt_f64(r.c_e),
-        fmt_f64(r.sakharov_w_weyl_or_scalar),
-    )
-}
-
-fn json_rg(r: &RgFlowSummary) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"n0\":{},\"nWeyl\":{},\"n1\":{},\"wWeylUsed\":{},\"cRFermionUsed\":{},\"cWWeylUsed\":{},\"nEffSakharov\":{},\"betaWTotal\":{},\"tUv\":{},\"tIr\":{},\"gUv\":{},\"invGIr\":{},\"gIr\":{},\"alphaWUv\":{},\"alphaWIr\":{},\"alphaWAnalyticErr\":{},\"lambdaWUv\":{},\"lambdaWIr\":{},\"alphaRUv\":{},\"alphaRIr\":{},\"scalaronMassSqIr\":{}}}",
-        r.label,
-        fmt_f64(r.n0),
-        fmt_f64(r.n_weyl),
-        fmt_f64(r.n1),
-        fmt_f64(r.w_weyl_used),
-        fmt_f64(r.c_r_fermion_used),
-        fmt_f64(r.c_w_weyl_used),
-        fmt_f64(r.n_eff_sakharov),
-        fmt_f64(r.beta_w_total),
-        fmt_f64(r.t_uv),
-        fmt_f64(r.t_ir),
-        fmt_f64(r.g_uv),
-        fmt_f64(r.inv_g_ir),
-        fmt_f64(r.g_ir),
-        fmt_f64(r.alpha_w_uv),
-        fmt_f64(r.alpha_w_ir),
-        fmt_f64(r.alpha_w_analytic_err),
-        fmt_f64(r.lambda_w_uv),
-        fmt_f64(r.lambda_w_ir),
-        fmt_f64(r.alpha_r_uv),
-        fmt_f64(r.alpha_r_ir),
-        fmt_f64(r.scalaron_mass_sq_ir),
-    )
+fn json_rg(r: &RgFlowSummary) -> serde_json::Value {
+    serde_json::json!({
+        "label": r.label,
+        "n0": r.n0,
+        "nWeyl": r.n_weyl,
+        "n1": r.n1,
+        "wWeylUsed": r.w_weyl_used,
+        "cRFermionUsed": r.c_r_fermion_used,
+        "cWWeylUsed": r.c_w_weyl_used,
+        "nEffSakharov": r.n_eff_sakharov,
+        "betaWTotal": r.beta_w_total,
+        "tUv": r.t_uv,
+        "tIr": r.t_ir,
+        "gUv": r.g_uv,
+        "invGIr": r.inv_g_ir,
+        "gIr": r.g_ir,
+        "alphaWUv": r.alpha_w_uv,
+        "alphaWIr": r.alpha_w_ir,
+        "alphaWAnalyticErr": r.alpha_w_analytic_err,
+        "lambdaWUv": r.lambda_w_uv,
+        "lambdaWIr": r.lambda_w_ir,
+        "alphaRUv": r.alpha_r_uv,
+        "alphaRIr": r.alpha_r_ir,
+        "scalaronMassSqIr": r.scalaron_mass_sq_ir,
+    })
 }
 
 fn serialize_suite(
@@ -3054,89 +3042,79 @@ fn serialize_suite(
     p2: &Part2MatterCoupledEprlReport,
     p3: &Part3CurvedOverlapRgReport,
 ) -> String {
-    let g_scan_json = p2.g_scan.iter().map(json_eprl_row).collect::<Vec<_>>().join(",");
-    let ladder_json = p2
-        .eprl_scale_ladder
-        .iter()
-        .map(json_scale_row)
-        .collect::<Vec<_>>()
-        .join(",");
-    let d4_scan_json = p3.overlap_d4_scan.iter().map(json_sdw).collect::<Vec<_>>().join(",");
+    let g_scan_json: Vec<serde_json::Value> = p2.g_scan.iter().map(json_eprl_row).collect();
+    let ladder_json: Vec<serde_json::Value> = p2.eprl_scale_ladder.iter().map(json_scale_row).collect();
+    let d4_scan_json: Vec<serde_json::Value> = p3.overlap_d4_scan.iter().map(json_sdw).collect();
 
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"part1NonsphericalBssn\": {{\n    \"lCoarse\": {},\n    \"lFine\": {},\n    \"kappa\": {},\n    \"d4PlusCoarse\": {},\n    \"d4PlusFine\": {},\n    \"d4CrossCoarse\": {},\n    \"d4CrossFine\": {},\n    \"z3PlusCoarse\": {},\n    \"z3PlusFine\": {},\n    \"z3CrossCoarse\": {},\n    \"z3CrossFine\": {},\n    \"sphericalControlD4\": {},\n    \"sphericalControlZ3\": {},\n    \"d4HamConvergenceOrder\": {},\n    \"d4MomConvergenceOrder\": {},\n    \"z3HamConvergenceOrder\": {},\n    \"z3MomConvergenceOrder\": {},\n    \"d4AnisotropyCoarse\": {},\n    \"d4AnisotropyFine\": {},\n    \"z3AnisotropyCoarse\": {},\n    \"z3AnisotropyFine\": {},\n    \"d4AnisotropyOrder\": {},\n    \"z3AnisotropyOrder\": {},\n    \"anisotropySuppressionRatioFine\": {}\n  }},\n  \"part2MatterCoupledEprl\": {{\n    \"lFlat\": {},\n    \"flatDeficitErr\": {},\n    \"p1FemConstantGradientErr\": {},\n    \"schlafliIdentityMaxErr\": {},\n    \"positiveLambdaControl\": {},\n    \"gScan\": [{}],\n    \"canonicalG\": {},\n    \"canonicalSaddle\": {},\n    \"halfCoupling4PiSaddle\": {},\n    \"halfCouplingResidualInTrue8PiEq\": {},\n    \"wrongSignMinus8PiSaddle\": {},\n    \"wrongSignResidualInTrue8PiEq\": {},\n    \"eprlScaleLadder\": [{}],\n    \"deficitLinearityR2\": {}\n  }},\n  \"part3CurvedOverlapRg\": {{\n    \"scalarMinimal\": {},\n    \"scalarConformal\": {},\n    \"overlapContinuumA0\": {},\n    \"overlapD4Scan\": [{}],\n    \"rgSmContinuum\": {},\n    \"rgSmD4FiniteA\": {},\n    \"rgSpin10_220HContinuum\": {},\n    \"rgSpin10_220HD4FiniteA\": {},\n    \"uvDiscretizationGIrRelShiftSpin10\": {},\n    \"uvDiscretizationAlphaRIrRelShiftSpin10\": {}\n  }}\n}}\n",
-        mode,
-        fmt_f64(elapsed_ms),
-        p1.l_coarse,
-        p1.l_fine,
-        fmt_f64(p1.kappa),
-        json_bssn_run(&p1.d4_plus_coarse),
-        json_bssn_run(&p1.d4_plus_fine),
-        json_bssn_run(&p1.d4_cross_coarse),
-        json_bssn_run(&p1.d4_cross_fine),
-        json_bssn_run(&p1.z3_plus_coarse),
-        json_bssn_run(&p1.z3_plus_fine),
-        json_bssn_run(&p1.z3_cross_coarse),
-        json_bssn_run(&p1.z3_cross_fine),
-        json_bssn_run(&p1.spherical_control_d4),
-        json_bssn_run(&p1.spherical_control_z3),
-        fmt_f64(p1.d4_ham_convergence_order),
-        fmt_f64(p1.d4_mom_convergence_order),
-        fmt_f64(p1.z3_ham_convergence_order),
-        fmt_f64(p1.z3_mom_convergence_order),
-        fmt_f64(p1.d4_anisotropy_coarse),
-        fmt_f64(p1.d4_anisotropy_fine),
-        fmt_f64(p1.z3_anisotropy_coarse),
-        fmt_f64(p1.z3_anisotropy_fine),
-        fmt_f64(p1.d4_anisotropy_order),
-        fmt_f64(p1.z3_anisotropy_order),
-        fmt_f64(p1.anisotropy_suppression_ratio_fine),
-        fmt_f64(p2.l_flat),
-        fmt_f64(p2.flat_deficit_err),
-        fmt_f64(p2.p1_fem_constant_gradient_err),
-        fmt_f64(p2.schlafli_identity_max_err),
-        json_pos_lambda(&p2.positive_lambda_control),
-        g_scan_json,
-        fmt_f64(p2.canonical_g),
-        json_eprl_row(&p2.canonical_saddle),
-        json_eprl_row(&p2.half_coupling_4pi_saddle),
-        fmt_f64(p2.half_coupling_residual_in_true_8pi_eq),
-        json_eprl_row(&p2.wrong_sign_minus_8pi_saddle),
-        fmt_f64(p2.wrong_sign_residual_in_true_8pi_eq),
-        ladder_json,
-        fmt_f64(p2.deficit_linearity_r2),
-        json_sdw(&p3.scalar_minimal),
-        json_sdw(&p3.scalar_conformal),
-        json_sdw(&p3.overlap_continuum_a0),
-        d4_scan_json,
-        json_rg(&p3.rg_sm_continuum),
-        json_rg(&p3.rg_sm_d4_finite_a),
-        json_rg(&p3.rg_spin10_220h_continuum),
-        json_rg(&p3.rg_spin10_220h_d4_finite_a),
-        fmt_f64(p3.uv_discretization_g_ir_rel_shift_spin10),
-        fmt_f64(p3.uv_discretization_alpha_r_ir_rel_shift_spin10),
-    )
+    let mut p1_map = serde_json::Map::new();
+    p1_map.insert("lCoarse".into(), serde_json::json!(p1.l_coarse));
+    p1_map.insert("lFine".into(), serde_json::json!(p1.l_fine));
+    p1_map.insert("kappa".into(), serde_json::json!(p1.kappa));
+    p1_map.insert("d4PlusCoarse".into(), json_bssn_run(&p1.d4_plus_coarse));
+    p1_map.insert("d4PlusFine".into(), json_bssn_run(&p1.d4_plus_fine));
+    p1_map.insert("d4CrossCoarse".into(), json_bssn_run(&p1.d4_cross_coarse));
+    p1_map.insert("d4CrossFine".into(), json_bssn_run(&p1.d4_cross_fine));
+    p1_map.insert("z3PlusCoarse".into(), json_bssn_run(&p1.z3_plus_coarse));
+    p1_map.insert("z3PlusFine".into(), json_bssn_run(&p1.z3_plus_fine));
+    p1_map.insert("z3CrossCoarse".into(), json_bssn_run(&p1.z3_cross_coarse));
+    p1_map.insert("z3CrossFine".into(), json_bssn_run(&p1.z3_cross_fine));
+    p1_map.insert("sphericalControlD4".into(), json_bssn_run(&p1.spherical_control_d4));
+    p1_map.insert("sphericalControlZ3".into(), json_bssn_run(&p1.spherical_control_z3));
+    p1_map.insert("d4HamConvergenceOrder".into(), serde_json::json!(p1.d4_ham_convergence_order));
+    p1_map.insert("d4MomConvergenceOrder".into(), serde_json::json!(p1.d4_mom_convergence_order));
+    p1_map.insert("z3HamConvergenceOrder".into(), serde_json::json!(p1.z3_ham_convergence_order));
+    p1_map.insert("z3MomConvergenceOrder".into(), serde_json::json!(p1.z3_mom_convergence_order));
+    p1_map.insert("d4AnisotropyCoarse".into(), serde_json::json!(p1.d4_anisotropy_coarse));
+    p1_map.insert("d4AnisotropyFine".into(), serde_json::json!(p1.d4_anisotropy_fine));
+    p1_map.insert("z3AnisotropyCoarse".into(), serde_json::json!(p1.z3_anisotropy_coarse));
+    p1_map.insert("z3AnisotropyFine".into(), serde_json::json!(p1.z3_anisotropy_fine));
+    p1_map.insert("d4AnisotropyOrder".into(), serde_json::json!(p1.d4_anisotropy_order));
+    p1_map.insert("z3AnisotropyOrder".into(), serde_json::json!(p1.z3_anisotropy_order));
+    p1_map.insert("anisotropySuppressionRatioFine".into(), serde_json::json!(p1.anisotropy_suppression_ratio_fine));
+
+    let root = serde_json::json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "part1NonsphericalBssn": serde_json::Value::Object(p1_map),
+        "part2MatterCoupledEprl": {
+            "lFlat": p2.l_flat,
+            "flatDeficitErr": p2.flat_deficit_err,
+            "p1FemConstantGradientErr": p2.p1_fem_constant_gradient_err,
+            "schlafliIdentityMaxErr": p2.schlafli_identity_max_err,
+            "positiveLambdaControl": json_pos_lambda(&p2.positive_lambda_control),
+            "gScan": g_scan_json,
+            "canonicalG": p2.canonical_g,
+            "canonicalSaddle": json_eprl_row(&p2.canonical_saddle),
+            "halfCoupling4PiSaddle": json_eprl_row(&p2.half_coupling_4pi_saddle),
+            "halfCouplingResidualInTrue8PiEq": p2.half_coupling_residual_in_true_8pi_eq,
+            "wrongSignMinus8PiSaddle": json_eprl_row(&p2.wrong_sign_minus_8pi_saddle),
+            "wrongSignResidualInTrue8PiEq": p2.wrong_sign_residual_in_true_8pi_eq,
+            "eprlScaleLadder": ladder_json,
+            "deficitLinearityR2": p2.deficit_linearity_r2,
+        },
+        "part3CurvedOverlapRg": {
+            "scalarMinimal": json_sdw(&p3.scalar_minimal),
+            "scalarConformal": json_sdw(&p3.scalar_conformal),
+            "overlapContinuumA0": json_sdw(&p3.overlap_continuum_a0),
+            "overlapD4Scan": d4_scan_json,
+            "rgSmContinuum": json_rg(&p3.rg_sm_continuum),
+            "rgSmD4FiniteA": json_rg(&p3.rg_sm_d4_finite_a),
+            "rgSpin10_220HContinuum": json_rg(&p3.rg_spin10_220h_continuum),
+            "rgSpin10_220HD4FiniteA": json_rg(&p3.rg_spin10_220h_d4_finite_a),
+            "uvDiscretizationGIrRelShiftSpin10": p3.uv_discretization_g_ir_rel_shift_spin10,
+            "uvDiscretizationAlphaRIrRelShiftSpin10": p3.uv_discretization_alpha_r_ir_rel_shift_spin10,
+        },
+    });
+    let mut s = to_pretty_json_deterministic(&root).expect("serialize json");
+    s.push('\n');
+    s
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = "smoke".to_string(),
-            "--full" => mode = "full".to_string(),
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_path = Some(args[i + 1].clone());
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) { "smoke" } else { "full" }.to_string();
+    let out_path = cli.out;
 
     let t0 = Instant::now();
     let p1 = run_part1_nonspherical_bssn(&mode);

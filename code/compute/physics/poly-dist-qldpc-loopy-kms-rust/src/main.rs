@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
 use std::time::Instant;
 
@@ -1840,20 +1843,8 @@ const M512_EXT: [usize; 24] = [
 ];
 
 fn d4_roots_24() -> [[i32; 4]; 24] {
-    let mut roots = [[0i32; 4]; 24];
-    let mut idx = 0usize;
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1i32, 1i32] {
-                for &sj in &[-1i32, 1i32] {
-                    roots[idx][i] = si;
-                    roots[idx][j] = sj;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    roots
+    let raw = base::d4::d4_roots_24();
+    std::array::from_fn(|i| raw[i])
 }
 
 fn d4_to_basis(x: [i32; 4]) -> [i32; 4] {
@@ -2621,137 +2612,127 @@ fn run_part3_compact_quotient_mc(smoke: bool) -> CompactQuotientMcReport {
 // 4. DETERMINISTIC JSON SERIALIZER (ZERO EXTERNAL CRATES)
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "null".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
+fn opt_finite(v: f64) -> Option<f64> {
+    if v.is_finite() { Some(v) } else { None }
 }
 
-fn serialize_poly_sweep(r: &PolyCodeSweepReport) -> String {
-    let pts: Vec<String> = r
+fn poly_sweep_json(r: &PolyCodeSweepReport) -> serde_json::Value {
+    let pts: Vec<serde_json::Value> = r
         .points
         .iter()
         .map(|p| {
-            format!(
-                "{{\"pNoise\":{},\"trials\":{},\"failures\":{},\"failRate\":{},\"wilsonLow\":{},\"wilsonHigh\":{},\"meanRawMeasRate\":{},\"meanResidualMeasRate\":{}}}",
-                fmt_f64(p.p_noise),
-                p.trials,
-                p.failures,
-                fmt_f64(p.fail_rate),
-                fmt_f64(p.wilson_low),
-                fmt_f64(p.wilson_high),
-                fmt_f64(p.mean_raw_meas_rate),
-                fmt_f64(p.mean_residual_meas_rate),
-            )
+            json!({
+                "pNoise": opt_finite(p.p_noise),
+                "trials": p.trials,
+                "failures": p.failures,
+                "failRate": opt_finite(p.fail_rate),
+                "wilsonLow": opt_finite(p.wilson_low),
+                "wilsonHigh": opt_finite(p.wilson_high),
+                "meanRawMeasRate": opt_finite(p.mean_raw_meas_rate),
+                "meanResidualMeasRate": opt_finite(p.mean_residual_meas_rate),
+            })
         })
         .collect();
-    format!(
-        "{{\"name\":\"{}\",\"m\":{},\"kCl\":{},\"nData\":{},\"kLogical\":{},\"rate\":{},\"mZ\":{},\"mX\":{},\"rZ\":{},\"rX\":{},\"dXExact\":{},\"dZExact\":{},\"dOverSqrtN\":{},\"maxRwHz\":{},\"maxRwHx\":{},\"maxRwMz\":{},\"maxRwMx\":{},\"cssOrthViolations\":{},\"metaZOrthViolations\":{},\"metaXOrthViolations\":{},\"logicalZOrthViolations\":{},\"logicalXOrthViolations\":{},\"symplecticViolations\":{},\"witnessZWeight\":{},\"witnessXWeight\":{},\"metaDisabled\":{},\"points\":[{}]}}",
-        r.name,
-        r.m,
-        r.k_cl,
-        r.n_data,
-        r.k_logical,
-        fmt_f64(r.rate),
-        r.m_z,
-        r.m_x,
-        r.r_z,
-        r.r_x,
-        r.d_x_exact,
-        r.d_z_exact,
-        fmt_f64(r.d_over_sqrt_n),
-        r.max_rw_hz,
-        r.max_rw_hx,
-        r.max_rw_mz,
-        r.max_rw_mx,
-        r.css_orth_violations,
-        r.meta_z_orth_violations,
-        r.meta_x_orth_violations,
-        r.logical_z_orth_violations,
-        r.logical_x_orth_violations,
-        r.symplectic_violations,
-        r.witness_z_weight,
-        r.witness_x_weight,
-        r.meta_disabled,
-        pts.join(","),
-    )
+    json!({
+        "name": r.name,
+        "m": r.m,
+        "kCl": r.k_cl,
+        "nData": r.n_data,
+        "kLogical": r.k_logical,
+        "rate": opt_finite(r.rate),
+        "mZ": r.m_z,
+        "mX": r.m_x,
+        "rZ": r.r_z,
+        "rX": r.r_x,
+        "dXExact": r.d_x_exact,
+        "dZExact": r.d_z_exact,
+        "dOverSqrtN": opt_finite(r.d_over_sqrt_n),
+        "maxRwHz": r.max_rw_hz,
+        "maxRwHx": r.max_rw_hx,
+        "maxRwMz": r.max_rw_mz,
+        "maxRwMx": r.max_rw_mx,
+        "cssOrthViolations": r.css_orth_violations,
+        "metaZOrthViolations": r.meta_z_orth_violations,
+        "metaXOrthViolations": r.meta_x_orth_violations,
+        "logicalZOrthViolations": r.logical_z_orth_violations,
+        "logicalXOrthViolations": r.logical_x_orth_violations,
+        "symplecticViolations": r.symplectic_violations,
+        "witnessZWeight": r.witness_z_weight,
+        "witnessXWeight": r.witness_x_weight,
+        "metaDisabled": r.meta_disabled,
+        "points": pts,
+    })
 }
 
-fn serialize_peierls(p: &PeierlsModelBound) -> String {
-    format!(
-        "{{\"qStates\":{},\"betaUTree\":{},\"betaLinTree\":{},\"betaSgTree\":{},\"betaDualUnique\":{},\"betaPeierlsFc\":{},\"betaPeierlsDfs\":{},\"peierlsTailSumAtDfs\":{},\"thetaPercLowerAtDfs\":{},\"twoPointFreeLowerAtDfs\":{}}}",
-        p.q_states,
-        fmt_f64(p.beta_u_tree),
-        fmt_f64(p.beta_lin_tree),
-        fmt_f64(p.beta_sg_tree),
-        fmt_f64(p.beta_dual_unique),
-        fmt_f64(p.beta_peierls_fc),
-        fmt_f64(p.beta_peierls_dfs),
-        fmt_f64(p.peierls_tail_sum_at_dfs),
-        fmt_f64(p.theta_perc_lower_at_dfs),
-        fmt_f64(p.two_point_free_lower_at_dfs),
-    )
+fn peierls_json(p: &PeierlsModelBound) -> serde_json::Value {
+    json!({
+        "qStates": p.q_states,
+        "betaUTree": opt_finite(p.beta_u_tree),
+        "betaLinTree": opt_finite(p.beta_lin_tree),
+        "betaSgTree": opt_finite(p.beta_sg_tree),
+        "betaDualUnique": opt_finite(p.beta_dual_unique),
+        "betaPeierlsFc": opt_finite(p.beta_peierls_fc),
+        "betaPeierlsDfs": opt_finite(p.beta_peierls_dfs),
+        "peierlsTailSumAtDfs": opt_finite(p.peierls_tail_sum_at_dfs),
+        "thetaPercLowerAtDfs": opt_finite(p.theta_perc_lower_at_dfs),
+        "twoPointFreeLowerAtDfs": opt_finite(p.two_point_free_lower_at_dfs),
+    })
 }
 
-fn serialize_binder_crossing(b: &BinderCrossingReport) -> String {
-    format!(
-        "{{\"pointLowBeta\":{},\"pointHighBeta\":{},\"resolvedLowBeta\":{},\"resolvedHighBeta\":{},\"diffAtResolvedLow\":{},\"errAtResolvedLow\":{},\"zAtResolvedLow\":{},\"diffAtResolvedHigh\":{},\"errAtResolvedHigh\":{},\"zAtResolvedHigh\":{},\"statisticallyResolved\":{}}}",
-        fmt_f64(b.point_low_beta),
-        fmt_f64(b.point_high_beta),
-        fmt_f64(b.resolved_low_beta),
-        fmt_f64(b.resolved_high_beta),
-        fmt_f64(b.diff_at_resolved_low),
-        fmt_f64(b.err_at_resolved_low),
-        fmt_f64(b.z_at_resolved_low),
-        fmt_f64(b.diff_at_resolved_high),
-        fmt_f64(b.err_at_resolved_high),
-        fmt_f64(b.z_at_resolved_high),
-        b.statistically_resolved,
-    )
+fn binder_crossing_json(b: &BinderCrossingReport) -> serde_json::Value {
+    json!({
+        "pointLowBeta": opt_finite(b.point_low_beta),
+        "pointHighBeta": opt_finite(b.point_high_beta),
+        "resolvedLowBeta": opt_finite(b.resolved_low_beta),
+        "resolvedHighBeta": opt_finite(b.resolved_high_beta),
+        "diffAtResolvedLow": opt_finite(b.diff_at_resolved_low),
+        "errAtResolvedLow": opt_finite(b.err_at_resolved_low),
+        "zAtResolvedLow": opt_finite(b.z_at_resolved_low),
+        "diffAtResolvedHigh": opt_finite(b.diff_at_resolved_high),
+        "errAtResolvedHigh": opt_finite(b.err_at_resolved_high),
+        "zAtResolvedHigh": opt_finite(b.z_at_resolved_high),
+        "statisticallyResolved": b.statistically_resolved,
+    })
 }
 
-fn serialize_mc_sweep(g: &GraphMcSweep) -> String {
-    let pts: Vec<String> = g
+fn mc_sweep_json(g: &GraphMcSweep) -> serde_json::Value {
+    let pts: Vec<serde_json::Value> = g
         .points
         .iter()
         .map(|p| {
-            format!(
-                "{{\"beta\":{},\"meanAbsM\":{},\"errAbsM\":{},\"susceptibility\":{},\"errSusceptibility\":{},\"binderU4\":{},\"errBinderU4\":{},\"antipodeCorr\":{},\"errAntipodeCorr\":{},\"meanTauInt\":{},\"bethe23FreeCorrAtD\":{}}}",
-                fmt_f64(p.beta),
-                fmt_f64(p.mean_abs_m),
-                fmt_f64(p.err_abs_m),
-                fmt_f64(p.susceptibility),
-                fmt_f64(p.err_susceptibility),
-                fmt_f64(p.binder_u4),
-                fmt_f64(p.err_binder_u4),
-                fmt_f64(p.antipode_corr),
-                fmt_f64(p.err_antipode_corr),
-                fmt_f64(p.mean_tau_int),
-                fmt_f64(p.bethe23_free_corr_at_d),
-            )
+            json!({
+                "beta": opt_finite(p.beta),
+                "meanAbsM": opt_finite(p.mean_abs_m),
+                "errAbsM": opt_finite(p.err_abs_m),
+                "susceptibility": opt_finite(p.susceptibility),
+                "errSusceptibility": opt_finite(p.err_susceptibility),
+                "binderU4": opt_finite(p.binder_u4),
+                "errBinderU4": opt_finite(p.err_binder_u4),
+                "antipodeCorr": opt_finite(p.antipode_corr),
+                "errAntipodeCorr": opt_finite(p.err_antipode_corr),
+                "meanTauInt": opt_finite(p.mean_tau_int),
+                "bethe23FreeCorrAtD": opt_finite(p.bethe23_free_corr_at_d),
+            })
         })
         .collect();
-    format!(
-        "{{\"graphName\":\"{}\",\"nSites\":{},\"qStates\":{},\"antipodeDistance\":{},\"triangles\":{},\"ridgeFourCyclesPerSite\":{},\"totalRidgeFourCycles\":{},\"totalFourCyclesPerSite\":{},\"uniqueDist2Neighbors\":{},\"injectivityRadius3434\":{},\"maxNontrivEig\":{},\"spectralGap\":{},\"isCoverOfM64\":{},\"peakSuscBeta\":{},\"peakSuscValue\":{},\"points\":[{}]}}",
-        g.graph_name,
-        g.n_sites,
-        g.q_states,
-        g.antipode_distance,
-        g.triangles,
-        g.ridge_four_cycles_per_site,
-        g.total_ridge_four_cycles,
-        g.total_four_cycles_per_site,
-        g.unique_dist2_neighbors,
-        g.injectivity_radius_3434,
-        g.max_nontriv_eig,
-        fmt_f64(g.spectral_gap),
-        g.is_cover_of_m64,
-        fmt_f64(g.peak_susc_beta),
-        fmt_f64(g.peak_susc_value),
-        pts.join(","),
-    )
+    json!({
+        "graphName": g.graph_name,
+        "nSites": g.n_sites,
+        "qStates": g.q_states,
+        "antipodeDistance": g.antipode_distance,
+        "triangles": g.triangles,
+        "ridgeFourCyclesPerSite": g.ridge_four_cycles_per_site,
+        "totalRidgeFourCycles": g.total_ridge_four_cycles,
+        "totalFourCyclesPerSite": g.total_four_cycles_per_site,
+        "uniqueDist2Neighbors": g.unique_dist2_neighbors,
+        "injectivityRadius3434": g.injectivity_radius_3434,
+        "maxNontrivEig": g.max_nontriv_eig,
+        "spectralGap": opt_finite(g.spectral_gap),
+        "isCoverOfM64": g.is_cover_of_m64,
+        "peakSuscBeta": opt_finite(g.peak_susc_beta),
+        "peakSuscValue": opt_finite(g.peak_susc_value),
+        "points": pts,
+    })
 }
 
 fn serialize_full_json(
@@ -2761,91 +2742,88 @@ fn serialize_full_json(
     p2: &LoopyKmsBoundsReport,
     p3: &CompactQuotientMcReport,
 ) -> String {
-    let rungs_s: Vec<String> = p1.rungs.iter().map(serialize_poly_sweep).collect();
-    let curve_s: Vec<String> = p2
+    let rungs: Vec<serde_json::Value> = p1.rungs.iter().map(poly_sweep_json).collect();
+    let cvm_curve: Vec<serde_json::Value> = p2
         .cvm_curve
         .iter()
         .map(|c| {
-            format!(
-                "{{\"beta\":{},\"isingC1Bethe\":{},\"isingC1Cvm\":{},\"isingC2Cvm\":{},\"isingFBethe\":{},\"isingFCvm\":{},\"potts3UBethe\":{},\"potts3UCvm\":{}}}",
-                fmt_f64(c.beta),
-                fmt_f64(c.ising_c1_bethe),
-                fmt_f64(c.ising_c1_cvm),
-                fmt_f64(c.ising_c2_cvm),
-                fmt_f64(c.ising_f_bethe),
-                fmt_f64(c.ising_f_cvm),
-                fmt_f64(c.potts3_u_bethe),
-                fmt_f64(c.potts3_u_cvm),
-            )
+            json!({
+                "beta": opt_finite(c.beta),
+                "isingC1Bethe": opt_finite(c.ising_c1_bethe),
+                "isingC1Cvm": opt_finite(c.ising_c1_cvm),
+                "isingC2Cvm": opt_finite(c.ising_c2_cvm),
+                "isingFBethe": opt_finite(c.ising_f_bethe),
+                "isingFCvm": opt_finite(c.ising_f_cvm),
+                "potts3UBethe": opt_finite(c.potts3_u_bethe),
+                "potts3UCvm": opt_finite(c.potts3_u_cvm),
+            })
         })
         .collect();
-    let ising_mc_s: Vec<String> = p3.ising_sweeps.iter().map(serialize_mc_sweep).collect();
-    let potts_mc_s: Vec<String> = p3.potts3_sweeps.iter().map(serialize_mc_sweep).collect();
+    let ising_sweeps: Vec<serde_json::Value> = p3.ising_sweeps.iter().map(mc_sweep_json).collect();
+    let potts3_sweeps: Vec<serde_json::Value> = p3.potts3_sweeps.iter().map(mc_sweep_json).collect();
 
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"polyQldpc\": {{\"rungs\":[{}],\"noMetaControl\":{},\"polyFitAlpha\":{},\"congruenceLogFitAlpha\":{},\"constantRateExact\":{},\"baseFamilyAsymptoticCeiling\":{},\"isPreAsymptoticFiniteBenchmark\":{},\"subThresholdZeroFailureCeiling\":{},\"genuineCrossingObserved\":{},\"crossingLowP\":{},\"crossingHighP\":{}}},\n  \"loopyKmsBounds\": {{\"deltaWall\":{},\"dualBranching\":{},\"muDfs\":{},\"muFc\":{},\"hEdgeLower\":{},\"isingPeierls\":{},\"potts3Peierls\":{},\"cvmMobiusSq\":{},\"cvmMobiusEdge\":{},\"cvmMobiusVert\":{},\"z2IsingBetheBetaC\":{},\"z2IsingCvmBetaC\":{},\"z2IsingExactBetaC\":{},\"z2Potts3BetheBetaLin\":{},\"z2Potts3CvmBetaLin\":{},\"z2Potts3ExactBetaC\":{},\"honeycombIsingBetheBetaU\":{},\"honeycombIsingCvmBetaC\":{},\"honeycombPotts3BetheBetaLin\":{},\"honeycombPotts3CvmBetaLin\":{},\"cvmCurve\":[{}]}},\n  \"compactQuotientMc\": {{\"betaFExactAnalyticPinchOpen\":{},\"nonAbelianRadius2QuotientOpen\":{},\"isingSweeps\":[{}],\"potts3Sweeps\":[{}],\"isingBinderCrossing\":{},\"potts3BinderCrossing\":{},\"isingBinderCrossingLowBeta\":{},\"isingBinderCrossingHighBeta\":{},\"potts3BinderCrossingLowBeta\":{},\"potts3BinderCrossingHighBeta\":{},\"m512IsingPeierlsSatM\":{},\"m512IsingPeierlsSatCorr\":{}}}\n}}\n",
-        mode,
-        fmt_f64(elapsed_ms),
-        rungs_s.join(","),
-        serialize_poly_sweep(&p1.no_meta_control),
-        fmt_f64(p1.poly_fit_alpha),
-        fmt_f64(p1.congruence_log_fit_alpha),
-        fmt_f64(p1.constant_rate_exact),
-        p1.base_family_asymptotic_ceiling,
-        p1.is_pre_asymptotic_finite_benchmark,
-        fmt_f64(p1.sub_threshold_zero_failure_ceiling),
-        p1.genuine_crossing_observed,
-        fmt_f64(p1.crossing_low_p),
-        fmt_f64(p1.crossing_high_p),
-        p2.delta_wall,
-        p2.dual_branching,
-        fmt_f64(p2.mu_dfs),
-        fmt_f64(p2.mu_fc),
-        fmt_f64(p2.h_edge_lower),
-        serialize_peierls(&p2.ising_peierls),
-        serialize_peierls(&p2.potts3_peierls),
-        p2.cvm_mobius_sq,
-        p2.cvm_mobius_edge,
-        p2.cvm_mobius_vert,
-        fmt_f64(p2.z2_ising_bethe_beta_c),
-        fmt_f64(p2.z2_ising_cvm_beta_c),
-        fmt_f64(p2.z2_ising_exact_beta_c),
-        fmt_f64(p2.z2_potts3_bethe_beta_lin),
-        fmt_f64(p2.z2_potts3_cvm_beta_lin),
-        fmt_f64(p2.z2_potts3_exact_beta_c),
-        fmt_f64(p2.honeycomb_ising_bethe_beta_u),
-        fmt_f64(p2.honeycomb_ising_cvm_beta_c),
-        fmt_f64(p2.honeycomb_potts3_bethe_beta_lin),
-        fmt_f64(p2.honeycomb_potts3_cvm_beta_lin),
-        curve_s.join(","),
-        p3.beta_f_exact_analytic_pinch_open,
-        p3.non_abelian_radius2_quotient_open,
-        ising_mc_s.join(","),
-        potts_mc_s.join(","),
-        serialize_binder_crossing(&p3.ising_binder_crossing),
-        serialize_binder_crossing(&p3.potts3_binder_crossing),
-        fmt_f64(p3.ising_binder_crossing_low_beta),
-        fmt_f64(p3.ising_binder_crossing_high_beta),
-        fmt_f64(p3.potts3_binder_crossing_low_beta),
-        fmt_f64(p3.potts3_binder_crossing_high_beta),
-        fmt_f64(p3.m512_ising_peierls_sat_m),
-        fmt_f64(p3.m512_ising_peierls_sat_corr),
-    )
+    let payload = json!({
+        "mode": mode,
+        "elapsedMs": opt_finite(elapsed_ms),
+        "polyQldpc": {
+            "rungs": rungs,
+            "noMetaControl": poly_sweep_json(&p1.no_meta_control),
+            "polyFitAlpha": opt_finite(p1.poly_fit_alpha),
+            "congruenceLogFitAlpha": opt_finite(p1.congruence_log_fit_alpha),
+            "constantRateExact": opt_finite(p1.constant_rate_exact),
+            "baseFamilyAsymptoticCeiling": p1.base_family_asymptotic_ceiling,
+            "isPreAsymptoticFiniteBenchmark": p1.is_pre_asymptotic_finite_benchmark,
+            "subThresholdZeroFailureCeiling": opt_finite(p1.sub_threshold_zero_failure_ceiling),
+            "genuineCrossingObserved": p1.genuine_crossing_observed,
+            "crossingLowP": opt_finite(p1.crossing_low_p),
+            "crossingHighP": opt_finite(p1.crossing_high_p),
+        },
+        "loopyKmsBounds": {
+            "deltaWall": p2.delta_wall,
+            "dualBranching": p2.dual_branching,
+            "muDfs": opt_finite(p2.mu_dfs),
+            "muFc": opt_finite(p2.mu_fc),
+            "hEdgeLower": opt_finite(p2.h_edge_lower),
+            "isingPeierls": peierls_json(&p2.ising_peierls),
+            "potts3Peierls": peierls_json(&p2.potts3_peierls),
+            "cvmMobiusSq": p2.cvm_mobius_sq,
+            "cvmMobiusEdge": p2.cvm_mobius_edge,
+            "cvmMobiusVert": p2.cvm_mobius_vert,
+            "z2IsingBetheBetaC": opt_finite(p2.z2_ising_bethe_beta_c),
+            "z2IsingCvmBetaC": opt_finite(p2.z2_ising_cvm_beta_c),
+            "z2IsingExactBetaC": opt_finite(p2.z2_ising_exact_beta_c),
+            "z2Potts3BetheBetaLin": opt_finite(p2.z2_potts3_bethe_beta_lin),
+            "z2Potts3CvmBetaLin": opt_finite(p2.z2_potts3_cvm_beta_lin),
+            "z2Potts3ExactBetaC": opt_finite(p2.z2_potts3_exact_beta_c),
+            "honeycombIsingBetheBetaU": opt_finite(p2.honeycomb_ising_bethe_beta_u),
+            "honeycombIsingCvmBetaC": opt_finite(p2.honeycomb_ising_cvm_beta_c),
+            "honeycombPotts3BetheBetaLin": opt_finite(p2.honeycomb_potts3_bethe_beta_lin),
+            "honeycombPotts3CvmBetaLin": opt_finite(p2.honeycomb_potts3_cvm_beta_lin),
+            "cvmCurve": cvm_curve,
+        },
+        "compactQuotientMc": {
+            "betaFExactAnalyticPinchOpen": p3.beta_f_exact_analytic_pinch_open,
+            "nonAbelianRadius2QuotientOpen": p3.non_abelian_radius2_quotient_open,
+            "isingSweeps": ising_sweeps,
+            "potts3Sweeps": potts3_sweeps,
+            "isingBinderCrossing": binder_crossing_json(&p3.ising_binder_crossing),
+            "potts3BinderCrossing": binder_crossing_json(&p3.potts3_binder_crossing),
+            "isingBinderCrossingLowBeta": opt_finite(p3.ising_binder_crossing_low_beta),
+            "isingBinderCrossingHighBeta": opt_finite(p3.ising_binder_crossing_high_beta),
+            "potts3BinderCrossingLowBeta": opt_finite(p3.potts3_binder_crossing_low_beta),
+            "potts3BinderCrossingHighBeta": opt_finite(p3.potts3_binder_crossing_high_beta),
+            "m512IsingPeierlsSatM": opt_finite(p3.m512_ising_peierls_sat_m),
+            "m512IsingPeierlsSatCorr": opt_finite(p3.m512_ising_peierls_sat_corr),
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(args[i + 1].clone());
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    // Supports --mode smoke|full, --smoke, --full, --out <path>
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out;
 
     let t0 = Instant::now();
     let p1 = run_part1_poly_qldpc(smoke);

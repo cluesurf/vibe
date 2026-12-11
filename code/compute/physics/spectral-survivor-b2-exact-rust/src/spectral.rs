@@ -3,8 +3,8 @@
 //! breaking the first algebraic spectral survivor (11.442493334) of {3,4,3,4}.
 //! Zero external crates, zero PRNGs, 100% deterministic.
 
+use base::linalg::solve_linear_real;
 use std::collections::{HashMap, HashSet};
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -1217,38 +1217,7 @@ fn solve_perron_generic(fg: &FlagGraph, n_iters: usize, q_cert: u64) -> (f64, Ve
 // =================================================================================================
 
 fn solve_linear_dense(n: usize, mat: &[f64], rhs: &[f64]) -> Vec<f64> {
-    let mut a = vec![vec![0.0f64; n + 1]; n];
-    for i in 0..n {
-        a[i][..n].copy_from_slice(&mat[i * n..(i + 1) * n]);
-        a[i][n] = rhs[i];
-    }
-    for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        if piv != col {
-            a.swap(col, piv);
-        }
-        let d = a[col][col];
-        for r in (col + 1)..n {
-            let fac = a[r][col] / d;
-            for j in col..=n {
-                a[r][j] -= fac * a[col][j];
-            }
-        }
-    }
-    let mut x = vec![0.0f64; n];
-    for r in (0..n).rev() {
-        let mut s = a[r][n];
-        for j in (r + 1)..n {
-            s -= a[r][j] * x[j];
-        }
-        x[r] = s / a[r][r];
-    }
-    x
+    solve_linear_real(n, mat, rhs).expect("singular dense linear system")
 }
 
 fn run_lbfgs<F>(dim: usize, x_init: &[f64], mut eval_fn: F, max_iters: usize, tol: f64) -> (Vec<f64>, f64)
@@ -3382,18 +3351,13 @@ pub fn run_spectral_survivor_kill(full_mode: bool, _n_threads: usize) -> Spectra
     }
 
     // Run strict ULP-outward-rounded n_lo (lower bound) and n_hi (upper bound) propagations in parallel!
-    let (s_all_hi, (s_m0_lo, s_m_lo)) = thread::scope(|sc| {
-        let tr_sin_ref = &tr_sin;
-        let tr_sout_ref = &tr_sout;
-        let win_w_ref = &win_w;
-        let pl4_ref = &pl4_opt;
-        let mw_hi_ref = &mw_tr_hi;
-        let h_hi = sc.spawn(move || {
-            let mut n_hi = pl4_ref.clone();
+    let (s_all_hi, (s_m0_lo, s_m_lo)) = rayon::join(
+        || {
+            let mut n_hi = pl4_opt.clone();
             let mut nxt_hi = vec![0.0f64; n_st];
             let mut s_all_hi = vec![0.0f64; n_st];
             for l in 4..=k_win {
-                let wl = win_w_ref[l];
+                let wl = win_w[l];
                 let wl2_hi = mul_hi(wl, wl);
                 for s in 0..n_st {
                     s_all_hi[s] = add_hi(s_all_hi[s], mul_hi(wl2_hi, n_hi[s]));
@@ -3401,48 +3365,48 @@ pub fn run_spectral_survivor_kill(full_mode: bool, _n_threads: usize) -> Spectra
                 if l < k_win {
                     nxt_hi.fill(0.0);
                     for tr in 0..n_tr {
-                        let sout = tr_sout_ref[tr] as usize;
-                        nxt_hi[sout] = add_hi(nxt_hi[sout], mul_hi(n_hi[tr_sin_ref[tr] as usize], mw_hi_ref[tr]));
+                        let sout = tr_sout[tr] as usize;
+                        nxt_hi[sout] = add_hi(nxt_hi[sout], mul_hi(n_hi[tr_sin[tr] as usize], mw_tr_hi[tr]));
                     }
                     std::mem::swap(&mut n_hi, &mut nxt_hi);
                 }
             }
             s_all_hi
-        });
-
-        let mut n_lo = pl4_opt.clone();
-        let mut nxt_lo = vec![0.0f64; n_st];
-        let mut s_m0_lo = vec![0.0f64; n_st];
-        let mut s_m_lo = vec![vec![0.0f64; n_st]; m_trunc + 1];
-        for l in 4..=k_win {
-            let wl = win_w[l];
-            if l < k_win {
-                let w_m0_lo = mul_lo(wl, win_w[l + 1]);
-                for s in 0..n_st {
-                    s_m0_lo[s] = add_lo(s_m0_lo[s], mul_lo(w_m0_lo, n_lo[s]));
-                }
-            }
-            for m in 1..=m_trunc {
-                if l + m <= k_win {
-                    let wlm = win_w[l + m];
-                    let wlm2_lo = mul_lo(wlm, wlm);
+        },
+        || {
+            let mut n_lo = pl4_opt.clone();
+            let mut nxt_lo = vec![0.0f64; n_st];
+            let mut s_m0_lo = vec![0.0f64; n_st];
+            let mut s_m_lo = vec![vec![0.0f64; n_st]; m_trunc + 1];
+            for l in 4..=k_win {
+                let wl = win_w[l];
+                if l < k_win {
+                    let w_m0_lo = mul_lo(wl, win_w[l + 1]);
                     for s in 0..n_st {
-                        s_m_lo[m][s] = add_lo(s_m_lo[m][s], mul_lo(wlm2_lo, n_lo[s]));
+                        s_m0_lo[s] = add_lo(s_m0_lo[s], mul_lo(w_m0_lo, n_lo[s]));
                     }
                 }
-            }
-            if l < k_win {
-                nxt_lo.fill(0.0);
-                for tr in 0..n_tr {
-                    let sout = tr_sout[tr] as usize;
-                    nxt_lo[sout] = add_lo(nxt_lo[sout], mul_lo(n_lo[tr_sin[tr] as usize], mw_tr_lo[tr]));
+                for m in 1..=m_trunc {
+                    if l + m <= k_win {
+                        let wlm = win_w[l + m];
+                        let wlm2_lo = mul_lo(wlm, wlm);
+                        for s in 0..n_st {
+                            s_m_lo[m][s] = add_lo(s_m_lo[m][s], mul_lo(wlm2_lo, n_lo[s]));
+                        }
+                    }
                 }
-                std::mem::swap(&mut n_lo, &mut nxt_lo);
+                if l < k_win {
+                    nxt_lo.fill(0.0);
+                    for tr in 0..n_tr {
+                        let sout = tr_sout[tr] as usize;
+                        nxt_lo[sout] = add_lo(nxt_lo[sout], mul_lo(n_lo[tr_sin[tr] as usize], mw_tr_lo[tr]));
+                    }
+                    std::mem::swap(&mut n_lo, &mut nxt_lo);
+                }
             }
-        }
-        let s_all_hi_res = h_hi.join().expect("n_hi thread panicked");
-        (s_all_hi_res, (s_m0_lo, s_m_lo))
-    });
+            (s_m0_lo, s_m_lo)
+        },
+    );
 
     let mut den_hi = 0.0f64;
     for s in 0..n_st {

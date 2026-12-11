@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Local zero-global-clock negative-correlation W(F4) Lorentz balancing: 12-bit urn-depletion O(1/T) horizon compression, antipodal-triality Markov bounds, 4D D4 24-neighbor spatial anti-correlation, golden Weyl sequences, and static bias / sticky-Markov negative controls"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

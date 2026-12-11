@@ -2,4 +2,11 @@
 name = "iterated-2step-balaban-nonhermitian-fp-rust"
 version = "0.1.0"
 edition.workspace = true
+
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

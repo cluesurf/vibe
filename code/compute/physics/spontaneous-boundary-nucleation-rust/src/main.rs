@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // =================================================================================================
 // Spontaneous 4D Self-Maintaining Boundary Nucleation on {3,4,3,4}
 //
@@ -7,7 +10,7 @@
 //   Part 2: Identical local translation-invariant cooperative boundary-repair and waste-diffusion
 //           dynamics initialized from the exact same deterministic unengineered multi-mode soup
 //           (zero pre-placed boundary or membrane) across T = 120 beats:
-//             - Primary: Hyperbolic {3,4,3,4} open-sink (spontaneous nucleation, persistent core
+//             - Primary: Hyperbolic {3,4,3,4} open-sink (spontaneous nucleation, persistent inner
 //               droplet I(t), B_int(t) - E_ext(t) sign flip from < 0 to > 0, 0 SSA crossings,
 //               high rotated Petz Markov blanket fidelity F_root(t) = 1 - I(I:E|B)/2).
 //             - Control 1: Subcritical soup on {3,4,3,4} open-sink (dissolves to vacuum).
@@ -21,16 +24,20 @@
 //           {3,4,3,4} open-sink plus exact analytical 0D cooperative map sanity check matching
 //           the Lean 4 theorems in Vibe.SpontaneousBoundaryNucleation3434.
 //
-// Pure Rust std only (zero external crates, zero PRNGs, 100% deterministic).
+// Deterministic (zero PRNGs) with base, clap, nalgebra, serde, serde_json.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use nalgebra::DMatrix;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
-use std::path::Path;
-use std::process;
+use std::path::PathBuf;
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,57 +55,6 @@ impl RunMode {
     }
 }
 
-struct Config {
-    mode: RunMode,
-    out_path: String,
-}
-
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = Some(RunMode::Smoke),
-            "--full" => mode = Some(RunMode::Full),
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires 'smoke' or 'full'".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!("error: invalid --mode '{other}', expected smoke|full"));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: [--smoke | --full | --mode smoke|full] [--out <path>]"
-                ));
-            }
-        }
-        i += 1;
-    }
-
-    let mode = mode.unwrap_or(RunMode::Full);
-    let out_path = out_path.unwrap_or_else(|| match mode {
-        RunMode::Smoke => "results-smoke.json".to_string(),
-        RunMode::Full => "results-full.json".to_string(),
-    });
-    Ok(Config { mode, out_path })
-}
-
 #[inline]
 fn check_finite(x: f64) -> f64 {
     assert!(x.is_finite(), "non-finite f64 detected: {x}");
@@ -106,37 +62,6 @@ fn check_finite(x: f64) -> f64 {
         0.0
     } else {
         x
-    }
-}
-
-#[inline]
-fn clean_f64(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite f64 detected: {x}");
-    if x == 0.0 || x.abs() < 1e-15 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.12}");
-        if s == "-0.000000000000" || s == "0.000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_opt_usize(opt: Option<usize>) -> String {
-    match opt {
-        Some(v) => v.to_string(),
-        None => "null".to_string(),
     }
 }
 
@@ -612,79 +537,29 @@ fn build_flat_d4_torus_512(roots: &[[i128; 4]; 24], opp: &[usize; 24]) -> Lattic
 // PART 2: EXACT 8-SUBSYSTEM GAUSSIAN COVARIANCE SSA, AUTONOMOUS CUT LAMINARITY & PETZ FIDELITY
 // =================================================================================================
 
-/// Invert an n x n symmetric positive-definite matrix via Cholesky decomposition L L^T = A.
+/// Invert an n x n symmetric positive-definite matrix via nalgebra Cholesky decomposition.
 fn cholesky_spd_inverse(n: usize, a: &[f64]) -> Vec<f64> {
-    let mut l = vec![0.0_f64; n * n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut sum = a[i * n + j];
-            for k in 0..j {
-                sum -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                assert!(sum > 1e-14, "matrix not SPD at pivot {i}: {sum}");
-                l[i * n + j] = sum.sqrt();
-            } else {
-                l[i * n + j] = sum / l[j * n + j];
-            }
-        }
-    }
-    // Invert lower triangular L -> Linv
-    let mut linv = vec![0.0_f64; n * n];
-    for i in 0..n {
-        linv[i * n + i] = 1.0 / l[i * n + i];
-        for j in (i + 1)..n {
-            let mut sum = 0.0_f64;
-            for k in i..j {
-                sum -= l[j * n + k] * linv[k * n + i];
-            }
-            linv[j * n + i] = sum / l[j * n + j];
-        }
-    }
-    // A^{-1} = Linv^T * Linv
-    let mut inv = vec![0.0_f64; n * n];
+    let mat = DMatrix::from_row_slice(n, n, a);
+    let inv = mat.cholesky().expect("matrix not SPD").inverse();
+    let mut out = vec![0.0_f64; n * n];
     for i in 0..n {
         for j in 0..n {
-            let mut s = 0.0_f64;
-            for k in i.max(j)..n {
-                s += linv[k * n + i] * linv[k * n + j];
-            }
-            inv[i * n + j] = s;
+            out[i * n + j] = inv[(i, j)];
         }
     }
-    inv
+    out
 }
 
-/// Exact log-determinant of a symmetric positive-definite principal submatrix via Cholesky.
+/// Exact log-determinant of a symmetric positive-definite principal submatrix via nalgebra Cholesky.
 fn spd_log_det_submatrix(n: usize, sigma: &[f64], mask: usize) -> f64 {
     if mask == 0 {
         return 0.0;
     }
-    let mut idx = Vec::with_capacity(n);
-    for i in 0..n {
-        if (mask & (1usize << i)) != 0 {
-            idx.push(i);
-        }
-    }
+    let idx: Vec<usize> = (0..n).filter(|&i| (mask & (1usize << i)) != 0).collect();
     let m = idx.len();
-    let mut l = vec![0.0_f64; m * m];
-    let mut log_det = 0.0_f64;
-    for i in 0..m {
-        for j in 0..=i {
-            let mut sum = sigma[idx[i] * n + idx[j]];
-            for k in 0..j {
-                sum -= l[i * m + k] * l[j * m + k];
-            }
-            if i == j {
-                assert!(sum > 1e-14, "submatrix not SPD for mask {mask}: {sum}");
-                let d = sum.sqrt();
-                l[i * m + j] = d;
-                log_det += 2.0 * d.ln();
-            } else {
-                l[i * m + j] = sum / l[j * m + j];
-            }
-        }
-    }
+    let sub = DMatrix::from_fn(m, m, |i, j| sigma[idx[i] * n + idx[j]]);
+    let chol = sub.cholesky().expect("submatrix not SPD");
+    let log_det = 2.0 * chol.l().diagonal().iter().map(|d| d.ln()).sum::<f64>();
     check_finite(log_det)
 }
 
@@ -1120,6 +995,7 @@ fn measure_droplet_topology(
     }
 }
 
+#[derive(Serialize)]
 struct BeatRecord {
     t: usize,
     droplet_size: usize,
@@ -1145,6 +1021,7 @@ struct BeatRecord {
     laminar_crossings: usize,
 }
 
+#[derive(Serialize)]
 struct RunSummary {
     label: String,
     num_cells: usize,
@@ -1338,6 +1215,7 @@ fn simulate_lattice(
     }
 }
 
+#[derive(Serialize)]
 struct SweepRow {
     m_mean: f64,
     nucleated: bool,
@@ -1403,66 +1281,6 @@ fn run_analytical_0d_map_check(t_steps: usize) -> AnalyticalMapCheck {
         closed_box_m_t120: check_finite(m_box),
         closed_box_w_t120: check_finite(w_box),
     }
-}
-
-fn format_beat_json(b: &BeatRecord) -> String {
-    format!(
-        "      {{\"t\":{},\"droplet_size\":{},\"membrane_size\":{},\"exterior_size\":{},\"max_m\":{},\"mean_m_all\":{},\"mean_m_core\":{},\"mean_m_membrane\":{},\"mean_w_core\":{},\"mean_w_membrane\":{},\"graph_cut_contrast\":{},\"b_int_nats\":{},\"e_ext_nats\":{},\"margin_nats\":{},\"i_cond_ie_given_b_nats\":{},\"i_ib_nats\":{},\"petz_root_fidelity_linear\":{},\"petz_root_fidelity_exp\":{},\"core_is_autonomous_cut\":{},\"autonomous_cut_count\":{},\"ssa_violations\":{},\"laminar_crossings\":{}}}",
-        b.t,
-        b.droplet_size,
-        b.membrane_size,
-        b.exterior_size,
-        fmt_f64(b.max_m),
-        fmt_f64(b.mean_m_all),
-        fmt_f64(b.mean_m_core),
-        fmt_f64(b.mean_m_membrane),
-        fmt_f64(b.mean_w_core),
-        fmt_f64(b.mean_w_membrane),
-        fmt_f64(b.graph_cut_contrast),
-        fmt_f64(b.b_int_nats),
-        fmt_f64(b.e_ext_nats),
-        fmt_f64(b.margin_nats),
-        fmt_f64(b.i_cond_ie_given_b_nats),
-        fmt_f64(b.i_ib_nats),
-        fmt_f64(b.petz_root_fidelity_linear),
-        fmt_f64(b.petz_root_fidelity_exp),
-        b.core_is_autonomous_cut,
-        b.autonomous_cut_count,
-        b.ssa_violations,
-        b.laminar_crossings,
-    )
-}
-
-fn format_run_json(r: &RunSummary) -> String {
-    let beats_joined: String = r
-        .beats
-        .iter()
-        .map(format_beat_json)
-        .collect::<Vec<_>>()
-        .join(",\n");
-    format!(
-        "    {{\n      \"label\": \"{}\",\n      \"num_cells\": {},\n      \"t_steps\": {},\n      \"initial_margin_nats\": {},\n      \"final_margin_nats\": {},\n      \"first_nucleation_t\": {},\n      \"first_positive_margin_t\": {},\n      \"sustained_positive_margin_after_t_nuc\": {},\n      \"final_droplet_size\": {},\n      \"final_membrane_size\": {},\n      \"final_max_m\": {},\n      \"final_mean_m_core\": {},\n      \"final_mean_w_core\": {},\n      \"peak_mean_w_core\": {},\n      \"final_petz_root_fidelity_linear\": {},\n      \"final_petz_root_fidelity_exp\": {},\n      \"final_i_cond_nats\": {},\n      \"total_ssa_violations\": {},\n      \"total_laminar_crossings\": {},\n      \"beats\": [\n{}\n      ]\n    }}",
-        r.label,
-        r.num_cells,
-        r.t_steps,
-        fmt_f64(r.initial_margin_nats),
-        fmt_f64(r.final_margin_nats),
-        fmt_opt_usize(r.first_nucleation_t),
-        fmt_opt_usize(r.first_positive_margin_t),
-        r.sustained_positive_margin_after_t_nuc,
-        r.final_droplet_size,
-        r.final_membrane_size,
-        fmt_f64(r.final_max_m),
-        fmt_f64(r.final_mean_m_core),
-        fmt_f64(r.final_mean_w_core),
-        fmt_f64(r.peak_mean_w_core),
-        fmt_f64(r.final_petz_root_fidelity_linear),
-        fmt_f64(r.final_petz_root_fidelity_exp),
-        fmt_f64(r.final_i_cond_nats),
-        r.total_ssa_violations,
-        r.total_laminar_crossings,
-        beats_joined,
-    )
 }
 
 fn execute_suite(mode: RunMode) -> String {
@@ -1566,107 +1384,91 @@ fn execute_suite(mode: RunMode) -> String {
 
     let map_check = run_analytical_0d_map_check(t_steps);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-
     let outer_shell_fraction = (hyp_b2.shell_counts[2] as f64) / (hyp_b2.num_cells as f64);
-    let hyp_shells_json = format!(
-        "[{}, {}, {}]",
-        hyp_b2.shell_counts[0], hyp_b2.shell_counts[1], hyp_b2.shell_counts[2]
-    );
-    let d4_shells_json = format!(
-        "[{}]",
-        flat_d4
-            .shell_counts
-            .iter()
-            .map(|c| c.to_string())
-            .collect::<Vec<_>>()
-            .join(", ")
-    );
-    let sweep_json = sweep_rows
-        .iter()
-        .map(|row| {
-            format!(
-                "    {{\"m_mean\":{},\"nucleated\":{},\"first_nucleation_t\":{},\"final_droplet_size\":{},\"final_max_m\":{},\"final_margin_nats\":{},\"final_petz_root_fidelity_linear\":{}}}",
-                fmt_f64(row.m_mean),
-                row.nucleated,
-                fmt_opt_usize(row.first_nucleation_t),
-                row.final_droplet_size,
-                fmt_f64(row.final_max_m),
-                fmt_f64(row.final_margin_nats),
-                fmt_f64(row.final_petz_root_fidelity_linear),
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(",\n");
 
-    let controls_json = [
-        format_run_json(&ctrl_subcritical),
-        format_run_json(&ctrl_flat_d4),
-        format_run_json(&ctrl_closed_box),
-        format_run_json(&ctrl_linear),
-    ]
-    .join(",\n");
-
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsed_ms\": {},\n  \"epistemic_tier_ledger\": {{\n    \"tier_a_proven\": \"Lean 4.35.0 Vibe.SpontaneousBoundaryNucleation3434 certifies bare-U linear dilution obstruction, exact rational cooperative threshold and absorbing basin, hyperbolic 17/18 radial cooling vs flat D_4 / closed-box overheating meltdown, and emergent SSA laminar Markov blanket with QualiaIndependence AxiomE boundary.\",\n    \"tier_b_computed\": \"Deterministic zero-PRNG pure-Rust simulation on exact O^+(4,1,Z[sqrt(2)]) {{3,4,3,4}} ball B_2 (481 cells, z=24) vs matched flat 4D D_4 torus (512 cells, z=24) and four negative controls across T={} beats.\",\n    \"tier_c_boundary\": \"Structural self-maintenance, autonomous cuts, and Markov blankets are strictly third-person dynamical structures and do not entail subjective phenomenal consciousness without adjoining the calibrated psychophysical bridge AxiomE.\"\n  }},\n  \"geometry\": {{\n    \"hyperbolic_3434_num_cells\": {},\n    \"hyperbolic_3434_coordination\": 24,\n    \"hyperbolic_3434_shell_counts\": {},\n    \"hyperbolic_3434_outer_shell_cells\": {},\n    \"hyperbolic_3434_outer_shell_fraction\": {},\n    \"hyperbolic_3434_exceeds_17_over_18\": {},\n    \"hyperbolic_3434_boundary_ports\": {},\n    \"hyperbolic_3434_inconsistent_steps\": {},\n    \"flat_d4_torus_num_cells\": {},\n    \"flat_d4_torus_coordination\": 24,\n    \"flat_d4_torus_shell_counts\": {},\n    \"flat_d4_torus_boundary_ports\": {}\n  }},\n  \"parameters\": {{\n    \"kappa\": {},\n    \"kappa_linear\": {},\n    \"gamma\": {},\n    \"sigma\": {},\n    \"dt\": {},\n    \"d_m\": {},\n    \"d_w\": {},\n    \"droplet_threshold\": {},\n    \"supercritical_m_mean\": {},\n    \"subcritical_m_mean\": {},\n    \"soup_amp\": {}\n  }},\n  \"analytical_0d_map\": {{\n    \"subcritical_m0\": {},\n    \"subcritical_m_t_end\": {},\n    \"supercritical_m0\": {},\n    \"supercritical_m1\": {},\n    \"supercritical_m_t_end\": {},\n    \"supercritical_w_t_end\": {},\n    \"closed_box_m_t_end\": {},\n    \"closed_box_w_t_end\": {}\n  }},\n  \"primary_hyperbolic_3434\":\n{},\n  \"negative_controls\": [\n{}\n  ],\n  \"amplitude_sweep\": [\n{}\n  ]\n}}\n",
-        mode.as_str(),
-        fmt_f64(elapsed_ms),
-        t_steps,
-        hyp_b2.num_cells,
-        hyp_shells_json,
-        hyp_b2.shell_counts[2],
-        fmt_f64(outer_shell_fraction),
-        outer_shell_fraction > (17.0 / 18.0),
-        hyp_b2.num_boundary_ports,
-        hyp_b2.inconsistent_steps,
-        flat_d4.num_cells,
-        d4_shells_json,
-        flat_d4.num_boundary_ports,
-        fmt_f64(canonical.kappa),
-        fmt_f64(canonical.kappa_linear),
-        fmt_f64(canonical.gamma),
-        fmt_f64(canonical.sigma),
-        fmt_f64(canonical.dt),
-        fmt_f64(canonical.d_m),
-        fmt_f64(canonical.d_w),
-        fmt_f64(canonical.droplet_threshold),
-        fmt_f64(canonical.m_mean),
-        fmt_f64(sub_params.m_mean),
-        fmt_f64(canonical.soup_amp),
-        fmt_f64(map_check.subcritical_m0),
-        fmt_f64(map_check.subcritical_m_t120),
-        fmt_f64(map_check.supercritical_m0),
-        fmt_f64(map_check.supercritical_m1),
-        fmt_f64(map_check.supercritical_m_t120),
-        fmt_f64(map_check.supercritical_w_t120),
-        fmt_f64(map_check.closed_box_m_t120),
-        fmt_f64(map_check.closed_box_w_t120),
-        format_run_json(&primary),
-        controls_json,
-        sweep_json,
-    )
+    let doc = json!({
+        "mode": mode.as_str(),
+        "elapsed_ms": elapsed_ms,
+        "epistemic_tier_ledger": {
+            "tier_a_proven": "Lean 4.35.0 Vibe.SpontaneousBoundaryNucleation3434 certifies bare-U linear dilution obstruction, exact rational cooperative threshold and absorbing basin, hyperbolic 17/18 radial cooling vs flat D_4 / closed-box overheating meltdown, and emergent SSA laminar Markov blanket with QualiaIndependence AxiomE boundary.",
+            "tier_b_computed": format!("Deterministic zero-PRNG pure-Rust simulation on exact O^+(4,1,Z[sqrt(2)]) {{3,4,3,4}} ball B_2 (481 cells, z=24) vs matched flat 4D D_4 torus (512 cells, z=24) and four negative controls across T={t_steps} beats."),
+            "tier_c_boundary": "Structural self-maintenance, autonomous cuts, and Markov blankets are strictly third-person dynamical structures and do not entail subjective phenomenal consciousness without adjoining the calibrated psychophysical bridge AxiomE.",
+        },
+        "geometry": {
+            "hyperbolic_3434_num_cells": hyp_b2.num_cells,
+            "hyperbolic_3434_coordination": 24,
+            "hyperbolic_3434_shell_counts": hyp_b2.shell_counts,
+            "hyperbolic_3434_outer_shell_cells": hyp_b2.shell_counts[2],
+            "hyperbolic_3434_outer_shell_fraction": outer_shell_fraction,
+            "hyperbolic_3434_exceeds_17_over_18": outer_shell_fraction > (17.0 / 18.0),
+            "hyperbolic_3434_boundary_ports": hyp_b2.num_boundary_ports,
+            "hyperbolic_3434_inconsistent_steps": hyp_b2.inconsistent_steps,
+            "flat_d4_torus_num_cells": flat_d4.num_cells,
+            "flat_d4_torus_coordination": 24,
+            "flat_d4_torus_shell_counts": flat_d4.shell_counts,
+            "flat_d4_torus_boundary_ports": flat_d4.num_boundary_ports,
+        },
+        "parameters": {
+            "kappa": canonical.kappa,
+            "kappa_linear": canonical.kappa_linear,
+            "gamma": canonical.gamma,
+            "sigma": canonical.sigma,
+            "dt": canonical.dt,
+            "d_m": canonical.d_m,
+            "d_w": canonical.d_w,
+            "droplet_threshold": canonical.droplet_threshold,
+            "supercritical_m_mean": canonical.m_mean,
+            "subcritical_m_mean": sub_params.m_mean,
+            "soup_amp": canonical.soup_amp,
+        },
+        "analytical_0d_map": {
+            "subcritical_m0": map_check.subcritical_m0,
+            "subcritical_m_t_end": map_check.subcritical_m_t120,
+            "supercritical_m0": map_check.supercritical_m0,
+            "supercritical_m1": map_check.supercritical_m1,
+            "supercritical_m_t_end": map_check.supercritical_m_t120,
+            "supercritical_w_t_end": map_check.supercritical_w_t120,
+            "closed_box_m_t_end": map_check.closed_box_m_t120,
+            "closed_box_w_t_end": map_check.closed_box_w_t120,
+        },
+        "primary_hyperbolic_3434": primary,
+        "negative_controls": [
+            ctrl_subcritical,
+            ctrl_flat_d4,
+            ctrl_closed_box,
+            ctrl_linear,
+        ],
+        "amplitude_sweep": sweep_rows,
+    });
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cfg = match parse_args_from(&args) {
-        Ok(c) => c,
-        Err(msg) => {
-            eprintln!("{msg}");
-            process::exit(2);
-        }
+    // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
     };
+    let out_path = args.out.unwrap_or_else(|| {
+        PathBuf::from(match mode {
+            RunMode::Smoke => "results-smoke.json",
+            RunMode::Full => "results-full.json",
+        })
+    });
 
-    let json = execute_suite(cfg.mode);
-    if let Some(parent) = Path::new(&cfg.out_path).parent() {
+    let json = execute_suite(mode);
+    if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).expect("create output directory");
         }
     }
-    fs::write(&cfg.out_path, &json).expect("write results JSON");
+    fs::write(&out_path, &json).expect("write results JSON");
     println!(
         "spontaneous-boundary-nucleation-rust ({}) wrote {} ({} bytes)",
-        cfg.mode.as_str(),
-        cfg.out_path,
+        mode.as_str(),
+        out_path.display(),
         json.len()
     );
 }

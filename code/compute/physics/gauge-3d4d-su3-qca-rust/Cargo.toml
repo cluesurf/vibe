@@ -5,3 +5,8 @@ edition.workspace = true
 description = "Exact 3D and 4D non-Abelian SU(2), Q_8, SU(3), and Delta(27) dynamical quantum-link QCA engine"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

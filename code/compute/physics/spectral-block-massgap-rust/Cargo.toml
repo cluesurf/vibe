@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Multi-core exact {3,4,3,4} Cartier-Foata spectral radius engine, degree-4 algebraic exclusion census, and 4D D4 2-plaquette diamond-block Dobrushin SU(2)/SU(3) mass-gap & non-plaquette loop envelope certifier"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+serde_json.workspace = true

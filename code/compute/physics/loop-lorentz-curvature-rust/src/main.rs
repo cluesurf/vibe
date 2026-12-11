@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // =================================================================================================
 // 1-LOOP CONSERVED-PEIERLS LORENTZ PROTECTION, COLLINS O_h NEGATIVE CONTROL, {4,3,4} HOROSPHERE
 // FLATNESS & N-STEP H^4 GEODESIC SUBDIVISION CURVATURE-HIERARCHY ENGINE
@@ -42,7 +45,11 @@
 //      LHAASO 2024 GRB 221009A.
 // =================================================================================================
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -74,71 +81,27 @@ const R_WILSON: f64 = 1.0;
 const MU_IR: f64 = 2.5;
 const K_PROBE_CURVED: f64 = 0.5;
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
+impl C64Ext for C64 {
     #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+    fn add(self, o: Self) -> Self { self + o }
     #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
+    fn sub(self, o: Self) -> Self { self - o }
     #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
+    fn mul(self, o: Self) -> Self { self * o }
     #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
+    fn scale(self, s: f64) -> Self { self * s }
     #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    #[inline]
-    fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
+    fn norm_sq(self) -> f64 { self.norm_sqr() }
 }
 
 type Mat4C = [[C64; 4]; 4];
@@ -262,79 +225,31 @@ fn build_clifford4() -> Clifford4 {
     Clifford4 { alpha }
 }
 
-/// Genuine iterative 4x4 Hermitian Jacobi eigensolver (returns sorted eigenvalues, eigenvectors,
+/// 4x4 Hermitian eigensolver backed by `faer` (returns sorted eigenvalues, eigenvectors,
 /// and exact eigenpair residual ||H V - V diag(lambda)||_F).
 fn jacobi_hermitian_4x4(h: &Mat4C) -> ([f64; 4], Mat4C, f64) {
-    let mut a = *h;
-    let mut v = mat4_id();
-    for _sweep in 0..40 {
-        let mut max_off = 0.0;
-        let mut p = 0;
-        let mut q = 1;
-        for i in 0..4 {
-            for j in (i + 1)..4 {
-                let mag = a[i][j].abs();
-                if mag > max_off {
-                    max_off = mag;
-                    p = i;
-                    q = j;
-                }
-            }
+    let m = faer::Mat::from_fn(4, 4, |r, c| {
+        faer::complex_native::c64::new(h[r][c].re, h[r][c].im)
+    });
+    let eig = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut order = [0usize, 1, 2, 3];
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
+    let mut evals = [0.0; 4];
+    let mut v = mat4_zero();
+    for (new_c, &old_c) in order.iter().enumerate() {
+        evals[new_c] = s[old_c].re;
+        for r in 0..4 {
+            let z = u[(r, old_c)];
+            v[r][new_c] = C64::new(z.re, z.im);
         }
-        if max_off < 1e-15 {
-            break;
-        }
-        let apq = a[p][q];
-        let phase = C64::new(apq.re / max_off, apq.im / max_off);
-        let phase_conj = phase.conj();
-
-        let app = a[p][p].re;
-        let aqq = a[q][q].re;
-        let tau = (aqq - app) / (2.0 * max_off);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-
-        let mut b = a;
-        let mut new_a = a;
-        for i in 0..4 {
-            let aip = a[i][p];
-            let aiq = a[i][q];
-            b[i][p] = aip.scale(c).sub(aiq.mul(phase_conj).scale(s));
-            b[i][q] = aip.mul(phase).scale(s).add(aiq.scale(c));
-        }
-        for j in 0..4 {
-            let bpj = b[p][j];
-            let bqj = b[q][j];
-            new_a[p][j] = bpj.scale(c).sub(bqj.mul(phase).scale(s));
-            new_a[q][j] = bpj.mul(phase_conj).scale(s).add(bqj.scale(c));
-        }
-        new_a[p][q] = C64::ZERO;
-        new_a[q][p] = C64::ZERO;
-        a = new_a;
-
-        let mut new_v = v;
-        for i in 0..4 {
-            let vip = v[i][p];
-            let viq = v[i][q];
-            new_v[i][p] = vip.scale(c).sub(viq.mul(phase_conj).scale(s));
-            new_v[i][q] = vip.mul(phase).scale(s).add(viq.scale(c));
-        }
-        v = new_v;
     }
-
-    let mut evals = [a[0][0].re, a[1][1].re, a[2][2].re, a[3][3].re];
-    evals.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
-
     let hv = mat4_mul(h, &v);
     let mut v_lam = mat4_zero();
     for i in 0..4 {
         for j in 0..4 {
-            v_lam[i][j] = v[i][j].scale(a[j][j].re);
+            v_lam[i][j] = v[i][j].scale(evals[j]);
         }
     }
     let eig_err = mat4_frob(&mat4_sub(&hv, &v_lam));
@@ -955,7 +870,7 @@ fn eval_discrete_torus_ward(l: usize, lp: &LatticeParams, alpha: f64) -> (f64, f
     (max_axis_ward, max_mixed_ward)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct OneLoopResult {
     l: usize,
     a_t: f64,
@@ -2023,7 +1938,7 @@ fn audit_horosphere_and_bulk(frame: &H4CoxeterFrame) -> HorosphereAudit {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ReggeSubdivRow {
     n_steps: usize,
     kappa_n: f64,
@@ -2325,159 +2240,12 @@ fn compute_astro_bounds(collins_lattice_dc: f64) -> AstroBoundsReport {
 // 4. JSON SERIALIZATION & CLI ENTRY POINT
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if v.is_finite() {
-        format!("{:.16e}", v)
-    } else {
-        "null".to_string()
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-fn format_one_loop_json(r: &OneLoopResult, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {i}  \"l\": {},\n\
-         {i}  \"a_t\": {},\n\
-         {i}  \"a_s\": {},\n\
-         {i}  \"alpha\": {},\n\
-         {i}  \"even_subgrid_only\": {},\n\
-         {i}  \"n_points\": {},\n\
-         {i}  \"tree_level_speed_mismatch\": {},\n\
-         {i}  \"pi0_max_abs\": {},\n\
-         {i}  \"pi2_long_max_abs\": {},\n\
-         {i}  \"pi_electric_sym_err\": {},\n\
-         {i}  \"discrete_ward_axis_max_abs\": {},\n\
-         {i}  \"discrete_ward_mixed_err\": {},\n\
-         {i}  \"z_psi_00\": {},\n\
-         {i}  \"z_psi_spatial_mean\": {},\n\
-         {i}  \"z_psi_offdiag_max\": {},\n\
-         {i}  \"z_psi_spatial_aniso\": {},\n\
-         {i}  \"z_psi_time_space_split\": {},\n\
-         {i}  \"c_fermion_1loop\": {},\n\
-         {i}  \"z_gamma_0\": {},\n\
-         {i}  \"z_gamma_s\": {},\n\
-         {i}  \"z_gamma_spatial_aniso\": {},\n\
-         {i}  \"z_gamma_time_space_split\": {},\n\
-         {i}  \"c_gauge_1loop\": {},\n\
-         {i}  \"delta_c_1loop\": {},\n\
-         {i}  \"abs_delta_c_1loop\": {},\n\
-         {i}  \"kappa_asym_eff\": {},\n\
-         {i}  \"crab_violation_ratio\": {}\n\
-         {i}}}",
-        r.l,
-        fmt_f64(r.a_t),
-        fmt_f64(r.a_s),
-        fmt_f64(r.alpha),
-        r.even_subgrid_only,
-        r.n_points,
-        fmt_f64(r.tree_level_speed_mismatch),
-        fmt_f64(r.pi0_max_abs),
-        fmt_f64(r.pi2_long_max_abs),
-        fmt_f64(r.pi_electric_sym_err),
-        fmt_opt_f64(r.discrete_ward_axis_max_abs),
-        fmt_opt_f64(r.discrete_ward_mixed_err),
-        fmt_f64(r.z_psi_00),
-        fmt_f64(r.z_psi_spatial_mean),
-        fmt_opt_f64(r.z_psi_offdiag_max),
-        fmt_f64(r.z_psi_spatial_aniso),
-        fmt_f64(r.z_psi_time_space_split),
-        fmt_f64(r.c_fermion_1loop),
-        fmt_f64(r.z_gamma_0),
-        fmt_f64(r.z_gamma_s),
-        fmt_f64(r.z_gamma_spatial_aniso),
-        fmt_f64(r.z_gamma_time_space_split),
-        fmt_f64(r.c_gauge_1loop),
-        fmt_f64(r.delta_c_1loop),
-        fmt_f64(r.abs_delta_c_1loop),
-        fmt_f64(r.kappa_asym_eff),
-        fmt_f64(r.crab_violation_ratio),
-        i = indent,
-    )
-}
-
-fn format_regge_row_json(r: &ReggeSubdivRow, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {i}  \"n_steps\": {},\n\
-         {i}  \"kappa_n\": {},\n\
-         {i}  \"plaquette_unitary_err\": {},\n\
-         {i}  \"spin_cover_err\": {},\n\
-         {i}  \"plaquette_holonomy_angle_rad\": {},\n\
-         {i}  \"plaquette_angle_gauss_bonnet_err\": {},\n\
-         {i}  \"plaquette_angle_analytic_bound\": {},\n\
-         {i}  \"plaquette_trace_defect\": {},\n\
-         {i}  \"plaquette_trace_analytic_bound\": {},\n\
-         {i}  \"plaquette_frob_from_id\": {},\n\
-         {i}  \"spin_commutator_frob\": {},\n\
-         {i}  \"dirac_walk_unitary_err\": {},\n\
-         {i}  \"dirac_noncomm_frob\": {},\n\
-         {i}  \"dirac_eigenpair_err\": {},\n\
-         {i}  \"horosphere_flat_control_err\": {},\n\
-         {i}  \"c_eff_sq\": {},\n\
-         {i}  \"abs_c_eff_sq_minus_1\": {},\n\
-         {i}  \"c_eff_sq_analytic_bound\": {}\n\
-         {i}}}",
-        r.n_steps,
-        fmt_f64(r.kappa_n),
-        fmt_f64(r.plaquette_unitary_err),
-        fmt_f64(r.spin_cover_err),
-        fmt_f64(r.plaquette_holonomy_angle_rad),
-        fmt_f64(r.plaquette_angle_gauss_bonnet_err),
-        fmt_f64(r.plaquette_angle_analytic_bound),
-        fmt_f64(r.plaquette_trace_defect),
-        fmt_f64(r.plaquette_trace_analytic_bound),
-        fmt_f64(r.plaquette_frob_from_id),
-        fmt_f64(r.spin_commutator_frob),
-        fmt_f64(r.dirac_walk_unitary_err),
-        fmt_f64(r.dirac_noncomm_frob),
-        fmt_f64(r.dirac_eigenpair_err),
-        fmt_f64(r.horosphere_flat_control_err),
-        fmt_f64(r.c_eff_sq),
-        fmt_f64(r.abs_c_eff_sq_minus_1),
-        fmt_f64(r.c_eff_sq_analytic_bound),
-        i = indent,
-    )
-}
-
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut idx = 1;
-    while idx < args.len() {
-        match args[idx].as_str() {
-            "--mode" => {
-                idx += 1;
-                if idx >= args.len() {
-                    panic!("--mode requires smoke|full");
-                }
-                mode = args[idx].clone();
-            }
-            "--out" => {
-                idx += 1;
-                if idx >= args.len() {
-                    panic!("--out requires a path");
-                }
-                out_path = Some(PathBuf::from(&args[idx]));
-            }
-            other => panic!("Unsupported CLI argument: {}", other),
-        }
-        idx += 1;
-    }
-    assert!(
-        mode == "smoke" || mode == "full",
-        "mode must be smoke or full (got {})",
-        mode
-    );
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) { "smoke" } else { "full" };
+    let out_path: Option<PathBuf> = cli.out.map(PathBuf::from);
 
     // Part 1: Conserved-Peierls 4D D_4* Brillouin-zone 1-loop quadrature.
     let iso_ls: Vec<usize> = if mode == "full" {
@@ -2565,203 +2333,102 @@ fn main() {
     let eta0 = (3.0 + 2.0 * std::f64::consts::SQRT_2).ln();
     let runtime_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let iso_json = wf4_iso_sweep
-        .iter()
-        .map(|r| format_one_loop_json(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-    let collins_l8_json = collins_l8_sweep
-        .iter()
-        .map(|r| format_one_loop_json(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-    let collins_l12_json = collins_l12_sweep
-        .iter()
-        .map(|r| format_one_loop_json(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-    let collins_l16_json = collins_l16_sweep
-        .iter()
-        .map(|r| format_one_loop_json(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-    let collins_l28_json = match collins_l28_ref {
-        Some(ref r) => format_one_loop_json(r, "    "),
-        None => "null".to_string(),
-    };
-    let regge_json = regge
-        .rows
-        .iter()
-        .map(|r| format_regge_row_json(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-
-    let json = format!(
-        "{{\n\
-         \x20 \"engine\": \"loop-lorentz-curvature-rust\",\n\
-         \x20 \"mode\": \"{}\",\n\
-         \x20 \"deterministic\": true,\n\
-         \x20 \"runtime_ms\": {},\n\
-         \x20 \"part1_one_loop_lorentz_protection\": {{\n\
-         \x20   \"alpha_qed\": {},\n\
-         \x20   \"m_ferm\": {},\n\
-         \x20   \"r_wilson\": {},\n\
-         \x20   \"mu_ir\": {},\n\
-         \x20   \"wf4_hadamard_l8_max_err\": {},\n\
-         \x20   \"alpha_linearity_ratio\": {},\n\
-         \x20   \"alpha_linearity_err\": {},\n\
-         \x20   \"wf4_even_d4_l8\": {},\n\
-         \x20   \"wf4_isotropic_sweep\": [\n      {}\n    ],\n\
-         \x20   \"collins_oh_l8_sweep\": [\n      {}\n    ],\n\
-         \x20   \"collins_oh_l12_sweep\": [\n      {}\n    ],\n\
-         \x20   \"collins_oh_l16_sweep\": [\n      {}\n    ],\n\
-         \x20   \"collins_oh_l28_ref\": {}\n\
-         \x20 }},\n\
-         \x20 \"part2_horosphere_and_regge_hierarchy\": {{\n\
-         \x20   \"horosphere_minkowski_zsqrt2\": {{\n\
-         \x20     \"max_lorentz_err\": {},\n\
-         \x20     \"max_cusp_fix_err\": {},\n\
-         \x20     \"max_inv_err\": {},\n\
-         \x20     \"max_comm_err\": {},\n\
-         \x20     \"max_plaquette_holonomy_err\": {},\n\
-         \x20     \"horo_holonomy_angle_rad\": {},\n\
-         \x20     \"horo_step_cosh_vals\": [{}, {}, {}],\n\
-         \x20     \"horo_orbit_125_max_err\": {}\n\
-         \x20   }},\n\
-         \x20   \"horosphere_coxeter_zsqrt2\": {{\n\
-         \x20     \"max_lorentz_err\": {},\n\
-         \x20     \"max_cusp_fix_err\": {},\n\
-         \x20     \"max_comm_err\": {}\n\
-         \x20   }},\n\
-         \x20   \"bulk_hyperbolic_contrast\": {{\n\
-         \x20     \"bulk_lorentz_err\": {},\n\
-         \x20     \"bulk_cosh_eta0\": {},\n\
-         \x20     \"bulk_comm_entry_12\": {},\n\
-         \x20     \"bulk_plaquette_frob_from_id\": {},\n\
-         \x20     \"bulk_c4_so4_angle_rad\": {}\n\
-         \x20   }},\n\
-         \x20   \"bare_eta0\": {},\n\
-         \x20   \"k_probe_curved\": {},\n\
-         \x20   \"n1_c4_vertex_match_err\": {},\n\
-         \x20   \"slope_plaquette_angle_vs_n\": {},\n\
-         \x20   \"slope_spin_commutator_vs_n\": {},\n\
-         \x20   \"slope_c_eff_sq_defect_vs_n\": {},\n\
-         \x20   \"n_required_for_1e_15\": {},\n\
-         \x20   \"n_required_probe_for_1e_15\": {},\n\
-         \x20   \"regge_subdivision_sweep\": [\n      {}\n    ]\n\
-         \x20 }},\n\
-         \x20 \"part3_astrophysical_bounds\": {{\n\
-         \x20   \"e_planck_gev\": {},\n\
-         \x20   \"crab_nebula\": {{\n\
-         \x20     \"e_electron_gev\": {},\n\
-         \x20     \"limit_abs_dc\": {},\n\
-         \x20     \"wf4_model_dc\": {},\n\
-         \x20     \"wf4_margin_factor\": {},\n\
-         \x20     \"collins_lattice_dc\": {},\n\
-         \x20     \"collins_lattice_violation_factor\": {},\n\
-         \x20     \"collins_bare_beat_dc\": {},\n\
-         \x20     \"collins_bare_beat_violation_factor\": {}\n\
-         \x20   }},\n\
-         \x20   \"fermi_lat_grb090510\": {{\n\
-         \x20     \"e_gev\": {},\n\
-         \x20     \"z\": {},\n\
-         \x20     \"kappa2_s\": {},\n\
-         \x20     \"limit_dt_s\": {},\n\
-         \x20     \"wf4_dt2_s\": {},\n\
-         \x20     \"wf4_margin_factor\": {},\n\
-         \x20     \"collins_dt0_s\": {}\n\
-         \x20   }},\n\
-         \x20   \"lhaaso_grb221009a\": {{\n\
-         \x20     \"e_gev\": {},\n\
-         \x20     \"z\": {},\n\
-         \x20     \"kappa2_s\": {},\n\
-         \x20     \"kappa4_s\": {},\n\
-         \x20     \"limit_eqg2_gev\": {},\n\
-         \x20     \"wf4_eqg2_ratio\": {},\n\
-         \x20     \"wf4_dt2_s\": {},\n\
-         \x20     \"wf4_dt4_aniso_s\": {},\n\
-         \x20     \"collins_dt0_s\": {}\n\
-         \x20   }}\n\
-         \x20 }},\n\
-         \x20 \"tier_c_boundary\": {{\n\
-         \x20   \"bare_eta0\": {},\n\
-         \x20   \"bare_curvature_radius_over_a\": {},\n\
-         \x20   \"bare_n1_c_eff_sq_defect\": {},\n\
-         \x20   \"all_loop_lorentzian_open\": true,\n\
-         \x20   \"bare_n1_bulk_curvature_open\": true\n\
-         \x20 }}\n\
-         }}\n",
-        mode,
-        fmt_f64(runtime_ms),
-        fmt_f64(ALPHA_QED),
-        fmt_f64(M_FERM),
-        fmt_f64(R_WILSON),
-        fmt_f64(MU_IR),
-        fmt_f64(wf4_hadamard_l8_err),
-        fmt_f64(alpha_linearity_ratio),
-        fmt_f64(alpha_linearity_err),
-        format_one_loop_json(&wf4_even_d4_l8, "    "),
-        iso_json,
-        collins_l8_json,
-        collins_l12_json,
-        collins_l16_json,
-        collins_l28_json,
-        horo_audit.max_lorentz_err,
-        horo_audit.max_cusp_fix_err,
-        horo_audit.max_inv_err,
-        horo_audit.max_comm_err,
-        horo_audit.max_plaquette_holonomy_err,
-        fmt_f64(horo_audit.horo_holonomy_angle_rad),
-        horo_audit.horo_step_cosh_vals[0],
-        horo_audit.horo_step_cosh_vals[1],
-        horo_audit.horo_step_cosh_vals[2],
-        horo_audit.horo_orbit_125_max_err,
-        horo_audit.coxeter_horo_max_lorentz_err,
-        horo_audit.coxeter_horo_max_cusp_fix_err,
-        horo_audit.coxeter_horo_max_comm_err,
-        horo_audit.bulk_lorentz_err,
-        horo_audit.bulk_cosh_eta0,
-        horo_audit.bulk_comm_entry_12,
-        fmt_f64(horo_audit.bulk_plaquette_frob_from_id),
-        fmt_f64(horo_audit.bulk_c4_so4_angle_rad),
-        fmt_f64(eta0),
-        fmt_f64(K_PROBE_CURVED),
-        fmt_f64(regge.n1_c4_vertex_match_err),
-        fmt_f64(regge.slope_plaquette_angle),
-        fmt_f64(regge.slope_spin_commutator),
-        fmt_f64(regge.slope_c_eff_sq_defect),
-        regge.n_required_unit_k_for_1e_15,
-        regge.n_required_probe_for_1e_15,
-        regge_json,
-        fmt_f64(astro.e_planck_gev),
-        fmt_f64(astro.crab_e_electron_gev),
-        fmt_f64(astro.crab_limit_abs_dc),
-        fmt_f64(astro.crab_wf4_model_dc),
-        fmt_f64(astro.crab_wf4_margin_factor),
-        fmt_f64(astro.crab_collins_lattice_dc),
-        fmt_f64(astro.crab_collins_lattice_violation_factor),
-        fmt_f64(astro.crab_collins_bare_beat_dc),
-        fmt_f64(astro.crab_collins_bare_beat_violation_factor),
-        fmt_f64(astro.fermi_e_gev),
-        fmt_f64(astro.fermi_z),
-        fmt_f64(astro.fermi_kappa2_s),
-        fmt_f64(astro.fermi_limit_dt_s),
-        fmt_f64(astro.fermi_wf4_dt2_s),
-        fmt_f64(astro.fermi_wf4_margin_factor),
-        fmt_f64(astro.fermi_collins_dt0_s),
-        fmt_f64(astro.lhaaso_e_gev),
-        fmt_f64(astro.lhaaso_z),
-        fmt_f64(astro.lhaaso_kappa2_s),
-        fmt_f64(astro.lhaaso_kappa4_s),
-        fmt_f64(astro.lhaaso_limit_eqg2_gev),
-        fmt_f64(astro.lhaaso_wf4_eqg2_ratio),
-        fmt_f64(astro.lhaaso_wf4_dt2_s),
-        fmt_f64(astro.lhaaso_wf4_dt4_aniso_s),
-        fmt_f64(astro.lhaaso_collins_dt0_s),
-        fmt_f64(eta0),
-        fmt_f64(1.0 / eta0),
-        fmt_f64(regge.rows[0].abs_c_eff_sq_minus_1),
-    );
+    let root = serde_json::json!({
+        "engine": "loop-lorentz-curvature-rust",
+        "mode": mode,
+        "deterministic": true,
+        "runtime_ms": runtime_ms,
+        "part1_one_loop_lorentz_protection": {
+            "alpha_qed": ALPHA_QED,
+            "m_ferm": M_FERM,
+            "r_wilson": R_WILSON,
+            "mu_ir": MU_IR,
+            "wf4_hadamard_l8_max_err": wf4_hadamard_l8_err,
+            "alpha_linearity_ratio": alpha_linearity_ratio,
+            "alpha_linearity_err": alpha_linearity_err,
+            "wf4_even_d4_l8": &wf4_even_d4_l8,
+            "wf4_isotropic_sweep": &wf4_iso_sweep,
+            "collins_oh_l8_sweep": &collins_l8_sweep,
+            "collins_oh_l12_sweep": &collins_l12_sweep,
+            "collins_oh_l16_sweep": &collins_l16_sweep,
+            "collins_oh_l28_ref": &collins_l28_ref,
+        },
+        "part2_horosphere_and_regge_hierarchy": {
+            "horosphere_minkowski_zsqrt2": {
+                "max_lorentz_err": horo_audit.max_lorentz_err,
+                "max_cusp_fix_err": horo_audit.max_cusp_fix_err,
+                "max_inv_err": horo_audit.max_inv_err,
+                "max_comm_err": horo_audit.max_comm_err,
+                "max_plaquette_holonomy_err": horo_audit.max_plaquette_holonomy_err,
+                "horo_holonomy_angle_rad": horo_audit.horo_holonomy_angle_rad,
+                "horo_step_cosh_vals": horo_audit.horo_step_cosh_vals,
+                "horo_orbit_125_max_err": horo_audit.horo_orbit_125_max_err,
+            },
+            "horosphere_coxeter_zsqrt2": {
+                "max_lorentz_err": horo_audit.coxeter_horo_max_lorentz_err,
+                "max_cusp_fix_err": horo_audit.coxeter_horo_max_cusp_fix_err,
+                "max_comm_err": horo_audit.coxeter_horo_max_comm_err,
+            },
+            "bulk_hyperbolic_contrast": {
+                "bulk_lorentz_err": horo_audit.bulk_lorentz_err,
+                "bulk_cosh_eta0": horo_audit.bulk_cosh_eta0,
+                "bulk_comm_entry_12": horo_audit.bulk_comm_entry_12,
+                "bulk_plaquette_frob_from_id": horo_audit.bulk_plaquette_frob_from_id,
+                "bulk_c4_so4_angle_rad": horo_audit.bulk_c4_so4_angle_rad,
+            },
+            "bare_eta0": eta0,
+            "k_probe_curved": K_PROBE_CURVED,
+            "n1_c4_vertex_match_err": regge.n1_c4_vertex_match_err,
+            "slope_plaquette_angle_vs_n": regge.slope_plaquette_angle,
+            "slope_spin_commutator_vs_n": regge.slope_spin_commutator,
+            "slope_c_eff_sq_defect_vs_n": regge.slope_c_eff_sq_defect,
+            "n_required_for_1e_15": regge.n_required_unit_k_for_1e_15,
+            "n_required_probe_for_1e_15": regge.n_required_probe_for_1e_15,
+            "regge_subdivision_sweep": &regge.rows,
+        },
+        "part3_astrophysical_bounds": {
+            "e_planck_gev": astro.e_planck_gev,
+            "crab_nebula": {
+                "e_electron_gev": astro.crab_e_electron_gev,
+                "limit_abs_dc": astro.crab_limit_abs_dc,
+                "wf4_model_dc": astro.crab_wf4_model_dc,
+                "wf4_margin_factor": astro.crab_wf4_margin_factor,
+                "collins_lattice_dc": astro.crab_collins_lattice_dc,
+                "collins_lattice_violation_factor": astro.crab_collins_lattice_violation_factor,
+                "collins_bare_beat_dc": astro.crab_collins_bare_beat_dc,
+                "collins_bare_beat_violation_factor": astro.crab_collins_bare_beat_violation_factor,
+            },
+            "fermi_lat_grb090510": {
+                "e_gev": astro.fermi_e_gev,
+                "z": astro.fermi_z,
+                "kappa2_s": astro.fermi_kappa2_s,
+                "limit_dt_s": astro.fermi_limit_dt_s,
+                "wf4_dt2_s": astro.fermi_wf4_dt2_s,
+                "wf4_margin_factor": astro.fermi_wf4_margin_factor,
+                "collins_dt0_s": astro.fermi_collins_dt0_s,
+            },
+            "lhaaso_grb221009a": {
+                "e_gev": astro.lhaaso_e_gev,
+                "z": astro.lhaaso_z,
+                "kappa2_s": astro.lhaaso_kappa2_s,
+                "kappa4_s": astro.lhaaso_kappa4_s,
+                "limit_eqg2_gev": astro.lhaaso_limit_eqg2_gev,
+                "wf4_eqg2_ratio": astro.lhaaso_wf4_eqg2_ratio,
+                "wf4_dt2_s": astro.lhaaso_wf4_dt2_s,
+                "wf4_dt4_aniso_s": astro.lhaaso_wf4_dt4_aniso_s,
+                "collins_dt0_s": astro.lhaaso_collins_dt0_s,
+            },
+        },
+        "tier_c_boundary": {
+            "bare_eta0": eta0,
+            "bare_curvature_radius_over_a": 1.0 / eta0,
+            "bare_n1_c_eff_sq_defect": regge.rows[0].abs_c_eff_sq_minus_1,
+            "all_loop_lorentzian_open": true,
+            "bare_n1_bulk_curvature_open": true,
+        },
+    });
+    let mut json = to_pretty_json_deterministic(&root).expect("serialize json");
+    json.push('\n');
 
     if let Some(path) = out_path {
         if let Some(parent) = path.parent() {

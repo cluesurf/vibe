@@ -1,19 +1,26 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Wall-2 Orbit-Space Flat-Toron Curvature, Certified Interval-Arithmetic D_4 Polymer and Block
 // Dobrushin Contraction, and 3D Super-Renormalizable SU(2) Yang-Mills + Balaban Stability Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope).
 // Deterministic fixed-seed SplitMix64 + Xoshiro256** PRNG for Monte Carlo streams.
 // Zero-PRNG exact algebra for Hessian, Luscher 1-loop, interval arithmetic, and polymer counts.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeSet, HashMap};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -43,83 +50,17 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x.abs() < 1e-15 {
-        0.0
+    // Supports --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        x
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 {
-        "0.0".to_string()
-    } else {
-        format!("{:.12e}", x)
-    }
-}
-
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 #[derive(Clone)]
@@ -407,116 +348,14 @@ fn su2_overrelax(u: Su2, staple: Su2) -> Su2 {
     v.mul(u.dag()).mul(v).normalize()
 }
 
-/// Exact dense real symmetric Jacobi eigensolver returning sorted ascending eigenvalues
+/// Exact dense real symmetric eigensolver via base::linalg returning sorted ascending eigenvalues
 fn jacobi_sym_eigs(n: usize, mat_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat_in.to_vec();
-    let mut v = vec![0.0f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    let max_sweeps = 80usize;
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-                for r in 0..n {
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut vals = Vec::with_capacity(n);
-    let mut vecs = vec![0.0f64; n * n];
-    for (col_new, &col_old) in idx.iter().enumerate() {
-        vals.push(a[col_old * n + col_old]);
-        for r in 0..n {
-            vecs[r * n + col_new] = v[r * n + col_old];
-        }
-    }
-    (vals, vecs)
+    symmetric_eigen_sorted(n, mat_in)
 }
 
 // =================================================================================================
 // 2. D_4 ROOT TABLE & PART 1: WALL-2 FLAT-TORON CURVATURE, 1-LOOP LIFTING & WILSON-FLOW PROBE
 // =================================================================================================
-
-const D4_ROOTS: [[i32; 4]; 24] = [
-    [1, 1, 0, 0],
-    [1, -1, 0, 0],
-    [-1, 1, 0, 0],
-    [-1, -1, 0, 0],
-    [1, 0, 1, 0],
-    [1, 0, -1, 0],
-    [-1, 0, 1, 0],
-    [-1, 0, -1, 0],
-    [1, 0, 0, 1],
-    [1, 0, 0, -1],
-    [-1, 0, 0, 1],
-    [-1, 0, 0, -1],
-    [0, 1, 1, 0],
-    [0, 1, -1, 0],
-    [0, -1, 1, 0],
-    [0, -1, -1, 0],
-    [0, 1, 0, 1],
-    [0, 1, 0, -1],
-    [0, -1, 0, 1],
-    [0, -1, 0, -1],
-    [0, 0, 1, 1],
-    [0, 0, 1, -1],
-    [0, 0, -1, 1],
-    [0, 0, -1, -1],
-];
 
 const D4_POS_ROOTS: [[i32; 4]; 12] = [
     [1, 1, 0, 0],
@@ -899,11 +738,12 @@ impl GaugeComplex {
 
 /// Build exact 24-cell complex: 24 vertices (D_4 roots), 96 edges, 96 equilateral triangles
 fn build_24cell_complex() -> GaugeComplex {
+    let roots = d4_roots_24();
     let mut edges: Vec<(usize, usize)> = Vec::new();
     let mut edge_map: HashMap<(usize, usize), usize> = HashMap::new();
     for i in 0..24 {
         for j in (i + 1)..24 {
-            let dot: i32 = (0..4).map(|m| D4_ROOTS[i][m] * D4_ROOTS[j][m]).sum();
+            let dot = dot4_i32(roots[i], roots[j]);
             if dot == 1 {
                 let id = edges.len();
                 edges.push((i, j));
@@ -1227,6 +1067,7 @@ fn finite_diff_hess4<F: Fn([f64; 4]) -> f64>(f: F, x: [f64; 4], h: f64) -> [f64;
     hess
 }
 
+#[derive(Serialize)]
 struct Cell24FlowRow {
     beta: f64,
     plaq_t0: f64,
@@ -1444,35 +1285,35 @@ fn run_part1_wall2_toron_and_orbit_curvature(mode: RunMode) -> Part1Result {
         RunMode::Smoke => (40usize, 4usize, 4usize),
         RunMode::Full => (80usize, 10usize, 6usize),
     };
-    let cell24_flow_rows: Vec<Cell24FlowRow> = thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for (bi, &beta) in betas.iter().enumerate() {
+    let cell24_flow_rows: Vec<Cell24FlowRow> = betas
+        .par_iter()
+        .enumerate()
+        .map(|(bi, &beta)| {
             let cell_ref = &cell24;
-            handles.push(scope.spawn(move || {
-                let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ ((bi as u64 + 1) * 0x9E37_79B9));
-                let mut links: Vec<Su2> = (0..cell_ref.edges.len()).map(|_| rng.random_su2()).collect();
-                let sweep = |ls: &mut [Su2], r: &mut DetRng| {
+            let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ ((bi as u64 + 1) * 0x9E37_79B9));
+            let mut links: Vec<Su2> = (0..cell_ref.edges.len()).map(|_| rng.random_su2()).collect();
+            let sweep = |ls: &mut [Su2], r: &mut DetRng| {
+                for e in 0..ls.len() {
+                    let st = cell_ref.staple_for_edge(ls, e);
+                    ls[e] = su2_heatbath(beta, st, r);
+                }
+                for _ in 0..2 {
                     for e in 0..ls.len() {
                         let st = cell_ref.staple_for_edge(ls, e);
-                        ls[e] = su2_heatbath(beta, st, r);
+                        ls[e] = su2_overrelax(ls[e], st);
                     }
-                    for _ in 0..2 {
-                        for e in 0..ls.len() {
-                            let st = cell_ref.staple_for_edge(ls, e);
-                            ls[e] = su2_overrelax(ls[e], st);
-                        }
-                    }
-                };
-                for _ in 0..n_therm {
-                    sweep(&mut links, &mut rng);
                 }
-                let mut sum_p0 = 0.0;
-                let mut sum_p25 = 0.0;
-                let mut sum_p50 = 0.0;
-                let mut sum_fp = 0.0;
-                let mut sum_lf0 = 0.0;
-                let mut sum_lf50 = 0.0;
-                let mut sum_h0 = 0.0;
+            };
+            for _ in 0..n_therm {
+                sweep(&mut links, &mut rng);
+            }
+            let mut sum_p0 = 0.0;
+            let mut sum_p25 = 0.0;
+            let mut sum_p50 = 0.0;
+            let mut sum_fp = 0.0;
+            let mut sum_lf0 = 0.0;
+            let mut sum_lf50 = 0.0;
+            let mut sum_h0 = 0.0;
                 let mut sum_h25 = 0.0;
                 let mut sum_h50 = 0.0;
                 let mut sum_fn0 = 0.0;
@@ -1522,27 +1363,25 @@ fn run_part1_wall2_toron_and_orbit_curvature(mode: RunMode) -> Part1Result {
                 } else {
                     0.0
                 };
-                Cell24FlowRow {
-                    beta,
-                    plaq_t0: sum_p0 * inv_n,
-                    plaq_t025: sum_p25 * inv_n,
-                    plaq_t050: sum_p50 * inv_n,
-                    fp_lambda_min_t0: sum_fp * inv_n,
-                    large_field_frac_t0: sum_lf0 * inv_n,
-                    large_field_frac_t050: sum_lf50 * inv_n,
-                    hphys_lambda_min_t0: sum_h0 * inv_n,
-                    hphys_lambda_min_t025: sum_h25 * inv_n,
-                    hphys_lambda_min_t050: sum_h50 * inv_n,
-                    f_neg_t0: sum_fn0 * inv_n,
-                    f_neg_t025: sum_fn25 * inv_n,
-                    f_neg_t050: sum_fn50 * inv_n,
-                    flow_log_det_mean: ld_mean,
-                    flow_log_det_std: ld_var.sqrt(),
-                }
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+            Cell24FlowRow {
+                beta,
+                plaq_t0: sum_p0 * inv_n,
+                plaq_t025: sum_p25 * inv_n,
+                plaq_t050: sum_p50 * inv_n,
+                fp_lambda_min_t0: sum_fp * inv_n,
+                large_field_frac_t0: sum_lf0 * inv_n,
+                large_field_frac_t050: sum_lf50 * inv_n,
+                hphys_lambda_min_t0: sum_h0 * inv_n,
+                hphys_lambda_min_t025: sum_h25 * inv_n,
+                hphys_lambda_min_t050: sum_h50 * inv_n,
+                f_neg_t0: sum_fn0 * inv_n,
+                f_neg_t025: sum_fn25 * inv_n,
+                f_neg_t050: sum_fn50 * inv_n,
+                flow_log_det_mean: ld_mean,
+                flow_log_det_std: ld_var.sqrt(),
+            }
+        })
+        .collect();
 
     Part1Result {
         hessian_fd_max_err,
@@ -1872,13 +1711,14 @@ fn enumerate_d4_rooted_closed_surfaces() -> (usize, usize, usize) {
         queue.push((p, 0));
     }
     let mut head = 0usize;
+    let roots = d4_roots_24();
     while head < queue.len() {
         let (p, dist) = queue[head];
         head += 1;
         if dist >= 3 {
             continue;
         }
-        for &r in &D4_ROOTS {
+        for &r in &roots {
             let q = [p[0] + r[0], p[1] + r[1], p[2] + r[2], p[3] + r[3]];
             if !vmap.contains_key(&q) {
                 let id = verts.len();
@@ -1893,7 +1733,7 @@ fn enumerate_d4_rooted_closed_surfaces() -> (usize, usize, usize) {
     let mut emap: HashMap<(usize, usize), usize> = HashMap::new();
     let mut adj: Vec<Vec<usize>> = vec![Vec::new(); verts.len()];
     for (u, &p) in verts.iter().enumerate() {
-        for &r in &D4_ROOTS {
+        for &r in &roots {
             let q = [p[0] + r[0], p[1] + r[1], p[2] + r[2], p[3] + r[3]];
             if let Some(&v) = vmap.get(&q) {
                 adj[u].push(v);
@@ -2245,6 +2085,7 @@ fn tri3_block_perron_interval(c: f64, alpha13: f64) -> Interval {
     tr.add(disc.sqrt()).div(Interval::point(2.0))
 }
 
+#[derive(Serialize)]
 struct BesselIntervalCheck {
     beta: f64,
     u_lo: f64,
@@ -2520,12 +2361,14 @@ fn run_part2_certified_polymer_and_block_dobrushin(mode: RunMode) -> Part2Result
 
 const LUSCHER_3D_C: f64 = PI / 24.0;
 
+#[derive(Serialize)]
 struct PotPoint3D {
     r_euclid: f64,
     v_mean: f64,
     v_err: f64,
 }
 
+#[derive(Serialize)]
 struct Run3D {
     lattice: &'static str,
     l: usize,
@@ -3238,6 +3081,7 @@ fn extract_3d_run_from_loops(
     }
 }
 
+#[derive(Serialize)]
 struct BalabanRow3D {
     beta_3d: f64,
     g_k: f64,
@@ -3331,157 +3175,177 @@ fn run_part3_3d_superrenorm_su2_and_balaban(mode: RunMode) -> Part3Result {
     assert!(broken_ctrl_err > 0.1, "3D Balaban broken-cov control failed: {broken_ctrl_err}");
 
     // 2. Parallel 3D Z^3 MC, 3D D_3 (FCC) MC, deconfined L_t = 2 control, and Balaban UV audit
-    let (z3_runs, d3_fcc_runs, deconf_poly, balaban_rows) = thread::scope(|scope| {
-        let mut h_z3 = Vec::new();
-        for (bi, &beta) in betas_mc.iter().enumerate() {
-            h_z3.push(scope.spawn(move || {
-                let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ ((bi as u64 + 11) * 0x517C_C1B7));
-                let mut lat = LatticeZ3::new_cold(l_z3, l_z3);
-                for _ in 0..n_therm {
-                    lat.sweep(beta, 3, &mut rng);
-                }
-                let r_max = if l_z3 >= 12 { 5 } else { 4 };
-                let t_max = if l_z3 >= 12 { 4 } else { 3 };
-                let t_fit = if l_z3 >= 12 { 3 } else { 2 };
-                let mut plaqs = Vec::with_capacity(n_meas);
-                let mut polys = Vec::with_capacity(n_meas);
-                let mut loops = Vec::with_capacity(n_meas);
-                for _ in 0..n_meas {
-                    for _ in 0..n_sep {
-                        lat.sweep(beta, 3, &mut rng);
+    let delta_exp = 0.25f64;
+    let c_sf = 0.35f64;
+    let bal_meas = match mode {
+        RunMode::Smoke => 32usize,
+        RunMode::Full => 96usize,
+    };
+    let ((z3_runs, d3_fcc_runs), (deconf_poly, balaban_rows)) = rayon::join(
+        || {
+            rayon::join(
+                || {
+                    betas_mc
+                        .par_iter()
+                        .enumerate()
+                        .map(|(bi, &beta)| {
+                            let mut rng = DetRng::from_seed(
+                                FIXED_MC_BASE_SEED ^ ((bi as u64 + 11) * 0x517C_C1B7),
+                            );
+                            let mut lat = LatticeZ3::new_cold(l_z3, l_z3);
+                            for _ in 0..n_therm {
+                                lat.sweep(beta, 3, &mut rng);
+                            }
+                            let r_max = if l_z3 >= 12 { 5 } else { 4 };
+                            let t_max = if l_z3 >= 12 { 4 } else { 3 };
+                            let t_fit = if l_z3 >= 12 { 3 } else { 2 };
+                            let mut plaqs = Vec::with_capacity(n_meas);
+                            let mut polys = Vec::with_capacity(n_meas);
+                            let mut loops = Vec::with_capacity(n_meas);
+                            for _ in 0..n_meas {
+                                for _ in 0..n_sep {
+                                    lat.sweep(beta, 3, &mut rng);
+                                }
+                                plaqs.push(lat.mean_plaq());
+                                polys.push(lat.polyakov_abs());
+                                loops.push(lat.measure_wilson_loops(beta, r_max, t_max));
+                            }
+                            extract_3d_run_from_loops(
+                                "Z3", l_z3, beta, 1.0, 2, r_max, t_max, t_fit, &plaqs, &polys,
+                                &loops,
+                            )
+                        })
+                        .collect::<Vec<Run3D>>()
+                },
+                || {
+                    betas_mc
+                        .par_iter()
+                        .enumerate()
+                        .map(|(bi, &beta)| {
+                            let mut rng = DetRng::from_seed(
+                                FIXED_MC_BASE_SEED ^ ((bi as u64 + 31) * 0xA24B_AED4),
+                            );
+                            let mut lat = LatticeD3::new(l_d3);
+                            for _ in 0..n_therm {
+                                lat.sweep(beta, 3, &mut rng);
+                            }
+                            let r_max = if l_d3 >= 10 { 4 } else { 2 };
+                            let t_max = if l_d3 >= 10 { 4 } else { 3 };
+                            let t_fit = 2;
+                            let mut plaqs = Vec::with_capacity(n_meas);
+                            let mut polys = Vec::with_capacity(n_meas);
+                            let mut loops = Vec::with_capacity(n_meas);
+                            for _ in 0..n_meas {
+                                for _ in 0..n_sep {
+                                    lat.sweep(beta, 3, &mut rng);
+                                }
+                                plaqs.push(lat.mean_plaq());
+                                polys.push(lat.polyakov_abs());
+                                loops.push(lat.measure_ortho_wilson_loops(r_max, t_max));
+                            }
+                            extract_3d_run_from_loops(
+                                "D3_FCC",
+                                lat.l,
+                                beta,
+                                2.0f64.sqrt(),
+                                1,
+                                r_max,
+                                t_max,
+                                t_fit,
+                                &plaqs,
+                                &polys,
+                                &loops,
+                            )
+                        })
+                        .collect::<Vec<Run3D>>()
+                },
+            )
+        },
+        || {
+            rayon::join(
+                || {
+                    let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ 0xDEC0_9F12);
+                    let mut lat = LatticeZ3::new_cold(l_z3, 2);
+                    for _ in 0..n_therm {
+                        lat.sweep(6.0, 3, &mut rng);
                     }
-                    plaqs.push(lat.mean_plaq());
-                    polys.push(lat.polyakov_abs());
-                    loops.push(lat.measure_wilson_loops(beta, r_max, t_max));
-                }
-                extract_3d_run_from_loops("Z3", l_z3, beta, 1.0, 2, r_max, t_max, t_fit, &plaqs, &polys, &loops)
-            }));
-        }
-
-        let mut h_d3 = Vec::new();
-        for (bi, &beta) in betas_mc.iter().enumerate() {
-            h_d3.push(scope.spawn(move || {
-                let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ ((bi as u64 + 31) * 0xA24B_AED4));
-                let mut lat = LatticeD3::new(l_d3);
-                for _ in 0..n_therm {
-                    lat.sweep(beta, 3, &mut rng);
-                }
-                let r_max = if l_d3 >= 10 { 4 } else { 2 };
-                let t_max = if l_d3 >= 10 { 4 } else { 3 };
-                let t_fit = if l_d3 >= 10 { 2 } else { 2 };
-                let mut plaqs = Vec::with_capacity(n_meas);
-                let mut polys = Vec::with_capacity(n_meas);
-                let mut loops = Vec::with_capacity(n_meas);
-                for _ in 0..n_meas {
-                    for _ in 0..n_sep {
-                        lat.sweep(beta, 3, &mut rng);
+                    let mut s = 0.0f64;
+                    for _ in 0..n_meas {
+                        for _ in 0..n_sep {
+                            lat.sweep(6.0, 3, &mut rng);
+                        }
+                        s += lat.polyakov_abs();
                     }
-                    plaqs.push(lat.mean_plaq());
-                    polys.push(lat.polyakov_abs());
-                    loops.push(lat.measure_ortho_wilson_loops(r_max, t_max));
-                }
-                extract_3d_run_from_loops(
-                    "D3_FCC",
-                    lat.l,
-                    beta,
-                    2.0f64.sqrt(),
-                    1,
-                    r_max,
-                    t_max,
-                    t_fit,
-                    &plaqs,
-                    &polys,
-                    &loops,
-                )
-            }));
-        }
-
-        let h_deconf = scope.spawn(move || {
-            let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ 0xDEC0_9F12);
-            let mut lat = LatticeZ3::new_cold(l_z3, 2);
-            for _ in 0..n_therm {
-                lat.sweep(6.0, 3, &mut rng);
-            }
-            let mut s = 0.0f64;
-            for _ in 0..n_meas {
-                for _ in 0..n_sep {
-                    lat.sweep(6.0, 3, &mut rng);
-                }
-                s += lat.polyakov_abs();
-            }
-            s / (n_meas as f64)
-        });
-
-        let mut h_bal = Vec::new();
-        let delta_exp = 0.25f64;
-        let c_sf = 0.35f64;
-        let bal_meas = match mode {
-            RunMode::Smoke => 32usize,
-            RunMode::Full => 96usize,
-        };
-        for (bi, &beta) in betas_balaban.iter().enumerate() {
-            h_bal.push(scope.spawn(move || {
-                let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ ((bi as u64 + 71) * 0x7F4A_7C15));
-                let mut lat = LatticeZ3::new_cold(l_z3, l_z3);
-                for _ in 0..n_therm {
-                    lat.sweep(beta, 3, &mut rng);
-                }
-                let g_k = (4.0 / beta).sqrt();
-                // Exact Balaban small-field action cutoff: p_k = g_k^(1 - delta), S_p ~ c_sf p_k^2 = c_sf (4/beta)^(1 - delta)
-                let sf_threshold = c_sf * (4.0 / beta).powf(1.0 - delta_exp);
-                let mut sum_fine = 0.0f64;
-                let mut sum_blk = 0.0f64;
-                let mut lf_cnt = 0usize;
-                let mut fix_cnt = 0usize;
-                let mut tot_plaq = 0usize;
-                for _ in 0..bal_meas {
-                    lat.sweep(beta, 2, &mut rng);
-                    for t in 0..lat.l_t {
-                        for y in 0..lat.l_s {
-                            for x in 0..lat.l_s {
-                                for mu in 0..3 {
-                                    for nu in (mu + 1)..3 {
-                                        let (xm, ym, tm) = lat.shift(x, y, t, mu, 1);
-                                        let (xn, yn, tn) = lat.shift(x, y, t, nu, 1);
-                                        let p = lat.links[lat.idx(x, y, t, mu)]
-                                            .mul(lat.links[lat.idx(xm, ym, tm, nu)])
-                                            .mul(lat.links[lat.idx(xn, yn, tn, mu)].dag())
-                                            .mul(lat.links[lat.idx(x, y, t, nu)].dag());
-                                        let act = 1.0 - p.half_tr();
-                                        sum_fine += act;
-                                        if act > sf_threshold {
-                                            lf_cnt += 1;
+                    s / (n_meas as f64)
+                },
+                || {
+                    betas_balaban
+                        .par_iter()
+                        .enumerate()
+                        .map(|(bi, &beta)| {
+                            let mut rng = DetRng::from_seed(
+                                FIXED_MC_BASE_SEED ^ ((bi as u64 + 71) * 0x7F4A_7C15),
+                            );
+                            let mut lat = LatticeZ3::new_cold(l_z3, l_z3);
+                            for _ in 0..n_therm {
+                                lat.sweep(beta, 3, &mut rng);
+                            }
+                            let g_k = (4.0 / beta).sqrt();
+                            // Exact Balaban small-field action cutoff: p_k = g_k^(1 - delta), S_p ~ c_sf p_k^2 = c_sf (4/beta)^(1 - delta)
+                            let sf_threshold = c_sf * (4.0 / beta).powf(1.0 - delta_exp);
+                            let mut sum_fine = 0.0f64;
+                            let mut sum_blk = 0.0f64;
+                            let mut lf_cnt = 0usize;
+                            let mut fix_cnt = 0usize;
+                            let mut tot_plaq = 0usize;
+                            for _ in 0..bal_meas {
+                                lat.sweep(beta, 2, &mut rng);
+                                for t in 0..lat.l_t {
+                                    for y in 0..lat.l_s {
+                                        for x in 0..lat.l_s {
+                                            for mu in 0..3 {
+                                                for nu in (mu + 1)..3 {
+                                                    let (xm, ym, tm) = lat.shift(x, y, t, mu, 1);
+                                                    let (xn, yn, tn) = lat.shift(x, y, t, nu, 1);
+                                                    let p = lat.links[lat.idx(x, y, t, mu)]
+                                                        .mul(lat.links[lat.idx(xm, ym, tm, nu)])
+                                                        .mul(
+                                                            lat.links[lat.idx(xn, yn, tn, mu)]
+                                                                .dag(),
+                                                        )
+                                                        .mul(lat.links[lat.idx(x, y, t, nu)].dag());
+                                                    let act = 1.0 - p.half_tr();
+                                                    sum_fine += act;
+                                                    if act > sf_threshold {
+                                                        lf_cnt += 1;
+                                                    }
+                                                    if act > 0.5 {
+                                                        fix_cnt += 1;
+                                                    }
+                                                    tot_plaq += 1;
+                                                }
+                                            }
                                         }
-                                        if act > 0.5 {
-                                            fix_cnt += 1;
-                                        }
-                                        tot_plaq += 1;
                                     }
                                 }
+                                let coarse = lat.balaban_block_spin_l2(false);
+                                sum_blk += 1.0 - coarse.mean_plaq();
                             }
-                        }
-                    }
-                    let coarse = lat.balaban_block_spin_l2(false);
-                    sum_blk += 1.0 - coarse.mean_plaq();
-                }
-                BalabanRow3D {
-                    beta_3d: beta,
-                    g_k,
-                    sf_threshold,
-                    fine_action_density: sum_fine / (tot_plaq as f64),
-                    block_action_density: sum_blk / (bal_meas as f64),
-                    large_field_frac: (lf_cnt as f64) / (tot_plaq as f64),
-                    fixed_large_field_frac: (fix_cnt as f64) / (tot_plaq as f64),
-                }
-            }));
-        }
-
-        let z3_out: Vec<Run3D> = h_z3.into_iter().map(|h| h.join().unwrap()).collect();
-        let d3_out: Vec<Run3D> = h_d3.into_iter().map(|h| h.join().unwrap()).collect();
-        let dc_out = h_deconf.join().unwrap();
-        let bal_out: Vec<BalabanRow3D> = h_bal.into_iter().map(|h| h.join().unwrap()).collect();
-        (z3_out, d3_out, dc_out, bal_out)
-    });
+                            BalabanRow3D {
+                                beta_3d: beta,
+                                g_k,
+                                sf_threshold,
+                                fine_action_density: sum_fine / (tot_plaq as f64),
+                                block_action_density: sum_blk / (bal_meas as f64),
+                                large_field_frac: (lf_cnt as f64) / (tot_plaq as f64),
+                                fixed_large_field_frac: (fix_cnt as f64) / (tot_plaq as f64),
+                            }
+                        })
+                        .collect::<Vec<BalabanRow3D>>()
+                },
+            )
+        },
+    );
 
     let z3_mean = z3_runs.iter().map(|r| r.sqrt_sigma_over_g0sq).sum::<f64>() / (z3_runs.len() as f64);
     let d3_mean = d3_fcc_runs.iter().map(|r| r.sqrt_sigma_over_g0sq).sum::<f64>() / (d3_fcc_runs.len() as f64);
@@ -3533,37 +3397,6 @@ fn run_part3_3d_superrenorm_su2_and_balaban(mode: RunMode) -> Part3Result {
 // 5. JSON SERIALIZATION & MAIN
 // =================================================================================================
 
-fn serialize_3d_runs(runs: &[Run3D]) -> String {
-    let mut items = Vec::with_capacity(runs.len());
-    for r in runs {
-        let mut pts = Vec::with_capacity(r.pot_points.len());
-        for p in &r.pot_points {
-            pts.push(format!(
-                "{{\"r_euclid\": {}, \"v_mean\": {}, \"v_err\": {}}}",
-                fmt_f64(p.r_euclid),
-                fmt_f64(p.v_mean),
-                fmt_f64(p.v_err)
-            ));
-        }
-        items.push(format!(
-            "      {{\n        \"lattice\": \"{}\",\n        \"l\": {},\n        \"beta_3d\": {},\n        \"plaq_mean\": {},\n        \"plaq_err\": {},\n        \"polyakov_abs_mean\": {},\n        \"a_sqrt_sigma\": {},\n        \"a_sqrt_sigma_err\": {},\n        \"sqrt_sigma_over_g0sq\": {},\n        \"sqrt_sigma_over_g0sq_err\": {},\n        \"v0_cornell\": {},\n        \"pot_points\": [{}]\n      }}",
-            r.lattice,
-            r.l,
-            fmt_f64(r.beta_3d),
-            fmt_f64(r.plaq_mean),
-            fmt_f64(r.plaq_err),
-            fmt_f64(r.polyakov_abs_mean),
-            fmt_f64(r.a_sqrt_sigma),
-            fmt_f64(r.a_sqrt_sigma_err),
-            fmt_f64(r.sqrt_sigma_over_g0sq),
-            fmt_f64(r.sqrt_sigma_over_g0sq_err),
-            fmt_f64(r.v0_cornell),
-            pts.join(", ")
-        ));
-    }
-    format!("[\n{}\n    ]", items.join(",\n"))
-}
-
 fn serialize_json(
     mode: RunMode,
     threads: usize,
@@ -3572,149 +3405,137 @@ fn serialize_json(
     p2: &Part2Result,
     p3: &Part3Result,
 ) -> String {
-    let mut flow_items = Vec::with_capacity(p1.cell24_flow_rows.len());
-    for row in &p1.cell24_flow_rows {
-        flow_items.push(format!(
-            "      {{\n        \"beta\": {},\n        \"plaq_t0\": {},\n        \"plaq_t025\": {},\n        \"plaq_t050\": {},\n        \"fp_lambda_min_t0\": {},\n        \"large_field_frac_t0\": {},\n        \"large_field_frac_t050\": {},\n        \"hphys_lambda_min_t0\": {},\n        \"hphys_lambda_min_t025\": {},\n        \"hphys_lambda_min_t050\": {},\n        \"f_neg_t0\": {},\n        \"f_neg_t025\": {},\n        \"f_neg_t050\": {},\n        \"flow_log_det_mean\": {},\n        \"flow_log_det_std\": {}\n      }}",
-            fmt_f64(row.beta),
-            fmt_f64(row.plaq_t0),
-            fmt_f64(row.plaq_t025),
-            fmt_f64(row.plaq_t050),
-            fmt_f64(row.fp_lambda_min_t0),
-            fmt_f64(row.large_field_frac_t0),
-            fmt_f64(row.large_field_frac_t050),
-            fmt_f64(row.hphys_lambda_min_t0),
-            fmt_f64(row.hphys_lambda_min_t025),
-            fmt_f64(row.hphys_lambda_min_t050),
-            fmt_f64(row.f_neg_t0),
-            fmt_f64(row.f_neg_t025),
-            fmt_f64(row.f_neg_t050),
-            fmt_f64(row.flow_log_det_mean),
-            fmt_f64(row.flow_log_det_std),
-        ));
-    }
-
-    let mut bessel_items = Vec::with_capacity(p2.bessel_checks.len());
-    for c in &p2.bessel_checks {
-        bessel_items.push(format!(
-            "      {{\"beta\": {}, \"u_lo\": {}, \"u_hi\": {}, \"gl_mid\": {}, \"gl_err_bound\": {}}}",
-            fmt_f64(c.beta),
-            fmt_f64(c.u_lo),
-            fmt_f64(c.u_hi),
-            fmt_f64(c.gl_mid),
-            fmt_f64_exact(c.gl_err_bound),
-        ));
-    }
-
-    let mut bal_items = Vec::with_capacity(p3.balaban_rows.len());
-    for r in &p3.balaban_rows {
-        bal_items.push(format!(
-            "        {{\"beta_3d\": {}, \"g_k\": {}, \"sf_threshold\": {}, \"fine_action_density\": {}, \"block_action_density\": {}, \"large_field_frac\": {}, \"fixed_large_field_frac\": {}}}",
-            fmt_f64(r.beta_3d),
-            fmt_f64(r.g_k),
-            fmt_f64(r.sf_threshold),
-            fmt_f64(r.fine_action_density),
-            fmt_f64(r.block_action_density),
-            fmt_f64(r.large_field_frac),
-            fmt_f64(r.fixed_large_field_frac),
-        ));
-    }
-
     let kn_su2 = (3.0 / (8.0 * PI)).sqrt();
     let kn_su3 = (1.0 / PI).sqrt();
-    let z3_json = serialize_3d_runs(&p3.z3_runs);
-    let d3_json = serialize_3d_runs(&p3.d3_fcc_runs);
-
-    format!(
-        "{{\n  \"schema\": \"vibe.wall2_toron_polymer_3dym.v1\",\n  \"mode\": \"{}\",\n  \"threads\": {},\n  \"total_elapsed_sec\": {},\n  \"self_tests\": {{\n    \"all_passed\": true,\n    \"hessian_fd_max_err\": {},\n    \"d4_l2_block_vs_dense_max_err\": {},\n    \"interval_bessel_max_width\": {},\n    \"gl_quad_vs_bessel_max_err\": {},\n    \"balaban_3d_gauge_cov_err\": {},\n    \"balaban_3d_broken_ctrl_err\": {}\n  }},\n  \"part1_wall2_toron_and_orbit_curvature\": {{\n    \"d4_l2_vertices\": 8,\n    \"d4_l2_edges\": 96,\n    \"d4_l2_triangles\": 256,\n    \"d4_l2_dof\": 288,\n    \"flat_toron_theta\": {},\n    \"flat_toron_action\": {},\n    \"su2_vacuum_zero_modes\": {},\n    \"su2_toron_gauge_zero_modes\": {},\n    \"su2_toron_flat_zero_modes\": {},\n    \"su2_toron_total_zero_modes\": {},\n    \"su2_toron_pos_modes\": {},\n    \"su2_toron_min_pos_eig\": {},\n    \"u1_toron_zero_modes\": {},\n    \"su2_v1loop_at_toron\": {},\n    \"su2_v1loop_hess_eigs\": {},\n    \"su2_v1loop_hess_frob\": {},\n    \"u1_v1loop_hess_max_abs\": {},\n    \"su2_vandermonde_center_hess_min\": {},\n    \"su2_vandermonde_at_toron_hess_min\": {},\n    \"u1_vandermonde_hess_max_abs\": {},\n    \"cell24_vertices\": 24,\n    \"cell24_edges\": 96,\n    \"cell24_triangles\": 96,\n    \"cell24_phys_dof\": 216,\n    \"bakry_emery_naive_beta\": {},\n    \"bakry_emery_24cell_beta\": {},\n    \"bakry_emery_u1_kappa_at_01\": {},\n    \"cell24_wilson_flow_scan\": [\n{}\n    ]\n  }},\n  \"part2_certified_polymer_and_block_dobrushin\": {{\n    \"d4_enum_l\": 6,\n    \"n4_tetrahedra\": {},\n    \"n6_bipyramids\": {},\n    \"n8_closed_surfaces\": {},\n    \"c_edge_d4_upper\": {},\n    \"c_d4_bfs_upper\": {},\n    \"kp_link_incompat_k\": {},\n    \"beta_be_naive\": {},\n    \"beta_be_24cell\": {},\n    \"beta_kp_su2_cert_lo\": {},\n    \"beta_kp_su2_opt_a\": {},\n    \"kp_su2_sum_hi_at_cert\": {},\n    \"kp_su2_sigma_lo_at_cert\": {},\n    \"z2_gauge_kp_cert_lo\": {},\n    \"z2_gauge_kp_opt_a\": {},\n    \"z2_gauge_kp_sum_hi_at_cert\": {},\n    \"z2_gauge_kp_sigma_lo_at_cert\": {},\n    \"beta_dob_single_1d\": {},\n    \"beta_tri3_block_cert\": {},\n    \"beta_diam2_block_cert\": {},\n    \"diam2_rho_hi_at_0286\": {},\n    \"diam2_alpha13_hi_at_0286\": {},\n    \"diam2_rho_hi_at_0287\": {},\n    \"diam2_alpha13_hi_at_0287\": {},\n    \"crossover_beta_ref\": {},\n    \"remaining_gap_ratio_to_crossover\": {},\n    \"high_beta_barrier_ctrl\": {{\n      \"beta\": {},\n      \"u_fund_lo\": {},\n      \"u_fund_hi\": {},\n      \"q_kp_lo\": {},\n      \"diam2_rho_lo\": {},\n      \"barrier_breached\": true\n    }},\n    \"bessel_interval_checks\": [\n{}\n    ]\n  }},\n  \"part3_3d_superrenorm_su2_and_balaban\": {{\n    \"luscher_3d_coeff\": {},\n    \"kn_su2_sqrt_sigma_over_g2\": {},\n    \"kn_su3_sqrt_sigma_over_g2\": {},\n    \"kn_u1_mass_gap\": 0.0,\n    \"teper_su2_continuum_ref\": 0.3353,\n    \"z3_runs\": {},\n    \"d3_fcc_runs\": {},\n    \"z3_mean_sqrt_sigma_over_g0sq\": {},\n    \"d3_mean_sqrt_sigma_over_g0sq\": {},\n    \"deconfined_3d_ctrl\": {{\n      \"l_s\": {},\n      \"l_t\": {},\n      \"beta_3d\": {},\n      \"polyakov_abs_mean\": {},\n      \"polyakov_confined_ref\": {},\n      \"deconfined_ratio\": {}\n    }},\n    \"balaban_3d_audit\": {{\n      \"l_fine\": {},\n      \"l_coarse\": {},\n      \"delta_exp\": {},\n      \"c_sf\": {},\n      \"gauge_cov_max_err\": {},\n      \"gauge_broken_ctrl_err\": {},\n      \"log_flarge_slope_vs_beta\": {},\n      \"rows\": [\n{}\n      ]\n    }}\n  }},\n  \"tier_c_honest_boundary\": {{\n    \"clay_millennium_proved\": false,\n    \"wall2_unconditionally_closed\": false,\n    \"wilson_flow_jacobian_open\": true,\n    \"three_d_crossover_unconditionally_closed\": false,\n    \"proved_in_tier_a\": \"Exact 3-link Bakry-Emery curvature, flat toron zero-curvature obstruction, SU(2) Vandermonde repulsion, Kotecky-Preiss |gamma|>=4 polymer criterion, block Dobrushin strict extension past 0.285, 3D super-renormalizability & Karabali-Nair gap, and 3D Balaban small/large-field UV contraction\",\n    \"remaining_analytic_gap\": \"Non-local 4D Wilson-flow Jacobian bounds across g ~ 1, unconditional intermediate-coupling crossover closure in 3D and 4D, and the continuum Clay Millennium mass-gap limit for all compact simple G remain open\"\n  }}\n}}\n",
-        mode.as_str(),
-        threads,
-        fmt_f64(elapsed_sec),
-        fmt_f64_exact(p1.hessian_fd_max_err),
-        fmt_f64_exact(p1.d4_l2_block_vs_dense_max_err),
-        fmt_f64_exact(p2.interval_bessel_max_width),
-        fmt_f64_exact(p2.gl_quad_vs_bessel_max_err),
-        fmt_f64_exact(p3.balaban_gauge_cov_err),
-        fmt_f64(p3.balaban_broken_ctrl_err),
-        fmt_f64_vec(&p1.flat_toron_theta),
-        fmt_f64_exact(p1.flat_toron_action),
-        p1.su2_vacuum_zero_modes,
-        p1.su2_toron_gauge_zero_modes,
-        p1.su2_toron_flat_zero_modes,
-        p1.su2_toron_total_zero_modes,
-        p1.su2_toron_pos_modes,
-        fmt_f64(p1.su2_toron_min_pos_eig),
-        p1.u1_toron_zero_modes,
-        fmt_f64(p1.su2_v1loop_at_toron),
-        fmt_f64_vec(&p1.su2_v1loop_hess_eigs),
-        fmt_f64(p1.su2_v1loop_hess_frob),
-        fmt_f64_exact(p1.u1_v1loop_hess_max_abs),
-        fmt_f64(p1.su2_vandermonde_center_hess_min),
-        fmt_f64(p1.su2_vandermonde_at_toron_hess_min),
-        fmt_f64_exact(p1.u1_vandermonde_hess_max_abs),
-        fmt_f64(p2.beta_be_naive),
-        fmt_f64(p2.beta_be_24cell),
-        fmt_f64(-24.0 * 0.1),
-        flow_items.join(",\n"),
-        p2.n4_tetrahedra,
-        p2.n6_bipyramids,
-        p2.n8_closed_surfaces,
-        fmt_f64(p2.c_edge_d4_upper),
-        fmt_f64(p2.c_d4_bfs_upper),
-        p2.kp_link_incompat_k,
-        fmt_f64(p2.beta_be_naive),
-        fmt_f64(p2.beta_be_24cell),
-        fmt_f64(p2.beta_kp_su2_cert_lo),
-        fmt_f64(p2.beta_kp_su2_opt_a),
-        fmt_f64(p2.kp_su2_sum_hi_at_cert),
-        fmt_f64(p2.kp_su2_sigma_lo_at_cert),
-        fmt_f64(p2.z2_gauge_kp_cert_lo),
-        fmt_f64(p2.z2_gauge_kp_opt_a),
-        fmt_f64(p2.z2_gauge_kp_sum_hi_at_cert),
-        fmt_f64(p2.z2_gauge_kp_sigma_lo_at_cert),
-        fmt_f64(p2.beta_dob_single_1d),
-        fmt_f64(p2.beta_tri3_block_cert),
-        fmt_f64(p2.beta_diam2_block_cert),
-        fmt_f64(p2.diam2_rho_hi_at_0286),
-        fmt_f64(p2.diam2_alpha13_hi_at_0286),
-        fmt_f64(p2.diam2_rho_hi_at_0287),
-        fmt_f64(p2.diam2_alpha13_hi_at_0287),
-        fmt_f64(p2.crossover_beta_ref),
-        fmt_f64(p2.remaining_gap_ratio_to_crossover),
-        fmt_f64(p2.crossover_beta_ref),
-        fmt_f64(p2.high_beta_u_lo),
-        fmt_f64(p2.high_beta_u_hi),
-        fmt_f64(p2.high_beta_q_kp_lo),
-        fmt_f64(p2.high_beta_diam2_rho_lo),
-        bessel_items.join(",\n"),
-        fmt_f64(LUSCHER_3D_C),
-        fmt_f64(kn_su2),
-        fmt_f64(kn_su3),
-        z3_json,
-        d3_json,
-        fmt_f64(p3.z3_mean_sqrt_sigma_over_g0sq),
-        fmt_f64(p3.d3_mean_sqrt_sigma_over_g0sq),
-        p3.deconf_ls,
-        p3.deconf_lt,
-        fmt_f64(p3.deconf_beta),
-        fmt_f64(p3.deconf_poly),
-        fmt_f64(p3.deconf_poly_ref),
-        fmt_f64(p3.deconf_ratio),
-        p3.balaban_l_fine,
-        p3.balaban_l_coarse,
-        fmt_f64(p3.balaban_delta),
-        fmt_f64(p3.balaban_c_sf),
-        fmt_f64_exact(p3.balaban_gauge_cov_err),
-        fmt_f64(p3.balaban_broken_ctrl_err),
-        fmt_f64(p3.balaban_log_slope),
-        bal_items.join(",\n"),
-    )
+    let part1_json = json!({
+        "d4_l2_vertices": 8,
+        "d4_l2_edges": 96,
+        "d4_l2_triangles": 256,
+        "d4_l2_dof": 288,
+        "flat_toron_theta": p1.flat_toron_theta,
+        "flat_toron_action": p1.flat_toron_action,
+        "su2_vacuum_zero_modes": p1.su2_vacuum_zero_modes,
+        "su2_toron_gauge_zero_modes": p1.su2_toron_gauge_zero_modes,
+        "su2_toron_flat_zero_modes": p1.su2_toron_flat_zero_modes,
+        "su2_toron_total_zero_modes": p1.su2_toron_total_zero_modes,
+        "su2_toron_pos_modes": p1.su2_toron_pos_modes,
+        "su2_toron_min_pos_eig": p1.su2_toron_min_pos_eig,
+        "u1_toron_zero_modes": p1.u1_toron_zero_modes,
+        "su2_v1loop_at_toron": p1.su2_v1loop_at_toron,
+        "su2_v1loop_hess_eigs": p1.su2_v1loop_hess_eigs,
+        "su2_v1loop_hess_frob": p1.su2_v1loop_hess_frob,
+        "u1_v1loop_hess_max_abs": p1.u1_v1loop_hess_max_abs,
+        "su2_vandermonde_center_hess_min": p1.su2_vandermonde_center_hess_min,
+        "su2_vandermonde_at_toron_hess_min": p1.su2_vandermonde_at_toron_hess_min,
+        "u1_vandermonde_hess_max_abs": p1.u1_vandermonde_hess_max_abs,
+        "cell24_vertices": 24,
+        "cell24_edges": 96,
+        "cell24_triangles": 96,
+        "cell24_phys_dof": 216,
+        "bakry_emery_naive_beta": p2.beta_be_naive,
+        "bakry_emery_24cell_beta": p2.beta_be_24cell,
+        "bakry_emery_u1_kappa_at_01": -24.0 * 0.1,
+        "cell24_wilson_flow_scan": p1.cell24_flow_rows,
+    });
+    let part2_json = json!({
+        "d4_enum_l": 6,
+        "n4_tetrahedra": p2.n4_tetrahedra,
+        "n6_bipyramids": p2.n6_bipyramids,
+        "n8_closed_surfaces": p2.n8_closed_surfaces,
+        "c_edge_d4_upper": p2.c_edge_d4_upper,
+        "c_d4_bfs_upper": p2.c_d4_bfs_upper,
+        "kp_link_incompat_k": p2.kp_link_incompat_k,
+        "beta_be_naive": p2.beta_be_naive,
+        "beta_be_24cell": p2.beta_be_24cell,
+        "beta_kp_su2_cert_lo": p2.beta_kp_su2_cert_lo,
+        "beta_kp_su2_opt_a": p2.beta_kp_su2_opt_a,
+        "kp_su2_sum_hi_at_cert": p2.kp_su2_sum_hi_at_cert,
+        "kp_su2_sigma_lo_at_cert": p2.kp_su2_sigma_lo_at_cert,
+        "z2_gauge_kp_cert_lo": p2.z2_gauge_kp_cert_lo,
+        "z2_gauge_kp_opt_a": p2.z2_gauge_kp_opt_a,
+        "z2_gauge_kp_sum_hi_at_cert": p2.z2_gauge_kp_sum_hi_at_cert,
+        "z2_gauge_kp_sigma_lo_at_cert": p2.z2_gauge_kp_sigma_lo_at_cert,
+        "beta_dob_single_1d": p2.beta_dob_single_1d,
+        "beta_tri3_block_cert": p2.beta_tri3_block_cert,
+        "beta_diam2_block_cert": p2.beta_diam2_block_cert,
+        "diam2_rho_hi_at_0286": p2.diam2_rho_hi_at_0286,
+        "diam2_alpha13_hi_at_0286": p2.diam2_alpha13_hi_at_0286,
+        "diam2_rho_hi_at_0287": p2.diam2_rho_hi_at_0287,
+        "diam2_alpha13_hi_at_0287": p2.diam2_alpha13_hi_at_0287,
+        "crossover_beta_ref": p2.crossover_beta_ref,
+        "remaining_gap_ratio_to_crossover": p2.remaining_gap_ratio_to_crossover,
+        "high_beta_barrier_ctrl": {
+            "beta": p2.crossover_beta_ref,
+            "u_fund_lo": p2.high_beta_u_lo,
+            "u_fund_hi": p2.high_beta_u_hi,
+            "q_kp_lo": p2.high_beta_q_kp_lo,
+            "diam2_rho_lo": p2.high_beta_diam2_rho_lo,
+            "barrier_breached": true,
+        },
+        "bessel_interval_checks": p2.bessel_checks,
+    });
+    let part3_json = json!({
+        "luscher_3d_coeff": LUSCHER_3D_C,
+        "kn_su2_sqrt_sigma_over_g2": kn_su2,
+        "kn_su3_sqrt_sigma_over_g2": kn_su3,
+        "kn_u1_mass_gap": 0.0,
+        "teper_su2_continuum_ref": 0.3353,
+        "z3_runs": p3.z3_runs,
+        "d3_fcc_runs": p3.d3_fcc_runs,
+        "z3_mean_sqrt_sigma_over_g0sq": p3.z3_mean_sqrt_sigma_over_g0sq,
+        "d3_mean_sqrt_sigma_over_g0sq": p3.d3_mean_sqrt_sigma_over_g0sq,
+        "deconfined_3d_ctrl": {
+            "l_s": p3.deconf_ls,
+            "l_t": p3.deconf_lt,
+            "beta_3d": p3.deconf_beta,
+            "polyakov_abs_mean": p3.deconf_poly,
+            "polyakov_confined_ref": p3.deconf_poly_ref,
+            "deconfined_ratio": p3.deconf_ratio,
+        },
+        "balaban_3d_audit": {
+            "l_fine": p3.balaban_l_fine,
+            "l_coarse": p3.balaban_l_coarse,
+            "delta_exp": p3.balaban_delta,
+            "c_sf": p3.balaban_c_sf,
+            "gauge_cov_max_err": p3.balaban_gauge_cov_err,
+            "gauge_broken_ctrl_err": p3.balaban_broken_ctrl_err,
+            "log_flarge_slope_vs_beta": p3.balaban_log_slope,
+            "rows": p3.balaban_rows,
+        },
+    });
+    let payload = json!({
+        "schema": "vibe.wall2_toron_polymer_3dym.v1",
+        "mode": mode.as_str(),
+        "threads": threads,
+        "total_elapsed_sec": elapsed_sec,
+        "self_tests": {
+            "all_passed": true,
+            "hessian_fd_max_err": p1.hessian_fd_max_err,
+            "d4_l2_block_vs_dense_max_err": p1.d4_l2_block_vs_dense_max_err,
+            "interval_bessel_max_width": p2.interval_bessel_max_width,
+            "gl_quad_vs_bessel_max_err": p2.gl_quad_vs_bessel_max_err,
+            "balaban_3d_gauge_cov_err": p3.balaban_gauge_cov_err,
+            "balaban_3d_broken_ctrl_err": p3.balaban_broken_ctrl_err,
+        },
+        "part1_wall2_toron_and_orbit_curvature": part1_json,
+        "part2_certified_polymer_and_block_dobrushin": part2_json,
+        "part3_3d_superrenorm_su2_and_balaban": part3_json,
+        "tier_c_honest_boundary": {
+            "clay_millennium_proved": false,
+            "wall2_unconditionally_closed": false,
+            "wilson_flow_jacobian_open": true,
+            "three_d_crossover_unconditionally_closed": false,
+            "proved_in_tier_a": "Exact 3-link Bakry-Emery curvature, flat toron zero-curvature obstruction, SU(2) Vandermonde repulsion, Kotecky-Preiss |gamma|>=4 polymer criterion, block Dobrushin strict extension past 0.285, 3D super-renormalizability & Karabali-Nair gap, and 3D Balaban small/large-field UV contraction",
+            "remaining_analytic_gap": "Non-local 4D Wilson-flow Jacobian bounds across g ~ 1, unconditional intermediate-coupling crossover closure in 3D and 4D, and the continuum Clay Millennium mass-gap limit for all compact simple G remain open",
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {
     let cli = parse_cli();
     let t0 = Instant::now();
-    let threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let threads = rayon::current_num_threads();
 
     let p1 = run_part1_wall2_toron_and_orbit_curvature(cli.mode);
     let p2 = run_part2_certified_polymer_and_block_dobrushin(cli.mode);

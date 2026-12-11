@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Single quenched multi-frame W(F4) QCA Lorentz audit, 100% microscopic discrete F3 local-automaton self-maintenance on {3,4,3,4} B2/B3 shells, and 4D D4 discrete-subgroup vs dense LPS gauge freezing dossier"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

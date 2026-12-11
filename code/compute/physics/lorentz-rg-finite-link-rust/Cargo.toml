@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Coupled 4D D4 gauge-Yukawa Lorentz RG fixed-point flow, self-synchronizing local A4 frame clocks with off-axis irrational-velocity moving bound states, and finite-j Peter-Weyl quantum-link D-theory scaling with live 3+1D propagating transverse spin-1 photons"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true

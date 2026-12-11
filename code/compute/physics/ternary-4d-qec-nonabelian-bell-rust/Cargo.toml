@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Native ternary GF(3) 4D Z^4 and D_4 self-correcting toric quantum memory, decoder-free autonomous CA QEC, exact BHM coherent-perturbation stability, zero-PRNG non-Abelian Q_8 dynamical-link meson Bell transport, and 0-link W(F_4) mixer Fraunhofer spreading audit"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -5,3 +5,11 @@ edition.workspace = true
 description = "Real hardware-noise QPU compilation and breakeven benchmark (QuEra Bloqade neutral-atom and Quantinuum H2 QCCD) plus open-weights SmolLM2-135M E8/D4 Walsh-Hadamard quantization and aarch64 NEON matvec harness"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+half.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

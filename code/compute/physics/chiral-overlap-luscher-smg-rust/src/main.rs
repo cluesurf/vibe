@@ -84,17 +84,12 @@ impl SplitMix64 {
 type C64 = Complex64;
 
 trait C64Ext {
-    fn cis(theta: f64) -> Self;
     fn scale(self, s: f64) -> Self;
     fn norm_sq(self) -> f64;
     fn abs(self) -> f64;
 }
 
 impl C64Ext for C64 {
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        Complex64::new(theta.cos(), theta.sin())
-    }
     #[inline]
     fn scale(self, s: f64) -> Self {
         self * s

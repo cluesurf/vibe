@@ -1943,504 +1943,214 @@ fn run_audit(mode: RunMode) -> String {
     let wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
     // -------------------------------------------------------------------------
-    // SERIALIZE JSON DETERMINISTICALLY (BTreeMap ORDER)
+    // SERIALIZE JSON DETERMINISTICALLY (`serde_json` + `base::json`)
     // -------------------------------------------------------------------------
-    let mut out = String::with_capacity(64 * 1024);
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": {},\n", json_str(mode.as_str())));
-    out.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
+    let shells_json: Vec<serde_json::Value> = (17usize..=21usize)
+        .map(|k| {
+            let lam_ir = M_PL_RED_GEV * LAMBDA_R.powi(-(k as i32));
+            let m_kk1 = KK_GLUON_ZERO_RATIO * lam_ir;
+            let clears_ewpt = lam_ir >= LAMBDA_IR_EWPT_MIN_GEV;
+            let clears_lhc_kk = m_kk1 >= M_KK_GLUON_MIN_GEV;
+            let in_viable_window =
+                lam_ir > LAMBDA_IR_EWPT_MIN_GEV && lam_ir < LAMBDA_IR_NAT_MAX_GEV;
+            let tuning_proxy = (lam_ir / V_EW_GEV).powi(2);
+            json!({
+                "k": k,
+                "lambda_ir_gev": lam_ir,
+                "m_kk_gluon_gev": m_kk1,
+                "clears_ewpt_3tev": clears_ewpt,
+                "clears_lhc_kk_4tev": clears_lhc_kk,
+                "in_viable_window_3_to_15_tev": in_viable_window,
+                "ew_tuning_proxy": tuning_proxy,
+            })
+        })
+        .collect();
+    let hist_str: BTreeMap<String, usize> = k_star_hist
+        .iter()
+        .map(|(k, &cnt)| (k.to_string(), cnt))
+        .collect();
 
-    out.push_str("  \"verdicts\": {\n");
-    out.push_str("    \"zero_free_param_sm_yukawas\": false,\n");
-    out.push_str("    \"all_fixed_point_specific_zero_param_obstructed\": true,\n");
-    out.push_str("    \"zero_free_param_k19_from_bare_geometry\": false,\n");
-    out.push_str("    \"integer_flux_locks_k19_without_continuous_tuning\": true,\n");
-    out.push_str("    \"n_params_charged_lepton_ratios_cp_boundary\": 2,\n");
-    out.push_str("    \"n_params_charged_leptons_with_scale_cp_boundary\": 3,\n");
-    out.push_str("    \"n_params_quark_ckm_and_ratios_gcp\": 8,\n");
-    out.push_str("    \"n_params_quarks_with_scales_gcp\": 10,\n");
-    out.push_str("    \"n_params_joint_lepton_quark_shared_tau_gcp\": 10\n");
-    out.push_str("  },\n");
-
-    // Part 1 JSON
-    out.push_str("  \"part1_fixed_points_and_koide\": {\n");
-    out.push_str("    \"covariance_audit\": [\n");
-    for (idx, r) in cov_rows.iter().enumerate() {
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"label\": {},\n", json_str(&r.label)));
-        out.push_str(&format!("        \"tau_re\": {},\n", fmt_f64(r.tau_re)));
-        out.push_str(&format!("        \"tau_im\": {},\n", fmt_f64(r.tau_im)));
-        out.push_str(&format!("        \"q_abs\": {},\n", fmt_f64(r.q_abs)));
-        out.push_str(&format!("        \"eta_s_err\": {},\n", fmt_f64(r.eta_s_err)));
-        out.push_str(&format!("        \"y2_s_err\": {},\n", fmt_f64(r.y2_s_err)));
-        out.push_str(&format!("        \"y2_t_err\": {},\n", fmt_f64(r.y2_t_err)));
-        out.push_str(&format!("        \"y4_s_err\": {},\n", fmt_f64(r.y4_s_err)));
-        out.push_str(&format!("        \"y6_s_err\": {},\n", fmt_f64(r.y6_s_err)));
-        out.push_str(&format!("        \"s4_2_s_err\": {},\n", fmt_f64(r.s4_2_s_err)));
-        out.push_str(&format!("        \"s4_3p_s_err\": {},\n", fmt_f64(r.s4_3p_s_err)));
-        out.push_str(&format!("        \"y1_abs\": {},\n", fmt_f64(r.y1_abs)));
-        out.push_str(&format!("        \"y2_abs\": {},\n", fmt_f64(r.y2_abs)));
-        out.push_str(&format!("        \"y3_abs\": {},\n", fmt_f64(r.y3_abs)));
-        out.push_str(&format!("        \"y4_1_abs\": {},\n", fmt_f64(r.y4_1_abs)));
-        out.push_str(&format!("        \"y6_1_abs\": {}\n", fmt_f64(r.y6_1_abs)));
-        out.push_str(if idx + 1 < cov_rows.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    out.push_str("    ],\n");
-
-    out.push_str("    \"zero_param_summary\": {\n");
-    out.push_str(&format!(
-        "      \"n_fixed_point_specific_audited\": {n_zp_total},\n"
-    ));
-    out.push_str(&format!(
-        "      \"n_fixed_point_specific_obstructed\": {n_zp_obstructed},\n"
-    ));
-    out.push_str(&format!(
-        "      \"n_generic_unobstructed_textures\": {n_generic_unobstructed},\n"
-    ));
-    out.push_str(&format!(
-        "      \"n_universally_skew_symmetric_controls\": {n_skew_controls},\n"
-    ));
-    out.push_str(&format!(
-        "      \"generic_control_tau_re\": {},\n",
-        fmt_f64(tau_gen.re)
-    ));
-    out.push_str(&format!(
-        "      \"generic_control_tau_im\": {},\n",
-        fmt_f64(tau_gen.im)
-    ));
-    out.push_str(&format!(
-        "      \"max_fixed_point_jcp_abs\": {},\n",
-        fmt_f64(max_fp_jcp)
-    ));
-    out.push_str(&format!(
-        "      \"max_fixed_point_commutator_det_abs\": {}\n",
-        fmt_f64(max_fp_comm_det)
-    ));
-    out.push_str("    },\n");
-
-    let push_zp_array = |buf: &mut String, rows: &[ZeroParamTextureRow]| {
-        for (idx, r) in rows.iter().enumerate() {
-            buf.push_str("      {\n");
-            buf.push_str(&format!(
-                "        \"fixed_point\": {},\n",
-                json_str(&r.fixed_point)
-            ));
-            buf.push_str(&format!(
-                "        \"texture_id\": {},\n",
-                json_str(&r.texture_id)
-            ));
-            buf.push_str(&format!("        \"group\": {},\n", json_str(&r.group)));
-            buf.push_str(&format!("        \"weight\": {},\n", r.weight));
-            buf.push_str(&format!(
-                "        \"sv_raw\": [{}, {}, {}],\n",
-                fmt_f64(r.sv_raw[0]),
-                fmt_f64(r.sv_raw[1]),
-                fmt_f64(r.sv_raw[2])
-            ));
-            buf.push_str(&format!(
-                "        \"sv_norm\": [{}, {}, {}],\n",
-                fmt_f64(r.sv_norm[0]),
-                fmt_f64(r.sv_norm[1]),
-                fmt_f64(r.sv_norm[2])
-            ));
-            buf.push_str(&format!("        \"det_abs\": {},\n", fmt_f64(r.det_abs)));
-            buf.push_str(&format!(
-                "        \"min_gap_ratio\": {},\n",
-                fmt_f64(r.min_gap_ratio)
-            ));
-            buf.push_str(&format!("        \"rank_collapsed\": {},\n", r.rank_collapsed));
-            buf.push_str(&format!(
-                "        \"degenerate_spectrum\": {},\n",
-                r.degenerate_spectrum
-            ));
-            buf.push_str(&format!("        \"obstructed\": {},\n", r.obstructed));
-            buf.push_str(&format!(
-                "        \"comm_det_vs_partner\": {},\n",
-                fmt_f64(r.comm_det_vs_partner)
-            ));
-            buf.push_str(&format!("        \"j_cp_abs\": {},\n", fmt_f64(r.j_cp_abs)));
-            buf.push_str(&format!(
-                "        \"obstruction_kind\": {}\n",
-                json_str(&r.obstruction_kind)
-            ));
-            buf.push_str(if idx + 1 < rows.len() {
-                "      },\n"
-            } else {
-                "      }\n"
-            });
-        }
-    };
-
-    out.push_str("    \"generic_interior_control_audit\": [\n");
-    push_zp_array(&mut out, &generic_control_rows);
-    out.push_str("    ],\n");
-
-    out.push_str("    \"zero_param_textures\": [\n");
-    push_zp_array(&mut out, &zp_rows);
-    out.push_str("    ],\n");
-
-    out.push_str("    \"universally_skew_symmetric_controls\": [\n");
-    push_zp_array(&mut out, &skew_control_rows);
-    out.push_str("    ],\n");
-
-    out.push_str("    \"koide_audit\": {\n");
-    out.push_str(&format!("      \"q_exact_two_thirds\": {},\n", fmt_f64(q_exact)));
-    out.push_str(&format!(
-        "      \"q_charged_leptons_baseline\": {},\n",
-        fmt_f64(q_lep_base)
-    ));
-    out.push_str(&format!(
-        "      \"q_charged_leptons_baseline_rel_dev\": {},\n",
-        fmt_f64(q_lep_base_rel)
-    ));
-    out.push_str(&format!(
-        "      \"q_charged_leptons_pdg2024\": {},\n",
-        fmt_f64(q_lep_2024)
-    ));
-    out.push_str(&format!(
-        "      \"q_charged_leptons_pdg2024_rel_dev\": {},\n",
-        fmt_f64(q_lep_2024_rel)
-    ));
-    out.push_str(&format!(
-        "      \"m_tau_koide_predicted_mev\": {},\n",
-        fmt_f64(m_tau_koide_pred)
-    ));
-    out.push_str(&format!(
-        "      \"brannen_theta0_rad\": {},\n",
-        fmt_f64(brannen_theta0)
-    ));
-    out.push_str(&format!("      \"q_up_quarks\": {},\n", fmt_f64(q_up)));
-    out.push_str(&format!(
-        "      \"q_up_quarks_rel_dev\": {},\n",
-        fmt_f64((q_up - q_exact).abs() / q_exact)
-    ));
-    out.push_str(&format!("      \"q_down_quarks\": {},\n", fmt_f64(q_down)));
-    out.push_str(&format!(
-        "      \"q_down_quarks_rel_dev\": {},\n",
-        fmt_f64((q_down - q_exact).abs() / q_exact)
-    ));
-    out.push_str(&format!("      \"q_heavy_cbt_quarks\": {},\n", fmt_f64(q_cbt)));
-    out.push_str(&format!(
-        "      \"circulant_exact_max_err\": {}\n",
-        fmt_f64(koide_circulant_max_err)
-    ));
-    out.push_str("    }\n");
-    out.push_str("  },\n");
-
-    // Part 2 JSON
-    out.push_str("  \"part2_modular_departure_and_min_params\": {\n");
-    out.push_str("    \"departure_scaling\": [\n");
-    for (idx, r) in dep_rows.iter().enumerate() {
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"eps\": {},\n", fmt_f64(r.eps)));
-        out.push_str(&format!("        \"tau_re\": {},\n", fmt_f64(r.tau_re)));
-        out.push_str(&format!("        \"tau_im\": {},\n", fmt_f64(r.tau_im)));
-        out.push_str(&format!("        \"u_abs\": {},\n", fmt_f64(r.u_abs)));
-        out.push_str(&format!("        \"yhat0_abs\": {},\n", fmt_f64(r.yhat0_abs)));
-        out.push_str(&format!("        \"yhat1_abs\": {},\n", fmt_f64(r.yhat1_abs)));
-        out.push_str(&format!("        \"yhat2_abs\": {},\n", fmt_f64(r.yhat2_abs)));
-        out.push_str(&format!(
-            "        \"ratio_y1_over_u\": {},\n",
-            fmt_f64(r.ratio_y1_over_u)
-        ));
-        out.push_str(&format!(
-            "        \"ratio_y0_over_u2\": {},\n",
-            fmt_f64(r.ratio_y0_over_u2)
-        ));
-        out.push_str(&format!(
-            "        \"sv_ratio_1_over_3\": {},\n",
-            fmt_f64(r.sv_ratio_1_over_3)
-        ));
-        out.push_str(&format!(
-            "        \"sv_ratio_2_over_3\": {},\n",
-            fmt_f64(r.sv_ratio_2_over_3)
-        ));
-        out.push_str(&format!(
-            "        \"thm4_bounds_hold\": {}\n",
-            r.thm4_bounds_hold
-        ));
-        out.push_str(if idx + 1 < dep_rows.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    out.push_str("    ],\n");
-
-    out.push_str("    \"a4_yukawa_covariance_audit\": {\n");
-    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(q_tau.re)));
-    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(q_tau.im)));
-    out.push_str(&format!("      \"me_s_cov_err\": {},\n", fmt_f64(me_s_err)));
-    out.push_str(&format!("      \"me_t_cov_err\": {},\n", fmt_f64(me_t_err)));
-    out.push_str(&format!("      \"me_phys_sv_s_inv_err\": {},\n", fmt_f64(me_sv_s_err)));
-    out.push_str(&format!("      \"me_phys_sv_t_inv_err\": {},\n", fmt_f64(me_sv_t_err)));
-    out.push_str(&format!("      \"mu_s_cov_err\": {},\n", fmt_f64(mu_s_err)));
-    out.push_str(&format!("      \"mu_t_cov_err\": {},\n", fmt_f64(mu_t_err)));
-    out.push_str(&format!("      \"mu_phys_sv_s_inv_err\": {},\n", fmt_f64(mu_sv_s_err)));
-    out.push_str(&format!("      \"mu_phys_sv_t_inv_err\": {},\n", fmt_f64(mu_sv_t_err)));
-    out.push_str(&format!("      \"md_s_cov_err\": {},\n", fmt_f64(md_s_err)));
-    out.push_str(&format!("      \"md_t_cov_err\": {},\n", fmt_f64(md_t_err)));
-    out.push_str(&format!("      \"md_phys_sv_s_inv_err\": {},\n", fmt_f64(md_sv_s_err)));
-    out.push_str(&format!("      \"md_phys_sv_t_inv_err\": {},\n", fmt_f64(md_sv_t_err)));
-    out.push_str(&format!("      \"ckm_s_inv_err\": {},\n", fmt_f64(ckm_s_inv_err)));
-    out.push_str(&format!("      \"ckm_t_inv_err\": {},\n", fmt_f64(ckm_t_inv_err)));
-    out.push_str(&format!(
-        "      \"cp_boundary_re_neg_half_jcp_abs\": {}\n",
-        fmt_f64(cp_boundary_jcp_abs)
-    ));
-    out.push_str("    },\n");
-
-    out.push_str("    \"lepton_pure_modulus_2param_fit\": {\n");
-    out.push_str("      \"n_obs\": 2,\n");
-    out.push_str("      \"n_params\": 2,\n");
-    out.push_str("      \"dof\": 0,\n");
-    out.push_str("      \"row_weights\": [2, 4, 6],\n");
-    out.push_str("      \"coupling_hierarchy_max_over_min\": 1.0,\n");
-    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(lep2_best[0])));
-    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(lep2_best[1])));
-    out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(lep2_eps)));
-    out.push_str(&format!("      \"me_over_mtau\": {},\n", fmt_f64(lep2_me_mtau)));
-    out.push_str(&format!("      \"mmu_over_mtau\": {},\n", fmt_f64(lep2_mmu_mtau)));
-    out.push_str(&format!("      \"rel_err_me\": {},\n", fmt_f64(lep2_rel_err_me)));
-    out.push_str(&format!("      \"rel_err_mmu\": {}\n", fmt_f64(lep2_rel_err_mmu)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"lepton_cp_boundary_2param_fit\": {\n");
-    out.push_str("      \"n_obs\": 2,\n");
-    out.push_str("      \"n_params\": 2,\n");
-    out.push_str("      \"dof\": 0,\n");
-    out.push_str("      \"n_params_with_scale\": 3,\n");
-    out.push_str("      \"row_weights\": [2, 4, 6],\n");
-    out.push_str("      \"tau_re_fixed\": -0.5,\n");
-    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(lep_cp_best[0])));
-    out.push_str("      \"alpha_1_fixed\": 1.0,\n");
-    out.push_str(&format!("      \"alpha_2\": {},\n", fmt_f64(lep_cp_best[1])));
-    out.push_str(&format!(
-        "      \"coupling_hierarchy_max_over_min\": {},\n",
-        fmt_f64(lep_cp_max_over_min)
-    ));
-    out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(lep_cp_eps)));
-    out.push_str(&format!("      \"me_over_mtau\": {},\n", fmt_f64(lep_cp_me_mtau)));
-    out.push_str(&format!("      \"mmu_over_mtau\": {},\n", fmt_f64(lep_cp_mmu_mtau)));
-    out.push_str(&format!("      \"rel_err_me\": {},\n", fmt_f64(lep_cp_rel_err_me)));
-    out.push_str(&format!("      \"rel_err_mmu\": {}\n", fmt_f64(lep_cp_rel_err_mmu)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"quark_gcp_a4_covariant_8param_fit\": {\n");
-    out.push_str("      \"n_obs\": 8,\n");
-    out.push_str("      \"n_params\": 8,\n");
-    out.push_str("      \"dof\": 0,\n");
-    out.push_str("      \"n_params_with_scales\": 10,\n");
-    out.push_str("      \"up_row_weights\": [2, 4, 6],\n");
-    out.push_str("      \"down_row_weights\": [6, 6, 4],\n");
-    out.push_str("      \"all_couplings_real_gcp\": true,\n");
-    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(q_arr[0])));
-    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(q_arr[1])));
-    out.push_str(&format!("      \"tau_abs\": {},\n", fmt_f64(q_tau_abs)));
-    out.push_str(&format!("      \"eps_from_omega\": {},\n", fmt_f64(q_tau_eps)));
-    out.push_str(&format!(
-        "      \"couplings_real\": [{}, {}, {}, {}, {}, {}],\n",
-        fmt_f64(q_arr[2]),
-        fmt_f64(q_arr[3]),
-        fmt_f64(q_arr[4]),
-        fmt_f64(q_arr[5]),
-        fmt_f64(q_arr[6]),
-        fmt_f64(q_arr[7])
-    ));
-    out.push_str(&format!(
-        "      \"u_coupling_max_over_min\": {},\n",
-        fmt_f64(q_u_max_over_min)
-    ));
-    out.push_str(&format!(
-        "      \"d_coupling_max_over_min\": {},\n",
-        fmt_f64(q_d_max_over_min)
-    ));
-    out.push_str(&format!(
-        "      \"combined_coupling_max_over_min\": {},\n",
-        fmt_f64(q_comb_max_over_min)
-    ));
-    out.push_str(&format!("      \"mu_over_mt\": {},\n", fmt_f64(q_eval.mu_over_mt)));
-    out.push_str(&format!("      \"mc_over_mt\": {},\n", fmt_f64(q_eval.mc_over_mt)));
-    out.push_str(&format!("      \"md_over_mb\": {},\n", fmt_f64(q_eval.md_over_mb)));
-    out.push_str(&format!("      \"ms_over_mb\": {},\n", fmt_f64(q_eval.ms_over_mb)));
-    out.push_str(&format!("      \"abs_vus\": {},\n", fmt_f64(q_eval.abs_vus)));
-    out.push_str(&format!("      \"abs_vcb\": {},\n", fmt_f64(q_eval.abs_vcb)));
-    out.push_str(&format!("      \"abs_vub\": {},\n", fmt_f64(q_eval.abs_vub)));
-    out.push_str(&format!("      \"j_cp\": {},\n", fmt_f64(q_eval.j_cp)));
-    out.push_str(&format!("      \"rel_rms_ckm\": {},\n", fmt_f64(q_eval.rel_rms_ckm)));
-    out.push_str(&format!("      \"rel_rms_all8\": {}\n", fmt_f64(q_eval.rel_rms_all8)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"joint_lepton_quark_shared_tau_10param_fit\": {\n");
-    out.push_str("      \"n_obs\": 10,\n");
-    out.push_str("      \"n_params\": 10,\n");
-    out.push_str("      \"dof\": 0,\n");
-    out.push_str("      \"all_couplings_real_gcp\": true,\n");
-    out.push_str(&format!("      \"tau_re\": {},\n", fmt_f64(q_arr[0])));
-    out.push_str(&format!("      \"tau_im\": {},\n", fmt_f64(q_arr[1])));
-    out.push_str(&format!(
-        "      \"lepton_couplings_real\": [{}, {}],\n",
-        fmt_f64(joint_e_best[0]),
-        fmt_f64(joint_e_best[1])
-    ));
-    out.push_str(&format!(
-        "      \"lepton_coupling_max_over_min\": {},\n",
-        fmt_f64(joint_e_max_over_min)
-    ));
-    out.push_str(&format!("      \"me_over_mtau\": {},\n", fmt_f64(joint_me_mtau)));
-    out.push_str(&format!("      \"mmu_over_mtau\": {},\n", fmt_f64(joint_mmu_mtau)));
-    out.push_str(&format!("      \"rel_err_me\": {},\n", fmt_f64(joint_rel_err_me)));
-    out.push_str(&format!("      \"rel_err_mmu\": {},\n", fmt_f64(joint_rel_err_mmu)));
-    out.push_str(&format!("      \"rel_rms_all10\": {}\n", fmt_f64(joint_rms_all10)));
-    out.push_str("    }\n");
-    out.push_str("  },\n");
-
-    // Part 3 JSON
-    out.push_str("  \"part3_pell_and_integer_flux_k19\": {\n");
-    out.push_str("    \"pell_selection\": {\n");
-    out.push_str(&format!("      \"lambda_r\": {},\n", fmt_f64(LAMBDA_R)));
-    out.push_str(&format!("      \"eta_0\": {},\n", fmt_f64(eta0)));
-    out.push_str(&format!("      \"m_pl_red_gev\": {},\n", fmt_f64(M_PL_RED_GEV)));
-    out.push_str(&format!("      \"pell_max_norm_err_k0_25\": {pell_max_norm_err},\n"));
-    out.push_str(&format!("      \"a_18\": \"{a18}\",\n"));
-    out.push_str(&format!("      \"b_18\": \"{b18}\",\n"));
-    out.push_str(&format!("      \"a_19\": \"{a19}\",\n"));
-    out.push_str(&format!("      \"b_19\": \"{b19}\",\n"));
-    out.push_str(&format!("      \"a_20\": \"{a20}\",\n"));
-    out.push_str(&format!("      \"b_20\": \"{b20}\",\n"));
-    out.push_str(&format!(
-        "      \"lambda_r_pow_18\": {},\n",
-        fmt_f64(LAMBDA_R.powi(18))
-    ));
-    out.push_str(&format!(
-        "      \"lambda_r_pow_19\": {},\n",
-        fmt_f64(LAMBDA_R.powi(19))
-    ));
-    out.push_str(&format!(
-        "      \"lambda_r_pow_20\": {},\n",
-        fmt_f64(LAMBDA_R.powi(20))
-    ));
-    out.push_str(&format!(
-        "      \"ln_ratio_ref_3742\": {},\n",
-        fmt_f64(ln_ratio_ref_3742)
-    ));
-    out.push_str(&format!(
-        "      \"ln_ratio_mkk_4000\": {},\n",
-        fmt_f64(ln_ratio_mkk_4000)
-    ));
-    out.push_str(&format!(
-        "      \"ln_ratio_ew_nda_3094\": {},\n",
-        fmt_f64(ln_ratio_ew_nda)
-    ));
-    out.push_str(&format!(
-        "      \"ln_ratio_ewpt_3000\": {},\n",
-        fmt_f64(ln_ratio_ewpt_3000)
-    ));
-    out.push_str("      \"shells\": [\n");
-    for (idx, k) in (17usize..=21usize).enumerate() {
-        let lam_ir = M_PL_RED_GEV * LAMBDA_R.powi(-(k as i32));
-        let m_kk1 = KK_GLUON_ZERO_RATIO * lam_ir;
-        let clears_ewpt = lam_ir >= LAMBDA_IR_EWPT_MIN_GEV;
-        let clears_lhc_kk = m_kk1 >= M_KK_GLUON_MIN_GEV;
-        let in_viable_window =
-            lam_ir > LAMBDA_IR_EWPT_MIN_GEV && lam_ir < LAMBDA_IR_NAT_MAX_GEV;
-        let tuning_proxy = (lam_ir / V_EW_GEV).powi(2);
-        out.push_str("        {\n");
-        out.push_str(&format!("          \"k\": {k},\n"));
-        out.push_str(&format!("          \"lambda_ir_gev\": {},\n", fmt_f64(lam_ir)));
-        out.push_str(&format!("          \"m_kk_gluon_gev\": {},\n", fmt_f64(m_kk1)));
-        out.push_str(&format!("          \"clears_ewpt_3tev\": {clears_ewpt},\n"));
-        out.push_str(&format!("          \"clears_lhc_kk_4tev\": {clears_lhc_kk},\n"));
-        out.push_str(&format!(
-            "          \"in_viable_window_3_to_15_tev\": {in_viable_window},\n"
-        ));
-        out.push_str(&format!(
-            "          \"ew_tuning_proxy\": {}\n",
-            fmt_f64(tuning_proxy)
-        ));
-        out.push_str(if idx + 1 < 5 {
-            "        },\n"
-        } else {
-            "        }\n"
-        });
-    }
-    out.push_str("      ]\n");
-    out.push_str("    },\n");
-
-    out.push_str("    \"integer_flux_scan\": {\n");
-    out.push_str("      \"m_bulk_ansatz\": \"postulated_discrete_quantization_m_phi_sq_eq_m_over_24\",\n");
-    out.push_str("      \"v_k_planck_units\": 1.0,\n");
-    out.push_str(&format!("      \"n_flux_max\": {n_max},\n"));
-    out.push_str(&format!("      \"m_bulk_num_max\": {m_max},\n"));
-    out.push_str("      \"m_bulk_denom\": 24,\n");
-    out.push_str(&format!("      \"n_total_triples\": {n_total_triples},\n"));
-    out.push_str(&format!("      \"n_uv_gt_ir_triples\": {n_uv_gt_ir_triples},\n"));
-    out.push_str(&format!("      \"n_coprime_uv_gt_ir\": {n_coprime_uv_gt_ir},\n"));
-    out.push_str(&format!("      \"n_hits_k19_all\": {n_hits_all},\n"));
-    out.push_str(&format!("      \"n_hits_k19_coprime\": {n_hits_coprime},\n"));
-    out.push_str(&format!("      \"hit_fraction_all\": {},\n", fmt_f64(hit_frac_all)));
-    out.push_str(&format!(
-        "      \"hit_fraction_uv_gt_ir\": {},\n",
-        fmt_f64(hit_frac_uv_gt_ir)
-    ));
-    out.push_str(&format!(
-        "      \"hit_fraction_coprime\": {},\n",
-        fmt_f64(hit_frac_coprime)
-    ));
-    out.push_str("      \"k_star_histogram\": {\n");
-    for (idx, (k, cnt)) in k_star_hist.iter().enumerate() {
-        out.push_str(&format!("        \"{k}\": {cnt}"));
-        out.push_str(if idx + 1 < k_star_hist.len() {
-            ",\n"
-        } else {
-            "\n"
-        });
-    }
-    out.push_str("      },\n");
-    out.push_str("      \"k19_hits\": [\n");
-    for (idx, h) in k19_hits.iter().enumerate() {
-        out.push_str("        {\n");
-        out.push_str(&format!("          \"n_uv\": {},\n", h.n_uv));
-        out.push_str(&format!("          \"n_ir\": {},\n", h.n_ir));
-        out.push_str(&format!("          \"m_bulk_num\": {},\n", h.m_bulk_num));
-        out.push_str(&format!("          \"coprime\": {},\n", h.coprime));
-        out.push_str(&format!(
-            "          \"ratio_v0_vk\": {},\n",
-            fmt_f64(h.ratio_v0_vk)
-        ));
-        out.push_str(&format!("          \"m_phi_sq\": {},\n", fmt_f64(h.m_phi_sq)));
-        out.push_str(&format!("          \"eps_phi\": {},\n", fmt_f64(h.eps_phi)));
-        out.push_str(&format!(
-            "          \"x_star_cont\": {},\n",
-            fmt_f64(h.x_star_cont)
-        ));
-        out.push_str(&format!("          \"k_star_gw\": {},\n", h.k_star_gw));
-        out.push_str(&format!("          \"k_star_tot\": {},\n", h.k_star_tot));
-        out.push_str(&format!(
-            "          \"curvature_tot\": {},\n",
-            fmt_f64(h.curvature_tot)
-        ));
-        out.push_str(&format!("          \"sens_eps\": {},\n", fmt_f64(h.sens_eps)));
-        out.push_str(&format!(
-            "          \"sens_ratio\": {}\n",
-            fmt_f64(h.sens_ratio)
-        ));
-        out.push_str(if idx + 1 < k19_hits.len() {
-            "        },\n"
-        } else {
-            "        }\n"
-        });
-    }
-    out.push_str("      ]\n");
-    out.push_str("    }\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-
-    out
+    let payload = json!({
+        "mode": mode.as_str(),
+        "wall_ms": wall_ms,
+        "verdicts": {
+            "zero_free_param_sm_yukawas": false,
+            "all_fixed_point_specific_zero_param_obstructed": true,
+            "zero_free_param_k19_from_bare_geometry": false,
+            "integer_flux_locks_k19_without_continuous_tuning": true,
+            "n_params_charged_lepton_ratios_cp_boundary": 2,
+            "n_params_charged_leptons_with_scale_cp_boundary": 3,
+            "n_params_quark_ckm_and_ratios_gcp": 8,
+            "n_params_quarks_with_scales_gcp": 10,
+            "n_params_joint_lepton_quark_shared_tau_gcp": 10,
+        },
+        "part1_fixed_points_and_koide": {
+            "covariance_audit": &cov_rows,
+            "zero_param_summary": {
+                "n_fixed_point_specific_audited": n_zp_total,
+                "n_fixed_point_specific_obstructed": n_zp_obstructed,
+                "n_generic_unobstructed_textures": n_generic_unobstructed,
+                "n_universally_skew_symmetric_controls": n_skew_controls,
+                "generic_control_tau_re": tau_gen.re,
+                "generic_control_tau_im": tau_gen.im,
+                "max_fixed_point_jcp_abs": max_fp_jcp,
+                "max_fixed_point_commutator_det_abs": max_fp_comm_det,
+            },
+            "generic_interior_control_audit": &generic_control_rows,
+            "zero_param_textures": &zp_rows,
+            "universally_skew_symmetric_controls": &skew_control_rows,
+            "koide_audit": {
+                "q_exact_two_thirds": q_exact,
+                "q_charged_leptons_baseline": q_lep_base,
+                "q_charged_leptons_baseline_rel_dev": q_lep_base_rel,
+                "q_charged_leptons_pdg2024": q_lep_2024,
+                "q_charged_leptons_pdg2024_rel_dev": q_lep_2024_rel,
+                "m_tau_koide_predicted_mev": m_tau_koide_pred,
+                "brannen_theta0_rad": brannen_theta0,
+                "q_up_quarks": q_up,
+                "q_up_quarks_rel_dev": (q_up - q_exact).abs() / q_exact,
+                "q_down_quarks": q_down,
+                "q_down_quarks_rel_dev": (q_down - q_exact).abs() / q_exact,
+                "q_heavy_cbt_quarks": q_cbt,
+                "circulant_exact_max_err": koide_circulant_max_err,
+            },
+        },
+        "part2_modular_departure_and_min_params": {
+            "departure_scaling": &dep_rows,
+            "a4_yukawa_covariance_audit": {
+                "tau_re": q_tau.re,
+                "tau_im": q_tau.im,
+                "me_s_cov_err": me_s_err,
+                "me_t_cov_err": me_t_err,
+                "me_phys_sv_s_inv_err": me_sv_s_err,
+                "me_phys_sv_t_inv_err": me_sv_t_err,
+                "mu_s_cov_err": mu_s_err,
+                "mu_t_cov_err": mu_t_err,
+                "mu_phys_sv_s_inv_err": mu_sv_s_err,
+                "mu_phys_sv_t_inv_err": mu_sv_t_err,
+                "md_s_cov_err": md_s_err,
+                "md_t_cov_err": md_t_err,
+                "md_phys_sv_s_inv_err": md_sv_s_err,
+                "md_phys_sv_t_inv_err": md_sv_t_err,
+                "ckm_s_inv_err": ckm_s_inv_err,
+                "ckm_t_inv_err": ckm_t_inv_err,
+                "cp_boundary_re_neg_half_jcp_abs": cp_boundary_jcp_abs,
+            },
+            "lepton_pure_modulus_2param_fit": {
+                "n_obs": 2,
+                "n_params": 2,
+                "dof": 0,
+                "row_weights": [2, 4, 6],
+                "coupling_hierarchy_max_over_min": 1.0,
+                "tau_re": lep2_best[0],
+                "tau_im": lep2_best[1],
+                "eps_from_omega": lep2_eps,
+                "me_over_mtau": lep2_me_mtau,
+                "mmu_over_mtau": lep2_mmu_mtau,
+                "rel_err_me": lep2_rel_err_me,
+                "rel_err_mmu": lep2_rel_err_mmu,
+            },
+            "lepton_cp_boundary_2param_fit": {
+                "n_obs": 2,
+                "n_params": 2,
+                "dof": 0,
+                "n_params_with_scale": 3,
+                "row_weights": [2, 4, 6],
+                "tau_re_fixed": -0.5,
+                "tau_im": lep_cp_best[0],
+                "alpha_1_fixed": 1.0,
+                "alpha_2": lep_cp_best[1],
+                "coupling_hierarchy_max_over_min": lep_cp_max_over_min,
+                "eps_from_omega": lep_cp_eps,
+                "me_over_mtau": lep_cp_me_mtau,
+                "mmu_over_mtau": lep_cp_mmu_mtau,
+                "rel_err_me": lep_cp_rel_err_me,
+                "rel_err_mmu": lep_cp_rel_err_mmu,
+            },
+            "quark_gcp_a4_covariant_8param_fit": {
+                "n_obs": 8,
+                "n_params": 8,
+                "dof": 0,
+                "n_params_with_scales": 10,
+                "up_row_weights": [2, 4, 6],
+                "down_row_weights": [6, 6, 4],
+                "all_couplings_real_gcp": true,
+                "tau_re": q_arr[0],
+                "tau_im": q_arr[1],
+                "tau_abs": q_tau_abs,
+                "eps_from_omega": q_tau_eps,
+                "couplings_real": [q_arr[2], q_arr[3], q_arr[4], q_arr[5], q_arr[6], q_arr[7]],
+                "u_coupling_max_over_min": q_u_max_over_min,
+                "d_coupling_max_over_min": q_d_max_over_min,
+                "combined_coupling_max_over_min": q_comb_max_over_min,
+                "mu_over_mt": q_eval.mu_over_mt,
+                "mc_over_mt": q_eval.mc_over_mt,
+                "md_over_mb": q_eval.md_over_mb,
+                "ms_over_mb": q_eval.ms_over_mb,
+                "abs_vus": q_eval.abs_vus,
+                "abs_vcb": q_eval.abs_vcb,
+                "abs_vub": q_eval.abs_vub,
+                "j_cp": q_eval.j_cp,
+                "rel_rms_ckm": q_eval.rel_rms_ckm,
+                "rel_rms_all8": q_eval.rel_rms_all8,
+            },
+            "joint_lepton_quark_shared_tau_10param_fit": {
+                "n_obs": 10,
+                "n_params": 10,
+                "dof": 0,
+                "all_couplings_real_gcp": true,
+                "tau_re": q_arr[0],
+                "tau_im": q_arr[1],
+                "lepton_couplings_real": [joint_e_best[0], joint_e_best[1]],
+                "lepton_coupling_max_over_min": joint_e_max_over_min,
+                "me_over_mtau": joint_me_mtau,
+                "mmu_over_mtau": joint_mmu_mtau,
+                "rel_err_me": joint_rel_err_me,
+                "rel_err_mmu": joint_rel_err_mmu,
+                "rel_rms_all10": joint_rms_all10,
+            },
+        },
+        "part3_pell_and_integer_flux_k19": {
+            "pell_selection": {
+                "lambda_r": LAMBDA_R,
+                "eta_0": eta0,
+                "m_pl_red_gev": M_PL_RED_GEV,
+                "pell_max_norm_err_k0_25": pell_max_norm_err,
+                "a_18": a18.to_string(),
+                "b_18": b18.to_string(),
+                "a_19": a19.to_string(),
+                "b_19": b19.to_string(),
+                "a_20": a20.to_string(),
+                "b_20": b20.to_string(),
+                "lambda_r_pow_18": LAMBDA_R.powi(18),
+                "lambda_r_pow_19": LAMBDA_R.powi(19),
+                "lambda_r_pow_20": LAMBDA_R.powi(20),
+                "ln_ratio_ref_3742": ln_ratio_ref_3742,
+                "ln_ratio_mkk_4000": ln_ratio_mkk_4000,
+                "ln_ratio_ew_nda_3094": ln_ratio_ew_nda,
+                "ln_ratio_ewpt_3000": ln_ratio_ewpt_3000,
+                "shells": shells_json,
+            },
+            "integer_flux_scan": {
+                "m_bulk_ansatz": "postulated_discrete_quantization_m_phi_sq_eq_m_over_24",
+                "v_k_planck_units": 1.0,
+                "n_flux_max": n_max,
+                "m_bulk_num_max": m_max,
+                "m_bulk_denom": 24,
+                "n_total_triples": n_total_triples,
+                "n_uv_gt_ir_triples": n_uv_gt_ir_triples,
+                "n_coprime_uv_gt_ir": n_coprime_uv_gt_ir,
+                "n_hits_k19_all": n_hits_all,
+                "n_hits_k19_coprime": n_hits_coprime,
+                "hit_fraction_all": hit_frac_all,
+                "hit_fraction_uv_gt_ir": hit_frac_uv_gt_ir,
+                "hit_fraction_coprime": hit_frac_coprime,
+                "k_star_histogram": hist_str,
+                "k19_hits": &k19_hits,
+            },
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("Failed to serialize JSON output")
 }
 
 fn main() {

@@ -1,7 +1,14 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
-use std::fs::File;
-use std::io::Write;
+use std::fs;
 use std::process;
 use std::thread;
 use std::time::Instant;
@@ -113,101 +120,61 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn neg(self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
+impl C64Ext for C64 {
     #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
+    fn zero() -> Self {
+        Complex64::ZERO
     }
     #[inline]
-    const fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
-    }
-    #[inline]
-    const fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
-    }
-    #[inline]
-    fn from_polar(r: f64, th: f64) -> Self {
-        Self {
-            re: r * th.cos(),
-            im: r * th.sin(),
-        }
-    }
-    #[inline]
-    fn exp(self) -> Self {
-        let er = self.re.exp();
-        Self {
-            re: er * self.im.cos(),
-            im: er * self.im.sin(),
-        }
+    fn one() -> Self {
+        Complex64::ONE
     }
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
     #[inline]
     fn neg(self) -> Self {
-        Self {
-            re: -self.re,
-            im: -self.im,
-        }
+        -self
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.re * o.re + o.im * o.im;
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self / o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
+        self.norm()
     }
 }
 
@@ -273,78 +240,23 @@ fn m3_unitarity_err(u: &Mat3) -> f64 {
     err
 }
 
-/// Exact complex 3x3 Hermitian Jacobi eigensolver (ascending eigenvalues; columns of U are eigenvectors).
+/// Complex 3x3 Hermitian eigensolver via faer (ascending eigenvalues; columns of U are eigenvectors).
 fn herm3_eig(h: &Mat3) -> ([f64; 3], Mat3) {
-    let mut a = *h;
-    let mut v = [
-        [C64::one(), C64::zero(), C64::zero()],
-        [C64::zero(), C64::one(), C64::zero()],
-        [C64::zero(), C64::zero(), C64::one()],
-    ];
-    let pairs = [(0usize, 1usize), (0, 2), (1, 2)];
-    for _ in 0..90 {
-        let mut max_off = 0.0_f64;
-        for &(p, q) in &pairs {
-            let apq = a[p][q];
-            let mag = apq.abs();
-            if mag > max_off {
-                max_off = mag;
-            }
-            if mag < 1e-16 {
-                continue;
-            }
-            let u = C64::new(apq.re / mag, apq.im / mag);
-            let uc = u.conj();
-            let app = a[p][p].re;
-            let aqq = a[q][q].re;
-            let tau = (aqq - app) / (2.0 * mag);
-            let t = if tau >= 0.0 {
-                1.0 / (tau + 1.0_f64.hypot(tau))
-            } else {
-                -1.0 / (-tau + 1.0_f64.hypot(tau))
-            };
-            let cc = 1.0 / 1.0_f64.hypot(t);
-            let ss = t * cc;
-            for k in 0..3 {
-                if k == p || k == q {
-                    continue;
-                }
-                let akp = a[k][p];
-                let akq = a[k][q];
-                let nkp = akp.scale(cc).add(uc.mul(akq).scale(-ss));
-                let nkq = u.mul(akp).scale(ss).add(akq.scale(cc));
-                a[k][p] = nkp;
-                a[p][k] = nkp.conj();
-                a[k][q] = nkq;
-                a[q][k] = nkq.conj();
-            }
-            a[p][p] = C64::new(app - t * mag, 0.0);
-            a[q][q] = C64::new(aqq + t * mag, 0.0);
-            a[p][q] = C64::zero();
-            a[q][p] = C64::zero();
-            for k in 0..3 {
-                let vkp = v[k][p];
-                let vkq = v[k][q];
-                v[k][p] = vkp.scale(cc).add(uc.mul(vkq).scale(-ss));
-                v[k][q] = u.mul(vkp).scale(ss).add(vkq.scale(cc));
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-    }
-    let mut ord = [0usize, 1, 2];
-    ord.sort_by(|&i, &j| {
-        a[i][i]
-            .re
-            .partial_cmp(&a[j][j].re)
-            .unwrap_or(std::cmp::Ordering::Equal)
+    let mat = Mat::from_fn(3, 3, |r, c| {
+        let v = (h[r][c] + h[c][r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
     });
-    let vals = [a[ord[0]][ord[0]].re, a[ord[1]][ord[1]].re, a[ord[2]][ord[2]].re];
+    let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut ord = [0usize, 1, 2];
+    ord.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
+    let vals = [s[ord[0]].re, s[ord[1]].re, s[ord[2]].re];
     let mut u_out = [[C64::zero(); 3]; 3];
     for r in 0..3 {
         for c in 0..3 {
-            u_out[r][c] = v[r][ord[c]];
+            let e = u[(r, ord[c])];
+            u_out[r][c] = C64::new(e.re, e.im);
         }
     }
     (vals, u_out)
@@ -1305,7 +1217,7 @@ fn eval_modular_quarks(
     (mix, chi2, unit_err, err_u.max(err_d))
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ModularFitSummary {
     label: String,
     tau_re: f64,
@@ -2183,7 +2095,7 @@ impl D4Lattice {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct D4BetaPoint {
     l: usize,
     beta: f64,

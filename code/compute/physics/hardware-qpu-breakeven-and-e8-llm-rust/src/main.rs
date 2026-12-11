@@ -1,13 +1,47 @@
 #![deny(warnings)]
 
-use std::env;
+use base::e8::nearest_e8;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use half::bf16;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::thread;
 use std::time::Instant;
+
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>] [--real-model <dir> --eval-tokens <file> --receipt-out <file>]
+#[derive(Debug, Parser)]
+#[command(about = "Hardware QPU breakeven and E8 LLM quantization benchmark")]
+struct CliArgs {
+    /// Execution mode: smoke or full
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long)]
+    full: bool,
+    /// Path to HuggingFaceTB/SmolLM2-135M model directory
+    #[arg(long)]
+    real_model: Option<PathBuf>,
+    /// Path to eval_tokens_v2.json
+    #[arg(long)]
+    eval_tokens: Option<PathBuf>,
+    /// Output path for real-weights receipt JSON
+    #[arg(long)]
+    receipt_out: Option<PathBuf>,
+    /// Output JSON path
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
 
 // =================================================================================================
 // 0. DETERMINISTIC MATH, SHA-256, HALTON QUASI-RANDOM & COMPLEX ARITHMETIC (ZERO PRNG)
@@ -76,99 +110,13 @@ fn excess_kurtosis(v: &[f64]) -> f64 {
 }
 
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut process_block = |chunk: &[u8]| {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    };
-
-    let full_blocks = data.len() / 64;
-    for b in 0..full_blocks {
-        process_block(&data[b * 64..(b + 1) * 64]);
-    }
-    let rem = &data[full_blocks * 64..];
-    let mut tail = [0u8; 128];
-    tail[..rem.len()].copy_from_slice(rem);
-    tail[rem.len()] = 0x80;
-    if rem.len() < 56 {
-        tail[56..64].copy_from_slice(&bit_len.to_be_bytes());
-        process_block(&tail[..64]);
-    } else {
-        tail[120..128].copy_from_slice(&bit_len.to_be_bytes());
-        process_block(&tail[..64]);
-        process_block(&tail[64..128]);
-    }
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in &h {
-        out.push_str(&format!("{word:08x}"));
+    for byte in digest {
+        use std::fmt::Write;
+        let _ = write!(out, "{byte:02x}");
     }
     out
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite float in JSON output");
-    let v = if x == 0.0 { 0.0 } else { x };
-    format!("{v:.10e}")
 }
 
 fn binom_f64(n: usize, k: usize) -> f64 {
@@ -184,25 +132,21 @@ fn binom_f64(n: usize, k: usize) -> f64 {
     acc
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Cpx {
-    re: f64,
-    im: f64,
+type Cpx = Complex64;
+
+trait CpxExt {
+    fn add(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-impl Cpx {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl CpxExt for Cpx {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
+        self * s
     }
 }
 
@@ -211,7 +155,7 @@ impl Cpx {
 //    (QuEra Bloqade Neutral-Atom Rydberg + Quantinuum H2 QCCD Trapped-Ion)
 // =================================================================================================
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Serialize)]
 struct HardwareNoiseSpec {
     id: &'static str,
     name: &'static str,
@@ -1161,56 +1105,8 @@ fn quantize_d4(x: &[f64; 4]) -> [f64; 4] {
 }
 
 #[inline]
-fn quantize_d8(x: &[f64; 8]) -> [f64; 8] {
-    let mut f = [0.0_f64; 8];
-    let mut sum = 0i64;
-    let mut wk = 0usize;
-    let mut werr = -1.0_f64;
-    let mut wdelta = 0.0_f64;
-    for i in 0..8 {
-        let ri = x[i].round();
-        f[i] = ri;
-        sum += ri as i64;
-        let d = x[i] - ri;
-        let ad = d.abs();
-        if ad > werr {
-            werr = ad;
-            wk = i;
-            wdelta = d;
-        }
-    }
-    if (sum & 1) != 0 {
-        f[wk] += if wdelta >= 0.0 { 1.0 } else { -1.0 };
-    }
-    f
-}
-
-#[inline]
 fn quantize_e8(x: &[f64; 8]) -> [f64; 8] {
-    let q0 = quantize_d8(x);
-    let shifted = [
-        x[0] - 0.5,
-        x[1] - 0.5,
-        x[2] - 0.5,
-        x[3] - 0.5,
-        x[4] - 0.5,
-        x[5] - 0.5,
-        x[6] - 0.5,
-        x[7] - 0.5,
-    ];
-    let mut q1 = quantize_d8(&shifted);
-    for v in &mut q1 {
-        *v += 0.5;
-    }
-    let mut d0 = 0.0_f64;
-    let mut d1 = 0.0_f64;
-    for i in 0..8 {
-        let e0 = x[i] - q0[i];
-        let e1 = x[i] - q1[i];
-        d0 += e0 * e0;
-        d1 += e1 * e1;
-    }
-    if d0 <= d1 { q0 } else { q1 }
+    nearest_e8(x)
 }
 
 #[cfg(not(target_arch = "aarch64"))]
@@ -2131,6 +2027,7 @@ fn quantize_matrix_f32(
 // 3. LIVE AARCH64 NEON DEQUANT+MATVEC THROUGHPUT HARNESS (SmolLM2-135M [1536 x 576] MLP SHAPE)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct MatvecBenchRow {
     kernel: String,
     bpw_effective: f64,
@@ -2586,117 +2483,21 @@ struct TensorSlice {
     offset_end: usize,
 }
 
-/// Minimal zero-dependency safetensors JSON header parser for BF16 tensors.
-fn parse_safetensors_offsets(header_json: &str) -> std::collections::BTreeMap<String, TensorSlice> {
-    let mut map = std::collections::BTreeMap::new();
-    let bytes = header_json.as_bytes();
-    let mut i = 0usize;
-    let n = bytes.len();
-    let skip_ws = |idx: &mut usize| {
-        while *idx < n && bytes[*idx].is_ascii_whitespace() {
-            *idx += 1;
+/// Safetensors JSON header parser for BF16 tensors backed by `serde_json`.
+fn parse_safetensors_offsets(header_json: &str) -> BTreeMap<String, TensorSlice> {
+    let parsed: BTreeMap<String, Value> =
+        serde_json::from_str(header_json).expect("parse safetensors header json");
+    let mut map = BTreeMap::new();
+    for (key, val) in parsed {
+        if key == "__metadata__" {
+            continue;
         }
-    };
-    let read_str = |idx: &mut usize| -> String {
-        skip_ws(idx);
-        assert_eq!(bytes[*idx], b'"');
-        *idx += 1;
-        let mut s = String::new();
-        while *idx < n && bytes[*idx] != b'"' {
-            if bytes[*idx] == b'\\' {
-                *idx += 1;
+        if let Some(arr) = val.get("data_offsets").and_then(Value::as_array) {
+            if arr.len() == 2 {
+                let offset_start = arr[0].as_u64().expect("offset_start") as usize;
+                let offset_end = arr[1].as_u64().expect("offset_end") as usize;
+                map.insert(key, TensorSlice { offset_start, offset_end });
             }
-            s.push(bytes[*idx] as char);
-            *idx += 1;
-        }
-        *idx += 1;
-        s
-    };
-    let read_usize = |idx: &mut usize| -> usize {
-        skip_ws(idx);
-        let start = *idx;
-        while *idx < n && bytes[*idx].is_ascii_digit() {
-            *idx += 1;
-        }
-        header_json[start..*idx].parse::<usize>().unwrap()
-    };
-
-    skip_ws(&mut i);
-    assert_eq!(bytes[i], b'{');
-    i += 1;
-    loop {
-        skip_ws(&mut i);
-        if i >= n || bytes[i] == b'}' {
-            break;
-        }
-        let key = read_str(&mut i);
-        skip_ws(&mut i);
-        assert_eq!(bytes[i], b':');
-        i += 1;
-        skip_ws(&mut i);
-        assert_eq!(bytes[i], b'{');
-        i += 1;
-        let mut off_start = 0usize;
-        let mut off_end = 0usize;
-        let mut found_offsets = false;
-        let mut depth = 1usize;
-        while i < n && depth > 0 {
-            skip_ws(&mut i);
-            if bytes[i] == b'}' {
-                depth -= 1;
-                i += 1;
-                continue;
-            }
-            if bytes[i] == b',' {
-                i += 1;
-                continue;
-            }
-            if bytes[i] == b'"' && depth == 1 {
-                let fkey = read_str(&mut i);
-                skip_ws(&mut i);
-                assert_eq!(bytes[i], b':');
-                i += 1;
-                skip_ws(&mut i);
-                if fkey == "data_offsets" {
-                    assert_eq!(bytes[i], b'[');
-                    i += 1;
-                    off_start = read_usize(&mut i);
-                    skip_ws(&mut i);
-                    assert_eq!(bytes[i], b',');
-                    i += 1;
-                    off_end = read_usize(&mut i);
-                    skip_ws(&mut i);
-                    assert_eq!(bytes[i], b']');
-                    i += 1;
-                    found_offsets = true;
-                } else if bytes[i] == b'"' {
-                    let _ = read_str(&mut i);
-                } else if bytes[i] == b'[' {
-                    let mut bd = 1usize;
-                    i += 1;
-                    while i < n && bd > 0 {
-                        if bytes[i] == b'[' { bd += 1; } else if bytes[i] == b']' { bd -= 1; }
-                        i += 1;
-                    }
-                } else if bytes[i] == b'{' {
-                    depth += 1;
-                    i += 1;
-                } else {
-                    while i < n && bytes[i] != b',' && bytes[i] != b'}' {
-                        i += 1;
-                    }
-                }
-            } else {
-                if bytes[i] == b'{' { depth += 1; }
-                i += 1;
-            }
-        }
-        if key != "__metadata__" && found_offsets {
-            map.insert(key, TensorSlice { offset_start: off_start, offset_end: off_end });
-        }
-        skip_ws(&mut i);
-        if i < n && bytes[i] == b',' {
-            i += 1;
         }
     }
     map
@@ -2704,13 +2505,10 @@ fn parse_safetensors_offsets(header_json: &str) -> std::collections::BTreeMap<St
 
 fn load_bf16_tensor(raw: &[u8], data_base: usize, sl: &TensorSlice) -> Vec<f32> {
     let slice = &raw[data_base + sl.offset_start..data_base + sl.offset_end];
-    let n = slice.len() / 2;
-    let mut out = Vec::with_capacity(n);
-    for i in 0..n {
-        let bits = u16::from_le_bytes([slice[2 * i], slice[2 * i + 1]]);
-        out.push(f32::from_bits((bits as u32) << 16));
-    }
-    out
+    slice
+        .chunks_exact(2)
+        .map(|b| bf16::from_le_bytes([b[0], b[1]]).to_f32())
+        .collect()
 }
 
 #[derive(Clone)]
@@ -2891,40 +2689,22 @@ fn smollm2_forward_logits(model: &SmolLM2, layers: &[LlamaLayer], tokens: &[usiz
         }
     }
 
-    // Parallel final norm + tied lm_head across sequence positions
+    // Parallel final norm + tied lm_head across sequence positions via rayon
     let n_pred = seq_len - 1;
-    let mut norm_h: Vec<Vec<f32>> = Vec::with_capacity(n_pred);
-    for t in 0..n_pred {
-        norm_h.push(rms_norm_vec(&hidden[t], &model.final_norm, EPS));
-    }
+    let norm_h: Vec<Vec<f32>> = (0..n_pred)
+        .map(|t| rms_norm_vec(&hidden[t], &model.final_norm, EPS))
+        .collect();
     let embed_ref = &model.embed;
-    let n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8);
-    let chunk_sz = (n_pred + n_threads - 1) / n_threads;
-    let mut logits = vec![Vec::new(); n_pred];
-    thread::scope(|sc| {
-        let mut handles = Vec::new();
-        for (cidx, hchunk) in norm_h.chunks(chunk_sz).enumerate() {
-            let start = cidx * chunk_sz;
-            handles.push(sc.spawn(move || {
-                let mut local = Vec::with_capacity(hchunk.len());
-                for x in hchunk {
-                    let mut row = vec![0.0_f32; VOCAB];
-                    for v in 0..VOCAB {
-                        row[v] = dot_f32_neon(&embed_ref[v * H..(v + 1) * H], x);
-                    }
-                    local.push(row);
-                }
-                (start, local)
-            }));
-        }
-        for h in handles {
-            let (start, local) = h.join().unwrap();
-            for (k, row) in local.into_iter().enumerate() {
-                logits[start + k] = row;
+    norm_h
+        .par_iter()
+        .map(|x| {
+            let mut row = vec![0.0_f32; VOCAB];
+            for v in 0..VOCAB {
+                row[v] = dot_f32_neon(&embed_ref[v * H..(v + 1) * H], x);
             }
-        }
-    });
-    logits
+            row
+        })
+        .collect()
 }
 
 fn log_softmax_f64(logits: &[f32]) -> (Vec<f64>, usize) {
@@ -2946,6 +2726,22 @@ fn log_softmax_f64(logits: &[f32]) -> (Vec<f64>, usize) {
     (lsm, argmax)
 }
 
+#[derive(Deserialize)]
+struct HeldOutPassage {
+    name: String,
+    ids: Vec<usize>,
+}
+
+#[derive(Deserialize)]
+struct EvalCorpusV2Json {
+    corpus_name: String,
+    calibration_corpus_name: String,
+    calibration_text_sha256: String,
+    calibration_ids: Vec<usize>,
+    eval_text_sha256: String,
+    held_out_passages: Vec<HeldOutPassage>,
+}
+
 struct EvalCorpusV2 {
     corpus_name: String,
     calibration_corpus_name: String,
@@ -2956,62 +2752,20 @@ struct EvalCorpusV2 {
     passages: Vec<Vec<usize>>,
 }
 
-fn extract_json_str(text: &str, key: &str) -> String {
-    let needle = format!("\"{key}\": \"");
-    let s_pos = text.find(&needle).unwrap_or_else(|| panic!("missing key {key}")) + needle.len();
-    let s_end = text[s_pos..].find('"').unwrap() + s_pos;
-    text[s_pos..s_end].to_string()
-}
-
-fn parse_usize_array(slice: &str) -> (Vec<usize>, usize) {
-    let bytes = slice.as_bytes();
-    let start = slice.find('[').unwrap();
-    let mut i = start + 1;
-    let mut out = Vec::new();
-    while i < bytes.len() && bytes[i] != b']' {
-        if bytes[i].is_ascii_digit() {
-            let st = i;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                i += 1;
-            }
-            out.push(slice[st..i].parse::<usize>().unwrap());
-        } else {
-            i += 1;
-        }
-    }
-    (out, i + 1)
-}
-
 fn parse_eval_tokens_v2_json(text: &str) -> EvalCorpusV2 {
-    let corpus_name = extract_json_str(text, "corpus_name");
-    let calibration_corpus_name = extract_json_str(text, "calibration_corpus_name");
-    let calibration_text_sha256 = extract_json_str(text, "calibration_text_sha256");
-    let eval_text_sha256 = extract_json_str(text, "eval_text_sha256");
-
-    let cal_key = "\"calibration_ids\":";
-    let cal_pos = text.find(cal_key).expect("calibration_ids") + cal_key.len();
-    let (calibration_ids, _) = parse_usize_array(&text[cal_pos..]);
-
-    let hp_key = "\"held_out_passages\":";
-    let hp_pos = text.find(hp_key).expect("held_out_passages") + hp_key.len();
-    let mut rest = &text[hp_pos..];
-    let mut passage_names = Vec::new();
-    let mut passages = Vec::new();
-    while let Some(npos) = rest.find("\"name\": \"") {
-        let ns = npos + "\"name\": \"".len();
-        let ne = rest[ns..].find('"').unwrap() + ns;
-        passage_names.push(rest[ns..ne].to_string());
-        let ipos = rest[ne..].find("\"ids\":").unwrap() + ne + "\"ids\":".len();
-        let (ids, consumed) = parse_usize_array(&rest[ipos..]);
-        passages.push(ids);
-        rest = &rest[ipos + consumed..];
+    let raw: EvalCorpusV2Json = serde_json::from_str(text).expect("parse eval_tokens_v2.json");
+    let mut passage_names = Vec::with_capacity(raw.held_out_passages.len());
+    let mut passages = Vec::with_capacity(raw.held_out_passages.len());
+    for p in raw.held_out_passages {
+        passage_names.push(p.name);
+        passages.push(p.ids);
     }
     EvalCorpusV2 {
-        corpus_name,
-        calibration_corpus_name,
-        calibration_text_sha256,
-        calibration_ids,
-        eval_text_sha256,
+        corpus_name: raw.corpus_name,
+        calibration_corpus_name: raw.calibration_corpus_name,
+        calibration_text_sha256: raw.calibration_text_sha256,
+        calibration_ids: raw.calibration_ids,
+        eval_text_sha256: raw.eval_text_sha256,
         passage_names,
         passages,
     }
@@ -3143,8 +2897,8 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
     );
 
     let calib = build_lattice_calib();
-    let signs_r = Arc::new(deterministic_rademacher(1536, 409));
-    let signs_c = Arc::new(deterministic_rademacher(1536, 919));
+    let signs_r = deterministic_rademacher(1536, 409);
+    let signs_c = deterministic_rademacher(1536, 919);
 
     // Measure kurtosis before and after 2D Walsh-Hadamard on real SmolLM2 linear weights (layers 0, 15, 29)
     let mut kurt_before_acc = 0.0_f64;
@@ -3220,10 +2974,11 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
     ];
 
     // Collect AWQ/SmoothQuant diagonal activation scales STRICTLY on disjoint calibration corpus
-    let act_scales = Arc::new(collect_layer_act_scales(&model, &corpus.calibration_ids));
+    let act_scales = collect_layer_act_scales(&model, &corpus.calibration_ids);
 
+    #[derive(Serialize)]
     struct MethodReceipt {
-        id: String,
+        method: String,
         calibration_regime: String,
         bpw_effective: f64,
         weight_mse: f64,
@@ -3244,7 +2999,7 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
         let tm = Instant::now();
         if matches!(method, QuantKind::Fp16Baseline) {
             receipts.push(MethodReceipt {
-                id: method.id().to_string(),
+                method: method.id().to_string(),
                 calibration_regime: method.calibration_regime().to_string(),
                 bpw_effective: 16.0,
                 weight_mse: 0.0,
@@ -3260,63 +3015,41 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
             continue;
         }
 
-        let n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(10);
-        let layers_ref = &model.layers;
-        let sr = Arc::clone(&signs_r);
-        let sc_ref = Arc::clone(&signs_c);
-        let mut q_layers: Vec<Option<LlamaLayer>> = (0..30).map(|_| None).collect();
-        let mut layer_sse = vec![0.0_f64; 30];
-        let mut layer_eng = vec![0.0_f64; 30];
+        let per_layer: Vec<(LlamaLayer, f64, f64)> = (0..30)
+            .into_par_iter()
+            .map(|l| {
+                let src = &model.layers[l];
+                let ls = &act_scales[l];
+                let (qp, s1, e1) = quantize_matrix_f32_with_scales(&src.q_proj, 576, 576, method, &calib, &signs_r, &signs_c, Some(&ls.in_attn));
+                let (kp, s2, e2) = quantize_matrix_f32_with_scales(&src.k_proj, 192, 576, method, &calib, &signs_r, &signs_c, Some(&ls.in_attn));
+                let (vp, s3, e3) = quantize_matrix_f32_with_scales(&src.v_proj, 192, 576, method, &calib, &signs_r, &signs_c, Some(&ls.in_attn));
+                let (op, s4, e4) = quantize_matrix_f32_with_scales(&src.o_proj, 576, 576, method, &calib, &signs_r, &signs_c, Some(&ls.o_in));
+                let (gp, s5, e5) = quantize_matrix_f32_with_scales(&src.gate_proj, 1536, 576, method, &calib, &signs_r, &signs_c, Some(&ls.in_mlp));
+                let (up, s6, e6) = quantize_matrix_f32_with_scales(&src.up_proj, 1536, 576, method, &calib, &signs_r, &signs_c, Some(&ls.in_mlp));
+                let (dp, s7, e7) = quantize_matrix_f32_with_scales(&src.down_proj, 576, 1536, method, &calib, &signs_r, &signs_c, Some(&ls.down_in));
+                let ql = LlamaLayer {
+                    in_norm: src.in_norm.clone(),
+                    post_norm: src.post_norm.clone(),
+                    q_proj: qp,
+                    k_proj: kp,
+                    v_proj: vp,
+                    o_proj: op,
+                    gate_proj: gp,
+                    up_proj: up,
+                    down_proj: dp,
+                };
+                (ql, s1 + s2 + s3 + s4 + s5 + s6 + s7, e1 + e2 + e3 + e4 + e5 + e6 + e7)
+            })
+            .collect();
 
-        thread::scope(|s| {
-            let chunk = (30 + n_threads - 1) / n_threads;
-            let mut handles = Vec::new();
-            for tid in 0..n_threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(30);
-                if start >= end {
-                    continue;
-                }
-                let sr_c = Arc::clone(&sr);
-                let sc_c = Arc::clone(&sc_ref);
-                let as_c = Arc::clone(&act_scales);
-                handles.push(s.spawn(move || {
-                    let mut local = Vec::new();
-                    for l in start..end {
-                        let src = &layers_ref[l];
-                        let ls = &as_c[l];
-                        let (qp, s1, e1) = quantize_matrix_f32_with_scales(&src.q_proj, 576, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_attn));
-                        let (kp, s2, e2) = quantize_matrix_f32_with_scales(&src.k_proj, 192, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_attn));
-                        let (vp, s3, e3) = quantize_matrix_f32_with_scales(&src.v_proj, 192, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_attn));
-                        let (op, s4, e4) = quantize_matrix_f32_with_scales(&src.o_proj, 576, 576, method, &calib, &sr_c, &sc_c, Some(&ls.o_in));
-                        let (gp, s5, e5) = quantize_matrix_f32_with_scales(&src.gate_proj, 1536, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_mlp));
-                        let (up, s6, e6) = quantize_matrix_f32_with_scales(&src.up_proj, 1536, 576, method, &calib, &sr_c, &sc_c, Some(&ls.in_mlp));
-                        let (dp, s7, e7) = quantize_matrix_f32_with_scales(&src.down_proj, 576, 1536, method, &calib, &sr_c, &sc_c, Some(&ls.down_in));
-                        let ql = LlamaLayer {
-                            in_norm: src.in_norm.clone(),
-                            post_norm: src.post_norm.clone(),
-                            q_proj: qp,
-                            k_proj: kp,
-                            v_proj: vp,
-                            o_proj: op,
-                            gate_proj: gp,
-                            up_proj: up,
-                            down_proj: dp,
-                        };
-                        local.push((l, ql, s1 + s2 + s3 + s4 + s5 + s6 + s7, e1 + e2 + e3 + e4 + e5 + e6 + e7));
-                    }
-                    local
-                }));
-            }
-            for h in handles {
-                for (l, ql, sse, eng) in h.join().unwrap() {
-                    q_layers[l] = Some(ql);
-                    layer_sse[l] = sse;
-                    layer_eng[l] = eng;
-                }
-            }
-        });
-        let q_layers_vec: Vec<LlamaLayer> = q_layers.into_iter().map(|o| o.unwrap()).collect();
+        let mut q_layers_vec = Vec::with_capacity(30);
+        let mut layer_sse = Vec::with_capacity(30);
+        let mut layer_eng = Vec::with_capacity(30);
+        for (ql, sse, eng) in per_layer {
+            q_layers_vec.push(ql);
+            layer_sse.push(sse);
+            layer_eng.push(eng);
+        }
         let total_sse: f64 = layer_sse.iter().sum();
         let total_eng: f64 = layer_eng.iter().sum();
         let mse = total_sse / total_lin_w;
@@ -3372,7 +3105,7 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
             tm.elapsed().as_secs_f64()
         );
         receipts.push(MethodReceipt {
-            id: method.id().to_string(),
+            method: method.id().to_string(),
             calibration_regime: method.calibration_regime().to_string(),
             bpw_effective: method.effective_bpw(),
             weight_mse: mse,
@@ -3391,82 +3124,39 @@ fn run_real_smollm2_benchmark(model_dir: &Path, eval_tokens_path: &Path, receipt
     let matvec_rows = run_neon_matvec_benchmark(128, &calib);
 
     // Emit clean public-safe JSON receipt (ZERO local paths, ZERO hostnames!)
-    let mut j = String::with_capacity(98304);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.smollm2_135m_real_weights_e8_quant_receipt.v2\",\n");
-    j.push_str("  \"real_hf_weights_downloaded\": true,\n");
-    j.push_str("  \"model_repo\": \"HuggingFaceTB/SmolLM2-135M\",\n");
-    j.push_str("  \"license\": \"Apache-2.0\",\n");
-    j.push_str(&format!("  \"hardware_profile\": \"Apple Silicon ARM64 ({}, 64 GiB unified memory)\",\n", simd_backend_name()));
-    j.push_str(&format!("  \"model_safetensors_sha256\": \"{st_sha}\",\n"));
-    j.push_str(&format!("  \"config_json_sha256\": \"{cfg_sha}\",\n"));
-    j.push_str(&format!("  \"tokenizer_json_sha256\": \"{tok_sha}\",\n"));
-    j.push_str(&format!("  \"calibration_corpus_name\": \"{}\",\n", corpus.calibration_corpus_name));
-    j.push_str(&format!("  \"calibration_corpus_sha256\": \"{}\",\n", corpus.calibration_text_sha256));
-    j.push_str(&format!("  \"calibration_tokens\": {cal_tokens},\n"));
-    j.push_str("  \"calibration_disjoint_from_eval\": true,\n");
-    j.push_str(&format!("  \"held_out_eval_corpus_name\": \"{}\",\n", corpus.corpus_name));
-    j.push_str(&format!("  \"held_out_eval_corpus_sha256\": \"{}\",\n", corpus.eval_text_sha256));
-    j.push_str(&format!("  \"held_out_eval_passages\": {},\n", passages.len()));
-    j.push_str("  \"held_out_passage_names\": [");
-    for (pi, name) in corpus.passage_names.iter().enumerate() {
-        if pi > 0 { j.push_str(", "); }
-        j.push_str(&format!("\"{name}\""));
-    }
-    j.push_str("],\n");
-    j.push_str(&format!("  \"held_out_eval_tokens\": {total_tokens},\n"));
-    j.push_str(&format!("  \"held_out_next_token_predictions\": {total_preds},\n"));
-    j.push_str("  \"num_hidden_layers\": 30,\n");
-    j.push_str("  \"hidden_size\": 576,\n");
-    j.push_str("  \"intermediate_size\": 1536,\n");
-    j.push_str("  \"linear_matrices_quantized\": 210,\n");
-    j.push_str("  \"total_linear_weights\": 106168320,\n");
-    j.push_str("  \"awq_gqa_o_proj_scale_overhead_note\": \"in_attn, in_mlp, and down_in scales fold into preceding RMSNorm/up_proj at zero extra bits; o_in under GQA (9 Q / 3 KV heads) stores 576 fp16 scales per layer (~0.0095 bpw on o_proj, ~0.00052 bpw model-wide).\",\n");
-    j.push_str("  \"matvec_benchmark_scope_note\": \"Single-threaded L2-resident [1536 x 576] linear-only fused NEON matvec extrapolation; excludes KV-cache bandwidth, attention softmax, RMSNorm, tied lm_head, and DRAM bus saturation.\",\n");
-    j.push_str(&format!("  \"real_weight_kurtosis_before_2d_wht\": {},\n", fmt_f64(real_kurt_before)));
-    j.push_str(&format!("  \"real_weight_kurtosis_after_2d_wht\": {},\n", fmt_f64(real_kurt_after)));
-    j.push_str(&format!("  \"wall_seconds\": {},\n", fmt_f64(t_all.elapsed().as_secs_f64())));
-    j.push_str("  \"methods\": [\n");
-    for (idx, r) in receipts.iter().enumerate() {
-        let comma = if idx + 1 == receipts.len() { "" } else { "," };
-        j.push_str("    {\n");
-        j.push_str(&format!("      \"method\": \"{}\",\n", r.id));
-        j.push_str(&format!("      \"calibration_regime\": \"{}\",\n", r.calibration_regime));
-        j.push_str(&format!("      \"bpw_effective\": {},\n", fmt_f64(r.bpw_effective)));
-        j.push_str(&format!("      \"weight_mse\": {},\n", fmt_f64(r.weight_mse)));
-        j.push_str(&format!("      \"weight_sqnr_db\": {},\n", fmt_f64(r.weight_sqnr_db)));
-        j.push_str(&format!("      \"cross_entropy_nats\": {},\n", fmt_f64(r.cross_entropy_nats)));
-        j.push_str(&format!("      \"perplexity\": {},\n", fmt_f64(r.perplexity)));
-        j.push_str(&format!("      \"delta_perplexity_vs_fp16\": {},\n", fmt_f64(r.delta_perplexity_vs_fp16)));
-        j.push_str(&format!("      \"logit_kl_vs_fp16\": {},\n", fmt_f64(r.logit_kl_vs_fp16)));
-        j.push_str(&format!("      \"top1_agreement_vs_fp16\": {},\n", fmt_f64(r.top1_agreement_vs_fp16)));
-        j.push_str(&format!("      \"top5_agreement_vs_fp16\": {},\n", fmt_f64(r.top5_agreement_vs_fp16)));
-        j.push_str("      \"layer_mse\": [");
-        for (li, &lm) in r.layer_mse.iter().enumerate() {
-            if li > 0 { j.push_str(", "); }
-            j.push_str(&fmt_f64(lm));
-        }
-        j.push_str("]\n");
-        j.push_str(&format!("    }}{comma}\n"));
-    }
-    j.push_str("  ],\n");
-    j.push_str("  \"aarch64_neon_matvec_benchmark\": [\n");
-    for (idx, m) in matvec_rows.iter().enumerate() {
-        let comma = if idx + 1 == matvec_rows.len() { "" } else { "," };
-        j.push_str(&format!(
-            "    {{\"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"l2_resident_linear_only_extrapolated_135m_tok_s\": {}, \"checksum\": {}, \"rel_l2_err_vs_bf16\": {}}}{comma}\n",
-            m.kernel,
-            fmt_f64(m.bpw_effective),
-            fmt_f64(m.us_per_matvec),
-            fmt_f64(m.effective_gb_s),
-            fmt_f64(m.gflop_s),
-            fmt_f64(m.l2_resident_linear_only_extrapolated_135m_tok_s),
-            fmt_f64(m.checksum),
-            fmt_f64(m.rel_l2_err_vs_bf16),
-        ));
-    }
-    j.push_str("  ]\n");
-    j.push_str("}\n");
+    let receipt_val = json!({
+        "schema": "vibe.smollm2_135m_real_weights_e8_quant_receipt.v2",
+        "real_hf_weights_downloaded": true,
+        "model_repo": "HuggingFaceTB/SmolLM2-135M",
+        "license": "Apache-2.0",
+        "hardware_profile": format!("Apple Silicon ARM64 ({}, 64 GiB unified memory)", simd_backend_name()),
+        "model_safetensors_sha256": st_sha,
+        "config_json_sha256": cfg_sha,
+        "tokenizer_json_sha256": tok_sha,
+        "calibration_corpus_name": corpus.calibration_corpus_name,
+        "calibration_corpus_sha256": corpus.calibration_text_sha256,
+        "calibration_tokens": cal_tokens,
+        "calibration_disjoint_from_eval": true,
+        "held_out_eval_corpus_name": corpus.corpus_name,
+        "held_out_eval_corpus_sha256": corpus.eval_text_sha256,
+        "held_out_eval_passages": passages.len(),
+        "held_out_passage_names": corpus.passage_names,
+        "held_out_eval_tokens": total_tokens,
+        "held_out_next_token_predictions": total_preds,
+        "num_hidden_layers": 30,
+        "hidden_size": 576,
+        "intermediate_size": 1536,
+        "linear_matrices_quantized": 210,
+        "total_linear_weights": 106168320u64,
+        "awq_gqa_o_proj_scale_overhead_note": "in_attn, in_mlp, and down_in scales fold into preceding RMSNorm/up_proj at zero extra bits, while o_in under GQA (9 Q / 3 KV heads) stores 576 fp16 scales per layer (~0.0095 bpw on o_proj, ~0.00052 bpw model-wide).",
+        "matvec_benchmark_scope_note": "Single-threaded L2-resident [1536 x 576] linear-only fused NEON matvec extrapolation, excluding KV-cache bandwidth, attention softmax, RMSNorm, tied lm_head, and DRAM bus saturation.",
+        "real_weight_kurtosis_before_2d_wht": real_kurt_before,
+        "real_weight_kurtosis_after_2d_wht": real_kurt_after,
+        "wall_seconds": t_all.elapsed().as_secs_f64(),
+        "methods": receipts,
+        "aarch64_neon_matvec_benchmark": matvec_rows,
+    });
+    let j = to_pretty_json_deterministic(&receipt_val).expect("serialize receipt");
 
     fs::write(receipt_out, &j).expect("write receipt");
     eprintln!("Wrote real-weights receipt ({} bytes) in {:.2}s", j.len(), t_all.elapsed().as_secs_f64());
@@ -3536,33 +3226,23 @@ fn run_offline_e8_verification(smoke: bool) -> (f64, f64, f64, f64, f64, f64, f6
     )
 }
 
-fn json_escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
-}
-
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut real_model: Option<PathBuf> = None;
-    let mut eval_tokens: Option<PathBuf> = None;
-    let mut receipt_out: Option<PathBuf> = None;
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => { smoke = true; i += 1; }
-            "--real-model" => { real_model = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            "--eval-tokens" => { eval_tokens = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            "--receipt-out" => { receipt_out = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            "--out" => { out_path = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            other => panic!("Unknown argument: {other}"),
+    let cli = CliArgs::parse();
+    let smoke = if let Some(ref m) = cli.mode {
+        match m.as_str() {
+            "smoke" => true,
+            "full" => false,
+            other => panic!("Unknown --mode: {other}"),
         }
-    }
+    } else if cli.full {
+        false
+    } else {
+        cli.smoke
+    };
 
-    if let Some(mdir) = real_model {
-        let etok = eval_tokens.expect("--eval-tokens required with --real-model");
-        let rout = receipt_out.expect("--receipt-out required with --real-model");
+    if let Some(mdir) = cli.real_model {
+        let etok = cli.eval_tokens.expect("--eval-tokens required with --real-model");
+        let rout = cli.receipt_out.expect("--receipt-out required with --real-model");
         run_real_smollm2_benchmark(&mdir, &etok, &rout);
         return;
     }
@@ -3584,142 +3264,129 @@ fn main() {
 
     let mode = if smoke { "smoke" } else { "full" };
     let default_out = crate_dir.join(if smoke { "results-smoke.json" } else { "results-full.json" });
-    let dest = out_path.unwrap_or(default_out);
+    let dest = cli.out.unwrap_or(default_out);
 
-    let mut j = String::with_capacity(65536);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.hardware_qpu_breakeven_and_e8_llm.v1\",\n");
-    j.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    j.push_str(&format!("  \"simd_backend\": \"{}\",\n", simd_backend_name()));
-    j.push_str(&format!("  \"wall_seconds\": {},\n", fmt_f64(t0.elapsed().as_secs_f64())));
-    j.push_str("  \"part1_hardware_qpu_breakeven\": {\n");
-    j.push_str(&format!("    \"golay_11_6_5_min_distance\": {},\n", p1.golay_min_distance));
-    j.push_str(&format!(
-        "    \"golay_11_6_5_weight_enumerator\": [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}],\n",
-        p1.golay_weight_enumerator[0], p1.golay_weight_enumerator[1], p1.golay_weight_enumerator[2],
-        p1.golay_weight_enumerator[3], p1.golay_weight_enumerator[4], p1.golay_weight_enumerator[5],
-        p1.golay_weight_enumerator[6], p1.golay_weight_enumerator[7], p1.golay_weight_enumerator[8],
-        p1.golay_weight_enumerator[9], p1.golay_weight_enumerator[10], p1.golay_weight_enumerator[11],
-    ));
-    j.push_str(&format!(
-        "    \"holographic_24_1_8_tableau\": {{\"generators\": {}, \"total_pauli_weight\": {}, \"min_weight\": {}, \"max_weight\": {}, \"symplectic_defects\": {}}},\n",
-        p1.holo24_generators, p1.holo24_total_weight, p1.holo24_min_weight, p1.holo24_max_weight, p1.holo24_symplectic_defects
-    ));
-    j.push_str(&format!(
-        "    \"u_star_4vertex_dm_1x\": {{\"quera_bloqade\": {{\"logical_err\": {}, \"raw_fidelity\": {}, \"syndrome_accept\": {}}}, \"quantinuum_h2_qccd\": {{\"logical_err\": {}, \"raw_fidelity\": {}, \"syndrome_accept\": {}}}}},\n",
-        fmt_f64(p1.u_star_dm_1x_quera.0), fmt_f64(p1.u_star_dm_1x_quera.1), fmt_f64(p1.u_star_dm_1x_quera.2),
-        fmt_f64(p1.u_star_dm_1x_quantinuum.0), fmt_f64(p1.u_star_dm_1x_quantinuum.1), fmt_f64(p1.u_star_dm_1x_quantinuum.2),
-    ));
-    j.push_str("    \"hardware_specs\": [\n");
-    for (idx, hw) in [QUERA_BLOQADE, QUANTINUUM_H2].iter().enumerate() {
-        let comma = if idx == 1 { "" } else { "," };
-        j.push_str(&format!(
-            "      {{\"id\": \"{}\", \"name\": \"{}\", \"connectivity\": \"{}\", \"p_2q\": {}, \"p_1q\": {}, \"p_m\": {}, \"p_transport\": {}, \"erasure_fraction\": {}, \"max_qubits\": {}}}{comma}\n",
-            hw.id, hw.name, hw.connectivity,
-            fmt_f64(hw.p_2q), fmt_f64(hw.p_1q), fmt_f64(hw.p_m), fmt_f64(hw.p_transport),
-            fmt_f64(hw.erasure_fraction), hw.max_qubits
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"surface_code_baselines\": [\n");
-    for (idx, (hw, d, np, ex_hw, pl, pstar)) in p1.surface_baselines.iter().enumerate() {
-        let comma = if idx + 1 == p1.surface_baselines.len() { "" } else { "," };
-        j.push_str(&format!(
-            "      {{\"hardware_id\": \"{hw}\", \"distance\": {d}, \"physical_qubits\": {np}, \"exceeds_hardware_max_qubits\": {ex_hw}, \"logical_err_1x\": {}, \"p_2q_star_self_breakeven\": {}}}{comma}\n",
-            fmt_f64(*pl), fmt_f64(*pstar)
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"code_evaluations\": [\n");
-    for (idx, ev) in p1.code_evals.iter().enumerate() {
-        let comma = if idx + 1 == p1.code_evals.len() { "" } else { "," };
-        j.push_str("      {\n");
-        j.push_str(&format!("        \"code_id\": \"{}\",\n", ev.code_id));
-        j.push_str(&format!("        \"code_label\": \"{}\",\n", json_escape(&ev.code_label)));
-        j.push_str(&format!("        \"hardware_id\": \"{}\",\n", ev.hardware_id));
-        j.push_str(&format!("        \"native_qutrit_gate_assumption\": {},\n", ev.native_qutrit_gate_assumption));
-        j.push_str(&format!("        \"model_scope\": \"{}\",\n", ev.model_scope));
-        j.push_str(&format!("        \"data_qudits\": {},\n", ev.data_qudits));
-        j.push_str(&format!("        \"ancilla_qudits\": {},\n", ev.ancilla_qudits));
-        j.push_str(&format!("        \"physical_qudits\": {},\n", ev.physical_qudits));
-        j.push_str(&format!("        \"binary_qubit_equiv\": {},\n", ev.binary_qubit_equiv));
-        j.push_str(&format!("        \"exceeds_hardware_max_qubits\": {},\n", ev.exceeds_hardware_max_qubits));
-        j.push_str(&format!("        \"logical_qudits\": {},\n", ev.logical_qudits));
-        j.push_str(&format!("        \"logical_qubit_equiv\": {},\n", fmt_f64(ev.logical_qubit_equiv)));
-        j.push_str(&format!("        \"physical_qudits_per_logical_qubit\": {},\n", fmt_f64(ev.physical_qudits_per_logical_qubit)));
-        j.push_str(&format!("        \"binary_qubits_per_logical_qubit\": {},\n", fmt_f64(ev.binary_qubits_per_logical_qubit)));
-        j.push_str(&format!("        \"code_distance\": {},\n", ev.code_distance));
-        j.push_str(&format!("        \"syndrome_rounds_per_cycle\": {},\n", ev.syndrome_rounds_per_cycle));
-        j.push_str(&format!("        \"matched_surface_d\": {},\n", ev.matched_surface_d));
-        j.push_str(&format!("        \"matched_surface_phys_qubits\": {},\n", ev.matched_surface_phys_qubits));
-        j.push_str(&format!("        \"matched_surface_exceeds_hw\": {},\n", ev.matched_surface_exceeds_hw));
-        j.push_str(&format!("        \"p_2q_1x\": {},\n", fmt_f64(ev.p_2q_1x)));
-        j.push_str(&format!("        \"logical_err_1x\": {},\n", fmt_f64(ev.logical_err_1x)));
-        j.push_str(&format!("        \"post_selection_accept_1x\": {},\n", fmt_f64(ev.post_selection_accept_1x)));
-        j.push_str(&format!("        \"matched_surface_err_1x\": {},\n", fmt_f64(ev.matched_surface_err_1x)));
-        j.push_str(&format!("        \"p_2q_star_self_breakeven\": {},\n", fmt_f64(ev.p_2q_star_self_breakeven)));
-        j.push_str(&format!("        \"self_breakeven_regime\": \"{}\",\n", ev.self_breakeven_regime));
-        j.push_str(&format!("        \"p_2q_star_beats_surface\": {},\n", fmt_f64(ev.p_2q_star_beats_surface)));
-        j.push_str(&format!("        \"surface_crossover_regime\": \"{}\",\n", ev.surface_crossover_regime));
-        j.push_str(&format!("        \"below_self_breakeven_at_1x\": {},\n", ev.below_self_breakeven_at_1x));
-        j.push_str(&format!("        \"beats_matched_surface_at_1x\": {},\n", ev.beats_matched_surface_at_1x));
-        j.push_str(&format!("        \"required_hw_improvement_for_breakeven\": {},\n", fmt_f64(ev.required_hw_improvement_for_breakeven)));
-        j.push_str("        \"sweep\": [");
-        for (si, &(sc, p2, pl, ps)) in ev.sweep_points.iter().enumerate() {
-            if si > 0 { j.push_str(", "); }
-            j.push_str(&format!(
-                "{{\"scale\": {}, \"p_2q\": {}, \"logical_err\": {}, \"matched_surface_err\": {}}}",
-                fmt_f64(sc), fmt_f64(p2), fmt_f64(pl), fmt_f64(ps)
-            ));
-        }
-        j.push_str("],\n");
-        j.push_str(&format!("        \"honest_note\": \"{}\"\n", json_escape(&ev.honest_note)));
-        j.push_str(&format!("      }}{comma}\n"));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"honest_failure_regimes\": [\n");
-    for (idx, line) in p1.honest_failure_regimes.iter().enumerate() {
-        let comma = if idx + 1 == p1.honest_failure_regimes.len() { "" } else { "," };
-        j.push_str(&format!("      \"{}\"{comma}\n", json_escape(line)));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
+    let surface_baselines_json: Vec<Value> = p1
+        .surface_baselines
+        .iter()
+        .map(|(hw, d, np, ex_hw, pl, pstar)| {
+            json!({
+                "hardware_id": hw,
+                "distance": d,
+                "physical_qubits": np,
+                "exceeds_hardware_max_qubits": ex_hw,
+                "logical_err_1x": pl,
+                "p_2q_star_self_breakeven": pstar,
+            })
+        })
+        .collect();
 
-    j.push_str("  \"part2_e8_llm_quantization\": {\n");
-    j.push_str(&format!("    \"real_weights_receipt_present\": {receipt_present},\n"));
-    j.push_str(&format!("    \"real_weights_receipt_sha256\": \"{receipt_sha256}\",\n"));
-    j.push_str("    \"offline_heavy_tail_verification\": {\n");
-    j.push_str(&format!("      \"parseval_rel_err\": {},\n", fmt_f64(parseval_err)));
-    j.push_str(&format!("      \"kurtosis_before_2d_wht\": {},\n", fmt_f64(kb)));
-    j.push_str(&format!("      \"kurtosis_after_2d_wht\": {},\n", fmt_f64(ka)));
-    j.push_str(&format!("      \"mse_int2_uniform\": {},\n", fmt_f64(mse_i2)));
-    j.push_str(&format!("      \"mse_int4_uniform\": {},\n", fmt_f64(mse_i4)));
-    j.push_str(&format!("      \"mse_nf4_qlora\": {},\n", fmt_f64(mse_nf4)));
-    j.push_str(&format!("      \"mse_e8_shell_wht_2bit\": {},\n", fmt_f64(mse_e8_2)));
-    j.push_str(&format!("      \"mse_e8_voronoi_wht_4bit\": {},\n", fmt_f64(mse_e8_4)));
-    j.push_str(&format!("      \"mse_gain_e8_2bit_vs_int2\": {},\n", fmt_f64(mse_i2 / mse_e8_2)));
-    j.push_str(&format!("      \"mse_gain_e8_4bit_vs_int4\": {},\n", fmt_f64(mse_i4 / mse_e8_4)));
-    j.push_str(&format!("      \"mse_gain_e8_4bit_vs_nf4\": {},\n", fmt_f64(mse_nf4 / mse_e8_4)));
-    j.push_str(&format!("      \"voronoi_e8_4096_roundtrip_defects\": {vor_def}\n"));
-    j.push_str("    },\n");
-    j.push_str("    \"offline_matvec_microbenchmark\": [\n");
-    for (idx, m) in matvec.iter().enumerate() {
-        let comma = if idx + 1 == matvec.len() { "" } else { "," };
-        j.push_str(&format!(
-            "      {{\"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"l2_resident_linear_only_extrapolated_135m_tok_s\": {}, \"checksum\": {}, \"rel_l2_err_vs_bf16\": {}}}{comma}\n",
-            m.kernel,
-            fmt_f64(m.bpw_effective),
-            fmt_f64(m.us_per_matvec),
-            fmt_f64(m.effective_gb_s),
-            fmt_f64(m.gflop_s),
-            fmt_f64(m.l2_resident_linear_only_extrapolated_135m_tok_s),
-            fmt_f64(m.checksum),
-            fmt_f64(m.rel_l2_err_vs_bf16),
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  }\n");
-    j.push_str("}\n");
+    let code_evaluations_json: Vec<Value> = p1
+        .code_evals
+        .iter()
+        .map(|ev| {
+            let sweep: Vec<Value> = ev
+                .sweep_points
+                .iter()
+                .map(|&(sc, p2, pl, ps)| {
+                    json!({
+                        "scale": sc,
+                        "p_2q": p2,
+                        "logical_err": pl,
+                        "matched_surface_err": ps,
+                    })
+                })
+                .collect();
+            json!({
+                "code_id": ev.code_id,
+                "code_label": ev.code_label,
+                "hardware_id": ev.hardware_id,
+                "native_qutrit_gate_assumption": ev.native_qutrit_gate_assumption,
+                "model_scope": ev.model_scope,
+                "data_qudits": ev.data_qudits,
+                "ancilla_qudits": ev.ancilla_qudits,
+                "physical_qudits": ev.physical_qudits,
+                "binary_qubit_equiv": ev.binary_qubit_equiv,
+                "exceeds_hardware_max_qubits": ev.exceeds_hardware_max_qubits,
+                "logical_qudits": ev.logical_qudits,
+                "logical_qubit_equiv": ev.logical_qubit_equiv,
+                "physical_qudits_per_logical_qubit": ev.physical_qudits_per_logical_qubit,
+                "binary_qubits_per_logical_qubit": ev.binary_qubits_per_logical_qubit,
+                "code_distance": ev.code_distance,
+                "syndrome_rounds_per_cycle": ev.syndrome_rounds_per_cycle,
+                "matched_surface_d": ev.matched_surface_d,
+                "matched_surface_phys_qubits": ev.matched_surface_phys_qubits,
+                "matched_surface_exceeds_hw": ev.matched_surface_exceeds_hw,
+                "p_2q_1x": ev.p_2q_1x,
+                "logical_err_1x": ev.logical_err_1x,
+                "post_selection_accept_1x": ev.post_selection_accept_1x,
+                "matched_surface_err_1x": ev.matched_surface_err_1x,
+                "p_2q_star_self_breakeven": ev.p_2q_star_self_breakeven,
+                "self_breakeven_regime": ev.self_breakeven_regime,
+                "p_2q_star_beats_surface": ev.p_2q_star_beats_surface,
+                "surface_crossover_regime": ev.surface_crossover_regime,
+                "below_self_breakeven_at_1x": ev.below_self_breakeven_at_1x,
+                "beats_matched_surface_at_1x": ev.beats_matched_surface_at_1x,
+                "required_hw_improvement_for_breakeven": ev.required_hw_improvement_for_breakeven,
+                "sweep": sweep,
+                "honest_note": ev.honest_note,
+            })
+        })
+        .collect();
+
+    let report = json!({
+        "schema": "vibe.hardware_qpu_breakeven_and_e8_llm.v1",
+        "mode": mode,
+        "simd_backend": simd_backend_name(),
+        "wall_seconds": t0.elapsed().as_secs_f64(),
+        "part1_hardware_qpu_breakeven": {
+            "golay_11_6_5_min_distance": p1.golay_min_distance,
+            "golay_11_6_5_weight_enumerator": p1.golay_weight_enumerator,
+            "holographic_24_1_8_tableau": {
+                "generators": p1.holo24_generators,
+                "total_pauli_weight": p1.holo24_total_weight,
+                "min_weight": p1.holo24_min_weight,
+                "max_weight": p1.holo24_max_weight,
+                "symplectic_defects": p1.holo24_symplectic_defects,
+            },
+            "u_star_4vertex_dm_1x": {
+                "quera_bloqade": {
+                    "logical_err": p1.u_star_dm_1x_quera.0,
+                    "raw_fidelity": p1.u_star_dm_1x_quera.1,
+                    "syndrome_accept": p1.u_star_dm_1x_quera.2,
+                },
+                "quantinuum_h2_qccd": {
+                    "logical_err": p1.u_star_dm_1x_quantinuum.0,
+                    "raw_fidelity": p1.u_star_dm_1x_quantinuum.1,
+                    "syndrome_accept": p1.u_star_dm_1x_quantinuum.2,
+                },
+            },
+            "hardware_specs": [QUERA_BLOQADE, QUANTINUUM_H2],
+            "surface_code_baselines": surface_baselines_json,
+            "code_evaluations": code_evaluations_json,
+            "honest_failure_regimes": p1.honest_failure_regimes,
+        },
+        "part2_e8_llm_quantization": {
+            "real_weights_receipt_present": receipt_present,
+            "real_weights_receipt_sha256": receipt_sha256,
+            "offline_heavy_tail_verification": {
+                "parseval_rel_err": parseval_err,
+                "kurtosis_before_2d_wht": kb,
+                "kurtosis_after_2d_wht": ka,
+                "mse_int2_uniform": mse_i2,
+                "mse_int4_uniform": mse_i4,
+                "mse_nf4_qlora": mse_nf4,
+                "mse_e8_shell_wht_2bit": mse_e8_2,
+                "mse_e8_voronoi_wht_4bit": mse_e8_4,
+                "mse_gain_e8_2bit_vs_int2": mse_i2 / mse_e8_2,
+                "mse_gain_e8_4bit_vs_int4": mse_i4 / mse_e8_4,
+                "mse_gain_e8_4bit_vs_nf4": mse_nf4 / mse_e8_4,
+                "voronoi_e8_4096_roundtrip_defects": vor_def,
+            },
+            "offline_matvec_microbenchmark": matvec,
+        },
+    });
+    let j = to_pretty_json_deterministic(&report).expect("serialize results json");
 
     fs::write(&dest, &j).expect("write results json");
     println!(

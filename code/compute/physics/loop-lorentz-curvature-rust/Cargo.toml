@@ -5,3 +5,9 @@ edition.workspace = true
 description = "Deterministic 4D D_4 1-loop fermion-gauge Lorentz protection, Collins O_h negative control, exact O^+(4,1; Z[sqrt(2)]) {4,3,4} horosphere flatness, and N-step Regge Dirac curvature-hierarchy engine"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
