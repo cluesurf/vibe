@@ -43,6 +43,7 @@ impl RunMode {
     }
 }
 
+#[cfg(test)]
 #[inline]
 fn clean_zero(x: f64) -> f64 {
     if x.abs() < 1e-15 || x == 0.0 {
